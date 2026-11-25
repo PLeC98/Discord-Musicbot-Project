@@ -1,0 +1,106 @@
+// 서버마다의 청취 기록 설정과 상태(listening.db의 guild_state), 그리고 서버 기록 삭제.
+// 지킬 규칙: 재생은 기록이 켜진 서버의 것만 있고, 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 재생은 없다.
+// 끄면 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다(purgeStep). 몇 번을 불러도 결과가 같다.
+// 설정을 바꾸는 쓰기는 체크포인트까지 기다린다. 파일이 synchronous = NORMAL이라 정전에 마지막 쓰기가 되돌아갈 수 있는데, 끈 것이 되돌아가면 안 된다
+
+import { listeningDb } from "./listening-db.ts";
+import type { Db } from "./sqlite.ts";
+
+type GuildState = {
+  guildId: string;
+  enabled: boolean;
+  enabledAt: number | null;
+  deletedAt: number | null;
+  leftAt: number | null;
+};
+
+type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null };
+
+const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at });
+const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null });
+
+// 행을 메모리에 둔다(기록기가 쓸 때마다 본다). 다시 열면(테스트의 임시 DB 등) 새로 읽는다
+let cached: { db: Db; states: Map<string, GuildState> } | null = null;
+function states(): Map<string, GuildState> {
+  const db = listeningDb.get();
+  if (!cached || cached.db !== db) {
+    const rows = db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at FROM guild_state").all() as StateRow[];
+    cached = { db, states: new Map(rows.map((r) => [r.guild_id, stateOf(r)])) };
+  }
+  return cached.states;
+}
+
+/** 그 서버의 청취 기록 상태. 행이 없으면 기본값(켜짐) */
+function guildState(guildId: string): GuildState {
+  return states().get(guildId) ?? defaultState(guildId);
+}
+
+/** 이 재생을 서버 기록에 남겨도 되나: 서버 기록이 켜져 있고, 마지막 삭제 뒤에 기록을 시작했다 */
+function mayKeep(guildId: string, recordedFrom: number): boolean {
+  const s = guildState(guildId);
+  return s.enabled && (s.deletedAt === null || recordedFrom >= s.deletedAt);
+}
+
+// 상태 행을 쓰고 디스크까지 내린다
+function save(next: GuildState, at: number) {
+  const db = listeningDb.get();
+  db.prepare(
+    `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @at)
+     ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, deleted_at = excluded.deleted_at, left_at = excluded.left_at, updated_at = excluded.updated_at`,
+  ).run({ guild_id: next.guildId, enabled: next.enabled ? 1 : 0, enabled_at: next.enabledAt, deleted_at: next.deletedAt, left_at: next.leftAt, at });
+  db.pragma("wal_checkpoint(FULL)");
+  states().set(next.guildId, next);
+}
+
+/** 서버 기록을 켜거나 끈다. 끄면 삭제 시각을 남긴다(행 삭제는 purgeStep이 한다). 바뀌었으면 true */
+function setEnabled(guildId: string, on: boolean, at = Date.now()): boolean {
+  const now = guildState(guildId);
+  if (now.enabled === on && states().has(guildId)) return false;
+  save(on ? { ...now, enabled: true, enabledAt: at } : { ...now, enabled: false, deletedAt: at }, at);
+  return now.enabled !== on;
+}
+
+/** 서버 기록을 삭제한 것으로 적는다(켜짐은 그대로). 봇이 나간 지 오래된 서버를 정리할 때 쓴다 */
+function markDeleted(guildId: string, at = Date.now()) {
+  save({ ...guildState(guildId), deletedAt: at }, at);
+}
+
+/** 봇이 서버에서 나간 때를 적거나(at) 지운다(null, 돌아왔다). 바뀌지 않으면 쓰지 않는다 */
+function setLeftAt(guildId: string, at: number | null) {
+  const now = guildState(guildId);
+  if (now.leftAt === at || (at !== null && now.leftAt !== null)) return;
+  if (at === null && !states().has(guildId)) return;
+  save({ ...now, leftAt: at }, at ?? Date.now());
+}
+
+/** 나간 지 오래된 서버(나간 시각이 before보다 앞) */
+function leftBefore(before: number): GuildState[] {
+  return [...states().values()].filter((s) => s.leftAt !== null && s.leftAt < before);
+}
+
+/** 기록에 재생이 있는 서버 id(기동할 때 봇이 없는 서버를 찾는다) */
+function recordedGuilds(): string[] {
+  return (listeningDb.get().prepare("SELECT DISTINCT guild_id FROM plays").pluck().all() as string[]).filter(Boolean);
+}
+
+/**
+ * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 쓰이지 않는 재생 항목을 삭제한다.
+ * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). 삭제한 행 수를 돌려준다. 0이면 다 끝났다
+ */
+function purgeStep(limit = 500): number {
+  const db = listeningDb.get();
+  const plays = db
+    .prepare(
+      `DELETE FROM plays WHERE id IN (
+         SELECT p.id FROM plays p JOIN guild_state g ON g.guild_id = p.guild_id
+         WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND p.recorded_from < g.deleted_at) LIMIT ?)`,
+    )
+    .run(limit).changes;
+  if (plays > 0) return plays;
+  const items = db.prepare("DELETE FROM items WHERE key IN (SELECT i.key FROM items i WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) LIMIT ?)").run(limit).changes;
+  if (items === 0) db.pragma("incremental_vacuum");
+  return items;
+}
+
+export { guildState, mayKeep, setEnabled, markDeleted, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export type { GuildState };

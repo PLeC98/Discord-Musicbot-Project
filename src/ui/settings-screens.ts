@@ -26,14 +26,17 @@ function channelSet(T: BotText, channel: string) {
   return saved({ icon: t.icon, title: t.title, description: typed ? `${t.description}\n\n**${t.inputs}**\n${t.inputsValue}` : t.description });
 }
 
-/** /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다) */
-type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null };
+/**
+ * /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다).
+ * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다)
+ */
+type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean } };
 
 /**
  * /setting 한 화면. 박스 하나에 부분마다 구분선으로 나눈다: DJ 역할(역할 메뉴), SponsorBlock(켜기 버튼, 구간 메뉴), 연령 제한 콘텐츠(틀 곳 버튼 둘), 맨 아래 닫기.
  * 선택하면 바로 저장하고 이 화면을 다시 그린다. 받는 쪽은 src/discord/interactions/settings-panel-handler
  */
-function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace }: PanelView) {
+function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: PanelView) {
   const t = T.settings.panel;
   const container = frame({ icon: t.icon, title: t.title, body: t.description });
   const divide = () => container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
@@ -69,6 +72,21 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace }: PanelView) 
         .setStyle(agePlace === place ? ButtonStyle.Primary : ButtonStyle.Secondary);
     container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(pick("channel", t.ageChannel), pick("all", t.ageAll)));
     if (agePlace === "all") container.addTextDisplayComponents(text(t.ageAllWarning));
+  }
+
+  divide();
+  // 끄기를 누르면 바로 끄지 않고 이 자리에 확인 버튼 둘을 그린다(끄면 기록을 삭제해 되돌릴 수 없다)
+  if (listening.confirming) {
+    container.addTextDisplayComponents(text(t.listening(listening.on)), text(t.listeningConfirm));
+    const yes = new ButtonBuilder().setCustomId("setting:listen-off").setLabel(t.listeningOff).setStyle(ButtonStyle.Danger);
+    const no = new ButtonBuilder().setCustomId("setting:listen-cancel").setLabel(t.listeningCancel).setStyle(ButtonStyle.Secondary);
+    container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(yes, no));
+  } else {
+    const toggle = new ButtonBuilder()
+      .setCustomId("setting:listen-toggle")
+      .setLabel(t.listeningToggle(listening.on))
+      .setStyle(listening.on ? ButtonStyle.Secondary : ButtonStyle.Success);
+    container.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(t.listening(listening.on))).setButtonAccessory(toggle));
   }
 
   divide();

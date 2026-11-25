@@ -17,6 +17,7 @@ function rig({ fail = false }: { fail?: number | boolean } = {}) {
   const recorder = new ListeningRecorder({
     guildId: "g1",
     isPublic: (id) => id !== "secret",
+    recording: () => true,
     now: () => now,
     write: (batch) => {
       if (failing) throw new Error("잠김");
@@ -230,7 +231,7 @@ test("버리거나 끌 때 닫은 재생을 세션이 가리키면, 같은 곡�
   assert.equal(r.recorder.playId, null);
 
   // 다시 시작한 뒤. 새 기록기가 세션의 재생 id를 받는다
-  const again = new ListeningRecorder({ guildId: "g1", isPublic: () => true, now: () => 11 * HOUR, write: (b) => r.writes.push(structuredClone(b)), readPlay: (pid) => structuredClone(r.stored.get(pid) ?? null), readHours: () => [] });
+  const again = new ListeningRecorder({ guildId: "g1", isPublic: () => true, recording: () => true, now: () => 11 * HOUR, write: (b) => r.writes.push(structuredClone(b)), readPlay: (pid) => structuredClone(r.stored.get(pid) ?? null), readHours: () => [] });
   again.expectResume({ playId: id ?? "", itemKey: "yt:mmmmmmmmmmm" });
   const resumed = resourceOf();
   again.observe("vc1", ["u1"]);
@@ -261,4 +262,38 @@ test("플레이어를 버리면 지금 위치에서 버린 원인으로 닫는�
   r.recorder.finish({ reason: "alone-timeout" });
   assert.equal(r.last()?.plays?.[0]?.endReason, "left");
   assert.equal(r.recorder.playId, null);
+});
+
+test("서버 기록을 끄면 열린 재생과 쓰지 못한 행을 버리고, 꺼진 동안은 재생을 열지 않는다. 다시 켜면 지금 위치부터 새 재생을 연다", () => {
+  let on = true;
+  const writes: Batch[] = [];
+  const recorder = new ListeningRecorder({ guildId: "g1", isPublic: () => true, recording: () => on, now: () => 10 * HOUR, write: (b) => writes.push(structuredClone(b)) });
+  const track = trackOf("ppppppppppp");
+  const res = resourceOf();
+  recorder.observe("vc1", ["u1"]);
+  recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  res.playbackDuration = 20_000;
+  recorder.settle();
+
+  on = false;
+  recorder.discard();
+  assert.equal(recorder.playId, null);
+  res.playbackDuration = 50_000;
+  recorder.handed({ track: trackOf("qqqqqqqqqqq"), startOffsetMs: 0, resource: resourceOf(), lengthMs: null }, { continued: false });
+  assert.equal(recorder.playId, null, "꺼진 동안은 열지 않는다");
+  recorder.end("idle");
+  assert.equal(writes.length, 0);
+
+  // 꺼진 채 넘긴 곡이 흐르는 중에 다시 켠다
+  const next = resourceOf();
+  recorder.handed({ track, startOffsetMs: 0, resource: next, lengthMs: null }, { continued: false });
+  next.playbackDuration = 30_000;
+  on = true;
+  recorder.restart();
+  assert.ok(recorder.playId);
+  next.playbackDuration = 40_000;
+  recorder.end("idle");
+  const play = writes.at(-1)?.plays?.[0];
+  assert.equal(play?.playedMs, 10_000, "켠 뒤의 시간만 센다");
+  assert.deepEqual(play?.extra.heard, [[30_000, 40_000]]);
 });

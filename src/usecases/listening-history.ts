@@ -6,6 +6,7 @@
 import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
 import * as listening from "../store/listening.ts";
 import type { RecentPlay } from "../store/listening.ts";
+import { guildState, mayKeep } from "../store/listening-guilds.ts";
 
 /** 한 번에 보여 줄 재생 수 */
 const PAGE = 30;
@@ -25,6 +26,8 @@ function seesChannel(guild: Pick<Guild, "channels">, viewer: Viewer, channel: { 
  * more: 뒤에 더 읽을 재생이 남았다. next: 더 볼 때 넘길 before
  */
 function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, { before = null, limit = PAGE }: { before?: number | null; limit?: number } = {}) {
+  // 서버 기록을 끄면 삭제가 끝나기 전에도 보이지 않는다
+  if (!guildState(guild.id).enabled) return { plays: [], more: false, next: null };
   const batch = limit * 2;
   const shown: RecentPlay[] = [];
   let cursor = before;
@@ -38,7 +41,7 @@ function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, {
     for (const row of rows) {
       read++;
       cursor = row.startedAt;
-      if (row.channels.length > 0 && row.channels.every((c) => seesChannel(guild, viewer, c))) shown.push(row);
+      if (mayKeep(row.guildId, row.recordedFrom) && row.channels.length > 0 && row.channels.every((c) => seesChannel(guild, viewer, c))) shown.push(row);
       if (shown.length === limit) break;
     }
     exhausted = rows.length < batch && read === rows.length;

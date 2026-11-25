@@ -8,6 +8,7 @@
 import crypto from "node:crypto";
 import type { AudioResource } from "@discordjs/voice";
 import * as listening from "../store/listening.ts";
+import { guildState } from "../store/listening-guilds.ts";
 import type { PlayRecord, HourRecord, ItemRecord, PlayKind, Span } from "../store/listening.ts";
 import { endKindOf, hourOf, HOUR_MS, COUNTED_MS } from "../rules/listening.ts";
 import { itemKeyOf, requestKeyOf } from "../rules/listening-keys.ts";
@@ -36,6 +37,8 @@ type Deps = {
   guildId: string;
   /** 그 음성 채널이 @everyone에게 보이나. 모르면 false(공개로 잘못 세지 않게) */
   isPublic: (channelId: string) => boolean;
+  /** 이 서버의 기록이 켜져 있나. 꺼져 있으면 재생을 열지 않는다 */
+  recording?: () => boolean;
   now?: () => number;
   write?: (batch: listening.Batch) => void;
   readPlay?: (id: string) => PlayRecord | null;
@@ -115,6 +118,7 @@ class ListeningRecorder {
   readonly writeBatch: (batch: listening.Batch) => void;
   readonly readPlay: (id: string) => PlayRecord | null;
   readonly readHours: (id: string) => HourRecord[];
+  readonly recording: () => boolean;
 
   open: Open | null = null;
   /** 지금 소리를 내는 리소스와 거기서 마지막으로 읽은 playbackDuration */
@@ -131,12 +135,15 @@ class ListeningRecorder {
   /** 재생을 닫을 원인을 미리 정해 둔 것(_skipFailed: 다음 곡을 여는 동안 옛 소리가 이어진다) */
   pendingEnd: string | null = null;
   resumeHint: ResumeHint | null = null;
+  /** 마지막으로 넘긴 재생(기록을 다시 켜면 그 곡의 지금 위치부터 새 재생을 연다) */
+  last: { pb: Handed; loop: string | null } | null = null;
   /** 쓰지 못한 행. 다음 쓰기에 함께 다시 쓴다 */
   unsaved = { plays: new Map<string, PlayRecord>(), hours: new Map<string, HourRecord>(), items: new Map<string, ItemRecord>() };
 
-  constructor({ guildId, isPublic, now = Date.now, write = listening.write, readPlay = listening.play, readHours = listening.hoursOf }: Deps) {
+  constructor({ guildId, isPublic, recording = () => guildState(guildId).enabled, now = Date.now, write = listening.write, readPlay = listening.play, readHours = listening.hoursOf }: Deps) {
     this.guildId = guildId;
     this.isPublic = isPublic;
+    this.recording = recording;
     this.now = now;
     this.writeBatch = write;
     this.readPlay = readPlay;
@@ -165,10 +172,11 @@ class ListeningRecorder {
       if (!same) {
         const closing = this.open !== null;
         if (closing) this.close(this.pendingEnd ?? "switched", this.positionMs(), at);
-        this.open = this.reopenOrStart(pb, continued, at, loop);
+        this.open = this.recording() ? this.reopenOrStart(pb, continued, at, loop) : null;
         if (closing) this.flush();
       }
       this.pendingEnd = null;
+      this.last = { pb, loop };
       this.resource = pb.resource;
       this.readMs = 0;
       this.spanFrom = pb.startOffsetMs;
@@ -244,6 +252,8 @@ class ListeningRecorder {
     const open = this.open;
     const res = this.resource;
     if (!open || !res) {
+      // 기록이 꺼져 열린 재생이 없어도 위치는 따라간다(다시 켜면 지금 위치부터 연다)
+      if (res) this.readMs = res.playbackDuration;
       this.settledAt = at;
       return;
     }
@@ -307,6 +317,33 @@ class ListeningRecorder {
       }
       this.channelId = channelId;
       this.listeners = next;
+    });
+  }
+
+  /** 서버 기록을 껐다. 열린 재생과 쓰지 못한 행을 쓰지 않고 버린다 */
+  discard() {
+    this.guard(() => {
+      this.tally();
+      this.open = null;
+      this.pendingEnd = null;
+      this.resumeHint = null;
+      this.unsaved.plays.clear();
+      this.unsaved.hours.clear();
+      this.unsaved.items.clear();
+    });
+  }
+
+  /** 서버 기록을 다시 켰다. 곡이 재생 중이면 그 곡의 지금 위치부터 새 재생을 연다 */
+  restart() {
+    this.guard(() => {
+      if (this.open || !this.last || !this.resource || !this.recording()) return;
+      const at = this.now();
+      this.tally(at);
+      const { pb, loop } = this.last;
+      const itemKey = itemKeyOf(pb.track.audioUrl);
+      if (!itemKey) return;
+      const item = itemOf(pb.track, itemKey, at);
+      this.open = { record: this.newRecord(pb, item, at, loop), item, track: pb.track, hours: new Map(), heardBy: new Map(), sounded: false };
     });
   }
 

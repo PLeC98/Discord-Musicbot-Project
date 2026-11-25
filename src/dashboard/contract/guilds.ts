@@ -22,7 +22,7 @@ type GuildList = { guilds: GuildRow[]; relogin?: true };
 type GuildEvent = { t: "changed"; g: string };
 
 /** 서버 설정 화면의 카드. 누가 보고 고치는지는 dashboard/settings-cards의 표 */
-type SettingsCard = "stay" | "normalize" | "channel" | "dj" | "sponsorblock" | "playlistAdd" | "agePlace" | "language" | "leave";
+type SettingsCard = "stay" | "normalize" | "listening" | "channel" | "dj" | "sponsorblock" | "playlistAdd" | "agePlace" | "language" | "leave";
 
 /**
  * 상주 모드 카드. on: 켜져 있는가, channel: 머무는 음성 채널(꺼져 있거나 보는 사람이 볼 수 없는 채널이면 null),
@@ -33,6 +33,9 @@ type StayCard = { on: boolean; channel: { id: string; name: string } | null; ref
 /** 볼륨 정규화 카드. refusal은 상주 모드 카드와 같다. 켜고 끄기(POST .../settings/normalize)의 응답도 같은 형식 */
 type NormalizeCard = { on: boolean; refusal: Code | null };
 
+/** 서버 청취 기록 카드. 끄면 그 서버의 기록을 삭제한다. 켜고 끄기(POST .../settings/listening)의 응답도 같은 형식 */
+type ListeningCard = { on: boolean };
+
 /**
  * 서버 설정 화면. cards는 보는 사람에게 보이는 카드이고, 카드의 값은 보이는 카드만 싣는다(안 보이는 카드의 목록, 값은 보내지 않는다).
  * playlistAdd의 value는 저장값(null이면 기본), effective는 실제로 쓰는 값
@@ -42,6 +45,7 @@ type GuildSettings = {
   cards: SettingsCard[];
   stay?: StayCard;
   normalize?: NormalizeCard;
+  listening?: ListeningCard;
   channel?: { botChannelId: string | null; channels: Array<{ id: string; name: string }> };
   dj?: { djRoleIds: string[]; roles: Array<{ id: string; name: string; color: string | null }> };
   /** categories가 null이면 운영자의 기본 구간(defaultCategories)을 따른다 */
@@ -84,4 +88,4 @@ type SettingsSaved = { values: SettingsValues };
 /** 서버 설정 저장이 그사이 다른 곳의 변경과 충돌했을 때(settings-changed) 문제 응답에 덧붙는 값. current에는 conflicts의 키만 담는다 */
 type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays };

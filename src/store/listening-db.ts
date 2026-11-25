@@ -98,6 +98,21 @@ function createTables(db: Db) {
       first_seen     INTEGER NOT NULL,
       last_seen      INTEGER NOT NULL
     );
+
+    -- 서버마다의 청취 기록 설정과 상태. 관리자가 설정을 바꾸거나 삭제 시각이 생길 때만 행을 만든다(행이 없으면 기본값: 켜짐)
+    -- enabled: 1 켜짐, 0 꺼짐. deleted_at: 마지막으로 서버 기록을 삭제한 때. 이보다 앞서 기록을 시작한(recorded_from) 재생은 남지 않는다
+    -- retention_months: 보관 기간(NULL이면 무기한), recap_excluded: JSON, 리캡에서 뺄 항목. left_at: 봇이 서버에서 나간 때(돌아오면 NULL)
+    CREATE TABLE IF NOT EXISTS guild_state (
+      guild_id          TEXT    PRIMARY KEY,
+      enabled           INTEGER NOT NULL DEFAULT 1,
+      enabled_at        INTEGER,
+      deleted_at        INTEGER,
+      timezone          TEXT,
+      retention_months  INTEGER,
+      recap_excluded    TEXT,
+      left_at           INTEGER,
+      updated_at        INTEGER NOT NULL
+    );
   `);
 }
 

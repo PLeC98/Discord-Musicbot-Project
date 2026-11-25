@@ -2,6 +2,7 @@
 // 재생과 재생 시간의 값은 누적값이라 같은 행을 다시 써도 결과가 같다.
 
 import { listeningDb } from "./listening-db.ts";
+import { mayKeep } from "./listening-guilds.ts";
 import type { EndKind, PlayKind } from "../rules/listening.ts";
 
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
@@ -133,8 +134,14 @@ const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader
     length_ms = COALESCE(excluded.length_ms, items.length_ms), first_seen = MIN(items.first_seen, excluded.first_seen),
     last_seen = MAX(items.last_seen, excluded.last_seen)`;
 
-/** 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다 */
-function write({ plays = [], hours = [], items = [] }: Batch) {
+/**
+ * 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다.
+ * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기)
+ */
+function write({ plays: all = [], hours: allHours = [], items = [] }: Batch) {
+  const plays = all.filter((p) => mayKeep(p.guildId, p.recordedFrom));
+  const kept = new Set(plays.map((p) => p.id));
+  const hours = allHours.filter((h) => kept.has(h.playId));
   const db = conn();
   const item = db.prepare(UPSERT_ITEM);
   const play = db.prepare(UPSERT_PLAY);

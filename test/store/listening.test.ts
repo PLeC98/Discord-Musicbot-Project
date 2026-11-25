@@ -96,6 +96,6 @@ test("열린 재생을 찾아 마지막으로 쓴 값으로 닫는다", () => {
 });
 
 test("한 트랜잭션이라 하나라도 실패하면 아무것도 쓰지 않는다", () => {
-  assert.throws(() => listening.write({ plays: [playOf({ id: "half" })], hours: [hourOf({ playId: "없는 재생" })] }));
+  assert.throws(() => listening.write({ plays: [playOf({ id: "half" })], items: [itemOf({ key: "yt:bad", platform: null as unknown as string })] }));
   assert.equal(listening.play("half"), null);
 });

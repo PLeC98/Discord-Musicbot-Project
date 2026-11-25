@@ -30,7 +30,7 @@ const playlistLimitSet = (count: number) => ({ icon: "done" as const, title: "�
 /** 동작 없이 실행한 /normalize: 지금 상태 */
 const normalizeNow = (on: boolean) => ({ icon: "volume" as const, title: on ? "볼륨 정규화가 켜져 있어요" : "볼륨 정규화가 꺼져 있어요", description: "곡과 영상마다 제각각인 볼륨을 비슷하게 맞추는 기능이에요." });
 
-/** /setting 한 화면: DJ 역할, SponsorBlock, 연령 제한 콘텐츠. 선택하면 바로 저장한다 */
+/** /setting 한 화면: DJ 역할, SponsorBlock, 연령 제한 콘텐츠, 서버 청취 기록. 선택하면 바로 저장한다(청취 기록 끄기만 확인을 한 번 받는다) */
 const panel = {
   icon: "modes" as const,
   title: "서버 설정",
@@ -44,6 +44,11 @@ const panel = {
   age: () => `${icon("age_restricted")} **연령 제한 콘텐츠**\n연령 제한이 걸린 곡을 어떤 음성 채널에서 재생 가능하게 할지 정해요.`,
   ageChannel: "연령 제한 채널에서만",
   ageAll: "모든 채널에서",
+  listening: (on: boolean) => `${icon("stats")} **청취 기록**\n이 서버에서 재생한 곡과 들은 시간을 기록해 서버 통계에 써요. 누가 들었는지는 남기지 않아요.\n현재 설정: **${onOff(on)}**`,
+  listeningToggle: (on: boolean) => (on ? "끄기" : "켜기"),
+  listeningConfirm: "끄면 이 서버의 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
+  listeningOff: "끄고 삭제",
+  listeningCancel: "취소",
   close: "닫기",
   ageAllWarning: "-# 이 서버의 모든 음성 채널에서 연령 제한이 걸린 곡을 재생할 수 있어요. 봇은 청취자의 연령을 확인하지 않아요.",
 };

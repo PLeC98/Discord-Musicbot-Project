@@ -55,6 +55,15 @@
           </NoticeBox>
         </BaseCard>
 
+        <!-- 서버 청취 기록(디스코드 /setting과 같다, 서버 관리자). 끄면 기록을 삭제하므로 확인을 받는다 -->
+        <BaseCard v-if="s.listening" icon="bar_chart" :title="T.listening.title" class="mb-(--gap-in)">
+          <p class="text-on-surface-variant text-sm mb-3">{{ T.listening.desc }}</p>
+          <label class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
+            <span>{{ listeningShown ? T.listening.enabled : T.listening.enable }}</span>
+            <BaseSwitch :model-value="listeningShown" :disabled="listeningBusy" @update:model-value="toggleListening" />
+          </label>
+        </BaseCard>
+
         <!-- 봇 전용 채널 -->
         <BaseCard v-if="s.channel" icon="keep" :title="T.channel.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ user.readsMessages ? T.channel.desc : T.channel.descUnread }}</p>
@@ -143,6 +152,7 @@
         </BaseCard>
       </div>
     </template>
+    <ConfirmDialog v-model="listeningAsking" icon="delete" :title="T.listening.confirmTitle" :body="T.listening.confirmBody" :confirm-label="T.listening.confirmButton" :busy="listeningBusy" @confirm="setListening(false)" />
     <ConfirmDialog v-model="leaveAsking" icon="logout" :title="T.leave.confirmTitle(s.guildName ?? '')" :body="T.leave.confirmBody" :confirm-label="T.leave.button" :busy="leaving" @confirm="leaveGuild" />
     <!-- 저장하지 못한 고친 값을 두고 떠날 때(운영자 패널과 같은 확인) -->
     <ConfirmDialog :model-value="unsavedOpen" icon="edit_off" :title="text.admin.leaveConfirm.title" :body="text.admin.leaveConfirm.body" :confirm-label="text.admin.leaveConfirm.confirm" @update:model-value="(v) => !v && answerUnsaved(false)" @confirm="answerUnsaved(true)" />
@@ -180,7 +190,7 @@ import { useOverflowing } from "../composables/overflowing.ts";
 import { DJ_ROLE_MAX } from "../../../src/rules/limits.ts";
 import { AGE_PLACES, type AgePlace } from "../../../src/rules/age-place.ts";
 import type { Language } from "../../../src/rules/languages.ts";
-import type { GuildSettings, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
 import type { Code } from "../../../src/rules/problems.ts";
 import type { IconName } from "../icons.ts";
 import { valueAt, type SettingsKey, type SettingsValues } from "../../../src/rules/guild-settings-values.ts";
@@ -330,6 +340,35 @@ function toggleNormalize(on: boolean) {
   });
 }
 
+// ── 서버 청취 기록 ──
+// 볼륨 정규화처럼 바로 보낸다. 끄면 기록을 삭제하므로 확인 창을 거친다
+const listeningBusy = ref(false);
+const listeningWant = ref<boolean | null>(null);
+const listeningAsking = ref(false);
+const listeningShown = computed(() => listeningWant.value ?? Boolean(s.value.listening?.on));
+
+function toggleListening(on: boolean) {
+  if (on) setListening(true);
+  else listeningAsking.value = true;
+}
+
+function setListening(on: boolean) {
+  if (listeningBusy.value) return;
+  listeningBusy.value = true;
+  listeningWant.value = on;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening`, { on })).data };
+    } catch (e) {
+      notifyProblem(e, T.listening.failed);
+    } finally {
+      listeningWant.value = null;
+      listeningBusy.value = false;
+      listeningAsking.value = false;
+    }
+  });
+}
+
 // 다른 곳(디스코드 명령, 다른 탭, 음성 채널 출입)에서 바뀌었다는 신호. 모아서 다시 읽는다(고치던 값은 둔다)
 let nudgeTimer = 0;
 const offNudge = onGuildNudge((changed) => {
@@ -430,7 +469,7 @@ const saver = createSettingsSaver({
   write: writeValues,
   hold: () => (typing.value || paInvalid.value ? ["playlistAddMax"] : []),
   // 켜고 끄는 중인 카드는 바꾼 상태를 보여 주고 있으니 덮어쓰지 않는다
-  settings: (data) => (s.value = { ...data, stay: stayBusy.value ? s.value.stay : data.stay, normalize: normalizeBusy.value ? s.value.normalize : data.normalize }),
+  settings: (data) => (s.value = { ...data, stay: stayBusy.value ? s.value.stay : data.stay, normalize: normalizeBusy.value ? s.value.normalize : data.normalize, listening: listeningBusy.value ? s.value.listening : data.listening }),
   saving() {
     clearTimeout(doneTimer);
     saveState.value = "saving";

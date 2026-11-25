@@ -28,6 +28,8 @@ const CARDS: CardTable = {
   stay: { gate: "dj", fields: [] },
   // 볼륨 정규화는 디스코드 /normalize와 같은 DJ 조작. 켜고 끄기는 POST .../settings/normalize(usecases/normalize). 저장 본문에 넣으면 gate가 계층만 봐서 음성 채널 규칙을 건너뛴다
   normalize: { gate: "dj", fields: [] },
+  // 서버 청취 기록 켜기, 끄기(디스코드 /setting과 같다). 끄면 기록을 삭제한다. POST .../settings/listening(usecases/listening-settings)
+  listening: { gate: "server-manager", fields: [] },
   channel: { gate: "server-manager", fields: ["botChannelId"] },
   dj: { gate: "server-manager", fields: ["djRoleIds"] },
   sponsorblock: { gate: "server-manager", fields: ["sponsorblock"] },

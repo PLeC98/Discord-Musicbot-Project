@@ -557,7 +557,7 @@ test("GET player, settings: 설정 버튼과 카드는 권한 수준 오버라�
       for (const [member, viewAs, want] of [
         [modMember, "user", [false, 403, 403, undefined]],
         [modMember, "dj", [true, 200, 403, ["stay", "normalize"]]],
-        [modMember, "server-manager", [true, 200, 200, ["stay", "normalize", "channel", "dj", "sponsorblock", "playlistAdd"]]],
+        [modMember, "server-manager", [true, 200, 200, ["stay", "normalize", "listening", "channel", "dj", "sponsorblock", "playlistAdd"]]],
         [plainMember, "server-manager", [false, 403, 403, undefined]],
       ] as const) {
         currentMember = member();

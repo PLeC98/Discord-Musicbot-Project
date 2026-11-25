@@ -8,6 +8,7 @@ import { PermissionFlagsBits, type ButtonInteraction, type RoleSelectMenuInterac
 import { openTempStore, whenSettingsBroken } from "../helpers/temp-store.ts";
 import { interactionKind, type InteractionKind } from "../helpers/interaction-kind.ts";
 import { screenOf, textOf, selectOf } from "../helpers/cv2.ts";
+import { listeningOn } from "../../src/usecases/listening-settings.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
 const temp = openTempStore("settings-panel-");
@@ -74,7 +75,7 @@ function fakeInteraction(kind: InteractionKind, customId: string, { values = [] 
     values,
     guild,
     message: { id: "m1" },
-    member: { permissions: { has: (p: bigint) => canManage && p === PermissionFlagsBits.ManageGuild } },
+    member: { user: { tag: "관리자" }, permissions: { has: (p: bigint) => canManage && p === PermissionFlagsBits.ManageGuild } },
     ...interactionKind(kind),
     replied: false,
     deferred: false,
@@ -108,7 +109,7 @@ const run = async (ix: ReturnType<typeof fakeInteraction>) => {
 };
 const render = async () => ({ components: [await panel(KO, guild)] });
 
-test("한 화면에 세 부분. 컴포넌트 40, 글자 4000 한도 안", async () => {
+test("한 화면에 네 부분. 컴포넌트 40, 글자 4000 한도 안", async () => {
   const shown = await render();
   const text = textOf(shown);
   assert.match(text, /### .*서버 설정/);
@@ -117,7 +118,7 @@ test("한 화면에 세 부분. 컴포넌트 40, 글자 4000 한도 안", async 
   assert.match(text, /연령 제한 콘텐츠/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:close"],
+    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:listen-toggle", "setting:close"],
   );
   assert.ok(countOf(shown) <= 40, `컴포넌트 ${countOf(shown)}`);
   assert.ok([...text].length <= 4000);
@@ -130,7 +131,7 @@ test("봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐으면 그 �
   assert.doesNotMatch(textOf(shown), /SponsorBlock|연령 제한/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:close"],
+    ["setting:listen-toggle", "setting:close"],
   );
   assert.equal(screenOf(shown).rows, 2, "역할 메뉴 줄, 닫기 줄");
 });
@@ -196,6 +197,25 @@ test("서버 관리 권한이 없으면 거절하고 저장하지 않는다", as
   const ix = await run(fakeInteraction("button", "setting:age-all", { canManage: false }));
   assert.match(textOf(ix.repliedWith), /서버 관리 권한/);
   assert.equal(settings.resolveAgePlace("g1"), "channel");
+});
+
+test("청취 기록: 끄기는 확인 버튼을 그리고, 확인을 눌러야 끄고 삭제한다. 취소하면 그대로, 켜기는 바로", async () => {
+  const asking = await run(fakeInteraction("button", "setting:listen-toggle"));
+  assert.ok(asking.updatedWith);
+  assert.deepEqual(
+    buttonsOf(asking.updatedWith)
+      .map((b) => b.custom_id)
+      .filter((id) => id?.startsWith("setting:listen")),
+    ["setting:listen-off", "setting:listen-cancel"],
+  );
+  assert.equal(listeningOn(guild.id), true, "확인 전에는 그대로");
+  await run(fakeInteraction("button", "setting:listen-cancel"));
+  assert.equal(listeningOn(guild.id), true);
+  const off = await run(fakeInteraction("button", "setting:listen-off"));
+  assert.equal(listeningOn(guild.id), false);
+  assert.match(textOf(off.updatedWith ?? { components: [] }), /청취 기록\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
+  await run(fakeInteraction("button", "setting:listen-toggle"));
+  assert.equal(listeningOn(guild.id), true, "켜기는 확인 없이");
 });
 
 test("닫기: 본인에게만 보인 화면을 바로 지운다", async () => {

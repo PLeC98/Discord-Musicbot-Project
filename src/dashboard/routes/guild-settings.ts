@@ -20,12 +20,13 @@ import { parse, settingsPatch, ToggleBody } from "../request-schemas.ts";
 import { sendProblem, refuseWith } from "../problem.ts";
 import type { Problem } from "../../rules/problems.ts";
 import { DJ_ROLE_MAX } from "../../rules/limits.ts";
-import type { GuildSettings, NormalizeCard, Saved, SettingsCard, SettingsConflict, SettingsSaved, StayCard } from "../contract/guilds.ts";
+import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsCard, SettingsConflict, SettingsSaved, StayCard } from "../contract/guilds.ts";
 import { keysOf, pickValues, withValue, type SettingsKey, type SettingsValues } from "../../rules/guild-settings-values.ts";
 import { conflictsOf, shownValues } from "../settings-values.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 import * as stay from "../../usecases/stay.ts";
 import * as normalize from "../../usecases/normalize.ts";
+import * as listeningSettings from "../../usecases/listening-settings.ts";
 import * as replies from "../../ui/control-replies.ts";
 import { announcer, dashboardActor } from "../discord-notice.ts";
 import { viewerOf, shownCards, editsAny, noCardRefusal, noBodyCardRefusal, cardRefusal, fieldRefusal } from "../settings-cards.ts";
@@ -170,6 +171,7 @@ function createGuildSettingsRouter() {
 
     if (cards.includes("stay")) reply.stay = await stayCardOf(bot, guild, member);
     if (cards.includes("normalize")) reply.normalize = await normalizeCardOf(guild, member);
+    if (cards.includes("listening")) reply.listening = { on: listeningSettings.listeningOn(guild.id) };
 
     Object.assign(reply, cardValuesOf(guild, cards, shownValues(guild, guildSettings.read(guild.id))));
 
@@ -255,6 +257,21 @@ function createGuildSettingsRouter() {
     if (!r.ok) return sendProblem(res, r.code);
     if (!r.already) announcer(bot, bot.players.get(guild.id))(replies.normalizeSet(publicText(guild.id), r.on, false, dashboardActor(req, publicText(req.params.guildId))));
     res.json(await normalizeCardOf(guild, member));
+  });
+
+  // 서버 청취 기록 켜기, 끄기 { on }. 디스코드 /setting과 같은 처리(usecases/listening-settings). 끄면 기록을 삭제해 되돌릴 수 없으므로 로그인한 지 오래되면 다시 로그인하게 한다
+  router.post("/:guildId/settings/listening", requireAuth, requireRecentLogin, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member, bot } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(ToggleBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+
+    const r = listeningSettings.setListening({ guild, member, players: bot.players }, body.value.on);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json({ on: r.on } satisfies ListeningCard);
   });
 
   // 봇 내보내기. 디스코드에서 봇을 추방할 수 있는 사람만(카드 표의 kick-bot, 판정은 이 요청 때 다시). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다.

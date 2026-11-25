@@ -30,6 +30,7 @@ import { encodePool } from "../media/encode-pool.ts";
 import { Player } from "../player/player.ts";
 import { restoreSessions, restoreGuild } from "../player/session-restore.ts";
 import { closeLeftovers } from "../player/listening-recorder.ts";
+import * as listeningSettings from "../usecases/listening-settings.ts";
 import * as ageGate from "../sources/age-gate.ts";
 import { adoptLingeringVoice } from "../player/voice-adopt.ts";
 import * as voiceChannelStatus from "../player/voice-channel-status.ts";
@@ -286,6 +287,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   nudgeOnSettingsChange(guildSettings.onChanged, playerEvents.touched);
   // 봇이 새 서버에 들면 대시보드 서버 목록 연결을 연 사람들이 그 서버의 신호도 받게 한다
   client.on(Events.GuildCreate, (guild) => {
+    listeningSettings.joined(guild.id); // 나갔다 돌아왔으면 청취 기록을 삭제하지 않는다
     bestEffort(log, botJoinedGuild(stream, guild), L.core.newGuildSubscribersFetch(), "warn");
     bestEffort(log, welcomeGuild(guild), L.core.newGuildWelcome({ guildId: guild.id }), "warn");
   });
@@ -408,6 +410,8 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   await cleanupAudioCache();
   // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
   closeLeftovers();
+  // 청취 기록 정리: 지우다 만 서버 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다
+  listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다
