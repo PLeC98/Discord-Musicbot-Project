@@ -111,11 +111,11 @@ test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 �
   const on = await clicked("privacy:on");
   assert.equal(userSettings.listeningOf("u1")?.on, true);
   assert.deepEqual(buttonsOf(on), ["privacy:pause", "privacy:delete"]);
-  assert.match(textOf(on), /현재 설정: \*\*켜짐\*\* \(<t:\d+:D>부터\)/);
+  assert.match(textOf(on), /현재 설정: \*\*켜짐\*\*/);
 
   recorded("u1");
   const paused = await clicked("privacy:pause", { inGuild: true });
-  assert.deepEqual(userSettings.listeningOf("u1"), { on: false, since: null, deletedAt: null });
+  assert.deepEqual(userSettings.listeningOf("u1"), { on: false, deletedAt: null });
   assert.deepEqual(buttonsOf(paused), ["privacy:on", "privacy:delete"]);
   assert.match(textOf(paused), /사용 중지/);
 });

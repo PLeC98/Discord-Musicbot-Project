@@ -56,7 +56,7 @@ function rig({ fail = false, server = true }: { fail?: number | boolean; server?
   };
 }
 
-const ON: UserListening = { on: true, since: 0, deletedAt: null };
+const ON: UserListening = { on: true, deletedAt: null };
 
 const trackOf = (id: string, over: Partial<QueuedTrack> = {}): QueuedTrack => ({ title: `곡 ${id}`, platform: "youtube", pageUrl: `https://www.youtube.com/watch?v=${id}`, audioUrl: `https://www.youtube.com/watch?v=${id}`, requestKey: `https://youtu.be/${id}`, duration: 200, ...over });
 const resourceOf = () => ({ playbackDuration: 0 });
@@ -383,7 +383,7 @@ test("곡 도중에 사용 중지하면 그때까지를 써 두고 뒤는 쌓지
   r.recorder.handed({ track: trackOf("vvvvvvvvvvv"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
   r.pass(10_000);
   res.playbackDuration = 10_000;
-  r.settings.set("u1", { on: false, since: null, deletedAt: null });
+  r.settings.set("u1", { on: false, deletedAt: null });
   r.recorder.personChanged("u1");
   assert.deepEqual(
     r.mine("u1").map((p) => [p.heardMs, p.endedAt, p.endReason, p.endPositionMs]),
@@ -412,7 +412,7 @@ test("곡 도중에 사용 중지하면 그때까지를 써 두고 뒤는 쌓지
 
 test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못한 지난 행은 남겨 다음 쓰기에 쓴다(지금 재생에 누적이 없어도)", () => {
   const r = rig({ fail: true });
-  r.settings.set("u1", { on: true, since: 0, deletedAt: 1 });
+  r.settings.set("u1", { on: true, deletedAt: 1 });
   const first = resourceOf();
   r.recorder.observe("vc1", ["u1"]);
   r.recorder.handed({ track: trackOf("aaaaaaaaab1"), startOffsetMs: 0, resource: first, lengthMs: null }, { continued: false });
@@ -421,7 +421,7 @@ test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못
   r.recorder.observe("vc1", []);
   const next = resourceOf();
   r.recorder.handed({ track: trackOf("aaaaaaaaab2"), startOffsetMs: 0, resource: next, lengthMs: null }, { continued: false });
-  r.settings.set("u1", { on: false, since: null, deletedAt: 1 });
+  r.settings.set("u1", { on: false, deletedAt: 1 });
   r.recorder.personChanged("u1");
   r.setFailing(false);
   r.pass(1000);
@@ -446,7 +446,7 @@ test("곡 도중에 기록을 삭제하면 그 사람의 누적과 쓰지 못한
   r.pass(5000);
   res.playbackDuration = 5000;
   r.setFailing(false);
-  r.settings.set("u1", { on: false, since: null, deletedAt: 10 * HOUR + 10_000 });
+  r.settings.set("u1", { on: false, deletedAt: 10 * HOUR + 10_000 });
   r.recorder.personChanged("u1");
   r.pass(5000);
   res.playbackDuration = 10_000;

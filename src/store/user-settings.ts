@@ -17,14 +17,14 @@ type UserLanguage = Language | "auto";
 // 사람별 설정 문서. 틀린 필드는 정하지 않은 것으로 읽는다(언어를 뺀 뒤 남은 값 등)
 /**
  * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
- * on: 켜짐(false면 사용 중지: 지난 기록은 두고 새로 쌓지 않는다), since: 마지막으로 켠 때, deletedAt: 마지막으로 개인 기록을 삭제한 때.
+ * on: 켜짐(false면 사용 중지: 지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때.
  * 이 시각보다 앞서 기록을 시작한 개인 기록은 남지 않는다(store/listening-personal)
  */
-type UserListening = { on: boolean; since: number | null; deletedAt: number | null };
+type UserListening = { on: boolean; deletedAt: number | null };
 
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
-  listening: z.object({ on: z.boolean(), since: z.number().nullable(), deletedAt: z.number().nullable() }),
+  listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable() }),
 };
 type UserDoc = { language?: UserLanguage; listening?: UserListening };
 type UserField = keyof UserDoc;

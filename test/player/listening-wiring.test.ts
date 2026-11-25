@@ -71,7 +71,7 @@ test("위치 이동은 같은 재생, 곡이 끝나면 원인과 들은 시간, 
 test("멤버 캐시에 없는 사람도 개인 기록을 켰으면 듣는 사람으로 센다. 나머지는 봇인지 몰라 수만 센다", async () => {
   const track = yt("ggggggggggg");
   h.seedCache("yt:ggggggggggg", track);
-  userSettings.setListening("u-uncached", { on: true, since: 0, deletedAt: null });
+  userSettings.setListening("u-uncached", { on: true, deletedAt: null });
   const p = inVoice(h.makePlayer());
   const states = p.guild.voiceStates.cache as unknown as Map<string, unknown>;
   states.set("u-uncached", { id: "u-uncached", channelId: "voice1", member: null, selfDeaf: false, serverDeaf: false });

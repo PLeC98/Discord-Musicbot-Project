@@ -7,12 +7,12 @@ const artWallpaper = { label: "앨범아트 배경", desc: "재생 중인 곡의
 const groupScreen = "화면";
 const clock = { label: "시계", desc: "PC 화면의 사이드바에 시계를 표시해요." };
 
-/** 내 청취 기록(디스코드 /privacy와 같은 값). since: 켠 날 */
+/** 내 청취 기록(디스코드 /privacy와 같은 값) */
 const listening = {
   title: "청취 기록",
   label: "내 청취 기록",
   desc: "켜면 내가 들은 곡과 들은 시간을 기록해 내 통계에 써요. 다른 멤버에게는 보이지 않아요.",
-  on: (since: string | null) => (since ? `켜짐 (${since}부터)` : "켜짐"),
+  on: "켜짐",
   paused: "사용 중지 (지난 기록은 남아 있어요)",
   off: "꺼짐",
   turnOn: "켜기",

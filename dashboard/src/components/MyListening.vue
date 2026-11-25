@@ -37,7 +37,6 @@ import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import { notifyProblem } from "../composables/toasts.ts";
 import { problemText } from "../utils/problem.ts";
-import { formatDate } from "../utils/locale.ts";
 import type { MyListening, MyListeningBody } from "../../../src/dashboard/contract/identity.ts";
 import type { PersonalState } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
@@ -59,7 +58,7 @@ const asking = ref(false);
 
 const stateText = computed(() => {
   const now = state.value;
-  if (now?.kind === "on") return T.on(now.since === null ? null : formatDate(now.since, { year: "numeric", month: "long", day: "numeric" }));
+  if (now?.kind === "on") return T.on;
   return now?.kind === "paused" ? T.paused : T.off;
 });
 

@@ -69,17 +69,16 @@ test("같은 행을 다시 쓸 때 기록 시작(recorded_from)은 처음 쓴 �
   assert.deepEqual([row?.recordedFrom, row?.heardMs], [1 * HOUR, 9000]);
 });
 
-test("사용 중지는 지난 기록을 둔다. 켠 때(since)는 다시 켤 때 새로 적는다", async () => {
+test("사용 중지는 지난 기록을 둔다. 다시 켜면 켜짐이다", async () => {
   settings.setPersonalListening("u-pause", "on", 1 * HOUR);
   put("u-pause", "a", 2 * HOUR);
   const paused = settings.setPersonalListening("u-pause", "pause", 3 * HOUR);
-  assert.deepEqual(paused, { ok: true, setting: { on: false, since: null, deletedAt: null }, already: false });
+  assert.deepEqual(paused, { ok: true, setting: { on: false, deletedAt: null }, already: false });
   await purgeAll();
   assert.deepEqual(ids("u-pause"), ["a"]);
-  assert.deepEqual(settings.setPersonalListening("u-pause", "pause", 4 * HOUR), { ok: true, setting: { on: false, since: null, deletedAt: null }, already: true });
-  const again = settings.setPersonalListening("u-pause", "on", 5 * HOUR);
-  assert.equal(again.ok && again.setting?.since, 5 * HOUR);
-  assert.equal(settings.setPersonalListening("u-pause", "on", 6 * HOUR).ok && userSettings.listeningOf("u-pause")?.since, 5 * HOUR, "켜져 있으면 켠 때를 바꾸지 않는다");
+  assert.deepEqual(settings.setPersonalListening("u-pause", "pause", 4 * HOUR), { ok: true, setting: { on: false, deletedAt: null }, already: true });
+  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 5 * HOUR), { ok: true, setting: { on: true, deletedAt: null }, already: false });
+  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 6 * HOUR), { ok: true, setting: { on: true, deletedAt: null }, already: true });
 });
 
 test("켜거나 끈 적이 없는 사람의 사용 중지와 삭제는 설정을 만들지 않는다", () => {
@@ -100,7 +99,7 @@ test("삭제하면 그때까지 시작한 개인 기록을 모두 지우고, 삭
   assert.equal(count("personal_hours"), 0, "정시 행도 함께 지운다");
   put("u-del", "late", 2 * HOUR);
   assert.deepEqual(rows("u-del"), [], "삭제 전에 시작한 행이 늦게 와도 버린다");
-  assert.deepEqual(userSettings.listeningOf("u-del"), { on: false, since: null, deletedAt: 4 * HOUR });
+  assert.deepEqual(userSettings.listeningOf("u-del"), { on: false, deletedAt: 4 * HOUR });
 });
 
 test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행을 마저 지운다", async () => {

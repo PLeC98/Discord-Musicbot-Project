@@ -39,7 +39,7 @@ function createTables(db: Db) {
 /** 명령 전체 백업이 담는 이름. 다음 기동이 users.db로 교체한다 */
 const STAGED_USERS = "users.restore.db";
 
-type Listening = { on: boolean; since: number | null; deletedAt: number | null };
+type Listening = { on: boolean; deletedAt: number | null };
 type Doc = Record<string, unknown> & { listening?: Listening };
 
 const docOf = (json: unknown): Doc => {
@@ -83,7 +83,7 @@ function keepListening(staged: string, current: Map<string, Listening>) {
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
       for (const [userId, now] of current) {
         const doc = docOf(read.get(userId));
-        doc.listening = { on: now.on, since: now.since, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
+        doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
         write.run(userId, JSON.stringify(doc));
       }
     })();

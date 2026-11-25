@@ -59,14 +59,14 @@ type PersonalAction = "on" | "pause" | "delete";
 /** setting: 바꾼 뒤의 설정(켜거나 끈 적이 없으면 null), already: 이미 그 상태였다 */
 type PersonalResult = { ok: true; setting: UserListening | null; already: boolean } | { ok: false; code: Extract<Code, "settings-save-failed"> };
 
-// 할 일을 적용한 설정. 켠 때(since)는 켜져 있는 동안 그대로 두고, 삭제 시각은 삭제할 때만 바꾼다
+// 할 일을 적용한 설정. 삭제 시각은 삭제할 때만 바꾼다
 function nextPersonal(now: UserListening | null, action: PersonalAction, at: number): UserListening | null {
   const deletedAt = now?.deletedAt ?? null;
-  if (action === "on") return { on: true, since: now?.on ? now.since : at, deletedAt };
+  if (action === "on") return { on: true, deletedAt };
   // 켜거나 끈 적이 없으면 지울 것도 없다. 설정을 만들지 않는다(사용자 id를 남기지 않게)
   if (!now) return null;
-  if (action === "pause") return { on: false, since: null, deletedAt };
-  return { on: false, since: null, deletedAt: at };
+  if (action === "pause") return { on: false, deletedAt };
+  return { on: false, deletedAt: at };
 }
 
 /** 그 사람의 개인 청취 기록 설정을 바꾼다. 삭제는 설정을 바꾼 뒤 행을 나눠서 지운다(사용자 설정이 바뀌면 정리가 돈다, watchPersonal) */
@@ -88,7 +88,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
 /** 그 사람의 개인 기록 상태(디스코드 /privacy, 대시보드 설정). 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
 function personalState(userId: string): PersonalState {
   const setting = userSettings.listeningOf(userId);
-  if (setting?.on) return { kind: "on", since: setting.since };
+  if (setting?.on) return { kind: "on" };
   return setting && listeningPersonal.recentPersonal(userId, { limit: 1 }).length > 0 ? { kind: "paused" } : { kind: "off" };
 }
 

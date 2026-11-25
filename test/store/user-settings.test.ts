@@ -119,26 +119,26 @@ test("전체 백업으로 교체할 때 개인 청취 기록 설정은 지금 �
   const dir = path.join(store.dir, "consent");
   fs.mkdirSync(dir);
   // 백업 때: 켜 둔 사람, 삭제한 적이 있는 사람, 백업에만 있는 사람
-  userSettings.setListening("kept-on", { on: true, since: 1, deletedAt: null });
-  userSettings.setListening("deleted-later", { on: true, since: 1, deletedAt: 5 });
-  userSettings.setListening("only-backup", { on: true, since: 1, deletedAt: null });
+  userSettings.setListening("kept-on", { on: true, deletedAt: null });
+  userSettings.setListening("deleted-later", { on: true, deletedAt: 5 });
+  userSettings.setListening("only-backup", { on: true, deletedAt: null });
   userSettings.setLanguage("deleted-later", "ko");
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
   // 지금: 사용 중지, 백업 뒤에 삭제, 새로 켠 사람
   const now = new Database(path.join(dir, "users.db"));
   now.exec("CREATE TABLE user_settings (user_id TEXT PRIMARY KEY, data_json TEXT NOT NULL)");
   const put = now.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?)");
-  put.run("kept-on", JSON.stringify({ listening: { on: false, since: null, deletedAt: null } }));
-  put.run("deleted-later", JSON.stringify({ listening: { on: false, since: null, deletedAt: 9 } }));
-  put.run("new-on", JSON.stringify({ language: "en", listening: { on: true, since: 7, deletedAt: 3 } }));
+  put.run("kept-on", JSON.stringify({ listening: { on: false, deletedAt: null } }));
+  put.run("deleted-later", JSON.stringify({ listening: { on: false, deletedAt: 9 } }));
+  put.run("new-on", JSON.stringify({ language: "en", listening: { on: true, deletedAt: 3 } }));
   now.close();
 
   assert.deepEqual(applyStagedUsers(dir), { kept: 3, unreadable: false });
   const db = new Database(path.join(dir, "users.db"), { readonly: true });
   const docOf = (id: string) => JSON.parse(String(db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck().get(id) ?? "null")) as Record<string, unknown> | null;
-  assert.deepEqual(docOf("kept-on")?.listening, { on: false, since: null, deletedAt: null }, "백업 뒤에 사용 중지한 것을 되살리지 않는다");
-  assert.deepEqual(docOf("deleted-later"), { listening: { on: false, since: null, deletedAt: 9 }, language: "ko" }, "삭제 시각은 늦은 쪽, 나머지 선택은 백업 것");
-  assert.deepEqual(docOf("only-backup")?.listening, { on: true, since: 1, deletedAt: null }, "지금 설정이 없는 사람은 백업 그대로");
-  assert.deepEqual(docOf("new-on"), { listening: { on: true, since: 7, deletedAt: 3 } }, "백업에 없는 사람은 청취 기록 설정만 옮긴다");
+  assert.deepEqual(docOf("kept-on")?.listening, { on: false, deletedAt: null }, "백업 뒤에 사용 중지한 것을 되살리지 않는다");
+  assert.deepEqual(docOf("deleted-later"), { listening: { on: false, deletedAt: 9 }, language: "ko" }, "삭제 시각은 늦은 쪽, 나머지 선택은 백업 것");
+  assert.deepEqual(docOf("only-backup")?.listening, { on: true, deletedAt: null }, "지금 설정이 없는 사람은 백업 그대로");
+  assert.deepEqual(docOf("new-on"), { listening: { on: true, deletedAt: 3 } }, "백업에 없는 사람은 청취 기록 설정만 옮긴다");
   db.close();
 });

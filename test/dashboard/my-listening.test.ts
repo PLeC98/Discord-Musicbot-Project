@@ -59,7 +59,7 @@ test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 
   await call("PUT", "/api/me/listening", { action: "on" });
   const base = Date.now() + 10_000;
   for (let i = 0; i < 32; i++) put("u1", `r${i}`, base + i * 1000, i === 31 ? "gone" : "g1");
-  userSettings.setListening("u-else", { on: true, since: 0, deletedAt: null });
+  userSettings.setListening("u-else", { on: true, deletedAt: null });
   put("u-else", "else", base + 100_000);
 
   const first = await call("GET", "/api/me/listening/recent");
