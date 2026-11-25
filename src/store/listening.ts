@@ -3,6 +3,7 @@
 
 import { listeningDb } from "./listening-db.ts";
 import { mayKeep } from "./listening-guilds.ts";
+import { writePersonal, type PersonalRecord, type PersonalHourRecord } from "./listening-personal.ts";
 import type { EndKind, PlayKind } from "../rules/listening.ts";
 
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
@@ -70,7 +71,8 @@ type ItemRecord = {
   seenAt: number;
 };
 
-type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[] };
+/** 한 번에 쓸 것. personal, personalHours: 개인 기록(store/listening-personal) */
+type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[]; personal?: PersonalRecord[]; personalHours?: PersonalHourRecord[] };
 
 // 열기 전에 부르면 예외를 던진다
 const conn = () => listeningDb.get();
@@ -136,9 +138,9 @@ const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader
 
 /**
  * 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다.
- * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기)
+ * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기). 개인 기록도 그 사람의 설정으로 같이 거른다
  */
-function write({ plays: all = [], hours: allHours = [], items = [] }: Batch) {
+function write({ plays: all = [], hours: allHours = [], items = [], personal = [], personalHours = [] }: Batch) {
   const plays = all.filter((p) => mayKeep(p.guildId, p.recordedFrom));
   const kept = new Set(plays.map((p) => p.id));
   const hours = allHours.filter((h) => kept.has(h.playId));
@@ -161,6 +163,7 @@ function write({ plays: all = [], hours: allHours = [], items = [] }: Batch) {
         listener_ms: Math.round(h.listenerMs),
         together_ms: Math.round(h.togetherMs),
       });
+    writePersonal(personal, personalHours);
   })();
 }
 

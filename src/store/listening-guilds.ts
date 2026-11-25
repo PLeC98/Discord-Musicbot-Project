@@ -115,7 +115,7 @@ function cachedAudio(key: string): boolean {
 let orphanCursor = "";
 
 /**
- * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 재생에 쓰이지 않는 항목을 limit개씩 훑어 지운다.
+ * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 재생에도 개인 기록에도 쓰이지 않는 항목을 limit개씩 훑어 지운다.
  * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
  * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
@@ -129,7 +129,7 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
     )
     .run(limit).changes;
   if (plays > 0) return { removed: plays, done: false };
-  const keys = db.prepare("SELECT i.key FROM items i WHERE i.key > ? AND NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) ORDER BY i.key LIMIT ?").pluck().all(orphanCursor, limit) as string[];
+  const keys = db.prepare("SELECT i.key FROM items i WHERE i.key > ? AND NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) AND NOT EXISTS (SELECT 1 FROM personal_plays pp WHERE pp.item_key = i.key) ORDER BY i.key LIMIT ?").pluck().all(orphanCursor, limit) as string[];
   if (keys.length === 0) {
     orphanCursor = "";
     db.pragma("incremental_vacuum");

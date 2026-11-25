@@ -113,10 +113,12 @@ const player = {
   trackEnded: ({ track, reason }: { track: string; reason: string }) => `트랙 종료: ${track} | 원인=${reason}`,
   /** 청취 기록의 재생 하나가 닫혔다. 초 단위. over30s: 30초 넘게 들은 사람 수 */
   listeningPlayClosed: ({ track, playedSeconds, heardSeconds, maxListeners, over30s, end }: { track: string; playedSeconds: number; heardSeconds: number; maxListeners: number; over30s: number; end: string }) => `청취 기록: ${track} | 재생 ${playedSeconds}초, 들은 시간 ${heardSeconds}초 | 최대 ${maxListeners}명, 30초 넘게 들은 사람 ${over30s}명 | 끝=${end}`,
-  listeningWriteFailed: ({ plays, error }: { plays: number; error: string }) => `청취 기록 쓰기 실패(재생 ${plays}개, 다음 쓰기에 다시 씀): ${error}`,
+  /** rows: 서버 기록과 개인 기록의 재생 행 수 */
+  listeningWriteFailed: ({ rows, error }: { rows: number; error: string }) => `청취 기록 쓰기 실패(재생 행 ${rows}개, 다음 쓰기에 다시 씀): ${error}`,
   listeningLeftoversClosed: ({ count }: { count: number }) => `청취 기록: 지난 실행이 열어 둔 재생 ${count}개를 닫음(이어 트는 재생은 복원할 때 다시 엶)`,
   listeningLeftoversFailed: ({ error }: { error: string }) => `청취 기록: 지난 실행이 열어 둔 재생을 닫지 못함(다음 기동에 다시 함): ${error}`,
   listeningChanged: ({ on, guild, tag }: { on: boolean; guild: string; tag: string }) => `서버 청취 기록 ${on ? "켬" : "끔(기록 삭제)"}: ${guild} | 실행 ${tag}`,
+  personalListeningSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 청취 기록 설정 저장 실패: 사용자 ${userId} | ${error}`,
   listeningSaveFailed: ({ name, id, error }: { name: string; id: string; error: string }) => `서버 청취 기록 설정 저장 실패: ${name} (${id}) | ${error}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,

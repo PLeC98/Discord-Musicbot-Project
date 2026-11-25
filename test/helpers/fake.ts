@@ -39,7 +39,7 @@ const fakePlayer = <X extends PlayerKeys<X>, E extends object = Record<never, ne
   return fields as unknown as Player & E;
 };
 
-const noRecorder = () => ({ playId: null, handed() {}, settle() {}, observe() {}, skipped() {}, markReplay() {}, failed() {}, end() {}, finish() {}, expectResume() {} });
+const noRecorder = () => ({ playId: null, personal: () => null, handed() {}, settle() {}, observe() {}, skipped() {}, markReplay() {}, failed() {}, end() {}, finish() {}, expectResume() {} });
 
 /** 가짜 봇 문맥(src/app/bot-context). 테스트가 읽는 필드만 채운다. 플레이어, 명령은 없으면 빈 목록, 자리 지킴이는 아무것도 안 하는 것 */
 function fakeBot(partial: { client?: object; players?: Map<string, unknown>; panels?: object; commands?: Map<string, unknown>; stay?: object } = {}): BotContext {

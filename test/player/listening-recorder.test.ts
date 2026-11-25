@@ -4,40 +4,59 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ListeningRecorder, writeHour } from "../../src/player/listening-recorder.ts";
 import type { Batch, PlayRecord, HourRecord } from "../../src/store/listening.ts";
+import type { PersonalRecord, PersonalHourRecord } from "../../src/store/listening-personal.ts";
+import type { UserListening } from "../../src/store/user-settings.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 
 const HOUR = 3_600_000;
 
-function rig({ fail = false }: { fail?: number | boolean } = {}) {
+// 가짜 저장소(서버 기록, 개인 기록)와 기록기. settings: 사람마다의 개인 청취 기록 설정, on: 서버 기록
+function rig({ fail = false, server = true }: { fail?: number | boolean; server?: boolean } = {}) {
   let now = 10 * HOUR;
   const writes: Batch[] = [];
   const stored = new Map<string, PlayRecord>();
   const storedHours = new Map<string, HourRecord[]>();
-  let failing = fail;
-  const recorder = new ListeningRecorder({
-    guildId: "g1",
-    isPublic: (id) => id !== "secret",
-    recording: () => true,
-    now: () => now,
-    write: (batch) => {
-      if (failing) throw new Error("잠김");
-      writes.push(structuredClone(batch));
-      for (const p of batch.plays ?? []) stored.set(p.id, structuredClone(p));
-      for (const h of batch.hours ?? []) storedHours.set(h.playId, [...(storedHours.get(h.playId) ?? []).filter((o) => o.hour !== h.hour || o.channelId !== h.channelId), structuredClone(h)]);
-    },
-    readPlay: (id) => structuredClone(stored.get(id) ?? null),
-    readHours: (id) => structuredClone(storedHours.get(id) ?? []),
-  });
+  const personal = new Map<string, PersonalRecord>();
+  const personalHours = new Map<string, PersonalHourRecord>();
+  const settings = new Map<string, UserListening>();
+  const state = { failing: fail, on: server };
+  const make = () =>
+    new ListeningRecorder({
+      guildId: "g1",
+      isPublic: (id) => id !== "secret",
+      recording: () => state.on,
+      personal: (id) => settings.get(id) ?? null,
+      now: () => now,
+      write: (batch) => {
+        if (state.failing) throw new Error("잠김");
+        writes.push(structuredClone(batch));
+        for (const p of batch.plays ?? []) stored.set(p.id, structuredClone(p));
+        for (const h of batch.hours ?? []) storedHours.set(h.playId, [...(storedHours.get(h.playId) ?? []).filter((o) => o.hour !== h.hour || o.channelId !== h.channelId), structuredClone(h)]);
+        for (const p of batch.personal ?? []) personal.set(`${p.userId}|${p.playId}`, structuredClone(p));
+        for (const h of batch.personalHours ?? []) personalHours.set(`${h.userId}|${h.playId}|${h.hour}`, structuredClone(h));
+      },
+      readPlay: (id) => structuredClone(stored.get(id) ?? null),
+      readHours: (id) => structuredClone(storedHours.get(id) ?? []),
+      readPersonal: (playId) => [...personal.values()].filter((p) => p.playId === playId).map((record) => ({ record: structuredClone(record), hours: [...personalHours.values()].filter((h) => h.userId === record.userId && h.playId === playId).map((h) => structuredClone(h)) })),
+    });
   return {
-    recorder,
+    recorder: make(),
+    make,
     writes,
     stored,
+    personal,
+    settings,
+    state,
     at: (ms: number) => (now = ms),
     pass: (ms: number) => (now += ms),
-    setFailing: (v: boolean) => (failing = v),
+    setFailing: (v: boolean) => (state.failing = v),
     last: () => writes.at(-1),
+    /** 그 사람의 개인 기록(가짜 저장소에 쓴 것) */
+    mine: (userId: string) => [...personal.values()].filter((p) => p.userId === userId),
   };
 }
+
+const ON: UserListening = { on: true, since: 0, deletedAt: null };
 
 const trackOf = (id: string, over: Partial<QueuedTrack> = {}): QueuedTrack => ({ title: `곡 ${id}`, platform: "youtube", pageUrl: `https://www.youtube.com/watch?v=${id}`, audioUrl: `https://www.youtube.com/watch?v=${id}`, requestKey: `https://youtu.be/${id}`, duration: 200, ...over });
 const resourceOf = () => ({ playbackDuration: 0 });
@@ -231,7 +250,8 @@ test("버리거나 끌 때 닫은 재생을 세션이 가리키면, 같은 곡�
   assert.equal(r.recorder.playId, null);
 
   // 다시 시작한 뒤. 새 기록기가 세션의 재생 id를 받는다
-  const again = new ListeningRecorder({ guildId: "g1", isPublic: () => true, recording: () => true, now: () => 11 * HOUR, write: (b) => r.writes.push(structuredClone(b)), readPlay: (pid) => structuredClone(r.stored.get(pid) ?? null), readHours: () => [] });
+  r.at(11 * HOUR);
+  const again = r.make();
   again.expectResume({ playId: id ?? "", itemKey: "yt:mmmmmmmmmmm" });
   const resumed = resourceOf();
   again.observe("vc1", ["u1"]);
@@ -264,38 +284,207 @@ test("플레이어를 버리면 지금 위치에서 버린 원인으로 닫는�
   assert.equal(r.recorder.playId, null);
 });
 
-test("서버 기록을 끄면 열린 재생과 쓰지 못한 행을 버리고, 꺼진 동안은 재생을 열지 않는다. 다시 켜면 지금 위치부터 새 재생을 연다", () => {
-  let on = true;
-  const writes: Batch[] = [];
-  const recorder = new ListeningRecorder({ guildId: "g1", isPublic: () => true, recording: () => on, now: () => 10 * HOUR, write: (b) => writes.push(structuredClone(b)) });
+test("서버 기록을 끄면 서버 쪽 누적과 쓰지 못한 서버 행을 버리고, 꺼진 동안은 서버 행을 만들지 않는다. 다시 켜면 지금 위치부터 새 서버 행을 연다", () => {
+  const r = rig();
   const track = trackOf("ppppppppppp");
   const res = resourceOf();
-  recorder.observe("vc1", ["u1"]);
-  recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  const playId = r.recorder.playId;
   res.playbackDuration = 20_000;
-  recorder.settle();
+  r.recorder.settle();
 
-  on = false;
-  recorder.discard();
-  assert.equal(recorder.playId, null);
+  r.state.on = false;
+  r.recorder.discard();
+  assert.equal(r.recorder.playId, playId, "재생은 그대로 열려 있다(개인 기록이 쓴다)");
   res.playbackDuration = 50_000;
-  recorder.handed({ track: trackOf("qqqqqqqqqqq"), startOffsetMs: 0, resource: resourceOf(), lengthMs: null }, { continued: false });
-  assert.equal(recorder.playId, null, "꺼진 동안은 열지 않는다");
-  recorder.end("idle");
-  assert.equal(writes.length, 0);
+  r.recorder.handed({ track: trackOf("qqqqqqqqqqq"), startOffsetMs: 0, resource: resourceOf(), lengthMs: null }, { continued: false });
+  r.recorder.end("idle");
+  assert.equal(r.writes.length, 0, "꺼진 동안은 쓸 서버 행이 없다");
+  assert.equal(r.recorder.unsaved.items.size, 0, "쓸 행이 없으면 재생 항목도 남기지 않는다");
 
   // 꺼진 채 넘긴 곡이 흐르는 중에 다시 켠다
   const next = resourceOf();
-  recorder.handed({ track, startOffsetMs: 0, resource: next, lengthMs: null }, { continued: false });
+  r.recorder.handed({ track, startOffsetMs: 0, resource: next, lengthMs: null }, { continued: false });
   next.playbackDuration = 30_000;
-  on = true;
-  recorder.restart();
-  assert.ok(recorder.playId);
+  r.state.on = true;
+  r.recorder.restart();
   next.playbackDuration = 40_000;
-  recorder.end("idle");
-  const play = writes.at(-1)?.plays?.[0];
-  assert.equal(play?.playedMs, 10_000, "켠 뒤의 시간만 센다");
-  assert.deepEqual(play?.extra.heard, [[30_000, 40_000]]);
+  r.recorder.end("idle");
+  const plays = r.last()?.plays ?? [];
+  assert.equal(plays.length, 1);
+  assert.equal(plays[0]?.playedMs, 10_000, "켠 뒤의 시간만 센다");
+  assert.deepEqual(plays[0]?.extra.heard, [[30_000, 40_000]]);
+});
+
+test("개인 기록은 켠 사람에게만 쌓고, 들은 시간과 함께 들은 시간, 정시 행, 직접 넣은 곡인지를 적는다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1", "u2"]);
+  r.recorder.handed({ track: trackOf("sssssssssss", { requestedBy: { id: "u1" } }), startOffsetMs: 0, resource: res, lengthMs: 200_000 }, { continued: false });
+  r.pass(30_000);
+  res.playbackDuration = 30_000;
+  r.recorder.observe("vc1", ["u1"]);
+  r.pass(10_000);
+  res.playbackDuration = 40_000;
+  r.recorder.end("idle");
+
+  assert.equal(r.mine("u2").length, 0, "켜지 않은 사람은 없다");
+  const [row] = r.mine("u1");
+  assert.ok(row);
+  assert.equal(row.playId, r.last()?.plays?.[0]?.id, "처음부터 들으면 서버 행과 같은 재생 id");
+  assert.deepEqual([row.heardMs, row.togetherMs, row.playedMs, row.mine, row.endReason], [40_000, 30_000, 40_000, true, "finished"]);
+  assert.deepEqual(row.extra.heard, [[0, 40_000]]);
+  assert.deepEqual(
+    r.last()?.personalHours?.map((h) => [h.userId, h.hour, h.heardMs, h.togetherMs]),
+    [["u1", 10 * HOUR, 40_000, 30_000]],
+  );
+});
+
+test("곡 도중에 들어온 사람의 개인 기록은 들어온 때부터 시작하고 그 뒤에 들은 구간만 적는다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u2"]);
+  r.recorder.handed({ track: trackOf("ttttttttttt"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(20_000);
+  res.playbackDuration = 20_000;
+  r.recorder.observe("vc1", ["u1", "u2"]);
+  const joined = 10 * HOUR + 20_000;
+  r.pass(5000);
+  res.playbackDuration = 25_000;
+  r.recorder.end("idle");
+  const [row] = r.mine("u1");
+  assert.equal(row?.recordedFrom, joined);
+  assert.equal(row?.heardMs, 5000);
+  assert.deepEqual(row?.extra.heard, [[20_000, 25_000]]);
+});
+
+test("서버 기록이 꺼져 있어도 개인 기록은 쌓는다", () => {
+  const r = rig({ server: false });
+  r.settings.set("u1", ON);
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track: trackOf("uuuuuuuuuuu"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(10_000);
+  res.playbackDuration = 10_000;
+  r.recorder.end("idle");
+  assert.equal(r.last()?.plays?.length, 0, "서버 행은 없다");
+  assert.equal(r.mine("u1")[0]?.heardMs, 10_000);
+  assert.equal(r.last()?.items?.length, 1, "개인 기록이 가리키는 재생 항목은 쓴다");
+});
+
+test("곡 도중에 사용 중지하면 그때까지를 써 두고 뒤는 쌓지 않는다. 다시 켜면 새 재생 id로 쌓는다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track: trackOf("vvvvvvvvvvv"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(10_000);
+  res.playbackDuration = 10_000;
+  r.settings.set("u1", { on: false, since: null, deletedAt: null });
+  r.recorder.personChanged("u1");
+  assert.deepEqual(
+    r.mine("u1").map((p) => [p.heardMs, p.endedAt, p.endReason, p.endPositionMs]),
+    [[10_000, 10 * HOUR + 10_000, "paused", 10_000]],
+    "사용 중지한 때까지를 그 위치에서 닫아 바로 쓴다",
+  );
+
+  r.pass(10_000);
+  res.playbackDuration = 20_000;
+  r.recorder.settle();
+  r.settings.set("u1", ON);
+  r.recorder.personChanged("u1");
+  r.pass(5000);
+  res.playbackDuration = 25_000;
+  r.recorder.end("idle");
+  const rows = r.mine("u1").sort((a, b) => a.recordedFrom - b.recordedFrom);
+  assert.deepEqual(
+    rows.map((p) => [p.heardMs, p.extra.heard]),
+    [
+      [10_000, [[0, 10_000]]],
+      [5000, [[20_000, 25_000]]],
+    ],
+  );
+  assert.notEqual(rows[0]?.playId, rows[1]?.playId, "다시 켠 뒤는 새 재생 id");
+});
+
+test("곡 도중에 기록을 삭제하면 그 사람의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
+  const r = rig({ fail: true });
+  r.settings.set("u1", ON);
+  r.recorder.observe("vc1", ["u1"]);
+  const first = resourceOf();
+  r.recorder.handed({ track: trackOf("wwwwwwwwwww"), startOffsetMs: 0, resource: first, lengthMs: null }, { continued: false });
+  r.pass(5000);
+  first.playbackDuration = 5000;
+  const res = resourceOf();
+  r.recorder.handed({ track: trackOf("xxxxxxxxxxx"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(5000);
+  res.playbackDuration = 5000;
+  r.setFailing(false);
+  r.settings.set("u1", { on: false, since: null, deletedAt: 10 * HOUR + 10_000 });
+  r.recorder.personChanged("u1");
+  r.pass(5000);
+  res.playbackDuration = 10_000;
+  r.recorder.end("idle");
+  assert.equal(r.mine("u1").length, 0);
+  assert.ok(r.writes.every((b) => (b.personal ?? []).length === 0));
+  assert.equal(r.stored.size, 2, "서버 기록은 그대로 쓴다");
+});
+
+test("세션이 가리키던 재생을 이어 틀면 기록이 켜진 사람의 개인 기록을 다시 읽어 이어서 더한다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const track = trackOf("yyyyyyyyyyy");
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  const id = r.recorder.playId ?? "";
+  r.pass(30_000);
+  res.playbackDuration = 30_000;
+  r.recorder.finish({ reason: "shutdown" });
+
+  r.at(11 * HOUR);
+  const again = r.make();
+  again.expectResume({ playId: id, itemKey: "yt:yyyyyyyyyyy" });
+  const resumed = resourceOf();
+  again.observe("vc1", ["u1"]);
+  again.handed({ track: trackOf("yyyyyyyyyyy"), startOffsetMs: 30_000, resource: resumed, lengthMs: null }, { continued: true });
+  r.pass(10_000);
+  resumed.playbackDuration = 10_000;
+  again.end("idle");
+  const rows = r.mine("u1");
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0]?.playId, rows[0]?.heardMs, rows[0]?.endReason, rows[0]?.recordedFrom], [id, 40_000, "finished", 10 * HOUR]);
+  assert.deepEqual(rows[0]?.extra.heard, [[0, 40_000]]);
+});
+
+test("서버 기록이 꺼져 있던 재생을 켠 뒤 이어 틀면 지금부터 새 서버 행을 연다", () => {
+  const r = rig({ server: false });
+  r.settings.set("u1", ON);
+  const track = trackOf("zzzzzzzzzzz");
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  const id = r.recorder.playId ?? "";
+  r.pass(30_000);
+  res.playbackDuration = 30_000;
+  r.recorder.finish({ reason: "shutdown" });
+
+  r.state.on = true;
+  const again = r.make();
+  again.expectResume({ playId: id, itemKey: "yt:zzzzzzzzzzz" });
+  const resumed = resourceOf();
+  again.observe("vc1", ["u1"]);
+  again.handed({ track: trackOf("zzzzzzzzzzz"), startOffsetMs: 30_000, resource: resumed, lengthMs: null }, { continued: true });
+  r.pass(10_000);
+  resumed.playbackDuration = 10_000;
+  again.end("idle");
+  const [play] = r.last()?.plays ?? [];
+  assert.equal(play?.playedMs, 10_000);
+  assert.notEqual(play?.id, id);
+  assert.equal(r.mine("u1")[0]?.heardMs, 40_000);
 });
 
 test("곡을 넣을 때 출처가 준 요청 메타데이터(requestMeta)는 재생의 extra.request로 남긴다", () => {

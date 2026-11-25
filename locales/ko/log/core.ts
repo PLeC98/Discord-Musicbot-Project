@@ -65,7 +65,8 @@ const core = {
   startupFailed: () => `봇 기동 실패:`,
   fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 database/backups에 보관)`,
   settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 database/backups에 백업)`,
-  usersDbReplaced: () => `풀어 둔 전체 백업의 사용자 데이터 DB로 교체 완료`,
+  usersDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 지금 것 유지)`,
+  usersDbCurrentUnreadable: () => `사용자 데이터 DB 교체: 지금 파일을 읽지 못해 개인 청취 기록을 끈 설정과 삭제 시각 없이 백업대로 복원함. 백업 뒤에 삭제한 개인 기록이 되살아났을 수 있음`,
   /** kept: 지금 파일에서 켜짐 여부와 마지막 삭제 시각을 옮긴 서버 수 */
   listeningDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 지금 것 유지)`,
   listeningDbCurrentUnreadable: () => `청취 기록 DB 교체: 지금 파일을 읽지 못해 서버 기록을 끈 설정과 삭제 시각 없이 백업대로 복원함. 백업 뒤에 끈 서버의 기록이 되살아났을 수 있음`,

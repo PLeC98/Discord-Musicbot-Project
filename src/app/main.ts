@@ -168,7 +168,9 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
     // 대시보드에서 선택한 스냅샷, 풀어 둔 전체 백업이 예약되어 있으면 열기 전에 교체한다(지금 것은 backups에 남는다)
     restored = snapshots.applyStaged(PROJECT.database);
     if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
-    if (applyStagedUsers(PROJECT.database)) log.warn(L.core.usersDbReplaced());
+    const users = applyStagedUsers(PROJECT.database);
+    if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
+    if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
     const listening = applyStagedListening(PROJECT.database);
     if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
     if (listening?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
@@ -414,8 +416,9 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   await cleanupAudioCache();
   // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
   closeLeftovers();
-  // 청취 기록 정리: 지우다 만 서버 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다
+  // 청취 기록 정리: 지우다 만 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다, 그리고 개인 기록 설정이 바뀔 때마다
   listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
+  listeningSettings.watchPersonal();
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다

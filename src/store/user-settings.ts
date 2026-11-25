@@ -15,10 +15,18 @@ const conn = () => usersDb.get();
 type UserLanguage = Language | "auto";
 
 // 사람별 설정 문서. 틀린 필드는 정하지 않은 것으로 읽는다(언어를 뺀 뒤 남은 값 등)
+/**
+ * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
+ * on: 켜짐(false면 사용 중지: 지난 기록은 두고 새로 쌓지 않는다), since: 마지막으로 켠 때, deletedAt: 마지막으로 개인 기록을 삭제한 때.
+ * 이 시각보다 앞서 기록을 시작한 개인 기록은 남지 않는다(store/listening-personal)
+ */
+type UserListening = { on: boolean; since: number | null; deletedAt: number | null };
+
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
+  listening: z.object({ on: z.boolean(), since: z.number().nullable(), deletedAt: z.number().nullable() }),
 };
-type UserDoc = { language?: UserLanguage };
+type UserDoc = { language?: UserLanguage; listening?: UserListening };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -72,7 +80,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -112,7 +120,7 @@ function update(userId: string, patch: UserPatch): UserField[] {
       if (patch[field] === null) delete next[field];
       else next[field] = patch[field];
     }
-    const changedFields = USER_FIELDS.filter((field) => before[field] !== next[field]);
+    const changedFields = USER_FIELDS.filter((field) => JSON.stringify(before[field]) !== JSON.stringify(next[field]));
     if (changedFields.length) writeDoc(userId, next as UserDoc);
     return { changed: changedFields, doc: next as UserDoc };
   })();
@@ -150,6 +158,27 @@ function setLanguage(userId: string, language: UserLanguage | null): UserField[]
   return update(userId, { language });
 }
 
+/** 개인 청취 기록 설정. 켜거나 끈 적이 없으면 null */
+function listeningOf(userId: string): UserListening | null {
+  return docOf(userId).listening ?? null;
+}
+
+/** 개인 청취 기록 설정을 바꾼다. 바뀐 필드를 돌려준다 */
+function setListening(userId: string, listening: UserListening): UserField[] {
+  return update(userId, { listening });
+}
+
+/** 청취 기록 설정이 있는 사람과 그 설정(개인 기록 정리가 본다). 캐시를 거치지 않고 표를 읽는다 */
+function listeningUsers(): Map<string, UserListening> {
+  const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
+  const out = new Map<string, UserListening>();
+  for (const row of rows) {
+    const listening = shapeOf(row.user_id, row.data_json).listening;
+    if (listening) out.set(row.user_id, listening);
+  }
+  return out;
+}
+
 /** 설정이 있는 사람 수(초기화 카드) */
 function userCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM user_settings").pluck().get() as number;
@@ -166,5 +195,5 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, update, onChanged, forgetCache, userCount, removeAll };
-export type { UserLanguage, UserDoc, UserField, UserPatch };
+export { languageOf, setLanguage, listeningOf, setListening, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

@@ -23,6 +23,52 @@ const listeningDb = new DbFile({
   createTables,
 });
 
+// 개인 기록의 표
+function createPersonalTables(db: Db) {
+  db.exec(`
+    -- 개인 기록: 청취 기록을 켠 사람이 재생 하나에서 들은 것. 서버 기록에 기대지 않게 재생의 값을 복사해 둔다(서버 기록이 지워져도 남는다).
+    -- play_id: 기록기의 재생 id. 같은 재생 도중에 사용 중지나 삭제 뒤 다시 켜면 새 id로 따로 쌓는다(지운 것과 섞이지 않게).
+    -- recorded_from: 이 사람의 기록이 이 재생을 쓰기 시작한 때(사람의 마지막 삭제 시각과 비교한다). played_ms: 재생 전체의 실제 재생 시간,
+    -- heard_ms: 그중 이 사람이 들은 시간, together_ms: 다른 사람과 함께 들은 시간, mine: 이 사람이 넣은 곡.
+    -- extra: JSON. 이 사람이 들은 위치 구간, 건너뛴 구간, 요청 메타데이터, 반복 모드, 자동재생 장르와 소스, /replay로 다시 들었는지
+    CREATE TABLE IF NOT EXISTS personal_plays (
+      user_id            TEXT    NOT NULL,
+      play_id            TEXT    NOT NULL,
+      guild_id           TEXT    NOT NULL,
+      item_key           TEXT    NOT NULL,
+      request_key        TEXT,
+      kind               TEXT    NOT NULL,
+      started_at         INTEGER NOT NULL,
+      ended_at           INTEGER,
+      recorded_from      INTEGER NOT NULL,
+      played_ms          INTEGER NOT NULL DEFAULT 0,
+      heard_ms           INTEGER NOT NULL DEFAULT 0,
+      together_ms        INTEGER NOT NULL DEFAULT 0,
+      audio_length_ms    INTEGER,
+      display_length_ms  INTEGER,
+      end_position_ms    INTEGER,
+      end_reason         TEXT,
+      added_via          TEXT,
+      mine               INTEGER NOT NULL DEFAULT 0,
+      extra              TEXT,
+      PRIMARY KEY (user_id, play_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_personal_user_started ON personal_plays(user_id, started_at);
+
+    -- 개인 기록의 UTC 한 시간(시간대별 통계, 보관 기간)
+    CREATE TABLE IF NOT EXISTS personal_hours (
+      user_id      TEXT    NOT NULL,
+      play_id      TEXT    NOT NULL,
+      hour         INTEGER NOT NULL,
+      guild_id     TEXT    NOT NULL,
+      heard_ms     INTEGER NOT NULL DEFAULT 0,
+      together_ms  INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, play_id, hour),
+      FOREIGN KEY (user_id, play_id) REFERENCES personal_plays(user_id, play_id) ON DELETE CASCADE
+    );
+  `);
+}
+
 // 시각은 UTC 밀리초, 길이와 시간은 밀리초 정수다
 function createTables(db: Db) {
   db.exec(`
@@ -114,6 +160,7 @@ function createTables(db: Db) {
       updated_at        INTEGER NOT NULL
     );
   `);
+  createPersonalTables(db);
 }
 
 export { listeningDb, createTables, VERSION as LISTENING_VERSION };

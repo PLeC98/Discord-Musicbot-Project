@@ -1,11 +1,15 @@
-// 서버 기록 켜기, 끄기(대시보드 서버 설정, 디스코드 /setting)와 서버 기록의 정리.
-// 끄면 그 서버의 재생 기록을 삭제한다. 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
+// 서버 기록 켜기, 끄기(대시보드 서버 설정, 디스코드 /setting), 개인 기록 켜기, 사용 중지, 삭제(대시보드 설정, 디스코드 /privacy)와 청취 기록의 정리.
+// 서버 기록을 끄면 그 서버의 재생 기록을 삭제한다. 개인 기록은 사용 중지하면 지난 기록을 두고, 삭제하면 그 사람의 개인 기록을 모두 삭제한다.
+// 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
 // 봇이 나간 서버는 나간 지 30일이 지나면 같은 방식으로 삭제한다(그 안에 돌아오면 그대로 둔다). 봇이 꺼진 동안 나간 서버는 기동할 때 찾는다
 
 import type { Guild, GuildMember } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
 import * as listeningGuilds from "../store/listening-guilds.ts";
+import * as listeningPersonal from "../store/listening-personal.ts";
+import * as userSettings from "../store/user-settings.ts";
+import type { UserListening } from "../store/user-settings.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
@@ -49,32 +53,76 @@ function setListening({ guild, member, players }: { guild: Pick<Guild, "id" | "n
   return { ok: true, on, already: false };
 }
 
-// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 하나만 돈다(돌고 있으면 그 작업이 이어서 지운다)
+/** 개인 기록에 할 일. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 개인 기록을 모두 삭제 */
+type PersonalAction = "on" | "pause" | "delete";
+/** setting: 바꾼 뒤의 설정(켜거나 끈 적이 없으면 null), already: 이미 그 상태였다 */
+type PersonalResult = { ok: true; setting: UserListening | null; already: boolean } | { ok: false; code: Extract<Code, "settings-save-failed"> };
+
+// 할 일을 적용한 설정. 켠 때(since)는 켜져 있는 동안 그대로 두고, 삭제 시각은 삭제할 때만 바꾼다
+function nextPersonal(now: UserListening | null, action: PersonalAction, at: number): UserListening | null {
+  const deletedAt = now?.deletedAt ?? null;
+  if (action === "on") return { on: true, since: now?.on ? now.since : at, deletedAt };
+  // 켜거나 끈 적이 없으면 지울 것도 없다. 설정을 만들지 않는다(사용자 id를 남기지 않게)
+  if (!now) return null;
+  if (action === "pause") return { on: false, since: null, deletedAt };
+  return { on: false, since: null, deletedAt: at };
+}
+
+/** 그 사람의 개인 청취 기록 설정을 바꾼다. 삭제는 설정을 바꾼 뒤 행을 나눠서 지운다(사용자 설정이 바뀌면 정리가 돈다, watchPersonal) */
+function setPersonalListening(userId: string, action: PersonalAction, at = Date.now()): PersonalResult {
+  let before: UserListening | null;
+  let next: UserListening | null;
+  let changed: boolean;
+  try {
+    before = userSettings.listeningOf(userId);
+    next = nextPersonal(before, action, at);
+    changed = next !== null && userSettings.setListening(userId, next).length > 0;
+  } catch (error) {
+    log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
+    return { ok: false, code: "settings-save-failed" };
+  }
+  return { ok: true, setting: changed ? next : before, already: !changed };
+}
+
+/** 기동: 개인 청취 기록 설정이 바뀌면(삭제, 사용자 데이터 초기화, 전체 백업 복원 뒤의 첫 변경) 어긋난 개인 기록을 정리한다 */
+function watchPersonal() {
+  return userSettings.onChanged((_userId, fields) => {
+    if (fields.includes("listening")) void purge();
+  });
+}
+
+// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 하나만 돈다(돌고 있으면 그 작업이 한 번 더 돌아 이어서 지운다).
+// 첫 단계도 다음 틱에 시작하고, 끝낼 때는 같은 틱에서 비운다. 지울 것이 없어 바로 끝난 작업에 붙은 요청을 버리지 않게
 let purging: Promise<void> | null = null;
 let again = false;
 function purge(): Promise<void> {
-  if (purging) {
-    again = true;
-    return purging;
-  }
+  again = true;
+  if (purging) return purging;
   purging = (async () => {
+    await new Promise((done) => setImmediate(done));
     let total = 0;
-    do {
-      again = false;
-      try {
+    try {
+      while (again) {
+        again = false;
+        // 개인 기록 먼저(설정은 users.db를 한 번 읽는다), 그다음 서버 기록과 쓰이지 않는 항목
+        const people = userSettings.listeningUsers();
+        for (let n = listeningPersonal.purgePersonalStep(people); n > 0; n = listeningPersonal.purgePersonalStep(people)) {
+          total += n;
+          await new Promise((done) => setImmediate(done));
+        }
         for (let step = listeningGuilds.purgeStep(); !step.done; step = listeningGuilds.purgeStep()) {
           total += step.removed;
           await new Promise((done) => setImmediate(done));
         }
-      } catch (error) {
-        log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
-        return;
       }
-    } while (again);
+    } catch (error) {
+      log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
+    } finally {
+      purging = null;
+      again = false;
+    }
     if (total) log.info(L.player.listeningPurged({ rows: total }));
-  })().finally(() => {
-    purging = null;
-  });
+  })();
   return purging;
 }
 
@@ -142,5 +190,5 @@ function startUpkeep(isMember: (guildId: string) => boolean) {
   upkeepTimer.unref();
 }
 
-export { listeningOn, listeningRefusal, setListening, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
-export type { ListeningResult, ListeningRefusal };
+export { listeningOn, listeningRefusal, setListening, setPersonalListening, watchPersonal, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
+export type { ListeningResult, ListeningRefusal, PersonalAction, PersonalResult };

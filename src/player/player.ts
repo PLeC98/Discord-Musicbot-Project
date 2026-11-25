@@ -232,11 +232,17 @@ function recordFileTags(track: QueuedTrack | undefined, tags: embeddedArt.Found[
   saveAudioMeta({ key, platform: track.platform, title: track.title || null, uploader: track.artist ?? null, uploaderId: null, thumbnail: track.thumbnail ?? null, lengthMs: null, kind: track.isLive ? "radio" : "file", seenAt: Date.now() }, raw, "file-tags");
 }
 
-// 그 음성 채널에 있는데 멤버 캐시에 없어 봇인지, 헤드셋을 껐는지 모르는 사람 수
-function uncachedIn(guild: Guild, channelId: string) {
-  let count = 0;
-  for (const state of guild.voiceStates?.cache.values() ?? []) if (state.channelId === channelId && !state.member) count++;
-  return count;
+// 그 음성 채널에 있는데 멤버 캐시에 없는 사람. 개인 청취 기록을 켠 사람은 사람이 분명하니 헤드셋을 끄지 않았으면 듣는 사람(ids)에 넣고,
+// 나머지는 봇인지 몰라 수만 센다(unknown)
+function uncachedIn(guild: Guild, channelId: string, optedIn: (userId: string) => boolean) {
+  const ids: string[] = [];
+  let unknown = 0;
+  for (const state of guild.voiceStates?.cache.values() ?? []) {
+    if (state.channelId !== channelId || state.member) continue;
+    if (!optedIn(state.id)) unknown++;
+    else if (!state.selfDeaf && !state.serverDeaf) ids.push(state.id);
+  }
+  return { ids, unknown };
 }
 
 // 그 음성 채널이 @everyone에게 보이나(권한 덮어쓰기까지 반영). 채널이나 역할을 모르면 false
@@ -968,14 +974,15 @@ class Player {
     }
   }
 
-  // 청취 기록에 봇의 채널과 듣는 사람을 알린다. 멤버 캐시에 없는 사람은 봇인지 몰라 따로 센다
+  // 청취 기록에 봇의 채널과 듣는 사람을 알린다. 멤버 캐시에 없는 사람은 개인 기록을 켰으면 듣는 사람에 넣고, 아니면 봇인지 몰라 따로 센다
   // 재생으로 번지지 않게 예외를 막는다(음성 상태를 아직 모르는 서버 등)
   _observeListeners() {
     try {
       const channelId = this.guild.members?.me?.voice?.channelId ?? null;
       const channel = channelId ? this.guild.channels?.cache.get(channelId) : null;
       if (!channelId || !channel?.isVoiceBased()) return;
-      this.recorder.observe(channelId, listenerIds(channel.members.values()), uncachedIn(this.guild, channelId));
+      const uncached = uncachedIn(this.guild, channelId, (id) => this.recorder.personal(id)?.on === true);
+      this.recorder.observe(channelId, [...listenerIds(channel.members.values()), ...uncached.ids], uncached.unknown);
     } catch (error) {
       log.warn(L.player.listeningRecordFailed({ guild: this.guild.id, error: messageOf(error) }));
     }

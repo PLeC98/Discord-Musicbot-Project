@@ -8,6 +8,8 @@ import { useDefaultDocuments } from "../helpers/config-docs.ts";
 import { testText } from "../helpers/log-text.ts";
 import { listeningDb } from "../../src/store/listening-db.ts";
 import * as listening from "../../src/store/listening.ts";
+import * as listeningPersonal from "../../src/store/listening-personal.ts";
+import * as userSettings from "../../src/store/user-settings.ts";
 import type { Player } from "../../src/player/player.ts";
 import * as embeddedArt from "../../src/sources/embedded-art.ts";
 import { itemKeyOf } from "../../src/rules/listening-keys.ts";
@@ -15,7 +17,7 @@ import { itemKeyOf } from "../../src/rules/listening-keys.ts";
 useDefaultDocuments();
 beforeEach(() => {
   h.reset();
-  listeningDb.get().exec("DELETE FROM plays; DELETE FROM items;");
+  listeningDb.get().exec("DELETE FROM personal_plays; DELETE FROM plays; DELETE FROM items;");
 });
 
 // 봇이 voice1에 붙어 있고 u1이 듣는 서버. 모두에게 보이는 채널이다
@@ -63,6 +65,28 @@ test("위치 이동은 같은 재생, 곡이 끝나면 원인과 들은 시간, 
     assert.equal(row?.title, "첫 곡");
   } finally {
     h.dispose(p);
+  }
+});
+
+test("멤버 캐시에 없는 사람도 개인 기록을 켰으면 듣는 사람으로 센다. 나머지는 봇인지 몰라 수만 센다", async () => {
+  const track = yt("ggggggggggg");
+  h.seedCache("yt:ggggggggggg", track);
+  userSettings.setListening("u-uncached", { on: true, since: 0, deletedAt: null });
+  const p = inVoice(h.makePlayer());
+  const states = p.guild.voiceStates.cache as unknown as Map<string, unknown>;
+  states.set("u-uncached", { id: "u-uncached", channelId: "voice1", member: null, selfDeaf: false, serverDeaf: false });
+  states.set("u-unknown", { id: "u-unknown", channelId: "voice1", member: null, selfDeaf: false, serverDeaf: false });
+  p.currentTrack = track;
+  try {
+    await p.play(0);
+    sounded(p, 5000);
+    await p.onTrackEnd("skip");
+    const [row] = rows();
+    assert.deepEqual([row?.listeners.max, row?.listeners.undetermined], [2, 1]);
+    assert.equal(listeningPersonal.recentPersonal("u-uncached")[0]?.heardMs, 5000);
+  } finally {
+    h.dispose(p);
+    userSettings.removeAll();
   }
 });
 

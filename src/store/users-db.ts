@@ -1,7 +1,9 @@
 // 사용자 데이터 DB(users.db). 그 사람 본인이 정한 값(개인 언어)을 담는다. 설정 DB와 따로 두는 까닭은 되돌리기와 지우기다:
 // 설정 스냅샷을 복원해도 사람들의 선택이 되돌아가면 안 되고, 지우기 요청은 스냅샷에 남지 않게 한 번에 지운다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
-// 명령 전체 백업은 이 파일의 사본을 users.restore.db로 담고, 다음 기동이 열기 전에 교체한다(풀어서 users.db를 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다)
+// 명령 전체 백업은 이 파일의 사본을 users.restore.db로 담고, 다음 기동이 열기 전에 교체한다(풀어서 users.db를 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
+// 개인 청취 기록 설정은 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 교체하기 전에 지금 파일의 것을 사본에 옮긴다:
+// 켜짐 여부와 켠 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽. 지금 파일에 설정이 없는 사람은 사본 그대로다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -37,13 +39,67 @@ function createTables(db: Db) {
 /** 명령 전체 백업이 담는 이름. 다음 기동이 users.db로 교체한다 */
 const STAGED_USERS = "users.restore.db";
 
+type Listening = { on: boolean; since: number | null; deletedAt: number | null };
+type Doc = Record<string, unknown> & { listening?: Listening };
+
+const docOf = (json: unknown): Doc => {
+  try {
+    const doc: unknown = typeof json === "string" ? JSON.parse(json) : null;
+    return doc && typeof doc === "object" && !Array.isArray(doc) ? (doc as Doc) : {};
+  } catch {
+    return {};
+  }
+};
+const later = (a: number | null | undefined, b: number | null | undefined) => (typeof a !== "number" ? (b ?? null) : typeof b !== "number" ? a : Math.max(a, b));
+
+// 지금 파일의 개인 청취 기록 설정. 파일이 없으면 빈 목록, 읽을 수 없으면 null
+function currentListening(file: string): Map<string, Listening> | null {
+  if (!fs.existsSync(file)) return new Map();
+  try {
+    const db = new Database(file, { readonly: true, fileMustExist: true });
+    try {
+      const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_settings'").get();
+      const rows = has ? (db.prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>) : [];
+      const out = new Map<string, Listening>();
+      for (const row of rows) {
+        const listening = docOf(row.data_json).listening;
+        if (listening && typeof listening === "object") out.set(row.user_id, listening);
+      }
+      return out;
+    } finally {
+      db.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+// 사본에 지금 파일의 개인 청취 기록 설정을 옮긴다
+function keepListening(staged: string, current: Map<string, Listening>) {
+  const db = new Database(staged, { fileMustExist: true });
+  try {
+    db.transaction(() => {
+      const read = db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck();
+      const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
+      for (const [userId, now] of current) {
+        const doc = docOf(read.get(userId));
+        doc.listening = { on: now.on, since: now.since, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
+        write.run(userId, JSON.stringify(doc));
+      }
+    })();
+  } finally {
+    db.close();
+  }
+}
+
 /**
- * 기동 시 users.db를 열기 전에. 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 지금 것을 지우고 교체한다(사본에 담긴 사람들의 선택으로 바꾼다). 교체했으면 true.
+ * 기동 시 users.db를 열기 전에. 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 지금 파일의 개인 청취 기록 설정을 옮긴 뒤 교체한다(나머지는 사본에 담긴 사람들의 선택으로 바꾼다).
+ * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(지금 것을 지우지 않는다, 사본은 남는다)
  */
-function applyStagedUsers(dir: string): boolean {
+function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | null {
   const staged = path.join(dir, STAGED_USERS);
-  if (!fs.existsSync(staged)) return false;
+  if (!fs.existsSync(staged)) return null;
   const db = new Database(staged, { readonly: true, fileMustExist: true });
   const found = (() => {
     try {
@@ -54,6 +110,12 @@ function applyStagedUsers(dir: string): boolean {
   })();
   if (found !== VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbSkipped({ version: found, botVersion: VERSION, stagedFile: STAGED_USERS })), { dbFile: "users.db" });
   const current = path.join(dir, "users.db");
+  const listening = currentListening(current);
+  try {
+    if (listening?.size) keepListening(staged, listening);
+  } catch (error) {
+    throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
+  }
   try {
     for (const leftover of [current, `${current}-wal`, `${current}-shm`]) fs.rmSync(leftover, { force: true });
     fs.renameSync(staged, current);
@@ -61,7 +123,7 @@ function applyStagedUsers(dir: string): boolean {
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
-  return true;
+  return { kept: listening?.size ?? 0, unreadable: listening === null };
 }
 
 export { usersDb, applyStagedUsers, STAGED_USERS };
