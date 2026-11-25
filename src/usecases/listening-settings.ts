@@ -62,8 +62,8 @@ function purge(): Promise<void> {
     do {
       again = false;
       try {
-        for (let n = listeningGuilds.purgeStep(); n > 0; n = listeningGuilds.purgeStep()) {
-          total += n;
+        for (let step = listeningGuilds.purgeStep(); !step.done; step = listeningGuilds.purgeStep()) {
+          total += step.removed;
           await new Promise((done) => setImmediate(done));
         }
       } catch (error) {

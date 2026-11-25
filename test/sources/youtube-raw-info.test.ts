@@ -91,11 +91,13 @@ test("원본 정보를 재생 항목에 쓰고, 다시 받으면 빈 필드만 �
   assert.equal(raw?.channelId, "UCxxxx");
 });
 
-test("한 번도 재생하지 않은 항목은 원본 정보가 있어도 7일이 지나면 정리한다", () => {
+test("재생에 쓰이지 않는 항목은 캐시 파일이 있는 동안 남기고(다시 틀어도 추출하지 않는다), 캐시에서 빠지면 정리한다", () => {
   take(info({ id: "bbbbbbbbbbb", webpage_url: "https://www.youtube.com/watch?v=bbbbbbbbbbb" }), null, 10 * DAY);
-  while (guilds.purgeStep(500, 12 * DAY) > 0);
-  assert.ok(listening.rawOf("yt:bbbbbbbbbbb"), "대기열에서 재생을 기다리는 동안은 남긴다");
-  while (guilds.purgeStep(500, 18 * DAY) > 0);
+  let cached = true;
+  while (!guilds.purgeStep(500, () => cached).done);
+  assert.ok(listening.rawOf("yt:bbbbbbbbbbb"), "캐시에 있으면 남긴다");
+  cached = false;
+  while (!guilds.purgeStep(500, () => cached).done);
   assert.equal(listening.rawOf("yt:bbbbbbbbbbb"), null);
 });
 

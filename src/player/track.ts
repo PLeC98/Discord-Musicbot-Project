@@ -9,6 +9,7 @@
 // platform은 곡이 어디서 왔는지의 라벨이다(화면과 대시보드 점 색). 어디서 받을지는 audioUrl이 정한다.
 
 import type { AudioFoundBy } from "../rules/audio-found-by.ts";
+import type { TrackFacts } from "../rules/listening.ts";
 
 /** 곡 길이가 어디서 왔나. provided: 출처가 준 값, measured: 다운로드해 둔 음원을 잰 값, unknown: 모른다(0). 적지 않았으면 provided */
 type DurationSource = "provided" | "measured" | "unknown";
@@ -38,9 +39,6 @@ type TrackInfo = {
   /** 출처가 준 것 중 곡 정보로 쓰지 않고 청취 기록에만 남기는 것(재생의 extra.request). 스포티파이의 발매일, 자동재생 후보의 가수와 확신도 같은 것 */
   facts?: TrackFacts;
 };
-
-/** 청취 기록이 재생에 남기는 출처의 부가 정보. 출처마다 한 필드 */
-type TrackFacts = { spotify?: { id: string | null; releaseDate: string | null }; autoplay?: Record<string, unknown> };
 
 /** 요청한 사람. 진입점이 접은 표준형(usecases/add-tracks의 toRequester)이거나 디스코드 사용자. 복원한 곡은 id 뿐이다 */
 type Requester = { id: string | null; username?: string | null; displayName?: string; tag?: string | null };

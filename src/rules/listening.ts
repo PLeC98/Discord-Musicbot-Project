@@ -55,4 +55,7 @@ const hourOf = (at: number) => Math.floor(at / HOUR_MS) * HOUR_MS;
 const COUNTED_MS = 30_000;
 
 export { endKindOf, hourOf, HOUR_MS, COUNTED_MS };
-export type { EndKind, PlayKind };
+/** 청취 기록이 재생에 남기는 출처의 부가 정보(곡 객체의 facts). 출처마다 한 필드 */
+type TrackFacts = { spotify?: { id: string | null; releaseDate: string | null }; autoplay?: Record<string, unknown> };
+
+export type { EndKind, PlayKind, TrackFacts };

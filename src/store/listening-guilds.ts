@@ -5,6 +5,7 @@
 
 import { listeningDb } from "./listening-db.ts";
 import type { Db } from "./sqlite.ts";
+import * as audioCache from "./audio-cache.ts";
 
 type GuildState = {
   guildId: string;
@@ -101,15 +102,24 @@ function recordedGuilds(): string[] {
   return (listeningDb.get().prepare("SELECT DISTINCT guild_id FROM plays").pluck().all() as string[]).filter(Boolean);
 }
 
-/** 원본 정보만 받고 아직 재생하지 않은 항목을 남겨 두는 기간(대기열에 넣은 곡이 재생될 때까지) */
-const UNPLAYED_KEEP_MS = 7 * 24 * 3_600_000;
+// 캐시 파일이 있는 음원인가. 캐시 DB를 못 보면 있는 것으로 친다(지우면 다시 받을 수 없을 수 있다)
+function cachedAudio(key: string): boolean {
+  try {
+    return audioCache.lookupByAudioKey(key) !== null;
+  } catch {
+    return true;
+  }
+}
+
+// 쓰이지 않는 항목을 훑는 위치(키 순서). 끝까지 훑으면 처음으로 돌아간다
+let orphanCursor = "";
 
 /**
- * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 쓰이지 않는 재생 항목을 삭제한다.
- * 원본 정보가 있는 항목은 마지막으로 본 지 7일이 지나야 지운다(대기열의 곡은 추출할 때 원본 정보를 받고 재생은 나중이다).
- * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). 삭제한 행 수를 돌려준다. 0이면 다 끝났다
+ * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 재생에 쓰이지 않는 항목을 limit개씩 훑어 지운다.
+ * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 원본 정보를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
+ * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
-function purgeStep(limit = 500, at = Date.now()): number {
+function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio): { removed: number; done: boolean } {
   const db = listeningDb.get();
   const plays = db
     .prepare(
@@ -118,10 +128,17 @@ function purgeStep(limit = 500, at = Date.now()): number {
          WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND p.recorded_from < g.deleted_at) LIMIT ?)`,
     )
     .run(limit).changes;
-  if (plays > 0) return plays;
-  const items = db.prepare("DELETE FROM items WHERE key IN (SELECT i.key FROM items i WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) AND (i.raw IS NULL OR i.last_seen < ?) LIMIT ?)").run(at - UNPLAYED_KEEP_MS, limit).changes;
-  if (items === 0) db.pragma("incremental_vacuum");
-  return items;
+  if (plays > 0) return { removed: plays, done: false };
+  const keys = db.prepare("SELECT i.key FROM items i WHERE i.key > ? AND NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) ORDER BY i.key LIMIT ?").pluck().all(orphanCursor, limit) as string[];
+  if (keys.length === 0) {
+    orphanCursor = "";
+    db.pragma("incremental_vacuum");
+    return { removed: 0, done: true };
+  }
+  orphanCursor = keys.at(-1) ?? "";
+  const gone = keys.filter((key) => !cached(key));
+  if (gone.length) db.prepare(`DELETE FROM items WHERE key IN (${gone.map(() => "?").join(", ")})`).run(...gone);
+  return { removed: gone.length, done: false };
 }
 
 export { guildState, mayKeep, setEnabled, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };

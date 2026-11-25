@@ -46,7 +46,7 @@ const put = (id: string, guildId: string, at: number) => listening.write({ items
 const ids = (guildId: string) => listening.recent(guildId, { limit: 50 }).map((p) => p.id);
 const count = (table: string) => (listeningDb.get().prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 const purgeAll = () => {
-  while (guilds.purgeStep(2) > 0);
+  while (!guilds.purgeStep(2, () => false).done);
 };
 
 test("행이 없는 서버는 켜져 있다", () => {

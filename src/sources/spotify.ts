@@ -20,7 +20,7 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import type { KeyCheck } from "../rules/service-keys.ts";
 import { PLAYLIST_ADD_DEFAULT } from "../rules/limits.ts";
 import { L } from "../infra/log/text.ts";
-import type { TrackFacts } from "../player/track.ts";
+import type { TrackFacts } from "../rules/listening.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 // 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)

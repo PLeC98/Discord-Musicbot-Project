@@ -76,6 +76,14 @@ function createTables(db: Db) {
       PRIMARY KEY (guild_id, entry)
     );
 
+    -- 곡마다 출처가 준 부가 정보(player/track의 facts, JSON). 찾는 법과 남기는 곡은 session_track_marks와 같다
+    CREATE TABLE IF NOT EXISTS session_track_facts (
+      guild_id  TEXT    NOT NULL REFERENCES player_sessions(guild_id) ON DELETE CASCADE,
+      entry     INTEGER NOT NULL,
+      facts     TEXT    NOT NULL,
+      PRIMARY KEY (guild_id, entry)
+    );
+
     -- 봇이 음성 채널 상태에 마지막으로 쓴 값. 재시작 뒤에도 올라와 있는 상태가 우리 것인지 알아본다
     CREATE TABLE IF NOT EXISTS voice_status (
       channel_id  TEXT PRIMARY KEY,
