@@ -107,6 +107,7 @@ function bodyOf(kind: ResetKind | null): string {
   if (kind === "bot-settings") return c["bot-settings"].body({ changed: view.value.botSettings.tunables + view.value.botSettings.documents, secrets: view.value.botSettings.secrets });
   if (kind === "guild-settings") return c["guild-settings"].body(view.value.guildSettings.guilds);
   if (kind === "user-data") return c["user-data"].body(view.value.userData.users);
+  if (kind === "listening") return c.listening.body(view.value.listening.plays);
   if (kind === "display") return c.display.body(view.value.display);
   const restore = view.value.restore.snapshot || view.value.restore.audioCache ? `\n${c.all.restore}` : "";
   return `${c.all.body(view.value.launcher)}${restore}`;
@@ -124,6 +125,7 @@ function announce(done: ResetDone) {
   else if (done.kind === "bot-settings") notifyDone(T.done["bot-settings"]);
   else if (done.kind === "guild-settings") notifyDone(T.done["guild-settings"](done.guilds));
   else if (done.kind === "user-data") notifyDone(T.done["user-data"](done.users));
+  else if (done.kind === "listening") notifyDone(T.done.listening(done.plays));
   else if (done.kind === "display") notifyDone(T.done.display);
   // 다시 시작하는 봇은 다시 시작 창(기다리기, 새로고침)이 알린다
   else if (!done.restarting) notifyDone(T.done.allStaged, T.done.allStagedBody);

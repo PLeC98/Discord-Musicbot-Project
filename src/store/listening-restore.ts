@@ -1,0 +1,79 @@
+// 전체 백업의 청취 기록 DB(listening.restore.db)를 다음 기동이 listening.db를 열기 전에 교체한다.
+// 백업 뒤에 서버 기록을 끈 것이 복원으로 되살아나지 않게, 교체하기 전에 지금 파일의 서버 상태를 사본에 옮긴다:
+// 켜짐 여부와 봇이 나간 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대와 보관 기간 같은 나머지는 사본(백업) 것.
+// 지금 파일에 행이 없는 서버는 사본 그대로다. 그 시각보다 앞서 기록을 시작한 재생은 기동 뒤의 정리(usecases/listening-settings)가 삭제한다
+
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { codedError } from "../rules/error-kind.ts";
+import { createTables, LISTENING_VERSION } from "./listening-db.ts";
+import { L } from "../infra/log/text.ts";
+import type { LogText } from "../infra/log/log-text.ts";
+
+/** 전체 백업이 담는 이름. 다음 기동이 listening.db로 교체한다 */
+const STAGED_LISTENING = "listening.restore.db";
+
+type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null };
+
+// 지금 파일의 서버 상태. 파일이 없으면 빈 목록, 읽을 수 없으면 null
+function currentStates(file: string): StateRow[] | null {
+  if (!fs.existsSync(file)) return [];
+  try {
+    const db = new Database(file, { readonly: true, fileMustExist: true });
+    try {
+      const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'guild_state'").get();
+      return has ? (db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at FROM guild_state").all() as StateRow[]) : [];
+    } finally {
+      db.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 기동 시 listening.db를 열기 전에. 풀어 둔 사본이 있으면 지금 파일의 서버 상태를 옮긴 뒤 교체한다. 교체했으면 { kept: 옮긴 서버 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
+ * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(지금 것을 지우지 않는다, 사본은 남는다)
+ */
+function applyStagedListening(dir: string): { kept: number; unreadable: boolean } | null {
+  const staged = path.join(dir, STAGED_LISTENING);
+  if (!fs.existsSync(staged)) return null;
+  const current = path.join(dir, "listening.db");
+  const fail = (message: LogText, cause: unknown) => Object.assign(codedError("RESTORE_FAILED", message, { cause }), { dbFile: "listening.db" });
+
+  const states = currentStates(current);
+  try {
+    const db = new Database(staged, { fileMustExist: true });
+    try {
+      const found = db.pragma("user_version", { simple: true }) as number;
+      if (found !== LISTENING_VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedListeningDbSkipped({ version: found, botVersion: LISTENING_VERSION, stagedFile: STAGED_LISTENING })), { dbFile: "listening.db" });
+      db.transaction(() => {
+        createTables(db);
+        const keep = db.prepare(
+          `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @at)
+           ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, left_at = excluded.left_at, updated_at = excluded.updated_at,
+             deleted_at = CASE WHEN guild_state.deleted_at IS NULL THEN excluded.deleted_at WHEN excluded.deleted_at IS NULL THEN guild_state.deleted_at ELSE MAX(guild_state.deleted_at, excluded.deleted_at) END`,
+        );
+        const at = Date.now();
+        for (const s of states ?? []) keep.run({ ...s, at });
+      })();
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    if ((error as { dbFile?: string }).dbFile) throw error;
+    throw fail(L.core.stagedListeningDbApplyFailed({ error: (error as Error).message }), error);
+  }
+
+  try {
+    for (const leftover of [current, `${current}-wal`, `${current}-shm`]) fs.rmSync(leftover, { force: true });
+    fs.renameSync(staged, current);
+    for (const leftover of [`${staged}-wal`, `${staged}-shm`]) fs.rmSync(leftover, { force: true });
+  } catch (error) {
+    throw fail(L.core.stagedListeningDbApplyFailed({ error: (error as Error).message }), error);
+  }
+  return { kept: states?.length ?? 0, unreadable: states === null };
+}
+
+export { applyStagedListening, STAGED_LISTENING };

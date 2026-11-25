@@ -78,6 +78,18 @@ function purge(): Promise<void> {
   return purging;
 }
 
+/** 모든 서버의 청취 기록을 삭제한다(운영자의 초기화). 켜짐 설정은 그대로이고, 재생 중인 곡은 지금 위치부터 새로 기록한다. 지운 재생 수를 돌려준다 */
+function resetAll(players: { values(): Iterable<{ recorder: { discard(): void; restart(): void } }> }): number {
+  const plays = listeningGuilds.playCount();
+  listeningGuilds.markAllDeleted();
+  for (const player of players.values()) {
+    player.recorder.discard();
+    player.recorder.restart();
+  }
+  void purge();
+  return plays;
+}
+
 /** 봇이 서버에서 나갔다(돌아오면 joined). 적지 못해도 다음 정리(upkeep)가 기록과 서버 목록을 대조해 다시 적는다 */
 function left(guildId: string, at = Date.now()) {
   try {
@@ -130,5 +142,5 @@ function startUpkeep(isMember: (guildId: string) => boolean) {
   upkeepTimer.unref();
 }
 
-export { listeningOn, listeningRefusal, setListening, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
+export { listeningOn, listeningRefusal, setListening, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
 export type { ListeningResult, ListeningRefusal };

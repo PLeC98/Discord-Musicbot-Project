@@ -116,4 +116,4 @@ function createTables(db: Db) {
   `);
 }
 
-export { listeningDb };
+export { listeningDb, createTables, VERSION as LISTENING_VERSION };

@@ -26,6 +26,16 @@ const overviewOf = (req: Request): ResetOverview => reset.overview(botNameOf(req
 
 resetRouter.get("/", (req, res) => res.json(overviewOf(req)));
 
+// 기다리지 않고 바로 끝나는 줄: 사용자 데이터, 청취 기록, 디스플레이
+type DataKind = "user-data" | "listening" | "display";
+const DATA_KINDS: ReadonlySet<string> = new Set<DataKind>(["user-data", "listening", "display"]);
+const isDataKind = (kind: string): kind is DataKind => DATA_KINDS.has(kind);
+function resetData(kind: DataKind, by: string, req: Request): ResetDone {
+  if (kind === "user-data") return { kind, ...reset.resetUserData(by) };
+  if (kind === "listening") return { kind, ...reset.resetListening(by, req.app.locals.bot.players) };
+  return { kind, ...reset.resetDisplay(by) };
+}
+
 resetRouter.post("/", requireRecentLogin, async (req, res) => {
   const body = parse(ResetBody, req.body ?? {});
   if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
@@ -45,8 +55,7 @@ resetRouter.post("/", requireRecentLogin, async (req, res) => {
       done = { kind: "audio-cache", removedFiles: result.removed, freedBytes: result.freedBytes, keptFiles: result.kept, cleared: result.cleared };
     } else if (request.kind === "bot-settings") done = { kind: "bot-settings", ...(await reset.resetBotSettings(by, go)) };
     else if (request.kind === "guild-settings") done = { kind: "guild-settings", ...(await reset.resetGuildSettings(by, go)) };
-    else if (request.kind === "user-data") done = { kind: "user-data", ...reset.resetUserData(by) };
-    else if (request.kind === "display") done = { kind: "display", ...reset.resetDisplay(by) };
+    else if (isDataKind(request.kind)) done = resetData(request.kind, by, req);
     else {
       const restart = req.app.locals.restart;
       done = { kind: "all", ...(await reset.stageFullReset(by, Boolean(restart), go)), restarting: Boolean(restart) };

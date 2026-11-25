@@ -29,6 +29,8 @@ import * as spotify from "../sources/spotify.ts";
 import type { AudioCachePart } from "../rules/audio-cache-parts.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
+import * as listeningSettings from "../usecases/listening-settings.ts";
+import * as listeningGuilds from "../store/listening-guilds.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "dashboard" });
 
@@ -93,6 +95,13 @@ function resetUserData(by: string) {
   return { users };
 }
 
+/** 모든 서버의 청취 기록을 삭제한다(나눠서 삭제한다). 켜짐 설정은 남고 설정 스냅샷과 무관하다 */
+function resetListening(by: string, players: Parameters<typeof listeningSettings.resetAll>[0]) {
+  const plays = listeningSettings.resetAll(players);
+  log.warn({ sub: "admin" }, L.dashboard.listeningReset({ plays, by }));
+  return { plays };
+}
+
 /** 파비콘, 로그인 배경(기록, 화면 값, 한도까지)을 비운다. 로그인 배경은 백업 불러오기와 같은 길(도는 단계를 멈추고 기록을 통째로 바꾼다) */
 function resetDisplay(by: string) {
   const favicons = appearance.clearFavicons();
@@ -121,6 +130,7 @@ function overview(botName: string, launcher: boolean): ResetOverview {
     botSettings: { tunables: Object.keys(tunables.view().values).length, documents: settingsDocs.names().filter((name) => name !== "tunables").length, secrets: secrets.count() },
     guildSettings: { guilds: guildSettings.guildCount() },
     userData: { users: userSettings.userCount() },
+    listening: { plays: listeningGuilds.playCount() },
     display: { favicons: appearance.faviconCount(), backgrounds: backgroundStore.items().length },
     botName,
     launcher,
@@ -153,4 +163,4 @@ function cancelFullReset(by: string): boolean {
   return true;
 }
 
-export { resetAudioCache, resetBotSettings, resetGuildSettings, resetUserData, resetDisplay, overview, stageFullReset, cancelFullReset };
+export { resetAudioCache, resetBotSettings, resetGuildSettings, resetUserData, resetListening, resetDisplay, overview, stageFullReset, cancelFullReset };

@@ -10,6 +10,7 @@ import * as audioCache from "../store/audio-cache.ts";
 import * as stores from "../store/stores.ts";
 import * as snapshots from "../store/snapshots.ts";
 import { applyStagedUsers } from "../store/users-db.ts";
+import { applyStagedListening } from "../store/listening-restore.ts";
 import * as fullReset from "../store/full-reset.ts";
 import * as archive from "../dashboard/settings-archive.ts";
 import type { ArchiveItem } from "../dashboard/contract/settings-archive.ts";
@@ -168,6 +169,9 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
     restored = snapshots.applyStaged(PROJECT.database);
     if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
     if (applyStagedUsers(PROJECT.database)) log.warn(L.core.usersDbReplaced());
+    const listening = applyStagedListening(PROJECT.database);
+    if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
+    if (listening?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
     stores.open();
   } catch (error) {
     log.error(L.core.startupAborted({ error: messageOf(error) }));

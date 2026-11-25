@@ -78,6 +78,24 @@ function leftBefore(before: number): GuildState[] {
   return [...states().values()].filter((s) => s.leftAt !== null && s.leftAt < before);
 }
 
+/** 모든 서버의 기록을 삭제한 것으로 적는다(운영자의 청취 기록 초기화). 행 삭제는 purgeStep이 한다. 켜짐 설정은 그대로다 */
+function markAllDeleted(at = Date.now()) {
+  const db = listeningDb.get();
+  const ids = new Set([...recordedGuilds(), ...states().keys()]);
+  const put = db.prepare(
+    `INSERT INTO guild_state (guild_id, deleted_at, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(guild_id) DO UPDATE SET deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+  );
+  db.transaction(() => {
+    for (const id of ids) put.run(id, at, at);
+  })();
+  db.pragma("wal_checkpoint(FULL)");
+  for (const id of ids) states().set(id, { ...guildState(id), deletedAt: at });
+}
+
+/** 기록된 재생 수 */
+const playCount = () => (listeningDb.get().prepare("SELECT COUNT(*) FROM plays").pluck().get() as number) ?? 0;
+
 /** 기록에 재생이 있는 서버 id(기동할 때 봇이 없는 서버를 찾는다) */
 function recordedGuilds(): string[] {
   return (listeningDb.get().prepare("SELECT DISTINCT guild_id FROM plays").pluck().all() as string[]).filter(Boolean);
@@ -102,5 +120,5 @@ function purgeStep(limit = 500): number {
   return items;
 }
 
-export { guildState, mayKeep, setEnabled, markDeleted, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export { guildState, mayKeep, setEnabled, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
 export type { GuildState };

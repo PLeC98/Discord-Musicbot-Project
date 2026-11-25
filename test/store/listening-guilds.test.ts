@@ -97,3 +97,18 @@ test("봇이 없는 서버는 나간 때를 적고, 30일이 지나면 봇이 �
   assert.equal(guilds.guildState("left").enabled, true, "켜짐 설정은 그대로라 다시 초대하면 새로 쌓인다");
   assert.equal(guilds.guildState("left").leftAt, null);
 });
+
+test("운영자의 청취 기록 초기화: 모든 서버의 기록을 지우고 켜짐 설정은 남긴다. 재생 중인 곡은 지금부터 다시 센다", async () => {
+  put("x", "resetA", 1 * HOUR);
+  put("y", "resetB", 1 * HOUR);
+  guilds.setEnabled("resetC", false, 1 * HOUR);
+  const calls: string[] = [];
+  const recorder = { discard: () => calls.push("discard"), restart: () => calls.push("restart") };
+  assert.equal(settings.resetAll(new Map([["resetA", { recorder }]])), 2);
+  await settings.purge();
+  assert.deepEqual([...ids("resetA"), ...ids("resetB")], []);
+  assert.deepEqual(calls, ["discard", "restart"]);
+  assert.equal(guilds.guildState("resetC").enabled, false, "끈 서버는 끈 채로");
+  put("after", "resetA", Date.now() + HOUR);
+  assert.deepEqual(ids("resetA"), ["after"]);
+});

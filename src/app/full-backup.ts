@@ -1,8 +1,8 @@
-// 전체 백업(봇 폴더의 명령 `pnpm run backup`). .env, 설정 DB, 사용자 데이터 DB, 파비콘, 로그인 배경을 ZIP 하나로 묶는다. 봇을 다른 폴더, 다른 기기로 옮길 때,
+// 전체 백업(봇 폴더의 명령 `pnpm run backup`). .env, 설정 DB, 사용자 데이터 DB, 청취 기록 DB, 파비콘, 로그인 배경을 ZIP 하나로 묶는다. 봇을 다른 폴더, 다른 기기로 옮길 때,
 // 받은 ZIP을 (봇을 끈 채) 봇 폴더에 풀어 덮어쓰면 끝난다. 평문 .env가 들어가니 대시보드에는 이 길이 없다(봇 폴더를 쓸 수 있는 사람만).
 //
 // 설정 DB는 database/settings.db가 아니라 database/settings.restore.db로 담는다. 다음 기동이 지금 것을 스냅샷으로 남기고 교체한다
-// (store/snapshots). 풀어서 settings.db를 덮으면 그 폴더에 남은 -wal이 새 파일에 얹혀 깨질 수 있다. 사용자 데이터 DB(users.db)도 같은 까닭으로 users.restore.db로 담는다(store/users-db).
+// (store/snapshots). 풀어서 settings.db를 덮으면 그 폴더에 남은 -wal이 새 파일에 얹혀 깨질 수 있다. 사용자 데이터 DB(users.db), 청취 기록 DB(listening.db)도 같은 까닭으로 users.restore.db, listening.restore.db로 담는다(store/users-db, store/listening-restore).
 // 로그인 배경은 대시보드의 로그인 배경 내보내기와 같은 것(다 만든 배경, index.json)을 저장 위치 그대로 담는다. 풀어 덮어쓰면 그 봇에 있던 배경 폴더는
 // 새 index.json에 없어 다음 기동이 치운다(배경을 한 번도 쓰지 않은 봇이면 담지 않는다). 봇이 켜져 있어도 되게 기록은 읽기만 한다(봇의 기록 읽기는 목록에 없는 폴더를 삭제하는데, 그건 켜진 봇이 업로드 받는 중인 폴더일 수 있다).
 // 오디오 캐시는 대시보드의 오디오 캐시 내보내기와 같은 ZIP을 database/audio-cache.restore.zip으로 담는다(기본은 캐시 파일 없이, withAudio면 캐시 파일까지).
@@ -26,6 +26,7 @@ import { exportInputs } from "../dashboard/login-background/archive.ts";
 import * as archive from "../dashboard/settings-archive.ts";
 import { cacheDb } from "../store/cache-db.ts";
 import { STAGED_USERS } from "../store/users-db.ts";
+import { STAGED_LISTENING } from "../store/listening-restore.ts";
 import { dropWal } from "../store/snapshots.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
 import { L } from "../infra/log/text.ts";
@@ -202,19 +203,21 @@ async function makeFullBackup(paths: Partial<Paths> = {}, at = new Date(), { wit
     audio?.done();
     throw error;
   });
-  // 사용자 데이터 DB는 백업 시점의 사본(없으면 담지 않는다)
-  const usersFile = path.join(databaseDir, "users.db");
-  const users = fs.existsSync(usersFile)
-    ? await dbCopy(usersFile).catch((error: unknown) => {
-        audio?.done();
-        copy.done();
-        throw error;
-      })
-    : null;
+  // 사용자 데이터 DB, 청취 기록 DB는 백업 시점의 사본(없으면 담지 않는다). 청취 기록의 복원은 store/listening-restore가 지금 파일의 서버 기록 설정을 지키며 교체한다
+  const users = await optionalCopy(path.join(databaseDir, "users.db"), () => {
+    audio?.done();
+    copy.done();
+  });
+  const listening = await optionalCopy(path.join(databaseDir, "listening.db"), () => {
+    audio?.done();
+    copy.done();
+    users?.done();
+  });
   const inputs: ZipInput[] = [
     { name: "database/settings.restore.db", file: copy.file },
     { name: "database/settings.restore.db.json", data: Buffer.from(JSON.stringify({ from: name })) },
     ...(users ? [{ name: `database/${STAGED_USERS}`, file: users.file }] : []),
+    ...(listening ? [{ name: `database/${STAGED_LISTENING}`, file: listening.file }] : []),
     ...(audio ? [{ name: `database/${archive.STAGED_AUDIO}`, file: audio.file }] : []),
     ...favicons.map((one) => ({ name: `database/dashboard/favicon/${one}`, file: path.join(faviconDir, one) })),
     ...background,
@@ -227,10 +230,19 @@ async function makeFullBackup(paths: Partial<Paths> = {}, at = new Date(), { wit
   try {
     part = await writeTo(path.join(outDir, name), inputs);
   } finally {
-    tempLeft = removeTemps([copy, users, audio]);
+    tempLeft = removeTemps([copy, users, listening, audio]);
   }
   const { out, replaced, left, partLeft } = replaceEarlier(part, outDir, name);
-  return { file: out, replaced, left, partLeft, hasEnv, users: users !== null, favicons: favicons.length, backgrounds: state.items.filter(isReady).length, audioFiles: audio ? audio.files : null, legacyParts, tempLeft };
+  return { file: out, replaced, left, partLeft, hasEnv, users: users !== null, listening: listening !== null, favicons: favicons.length, backgrounds: state.items.filter(isReady).length, audioFiles: audio ? audio.files : null, legacyParts, tempLeft };
+}
+
+// 있으면 한 시점 사본, 없으면 null. 실패하면 앞서 만든 임시 사본을 치우고(cleanup) 예외를 던진다
+async function optionalCopy(file: string, cleanup: () => void) {
+  if (!fs.existsSync(file)) return null;
+  return dbCopy(file).catch((error: unknown) => {
+    cleanup();
+    throw error;
+  });
 }
 
 // 임시 사본을 삭제한다. 삭제하지 못해도 백업은 계속하고, 남은 폴더를 돌려준다(호출부가 알린다)

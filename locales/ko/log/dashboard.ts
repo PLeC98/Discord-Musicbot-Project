@@ -113,6 +113,7 @@ const dashboard = {
   audioCacheReset: ({ targets, by }: { targets: string; by: string }) => `대시보드에서 오디오 캐시 초기화: ${targets}. 실행 ${by}`,
   guildSettingsReset: ({ guilds, snapshot, by }: { guilds: number; snapshot: string; by: string }) => `대시보드에서 서버별 설정 초기화: 서버 ${guilds}곳(되돌릴 스냅샷 ${snapshot}). 실행 ${by}`,
   userDataReset: ({ users, by }: { users: number; by: string }) => `대시보드에서 사용자 데이터 초기화: ${users}명. 실행 ${by}`,
+  listeningReset: ({ plays, by }: { plays: number; by: string }) => `대시보드에서 청취 기록 초기화: 재생 ${plays}개(나눠서 삭제). 실행 ${by}`,
   displayReset: ({ favicons, backgrounds, by }: { favicons: number; backgrounds: number; by: string }) => `대시보드에서 디스플레이 설정 초기화: 파비콘 ${favicons}개, 로그인 배경 ${backgrounds}개. 실행 ${by}`,
   fullResetCancelled: ({ by }: { by: string }) => `대시보드에서 봇 전체 초기화 예약 취소. 실행 ${by}`,
   announceNoChannel: () => `보낼 채널 없음`,

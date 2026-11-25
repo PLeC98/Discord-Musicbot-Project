@@ -10,6 +10,7 @@ const rows = {
   "bot-settings": { title: "봇 설정 초기화", desc: "봇 설정을 기본값으로 되돌리고 API 키와 쿠키를 삭제해요." },
   "guild-settings": { title: "서버별 설정 초기화", desc: "모든 서버의 서버별 설정을 삭제해요." },
   "user-data": { title: "사용자 데이터 초기화", desc: "사용자들의 개인 데이터(언어 설정)를 모두 삭제해요." },
+  listening: { title: "청취 기록 초기화", desc: "모든 서버의 청취 기록을 삭제해요. 서버마다 켜고 끈 설정은 남아요." },
   display: { title: "디스플레이 설정 초기화", desc: "파비콘과 로그인 배경을 삭제해요." },
   all: { title: "봇 전체 초기화", desc: ".env, 설정 스냅샷, 전체 백업, 로그를 제외한 모든 데이터를 삭제해요." },
 } as const;
@@ -30,6 +31,7 @@ const confirm = {
   "bot-settings": { title: "봇 설정을 초기화할까요?", body: (n: { changed: number; secrets: number }) => `변경한 설정 ${n.changed}개가 기본값으로 돌아가고 API 키와 쿠키 ${n.secrets}개가 삭제돼요.\n설정 스냅샷으로 복원할 수 있어요.`, button: "초기화" },
   "guild-settings": { title: "서버별 설정을 초기화할까요?", body: (n: number) => `서버 ${n}곳의 설정이 삭제돼요.\n설정 스냅샷으로 복원할 수 있어요.`, button: "초기화" },
   "user-data": { title: "사용자 데이터를 초기화할까요?", body: (n: number) => `${n}명이 정한 값이 삭제돼요.\n설정 스냅샷으로 복원할 수 없어요.`, button: "초기화" },
+  listening: { title: "청취 기록을 초기화할까요?", body: (n: number) => `재생 기록 ${n}개가 삭제돼요.\n설정 스냅샷으로 복원할 수 없어요.`, button: "초기화" },
   display: { title: "디스플레이 설정을 초기화할까요?", body: (n: { favicons: number; backgrounds: number }) => `파비콘 ${n.favicons}개와 로그인 배경 ${n.backgrounds}개가 삭제돼요.`, button: "초기화" },
   all: {
     title: "봇 전체를 초기화할까요?",
@@ -50,6 +52,7 @@ const done = {
   "bot-settings": "봇 설정을 초기화했어요",
   "guild-settings": (n: number) => `서버 ${n}곳의 설정을 지웠어요`,
   "user-data": (n: number) => `${n}명의 데이터를 지웠어요`,
+  listening: (n: number) => `재생 기록 ${n}개를 지웠어요`,
   display: "디스플레이 설정을 초기화했어요",
   allStaged: "봇 전체 초기화를 예약했어요",
   allStagedBody: "봇을 다시 시작하면 삭제돼요.",

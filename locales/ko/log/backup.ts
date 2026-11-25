@@ -4,6 +4,7 @@ const backup = {
   made: ({ file }: { file: string }) => `전체 백업을 만들었습니다: ${file}`,
   backgroundsIncluded: ({ backgrounds }: { backgrounds: number }) => `로그인 배경 ${backgrounds}개를 담았습니다(만드는 중인 배경은 담지 않습니다)`,
   usersIncluded: () => `사용자 데이터(언어 설정)를 담았습니다`,
+  listeningIncluded: () => `청취 기록을 담았습니다`,
   audioIncluded: ({ audioFiles }: { audioFiles: number }) => `오디오 캐시: 캐시 파일 ${audioFiles}개, 자동 검색 결과, 직접 지정한 음원을 담았습니다`,
   audioIndexOnly: () => `오디오 캐시: 자동 검색 결과 · 직접 지정한 음원을 담았습니다(캐시 파일까지는 --with-audio)`,
   previousRemoved: ({ files }: { files: string }) => `이전 백업을 삭제했습니다: ${files}`,
