@@ -7,7 +7,7 @@ type PlayKind = "track" | "live" | "radio" | "file";
  * 기록할 끝난 원인. 플레이어의 곡 끝 원인(onTrackEnd의 reason), 플레이어를 버린 원인(dispose의 end), 봇 종료(shutdown).
  * switched: 곡이 끝나기 전에 다른 곡의 소리로 바뀌었다(기록기가 정한다). 모르는 것은 other
  */
-type EndKind = "finished" | "skipped" | "jumped" | "previous" | "stopped" | "sponsorblock" | "overflow" | "stalled" | "error" | "switched" | "other";
+type EndKind = "finished" | "skipped" | "jumped" | "previous" | "stopped" | "left" | "shutdown" | "sponsorblock" | "overflow" | "stalled" | "error" | "switched" | "other";
 
 const END_KINDS: Record<string, EndKind> = {
   idle: "finished",
@@ -15,18 +15,19 @@ const END_KINDS: Record<string, EndKind> = {
   jump: "jumped",
   previous: "previous",
   stop: "stopped",
-  // 플레이어를 버렸다. 사람이나 디스코드 쪽이 끝냈으면 정지, 봇 쪽 문제면 오류
-  leave: "stopped",
-  "alone-timeout": "stopped",
-  kicked: "stopped",
-  "stage-ended": "stopped",
-  "stage-disconnect": "stopped",
-  "channel-gone": "stopped",
-  "guild-gone": "stopped",
-  "operator-leave": "stopped",
-  "dashboard-leave": "stopped",
-  "queue-drained": "stopped",
-  shutdown: "stopped",
+  // 플레이어를 버렸다. 봇이 채널에서 나갔으면(사람이 시켰든, 혼자 남았든, 디스코드 쪽이든) left, 봇 쪽 문제면 오류.
+  // stopped(사람이 정지)와 나눈다. 정지는 그 곡을 그만 들은 것이고, 나감은 곡과 상관없이 끝난 것이다
+  leave: "left",
+  "alone-timeout": "left",
+  kicked: "left",
+  "stage-ended": "left",
+  "stage-disconnect": "left",
+  "channel-gone": "left",
+  "guild-gone": "left",
+  "operator-leave": "left",
+  "dashboard-leave": "left",
+  "queue-drained": "left",
+  shutdown: "shutdown",
   "voice-lost": "error",
   fault: "error",
   "fault-cleared": "error",

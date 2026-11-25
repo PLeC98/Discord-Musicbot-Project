@@ -69,7 +69,9 @@ const next = ref<number | null>(null);
 const loadingMore = ref(false);
 
 const startedText = (at: number) => formatDateTime(at);
-const heardText = (p: RecentPlayRow) => T.recent.heard(formatMs(p.heardMs, "0:00"), p.lengthMs ? formatMs(p.lengthMs, "") : null);
+// 초는 반올림한다(버리면 139.0초 곡을 138.9초 들었을 때 1초 모자라 보인다)
+const roundedMs = (ms: number) => Math.round(ms / 1000) * 1000;
+const heardText = (p: RecentPlayRow) => T.recent.heard(formatMs(roundedMs(p.heardMs), "0:00"), p.lengthMs ? formatMs(roundedMs(p.lengthMs), "") : null);
 
 const fetchPage = async (before: number | null) => (await axios.get<RecentPlays>(`/api/guilds/${guildId}/listening/recent`, { params: before === null ? {} : { before } })).data;
 

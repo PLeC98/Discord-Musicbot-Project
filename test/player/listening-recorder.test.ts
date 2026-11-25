@@ -226,7 +226,7 @@ test("버리거나 끌 때 닫은 재생을 세션이 가리키면, 같은 곡�
   r.pass(30_000);
   res.playbackDuration = 30_000;
   r.recorder.finish({ reason: "shutdown" });
-  assert.equal(r.stored.get(id ?? "")?.endReason, "stopped", "끌 때 닫는다");
+  assert.equal(r.stored.get(id ?? "")?.endReason, "shutdown", "봇을 끌 때 재생을 닫는다");
   assert.equal(r.recorder.playId, null);
 
   // 다시 시작한 뒤. 새 기록기가 세션의 재생 id를 받는다
@@ -259,6 +259,6 @@ test("플레이어를 버리면 지금 위치에서 버린 원인으로 닫는�
   r.pass(2000);
   res.playbackDuration = 2000;
   r.recorder.finish({ reason: "alone-timeout" });
-  assert.equal(r.last()?.plays?.[0]?.endReason, "stopped");
+  assert.equal(r.last()?.plays?.[0]?.endReason, "left");
   assert.equal(r.recorder.playId, null);
 });

@@ -93,7 +93,7 @@ test("플레이어를 버리면 재생을 버린 원인으로 닫고, 소리가 
   sounded(p, 4000);
   await p.dispose({ reason: testText("나감"), session: "save", end: "leave" });
   assert.equal(p.recorder.playId, null);
-  assert.equal(rows()[0]?.endReason, "stopped");
+  assert.equal(rows()[0]?.endReason, "left", "나감은 사람이 정지한 것과 구분해 남긴다");
 
   const q = inVoice(h.makePlayer());
   q.currentTrack = silent;

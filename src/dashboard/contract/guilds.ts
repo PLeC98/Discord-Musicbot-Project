@@ -54,7 +54,7 @@ type GuildSettings = {
 };
 
 /**
- * 최근 재생 기록의 한 행(GET .../listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. heardMs: 한 명 이상 듣던 시간, lengthMs: 표시 길이(모르면 null),
+ * 최근 재생 기록의 한 행(GET .../listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. heardMs: 한 명 이상 듣고 있던 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
  * endReason: 끝난 원인(null이면 재생 중이거나 이어 틀 수 있게 열어 둔 재생, unknown은 봇이 꺼져 끝을 모른다), over30s: 30초 넘게 들은 사람 수
  */
 type RecentPlayRow = {

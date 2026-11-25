@@ -20,7 +20,8 @@ const rowOf = (p: RecentPlay): RecentPlayRow => ({
   startedAt: p.startedAt,
   playedMs: p.playedMs,
   heardMs: p.heardMs,
-  lengthMs: p.displayLengthMs ?? p.audioLengthMs,
+  // 들은 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
+  lengthMs: p.audioLengthMs ?? p.displayLengthMs,
   endReason: p.endReason,
   listenersMax: p.listeners.max,
   over30s: p.listeners.over30s,
