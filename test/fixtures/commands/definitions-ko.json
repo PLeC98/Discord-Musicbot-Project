@@ -295,6 +295,12 @@
     "type": 1
   },
   {
+    "options": [],
+    "name": "privacy",
+    "description": "내 청취 기록을 켜거나 끄고, 지금까지의 기록을 삭제해요",
+    "type": 1
+  },
+  {
     "options": [
       {
         "channel_types": [0],

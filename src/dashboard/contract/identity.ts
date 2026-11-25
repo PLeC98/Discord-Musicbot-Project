@@ -2,6 +2,7 @@
 // contract/ 는 서버 경로가 이 모양으로 응답하고 화면이 타입으로 받는 곳이다. 브라우저도 부르므로 Node를 부르지 않는다
 
 import type { Language } from "../../rules/languages.ts";
+import type { EndKind, PersonalState, PlayKind } from "../../rules/listening.ts";
 
 /** 권한 수준 오버라이드의 계층. 높은 쪽부터(화면이 이 순서로 그린다) */
 const TIERS = ["server-manager", "dj", "user"] as const;
@@ -62,4 +63,31 @@ type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 /** 로그아웃시킨 세션 수 */
 type SignedOut = { count: number };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut };
+/** GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태 */
+type MyListening = { state: PersonalState };
+/** PUT /api/me/listening의 본문. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
+type MyListeningBody = { action: "on" | "pause" | "delete" };
+/**
+ * 내 최근 들은 기록의 한 행(GET /api/me/listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. guildName: 그 서버의 이름(봇이 없는 서버면 null),
+ * heardMs: 내가 들은 시간, togetherMs: 그중 다른 사람과 함께 들은 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
+ * endReason: 끝난 원인(null이면 재생 중, paused는 재생 도중에 기록을 사용 중지했다, unknown은 봇이 꺼져 끝을 모른다), mine: 내가 넣은 곡
+ */
+type MyPlayRow = {
+  playId: string;
+  guildName: string | null;
+  title: string | null;
+  uploader: string | null;
+  thumbnail: string | null;
+  platform: string | null;
+  kind: PlayKind;
+  startedAt: number;
+  heardMs: number;
+  togetherMs: number;
+  lengthMs: number | null;
+  endReason: EndKind | "paused" | "unknown" | null;
+  mine: boolean;
+};
+/** 내 최근 들은 기록. more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before */
+type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null };
+
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, MyListeningBody, MyPlayRow, MyPlays };

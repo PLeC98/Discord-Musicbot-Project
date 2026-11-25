@@ -10,6 +10,7 @@ import * as listeningGuilds from "../store/listening-guilds.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
+import type { PersonalState } from "../rules/listening.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
@@ -82,6 +83,13 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
     return { ok: false, code: "settings-save-failed" };
   }
   return { ok: true, setting: changed ? next : before, already: !changed };
+}
+
+/** 그 사람의 개인 기록 상태(디스코드 /privacy, 대시보드 설정). 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
+function personalState(userId: string): PersonalState {
+  const setting = userSettings.listeningOf(userId);
+  if (setting?.on) return { kind: "on", since: setting.since };
+  return setting && listeningPersonal.recentPersonal(userId, { limit: 1 }).length > 0 ? { kind: "paused" } : { kind: "off" };
 }
 
 /** 기동: 개인 청취 기록 설정이 바뀌면(삭제, 사용자 데이터 초기화, 전체 백업 복원 뒤의 첫 변경) 어긋난 개인 기록을 정리한다 */
@@ -190,5 +198,5 @@ function startUpkeep(isMember: (guildId: string) => boolean) {
   upkeepTimer.unref();
 }
 
-export { listeningOn, listeningRefusal, setListening, setPersonalListening, watchPersonal, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
+export { listeningOn, listeningRefusal, setListening, setPersonalListening, personalState, watchPersonal, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
 export type { ListeningResult, ListeningRefusal, PersonalAction, PersonalResult };

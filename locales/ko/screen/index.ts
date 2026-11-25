@@ -25,6 +25,7 @@ export * as loginBackground from "./login-background.ts";
 export * as logs from "./logs.ts";
 export * as manage from "./manage.ts";
 export * as more from "./more.ts";
+export * as myStats from "./my-stats.ts";
 export * as player from "./player.ts";
 export * as presence from "./presence.ts";
 export * as restart from "./restart.ts";

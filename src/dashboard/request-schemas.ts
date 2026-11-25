@@ -138,6 +138,8 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 
 /** 개인 언어 저장(PUT /api/me/language)의 본문 { language }. 언어 태그이거나 "auto". 쓸 수 있는 언어인지는 라우트에서 검사한다 */
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 내 청취 기록 바꾸기(PUT /api/me/listening) */
+const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 
 /** 서버 설정 저장(PATCH)의 본문(화면이 보내는 모양) */
 type SettingsPatch = z.input<ReturnType<typeof settingsPatch>>;
@@ -255,6 +257,7 @@ export {
   TrackCacheProbeBody,
   ResetBody,
   MyLanguageBody,
+  MyListeningBody,
   QUERY_MAX_LEN,
   SearchQuery,
 };

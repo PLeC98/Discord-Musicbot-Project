@@ -24,6 +24,7 @@ import { routes as searchPick } from "../../src/discord/interactions/search-pick
 import { routes as help } from "../../src/discord/interactions/help.ts";
 import { routes as queueHandler } from "../../src/discord/interactions/queue-handler.ts";
 import { routes as languageHandler } from "../../src/discord/interactions/language-handler.ts";
+import { routes as privacyHandler } from "../../src/discord/interactions/privacy-handler.ts";
 import { pageModal } from "../../src/ui/queue-view.ts";
 import { homeView } from "../../src/discord/commands/help.ts";
 import { COMMANDS } from "../../src/discord/commands/index.ts";
@@ -39,10 +40,11 @@ after(() => store.close());
 const ROOT = path.join(import.meta.dirname, "..", "..");
 // 봇은 쉬고 있다(플레이어 없음). 명령은 테스트용 하나
 const BOT = fakeBot({ commands: new Map([["probe", { data: { name: "probe" }, execute: (i: { reply(p: object): unknown }) => i.reply({ content: "ok" }) }]]) });
-const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler };
+const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler, privacyHandler };
 
-// dmSelect: DM의 문자열 메뉴(서버 밖)
-type Kind = "button" | "select" | "roleSelect" | "modal" | "command" | "dmSelect";
+// dmSelect, dmButton: DM의 문자열 메뉴, 버튼(서버 밖)
+type Kind = "button" | "select" | "roleSelect" | "modal" | "command" | "dmSelect" | "dmButton";
+const inDm = (kind: Kind) => kind === "dmSelect" || kind === "dmButton";
 const RESPONSES = ["reply", "deferReply", "deferUpdate", "update", "showModal", "followUp", "editReply"] as const;
 
 // 상호작용 하나. 응답한 방법을 적는다. 권한이 없는 평범한 사용자이고, 봇은 쉬고 있다(플레이어 없음)
@@ -52,7 +54,7 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     type: kind,
     customId,
     commandName: customId,
-    guildId: kind === "dmSelect" ? null : "g1",
+    guildId: inDm(kind) ? null : "g1",
     guild,
     user: { id: "u1", username: "u1", bot: false },
     member: { id: "u1", guild, user: { id: "u1" }, voice: { channel: null }, roles: { cache: new Map() }, permissions: { has: () => false } },
@@ -65,7 +67,7 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     replied: false,
     deferred: false,
     client: { user: { id: "bot", tag: "bot#0", username: "bot", displayAvatarURL: () => "https://example.invalid/a.png" }, guilds: { cache: new Collection([["g1", guild]]) } },
-    isButton: () => kind === "button",
+    isButton: () => kind === "button" || kind === "dmButton",
     isStringSelectMenu: () => kind === "select" || kind === "dmSelect",
     isRoleSelectMenu: () => kind === "roleSelect",
     isModalSubmit: () => kind === "modal",
@@ -73,8 +75,8 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     isAutocomplete: () => false,
     isRepliable: () => true,
     isFromMessage: () => true,
-    inGuild: () => kind !== "dmSelect",
-    inCachedGuild: () => kind !== "dmSelect",
+    inGuild: () => !inDm(kind),
+    inCachedGuild: () => !inDm(kind),
   };
   for (const name of RESPONSES) {
     it[name] = async () => {
@@ -129,6 +131,11 @@ const CASES: [Kind, string, string][] = [
   ["select", "language:me", "languageHandler"],
   ["select", "language:guild", "languageHandler"],
   ["dmSelect", "language:me", "languageHandler"],
+  ["button", "privacy:on", "privacyHandler"],
+  ["button", "privacy:delete", "privacyHandler"],
+  ["dmButton", "privacy:pause", "privacyHandler"],
+  ["dmButton", "privacy:delete-ok", "privacyHandler"],
+  ["dmButton", "privacy:cancel", "privacyHandler"],
   ["button", "help:home", "help"],
   ["roleSelect", "setting:dj", "settingsPanelHandler"],
   ["modal", "panel:volume", "panelInputs"],

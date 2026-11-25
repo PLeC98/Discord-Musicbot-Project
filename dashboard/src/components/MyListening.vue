@@ -1,0 +1,88 @@
+<template>
+  <!-- 설정 창의 내 청취 기록(디스코드 /privacy와 같은 값). 켜져 있으면 사용 중지와 사용 중지 및 기록 삭제, 사용 중지면 다시 켜기와 기록 삭제, 꺼져 있으면 켜기. 삭제는 확인 창을 거친다 -->
+  <div class="flex flex-col mb-4">
+    <div class="-mx-3 px-3 py-2 min-h-14 flex items-center gap-4">
+      <Icon name="headphones" :size="20" class="text-on-surface-variant" />
+      <span class="flex-1 min-w-0">
+        <span class="block text-body font-medium">{{ T.label }}</span>
+        <span class="block text-label text-on-surface-variant">{{ T.desc }}</span>
+      </span>
+    </div>
+    <p v-if="loadError" class="text-label text-error py-2">{{ loadError }}</p>
+    <div v-else-if="state" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span class="text-label font-semibold text-on-surface-variant">{{ stateText }}</span>
+      <div class="flex flex-wrap gap-2 ml-auto">
+        <BaseButton v-if="state.kind !== 'off'" variant="text" size="sm" @click="toStats"><Icon name="bar_chart" :size="18" />{{ T.myStats }}</BaseButton>
+        <template v-if="state.kind === 'on'">
+          <BaseButton variant="ghost" size="sm" :disabled="busy" @click="save('pause')">{{ T.pause }}</BaseButton>
+          <BaseButton variant="danger" size="sm" :disabled="busy" @click="asking = true">{{ T.pauseAndDelete }}</BaseButton>
+        </template>
+        <template v-else-if="state.kind === 'paused'">
+          <BaseButton variant="primary" size="sm" :disabled="busy" @click="save('on')">{{ T.resume }}</BaseButton>
+          <BaseButton variant="danger" size="sm" :disabled="busy" @click="asking = true">{{ T.delete }}</BaseButton>
+        </template>
+        <BaseButton v-else variant="primary" size="sm" :disabled="busy" @click="save('on')">{{ T.turnOn }}</BaseButton>
+      </div>
+    </div>
+    <ConfirmDialog v-model="asking" icon="delete" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.confirmDelete" :busy="busy" @confirm="remove" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import axios from "axios";
+import { useRouter } from "vue-router";
+import Icon from "./BaseIcon.vue";
+import BaseButton from "./BaseButton.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
+import { notifyProblem } from "../composables/toasts.ts";
+import { problemText } from "../utils/problem.ts";
+import { formatDate } from "../utils/locale.ts";
+import type { MyListening, MyListeningBody } from "../../../src/dashboard/contract/identity.ts";
+import type { PersonalState } from "../../../src/rules/listening.ts";
+import { text } from "../text/index.ts";
+const T = text.settings.listening;
+
+// navigate: 내 통계로 이동한다(설정 창을 닫는다)
+const emit = defineEmits<{ navigate: [] }>();
+
+const router = useRouter();
+function toStats() {
+  emit("navigate");
+  void router.push("/me/stats");
+}
+
+const state = ref<PersonalState | null>(null);
+const loadError = ref("");
+const busy = ref(false);
+const asking = ref(false);
+
+const stateText = computed(() => {
+  const now = state.value;
+  if (now?.kind === "on") return T.on(now.since === null ? null : formatDate(now.since, { year: "numeric", month: "long", day: "numeric" }));
+  return now?.kind === "paused" ? T.paused : T.off;
+});
+
+async function save(action: MyListeningBody["action"]) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    state.value = (await axios.put<MyListening>("/api/me/listening", { action } satisfies MyListeningBody)).data.state;
+    asking.value = false;
+  } catch (error) {
+    notifyProblem(error, T.saveFailed);
+  } finally {
+    busy.value = false;
+  }
+}
+
+const remove = () => save("delete");
+
+onMounted(async () => {
+  try {
+    state.value = (await axios.get<MyListening>("/api/me/listening")).data.state;
+  } catch (error) {
+    loadError.value = problemText(error, T.loadFailed);
+  }
+});
+</script>

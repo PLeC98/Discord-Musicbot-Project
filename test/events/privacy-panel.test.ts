@@ -1,0 +1,138 @@
+// src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널. 누구나, DM에서도.
+// 켜기와 사용 중지는 누르면 바로 저장하고, 삭제는 확인 화면을 거친다. 상태마다 버튼이 다르다. 저장은 임시 DB
+
+import { test, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import type { ButtonInteraction } from "discord.js";
+import { openTempStore } from "../helpers/temp-store.ts";
+import { interactionKind } from "../helpers/interaction-kind.ts";
+import { textOf } from "../helpers/cv2.ts";
+import { command, run } from "../helpers/commands.ts";
+
+const temp = openTempStore("privacy-panel-");
+const userSettings = await import("../../src/store/user-settings.ts");
+const listening = await import("../../src/store/listening.ts");
+const { listeningDb } = await import("../../src/store/listening-db.ts");
+const { fakeWith, fakeBot } = await import("../helpers/fake.ts");
+const interactionCreate = (await import("../../src/discord/events/interaction-create.ts")).default;
+const privacy = await command("privacy");
+
+after(() => temp.close());
+beforeEach(() => {
+  userSettings.removeAll();
+  listeningDb.get().exec("DELETE FROM personal_plays; DELETE FROM items;");
+});
+
+type Payload = { components: Array<{ toJSON(): unknown }> };
+type Node = { type: number; custom_id?: string; components?: Node[]; accessory?: Node };
+
+// 패널 안의 버튼 custom_id
+function buttonsOf(payload: Payload) {
+  const out: string[] = [];
+  const walk = (n: Node) => {
+    if (n.type === 2 && n.custom_id) out.push(n.custom_id);
+    for (const c of n.components ?? []) walk(c);
+    if (n.accessory) walk(n.accessory);
+  };
+  for (const c of payload.components) walk(c.toJSON() as Node);
+  return out;
+}
+
+// 명령. inGuild가 거짓이면 DM
+function slash({ inGuild = true } = {}) {
+  const ix = {
+    user: { id: "u1" },
+    locale: "ko",
+    guildId: inGuild ? "g1" : null,
+    inGuild: () => inGuild,
+    inCachedGuild: () => inGuild,
+    replied: false,
+    deferred: false,
+    repliedWith: null as Payload | null,
+    async reply(payload: Payload) {
+      ix.repliedWith = payload;
+    },
+  };
+  return ix;
+}
+
+// 패널의 버튼. inGuild가 거짓이면 DM의 버튼(dmButton)
+function press(customId: string, { inGuild = false } = {}) {
+  const ix = fakeWith<ButtonInteraction>()({
+    ...interactionKind("button"),
+    customId,
+    user: { id: "u1" },
+    locale: "ko",
+    guildId: inGuild ? "g1" : null,
+    guild: inGuild ? { id: "g1", name: "서버" } : null,
+    member: inGuild ? { permissions: { has: () => false } } : null,
+    message: { id: "m1", interactionMetadata: null },
+    inGuild: () => inGuild,
+    inCachedGuild: () => inGuild,
+    replied: false,
+    deferred: false,
+    updatedWith: null as Payload | null,
+    repliedWith: null as Payload | null,
+    async update(payload: Payload) {
+      ix.updatedWith = payload;
+    },
+    async reply(payload: Payload) {
+      ix.repliedWith = payload;
+    },
+    async deleteReply() {},
+  });
+  return ix;
+}
+
+const clicked = async (customId: string, opts?: { inGuild?: boolean }) => {
+  const ix = press(customId, opts);
+  await interactionCreate.execute(fakeBot(), ix);
+  assert.ok(ix.updatedWith, customId);
+  return ix.updatedWith;
+};
+
+// 그 사람의 개인 기록 하나(사용 중지 뒤에도 남은 기록이 있는 상태를 만든다)
+const recorded = (userId: string) =>
+  listening.write({
+    items: [{ key: "yt:aaaaaaaaaaa", platform: "youtube", title: "곡", uploader: null, uploaderId: null, thumbnail: null, lengthMs: null, kind: "track", seenAt: 0 }],
+    personal: [{ userId, playId: "p1", guildId: "g1", itemKey: "yt:aaaaaaaaaaa", requestKey: null, kind: "track", startedAt: Date.now(), endedAt: Date.now(), recordedFrom: Date.now(), playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: null, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: false, extra: {} }],
+  });
+
+test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다", async () => {
+  for (const inGuild of [true, false]) {
+    const ix = slash({ inGuild });
+    await run(privacy, ix);
+    assert.deepEqual(buttonsOf(ix.repliedWith!), ["privacy:on"]);
+    assert.match(textOf(ix.repliedWith!), /현재 설정: \*\*꺼짐\*\*/);
+  }
+});
+
+test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 보인다. 사용 중지하면 지난 기록이 있을 때 다시 켜기와 기록 삭제를 보인다", async () => {
+  const on = await clicked("privacy:on");
+  assert.equal(userSettings.listeningOf("u1")?.on, true);
+  assert.deepEqual(buttonsOf(on), ["privacy:pause", "privacy:delete"]);
+  assert.match(textOf(on), /현재 설정: \*\*켜짐\*\* \(<t:\d+:D>부터\)/);
+
+  recorded("u1");
+  const paused = await clicked("privacy:pause", { inGuild: true });
+  assert.deepEqual(userSettings.listeningOf("u1"), { on: false, since: null, deletedAt: null });
+  assert.deepEqual(buttonsOf(paused), ["privacy:on", "privacy:delete"]);
+  assert.match(textOf(paused), /사용 중지/);
+});
+
+test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인하면 삭제 시각을 남기고 꺼짐으로 보인다", async () => {
+  await clicked("privacy:on");
+  recorded("u1");
+  const confirm = await clicked("privacy:delete");
+  assert.deepEqual(buttonsOf(confirm), ["privacy:delete-ok", "privacy:cancel"]);
+  assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 저장하지 않는다");
+
+  const cancelled = await clicked("privacy:cancel");
+  assert.deepEqual(buttonsOf(cancelled), ["privacy:pause", "privacy:delete"]);
+
+  const deleted = await clicked("privacy:delete-ok");
+  const setting = userSettings.listeningOf("u1");
+  assert.equal(setting?.on, false);
+  assert.ok(setting?.deletedAt);
+  assert.deepEqual(buttonsOf(deleted), ["privacy:on"], "남은 기록이 없으면 꺼짐");
+});

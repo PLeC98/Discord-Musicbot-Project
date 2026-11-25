@@ -1,0 +1,78 @@
+// src/dashboard/routes/my-listening.ts: 내 청취 기록의 상태, 켜기, 사용 중지, 삭제와 최근 들은 기록. 로그인한 사람의 것만 다룬다
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import express from "express";
+import { fakeBot } from "../helpers/fake.ts";
+import { signedInAs } from "../helpers/dashboard.ts";
+import { listenForFetch, baseUrl } from "../helpers/listen.ts";
+import { openTempStore } from "../helpers/temp-store.ts";
+
+const store = openTempStore("my-listening-");
+after(() => store.close());
+const { myListeningRouter } = await import("../../src/dashboard/routes/my-listening.ts");
+const listening = await import("../../src/store/listening.ts");
+const userSettings = await import("../../src/store/user-settings.ts");
+
+let user: object | null = { id: "u1", username: "사용자" };
+const app = express();
+app.use(express.json());
+app.use(signedInAs(() => user));
+app.locals.bot = fakeBot({ client: { guilds: { cache: new Map([["g1", { name: "우리 서버" }]]) } } });
+app.use("/api/me/listening", myListeningRouter);
+const server = await listenForFetch(app);
+after(() => server.close());
+
+async function call(method: string, urlPath: string, body?: object) {
+  const res = await fetch(baseUrl(server) + urlPath, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(3000) });
+  return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+}
+
+const put = (userId: string, playId: string, startedAt: number, guildId = "g1") =>
+  listening.write({
+    items: [{ key: `yt:${playId}`, platform: "youtube", title: playId, uploader: null, uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: 0 }],
+    personal: [{ userId, playId, guildId, itemKey: `yt:${playId}`, requestKey: null, kind: "track", startedAt, endedAt: startedAt + 1000, recordedFrom: startedAt, playedMs: 1000, heardMs: 1000, togetherMs: 500, audioLengthMs: null, displayLengthMs: 200_000, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: true, extra: {} }],
+  });
+
+test("로그인 전에는 401", async () => {
+  user = null;
+  try {
+    assert.equal((await call("GET", "/api/me/listening")).status, 401);
+    assert.equal((await call("PUT", "/api/me/listening", { action: "on" })).status, 401);
+  } finally {
+    user = { id: "u1", username: "사용자" };
+  }
+});
+
+test("켜기, 사용 중지, 삭제를 그 사람의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
+  assert.deepEqual((await call("GET", "/api/me/listening")).json, { state: { kind: "off" } });
+  const on = await call("PUT", "/api/me/listening", { action: "on" });
+  assert.equal((on.json.state as { kind: string }).kind, "on");
+  put("u1", "p1", Date.now());
+  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "pause" })).json, { state: { kind: "paused" } });
+  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "delete" })).json, { state: { kind: "off" } });
+  assert.ok(userSettings.listeningOf("u1")?.deletedAt);
+  assert.equal((await call("PUT", "/api/me/listening", { action: "wipe" })).status, 400);
+});
+
+test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {
+  await call("PUT", "/api/me/listening", { action: "on" });
+  const base = Date.now() + 10_000;
+  for (let i = 0; i < 32; i++) put("u1", `r${i}`, base + i * 1000, i === 31 ? "gone" : "g1");
+  userSettings.setListening("u-else", { on: true, since: 0, deletedAt: null });
+  put("u-else", "else", base + 100_000);
+
+  const first = await call("GET", "/api/me/listening/recent");
+  const plays = first.json.plays as Array<Record<string, unknown>>;
+  assert.equal(plays.length, 30);
+  assert.equal(first.json.more, true);
+  assert.deepEqual([plays[0]?.playId, plays[0]?.guildName, plays[1]?.guildName, plays[1]?.lengthMs, plays[1]?.togetherMs, plays[1]?.mine], ["r31", null, "우리 서버", 200_000, 500, true]);
+  assert.ok(!plays.some((p) => p.playId === "else"), "다른 사람의 기록은 없다");
+
+  const second = await call("GET", `/api/me/listening/recent?before=${String(first.json.next)}`);
+  assert.deepEqual(
+    (second.json.plays as Array<{ playId: string }>).map((p) => p.playId),
+    ["r1", "r0"],
+  );
+  assert.equal(second.json.more, false);
+});

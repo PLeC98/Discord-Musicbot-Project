@@ -9,8 +9,9 @@ import { routes as search } from "./search-pick.ts";
 import { routes as help } from "./help.ts";
 import { routes as queue } from "./queue-handler.ts";
 import { routes as language } from "./language-handler.ts";
+import { routes as privacy } from "./privacy-handler.ts";
 import type { Route } from "./route.ts";
 
-const ROUTES: readonly Route[] = [...buttons, ...panelInputs, ...autoplay, ...playlistMore, ...settingsPanel, ...search, ...help, ...queue, ...language];
+const ROUTES: readonly Route[] = [...buttons, ...panelInputs, ...autoplay, ...playlistMore, ...settingsPanel, ...search, ...help, ...queue, ...language, ...privacy];
 
 export { ROUTES };

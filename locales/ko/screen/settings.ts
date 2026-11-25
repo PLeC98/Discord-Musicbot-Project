@@ -1,4 +1,4 @@
-// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 로그인한 기기
+// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기
 
 const title = "설정";
 const groupTheme = "테마";
@@ -6,6 +6,27 @@ const artColor = { label: "앨범아트 색 사용", desc: "재생 중인 곡의
 const artWallpaper = { label: "앨범아트 배경", desc: "재생 중인 곡의 앨범아트를 배경에 흐리게 표시해요." };
 const groupScreen = "화면";
 const clock = { label: "시계", desc: "PC 화면의 사이드바에 시계를 표시해요." };
+
+/** 내 청취 기록(디스코드 /privacy와 같은 값). since: 켠 날 */
+const listening = {
+  title: "청취 기록",
+  label: "내 청취 기록",
+  desc: "켜면 내가 들은 곡과 들은 시간을 기록해 내 통계에 써요. 다른 사람에게는 보이지 않아요.",
+  on: (since: string | null) => (since ? `켜짐 (${since}부터)` : "켜짐"),
+  paused: "사용 중지 (지난 기록은 남아 있어요)",
+  off: "꺼짐",
+  turnOn: "켜기",
+  resume: "다시 켜기",
+  pause: "사용 중지",
+  pauseAndDelete: "사용 중지 및 기록 삭제",
+  delete: "기록 삭제",
+  confirmTitle: "내 청취 기록을 삭제할까요?",
+  confirmBody: "지금까지의 내 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
+  confirmDelete: "삭제",
+  myStats: "내 통계 보기",
+  loadFailed: "청취 기록 설정을 불러오지 못했어요.",
+  saveFailed: "청취 기록 설정을 저장하지 못했어요.",
+};
 
 const devices = {
   title: "로그인한 기기",
@@ -26,4 +47,4 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, devices };
+export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, devices };

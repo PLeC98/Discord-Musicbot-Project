@@ -58,4 +58,7 @@ export { endKindOf, hourOf, HOUR_MS, COUNTED_MS };
 /** 요청 메타데이터: 곡을 넣을 때 요청한 쪽(스포티파이 곡, 자동재생 후보)이 준 메타데이터(곡 객체의 requestMeta). 청취 기록이 재생에 남긴다. 출처마다 한 필드 */
 type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null }; autoplay?: Record<string, unknown> };
 
-export type { EndKind, PlayKind, RequestMeta };
+/** 그 사람의 개인 기록 상태. on: 켜짐(since: 켠 때), paused: 사용 중지이고 지난 기록이 있다, off: 꺼짐(켠 적이 없거나 기록을 삭제했다) */
+type PersonalState = { kind: "on"; since: number | null } | { kind: "paused" } | { kind: "off" };
+
+export type { EndKind, PlayKind, RequestMeta, PersonalState };

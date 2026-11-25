@@ -11,6 +11,7 @@ export * as invite from "./invite.ts";
 export * as language from "./language.ts";
 export * as notices from "./notices.ts";
 export * as pages from "./pages.ts";
+export * as privacy from "./privacy.ts";
 export * as queue from "./queue.ts";
 export * as search from "./search.ts";
 export * as settings from "./settings.ts";

@@ -1,0 +1,58 @@
+// /api/me/listening 아래. 내 청취 기록(개인 기록): 지금 상태, 켜기, 사용 중지, 삭제(디스코드 /privacy와 같은 처리, usecases/listening-settings)와 최근 들은 기록.
+// 지금 로그인한 사람의 것만 다룬다. 열린 재생의 누적은 사용자 설정이 바뀌었다는 알림을 받은 기록기가 정리한다
+
+import express from "express";
+import { requireAuth } from "../middleware/require-auth.ts";
+import { sendProblem } from "../problem.ts";
+import { parse, MyListeningBody } from "../request-schemas.ts";
+import * as listeningPersonal from "../../store/listening-personal.ts";
+import type { RecentPersonal } from "../../store/listening-personal.ts";
+import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
+import type { MyListening, MyPlayRow, MyPlays } from "../contract/identity.ts";
+
+/** 한 번에 보여 줄 기록 수 */
+const PAGE = 30;
+
+// 더 보기의 기준 시각. 숫자가 아니면 처음부터
+const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
+
+const myListeningRouter = express.Router();
+
+myListeningRouter.get("/", requireAuth, (req, res) => {
+  res.json({ state: personalState(req.session.user!.id) } satisfies MyListening);
+});
+
+myListeningRouter.put("/", requireAuth, (req, res) => {
+  const body = parse(MyListeningBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
+  const userId = req.session.user!.id;
+  const result = setPersonalListening(userId, body.value.action);
+  if (!result.ok) return sendProblem(res, result.code);
+  res.json({ state: personalState(userId) } satisfies MyListening);
+});
+
+// 최근 들은 기록. before: 이 시작 시각보다 이전의 것(더 보기)
+myListeningRouter.get("/recent", requireAuth, (req, res) => {
+  const guilds = req.app.locals.bot.client.guilds.cache;
+  const rowOf = (p: RecentPersonal): MyPlayRow => ({
+    playId: p.playId,
+    guildName: guilds.get(p.guildId)?.name ?? null,
+    title: p.title,
+    uploader: p.uploader,
+    thumbnail: p.thumbnail,
+    platform: p.platform,
+    kind: p.kind,
+    startedAt: p.startedAt,
+    heardMs: p.heardMs,
+    togetherMs: p.togetherMs,
+    // 들은 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
+    lengthMs: p.audioLengthMs ?? p.displayLengthMs,
+    endReason: p.endReason,
+    mine: p.mine,
+  });
+  const rows = listeningPersonal.recentPersonal(req.session.user!.id, { limit: PAGE + 1, before: beforeOf(req.query.before) });
+  const plays = rows.slice(0, PAGE);
+  res.json({ plays: plays.map(rowOf), more: rows.length > PAGE, next: plays.at(-1)?.startedAt ?? null } satisfies MyPlays);
+});
+
+export { myListeningRouter };
