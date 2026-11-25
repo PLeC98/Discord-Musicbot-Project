@@ -76,7 +76,7 @@ const YTDLP_UPDATE_MODES = ["auto", "notify", "manual"] as const;
 //   browser  브라우저를 기대하는 곳에서 사용
 //   bot      우리가 누구인지 밝히는 쪽. 버전은 package.json에서 읽는다
 const USER_AGENTS = {
-  browser: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+  browser: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
   bot: `Discord-Musicbot-Project/${pkg.version} (+${PROJECT_REPO})`,
 };
 
