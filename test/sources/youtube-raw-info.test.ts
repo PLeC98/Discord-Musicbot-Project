@@ -1,0 +1,99 @@
+// src/sources/youtube/watch-page.ts, raw-info.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 원본 정보를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { openTempStore } from "../helpers/temp-store.ts";
+import run, { useExec, type Exec } from "../../src/sources/ytdlp-spawn.ts";
+import { withWatchPage, factsOf } from "../../src/sources/youtube/watch-page.ts";
+import { youtubeRawOf, take } from "../../src/sources/youtube/raw-info.ts";
+import * as listening from "../../src/store/listening.ts";
+import * as guilds from "../../src/store/listening-guilds.ts";
+
+const store = openTempStore("youtube-raw-");
+after(() => {
+  useExec(null);
+  store.close();
+});
+
+const DAY = 24 * 3_600_000;
+
+// 시청 페이지 모양: ytInitialData 안의 카드 묶음 이름과 카드
+const pageHtml = (cards: Array<{ title: string; artist: string; album?: string }>) =>
+  `<html><script>var ytInitialData = ${JSON.stringify({
+    contents: {
+      a: { richListHeaderRenderer: { title: { simpleText: "Music" } } },
+      b: cards.map((c) => ({ videoAttributeViewModel: { title: c.title, subtitle: { runs: [{ text: c.artist }] }, secondarySubtitle: { content: c.album ?? "" }, onTap: { innertubeCommand: { watchEndpoint: { videoId: "zzzzzzzzzzz" } } } } })),
+    },
+  })};</script></html>`;
+
+const info = (over: Record<string, unknown> = {}) => ({
+  id: "aaaaaaaaaaa",
+  webpage_url: "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+  title: "가수 - 곡 (Official MV)",
+  channel: "채널",
+  channel_id: "UCxxxx",
+  duration: 200,
+  categories: ["Music"],
+  tags: ["가수", "곡"],
+  description: `${"앞부분 ".repeat(300)}\n作詞：누구\nVocal: 가수\nReleased on: 2026-01-02`,
+  chapters: [{ start_time: 0, end_time: 60, title: "도입" }],
+  live_status: "not_live",
+  ...over,
+});
+
+test("시청 페이지의 음악 카드와 묶음 이름을 읽는다. ytInitialData가 없으면 null", () => {
+  assert.deepEqual(factsOf(pageHtml([{ title: "곡", artist: "가수", album: "앨범" }])), { cards: [{ title: "곡", subtitle: "가수", secondary: "앨범", video: "zzzzzzzzzzz" }], headers: ["Music"] });
+  assert.equal(factsOf("<html></html>"), null);
+});
+
+test("원본 정보: 설명란은 크레딧 줄과 앞 1,000자만, 챕터, 카드를 남긴다", () => {
+  const raw = youtubeRawOf(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] });
+  assert.ok(raw);
+  assert.equal(raw.descriptionHead?.length, 1000);
+  assert.deepEqual(raw.credits, ["作詞：누구", "Vocal: 가수", "Released on: 2026-01-02"]);
+  assert.deepEqual(raw.chapters, [{ start: 0, end: 60, title: "도입" }]);
+  assert.equal(raw.channelId, "UCxxxx");
+  assert.equal(raw.cards[0]?.subtitle, "가수");
+  assert.equal(youtubeRawOf({ _type: "playlist", id: "x" }, null), null);
+});
+
+test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-pages로 그 폴더에서 돌고, 끝나면 폴더를 지운다", async () => {
+  const seen: Array<{ writePages: unknown; cwd: unknown }> = [];
+  let dir = "";
+  useExec(((url: string, flags: Record<string, unknown> = {}, options: { cwd?: string } = {}) => {
+    seen.push({ writePages: flags.writePages, cwd: options.cwd });
+    if (options.cwd) {
+      dir = options.cwd;
+      fs.writeFileSync(path.join(options.cwd, "aaaaaaaaaaa_https_-_www.youtube.com_watch.dump"), pageHtml([{ title: "곡", artist: "가수" }]));
+    }
+    return Object.assign(Promise.resolve({ stdout: JSON.stringify(info()), stderr: "" }), { pid: 1, spawnfile: "yt-dlp", exitCode: 0, signalCode: null, kill: () => true });
+  }) as unknown as Exec);
+
+  const { page } = await withWatchPage(() => run("https://www.youtube.com/watch?v=aaaaaaaaaaa", { dumpSingleJson: true }));
+  assert.equal(page?.cards[0]?.title, "곡");
+  assert.equal(seen[0]?.writePages, true);
+  assert.ok(dir && !fs.existsSync(dir), "남긴 페이지는 지운다");
+
+  await run("https://www.youtube.com/watch?v=aaaaaaaaaaa", { dumpSingleJson: true });
+  assert.deepEqual(seen[1], { writePages: undefined, cwd: undefined }, "문맥 밖에서는 남기지 않는다");
+});
+
+test("원본 정보를 재생 항목에 쓰고, 다시 받으면 빈 필드만 채운다(카드가 빠진 요청이 앞의 카드를 지우지 않는다)", () => {
+  take(info(), { cards: [], headers: [] }, 1000);
+  assert.deepEqual(listening.rawOf("yt:aaaaaaaaaaa")?.cards, []);
+  take(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] }, 2000);
+  take(info({ channel_id: null }), { cards: [], headers: [] }, 3000);
+  const raw = listening.rawOf("yt:aaaaaaaaaaa");
+  assert.equal((raw?.cards as Array<{ title: string }>)[0]?.title, "곡");
+  assert.equal(raw?.channelId, "UCxxxx");
+});
+
+test("한 번도 재생하지 않은 항목은 원본 정보가 있어도 7일이 지나면 정리한다", () => {
+  take(info({ id: "bbbbbbbbbbb", webpage_url: "https://www.youtube.com/watch?v=bbbbbbbbbbb" }), null, 10 * DAY);
+  while (guilds.purgeStep(500, 12 * DAY) > 0);
+  assert.ok(listening.rawOf("yt:bbbbbbbbbbb"), "대기열에서 재생을 기다리는 동안은 남긴다");
+  while (guilds.purgeStep(500, 18 * DAY) > 0);
+  assert.equal(listening.rawOf("yt:bbbbbbbbbbb"), null);
+});

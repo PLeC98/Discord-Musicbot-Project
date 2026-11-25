@@ -14,6 +14,8 @@ import * as trackLookup from "../../store/track-lookup.ts";
 import * as auth from "./auth.ts";
 import * as run from "./ytdlp-run.ts";
 import * as recentInfo from "./recent-info.ts";
+import * as rawInfo from "./raw-info.ts";
+import { withWatchPage } from "./watch-page.ts";
 import * as errors from "./errors.ts";
 import type { YtInfo } from "../ytdlp-info.ts";
 import type { RunYtDlp } from "../ytdlp-spawn.ts";
@@ -85,7 +87,14 @@ function trackOf(item: YtInfo, url: string, artist: string | null | undefined) {
 // 영상 정보 한 번: 재생 주소와 같은 옵션(포맷 선택까지)이라 받은 것을 재생 주소, 다운로드가 그대로 다시 쓴다(recent-info).
 // 재생목록이 붙은 영상 주소(watch?v=X&list=Y)도 영상 하나만 묻는다. 재생목록은 getPlaylist가 따로 연다
 // infoOnly: 포맷이 없어도 정보를 받는다(시작 전 라이브). 재생, 다운로드에는 쓰지 않는다(포맷이 없다는 실패를 클라이언트 바꾸기가 봐야 한다)
-const extractInfo = (url: string, exec?: RunYtDlp, { infoOnly = false } = {}) =>
+// 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 줄이기 전의 정보와 함께 청취 기록의 원본 정보로 쓴다(raw-info)
+async function extractInfo(url: string, exec?: RunYtDlp, { infoOnly = false } = {}) {
+  const { result, page } = await withWatchPage(() => extractOnce(url, exec, { infoOnly }));
+  rawInfo.take(result, page);
+  return result;
+}
+
+const extractOnce = (url: string, exec?: RunYtDlp, { infoOnly = false } = {}) =>
   run.runYtDlp(
     url,
     (forceCookies) =>

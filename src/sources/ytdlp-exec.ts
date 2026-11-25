@@ -26,6 +26,7 @@ type YtDlpFlags = {
   maxFilesize?: string | number;
   ignoreNoFormatsError?: boolean;
   writeInfoJson?: boolean;
+  writePages?: boolean;
   loadInfoJson?: string;
   retries?: number;
   fragmentRetries?: number;

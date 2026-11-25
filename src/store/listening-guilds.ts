@@ -101,11 +101,15 @@ function recordedGuilds(): string[] {
   return (listeningDb.get().prepare("SELECT DISTINCT guild_id FROM plays").pluck().all() as string[]).filter(Boolean);
 }
 
+/** 원본 정보만 받고 아직 재생하지 않은 항목을 남겨 두는 기간(대기열에 넣은 곡이 재생될 때까지) */
+const UNPLAYED_KEEP_MS = 7 * 24 * 3_600_000;
+
 /**
  * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 쓰이지 않는 재생 항목을 삭제한다.
+ * 원본 정보가 있는 항목은 마지막으로 본 지 7일이 지나야 지운다(대기열의 곡은 추출할 때 원본 정보를 받고 재생은 나중이다).
  * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). 삭제한 행 수를 돌려준다. 0이면 다 끝났다
  */
-function purgeStep(limit = 500): number {
+function purgeStep(limit = 500, at = Date.now()): number {
   const db = listeningDb.get();
   const plays = db
     .prepare(
@@ -115,7 +119,7 @@ function purgeStep(limit = 500): number {
     )
     .run(limit).changes;
   if (plays > 0) return plays;
-  const items = db.prepare("DELETE FROM items WHERE key IN (SELECT i.key FROM items i WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) LIMIT ?)").run(limit).changes;
+  const items = db.prepare("DELETE FROM items WHERE key IN (SELECT i.key FROM items i WHERE NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) AND (i.raw IS NULL OR i.last_seen < ?) LIMIT ?)").run(at - UNPLAYED_KEEP_MS, limit).changes;
   if (items === 0) db.pragma("incremental_vacuum");
   return items;
 }

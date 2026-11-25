@@ -18,6 +18,7 @@ import { execWith, isJSON, isolated, type Exec, type YtDlpFlags } from "./ytdlp-
 import { sec } from "../infra/log/seconds.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
 import { L } from "../infra/log/text.ts";
+import { pagesDir } from "./youtube/watch-page.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "ytdlp" });
 
@@ -312,9 +313,16 @@ async function run(url: string, flags: YtDlpFlags = {}, { retry = false, job, ..
   }
 }
 
+// 시청 페이지를 남기라는 실행 문맥이면(sources/youtube/watch-page) 정보 추출이 받은 페이지를 그 폴더에 남긴다. 다운로드는 남기지 않는다
+function withPages(flags: YtDlpFlags): [YtDlpFlags, { cwd?: string }] {
+  const dir = flags.output ? null : pagesDir();
+  return dir ? [{ ...flags, writePages: true }, { cwd: dir }] : [flags, {}];
+}
+
 // 한 번 띄워 끝을 기다린다. 정보 호출은 한도를 넘으면, 다운로드는 파일이 멎으면 내린다
 async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job: Job): Promise<unknown> {
-  const sub = execNow()(url, flags, { ...SPAWN_OPTS, env: toolEnv(), ...opts });
+  const [sent, at] = withPages(flags);
+  const sub = execNow()(url, sent, { ...SPAWN_OPTS, env: toolEnv(), ...at, ...opts });
   // yt-dlp는 봇보다 낮은 우선순위로 돌린다. 같은 우선순위로 뜨면 뜬 직후(수십 ms) 재생 인코딩 워커가 20ms 넘게 CPU를 못 받아 소리가 밀릴 수 있다
   const release = procRegistry.register(sub, "yt-dlp", { group: !IS_WIN, job, lowPriority: true });
   let timedOut = false;
