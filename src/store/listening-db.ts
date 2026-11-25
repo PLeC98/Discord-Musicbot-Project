@@ -54,6 +54,8 @@ function createPersonalTables(db: Db) {
       PRIMARY KEY (user_id, play_id)
     );
     CREATE INDEX IF NOT EXISTS idx_personal_user_started ON personal_plays(user_id, started_at);
+    -- 쓰이지 않는 재생 항목을 찾는 정리가 항목마다 확인할 때 쓴다(listening-guilds의 purgeStep)
+    CREATE INDEX IF NOT EXISTS idx_personal_item ON personal_plays(item_key);
 
     -- 개인 기록의 UTC 한 시간(시간대별 통계, 보관 기간)
     CREATE TABLE IF NOT EXISTS personal_hours (

@@ -114,8 +114,10 @@ function purge(): Promise<void> {
         again = false;
         // 개인 기록 먼저(설정은 users.db를 한 번 읽는다), 그다음 서버 기록과 쓰이지 않는 항목
         const people = userSettings.listeningUsers();
-        for (let n = listeningPersonal.purgePersonalStep(people); n > 0; n = listeningPersonal.purgePersonalStep(people)) {
-          total += n;
+        const pass = { after: "" };
+        for (let step = listeningPersonal.purgePersonalStep(people, pass); ; step = listeningPersonal.purgePersonalStep(people, pass)) {
+          total += step.removed;
+          if (step.done) break;
           await new Promise((done) => setImmediate(done));
         }
         for (let step = listeningGuilds.purgeStep(); !step.done; step = listeningGuilds.purgeStep()) {

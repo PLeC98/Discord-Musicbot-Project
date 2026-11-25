@@ -111,34 +111,52 @@ function cachedAudio(key: string): boolean {
   }
 }
 
-// 쓰이지 않는 항목을 훑는 위치(키 순서). 끝까지 훑으면 처음으로 돌아간다
-let orphanCursor = "";
+// 정리의 지금 단계: 규칙에 어긋난 재생 지우기, 쓰이지 않는 항목 훑기(after: 마지막으로 훑은 위치, 키 순서), 빈 공간 반환. 다 끝나면 처음으로 돌아간다
+let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "vacuum" } = { kind: "plays" };
+
+/** 정리 한 단계에서 파일에 반환할 빈 페이지 수(4KB 페이지). 한 번에 다 반환하면 수십 ms 걸린다 */
+const VACUUM_PAGES = 256;
 
 /**
- * 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고, 그다음 재생에도 개인 기록에도 쓰이지 않는 항목을 limit개씩 훑어 지운다.
+ * 정리 한 단계. 차례로 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고,
+ * 재생 항목을 limit개씩 훑어 재생에도 개인 기록에도 쓰이지 않는 것을 지우고, 생긴 빈 공간을 나눠서 파일에 반환한다.
  * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
- * 한 번에 다 하지 않는다(봇 스레드가 오래 막히지 않게). removed: 이번에 지운 행 수, done: 더 할 것이 없다
+ * 봇 스레드가 오래 막히지 않게 한 단계의 작업량을 제한한다. removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
 function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio): { removed: number; done: boolean } {
   const db = listeningDb.get();
-  const plays = db
-    .prepare(
-      `DELETE FROM plays WHERE id IN (
-         SELECT p.id FROM plays p JOIN guild_state g ON g.guild_id = p.guild_id
-         WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND p.recorded_from < g.deleted_at) LIMIT ?)`,
-    )
-    .run(limit).changes;
-  if (plays > 0) return { removed: plays, done: false };
-  const keys = db.prepare("SELECT i.key FROM items i WHERE i.key > ? AND NOT EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) AND NOT EXISTS (SELECT 1 FROM personal_plays pp WHERE pp.item_key = i.key) ORDER BY i.key LIMIT ?").pluck().all(orphanCursor, limit) as string[];
-  if (keys.length === 0) {
-    orphanCursor = "";
-    db.pragma("incremental_vacuum");
+  if (stage.kind === "plays") {
+    const plays = db
+      .prepare(
+        `DELETE FROM plays WHERE id IN (
+           SELECT p.id FROM plays p JOIN guild_state g ON g.guild_id = p.guild_id
+           WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND p.recorded_from < g.deleted_at) LIMIT ?)`,
+      )
+      .run(limit).changes;
+    if (plays > 0) return { removed: plays, done: false };
+    stage = { kind: "items", after: "" };
+  }
+  if (stage.kind === "items") {
+    const rows = db
+      .prepare(
+        `SELECT i.key AS key, EXISTS (SELECT 1 FROM plays p WHERE p.item_key = i.key) OR EXISTS (SELECT 1 FROM personal_plays pp WHERE pp.item_key = i.key) AS used
+         FROM (SELECT key FROM items WHERE key > ? ORDER BY key LIMIT ?) i`,
+      )
+      .all(stage.after, limit) as Array<{ key: string; used: number }>;
+    if (rows.length > 0) {
+      stage = { kind: "items", after: rows[rows.length - 1].key };
+      const gone = rows.filter((r) => !r.used && !cached(r.key)).map((r) => r.key);
+      if (gone.length) db.prepare(`DELETE FROM items WHERE key IN (${gone.map(() => "?").join(", ")})`).run(...gone);
+      return { removed: gone.length, done: false };
+    }
+    stage = { kind: "vacuum" };
+  }
+  if ((db.pragma("freelist_count", { simple: true }) as number) === 0) {
+    stage = { kind: "plays" };
     return { removed: 0, done: true };
   }
-  orphanCursor = keys.at(-1) ?? "";
-  const gone = keys.filter((key) => !cached(key));
-  if (gone.length) db.prepare(`DELETE FROM items WHERE key IN (${gone.map(() => "?").join(", ")})`).run(...gone);
-  return { removed: gone.length, done: false };
+  db.pragma(`incremental_vacuum(${VACUUM_PAGES})`);
+  return { removed: 0, done: false };
 }
 
 export { guildState, mayKeep, setEnabled, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };

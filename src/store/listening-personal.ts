@@ -167,22 +167,33 @@ function personalCount(userId?: string): number {
   return (userId ? conn().prepare("SELECT COUNT(*) FROM personal_plays WHERE user_id = ?").pluck().get(userId) : conn().prepare("SELECT COUNT(*) FROM personal_plays").pluck().get()) as number;
 }
 
+/** 정리 한 바퀴의 진행 위치: 마지막으로 다 본 사용자(사용자 id 순). 바퀴마다 새로 만든다 */
+type PurgePass = { after: string };
+
 /**
- * 규칙에 어긋난 개인 기록(설정이 없는 사람의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 지운다. 지운 행 수. 0이면 다 끝났다.
- * settings: 청취 기록 설정이 있는 사람과 그 설정(users.db를 한 번 읽어 넘긴다)
+ * 규칙에 어긋난 개인 기록(설정이 없는 사람의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 한 단계만큼 지운다: 행은 limit개까지, 사용자는 scan명까지 본다.
+ * 사용자를 id 순으로 하나씩 꺼내 보므로 한 단계에서 전체 기록이나 전체 사용자를 훑지 않는다. done: 이번 바퀴에서 볼 사용자가 더 없다.
+ * settings: 청취 기록 설정이 있는 사용자와 그 설정(users.db를 한 번 읽어 넘긴다), pass: 이번 바퀴의 진행 위치
  */
-function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, limit = 500): number {
+function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: PurgePass, { limit = 500, scan = 200 }: { limit?: number; scan?: number } = {}): { removed: number; done: boolean } {
   const db = conn();
-  const users = db.prepare("SELECT DISTINCT user_id FROM personal_plays").pluck().all() as string[];
+  const next = db.prepare("SELECT user_id FROM personal_plays WHERE user_id > ? ORDER BY user_id LIMIT 1").pluck();
+  const dropAll = db.prepare("DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? LIMIT ?)");
+  const dropBefore = db.prepare("DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND recorded_from < ? LIMIT ?)");
   let removed = 0;
-  for (const userId of users) {
-    if (removed >= limit) break;
+  for (let seen = 0; seen < scan; seen++) {
+    const userId = next.get(pass.after) as string | undefined;
+    if (userId === undefined) return { removed, done: true };
     const setting = settings.get(userId);
     const left = limit - removed;
-    removed += setting ? (setting.deletedAt === null ? 0 : db.prepare("DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND recorded_from < ? LIMIT ?)").run(userId, setting.deletedAt, left).changes) : db.prepare("DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? LIMIT ?)").run(userId, left).changes;
+    if (!setting) removed += dropAll.run(userId, left).changes;
+    else if (setting.deletedAt !== null) removed += dropBefore.run(userId, setting.deletedAt, left).changes;
+    // 한도를 채웠으면 그 사용자에게 남은 기록이 있을 수 있어 다음 단계에서 그 사용자부터 다시 본다
+    if (removed >= limit) return { removed, done: false };
+    pass.after = userId;
   }
-  return removed;
+  return { removed, done: false };
 }
 
 export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalCount, purgePersonalStep };
-export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal };
+export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass };

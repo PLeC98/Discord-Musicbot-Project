@@ -107,7 +107,7 @@ test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행�
   settings.setPersonalListening("u-half", "on", 0);
   for (const id of ["h1", "h2", "h3"]) put("u-half", id, 1 * HOUR);
   settings.setPersonalListening("u-half", "delete", 2 * HOUR);
-  assert.equal(personal.purgePersonalStep(userSettings.listeningUsers(), 2), 2);
+  assert.deepEqual(personal.purgePersonalStep(userSettings.listeningUsers(), { after: "" }, { limit: 2 }), { removed: 2, done: false });
   assert.equal(rows("u-half").length, 1, "한 단계는 limit개까지");
   await purgeAll();
   assert.deepEqual(rows("u-half"), []);
