@@ -28,7 +28,7 @@ async function lastfm(source: GenreSource): Promise<Candidate[]> {
     .map((t) => {
       const [artist, title] = [t.artist?.name || "", t.name || ""];
       // Last.fm 곡 페이지가 곧 출처 주소다. 없으면 아티스트와 제목으로 구분한다(빈 것은 아래에서 빠진다)
-      return { artist, title, sourceUrl: t.url || undefined, platform: "lastfm", sourceKey: t.url || `${artist}|${title}` };
+      return { artist, title, sourceUrl: t.url || undefined, platform: "lastfm", artistIs: "artist" as const, sourceKey: t.url || `${artist}|${title}` };
     })
     .filter((t) => t.artist && t.title);
 }

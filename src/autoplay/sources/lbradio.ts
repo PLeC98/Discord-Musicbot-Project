@@ -44,6 +44,7 @@ async function lbradio(source: GenreSource): Promise<Candidate[]> {
         durationSec: Number(t.duration) > 0 ? Math.round(Number(t.duration) / 1000) : undefined,
         sourceUrl: t.identifier?.[0] || undefined, // MusicBrainz 녹음 주소
         platform: "lbradio",
+        artistIs: "artist" as const,
         sourceKey: t.identifier?.[0] || `${artist}|${title}`,
       };
     })

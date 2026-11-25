@@ -3,15 +3,11 @@
 // 줄여서 기억해 두기(recent-info의 remember)가 설명란, 태그, 챕터를 버리기 전의 정보를 받는다.
 // 설명란은 크레딧 줄과 앞 1,000자만 남긴다(통째로는 5,000자까지 된다). 이미 받은 필드는 그대로 두고 빈 필드만 채운다
 
-import logger from "../../infra/log/logger.ts";
-const log = logger.child({ category: "youtube" });
-import * as listening from "../../store/listening.ts";
+import { saveRaw } from "../listening-raw.ts";
 import { itemKeyOf } from "../../rules/listening-keys.ts";
 import { canonicalUrl } from "../../rules/canonical-url.ts";
 import { youtubeArt } from "../../rules/track-art.ts";
-import { codeOf, messageOf } from "../../rules/error-kind.ts";
 import type { PageFacts } from "./watch-page.ts";
-import { L } from "../../infra/log/text.ts";
 
 /** 남기는 설명란 앞부분 글자 수 */
 const DESCRIPTION_HEAD = 1000;
@@ -70,7 +66,7 @@ function youtubeRawOf(info: Info, page: PageFacts | null): YoutubeRaw | null {
   };
 }
 
-/** 추출 결과의 원본 정보를 재생 항목 표에 쓴다. 실패해도 추출은 그대로다(로그만 남긴다) */
+/** 추출 결과의 원본 정보를 재생 항목 표에 쓴다 */
 function take(result: unknown, page: PageFacts | null, at = Date.now()) {
   if (!result || typeof result !== "object") return;
   const info = result as Info;
@@ -79,13 +75,7 @@ function take(result: unknown, page: PageFacts | null, at = Date.now()) {
   const url = canonicalUrl(str(info.webpage_url) ?? `https://www.youtube.com/watch?v=${String(info.id)}`);
   const key = itemKeyOf(url);
   if (!key) return;
-  try {
-    listening.putRaw({ key, platform: "youtube", title: raw.title, uploader: raw.channel, uploaderId: raw.channelId, thumbnail: youtubeArt(String(info.id)), lengthMs: num(info.duration) ? Math.round((num(info.duration) as number) * 1000) : null, kind: raw.liveStatus === "is_live" ? "live" : "track", seenAt: at }, raw, "yt-dlp", at);
-  } catch (error) {
-    // 저장소를 열지 않은 실행(테스트, 스크립트)은 남기지 않는다
-    if (codeOf(error) === "DB_NOT_OPEN") return;
-    log.warn(L.youtube.rawInfoSaveFailed({ key, error: messageOf(error) }));
-  }
+  saveRaw({ key, platform: "youtube", title: raw.title, uploader: raw.channel, uploaderId: raw.channelId, thumbnail: youtubeArt(String(info.id)), lengthMs: num(info.duration) ? Math.round((num(info.duration) as number) * 1000) : null, kind: raw.liveStatus === "is_live" ? "live" : "track", seenAt: at }, raw, "yt-dlp");
 }
 
 export { youtubeRawOf, take };

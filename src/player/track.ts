@@ -35,7 +35,12 @@ type TrackInfo = {
   isLive?: boolean;
   /** 추가할 때의 답 */
   liveStatus?: string | null;
+  /** 출처가 준 것 중 곡 정보로 쓰지 않고 청취 기록에만 남기는 것(재생의 extra.request). 스포티파이의 발매일, 자동재생 후보의 가수와 확신도 같은 것 */
+  facts?: TrackFacts;
 };
+
+/** 청취 기록이 재생에 남기는 출처의 부가 정보. 출처마다 한 필드 */
+type TrackFacts = { spotify?: { id: string | null; releaseDate: string | null }; autoplay?: Record<string, unknown> };
 
 /** 요청한 사람. 진입점이 접은 표준형(usecases/add-tracks의 toRequester)이거나 디스코드 사용자. 복원한 곡은 id 뿐이다 */
 type Requester = { id: string | null; username?: string | null; displayName?: string; tag?: string | null };
@@ -56,4 +61,4 @@ type QueuedTrack = TrackInfo & {
 /** 재생 직전. 음원 주소가 반드시 있다(스포티파이는 영상을 찾아야 이 타입이 된다). */
 type PlayableTrack = QueuedTrack & { audioUrl: string };
 
-export type { AudioFoundBy, DurationSource, TrackInfo, QueuedTrack, PlayableTrack, Requester };
+export type { AudioFoundBy, DurationSource, TrackInfo, QueuedTrack, PlayableTrack, Requester, TrackFacts };

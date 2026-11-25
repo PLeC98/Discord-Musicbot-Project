@@ -8,8 +8,8 @@ import type { EndKind, PlayKind } from "../rules/listening.ts";
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
 type Span = [number, number];
 
-/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간 */
-type PlayExtra = { skipped?: Span[]; heard?: Span[] };
+/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 부가 정보(player/track의 facts) */
+type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: Record<string, unknown> };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
 
@@ -103,7 +103,7 @@ const playParams = (p: PlayRecord) => ({
   joins: p.listeners.joins,
   leaves: p.listeners.leaves,
   undetermined: p.listeners.undetermined,
-  extra: p.extra.skipped?.length || p.extra.heard?.length ? JSON.stringify(p.extra) : null,
+  extra: p.extra.skipped?.length || p.extra.heard?.length || p.extra.request ? JSON.stringify(p.extra) : null,
 });
 
 const PLAY_COLUMNS = Object.keys(playParams(blankPlay()));

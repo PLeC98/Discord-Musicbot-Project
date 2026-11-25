@@ -132,8 +132,11 @@ function candidateOf(theme: Theme): { id: number; candidate: Candidate } | null 
   const audio = audioOf(theme);
   if (audio === null) return null;
   const anime = theme.anime;
+  const singers = singersOf(song);
   const candidate: Candidate = {
-    artist: singersOf(song) || anime?.title?.romaji || "",
+    artist: singers || anime?.title?.romaji || "",
+    artistIs: singers ? "artist" : "work",
+    facts: factsOf(theme),
     title,
     thumbnail: coverOf(anime),
     sourceUrl: pageOf(anime),
@@ -143,6 +146,9 @@ function candidateOf(theme: Theme): { id: number; candidate: Candidate } | null 
   // 대사가 겹친 판본뿐이면 음원 없이 보낸다. 유튜브에서 확실한 풀버전을 찾을 때만 튼다(strict)
   return { id: song.id, candidate: audio ? { ...candidate, audioUrl: audio } : { ...candidate, strict: true } };
 }
+
+// 청취 기록에만 남기는 작품, 방영 연도와 시즌, OP/ED 순번(OP1, ED2)
+const factsOf = ({ anime, type, sequence }: Theme) => ({ work: anime?.title?.romaji ?? null, year: anime?.year ?? null, season: anime?.season ?? null, slot: type ? `${type}${sequence ?? ""}` : null });
 
 // 가수는 공연자(Performance)만 relevance 순서로. 작곡, 편곡, 작사가도 같은 명단에 있다
 function singersOf(song: Song) {

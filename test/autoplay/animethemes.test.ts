@@ -69,7 +69,7 @@ test("같은 곡은 한 번만. 겹침은 주제가가 아니라 곡 id로 막�
   serve(() => shuffled([theme(7, "같은 곡", [video("NONE", "https://a/7a.ogg")], { anime: work }), theme(7, "같은 곡", [video("NONE", "https://a/7b.ogg")], { anime: work, sequence: 2 })]));
   const [only, ...rest] = await animethemes(source({ themeType: "OP", yearFrom: 2000 }));
   assert.equal(rest.length, 0);
-  assert.deepEqual(only, { artist: "가수", title: "같은 곡", audioUrl: "https://a/7a.ogg", thumbnail: "https://i/l", sourceUrl: "https://animethemes.moe/anime/work", platform: "animethemes", sourceKey: "at:7" });
+  assert.deepEqual(only, { artist: "가수", artistIs: "artist", facts: { work: "작품", year: 2020, season: "SPRING", slot: "OP1" }, title: "같은 곡", audioUrl: "https://a/7a.ogg", thumbnail: "https://i/l", sourceUrl: "https://animethemes.moe/anime/work", platform: "animethemes", sourceKey: "at:7" });
 });
 
 test("가수는 공연자만 relevance 순서로. 없으면 작품 이름. 로마자 제목이 없으면 원어 제목", async () => {

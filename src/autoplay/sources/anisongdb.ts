@@ -161,6 +161,7 @@ function candidateOf(song: Song, title: string, id: number, file: string): Candi
   const anilist = song.linked_ids?.anilist;
   return {
     artist: song.songArtist || song.animeENName || "",
+    artistIs: song.songArtist ? "artist" : "work",
     title,
     audioUrl: `${ANISONG_HOST}/${file}`,
     // 곡마다 있는 웹페이지가 없어 작품 페이지를 쓴다.

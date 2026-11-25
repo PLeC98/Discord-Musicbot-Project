@@ -16,6 +16,10 @@ type Candidate = {
   fromSearch?: boolean;
   /** 음원이 있어야 할 곡인데 쓸 음원이 없다(AnimeThemes의 대사가 겹친 판본뿐인 곡). 유튜브에서 확실한 풀버전을 찾을 때만 튼다(음원 후보와 같은 기준) */
   strict?: boolean;
+  /** artist가 무엇인가: 부른 사람(artist), 작품 이름(work. 가수를 모르는 애니송), 영상을 올린 채널(channel. 유튜브 검색, 재생목록). 청취 기록에만 남긴다 */
+  artistIs?: "artist" | "work" | "channel";
+  /** 소스가 준 것 중 청취 기록에만 남기는 것(AnimeThemes의 작품, 방영 연도와 시즌, OP/ED 순번 등) */
+  facts?: Record<string, unknown>;
 };
 
 export type { Candidate };

@@ -297,3 +297,13 @@ test("서버 기록을 끄면 열린 재생과 쓰지 못한 행을 버리고, �
   assert.equal(play?.playedMs, 10_000, "켠 뒤의 시간만 센다");
   assert.deepEqual(play?.extra.heard, [[30_000, 40_000]]);
 });
+
+test("곡을 넣을 때 출처가 준 부가 정보(facts)는 재생의 extra.request로 남긴다", () => {
+  const r = rig();
+  const res = resourceOf();
+  r.recorder.handed({ track: trackOf("rrrrrrrrrrr", { facts: { spotify: { id: "sp1", releaseDate: "2003-06-02" } } }), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(1000);
+  res.playbackDuration = 1000;
+  r.recorder.end("idle");
+  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { spotify: { id: "sp1", releaseDate: "2003-06-02" } });
+});

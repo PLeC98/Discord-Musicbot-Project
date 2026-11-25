@@ -586,3 +586,18 @@ test("스포티파이 재생목록 소스는 키 없이도 쓴다(재생목록, 
     assert.equal(sources.needsOf("spotify"), null);
   });
 });
+
+test("청취 기록에 남길 후보 정보: 소스, 후보의 가수와 곡, 가수가 무엇인지, 소스의 부가 정보, 유튜브에서 찾았으면 그 확신도", async () => {
+  ytResults = [{ id: "v1", audioUrl: "https://www.youtube.com/watch?v=v1", title: "Artist - Song", artist: "Artist", duration: 240 }];
+  // 이름만 주는 후보(유튜브에서 찾는다). 소스 종류는 설정 없이 쓸 수 있는 keyword로 두고 후보는 가짜로 넘긴다
+  const named: route.Deps = { ...deps, fetch: async () => [{ artist: "Artist", title: "Song", durationSec: 240, artistIs: "artist", facts: { year: 2020 }, sourceKey: "lf:1", sourceUrl: "https://last.fm/x", platform: "lastfm" }] };
+  const track = await route.pickTrack({ minDurationSec: 60, maxDurationSec: 3600, blockedKeywords: [], sources: [{ type: "keyword", keywords: ["아무거나"] }] }, [], named);
+  assert.ok(track);
+  const facts = track.facts?.autoplay;
+  assert.equal(facts?.source, "keyword");
+  assert.equal(facts?.artist, "Artist");
+  assert.equal(facts?.title, "Song");
+  assert.equal(facts?.artistIs, "artist");
+  assert.equal(facts?.year, 2020);
+  assert.ok(typeof facts?.confidence === "string", "유튜브에서 찾은 곡은 확신도가 있다");
+});

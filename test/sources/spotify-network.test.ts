@@ -100,14 +100,14 @@ test("공식 API: 토큰을 한 번 받아 재사용하고, 곡을 표준 모양
   assert.equal(tokenCalls[0].init.body, "grant_type=client_credentials");
   const trackCall = requests.find((r) => r.url.endsWith("/tracks/aaa111"));
   assert.equal(trackCall?.init.headers?.Authorization, "Bearer T1");
-  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111" });
+  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111", facts: { spotify: { id: "aaa111", releaseDate: null } } });
 });
 
 // 익명 GraphQL의 곡, 앨범(getTrack, getAlbum). 가짜 쿼리로 넘긴다(익명 토큰, 상태는 아래 테스트들이 본다)
 const gqlTrack = (id: string, name: string) => ({ uri: `spotify:track:${id}`, name, duration: { totalMilliseconds: 201500 }, artists: { items: [{ profile: { name: "가수" } }] } });
 const anonQuery = (seen: Array<[string, Record<string, unknown>]>) => async (op: string, _hash: string, vars: Record<string, unknown>) => {
   seen.push([op, vars]);
-  if (op === "getTrack") return String(vars.uri).endsWith(":gone") ? { trackUnion: { __typename: "NotFound" } } : { trackUnion: { ...gqlTrack(String(vars.uri).split(":").pop() ?? "", "익명 곡"), firstArtist: { items: [{ profile: { name: "가수" } }] }, otherArtists: { items: [{ profile: { name: "피처링" } }] }, albumOfTrack: { name: "앨범", coverArt: { sources: [{ url: "https://i.scdn.co/big", height: 640 }] } } } };
+  if (op === "getTrack") return String(vars.uri).endsWith(":gone") ? { trackUnion: { __typename: "NotFound" } } : { trackUnion: { ...gqlTrack(String(vars.uri).split(":").pop() ?? "", "익명 곡"), firstArtist: { items: [{ profile: { name: "가수" } }] }, otherArtists: { items: [{ profile: { name: "피처링" } }] }, albumOfTrack: { name: "앨범", coverArt: { sources: [{ url: "https://i.scdn.co/big", height: 640 }] }, date: { isoString: "2003-06-02T00:00:00Z" } } } };
   if (op === "getAlbum") {
     const all = Array.from({ length: 7 }, (_, i) => ({ track: gqlTrack(`t${i}`, `수록곡 ${i}`) }));
     const offset = Number(vars.offset);
@@ -120,7 +120,7 @@ test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 부
   Object.assign(config.spotify, { clientId: null, clientSecret: null });
   const seen: Array<[string, Record<string, unknown>]> = [];
   const [t] = (await spotifySource.getCollection("https://open.spotify.com/track/e1", undefined, { query: anonQuery(seen) })).tracks;
-  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1" });
+  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1", facts: { spotify: { id: "e1", releaseDate: "2003-06-02" } } });
 
   const part = await spotifySource.getCollection("https://open.spotify.com/album/al1", { offset: 2, limit: 3 }, { query: anonQuery(seen) });
   assert.deepEqual(

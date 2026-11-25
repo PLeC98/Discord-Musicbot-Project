@@ -6,7 +6,6 @@ const youtube = {
   refreshedCookiesSaveFailed: ({ error }: { error: string }) => `yt-dlp가 갱신한 쿠키 다시 저장 실패: ${error}`,
   leftoverCookieFilesListFailed: ({ error }: { error: string }) => `잔류 쿠키 파일 조회 실패: ${error}`,
   leftoverCookieFilesRemoved: ({ count }: { count: number }) => `이전 실행에서 남은 쿠키 파일 ${count}개 삭제`,
-  rawInfoSaveFailed: ({ key, error }: { key: string; error: string }) => `청취 기록 원본 정보 저장 실패(재생은 그대로): ${key} | ${error}`,
   cookiesFileIgnored: () => `config/cookies.txt는 이제 읽지 않음. 운영자 패널의 연령 제한 탭에서 쿠키를 다시 입력하고 이 파일은 삭제하세요`,
   ageContentOff: ({ what }: { what: string }) => `연령 제한 콘텐츠가 꺼져 있음 (${what})`,
   ageChannelOnly: ({ what }: { what: string }) => `음성 채널이 연령 제한 채널이 아님(${what})`,

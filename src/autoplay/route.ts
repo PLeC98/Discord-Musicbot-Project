@@ -239,7 +239,7 @@ async function findOnYouTube(cand: Candidate, genre: string | undefined, { searc
   if (!CONFIDENCE_OK.has(confidence)) return null;
   if (!upgradeWorthIt(cand, confidence, ranked[0])) return null;
   // 이름으로 찾아온 것도 이미 못 튼다고 표시된 영상일 수 있다
-  return isDead(best.url) ? null : best;
+  return isDead(best.url) ? null : { video: best, confidence };
 }
 
 /**
@@ -296,9 +296,10 @@ async function resolve(cand: Candidate, limits: Limits, genre?: string, deps: De
   if (kind === "search") {
     const ledger = fromLedger(cand, deps.known(requestKeyOf(cand)));
     if (ledger) return ledger;
-    const best = await findOnYouTube(cand, genre, deps, pick);
-    if (best) {
-      const track = fromYouTube(best, cand);
+    const found = await findOnYouTube(cand, genre, deps, pick);
+    if (found) {
+      const track = fromYouTube(found.video, cand);
+      track.facts = { autoplay: { confidence: found.confidence } };
       const verdict = autoplayFilter.judge(track, limits);
       // 길이를 넘긴 후보는 youtubeMatch가 이미 필터링했다. 모르는 후보만 여기서 한 번 더 본다.
       const needsFilter = !cand.durationSec;
@@ -366,6 +367,8 @@ async function pickTrack(cfg: PickConfig | null | undefined, recent: Array<Playe
       if (track) {
         // 어느 소스에서 어떻게 왔는지. 뭐가 이상할 때 이것부터 본다
         track.pickedFrom = source.type;
+        // 청취 기록이 남기는 후보의 가수와 곡, 가수가 무엇인지, 소스의 부가 정보, 유튜브에서 찾았으면 그 확신도
+        track.facts = { ...track.facts, autoplay: { source: source.type, artist: cand.artist || null, title: cand.title, artistIs: cand.artistIs ?? null, ...cand.facts, ...track.facts?.autoplay } };
         return track;
       }
     }

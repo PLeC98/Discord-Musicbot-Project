@@ -60,7 +60,7 @@ const holding = new Map<string, number>();
 let listener: ((audioKey: string, found: Found) => void) | null = null;
 
 const EMPTY: TagInfo = { title: null, artist: null, album: null };
-const tagsOf = (tags: Tags | null): TagInfo => (tags ? { title: tags.title, artist: tags.artist, album: tags.album } : EMPTY);
+const tagsOf = (tags: Tags | null): TagInfo => (tags ? { title: tags.title, artist: tags.artist, album: tags.album, year: tags.year, genre: tags.genre, isrc: tags.isrc } : EMPTY);
 const fingerprintOf = (jpeg: Buffer) => crypto.createHash("sha1").update(jpeg).digest("hex").slice(0, 20);
 
 /** 이 키의 지금 버전. 캐시 파일이 있으면 그 다운로드 시각(비었으면 파일 크기, 수정 시각), 없으면 원본 */

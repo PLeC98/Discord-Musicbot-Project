@@ -9,6 +9,8 @@ import { testText } from "../helpers/log-text.ts";
 import { listeningDb } from "../../src/store/listening-db.ts";
 import * as listening from "../../src/store/listening.ts";
 import type { Player } from "../../src/player/player.ts";
+import * as embeddedArt from "../../src/sources/embedded-art.ts";
+import { itemKeyOf } from "../../src/rules/listening-keys.ts";
 
 useDefaultDocuments();
 beforeEach(() => {
@@ -100,4 +102,20 @@ test("플레이어를 버리면 재생을 버린 원인으로 닫고, 소리가 
   await q.play(0);
   await q.dispose({ reason: testText("정지"), session: "remove", end: "stop" });
   assert.equal(rows().length, 1, "소리가 나지 않은 재생은 없다");
+});
+
+test("직접 링크 곡의 파일 태그를 받으면 곡 정보로 쓰지 않는 연도, 장르, ISRC까지 재생 항목의 원본 정보로 남긴다", () => {
+  const file = yt("fffffffffff");
+  const track = { ...file, platform: "direct", audioUrl: "https://files.example/a.mp3?sig=1", requestKey: "https://files.example/a.mp3?sig=1", pageUrl: "https://files.example/a.mp3?sig=1" };
+  const p = h.makePlayer();
+  p.currentTrack = track;
+  try {
+    const key = embeddedArt.directKeyOf(track);
+    assert.ok(key);
+    p.takeFileTags(key, { tags: { title: "곡", artist: "가수", album: null, year: 2003, genre: "Electronic", isrc: "USAB12345678" }, art: null });
+    const raw = listening.rawOf(itemKeyOf(track.audioUrl) ?? "");
+    assert.deepEqual([raw?.year, raw?.genre, raw?.isrc, raw?.title], [2003, "Electronic", "USAB12345678", "곡"]);
+  } finally {
+    h.dispose(p);
+  }
 });

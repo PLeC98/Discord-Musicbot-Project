@@ -1,4 +1,4 @@
-// 음원 파일의 태그(제목, 가수, 앨범, 앨범아트)를 읽는다(music-metadata). 외부에서 온 바이트라 바이트, 시간 상한을 먼저 건다.
+// 음원 파일의 태그(제목, 가수, 앨범, 앨범아트, 그리고 청취 기록에 남기는 연도, 장르, ISRC)를 읽는다(music-metadata). 외부에서 온 바이트라 바이트, 시간 상한을 먼저 건다.
 // 파일은 라이브러리가 위치를 옮겨 가며 읽으므로(MP4의 끝 moov도) 그대로 넘긴다. 스트림은 태그가 있는 헤더까지만 읽고 끊는다.
 // MP4는 스트림으로 주면 라이브러리가 mdat을 끝까지 읽어서, 맨 위 박스를 직접 훑어 ftyp + moov만 버퍼로 넘긴다(moov가 끝에 있으면 그 위치부터 따로 받는다)
 
@@ -10,7 +10,7 @@ import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "track" });
 
 type Picture = { data: Uint8Array; format: string };
-type Tags = { title: string | null; artist: string | null; album: string | null; picture: Picture | null };
+type Tags = { title: string | null; artist: string | null; album: string | null; year: number | null; genre: string | null; isrc: string | null; picture: Picture | null };
 /**
  * maxBytes: 받는 바이트 상한(따로 받는 moov 포함), timeoutMs: 다 읽기까지의 시간 상한.
  * rangeFrom: MP4의 moov가 mdat 뒤에 있을 때 그 위치(start 바이트)부터 받는 스트림. 없거나 null(서버가 이어 받기를 따르지 않음)이면 그 파일은 읽지 않는다
@@ -34,6 +34,9 @@ function tagsOf({ common }: IAudioMetadata): Tags {
     title: text(common.title),
     artist: text(common.artist) ?? text(common.artists?.join(", ")),
     album: text(common.album),
+    year: typeof common.year === "number" && common.year > 0 ? common.year : null,
+    genre: text(common.genre?.[0]),
+    isrc: text(common.isrc?.[0]),
     picture: cover?.data.length ? { data: cover.data, format: cover.format } : null,
   };
 }

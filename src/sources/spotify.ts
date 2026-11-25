@@ -20,6 +20,7 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import type { KeyCheck } from "../rules/service-keys.ts";
 import { PLAYLIST_ADD_DEFAULT } from "../rules/limits.ts";
 import { L } from "../infra/log/text.ts";
+import type { TrackFacts } from "../player/track.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 // 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
@@ -29,20 +30,23 @@ const useFetch = http.useFetch;
 
 // 응답의 형식. 여기서 읽는 필드만
 type ApiImage = { url?: string; height?: number | null };
-type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[] }; external_urls?: { spotify?: string } };
-type ApiAlbum = { name?: string; images?: ApiImage[]; tracks?: { items?: ApiTrack[]; next?: string | null; total?: number } };
+type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[]; release_date?: string }; external_urls?: { spotify?: string } };
+type ApiAlbum = { name?: string; images?: ApiImage[]; release_date?: string; tracks?: { items?: ApiTrack[]; next?: string | null; total?: number } };
 type ApiPage = { items?: ApiTrack[]; next?: string | null };
-type GqlTrack = { id?: string; uri?: string; name?: string; trackDuration?: { totalMilliseconds?: number }; duration?: { totalMilliseconds?: number }; artists?: { items?: Array<{ profile?: { name?: string } }> }; albumOfTrack?: { name?: string; coverArt?: { sources?: ApiImage[] } } };
+type GqlTrack = { id?: string; uri?: string; name?: string; trackDuration?: { totalMilliseconds?: number }; duration?: { totalMilliseconds?: number }; artists?: { items?: Array<{ profile?: { name?: string } }> }; albumOfTrack?: { name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate } };
+/** 발매일. isoString이 없고 연도만 오는 응답이 있다 */
+type GqlDate = { isoString?: string; year?: number };
 type GqlPlaylist = { playlistV2?: { __typename?: string; content?: { totalCount?: number; items?: Array<{ itemV2?: { __typename?: string; data?: GqlTrack & { __typename?: string } } }> } } };
 type GqlArtist = { artistUnion?: { discography?: { topTracks?: { items?: Array<{ track?: GqlTrack }> } } } };
 type GqlArtistList = { items?: Array<{ profile?: { name?: string } }> };
 /** getTrack의 곡. 가수는 firstArtist, otherArtists로 온다 */
 type GqlTrackUnion = { trackUnion?: GqlTrack & { __typename?: string; firstArtist?: GqlArtistList; otherArtists?: GqlArtistList } };
 type GqlSearch = { searchV2?: { tracksV2?: { items?: Array<{ item?: { data?: GqlTrack } }> } } };
-type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
+type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
 
 /** 스포티파이 곡(두 경로 공통 출력) */
-type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string };
+/** facts: 청취 기록에만 남기는 것(곡 id, 앨범 발매일. player/track의 facts) */
+type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string; facts?: TrackFacts };
 /** 여러 곡 출처의 한 구간. total은 모르면 null */
 type Part = { tracks: SpotifyTrack[]; total: number | null; nextOffset: number | null };
 type Range = { offset?: number; limit?: number };
@@ -95,7 +99,7 @@ function pickImageUrl(sources: ApiImage[] | null | undefined): string | null {
 }
 
 // 공식 API 곡 → SpotifyTrack. 앨범의 곡(SimplifiedTrack)은 album 필드가 없어 albumOverride로 앨범 정보를 넣는다.
-function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: string; images?: ApiImage[] }): SpotifyTrack | null {
+function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: string; images?: ApiImage[]; release_date?: string }): SpotifyTrack | null {
   if (!t || !t.name) return null;
   const album = albumOverride || t.album;
   const url = t.external_urls?.spotify || (t.id ? `https://open.spotify.com/track/${t.id}` : null);
@@ -115,8 +119,13 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
     thumbnail: pickImageUrl(album?.images),
     platform: "spotify",
     id: t.id,
+    facts: spotifyFacts(t.id, album?.release_date),
   };
 }
+
+// 청취 기록에 남길 곡 id와 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도)
+const spotifyFacts = (id: string | undefined, releaseDate: string | null | undefined): TrackFacts => ({ spotify: { id: id ?? null, releaseDate: releaseDate || null } });
+const gqlDate = (date: GqlDate | undefined) => date?.isoString?.slice(0, 10) ?? (date?.year ? String(date.year) : null);
 
 // 가수 이름들. 없으면 비워 둔다(표시 문구는 그릴 때)
 function artistsOf(d: GqlTrack) {
@@ -141,6 +150,7 @@ function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
     thumbnail: pickImageUrl(d.albumOfTrack?.coverArt?.sources),
     platform: "spotify",
     id,
+    facts: spotifyFacts(id, gqlDate(d.albumOfTrack?.date)),
   };
 }
 
@@ -162,7 +172,7 @@ async function albumPage(query: Net["query"], id: string, offset: number, limit:
   const a = ((await query("getAlbum", "getAlbum", { uri: `spotify:album:${id}`, locale: "", offset, limit })) as GqlAlbum | null)?.albumUnion;
   if (!a || a.__typename === "NotFound") throw codedError("not-found", L.spotify.albumNotFound({ id }));
   const items = a.tracksV2?.items ?? [];
-  const albumOfTrack = { name: a.name, coverArt: a.coverArt };
+  const albumOfTrack = { name: a.name, coverArt: a.coverArt, date: a.date };
   const tracks = items.map((it) => (it.track ? normGqlTrack({ ...it.track, albumOfTrack }) : null)).filter(isTrack);
   return { tracks, count: items.length, total: a.tracksV2?.totalCount ?? null };
 }
@@ -261,7 +271,7 @@ const official = {
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { get } = net(over);
     const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범아트는 여기에만 있다
-    const albumMeta = { name: a.name, images: a.images };
+    const albumMeta = { name: a.name, images: a.images, release_date: a.release_date };
     let items: ApiTrack[] = offset === 0 ? a.tracks?.items || [] : [];
     let next = offset === 0 ? a.tracks?.next : `/albums/${id}/tracks?offset=${offset}&limit=50`;
     while (next && items.length < limit) {

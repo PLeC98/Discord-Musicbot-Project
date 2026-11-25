@@ -1,4 +1,4 @@
-// src/sources/youtube/watch-page.ts, raw-info.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 원본 정보를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
+// src/sources/youtube/watch-page.ts, raw-info.ts, soundcloud/raw-info.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 원본 정보를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import { openTempStore } from "../helpers/temp-store.ts";
 import run, { useExec, type Exec } from "../../src/sources/ytdlp-spawn.ts";
 import { withWatchPage, factsOf } from "../../src/sources/youtube/watch-page.ts";
 import { youtubeRawOf, take } from "../../src/sources/youtube/raw-info.ts";
+import * as scRaw from "../../src/sources/soundcloud/raw-info.ts";
 import * as listening from "../../src/store/listening.ts";
 import * as guilds from "../../src/store/listening-guilds.ts";
 
@@ -96,4 +97,10 @@ test("한 번도 재생하지 않은 항목은 원본 정보가 있어도 7일�
   assert.ok(listening.rawOf("yt:bbbbbbbbbbb"), "대기열에서 재생을 기다리는 동안은 남긴다");
   while (guilds.purgeStep(500, 18 * DAY) > 0);
   assert.equal(listening.rawOf("yt:bbbbbbbbbbb"), null);
+});
+
+test("사운드클라우드: 가수, 곡, 장르, 태그, 발매일을 재생 항목에 쓴다", () => {
+  scRaw.take({ id: 293, webpage_url: "https://soundcloud.com/forss/flickermood", title: "Flickermood", uploader: "Forss", uploader_id: 183, artists: ["Forss"], track: "Flickermood", genres: ["Electronic"], tags: ["downtempo"], release_date: "20030602", duration: 213.9 }, 1000);
+  const raw = listening.rawOf("sc:forss/flickermood");
+  assert.deepEqual([raw?.artists, raw?.genres, raw?.releaseDate, raw?.uploaderId], [["Forss"], ["Electronic"], "20030602", "183"]);
 });

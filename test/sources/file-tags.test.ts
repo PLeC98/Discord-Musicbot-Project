@@ -103,7 +103,7 @@ test("스트림: 헤더까지만 받고 끊는다. 끝이 없는 응답이어도
   const mp3 = await fromStream(trickle(fs.readFileSync(at("a.mp3"))).stream, LIMITS);
   assert.ok(sameCover(mp3?.picture?.data), "그림");
   const bare = await fromStream(trickle(fs.readFileSync(at("bare.mp3"))).stream, LIMITS);
-  assert.deepEqual(bare, { title: null, artist: null, album: null, picture: null }, "태그가 없으면 빈 태그");
+  assert.deepEqual(bare, { title: null, artist: null, album: null, year: null, genre: null, isrc: null, picture: null }, "태그가 없으면 빈 태그");
 });
 
 test("스트림 MP4: moov가 mdat 뒤면 그 자리를 따로 받고, 받을 길이 없으면 null", { timeout: 30_000 }, async (t) => {

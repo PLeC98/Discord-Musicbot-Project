@@ -216,6 +216,7 @@ function candidateOf(song: Song, type: Site): Candidate | null {
     thumbnail: song.thumbUrl || null,
     sourceUrl: `https://${VOCA_HOSTS[type]}/S/${song.id}`,
     platform: type,
+    artistIs: "artist" as const,
     sourceKey: `${type}:${song.id}`,
   };
 }
