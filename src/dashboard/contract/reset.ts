@@ -8,7 +8,7 @@ import { AUDIO_CACHE_PARTS, AUDIO_CACHE_PARTS_DEFAULT, isAudioCachePart, type Au
 
 /**
  * audio-cache: 오디오 캐시(확인 창에서 선택한 것), bot-settings: 봇 설정(운영 설정값, 장르, 상태 문구, AI 설정, 프롬프트를 기본값으로, 키, 쿠키를 삭제),
- * guild-settings: 모든 서버의 서버별 설정, user-data: 사용자 데이터(users.db, 설정 스냅샷과 무관해 스냅샷을 남기지 않는다), listening: 모든 서버의 청취 기록(켜짐 설정은 남는다), display: 파비콘, 로그인 배경(기록, 화면 값, 한도까지), all: 봇 전체(.env, vendor, 설정 스냅샷, 명령 전체 백업, 로그를 뺀 전부)
+ * guild-settings: 모든 서버의 서버별 설정, user-data: 사용자 데이터(users.db와 개인 청취 기록, 설정 스냅샷과 무관해 스냅샷을 남기지 않는다), listening: 모든 서버의 청취 기록(켜짐 설정은 남는다), display: 파비콘, 로그인 배경(기록, 화면 값, 한도까지), all: 봇 전체(.env, vendor, 설정 스냅샷, 명령 전체 백업, 로그를 뺀 전부)
  */
 const RESET_KINDS = ["audio-cache", "bot-settings", "guild-settings", "user-data", "listening", "display", "all"] as const;
 type ResetKind = (typeof RESET_KINDS)[number];
@@ -23,14 +23,14 @@ type StagedRestore = { snapshot: string | null; audioCache: boolean };
 /**
  * 카드가 줄마다 보이는 지금 양(GET /api/admin/reset). 확인 창이 "무엇이 삭제되는지"를 숫자로 보인다.
  * audioCache: 캐시 파일 수, 크기(cached만), 링크 데이터 행, 재생 확인 결과, SponsorBlock 구간, 연령 제한, 직접 지정한 음원 /
- * botSettings: 저장된 운영 설정값, 문서, 비밀값 수(저장된 것이 곧 기본값과 다른 것) / guildSettings: 설정이 있는 서버 수 / userData: 정한 값이 있는 사람 수 /
+ * botSettings: 저장된 운영 설정값, 문서, 비밀값 수(저장된 것이 곧 기본값과 다른 것) / guildSettings: 설정이 있는 서버 수 / userData: 설정이 있는 사용자 수, 개인 청취 기록 수 /
  * display: 올린 파비콘 이미지 수(슬롯, 기록), 로그인 배경 기록 수(지금 배경 포함)
  */
 type ResetOverview = {
   audioCache: { files: number; bytes: number; ledger: number; checks: number; sponsorSegments: number; ageRestricted: number; pins: number };
   botSettings: { tunables: number; documents: number; secrets: number };
   guildSettings: { guilds: number };
-  userData: { users: number };
+  userData: { users: number; personalPlays: number };
   /** 기록된 재생 수 */
   listening: { plays: number };
   display: { favicons: number; backgrounds: number };

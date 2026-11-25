@@ -106,7 +106,7 @@ function bodyOf(kind: ResetKind | null): string {
   if (kind === "audio-cache") return "";
   if (kind === "bot-settings") return c["bot-settings"].body({ changed: view.value.botSettings.tunables + view.value.botSettings.documents, secrets: view.value.botSettings.secrets });
   if (kind === "guild-settings") return c["guild-settings"].body(view.value.guildSettings.guilds);
-  if (kind === "user-data") return c["user-data"].body(view.value.userData.users);
+  if (kind === "user-data") return c["user-data"].body(view.value.userData);
   if (kind === "listening") return c.listening.body(view.value.listening.plays);
   if (kind === "display") return c.display.body(view.value.display);
   const restore = view.value.restore.snapshot || view.value.restore.audioCache ? `\n${c.all.restore}` : "";

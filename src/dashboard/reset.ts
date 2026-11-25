@@ -31,6 +31,7 @@ import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import * as listeningSettings from "../usecases/listening-settings.ts";
 import * as listeningGuilds from "../store/listening-guilds.ts";
+import * as listeningPersonal from "../store/listening-personal.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "dashboard" });
 
@@ -91,6 +92,8 @@ async function resetGuildSettings(by: string, go?: () => void) {
 function resetUserData(by: string) {
   const users = userSettings.userCount();
   userSettings.removeAll();
+  // 설정이 삭제된 사용자의 개인 청취 기록을 나눠서 지운다
+  void listeningSettings.purge();
   log.warn({ sub: "admin" }, L.dashboard.userDataReset({ users, by }));
   return { users };
 }
@@ -129,7 +132,7 @@ function overview(botName: string, launcher: boolean): ResetOverview {
     audioCache: { files, bytes, ledger: rows.track_lookup, checks: rows.source_checks, sponsorSegments: rows.sponsorblock_cache, ageRestricted: rows.age_restricted, pins: rows.pinned_sources },
     botSettings: { tunables: Object.keys(tunables.view().values).length, documents: settingsDocs.names().filter((name) => name !== "tunables").length, secrets: secrets.count() },
     guildSettings: { guilds: guildSettings.guildCount() },
-    userData: { users: userSettings.userCount() },
+    userData: { users: userSettings.userCount(), personalPlays: listeningPersonal.personalCount() },
     listening: { plays: listeningGuilds.playCount() },
     display: { favicons: appearance.faviconCount(), backgrounds: backgroundStore.items().length },
     botName,

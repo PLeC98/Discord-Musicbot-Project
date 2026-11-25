@@ -75,7 +75,7 @@ test("사용자 데이터: 모든 사람의 설정을 지우고 개요의 수도
   const userSettings = await import("../../src/store/user-settings.ts");
   userSettings.setLanguage("u1", "ko");
   userSettings.setLanguage("u2", "auto");
-  assert.equal(reset.overview("봇", false).userData.users, 2);
+  assert.deepEqual(reset.overview("봇", false).userData, { users: 2, personalPlays: 0 });
   const done = reset.resetUserData("tester");
   assert.deepEqual(done, { users: 2 });
   assert.equal(userSettings.languageOf("u1"), null);
