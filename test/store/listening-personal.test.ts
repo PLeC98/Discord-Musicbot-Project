@@ -103,6 +103,16 @@ test("삭제하면 그때까지 시작한 개인 기록을 모두 지우고, 삭
   assert.deepEqual(userSettings.listeningOf("u-del"), { on: false, since: null, deletedAt: 4 * HOUR });
 });
 
+test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행을 마저 지운다", async () => {
+  settings.setPersonalListening("u-half", "on", 0);
+  for (const id of ["h1", "h2", "h3"]) put("u-half", id, 1 * HOUR);
+  settings.setPersonalListening("u-half", "delete", 2 * HOUR);
+  assert.equal(personal.purgePersonalStep(userSettings.listeningUsers(), 2), 2);
+  assert.equal(rows("u-half").length, 1, "한 단계는 limit개까지");
+  await purgeAll();
+  assert.deepEqual(rows("u-half"), []);
+});
+
 test("사용자 데이터 초기화(설정이 없어짐)는 그 사람들의 개인 기록을 모두 지운다", async () => {
   settings.setPersonalListening("u-reset", "on", 0);
   put("u-reset", "a", 1 * HOUR);

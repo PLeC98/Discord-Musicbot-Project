@@ -410,6 +410,29 @@ test("곡 도중에 사용 중지하면 그때까지를 써 두고 뒤는 쌓지
   assert.notEqual(rows[0]?.playId, rows[1]?.playId, "다시 켠 뒤는 새 재생 id");
 });
 
+test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못한 지난 행은 남겨 다음 쓰기에 쓴다(지금 재생에 누적이 없어도)", () => {
+  const r = rig({ fail: true });
+  r.settings.set("u1", { on: true, since: 0, deletedAt: 1 });
+  const first = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track: trackOf("aaaaaaaaab1"), startOffsetMs: 0, resource: first, lengthMs: null }, { continued: false });
+  r.pass(5000);
+  first.playbackDuration = 5000;
+  r.recorder.observe("vc1", []);
+  const next = resourceOf();
+  r.recorder.handed({ track: trackOf("aaaaaaaaab2"), startOffsetMs: 0, resource: next, lengthMs: null }, { continued: false });
+  r.settings.set("u1", { on: false, since: null, deletedAt: 1 });
+  r.recorder.personChanged("u1");
+  r.setFailing(false);
+  r.pass(1000);
+  next.playbackDuration = 1000;
+  r.recorder.end("idle");
+  assert.deepEqual(
+    r.mine("u1").map((p) => p.heardMs),
+    [5000],
+  );
+});
+
 test("곡 도중에 기록을 삭제하면 그 사람의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
   const r = rig({ fail: true });
   r.settings.set("u1", ON);
