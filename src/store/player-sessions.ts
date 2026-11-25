@@ -9,7 +9,7 @@ import { SessionTrackRow, checked } from "./rows.ts";
 import type { SessionTrackRow as TrackRow } from "./rows.ts";
 import { isAudioFoundBy } from "../rules/audio-found-by.ts";
 import { L } from "../infra/log/text.ts";
-import type { TrackFacts } from "../rules/listening.ts";
+import type { RequestMeta } from "../rules/listening.ts";
 
 // 끼워넣을 때 양옆의 중간값을 쓰므로 간격이 클수록 재번호 없이 오래 버틴다
 const GAP = 1_000_000_000;
@@ -42,7 +42,7 @@ type TrackIn = {
   autoplay?: boolean;
   autoplayGenre?: string | null;
   pickedFrom?: string | null;
-  facts?: Record<string, unknown> | null;
+  requestMeta?: Record<string, unknown> | null;
   /** 대기열 항목 번호(열거되지 않는 필드라 펼쳐 넘기면 빠진다. 곡 객체를 그대로 넘긴다) */
   readonly entry?: number;
 };
@@ -76,16 +76,16 @@ type SessionState = {
 };
 
 /** 곡마다 청취 기록이 남기는 것. 항목 번호로 곡 행에 붙인다 */
-type Marks = { addedVia?: "link" | "search" | "playlist"; autoplay?: boolean; autoplayGenre?: string; pickedFrom?: string; facts?: TrackFacts };
+type Marks = { addedVia?: "link" | "search" | "playlist"; autoplay?: boolean; autoplayGenre?: string; pickedFrom?: string; requestMeta?: RequestMeta };
 type MarkRow = { entry: number; added_via: string | null; autoplay: number; autoplay_genre: string | null; picked_from: string | null };
 const ADDED_VIA = new Set(["link", "search", "playlist"]);
 
-// 그 항목의 표시에 부가 정보(JSON)를 붙인다. 읽지 못하면 붙이지 않는다
-function withFacts(marks: Map<number, Marks>, entry: number, json: string) {
+// 그 항목의 표시에 요청 메타데이터(JSON)를 붙인다. 읽지 못하면 붙이지 않는다
+function withRequestMeta(marks: Map<number, Marks>, entry: number, json: string) {
   try {
-    marks.set(entry, { ...marks.get(entry), facts: JSON.parse(json) as TrackFacts });
+    marks.set(entry, { ...marks.get(entry), requestMeta: JSON.parse(json) as RequestMeta });
   } catch {
-    // 못 읽는 부가 정보는 버린다(청취 기록에만 쓰는 값이다)
+    // 못 읽는 요청 메타데이터는 버린다(청취 기록에만 쓰는 값이다)
   }
 }
 
@@ -236,7 +236,7 @@ class PlayerSessionStore {
     if (row.entry && (track.addedVia || track.autoplay || track.autoplayGenre || track.pickedFrom)) {
       this.q.putMarks.run({ guild_id: guildId, entry: row.entry, added_via: orNull(track.addedVia), autoplay: track.autoplay ? 1 : 0, autoplay_genre: orNull(track.autoplayGenre), picked_from: orNull(track.pickedFrom) });
     }
-    if (row.entry && track.facts) this.q.putFacts.run(guildId, row.entry, JSON.stringify(track.facts));
+    if (row.entry && track.requestMeta) this.q.putFacts.run(guildId, row.entry, JSON.stringify(track.requestMeta));
   }
 
   // 슬롯을 0, GAP, 2, GAP…로 다시 매긴다. 행 id가 바뀌므로 호출한 쪽은 위치를 다시 읽어야 한다.
@@ -446,7 +446,7 @@ class PlayerSessionStore {
     const session = this.q.oneSession.get(guildId);
     if (!session) return null;
     const marks = new Map(this.q.guildMarks.all(guildId).map((m) => [m.entry, marksOf(m)]));
-    for (const f of this.q.guildFacts.all(guildId)) withFacts(marks, f.entry, f.facts);
+    for (const f of this.q.guildFacts.all(guildId)) withRequestMeta(marks, f.entry, f.facts);
     return { guildId, session: sessionFromRow(session, this.q.playIdOf.get(guildId)?.play_id ?? null), ...this._group(this.q.guildTracks.all(guildId), marks) };
   }
 
@@ -471,7 +471,7 @@ class PlayerSessionStore {
     for (const f of this.q.allFacts.all()) {
       let marks = marksByGuild.get(f.guild_id);
       if (!marks) marksByGuild.set(f.guild_id, (marks = new Map()));
-      withFacts(marks, f.entry, f.facts);
+      withRequestMeta(marks, f.entry, f.facts);
     }
     return this.q.allSessions.all().map((s) => ({ guildId: s.guild_id, session: sessionFromRow(s, playIds.get(s.guild_id) ?? null), ...this._group(byGuild.get(s.guild_id) || [], marksByGuild.get(s.guild_id) ?? new Map()) }));
   }

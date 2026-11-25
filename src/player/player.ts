@@ -56,7 +56,7 @@ import { PauseState, type PauseChange } from "./pause-state.ts";
 import { holdsOf, listenersIn, listenerIds, type VoiceView } from "../rules/holds.ts";
 import { ListeningRecorder } from "./listening-recorder.ts";
 import { itemKeyOf } from "../rules/listening-keys.ts";
-import { saveRaw } from "../sources/listening-raw.ts";
+import { saveAudioMeta } from "../sources/audio-meta.ts";
 import { PlaybackState } from "./playback-state.ts";
 import { CurrentPlayback } from "./current-playback.ts";
 import { GainControl, type TapInfo } from "./gain-control.ts";
@@ -223,13 +223,13 @@ const REAL = {
 };
 type Boundary = typeof REAL;
 
-// 청취 기록의 원본 정보: 직접 링크 곡의 파일 태그(곡 정보로 쓰지 않는 연도, 장르, ISRC까지). 태그가 하나도 없으면 남기지 않는다
+// 청취 기록의 음원 메타데이터: 직접 링크 곡의 파일 태그(곡 정보로 쓰지 않는 연도, 장르, ISRC까지). 태그가 하나도 없으면 남기지 않는다
 function recordFileTags(track: QueuedTrack | undefined, tags: embeddedArt.Found["tags"]) {
   const key = track ? itemKeyOf(track.audioUrl) : null;
   if (!track || !key) return;
   const raw = { v: 1, title: tags.title, artist: tags.artist, album: tags.album, year: tags.year ?? null, genre: tags.genre ?? null, isrc: tags.isrc ?? null };
   if (Object.values(raw).every((v) => v === null || v === 1)) return;
-  saveRaw({ key, platform: track.platform, title: track.title || null, uploader: track.artist ?? null, uploaderId: null, thumbnail: track.thumbnail ?? null, lengthMs: null, kind: track.isLive ? "radio" : "file", seenAt: Date.now() }, raw, "file-tags");
+  saveAudioMeta({ key, platform: track.platform, title: track.title || null, uploader: track.artist ?? null, uploaderId: null, thumbnail: track.thumbnail ?? null, lengthMs: null, kind: track.isLive ? "radio" : "file", seenAt: Date.now() }, raw, "file-tags");
 }
 
 // 그 음성 채널에 있는데 멤버 캐시에 없어 봇인지, 헤드셋을 껐는지 모르는 사람 수

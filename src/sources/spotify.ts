@@ -20,7 +20,7 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import type { KeyCheck } from "../rules/service-keys.ts";
 import { PLAYLIST_ADD_DEFAULT } from "../rules/limits.ts";
 import { L } from "../infra/log/text.ts";
-import type { TrackFacts } from "../rules/listening.ts";
+import type { RequestMeta } from "../rules/listening.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 // 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
@@ -45,8 +45,8 @@ type GqlSearch = { searchV2?: { tracksV2?: { items?: Array<{ item?: { data?: Gql
 type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
 
 /** 스포티파이 곡(두 경로 공통 출력) */
-/** facts: 청취 기록에만 남기는 것(곡 id, 앨범 발매일. player/track의 facts) */
-type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string; facts?: TrackFacts };
+/** requestMeta: 청취 기록에만 남기는 요청 메타데이터(곡 id, 앨범 발매일. player/track의 requestMeta) */
+type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string; requestMeta?: RequestMeta };
 /** 여러 곡 출처의 한 구간. total은 모르면 null */
 type Part = { tracks: SpotifyTrack[]; total: number | null; nextOffset: number | null };
 type Range = { offset?: number; limit?: number };
@@ -119,12 +119,12 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
     thumbnail: pickImageUrl(album?.images),
     platform: "spotify",
     id: t.id,
-    facts: spotifyFacts(t.id, album?.release_date),
+    requestMeta: spotifyMeta(t.id, album?.release_date),
   };
 }
 
 // 청취 기록에 남길 곡 id와 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도)
-const spotifyFacts = (id: string | undefined, releaseDate: string | null | undefined): TrackFacts => ({ spotify: { id: id ?? null, releaseDate: releaseDate || null } });
+const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined): RequestMeta => ({ spotify: { id: id ?? null, releaseDate: releaseDate || null } });
 const gqlDate = (date: GqlDate | undefined) => date?.isoString?.slice(0, 10) ?? (date?.year ? String(date.year) : null);
 
 // 가수 이름들. 없으면 비워 둔다(표시 문구는 그릴 때)
@@ -150,7 +150,7 @@ function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
     thumbnail: pickImageUrl(d.albumOfTrack?.coverArt?.sources),
     platform: "spotify",
     id,
-    facts: spotifyFacts(id, gqlDate(d.albumOfTrack?.date)),
+    requestMeta: spotifyMeta(id, gqlDate(d.albumOfTrack?.date)),
   };
 }
 

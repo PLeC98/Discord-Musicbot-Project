@@ -395,15 +395,15 @@ test("청취 기록의 재생 id와 곡마다의 넣은 경로, 자동재생 표
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM session_track_marks").get() as { n: number }).n, 0);
 });
 
-test("곡마다 출처가 준 부가 정보(facts)도 세션과 함께 다시 읽고, 곡이 사라지면 치운다", () => {
+test("곡마다 출처가 준 요청 메타데이터(requestMeta)도 세션과 함께 다시 읽고, 곡이 사라지면 치운다", () => {
   const { db, store } = open();
   store.saveSession(G, {});
-  const facts = { spotify: { id: "sp1", releaseDate: "2018-01-10" } };
-  store.setCurrent(G, withEntry({ ...t("spf"), facts }, 11));
-  store.append(G, [withEntry({ ...t("auto2"), autoplay: true, facts: { autoplay: { source: "lastfm", confidence: "high" } } }, 12)]);
+  const requestMeta = { spotify: { id: "sp1", releaseDate: "2018-01-10" } };
+  store.setCurrent(G, withEntry({ ...t("spf"), requestMeta }, 11));
+  store.append(G, [withEntry({ ...t("auto2"), autoplay: true, requestMeta: { autoplay: { source: "lastfm", confidence: "high" } } }, 12)]);
   const s = loaded(store);
-  assert.deepEqual(s.current?.facts, facts);
-  assert.deepEqual(s.queue[0]?.facts, { autoplay: { source: "lastfm", confidence: "high" } });
+  assert.deepEqual(s.current?.requestMeta, requestMeta);
+  assert.deepEqual(s.queue[0]?.requestMeta, { autoplay: { source: "lastfm", confidence: "high" } });
   assert.equal(s.queue[0]?.autoplay, true, "표시와 함께 붙는다");
   store.removeAt(G, 0);
   store.retire(G, t("done2"));

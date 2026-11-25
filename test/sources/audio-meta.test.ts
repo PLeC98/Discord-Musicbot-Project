@@ -1,4 +1,4 @@
-// src/sources/youtube/watch-page.ts, raw-info.ts, soundcloud/raw-info.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 원본 정보를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
+// src/sources/youtube/watch-page.ts, audio-meta.ts, soundcloud/audio-meta.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 음원 메타데이터를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -7,8 +7,8 @@ import path from "node:path";
 import { openTempStore } from "../helpers/temp-store.ts";
 import run, { useExec, type Exec } from "../../src/sources/ytdlp-spawn.ts";
 import { withWatchPage, factsOf } from "../../src/sources/youtube/watch-page.ts";
-import { youtubeRawOf, take } from "../../src/sources/youtube/raw-info.ts";
-import * as scRaw from "../../src/sources/soundcloud/raw-info.ts";
+import { youtubeMetaOf, take } from "../../src/sources/youtube/audio-meta.ts";
+import * as scMeta from "../../src/sources/soundcloud/audio-meta.ts";
 import * as listening from "../../src/store/listening.ts";
 import * as guilds from "../../src/store/listening-guilds.ts";
 
@@ -49,15 +49,15 @@ test("시청 페이지의 음악 카드와 묶음 이름을 읽는다. ytInitial
   assert.equal(factsOf("<html></html>"), null);
 });
 
-test("원본 정보: 설명란은 크레딧 줄과 앞 1,000자만, 챕터, 카드를 남긴다", () => {
-  const raw = youtubeRawOf(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] });
+test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남기고, 챕터와 카드도 남긴다", () => {
+  const raw = youtubeMetaOf(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] });
   assert.ok(raw);
   assert.equal(raw.descriptionHead?.length, 1000);
   assert.deepEqual(raw.credits, ["作詞：누구", "Vocal: 가수", "Released on: 2026-01-02"]);
   assert.deepEqual(raw.chapters, [{ start: 0, end: 60, title: "도입" }]);
   assert.equal(raw.channelId, "UCxxxx");
   assert.equal(raw.cards[0]?.subtitle, "가수");
-  assert.equal(youtubeRawOf({ _type: "playlist", id: "x" }, null), null);
+  assert.equal(youtubeMetaOf({ _type: "playlist", id: "x" }, null), null);
 });
 
 test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-pages로 그 폴더에서 돌고, 끝나면 폴더를 지운다", async () => {
@@ -81,12 +81,12 @@ test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-
   assert.deepEqual(seen[1], { writePages: undefined, cwd: undefined }, "문맥 밖에서는 남기지 않는다");
 });
 
-test("원본 정보를 재생 항목에 쓰고, 다시 받으면 빈 필드만 채운다(카드가 빠진 요청이 앞의 카드를 지우지 않는다)", () => {
+test("음원 메타데이터를 재생 항목에 쓰고, 다시 받으면 빈 필드만 채운다(카드가 빠진 요청이 앞의 카드를 지우지 않는다)", () => {
   take(info(), { cards: [], headers: [] }, 1000);
-  assert.deepEqual(listening.rawOf("yt:aaaaaaaaaaa")?.cards, []);
+  assert.deepEqual(listening.audioMetaOf("yt:aaaaaaaaaaa")?.cards, []);
   take(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] }, 2000);
   take(info({ channel_id: null }), { cards: [], headers: [] }, 3000);
-  const raw = listening.rawOf("yt:aaaaaaaaaaa");
+  const raw = listening.audioMetaOf("yt:aaaaaaaaaaa");
   assert.equal((raw?.cards as Array<{ title: string }>)[0]?.title, "곡");
   assert.equal(raw?.channelId, "UCxxxx");
 });
@@ -95,14 +95,14 @@ test("재생에 쓰이지 않는 항목은 캐시 파일이 있는 동안 남기
   take(info({ id: "bbbbbbbbbbb", webpage_url: "https://www.youtube.com/watch?v=bbbbbbbbbbb" }), null, 10 * DAY);
   let cached = true;
   while (!guilds.purgeStep(500, () => cached).done);
-  assert.ok(listening.rawOf("yt:bbbbbbbbbbb"), "캐시에 있으면 남긴다");
+  assert.ok(listening.audioMetaOf("yt:bbbbbbbbbbb"), "캐시에 있으면 남긴다");
   cached = false;
   while (!guilds.purgeStep(500, () => cached).done);
-  assert.equal(listening.rawOf("yt:bbbbbbbbbbb"), null);
+  assert.equal(listening.audioMetaOf("yt:bbbbbbbbbbb"), null);
 });
 
 test("사운드클라우드: 가수, 곡, 장르, 태그, 발매일을 재생 항목에 쓴다", () => {
-  scRaw.take({ id: 293, webpage_url: "https://soundcloud.com/forss/flickermood", title: "Flickermood", uploader: "Forss", uploader_id: 183, artists: ["Forss"], track: "Flickermood", genres: ["Electronic"], tags: ["downtempo"], release_date: "20030602", duration: 213.9 }, 1000);
-  const raw = listening.rawOf("sc:forss/flickermood");
+  scMeta.take({ id: 293, webpage_url: "https://soundcloud.com/forss/flickermood", title: "Flickermood", uploader: "Forss", uploader_id: 183, artists: ["Forss"], track: "Flickermood", genres: ["Electronic"], tags: ["downtempo"], release_date: "20030602", duration: 213.9 }, 1000);
+  const raw = listening.audioMetaOf("sc:forss/flickermood");
   assert.deepEqual([raw?.artists, raw?.genres, raw?.releaseDate, raw?.uploaderId], [["Forss"], ["Electronic"], "20030602", "183"]);
 });

@@ -1,7 +1,7 @@
 // 로그 문구: track 분류
 
 const track = {
-  rawInfoSaveFailed: ({ key, error }: { key: string; error: string }) => `청취 기록 원본 정보 저장 실패(곡 찾기, 재생은 그대로): ${key} | ${error}`,
+  audioMetaSaveFailed: ({ key, error }: { key: string; error: string }) => `청취 기록 음원 메타데이터 저장 실패(곡 찾기, 재생은 그대로): ${key} | ${error}`,
   codecUnread: () => `코덱을 읽지 못함`,
   opusOverCap: ({ kbps, cap }: { kbps: number; cap: number }) => `opus ${kbps}k, 상한 ${cap}k를 크게 넘음`,
   alreadyOpusKbps: ({ kbps }: { kbps: number }) => `이미 opus ${kbps}k`,

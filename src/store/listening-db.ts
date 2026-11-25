@@ -82,7 +82,7 @@ function createTables(db: Db) {
     CREATE INDEX IF NOT EXISTS idx_play_hours_guild_hour ON play_hours(guild_id, hour);
 
     -- 재생한 것 하나(유튜브 영상, 사운드클라우드 곡, 직접 링크, 방송). key는 음원 키다
-    -- raw: JSON. 재생할 때만 받을 수 있는 원본 정보. raw_source, raw_at: 그것을 어디서 언제 받았는지
+    -- raw: JSON. 재생할 때만 받을 수 있는 음원 메타데이터. raw_source, raw_at: 그것을 어디서 언제 받았는지
     CREATE TABLE IF NOT EXISTS items (
       key            TEXT    PRIMARY KEY,
       platform       TEXT    NOT NULL,

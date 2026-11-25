@@ -6,7 +6,7 @@ import { canonicalUrl } from "../../rules/canonical-url.ts";
 import { codedError, codeOf } from "../../rules/error-kind.ts";
 import ytdlp from "../ytdlp-spawn.ts";
 import * as run from "./run.ts";
-import * as rawInfo from "./raw-info.ts";
+import * as audioMeta from "./audio-meta.ts";
 import type { YtInfo } from "../ytdlp-info.ts";
 import type { RunYtDlp, YtDlpFlags } from "../ytdlp-spawn.ts";
 import { L } from "../../infra/log/text.ts";
@@ -79,7 +79,7 @@ async function find(url: string, { offset = 0, limit = SET_BATCH, what = "track"
   const info = readInfo(raw);
   if (!info) throw logTextError(L.soundcloud.lookupNotJson({ shape: answerShape(raw) }));
   if (info._type === "playlist") return { kind: "set", ...setOf(info, offset) };
-  rawInfo.take(raw); // 청취 기록의 원본 정보(readInfo가 버리는 필드까지)
+  audioMeta.take(raw); // 청취 기록의 음원 메타데이터(readInfo가 버리는 필드까지)
   return { kind: "track", track: oneTrack(info) };
 }
 
@@ -102,7 +102,7 @@ async function streamInfo(url: string, canPlayHls: boolean, exec: RunYtDlp) {
  */
 async function getStream(url: string, { canPlayHls = true }: { canPlayHls?: boolean } = {}, exec: RunYtDlp = ytdlp) {
   const raw = await streamInfo(url, canPlayHls, exec);
-  rawInfo.take(raw);
+  audioMeta.take(raw);
   const info = readInfo(raw);
   if (!info) throw codedError("stream-failed", L.soundcloud.streamNotJson({ shape: answerShape(raw) }));
   if (!info.url) throw codedError("stream-failed", L.soundcloud.streamNoUrl({ formatId: info.format_id ?? null }));

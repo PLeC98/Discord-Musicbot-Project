@@ -6,7 +6,7 @@ import { audioKeyOf } from "./audio-key-of.ts";
 import { inputKind } from "./input-kind.ts";
 import type { AudioFoundBy } from "./audio-found-by.ts";
 
-/** year, genre, isrc: 곡 정보로 쓰지 않고 청취 기록의 원본 정보에만 남긴다 */
+/** year, genre, isrc: 곡 정보로 쓰지 않고 청취 기록의 음원 메타데이터에만 남긴다 */
 type TagInfo = { title: string | null; artist: string | null; album: string | null; year?: number | null; genre?: string | null; isrc?: string | null };
 type Tagged = { title: string | null; artist?: string; album?: string | null; requestKey: string; audioUrl?: string; audioFoundBy?: AudioFoundBy };
 

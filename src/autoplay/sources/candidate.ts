@@ -19,7 +19,7 @@ type Candidate = {
   /** artist가 무엇인가: 부른 사람(artist), 작품 이름(work. 가수를 모르는 애니송), 영상을 올린 채널(channel. 유튜브 검색, 재생목록). 청취 기록에만 남긴다 */
   artistIs?: "artist" | "work" | "channel";
   /** 소스가 준 것 중 청취 기록에만 남기는 것(AnimeThemes의 작품, 방영 연도와 시즌, OP/ED 순번 등) */
-  facts?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
 };
 
 export type { Candidate };

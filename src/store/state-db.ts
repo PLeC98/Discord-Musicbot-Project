@@ -76,7 +76,7 @@ function createTables(db: Db) {
       PRIMARY KEY (guild_id, entry)
     );
 
-    -- 곡마다 출처가 준 부가 정보(player/track의 facts, JSON). 찾는 법과 남기는 곡은 session_track_marks와 같다
+    -- 곡마다의 요청 메타데이터(player/track의 requestMeta, JSON). 찾는 법과 남기는 곡은 session_track_marks와 같다
     CREATE TABLE IF NOT EXISTS session_track_facts (
       guild_id  TEXT    NOT NULL REFERENCES player_sessions(guild_id) ON DELETE CASCADE,
       entry     INTEGER NOT NULL,

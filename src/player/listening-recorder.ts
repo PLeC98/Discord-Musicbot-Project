@@ -233,7 +233,7 @@ class ListeningRecorder {
       loopMode: loop,
       replayed: false,
       listeners: { ...blankListeners(), start: this.listeners.size, max: this.listeners.size },
-      extra: track.facts ? { request: { ...track.facts } } : {},
+      extra: track.requestMeta ? { request: { ...track.requestMeta } } : {},
     };
   }
 

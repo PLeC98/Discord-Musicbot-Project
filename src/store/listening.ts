@@ -8,7 +8,7 @@ import type { EndKind, PlayKind } from "../rules/listening.ts";
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
 type Span = [number, number];
 
-/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 부가 정보(player/track의 facts) */
+/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 요청 메타데이터(player/track의 requestMeta) */
 type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: Record<string, unknown> };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
@@ -126,7 +126,7 @@ const UPSERT_HOUR = `INSERT INTO play_hours (play_id, hour, channel_id, guild_id
   ON CONFLICT(play_id, hour, channel_id) DO UPDATE SET played_ms = excluded.played_ms, heard_ms = excluded.heard_ms,
     listener_ms = excluded.listener_ms, together_ms = excluded.together_ms`;
 
-// 이름, 썸네일 같은 표시 값은 새로 받은 것이 있으면 바꾸고, 원본 정보(raw)는 여기서 건드리지 않는다
+// 이름, 썸네일 같은 표시 값은 새로 받은 것이 있으면 바꾸고, 음원 메타데이터(raw)는 여기서 건드리지 않는다
 const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader_id, thumbnail, length_ms, kind, first_seen, last_seen)
   VALUES (@key, @platform, @title, @uploader, @uploader_id, @thumbnail, @length_ms, @kind, @seen, @seen)
   ON CONFLICT(key) DO UPDATE SET title = COALESCE(excluded.title, items.title), uploader = COALESCE(excluded.uploader, items.uploader),
@@ -164,8 +164,8 @@ function write({ plays: all = [], hours: allHours = [], items = [] }: Batch) {
   })();
 }
 
-// 원본 정보를 받았을 때의 항목 행. 없으면 만들되(재생한 적이 없으니 처음, 마지막 재생 시각은 받은 때) 있으면 표시 값의 빈 열만 채운다
-const INSERT_RAW_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader_id, thumbnail, length_ms, kind, first_seen, last_seen)
+// 음원 메타데이터를 받았을 때의 항목 행. 없으면 만들되(재생한 적이 없으니 처음, 마지막 재생 시각은 받은 때) 있으면 표시 값의 빈 열만 채운다
+const INSERT_META_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader_id, thumbnail, length_ms, kind, first_seen, last_seen)
   VALUES (@key, @platform, @title, @uploader, @uploader_id, @thumbnail, @length_ms, @kind, @seen, @seen)
   ON CONFLICT(key) DO UPDATE SET title = COALESCE(items.title, excluded.title), uploader = COALESCE(items.uploader, excluded.uploader),
     uploader_id = COALESCE(items.uploader_id, excluded.uploader_id), thumbnail = COALESCE(items.thumbnail, excluded.thumbnail),
@@ -173,7 +173,7 @@ const INSERT_RAW_ITEM = `INSERT INTO items (key, platform, title, uploader, uplo
 
 const blank = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 
-/** 이미 받은 원본 정보에 새로 받은 것의 빈 필드만 채운다(한 단계 아래 객체까지). 형식 버전(v)이 다르면 새것으로 바꾼다 */
+/** 이미 받은 음원 메타데이터에 새로 받은 것의 빈 필드만 채운다(한 단계 아래 객체까지). 형식 버전(v)이 다르면 새것으로 바꾼다 */
 function fillBlank(old: Record<string, unknown>, next: Record<string, unknown>): Record<string, unknown> {
   if (old.v !== next.v) return next;
   const out: Record<string, unknown> = { ...old };
@@ -186,26 +186,26 @@ function fillBlank(old: Record<string, unknown>, next: Record<string, unknown>):
   return out;
 }
 
-/** 원본 정보를 그 항목에 쓴다(한 트랜잭션). 항목이 없으면 만들고, 이미 있으면 빈 필드만 채운다. 처음 받은 곳(source)과 때를 남긴다 */
-function putRaw(item: ItemRecord, raw: Record<string, unknown>, source: string, at: number) {
+/** 음원 메타데이터를 그 항목에 쓴다(한 트랜잭션). 항목이 없으면 만들고, 이미 있으면 빈 필드만 채운다. 처음 받은 곳(source)과 때를 남긴다 */
+function putAudioMeta(item: ItemRecord, raw: Record<string, unknown>, source: string, at: number) {
   const db = conn();
   db.transaction(() => {
-    db.prepare(INSERT_RAW_ITEM).run({ key: item.key, platform: item.platform, title: item.title, uploader: item.uploader, uploader_id: item.uploaderId, thumbnail: item.thumbnail, length_ms: item.lengthMs, kind: item.kind, seen: at });
+    db.prepare(INSERT_META_ITEM).run({ key: item.key, platform: item.platform, title: item.title, uploader: item.uploader, uploader_id: item.uploaderId, thumbnail: item.thumbnail, length_ms: item.lengthMs, kind: item.kind, seen: at });
     const old = db.prepare("SELECT raw FROM items WHERE key = ?").pluck().get(item.key) as string | null | undefined;
     let merged = raw;
     if (old) {
       try {
         merged = fillBlank(JSON.parse(old) as Record<string, unknown>, raw);
       } catch {
-        // 못 읽는 옛 원본 정보는 새것으로 바꾼다
+        // 못 읽는 옛 음원 메타데이터는 새것으로 바꾼다
       }
     }
     db.prepare("UPDATE items SET raw = ?, raw_source = COALESCE(raw_source, ?), raw_at = COALESCE(raw_at, ?) WHERE key = ?").run(JSON.stringify(merged), source, at, item.key);
   })();
 }
 
-/** 그 항목의 원본 정보. 없으면 null */
-function rawOf(key: string): Record<string, unknown> | null {
+/** 그 항목의 음원 메타데이터. 없으면 null */
+function audioMetaOf(key: string): Record<string, unknown> | null {
   const text = conn().prepare("SELECT raw FROM items WHERE key = ?").pluck().get(key) as string | null | undefined;
   if (!text) return null;
   try {
@@ -330,5 +330,5 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
   }));
 }
 
-export { write, putRaw, rawOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent };
+export { write, putAudioMeta, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent };
 export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay };
