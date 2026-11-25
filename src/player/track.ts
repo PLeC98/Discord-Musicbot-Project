@@ -47,6 +47,10 @@ type QueuedTrack = TrackInfo & {
   requestedBy?: Requester | null;
   autoplay?: boolean;
   pickedFrom?: string;
+  /** 곡을 넣은 경로(청취 기록에 남긴다). 자동재생 곡은 autoplay로 안다 */
+  addedVia?: "link" | "search" | "playlist";
+  /** 자동재생이 선택할 때의 장르 */
+  autoplayGenre?: string;
 };
 
 /** 재생 직전. 음원 주소가 반드시 있다(스포티파이는 영상을 찾아야 이 타입이 된다). */

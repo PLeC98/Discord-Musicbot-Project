@@ -29,6 +29,7 @@ import { measureQueue } from "../media/loudness-measure.ts";
 import { encodePool } from "../media/encode-pool.ts";
 import { Player } from "../player/player.ts";
 import { restoreSessions, restoreGuild } from "../player/session-restore.ts";
+import { closeLeftovers } from "../player/listening-recorder.ts";
 import * as ageGate from "../sources/age-gate.ts";
 import { adoptLingeringVoice } from "../player/voice-adopt.ts";
 import * as voiceChannelStatus from "../player/voice-channel-status.ts";
@@ -316,6 +317,16 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
     Events.VoiceStateUpdate,
     guarded(L.core.voiceStateEvent(), (oldState: VoiceState, newState: VoiceState) => onVoiceStateUpdate(client, players, oldState, newState), onFault),
   );
+  // 게이트웨이가 끊긴 사이의 음성 상태 변화는 이벤트로 오지 않을 수 있다. 다시 붙으면 서버마다 듣는 사람과 멈춤 사유를 지금 상태로 맞춘다
+  const resyncHolds = guarded(
+    L.core.gatewayResyncEvent(),
+    () => {
+      for (const player of players.values()) player.syncHolds();
+    },
+    onFault,
+  );
+  client.on(Events.ShardResume, resyncHolds);
+  client.on(Events.ShardReady, resyncHolds);
   // 새어 나온 오류, 거부, 예외를 구분해 표적 복구하거나 안전 종료한다
   installErrorHandlers(client, { players, fault });
   listenToLibrary(client);
@@ -395,6 +406,8 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 캐시 정리는 복원 앞에. 정리는 이전 실행이 남긴 것(다운로드하다 만 행, 고아 파일)을 다루는데, 복원이 곡을 틀기 시작한 뒤에 돌면
   // 이번 실행이 다운로드하기 시작한 행까지 다운로드하다 만 것으로 되돌린다. 복원될 곡은 퇴거, 고아 청소 모두 저장된 세션을 보고 지킨다
   await cleanupAudioCache();
+  // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
+  closeLeftovers();
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다

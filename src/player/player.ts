@@ -53,7 +53,8 @@ import { VoiceLink } from "./voice-link.ts";
 import { PlaybackWatch } from "./playback-watch.ts";
 import { IdleLeave } from "./idle-leave.ts";
 import { PauseState, type PauseChange } from "./pause-state.ts";
-import { holdsOf, listenersIn, type VoiceView } from "../rules/holds.ts";
+import { holdsOf, listenersIn, listenerIds, type VoiceView } from "../rules/holds.ts";
+import { ListeningRecorder } from "./listening-recorder.ts";
 import { PlaybackState } from "./playback-state.ts";
 import { CurrentPlayback } from "./current-playback.ts";
 import { GainControl, type TapInfo } from "./gain-control.ts";
@@ -213,11 +214,26 @@ const REAL = {
   createPersistence: (player: Player) => new SessionPersistence(player),
   createWarmer: (player: Player, deps: WarmerDeps) => new QueueWarmer(player, deps),
   createDownloader: (player: Player) => new TrackDownloader(player),
+  createRecorder: (player: Player) => new ListeningRecorder({ guildId: player.guild.id, isPublic: (channelId) => everyoneSees(player.guild, channelId) }),
   findEquivalent: (track: QueuedTrack, opts?: { skipPin?: boolean }) => equivalent.findYouTubeEquivalent(track, opts),
   sponsorFor: (track: QueuedTrack, guildId: string) => SponsorBlock.forTrack(track, guildId),
   pickAutoplay: (cfg: Parameters<typeof autoplayRoute.pickTrack>[0], recent: Parameters<typeof autoplayRoute.pickTrack>[1], deps?: AutoplayDeps) => autoplayRoute.pickTrack(cfg, recent, deps),
 };
 type Boundary = typeof REAL;
+
+// 그 음성 채널에 있는데 멤버 캐시에 없어 봇인지, 헤드셋을 껐는지 모르는 사람 수
+function uncachedIn(guild: Guild, channelId: string) {
+  let count = 0;
+  for (const state of guild.voiceStates?.cache.values() ?? []) if (state.channelId === channelId && !state.member) count++;
+  return count;
+}
+
+// 그 음성 채널이 @everyone에게 보이나(권한 덮어쓰기까지 반영). 채널이나 역할을 모르면 false
+function everyoneSees(guild: Guild, channelId: string) {
+  const everyone = guild.roles?.everyone;
+  const channel = guild.channels?.cache.get(channelId);
+  return Boolean(everyone && channel?.permissionsFor(everyone)?.has(PermissionFlagsBits.ViewChannel));
+}
 
 // 여는 중이고 그 재생의 소리를 아직 오디오 플레이어에 넘기지 않았다. 이때 온 끝 요청은 적어 두었다가 연 뒤에 건다(같은 재생에서는 먼저 온 것이 이긴다).
 // play()가 끝 원인을 지우고, 이때 멎은 옛 소리의 Idle은 끝으로 보지 않는다(onAudioIdle). 넘긴 뒤(세션 저장을 기다리는 사이)는 보통처럼 멈춘다.
@@ -325,6 +341,7 @@ class Player {
   settingsSink: { onSettingsChanged(): void } | null;
   warmer: QueueWarmer;
   sponsorSkipper: SponsorSkipper;
+  recorder: ListeningRecorder;
   /** 볼륨 정규화의 게인 조절기 */
   gain: GainControl;
   _retryTrack?: QueuedTrack | null;
@@ -399,6 +416,7 @@ class Player {
       setProtection: (guildId, keys) => audioCache.setQueuedKeys(guildId, keys),
     });
     this.sponsorSkipper = new SponsorSkipper(this);
+    this.recorder = this.io.createRecorder(this); // 청취 기록
 
     this._listenToAudioPlayer();
   }
@@ -570,7 +588,7 @@ class Player {
         return stale;
       }
 
-      await commitPlaying(this, pb, source, { continued, gen });
+      await commitPlaying(this, pb, source, { continued, liveReopen, gen });
       // 넘기는 사이에 버려졌거나(넘긴 리소스는 정리가 destroy 했다) 다른 재생이 시작했다. 넘기지 못한 소리는 버린다(넘긴 것은 그대로 둔다)
       const lost = overtaken(this, gen);
       if (lost) {
@@ -832,6 +850,7 @@ class Player {
 
   onAudioIdle(trigger = "idle") {
     this._clearSilentStop();
+    this.recorder.settle();
     const reason = this._endReason ?? trigger;
     this._endReason = null;
     // 일시정지해 두거나 휴면시키며 해제한 스트림이다. 곡이 끝난 것이 아니다(park, rest)
@@ -924,6 +943,7 @@ class Player {
   syncHolds({ moved = false }: { moved?: boolean } = {}) {
     const view = this.lifecycle.disposed ? null : this._voiceView();
     if (!view) return;
+    this._observeListeners();
     const { added, removed } = this.pause.setHolds(holdsOf(view));
     if (added.includes("alone")) this.idle.onAlone(true);
     else if (removed.includes("alone")) this.idle.onAlone(false);
@@ -933,6 +953,19 @@ class Player {
       const label = this._trackLabel();
       const at = this.getCurrentTime();
       this.wake().catch((error: unknown) => log.error(L.player.wakeReplayFailed({ track: label, positionSeconds: sec(at), holds: removed.join(", "), error: messageOf(error) })));
+    }
+  }
+
+  // 청취 기록에 봇의 채널과 듣는 사람을 알린다. 멤버 캐시에 없는 사람은 봇인지 몰라 따로 센다
+  // 재생으로 번지지 않게 예외를 막는다(음성 상태를 아직 모르는 서버 등)
+  _observeListeners() {
+    try {
+      const channelId = this.guild.members?.me?.voice?.channelId ?? null;
+      const channel = channelId ? this.guild.channels?.cache.get(channelId) : null;
+      if (!channelId || !channel?.isVoiceBased()) return;
+      this.recorder.observe(channelId, listenerIds(channel.members.values()), uncachedIn(this.guild, channelId));
+    } catch (error) {
+      log.warn(L.player.listeningRecordFailed({ guild: this.guild.id, error: messageOf(error) }));
     }
   }
 
@@ -1028,6 +1061,8 @@ class Player {
       this.pause.reset();
       this._stopTimers();
       this.releaseAudioProtection(); // currentTrack을 읽으므로 비우기 전에
+      // 청취 기록의 재생을 닫는다. 세션 저장(위)이 재생 id를 가져간 뒤다
+      this.recorder.finish({ reason: end });
       this._endPlayback(end);
       if (stay) this.voice.release(given);
       else this.voice.disconnect(given);
@@ -1083,6 +1118,7 @@ class Player {
     // 출발은 지금 재생 위치다(heldPositionMs는 재생이 없을 때 알려 줄 위치다)
     const from = Math.round(this.getCurrentTime() / 1000);
     clog.info(L.control.seeked({ track: this._trackLabel(), fromSeconds: from, toSeconds: Math.round(seekMs / 1000), reason }));
+    if (reason === "replay") this.recorder.markReplay();
     return this.play(seekMs, { continued: true });
   }
 
@@ -1261,6 +1297,8 @@ class Player {
       // 멎어서 넘기는 곡도 실패로 센다. 멎음 감시가 대기열을 10초마다 한 곡씩 버리지 않게
       if (reason === "stuck" && this._countFailure(finishedTrack)) return this.park(this.getCurrentTime(), { kind: "failures", count: this._takeFailures() });
       if (await this._recoverDrop(finishedTrack, end)) return;
+      // 다시 틀지 않기로 정했다. 청취 기록의 재생을 닫는다(다음 곡으로 넘어가는 원인으로)
+      this.recorder.end(reasonAfter(this, reason));
       // 볼륨 정규화: 끝 판정을 거친 곡의 재생 중 측정값을 저장한다(끊겨 다시 연 곡은 아직 끝나지 않았다)
       this.gain.finish(endFactsOf(this.playback, reason, end.playedMs));
 
@@ -1518,6 +1556,7 @@ class Player {
 
       picked.requestedBy = this.guild.members.me?.user;
       picked.autoplay = true; // 대기열 표시, 정리에서 사용자 곡과 구분한다
+      if (this.autoplay) picked.autoplayGenre = this.autoplay;
 
       // 어디서 어떻게 왔는지 한 줄. "이 곡이 왜 나왔지"를 로그로 되짚는 근거다.
       // platform으로는 구분하지 못한다. 음원을 직접 트는 곡도 platform은 출처 이름(anisongdb 등)이다.
@@ -1676,6 +1715,7 @@ class Player {
 
   // 못 튼 곡을 넘긴다. tell: 무엇이 잘못됐는지 채널에 알린다. removed: 같이 뺀 같은 곡 수
   async _skipFailed(error: unknown, { tell, removed }: { tell: boolean; removed: number }) {
+    this.recorder.failed(this.currentTrack);
     // 못 튼 곡의 재생, 위치를 버린다(곡 끝과 같이). 남기면 다음 곡을 여는 동안 주기 저장이 그 위치를 새 곡의 위치로 쓴다
     this.playback = null;
     this.heldPositionMs = 0;

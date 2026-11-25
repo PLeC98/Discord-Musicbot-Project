@@ -27,6 +27,7 @@ function fakePlayer(status: AudioPlayerStatus) {
     _trackLabel: Player.prototype._trackLabel,
     untilSwitched: Player.prototype.untilSwitched,
     _scheduleEnd() {},
+    recorder: { settle() {} },
   });
   Object.defineProperty(player, "isStopping", Object.getOwnPropertyDescriptor(Player.prototype, "isStopping")!);
   return { player, stops };

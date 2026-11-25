@@ -17,6 +17,7 @@ import type { More, MoreState } from "../rules/more-choices.ts";
 import { capabilities as ffmpegCapabilities } from "../media/ffmpeg/path.ts";
 import { liveBlockReason } from "../rules/live-block-reason.ts";
 import { withSiteScheme } from "../rules/links.ts";
+import { inputKind } from "../rules/input-kind.ts";
 import { codeOf, errorKind, messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { canSend } from "../ui/channels.ts";
@@ -164,7 +165,7 @@ type CollectionResult = { success: false; code: string; skipped?: number } | (Pl
  * 곡 추가 요청: 추가할 곡과 추가 방식. 여러 곡이면 출처(collection)와 전체 곡 수(total)가 붙는다.
  * go는 서버별 실행 순서를 기다린 뒤, 곡을 추가하기 전에 하는 확인이다(대시보드: 세션 종료). 예외를 던지면 추가하지 않는다
  */
-type TrackData = { tracks: QueuedTrack[]; isPlaylist?: boolean; collection?: string | null; insertFirst?: boolean; insertAfterId?: string | null; total?: number | null; skipped?: number; queueLimited?: boolean; go?: () => void };
+type TrackData = { tracks: QueuedTrack[]; addedVia?: QueuedTrack["addedVia"]; isPlaylist?: boolean; collection?: string | null; insertFirst?: boolean; insertAfterId?: string | null; total?: number | null; skipped?: number; queueLimited?: boolean; go?: () => void };
 /**
  * 넣은 것. count는 넣은 곡 수(쉬던 플레이어에 곧바로 튼 곡도 센다), position은 넣은 첫 곡의 대기열 순번(1부터, 곧바로 틀었으면 null),
  * collection은 여러 곡의 출처 종류(한 곡이면 null), total은 출처 전체 곡 수(일부만 불러왔을 때), skipped는 받을 수 없어 뺀 곡 수, first는 넣은 첫 곡
@@ -206,7 +207,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
 
   const trackData = trimmed(checked, request.single);
   withKnownLengths(trackData.tracks);
-  const toAdd: TrackData = { ...trackData, ...placement(request), go: request.go };
+  const toAdd: TrackData = { ...trackData, ...placement(request), addedVia: addedViaOf(request, trackData), go: request.go };
 
   const result = await defaultAdder(bot, guild.id, toAdd, who, responder);
   logOutcome(result, player);
@@ -279,6 +280,14 @@ function withKnownLengths(tracks: TrackInfo[]) {
 }
 
 // 재생목록에서 첫 곡만 (대시보드의 "한 곡만" 옵션)
+// 곡을 넣은 경로(청취 기록에 남긴다). 검색 결과에서 선택한 곡은 링크로 넣어도 검색이다
+function addedViaOf(request: PlaybackRequest, found: Found): NonNullable<QueuedTrack["addedVia"]> {
+  // 재생목록 이어 넣기는 한 곡만 남았어도 재생목록이다
+  if (found.isPlaylist || request.source === "more" || request.source === "dashboard-more") return "playlist";
+  if (request.source === "search-autocomplete" || request.source === "search-results") return "search";
+  return request.query && inputKind(request.query) === "search" ? "search" : "link";
+}
+
 function trimmed(found: Found, single = false): Found {
   return single && found.tracks.length > 1 ? { ...found, isPlaylist: false, collection: null, tracks: found.tracks.slice(0, 1) } : found;
 }
@@ -507,7 +516,7 @@ async function place(panel: Panel, player: Player, trackData: TrackData, request
   const { tracks } = trackData;
   // 호출부(곡 찾기, 더 넣기)가 빈 결과를 거절한다
   if (tracks.length === 0) throw bug("추가할 곡이 없음");
-  const stamp = (track: QueuedTrack): QueuedTrack => ({ ...track, requestedBy: requester });
+  const stamp = (track: QueuedTrack): QueuedTrack => ({ ...track, requestedBy: requester, ...(trackData.addedVia ? { addedVia: trackData.addedVia } : {}) });
   const outcome = await startAndEnqueue(panel, player, trackData, tracks.map(stamp), responder);
 
   // 첫 곡도 다음 곡도 틀지 못했다. 실패를 돌려주면 진입점이 사용자에게 알린다.

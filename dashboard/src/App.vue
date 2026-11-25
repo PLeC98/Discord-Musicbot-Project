@@ -46,6 +46,7 @@
             <!-- 넘치는 이름은 재생 바 제목처럼 좌우로 흐른다. 서버 설정의 " 설정"은 흐르지 않고 뒤에 붙어 있다 -->
             <MarqueeText class="min-w-0 text-sm font-semibold" :text="viewedGuild.name" />
             <span v-if="route.path.endsWith('/settings')" class="shrink-0 text-sm text-on-surface-variant font-medium">{{ T.serverSettingsSuffix }}</span>
+            <span v-else-if="route.path.endsWith('/stats')" class="shrink-0 text-sm text-on-surface-variant font-medium">{{ T.serverStatsSuffix }}</span>
           </div>
           <span v-else-if="route.path === '/servers'" class="text-sm font-semibold">{{ T.serverList }}</span>
           <span v-else-if="route.meta.title" class="text-sm font-semibold">{{ route.meta.title() }}</span>

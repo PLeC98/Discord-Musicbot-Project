@@ -160,6 +160,7 @@ const core = {
   newGuildWelcome: ({ guildId }: { guildId: string }) => `새 서버 ${guildId}의 안내 메시지`,
   returnedGuildSubscribersFetch: () => `다시 쓸 수 있게 된 서버의 대시보드 구독자 가져오기`,
   voiceStateEvent: () => `음성 상태`,
+  gatewayResyncEvent: () => `게이트웨이 재연결 뒤 음성 상태 재동기화`,
   /** 디스코드 이벤트 핸들러(새어 나온 오류의 자리). name: 이벤트 이름 그대로 */
   eventHandler: ({ name }: { name: string }) => `${name}`,
   /** 서버를 모른 채 새어 나온 오류의 자리: 클라이언트 오류 이벤트, 처리되지 않은 거부, 잡히지 않은 예외 */
@@ -220,6 +221,8 @@ const core = {
   dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 불렀다(store/stores.open을 먼저)`,
   stateDbLabel: () => `실행 상태 DB`,
   stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널이 사라짐`,
+  listeningDbLabel: () => `청취 기록 DB`,
+  listeningDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `청취 기록 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 다시 만들 수 없는 기록이라 새로 만들지 않음. 이 파일(같은 이름의 -wal, -shm 포함)을 다른 곳으로 옮긴 뒤 다시 시작하면 빈 기록으로 시작함`,
   usersDbLabel: () => `사용자 데이터 DB`,
   usersDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `사용자 데이터 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 사람들의 선택을 지우지 않도록 새로 만들지 않음. 이 DB를 만든 버전의 봇으로 실행하세요`,
   bgutilAutoInstallCheckFailed: ({ error }: { error: string }) => `bgutil 자동 설치 판정 실패: ${error}`,

@@ -13,6 +13,7 @@ import { bestEffort } from "../infra/best-effort.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
 import * as audioCache from "../store/audio-cache.ts";
 import { audioKeyOf } from "../rules/audio-key-of.ts";
+import { itemKeyOf } from "../rules/listening-keys.ts";
 import { L } from "../infra/log/text.ts";
 
 const POSITION_SAVE_MS = 5000;
@@ -190,6 +191,8 @@ class SessionPersistence {
       userPaused: p.pause.userPaused,
       // 곡 안의 절대 위치(시작 위치를 더한 값)라 복원할 때 이것만 본다
       positionMs: p.getCurrentTime?.() || 0,
+      // 지금 곡의 청취 기록 재생. 이어 틀 때 같은 재생을 다시 연다
+      playId: p.recorder?.playId ?? null,
     };
   }
 
@@ -346,6 +349,7 @@ class SessionPersistence {
     // 이미 붙어 있었으면 붙기가 맞추지 않으므로 여기서 맞춘다(겹쳐 불러도 같다)
     player.syncHolds();
 
+    this._expectResume(session.playId);
     player.quietFailures = !announce;
     try {
       await player.play(resumeMs, { continued: true });
@@ -361,6 +365,13 @@ class SessionPersistence {
 
     await this._announceRestored(announce);
     return "restored";
+  }
+
+  // 저장 위치에서 같은 곡을 이어 틀면 청취 기록은 저장할 때의 재생을 다시 연다
+  _expectResume(playId: string | null) {
+    const player = this.player;
+    const itemKey = itemKeyOf(player.currentTrack?.audioUrl);
+    player.recorder?.expectResume(playId && itemKey ? { playId, itemKey } : null);
   }
 
   // 저장 위치가 곡 끝이었다. 곡이 끝났을 때와 같이 간다: 한 곡 반복이면 그 곡을 처음부터, 대기열 반복이면 맨 뒤로, 아니면 기록으로 보내고 다음 곡,

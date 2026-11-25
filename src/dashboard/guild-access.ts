@@ -98,7 +98,8 @@ async function openGuild<P>(req: Request<P>, res: Response, guildId: string) {
   // checkControl/checkAdd/isServerManager가 전부 그 계층으로 판정된다.
   const member = await shadowMember(req, fetched);
   const actor: Actor = { member };
-  return { bot, guild, player: bot.players.get(guildId) ?? null, member, actor };
+  // realMember: 오버라이드와 상관없는 실제 멤버. 채널 보기 권한처럼 역할 목록이 필요한 판정에 쓴다(대역 멤버는 역할이 없다)
+  return { bot, guild, player: bot.players.get(guildId) ?? null, member, realMember: fetched, actor };
 }
 
 // 음성 채널 접속 상태. 채널 단위로 본다. "봇과 같은 채널인가"가 조작 가능 여부(checkVoice)의 기준이고,

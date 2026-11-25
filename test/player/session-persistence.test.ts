@@ -823,3 +823,22 @@ test("복원: 종료 중이라 음성에 붙지 않았으면 error 줄 없이 �
     [],
   );
 });
+
+// ── 청취 기록 ──
+
+test("청취 기록: 세션 저장이 지금 재생 id를 담고, 복원은 저장 위치에서 이어 틀 그 재생을 기록기에 알린다", async () => {
+  const hints: unknown[] = [];
+  const recorder = { playId: "play-1", expectResume: (hint: unknown) => hints.push(hint) };
+  const { p, sp } = makeRestorePlayer({ recorder });
+  trackState.setCurrent(p, { ...t("aaaaaaaaaaa"), addedVia: "search" });
+  await sp.save("leave");
+  sessions().savePositions([{ guildId: p.guild.id, positionMs: 30_000 }]);
+  const record = sessions().load(p.guild.id);
+  assert.equal(record?.session.playId, "play-1");
+  assert.equal(record?.current?.addedVia, "search");
+
+  const next = makeRestorePlayer({ guild: p.guild, recorder });
+  await next.sp.restoreSession(record);
+  assert.deepEqual(hints, [{ playId: "play-1", itemKey: "yt:aaaaaaaaaaa" }]);
+  assert.equal(next.p.currentTrack?.addedVia, "search", "넣은 경로가 복원한 곡에 돌아온다");
+});

@@ -1,0 +1,276 @@
+// 청취 기록의 읽기, 쓰기(listening.db). 쓰기는 기록기(player/listening-recorder)가 모아 한 트랜잭션으로 한다.
+// 재생과 재생 시간의 값은 누적값이라 같은 행을 다시 써도 결과가 같다.
+
+import { listeningDb } from "./listening-db.ts";
+import type { EndKind, PlayKind } from "../rules/listening.ts";
+
+/** 위치 구간 [시작, 끝](영상 안의 밀리초) */
+type Span = [number, number];
+
+/** extra 칸. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간 */
+type PlayExtra = { skipped?: Span[]; heard?: Span[] };
+
+type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
+
+/** 재생 한 행 */
+type PlayRecord = {
+  id: string;
+  guildId: string;
+  itemKey: string;
+  requestKey: string | null;
+  kind: PlayKind;
+  startedAt: number;
+  /** 닫히지 않았으면 null */
+  endedAt: number | null;
+  /** 이 서버의 기록이 이 재생을 쓰기 시작한 때 */
+  recordedFrom: number;
+  playedMs: number;
+  /** playedMs 중 한 명 이상 듣고 있던 시간 */
+  heardMs: number;
+  audioLengthMs: number | null;
+  displayLengthMs: number | null;
+  displayLengthSource: string | null;
+  endPositionMs: number | null;
+  /** unknown: 봇이 꺼져 끝을 모른 채 다음 기동 때 닫았다 */
+  endReason: EndKind | "unknown" | null;
+  addedVia: string | null;
+  autoplayGenre: string | null;
+  autoplaySource: string | null;
+  loopMode: string | null;
+  replayed: boolean;
+  listeners: Listeners;
+  extra: PlayExtra;
+};
+
+/** 재생 시간 한 행: 재생 하나의 UTC 정시 hour부터 한 시간, 음성 채널 하나에서 */
+type HourRecord = {
+  playId: string;
+  /** 그 시간이 시작하는 UTC 밀리초 */
+  hour: number;
+  channelId: string;
+  guildId: string;
+  channelPublic: boolean;
+  playedMs: number;
+  heardMs: number;
+  listenerMs: number;
+  togetherMs: number;
+};
+
+/** 재생 항목. seenAt: 이 재생의 시작(처음, 마지막으로 재생한 때를 맞춘다) */
+type ItemRecord = {
+  key: string;
+  platform: string;
+  title: string | null;
+  uploader: string | null;
+  uploaderId: string | null;
+  thumbnail: string | null;
+  lengthMs: number | null;
+  kind: PlayKind;
+  seenAt: number;
+};
+
+type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[] };
+
+// 열기 전에 부르면 예외를 던진다
+const conn = () => listeningDb.get();
+
+const playParams = (p: PlayRecord) => ({
+  id: p.id,
+  guild_id: p.guildId,
+  item_key: p.itemKey,
+  request_key: p.requestKey,
+  kind: p.kind,
+  started_at: p.startedAt,
+  ended_at: p.endedAt,
+  recorded_from: p.recordedFrom,
+  played_ms: Math.round(p.playedMs),
+  heard_ms: Math.round(p.heardMs),
+  audio_length_ms: p.audioLengthMs,
+  display_length_ms: p.displayLengthMs,
+  display_length_source: p.displayLengthSource,
+  end_position_ms: p.endPositionMs === null ? null : Math.round(p.endPositionMs),
+  end_reason: p.endReason,
+  added_via: p.addedVia,
+  autoplay_genre: p.autoplayGenre,
+  autoplay_source: p.autoplaySource,
+  loop_mode: p.loopMode,
+  replayed: p.replayed ? 1 : 0,
+  listeners_start: p.listeners.start,
+  listeners_end: p.listeners.end,
+  listeners_30s: p.listeners.over30s,
+  listeners_max: p.listeners.max,
+  joins: p.listeners.joins,
+  leaves: p.listeners.leaves,
+  undetermined: p.listeners.undetermined,
+  extra: p.extra.skipped?.length || p.extra.heard?.length ? JSON.stringify(p.extra) : null,
+});
+
+const PLAY_COLUMNS = Object.keys(playParams(blankPlay()));
+
+// 열 이름만 얻으려고 만드는 빈 재생
+function blankPlay(): PlayRecord {
+  const listeners = { start: 0, end: 0, over30s: 0, max: 0, joins: 0, leaves: 0, undetermined: 0 };
+  return { id: "", guildId: "", itemKey: "", requestKey: null, kind: "track", startedAt: 0, endedAt: null, recordedFrom: 0, playedMs: 0, heardMs: 0, audioLengthMs: null, displayLengthMs: null, displayLengthSource: null, endPositionMs: null, endReason: null, addedVia: null, autoplayGenre: null, autoplaySource: null, loopMode: null, replayed: false, listeners, extra: {} };
+}
+// 처음 쓴 뒤 바뀌지 않는 열(재생을 연 서버, 항목, 시작)
+const FIXED = new Set(["id", "guild_id", "item_key", "started_at"]);
+
+const UPSERT_PLAY = `INSERT INTO plays (${PLAY_COLUMNS.join(", ")}) VALUES (${PLAY_COLUMNS.map((c) => "@" + c).join(", ")})
+  ON CONFLICT(id) DO UPDATE SET ${PLAY_COLUMNS.filter((c) => !FIXED.has(c))
+    .map((c) => `${c} = excluded.${c}`)
+    .join(", ")}`;
+
+const UPSERT_HOUR = `INSERT INTO play_hours (play_id, hour, channel_id, guild_id, channel_public, played_ms, heard_ms, listener_ms, together_ms)
+  VALUES (@play_id, @hour, @channel_id, @guild_id, @channel_public, @played_ms, @heard_ms, @listener_ms, @together_ms)
+  ON CONFLICT(play_id, hour, channel_id) DO UPDATE SET played_ms = excluded.played_ms, heard_ms = excluded.heard_ms,
+    listener_ms = excluded.listener_ms, together_ms = excluded.together_ms`;
+
+// 이름, 썸네일 같은 표시 값은 새로 받은 것이 있으면 바꾸고, 원본 정보(raw)는 여기서 건드리지 않는다
+const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader_id, thumbnail, length_ms, kind, first_seen, last_seen)
+  VALUES (@key, @platform, @title, @uploader, @uploader_id, @thumbnail, @length_ms, @kind, @seen, @seen)
+  ON CONFLICT(key) DO UPDATE SET title = COALESCE(excluded.title, items.title), uploader = COALESCE(excluded.uploader, items.uploader),
+    uploader_id = COALESCE(excluded.uploader_id, items.uploader_id), thumbnail = COALESCE(excluded.thumbnail, items.thumbnail),
+    length_ms = COALESCE(excluded.length_ms, items.length_ms), first_seen = MIN(items.first_seen, excluded.first_seen),
+    last_seen = MAX(items.last_seen, excluded.last_seen)`;
+
+/** 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다 */
+function write({ plays = [], hours = [], items = [] }: Batch) {
+  const db = conn();
+  const item = db.prepare(UPSERT_ITEM);
+  const play = db.prepare(UPSERT_PLAY);
+  const hour = db.prepare(UPSERT_HOUR);
+  db.transaction(() => {
+    for (const i of items) item.run({ key: i.key, platform: i.platform, title: i.title, uploader: i.uploader, uploader_id: i.uploaderId, thumbnail: i.thumbnail, length_ms: i.lengthMs, kind: i.kind, seen: i.seenAt });
+    for (const p of plays) play.run(playParams(p));
+    for (const h of hours)
+      hour.run({
+        play_id: h.playId,
+        hour: h.hour,
+        channel_id: h.channelId,
+        guild_id: h.guildId,
+        channel_public: h.channelPublic ? 1 : 0,
+        played_ms: Math.round(h.playedMs),
+        heard_ms: Math.round(h.heardMs),
+        listener_ms: Math.round(h.listenerMs),
+        together_ms: Math.round(h.togetherMs),
+      });
+  })();
+}
+
+type PlayRow = Record<string, unknown>;
+
+function playOf(r: PlayRow): PlayRecord {
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+  let extra: PlayExtra = {};
+  if (typeof r.extra === "string") {
+    try {
+      extra = JSON.parse(r.extra) as PlayExtra;
+    } catch {
+      // 못 읽는 extra는 비운다(구간은 믹스 계산에만 쓴다)
+      extra = {};
+    }
+  }
+  return {
+    id: String(r.id),
+    guildId: String(r.guild_id),
+    itemKey: String(r.item_key),
+    requestKey: str(r.request_key),
+    kind: String(r.kind) as PlayKind,
+    startedAt: Number(r.started_at),
+    endedAt: num(r.ended_at),
+    recordedFrom: Number(r.recorded_from),
+    playedMs: Number(r.played_ms),
+    heardMs: Number(r.heard_ms),
+    audioLengthMs: num(r.audio_length_ms),
+    displayLengthMs: num(r.display_length_ms),
+    displayLengthSource: str(r.display_length_source),
+    endPositionMs: num(r.end_position_ms),
+    endReason: str(r.end_reason) as PlayRecord["endReason"],
+    addedVia: str(r.added_via),
+    autoplayGenre: str(r.autoplay_genre),
+    autoplaySource: str(r.autoplay_source),
+    loopMode: str(r.loop_mode),
+    replayed: Number(r.replayed) === 1,
+    listeners: {
+      start: Number(r.listeners_start),
+      end: Number(r.listeners_end),
+      over30s: Number(r.listeners_30s),
+      max: Number(r.listeners_max),
+      joins: Number(r.joins),
+      leaves: Number(r.leaves),
+      undetermined: Number(r.undetermined),
+    },
+    extra,
+  };
+}
+
+/** 재생 하나. 없으면 null(이어 재생할 때 세션이 가리키던 재생을 다시 연다) */
+function play(id: string): PlayRecord | null {
+  const r = conn().prepare("SELECT * FROM plays WHERE id = ?").get(id) as PlayRow | undefined;
+  return r ? playOf(r) : null;
+}
+
+/** 재생 하나의 재생 시간 행들 */
+function hoursOf(playId: string): HourRecord[] {
+  const rows = conn().prepare("SELECT * FROM play_hours WHERE play_id = ? ORDER BY hour, channel_id").all(playId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    playId: String(r.play_id),
+    hour: Number(r.hour),
+    channelId: String(r.channel_id),
+    guildId: String(r.guild_id),
+    channelPublic: Number(r.channel_public) === 1,
+    playedMs: Number(r.played_ms),
+    heardMs: Number(r.heard_ms),
+    listenerMs: Number(r.listener_ms),
+    togetherMs: Number(r.together_ms),
+  }));
+}
+
+/** 닫히지 않은 재생 전부(봇이 죽어 열린 채 남은 것) */
+function openPlays(): PlayRecord[] {
+  return (conn().prepare("SELECT * FROM plays WHERE ended_at IS NULL").all() as PlayRow[]).map(playOf);
+}
+
+/** 열린 재생을 마지막으로 쓴 값 그대로 닫는다. at: 닫은 때로 적을 시각 */
+function closeOpen(ids: string[], at: number) {
+  const db = conn();
+  const close = db.prepare("UPDATE plays SET ended_at = MAX(started_at, ?), end_reason = COALESCE(end_reason, 'unknown') WHERE id = ? AND ended_at IS NULL");
+  db.transaction(() => {
+    for (const id of ids) close.run(at, id);
+  })();
+}
+
+/** 최근 재생 기록의 한 줄. channels: 그 재생이 소리를 낸 음성 채널과 기록 당시 모두에게 공개였는지 */
+type RecentPlay = PlayRecord & {
+  title: string | null;
+  uploader: string | null;
+  thumbnail: string | null;
+  platform: string | null;
+  channels: Array<{ id: string; public: boolean }>;
+};
+
+/** 그 서버의 최근 재생(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기) */
+function recent(guildId: string, { limit = 50, before = null }: { limit?: number; before?: number | null } = {}): RecentPlay[] {
+  const db = conn();
+  const rows = db
+    .prepare(
+      `SELECT p.*, i.title AS i_title, i.uploader AS i_uploader, i.thumbnail AS i_thumbnail, i.platform AS i_platform
+       FROM plays p LEFT JOIN items i ON i.key = p.item_key
+       WHERE p.guild_id = ? AND (? IS NULL OR p.started_at < ?)
+       ORDER BY p.started_at DESC LIMIT ?`,
+    )
+    .all(guildId, before, before, limit) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
+  const channels = db.prepare("SELECT DISTINCT channel_id, channel_public FROM play_hours WHERE play_id = ?");
+  return rows.map((r) => ({
+    ...playOf(r),
+    title: r.i_title,
+    uploader: r.i_uploader,
+    thumbnail: r.i_thumbnail,
+    platform: r.i_platform,
+    channels: (channels.all(r.id) as Array<{ channel_id: string; channel_public: number }>).map((c) => ({ id: c.channel_id, public: c.channel_public === 1 })),
+  }));
+}
+
+export { write, play, hoursOf, openPlays, closeOpen, recent };
+export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay };

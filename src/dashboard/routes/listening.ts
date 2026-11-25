@@ -1,0 +1,43 @@
+// /api/guilds/:guildId/listening 아래. 서버의 청취 기록. 그 서버의 멤버면 보되, 볼 수 없는 음성 채널의 재생은 빠진다(usecases/listening-history)
+
+import express from "express";
+import { requireAuth } from "../middleware/require-auth.ts";
+import { openGuild } from "../guild-access.ts";
+import { recentPlaysFor } from "../../usecases/listening-history.ts";
+import type { RecentPlay } from "../../store/listening.ts";
+import type { RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
+
+// 더 보기의 기준 시각. 숫자가 아니면 처음부터
+const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
+
+const rowOf = (p: RecentPlay): RecentPlayRow => ({
+  id: p.id,
+  title: p.title,
+  uploader: p.uploader,
+  thumbnail: p.thumbnail,
+  platform: p.platform,
+  kind: p.kind,
+  startedAt: p.startedAt,
+  playedMs: p.playedMs,
+  heardMs: p.heardMs,
+  lengthMs: p.displayLengthMs ?? p.audioLengthMs,
+  endReason: p.endReason,
+  listenersMax: p.listeners.max,
+  over30s: p.listeners.over30s,
+});
+
+function createListeningRouter() {
+  const router = express.Router();
+
+  // 최근 재생 기록. before: 이 시작 시각보다 앞의 것(더 보기)
+  router.get("/:guildId/listening/recent", requireAuth, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { plays, more, next } = recentPlaysFor(ctx.guild, ctx.realMember, { before: beforeOf(req.query.before) });
+    res.json({ plays: plays.map(rowOf), more, next } satisfies RecentPlays);
+  });
+
+  return router;
+}
+
+export { createListeningRouter };

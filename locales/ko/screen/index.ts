@@ -30,6 +30,7 @@ export * as presence from "./presence.ts";
 export * as restart from "./restart.ts";
 export * as server from "./server.ts";
 export * as serverSettings from "./server-settings.ts";
+export * as serverStats from "./server-stats.ts";
 export * as servers from "./servers.ts";
 export * as serviceKeys from "./service-keys.ts";
 export * as settings from "./settings.ts";

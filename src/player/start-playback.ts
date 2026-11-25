@@ -210,7 +210,7 @@ function resumeStream(track: QueuedTrack, previous: CurrentPlayback | null, star
 /**
  * 연 소리를 튼다. 소리는 이미 pb.resource에 있다.
  */
-async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source, { continued, gen }: { continued: boolean; gen: number }) {
+async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source, { continued, liveReopen = false, gen }: { continued: boolean; liveReopen?: boolean; gen: number }) {
   const track = pb.track;
   const { streamInfo } = source;
   const { resource } = pb;
@@ -239,6 +239,7 @@ async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source
   player.gain.commit(pb.tap, pb.audioKey);
   player.audioPlayer.play(resource);
   player._handedGen = gen;
+  recordHanded(player, pb, { continued, liveReopen });
   // 라이브는 다운로드해 두지 않으므로 적을 것이 없다.
   if (!player.isLive) recordPlayed(track, pb.audioKey, verifiedFor(track, source), { countPlay: !continued });
 
@@ -256,6 +257,15 @@ async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source
 
   // 다음 자동재생 곡을 미리 선택해 둔다. 기다리지 않는다. 재생 시작을 늦추면 안 된다.
   player.ensureAutoplayNext().catch((error) => log.warn(L.player.autoplayPrefetchFailed({ error: messageOf(error) })));
+}
+
+// 청취 기록에 넘긴 리소스를 알린다. 지금 듣는 사람을 먼저 알리고(음성 상태 변화가 없었어도 처음 인원을 안다) 넘긴다.
+// 새로 트는 곡이 인트로 끝에서 시작하면 그 앞을 건너뛴 구간으로 적는다(prepareStart)
+function recordHanded(player: Player, pb: CurrentPlayback, { continued, liveReopen }: { continued: boolean; liveReopen: boolean }) {
+  player._observeListeners();
+  player.recorder.handed({ track: pb.track, startOffsetMs: pb.startOffsetMs, resource: pb.resource, lengthMs: pb.lengthMs }, { continued, liveReopen, loop: player.loop || "off" });
+  const intro = continued || liveReopen ? 0 : introOffsetMs(pb.sponsor);
+  if (intro > 0 && intro === pb.startOffsetMs) player.recorder.skipped(0, intro);
 }
 
 // 제목 확인됨은 받은 서술자가 링크 데이터에 적을 음원(곡의 음원 주소)의 것일 때만. 여는 동안 다시 찾아졌으면 그 제목은 다른 영상의 것이다

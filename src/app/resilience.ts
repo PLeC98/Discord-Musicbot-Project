@@ -21,7 +21,7 @@ const flog = logger.child({ category: "core", sub: "fatal" });
 const coreLog = logger.child({ category: "core" });
 
 /** 치명적 오류로 내릴 때 세션을 저장하고 연결을 정리할 플레이어 */
-type Savable = { persistence: { saveNow(reason: string): unknown }; voice: { release(reason: LogText): unknown } };
+type Savable = { persistence: { saveNow(reason: string): unknown }; voice: { release(reason: LogText): unknown }; recorder?: { finish(o: { reason: string }): void } };
 /** 서버마다의 플레이어 */
 type Savables = Pick<Map<string, Savable | null>, "forEach">;
 /** 오류 핸들러를 걸 클라이언트 */
@@ -71,6 +71,7 @@ function fatalShutdown(players: Savables | null | undefined, error: unknown, { e
     if (!player) return;
     try {
       player.persistence.saveNow("shutdown");
+      player.recorder?.finish({ reason: "shutdown" }); // 청취 기록. 세션이 재생 id를 가져간 뒤에 동기로 닫는다
     } catch (e) {
       flog.error(L.core.floodSessionSaveFailed({ guildId, error: messageOf(e) }));
     }

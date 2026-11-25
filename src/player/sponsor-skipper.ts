@@ -9,7 +9,7 @@ import { logTitle } from "../infra/log/title.ts";
 import { L } from "../infra/log/text.ts";
 
 /** 구간을 넘기며 읽고 부르는 플레이어 필드 */
-type SkipHost = Pick<Player, "audioPlayer" | "currentTrack" | "getCurrentTime" | "isPlayStarting" | "isStopping" | "paused" | "play" | "skip" | "sponsor" | "playback"> & { guild?: Pick<Player["guild"], "id"> };
+type SkipHost = Pick<Player, "audioPlayer" | "currentTrack" | "getCurrentTime" | "isPlayStarting" | "isStopping" | "paused" | "play" | "skip" | "sponsor" | "playback"> & { guild?: Pick<Player["guild"], "id">; recorder?: Pick<Player["recorder"], "skipped"> };
 type Decision = { action: "seek"; toSec: number; prevSec: number } | { action: "end" | null; toSec?: undefined; prevSec: number };
 
 // 재생 중 SponsorBlock 구간을 자동으로 건너뛴다.
@@ -117,6 +117,7 @@ class SponsorSkipper {
       log.info(L.sponsor.segmentSkipped({ title: logTitle(p.currentTrack?.title), toSeconds: Math.round(d.toSec) }));
       // play()가 onPlayStart를 다시 호출해 prevSec를 seek 지점으로 재설정한다.
       const title = logTitle(p.currentTrack?.title);
+      p.recorder?.skipped(curSec * 1000, d.toSec * 1000);
       Promise.resolve(p.play(Math.round(d.toSec * 1000), { continued: true })).catch((error: unknown) => log.error(L.sponsor.segmentSkipFailed({ title, toSeconds: Math.round(d.toSec), error: messageOf(error) })));
     }
   }

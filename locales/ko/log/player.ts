@@ -111,6 +111,12 @@ const player = {
   disposeError: () => `정리 중 오류:`,
   endedPanelRefreshFailed: ({ error }: { error: string }) => `종료된 재생 패널 갱신 실패: ${error}`,
   trackEnded: ({ track, reason }: { track: string; reason: string }) => `트랙 종료: ${track} | 원인=${reason}`,
+  /** 청취 기록의 재생 하나가 닫혔다. 초 단위. over30s: 30초 넘게 들은 사람 수 */
+  listeningPlayClosed: ({ track, playedSeconds, heardSeconds, maxListeners, over30s, end }: { track: string; playedSeconds: number; heardSeconds: number; maxListeners: number; over30s: number; end: string }) => `청취 기록: ${track} | 재생 ${playedSeconds}초, 들은 시간 ${heardSeconds}초 | 최대 ${maxListeners}명, 30초 넘게 들은 사람 ${over30s}명 | 끝=${end}`,
+  listeningWriteFailed: ({ plays, error }: { plays: number; error: string }) => `청취 기록 쓰기 실패(재생 ${plays}개, 다음 쓰기에 다시 씀): ${error}`,
+  listeningLeftoversClosed: ({ count }: { count: number }) => `청취 기록: 지난 실행이 열어 둔 재생 ${count}개를 닫음(이어 트는 재생은 복원할 때 다시 엶)`,
+  listeningLeftoversFailed: ({ error }: { error: string }) => `청취 기록: 지난 실행이 열어 둔 재생을 닫지 못함(다음 기동에 다시 함): ${error}`,
+  listeningRecordFailed: ({ guild, error }: { guild: string; error: string }) => `청취 기록 처리 실패(서버 ${guild}, 재생은 그대로): ${error}`,
   disposeOutputDestroyFailed: ({ track, end, input, error }: { track: string; end: string; input: string; error: string }) => `재생 종료 중 출력 스트림 해제 실패: ${track} | 종료 원인=${end}, 입력=${input} | ${error}`,
   autoplayGenreChangePrefetchFailed: ({ guild, genre, error }: { guild: string; genre: string; error: string }) => `자동재생 장르 변경 후 다음 곡 미리 추가 실패(곡 종료 시 재시도): 서버=${guild}, 장르=${genre} | ${error}`,
   autoplayRefillFailed: ({ action, guild, genre, error }: { action: string; guild: string; genre: string; error: string }) => `${action} 뒤 자동재생 다음 곡 미리 추가 실패(곡 종료 시 재시도): 서버=${guild}, 장르=${genre} | ${error}`,

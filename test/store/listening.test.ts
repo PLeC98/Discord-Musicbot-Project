@@ -1,0 +1,101 @@
+// src/store/listening.ts: 청취 기록의 쓰기(누적값을 다시 써도 같다, 한 트랜잭션)와 읽기(최근 재생, 열린 재생)
+
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { openTempStore } from "../helpers/temp-store.ts";
+import * as listening from "../../src/store/listening.ts";
+import type { PlayRecord, HourRecord, ItemRecord } from "../../src/store/listening.ts";
+
+const store = openTempStore("listening-");
+after(() => store.close());
+
+const HOUR = 3_600_000;
+
+function playOf(over: Partial<PlayRecord> = {}): PlayRecord {
+  return {
+    id: "p1",
+    guildId: "g1",
+    itemKey: "yt:aaa",
+    requestKey: "yt:aaa",
+    kind: "track",
+    startedAt: 10 * HOUR + 1000,
+    endedAt: null,
+    recordedFrom: 10 * HOUR + 1000,
+    playedMs: 30_000,
+    heardMs: 30_000,
+    audioLengthMs: 200_000,
+    displayLengthMs: 199_000,
+    displayLengthSource: "provided",
+    endPositionMs: null,
+    endReason: null,
+    addedVia: "link",
+    autoplayGenre: null,
+    autoplaySource: null,
+    loopMode: "off",
+    replayed: false,
+    listeners: { start: 2, end: 0, over30s: 0, max: 2, joins: 0, leaves: 0, undetermined: 0 },
+    extra: {},
+    ...over,
+  };
+}
+
+const hourOf = (over: Partial<HourRecord> = {}): HourRecord => ({ playId: "p1", hour: 10 * HOUR, channelId: "vc1", guildId: "g1", channelPublic: true, playedMs: 30_000, heardMs: 30_000, listenerMs: 60_000, togetherMs: 30_000, ...over });
+const itemOf = (over: Partial<ItemRecord> = {}): ItemRecord => ({ key: "yt:aaa", platform: "youtube", title: "곡", uploader: "채널", uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: 10 * HOUR + 1000, ...over });
+
+test("누적값을 다시 쓰면 바뀐 값으로 덮고, 처음 정한 열(서버, 항목, 시작)은 그대로 둔다", () => {
+  listening.write({ items: [itemOf()], plays: [playOf()], hours: [hourOf()] });
+  listening.write({ plays: [playOf({ guildId: "다른 서버", startedAt: 0, playedMs: 90_000, heardMs: 60_000, endedAt: 10 * HOUR + 95_000, endReason: "finished", extra: { skipped: [[0, 5000]], heard: [[5000, 95_000]] } })], hours: [hourOf({ playedMs: 90_000 })] });
+  const p = listening.play("p1");
+  assert.ok(p);
+  assert.equal(p.guildId, "g1");
+  assert.equal(p.startedAt, 10 * HOUR + 1000);
+  assert.equal(p.playedMs, 90_000);
+  assert.equal(p.heardMs, 60_000);
+  assert.equal(p.endReason, "finished");
+  assert.deepEqual(p.extra, { skipped: [[0, 5000]], heard: [[5000, 95_000]] });
+  assert.deepEqual(
+    listening.hoursOf("p1").map((h) => h.playedMs),
+    [90_000],
+  );
+});
+
+test("항목은 새로 받은 표시 값만 바꾸고 처음과 마지막으로 재생한 때를 맞춘다", () => {
+  listening.write({ items: [itemOf({ key: "yt:bbb", seenAt: 5 * HOUR }), itemOf({ key: "yt:bbb", title: null, thumbnail: "t.jpg", seenAt: 7 * HOUR })] });
+  listening.write({ items: [itemOf({ key: "yt:bbb", seenAt: 3 * HOUR })], plays: [playOf({ id: "pb", itemKey: "yt:bbb", startedAt: 3 * HOUR, recordedFrom: 3 * HOUR })] });
+  const [row] = listening.recent("g1", { before: 4 * HOUR });
+  assert.equal(row?.title, "곡", "새 값이 없으면 옛 제목을 둔다");
+  assert.equal(row?.thumbnail, "t.jpg");
+});
+
+test("최근 재생은 최근에 시작한 것부터, 재생마다 소리를 낸 채널과 공개 여부를 단다", () => {
+  listening.write({ plays: [playOf({ id: "p2", startedAt: 12 * HOUR, recordedFrom: 12 * HOUR })], hours: [hourOf({ playId: "p2", hour: 12 * HOUR }), hourOf({ playId: "p2", hour: 12 * HOUR, channelId: "secret", channelPublic: false })] });
+  const rows = listening.recent("g1");
+  assert.deepEqual(
+    rows.map((r) => r.id),
+    ["p2", "p1", "pb"],
+  );
+  assert.deepEqual(rows[0]?.channels.map((c) => [c.id, c.public]).sort(), [
+    ["secret", false],
+    ["vc1", true],
+  ]);
+  assert.equal(listening.recent("g2").length, 0, "다른 서버의 것은 없다");
+  assert.deepEqual(
+    listening.recent("g1", { limit: 1, before: 12 * HOUR }).map((r) => r.id),
+    ["p1"],
+  );
+});
+
+test("열린 재생을 찾아 마지막으로 쓴 값으로 닫는다", () => {
+  listening.write({ plays: [playOf({ id: "open", startedAt: 20 * HOUR, recordedFrom: 20 * HOUR })] });
+  assert.ok(listening.openPlays().some((p) => p.id === "open"));
+  listening.closeOpen(["open"], 21 * HOUR);
+  const p = listening.play("open");
+  assert.equal(p?.endedAt, 21 * HOUR);
+  assert.equal(p?.endReason, "unknown");
+  assert.ok(!listening.openPlays().some((p) => p.id === "open"));
+});
+
+test("한 트랜잭션이라 하나라도 실패하면 아무것도 쓰지 않는다", () => {
+  assert.throws(() => listening.write({ plays: [playOf({ id: "half" })], hours: [hourOf({ playId: "없는 재생" })] }));
+  assert.equal(listening.play("half"), null);
+});

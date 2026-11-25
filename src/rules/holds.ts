@@ -27,11 +27,20 @@ const heldBy = (holds: ReadonlySet<Hold>): Hold | null => HOLDS.find((one) => ho
 type Member = { user: { bot: boolean }; voice: { selfDeaf: boolean | null; serverDeaf: boolean | null } };
 
 /** 듣는 사람 수: 봇이 아니고 헤드셋을 끄지 않은 사람. 헤드셋을 끄면(본인이 끄든 서버가 끄든) 들을 수 없다 */
+const hears = (one: Member) => !one.user.bot && !one.voice.selfDeaf && !one.voice.serverDeaf;
+
 function listenersIn(members: Iterable<Member>): number {
   let count = 0;
-  for (const one of members) if (!one.user.bot && !one.voice.selfDeaf && !one.voice.serverDeaf) count++;
+  for (const one of members) if (hears(one)) count++;
   return count;
 }
 
-export { HOLDS, holdsOf, heldBy, listenersIn };
+/** 듣는 사람의 id(청취 기록이 사람마다 들은 시간을 잰다) */
+function listenerIds(members: Iterable<Member & { id: string }>): string[] {
+  const ids: string[] = [];
+  for (const one of members) if (hears(one)) ids.push(one.id);
+  return ids;
+}
+
+export { HOLDS, holdsOf, heldBy, listenersIn, listenerIds };
 export type { Hold, VoiceView };

@@ -34,8 +34,12 @@ const fakePlayer = <X extends PlayerKeys<X>, E extends object = Record<never, ne
   if (!("lifecycle" in fields)) Object.assign(fields, { lifecycle: idleLifecycle() });
   // 볼륨 정규화의 게인 조절기(player/gain-control). 곡이 끝날 때와 정지할 때 부른다. 테스트가 보지 않으면 아무것도 하지 않는다
   if (!("gain" in fields)) Object.assign(fields, { gain: { finish() {}, end() {}, commit() {}, valueArrived() {}, checkpoint() {}, openTap: () => null } });
+  // 청취 기록기(player/listening-recorder). 리소스를 넘길 때, 곡이 끝날 때, 버릴 때 부른다. 테스트가 보지 않으면 아무것도 하지 않는다
+  if (!("recorder" in fields)) Object.assign(fields, { recorder: noRecorder() });
   return fields as unknown as Player & E;
 };
+
+const noRecorder = () => ({ playId: null, handed() {}, settle() {}, observe() {}, skipped() {}, markReplay() {}, failed() {}, end() {}, finish() {}, expectResume() {} });
 
 /** 가짜 봇 문맥(src/app/bot-context). 테스트가 읽는 필드만 채운다. 플레이어, 명령은 없으면 빈 목록, 자리 지킴이는 아무것도 안 하는 것 */
 function fakeBot(partial: { client?: object; players?: Map<string, unknown>; panels?: object; commands?: Map<string, unknown>; stay?: object } = {}): BotContext {

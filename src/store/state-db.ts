@@ -58,6 +58,24 @@ function createTables(db: Db) {
       PRIMARY KEY (guild_id, slot, seq)
     );
 
+    -- 청취 기록이 세션과 함께 남기는 것. 세션 행과 곡 행에 열을 더하면 구조 버전이 바뀌어(기동이 멈추고 세션을 잃는다) 표를 따로 둔다
+    -- 지금 곡의 청취 기록 재생 id. 다음 기동, /join으로 이어 틀 때 같은 재생을 다시 연다
+    CREATE TABLE IF NOT EXISTS session_listening (
+      guild_id  TEXT PRIMARY KEY REFERENCES player_sessions(guild_id) ON DELETE CASCADE,
+      play_id   TEXT NOT NULL
+    );
+
+    -- 곡마다 넣은 경로와 자동재생 표시. 곡 행의 항목 번호(entry)로 찾는다(순서는 옮길 때마다 바뀐다). 항목 번호가 없는 곡은 남기지 않는다
+    CREATE TABLE IF NOT EXISTS session_track_marks (
+      guild_id        TEXT    NOT NULL REFERENCES player_sessions(guild_id) ON DELETE CASCADE,
+      entry           INTEGER NOT NULL,
+      added_via       TEXT,
+      autoplay        INTEGER NOT NULL DEFAULT 0,
+      autoplay_genre  TEXT,
+      picked_from     TEXT,
+      PRIMARY KEY (guild_id, entry)
+    );
+
     -- 봇이 음성 채널 상태에 마지막으로 쓴 값. 재시작 뒤에도 올라와 있는 상태가 우리 것인지 알아본다
     CREATE TABLE IF NOT EXISTS voice_status (
       channel_id  TEXT PRIMARY KEY,

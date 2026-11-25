@@ -7,6 +7,7 @@ const notFound = "페이지를 찾을 수 없어요!\n주소가 잘못되었거�
 const topBar = "상단 바";
 const serverList = "서버 목록";
 const serverSettingsSuffix = "- 서버 설정";
+const serverStatsSuffix = "- 서버 통계";
 const adminPanel = "운영자 패널";
 const openMenu = "메뉴 열기";
 /** 권한 수준 오버라이드 중임을 알리는 줄. tier는 선택한 계층의 이름 */
@@ -78,6 +79,7 @@ export {
   topBar,
   serverList,
   serverSettingsSuffix,
+  serverStatsSuffix,
   adminPanel,
   openMenu,
   viewingAs,

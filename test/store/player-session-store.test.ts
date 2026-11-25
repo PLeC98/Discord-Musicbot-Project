@@ -243,7 +243,7 @@ test("세션 행: 저장, 조회, 위치 갱신은 위치만 바꾼다", () => {
 
   const { session } = loaded(store);
   assert.equal(session.positionMs, 99_000);
-  assert.deepEqual({ ...session, positionMs: undefined }, { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "queue", autoplay: "kpop", userPaused: true, positionMs: undefined, autoResume: true });
+  assert.deepEqual({ ...session, positionMs: undefined }, { playId: null, voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "queue", autoplay: "kpop", userPaused: true, positionMs: undefined, autoResume: true });
 });
 
 test("세션 행: /join으로만 이어 듣게 저장하면 자동 이어 틀기가 꺼지고, 표시만 다시 켜면 다른 열은 그대로다", () => {
@@ -363,4 +363,34 @@ test("세션 행: 곡 길이는 0보다 큰 유한한 수만 저장하고 나머
     store.setCurrent(G, { ...t(), duration: duration as never });
     assert.equal(loaded(store).current?.duration, expected, String(duration));
   }
+});
+
+// 항목 번호(열거되지 않는 필드)를 찍은 곡
+const withEntry = (track: QueuedTrack, entry: number): QueuedTrack => Object.defineProperty(track, "entry", { value: entry, enumerable: false });
+
+test("청취 기록의 재생 id와 곡마다의 넣은 경로, 자동재생 표시를 세션과 함께 다시 읽는다", () => {
+  const { db, store } = open();
+  store.saveSession(G, { playId: "play-1" });
+  store.setCurrent(G, withEntry({ ...t("cur"), addedVia: "search" }, 1));
+  store.append(G, [withEntry({ ...t("auto"), autoplay: true, autoplayGenre: "jpop", pickedFrom: "lastfm" }, 2), withEntry(t("plain"), 3)]);
+  const s = loaded(store);
+  assert.equal(s.session.playId, "play-1");
+  assert.equal(s.current?.addedVia, "search");
+  assert.deepEqual([s.queue[0]?.autoplay, s.queue[0]?.autoplayGenre, s.queue[0]?.pickedFrom], [true, "jpop", "lastfm"]);
+  assert.equal(s.queue[1]?.addedVia, undefined);
+  assert.equal(store.loadAll()[0]?.queue[0]?.autoplayGenre, "jpop");
+
+  // 재생 id가 없어지면 행을 지운다. 곡이 끝나면 사라진 곡의 것을 치운다
+  store.saveSession(G, { playId: null });
+  assert.equal(loaded(store).session.playId, null);
+  store.removeAt(G, 0);
+  store.retire(G, t("done"));
+  const entries = db.prepare("SELECT entry FROM session_track_marks WHERE guild_id = ?").all(G) as Array<{ entry: number }>;
+  assert.deepEqual(
+    entries.map((r) => r.entry),
+    [1],
+  );
+
+  store.removeSession(G);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM session_track_marks").get() as { n: number }).n, 0);
 });

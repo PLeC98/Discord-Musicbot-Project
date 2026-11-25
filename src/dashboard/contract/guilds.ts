@@ -5,6 +5,7 @@ import type { Code } from "../../rules/problems.ts";
 import type { SettingsKey, SettingsValues } from "../../rules/guild-settings-values.ts";
 import type { Language } from "../../rules/languages.ts";
 import type { LanguageChoice } from "./identity.ts";
+import type { EndKind, PlayKind } from "../../rules/listening.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
 type ListState = "idle" | "playing" | "paused" | "waiting";
@@ -52,6 +53,28 @@ type GuildSettings = {
   language?: { value: Language | null; botLanguage: Language; languages: LanguageChoice[] };
 };
 
+/**
+ * 최근 재생 기록의 한 행(GET .../listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. heardMs: 한 명 이상 듣던 시간, lengthMs: 표시 길이(모르면 null),
+ * endReason: 끝난 원인(null이면 재생 중이거나 이어 틀 수 있게 열어 둔 재생, unknown은 봇이 꺼져 끝을 모른다), over30s: 30초 넘게 들은 사람 수
+ */
+type RecentPlayRow = {
+  id: string;
+  title: string | null;
+  uploader: string | null;
+  thumbnail: string | null;
+  platform: string | null;
+  kind: PlayKind;
+  startedAt: number;
+  playedMs: number;
+  heardMs: number;
+  lengthMs: number | null;
+  endReason: EndKind | "unknown" | null;
+  listenersMax: number;
+  over30s: number;
+};
+/** 최근 재생 기록. more: 더 앞의 재생이 남았다, next: 더 볼 때 넘길 before */
+type RecentPlays = { plays: RecentPlayRow[]; more: boolean; next: number | null };
+
 /** 바로 처리하는 요청의 응답(봇 내보내기 등) */
 type Saved = { success: true };
 
@@ -61,4 +84,4 @@ type SettingsSaved = { values: SettingsValues };
 /** 서버 설정 저장이 그사이 다른 곳의 변경과 충돌했을 때(settings-changed) 문제 응답에 덧붙는 값. current에는 conflicts의 키만 담는다 */
 type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, Saved, SettingsSaved, SettingsConflict };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays };

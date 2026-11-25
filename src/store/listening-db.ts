@@ -1,0 +1,104 @@
+// 청취 기록 DB(listening.db). 봇이 재생한 것의 서버 단위 기록(재생, 재생 시간, 재생 항목)을 둔다.
+// 다시 만들 수 없는 기록이라 구조 버전이 맞지 않으면 열지 않고 멈추고, 삭제하라고 하지 않고 옮기라고 안내한다.
+// 쓰기는 봇 스레드가 한다. 잠금을 기다리는 동안 재생이 멈추므로 기다리지 않는다(실패한 쓰기는 기록기가 다음 쓰기에 다시 쓴다).
+// 열을 바꾸면 구조 버전을 올려야 하므로 뒤에 쓸 열까지 처음부터 둔다. 늘어날 데이터는 JSON 열(extra, raw)에 둔다.
+
+import { DbFile } from "./sqlite.ts";
+import type { Db } from "./sqlite.ts";
+import { L } from "../infra/log/text.ts";
+
+const VERSION = 1;
+
+const listeningDb = new DbFile({
+  label: L.core.listeningDbLabel(),
+  fileName: "listening.db",
+  version: VERSION,
+  synchronous: "NORMAL",
+  busyTimeoutMs: 0,
+  onMismatch: {
+    hint: (found, file) => L.core.listeningDbSchemaMismatch({ dbVersion: found, botVersion: VERSION, file }),
+  },
+  // 기록을 끄면 행을 삭제하므로 파일도 줄어야 한다. 공간은 삭제 뒤 PRAGMA incremental_vacuum을 불러야 돌아온다
+  autoVacuum: "INCREMENTAL",
+  createTables,
+});
+
+// 시각은 UTC 밀리초, 길이와 시간은 밀리초 정수다
+function createTables(db: Db) {
+  db.exec(`
+    -- 재생 하나. 소리가 처음 난 때부터 곡이 끝났다고 확정될 때까지. 값은 그때까지의 누적이다(같은 쓰기를 두 번 해도 같다)
+    -- recorded_from: 이 서버의 기록이 이 재생을 쓰기 시작한 때. 기록을 끈 시각과 비교한다(재생 도중에 다시 켜면 켠 때)
+    -- audio_length_ms: 끝 판정이 쓰는 음원 길이. display_length_ms, display_length_source: 화면의 표시 길이와 그 출처
+    -- heard_ms: played_ms 중 한 명 이상 듣고 있던 시간
+    -- extra: JSON. 건너뛴 구간과 들은 위치 구간(영상 안의 시작, 끝 밀리초), 플랫폼마다 다른 값
+    CREATE TABLE IF NOT EXISTS plays (
+      id                     TEXT    PRIMARY KEY,
+      guild_id               TEXT    NOT NULL,
+      item_key               TEXT    NOT NULL,
+      request_key            TEXT,
+      kind                   TEXT    NOT NULL,
+      started_at             INTEGER NOT NULL,
+      ended_at               INTEGER,
+      recorded_from          INTEGER NOT NULL,
+      played_ms              INTEGER NOT NULL DEFAULT 0,
+      heard_ms               INTEGER NOT NULL DEFAULT 0,
+      audio_length_ms        INTEGER,
+      display_length_ms      INTEGER,
+      display_length_source  TEXT,
+      end_position_ms        INTEGER,
+      end_reason             TEXT,
+      added_via              TEXT,
+      autoplay_genre         TEXT,
+      autoplay_source        TEXT,
+      loop_mode              TEXT,
+      replayed               INTEGER NOT NULL DEFAULT 0,
+      listeners_start        INTEGER NOT NULL DEFAULT 0,
+      listeners_end          INTEGER NOT NULL DEFAULT 0,
+      listeners_30s          INTEGER NOT NULL DEFAULT 0,
+      listeners_max          INTEGER NOT NULL DEFAULT 0,
+      joins                  INTEGER NOT NULL DEFAULT 0,
+      leaves                 INTEGER NOT NULL DEFAULT 0,
+      undetermined           INTEGER NOT NULL DEFAULT 0,
+      extra                  TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_plays_guild_started ON plays(guild_id, started_at);
+    CREATE INDEX IF NOT EXISTS idx_plays_item ON plays(item_key);
+    CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(ended_at) WHERE ended_at IS NULL;
+
+    -- 재생 하나의 UTC 한 시간, 음성 채널 하나에서의 시간. 채널을 옮기면 같은 재생의 행이 채널마다 따로 생긴다
+    -- channel_public: 행을 만들 때 그 채널이 @everyone에게 보였는지. listener_ms: 듣던 사람들의 시간 합, together_ms: 두 명 이상이 함께 들은 시간
+    CREATE TABLE IF NOT EXISTS play_hours (
+      play_id         TEXT    NOT NULL REFERENCES plays(id) ON DELETE CASCADE,
+      hour            INTEGER NOT NULL,
+      channel_id      TEXT    NOT NULL,
+      guild_id        TEXT    NOT NULL,
+      channel_public  INTEGER NOT NULL,
+      played_ms       INTEGER NOT NULL DEFAULT 0,
+      heard_ms        INTEGER NOT NULL DEFAULT 0,
+      listener_ms     INTEGER NOT NULL DEFAULT 0,
+      together_ms     INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (play_id, hour, channel_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_play_hours_guild_hour ON play_hours(guild_id, hour);
+
+    -- 재생한 것 하나(유튜브 영상, 사운드클라우드 곡, 직접 링크, 방송). key는 음원 키다
+    -- raw: JSON. 재생할 때만 받을 수 있는 원본 정보. raw_source, raw_at: 그것을 어디서 언제 받았는지
+    CREATE TABLE IF NOT EXISTS items (
+      key            TEXT    PRIMARY KEY,
+      platform       TEXT    NOT NULL,
+      title          TEXT,
+      uploader       TEXT,
+      uploader_id    TEXT,
+      thumbnail      TEXT,
+      length_ms      INTEGER,
+      kind           TEXT    NOT NULL,
+      raw            TEXT,
+      raw_source     TEXT,
+      raw_at         INTEGER,
+      first_seen     INTEGER NOT NULL,
+      last_seen      INTEGER NOT NULL
+    );
+  `);
+}
+
+export { listeningDb };
