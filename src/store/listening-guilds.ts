@@ -129,7 +129,7 @@ const VACUUM_PAGES = 256;
 
 /**
  * 정리 한 단계. 차례로 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고,
- * 재생 항목을 limit개씩 훑어 재생에도 개인 기록에도 쓰이지 않는 것을 지우고, 생긴 빈 공간을 나눠서 파일에 반환한다.
+ * 재생 항목을 limit개씩 훑어 재생에도 개인 기록에도 쓰이지 않는 것과 그 곡 정보를 지우고, 생긴 빈 공간을 나눠서 파일에 반환한다.
  * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
  * 봇 스레드가 오래 막히지 않게 한 단계의 작업량을 제한한다. removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
@@ -156,7 +156,13 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
     if (rows.length > 0) {
       stage = { kind: "items", after: rows[rows.length - 1].key };
       const gone = rows.filter((r) => !r.used && !cached(r.key)).map((r) => r.key);
-      if (gone.length) db.prepare(`DELETE FROM items WHERE key IN (${gone.map(() => "?").join(", ")})`).run(...gone);
+      if (gone.length) {
+        const marks = gone.map(() => "?").join(", ");
+        db.transaction(() => {
+          db.prepare(`DELETE FROM items WHERE key IN (${marks})`).run(...gone);
+          db.prepare(`DELETE FROM track_info WHERE target IN (${marks})`).run(...gone);
+        })();
+      }
       return { removed: gone.length, done: false };
     }
     stage = { kind: "vacuum" };

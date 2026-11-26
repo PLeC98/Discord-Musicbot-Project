@@ -1,0 +1,111 @@
+// 곡 정보(listening.db의 track_info)의 읽기와 쓰기. 판정은 rules/track-info가 하고, 언제 판정할지는 usecases/track-info가 정한다.
+// 재생 항목이 지워지면 곡 정보도 함께 지운다(store/listening-guilds의 정리)
+
+import { listeningDb } from "./listening-db.ts";
+import { RULE_VERSION, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
+import type { PlayKind, RequestMeta } from "../rules/listening.ts";
+
+/** 요청 메타데이터를 모을 때 항목마다 읽는 재생 수(최근 것부터). 같은 곡을 수없이 틀어도 판정 한 번이 짧게 끝나게 한다 */
+const REQUESTS_PER_ITEM = 50;
+
+const conn = () => listeningDb.get();
+
+const parse = (text: unknown): Record<string, unknown> | null => {
+  if (typeof text !== "string") return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** 판정의 재료. 없는 항목은 빠진다 */
+function inputsOf(keys: string[]): TrackInput[] {
+  const db = conn();
+  const item = db.prepare("SELECT key, kind, raw, raw_source FROM items WHERE key = ?");
+  const requests = db.prepare(
+    `SELECT extra FROM (
+       SELECT extra, started_at FROM plays WHERE item_key = @key AND extra LIKE '%"request"%'
+       UNION ALL SELECT extra, started_at FROM personal_plays WHERE item_key = @key AND extra LIKE '%"request"%'
+     ) ORDER BY started_at DESC LIMIT @limit`,
+  );
+  return keys.flatMap((key) => {
+    const row = item.get(key) as { key: string; kind: string; raw: string | null; raw_source: string | null } | undefined;
+    if (!row) return [];
+    const metas = (requests.all({ key, limit: REQUESTS_PER_ITEM }) as Array<{ extra: string }>).flatMap((r) => {
+      const request = parse(r.extra)?.request;
+      return request && typeof request === "object" ? [request as RequestMeta] : [];
+    });
+    return [{ key: row.key, kind: row.kind as PlayKind, raw: parse(row.raw), rawSource: row.raw_source, requests: metas }];
+  });
+}
+
+const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, evidence, evidence_source, album, genres, release_year, song_key, rule_version, judged_at)
+  VALUES (@target, @kind, @artists, @featured, @title, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @rule_version, @judged_at)
+  ON CONFLICT(target) DO UPDATE SET kind = excluded.kind, artists = excluded.artists, featured = excluded.featured, title = excluded.title,
+    evidence = excluded.evidence, evidence_source = excluded.evidence_source, album = excluded.album, genres = excluded.genres,
+    release_year = excluded.release_year, song_key = excluded.song_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
+
+const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
+
+/** 판정한 곡 정보를 한 트랜잭션으로 쓴다. at: 판정한 때 */
+function putTrackInfo(rows: TrackInfo[], at: number) {
+  const db = conn();
+  const put = db.prepare(UPSERT);
+  db.transaction(() => {
+    for (const r of rows)
+      put.run({
+        target: r.target,
+        kind: r.kind,
+        artists: list(r.artists),
+        featured: list(r.featured),
+        title: r.title,
+        evidence: r.evidence,
+        evidence_source: r.evidenceSource,
+        album: r.album,
+        genres: list(r.genres),
+        release_year: r.releaseYear,
+        song_key: r.songKey,
+        rule_version: RULE_VERSION,
+        judged_at: at,
+      });
+  })();
+}
+
+/**
+ * 판정이 필요한 재생 항목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 재생된 것). 키 순서로 after 다음부터 limit개만 본다.
+ * next: 다음에 볼 위치(다 봤으면 null)
+ */
+function staleKeys(after: string, limit: number): { keys: string[]; next: string | null } {
+  const rows = conn()
+    .prepare(
+      `SELECT i.key AS key, (t.target IS NULL OR t.rule_version < @version OR t.judged_at < i.last_seen) AS stale
+       FROM (SELECT key, last_seen FROM items WHERE key > @after ORDER BY key LIMIT @limit) i LEFT JOIN track_info t ON t.target = i.key`,
+    )
+    .all({ after, limit, version: RULE_VERSION }) as Array<{ key: string; stale: number }>;
+  return { keys: rows.filter((r) => r.stale).map((r) => r.key), next: rows.length < limit ? null : (rows.at(-1)?.key ?? null) };
+}
+
+/** 대상 하나의 곡 정보. 없으면 null */
+function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | null {
+  const r = conn().prepare("SELECT * FROM track_info WHERE target = ?").get(target) as Record<string, unknown> | undefined;
+  if (!r) return null;
+  const arr = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : []);
+  return {
+    target: String(r.target),
+    kind: r.kind as TrackInfo["kind"],
+    artists: arr(r.artists),
+    featured: arr(r.featured),
+    title: (r.title as string | null) ?? null,
+    album: (r.album as string | null) ?? null,
+    releaseYear: (r.release_year as number | null) ?? null,
+    genres: arr(r.genres),
+    evidence: r.evidence as TrackInfo["evidence"],
+    evidenceSource: (r.evidence_source as TrackInfo["evidenceSource"]) ?? null,
+    songKey: (r.song_key as string | null) ?? null,
+    ruleVersion: Number(r.rule_version),
+  };
+}
+
+export { inputsOf, putTrackInfo, staleKeys, trackInfoOf };

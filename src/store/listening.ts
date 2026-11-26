@@ -136,6 +136,26 @@ const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader
     length_ms = COALESCE(excluded.length_ms, items.length_ms), first_seen = MIN(items.first_seen, excluded.first_seen),
     last_seen = MAX(items.last_seen, excluded.last_seen)`;
 
+type ItemsListener = (keys: string[]) => void;
+const itemsListeners = new Set<ItemsListener>();
+
+/** 재생 항목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 부를 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
+function onItemsChanged(fn: ItemsListener): () => void {
+  itemsListeners.add(fn);
+  return () => itemsListeners.delete(fn);
+}
+
+function announceItems(keys: string[]) {
+  if (!keys.length) return;
+  for (const fn of itemsListeners) {
+    try {
+      fn(keys);
+    } catch {
+      // 판정은 다음 기동의 훑기가 다시 한다
+    }
+  }
+}
+
 /**
  * 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다.
  * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기). 개인 기록도 그 사람의 설정으로 같이 거른다
@@ -165,6 +185,7 @@ function write({ plays: all = [], hours: allHours = [], items = [], personal = [
       });
     writePersonal(personal, personalHours);
   })();
+  announceItems([...new Set(items.map((i) => i.key))]);
 }
 
 // 음원 메타데이터를 받았을 때의 항목 행. 없으면 만들되(재생한 적이 없으니 처음, 마지막 재생 시각은 받은 때) 있으면 표시 값의 빈 열만 채운다
@@ -205,6 +226,7 @@ function putAudioMeta(item: ItemRecord, raw: Record<string, unknown>, source: st
     }
     db.prepare("UPDATE items SET raw = ?, raw_source = COALESCE(raw_source, ?), raw_at = COALESCE(raw_at, ?) WHERE key = ?").run(JSON.stringify(merged), source, at, item.key);
   })();
+  announceItems([item.key]);
 }
 
 /** 그 항목의 음원 메타데이터. 없으면 null */
@@ -331,5 +353,5 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
   }));
 }
 
-export { write, putAudioMeta, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent };
+export { write, putAudioMeta, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
 export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay };

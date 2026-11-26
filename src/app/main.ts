@@ -31,6 +31,7 @@ import { encodePool } from "../media/encode-pool.ts";
 import { Player } from "../player/player.ts";
 import { restoreSessions, restoreGuild } from "../player/session-restore.ts";
 import { closeLeftovers } from "../player/listening-recorder.ts";
+import { watchTrackInfo } from "../usecases/track-info.ts";
 import * as listeningSettings from "../usecases/listening-settings.ts";
 import * as ageGate from "../sources/age-gate.ts";
 import { adoptLingeringVoice } from "../player/voice-adopt.ts";
@@ -419,6 +420,8 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 청취 기록 정리: 지우다 만 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다, 그리고 개인 기록 설정이 바뀔 때마다
   listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
   listeningSettings.watchPersonal();
+  // 곡 정보: 쓰인 재생 항목을 판정하고, 판정이 필요한 항목을 한 바퀴 훑는다
+  watchTrackInfo();
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다
