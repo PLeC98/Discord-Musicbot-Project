@@ -33,6 +33,10 @@ const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|anim
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
 const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
+// 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
+const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
+// 제목 조각 하나가 영상 종류 표시뿐인 것("｜Official Music Video")
+const NOISE_SEGMENT = /^(?:official\s+)?(?:music\s+video|mv|m\/v|video|audio|lyric\s+video|visualizer)$/i;
 const BRACKET = /[[【(（]([^\]】)）]*)[\]】)）]/g;
 // 괄호 안이 버전 표기면 곡 제목에 남긴다(별칭이 아니다)
 const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|inst|acoustic|tv\s?size|remaster(?:ed)?|full|short|karaoke|off\s?vocal|nightcore)\b/i;
@@ -165,7 +169,7 @@ function variants(s: string): string[] {
 }
 
 /** "이름 (다른 표기)"에서 이름과 별칭을 가른다. 괄호 안이 쉼표로 나뉜 여러 이름이거나 CV 표시면 구성원이라 별칭이 아니다 */
-function nameAndAliases(text: string): { name: string; aliases: string[] } {
+function nameAndAliases(text: string, { scripts = true } = {}): { name: string; aliases: string[] } {
   const aliases: string[] = [];
   let name = String(text).replace(/\s*[(（]([^)）]+)[)）]/g, (whole, inner: string) => {
     if (/\bcv\b[.:]?/i.test(inner) || inner.split(/[,、]/).length >= 2) return " ";
@@ -173,6 +177,7 @@ function nameAndAliases(text: string): { name: string; aliases: string[] } {
     aliases.push(trim(inner));
     return " ";
   });
+  if (!scripts) return { name: trim(name), aliases: aliases.filter(Boolean) };
   // 한 이름을 두 표기로 이어 쓴 것("하나코 나나 HANAKO NANA", "Hearts2Hearts 하츠투하츠")
   const m = /^([가-힣぀-ヿ一-鿿][^a-z]*?)\s+([a-z][a-z0-9 .!*'&-]*)$/i.exec(trim(name)) ?? /^([a-z][a-z0-9 .!*'&-]*?)\s+([가-힣぀-ヿ一-鿿].*)$/i.exec(trim(name));
   if (m) {
@@ -225,7 +230,7 @@ const keptVersionOf = (title: string | null | undefined) => KEPT_VERSION.exec(St
 /** 합치는 키: 합치는 버전 표기(Live, Acoustic, Remaster, TV Size 등)는 떼고 따로 두는 버전 표기는 남긴다 */
 const mergeTitle = (s: string | null | undefined) => {
   const kept = keptVersionOf(s);
-  const base = stripVersion(s) || String(s ?? "");
+  const base = (stripVersion(s) || String(s ?? "")).replace(/^\d{1,2}\.\s+/, "");
   return kept && !KEPT_VERSION.test(base) ? `${base} ${kept}` : base;
 };
 
@@ -294,16 +299,18 @@ function bracketOf(whole: string, inner: string, at: number, cover: boolean, out
     return { text: " " };
   }
   if (NOISE_IN.test(inner)) return { text: " " };
+  // "(TVアニメ『작품』OPテーマソング)" 같은 작품 안내는 곡 제목이 아니다
+  if ((whole[0] === "(" || whole[0] === "（") && WORK_NOTE.test(inner)) return { text: " " };
   if (whole[0] === "[" || whole[0] === "【") return at === 0 && !/^\s*(?:mv|official)/i.test(inner) ? { text: " ", workTag: trim(inner) } : { text: " " };
   return { text: whole };
 }
 
-// "곡 | 채널 이름": 채널과 같은 조각은 뗀다(남는 조각이 있을 때)
+// "곡 | 채널 이름", "곡 | Official Music Video": 채널과 같은 조각, 영상 종류 표시뿐인 조각은 뗀다(남는 조각이 있을 때)
 function dropChannelSegments(t: string, channel: string | null): string {
   const segs = t.split(" | ").map(trim).filter(Boolean);
   if (segs.length < 2) return t;
   const ch = channelForms(channel);
-  const keep = segs.filter((seg) => !variants(seg).some((v) => ch.includes(v)));
+  const keep = segs.filter((seg) => !NOISE_SEGMENT.test(seg) && !variants(seg).some((v) => ch.includes(v)));
   return keep.length && keep.length < segs.length ? keep.join(" | ") : t;
 }
 
@@ -319,7 +326,8 @@ const shapeBy = (t: string): Split | null => {
 };
 // 「곡」이 있으면 그것이 곡이고(『』는 작품에 많이 쓴다), 바로 앞의 이름이 가수다. 앞에 아무것도 없으면 뒤의 첫 이름
 const shapeKagi = (t: string): Split | null => {
-  const m = /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
+  // 중국어 제목은 《곡》이고 「」는 영화 이름에 쓰는 일이 많아 《》를 먼저 본다
+  const m = /^(.*?)\s*《\s*(.+?)\s*》/.exec(t) ?? /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
   if (!m) return null;
   const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
   const after = trim(
@@ -369,6 +377,18 @@ const shapeDash = (t: string, c: ReadContext): Split | null => {
 };
 const SHAPES = [shapeMv, shapeBy, shapeKagi, shapeQuote, shapeSlash, shapeColon, shapeDash];
 
+// 제목 모양으로 나눈다. "가수 - 곡 / 영제"는 영제를 뗀 앞쪽을 다시 나눈다
+function splitOf(t: string, context: ReadContext): Split {
+  const first = (text: string, shapes: typeof SHAPES) => shapes.reduce<Split | null>((found, shape) => found ?? shape(text, context), null);
+  const split = first(t, SHAPES) ?? { artist: null, title: t, shape: "none" };
+  if (split.shape !== "slash" || split.artist || split.vocalSynth || !split.title) return split;
+  const inner = first(
+    split.title,
+    SHAPES.filter((shape) => shape !== shapeSlash && shape !== shapeMv),
+  );
+  return inner?.artist ? { ...split, artist: inner.artist, title: inner.title } : split;
+}
+
 // "곡 - 가수" 순서: 앞쪽이 채널과 다르고 뒤쪽이 채널과 같으면 뒤집는다
 function swapIfReversed(out: TitleRead, channel: string | null) {
   if (!out.artists.length || !out.title || out.shape !== "dash") return;
@@ -386,7 +406,7 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   const cleaned = cleanTitle(rawTitle, cover, out);
   const t = dropChannelSegments(cleaned.t, channel);
   const context: ReadContext = { raw: rawTitle, channel, cover, tags };
-  const split: Split = SHAPES.reduce<Split | null>((found, shape) => found ?? shape(t, context), null) ?? { artist: null, title: t, shape: "none" };
+  const split = splitOf(t, context);
   out.shape = split.shape;
   if (split.work) out.work = split.work;
   if (split.titleAlias) out.titleAliases.push(split.titleAlias);
@@ -396,7 +416,8 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   // 곡 제목: feat. 떼기, 괄호의 다른 표기는 별칭(버전 표기는 제목에 남긴다)
   const tf = splitFeat(split.title ?? "");
   out.featured.push(...tf.feat);
-  const tn = nameAndAliases(tf.main.replace(/^["“”'‘’]+|["“”'‘’]+$/g, ""));
+  // 곡 제목은 괄호 속 표기만 별칭으로 본다(문자 체계로 나누는 것은 사람 이름에만 맞다)
+  const tn = nameAndAliases(tf.main.replace(/^["“”'‘’]+|["“”'‘’]+$/g, ""), { scripts: false });
   out.title = trim(tn.name) || trim(tf.main) || null;
   out.titleAliases.push(...tn.aliases);
   if (split.artist) {

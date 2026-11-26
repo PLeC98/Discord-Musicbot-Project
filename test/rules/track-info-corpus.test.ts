@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { judgeTrack, type TrackInfo } from "../../src/rules/track-info.ts";
-import { nameForms, same } from "../../src/rules/track-title.ts";
+import { nameForms, norm, same, stripVersion } from "../../src/rules/track-title.ts";
 
 type Answer = { k: string; a: string[]; t: string[]; e: string; no?: string[]; w?: string; note?: string };
 type Item = { id: string; lengthMs: number; raw: Record<string, unknown>; answer: Answer; holdout: boolean };
@@ -18,10 +18,17 @@ const KNOWN: Record<string, string> = {
   TaePX9sKIcQ: "트랩 리믹스인데 리믹스라는 말이 설명란에만 있다(설명란의 리믹스 언급은 공식 영상에도 흔해 보지 않는다)",
   "VYkWj_D2-xA": "재즈 스탠더드 연습 영상. 제목의 Learn으로 강의(음악 아님)가 된다. 정답은 곡이나 모름",
   "tGzABA-cDBQ": "뮤직비디오 모음인데 제목에 모음 표시가 없다(채널 이름 K-Pop 2020뿐)",
+  "2jMdRxeZEkQ": "곡 제목이 '베토벤, 피아노 소나타 8번 비창 중 2악장'으로 같은 곡이지만 정답의 표기와 글자가 달라 정답으로 치지 못한다",
 };
 
 const EVIDENCE = { confirmed: "c", candidate: "p", none: "n" } as const;
 const named = (name: string, list: string[]) => list.some((x) => same(nameForms(name), nameForms(x)));
+// 곡 제목이 맞는지: 버전 표기를 뗀 두 제목 중 하나가 다른 쪽을 포함하는지 본다
+const titled = (title: string | null, answer: string) => {
+  const a = norm(stripVersion(title));
+  const b = norm(stripVersion(answer));
+  return Boolean(a && b && (a.includes(b) || b.includes(a)));
+};
 
 /** 정답과 어긋난 점들. 맞으면 빈 배열 */
 function problemsOf(info: TrackInfo, answer: Answer): string[] {
@@ -32,6 +39,7 @@ function problemsOf(info: TrackInfo, answer: Answer): string[] {
     if (answer.a.length && !info.artists.some((n) => named(n, answer.a))) out.push(`가수 ${info.artists.join(", ")}(정답 ${answer.a.join(" | ")})`);
     const wrong = info.artists.filter((n) => named(n, answer.no ?? []));
     if (wrong.length) out.push(`틀린 가수 ${wrong.join(", ")}`);
+    if (answer.t.length && !answer.t.some((t) => titled(info.title, t))) out.push(`곡 ${info.title ?? "없음"}(정답 ${answer.t.join(" | ")})`);
   }
   return out;
 }

@@ -86,3 +86,16 @@ test("모음과 곡이 아닌 영상: 순위, 작업용, 긴 영상은 곡 카�
   const beat = judgeTrack(input({ raw: { v: 1, title: "[FREE] Indie Type Beat", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 160_000 }));
   assert.equal(beat.kind, "not-music");
 });
+
+test("곡 카드의 곡이 영상 제목에 있으면 제목의 단어(Learn, Best) 때문에 모음이나 강의로 보지 않는다", () => {
+  const card = [{ title: "Learn to Fly", subtitle: "Foo Fighters", secondary: "", kind: "song" }];
+  const mv = judgeTrack(input({ raw: { v: 2, title: "Foo Fighters - Learn To Fly (Official HD Video)", channel: "foofightersVEVO", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 240_000 }));
+  assert.deepEqual([mv.kind, mv.evidence, mv.artists], ["song", "confirmed", ["Foo Fighters"]]);
+});
+
+test("이름 합치기: 라틴 글자의 악센트는 떼고, 가나의 탁점과 한글은 그대로 둔다", () => {
+  assert.equal(nameKey("Für Elise"), nameKey("Fur Elise"));
+  assert.equal(nameKey("Beyoncé"), "beyonce");
+  assert.notEqual(nameKey("がっこう"), nameKey("かっこう"));
+  assert.equal(nameKey("나연"), "나연");
+});
