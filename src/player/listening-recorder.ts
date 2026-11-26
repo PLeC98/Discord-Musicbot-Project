@@ -100,8 +100,26 @@ const kindOf = (track: QueuedTrack): PlayKind => {
   return track.isLive ? "live" : "track";
 };
 
-// 재생 항목 행. 표시 값은 곡 객체에 있는 것(출처가 준 것)
-const itemOf = (track: QueuedTrack, key: string, at: number): ItemRecord => ({ key, platform: track.platform, title: track.title || null, uploader: track.artist ?? null, uploaderId: null, thumbnail: track.thumbnail ?? null, lengthMs: track.duration ? Math.round(Number(track.duration) * 1000) : null, kind: kindOf(track), seenAt: at });
+// 항목 키가 가리키는 플랫폼
+const KEY_PLATFORMS: Record<string, string> = { yt: "youtube", sc: "soundcloud", dl: "direct" };
+
+// 재생 항목 행. 플랫폼은 항목 키에서 정한다. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름은
+// 요청한 쪽의 것이라 항목의 제목과 올린 사람으로 쓰지 않는다(요청 메타데이터에 남고, 항목의 이름은 그 영상을 추출할 때 채운다)
+function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
+  const platform = KEY_PLATFORMS[key.slice(0, key.indexOf(":"))] ?? track.platform;
+  const own = platform === track.platform;
+  return {
+    key,
+    platform,
+    title: own ? track.title || null : null,
+    uploader: own ? (track.artist ?? null) : null,
+    uploaderId: null,
+    thumbnail: own ? (track.thumbnail ?? null) : null,
+    lengthMs: own && track.duration ? Math.round(Number(track.duration) * 1000) : null,
+    kind: kindOf(track),
+    seenAt: at,
+  };
+}
 
 const blankListeners = (): Listeners => ({ start: 0, end: 0, over30s: 0, max: 0, joins: 0, leaves: 0, undetermined: 0 });
 const addedViaOf = (track: QueuedTrack) => track.addedVia ?? (track.autoplay ? "autoplay" : null);

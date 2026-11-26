@@ -55,10 +55,30 @@ const hourOf = (at: number) => Math.floor(at / HOUR_MS) * HOUR_MS;
 const COUNTED_MS = 30_000;
 
 export { endKindOf, hourOf, HOUR_MS, COUNTED_MS };
-/** 요청 메타데이터: 곡을 넣을 때 요청한 쪽(스포티파이 곡, 자동재생 후보)이 준 메타데이터(곡 객체의 requestMeta). 청취 기록이 재생에 남긴다. 출처마다 한 필드 */
-type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null }; autoplay?: Record<string, unknown> };
+/**
+ * 요청 메타데이터: 곡을 넣을 때 요청한 쪽(Spotify 곡, 자동재생 후보)이 준 메타데이터(곡 객체의 requestMeta). 청취 기록이 재생 행에 남긴다. 출처마다 필드를 하나 둔다.
+ * 출처가 준 곡 이름은 요청마다 다를 수 있어 재생 항목이 아니라 여기에 둔다. spotify의 title, artists, album은 없을 수 있다
+ */
+type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null }; autoplay?: Record<string, unknown> };
 
 /** 그 사람의 개인 기록 상태. on: 켜짐, paused: 사용 중지이고 지난 기록이 있다, off: 꺼짐(켠 적이 없거나 기록을 삭제했다) */
 type PersonalState = { kind: "on" } | { kind: "paused" } | { kind: "off" };
 
+/** 요청한 쪽이 준 곡 이름(Spotify 링크, 자동재생 후보). 재생 항목에 이름이 아직 없을 때 대신 보여 준다 */
+function requestNames(extra: { request?: RequestMeta }): { title: string | null; artist: string | null } {
+  const spotify = extra.request?.spotify;
+  if (spotify?.title) return { title: spotify.title, artist: spotify.artists?.join(", ") || null };
+  const autoplay = extra.request?.autoplay;
+  const title = typeof autoplay?.title === "string" && autoplay.title ? autoplay.title : null;
+  return { title, artist: title && typeof autoplay?.artist === "string" && autoplay.artist ? autoplay.artist : null };
+}
+
+/** 재생 항목의 이름(title, uploader). 항목에 이름이 없으면 요청한 쪽이 준 이름을 쓴다 */
+function withNames<T extends { extra: { request?: RequestMeta } }>(row: T, title: string | null, uploader: string | null): T & { title: string | null; uploader: string | null } {
+  if (title) return { ...row, title, uploader };
+  const names = requestNames(row.extra);
+  return { ...row, title: names.title, uploader: uploader ?? names.artist };
+}
+
+export { requestNames, withNames };
 export type { EndKind, PlayKind, RequestMeta, PersonalState };

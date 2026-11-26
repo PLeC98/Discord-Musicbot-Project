@@ -510,6 +510,28 @@ test("서버 기록이 꺼져 있던 재생을 켠 뒤 이어 틀면 지금부�
   assert.equal(r.mine("u1")[0]?.heardMs, 40_000);
 });
 
+test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청한 쪽의 이름과 길이는 쓰지 않는다", () => {
+  const r = rig();
+  const res = resourceOf();
+  const spotify = { id: "sp2", releaseDate: null, title: "Spotify 곡", artists: ["Spotify 가수"], album: null };
+  r.recorder.handed({ track: trackOf("sssssssssss", { platform: "spotify", title: "Spotify 곡", artist: "Spotify 가수", thumbnail: "https://i.scdn.co/x", duration: 180, requestMeta: { spotify } }), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(1000);
+  res.playbackDuration = 1000;
+  r.recorder.end("idle");
+  const item = r.last()?.items?.find((i) => i.key === "yt:sssssssssss");
+  assert.deepEqual([item?.platform, item?.title, item?.uploader, item?.thumbnail, item?.lengthMs], ["youtube", null, null, null, null]);
+  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { spotify });
+
+  const own = rig();
+  const res2 = resourceOf();
+  own.recorder.handed({ track: trackOf("ttttttttttt", { artist: "채널" }), startOffsetMs: 0, resource: res2, lengthMs: null }, { continued: false });
+  own.pass(1000);
+  res2.playbackDuration = 1000;
+  own.recorder.end("idle");
+  const mine = own.last()?.items?.[0];
+  assert.deepEqual([mine?.platform, mine?.title, mine?.uploader, mine?.lengthMs], ["youtube", "곡 ttttttttttt", "채널", 200_000], "같은 플랫폼이면 곡 객체의 이름을 쓴다");
+});
+
 test("곡을 넣을 때 출처가 준 요청 메타데이터(requestMeta)는 재생의 extra.request로 남긴다", () => {
   const r = rig();
   const res = resourceOf();

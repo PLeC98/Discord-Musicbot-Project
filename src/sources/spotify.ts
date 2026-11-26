@@ -119,19 +119,23 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
     thumbnail: pickImageUrl(album?.images),
     platform: "spotify",
     id: t.id,
-    requestMeta: spotifyMeta(t.id, album?.release_date),
+    requestMeta: apiMeta(t, album),
   };
 }
 
-// 청취 기록에 남길 곡 id와 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도)
-const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined): RequestMeta => ({ spotify: { id: id ?? null, releaseDate: releaseDate || null } });
+// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도), Spotify가 준 곡 이름
+const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined, names: { title: string; artists: string[]; album: string | null }): RequestMeta => ({
+  spotify: { id: id ?? null, releaseDate: releaseDate || null, title: names.title, artists: names.artists, album: names.album },
+});
+const apiMeta = (t: ApiTrack, album: { name?: string; release_date?: string } | undefined) => spotifyMeta(t.id, album?.release_date, { title: t.name ?? "", artists: (t.artists || []).flatMap((a) => (a.name ? [a.name] : [])), album: album?.name || null });
+const gqlMeta = (id: string, d: GqlTrack) => spotifyMeta(id, gqlDate(d.albumOfTrack?.date), { title: d.name ?? "", artists: artistNames(d), album: d.albumOfTrack?.name || null });
 const gqlDate = (date: GqlDate | undefined) => date?.isoString?.slice(0, 10) ?? (date?.year ? String(date.year) : null);
 
 // 가수 이름들. 없으면 비워 둔다(표시 문구는 그릴 때)
 function artistsOf(d: GqlTrack) {
-  const names = (d.artists?.items || []).map((a) => a.profile?.name).filter(Boolean);
-  return names.join(", ") || undefined;
+  return artistNames(d).join(", ") || undefined;
 }
+const artistNames = (d: GqlTrack) => (d.artists?.items || []).flatMap((a) => (a.profile?.name ? [a.profile.name] : []));
 
 // GraphQL 곡 data(playlist item.itemV2.data / artist topTracks item.track) → SpotifyTrack.
 function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
@@ -150,7 +154,7 @@ function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
     thumbnail: pickImageUrl(d.albumOfTrack?.coverArt?.sources),
     platform: "spotify",
     id,
-    requestMeta: spotifyMeta(id, gqlDate(d.albumOfTrack?.date)),
+    requestMeta: gqlMeta(id, d),
   };
 }
 

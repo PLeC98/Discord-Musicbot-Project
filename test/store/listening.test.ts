@@ -85,6 +85,31 @@ test("최근 재생은 최근에 시작한 것부터, 재생마다 소리를 낸
   );
 });
 
+test("재생 항목에 이름이 없으면 요청한 쪽이 준 이름(Spotify, 자동재생 후보)을 보여 준다", () => {
+  const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수 A", "가수 B"], album: null };
+  listening.write({
+    items: [itemOf({ key: "yt:nnn", title: null, uploader: null }), itemOf({ key: "yt:ooo", title: null, uploader: null })],
+    plays: [playOf({ id: "pn", guildId: "gn", itemKey: "yt:nnn", extra: { request: { spotify } } }), playOf({ id: "po", guildId: "gn", itemKey: "yt:ooo", startedAt: 11 * HOUR, recordedFrom: 11 * HOUR, extra: { request: { autoplay: { title: "후보 곡", artist: "후보 가수" } } } })],
+  });
+  const rows = listening.recent("gn");
+  assert.deepEqual(
+    rows.map((r) => [r.title, r.uploader]),
+    [
+      ["후보 곡", "후보 가수"],
+      ["Spotify 곡", "가수 A, 가수 B"],
+    ],
+  );
+  listening.write({ items: [itemOf({ key: "yt:nnn", title: "영상 제목", uploader: "올린 채널" })] });
+  assert.deepEqual(
+    listening.recent("gn").map((r) => [r.title, r.uploader]),
+    [
+      ["후보 곡", "후보 가수"],
+      ["영상 제목", "올린 채널"],
+    ],
+    "항목의 이름이 생기면 항목의 이름을 쓴다",
+  );
+});
+
 test("열린 재생을 찾아 마지막으로 쓴 값으로 닫는다", () => {
   listening.write({ plays: [playOf({ id: "open", startedAt: 20 * HOUR, recordedFrom: 20 * HOUR })] });
   assert.ok(listening.openPlays().some((p) => p.id === "open"));

@@ -4,13 +4,13 @@
 import { listeningDb } from "./listening-db.ts";
 import { mayKeep } from "./listening-guilds.ts";
 import { writePersonal, type PersonalRecord, type PersonalHourRecord } from "./listening-personal.ts";
-import type { EndKind, PlayKind } from "../rules/listening.ts";
+import { withNames, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
 type Span = [number, number];
 
 /** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 요청 메타데이터(player/track의 requestMeta) */
-type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: Record<string, unknown> };
+type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: RequestMeta };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
 
@@ -324,9 +324,7 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
     .all(guildId, before, before, limit) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
   const channels = db.prepare("SELECT DISTINCT channel_id, channel_public FROM play_hours WHERE play_id = ?");
   return rows.map((r) => ({
-    ...playOf(r),
-    title: r.i_title,
-    uploader: r.i_uploader,
+    ...withNames(playOf(r), r.i_title, r.i_uploader),
     thumbnail: r.i_thumbnail,
     platform: r.i_platform,
     channels: (channels.all(r.id) as Array<{ channel_id: string; channel_public: number }>).map((c) => ({ id: c.channel_id, public: c.channel_public === 1 })),
