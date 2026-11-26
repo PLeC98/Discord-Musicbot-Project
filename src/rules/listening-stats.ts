@@ -126,7 +126,7 @@ function completed(play: Pick<StatPlay, "kind" | "lengthMs" | "heard" | "skipped
  */
 const heardThrough = (play: StatPlay, done = completed(play)) => done === true && play.playedMs > 0 && play.heardMs >= COMPLETE_SHARE * play.playedMs;
 
-/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다. through: 이미 판정한 끝까지 들음 */
+/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 그 재생이 흐르는 내내 들었으면(30초가 안 되는 짧은 재생) 한 번이다. through: 끝까지 들었는지 이미 판정한 값 */
 function counted(play: StatPlay, personal: boolean, through = heardThrough(play)): boolean {
   if (play.heardMs > COUNTED_MS || through) return true;
   return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
@@ -217,7 +217,7 @@ type Acc = {
   sources: Map<string, Share>;
   kinds: Map<string, Share>;
   weekHours: number[];
-  /** 항목마다의 목록 키(같은 항목을 여러 번 재생해도 이름 정규화는 한 번). 방송은 재생마다 정한다 */
+  /** 항목별 목록 키(같은 항목을 여러 번 재생해도 이름 정규화는 한 번). 방송은 재생마다 정한다 */
   groups: Map<StatItem | string, Groups>;
   days: Set<number>;
   plays: number;

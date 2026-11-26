@@ -64,7 +64,7 @@ test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣
   );
 });
 
-test("아무도 듣지 않고 끝까지 흐른 재생은 세지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
+test("아무도 듣지 않는 채로 끝까지 재생된 곡은 세지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
   const s = run([play("alone", { heardMs: 0 }), play("short", { lengthMs: 25_000, playedMs: 25_000, heardMs: 10_000, heard: [[0, 25_000]] })], [hour("alone", { heardMs: 0 }), hour("short", { heardMs: 10_000 })], [item("yt:alone"), item("yt:short")]);
   assert.equal(s.summary.plays, 0, "짧은 곡도 재생 시간의 90% 이상을 누군가 들어야 끝까지 들은 것");
 });

@@ -62,9 +62,9 @@ function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem>
   return out;
 }
 
-// 기간에 든 재생과 재생 시간 행. 기간 안에 시작한 재생과, 기간 전에 시작해 기간 안에 시간 행이 있는 재생(긴 방송).
+// 기간에 포함된 재생과 재생 시간 행. 기간 안에 시작한 재생과, 기간 전에 시작해 기간 안에 시간 행이 있는 재생(긴 방송).
 // 시간 행은 기간이 시작하는 정시부터 읽고, 기간 전에 시작한 재생은 그 앞의 행도 읽는다(채널을 거르는 데 재생의 모든 행이 필요하다).
-// 기간 밖의 행은 집계가 세지 않는다. own: 누구의 행인지 거르는 조건(서버는 guild_id, 사람은 user_id와 서버 필터)
+// 기간 밖의 행은 집계에서 세지 않는다. own: 누구의 행인지 거르는 조건(서버는 guild_id, 사용자는 user_id와 서버 필터)
 function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: string; id: string; own: string }, params: Record<string, unknown> & { from: number | null }, hourColumns: string) {
   const { plays: P, hours: H, id, own } = tables;
   if (params.from === null) {

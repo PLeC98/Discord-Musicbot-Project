@@ -43,7 +43,7 @@ async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   }
 }
 
-/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 꺼짐(켠 적이 없거나 삭제했다)이면 빈 통계이고 recording이 거짓(/privacy와 같은 상태) */
+/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 꺼짐(켠 적이 없거나 삭제한 경우)이면 빈 통계이고 recording이 false(/privacy와 같은 상태) */
 async function userStats(userId: string, period: Period, guildId: string | null = null, now = Date.now()): Promise<StatsResult> {
   const timeZone = userTimeZone(userId);
   const from = periodStart(period, now, clockOf(timeZone));

@@ -147,5 +147,5 @@ test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버
   userSettings.setListening("u1", { on: false, deletedAt: START + 1 });
   const deleted = await userStats("u1", "all", null, NOW);
   assert.ok(deleted.ok);
-  assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제를 기다리는 동안에도 세지 않고, /privacy처럼 꺼짐이다");
+  assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제 대기 중에도 세지 않고, /privacy처럼 꺼짐 상태다");
 });

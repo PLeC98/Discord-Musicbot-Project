@@ -41,7 +41,7 @@ function schedule(delayMs = 0) {
   }
 }
 
-// 이번 틱에 판정할 항목(BATCH개까지). 기다리는 항목이 없으면 훑기에서 찾은 것을 먼저 기다리는 항목에 넣는다
+// 이번 틱에 판정할 항목(BATCH개까지). 대기 중인 항목이 없으면 훑기에서 찾은 것을 먼저 대기 목록에 넣는다
 function next(): string[] {
   if (!pending.size && scan !== null) {
     const found = staleKeys(scan, SCAN);

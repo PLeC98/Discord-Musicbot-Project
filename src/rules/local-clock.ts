@@ -26,7 +26,7 @@ function offsetAt(ms: number, format: Intl.DateTimeFormat): number {
 /** 시간대 하나의 시계. 결과 하나를 계산하는 동안 계속 쓴다(UTC 오프셋을 기억해 둔다) */
 function clockOf(timeZone: string) {
   const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
-  // UTC 하루마다의 오프셋. 그날 안에서 바뀌면 null(시간마다 묻는다)
+  // UTC 날짜별 오프셋. 그날 중에 바뀌면 null(시간마다 묻는다)
   const days = new Map<number, number | null>();
   const hours = new Map<number, number>();
   const offset = (ms: number) => {
