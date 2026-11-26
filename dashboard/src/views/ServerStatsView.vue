@@ -6,6 +6,8 @@
       >
     </Teleport>
 
+    <StatsBoard scope="guild" :guild-id="guildId" :guild-name="guildName" class="mb-(--gap-in)" />
+
     <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
 
     <!-- 서버가 없거나 멤버가 아니면 다시 해도 같다: 서버 목록으로. 그 밖은 다시 시도 -->
@@ -36,10 +38,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import BaseCard from "../components/BaseCard.vue";
+import StatsBoard from "../components/StatsBoard.vue";
+import { useGuildsStore } from "../stores/guilds.ts";
 import BaseButton from "../components/BaseButton.vue";
 import PageError from "../components/PageError.vue";
 import Icon from "../components/BaseIcon.vue";
@@ -56,6 +60,8 @@ const T = text.serverStats;
 const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
+const guilds = useGuildsStore();
+const guildName = computed(() => guilds.guilds.find((g) => g.id === guildId)?.name ?? null);
 
 const loading = ref(true);
 const loadError = ref<string | null>(null);

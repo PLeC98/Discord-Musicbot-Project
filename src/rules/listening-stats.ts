@@ -154,7 +154,7 @@ function groupsOf(play: StatPlay, item: StatItem | undefined): Groups {
   return { song: `item:${play.itemKey}`, artists: [], channel: `channel:${uploaderKeyOf(item)}` };
 }
 
-/** 목록의 한 줄을 세는 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다(곡과 방송) */
+/** 목록 한 줄의 집계 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다 */
 type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number };
 
 // 목록의 줄을 찾거나 만든다
@@ -251,9 +251,9 @@ function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: 
   const rows: Tally[] = [];
   if (g.broadcast) rows.push(tallyOf(acc.lists.broadcasts, g.broadcast, itemEntry(g.broadcast, item, play), true));
   if (g.song) rows.push(tallyOf(acc.lists.songs, g.song, itemEntry(g.song, item, play), true));
-  for (const [key, name] of g.artists) rows.push(tallyOf(acc.lists.artists, key, () => ({ key, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
+  for (const [key, name] of g.artists) rows.push(tallyOf(acc.lists.artists, key, () => ({ key, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true }), true));
   const channel = g.channel;
-  if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false })));
+  if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false }), true));
   if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play), true));
   return rows;
 }

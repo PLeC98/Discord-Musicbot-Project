@@ -1,5 +1,7 @@
 <template>
   <div class="md:pt-(--gap-out)">
+    <StatsBoard scope="me" class="mb-(--gap-in)" />
+
     <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
 
     <PageError v-else-if="loadError" icon="cloud_off" :text="loadError" class="min-h-96">
@@ -31,6 +33,7 @@
 import { onMounted, ref } from "vue";
 import axios from "axios";
 import BaseCard from "../components/BaseCard.vue";
+import StatsBoard from "../components/StatsBoard.vue";
 import BaseButton from "../components/BaseButton.vue";
 import PageError from "../components/PageError.vue";
 import Icon from "../components/BaseIcon.vue";
