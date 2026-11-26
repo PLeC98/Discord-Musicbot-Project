@@ -6,6 +6,7 @@
 import { listeningDb } from "./listening-db.ts";
 import type { Db } from "./sqlite.ts";
 import * as audioCache from "./audio-cache.ts";
+import { purgeNameEdits } from "./track-edits.ts";
 
 /** timeZone: 서버 통계의 시간대(IANA 이름). 정하지 않았으면 null */
 type GuildState = {
@@ -121,15 +122,15 @@ function cachedAudio(key: string): boolean {
   }
 }
 
-// 정리의 지금 단계: 규칙에 어긋난 재생 지우기, 쓰이지 않는 항목 훑기(after: 마지막으로 훑은 위치, 키 순서), 빈 공간 반환. 다 끝나면 처음으로 돌아간다
-let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "vacuum" } = { kind: "plays" };
+// 정리의 지금 단계: 규칙에 어긋난 재생 지우기, 쓰이지 않는 항목 훑기(after: 마지막으로 훑은 위치, 키 순서), 쓰이지 않는 이름에 건 수정 지우기, 빈 공간 반환. 다 끝나면 처음으로 돌아간다
+let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "edits" } | { kind: "vacuum" } = { kind: "plays" };
 
 /** 정리 한 단계에서 파일에 반환할 빈 페이지 수(4KB 페이지). 한 번에 다 반환하면 수십 ms 걸린다 */
 const VACUUM_PAGES = 256;
 
 /**
  * 정리 한 단계. 차례로 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고,
- * 재생 항목을 limit개씩 훑어 재생에도 개인 기록에도 쓰이지 않는 것과 그 곡 정보를 지우고, 생긴 빈 공간을 나눠서 파일에 반환한다.
+ * 재생 항목을 limit개씩 훑어 재생에도 개인 기록에도 쓰이지 않는 것과 그 곡 정보, 수정을 지우고, 쓰이지 않는 이름에 건 수정을 지우고, 생긴 빈 공간을 나눠서 파일에 반환한다.
  * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
  * 봇 스레드가 오래 막히지 않게 한 단계의 작업량을 제한한다. removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
@@ -162,11 +163,16 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
           db.prepare(`DELETE FROM items WHERE key IN (${marks})`).run(...gone);
           db.prepare(`DELETE FROM track_info WHERE target IN (${marks})`).run(...gone);
           db.prepare(`DELETE FROM name_links WHERE target IN (${marks})`).run(...gone);
+          db.prepare(`DELETE FROM track_edits WHERE target IN (${marks})`).run(...gone);
         })();
       }
       return { removed: gone.length, done: false };
     }
+    stage = { kind: "edits" };
+  }
+  if (stage.kind === "edits") {
     stage = { kind: "vacuum" };
+    return { removed: purgeNameEdits(), done: false };
   }
   if ((db.pragma("freelist_count", { simple: true }) as number) === 0) {
     stage = { kind: "plays" };

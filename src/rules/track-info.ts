@@ -9,7 +9,7 @@ import { NameGroups, type NameLink } from "./name-groups.ts";
 import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 3;
+const RULE_VERSION = 4;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -19,7 +19,7 @@ type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | 
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
 type Evidence = "confirmed" | "candidate" | "none";
 /** 가수를 확인한 근거 */
-type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist";
+type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "edit";
 
 /**
  * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 묶음을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
@@ -58,7 +58,15 @@ const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () 
  * 판정의 재료. raw: 음원 메타데이터, rawSource: 그것을 받은 곳, requests: 이 항목을 재생한 요청의 메타데이터(최근 것부터),
  * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 올린 사람(음원 메타데이터가 없는 항목도 있다)
  */
-type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null };
+type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null };
+
+/** 사람이 고친 칸(없는 칸은 판정 결과 그대로). 판정 결과를 덮어쓴다 */
+type TrackEditFields = { kind?: Exclude<TrackKind, "broadcast">; artists?: string[]; title?: string | null; work?: string | null };
+/**
+ * 대상 하나에 걸린 사람의 수정. set: 고친 칸, confirm: 후보를 맞다고 확인할 때 본 가수와 곡 제목(판정 결과가 그대로일 때만 확인된 것으로 바꾼다).
+ * 둘 다 있으면 고친 칸이 앞선다
+ */
+type TrackEdit = { set?: TrackEditFields; confirm?: { artists: string[]; title: string } };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
@@ -454,9 +462,33 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     info = stage(c);
     if (info) break;
   }
-  info = splitKnownPairs(withKnown(c, info ?? unconfirmed(c), ctx), ctx);
-  const workKey = info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null;
-  return { ...info, workKey, links: linksOf(c, info) };
+  info = withConfirm(c, splitKnownPairs(withKnown(c, info ?? unconfirmed(c), ctx), ctx));
+  return { ...info, workKey: workKeyOf(info), links: linksOf(c, info) };
+}
+
+const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);
+const sameNames = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((name, i) => nameKey(name) === nameKey(b[i] as string));
+
+// 사람이 후보를 맞다고 확인했다: 그때 본 가수와 곡 제목이 지금 판정 결과와 같으면 확인된 것으로 바꾼다(달라졌으면 다시 봐야 하므로 후보로 둔다)
+function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
+  const seen = c.r.input.edit?.confirm;
+  if (!seen || info.evidence !== "candidate" || !info.title || nameKey(info.title) !== nameKey(seen.title) || !sameNames(info.artists, seen.artists)) return info;
+  return confirmed(c.base, { kind: info.kind, artists: info.artists, title: info.title, source: "edit", extra: { work: info.work, original: info.original } });
+}
+
+// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(제목을 잘못 읽은 것일 수 있다) 올린 사람 짝만 남긴다
+function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
+  const set = input.edit?.set;
+  if (!set) return info;
+  const kind = set.kind ?? info.kind;
+  const artists = set.artists ? [...new Set(set.artists.map(trim).filter(Boolean))] : info.artists;
+  const title = set.title === undefined ? info.title : set.title ? trim(set.title) : null;
+  const work = set.work === undefined ? info.work : set.work ? trim(set.work) : null;
+  const evidence = artists.length ? "confirmed" : "none";
+  const raw = input.raw ?? {};
+  const links = evidence === "confirmed" ? uploaderLinks(input.key, artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId)) : [];
+  const next = { ...info, kind, artists, featured: set.artists ? [] : info.featured, title, work, version: keptVersionOf(title), evidence, evidenceSource: "edit", songKey: songKeyOf(kind, artists, title) } satisfies TrackInfo;
+  return { ...next, workKey: workKeyOf(next), links };
 }
 
 // 이미 확인된 곡과 대조: 후보의 가수와 곡이 별칭까지 포함해 확인된 곡과 같고 길이가 비슷하면 그 곡이다.
@@ -545,8 +577,8 @@ function uploaderLinks(target: string, artists: readonly string[], channel: stri
   return out;
 }
 
-// 곡 제목 짝의 한쪽: 함께 부른 가수 모두와 곡 제목(이름 묶음이 가수를 대표 키로 바꿔 글자 순으로 정렬한다)
-const songNode = (artists: readonly string[], title: string) => `${artists.map(nameKey).join("|")}\u0000${nameKey(mergeTitle(title))}`;
+// 곡 제목 짝의 한쪽: 함께 부른 가수 모두(키를 글자 순으로)와 곡 제목. 같은 짝은 어느 영상이 남겨도 같은 문자열이다(끊을 때 그 문자열로 찾는다)
+const songNode = (artists: readonly string[], title: string) => `${[...new Set(artists.map(nameKey))].sort().join("|")}\u0000${nameKey(mergeTitle(title))}`;
 
 // 판정 하나가 남기는 이름 짝. 자기 근거로 확인된 곡만 남긴다(커버, 파생의 원곡 정보와 이미 확인된 곡과 대조해 확인한 것은 빼고)
 function linksOf(c: Ctx, info: TrackInfo): NameLink[] {
@@ -593,8 +625,12 @@ function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
   return out;
 }
 
-/** 재생 항목 하나의 곡 정보 */
+/** 재생 항목 하나의 곡 정보. 사람의 수정이 있으면 판정 결과를 덮어쓴다 */
 function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): TrackInfo {
+  return withEdit(input, judgeOf(input, ctx));
+}
+
+function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   const base = blankOf(input.key);
   if (input.kind === "live" || input.kind === "radio") return { ...base, kind: "broadcast" };
   const named = namedOf(input);
@@ -609,4 +645,4 @@ function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): Track
 }
 
 export { judgeTrack, nameKey, RULE_VERSION, EMPTY_CONTEXT };
-export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext };
+export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields };

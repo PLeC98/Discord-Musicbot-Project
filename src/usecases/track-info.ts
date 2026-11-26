@@ -126,7 +126,17 @@ function watchTrackInfo(): () => void {
   };
 }
 
+/**
+ * 사람이 곡 정보를 고친 뒤: 고친 대상을 바로 다시 판정하고, 색인을 낡았다고 표시한다(이름 짝을 잇거나 끊었으면 색인을 다시 만들며 맞지 않게 된 항목을 다시 판정한다)
+ */
+function judgeEdited(targets: readonly string[]) {
+  for (const key of targets) pending.add(key);
+  dirty = true;
+  if (building) building.changed = true;
+  schedule();
+}
+
 /** 지금 판정을 기다리는 일이 없는지(테스트용) */
 const _idle = () => timer === null && pending.size === 0 && scan === null && !dirty;
 
-export { watchTrackInfo, _idle };
+export { watchTrackInfo, judgeEdited, _idle };

@@ -6,9 +6,9 @@ import { nameKey, mergeTitle } from "./track-title.ts";
 
 /**
  * 이름 짝 하나. kind: artist는 가수끼리(b가 "up:"로 시작하면 올린 사람 채널), song은 같은 가수의 곡 제목끼리("가수 키|가수 키\0곡 키", 가수는 함께 부른 사람 모두).
- * source: 짝을 만든 근거(title 제목의 괄호, card 카드와 제목, channel 채널 이름의 두 표기, uploader 같은 채널), target: 짝을 남긴 재생 항목
+ * source: 짝을 만든 근거(title 제목의 괄호, card 카드와 제목, channel 채널 이름의 두 표기, uploader 같은 채널, edit 사람이 이은 것), target: 짝을 남긴 재생 항목(사람이 이은 것은 "edit:수정 번호")
  */
-type NameLink = { kind: "artist" | "song"; a: string; b: string; aName: string | null; bName: string | null; source: "title" | "card" | "channel" | "uploader"; target: string };
+type NameLink = { kind: "artist" | "song"; a: string; b: string; aName: string | null; bName: string | null; source: "title" | "card" | "channel" | "uploader" | "edit"; target: string };
 
 // 라틴 글자가 아닌 표기(원문 표기)가 있으면 그것을 표시한다
 const NON_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u;

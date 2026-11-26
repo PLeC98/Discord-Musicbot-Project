@@ -105,8 +105,9 @@ function createTrackInfoTable(db: Db) {
     CREATE INDEX IF NOT EXISTS idx_track_info_song ON track_info(song_key);
 
     -- 이름 짝: 같은 가수, 같은 곡의 다른 표기. 곡 정보 판정이 재생 항목(target)마다 남기고, 다시 판정하면 그 항목의 짝을 바꿔 쓴다.
-    -- kind: artist(a, b가 가수 이름 키. b가 up:으로 시작하면 올린 사람 채널), song(가수 키와 곡 제목 키). a_name, b_name: 보일 이름.
-    -- source: 짝을 만든 근거(title, card, channel, uploader). 통계와 이미 확인된 곡과의 대조가 짝으로 같은 이름을 묶는다
+    -- kind: artist(a, b가 가수 이름 키. b가 up:으로 시작하면 올린 사람 채널), song(가수 키와 곡 제목 키). a_name, b_name: 표시 이름.
+    -- source: 짝을 만든 근거(title, card, channel, uploader). 통계나 이미 확인된 곡과의 대조에서는 이 짝으로 같은 이름을 묶는다.
+    -- 사람이 이은 짝과 끊은 짝은 여기가 아니라 track_edits에 있다(판정이 이 표를 다시 쓴다)
     CREATE TABLE IF NOT EXISTS name_links (
       target  TEXT NOT NULL,
       kind    TEXT NOT NULL,
@@ -117,6 +118,26 @@ function createTrackInfoTable(db: Db) {
       source  TEXT NOT NULL,
       PRIMARY KEY (target, kind, a_key, b_key)
     );
+
+    -- 곡 정보의 수정: 사람이 고친 것 하나씩. 되돌리면 undone_at, undone_by를 적고 행은 남긴다(수정 내역).
+    -- op: set(항목의 칸을 고침, value는 고친 칸의 JSON), confirm(후보 확인, value는 그때 본 가수와 곡 제목), link(같은 이름으로 이음), cut(자동 짝을 끊음).
+    -- target: set, confirm의 대상(곡 정보의 target). kind, a_key, b_key, a_name, b_name: link, cut의 짝(이름 짝 표와 같은 모양). by: 고친 사람
+    CREATE TABLE IF NOT EXISTS track_edits (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      op         TEXT    NOT NULL,
+      target     TEXT,
+      kind       TEXT,
+      a_key      TEXT,
+      b_key      TEXT,
+      a_name     TEXT,
+      b_name     TEXT,
+      value      TEXT,
+      by         TEXT    NOT NULL,
+      at         INTEGER NOT NULL,
+      undone_at  INTEGER,
+      undone_by  TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_track_edits_target ON track_edits(target);
   `);
 }
 

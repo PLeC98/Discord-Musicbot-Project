@@ -5,6 +5,8 @@ import { listeningDb } from "./listening-db.ts";
 import { RULE_VERSION, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
 import type { PlayKind, RequestMeta } from "../rules/listening.ts";
 import type { NameLink } from "../rules/name-groups.ts";
+import { EFFECTIVE_LINKS_SQL } from "./name-links-sql.ts";
+import { editsFor } from "./track-edits.ts";
 
 /** 요청 메타데이터를 모을 때 항목마다 읽는 재생 수(최근 것부터). 같은 곡을 수없이 틀어도 판정 한 번이 짧게 끝나게 한다 */
 const REQUESTS_PER_ITEM = 50;
@@ -21,7 +23,7 @@ const parse = (text: unknown): Record<string, unknown> | null => {
   }
 };
 
-/** 판정의 재료. 없는 항목은 빠진다 */
+/** 판정의 재료(사람의 수정 포함). 없는 항목은 빠진다 */
 function inputsOf(keys: string[]): TrackInput[] {
   const db = conn();
   const item = db.prepare("SELECT key, kind, raw, raw_source, length_ms, title, uploader FROM items WHERE key = ?");
@@ -31,6 +33,7 @@ function inputsOf(keys: string[]): TrackInput[] {
        UNION ALL SELECT extra, started_at FROM personal_plays WHERE item_key = @key AND extra LIKE '%"request"%'
      ) ORDER BY started_at DESC LIMIT @limit`,
   );
+  const edits = editsFor(keys);
   return keys.flatMap((key) => {
     const row = item.get(key) as { key: string; kind: string; raw: string | null; raw_source: string | null; length_ms: number | null; title: string | null; uploader: string | null } | undefined;
     if (!row) return [];
@@ -38,7 +41,7 @@ function inputsOf(keys: string[]): TrackInput[] {
       const request = parse(r.extra)?.request;
       return request && typeof request === "object" ? [request as RequestMeta] : [];
     });
-    return [{ key: row.key, kind: row.kind as PlayKind, raw: parse(row.raw), rawSource: row.raw_source, requests: metas, lengthMs: row.length_ms, title: row.title, uploader: row.uploader }];
+    return [{ key: row.key, kind: row.kind as PlayKind, raw: parse(row.raw), rawSource: row.raw_source, requests: metas, lengthMs: row.length_ms, title: row.title, uploader: row.uploader, edit: edits.get(key) ?? null }];
   });
 }
 
@@ -96,9 +99,9 @@ function knownRows(after: string, limit: number): KnownRow[] {
     .all(after, limit) as KnownRow[];
 }
 
-/** 이름 짝 전부(이름 묶음을 만든다) */
+/** 실제로 쓰는 이름 짝 전부(자동 짝에서 끊은 것을 빼고 사람이 이은 것을 더한다. 이름 묶음을 만든다) */
 function allLinks(): NameLink[] {
-  return conn().prepare("SELECT target, kind, a_key AS a, b_key AS b, a_name AS aName, b_name AS bName, source FROM name_links").all() as NameLink[];
+  return conn().prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[];
 }
 
 /**

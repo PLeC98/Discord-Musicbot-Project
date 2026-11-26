@@ -10,6 +10,7 @@ import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import type { StatsJob, StatsReply } from "./listening-query.ts";
+import { EFFECTIVE_LINKS_SQL } from "./name-links-sql.ts";
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -59,13 +60,13 @@ function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed };
 }
 
-// 각 재생의 재생 항목과 곡 정보. 이름 묶음은 기간과 상관없이 이름 짝 표 전체로 만든다
+// 각 재생의 재생 항목과 곡 정보. 이름 묶음은 기간과 상관없이 실제로 쓰는 이름 짝 전체(사람이 끊고 이은 것 반영)로 만든다
 function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
-  const groups = new NameGroups(conn.prepare("SELECT target, kind, a_key AS a, b_key AS b, a_name AS aName, b_name AS bName, source FROM name_links").all() as NameLink[]);
+  const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
   const out = new Map<string, StatItem>();
   for (const key of keys) {
     const r = get.get(key) as Row | undefined;
