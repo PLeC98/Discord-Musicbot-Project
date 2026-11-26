@@ -54,8 +54,8 @@ const personalOf = (userId: string, playId: string, guildId: string, over: Parti
 // 개인 기록은 기록 설정이 있는 사람의 것만 쓰인다. u3은 쓴 뒤에 설정이 없어진 사람(정리를 기다리는 행)
 for (const user of ["u1", "u2", "u3"]) userSettings.setListening(user, { on: true, deletedAt: null });
 listening.write({
-  items: ["yt:pub", "yt:secret", "yt:gone", "yt:mixed", "yt:other"].map(itemOf),
-  plays: [playOf("pub"), playOf("secret"), playOf("gone"), playOf("mixed")],
+  items: ["yt:pub", "yt:secret", "yt:gone", "yt:mixed", "yt:other", "yt:unplaced"].map(itemOf),
+  plays: [playOf("pub"), playOf("secret"), playOf("gone"), playOf("mixed"), playOf("unplaced")],
   hours: [hourOf("pub", "vc-pub"), hourOf("secret", "vc-secret", false), hourOf("gone", "vc-gone"), hourOf("mixed", "vc-pub"), { ...hourOf("mixed", "vc-secret", false), hour: START + HOUR }],
   personal: [personalOf("u1", "pub", "g1"), personalOf("u1", "other", "g2", { startedAt: START - 10 * 24 * HOUR, recordedFrom: START - 10 * 24 * HOUR }), personalOf("u2", "secret", "g1"), personalOf("u3", "pub", "g1")],
   personalHours: [
@@ -68,14 +68,21 @@ listening.write({
 userSettings.update("u3", { listening: null });
 
 // 보는 사람: vc-secret을 볼 수 없다. vc-gone은 없어진 채널(기록 당시 공개)
-const channels = new Map([
-  ["vc-pub", { id: "vc-pub" }],
-  ["vc-secret", { id: "vc-secret" }],
+const voice = (id: string) => ({ id, isVoiceBased: () => true });
+const channels = new Map<string, object>([
+  ["vc-pub", voice("vc-pub")],
+  ["vc-secret", voice("vc-secret")],
+  ["text", { id: "text", isVoiceBased: () => false }],
 ]);
 const guild = { id: "g1", channels: { cache: channels } };
-const viewer = { permissionsIn: (c: { id: string }) => ({ has: () => c.id !== "vc-secret" }) };
+const viewer = {
+  permissionsIn: (c: { id: string }) => {
+    assert.notEqual(c.id, "text", "음성 채널이 아닌 채널");
+    return { has: () => c.id !== "vc-secret" };
+  },
+};
 
-test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널을 한 번이라도 거친 재생은 빠진다. 없어진 채널은 기록 당시 공개였으면 센다", async () => {
+test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널을 한 번이라도 거친 재생, 채널을 모르는 재생은 빠진다. 없어진 채널은 기록 당시 공개였으면 센다. 음성 채널이 아닌 채널의 권한은 보지 않는다", async () => {
   const r = await guildStats(guild as never, viewer as never, "all", NOW);
   assert.ok(r.ok);
   assert.deepEqual(r.stats.songs.map((s) => s.key).sort(), ["item:yt:gone", "item:yt:pub"]);
@@ -140,5 +147,5 @@ test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버
   userSettings.setListening("u1", { on: false, deletedAt: START + 1 });
   const deleted = await userStats("u1", "all", null, NOW);
   assert.ok(deleted.ok);
-  assert.equal(deleted.stats.summary.plays, 0, "삭제 시각보다 앞서 기록을 시작한 행은 삭제를 기다리는 동안에도 세지 않는다");
+  assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제를 기다리는 동안에도 세지 않고, /privacy처럼 꺼짐이다");
 });

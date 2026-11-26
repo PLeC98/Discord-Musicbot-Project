@@ -93,12 +93,15 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
   const visible = new Set(q.visibleChannels);
   const existing = new Set(q.existingChannels);
   const hidden = new Set<string>();
+  // 채널을 모르는 재생(채널을 알기 전에 끝났다)은 볼 수 있는지 판정할 수 없어 세지 않는다
+  const placed = new Set<string>();
   for (const h of hourRows) {
     const channel = String(h.channel_id);
+    placed.add(String(h.play_id));
     const sees = existing.has(channel) ? visible.has(channel) : Number(h.channel_public) === 1;
     if (!sees) hidden.add(String(h.play_id));
   }
-  const kept = plays.filter((r) => !hidden.has(String(r.id))).map((r) => playOf(r, false));
+  const kept = plays.filter((r) => placed.has(String(r.id)) && !hidden.has(String(r.id))).map((r) => playOf(r, false));
   const ids = new Set(kept.map((p) => p.id));
   const hours: StatHour[] = hourRows.filter((h) => ids.has(String(h.play_id))).map((h) => ({ playId: String(h.play_id), hour: Number(h.hour), heardMs: Number(h.heard_ms), listenerMs: Number(h.listener_ms), togetherMs: Number(h.together_ms) }));
   return { plays: kept, hours, guilds: [] as string[] };

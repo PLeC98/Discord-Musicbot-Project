@@ -10,6 +10,7 @@ import { clockOf, periodStart, type Period } from "../rules/local-clock.ts";
 import { codeOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
+import { personalState } from "./listening-settings.ts";
 
 /**
  * 조회 결과. from: 기간의 시작(전체면 null), recording: 기록이 켜져 있다(서버는 서버 기록, 내 통계는 본인의 기록 설정이 있다).
@@ -31,7 +32,8 @@ async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   const state = guildState(guild.id);
   // 서버 기록을 끄면 삭제가 끝나기 전에도 보이지 않는다
   if (!state.enabled) return { ok: true, period, timeZone, from, recording: false, stats: empty(false), guilds: [] };
-  const existing = [...guild.channels.cache.values()];
+  // 기록에 남는 채널은 음성 채널뿐이다. 다른 채널까지 권한을 계산하면 메뉴를 바꿀 때마다 봇 스레드가 서버의 채널 수만큼 돈다
+  const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
   const visible = existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel));
   try {
     const reply = await queryStats({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible.map((c) => c.id), existingChannels: existing.map((c) => c.id), from, timeZone });
@@ -41,12 +43,12 @@ async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   }
 }
 
-/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 켠 적이 없거나 삭제했으면 빈 통계 */
+/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 꺼짐(켠 적이 없거나 삭제했다)이면 빈 통계이고 recording이 거짓(/privacy와 같은 상태) */
 async function userStats(userId: string, period: Period, guildId: string | null = null, now = Date.now()): Promise<StatsResult> {
   const timeZone = userTimeZone(userId);
   const from = periodStart(period, now, clockOf(timeZone));
   const setting = userSettings.listeningOf(userId);
-  if (!setting) return { ok: true, period, timeZone, from, recording: false, stats: empty(true), guilds: [] };
+  if (!setting || personalState(userId).kind === "off") return { ok: true, period, timeZone, from, recording: false, stats: empty(true), guilds: [] };
   try {
     const reply = await queryStats({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, from, timeZone });
     return { ok: true, period, timeZone, from, recording: true, stats: reply.stats, guilds: reply.guilds };

@@ -62,7 +62,7 @@ function controlsOf(payload: Payload) {
   return out;
 }
 
-const guild = { id: "g1", name: "서버", channels: { cache: new Map([["vc1", { id: "vc1" }]]) } };
+const guild = { id: "g1", name: "서버", channels: { cache: new Map([["vc1", { id: "vc1", isVoiceBased: () => true }]]) } };
 const member = { permissionsIn: () => ({ has: () => true }), permissions: { has: () => false } };
 
 function slash({ inGuild = true } = {}) {

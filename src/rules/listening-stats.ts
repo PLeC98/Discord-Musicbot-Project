@@ -2,7 +2,7 @@
 // 서버 통계와 내 통계가 같은 집계를 쓴다. 다른 것은 들은 시간의 출처(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간)와 몇몇 필드뿐이다.
 // 시간은 재생 시간 행이 속한 현지 날짜에, 횟수는 재생을 시작한 현지 날짜에 센다. 날짜 경계와 분포는 같은 시계(시간대 하나)로 낸다
 
-import { COUNTED_MS, type PlayKind, type RequestMeta } from "./listening.ts";
+import { COUNTED_MS, requestNames, type PlayKind, type RequestMeta } from "./listening.ts";
 import type { Clock } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
 
@@ -120,9 +120,15 @@ function completed(play: Pick<StatPlay, "kind" | "lengthMs" | "heard" | "skipped
   return minus(union(clip(play.heard, play.lengthMs)), skipped) >= COMPLETE_SHARE * target;
 }
 
-/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다. done: 이미 판정한 재생 완료 */
-function counted(play: StatPlay, personal: boolean, done = completed(play)): boolean {
-  if (play.heardMs > COUNTED_MS || done) return true;
+/**
+ * 끝까지 들었는가: 재생 완료이고 재생 시간의 90% 이상을 누군가 듣고 있었다(서버의 위치 구간은 아무도 없어도 늘어난다. 혼자 도는 24/7 재생을 세지 않는다).
+ * done: 이미 판정한 재생 완료
+ */
+const heardThrough = (play: StatPlay, done = completed(play)) => done === true && play.playedMs > 0 && play.heardMs >= COMPLETE_SHARE * play.playedMs;
+
+/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다. through: 이미 판정한 끝까지 들음 */
+function counted(play: StatPlay, personal: boolean, through = heardThrough(play)): boolean {
+  if (play.heardMs > COUNTED_MS || through) return true;
   return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
 }
 
@@ -164,7 +170,7 @@ function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntr
 const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
   const info = item?.info;
   const confirmed = Boolean(info?.confirmed);
-  const fallback = play.request?.spotify?.title ?? null;
+  const fallback = requestNames({ request: play.request ?? undefined }).title;
   return () => ({ key, title: (confirmed ? info?.title : null) ?? item?.title ?? fallback, artists: confirmed ? (info?.artists ?? []) : [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: item?.thumbnail ?? null, confirmed });
 };
 
@@ -258,13 +264,14 @@ type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source:
 // 재생 하나의 횟수. 기간 안에 시작한 재생만 센다
 function countPlay(acc: Acc, { play, rows, source }: Seen, personal: boolean) {
   const done = completed(play);
-  const valid = counted(play, personal, done);
+  const through = heardThrough(play, done);
+  const valid = counted(play, personal, through);
   const skip = play.endReason !== null && SKIP_ENDS.has(play.endReason) && done !== true && (!personal || play.mine);
   for (const t of rows) {
     if (valid) {
       t.entry.plays++;
       t.validPlays++;
-      if (done) t.completedPlays++;
+      if (through) t.completedPlays++;
     }
     if (skip) t.skippedPlays++;
   }

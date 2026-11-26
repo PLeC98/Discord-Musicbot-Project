@@ -52,7 +52,7 @@ test("재생 완료: 들은 위치 구간이 건너뛴 구간을 뺀 길이의 9
 });
 
 test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣거나 끝까지 들은 재생, 평균 동시 청취자는 듣던 사람 시간 합 / 들은 시간", () => {
-  const plays = [play("a"), play("b", { heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" }), play("c", { lengthMs: 25_000, heardMs: 25_000, heard: [[0, 25_000]] })];
+  const plays = [play("a"), play("b", { heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" }), play("c", { lengthMs: 25_000, playedMs: 25_000, heardMs: 25_000, heard: [[0, 25_000]] })];
   const hours = [hour("a"), hour("b", { heardMs: 20_000, listenerMs: 20_000, togetherMs: 0 }), hour("c", { heardMs: 25_000, listenerMs: 25_000, togetherMs: 0 })];
   const s = run(plays, hours, [item("yt:a"), item("yt:b"), item("yt:c")]);
   assert.deepEqual([s.summary.heardMs, s.summary.plays, s.summary.togetherMs], [245_000, 2, 200_000], "20초 듣고 넘긴 재생은 세지 않고, 25초짜리 곡을 끝까지 들은 것은 센다");
@@ -62,6 +62,11 @@ test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣
     [["item:yt:b", 1]],
     "건너뛴 곡은 30초 안에 넘긴 것도 센다",
   );
+});
+
+test("아무도 듣지 않고 끝까지 흐른 재생은 세지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
+  const s = run([play("alone", { heardMs: 0 }), play("short", { lengthMs: 25_000, playedMs: 25_000, heardMs: 10_000, heard: [[0, 25_000]] })], [hour("alone", { heardMs: 0 }), hour("short", { heardMs: 10_000 })], [item("yt:alone"), item("yt:short")]);
+  assert.equal(s.summary.plays, 0, "짧은 곡도 재생 시간의 90% 이상을 누군가 들어야 끝까지 들은 것");
 });
 
 test("기간: 기간 전에 시작한 재생은 시간만, 기간 안의 재생 시간 행만 센다", () => {

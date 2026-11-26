@@ -12,7 +12,7 @@ import { messageOf } from "../rules/error-kind.ts";
 import { L } from "../infra/log/text.ts";
 
 /** 한 틱에 판정하는 항목 수 */
-const BATCH = 50;
+const BATCH = 20;
 /** 기동 뒤의 훑기가 한 틱에 보는 항목 수 */
 const SCAN = 200;
 /** 실패한 뒤 다시 시도하기까지(ms) */
@@ -41,14 +41,16 @@ function schedule(delayMs = 0) {
   }
 }
 
-// 이번 틱에 판정할 항목: 새로 쓰인 것을 먼저, 없으면 훑기에서 가져온다
+// 이번 틱에 판정할 항목(BATCH개까지). 기다리는 항목이 없으면 훑기에서 찾은 것을 먼저 기다리는 항목에 넣는다
 function next(): string[] {
+  if (!pending.size && scan !== null) {
+    const found = staleKeys(scan, SCAN);
+    scan = found.next;
+    for (const key of found.keys) pending.add(key);
+  }
   const keys = [...pending].slice(0, BATCH);
   for (const key of keys) pending.delete(key);
-  if (keys.length || scan === null) return keys;
-  const found = staleKeys(scan, SCAN);
-  scan = found.next;
-  return found.keys;
+  return keys;
 }
 
 /** 판정 한 틱. 할 일이 남으면 다음 틱을 잡는다 */
