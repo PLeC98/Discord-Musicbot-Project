@@ -45,12 +45,21 @@ const info = (over: Record<string, unknown> = {}) => ({
 });
 
 test("시청 페이지의 음악 카드와 묶음 이름을 읽는다. ytInitialData가 없으면 null", () => {
-  assert.deepEqual(factsOf(pageHtml([{ title: "곡", artist: "가수", album: "앨범" }])), { cards: [{ title: "곡", subtitle: "가수", secondary: "앨범", video: "zzzzzzzzzzz" }], headers: ["Music"] });
+  assert.deepEqual(factsOf(pageHtml([{ title: "곡", artist: "가수", album: "앨범" }])), { cards: [{ title: "곡", subtitle: "가수", secondary: "앨범", video: "zzzzzzzzzzz", kind: "song" }], headers: ["Music"] });
   assert.equal(factsOf("<html></html>"), null);
 });
 
+test("카드 종류: 앨범 칸이 있으면(비었어도) 곡 카드, 없이 세로로 놓이면 사람이나 작품 카드", () => {
+  const card = (view: Record<string, unknown>) => `<html><script>var ytInitialData = ${JSON.stringify({ a: { videoAttributeViewModel: view } })};</script></html>`;
+  const song = factsOf(card({ title: "곡", subtitle: "가수", secondarySubtitle: { content: "" }, orientation: "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" }));
+  const person = factsOf(card({ title: "Richard Wagner", subtitle: "German composer (1813–1883)", orientation: "VIDEO_ATTRIBUTE_ORIENTATION_VERTICAL", imageSize: "x" }));
+  assert.equal(song?.cards[0]?.kind, "song");
+  assert.equal(person?.cards[0]?.kind, "entity");
+  assert.equal(person?.cards[0]?.secondary, null);
+});
+
 test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남기고, 챕터와 카드도 남긴다", () => {
-  const raw = youtubeMetaOf(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] });
+  const raw = youtubeMetaOf(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null, kind: "song" }], headers: ["Music"] });
   assert.ok(raw);
   assert.equal(raw.descriptionHead?.length, 1000);
   assert.deepEqual(raw.credits, ["作詞：누구", "Vocal: 가수", "Released on: 2026-01-02"]);
@@ -84,7 +93,7 @@ test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-
 test("음원 메타데이터를 재생 항목에 쓰고, 다시 받으면 빈 필드만 채운다(카드가 빠진 요청이 앞의 카드를 지우지 않는다)", () => {
   take(info(), { cards: [], headers: [] }, 1000);
   assert.deepEqual(listening.audioMetaOf("yt:aaaaaaaaaaa")?.cards, []);
-  take(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null }], headers: ["Music"] }, 2000);
+  take(info(), { cards: [{ title: "곡", subtitle: "가수", secondary: null, video: null, kind: "song" }], headers: ["Music"] }, 2000);
   take(info({ channel_id: null }), { cards: [], headers: [] }, 3000);
   const raw = listening.audioMetaOf("yt:aaaaaaaaaaa");
   assert.equal((raw?.cards as Array<{ title: string }>)[0]?.title, "곡");

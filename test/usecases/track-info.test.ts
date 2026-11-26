@@ -52,7 +52,7 @@ test("기동하면 판정이 필요한 항목을 훑고, 그 뒤 쓰인 항목�
   const stop = watchTrackInfo();
   try {
     await settled();
-    assert.deepEqual([trackInfoOf("yt:old")?.evidence, trackInfoOf("yt:old")?.kind], ["none", "unknown"]);
+    assert.deepEqual([trackInfoOf("yt:old")?.evidence, trackInfoOf("yt:old")?.kind, trackInfoOf("yt:old")?.artists], ["candidate", "song", ["채널"]], "제목에 가수가 없으면 올린 사람이 후보");
 
     const spotify = { id: "s1", releaseDate: "2018-03-14", title: "Lemon", artists: ["米津玄師"], album: "Lemon" };
     listening.write({ items: [itemOf("yt:new")], plays: [playOf("p-new", "yt:new", "g1", { request: { spotify } })] });

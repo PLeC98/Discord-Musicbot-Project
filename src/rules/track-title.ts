@@ -1,0 +1,433 @@
+// 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 읽고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
+// 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
+
+/** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다 */
+const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠/i;
+/** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름뿐이면 가수가 아니라 보컬 합성 음원이다 */
+const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower)$/i;
+
+// 커버 표시(제목). 설명란에서는 원곡 줄을 따로 본다
+const COVER = /\bcover(?:ed)?\b|커버|歌ってみた|불러\s?(?:보았|봤)|カバー|翻唱|弾き語り/i;
+// 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
+const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
+// 제목의 원곡 표시: "(원곡:김건모)"
+const ORIGINAL_IN_TITLE = /(?:원곡|原曲|original)\s*[:：]\s*/i;
+// 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed). 리믹스는 곡 카드가 없을 때만 파생이다
+const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?/i;
+const REMIX = /\bremix\b|리믹스|リミックス/i;
+const AI = /#suno\b|\bsuno\b|\budio\b|#ai노래|ai로\s?(?:제작|만든)|ai\s?(?:song|cover|커버)|\bai[- ]?generated\b/i;
+// 원곡 소리에 영상만 붙인 것(번역 가사, 가사 영상, AMV, MMD)
+const SOUND_ONLY = /번역|해석|가사|자막|\blyrics?\b|和訳|歌詞|翻訳|日本語字幕|한글자막|romanized|romaji|eng\s?sub|\bamv\b|\bmmd\b|\bmad\b/i;
+// 모음(곡 하나가 아니다): 순위, 메들리, 작업용, 플레이리스트
+const COMPILATION = /\btop\s*\d+\b|\[top\s*\d+\]|\bbest\s+(?:of|hit|songs|\d+)|\bhit\s+mix\b|\bmix\s+vol|메들리|모음|모아\s?듣기|作業用|メドレー|\bmedley\b|\bplaylist\b|플레이리스트|\b\d+\s+(?:[a-z]+\s+){0,2}(?:famous|best|hardest|greatest|songs|pieces|covers|standards|hits)\b|compilation|\b\d+\s*hours?\b|\b1\s*hour\b/i;
+// 음악이 아니거나 곡으로 셀 수 없는 영상: 반주, 타입 비트, 강의, 게임 플레이, 공모전
+const NOT_A_SONG = /backing\s*track|drum\s*track|type\s*beat|\bjam\s+track|lesson|tutorial|\blearn\b|강좌|講座|full\s*combo|gameplay|실황|歌枠|配信|\basmr\b|\bvlog\b|reaction|리액션|contest|공모전|\b(?:movie|film)\s+scene\b|명장면|名場面/i;
+// 작품을 뜻하는 말: 이 말이 붙은 쪽이 작품이다
+const WORK_WORD = /\b(?:original\s+sound\s?track|sound\s?track|o\.?s\.?t|bgm|trailer\s+music)\b|사운드트랙|サウンドトラック|サントラ/i;
+// 가수로 쓰지 않을 말(애니, 영화 같은 작품의 종류)
+const NOT_ARTIST = /^(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|game|ost|bgm|official|公式)$/i;
+// 일본 애니 MV 제목에서 가수 이름 앞에 오는 말: 『작품』OP主題歌가수「곡」
+const ANIME_LEAD = /^.*(?:』|」|主題歌|テーマソング|テーマ|挿入歌|オープニング|エンディング|\bOP\b|\bED\b|[/／|])\s*/;
+// 괄호 안이 이것이면 지운다(영상 종류 표시)
+const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|animation|full\s*ver|remaster|performance|video|가사|자막|번역|歌詞|字幕|\bbga\b|\bsub\b|\bhd\b|\b4k\b|cover|커버|オリジナル|original|kor\s*\/\s*eng|eng\s*\/\s*jpn/i;
+// 버전 표기(곡 제목 대조와 합치기에서 뗀다)
+const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
+
+const BRACKET = /[[【(（]([^\]】)）]*)[\]】)）]/g;
+// 괄호 안이 버전 표기면 곡 제목에 남긴다(별칭이 아니다)
+const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|inst|acoustic|tv\s?size|remaster(?:ed)?|full|short|karaoke|off\s?vocal|nightcore)\b/i;
+
+type Script = "ja" | "ko" | "han" | "cyr" | "latin" | "none";
+const scriptOf = (s: string): Script => (/[぀-ヿ]/.test(s) ? "ja" : /[가-힣]/.test(s) ? "ko" : /[一-鿿]/.test(s) ? "han" : /[Ѐ-ӿ]/.test(s) ? "cyr" : /[a-z]/i.test(s) ? "latin" : "none");
+
+/** 앞뒤의 구분 기호와 연속된 빈칸을 정리한다 */
+const trim = (s: string | null | undefined) =>
+  String(s ?? "")
+    .replace(/^[\s\-–—|ㅣ:·,]+(?=\S)|[\s\-–—|ㅣ:·,]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** 이름 비교용: NFKC, 소문자, 글자와 숫자만 */
+const norm = (s: string | null | undefined) =>
+  String(s ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+
+// 가나를 헵번식 로마자로(간단). 카드가 로마자로 준 이름을 원문과 잇는 데 쓴다
+const KANA: Record<string, string> = {
+  あ: "a",
+  い: "i",
+  う: "u",
+  え: "e",
+  お: "o",
+  か: "ka",
+  き: "ki",
+  く: "ku",
+  け: "ke",
+  こ: "ko",
+  さ: "sa",
+  し: "shi",
+  す: "su",
+  せ: "se",
+  そ: "so",
+  た: "ta",
+  ち: "chi",
+  つ: "tsu",
+  て: "te",
+  と: "to",
+  な: "na",
+  に: "ni",
+  ぬ: "nu",
+  ね: "ne",
+  の: "no",
+  は: "ha",
+  ひ: "hi",
+  ふ: "fu",
+  へ: "he",
+  ほ: "ho",
+  ま: "ma",
+  み: "mi",
+  む: "mu",
+  め: "me",
+  も: "mo",
+  や: "ya",
+  ゆ: "yu",
+  よ: "yo",
+  ら: "ra",
+  り: "ri",
+  る: "ru",
+  れ: "re",
+  ろ: "ro",
+  わ: "wa",
+  を: "o",
+  ん: "n",
+  が: "ga",
+  ぎ: "gi",
+  ぐ: "gu",
+  げ: "ge",
+  ご: "go",
+  ざ: "za",
+  じ: "ji",
+  ず: "zu",
+  ぜ: "ze",
+  ぞ: "zo",
+  だ: "da",
+  ぢ: "ji",
+  づ: "zu",
+  で: "de",
+  ど: "do",
+  ば: "ba",
+  び: "bi",
+  ぶ: "bu",
+  べ: "be",
+  ぼ: "bo",
+  ぱ: "pa",
+  ぴ: "pi",
+  ぷ: "pu",
+  ぺ: "pe",
+  ぽ: "po",
+  ゃ: "ya",
+  ゅ: "yu",
+  ょ: "yo",
+  ぁ: "a",
+  ぃ: "i",
+  ぅ: "u",
+  ぇ: "e",
+  ぉ: "o",
+};
+function romaji(s: string): string {
+  const h = s.normalize("NFKC").replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  let out = "";
+  for (let i = 0; i < h.length; i++) {
+    const c = h[i] as string;
+    const n = h[i + 1];
+    if (c === "っ" && n && KANA[n]) out += (KANA[n] as string)[0];
+    else if (c === "ー") out += out.at(-1) ?? "";
+    else if (n && /[ゃゅょ]/.test(n) && KANA[c]) {
+      const base = KANA[c] as string;
+      out += /^(?:shi|chi|ji)$/.test(base) ? base.slice(0, -1) + (KANA[n] as string).slice(1) : base.slice(0, -1) + KANA[n];
+      i++;
+    } else out += KANA[c] ?? c;
+  }
+  return out;
+}
+
+/** 같은 이름으로 볼 형태들(정규화, 가나면 로마자와 장음을 줄인 로마자) */
+function variants(s: string): string[] {
+  const v = new Set([norm(s)]);
+  if (/[぀-ヿ]/.test(s)) {
+    const r = norm(romaji(s));
+    v.add(r);
+    v.add(r.replace(/ou/g, "o").replace(/uu/g, "u"));
+  }
+  return [...v].filter((x) => x.length >= 2);
+}
+
+/** "이름 (다른 표기)"에서 이름과 별칭을 가른다. 괄호 안이 쉼표로 나뉜 여러 이름이거나 CV 표시면 구성원이라 별칭이 아니다 */
+function nameAndAliases(text: string): { name: string; aliases: string[] } {
+  const aliases: string[] = [];
+  let name = String(text).replace(/\s*[(（]([^)）]+)[)）]/g, (whole, inner: string) => {
+    if (/\bcv\b[.:]?/i.test(inner) || inner.split(/[,、]/).length >= 2) return " ";
+    if (/^(?:feat|ft)\.?\s/i.test(inner) || VERSION_WORD.test(inner)) return whole;
+    aliases.push(trim(inner));
+    return " ";
+  });
+  // 한 이름을 두 표기로 이어 쓴 것("하나코 나나 HANAKO NANA", "Hearts2Hearts 하츠투하츠")
+  const m = /^([가-힣぀-ヿ一-鿿][^a-z]*?)\s+([a-z][a-z0-9 .!*'&-]*)$/i.exec(trim(name)) ?? /^([a-z][a-z0-9 .!*'&-]*?)\s+([가-힣぀-ヿ一-鿿].*)$/i.exec(trim(name));
+  if (m) {
+    name = m[1] as string;
+    aliases.push(trim(m[2]));
+  }
+  return { name: trim(name), aliases: aliases.filter(Boolean) };
+}
+
+/** 쉼표, 、, ×, " x "로 이어진 이름을 나눈다. &와 and는 그룹 이름일 수 있어 나누지 않는다 */
+const splitArtists = (text: string) =>
+  String(text)
+    .split(/\s*(?:,|、|×|\sx\s|\sX\s|＋|;)\s*/)
+    .map(trim)
+    .filter(Boolean);
+
+/** "가수 feat. 다른 가수"의 앞과 뒤 */
+function splitFeat(text: string): { main: string; feat: string[] } {
+  const m = /^(.*?)\s*[(（[]?\s*(?:feat|ft|featuring)\b\.?\s*([^)）\]]+)[)）\]]?(.*)$/i.exec(String(text));
+  return m ? { main: trim(`${m[1]} ${m[3]}`), feat: splitArtists(m[2] as string) } : { main: trim(text), feat: [] };
+}
+
+/** 채널 이름에서 Topic, VEVO, Official 같은 접미사를 뗀다 */
+const cleanChannel = (c: string | null | undefined) =>
+  String(c ?? "")
+    .replace(/\s*-\s*Topic$|VEVO$|\s*(?:official\s*)?(?:youtube\s*)?channel\s*$|\s*official\s*$/gi, "")
+    .trim();
+
+/** 채널 이름을 비교할 형태들(슬래시로 나뉜 다른 표기, 괄호 안 표기 포함) */
+function channelForms(c: string | null | undefined): string[] {
+  const base = cleanChannel(c);
+  const parts = base.split(/\s*[/／|]\s*/).flatMap((p) => {
+    const n = nameAndAliases(p);
+    return [n.name, ...n.aliases];
+  });
+  return [...new Set([base, ...parts].flatMap(variants))];
+}
+
+const nameForms = (name: string, aliases: string[] = []) => [...new Set([name, ...aliases].filter(Boolean).flatMap(variants))];
+
+/** 두 이름이 같은지: 형태 하나가 같거나, 네 글자 이상인 형태가 다른 쪽에 포함되면 */
+const same = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)))));
+
+// 따로 두는 버전(만든 사람이나 노래가 바뀐 것): 합치는 키에 남긴다
+const KEPT_VERSION = /\b(?:remix|instrumental|inst|off\s?vocal|karaoke|slowed|sped\s?up|nightcore|(?:english|korean|japanese|chinese|spanish)\s+(?:ver(?:sion)?|lyrics?)|eng\s?ver|jp\s?ver|kor?\s?ver)\b|리믹스|インスト|オフボーカル|カラオケ|日本語ver|한국어\s?ver|영어\s?ver/i;
+
+/** 따로 두는 버전 표기(있으면 그 말). 곡 정보의 version에 남긴다 */
+const keptVersionOf = (title: string | null | undefined) => KEPT_VERSION.exec(String(title ?? ""))?.[0] ?? null;
+
+/** 합치는 키: 합치는 버전 표기(Live, Acoustic, Remaster, TV Size 등)는 떼고 따로 두는 버전 표기는 남긴다 */
+const mergeTitle = (s: string | null | undefined) => {
+  const kept = keptVersionOf(s);
+  const base = stripVersion(s) || String(s ?? "");
+  return kept && !KEPT_VERSION.test(base) ? `${base} ${kept}` : base;
+};
+
+/** 버전 표기를 뗀 곡 제목 */
+const stripVersion = (s: string | null | undefined) => {
+  let out = String(s ?? "").trim();
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(VERSION, "").trim();
+    if (next === out || !next) break;
+    out = next;
+  }
+  return out;
+};
+
+/** 제목에서 읽은 것. artists가 비면 제목에 가수가 없다 */
+type TitleRead = {
+  artists: string[];
+  artistAliases: string[];
+  featured: string[];
+  title: string | null;
+  titleAliases: string[];
+  work: string | null;
+  original: string | null;
+  vocalSynth: boolean;
+  /** 제목 모양: mv([MV] 가수 _ 곡), by(곡 by 가수), kagi(가수「곡」), quote(가수 '곡'), slash(곡 / 가수), colon(이름: 곡), work-dash(작품 - 곡), dash(가수 - 곡), many(셋 이상), many-named(셋 이상 중 채널, 태그와 같은 조각), none */
+  shape: string;
+};
+
+type ReadContext = { raw: string; channel: string | null; cover: boolean; tags: string[] };
+/** 제목 모양 하나가 나눈 것. artist가 null이면 그 모양에 가수가 없다 */
+type Split = { artist: string | null; title: string | null; shape: string; work?: string | null; titleAlias?: string; vocalSynth?: boolean };
+
+// 원곡 표시, 괄호(잡음, 보컬 합성 표시, 커버의 [곡 / 원작자], 맨 앞의 [작품]), 끝에 붙은 MV 표시, 맨 앞의 순번을 정리한다
+function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: string; workTag: string | null } {
+  let t = String(rawTitle)
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/^[\p{Extended_Pictographic}\s]+/u, "")
+    .replace(/\s*[ㅣᅵ|│]\s*/g, " | ");
+  const ori = new RegExp(`\\s*[-–—(（]?\\s*${ORIGINAL_IN_TITLE.source}([^)）\\]]+)[)）]?`, "i").exec(t);
+  if (ori) {
+    out.original = trim(ori[1]);
+    t = t.slice(0, ori.index) + t.slice(ori.index + ori[0].length);
+  }
+  let workTag: string | null = null;
+  t = t.replace(BRACKET, (whole, inner: string, at: number) => {
+    const kept = bracketOf(whole, inner, at, cover, out);
+    if (kept.workTag) workTag = kept.workTag;
+    return kept.text;
+  });
+  if (VOCAL_SYNTH.test(t)) out.vocalSynth = true;
+  t = trim(t.replace(/\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
+  return { t, workTag };
+}
+
+// 괄호 하나를 어떻게 할지: 남기는 글과 작품
+function bracketOf(whole: string, inner: string, at: number, cover: boolean, out: TitleRead): { text: string; workTag?: string } {
+  if (VOCAL_SYNTH.test(inner) && !/^\s*(?:original|オリジナル)/i.test(inner)) {
+    out.vocalSynth = true;
+    return { text: " " };
+  }
+  if (cover && /\s\/\s/.test(inner)) {
+    const [song, author] = inner.split(/\s\/\s/);
+    if (song) out.titleAliases.push(trim(song));
+    if (author) out.original = trim(author);
+    return { text: " " };
+  }
+  if (NOISE_IN.test(inner)) return { text: " " };
+  if (whole[0] === "[" || whole[0] === "【") return at === 0 && !/^\s*(?:mv|official)/i.test(inner) ? { text: " ", workTag: trim(inner) } : { text: " " };
+  return { text: whole };
+}
+
+// "곡 | 채널 이름": 채널과 같은 조각은 뗀다(남는 조각이 있을 때)
+function dropChannelSegments(t: string, channel: string | null): string {
+  const segs = t.split(" | ").map(trim).filter(Boolean);
+  if (segs.length < 2) return t;
+  const ch = channelForms(channel);
+  const keep = segs.filter((seg) => !variants(seg).some((v) => ch.includes(v)));
+  return keep.length && keep.length < segs.length ? keep.join(" | ") : t;
+}
+
+// 제목 모양들. 앞의 것부터 맞춰 본다
+const shapeMv = (_t: string, c: ReadContext): Split | null => {
+  const m = /^\s*\[MV\]\s*(.+?)\s*_\s*(.+)$/i.exec(c.raw.normalize("NFKC"));
+  return m ? { artist: m[1] as string, title: trim((m[2] as string).replace(/\s*[/:].*$/, "")), shape: "mv" } : null;
+};
+const shapeBy = (t: string): Split | null => {
+  if (/\s[-–—]\s/.test(t) && WORK_WORD.test(t)) return null;
+  const m = /^[“"']?(.+?)[”"']?\s+by\s+(.+?)(?:\s+from\s+.*)?$/i.exec(t);
+  return m ? { title: m[1] as string, artist: m[2] as string, shape: "by" } : null;
+};
+// 「곡」이 있으면 그것이 곡이고(『』는 작품에 많이 쓴다), 바로 앞의 이름이 가수다. 앞에 아무것도 없으면 뒤의 첫 이름
+const shapeKagi = (t: string): Split | null => {
+  const m = /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
+  if (!m) return null;
+  const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
+  const after = trim(
+    t
+      .slice(m.index + m[0].length)
+      .split(/[\s"'“”]/)
+      .find((w) => w.trim()) ?? "",
+  );
+  return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
+};
+const shapeQuote = (t: string): Split | null => {
+  const m = /^(.+?)\s*['‘’“"]\s*(.+?)\s*['‘’”"]/.exec(t);
+  return m && trim(m[1]).length > 1 ? { artist: m[1] as string, title: m[2] as string, shape: "quote" } : null;
+};
+// 일본식 "곡 / 가수". 뒤쪽이 보컬 합성 음원이면 가수가 아니고, 뒤쪽만 로마자면 원제와 영제의 쌍이다
+const shapeSlash = (t: string, c: ReadContext): Split | null => {
+  const m = /^(.+?)\s+\/\s+(.+)$/.exec(t);
+  if (!m) return null;
+  const title = m[1] as string;
+  const side = splitFeat(m[2] as string).main;
+  if (!c.cover && VOCAL_SYNTH_NAME.test(side)) return { artist: null, title, shape: "slash", vocalSynth: true };
+  const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
+  return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
+};
+// "작곡가: 곡"(클래식 제목)
+const shapeColon = (t: string): Split | null => {
+  const m = /^([^:：\d][^:：]{1,40})[:：]\s+(.+)$/.exec(t);
+  return m ? { artist: m[1] as string, title: m[2] as string, shape: "colon" } : null;
+};
+// "가수 - 곡", "작품 - 곡", 셋 이상이면 채널이나 태그와 같은 조각이 가수
+const shapeDash = (t: string, c: ReadContext): Split | null => {
+  if (!/\s[-–—]\s/.test(t)) return null;
+  const parts = t
+    .split(/\s[-–—]\s/)
+    .map(trim)
+    .filter(Boolean);
+  const workAt = parts.findIndex((p) => WORK_WORD.test(p));
+  if (workAt >= 0) {
+    const rest = parts.filter((_, i) => i !== workAt).join(" - ");
+    const by = /^(.+?)\s+by\s+(.+)$/i.exec(rest);
+    return { title: by ? (by[1] as string) : rest, artist: by ? (by[2] as string) : null, shape: "work-dash", work: trim((parts[workAt] as string).replace(WORK_WORD, "").replace(/\boriginal\b/i, "")) || null };
+  }
+  if (parts.length === 2) return { artist: parts[0] as string, title: parts[1] as string, shape: "dash" };
+  const ch = channelForms(c.channel);
+  const at = parts.findIndex((p) => same(variants(p), ch) || c.tags.some((tag) => norm(tag).length >= 2 && norm(p) === norm(tag)));
+  return at >= 0 ? { artist: parts[at] as string, title: parts.find((_, i) => i !== at) ?? null, shape: "many-named" } : { artist: null, title: t, shape: "many" };
+};
+const SHAPES = [shapeMv, shapeBy, shapeKagi, shapeQuote, shapeSlash, shapeColon, shapeDash];
+
+// "곡 - 가수" 순서: 앞쪽이 채널과 다르고 뒤쪽이 채널과 같으면 뒤집는다
+function swapIfReversed(out: TitleRead, channel: string | null) {
+  if (!out.artists.length || !out.title || out.shape !== "dash") return;
+  const ch = channelForms(channel);
+  if (same(nameForms(out.artists[0] as string, out.artistAliases), ch) || !variants(out.title).some((v) => ch.includes(v))) return;
+  const artist = out.title;
+  out.title = out.artists.join(", ");
+  out.artists = [artist];
+  out.artistAliases = [];
+}
+
+/** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 조각이 부른 사람이다) */
+function readTitle(rawTitle: string, channel: string | null, { cover = false, tags = [] as string[] } = {}): TitleRead {
+  const out: TitleRead = { artists: [], artistAliases: [], featured: [], title: null, titleAliases: [], work: null, original: null, vocalSynth: false, shape: "none" };
+  const cleaned = cleanTitle(rawTitle, cover, out);
+  const t = dropChannelSegments(cleaned.t, channel);
+  const context: ReadContext = { raw: rawTitle, channel, cover, tags };
+  const split: Split = SHAPES.reduce<Split | null>((found, shape) => found ?? shape(t, context), null) ?? { artist: null, title: t, shape: "none" };
+  out.shape = split.shape;
+  if (split.work) out.work = split.work;
+  if (split.titleAlias) out.titleAliases.push(split.titleAlias);
+  if (split.vocalSynth) out.vocalSynth = true;
+  if (cleaned.workTag && !out.work && !VOCAL_SYNTH.test(cleaned.workTag)) out.work = cleaned.workTag;
+
+  // 곡 제목: feat. 떼기, 괄호의 다른 표기는 별칭(버전 표기는 제목에 남긴다)
+  const tf = splitFeat(split.title ?? "");
+  out.featured.push(...tf.feat);
+  const tn = nameAndAliases(tf.main.replace(/^["“”'‘’]+|["“”'‘’]+$/g, ""));
+  out.title = trim(tn.name) || trim(tf.main) || null;
+  out.titleAliases.push(...tn.aliases);
+  if (split.artist) {
+    const af = splitFeat(split.artist);
+    out.featured.push(...af.feat);
+    const names = splitArtists(af.main).map((a) => nameAndAliases(a));
+    out.artists = names.map((a) => a.name).filter(Boolean);
+    out.artistAliases = names.flatMap((a) => a.aliases);
+  }
+  swapIfReversed(out, channel);
+  out.titleAliases = [...new Set(out.titleAliases.filter((a) => a && a !== out.title))];
+  return out;
+}
+
+/** 표시는 제목과 설명란 앞부분, 크레딧 줄에서만 찾는다. 태그는 공식 영상에도 cover, nightcore가 붙어 보지 않는다 */
+type Marks = { cover: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; notASong: boolean; vocalSynth: boolean };
+
+function marksOf(title: string, description: string): Marks {
+  const t = String(title).normalize("NFKC");
+  const head = String(description).slice(0, 1000);
+  return {
+    cover: COVER.test(t) || ORIGINAL_LINE.test(head) || (/^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head)),
+    derived: DERIVED.test(t),
+    remix: REMIX.test(t),
+    ai: AI.test(`${t}\n${head}`),
+    soundOnly: SOUND_ONLY.test(t),
+    compilation: COMPILATION.test(t),
+    notASong: NOT_A_SONG.test(t),
+    vocalSynth: VOCAL_SYNTH.test(t) || VOCAL_SYNTH.test(head.slice(0, 400)),
+  };
+}
+
+export { readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD };
+export type { TitleRead, Marks };

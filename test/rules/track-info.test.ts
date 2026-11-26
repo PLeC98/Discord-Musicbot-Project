@@ -19,7 +19,7 @@ test("유튜브 자동 생성 음원: Associated Performer 줄이 있으면 그 
   const firstOnly = judgeTrack(input({ raw: music("YOASOBI, Ayase", "アイドル", ["Provided to YouTube by Sony"]), rawSource: "yt-dlp" }));
   assert.deepEqual([firstOnly.artists, firstOnly.releaseYear], [["YOASOBI"], null]);
   const notGenerated = judgeTrack(input({ raw: music("가수", "곡", []), rawSource: "yt-dlp" }));
-  assert.equal(notGenerated.evidence, "none", "Provided to YouTube 줄이 없으면 yt-dlp의 가수 칸을 쓰지 않는다");
+  assert.notEqual(notGenerated.evidenceSource, "youtube-music", "Provided to YouTube 줄이 없으면 yt-dlp의 가수 칸을 쓰지 않는다");
 });
 
 test("파일 태그, 사운드클라우드의 레이블 정보", () => {
@@ -51,4 +51,38 @@ test("같은 곡을 합치는 키는 표기 차이(대소문자, 띄어쓰기, �
   const a = judgeTrack(input({ requests: [{ spotify: { id: "1", releaseDate: null, title: "Lemon", artists: ["Kenshi Yonezu"], album: null } }] }));
   const b = judgeTrack(input({ key: "yt:bbb", requests: [{ spotify: { id: "2", releaseDate: null, title: "lemon ", artists: ["kenshi yonezu"], album: null } }] }));
   assert.equal(a.songKey, b.songKey);
+});
+
+test("합치는 키: Live, Remaster 같은 버전은 원곡과 합치고, Remix, Instrumental은 따로 둔다. 커버와 파생은 원곡과 키가 다르다", () => {
+  const yt = (title: string, channel: string, cards: unknown[] = []) => judgeTrack(input({ raw: { v: 1, title, channel, tags: [], descriptionHead: "", credits: [], cards, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  const original = yt("가수 - 곡 (Official MV)", "가수");
+  const live = yt("가수 - 곡 (Live)", "가수");
+  const remix = yt("가수 - 곡 (Remix)", "가수");
+  assert.equal(original.evidence, "confirmed");
+  assert.equal(live.songKey, original.songKey);
+  assert.notEqual(remix.songKey, original.songKey);
+  assert.equal(remix.version, "Remix");
+  const cover = yt("곡 - 가수 / 부른 사람 (Cover)", "부른 사람");
+  assert.equal(cover.kind, "cover");
+  assert.notEqual(cover.songKey, original.songKey);
+});
+
+test("카드: 사람 카드는 곡 카드로 읽지 않고, 작곡가 카드가 있으면(재즈가 아니면) 작곡가의 곡이다", () => {
+  const raw = (title: string, cards: unknown[]) => ({ v: 1, title, channel: "채널", tags: [], descriptionHead: "", credits: [], cards, category: "Music" });
+  const person = judgeTrack(input({ raw: raw("어떤 영상", [{ title: "Arden Cho", subtitle: "American entertainer (born 1985)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 150_000 }));
+  assert.notEqual(person.evidence, "confirmed");
+  const classical = judgeTrack(input({ raw: raw("Beethoven - Für Elise", [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.deepEqual([classical.artists, classical.evidenceSource], [["Ludwig van Beethoven"], "composer-card"]);
+  const jazz = judgeTrack(input({ raw: raw("Autumn Leaves (jazz trio)", [{ title: "Joseph Kosma", subtitle: "Hungarian-French composer (1905–1969)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.notEqual(jazz.evidenceSource, "composer-card");
+});
+
+test("모음과 곡이 아닌 영상: 순위, 작업용, 긴 영상은 곡 카드가 있어도 곡으로 세지 않는다", () => {
+  const card = [{ title: "Dream Girls", subtitle: "I.O.I", secondary: "", kind: "song" }];
+  const top = judgeTrack(input({ raw: { v: 1, title: "[TOP 10] Best Debut Songs", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 300_000 }));
+  assert.deepEqual([top.kind, top.evidence], ["unknown", "none"]);
+  const long = judgeTrack(input({ raw: { v: 1, title: "어떤 영상", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 45 * 60_000 }));
+  assert.equal(long.kind, "unknown");
+  const beat = judgeTrack(input({ raw: { v: 1, title: "[FREE] Indie Type Beat", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 160_000 }));
+  assert.equal(beat.kind, "not-music");
 });

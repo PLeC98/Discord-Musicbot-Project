@@ -23,7 +23,7 @@ const parse = (text: unknown): Record<string, unknown> | null => {
 /** 판정의 재료. 없는 항목은 빠진다 */
 function inputsOf(keys: string[]): TrackInput[] {
   const db = conn();
-  const item = db.prepare("SELECT key, kind, raw, raw_source FROM items WHERE key = ?");
+  const item = db.prepare("SELECT key, kind, raw, raw_source, length_ms, title, uploader FROM items WHERE key = ?");
   const requests = db.prepare(
     `SELECT extra FROM (
        SELECT extra, started_at FROM plays WHERE item_key = @key AND extra LIKE '%"request"%'
@@ -31,21 +31,21 @@ function inputsOf(keys: string[]): TrackInput[] {
      ) ORDER BY started_at DESC LIMIT @limit`,
   );
   return keys.flatMap((key) => {
-    const row = item.get(key) as { key: string; kind: string; raw: string | null; raw_source: string | null } | undefined;
+    const row = item.get(key) as { key: string; kind: string; raw: string | null; raw_source: string | null; length_ms: number | null; title: string | null; uploader: string | null } | undefined;
     if (!row) return [];
     const metas = (requests.all({ key, limit: REQUESTS_PER_ITEM }) as Array<{ extra: string }>).flatMap((r) => {
       const request = parse(r.extra)?.request;
       return request && typeof request === "object" ? [request as RequestMeta] : [];
     });
-    return [{ key: row.key, kind: row.kind as PlayKind, raw: parse(row.raw), rawSource: row.raw_source, requests: metas }];
+    return [{ key: row.key, kind: row.kind as PlayKind, raw: parse(row.raw), rawSource: row.raw_source, requests: metas, lengthMs: row.length_ms, title: row.title, uploader: row.uploader }];
   });
 }
 
-const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, evidence, evidence_source, album, genres, release_year, song_key, rule_version, judged_at)
-  VALUES (@target, @kind, @artists, @featured, @title, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @rule_version, @judged_at)
+const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, version, work, original, evidence, evidence_source, album, genres, release_year, song_key, rule_version, judged_at)
+  VALUES (@target, @kind, @artists, @featured, @title, @version, @work, @original, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @rule_version, @judged_at)
   ON CONFLICT(target) DO UPDATE SET kind = excluded.kind, artists = excluded.artists, featured = excluded.featured, title = excluded.title,
-    evidence = excluded.evidence, evidence_source = excluded.evidence_source, album = excluded.album, genres = excluded.genres,
-    release_year = excluded.release_year, song_key = excluded.song_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
+    version = excluded.version, work = excluded.work, original = excluded.original, evidence = excluded.evidence, evidence_source = excluded.evidence_source, album = excluded.album,
+    genres = excluded.genres, release_year = excluded.release_year, song_key = excluded.song_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
 
 const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
 
@@ -61,6 +61,9 @@ function putTrackInfo(rows: TrackInfo[], at: number) {
         artists: list(r.artists),
         featured: list(r.featured),
         title: r.title,
+        version: r.version,
+        work: r.work,
+        original: r.original,
         evidence: r.evidence,
         evidence_source: r.evidenceSource,
         album: r.album,
@@ -104,6 +107,9 @@ function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | nu
     evidence: r.evidence as TrackInfo["evidence"],
     evidenceSource: (r.evidence_source as TrackInfo["evidenceSource"]) ?? null,
     songKey: (r.song_key as string | null) ?? null,
+    version: (r.version as string | null) ?? null,
+    work: (r.work as string | null) ?? null,
+    original: (r.original as string | null) ?? null,
     ruleVersion: Number(r.rule_version),
   };
 }

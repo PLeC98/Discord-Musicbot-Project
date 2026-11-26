@@ -8,8 +8,12 @@ import os from "node:os";
 import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-/** 음악 카드 하나. title: 곡, subtitle: 가수, secondary: 앨범 등, video: 카드가 가리키는 영상 id */
-type MusicCard = { title: string | null; subtitle: string | null; secondary: string | null; video: string | null };
+/**
+ * 음악 카드 하나. title: 곡, subtitle: 가수, secondary: 앨범 등, video: 카드가 가리키는 영상 id.
+ * kind: song은 곡 카드, entity는 사람이나 작품 카드(title이 이름, subtitle이 "German composer (1813–1883)" 같은 설명)
+ */
+type MusicCard = { title: string | null; subtitle: string | null; secondary: string | null; video: string | null; kind: CardKind };
+type CardKind = "song" | "entity";
 /** 시청 페이지에서 읽은 것. headers: 카드 묶음의 이름(Music 등) */
 type PageFacts = { cards: MusicCard[]; headers: string[] };
 
@@ -53,7 +57,7 @@ function factsOf(html: string): PageFacts | null {
   const headers = new Set<string>();
   walk(data, (node) => {
     const card = node.videoAttributeViewModel as Record<string, unknown> | undefined;
-    if (card) cards.push({ title: textOf(card.title), subtitle: textOf(card.subtitle), secondary: textOf(card.secondarySubtitle), video: videoOf(card) });
+    if (card) cards.push({ title: textOf(card.title), subtitle: textOf(card.subtitle), secondary: textOf(card.secondarySubtitle), video: videoOf(card), kind: kindOf(card) });
     const header = node.richListHeaderRenderer as Record<string, unknown> | undefined;
     const name = header ? textOf(header.title) : null;
     if (name) headers.add(name);
@@ -79,6 +83,10 @@ function textOf(value: unknown): string | null {
   if (Array.isArray(v.runs)) return v.runs.map((r) => (typeof r.text === "string" ? r.text : "")).join("") || null;
   return null;
 }
+
+// 곡 카드는 앨범 칸(secondarySubtitle)이 있고(비었어도) 가로로 놓인다. 사람이나 작품 카드는 앨범 칸이 없고 세로로 놓인다.
+// 설명의 언어와 상관없이 가른다(설명은 "Japanese singer"처럼 사람마다 제각각이다)
+const kindOf = (card: Node): CardKind => ("secondarySubtitle" in card || card.orientation === "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" ? "song" : "entity");
 
 const videoOf = (card: Node): string | null => {
   const id = (card.onTap as { innertubeCommand?: { watchEndpoint?: { videoId?: unknown } } } | undefined)?.innertubeCommand?.watchEndpoint?.videoId;
@@ -114,4 +122,4 @@ function jsonAt(html: string, marker: string): unknown {
 }
 
 export { withWatchPage, pagesDir, factsOf };
-export type { MusicCard, PageFacts };
+export type { MusicCard, CardKind, PageFacts };
