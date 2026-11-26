@@ -77,8 +77,8 @@ import { replyOf } from "../utils/request.ts";
 import { AREA } from "../utils/field.ts";
 import { ICON_BTN } from "../utils/icon-button.ts";
 import type { Code } from "../../../src/rules/problems.ts";
-import { EDITABLE_KINDS, LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_DEFAULT_SORT, LISTENING_OPS_MAX, LISTENING_TABLES, listeningSearch, type ListeningEditRow, type ListeningLinkRow, type ListeningOpResult, type ListeningPage, type ListeningQuery, type ListeningRow, type ListeningTable, type ListeningTrackRow, type ListeningWritten } from "../../../src/dashboard/contract/listening-db.ts";
-import { cellText, changeCount, changedField, editable, emptyChanges, fieldsOf, keyOf, opsOf, rawText, summaryOf, type Changes } from "../listening-db/model.ts";
+import { EDITABLE_KINDS, LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_DEFAULT_SORT, LISTENING_OPS_MAX, LISTENING_TABLES, listeningSearch, type ListeningEditRow, type ListeningLinkRow, type ListeningOp, type ListeningOpResult, type ListeningPage, type ListeningQuery, type ListeningRow, type ListeningTable, type ListeningTrackRow, type ListeningWritten } from "../../../src/dashboard/contract/listening-db.ts";
+import { cellText, changeCount, changedField, editable, emptyChanges, fieldsOf, keyOf, opsOf, rawText, summaryOf, type Changes, type Where } from "../listening-db/model.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningDb;
 const G = text.dbGrid;
@@ -277,7 +277,7 @@ function cellClass(r: number, c: string) {
 function rowHeadClass(r: number) {
   if (isDeleted(r)) return "bg-error-container text-on-error-container";
   if (grid.rowSel.has(r)) return "bg-primary text-on-primary";
-  if (trackAt(r)?.source === "edit") return "bg-primary-container text-on-primary-container";
+  if (trackAt(r)?.edited != null) return "bg-primary-container text-on-primary-container";
   return "bg-surface-container text-on-surface-variant";
 }
 // 툴팁은 값만으로 알 수 없는 것에만: 저장 실패
@@ -286,7 +286,8 @@ const tipOf = (r: number, c: string) => failureOf(r, c) ?? "";
 // ── 셀 안 편집, 셀 편집 창 ──
 
 const editing = ref<{ r: number; c: string; value: string } | null>(null);
-const inlineInput = ref<HTMLInputElement[] | null>(null);
+// 셀 안 입력란은 슬롯 안에 하나만 그려져 배열이 아니라 요소 하나다
+const inlineInput = ref<HTMLInputElement | null>(null);
 const editValue = (r: number, c: string) => {
   const row = trackAt(r);
   const fields = row ? changes.sets.get(row.target)?.fields : undefined;
@@ -299,7 +300,7 @@ function startEdit(r: number, c: string) {
   if (!row || isDeleted(r)) return;
   if (!editable(table.value, c)) return say(G.hints.readonly(T.columns[c] ?? c));
   editing.value = { r, c, value: editValue(r, c) };
-  void nextTick(() => inlineInput.value?.[0]?.select());
+  void nextTick(() => inlineInput.value?.select());
 }
 function commitInline() {
   const one = editing.value;
@@ -396,13 +397,12 @@ async function save(): Promise<boolean> {
     const { data } = await axios.post<ListeningWritten>(API, { ops: list.map((one) => one.op) });
     let failed = 0;
     data.results.forEach((result, n) => {
-      const { where } = list[n]!;
-      if (result.ok) return;
+      const { op, where } = list[n]!;
+      if (result.ok) return forgetSaved(op, where);
       failed++;
       failures.set(cellId(where.table, where.key, where.column), RESULT_TEXT(result));
     });
-    // 저장한 것은 고친 것에서 빼고 되돌리기 대상이 아니다(실패한 것은 셀에 표시하고 다시 읽은 값으로 다시 고친다)
-    Object.assign(changes, emptyChanges());
+    // 저장한 것은 되돌리기 대상이 아니다. 실패한 것은 고친 것에 남겨 셀에 표시한다
     history.length = 0;
     if (failed) notify({ title: G.results.partialTitle, body: G.results.done(data.results.length - failed, failed), severity: "warning" });
     else notifyDone(T.results.doneTitle, G.results.done(data.results.length, 0));
@@ -415,6 +415,18 @@ async function save(): Promise<boolean> {
   } finally {
     saving.value = false;
   }
+}
+// 저장한 조작을 고친 것에서 뺀다
+function forgetSaved(op: ListeningOp, where: Where) {
+  if (op.op === "set") changes.sets.delete(op.target);
+  if (op.op === "confirm") changes.confirms.delete(op.target);
+  if (op.op === "cut") changes.cuts.delete(where.key);
+  if (op.op === "undo") changes.undos.delete(op.id);
+  if (op.op === "link")
+    changes.newLinks.splice(
+      changes.newLinks.findIndex((one) => `new:${one.id}` === where.key),
+      1,
+    );
 }
 // 검사에 걸린 조작은 셀에 표시한다(아무것도 저장하지 않았다)
 function markRefused(e: unknown, list: ReturnType<typeof opsOf>) {

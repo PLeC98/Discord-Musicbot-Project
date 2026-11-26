@@ -91,26 +91,40 @@ function editsFor(targets: readonly string[]): Map<string, TrackEdit> {
 const PREFIX = /^(?:cover|derivative|unknown|not-music|broadcast):/;
 
 /**
- * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 그 이름을 쓰는 곳이 없어진 것을 지운다. 쓰는 곳: 곡 정보의 합치는 키(song_key)에 들어 있는 가수와 곡, 자동 이름 짝의 키.
- * 두 키 중 하나라도 쓰이면 남긴다. 지운 수
+ * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 그 이름을 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 합치는 키(song_key)에 들어 있는 가수와 곡, 자동 이름 짝의 키.
+ * 두 키 중 하나라도 쓰이면 남긴다. 봇 스레드를 오래 막지 않게 곡 정보와 이름 짝을 limit 행씩 나눠 읽고(쓰는 키를 모은다), 다 읽으면 지운다.
+ * 이름에 건 수정이 없으면 훑지 않는다. 돌려준 상태를 다음 단계에 넘기고, null이면 끝난다
  */
-function purgeNameEdits(): number {
+type NamePurge = { used: Set<string>; table: "track_info" | "name_links"; after: number };
+
+function purgeNameEditsStep(state: NamePurge | null, limit: number): { state: NamePurge | null; removed: number } {
   const db = conn();
-  const used = new Set<string>();
-  for (const key of db.prepare("SELECT song_key FROM track_info WHERE song_key IS NOT NULL").pluck().iterate() as Iterable<string>) {
-    const [artists = "", title = ""] = key.replace(PREFIX, "").split("\u0000");
-    const keys = artists.split("|").filter(Boolean);
-    for (const one of keys) used.add(one);
-    used.add(`${[...new Set(keys)].sort().join("|")}\u0000${title}`);
+  if (!state) {
+    if (db.prepare("SELECT 1 FROM track_edits WHERE op IN ('link', 'cut') LIMIT 1").get() === undefined) return { state: null, removed: 0 };
+    state = { used: new Set(), table: "track_info", after: 0 };
   }
-  for (const row of db.prepare("SELECT a_key, b_key FROM name_links").raw().iterate() as Iterable<[string, string]>) for (const one of row) used.add(one);
+  if (state.table === "track_info") {
+    const rows = db.prepare("SELECT rowid, song_key FROM track_info WHERE rowid > ? AND song_key IS NOT NULL ORDER BY rowid LIMIT ?").raw().all(state.after, limit) as Array<[number, string]>;
+    for (const [, key] of rows) {
+      const [artists = "", title = ""] = key.replace(PREFIX, "").split("\u0000");
+      const keys = artists.split("|").filter(Boolean);
+      for (const one of keys) state.used.add(one);
+      state.used.add(`${[...new Set(keys)].sort().join("|")}\u0000${title}`);
+    }
+    state = rows.length < limit ? { ...state, table: "name_links", after: 0 } : { ...state, after: rows.at(-1)?.[0] ?? state.after };
+    return { state, removed: 0 };
+  }
+  const rows = db.prepare("SELECT rowid, a_key, b_key FROM name_links WHERE rowid > ? ORDER BY rowid LIMIT ?").raw().all(state.after, limit) as Array<[number, string, string]>;
+  for (const [, a, b] of rows) state.used.add(a).add(b);
+  if (rows.length === limit) return { state: { ...state, after: rows.at(-1)?.[0] ?? state.after }, removed: 0 };
+  const used = state.used;
   const gone = (db.prepare("SELECT id, a_key, b_key FROM track_edits WHERE op IN ('link', 'cut')").raw().all() as Array<[number, string, string]>).filter(([, a, b]) => !used.has(a) && !used.has(b)).map(([id]) => id);
   const drop = db.prepare("DELETE FROM track_edits WHERE id = ?");
   db.transaction(() => {
     for (const id of gone) drop.run(id);
   })();
-  return gone.length;
+  return { state: null, removed: gone.length };
 }
 
-export { addEdit, editOf, undoEdit, currentEditOf, activePairOf, editsFor, purgeNameEdits };
-export type { EditOp, EditRow, NewEdit };
+export { addEdit, editOf, undoEdit, currentEditOf, activePairOf, editsFor, purgeNameEditsStep };
+export type { EditOp, EditRow, NewEdit, NamePurge };

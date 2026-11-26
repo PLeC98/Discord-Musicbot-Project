@@ -158,20 +158,38 @@ function run(job: StatsJob): StatsReply {
 
 const collators = new Map<string, Intl.Collator>();
 
+// 청취 기록 표를 거르고 정렬한 결과. 같은 읽기(표, 필터, 정렬)의 다른 구간은 다시 읽지 않고 자른다(격자를 스크롤하면 구간 읽기가 이어진다).
+// 데이터가 바뀌면(판정, 수정, 재생) 표시가 달라져 다시 읽는다
+const GRID_CACHE_MS = 5_000;
+let gridCache: { key: string; at: number; rows: ListeningRow[]; total: number } | null = null;
+
+// 데이터의 지금 상태(바뀌면 달라지는 값). 행을 다 읽지 않고 본다
+const stateOf = (conn: Database.Database) => JSON.stringify(conn.prepare("SELECT (SELECT MAX(judged_at) FROM track_info), (SELECT COUNT(*) FROM track_info), (SELECT MAX(id) FROM track_edits), (SELECT COUNT(undone_at) FROM track_edits), (SELECT MAX(rowid) FROM plays), (SELECT COUNT(*) FROM items), (SELECT COUNT(*) FROM name_links)").raw().get());
+
 /** 청취 기록 표 하나의 구간. 행은 한 읽기 트랜잭션으로 모두 읽고, 거르기와 정렬은 rules/grid-query가 한다(정규식은 따로 도는 스레드에서) */
 async function runGrid(job: GridJob): Promise<GridReply> {
+  const { offset, limit, ...rest } = job.query;
   const conn = new Database(job.file, { readonly: true, fileMustExist: true });
-  let rows;
+  let read: { key: string; rows: ListeningRow[] | null };
   try {
-    rows = conn.transaction(() => listeningRows(conn, job.table))();
+    read = conn.transaction(() => {
+      const key = JSON.stringify([job.file, job.table, rest, job.locale, stateOf(conn)]);
+      const fresh = gridCache?.key === key && Date.now() - gridCache.at < GRID_CACHE_MS;
+      return { key, rows: fresh ? null : listeningRows(conn, job.table) };
+    })();
   } finally {
     conn.close();
   }
+  const slice = (cache: NonNullable<typeof gridCache>): GridReply => ({ ok: true, rows: cache.rows.slice(offset, offset + limit), matched: cache.rows.length, total: cache.total });
+  if (!read.rows && gridCache) return slice(gridCache);
+  const all = read.rows ?? [];
   let collator = collators.get(job.locale);
   if (!collator) collators.set(job.locale, (collator = new Intl.Collator(job.locale)));
-  // 취소 신호를 넘기지 않아 null이 오지 않는다
-  const found = (await gridRead(rows, listeningSpec(job.table), job.query, { compare: collator.compare })) as Exclude<Awaited<ReturnType<typeof gridRead>>, null>;
-  return found.ok ? { ok: true, rows: found.rows as ListeningRow[], matched: found.matched, total: rows.length } : found;
+  // 취소 신호를 넘기지 않아 null이 오지 않는다. 맞는 행 전부를 정렬해 두고 구간은 여기서 자른다
+  const found = (await gridRead(all, listeningSpec(job.table), { ...job.query, offset: 0, limit: all.length || 1 }, { compare: collator.compare })) as Exclude<Awaited<ReturnType<typeof gridRead>>, null>;
+  if (!found.ok) return found;
+  gridCache = { key: read.key, at: Date.now(), rows: found.rows as ListeningRow[], total: all.length };
+  return slice(gridCache);
 }
 
 type Message = { id: number; job: StatsJob } | { id: number; grid: GridJob } | { close: true };

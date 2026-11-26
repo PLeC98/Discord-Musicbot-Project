@@ -74,7 +74,7 @@ test("항목 고치기와 후보 확인: 본 수정 번호가 다르면 막히�
   assert.ok(first?.ok && first.id);
   await settled();
   const edited = await track("yt:own");
-  assert.deepEqual([edited.title, edited.source, edited.edited], ["숲", "edit", first.id]);
+  assert.deepEqual([edited.title, edited.source, edited.edited], ["숲", "card", first.id]);
 
   const stale = listeningGrid.write([{ op: "set", target: "yt:own", fields: { title: "들" }, expect: null }], "운영자");
   assert.ok(stale.ok);

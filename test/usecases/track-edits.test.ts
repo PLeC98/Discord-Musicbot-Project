@@ -73,12 +73,12 @@ test("항목 고치기: 고친 칸이 판정보다 앞서고, 다시 판정해�
 
   const id = edits.addEdit({ op: "set", target: "yt:own", fields: { title: "숲" } }, "운영자", AT);
   await edited(["yt:own"]);
-  assert.deepEqual(state("yt:own"), ["confirmed", "edit", ["가수갑"], "숲"]);
+  assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "가수를 고치지 않았으면 판정의 근거 그대로");
   const links = trackInfoOf("yt:own")?.links ?? [];
   assert.ok(links.length > 0 && links.every((l) => l.source === "uploader" || l.source === "channel"), "올린 사람 짝만 남는다");
 
   await rejudgeAll();
-  assert.deepEqual(state("yt:own"), ["confirmed", "edit", ["가수갑"], "숲"], "규칙 버전이 올라도 남는다");
+  assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "규칙 버전이 올라도 남는다");
 
   // 나중에 고친 칸이 앞서 고친 칸을 덮어쓴다
   const second = edits.addEdit({ op: "set", target: "yt:own", fields: { artists: ["가수갑", "가수병"] } }, "운영자", AT);
@@ -89,11 +89,25 @@ test("항목 고치기: 고친 칸이 판정보다 앞서고, 다시 판정해�
   assert.equal(edits.undoEdit(second, "운영자", AT), true);
   assert.equal(edits.undoEdit(second, "운영자", AT), false, "이미 되돌린 것");
   await edited(["yt:own"]);
-  assert.deepEqual(state("yt:own"), ["confirmed", "edit", ["가수갑"], "숲"], "바로 앞 수정으로");
+  assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "바로 앞 수정으로");
   edits.undoEdit(id, "운영자", AT);
   await edited(["yt:own"]);
   assert.deepEqual(state("yt:own"), before, "판정 결과로");
   assert.equal(edits.currentEditOf("yt:own"), null);
+});
+
+test("가수를 고치지 않은 수정: 후보의 곡 제목만 고치면 후보로 남고, 음악 아님으로 고치면 가수를 세지 않는다", async () => {
+  await rejudgeAll();
+  const title = edits.addEdit({ op: "set", target: "yt:guess", fields: { title: "바람2" } }, "운영자", AT);
+  await edited(["yt:guess"]);
+  assert.deepEqual(state("yt:guess"), ["candidate", null, ["가수을"], "바람2"]);
+  edits.undoEdit(title, "운영자", AT);
+  const kind = edits.addEdit({ op: "set", target: "yt:own", fields: { kind: "not-music" } }, "운영자", AT);
+  await edited(["yt:own"]);
+  assert.deepEqual([trackInfoOf("yt:own")?.kind, ...state("yt:own").slice(0, 2), trackInfoOf("yt:own")?.links.length], ["not-music", "none", null, 0]);
+  edits.undoEdit(kind, "운영자", AT);
+  await edited(["yt:guess", "yt:own"]);
+  assert.deepEqual(state("yt:own").slice(0, 2), ["confirmed", "card"]);
 });
 
 test("후보 확인: 본 값이 판정 결과와 같으면 확인된 것으로 바뀌고, 다시 재생돼 다시 판정해도 남으며, 값이 달라졌으면 바뀌지 않는다", async () => {
@@ -135,6 +149,15 @@ test("이름 짝 끊기와 잇기: 실제로 쓰는 이름 짝에서 빠지고 �
   assert.equal(groups().artistKey("Singer Eul"), groups().artistKey("가수을"));
   assert.equal(groups().artistName("Singer Eul"), "가수을", "원문 표기를 표시 이름으로");
 
+  // 곡 제목 짝도 같은 길로 끊고 잇는다(키는 가수 키와 곡 제목 키)
+  const songKey = (artist: string, title: string) => `${nameKey(artist)} ${nameKey(title)}`;
+  assert.equal(groups().songKey("song", ["가수갑"], "Tree"), groups().songKey("song", ["가수갑"], "나무"), "제목의 괄호 속 표기로 이어져 있다");
+  const songCut = edits.addEdit({ op: "cut", kind: "song", aKey: songKey("가수갑", "Tree"), bKey: songKey("가수갑", "나무"), aName: "Tree", bName: "나무" }, "운영자", AT);
+  assert.notEqual(groups().songKey("song", ["가수갑"], "Tree"), groups().songKey("song", ["가수갑"], "나무"));
+  const songLink = edits.addEdit({ op: "link", kind: "song", aKey: songKey("가수을", "바람"), bKey: songKey("가수을", "Wind"), aName: "바람", bName: "Wind" }, "운영자", AT);
+  assert.equal(groups().songKey("song", ["가수을"], "Wind"), groups().songKey("song", ["가수을"], "바람"));
+  edits.undoEdit(songCut, "운영자", AT);
+  edits.undoEdit(songLink, "운영자", AT);
   edits.undoEdit(cut, "운영자", AT);
   edits.undoEdit(link, "운영자", AT);
   assert.equal(groups().artistKey("가수갑"), groups().artistKey("Project Zeta"));

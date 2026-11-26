@@ -19,6 +19,8 @@ const ROW_H = 28;
 const HEAD_W = 44;
 const BLOCK = 100;
 const HINT_MS = 4000;
+// 스크롤이 멈춘 뒤 보이는 구간을 불러오기까지(ms)
+const SCROLL_LOAD_MS = 80;
 
 // 필터 입력란 오른쪽 클릭: 차례, 보기, 넣는 글(필터 문법은 DB Browser for SQLite와 같다). 항목 이름은 문구표에 둔다
 const FILTER_OPS: ReadonlyArray<{ id: keyof typeof G.filterMenu; hint: string; insert: string }> = [
@@ -308,9 +310,12 @@ function useViewport(matched: Ref<number>, loadBlock: (block: number) => Promise
   function ensureVisible() {
     for (let b = Math.floor(visibleFrom.value / BLOCK); b * BLOCK < visibleTo.value; b++) if (!has(b * BLOCK)) void loadBlock(b);
   }
+  // 스크롤하는 동안에는 불러오지 않고 멈춘 뒤에 불러온다(스크롤 막대를 빠르게 끌 때 지나가는 구간마다 읽지 않게)
+  let scrollTimer = 0;
   function onScroll() {
     scrollTop.value = scroller.value?.scrollTop ?? 0;
-    ensureVisible();
+    clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(ensureVisible, SCROLL_LOAD_MS);
   }
   // 보이는 행(앞뒤 여유 행은 빼고)
   const rangeText = computed(() => {
@@ -345,6 +350,7 @@ function useViewport(matched: Ref<number>, loadBlock: (block: number) => Promise
   });
   onUnmounted(() => {
     clearTimeout(hintTimer);
+    clearTimeout(scrollTimer);
     resizeObserver?.disconnect();
   });
   return { scroller, scrollTop, visibleIndexes, topPad, bottomPad, ensureVisible, onScroll, rangeText, scrollToRow, pageRows, PAGER, hint, say, refocus };

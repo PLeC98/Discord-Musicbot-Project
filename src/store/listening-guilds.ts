@@ -6,7 +6,7 @@
 import { listeningDb } from "./listening-db.ts";
 import type { Db } from "./sqlite.ts";
 import * as audioCache from "./audio-cache.ts";
-import { purgeNameEdits } from "./track-edits.ts";
+import { purgeNameEditsStep, type NamePurge } from "./track-edits.ts";
 
 /** timeZone: 서버 통계의 시간대(IANA 이름). 정하지 않았으면 null */
 type GuildState = {
@@ -123,7 +123,7 @@ function cachedAudio(key: string): boolean {
 }
 
 // 정리의 지금 단계: 규칙에 어긋난 재생 지우기, 쓰이지 않는 항목 훑기(after: 마지막으로 훑은 위치, 키 순서), 쓰이지 않는 이름에 건 수정 지우기, 빈 공간 반환. 다 끝나면 처음으로 돌아간다
-let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "edits" } | { kind: "vacuum" } = { kind: "plays" };
+let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "edits"; state: NamePurge | null } | { kind: "vacuum" } = { kind: "plays" };
 
 /** 정리 한 단계에서 파일에 반환할 빈 페이지 수(4KB 페이지). 한 번에 다 반환하면 수십 ms 걸린다 */
 const VACUUM_PAGES = 256;
@@ -168,11 +168,12 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
       }
       return { removed: gone.length, done: false };
     }
-    stage = { kind: "edits" };
+    stage = { kind: "edits", state: null };
   }
   if (stage.kind === "edits") {
-    stage = { kind: "vacuum" };
-    return { removed: purgeNameEdits(), done: false };
+    const step = purgeNameEditsStep(stage.state, limit);
+    stage = step.state ? { kind: "edits", state: step.state } : { kind: "vacuum" };
+    return { removed: step.removed, done: false };
   }
   if ((db.pragma("freelist_count", { simple: true }) as number) === 0) {
     stage = { kind: "plays" };

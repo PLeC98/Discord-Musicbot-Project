@@ -476,18 +476,29 @@ function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
   return confirmed(c.base, { kind: info.kind, artists: info.artists, title: info.title, source: "edit", extra: { work: info.work, original: info.original } });
 }
 
-// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(제목을 잘못 읽은 것일 수 있다) 올린 사람 짝만 남긴다
+// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 가수를 고쳤을 때만 확인된 것(근거 edit)이 되고, 다른 칸만 고쳤으면 판정의 확인 여부를 그대로 둔다
+// (음악 아님, 모름으로 고치고 가수는 고치지 않았으면 가수를 세지 않는다). 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(제목을 잘못 읽은 것일 수 있다) 올린 사람 짝만 남긴다
+// 고친 칸을 판정 결과 위에 겹친 값(빈 문자열은 비우기)
+const textOf = (edited: string | null | undefined, judged: string | null) => (edited === undefined ? judged : edited ? trim(edited) : null);
+
+// 고친 뒤의 확인 여부와 근거
+function editedEvidence(set: TrackEditFields, kind: TrackKind, artists: readonly string[], info: TrackInfo): Pick<TrackInfo, "evidence" | "evidenceSource"> {
+  if (set.artists) return artists.length ? { evidence: "confirmed", evidenceSource: "edit" } : { evidence: "none", evidenceSource: null };
+  if (kind === "not-music" || kind === "unknown") return { evidence: "none", evidenceSource: null };
+  return { evidence: info.evidence, evidenceSource: info.evidence === "confirmed" ? info.evidenceSource : null };
+}
+
 function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
   const set = input.edit?.set;
   if (!set) return info;
   const kind = set.kind ?? info.kind;
   const artists = set.artists ? [...new Set(set.artists.map(trim).filter(Boolean))] : info.artists;
-  const title = set.title === undefined ? info.title : set.title ? trim(set.title) : null;
-  const work = set.work === undefined ? info.work : set.work ? trim(set.work) : null;
-  const evidence = artists.length ? "confirmed" : "none";
+  const title = textOf(set.title, info.title);
+  const work = textOf(set.work, info.work);
+  const { evidence, evidenceSource } = editedEvidence(set, kind, artists, info);
   const raw = input.raw ?? {};
   const links = evidence === "confirmed" ? uploaderLinks(input.key, artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId)) : [];
-  const next = { ...info, kind, artists, featured: set.artists ? [] : info.featured, title, work, version: keptVersionOf(title), evidence, evidenceSource: "edit", songKey: songKeyOf(kind, artists, title) } satisfies TrackInfo;
+  const next = { ...info, kind, artists, featured: set.artists ? [] : info.featured, title, work, version: keptVersionOf(title), evidence, evidenceSource, songKey: songKeyOf(kind, artists, title) } satisfies TrackInfo;
   return { ...next, workKey: workKeyOf(next), links };
 }
 

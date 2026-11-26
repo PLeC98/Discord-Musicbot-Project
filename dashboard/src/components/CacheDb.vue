@@ -337,13 +337,14 @@ function sourceTip(source: TrackFileRow["source"]): string {
 // ── 셀 안 편집, 셀 편집 창 ──
 
 const editing = ref<{ r: number; c: string; value: string } | null>(null);
-const inlineInput = ref<HTMLInputElement[] | null>(null);
+// 셀 안 입력란은 슬롯 안에 하나만 그려져 배열이 아니라 요소 하나다
+const inlineInput = ref<HTMLInputElement | null>(null);
 function startEdit(r: number, c: string) {
   const row = rowAt(r);
   if (!row || isDeleted(r)) return;
   if (!editable(table.value, c)) return say(G.hints.readonly(T.columns[c] ?? c));
   editing.value = { r, c, value: changedText(r, c) ?? rawText(row, c) };
-  void nextTick(() => inlineInput.value?.[0]?.select());
+  void nextTick(() => inlineInput.value?.select());
 }
 function commitInline() {
   const one = editing.value;
