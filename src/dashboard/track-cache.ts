@@ -20,7 +20,6 @@ import * as pinnedSources from "../store/pinned-sources.ts";
 import * as externalCaches from "../store/external-caches.ts";
 import * as sourceChecks from "../store/source-checks.ts";
 import type { LookupRow } from "../store/rows.ts";
-import { messageOf } from "../rules/error-kind.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
@@ -168,13 +167,8 @@ async function read(query: TrackCacheQuery, { signal }: { signal?: AbortSignal }
   // 행을 읽은 시점의 버전을 함께 읽는다(정규식을 기다리는 사이 바뀐 것은 다음 확인이 잡는다)
   const { revision, checkRevision } = cacheRevision();
   const all: AnyRow[] = table === "requests" ? requestRows(src) : table === "files" ? fileRows(src) : ageRows(src);
-  let found;
-  try {
-    found = await gridRead(all, specOf(table), query, { compare: botCompare, signal });
-  } catch (error) {
-    log.warn(L.dashboard.regexFilterFailed({ error: messageOf(error) }));
-    return refusal("filter-failed");
-  }
+  const found = await gridRead(all, specOf(table), query, { compare: botCompare, signal });
+  if (found && !found.ok && found.detail !== undefined) log.warn(L.dashboard.regexFilterFailed({ error: found.detail }));
   if (!found || !found.ok) return found;
   return { ok: true, page: { table, rows: found.rows, offset, total: all.length, matched: found.matched, revision, checkRevision } as TrackCachePage };
 }

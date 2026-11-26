@@ -8,8 +8,8 @@ import { matchRegexes } from "../infra/regex-match.ts";
 
 /** 문제 하나(pointer는 읽기의 /filters/<열>, /q, /sort, /page) */
 type GridProblem = { pointer: string; code: Code; max?: number };
-/** 거절. 부르는 쪽이 문제로 응답한다 */
-type GridRefusal = { ok: false; code: Code; params?: { max: number }; errors?: GridProblem[] };
+/** 거절. 부르는 쪽이 문제로 응답한다. detail: 정규식 스레드가 실패한 까닭(filter-failed. 부르는 쪽이 로그로 남긴다) */
+type GridRefusal = { ok: false; code: Code; params?: { max: number }; errors?: GridProblem[]; detail?: string };
 type GridSort = ReadonlyArray<{ column: string; dir: "asc" | "desc" }>;
 /** 읽기 하나. filters는 열마다의 필터 식, q는 아무 열에서나 찾을 단어들, 정렬은 앞 열부터 */
 type GridQuery = { filters: Record<string, string | undefined>; q: string; sort: GridSort; offset: number; limit: number };
@@ -109,8 +109,8 @@ function matcherOf<R>(spec: GridSpec<R>, query: GridQuery): { ok: true; matches:
   return { ok: true, matches: (row) => inColumns(row) && inAny(row), regexes };
 }
 
-// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 시간 상한을 넘기면 "timeout", 부른 쪽이 취소했으면 "aborted"
-async function withRegexes<R>(spec: GridSpec<R>, rows: R[], regexes: Array<{ column: string; source: string }>, signal?: AbortSignal): Promise<R[] | "timeout" | "aborted"> {
+// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 시간 상한을 넘기면 "timeout", 부른 쪽이 취소했으면 "aborted", 스레드가 실패하면 그 결과
+async function withRegexes<R>(spec: GridSpec<R>, rows: R[], regexes: Array<{ column: string; source: string }>, signal?: AbortSignal): Promise<R[] | "timeout" | "aborted" | { kind: "failed"; detail: string }> {
   if (!regexes.length || !rows.length) return rows;
   const valueOf = (row: R, column: string) => {
     const raw = spec.rawOf(row, column);
@@ -121,7 +121,8 @@ async function withRegexes<R>(spec: GridSpec<R>, rows: R[], regexes: Array<{ col
     rows.map((row) => regexes.map((one) => valueOf(row, one.column))),
     { signal },
   );
-  return result.kind === "hits" ? result.hits.map((i) => rows[i] as R) : result.kind;
+  if (result.kind === "hits") return result.hits.map((i) => rows[i] as R);
+  return result.kind === "failed" ? result : result.kind;
 }
 
 /** 빈 값은 방향과 상관없이 뒤로. text: 글끼리의 비교(봇 언어의 정렬 순서) */
@@ -135,7 +136,7 @@ function compareValues(a: string | number | null, b: string | number | null, dir
 
 /**
  * 행들을 거르고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. compare: 글끼리의 비교. signal: 부른 쪽이 기다리다 취소하면 null.
- * 정규식 스레드가 실패하면 예외(부른 쪽이 로그를 남기고 filter-failed로 응답한다)
+ * 정규식 스레드가 실패하면 filter-failed 거절(detail에 까닭)
  */
 async function gridRead<R>(rows: readonly R[], spec: GridSpec<R>, query: GridQuery, { compare, signal }: { compare: (a: string, b: string) => number; signal?: AbortSignal }): Promise<{ ok: true; rows: R[]; matched: number } | GridRefusal | null> {
   const matcher = matcherOf(spec, query);
@@ -150,6 +151,7 @@ async function gridRead<R>(rows: readonly R[], spec: GridSpec<R>, query: GridQue
   // 이미 실행 중이던 정규식 검사는 끝까지 돌리므로, 끝난 뒤에도 그사이 취소되었는지 확인한다
   if (matched === "aborted" || signal?.aborted) return null;
   if (matched === "timeout") return refusal("filter-timeout");
+  if (!Array.isArray(matched)) return { ...refusal("filter-failed"), detail: matched.detail };
   const sortValue = spec.sortValueOf ?? spec.rawOf;
   matched.sort((a, b) => {
     for (const { column, dir } of query.sort) {

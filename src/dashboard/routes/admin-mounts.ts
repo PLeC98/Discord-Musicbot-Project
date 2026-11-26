@@ -13,6 +13,7 @@ import { serviceKeysRouter } from "./service-keys.ts";
 import { settingsArchiveRouter } from "./settings-archive.ts";
 import { snapshotsRouter } from "./snapshots.ts";
 import { trackCacheRouter } from "./track-cache.ts";
+import { listeningDbRouter } from "./listening-db.ts";
 import { tunablesRouter } from "./tunables.ts";
 import { uploadsRouter } from "./uploads.ts";
 import { vendorRouter } from "./vendor.ts";
@@ -26,6 +27,7 @@ const ADMIN_MOUNTS: ReadonlyArray<readonly [string, Router]> = [
   ["/api/admin/settings-archive", settingsArchiveRouter],
   ["/api/admin/snapshots", snapshotsRouter],
   ["/api/admin/track-cache", trackCacheRouter],
+  ["/api/admin/listening-db", listeningDbRouter],
   ["/api/admin/reset", resetRouter],
   ["/api/admin/ai", aiLogRouter],
   ["/api/admin/logs", logFilesRouter],

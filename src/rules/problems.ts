@@ -294,6 +294,7 @@ const WEB = {
   // 링크 데이터의 음원이 원래 링크 그대로라 삭제할 자동 검색 결과가 없다
   "nothing-to-clear": { status: 409, title: "Nothing to clear" },
   "track-cache-write-failed": { status: 500, title: "Could not write the changes" },
+  "listening-write-failed": { status: 500, title: "Could not write the changes" },
   // 대시보드: 초기화
   "reset-name-mismatch": { status: 400, title: "Bot name does not match" },
   "reset-already-staged": { status: 409, title: "Full reset is already staged" },

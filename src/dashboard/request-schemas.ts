@@ -12,6 +12,7 @@ import { isCode, type Code } from "../rules/problems.ts";
 import { AUDIO_CACHE_PARTS } from "../rules/audio-cache-parts.ts";
 import type { FieldProblem } from "./contract/problem.ts";
 import { UPLOAD_PURPOSES } from "./contract/uploads.ts";
+import { EDITABLE_KINDS } from "./contract/listening-db.ts";
 import { LOGIN_BG_BLUR_MAX, LOGIN_BG_COVER_MAX, LOGIN_BG_HISTORY_MAX, LOGIN_BG_ID, SEAM_KINDS, SEAM_SECONDS } from "./contract/login-background.ts";
 
 // 필드의 위치를 JSON Pointer로(빈 위치는 본문 전체)
@@ -221,6 +222,22 @@ const TrackCacheWriteBody = z.object({ ops: z.array(TrackCacheOpBody, BAD_TRACK_
 const TrackCacheInspectBody = z.object({ requestKey: tcUrl.optional(), audioUrl: tcUrl.optional() }, BAD_TRACK_CACHE);
 const TrackCacheProbeBody = z.object({ audioUrls: z.array(tcUrl, BAD_TRACK_CACHE) }, BAD_TRACK_CACHE);
 
+// ── 청취 기록 표 ──
+
+// 조작의 모양만 본다. 글자 수 상한, 빈 이름, 같은 이름끼리 잇기는 dashboard/listening-db가 조작 번호와 함께 본다
+const BAD_LISTENING = { error: "bad-request" satisfies Code };
+const lsText = z.string(BAD_LISTENING).min(1, BAD_LISTENING).max(2048, BAD_LISTENING);
+const lsNames = z.array(lsText, BAD_LISTENING).max(100, BAD_LISTENING);
+const lsExpect = z.number(BAD_LISTENING).int(BAD_LISTENING).min(1, BAD_LISTENING).nullable();
+const lsKind = z.enum(["artist", "song"], BAD_LISTENING);
+const lsOp = <O extends string, T extends z.ZodRawShape>(op: O, shape: T) => z.object({ op: z.literal(op, BAD_LISTENING), ...shape }, BAD_LISTENING);
+const ListeningFieldsBody = z.object({ kind: z.enum(EDITABLE_KINDS, BAD_LISTENING).optional(), artists: lsNames.optional(), title: lsText.nullable().optional(), work: lsText.nullable().optional() }, BAD_LISTENING);
+const ListeningOpBody = z.union(
+  [lsOp("set", { target: lsText, fields: ListeningFieldsBody, expect: lsExpect }), lsOp("confirm", { target: lsText, artists: lsNames, title: lsText, expect: lsExpect }), lsOp("link", { kind: z.literal("artist", BAD_LISTENING), a: lsText, b: lsText }), lsOp("link", { kind: z.literal("song", BAD_LISTENING), artists: lsNames, a: lsText, b: lsText }), lsOp("cut", { kind: lsKind, aKey: lsText, bKey: lsText }), lsOp("undo", { id: z.number(BAD_LISTENING).int(BAD_LISTENING).min(1, BAD_LISTENING) })],
+  BAD_LISTENING,
+);
+const ListeningWriteBody = z.object({ ops: z.array(ListeningOpBody, BAD_LISTENING) }, BAD_LISTENING);
+
 // ── 초기화 ──
 
 const BAD_RESET = { error: "bad-request" satisfies Code };
@@ -265,6 +282,7 @@ export {
   TrackCacheWriteBody,
   TrackCacheInspectBody,
   TrackCacheProbeBody,
+  ListeningWriteBody,
   ResetBody,
   MyLanguageBody,
   MyListeningBody,

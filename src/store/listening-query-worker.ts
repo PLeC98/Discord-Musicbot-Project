@@ -1,4 +1,4 @@
-// 청취 기록 통계의 조회 워커. 1년 치 재생을 읽고 묶는 데 수십 ms가 걸려 음성 프레임 타이머가 도는 메인 스레드에서 돌리지 않는다.
+// 청취 기록 통계와 청취 기록 표(운영자 패널 DB 브라우저)의 조회 워커. 1년 치 재생을 읽고 묶는 데 수십 ms가 걸려 음성 프레임 타이머가 도는 메인 스레드에서 돌리지 않는다.
 // 받은 경로로 읽기 전용 연결을 직접 연다(store 모듈의 연결, users.db, 메모리의 서버 상태를 모른다. 거르는 데 필요한 값은 조회에 실려 온다).
 // 연결은 조회마다 열고 닫는다. 열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다. close를 받으면 끝난다
 
@@ -9,7 +9,10 @@ import { aggregate, type Span, type StatHour, type StatItem, type StatPlay } fro
 import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
-import type { StatsJob, StatsReply } from "./listening-query.ts";
+import type { GridJob, GridReply, StatsJob, StatsReply } from "./listening-query.ts";
+import { gridRead } from "../rules/grid-query.ts";
+import type { ListeningRow } from "../rules/listening-grid.ts";
+import { listeningRows, listeningSpec } from "./listening-grid-rows.ts";
 import { EFFECTIVE_LINKS_SQL } from "./name-links-sql.ts";
 
 type Row = Record<string, unknown>;
@@ -153,11 +156,36 @@ function run(job: StatsJob): StatsReply {
   }
 }
 
-type Message = { id: number; job: StatsJob } | { close: true };
+const collators = new Map<string, Intl.Collator>();
+
+/** 청취 기록 표 하나의 구간. 행은 한 읽기 트랜잭션으로 모두 읽고, 거르기와 정렬은 rules/grid-query가 한다(정규식은 따로 도는 스레드에서) */
+async function runGrid(job: GridJob): Promise<GridReply> {
+  const conn = new Database(job.file, { readonly: true, fileMustExist: true });
+  let rows;
+  try {
+    rows = conn.transaction(() => listeningRows(conn, job.table))();
+  } finally {
+    conn.close();
+  }
+  let collator = collators.get(job.locale);
+  if (!collator) collators.set(job.locale, (collator = new Intl.Collator(job.locale)));
+  // 취소 신호를 넘기지 않아 null이 오지 않는다
+  const found = (await gridRead(rows, listeningSpec(job.table), job.query, { compare: collator.compare })) as Exclude<Awaited<ReturnType<typeof gridRead>>, null>;
+  return found.ok ? { ok: true, rows: found.rows as ListeningRow[], matched: found.matched, total: rows.length } : found;
+}
+
+type Message = { id: number; job: StatsJob } | { id: number; grid: GridJob } | { close: true };
 
 parentPort?.on("message", (message: Message) => {
   if ("close" in message) {
     parentPort?.close();
+    return;
+  }
+  if ("grid" in message) {
+    runGrid(message.grid).then(
+      (reply) => parentPort?.postMessage({ id: message.id, reply }),
+      (error: unknown) => parentPort?.postMessage({ id: message.id, error: messageOf(error) }),
+    );
     return;
   }
   try {

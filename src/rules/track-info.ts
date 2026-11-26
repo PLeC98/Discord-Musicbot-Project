@@ -644,5 +644,5 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   return r ? judgeByTitle(r, base, ctx) : base;
 }
 
-export { judgeTrack, nameKey, RULE_VERSION, EMPTY_CONTEXT };
+export { judgeTrack, nameKey, songNode, RULE_VERSION, EMPTY_CONTEXT };
 export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields };

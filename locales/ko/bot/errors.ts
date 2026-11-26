@@ -298,6 +298,7 @@ const TEXT: ErrorTable = {
   "not-audio-source": () => warning("input", "재생할 수 없는 음원이에요!", "유튜브 영상, 사운드클라우드 곡, 오디오 파일 주소를 적어 주세요."),
   "nothing-to-clear": () => warning("state", "지울 자동 검색 결과가 없어요!", "이 요청은 요청 링크를 그대로 재생해요."),
   "track-cache-write-failed": () => error("failed", "변경 사항을 저장하지 못했어요!", "캐시 DB에 저장하다 실패했어요. 운영자 로그를 확인해 주세요."),
+  "listening-write-failed": () => error("failed", "변경 사항을 저장하지 못했어요!", "청취 기록에 저장하다 실패했어요. 운영자 로그를 확인해 주세요."),
   // 대시보드: 초기화
   "reset-name-mismatch": () => warning("input", "봇 이름이 맞지 않아요!", "확인 창에 적힌 봇 이름을 그대로 입력해 주세요."),
   "reset-already-staged": () => warning("state", "봇 전체 초기화가 이미 예약돼 있어요!", "봇을 다시 시작하면 삭제돼요. 취소하려면 초기화 카드에서 예약 취소를 눌러 주세요."),
