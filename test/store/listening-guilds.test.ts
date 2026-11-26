@@ -55,6 +55,17 @@ test("행이 없는 서버는 켜져 있다", () => {
   assert.deepEqual(ids("g1"), ["a"]);
 });
 
+test("서버 통계의 시간대는 정하면 행으로 남고, 켜고 끄거나 나간 시각을 적어도 그대로다", () => {
+  assert.equal(guilds.setTimeZone("tz", null), false, "정한 적 없으면 그대로");
+  assert.equal(guilds.setTimeZone("tz", "Asia/Seoul"), true);
+  assert.equal(guilds.setTimeZone("tz", "Asia/Seoul"), false);
+  guilds.setEnabled("tz", false);
+  guilds.setLeftAt("tz", 5);
+  guilds.setEnabled("tz", true);
+  const row = listeningDb.get().prepare("SELECT timezone FROM guild_state WHERE guild_id = 'tz'").pluck().get();
+  assert.deepEqual([guilds.guildState("tz").timeZone, row], ["Asia/Seoul", "Asia/Seoul"]);
+});
+
 test("끄면 그 서버의 쓰기가 막히고, 나눠 지우면 재생과 쓰이지 않는 항목이 사라진다. 다른 서버는 그대로다", () => {
   for (const id of ["a", "b", "c"]) put(id, "off", 1 * HOUR);
   put("d", "other", 1 * HOUR);

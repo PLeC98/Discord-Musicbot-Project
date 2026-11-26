@@ -63,8 +63,13 @@ type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 /** 로그아웃시킨 세션 수 */
 type SignedOut = { count: number };
 
-/** GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태 */
-type MyListening = { state: PersonalState };
+/**
+ * GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태와 내 통계의 시간대.
+ * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
+ */
+type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string };
+/** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대로. 응답은 MyListening */
+type TimeZoneBody = { timeZone: string | null };
 /** PUT /api/me/listening의 본문. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
 type MyListeningBody = { action: "on" | "pause" | "delete" };
 /**
@@ -90,4 +95,4 @@ type MyPlayRow = {
 /** 내 최근 들은 기록. more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before */
 type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, MyListeningBody, MyPlayRow, MyPlays };
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, MyListeningBody, MyPlayRow, MyPlays };

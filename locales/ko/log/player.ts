@@ -120,6 +120,7 @@ const player = {
   listeningChanged: ({ on, guild, tag }: { on: boolean; guild: string; tag: string }) => `서버 청취 기록 ${on ? "켬" : "끔(기록 삭제)"}: ${guild} | 실행 ${tag}`,
   personalListeningSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 청취 기록 설정 저장 실패: 사용자 ${userId} | ${error}`,
   listeningSaveFailed: ({ name, id, error }: { name: string; id: string; error: string }) => `서버 청취 기록 설정 저장 실패: ${name} (${id}) | ${error}`,
+  statsTimeZoneChanged: ({ guild, timeZone, tag }: { guild: string; timeZone: string | null; tag: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${tag}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
   listeningLeftGuildsRemoved: ({ count }: { count: number }) => `청취 기록: 봇이 나간 지 30일 지난 서버 ${count}개의 기록 삭제`,

@@ -677,6 +677,31 @@ test("POST settings/normalize: 봇이 음성 채널 밖이어도 DJ가 켜고 �
   }
 });
 
+// ── POST /settings/listening/time-zone(서버 통계의 시간대) ───────────────────────────
+
+type ListeningReply = ProblemReply & { on?: boolean; timeZone?: string | null; defaultTimeZone?: string };
+const timeZoneReq = (body: unknown) => requestJson<ListeningReply>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/time-zone`, body);
+
+test("POST settings/listening/time-zone: 서버 관리자만 정하고 런타임의 표기로 저장한다. 모르는 이름과 잘못된 본문은 400, null이면 시스템의 시간대로", async () => {
+  currentMember = plainMember();
+  const user = await withDjRole(() => timeZoneReq({ timeZone: "Asia/Seoul" }));
+  assert.equal(user.status, 403);
+
+  currentMember = modMember();
+  for (const body of [{ timeZone: "Mars/Olympus" }, { timeZone: 9 }, {}, null]) assert.equal((await timeZoneReq(body)).status, 400, JSON.stringify(body));
+  try {
+    const set = await timeZoneReq({ timeZone: "asia/seoul" });
+    assert.equal(set.status, 200);
+    assert.equal(set.json.timeZone, "Asia/Seoul");
+    assert.equal(typeof set.json.defaultTimeZone, "string");
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.equal((read.json as ListeningReply & { listening?: ListeningReply }).listening?.timeZone, "Asia/Seoul", "설정 읽기도 같은 카드");
+  } finally {
+    const reset = await timeZoneReq({ timeZone: null });
+    assert.deepEqual([reset.status, reset.json.timeZone], [200, null]);
+  }
+});
+
 // ── POST /settings/leave(봇 내보내기) ───────────────────────────
 
 const leaveReq = () => requestJson<ProblemReply>(base, "POST", `/api/guilds/${GUILD_ID}/settings/leave`);

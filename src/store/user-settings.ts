@@ -7,6 +7,7 @@ import { z } from "zod";
 import { usersDb } from "./users-db.ts";
 import { codeOf } from "../rules/error-kind.ts";
 import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
+import { timeZoneOf } from "../rules/time-zone.ts";
 import { L } from "../infra/log/text.ts";
 
 const conn = () => usersDb.get();
@@ -22,11 +23,13 @@ type UserLanguage = Language | "auto";
  */
 type UserListening = { on: boolean; deletedAt: number | null };
 
+// timeZone: 내 통계의 시간대(IANA 이름). 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
   listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable() }),
+  timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -80,7 +83,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -168,6 +171,16 @@ function setListening(userId: string, listening: UserListening): UserField[] {
   return update(userId, { listening });
 }
 
+/** 내 통계의 시간대. 정한 적 없으면 null */
+function timeZoneSetOf(userId: string): string | null {
+  return docOf(userId).timeZone ?? null;
+}
+
+/** 내 통계의 시간대를 정한다(IANA 이름). null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 돌려준다 */
+function setTimeZone(userId: string, timeZone: string | null): UserField[] {
+  return update(userId, { timeZone });
+}
+
 /** 청취 기록 설정이 있는 사람과 그 설정(개인 기록 정리가 본다). 캐시를 거치지 않고 표를 읽는다 */
 function listeningUsers(): Map<string, UserListening> {
   const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
@@ -195,5 +208,5 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, listeningOf, setListening, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

@@ -140,6 +140,16 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대로). 아는 이름인지는 usecase가 확인한다 */
+const TimeZoneBody = z.object(
+  {
+    timeZone: z
+      .string({ error: "bad-request" satisfies Code })
+      .max(64, { error: "bad-request" satisfies Code })
+      .nullable(),
+  },
+  { error: "bad-request" satisfies Code },
+);
 
 /** 서버 설정 저장(PATCH)의 본문(화면이 보내는 모양) */
 type SettingsPatch = z.input<ReturnType<typeof settingsPatch>>;
@@ -258,6 +268,7 @@ export {
   ResetBody,
   MyLanguageBody,
   MyListeningBody,
+  TimeZoneBody,
   QUERY_MAX_LEN,
   SearchQuery,
 };

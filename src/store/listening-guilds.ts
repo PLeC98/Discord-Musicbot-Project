@@ -7,25 +7,27 @@ import { listeningDb } from "./listening-db.ts";
 import type { Db } from "./sqlite.ts";
 import * as audioCache from "./audio-cache.ts";
 
+/** timeZone: 서버 통계의 시간대(IANA 이름). 정하지 않았으면 null */
 type GuildState = {
   guildId: string;
   enabled: boolean;
   enabledAt: number | null;
   deletedAt: number | null;
   leftAt: number | null;
+  timeZone: string | null;
 };
 
-type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null };
+type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null; timezone: string | null };
 
-const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at });
-const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null });
+const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at, timeZone: r.timezone });
+const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null, timeZone: null });
 
 // 행을 메모리에 둔다(기록기가 쓸 때마다 본다). 다시 열면(테스트의 임시 DB 등) 새로 읽는다
 let cached: { db: Db; states: Map<string, GuildState> } | null = null;
 function states(): Map<string, GuildState> {
   const db = listeningDb.get();
   if (!cached || cached.db !== db) {
-    const rows = db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at FROM guild_state").all() as StateRow[];
+    const rows = db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at, timezone FROM guild_state").all() as StateRow[];
     cached = { db, states: new Map(rows.map((r) => [r.guild_id, stateOf(r)])) };
   }
   return cached.states;
@@ -46,9 +48,9 @@ function mayKeep(guildId: string, recordedFrom: number): boolean {
 function save(next: GuildState, at: number) {
   const db = listeningDb.get();
   db.prepare(
-    `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @at)
-     ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, deleted_at = excluded.deleted_at, left_at = excluded.left_at, updated_at = excluded.updated_at`,
-  ).run({ guild_id: next.guildId, enabled: next.enabled ? 1 : 0, enabled_at: next.enabledAt, deleted_at: next.deletedAt, left_at: next.leftAt, at });
+    `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, timezone, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @timezone, @at)
+     ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, deleted_at = excluded.deleted_at, left_at = excluded.left_at, timezone = excluded.timezone, updated_at = excluded.updated_at`,
+  ).run({ guild_id: next.guildId, enabled: next.enabled ? 1 : 0, enabled_at: next.enabledAt, deleted_at: next.deletedAt, left_at: next.leftAt, timezone: next.timeZone, at });
   db.pragma("wal_checkpoint(FULL)");
   states().set(next.guildId, next);
 }
@@ -59,6 +61,14 @@ function setEnabled(guildId: string, on: boolean, at = Date.now()): boolean {
   if (now.enabled === on && states().has(guildId)) return false;
   save(on ? { ...now, enabled: true, enabledAt: at } : { ...now, enabled: false, deletedAt: at }, at);
   return now.enabled !== on;
+}
+
+/** 서버 통계의 시간대를 정한다(IANA 이름). null이면 정하지 않은 것으로. 바뀌었으면 true */
+function setTimeZone(guildId: string, timeZone: string | null, at = Date.now()): boolean {
+  const now = guildState(guildId);
+  if (now.timeZone === timeZone) return false;
+  save({ ...now, timeZone }, at);
+  return true;
 }
 
 /** 서버 기록을 삭제한 것으로 적는다(켜짐은 그대로). 봇이 나간 지 오래된 서버를 정리할 때 쓴다 */
@@ -159,5 +169,5 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
   return { removed: 0, done: false };
 }
 
-export { guildState, mayKeep, setEnabled, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export { guildState, mayKeep, setEnabled, setTimeZone, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
 export type { GuildState };

@@ -16,7 +16,7 @@ import * as guildSettings from "../../store/guild-settings.ts";
 import { SKIP_CATEGORIES } from "../../rules/sponsor-categories.ts";
 import config from "../../config/index.ts";
 import { openGuild } from "../guild-access.ts";
-import { parse, settingsPatch, ToggleBody } from "../request-schemas.ts";
+import { parse, settingsPatch, TimeZoneBody, ToggleBody } from "../request-schemas.ts";
 import { sendProblem, refuseWith } from "../problem.ts";
 import type { Problem } from "../../rules/problems.ts";
 import { DJ_ROLE_MAX } from "../../rules/limits.ts";
@@ -27,6 +27,8 @@ import type { BotContext } from "../../app/bot-context.ts";
 import * as stay from "../../usecases/stay.ts";
 import * as normalize from "../../usecases/normalize.ts";
 import * as listeningSettings from "../../usecases/listening-settings.ts";
+import { hostTimeZone, setGuildTimeZone } from "../../usecases/listening-time-zone.ts";
+import { guildState } from "../../store/listening-guilds.ts";
 import * as replies from "../../ui/control-replies.ts";
 import { announcer, dashboardActor } from "../discord-notice.ts";
 import { viewerOf, shownCards, editsAny, noCardRefusal, noBodyCardRefusal, cardRefusal, fieldRefusal } from "../settings-cards.ts";
@@ -155,6 +157,9 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   return reply;
 }
 
+// 서버 청취 기록 카드의 값
+const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone() });
+
 function createGuildSettingsRouter() {
   const router = express.Router();
 
@@ -171,7 +176,7 @@ function createGuildSettingsRouter() {
 
     if (cards.includes("stay")) reply.stay = await stayCardOf(bot, guild, member);
     if (cards.includes("normalize")) reply.normalize = await normalizeCardOf(guild, member);
-    if (cards.includes("listening")) reply.listening = { on: listeningSettings.listeningOn(guild.id) };
+    if (cards.includes("listening")) reply.listening = listeningCardOf(guild.id);
 
     Object.assign(reply, cardValuesOf(guild, cards, shownValues(guild, guildSettings.read(guild.id))));
 
@@ -271,7 +276,22 @@ function createGuildSettingsRouter() {
 
     const r = listeningSettings.setListening({ guild, member, players: bot.players }, body.value.on);
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ on: r.on } satisfies ListeningCard);
+    res.json(listeningCardOf(guild.id));
+  });
+
+  // 서버 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대로. 기록을 지우지 않아 다시 로그인하게 하지 않는다
+  router.post("/:guildId/settings/listening/time-zone", requireAuth, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(TimeZoneBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+
+    const r = setGuildTimeZone({ guild, member }, body.value.timeZone);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json(listeningCardOf(guild.id));
   });
 
   // 봇 내보내기. 디스코드에서 봇을 추방할 수 있는 사람만(카드 표의 kick-bot, 판정은 이 요청 때 다시). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다.

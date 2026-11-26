@@ -48,6 +48,9 @@ test("틀린 값(모르는 언어, 깨진 JSON)은 정하지 않은 것으로 �
   userSettings.forgetCache();
   assert.equal(userSettings.languageOf("bad1"), null);
   assert.equal(userSettings.languageOf("bad2"), null);
+  insert.run("bad3", '{"language":"ko","timeZone":"Mars/Olympus"}');
+  userSettings.forgetCache();
+  assert.deepEqual([userSettings.languageOf("bad3"), userSettings.timeZoneSetOf("bad3")], ["ko", null], "모르는 시간대만 버린다");
 });
 
 test("모두 지우기: 표를 비우고 캐시도 버리며 설정이 있던 사람마다 알린다", () => {

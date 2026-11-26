@@ -45,14 +45,27 @@ test("로그인 전에는 401", async () => {
 });
 
 test("켜기, 사용 중지, 삭제를 그 사람의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
-  assert.deepEqual((await call("GET", "/api/me/listening")).json, { state: { kind: "off" } });
+  assert.deepEqual((await call("GET", "/api/me/listening")).json.state, { kind: "off" });
   const on = await call("PUT", "/api/me/listening", { action: "on" });
   assert.equal((on.json.state as { kind: string }).kind, "on");
   put("u1", "p1", Date.now());
-  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "pause" })).json, { state: { kind: "paused" } });
-  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "delete" })).json, { state: { kind: "off" } });
+  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "pause" })).json.state, { kind: "paused" });
+  assert.deepEqual((await call("PUT", "/api/me/listening", { action: "delete" })).json.state, { kind: "off" });
   assert.ok(userSettings.listeningOf("u1")?.deletedAt);
   assert.equal((await call("PUT", "/api/me/listening", { action: "wipe" })).status, 400);
+});
+
+test("내 통계의 시간대는 런타임의 표기로 저장하고 사용 중지와 삭제에도 남는다. 모르는 이름은 400, null이면 시스템의 시간대로", async () => {
+  const first = await call("GET", "/api/me/listening");
+  assert.equal(first.json.timeZone, null);
+  assert.equal(typeof first.json.defaultTimeZone, "string");
+  assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: "Mars/Olympus" })).status, 400);
+  assert.equal((await call("PUT", "/api/me/listening/time-zone", {})).status, 400);
+  assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: "asia/seoul" })).json.timeZone, "Asia/Seoul");
+  await call("PUT", "/api/me/listening", { action: "on" });
+  await call("PUT", "/api/me/listening", { action: "delete" });
+  assert.equal(userSettings.timeZoneSetOf("u1"), "Asia/Seoul", "청취 기록 설정을 바꿔도 그대로");
+  assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: null })).json.timeZone, null);
 });
 
 test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {

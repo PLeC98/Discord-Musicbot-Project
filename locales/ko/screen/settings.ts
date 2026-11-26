@@ -28,6 +28,14 @@ const listening = {
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
 };
 
+/** 통계의 시간대 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록). auto: 정하지 않으면 쓰는 봇 시스템의 시간대, suggest: 이 브라우저의 시간대로 바꾸는 버튼 */
+const timeZone = {
+  label: "통계 시간대",
+  auto: (zone: string) => `봇 시스템 시간대 (${zone})`,
+  suggest: (zone: string) => `이 기기의 시간대(${zone})로 바꾸기`,
+  failed: "시간대를 저장하지 못했어요.",
+};
+
 const devices = {
   title: "로그인한 기기",
   current: "이 기기",
@@ -47,4 +55,4 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, devices };
+export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, devices };

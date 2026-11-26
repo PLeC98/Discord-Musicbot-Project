@@ -44,4 +44,16 @@ const relativeTime = { format: (value: number, unit: Intl.RelativeTimeFormatUnit
 const collator = perLocale((tag) => new Intl.Collator(tag));
 const compareText = (a: string, b: string) => collator().compare(a, b);
 
-export { useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText };
+/** 그 시간대의 지금 UTC 시차("UTC+09:00", 차이가 없으면 "UTC"). 언어와 상관없이 같은 표기라 en-US로 만든다 */
+function utcOffsetOf(zone: string) {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
+  return name === "GMT" ? "UTC" : name.replace("GMT", "UTC");
+}
+
+/** 이 기기(브라우저)의 시간대 */
+const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** 브라우저가 아는 시간대 이름 전부 */
+const timeZoneNames = () => Intl.supportedValuesOf("timeZone");
+
+export { useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText, utcOffsetOf, deviceTimeZone, timeZoneNames };

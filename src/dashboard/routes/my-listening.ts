@@ -4,10 +4,12 @@
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, MyListeningBody } from "../request-schemas.ts";
+import { parse, MyListeningBody, TimeZoneBody } from "../request-schemas.ts";
 import * as listeningPersonal from "../../store/listening-personal.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
 import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
+import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
+import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays } from "../contract/identity.ts";
 
 /** 한 번에 보여 줄 기록 수 */
@@ -18,8 +20,10 @@ const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.
 
 const myListeningRouter = express.Router();
 
+const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone() });
+
 myListeningRouter.get("/", requireAuth, (req, res) => {
-  res.json({ state: personalState(req.session.user!.id) } satisfies MyListening);
+  res.json(mine(req.session.user!.id));
 });
 
 myListeningRouter.put("/", requireAuth, (req, res) => {
@@ -28,7 +32,17 @@ myListeningRouter.put("/", requireAuth, (req, res) => {
   const userId = req.session.user!.id;
   const result = setPersonalListening(userId, body.value.action);
   if (!result.ok) return sendProblem(res, result.code);
-  res.json({ state: personalState(userId) } satisfies MyListening);
+  res.json(mine(userId));
+});
+
+// 내 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대로
+myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
+  const body = parse(TimeZoneBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
+  const userId = req.session.user!.id;
+  const result = setMyTimeZone(userId, body.value.timeZone);
+  if (!result.ok) return sendProblem(res, result.code);
+  res.json(mine(userId));
 });
 
 // 최근 들은 기록. before: 이 시작 시각보다 이전의 것(더 보기)
