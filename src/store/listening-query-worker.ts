@@ -7,7 +7,7 @@ import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
 import { aggregate, type Span, type StatHour, type StatItem, type StatPlay } from "../rules/listening-stats.ts";
 import { clockOf } from "../rules/local-clock.ts";
-import type { PlayKind, RequestMeta } from "../rules/listening.ts";
+import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import type { StatsJob, StatsReply } from "./listening-query.ts";
 
 type Row = Record<string, unknown>;
@@ -62,13 +62,34 @@ function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem>
   return out;
 }
 
+// 기간에 든 재생과 재생 시간 행. 기간 안에 시작한 재생과, 기간 전에 시작해 기간 안에 시간 행이 있는 재생(긴 방송).
+// 시간 행은 기간이 시작하는 정시부터 읽고, 기간 전에 시작한 재생은 그 앞의 행도 읽는다(채널을 거르는 데 재생의 모든 행이 필요하다).
+// 기간 밖의 행은 집계가 세지 않는다. own: 누구의 행인지 거르는 조건(서버는 guild_id, 사람은 user_id와 서버 필터)
+function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: string; id: string; own: string }, params: Record<string, unknown> & { from: number | null }, hourColumns: string) {
+  const { plays: P, hours: H, id, own } = tables;
+  if (params.from === null) {
+    return {
+      plays: conn.prepare(`SELECT * FROM ${P} WHERE ${own} AND recorded_from >= @deleted`).all(params) as Row[],
+      hours: conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own}`).all(params) as Row[],
+    };
+  }
+  const p = { ...params, fromHour: Math.floor(params.from / HOUR_MS) * HOUR_MS };
+  const plays = conn
+    .prepare(
+      `SELECT * FROM ${P} WHERE ${own} AND started_at >= @from AND recorded_from >= @deleted
+       UNION ALL SELECT * FROM ${P} WHERE ${own} AND ${id} IN (SELECT DISTINCT play_id FROM ${H} WHERE ${own} AND hour >= @fromHour) AND started_at < @from AND recorded_from >= @deleted`,
+    )
+    .all(p) as Row[];
+  const hours = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND hour >= @fromHour`).all(p) as Row[];
+  const earlier = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND play_id = @play AND hour < @fromHour`);
+  for (const r of plays) if (Number(r.started_at) < params.from) hours.push(...(earlier.all({ ...p, play: r[id] }) as Row[]));
+  return { plays, hours };
+}
+
 // 서버 통계. 재생한 채널을 모두 볼 수 있는 재생만 센다(지금 있는 채널은 보는 사람의 권한, 없어진 채널은 기록 당시 모두에게 공개였는지)
 function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "guild" }>) {
-  const scope = `SELECT play_id AS id FROM play_hours WHERE guild_id = @guild AND (@from IS NULL OR hour >= @from)
-                 UNION SELECT id FROM plays WHERE guild_id = @guild AND (@from IS NULL OR started_at >= @from)`;
-  const params = { guild: q.guildId, from: q.from, deleted: q.deletedAt ?? 0 };
-  const plays = conn.prepare(`SELECT * FROM plays WHERE id IN (${scope}) AND recorded_from >= @deleted`).all(params) as Row[];
-  const hourRows = conn.prepare(`SELECT play_id, hour, channel_id, channel_public, heard_ms, listener_ms, together_ms FROM play_hours WHERE play_id IN (${scope})`).all(params) as Row[];
+  const params = { owner: q.guildId, from: q.from, deleted: q.deletedAt ?? 0 };
+  const { plays, hours: hourRows } = rowsInPeriod(conn, { plays: "plays", hours: "play_hours", id: "id", own: "guild_id = @owner" }, params, "play_id, hour, channel_id, channel_public, heard_ms, listener_ms, together_ms");
   const visible = new Set(q.visibleChannels);
   const existing = new Set(q.existingChannels);
   const hidden = new Set<string>();
@@ -85,12 +106,11 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
 
 // 내 통계. guildId가 있으면 그 서버에서 들은 것만
 function userRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "user" }>) {
-  const scope = `SELECT play_id FROM personal_hours WHERE user_id = @user AND (@from IS NULL OR hour >= @from) AND (@guild IS NULL OR guild_id = @guild)
-                 UNION SELECT play_id FROM personal_plays WHERE user_id = @user AND (@from IS NULL OR started_at >= @from) AND (@guild IS NULL OR guild_id = @guild)`;
-  const params = { user: q.userId, from: q.from, guild: q.guildId, deleted: q.deletedAt ?? 0 };
-  const plays = (conn.prepare(`SELECT * FROM personal_plays WHERE user_id = @user AND play_id IN (${scope}) AND recorded_from >= @deleted`).all(params) as Row[]).map((r) => playOf(r, true));
+  const params = { owner: q.userId, guild: q.guildId, from: q.from, deleted: q.deletedAt ?? 0 };
+  const found = rowsInPeriod(conn, { plays: "personal_plays", hours: "personal_hours", id: "play_id", own: "user_id = @owner AND (@guild IS NULL OR guild_id = @guild)" }, params, "play_id, hour, heard_ms, together_ms");
+  const plays = found.plays.map((r) => playOf(r, true));
   const ids = new Set(plays.map((p) => p.id));
-  const hours: StatHour[] = (conn.prepare(`SELECT play_id, hour, heard_ms, together_ms FROM personal_hours WHERE user_id = @user AND play_id IN (${scope})`).all(params) as Row[]).filter((h) => ids.has(String(h.play_id))).map((h) => ({ playId: String(h.play_id), hour: Number(h.hour), heardMs: Number(h.heard_ms), listenerMs: 0, togetherMs: Number(h.together_ms) }));
+  const hours: StatHour[] = found.hours.filter((h) => ids.has(String(h.play_id))).map((h) => ({ playId: String(h.play_id), hour: Number(h.hour), heardMs: Number(h.heard_ms), listenerMs: 0, togetherMs: Number(h.together_ms) }));
   const guilds = conn
     .prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ? AND recorded_from >= ?")
     .pluck()

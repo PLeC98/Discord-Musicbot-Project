@@ -1,5 +1,6 @@
 // 판정: 통계의 현지 시각. 시간대 하나로 UTC 밀리초를 현지 날짜, 요일, 시로 바꾸고 기간(이번 주, 이번 달 등)의 시작을 낸다.
-// UTC 오프셋은 UTC 한 시간마다 한 번만 런타임에 묻는다(재생 행마다 물으면 1년 치에 몇 초가 걸린다). 서머타임은 정시에 바뀐다고 본다.
+// UTC 오프셋은 UTC 하루의 처음과 끝에 묻고, 둘이 같으면 그날은 다시 묻지 않는다(재생 행마다 물으면 1년 치에 몇 초가 걸린다).
+// 다르면(서머타임이 바뀌는 날) 그날은 UTC 한 시간마다 묻는다. 서머타임은 정시에 바뀐다고 본다.
 // 주는 월요일에 시작한다
 
 import { HOUR_MS } from "./listening.ts";
@@ -25,13 +26,23 @@ function offsetAt(ms: number, format: Intl.DateTimeFormat): number {
 /** 시간대 하나의 시계. 결과 하나를 계산하는 동안 계속 쓴다(UTC 오프셋을 기억해 둔다) */
 function clockOf(timeZone: string) {
   const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
-  const offsets = new Map<number, number>();
+  // UTC 하루마다의 오프셋. 그날 안에서 바뀌면 null(시간마다 묻는다)
+  const days = new Map<number, number | null>();
+  const hours = new Map<number, number>();
   const offset = (ms: number) => {
+    const day = Math.floor(ms / DAY_MS);
+    let whole = days.get(day);
+    if (whole === undefined) {
+      const first = offsetAt(day * DAY_MS, format);
+      whole = first === offsetAt(day * DAY_MS + DAY_MS - HOUR_MS, format) ? first : null;
+      days.set(day, whole);
+    }
+    if (whole !== null) return whole;
     const hour = Math.floor(ms / HOUR_MS) * HOUR_MS;
-    let found = offsets.get(hour);
+    let found = hours.get(hour);
     if (found === undefined) {
       found = offsetAt(hour, format);
-      offsets.set(hour, found);
+      hours.set(hour, found);
     }
     return found;
   };

@@ -120,9 +120,9 @@ function completed(play: Pick<StatPlay, "kind" | "lengthMs" | "heard" | "skipped
   return minus(union(clip(play.heard, play.lengthMs)), skipped) >= COMPLETE_SHARE * target;
 }
 
-/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다 */
-function counted(play: StatPlay, personal: boolean): boolean {
-  if (play.heardMs > COUNTED_MS || completed(play)) return true;
+/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다. done: 이미 판정한 재생 완료 */
+function counted(play: StatPlay, personal: boolean, done = completed(play)): boolean {
+  if (play.heardMs > COUNTED_MS || done) return true;
   return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
 }
 
@@ -137,21 +137,25 @@ const uploaderKeyOf = (item: StatItem | undefined) => `${item?.platform ?? ""}:$
 // 방송 목록의 키. 유튜브 라이브는 날짜를 뗀 제목과 채널로 합친다
 const broadcastKeyOf = (play: StatPlay, item: StatItem | undefined) => (play.kind === "live" && item?.title ? `live:${uploaderKeyOf(item)}:${nameKey(liveTitle(item.title))}` : `item:${play.itemKey}`);
 
+/** 재생이 들어가는 목록의 키. artists: 가수 목록의 키와 이름 */
+type Groups = { broadcast?: string; song?: string; artists: Array<[string, string]>; channel?: string };
+
 // 재생이 들어가는 목록과 그 키. 방송이 아니면 곡 목록에 들어가고, 가수가 확인되면 가수 목록에, 아니면 채널 목록에 들어간다
-function groupsOf(play: StatPlay, item: StatItem | undefined): { broadcast?: string; song?: string; artists?: string[]; channel?: string | null } {
-  if (isBroadcast(play, item)) return { broadcast: broadcastKeyOf(play, item) };
+function groupsOf(play: StatPlay, item: StatItem | undefined): Groups {
+  if (isBroadcast(play, item)) return { broadcast: broadcastKeyOf(play, item), artists: [] };
   const songKey = item?.info?.confirmed ? item.info.songKey : null;
-  if (songKey) return { song: `song:${songKey}`, artists: item?.info?.artists ?? [], channel: null };
+  if (songKey) return { song: `song:${songKey}`, artists: (item?.info?.artists ?? []).map((name): [string, string] => [`artist:${nameKey(name)}`, name]) };
   return { song: `item:${play.itemKey}`, artists: [], channel: `channel:${uploaderKeyOf(item)}` };
 }
 
-type Tally = { entry: StatEntry; days: Set<number>; best: number; completedPlays: number; validPlays: number; skippedPlays: number };
+/** 목록의 한 줄을 세는 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다(곡과 방송) */
+type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number };
 
 // 목록의 줄을 찾거나 만든다
-function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">): Tally {
+function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">, thumb = false): Tally {
   let t = map.get(key);
   if (!t) {
-    t = { entry: { ...make(), plays: 0, heardMs: 0, days: 0 }, days: new Set(), best: -1, completedPlays: 0, validPlays: 0, skippedPlays: 0 };
+    t = { entry: { ...make(), plays: 0, heardMs: 0, days: 0 }, days: new Set(), best: -1, thumb, completedPlays: 0, validPlays: 0, skippedPlays: 0 };
     map.set(key, t);
   }
   return t;
@@ -207,8 +211,8 @@ type Acc = {
   sources: Map<string, Share>;
   kinds: Map<string, Share>;
   weekHours: number[];
-  /** 재생마다 그 재생이 들어간 목록의 줄 */
-  tallies: Map<string, Tally[]>;
+  /** 항목마다의 목록 키(같은 항목을 여러 번 재생해도 이름 정규화는 한 번). 방송은 재생마다 정한다 */
+  groups: Map<StatItem | string, Groups>;
   days: Set<number>;
   plays: number;
   heardMs: number;
@@ -222,7 +226,7 @@ const newAcc = (): Acc => ({
   sources: new Map(),
   kinds: new Map(),
   weekHours: new Array<number>(7 * 24).fill(0),
-  tallies: new Map(),
+  groups: new Map(),
   days: new Set(),
   plays: 0,
   heardMs: 0,
@@ -233,24 +237,28 @@ const newAcc = (): Acc => ({
 
 // 재생이 들어갈 목록의 줄들
 function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: boolean): Tally[] {
-  const g = groupsOf(play, item);
-  const rows: Tally[] = [];
-  if (g.broadcast) rows.push(tallyOf(acc.lists.broadcasts, g.broadcast, itemEntry(g.broadcast, item, play)));
-  if (g.song) rows.push(tallyOf(acc.lists.songs, g.song, itemEntry(g.song, item, play)));
-  for (const name of g.artists ?? []) {
-    const key = `artist:${nameKey(name)}`;
-    rows.push(tallyOf(acc.lists.artists, key, () => ({ key, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
+  let g = isBroadcast(play, item) ? groupsOf(play, item) : acc.groups.get(item ?? play.itemKey);
+  if (!g) {
+    g = groupsOf(play, item);
+    acc.groups.set(item ?? play.itemKey, g);
   }
+  const rows: Tally[] = [];
+  if (g.broadcast) rows.push(tallyOf(acc.lists.broadcasts, g.broadcast, itemEntry(g.broadcast, item, play), true));
+  if (g.song) rows.push(tallyOf(acc.lists.songs, g.song, itemEntry(g.song, item, play), true));
+  for (const [key, name] of g.artists) rows.push(tallyOf(acc.lists.artists, key, () => ({ key, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
   const channel = g.channel;
   if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false })));
-  if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play)));
+  if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play), true));
   return rows;
 }
 
+/** 재생 하나와 그 항목, 그 재생이 들어간 목록의 줄, 출처(시간 행마다 다시 찾지 않게 묶어 둔다) */
+type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source: string };
+
 // 재생 하나의 횟수. 기간 안에 시작한 재생만 센다
-function countPlay(acc: Acc, play: StatPlay, item: StatItem | undefined, rows: Tally[], personal: boolean) {
-  const valid = counted(play, personal);
+function countPlay(acc: Acc, { play, rows, source }: Seen, personal: boolean) {
   const done = completed(play);
+  const valid = counted(play, personal, done);
   const skip = play.endReason !== null && SKIP_ENDS.has(play.endReason) && done !== true && (!personal || play.mine);
   for (const t of rows) {
     if (valid) {
@@ -262,12 +270,12 @@ function countPlay(acc: Acc, play: StatPlay, item: StatItem | undefined, rows: T
   }
   if (!valid) return;
   acc.plays++;
-  shareOf(acc.sources, sourceOf(play, item)).plays++;
+  shareOf(acc.sources, source).plays++;
   shareOf(acc.kinds, play.kind).plays++;
 }
 
 // 재생 시간 한 행의 시간
-function countHour(acc: Acc, h: StatHour, play: StatPlay, item: StatItem | undefined, clock: Clock) {
+function countHour(acc: Acc, h: StatHour, { play, item, rows, source }: Seen, clock: Clock) {
   const local = clock.local(h.hour);
   acc.heardMs += h.heardMs;
   acc.listenerMs += h.listenerMs;
@@ -275,13 +283,12 @@ function countHour(acc: Acc, h: StatHour, play: StatPlay, item: StatItem | undef
   acc.weekHours[local.weekday * 24 + local.hour] += h.heardMs;
   acc.days.add(local.day);
   if (play.addedVia === "autoplay") acc.autoplayMs += h.heardMs;
-  shareOf(acc.sources, sourceOf(play, item)).heardMs += h.heardMs;
+  shareOf(acc.sources, source).heardMs += h.heardMs;
   shareOf(acc.kinds, play.kind).heardMs += h.heardMs;
-  for (const t of acc.tallies.get(play.id) ?? []) {
+  for (const t of rows) {
     t.entry.heardMs += h.heardMs;
     t.days.add(local.day);
-    // 곡과 방송 줄의 썸네일은 가장 오래 들은 재생 항목의 것
-    if (item?.thumbnail && h.heardMs > t.best && (t.entry.key.startsWith("song:") || t.entry.key.startsWith("item:") || t.entry.key.startsWith("live:"))) {
+    if (t.thumb && item?.thumbnail && h.heardMs > t.best) {
       t.best = h.heardMs;
       t.entry.thumbnail = item.thumbnail;
     }
@@ -320,17 +327,17 @@ function resultOf(acc: Acc, personal: boolean): Stats {
 /** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만, 기간 밖의 재생 시간 행은 세지 않는다 */
 function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): Stats {
   const acc = newAcc();
-  const byId = new Map(plays.map((p) => [p.id, p]));
+  const seen = new Map<string, Seen>();
   for (const play of plays) {
     const item = items.get(play.itemKey);
-    const rows = rowsOf(acc, play, item, personal);
-    acc.tallies.set(play.id, rows);
-    if (from === null || play.startedAt >= from) countPlay(acc, play, item, rows, personal);
+    const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item) };
+    seen.set(play.id, one);
+    if (from === null || play.startedAt >= from) countPlay(acc, one, personal);
   }
   for (const h of hours) {
-    const play = byId.get(h.playId);
-    if (!play || h.heardMs <= 0 || (from !== null && h.hour < from)) continue;
-    countHour(acc, h, play, items.get(play.itemKey), clock);
+    const one = seen.get(h.playId);
+    if (!one || h.heardMs <= 0 || (from !== null && h.hour < from)) continue;
+    countHour(acc, h, one, clock);
   }
   return resultOf(acc, personal);
 }

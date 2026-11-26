@@ -83,6 +83,26 @@ test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널
   assert.equal(r.recording, true);
 });
 
+test("기간 전에 시작한 긴 방송: 기간 안의 시간만 세고, 기간 전에 볼 수 없는 채널을 거쳤으면 빠진다", async () => {
+  const early = START - 3 * 24 * HOUR;
+  listening.write({
+    items: [itemOf("yt:radio"), itemOf("yt:radio2")],
+    plays: [playOf("radio", { kind: "live", startedAt: early, recordedFrom: early, audioLengthMs: null }), playOf("radio2", { kind: "live", startedAt: early, recordedFrom: early, audioLengthMs: null })],
+    hours: [
+      { ...hourOf("radio", "vc-pub"), hour: early },
+      { ...hourOf("radio", "vc-pub"), hour: START + 2 * HOUR },
+      { ...hourOf("radio2", "vc-secret", false), hour: early },
+      { ...hourOf("radio2", "vc-pub"), hour: START + 2 * HOUR },
+    ],
+  });
+  const r = await guildStats(guild as never, viewer as never, "week", NOW);
+  assert.ok(r.ok);
+  assert.deepEqual(
+    r.stats.broadcasts.map((b) => [b.key, b.plays, b.heardMs]),
+    [["live:youtube:UC1:영상ytradio", 0, 200_000]],
+  );
+});
+
 test("서버 통계는 서버의 시간대로 기간과 분포를 낸다", async () => {
   guilds.setTimeZone("g1", "Asia/Seoul");
   try {
