@@ -8,6 +8,8 @@ export * as appEmojis from "./app-emojis.ts";
 export * as bgutil from "./bgutil.ts";
 export * as archive from "./archive.ts";
 export * as cacheDb from "./cache-db.ts";
+export * as dbGrid from "./db-grid.ts";
+export * as listeningDb from "./listening-db.ts";
 export * as commands from "./commands.ts";
 export * as common from "./common.ts";
 export * as cookies from "./cookies.ts";

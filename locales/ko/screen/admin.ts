@@ -17,7 +17,7 @@ const leaveConfirm = { title: "저장하지 않고 나갈까요?", body: "변경
 const tabs = {
   status: "봇 상태",
   guilds: "서버 관리",
-  db: "캐시 DB",
+  db: "DB 브라우저",
   logs: "실시간 로그",
   settings: "일반",
   youtube: "유튜브",

@@ -67,9 +67,9 @@
           <ServerManage v-model:query="guildQuery" :list="guilds" @changed="onGuildsChanged" />
         </div>
 
-        <!-- 캐시 DB. 저장 공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
+        <!-- DB 브라우저(캐시 DB, 청취 기록). 저장 공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
         <div class="admin-page" v-show="tab === 'db'">
-          <CacheDb v-if="opened.has('db')" ref="cacheDbEl" />
+          <DbBrowser v-if="opened.has('db')" ref="cacheDbEl" />
         </div>
 
         <div class="admin-page" v-show="tab === 'autoplay'">
@@ -218,7 +218,7 @@ import type { BgutilCardStatus } from "../../../src/sources/bgutil/status-types.
 import type { RestartReason } from "../composables/bot-restart.ts";
 import { ageContent, loadAgeContent } from "../composables/age-content.ts";
 import { loadPanelPrefs } from "../composables/advanced-settings.ts";
-import type CacheDbPanel from "../components/CacheDb.vue";
+import type DbBrowserPanel from "../components/DbBrowser.vue";
 import BotRestartDialog from "../components/BotRestartDialog.vue";
 import ConfigAppearance from "../components/ConfigAppearance.vue";
 import AppEmojiCard from "../components/AppEmojiCard.vue";
@@ -585,8 +585,8 @@ function closeLogs() {
 // 낭비는 두 곳에서 막는다: 탭이 숨으면 멈추고, 보이는 탭이 쓰지 않는 데이터는 받지 않는다. 로그 탭은 SSE가 밀어주므로 폴링하지 않는다.
 const POLL_MS = 3000;
 // 캐시 DB 탭은 크고 열 때만 그린다: 코드를 따로 불러온다
-const CacheDb = defineAsyncComponent(() => import("../components/CacheDb.vue"));
-const cacheDbEl = ref<InstanceType<typeof CacheDbPanel> | null>(null);
+const DbBrowser = defineAsyncComponent(() => import("../components/DbBrowser.vue"));
+const cacheDbEl = ref<InstanceType<typeof DbBrowserPanel> | null>(null);
 // 업데이트 탭의 카드는 그 탭을 열 때만 쓰므로 따로 불러온다(관리 화면 청크를 크기 경고 아래로)
 const ConfigYtdlp = defineAsyncComponent(() => import("../components/ConfigYtdlp.vue"));
 const ytdlpEl = ref<InstanceType<typeof YtdlpPanel> | null>(null);
