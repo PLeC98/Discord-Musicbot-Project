@@ -4,6 +4,7 @@
 import { listeningDb } from "./listening-db.ts";
 import { RULE_VERSION, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
 import type { PlayKind, RequestMeta } from "../rules/listening.ts";
+import type { NameLink } from "../rules/name-groups.ts";
 
 /** 요청 메타데이터를 모을 때 항목마다 읽는 재생 수(최근 것부터). 같은 곡을 수없이 틀어도 판정 한 번이 짧게 끝나게 한다 */
 const REQUESTS_PER_ITEM = 50;
@@ -41,20 +42,24 @@ function inputsOf(keys: string[]): TrackInput[] {
   });
 }
 
-const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, version, work, original, evidence, evidence_source, album, genres, release_year, song_key, rule_version, judged_at)
-  VALUES (@target, @kind, @artists, @featured, @title, @version, @work, @original, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @rule_version, @judged_at)
+const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, version, work, original, evidence, evidence_source, album, genres, release_year, song_key, work_key, rule_version, judged_at)
+  VALUES (@target, @kind, @artists, @featured, @title, @version, @work, @original, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @work_key, @rule_version, @judged_at)
   ON CONFLICT(target) DO UPDATE SET kind = excluded.kind, artists = excluded.artists, featured = excluded.featured, title = excluded.title,
     version = excluded.version, work = excluded.work, original = excluded.original, evidence = excluded.evidence, evidence_source = excluded.evidence_source, album = excluded.album,
-    genres = excluded.genres, release_year = excluded.release_year, song_key = excluded.song_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
+    genres = excluded.genres, release_year = excluded.release_year, song_key = excluded.song_key, work_key = excluded.work_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
 
 const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
 
-/** 판정한 곡 정보를 한 트랜잭션으로 쓴다. at: 판정한 때 */
+/** 판정한 곡 정보와 그 항목의 이름 짝을 한 트랜잭션으로 쓴다(이름 짝은 덮어쓴다). at: 판정한 때 */
 function putTrackInfo(rows: TrackInfo[], at: number) {
   const db = conn();
   const put = db.prepare(UPSERT);
+  const dropLinks = db.prepare("DELETE FROM name_links WHERE target = ?");
+  const putLink = db.prepare("INSERT OR IGNORE INTO name_links (target, kind, a_key, b_key, a_name, b_name, source) VALUES (@target, @kind, @a, @b, @aName, @bName, @source)");
   db.transaction(() => {
-    for (const r of rows)
+    for (const r of rows) {
+      dropLinks.run(r.target);
+      for (const link of r.links) putLink.run(link);
       put.run({
         target: r.target,
         kind: r.kind,
@@ -70,10 +75,30 @@ function putTrackInfo(rows: TrackInfo[], at: number) {
         genres: list(r.genres),
         release_year: r.releaseYear,
         song_key: r.songKey,
+        work_key: r.workKey,
         rule_version: RULE_VERSION,
         judged_at: at,
       });
+    }
   })();
+}
+
+/** 색인에 쓰는 곡 정보 한 줄: 대상, 종류, 저장된 합치는 키, 확인 여부와 근거, 재생 항목의 길이(ms) */
+type KnownRow = { target: string; kind: string; songKey: string | null; evidence: string; source: string | null; lengthMs: number | null };
+
+/** 곡 정보를 대상 순서로 after 다음부터 limit개(이미 확인된 곡의 색인을 나눠 읽는다). 봇 스레드에서 읽으므로 파싱해야 하는 JSON 칸은 읽지 않는다 */
+function knownRows(after: string, limit: number): KnownRow[] {
+  return conn()
+    .prepare(
+      `SELECT t.target, t.kind, t.song_key AS songKey, t.evidence, t.evidence_source AS source, i.length_ms AS lengthMs
+       FROM (SELECT * FROM track_info WHERE target > ? ORDER BY target LIMIT ?) t LEFT JOIN items i ON i.key = t.target`,
+    )
+    .all(after, limit) as KnownRow[];
+}
+
+/** 이름 짝 전부(이름 묶음을 만든다) */
+function allLinks(): NameLink[] {
+  return conn().prepare("SELECT target, kind, a_key AS a, b_key AS b, a_name AS aName, b_name AS bName, source FROM name_links").all() as NameLink[];
 }
 
 /**
@@ -110,8 +135,11 @@ function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | nu
     version: (r.version as string | null) ?? null,
     work: (r.work as string | null) ?? null,
     original: (r.original as string | null) ?? null,
+    workKey: (r.work_key as string | null) ?? null,
+    links: conn().prepare("SELECT target, kind, a_key AS a, b_key AS b, a_name AS aName, b_name AS bName, source FROM name_links WHERE target = ?").all(target) as NameLink[],
     ruleVersion: Number(r.rule_version),
   };
 }
 
-export { inputsOf, putTrackInfo, staleKeys, trackInfoOf };
+export { inputsOf, putTrackInfo, staleKeys, trackInfoOf, allLinks, knownRows };
+export type { KnownRow };

@@ -5,7 +5,8 @@
 // 규칙이나 목록이 바뀌면 RULE_VERSION을 올린다(저장된 판정을 다시 계산한다)
 
 import type { PlayKind, RequestMeta } from "./listening.ts";
-import { readTitle, marksOf, cleanChannel, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { NameGroups, type NameLink } from "./name-groups.ts";
+import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
 const RULE_VERSION = 2;
@@ -18,10 +19,10 @@ type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | 
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
 type Evidence = "confirmed" | "candidate" | "none";
 /** 가수를 확인한 근거 */
-type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song";
+type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist";
 
 /**
- * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(확인된 것만), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
+ * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 묶음을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
  * 확인되지 않은 행의 artists, title은 제목에서 읽은 후보다
  */
 type TrackInfo = {
@@ -40,7 +41,18 @@ type TrackInfo = {
   original: string | null;
   /** 따로 두는 버전 표기(Remix, Instrumental 등). 합치는 버전(Live, Remaster 등)은 남기지 않는다 */
   version: string | null;
+  /** 사운드트랙을 가수 없이 합치는 키(작품과 곡 제목) */
+  workKey: string | null;
+  /** 이 항목이 남기는 이름 짝(같은 가수, 같은 곡의 다른 표기). 곡 정보 표가 아니라 이름 짝 표에 쓴다 */
+  links: NameLink[];
 };
+
+/**
+ * 봇 전체의 정보. groups: 이름 묶음, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지.
+ * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
+ */
+type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean };
+const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () => undefined, knownArtist: () => false };
 
 /**
  * 판정의 재료. raw: 음원 메타데이터, rawSource: 그것을 받은 곳, requests: 이 항목을 재생한 요청의 메타데이터(최근 것부터),
@@ -49,17 +61,6 @@ type TrackInfo = {
 type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-
-/** 합치는 데 쓰는 이름. NFKC, 소문자, 띄어쓰기와 기호를 뺀다 */
-// 라틴 글자의 악센트는 뗀다(Für Elise와 Fur Elise, Beyoncé와 Beyonce). 가나의 탁점(U+3099)과 한글은 이 범위 밖이라 그대로다
-const nameKey = (name: string) =>
-  name
-    .normalize("NFKC")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .normalize("NFC")
-    .replace(/[\s\p{P}\p{S}]+/gu, "");
 
 // 쉼표, 、, ×, " x "로 이어진 가수 이름을 나눈다. &와 and는 그룹 이름일 수 있어 나누지 않는다
 const splitNames = (names: string) =>
@@ -220,7 +221,7 @@ function readOf(input: TrackInput): Read | null {
   return { input, raw, title, channel, head: str(raw.descriptionHead) ?? "", credits, category: str(raw.category) ?? "", tags, lengthMs: input.lengthMs ?? null, chapters: Array.isArray(raw.chapters) ? raw.chapters.length : 0 };
 }
 
-const blankOf = (key: string): TrackInfo => ({ target: key, kind: "unknown", artists: [], featured: [], title: null, album: null, releaseYear: null, genres: [], evidence: "none", evidenceSource: null, songKey: null, work: null, original: null, version: null });
+const blankOf = (key: string): TrackInfo => ({ target: key, kind: "unknown", artists: [], featured: [], title: null, album: null, releaseYear: null, genres: [], evidence: "none", evidenceSource: null, songKey: null, work: null, original: null, version: null, workKey: null, links: [] });
 
 /** 판정 하나: 종류, 가수, 곡 제목, 확인한 근거(없으면 확인되지 않음), 그 밖의 칸 */
 type Verdict = { kind: TrackKind; artists: string[]; title: string | null; source?: EvidenceSource; extra?: Partial<TrackInfo> };
@@ -234,7 +235,7 @@ function confirmed(base: TrackInfo, v: Verdict & { source: EvidenceSource }): Tr
 /** 확인되지 않은 판정. 제목에서 읽은 가수가 있으면 후보, 없으면 근거 없음 */
 function candidate(base: TrackInfo, v: Verdict): TrackInfo {
   const names = [...new Set(v.artists.map(trim).filter(Boolean))];
-  return { ...base, ...v.extra, kind: v.kind, artists: names, title: v.title ? trim(v.title) : null, evidence: names.length ? "candidate" : "none" };
+  return { ...base, ...v.extra, kind: v.kind, artists: names, title: v.title ? trim(v.title) : null, evidence: names.length ? "candidate" : "none", songKey: songKeyOf(v.kind, names, v.title) };
 }
 
 // 설명란 크레딧의 가수: Artist:, Vocal:, Associated Performer: 줄, 또는 첫 줄이 "곡 / 가수"이고 그 곡이 제목의 곡과 같을 때의 가수
@@ -270,6 +271,8 @@ type Ctx = {
   T: string[];
   Tforms: string[];
   C: string[];
+  /** 카드에 적힌 가수 이름의 괄호 속 다른 표기 */
+  cardAliases: Map<string, string[]>;
   Cforms: string[];
   TisU: boolean;
   songTitle: string;
@@ -281,7 +284,9 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
   const songCards = cards.filter(isSongCard);
   const entities = cards.filter(isEntityCard);
   const card = songCards[0] ?? null;
-  const C = card ? cardArtists(card) : [];
+  // 카드의 가수 이름 "로제 (ROSÉ)"는 이름과 별칭으로 나눈다
+  const cardNames = (card ? cardArtists(card) : []).map((n) => nameAndAliases(n));
+  const C = cardNames.map((n) => n.name).filter(Boolean);
   const known = [...C, ...entities.filter(isPersonCard).map((e) => trim(e.title))];
   const t = reorient(readTitle(r.title, r.channel, { cover: marks.cover, tags: r.tags }), known, card);
   const Uforms = channelForms(r.channel);
@@ -295,12 +300,13 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
     entities,
     persons: entities.filter(isPersonCard),
     card,
-    U: cleanChannel(r.channel),
+    U: channelArtist(r.channel),
     Uforms,
     T: t.artists,
     Tforms,
     C,
-    Cforms: C.flatMap((c) => nameForms(c)),
+    cardAliases: new Map(cardNames.map((n) => [n.name, n.aliases])),
+    Cforms: cardNames.flatMap((n) => nameForms(n.name, n.aliases)),
     TisU: t.artists.length > 0 && same(Tforms, Uforms),
     songTitle: t.title ?? r.title,
   };
@@ -441,13 +447,40 @@ function unconfirmed(c: Ctx): TrackInfo {
 const STAGES = [notASong, cover, derivative, composerCard, songCard, ownEvidence, channelEvidence];
 
 /** 제목과 카드로 판정한다(출처가 이름을 주지 않은 항목) */
-function judgeByTitle(r: Read, base: TrackInfo): TrackInfo {
+function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
   const c = contextOf(r, base);
+  let info: TrackInfo | null = null;
   for (const stage of STAGES) {
-    const found = stage(c);
-    if (found) return found;
+    info = stage(c);
+    if (info) break;
   }
-  return unconfirmed(c);
+  info = splitKnownPairs(withKnown(c, info ?? unconfirmed(c), ctx), ctx);
+  const workKey = info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null;
+  return { ...info, workKey, links: linksOf(c, info) };
+}
+
+// 이미 확인된 곡과 대조: 후보의 가수와 곡이 별칭까지 포함해 확인된 곡과 같고 길이가 비슷하면 그 곡이다.
+// 가수만 같으면 뮤직비디오 형식의 제목일 때만 가수를 확인한다
+function withKnown(c: Ctx, info: TrackInfo, ctx: JudgeContext): TrackInfo {
+  if (info.evidence !== "candidate" || info.kind !== "song" || !info.artists.length || !info.title) return info;
+  const key = ctx.groups.songKey("song", info.artists, info.title);
+  const lengths = key ? ctx.knownSong(key) : undefined;
+  const length = c.r.lengthMs;
+  const extra = { work: info.work, original: info.original };
+  // 어느 한쪽의 길이를 모르면 비슷하다고 본다
+  if (lengths?.some((l) => l === null || length === null || Math.abs(l - length) <= Math.max(15_000, l * 0.1))) return confirmed(c.base, { kind: "song", artists: info.artists, title: info.title, source: "known-song", extra });
+  if (info.artists.every((a) => ctx.knownArtist(ctx.groups.artistKey(a))) && MV_SHAPE.test(c.r.title)) return confirmed(c.base, { kind: "song", artists: info.artists, title: info.title, source: "known-artist", extra });
+  return info;
+}
+
+// "A & B", "A and B": 양쪽이 각각 확인된 가수면 나눈다(그룹 이름일 수 있어 평소에는 나누지 않는다)
+function splitKnownPairs(info: TrackInfo, ctx: JudgeContext): TrackInfo {
+  if (info.evidence !== "confirmed") return info;
+  const artists = info.artists.flatMap((name) => {
+    const parts = name.split(/\s+(?:&|＆|and)\s+/i).map(trim);
+    return parts.length === 2 && parts.every((p) => p && ctx.knownArtist(ctx.groups.artistKey(p))) ? parts : [name];
+  });
+  return artists.length === info.artists.length ? info : { ...info, artists, songKey: songKeyOf(info.kind, artists, info.title) };
 }
 
 // 곡 제목에서 사람 이름과 연결 기호를 뗀다(클래식 제목의 "Debussy:", "| Paavo Järvi" 같은 것)
@@ -495,18 +528,84 @@ function cardSongTitle(card: Card, t: TitleRead, r: Read, own: boolean): string 
   return own ? parsed : stripVersion(cardTitle) || cardTitle;
 }
 
+// 이름 짝
+const platformOf = (key: string) => (key.startsWith("yt:") ? "youtube" : (key.split(":")[0] ?? ""));
+const equalForms = (a: string[], b: string[]) => a.some((x) => b.includes(x));
+
+// 올린 사람 짝: 확인된 가수 중 채널 이름의 한 형태와 정확히 같은 이름 하나만 그 채널과 잇고, 그 채널 이름의 다른 표기와도 잇는다.
+// 일부만 같은 이름("Neru & z'5"), 함께 부른 사람(ROSÉ 채널의 Bruno Mars)은 잇지 않는다
+function uploaderLinks(target: string, artists: readonly string[], channel: string | null, channelId: string | null, aliasesOf: (name: string) => string[] = () => []): NameLink[] {
+  if (!channel || !channelId) return [];
+  const forms = channelForms(channel);
+  const owner = artists.find((a) => equalForms(nameForms(a, aliasesOf(a)), forms));
+  if (!owner) return [];
+  const key = nameKey(owner);
+  const out: NameLink[] = [{ kind: "artist", a: key, b: `up:${platformOf(target)}:${channelId}`, aName: owner, bName: null, source: "uploader", target }];
+  for (const part of new Set(channelParts(channel).map(trim).filter(isAlias))) if (nameKey(part) !== key) out.push({ kind: "artist", a: key, b: nameKey(part), aName: owner, bName: part, source: "channel", target });
+  return out;
+}
+
+const songNode = (artist: string, title: string) => `${nameKey(artist)}\u0000${nameKey(mergeTitle(title))}`;
+
+// 판정 하나가 남기는 이름 짝. 자기 근거로 확인된 곡만 남긴다(커버, 파생의 원곡 정보와 이미 확인된 곡과 대조해 확인한 것은 빼고)
+function linksOf(c: Ctx, info: TrackInfo): NameLink[] {
+  if (info.evidence !== "confirmed" || info.evidenceSource === "known-song" || info.evidenceSource === "known-artist") return [];
+  const target = c.base.target;
+  const out = uploaderLinks(target, info.artists, c.r.channel, str(c.r.raw.channelId), (name) => c.cardAliases.get(name) ?? []);
+  const [artist] = info.artists;
+  if (!artist) return out;
+  out.push(...artistAliasLinks(c, info, artist), ...songAliasLinks(c, info, artist));
+  return out.filter((l) => l.a && l.b && l.a !== l.b && !l.b.endsWith("\u0000"));
+}
+
+// 가수의 다른 표기: 제목의 괄호 속 표기("ATEEZ(에이티즈)"), 카드와 제목을 로마자로 바꿨을 때 같은 것(natori와 なとり)
+function artistAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
+  const target = c.base.target;
+  const out: NameLink[] = [];
+  if (c.T.length === 1 && info.artists.length === 1 && same(c.Tforms, nameForms(artist))) for (const alias of c.t.artistAliases.filter(isAlias)) out.push({ kind: "artist", a: nameKey(artist), b: nameKey(alias), aName: artist, bName: alias, source: "title", target });
+  // 카드 가수 이름의 괄호 속 표기("로제 (ROSÉ)"): 그 가수로 확인됐을 때
+  for (const name of info.artists) for (const alias of (c.cardAliases.get(name) ?? []).filter(isAlias)) out.push({ kind: "artist", a: nameKey(name), b: nameKey(alias), aName: name, bName: alias, source: "card", target });
+  const [cardName] = c.C;
+  const [titleName] = c.T;
+  if (c.C.length === 1 && c.T.length === 1 && cardName && titleName && nameKey(cardName) !== nameKey(titleName) && equalForms(variants(cardName), variants(titleName))) out.push({ kind: "artist", a: nameKey(cardName), b: nameKey(titleName), aName: cardName, bName: titleName, source: "card", target });
+  return out;
+}
+
+// 곡 제목의 다른 표기: 제목의 괄호 속 표기, 본인이 올린 영상의 카드 제목
+// 원문 표기(라틴 글자가 아닌 글자)가 있는지. 곡 제목의 짝은 한쪽만 원문 표기일 때(번역, 로마자 쌍)만 잇는다
+const NON_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u;
+// 카드 제목에 이것이 있으면 다른 버전이나 다른 곡이라 잇지 않는다
+const OTHER_TAKE = /\b(?:remix|version|ver\.?|interlude|live|instrumental|inst|chopped|screwed|feat\.?|ft\.?|w\/|arranged|mix|edit|cover)\b/i;
+
+function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
+  if (!info.title) return [];
+  const target = c.base.target;
+  const title = info.title;
+  // 가수의 이름과 같은 제목은 잘못 읽은 것이다
+  const artistForms = [...nameForms(artist), ...c.Tforms, ...c.Cforms];
+  if (same(nameForms(title), artistForms)) return [];
+  const pairable = (other: string) => isAlias(other) && NON_LATIN.test(other) !== NON_LATIN.test(title) && !same(nameForms(other), artistForms) && keptVersionOf(other) === keptVersionOf(title);
+  const out: NameLink[] = (title === c.t.title ? c.t.titleAliases : []).filter(pairable).map((alias) => ({ kind: "song", a: songNode(artist, title), b: songNode(artist, alias), aName: title, bName: alias, source: "title", target }));
+  const cardTitle = c.card ? trim(stripVersion(c.card.title) || c.card.title) : "";
+  const own = c.TisU || same(c.Cforms, c.Uforms);
+  if (cardTitle && own && info.evidenceSource === "card" && !OTHER_TAKE.test(cardTitle) && pairable(cardTitle)) out.push({ kind: "song", a: songNode(artist, title), b: songNode(artist, cardTitle), aName: title, bName: cardTitle, source: "card", target });
+  return out;
+}
+
 /** 재생 항목 하나의 곡 정보 */
-function judgeTrack(input: TrackInput): TrackInfo {
+function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): TrackInfo {
   const base = blankOf(input.key);
   if (input.kind === "live" || input.kind === "radio") return { ...base, kind: "broadcast" };
   const named = namedOf(input);
   if (named) {
     const { source, ...rest } = named;
-    return { ...base, ...rest, kind: "song", version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title) };
+    const raw = input.raw ?? {};
+    const links = uploaderLinks(input.key, named.artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId));
+    return { ...base, ...rest, kind: "song", version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title), links };
   }
   const r = readOf(input);
-  return r ? judgeByTitle(r, base) : base;
+  return r ? judgeByTitle(r, base, ctx) : base;
 }
 
-export { judgeTrack, nameKey, RULE_VERSION };
-export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource };
+export { judgeTrack, nameKey, RULE_VERSION, EMPTY_CONTEXT };
+export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext };

@@ -161,6 +161,7 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
         db.transaction(() => {
           db.prepare(`DELETE FROM items WHERE key IN (${marks})`).run(...gone);
           db.prepare(`DELETE FROM track_info WHERE target IN (${marks})`).run(...gone);
+          db.prepare(`DELETE FROM name_links WHERE target IN (${marks})`).run(...gone);
         })();
       }
       return { removed: gone.length, done: false };

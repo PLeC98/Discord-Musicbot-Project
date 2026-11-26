@@ -8,6 +8,7 @@ import { messageOf } from "../rules/error-kind.ts";
 import { aggregate, type Span, type StatHour, type StatItem, type StatPlay } from "../rules/listening-stats.ts";
 import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
+import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import type { StatsJob, StatsReply } from "./listening-query.ts";
 
 type Row = Record<string, unknown>;
@@ -46,17 +47,30 @@ function playOf(r: Row, personal: boolean): StatPlay {
 
 const ARRAY = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : []);
 
-// 각 재생의 재생 항목과 곡 정보
+// 곡 정보를 이름 묶음으로 바꾼다: 가수는 묶음의 표시 이름, 곡 키는 묶음의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
+function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
+  if (r.t_kind === null || r.t_kind === undefined) return null;
+  const kind = String(r.t_kind);
+  const artists = ARRAY(r.t_artists);
+  const title = str(r.t_title);
+  const confirmed = r.t_evidence === "confirmed";
+  const workKey = str(r.t_work_key);
+  if (!confirmed && kind === "soundtrack" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true };
+  return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed };
+}
+
+// 각 재생의 재생 항목과 곡 정보. 이름 묶음은 기간과 상관없이 이름 짝 표 전체로 만든다
 function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
   const get = conn.prepare(
-    `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.evidence AS t_evidence
+    `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
+  const groups = new NameGroups(conn.prepare("SELECT target, kind, a_key AS a, b_key AS b, a_name AS aName, b_name AS bName, source FROM name_links").all() as NameLink[]);
   const out = new Map<string, StatItem>();
   for (const key of keys) {
     const r = get.get(key) as Row | undefined;
     if (!r) continue;
-    const info = r.t_kind === null || r.t_kind === undefined ? null : { kind: String(r.t_kind), artists: ARRAY(r.t_artists), title: str(r.t_title), songKey: str(r.t_song_key), confirmed: r.t_evidence === "confirmed" };
+    const info = groupedInfo(r, groups);
     out.set(key, { key, platform: str(r.platform), title: str(r.title), uploader: str(r.uploader), uploaderId: str(r.uploader_id), thumbnail: str(r.thumbnail), info });
   }
   return out;

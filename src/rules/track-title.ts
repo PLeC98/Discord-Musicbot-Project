@@ -51,6 +51,17 @@ const trim = (s: string | null | undefined) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** 합치는 데 쓰는 이름. NFKC, 소문자, 띄어쓰기와 기호를 뺀다 */
+// 라틴 글자의 악센트는 뗀다(Für Elise와 Fur Elise, Beyoncé와 Beyonce). 가나의 탁점(U+3099)과 한글은 이 범위 밖이라 그대로다
+const nameKey = (name: string) =>
+  name
+    .normalize("NFKC")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    .replace(/[\s\p{P}\p{S}]+/gu, "");
+
 /** 이름 비교용: NFKC, 소문자, 글자와 숫자만 */
 const norm = (s: string | null | undefined) =>
   String(s ?? "")
@@ -203,17 +214,37 @@ function splitFeat(text: string): { main: string; feat: string[] } {
 /** 채널 이름에서 Topic, VEVO, Official 같은 접미사를 뗀다 */
 const cleanChannel = (c: string | null | undefined) =>
   String(c ?? "")
+    .replace(/\s*[【[][^】\]]*[】\]]/g, " ")
     .replace(/\s*-\s*Topic$|VEVO$|\s*(?:official\s*)?(?:youtube\s*)?channel\s*$|\s*official\s*$/gi, "")
+    .replace(/\s+/g, " ")
     .trim();
+
+// 채널 이름 속 다른 표기의 구분: 슬래시, 세로줄, 띄운 별표("和楽器バンド * WagakkiBand", 붙은 별표는 이름의 일부다)
+const CHANNEL_SPLIT = /\s*[/／|]\s*|\s+\*\s+/;
+
+/** 채널 이름의 표기들(구분자로 나눈 것과 그 괄호 속 표기) */
+const channelParts = (c: string | null | undefined) =>
+  cleanChannel(c)
+    .split(CHANNEL_SPLIT)
+    .flatMap((p) => {
+      const n = nameAndAliases(p);
+      return [n.name, ...n.aliases];
+    });
+
+/** 올린 사람을 가수로 쓸 때의 이름: 채널 이름의 첫 표기("R.I.P / RIProducer"의 R.I.P, "TRAP CHICK 트랩칙"의 TRAP CHICK). 다른 표기는 이름 짝으로 잇는다 */
+const channelArtist = (c: string | null | undefined) => {
+  const first = cleanChannel(c).split(CHANNEL_SPLIT)[0] ?? "";
+  return nameAndAliases(first).name || cleanChannel(c);
+};
+
+// 별칭으로 쓰지 않을 표기: 영상 종류와 언어 표시, 피처링, 출처 표시, 버전 표시
+const NOT_ALIAS = /^(?:mv|m\/v|official|music\s*video|lyrics?|romanized|romaji|clip\s+officiel|video\s+oficial|v\d|ver\.?|version|full|hd|4k|audio|live|remix|from\s.+|w\/\s.+|with\s.+|feat\.?\s.+|ft\.?\s.+|prod\.?\s.+|cv\.?\s.+)$/i;
+/** 별칭으로 쓸 만한 표기인가(두 글자 이상, 영상 종류나 피처링 표시가 아님) */
+const isAlias = (s: string) => nameKey(s).length >= 2 && !NOT_ALIAS.test(trim(s)) && !/^\d+$/.test(nameKey(s));
 
 /** 채널 이름을 비교할 형태들(슬래시로 나뉜 다른 표기, 괄호 안 표기 포함) */
 function channelForms(c: string | null | undefined): string[] {
-  const base = cleanChannel(c);
-  const parts = base.split(/\s*[/／|]\s*/).flatMap((p) => {
-    const n = nameAndAliases(p);
-    return [n.name, ...n.aliases];
-  });
-  return [...new Set([base, ...parts].flatMap(variants))];
+  return [...new Set([cleanChannel(c), ...channelParts(c)].flatMap(variants))];
 }
 
 const nameForms = (name: string, aliases: string[] = []) => [...new Set([name, ...aliases].filter(Boolean).flatMap(variants))];
@@ -282,7 +313,7 @@ function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: stri
     return kept.text;
   });
   if (VOCAL_SYNTH.test(t)) out.vocalSynth = true;
-  t = trim(t.replace(/\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
+  t = trim(t.replace(/\s*[-–—]?\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*[-–—]?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
   return { t, workTag };
 }
 
@@ -450,5 +481,5 @@ function marksOf(title: string, description: string): Marks {
   };
 }
 
-export { readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD };
+export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD };
 export type { TitleRead, Marks };

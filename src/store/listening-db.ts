@@ -103,6 +103,20 @@ function createTrackInfoTable(db: Db) {
       judged_at        INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_track_info_song ON track_info(song_key);
+
+    -- 이름 짝: 같은 가수, 같은 곡의 다른 표기. 곡 정보 판정이 재생 항목(target)마다 남기고, 다시 판정하면 그 항목의 짝을 바꿔 쓴다.
+    -- kind: artist(a, b가 가수 이름 키. b가 up:으로 시작하면 올린 사람 채널), song(가수 키와 곡 제목 키). a_name, b_name: 보일 이름.
+    -- source: 짝을 만든 근거(title, card, channel, uploader). 통계와 이미 확인된 곡과의 대조가 짝으로 같은 이름을 묶는다
+    CREATE TABLE IF NOT EXISTS name_links (
+      target  TEXT NOT NULL,
+      kind    TEXT NOT NULL,
+      a_key   TEXT NOT NULL,
+      b_key   TEXT NOT NULL,
+      a_name  TEXT,
+      b_name  TEXT,
+      source  TEXT NOT NULL,
+      PRIMARY KEY (target, kind, a_key, b_key)
+    );
   `);
 }
 
