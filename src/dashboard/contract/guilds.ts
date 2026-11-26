@@ -6,6 +6,8 @@ import type { SettingsKey, SettingsValues } from "../../rules/guild-settings-val
 import type { Language } from "../../rules/languages.ts";
 import type { LanguageChoice } from "./identity.ts";
 import type { EndKind, PlayKind } from "../../rules/listening.ts";
+import type { Stats } from "../../rules/listening-stats.ts";
+import type { Period } from "../../rules/local-clock.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
 type ListState = "idle" | "playing" | "paused" | "waiting";
@@ -91,4 +93,10 @@ type SettingsSaved = { values: SettingsValues };
 /** 서버 설정 저장이 그사이 다른 곳의 변경과 충돌했을 때(settings-changed) 문제 응답에 덧붙는 값. current에는 conflicts의 키만 담는다 */
 type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays };
+/**
+ * 서버 통계(GET .../listening/stats?period=). period가 없으면 최근 4주. 시각은 UTC 밀리초, 시간은 밀리초.
+ * timeZone: 날짜와 분포를 낸 시간대, from: 기간의 시작(전체면 null), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 센다
+ */
+type GuildStats = { period: Period; timeZone: string; from: number | null; recording: boolean; stats: Stats };
+
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats };

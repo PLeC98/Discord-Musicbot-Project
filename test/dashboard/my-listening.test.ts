@@ -9,7 +9,11 @@ import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import { openTempStore } from "../helpers/temp-store.ts";
 
 const store = openTempStore("my-listening-");
-after(() => store.close());
+const { closeStatsWorker } = await import("../../src/store/listening-query.ts");
+after(async () => {
+  await closeStatsWorker();
+  store.close();
+});
 const { myListeningRouter } = await import("../../src/dashboard/routes/my-listening.ts");
 const listening = await import("../../src/store/listening.ts");
 const userSettings = await import("../../src/store/user-settings.ts");
@@ -88,4 +92,21 @@ test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 
     ["r1", "r0"],
   );
   assert.equal(second.json.more, false);
+});
+
+test("내 통계: 기간이 없으면 최근 4주, 알 수 없는 기간과 숫자가 아닌 서버는 400. 들은 서버에 이름을 붙인다", async () => {
+  assert.equal((await call("GET", "/api/me/listening/stats?period=decade")).status, 400);
+  assert.equal((await call("GET", "/api/me/listening/stats?guild=abc")).status, 400);
+  const r = await call("GET", "/api/me/listening/stats");
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.json.period, r.json.recording, typeof r.json.timeZone], ["weeks4", true, "string"]);
+  const stats = r.json.stats as { summary: { plays: number } };
+  assert.ok(stats.summary.plays >= 32, "앞의 시험이 남긴 이 사람의 기록");
+  const named = (r.json.guilds as Array<{ id: string; name: string | null }>).sort((a, b) => (a.id < b.id ? -1 : 1));
+  assert.deepEqual(named, [
+    { id: "g1", name: "우리 서버" },
+    { id: "gone", name: null },
+  ]);
+  const one = await call("GET", "/api/me/listening/stats?period=all&guild=1");
+  assert.deepEqual([one.status, (one.json.stats as { summary: { plays: number } }).summary.plays], [200, 0]);
 });

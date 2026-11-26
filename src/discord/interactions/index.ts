@@ -10,8 +10,9 @@ import { routes as help } from "./help.ts";
 import { routes as queue } from "./queue-handler.ts";
 import { routes as language } from "./language-handler.ts";
 import { routes as privacy } from "./privacy-handler.ts";
+import { routes as stats } from "./stats-handler.ts";
 import type { Route } from "./route.ts";
 
-const ROUTES: readonly Route[] = [...buttons, ...panelInputs, ...autoplay, ...playlistMore, ...settingsPanel, ...search, ...help, ...queue, ...language, ...privacy];
+const ROUTES: readonly Route[] = [...buttons, ...panelInputs, ...autoplay, ...playlistMore, ...settingsPanel, ...search, ...help, ...queue, ...language, ...privacy, ...stats];
 
 export { ROUTES };

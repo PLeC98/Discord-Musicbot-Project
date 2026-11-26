@@ -25,6 +25,7 @@ import { routes as help } from "../../src/discord/interactions/help.ts";
 import { routes as queueHandler } from "../../src/discord/interactions/queue-handler.ts";
 import { routes as languageHandler } from "../../src/discord/interactions/language-handler.ts";
 import { routes as privacyHandler } from "../../src/discord/interactions/privacy-handler.ts";
+import { routes as statsHandler } from "../../src/discord/interactions/stats-handler.ts";
 import { pageModal } from "../../src/ui/queue-view.ts";
 import { homeView } from "../../src/discord/commands/help.ts";
 import { COMMANDS } from "../../src/discord/commands/index.ts";
@@ -40,7 +41,7 @@ after(() => store.close());
 const ROOT = path.join(import.meta.dirname, "..", "..");
 // 봇은 쉬고 있다(플레이어 없음). 명령은 테스트용 하나
 const BOT = fakeBot({ commands: new Map([["probe", { data: { name: "probe" }, execute: (i: { reply(p: object): unknown }) => i.reply({ content: "ok" }) }]]) });
-const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler, privacyHandler };
+const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler, privacyHandler, statsHandler };
 
 // dmSelect, dmButton: DM의 문자열 메뉴, 버튼(서버 밖)
 type Kind = "button" | "select" | "roleSelect" | "modal" | "command" | "dmSelect" | "dmButton";
@@ -136,6 +137,10 @@ const CASES: [Kind, string, string][] = [
   ["dmButton", "privacy:pause", "privacyHandler"],
   ["dmButton", "privacy:delete-ok", "privacyHandler"],
   ["dmButton", "privacy:cancel", "privacyHandler"],
+  ["select", "stats:period:guild:songs", "statsHandler"],
+  ["dmSelect", "stats:list:me:week", "statsHandler"],
+  ["button", "stats:scope:me:week:songs", "statsHandler"],
+  ["dmButton", "stats:scope:guild:all:artists", "statsHandler"],
   ["button", "help:home", "help"],
   ["roleSelect", "setting:dj", "settingsPanelHandler"],
   ["modal", "panel:volume", "panelInputs"],

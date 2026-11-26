@@ -272,6 +272,12 @@
   },
   {
     "options": [],
+    "name": "stats",
+    "description": "서버 통계와 내 통계를 보여줘요",
+    "type": 1
+  },
+  {
+    "options": [],
     "name": "join",
     "description": "봇을 음성 채널에 참가시켜요",
     "type": 1

@@ -1,6 +1,7 @@
 // 서버와 화면이 주고받는 모양: 누구인가(/api/me, /api/bot)와 권한 수준 오버라이드.
 // contract/ 는 서버 경로가 이 모양으로 응답하고 화면이 타입으로 받는 곳이다. 브라우저도 부르므로 Node를 부르지 않는다
 
+import type { GuildStats } from "./guilds.ts";
 import type { Language } from "../../rules/languages.ts";
 import type { EndKind, PersonalState, PlayKind } from "../../rules/listening.ts";
 
@@ -95,4 +96,10 @@ type MyPlayRow = {
 /** 내 최근 들은 기록. more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before */
 type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, MyListeningBody, MyPlayRow, MyPlays };
+/**
+ * 내 통계(GET /api/me/listening/stats?period=&guild=). guild가 있으면 그 서버에서 들은 것만. 형식은 서버 통계와 같고, recording은 청취 기록 설정이 있는지(켜짐이나 사용 중지).
+ * guilds: 들은 기록이 있는 서버(봇이 없는 서버면 name이 null)
+ */
+type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }> };
+
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, MyListeningBody, MyPlayRow, MyPlays, MyStats };

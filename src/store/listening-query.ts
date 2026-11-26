@@ -1,0 +1,128 @@
+// 청취 기록 통계를 조회 워커(listening-query-worker)에 맡긴다. 메인 스레드가 막히는 것은 워커를 띄우고 값을 넘기는 동안뿐이다.
+// 워커는 조회할 때 띄우고, 마지막 조회 뒤 IDLE_MS 동안 요청이 없으면 끝낸다. 조회 하나가 상한을 넘기면 워커를 끝낸다
+// (읽기가 길게 이어지면 WAL 파일이 줄지 못한다). 기다리는 조회가 많으면 새 조회를 받지 않는다
+
+import { Worker } from "node:worker_threads";
+import logger from "../infra/log/logger.ts";
+import { repeatingFailure } from "../infra/repeating-failure.ts";
+import { codedError, messageOf } from "../rules/error-kind.ts";
+import { listeningDb } from "./listening-db.ts";
+import type { Stats } from "../rules/listening-stats.ts";
+import { L } from "../infra/log/text.ts";
+
+const log = logger.child({ category: "player", sub: "listening" });
+const failure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.player.statsWorkerLabel());
+
+/** 조회 하나의 상한(ms). 처음 조회는 워커를 띄우고 모듈을 불러오는 시간이 더해진다 */
+const QUERY_TIMEOUT_MS = 15_000;
+/** 마지막 조회 뒤 이 시간 동안 요청이 없으면 워커를 끝낸다 */
+const IDLE_MS = 60_000;
+/** 한 번에 기다릴 수 있는 조회 수. 넘으면 stats-busy로 거절한다 */
+const MAX_WAITING = 8;
+/** 끝내라고 한 워커가 이 시간 안에 끝나지 않으면 강제로 끝낸다 */
+const CLOSE_GRACE_MS = 5_000;
+
+/**
+ * 조회 하나. from: 기간의 시작(UTC 밀리초, 전체면 null), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 세지 않는다.
+ * 서버: visibleChannels는 보는 사람이 볼 수 있는 그 서버의 채널, existingChannels는 지금 있는 채널(없어진 채널은 기록 당시 공개였는지로 본다).
+ * 사람: guildId가 있으면 그 서버에서 들은 것만
+ */
+type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[]; from: number | null; timeZone: string } | { kind: "user"; userId: string; deletedAt: number | null; guildId: string | null; from: number | null; timeZone: string };
+/** 워커에 보내는 것. file: listening.db의 경로 */
+type StatsJob = { file: string; query: StatsQuery };
+/** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */
+type StatsReply = { stats: Stats; guilds: string[] };
+
+type Waiting = { resolve: (reply: StatsReply) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
+let thread: Worker | null = null;
+const waiting = new Map<number, Waiting>();
+let lastId = 0;
+let idle: NodeJS.Timeout | null = null;
+
+function spawn() {
+  const one = new Worker(new URL("./listening-query-worker.ts", import.meta.url));
+  one.on("message", ({ id, reply, error }: { id: number; reply?: StatsReply; error?: string }) => {
+    const job = waiting.get(id);
+    if (!job) return;
+    waiting.delete(id);
+    clearTimeout(job.timer);
+    if (reply) {
+      failure.ok();
+      job.resolve(reply);
+    } else {
+      failure.fail(error ?? "");
+      job.reject(codedError("STATS_FAILED", L.player.statsQueryFailed({ error: error ?? "" })));
+    }
+  });
+  one.on("error", (error) => {
+    failure.fail(messageOf(error));
+    stop(one, error);
+  });
+  one.on("exit", (code) => stop(one, codedError("STATS_FAILED", L.player.statsWorkerExited({ code }))));
+  one.unref();
+  return one;
+}
+
+// 워커를 끝내고 기다리던 조회를 모두 실패로
+function stop(one: Worker, error: Error) {
+  if (thread !== one) return;
+  thread = null;
+  clearIdle();
+  for (const job of waiting.values()) {
+    clearTimeout(job.timer);
+    job.reject(error);
+  }
+  waiting.clear();
+  void one.terminate();
+}
+
+function clearIdle() {
+  if (idle) clearTimeout(idle);
+  idle = null;
+}
+
+function closeWhenIdle(idleMs: number) {
+  clearIdle();
+  if (waiting.size || !thread) return;
+  const one = thread;
+  idle = setTimeout(() => {
+    idle = null;
+    if (thread !== one || waiting.size) return;
+    thread = null;
+    one.postMessage({ close: true });
+    setTimeout(() => void one.terminate(), CLOSE_GRACE_MS).unref();
+  }, idleMs);
+  idle.unref();
+}
+
+/** 통계 하나를 워커에서 계산한다. 기다리는 조회가 많으면 STATS_BUSY, 상한을 넘기거나 워커가 죽으면 STATS_FAILED 예외 */
+function queryStats(query: StatsQuery, { timeoutMs = QUERY_TIMEOUT_MS, idleMs = IDLE_MS }: { timeoutMs?: number; idleMs?: number } = {}): Promise<StatsReply> {
+  if (waiting.size >= MAX_WAITING) return Promise.reject(codedError("STATS_BUSY", L.player.statsBusy()));
+  const file = listeningDb.get().name;
+  clearIdle();
+  const worker = (thread ??= spawn());
+  const id = ++lastId;
+  const done = new Promise<StatsReply>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      failure.fail(L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 }));
+      stop(worker, codedError("STATS_FAILED", L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 })));
+    }, timeoutMs);
+    waiting.set(id, { resolve, reject, timer });
+    worker.postMessage({ id, job: { file, query } satisfies StatsJob });
+  });
+  return done.finally(() => closeWhenIdle(idleMs));
+}
+
+/** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫아야 할 때(초기화, 테스트의 임시 DB) */
+async function closeStatsWorker() {
+  const one = thread;
+  if (!one) return;
+  stop(one, codedError("STATS_FAILED", L.player.statsWorkerExited({ code: 0 })));
+  await one.terminate();
+}
+
+/** 지금 워커가 떠 있는지(테스트용) */
+const _running = () => thread !== null;
+
+export { queryStats, closeStatsWorker, _running, MAX_WAITING };
+export type { StatsQuery, StatsJob, StatsReply };

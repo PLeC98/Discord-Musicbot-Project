@@ -9,8 +9,10 @@ import * as listeningPersonal from "../../store/listening-personal.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
 import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
+import { userStats } from "../../usecases/listening-stats.ts";
+import { periodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
-import type { MyListening, MyPlayRow, MyPlays } from "../contract/identity.ts";
+import type { MyListening, MyPlayRow, MyPlays, MyStats } from "../contract/identity.ts";
 
 /** 한 번에 보여 줄 기록 수 */
 const PAGE = 30;
@@ -67,6 +69,17 @@ myListeningRouter.get("/recent", requireAuth, (req, res) => {
   const rows = listeningPersonal.recentPersonal(req.session.user!.id, { limit: PAGE + 1, before: beforeOf(req.query.before) });
   const plays = rows.slice(0, PAGE);
   res.json({ plays: plays.map(rowOf), more: rows.length > PAGE, next: plays.at(-1)?.startedAt ?? null } satisfies MyPlays);
+});
+
+// 내 통계. period: 기간(없으면 최근 4주), guild: 그 서버에서 들은 것만
+myListeningRouter.get("/stats", requireAuth, async (req, res) => {
+  const period = periodOf(req.query.period);
+  const guild = req.query.guild;
+  if (!period || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
+  const r = await userStats(req.session.user!.id, period, guild ?? null);
+  if (!r.ok) return sendProblem(res, r.code);
+  const names = req.app.locals.bot.client.guilds.cache;
+  res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyStats);
 });
 
 export { myListeningRouter };

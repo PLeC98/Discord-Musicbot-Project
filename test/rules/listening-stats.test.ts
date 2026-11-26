@@ -1,0 +1,182 @@
+// src/rules/listening-stats.ts: 통계의 집계. 시간은 재생 시간 행의 날에, 횟수는 시작한 날에 센다. 유효 재생, 재생 완료, 목록 넷, 분포, 내 통계의 칸
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { aggregate, completed, type StatHour, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
+import { clockOf } from "../../src/rules/local-clock.ts";
+
+const HOUR = 3_600_000;
+const T0 = Date.parse("2026-11-23T00:00:00Z"); // 월요일 0시(UTC)
+
+const play = (id: string, over: Partial<StatPlay> = {}): StatPlay => ({
+  id,
+  itemKey: `yt:${id}`,
+  kind: "track",
+  startedAt: T0,
+  playedMs: 200_000,
+  heardMs: 200_000,
+  lengthMs: 200_000,
+  endReason: "finished",
+  addedVia: "link",
+  requestKey: null,
+  mine: false,
+  heard: [[0, 200_000]],
+  skipped: [],
+  request: null,
+  ...over,
+});
+const hour = (playId: string, over: Partial<StatHour> = {}): StatHour => ({ playId, hour: T0, heardMs: 200_000, listenerMs: 400_000, togetherMs: 200_000, ...over });
+const item = (key: string, over: Partial<StatItem> = {}): StatItem => ({ key, platform: "youtube", title: `영상 ${key}`, uploader: "채널", uploaderId: "UC1", thumbnail: `https://i/${key}`, info: null, ...over });
+const song = (artists: string[], title: string) => ({ kind: "song", artists, title, songKey: `${artists.join("|").toLowerCase()}\u0000${title.toLowerCase()}`, confirmed: true });
+const run = (plays: StatPlay[], hours: StatHour[], items: StatItem[], { from = null as number | null, zone = "UTC", personal = false } = {}) => aggregate({ plays, hours, items: new Map(items.map((i) => [i.key, i])), from, clock: clockOf(zone), personal });
+
+test("재생 완료: 들은 위치 구간이 건너뛴 구간을 뺀 길이의 90%를 덮어야 한다. 라이브와 라디오, 길이를 모르는 재생은 판정하지 않는다", () => {
+  assert.equal(completed(play("a", { heard: [[0, 180_000]] })), true);
+  assert.equal(completed(play("a", { heard: [[0, 170_000]] })), false);
+  assert.equal(completed(play("a", { heard: [[0, 150_000]], skipped: [[150_000, 200_000]] })), true, "SponsorBlock으로 건너뛴 끝은 빼고 본다");
+  assert.equal(
+    completed(
+      play("a", {
+        heard: [
+          [150_000, 200_000],
+          [150_000, 200_000],
+          [150_000, 200_000],
+          [150_000, 200_000],
+        ],
+      }),
+    ),
+    false,
+    "같은 구간을 되풀이해 들어도 한 번만 센다",
+  );
+  for (const p of [play("a", { kind: "live" }), play("a", { kind: "radio" }), play("a", { lengthMs: null })]) assert.equal(completed(p), null);
+});
+
+test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣거나 끝까지 들은 재생, 평균 동시 청취자는 듣던 사람 시간 합 / 들은 시간", () => {
+  const plays = [play("a"), play("b", { heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" }), play("c", { lengthMs: 25_000, heardMs: 25_000, heard: [[0, 25_000]] })];
+  const hours = [hour("a"), hour("b", { heardMs: 20_000, listenerMs: 20_000, togetherMs: 0 }), hour("c", { heardMs: 25_000, listenerMs: 25_000, togetherMs: 0 })];
+  const s = run(plays, hours, [item("yt:a"), item("yt:b"), item("yt:c")]);
+  assert.deepEqual([s.summary.heardMs, s.summary.plays, s.summary.togetherMs], [245_000, 2, 200_000], "20초 듣고 넘긴 재생은 세지 않고, 25초짜리 곡을 끝까지 들은 것은 센다");
+  assert.equal(s.summary.avgListeners, 445_000 / 245_000);
+  assert.deepEqual(
+    s.skipped.map((e) => [e.key, e.skippedPlays]),
+    [["item:yt:b", 1]],
+    "건너뛴 곡은 30초 안에 넘긴 것도 센다",
+  );
+});
+
+test("기간: 기간 전에 시작한 재생은 시간만, 기간 안의 재생 시간 행만 센다", () => {
+  const from = T0 + 2 * HOUR;
+  const plays = [play("long", { startedAt: T0 + HOUR, kind: "live", lengthMs: null }), play("in", { startedAt: T0 + 3 * HOUR })];
+  const hours = [hour("long", { hour: T0 + HOUR, heardMs: 3_600_000 }), hour("long", { hour: T0 + 2 * HOUR, heardMs: 3_600_000 }), hour("in", { hour: T0 + 3 * HOUR })];
+  const s = run(plays, hours, [item("yt:long"), item("yt:in")], { from });
+  assert.deepEqual([s.summary.heardMs, s.summary.plays], [3_800_000, 1]);
+  assert.deepEqual(
+    s.broadcasts.map((e) => [e.key, e.plays, e.heardMs]),
+    [["live:youtube:UC1:영상ytlong", 0, 3_600_000]],
+  );
+});
+
+test("요일과 시 분포, 들은 날은 받은 시간대로 낸다", () => {
+  const plays = [play("a", { startedAt: T0 + 20 * HOUR })];
+  const hours = [hour("a", { hour: T0 + 20 * HOUR })];
+  const utc = run(plays, hours, [item("yt:a")]);
+  const seoul = run(plays, hours, [item("yt:a")], { zone: "Asia/Seoul" });
+  assert.equal(utc.weekHours[0 * 24 + 20], 200_000, "UTC 월요일 20시");
+  assert.equal(seoul.weekHours[1 * 24 + 5], 200_000, "서울 화요일 5시");
+});
+
+test("목록: 가수가 확인된 곡은 같은 곡끼리 합치고 가수 목록에 넣는다. 확인되지 않은 것은 영상 하나씩, 올린 사람의 채널 목록에 넣는다", () => {
+  const plays = [play("a"), play("b"), play("c"), play("d")];
+  const hours = plays.map((p) => hour(p.id));
+  const items = [item("yt:a", { info: song(["Aimer"], "残響散歌") }), item("yt:b", { uploader: "다른 채널", uploaderId: "UC2", info: song(["Aimer"], "残響散歌") }), item("yt:c"), item("yt:d")];
+  const s = run(plays, hours, items);
+  assert.deepEqual(
+    s.songs.map((e) => [e.key, e.plays, e.title, e.confirmed]),
+    [
+      ["song:aimer\u0000残響散歌", 2, "残響散歌", true],
+      ["item:yt:c", 1, "영상 yt:c", false],
+      ["item:yt:d", 1, "영상 yt:d", false],
+    ],
+  );
+  assert.deepEqual(
+    s.artists.map((e) => [e.title, e.plays]),
+    [["Aimer", 2]],
+  );
+  assert.deepEqual(
+    s.channels.map((e) => [e.title, e.plays, e.days]),
+    [["채널", 2, 1]],
+    "확인된 곡을 올린 채널은 채널 목록에 들어가지 않는다",
+  );
+});
+
+test("방송: 라이브와 라디오는 곡 목록에 들어가지 않는다. 다시 시작한 유튜브 라이브는 날짜를 뗀 제목과 채널로 합친다", () => {
+  const plays = [play("l1", { kind: "live", lengthMs: null }), play("l2", { kind: "live", lengthMs: null, startedAt: T0 + 24 * HOUR }), play("r", { kind: "radio", lengthMs: null, itemKey: "dl:r" })];
+  const hours = [hour("l1"), hour("l2", { hour: T0 + 24 * HOUR }), hour("r", { heardMs: 50_000 })];
+  const s = run(plays, hours, [item("yt:l1", { title: "DECO*27 - MV STATION 2026-11-23 06:34" }), item("yt:l2", { title: "DECO*27 - MV STATION 2026-11-24 07:00" }), item("dl:r", { platform: "direct", title: "라디오", uploader: null, uploaderId: null })]);
+  assert.deepEqual([s.songs.length, s.broadcasts.length], [0, 2]);
+  assert.deepEqual([s.broadcasts[0]?.heardMs, s.broadcasts[0]?.days], [400_000, 2]);
+  assert.deepEqual(
+    s.sources.map((x) => x.key),
+    ["youtube", "radio"],
+  );
+});
+
+test("출처: Spotify 링크로 넣어 유튜브에서 재생한 것은 따로 센다. 자동재생 곡을 들은 시간", () => {
+  const plays = [play("a", { requestKey: "https://open.spotify.com/track/x" }), play("b", { addedVia: "autoplay" })];
+  const s = run(plays, [hour("a"), hour("b", { heardMs: 100_000 })], [item("yt:a"), item("yt:b")]);
+  assert.deepEqual(
+    s.sources.map((x) => [x.key, x.heardMs, x.plays]),
+    [
+      ["spotify-link", 200_000, 1],
+      ["youtube", 100_000, 1],
+    ],
+  );
+  assert.equal(s.autoplayMs, 100_000);
+});
+
+test("끝까지 들은 비율은 유효 재생이 5번 넘는 곡만", () => {
+  const plays = Array.from({ length: 6 }, (_, i) => play(`a${i}`, { itemKey: "yt:a", heard: i === 0 ? [[0, 10_000]] : [[0, 200_000]], heardMs: i === 0 ? 40_000 : 200_000 }));
+  const five = plays.slice(1);
+  const items = [item("yt:a")];
+  assert.equal(
+    run(
+      five,
+      five.map((p) => hour(p.id)),
+      items,
+    ).completed.length,
+    0,
+  );
+  const s = run(
+    plays,
+    plays.map((p) => hour(p.id)),
+    items,
+  );
+  assert.deepEqual(
+    s.completed.map((e) => [e.key, e.completedPlays, e.rate]),
+    [["item:yt:a", 5, 5 / 6]],
+  );
+});
+
+test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 넣은 곡, 건너뛴 곡은 내가 넣은 것만, 재생 전체를 함께 들었으면 30초 미만이어도 한 번", () => {
+  const plays = [play("d1", { mine: true }), play("d2", { startedAt: T0 + 24 * HOUR, heardMs: 10_000, playedMs: 10_000, heard: [[0, 10_000]], endReason: "skipped" }), play("d4", { startedAt: T0 + 72 * HOUR, mine: true, heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" })];
+  const hours = [hour("d1", { listenerMs: 0, togetherMs: 50_000 }), hour("d2", { hour: T0 + 24 * HOUR, heardMs: 10_000 }), hour("d4", { hour: T0 + 72 * HOUR, heardMs: 20_000, togetherMs: 0 })];
+  const s = run(
+    plays,
+    hours,
+    plays.map((p) => item(p.itemKey)),
+    { personal: true },
+  );
+  assert.deepEqual([s.summary.days, s.summary.longestStreak, s.summary.plays, s.summary.avgListeners], [3, 2, 2, null]);
+  assert.deepEqual(
+    s.mine.map((e) => [e.key, e.plays]),
+    [
+      ["item:yt:d1", 1],
+      ["item:yt:d4", 0],
+    ],
+  );
+  assert.deepEqual(
+    s.skipped.map((e) => e.key),
+    ["item:yt:d4"],
+    "남이 넣은 곡은 건너뛴 곡으로 세지 않는다",
+  );
+});

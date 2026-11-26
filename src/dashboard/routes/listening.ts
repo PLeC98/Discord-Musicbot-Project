@@ -4,8 +4,11 @@ import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { openGuild } from "../guild-access.ts";
 import { recentPlaysFor } from "../../usecases/listening-history.ts";
+import { guildStats } from "../../usecases/listening-stats.ts";
+import { sendProblem } from "../problem.ts";
+import { periodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
-import type { RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
+import type { GuildStats, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
 
 // 더 보기의 기준 시각. 숫자가 아니면 처음부터
 const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
@@ -36,6 +39,17 @@ function createListeningRouter() {
     if (!ctx) return;
     const { plays, more, next } = recentPlaysFor(ctx.guild, ctx.realMember, { before: beforeOf(req.query.before) });
     res.json({ plays: plays.map(rowOf), more, next } satisfies RecentPlays);
+  });
+
+  // 서버 통계. period: 기간(없으면 최근 4주)
+  router.get("/:guildId/listening/stats", requireAuth, async (req, res) => {
+    const period = periodOf(req.query.period);
+    if (!period) return sendProblem(res, "bad-request");
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const r = await guildStats(ctx.guild, ctx.realMember, period);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats } satisfies GuildStats);
   });
 
   return router;

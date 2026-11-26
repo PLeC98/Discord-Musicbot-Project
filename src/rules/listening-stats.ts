@@ -1,0 +1,339 @@
+// 판정: 청취 기록 통계의 집계. 조회 워커가 읽은 행(재생, 재생 시간, 재생 항목과 곡 정보)을 받아 요약 숫자, 목록, 분포를 낸다.
+// 서버 통계와 내 통계가 같은 집계를 쓴다. 다른 것은 들은 시간의 출처(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간)와 몇몇 필드뿐이다.
+// 시간은 재생 시간 행이 속한 현지 날짜에, 횟수는 재생을 시작한 현지 날짜에 센다. 날짜 경계와 분포는 같은 시계(시간대 하나)로 낸다
+
+import { COUNTED_MS, type PlayKind, type RequestMeta } from "./listening.ts";
+import type { Clock } from "./local-clock.ts";
+import { nameKey } from "./track-info.ts";
+
+/** 재생 완료 기준: 들은 위치 구간이 (길이에서 건너뛴 구간을 뺀 것)의 이 비율 이상을 덮는다 */
+const COMPLETE_SHARE = 0.9;
+/** 끝까지 들은 비율 목록에 오르는 데 필요한 유효 재생 수(이보다 많아야 한다) */
+const COMPLETED_MIN_PLAYS = 5;
+/** 목록 하나에 담는 줄 수 */
+const LIST_MAX = 100;
+/** 사람이 넘기거나 멈춰 끝난 재생(중간에 건너뛴 곡으로 센다) */
+const SKIP_ENDS = new Set(["skipped", "jumped", "previous", "stopped"]);
+
+type Span = [number, number];
+
+/** 재생 하나. heardMs: 서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간. heard: 들은 위치 구간(내 통계는 내가 들은 것). mine: 내가 넣은 곡 */
+type StatPlay = {
+  id: string;
+  itemKey: string;
+  kind: PlayKind;
+  startedAt: number;
+  playedMs: number;
+  heardMs: number;
+  lengthMs: number | null;
+  endReason: string | null;
+  addedVia: string | null;
+  requestKey: string | null;
+  mine: boolean;
+  heard: Span[];
+  skipped: Span[];
+  request: RequestMeta | null;
+};
+
+/** 재생 시간 한 행(그 재생의 UTC 한 시간). listenerMs: 듣던 사람들의 시간 합(서버만), togetherMs: 함께 들은 시간 */
+type StatHour = { playId: string; hour: number; heardMs: number; listenerMs: number; togetherMs: number };
+
+/** 재생 항목과 그 곡 정보(판정 전이면 info가 null) */
+type StatItem = {
+  key: string;
+  platform: string | null;
+  title: string | null;
+  uploader: string | null;
+  uploaderId: string | null;
+  thumbnail: string | null;
+  info: { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean } | null;
+};
+
+/** 목록의 한 줄. confirmed: 가수가 확인된 곡(아니면 영상 제목과 올린 사람 그대로), days: 들은 날 수 */
+type StatEntry = {
+  key: string;
+  title: string | null;
+  artists: string[];
+  uploader: string | null;
+  platform: string | null;
+  thumbnail: string | null;
+  confirmed: boolean;
+  plays: number;
+  heardMs: number;
+  days: number;
+};
+
+/** 분포의 한 칸 */
+type Share = { key: string; heardMs: number; plays: number };
+
+/**
+ * 통계 하나. avgListeners: 평균 동시 청취자(서버만), days: 들은 날 수, longestStreak: 가장 길게 연속으로 들은 날 수.
+ * weekHours: 요일(월요일부터)과 시(0 ~ 23시)별 들은 시간(7 × 24), autoplayMs: 그중 자동재생 곡을 들은 시간.
+ * completed: 끝까지 들은 비율이 높은 곡(rate: 0 ~ 1), skipped: 중간에 건너뛴 곡(내 통계는 내가 넣은 곡만), mine: 내가 넣은 곡(내 통계만)
+ */
+type Stats = {
+  summary: { heardMs: number; plays: number; togetherMs: number; avgListeners: number | null; days: number; longestStreak: number };
+  songs: StatEntry[];
+  artists: StatEntry[];
+  channels: StatEntry[];
+  broadcasts: StatEntry[];
+  mine: StatEntry[];
+  completed: Array<StatEntry & { completedPlays: number; rate: number }>;
+  skipped: Array<StatEntry & { skippedPlays: number }>;
+  weekHours: number[];
+  sources: Share[];
+  kinds: Share[];
+  autoplayMs: number;
+};
+
+/** 집계의 재료와 조건. from: 기간의 시작(포함, 전체면 null), personal: 내 통계 */
+type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; from: number | null; clock: Clock; personal: boolean };
+
+// 겹치는 구간을 합친다(정렬된 새 목록)
+function union(spans: Span[]): Span[] {
+  const sorted = spans.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+  const out: Span[] = [];
+  for (const [a, b] of sorted) {
+    const last = out.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+const total = (spans: Span[]) => spans.reduce((sum, [a, b]) => sum + (b - a), 0);
+const clip = (spans: Span[], length: number): Span[] => spans.map(([a, b]): Span => [Math.max(0, a), Math.min(length, b)]);
+
+// 구간에서 다른 구간을 뺀 길이
+function minus(spans: Span[], cut: Span[]): number {
+  let left = total(spans);
+  for (const [a, b] of spans) for (const [c, d] of cut) left -= Math.max(0, Math.min(b, d) - Math.max(a, c));
+  return left;
+}
+
+/** 재생 완료인가. 길이를 모르거나 라이브, 라디오면 null(판정하지 않는다) */
+function completed(play: Pick<StatPlay, "kind" | "lengthMs" | "heard" | "skipped">): boolean | null {
+  if (play.kind === "live" || play.kind === "radio" || !play.lengthMs || play.lengthMs <= 0) return null;
+  const skipped = union(clip(play.skipped, play.lengthMs));
+  const target = play.lengthMs - total(skipped);
+  if (target <= 0) return null;
+  return minus(union(clip(play.heard, play.lengthMs)), skipped) >= COMPLETE_SHARE * target;
+}
+
+/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생 전체를 함께 들었어도 한 번이다 */
+function counted(play: StatPlay, personal: boolean): boolean {
+  if (play.heardMs > COUNTED_MS || completed(play)) return true;
+  return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
+}
+
+const isBroadcast = (play: StatPlay, item: StatItem | undefined) => play.kind === "live" || play.kind === "radio" || item?.info?.kind === "broadcast";
+
+// 유튜브 라이브는 다시 시작할 때마다 영상이 바뀌고 제목 끝에 날짜가 붙는다. 날짜를 뗀 제목과 채널로 합친다
+const liveTitle = (title: string) => title.replace(/\s*\d{4}-\d{2}-\d{2}(?:\s+\d{1,2}:\d{2})?\s*$/, "");
+
+// 그 항목을 올린 사람의 키(플랫폼과 id, id가 없으면 이름)
+const uploaderKeyOf = (item: StatItem | undefined) => `${item?.platform ?? ""}:${item?.uploaderId ?? item?.uploader ?? ""}`;
+
+// 방송 목록의 키. 유튜브 라이브는 날짜를 뗀 제목과 채널로 합친다
+const broadcastKeyOf = (play: StatPlay, item: StatItem | undefined) => (play.kind === "live" && item?.title ? `live:${uploaderKeyOf(item)}:${nameKey(liveTitle(item.title))}` : `item:${play.itemKey}`);
+
+// 재생이 들어가는 목록과 그 키. 방송이 아니면 곡 목록에 들어가고, 가수가 확인되면 가수 목록에, 아니면 채널 목록에 들어간다
+function groupsOf(play: StatPlay, item: StatItem | undefined): { broadcast?: string; song?: string; artists?: string[]; channel?: string | null } {
+  if (isBroadcast(play, item)) return { broadcast: broadcastKeyOf(play, item) };
+  const songKey = item?.info?.confirmed ? item.info.songKey : null;
+  if (songKey) return { song: `song:${songKey}`, artists: item?.info?.artists ?? [], channel: null };
+  return { song: `item:${play.itemKey}`, artists: [], channel: `channel:${uploaderKeyOf(item)}` };
+}
+
+type Tally = { entry: StatEntry; days: Set<number>; best: number; completedPlays: number; validPlays: number; skippedPlays: number };
+
+// 목록의 줄을 찾거나 만든다
+function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">): Tally {
+  let t = map.get(key);
+  if (!t) {
+    t = { entry: { ...make(), plays: 0, heardMs: 0, days: 0 }, days: new Set(), best: -1, completedPlays: 0, validPlays: 0, skippedPlays: 0 };
+    map.set(key, t);
+  }
+  return t;
+}
+
+const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
+  const info = item?.info;
+  const confirmed = Boolean(info?.confirmed);
+  const fallback = play.request?.spotify?.title ?? null;
+  return () => ({ key, title: (confirmed ? info?.title : null) ?? item?.title ?? fallback, artists: confirmed ? (info?.artists ?? []) : [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: item?.thumbnail ?? null, confirmed });
+};
+
+// 정렬: 곡과 가수는 횟수, 채널과 방송은 시간이 먼저. 같으면 다른 쪽, 그다음 키(언어와 상관없이 같은 순서)
+const byPlays = (a: StatEntry, b: StatEntry) => b.plays - a.plays || b.heardMs - a.heardMs || (a.key < b.key ? -1 : 1);
+const byTime = (a: StatEntry, b: StatEntry) => b.heardMs - a.heardMs || b.plays - a.plays || (a.key < b.key ? -1 : 1);
+const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number) =>
+  [...map.values()]
+    .map((t) => ({ ...t.entry, days: t.days.size }))
+    .sort(order)
+    .slice(0, LIST_MAX);
+
+// 출처: Spotify 링크로 넣어 다른 곳에서 재생한 것과 라디오는 따로 센다
+function sourceOf(play: StatPlay, item: StatItem | undefined): string {
+  if (play.kind === "radio") return "radio";
+  if (play.requestKey && /^(?:https?:\/\/open\.spotify\.com\/|spotify:)/.test(play.requestKey)) return "spotify-link";
+  return item?.platform ?? "unknown";
+}
+
+function shareOf(map: Map<string, Share>, key: string): Share {
+  let s = map.get(key);
+  if (!s) {
+    s = { key, heardMs: 0, plays: 0 };
+    map.set(key, s);
+  }
+  return s;
+}
+
+// 가장 길게 이어진 날 수
+function streakOf(days: Set<number>): number {
+  let best = 0;
+  for (const day of days) {
+    if (days.has(day - 1)) continue;
+    let length = 1;
+    while (days.has(day + length)) length++;
+    best = Math.max(best, length);
+  }
+  return best;
+}
+
+// 집계 중의 값
+type Acc = {
+  lists: Record<"songs" | "artists" | "channels" | "broadcasts" | "mine", Map<string, Tally>>;
+  sources: Map<string, Share>;
+  kinds: Map<string, Share>;
+  weekHours: number[];
+  /** 재생마다 그 재생이 들어간 목록의 줄 */
+  tallies: Map<string, Tally[]>;
+  days: Set<number>;
+  plays: number;
+  heardMs: number;
+  listenerMs: number;
+  togetherMs: number;
+  autoplayMs: number;
+};
+
+const newAcc = (): Acc => ({
+  lists: { songs: new Map(), artists: new Map(), channels: new Map(), broadcasts: new Map(), mine: new Map() },
+  sources: new Map(),
+  kinds: new Map(),
+  weekHours: new Array<number>(7 * 24).fill(0),
+  tallies: new Map(),
+  days: new Set(),
+  plays: 0,
+  heardMs: 0,
+  listenerMs: 0,
+  togetherMs: 0,
+  autoplayMs: 0,
+});
+
+// 재생이 들어갈 목록의 줄들
+function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: boolean): Tally[] {
+  const g = groupsOf(play, item);
+  const rows: Tally[] = [];
+  if (g.broadcast) rows.push(tallyOf(acc.lists.broadcasts, g.broadcast, itemEntry(g.broadcast, item, play)));
+  if (g.song) rows.push(tallyOf(acc.lists.songs, g.song, itemEntry(g.song, item, play)));
+  for (const name of g.artists ?? []) {
+    const key = `artist:${nameKey(name)}`;
+    rows.push(tallyOf(acc.lists.artists, key, () => ({ key, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
+  }
+  const channel = g.channel;
+  if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false })));
+  if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play)));
+  return rows;
+}
+
+// 재생 하나의 횟수. 기간 안에 시작한 재생만 센다
+function countPlay(acc: Acc, play: StatPlay, item: StatItem | undefined, rows: Tally[], personal: boolean) {
+  const valid = counted(play, personal);
+  const done = completed(play);
+  const skip = play.endReason !== null && SKIP_ENDS.has(play.endReason) && done !== true && (!personal || play.mine);
+  for (const t of rows) {
+    if (valid) {
+      t.entry.plays++;
+      t.validPlays++;
+      if (done) t.completedPlays++;
+    }
+    if (skip) t.skippedPlays++;
+  }
+  if (!valid) return;
+  acc.plays++;
+  shareOf(acc.sources, sourceOf(play, item)).plays++;
+  shareOf(acc.kinds, play.kind).plays++;
+}
+
+// 재생 시간 한 행의 시간
+function countHour(acc: Acc, h: StatHour, play: StatPlay, item: StatItem | undefined, clock: Clock) {
+  const local = clock.local(h.hour);
+  acc.heardMs += h.heardMs;
+  acc.listenerMs += h.listenerMs;
+  acc.togetherMs += h.togetherMs;
+  acc.weekHours[local.weekday * 24 + local.hour] += h.heardMs;
+  acc.days.add(local.day);
+  if (play.addedVia === "autoplay") acc.autoplayMs += h.heardMs;
+  shareOf(acc.sources, sourceOf(play, item)).heardMs += h.heardMs;
+  shareOf(acc.kinds, play.kind).heardMs += h.heardMs;
+  for (const t of acc.tallies.get(play.id) ?? []) {
+    t.entry.heardMs += h.heardMs;
+    t.days.add(local.day);
+    // 곡과 방송 줄의 썸네일은 가장 오래 들은 재생 항목의 것
+    if (item?.thumbnail && h.heardMs > t.best && (t.entry.key.startsWith("song:") || t.entry.key.startsWith("item:") || t.entry.key.startsWith("live:"))) {
+      t.best = h.heardMs;
+      t.entry.thumbnail = item.thumbnail;
+    }
+  }
+}
+
+const visible = (map: Map<string, Tally>) => new Map([...map].filter(([, t]) => t.entry.plays > 0 || t.entry.heardMs > 0));
+const sharesOf = (map: Map<string, Share>) => [...map.values()].filter((s) => s.heardMs > 0 || s.plays > 0).sort((a, b) => b.heardMs - a.heardMs || (a.key < b.key ? -1 : 1));
+
+function resultOf(acc: Acc, personal: boolean): Stats {
+  const songs = [...visible(acc.lists.songs).values()];
+  return {
+    summary: { heardMs: acc.heardMs, plays: acc.plays, togetherMs: acc.togetherMs, avgListeners: personal || acc.heardMs === 0 ? null : acc.listenerMs / acc.heardMs, days: acc.days.size, longestStreak: streakOf(acc.days) },
+    songs: listOf(visible(acc.lists.songs), byPlays),
+    artists: listOf(visible(acc.lists.artists), byPlays),
+    channels: listOf(visible(acc.lists.channels), byTime),
+    broadcasts: listOf(visible(acc.lists.broadcasts), byTime),
+    mine: listOf(visible(acc.lists.mine), byPlays),
+    completed: songs
+      .filter((t) => t.validPlays > COMPLETED_MIN_PLAYS)
+      .map((t) => ({ ...t.entry, days: t.days.size, completedPlays: t.completedPlays, rate: t.completedPlays / t.validPlays }))
+      .sort((a, b) => b.rate - a.rate || byPlays(a, b))
+      .slice(0, LIST_MAX),
+    skipped: songs
+      .filter((t) => t.skippedPlays > 0)
+      .map((t) => ({ ...t.entry, days: t.days.size, skippedPlays: t.skippedPlays }))
+      .sort((a, b) => b.skippedPlays - a.skippedPlays || byPlays(a, b))
+      .slice(0, LIST_MAX),
+    weekHours: acc.weekHours,
+    sources: sharesOf(acc.sources),
+    kinds: sharesOf(acc.kinds),
+    autoplayMs: acc.autoplayMs,
+  };
+}
+
+/** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만, 기간 밖의 재생 시간 행은 세지 않는다 */
+function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): Stats {
+  const acc = newAcc();
+  const byId = new Map(plays.map((p) => [p.id, p]));
+  for (const play of plays) {
+    const item = items.get(play.itemKey);
+    const rows = rowsOf(acc, play, item, personal);
+    acc.tallies.set(play.id, rows);
+    if (from === null || play.startedAt >= from) countPlay(acc, play, item, rows, personal);
+  }
+  for (const h of hours) {
+    const play = byId.get(h.playId);
+    if (!play || h.heardMs <= 0 || (from !== null && h.hour < from)) continue;
+    countHour(acc, h, play, items.get(play.itemKey), clock);
+  }
+  return resultOf(acc, personal);
+}
+
+export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX };
+export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatEntry, Share, Span };

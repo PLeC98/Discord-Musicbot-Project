@@ -118,6 +118,9 @@ const SHARED = {
   "refresh-failed": { status: 500, title: "Could not refresh" },
   "channel-set-failed": { status: 500, title: "Could not set the bot channel" },
   "settings-save-failed": { status: 500, title: "Could not save settings" },
+  // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
+  "stats-busy": { status: 503, title: "Statistics are busy" },
+  "stats-failed": { status: 500, title: "Could not load statistics" },
   "dj-role-save-failed": { status: 500, title: "Could not save the DJ role" },
   // /join이 저장한 세션을 복원하지 못했다
   "restore-nothing-left": { status: 500, title: "Could not play the saved track" },
