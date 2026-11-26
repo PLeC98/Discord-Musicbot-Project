@@ -5,7 +5,7 @@
 import { nameKey, mergeTitle } from "./track-title.ts";
 
 /**
- * 이름 짝 하나. kind: artist는 가수끼리(b가 "up:"로 시작하면 올린 사람 채널), song은 같은 가수의 곡 제목끼리("가수 키\0곡 키").
+ * 이름 짝 하나. kind: artist는 가수끼리(b가 "up:"로 시작하면 올린 사람 채널), song은 같은 가수의 곡 제목끼리("가수 키|가수 키\0곡 키", 가수는 함께 부른 사람 모두).
  * source: 짝을 만든 근거(title 제목의 괄호, card 카드와 제목, channel 채널 이름의 두 표기, uploader 같은 채널), target: 짝을 남긴 재생 항목
  */
 type NameLink = { kind: "artist" | "song"; a: string; b: string; aName: string | null; bName: string | null; source: "title" | "card" | "channel" | "uploader"; target: string };
@@ -60,13 +60,18 @@ class NameGroups {
         counts.set(rep, names);
       }
     for (const [rep, names] of counts) this.#display.set(rep, pickName(names));
-    // 곡 제목의 짝은 가수 부분을 대표 키로 바꿔 묶는다(가수 표기가 달라도 같은 곡의 짝이 모인다)
+    // 곡 제목의 짝은 가수 부분을 대표 키들(글자 순)로 바꿔 묶는다(가수 표기나 적은 순서가 달라도 같은 곡의 짝이 모인다)
     for (const l of links.filter((one) => one.kind === "song")) this.#songs.union(this.#songNode(l.a), this.#songNode(l.b));
   }
 
   #songNode(node: string): string {
-    const [artist = "", title = ""] = node.split("\u0000");
-    return `${this.#artists.find(artist)}\u0000${title}`;
+    const [artists = "", title = ""] = node.split("\u0000");
+    return `${this.#reps(artists.split("|")).join("|")}\u0000${title}`;
+  }
+
+  // 가수 키들의 대표 키(중복을 빼고 글자 순)
+  #reps(keys: readonly string[]): string[] {
+    return [...new Set(keys.filter(Boolean).map((k) => this.#artists.find(k)))].sort();
   }
 
   /** 가수 이름의 대표 키 */
@@ -86,10 +91,9 @@ class NameGroups {
   fromStored(stored: string): string {
     const prefix = /^(cover|derivative|unknown|not-music|broadcast):/.exec(stored)?.[0] ?? "";
     const [artistPart = "", titleKey = ""] = stored.slice(prefix.length).split("\u0000");
-    const keys = artistPart.split("|").filter(Boolean);
-    if (!keys.length) return stored;
-    const reps = [...new Set(keys.map((k) => this.#artists.find(k)))].sort();
-    const titleRep = this.#songs.find(`${this.#artists.find(keys[0] as string)}\u0000${titleKey}`).split("\u0000")[1] ?? "";
+    const reps = this.#reps(artistPart.split("|"));
+    if (!reps.length) return stored;
+    const titleRep = this.#songs.find(`${reps.join("|")}\u0000${titleKey}`).split("\u0000")[1] ?? "";
     return `${prefix}${reps.join("|")}\u0000${titleRep}`;
   }
 
@@ -105,8 +109,8 @@ class NameGroups {
   /** 합치는 키: 종류(곡, 사운드트랙이 아니면 붙인다), 가수의 대표 키(글자 순), 곡 제목의 대표 키. 가수나 제목이 없으면 null */
   songKey(kind: string, artists: readonly string[], title: string | null): string | null {
     if (!artists.length || !title) return null;
-    const reps = [...new Set(artists.map((a) => this.artistKey(a)))].sort();
-    const node = this.#songs.find(`${this.artistKey(artists[0] as string)}\u0000${nameKey(mergeTitle(title))}`);
+    const reps = this.#reps(artists.map(nameKey));
+    const node = this.#songs.find(`${reps.join("|")}\u0000${nameKey(mergeTitle(title))}`);
     const titleRep = node.split("\u0000")[1] ?? "";
     return `${kind === "song" || kind === "soundtrack" ? "" : `${kind}:`}${reps.join("|")}\u0000${titleRep}`;
   }

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { NameGroups, type NameLink } from "../../src/rules/name-groups.ts";
 import { judgeTrack } from "../../src/rules/track-info.ts";
+import { channelParts, isAlias, nameKey } from "../../src/rules/track-title.ts";
 
 const artist = (a: string, b: string, aName: string, bName: string | null, source: NameLink["source"] = "channel"): NameLink => ({ kind: "artist", a, b, aName, bName, source, target: "yt:x" });
 
@@ -39,4 +40,26 @@ test("이름 짝: 함께 부른 가수는 채널 주인의 묶음에 들어가�
   ] as const)
     assert.notEqual(g.artistKey(owner), g.artistKey(guest), `${owner}와 ${guest}`);
   assert.equal(g.artistKey("ROSÉ"), g.artistKey("로제"), "채널의 다른 표기는 잇는다");
+});
+
+test("묶음: 함께 부른 곡의 제목 짝은 가수를 적은 순서와 상관없이 같은 곡으로 모이고, 저장된 키를 대표 키로 바꾼 값과 같다", () => {
+  // 짝은 [Zed, Alpha] 순서로 적힌 영상에서 나왔고, 다른 제목 표기가 원래 제목보다 글자 순으로 앞선다
+  const links: NameLink[] = [{ kind: "song", a: "zed|alpha\u0000러시안룰렛", b: "zed|alpha\u0000russianroulette", aName: "러시안 룰렛", bName: "Russian Roulette", source: "title", target: "yt:z" }];
+  const g = new NameGroups(links);
+  const key = g.songKey("song", ["Alpha", "Zed"], "러시안 룰렛");
+  assert.equal(g.songKey("song", ["Zed", "Alpha"], "Russian Roulette"), key);
+  assert.equal(g.songKey("song", ["Alpha", "Zed"], "Russian Roulette"), key);
+  assert.equal(g.fromStored(`${nameKey("Alpha")}|${nameKey("Zed")}\u0000${nameKey("러시안 룰렛")}`), key);
+  assert.equal(g.fromStored(`${nameKey("Zed")}|${nameKey("Alpha")}\u0000${nameKey("Russian Roulette")}`), key);
+  assert.equal(g.fromStored(`cover:${nameKey("Zed")}\u0000${nameKey("곡")}`), g.songKey("cover", ["Zed"], "곡"));
+});
+
+test("이름 짝의 재료: 채널 이름의 다른 표기와 별칭으로 쓰지 않을 표기", () => {
+  assert.deepEqual(channelParts("가나다밴드 * GanadaBand"), ["가나다밴드", "GanadaBand"], "띄어 쓴 별표는 구분자");
+  assert.deepEqual(channelParts("ABC*12"), ["ABC*12"], "붙여 쓴 별표는 이름의 일부");
+  assert.deepEqual(channelParts("가수 / Singer Official"), ["가수", "Singer"]);
+  assert.equal(isAlias("MV"), false);
+  assert.equal(isAlias("Lyrics"), false);
+  assert.equal(isAlias("feat. 다른 가수"), false);
+  assert.equal(isAlias("가수"), true);
 });

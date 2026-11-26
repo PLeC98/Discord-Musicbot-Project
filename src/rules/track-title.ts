@@ -219,7 +219,7 @@ const cleanChannel = (c: string | null | undefined) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// 채널 이름 속 다른 표기의 구분: 슬래시, 세로줄, 띄운 별표("和楽器バンド * WagakkiBand", 붙은 별표는 이름의 일부다)
+// 채널 이름 속 다른 표기의 구분: 슬래시, 세로줄, 띄어 쓴 별표("和楽器バンド * WagakkiBand", 붙여 쓴 별표는 이름의 일부다)
 const CHANNEL_SPLIT = /\s*[/／|]\s*|\s+\*\s+/;
 
 /** 채널 이름의 표기들(구분자로 나눈 것과 그 괄호 속 표기) */

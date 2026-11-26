@@ -9,7 +9,7 @@ import { NameGroups, type NameLink } from "./name-groups.ts";
 import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 2;
+const RULE_VERSION = 3;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -545,7 +545,8 @@ function uploaderLinks(target: string, artists: readonly string[], channel: stri
   return out;
 }
 
-const songNode = (artist: string, title: string) => `${nameKey(artist)}\u0000${nameKey(mergeTitle(title))}`;
+// 곡 제목 짝의 한쪽: 함께 부른 가수 모두와 곡 제목(이름 묶음이 가수를 대표 키로 바꿔 글자 순으로 정렬한다)
+const songNode = (artists: readonly string[], title: string) => `${artists.map(nameKey).join("|")}\u0000${nameKey(mergeTitle(title))}`;
 
 // 판정 하나가 남기는 이름 짝. 자기 근거로 확인된 곡만 남긴다(커버, 파생의 원곡 정보와 이미 확인된 곡과 대조해 확인한 것은 빼고)
 function linksOf(c: Ctx, info: TrackInfo): NameLink[] {
@@ -585,10 +586,10 @@ function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
   const artistForms = [...nameForms(artist), ...c.Tforms, ...c.Cforms];
   if (same(nameForms(title), artistForms)) return [];
   const pairable = (other: string) => isAlias(other) && NON_LATIN.test(other) !== NON_LATIN.test(title) && !same(nameForms(other), artistForms) && keptVersionOf(other) === keptVersionOf(title);
-  const out: NameLink[] = (title === c.t.title ? c.t.titleAliases : []).filter(pairable).map((alias) => ({ kind: "song", a: songNode(artist, title), b: songNode(artist, alias), aName: title, bName: alias, source: "title", target }));
+  const out: NameLink[] = (title === c.t.title ? c.t.titleAliases : []).filter(pairable).map((alias) => ({ kind: "song", a: songNode(info.artists, title), b: songNode(info.artists, alias), aName: title, bName: alias, source: "title", target }));
   const cardTitle = c.card ? trim(stripVersion(c.card.title) || c.card.title) : "";
   const own = c.TisU || same(c.Cforms, c.Uforms);
-  if (cardTitle && own && info.evidenceSource === "card" && !OTHER_TAKE.test(cardTitle) && pairable(cardTitle)) out.push({ kind: "song", a: songNode(artist, title), b: songNode(artist, cardTitle), aName: title, bName: cardTitle, source: "card", target });
+  if (cardTitle && own && info.evidenceSource === "card" && !OTHER_TAKE.test(cardTitle) && pairable(cardTitle)) out.push({ kind: "song", a: songNode(info.artists, title), b: songNode(info.artists, cardTitle), aName: title, bName: cardTitle, source: "card", target });
   return out;
 }
 
