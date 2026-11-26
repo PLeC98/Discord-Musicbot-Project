@@ -4,7 +4,7 @@
 // 읽기는 표 하나의 구간(필터, 정렬은 서버가), 쓰기는 조작 목록을 한 번에(모두 검사한 뒤 조작마다 결과), 재생 확인은 바로 하는 일이라 따로 큐에 넣는다.
 
 import type { Code } from "../../rules/problems.ts";
-import { FILTER_MAX, REGEX_MAX, type ColumnKind } from "../../rules/track-cache-filter.ts";
+import { FILTER_MAX, REGEX_MAX, type ColumnKind } from "../../rules/grid-filter.ts";
 
 const TRACK_CACHE_TABLES = ["requests", "files", "age"] as const;
 type TrackCacheTable = (typeof TRACK_CACHE_TABLES)[number];
@@ -28,11 +28,10 @@ const TRACK_CACHE_COLUMN_KINDS: { readonly [T in TrackCacheTable]: Record<TrackC
   files: { audioKey: "text", audioUrl: "text", title: "text", channel: "text", status: "text", size: "bytes", duration: "seconds", plays: "count", lastPlayedAt: "time", downloadedAt: "time", requests: "count", source: "text" },
   age: { videoId: "text", markedAt: "time" },
 };
-const isTrackCacheColumn = <T extends TrackCacheTable>(table: T, value: unknown): value is TrackCacheColumn<T> => (TRACK_CACHE_COLUMNS[table] as readonly unknown[]).includes(value);
 
 /** 한 번에 읽는 행 수, 확인 결과를 한 번에 묻는 음원 키 수 상한 */
 const TRACK_CACHE_PAGE_MAX = 200;
-/** 열 하나의 필터 식, 아무 열에서나 필터, 그 안의 정규식 길이 상한(식을 읽는 rules/track-cache-filter의 것) */
+/** 열 하나의 필터 식, 아무 열에서나 필터, 그 안의 정규식 길이 상한(식을 읽는 rules/grid-filter의 것) */
 const TRACK_CACHE_FILTER_MAX = FILTER_MAX;
 const TRACK_CACHE_REGEX_MAX = REGEX_MAX;
 /** 한 번에 쓰는 조작, 그중 파일 삭제 상한 */
@@ -213,5 +212,5 @@ type TrackCacheRevision = { revision: number; checkRevision: number; checking: s
  */
 type TrackCacheChecks = { checks: Record<string, TrackCheck>; sources: Record<string, TrackSource>; checkRevision: number };
 
-export { TRACK_CACHE_TABLES, TRACK_CACHE_COLUMNS, TRACK_CACHE_COLUMN_KINDS, TRACK_CACHE_DEFAULT_SORT, TRACK_CACHE_PAGE_MAX, TRACK_CACHE_FILTER_MAX, TRACK_CACHE_REGEX_MAX, TRACK_CACHE_OPS_MAX, TRACK_CACHE_FILE_DELETES_MAX, TRACK_CACHE_PROBE_MAX, isTrackCacheTable, isTrackCacheColumn, trackCacheSearch };
+export { TRACK_CACHE_TABLES, TRACK_CACHE_COLUMNS, TRACK_CACHE_COLUMN_KINDS, TRACK_CACHE_DEFAULT_SORT, TRACK_CACHE_PAGE_MAX, TRACK_CACHE_FILTER_MAX, TRACK_CACHE_REGEX_MAX, TRACK_CACHE_OPS_MAX, TRACK_CACHE_FILE_DELETES_MAX, TRACK_CACHE_PROBE_MAX, isTrackCacheTable, trackCacheSearch };
 export type { TrackCacheTable, TrackCacheColumn, TrackFileStatus, TrackCheck, TrackSource, TrackRequestRow, TrackFileRow, TrackAgeRow, TrackCacheRow, TrackCacheSort, TrackCacheQuery, TrackCachePage, TrackCacheOp, TrackCacheOpName, TrackCacheWrite, TrackFileUse, TrackCacheCurrent, TrackCacheOpResult, TrackCacheWritten, TrackCacheInspect, TrackCacheInspected, TrackCacheProbe, TrackCacheProbeQueued, TrackCacheRevision, TrackCacheChecks };

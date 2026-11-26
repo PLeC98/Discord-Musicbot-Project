@@ -338,7 +338,7 @@ test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 돌려�
   assert.deepEqual(trackCache.inspect({}), {});
 });
 
-// 정규식은 따로 도는 스레드에서 실행한다(dashboard/regex-filter). 중첩 반복 거절을 빠져나간 패턴도 봇을 멈추지 않는다
+// 정규식은 따로 도는 스레드에서 실행한다(infra/regex-match). 중첩 반복 거절을 빠져나간 패턴도 봇을 멈추지 않는다
 test("정규식 필터: 다른 조건과 모두 맞는 행만 조회하고, 끝나지 않는 패턴은 시간 초과로 거절한 뒤에도 다시 동작한다", async () => {
   assert.deepEqual(
     (await requests(query("requests", { filters: { title: "/^(둘|셋)$/", platform: "=youtube" } }))).map((row) => row.title),

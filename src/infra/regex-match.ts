@@ -1,4 +1,4 @@
-// 캐시 DB의 정규식 필터를 별도 워커 스레드(regex-filter-worker)에서 검사한다. 정규식은 패턴에 따라 백트래킹이 끝없이 늘어날 수 있어
+// 격자 필터(캐시 DB, 청취 기록 표)의 정규식을 별도 워커 스레드(regex-match-worker)에서 검사한다. 정규식은 패턴에 따라 백트래킹이 끝없이 늘어날 수 있어
 // (중첩 반복을 막아도 (\w+\s?)+$ 같은 평범한 패턴이 빠져나간다) 음악 재생과 같은 이벤트 루프에서 돌리지 않는다.
 // 스레드는 처음 검사할 때 띄우고 계속 재사용한다. 작업은 하나씩 보내고 제한 시간은 그 작업이 시작된 시점부터 잰다(앞 작업을 기다린 시간은 넣지 않는다).
 // 제한 시간을 넘기면 스레드를 종료하고(실행 중이던 정규식이 멈춘다) 그 작업만 시간 초과로 처리한다. 대기 중이던 작업은 새 스레드에서 이어서 실행한다
@@ -22,7 +22,7 @@ let running: { job: Job; timer: NodeJS.Timeout } | null = null;
 let lastId = 0;
 
 function spawn() {
-  const one = new Worker(new URL("./regex-filter-worker.ts", import.meta.url));
+  const one = new Worker(new URL("./regex-match-worker.ts", import.meta.url));
   one.on("message", ({ id, hits, tooLarge, error }: { id: number; hits?: number[]; tooLarge?: boolean; error?: string }) => {
     if (thread !== one || running?.job.id !== id) return;
     const { job } = finish();

@@ -1,7 +1,7 @@
-// src/rules/track-cache-filter.ts: 캐시 DB의 필터 식(DB Browser for SQLite 문법)을 읽고 비교한다
+// src/rules/grid-filter.ts: 운영자 패널 격자의 필터 식(DB Browser for SQLite 문법)을 읽고 비교한다
 import test from "node:test";
 import assert from "node:assert";
-import { FILTER_MAX, REGEX_MAX, foldCase, matchFilter, matchWords, parseFilter, parseWords, readValue, type ColumnKind } from "../../src/rules/track-cache-filter.ts";
+import { FILTER_MAX, REGEX_MAX, foldCase, matchFilter, matchWords, parseFilter, parseWords, readValue, type ColumnKind } from "../../src/rules/grid-filter.ts";
 
 // 식을 읽어 값들 중 맞는 것만
 function pick(kind: ColumnKind, expr: string, values: Array<string | number | null>) {

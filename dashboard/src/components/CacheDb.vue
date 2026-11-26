@@ -183,7 +183,7 @@ import { AREA, FIELD } from "../utils/field.ts";
 import { ICON_BTN } from "../utils/icon-button.ts";
 import type { IconName } from "../icons.ts";
 import type { Code } from "../../../src/rules/problems.ts";
-import { parseFilter, parseWords } from "../../../src/rules/track-cache-filter.ts";
+import { parseFilter, parseWords } from "../../../src/rules/grid-filter.ts";
 import {
   TRACK_CACHE_COLUMNS,
   TRACK_CACHE_COLUMN_KINDS,
