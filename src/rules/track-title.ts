@@ -13,7 +13,7 @@ const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\
 // 제목의 원곡 표시: "(원곡:김건모)"
 const ORIGINAL_IN_TITLE = /(?:원곡|原曲|original)\s*[:：]\s*/i;
 // 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed). 리믹스는 곡 카드가 없을 때만 파생이다
-const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?/i;
+const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?|\b(?:metal|rock|punk|8-?bit|chiptune|music\s?box|epic|trap|dubstep|phonk)\s+(?:version|edition|ver\b|remix|cover|arrangement)/i;
 const REMIX = /\bremix\b|리믹스|リミックス/i;
 const AI = /#suno\b|\bsuno\b|\budio\b|#ai노래|ai로\s?(?:제작|만든)|ai\s?(?:song|cover|커버)|\bai[- ]?generated\b/i;
 // 원곡 소리에 영상만 붙인 것(번역 가사, 가사 영상, AMV, MMD)
@@ -340,7 +340,7 @@ const shapeSlash = (t: string, c: ReadContext): Split | null => {
   if (!m) return null;
   const title = m[1] as string;
   const side = splitFeat(m[2] as string).main;
-  if (!c.cover && VOCAL_SYNTH_NAME.test(side)) return { artist: null, title, shape: "slash", vocalSynth: true };
+  if (!c.cover && VOCAL_SYNTH_NAME.test(trim(side.replace(/\s*[(（[【].*$/, "")))) return { artist: null, title, shape: "slash", vocalSynth: true };
   const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
   return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
 };

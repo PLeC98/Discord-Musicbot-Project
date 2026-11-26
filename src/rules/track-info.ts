@@ -5,7 +5,7 @@
 // 규칙이나 목록이 바뀌면 RULE_VERSION을 올린다(저장된 판정을 다시 계산한다)
 
 import type { PlayKind, RequestMeta } from "./listening.ts";
-import { readTitle, marksOf, cleanChannel, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, type TitleRead, type Marks } from "./track-title.ts";
+import { readTitle, marksOf, cleanChannel, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
 const RULE_VERSION = 2;
@@ -338,6 +338,9 @@ function composerCard(c: Ctx): TrackInfo | null {
   const composer = c.entities.find(isComposerCard);
   if (!composer || JAZZ.test(`${c.r.title}\n${c.r.head.slice(0, 300)}\n${c.r.tags.join(" ")}`)) return null;
   const name = trim(composer.title);
+  // 트레일러나 사운드트랙 영상의 제목에 작곡가 이름이 없으면 영화 음악 작곡가의 카드일 뿐이다. 이런 영상은 팬이 만든 편곡이 많다
+  const surname = name.split(/\s+/).at(-1) ?? name;
+  if (WORK_WORD.test(c.r.title) && !norm(c.r.title).includes(norm(surname))) return null;
   const performers = [...c.entities.filter((e) => e !== composer).map((e) => trim(e.title)), ...c.C];
   let title = stripTitleNames(c.card?.title ?? c.songTitle, [name, ...performers]);
   if (!title || same(variants(title), variants(name))) title = stripTitleNames(c.r.title, [name, ...performers, c.U]);
@@ -390,7 +393,7 @@ function unconfirmed(c: Ctx): TrackInfo {
   const { r } = c;
   const arranger = ARRANGER.exec(r.title);
   if (arranger) return candidate(c.base, { kind: "song", artists: [trim(arranger[1] ?? arranger[2])], title: c.songTitle });
-  if (c.t.work || /trailer\s+music|sound\s?track|\bost\b/i.test(r.title) || (FILM.test(r.category) && !c.T.length)) {
+  if (c.t.work || WORK_WORD.test(r.title) || ((FILM.test(r.category) || /gaming/i.test(r.category)) && !c.T.length)) {
     const work = c.t.work ?? (r.title.split(" | ").slice(1).map(trim).find(Boolean) || null);
     return candidate(c.base, { kind: "soundtrack", artists: [], title: c.songTitle, extra: { work } });
   }
