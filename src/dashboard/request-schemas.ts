@@ -5,6 +5,7 @@ import { AGE_PLACES } from "../rules/age-place.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
 import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
+import { RECAP_EXCLUDED_MAX, RECAP_KEY_MAX } from "../rules/listening-recap.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
 import { SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
@@ -140,6 +141,20 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 리캡에서 뺄 키 바꾸기(PUT .../listening/recap/excluded) { add, remove }. 키 형식은 유스케이스가 검사한다 */
+const RecapExcludeBody = z.object(
+  {
+    add: z
+      .array(z.string({ error: "bad-request" satisfies Code }).max(RECAP_KEY_MAX, { error: "bad-request" satisfies Code }), { error: "bad-request" satisfies Code })
+      .max(RECAP_EXCLUDED_MAX, { error: "bad-request" satisfies Code })
+      .default([]),
+    remove: z
+      .array(z.string({ error: "bad-request" satisfies Code }).max(RECAP_KEY_MAX, { error: "bad-request" satisfies Code }), { error: "bad-request" satisfies Code })
+      .max(RECAP_EXCLUDED_MAX, { error: "bad-request" satisfies Code })
+      .default([]),
+  },
+  { error: "bad-request" satisfies Code },
+);
 /** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
 const TimeZoneBody = z.object(
   {
@@ -256,6 +271,7 @@ const ResetBody = z.discriminatedUnion(
 
 export {
   parse,
+  RecapExcludeBody,
   OnTrackBody,
   SeekBody,
   MoveEntryBody,

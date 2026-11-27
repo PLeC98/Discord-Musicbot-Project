@@ -59,4 +59,15 @@ const cards = {
   vsLastYear: { title: "작년과 비교", now: "올해", before: "작년", heard: "들은 시간", plays: "재생 횟수", days: "들은 날" },
 };
 
-export { head, periods, states, cards };
+/** 리캡에서 뺀 것. note: 평소 통계에는 그대로 나온다는 안내 */
+const excluded = {
+  title: "리캡에서 뺀 항목",
+  note: "뺀 항목은 이 리캡의 모든 카드와 들은 시간에서 빠져요. 통계에는 그대로 나와요.",
+  exclude: (name: string) => `${name} 리캡에서 빼기`,
+  excludeTip: "리캡에서 빼기",
+  restore: "다시 넣기",
+  unknown: "이름 모름",
+  saveFailed: "리캡에서 뺄 항목을 저장하지 못했어요.",
+};
+
+export { head, periods, states, cards, excluded };

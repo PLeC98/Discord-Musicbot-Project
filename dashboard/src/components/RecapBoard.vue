@@ -30,7 +30,7 @@
     <div v-if="!data && loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
 
     <PageError v-else-if="!data && loadError" icon="cloud_off" :text="loadError" class="min-h-96">
-      <BaseButton variant="secondary" @click="load"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
+      <BaseButton variant="secondary" @click="load()"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
     </PageError>
 
     <BaseCard v-else-if="data && (!data.recording || !data.recap.opened)">
@@ -43,7 +43,7 @@
 
     <div v-else-if="data" class="flex flex-col items-center gap-3 transition-opacity effects" :class="loading && 'opacity-60'">
       <div class="w-full max-w-xl" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @pointerdown="swipeStart" @pointerup="swipeEnd">
-        <RecapCardView v-if="current" :key="`${periodKey}|${index}`" :card="current" :scope="scope" :time-zone="data.timeZone" :heard-ms="data.recap.heardMs" />
+        <RecapCardView v-if="current" :key="`${periodKey}|${index}`" :card="current" :scope="scope" :time-zone="data.timeZone" :heard-ms="data.recap.heardMs" :can-exclude="data.canExclude" @exclude="(keys) => change({ add: keys })" />
       </div>
       <div class="flex items-center gap-3">
         <button type="button" :class="iconButton(40, 'tonal')" :disabled="index === 0" :aria-label="T.head.prev" v-tooltip="T.head.prev" @click="move(-1)"><Icon name="chevron_left" /></button>
@@ -51,6 +51,17 @@
         <button type="button" :class="iconButton(40, 'tonal')" :disabled="index >= cards.length - 1" :aria-label="T.head.next" v-tooltip="T.head.next" @click="move(1)"><Icon name="chevron_right" /></button>
       </div>
     </div>
+
+    <!-- 리캡에서 뺀 것. 다시 넣을 수 있다 -->
+    <BaseCard v-if="data && data.excluded.length" icon="visibility_off" :title="X.title">
+      <p class="text-xs text-on-surface-variant">{{ X.note }}</p>
+      <ul class="mt-2 flex flex-col">
+        <li v-for="one in data.excluded" :key="one.key" class="flex items-center gap-3 py-1.5 min-w-0">
+          <span class="flex-1 text-sm truncate" v-tooltip="one.title ?? one.key">{{ one.title ?? X.unknown }}</span>
+          <BaseButton v-if="data.canExclude" variant="text" size="sm" @click="change({ remove: [one.key] })"><Icon name="undo" :size="18" />{{ X.restore }}</BaseButton>
+        </li>
+      </ul>
+    </BaseCard>
   </div>
 </template>
 
@@ -69,10 +80,11 @@ import { heardText } from "../utils/stats-format.ts";
 import { problemText } from "../utils/problem.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { RECAP_KINDS, parseRecap, recapBefore, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
-import type { GuildRecap } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildRecap, RecapExcludedReply } from "../../../src/dashboard/contract/guilds.ts";
 import type { MyRecap } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap;
+const X = text.listeningRecap.excluded;
 const S = text.listeningStats;
 
 /** scope: 서버 리캡(guild)이나 내 리캡(me), guildId: 서버 리캡의 서버, guildName: 머리 카드의 부제 */
@@ -129,7 +141,8 @@ const loadError = ref<string | null>(null);
 const index = ref(0);
 let asked = 0;
 
-async function load() {
+// keep: 보던 카드에 머문다(뺄 항목을 바꾼 뒤)
+async function load({ keep = false }: { keep?: boolean } = {}) {
   const turn = ++asked;
   loading.value = true;
   try {
@@ -138,7 +151,7 @@ async function load() {
     const reply = (await axios.get<GuildRecap | MyRecap>(url, { params })).data;
     if (turn !== asked) return;
     data.value = reply;
-    index.value = 0;
+    index.value = keep ? Math.min(index.value, Math.max(0, reply.recap.cards.length - 1)) : 0;
     loadError.value = null;
   } catch (e) {
     if (turn !== asked) return;
@@ -150,6 +163,17 @@ async function load() {
 }
 watch([periodKey, guildFilter], () => void load());
 onMounted(() => void load());
+
+// 뺄 키를 바꾸고 리캡을 다시 계산한다
+async function change(body: { add?: string[]; remove?: string[] }) {
+  const url = props.scope === "me" ? "/api/me/listening/recap/excluded" : `/api/guilds/${props.guildId ?? ""}/listening/recap/excluded`;
+  try {
+    await axios.put<RecapExcludedReply>(url, body);
+    await load({ keep: true });
+  } catch (e) {
+    notifyProblem(e, X.saveFailed);
+  }
+}
 
 const cards = computed(() => data.value?.recap.cards ?? []);
 const current = computed(() => cards.value[index.value] ?? null);

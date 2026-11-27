@@ -102,8 +102,14 @@ type GuildStats = { period: Period; timeZone: string; from: number | null; recor
 
 /**
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
- * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 센다
+ * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
+ * excluded: 리캡에서 뺀 것, canExclude: 보는 사람이 뺄 항목을 바꿀 수 있다(서버 관리자). 보는 사람이 볼 수 있는 음성 채널의 재생만 센다
  */
-type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap };
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats, GuildRecap };
+/** 리캡에서 뺀 것 하나. key: 재생 항목 키나 올린 사람 키, title: 그 이름(모르면 null) */
+type RecapExcluded = { key: string; title: string | null };
+/** 리캡에서 뺄 키 바꾸기의 응답(PUT .../listening/recap/excluded) */
+type RecapExcludedReply = { excluded: RecapExcluded[] };
+
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats, GuildRecap, RecapExcluded, RecapExcludedReply };

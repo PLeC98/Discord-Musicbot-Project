@@ -73,7 +73,8 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   try {
     before = userSettings.listeningOf(userId);
     next = nextPersonal(before, action, at);
-    changed = next !== null && userSettings.setListening(userId, next).length > 0;
+    // 삭제하면 내 리캡에서 뺄 키도 지운다(들은 것의 목록이다)
+    changed = next !== null && (action === "delete" ? userSettings.update(userId, { listening: next, recapExcluded: null }) : userSettings.setListening(userId, next)).length > 0;
   } catch (error) {
     log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
     return { ok: false, code: "settings-save-failed" };

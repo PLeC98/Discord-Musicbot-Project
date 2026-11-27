@@ -22,6 +22,9 @@ const BROADCAST_DAYS = 2;
 const DAYS_MIN = 7;
 /** 같이 들은 시간 카드에 필요한 시간(ms) */
 const TOGETHER_MS = HOUR_MS;
+/** 리캡에서 뺄 키의 상한(개수, 키 하나의 길이) */
+const RECAP_EXCLUDED_MAX = 200;
+const RECAP_KEY_MAX = 300;
 /** 이정표: 몇 번째 재생 */
 const MILESTONE = 100;
 
@@ -237,5 +240,5 @@ function artistYear(input: RecapInput, valid: StatPlay[], topArtist: string | nu
   return { months, calendar: [...days].sort((a, b) => a - b) };
 }
 
-export { recapOf, withoutExcluded, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN };
+export { recapOf, withoutExcluded, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX };
 export type { Recap, RecapCard, RecapEntry, RecapInput, RecapMoment, Personality, YearTotals };

@@ -15,19 +15,31 @@ type GuildState = {
   deletedAt: number | null;
   leftAt: number | null;
   timeZone: string | null;
+  /** 서버 리캡에서 뺄 키(재생 항목 키, 올린 사람 키). 서버 기록을 지우면 함께 비운다 */
+  recapExcluded: string[];
 };
 
-type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null; timezone: string | null };
+type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null; timezone: string | null; recap_excluded: string | null };
 
-const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at, timeZone: r.timezone });
-const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null, timeZone: null });
+// 뺄 키 목록(JSON 배열). 읽지 못하면 비어 있다
+function keysOf(text: string | null): string[] {
+  try {
+    const value: unknown = text ? JSON.parse(text) : [];
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at, timeZone: r.timezone, recapExcluded: keysOf(r.recap_excluded) });
+const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null, timeZone: null, recapExcluded: [] });
 
 // 기록기가 쓸 때마다 보므로 메모리에 둔다. DB를 다시 열면 새로 읽는다
 let cached: { db: Db; states: Map<string, GuildState> } | null = null;
 function states(): Map<string, GuildState> {
   const db = listeningDb.get();
   if (!cached || cached.db !== db) {
-    const rows = db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at, timezone FROM guild_state").all() as StateRow[];
+    const rows = db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at, timezone, recap_excluded FROM guild_state").all() as StateRow[];
     cached = { db, states: new Map(rows.map((r) => [r.guild_id, stateOf(r)])) };
   }
   return cached.states;
@@ -48,9 +60,9 @@ function mayKeep(guildId: string, recordedFrom: number): boolean {
 function save(next: GuildState, at: number) {
   const db = listeningDb.get();
   db.prepare(
-    `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, timezone, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @timezone, @at)
-     ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, deleted_at = excluded.deleted_at, left_at = excluded.left_at, timezone = excluded.timezone, updated_at = excluded.updated_at`,
-  ).run({ guild_id: next.guildId, enabled: next.enabled ? 1 : 0, enabled_at: next.enabledAt, deleted_at: next.deletedAt, left_at: next.leftAt, timezone: next.timeZone, at });
+    `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, timezone, recap_excluded, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @timezone, @recap_excluded, @at)
+     ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, deleted_at = excluded.deleted_at, left_at = excluded.left_at, timezone = excluded.timezone, recap_excluded = excluded.recap_excluded, updated_at = excluded.updated_at`,
+  ).run({ guild_id: next.guildId, enabled: next.enabled ? 1 : 0, enabled_at: next.enabledAt, deleted_at: next.deletedAt, left_at: next.leftAt, timezone: next.timeZone, recap_excluded: next.recapExcluded.length ? JSON.stringify(next.recapExcluded) : null, at });
   db.pragma("wal_checkpoint(FULL)");
   states().set(next.guildId, next);
 }
@@ -59,7 +71,7 @@ function save(next: GuildState, at: number) {
 function setEnabled(guildId: string, on: boolean, at = Date.now()): boolean {
   const now = guildState(guildId);
   if (now.enabled === on && states().has(guildId)) return false;
-  save(on ? { ...now, enabled: true, enabledAt: at } : { ...now, enabled: false, deletedAt: at }, at);
+  save(on ? { ...now, enabled: true, enabledAt: at } : { ...now, enabled: false, deletedAt: at, recapExcluded: [] }, at);
   return now.enabled !== on;
 }
 
@@ -73,7 +85,12 @@ function setTimeZone(guildId: string, timeZone: string | null, at = Date.now()):
 
 /** 서버 기록을 삭제한 것으로 적는다(켜짐은 그대로). 봇이 나간 지 오래된 서버를 정리할 때 쓴다 */
 function markDeleted(guildId: string, at = Date.now()) {
-  save({ ...guildState(guildId), deletedAt: at }, at);
+  save({ ...guildState(guildId), deletedAt: at, recapExcluded: [] }, at);
+}
+
+/** 서버 리캡에서 뺄 키를 정한다 */
+function setRecapExcluded(guildId: string, keys: string[], at = Date.now()) {
+  save({ ...guildState(guildId), recapExcluded: keys }, at);
 }
 
 /** 봇이 서버에서 나간 때를 적거나(at, 이미 적혀 있으면 그대로 둔다) 지운다(null, 돌아왔다) */
@@ -95,13 +112,13 @@ function markAllDeleted(at = Date.now()) {
   const ids = new Set([...recordedGuilds(), ...states().keys()]);
   const put = db.prepare(
     `INSERT INTO guild_state (guild_id, deleted_at, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(guild_id) DO UPDATE SET deleted_at = excluded.deleted_at, updated_at = excluded.updated_at`,
+     ON CONFLICT(guild_id) DO UPDATE SET deleted_at = excluded.deleted_at, recap_excluded = NULL, updated_at = excluded.updated_at`,
   );
   db.transaction(() => {
     for (const id of ids) put.run(id, at, at);
   })();
   db.pragma("wal_checkpoint(FULL)");
-  for (const id of ids) states().set(id, { ...guildState(id), deletedAt: at });
+  for (const id of ids) states().set(id, { ...guildState(id), deletedAt: at, recapExcluded: [] });
 }
 
 const playCount = () => (listeningDb.get().prepare("SELECT COUNT(*) FROM plays").pluck().get() as number) ?? 0;
@@ -199,5 +216,5 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
   return { removed: 0, done: false };
 }
 
-export { guildState, mayKeep, setEnabled, setTimeZone, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export { guildState, mayKeep, setEnabled, setTimeZone, setRecapExcluded, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
 export type { GuildState };

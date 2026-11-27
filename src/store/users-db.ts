@@ -81,6 +81,8 @@ function keepListening(staged: string, current: Map<string, Listening>) {
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
       for (const [userId, now] of current) {
         const doc = docOf(read.get(userId));
+        // 백업 뒤에 기록을 삭제했으면 백업에 있던 리캡에서 뺄 키도 되살리지 않는다
+        if (now.deletedAt !== null && now.deletedAt > (doc.listening?.deletedAt ?? 0)) delete doc.recapExcluded;
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
         write.run(userId, JSON.stringify(doc));
       }

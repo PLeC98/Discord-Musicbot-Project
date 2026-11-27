@@ -25,6 +25,7 @@
           <p v-if="row.sub" class="text-xs text-on-surface-variant truncate">{{ row.sub }}</p>
         </div>
         <span class="shrink-0 text-xs text-on-surface-variant nums">{{ row.value }}</span>
+        <button v-if="canExclude && row.keys.length" type="button" :class="iconButton(32, 'quiet')" :aria-label="X.exclude(row.name)" v-tooltip="X.excludeTip" @click="emit('exclude', row.keys)"><Icon name="visibility_off" :size="18" /></button>
       </li>
     </ol>
 
@@ -55,15 +56,19 @@ import { computed } from "vue";
 import Icon from "./BaseIcon.vue";
 import StatsArt from "./StatsArt.vue";
 import { formatDate, formatNumber } from "../utils/locale.ts";
+import { iconButton } from "../utils/icon-button.ts";
 import { heardParts, heardText, percentText } from "../utils/stats-format.ts";
 import type { RecapCard, RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap.cards;
+const X = text.listeningRecap.excluded;
 const R = text.listeningStats.ranking;
 
-/** card: 카드의 값, timeZone: 리캡을 계산한 시간대(날짜 표시), heardMs: 그 리캡의 들은 시간 */
-const props = defineProps<{ card: RecapCard; scope: "guild" | "me"; timeZone: string; heardMs: number }>();
+/** card: 카드의 값, timeZone: 리캡을 계산한 시간대(날짜 표시), heardMs: 그 리캡의 들은 시간, canExclude: 줄마다 리캡에서 빼기 버튼을 단다 */
+const props = defineProps<{ card: RecapCard; scope: "guild" | "me"; timeZone: string; heardMs: number; canExclude?: boolean }>();
+/** exclude: 그 줄의 키를 리캡에서 뺀다 */
+const emit = defineEmits<{ exclude: [keys: string[]] }>();
 
 const DAY_MS = 86_400_000;
 // 현지 날짜의 일련번호(rules/local-clock의 day)를 날짜 글로 바꾼다
@@ -105,16 +110,17 @@ const title = computed(() => {
 
 const nameOf = (e: RecapEntry) => text.bot.labels.songTitle(e.title);
 const subOf = (e: RecapEntry) => (e.confirmed ? e.artists.join(", ") : e.uploader);
-const entryRow = (e: RecapEntry) => ({ key: e.key, name: nameOf(e), sub: props.card.kind === "artists" ? null : subOf(e), thumbnail: e.thumbnail, value: `${R.plays(formatNumber(e.plays))} · ${heardText(e.heardMs)}` });
+// 가수 줄은 뺄 수 없다(가수의 곡을 모두 빼는 것이 되어 저장할 키가 없다)
+const entryRow = (e: RecapEntry) => ({ key: e.key, name: nameOf(e), sub: props.card.kind === "artists" ? null : subOf(e), thumbnail: e.thumbnail, value: `${R.plays(formatNumber(e.plays))} · ${heardText(e.heardMs)}`, keys: props.card.kind === "artists" ? [] : e.keys });
 
-type Row = { key: string; name: string; sub: string | null; thumbnail: string | null; value: string };
+type Row = { key: string; name: string; sub: string | null; thumbnail: string | null; value: string; keys: string[] };
 const rows = computed<Row[]>(() => {
   const c = props.card;
   if ("entries" in c) return c.entries.map(entryRow);
   if (c.kind === "milestones") return [{ ...entryRow(c.first.entry), key: "first", value: `${T.milestones.first} · ${momentText(c.first.at)}` }, ...(c.hundredth ? [{ ...entryRow(c.hundredth.entry), key: "hundredth", value: `${T.milestones.hundredth} · ${momentText(c.hundredth.at)}` }] : [])];
   if (c.kind === "share") return [entryRow(c.entry)];
   if (c.kind === "busiest" && c.song) return [{ ...entryRow(c.song), value: T.busiest.song }];
-  if (c.kind === "artistMonths") return c.months.map((m) => ({ key: String(m.m), name: m.artist ?? T.artistMonths.none, sub: null, thumbnail: null, value: T.artistMonths.month(m.m) }));
+  if (c.kind === "artistMonths") return c.months.map((m) => ({ key: String(m.m), name: m.artist ?? T.artistMonths.none, sub: null, thumbnail: null, value: T.artistMonths.month(m.m), keys: [] }));
   return [];
 });
 
