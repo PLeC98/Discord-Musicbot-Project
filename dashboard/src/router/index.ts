@@ -52,6 +52,18 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
   },
   {
+    // 서버 리캡. 서버 통계 화면의 리캡 버튼이 연다
+    path: "/servers/:guildId/recap",
+    component: () => import("../views/RecapView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    // 내 리캡. 내 통계 화면의 리캡 버튼이 연다
+    path: "/me/recap",
+    component: () => import("../views/RecapView.vue"),
+    meta: { requiresAuth: true, workspace: true, title: () => text.listeningRecap.head.mine },
+  },
+  {
     // 내 통계(내 청취 기록). 계정 메뉴나 설정 창에서 연다
     path: "/me/stats",
     component: () => import("../views/MyStatsView.vue"),

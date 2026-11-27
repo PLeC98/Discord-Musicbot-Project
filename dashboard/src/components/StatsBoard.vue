@@ -19,6 +19,7 @@
           <div class="flex gap-0.5 overflow-x-auto -mx-1 px-1" role="radiogroup" :aria-label="T.head.mine">
             <button v-for="(one, i) in PERIODS" :key="one" type="button" role="radio" :aria-checked="period === one" :class="periodClass(period === one, i)" @click="period = one">{{ T.periods[one] }}</button>
           </div>
+          <BaseButton variant="secondary" size="sm" @click="router.push(scope === 'me' ? '/me/recap' : `/servers/${guildId ?? ''}/recap`)"><Icon name="auto_awesome" :size="18" />{{ text.listeningRecap.head.open }}</BaseButton>
           <div v-if="scope === 'me' && guildOptions.length > 1" class="w-full @2xl/card:w-56">
             <SingleSelect :model-value="guildFilter ?? ''" :options="guildOptions" :empty-label="T.head.allServers" small @update:model-value="guildFilter = $event === '' ? null : String($event)" />
           </div>
@@ -112,6 +113,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import axios from "axios";
+import { useRouter } from "vue-router";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import PageError from "./PageError.vue";
@@ -140,6 +142,7 @@ const T = text.listeningStats;
 /** scope: 서버 통계(guild)나 내 통계(me), guildId: 서버 통계의 서버, guildName: 헤더 카드의 부제 */
 const props = defineProps<{ scope: "guild" | "me"; guildId?: string; guildName?: string | null }>();
 
+const router = useRouter();
 const period = ref<Period>("weeks4");
 const guildFilter = ref<string | null>(null);
 const data = ref<GuildStats | MyStats | null>(null);

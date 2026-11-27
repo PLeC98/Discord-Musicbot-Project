@@ -25,6 +25,7 @@ export * as licenses from "./licenses.ts";
 export * as login from "./login.ts";
 export * as loginBackground from "./login-background.ts";
 export * as listeningStats from "./listening-stats.ts";
+export * as listeningRecap from "./listening-recap.ts";
 export * as logs from "./logs.ts";
 export * as manage from "./manage.ts";
 export * as more from "./more.ts";
