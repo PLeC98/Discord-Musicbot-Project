@@ -30,7 +30,7 @@ const useFetch = http.useFetch;
 
 // 응답의 형식. 여기서 읽는 필드만
 type ApiImage = { url?: string; height?: number | null };
-type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[]; release_date?: string }; external_urls?: { spotify?: string } };
+type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[]; release_date?: string }; external_urls?: { spotify?: string }; external_ids?: { isrc?: string } };
 type ApiAlbum = { name?: string; images?: ApiImage[]; release_date?: string; tracks?: { items?: ApiTrack[]; next?: string | null; total?: number } };
 type ApiPage = { items?: ApiTrack[]; next?: string | null };
 type GqlTrack = { id?: string; uri?: string; name?: string; trackDuration?: { totalMilliseconds?: number }; duration?: { totalMilliseconds?: number }; artists?: { items?: Array<{ profile?: { name?: string } }> }; albumOfTrack?: { name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate } };
@@ -123,12 +123,12 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
   };
 }
 
-// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도), Spotify가 준 곡 이름
-const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined, names: { title: string; artists: string[]; album: string | null }): RequestMeta => ({
-  spotify: { id: id ?? null, releaseDate: releaseDate || null, title: names.title, artists: names.artists, album: names.album },
+// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도), Spotify가 준 곡 이름, ISRC(공식 API의 곡 응답에만 온다. GraphQL과 앨범의 곡 목록에는 없다)
+const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined, names: { title: string; artists: string[]; album: string | null }, isrc: string | null | undefined): RequestMeta => ({
+  spotify: { id: id ?? null, releaseDate: releaseDate || null, title: names.title, artists: names.artists, album: names.album, isrc: isrc?.trim() || null },
 });
-const apiMeta = (t: ApiTrack, album: { name?: string; release_date?: string } | undefined) => spotifyMeta(t.id, album?.release_date, { title: t.name ?? "", artists: (t.artists || []).flatMap((a) => (a.name ? [a.name] : [])), album: album?.name || null });
-const gqlMeta = (id: string, d: GqlTrack) => spotifyMeta(id, gqlDate(d.albumOfTrack?.date), { title: d.name ?? "", artists: artistNames(d), album: d.albumOfTrack?.name || null });
+const apiMeta = (t: ApiTrack, album: { name?: string; release_date?: string } | undefined) => spotifyMeta(t.id, album?.release_date, { title: t.name ?? "", artists: (t.artists || []).flatMap((a) => (a.name ? [a.name] : [])), album: album?.name || null }, t.external_ids?.isrc);
+const gqlMeta = (id: string, d: GqlTrack) => spotifyMeta(id, gqlDate(d.albumOfTrack?.date), { title: d.name ?? "", artists: artistNames(d), album: d.albumOfTrack?.name || null }, null);
 const gqlDate = (date: GqlDate | undefined) => date?.isoString?.slice(0, 10) ?? (date?.year ? String(date.year) : null);
 
 // 가수 이름들. 없으면 비워 둔다(표시 문구는 그릴 때)

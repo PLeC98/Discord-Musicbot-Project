@@ -88,7 +88,7 @@ const tokenRoute: Route = (url) => (url === "https://accounts.spotify.com/api/to
 // ── 공식 API ──────────────────────────────────────────────────────────
 
 test("공식 API: 토큰을 한 번 받아 재사용하고, 곡을 표준 모양으로 바꾼다", async () => {
-  routes = [tokenRoute, (url) => (url.startsWith("https://api.spotify.com/v1/tracks/") ? reply(apiTrack(url.split("/").pop() ?? "", "곡")) : undefined)];
+  routes = [tokenRoute, (url) => (url.startsWith("https://api.spotify.com/v1/tracks/") ? reply({ ...apiTrack(url.split("/").pop() ?? "", "곡"), external_ids: { isrc: " KRA401900001 " } }) : undefined)];
 
   const [a] = (await spotifySource.getCollection("https://open.spotify.com/track/aaa111")).tracks;
   await spotifySource.getCollection("https://open.spotify.com/track/bbb222");
@@ -100,7 +100,7 @@ test("공식 API: 토큰을 한 번 받아 재사용하고, 곡을 표준 모양
   assert.equal(tokenCalls[0].init.body, "grant_type=client_credentials");
   const trackCall = requests.find((r) => r.url.endsWith("/tracks/aaa111"));
   assert.equal(trackCall?.init.headers?.Authorization, "Bearer T1");
-  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111", requestMeta: { spotify: { id: "aaa111", releaseDate: null, title: "곡", artists: ["가수"], album: "앨범" } } });
+  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111", requestMeta: { spotify: { id: "aaa111", releaseDate: null, title: "곡", artists: ["가수"], album: "앨범", isrc: "KRA401900001" } } });
 });
 
 // 익명 GraphQL의 곡, 앨범(getTrack, getAlbum). 가짜 쿼리로 넘긴다(익명 토큰, 상태는 아래 테스트들이 본다)
@@ -120,7 +120,7 @@ test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 부
   Object.assign(config.spotify, { clientId: null, clientSecret: null });
   const seen: Array<[string, Record<string, unknown>]> = [];
   const [t] = (await spotifySource.getCollection("https://open.spotify.com/track/e1", undefined, { query: anonQuery(seen) })).tracks;
-  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1", requestMeta: { spotify: { id: "e1", releaseDate: "2003-06-02", title: "익명 곡", artists: ["가수", "피처링"], album: "앨범" } } });
+  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1", requestMeta: { spotify: { id: "e1", releaseDate: "2003-06-02", title: "익명 곡", artists: ["가수", "피처링"], album: "앨범", isrc: null } } });
 
   const part = await spotifySource.getCollection("https://open.spotify.com/album/al1", { offset: 2, limit: 3 }, { query: anonQuery(seen) });
   assert.deepEqual(
