@@ -310,8 +310,9 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
 function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | undefined, host: Tally | undefined): Tally[] {
   const key = info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`;
   const entry = () => (info.confirmed ? { key, title: info.title, artists: info.artists, uploader: null, platform: null, thumbnail: null, confirmed: true } : { key, title, artists: [], uploader: item?.title ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false });
-  const rows = [tallyOf(acc.lists.songs, key, entry)];
-  if (info.confirmed) for (const name of info.artists) rows.push(tallyOf(acc.lists.artists, `artist:${nameKey(name)}`, () => ({ key: `artist:${nameKey(name)}`, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
+  // 곡, 가수 줄을 구간이 먼저 만들어도 뒤에 오는 일반 재생이 썸네일을 단다
+  const rows = [tallyOf(acc.lists.songs, key, entry, true)];
+  if (info.confirmed) for (const name of info.artists) rows.push(tallyOf(acc.lists.artists, `artist:${nameKey(name)}`, () => ({ key: `artist:${nameKey(name)}`, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true }), true));
   if (info.kind === "soundtrack" && info.work) rows.push(...workRows(acc, { info } as StatItem));
   if (host) rows.push(tallyOf((host.inner ??= new Map()), key, entry));
   return rows;

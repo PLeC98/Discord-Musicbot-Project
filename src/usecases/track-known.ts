@@ -6,6 +6,8 @@ import type { JudgeContext } from "../rules/track-info.ts";
 import type { KnownRow } from "../store/track-info.ts";
 
 const BY_MATCH = new Set(["known-song", "known-artist"]);
+/** 인덱스에 넣지 않는 근거. 라디오 제목은 " - "로 나뉘기만 하면 확인된 곡이 되어 프로그램 이름도 들어온다 */
+const NOT_INDEXED = new Set(["radio-title"]);
 
 /** 곡 정보 전부와 이름 짝 전부로 만든다 */
 class KnownIndex {
@@ -33,7 +35,7 @@ class KnownIndex {
     let work = 0;
     for (const r of rows) {
       if (++work % every === 0) yield;
-      if (r.evidence !== "confirmed" || BY_MATCH.has(r.source ?? "") || !r.songKey) continue;
+      if (r.evidence !== "confirmed" || BY_MATCH.has(r.source ?? "") || NOT_INDEXED.has(r.source ?? "") || !r.songKey) continue;
       for (const key of this.groups.artistsFromStored(r.songKey)) this.#artists.add(key);
       if (r.kind !== "song") continue;
       const key = this.groups.fromStored(r.songKey);

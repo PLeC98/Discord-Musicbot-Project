@@ -128,3 +128,8 @@ test("Ogg가 아닌 본문(MP3)은 읽지 않는다", () => {
   assert.deepEqual(reader.feed(Buffer.from("ID3\x04\x00", "latin1")), []);
   assert.deepEqual(reader.feed(oggPage(1, { bos: true }, opusTags("TITLE=x"))), [], "처음이 Ogg가 아니면 뒤에 나와도 보지 않는다");
 });
+
+test("ICY: StreamTitle이 아닌 이름=값 블록도 블록으로 받는다(제목이 없으면 알리지 않는다)", () => {
+  const { audio, titles, lost } = readIcy(Buffer.concat([Buffer.alloc(8, 1), icyBlock("StreamUrl='https://x';"), Buffer.alloc(8, 2)]), 8, 3);
+  assert.deepEqual([audio.length, titles, lost], [16, [], 0]);
+});

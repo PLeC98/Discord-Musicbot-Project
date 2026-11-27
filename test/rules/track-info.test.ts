@@ -155,3 +155,11 @@ test("챕터 제목: 믹스 영상의 곡 카드 중 그 챕터에 든 것 하�
   assert.deepEqual([ado.evidence, ado.evidenceSource, ado.artists], ["confirmed", "card", ["Ado"]]);
   assert.equal(chapter("Eve - 廻廻奇譚").evidence, "candidate");
 });
+
+test("믹스: 음악 아님 표시가 있거나 음악과 먼 카테고리의 긴 영상은 챕터 제목이 가수와 곡 꼴이어도 믹스가 아니다", () => {
+  const chapters = ["Aimer - 残響散歌", "YOASOBI - アイドル", "Ado - 唱", "LiSA - 紅蓮華", "Eve - 廻廻奇譚"].map((title, i) => ({ start: i, end: i + 1, title }));
+  const video = (over: Record<string, unknown>) => judgeTrack(input({ raw: { v: 1, title: "음악사 강의", channel: "채널", chapters, ...over }, lengthMs: 60 * 60_000 }));
+  assert.notEqual(video({ category: "Education" }).kind, "mix");
+  assert.notEqual(video({ category: "Music", title: "歌枠 アーカイブ" }).kind, "mix", "노래 방송 다시보기의 챕터는 부른 사람의 커버라 원곡 가수의 곡으로 세지 않는다");
+  assert.equal(video({ category: "Music" }).kind, "mix");
+});

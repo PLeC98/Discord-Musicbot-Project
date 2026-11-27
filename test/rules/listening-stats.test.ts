@@ -294,3 +294,11 @@ test("곡 구간: 믹스는 들은 위치 구간과 챕터가 겹친 시간으�
   );
   assert.deepEqual([s.broadcasts[0]?.title, s.broadcasts[0]?.songs?.length, s.channels.length], ["애니 노래 모음", 2, 0]);
 });
+
+test("곡 구간이 먼저 만든 곡, 가수 줄에도 뒤에 오는 일반 재생의 썸네일이 붙는다", () => {
+  const radio = item("dl:radio", { platform: "direct", title: "Radio X", thumbnail: null, info: { kind: "broadcast", artists: [], title: null, songKey: null, confirmed: false } });
+  const video = item("yt:v", { info: song(["Aimer"], "残響散歌") });
+  const r = play("r", { itemKey: "dl:radio", kind: "radio", lengthMs: null, heard: [], segments: [{ title: "Aimer - 残響散歌", at: T0, heardMs: 120_000 }] });
+  const s = aggregate({ plays: [r, play("v", { itemKey: "yt:v" })], hours: [hour("r"), hour("v")], items: new Map([radio, video].map((i) => [i.key, i])), segments: new Map([["Aimer - 残響散歌", song(["Aimer"], "残響散歌")]]), from: null, clock: clockOf("UTC"), personal: false });
+  assert.deepEqual([s.songs[0]?.thumbnail, s.artists[0]?.thumbnail], ["https://i/yt:v", "https://i/yt:v"]);
+});

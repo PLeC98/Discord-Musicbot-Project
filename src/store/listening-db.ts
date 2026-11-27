@@ -259,7 +259,7 @@ function createTables(db: Db) {
 function createSegmentTables(db: Db) {
   db.exec(`
     -- 곡 구간의 제목: 인터넷 라디오가 보낸 제목과 믹스 영상의 챕터 제목. 곡 정보 판정의 대상이다(target은 track_info의 target과 같은 seg:로 시작하는 키).
-    -- text: 처음 본 표기. source: radio, chapter. first_seen, last_seen: 처음, 마지막으로 쓴 때
+    -- text: 처음 본 표기. source: radio, chapter(라디오에도 나온 제목은 radio). first_seen, last_seen: 처음, 마지막으로 쓴 때
     CREATE TABLE IF NOT EXISTS segment_titles (
       target      TEXT    PRIMARY KEY,
       text        TEXT    NOT NULL,

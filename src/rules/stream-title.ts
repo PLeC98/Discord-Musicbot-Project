@@ -18,8 +18,8 @@ function decodeTitle(bytes: Buffer): StreamTitle {
 
 const TITLE_START = Buffer.from("StreamTitle='", "latin1");
 const TITLE_END = Buffer.from("';", "latin1");
-/** 메타데이터 블록의 시작. 아니면 간격이 어긋난 것이다 */
-const ICY_BLOCK = /^Stream[A-Za-z]*=/;
+/** 메타데이터 블록의 시작(키=값). 그 형식이 아니면 간격이 어긋난 것이다 */
+const ICY_BLOCK = /^[A-Za-z][A-Za-z0-9_]*=/;
 
 /** ICY 블록에서 StreamTitle 값. 없으면 null */
 function icyTitleOf(block: Buffer): StreamTitle | null {

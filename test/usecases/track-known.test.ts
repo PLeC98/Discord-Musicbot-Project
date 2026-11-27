@@ -106,3 +106,12 @@ test("나눠 만들기: 이름 짝을 쪽으로 나눠 읽으면 한 번에 읽�
   while (!step.done) step = job.next();
   assert.deepEqual(step.value.stale(rows, new Map()), whole.stale(rows, new Map()));
 });
+
+test("라디오 제목으로 확인한 곡과 가수는 확인된 곡의 인덱스에 넣지 않는다(프로그램 이름도 ' - '로 나뉘어 확인된다)", async () => {
+  const { KnownIndex } = await import("../../src/usecases/track-known.ts");
+  const row = (source: string) => ({ target: `seg:${source}`, kind: "song", songKey: "dig avec jeesus ofcool\u00001h de vinyles", evidence: "confirmed", source, lengthMs: null });
+  const radio = new KnownIndex([row("radio-title")], []).context();
+  const card = new KnownIndex([row("card")], []).context();
+  assert.equal(radio.knownArtist("dig avec jeesus ofcool"), false);
+  assert.equal(card.knownArtist("dig avec jeesus ofcool"), true);
+});

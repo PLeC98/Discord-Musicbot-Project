@@ -137,3 +137,11 @@ test("라디오의 곡 구간은 재생의 extra에 남고, 구간 제목은 처
   assert.deepEqual(db.prepare("SELECT text, source, first_seen, last_seen FROM segment_titles").all(), [{ text: "가수 - 곡", source: "radio", first_seen: 3 * HOUR, last_seen: 7 * HOUR }]);
   assert.deepEqual(db.prepare("SELECT item_key FROM segment_items ORDER BY item_key").pluck().all(), ["dl:other", "dl:radio"]);
 });
+
+test("같은 제목이 챕터와 라디오에 모두 나오면 라디오 제목으로 둔다", () => {
+  const title = (source: "radio" | "chapter") => ({ target: "seg:둘 다", text: "둘 다", source, itemKey: `dl:${source}`, seenAt: HOUR });
+  listening.write({ titles: [title("chapter")] });
+  listening.write({ titles: [title("radio")] });
+  listening.write({ titles: [title("chapter")] });
+  assert.equal(listeningDb.get().prepare("SELECT source FROM segment_titles WHERE target = 'seg:둘 다'").pluck().get(), "radio");
+});

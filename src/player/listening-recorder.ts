@@ -97,6 +97,8 @@ type Open = {
   /** 인터넷 라디오가 보낸 지금 곡의 제목. 빈 제목이 오면 null(광고, 안내 시간이 앞 곡에 붙지 않게) */
   title: OpenTitle | null;
   titleSeq: number;
+  /** 이미 쓸 것에 넣은 곡 구간 제목(정시마다 같은 제목을 다시 쓰고 다시 판정하지 않게) */
+  staged: Set<string>;
   /** 이 재생에서 개인 기록을 사용 중지했거나 삭제한 사람. 다시 켜면 새 id로 쌓는다(서버 행도 같다. 누적값을 덮어쓰므로 같은 id면 끄기 전의 값이 되살아난다) */
   retired: Set<string>;
 };
@@ -280,7 +282,7 @@ class ListeningRecorder {
     const hint = this.resumeHint;
     this.resumeHint = null;
     const item = itemOf(track, itemKey, at);
-    const open: Open = { id: crypto.randomUUID(), track, item, loop, sounded: false, startedAt: at, playedMs: 0, audioLengthMs: pb.lengthMs, skipped: [], replayed: false, endedAt: null, endReason: null, endPositionMs: null, server: null, persons: new Map(), retired: new Set(), title: null, titleSeq: 0 };
+    const open: Open = { id: crypto.randomUUID(), track, item, loop, sounded: false, startedAt: at, playedMs: 0, audioLengthMs: pb.lengthMs, skipped: [], replayed: false, endedAt: null, endReason: null, endPositionMs: null, server: null, persons: new Map(), retired: new Set(), title: null, titleSeq: 0, staged: new Set() };
     if (continued && hint && hint.itemKey === itemKey && pb.startOffsetMs > 0) this.resume(open, hint.playId);
     // 이어 연 재생에 이 서버의 행이 없으면(그때 서버 기록이 꺼져 있었다) 지금부터 새 서버 행으로 쌓는다
     if (!open.server && this.recording()) open.server = this.newServer(open.sounded ? crypto.randomUUID() : open.id, at);
@@ -681,10 +683,12 @@ class ListeningRecorder {
     return true;
   }
 
-  // 저장할 곡 구간. 그 제목들도 곡 정보 판정의 대상으로 함께 쓴다
+  // 저장할 곡 구간. 처음 나온 제목은 곡 정보 판정의 대상으로 함께 쓴다
   stageSegments(open: Open, segments: SegmentPart[]): Segment[] {
     for (const { title, at } of segments) {
       const target = segmentKeyOf(title);
+      if (open.staged.has(target)) continue;
+      open.staged.add(target);
       this.unsaved.titles.set(`${target}|${open.item.key}`, { target, text: title, source: "radio", itemKey: open.item.key, seenAt: at });
     }
     return segments.map(({ seq: _seq, ...segment }) => segment);

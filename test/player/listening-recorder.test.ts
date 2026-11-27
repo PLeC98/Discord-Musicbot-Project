@@ -607,3 +607,23 @@ test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 �
   assert.deepEqual(batch?.plays?.[0]?.extra.segments, [{ title: "가수 - 곡", at: 10 * HOUR + 30_000, heardMs: 20_000 }]);
   assert.deepEqual(batch?.personal?.[0]?.extra.segments, [{ title: "가수 - 곡", at: 10 * HOUR + 30_000, heardMs: 20_000 }]);
 });
+
+test("라디오: 정시마다 쓸 때 이미 쓴 구간 제목은 다시 넣지 않는다", () => {
+  const r = rig();
+  const track = radioOf();
+  const res = resourceOf();
+  r.at(10 * HOUR + 50 * 60_000);
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null, title: titleOf("가수 - 곡") }, { continued: false });
+  r.pass(20 * 60_000);
+  res.playbackDuration = 20 * 60_000;
+  writeHour([r.recorder], (batch) => r.writes.push(structuredClone(batch)));
+  r.recorder.titled(track, titleOf("다음 가수 - 다음 곡"));
+  r.pass(60_000);
+  res.playbackDuration = 21 * 60_000;
+  writeHour([r.recorder], (batch) => r.writes.push(structuredClone(batch)));
+  assert.deepEqual(
+    r.writes.map((w) => (w.titles ?? []).map((t) => t.text)),
+    [["가수 - 곡"], ["다음 가수 - 다음 곡"]],
+  );
+});

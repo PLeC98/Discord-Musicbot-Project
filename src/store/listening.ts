@@ -142,7 +142,8 @@ const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader
     last_seen = MAX(items.last_seen, excluded.last_seen)`;
 
 const UPSERT_TITLE = `INSERT INTO segment_titles (target, text, source, first_seen, last_seen) VALUES (@target, @text, @source, @seen, @seen)
-  ON CONFLICT(target) DO UPDATE SET first_seen = MIN(segment_titles.first_seen, excluded.first_seen), last_seen = MAX(segment_titles.last_seen, excluded.last_seen)`;
+  ON CONFLICT(target) DO UPDATE SET first_seen = MIN(segment_titles.first_seen, excluded.first_seen), last_seen = MAX(segment_titles.last_seen, excluded.last_seen),
+    source = CASE WHEN excluded.source = 'radio' THEN 'radio' ELSE segment_titles.source END`;
 const LINK_TITLE = "INSERT OR IGNORE INTO segment_items (target, item_key) VALUES (?, ?)";
 
 type ItemsListener = (keys: string[]) => void;

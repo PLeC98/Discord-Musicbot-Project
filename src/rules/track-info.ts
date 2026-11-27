@@ -365,8 +365,10 @@ function isMix(r: Read): boolean {
   return songs * 2 > titles.length;
 }
 
-// 20분 넘는 영상의 챕터 제목 과반이 가수와 곡이면 믹스다. 모음 표시보다 먼저 본다(챕터가 있는 모음이 곧 믹스다)
+// 20분 넘는 영상의 챕터 제목 과반이 가수와 곡이면 믹스다. 모음 표시보다 먼저 본다(챕터가 있는 모음이 곧 믹스다).
+// 음악 아님 표시나 음악과 먼 카테고리의 영상(강의, 게임 플레이)은 챕터 제목이 가수와 곡 형식이어도 믹스로 보지 않는다
 function mix(c: Ctx): TrackInfo | null {
+  if (c.marks.notASong || FAR_CATEGORY.test(c.r.category)) return null;
   return c.r.lengthMs !== null && c.r.lengthMs >= 20 * 60_000 && isMix(c.r) ? { ...c.base, kind: "mix" } : null;
 }
 
