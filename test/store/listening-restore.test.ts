@@ -76,3 +76,16 @@ test("지금 파일이 없으면 백업 그대로 쓴다", () => {
   assert.deepEqual(applyStagedListening(dir), { kept: 0, unreadable: false });
   assert.deepEqual(stateIn(path.join(dir, "listening.db")), { g: [1, null, null] });
 });
+
+test("보관 기간은 지금 것을 지킨다(백업의 더 긴 기간으로 지운 기록이 남지 않게)", () => {
+  const dir = tempDir();
+  fileWith(path.join(dir, "listening.db"), [{ guild: "kept", enabled: 1, deletedAt: null }]);
+  fileWith(path.join(dir, STAGED_LISTENING), [{ guild: "kept", enabled: 1, deletedAt: null }]);
+  const now = new Database(path.join(dir, "listening.db"));
+  now.prepare("UPDATE guild_state SET retention_months = 13 WHERE guild_id = 'kept'").run();
+  now.close();
+  applyStagedListening(dir);
+  const db = new Database(path.join(dir, "listening.db"), { readonly: true });
+  assert.equal(db.prepare("SELECT retention_months FROM guild_state WHERE guild_id = 'kept'").pluck().get(), 13);
+  db.close();
+});

@@ -51,18 +51,21 @@ const docOf = (json: unknown): Doc => {
 };
 const later = (a: number | null | undefined, b: number | null | undefined) => (typeof a !== "number" ? (b ?? null) : typeof b !== "number" ? a : Math.max(a, b));
 
-// 지금 파일의 개인 청취 기록 설정. 파일이 없으면 빈 목록, 읽을 수 없으면 null
-function currentListening(file: string): Map<string, Listening> | null {
+/** 지금 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다) */
+type Kept = { listening: Listening; retention?: unknown };
+
+// 지금 파일의 개인 청취 기록 설정과 보관 기간. 파일이 없으면 빈 목록, 읽을 수 없으면 null
+function currentListening(file: string): Map<string, Kept> | null {
   if (!fs.existsSync(file)) return new Map();
   try {
     const db = new Database(file, { readonly: true, fileMustExist: true });
     try {
       const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_settings'").get();
       const rows = has ? (db.prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>) : [];
-      const out = new Map<string, Listening>();
+      const out = new Map<string, Kept>();
       for (const row of rows) {
-        const listening = docOf(row.data_json).listening;
-        if (listening && typeof listening === "object") out.set(row.user_id, listening);
+        const doc = docOf(row.data_json);
+        if (doc.listening && typeof doc.listening === "object") out.set(row.user_id, { listening: doc.listening, retention: doc.listeningRetention });
       }
       return out;
     } finally {
@@ -73,14 +76,17 @@ function currentListening(file: string): Map<string, Listening> | null {
   }
 }
 
-function keepListening(staged: string, current: Map<string, Listening>) {
+function keepListening(staged: string, current: Map<string, Kept>) {
   const db = new Database(staged, { fileMustExist: true });
   try {
     db.transaction(() => {
       const read = db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck();
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
-      for (const [userId, now] of current) {
+      for (const [userId, { listening: now, retention }] of current) {
         const doc = docOf(read.get(userId));
+        // 보관 기간은 지금 것(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
+        if (retention === undefined) delete doc.listeningRetention;
+        else doc.listeningRetention = retention;
         // 백업 뒤에 기록을 삭제했으면 백업에 있던 리캡에서 뺄 키도 되살리지 않는다
         if (now.deletedAt !== null && now.deletedAt > (doc.listening?.deletedAt ?? 0)) delete doc.recapExcluded;
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };

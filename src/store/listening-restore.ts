@@ -1,5 +1,6 @@
 // 전체 백업의 청취 기록 DB(listening.restore.db)로 listening.db를 교체한다. 백업 뒤에 서버 기록을 끈 것이 복원으로 되살아나지 않게 지금 파일의 서버 상태를 사본에 옮긴다:
-// 켜짐 여부와 봇이 나간 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대 같은 나머지와 지금 파일에 행이 없는 서버는 사본 것
+// 켜짐 여부, 봇이 나간 때, 보관 기간은 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대 같은 나머지와 지금 파일에 행이 없는 서버는 사본 것.
+// 보관 기간을 지금 것으로 두면 백업에서 되살아난 오래된 기록은 다음 정리가 다시 지운다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +13,7 @@ import type { LogText } from "../infra/log/log-text.ts";
 /** 전체 백업이 담는 이름. 다음 기동이 listening.db로 교체한다 */
 const STAGED_LISTENING = "listening.restore.db";
 
-type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null };
+type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null; retention_months: number | null };
 
 // 지금 파일의 서버 상태. 파일이 없으면 빈 목록, 읽을 수 없으면 null
 function currentStates(file: string): StateRow[] | null {
@@ -21,7 +22,7 @@ function currentStates(file: string): StateRow[] | null {
     const db = new Database(file, { readonly: true, fileMustExist: true });
     try {
       const has = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'guild_state'").get();
-      return has ? (db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at FROM guild_state").all() as StateRow[]) : [];
+      return has ? (db.prepare("SELECT guild_id, enabled, enabled_at, deleted_at, left_at, retention_months FROM guild_state").all() as StateRow[]) : [];
     } finally {
       db.close();
     }
@@ -49,8 +50,8 @@ function applyStagedListening(dir: string): { kept: number; unreadable: boolean 
       db.transaction(() => {
         createTables(db);
         const keep = db.prepare(
-          `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @at)
-           ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, left_at = excluded.left_at, updated_at = excluded.updated_at,
+          `INSERT INTO guild_state (guild_id, enabled, enabled_at, deleted_at, left_at, retention_months, updated_at) VALUES (@guild_id, @enabled, @enabled_at, @deleted_at, @left_at, @retention_months, @at)
+           ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled, enabled_at = excluded.enabled_at, left_at = excluded.left_at, retention_months = excluded.retention_months, updated_at = excluded.updated_at,
              deleted_at = CASE WHEN guild_state.deleted_at IS NULL THEN excluded.deleted_at WHEN excluded.deleted_at IS NULL THEN guild_state.deleted_at ELSE MAX(guild_state.deleted_at, excluded.deleted_at) END`,
         );
         const at = Date.now();
