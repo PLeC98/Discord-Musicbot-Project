@@ -253,6 +253,29 @@ function createTables(db: Db) {
   `);
   createPersonalTables(db);
   createTrackInfoTable(db);
+  createSegmentTables(db);
+}
+
+function createSegmentTables(db: Db) {
+  db.exec(`
+    -- 곡 구간의 제목: 인터넷 라디오가 보낸 제목과 믹스 영상의 챕터 제목. 곡 정보 판정의 대상이다(target은 track_info의 target과 같은 seg:로 시작하는 키).
+    -- text: 처음 본 표기. source: radio, chapter. first_seen, last_seen: 처음, 마지막으로 쓴 때
+    CREATE TABLE IF NOT EXISTS segment_titles (
+      target      TEXT    PRIMARY KEY,
+      text        TEXT    NOT NULL,
+      source      TEXT    NOT NULL,
+      first_seen  INTEGER NOT NULL,
+      last_seen   INTEGER NOT NULL
+    );
+
+    -- 곡 구간의 제목이 나온 재생 항목(방송, 믹스). 재생 항목을 정리할 때 그 연결을 지우고, 연결이 남지 않은 제목은 곡 정보와 함께 지운다
+    CREATE TABLE IF NOT EXISTS segment_items (
+      target    TEXT NOT NULL,
+      item_key  TEXT NOT NULL,
+      PRIMARY KEY (target, item_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_segment_items_item ON segment_items(item_key);
+  `);
 }
 
 export { listeningDb, createTables, VERSION as LISTENING_VERSION };

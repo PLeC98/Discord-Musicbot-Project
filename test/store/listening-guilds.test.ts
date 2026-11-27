@@ -12,7 +12,7 @@ import type { PlayRecord } from "../../src/store/listening.ts";
 const store = openTempStore("listening-guilds-");
 after(() => store.close());
 // 서버 상태는 메모리에도 있어 표를 비우지 않는다. 테스트마다 서버 id를 따로 쓴다
-beforeEach(() => listeningDb.get().exec("DELETE FROM plays; DELETE FROM items;"));
+beforeEach(() => listeningDb.get().exec("DELETE FROM plays; DELETE FROM items; DELETE FROM segment_titles; DELETE FROM segment_items; DELETE FROM track_info;"));
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -122,4 +122,19 @@ test("운영자의 청취 기록 초기화: 모든 서버의 기록을 지우고
   assert.equal(guilds.guildState("resetC").enabled, false, "끈 서버는 끈 채로");
   put("after", "resetA", Date.now() + HOUR);
   assert.deepEqual(ids("resetA"), ["after"]);
+});
+
+test("라디오의 곡 구간 제목은 그 제목이 나온 항목이 모두 정리되면 곡 정보와 함께 지운다. 다른 항목에서도 나온 제목은 남는다", () => {
+  const title = (target: string, itemKey: string) => ({ target, text: target.slice(4), source: "radio" as const, itemKey, seenAt: HOUR });
+  for (const id of ["r1", "r2"]) put(id, "seg-off", 1 * HOUR);
+  put("r3", "seg-other", 1 * HOUR);
+  listening.write({ titles: [title("seg:a - 1", "yt:r1"), title("seg:b - 2", "yt:r2"), title("seg:b - 2", "yt:r3")] });
+  const db = listeningDb.get();
+  db.prepare("INSERT INTO track_info (target, kind, evidence, rule_version, judged_at) VALUES (?, 'song', 'confirmed', 1, 0)").run("seg:a - 1");
+  assert.equal(count("segment_titles"), 2);
+  guilds.setEnabled("seg-off", false, 2 * HOUR);
+  purgeAll();
+  assert.deepEqual(db.prepare("SELECT target FROM segment_titles ORDER BY target").pluck().all(), ["seg:b - 2"]);
+  assert.deepEqual(db.prepare("SELECT item_key FROM segment_items").pluck().all(), ["yt:r3"]);
+  assert.equal(count("track_info"), 0, "지운 제목의 곡 정보도 지운다");
 });

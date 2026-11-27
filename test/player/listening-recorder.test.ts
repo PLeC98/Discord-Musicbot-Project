@@ -541,3 +541,69 @@ test("곡을 넣을 때 출처가 준 요청 메타데이터(requestMeta)는 재
   r.recorder.end("idle");
   assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { spotify: { id: "sp1", releaseDate: "2003-06-02" } });
 });
+
+const radioOf = () => trackOf("radio", { platform: "direct", pageUrl: "https://radio.test/stream", audioUrl: "https://radio.test/stream", requestKey: "https://radio.test/stream", isLive: true, duration: 0 });
+const titleOf = (text: string, raw: Buffer | null = null) => ({ text, raw });
+
+test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개인 기록에 들은 시간을 적고, 빈 제목은 구간을 닫는다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const track = radioOf();
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  // 리소스를 넘기기 전에 받은 제목은 넘길 때 함께 온다
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null, title: titleOf("가수 A - 곡 1") }, { continued: false });
+  r.pass(40_000);
+  res.playbackDuration = 40_000;
+  r.recorder.titled(track, titleOf("가수 B - 곡 2"));
+  r.recorder.titled(trackOf("other"), titleOf("다른 곡의 제목")); // 열린 재생의 곡이 아니다
+  r.pass(50_000);
+  res.playbackDuration = 90_000;
+  r.recorder.titled(track, titleOf(""));
+  r.pass(20_000);
+  res.playbackDuration = 110_000;
+  r.recorder.titled(track, titleOf("가수 B - 곡 2", Buffer.from("가수 B - 곡 2")));
+  r.pass(10_000);
+  res.playbackDuration = 120_000;
+  // 끊겨 다시 연 라이브는 같은 재생이고, 같은 제목이면 구간을 잇는다
+  const again = resourceOf();
+  r.recorder.handed({ track, startOffsetMs: 0, resource: again, lengthMs: null, title: titleOf("가수 B - 곡 2") }, { continued: false, liveReopen: true });
+  r.pass(5_000);
+  again.playbackDuration = 5_000;
+  r.recorder.end("stopped");
+
+  const start = 10 * HOUR;
+  const expected = [
+    { title: "가수 A - 곡 1", at: start, heardMs: 40_000 },
+    { title: "가수 B - 곡 2", at: start + 40_000, heardMs: 50_000 },
+    { title: "가수 B - 곡 2", raw: Buffer.from("가수 B - 곡 2").toString("base64"), at: start + 110_000, heardMs: 15_000 },
+  ];
+  const batch = r.last();
+  assert.deepEqual(batch?.plays?.[0]?.extra.segments, expected);
+  assert.deepEqual(batch?.personal?.[0]?.extra.segments, expected);
+  assert.deepEqual(
+    (batch?.titles ?? []).map((t) => [t.target, t.text, t.source, t.itemKey === batch?.plays?.[0]?.itemKey]),
+    [
+      ["seg:가수 a - 곡 1", "가수 A - 곡 1", "radio", true],
+      ["seg:가수 b - 곡 2", "가수 B - 곡 2", "radio", true],
+    ],
+  );
+});
+
+test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 그 사람이 들은 시간만", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const track = radioOf();
+  const res = resourceOf();
+  r.recorder.observe("vc1", []);
+  r.recorder.handed({ track, startOffsetMs: 0, resource: res, lengthMs: null, title: titleOf("가수 - 곡") }, { continued: false });
+  r.pass(30_000);
+  res.playbackDuration = 30_000;
+  r.recorder.observe("vc1", ["u1"]);
+  r.pass(20_000);
+  res.playbackDuration = 50_000;
+  r.recorder.end("stopped");
+  const batch = r.last();
+  assert.deepEqual(batch?.plays?.[0]?.extra.segments, [{ title: "가수 - 곡", at: 10 * HOUR + 30_000, heardMs: 20_000 }]);
+  assert.deepEqual(batch?.personal?.[0]?.extra.segments, [{ title: "가수 - 곡", at: 10 * HOUR + 30_000, heardMs: 20_000 }]);
+});

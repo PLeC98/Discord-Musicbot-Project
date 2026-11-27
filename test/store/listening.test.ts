@@ -4,6 +4,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { openTempStore } from "../helpers/temp-store.ts";
 import * as listening from "../../src/store/listening.ts";
+import { listeningDb } from "../../src/store/listening-db.ts";
 import type { PlayRecord, HourRecord, ItemRecord } from "../../src/store/listening.ts";
 
 const store = openTempStore("listening-");
@@ -123,4 +124,16 @@ test("열린 재생을 찾아 마지막으로 쓴 값으로 닫는다", () => {
 test("한 트랜잭션이라 하나라도 실패하면 아무것도 쓰지 않는다", () => {
   assert.throws(() => listening.write({ plays: [playOf({ id: "half" })], items: [itemOf({ key: "yt:bad", platform: null as unknown as string })] }));
   assert.equal(listening.play("half"), null);
+});
+
+test("라디오의 곡 구간은 재생의 extra에 남고, 구간 제목은 처음, 마지막 본 때를 넓혀 가며 한 행으로 쓴다", () => {
+  const segments = [{ title: "가수 - 곡", at: 10 * HOUR, heardMs: 40_000 }];
+  listening.write({ plays: [playOf({ id: "radio1", itemKey: "dl:radio", extra: { segments } })] });
+  assert.deepEqual(listening.play("radio1")?.extra.segments, segments);
+  const title = (seenAt: number, itemKey: string) => ({ target: "seg:가수 - 곡", text: "가수 - 곡", source: "radio" as const, itemKey, seenAt });
+  listening.write({ titles: [title(5 * HOUR, "dl:radio")] });
+  listening.write({ titles: [title(3 * HOUR, "dl:other"), title(7 * HOUR, "dl:radio")] });
+  const db = listeningDb.get();
+  assert.deepEqual(db.prepare("SELECT text, source, first_seen, last_seen FROM segment_titles").all(), [{ text: "가수 - 곡", source: "radio", first_seen: 3 * HOUR, last_seen: 7 * HOUR }]);
+  assert.deepEqual(db.prepare("SELECT item_key FROM segment_items ORDER BY item_key").pluck().all(), ["dl:other", "dl:radio"]);
 });

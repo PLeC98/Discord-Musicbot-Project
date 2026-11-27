@@ -693,6 +693,7 @@ class Player {
     if (this.playback !== pb) return;
     pb.streamTitle = title;
     log.debug(L.player.streamTitle({ track: this._trackLabel(pb.track), title: title.text }));
+    this.recorder.titled(pb.track, title);
   }
 
   // play()가 예외를 던졌다. 끊긴 라이브를 다시 여는 중이었으면 끝 처리에 맡긴다

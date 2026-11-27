@@ -4,10 +4,10 @@
 import { listeningDb } from "./listening-db.ts";
 import * as userSettings from "./user-settings.ts";
 import type { UserListening } from "./user-settings.ts";
-import type { Span } from "./listening.ts";
+import type { Segment, Span } from "./listening.ts";
 import { withNames, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
-type PersonalExtra = { heard?: Span[]; skipped?: Span[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
+type PersonalExtra = { heard?: Span[]; skipped?: Span[]; segments?: Segment[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
 
 type PersonalRecord = {
   userId: string;

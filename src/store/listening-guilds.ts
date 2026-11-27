@@ -163,6 +163,18 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
           db.prepare(`DELETE FROM name_links WHERE target IN (${marks})`).run(...gone);
           db.prepare(`DELETE FROM track_edits WHERE target IN (${marks})`).run(...gone);
           db.prepare(`DELETE FROM track_lookups WHERE target IN (${marks})`).run(...gone);
+          // 그 항목에서만 나온 곡 구간의 제목도 지운다
+          const titles = db
+            .prepare(`SELECT DISTINCT target FROM segment_items WHERE item_key IN (${marks})`)
+            .pluck()
+            .all(...gone) as string[];
+          db.prepare(`DELETE FROM segment_items WHERE item_key IN (${marks})`).run(...gone);
+          const linked = db.prepare("SELECT 1 FROM segment_items WHERE target = ?");
+          const orphan = titles.filter((target) => !linked.get(target));
+          if (orphan.length) {
+            const at = orphan.map(() => "?").join(", ");
+            for (const table of ["segment_titles", "track_info", "name_links", "track_edits", "track_lookups"]) db.prepare(`DELETE FROM ${table} WHERE target IN (${at})`).run(...orphan);
+          }
         })();
       }
       return { removed: gone.length, done: false };

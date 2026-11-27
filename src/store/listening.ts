@@ -9,8 +9,14 @@ import { withNames, type EndKind, type PlayKind, type RequestMeta } from "../rul
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
 type Span = [number, number];
 
-/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 요청 메타데이터(player/track의 requestMeta) */
-type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: RequestMeta };
+/** 인터넷 라디오의 곡 구간 하나. title: 방송이 보낸 제목, raw: UTF-8이 아니면 원본 바이트(base64), at: 처음 들은 때, heardMs: 들은 시간 */
+type Segment = { title: string; raw?: string; at: number; heardMs: number };
+
+/** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 요청 메타데이터(player/track의 requestMeta), segments: 라디오의 곡 구간(들은 순서) */
+type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: RequestMeta; segments?: Segment[] };
+
+/** 곡 구간의 제목과 그 제목이 나온 재생 항목. target: 곡 정보의 대상(seg:), source: radio, chapter */
+type TitleRecord = { target: string; text: string; source: "radio" | "chapter"; itemKey: string; seenAt: number };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
 
@@ -71,7 +77,7 @@ type ItemRecord = {
 };
 
 /** 한 번에 쓸 것. personal, personalHours: 개인 기록(store/listening-personal) */
-type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[]; personal?: PersonalRecord[]; personalHours?: PersonalHourRecord[] };
+type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[]; personal?: PersonalRecord[]; personalHours?: PersonalHourRecord[]; titles?: TitleRecord[] };
 
 // 열기 전에 부르면 예외를 던진다
 const conn = () => listeningDb.get();
@@ -104,7 +110,7 @@ const playParams = (p: PlayRecord) => ({
   joins: p.listeners.joins,
   leaves: p.listeners.leaves,
   undetermined: p.listeners.undetermined,
-  extra: p.extra.skipped?.length || p.extra.heard?.length || p.extra.request ? JSON.stringify(p.extra) : null,
+  extra: p.extra.skipped?.length || p.extra.heard?.length || p.extra.request || p.extra.segments?.length ? JSON.stringify(p.extra) : null,
 });
 
 const PLAY_COLUMNS = Object.keys(playParams(blankPlay()));
@@ -135,6 +141,10 @@ const UPSERT_ITEM = `INSERT INTO items (key, platform, title, uploader, uploader
     length_ms = COALESCE(excluded.length_ms, items.length_ms), first_seen = MIN(items.first_seen, excluded.first_seen),
     last_seen = MAX(items.last_seen, excluded.last_seen)`;
 
+const UPSERT_TITLE = `INSERT INTO segment_titles (target, text, source, first_seen, last_seen) VALUES (@target, @text, @source, @seen, @seen)
+  ON CONFLICT(target) DO UPDATE SET first_seen = MIN(segment_titles.first_seen, excluded.first_seen), last_seen = MAX(segment_titles.last_seen, excluded.last_seen)`;
+const LINK_TITLE = "INSERT OR IGNORE INTO segment_items (target, item_key) VALUES (?, ?)";
+
 type ItemsListener = (keys: string[]) => void;
 const itemsListeners = new Set<ItemsListener>();
 
@@ -159,7 +169,7 @@ function announceItems(keys: string[]) {
  * 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다.
  * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기). 개인 기록도 그 사람의 설정으로 같이 필터링한다
  */
-function write({ plays: all = [], hours: allHours = [], items = [], personal = [], personalHours = [] }: Batch) {
+function write({ plays: all = [], hours: allHours = [], items = [], personal = [], personalHours = [], titles = [] }: Batch) {
   const plays = all.filter((p) => mayKeep(p.guildId, p.recordedFrom));
   const kept = new Set(plays.map((p) => p.id));
   const hours = allHours.filter((h) => kept.has(h.playId));
@@ -167,6 +177,8 @@ function write({ plays: all = [], hours: allHours = [], items = [], personal = [
   const item = db.prepare(UPSERT_ITEM);
   const play = db.prepare(UPSERT_PLAY);
   const hour = db.prepare(UPSERT_HOUR);
+  const title = db.prepare(UPSERT_TITLE);
+  const link = db.prepare(LINK_TITLE);
   db.transaction(() => {
     for (const i of items) item.run({ key: i.key, platform: i.platform, title: i.title, uploader: i.uploader, uploader_id: i.uploaderId, thumbnail: i.thumbnail, length_ms: i.lengthMs, kind: i.kind, seen: i.seenAt });
     for (const p of plays) play.run(playParams(p));
@@ -183,6 +195,10 @@ function write({ plays: all = [], hours: allHours = [], items = [], personal = [
         together_ms: Math.round(h.togetherMs),
       });
     writePersonal(personal, personalHours);
+    for (const t of titles) {
+      title.run({ target: t.target, text: t.text, source: t.source, seen: t.seenAt });
+      link.run(t.target, t.itemKey);
+    }
   })();
   announceItems([...new Set(items.map((i) => i.key))]);
 }
@@ -352,4 +368,4 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
 }
 
 export { write, putAudioMeta, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
-export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay };
+export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay, Segment, TitleRecord };

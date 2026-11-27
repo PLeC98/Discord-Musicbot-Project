@@ -9,11 +9,12 @@ import * as listeningPersonal from "../store/listening-personal.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
 import { guildState } from "../store/listening-guilds.ts";
-import type { PlayRecord, HourRecord, ItemRecord, PlayKind, Span, Listeners } from "../store/listening.ts";
+import type { PlayRecord, HourRecord, ItemRecord, PlayKind, Span, Listeners, Segment, TitleRecord } from "../store/listening.ts";
 import type { PersonalRecord, PersonalHourRecord } from "../store/listening-personal.ts";
-import { endKindOf, hourOf, HOUR_MS, COUNTED_MS } from "../rules/listening.ts";
+import { endKindOf, hourOf, HOUR_MS, COUNTED_MS, SEGMENTS_MAX } from "../rules/listening.ts";
 import type { EndKind } from "../rules/listening.ts";
-import { itemKeyOf, requestKeyOf } from "../rules/listening-keys.ts";
+import { itemKeyOf, requestKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import { inputKind } from "../rules/input-kind.ts";
 import logger from "../infra/log/logger.ts";
 import { messageOf } from "../rules/error-kind.ts";
@@ -30,6 +31,8 @@ type Handed = {
   resource: Pick<AudioResource, "playbackDuration"> | null;
   /** 끝 판정에 쓰는 음원 길이. 모르면 null */
   lengthMs: number | null;
+  /** 리소스를 넘기기 전에 받은 인터넷 라디오의 곡 제목 */
+  title?: StreamTitle | null;
 };
 
 /** 다음 기동, /join으로 이어 틀 때 세션이 가리키던 재생 */
@@ -62,10 +65,16 @@ type ServerPart = {
   heardBy: Map<string, number>;
   hours: Map<string, HourRecord>;
   spans: Span[];
+  segments: SegmentPart[];
 };
 
 /** 개인 기록을 켠 한 사람에게 쌓는 것. id는 개인 기록 행의 재생 id */
-type PersonPart = { id: string; recordedFrom: number; heardMs: number; togetherMs: number; hours: Map<number, PersonalHourRecord>; spans: Span[] };
+type PersonPart = { id: string; recordedFrom: number; heardMs: number; togetherMs: number; hours: Map<number, PersonalHourRecord>; spans: Span[]; segments: SegmentPart[] };
+
+/** 쌓는 중인 곡 구간. seq: 이 재생에서 몇 번째로 바뀐 제목의 구간인지(저장하지 않아 다시 읽은 구간에는 없다) */
+type SegmentPart = Segment & { seq?: number };
+/** 지금 듣는 곡 구간의 제목. raw: UTF-8이 아니면 원본 바이트(base64) */
+type OpenTitle = { text: string; raw: string | null; seq: number };
 
 /** 열린 재생. 서버 기록, 개인 기록과 상관없이 늘 연다 */
 type Open = {
@@ -85,6 +94,9 @@ type Open = {
   endPositionMs: number | null;
   server: ServerPart | null;
   persons: Map<string, PersonPart>;
+  /** 인터넷 라디오가 보낸 지금 곡의 제목. 빈 제목이 오면 null(광고, 안내 시간이 앞 곡에 붙지 않게) */
+  title: OpenTitle | null;
+  titleSeq: number;
   /** 이 재생에서 개인 기록을 사용 중지했거나 삭제한 사람. 다시 켜면 새 id로 쌓는다(서버 행도 같다. 누적값을 덮어쓰므로 같은 id면 끄기 전의 값이 되살아난다) */
   retired: Set<string>;
 };
@@ -117,6 +129,18 @@ const blankListeners = (): Listeners => ({ start: 0, end: 0, over30s: 0, max: 0,
 const addedViaOf = (track: QueuedTrack) => track.addedVia ?? (track.autoplay ? "autoplay" : null);
 
 // 마지막 구간의 끝에서 이어지면 늘리고, 아니면(위치 이동) 새 구간
+// 지금 제목의 곡 구간에 들은 시간을 더한다. 마지막 구간과 제목이 같으면 이어 붙이고, 다르면 새 구간을 연다. 상한을 넘으면 더하지 않는다
+function addHeard(segments: SegmentPart[], title: OpenTitle | null, delta: number, at: number) {
+  if (!title) return;
+  const last = segments[segments.length - 1];
+  if (last && last.seq === title.seq) {
+    last.heardMs += delta;
+    return;
+  }
+  if (segments.length >= SEGMENTS_MAX) return;
+  segments.push({ title: title.text, ...(title.raw ? { raw: title.raw } : {}), at: at - delta, heardMs: delta, seq: title.seq });
+}
+
 function extendSpan(spans: Span[], from: number, to: number) {
   const last = spans[spans.length - 1];
   if (last && last[1] === from) last[1] = Math.max(last[1], to);
@@ -141,7 +165,7 @@ function armHourTimer(now: number) {
 }
 
 const rowsIn = (batch: Required<listening.Batch>) => batch.plays.length + batch.personal.length;
-const emptyBatch = (): Required<listening.Batch> => ({ plays: [], hours: [], items: [], personal: [], personalHours: [] });
+const emptyBatch = (): Required<listening.Batch> => ({ plays: [], hours: [], items: [], personal: [], personalHours: [], titles: [] });
 
 // 정시. 기록기마다 그때까지의 시간을 지난 시간의 행에 넣고, 모든 기록기의 쓸 것을 한 트랜잭션으로 쓴다. 실패하면 기록기마다 남겨 둔다
 function writeHour(recorders: ListeningRecorder[], write: (batch: listening.Batch) => void = listening.write) {
@@ -197,7 +221,7 @@ class ListeningRecorder {
   pendingEnd: string | null = null;
   resumeHint: ResumeHint | null = null;
   /** 쓰지 못한 행. 다음 쓰기에 함께 다시 쓴다 */
-  unsaved = { plays: new Map<string, PlayRecord>(), hours: new Map<string, HourRecord>(), items: new Map<string, ItemRecord>(), personal: new Map<string, PersonalRecord>(), personalHours: new Map<string, PersonalHourRecord>() };
+  unsaved = { plays: new Map<string, PlayRecord>(), hours: new Map<string, HourRecord>(), items: new Map<string, ItemRecord>(), personal: new Map<string, PersonalRecord>(), personalHours: new Map<string, PersonalHourRecord>(), titles: new Map<string, TitleRecord>() };
 
   constructor({ guildId, isPublic, recording = () => guildState(guildId).enabled, personal = userSettings.listeningOf, now = Date.now, write = listening.write, readPlay = listening.play, readHours = listening.hoursOf, readPersonal = listeningPersonal.personalOfPlay }: Deps) {
     this.guildId = guildId;
@@ -242,6 +266,7 @@ class ListeningRecorder {
       this.spanFrom = pb.startOffsetMs;
       this.settledAt = at;
       if (this.open && pb.lengthMs) this.open.audioLengthMs = pb.lengthMs;
+      if (this.open && pb.title) this.retitle(this.open, pb.title);
       this.enlist(at);
       ticking.add(this);
       armHourTimer(at);
@@ -255,7 +280,7 @@ class ListeningRecorder {
     const hint = this.resumeHint;
     this.resumeHint = null;
     const item = itemOf(track, itemKey, at);
-    const open: Open = { id: crypto.randomUUID(), track, item, loop, sounded: false, startedAt: at, playedMs: 0, audioLengthMs: pb.lengthMs, skipped: [], replayed: false, endedAt: null, endReason: null, endPositionMs: null, server: null, persons: new Map(), retired: new Set() };
+    const open: Open = { id: crypto.randomUUID(), track, item, loop, sounded: false, startedAt: at, playedMs: 0, audioLengthMs: pb.lengthMs, skipped: [], replayed: false, endedAt: null, endReason: null, endPositionMs: null, server: null, persons: new Map(), retired: new Set(), title: null, titleSeq: 0 };
     if (continued && hint && hint.itemKey === itemKey && pb.startOffsetMs > 0) this.resume(open, hint.playId);
     // 이어 연 재생에 이 서버의 행이 없으면(그때 서버 기록이 꺼져 있었다) 지금부터 새 서버 행으로 쌓는다
     if (!open.server && this.recording()) open.server = this.newServer(open.sounded ? crypto.randomUUID() : open.id, at);
@@ -278,7 +303,7 @@ class ListeningRecorder {
     open.replayed = server ? server.replayed : Boolean(people[0]?.record.extra.replayed);
     if (server) open.server = this.serverOf(server);
     for (const { record: p, hours } of people) {
-      open.persons.set(p.userId, { id: p.playId, recordedFrom: p.recordedFrom, heardMs: p.heardMs, togetherMs: p.togetherMs, hours: new Map(hours.map((h) => [h.hour, h])), spans: [...(p.extra.heard ?? [])] });
+      open.persons.set(p.userId, { id: p.playId, recordedFrom: p.recordedFrom, heardMs: p.heardMs, togetherMs: p.togetherMs, hours: new Map(hours.map((h) => [h.hour, h])), spans: [...(p.extra.heard ?? [])], segments: [...(p.extra.segments ?? [])] });
     }
   }
 
@@ -305,11 +330,28 @@ class ListeningRecorder {
       heardBy: new Map(),
       hours: new Map(this.readHours(server.id).map((h) => [`${h.hour}|${h.channelId}`, h])),
       spans: [...(server.extra.heard ?? [])],
+      segments: [...(server.extra.segments ?? [])],
     };
   }
 
   newServer(id: string, at: number): ServerPart {
-    return { id, startedAt: at, recordedFrom: at, playedMs: 0, heardMs: 0, listeners: { ...blankListeners(), start: this.listeners.size, max: this.listeners.size, undetermined: this.undetermined }, heardBy: new Map(), hours: new Map(), spans: [] };
+    return { id, startedAt: at, recordedFrom: at, playedMs: 0, heardMs: 0, listeners: { ...blankListeners(), start: this.listeners.size, max: this.listeners.size, undetermined: this.undetermined }, heardBy: new Map(), hours: new Map(), spans: [], segments: [] };
+  }
+
+  /** 인터넷 라디오가 곡 제목을 보냈다. 열린 재생의 곡이 아니면 버린다(리소스를 넘기기 전에 온 것은 넘길 때 받는다) */
+  titled(track: QueuedTrack, title: StreamTitle) {
+    this.guard(() => {
+      const open = this.open;
+      if (!open || open.track !== track) return;
+      this.tally();
+      this.retitle(open, title);
+    });
+  }
+
+  // 새 제목으로 바꾼다. 같은 제목이면 그대로, 빈 제목이면 지금 구간을 닫는다
+  retitle(open: Open, { text, raw }: StreamTitle) {
+    if (!text) open.title = null;
+    else if (open.title?.text !== text) open.title = { text, raw: raw ? raw.toString("base64") : null, seq: ++open.titleSeq };
   }
 
   /** 지금 리소스의 곡 안 위치 */
@@ -348,16 +390,19 @@ class ListeningRecorder {
       if (open.server && open.server.playedMs === 0) open.server.startedAt = open.server.recordedFrom = Math.max(open.server.startedAt, at - delta);
     }
     open.playedMs += delta;
-    if (open.server) this.tallyServer(open.server, delta, from, hour);
+    if (open.server) this.tallyServer(open.server, delta, from, hour, at);
     else this.unplacedMs = 0;
-    this.tallyPeople(open, delta, from, hour);
+    this.tallyPeople(open, delta, from, hour, at);
     this.settledAt = at;
   }
 
-  tallyServer(server: ServerPart, delta: number, from: number, hour: number) {
+  tallyServer(server: ServerPart, delta: number, from: number, hour: number, at: number) {
     const people = this.listeners.size;
     server.playedMs += delta;
-    if (people > 0) server.heardMs += delta;
+    if (people > 0) {
+      server.heardMs += delta;
+      addHeard(server.segments, this.open?.title ?? null, delta, at);
+    }
     for (const id of this.listeners) server.heardBy.set(id, (server.heardBy.get(id) ?? 0) + delta);
     extendSpan(server.spans, from, from + delta);
     if (!this.channelId) {
@@ -374,7 +419,7 @@ class ListeningRecorder {
 
   // 개인 기록을 쌓는 사람 중 지금 듣는 사람마다 들은 시간, 함께 들은 시간, 위치 구간을 더한다.
   // 누구에게 쌓을지는 경계마다 정해 둔다(enlist). 설정이 바뀌었다는 알림은 저장한 뒤에 오므로, 그 사이의 시간은 바뀌기 전의 설정으로 나눈다
-  tallyPeople(open: Open, delta: number, from: number, hour: number) {
+  tallyPeople(open: Open, delta: number, from: number, hour: number, at: number) {
     const together = this.listeners.size >= 2;
     for (const [userId, person] of open.persons) {
       if (!this.listeners.has(userId)) continue;
@@ -388,6 +433,7 @@ class ListeningRecorder {
       row.heardMs += delta;
       if (together) row.togetherMs += delta;
       extendSpan(person.spans, from, from + delta);
+      addHeard(person.segments, open.title, delta, at);
     }
   }
 
@@ -398,7 +444,7 @@ class ListeningRecorder {
     if (!open) return;
     for (const userId of this.listeners) {
       if (open.persons.has(userId) || !this.personal(userId)?.on) continue;
-      open.persons.set(userId, { id: open.retired.has(userId) ? crypto.randomUUID() : open.id, recordedFrom: at, heardMs: 0, togetherMs: 0, hours: new Map(), spans: [] });
+      open.persons.set(userId, { id: open.retired.has(userId) ? crypto.randomUUID() : open.id, recordedFrom: at, heardMs: 0, togetherMs: 0, hours: new Map(), spans: [], segments: [] });
     }
   }
 
@@ -566,6 +612,7 @@ class ListeningRecorder {
     if (server.spans.length) extra.heard = server.spans.map((s): Span => [s[0], s[1]]);
     if (open.skipped.length) extra.skipped = open.skipped.map((s): Span => [s[0], s[1]]);
     if (track.requestMeta) extra.request = { ...track.requestMeta };
+    if (server.segments.length) extra.segments = this.stageSegments(open, server.segments);
     this.unsaved.plays.set(server.id, {
       id: server.id,
       guildId: this.guildId,
@@ -608,6 +655,7 @@ class ListeningRecorder {
       extra.autoplaySource = track.pickedFrom ?? null;
     }
     if (open.replayed) extra.replayed = true;
+    if (person.segments.length) extra.segments = this.stageSegments(open, person.segments);
     this.unsaved.personal.set(`${userId}|${person.id}`, {
       userId,
       playId: person.id,
@@ -633,11 +681,20 @@ class ListeningRecorder {
     return true;
   }
 
+  // 저장할 곡 구간. 그 제목들도 곡 정보 판정의 대상으로 함께 쓴다
+  stageSegments(open: Open, segments: SegmentPart[]): Segment[] {
+    for (const { title, at } of segments) {
+      const target = segmentKeyOf(title);
+      this.unsaved.titles.set(`${target}|${open.item.key}`, { target, text: title, source: "radio", itemKey: open.item.key, seenAt: at });
+    }
+    return segments.map(({ seq: _seq, ...segment }) => segment);
+  }
+
   /** 쓸 것. 열린 재생의 지금 값도 넣는다. 시간 행은 모두 그 재생(서버 행, 개인 행)과 함께 들어 있다(stage) */
   pending(): Required<listening.Batch> {
     if (this.open) this.stage(this.open);
-    const { plays, hours, items, personal, personalHours } = this.unsaved;
-    return { plays: [...plays.values()], hours: [...hours.values()], items: [...items.values()], personal: [...personal.values()], personalHours: [...personalHours.values()] };
+    const { plays, hours, items, personal, personalHours, titles } = this.unsaved;
+    return { plays: [...plays.values()], hours: [...hours.values()], items: [...items.values()], personal: [...personal.values()], personalHours: [...personalHours.values()], titles: [...titles.values()] };
   }
 
   /** 쓸 것을 썼다 */
