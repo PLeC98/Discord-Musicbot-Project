@@ -23,6 +23,8 @@ const DB_DIR = path.join(os.tmpdir(), `musicbot-audiocache-test-${process.pid}`)
 before(() => {
   fs.rmSync(DB_DIR, { recursive: true, force: true });
   stores.open(DB_DIR);
+  // 캐시 파일도 임시 폴더에 쓴다(실제 audio_cache에 남지 않게)
+  audioCache._setCacheDir(path.join(DB_DIR, "audio_cache"));
   audioCache.initialize();
 });
 
