@@ -138,3 +138,13 @@ test("방송 카드는 5시간 넘게 들은 방송이 있을 때 이틀 이상 
   );
   assert.equal(card(recapOf(input([...rows, long[0]!], [...items, radio])).cards, "broadcasts"), undefined);
 });
+
+test("곡이 많아도(통계 목록의 상한 100을 넘어) 한 번만 나온 곡과 이정표는 목록의 끝까지 본다", () => {
+  const { items, rows } = month();
+  const many = Array.from({ length: 150 }, (_, i) => item(`yt:x${i}`, song(`가수 x${i}`, `곡 x${i}`)));
+  // 첫 재생은 한 번만 나온 곡(상위 100곡 밖)
+  const extra = many.map((it, i) => played(`x${i}`, it.key, FROM + i * 60_000));
+  const r = recapOf(input([...extra, ...rows], [...items, ...many]));
+  assert.equal(card(r.cards, "onlyOnce")?.count, 150);
+  assert.equal(card(r.cards, "milestones")?.first.entry.title, "곡 x0");
+});

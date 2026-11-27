@@ -99,7 +99,8 @@ function songOf(play: StatPlay, item: StatItem | undefined, stats: Stats): StatE
 /** 리캡을 계산한다. 뺄 항목의 재생은 집계 전에 거른다 */
 function recapOf(input: RecapInput): Recap {
   const { plays, hours } = withoutExcluded(input, input.items, input.excluded);
-  const stats = aggregate({ ...input, plays, hours, keys: true });
+  // 한 번만 나온 곡, 이정표, 자동재생으로 들은 곡은 목록의 끝까지 본다(자르지 않는다)
+  const stats = aggregate({ ...input, plays, hours, keys: true, limit: Infinity });
   const heardMs = stats.summary.heardMs;
   const openMs = OPEN_MS[input.period.kind];
   if (heardMs < openMs) return { version: RECAP_VERSION, opened: false, heardMs, needMs: openMs - heardMs, cards: [] };

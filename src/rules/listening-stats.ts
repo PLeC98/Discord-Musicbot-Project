@@ -117,8 +117,9 @@ type Stats = {
   works: StatEntry[] | null;
 };
 
-/** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), to: 기간의 끝(제외, 지금까지면 없다), personal: 내 통계 */
-type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; segments?: Map<string, StatInfo>; from: number | null; to?: number | null; clock: Clock; personal: boolean; keys?: boolean };
+/** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), to: 기간의 끝(제외, 지금까지면 없다), personal: 내 통계,
+ * keys: 목록 줄마다 재생 항목 키를 싣는다, limit: 목록 하나의 줄 수(기본 LIST_MAX, 리캡은 자르지 않은 목록을 본다) */
+type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; segments?: Map<string, StatInfo>; from: number | null; to?: number | null; clock: Clock; personal: boolean; keys?: boolean; limit?: number };
 
 // 겹치는 구간을 합친다(정렬된 새 목록)
 function union(spans: Span[]): Span[] {
@@ -205,11 +206,11 @@ const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
 // 정렬: 곡과 가수는 횟수, 채널과 방송은 시간이 먼저. 같으면 다른 쪽, 그다음 키(언어와 상관없이 같은 순서)
 const byPlays = (a: StatEntry, b: StatEntry) => b.plays - a.plays || b.heardMs - a.heardMs || (a.key < b.key ? -1 : 1);
 const byTime = (a: StatEntry, b: StatEntry) => b.heardMs - a.heardMs || b.plays - a.plays || (a.key < b.key ? -1 : 1);
-const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number, more: (t: Tally) => Partial<StatEntry> = () => ({})) =>
+const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number, more: (t: Tally) => Partial<StatEntry> = () => ({}), limit = LIST_MAX) =>
   [...map.values()]
     .map((t) => ({ ...t.entry, days: t.days.size, ...(t.items ? { itemKeys: [...t.items] } : {}), ...more(t) }))
     .sort(order)
-    .slice(0, LIST_MAX);
+    .slice(0, limit);
 
 // 출처: Spotify 링크로 넣어 다른 곳에서 재생한 것과 라디오는 따로 센다
 function sourceOf(play: StatPlay, item: StatItem | undefined): string {
@@ -430,15 +431,15 @@ function countHour(acc: Acc, h: StatHour, { play, item, rows, source, facets }: 
 const visible = (map: Map<string, Tally>) => new Map([...map].filter(([, t]) => t.entry.plays > 0 || t.entry.heardMs > 0));
 const sharesOf = (map: Map<string, Share>) => [...map.values()].filter((s) => s.heardMs > 0 || s.plays > 0).sort((a, b) => b.heardMs - a.heardMs || (a.key < b.key ? -1 : 1));
 
-function resultOf(acc: Acc, personal: boolean): Stats {
+function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
   const songs = [...visible(acc.lists.songs).values()];
   return {
     summary: { heardMs: acc.heardMs, plays: acc.plays, togetherMs: acc.togetherMs, avgListeners: personal || acc.heardMs === 0 ? null : acc.listenerMs / acc.heardMs, days: acc.days.size, longestStreak: streakOf(acc.days) },
-    songs: listOf(visible(acc.lists.songs), byPlays),
-    artists: listOf(visible(acc.lists.artists), byPlays),
-    channels: listOf(visible(acc.lists.channels), byTime),
-    broadcasts: listOf(visible(acc.lists.broadcasts), byTime, (t) => (t.inner?.size ? { songs: listOf(t.inner, byPlays).slice(0, INNER_MAX) } : {})),
-    mine: listOf(visible(acc.lists.mine), byPlays),
+    songs: listOf(visible(acc.lists.songs), byPlays, undefined, limit),
+    artists: listOf(visible(acc.lists.artists), byPlays, undefined, limit),
+    channels: listOf(visible(acc.lists.channels), byTime, undefined, limit),
+    broadcasts: listOf(visible(acc.lists.broadcasts), byTime, (t) => (t.inner?.size ? { songs: listOf(t.inner, byPlays).slice(0, INNER_MAX) } : {}), limit),
+    mine: listOf(visible(acc.lists.mine), byPlays, undefined, limit),
     completed: songs
       .filter((t) => t.validPlays > COMPLETED_MIN_PLAYS)
       .map((t) => ({ ...t.entry, days: t.days.size, completedPlays: t.completedPlays, rate: t.completedPlays / t.validPlays }))
@@ -479,7 +480,7 @@ function worksOf(acc: Acc): StatEntry[] | null {
 const within = (at: number, { from, to }: Pick<StatsInput, "from" | "to">) => (from === null || at >= from) && (to === undefined || to === null || at < to);
 
 /** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만 세고, 기간 밖의 재생 시간 행과 곡 구간은 세지 않는다 */
-function aggregate({ plays, hours, items, segments, from, to, clock, personal, keys = false }: StatsInput): Stats {
+function aggregate({ plays, hours, items, segments, from, to, clock, personal, keys = false, limit }: StatsInput): Stats {
   const acc = newAcc();
   const seen = new Map<string, Seen>();
   for (const play of plays) {
@@ -495,7 +496,7 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
     if (!one || h.heardMs <= 0 || !within(h.hour, { from, to })) continue;
     countHour(acc, h, one, clock);
   }
-  return resultOf(acc, personal);
+  return resultOf(acc, personal, limit);
 }
 
 export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE, INNER_MAX };
