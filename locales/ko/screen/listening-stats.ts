@@ -1,5 +1,7 @@
 // 청취 통계 보드(서버 통계, 내 통계 화면이 같이 쓴다)
 
+import type { GenreGroup } from "../../../src/rules/genre-groups.ts";
+
 /** 기간(rules/local-clock의 Period) */
 const periods = { week: "이번 주", weeks4: "최근 4주", month: "이번 달", year: "올해", all: "전체" };
 
@@ -50,10 +52,10 @@ const highlights = {
   peakValue: (weekday: string, hour: number) => `${weekday}요일 ${hour}시`,
 };
 
-/** 순위 카드. tabs: 목록 넷, sort: 정렬, plays: 횟수, days: 들은 날 수 */
+/** 순위 카드. tabs: 목록(작품은 있을 때만), sort: 정렬, plays: 횟수, days: 들은 날 수 */
 const ranking = {
   title: "많이 들은 순위",
-  tabs: { songs: "곡", artists: "가수", channels: "채널", broadcasts: "방송" },
+  tabs: { songs: "곡", artists: "가수", channels: "채널", broadcasts: "방송", works: "작품" },
   sort: { plays: "횟수", time: "시간" },
   plays: (n: string) => `${n}번`,
   days: (n: string) => `${n}일 들음`,
@@ -86,6 +88,16 @@ const shares = {
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
 
+/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 10년의 첫해, coverage: 확인된 곡을 들은 시간 중 값을 아는 비율 */
+const facets = {
+  genresTitle: "장르",
+  decadesTitle: "연대",
+  genres: { kpop: "K-POP", jpop: "J-POP", pop: "POP", ballad: "발라드", dance: "댄스", electronic: "일렉트로니카", hiphop: "랩/힙합", rnb: "R&B/Soul", rock: "록/메탈", indie: "인디음악", folk: "포크/블루스", ost: "OST", anime: "애니메이션", classical: "클래식", jazz: "재즈", latin: "라틴", world: "월드뮤직", trot: "트로트", other: "기타" } satisfies Record<GenreGroup, string> as Record<string, string>,
+  decade: (year: string) => `${year}년대`,
+  genresCoverage: (percent: string) => `확인된 곡을 들은 시간 중 장르 정보가 있는 ${percent}만으로 계산했어요.`,
+  decadesCoverage: (percent: string) => `확인된 곡을 들은 시간 중 발매 연도 정보가 있는 ${percent}만으로 계산했어요.`,
+};
+
 /** 재미 목록과 내가 넣은 곡 */
 const extras = {
   completed: "끝까지 들은 곡",
@@ -107,4 +119,4 @@ const states = {
   loadFailed: "통계를 불러오지 못했어요.",
 };
 
-export { periods, head, tiles, units, duration, highlights, ranking, clock, shares, extras, states };
+export { periods, head, tiles, units, duration, highlights, ranking, clock, shares, facets, extras, states };

@@ -1,10 +1,10 @@
-<!-- 많이 들은 것의 순위(곡, 가수, 채널, 방송). 가수가 확인되지 않은 곡은 영상 제목과 올린 사람이 그대로 보인다 -->
+<!-- 많이 들은 것의 순위(곡, 가수, 채널, 방송, 작품). 가수가 확인되지 않은 곡은 영상 제목과 올린 사람이 그대로 보인다 -->
 <template>
   <BaseCard icon="emoji_events" :title="T.title">
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex gap-0.5 flex-auto @md/card:flex-none" role="radiogroup" :aria-label="T.title">
-          <button v-for="(one, i) in TABS" :key="one" type="button" role="radio" :aria-checked="tab === one" :class="tabClass(tab === one, i)" @click="pick(one)">{{ T.tabs[one] }}</button>
+          <button v-for="(one, i) in tabs" :key="one" type="button" role="radio" :aria-checked="tab === one" :class="tabClass(tab === one, i)" @click="pick(one)">{{ T.tabs[one] }}</button>
         </div>
         <div class="flex gap-1 ml-auto">
           <button v-for="one in SORTS" :key="one" type="button" :aria-pressed="sort === one" :class="[FILTER_CHIP, sort === one ? FILTER_CHIP_ON : FILTER_CHIP_OFF]" @click="sort = one">{{ T.sort[one] }}</button>
@@ -67,7 +67,7 @@ const T = text.listeningStats.ranking;
 
 const props = defineProps<{ stats: Stats }>();
 
-const TABS = ["songs", "artists", "channels", "broadcasts"] as const;
+const TABS = ["songs", "artists", "channels", "broadcasts", "works"] as const;
 type Tab = (typeof TABS)[number];
 const SORTS = ["plays", "time"] as const;
 type Sort = (typeof SORTS)[number];
@@ -75,8 +75,10 @@ type Sort = (typeof SORTS)[number];
 const SHORT = 10;
 
 // 목록 탭: 이어 붙은 버튼 그룹(높이 32px)
-const tabClass = (active: boolean, i: number) => `tap state-layer flex-auto h-8 px-3 flex items-center justify-center whitespace-nowrap text-xs font-medium cursor-pointer ${active ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-highest text-on-surface-variant"} ${segmentShape(active, i, TABS.length, 32)}`;
+const tabClass = (active: boolean, i: number) => `tap state-layer flex-auto h-8 px-3 flex items-center justify-center whitespace-nowrap text-xs font-medium cursor-pointer ${active ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-highest text-on-surface-variant"} ${segmentShape(active, i, tabs.value.length, 32)}`;
 
+// 작품 탭은 작품 목록이 있을 때만 보인다
+const tabs = computed(() => TABS.filter((one) => one !== "works" || props.stats.works));
 const tab = ref<Tab>("songs");
 const sort = ref<Sort>("plays");
 const open = ref(false);
@@ -87,12 +89,12 @@ function pick(one: Tab) {
   open.value = false;
 }
 
-const ICONS: Record<Tab, IconName> = { songs: "music_note", artists: "person", channels: "smart_display", broadcasts: "sensors" };
+const ICONS: Record<Tab, IconName> = { songs: "music_note", artists: "person", channels: "smart_display", broadcasts: "sensors", works: "movie" };
 const artIcon = computed(() => ICONS[tab.value]);
 
 function namesOf(e: StatEntry): { name: string; sub: string | null } {
   const labels = text.bot.labels;
-  if (tab.value === "artists") return { name: e.title ?? "", sub: null };
+  if (tab.value === "artists" || tab.value === "works") return { name: e.title ?? "", sub: null };
   if (tab.value === "channels") return { name: e.title ?? (e.platform === "direct" ? labels.platform("direct") : T.unknownUploader), sub: e.platform ? labels.platform(e.platform) : null };
   const title = labels.songTitle(e.title);
   if (tab.value === "broadcasts") return { name: title, sub: e.uploader ?? (e.platform ? labels.platform(e.platform) : null) };
@@ -100,7 +102,7 @@ function namesOf(e: StatEntry): { name: string; sub: string | null } {
 }
 
 const all = computed(() => {
-  const list = [...props.stats[tab.value]];
+  const list = [...(props.stats[tab.value] ?? [])];
   if (sort.value === "time") list.sort((a, b) => b.heardMs - a.heardMs || b.plays - a.plays);
   else list.sort((a, b) => b.plays - a.plays || b.heardMs - a.heardMs);
   return list;

@@ -83,6 +83,12 @@
           </div>
         </div>
 
+        <!-- 장르, 연대. 값을 아는 곡이 절반 이하면 보이지 않는다 -->
+        <div v-if="data.stats.genres || data.stats.decades" class="grid grid-cols-1 gap-(--gap-in) items-start" :class="data.stats.genres && data.stats.decades && '@3xl/desk:grid-cols-2'">
+          <StatsFacet v-if="data.stats.genres" icon="library_music" :title="T.facets.genresTitle" :facet="data.stats.genres" :label="genreLabel" :note="T.facets.genresCoverage" />
+          <StatsFacet v-if="data.stats.decades" icon="history" :title="T.facets.decadesTitle" :facet="data.stats.decades" :label="T.facets.decade" :note="T.facets.decadesCoverage" />
+        </div>
+
         <!-- 끝까지 들은 곡, 건너뛴 곡, 내가 넣은 곡 -->
         <div class="grid grid-cols-1 gap-(--gap-in)" :class="scope === 'me' ? '@4xl/desk:grid-cols-3' : '@3xl/desk:grid-cols-2'">
           <StatsRankCard icon="check_circle" :title="T.extras.completed" :note="T.extras.completedNote" :empty="T.extras.empty" :rows="completedRows" />
@@ -108,6 +114,7 @@ import StatsArt from "./StatsArt.vue";
 import StatsTopList from "./StatsTopList.vue";
 import StatsHeatmap from "./StatsHeatmap.vue";
 import StatsShares from "./StatsShares.vue";
+import StatsFacet from "./StatsFacet.vue";
 import StatsRankCard from "./StatsRankCard.vue";
 import { segmentShape } from "../utils/segment.ts";
 import { formatDate, formatNumber } from "../utils/locale.ts";
@@ -194,6 +201,8 @@ const tiles = computed<Tile[]>(() => {
   else out.push({ icon: "person", label: T.tiles.listeners, value: formatNumber(Math.round((s.avgListeners ?? 0) * 10) / 10), unit: T.units.people, sub: T.tiles.listenersSub });
   return out;
 });
+
+const genreLabel = (key: string) => T.facets.genres[key] ?? key;
 
 const songName = (e: StatEntry) => text.bot.labels.songTitle(e.title);
 const songSub = (e: StatEntry) => (e.confirmed ? e.artists.join(", ") : e.uploader);
