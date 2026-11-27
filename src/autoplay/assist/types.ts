@@ -46,13 +46,13 @@ type ShownMessage = Wire & { at: number };
 type Body = Record<string, unknown>;
 /** 토큰. input은 캐시에서 읽은 입력(cached)을 품고, output은 사고(thoughts)를 품는다 */
 type Usage = { input: number; output: number | null; thoughts: number | null; cached: number | null };
-/** 센 토큰. each는 메시지마다(저쪽에 물어 셌으면 없다), body는 감싸는 몫을 뺀 본문 */
+/** 센 토큰. each는 메시지마다(프로바이더 API로 셌으면 없다), body는 감싸는 몫을 뺀 본문 */
 type TokenCount = { total: number; body: number; each?: number[]; by: string; exact: boolean };
 
 /** 나갈 것을 만들어만 본 것. 헤더의 키 값은 가려져 있다 */
 type Preview = { url: string; headers: Record<string, string>; body: Body; messages: ShownMessage[]; tokens: TokenCount | null };
 
-/** 판정 테스트의 답. 나간 것, 온 것, 곡별 판정. reason: 보내지 못했거나 응답을 받지 못한 원인(규칙 문제) */
+/** 판정 테스트의 결과. 나간 것, 온 것, 곡별 판정. reason: 보내지 못했거나 응답을 받지 못한 원인(규칙 문제) */
 type JudgeResult = Preview & {
   status: number | null;
   response: string;

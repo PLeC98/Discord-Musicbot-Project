@@ -23,7 +23,7 @@ import { L } from "../infra/log/text.ts";
 import type { RequestMeta } from "../rules/listening.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
-// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
+// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
 const http = httpFor("spotify");
 const send = http.fetch;
 const useFetch = http.useFetch;
@@ -81,7 +81,7 @@ const EXTRACT_RETRY_MS = 10 * 60 * 1000;
 const OPERATIONS = ["fetchPlaylist", "queryArtistOverview", "getTrack", "getAlbum"];
 // 곡 검색 연산은 기본 번들이 아니라 검색 화면 청크에 있다
 const SEARCH_CHUNK = "xpui-routes-search";
-/** 검색 한 번에 받는 곡 수. 후보 10개보다 넉넉히(같은 녹음이 싱글, 앨범, 모음집에 실려 이름이 겹치는 것을 빼고도 채우게) */
+/** 검색 한 번에 받는 곡 수. 후보 10개보다 넉넉히 받는다(같은 녹음이 싱글, 앨범, 모음집에 실려 이름이 겹치는 것을 빼고도 채우게) */
 const SEARCH_LIMIT = 20;
 /** 같은 검색어를 다시 쓰는 시간(ms)과 기억하는 검색어 수 */
 const SEARCH_MEMO_MS = 10 * 60_000;
@@ -160,7 +160,7 @@ function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
 /** 재생목록 한 페이지의 항목들 */
 type GqlItems = NonNullable<NonNullable<NonNullable<GqlPlaylist["playlistV2"]>["content"]>["items"]>;
 
-// 재생할 수 있는 곡만(지역 제한, 삭제된 곡은 NotFound로 온다)
+// 재생할 수 있는 곡만 남긴다(지역 제한, 삭제된 곡은 NotFound로 온다)
 function playable(items: GqlItems) {
   const out: SpotifyTrack[] = [];
   for (const it of items) {
@@ -250,7 +250,7 @@ const official = {
       body: "grant_type=client_credentials",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    // 400, 401은 자격증명이 틀린 것이다(운영자 설정). 라우팅이 익명 GraphQL로 넘기고 이 줄은 운영자 로그에 남는다
+    // 400, 401은 자격 증명이 틀린 것이다(운영자 설정). 라우팅이 익명 GraphQL로 넘기고 이 줄은 운영자 로그에 남는다
     if (!r.ok) throw codedError("spotify-failed", L.spotify.tokenIssueFailed({ status: r.status }));
     const j = (await r.json()) as { access_token: string; expires_in?: number };
     this._token = { value: j.access_token, expiresAt: Date.now() + (j.expires_in || 3600) * 1000, auth };
@@ -335,7 +335,7 @@ const graphql = {
     // 자동완성은 추출을 기다리지 않아 그대로 두면 다음 추출(12시간)까지 검색을 못 쓴다
     const searchMissing = !usable.hashes.searchTracks && age >= EXTRACT_RETRY_MS;
     if (age < STATE_TTL_MS && !searchMissing) return usable;
-    // 방금 추출에 실패했으면 쉬는 동안은 저장값으로. 토큰, 해시 오류로 부른 강제 추출은 쉬지 않는다
+    // 방금 추출에 실패했으면 쉬는 동안은 저장값을 쓴다. 토큰, 해시 오류로 부른 강제 추출은 쉬지 않는다
     return Date.now() - this._failedAt < EXTRACT_RETRY_MS ? usable : null;
   },
 
@@ -490,13 +490,13 @@ const graphql = {
         throw logTextError(L.spotify.graphqlParseFailed({ status: r.status }));
       }
       if (j.errors) {
-        // 저쪽 문구가 없으면 우리 문구로. 해시 만료는 저쪽 문구로만 알아본다
+        // 저쪽 문구가 없으면 우리 문구를 쓴다. 해시 만료는 저쪽 문구로만 알아본다
         const msg = j.errors[0]?.message || "";
         throw Object.assign(msg ? new Error(msg) : logTextError(L.spotify.graphqlError()), { retry: /persistedquery/i.test(msg) && /not.?found/i.test(msg) ? "hash" : null });
       }
       return j.data;
     };
-    // 한 번만 다시: 해시가 만료됐으면 다시 추출하고, 토큰이 거절됐으면(버렸다) 새로 받는다
+    // 한 번만 재시도한다. 해시가 만료됐으면 다시 추출하고, 토큰이 거절됐으면(이미 버렸다) 새로 받는다
     try {
       return await run();
     } catch (e) {
@@ -544,7 +544,7 @@ const graphql = {
     return n ? [n] : [];
   },
 
-  // 앨범의 offset부터 limit 곡. 스포티파이에서 지역 때문에 못 트는 곡(playability)도 넣는다. 소리는 유튜브에서 찾는다(공식 API도 market 없이 다 준다)
+  // 앨범의 offset부터 limit 곡을 불러온다. 스포티파이에서 지역 때문에 못 트는 곡(playability)도 넣는다. 소리는 유튜브에서 찾는다(공식 API도 market 없이 다 준다)
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { query } = net(over);
     const PAGE = 50;
@@ -609,7 +609,7 @@ async function resolveType(type: string, id: string, options: Range, over: Parti
       if (result.tracks.length || last) return result;
       answered = true; // 빈 결과 + 폴백 남음 → 다음 시도
     } catch (e) {
-      // 없는 곡, 앨범, 가수다. 다른 경로도 같은 답이라 조회하지 않는다
+      // 없는 곡, 앨범, 가수다. 다른 경로도 같은 응답이라 조회하지 않는다
       if (codeOf(e) === "not-found") return empty;
       log.warn({ sub: type }, L.spotify.routeFailed({ primary: i === 0, error: messageOf(e), last }));
       failure = e;
@@ -619,7 +619,7 @@ async function resolveType(type: string, id: string, options: Range, over: Parti
   throw failure;
 }
 
-// ── 내보내는 것(sources/lookup이 쓴다) ──
+// ── 내보내는 것 ──
 
 // 여러 곡 출처는 필요한 구간만 불러온다. over: 요청 함수 가짜(테스트), 생략하면 실제 요청
 async function getCollection(url: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
@@ -663,7 +663,7 @@ async function prepareAnonymous() {
   }
 }
 
-/** 곡 검색. 같은 검색어는 잠시 기억하고 동시에 온 것은 한 번만 묻는다. 실패하면 예외를 던진다 */
+/** 곡 검색. 같은 검색어는 잠시 기억하고 동시에 온 것은 한 번만 조회한다. 실패하면 예외를 던진다 */
 function searchTracks(query: string): Promise<SpotifyTrack[]> {
   return searchMemo.run(searchKey(query), async () => {
     try {

@@ -74,7 +74,7 @@ function stripAnsi(s: unknown): unknown {
 
 /** 파일에 쓰는 한 줄의 상한(바이트, 줄바꿈 포함). 로그 파일 보기는 이보다 긴 줄을 깨진 줄로 보고 건너뛴다 */
 const LINE_MAX = 1024 * 1024;
-// 줄인 레코드에 남기는 필드: 로그 파일 보기가 쓰는 것과 문구 코드(event). 글 값은 싱크가 16K자로 잘라 두고 뺀 필드 이름은 몇 개만 적어, 줄인 레코드는 상한 안이다
+// 줄인 레코드에 남기는 필드: 로그 파일 보기가 쓰는 것과 문구 코드(event). 글 값은 싱크가 잘라 두고 뺀 필드 이름은 몇 개만 적어, 줄인 레코드는 상한을 넘지 않는다
 const KEPT_ON_REDUCE = ["category", "sub", "event", "msg"];
 
 /** 최상위 글 필드 가운데 줄여도 남기는 것 */
@@ -125,7 +125,7 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
   let down: number | null = null;
   let lastTry = 0;
   let lost = 0;
-  // 처음 한 번 알리고, 같은 원인은 세기만 하고, 풀리면 한 줄(표준 오류로)
+  // 처음 한 번 알리고, 같은 원인은 세기만 하고, 풀리면 표준 오류로 한 줄 알린다
   const failures = repeatingFailure({ error: (line) => notice(`[logFile] ${renderLogText(line)}\n`), info: (line) => notice(`[logFile] ${renderLogText(line)}\n`) }, L.log.fileLog({ file }));
 
   // 멈춘다. 그동안의 줄은 버리고 retryMs마다 다시 열어 본다. 여기서 logger를 부르면 이 destination으로 되돌아온다.

@@ -13,9 +13,9 @@ const PICTOGRAPHIC = /\p{Extended_Pictographic}/u;
 const PICTURE_BY_DEFAULT = /\p{Emoji_Presentation}/u;
 
 /**
- * 이모지처럼 보이는 글자 묶음인가: 국기, VS16이 붙은 키캡, 그림 글자를 품고 기본이 그림이거나 VS16이나 ZWJ가 붙은 것.
+ * 이모지처럼 보이는 그래핌 클러스터(grapheme cluster)인가: 국기, VS16이 붙은 키캡, 그림 글자를 품고 기본이 그림이거나 VS16이나 ZWJ가 붙은 것.
  * VS15(글자 모양 지정)만 붙은 것과 그림 표시가 없는 ©, ™ 은 세지 않는다.
- * 등록된 조합 목록(RGI)을 보지 않아 Node의 Unicode 판이 낡아도 조합 이모지를 조각마다 더 세지 않는다
+ * 등록된 조합 목록(RGI)을 보지 않아 Node의 Unicode 버전이 낡아도 조합 이모지를 조각마다 따로 세지 않는다
  */
 function looksEmoji(grapheme: string): boolean {
   if (FLAG.test(grapheme) || KEYCAP.test(grapheme)) return true;
@@ -55,7 +55,7 @@ const SONG_MARKS = /(?<!\p{L})official(?!\p{L})|公式|\bm\/?v\b|fullmv|[[(（�
 const ASCII_WORD = /^[a-z0-9 '&.-]+$/;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** 판정에 쓰는 설정. 수 필드는 글자일 수 있다. blockedKeywords는 이 출처에 거는 제외 키워드(키워드 출처만, autoplay/route가 선택한다) */
+/** 판정에 쓰는 설정. 수 필드는 글자일 수 있다. blockedKeywords는 이 출처에 거는 제외 키워드(키워드 출처에만 건다) */
 type FilterConfig = { blockedKeywords?: unknown[]; minDurationSec?: unknown; maxDurationSec?: unknown };
 type Limits = { minSec: number; maxSec: number; blocked: Array<{ word: string; test: RegExp | null }> };
 type Verdict = { ok: boolean; reason?: LogText; detail?: string | LogText };

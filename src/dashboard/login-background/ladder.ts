@@ -1,5 +1,5 @@
 // 로그인 배경의 크기 계산: 정지 그림 폭, 영상 단계, 짧은 변을 맞춘 크기, 원본을 고르게 만드는 필터. 미리보기, 추산, 인코딩이 같이 쓴다.
-// 영상 단계의 1080p, 4K는 짧은 변 1080, 2160이다(세로 영상은 1080 × 1920 등). 원본보다 큰 단계는 만들지 않고, 원본이 1080p보다 작으면 원본 크기 하나
+// 영상 단계의 1080p, 4K는 짧은 변 1080, 2160이다(세로 영상은 1080 × 1920 등).
 
 import { LOGIN_BG_WIDTHS, type LoginBackgroundCrop, type LoginBackgroundEdit } from "../contract/login-background.ts";
 import type { Probed } from "./source.ts";
@@ -13,7 +13,7 @@ const FPS_CAP = 30;
 /** 투명한 곳을 채우는 검정(투명은 지원하지 않는다). 그림은 sharp의 flatten, 영상은 sourceFilter의 color=black */
 const TRANSPARENT_FILL = { r: 0, g: 0, b: 0 };
 
-/** 짝수로(인코더가 4:2:0이라 홀수 크기를 받지 않는다) */
+/** 짝수로 맞춘다(인코더가 4:2:0이라 홀수 크기를 받지 않는다) */
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 
 /** 짧은 변을 short로 맞춘 크기(원본이 더 작으면 원본 크기) */
@@ -50,10 +50,10 @@ function stillWidths(width: number): number[] {
   return fit.length ? fit : [width];
 }
 
-/** AV1, VP9 단계의 짧은 변: 4K는 원본의 짧은 변이 2160 이상일 때만, 1080p는 늘(원본이 작으면 원본 크기) */
+/** AV1, VP9 단계의 짧은 변. 1080p는 늘 만들고(원본이 작으면 원본 크기), 4K는 원본의 짧은 변이 2160 이상일 때만 만든다 */
 const rungShorts = (width: number, height: number) => (Math.min(width, height) >= UHD ? [FHD, UHD] : [FHD]);
 
-/** 읽을 구간(초). to가 null이면 끝까지 */
+/** 읽을 구간(초). to가 null이면 끝까지 읽는다 */
 type Span = { from: number; to: number | null };
 
 /**
@@ -85,8 +85,8 @@ function evenedSpan(probed: Probed, span?: Span): string | null {
 }
 
 /**
- * 원본을 고르게 만드는 필터(처음 [0:v]에 이어 붙인다): 움직이는 그림은 장면 간격을 고르게 펴 구간을 자르고(seekArgs), 투명은 검정 위에 얹고(투명은 지원하지 않는다),
- * HDR은 SDR로 톤 매핑하고, 초당 프레임 수를 frameRate로, 크롭이 있으면 자른다. 크기 맞추기, 픽셀 형식은 호출부가 분기마다 붙인다
+ * 원본을 고르게 만드는 필터(처음 [0:v]에 이어 붙인다): 움직이는 그림은 장면 간격을 고르게 펴 구간을 자르고(evenedSpan), 투명은 검정 위에 얹고,
+ * HDR은 SDR로 톤 매핑하고, 초당 프레임 수를 FPS_CAP 이하로 맞추고, 크롭이 있으면 자른다. 크기 맞추기, 픽셀 형식은 호출부가 분기마다 붙인다
  */
 function sourceFilter(probed: Probed, crop?: LoginBackgroundCrop | null, span?: Span): string {
   const steps: string[] = [];

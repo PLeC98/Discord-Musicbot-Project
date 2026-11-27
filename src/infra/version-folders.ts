@@ -1,5 +1,4 @@
 // 받아 두는 외부 프로그램의 버전 폴더 정리(vendor/ffmpeg, vendor/bgutil). 기록(state.json)의 active, previous가 가리키는 폴더를 남긴다.
-// 봇이 기동 시(경로를 정하기 전) 부르고, 업데이트 탭의 외부 프로그램 이전 버전 카드가 이전 버전까지 삭제하도록 부른다. 설치 스크립트는 정리를 하지 않는다(켜진 봇이 쓰는 폴더일 수 있다).
 // 삭제하는 것: 기록이 가리키지 않는 버전 폴더, 만든 프로세스가 끝난 다운로드 임시 폴더(.staging-<pid>-<시각>), 삭제하다 남은 휴지통(.trash-*).
 // 봇이 지금 쓰는 실행 파일이 든 폴더와 PATH의 폴더가 든 폴더는 기록과 상관없이 남긴다. 봇은 기동 시 정한 것을 꺼질 때까지 쓰는데, 터미널의 설치 명령이 그사이 기록을 바꿀 수 있다.
 // 그 밖(state.json, 옮겨 둔 깨진 기록, 모르는 이름)은 건드리지 않는다. 기록을 읽지 못하면 아무것도 삭제하지 않는다.
@@ -37,7 +36,7 @@ function isAlive(pid: number) {
 }
 
 /**
- * inUse: 봇이 지금 쓰는 실행 파일 경로(그 폴더를 남긴다. 기동 정리는 아직 정하지 않아 넘기지 않는다). dropPrevious: 이전 빌드도 삭제한다.
+ * inUse: 봇이 지금 쓰는 실행 파일 경로(그 폴더를 남긴다. 경로를 정하기 전이면 없다). dropPrevious: 이전 빌드도 삭제한다.
  * go: 잠금을 잡은 뒤 바꾸기 전에 부른다(예외를 던지면 아무것도 바꾸지 않는다). alive, pathEnv, rename: 테스트용(프로세스 확인, PATH, 이름 바꾸기)
  */
 type CleanupOptions = { inUse?: string | null; dropPrevious?: boolean; go?: () => void; alive?: (pid: number) => boolean; pathEnv?: string; rename?: (from: string, to: string) => Promise<void> };
@@ -93,7 +92,7 @@ function decide<S extends Versioned>(dir: string, store: VersionStore<S>, state:
   return { doomed, kept, dropPrevious: verdict === "drop" };
 }
 
-/** 지금 상태로 무엇을 삭제할지 본다(삭제하지 않는다). 탭을 열 때 크기를 보이는 데 쓴다 */
+/** 지금 상태로 무엇을 삭제할지 본다(삭제하지 않는다) */
 async function previewVersionsCleanup<S extends Versioned>(dir: string, store: VersionStore<S>, options: CleanupOptions = {}): Promise<CleanupPreview> {
   if (!fs.existsSync(dir)) return { kind: "ok", doomed: [], kept: [], bytes: 0 };
   const read = store.read(dir);
@@ -107,7 +106,7 @@ async function previewVersionsCleanup<S extends Versioned>(dir: string, store: V
 type Rename = (from: string, to: string) => Promise<void>;
 type Moved = { doomed: Doomed; trash: string };
 
-/** 이름을 바꾼다. 백신 등이 잠깐 쥔 것(바쁨 코드)은 몇 번 재시도한다. 바꿨으면 true */
+/** 이름을 바꾼다. 백신 등이 잠깐 쥔 것(파일 사용 중 오류)은 몇 번 재시도한다. 바꿨으면 true */
 async function renameRetry(from: string, to: string, rename: Rename = (a, b) => fs.promises.rename(a, b)): Promise<boolean> {
   for (let attempt = 1; ; attempt++) {
     try {

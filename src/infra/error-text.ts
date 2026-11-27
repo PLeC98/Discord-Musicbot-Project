@@ -13,15 +13,15 @@ function codeOf(error: unknown): string | number | undefined {
 /**
  * 기다려도 응답이 오지 않아 끊은 오류다(무응답, 응답 헤더 시간 초과). 이름이 TimeoutError라 실패 범위, 종류를 AbortSignal.timeout과 같게 네트워크 탓으로 본다.
  * 일반 Error에 name만 붙인다(DOMException은 code를 덮어쓰면 예외가 난다). extra는 함께 붙일 필드(code 등)다.
- * 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다(infra/log/log-text의 logTextError)
+ * 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다
  */
 function timeoutError(message: LogText, extra: object = {}) {
   return Object.assign(logTextError(message), { name: "TimeoutError" }, extra);
 }
 
 /**
- * 화면 번들이 닿는 모듈과 기반 층(rules를 부를 수 없다)의 예외: 로그 문구, 규칙 문구의 진입점을 부를 수 없어 글 대신 규칙 문제를 갖고 메시지는 코드다.
- * 로그는 rules/text의 errorText가 그 문제를 로그 언어로, 화면은 보는 사람의 언어로 그린다
+ * 화면 번들이 닿는 모듈과 기반 층(rules를 부를 수 없다)의 예외. 문구의 진입점을 부를 수 없어 글 대신 규칙 문제를 갖고 메시지는 코드다.
+ * 그 문제는 로그가 로그 언어로, 화면이 보는 사람의 언어로 그린다
  */
 function problemError(code: string, problem: RuleProblem) {
   return Object.assign(new Error(code), { code, problem });

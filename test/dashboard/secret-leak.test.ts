@@ -40,7 +40,7 @@ const appearance = await import("../../src/dashboard/appearance.ts");
 const { ARCHIVE_KINDS } = await import("../../src/dashboard/contract/settings-archive.ts");
 
 const store = openTempStore("secret-leak-");
-// 로그인 배경 기록, 파비콘은 실제 저장 경로 대신 임시 폴더에서
+// 로그인 배경 기록, 파비콘은 실제 저장 경로 대신 임시 폴더에 둔다
 const BACKGROUNDS = fs.mkdtempSync(path.join(os.tmpdir(), "secret-leak-bg-"));
 loginBackground._useDir(BACKGROUNDS);
 after(() => fs.rmSync(BACKGROUNDS, { recursive: true, force: true, maxRetries: 5 }));

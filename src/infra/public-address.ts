@@ -22,7 +22,7 @@ function isPublicIp(ip: string): boolean {
 const LOCAL_NAMES = [".localhost", ".local", ".lan", ".home.arpa", ".internal"];
 
 /**
- * 주소의 호스트가 공개 주소인가. IP로 적었으면 공인 unicast, 이름이면 localhost와 안쪽 망 이름이 아니면.
+ * 주소의 호스트가 공개 주소인가. IP로 적었으면 공인 unicast일 때, 이름이면 localhost와 안쪽 망 이름이 아닐 때 공개 주소로 본다.
  * 이름이 가리키는 IP(DNS)는 보지 않는다. 주소를 읽지 못하면 아니다
  */
 function isPublicUrl(url: string): boolean {

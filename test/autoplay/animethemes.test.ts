@@ -1,11 +1,11 @@
-// src/autoplay/sources/animethemes.ts: AnimeThemes 소스(새 GraphQL API).
+// src/autoplay/sources/animethemes.ts: AnimeThemes 소스(GraphQL API).
 //
 // 지키려는 계약:
 // - 대사가 겹치지 않는 판본(overlap NONE)의 음원을 쓴다. 대사가 겹친 판본뿐이면 음원 없이 이름만(strict) 보낸다. 판본이 없으면 버린다
 // - 같은 곡이 여러 작품, 시즌의 주제가일 수 있다. 겹침은 song.id로 막는다
-// - 무작위는 종류, 매체(하나), 연도 구간을 서버에 넘기고 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 거른다
-// - 가수는 공연자(Performance)만, relevance 순서로
-// - 인기순은 상위 500개를 커서로 넘기며 받고 조건은 받은 뒤 거른다
+// - 무작위는 종류, 매체(하나), 연도 구간을 서버에 넘기고 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 필터링한다
+// - 가수는 공연자(Performance)만 relevance 순서로 쓴다
+// - 인기순은 상위 500개를 커서로 넘기며 받고 조건은 받은 뒤 필터링한다
 // - GraphQL errors는 실패로 처리한다
 
 import { test, after } from "node:test";

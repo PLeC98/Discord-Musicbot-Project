@@ -1,4 +1,4 @@
-// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대. 곡 추가의 순서는 test/usecases/queue-tracks-order.
+// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";
 import { test, after } from "node:test";
@@ -171,7 +171,6 @@ function panelPlayer(over: object = {}) {
 type Json = { components: Array<{ type: number; components?: Array<{ disabled?: boolean; custom_id?: string }>; accessory?: { media: { url: string } } }> };
 const shape = (json: Json) => json.components.map((c) => c.type);
 const buttonsOf = (json: Json) => json.components.filter((c) => c.type === 1).flatMap((row) => row.components ?? []);
-// 빌더를 JSON으로
 const jsonOf = (builder: { toJSON(): unknown }) => builder.toJSON() as Json;
 
 // 대시보드 주소를 정해 두고 부른다. 주소에 따라 링크가 달라지는 테스트는 값을 정해 설정 기본값에 기대지 않는다
@@ -251,7 +250,7 @@ test("종료 모양의 문구는 사유를 따른다", async () => {
   assert.match(await text({ reason: "leave" }), /듣고 있던 곡이 있어요.*\/join/);
   assert.match(await text({ reason: "stop", dedicated: true }), /쉬는 중이에요.*곡을 입력하면/);
   assert.match(await text({ reason: "disconnected" }), /쉬는 중이에요.*\/play/);
-  // 글을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 /play
+  // 글을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 /play를 안내한다
   useLoggedIn({ messageContent: false, guildMembers: true });
   try {
     assert.match(await text({ reason: "stop", dedicated: true }), /쉬는 중이에요.*\/play/);

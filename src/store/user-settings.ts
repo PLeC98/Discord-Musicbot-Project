@@ -1,5 +1,5 @@
 // 사람별 설정(users.db의 user_settings). 사람마다 JSON 문서 하나, 디스코드의 모든 서버, DM, 대시보드가 같이 쓴다.
-// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다(store/guild-settings와 같은 모양)
+// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "user" });
@@ -15,7 +15,6 @@ const conn = () => usersDb.get();
 /** 개인 언어: 언어 태그, 직접 고른 자동("auto"). 정한 적 없으면 필드가 없다 */
 type UserLanguage = Language | "auto";
 
-// 사람별 설정 문서. 틀린 필드는 정하지 않은 것으로 읽는다(언어를 뺀 뒤 남은 값 등)
 /**
  * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
  * on: false면 사용 중지(지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때(이보다 앞서 기록을 시작한 개인 기록은 남지 않는다)
@@ -87,7 +86,7 @@ type UserPatch = { language?: UserLanguage | null; listening?: UserListening | n
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤(초기화, 테스트가 임시 DB에 바로 쓴 뒤) */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 부른다 */
 function forgetCache() {
   cache.clear();
 }
@@ -132,8 +131,8 @@ function update(userId: string, patch: UserPatch): UserField[] {
 }
 
 /**
- * 그 사람의 문서. 재생 패널과 응답을 그릴 때마다 부르므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
- * 못 읽으면 빈 문서로 기억하고 오류 로그를 남긴다(다음에 바꾸면 다시 읽는다). 열기 전에 부른 것이 아니라 조립 순서가 틀렸으면 예외를 던진다
+ * 사용자의 문서. 재생 패널과 응답을 그릴 때마다 부르므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
+ * 못 읽으면 빈 문서로 기억하고 오류 로그를 남긴다(바꾸면 다시 읽는다). DB_NOT_OPEN은 조립 순서가 틀린 것이라 예외를 그대로 던진다
  */
 function docOf(userId: string): UserDoc {
   const hit = cache.get(userId);
@@ -191,7 +190,7 @@ function listeningUsers(): Map<string, UserListening> {
   return out;
 }
 
-/** 설정이 있는 사람 수(초기화 카드) */
+/** 설정이 있는 사람 수 */
 function userCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM user_settings").pluck().get() as number;
 }

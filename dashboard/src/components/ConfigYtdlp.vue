@@ -1,8 +1,6 @@
 <template>
-  <!-- yt-dlp 카드(업데이트 탭). 운영 설정값 카드와 같은 모양(라벨 + 높이 40px 칸, 카드가 넓으면 2열). 칸은 설치된 버전, 그 오른쪽에 업데이트 버튼, 채널, 버전 고정, 자동 업데이트 순서다.
-       채널, 자동 업데이트는 다른 운영 설정값처럼 저장 바에서 저장한다(저장하면 서버가 새 설정으로 맞춘다).
-       버전 고정, 되돌리기, 업데이트는 누르면 바로 한다(그 조작이 곧 다운로드를 시작한다).
-       다운로드는 서버가 뒤에서 하고 카드는 상태를 다시 읽어 진행을 본다. 결과는 토스트, 다시 시도할 실패는 칸 아래에 남긴다 -->
+  <!-- yt-dlp 카드(업데이트 탭). 채널, 자동 업데이트는 저장 바에서 저장하고, 버전 고정, 되돌리기, 업데이트는 누르면 바로 다운로드를 시작한다.
+       다운로드는 서버가 뒤에서 하고 카드는 상태를 다시 읽어 진행을 본다. 다시 시도할 실패는 칸 아래에 남긴다 -->
   <BaseCard icon="smart_display" :title="T.title">
     <template #actions
       ><BaseButton variant="secondary" size="sm" :href="releasesUrl" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
@@ -18,12 +16,12 @@
             <span v-if="upToDate && !state.pin && !state.busy" class="shrink-0 text-xs text-on-surface-variant">{{ T.latest }}</span>
           </span>
         </div>
-        <!-- 업데이트와 이전 버전(라벨 없는 칸, 오른쪽 정렬, 줄 높이에 맞춘다). 버전을 고정한 상태에서는 레이아웃이 밀리지 않게 버튼만 숨기고 칸은 남긴다(1열이면 빈 줄이라 숨긴다) -->
+        <!-- 업데이트와 이전 버전. 버전을 고정한 상태에서는 레이아웃이 밀리지 않게 버튼만 숨기고 칸은 남긴다(1열이면 빈 줄이라 숨긴다) -->
         <div class="self-end items-center justify-end gap-2 h-10 min-w-0" :class="state.pin ? 'hidden @md/card:flex' : 'flex'">
           <template v-if="!state.pin">
             <BaseButton v-if="newer" :disabled="working" @click="update">{{ T.update(newer) }}</BaseButton>
             <BaseButton v-else variant="secondary" :disabled="checking || working" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
-            <!-- 이전 버전으로 되돌리기만 한다. 이전 버전 삭제는 외부 프로그램 이전 버전 카드에서 -->
+            <!-- 이전 버전으로 되돌리기만 한다(삭제는 외부 프로그램 이전 버전 카드가 맡는다) -->
             <button v-if="state.canRollback && state.previous" type="button" :class="iconButton(40, 'tonal')" :disabled="working" :aria-label="T.rollbackTo(state.previous)" v-tooltip="T.rollbackTo(state.previous)" @click="askingRollback = true"><Icon name="history" /></button>
           </template>
         </div>
@@ -31,7 +29,7 @@
           <span :class="FIELD_LABEL" class="flex items-center gap-1">{{ T.channel }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="state.pin ? T.channelPinned : T.channelHelp" /></span>
           <SingleSelect :model-value="channelDraft" :options="CHANNELS" :disabled="Boolean(state.pin)" @update:model-value="draft.YTDLP_CHANNEL = String($event)" />
         </div>
-        <!-- 버전 고정. 고정한 상태에서도 같은 칸 모양(입력란 자리에 고정한 버전, 버튼은 해제) -->
+        <!-- 버전 고정. 고정한 상태에서도 레이아웃은 같다(입력란 자리에 고정한 버전, 버튼은 해제) -->
         <div class="min-w-0">
           <span :class="FIELD_LABEL" class="flex items-center gap-1">{{ T.pin }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="T.pinHelp" /></span>
           <form class="flex items-center gap-2" @submit.prevent="state.pin ? setPin(null) : setPin(pinDraft.trim())">
@@ -48,7 +46,7 @@
       </div>
 
       <NoticeBox v-if="state.failure && !state.busy" variant="note" tone="error" icon="error">
-        <!-- 실패와 다시 시도하는 때는 줄을 나눈다. 아이콘은 글 첫 줄에, 다시 시도 버튼은 글 전체의 가운데에 맞추고(버튼 높이 32px를 글 20px에 겹친다), 버튼은 오른쪽 끝 -->
+        <!-- 실패와 다시 시도하는 때는 줄을 나눈다 -->
         <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
           ><span class="flex-1 min-w-0 wrap-break-word"
             >{{ T.failed(state.failure.target, ruleLine(state.failure.reason)) }}<span v-if="state.nextAt" class="block">{{ T.retryAt(formatDateTime(state.nextAt)) }}</span></span

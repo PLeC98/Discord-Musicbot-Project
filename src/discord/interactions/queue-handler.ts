@@ -1,7 +1,5 @@
-// /queue 화면의 버튼, 메뉴, 모달: 넘기기, 편집 화면, 곡 고르기, 곡 버튼(지금 재생, 다음에 재생, 위로, 아래로, 삭제), 페이지 이동(ui/queue-view).
-// 모두 누른 때의 대기열로 다시 그린다. 보기 화면은 썸네일을 기다리느라 미룬 뒤 고치고, 편집 화면은 이미지 없이 바로 고친다(붙어 있던 이미지는 뗀다).
-// 같은 메시지를 잇달아 누르면 나중에 누른 것만 화면에 남긴다(보기 화면이 썸네일을 기다리는 사이 다른 것이 고쳤으면 버린다).
-// 곡 버튼의 결과는 /move, /remove처럼 모두에게 알리고, 거절은 본인에게. 화면이 가리키는 곡은 대기열 ID로 다시 찾는다(rules/queue-edit)
+// /queue 화면(ui/queue-view)의 버튼, 메뉴, 모달. 모두 누른 때의 대기열로 다시 그린다.
+// 같은 메시지를 잇달아 누르면 나중에 누른 것만 화면에 남긴다. 화면이 가리키는 곡은 대기열 ID로 다시 찾는다
 
 import { MessageFlags, type ButtonInteraction, type ModalMessageModalSubmitInteraction, type ModalSubmitInteraction, type StringSelectMenuInteraction } from "discord.js";
 import type { BotContext } from "../../app/bot-context.ts";

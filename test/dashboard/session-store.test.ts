@@ -387,7 +387,7 @@ test("세션을 끊는 삭제(로그아웃, 다른 기기 로그아웃, 다시 �
   assert.equal(sync(), 1);
 });
 
-// ── 끊은 세션을 지우지 못하면 다음 기동 시 로그인 세션을 모두 지운다 ──
+// ── 끊은 세션을 삭제하지 못하면 다음 기동 시 로그인 세션을 모두 삭제한다 ──
 
 const markerOf = (name: string) => `${fs.realpathSync.native(path.join(tmpDir, name))}-intact`;
 // 이 시점 이후에 찍힌 warn, error 로그

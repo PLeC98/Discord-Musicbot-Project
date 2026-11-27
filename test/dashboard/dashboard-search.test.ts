@@ -1,5 +1,5 @@
-// src/dashboard/routes/player.ts의 곡 추가 칸 검색(GET /player/search): 문(플레이어, 동일 음성 채널 규칙), 검색어 검사, 결과 모양, "대기열" 배지, 실패 코드.
-// 실 라우터 + 가짜 서버, 플레이어. 검색은 app.locals.findSongs로 가짜를 넘긴다
+// src/dashboard/routes/player.ts의 곡 추가 입력란 검색(GET /player/search): 문(플레이어, 동일 음성 채널 규칙), 검색어 검사, 결과 형식, "대기열" 배지, 실패 코드.
+// 실 라우터와 가짜 서버, 플레이어. 검색은 app.locals.findSongs로 가짜를 넘긴다
 
 process.env.OWNER_ID = "owner";
 

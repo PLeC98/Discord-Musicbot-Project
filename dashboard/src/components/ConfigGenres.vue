@@ -1,11 +1,10 @@
 <!--
   자동재생 장르 편집기 (운영자 패널).
 
-  설정은 settings.db의 "genres" 문서다. 저장 번호로 두 탭이 서로 덮지 않게 한다(composables/config-file).
+  설정은 settings.db의 "genres" 문서다. 저장 번호로 두 탭이 서로 덮지 않게 한다.
 -->
 <template>
-  <!-- 목록(첫 항목 "전역 설정", 그 아래 장르들), 선택한 것의 편집(M3 목록, 상세). 넓으면(52rem 이상) 2열, 좁으면 1열로 하나씩:
-       목록에서 누르면 편집이 목록 위치를 넘겨받고, 방문 기록이 하나 쌓여 OS, 브라우저의 뒤로가기가 목록으로 돌아온다.
+  <!-- 목록(첫 항목 "전역 설정", 그 아래 장르들)과 선택한 것의 편집. 좁으면 1열로 하나씩 보이고 방문 기록이 쌓여 뒤로 가기를 누르면 목록으로 돌아온다.
        선택한 것은 주소(?genre=이름, 이름이 비었거나 겹치면 @순번, 전역 설정은 @defaults)에 둬 새로고침, 저장 뒤에도 다시 찾는다 -->
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
@@ -25,7 +24,7 @@
           <input ref="fileEl" type="file" accept=".json,application/json" multiple class="hidden" @change="importPicked" />
         </template>
         <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
-        <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패. 항목마다의 문제는 그 항목의 오류 아이콘과 편집 영역 맨 위에 -->
+        <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패 -->
         <NoticeBox v-if="listProblems.length" variant="note" tone="error" icon="error" class="mt-0! mb-3">{{ listProblems.join("\n") }}</NoticeBox>
         <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0! mb-3">{{ loadError }}</NoticeBox>
         <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
@@ -43,7 +42,6 @@
             <EmojiGlyph v-if="row.emoji" :char="row.emoji" :size="24" class="shrink-0" />
             <Icon v-else name="music_note" :size="24" class="shrink-0" :class="!isOn(i) && 'text-on-surface-variant'" />
             <span class="min-w-0 flex-1 truncate" :class="!shownName(row) && !isOn(i) && 'text-on-surface-variant'">{{ shownName(row) || T.noName }}</span>
-            <!-- 오른쪽 끝: 문제(오류) 또는 경고(쓰이지 않는 출처 등), 출처 수, 열린다는 꺾쇠. 아이콘에 올리면 이유 -->
             <Icon v-if="rowProblem(row)" name="error" :size="20" fill class="shrink-0" :class="!isOn(i) && 'text-error'" v-tooltip="rowProblem(row)" />
             <Icon v-else-if="rowWarning(row)" name="warning" :size="20" fill class="shrink-0" :class="!isOn(i) && 'text-(--warn-ink)'" v-tooltip="rowWarning(row)" />
             <span class="shrink-0 text-xs nums" :class="!isOn(i) && 'text-on-surface-variant'">{{ T.sourceCount(row.sources.length) }}</span>
@@ -90,7 +88,7 @@
               <SourceEditor :key="selected.key" v-model="selected.sources" :types="sourceTypes" :types-state="sourceTypesState" :types-error="sourceTypesError" :suggest="suggestFor" :genre-index="selectedIndex" />
             </section>
 
-            <!-- 전역 설정 오버라이드: 채운 입력란만 이 장르에서 전역 값을 대신한다. 비우면 전역 값(utils/genre-rows). 제외 키워드는 키워드 출처마다 둔다(SourceEditor) -->
+            <!-- 전역 설정 오버라이드: 채운 입력란만 이 장르에서 전역 값을 대신한다(비우면 전역 값). 제외 키워드는 키워드 출처마다 둔다 -->
             <section class="flex flex-col gap-2 pt-3 border-t border-outline-variant/40">
               <h3 class="text-sm font-semibold text-on-surface">{{ T.overrides }}</h3>
               <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
@@ -163,7 +161,7 @@ const sourceTypesError = ref("");
 const payload = computed(() => ({ defaults: draft.value.defaults, genres: toMap(rows.value) }));
 
 function apply(data: Record<string, unknown>) {
-  // 파일에 필드가 없을 때의 값은 봇이 그때 쓰는 값(schema/genres의 GENRE_DEFAULTS). 다른 값을 채워 두면 손대지 않고 저장해도 동작이 바뀐다
+  // 파일에 필드가 없을 때의 값은 봇이 그때 쓰는 값(GENRE_DEFAULTS)이다. 다른 값을 채워 두면 손대지 않고 저장해도 동작이 바뀐다
   const defaults: Defaults = { ...GENRE_DEFAULTS, blockedKeywords: [], ...((data.defaults as Partial<Defaults> | undefined) || {}) };
   // 제외 키워드는 제목을 소문자로 바꿔 비교하므로, 입력되는 값도 소문자로 둔다. 대문자로 입력해 두면 아무것도 필터링하지 못한다
   defaults.blockedKeywords = [...new Set((defaults.blockedKeywords || []).map((k) => String(k).trim().toLowerCase()))];
@@ -176,7 +174,6 @@ const { loaded, dirty, saving, loadError, serverProblems, fetch, save, revert, l
 
 // 저장할 때 서버가 보는 검사 그대로(schema/genres). 저장 버튼을 누르기 전에 알려 준다
 const problems = computed(() => (loaded.value ? [...genreProblems(payload.value).map(ruleLine), ...serverProblems.value] : []));
-// 운영자 패널의 저장 바에 올린다(검사에 걸린 값이 있으면 저장 바가 저장을 막는다)
 useSaveTarget({ tab: "autoplay", dirty, saving, blocked: computed(() => problems.value.length > 0), save: () => save(), revert });
 
 // ── 순서 바꾸기. 접어 둔 기억도 그 장르를 따라간다 ─────────────────────────
@@ -185,7 +182,7 @@ const { startDrag } = useDragReorder(rows, reorderGenres);
 // 자동완성 후보. 브라우저가 외부 서비스에 바로 요청하지 않고 서버를 거친다(GET /api/admin/source-suggest)
 const suggestFor = async (type: string, field: string, term: string) => (await axios.get<Suggestions>("/api/admin/source-suggest", { params: { type, field, q: term } })).data.items || [];
 
-// ── 목록, 상세(composables/list-detail). 주소는 ?genre= ─────────────────────────
+// 목록, 상세. 주소는 ?genre=
 const paneEl = ref<HTMLElement | null>(null);
 const { listCardClass, paneClass, selectedIndex, selected, showGlobal, showList, isOn, globalOn, select, openGlobal, afterRemove } = useListDetail({ param: "genre", rows, paneEl });
 const listEl = ref<HTMLElement | null>(null);
@@ -233,7 +230,7 @@ function addRow() {
   select(rows.value.length - 1);
 }
 
-// ── 장르 하나 내보내기, 불러오기(utils/genre-file). 브라우저 안에서만 한다(서버는 저장할 때 평소처럼 검사한다) ──
+// 장르 하나 내보내기, 불러오기. 브라우저 안에서만 하고 검사는 저장할 때 서버가 평소처럼 한다
 const fileEl = ref<HTMLInputElement | null>(null);
 
 function exportRow(row: GenreRow) {
@@ -247,7 +244,7 @@ function exportRow(row: GenreRow) {
 async function importPicked(event: Event) {
   const input = event.target as HTMLInputElement;
   const files = [...(input.files ?? [])];
-  input.value = ""; // 같은 파일을 다시 선택해도 change가 오게
+  input.value = ""; // 같은 파일을 다시 선택해도 change가 오게 한다
   const parsed = await Promise.all(files.map(async (file) => ({ file, got: parseGenreFile(await file.text()) })));
   const bad = parsed.filter((one) => !one.got).map((one) => one.file.name);
   const good = parsed.flatMap((one) => (one.got ? [one.got] : []));

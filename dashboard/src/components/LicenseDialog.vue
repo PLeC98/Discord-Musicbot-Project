@@ -1,7 +1,6 @@
 <template>
-  <!-- 라이선스(M3 대화상자, 설정 대화상자와 같은 모양): 이 봇(AGPL, 소스 코드 링크), 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/).
-       이 봇의 소스는 로그인 화면과 같은 기준: 운영자가 고친 소스(SOURCE_REPO_URL)가 원본 프로젝트와 다르면 둘 다, 같으면 하나. 주소를 못 불러오면 링크 없이 알린다.
-       행을 누르면 그 저장소, 웹사이트를 새 창으로 연다 -->
+  <!-- 라이선스: 이 봇(AGPL, 소스 코드 링크), 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/).
+       이 봇의 소스는 운영자가 고친 소스(SOURCE_REPO_URL)가 원본 프로젝트와 다르면 둘 다, 같으면 하나다. 주소를 못 불러오면 링크 없이 알린다 -->
   <BaseDialog :open="open" width="md" scroll aria-labelledby="license-title" @close="close">
     <div class="flex items-center gap-3 mb-4">
       <span class="size-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="license" :size="20" /></span>

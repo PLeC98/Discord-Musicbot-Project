@@ -46,7 +46,7 @@ function cellText(row: ListeningRow, column: string): string {
 
 type NewLink = { id: number; kind: "artist" | "song"; a: string; b: string; artists: string };
 type Changes = {
-  /** 곡 정보 칸 고치기: 대상 → 고친 칸, 읽을 때의 수정 번호 */
+  /** 곡 정보 필드 고치기: 대상 → 고친 필드, 읽을 때의 수정 번호 */
   sets: Map<string, { fields: ListeningFields; expect: number | null }>;
   /** 후보 확인: 대상 → 화면에 보인 가수와 곡 제목, 읽을 때의 수정 번호 */
   confirms: Map<string, { artists: string[]; title: string; expect: number | null }>;
@@ -73,7 +73,7 @@ function kindOf(value: string): EditableKind | null {
   return found ?? null;
 }
 
-/** 셀 하나에 넣은 값을 고친 칸으로 바꾼다. 종류를 읽지 못하면 null */
+/** 셀 하나에 넣은 값을 고친 필드로 바꾼다. 종류를 읽지 못하면 null */
 function fieldsOf(column: EditableColumn, value: string): ListeningFields | null {
   if (column === "kind") {
     const kind = kindOf(value);
@@ -83,7 +83,7 @@ function fieldsOf(column: EditableColumn, value: string): ListeningFields | null
   return { [column]: value.trim() || null };
 }
 
-/** 고친 칸이 보일 글. 그 칸을 고치지 않았으면 null */
+/** 고친 필드가 보일 글. 그 열을 고치지 않았으면 null */
 function changedField(fields: ListeningFields | undefined, column: string): string | null {
   if (!fields || !(column in fields)) return null;
   const value = (fields as Record<string, unknown>)[column];

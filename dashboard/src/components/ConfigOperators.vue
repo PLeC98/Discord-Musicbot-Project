@@ -1,15 +1,14 @@
 <template>
-  <!-- 설정 탭: 봇 운영자. 현재 운영자와 그 출처(앱 정보, OWNER_ID)를 보여 주고, 팀 앱이면 운영자로 볼 팀원의 범위를 고른다(팀 소유자만). 고른 범위는 저장 바로 저장한다 -->
+  <!-- 봇 운영자. 현재 운영자와 그 출처(앱 정보, OWNER_ID)를 보이고, 팀 앱이면 운영자로 볼 팀원의 범위를 고른다(팀 소유자만) -->
   <BaseCard :icon="TG.icon" :title="TG.title">
     <template v-if="view?.teamId" #actions
       ><BaseButton variant="secondary" size="sm" :href="teamPage(view.teamId)" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.teamInfo }}</BaseButton></template
     >
     <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
-    <!-- 넓으면 현재 운영자와 범위를 한 줄에(범위가 없으면 운영자가 줄을 다 쓴다) -->
     <div v-if="view" class="grid grid-cols-1 gap-3 @md/card:grid-cols-2">
       <div class="min-w-0" :class="view.kind !== 'team' && '@md/card:col-span-2'">
         <span :class="FIELD_LABEL">{{ T.current }}</span>
-        <!-- 비활성 드롭다운과 같은 면(면 불투명도 38%, 한 줄이면 높이 40px, 내용이 많으면 늘어난다). 글자는 흐리게 하지 않는다 -->
+        <!-- 비활성 드롭다운과 같은 면. 글자는 흐리게 하지 않는다 -->
         <p class="min-h-10 rounded-(--r-inner) border border-transparent bg-surface-container-highest/38 px-4 py-2.5 text-sm leading-5 break-words text-on-surface">{{ view.operators.map((one) => one.name).join(", ") || "-" }}</p>
         <p v-if="view.source === 'override'" class="mt-1 text-xs text-on-surface-variant">{{ T.fromOverride }}</p>
         <p v-if="view.stale" class="mt-1 text-xs text-(--warn-ink)">{{ T.stale }}</p>

@@ -24,7 +24,7 @@ function firstDay(period: AiUsagePeriod, today: string, earliest: string | null)
   return period ? addDays(today, -(period - 1)) : (earliest ?? today);
 }
 
-/** 그룹 하나의 합. 응답 시간은 성공한 것만(p95는 올림 자리) */
+/** 그룹 하나의 합. 응답 시간은 성공한 것만 센다(p95는 순위를 올림한다) */
 function bucketOf(rows: readonly UsageRow[]): AiUsageBucket {
   const took = rows
     .filter((one) => one.ok)
@@ -45,7 +45,7 @@ function bucketOf(rows: readonly UsageRow[]): AiUsageBucket {
   };
 }
 
-/** 키로 묶어 요청이 많은 순서로. 키가 undefined인 행은 뺀다 */
+/** 키로 묶어 요청이 많은 순서로 돌려준다. 키가 undefined인 행은 뺀다 */
 function groupBy<K>(rows: readonly UsageRow[], keyOf: (one: UsageRow) => K | undefined): Array<[K, UsageRow[]]> {
   const out = new Map<K, UsageRow[]>();
   for (const one of rows) {

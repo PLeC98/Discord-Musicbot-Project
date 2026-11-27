@@ -531,7 +531,7 @@ const checkPoller = createPoller(
     const gen = grid.gens.id;
     const { data } = await axios.get<TrackCacheRevision>(`${API}/revision`, { signal });
     await refreshChecks(data.checkRevision, gen, signal);
-    // 응답을 기다리는 동안 다시 읽었으면 이 응답은 버리고 다시 조회한다(stale 목록으로 현재의 확인 중 표시를 덮어쓰지 않기 위해서다. 폴링을 멈추면 확인 중 표시가 그대로 남는다)
+    // 응답을 기다리는 동안 다시 읽었으면 이 응답(옛 목록)은 버리고 다시 조회한다. 멈추면 확인 중 표시가 그대로 남는다
     if (!grid.gens.isCurrent(gen)) return true;
     checking.value = data.checking;
     return data.checking.length > 0;
@@ -542,7 +542,7 @@ onUnmounted(() => checkPoller.stop());
 
 // ── 변경 번호(운영자 패널이 주기적으로 부른다) ──
 
-/** 봇이 이 테이블들을 바꿨는지 번호만 본다. 바뀌었으면 "새 변경 사항 불러오기" 버튼(선택해 둔 것, 바꾼 것을 지키려고 저절로 다시 읽지 않는다). 확인 결과는 셀만 갱신한다 */
+/** 봇이 이 테이블들을 바꿨는지 번호만 본다. 선택해 둔 것, 바꾼 것을 지키려고 저절로 다시 읽지 않고 불러오기 버튼을 보인다 */
 async function checkChanged() {
   if (!grid.loadedRevision.value) return;
   const gen = grid.gens.id;

@@ -1,4 +1,4 @@
-// 캐시 DB 격자의 표시 규칙: 셀 값을 그리는 글, 바뀐 것(쓰기 전), 바뀐 것에서 조작 목록. 컴포넌트 components/CacheDb.vue가 쓴다
+// 캐시 DB 격자의 표시 규칙: 셀 값의 글, 쓰기 전의 바뀐 것, 바뀐 것에서 만드는 조작 목록
 
 import type { TrackCacheOp, TrackCacheRow, TrackCacheTable, TrackFileRow, TrackRequestRow, TrackAgeRow } from "../../../src/dashboard/contract/track-cache.ts";
 import { formatBytes, formatDuration } from "../../../src/ui/format.ts";
@@ -32,7 +32,6 @@ function requestCellText(r: TrackRequestRow, column: string): string | null {
   return null;
 }
 
-// 수로 된 열의 글(크기, 길이, 수)
 const NUMBER_TEXT: Record<string, (value: number) => string> = { size: formatBytes, duration: (value) => formatDuration(value, "--:--"), plays: String, requests: String };
 
 /** 셀 값의 글(그리는 것). 원시 값은 rawText */

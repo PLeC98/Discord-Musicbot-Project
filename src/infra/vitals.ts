@@ -1,6 +1,6 @@
 // 봇 프로세스와 시스템의 측정값: CPU 사용률, 이벤트 루프 지연, heap 한도.
 // 3초마다 CPU를 재고(지난 3초), 15초마다 한 구간을 닫는다(그 15초의 CPU 평균, 루프 지연 p99, 최대). 구간을 닫을 때 onWindow로 알린다.
-// 사용률은 쓴 CPU 시간의 차이로 잰다(운영체제와 상관없다. loadavg는 Windows에서 늘 0이다). 모든 코어를 합쳐 100
+// 사용률은 쓴 CPU 시간의 차이로 잰다(운영체제와 상관없다. loadavg는 Windows에서 늘 0이다). 모든 코어를 합쳐 100%다
 
 import os from "node:os";
 import v8 from "node:v8";

@@ -1,5 +1,5 @@
 // 사용자가 든 서버(로그인 때 받은 토큰으로 디스코드의 /users/@me/guilds). 초대 화면(관리하는 서버)과,
-// 서버 목록, SSE 연결, 봇 상태 탭의 "참가한 서버" 필터링, 표시가 쓴다. 보고 조작하는 권한 판정은 guild-access의 memberOf가 한다(이 목록은 낡을 수 있다)
+// 서버 목록, SSE 연결, 봇 상태 탭이 쓴다. 이 목록은 낡을 수 있어 보고 조작하는 권한 판정에는 쓰지 않는다
 
 import type { Request } from "express";
 import logger from "../infra/log/logger.ts";
@@ -81,7 +81,7 @@ function keptList(hit: Kept | undefined, now: number, fresh: boolean) {
 
 /**
  * 사용자의 서버 전부. key는 세션 ID(캐시 항목의 키), fresh면 KEEP_MS 안이어도 다시 받는다(FRESH_GAP_MS 안이면 캐시된 것).
- * stale이면 KEEP_MS를 넘은 목록도 바로 주고 새로 받기는 뒤에서 한다(3초마다 갱신하는 표시가 디스코드를 기다리지 않게).
+ * stale이면 KEEP_MS를 넘은 목록도 바로 주고 새로 받기는 뒤에서 한다(자주 갱신하는 표시가 디스코드를 기다리지 않게).
  * 디스코드가 거절하면 상태와 본문을 실은 오류를 던진다(discord-api). 401을 받은 세션은 다시 로그인할 때까지 조회하지 않고 401 예외를 던진다
  */
 async function userGuilds(key: string, token: string, options: ListOptions = {}): Promise<UserGuild[]> {

@@ -23,7 +23,7 @@ type Found = { id: string; audioUrl?: string; url?: string; title: string; artis
 let ytResults: Found[] = [];
 let ytCalls: string[] = [];
 const ledger = new Map<string, { audioUrl: string; durationSec?: number }>();
-// 소스는 검색어가 있는 keyword만 흉내 낸다: ytResults를 검색 결과 후보로
+// 소스는 검색어가 있는 keyword만 흉내 내고 ytResults를 검색 결과 후보로 준다
 const deps: route.Deps = {
   search: async (query) => {
     ytCalls.push(query);

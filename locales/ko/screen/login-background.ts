@@ -29,7 +29,7 @@ const card = {
   stageOf,
   queued: "인코딩 대기 중이에요.",
   resumed: "중단된 인코딩을 이어서 하고 있어요.",
-  /** 편집을 마치기 전(다운로드, 프리뷰, 스프라이트, 편집 대기), 편집을 적용한 뒤(인코딩, 대기) */
+  /** 취소 버튼. 편집을 마치기 전은 cancelEdit, 편집을 적용한 뒤(인코딩, 대기)는 cancelEncode */
   cancelEdit: "편집 취소",
   cancelEditTip: "올린 배경을 버려요.",
   cancelEncode: "인코딩 취소",

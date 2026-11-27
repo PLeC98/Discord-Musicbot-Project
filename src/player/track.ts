@@ -32,9 +32,9 @@ type TrackInfo = {
   requestKey: string;
   audioUrl?: string;
   audioFoundBy?: AudioFoundBy;
-  /** 추가할 때의 답. 틀 때의 답은 CurrentPlayback에 있다(플레이어의 isLive가 둘을 선택한다) */
+  /** 추가할 때의 결과. 틀 때의 결과는 CurrentPlayback에 있다(플레이어의 isLive가 둘을 선택한다) */
   isLive?: boolean;
-  /** 추가할 때의 답 */
+  /** 추가할 때의 결과 */
   liveStatus?: string | null;
   /** 출처가 준 것 중 곡 정보로 쓰지 않고 청취 기록에만 남기는 것(재생의 extra.request). 스포티파이의 발매일, 자동재생 후보의 가수와 확신도 같은 것 */
   requestMeta?: RequestMeta;

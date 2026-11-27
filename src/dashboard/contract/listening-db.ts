@@ -7,7 +7,7 @@ import { LISTENING_TABLES, LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_
 /** 한 번에 읽는 행 수, 한 번에 쓰는 조작 수의 상한 */
 const LISTENING_PAGE_MAX = 200;
 const LISTENING_OPS_MAX = 200;
-/** 사람이 고치는 칸의 글자 수 상한과 가수 수 상한 */
+/** 사람이 고치는 필드의 글자 수 상한과 가수 수 상한 */
 const LISTENING_TEXT_MAX = 300;
 const LISTENING_ARTISTS_MAX = 20;
 
@@ -46,12 +46,12 @@ function listeningSearch(query: ListeningQuery): URLSearchParams {
 
 // ── 쓰기(POST /api/admin/listening-db) ──
 
-/** 고칠 칸. 빠진 칸은 그대로, title, work의 null은 비우기 */
+/** 고칠 필드. 빠진 필드는 그대로, title, work의 null은 비우기 */
 type ListeningFields = { kind?: EditableKind; artists?: string[]; title?: string | null; work?: string | null };
 
 /**
  * 조작 하나. expect는 화면이 본 그 항목의 수정 번호(곡 정보 행의 edited). 그사이 다른 수정이 걸렸으면 "changed"로 막힌다.
- * set: 항목의 칸 고치기, confirm: 후보를 맞다고 확인(본 가수와 곡 제목), link: 두 이름을 같은 가수(artist)나 같은 곡(song, 가수 목록과 두 곡 제목)으로 잇기,
+ * set: 항목의 필드 고치기, confirm: 후보를 맞다고 확인(본 가수와 곡 제목), link: 두 이름을 같은 가수(artist)나 같은 곡(song, 가수 목록과 두 곡 제목)으로 잇기,
  * cut: 자동 짝 끊기(이름 짝 행의 두 키), undo: 수정 되돌리기
  */
 type ListeningOp = { op: "set"; target: string; fields: ListeningFields; expect: number | null } | { op: "confirm"; target: string; artists: string[]; title: string; expect: number | null } | { op: "link"; kind: "artist"; a: string; b: string } | { op: "link"; kind: "song"; artists: string[]; a: string; b: string } | { op: "cut"; kind: "artist" | "song"; aKey: string; bKey: string } | { op: "undo"; id: number };

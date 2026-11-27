@@ -26,7 +26,7 @@ const SA_JSON = JSON.stringify(ACCOUNT);
 const calls: Array<{ url: string; init?: RequestInit; body: string }> = [];
 // 가짜 응답은 여기서 읽는 필드(ok, status, text)만 준다
 type FakeReply = { ok: boolean; status: number; text: () => Promise<string> };
-// 토큰 요청을 받는 가짜. answers로 답을 정하고 accessToken에 넘긴다
+// 토큰 요청을 받는 가짜. answers로 응답을 정하고 accessToken에 넘긴다
 let net: typeof fetch = () => Promise.reject(new Error("테스트가 답을 정하지 않았다"));
 function answers(reply: object | (() => FakeReply)) {
   net = fake<typeof fetch>(async (url: string, init?: RequestInit) => {
@@ -119,7 +119,7 @@ test("어떤 오류에도 private_key가 나오지 않는다", async () => {
     );
   }
 
-  // 저쪽이 401로 거절한 경우의 오류까지
+  // 저쪽이 401로 거절한 경우의 오류도 본다
   answers(() => ({ ok: false, status: 401, text: async () => "invalid_grant" }));
   await assert.rejects(
     () => auth.accessToken(SA_JSON, { fetch: net }),

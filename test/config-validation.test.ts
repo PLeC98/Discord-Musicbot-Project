@@ -20,14 +20,13 @@ const ROOT = path.join(import.meta.dirname, "..");
 // 형식이 맞는 암호화 키(32바이트)
 const KEY = Buffer.alloc(32, 7).toString("base64");
 
-/** 주어진 환경 변수(env)와 운영 설정값(tunables, settings.db의 문서)으로 설정을 계산한다 */
-
 // 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 그린다
 const loadConfig = (...args: Parameters<typeof loadRaw>) => {
   const loaded = loadRaw(...args);
   return { ...loaded, problems: loaded.problems.map(asText), warnings: loaded.warnings.map(asText) };
 };
 
+/** 주어진 환경 변수(env)와 운영 설정값(tunables, settings.db의 문서)으로 설정을 계산한다 */
 function load(env: Record<string, string>, opts?: Parameters<typeof loadConfig>[1]) {
   const { config: c, problems, warnings, tuneProblems } = loadConfig({ DISCORD_TOKEN: "t", CLIENT_SECRET: "s", SECRETS_KEY: KEY, ...env }, opts);
   return { problems, warnings, tuneProblems: tuneProblems.map(logRuleLine), cfg: { port: c.dashboard.port, apiMax: c.dashboard.rateLimit.apiMax, website: c.bot.website, queueMax: c.bot.maxQueueSize } };

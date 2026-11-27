@@ -24,7 +24,7 @@ type Artist = { id?: number; name?: string; artistType?: string; names?: Array<{
 
 const VOCA_PAGE = 50;
 
-// 곡 검색은 오래 기다린다. 가수를 걸면 저쪽이 느리고 30초에서 끊으므로(500) 그보다 조금 길게 잡아 저쪽 답을 받는다.
+// 곡 검색은 오래 기다린다. 가수를 걸면 VocaDB가 느리고 30초에서 끊으므로(500) 그보다 조금 길게 잡아 VocaDB 응답을 받는다.
 // 다음 곡은 곡이 도는 동안 미리 선택하고 풀이 한 시간 가므로 기다려도 티가 안 난다.
 const VOCA_TIMEOUT_MS = 35_000;
 

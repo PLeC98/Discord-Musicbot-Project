@@ -320,10 +320,9 @@ const preview = {
 
 // 목록 행 이름
 const items = { model: "모델", prompt: "프롬프트", advanced: "고급 설정", log: "리퀘스트 로그", usage: "사용량 통계" };
-/** 프로바이더를 선택하지 않은 값 */
 /** 프로바이더 이름 중 그 언어의 이름을 따로 두는 것(나머지는 상표 이름 그대로) */
 const providerNames: Partial<Record<string, string>> = { off: "사용하지 않음", vertex: "Vertex AI (Gemini 네이티브)", custom: "OpenAI 호환 (직접 입력)" };
-/** 프로바이더 묶음 이름 */
+/** 프로바이더 그룹 이름 */
 const providerGroups: Record<ProviderGroup, string> = { local: "로컬", cloud: "클라우드", gateway: "게이트웨이", direct: "직접" };
 const providerOff = "사용하지 않음";
 /** 버텍스 주소를 보일 때 아직 모르는 칸 */
@@ -350,7 +349,7 @@ const savedNote = "다음 자동재생부터 반영돼요";
 const boxes = { headers: "요청 헤더", body: "요청 본문", response: "응답", empty: "(비어 있음)" };
 const verdicts = { pass: "통과", notSong: "곡 아님", wrongGenre: "장르 다름" };
 const hiddenCount = (count: number) => `, ${count}개 숨김`;
-/** 프로바이더에 묻지 못해 받아 둔 목록으로 채웠다 */
+/** 프로바이더에 조회하지 못해 미리 저장된 목록으로 채웠다 */
 const presetModels = (count: number) => `미리 저장된 목록의 모델 ${count}개를 표시해요`;
 const failed = {
   tokens: "토큰을 세지 못했어요.",

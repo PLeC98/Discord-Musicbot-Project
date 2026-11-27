@@ -14,7 +14,7 @@ const BUILT_IN = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "Re
 // 메시지가 둘째 인자인 것(첫째는 오류 목록)
 const MESSAGE_AT: Readonly<Record<string, number>> = { AggregateError: 1 };
 
-/** 글자 그대로 둬도 되는 자리("파일: 메시지 원문" → 까닭). 비어 있는 것이 목표다 */
+/** 글자 그대로 둬도 되는 자리("파일: 메시지 원문" → 이유). 비어 있는 것이 목표다 */
 const ALLOWED: Readonly<Record<string, string>> = {};
 
 function walk(dir: string): string[] {

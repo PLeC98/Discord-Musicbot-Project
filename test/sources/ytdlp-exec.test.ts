@@ -1,5 +1,5 @@
 // src/sources/ytdlp-exec.ts: 플래그를 인자로 바꾸고 yt-dlp를 띄운다. 인자는 dargs 7의 규칙을 따른다(기대값은 경우마다 dargs로 뽑은 값).
-// 띄우기는 yt-dlp 대신 Node를 띄워 본다: 출력 다듬기, 오류 모양, 띄운 때의 필드, 버전 폴더 사용권
+// 띄우기는 yt-dlp 대신 Node를 띄워 본다: 출력 다듬기, 오류 형식, 띄운 때의 필드, 버전 폴더 사용권
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";

@@ -1,8 +1,8 @@
-// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 locales/<언어>/rules/가 그린다(봇의 로그와 터미널은 로그 언어, 화면은 보는 사람의 언어).
-// 감싸는 문제(운영 설정값의 이름과 값, 불러오기 항목)는 이유를 cause에 담는다. 화면도 부르는 Node 없는 모듈
+// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 언어 모듈(locales/<언어>/rules/)이 그린다.
+// 화면도 부르므로 Node 없는 모듈이다
 
 const RULE_CODES = [
-  // 감싸는 문제. tune-value: 운영 설정값의 이름(key)과 넣은 값(value), archive-item: 불러오기 항목(item)
+  // 이유를 cause로 감싸는 문제. tune-value: 운영 설정값의 이름(key)과 넣은 값(value), archive-item: 불러오기 항목(item)
   "tune-value",
   "archive-item",
   // 운영 설정값 저장 검사(store/tunables)
@@ -307,13 +307,13 @@ const isRuleCode = (value: unknown): value is RuleCode => typeof value === "stri
 /** 데이터 글을 그대로 싣는다(번역하지 않는다) */
 const plain = (text: string): RuleProblem => rule("plain", { text });
 
-/** 운영 설정값 하나의 문제: 이름과 넣은 값, 이유 */
+/** 운영 설정값 하나의 문제. reason을 cause로 감싼다 */
 const tuneProblem = (key: string, value: string, reason: RuleProblem): RuleProblem => rule("tune-value", { key, value }, reason);
 
 /** 운영 설정값 문제의 이름. 다른 문제면 null */
 const tuneKeyOf = (problem: RuleProblem): string | null => (problem.code === "tune-value" || problem.code === "tune-unknown-key" || problem.code === "tune-not-text" ? String(problem.params?.key ?? "") : null);
 
-/** 문제 하나를 그 언어의 문장으로. causeLine: 이유를 그리는 함수(화면은 이름 대신 라벨을 붙여 그린다) */
+/** 문제 하나를 그 언어의 문장으로 그린다. causeLine: 이유를 그리는 함수 */
 function ruleLine(sentences: RuleSentences, problem: RuleProblem, causeLine: (cause: RuleProblem) => string = (cause) => ruleLine(sentences, cause)): string {
   return sentences[problem.code](problem.params ?? {}, problem.cause ? causeLine(problem.cause) : "");
 }

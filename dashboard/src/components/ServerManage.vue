@@ -1,5 +1,5 @@
 <template>
-  <!-- 서버 관리 탭. 넓으면 2열(왼쪽 전체 공지, 오른쪽 참가 서버), 좁으면 위아래. 서버 목록은 탭이 3초마다 다시 읽어 넘겨준다 -->
+  <!-- 서버 관리 탭. 서버 목록은 탭이 3초마다 다시 읽어 넘겨준다 -->
   <div class="grid grid-cols-1 @4xl/content:grid-cols-2 items-start gap-(--gap-in)">
     <!-- 카드 안 간격: 블록 사이 12px, 입력란 → 글자 수 4px, 라벨 → 미리보기 8px -->
     <BaseCard icon="campaign" :title="T.announce.title">
@@ -32,7 +32,7 @@
             <span class="nums" :class="tooLong ? 'text-error' : 'text-on-surface-variant'">{{ formatNumber(length) }} / {{ formatNumber(ANNOUNCE_MAX) }}</span>
           </div>
         </div>
-        <!-- 미리보기: 봇이 보낼 디스코드 임베드(왼쪽 색 띠, 이모지 제목, 본문, 푸터)를 앱의 면 위에, 글꼴은 디스코드 순서(font-discord). 무슨 종류로 나가는지 보내기 전에 보이게 -->
+        <!-- 미리보기: 봇이 보낼 디스코드 임베드. 무슨 종류로 나가는지 보내기 전에 보이게 한다 -->
         <div class="flex flex-col gap-2">
           <p class="text-xs text-on-surface-variant">{{ T.announce.preview }}</p>
           <div class="flex rounded-(--r-inner) bg-surface-container-highest overflow-hidden font-discord">
@@ -60,7 +60,7 @@
         <p class="text-sm text-on-surface-variant">{{ T.guilds.desc }}</p>
         <div class="flex flex-wrap items-center gap-2">
           <SearchInput v-model="term" :placeholder="T.guilds.search(list.total)" :input-class="[SEARCH_FIELD, 'w-full']" class="flex-1 min-w-40" />
-          <!-- 정렬, 필터: 드롭다운 하나에(닫혀 있으면 선택한 것을 줄여 보인다). 선택할 때마다 닫지 않는다(여럿 바꿀 수 있게) -->
+          <!-- 정렬, 필터: 드롭다운 하나에 둔다. 선택할 때마다 닫지 않는다(여럿 바꿀 수 있게) -->
           <SelectPanel v-model:open="viewOpen" :summary="viewSummary" :muted="false" :count="0" :searchable="false" :empty="false" :rows="7" class="w-52 shrink-0">
             <p :class="SELECT_GROUP">{{ T.guilds.sort }}</p>
             <button v-for="o in SORTS" :key="o.value" type="button" role="menuitemradio" :aria-checked="query.sort === o.value" :class="[SELECT_ROW, query.sort === o.value && SELECT_ROW_ON]" @click="setList({ sort: o.value })">{{ o.label }}</button>
@@ -152,13 +152,13 @@ const emit = defineEmits<{ changed: [] }>();
 const FIELD = "block w-full bg-surface-container-highest border border-transparent rounded-(--r-inner) text-on-surface text-sm font-[inherit] pl-4 pr-12 py-3 resize-y outline-none transition-[border-color] effects-fast focus:border-primary placeholder:text-on-surface-variant";
 
 // ── 전체 공지 ──
-// 종류는 서버의 것(contract/admin의 ANNOUNCE_KINDS)
+// 종류는 서버의 ANNOUNCE_KINDS를 따른다
 const KIND_LABEL: Record<AnnounceKind, string> = T.announce.kinds;
-// 종류 버튼, 미리보기의 아이콘: 보낼 임베드의 아이콘과 같은 기호(ui/icons)
+// 종류 버튼, 미리보기의 아이콘: 보낼 임베드의 아이콘과 같은 기호
 const KIND_ICON: Record<AnnounceKind, IconName> = { maintenance: ICONS[ANNOUNCE_STYLE.maintenance.icon].glyph, update: ICONS[ANNOUNCE_STYLE.update.icon].glyph, alert: ICONS[ANNOUNCE_STYLE.alert.icon].glyph, info: ICONS[ANNOUNCE_STYLE.info.icon].glyph };
 const KINDS = (Object.entries(KIND_LABEL) as Array<[AnnounceKind, string]>).map(([value, label]) => ({ value, label, icon: KIND_ICON[value] }));
 const kind = ref<AnnounceKind>("maintenance");
-// 저장 값(보낼 글)은 앱 이모지가 토큰(<:이름:id>), 입력란에는 그 문자로 보인다(composables/app-emojis). 서식 도구, 이모지 넣기의 위치는 보이는 글 기준이다
+// 저장 값(보낼 글)은 앱 이모지가 토큰(<:이름:id>)이고 입력란에는 그 문자로 보인다. 서식 도구, 이모지 넣기의 위치는 보이는 글 기준이다
 const message = ref("");
 const shown = computed(() => toChars(message.value));
 onMounted(() => void loadAppEmojis());
@@ -170,7 +170,7 @@ const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 10_000) });
 const sentAt = computed(() => T.announce.today(formatTime(now.value, { hour: "numeric", minute: "2-digit" })));
 // 봇이 보낼 임베드의 모양(공유 타입의 ANNOUNCE_STYLE). 아이콘 타일은 디스코드 앱 이모지와 같은 색(rules/icon-tones)
 const style = computed(() => ANNOUNCE_STYLE[kind.value]);
-// 임베드 제목은 봇이 보낼 때와 같은 봇 문구표에서
+// 임베드 제목은 봇이 보낼 때와 같은 봇 문구표에서 가져온다
 const announceTitle = computed(() => announceText.titles[kind.value]);
 const tile = computed(() => iconTones(style.value.color));
 const tooLong = computed(() => length.value > ANNOUNCE_MAX);
@@ -226,7 +226,7 @@ function insertEmoji(char: string) {
   });
 }
 
-// 붙여넣은 토큰은 문자로(insertText라 되돌리기에 남는다), 복사, 잘라내기는 앱 이모지 문자를 토큰으로
+// 붙여넣은 토큰은 문자로 바꾸고(insertText라 되돌리기에 남는다), 복사, 잘라내기는 앱 이모지 문자를 토큰으로 바꾼다
 function onPaste(e: ClipboardEvent) {
   const pasted = e.clipboardData?.getData("text/plain") ?? "";
   const converted = toChars(pasted);
@@ -250,7 +250,7 @@ async function send() {
   try {
     const { data } = await axios.post<BroadcastReply>("/api/admin/broadcast", { message: message.value, type: kind.value }, { timeout: LIMIT.long });
     message.value = "";
-    // 몇 곳에 못 갔으면 경고로(보낸 곳, 못 보낸 곳)
+    // 몇 곳에 보내지 못했으면 경고로 알린다(보낸 곳, 못 보낸 곳)
     if (data.failed) notify({ title: T.announce.partial.title, body: T.announce.partial.body(data.sent, data.failed), severity: "warning" });
     else notifyDone(T.announce.done, T.announce.doneBody(data.sent));
   } catch (e) {
@@ -263,7 +263,7 @@ async function send() {
 }
 
 // ── 참가 서버 ──
-// 필터링, 정렬은 백엔드가 한다. 바꾸면 처음부터, 맨 위로
+// 필터링, 정렬은 백엔드가 한다. 바꾸면 처음 구간부터 다시 받는다
 function setList(patch: Partial<Omit<GuildQuery, "guilds">>) {
   query.value = { ...query.value, ...patch, guilds: { ...query.value.guilds, from: 0 } };
   listToTop();

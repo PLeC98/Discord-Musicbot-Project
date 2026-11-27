@@ -85,7 +85,7 @@ function harness(initial: SettingsValues) {
   };
 }
 
-// 저장 예약(debounceMs 0, Node에서는 1ms)과 같은 1ms 타이머를 몇 번 차례로 기다린다. 지연 시간이 같은 타이머는 건 순서대로 돌므로, 대기 도중 걸린 저장 예약이 다음 타이머보다 먼저 돈다(경과 시간에 의존하지 않는다)
+// 저장 예약(debounceMs 0, Node에서는 1ms)과 같은 1ms 타이머를 몇 번 차례로 기다린다. 지연이 같은 타이머는 건 순서대로 돌아 대기 도중 걸린 저장 예약이 먼저 돈다
 async function tick() {
   for (let round = 0; round < 5; round++) await new Promise((resolve) => setTimeout(resolve, 1));
 }

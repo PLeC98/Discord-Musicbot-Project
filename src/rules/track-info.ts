@@ -21,7 +21,7 @@ type Evidence = "confirmed" | "candidate" | "none";
 type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "edit";
 
 /**
- * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 묶음을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
+ * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
  * 확인되지 않은 행의 artists, title은 제목에서 읽은 후보다
  */
 type TrackInfo = {
@@ -50,7 +50,7 @@ type TrackInfo = {
 };
 
 /**
- * 봇 전체의 정보. groups: 이름 묶음, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지.
+ * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지.
  * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
  */
 type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean };
@@ -62,11 +62,11 @@ const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () 
  */
 type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null };
 
-/** 사람이 고친 칸(없는 칸은 판정 결과 그대로). 판정 결과를 덮어쓴다 */
+/** 사람이 고친 필드(없는 필드는 판정 결과 그대로). 판정 결과를 덮어쓴다 */
 type TrackEditFields = { kind?: Exclude<TrackKind, "broadcast">; artists?: string[]; title?: string | null; work?: string | null };
 /**
- * 대상 하나에 걸린 사람의 수정. set: 고친 칸, confirm: 후보를 맞다고 확인할 때 본 가수와 곡 제목(판정 결과가 그대로일 때만 확인된 것으로 바꾼다).
- * 둘 다 있으면 고친 칸이 앞선다
+ * 대상 하나에 걸린 사람의 수정. set: 고친 필드, confirm: 후보를 맞다고 확인할 때 본 가수와 곡 제목(판정 결과가 그대로일 때만 확인된 것으로 바꾼다).
+ * 둘 다 있으면 고친 필드가 앞선다
  */
 type TrackEdit = { set?: TrackEditFields; confirm?: { artists: string[]; title: string } };
 
@@ -98,7 +98,7 @@ function fromFileTags(raw: Record<string, unknown>): Named | null {
   const artist = str(raw.artist);
   const title = str(raw.title);
   if (!artist || !title) return null;
-  // 태그의 장르는 자유롭게 적은 글이라 장르 갈래 목록에 있는 것만 쓴다
+  // 태그의 장르는 자유롭게 적은 글이라 장르 그룹 목록에 있는 것만 쓴다
   const genre = str(raw.genre);
   const genres = genre && genreGroupOf(genre) !== "other" ? [{ name: genre, count: null, source: "file-tags" as const }] : [];
   return { ...withFeatured(artist), title, album: str(raw.album), releaseYear: yearOf(raw.year), genres, source: "file-tags" };
@@ -187,7 +187,7 @@ const GENRE_WORDS = /^(?:(?:trap|dubstep|edm|phonk|rock|metal|orchestral|piano|e
 type Card = { title: string | null; subtitle: string | null; secondary: string | null; kind?: string };
 const cardsOf = (raw: Record<string, unknown>): Card[] => (Array.isArray(raw.cards) ? (raw.cards as Card[]).filter((c) => c && typeof c === "object") : []);
 // 카드 종류: 남겨 둔 종류가 있으면 그것을 쓰고, 없으면(옛 음원 메타데이터) 설명이 사람 설명인지로 가른다
-// 옛 음원 메타데이터에서는 가수 칸이 빈 카드를 곡 카드로 치지 않는다(설명이 빈 사람 카드가 많다)
+// 옛 음원 메타데이터에서는 가수 필드가 빈 카드를 곡 카드로 치지 않는다(설명이 빈 사람 카드가 많다)
 const isSongCard = (c: Card) => Boolean(c.title) && (c.kind ? c.kind === "song" : Boolean(c.subtitle) && !PERSON_DESC.test(c.subtitle ?? "") && !/^\d{4}$/.test(c.subtitle ?? ""));
 const isEntityCard = (c: Card) => Boolean(c.title) && (c.kind ? c.kind === "entity" : !c.subtitle || PERSON_DESC.test(c.subtitle) || /^\d{4}$/.test(c.subtitle));
 const isComposerCard = (c: Card) => isEntityCard(c) && /\bcomposer\b|작곡가|作曲家/i.test(c.subtitle ?? "");
@@ -208,7 +208,7 @@ const overlaps = (a: string | null, b: string | null) => {
   return Boolean(x && y && (x.includes(y) || y.includes(x)));
 };
 
-/** 곡 카드의 가수 목록. 보컬 합성 음원 이름과 빈칸 표시는 뺀다. 가수 칸이 따옴표로 시작하면 다른 표기의 곡 제목이라 가수가 아니다 */
+/** 곡 카드의 가수 목록. 보컬 합성 음원 이름과 빈칸 표시는 뺀다. 가수 필드가 따옴표로 시작하면 다른 표기의 곡 제목이라 가수가 아니다 */
 function cardArtists(card: Card): string[] {
   const sub = trim(card.subtitle);
   if (!sub || /^[“"'‘]/.test(sub)) return [];
@@ -235,7 +235,7 @@ function readOf(input: TrackInput): Read | null {
 
 const blankOf = (key: string): TrackInfo => ({ target: key, kind: "unknown", artists: [], featured: [], title: null, album: null, releaseYear: null, genres: [], evidence: "none", evidenceSource: null, songKey: null, work: null, original: null, version: null, workKey: null, links: [] });
 
-/** 판정 하나: 종류, 가수, 곡 제목, 확인한 근거(없으면 확인되지 않음), 그 밖의 칸 */
+/** 판정 하나: 종류, 가수, 곡 제목, 확인한 근거(없으면 확인되지 않음), 그 밖의 필드 */
 type Verdict = { kind: TrackKind; artists: string[]; title: string | null; source?: EvidenceSource; extra?: Partial<TrackInfo> };
 
 /** 확인된 판정 */
@@ -480,7 +480,7 @@ function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
   return confirmed(c.base, { kind: info.kind, artists: info.artists, title: info.title, source: "edit", extra: { work: info.work, original: info.original } });
 }
 
-// 고친 칸을 판정 결과 위에 겹친 값(빈 문자열은 비우기)
+// 고친 필드를 판정 결과 위에 겹친 값(빈 문자열은 비우기)
 const textOf = (edited: string | null | undefined, judged: string | null) => (edited === undefined ? judged : edited ? trim(edited) : null);
 
 // 고친 뒤의 확인 여부와 근거. 가수를 고쳐야 확인된 것(근거 edit)이 되고, 음악 아님, 모름으로 고치고 가수는 그대로면 가수를 세지 않는다
@@ -490,7 +490,7 @@ function editedEvidence(set: TrackEditFields, kind: TrackKind, artists: readonly
   return { evidence: info.evidence, evidenceSource: info.evidence === "confirmed" ? info.evidenceSource : null };
 }
 
-// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(잘못 읽었을 수 있다) 올린 사람 짝만 남긴다
+// 사람이 고친 필드로 판정 결과를 덮어쓴다. 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(잘못 읽었을 수 있다) 올린 사람 짝만 남긴다
 function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
   const set = input.edit?.set;
   if (!set) return info;

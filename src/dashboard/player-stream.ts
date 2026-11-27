@@ -114,7 +114,7 @@ class PlayerStream {
     const { userKey } = slot;
     this._sseHead(res);
 
-    // idempotent cleanup. close/error/쓰기 실패 어느 경로로 와도 회계(구독, perKey 캡)가 한 번만
+    // close, error, 쓰기 실패 어느 경로로 와도 정리(구독, perKey 상한)는 한 번만 한다
     let done = false;
     const sub: Sub = {
       res,
@@ -156,7 +156,7 @@ class PlayerStream {
   }
 
   /**
-   * 봇이 그 서버에서 나갔다. 이제 그 서버를 볼 수 없어 canSee를 묻지 않고, 나가기 전에 그 서버 멤버였던 사용자(userKeys)의 연결에 바로 보낸다.
+   * 봇이 그 서버에서 나갔다. 이제 그 서버를 볼 수 없어 canSee를 확인하지 않고, 나가기 전에 그 서버 멤버였던 사용자(userKeys)의 연결에 바로 보낸다.
    * 받은 화면이 서버 목록을 다시 읽어 그 서버를 빼고, 초대 화면이 그 서버를 되돌린다
    */
   notifyLeft(guildId: string, userKeys: Set<string>) {

@@ -55,7 +55,7 @@ function isApng(file: string): boolean {
   }
 }
 
-/** 정지 그림이면 그 크기, 움직이는 그림, 그림이 아니면 null */
+/** 정지 그림이면 그 크기를, 움직이는 그림이거나 그림이 아니면 null을 돌려준다 */
 async function inspectStill(file: string): Promise<Inspected | null> {
   const meta = await sharp(file, { pages: -1, limitInputPixels: MAX_PIXELS })
     .metadata()
@@ -70,7 +70,7 @@ async function inspectStill(file: string): Promise<Inspected | null> {
 
 /**
  * ffmpeg가 연 입력의 헤더. 크기는 보이는 크기(90도 돌려 보이는 영상은 가로세로를 바꾼다), alpha는 투명이 있는 픽셀 형식(움짤),
- * hdr은 PQ, HLG 전달 함수(SDR로 톤 매핑해 인코딩한다). 열지 못했으면 null
+ * hdr은 PQ, HLG 전달 함수(SDR로 톤 매핑해 인코딩한다)
  */
 type Probed = { format: string; duration: number | null; width: number; height: number; fps: number | null; alpha: boolean; hdr: boolean };
 
@@ -122,7 +122,6 @@ async function countedDuration(file: string, signal: AbortSignal): Promise<numbe
   return ((last[2] + last[3]) * Number(tb[1])) / Number(tb[2]);
 }
 
-/** 영상, 움직이는 그림 */
 async function inspectMoving(file: string, signal: AbortSignal): Promise<Inspected> {
   const input = await probeVideo(file, signal);
   if (!sideOk(input.width) || !sideOk(input.height)) throw badSource(L.dashboard.backgroundVideoSizeOut({ width: input.width, height: input.height }));
@@ -132,7 +131,7 @@ async function inspectMoving(file: string, signal: AbortSignal): Promise<Inspect
   if (!duration || !Number.isFinite(duration) || duration <= 0) throw badSource(L.dashboard.backgroundDurationUnknown());
   // 장면이 하나뿐인 것(sharp가 못 읽은 정지 그림이 영상 형식으로 열린 것 등)은 영상이 아니다
   if (duration * fps < 1.5) throw badSource(L.dashboard.backgroundNoMotion({ seconds: duration }));
-  // 움직이는 그림은 고르게 편 초당 프레임 수(편집 창의 미리보기, 한 프레임 이동이 그것)
+  // 움직이는 그림의 fps는 고르게 편 초당 프레임 수다(편집 창의 미리보기, 한 프레임 이동이 그것을 쓴다)
   return { kind: "video", width: input.width, height: input.height, duration: Math.round(duration * 1000) / 1000, fps: stacked(input) ? frameRate(input) : fps };
 }
 

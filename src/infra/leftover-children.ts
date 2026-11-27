@@ -91,7 +91,7 @@ const REAL: Boundary = {
   now: () => Date.now(),
 };
 
-/** 그 프로세스가 기록의 그것인가: 이름이 같고, 시작 시각이 맞다(둘 다 시계와 상관없는 시작 키가 있으면 그것으로) */
+/** 그 프로세스가 기록과 같은 프로세스인가: 이름이 같고, 시작 시각이 맞다(둘 다 시계와 상관없는 시작 키가 있으면 그것으로 본다) */
 function same(proc: Proc | undefined, who: ProcessIdentity): proc is Proc {
   if (!proc || !sameImage(proc.image, who.image)) return false;
   if (proc.startKey && who.startKey) return proc.startKey === who.startKey;

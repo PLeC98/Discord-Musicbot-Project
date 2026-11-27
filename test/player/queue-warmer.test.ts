@@ -1,9 +1,5 @@
-// src/player/queue-warmer.ts: 대기열 앞부분을 캐시에 올린 상태로 유지하는 계약
-//
-// 핵심은 "언제 움직이지 않는가"다. 조작이 진행 중일 때 다운로드를 시작하면 곧 쓸모없어질 곡을
-// 계속 다운로드하게 된다(곡 하나가 틱 하나로 끝나지도 않는다).
-//
-// 협력자는 전부 주입해 실 파일, 네트워크 없이 판정만 검증한다.
+// src/player/queue-warmer.ts: 대기열 앞부분을 캐시에 올려 두는 계약. 핵심은 조작 중에 움직이지 않는 것이다(움직이면 곧 쓸모없어질 곡을 계속 다운로드한다).
+// 협력자는 전부 주입해 실 파일, 네트워크 없이 판정만 본다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -246,7 +242,7 @@ test("실패한 곡을 무한히 재시도하지 않는다", async () => {
 
   assert.equal(warmed.filter((k) => k === "yt:bad").length, 1, "이번 서명에서는 한 번만 시도한다");
   assert.ok(warmed.includes("yt:ok"), "실패가 나머지를 막지 않는다");
-  // 원인은 다운로드가 error로 남긴다. 여기서는 결과만 debug로(두 줄이 되지 않게)
+  // 원인은 다운로드가 error로 남기므로 여기서는 결과만 debug로 남긴다(두 줄이 되지 않게)
   const lines = sink.buffer.filter((e) => e.text.includes("사전 캐싱 실패"));
   assert.ok(lines.length > 0 && lines.every((e) => e.level === "debug"), JSON.stringify(lines.map((e) => e.level)));
 });

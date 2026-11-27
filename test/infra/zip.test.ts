@@ -77,7 +77,7 @@ test("압축 없이 담은 항목, 폴더 항목, 끝의 주석이 있어도 읽
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "zip-stream-"));
 after(() => fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 5 }));
 
-/** 스트리밍으로 묶어 파일로 */
+/** 스트리밍으로 묶어 파일에 쓴다 */
 async function written(inputs: ZipInput[], zip64 = false) {
   const file = path.join(DIR, `${Math.random().toString(36).slice(2)}.zip`);
   const out = fs.createWriteStream(file);
@@ -119,7 +119,7 @@ test("스트리밍 쓰기: 파일 항목은 그대로 담고 바이트 항목은
     } finally {
       opened.close();
     }
-    // 메모리 풀기도 같은 중앙 디렉터리 읽기(ZIP64 형식 포함)
+    // 메모리 풀기도 같은 중앙 디렉터리 읽기를 거친다(ZIP64 형식 포함)
     assert.deepEqual(
       unzip(fs.readFileSync(file), { maxBytes: 1_000_000 }).map((one) => one.name),
       ["index.json", "a/seg-000.m4s"],

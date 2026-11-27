@@ -1,6 +1,6 @@
 <template>
-  <!-- 실시간 로그 탭의 설정 버튼이 여는 창. 로그 수준 둘(운영 설정값 LOG_LEVEL, LOG_CONSOLE_LEVEL). 운영 설정값의 고치는 중인 값을 바꾸므로
-       위 저장 바에도 그대로 오른다. 창 아래 저장 버튼은 이 둘만 저장하고 닫는다. 바로 적용된다(다시 시작하지 않는다) -->
+  <!-- 로그 수준 둘(LOG_LEVEL, LOG_CONSOLE_LEVEL)의 설정 창. 운영 설정값의 고치는 중인 값을 바꾸므로 위 저장 바에도 그대로 오른다.
+       창 아래 저장 버튼은 이 둘만 저장하고 닫는다(다시 시작 없이 바로 적용) -->
   <BaseDialog :open="open" width="md" aria-labelledby="log-settings-title" @close="emit('close')">
     <div class="flex items-center gap-3 mb-4">
       <span class="size-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="settings" :size="20" /></span>

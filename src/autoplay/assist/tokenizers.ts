@@ -35,7 +35,7 @@ function varint(buf: Buffer, at: number): [number, number] {
   return [out, at];
 }
 
-/** ModelProto에서 조각과 점수만 */
+/** ModelProto에서 조각과 점수만 읽는다 */
 function readPieces(buf: Buffer) {
   const piece: string[] = [];
   const score: number[] = [];
@@ -56,7 +56,7 @@ function readPieces(buf: Buffer) {
     [len, at] = varint(buf, at);
     const sub = buf.subarray(at, at + len);
     at += len;
-    if (field !== 1) continue; // pieces만
+    if (field !== 1) continue; // pieces만 읽는다
 
     let j = 0;
     let text = "";

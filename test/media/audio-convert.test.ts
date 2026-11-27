@@ -1,10 +1,5 @@
-// src/media/convert.ts: 다운로드한 오디오를 캐시 규격(.opus)으로 만들 때의 판단.
-//
-// 직접 링크도 같은 판단을 따른다. 이미 높은 비트레이트의 Opus(AnimeThemes 등)를 128k로 다시 인코딩하지 않게.
-//
-// 숫자가 둘인 것이 핵심이다. 상한은 Opus 소스를 Opus로 다시 쓸지 재는 곳에만 걸리고,
-// 변환 목표는 소스 비트레이트와 무관하다. mp3 128k와 Opus 128k는 같은 값이 아니므로
-// 코덱을 넘나들며 숫자를 비교하면 안 된다.
+// src/media/convert.ts: 다운로드한 오디오(직접 링크 포함)를 캐시 규격(.opus)으로 만들 때의 판단.
+// 다시 인코딩할지의 상한(Opus 소스만)과 변환 목표는 다른 숫자다. mp3 128k와 Opus 128k는 같은 값이 아니라 코덱을 넘어 비교하지 않는다
 
 import path from "node:path";
 import os from "node:os";
@@ -30,8 +25,7 @@ test("이미 Opus면 그대로 옮긴다. 손실 세대를 쓰지 않는다", ()
 });
 
 test("상한을 아슬아슬하게 넘긴 것은 굽지 않는다. 구우면 오히려 커진다", () => {
-  // 323k를 `-b:a 320k`로 다시 인코딩하면 324k가 나오고 파일이 커진다(libopus VBR).
-  // 손실 세대와 CPU를 쓰고 용량도 손해라면 할 이유가 없다.
+  // 323k를 `-b:a 320k`로 다시 인코딩하면 324k가 되어(libopus VBR) 음질을 잃고 CPU만 쓰며 파일도 커진다
   for (const kbps of [REMUX_MAX_KBPS + 1, 329, Math.floor(REMUX_MAX_KBPS * REMUX_SLACK)]) {
     assert.equal(planFor({ codec: "opus", bitrateKbps: kbps }).action, "copy", `${kbps}k`);
   }
@@ -160,7 +154,7 @@ test("probe 파싱: 읽을 것이 없으면 전부 null", () => {
   }
 });
 
-// ffmpeg가 태그를 단 mp3를 열 때의 헤더. 태그는 읽지 않는다(파일 태그는 sources/file-tags)
+// ffmpeg가 태그를 단 mp3를 열 때의 헤더. 태그는 읽지 않는다
 test("probe 파싱: 태그 블록이 있어도 길이, 코덱을 읽는다", () => {
   const info = parseProbeOutput(`Input #0, mp3, from 'tagged.mp3':
   Metadata:

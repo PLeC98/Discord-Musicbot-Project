@@ -48,7 +48,7 @@ const metrics = {
   /** 보조 텍스트의 말(뒤에 수가 붙는다) */
   playingSub: "연결됨",
   ping: "디스코드 API 핑",
-  /** lines: 좁은 카드에서 두 줄로 */
+  /** lines: 좁은 카드에서 두 줄로 나눈다 */
   pingSub: (minutes: number, average: string, lines = false) => `${minutes}분 평균${lines ? "\n" : " "}${average}`,
   loop: "이벤트 루프 지연",
   /** 좁은 카드의 제목(툴팁으로 loop를 보인다) */
@@ -63,7 +63,7 @@ const metrics = {
   downloadActive: (count: number) => `활성 ${formatNumber(count)}개`,
   downloadToday: "오늘",
   encoding: "인코딩 응답 시간",
-  /** 최근 15분 동안의 합(핑의 "15분 평균"과 같은 앞말). 수는 아래 줄에 */
+  /** 최근 15분 동안의 합(핑의 "15분 평균"과 같은 앞말). 수는 아래 줄에 적는다 */
   encodingLate: "15분 누락 프레임",
   upload: "업로드",
   uploadSystem: "시스템",
@@ -109,7 +109,7 @@ const clients = "클라이언트 (설정 순서)";
 const clientsRate = "성공/시도";
 const clientSkipped = "건너뜀";
 const clientDetail = (order: number, tried: number, ok: number, excluded: boolean) => `${order}번째로 시도\n${tried}번 중 ${ok}번 성공${excluded ? "\n연속 실패로 한동안 건너뛰어요" : ""}`;
-/** 지난 때를 큰 단위 둘까지 "2시간 8분 전" 형식으로(0인 단위는 뺀다). cut이면 앞에 "약" */
+/** 지난 때("2시간 8분 전")를 적는 말. 잘라 적었으면 앞에 "약"(about)을 붙인다 */
 const justNow = "방금 전";
 const unitNames = { day: "일", hour: "시간", minute: "분", second: "초" };
 const ago = (span: string) => `${span} 전`;

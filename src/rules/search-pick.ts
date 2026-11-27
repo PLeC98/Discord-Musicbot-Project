@@ -21,7 +21,7 @@ function readPick(value: string): SearchPick | null {
   return spotify ? { platform: "spotify", id: spotify[1] } : null;
 }
 
-/** 곡 넣기 코어에 넘길 주소(스포티파이 곡은 곡 넣기가 유튜브 영상을 찾아 맞춘다) */
+/** 곡 넣기 코어에 넘길 주소 */
 function pickUrl(pick: SearchPick): string {
   return pick.platform === "spotify" ? `https://open.spotify.com/track/${pick.id}` : youtubeWatchUrl(pick.id);
 }

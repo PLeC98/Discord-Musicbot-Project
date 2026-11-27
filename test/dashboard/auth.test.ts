@@ -1,6 +1,5 @@
-// src/dashboard/routes/auth.ts: 디스코드 OAuth 로그인, 콜백, 로그아웃.
-// 디스코드를 부르는 HTTP 클라이언트는 가짜를 넘긴다. 세션은 express-session의 메모리 저장소를 쓴다(진짜 저장소가 필요한 것은 임시 SQLite).
-// 로그인 요청(state, 팝업 여부)은 세션이 아니라 암호화된 쿠키 하나에 담는다. 비밀 키는 테스트 키다
+// src/dashboard/routes/auth.ts: 디스코드 OAuth 로그인, 콜백, 로그아웃. 로그인 요청(state, 팝업 여부)은 세션이 아니라 암호화된 쿠키 하나에 담는다.
+// 디스코드 HTTP는 가짜, 세션은 express-session의 메모리 저장소다(진짜 저장소가 필요한 것은 임시 SQLite)
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +23,7 @@ import { cookieJar } from "../helpers/cookie-jar.ts";
 import { sessionCookieName } from "../../src/dashboard/cookies.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 const { listenForFetch } = listen;
 
 const servers: Server[] = [];

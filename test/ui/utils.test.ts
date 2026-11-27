@@ -21,7 +21,7 @@ test("formatDuration: 초 → M:SS / H:MM:SS", () => {
   for (const [seconds, expected] of cases) assert.equal(formatDuration(seconds, "모름"), expected, String(seconds));
 });
 
-// /search, /seek, /highlight, 조작 거절, /system, 대시보드가 같은 함수를 쓴다.
+// 여러 명령과 대시보드가 같은 함수를 쓴다.
 // 아래 기대값은 곳마다 보이던 표기 그대로다. 곳마다 보이는 표기를 바꾸지 않는다
 const SECS = [0, 0.4, 5, 59.9, 65, 3599, 3600, 3725.7, 86399, 86400, 90061, 360000, 400000.5];
 

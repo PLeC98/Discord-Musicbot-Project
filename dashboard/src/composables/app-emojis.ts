@@ -1,7 +1,5 @@
-// 봇의 앱 이모지(/api/app-emojis): 목록과, 입력란이 앱 이모지를 진짜 글자로 다루게 하는 바꾸기.
-// 저장 값은 토큰(<:이름:id>), 입력란에는 이모지마다 정해진 문자(보조 사용자 정의 영역)로 보인다. 그 문자는 style.css의 Musicbot App Emoji 글꼴이
-// 그 이모지 그림으로 그린다. 안드로이드가 글자가 아닌 인라인 요소를 선택하지 못해 편집기 대신 이렇게 한다.
-// 바꾸는 곳은 입력란 경계뿐이다: 보일 때 토큰 → 문자, 입력할 때 문자 → 토큰. 찾지 못한 토큰(지운 이모지)은 토큰 글자 그대로 보인다
+// 봇의 앱 이모지 목록과, 입력란 경계에서 저장 값의 토큰(<:이름:id>)과 이모지마다 정한 문자(보조 사용자 정의 영역)를 서로 바꾸는 함수.
+// 그 문자는 Musicbot App Emoji 글꼴이 그림으로 그린다. 안드로이드가 글자가 아닌 인라인 요소를 선택하지 못해 편집기 대신 이렇게 한다
 
 import { computed, ref } from "vue";
 import axios from "axios";
@@ -42,8 +40,8 @@ export function loadAppEmojis(again = false): Promise<boolean> {
   return loading;
 }
 
-// 글꼴은 style.css의 @font-face가 고정 주소로 건다(브라우저가 ETag로 다시 확인한다). 같은 탭에서 목록이 바뀌면(올린 직후) 새 버전을 하나 더 건다.
-// 나중에 더한 것이 앞선다. 형식은 @font-face의 tech() 차례와 같게: sbix를 그리면 sbix, font-tech()를 모르는 브라우저도 sbix, 아니면 SVG
+// 글꼴은 style.css의 @font-face가 고정 주소로 건다. 같은 탭에서 목록이 바뀌면 새 버전을 하나 더 건다(나중에 더한 것이 앞선다).
+// 형식은 @font-face의 tech() 차례를 따른다
 function swapFont(version: string) {
   const first = !fontVersion;
   fontVersion = version;
@@ -54,7 +52,7 @@ function swapFont(version: string) {
   document.fonts.add(face);
 }
 
-/** 저장 값 → 입력란: 찾은 토큰은 그 이모지의 문자로, 찾지 못한 토큰은 그대로 */
+/** 저장 값 → 입력란: 찾은 토큰은 그 이모지의 문자로 바꾸고, 찾지 못한 토큰(지운 이모지)은 그대로 둔다 */
 export function toChars(text: string): string {
   let out = text;
   for (const { from, to, found } of tokensIn(text, book.value).reverse()) {
@@ -64,7 +62,7 @@ export function toChars(text: string): string {
   return out;
 }
 
-/** 입력란 → 저장 값: 앱 이모지 문자를 그 토큰으로 */
+/** 입력란 → 저장 값: 앱 이모지 문자를 그 토큰으로 바꾼다 */
 export function fromChars(text: string): string {
   return [...text].map((char) => (byChar.value.has(char) ? tokenOf(byChar.value.get(char)!) : char)).join("");
 }
@@ -80,22 +78,19 @@ export const hasAppEmojiChar = (text: string) => [...text].some((char) => byChar
 /** 이미지 주소(움직이는 것은 GIF) */
 export const appEmojiImage = (emoji: { id: string; animated: boolean }) => `/api/app-emojis/${emoji.id}.${emoji.animated ? "gif" : "png"}`;
 
-/** 토큰 하나를 찾는다(장르 이모지 칸 등). 못 찾으면 null */
+/** 토큰 하나를 찾는다(장르 이모지 입력란 등). 못 찾으면 null */
 export function appEmojiOf(token: string): AppEmojiItem | null {
   const [hit] = tokensIn(token, book.value);
   return hit?.found && "emoji" in hit.found ? (byId.value.get(hit.found.emoji.id) ?? null) : null;
 }
 
-/** 디스코드 이모지 이름 규칙(봇도 같은 규칙으로 다시 본다) */
+/** 디스코드 이모지 이름 규칙 */
 const NAME = /^\w{2,32}$/;
 
 /** 이름 문제 코드(화면이 본 것, 봇이 거절한 것) → 입력란 아래 짧은 글. 이름 문제가 아니면 null */
 export const nameIssueText = (code: string | null | undefined): string | null => (code && Object.hasOwn(text.appEmojis.nameIssue, code) ? text.appEmojis.nameIssue[code] : null);
 
-/**
- * 화면이 아는 만큼 미리 본 이름의 문제 코드: 형식, 다른 이모지가 쓰는 이름. 없으면 null.
- * taken: 다른 이모지의 이름 → 봇 아이콘인가. 봇 아이콘의 예전 이름, 동기화가 잠시 쓰는 이름은 봇이 거절한다
- */
+/** 화면이 미리 본 이름의 문제 코드(형식, 다른 이모지가 쓰는 이름). 없으면 null. taken: 다른 이모지의 이름 → 봇 아이콘인가 */
 export function nameProblem(name: string, taken: ReadonlyMap<string, boolean>): Code | null {
   if (!NAME.test(name)) return "emoji-name-bad";
   if (!taken.has(name)) return null;

@@ -1,5 +1,5 @@
 <template>
-  <!-- bgutil 설치에 없는 것의 안내(업데이트 탭의 bgutil 카드, 다시 시작 창). 프로그램은 설치 주소를 함께, 폴더는 권한 안내 -->
+  <!-- bgutil 설치에 없는 것의 안내. 프로그램은 설치 주소를 덧붙이고, 폴더는 권한을 안내한다 -->
   <span class="block">{{ T.missingTitle }}</span>
   <span v-for="need in needs" :key="need" class="block"
     >{{ T.needs[need]

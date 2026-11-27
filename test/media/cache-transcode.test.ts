@@ -1,9 +1,5 @@
-// src/media/cache-download.ts: 캐시 변환 옵션.
-//
-// `postprocessorArgs`에 코덱을 못 박지 않는다. yt-dlp의 ExtractAudio는 소스 코덱을 보고 `-acodec copy`(이미 Opus)
-// 또는 `-acodec libopus`(그 밖)를 자동으로 고르는데, 우리 값이 그 뒤에 붙으면 이겨서 유튜브 251(Opus)까지 다시 인코딩된다.
-//
-// 옵션 객체가 아니라 yt-dlp가 받는 인자로 본다. 플래그를 인자로 바꿀 때 객체 값은 조용히 버려진다.
+// src/media/cache-download.ts: 캐시 변환 옵션. `postprocessorArgs`에 코덱을 넣으면 ExtractAudio가 고른 `-acodec copy`를 덮어써 유튜브 251(Opus)까지 다시 인코딩한다.
+// 플래그를 인자로 바꿀 때 객체 값은 조용히 버려지므로 yt-dlp가 받는 인자로 본다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -46,7 +42,7 @@ test("캐시 변환은 코덱을 못 박지 않는다. yt-dlp가 소스를 보�
   assert.ok(!ppa.includes("libopus"), `libopus를 적으면 리먹싱 판단을 덮는다: ${ppa}`);
 
   // 비트레이트는 남긴다. 스트림 카피에는 무시되고, 진짜 변환이 필요한 AAC 소스에만 걸린다.
-  // 빼면 그때 libopus 기본값(128k보다 낮다)으로 떨어진다.
+  // 빼면 libopus 기본값(128k보다 낮다)으로 떨어진다.
   assert.equal(ppa, "ffmpeg:-b:a 128k");
 
   assert.ok(argv.includes("--extract-audio"));

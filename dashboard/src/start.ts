@@ -1,5 +1,4 @@
-// 화면 시작: 계정과 봇 정보를 먼저 요청하고, 화면 언어를 정해 문구를 채운 뒤 앱을 만들어 마운트한다(처음 그리는 글자부터 고른 언어로).
-// dashboard/src/main.ts와 더미 대시보드가 같이 쓴다
+// 화면 시작: 계정과 봇 정보를 먼저 요청하고, 화면 언어를 정해 문구를 채운 뒤 앱을 만들어 마운트한다(처음 그리는 글자부터 고른 언어로 그린다)
 
 import type { RouteRecordRaw } from "vue-router";
 import type { BotInfo, Me } from "../../src/dashboard/contract/identity.ts";
@@ -22,7 +21,7 @@ async function early<T>(url: string): Promise<{ status: number; body: T | null }
   }
 }
 
-/** extraRoutes: 더할 라우트(app.ts의 createDashboard) */
+/** extraRoutes: 더할 라우트(createDashboard에 넘긴다) */
 async function startDashboard({ extraRoutes = [] }: { extraRoutes?: RouteRecordRaw[] } = {}) {
   const [meReply, botReply] = await Promise.all([early<Me>("/api/me"), early<BotInfo>("/api/bot")]);
   // 로그인한 계정, 로그인하지 않음(null), 모름(undefined)

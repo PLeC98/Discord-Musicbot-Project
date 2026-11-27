@@ -16,7 +16,7 @@ const HINT = " Use --cookies-from-browser or --cookies for the authentication. S
 const AGE = `ERROR: [youtube] hc0ZDaAZQT0: Sign in to confirm your age.${HINT}`;
 const COOKIE_WARN = "WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have likely been rotated in the browser as a security measure.";
 
-// yt-dlp를 실행하는 곳이 붙이는 모양(message = stderr, code = 이름)
+// yt-dlp를 실행하는 곳이 붙이는 형식(message = stderr, code = 이름)
 const ytdlpError = ytDlpError;
 
 // 실패 이유는 로그 문구다. 글로 비교하려고 그린다

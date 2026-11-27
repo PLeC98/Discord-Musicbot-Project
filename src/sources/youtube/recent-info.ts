@@ -17,7 +17,7 @@ const ENTRY_MAX = 256 * 1024;
 /** 맨 위에서 뺄 것(재생 주소, 다운로드가 읽지 않는다). 쿠키는 메모리, 다운로드에 넘기는 파일에 남기지 않는다 */
 const DROP = ["automatic_captions", "subtitles", "thumbnails", "heatmap", "description", "chapters", "tags", "categories", "cookies"];
 
-/** 상한: 메모리 1GB마다 2MB, 8 ~ 64MB. 프로세스에 걸린 상한(컨테이너)이 있으면 그것으로 */
+/** 상한: 메모리 1GB마다 2MB, 8 ~ 64MB. 프로세스에 걸린 상한(컨테이너)이 있으면 그것을 기준으로 한다 */
 function budgetFor(constrained: number, total: number): number {
   const memory = constrained > 0 && constrained < total ? constrained : total;
   return Math.min(64 * MB, Math.max(8 * MB, Math.floor(memory / GB) * 2 * MB));
@@ -130,7 +130,7 @@ function forget(id: string) {
   drop(id);
 }
 
-/** 봇 상태 탭: 지난 1시간 다시 쓴 수, 밀려난 뒤 필요해져 놓친 수 */
+/** 지난 1시간 다시 쓴 수, 밀려난 뒤 필요해져 놓친 수 */
 function reuseLoad(): { reused: number; missed: number } {
   prune(Date.now());
   return { reused: reusedAt.length, missed: missedAt.length };

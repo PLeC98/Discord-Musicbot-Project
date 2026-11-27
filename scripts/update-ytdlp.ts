@@ -1,15 +1,11 @@
 /**
- * yt-dlp를 목표 버전으로 맞춘다. 목표는 업데이트 탭의 yt-dlp 카드가 정한 채널과 고정(설정 DB)이고, 설정 DB가 없으면(첫 설치) 기본값이다.
- * 실제 처리는 src/sources/ytdlp-binary.ts가 한다. 대시보드를 쓸 수 없을 때(봇이 켜지지 않음, 새 버전 때문에 추출이 깨짐)를 위한 길이다.
+ * yt-dlp를 업데이트 탭에서 정한 채널과 고정(설정 DB가 없으면 기본값)에 맞춘다.
+ * 대시보드를 쓸 수 없을 때(봇이 켜지지 않음, 새 버전 때문에 추출이 깨짐)를 위한 길이다. 처음 설치는 봇이 기동할 때 한다.
  *
- * 모드와 상관없이 목표 버전으로 다운로드하고, 실패하면 종료 코드 1로 끝난다. 처음 설치는 봇이 기동할 때 한다(없으면 받는다).
- *   설정 DB가 있는데 읽지 못하면 다운로드하지 않고 1로 끝난다(저장해 둔 고정을 무시하고 채널의 최신을 다운로드하지 않게).
- * --pin <태그>: 그 버전을 받고 고정한다. --unpin: 고정을 풀고 채널의 최신을 받는다. --channel <채널>: 채널을 바꾸고 그 채널로 받는다(src/sources/ytdlp-cli-args).
- *   받은 뒤에 고정과 채널을 저장한다(받지 못하면 설정은 그대로). 봇이 켜져 있으면 하지 않는다: 켜진 봇은 설정을 메모리에 들고 있어
- *   여기서 settings.db를 고쳐도 모르고, 자동 모드면 일일 확인 때 고정을 무른다(그때는 대시보드의 업데이트 탭에서 바꾼다).
- *   그동안 봇 실행 잠금을 쥐어 봇이 켜지지 않게 한다.
- *   고정이 있는데 채널만 바꾸면 거절한다(고정한 태그는 지금 채널의 릴리스다. 대시보드도 고정 중에는 채널을 바꾸지 못한다). --channel과 --pin, --unpin은 함께 쓴다.
- * --skip-signature: 이 실행에서만 yt-dlp 릴리스의 서명 확인을 건너뛴다(체크섬은 본다). yt-dlp가 서명 키를 바꿨고 그것을 확인했을 때만 쓴다.
+ * 모드와 상관없이 목표 버전으로 받고, 실패하면 1로 끝난다. 설정 DB가 있는데 읽지 못하면 고정을 무시하지 않게 받지 않고 1로 끝난다.
+ * --pin <태그>, --unpin, --channel <채널>: 받은 뒤 고정과 채널을 저장한다. 켜진 봇은 설정을 메모리에 들고 있어 봇이 꺼져 있을 때만 하고, 그동안 실행 잠금을 쥔다.
+ *   고정이 있는데 채널만 바꾸면 거절한다(고정한 태그는 지금 채널의 릴리스다). --channel과 --pin, --unpin은 함께 쓴다.
+ * --skip-signature: 이 실행에서만 서명 확인을 건너뛴다(체크섬은 본다). yt-dlp가 서명 키를 바꿨고 그것을 확인했을 때만 쓴다.
  * 봇 모듈을 부르면 로거가 콘솔을 가로채므로 콘솔이 아니라 로거로 남긴다(봇과 같은 모양).
  */
 import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
@@ -56,10 +52,10 @@ async function converge(skipSignature: boolean): Promise<boolean> {
   return outcome.kind === "installed" || outcome.kind === "reused" || outcome.kind === "current";
 }
 
-/** 바꿀 것. pin: undefined면 고정 그대로, channel: undefined면 채널 그대로 */
+/** 바꿀 것. pin, channel이 undefined면 그 값을 그대로 둔다 */
 type Change = { pin: string | null | undefined; channel: YtdlpChannelName | undefined };
 
-// --pin, --unpin, --channel: 봇이 꺼져 있을 때만. 설정 DB를 쓰기로 열고, 바꾼 설정으로 받은 뒤 저장한다
+// --pin, --unpin, --channel: 봇이 꺼져 있을 때만 한다. 설정 DB를 쓰기로 열고, 바꾼 설정으로 받은 뒤 저장한다
 async function changeSettings(change: Change, skipSignature: boolean): Promise<boolean> {
   const held = await acquireInstanceLock(PROJECT.database);
   if (!held.ok) throw logTextError(L.ytdlp.settingsBotRunning({ holder: held.holder }));

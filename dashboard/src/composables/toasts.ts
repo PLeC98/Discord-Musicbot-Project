@@ -1,6 +1,5 @@
 // 화면 오른쪽 위의 작은 알림. 저장, 보내기 같은 조작의 결과(됨, 실패)와 거절된 이유를 몇 초 보여 준다.
 // 뜬 알림은 알림함(위 막대 오른쪽 끝의 종)에도 남는다. 페이지를 새로 열면 비는 이 탭만의 기록이다
-// 떠 있는 알림과 알림함은 같은 서랍(shell/NoticeDrawer)에, 같은 카드(components/NoticeCard)로 그린다
 // 어느 입력란이 틀렸는지 표시하는 검사(장르 이름 겹침, 곡 주소 형식 등)는 그 입력란 옆에 두고 여기로 보내지 않는다
 
 import { computed, reactive, ref } from "vue";
@@ -8,7 +7,7 @@ import { problemNotice, type ProblemNotice } from "../utils/problem.ts";
 import { failureKind, statusOf, problemCodeOf, replyOf } from "../utils/request.ts";
 import type { IconName } from "../icons.ts";
 
-// 됨은 읽을 것이 적어 짧게(M3 스낵바 4초), 안내, 실패, 경고는 읽을 수 있게 길게
+// 됨은 읽을 것이 적어 짧게(M3 스낵바 4초), 안내, 실패, 경고는 읽을 수 있게 길게 띄운다
 const SHOW_MS = { success: 4000, info: 6000, warning: 6000, error: 6000 };
 const MAX = 3;
 const INBOX_MAX = 50;
@@ -20,9 +19,10 @@ type Severity = ProblemNotice["severity"] | "success" | "info";
  * to: 누르면 그 화면으로(라우터 경로, 알림함도 닫는다), href: 새 탭으로 여는 주소, run: 그 밖의 동작
  */
 type ToastAction = { label: string; icon?: IconName; to?: string; href?: string; run?: () => void };
-/** 떠 있는 알림 하나 */
-// at: 일어난 때(같은 알림이 다시 오면 그때로), ms: 떠 있는 시간(아래 띠가 이만큼 걸려 찬다), round: 시간을 처음부터 다시 잴 때마다 하나씩(띠를 처음부터 다시 채운다),
-// due: 사라질 때, paused: 마우스를 올려 멈춘 동안 남은 시간(멈추지 않았으면 null)
+/**
+ * 떠 있는 알림 하나. at: 일어난 때(같은 알림이 다시 오면 그때로), ms: 떠 있는 시간(아래 띠가 이만큼 걸려 찬다),
+ * round: 시간을 처음부터 다시 잴 때마다 하나씩 는다, due: 사라질 때, paused: 마우스를 올려 멈춘 동안 남은 시간(멈추지 않았으면 null)
+ */
 type Toast = Omit<ProblemNotice, "severity"> & { severity: Severity; actions: ToastAction[]; id: number; timer: ReturnType<typeof setTimeout>; at: number; ms: number; round: number; due: number; paused: number | null };
 
 export const toasts = reactive<Toast[]>([]);
@@ -33,7 +33,7 @@ type InboxItem = Omit<Toast, "timer" | "ms" | "round" | "due" | "paused"> & { re
 export const inbox = reactive<InboxItem[]>([]);
 export const unread = computed(() => inbox.filter((one) => !one.read).length);
 
-// ── 알림함 열고 닫기(위 막대의 종이 열고, 서랍이 그린다) ──
+// 알림함 열고 닫기
 export const inboxOpen = ref(false);
 export function openInbox(): void {
   markAllRead();
@@ -41,11 +41,11 @@ export function openInbox(): void {
 }
 export function closeInbox(): void {
   inboxOpen.value = false;
-  // 열어 둔 동안 온 것도 봤으니 읽음으로
+  // 열어 둔 동안 온 것도 봤으니 읽음으로 둔다
   markAllRead();
 }
 
-// 알림함에 넣는다. 같은 알림이 다시 왔으면 그 항목을 맨 위로 올리고 다시 안 읽음으로(열어 둔 동안이면 보고 있으니 읽음으로)
+// 알림함에 넣는다. 같은 알림이 다시 왔으면 그 항목을 맨 위로 올리고 안 읽음으로 되돌린다(열어 둔 동안이면 읽음)
 function keep({ id, title, body, detail, codeLine, severity, reportUrl, actions, at }: Toast) {
   const old = inbox.findIndex((one) => one.id === id);
   if (old >= 0) inbox.splice(old, 1);
@@ -114,10 +114,9 @@ export function notifyDone(title: string, body = ""): void {
   notify({ title, body, severity: "success" });
 }
 
-/** 요청 오류의 알림. 세션 끝(401), 다시 로그인, 연결 안 됨은 SessionNotice가 이미 알리고, 화면이 끊은 요청(페이지를 떠남)은 알릴 것이 없다 */
+/** 요청 오류의 알림. 세션 끝, 다시 로그인, 계정 변경, 연결 안 됨은 세션 대화상자와 띠가 알리고, 화면이 끊은 요청은 알릴 것이 없다 */
 export function notifyProblem(error: unknown, fallback: string, detailLine?: (line: string) => string): void {
   const kind = failureKind(error);
-  // 세션 만료, 재로그인, 계정 변경은 대화상자와 상단 배너로 알린다
   const code = problemCodeOf(replyOf(error));
   if (statusOf(error) === 401 || code === "reauth-required" || code === "account-changed" || kind === "aborted" || kind === "offline") return;
   notify(problemNotice(error, fallback, detailLine));

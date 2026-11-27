@@ -1,5 +1,5 @@
 // 설정 파일 편집기 하나의 주고받기: 읽기, 저장, 되돌리기, 저장하지 않은 편집, 서버가 가리킨 문제.
-// 장르, 상태 문구, AI 설정 편집기가 같이 쓴다. 화면에 그릴 형태로 바꾸는 것(apply)과 보낼 형태(payload)는 편집기가 정한다
+// 화면에 그릴 형태(apply)와 보낼 형태(payload)는 편집기가 정한다
 
 import { ref, computed, watch } from "vue";
 import axios from "axios";
@@ -21,7 +21,7 @@ type Options = {
   payload: () => unknown;
   /** 받은 것을 편집기에 반영한다 */
   apply: (data: Data) => void;
-  /** 읽기. 보통 configFileIo의 GET /api/admin/config/<name> */
+  /** 읽기(보통 configFileIo) */
   read: () => Promise<Data>;
   /** 저장하고 저장된 것을 돌려받는다 */
   write: (payload: unknown) => Promise<Data>;
@@ -67,7 +67,7 @@ export function useConfigFile({ tab, alsoUnsaved, payload, apply, read, write, r
     computed(() => dirty.value || Boolean(alsoUnsaved?.())),
   );
 
-  // 고치면 서버가 가리킨 문제를 제거한다. 저장한 값을 다시 넣는 것도 payload를 바꾸므로 저장한 값과 다를 때만
+  // 고쳐서 저장한 값과 달라지면 서버가 가리킨 문제를 지운다(저장한 값을 다시 넣는 것도 payload를 바꾼다)
   watch(payload, () => {
     if (dirty.value) serverProblems.value = [];
   });
@@ -97,7 +97,7 @@ export function useConfigFile({ tab, alsoUnsaved, payload, apply, read, write, r
       notifyDone(text.editor.saved, savedNote());
       return true;
     } catch (error) {
-      // 설정 검사에 걸린 문제(config-invalid)는 편집기의 문제 목록에, 그 밖의 실패는 알림으로(저장 실패의 원인도 errors로 온다)
+      // 설정 검사에 걸린 문제(config-invalid)는 편집기의 문제 목록에, 그 밖의 실패는 알림으로 보인다
       const details = problemCodeOf(replyOf(error)) === "config-invalid" ? problemDetails(error) : [];
       if (details.length) serverProblems.value = details;
       else notifyProblem(error, text.editor.saveFailedSentence);

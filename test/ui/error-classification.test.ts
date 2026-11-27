@@ -1,8 +1,5 @@
-// src/sources/youtube, src/rules/error-kind.ts: yt-dlp 문장을 구분하는 두 쓰임을 한 표로 본다.
-//
-// yt-dlp를 실행하는 곳(ytdlpSpawn)이 실패에 이름을 붙이고(youtubeSource.codeOf), 사용자에게 보일 종류(errorKind)는 그 이름으로 정해진다.
-// 재시도, 폴백(youtubeSource.is*Error)은 같은 문장을 따로 구분한다. 두 쓰임이 같은 문장을 같은 뜻으로 구분하는지 이 표가 본다.
-// "순서"라고 적은 행은 봇 감지 규칙과 겹치는 문장이라 그보다 먼저 봐야 한다.
+// src/sources/youtube, src/rules/error-kind.ts: yt-dlp 문장에 붙는 이름(codeOf)과 종류(errorKind), 재시도, 폴백 판별(is*Error)이 같은 문장을 같은 뜻으로 구분하는지 한 표로 본다.
+// "순서"라고 적은 행은 봇 감지 규칙과 겹쳐 그보다 먼저 봐야 하는 문장이다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +57,7 @@ const TABLE: Row[] = [
   ["무언가 알 수 없는 일", "unknown-error", F, F, F, F, F],
 ];
 
-// ytdlpSpawn이 내는 모양: 글은 그대로, 이름은 codeOf
+// ytdlpSpawn이 내는 형식: 글은 그대로, 이름은 codeOf
 const shaped = ytDlpError;
 
 test("오류 분류 표: yt-dlp가 단 이름으로 구분한 종류와 판별 열", () => {

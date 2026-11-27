@@ -3,7 +3,6 @@
 //
 // 서버는 실행마다 OS가 준 빈 포트, 127.0.0.1 하나에만 열고, yt-dlp에는 그 주소를 넘긴다(youtube/auth). 고정 포트(4416)를 쓰면
 // 그 포트를 남(남은 서버, 따로 띄운 서버, 다른 봇)이 쥐었을 때 서버가 뜨지 못하고 yt-dlp가 남의 서버에 기댄다.
-// 주소를 하나로 정하는 이유: 정하지 않으면 bgutil은 ::1과 127.0.0.1에 따로 열고 하나만 열려도 돈다(남이 IPv4만 쥐면 반쪽으로 뜬다).
 
 import childProcess from "child_process";
 import fs from "fs";
@@ -42,7 +41,7 @@ function potServerUrl() {
   return current;
 }
 
-// bgutil이 발급한 토큰을 그대로 로그에 남기지 않는다. 세션 자격증명이다.
+// bgutil이 발급한 토큰을 그대로 로그에 남기지 않는다. 세션 자격 증명이다.
 // (sink의 레드액션은 access_token 계열 이름만 알아서 poToken은 그냥 통과한다.)
 function scrubBgutilLine(line: unknown): string {
   return String(line)
@@ -129,7 +128,7 @@ function createPotServer({ spawn = (command, args, options) => childProcess.spaw
         log.debug({ sub: "bgutil" }, L.core.potServerConsoleClosed());
         return;
       }
-      // 포트를 열지 못해 끝났다(받은 빈 포트를 그 사이 남이 잡았다). 새 포트로 곧바로 다시
+      // 포트를 열지 못해 끝났다(받은 빈 포트를 그 사이 남이 잡았다). 새 포트로 곧바로 다시 실행한다
       if (bindFailed && code === 1) {
         if (++bindFailures >= BIND_TRIES) {
           current = null;
@@ -166,7 +165,7 @@ function createPotServer({ spawn = (command, args, options) => childProcess.spaw
     });
   }
 
-  // /ping에 응답할 때까지 기다린다(최대 timeoutMs). 실행한 것이 없으면 바로 통과, 시간을 넘기면 경고만.
+  // /ping에 응답할 때까지 기다린다(최대 timeoutMs). 실행한 것이 없으면 바로 통과하고, 시간을 넘기면 경고만 남긴다.
   // 응답한 서버의 버전이 받아 둔 서버와 다르면 이 봇이 띄운 서버가 아니다
   async function waitReady(timeoutMs = 30000) {
     await starting;

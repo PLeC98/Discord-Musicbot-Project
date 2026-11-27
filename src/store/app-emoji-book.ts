@@ -1,6 +1,5 @@
-// 봇의 앱 이모지 전부(아이콘, 대시보드에서 올린 것, 개발자 포털에서 올린 것)를 메모리에 둔다. app/app-emojis가 동기화하며 싣는다.
-// 보내는 쪽(음성 상태, 공지, 장르 메뉴)과 대시보드 경로가 설정에 적힌 토큰을 찾을 때 쓴다(rules/app-emoji-token).
-// 아이콘의 옛 이름과 유니코드는 ui/icons에 있어 app이 넣는다(이 층은 ui를 부를 수 없다). 아이콘만의 이름 → id는 ui/icons가 따로 갖는다
+// 봇의 앱 이모지 전부를 메모리에 두고, 설정에 적힌 토큰을 찾을 때 쓴다.
+// 아이콘의 옛 이름과 유니코드는 app이 넣는다(이 층은 ui를 부를 수 없다).
 import type { AppEmoji, EmojiBook } from "../rules/app-emoji-token.ts";
 
 let emojis: readonly AppEmoji[] = [];

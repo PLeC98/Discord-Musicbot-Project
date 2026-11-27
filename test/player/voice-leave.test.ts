@@ -9,12 +9,12 @@ import type { Player } from "../../src/player/player.ts";
 
 const none = new Map<string, Player>();
 const FLAGS = { self_deaf: true, self_mute: false };
-const ASKED = "fetch:@me:true:false"; // 캐시를 거치지 않고 디스코드에 묻는다
+const ASKED = "fetch:@me:true:false"; // 캐시를 거치지 않고 디스코드에 조회한다
 
 const flush = async () => {
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
 };
-// 알림을 흘려보내고 1.5초씩 times 번 넘긴다
+// 대기 중인 알림을 처리하고 1.5초씩 times 번 넘긴다
 async function settle<T>(t: TestContext, work: Promise<T>, times: number) {
   for (let i = 0; i < times; i++) {
     await flush();

@@ -52,7 +52,7 @@ const hourOf = (at: number) => Math.floor(at / HOUR_MS) * HOUR_MS;
 const COUNTED_MS = 30_000;
 
 export { endKindOf, hourOf, HOUR_MS, COUNTED_MS };
-/** 요청 메타데이터: 곡을 넣을 때 요청한 쪽(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다 */
+/** 요청 메타데이터: 곡을 추가할 때 요청한 쪽(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다 */
 type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 
 /** 그 사람의 개인 기록 상태. on: 켜짐, paused: 사용 중지이고 지난 기록이 있다, off: 꺼짐(켠 적이 없거나 기록을 삭제했다) */

@@ -123,7 +123,7 @@ test("곡 길이가 색인과 크게 다르면(시간 축을 잘못 읽은 것) 
 
 // ── 진짜 청크 스트림, ffmpeg ──
 
-/** 청크 스트림을 ffmpeg에 넣고 PCM 2초 */
+/** 청크 스트림을 ffmpeg에 넣어 PCM 2초를 돌려준다 */
 function pcmOf(stream: Readable, seekMs: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawnFfmpeg(buildFfmpegArgs({ seekMs }), "probe", { killOnStdoutClose: false });

@@ -9,7 +9,7 @@ const core = {
   startupJobSkipped: ({ job, running }: { job: string; running: string }) => `${job} 건너뜀: 다른 작업(${running})이 도는 중`,
   screenBuildStarted: ({ why }: { why: string }) => `대시보드 화면 빌드 시작: ${why}`,
   screenBuildDone: ({ seconds }: { seconds: string }) => `대시보드 화면 빌드 완료: ${seconds}초`,
-  /** 화면 빌드 작업이 실패했다. reason: 끝난 사유 코드(모르면 null), exitCode: 종료 코드(없으면 null), output: 출력의 마지막 줄들 */
+  /** 화면 빌드 작업이 실패했다. reason: 끝난 사유 코드, output: 출력의 마지막 줄들 */
   screenBuildFailed: ({ reason, exitCode, output }: { reason: string | null; exitCode: number | null; output: string }) => `대시보드 화면 빌드 실패(${reason ?? "?"}${exitCode === null ? "" : `, 종료 코드 ${exitCode}`}): ${output}. 기존 화면 유지`,
   ffmpegAligned: ({ result }: { result: string }) => `ffmpeg 맞추기: ${result}`,
   /** ffmpeg 맞추기 작업이 실패했다. 값은 screenBuildFailed와 같다 */
@@ -28,7 +28,7 @@ const core = {
   rejectNoAccess: () => `접근 권한이 없음(채널이나 서버를 볼 수 없음)`,
   rejectNoPermission: () => `작업 권한이 없음`,
   rejectUnknown: () => `디스코드가 요청을 거절함`,
-  /** 디스코드가 거절한 요청 한 줄. what: 거절의 뜻, code: 디스코드 오류 번호, message: 디스코드가 준 글, request: 요청(모르면 null), guild: 서버(모르면 null), where: 어디서 새어 나왔나 */
+  /** 디스코드가 거절한 요청 한 줄. what: 거절의 뜻, code: 디스코드 오류 번호, message: 디스코드가 준 글, where: 어디서 새어 나왔나 */
   rejectionLine: ({ what, code, message, request, guild, where }: { what: string; code: number; message: string; request: string | null; guild: string | null; where: string }) => `${what} (${code}${message ? ` ${message}` : ""}) | ${request ?? "요청 모름"} | 서버 ${guild ?? "모름"} | ${where}`,
   diskSizeLookup: ({ target }: { target: string }) => `${target} 디스크 용량 statfs 조회`,
   diskFreeLookup: ({ target }: { target: string }) => `${target} 디스크 여유 공간 statfs 조회`,
@@ -84,7 +84,7 @@ const core = {
   commandDeployStarted: () => `슬래시 명령어 배포 시작`,
   commandDeploySkipped: ({ count }: { count: number }) => `슬래시 명령어 ${count}개 변경 없음, 배포 생략(강제 재배포: pnpm commands)`,
   commandDeployFailed: ({ error }: { error: string }) => `슬래시 명령어 배포 실패: ${error}`,
-  /** 슬래시 명령어를 배포했다. toGuild: 서버 하나에 배포했다(아니면 전역), guildId: 그 서버(모르면 null) */
+  /** 슬래시 명령어를 배포했다. toGuild: 서버 하나에 배포했다(아니면 전역) */
   commandsDeployed: ({ count, toGuild, guildId }: { count: number; toGuild: boolean; guildId: string | null }) => `슬래시 명령어 ${count}개를 ${toGuild ? `서버 ${guildId ?? "없음"}에` : "전역으로"} 배포 완료`,
   guildFaultHandleFailed: ({ guildId }: { guildId: string }) => `서버 ${guildId} 오류 처리 실패:`,
   handlerError: ({ where }: { where: string }) => `핸들러 오류 (${where}):`,
@@ -221,9 +221,9 @@ const core = {
   settingsDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `설정 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 설정을 지우지 않도록 새로 만들지 않음. 이 DB를 만든 버전의 봇으로 실행하세요`,
   snapshotDirListFailed: ({ dir, error }: { dir: string; error: number | string }) => `${dir} | ${error} (빈 목록으로 처리)`,
   dbSchemaMismatch: ({ db, dbVersion, botVersion, file, lost }: { db: string; dbVersion: number; botVersion: number; file: string; lost: string }) => `${db} 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 이 파일(같은 이름의 -wal, -shm 포함)을 삭제한 뒤 다시 시작하면 새로 만듦. 삭제하면 ${lost}`,
-  /** DB 파일을 열기 전에 썼다. db: DB 라벨 */
   /** kind: 저장한 곳(bot 봇 기본 언어, guild 서버 언어, user 개인 언어), id: 서버나 사용자 ID(봇 기본 언어면 빈 글) */
   savedLanguageUnavailable: ({ kind, id, tag }: { kind: "bot" | "guild" | "user"; id: string; tag: string }) => `${kind === "bot" ? "봇 기본 언어" : kind === "guild" ? `서버 ${id}의 서버 언어` : `사용자 ${id}의 개인 언어`} ${tag}는 지금 쓸 수 없는 언어라 건너뜀(다음 순서의 언어로 표시)`,
+  /** DB를 열기 전에 불렀다. db: DB 라벨 */
   dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 불렀다(store/stores.open을 먼저)`,
   stateDbLabel: () => `실행 상태 DB`,
   stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널이 사라짐`,

@@ -36,7 +36,7 @@ class PlayerClients {
    *                           (호출부가 yt-dlp 기본값으로 1회 호출하고 끝낸다)
    * @param {number} window    최근 몇 회를 보고 판정할지
    * @param {number} fails     그중 몇 회가 실패면 제외할지
-   * @param {number} retryMs   제외한 뒤 다시 테스트하기까지. 0이면 실행 내내 제외
+   * @param {number} retryMs   제외한 뒤 다시 테스트하기까지의 시간(ms). 0이면 실행 내내 제외
    */
   constructor(order: string[] = [], { window = 5, fails = 3, retryMs = 0, now = Date.now }: { window?: number; fails?: number; retryMs?: number; now?: () => number } = {}) {
     this.order = order;

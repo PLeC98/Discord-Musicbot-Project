@@ -22,7 +22,7 @@ test("비용: 캐시에서 읽은 입력은 캐시 값, 나머지 입력은 입�
   assert.equal(prices.costOf([2, 8, 0.5], { input: 1000, output: 100, cached: 400, reasoning: 20 }), 0.0022);
   assert.equal(prices.costOf(0, { input: 1000, output: 100, cached: 0, reasoning: 0 }), 0);
   assert.equal(prices.costOf(null, { input: 1000, output: 100, cached: 0, reasoning: 0 }), null);
-  // 토큰을 못 읽었으면(실패)든 값이 없다고 본다
+  // 토큰을 못 읽었으면(실패) 든 비용을 0으로 본다
   assert.equal(prices.costOf([2, 8, 0.5], null), 0);
 });
 

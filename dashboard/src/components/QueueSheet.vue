@@ -1,8 +1,7 @@
 <template>
-  <!-- 휴대폰 서버 화면(스포티파이식)의 대기열 바텀 시트(M3 bottom sheet). 화면 아래에 늘 헤더가 보이고(접힘) 드래그해서 올리면 반, 끝까지.
-       높이는 바탕화면 높이(--desk-h)에서 잰다. 놓으면 빠르기, 가까운 단계로 간다.
-       끝까지 펼치기 전에는 내용을 드래그해도 시트가 움직이고(스포티파이처럼), 안의 목록은 스크롤되지 않는다(반만 보일 때는 목록 아래가 화면 밖이라 스크롤바가 밖으로 나간다).
-       위로 드래그해 끝까지 닿으면 같은 손짓으로 목록이 스크롤되고, 끝까지 펼친 뒤 목록 맨 위에서 아래로 드래그하면 시트가 내려간다. 입력, 버튼, 링크, 순서 바꾸기 핸들에서 시작한 동작은 그대로 둔다 -->
+  <!-- 휴대폰 서버 화면의 대기열 바텀 시트. 접힘, 반, 끝까지 세 단계이고 높이는 바탕화면 높이(--desk-h)에서 잰다.
+       끝까지 펼치기 전에는 내용을 드래그해도 시트가 움직이고 안의 목록은 스크롤되지 않는다(반만 보일 때는 목록 아래가 화면 밖이다).
+       입력, 버튼, 링크, 순서 바꾸기 핸들에서 시작한 동작은 그대로 둔다 -->
   <div v-if="shown > 0.01" class="fixed inset-0 z-30 bg-black/40" :class="dragOffset === null && 'transition-opacity effects'" :style="{ opacity: shown * 0.9 }" @click="stop = 'peek'"></div>
   <section class="fixed inset-x-0 bottom-0 z-40 flex flex-col rounded-t-2xl bg-surface-container-low shadow-[0_-2px_12px_rgb(0_0_0/0.18)]" :class="dragOffset === null && 'transition-[translate] spring'" :style="{ height: `${full}px`, translate: `0 ${full - visible}px` }" :aria-label="T.queue">
     <header :class="compact ? 'pb-1' : 'pb-2'" class="shrink-0 px-4 touch-none select-none cursor-grab active:cursor-grabbing" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
@@ -44,7 +43,7 @@ const props = withDefaults(defineProps<{ title: string; icon?: IconName; next?: 
 
 type Stop = "peek" | "half" | "full";
 const stop = ref<Stop>("peek");
-// 안의 곡 추가 칸이 입력란을 누르면 끝까지 펼친다(접힌 동안은 안의 목록이 스크롤되지 않아 검색 결과를 내릴 수 없다)
+// 시트 안의 곡 추가 입력란을 누르면 끝까지 펼친다(접힌 동안은 안의 목록이 스크롤되지 않아 검색 결과를 내릴 수 없다)
 provide(SHEET_EXPAND, () => (stop.value = "full"));
 // 펼쳐 있는 동안 Esc, 기기의 뒤로는 시트를 접는다
 useCloseLayer(

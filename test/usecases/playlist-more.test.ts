@@ -78,7 +78,7 @@ test("누를 때: 전용 채널 메뉴는 넣은 사람만, 30초가 지나면 �
   assert.equal(More.clickError(mine, { userId: "12345678901234567", lastTouched: now - 1000, now }), null);
 });
 
-// 사운드클라우드 세트: 주소 대신 곡 찾기가 알려 준 숫자 id로 이어 불러오고, 한 번에 10곡까지(곡마다 요청이 들어 IP가 막히지 않게)
+// 사운드클라우드 세트는 주소 대신 곡 찾기가 알려 준 숫자 id로 이어 불러오고, 한 번에 10곡까지 읽는다(곡마다 요청이 들어 IP가 막힐 수 있다)
 test("사운드클라우드 세트: 숫자 id로 이어 불러오고, 서버 설정과 상관없이 한 번에 10곡", () => {
   const set = { isPlaylist: true, collectionId: "2284916349", total: 41, nextOffset: 10, tracks: [{ id: "2227247837" }] };
   const more = More.continuation("https://soundcloud.com/chillhopdotcom/sets/best-of-essentials-fall", set);

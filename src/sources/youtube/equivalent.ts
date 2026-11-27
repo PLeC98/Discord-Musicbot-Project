@@ -44,9 +44,7 @@ function sharedBest(key: string | null, find: () => Promise<string | null>): { u
 
 /**
  * 음원 주소가 없는 곡(스포티파이)의 YouTube 동등물 검색. 점수제 선택(src/sources/youtube/match.ts).
- * 유튜브 순위 + 스포티파이 길이 일치를 지배 신호로, 채널일치, 정크를 타이브레이커로 삼아
- * 원곡/커버/리믹스/TV size 등을 올바로 구분한다. 성공 시 track.audioUrl과 audioFoundBy를
- * 설정하고 그 주소를 반환, 실패 시 null. 이미 음원 주소가 있으면 그대로 돌려준다.
+ * 찾으면 track.audioUrl과 audioFoundBy를 설정하고 그 주소를, 못 찾으면 null을 돌려준다. 이미 음원 주소가 있으면 그대로 돌려준다.
  * search: 유튜브 검색 함수(생략하면 글자 검색 searchVideos).
  * skipPin: 직접 지정한 음원을 붙이지 않는다(죽은 지정 음원을 건너뛰고 다시 찾을 때. 아니면 죽은 것을 다시 붙인다)
  */

@@ -4,8 +4,8 @@
 
 import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
 import * as configCheck from "../src/app/config-check.ts";
-import * as loadedConfig from "../src/config/index.ts";
-import { L } from "../src/infra/log/text.ts"; // 설정 값과 함께 문제, 경고 목록
+import * as loadedConfig from "../src/config/index.ts"; // 설정 값과 함께 문제, 경고 목록
+import { L } from "../src/infra/log/text.ts";
 
 configCheck.stopOnConfigProblems(loadedConfig, console);
 

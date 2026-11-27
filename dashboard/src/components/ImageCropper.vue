@@ -1,26 +1,25 @@
 <template>
-  <!-- 이미지에서 쓸 영역을 선택하는 편집 면(편집 창 안에 둔다). 틀은 aspect(가로 ÷ 세로)를 지킨다.
-       turn이면 90도 회전, 좌우 반전 버튼도 둔다. 영역은 원본을 돌리고 그다음 뒤집은 이미지의 px로 다룬다(봇이 원본에 같은 차례로 적용한다).
+  <!-- 이미지에서 쓸 영역을 선택하는 편집 면. 틀은 aspect(가로 ÷ 세로)를 지킨다.
+       영역은 원본을 돌리고 그다음 뒤집은 이미지의 px로 다룬다(봇이 원본에 같은 차례로 적용한다).
        이미지는 원본 그대로 두고 CSS로 돌려 보인다(움직이는 GIF, WebP가 움직인다) -->
   <div class="flex flex-col gap-3">
-    <!-- 보는 창: 편집 창 폭 전체, 처음 맞춘 높이. 이미지가 창보다 작으면 가운데, 확대해서 넘치면 그 안에서 스크롤한다.
-               둘레에 틈을 두어 이미지 가장자리에 붙은 핸들도 잘리지 않게 한다 -->
+    <!-- 보는 창. 둘레에 틈을 두어 이미지 가장자리에 붙은 핸들도 잘리지 않게 한다 -->
     <div ref="viewportEl" class="w-full" :class="zoom > 1 ? 'overflow-auto' : 'overflow-hidden'" :style="{ height: `${viewHeight + EDGE * 2}px` }">
       <div class="flex min-w-full min-h-full w-max h-max" :class="zoom > 1 && 'cursor-grab'" :style="{ padding: `${EDGE}px` }" @pointerdown="panStart">
         <div class="relative m-auto shrink-0 select-none touch-none" :style="{ width: `${size.width * scale}px`, height: `${size.height * scale}px` }">
-          <!-- 이미지와 바깥을 어둡게 덮는 그림자는 이미지 안에서만(큰 그림자를 이미지 밖으로 내지 않게 자른다) -->
+          <!-- 이미지와 바깥을 어둡게 덮는 그림자는 이미지 안에서만 그린다(큰 그림자를 이미지 밖으로 내지 않게 자른다) -->
           <div class="absolute inset-0 overflow-hidden rounded-lg">
             <img v-if="url" :src="url" alt="" class="absolute max-w-none pointer-events-none" :style="imageStyle(scale)" draggable="false" />
             <div class="absolute shadow-[0_0_0_9999px_rgb(0_0_0/0.55)]" :style="box"></div>
           </div>
-          <!-- 선택한 영역의 틀과 핸들은 자르지 않는 레이어에(이미지 밖으로 나와도 보이고 잡힌다). 안을 드래그하면 옮긴다. 핸들은 보이는 것보다 넓게 잡힌다 -->
+          <!-- 선택한 영역의 틀과 핸들은 자르지 않는 레이어에 둔다(이미지 밖으로 나와도 보이고 잡힌다) -->
           <div class="absolute outline-2 outline-white cursor-move" :style="box" @pointerdown="start($event, 'move')">
             <span v-for="corner in CORNERS" :key="corner" class="absolute size-4 -m-2 rounded-full bg-white shadow before:absolute before:-inset-2" :class="[corner.includes('n') ? 'top-0' : 'bottom-0', corner.includes('w') ? 'left-0' : 'right-0', corner === 'nw' || corner === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize']" @pointerdown.stop="start($event, corner)"></span>
           </div>
         </div>
       </div>
     </div>
-    <!-- 화면 확대: 작은 아이콘, 슬라이더, 큰 아이콘(디스코드의 이미지 편집과 같은 형태). 그 옆에 회전, 반전 -->
+    <!-- 화면 확대, 회전, 반전 -->
     <div class="flex items-center justify-center gap-3 text-on-surface-variant">
       <Icon name="image" :size="16" aria-hidden="true" />
       <input v-model.number="zoomStep" type="range" min="0" max="100" step="1" class="m3-slider m3-slider-thin w-48" :style="{ '--v': zoomStep / 100 }" :aria-label="T.zoom" :disabled="!ready" />
@@ -48,7 +47,7 @@ type Corner = "nw" | "ne" | "sw" | "se";
 const CORNERS: Corner[] = ["nw", "ne", "sw", "se"];
 /** 틀의 가장 작은 짧은 변(원본 px) */
 const MIN_SIDE = 16;
-/** 보는 창 둘레의 틈(px). 이미지 가장자리의 핸들(반지름 8px)과 넓게 잡히는 범위(8px)가 들어가 스크롤이 생기지 않게 */
+/** 보는 창 둘레의 틈(px). 이미지 가장자리의 핸들(반지름 8px)과 넓게 잡히는 범위(8px)가 스크롤 없이 들어간다 */
 const EDGE = 16;
 /** 화면 확대의 상한(배) */
 const MAX_ZOOM = 5;
@@ -70,18 +69,18 @@ const ready = computed(() => natural.width > 0);
 const turning = computed(() => ({ rotate: rotate.value, flip: flip.value }));
 /** 돌린 이미지의 크기 */
 const size = computed(() => turnedSize(natural, turning.value));
-/** 화면 px ÷ 원본 px(확대 전): 안쪽 폭과 높이 상한 안에. 돌릴 수 있으면 긴 변이 어느 쪽으로 가도 들어가게 */
+/** 화면 px ÷ 원본 px(확대 전). 돌릴 수 있으면 긴 변이 어느 쪽으로 가도 안쪽 폭과 높이 상한 안에 들어가는 값 */
 const fitScale = computed(() => {
   if (!natural.width) return 1;
   const long = Math.max(natural.width, natural.height);
   const [w, h] = props.turn ? [long, long] : [natural.width, natural.height];
   return Math.max(0.01, Math.min(1, room.width / w, (props.maxHeight ?? room.height * 0.6) / h));
 });
-/** 보는 창 높이. 돌릴 수 있으면 어느 방향이든 들어가는 높이로 둬 돌릴 때 창이 들썩이지 않게 */
+/** 보는 창 높이. 돌릴 수 있으면 어느 방향이든 들어가는 높이로 둬 돌릴 때 창이 들썩이지 않게 한다 */
 const viewHeight = computed(() => (props.turn ? Math.max(natural.width, natural.height) : size.value.height) * fitScale.value);
 
 const viewportEl = ref<HTMLElement | null>(null);
-/** 화면 확대: 0 ~ 100을 1 배 ~ MAX_ZOOM 배로, 지수로 */
+/** 화면 확대 단계 0 ~ 100을 1배에서 MAX_ZOOM배까지 지수로 매핑한다 */
 const zoomStep = ref(0);
 const zoom = computed(() => Math.pow(MAX_ZOOM, zoomStep.value / 100));
 const scale = computed(() => fitScale.value * zoom.value);
@@ -90,7 +89,7 @@ const box = computed(() => ({ left: `${sel.x * scale.value}px`, top: `${sel.y * 
 /** 돌린 이미지 크기 × k인 상자 안에 원본 이미지를 돌려 놓는 스타일 */
 const imageStyle = (k: number) => turnedImageStyle(natural, k, turning.value);
 
-/** 비율을 지키며 가장 크게, 가운데 */
+/** 틀을 비율을 지키며 가장 크게, 가운데에 맞춘다 */
 function fit() {
   const { width, height } = size.value;
   const w = Math.min(width, height * props.aspect);
@@ -155,7 +154,7 @@ onBeforeUnmount(() => {
   if (url.value) URL.revokeObjectURL(url.value);
 });
 
-// 확대해도 보는 창의 가운데가 이미지의 같은 곳에 남게(스크롤할 수 있는 폭, 높이에 대한 비율로)
+// 확대해도 보는 창의 가운데가 이미지의 같은 곳에 남게 스크롤 비율을 지킨다
 watch(zoom, async () => {
   const el = viewportEl.value;
   if (!el) return;
@@ -209,7 +208,7 @@ function moveTo(e: PointerEvent) {
   // 붙잡은 반대 모서리
   const ax = west ? f.x + f.w : f.x;
   const ay = north ? f.y + f.h : f.y;
-  // 드래그한 만큼 넓이를 바꾸되 비율을 지키고, 이미지 안에 머물 만큼만
+  // 드래그한 만큼 크기를 바꾸되 비율을 지키고, 이미지 안에 머물 만큼만 바꾼다
   const room = Math.min(west ? ax : width - ax, (north ? ay : height - ay) * props.aspect);
   const wanted = Math.max(Math.abs(f.w + (west ? -dx : dx)), Math.abs(f.h + (north ? -dy : dy)) * props.aspect);
   const w = Math.min(Math.max(wanted, MIN_SIDE * Math.max(1, props.aspect)), room);
@@ -218,8 +217,8 @@ function moveTo(e: PointerEvent) {
 }
 
 /**
- * 부모 컴포넌트(편집 창)가 쓰는 것. sel, size: 돌리고 뒤집은 이미지의 px. image: 읽은 원본(읽기 전 null). viewportHeight: 보는 창의 높이(px, 틈 포함).
- * imageStyle로 같은 돌림을 미리보기에도 쓴다
+ * sel, size: 돌리고 뒤집은 이미지의 px. image: 읽은 원본(읽기 전 null). viewportHeight: 보는 창의 높이(px, 틈 포함).
+ * imageStyle: 같은 돌림을 미리보기에도 쓴다
  */
 defineExpose({ url, natural, size, sel, rotate, flip, ready, image: () => image, imageStyle, reset, viewportHeight: computed(() => viewHeight.value + EDGE * 2) });
 </script>

@@ -1,8 +1,7 @@
 // 운영 설정값(rules/tunables)을 settings.db의 "tunables" 문서에서 꺼내 설정 객체에 올린다.
-// 기동 시 한 번(boot), 대시보드에서 저장할 때마다(save). 계산은 .env와 같은 loadConfig가 한다(검사, 단위, 다듬기가 하나).
-// 저장하면 설정 객체를 고치고 알린다(config/tunables-changed). 기동 시 만들어 둔 제한기, 타이머가 듣고 다시 만든다.
+// 기동 시 한 번, 저장할 때마다 올린다. 계산은 .env와 같은 loadConfig가 한다(검사, 단위, 다듬기가 하나). 저장하면 설정 객체를 고치고 알린다(config/tunables-changed).
 // 다시 시작해야 적용되는 값(restart)은 저장해도 기동 시 값으로 돈다. 저장하자마자 반쯤 적용되는 일(실행하지 않은 POToken 서버를 찾는 따위)이 없게.
-// 도구 카드가 고치는 값(card)은 저장 바의 저장(save)이 건드리지 못한다. 요청 본문에서 읽지 않고 저장된 값을 이어 쓴다(본문에서 빼는 것으로 삭제하지 못하게). 고치는 것은 saveCard 뿐이다.
+// 도구 카드가 고치는 값(card)은 saveCard만 고친다. 저장 바의 저장(save)은 요청 본문에서 읽지 않고 저장된 값을 이어 쓴다(본문에서 빼는 것으로 삭제하지 못하게).
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "config" });
@@ -35,8 +34,8 @@ function shape(data: unknown): Record<string, string> {
 }
 
 /**
- * 운영 설정값이 반영되는 설정 객체의 영역(경로). 저장하면 이 영역만 새 값으로 덮어쓴다. 설정 객체 전체를 덮지 않는 까닭은
- * 실행 중 다른 곳에서 채워 넣는 값(store/service-keys의 서비스 키)이 있기 때문이다. 운영 설정값을 추가해 새 영역이 생기면 여기에도 추가한다(빠진 영역이 있으면 테스트가 잡아낸다)
+ * 운영 설정값이 반영되는 설정 객체의 영역(경로). 저장하면 이 영역만 덮어쓴다(실행 중 다른 곳이 채우는 서비스 키가 있다).
+ * 운영 설정값에 새 영역이 생기면 여기에도 더한다(빠지면 테스트가 잡는다)
  */
 const TUNED_SECTIONS = ["bot", "ytdlp", "bgutil", "sponsorblock", "voiceStatus", "cache", "stream", "dashboard.rateLimit", "dashboard.sse", "dashboard.operators", "aiLog", "geoip", "i18n", "logging"] as const;
 
@@ -51,20 +50,20 @@ function apply(values: Record<string, string>) {
   return next.tuneProblems;
 }
 
-// 기동 시 올린다. 틀린 필드는 기동을 멈추지 않고 그 필드만 기본값(DB를 외부에서 고쳤을 때 등. 고칠 화면이 떠야 한다)
+// 기동 시 올린다. 틀린 필드는 기동을 멈추지 않고 그 필드만 기본값으로 둔다(고칠 화면이 떠야 한다)
 function boot(values: Record<string, string>) {
   for (const problem of apply(values)) log.warn(L.config.tunableInvalid({ problem: ruleLogText(problem) }));
   booted = values;
 }
 
-/** 기동 시. settings.db를 연 뒤 */
+/** 기동 시 settings.db를 연 뒤에 부른다 */
 function load() {
   boot(shape(docs.read(DOC).data));
 }
 
 /**
- * 봇이 켜지지 않은 채(스크립트). settings.db를 읽기 전용으로 본다.
- * strict: 파일은 있는데 읽지 못하면 예외를 던진다(기본값으로 넘어가면 저장해 둔 버전 고정을 무시하게 되는 스크립트용). 파일, 문서가 없으면 어느 쪽이든 기본값
+ * 봇이 켜지지 않은 채(스크립트) settings.db를 읽기 전용으로 보고 올린다. 파일, 문서가 없으면 기본값.
+ * strict: 파일은 있는데 읽지 못하면 예외를 던진다(기본값으로 넘어가면 저장해 둔 버전 고정을 무시하게 되는 스크립트용)
  */
 function loadReadOnly(file: string, { strict = false } = {}) {
   boot(shape(docs.peek(file, DOC, { strict })));
@@ -80,9 +79,7 @@ function effective(saved: Record<string, string>) {
   return out;
 }
 
-// 문서에서 도구 카드의 값만 추린다
 const cardPart = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([key]) => CARD_KEYS.has(key)));
-// keys가 참을 돌려주는 이름의 문제만 남긴다
 const about = (problems: RuleProblem[], keys: (key: string) => boolean) => problems.filter((problem) => keys(tuneKeyOf(problem) ?? ""));
 
 // 저장 거절의 예외. 메시지는 로그 언어로 그린 문제, problems는 화면이 그릴 문제
@@ -124,12 +121,12 @@ function saveCard(changes: Record<string, string | null>, expect: Record<string,
   return { values: saved, revision: next, pending: pendingOf(saved) };
 }
 
-// 잠긴 값(lockedBy의 값이 있는 동안)을 바꾸려 했다
+// 잠긴 값(lockedBy의 값이 있는 동안)을 바꾸려 한 문제
 function lockedProblems(before: Record<string, string>, after: Record<string, string>): RuleProblem[] {
   return TUNABLES.flatMap(({ key, lockedBy }) => (lockedBy && before[lockedBy] && (before[key] ?? "") !== (after[key] ?? "") ? [tuneProblem(key, after[key] ?? "", rule("tune-locked", { lockedBy }))] : []));
 }
 
-// 모르는 이름, 문자열이 아닌 값
+// 모르는 이름, 문자열이 아닌 값의 문제
 function shapeProblems(values: Record<string, unknown>): RuleProblem[] {
   const unknown = Object.keys(values).filter((key) => !TUNABLE_KEYS.has(key) && !RETIRED_TUNABLES.has(key));
   const wrongType = Object.entries(values).filter(([, value]) => typeof value !== "string" && value !== null);
@@ -152,7 +149,7 @@ function reload() {
   use(shape(docs.read(DOC).data));
 }
 
-/** 불러오기가 한 트랜잭션 안에서 쓴다. 검사는 problemsOf로 먼저. 메모리는 reload로 */
+/** 불러오기가 한 트랜잭션 안에서 부른다. 검사는 먼저 problemsOf로 하고, 메모리에는 reload로 올린다 */
 function writeRaw(values: Record<string, unknown>) {
   docs.write(DOC, shape(values), docs.read(DOC).revision);
 }

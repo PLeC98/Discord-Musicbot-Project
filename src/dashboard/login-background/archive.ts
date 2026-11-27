@@ -137,14 +137,14 @@ function itemFrom(raw: unknown): store.Stored | null {
 
 // ── 파일 검사 ──
 
-/** 목록의 줄이 이 폴더 안만 가리키는지. 가리키는 것(단계 폴더, 세그먼트 이름) */
+/** 목록의 줄이 가리키는 것(단계 폴더, 세그먼트 이름). 이 폴더 안을 가리키지 않는 줄이 있으면 null */
 function playlistTargets(text: string, line: RegExp, allowMap: boolean): string[] | null {
   const targets: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const one = raw.trim();
     if (!one) continue;
     if (one.startsWith("#")) {
-      // 주소를 적는 형식(URI=)은 init을 가리키는 줄만
+      // 주소를 적는 형식(URI=)은 init을 가리키는 줄만 받는다
       if (one.includes("URI=") && !(allowMap && one === MAP_LINE)) return null;
       continue;
     }

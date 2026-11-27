@@ -1,4 +1,4 @@
-// AnisongDB 소스. 표지는 AniList에서.
+// AnisongDB 소스. 표지는 AniList에서 받는다.
 
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "autoplay" });
@@ -67,9 +67,9 @@ const anisongStats = remembered(loadAnisongStats, { ttlMs: CATALOG_TTL_MS, retry
 const anisongCatalog = () => anisongStats.get();
 
 /**
- * 설정 한 줄을 저쪽이 받는 filters로.
+ * 설정 한 줄을 저쪽이 받는 filters로 바꾼다.
  *
- * 안 적은 필드는 아예 빼야 한다. 빈 배열은 minItems 1에 걸려 422.
+ * 안 적은 필드는 아예 빼야 한다. 빈 배열은 minItems 1에 걸려 422를 받는다.
  * `include_no_difficulty`는 켜지 않는다. 난이도 0, null은 값이 아니라 결측이다.
  */
 function anisongFilters(source: Partial<GenreSource>): Filters {

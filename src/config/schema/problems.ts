@@ -20,7 +20,7 @@ const present = (ok: (v: unknown) => boolean, message: Message) =>
     .refine((v) => v == null || ok(v), { error: message })
     .optional();
 
-// 무엇이 오든 Object.keys의 키 → 값 표로
+// 무엇이 오든 Object.keys의 키와 그 값의 표로 바꾼다
 const keyed = (v: unknown): Record<string, unknown> => Object.fromEntries(Object.keys(v || {}).map((k) => [k, (v as Record<string, unknown>)[k]]));
 
 // 표가 아니면 빈 표로(값이 없던 것과 같게 읽는다)

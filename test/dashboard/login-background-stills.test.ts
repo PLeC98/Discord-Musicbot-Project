@@ -125,7 +125,7 @@ test("그림: 썸네일은 가장 작은 폭과 대표색, 정지 그림은 원�
 });
 
 test("그림: 자른 뒤 시계 방향으로 돌리고 그다음 좌우로 뒤집는다(가로세로가 바뀐다)", async () => {
-  // 90도: 왼쪽 위 빨강이 오른쪽 위로. 돌린 뒤 뒤집으면 다시 왼쪽 위로
+  // 90도: 왼쪽 위 빨강이 오른쪽 위로 간다. 돌린 뒤 뒤집으면 다시 왼쪽 위다
   const turned = await applied("marked.png", { crop: FULL, range: null, thumbAt: null, rotate: 90 });
   const [width] = (await thumb(job(turned))).media!.stills;
   assert.deepEqual(await sizeOf(stillFile(turned.id, width)), [200, 400]);

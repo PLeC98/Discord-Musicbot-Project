@@ -36,7 +36,7 @@ const player = {
   endAtEnd: ({ cause }: { cause: string }) => `${cause}. 끝에 닿아 다시 열지 않음`,
   retryExhausted: ({ limit }: { limit: number }) => `재시도 ${limit}회 소진`,
   retryStalled: ({ seconds, times }: { seconds: number; times: number }) => `${seconds}초도 못 가고 ${times}번 연달아 끊김`,
-  /** 라이브 입력의 ffmpeg가 정상으로 끝나지 않았다. code: 종료 코드(모르면 null) */
+  /** 라이브 입력의 ffmpeg가 정상으로 끝나지 않았다 */
   ffmpegExit: ({ code }: { code: number | null }) => `ffmpeg 종료 코드 ${code ?? "없음"}`,
   noDataReceived: ({ seconds }: { seconds: number }) => `${seconds}초 동안 받은 데이터가 없음`,
   responseEndedEarly: ({ receivedBytes, totalBytes }: { receivedBytes: number; totalBytes: number }) => `응답이 일찍 끝남 (${receivedBytes}/${totalBytes}B)`,
@@ -244,31 +244,29 @@ const player = {
    */
   encodeWorkerDetail: ({ worker, active, streams, depth, limitMs, cpu, late, underrun, rttP99, maxMs, wait, encode, receive, gc, machineCpu }: { worker: number; active: number; streams: number; depth: number; limitMs: number; cpu: string; late: number; underrun: number; rttP99: string; maxMs: string; wait: string; encode: string; receive: string; gc: string; machineCpu: string }) =>
     `워커 ${worker}(활성 스트림 ${active}/${streams}, 큐 깊이 ${depth}, 응답 한도 ${limitMs}ms, CPU ${cpu}): 지연 프레임 ${late}개 · 입력 언더런 ${underrun}개 · 응답 시간 p99 ${rttP99}ms(최대 ${maxMs}ms; 대기 p99 ${wait} · 인코딩 p99 ${encode}) · 메인이 받기까지 p99 ${receive} · ${gc} · ${machineCpu}`,
-  /** pc, bot: PC 전체와 봇의 CPU(%). quota: 컨테이너의 CPU 할당(코어, 없으면 null). 할당이 있으면 PC 대신 호스트다 */
+  /** pc, bot: PC 전체와 봇의 CPU(%). quota: 컨테이너의 CPU 할당(코어). 할당이 있으면 PC 대신 호스트다 */
   machineCpu: ({ pc, bot, quota }: { pc: number; bot: number; quota: number | null }) => `${quota === null ? "PC" : "호스트"} CPU ${pc}%(봇 ${bot}%${quota === null ? "" : `, 할당 ${quota}코어`})`,
   /** position: 세그먼트 출처의 상태 한 줄. retries: 다시 받은 횟수 */
   fragmentProgress: ({ position, retries }: { position: string; retries: number }) => `${position}${retries ? ` · 다시 받음 ${retries}회` : ""}`,
-  /** protocol: yt-dlp가 알린 프로토콜(모르면 null) */
   streamUrlNotHttp: ({ protocol }: { protocol: string | null }) => `스트림 주소가 http(s)가 아님(${protocol ?? "프로토콜 모름"})`,
-  /** list: 스트림 목록 형식(HLS, DASH) 또는 그 밖이면 프로토콜(모르면 null) */
+  /** list: 스트림 목록 형식(HLS, DASH), 그 밖이면 프로토콜 */
   ffmpegCannotOpen: ({ list }: { list: string | null }) => `이 ffmpeg 빌드로는 ${list ?? "없음"} 스트림을 재생할 수 없음`,
-  /** 재생 분기. via: pipe, url, file */
   streamBranch: ({ via, live }: { via: string; live: boolean }) => `${via === "pipe" ? "파이프" : via === "url" ? "주소" : "파일"}${live ? "(라이브)" : ""}`,
-  /** 청크 스트림의 상태. idleSeconds: 마지막 수신 뒤 지난 초, expiresInSeconds: 주소가 만료될 때까지 남은 초(모르면 null), startByte: 첫 요청의 자리(0이면 처음부터) */
+  /** 청크 스트림의 상태. idleSeconds: 마지막 수신 뒤 지난 초, expiresInSeconds: 주소가 만료될 때까지 남은 초, startByte: 첫 요청의 자리(0이면 처음부터) */
   chunkStreamDetail: ({ requests, receivedBytes, totalBytes, idleSeconds, expiresInSeconds, startByte, resuming }: { requests: number; receivedBytes: number; totalBytes: number; idleSeconds: string; expiresInSeconds: number | null; startByte: number; resuming: boolean }) => `청크 #${requests} · ${receivedBytes}/${totalBytes}B · 마지막 수신 ${idleSeconds}초 전 · URL 만료 ${expiresInSeconds ?? "?"}초 후${startByte ? ` · 시작 ${startByte}B` : ""}${resuming ? " · 이어받는 중" : ""}`,
   inputCacheSwitch: () => `캐시 전환`,
-  /** 출력 쪽 상태. worker: 맡은 인코딩 워커(없으면 null), oldestSeconds: 가장 오래 기다린 응답의 초(없으면 null) */
+  /** 출력 쪽 상태. worker: 맡은 인코딩 워커, oldestSeconds: 가장 오래 기다린 응답의 대기 시간(초) */
   outputDetail: ({ worker, inflight, oldestSeconds, ready, depth }: { worker: number | null; inflight: number; oldestSeconds: string | null; ready: number; depth: number }) => `출력 워커 ${worker ?? "없음"} · 응답 대기 ${inflight}개${oldestSeconds === null ? "" : `(가장 오래 ${oldestSeconds}초)`} · 송출 대기 ${ready}개 · 큐 깊이 ${depth}`,
   /** parked: 잇따른 실패 한도에 닿아 그 곡에서 일시정지해 둔다(아니면 다음 곡으로). causeSuffix: " | 원인=…"(없으면 빈 글) */
   liveReopenGaveUp: ({ parked, track, reason, causeSuffix }: { parked: boolean; track: string; reason: string; causeSuffix: string }) => `라이브 다시 열기 실패(${parked ? "일시정지해 둠" : "다음 곡으로 넘김"}): ${track} | ${reason}${causeSuffix}`,
-  /** startSeconds: 시작 위치(초). lengthSeconds: 끝 판정이 쓰는 음원 길이(초, 모르면 null). cached: 캐시 파일로 연다. pausedBy: 일시정지한 채 열면 그 원인들(아니면 null) */
+  /** startSeconds: 시작 위치(초). lengthSeconds: 끝 판정이 쓰는 음원 길이(초). cached: 캐시 파일로 연다. pausedBy: 일시정지한 채 열면 그 원인들(아니면 null) */
   playbackStarted: ({ track, startSeconds, live, lengthSeconds, cached, pausedBy }: { track: string; startSeconds: number; live: boolean; lengthSeconds: number | null; cached: boolean; pausedBy: string | null }) => `재생: ${track} | 시작 ${startSeconds}초 / ${live ? "라이브" : lengthSeconds === null ? "길이 모름" : `길이 ${lengthSeconds}초`} | 출처=${cached ? "캐시" : "스트림"}${pausedBy === null ? "" : ` | 일시정지(${pausedBy})`}`,
   /** expiryUnknown: 주소의 만료 시각을 모른다(아니면 만료가 가깝다) */
   reusedStreamUrlExpiring: ({ expiryUnknown, title }: { expiryUnknown: boolean; title: string }) => `직전 스트림 주소는 ${expiryUnknown ? "만료 시각을 몰라" : "만료가 가까워"} 주소를 새로 받음: ${title}`,
-  /** channel: 음성 채널 이름이나 ID(없으면 null) */
+  /** channel: 음성 채널 이름이나 ID */
   aloneDetected: ({ guild, channel, seconds }: { guild: string; channel: string | null; seconds: number }) => `서버 ${guild}의 채널 ${channel ?? "없음"}에 사람이 없음. ${seconds}초 뒤 정리`,
   aloneCancelled: ({ guild, channel }: { guild: string; channel: string | null }) => `서버 ${guild}의 채널 ${channel ?? "없음"}에 사람이 돌아와 정리 취소`,
-  /** leavesAt: 퇴장 예정 시각(ISO, 없으면 null) */
+  /** leavesAt: 퇴장 예정 시각(ISO) */
   leaveTimeUpdateFailed: ({ guild, leavesAt, error }: { guild: string; leavesAt: string | null; error: string }) => `종료 패널 퇴장 예정 시각 갱신 실패: ${guild} | 퇴장 예정=${leavesAt ?? "없음"} | ${error}`,
   autocompleteSkippedNewInput: ({ query }: { query: string }) => `자동완성: "${query}" → 다음 입력이 와서 찾지 않음`,
   /** youtubeMissed, spotifyMissed: 그쪽이 마감을 넘겼으면 late, 실패했으면 failed */
@@ -299,7 +297,7 @@ const player = {
   transientDeleteFailed: ({ error }: { error: string }) => `잠깐 보이는 메시지를 삭제하지 못함: ${error}`,
   transientDeleteRetry: ({ seconds, error }: { seconds: number; error: string }) => `잠깐 보이는 메시지를 네트워크 오류로 삭제하지 못해 ${seconds}초 뒤 다시 삭제: ${error}`,
   botChannelReadFailed: ({ guildId, error }: { guildId: string; error: string }) => `전용 채널 설정 읽기 실패(안내 채널 없이 진행) (${guildId}): ${error}`,
-  /** 곡 요청 줄(조작 하나에 한 줄). source: 입구, who: 요청자, query: 입력(없으면 null) */
+  /** 곡 요청 줄(조작 하나에 한 줄). source: 입구, who: 요청자, query: 입력 */
   requestRefused: ({ source, who, query, cause }: { source: string; who: string; query: string | null; cause: string }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
   /** what: 찾은 것(requestedCollection, requestedTrack), first: 맨 앞에 넣음, skipped: 재생할 수 없어 뺀 곡 수 */
   requested: ({ source, who, query, what, first, skipped, queueLimited }: { source: string; who: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,

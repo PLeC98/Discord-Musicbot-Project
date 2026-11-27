@@ -9,7 +9,7 @@ import type { KeyCheck } from "../../rules/service-keys.ts";
 const LOOKUP_URL = "https://api.acoustid.org/v2/lookup";
 /** AcoustID 앱 키(acoustid.org/new-application). 비어 있으면 AcoustID 조회를 끔 */
 const APP_KEY = "n17NlzgNrg";
-// 보내는 앱 키(테스트가 바꿔 끼운다)
+// 보내는 앱 키(테스트가 교체한다)
 let appKey = APP_KEY;
 const TIMEOUT_MS = 15_000;
 /** 키만 확인할 때 보내는 지문. 키 검사가 지문 검사보다 먼저라 키가 맞으면 오류 3이 온다 */
@@ -52,7 +52,7 @@ async function judge(res: Response): Promise<Judged<AcoustidFetched>> {
   const code = num(obj(obj(body).error).code);
   if (res.status === 400 && (code === 6 || code === 21)) return { value: { kind: "rejected", by: "user" }, error: "user key rejected" };
   if (res.status === 400 && code === 4) return { value: { kind: "rejected", by: "app" }, error: "app key rejected" };
-  // 그 소리의 문제라 없다는 답으로 본다
+  // 그 소리의 문제라 결과 없음으로 본다
   if (res.status === 400 && code === 3) return { value: { kind: "none" }, error: null };
   if (res.status !== 200 || obj(body).status !== "ok") return { value: { kind: "failed", reason: code === null ? `HTTP ${res.status}` : `error ${code}` }, error: `HTTP ${res.status}` };
   const results = resultsOf(body);
@@ -71,7 +71,7 @@ async function post(fingerprint: string, durationSec: number, userKey: string): 
 /** fingerprint: base64, durationSec: 소리 전체의 길이(초) */
 const lookup = (fingerprint: string, durationSec: number, userKey: string) => post(fingerprint, durationSec, userKey);
 
-/** 가짜 지문으로 묻는다 */
+/** 가짜 지문으로 조회한다 */
 async function checkAcoustidKey(): Promise<KeyCheck> {
   const key = config.listening.acoustidUserKey;
   if (!key) return { ok: false, reason: "missing" };

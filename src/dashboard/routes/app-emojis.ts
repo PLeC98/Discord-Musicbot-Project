@@ -1,6 +1,6 @@
 // 앱 이모지(/api/app-emojis): 목록, 이미지, 입력란용 그림 글꼴. 서버 화면의 장르 이모지도 그리므로 로그인한 사용자 누구나 읽는다.
 // 이미지와 글꼴은 선택기를 열면 한꺼번에 불려 일반 API 한도와 따로 센다(rate-limits의 UNLIMITED).
-// 올리기, 이름 바꾸기, 지우기는 운영자만(운영자 패널). 조작은 동기화와 한 줄로 돈다(app/app-emojis)
+// 올리기, 이름 바꾸기, 지우기는 운영자만 한다(운영자 패널). 조작과 동기화는 한 번에 하나씩 돈다(app/app-emojis)
 
 import express, { type Request, type Response } from "express";
 import config from "../../config/index.ts";
@@ -18,7 +18,7 @@ import type { AppEmojiList, AppEmojiUses } from "../contract/app-emojis.ts";
 import type { Code } from "../../rules/problems.ts";
 import { assertSignedIn } from "../session-requests.ts";
 
-/** 이미지, 글꼴 요청의 한도: 일반 API 한도의 몇 배(선택기를 열면 아이콘만 100개 넘게 불린다) */
+/** 이미지, 글꼴 요청의 한도: 일반 API 한도의 몇 배(선택기를 열면 한꺼번에 불린다) */
 const ASSET_LIMIT_FACTOR = 4;
 /** 디스코드 이모지 이름 규칙 */
 const NAME = /^\w{2,32}$/;

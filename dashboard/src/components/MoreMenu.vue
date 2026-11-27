@@ -1,6 +1,6 @@
 <template>
-  <!-- ⋯ 버튼과 그 메뉴. 메뉴는 카드의 overflow에 잘리지 않게 body로 빼고 좌표로 붙인다(버튼 오른쪽 끝에 맞춰 아래로, 아래가 모자라면 위로).
-       keepFocus: 버튼, 메뉴를 누르는 동안 포커스를 옮기지 않는다(입력란 옆 메뉴. 입력란이 포커스를 잃으면 닫히는 것이 있다) -->
+  <!-- ⋯ 버튼과 그 메뉴. 메뉴는 카드의 overflow에 잘리지 않게 body로 빼고 좌표로 붙인다.
+       keepFocus: 입력란이 포커스를 잃으면 닫히는 것이 있어 버튼, 메뉴를 누르는 동안 포커스를 옮기지 않는다 -->
   <button ref="triggerEl" type="button" :class="buttonClass" :disabled="disabled" aria-haspopup="menu" :aria-expanded="open" :aria-label="label" v-tooltip="open ? null : label" @mousedown="keepFocus && $event.preventDefault()" @click="toggle"><Icon :name="icon ?? 'more_vert'" :size="20" /></button>
   <Teleport to="body">
     <div v-if="open" class="fixed inset-0 z-270" @mousedown="keepFocus && $event.preventDefault()" @click="open = false" @contextmenu="open = false"></div>

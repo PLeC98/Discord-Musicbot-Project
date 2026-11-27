@@ -38,7 +38,7 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { scrollMotion } from "../utils/motion.ts";
 
-/** count: 값의 수(0 ~ count-1, 시 24, 분 60). first: 보이는 첫 숫자(값 0이 보이는 글자. 월, 일은 1). step: 마우스 휠 한 번에 움직이는 양(그 배수로 맞춘다). big: 한 줄 40px, 글자 24px(남는 자리가 넓을 때) */
+/** count: 값의 수(0 ~ count-1). first: 값 0일 때 보이는 수(월, 일은 1). step: 마우스 휠 한 번에 움직이는 양(그 배수로 맞춘다). big: 남는 자리가 넓을 때 크게 그린다 */
 const props = withDefaults(defineProps<{ modelValue: number; count: number; label: string; first?: number; step?: number; big?: boolean }>(), { first: 0, step: 1, big: false });
 const emit = defineEmits<{ "update:modelValue": [value: number] }>();
 

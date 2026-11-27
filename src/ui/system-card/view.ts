@@ -1,6 +1,5 @@
-// /system 메시지: 제목 섹션(봇 프로필 이미지 옆에 제목과 버전 줄), 이미지 두 장(카드 그리드, 최근 기록), 구분선, 갱신 일시,
-// 새로고침 버튼과 운영자 패널의 봇 상태 탭으로 가는 링크(자세한 값은 그쪽에 있다. 대시보드 주소가 이 기기에서만 열리면 없다).
-// 이미지는 첨부 파일(attachment://)로 단다. 그리는 동안과 그리지 못했을 때는 이미지 자리에 한 줄
+// /system 메시지. 운영자 패널의 봇 상태 탭으로 가는 링크는 대시보드 주소가 이 기기에서만 열리면 없다.
+// 이미지는 첨부 파일(attachment://)로 단다. 그리는 동안과 그리지 못했을 때는 이미지 자리에 한 줄을 둔다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";
 import { colorOf } from "../colors.ts";
@@ -14,7 +13,7 @@ import type { BotText } from "../text/index.ts";
 const FILES = { cards: "system.png", history: "history.png" } as const;
 
 type SystemView = {
-  /** 봇 프로필 이미지 주소. 없으면 제목만 */
+  /** 봇 프로필 이미지 주소. 없으면 제목만 단다 */
   avatar: string | null;
   versions: { bot: string; ytdlp: string | null; bgutil: string | null };
   /** 갱신 일시(초, 디스코드 타임스탬프로 보는 사람의 시간대에 맞춘다) */
@@ -23,8 +22,7 @@ type SystemView = {
   images: { top: Buffer; bottom: Buffer } | "drawing" | "failed";
 };
 
-/** 메시지의 컨테이너와 첨부 파일 */
-/** T는 보는 사람의 문구표(본인에게만 보이는 화면) */
+/** 메시지의 컨테이너와 첨부 파일. T는 보는 사람의 문구표(본인에게만 보이는 화면) */
 function systemView(T: BotText, v: SystemView): { view: ContainerBuilder; files: Attachment[] } {
   const box = new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
   const head = new TextDisplayBuilder().setContent([`### ${icon("system")} ${T.systemCard.title}`, `-# ${T.systemCard.versions(v.versions.bot, v.versions.ytdlp, v.versions.bgutil)}`].join("\n"));

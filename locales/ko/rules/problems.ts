@@ -1,4 +1,4 @@
-// 규칙 문제(rules/rule-problem)의 문장. 기동 로그, 터미널, 화면이 같은 문장을 쓴다. 설정 문서 검사의 문장은 settings. 이름, 값은 코드가 넘긴 그대로(화면은 이름 대신 라벨을 붙여 그린다)
+// 규칙 문제(rules/rule-problem)의 문장. 기동 로그, 터미널, 화면이 같은 문장을 쓴다. 설정 문서 검사의 문장은 settings. 이름, 값은 코드가 넘긴 그대로 쓴다
 
 import { josa } from "../../../src/infra/josa.ts";
 import type { RuleSentences } from "../../../src/rules/rule-problem.ts";

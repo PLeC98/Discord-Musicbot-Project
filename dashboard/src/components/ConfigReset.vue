@@ -1,7 +1,6 @@
 <template>
-  <!-- 초기화(운영자 패널 백업, 초기화 탭). 공유 타입 contract/reset. 행 여섯: 오디오 캐시, 봇 설정, 서버별 설정, 사용자 데이터, 디스플레이 설정, 봇 전체.
-       확인 창은 삭제할 양을 숫자로 보인다. 오디오 캐시는 항목을 선택하고(직접 지정한 음원은 처음에 꺼 둔다), 봇 전체는 봇 이름을 입력해야 실행된다.
-       모두 최근 로그인을 본다. 봇 설정은 다시 시작해야 적용되는 값이 바뀌었으면 다시 시작 창을 연다. 봇 전체는 실행기로 켠 봇이면 다시 시작을 기다려 화면을 새로고침한다 -->
+  <!-- 초기화(운영자 패널 백업, 초기화 탭). 확인 창은 삭제할 양을 숫자로 보인다. 오디오 캐시의 직접 지정한 음원은 처음에 꺼 두고, 봇 전체는 봇 이름을 입력해야 실행된다.
+       모두 최근 로그인을 본다. 봇 전체는 실행기로 켠 봇이면 다시 시작을 기다려 화면을 새로고침한다 -->
   <!-- 루트 하나(받은 class가 카드 쪽에 붙게) -->
   <div>
     <BaseCard icon="delete_sweep" :title="T.title">
@@ -69,7 +68,6 @@ import { AUDIO_CACHE_PARTS, AUDIO_CACHE_PARTS_DEFAULT, RESET_KINDS, type AudioCa
 const T = text.reset;
 
 const API = "/api/admin/reset";
-// 행 하나: 이름, 설명, 오른쪽에 버튼. 좁으면 버튼이 아래로
 const actionRow = "flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0";
 
 const view = ref<ResetOverview | null>(null);

@@ -1,4 +1,4 @@
-// src/rules/track-info.ts: 표본(test/fixtures/track-info/genre-sample.json)의 직접 적은 정답과 맞는다. 규칙으로 풀 수 없는 항목은 KNOWN에 까닭과 함께 둔다
+// src/rules/track-info.ts: 표본(test/fixtures/track-info/genre-sample.json)에 직접 적은 정답과 맞는다. 규칙으로 풀 수 없는 항목은 KNOWN에 이유와 함께 둔다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ type Answer = { k: string; a: string[]; t: string[]; e: string; no?: string[]; w
 type Item = { id: string; lengthMs: number; raw: Record<string, unknown>; answer: Answer; holdout: boolean };
 const { items } = JSON.parse(fs.readFileSync(new URL("../fixtures/track-info/genre-sample.json", import.meta.url), "utf8")) as { items: Item[] };
 
-/** 규칙으로 풀 수 없다고 본 항목과 까닭 */
+/** 규칙으로 풀 수 없다고 본 항목과 이유 */
 const KNOWN: Record<string, string> = {
   BWNRfMLmdXw: "AI로 만든 패러디인데 제목과 설명란 앞부분에 AI, 패러디 표시가 없다",
   TaePX9sKIcQ: "트랩 리믹스인데 리믹스라는 말이 설명란에만 있다(설명란의 리믹스 언급은 공식 영상에도 흔해 보지 않는다)",

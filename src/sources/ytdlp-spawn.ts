@@ -34,30 +34,28 @@ type YtDlpError = Error & { stderr?: string; stdout?: string; exitCode?: number;
 /** spawn 옵션과 줄에 쓰는 것. retry: 재시도다(줄 맨 앞에 선다), job: 작업(없으면 문맥에서) */
 type RunOptions = SpawnOptions & { retry?: boolean; job?: Job };
 
-// 테스트는 useExec로 가짜를 넘긴다(기본은 실제 실행). 응답, 오류 형식 맞추기는 그대로 돈다
+// 테스트가 넘기는 가짜 실행기. 응답, 오류 형식 맞추기는 그대로 돈다
 let fake: Exec | null = null;
 function useExec(exec: Exec | null) {
   fake = exec;
 }
 
-// 파일로 다운로드하지 않는 호출(정보, 검색, 재생목록, 스트림 주소)의 한도. 멈춘 yt-dlp가 곡 추가를 끝없이 붙잡지 않게 넘으면 내린다.
-// 곡 추가 하나가 yt-dlp를 여러 번 불러도 넉넉히 끝나는 값이다. 다운로드는 곡 길이만큼 걸려 걸지 않는다
+// 파일로 다운로드하지 않는 호출(정보, 검색, 재생목록, 스트림 주소)의 시간 한도. 멈춘 yt-dlp가 곡 추가를 붙잡지 않게 넘으면 내린다(다운로드는 곡 길이만큼 걸려 한도를 두지 않는다)
 const INFO_TIMEOUT_MS = 90_000;
 let infoTimeoutMs = INFO_TIMEOUT_MS;
-/** 테스트가 한도를 줄인다. null이면 원래대로 */
+/** 테스트가 한도를 줄인다. null이면 원래대로 돌린다 */
 function useInfoTimeout(ms: number | null) {
   infoTimeoutMs = ms ?? INFO_TIMEOUT_MS;
 }
 
-// 동시에 도는 yt-dlp의 줄. lookup: 사용자가 기다리는 작업(곡 찾기, 검색, 재생목록, 재생 주소), background: 다운로드(파일로 받는 호출), 미리 받기(prefetch 문맥).
-// 오래 도는 뒤의 작업이 앞의 작업을 막지 않게 따로 센다. 슬롯은 실행하는 동안만 잡는다(재시도는 슬롯을 돌려주고 줄 맨 앞에 다시 선다)
+// 동시에 도는 yt-dlp의 줄. lookup은 사용자가 기다리는 작업, background는 다운로드와 미리 받기로, 오래 도는 background가 lookup을 막지 않게 따로 센다.
+// 슬롯은 실행하는 동안만 잡는다(재시도는 슬롯을 돌려주고 줄 맨 앞에 다시 선다)
 type Lane = "lookup" | "background";
 const GB = 1024 ** 3;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 /**
  * 자동 크기. 메모리는 프로세스에 걸린 상한(컨테이너)이 있으면 그것으로.
- * 곡 찾기는 하나가 약 400MB(JS 과제를 푸는 node 포함)라 메모리의 1/4를 넘지 않게 2GB마다 하나, 2 ~ 8.
- * 다운로드, 미리 받기는 하나가 그만큼에 변환 CPU까지 들어 4GB마다 하나, 2 ~ 4
+ * 곡 찾기는 메모리의 1/4를 넘지 않게 2GB마다 하나(2 ~ 8), 다운로드, 미리 받기는 변환 CPU까지 들어 4GB마다 하나(2 ~ 4)
  */
 function autoSlots(constrained: number, total: number): Record<Lane, number> {
   const memory = constrained > 0 && constrained < total ? constrained : total;
@@ -66,7 +64,7 @@ function autoSlots(constrained: number, total: number): Record<Lane, number> {
 let auto: Record<Lane, number> | null = null;
 const autoSize = (lane: Lane) => (auto ??= autoSlots(process.constrainedMemory(), os.totalmem()))[lane];
 let fixedSizes: Record<Lane, number> | null = null;
-/** 테스트가 줄 크기를 고정한다. null이면 원래대로 */
+/** 테스트가 줄 크기를 고정한다. null이면 원래대로 돌린다 */
 function useLaneSizes(sizes: Record<Lane, number> | null) {
   fixedSizes = sizes;
 }
@@ -74,13 +72,13 @@ const lanes: Record<Lane, SlotQueue> = {
   lookup: new SlotQueue(() => fixedSizes?.lookup ?? (config.ytdlp.lookupSlots || autoSize("lookup"))),
   background: new SlotQueue(() => fixedSizes?.background ?? (config.ytdlp.backgroundSlots || autoSize("background"))),
 };
-// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합쳐 동시에 도는 yt-dlp 수를 상한에 맞춰 제한한다. yt-dlp 여럿이 한 주기의 CPU 할당량을 다 쓰면
-// 봇도 다음 주기까지 멈춰 소리가 끊긴다(프로세스 우선순위를 낮춰도 같다). CPU 하나는 봇과 ffmpeg 몫으로 남긴다. 상한이 없으면 제한하지 않는다
+// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합친 동시 실행 수를 상한보다 하나 적게 둔다(남는 하나는 봇과 ffmpeg 몫).
+// yt-dlp 여럿이 한 주기의 CPU 할당량을 다 쓰면 봇도 다음 주기까지 멈춰 소리가 끊긴다(우선순위를 낮춰도 같다)
 const cpuSlots = (quota: number | null) => (quota === null ? Infinity : Math.max(1, Math.floor(quota) - 1));
 let quotaRead: { quota: number | null } | null = null;
 const quotaNow = () => (quotaRead ??= { quota: cpuQuota() }).quota;
 let fixedCpuSlots: number | null = null;
-/** 테스트가 CPU 상한에 따른 동시 실행 수를 고정한다. null이면 원래대로 */
+/** 테스트가 CPU 상한에 따른 동시 실행 수를 고정한다. null이면 원래대로 돌린다 */
 function useCpuSlots(slots: number | null) {
   fixedCpuSlots = slots;
 }
@@ -142,11 +140,10 @@ function ytdlpLoad(): { lookup: SlotStats; background: SlotStats; extractedLastH
   return { lookup: lanes.lookup.stats(), background: lanes.background.stats(), extractedLastHour: count, nearLimit: count >= EXTRACTION_WARN };
 }
 
-// 다운로드 감시: 다운로드 파일 그룹이 limitMs 동안 하나도 바뀌지 않으면(이름, 크기, 수정 시각) 내린다. 느려도 무엇이든 바뀌면 둔다.
-// 정상인데 아무것도 바뀌지 않는 구간(파일을 다 쓴 뒤 끝나기까지, 앞 광고 기다림, 다시 받기 전 쉬기)은 길어야 몇 분이다
+// 다운로드 감시: 파일 그룹이 limitMs 동안 하나도 바뀌지 않으면(이름, 크기, 수정 시각) 내린다. 정상이어도 멎는 구간(다 쓴 뒤 끝나기까지, 앞 광고, 다시 다운로드하기 전 대기)은 길어야 몇 분이다
 const STALL = { everyMs: 30_000, limitMs: 10 * 60_000 };
 let stall = STALL;
-/** 테스트가 감시 간격, 한도를 줄인다. null이면 원래대로 */
+/** 테스트가 감시 간격, 한도를 줄인다. null이면 원래대로 돌린다 */
 function useStallWatch(values: typeof STALL | null) {
   stall = values ?? STALL;
 }
@@ -160,7 +157,7 @@ function familyOf(output: string) {
 }
 
 /**
- * output의 파일 그룹을 지운다. 같은 출력으로 다시 받기 전에 부른다: yt-dlp는 남은 .part를 이어 받는데, 다시 받을 때 포맷이 다르면 이어 붙인 파일이 깨진다.
+ * output의 파일 그룹을 지운다. 같은 출력으로 다시 다운로드하기 전에 부른다: yt-dlp는 남은 .part에 이어 다운로드하는데, 다시 다운로드할 때 포맷이 다르면 이어 붙인 파일이 깨진다.
  * 돌려주는 것은 지운 수. 잠겨 있거나 이미 없는 것은 넘어간다
  */
 function clearOutput(output: string): number {
@@ -178,7 +175,7 @@ function clearOutput(output: string): number {
       fs.rmSync(path.join(dir, name), { force: true });
       removed++;
     } catch (error) {
-      // 잠겨 있음. 호출부의 정리가 받는다
+      // 잠겨 있으면 호출부의 정리에 맡긴다
       log.warn(L.ytdlp.fragmentRemoveFailed({ file: name, error: messageOf(error) }));
     }
   }
@@ -216,7 +213,7 @@ async function snapshotOf({ dir, has }: ReturnType<typeof familyOf>, watch: Watc
   return parts.join("|");
 }
 
-/** output의 파일 그룹을 감시해 멎으면 onStall. 돌려주는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
+/** output의 파일 그룹을 감시해 멎으면 onStall을 부른다. 돌려주는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
 function watchDownload(output: string, onStall: () => void, read = snapshotOf): () => void {
   const family = familyOf(output);
   const watch = watchLog();
@@ -248,8 +245,7 @@ function watchDownload(output: string, onStall: () => void, read = snapshotOf): 
   return stop;
 }
 
-// 파일을 받기 시작했는지(받는 파일이 생겼는지) 보다가 시작하면 onStarted를 한 번 부른다. 돌려주는 것은 그만 보는 함수.
-// .info.json은 받기 전에 이미 있을 수 있어 무시한다
+// 다운로드하는 파일이 생기면 onStarted를 한 번 부른다(.info.json은 다운로드 전에 이미 있을 수 있어 무시한다). 돌려주는 것은 감시를 멈추는 함수
 const STARTED_EVERY_MS = 500;
 function whenDownloading(output: string, onStarted: () => void): () => void {
   const { dir, has } = familyOf(output);
@@ -286,12 +282,10 @@ function execNow(): Exec {
 }
 
 /**
- * yt-dlp를 부르는 곳. 성공하면 JSON이나 문자열, 실패하면 stderr를 담은 Error(code로 어떤 실패인지)를 준다.
- * 띄운 프로세스를 레지스트리에 등록한다. yt-dlp는 이것으로만 부른다(바로 띄우면 실행한 yt-dlp와 그 자식 ffmpeg를 추적하지 못해 좀비가 남는다).
+ * yt-dlp는 이것으로만 부른다(바로 띄우면 yt-dlp와 그 자식 ffmpeg를 레지스트리가 추적하지 못해 좀비가 남는다). 성공하면 JSON이나 문자열, 실패하면 stderr를 담은 Error(code로 실패 종류를 구분한다)를 던진다.
  * 띄우기 전에 줄에서 슬롯을 기다린다(기다리는 시간은 한도에 들지 않는다). signal이 끊기면 기다리다가도 빠진다.
  */
 async function run(url: string, flags: YtDlpFlags = {}, { retry = false, job, ...opts }: RunOptions = {}): Promise<unknown> {
-  // 작업은 받은 것, 문맥에서(다음 곡 미리 다운로드), 없으면 파일로 다운로드하는 것은 재생, 나머지는 곡 찾기
   const doing = job ?? currentJob() ?? (flags.output ? "play" : "lookup");
   const lane: Lane = flags.output || doing === "prefetch" ? "background" : "lookup";
   const rank = retry ? RANK.retry : doing === "prefetch" ? RANK.prefetch : RANK.now;
@@ -299,7 +293,7 @@ async function run(url: string, flags: YtDlpFlags = {}, { retry = false, job, ..
   const leave = await enter(lane, rank, signal);
   try {
     const leaveCpu = await cpuGate.take({ rank, signal });
-    // 다운로드는 파일을 받기 시작하면 CPU를 거의 쓰지 않는다. 그때 CPU 자리를 내놓아 긴 다운로드가 곡 찾기를 막지 않게 한다(제한이 없으면 받기 시작했는지 보지 않는다)
+    // 다운로드는 파일 다운로드가 시작되면 CPU를 거의 쓰지 않는다. 그때 CPU 자리를 내놓아 긴 다운로드가 곡 찾기를 막지 않게 한다(제한이 없으면 시작했는지 보지 않는다)
     const stopWaiting = flags.output && Number.isFinite(cpuGate.stats().size) ? whenDownloading(flags.output, leaveCpu) : null;
     try {
       countExtraction(url, flags);
@@ -323,7 +317,7 @@ function withPages(flags: YtDlpFlags): [YtDlpFlags, { cwd?: string }] {
 async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job: Job): Promise<unknown> {
   const [sent, at] = withPages(flags);
   const sub = execNow()(url, sent, { ...SPAWN_OPTS, env: toolEnv(), ...at, ...opts });
-  // yt-dlp는 봇보다 낮은 우선순위로 돌린다. 같은 우선순위로 뜨면 뜬 직후(수십 ms) 재생 인코딩 워커가 20ms 넘게 CPU를 못 받아 소리가 밀릴 수 있다
+  // yt-dlp는 봇보다 낮은 우선순위로 돌린다. 같은 우선순위면 뜬 직후 재생 인코딩 워커가 CPU를 못 받아 소리가 밀릴 수 있다
   const release = procRegistry.register(sub, "yt-dlp", { group: !IS_WIN, job, lowPriority: true });
   let timedOut = false;
   let stalled = false;
@@ -350,7 +344,7 @@ async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job
     // 한도에서 내렸다. 플랫폼이 응답하지 않은 것으로 보고 다른 클라이언트로 재시도하지 않는다(stderr를 싣지 않아 클라이언트 탓으로 읽히지 않는다)
     if (timedOut) throw Object.assign(logTextError(L.ytdlp.infoTimedOut({ seconds: infoTimeoutMs / 1000 })), { code: "network-error" }) satisfies YtDlpError;
     if (stalled) throw Object.assign(logTextError(L.ytdlp.downloadStalled({ minutes: stall.limitMs / 60_000 })), { code: "network-error" }) satisfies YtDlpError;
-    // 실행 래퍼(ytdlp-exec)의 오류를 message = stderr 모양으로 맞춘다.
+    // 실행 래퍼(ytdlp-exec)의 오류를 message = stderr 형식으로 맞춘다.
     // spawn 자체가 실패하면(ENOENT 등) stderr가 없으므로 원래 message를 쓴다.
     // 어떤 실패인지는 여기서 한 번 구분해 code로 붙인다. 호출부는 메시지 텍스트가 아니라 code를 본다.
     const failed = error as { stderr?: string; stdout?: string; exitCode?: number; message?: string; code?: string; logText?: LogText };

@@ -20,7 +20,7 @@ after(() => {
 
 const DAY = 24 * 3_600_000;
 
-// 시청 페이지 모양: ytInitialData 안의 카드 묶음 이름과 카드
+// 시청 페이지 형식: ytInitialData 안의 카드 그룹 이름과 카드
 const pageHtml = (cards: Array<{ title: string; artist: string; album?: string }>) =>
   `<html><script>var ytInitialData = ${JSON.stringify({
     contents: {

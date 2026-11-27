@@ -1,5 +1,5 @@
-// 특권 인텐트: 기동이 읽은 앱 설정(GET /applications/@me, app/app-info)으로 개발자 포털에서 켜진 것만 요청한다. 꺼진 것은 빼고 그것에 기대는 기능만 끈다(infra/gateway-intents).
-// 거절되면 인텐트를 줄여서 다시 로그인하지 않는다. discord.js는 로그인에 실패하면 클라이언트를 자체적으로 destroy() 하고(app/login), 대시보드와 패널이 로그인 전에 이미 그 클라이언트를 쓴다.
+// 특권 인텐트: 앱 설정으로 개발자 포털에서 켜진 것만 요청하고, 꺼진 것에 기대는 기능만 끈다.
+// 거절돼도 인텐트를 줄여 다시 로그인하지 않는다. discord.js는 로그인에 실패하면 클라이언트를 스스로 destroy()하는데, 대시보드와 패널이 이미 그 클라이언트를 쓴다.
 // 그래서 앱 설정에 인텐트 플래그가 없으면 특권 인텐트를 모두 요청하고, 그래도 거절되면(4014) 무엇을 켜면 되는지 알리고 멈춘다
 
 import { GatewayIntentBits } from "discord.js";
@@ -17,7 +17,7 @@ const ALL_ON: Switches = { messageContent: true, guildMembers: true };
 // 마지막으로 읽은 앱 설정. 로그인이 거절됐을 때 승인이 필요한 규모인지 안내에 쓴다
 let lastApp: AppFlags | null = null;
 
-// 꺼진 스위치를 어떻게 켜나. 승인이 필요한 규모면 스위치가 아니라 신청
+// 꺼진 스위치를 켜는 법의 안내. 승인이 필요한 규모면 스위치가 아니라 신청이다
 const howToEnable = (app: AppFlags | null) => (needsApproval(app) ? L.core.intentsApprovalNeeded({ servers: APPROVAL_SERVERS, portal: PORTAL }) : L.core.intentsEnableHowTo({ portal: PORTAL }));
 
 /**
@@ -35,12 +35,12 @@ function choosePrivilegedIntents(app: AppFlags): GatewayIntentBits[] {
   return intentsFor(chosen);
 }
 
-/** 요청할 인텐트. 특권 둘은 켜진 것만 */
+/** 요청할 인텐트. 특권 둘은 켜진 것만 넣는다 */
 function intentsFor(switches: Switches): GatewayIntentBits[] {
   return [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, ...(switches.messageContent ? [GatewayIntentBits.MessageContent] : []), ...(switches.guildMembers ? [GatewayIntentBits.GuildMembers] : [])];
 }
 
-/** 로그인이 특권 인텐트 거절(4014)로 실패했을 때의 안내. 어느 스위치인지 모르므로 둘 다 */
+/** 로그인이 특권 인텐트 거절(4014)로 실패했을 때의 안내. 어느 스위치인지 몰라 둘 다 적는다 */
 function refusedAtLogin() {
   return L.core.intentsRejectedAtLogin({ membersIntent: NAMES.guildMembers, contentIntent: NAMES.messageContent, howTo: howToEnable(lastApp) });
 }

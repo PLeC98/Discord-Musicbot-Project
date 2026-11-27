@@ -1,6 +1,5 @@
 // 인증서 파일로 봇이 직접 HTTPS를 연다(발급, 갱신은 하지 않는다).
-// 찾는 곳: .env의 DASHBOARD_TLS_CERT, DASHBOARD_TLS_KEY(둘 다, .env가 있는 폴더 기준)가 있으면 그것만, 없으면 certs/cert.pem과 certs/key.pem(둘 다 있을 때만 켜진다).
-// 기동 시 확인: PEM인지, 맨 앞이 서버 인증서인지, 키가 짝인지, 암호가 걸린 키인지, 유효 기간 안인지(문제가 있으면 열지 않는다), 중간 인증서, 이름, 남은 기한 14일, 키 파일 권한(warn).
+// 찾는 곳: .env의 DASHBOARD_TLS_CERT, DASHBOARD_TLS_KEY(.env가 있는 폴더 기준), 없으면 certs/cert.pem과 certs/key.pem.
 // 파일을 바꾸면 봇을 다시 시작한다(다시 시작 없이 교체하지 않는다)
 
 import fs from "node:fs";
@@ -148,7 +147,7 @@ function tlsStatus(now = Date.now()): TlsState {
   return state ? { ...state, daysLeft: Math.ceil((state.expiresAt - now) / DAY_MS) } : null;
 }
 
-/** 연 뒤: 하루 한 번 남은 기한을 다시 계산해 14일 안이면 warn, 지났으면 error(봇 상태에도 보인다) */
+/** 연 뒤: 하루 한 번 남은 기한을 다시 계산해 WARN_DAYS 안이면 warn, 지났으면 error(봇 상태에도 보인다) */
 function watchExpiry(leaf: X509Certificate, from: TlsFiles["from"]) {
   state = { from, expiresAt: Date.parse(leaf.validTo), daysLeft: daysLeft(leaf, Date.now()) };
   if (timer) clearInterval(timer);

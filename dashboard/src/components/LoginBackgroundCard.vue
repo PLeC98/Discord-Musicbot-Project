@@ -1,8 +1,7 @@
 <template>
-  <!-- 로그인 배경 카드(디스플레이 탭, 파비콘 카드 아래). /api/admin/appearance/login-background의 상태 하나를 읽고, 바꾸는 요청들도 그 상태로 응답한다.
+  <!-- 로그인 배경 카드(디스플레이 탭). 상태 하나를 읽고, 바꾸는 요청들도 그 상태로 응답한다.
        미리보기 화면은 로그인 화면과 같은 LoginBackdrop에 옵션 영역의 값을 저장 전에도 바로 그린다. 정지 화면 전 새 배경은 아직 미리보기 화면에 없다(로그인 화면도 그렇다).
-       옵션, 고급 설정은 운영자 패널의 저장 바(SaveDock, composables/save-targets)에서 저장, 되돌린다.
-       만드는 동안은 운영자 패널의 상태 읽기와 같이 3초마다 다시 읽는다(화면이 숨으면 멈춘다). 로그인 배경 백업은 백업 탭(파비콘과 따로) -->
+       만드는 동안은 3초마다 다시 읽는다(화면이 숨으면 멈춘다) -->
   <BaseCard icon="wallpaper" :title="C.title">
     <template #actions
       ><BaseButton size="sm" variant="secondary" @click="loginOpen = true"><Icon name="visibility" :size="16" />{{ C.viewLogin }}</BaseButton></template
@@ -10,7 +9,6 @@
     <p class="mb-3 text-sm text-on-surface-variant">{{ C.desc }}</p>
 
     <div class="flex flex-col gap-3">
-      <!-- 넓으면 왼쪽에 미리보기 화면 영역, 오른쪽에 옵션 영역(두 영역 높이를 맞춘다). 그 아래 상태, 버튼. 좁으면 순서대로 -->
       <div class="grid gap-4 lg:grid-cols-[minmax(0,38rem)_minmax(16rem,1fr)]">
         <!-- 미리보기 화면 영역: 위에 화면 비율(버튼마다 툴팁으로 그 비율의 기기), 미리보기 화면은 영역 가운데 -->
         <div class="flex flex-col gap-3 min-w-0 rounded-2xl bg-surface-container p-4">
@@ -58,7 +56,7 @@
             </label>
             <SeamPicker v-model="draft.look.seam" />
           </template>
-          <!-- 아래: 위치 초기화(보일 위치만 가운데로), 초기화(옵션 전부를 처음 값으로). 저장, 되돌리기는 저장 바 -->
+          <!-- 위치 초기화는 보일 위치만 가운데로, 초기화는 옵션 전부를 처음 값으로 되돌린다 -->
           <div class="mt-auto flex justify-end gap-2">
             <BaseButton size="sm" variant="ghost" :disabled="busy || !cur || centered" @click="resetPosition">{{ C.resetPosition }}</BaseButton>
             <BaseButton size="sm" variant="ghost" :disabled="busy || isDefault" @click="resetOptions">{{ C.resetOptions }}</BaseButton>
@@ -66,7 +64,7 @@
         </div>
       </div>
 
-      <!-- 상태: 로그인 화면이 지금 무엇을 보이는지(만드는 동안만), 만드는 진행, 마지막으로 올린 배경의 실패, 지금 배경의 정보(쓰는 영역, 구간, 저장 공간) -->
+      <!-- 상태: 로그인 화면에 지금 보이는 것(만드는 동안만), 만드는 진행, 마지막으로 올린 배경의 실패, 지금 배경의 정보 -->
       <div class="flex flex-col gap-1 text-sm" data-bg-status>
         <span v-if="loginLine">{{ loginLine }}</span>
         <template v-if="work">
@@ -92,7 +90,7 @@
         <button v-if="cur" type="button" :class="[ICON_BTN, 'size-8']" class="hover:text-error" :disabled="busy" :aria-label="C.clear" v-tooltip="C.clear" @click="clear"><Icon name="delete" :size="18" /></button>
       </div>
 
-      <!-- 고급 설정(접힘): 기록 보관 개수, 최대 용량(쓰는 양 막대), 인코딩 환경(코덱마다 쓰는 인코더, 꺼진 것은 원인, 지금 인코딩). 다른 고급 설정(AI)과 같은 형태: 라벨에 툴팁, 공용 숫자 입력란, 비워 두면 기본값 -->
+      <!-- 고급 설정(접힘): 기록 보관 개수, 최대 용량, 인코딩 환경 -->
       <div v-if="state" class="rounded-(--r-inner) bg-surface-container text-sm">
         <button type="button" class="tap state-layer w-full flex items-center gap-1 px-4 py-3 rounded-(--r-inner) font-semibold text-left cursor-pointer" :aria-expanded="advancedOpen" :aria-controls="advancedId" @click="advancedOpen = !advancedOpen"><Icon name="expand_more" :size="20" class="transition-transform spring-fast" :class="advancedOpen && 'rotate-180'" />{{ A.title }}</button>
         <CollapseTransition>
@@ -129,7 +127,7 @@
                   <span v-if="one.why" class="ml-16 flex items-start gap-1 text-xs text-(--warn-ink)"><Icon name="warning" :size="14" class="mt-px shrink-0" />{{ ruleLine(one.why) }}</span>
                 </li>
               </ul>
-              <!-- 지금 인코딩: 함께 인코딩하는 단계, AV1 병렬 단계(남은 메모리에 맞춰 정한 것), CPU 선호도로 지정한 코어, 속도. 메모리, 이벤트 루프 지연은 봇 상태 탭 -->
+              <!-- 지금 인코딩: 함께 인코딩하는 단계, AV1 병렬 단계(남은 메모리에 맞춰 정한 것), CPU 선호도로 지정한 코어, 속도 -->
               <span v-if="bakeLine" class="flex items-baseline gap-2 text-xs nums"
                 ><span class="shrink-0 font-semibold" v-tooltip="A.bakeTip">{{ A.bakeTitle }}</span
                 ><span class="text-on-surface-variant">{{ bakeLine }}</span></span
@@ -244,7 +242,7 @@ const failed = computed(() => (state.value?.list[0]?.phase === "failed" ? state.
 const failedWhy = computed(() => (failed.value?.problem ? noticeText(failed.value.problem).body : ""));
 /** 편집을 적용한 뒤(인코딩 중, 차례 기다림)인지. 아니면 편집을 마치기 전(가져오기, 프리뷰, 스프라이트, 편집 대기) */
 const encoding = computed(() => work.value?.phase === "queued" || work.value?.phase === "encoding");
-/** 만드는 진행: 지금 하는 쪽(편집 전, 적용 뒤) 단계들 안에서 */
+/** 만드는 진행. 지금 하는 쪽(편집 전, 적용 뒤) 단계들 안에서 센다 */
 const overall = computed(() => {
   const bg = work.value;
   if (!bg?.stage) return 0;
@@ -347,7 +345,7 @@ function apply(next: LoginBackgroundState) {
     openEdit(waiting);
     pendingEdit.value = null;
   }
-  // 가져오다 실패했으면 기다리지 않는다(팝업, 카드가 원인을 보여줌)
+  // 가져오기가 실패했으면 기다리지 않는다(원인은 팝업, 카드가 보인다)
   if (waiting?.phase === "failed") pendingEdit.value = null;
 }
 const load = async () => apply((await axios.get<LoginBackgroundState>(API)).data);
@@ -441,7 +439,7 @@ const cancelWork = () =>
   });
 const recheck = () => run(async () => apply((await axios.post<LoginBackgroundState>(`${API}/encoders/check`)).data));
 
-// ── 저장 바(운영자 패널의 SaveDock)에 올린다: 옵션, 고급 설정 ──
+// 저장 바에 올리는 것: 옵션, 고급 설정
 
 const savingOptions = ref(false);
 const savingLimits = ref(false);

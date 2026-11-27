@@ -33,7 +33,7 @@ function channelSet(T: BotText, channel: string) {
 type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean } };
 
 /**
- * /setting 한 화면. 박스 하나에 부분마다 구분선으로 나눈다: DJ 역할(역할 메뉴), SponsorBlock(켜기 버튼, 구간 메뉴), 연령 제한 콘텐츠(틀 곳 버튼 둘), 맨 아래 닫기.
+ * /setting 한 화면. 박스 하나를 부분마다 구분선으로 나눈다.
  * 선택하면 바로 저장하고 이 화면을 다시 그린다. 받는 쪽은 src/discord/interactions/settings-panel-handler
  */
 function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: PanelView) {

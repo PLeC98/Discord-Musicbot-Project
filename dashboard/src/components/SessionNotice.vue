@@ -21,7 +21,7 @@
     </div>
   </Transition>
 
-  <!-- 다른 대화상자(ConfirmDialog)와 같은 모양: 가운데 아이콘, 제목, 설명, 오른쪽 아래 버튼. 알림 띠보다 위(z-400).
+  <!-- ConfirmDialog와 같은 모양이고 알림 띠보다 위(z-400)에 뜬다.
        세션이 끝났을 때와 위험한 조작에 다시 로그인이 필요할 때(reauth, 세션은 살아 있다) 같은 대화상자를 쓴다 -->
   <BaseDialog :open="session.switched && showSwitched" width="md" layer="session" class="text-center" :aria-labelledby="switchedId" @close="showSwitched = false">
     <span class="size-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mx-auto mb-4"><Icon name="person" :size="24" /></span>
@@ -134,7 +134,7 @@ async function retry() {
     if (!user.fetched) {
       await user.fetchMe();
       if (user.fetched) await router.replace(window.location.pathname + window.location.search + window.location.hash);
-      // 서버 오류(5xx)면 응답은 왔지만 여전히 모른다. 띠를 남겨 다시 시도할 수 있게
+      // 서버 오류(5xx)면 응답은 왔지만 여전히 로그인했는지 모른다. 띠를 남겨 다시 시도할 수 있게 한다
       else session.offline = true;
     } else
       await axios.get("/api/me").catch(() => {

@@ -128,7 +128,6 @@ test("글꼴: 목록의 문자를 모두 담고, ETag로 다시 확인한다", a
   assert.equal((await fetch(`${base}/font.ttf`)).status, 404);
 });
 
-/** 문제 응답의 코드 */
 const problemCode = async (res: globalThis.Response | Promise<globalThis.Response>) => ((await (await res).json()) as { code?: string }).code;
 const asOwner = <R>(fn: () => Promise<R>) => withConfig({ dashboard: { ownerId: "u1" } }, fn);
 const upload = async (query: string) =>

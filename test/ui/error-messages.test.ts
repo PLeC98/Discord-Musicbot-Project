@@ -12,7 +12,7 @@ import { testText } from "../helpers/log-text.ts";
 const KO = textFor("ko");
 const text = textFor("ko").errors;
 
-// [실제로 들어오는 모양의 오류, 기대 범주]. yt-dlp는 실행하는 곳이, 우리 코드는 만든 곳이, Node, 디스코드는 저마다 이름을 단다
+// [실제로 들어오는 형태의 오류, 기대 범주]. yt-dlp는 실행하는 곳이, 우리 코드는 만든 곳이, Node, 디스코드는 저마다 이름을 단다
 const CASES: Array<[Error, string]> = [
   [ytDlpError("Sign in to confirm you're not a bot. This helps protect our community."), "yt-bot-check"],
   [ytDlpError("ERROR: [youtube] abc: This video is age-restricted"), "yt-age-no-cookies"],

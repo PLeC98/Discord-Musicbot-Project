@@ -1,4 +1,4 @@
-// 로그 문구: bgutil(POToken 서버) 설치(bgutil 분류). 고정한 태그와 커밋의 git 체크아웃, 설치 인자, 설치 단계, 기록, 실행 테스트, 터미널에서 고정 바꾸기
+// 로그 문구: bgutil(POToken 서버) 설치(bgutil 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 
@@ -35,7 +35,6 @@ const bgutil = {
   trialSpawnFailed: ({ error }: { error: string }) => `실행 실패: ${error}`,
   trialExitedEarly: ({ code }: { code: number }) => `응답하기 전에 끝남(code=${code})`,
   stepTrial: ({ version }: { version: string }) => `실행 테스트(/ping이 ${version}${josa(version, "으로")} 응답하는지)`,
-  /** version: 응답한 버전(없으면 null) */
   trialOtherVersion: ({ expected, version }: { expected: string; version: string | null }) => `다른 버전으로 응답함(기대 ${expected}, 응답 ${version ?? "없음"})`,
   /** output: 서버 출력(stderr)의 마지막 세 줄 */
   trialWithOutput: ({ reason, output }: { reason: string; output: string }) => `${reason} | 서버 출력: ${output}`,

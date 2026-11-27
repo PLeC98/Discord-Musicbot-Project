@@ -1,4 +1,4 @@
-// 재생 패널의 입력: 곡으로 건너뛰기 메뉴와 볼륨 입력 모달(모달을 여는 볼륨 버튼은 button-handler)
+// 재생 패널의 입력: 곡으로 건너뛰기 메뉴와 볼륨 입력 모달(모달은 button-handler가 연다)
 
 import { type ModalSubmitInteraction, type StringSelectMenuInteraction } from "discord.js";
 import type { BotContext } from "../../app/bot-context.ts";

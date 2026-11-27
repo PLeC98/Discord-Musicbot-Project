@@ -1,6 +1,5 @@
-// src/rules/links.ts, input-kind.ts, canonical-url.ts, audio-key-of.ts: 링크 판정의 경계 입력과 그 답을 한 표로 묶는다.
-// 판정(누가 다루나), 꺼낸 id, 키, 다듬은 주소가 서로 맞는지 한눈에 보려고 한 줄에 같이 적는다.
-// 입력은 판정을 다시 짤 때 갈리기 쉬운 것들이다: 앞의 특수 공백, 보이지 않는 글자, 사용자 이름과 포트, 대소문자, 지역 칸, 빈 칸, 끝 점, id 뒤 글자, 재생목록 값.
+// src/rules/links.ts, input-kind.ts, canonical-url.ts, audio-key-of.ts: 링크 판정의 경계 입력과 그 결과를 한 표로 묶는다.
+// 판정(누가 다루나), 꺼낸 id, 키, 다듬은 주소가 서로 맞는지 한눈에 보려고 한 줄에 같이 적는다. 입력은 판정을 다시 짤 때 결과가 달라지기 쉬운 것들이다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

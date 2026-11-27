@@ -1,6 +1,6 @@
 // 화면 테마: 밝기(어둡게, 밝게, 시스템)와 바탕색. 바탕색은 보고 있는 곡의 앨범아트에서 온다.
 // 서버 화면을 보고 있으면 그 서버의 곡, 아니면 내가 듣는 곡(재생 바), 둘 다 없으면 기본색.
-// 그림 없이 색 씨앗만 받는 화면도 있다(로그인 배경: 봇이 올릴 때 추출해 둔 대표색, 장면 색, setPageSeed). 그때는 배경화면을 깔지 않는다(그 화면이 그린다)
+// 그림 없이 색 씨앗만 받는 화면도 있다(로그인 배경, setPageSeed). 그때는 배경화면을 깔지 않고 그 화면이 그린다
 
 import { computed, reactive, ref, watch } from "vue";
 import { argbFromHex } from "@material/material-color-utilities";

@@ -1,8 +1,5 @@
-// src/sources/lookup.ts, youtube/equivalent.ts, stream-url.ts: 곡 찾기, 유튜브 매칭, 스트림의 분기를 고정한다
-// (링크 종류별 조회, 캐시 지름길, 키 만들기, 유튜브 매칭, 재검색, 스트림).
-//
-// 부르는 소스(YouTube, Spotify, SoundCloud, DirectLink)는 가짜를 넘기고, 링크 데이터는 진짜 저장소를 임시 DB로 쓴다.
-// 유튜브 검색 결과도 트랙 모양이다(음원 주소가 audioUrl).
+// src/sources/lookup.ts, youtube/equivalent.ts, stream-url.ts: 곡 찾기(링크 종류별 조회, 캐시 지름길, 키), 유튜브 매칭, 재검색, 스트림의 분기를 고정한다.
+// 소스는 가짜(유튜브 검색 결과도 트랙 형태, 음원 주소는 audioUrl), 링크 데이터는 진짜 저장소를 임시 DB로 쓴다
 
 import fs from "node:fs";
 import os from "node:os";

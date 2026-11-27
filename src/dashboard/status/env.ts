@@ -33,7 +33,7 @@ function envStatus(commandCount: number, dashboardClients: number, launcher: boo
 /** 보이는 줄 수. 나머지는 실시간 로그에서 */
 const SHOWN = 3;
 
-/** 지난 1시간 경고, 오류 수와 가장 최근 몇 가지. 같은 글은 한 줄로(횟수, 마지막 때) */
+/** 지난 1시간 경고, 오류 수와 가장 최근 몇 가지. 같은 글은 한 줄로 합친다(횟수, 마지막 때) */
 function recentProblems(): AdminStatus["recent"] {
   const problems = logSink.recentProblems();
   const by = new Map<string, { ts: number; level: "warn" | "error"; text: string; count: number }>();

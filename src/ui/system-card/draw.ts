@@ -1,6 +1,5 @@
-// /system의 이미지 둘을 그린다: 위는 카드 그리드(상태, CPU, heap 메모리, 캐시, 디스크, 업타임, 현황), 아래는 최근 기록 그래프 셋.
-// 디스코드 컨테이너 안에서 가로를 다 채우는 비율과 크기다(위 1600×928, 아래 1600×400).
-// @napi-rs/canvas의 그리기는 동기라 이 모듈은 워커(card-render/render-worker)에서만 부른다. 값만 받고 판정은 부르는 쪽(rules/status-levels)이 한다
+// /system의 이미지 둘(카드 그리드, 최근 기록 그래프)을 디스코드 컨테이너 안에서 가로를 다 채우는 크기로 그린다.
+// @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다. 값만 받고 판정은 부르는 쪽이 한다
 
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
 import { argbFromHex } from "@material/material-color-utilities";
@@ -20,7 +19,7 @@ type Series = { values: number[]; max: number };
 
 /** 그릴 값. 크기는 바이트, 시간은 초, 비율은 % */
 type CardData = {
-  /** 그릴 언어. 본인에게만 보이는 화면이라 보는 사람의 언어다(ui/language) */
+  /** 그릴 언어. 본인에게만 보이는 화면이라 보는 사람의 언어다 */
   language: Language;
   /** 색 체계의 바탕색(#rrggbb, 임베드 색). null이면 기본색 */
   seed: string | null;
@@ -59,9 +58,7 @@ const clamp01 = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.mi
 /** 밀리초: 10 미만은 소수 한 자리, 1초부터는 초 */
 const msText = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : ms >= 10 ? `${Math.round(ms)}ms` : `${ms.toFixed(1)}ms`);
 const countText = (n: number, d: CardData) => n.toLocaleString(infoOf(d.language).locale);
-/** 카드의 문구표 */
 const textOf = (d: CardData) => sharedTextFor(d.language).systemCard;
-/** 카드의 문구표 타입 */
 type CardText = ReturnType<typeof textOf>;
 
 type Colors = Record<string, string>;
@@ -90,7 +87,7 @@ function pen(g: SKRSContext2D, c: Colors) {
     while (chars.length && width(`${chars.join("").trimEnd()}…`, face, size) > maxWidth) chars.pop();
     return chars.length ? `${chars.join("").trimEnd()}…` : "";
   };
-  /** x, y는 기준선. end면 x가 오른쪽 끝. maxWidth를 주면 넘는 만큼 말줄임 */
+  /** x, y는 기준선. end면 x가 오른쪽 끝. maxWidth를 주면 넘을 때 말줄임표를 붙인다 */
   const text = (s: string, x: number, y: number, style: TextStyle & { maxWidth?: number }) => {
     const shown = style.maxWidth === undefined ? s : fit(s, style, style.maxWidth);
     setFace(style.face, style.size);
@@ -133,7 +130,7 @@ function pen(g: SKRSContext2D, c: Colors) {
 }
 type Pen = ReturnType<typeof pen>;
 
-// 상태: 대시보드 요약과 같은 판정, 같은 배지 색. 제목과 경고 수가 한 줄에 안 들어가면 경고 수를 아래 줄로(문장 길이는 언어마다 다르다)
+// 상태: 대시보드 요약과 같은 판정, 같은 배지 색. 제목과 경고 수가 한 줄에 안 들어가면 경고 수를 아래 줄로 내린다(문장 길이는 언어마다 다르다)
 function statusCard(p: Pen, d: CardData) {
   const T = textOf(d);
   const { c } = p;

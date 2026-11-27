@@ -1,5 +1,5 @@
 // 오류, 거절 안내. 코드(rules/problems)마다 문장 하나. 호출부는 코드와 값만 넘긴다.
-// 안내는 무엇에 관한 것인지(topic), 심각한 정도(severity), 헤더 줄, 본문이고, 헤더 줄의 이모지와 색은 그리는 쪽(ui/frame)이 붙인다
+// 안내는 무엇에 관한 것인지(topic), 심각한 정도(severity), 헤더 줄, 본문이다. 헤더 줄의 이모지와 색은 넣지 않는다(ui/frame)
 
 import { formatBytes, formatMs } from "../../../src/ui/format.ts";
 import { noticeOf, type ErrorTable, type LinkLook, type Topic } from "../../../src/ui/text/notice.ts";
@@ -7,7 +7,7 @@ import { josa } from "../../../src/infra/josa.ts";
 import { VOLUME_MAX } from "../../../src/rules/limits.ts";
 import { sources } from "../rules/sources.ts";
 
-// 소스 종류 id(", "로 이음)를 이름으로(genre-unusable의 keys)
+// 소스 종류 id(", "로 이음)를 이름으로 바꾼다(genre-unusable의 keys)
 const sourceNames = (keys: string) =>
   keys
     .split(", ")
@@ -43,7 +43,7 @@ const TEXT: ErrorTable = {
   "must-owner": () => warning("permission", "이 조작을 할 권한이 없어요.", "이 조작은 봇 운영자 전용이에요."),
   // 검색 결과 버튼은 검색한 사람만 누른다
   "search-owner-only": () => warning("permission", "다른 사람의 패널이에요!", "검색한 사람만 선택할 수 있어요."),
-  // 전용 채널이 있으면 /dashboard는 그 채널에서만. channelId는 전용 채널
+  // 전용 채널이 있으면 /dashboard는 그 채널에서만 쓴다. channelId는 전용 채널
   "only-in-bot-channel": ({ channelId = "" }, look) => warning("permission", "전용 채널이 아니에요!", `이 명령어는 ${look.channel(channelId)} 채널에서만 사용할 수 있어요.`),
   // DM에서 서버 명령을 불렀다
   "guild-only": () => warning("permission", "마음만 받을게요.", "아쉽게도 서버에서만 사용할 수 있는 명령어예요. 서버에서 사용해 주세요!"),
@@ -52,7 +52,7 @@ const TEXT: ErrorTable = {
   "permission-voice": () => error("permission", "제게 권한이 없어요.", "봇이 그 음성 채널에 접속하거나 말할 권한이 없어요."),
   // 봇이 서버에서 타임아웃돼 음성 채널에 들어갈 수 없다
   "bot-timed-out": () => warning("permission", "제가 타임아웃 상태예요.", "타임아웃이 풀릴 때까지 음성 채널에 들어갈 수 없어요."),
-  // 디스코드가 권한 없음으로 거절했다. 글(메시지, 고정, 웹훅), 그 밖(rules/error-kind가 거절된 요청의 주소로 구분한다)
+  // 디스코드가 권한 없음으로 거절했다. 글(메시지, 고정, 웹훅)인지 그 밖인지는 거절된 요청의 주소로 나눈다(rules/error-kind)
   "permission-text": () => error("permission", "제게 권한이 없어요.", "봇이 그 텍스트 채널에 메시지를 올릴 권한이 없어요. 서버 관리자에게 봇의 권한을 확인해 달라고 해 주세요."),
   "permission-other": () => error("permission", "제게 권한이 없어요.", "봇이 그 행동을 하는 데에 필요한 권한이 없어요. 서버 관리자에게 봇의 권한 설정을 확인해 달라고 해 주세요."),
   // 지금 상태로는 못 함
@@ -118,7 +118,7 @@ const TEXT: ErrorTable = {
   "shoutcast-v1": () => warning("link", "열 수 없는 인터넷 라디오예요!", "옛 방식(SHOUTcast v1)으로 보내는 방송이라 틀 수 없어요. 방송사가 주는 다른 스트림 주소로 넣어 주세요."),
   "yt-unplayable": () => warning("link", "지원하지 않는 유튜브 링크예요!", "영상이나 재생목록의 주소를 넣어주세요."),
   "sc-unsupported": () => warning("link", "지원하지 않는 사운드클라우드 링크예요!", "곡이나 플레이리스트의 링크를 넣어 주세요."),
-  // 막힌 주소 같은 세부 내용은 운영자 로그에만(내부망 탐지 도구가 되지 않게)
+  // 막힌 주소 같은 세부 내용은 운영자 로그에만 남긴다(내부망 탐지 도구가 되지 않게)
   "direct-unavailable": () => warning("link", "재생할 수 없는 링크예요!", "해당 링크가 오디오나 영상이 맞는지, 용량이 너무 크지는 않은지, 접속이 정상적으로 가능한지 확인해주세요."),
   "unavailable-contents": () => warning("blocked", "접근할 수 없거나 존재하지 않는 영상이에요!", "비공개이거나 삭제된 콘텐츠는 틀 수 없어요."),
   "unavailable-playlist": () => warning("blocked", "접근할 수 없거나 존재하지 않는 재생 목록이에요!", "비공개이거나 삭제된 재생 목록은 재생할 수 없어요."),
@@ -133,7 +133,7 @@ const TEXT: ErrorTable = {
   "nothing-playable": ({ skipped }) => warning("blocked", `앞의 ${skipped}곡이 전부 재생할 수 없는 곡이에요.`, "삭제되거나 비공개인 영상, 미리듣기만 가능하거나 지역 제한이 걸린 곡들이에요."),
   "more-nothing-playable": ({ skipped }) => warning("blocked", "해당 구간에는 재생할 수 없는 곡뿐이에요.", `삭제되거나 비공개인 영상, 미리듣기만 가능하거나 지역 제한이 걸린 곡들이라 넣지 못했어요. (${skipped}곡)`),
   // 바깥 실패
-  // 고치는 법(bgutil, 쿠키)은 운영자 로그에(rules/operator-hints). 사용자는 설정을 만질 수 없다
+  // 고치는 법(bgutil, 쿠키)은 운영자 로그에 남긴다(rules/operator-hints). 사용자는 설정을 만질 수 없다
   "yt-bot-check": () => error("failed", "유튜브가 요청을 차단했어요!", "잠시 후에 재시도해 보고, 계속 동일한 문제가 발생하면 봇 운영자에게 알려주세요."),
   "network-error": () => error("failed", "연결 오류가 발생했어요!", "해당 플랫폼에 연결하지 못했어요. 보통은 일시적인 오류이니 잠시 뒤에 다시 시도해 보세요. 오류가 계속되면 봇 운영자에게 알려주세요."),
   "stream-failed": () => error("failed", "오디오를 받아오지 못했어요!", "링크에 성공적으로 접속했지만 정상적으로 재생 가능한 음원을 가져오지 못했어요. 다시 시도하거나 다른 버전을 넣어 주세요."),
@@ -146,10 +146,10 @@ const TEXT: ErrorTable = {
   "rate-limited": () => error("failed", "요청이 너무 많아요...!", "해당 플랫폼이 제 요청을 차단했어요. 몇 분 뒤에 재시도하고, 계속되거나 자주 발생하면 봇 운영자에게 알려주세요."),
   // 운영자가 쿠키를 다시 넣으면 풀린다
   "yt-age-cookies-invalid": () => error("blocked", "일시적으로 연령 제한 영상을 틀 수 없어요!", "오류가 계속되면 봇 운영자에게 알려주세요."),
-  // 설치된 ffmpeg가 라이브를 열 수 없다. 고치는 법은 운영자 로그에
+  // 설치된 ffmpeg가 라이브를 열 수 없다. 고치는 법은 운영자 로그에 남긴다
   "live-no-ffmpeg": () => error("live", "라이브 방송을 틀 수 없어요!", "의도된 동작이 아니니 봇 운영자에게 알려 주세요."),
   "still-starting": () => warning("waiting", "잠시만 기다려 주세요...!", "아직 재생을 준비하는 중이에요. 잠시 뒤에 다시 시도해 주세요."),
-  // 재생 인코딩 워커가 잇달아 죽어 잠시 새 워커를 띄우지 않는다. 경위는 운영자 로그에
+  // 재생 인코딩 워커가 잇달아 죽어 잠시 새 워커를 띄우지 않는다. 경위는 운영자 로그에 남긴다
   "encoder-unavailable": () => error("failed", "지금은 재생할 수 없어요!", "봇에서 오디오를 처리하는 부분에 문제가 생겼어요. 몇 분 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   // 봇 안쪽 실패
   "unknown-error": () => error("failed", "예상치 못한 오류예요!", "잠시 후 재시도해 보세요. 오류가 계속되면 봇 운영자에게 알려 주세요."),

@@ -18,7 +18,7 @@ const validateGenres = genreProblems;
 
 /**
  * 소스 한 줄. type 말고 어떤 필드가 있는지는 종류마다 다르다(genreSources의 SPEC).
- * 검사는 필요한 필드와 선택할 값만 본다. 목록 필드는 편집기가 배열로 쓰고, 수 필드는 글자로 적어도 통과해 읽는 쪽이 Number로 바꾼다
+ * 검사는 필요한 필드와 선택할 값만 본다. 목록 필드는 편집기가 배열로 쓰고, 수 필드는 글자로 적어도 통과한다
  */
 type GenreSource = {
   type: string;
@@ -70,7 +70,7 @@ type GenresConfig = { defaults: GenreDefaults; genres: Record<string, Genre> };
 // 같은 말을 되풀이하지 않는다. genres()는 곡을 선택할 때마다 불린다
 let warnedKeys = "";
 
-// 직전에 검사를 지난 설정. 돌던 중 문서가 틀리면 이것으로 계속 돈다(status와 같다)
+// 직전에 검사를 지난 설정. 돌던 중 문서가 틀리면 이것으로 계속 돈다
 let lastGood: GenresConfig | null = null;
 let reported = "";
 
@@ -95,7 +95,7 @@ function genres(): GenresConfig {
   }
 }
 
-/** 지금 장르 문서가 검사를 못 지나는가(직전 설정, 빈 설정으로 도는 중). 봇 상태 탭이 이유로 보인다 */
+/** 지금 장르 문서가 검사를 못 지나는가(직전 설정, 빈 설정으로 도는 중) */
 function genresBroken() {
   genres();
   return reported !== "";
@@ -173,7 +173,7 @@ function checkSourceKeys(genres: Record<string, Genre>) {
   warnedKeys = key;
 }
 
-/** 보여 줄 이름(디스코드 메뉴, 알림, 화면). 없거나 모르는 장르면 식별자 그대로 */
+/** 보여 줄 이름(디스코드 메뉴, 알림, 화면). 없거나 모르는 장르면 식별자를 그대로 쓴다 */
 function labelOf(id: string): string {
   return genres().genres[id]?.label?.trim() || id;
 }

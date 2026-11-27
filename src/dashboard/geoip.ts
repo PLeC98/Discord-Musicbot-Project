@@ -271,7 +271,7 @@ function start() {
   });
 }
 
-// 테스트용: 폴더, 여는 함수를 바꾼다. 인자 없이 부르면 실제 구현으로
+// 테스트용: 폴더, 여는 함수를 바꾼다. 인자 없이 부르면 실제 구현으로 되돌린다
 function _use({ dir = path.join(PROJECT.database, "geoip"), opener = (file: string) => maxmind.open<CityResponse>(file) }: { dir?: string; opener?: Open } = {}) {
   DIR = dir;
   open = opener;

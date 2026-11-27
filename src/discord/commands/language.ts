@@ -1,4 +1,4 @@
-// /language: 내 언어(누구나)와 서버 언어(서버 관리자에게만)를 고르는 패널을 본인에게만. DM에서도 쓴다(내 언어만).
+// /language: 내 언어(누구나)와 서버 언어(서버 관리자에게만)를 고르는 패널을 본인에게만 보인다. DM에서도 쓴다(내 언어만).
 // 쓸 수 있는 언어가 둘 이상일 때만 켠다. 고르는 것은 discord/interactions/language-handler가 받는다
 
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type StringSelectMenuInteraction } from "discord.js";
@@ -15,7 +15,7 @@ import { isServerManager } from "../../usecases/permissions.ts";
 /** 패널을 연 상호작용(명령, 패널의 메뉴) */
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction;
 
-/** 지금 값으로 그릴 것. 서버 언어 부분은 서버 관리자가 서버에서 열었을 때만. 쓸 수 없게 된 저장 값은 고르지 않은 것으로 표시한다 */
+/** 지금 값으로 그릴 것. 서버 언어 부분은 서버 관리자가 서버에서 열었을 때만 그린다. 쓸 수 없게 된 저장 값은 고르지 않은 것으로 표시한다 */
 function panelOf(interaction: Opener): LanguagePanel {
   const languages = languagesNow();
   const shown = (tag: string | null): Language | null => (tag !== null && isAvailable(tag, languages) ? tag : null);

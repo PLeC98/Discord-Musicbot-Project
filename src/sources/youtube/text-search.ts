@@ -1,7 +1,6 @@
-// 유튜브 글자 검색. yt-dlp를 띄우지 않고 유튜브 내부 API를 youtubei.js로 부른다(0.5초 안팎이라 자동완성의 3초 마감에 든다).
-// 세션 하나를 다시 쓰고, 같은 검색어는 잠시 기억하고, 같은 검색어로 동시에 오면 한 번만 묻는다. 한꺼번에 나가는 검색 수는 상한이 있다.
-// 언어는 en, 지역은 비워 유튜브가 IP로 정한 값을 쓴다(yt-dlp 검색과 같은 순위, 제목). 창작자가 영어 제목을 달아 둔 영상은 영어 제목이라,
-// 곡을 넣을 때 yt-dlp가 읽는 제목(원래 언어)과 다를 수 있다.
+// 유튜브 글자 검색. yt-dlp를 띄우지 않고 유튜브 내부 API를 youtubei.js로 부른다(자동완성 제한 시간 안에 들게).
+// 세션 하나를 다시 쓰고, 같은 검색어는 잠시 기억하며 동시에 오면 한 번만 조회한다.
+// 언어는 en, 지역은 비워 유튜브가 IP로 정한 값을 쓴다(yt-dlp 검색과 같은 순위, 제목). 영어 제목을 달아 둔 영상은 yt-dlp가 읽는 제목(원래 언어)과 다를 수 있다.
 // 결과는 세션에 따라 옛 모양(Video)이나 새 모양(LockupView)으로 온다. 둘 다 같은 곡으로 읽는다
 
 import { Innertube, Log, YTNodes, type Helpers } from "youtubei.js";
@@ -23,7 +22,7 @@ Log.setLevel(Log.Level.NONE);
 
 /** 검색 요청 하나의 마감(ms). 세션 만들기도 같다 */
 const REQUEST_MS = 8000;
-/** 한꺼번에 나가는 검색 수 */
+/** 한꺼번에 나가는 검색 수의 상한 */
 const CONCURRENT = 4;
 /** 같은 검색어를 다시 쓰는 시간(ms)과 기억하는 검색어 수 */
 const MEMO_MS = 10 * 60_000;
@@ -93,7 +92,7 @@ function fromVideo(video: YTNodes.Video): Found {
   return { id: video.video_id, title: video.title.toString(), channel: video.author?.name, seconds: video.duration.seconds, live, upcoming: Boolean(video.upcoming) };
 }
 
-// 새 모양의 영상(content_type VIDEO). 채널은 첫 메타데이터 줄의 첫 칸(아바타 옆 글), 길이는 썸네일 배지("4:01"), 방송 중은 썸네일 배지의 LIVE 모양.
+// 새 형식의 영상(content_type VIDEO). 채널은 첫 메타데이터 줄의 첫 항목(아바타 옆 글), 길이는 썸네일 배지("4:01"), 방송 중은 썸네일 배지의 LIVE 모양.
 // 시작 전 방송은 따로 가리지 않는다. 길이도 LIVE도 없으면 길이를 모르는 곡(0)이고, 틀 때 yt-dlp의 실패 문장으로 시작 전 라이브를 알아본다
 function fromLockup(lockup: YTNodes.LockupView): Found | null {
   if (lockup.content_type !== "VIDEO" || !lockup.content_id) return null;
@@ -101,7 +100,7 @@ function fromLockup(lockup: YTNodes.LockupView): Found | null {
   return { id: lockup.content_id, title: lockup.metadata?.title?.toString(), channel: channelOf(lockup), seconds: lockup.duration.seconds, live, upcoming: false };
 }
 
-/** 첫 메타데이터 줄의 첫 칸: 아바타 옆 글(채널 이름), 아바타가 없으면 그 칸의 글 */
+/** 첫 메타데이터 줄의 첫 항목: 아바타 옆 글(채널 이름), 아바타가 없으면 그 항목의 글 */
 function channelOf(lockup: YTNodes.LockupView) {
   const first = lockup.metadata?.metadata?.metadata_rows[0]?.metadata_parts?.[0];
   return (first?.avatar_stack?.text ?? first?.text)?.toString();
@@ -122,7 +121,7 @@ async function ask(query: string): Promise<TextSearchResult> {
   const leave = await slots.take();
   try {
     const found = await searchOnce(query).catch((error: unknown) => {
-      // 세션이 받아들여지지 않은 것(4xx. 오래 쓴 세션은 403을 받는다)이면 버리고 새 세션으로 한 번 더. 429, 네트워크는 세션 탓이 아니다
+      // 세션이 받아들여지지 않은 것(4xx. 오래 쓴 세션은 403을 받는다)이면 버리고 새 세션으로 한 번 더 조회한다. 429, 네트워크 오류는 세션 탓이 아니다
       const status = statusOf(error);
       if (status === null || status < 400 || status >= 500 || status === 429) throw error;
       session = null;
@@ -156,7 +155,7 @@ function searchText(query: string): Promise<TextSearchResult> {
   return memo.run(keyOf(query), () => ask(query.trim()));
 }
 
-/** 영상만 limit 개(곡 매칭, 자동재생). 연령 인증 안내만 왔으면 빈 목록(곡 매칭은 둘째 검색어로 넘어간다) */
+/** 영상만 limit 개. 연령 인증 안내만 왔으면 빈 목록 */
 async function searchVideos(query: string, limit: number): Promise<TrackInfo[]> {
   return (await searchText(query)).tracks.slice(0, limit);
 }

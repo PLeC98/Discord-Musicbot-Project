@@ -254,7 +254,7 @@ function startCheck(kind: Kind, point: Point): (bytes: Buffer) => boolean {
 }
 
 /**
- * 목표 위치에서 받기 시작할 키프레임. 목표보다 예열(1초) 넘게 앞선 마지막 것. 없으면 이유(호출부는 파일 처음부터).
+ * 목표 위치에서 받기 시작할 키프레임. 목표보다 PREROLL_MS 넘게 앞선 마지막 것이다. 없으면 이유를 돌려준다(호출부는 파일 처음부터 받는다).
  * 그 바이트가 첫 청크 안이면 처음부터 받는 것과 다르지 않다. 마지막 키프레임이 곡 길이와 크게 다르면 시간 축을 잘못 읽은 것이다
  */
 function startPoint(index: ContainerIndex, { targetMs, durationMs, chunkBytes }: { targetMs: number; durationMs: number; chunkBytes: number }): StartPoint | { why: LogText } {

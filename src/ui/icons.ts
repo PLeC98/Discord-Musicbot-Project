@@ -4,13 +4,13 @@
 
 /**
  * 모양. tile: 둥근 사각형 타일 + 기호(회색 버튼, 문장 안), white: 타일 없이 흰 기호(색 버튼), spin: 도는 타일(진행 중),
- * logo: 회사의 공식 흰 아이콘(glyph에 data/discord-icons의 파일 이름)을 그 회사(brand)의 브랜드 색 타일 위에. 바탕색은 운영자 색을 따르지 않는다
+ * logo: 회사의 공식 흰 아이콘(glyph에 data/discord-icons의 파일 이름)을 그 회사(brand)의 브랜드 색 타일 위에 얹는다. 바탕색은 운영자 색을 따르지 않는다
  * 기호 "sponsorblock"은 SponsorBlock의 하이라이트 방패(data/discord-icons/skipIcon.svg)
  */
 type Shape = "tile" | "white" | "spin" | "logo";
 /** 타일의 바탕색. brand: 운영자 색(EMBED_COLOR), 나머지는 응답 색(ui/palette의 FIXED_COLORS) */
 type Tint = "brand" | "error" | "warning" | "done" | "notice";
-/** scale: 글꼴 칸(960)이 이모지 칸에서 차지하는 비율(기본 0.88). tints: 그려 둘 바탕색(기본 brand 하나). brand: logo의 회사(타일 색은 ui/palette의 BRAND_COLORS) */
+/** scale: 글꼴 칸(960)이 이모지 칸에서 차지하는 비율(기본 0.88). tints: 그려 둘 바탕색(기본 brand 하나). brand: logo의 브랜드(타일 색은 ui/palette의 BRAND_COLORS) */
 type IconSpec = { glyph: string; unicode: string; shape?: Shape; tints?: readonly Tint[]; scale?: number; brand?: "youtube" | "spotify" };
 
 const SEVERITY = ["error", "warning"] as const;
@@ -129,9 +129,8 @@ function iconEntries(): Array<{ name: string; key: IconKey; tint: Tint; spec: Ic
 }
 
 /**
- * 아이콘 표에서 빠지거나 이름이 바뀐 앱 이모지 이름. 설정에 적힌 토큰을 찾을 때 따라가고(rules/app-emoji-token), 동기화(app/app-emojis)가
- * 그 이름의 이모지를 지운다. 아이콘을 빼거나 이름을 바꾸면 여기에 더한다. test/ui/icon-names.json(지금까지 낸 이름)과 비교하는 테스트가 빠뜨림을 잡는다.
- * renamed: 새 이름, unicode: 빠진 아이콘의 유니코드(빠지기 전 표의 값)
+ * 아이콘 표에서 빠지거나 이름이 바뀐 앱 이모지 이름. 설정에 적힌 토큰을 찾을 때 따라가고, 동기화가 그 이름의 이모지를 삭제한다.
+ * 아이콘을 빼거나 이름을 바꾸면 여기에 더한다(빠뜨리면 테스트가 잡는다). renamed: 새 이름, unicode: 빠진 아이콘의 유니코드
  */
 const FORMER_EMOJIS: Readonly<Record<string, { renamed: string } | { unicode: string }>> = {
   cache: { unicode: "📦" },

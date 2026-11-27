@@ -1,7 +1,7 @@
 // 외부 도구의 상태와 조작. 운영자 패널 업데이트 탭의 yt-dlp, bgutil 카드와 외부 프로그램 이전 버전 카드가 호출한다. /api/admin/vendor
 // 버전 고정은 저장 바가 아니라 여기서 바로 저장한다(store/tunables의 saveCard). yt-dlp의 채널, 모드는 저장 바에서 저장한다(routes/tunables).
 // 저장하면 새 설정대로 yt-dlp 버전을 맞추고(sources/ytdlp-binary), bgutil은 설치를 시작한다(sources/bgutil/auto-install).
-// 다운로드는 시작만 하고 지금 상태로 응답한다. 화면은 상태를 다시 읽어 진행을 본다
+// 다운로드는 시작만 하고 지금 상태로 응답한다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -35,7 +35,7 @@ vendorRouter.use(requireOwner);
 
 const reply = (saved?: TunablesView): VendorReply => ({ status: { ytdlp: ytdlpBinary.status(), bgutil: bgutilCardStatus() }, ...(saved ? { tunables: saved } : {}) });
 
-// 카드 값을 저장한다(tool: 로그에 쓰는 도구 이름). 저장했으면 설정값 상태. 거절했으면 문제 응답을 보내고 null
+// 카드 값을 저장한다(tool: 로그에 쓰는 도구 이름). 저장했으면 설정값 상태를, 거절했으면 문제 응답을 보내고 null을 돌려준다
 function saveCard(req: Request, res: Response, tool: string, changes: Record<string, string | null>, what: LogText): TunablesView | null {
   try {
     const saved = tunables.saveCard(changes);
@@ -68,7 +68,7 @@ vendorRouter.post("/ytdlp/check", async (_req, res) => {
   }
 });
 
-// 확인한 태그로 업데이트. 화면이 본 채널, 태그가 봇이 마지막으로 확인한 것과 같을 때만 한다
+// 확인한 태그로 업데이트한다. 화면이 본 채널, 태그가 봇이 마지막으로 확인한 것과 같을 때만 한다
 vendorRouter.post("/ytdlp/update", (req, res) => {
   const channel = text(req.body?.channel);
   const tag = text(req.body?.tag);
@@ -197,7 +197,7 @@ vendorRouter.get("/old-versions", async (_req, res) => {
   res.json(await previewOldTools());
 });
 
-// 이전 버전 삭제. 본문의 tool이 있으면 그 도구만(줄마다 삭제), 없으면 모두. 지금 쓰는 버전은 남긴다(dashboard/old-tools).
+// 이전 버전 삭제. 본문의 tool이 있으면 그 도구만(줄마다 삭제), 없으면 모두 삭제한다. 지금 쓰는 버전은 남긴다(dashboard/old-tools).
 // 공간만 비우는 조작이라 최근 로그인은 요구하지 않는다(되돌릴 곳이 없어질 뿐 설정이 바뀌지 않는다)
 vendorRouter.post("/old-versions", async (req, res) => {
   const tool: unknown = req.body?.tool;

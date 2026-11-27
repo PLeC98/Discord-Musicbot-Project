@@ -150,7 +150,7 @@ test("검사: 길이 범위가 뒤집혀 있으면 걸린다", () => {
   assert.match(problems.join(" "), /minDurationSec이 maxDurationSec보다/);
 });
 
-// 장르마다 기본값의 길이를 덮어쓸 수 있다(기본 문서, 재생이 쓴다). 틀린 값이 조용히 지나가지 않게 본다. 제외 키워드는 전역과 키워드 출처 필드에만
+// 장르마다 기본값의 길이를 덮어쓸 수 있다(기본 문서와 재생이 쓴다). 틀린 값이 조용히 지나가지 않게 본다. 제외 키워드는 전역과 키워드 출처 필드에만 있다
 test("검사: 장르별 덮어쓰기(길이)도 본다", () => {
   const of = (extra: object) => validateGenres({ genres: { 팝: { ...extra, sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" ");
   assert.equal(of({ minDurationSec: 30, maxDurationSec: 1800 }), "");
@@ -186,7 +186,7 @@ test("검사: 미리 선택해 둘 곡 수는 장르마다 둘 수 없다(기본
   assert.match(problems, /팝: prefetchCount.*defaults/);
 });
 
-// 이름, 이모지, 소스 문제를 한 번에 다 알린다. 하나 고치고 다시 시작해야 다음 문제가 보이지 않게
+// 이름, 이모지, 소스 문제를 한 번에 다 알린다. 하나 고치고 다시 시작해야 다음 문제가 보이는 일이 없게 한다
 test("틀린 문서는 문제를 한 번에 모두 알린다(대시보드 저장 전 검사와 같은 문구)", () => {
   write("genres", { defaults: {}, genres: { 80: { sources: [{ type: "keyword", keywords: ["pop"] }] }, 팝: { emoji: "abc", sources: [] } } });
   const err = complaint();

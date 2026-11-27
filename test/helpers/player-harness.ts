@@ -219,7 +219,7 @@ const audioCache = await import("../../src/store/audio-cache.ts");
 audioCache._setCacheDir(path.join(TMP, "audio_cache"));
 stores.open(TMP);
 audioCache.initialize();
-// 파일이 끝나면 지운다. DB를 먼저 닫아야 Windows에서 지워진다
+// 테스트 파일이 끝나면 삭제한다. DB를 먼저 닫아야 Windows에서 삭제된다
 after(() => {
   audioCache.close();
   stores.close();
@@ -239,7 +239,7 @@ const VoiceLink = (await import("../../src/player/voice-link.ts")).VoiceLink;
 const SessionPersistence = (await import("../../src/player/session-mirror.ts")).SessionPersistence;
 const QueueWarmer = (await import("../../src/player/queue-warmer.ts")).QueueWarmer;
 const { PlayerRegistry } = await import("../../src/player/registry.ts");
-// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기를 보는 테스트는 embedded-art 테스트가 따로
+// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
 (await import("../../src/sources/embedded-art.ts"))._internals.useOpen(async () => {
   throw new Error("테스트에서는 원본을 열지 않는다");
 });
@@ -352,7 +352,7 @@ type Behavior = {
 const behavior: Behavior = {
   stream: null, // (track, options) → streamInfo. 예외를 던지면 스트림 실패. options.fresh: 다시 쓴 주소가 열리지 않아 새로 조회한다
   equivalent: null, // (track) → youtubeUrl. 스포티파이의 유튜브 매칭
-  sponsor: null, // (track) → SponsorBlock.forTrack의 답
+  sponsor: null, // (track) → SponsorBlock.forTrack의 반환값
   download: null, // (track) → Promise<file>. 기본은 끝나지 않는 약속
   fetch: null, // (url, init) → Response 비슷한 것
   chunked: null, // (opts) → 예외를 던지면 청크 스트림의 첫 요청 실패
@@ -422,7 +422,7 @@ const fakes: Partial<Boundary> = {
   getStream: async (track, options) => {
     if (!behavior.stream) throw new Error("테스트가 스트림을 정하지 않았다");
     const got = await behavior.stream(track as QueuedTrack, options);
-    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 싣는다. 테스트가 키를 정했으면(null 포함) 그대로
+    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 싣는다. 테스트가 키를 정했으면(null 포함) 그 키를 싣는다
     return "audioKey" in got ? got : { ...got, audioKey: audioKeyOf((track as QueuedTrack).audioUrl) };
   },
   directStream: (async (url: string, opts?: Parameters<NonNullable<typeof behavior.directStream>>[1]) => {

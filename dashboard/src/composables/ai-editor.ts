@@ -1,6 +1,5 @@
 // AI 보조 편집기의 상태와 주고받기. 편집기(ConfigAI)가 하나 만들어 내려 주고(provideAiEditor), 카드들이 같이 쓴다(useAiEditor).
-// 모델, 프롬프트, 판정 테스트, 고급 설정이 한 설정 문서("ai", "ai-prompt")를 함께 고치므로 상태는 하나(editorState)이고,
-// 그 위의 계산, 동작을 그룹마다 나눠 둔다(프로바이더, 모델 매개변수, 고급, 프롬프트, 토큰, 주고받기, 서버 읽기, 판정 테스트, 모델 목록, 유료 확인).
+// 모델, 프롬프트, 판정 테스트, 고급 설정이 한 설정 문서("ai", "ai-prompt")를 함께 고치므로 상태는 하나(editorState)이고, 그 위의 계산, 동작을 그룹마다 나눠 둔다.
 
 import { provide, inject, ref, computed, watch, onMounted, type InjectionKey, type Ref } from "vue";
 import axios from "axios";
@@ -128,7 +127,7 @@ function editorState() {
     keyInput: ref(""),
     savingKey: ref(false),
     paid: ref<"ping" | "judge" | null>(null), // 확인 대화상자
-    paidUrl: ref(""), // 그 대화상자에 표시할 진짜 주소. 서버에 물어서 채운다
+    paidUrl: ref(""), // 그 대화상자에 표시할 진짜 주소. 서버에 조회해 채운다
     paidUrlError: ref(""), // 주소 조회에 실패하면 그 원인. 틀린 주소를 지어 보여 주지 않는다
     providers: ref<AiState["providers"]>([{ value: "off", label: T.providerOff, group: "" }]),
     pingText: ref(""),
@@ -145,7 +144,7 @@ function editorState() {
     defaults: ref<{ sections: PromptSection[]; line: string }>({ sections: [], line: "" }),
     // 비운 필드가 쓰는 값(서버의 기본값). 흐린 글로 보여 준다
     settingDefaults: ref<Partial<AiDefaults>>({}),
-    // custom은 저장된 주소와 같을 때만 키가 붙는다(autoplayAssist.authOf)
+    // custom은 저장된 주소와 같을 때만 키가 붙는다
     savedBaseUrl: ref(""),
     syntaxOpen: ref(false),
     // 판정 테스트의 장르(줄 형식 미리보기도 쓴다)
@@ -156,7 +155,7 @@ function editorState() {
 }
 type State = ReturnType<typeof editorState>;
 
-// ── 프로바이더, 키, 모델 드롭다운 ─────────────────────────────────────────
+// 프로바이더, 키, 모델 드롭다운
 function providerView(s: State) {
   const { draft, providers, keyStates, keyPresence, keyInput, models, fieldInfo, savedBaseUrl } = s;
   // 키는 프로바이더마다 따로다(비밀 테이블). 값은 안 내려오고 상태만 온다.
@@ -168,9 +167,9 @@ function providerView(s: State) {
     return state === "moved" || state === "again" ? state : null;
   });
   const spec = computed(() => providers.value.find((one) => one.value === draft.value.provider) || null);
-  // 이름은 화면 언어로(이름을 따로 두는 것만. 나머지는 상표 이름)
+  // 이름은 화면 언어로 보인다(이름을 따로 두는 것만. 나머지는 상표 이름)
   const named = computed(() => providers.value.map((one) => ({ ...one, label: T.providerNames[one.value] ?? one.label })));
-  // 로컬, 클라우드, 게이트웨이로 묶어 보여 준다. 그룹 없는 것("사용하지 않음")은 맨 위에.
+  // 로컬, 클라우드, 게이트웨이로 묶어 보여 준다. 그룹 없는 것("사용하지 않음")은 맨 위에 둔다.
   const ungrouped = computed(() => named.value.filter((one) => !one.group));
   const grouped = computed(() => {
     const out: Array<{ id: string; name: string; items: AiState["providers"] }> = [];
@@ -316,7 +315,7 @@ function paramsView(s: State) {
   return { numberParam, listParam, onJson, modelName, hintOf, showIfOk, paramGroups, paramLimits, cleanParams, enumOptions, enumValue, enumPick };
 }
 
-// ── 고급 설정(요청, 재시도) ─────────────────────────────────────────────────
+// 고급 설정(요청, 재시도)
 // 파일은 밀리초로 적히지만 사람에게는 초가 낫다
 function secondsOf(draft: Ref<Draft>, key: string, round = true) {
   return computed({
@@ -337,7 +336,7 @@ function advancedView(s: State) {
       draft.value.hideModels = v;
     },
   });
-  // 추가 파라미터는 한 줄에 하나씩 적는 문자열이다. 요청에 넣는 것은 서버가 한다(rules/ai-extra)
+  // 추가 파라미터는 한 줄에 하나씩 적는 문자열이다. 요청에 넣는 것은 서버가 한다
   const extraText = computed({
     get: () => draft.value.extra || "",
     set: (v: string) => {
@@ -362,7 +361,7 @@ function advancedView(s: State) {
   return { hideModels, extraText, extraWarnings, timeoutSec: secondsOf(draft, "timeoutMs"), totalSec: secondsOf(draft, "totalTimeoutMs"), delaySec: secondsOf(draft, "retryDelayMs", false), delayMaxSec: secondsOf(draft, "retryDelayMaxMs", false), defaultOf, defaultSec, setRetryStatus };
 }
 
-// ── 프롬프트: 섹션, 줄 형식 안내, 요청 미리보기 ────────────────────────────
+// 프롬프트: 섹션, 줄 형식 안내, 요청 미리보기
 // 줄 형식 문제를 보여 줄 때 앞뒤로 붙이는 글자 수
 const AROUND = 12;
 // 줄 형식 미리보기의 보기 후보 둘: 길이를 아는 것, 모르는 것
@@ -407,7 +406,7 @@ function promptView(s: State) {
   });
   // 순서 바꾸기. 접어 둔 기억도 그 섹션을 따라간다
   const { startDrag } = useDragReorder(sections, reorderPrompts);
-  // 다듬지 않는다. 무엇이 나갈지 그대로 봐야 한다. 보낼 글을 섹션별로(규격에 따라 본문 형태가 달라 JSON으로는 읽기 어렵다).
+  // 다듬지 않는다. 무엇이 나갈지 그대로 봐야 한다. 보낼 글을 섹션별로 보인다(규격에 따라 본문 형태가 달라 JSON으로는 읽기 어렵다).
   // 빈 섹션은 요청에서 빠진다. 서버가 달아 준 `at`(원래 섹션 번호)으로 라벨을 찾아야 밀리지 않는다
   const shownSections = computed(() =>
     (shown.value?.messages || []).map((one, i) => {
@@ -425,7 +424,7 @@ function promptView(s: State) {
       { title: T.boxes.body, text: JSON.stringify(one.body, null, 2) },
     ];
   });
-  // 프롬프트 한 벌(줄 형식 + 섹션) 내보내기, 불러오기(utils/prompt-file). 불러오면 지금 것을 교체한다(저장해야 반영, 되돌리면 원래대로)
+  // 프롬프트 한 벌(줄 형식, 섹션) 내보내기, 불러오기. 불러오면 지금 것을 교체한다(저장해야 반영, 되돌리면 원래대로)
   function exportPrompt() {
     const { name, body } = promptFile(
       listCfg.value.lineFormat,
@@ -489,10 +488,10 @@ function tokenCount(s: State) {
   return { tokenEach, tokenTotal, tokenExact, tokenError, countTokens };
 }
 
-// ── 주고받기: 보낼 형태, 받은 것 반영, 저장 바 ───────────────────────────
+// 주고받기: 보낼 형태, 받은 것 반영, 저장 바
 function exchange(s: State, cleanParams: Ref<Record<string, Record<string, unknown>>>) {
   const { draft, listCfg, sections, allParams, params, savedBaseUrl, keyInput, keyPresence, keyStates, inner } = s;
-  // 저장은 보낸 순서대로 둔다. 기본 설정 문서와 같은 순서(schema/ai의 AI_KEY_ORDER)로 보내 내보내기 글이 읽기 좋게 한다.
+  // 저장은 보낸 순서대로 남으므로 기본 설정 문서와 같은 순서(AI_KEY_ORDER)로 보내 내보내기 글이 읽기 좋게 한다.
   const payload = computed(() => {
     const all: Record<string, unknown> = { ...draft.value, params: cleanParams.value, list: { ...listCfg.value }, promptNames: sections.value.map((one) => one.name || "") };
     const out: Record<string, unknown> = {};
@@ -557,18 +556,17 @@ function exchange(s: State, cleanParams: Ref<Record<string, Record<string, unkno
       return saved;
     },
   });
-  // 저장할 때 서버가 보는 검사 그대로(schema/ai, schema/ai-prompt). 꺼 두면(enabled: false) 나머지 필드, 프롬프트를 따지지 않는다. 불러오기 전에는 문제가 없다
+  // 저장할 때 서버가 보는 검사 그대로다. 꺼 두면(enabled: false) 나머지 필드, 프롬프트를 따지지 않는다. 불러오기 전에는 문제가 없다
   const problems = computed(() => {
     if (!file.loaded.value) return [];
     return aiSwitchedOff(payload.value) ? [...file.serverProblems.value] : [...aiProblems(payload.value).map(ruleLine), ...promptProblems(promptPayload.value, true).map(ruleLine), ...file.serverProblems.value];
   });
-  // 운영자 패널의 저장 바에 올린다(검사에 걸린 값이 있으면 저장 바가 저장을 막는다)
   useSaveTarget({ tab: "ai", dirty: file.dirty, saving: file.saving, blocked: computed(() => problems.value.length > 0), save: () => file.save(), revert: file.revert });
   return { payload, promptPayload, aiRequestDraft, apply, applyPrompt, refreshKeys, problems, loaded: file.loaded, dirty: file.dirty, saving: file.saving, loadError: file.loadError, serverProblems: file.serverProblems, fetchAll: file.fetch, save: file.save, revert: file.revert };
 }
 type Exchange = ReturnType<typeof exchange>;
 
-// ── 서버에서 읽기: 모델 필드, 키 상태와 기본값, 요청 미리보기 ────────────────
+// 서버에서 읽기: 모델 필드, 키 상태와 기본값, 요청 미리보기
 function serverReads(s: State, io: Exchange) {
   const { draft, fieldInfo, params, allParams, jsonText, jsonBad, keyPresence, keyStates, providers, pingText, defaults, settingDefaults, shown, inner } = s;
   // 읽기는 고치는 대로 다시 요청한다. 늦게 온 앞 요청의 응답이 새 응답을 덮지 않게 순서를 맞춘다
@@ -733,7 +731,7 @@ function judgeTest(s: State, io: Exchange) {
 }
 type Judge = ReturnType<typeof judgeTest>;
 
-// ── 모델 목록(무료 확인), 프로바이더, 모델 선택 ───────────────────────────
+// 모델 목록(무료 확인), 프로바이더, 모델 선택
 function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>, on: Ref<boolean>) {
   const { draft, models, manualModel, tested, keyInput, loadingModels, showRaw, refreshing } = s;
   // 불러온 모델 목록을 반영한다. 목록을 불러왔으면 드롭다운으로 돌아가고(못 불러왔을 때만 직접 입력하게 한다),
@@ -785,8 +783,8 @@ function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>
     draft.value.model = String(value);
     rememberModel(draft.value.provider, draft.value.model);
   }
-  // 모델 정보(파라미터 필드, 한도, 이름)는 봇이 받아 두는 레지스트리 사본에서 온다. 봇이 인덱스의 해시를 보고 바뀌었을 때만 받는다.
-  // 바뀌었으면 필드를 다시 읽는다. explicit: 사람이 누른 것(바뀌었을 때, 실패했을 때 알린다). 화면을 열 때는 조용히
+  // 모델 정보(파라미터 필드, 한도, 이름)는 봇이 받아 두는 레지스트리 사본에서 온다. 바뀌었으면 필드를 다시 읽는다.
+  // explicit: 사람이 누른 것(바뀌었을 때, 실패했을 때 알린다). 화면을 열 때는 조용히 확인한다
   async function syncInfo({ explicit = false } = {}) {
     refreshing.value = true;
     try {
@@ -802,7 +800,7 @@ function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>
       refreshing.value = false;
     }
   }
-  // 모델 목록 새로고침: 모델 정보를 확인한 뒤 프로바이더에 목록을 묻는다(키가 없을 때 채우는 목록이 모델 정보에서 온다)
+  // 모델 목록 새로고침: 모델 정보를 확인한 뒤 프로바이더에 목록을 조회한다(키가 없을 때 채우는 목록이 모델 정보에서 온다)
   async function refreshList() {
     await syncInfo({ explicit: true });
     await loadModels();
@@ -810,13 +808,13 @@ function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>
   return { rememberModel, takeModels, loadModels, onProvider, pickProvider, pickModel, syncInfo, refreshList };
 }
 
-// ── 키 입력, 유료 확인(짧은 생성, 판정 테스트를 보내기 전에 한 번 묻는다) ────
+// 키 입력, 유료 확인(짧은 생성, 판정 테스트를 보내기 전에 한 번 묻는다)
 function paidActions(s: State, io: Exchange, judge: Judge, serviceAccount: () => boolean) {
   const { draft, paid, paidUrl, paidUrlError, keyInput, keyPresence, keyStates, savingKey, pinging, tested, showRaw, pingText } = s;
   // 돈이 드는 것은 한 번 물어본다. 보안이 아니라 실수 방지다.
   // 확인 대화상자를 열면서 진짜 주소를 받아 온다. 미리보기는 아무 데도 안 보내므로 토큰이 안 든다.
   // 클라이언트가 주소를 흉내 내면 어긋난다(버텍스는 project, location으로 조립하고,
-  // custom은 끝 슬래시를 떼야 한다). 물어보는 편이 늘 맞다.
+  // custom은 끝 슬래시를 떼야 한다). 서버에 조회하는 편이 늘 맞다.
   const askPaid = async (which: "ping" | "judge") => {
     paid.value = which;
     paidUrl.value = "";
@@ -848,7 +846,7 @@ function paidActions(s: State, io: Exchange, judge: Judge, serviceAccount: () =>
     if (which === "ping") void runPing();
     else void judge.runJudge();
   }
-  // 키는 쓰기 전용이다. payload에 안 싣는다(미리보기, 테스트로 새어 나가면 안 된다). 키는 지금 입력된 주소, 리전에 묶인다(data). 그 설정을 저장해야 쓰인다
+  // 키는 쓰기 전용이라 payload에 싣지 않는다(미리보기, 테스트로 새어 나가면 안 된다). 키는 지금 입력된 주소, 리전에 묶이고 그 설정을 저장해야 쓰인다
   async function putKey(value: string) {
     savingKey.value = true;
     try {

@@ -1,5 +1,5 @@
 // 재생 조작의 응답 화면(응답 템플릿 ui/frame). 명령과 패널 버튼이 같은 조작을 하면 이 화면 하나를 쓴다.
-// 함수마다 첫 인자 T는 보낼 곳의 독자에 맞는 문구표다(ui/language: 결과는 서버 언어, 진행 안내는 본인 언어)
+// 함수마다 첫 인자 T는 보낼 곳의 독자에 맞는 문구표다(결과는 서버 언어, 진행 안내는 본인 언어)
 
 import { frame, noticeFrame } from "./frame.ts";
 import { channelMention } from "./mentions.ts";
@@ -67,7 +67,7 @@ function highlighted(T: BotText, ms: number) {
 /** 처음부터 다시 트는 동안 */
 const replaying = (T: BotText) => frame({ body: T.controls.replaying() });
 const reopening = (T: BotText) => frame({ body: T.controls.reopening() });
-/** 처음부터 다시 틀었다. art: 붙일 썸네일(ui/discord-art의 artFor, 첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
+/** 처음부터 다시 틀었다. art: 붙일 썸네일(첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
 function replayed(T: BotText, track: Track, by: Actor, art?: DiscordArt | null) {
   const t = T.controls.replayed(track);
   return frame({ icon: t.icon, title: t.title, body: t.body, footer: [who(T, by)], divider: true, thumbnail: art === undefined ? track.thumbnail : (art?.url ?? null) });

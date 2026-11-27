@@ -1,5 +1,5 @@
 // 봇 상태 탭의 특권 인텐트: 이 프로세스가 로그인할 때 요청한 것과 지금 앱 설정(개발자 포털의 스위치)을 비교한다.
-// 앱 설정은 상태를 만들 때 기다리지 않고 백그라운드에서 읽어 잠깐 캐시한다(상태는 3초마다 만든다). 실행 중에 스위치를 켰으면 "다시 시작하면 적용"으로 보인다
+// 앱 설정은 상태를 만들 때 기다리지 않고 백그라운드에서 읽어 잠깐 캐시한다. 실행 중에 스위치를 켰으면 "다시 시작하면 적용"으로 보인다
 
 import { Routes, type Client } from "discord.js";
 import logger from "../../infra/log/logger.ts";
@@ -10,7 +10,7 @@ import { L } from "../../infra/log/text.ts";
 
 const log = logger.child({ category: "dashboard" });
 
-/** 앱 설정을 다시 읽기까지 */
+/** 앱 설정을 다시 읽기까지의 시간 */
 const APP_FRESH_MS = 60_000;
 
 type Known = { switches: Switches | null; approval: boolean; at: number };

@@ -25,7 +25,7 @@ const OPTIONS: IOptions = { duration: false, skipPostHeaders: true };
 /** 상한을 넘어 그만둔 것(실패가 아니라 "이 크기 안에는 없다") */
 class TooBig extends Error {}
 
-// 줄바꿈, 이어진 공백은 한 칸으로. 태그에는 줄바꿈이 들어올 수 있고, 남으면 메시지의 링크 라벨이 두 줄로 갈라진다
+// 줄바꿈, 이어진 공백은 공백 하나로 바꾼다. 태그에는 줄바꿈이 들어올 수 있고, 남으면 메시지의 링크 라벨이 두 줄로 나뉜다
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.replace(/\s+/g, " ").trim() : null);
 
 function tagsOf({ common }: IAudioMetadata): Tags {
@@ -153,7 +153,7 @@ async function mp4Tags(prefix: Prefix, limits: StreamLimits, budget: { left: num
   }
 }
 
-/** 그 밖: 받는 대로 라이브러리에 넘기고, 라이브러리가 끝나면(태그가 있는 헤더를 다 읽음) 받기를 그만둔다 */
+/** 그 밖: 받는 대로 라이브러리에 넘기고, 라이브러리가 끝나면(태그가 있는 헤더를 다 읽음) 받기를 멈춘다 */
 async function streamTags(prefix: Prefix, next: () => Promise<IteratorResult<Buffer>>, budget: { left: number }): Promise<Tags | null> {
   const feed = new PassThrough();
   // 라이브러리가 끝났는지(읽었든 못 읽었든). 못 읽은 것은 "없음"이고, 보내는 쪽(스트림)의 오류만 던진다

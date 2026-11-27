@@ -1,4 +1,4 @@
-// src/dashboard/app-emoji-font.ts: 앱 이모지 그림 글꼴(sbix, SVG). 표 구조는 fontkit으로 다시 읽어 본다.
+// src/dashboard/app-emoji-font.ts: 앱 이모지 그림 글꼴(sbix, SVG). 테이블 구조는 fontkit으로 다시 읽어 본다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

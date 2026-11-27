@@ -45,7 +45,7 @@ async function panelView(guild: Guild, { confirmingListening = false }: { confir
 // /setting은 본인에게만 보이는 화면이다
 const panel = async (T: BotText, guild: Guild, opts: { confirmingListening?: boolean } = {}) => screens.settingsPanel(T, await panelView(guild, opts));
 
-// 역할 메뉴(setting:dj). 비우면 DJ 역할을 푼다(모두가 조작). 선택하는 사이 삭제된 역할, 봇 역할(디스코드 메뉴는 거르지 못한다)은 뺀다
+// 역할 메뉴(setting:dj). 비우면 DJ 역할을 푼다(모두가 조작). 선택하는 사이 삭제된 역할, 봇 역할(디스코드 메뉴는 필터링하지 못한다)은 뺀다
 async function saveDjRoles(interaction: RoleSelectMenuInteraction<"cached">) {
   const guild = interaction.guild;
   const roleIds = interaction.values.filter((id) => isDjRoleCandidate(guild, id));

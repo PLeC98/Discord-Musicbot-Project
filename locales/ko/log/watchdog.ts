@@ -1,4 +1,4 @@
-// 로그 문구: 재생 감시(watchdog 분류). 멈춤, 끊김 판정과 트랙 종료
+// 로그 문구: 재생 감시(watchdog 분류)
 
 const watchdog = {
   phaseChanged: ({ from, to, detail }: { from: string; to: string; detail: string }) => `재생 단계: ${from} → ${to}${detail}`,

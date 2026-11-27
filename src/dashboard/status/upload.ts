@@ -13,7 +13,7 @@ let mark: Mark | null = null;
 let today = { day: "", bytes: 0 };
 let view: AdminStatus["upload"] = { bot: 0, voice: 0, dashboard: 0, system: null, todayBytes: 0 };
 
-// 봇 누계는 바로, 시스템 누계는 결과를 받아서
+// 봇 누계는 바로 읽고, 시스템 누계는 결과를 받아서 읽는다
 async function markAt(at: number): Promise<Mark> {
   return { at, ...uploadTotals(), system: await readSystem() };
 }

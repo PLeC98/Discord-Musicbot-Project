@@ -33,7 +33,7 @@ async function tierOf(member: GuildMember): Promise<Tier> {
   return (await isDj(member)) ? "dj" : "user";
 }
 
-// 서버 관리자 판정(isServerManager)은 서버 관리 권한 하나를 본다.
+// isServerManager가 서버 관리 권한 하나만 보는 데 기댄다
 const MANAGER_BITS = new PermissionsBitField(PermissionFlagsBits.ManageGuild);
 const NO_BITS = new PermissionsBitField(0n);
 

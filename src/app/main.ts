@@ -1,5 +1,5 @@
-// 봇 조립. src/index.ts가 설정 문제를 본 뒤 main()을 부른다(설정 검사가 구조적으로 먼저 돈다).
-// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 슬래시 명령 배포 → POToken 서버 → 전체 백업의 오디오 캐시 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
+// 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 부른다.
+// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 전체 백업의 오디오 캐시 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
 import logSink from "../infra/log/sink.ts";
@@ -122,10 +122,10 @@ function main() {
   const logFile = setUpLogging();
   // 자식 프로세스, 워커를 띄우기 전에 봇 우선순위를 올린다
   for (const { level, text } of processPriority.describe(processPriority.raiseSelf())) log[level]({ tags: ["startup"] }, text);
-  // 이전 실행이 어떻게 끝났나. 짧게 끊긴 실행이 이어졌으면 이번에는 세션을 복원하지 않는다
+  // 짧게 끊긴 실행이 이어졌으면 이번에는 세션을 복원하지 않는다
   const previous = runRecord.begin();
   log.info({ tags: ["startup"] }, previous.line);
-  // 이전 실행이 남긴 자식(POToken 서버, ffmpeg, yt-dlp)을 내리고 이번 실행의 자식을 적기 시작한다. 남은 POToken 서버가 포트를 쥐지 않게 서버를 실행하기 전에
+  // 이전 실행이 남긴 자식(POToken 서버, ffmpeg, yt-dlp)을 내리고 이번 실행의 자식을 적기 시작한다. 남은 POToken 서버가 포트를 쥐지 않게 서버를 실행하기 전에 한다
   sweepLeftoverChildren(CHILDREN_DIR);
   procRegistry.persistTo(CHILDREN_DIR);
 
@@ -138,7 +138,7 @@ function main() {
   // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
   loadApp(() => readApp(config.discord.token))
     .then((app) => {
-      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 받는다
+      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
       startAppOwners(app, () => readApp(config.discord.token));
       deploySlashCommands();
       void potServer.start();
@@ -185,7 +185,7 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
   }
   snapshots.startDaily();
   tunables.load();
-  // 로그 수준: 올린 운영 설정값으로, 그 뒤 바뀔 때마다(실시간 로그 탭의 설정 창)
+  // 로그 수준을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
   applyLogLevels();
   onTunablesChanged(applyLogLevels);
   // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 부른다)
@@ -216,7 +216,7 @@ async function restoreAudioCache() {
   }
 }
 
-// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 한 줄. 읽지도 삭제하지도 않는다(보며 옮길 수 있게)
+// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 알린다. 보며 옮길 수 있게 읽지도 삭제하지도 않는다
 function warnLegacyConfigFiles() {
   const left = ["genres.yaml", "status.yaml", "ai.yaml", "ai-prompt.chatml"].filter((name) => fs.existsSync(path.join(PROJECT.config, name)));
   if (left.length) log.warn(L.core.legacyConfigFilesLeft({ files: left.join(", ") }));
@@ -254,16 +254,16 @@ function deploySlashCommands() {
 
 function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
   const client = new Client({
-    // 특권 둘은 개발자 포털에서 켜진 것만(app/privileged-intents). GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
+    // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
     intents,
-    // 외부에서 온 곡 제목, 파일명이 content에 실려도 멘션이 발동하지 않게 (src/ui/mentions.ts)
+    // 외부에서 온 곡 제목, 파일명이 content에 실려도 멘션이 발동하지 않게 한다
     allowedMentions: ALLOWED_MENTIONS,
     // 거절된 요청이 이만큼 쌓일 때마다 알린다(listenToLibrary)
     rest: { invalidRequestWarningInterval: 500 },
   });
-  const players = new PlayerRegistry(); // 등록, 해제를 로그로 남기는 Collection
-  players.followDisposals(); // 버려진 플레이어는 레지스트리가 자동으로 뺀다
+  const players = new PlayerRegistry();
+  players.followDisposals();
   const panels = new NowPlayingPanel(client, players);
   // 명령은 기동 확인 뒤 init이 채운다
   const commands = new Map<string, SlashCommand>();
@@ -337,7 +337,6 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   );
   client.on(Events.ShardResume, resyncHolds);
   client.on(Events.ShardReady, resyncHolds);
-  // 새어 나온 오류, 거부, 예외를 구분해 표적 복구하거나 안전 종료한다
   installErrorHandlers(client, { players, fault });
   listenToLibrary(client);
 
@@ -345,7 +344,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   bestEffort(log, init(bot, { commands, potServer, logFile, shutdown, onFault }), L.core.startupInit(), "error");
 }
 
-// 라이브러리(discord.js, REST)가 알리는 경고, 진행. 게이트웨이의 끊김, 연결 오류는 dashboard/status/gateway가 끊김 하나에 한 줄로 남긴다
+// 라이브러리(discord.js, REST)가 알리는 경고와 진행을 로그에 남긴다
 function listenToLibrary(client: Client) {
   const dlog = logger.child({ category: "discord" });
   watchGateway(client);
@@ -365,7 +364,7 @@ function listenToLibrary(client: Client) {
   client.rest.on(RESTEvents.Debug, (message) => dlog.trace(L.discord.restDebug({ text: message })));
 }
 
-// 서버 언어가 바뀌면 재생 패널을 다시 그린다. 서버가 고른 언어는 그 서버만, 봇 기본 언어나 쓸 수 있는 언어(테스트 언어 스위치)가 바뀌면 모든 서버
+// 서버 언어가 바뀌면 그 서버의 재생 패널을, 봇 기본 언어나 쓸 수 있는 언어가 바뀌면 모든 서버의 재생 패널을 다시 그린다
 function followLanguages(panels: NowPlayingPanel) {
   guildSettings.onChanged((guildId, fields) => {
     if (fields.includes("language")) void bestEffort(log, panels.redrawLanguage([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
@@ -380,7 +379,7 @@ function followLanguages(panels: NowPlayingPanel) {
   });
 }
 
-// 플레이어의 알림을 화면과 대시보드에 잇는다. 감사 로그 사유는 그 서버의 언어로. 직접 링크 곡의 파일 태그를 찾으면 그 곡을 가진 플레이어마다 반영한다
+// 플레이어의 알림을 화면과 대시보드에 잇는다. 감사 로그 사유는 그 서버의 언어로 쓴다. 직접 링크 곡의 파일 태그를 찾으면 그 곡을 가진 플레이어마다 반영한다
 function listenToPlayers(panels: NowPlayingPanel, stream: ReturnType<typeof createPlayerStream>, players: PlayerRegistry) {
   embeddedArt.onFound((audioKey, found) => {
     for (const player of players.values()) player.takeFileTags(audioKey, found);
@@ -403,8 +402,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 스포티파이 익명 상태와 토큰(첫 자동완성이 스포티파이를 쓰게). 저장해 둔 것이 쓸 만하면 요청하지 않는다
   void spotifySource.prepareAnonymous();
 
-  // 앱 이모지(아이콘): 목록 하나로 이름 → id를 패널을 그리는 무엇보다 먼저 싣는다(세션 복원도 재생 패널을 올린다).
-  // 늦으면 패널이 유니코드로 올라갔다가 다음 갱신에 앱 이모지로 바뀐다. 실패하면 경고만 남기고 유니코드로 간다
+  // 앱 이모지: 패널을 그리는 어느 코드보다 먼저 목록 하나로 이름 → id를 싣는다(세션 복원도 재생 패널을 올린다). 실패하면 유니코드로 간다
   // 아이콘 id가 바뀌면(운영자 색) 대기 패널과 음성 채널 상태를 다시 그린다. 옛 것을 지우기 전이라 옛 id를 가리키는 것이 남지 않는다
   const redrawEmojis = async () => {
     for (const player of players.values()) player.refreshVoiceStatus();
@@ -413,7 +411,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   const appEmojis = new AppEmojis(apiOf(client), { onChanged: redrawEmojis, protectedIds: uploadedIds, forget: keepUploaded, remember: addUploaded });
   bot.appEmojis = appEmojis;
   await appEmojis.loadKnown();
-  // 캐시 정리는 복원 앞에. 정리는 이전 실행이 남긴 것(다운로드하다 만 행, 고아 파일)을 다루는데, 복원이 곡을 틀기 시작한 뒤에 돌면
+  // 캐시 정리는 복원 앞에 한다. 정리는 이전 실행이 남긴 것(다운로드하다 만 행, 고아 파일)을 다루는데, 복원이 곡을 틀기 시작한 뒤에 돌면
   // 이번 실행이 다운로드하기 시작한 행까지 다운로드하다 만 것으로 되돌린다. 복원될 곡은 퇴거, 고아 청소 모두 저장된 세션을 보고 지킨다
   await cleanupAudioCache();
   // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
@@ -428,11 +426,11 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다
   await adoptLingeringVoice(client, players, Player, { touched });
-  // 24/7 자리에 붙어 있지 않은 서버를 하나씩. 패널 복원보다 먼저(자리에서 기다리는 끝난 패널을 정지 모양으로 덮지 않게)
+  // 24/7 자리에 붙어 있지 않은 서버를 하나씩 붙인다. 자리에서 기다리는 끝난 패널을 정지 모양으로 덮지 않게 패널 복원보다 먼저 한다
   await stay.boot({ skip: skipRestore });
   // 기록된 패널을 지금 상태로. 세션을 복원한 서버는 이미 새로 올렸다
   await panels.restorePanels({ skip: skipRestore });
-  // 이미지 비교, 업로드, 삭제는 백그라운드에서(운영자 색이 바뀌면 다시)
+  // 이미지 비교, 업로드, 삭제는 백그라운드에서 하고, 운영자 색이 바뀌면 다시 한다
   appEmojis.start();
   log.info({ tags: ["startup"] }, L.core.sessionRestoreDone());
 }
@@ -446,7 +444,7 @@ async function cleanupAudioCache() {
   }
 }
 
-// 언어 모듈에서 빠졌거나 형식이 맞지 않아 기준 언어로 채운 문구(봇 ui/text, 규칙 rules/text, 로그 infra/log/text). 저장소의 언어는 타입 검사가 막아 비어 있다.
+// 언어 모듈에서 빠졌거나 형식이 맞지 않아 기준 언어로 채운 문구(봇, 규칙, 로그). 저장소의 언어는 타입 검사가 막아 비어 있다.
 // 로그 문구 진입점은 로그를 부르지 않으므로(빠진 문구를 알리면 그 글이 다시 진입점을 부른다) 기동 때 여기서 알린다
 function warnMissingText() {
   [missingText(), missingRuleText(), missingLogText()].forEach((missing, kind) => {

@@ -6,7 +6,7 @@ import { availableMemory, parseVmStat, _resetCache } from "../../src/infra/avail
 
 beforeEach(() => _resetCache());
 
-// macOS 26(arm64)의 vm_stat 출력 모양
+// macOS 26(arm64)의 vm_stat 출력 형식
 const VM_STAT = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                               12000.
 Pages active:                            150000.

@@ -1,5 +1,5 @@
-// src/, scripts/: 문구는 언어 폴더(locales/<언어>/)에 둔다. 그 밖의 한글 문자열을 파일마다 종류별(그 밖, 로그 계열, bug)로 세어(데이터는 빼고, test/helpers/text-outside)
-// 기준표(text-outside.json)와 비교한다. 늘면 문구표, 규칙 문제로 옮기거나(그 밖은 화면, 디스코드 문구표, 로그 계열은 로그 문구표) 일어날 수 없는 일이면 bug(…)로. 옮겨서 줄면 기준표도 줄인다(다시 늘지 않게)
+// src/, scripts/: 언어 폴더(locales/<언어>/) 밖 한글 문자열(데이터 제외)을 파일, 종류(그 밖, 로그 계열, bug)마다 세어 기준표(text-outside.json)와 비교한다
+// 그 밖은 화면, 디스코드 문구표로, 로그 계열은 로그 문구표로 옮긴다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

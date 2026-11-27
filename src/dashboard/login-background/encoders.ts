@@ -1,6 +1,6 @@
 // 로그인 배경을 인코딩하는 인코더. 봇이 켜질 때마다 코덱마다 후보를 작은 테스트로 돌려 쓸 수 있는 첫 것을 선택한다(뒤에서, 봇 시작을 막지 않는다).
-// 기록해 두지 않는다: 기기가 바뀌었는지 알아보는 비용(Windows의 장치 정보 읽기)이 테스트와 비교해 작지 않고, 드라이버, 라이브러리만 바뀌어도 늘 맞는다. 인코딩하다 인코더가 실패하면 다시 테스트한다(recheck).
-// 후보는 같은 화질이 되는 값을 재 둔 인코더만이다: AV1은 SVT-AV1, VP9은 libvpx, H.264는 NVENC → OpenH264 → x264(OpenH264가 없는 ffmpeg 몫. 720p는 고정 비트레이트 규격이라 같은 규격으로).
+// 결과는 기록해 두지 않는다: 기기가 바뀌었는지 알아보는 비용(Windows의 장치 정보 읽기)이 테스트와 비교해 작지 않고, 늘 테스트하면 드라이버, 라이브러리만 바뀌어도 결과가 맞는다.
+// 후보는 같은 화질이 되는 값을 재 둔 인코더만이다(x264는 OpenH264가 없는 ffmpeg 몫).
 // 하드웨어 AV1, VP9 인코더는 같은 화질이 되는 값을 아직 재지 않아 후보에 없다
 
 import logger from "../../infra/log/logger.ts";
@@ -36,7 +36,7 @@ let hdrToSdr: boolean | null = null;
 const HDR_TRIAL_SOURCE = "testsrc2=size=64x36:rate=30,format=yuv420p10le,setparams=color_trc=smpte2084:color_primaries=bt2020:colorspace=bt2020nc";
 let running: Promise<void> | null = null;
 
-/** 코덱 하나의 선택 결과. 후보를 순서대로 테스트해 처음 성공한 인코더를 쓴다. 앞 후보가 장치는 있는데 실패했으면 그 원인을 남긴다(장치가 없어 건너뛴 것뿐이면 null, 화면은 인코더 칸에 없음을 표시한다) */
+/** 코덱 하나의 선택 결과. 후보를 순서대로 테스트해 처음 성공한 인코더를 쓴다. 앞 후보가 장치는 있는데 실패했으면 그 원인을 남긴다(장치가 없어 건너뛴 것뿐이면 null) */
 async function pick(codec: LoginBackgroundCodec): Promise<LoginBackgroundEncoder> {
   let why: RuleProblem | null = null;
   for (const candidate of CANDIDATES[codec]) {

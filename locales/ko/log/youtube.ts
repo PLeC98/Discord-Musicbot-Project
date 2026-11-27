@@ -1,4 +1,4 @@
-// 로그 문구: 유튜브(youtube 분류). 쿠키 파일 저장, 정리
+// 로그 문구: 유튜브(youtube 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 
@@ -51,14 +51,13 @@ const youtube = {
   defaultClient: () => `기본 클라이언트`,
   cachedInfoDownloadFailed: ({ error }: { error: string }) => `캐시된 영상 정보로 다운로드 실패(정보 추출부터 다시 시도): ${error}`,
 
-  /** clients: 설정한 클라이언트(쉼표로 이음, 없으면 null) */
+  /** clients: 설정한 클라이언트(쉼표로 이음) */
   authMode: ({ clients, pot, cookieSource }: { clients: string | null; pot: string; cookieSource: string }) => `재생 인증: 클라이언트=${clients ?? "yt-dlp 기본값"} | POToken=${pot} | 쿠키=${cookieSource}`,
   clientsNeedPot: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} POToken이 있어야 제대로 동작함. 유튜브 탭의 "POToken 서버 사용"을 켜거나 "유튜브 클라이언트 순서"에서 빼세요`,
   clientsUnknown: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} 확인된 클라이언트 목록에 없음(yt-dlp가 받아들이면 그대로 동작하고, 아니면 아래에 경고가 나옴)`,
   clientRetest: ({ client, minutes }: { client: string; minutes: number }) => `${client}${josa(client, "을")} 다시 테스트(제외한 지 ${minutes}분)`,
   /** until: 건너뛰는 기간, total, failed: 최근 시도 수와 실패 수 */
   clientExcluded: ({ client, until, total, failed }: { client: string; until: string; total: number; failed: number }) => `${client}${josa(client, "을")} ${until} 건너뜀(최근 ${total}회 중 ${failed}회 실패). 계속 되풀이되면 유튜브 탭의 "유튜브 클라이언트 순서"에서 빼는 것을 검토하세요`,
-  /** next: 다음에 쓸 클라이언트(없으면 null) */
   clientSkippedNoCookies: ({ client, next }: { client: string; next: string | null }) => `${client}${josa(client, "은")} 쿠키를 받지 않아 yt-dlp가 건너뜀${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   clientFailed: ({ client, reason, next }: { client: string; reason: string; next: string | null }) => `${client} 실패 (${reason})${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   noAudioOnlyFormat: ({ formatId }: { formatId: string | null }) => `오디오 전용 포맷이 없음(선택한 포맷 ${formatId ?? "모름"})`,

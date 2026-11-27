@@ -1,4 +1,4 @@
-// 장르 설정("genres" 문서)의 스키마. 문제는 규칙 코드로 내고 문장은 rules/text가 그린다(무엇을 고칠지까지 적는다).
+// 장르 설정("genres" 문서)의 스키마. 문제는 규칙 코드로 낸다.
 
 import { SPEC, TYPES } from "./genre-sources.ts";
 import { ONE_TOKEN } from "../../rules/app-emoji-token.ts";
@@ -60,7 +60,7 @@ const genre = z.preprocess(
       .refine((v) => v === undefined, { error: "genre-old-keywords" })
       .optional(),
     sources: z.array(source, { error: "genre-no-sources" }).min(1, { error: "genre-no-sources" }),
-    // 기본값의 길이는 장르마다 덮어쓸 수 있다. 실제 범위는 기본값 위에 얹어 아래 genresFile이 본다(제외 키워드는 키워드 출처 필드가 덮어쓴다)
+    // 기본값의 길이는 장르마다 덮어쓸 수 있다. 실제 범위는 기본값 위에 얹어 아래 genresFile이 본다
     minDurationSec: present((v) => Number(v) >= 0, "genre-min-duration"),
     maxDurationSec: present((v) => Number(v) > 0, "genre-max-duration"),
     // 미리 준비해 둘 곡 수는 기본값에만 둔다. 재생도 장르와 상관없이 기본값만 본다

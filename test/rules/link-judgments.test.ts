@@ -1,4 +1,4 @@
-// src/rules/input-kind.ts, canonical-url.ts, audio-key-of.ts: 링크 판정 셋. 순수 함수라 입력과 답만 적는다.
+// src/rules/input-kind.ts, canonical-url.ts, audio-key-of.ts: 링크 판정 셋. 순수 함수라 입력과 결과만 적는다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -120,7 +120,7 @@ test("사운드클라우드 주소가 가리키는 것: 곡, 세트, 짧은 링�
     ["https://soundcloud.com/artist/tracks", "other"],
     ["https://soundcloud.com/artist/track/extra/more", "other"],
     ["https://www.youtube.com/watch?v=abcdefghijk", null],
-    // 짧은 링크와 숫자 id 주소의 id 칸은 통째로 본다
+    // 짧은 링크와 숫자 id 주소의 id 부분은 통째로 본다
     ["https://on.soundcloud.com/AbC.d", null],
     ["https://api.soundcloud.com/tracks/368141150abc", null],
     ["https://api.soundcloud.com/users/368141150", null],

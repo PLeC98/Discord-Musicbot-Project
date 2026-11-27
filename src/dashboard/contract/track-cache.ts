@@ -1,7 +1,7 @@
 // 캐시 DB(운영자 패널 "캐시 DB" 탭)의 모양. /api/admin/track-cache. 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
 // 겉은 DB Browser for SQLite의 데이터 보기를 본뜨지만 원본 표가 아니다: 표 셋(요청, 캐시 파일, 연령 제한)은 이 화면의 표이고(cache.db의 표를 봇이 이어 붙인다),
 // 셀 편집은 정해진 조작(TrackCacheOp)으로 바꿔 보낸다. 서버는 열 이름을 받지 않는다.
-// 읽기는 표 하나의 구간(필터, 정렬은 서버가), 쓰기는 조작 목록을 한 번에(모두 검사한 뒤 조작마다 결과), 재생 확인은 바로 하는 일이라 따로 큐에 넣는다.
+// 읽기는 표 하나의 구간(필터, 정렬은 서버가 한다), 쓰기는 조작 목록을 한 번에 보낸다(모두 검사한 뒤 조작마다 결과). 재생 확인은 바로 하는 일이라 따로 큐에 넣는다.
 
 import type { Code } from "../../rules/problems.ts";
 import { FILTER_MAX, REGEX_MAX, type ColumnKind } from "../../rules/grid-filter.ts";
@@ -29,7 +29,7 @@ const TRACK_CACHE_COLUMN_KINDS: { readonly [T in TrackCacheTable]: Record<TrackC
   age: { videoId: "text", markedAt: "time" },
 };
 
-/** 한 번에 읽는 행 수, 확인 결과를 한 번에 묻는 음원 키 수 상한 */
+/** 한 번에 읽는 행 수, 확인 결과를 한 번에 조회하는 음원 키 수 상한 */
 const TRACK_CACHE_PAGE_MAX = 200;
 /** 필터 식(열 하나, 아무 열)과 그 안의 정규식 글자 수 상한(rules/grid-filter의 값) */
 const TRACK_CACHE_FILTER_MAX = FILTER_MAX;

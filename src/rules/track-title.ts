@@ -44,7 +44,7 @@ const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|edit|mix|live|i
 type Script = "ja" | "ko" | "han" | "cyr" | "latin" | "none";
 const scriptOf = (s: string): Script => (/[぀-ヿ]/.test(s) ? "ja" : /[가-힣]/.test(s) ? "ko" : /[一-鿿]/.test(s) ? "han" : /[Ѐ-ӿ]/.test(s) ? "cyr" : /[a-z]/i.test(s) ? "latin" : "none");
 
-/** 앞뒤의 구분 기호와 연속된 빈칸을 정리한다 */
+/** 앞뒤의 구분 기호와 연속된 공백을 정리한다 */
 const trim = (s: string | null | undefined) =>
   String(s ?? "")
     .replace(/^[\s\-–—|ㅣ:·,]+(?=\S)|[\s\-–—|ㅣ:·,]+$/g, "")

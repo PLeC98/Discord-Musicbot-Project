@@ -1,8 +1,5 @@
-// 봇이 그리는 이미지(/system 카드, /queue 썸네일 모자이크)를 워커 스레드(render-worker)에서 그린다. 메인 스레드가 막히는 것은 워커를 띄우고 값을 넘기는 1ms 이내다.
-// 워커는 그릴 때 띄우고, 마지막 그리기 뒤 IDLE_MS 동안 요청이 없으면 글꼴을 지우고 끝낸다(새로고침, 쪽 넘기기를 연달아 누르면 같은 워커가 받는다).
-// 처음 한 번 불러온 캔버스 모듈의 메모리는 프로세스에 남지만, 워커를 다시 띄워도 더 늘지 않는다.
-// 그리기를 요청한 시점부터 상한을 넘기거나 워커가 죽으면(캔버스 바이너리가 없는 플랫폼 등) 워커를 종료하고, 요청한 그리기는 실패 처리한다. 다음 그리기는 새 워커에서.
-// 상한으로 종료하면 글꼴을 지우지 못해 메모리가 남으므로, 기다릴 수 없는 호출부는 상한을 줄이지 말고 결과를 기다리지 않는 쪽으로 처리한다
+// 봇이 그리는 이미지(/system 카드, /queue 썸네일 모자이크)를 워커 스레드에서 그린다. 워커는 그릴 때 띄우고, 마지막 그리기 뒤 IDLE_MS 동안 요청이 없으면 글꼴을 지우고 끝낸다.
+// 상한을 넘기거나 워커가 죽으면(캔버스 바이너리가 없는 플랫폼 등) 워커를 종료하고 그리기를 실패로 돌린다. 이때는 글꼴을 지우지 못해 메모리가 남으므로, 기다릴 수 없는 호출부는 상한은 그대로 두고 결과를 기다리지 않는다
 
 import { Worker } from "node:worker_threads";
 import logger from "../../infra/log/logger.ts";
@@ -16,7 +13,7 @@ import { logTextError, type LogText } from "../../infra/log/log-text.ts";
 const log = logger.child({ category: "commands" });
 const failing = (what: LogText) => repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, what);
 
-/** 그리는 일. 워커가 kind로 고른다 */
+/** 그리는 작업. 워커가 kind로 선택한다 */
 type Job = { kind: "system"; data: CardData } | { kind: "queue"; data: MosaicData };
 const failures: Record<Job["kind"], ReturnType<typeof failing>> = { system: failing(L.commands.systemRenderLabel()), queue: failing(L.commands.queueRenderLabel()) };
 const workerFailure = failing(L.commands.renderWorkerLabel());
@@ -25,7 +22,7 @@ const workerFailure = failing(L.commands.renderWorkerLabel());
 const RENDER_TIMEOUT_MS = 15_000;
 /** 마지막 그리기 뒤 이 시간 동안 요청이 없으면 워커를 끝낸다 */
 const IDLE_MS = 60_000;
-/** 종료를 요청한 워커가 이 시간 안에 스스로 끝나지 않으면 강제 종료한다 */
+/** 종료를 요청한 워커가 이 시간 안에 자체적으로 끝나지 않으면 강제 종료한다 */
 const CLOSE_GRACE_MS = 5_000;
 
 type Options = { timeoutMs?: number; idleMs?: number };
@@ -81,7 +78,7 @@ function clearIdle() {
   idle = null;
 }
 
-// 남은 그리기가 없으면 idleMs 뒤에 워커가 글꼴을 지우고 스스로 끝나게 한다. 새 그리기는 새 워커에서
+// 남은 그리기가 없으면 idleMs 뒤에 워커가 글꼴을 지우고 자체적으로 끝나게 한다. 새 그리기는 새 워커가 맡는다
 function closeWhenIdle(idleMs: number) {
   clearIdle();
   if (waiting.size || !thread) return;
@@ -96,7 +93,7 @@ function closeWhenIdle(idleMs: number) {
   idle.unref();
 }
 
-/** 일 하나를 워커에 맡긴다. 이미지들(일마다 정한 순서). 상한을 넘기거나 워커가 죽으면 예외를 던진다 */
+/** 작업 하나를 워커에 맡기고 이미지들을 작업마다 정한 순서로 돌려준다. 상한을 넘기거나 워커가 죽으면 예외를 던진다 */
 function render(job: Job, { timeoutMs = RENDER_TIMEOUT_MS, idleMs = IDLE_MS }: Options = {}): Promise<Buffer[]> {
   clearIdle();
   const worker = (thread ??= spawn());

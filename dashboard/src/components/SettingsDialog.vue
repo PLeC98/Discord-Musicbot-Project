@@ -26,7 +26,7 @@
       </div>
     </template>
 
-    <!-- 내 언어: 화면과 디스코드의 본인 응답이 같이 쓰는 계정 값(PUT /api/me/language). 언어가 하나면 감춘다 -->
+    <!-- 내 언어: 화면과 디스코드의 본인 응답이 같이 쓰는 계정 값. 언어가 하나면 감춘다 -->
     <template v-if="canChoose">
       <div class="text-label font-semibold text-primary mb-2">{{ L.title }}</div>
       <div class="-mx-3 px-3 py-2 min-h-14 mb-4 flex items-center gap-4">

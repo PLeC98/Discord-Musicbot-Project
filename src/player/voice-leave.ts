@@ -1,6 +1,6 @@
-// 플레이어 없이 음성 채널에만 남은 봇을 뺀다. /leave(controls)와 기동 때 복원하지 않은 서버(voice-adopt)가 쓴다.
-// 게이트웨이(op 4)는 봇이 자기 음성 상태를 바꾸는 것이라 권한이 필요 없지만, 이전 실행이 남긴 음성 상태는 새 접속의 나가기 요청만으로는 빠지지 않는 일이 있다.
-// 그래서 지금 채널에 참가를 보내 음성 상태를 새 접속으로 넘겨받은 뒤 나간다. 그래도 빠지지 않으면 REST(멤버 옮기기 권한이 필요하다)로 뺀다
+// 플레이어 없이 음성 채널에만 남은 봇을 뺀다(/leave, 기동 때 복원하지 않은 서버).
+// 이전 실행이 남긴 음성 상태는 게이트웨이(op 4) 나가기만으로 빠지지 않는 일이 있어, 지금 채널에 참가를 보내 새 접속으로 넘겨받은 뒤 나간다.
+// 그래도 빠지지 않으면 REST(멤버 옮기기 권한이 필요하다)로 뺀다
 
 import { RESTJSONErrorCodes, Status, type Guild, type VoiceState } from "discord.js";
 import logger from "../infra/log/logger.ts";
@@ -12,7 +12,7 @@ import { logTextError, type LogText } from "../infra/log/log-text.ts";
 
 const log = logger.child({ category: "voice" });
 
-const GATEWAY_STEP_MS = 1500; // 게이트웨이 요청(넘겨받기, 나가기)마다 봇의 음성 상태 알림을 기다리는 시간. 넘으면 다음 단계로
+const GATEWAY_STEP_MS = 1500; // 게이트웨이 요청(넘겨받기, 나가기)마다 봇의 음성 상태 알림을 기다리는 시간. 넘으면 다음 단계로 간다
 
 /** 어떻게 나갔나. 로그에 남기는 이름 */
 const LEFT_BY = { gateway: L.voice.leftByGateway(), rest: "REST", already: L.voice.leftAlready() } as const;
@@ -20,11 +20,11 @@ type Left = keyof typeof LEFT_BY;
 
 /**
  * 플레이어 없이 음성 채널에만 남은 봇을 뺀다.
- * 먼저 디스코드에 봇의 지금 채널을 묻는다(캐시는 끊긴 동안 낡는다). 없으면 아무것도 보내지 않는다(넘겨받기가 봇을 다시 들여보내지 않게).
+ * 먼저 디스코드에 봇의 지금 채널을 조회한다(캐시는 끊긴 동안 낡는다). 없으면 아무것도 보내지 않는다(넘겨받기가 봇을 다시 들여보내지 않게).
  * 그사이 플레이어가 생겼으면(누가 다시 불렀다) 새로 붙은 연결을 쫓아내지 않는다(superseded)
  */
 async function leaveLingeringVoice(guild: Guild, players: Pick<PlayerSeats, "get">, caller = "leave"): Promise<Left | "superseded" | "failed"> {
-  // 묻지 못하면 캐시로 판단한다
+  // 조회하지 못하면 캐시로 판단한다
   const asked = await botChannelAtDiscord(guild, caller, L.voice.fallbackCache());
   const channelId = asked === undefined ? (guild.members.me?.voice?.channelId ?? null) : asked;
   if (!channelId) return "already";
@@ -65,7 +65,7 @@ async function leaveByRest(guild: Guild): Promise<"rest" | "already" | "failed">
   }
 }
 
-/** 디스코드가 아는 봇의 이 서버 음성 채널. 없으면 null, 묻지 못하면 undefined */
+/** 디스코드가 아는 봇의 이 서버 음성 채널. 없으면 null, 조회하지 못하면 undefined */
 async function botChannelAtDiscord(guild: Guild, caller: string, fallback: LogText): Promise<string | null | undefined> {
   try {
     return (await guild.voiceStates.fetch("@me", { force: true, cache: false })).channelId;

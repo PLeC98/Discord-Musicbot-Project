@@ -1,4 +1,4 @@
-// 봇이 새 서버에 들어왔을 때 올리는 안내 메시지 하나(시작하는 법, 전용 채널, /help, 웹 대시보드, 소스 저장소). 운영 설정값 WELCOME_MESSAGE_ENABLED로 끈다.
+// 봇이 새 서버에 들어왔을 때 올리는 안내 메시지 하나. 운영 설정값 WELCOME_MESSAGE_ENABLED로 끈다.
 // 공개로 올려 지울 수 없으니, 들어온 지 얼마 안 된 서버에만 올린다(이벤트가 이미 있던 서버로 와도 올리지 않게)
 
 import { readsMessageContent } from "../infra/gateway-intents.ts";
@@ -22,7 +22,7 @@ function writable(guild: Guild, channel: GuildTextBasedChannel | null | undefine
   return Boolean(me && channel && channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]));
 }
 
-/** 올릴 채널: 봇 전용 채널(다시 초대한 서버), 시스템 채널, 위치 순서로 첫 텍스트 채널 가운데 봇이 쓸 수 있는 첫 곳. 스레드는 보지 않는다(쓰는 권한이 따로다). 없으면 null */
+/** 올릴 채널: 봇 전용 채널(다시 초대한 서버), 시스템 채널, 위치 순서의 텍스트 채널 가운데 봇이 쓸 수 있는 첫 곳. 스레드는 보지 않는다(쓰는 권한이 따로다). 없으면 null */
 async function welcomeChannel(guild: Guild): Promise<GuildTextBasedChannel | null> {
   const botChannelId = await guildSettings.getBotChannel(guild.id);
   const botChannel = botChannelId ? guild.channels.cache.get(botChannelId) : undefined;
@@ -42,7 +42,7 @@ const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(Separat
 
 /** 안내 메시지. 버튼은 컨테이너 밖 줄에 둔다. 서버 이름에 든 멘션이 울리지 않게 멘션을 모두 끈다 */
 function welcomeView(guild: Guild) {
-  // 채널에 남는 공개 메시지라 서버 언어
+  // 채널에 남는 공개 메시지라 서버 언어로 쓴다
   const T = publicText(guild.id);
   const mention = (name: string) => commandMention(name, guild.id);
   const { projectRepo, sourceRepo } = config.bot;

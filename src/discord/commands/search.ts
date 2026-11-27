@@ -29,7 +29,7 @@ const log = logger.child({ category: "player" });
 
 /**
  * 같은 사람의 다음 입력을 기다리는 시간(ms). 이 안에 다음 요청이 오면 앞 요청은 찾지 않고 기억으로만 응답한다.
- * 디스코드는 입력을 1초 남짓으로 묶어 보낸다. 3초 마감에서 이만큼 쓰고도 검색(0.5초 안팎)이 들어간다
+ * 디스코드가 입력을 묶어 보내는 간격(1초 남짓)에 맞췄고, 3초 마감에서 이만큼 쓰고도 검색이 들어간다
  */
 const SETTLE_MS = 1000;
 // 사람마다 마지막 자동완성 요청의 번호
@@ -52,7 +52,7 @@ const lengthOf = (T: BotText, track: { duration: number; isLive?: boolean; liveS
 // ── 자동완성 ──
 
 /**
- * 자동완성에 들어온 글자 → 찾을 검색어. 선택지 이름을 고쳐 보낸 것이면 그 안의 검색어만. 찾을 것이 없으면(빈 것, 링크, 100자 넘음, 연령 인증 안내 줄을 선택한 것) null.
+ * 자동완성에 들어온 글자 → 찾을 검색어. 선택지 이름을 고쳐 보낸 것이면 그 안의 검색어만 꺼낸다. 찾을 것이 없으면(빈 것, 링크, 100자 넘음, 연령 인증 안내 줄을 선택한 것) null.
  * readers: 되읽어 볼 문구표들(ui/language의 readingTexts)
  */
 function searchable(readers: readonly BotText[], typed: string): string | null {
@@ -105,14 +105,14 @@ async function findBoth(query: string, deps: Required<SearchDeps>, budget: numbe
 
 /**
  * 자동완성 선택지: 맨 위 줄(입력한 글자로 결과 화면)과 곡 후보(유튜브 다음 스포티파이).
- * 유튜브가 연령 인증 안내만 주고 스포티파이 곡도 없으면 그 문장을 맨 위 줄 이름으로
+ * 유튜브가 연령 인증 안내만 주고 스포티파이 곡도 없으면 그 문장을 맨 위 줄 이름으로 쓴다
  */
 function choicesOf(T: BotText, query: string, found: Found): ApplicationCommandOptionChoiceData<string>[] {
   if (found.youtube?.gated && found.spotify.length === 0) return [{ name: gatedSentence(T), value: query }];
   const top = { name: T.search.resultsChoice(query), value: query };
   const youtube = youtubeOf(found).flatMap((track) => (track.id ? [{ name: T.search.songChoice({ title: track.title, artist: track.artist, length: lengthOf(T, track) }), value: pickValue({ platform: "youtube", id: track.id }) }] : []));
   const spotify = found.spotify.flatMap((track) => (track.id ? [{ name: T.search.songChoice({ title: track.title, artist: track.artist, length: lengthOf(T, track), spotify: true }), value: pickValue({ platform: "spotify", id: track.id }) }] : []));
-  // 이름이 같은 후보(다시 올린 영상, 여러 앨범에 실린 곡)는 하나만. 겹치면 디스코드가 응답 전체를 거절할 수 있다
+  // 이름이 같은 후보(다시 올린 영상, 여러 앨범에 실린 곡)는 하나만 남긴다. 겹치면 디스코드가 응답 전체를 거절할 수 있다
   const songs = uniqueBy([top, ...youtube, ...spotify], (one) => one.name).slice(1);
   const counts = mixCounts(songs.filter((one) => one.value.startsWith("yt:")).length, songs.filter((one) => one.value.startsWith("sp:")).length, { total: CHOICES, spotifyShare: SPOTIFY_SHARE });
   return [top, ...songs.filter((one) => one.value.startsWith("yt:")).slice(0, counts.youtube), ...songs.filter((one) => one.value.startsWith("sp:")).slice(0, counts.spotify)];
@@ -129,7 +129,7 @@ async function findForResults(query: string, deps: Required<SearchDeps>): Promis
   return { youtube, spotify };
 }
 
-/** 결과 화면의 줄: 유튜브 다음 스포티파이. 같은 곡(제목, 가수, 길이가 같다)은 하나만 */
+/** 결과 화면의 줄: 유튜브 다음 스포티파이. 같은 곡(제목, 가수, 길이가 같다)은 하나만 남긴다 */
 function resultRows(T: BotText, found: Found): ResultRow[] {
   const keyOf = (one: ResultRow) => `${one.platform}\u0000${one.title ?? ""}\u0000${one.artist ?? ""}\u0000${lengthOf(T, one)}`;
   const youtube = uniqueBy(
@@ -147,7 +147,7 @@ function resultRows(T: BotText, found: Found): ResultRow[] {
 /** 찾아서 결과 화면을 보인다. 결과가 없거나 유튜브가 연령 인증으로 막고 스포티파이도 없으면 그 안내 */
 async function showResults(interaction: ChatInputCommandInteraction<"cached">, query: string, deps: Required<SearchDeps>) {
   const T = privateText(interaction);
-  // "검색 중"은 본인에게만. 처음부터 Components V2로 응답해야 결과 화면, 안내로 고칠 수 있다. 여기서부터 예외를 던지면 이 메시지를 오류로 바꾼다
+  // "검색 중"은 본인에게만 보인다. 처음부터 Components V2로 응답해야 결과 화면, 안내로 고칠 수 있다. 여기서부터 예외를 던지면 이 메시지를 오류로 바꾼다
   await interaction.reply(reply(frame({ body: T.search.searching(query) })));
   showFailureWith(interaction, (notice) => replaceSelf(interaction, noticeFrame(notice), noticeMs(notice)));
 
@@ -211,7 +211,7 @@ const exported: GuildCommand & {
     const query = interaction.options.getString("query", true).trim();
     const member = interaction.member;
 
-    // 거절은 본인에게만
+    // 거절은 본인에게만 알린다
     const permErr = canAdd(member);
     if (permErr) return noticeSelf(interaction, privateText(interaction).errors.notice(permErr));
 

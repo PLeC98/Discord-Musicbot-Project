@@ -1,4 +1,4 @@
-// 음성 상태 이벤트 해석. 봇 자신의 상태(빠짐, 이동)는 음성 연결(voiceLink)에 넘기고, 봇 채널에 관한 이벤트면 억제 사유를 지금 상태로 맞춘다(player.syncHolds). 언제 나가는지는 idleLeave가 정한다.
+// 음성 상태 이벤트 해석. 봇 자신의 상태(빠짐, 이동)는 음성 연결(voiceLink)에 넘기고, 봇 채널에 관한 이벤트면 억제 사유를 지금 상태로 맞춘다(player.syncHolds).
 
 import * as playerEvents from "./events.ts";
 import { ChannelType, type Client, type VoiceState } from "discord.js";
@@ -10,7 +10,7 @@ async function onVoiceStateUpdate(client: Client, players: Pick<PlayerSeats, "ge
   const guild = oldState.guild;
 
   // 채널 이동은 대시보드의 버튼 노출 조건을 바꾸므로 알린다(재생 중이 아니면 따로 갱신할 계기가 없다).
-  // 마이크 음소거, 화면 공유도 같은 이벤트로 오지만 노출 조건과 무관하므로 채널이 바뀔 때만.
+  // 마이크 음소거, 화면 공유도 같은 이벤트로 오지만 노출 조건과 무관하므로 채널이 바뀔 때만 알린다.
   if (oldState.channelId !== newState.channelId) playerEvents.touched(guild.id);
 
   const player = players.get(guild.id);
@@ -26,13 +26,13 @@ async function onVoiceStateUpdate(client: Client, players: Pick<PlayerSeats, "ge
     player.voice.channelGone();
     return;
   }
-  // 억제 사유(음소거, 스테이지, 혼자)를 지금 상태로. 패널 갱신, 혼자 남음 타이머는 바뀐 만큼 거기서 따라온다
+  // 억제 사유(음소거, 스테이지, 혼자)를 지금 상태로 맞춘다. 패널 갱신, 혼자 남음 타이머는 거기서 따라온다
   player.syncHolds({ moved });
   // 옮겨짐은 채널 이름 등 보이는 것이 바뀐다(멈춤 갱신과 같은 동기 흐름이면 한 번으로 묶인다)
   if (moved) await playerEvents.refresh(player);
 }
 
-// 사람이 자리에 있던 봇을 옮기면 24/7 자리도 따라간다(스테이지는 자리로 받지 않아 자리는 그대로, 봇은 거기서 평소처럼).
+// 사람이 자리에 있던 봇을 옮기면 24/7 자리도 따라간다(스테이지는 자리로 받지 않아 자리는 그대로 둔다).
 // 억제 사유를 맞추기 전에 부른다(혼자 남음 타이머가 옮겨진 채널을 자리로 보게). 되돌림을 고쳤으면 고친 뒤의 채널이다
 function followSeat(player: Player, fromId: string | null) {
   const seat = staySeats.seatOf(player.guild.id);

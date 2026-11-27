@@ -72,7 +72,7 @@ test("처음부터 다시 판정해도 같은 결과이고, 대조의 근거가 
   } finally {
     stop();
   }
-  // 공식 영상이 사라지면(정리로 지워짐) 다음 판정 뒤 색인을 다시 만들 때 재업로드가 후보로 돌아간다
+  // 공식 영상이 사라지면(정리로 지워짐) 다음 판정 뒤 인덱스를 다시 만들 때 재업로드가 후보로 돌아간다
   db.prepare("DELETE FROM track_info WHERE target = 'yt:official-알파'").run();
   db.prepare("DELETE FROM name_links WHERE target = 'yt:official-알파'").run();
   db.prepare("DELETE FROM items WHERE key = 'yt:official-알파'").run();

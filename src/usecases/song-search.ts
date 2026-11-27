@@ -1,4 +1,4 @@
-// 곡 글자 검색: 유튜브와 스포티파이를 함께 찾아 섞는다. /search(자동완성, 결과 화면)와 대시보드 곡 추가 칸이 같이 쓴다.
+// 곡 글자 검색: 유튜브와 스포티파이를 함께 찾아 섞는다. /search(자동완성, 결과 화면)와 대시보드 곡 추가 입력란이 같이 쓴다.
 // 몫, 마감, 섞는 규칙을 한곳에 둔다. 디스코드(discord.js)에 기대지 않는다
 
 import * as youtubeSource from "../sources/youtube/index.ts";
@@ -41,7 +41,7 @@ function within<T>(work: Promise<T>, ms: number): Promise<{ value: T } | { misse
   return Promise.race([done, late]).finally(() => clearTimeout(timer));
 }
 
-/** 섞을 곡: 연령 인증으로 막힌 유튜브는 없는 것으로 */
+/** 섞을 곡: 연령 인증으로 막힌 유튜브는 없는 것으로 본다 */
 const youtubeOf = (found: Found): TrackInfo[] => (found.youtube?.gated ? [] : (found.youtube?.tracks ?? []));
 
 /** 찾은 곡 하나(유튜브 영상이나 스포티파이 곡) */
@@ -50,8 +50,8 @@ type Song = TrackInfo | SpotifyTrack;
 type SongResults = { songs: Song[]; gated: boolean };
 
 /**
- * 대시보드 곡 추가 칸의 검색. 유튜브가 실패하면 예외를 던진다(호출부가 그 원인을 알린다). 스포티파이는 준비돼 있을 때만, 마감 안에 온 것만 섞는다(늦거나 실패하면 유튜브만).
- * 예정 영상(최초 공개, 예정된 방송)도 둔다(넣을 수 있다). 같은 곡(출처, 제목, 가수, 길이가 같다)은 하나만
+ * 대시보드 곡 추가 입력란의 검색. 유튜브가 실패하면 예외를 던진다(호출부가 그 원인을 알린다). 스포티파이는 준비돼 있을 때만, 마감 안에 온 것만 섞는다(늦거나 실패하면 유튜브만).
+ * 예정 영상(최초 공개, 예정된 방송)도 추가할 수 있어 둔다. 같은 곡(출처, 제목, 가수, 길이가 같다)은 하나만 남긴다
  */
 async function findSongs(query: string, deps: SearchDeps = {}): Promise<SongResults> {
   const all = depsOf(deps);

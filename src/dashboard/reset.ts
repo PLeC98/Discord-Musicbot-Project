@@ -144,7 +144,7 @@ function overview(botName: string, launcher: boolean): ResetOverview {
 
 /**
  * 봇 전체 초기화를 예약한다: 예약한 복원을 취소하고(남기면 초기화한 봇에 옛 설정이 들어온다) 스냅샷을 남긴 뒤 마커를 건다.
- * 삭제는 다음 기동(store/full-reset). 곧바로 다시 시작할지는 호출부(경로)가 정한다
+ * 삭제는 다음 기동에서 한다(store/full-reset). 곧바로 다시 시작할지는 호출부(경로)가 정한다
  */
 async function stageFullReset(by: string, restarting: boolean, go?: () => void) {
   // 스냅샷을 먼저 생성하고(이전 스냅샷 정리는 보류), 그사이 세션이 끝나 중단되지 않았으면 예약한 복원을 취소한다. 스냅샷 생성 중에 중단된 요청이 상태를 바꾸지 않게 한다

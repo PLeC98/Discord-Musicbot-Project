@@ -1,5 +1,5 @@
 // vendor/ffmpeg의 기록(state.json): 지금 쓰는 빌드, 이전 빌드, 실행되지 않아 물린 릴리스, 고정.
-// 설치 스크립트(media/ffmpeg/install)와 봇(media/ffmpeg/path, 기동 정리)이 함께 쓴다. 고치는 곳은 모두 폴더 잠금 안에서 새로 읽고 고쳐 쓴다(그사이 다른 프로세스가 바꾼 고정이나 가리킴을 덮어쓰지 않게)
+// 설치 스크립트와 봇이 함께 쓴다. 고치는 곳은 모두 폴더 잠금 안에서 새로 읽고 고쳐 쓴다(그사이 다른 프로세스가 바꾼 고정이나 가리킴을 덮어쓰지 않게)
 
 import fs from "node:fs";
 import path from "node:path";

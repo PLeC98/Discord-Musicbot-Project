@@ -1,5 +1,5 @@
-// src/dashboard/routes/guild-settings.ts, player.ts, guild-list.ts(guilds.ts로 묶는다): 서버 설정 GET/PATCH + /player 플래그 + 서버 목록 통합 테스트.
-// 실 라우터 + 가짜 디스코드 클라이언트. 서버 설정은 진짜를 임시 DB로 쓴다.
+// src/dashboard/routes/guild-settings.ts, player.ts, guild-list.ts(guilds.ts로 묶는다): 서버 설정 GET/PATCH, /player 플래그, 서버 목록 통합 테스트.
+// 실 라우터와 가짜 디스코드 클라이언트. 서버 설정은 진짜 표를 임시 DB에 만들어 쓴다.
 
 // 봇 운영자 판정은 세션에 굳은 값이 아니라 요청마다 config.dashboard.ownerId와 대조한다.
 // dotenv는 이미 설정된 process.env를 덮지 않으므로 .env가 있어도 이 값이 이긴다.
@@ -58,7 +58,7 @@ after(() => {
   temp.close();
 });
 
-// 저장된 값을 표에서 바로 읽고 쓴다(Map과 같은 모양)
+// 저장된 값을 표에서 바로 읽고 쓴다(Map과 같은 형식)
 const orUndefined = <T>(v: T) => (v === null || (Array.isArray(v) && v.length === 0) ? undefined : v);
 const store = {
   djRoles: {
@@ -188,7 +188,7 @@ after(() => server.close());
 
 const req = (method: string, urlPath: string, body?: unknown) => requestJson<Reply>(base, method, urlPath, body);
 
-// 화면처럼 바꿀 필드만, 지금 보여 주는 값(from)과 함께 보낸다. sponsorblock은 준 하위 키만
+// 화면처럼 바꿀 필드만, 지금 보여 주는 값(from)과 함께 보낸다. sponsorblock은 준 하위 키만 보낸다
 function bodyOf(changes: Record<string, unknown>) {
   const now = shownValues(guild as unknown as Guild, settings.read(GUILD_ID)) as Record<string, unknown>;
   const out: Record<string, unknown> = {};
@@ -535,7 +535,7 @@ test("GET player: 음성 밖이면 sameVoice 거짓 / 서버 관리자는 그래
   assert.equal(r.json.sameVoice, false);
   assert.equal(r.json.canControl, false);
 
-  // 서버 관리자는 checkVoice 면제라 화면을 가리는 조건(sameVoice)과 조작 권한이 갈린다
+  // 서버 관리자는 checkVoice 면제라 화면을 가리는 조건(sameVoice)과 조작 권한이 다르다
   currentMember = modMember();
   r = await req("GET", `/api/guilds/${GUILD_ID}/player`);
   assert.equal(r.json.sameVoice, false);
@@ -914,7 +914,7 @@ test("PATCH settings: 읽은 값(from)이 지금 값과 다르면 409와 부딪�
 
   const same = bodyOf({ playlistAddMax: 90 });
   store.playlistAdd.delete(GUILD_ID);
-  settings.table.setPlaylistAddMax(GUILD_ID, 90); // 다른 곳이 이미 같은 값으로
+  settings.table.setPlaylistAddMax(GUILD_ID, 90); // 다른 곳이 이미 같은 값으로 바꿨다
   assert.equal((await req("PATCH", `/api/guilds/${GUILD_ID}/settings`, same)).status, 200);
 });
 

@@ -1,7 +1,7 @@
 // 로그인 배경의 정지 그림: 썸네일 단계(가장 작은 폭 하나와 대표색, 로그인 화면이 이것부터 건다)와 정지 그림 단계(나머지 폭). WebP 품질 95.
 // 그림은 원본을 EXIF 방향대로 돌려 자르고, 영상은 운영자가 선택한 썸네일 장면(없으면 구간 시작)을 떠서 자른다.
 // 색은 sRGB로 적는다: ICC 프로필은 sharp가 바꾸고, PNG의 gAMA(sRGB, ICC 표시 없이 감마만 적힌 것)는 브라우저처럼 그 감마를 풀어 sRGB로 다시 적는다(sharp는 gAMA를 보지 않는다).
-// 영상에서 뜬 장면은 ffmpeg에서 RGB 그대로 받는다(PNG로 받으면 ffmpeg가 gAMA를 적어 어둡게 보인다). 대표색은 rules/art-seed(화면과 같은 계산)
+// 영상에서 뜬 장면은 ffmpeg에서 RGB 그대로 받는다(PNG로 받으면 ffmpeg가 gAMA를 적어 어둡게 보인다). 대표색은 화면과 같은 계산(rules/art-seed)을 쓴다
 
 import fs from "node:fs";
 import path from "node:path";

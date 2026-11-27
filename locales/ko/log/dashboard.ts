@@ -1,4 +1,4 @@
-// 로그 문구: 대시보드(dashboard 분류). 대시보드 서버 기동, 로그인 세션, 운영자 조작, 로그인 배경 만들기
+// 로그 문구: 대시보드(dashboard 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 

@@ -62,7 +62,7 @@ type StatEntry = {
   days: number;
 };
 
-/** 분포의 한 칸 */
+/** 분포의 한 항목 */
 type Share = { key: string; heardMs: number; plays: number };
 
 /**

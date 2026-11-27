@@ -69,7 +69,7 @@ function cardDataOf(core: StatusCore, { client, players }: Bot, language: Langua
   };
 }
 
-/** 제목 옆 프로필 이미지와 아래 버전 줄. bgutil은 POToken 서버를 켰을 때만 */
+/** 제목 옆 프로필 이미지와 아래 버전 줄. bgutil은 POToken 서버를 켰을 때만 넣는다 */
 function headOf({ client }: Bot): Omit<SystemView, "images" | "updatedAt"> {
   return {
     avatar: client.user?.displayAvatarURL({ extension: "png", size: 256 }) ?? null,
@@ -77,8 +77,7 @@ function headOf({ client }: Bot): Omit<SystemView, "images" | "updatedAt"> {
   };
 }
 
-/** 현재 값으로 그린 화면. 그리지 못하면 이미지 자리에 한 줄(원인은 ui/card-render/render가 warn으로 남긴다) */
-/** language: 보는 사람의 언어(본인에게만 보이는 화면) */
+/** 현재 값으로 그린 화면. language는 보는 사람의 언어다. 그리지 못하면 이미지 자리에 한 줄을 둔다(원인은 그리는 쪽이 남긴다) */
 async function systemScreen(bot: Bot, language: Language) {
   const core = statusCore(bot, COUNTS_ONLY);
   const base = { ...headOf(bot), updatedAt: Math.floor(Date.now() / 1000) };

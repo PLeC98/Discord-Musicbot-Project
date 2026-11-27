@@ -1,5 +1,5 @@
 // 곡 정보 판정을 재생과 떼어 봇 스레드의 빈틈에서 조금씩 돌린다.
-// 판정에는 이미 확인된 곡의 색인과 저장된 외부 조회 결과를 붙이고, 결과가 없는 조회는 조회 줄에 넣는다
+// 판정에는 이미 확인된 곡의 인덱스와 저장된 외부 조회 결과를 붙이고, 결과가 없는 조회는 조회 대기열에 넣는다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -20,10 +20,10 @@ import { L } from "../infra/log/text.ts";
 const BATCH = 20;
 /** 한 틱에 판정에 쓰는 시간(ms). 음성 프레임 간격(20ms)보다 짧다 */
 const TICK_BUDGET_MS = 6;
-/** 색인을 다시 만들 때 한 번에 읽는 곡 정보 수와 이름 짝 수 */
+/** 인덱스를 다시 만들 때 한 번에 읽는 곡 정보 수와 이름 짝 수 */
 const INDEX_PAGE = 2_000;
 const LINK_PAGE = 2_000;
-/** 색인을 나눠 만들 때 한 조각의 작업 수 */
+/** 인덱스를 나눠 만들 때 한 배치의 작업 수 */
 const INDEX_SLICE = 250;
 /** 기동 뒤의 훑기가 한 틱에 보는 항목 수 */
 const SCAN = 200;
@@ -33,7 +33,7 @@ const RETRY_MS = 5_000;
 const failure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.player.trackInfoLabel());
 
 const pending = new Set<string>();
-// 새로 재생됐거나 사람이 고친 항목. 그 외부 조회를 먼저 묻는다(조회 결과로 다시 판정할 때도)
+// 새로 재생됐거나 사람이 고친 항목. 그 외부 조회를 먼저 한다(조회 결과로 다시 판정할 때도)
 const fresh = new Set<string>();
 // 판정이 필요한 항목 훑기의 다음 위치(키 순서). null이면 끝났다
 let scan: string | null = null;
@@ -41,15 +41,15 @@ let scan: string | null = null;
 let acoustidScan: string | null = null;
 // 잡아 둔 다음 틱. 봇 종료를 막지 않는다
 let timer: { cancel(): void } | null = null;
-// 이미 확인된 곡의 색인. 처음 만들기 전에는 빈 정보로 판정한다. dirty: 색인에 쓰이는 값이 바뀐 판정이 저장됐다
+// 이미 확인된 곡의 인덱스. 처음 만들기 전에는 빈 정보로 판정한다. dirty: 인덱스에 쓰이는 값이 바뀐 판정이 저장됐다
 let index: KnownIndex | null = null;
 let dirty = true;
-// 나눠 다시 만드는 중인 색인. changed: 그사이 색인에 쓰이는 값이 바뀐 판정이 저장됐다
+// 나눠 다시 만드는 중인 인덱스. changed: 그사이 인덱스에 쓰이는 값이 바뀐 판정이 저장됐다
 type Building = { phase: "rows" | "links" | "index" | "stale"; rows: KnownRow[]; after: string; links: NameLink[]; linkAfter: number; job: Generator<void, KnownIndex> | null; built: KnownIndex | null; stale: Generator<void, string[]> | null; changed: boolean };
 let building: Building | null = null;
-// 항목마다 색인에서 마지막으로 본 상태(같은 상태면 다시 판정하지 않는다)
+// 항목마다 인덱스에서 마지막으로 본 상태(같은 상태면 다시 판정하지 않는다)
 const seen = new Map<string, string>();
-// 항목마다 지난 판정의 색인에 쓰이는 값(같으면 색인을 낡았다고 보지 않는다)
+// 항목마다 지난 판정의 인덱스에 쓰이는 값(같으면 인덱스를 낡았다고 보지 않는다)
 const indexed = new Map<string, string>();
 
 const indexedOf = (r: TrackInfo) => JSON.stringify([r.kind, r.songKey, r.evidence, r.evidenceSource, r.links.map((l) => [l.kind, l.a, l.b, l.aName, l.bName])]);
@@ -87,7 +87,7 @@ function buildMove(b: Building): boolean {
   return false;
 }
 
-// 이 틱의 시간만큼 만든다. 다 만들면 색인을 바꾸고 맞지 않게 된 항목을 판정 대기열에 넣는다
+// 이 틱의 시간만큼 만든다. 다 만들면 인덱스를 교체하고 맞지 않게 된 항목을 판정 대기열에 넣는다
 function buildStep() {
   building ??= { phase: "rows", rows: [], after: "", links: [], linkAfter: 0, job: null, built: null, stale: null, changed: false };
   const started = performance.now();
@@ -174,7 +174,7 @@ function step() {
     keys = next();
     if (keys.length) judgeSome(keys);
     else if (dirty) {
-      // 판정 대기열이 빌 때만 색인을 다시 만든다
+      // 판정 대기열이 빌 때만 인덱스를 다시 만든다
       buildStep();
     }
     failure.ok();
@@ -223,7 +223,7 @@ function watchTrackInfo(): () => void {
   };
 }
 
-/** 외부 조회 결과가 온 뒤. first: 그 외부 조회를 먼저 묻는다 */
+/** 외부 조회 결과가 온 뒤. first: 그 외부 조회를 먼저 한다 */
 function judgeAgain(targets: readonly string[], first = false) {
   for (const key of targets) {
     pending.add(key);
@@ -232,7 +232,7 @@ function judgeAgain(targets: readonly string[], first = false) {
   schedule();
 }
 
-/** 사람이 고친 뒤. 색인도 낡았다고 본다(이름 짝을 잇거나 끊으면 곡 정보가 그대로여도 묶음이 바뀐다) */
+/** 사람이 고친 뒤. 인덱스도 낡았다고 본다(이름 짝을 잇거나 끊으면 곡 정보가 그대로여도 그룹이 바뀐다) */
 function judgeEdited(targets: readonly string[]) {
   dirty = true;
   if (building) building.changed = true;

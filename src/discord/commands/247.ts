@@ -5,7 +5,7 @@ import type { GuildCommand } from "../../app/command-loader.ts";
 import { LIFETIME, noticeSelf, toAll } from "../../ui/delivery.ts";
 import { privateText, publicText } from "../../ui/language.ts";
 
-// 상주 모드(24/7): 음성 채널에 머물기. 켜져 있으면 끄고, 꺼져 있으면 켠다. 지금 상태는 재생 패널의 상태 줄, 끝난 패널이 보인다
+// 상주 모드(24/7)를 켜거나 끈다. 지금 상태는 재생 패널의 상태 줄, 끝난 패널이 보여 준다
 const exported: GuildCommand = {
   help: { section: "channel", tier: "dj" },
   name: "247",

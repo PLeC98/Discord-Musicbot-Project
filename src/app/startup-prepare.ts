@@ -1,6 +1,6 @@
-// 기동 준비: 봇 업데이트(git pull, pnpm install) 뒤에 할 작업을 기동할 때 처리한다(화면 빌드, ffmpeg 맞추기, bgutil 옛 폴더 정리).
+// 기동 준비: 봇 업데이트 뒤에 할 작업(화면 빌드, ffmpeg 맞추기, bgutil 옛 폴더 정리)을 기동할 때 한다.
 // pnpm은 의존성이 그대로면 postinstall을 건너뛰어, 업데이트로 바뀐 화면 소스와 ffmpeg 기본값이 반영되지 않은 채 남는다.
-// app/main이 POToken 서버가 준비되기를 기다리는 동안 병렬로 실행한다. 작업 실행기는 한 번에 하나만 실행하므로 둘은 차례로 돈다. 실패해도 기동을 멈추지 않는다
+// POToken 서버를 기다리는 동안 병렬로 돌고, 실패해도 기동을 멈추지 않는다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -36,7 +36,7 @@ function runToEnd(spec: Omit<ScriptJobSpec, "onEnd">): Promise<ScriptJobInfo | n
   });
 }
 
-/** 실패한 작업을 실패 문구의 값으로. 사유, 종료 코드, 출력의 마지막 줄들 */
+/** 실패 문구에 넣을 실패한 작업의 사유, 종료 코드, 출력의 마지막 줄들 */
 // 스크립트 출력은 봇 로그와 같은 모양(INFO  [ffmpeg] ...)이라 옮겨 적을 때 앞을 뗀다(infra/script-line)
 const failure = (info: ScriptJobInfo) => ({ reason: info.reason, exitCode: info.exitCode, output: info.output.slice(-TAIL_LINES).map(stripScriptPrefix).join(" | ") });
 
@@ -44,7 +44,7 @@ const failure = (info: ScriptJobInfo) => ({ reason: info.reason, exitCode: info.
 type DashboardPaths = { root: string; dashboard: string; dist: string };
 const DASHBOARD_PATHS: DashboardPaths = { root: PROJECT.root, dashboard: path.join(PROJECT.root, "dashboard"), dist: PROJECT.dashboardDist };
 
-/** 화면 빌드가 없거나 소스보다 오래됐으면 빌드한다. 개발 모드(Vite 개발 서버가 화면을 제공한다)와 빌드 도구가 없는 환경은 건너뛴다(대시보드가 열린 뒤 경고가 남는다) */
+/** 화면 빌드가 없거나 소스보다 오래됐으면 빌드한다. 개발 모드와 빌드 도구가 없는 환경은 건너뛴다 */
 async function buildDashboardIfStale({ root, dashboard: dashboardDir, dist }: DashboardPaths = DASHBOARD_PATHS): Promise<void> {
   if (config.dashboard.devOrigin) return;
   const freshness = clientFreshness(dist, root);
@@ -70,14 +70,14 @@ async function buildDashboardIfStale({ root, dashboard: dashboardDir, dist }: Da
 
 /**
  * ffmpeg를 목표(고정, 없으면 코드의 기본값)에 맞춘다. 설치 스크립트를 인자 없이 자식 프로세스로 실행하고 끝난 뒤 쓰지 않는 폴더를 정리한다.
- * FFMPEG_PATH를 쓰거나 이 환경의 빌드가 없으면(macOS 등) 하지 않는다. 실패하면 경고만 하고 받아 둔 것으로 뜬다(media/ffmpeg/path)
+ * FFMPEG_PATH를 쓰거나 이 환경의 빌드가 없으면(macOS 등) 하지 않는다. 실패하면 경고만 하고 다운로드해 둔 것으로 기동한다
  */
 async function alignFfmpegAtStartup(dir = PROJECT.ffmpeg, script = path.join(PROJECT.root, "scripts", "install-ffmpeg.ts")): Promise<void> {
   if (config.ffmpeg.path || !TARGETS[`${process.platform}-${process.arch}`]) return;
   const before = activeFolder(dir);
   const info = await runToEnd({ name: "ffmpeg-install", script, args: [], cwd: PROJECT.root, env: toolEnv(), timeoutMs: FFMPEG_MS, succeeded: () => true });
   // 이미 맞으면(대부분의 기동) 조용히 넘어가고, 바꿨으면 스크립트의 결과 줄을 남긴다.
-  // 바꿨는지는 기록의 지금 빌드 폴더로 본다(스크립트 출력은 로그 언어로 찍혀 글로 판단할 수 없다. 폴더 이름에 받은 시각이 붙어 교체하거나 설치할 때마다 달라진다)
+  // 스크립트 출력은 로그 언어로 찍혀 글로 판단할 수 없어, 바꿨는지는 기록의 지금 빌드 폴더(받을 때마다 이름이 달라진다)로 본다
   if (info?.state === "succeeded") {
     if (activeFolder(dir) !== before) log.info(L.core.ffmpegAligned({ result: stripScriptPrefix(info.output.at(-1) ?? "") }));
   } else if (info) log.warn(L.core.ffmpegAlignFailed(failure(info)));

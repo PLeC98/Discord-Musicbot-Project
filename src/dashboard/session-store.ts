@@ -19,17 +19,11 @@ import { bug } from "../infra/bug.ts";
 // 다시 시작할 때 세션 소실(로그인 풀림)과 메모리 누수 경고를 SQLite 영속화로 해소.
 // 파일은 로그인 세션 DB(database/sessions.db, store/session-db). 다른 DB와 함께 열린다.
 //
-// 끝난 세션을 다시 쓰지 않는다. express-session은 요청이 끝날 때 그 요청이 읽은 세션을 저장하므로, 로그아웃, 다른 기기 로그아웃 뒤에
-// 그 세션으로 걸려 있던 요청이 끝나면 삭제한 행을 다시 넣는다(set이 upsert). 그래서 끝낸 로그인 세션을 그 절대 기한까지 기억하고(묘비)
-// 그 sid는 쓰지 않으며, 만료한 행은 정리 전이어도 늘리지 않는다. 로그인한 세션은 로그인 시각에서 SESSION_MAX_MS를 넘지 못한다(절대 수명).
-// 세션이 끝나면 듣는 쪽(onEnded)에 알린다(열린 스트림을 끊는다).
-// 세션을 끊는 삭제(로그아웃, 다른 기기 로그아웃, 다시 로그인, 다시 삭제)는 디스크까지 쓴다(synchronous=FULL). 커밋한 삭제가 정전으로 사라져 끊은 세션이 되살아나지 않게 한다.
-// 한 DB 파일에는 저장소를 하나만 둔다(묘비와 삭제할 것을 저장소마다 따로 관리하므로, 둘이면 한쪽이 끊은 세션을 다른 쪽이 저장할 때 다시 넣는다).
-// 삭제에 실패해도(디스크가 가득 참 등) 차단하는 쪽(fail-closed)으로 처리한다: 묘비를 남겨 이 실행에서는 그 세션을 받지 않고, 삭제하지 못한 행은 다시 삭제한다.
-// 묘비는 메모리에만 있어서, 끊은 세션을 삭제하지 못한 채 다시 시작해도 되살아나지 않게 표시 파일(DB 경로 + "-intact")을 둔다. 내용이 "1"이면 끊은 세션이 DB에 행으로 남아 있지 않다.
-// 행이 있는 세션을 끊을 때 표시 파일을 먼저 "0"으로 바꾸고, 삭제할 것이 비면 "1"로 되돌린다. 기동 시 "1"이 아니면(파일이 없어도) 로그인 세션을 모두 지운다.
-// 파일을 지우고 만드는 대신 내용을 바꾸고 디스크까지 쓴다(fsync): 파일 삭제는 디렉터리 기록이라 정전에 되돌아올 수 있고 Windows에는 디렉터리 fsync가 없다. 있는 파일의 한 바이트를 고치는 것은 디스크가 가득 차도 된다.
-// 실패는 호출한 쪽에 넘기고(화면에서 알린다) 종료(finish) 시 남은 수를 로그에 남긴다
+// 끝낸 세션은 다시 쓰지 않는다. express-session은 요청이 끝날 때 읽은 세션을 저장(upsert)하므로, 로그아웃 뒤에 끝나는 요청이 삭제한 행을 다시 넣는다.
+// 그래서 끝낸 로그인 세션을 그 절대 기한까지 묘비로 기억하고, 만료한 행은 정리 전이어도 늘리지 않는다.
+// 세션을 끊는 삭제는 디스크까지 쓴다(synchronous=FULL). 커밋한 삭제가 정전으로 사라져 끊은 세션이 되살아나지 않게 한다.
+// 한 DB 파일에는 저장소를 하나만 둔다. 묘비를 저장소마다 따로 두어, 둘이면 한쪽이 끊은 세션을 다른 쪽이 저장할 때 다시 넣는다.
+// 묘비는 메모리에만 있어 표시 파일(DB 경로 + "-intact")을 둔다. "1"이면 끊은 세션의 행이 DB에 남아 있지 않다.
 
 // maxAge 미설정 쿠키(브라우저 세션 쿠키)의 서버측 보관 기한 폴백
 const FALLBACK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -112,7 +106,7 @@ class SqliteSessionStore extends Store {
     this._saveDeviceStmt = this.db.prepare("INSERT INTO session_devices (sid, device) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM sessions WHERE sid = ? AND expires_at > ?) ON CONFLICT(sid) DO UPDATE SET device = excluded.device");
 
     if (this._marker && !markerIntact(this._marker)) this._wipe();
-    // 기동 시 1회 + 주기 정리. 실패해도(디스크가 가득 참 등) 저장소는 연다: 만료와 절대 기한은 읽을 때도 보고, 주기 정리가 다시 한다
+    // 정리가 실패해도(디스크가 가득 참 등) 저장소는 연다: 만료와 절대 기한은 읽을 때도 보고, 주기 정리가 다시 한다
     try {
       this._normalize();
       this.prune();
@@ -159,7 +153,7 @@ class SqliteSessionStore extends Store {
   }
 
   // 삭제한 행의 내용으로 묘비를 남긴다. 로그인한 세션만, 그 절대 기한까지(그 뒤에는 저장해도 이미 만료라 다시 쓰이지 않는다).
-  // 읽을 수 없는 내용이면 넉넉히 지금부터 절대 수명만큼
+  // 읽을 수 없는 내용이면 넉넉히 지금부터 절대 수명만큼 남긴다
   _bury(sid: string, data: string | null, now = Date.now()) {
     let deadline: number | null;
     try {
@@ -178,7 +172,7 @@ class SqliteSessionStore extends Store {
     log.warn(line);
   }
 
-  // 행을 삭제하고 묘비를 남긴다. 알림은 호출부가 콜백 뒤에
+  // 행을 삭제하고 묘비를 남긴다. 알림은 호출부가 콜백 뒤에 한다
   _end(sid: string) {
     const row = this._deleteStmt.get(sid);
     if (row) this._bury(sid, row.data);
@@ -195,7 +189,7 @@ class SqliteSessionStore extends Store {
     }
   }
 
-  // 끝낸다. 삭제가 실패해도 묘비를 남기고(지금부터 절대 수명만큼) 삭제하지 못한 것으로 둔다. 알림은 호출부가 콜백 뒤에.
+  // 끝낸다. 삭제가 실패해도 묘비를 남기고(지금부터 절대 수명만큼) 삭제하지 못한 것으로 둔다. 알림은 호출부가 콜백 뒤에 한다.
   // restore: 끝나면 표시 파일을 되돌린다(여러 세션을 함께 끊을 때는 호출부가 마지막에 한 번)
   _endOrBury(sid: string, userId: string | null, restore = true) {
     try {
@@ -222,7 +216,7 @@ class SqliteSessionStore extends Store {
   }
 
   // 표시 파일을 "0"으로 바꾸고 디스크까지 쓴다(없으면 그대로). 다른 프로그램이 열어 두었거나 권한 문제로 못 하면 그대로 두고 다시 하기에서 다시 한다.
-  // 지우는 것으로 대신하지 않는다: 디렉터리 기록은 정전에 되돌아와 "1"이 살아날 수 있다
+  // 지우는 것으로 대신하지 않는다: 디렉터리 기록은 정전에 되돌아와 "1"이 살아날 수 있고 Windows에는 디렉터리 fsync가 없다
   _dropMarker() {
     if (!this._marker || this._markerDirty) return;
     this._markerPending = true;
@@ -235,7 +229,7 @@ class SqliteSessionStore extends Store {
     }
   }
 
-  // 지금 다시 시작하면 로그인 세션을 모두 지우는지 여부. 표시 파일이 "1"이 아닌 상태를 뜻하며, 메모리 DB는 원래 세션이 남지 않는다
+  // 지금 다시 시작하면 로그인 세션을 모두 지우는가(메모리 DB는 늘 참)
   _wipesNext() {
     return !this._marker || this._markerDirty;
   }
@@ -276,7 +270,7 @@ class SqliteSessionStore extends Store {
     this._restoreMarker();
   }
 
-  // 기동 전 세션(이번 실행에서 처음 저장하지 않은 행)을 묘비로 막고 삭제할 것에 넣는다. 그 수. 행을 읽지 못하면 null
+  // 기동 전 세션(이번 실행에서 처음 저장하지 않은 행)을 묘비로 막고 삭제할 것에 넣는다. 그 수를 돌려주고, 행을 읽지 못하면 null
   _buryBooted(): number | null {
     let rows: Array<{ sid: string; data: string }>;
     try {
@@ -305,7 +299,7 @@ class SqliteSessionStore extends Store {
     this._retryTimer.unref();
   }
 
-  /** 삭제하지 못한 행을 다시 삭제한다. 남은 수 */
+  /** 삭제하지 못한 행을 다시 삭제하고 남은 수를 돌려준다 */
   retryUnsaved() {
     if (this._bornHere) this._buryBooted();
     if ((this._unsaved.size || this._bornHere) && !this._wipesNext()) this._dropMarker();
@@ -359,7 +353,7 @@ class SqliteSessionStore extends Store {
     return results;
   }
 
-  /** 종료할 때 삭제하지 못한 행을 마지막으로 다시 삭제하고 남은 수를 반환한다. 표시 파일을 지웠으면 다음 기동 시 로그인 세션을 모두 지우고, 지우지 못했으면 끊은 로그인이 되살아난다 */
+  /** 종료할 때 삭제하지 못한 행을 마지막으로 다시 삭제하고 남은 수를 반환한다 */
   finish() {
     const left = this.retryUnsaved();
     if (left && this._wipesNext()) log.error(L.dashboard.sessionsLeftWipeAll({ left }));
@@ -376,7 +370,7 @@ class SqliteSessionStore extends Store {
     return deadline === null ? cookie : Math.min(cookie, deadline);
   }
 
-  // 이 규칙 전에 쓴 행: 만료를 절대 기한으로 줄이고 넘은 것은 삭제한다(기동 시 한 번. 걸린 요청이 없으니 알리지 않는다)
+  // 기동 시 한 번: 만료가 절대 기한보다 늦은 행은 절대 기한으로 줄인다
   _normalize(now = Date.now()) {
     const rows = this.db.prepare("SELECT sid, data, expires_at FROM sessions WHERE expires_at > ?").all(now) as Array<{ sid: string; data: string; expires_at: number }>;
     const shorten = this.db.prepare("UPDATE sessions SET expires_at = ? WHERE sid = ?");
@@ -404,7 +398,7 @@ class SqliteSessionStore extends Store {
     return found;
   }
 
-  // express-session Store 계약: 콜백 (err, session|null). better-sqlite3는 동기라 즉시 호출. 콜백은 try 밖에서 한 번
+  // express-session Store 계약: 콜백 (err, session|null)을 try 밖에서 한 번 부른다
   get(sid: string, cb: (err: unknown, session?: SessionData | null) => void) {
     let found: SessionData | null = null;
     const ended: string[] = [];
@@ -428,7 +422,7 @@ class SqliteSessionStore extends Store {
   }
 
   // 읽을 수 없는 행은 없는 세션으로 보고 삭제한다. 오류로 넘기면 그 쿠키의 요청이 쿠키가 끝날 때까지 모두 500이 된다.
-  // 절대 기한을 넘은 로그인 세션(이 규칙 전에 쓴 행)도 삭제하고 세션 없음을 반환한다. express-session이 빈 새 세션을 만든다
+  // 절대 기한을 넘은 로그인 세션도 삭제하고 세션 없음을 반환한다. express-session이 빈 새 세션을 만든다
   _parse(sid: string, data: string, ended: string[] = []): SessionData | null {
     let session: SessionData;
     try {
@@ -473,7 +467,7 @@ class SqliteSessionStore extends Store {
     this._announce(ended);
   }
 
-  // rolling/유휴 갱신. 데이터 재직렬화 없이 만료만 연장. 만료한 행, 끝낸 세션은 늘리지 않는다
+  // 내용은 다시 쓰지 않고 만료 시각만 늘린다. 만료한 행, 끝낸 세션은 늘리지 않는다
   override touch(sid: string, session: SessionData, cb: Done = unheard(L.dashboard.sessionOpTouch())) {
     const ended: string[] = [];
     try {
@@ -516,7 +510,7 @@ class SqliteSessionStore extends Store {
     );
   }
 
-  /** 해당 사용자의 살아 있는 세션 목록(세션 id, 내용, 암호화한 기기 기록). 내용을 행마다 읽어 필터링한다(사용자 열은 따로 두지 않는다. 세션은 많아야 수십 개). 절대 기한이 지난 것은 뺀다 */
+  /** 해당 사용자의 살아 있는 세션 목록(절대 기한이 지난 것은 뺀다). 사용자 열이 없어 내용을 행마다 읽는다(세션은 많아야 수십 개) */
   sessionsOf(userId: string, now = Date.now()): Array<{ sid: string; session: SessionData; device: Buffer | null }> {
     const rows = this.db.prepare("SELECT s.sid, s.data, d.device FROM sessions s LEFT JOIN session_devices d ON d.sid = s.sid WHERE s.expires_at > ?").all(now) as Array<{ sid: string; data: string; device: Buffer | null }>;
     return rows.flatMap(({ sid, data, device }) => {
@@ -532,7 +526,7 @@ class SqliteSessionStore extends Store {
     });
   }
 
-  /** 만료한 행을 삭제한다. 삭제한 수. 로그인한 세션은 묘비를 남기고 끝났음을 알린다. 지난 묘비도 버린다 */
+  /** 만료한 행을 삭제하고 그 수를 돌려준다. 로그인한 세션은 묘비를 남기고 끝났음을 알린다. 지난 묘비도 버린다 */
   prune(now = Date.now()) {
     if (this._unsaved.size) this.retryUnsaved();
     const gone = this._pruneStmt.all(now);

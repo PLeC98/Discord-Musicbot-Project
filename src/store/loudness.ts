@@ -75,9 +75,8 @@ function recordFileFailed(audioKey: string, identity: Identity, now = Date.now()
 }
 
 /**
- * 들으며 잰 값을 저장한다. file 값이 있으면 저장하지 않는다. heard-full은 늘 교체하고, heard-part는 새 들은 양이
- * min(기존 들은 양, PART_REPLACE_SEC) 이상이거나 기존 값이 PART_STALE_MS보다 오래됐을 때만 교체한다(교체하지 않아도 마지막 사용 시각은 갱신한다).
- * 저장했으면 true
+ * 들으며 잰 값을 저장하고 저장했으면 true. file 값이 있으면 저장하지 않는다.
+ * heard-full은 늘 교체하고, heard-part는 PART_REPLACE_SEC나 PART_STALE_MS의 조건을 채울 때만 교체한다(교체하지 않아도 마지막 사용 시각은 갱신한다)
  */
 function recordHeard(audioKey: string, kind: "heard-full" | "heard-part", heard: { value: Measured; identity: Identity; heardSec: number }, now = Date.now()): boolean {
   const { heardSec } = heard;
@@ -94,7 +93,6 @@ function recordHeard(audioKey: string, kind: "heard-full" | "heard-part", heard:
   })();
 }
 
-/** 음원의 저장된 값들 */
 function rowsOf(audioKey: string): Rows {
   const rows = conn().prepare<[string], DbRow>("SELECT * FROM loudness WHERE audio_key = ?").all(audioKey);
   return Object.fromEntries(rows.map((r) => [r.kind, toRow(r)])) as Rows;

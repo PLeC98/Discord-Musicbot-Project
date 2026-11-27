@@ -29,7 +29,7 @@ let storeBroken = true;
 const TOKEN = "t".repeat(43);
 const brokenSession = (req: Request, _res: Response, next: NextFunction) => {
   if (storeBroken) {
-    // better-sqlite3가 언마운트된 볼륨에서 실제로 던지는 예외의 모양
+    // better-sqlite3가 언마운트된 볼륨에서 실제로 던지는 예외의 형식
     return next(Object.assign(new Error("database disk image is malformed"), { name: "SqliteError", code: "SQLITE_CORRUPT" }));
   }
   req.session = fake<Request["session"]>({ csrfToken: TOKEN });

@@ -78,7 +78,7 @@ class RunRecord {
       const cut = !previous.ended || previous.ended.how === "global-flood";
       if (cut && uptime < SHORT_RUN_MS) shortStreak = previous.shortStreak + 1;
       const how = previous.ended ? ENDINGS[previous.ended.how] : L.core.runEndedUnrecorded();
-      // 한 번은 앞 칸(끝난 방식, 가동)이 이미 말한다
+      // 한 번은 앞 항목(끝난 방식, 가동)이 이미 말한다
       line = L.core.previousRun({ how, uptime: span(uptime), ended: Boolean(previous.ended), crashStreak: shortStreak >= 2 ? shortStreak : null });
     }
     this.run = { startedAt: at, aliveAt: at, ended: null, shortStreak };

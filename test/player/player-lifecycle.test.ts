@@ -1,7 +1,4 @@
-// src/player/player.ts: Player의 곡 종료, 정지, 정리, 오류 처리, 조작의 지금 동작을 고정한다.
-//
-// player-play.test.ts와 같은 하네스로 진짜 플레이어를 세운다. 옳고 그름이 아니라 "지금 이렇게 한다"를 적는다.
-// 고칠 때 무엇이 바뀌었는지 드러나게 하려는 것이다.
+// src/player/player.ts: Player의 곡 종료, 정지, 정리, 오류 처리, 조작의 지금 동작을 고정한다(player-play.test.ts와 같은 하네스)
 
 import { recordPanel } from "../helpers/panel-events.ts";
 import * as playerEvents from "../../src/player/events.ts";
@@ -989,7 +986,7 @@ test("음성 연결이 복구되면 끊긴 위치에서 다시 튼다. 못 틀�
 
 type Member = { user: { bot: boolean; id: string }; voice: { selfDeaf: boolean; serverDeaf: boolean } };
 
-// 음성 채널에 사람을 두고 봇을 그 채널에 붙여 둔다. 플레이어가 읽는 필드(members, 권한, 봇의 음성 상태)만
+// 음성 채널에 사람을 두고 봇을 그 채널에 붙여 둔다. 플레이어가 읽는 필드(members, 권한, 봇의 음성 상태)만 채운다
 function voiceChannelWith(player: Player, humans: string[]) {
   const all = new Map(humans.map((id): [string, Member] => [id, { user: { bot: false, id }, voice: { selfDeaf: false, serverDeaf: false } }]));
   const members = Object.assign(all, { filter: (fn: (m: Member) => boolean) => ({ size: [...all.values()].filter(fn).length }) });
@@ -1187,7 +1184,7 @@ test("곡을 못 열어 다음 곡으로 넘기면 앞 곡의 위치를 버린�
   const p = h.makePlayer();
   const [a, b] = [yt("p1fffffffff"), yt("p2fffffffff")];
   unplayable();
-  // 다음 곡을 새로 열 때(위치 0) 시작 위치를 정하려고 SponsorBlock을 묻는다. 그때의 위치가 주기 저장이 쓰는 값이다
+  // 다음 곡을 새로 열 때(위치 0) 시작 위치를 정하려고 SponsorBlock을 조회한다. 그때의 위치가 주기 저장이 쓰는 값이다
   const seen: number[] = [];
   behavior.sponsor = (track) => {
     if (track === b) seen.push(p.getCurrentTime());
@@ -1777,7 +1774,7 @@ test("상태 요약과 재생 여부(화면 쪽 요약이 플레이어 상태를
   assert.equal(soundAttached(p), true);
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Playing };
   assert.deepEqual(playbackStatus(p), { playing: true, paused: false, volume: p.volume, loop: false });
-  // 멈춤은 오디오 상태가 아니라 플레이어 값(사람의 뜻, 억제 사유). 곡을 여는 중에도 멈춰 있어야 하면 멈춤
+  // 멈춤은 오디오 상태가 아니라 플레이어 값(사람의 뜻, 억제 사유)이다. 곡을 여는 중에도 멈춰 있어야 하면 멈춘 상태다
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Buffering };
   p.pause.setUser(true);
   const s = playbackStatus(p);
@@ -1975,7 +1972,7 @@ test("버리기: stay면 음성 채널에 남긴 채 연결만 정리하고(서�
   assert.deepEqual(left.destroyed, ["leave"]);
 });
 
-// ── 멈춘 동안의 조작(스트림 휴면을 넣기 전에 지금 동작을 묶는다) ──
+// ── 멈춘 동안의 조작 ──
 
 // 연 곡을 끝 처리까지 보낸다. 가짜 오디오 플레이어는 멈춰도 Idle을 알리지 않아 테스트가 대신 쏜다
 async function endNow(p: Player) {

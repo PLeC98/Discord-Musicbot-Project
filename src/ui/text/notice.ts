@@ -10,10 +10,7 @@ type Notice = { code?: Code; topic: Topic; severity: "error" | "warning"; title:
 /** 안내 하나. 본문이 없으면 필드를 두지 않는다 */
 const noticeOf = (severity: Notice["severity"], topic: Topic, title: string, body?: string): Notice => (body ? { topic, severity, title, body } : { topic, severity, title });
 
-/**
- * 그리는 쪽마다 다른 값의 형식. 디스코드는 채널을 멘션으로, 봇 개발자를 저장소 링크로 적는다(ui/mentions의 discordLook).
- * 대시보드는 글자로 적고, 보고할 곳은 화면이 따로 붙인다(utils/problem)
- */
+/** 그리는 쪽마다 다른 값의 형식. 디스코드는 채널을 멘션으로, 봇 개발자를 저장소 링크로 적고, 대시보드는 글자로 적는다 */
 type LinkLook = { channel: (id: string) => string; developer: () => string };
 
 /** 오류, 거절 안내의 문장표. 언어 모듈(locales/<언어>/bot/errors)이 코드마다 하나씩 둔다 */

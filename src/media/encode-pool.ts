@@ -2,7 +2,7 @@
 //
 // 세션이 인코더 자리를 든다. 워커가 죽거나 멈추면 세션을 다른 워커의 새 인코더에 옮겨 붙인다. 출력 스트림은 모른다.
 // 프레임 버퍼는 사본 없이 워커로 넘긴다. 그래서 죽거나 멈춘 워커에 보낸 프레임은 되돌릴 수 없어 그 프레임을 무음 패킷으로 채운다.
-// 워커를 늘려 옮길 때는 옛 워커의 답을 다 받은 뒤 옮겨 잃는 것이 없다.
+// 워커를 늘려 옮길 때는 옛 워커의 응답을 다 받은 뒤 옮겨 잃는 것이 없다.
 // 받기는 출력 스트림의 read() 안에서 부르는 drain()(동기)이 먼저다. message 이벤트는 voice가 읽지 않을 때(처음, 일시정지)의 예비 길이다.
 // 워커가 늦어지면 먼저 워커를 늘리고(늘리면 그 워커의 스트림이 옮겨 갈 때만), 아니면 그 워커의 큐 깊이(depth)를 올린다. 워커는 줄이지 않는다.
 // import 만으로는 워커를 띄우지 않는다. 기동 시 start()가 첫 워커를 띄운다.
@@ -22,10 +22,10 @@ const log = logger.child({ category: "player" });
 const FRAME_MS = 20;
 const START_DEPTH = 2;
 const MAX_DEPTH = 8;
-// 워커 하나가 rss 25 ~ 30MB라 코어 수만큼 늘리지 않는다. availableParallelism이 CPU quota를 못 보는 컨테이너도 막는다
+// 워커마다 메모리를 따로 쓰므로 코어 수만큼 늘리지 않는다. availableParallelism이 CPU quota를 못 보는 컨테이너에서도 상한이 된다
 const MAX_WORKERS = 8;
 const START_TIMEOUT_MS = 10_000;
-// 가장 오래된 답을 이만큼 못 받으면 멈춘 워커로 보고 내린다. voice의 한도(10초)보다 훨씬 짧게
+// 가장 오래된 응답을 이만큼 못 받으면 멈춘 워커로 보고 내린다. voice의 한도(10초)보다 훨씬 짧다
 const STALL_MS = 1000;
 const STALL_CHECK_MS = 250;
 const TICK_MS = 1000;
@@ -58,14 +58,14 @@ type EncodeSession = {
   readonly depth: number;
   /** gain: 곱할 게인(선형), press: 리미터 켜짐 여부(media/limiter) */
   send(frame: Buffer, gain: number, press?: boolean): void;
-  /** 읽을 때 부르는 동기 수신. 와 있는 답을 이 자리에서 받는다 */
+  /** 읽을 때 부르는 동기 수신. 와 있는 응답을 이 자리에서 받는다 */
   drain(): void;
   /** 읽을 때 보낸 것은 있는데 받은 패킷이 없었다(워커가 늦다) */
   late(): void;
   /** 읽을 때 보낸 것도 보낼 프레임도 없었다(입력 PCM이 끊겼다). 원인을 가르는 로그에만 쓴다 */
   underrun(): void;
   free(): void;
-  /** 로그용: 붙어 있는 워커 번호와 가장 오래 답을 기다리는 프레임의 나이(ms) */
+  /** 로그용: 붙어 있는 워커 번호와 가장 오래 응답을 기다리는 프레임의 나이(ms) */
   describe(): { worker: number | null; oldestMs: number | null };
 };
 
@@ -104,7 +104,7 @@ const now = () => performance.timeOrigin + performance.now();
 class Session implements EncodeSession {
   readonly sent: Sent[] = [];
   readonly deaths: number[] = [];
-  // 옮겨 갈 워커. 옛 워커에 보낸 프레임의 답을 다 받을 때까지 새 프레임은 들고 있는다
+  // 옮겨 갈 워커. 옛 워커에 보낸 프레임의 응답을 다 받을 때까지 새 프레임은 들고 있는다
   moveTo: Entry | null = null;
   // 아직 보내지 않았으면 곧 보낼 세션으로 센다(스트림은 첫 프레임까지 1초를 넘기기도 해, 빼면 몰려 연 스트림이 한 워커에 쏠린다)
   lastSend = Infinity;
@@ -185,7 +185,7 @@ function workerLimit() {
 type DepthAction = "grow" | "deepen" | "slow" | "shallow" | null;
 
 /**
- * 워커 하나의 지난 틱으로 정한다. 보낸 프레임은 depth 번째 뒤 읽기에서 쓰이므로 답이 (depth − 1) × 20ms 안에 와야 한다.
+ * 워커 하나의 지난 틱으로 정한다. 보낸 프레임은 depth 번째 뒤 읽기에서 쓰이므로 응답이 (depth − 1) × 20ms 안에 와야 한다.
  * 그 80%를 넘으면 늘릴 수 있을 때 워커를 늘리고(CPU를 뺏기는 중이면 늘려도 경쟁만 커진다), 아니면 큐 깊이를 올리고, 상한이면 늦다고 알린다
  */
 function decideDepth(s: { rttP99: number; depth: number; canGrow: boolean; contended: boolean; calm: number }): DepthAction {
@@ -245,8 +245,8 @@ class EncodePool {
   #frameUs = 0;
   #libopusVersion: string | null = null;
   readonly #sessions = new Map<number, WeakRef<Session>>();
-  // 답을 기다리는 프레임이 있는 세션. 그동안은 강하게 든다(진행 중인 I/O가 콜백을 살려 두듯).
-  // 아무도 출력 스트림을 들지 않은 채 답을 기다리면 GC가 출력 스트림과 기다리는 쪽을 함께 치운다
+  // 응답을 기다리는 프레임이 있는 세션. 그동안은 강한 참조로 든다(진행 중인 I/O가 콜백을 살려 두듯).
+  // 아무도 출력 스트림을 들지 않은 채 응답을 기다리면 GC가 출력 스트림과 기다리는 쪽을 함께 치운다
   readonly #busy = new Set<Session>();
   // 옮겨 갈 워커를 기다리는 세션(워커가 뜨는 중)
   readonly #homeless = new Set<number>();
@@ -306,7 +306,7 @@ class EncodePool {
     return session;
   }
 
-  /** 이 워커의 포트에 와 있는 답을 모두 받는다. 출력 스트림마다 받는 도중 오류는 그 출력 스트림에서 그친다 */
+  /** 이 워커의 포트에 와 있는 응답을 모두 받는다. 출력 스트림마다 받는 도중 난 오류는 그 출력 스트림에서 그친다 */
   drain(entry: Entry) {
     for (let m = receiveMessageOnPort(entry.port); m; m = receiveMessageOnPort(entry.port)) this.#receive(entry, m.message as FromWorker);
   }
@@ -429,7 +429,7 @@ class EncodePool {
   }
 
   // 새 워커로 리밸런싱한다: 활성 세션이 몫보다 많은 워커에서 옮겨 온다. 옮긴 세션은 새 인코더로 다시 시작한다(위치 이동 때와 같은 어긋남).
-  // 와 있는 답을 먼저 받는다. 답을 기다리는 세션은 그 답을 다 받은 뒤 옮긴다(#answer)
+  // 와 있는 응답을 먼저 받는다. 응답을 기다리는 세션은 그 응답을 다 받은 뒤 옮긴다(#answer)
   #rebalance(fresh: Entry) {
     const others = this.#workers.filter((e) => e !== fresh);
     for (const entry of others) this.drain(entry);
@@ -520,7 +520,7 @@ class EncodePool {
     queueMicrotask(() => this.#fail(session, unavailable()));
   }
 
-  // 붙일 때마다 새 id를 쓴다. 떠난 워커의 늦은 답이 같은 id로 다시 들어오지 않게
+  // 붙일 때마다 새 id를 쓴다. 떠난 워커의 늦은 응답이 같은 id로 다시 들어오지 않게 한다
   #rename(session: Session) {
     this.#sessions.delete(session.slot.id);
     const id = ++this.#lastId;
@@ -755,7 +755,7 @@ class EncodePool {
   }
 
   // 워커 하나의 지난 1초를 닫는다: 응답 시간 p99와 지연 프레임 수를 돌려주고 다음 1초를 비운다.
-  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 가르는 debug)
+  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 가르는 debug)도 돌려준다
   #closeSecond(entry: Entry) {
     const rttP99 = p99(entry.rtt);
     const entryLate = entry.late;

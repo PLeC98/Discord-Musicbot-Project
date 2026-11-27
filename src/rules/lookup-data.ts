@@ -1,4 +1,4 @@
-// 외부 조회가 저장하는 결과의 모양. 응답 원문이 아니라 판정이 쓸 칸을 넉넉히 뽑는다(규칙을 바꿔도 다시 묻지 않게)
+// 외부 조회가 저장하는 결과의 형식. 응답 원문이 아니라 판정이 쓸 필드를 넉넉히 뽑는다(규칙을 바꿔도 다시 조회하지 않게)
 
 /** MusicBrainz 가수 별칭. primary: 그 locale의 대표 표기, type: Artist name, Legal name, Search hint 등 */
 type MbAlias = { name: string; sortName: string | null; locale: string | null; primary: boolean; type: string | null };
@@ -30,7 +30,7 @@ type MbArtist = { id: string; name: string; sortName: string | null; type: strin
 /** iTunes 곡(글자 정보만). releaseDate: 수록 앨범의 날짜 */
 type ItunesSong = { trackId: number; artistId: number | null; artistName: string; trackName: string; collectionName: string | null; genre: string | null; releaseDate: string | null; lengthMs: number | null; country: string | null };
 
-/** VocaDB 곡. names: 언어마다의 표기, tags: 태그와 그 갈래(Genres 등)와 투표 수 */
+/** VocaDB 곡. names: 언어마다의 표기, tags: 태그와 그 카테고리(Genres 등)와 투표 수 */
 type VocaSong = { id: number; name: string; songType: string | null; publishDate: string | null; names: Array<{ value: string; language: string | null }>; tags: Array<{ name: string; category: string | null; count: number }> };
 
 /** AcoustID 결과. score: 0 ~ 1, sources: 그 녹음으로 지문을 낸 수 */
@@ -39,7 +39,7 @@ type AcoustidResult = { score: number; recordings: Array<{ id: string; title: st
 /** 곡 정보에 남기는 장르 하나. source: 장르를 준 곳 */
 type TrackGenre = { name: string; count: number | null; source: "file-tags" | "musicbrainz" | "itunes" | "vocadb" };
 
-/** 조회 하나의 결과. busy: 바빠서 거절됐다(잠시 뒤 다시), failed: 연결, 서버 오류, 읽을 수 없는 응답 */
+/** 조회 하나의 결과. busy: 요청 제한이나 과부하로 거절됐다(잠시 뒤 다시), failed: 연결, 서버 오류, 읽을 수 없는 응답 */
 type Fetched<T> = { kind: "found"; value: T } | { kind: "none" } | { kind: "busy"; retryAfterMs: number | null } | { kind: "failed"; reason: string };
 
 export type { TrackGenre, MbAlias, GenreVote, MbCredit, MbRecording, MbArtist, ItunesSong, VocaSong, AcoustidResult, Fetched };

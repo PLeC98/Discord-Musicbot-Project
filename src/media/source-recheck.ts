@@ -1,5 +1,5 @@
 // 캐시해 둔 음원의 원본이 지금 어떤가: 같은가, 바뀌었는가, 비교할 수 없는가, 사라졌는가, 모르는가. 캐시의 다시 확인이 부른다.
-// 원본에 한 번 묻고, 다운로드할 때 적어 둔 버전(media/audio-version)과 비교한다. 무엇을 할지(알리기, 다시 받기)는 호출부가 정한다.
+// 원본을 한 번 조회하고, 다운로드할 때 적어 둔 버전(media/audio-version)과 비교한다. 무엇을 할지(알리기, 다시 다운로드)는 호출부가 정한다.
 //
 //   유튜브        영상 정보 한 번(yt-dlp). 적어 둔 lmt가 지금 포맷 어디에도 없으면 바뀜. 오디오 포맷의 길이가 캐시와 다른지도 적는다(자르기면 다르고, 오디오만 바꾸면 같다)
 //   사운드클라우드 재생 주소 한 번(yt-dlp). 음원 파일 id가 다르면 바뀜. 미리듣기만 남았으면 사라짐(sc-preview-only)
@@ -23,13 +23,13 @@ type Stored = { version: string | null; durationSec: number | null };
 /**
  * same: 같은 원본(version은 적어 둔 버전과 같은 값).
  * changed: 바뀜(version은 원본의 지금 버전). durationChanged: 유튜브에서 오디오 길이가 캐시와 다른가(모르면 null).
- * uncompared: 원본은 응답했지만 비교할 버전이 없다(적어 둔 버전이 없는 캐시, 버전을 주지 않는 서버. 다시 물어도 같다, 이유).
+ * uncompared: 원본은 응답했지만 비교할 버전이 없다(적어 둔 버전이 없는 캐시, 버전을 주지 않는 서버. 다시 조회해도 같다). reason: 그 이유.
  * gone: 원본에서 틀 수 없다(code: 문제 코드). unknown: 이번에는 모른다(일시 오류 등, reason: 원인).
  * unknown의 code: 반복 실패의 원인으로 쓰는 값(HTTP 상태나 오류 종류). reason은 원문이다
  */
 type Recheck = { kind: "same"; version: string } | { kind: "changed"; version: string; durationChanged: boolean | null } | { kind: "uncompared"; reason: string | LogText } | { kind: "gone"; code: string } | { kind: "unknown"; reason: string | LogText; code?: string };
 
-/** 원본에 묻는 길. 테스트가 가짜를 넘긴다 */
+/** 원본 조회 방법. 테스트가 가짜를 넘긴다 */
 type Deps = {
   youtubeFormats(url: string): Promise<readonly unknown[]>;
   soundcloudStream(url: string): Promise<{ url: string }>;
@@ -52,7 +52,7 @@ const DEPS: Deps = {
   directHead,
 };
 
-/** 원본이 지금 어떤가. 음원 주소의 출처로 묻는 길을 정한다 */
+/** 원본이 지금 어떤가. 음원 주소의 출처로 조회 방법을 정한다 */
 async function recheck(audioUrl: string, stored: Stored, deps: Deps = DEPS): Promise<Recheck> {
   const kind = inputKind(audioUrl);
   try {
@@ -98,7 +98,7 @@ function compared(now: string | null, stored: Stored, same: (a: string, b: strin
 function failed(error: unknown, kind: string): Recheck {
   const code = deadSourceCode(error);
   if (code && code !== "live") return { kind: "gone", code };
-  // 직접 링크는 묻는 길이 가드된 요청이라 상태로 구분한다(404, 410은 사라짐, 그 밖은 일시 오류, 막힘, 만료된 주소일 수 있다)
+  // 직접 링크는 조회 방법이 가드된 요청이라 상태로 구분한다(404, 410은 사라짐, 그 밖은 일시 오류, 막힘, 만료된 주소일 수 있다)
   const status = (error as { status?: unknown } | null)?.status;
   if (kind === "direct" && (status === 404 || status === 410)) return { kind: "gone", code: "direct-unavailable" };
   return { kind: "unknown", reason: messageOf(error), code: typeof status === "number" ? `HTTP ${status}` : errorKind(error) };

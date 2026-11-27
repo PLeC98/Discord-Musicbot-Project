@@ -1,7 +1,7 @@
 // 봇 운영자 공지(서버 관리의 공지 보내기, 다시 시작 공지)의 디스코드 임베드 문구. 모양(아이콘, 색)은 공유 타입의 ANNOUNCE_STYLE.
 // 대시보드의 미리보기도 이 문구를 부른다(봇이 보낼 때와 같게)
 
-/** 공지 종류(maintenance, update, alert, info)마다 임베드 제목 */
+/** 공지 종류마다 임베드 제목 */
 const titles = { maintenance: "봇 점검 안내", update: "봇 업데이트 안내", alert: "긴급 공지", info: "공지사항" };
 /** 임베드 바닥글(보낸 사람) */
 const footer = "봇 운영자";

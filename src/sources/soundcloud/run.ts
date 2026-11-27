@@ -16,9 +16,9 @@ const log = logger.child({ category: "track" });
 
 /**
  * 요청하는 포맷(yt-dlp의 soundcloud:formats). 뒤의 수는 곡 하나의 API 요청 수.
- *   play         재생, 캐시 다운로드, 세트 읽기. AAC 160k가 SoundCloud가 권하는 것이다(mp3, opus는 공식 API에서 없앤다고 발표했다). 요청 3
- *   progressive  HLS를 못 여는 ffmpeg. 파일 하나로 다운로드하는 mp3. 요청 2
- *   lookup       곡 링크 찾기. 미리듣기는 mp3 조각만 있어 aac만 요청하면 "포맷 없음"이 된다. mp3까지 요청해야 미리듣기(_preview)와 다른 실패를 구분한다. AAC가 없는 곡도 이것으로 튼다. 요청 4
+ *   play         재생, 캐시 다운로드, 세트 읽기. AAC 160k(SoundCloud가 권하는 포맷). 요청 3
+ *   progressive  HLS를 못 여는 ffmpeg용 mp3 파일. 요청 2
+ *   lookup       곡 링크 찾기. 미리듣기는 mp3 조각만 있어 mp3까지 요청해야 미리듣기(_preview)와 다른 실패를 구분한다. AAC가 없는 곡도 이것으로 튼다. 요청 4
  */
 const FORMATS = { play: "hls_aac", progressive: "http_mp3", lookup: "hls_aac,http_mp3" } as const;
 type Formats = keyof typeof FORMATS;
@@ -61,7 +61,7 @@ function partialPlaylist(error: unknown): unknown {
   }
 }
 
-// 세트 읽기는 한 번에 하나씩(곡마다 요청이 들어 10곡이면 요청 30). 여러 서버가 동시에 추가해도 겹치지 않게. 곡 하나(재생, 캐시 다운로드)는 막지 않는다
+// 세트 읽기는 곡마다 요청이 필요해 여러 서버가 동시에 추가해도 한 번에 하나씩 한다. 곡 하나(재생, 캐시 다운로드)는 막지 않는다
 let setReads: Promise<unknown> = Promise.resolve();
 function oneAtATime<T>(job: () => Promise<T>): Promise<T> {
   const turn = setReads.then(job, job);

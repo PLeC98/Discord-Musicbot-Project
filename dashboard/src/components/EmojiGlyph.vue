@@ -1,13 +1,13 @@
 <!--
-  이모지 하나를 size × size 정사각형 칸에 그린다(선택기 칸, 장르 이모지, 이모지 버튼).
+  이모지 하나를 size × size 정사각형 칸에 그린다.
 
-  유니코드 이모지는 글자로 그리고 모양은 맨 앞의 Musicbot Twemoji 글꼴이 정한다(twemoji.css, iOS는 기기 이모지). 부모가 고정폭 글꼴이어도
+  유니코드 이모지는 글자로 그리고 모양은 맨 앞의 Musicbot Twemoji 글꼴이 정한다(iOS는 기기 이모지). 부모가 고정폭 글꼴이어도
   Twemoji로 그리게 font-sans를 직접 건다. 칸 크기를 정해 두어 글꼴이 오기 전(font-display: block)에도 자리가 같다.
 
   키캡(1️⃣ #️⃣ *️⃣)만 SVG 그림이다. 글꼴이 숫자, #, * 를 들고 있으면 본문의 숫자까지 이모지 글꼴 것으로 바뀌어 글꼴에 넣지 않는다.
-  iOS는 키캡도 기기 이모지라 그림 대신 글자를 보인다(-webkit-touch-callout은 iOS의 WebKit에만 있다, twemoji.css와 같은 판정).
+  iOS는 키캡도 기기 이모지라 그림 대신 글자를 보인다(twemoji.css와 같은 판정).
 
-  앱 이모지 토큰(<:이름:id>)이면 봇이 내주는 그 이미지(움직이는 것은 움직인다). 앱에 없는 토큰(지운 이모지)은 경고 아이콘.
+  앱 이모지 토큰(<:이름:id>)이면 봇이 내주는 그 이미지를, 앱에 없는 토큰(지운 이모지)은 경고 아이콘을 그린다.
 -->
 <template>
   <span class="inline-flex shrink-0 items-center justify-center font-sans leading-none select-none" :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${size}px` }">

@@ -356,7 +356,7 @@ test("대기열 넘기기: 그 메시지를 그때의 대기열로 다시 그린
     ["queue:edit:2", false],
   ]);
 
-  // 그사이 곡이 줄어 페이지가 없어졌으면 끝 페이지로. 한 페이지면 편집 버튼만
+  // 그사이 곡이 줄어 페이지가 없어졌으면 끝 페이지로 간다. 한 페이지면 편집 버튼만 남는다
   w.player.queue = w.player.queue.slice(0, 3);
   await interactionCreate.execute(w.bot, turn("queue:page:2").it);
   assert.ok(textsOf(edits[1]).join("\n").includes("-# 총 3곡"));

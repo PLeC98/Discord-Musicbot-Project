@@ -1,4 +1,4 @@
-// 로그 문구: 서버 설정(guild 분류). 서버별 설정 읽기, 저장, 알림
+// 로그 문구: 서버 설정(guild 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 

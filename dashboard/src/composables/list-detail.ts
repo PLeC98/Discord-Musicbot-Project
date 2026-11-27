@@ -25,7 +25,7 @@ export function reportSinglePane(param: string, single: () => boolean) {
 
 type Row = { key: number; name: string };
 
-/** 2열 판단, 목록 카드 높이, 열 나누기만(선택은 호출부가 정할 때) */
+/** 2열 판단, 목록 카드 높이, 열 나누기만 한다(선택은 호출부가 정할 때 쓴다) */
 export function useListDetailLayout(paneEl: Ref<HTMLElement | null>) {
   const { width: paneWidth } = useElementSize(paneEl);
   // 목록 20rem + 편집이 입력란을 두 줄로 놓을 만큼
@@ -80,9 +80,8 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
     }
     return rows.value.findIndex((r) => r.name.trim() === q);
   }
-  // 선택한 항목은 화면 안에서 key로 붙잡는다. 주소는 여기서 따라 쓴다(이름을 고치는 동안 옛 이름으로 다시 찾으면 다른 항목으로 튄다).
-  // 주소가 바뀌면(뒤로가기, 새로고침) 주소에서 다시 찾는다. 행을 새로 받았을 때(저장, 되돌리기)는 그 key가 남아 있으면 그대로 둔다
-  // (행이 key를 물려받는다, utils/row-keys. 이름을 고쳤다 되돌리면 주소의 이름으로는 찾지 못한다. 주소는 아래 이름 따라 고치기가 맞춘다)
+  // 선택한 항목은 key로 붙잡고 주소는 그에 맞춰 갱신한다(이름을 고치는 동안 옛 이름으로 다시 찾으면 다른 항목으로 튄다).
+  // 주소가 바뀌면(뒤로 가기, 새로고침) 주소에서 다시 찾고, 행을 새로 받았을 때(저장, 되돌리기)는 그 key가 남아 있으면 그대로 둔다
   const selectedKey = ref<number | null>(null);
   const findFromQuery = () => {
     const i = indexOfQuery();
@@ -128,7 +127,7 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
   watch(
     () => (keyIndex.value >= 0 ? tokenOf(keyIndex.value) : null),
     (token) => {
-      // 주소에 표식이 이미 있을 때만(선택하는 순간에는 select가 쌓는 기록을 덮어쓰지 않게)
+      // 주소에 표식이 이미 있을 때만 고친다(선택하는 순간에 select가 쌓는 기록을 덮어쓰지 않게)
       const now = route.query[param];
       if (token && now && now !== GLOBAL_TOKEN && now !== token) void replaceKeepingUp(router, { query: { ...route.query, [param]: token } });
     },

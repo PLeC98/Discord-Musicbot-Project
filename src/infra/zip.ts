@@ -1,4 +1,4 @@
-// ZIP 읽기, 쓰기(설정 내보내기, 불러오기, 전체 백업, 로그인 배경 백업, yt-dlp 풀기). Node의 zlib만 쓴다(deflate, crc32). 이 봇이 만든 파일과 흔한 압축 프로그램이 만든 파일을 읽는다.
+// ZIP 읽기, 쓰기. Node의 zlib만 쓴다(deflate, crc32). 이 봇이 만든 파일과 흔한 압축 프로그램이 만든 파일을 읽는다.
 // 쓰기는 스트림으로(writeZip, 파일, 응답) 쓴다: 바이트로 준 항목은 줄어들면 deflate, 파일로 준 항목은 그대로 담는다(영상 세그먼트, 이미지는 이미 압축됐다).
 // 4GB를 넘는 항목, 위치, 중앙 디렉터리, 65535 개를 넘는 항목은 ZIP64로 적는다.
 // 읽기는 읽을 곳(메모리, 파일)만 다르고 중앙 디렉터리 읽기, 항목 풀기는 같다. 읽을 때는 항목 수, 풀린 크기에 상한을 두고,
@@ -165,7 +165,7 @@ function endOf(count: number, directoryAt: number, directoryLength: number, forc
   return Buffer.concat([...parts, end]);
 }
 
-/** 스트림으로 묶는다(설정 내보내기, 로그인 배경, 전체 백업). 파일로 준 항목은 그대로 스트림으로 담는다. 쓴 바이트 수. zip64는 작아도 ZIP64 형식으로 적는다(테스트, 호환 확인) */
+/** 스트림으로 묶는다. 파일로 준 항목은 그대로 스트림으로 담는다. 쓴 바이트 수를 돌려준다. zip64는 작아도 ZIP64 형식으로 적는다(테스트, 호환 확인) */
 async function writeZip(inputs: ZipInput[], sink: Sink, { at = new Date(), zip64 = false }: { at?: Date; zip64?: boolean } = {}): Promise<number> {
   const when = dosTime(at);
   const centrals: Buffer[] = [];

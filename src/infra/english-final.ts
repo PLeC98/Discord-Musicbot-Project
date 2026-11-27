@@ -37,8 +37,8 @@ type EnglishFinals = { source: string; final: string; rieul: string; none: strin
 
 /**
  * 발음 사전(소문자 단어 → ARPAbet)에서 표를 만든다. 조사 헬퍼가 사전에서 찾는 말은 영문자로만 된 단어다.
- * 넣는 것: 철자 추정과 답이 다른 단어, 그리고 다섯 글자 이하에 모음이 있는 단어 가운데 글자 이름으로 읽은 끝과 답이 다른 것
- * (사전에 있는 대문자 약어는 단어로 읽는다. 표에 없으면 글자 이름과 답이 같다)
+ * 넣는 것: 철자 추정과 사전 발음이 다른 단어, 그리고 다섯 글자 이하에 모음이 있는 단어 가운데 글자 이름으로 읽은 끝소리와 사전 발음이 다른 것
+ * (사전에 있는 대문자 약어는 단어로 읽는다. 표에 없으면 글자 이름과 사전 발음이 같다)
  */
 function tableOf(dictionary: Record<string, string>, source: string): EnglishFinals {
   const words: Record<"final" | "rieul" | "none", string[]> = { final: [], rieul: [], none: [] };

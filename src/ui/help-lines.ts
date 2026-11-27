@@ -16,7 +16,7 @@ type Defined = { name: string; description?: string };
 
 const SECTIONS: readonly HelpSection[] = ["play", "queue", "mode", "explore", "channel", "info"];
 
-/** 보는 사람이 그 권한 등급의 명령을 쓸 수 있나(usecases/help-access). 못 쓰면 줄 끝에 자물쇠 */
+/** 보는 사람이 그 권한 등급의 명령을 쓸 수 있나. 못 쓰면 줄 끝에 자물쇠 */
 type Open = (tier: HelpTier) => boolean;
 const ALL_OPEN: Open = () => true;
 
@@ -26,7 +26,7 @@ function lineOf(T: BotText, defined: Defined, tier: HelpTier, guildId: string | 
   return `${commandMention(defined.name, guildId)}: ${defined.description ?? ""}${marks ? ` ${marks}` : ""}`;
 }
 
-/** 도움말에 싣는 명령을 섹션 순서로(섹션 안은 실행 목록의 순서). help가 null인 명령은 뺀다 */
+/** 도움말에 싣는 명령을 섹션 순서로 늘어놓는다(섹션 안은 실행 목록의 순서). help가 null인 명령은 뺀다 */
 function inHelpOrder<T extends { help: HelpEntry | null }>(commands: T[]) {
   return SECTIONS.flatMap((section) => commands.filter((one): one is T & { help: HelpEntry } => one.help?.section === section));
 }

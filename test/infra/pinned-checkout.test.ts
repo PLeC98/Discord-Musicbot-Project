@@ -1,5 +1,4 @@
-// src/infra/pinned-checkout.ts: 실제 git으로 임시 폴더의 원본 저장소와 클론을 만들어, 태그에 고정한 커밋으로 깨끗하게 체크아웃하는지,
-// 원본의 태그가 옮겨졌거나 받지 못하면 멈추는지 본다
+// src/infra/pinned-checkout.ts: 태그에 고정한 커밋으로 깨끗하게 체크아웃하고, 태그가 옮겨졌거나 받지 못하면 멈추는지 실제 git으로 본다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

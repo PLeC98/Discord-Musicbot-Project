@@ -21,7 +21,7 @@ function fakeWith<T>() {
 // 쉬는 재생 단계. 읽기만 한다(진짜 PlaybackState를 불러오면 로거, 설정이 테스트 준비보다 먼저 열린다)
 const idleLifecycle = () => ({ phase: "idle", ending: false, starting: false, parked: false, disposed: false });
 
-/** 진짜 플레이어에 있는 키만 받는 모양. 플레이어에서 사라진 이름을 가짜에 남기면 그 키가 never가 되어 타입 검사가 걸린다 */
+/** 진짜 플레이어에 있는 키만 받는 타입. 플레이어에서 사라진 이름을 가짜에 남기면 그 키가 never가 되어 타입 검사에 걸린다 */
 type PlayerKeys<X> = { [K in keyof X]: K extends keyof Player ? unknown : never };
 
 /**

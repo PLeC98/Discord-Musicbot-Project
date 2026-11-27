@@ -15,7 +15,7 @@ const guessZoom = (url: string | null | undefined) => (url && /ytimg\.com\/vi(_w
 
 // 그림 읽기, 띠 재기, 색 추출을 따로 기억한다. 색 추출(양자화)은 무거워 정말 필요한 그림만 한다.
 // 기억에는 상한을 둔다(오래 켜 두면 곡이 수백 곡 넘어간다). 최근에 쓴 것부터 남기고 오래된 것을 놓는다.
-// 원본 그림은 디코딩된 채로 들고 있어 무겁다(480×360이면 0.7MB, 큰 그림이면 몇 MB): 색 추출, 배경을 만든 뒤에는 거의 다시 쓰지 않으므로 몇 장만
+// 원본 그림은 디코딩된 채로 들고 있어 무겁고 색 추출, 배경을 만든 뒤에는 거의 다시 쓰지 않아 몇 장만 남긴다
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 /** 띠를 뺀 내용의 폭, 높이 비율(0 ~ 1) */
 type Content = { w: number; h: number };
@@ -27,7 +27,7 @@ const KEEP = { images: 8, small: 64, backdrops: 24 };
 function remember<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<T>, keep: number, drop?: (gone: Promise<T>) => void): Promise<T> {
   let found = map.get(key);
   if (found) {
-    // 최근에 쓴 것을 뒤로(Map은 삽입 순서를 지킨다)
+    // 최근에 쓴 것을 뒤로 옮긴다(Map은 삽입 순서를 지킨다)
     map.delete(key);
     map.set(key, found);
     return found;
@@ -123,8 +123,8 @@ const seedOf = (url: string) =>
     KEEP.small,
   );
 
-// 배경화면용으로 미리 흐린 그림. 큰 레이어를 CSS로 흐리면 두 레이어가 엇갈려 번지는 동안 매 프레임 두 레이어를 다시 흐린다(무겁다).
-// 한 번 만들어 두면 겹침은 다 된 그림 두 장을 섞기만 한다. 정한 폭으로 줄인 뒤 흐린다: 블러는 그 폭 대비 비율이라 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
+// 배경화면용으로 미리 흐린 그림. 큰 레이어를 CSS로 흐리면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 흐려 무겁다.
+// 정한 폭으로 줄인 뒤 흐려, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
 // 밝기는 모드에 맞는 띠로 옮긴다(OKLab L, 색조는 그대로): 하얀 그림이 어두운 모드에서 글자와 부딪히거나, 까만 그림이 밝은 모드에서 그러지 않게.
 // 그림의 쓰임마다 값이 다르다(BACKDROP_LOOKS)
 type Band = { lo: number; hi: number; chroma: number };
@@ -151,8 +151,8 @@ const BACKDROP_LOOKS = {
   // 지금 곡의 앨범아트(배경은 들러리). 아주 작게(64px 폭) 만들어 브라우저가 늘리며 부드럽게 번지게 하고, 블러는 살짝(1px) 준다
   // (크게 만들면 늘렸을 때 압축 자국이 네모나게 보인다)
   song: { width: 64, upTo: false, blur: 1 / 64, saturate: 1.6, band: 1, range: BAND, quality: 0.92, crop: true },
-  // 로그인 화면의 봇 프로필 이미지(배경이 시계, 버튼과 함께 주인공). 받은 그대로의 해상도로 그림을 살리고(768px 폭 상한: 1000px 폭대부터 만드는 시간이 확 는다),
-  // 블러는 옅게, 채도는 그대로. 압축은 거의 하지 않는다(1.00은 크기가 네 배쯤 뛴다)
+  // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 그림을 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
+  // 블러는 옅게, 채도는 그대로 두고 압축은 거의 하지 않는다
   avatar: { width: 768, upTo: true, blur: 0.005, saturate: 1, band: 0.5, range: { dark: { lo: 0.2, hi: 0.45, chroma: NO_CAP }, light: { lo: 0.8, hi: 0.95, chroma: NO_CAP } }, quality: 0.99, crop: false },
 } satisfies Record<string, BakeLook>;
 type BackdropKind = keyof typeof BACKDROP_LOOKS;

@@ -74,7 +74,7 @@ export const useUserStore = defineStore("user", {
   },
 });
 
-/** 스트림 주소에 이 탭의 사용자 ID를 붙인다(EventSource는 커스텀 헤더를 보낼 수 없다. 서버 세션의 사용자와 다르면 409를 반환한다) */
+/** 스트림 주소에 이 탭의 사용자 ID를 붙인다(EventSource는 커스텀 헤더를 보낼 수 없다) */
 export function withUid(url: string): string {
   const id = useUserStore().data?.id;
   return id ? `${url}${url.includes("?") ? "&" : "?"}uid=${encodeURIComponent(id)}` : url;

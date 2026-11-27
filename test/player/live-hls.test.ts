@@ -1,8 +1,5 @@
 // src/media/ffmpeg/args.ts, src/sources/youtube, src/player/player.ts: 라이브(HLS) 재생 경로의 불변식.
-//
-// HLS는 "다운로드한 바이트"가 아니라 "가져올 주소"를 줘야 열리는 형식이라, 이 분기만 ffmpeg에
-// URL을 넘긴다. 나머지 스트리밍이 그 길로 새면 httpHeaders가 빠지고 폴백을 건너뛴다.
-// 라이브에는 길이가 없어서 길이를 전제하는 곳(탐색, 반복)도 따로 다룬다.
+// HLS만 ffmpeg에 주소를 넘긴다(다른 스트림이 이 길로 새면 httpHeaders와 폴백이 빠진다). 라이브는 길이가 없어 탐색, 반복도 따로 다룬다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

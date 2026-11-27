@@ -9,7 +9,7 @@ import { computed } from "vue";
 
 // 공용 버튼(M3 Expressive). 알약 모양이고 누르는 동안 모서리가 줄어든다(모양 바뀜).
 // 모서리는 높이의 절반을 rem으로 적는다. 그보다 큰 단계는 브라우저가 절반으로 줄여 그려 누르는 순간의 변화가 늦게 보인다.
-// primary = 채움, secondary = 색조(tonal), warning = 셋째 색(값을 치르는 일), danger = 오류 색, ghost = 테두리, text = 글자 버튼(바탕 없이 강조색 글).
+// warning은 셋째 색(대가가 따르는 일), text는 바탕 없이 강조색 글자만 있는 버튼이다.
 // href를 주면 <a>, 아니면 <button>으로 렌더된다
 type Variant = "primary" | "secondary" | "warning" | "danger" | "ghost" | "text";
 type Size = "sm" | "md" | "lg";
@@ -27,7 +27,7 @@ const sizes: Record<Size, string> = {
 const pads: Record<Size, string> = { sm: "px-3", md: "px-4", lg: "px-6" };
 const textPads: Record<Size, string> = { sm: "px-3", md: "px-3", lg: "px-4" };
 
-// 비활성: 채운 것은 바탕 on-surface 10%, 테두리는 on-surface 12%, 글자 버튼은 바탕 없이 글자만 흐리게(M3)
+// 비활성: 채운 것은 바탕 on-surface 10%, 테두리는 on-surface 12%, 글자 버튼은 바탕 없이 글자만 흐리게 한다(M3)
 const FILLED_OFF = "disabled:bg-on-surface/10";
 const variants: Record<Variant, string> = {
   primary: `bg-primary text-on-primary ${FILLED_OFF}`,

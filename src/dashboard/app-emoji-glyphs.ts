@@ -1,6 +1,5 @@
-// 대시보드가 쓰는 앱 이모지: 목록(문자를 붙여서), 이미지, 입력란용 그림 글꼴(app-emoji-font).
-// 이미지는 database/dashboard/app-emojis/<id>.<png|gif> 에 캐시한다. 지금 앱 목록(store/app-emoji-book)에 있는 id만 CDN에서 한 번 다운로드한다
-// (아무 이모지 id로 봇이 받아 저장하게 하지 않으려고). 이모지의 이미지는 디스코드에서 바뀌지 않아 id 하나에 한 번이면 된다. 캐시라 백업하지 않는다.
+// 대시보드가 쓰는 앱 이모지: 목록(입력란 문자를 붙여서), 이미지, 입력란용 그림 글꼴.
+// 이미지는 database/dashboard/app-emojis/<id>.<png|gif>에 캐시한다. 아무 id로나 받아 저장하지 않게 지금 앱 목록에 있는 id만 CDN에서 한 번 받는다(디스코드에서 이미지가 바뀌지 않는다). 캐시라 백업하지 않는다.
 // 글꼴은 목록이 바뀌면 다시 만들어 메모리에 둔다(이모지마다 64px PNG, 움직이는 것은 첫 프레임)
 
 import fs from "node:fs";
@@ -23,7 +22,7 @@ const log = logger.child({ category: "dashboard" });
 let dir = path.join(PROJECT.dashboardData, "app-emojis");
 const cdn = httpFor("discord");
 const CDN_TIMEOUT_MS = 15_000;
-/** 글꼴에 담는 그림의 한 변(px). 입력란 글자 크기(14 ~ 18px)의 3배쯤 */
+/** 글꼴에 담는 이미지의 한 변(px). 입력란 글자 크기(14 ~ 18px)의 3배쯤 */
 const GLYPH_SIZE = 64;
 const FAMILY = "Musicbot App Emoji";
 
@@ -68,7 +67,7 @@ function pruneImages() {
   }
 }
 
-/** 목록: 앱 이모지마다 입력란 문자를 붙인다. 아이콘은 이름으로(운영자 색이 바뀌어 id가 바뀌어도 같은 문자), 그 밖은 id로 */
+/** 목록: 앱 이모지마다 입력란 문자를 붙인다. 아이콘은 이름으로(운영자 색이 바뀌어 id가 바뀌어도 같은 문자), 그 밖은 id로 정한다 */
 function emojiItems(): AppEmojiItem[] {
   const icons = new Set(iconEntries().map((entry) => entry.name));
   const keyOf = (emoji: { id: string; name: string }) => (icons.has(emoji.name) ? `icon:${emoji.name}` : `id:${emoji.id}`);

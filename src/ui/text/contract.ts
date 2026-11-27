@@ -9,9 +9,7 @@ import type * as koShared from "../../../locales/ko/bot/shared.ts";
 /** 넓히지 않는 값. 언어별로 바뀌면 안 되는 유니온을 여기에 더한다(빠뜨리면 그 값이 string으로 넓어진다) */
 type Semantic = IconKey | Topic | Notice["severity"] | Code;
 
-/**
- * 언어 모듈이 맞출 모양. 함수는 반환 타입을 넓혀도 원래와 같으면 원형을 유지한다(일괄로 다시 쓰면 제네릭이 굳어 errors.notice의 코드별 값 검사가 사라진다)
- */
+/** 언어 모듈이 맞출 형식. 함수는 반환 타입을 넓혀도 원래와 같으면 원형을 유지한다(일괄로 다시 쓰면 제네릭이 굳어 errors.notice의 코드별 값 검사가 사라진다) */
 type TextShape<T> = T extends Semantic ? T : T extends string ? string : T extends (...args: infer A) => infer R ? ([TextShape<R>] extends [R] ? T : (...args: A) => TextShape<R>) : T extends object ? { [K in keyof T]: TextShape<T[K]> } : T;
 
 /** 화면과 그리기 워커도 쓰는 봇 문구(locales/<언어>/bot/shared)의 모양 */

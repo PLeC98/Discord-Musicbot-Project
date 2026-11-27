@@ -1,9 +1,5 @@
-// src/player/player.ts, src/player/start-playback.ts: Player.play()의 지금 동작을 고정한다.
-//
-// 옳고 그름을 따지는 테스트가 아니다. 고칠 때 무엇이 바뀌었는지
-// 드러나게 하려는 것이다. 여기 적힌 동작이 이상해 보여도 고치지 말고, 고칠 때는 이 테스트를 같이 고친다.
-//
-// 분기마다 셋을 본다. 어떤 ffmpeg를 무엇으로 실행했나, 오디오 캐시에 무엇을 적었나, 끝난 뒤 플레이어 상태.
+// src/player/player.ts, src/player/start-playback.ts: Player.play()의 지금 동작을 분기마다 고정한다(실행한 ffmpeg와 입력, 오디오 캐시에 쓴 것, 끝난 뒤 상태).
+// 옳고 그름이 아니라 바뀐 것을 드러내는 테스트라, 동작을 고칠 때 이 테스트도 같이 고친다
 
 import * as h from "../helpers/player-harness.ts";
 import sink from "../../src/infra/log/sink.ts";
@@ -41,7 +37,7 @@ const argsOf = (child: FakeChild) => child.args.join(" ");
 // SponsorBlock 응답. 구간만 테스트가 정한다
 const segments = (skipSegments: SkipSegment[]): Segments => ({ skipSegments, highlightAt: null, source: "live" });
 
-// 캐시 전환을 물으면 그 재생의 곡을 적고 전환을 예약했다고 반환하는 플레이어
+// 캐시 전환을 요청하면 그 재생의 곡을 적고 전환을 예약했다고 반환하는 플레이어
 class SwitchAsked extends h.Player {
   asked: QueuedTrack[] = [];
   override _planCacheSwitch(_splicer: unknown, pb: { track: QueuedTrack }) {
@@ -342,7 +338,7 @@ test("위치 이동: 색인 요청의 주소가 거절되면(4xx) 처음부터 �
   behavior.stream = () => ({ url: LONG, duration: 6000, availableAt: Date.now() / 1000 + 0.2 });
   let asks = 0;
   behavior.seekStart = () => (++asks === 1 ? { ok: false, why: "헤더 요청이 HTTP 403", refused: 403 } : found());
-  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게
+  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게 한다
   const from = sink.buffer.length;
   try {
     const r = await playOnce(p, 4_500_000);
@@ -406,7 +402,7 @@ test("앞 광고로 막힌 스트림(403)은 광고가 끝나는 시각까지 �
     opens++;
     if (opens === 1) throw Object.assign(new Error("Range 요청 실패: HTTP 403"), { status: 403 });
   };
-  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게
+  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게 한다
   const started = Date.now();
 
   const r = await playOnce(p);
@@ -429,7 +425,7 @@ test("다시 쓴 주소가 열리지 않으면 새로 받아 한 번 더 연다.
   behavior.chunked = (opts) => {
     if (opts.url.endsWith("n=old")) throw Object.assign(new Error("Range 요청 실패: HTTP 403"), { status: 403 });
   };
-  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게
+  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게 한다
   const from = sink.buffer.length;
 
   const r = await playOnce(p);
@@ -508,7 +504,7 @@ test("앞 광고로 막힌 스트림은 길이를 모르는 주소(단일 GET)�
   behavior.stream = () => ({ url: "https://media.test/ad", duration: 100, availableAt: Date.now() / 1000 + 0.1 });
   let gets = 0;
   behavior.fetch = () => (++gets === 1 ? { ok: false, status: 403, body: null } : { ok: true, status: 200, body: new PassThrough() });
-  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게
+  behavior.download = () => Promise.reject(new Error("받기 실패")); // 캐시로 넘어가 가려지지 않게 한다
 
   const r = await playOnce(p);
 

@@ -136,7 +136,7 @@ test("디스코드 한도(256KiB)를 넘으면 거절한다", async () => {
 
 test("프레임이 너무 많으면 만들기 전에 거절한다", async () => {
   const count = MAX_FRAMES + 1;
-  // 비슷한 프레임은 GIF 인코더가 합치므로 프레임마다 흰 점 하나를 다른 자리에(검은 20×20)
+  // 비슷한 프레임은 GIF 인코더가 합치므로 프레임마다 흰 점 하나를 다른 자리에 찍는다(검은 20×20)
   const side = 20;
   const frames = Buffer.alloc(side * side * 4 * count);
   for (let i = 0; i < count; i++) {

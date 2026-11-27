@@ -30,7 +30,7 @@ const log = logger.child({ category: "proc" });
 
 // spawn 된 프로세스(ChildProcess)나 pid를 가진 래퍼. 살아 있는지 보는 필드와 실행한 실행 파일
 type Tracked = { pid?: number; exitCode?: number | null; signalCode?: string | null; spawnfile?: string };
-/** guildId, job: 실행한 문맥의 서버와 작업(infra/guild-context). 봇 상태 탭이 "어느 서버의 무슨 작업"으로 보인다 */
+/** guildId, job: 실행한 문맥의 서버와 작업(infra/guild-context) */
 type Entry = { pid: number; label: string; group: boolean; child: Tracked; startedAt: number; startKey: string | null; guildId: string | null; job: Job | null };
 /**
  * 기록 파일의 모양. owner: 적은 봇 프로세스, children: 그때 살아 있던 자식.
@@ -56,7 +56,7 @@ const imageOf = (file: string | undefined) =>
 // 이 프로세스(봇). 기록 파일 이름에도 쓴다
 const SELF: Identity = { pid: process.pid, image: imageOf(process.execPath), startedAt: Math.round(Date.now() - process.uptime() * 1000), startKey: startKeyOf(process.pid) };
 
-// 지금 목록을 기록 파일에. 읽다 만 파일이 남지 않게 옆에 쓰고 옮긴다(정리는 *.json만 읽는다). 실패해도 등록, 정리는 그대로 간다
+// 지금 목록을 기록 파일에 쓴다. 읽다 만 파일이 남지 않게 옆에 쓰고 옮긴다(정리는 *.json만 읽는다). 실패해도 등록, 정리는 그대로 간다
 function save() {
   if (!recordFile) return;
   const record: Record = {

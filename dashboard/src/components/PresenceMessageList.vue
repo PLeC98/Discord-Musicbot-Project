@@ -5,7 +5,6 @@
   파일에서는 그런 항목이 `- 🎵 /play` 한 줄로 남는다.
 -->
 <template>
-  <!-- 행: 문구 입력란(오른쪽 안에 이모지, 디스코드 입력창처럼), 활동 종류, 삭제. 아래에 문구 추가 -->
   <div class="flex flex-col gap-2">
     <div v-for="(message, i) in list" :key="message.key" class="flex items-center gap-2">
       <EmojiTextInput v-model="message.text" class="flex-1" :placeholder="placeholder" :maxlength="MAX_TEXT" device-emoji />
@@ -44,7 +43,7 @@ function remove(i: number) {
 
 // "기본"은 파일에 type을 적지 않는다는 뜻이고, 결과는 "듣는 중"과 같다.
 // 그래도 둘을 따로 두는 것은 손으로 `type: Listening`이라 적어 둔 파일을 그대로 돌려놓기 위해서다.
-// 종류는 서버의 것(schema/status의 ACTIVITY_TYPES). 빠뜨리면 타입 검사가 잡는다
+// 종류는 서버의 ACTIVITY_TYPES를 따른다. 빠뜨리면 타입 검사가 잡는다
 const TYPE_LABEL: Record<ActivityType | "", string> = T.activityTypes;
 // "기본"(빈 값)은 드롭다운의 빈 항목(empty-label)이 맡는다
 const TYPES = Object.entries(TYPE_LABEL)

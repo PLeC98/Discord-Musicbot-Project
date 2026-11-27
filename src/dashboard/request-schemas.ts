@@ -1,6 +1,5 @@
 // 대시보드 요청의 모양. 경로가 직접 400을 내는 값만 여기서 본다. 오류 메시지에는 문장 대신 문제 코드(rules/problems)를 적는다.
-// 재생 조작의 값(볼륨, 반복 모드, 대기열 위치)은 규칙과 문장을 usecases/controls가 쥐고 있어 정수로만 바꿔 넘긴다(toInt).
-// 서버에 그 역할, 채널이 있나처럼 서버를 봐야 아는 것은 경로가 본다.
+// 재생 조작의 값(볼륨, 반복 모드, 대기열 위치)은 usecases/controls가, 서버에 그 역할, 채널이 있나처럼 서버를 봐야 아는 것은 경로가 본다.
 
 import { AGE_PLACES } from "../rules/age-place.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
@@ -15,7 +14,7 @@ import { UPLOAD_PURPOSES } from "./contract/uploads.ts";
 import { EDITABLE_KINDS } from "./contract/listening-db.ts";
 import { LOGIN_BG_BLUR_MAX, LOGIN_BG_COVER_MAX, LOGIN_BG_HISTORY_MAX, LOGIN_BG_ID, SEAM_KINDS, SEAM_SECONDS } from "./contract/login-background.ts";
 
-// 필드의 위치를 JSON Pointer로(빈 위치는 본문 전체)
+// 필드의 위치를 JSON Pointer로 적는다(빈 위치는 본문 전체)
 const pointerOf = (path: PropertyKey[]) => path.map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
 
 /** 검사 → { ok: true, value } | { ok: false, code: 첫 문제의 코드, errors: 필드별 문제 }. 코드를 적지 않은 검사에 걸리면 bad-request */
@@ -31,17 +30,17 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): { ok: true; valu
 // 대기열 ID(track-state가 찍는다). 화면은 받은 그대로 돌려보낸다
 const BAD_ENTRY = { error: "bad-request" satisfies Code };
 const Entry = z.number(BAD_ENTRY).int(BAD_ENTRY).positive(BAD_ENTRY);
-// 지금 곡이 이 줄일 때만(넘기기, 이전, 하이라이트). 없으면 확인하지 않는다
+// onTrack: 지금 곡이 이 항목일 때만 조작한다(넘기기, 이전, 하이라이트). 없으면 확인하지 않는다
 const OnTrackBody = z.object({ onTrack: Entry.optional() }, BAD_ENTRY);
 
-// 구간 이동 { position: 초, onTrack? }. "Infinity"(라이브 duration 0에서 클램프를 뚫는다)와 비숫자 문자열은 거부
+// 구간 이동 { position: 초, onTrack? }. "Infinity"(라이브 duration 0에서 클램프를 뚫는다)와 비숫자 문자열은 거부한다
 const BAD_POSITION = { error: "bad-time" satisfies Code };
 const SeekBody = z.object({ position: z.coerce.number(BAD_POSITION).min(0, BAD_POSITION), onTrack: Entry.optional() }, BAD_POSITION);
 
-// 대기열 ID로 옮기기 { entry, before }. before 곡 앞으로, null이면 맨 끝
+// 대기열 ID로 옮기기 { entry, before }. before 곡 앞으로 옮기고, null이면 맨 끝으로 옮긴다
 const MoveEntryBody = z.object({ entry: Entry, before: Entry.nullable() }, BAD_ENTRY);
 
-// 대기열 ID로 여러 곡 빼기 { entries }. 한 요청에 QUEUE_WINDOW_MAX 곡까지(화면은 그보다 많으면 나눠 보낸다)
+// 대기열 ID로 여러 곡 빼기 { entries }
 const RemoveEntriesBody = z.object({ entries: z.array(Entry, BAD_ENTRY).min(1, BAD_ENTRY).max(QUEUE_WINDOW_MAX, BAD_ENTRY) }, BAD_ENTRY);
 
 // 자동재생 { genre }. 장르 이름이면 켜고(바꾸고) null이면 끈다. 모르는 장르는 코어가 거절한다(unknown-genre)
@@ -56,7 +55,7 @@ const QueueWindowQuery = z.object({
   limit: z.coerce.number(BAD_LIMIT).int(BAD_LIMIT).positive(BAD_LIMIT).max(QUEUE_WINDOW_MAX, BAD_LIMIT),
 });
 
-// 곡 추가 { query, single }. 제어문자(CR/LF/NUL 등)는 공백으로. 로그 위조, 외부 도구 인자 오염을 막는다
+// 곡 추가 { query, single }. 제어 문자(CR/LF/NUL 등)는 공백으로 바꿔 로그 위조, 외부 도구 인자 오염을 막는다
 const QUERY_MAX_LEN = 500;
 const BAD_QUERY = { error: "bad-query" satisfies Code };
 const AddBody = z.object(
@@ -70,7 +69,7 @@ const AddBody = z.object(
       .unknown()
       .optional()
       .transform((v) => v === true),
-    // 대기열 맨 앞에(/playfirst). 참일 때만 켜진다
+    // 대기열 맨 앞에 넣는다(/playfirst)
     first: z
       .unknown()
       .optional()
@@ -79,7 +78,7 @@ const AddBody = z.object(
   BAD_QUERY,
 );
 
-// 곡 추가 칸의 검색 ?q=. 곡 추가와 같이 다듬고, 길이 상한은 /search와 같다(SEARCH_MAX_LEN, 화면도 같은 값을 본다)
+// 곡 추가 입력란의 검색 ?q=. 곡 추가와 같이 다듬고, 길이 상한은 /search와 같다
 const SearchQuery = z.object(
   {
     q: z
@@ -91,7 +90,7 @@ const SearchQuery = z.object(
   BAD_QUERY,
 );
 
-// 재생목록 더 넣기의 곡 수. 목록 상태(validState)는 디스코드 쪽과 같이 쓰는 usecases/playlist-more가 본다
+// 재생목록 더 넣기의 곡 수(목록 상태는 usecases/playlist-more가 본다)
 const MoreCount = z.number().int().min(1).max(MAX_COUNT);
 
 // ── 서버 설정 ──
@@ -171,7 +170,7 @@ const bgNumber = (min: number, max: number) => z.number(BAD_BACKGROUND).min(min,
 const BackgroundCrop = z.object({ x: bgNumber(0, 1), y: bgNumber(0, 1), w: bgNumber(0, 1).positive(BAD_BACKGROUND), h: bgNumber(0, 1).positive(BAD_BACKGROUND) }, BAD_BACKGROUND).refine((crop) => crop.x + crop.w <= 1 + 1e-6 && crop.y + crop.h <= 1 + 1e-6, BAD_BACKGROUND);
 // 쓸 구간(초). 1초 이상(영상 길이 안인지는 경로가 본다)
 const BackgroundRange = z.tuple([bgNumber(0, Number.MAX_SAFE_INTEGER), bgNumber(0, Number.MAX_SAFE_INTEGER)], BAD_BACKGROUND).refine(([from, to]) => to - from >= 1, BAD_BACKGROUND);
-// 편집 적용 { crop, range, thumbAt, rotate, flip }. 썸네일 장면은 구간 안. 회전, 반전이 없던 때의 편집(백업)은 그대로로
+// 편집 적용 { crop, range, thumbAt, rotate, flip }. 썸네일 장면은 구간 안이어야 한다. rotate, flip이 없는 편집(백업)은 회전, 반전 없음으로 읽는다
 const BackgroundEditBody = z.object({ crop: BackgroundCrop, range: BackgroundRange.nullable(), thumbAt: bgNumber(0, Number.MAX_SAFE_INTEGER).nullable(), rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)], BAD_BACKGROUND).default(0), flip: z.boolean(BAD_BACKGROUND).default(false) }, BAD_BACKGROUND).refine((edit) => edit.thumbAt === null || edit.range === null || (edit.thumbAt >= edit.range[0] && edit.thumbAt <= edit.range[1]), BAD_BACKGROUND);
 // 크기 추산 다시 세기 { crop, range }
 const BackgroundEstimateBody = z.object({ crop: BackgroundCrop, range: BackgroundRange.nullable() }, BAD_BACKGROUND);

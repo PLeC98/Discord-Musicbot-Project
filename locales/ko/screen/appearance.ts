@@ -44,7 +44,7 @@ const crop = {
   rotate: "시계 방향 90도 회전",
   flip: "좌우 반전",
   picked: (width: number, height: number) => `선택한 영역 ${width} × ${height}`,
-  /** 선택한 영역이 쓸 크기보다 작을 때만 */
+  /** 선택한 영역이 쓸 크기보다 작을 때만 보인다 */
   tooSmall: (target: number) => `${target}px보다 작아서 흐릿하게 보일 수 있어요`,
   use: "적용하기",
 };
@@ -69,7 +69,7 @@ const history = {
   desc: (max: number) => `최근 업로드한 파비콘 ${max}개를 불러와 사용할 수 있어요.`,
   /** 업로드한 때 */
   meta: (at: number) => `${formatDate(at, { month: "long", day: "numeric" })} ${formatClock(at)} 업로드`,
-  /** 크기 칸에 보이는 기록 개수 */
+  /** 크기 슬롯에 보이는 기록 개수 */
   count: (n: number) => `기록 ${n}개`,
   inUse: "사용 중",
   removeOne: "기록에서 삭제",

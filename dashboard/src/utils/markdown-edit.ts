@@ -22,7 +22,7 @@ export function wrap(text: string, start: number, end: number, left: string, rig
 // 줄 앞 기호 중 서로 바뀌는 것(제목, 작은 글씨는 하나만 붙는다)
 const HEADINGS = ["### ", "## ", "# ", "-# "];
 
-/** 선택한 줄(커서가 있는 줄)마다 앞에 prefix를 붙인다. 모든 줄에 이미 있으면 뗀다. numbered면 1. 2. 3. 으로 */
+/** 선택한 줄(커서가 있는 줄)마다 앞에 prefix를 붙인다. 모든 줄에 이미 있으면 뗀다. numbered면 1. 2. 3. 을 붙인다 */
 export function linePrefix(text: string, start: number, end: number, prefix: string, numbered = false): Edit {
   const from = text.lastIndexOf("\n", start - 1) + 1;
   const toNl = text.indexOf("\n", end > start && text[end - 1] === "\n" ? end - 1 : end);

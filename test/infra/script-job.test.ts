@@ -42,7 +42,7 @@ test("종료 코드 0이고 성공 판정이 맞으면 성공. 두 출력의 줄
 });
 
 test("작업이 끝나면(성공, 실패 모두) 자리가 빈 것을 알리고, 알림 안에서 다음 작업을 시작할 수 있다", async () => {
-  // 앞 테스트의 작업이 끝나며 보낸 알림을 먼저 흘려보낸다
+  // 앞 테스트의 작업이 끝나며 보낸 알림을 먼저 처리한다
   await new Promise((done) => setImmediate(done));
   const heard: boolean[] = [];
   let next: Promise<ScriptJobInfo> | null = null;

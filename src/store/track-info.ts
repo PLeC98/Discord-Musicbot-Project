@@ -89,10 +89,10 @@ function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, 
   })();
 }
 
-/** 이미 확인된 곡의 색인에 쓰는 곡 정보 한 줄. lengthMs: 재생 항목의 길이 */
+/** 이미 확인된 곡의 인덱스에 쓰는 곡 정보 한 행. lengthMs: 재생 항목의 길이 */
 type KnownRow = { target: string; kind: string; songKey: string | null; evidence: string; source: string | null; lengthMs: number | null };
 
-/** 곡 정보를 대상 순서로 after 다음부터 limit개(이미 확인된 곡의 색인을 나눠 읽는다). 봇 스레드에서 읽으므로 파싱해야 하는 JSON 칸은 읽지 않는다 */
+/** 곡 정보를 대상 순서로 after 다음부터 limit개(이미 확인된 곡의 인덱스를 나눠 읽는다). 봇 스레드에서 읽으므로 파싱해야 하는 JSON 열은 읽지 않는다 */
 function knownRows(after: string, limit: number): KnownRow[] {
   return conn()
     .prepare(

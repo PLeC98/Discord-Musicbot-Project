@@ -1,5 +1,5 @@
 // 로그인 배경의 미리보기 단계: 편집 창이 표시할 미리보기와 세트 크기 추산.
-// 영상은 원본을 한 번 풀어 둘로 나눠 480p H.264 미리보기를 쓰고, 같은 장면을 1080p AV1 preset 12 crf 40으로 인코딩해 버리며 패킷 크기만 받는다(framecrc, 디스크를 쓰지 않는다).
+// 영상은 원본을 한 번 풀어 둘로 나눠 미리보기를 쓰고, 같은 장면을 AV1로 인코딩해 패킷 크기만 받고 버린다(framecrc, 디스크를 쓰지 않는다).
 // 초마다의 크기에 미리 잰 세트 비율을 곱해 둔다. 크롭을 정하면 그 크롭, 구간만 다시 센다(recount).
 // 그림은 긴 변 1280 WebP 미리보기와, 가장 작은 폭을 실제로 인코딩해 넓이 비율로 늘린 정지 그림 세트의 추산
 
@@ -31,7 +31,7 @@ const SET_TIME = { full: 20, fhd: 7 };
 const H264_BYTES_PER_SECOND = 2_500_000 / 8;
 /** 영상 썸네일 세트의 추산(품질 95 WebP의 화소당 크기) */
 const STILL_BYTES_PER_PIXEL = 0.12;
-/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 방식). H.264가 없으면 VP9(WebM, 빠르게) */
+/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 방식, VP9는 빠르게) */
 const PREVIEW_OPTIONS: Record<string, string[]> = {
   h264_nvenc: ["-preset", "p7", "-tune", "hq", "-rc", "vbr", "-b:v", "2200k", "-maxrate", "2200k", "-bufsize", "2200k", "-bf", "2"],
   libopenh264: ["-rc_mode", "bitrate", "-b:v", "2500k", "-qmin", "1", "-qmax", "51"],
@@ -137,7 +137,7 @@ async function previewOfVideo(item: Readonly<Stored>, signal: AbortSignal, progr
   const seconds = (Date.now() - started) / 1000;
   const scale = upscale(item, probed, FULL);
   const estimate: Estimate = {
-    // 비율, 정지 그림은 인코딩할 원본의 크기로(유튜브는 480p로 재고 고해상도로 인코딩한다)
+    // 비율, 정지 그림은 인코딩할 원본의 크기로 센다(유튜브는 480p로 재고 고해상도로 인코딩한다)
     perSecond: toSet(
       perSecondOf(run.stdout).map((bytes) => bytes * scale),
       item.width,

@@ -26,11 +26,11 @@ type LinkState = "idle" | "joining" | "ready" | "waiting" | "recovering" | "clos
 type BotStateChange = { left: boolean; moved: boolean };
 
 const VOICE_LIB: VoiceLib = { joinVoiceChannel, entersState };
-const JOIN_READY_MS = 30_000; // 처음 붙을 때 Ready까지
-const RECOVER_READY_MS = 15_000; // 재연결할 때 Ready까지
+const JOIN_READY_MS = 30_000; // 처음 붙을 때 Ready까지 기다리는 시간
+const RECOVER_READY_MS = 15_000; // 재연결할 때 Ready까지 기다리는 시간
 const MOVE_BOUNCE_MS = 1500; // 옮겨진 뒤 이만큼 안에, 방금 고치지 않은 참가 요청을 보낸 채널로 돌아오면 라이브러리의 되돌림으로 본다
-const STUCK_MS = 5000; // 참가 요청에 이만큼 답이 없으면 풀어 본다(_unstick)
-const MAX_LIB_REJOINS = 5; // 라이브러리가 Ready 없이 자동으로 다시 참가하는 횟수의 상한. 넘으면 우리 복구(시도 사이를 둔다)로
+const STUCK_MS = 5000; // 참가 요청에 이만큼 응답이 없으면 풀어 본다(_unstick)
+const MAX_LIB_REJOINS = 5; // 라이브러리가 Ready 없이 자동으로 다시 참가하는 횟수의 상한. 넘으면 우리 복구(시도 사이에 간격을 둔다)로 넘긴다
 const RENEWED_WINDOW_MS = 30_000; // 4014 앞으로 이만큼 안에 받은 게이트웨이 새 세션은 그 4014의 원인으로 본다
 const UNKNOWN_CHANNEL = RESTJSONErrorCodes.UnknownChannel;
 const DO_NOT_RECONNECT = 4014; // 음성 서버의 닫힘 코드. 쫓겨났거나 옮겨졌다
@@ -42,7 +42,7 @@ const guildName = (p: VoiceHost) => p.guild?.name ?? p.guild?.id;
 const channelName = (p: VoiceHost) => p.voiceChannel?.name ?? p.voiceChannel?.id ?? "?";
 const LIVE: ReadonlySet<LinkState> = new Set(["joining", "ready", "waiting", "recovering"]);
 const RECOVERY_ATTEMPTS_MAX = 5; // 한 번 끊겼을 때 연결 복구가 실패해도 되는 횟수(게이트웨이가 끊긴 동안의 실패는 세지 않는다). 넘으면 세션을 저장하고 정리한다
-// 빠짐, 사라짐으로 버릴 때(세션 삭제)
+// 빠짐, 사라짐으로 버릴 때의 정리 인자(세션 삭제)
 const FORCED_OUT = { reason: L.voice.reasonKicked(), session: "remove", panel: "disconnected", end: "kicked" } as const;
 // 스테이지가 끝나도 쫓겨난 것과 같은 빠짐 알림만 온다. 가르는 것은 음성 서버의 닫힘 코드: 끝나면 모두를 끊어 4022, 한 명만 내보내면 4014.
 // 4014는 빠짐 알림보다 먼저, 4022는 0.1 ~ 0.2초 뒤에 온다. 코드가 끝내 오지 않으면 둘 다 말한다
@@ -77,8 +77,8 @@ class VoiceLink {
   /** 사람이 서버 헤드셋 끄기를 풀었다. 다투지 않게 이 연결(복구, 옮겨짐 포함) 동안은 다시 걸지 않는다. 채널에 새로 들어오면 다시 건다 */
   undeafened = false;
   // 기다리는 시간. 테스트가 줄인다
-  waitStartMs = 5000; // 끊긴 뒤 라이브러리가 재연결을 시작하기까지(Signalling, Connecting)
-  waitReadyMs = 20_000; // 재연결을 시작한 뒤 Ready까지
+  waitStartMs = 5000; // 끊긴 뒤 라이브러리가 재연결을 시작하기(Signalling, Connecting)까지의 시간
+  waitReadyMs = 20_000; // 재연결을 시작한 뒤 Ready까지의 시간
   recoveryRetryDelayMs = 3000; // 복구 시도 사이
   closeWaitMs = 1500; // 스테이지에서 빠진 뒤 닫힘 코드를 기다리는 시간
   attemptSpanMs = RECOVER_READY_MS + 3000; // 복구 시도 하나가 쓰는 시간의 하한(곧바로 실패해도 이만큼 뒤에 다음 시도)
@@ -170,13 +170,12 @@ class VoiceLink {
     this.stuckTimer = null;
   }
 
-  // 참가 요청에 답이 없다. 끊긴 동안 보낸 요청이 사라졌거나, 디스코드가 봇이 이미 그 채널에 있다고 보아(나가기 요청이 닿지 못한 채 남음)
-  // 같은 채널 참가에 응답하지 않는 것이다. 디스코드에 물어(캐시는 끊긴 동안 낡는다) 묻지 못하면 기다리고, 처음에는 참가를 다시 보낸다.
-  // 다시 보내도 답이 없고 봇이 그 채널에 있으면 게이트웨이로 나갔다가 다시 참가한다(REST로 빼기는 멤버 옮기기 권한이 든다)
+  // 참가 요청에 응답이 없다. 끊긴 동안 요청이 사라졌거나, 디스코드가 봇이 이미 그 채널에 있다고 보아 같은 채널 참가에 응답하지 않는 것이다.
+  // 디스코드에 조회해(조회하지 못하면 기다린다) 처음에는 참가를 다시 보내고, 그래도 응답이 없고 봇이 그 채널에 있으면 게이트웨이로 나갔다가 다시 참가한다
   async _unstick(connection: VoiceConnection, channelId: string, tries: number) {
     if (!this._stillSignalling(connection)) return;
     const at = await this._botChannelAtDiscord("unstick", L.voice.fallbackWait());
-    // 묻는 사이에 붙었거나 연결이 바뀌었으면 할 일이 없다
+    // 조회하는 사이에 붙었거나 연결이 바뀌었으면 할 일이 없다
     const state = connection.state;
     if (connection !== this.player.connection || state.status !== VoiceConnectionStatus.Signalling) return;
     if (at === undefined) return this._armUnstick(connection, channelId, tries);
@@ -201,7 +200,7 @@ class VoiceLink {
     return connection === this.player.connection && connection.state.status === VoiceConnectionStatus.Signalling;
   }
 
-  // 디스코드가 보는 봇의 음성 채널(REST). 채널에 없으면 null, 묻지 못하면 undefined
+  // 디스코드가 보는 봇의 음성 채널(REST). 채널에 없으면 null, 조회하지 못하면 undefined
   _botChannelAtDiscord(caller: string, fallback: LogText): Promise<string | null | undefined> {
     return botChannelAtDiscord(this.player.guild, caller, fallback);
   }
@@ -345,7 +344,7 @@ class VoiceLink {
   }
 
   // 붙은 상태에서 라이브러리가 자동으로 다시 참가하거나 음성 서버에 다시 붙기 시작했다(Ready → Signalling, Connecting. Disconnected는 오지 않는다).
-  // 참가 요청에 답이 없으면 그대로 멈춰 버리므로, 시간 안에 Ready가 안 되면 기다림이 끝났을 때처럼 처리한다. 옮겨질 때도 이 경로를 탄다(곧 Ready가 된다)
+  // 참가 요청에 응답이 없으면 그대로 멈춰 버리므로, 시간 안에 Ready가 안 되면 기다림이 끝났을 때처럼 처리한다. 옮겨질 때도 이 경로를 탄다(곧 Ready가 된다)
   _limitLibReconnect() {
     if (this.waitTimer) return;
     const gen = ++this.gen;
@@ -439,7 +438,7 @@ class VoiceLink {
   // 한 번 재연결해 본다. 됐으면 true. 채널에서는 나가지 않는다.
   // 디스코드가 봇을 이 채널에 있다고 보는 동안은 같은 채널 참가에 응답하지 않으므로, 연결이 받아 둔 음성 서버 정보로 음성 서버에 재연결한다.
   // 디스코드가 봇을 채널에서 뺐으면(게이트웨이가 끊겼던 것) 그 정보는 쓸 수 없어 옛 연결을 버리고 새로 참가한다.
-  // 디스코드와 통신이 되는데도 재연결이 실패했으면 그 정보가 만료된 것이라 다음부터 새로 참가한다(답이 없으면 _unstick이 푼다).
+  // 디스코드와 통신이 되는데도 재연결이 실패했으면 그 정보가 만료된 것이라 다음부터 새로 참가한다(응답이 없으면 _unstick이 푼다).
   // 디스코드에 조회하는 사이 정리됐으면(active가 false) 아무것도 하지 않는다. 그 뒤에 만든 연결은 정리할 곳이 없다
   async _rejoin(active: () => boolean) {
     const connection = this.player.connection;
@@ -451,7 +450,7 @@ class VoiceLink {
         try {
           await this.lib.entersState(connection, VoiceConnectionStatus.Ready, RECOVER_READY_MS);
         } catch (error) {
-          // 제한 시간 안에 답이 없었다. 곧바로 난 실패(네트워크가 아직 불안정)는 정보가 낡은 것이 아니다
+          // 제한 시간 안에 응답이 없었다. 곧바로 난 실패(네트워크가 아직 불안정)는 정보가 낡은 것이 아니다
           if (at !== undefined && error instanceof Error && error.name === "AbortError") this.reattachRefused = true;
           throw error;
         }
@@ -487,7 +486,7 @@ class VoiceLink {
   }
 
   // 4014로 끊겨 봇이 채널에서 빠졌는데 그 앞뒤에 봇의 게이트웨이가 새 세션을 받았다. 내보낸 것이 아니라 디스코드가 음성 상태를 지운 것이라 다시 참가한다.
-  // 아래쪽 경계(연결이 마지막으로 Ready 된 때)는 기동, 재연결 직후 사람이 내보낸 것을 복구로 보지 않게
+  // 아래쪽 경계(연결이 마지막으로 Ready 된 때)는 기동, 재연결 직후 사람이 내보낸 것을 복구로 보지 않게 둔다
   _renewedSession() {
     if (this.state !== "waiting" || this.waitCloseCode !== DO_NOT_RECONNECT || this.waitAt === null) return false;
     const shardId = this.player.guild.shardId;
@@ -559,7 +558,7 @@ class VoiceLink {
     this._deafen();
   }
 
-  // 권한이 있고 봇이 플레이어의 채널에 붙어 있으며 아직 걸리지 않았을 때만
+  // 서버 헤드셋 끄기를 건다. 권한이 있고 봇이 플레이어의 채널에 붙어 있으며 아직 걸리지 않았고 사람이 풀지 않았을 때만 건다
   _deafen() {
     const me = this.player.guild.members.me;
     const voice = me?.voice;
@@ -613,7 +612,7 @@ class VoiceLink {
     }
   }
 
-  // 봇이 채널에서 빠졌다. 채널이 없으면 채널 사라짐, 있으면 강제 퇴장. 빠짐 알림이 채널 삭제 알림보다 먼저 올 수 있어 캐시가 아니라 디스코드에 묻는다
+  // 봇이 채널에서 빠졌다. 채널이 없으면 채널 사라짐, 있으면 강제 퇴장. 빠짐 알림이 채널 삭제 알림보다 먼저 올 수 있어 캐시가 아니라 디스코드에 조회한다
   _leftChannel(channelId: string | null) {
     if (this.state === "closed") return;
     this.stop();
@@ -624,7 +623,7 @@ class VoiceLink {
       .catch((error: unknown) => log.error(L.voice.leftCleanupFailed(), error));
   }
 
-  // 채널이 아직 있나. 캐시에 없으면 없다. 있으면 디스코드에 물어 없다는 답(10003)일 때만 없다(묻지 못하면 있다고 본다)
+  // 채널이 아직 있나. 캐시에 없으면 없다. 있으면 디스코드에 조회해 없다는 응답(10003)일 때만 없다(조회하지 못하면 있다고 본다)
   async _channelExists(channelId: string | null) {
     if (!channelId) return true;
     const channels = this.player.guild.channels;

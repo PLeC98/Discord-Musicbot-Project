@@ -1,4 +1,4 @@
-// 로그 문구: 설정(config 분류). 기동 때의 설정 검사와 로그 언어 고르기, .env 준비, AI 모델 정보 받기
+// 로그 문구: 설정(config 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 
@@ -12,7 +12,7 @@ const config = {
   aiModelInfoReadFailed: ({ file, error }: { file: string; error: string }) => `AI 모델 정보 읽기 실패(${file}): ${error}`,
   aiPricesReadFailed: ({ file, error }: { file: string; error: string }) => `AI 가격표 읽기 실패(${file}): ${error}`,
   aiAssistSettings: ({ lines }: { lines: string }) => `AI 보조 설정: ${lines}`,
-  /** AI 모델 정보가 우리가 정하는 칸(모델, 프롬프트)을 바꾸려 했다. items: 앞의 몇 개, more: 더 있다 */
+  /** AI 모델 정보가 우리가 정하는 필드(모델, 프롬프트)를 바꾸려 했다. items: 앞의 몇 개, more: 더 있다 */
   aiModelInfoTouchingOurs: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보가 모델, 프롬프트 칸을 바꾸려 해 그 값은 쓰지 않음(${count}곳): ${items}${more ? " 등" : ""}`,
   /** AI 모델 정보에서 형식이 맞지 않는 프로필을 뺐다. items: 앞의 몇 개, more: 더 있다 */
   aiModelInfoProfilesSkipped: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보에서 형식이 맞지 않는 프로필 ${count}개를 빼고 저장: ${items}${more ? " 등" : ""}`,
@@ -51,11 +51,11 @@ const config = {
   genreSourcesDropped: ({ genres, missing }: { genres: string; missing: string }) => `자동재생 장르 ${genres}: ${missing} 키가 없어 그 소스를 빼고 나머지 소스만 사용`,
   genreSourcesNone: ({ genres, missing }: { genres: string; missing: string }) => `자동재생 장르 ${genres}: ${missing} 키가 없어 쓸 소스가 없음. 키를 입력하기 전까지 이 장르는 선택할 수 없음`,
   nodeUnsupported: ({ version, range }: { version: string; range: string }) => `지원 범위 밖의 Node(지금 ${version}, 지원 ${range}). 알려진 보안 취약점이 고쳐진 버전으로 업데이트 필요`,
-  /** .env에 적은 운영 설정값 이름(이제 운영자 패널에서 입력). names: 이름(쉼표로 이음), last: 마지막 이름(조사를 고른다), tab: 입력할 탭 */
+  /** .env에 적은, 운영자 패널에서 입력하는 운영 설정값 이름. names: 이름(쉼표로 이음), last: 마지막 이름(조사를 고른다), tab: 입력할 탭 */
   envNamesMoved: ({ names, last, tab }: { names: string; last: string; tab: string }) => `.env의 ${names}${josa(last, "은")} 이제 쓰지 않음. 운영자 패널의 ${tab} 탭에서 입력하고 .env에서 삭제하세요`,
   /** .env에 적은, 봇이 읽지 않는 이름. last: 마지막 이름(조사를 고른다) */
   envNamesUnknown: ({ names, last }: { names: string; last: string }) => `.env의 ${names}${josa(last, "은")} 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)`,
-  /** 우리가 정하는 칸을 바꾸려는 AI 모델 정보의 자리(기본값, 필드) */
+  /** 우리가 정하는 필드를 바꾸려는 AI 모델 정보의 위치(기본값 또는 모델의 필드) */
   modelDefaultTouched: ({ id, key }: { id: string; key: string }) => `${id} 기본값 ${key}`,
   modelFieldTouched: ({ id, key }: { id: string; key: string }) => `${id} 필드 ${key}`,
   /** 자동재생 장르 설정을 읽지 못했다. problems: 문제(줄마다 들여쓴 글, 줄바꿈으로 이음) */

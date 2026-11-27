@@ -56,7 +56,7 @@ function layerAbove(el: HTMLElement) {
  */
 export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, gap = -1, width }: { root: ElementRef; anchor: ElementRef; panel: ElementRef; open: Ref<boolean>; maxHeight?: number; gap?: number; width?: number }) {
   const style = ref<CSSProperties>({});
-  // 닫기 레이어는 패널이 실제로 그려졌을 때만(칩 입력, 태그 선택은 입력란에 포커스만 가도 open이 참이다)
+  // 닫기 레이어는 패널이 실제로 그려졌을 때만 건다(칩 입력, 태그 선택은 입력란에 포커스만 가도 open이 참이다)
   useCloseLayer(
     computed(() => open.value && panel.value != null),
     () => (open.value = false),

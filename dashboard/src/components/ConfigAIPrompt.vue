@@ -1,6 +1,5 @@
 <!--
-  AI 보조, 판정 프롬프트: 섹션(역할, 이름, 글)을 순서대로 보낸다. 토큰 어림수, 리퀘스트 미리보기.
-  상태는 composables/ai-editor(ConfigAI가 내려 준다).
+  AI 보조, 판정 프롬프트: 섹션(역할, 이름, 글)을 순서대로 보낸다.
 -->
 <template>
   <BaseCard icon="terminal" :title="TR.title">
@@ -24,7 +23,6 @@
       <NoticeBox v-if="!sections.length" variant="note" tone="info" icon="info" class="mt-0!">{{ TR.emptyUsesDefault }}</NoticeBox>
       <NoticeBox v-else-if="!listMarked" variant="note" tone="error" icon="error" class="mt-0!">{{ TR.listMarkMissing(LIST_MARK) }}</NoticeBox>
 
-      <!-- 섹션 카드: 헤더(핸들, 접기, 이름, 역할, 삭제), 몸은 프롬프트. 출처 카드와 같은 모양 -->
       <div v-for="(section, i) in sections" :key="section.key" class="rounded-(--r-inner) bg-surface-container-high" data-reorder>
         <div class="flex items-center gap-1 @sm/card:gap-2 p-2">
           <span class="shrink-0 flex touch-none cursor-grab active:cursor-grabbing text-outline" v-tooltip="TR.dragToReorder" @pointerdown="startDrag($event, i)"><Icon name="drag_indicator" :size="20" /></span>
@@ -73,7 +71,7 @@ const fileEl = ref<HTMLInputElement | null>(null);
 function picked(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
-  input.value = ""; // 같은 파일을 다시 선택해도 change가 오게
+  input.value = ""; // 같은 파일을 다시 선택해도 change가 오게 한다
   if (file) void importPrompt(file);
 }
 </script>

@@ -1,4 +1,4 @@
-// src/app/stay-keeper.ts: 24/7 자리 지킴이. 붙어 있지 않은 자리에 다시 붙고, 끝의 종류로 자리를 끄거나 느리게 다시 해 본다
+// src/app/stay-keeper.ts: 24/7 자리 지킴이. 붙어 있지 않은 자리에 다시 붙고, 끝의 종류로 자리를 끄거나 간격을 늘려 재시도한다
 
 import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";

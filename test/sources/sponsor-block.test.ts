@@ -1,5 +1,5 @@
-// src/sources/sponsor-block.ts: 정규화/병합 순수 로직 + forTrack(기억, DB 캐시, 라이브, 뒤에서 다시 받기) + 응답 구분.
-// 네트워크는 가짜 fetch를 넘기고(useFetch), 캐시는 임시 SQLite로 실제 라운드트립 검증.
+// src/sources/sponsor-block.ts: 정규화와 병합, forTrack(기억, DB 캐시, 라이브, 백그라운드 재조회), 응답 구분.
+// 네트워크는 가짜 fetch(useFetch), 캐시는 임시 SQLite에 실제로 쓰고 읽는다
 
 import { logRuleLine } from "../../src/rules/text/index.ts";
 import os from "node:os";
@@ -66,7 +66,7 @@ function seg(category: string, start: number, end: number, actionType = "skip", 
   return { category, actionType, segment: [start, end], votes: 0, locked: 0, ...extra };
 }
 
-// 실제 경로(forTrack)로 조회한다. 서버 설정이 없어 기본 카테고리(music_offtopic, intro, outro)
+// 실제 경로(forTrack)로 조회한다. 서버 설정이 없어 기본 카테고리(music_offtopic, intro, outro)를 쓴다
 const ask = (videoId: string) => SponsorBlock.forTrack({ audioUrl: `https://youtu.be/${videoId}` }, "gAsk");
 // 백그라운드에서 도는 다시 받기가 끝나게 한 바퀴씩 넘긴다
 async function settle(rounds = 20) {

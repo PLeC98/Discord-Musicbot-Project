@@ -165,7 +165,7 @@ type MergeRow = { requestKey: string; pageUrl: string; audioUrl: string; platfor
 
 /**
  * 오디오 캐시 불러오기: 링크 데이터를 합친다. 이 봇에 없는 요청만 넣고, 있으면 이 봇의 행을 둔다(더 새 결과).
- * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로(확인된 제목을 앞세운다). 새로 넣은 수
+ * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로 고친다(확인된 제목을 앞세운다). 새로 넣은 수를 돌려준다
  */
 function mergeRows(rows: MergeRow[]): number {
   const has = conn().prepare("SELECT 1 FROM track_lookup WHERE request_key = ?").pluck();

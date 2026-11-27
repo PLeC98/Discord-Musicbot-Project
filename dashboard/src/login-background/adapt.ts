@@ -105,7 +105,7 @@ function startAdapter(deps: AdapterDeps): Adapter {
     enteredAt = performance.now();
     goodSince = enteredAt;
   };
-  // 통신이 못 따라가면 H.264 720p로. 올려 테스트하던 중이면 되돌림으로 치고 다음 테스트를 미룬다
+  // 통신이 못 따라가면 H.264 720p로 옮긴다. 올려 테스트하던 중이면 되돌림으로 치고 다음 테스트를 미룬다
   const network = () => {
     const now = performance.now();
     waitTimes = waitTimes.filter((t) => now - t < NET.window);

@@ -1,5 +1,5 @@
 // 직접 링크를 연다: GET 하나(SSRF 가드)의 응답 헤더와 본문 앞부분으로 무엇인지 판정하고(rules/link-content), 읽은 앞부분은 되돌려 넣는다.
-// 곡 추가, 재생, 다운로드, 재생 테스트, 파일 태그 찾기가 모두 이것을 지나므로 판정 결과를 곡, DB에 적지 않는다.
+// 직접 링크를 여는 길이 모두 이것을 지나므로 판정 결과를 곡, DB에 적지 않는다.
 //   file  본문 Readable(앞부분 포함), 헤더, 크기, 인터넷 라디오(icy-*)인가
 //   hls   재생목록 텍스트(작다, 다 받는다)과 그 마지막 주소(리다이렉트를 거친, 상대 주소의 기준)
 //   list  단순 목록(PLS, M3U)의 첫 주소. openFollowing은 그 주소를 다시 연다(목록 안의 목록은 한 번까지)
@@ -26,7 +26,7 @@ const OPEN_ACCEPT: SafeUrl.Accept = { ...SafeUrl.DIRECT_LINK, contentType: /(?:)
 /** 재생목록, 단순 목록은 다 받아 읽는다(작다) */
 const LIST_MAX_BYTES = 1024 * 1024;
 
-/** 첫 바이트를 받은 뒤 앞부분을 더 기다리는 시간. 넘으면 받은 만큼으로 판정한다(조금 보내고 멈추는 서버, 느린 라디오) */
+/** 첫 바이트를 받은 뒤 앞부분을 더 기다리는 시간(ms). 넘으면 받은 만큼으로 판정한다(조금 보내고 멈추는 서버, 느린 라디오) */
 const HEAD_WAIT_MS = 1500;
 
 /** 앞부분을 want 바이트(또는 끝, 첫 바이트 뒤 HEAD_WAIT_MS)까지 읽는다. 다 읽으면 스트림을 멈춰 둔다(pause) */
@@ -77,7 +77,7 @@ function withHead(source: AudioStream, head: Buffer, ended: boolean): AudioStrea
   return body;
 }
 
-/** 본문을 끝까지 문자열로. LIST_MAX_BYTES를 넘으면 null */
+/** 본문을 끝까지 문자열로 읽는다. LIST_MAX_BYTES를 넘으면 null */
 async function readAll(source: Readable, head: Buffer, ended: boolean): Promise<string | null> {
   const chunks = [head];
   let length = head.length;
@@ -105,10 +105,7 @@ function fileOf(source: AudioStream, body: AudioStream = source): OpenedFile {
   return { kind: "file", body, headers, status: source.status ?? 200, length, radio };
 }
 
-/**
- * 직접 링크를 열어 판정한다. from, to, ifRange를 주면 그 구간으로 연다(이어받기, 판정 없이 file).
- * 막힌 주소, 열리지 않음은 SafeUrl의 오류를 그대로 던진다(호출부가 일반 문장으로 숨긴다)
- */
+/** 직접 링크를 열어 판정한다. from, to, ifRange를 주면 그 구간으로 연다(이어받기, 판정 없이 file). 막힌 주소, 열리지 않음은 SafeUrl의 오류를 그대로 던진다 */
 async function openLink(url: string, { net = { getStream: SafeUrl.getStream }, ...opts }: OpenOptions & { net?: StreamNet } = {}): Promise<Opened> {
   let source: AudioStream;
   try {

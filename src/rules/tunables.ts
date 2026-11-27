@@ -1,13 +1,12 @@
-// 운영 설정값. 대시보드(운영자 패널의 일반, 유튜브, 연령 제한, 디스플레이, AI 보조 탭, GROUP_TAB)에서 고치고 settings.db의 "tunables" 문서에 둔다.
+// 운영 설정값. 대시보드에서 고치고 settings.db의 "tunables" 문서에 둔다.
 // 이름, 값은 .env 값과 같은 모양(대문자 이름, 글자 값)이다. 읽는 길(config의 envReaders)이 하나라 검사, 단위 바꾸기, 다듬기가 .env 값과 같다.
 // 화면도 부르므로 Node 없는 모듈이다. 라벨, 설명은 화면 문구표(locales/ko/screen/tunables.ts)에 있다.
 //
 // restart: 기동 시 한 번 잡는 값. 저장해도 다시 시작하기 전까지는 기동 시 값으로 돈다(반쯤 적용되는 일이 없게. store/tunables).
-// 나머지는 저장하면 바로 적용된다. 기동 시 만들어 둔 것(요청 제한기, 하트비트, 캐시 정리 타이머, 클라이언트 표)은 바뀐 것을 듣고 다시 만든다
+// 나머지는 저장하면 바로 적용된다. 기동 시 만들어 둔 것은 변경 알림을 받아 다시 만든다
 // advanced: 동작을 알아야 고치는 값. 운영자 패널은 "고급 설정 보기"를 켰을 때만 보인다
 // box: 카드 안에서 한 박스로 묶어 그리는 항목들(같은 용도의 출처별 값)
-// card: 그 카드의 버튼으로 고치는 값(yt-dlp, bgutil의 버전 고정, 봇 운영자 범위). 저장 바의 저장으로는 바뀌지 않는다(store/tunables의 saveCard).
-//   값을 바꾸면 곧바로 다운로드를 시작하거나 팀 소유자만 바꿀 수 있는 값이라 최근 로그인을 요구하기 때문이다
+// card: 그 카드의 버튼으로만 고치는 값(저장 바의 저장으로는 바뀌지 않는다). 곧바로 다운로드를 시작하거나 팀 소유자만 바꿀 수 있는 값이라 최근 로그인을 요구한다
 // lockedBy: 그 이름의 값이 있는 동안 바꿀 수 없다(저장 바의 저장이 거절한다)
 
 import { bug } from "../infra/bug.ts";
@@ -19,7 +18,7 @@ type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 /**
  * 필드의 형식. int: 정수(min, max), bool: true, false, text: 문자열, color: #RRGGBB, url: http, https 주소,
  * list: 쉼표로 나눈 이름들, cookies: file 또는 브라우저 이름, categories: 쉼표로 이은 SponsorBlock 구간 id,
- * token: 앞뒤 공백을 제거한 문자열 하나(선택지 중 하나, 태그. 허용하는 값은 읽는 쪽이 검사한다), language: 언어 태그(rules/languages, 화면은 쓸 수 있는 언어 중에서 고른다)
+ * token: 앞뒤 공백을 제거한 문자열 하나(선택지 중 하나, 태그. 허용하는 값은 읽는 쪽이 검사한다), language: 언어 태그(rules/languages)
  */
 type TunableKind = "int" | "bool" | "text" | "color" | "url" | "list" | "cookies" | "categories" | "token" | "language";
 
@@ -80,7 +79,7 @@ const TUNABLES: readonly Tunable[] = [
   { key: "CACHE_MAX_TRACK_MINUTES", group: "cache", kind: "int", def: "60", min: 0, max: 10080 },
   { key: "CACHE_EVICT_TARGET_PERCENT", group: "cache", kind: "int", def: "90", min: 50, max: 99, advanced: true },
   { key: "CACHE_EVICT_INTERVAL_HOURS", group: "cache", kind: "int", def: "4", min: 1, max: 168, advanced: true },
-  // 캐시로 튼 곡의 원본을 다시 확인하는 간격(일, 0이면 확인하지 않는다). 확인할 값, 바뀌었을 때 할 일이 출처마다 달라 따로
+  // 캐시로 튼 곡의 원본을 다시 확인하는 간격(일, 0이면 확인하지 않는다). 확인할 값, 바뀌었을 때 할 일이 출처마다 달라 출처별로 둔다
   { key: "CACHE_RECHECK_YOUTUBE_DAYS", group: "cache", kind: "int", def: "90", min: 0, max: 3650, advanced: true, box: "recheck" },
   { key: "CACHE_RECHECK_SOUNDCLOUD_DAYS", group: "cache", kind: "int", def: "30", min: 0, max: 3650, advanced: true, box: "recheck" },
   { key: "CACHE_RECHECK_DIRECT_DAYS", group: "cache", kind: "int", def: "14", min: 0, max: 3650, advanced: true, box: "recheck" },
@@ -102,12 +101,12 @@ const TUNABLES: readonly Tunable[] = [
   // AI 리퀘스트 로그(AI 보조 탭의 리퀘스트 로그 화면). 끄면 사용량 통계도 멈춘다. 용량을 넘으면 오래된 로그부터 삭제한다(통계는 남는다)
   { key: "AI_LOG_ENABLED", group: "ailog", kind: "bool", def: "true", advanced: true },
   { key: "AI_LOG_MAX_MB", group: "ailog", kind: "int", def: "64", min: 1, max: 10240, advanced: true },
-  // 로그 수준(실시간 로그 탭의 설정 창). 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 수준과 같다). 바로 적용한다(app/log-levels)
+  // 로그 수준. 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 수준과 같다)
   { key: "LOG_LEVEL", group: "logs", kind: "token", def: "info" },
   { key: "LOG_CONSOLE_LEVEL", group: "logs", kind: "token", def: "" },
 ];
 
-/** 그룹을 둘 운영자 패널 탭(id): 표시는 디스플레이, 유튜브, SponsorBlock은 유튜브, 연령 제한 콘텐츠의 쿠키는 연령 제한, AI 리퀘스트 로그는 AI 보조, 로그 수준은 실시간 로그, 테스트 언어는 개발자 옵션, 나머지는 설정. 화면은 탭마다 그 그룹만 그린다 */
+/** 그룹을 둘 운영자 패널 탭(id). 화면은 탭마다 그 그룹만 그린다 */
 type TunableTab = "settings" | "appearance" | "youtube" | "age" | "update" | "ai" | "logs";
 const GROUP_TAB: Readonly<Record<TunableGroup, TunableTab>> = { operators: "settings", language: "settings", queue: "settings", look: "appearance", ytdlp: "update", bgutil: "update", youtube: "youtube", sponsorblock: "youtube", ageyoutube: "age", cache: "settings", stream: "settings", geoip: "settings", dashboard: "settings", ailog: "ai", logs: "logs" };
 /** 제거된 운영 설정값. 예전 설정 내보내기 파일에 남아 있어도 모르는 이름이라고 거부하지 않고 무시한다 */
@@ -118,7 +117,7 @@ const TUNABLE_KEYS: ReadonlySet<string> = new Set(TUNABLES.map((one) => one.key)
 const RESTART_KEYS: ReadonlySet<string> = new Set(TUNABLES.filter((one) => one.restart).map((one) => one.key));
 /** 그룹 중 자기 카드가 그리는 것(운영 설정값 카드에는 그리지 않는다. 값은 같은 저장 바에서 저장한다) */
 const OWN_CARD_GROUPS: ReadonlySet<TunableGroup> = new Set(["operators", "ytdlp", "bgutil", "logs"]);
-/** 도구 카드가 버튼으로 고치는 이름 */
+/** 카드의 버튼으로 고치는 이름 */
 const CARD_KEYS: ReadonlySet<string> = new Set(TUNABLES.filter((one) => one.card).map((one) => one.key));
 
 /**

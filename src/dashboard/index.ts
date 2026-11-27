@@ -83,21 +83,19 @@ function logTrustProxy({ accepted, inside, rejected }: Pick<ReturnType<typeof tr
   if (accepted.length) log.info(L.dashboard.trustProxyAccepted({ proxies: accepted.join(", ") }));
 }
 
-// 로그인 세션. SQLite 영속 스토어이고 서명 비밀(store/secrets의 sessionSecret)은 SECRETS_KEY에서 파생하므로 다시 시작해도 로그인이 유지된다.
-// 쿠키 이름은 요청마다 다르다: HTTPS면 __Host- 이름을 쓴다(dashboard/cookies). express-session은 미들웨어당 이름을 하나만 받으므로 같은 저장소를 공유하는 미들웨어 둘을 만들어 선택한다.
-// 두 미들웨어의 설정은 이름 외에는 같아야 한다: express-session은 생성할 때마다 저장소의 세션 생성 함수(generate)를 덮어쓰므로 나중에 만든 쪽의 쿠키 설정이 모든 요청에 적용된다.
-// 세션을 만들 때 쿠키의 Secure와 createdOverHttps를 브라우저 쪽 판정(req.secure, dashboard/browser-side)으로 정한다. 쿠키 이름과 같은 판정이다
-// (express-session의 "auto"는 소켓이 TLS면 신뢰하는 프록시가 http라고 알려도 Secure를 붙여, 평문으로 접속한 브라우저가 쿠키를 받지 않는다).
-// 다른 쪽 이름으로 온 세션은 받지 않는다: 평문에서 가로챈 세션 id를 __Host- 이름으로 HTTPS 요청에 보내지 못한다.
-// 받지 않은 세션은 저장소에서 삭제하고 새 세션으로 바꾼다(가로챈 id라면 원래 브라우저의 로그인도 끝난다). 이 값이 없는 세션은 평문으로 만든 것으로 본다
-// store, secret은 테스트에서 넘긴다(임시 DB). 생략하면 로그인 세션 DB와 설정의 비밀값을 쓴다
+// 로그인 세션. SQLite 저장소이고 서명 비밀은 SECRETS_KEY에서 파생하므로 다시 시작해도 로그인이 유지된다.
+// 쿠키 이름이 요청마다 달라(HTTPS면 __Host-) 같은 저장소를 쓰는 express-session 미들웨어 둘을 만들어 고른다.
+// express-session은 만들 때마다 저장소의 generate를 덮어쓰므로 두 미들웨어의 설정은 이름 말고는 같아야 한다.
+// 쿠키의 Secure와 createdOverHttps는 세션을 만들 때 브라우저 쪽 판정(req.secure)으로 정한다. "auto"는 소켓이 TLS면 프록시가 http라고 알려도 Secure를 붙여 평문 브라우저가 쿠키를 받지 않는다.
+// 다른 쪽 이름으로 만든 세션은 받지 않는다(평문에서 가로챈 id를 HTTPS 요청에 쓰지 못하게). 받지 않은 세션은 지우고 새 세션으로 바꾼다. createdOverHttps가 없는 세션은 평문으로 만든 것으로 본다
+// store, secret은 테스트가 넘긴다
 function createSessionMiddleware({ store = new SqliteSessionStore(), secret = sessionSecret() }: { store?: SqliteSessionStore; secret?: string } = {}): RequestHandler {
   const options = {
     secret,
     store,
     resave: false,
     saveUninitialized: false,
-    // 세션이 있는 응답마다 만료 기한(7일)을 갱신한 쿠키를 다시 보낸다. 세션 내용을 바꾸지 않는 요청만 보내는 동안에도 브라우저의 쿠키가 7일 뒤에 만료되지 않게 한다
+    // 세션이 있는 응답마다 만료 기한을 늘린 쿠키를 다시 보낸다. 세션을 바꾸지 않는 요청만 오는 동안에도 쿠키가 만료되지 않게 한다
     rolling: true,
     cookie: {
       httpOnly: true,
@@ -135,8 +133,8 @@ function createSessionMiddleware({ store = new SqliteSessionStore(), secret = se
 // 상태를 바꾸지 않는 메서드
 const READ_ONLY = new Set(["GET", "HEAD", "OPTIONS"]);
 
-// 빌드한 화면 파일(assets/ 아래)은 이름이나 경로에 내용 해시, 판이 붙어 바뀌면 이름도 바뀐다. 한 해 동안 묻지 않고 쓰게 한다(글꼴, 스크립트, 스타일, 이모지 그림).
-// index.html처럼 이름이 고정된 파일은 매번 바뀌었는지 묻는다(그래야 새 빌드의 새 이름을 받는다)
+// 빌드한 화면 파일(assets/ 아래)은 이름이나 경로에 내용 해시, 버전이 붙어 바뀌면 이름도 바뀐다. 한 해 동안 재검증 없이 쓰게 한다(글꼴, 스크립트, 스타일, 이모지 이미지).
+// index.html처럼 이름이 고정된 파일은 매번 바뀌었는지 서버에 확인한다(그래야 새 빌드의 새 이름을 받는다)
 const ASSETS = /[\\/]assets[\\/]/;
 // 공개 요청 제한에서 건너뛰는 경로(아래에서 따로 센다)와, 그중 세션 미들웨어 앞에서 응답하는 공개 경로. Express처럼 대소문자와 끝의 /를 가리지 않는다
 const COUNTED_LATER = /^\/(?:api|auth)(?:\/|$)/i;
@@ -171,21 +169,21 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   // 인터넷 평문 접속은 모든 응답을 안내로 바꾼다(DASHBOARD_ALLOW_PLAINTEXT로만 푼다). 정적 파일, 세션보다 앞에 둔다
   app.use(plaintextGate(config.dashboard.allowPlaintext));
   // 로그인 없이 받는 경로(오류 설명, 파비콘, 로그인 배경, 화면 폴백)의 요청 제한. 세션 전이라 IP로 센다. /api, /auth는 아래에서 따로 센다
-  // (세션 앞에서 응답하는 /api의 공개 경로와, 아래 CORS가 집계 전에 응답하는 OPTIONS는 여기서 센다). 빌드한 화면 파일(assets/)은 세지 않는다. 브라우저가 한 번 캐시하면 재요청하지 않고, 이모지 선택기는 이미지 1900여 장을 한 장씩 받는다
+  // (세션 앞에서 응답하는 /api의 공개 경로와, 아래 CORS가 먼저 응답하는 OPTIONS는 여기서 센다). 빌드한 화면 파일(assets/)은 브라우저가 캐시하고 이모지 선택기가 이미지를 한 장씩 많이 다운로드하므로 세지 않는다
   app.use(limiter(() => config.dashboard.rateLimit.publicMax, { byIp: true, skip: (req) => (COUNTED_LATER.test(req.path) && !PUBLIC_API.test(req.path) && req.method !== "OPTIONS") || ASSETS.test(req.path) }));
 
-  // 오류 코드의 설명(type의 주소). 화면(SPA) 폴백보다 앞에
+  // 오류 코드의 설명(type의 주소). 화면(SPA) 폴백보다 앞에 둔다
   app.use(problemsRouter);
-  // 파비콘, 매니페스트(로그인 없이). 화면 폴백보다 앞에
+  // 파비콘, 매니페스트(로그인 없이). 화면 폴백보다 앞에 둔다
   app.use(publicAppearanceRouter);
-  // 로그인 배경의 배경 정보, 파일(로그인 없이). 화면 폴백보다 앞에
+  // 로그인 배경 정보, 파일(로그인 없이). 화면 폴백보다 앞에 둔다
   app.use(publicLoginBackgroundRouter);
 
   // 정적 에셋과 SPA 폴백은 세션보다 앞에 둔다. 세션 스토어(SQLite)가 죽어도 앱 껍데기는 떠서
   // 오류를 화면에 표시할 수 있어야 한다. 세션 뒤에 두면 CSS/JS까지 500이라 백지가 된다.
   // 빌드가 있는지는 요청 때 본다. 봇을 켠 뒤 빌드해도 다시 시작하지 않고 보인다
   const indexHtml = path.join(clientDist, "index.html");
-  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저, 없거나 받을 수 없으면 원본
+  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
   app.use(precompressed(clientDist, cacheAssets));
   app.use(express.static(clientDist, { setHeaders: cacheAssets }));
   app.get("/{*path}", (req, res, next) => {
@@ -199,7 +197,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   // 로그인한 요청을 그 세션에 묶는다(세션이 끝나면 진행 중인 요청을 멈춘다, 끝난 세션과 로그인하지 않은 세션은 저장하지 않는다)
   app.use(sessionRequests.bind);
 
-  // ── 요청 제한. 사용자별로 세기 위해 세션 뒤에 두고, 기기 기록, CSRF 검사, 본문 읽기보다는 앞에 둔다(제한에 걸린 요청은 뒤쪽 처리를 하지 않는다) ──
+  // 요청 제한. 사용자별로 세려고 세션 뒤에 두고, 기기 기록, CSRF 검사, 본문 읽기보다는 앞에 둔다(제한에 걸린 요청은 뒤쪽 처리를 하지 않는다)
   const rl = config.dashboard.rateLimit;
   // 일반 API. 정상 사용(폴링 12/분, 플레이리스트 1요청)을 넉넉히 넘는 값. 로그인한 요청의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범아트, CSRF 토큰 발급은 뺀다(rate-limits)
   app.use(
@@ -233,7 +231,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   app.use(continueBody);
   app.use(bodyLimit());
 
-  // 라우트에서 디스코드 클라이언트, 플레이어, 패널을 쓸 수 있게
+  // 라우트에서 디스코드 클라이언트, 플레이어, 패널을 쓸 수 있게 한다
   app.locals.bot = bot;
   app.locals.deployCommands = deployCommands;
   app.locals.stream = stream;
@@ -281,7 +279,7 @@ function writeScope(file: string, scope: string) {
 
 /**
  * 대시보드를 연다: 인터넷 평문 공개 주소면 열지 않고, 열 주소를 정해(dashboard/bind-plan) 열고, 연 주소와 진단을 남긴다.
- * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 돌려준다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로)
+ * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 돌려준다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
  */
 async function openDashboard(app: App, { scopeFile = SCOPE_FILE, container = inContainer(), certsDir = PROJECT.certs }: { scopeFile?: string; container?: boolean; certsDir?: string } = {}): Promise<Server[]> {
   const { url, port, host, allowPlaintext } = config.dashboard;
@@ -333,9 +331,7 @@ function logTls(tls: LoadedTls) {
   watchExpiry(tls.leaf, tls.files.from);
 }
 
-/**
- * 인증서 파일을 찾아 확인한다(dashboard/tls-files). 없으면 null, 문제가 있으면 원인을 error로 남기고 "error"(대시보드를 열지 않는다)
- */
+/** 인증서 파일을 찾아 확인한다(dashboard/tls-files). 없으면 null, 문제가 있으면 원인을 error로 남기고 "error"(대시보드를 열지 않는다) */
 function loadTls(certsDir: string): LoadedTls | null | "error" {
   const { url, tlsCert, tlsKey } = config.dashboard;
   const found = findTlsFiles({ envCert: tlsCert, envKey: tlsKey, root: PROJECT.root, certsDir });

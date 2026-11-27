@@ -144,7 +144,7 @@ function requestKeyOf(cand: Partial<Candidate>): string {
   return `${cand.platform || "autoplay"}:${key || `${cand.artist ?? ""}|${cand.title ?? ""}`}`;
 }
 
-/** 트랙의 id는 영상 id다. 검색이 준 것이 없으면 주소에서 */
+/** 트랙의 id는 영상 id다. 검색이 준 것이 없으면 주소에서 뽑는다 */
 const videoIdOf = (video: Video) => (typeof video.id === "string" && video.id) || links.extractVideoId(video.url) || undefined;
 
 /**
@@ -169,20 +169,20 @@ function fromYouTube(video: Video, cand: Candidate): PickedTrack {
     audioUrl: videoUrl,
     platform: sourced ? cand.platform || "youtube" : "youtube",
     duration: Number(video.durationSec || video.duration) || 0,
-    // 썸네일은 소리를 따라간다. 영상으로 트니 그 영상의 썸네일을 쓰고, 없을 때만 출처 것(포스터, 작은 PV 이미지)
+    // 썸네일은 소리를 따라간다. 영상으로 트니 그 영상의 썸네일을 쓰고, 없을 때만 출처 것(포스터, 작은 PV 이미지)을 쓴다
     thumbnail: artOfVideo(video) || cand.thumbnail || null,
     id: videoIdOf(video),
   };
 }
 
-/** 영상의 썸네일. 영상 id로 만들고, id를 모르면 받은 썸네일 */
+/** 영상의 썸네일. 영상 id로 만들고, id를 모르면 받은 썸네일을 쓴다 */
 function artOfVideo(video: Video): string | null {
   const id = videoIdOf(video);
   return typeof id === "string" && /^[\w-]{11}$/.test(id) ? youtubeArt(id) : artOf(video.thumbnail);
 }
 
 /**
- * 소스가 준 음원 파일 하나(AnimeThemes, AnisongDB)를 재생 가능한 트랙으로.
+ * 소스가 준 음원 파일 하나(AnimeThemes, AnisongDB)로 재생 가능한 트랙을 만든다.
  *
  * `directSource.getInfo`를 거치지 않는다(요청 하나를 아낀다). 거쳐도 쓸 것이 없다: 제목은 파일 이름, 파일 태그, 아티스트, 이미지는 비어 있다.
  * 소스 API에서 불러온 이름과 표지를 그대로 싣는다.
@@ -229,7 +229,7 @@ async function findOnYouTube(cand: Candidate, genre: string | undefined, { searc
   let { best, confidence, ranked } = match.rankCandidates(candidates, target);
   if (!best) return null;
 
-  // 규칙이 선택한 뒤에 AI 보조에게 한 번 더 묻는다. 꺼져 있거나 못 부르면 같은 배열이 그대로 돌아온다.
+  // 규칙이 선택한 뒤에 AI 보조로 한 번 더 확인한다. 꺼져 있거나 못 부르면 같은 배열이 그대로 돌아온다.
   const kept = await assist.filter(candidates, { genre, confident: confidence === "high", pick });
   if (kept !== candidates) {
     ({ best, confidence, ranked } = match.rankCandidates(kept, target));
@@ -267,7 +267,7 @@ async function fromGivenVideo(cand: Candidate, limits: Limits, genre: string | u
     log.debug(L.autoplay.candidateFiltered({ reason: verdict.reason ?? "", detail: verdict.detail ?? "", source: cand.sourceKey, title: logTitle(track.title) }));
     return null;
   }
-  // 검색으로 얻은 것(키워드)만 AI 보조에게 한 번 더 묻는다. 주소를 직접 주는 소스는 출처가 곧 정답이다.
+  // 검색으로 얻은 것(키워드)만 AI 보조로 한 번 더 확인한다. 주소를 직접 주는 소스는 출처가 곧 정답이다.
   // AI 판정이 규칙보다 나은 것이 이 경로다.
   if (cand.fromSearch && !(await assist.accepts(track, { genre, pick }))) return null;
   return track;
@@ -277,7 +277,7 @@ async function fromGivenVideo(cand: Candidate, limits: Limits, genre: string | u
  * 후보 하나를 틀 수 있는 트랙으로 바꾼다. 못 바꾸면 null.
  * @param cand   소스가 준 후보
  * @param limits autoplayFilter.prepare의 결과
- * @param genre 장르 이름. AI 보조가 "이 장르가 맞나"를 물을 때만 쓴다
+ * @param genre 장르 이름. AI 보조가 "이 장르가 맞나"를 확인할 때만 쓴다
  * @param deps  바깥 경계(REAL). 생략하면 진짜
  * @param pick  선택 하나(AI 보조가 그 안에서 한 번 실패하면 나머지는 다시 부르지 않는다). 생략하면 이 후보 하나
  */

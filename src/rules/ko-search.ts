@@ -52,7 +52,7 @@ function table(): Map<string, Entry[]> {
 const inTable = (code: number) => isSyllableCode(code) || (code >= JAMO_FIRST && code <= JAMO_LAST);
 
 const unit = (code: number) => `\\u${code.toString(16).padStart(4, "0")}`;
-/** 정규식에 글 그대로: 영문 소문자, 숫자, 공백 말고는 모두 \uXXXX로(메타 문자, 줄 끝 문자가 뜻을 갖지 않게) */
+/** 정규식에 글 그대로: 영문 소문자, 숫자, 공백 말고는 모두 \uXXXX로 바꾼다(메타 문자, 줄 끝 문자가 뜻을 갖지 않게) */
 const literal = (s: string) => [...Array(s.length).keys()].map((i) => (/[a-z0-9 ]/.test(s[i]) ? s[i] : unit(s.charCodeAt(i)))).join("");
 
 /** 문자 코드들의 문자 클래스([...]) */
@@ -102,7 +102,7 @@ function initialClass(consonant: string): string {
   return charClass(codes);
 }
 
-/** 다듬은 검색어(q)의 정규식 원문. tail: 그대로, 마지막 글자는 조합 중으로. initial: 자음만이면 초성(glue: 초성 사이에 건너는 공백, 초성 글자와 겹치면 안 된다) */
+/** 다듬은 검색어(q)의 정규식 원문. tail: 글 그대로이되 마지막 글자는 조합 중으로 본다. initial: 자음만이면 초성 검색(glue: 초성 사이에 건너뛰는 공백, 초성 글자와 겹치면 안 된다) */
 function sourcesOf(q: string, glue: string): { tail: string; initial: string | null } {
   // 마지막 글자는 표에 있거나 자기 자신이라 분기가 비지 않는다
   const tail = literal(q.slice(0, -1)) + tailPattern(jamoOf(q.slice(-1)), 3);
@@ -157,7 +157,7 @@ export function koMatch(text: string, query: string): boolean {
 }
 
 /**
- * text에서 query가 맞은 자리 [시작, 끝) 들(koMatch와 같은 규칙, 겹치지 않게 앞에서부터). 맞은 글자를 칠할 때.
+ * text에서 query가 맞은 자리 [시작, 끝)들(koMatch와 같은 규칙, 겹치지 않게 앞에서부터). 맞은 글자를 칠할 때 쓴다.
  * 다듬으면 글자 수가 바뀌는 글(NFC로 합쳐지는 자모 등)은 자리를 되짚을 수 없어 빈 목록이다
  */
 export function koRanges(text: string, query: string): Range[] {
@@ -168,14 +168,14 @@ export function koRanges(text: string, query: string): Range[] {
   return m.initial ? merge([...tail, ...rangesOf(m.initial, t)]) : tail;
 }
 
-/** text가 query로 시작하는지(koMatch와 같은 규칙, 맨 앞에서만). 앞에서 걸리는 것을 먼저 보일 때 */
+/** text가 query로 시작하는지(koMatch와 같은 규칙, 맨 앞에서만). 앞에서 걸리는 것을 먼저 보일 때 쓴다 */
 export function koStarts(text: string, query: string): boolean {
   const m = matcherOf(query);
   return !m || m.start.test(tidy(text));
 }
 
 /**
- * koMatch의 정규식 원문(빈 검색어면 null). 다듬은 글(koTidy)에 쓴다. glue: 초성 사이에 건너는 공백(바이트 그대로의 JSON처럼
+ * koMatch의 정규식 원문(빈 검색어면 null). 다듬은 글(koTidy)에 쓴다. glue: 초성 사이에 건너뛰는 공백(바이트 그대로의 JSON처럼
  * 공백을 다르게 쓴 글에 쓸 때). 초성 글자(음절, 자음)와 겹치는 것을 넣으면 안 된다
  */
 export function koPattern(query: string, glue = "\\s*"): string | null {

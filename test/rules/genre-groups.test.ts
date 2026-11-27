@@ -1,4 +1,4 @@
-// src/rules/genre-groups.ts: 출처마다 다른 장르 이름을 통계 분포의 갈래로 옮기고, 곡 하나의 갈래를 고른다
+// src/rules/genre-groups.ts: 출처마다 다른 장르 이름을 통계 분포의 장르 그룹으로 옮기고, 곡 하나의 장르 그룹을 선택한다
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { genreGroupOf, trackGenreGroup } from "../../src/rules/genre-groups.ts";

@@ -15,7 +15,7 @@ import { L } from "./text.ts";
 // 터미널 출력은 늘 가로채기 전의 console로 한다. 가로챈 console로 찍으면 다시 여기로 들어온다.
 const REAL = { log: console.log.bind(console), error: console.error.bind(console) };
 
-// 호출부가 이미 색을 넣었는지 본다(색 지우기는 levels의 wireFields가 한다)
+// 호출부가 이미 색을 넣었는지 본다
 const HAS_ANSI = /\x1B\[/;
 
 /** 로그 레코드(pino JSON 부분집합). 바인딩(category, sub, tags, err …)이 같이 실린다 */
@@ -41,7 +41,7 @@ export type StreamLimits = { maxPerUser: number; heartbeatMs: number };
 // info 레벨을 채우면 우리 로그가 묻힌다. 대시보드도 DEBUG 알약에서 본다.
 const CONSOLE_LEVEL: Record<"log" | "info" | "warn" | "error", number> = { log: 20, info: 30, warn: 40, error: 50 };
 // 로그 스트림에 보내지 못하고 쌓인 양이 이만큼을 넘으면 읽지 않는 소비자로 보고 끊는다.
-// 붙을 때 쌓인 줄(KEPT_LINES, 2000줄 약 0.5MB)을 보내는 동안 write가 false를 돌려주는 것은 정상이라 그것만으로는 끊지 않는다
+// 붙을 때 쌓인 줄(KEPT_LINES)을 보내는 동안 write가 false를 돌려주는 것은 정상이라 그것만으로는 끊지 않는다
 const MAX_PENDING_BYTES = 1024 * 1024;
 
 // 색 입히기. 칠할지는 sink가 정하므로(useColor) 스트림을 보지 않는다
@@ -116,7 +116,7 @@ function safeArgs(value: unknown): unknown {
   return value;
 }
 
-/** 지난 1시간 경고, 오류. fatal은 오류로 */
+/** 지난 1시간 경고, 오류. fatal은 오류로 센다 */
 type Problem = { ts: number; level: "warn" | "error"; text: string };
 const PROBLEM_WINDOW_MS = 60 * 60_000;
 const MAX_PROBLEMS = 2000;
@@ -220,7 +220,7 @@ class LogSink {
       let failed: unknown = null;
       for (const dest of this.destinations) {
         try {
-          dest(safe); // destination은 가리고 자르기만 한 레코드를 그대로 받는다(ANSI도 그대로)
+          dest(safe); // destination은 가리고 자르기만 한 레코드를 그대로 받는다(ANSI도 남아 있다)
         } catch (error) {
           // destination 오류가 로깅을 막지 않게 넘긴다. notice로만 알린다(로거로 알리면 여기로 되돌아온다)
           failed ??= error;
@@ -279,7 +279,7 @@ class LogSink {
     // 카테고리 배지: sub 바인딩(하위 카테고리, pino child) 있으면 [category/sub]
     const catLabel = rec.category ? (rec.sub ? `${rec.category}/${rec.sub}` : rec.category) : rec.sub || "";
     const cat = catLabel ? paint(catColor(rec.category || rec.sub || ""), ` [${catLabel}]`) : "";
-    // 태그(카테고리와 따로 붙는 라벨)는 배지 뒤에 #tag로
+    // 태그(카테고리와 따로 붙는 라벨)는 배지 뒤에 #tag로 붙인다
     const tagsRaw = Array.isArray(rec.tags) && rec.tags.length ? " " + rec.tags.map((t) => `#${t}`).join(" ") : "";
     const tags = tagsRaw ? paint(style("gray"), tagsRaw) : "";
 
@@ -307,10 +307,9 @@ class LogSink {
   }
 
   /**
-   * 관리자 로그 스트림 구독. limits는 대시보드 SSE와 같은 설정(`SSE_MAX_CONNECTIONS`, `SSE_HEARTBEAT_SEC`)이고,
-   * 상한은 대시보드 SSE처럼 사용자마다 센다(userKey: 디스코드 사용자 id).
+   * 관리자 로그 스트림 구독. limits는 대시보드 SSE와 같은 설정이고, 상한은 사용자마다 센다(userKey: 디스코드 사용자 id).
    * after: 화면이 마지막으로 받은 줄의 SSE id("기동시각.번호"). 이 실행의 것이면 그 뒤 줄만 보낸다. 다른 실행의 것이면(봇을 다시 시작함)
-   * reset을 먼저 보내고 전부. 없으면(처음 연결) 전부. 이어 받을 줄이 쌓아 둔 줄 밖으로 이미 밀려났으면 gap(받지 못한 줄 수)을 줄보다 먼저 보낸다.
+   * reset을 먼저 보내고 전부 보낸다. 없으면(처음 연결) 전부 보낸다. 이어 받을 줄이 쌓아 둔 줄 밖으로 이미 밀려났으면 gap(받지 못한 줄 수)을 줄보다 먼저 보낸다.
    *
    * 상한을 넘으면 아무것도 쓰지 않고 false(부른 경로가 문제 응답을 보낸다). 느린 소비자는 record가 정리한다(쌓인 양을 본다).
    */
@@ -364,7 +363,7 @@ class LogSink {
 
   /**
    * 유휴 연결이 프록시 타임아웃에 끊기지 않게 주석 프레임을 보낸다(대시보드 SSE와 같은 방식).
-   * 간격이 바뀌었으면 다시 건다(운영 설정값을 저장하면 조립이 부른다). 아직 연결이 없었으면 걸지 않는다
+   * 간격이 바뀌었으면 다시 건다. 아직 연결이 없었으면 걸지 않는다
    */
   syncHeartbeat(ms: number) {
     if (!this.clients.size && !this._heartbeat) return;

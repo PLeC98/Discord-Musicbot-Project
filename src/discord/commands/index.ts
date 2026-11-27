@@ -1,4 +1,4 @@
-// 슬래시 명령 전부. 새 명령은 여기에 더한다(app/command-loader가 이 목록으로 등록, 배포한다). 폴더의 파일과 같은지는 테스트(test/app/module-lists)가 본다
+// 슬래시 명령 전부. 새 명령은 여기에 더한다(등록, 배포가 이 목록을 쓴다). 폴더의 파일과 같은지는 테스트가 본다
 
 import stay from "./247.ts";
 import normalize from "./normalize.ts";

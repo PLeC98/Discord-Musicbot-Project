@@ -11,7 +11,7 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "uploads-"));
 after(() => fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 5 }));
 afterEach(() => uploads._reset());
 
-/** 남은 공간을 정해 둔 위치. discarded: 지운 위치들 */
+/** 남은 공간을 정해 둔 위치. discarded: 삭제한 위치들 */
 const discarded: string[] = [];
 let room = 1000;
 const targetOf = (id: string): uploads.Target => {

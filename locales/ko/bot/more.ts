@@ -11,7 +11,7 @@ const fmt = (n: number | null) => Number(n).toLocaleString("ko-KR");
 /** 처음 표시하는 메뉴의 헤더. collection은 출처의 이름(labels.collection) */
 const offered = (collection: string, total: number, offset: number) => `${icon("playlist_add")} ${collection}${josa(collection, "은")} 모두 ${fmt(total)}곡이에요. 앞 ${fmt(offset)}곡까지 넣었어요.`;
 
-/** 디스코드 메뉴에서 이어 넣은 결과의 글 앞에 */
+/** 디스코드 메뉴에서 이어 넣은 결과의 글 앞에 아이콘을 붙인다 */
 const resultMark = (text: string) => `${icon("ok")} ${text}`;
 
 /** 이어 넣은 결과의 헤더 */
@@ -38,7 +38,6 @@ const noRoom = (head: string) => `${head}\n${roomFull()}`;
 
 /** 메뉴. remaining은 남은 곡 수 */
 const menu = (remaining: number) => ({ placeholder: `더 넣기 (남은 ${fmt(remaining)}곡)`, custom: "직접 입력…", stop: "그만 넣기" });
-/** n 곡 더 */
 const step = (n: number) => `${fmt(n)}곡 더`;
 /** 가장 큰 선택지. all은 남은 곡을 다 넣는지, perClick은 출처의 한 번 상한에 걸렸는지 */
 const capLabel = (cap: number, { all, perClick }: { all: boolean; perClick: boolean }) => (all ? `남은 곡 전부 (${fmt(cap)}곡)` : perClick ? step(cap) : `넣을 수 있는 만큼 (${fmt(cap)}곡)`);

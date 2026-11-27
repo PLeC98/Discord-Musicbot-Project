@@ -51,7 +51,7 @@ const readsMessageContent = () => loggedIn.messageContent;
 /** 멤버 갱신, 탈퇴를 받는가(대시보드의 서버 화면이 멤버 캐시로 권한을 판정한다) */
 const tracksMembers = () => loggedIn.guildMembers;
 
-/** 테스트: 처음 상태(둘 다 켜짐)로 */
+/** 테스트: 처음 상태(둘 다 켜짐)로 되돌린다 */
 function _resetIntents() {
   loggedIn = { messageContent: true, guildMembers: true };
 }

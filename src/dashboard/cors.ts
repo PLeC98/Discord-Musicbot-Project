@@ -30,7 +30,7 @@ function createCorsOptions(dashboardUrl: string, { allowDevOrigin = false }: { a
 
   return {
     credentials: true,
-    // 개발 서버(다른 출처)의 화면도 기동 표시를 읽게
+    // 개발 서버(다른 출처)의 화면도 기동 표시를 읽게 한다
     exposedHeaders: [BOOT_HEADER],
     origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
       if (!origin) return callback(null, true);

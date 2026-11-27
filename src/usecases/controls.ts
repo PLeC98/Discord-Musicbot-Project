@@ -1,5 +1,5 @@
-// 재생 조작 코어. 진입점(명령, 버튼, 대시보드)은 이 모듈을 부르고, 결과의 code를 자기 매체의 말로 옮긴다(ui/control-messages).
-// 전제 조건(플레이어가 있나, 권한, 곡, 대기열)은 여기서 한 번, 같은 순서로 본다. 조작 뒤 패널 고치기도 여기서 알린다.
+// 재생 조작 코어. 진입점(명령, 버튼, 대시보드)은 이 모듈을 부르고 결과의 code를 자기 매체의 말로 옮긴다.
+// 전제 조건(플레이어, 권한, 곡, 대기열)은 여기서 한 번, 같은 순서로 본다. 조작 뒤 패널 고치기도 여기서 알린다.
 //
 // 결과: { ok: true, ...사실 } | { ok: false, code, …값 }. code는 문제 목록(rules/problems)의 코드
 //   공통 code: no-song(플레이어나 틀고 있는 곡이 없다), 권한 판정이 막은 이유의 코드(must-dj 등)
@@ -38,12 +38,12 @@ type MaybePlayer = Player | null | undefined;
 /** 권한 판정. 막으면 이유 코드, 통과하면 null */
 type Check = (member: GuildMember, player: Player) => Promise<PermissionDenied | null>;
 
-/** 거절. 그 코드의 문장에 드는 값을 함께(rules/problems의 params) */
+/** 거절. 그 코드의 문장에 드는 값(rules/problems의 params)을 함께 싣는다 */
 const fail = <C extends Code>(code: C, ...[params]: NeedsParams<C> extends true ? [params: ParamsOf<C>] : [params?: ParamsOf<C>]): Refusal => ({ ok: false, code, ...params }) as Refusal;
 // 해낸 결과. 사실을 싣는다
 const done = <T extends object>(facts: T) => ({ ok: true as const, ...facts });
 
-// 조작 뒤 패널을 지금 상태로 다시 그린다. 기다리지 않는다(응답이 패널 REST, 썸네일 확인을 기다리지 않게. 그리기는 패널이 서버마다 순서대로 한다).
+// 조작 뒤 패널을 지금 상태로 다시 그린다. 응답이 패널 REST, 썸네일 확인에 묶이지 않게 끝을 기다리지 않는다.
 // 패널을 갱신하지 못해도 조작은 된 것이다
 const refresh = (player: Player) => playerEvents.refresh(player).catch((error) => log.warn(L.control.panelRefreshAfterControlFailed({ error: messageOf(error) })));
 
@@ -110,8 +110,8 @@ async function skip(player: MaybePlayer, actor: Actor, { onTrack }: OnTrack = {}
 }
 
 /**
- * 정리를 시작해 둔 채 응답한다. 정리의 동기 부분(레지스트리에서 빠짐, 대기열 비움)은 work를 만들 때 이미 끝나, 답을 기다리는 사이 다른 명령이 정리 전의 플레이어를 보지 않는다.
- * 정리의 실패는 곧바로 잡아 warn으로 남긴다(답을 기다리는 사이 처리되지 않은 거부가 되지 않게). 답이 실패해도 정리는 끝까지 기다린 뒤 그 오류를 올린다
+ * 정리를 시작해 둔 채 응답한다. 정리의 동기 부분(레지스트리에서 빠짐, 대기열 비움)은 work를 만들 때 이미 끝나, 응답을 기다리는 사이 다른 명령이 정리 전의 플레이어를 보지 않는다.
+ * 정리의 실패는 곧바로 잡아 warn으로 남긴다(응답을 기다리는 사이 처리되지 않은 거부가 되지 않게). 응답이 실패해도 정리는 끝까지 기다린 뒤 그 오류를 올린다
  */
 async function answerDuring<T>(work: Promise<unknown>, what: LogText, facts: T, onAccepted: ((facts: T) => unknown) | undefined) {
   const ending = work.catch((error: unknown) => log.warn(L.control.stopWorkFailed({ what, error: messageOf(error) })));
@@ -146,7 +146,7 @@ async function stop(player: MaybePlayer, actor: Actor, { onAccepted }: Accepting
   return done(facts);
 }
 
-/** 이전 곡으로. 한곡 반복 중이면 지금 곡을 처음부터(restarted). track은 되돌아간 곡(처음부터면 지금 곡) */
+/** 이전 곡으로. 한 곡 반복 중이면 지금 곡을 처음부터 다시 튼다(restarted). track은 되돌아간 곡(처음부터면 지금 곡) */
 async function previous(player: MaybePlayer, actor: Actor, { onTrack }: OnTrack = {}) {
   if (!player) return fail("no-song");
   const { blocked, track } = await permittedTrack(player, actor, undefined, onTrack);
@@ -312,7 +312,7 @@ async function removeEntries(player: MaybePlayer, actor: Actor, entries: readonl
   return removeTracks(player, actor, targets);
 }
 
-/** 대기열 ID로 옮기기(대시보드). entry를 before 앞에, before가 null이면 맨 끝으로. 그 사이 빠졌으면 거절 */
+/** 대기열 ID로 옮기기(대시보드). entry를 before 앞에, before가 null이면 맨 끝으로 옮긴다. 그 사이 빠졌으면 거절한다 */
 async function moveEntry(player: MaybePlayer, actor: Actor, entry: number, before: number | null) {
   if (!player) return fail("no-song");
   const blocked = await permitted(player, actor);
@@ -419,7 +419,7 @@ async function autoplay(player: MaybePlayer, actor: Actor, genre: string | false
 
 /**
  * 켠 뒤: 응답하고(onAccepted), 틀고 있지 않았으면 첫 곡을 선택한다. 틀고 있었으면 패널만 갱신한다.
- * 답이 실패해도 첫 곡은 선택한다(봇이 음성에 붙은 채 아무것도 틀지 않게). 둘 다 실패하면 첫 곡의 오류는 warn으로 남기고 답의 오류를 올린다
+ * 응답이 실패해도 첫 곡은 선택한다(봇이 음성에 붙은 채 아무것도 틀지 않게). 둘 다 실패하면 첫 곡의 오류는 warn으로 남기고 응답의 오류를 올린다
  */
 async function answerThenStart(target: Player, starts: boolean, onAccepted: (() => unknown) | undefined) {
   let answerError: { error: unknown } | null = null;
@@ -446,7 +446,7 @@ async function answerThenStart(target: Player, starts: boolean, onAccepted: (() 
 async function leave(guild: Guild, actor: Actor, players: Pick<PlayerRegistry, "get">, { onAccepted, onLeaving }: Accepting<{ left: "player"; track: QueuedTrack | null; saved: { queue: number; positionSec: number }; stayOff: boolean }> & { onLeaving?: () => unknown } = {}) {
   const permission = await perm.checkControl(actor.member);
   if (permission) return fail(permission);
-  // 24/7 상주 모드도 함께 끈다(켜고 끄는 권한과 같은 DJ 조작이라 위에서 이미 확인했다). 플레이어를 정리하기 전에 먼저 해제한다(종료 알림을 받은 StayKeeper가 다시 접속하지 않게)
+  // 24/7 상주 모드도 함께 끈다(같은 DJ 조작이라 권한은 위에서 확인했다). 종료 알림을 받은 StayKeeper가 다시 접속하지 않게 플레이어를 정리하기 전에 해제한다
   const seated = clearSeat(guild, actor.member);
   const player = players.get(guild.id);
   if (!player) {

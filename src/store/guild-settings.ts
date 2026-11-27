@@ -92,10 +92,9 @@ const FIELD_LABEL: Readonly<Record<GuildField, string | LogText>> = {
 };
 
 /**
- * update에 넘기는 패치. 빠진 필드는 그대로 두고, null이면 그 필드를 지운다(기본값으로 돌아간다).
- * djRoleIds가 []이면 지운다. sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다.
- * agePlace가 "channel", volume이 기본 볼륨, normalize가 false면 기본값이라 문서에서 뺀다.
- * language는 봇 기본 언어와 같아도 남긴다(봇 기본 언어가 바뀌어도 그 서버가 고른 언어가 따라 바뀌지 않게). null이면 봇 기본 언어를 따른다
+ * update에 넘기는 패치. 빠진 필드는 그대로 두고, null이면 그 필드를 삭제한다(기본값으로 돌아간다). djRoleIds는 []여도 삭제한다.
+ * sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다. agePlace가 "channel", volume이 기본 볼륨, normalize가 false면 기본값이라 문서에서 뺀다.
+ * language는 봇 기본 언어와 같아도 남긴다(봇 기본 언어가 바뀌어도 서버가 선택한 언어가 따라 바뀌지 않게)
  */
 type GuildPatch = {
   botChannelId?: string | null;
@@ -124,7 +123,6 @@ const STORED: { [F in GuildField]: (value: Exclude<GuildPatch[F], undefined>, do
   language: (value) => value ?? undefined,
 };
 
-// 패치를 반영한 새 문서
 function applyPatch(doc: GuildDoc, patch: GuildPatch): GuildDoc {
   const next: Record<string, unknown> = { ...doc };
   for (const field of GUILD_FIELDS) {
@@ -235,7 +233,6 @@ const table = {
     writePatch(guildId, { volume: level });
   },
 
-  /** 볼륨 정규화 켜짐 여부. 미설정이면 끔 */
   getNormalize(guildId: string): boolean {
     return readDoc(guildId).normalize ?? false;
   },
@@ -272,7 +269,7 @@ type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: numbe
 
 const cache = new Map<string, Cached[keyof Cached]>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤(불러오기, 초기화, 테스트가 임시 DB에 바로 쓴 뒤) */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 부른다 */
 function forgetCache() {
   cache.clear();
 }
@@ -326,10 +323,8 @@ function announce(guildId: string, fields: GuildField[]) {
 type Updated = { ok: true; changed: GuildField[]; doc: GuildDoc } | { ok: false; conflicts: SettingsKey[]; doc: GuildDoc };
 
 /**
- * 받은 필드를 한 트랜잭션으로 쓴다. 바뀐 것이 없으면 쓰지 않는다.
- * check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 돌려준다. 돌려준 키가 없으면 쓴다.
- * 커밋 뒤에는 바뀐 것이 없어도 패치에 든 필드의 캐시를 문서 값으로 채운다(읽기 실패로 남은 낡은 값을 고친다). 그다음 바뀐 필드를 알린다.
- * 쓰기에 실패하면 원래 오류를 그대로 던지고 캐시는 건드리지 않는다
+ * 받은 필드를 한 트랜잭션으로 쓰고(바뀐 것이 없으면 쓰지 않는다) 커밋 뒤 바뀐 필드를 알린다. check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 돌려준다(돌려주면 쓰지 않는다).
+ * 커밋 뒤에는 바뀐 것이 없어도 패치에 든 필드의 캐시를 문서 값으로 채운다(읽기 실패로 남은 낡은 값을 고친다). 쓰기에 실패하면 원래 오류를 던지고 캐시는 건드리지 않는다
  */
 function update(guildId: string, patch: GuildPatch, check?: (doc: GuildDoc) => SettingsKey[]): Updated {
   const result = conn().transaction((): Updated => {
@@ -352,7 +347,6 @@ function read(guildId: string): GuildDoc {
   return readDoc(guildId);
 }
 
-// 아래 얇은 쓰기 함수들이 함께 쓰는 부분. 바뀐 필드를 돌려준다
 const write = (guildId: string, patch: GuildPatch): GuildField[] => {
   const result = update(guildId, patch);
   return result.ok ? result.changed : [];
@@ -429,7 +423,7 @@ async function getPlaylistAddMax(guildId: string): Promise<number | null> {
   }
 }
 
-/** null이면 기본값으로 되돌린다. 범위 검사는 호출부가 한다(명령, 대시보드가 사용자에게 알린다) */
+/** null이면 기본값으로 되돌린다. 범위 검사는 호출부가 한다 */
 async function setPlaylistAddMax(guildId: string, count: number | null | undefined) {
   return write(guildId, { playlistAddMax: count ?? null });
 }
@@ -499,8 +493,8 @@ async function saveVolume(guildId: string, level: number) {
 // ── 볼륨 정규화 ──
 
 /**
- * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다(초당 50번) 부르므로 메모리에 담는다.
- * 못 읽으면 끔으로 기억하고 오류 로그를 한 번만 남긴다(다음에 바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 끔
+ * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다 부르므로 메모리에 담는다.
+ * 못 읽으면 끔으로 기억하고 오류 로그를 한 번 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 끔
  */
 function resolveNormalize(guildId: string): boolean {
   const hit = cached(guildId, "normalize");
@@ -523,8 +517,8 @@ async function setNormalize(guildId: string, on: boolean) {
 // ── 서버 언어 ──
 
 /**
- * 이 서버가 고른 언어. 공개 메시지를 그릴 때마다(재생 패널은 5초마다) 부르므로 메모리에 담는다. 정하지 않았으면 null.
- * 못 읽으면 null로 기억하고 오류 로그를 남긴다(다음에 바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 null
+ * 이 서버가 선택한 언어. 공개 메시지를 그릴 때마다 부르므로 메모리에 담는다. 정하지 않았으면 null.
+ * 못 읽으면 null로 기억하고 오류 로그를 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 null
  */
 function resolveLanguage(guildId: string): Language | null {
   const hit = cached(guildId, "language");

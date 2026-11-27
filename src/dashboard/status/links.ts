@@ -44,7 +44,7 @@ const ROWS: Array<{ id: Service; group: Group }> = [
   { id: "acoustid", group: "listening" },
 ];
 
-/** AcoustID를 못 쓰는 까닭마다 보이는 문구 */
+/** AcoustID를 못 쓰는 이유마다 보이는 문구 */
 const ACOUSTID_OFF = { "no-key": "link-no-key", "no-app-key": "link-no-app-key", "no-chromaprint": "link-no-chromaprint", rejected: "link-key-rejected", "app-rejected": "link-app-key-rejected" } as const;
 
 /** 자동재생 출처 서비스가 쓰는 장르 출처 종류(VocaDB는 청취 기록도 써서 뺀다) */

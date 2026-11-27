@@ -1,6 +1,5 @@
-// 봇이 쓰는 bgutil 빌드 하나. 기동 시 기록(vendor/bgutil/state.json)의 active를 한 번 읽어 묶음으로 두고,
-// POToken 서버(서버 폴더, 버전), yt-dlp 옵션(플러그인 폴더), 상태(버전)가 같이 쓴다. 서버와 플러그인이 다른 설치에서 짝지어지지 않는다.
-// 기록이 그 뒤에 바뀌어도(터미널의 install:bgutil) 다시 시작할 때까지 처음 읽은 것을 쓴다
+// 봇이 쓰는 bgutil 빌드 하나. 기동 시 기록(vendor/bgutil/state.json)의 active를 한 번 읽어 둔다.
+// 서버와 yt-dlp 플러그인이 다른 설치에서 짝지어지지 않게, 기록이 그 뒤에 바뀌어도 다시 시작할 때까지 처음 읽은 것을 쓴다
 
 import fs from "node:fs";
 import path from "node:path";

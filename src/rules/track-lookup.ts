@@ -1,4 +1,4 @@
-// 외부 조회의 키, 키와 요청의 대응, 다시 물을 때.
+// 외부 조회의 키, 키와 요청의 대응, 다시 조회할 시점.
 // 키는 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 저장한 결과를 쓴다). AcoustID는 지문을 저장하지 않아 재생 항목 키로 만든다
 
 const DAY_MS = 86_400_000;
@@ -8,13 +8,13 @@ type LookupRequest =
 
 type LookupService = LookupRequest["service"];
 
-/** 묻는 글자: 호환 문자로 바꾸고 소문자, 공백 하나로(검색은 대소문자를 가리지 않는다) */
+/** 조회하는 글자: 호환 문자로 바꾸고 소문자, 공백 하나로(검색은 대소문자를 가리지 않는다) */
 const queryText = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 
 const SEP = "\u0000";
 /** AcoustID 키의 앞머리(뒤는 재생 항목 키) */
 const ACOUSTID = "acoustid:";
-/** AcoustID로 묻는 곡 정보의 종류(방송과 음악 아님은 묻지 않는다) */
+/** AcoustID로 조회하는 곡 정보의 종류(방송과 음악 아님은 조회하지 않는다) */
 const ACOUSTID_KINDS: readonly string[] = ["song", "cover", "derivative", "soundtrack", "unknown"];
 
 function keyOf(r: LookupRequest): string {
@@ -61,10 +61,10 @@ function requestOf(key: string): LookupRequest | null {
   return PARSE[`${service}:${op}`]?.(rest) ?? null;
 }
 
-/** 이어서 없다는 답을 받은 횟수마다 다시 묻기까지. 다 쓰면 다시 묻지 않는다(막 나온 곡은 며칠 뒤에 올라온다) */
+/** 이어서 없다는 응답을 받은 횟수마다 다시 조회하기까지의 간격. 다 쓰면 다시 조회하지 않는다(막 나온 곡은 며칠 뒤에 올라온다) */
 const RETRY_AFTER_MS = [DAY_MS, 7 * DAY_MS, 30 * DAY_MS];
 
-/** misses: 이어서 없다는 답을 받은 횟수. null이면 다시 묻지 않는다 */
+/** misses: 이어서 없다는 응답을 받은 횟수. null이면 다시 조회하지 않는다 */
 function retryAtOf(misses: number, askedAt: number): number | null {
   if (misses <= 0) return null;
   const wait = RETRY_AFTER_MS[misses - 1];

@@ -9,7 +9,7 @@ const MATCH_TIMEOUT_MS = 1000;
 
 /**
  * timeout은 시간 초과나 값이 너무 길어 난 RangeError(둘 다 입력 탓), aborted는 실행 전에 취소해 큐에서 뺀 작업이다.
- * failed는 스레드 실패다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 답이 비었으면 empty)
+ * failed는 스레드 실패다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 응답이 비었으면 empty)
  */
 type MatchResult = { kind: "hits"; hits: number[] } | { kind: "timeout" } | { kind: "aborted" } | { kind: "failed"; detail: string };
 type Job = { id: number; sources: string[]; rows: Array<Array<string | null>>; timeoutMs: number; resolve: (result: MatchResult) => void };

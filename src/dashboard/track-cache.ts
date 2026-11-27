@@ -1,7 +1,7 @@
 // 캐시 DB(운영자 패널 "캐시 DB" 탭)의 읽기, 쓰기, 값 검사. 모양은 contract/track-cache.
 // 화면의 표 셋은 cache.db의 표를 메모리에서 이은 것이다(음원 키는 audioKeyOf로 계산해야 해서 SQL로 잇지 못한다). 읽기는 쓰는 함수를 부르지 않는다.
 // 쓰기는 모두 검사한 뒤 DB 몫(동기라 그사이 봇이 끼어들지 않는다)을 먼저, 캐시 파일 삭제를 그 뒤에 하나씩. 조작마다 결과를 낸다.
-// 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다(백업의 settings-archive와 같다).
+// 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다.
 
 import { botCompare } from "../ui/language.ts";
 import { TRACK_CACHE_COLUMNS, TRACK_CACHE_COLUMN_KINDS, TRACK_CACHE_FILE_DELETES_MAX, TRACK_CACHE_OPS_MAX, TRACK_CACHE_PAGE_MAX, isTrackCacheTable, type TrackAgeRow, type TrackCacheInspect, type TrackCacheInspected, type TrackCacheOp, type TrackCacheOpName, type TrackCacheOpResult, type TrackCachePage, type TrackCacheQuery, type TrackCacheTable, type TrackCacheWritten, type TrackCheck, type TrackFileRow, type TrackSource, type TrackRequestRow } from "./contract/track-cache.ts";
@@ -85,7 +85,7 @@ function requestRows(src: Sources): TrackRequestRow[] {
   return rows;
 }
 
-// 음원 키에서 주소. 유튜브, 사운드클라우드는 다시 만들고(audioKeyOf의 역), 직접 링크(md5)는 그 키를 가리키는 직접 지정한 음원, 링크 데이터에서
+// 음원 키에서 주소. 유튜브, 사운드클라우드는 다시 만들고(audioKeyOf의 역), 직접 링크(md5)는 그 키를 가리키는 직접 지정한 음원이나 링크 데이터에서 찾는다
 function urlsOfKeys(src: Sources): (audioKey: string) => string | null {
   const direct = new Map<string, string>();
   for (const url of [...src.ledger.map((row) => row.audio_url), ...src.pins.map((pin) => pin.audioUrl)]) {

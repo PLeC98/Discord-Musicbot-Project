@@ -235,13 +235,13 @@ const WEB = {
   // 로그 파일 보기: 보관 개수를 넘어 삭제됐거나 파일 로그를 껐다
   "log-file-not-found": { status: 404, title: "Log file not found" },
   "storage-unavailable": { status: 503, title: "Storage is temporarily unavailable" },
-  // 로그인 세션을 끊었지만 저장소에서 삭제하지 못했다(디스크 가득 참 등). 현재 실행에서는 끊겼고 봇이 계속 다시 삭제를 시도한다. 그 전에 다시 시작하면 로그인 세션을 모두 지운다(표시 파일도 지우지 못했으면 되살아난다)
+  // 로그인 세션을 끊었지만 저장소에서 삭제하지 못했다(디스크 가득 참 등). 지금 실행에서는 끊겼고 봇이 삭제를 재시도한다
   "sign-out-unsaved": { status: 503, title: "Signed-out session could not be deleted" },
   // 대시보드: 파비콘(올린 이미지, 링크로 다운로드하는 이미지)
   "bad-image": { status: 400, title: "Not a supported image" },
   "image-not-square": { status: 400, title: "Image must be square" },
   "image-too-small": { status: 400, title: "Image is too small", params: ["min"] },
-  // 링크에서 이미지를 다운로드하지 못했다(접속, 내부 주소, 크기, 시간). 원인은 로그에만
+  // 링크에서 이미지를 다운로드하지 못했다(접속, 내부 주소, 크기, 시간). 원인은 로그에만 남긴다
   "image-link-failed": { status: 502, title: "Could not get the image from the link", params: ["max"] },
   "appearance-save-failed": { status: 500, title: "Could not save the image" },
   // 대시보드: 앱 이모지 올리기, 이름 바꾸기, 지우기(운영자 패널)
@@ -270,7 +270,7 @@ const WEB = {
   "background-failed": { status: 500, title: "Could not make the background" },
   // 가져온 파일이 쓸 수 있는 이미지, 영상이 아니다(형식, 해상도, 길이, 초당 장면 수)
   "background-bad-source": { status: 422, title: "Not a usable image or video" },
-  // 링크에서 다운로드하지 못했다(접속, 내부 주소, 형식, 유튜브). 원인은 로그에만
+  // 링크에서 다운로드하지 못했다(접속, 내부 주소, 형식, 유튜브). 원인은 로그에만 남긴다
   "background-link-failed": { status: 502, title: "Could not get the file from the link" },
   // 봇의 ffmpeg에 영상 배경을 만들 인코더(H.264, VP9)가 없다. 이미지 배경은 된다
   "background-no-video-encoder": { status: 409, title: "No encoder for video backgrounds" },

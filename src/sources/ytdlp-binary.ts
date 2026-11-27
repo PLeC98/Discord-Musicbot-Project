@@ -1,13 +1,6 @@
-// yt-dlp 바이너리(onedir 판: 실행 파일과 _internal 폴더). 버전마다 vendor/yt-dlp/<버전>/에 두고, yt-dlp를 실행하는 곳(ytdlp-spawn)은 실행할 때마다 현재 버전의 경로를 가져온다.
-//
-// 새 버전은 GitHub 릴리스의 zip을 받아 서명, 체크섬을 맞추고(ytdlp-release) 풀어서, --version이 목표와 같을 때만 버전 폴더로 옮겨 교체한다.
-// 교체는 가리키는 경로(state.json)만 바꾸므로 이미 돌고 있는 yt-dlp는 옛 버전으로 끝까지 돈다. 처음에는(기록이 없으면) 설정과 상관없이 목표 버전을 설치한다.
-// 봇과 update:ytdlp(다른 프로세스)가 겹칠 수 있어 기록 다시 읽기, 버전 폴더로 옮기기, 기록 쓰기, 정리의 이름 바꾸기는 OS가 쥐는 잠금 안에서 한다(자식 프로세스, 네트워크는 잠금 밖).
-//
-// 목표 버전(설정은 업데이트 탭의 yt-dlp 카드가 고친다): 고정(YTDLP_VERSION)이 있으면 모드와 상관없이 그 버전, 없으면 모드가 auto일 때 채널(YTDLP_CHANNEL)의 최신(GitHub 릴리스, 하루 한 번 본다).
-// notify면 하루 한 번 확인만 하고 새 버전이 있으면 로그에 남긴다(카드에 업데이트 버튼이 뜬다).
-// manual이고 고정이 없으면 확인도 하지 않는다(운영자가 확인, 업데이트를 누른다). 설치된 것이 없으면 모드와 상관없이 다운로드한다.
-// 자동으로 시작한 다운로드(auto)는 그사이 설정이 바뀌었으면 교체하지 않고 버린다. 운영자가 선택한 것(고정, 업데이트, update:ytdlp)은 그대로 교체한다.
+// yt-dlp 바이너리(onedir 빌드)를 버전마다 vendor/yt-dlp/<버전>/에 두고, 지금 버전은 state.json이 가리킨다. 다운로드한 릴리스는 --version이 목표와 같을 때만 교체한다.
+// 교체는 가리키는 경로만 바꾸므로 돌고 있는 yt-dlp는 옛 버전으로 끝까지 돈다. 봇과 update:ytdlp(다른 프로세스)가 겹칠 수 있어 기록과 버전 폴더는 OS가 쥐는 잠금 안에서 바꾼다(자식 프로세스, 네트워크는 잠금 밖).
+// 목표 버전은 고정(YTDLP_VERSION)이 있으면 그 버전, 없으면 채널(YTDLP_CHANNEL)의 최신이다. 설치된 것이 없으면 모드와 상관없이 설치한다.
 
 import fs from "fs";
 import path from "path";
@@ -41,10 +34,10 @@ type Mode = (typeof config.ytdlp)["update"];
 // 채널마다 릴리스를 내는 저장소(yt-dlp의 UPDATE_SOURCES와 같다)
 const REPOS: Record<Channel, string> = { stable: "yt-dlp/yt-dlp", nightly: "yt-dlp/yt-dlp-nightly-builds", master: "yt-dlp/yt-dlp-master-builds" };
 const DAY_MS = 24 * 60 * 60 * 1000;
-// 확인, 설치가 일시적으로 실패하면 이만큼 뒤에 다시 본다(하루를 통째로 기다리지 않는다)
+// 확인, 설치가 일시적으로 실패하면 이만큼 뒤에 다시 본다
 const RETRY_MS = 60 * 60 * 1000;
-const VERSION_TIMEOUT_MS = 30_000; // 처음 실행하는 onedir 판은 백신이 140여 개 파일을 검사해 수 초 걸린다
-// 풀린 크기 상한. 지금 가장 큰 macOS 판이 129MB, 134개
+const VERSION_TIMEOUT_MS = 30_000; // 처음 실행하는 onedir 빌드는 백신 검사로 수 초 걸린다
+// zip을 풀 때의 파일 수, 크기 상한
 const UNZIP_LIMITS = { maxEntries: 1000, maxBytes: 512 * 1024 * 1024 };
 const LOCK_WAIT_MS = 60_000;
 const LOCK_POLL_MS = 200;
@@ -54,29 +47,28 @@ const RENAME_GAP_MS = 500;
 const BUSY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
 
 /**
- * vendor/yt-dlp/state.json. 현재 버전(설치 전이면 null), 이전 버전, 최신을 마지막으로 확인한 시각과 그때의 채널(채널을 바꾸면 확인한 적 없는 것이다),
- * 다운로드했지만 이 환경에서 실행되지 않은 태그(일일 확인이 다시 다운로드하지 않는다), 현재 버전과 이전 버전을 다운로드한 채널(그 필드가 없던 기록이면 null: 모른다)
+ * vendor/yt-dlp/state.json. version은 설치 전이면 null, checkedChannel은 lastChecked에 확인한 채널(채널을 바꾸면 확인한 적 없는 것이다),
+ * unusable은 다운로드했지만 이 환경에서 실행되지 않은 태그(일일 확인이 다시 다운로드하지 않는다), channel, previousChannel은 그 버전을 다운로드한 채널(모르면 null)
  */
 type State = { version: string | null; previous: string | null; lastChecked: number; unusable: string | null; channel: Channel | null; previousChannel: Channel | null; checkedChannel: Channel | null };
-/** 바이너리를 한 번 부른 결과. 띄우기 실패, 시간 초과, 신호 종료는 이 환경의 상한이 아니라 일시적 실패로 본다 */
+/** 바이너리를 한 번 부른 결과. 띄우기 실패, 시간 초과, 신호 종료는 이 환경에서 못 쓰는 것이 아니라 일시적 실패로 본다 */
 type Ran = { kind: "exited"; status: number; stdout: string; stderr: string } | { kind: "spawn-failed"; code: string } | { kind: "timeout" } | { kind: "signal"; signal: string };
-/** 잠금을 놓는 함수 */
 type Unlock = () => Promise<void>;
-/** 버전 폴더를 옮기지 못했다. failed는 실패 줄에 실을 원인 */
+/** 버전 폴더를 옮기지 못한 원인 */
 type RenameFailed = { failed: RuleProblem };
 /** 바깥 경계. 테스트는 가짜를 넘긴다 */
 type Io = {
   /** 버전마다 폴더를 둘 곳 */
   dir: string;
-  /** 이 환경의 에셋(채널마다. 없으면 이유) */
+  /** 이 환경의 에셋. 없으면 그 이유 */
   asset(channel: Channel): Asset | { missing: RuleProblem };
-  /** 한 태그의 에셋을 받아 확인하고 staging/dir에 푼다. 실패는 ReleaseError(kind) */
+  /** 한 태그의 에셋을 다운로드해 확인하고 staging/dir에 푼다. 실패는 ReleaseError(kind) */
   fetch(job: { repo: string; tag: string; asset: Asset; staging: string; skipSignature: boolean }): Promise<void>;
   run(file: string, args: string[], timeoutMs: number): Promise<Ran>;
   /** 채널의 최신 릴리스 태그 */
   latestTag(channel: Channel): Promise<string>;
   now(): number;
-  /** 이 프로세스. staging, 휴지통 폴더 이름에 쓴다 */
+  /** 이 프로세스의 PID. staging, 휴지통 폴더 이름에 쓴다 */
   pid: number;
   isAlive(pid: number): boolean;
   /** 그 폴더나 그 아래에서 이 프로세스가 띄운 yt-dlp가 도는 중인가 */
@@ -84,9 +76,9 @@ type Io = {
   /** 프로세스 사이 잠금. 기다려도 다른 프로세스가 놓지 않으면 그 프로세스(holder: PID, 모르면 null) */
   lock(): Promise<Unlock | { holder: number | null }>;
 };
-/** 재시도 시점: transient는 한 시간 뒤, lasting(에셋 없음, 서명, 실행되지 않음)은 하루 뒤(태그가 바뀌어야 달라진다) */
+/** 재시도 시점: transient는 한 시간 뒤, lasting(같은 태그로는 재시도해도 실패한다)은 하루 뒤 */
 type Retry = "transient" | "lasting";
-/** 버전을 맞춘 결과. 로그 한 줄로 옮긴다(describe). current, from이 null이면 설치 전이다 */
+/** 버전을 맞춘 결과. current, from이 null이면 설치 전이다 */
 type Outcome =
   | { kind: "current"; version: string }
   | { kind: "installed"; from: string | null; to: string; channel: Channel }
@@ -103,24 +95,21 @@ type Failed = (reason: RuleProblem, retry: Retry, signature?: boolean) => Outcom
 type Origin = "auto" | "human";
 /** 교체하기 직전에 부른다. 참이면 다운로드한 것을 버린다(그사이 설정이 바뀌었다). null이면 부르지 않는다 */
 type Stale = (() => boolean) | null;
-/** 마지막 다운로드 실패(카드에 보인다). lasting: 같은 태그로는 다시 시도해도 실패한다 */
+/** 마지막 다운로드 실패(카드에 보인다). lasting: 같은 태그로는 재시도해도 실패한다 */
 type Failure = { target: string | null; reason: RuleProblem; lasting: boolean; at: number };
 
 const EMPTY: State = { version: null, previous: null, lastChecked: 0, unusable: null, channel: null, previousChannel: null, checkedChannel: null };
 const isChannel = (value: unknown): value is Channel => typeof value === "string" && Object.hasOwn(REPOS, value);
-// 기록이 target을 가리키게 한 것. 지금 버전이 바뀌면 바뀌기 전 버전이 이전 버전이 된다(다운로드한 채널도 함께).
-// kept: 남겨 둔 폴더를 다시 쓴다. 그것이 이전 버전이면 그 버전을 다운로드했던 채널을 적는다
+// target을 가리키게 한 기록. 버전이 바뀌면 바뀌기 전 버전이 이전 버전이 된다. kept: 남겨 둔 폴더를 다시 쓴다(이전 버전이면 그때 다운로드한 채널을 이어 적는다)
 function pointedAt(state: State, target: string, channel: Channel, kept: boolean): State {
   const moving = Boolean(state.version) && state.version !== target;
   const origin = kept && target === state.previous ? (state.previousChannel ?? channel) : channel;
   return { ...state, version: target, previous: moving ? state.version : state.previous, channel: origin, previousChannel: moving ? state.channel : state.previousChannel, unusable: null };
 }
 
-// 채널, 모드, 고정을 이은 문자열(바뀌었는지 비교한다)
 const settingsKey = () => `${config.ytdlp.channel}|${config.ytdlp.update}|${config.ytdlp.version ?? ""}`;
 
-// 휴지통으로 옮긴 폴더를 지운다(잠금 밖). 못 지운 것은 다음 정리가 재시도한다
-// 재생 중에도 실행되므로(일일 확인, 초기화 카드) 비동기로 삭제한다
+// 휴지통으로 옮긴 폴더를 잠금 밖에서 삭제한다. 재생 중에도 돌므로 비동기로 삭제하고, 삭제하지 못한 것은 다음 정리가 재시도한다
 async function emptyTrash(folders: string[]) {
   for (const full of folders) {
     try {
@@ -220,7 +209,7 @@ const REAL: Io = {
   lock: () => realLock(REAL_DIR),
 };
 
-// 실패한 호출을 한 줄로. yt-dlp는 마지막 줄에 원인(ERROR: …)을 적는다
+// 실패한 호출의 원인. yt-dlp는 마지막 줄에 원인(ERROR: …)을 적는다
 function reasonOf(ran: Ran): RuleProblem {
   if (ran.kind === "timeout") return rule("run-timeout", { sec: VERSION_TIMEOUT_MS / 1000 });
   if (ran.kind === "spawn-failed") return rule("run-spawn-failed", { code: ran.code });
@@ -248,12 +237,12 @@ class YtdlpBinary {
   // 채널, 모드, 고정이 바뀔 때마다 오른다
   generation = 0;
   settings = settingsKey();
-  /** 채널마다 마지막으로 본 최신 태그(확인 버튼, 일일 확인). 메모리에만 둔다 */
+  /** 채널마다 마지막으로 본 최신 태그. 메모리에만 둔다 */
   seen: Partial<Record<Channel, { tag: string; at: number }>> = {};
   failure: Failure | null = null;
   // 마지막으로 잠금을 쥐지 못했을 때 쥐고 있던 다른 프로세스의 PID(모르면 null)
   holder: number | null = null;
-  // 마지막으로 읽었을 때의 기록 파일 스탬프(_stampNow의 값). 달라졌으면 다른 프로세스(update:ytdlp)가 바꾼 것이라 다시 읽는다
+  // 마지막으로 읽었을 때의 기록 파일 스탬프. 달라졌으면 다른 프로세스(update:ytdlp)가 바꾼 것이라 다시 읽는다
   stamp: string | null = null;
   // 진행 중인 맞추기(converge)와 그사이 들어온 요청
   converging: Promise<void> | null = null;
@@ -267,19 +256,17 @@ class YtdlpBinary {
     return path.join(this.io.dir, "state.json");
   }
 
-  /** 이 환경의 실행 파일 이름. stable에 모든 판이 있어 채널과 상관없이 같다. 이 환경용 판이 없으면 null */
+  /** 이 환경의 실행 파일 이름. stable에 모든 빌드가 있어 채널과 상관없이 같다. 이 환경용 빌드가 없으면 null */
   exe(): string | null {
     const asset = this.io.asset("stable");
     return "missing" in asset ? null : asset.exe;
   }
 
-  /** 버전의 실행 파일 경로 */
   fileOf(version: string): string | null {
     const exe = this.exe();
     return exe ? path.join(this.io.dir, version, exe) : null;
   }
 
-  /** 기록의 버전이 있고 그 실행 파일이 있나 */
   installed(state: State | null): state is State & { version: string } {
     const file = state?.version ? this.fileOf(state.version) : null;
     return Boolean(file && fs.existsSync(file));
@@ -314,7 +301,7 @@ class YtdlpBinary {
     this.stamp = this._stampNow();
   }
 
-  // 파일 고유 번호(ino), 수정 시각, 크기. 쓸 때마다 새 임시 파일을 rename하므로 고유 번호가 바뀐다. 수정 시각만으로는 그 해상도(Windows는 약 15ms) 안의 두 쓰기를 구분하지 못한다
+  // 기록 파일의 ino, 수정 시각, 크기. 쓸 때마다 rename하므로 ino가 바뀌어, 수정 시각의 해상도 안에 든 두 쓰기도 구분한다
   _stampNow(): string | null {
     try {
       const stat = fs.statSync(this.stateFile, { bigint: true });
@@ -325,14 +312,13 @@ class YtdlpBinary {
     }
   }
 
-  // 디스크의 기록을 읽어 기억한다
   _load(): State | null {
     this.stamp = this._stampNow();
     this.state = this._read();
     return this.state;
   }
 
-  // 잠금을 쥔다. 다른 프로세스가 놓지 않으면 그 PID를 남기고 null(실패 문구가 쓴다)
+  // 다른 프로세스가 잠금을 놓지 않으면 그 PID를 holder에 남기고 null
   async _lock(): Promise<Unlock | null> {
     const got = await this.io.lock();
     if (typeof got === "function") return got;
@@ -340,7 +326,6 @@ class YtdlpBinary {
     return null;
   }
 
-  // 잠금을 쥐지 못한 다른 프로세스. PID를 알면 함께
   _holderText(): LogText {
     return L.ytdlp.otherProcess({ pid: this.holder });
   }
@@ -363,10 +348,7 @@ class YtdlpBinary {
     }
   }
 
-  /**
-   * 지금 버전의 경로. 설치 전이면 null. 기록 파일이 그사이 바뀌었으면(다른 프로세스가 버전을 바꿨다) 다시 읽는다.
-   * 기록의 실행 파일이 사라졌으면 디스크의 기록을 다시 읽고, 그래도 없으면(봇이 돌리는 중이면) 설치를 1분 뒤로 예약한다
-   */
+  /** 지금 버전의 실행 파일 경로. 설치 전이면 null. 기록 파일이 바뀌었으면 다시 읽고, 실행 파일이 사라졌으면(봇이 돌리는 중이면) 설치를 1분 뒤로 예약한다 */
   path(): string | null {
     if (this.state === null || this._stampNow() !== this.stamp) this._load();
     if (this.installed(this.state)) return this.fileOf(this.state.version);
@@ -389,10 +371,7 @@ class YtdlpBinary {
     return tag;
   }
 
-  /**
-   * 설치돼 있으면 그대로(네트워크를 쓰지 않는다), 기록이 없으면 설정과 상관없이 목표 버전을 설치한다.
-   * force는 직접 실행한 것(설치, update:ytdlp)이다: 실행되지 않았던 태그도 재시도한다. 설치했으면 그 결과(outcome)
-   */
+  /** 설치돼 있으면 네트워크를 쓰지 않고 그대로 두고, 없으면 설정과 상관없이 목표 버전을 설치한다. force면 실행되지 않았던 태그도 다시 다운로드한다. outcome은 설치했을 때의 결과다 */
   async prepare({ force = false, skipSignature = false }: Options = {}): Promise<{ version: string | null; outcome: Outcome | null }> {
     this._load();
     if (this.installed(this.state)) {
@@ -403,7 +382,7 @@ class YtdlpBinary {
     return { version: this.installed(this.state) ? this.state.version : null, outcome };
   }
 
-  // 처음 설치: 목표를 정해 설치한다. 실행되지 않았던 태그면(force가 아니면) 다시 받지 않는다
+  // 처음 설치: 목표를 정해 설치한다. 실행되지 않았던 태그면(force가 아니면) 다시 다운로드하지 않는다
   async _first({ force = false, skipSignature = false }: Options): Promise<Outcome | null> {
     const { channel, version: pin } = config.ytdlp;
     let target: string | null = pin;
@@ -425,9 +404,8 @@ class YtdlpBinary {
   }
 
   /**
-   * 목표 버전으로 맞춘다. force는 운영자가 요청한 것(고정, update:ytdlp)이다: 하루 한 번, 모드, 실행되지 않았던 태그를 보지 않고 다운로드한다.
-   * 고정이 있으면 모드와 상관없이 그 버전으로, 고정이 없고 manual이면 자동으로 맞추지 않는다. fresh는 하루 한 번 제한만 건너뛴다(설정을 방금 바꿨다).
-   * 버전은 디스크의 기록에서 다시 읽는다(돌고 있는 봇이 update:ytdlp가 다운로드한 버전을 이어받는다). 설치 전이면 처음 설치를 한다. 알릴 것이 없으면 null
+   * 목표 버전으로 맞춘다. 버전은 디스크의 기록에서 다시 읽고(update:ytdlp가 다운로드한 버전을 이어받는다), 설치 전이면 처음 설치를 한다. 알릴 것이 없으면 null.
+   * force: 운영자가 요청한 것이라 하루 한 번 제한, 모드, 실행되지 않았던 태그를 보지 않는다. fresh: 하루 한 번 제한만 건너뛴다
    */
   async check({ force = false, skipSignature = false, fresh = false }: Options = {}): Promise<Outcome | null> {
     const { channel, version: pin, update: mode } = config.ytdlp;
@@ -447,14 +425,14 @@ class YtdlpBinary {
     return this._run(target, channel, skipSignature, force ? "human" : "auto");
   }
 
-  // 자동으로 맞출 때 다운로드하지 않는 경우. 실행되지 않았던 태그면 조용히 넘어가고(null), notify면 새 버전이 있다고 알린다(확인한 최신 버전은 카드의 업데이트 버튼이 쓴다). 다운로드하면 undefined
+  // 자동으로 맞출 때 다운로드하지 않고 끝낼 결과(null은 조용히 넘어간다). 다운로드해야 하면 undefined
   _hold(state: State, { target, channel, pin, mode }: { target: string; channel: Channel; pin: string | null; mode: Mode }): Outcome | null | undefined {
     if (target === state.unusable) return null;
     if (!pin && mode === "notify") return { kind: "available", from: state.version, to: target, channel };
     return undefined;
   }
 
-  // 고정이 없을 때 채널의 최신 버전을 자동으로 확인할 조건. manual이면 확인하지 않는다. auto, notify면 그 채널을 마지막으로 확인한 지 하루가 지났거나 fresh일 때 확인한다
+  // 고정이 없을 때 채널의 최신을 자동으로 확인할 때가 됐나
   _due(state: State, channel: Channel, mode: Mode, fresh: boolean): boolean {
     if (mode === "manual") return false;
     const checkedAt = state.checkedChannel === channel ? state.lastChecked : 0;
@@ -480,22 +458,18 @@ class YtdlpBinary {
   }
 
   /**
-   * 운영자가 확인(peek)한 태그로 업데이트한다. 고정이 있으면 pinned, 채널이 그사이 바뀌었거나 태그가 그 채널에서 마지막으로 조회한 최신이 아니면 stale(다시 확인해야 한다).
-   * 화면이 보낸 태그를 그대로 쓰지 않는 이유: 아무 태그로나 업데이트할 수 있으면 최근 로그인 없이 버전을 고정하는 길이 된다
+   * 운영자가 확인(peek)한 태그로 업데이트한다. 고정이 있으면 pinned, 채널이 바뀌었거나 그 채널에서 마지막으로 본 최신이 아니면 stale.
+   * 화면이 보낸 태그를 그대로 쓰지 않는다: 아무 태그로나 업데이트할 수 있으면 최근 로그인 없이 버전을 고정하는 길이 된다
    */
   update(channel: string, tag: string): Promise<Outcome> | "pinned" | "stale" {
     if (config.ytdlp.version) return "pinned";
     if (channel !== config.ytdlp.channel || this.seen[config.ytdlp.channel]?.tag !== tag) return "stale";
     this._load();
     if (this.installed(this.state) && this.state.version === tag) return Promise.resolve({ kind: "current", version: tag });
-    // 결과(업데이트 완료, 실패)를 로그에 남긴다(맞추기 converge처럼)
     return this._run(tag, config.ytdlp.channel, false, "human").then((outcome) => (this._report(outcome), outcome));
   }
 
-  /**
-   * 이전 버전으로 되돌릴 때 고정할 태그와 그것을 다운로드했던 채널(모르면 null: 남은 폴더를 다시 쓸 뿐 다시 다운로드하지는 못한다). 되돌릴 수 없으면 null.
-   * 태그를 화면이 보내지 않고 기록에서 읽는다
-   */
+  /** 되돌릴 때 고정할 이전 버전과 그 버전을 다운로드한 채널(모르면 null: 남은 폴더만 다시 쓸 수 있다). 되돌릴 수 없으면 null. 태그는 화면이 아니라 기록에서 읽는다 */
   rollbackTarget(): { version: string; channel: Channel | null } | null {
     const state = this._load();
     if (!state?.previous) return null;
@@ -505,9 +479,8 @@ class YtdlpBinary {
   }
 
   /**
-   * 이전 버전을 삭제한다. 기록에서 지우고(되돌리기가 그 버전을 다시 다운로드하지도 못하게) 폴더를 정리한다.
-   * 그 폴더에서 아직 도는 yt-dlp가 있으면 폴더는 다음 정리 때 삭제한다. 삭제한 태그, 이전 버전이 없었으면 null을 반환한다.
-   * 잠금을 못 잡거나 기록을 읽지 못하면 예외를 던진다(빈 기록으로 덮어써 지금 버전을 잃지 않게). go: 잠금을 잡은 뒤 바꾸기 전에 부른다(예외를 던지면 바꾸지 않는다)
+   * 이전 버전을 기록에서 삭제하고(되돌리기가 다시 다운로드하지 못하게) 폴더를 정리한다. 그 폴더에서 아직 도는 yt-dlp가 있으면 다음 정리 때 삭제한다. 삭제한 태그를, 이전 버전이 없었으면 null을 돌려준다.
+   * 잠금을 못 쥐거나 기록을 읽지 못하면 예외를 던진다(빈 기록으로 덮어써 지금 버전을 잃지 않게). go: 잠금을 쥔 뒤 바꾸기 전에 부른다(예외를 던지면 바꾸지 않는다)
    */
   async forgetPrevious(go?: () => void): Promise<string | null> {
     const unlock = await this._lock();
@@ -526,7 +499,7 @@ class YtdlpBinary {
     return gone;
   }
 
-  /** 업데이트 탭의 yt-dlp 카드에 보낼 상태. 기록은 디스크에서 다시 읽는다(다른 프로세스가 바꿨을 수 있다) */
+  /** 업데이트 탭의 yt-dlp 카드에 보낼 상태. 다른 프로세스가 바꿨을 수 있어 기록은 디스크에서 다시 읽는다 */
   status(): YtdlpCardStatus {
     const { channel, version: pin, update: mode } = config.ytdlp;
     const state = this._load();
@@ -583,10 +556,10 @@ class YtdlpBinary {
     const failed: Failed = (reason, retry, signature = false) => ({ kind: "failed", current, target, reason, channel, retry, ...(signature ? { signature: true } : {}) });
     const asset = this.io.asset(channel);
     if ("missing" in asset) return failed(asset.missing, "lasting");
-    // 시도마다 따로(시간 초과로 내린 --version이 아직 앞의 staging에서 끝나는 중일 수 있다)
+    // staging은 시도마다 따로 둔다(시간 초과로 내린 --version이 아직 앞의 staging에서 끝나는 중일 수 있다)
     const staging = path.join(this.io.dir, `.staging-${this.io.pid}-${this.io.now()}`);
     try {
-      // 두 번째는 받는 사이 다른 프로세스가 같은 버전을 버전 폴더로 옮겼거나 남의 정리가 확인한 폴더를 옮긴 때다
+      // 두 번째는 다운로드하는 사이 다른 프로세스가 같은 버전을 버전 폴더로 옮겼거나 이 프로세스가 확인한 폴더를 남의 정리가 옮긴 때다
       for (let attempt = 0; attempt < 2; attempt++) {
         const kept = await this._fromKept({ target, channel, asset, current, failed, guard });
         if ("done" in kept) return kept.done;
@@ -602,7 +575,7 @@ class YtdlpBinary {
     }
   }
 
-  // 다운로드해 둔 버전(직전 버전으로 되돌리기, 다른 프로세스가 먼저 설치)이면 다운로드하지 않는다. wrong: 그 이름의 폴더에 다른 버전이 들었다(새로 받아 바꾼다)
+  // 다운로드해 둔 버전(직전 버전으로 되돌리기, 다른 프로세스가 먼저 설치)이면 다운로드하지 않는다. wrong: 그 이름의 폴더에 다른 버전이 들었다(새로 다운로드해 교체한다)
   async _fromKept({ target, channel, asset, current, failed, guard }: { target: string; channel: Channel; asset: Asset; current: string | null; failed: Failed; guard: Stale }): Promise<{ done: Outcome } | { again: true } | { wrong: boolean }> {
     const file = path.join(this.io.dir, target, asset.exe);
     if (!fs.existsSync(file)) return { wrong: false };
@@ -617,7 +590,7 @@ class YtdlpBinary {
     return { again: true };
   }
 
-  // 릴리스를 staging에 받아 확인하고 버전 폴더로 옮긴다. 그사이 다른 프로세스가 같은 버전을 버전 폴더로 옮겼으면 null(처음부터 그것을 확인한다)
+  // 릴리스를 staging에 다운로드해 확인하고 버전 폴더로 옮긴다. 그사이 다른 프로세스가 같은 버전을 버전 폴더로 옮겼으면 null(처음부터 그것을 확인한다)
   async _fromRelease({ target, channel, asset, staging, skipSignature, replace, current, failed, guard }: { target: string; channel: Channel; asset: Asset; staging: string; skipSignature: boolean; replace: boolean; current: string | null; failed: Failed; guard: Stale }): Promise<Outcome | null> {
     this._clearStaging(staging);
     fs.mkdirSync(staging, { recursive: true });
@@ -644,10 +617,8 @@ class YtdlpBinary {
   }
 
   /**
-   * 잠금 안에서 버전 폴더로 옮기고 기록을 바꾼다. from이 null이면 이미 있는 목적지를 쓴다.
-   * 목적지에 이 판의 실행 파일이 없으면(옛 판의 폴더) 휴지통으로 옮기고 그 자리에 둔다. replace면 실행 파일이 있어도(다른 버전이 들었다) 옮긴다.
-   * published: 끝남, locked: 잠금을 못 잡음, moved: 확인한 목적지가 사라졌거나(남의 정리) 옮기려던 자리에 남이 먼저 옮김, { failed }: 옮기지 못함(그 원인),
-   * superseded: guard가 버리라고 했다(잠금을 기다린 뒤, 옮기기 전에 부른다). channel: 다운로드한 채널(기록에 적는다)
+   * 잠금 안에서 버전 폴더로 옮기고 기록을 바꾼다. from이 null이면 이미 있는 목적지를 쓴다. channel은 다운로드한 채널로 기록에 적는다.
+   * moved: 확인한 목적지가 사라졌거나(남의 정리) 남이 먼저 옮겼다. superseded: guard가 버리라고 했다(잠금을 쥔 뒤, 옮기기 전에 본다)
    */
   async _publish(target: string, from: string | null, { channel, guard, replace = false }: { channel: Channel; guard: Stale; replace?: boolean }): Promise<"published" | "locked" | "moved" | "superseded" | RenameFailed> {
     const unlock = await this._lock();
@@ -668,7 +639,7 @@ class YtdlpBinary {
     }
   }
 
-  // 잠금 안에서 from을 버전 폴더로 옮긴다. 목적지에 이 판의 실행 파일이 없거나 replace면 먼저 휴지통으로
+  // 잠금 안에서 from을 버전 폴더로 옮긴다. 목적지에 이 빌드의 실행 파일이 없거나(옛 빌드의 폴더) replace면 목적지를 먼저 휴지통으로 옮긴다
   async _place(target: string, from: string, replace: boolean): Promise<"placed" | "moved" | RenameFailed> {
     const dest = path.join(this.io.dir, target);
     const ours = this.fileOf(target);
@@ -699,7 +670,7 @@ class YtdlpBinary {
     }
   }
 
-  // 이 프로세스의 staging을 지운다. 그 안에서 아직 도는 yt-dlp(시간 초과로 내린 --version)가 있으면 두고 정리에 맡긴다
+  // 이 프로세스의 staging을 삭제한다. 그 안에서 아직 도는 yt-dlp(시간 초과로 내린 --version)가 있으면 두고 정리에 맡긴다
   _clearStaging(staging: string) {
     if (this.io.inUse(staging)) return;
     try {
@@ -710,9 +681,8 @@ class YtdlpBinary {
   }
 
   /**
-   * 정리. 건드리는 것만 정해 둔다: 지금, 직전 버전도, 이 프로세스가 쓰는 중인 버전도 아닌 버전 폴더(이름이 릴리스 태그 모양),
-   * 주인 프로세스가 없거나(남의 것) 설치 중이 아니고 쓰는 중도 아닌(이 프로세스의 것) staging, 휴지통(.trash-*). 그 밖(state.json, 모르는 이름)은 손대지 않는다.
-   * 지울 폴더는 잠금 안에서 휴지통 이름으로 바꾸고 잠금 밖에서 지운다(반쯤 지운 버전 폴더가 버전 이름으로 남지 않는다). 봇만 부른다: 기동 시와 확인할 때마다
+   * 삭제하는 것은 지금, 직전, 이 프로세스가 쓰는 중인 버전이 아닌 버전 폴더(이름이 릴리스 태그 형식), 주인이 없거나 설치 중도 쓰는 중도 아닌 staging, 휴지통(.trash-*)뿐이다.
+   * 잠금 안에서 휴지통 이름으로 바꾸고 잠금 밖에서 삭제한다(반쯤 삭제한 폴더가 버전 이름으로 남지 않는다). 봇만 부른다
    */
   async cleanup() {
     if (!fs.existsSync(this.io.dir)) return;
@@ -746,10 +716,7 @@ class YtdlpBinary {
     await emptyTrash(trash);
   }
 
-  /**
-   * 이전 버전 삭제(forgetPrevious)가 삭제할 폴더의 이름: 이전 버전 폴더(돌고 있는 yt-dlp가 있으면 다음 정리로 미뤄진다), 정리가 삭제할 버전 폴더와 임시 폴더, 휴지통.
-   * 미리 보기라 잠금 없이 읽는다. previous: 기록의 이전 버전. 기록이 있는데 읽지 못했으면 null(이전 버전 삭제도 거절한다)
-   */
+  /** 이전 버전 삭제(forgetPrevious)가 지울 폴더 이름의 미리 보기라 잠금 없이 읽는다. 기록이 있는데 읽지 못했으면 null(이전 버전 삭제도 거절한다) */
   oldFolders(): { previous: string | null; folders: string[] } | null {
     const state = this._read();
     const keep = this._keepSet(state, [state?.version]);
@@ -768,7 +735,7 @@ class YtdlpBinary {
     return new Set(names.filter((name): name is string => Boolean(name)));
   }
 
-  // 정리가 삭제할 폴더인가: 지금, 직전, 쓰는 중이 아닌 버전 폴더(keep이 null이면 버전 폴더는 삭제하지 않는다), 주인이 없거나 설치 중도 쓰는 중도 아닌 자기 staging
+  // 정리가 삭제할 폴더인가. keep이 null이면 버전 폴더는 삭제하지 않는다
   _removable(name: string, full: string, keep: Set<string> | null): boolean {
     if (isYtdlpTag(name)) return keep !== null && !keep.has(name) && !this.io.inUse(full);
     const staging = /^\.staging-(\d+)(-\d+)?$/.exec(name);
@@ -777,7 +744,7 @@ class YtdlpBinary {
     return owner === this.io.pid ? !this.busy && !this.io.inUse(full) : !this.io.isAlive(owner);
   }
 
-  /** 봇 기동. 버전을 갖추고(없으면 설치) 한 줄 남긴 뒤, 설정대로 맞춘다(고정이면 그 버전으로, auto면 기동 시와 하루 한 번 새 버전을 본다). 설치가 안 됐으면 될 때까지 재시도한다 */
+  /** 봇 기동. 버전을 갖추고(없으면 설치) 설정대로 맞춘다. 설치가 안 됐으면 될 때까지 재시도한다 */
   async start() {
     const { channel, version: pin, update: mode } = config.ytdlp;
     this.started = true;
@@ -796,10 +763,7 @@ class YtdlpBinary {
     await this._tick();
   }
 
-  /**
-   * 채널, 모드, 고정이 바뀌었을 수 있다(설정값 저장, 불러오기, 초기화 뒤에 부른다). 달라졌으면 하던 것이 끝난 뒤 새 설정으로 맞춘다.
-   * 자동으로 시작한 다운로드는 교체하지 않고 버린다(generation). 기동 전이면 아무것도 하지 않는다(기동할 때 맞춘다)
-   */
+  /** 설정값 저장, 불러오기, 초기화 뒤에 부른다. 채널, 모드, 고정이 달라졌으면 하던 것이 끝난 뒤 새 설정으로 맞추고, 자동으로 시작한 다운로드는 버린다. 기동 전이면 아무것도 하지 않는다 */
   async onSettingsChanged() {
     const now = settingsKey();
     if (now === this.settings) return;
@@ -808,17 +772,14 @@ class YtdlpBinary {
     await this.converge({ fresh: true });
   }
 
-  /**
-   * 지금 설정으로 맞춘다(진행 중인 설치가 끝난 뒤). human: 운영자가 카드에서 버전을 고정했다(값이 그대로여도, 실행되지 않았던 태그도 재시도한다).
-   * fresh: 설정을 방금 바꿨다(하루 한 번 제한을 무시한다)
-   */
+  /** 진행 중인 설치가 끝난 뒤 지금 설정으로 맞춘다. human: 운영자가 버전을 고정했다(값이 그대로여도, 실행되지 않았던 태그도 다시 다운로드한다). fresh: 하루 한 번 제한을 무시한다 */
   converge({ human = false, fresh = false } = {}): Promise<void> {
     if (!this.started) return Promise.resolve();
-    // 겹친 요청(저장 알림을 듣는 쪽과 카드의 라우트가 함께 부른다)은 한 번으로 합친다
+    // 겹친 요청은 한 번으로 합친다
     this.want = { human: human || Boolean(this.want?.human), fresh: fresh || Boolean(this.want?.fresh) };
     this.converging ??= this._drain().finally(() => {
       this.converging = null;
-      // 끝나는 사이에 들어온 요청
+      // 끝나는 사이에 들어온 요청을 이어 맞춘다
       if (this.want) void this.converge();
     });
     return this.converging;
@@ -835,7 +796,7 @@ class YtdlpBinary {
     }
   }
 
-  // 기동 시, 하루 한 번, 설정이 바뀐 뒤. 목표로 맞추고 버전을 정리한 뒤 다음에 볼 때를 정한다. 설치 전이면 설치를 재시도한다
+  // 목표로 맞추고 정리한 뒤 다음 확인을 예약한다. 설치 전이면 설치를 재시도한다
   async _tick(options: Options = {}) {
     if (isShuttingDown()) return;
     let threw = false;
@@ -850,7 +811,7 @@ class YtdlpBinary {
       await this.cleanup();
     }
     if (!this.installed(this.state)) return this._schedule((this.pending ?? "transient") === "lasting" ? DAY_MS : RETRY_MS);
-    // 다운로드하지 못했으면 설치된 버전으로 돌면서 재시도한다: 일시적이면 한 시간, 같은 태그로는 다시 시도해도 실패하는 것(서명 불일치, 에셋 없음)은 하루 뒤
+    // 다운로드하지 못했으면 설치된 버전으로 돌면서 재시도한다
     if (outcome?.kind === "failed") return this._schedule(outcome.retry === "lasting" ? DAY_MS : RETRY_MS);
     if (threw) return this._schedule(RETRY_MS);
     // 고정한 버전, manual은 맞춘 뒤 더 확인할 것이 없다(설치 전에 예약해 둔 재시도도 취소한다)
@@ -875,7 +836,7 @@ class YtdlpBinary {
     this.nextAt = null;
   }
 
-  // 봇의 로그. 이미 목표 버전이면 조용히, 하루 간격의 같은 실패는 한 번만
+  // 봇의 로그. 이미 목표 버전이면 남기지 않고, 하루 간격으로 되풀이되는 같은 실패는 한 번만 warn으로 남긴다
   _report(outcome: Outcome | null) {
     if (!outcome || outcome.kind === "current") return;
     const { level, line } = describe(outcome);
@@ -894,7 +855,7 @@ function updateText(mode: Mode, pinned: boolean) {
   return pinned ? name : L.ytdlp.updateModeDaily({ name });
 }
 
-/** 결과를 한 줄로. 봇은 로그로, update:ytdlp는 콘솔로 남긴다 */
+/** 결과의 로그 한 줄과 수준. 봇은 로그로, update:ytdlp는 콘솔로 남긴다 */
 function describe(outcome: Outcome): { level: "info" | "warn"; line: LogText } {
   switch (outcome.kind) {
     case "current":
@@ -915,12 +876,12 @@ function describe(outcome: Outcome): { level: "info" | "warn"; line: LogText } {
 }
 
 function failedLine(outcome: Extract<Outcome, { kind: "failed" }>): LogText {
-  // 서명이 맞지 않을 때만(서명 파일이 없는 옛 릴리스는 이유에 받는 법을 실었다)
+  // 서명이 맞지 않을 때만 붙인다(서명 파일이 없는 옛 릴리스는 이유에 다운로드하는 법을 실었다)
   const hint = outcome.signature ? L.ytdlp.signatureHint() : "";
   return outcome.current ? L.ytdlp.updateFailed({ current: outcome.current, target: outcome.target ?? "?", channel: outcome.channel, reason: ruleLogText(outcome.reason), hint }) : L.ytdlp.installFailed({ target: outcome.target ?? "?", channel: outcome.channel, reason: ruleLogText(outcome.reason), hint });
 }
 
-/** 봇과 update:ytdlp가 쓰는 하나 */
+/** 봇과 update:ytdlp가 함께 쓰는 인스턴스 */
 const ytdlpBinary = new YtdlpBinary();
 
 export { ytdlpBinary, YtdlpBinary, describe, updateText, realLock as lockFolder };

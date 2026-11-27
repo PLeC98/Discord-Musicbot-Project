@@ -17,7 +17,7 @@ logSink.addDestination((rec: unknown) => logLines.push(JSON.stringify(rec)));
 
 const failed = (status: number, data: unknown) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data } });
 
-/** 차례대로 답하는 가짜 HTTP. 보낸 본문을 모은다 */
+/** 순서대로 응답하는 가짜 HTTP. 보낸 본문을 모은다 */
 function fakeHttp(answers: Array<"ok" | Error>) {
   const sent: Array<{ url: string; body: Record<string, string> }> = [];
   const http: DiscordHttp = {

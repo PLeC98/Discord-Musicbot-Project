@@ -1,7 +1,5 @@
-// 언어 폴더(locales/<언어>/): 봇 문구는 진입점(ui/text/index, ui/text/shared)으로만 부른다. 언어 폴더를 밖에서 직접 부르면 언어 선택을 건너뛴다.
-// 모듈 맨 위에서 문구표를 꺼내 두는 것도 같은 까닭으로 막는다(글자는 같아도 그 자리는 늘 한 언어가 된다)
-// 층 지킴: 재생, 유스케이스, 소스, 자동재생은 누가 보는지 모르므로 문구표와 언어 고르기를 부르지 않고 코드와 값만 낸다(로그 언어로 그리는 로그는 된다).
-// 규칙, 설정, 저장소도 부르지 않는다
+// 언어 폴더(locales/<언어>/)는 진입점으로만 부른다. 밖에서 직접 부르거나 모듈 맨 위에 문구표를 꺼내 두면 언어 선택을 건너뛰어 늘 한 언어가 된다.
+// 층 지킴: 누가 보는지 모르는 층은 언어를 고르지 않고 코드와 값만 낸다(로그 언어로 그리는 로그는 된다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +31,7 @@ function filesUnder(dir: string): string[] {
 // import, export ... from, import()의 경로(타입 import 포함)
 const specifiersOf = (source: string) => [...source.matchAll(/(?:^|\n)\s*(?:import|export)\b[^"';]*?from\s+"([^"]+)"|import\(\s*"([^"]+)"\s*\)/g)].map((m) => m[1] ?? m[2]);
 
-/** 그 파일이 부른 언어 폴더(봇 문구 locales/<언어>/bot, 규칙 문구 locales/<언어>/rules, 화면 문구 locales/<언어>/screen, 로그 문구 locales/<언어>/log) */
+/** 그 파일이 부른 언어 폴더(locales/<언어>/<bot, rules, screen, log>) */
 function languageDirsCalled(file: string): string[] {
   const source = fs.readFileSync(path.join(ROOT, file), "utf8");
   return specifiersOf(source)
@@ -47,16 +45,13 @@ function languageDirsCalled(file: string): string[] {
 function allowed(file: string, dir: string): boolean {
   const [, tag, part] = dir.split("/");
   if (file.startsWith(`${dir}/`)) return true;
-  // 로그 문구는 로그 문구 진입점만 부른다
   if (part === "log") return file === "src/infra/log/text.ts";
   if (part !== "screen" && ["src/ui/text/index.ts", "src/ui/text/shared.ts", "src/ui/text/contract.ts", "src/rules/text/index.ts"].includes(file)) return true;
-  // 화면의 진입점과 이모지 목록의 진입점
   if (part === "screen" && ["dashboard/src/text/index.ts", "dashboard/src/emoji-list/index.ts"].includes(file)) return true;
   // 화면의 같은 언어 번들(화면도 쓰는 봇 문구와 규칙 문구를 담는다)
   if (part !== "screen" && file === `locales/${tag}/screen/index.ts`) return true;
   // 같은 언어의 봇 문구가 규칙 문구(소스 이름 등)를 쓴다
   if (part === "rules" && file.startsWith(`locales/${tag}/bot/`)) return true;
-  // 이모지 목록 검증 테스트
   if (part === "screen" && ["test/dashboard/emoji-list.test.ts", "test/dashboard/twemoji-font.test.ts"].includes(file)) return true;
   // 그 언어의 문구표 테스트, 문구 번들 자체를 시험하는 테스트
   if (file.startsWith(`test/ui/text/${tag}/`) || /^test\/ui\/text\/[^/]+\.test\.ts$/.test(file)) return true;
@@ -78,7 +73,7 @@ test("허용 목록에 든 파일은 아직 언어 폴더를 부른다(옮겼으
   assert.deepEqual(stale, []);
 });
 
-// 맨 위에서 문구표를 꺼내도 되는 파일(지금은 없다)
+// 맨 위에서 문구표를 꺼내도 되는 파일
 const TOP_ALLOWED: ReadonlySet<string> = new Set<string>([]);
 
 test("모듈 맨 위에서 문구표를 꺼내 두지 않는다", () => {
@@ -99,7 +94,7 @@ function modulesCalled(file: string): string[] {
 const NO_AUDIENCE = ["src/usecases", "src/player", "src/sources", "src/autoplay"];
 // 문구표를 아예 부르지 않는 층
 const NO_TEXT = ["src/rules", "src/config", "src/store"];
-// 보낼 때 그 서버의 언어를 고르는 전달 어댑터(유스케이스가 넘긴 그리기 함수에 그 언어의 문구표를 넣어 부른다)
+// 보낼 때 그 서버의 언어를 고르는 전달 어댑터
 const PICKS_LANGUAGE: ReadonlySet<string> = new Set(["src/usecases/responders.ts"]);
 const TEXT_ENTRANCES = ["src/ui/text/index.ts", "src/ui/text/shared.ts"];
 

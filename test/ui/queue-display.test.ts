@@ -14,7 +14,7 @@ const KO = textFor("ko");
 
 afterEach(() => useUploaded(new Map()));
 
-// 메뉴에 보이는 설명(칸을 합쳐 디스코드 상한에 맞춘 것)
+// 메뉴에 보이는 설명(필드를 합쳐 디스코드 상한에 맞춘 것)
 const jumpDescription = (track: QueuedTrack) => descriptionOf(jumpParts(KO, track), JUMP_SEPARATOR);
 const editDescription = (track: QueuedTrack) => descriptionOf(editParts(KO, track), EDIT_SEPARATOR);
 

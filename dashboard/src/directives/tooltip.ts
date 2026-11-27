@@ -1,6 +1,6 @@
 // v-tooltip="text". 네이티브 title 대신 커스텀 디자인 툴팁.
 // 단일 DOM 노드를 body에 붙여 재사용, 대상 위(공간 없으면 아래) 4px 떨어진 위치에 중앙 정렬로 표시(M3 일반 툴팁, 꼬리 없음).
-// 대상 안에 data-tooltip-anchor를 단 요소가 있으면 그 요소에 맞춘다(넓은 줄 안의 아이콘: 사이드바 서버 목록은 스크롤바 칸만큼 줄이 좁아 줄 가운데가 아이콘과 어긋난다).
+// 대상 안에 data-tooltip-anchor를 단 요소가 있으면 그 요소에 맞춘다(줄 가운데가 아이콘과 어긋나는 넓은 줄 안의 아이콘).
 //
 // 마우스: 올리면 뜨고 떠나거나 누르면 꺼진다. 키보드: 포커스가 오면 뜬다(누른 버튼에 오는 포커스는 빼고). 어디든 스크롤되면 꺼진다.
 // v-tooltip.stay: 눌러도 끄지 않는다(누를 때마다 글이 바뀌는 버튼).
@@ -135,7 +135,7 @@ const tooltip: Directive<HTMLElement, string | null | undefined> = {
     held.set(el, one);
     el.addEventListener("mouseenter", one.show);
     el.addEventListener("mouseleave", one.hide);
-    el.addEventListener("mousedown", one.press); // 클릭/스크럽 시작 시 숨김
+    el.addEventListener("mousedown", one.press); // 누르면(스크럽 시작 포함) 끈다
     el.addEventListener("focus", one.focus);
     el.addEventListener("blur", one.blur);
     el.addEventListener("pointerdown", one.down);

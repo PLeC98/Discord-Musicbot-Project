@@ -24,7 +24,7 @@ const nameIssue: Record<string, string> = {
 /** 한 번 누른 삭제 버튼: 글, 화면 읽기 프로그램용 이름 */
 const removeArmed = "삭제";
 const removeNow = (name: string) => `${name} 이모지 삭제 확인`;
-/** 한 번 누른 칸 아래: 이 이모지를 쓰는 곳 */
+/** 한 번 누른 이모지 아래: 이 이모지를 쓰는 곳 */
 const usedIn = (places: string[]) => `${places.join(", ")}에서 쓰고 있어요. 삭제하면 그 자리에는 이모지 없이 표시돼요.`;
 const genreUse = (id: string) => `자동재생 장르(${id})`;
 /** 저장 바로 이름을 바꾼 뒤 */

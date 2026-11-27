@@ -1,4 +1,4 @@
-// 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 묻지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
+// 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
 // 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다)
 
 import type { NameLink } from "./name-groups.ts";
@@ -12,12 +12,12 @@ import { ACOUSTID_KINDS, keyOf, queryText } from "./track-lookup.ts";
 type StoredLookup = { status: "found" | "none"; value: unknown; retryAt: number | null };
 type LookupGet = (key: string) => StoredLookup | null;
 
-/** keys: 읽은 조회 모두(결과가 없는 것 포함), wants: 물어야 할 것 */
+/** keys: 읽은 조회 모두(결과가 없는 것 포함), wants: 조회해야 할 것 */
 type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; recordingId: string | null; itunesTrackId: number | null };
 
-/** 곡을 찾아볼 가수 수. 점수로 거르지 않는다(같은 이름의 다른 가수가 점수가 더 높은 일이 흔하다) */
+/** 곡을 찾아볼 가수 수. 점수로 필터링하지 않는다(같은 이름의 다른 가수가 점수가 더 높은 일이 흔하다) */
 const ARTIST_CANDIDATES = 3;
-/** 같은 곡으로 보는 길이 차(ms). 모음 영상에 붙은 첫 곡을 거른다 */
+/** 같은 곡으로 보는 길이 차(ms). 모음 영상에 붙은 첫 곡을 제외한다 */
 const LENGTH_TOLERANCE_MS = 15_000;
 /** 위 범위에 맞는 녹음이 없을 때 넓혀 보는 길이 차(ms). 같은 곡의 다른 연주 */
 const LOOSE_LENGTH_MS = 60_000;
@@ -48,9 +48,9 @@ class Reading {
     this.get = get;
     this.now = now;
   }
-  /** 저장된 결과만 읽는다(묻지도 기다리지도 않는다) */
+  /** 저장된 결과만 읽는다(조회하지도 기다리지도 않는다) */
   quiet = false;
-  /** 저장한 결과: 아직 없으면 undefined, 없다는 답이면 null */
+  /** 저장한 결과: 아직 없으면 undefined, 없다는 응답이면 null */
   found<T>(key: string): T | null | undefined {
     const row = this.get(key);
     if (this.quiet && !row) return undefined;
@@ -70,7 +70,7 @@ class Reading {
   }
 }
 
-/** linked: 녹음의 가수가 이 곡의 첫 가수와 맞는다(이름 짝을 남긴다). waiting: AcoustID 답을 기다리며 저장된 이름 찾기 결과로 정했다 */
+/** linked: 녹음의 가수가 이 곡의 첫 가수와 맞는다(이름 짝을 남긴다). waiting: AcoustID 응답을 기다리며 저장된 이름 찾기 결과로 정했다 */
 type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean };
 
 const creditForms = (r: MbRecording) => formsOf(r.credits.flatMap((c) => [c.name, c.artistName]));
@@ -173,7 +173,7 @@ function fromSearch(c: Reading, artist: string, title: string, first: Set<string
     const close = titled.filter((r) => lengthOk(r.lengthMs, lengthMs));
     const same = close.length ? close : titled.filter((r) => lengthOk(r.lengthMs, lengthMs, LOOSE_LENGTH_MS));
     const rec = bestOf(same);
-    // 앞의 후보에서 찾으면 뒤의 후보는 묻지 않는다
+    // 앞의 후보에서 찾으면 뒤의 후보는 조회하지 않는다
     if (rec) return { rec, artistId: a.id, linked: true, earliest: earliestOf(same) };
   }
   return null;
@@ -226,7 +226,7 @@ const isrcsOf = (input: TrackInput) => [...new Set([input.raw?.isrc, ...input.re
 /** ours: 이 곡의 가수 표기들, first: 첫 가수의 것 */
 type Subject = { ours: Set<string>; first: Set<string>; artist: string; title: string; lengthMs: number | null };
 
-/** AcoustID 답을 기다리는 동안 이름 찾기는 저장된 결과만 쓴다(찾아 둔 장르와 이름 짝이 빠지지 않게) */
+/** AcoustID 응답을 기다리는 동안 이름 찾기는 저장된 결과만 쓴다(찾아 둔 장르와 이름 짝이 빠지지 않게) */
 function recordingOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolean): Resolved | "wait" | null {
   const isrc = fromIsrc(c, isrcsOf(input), s.ours, s.first);
   if (isrc !== null) return isrc;
@@ -248,7 +248,7 @@ function musicbrainzOf(c: Reading, input: TrackInput, s: Subject, acoustid: bool
   return { rec, artist, linkArtist: rec?.linked ? artist : null, genres, done: resolved !== "wait" && !rec?.waiting && detail !== undefined && artist !== undefined };
 }
 
-/** 일본 글자면 jp, 아니면 us 스토어부터 묻는다 */
+/** 일본 글자면 jp, 아니면 us 스토어부터 조회한다 */
 function itunesOf(c: Reading, s: Subject, artist: MbArtist | null | undefined): ItunesSong | null {
   const term = queryText(`${asked(s.artist)} ${asked(s.title)}`);
   const names = new Set([...s.ours, ...(artist ? artistForms(artist) : [])]);
@@ -262,7 +262,7 @@ function itunesOf(c: Reading, s: Subject, artist: MbArtist | null | undefined): 
   return null;
 }
 
-/** 다른 출처에 장르가 없을 때만 묻는다. MusicBrainz를 기다리는 동안은 저장된 결과만 읽는다(받아 둔 장르가 빠지지 않게) */
+/** 다른 출처에 장르가 없을 때만 조회한다. MusicBrainz를 기다리는 동안은 저장된 결과만 읽는다(받아 둔 장르가 빠지지 않게) */
 function itunesFor(c: Reading, s: Subject, mb: { done: boolean; artist: MbArtist | null | undefined }, genres: TrackGenre[][], vocaDone: boolean): ItunesSong | null {
   if (!vocaDone || genres.some((g) => g.length)) return null;
   return mb.done ? itunesOf(c, s, mb.artist) : c.stored(() => itunesOf(c, s, mb.artist));
@@ -289,7 +289,7 @@ function releaseYearOf(dates: Array<number | null>): number | null {
   return years.length ? Math.min(...years) : null;
 }
 
-/** confirmed: 가수와 곡 제목이 확인된 곡(이름으로 묻는다) */
+/** confirmed: 가수와 곡 제목이 확인된 곡(이름으로 조회한다) */
 function eligibilityOf(info: TrackInfo) {
   const music = info.kind === "song" || info.kind === "soundtrack";
   return { music, confirmed: music && info.evidence === "confirmed" && info.artists.length > 0 && !!info.title };
@@ -299,7 +299,7 @@ const itunesGenres = (song: ItunesSong | null): TrackGenre[] => (song?.genre ? [
 
 const subjectOf = (input: TrackInput, info: TrackInfo): Subject => ({ ours: formsOf(info.artists), first: formsOf(info.artists.slice(0, 1)), artist: info.artists[0] ?? "", title: info.title ?? "", lengthMs: input.lengthMs ?? null });
 
-/** 확인되지 않은 곡도 AcoustID 답은 받아 둔다(판정 재료) */
+/** 확인되지 않은 곡도 AcoustID 응답은 받아 둔다(판정 재료) */
 function musicbrainzFor(c: Reading, input: TrackInput, info: TrackInfo, acoustid: boolean) {
   const heard = acoustid && ACOUSTID_KINDS.includes(info.kind);
   if (eligibilityOf(info).confirmed) return musicbrainzOf(c, input, subjectOf(input, info), heard);
@@ -307,7 +307,7 @@ function musicbrainzFor(c: Reading, input: TrackInput, info: TrackInfo, acoustid
   return NO_MUSICBRAINZ;
 }
 
-/** acoustid: AcoustID로 물을 수 있다 */
+/** acoustid: AcoustID로 조회할 수 있다 */
 function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: number, { acoustid = false }: { acoustid?: boolean } = {}): LookupPlan {
   const c = new Reading(get, now);
   const { music, confirmed } = eligibilityOf(info);

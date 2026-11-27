@@ -35,7 +35,7 @@ function queryOf(search: URLSearchParams): { ok: true; query: ListeningQuery } |
   return { ok: true, query: { table, ...read.query } as ListeningQuery };
 }
 
-/** 표 하나의 구간을 조회 워커에서 읽는다. 워커가 바쁘면 stats-busy, 실패하면 stats-failed */
+/** 표 하나의 구간을 조회 워커에서 읽는다. 기다리는 조회가 상한을 넘으면 stats-busy, 실패하면 stats-failed */
 async function read(query: ListeningQuery): Promise<{ ok: true; page: ListeningPage } | Refusal> {
   try {
     const reply = await queryGrid(query.table, query, botLocale());

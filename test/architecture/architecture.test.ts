@@ -69,7 +69,6 @@ test("테스트가 프로젝트 모듈의 메서드를 덮어쓰지 않는다", 
   sameList("메서드 교체", now.methodSwap, baseline.methodSwap);
 });
 
-// 실행 중 경로는 PROJECT 하나에서 나온다(src/infra/project-paths). 루트를 잘못 세면 DB, 캐시가 엉뚱한 빈 경로에 새로 생긴다
 // 테스트는 진입 파일을 부르지 않으므로 .env를 읽지 않는다. 설정 모듈이 읽으면 운영자가 바꾼 값, 비밀이 테스트에 샌다
 test(".env는 진입 파일의 첫 줄만 읽는다", () => {
   assert.deepEqual(now.envFileLoad, ["src/config/env-file.ts"]);
@@ -115,6 +114,7 @@ test(".env를 읽지 않는 진입의 첫 줄은 경로 모듈과 Node 내장 �
   );
 });
 
+// 실행 중 경로는 PROJECT 하나에서 나온다(src/infra/project-paths). 루트를 잘못 세면 DB, 캐시가 엉뚱한 빈 경로에 새로 생긴다
 test("저장소 루트를 맞게 가리킨다", () => {
   assert.ok(fs.existsSync(path.join(PROJECT.root, "package.json")), PROJECT.root);
   assert.ok(fs.existsSync(path.join(PROJECT.root, "pnpm-workspace.yaml")), "다른 package.json이 아니라 이 저장소의 루트");

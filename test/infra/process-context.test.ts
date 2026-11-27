@@ -26,7 +26,7 @@ const register = (...args: Parameters<typeof registry.register>) => {
 const row = (pid: number) => registry.list().find((one) => one.pid === pid);
 
 test("실행한 문맥의 서버와 작업을 적는다. 작업을 주면 문맥보다 앞서고, 문맥 밖이면 둘 다 null", () => {
-  // 경로는 이 OS의 모양으로(POSIX의 basename은 역슬래시를 구분자로 보지 않는다)
+  // 경로는 이 OS의 구분자로 만든다(POSIX의 basename은 역슬래시를 구분자로 보지 않는다)
   const warm = inGuild("g1", () => register(child(path.join("C:", "bin", "yt-dlp.exe")), "yt-dlp"), "prefetch");
   const play = inGuild("g1", () => register(child("/usr/bin/ffmpeg"), "ffmpeg:playback", { job: "play" }), "prefetch");
   const helper = register(child(process.execPath), "bgutil", { job: "pot-server" });

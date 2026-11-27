@@ -92,7 +92,7 @@ function parseAt(text: string, names: Names, offset: number, problems: Problem[]
   for (const frame of stack) problems.push({ at: frame.node.at, end: frame.node.end, rule: rule("format-block-unclosed", { exist: EXIST }) });
   return root;
 
-  // 태그 하나. 블록 여닫기, 그 밖은 이름
+  // 태그 하나를 읽는다. 블록 여닫기가 아니면 이름이다
   function tag(inner: string, raw: string, at: number, innerStart: number) {
     const word = inner.trim();
     const end = at + raw.length;

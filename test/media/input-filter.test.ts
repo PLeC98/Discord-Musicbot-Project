@@ -1,7 +1,5 @@
 // src/media/ffmpeg/input-filter.ts: 남이 준 바이트를 읽는 ffmpeg의 입력 필터(형식, 프로토콜).
-//
-// 막는 것: 직접 링크가 음원 대신 이어 붙이기 목록(concat)을 주면 캐시 변환이 같은 폴더(캐시 폴더)의 다른 파일을 읽어 캐시로 만든다.
-// HLS 목록도 같은 부류다. 붙이는 곳은 캐시 변환, probeAudio, 표준 입력 재생, 캐시 파일 재생이고, 주소 입력(HLS)에는 붙이지 않는다.
+// 직접 링크가 음원 대신 concat, HLS 목록을 주면 캐시 변환이 캐시 폴더의 다른 파일을 읽어 캐시로 만드는 것을 막는다. 주소 입력(HLS)에는 붙이지 않는다
 
 import path from "node:path";
 import os from "node:os";
@@ -19,7 +17,7 @@ after(() => fs.rmSync(DIR, { recursive: true, force: true }));
 const at = (name: string) => path.join(DIR, name);
 const idx = (args: string[], flag: string) => args.indexOf(flag);
 
-/** ffmpeg를 돌려 표준 출력 바이트 수와 종료 코드. input이 있으면 표준 입력으로 */
+/** ffmpeg를 돌려 표준 출력 바이트 수와 종료 코드를 돌려준다. input은 표준 입력으로 넘긴다 */
 function run(args: string[], input?: Buffer): Promise<{ code: number | null; bytes: number }> {
   return new Promise((resolve) => {
     let child;

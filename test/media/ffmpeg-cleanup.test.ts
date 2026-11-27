@@ -31,7 +31,7 @@ function folder(dir: string, name: string, bytes = 10) {
   fs.mkdirSync(path.join(dir, name), { recursive: true });
   fs.writeFileSync(path.join(dir, name, BIN), Buffer.alloc(bytes));
 }
-/** 보통의 모양: 지금 설치본(R), 이전 설치본(P) */
+/** 보통의 구성: 지금 설치본(R), 이전 설치본(P) */
 function usual(): { dir: string; state: FfmpegState; active: string; previous: string } {
   const dir = fresh();
   const active = `${R}-2`;

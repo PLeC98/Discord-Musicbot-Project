@@ -1,4 +1,4 @@
-// data/english-finals.json, src/infra/english-final.ts: 영어 끝소리 표. 발음 사전 전체를 들고 판정할 때와 단어마다 답이 같은지, 표가 지금 사전에서 만든 그대로인지 본다.
+// data/english-finals.json, src/infra/english-final.ts: 영어 끝소리 표. 발음 사전 전체를 들고 판정할 때와 단어마다 결과가 같은지, 표가 지금 사전에서 만든 그대로인지 본다.
 // 사전 패키지(cmu-pronouncing-dictionary)는 표를 만들 때만 쓰는 개발 의존성이다
 
 import { test } from "node:test";

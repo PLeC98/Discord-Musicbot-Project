@@ -46,7 +46,7 @@ const colorHex = "HEX 값(#RRGGBB)";
 /** RGB, HSV 입력란마다 읽어 줄 이름 */
 const colorChannel = { r: "빨강(0~255)", g: "초록(0~255)", b: "파랑(0~255)", h: "색상(0~359도)", s: "채도(0~100%)", v: "밝기(0~100%)" } as const;
 
-// 마크다운 서식 도구(디스코드와 같은 단축키는 쓰는 쪽이 붙인다)
+// 마크다운 서식 도구. 단축키는 쓰는 쪽이 붙인다
 const format = {
   bold: "굵게",
   italic: "기울임",
@@ -73,16 +73,16 @@ const datePicker = {
   year: (year: number) => `${year}년`,
   pickYear: "연도",
   monthName: (month: number) => `${month}월`,
-  /** 요일 이름. Date.getDay의 차례(0이 일요일). 달력이 놓는 차례는 components/DateTimePicker가 정한다 */
+  /** 요일 이름. Date.getDay의 차례(0이 일요일) */
   weekdays: ["일", "월", "화", "수", "목", "금", "토"],
   prevMonth: "이전 달",
   nextMonth: "다음 달",
   hour: "시",
   minute: "분",
-  /** 선택한 시각을 지우고 처음으로 */
+  /** 선택한 시각을 지우고 처음으로 되돌린다 */
   reset: "초기화",
   apply: "적용",
-  /** 선택한 시각(입력란에 적는 글). 올해면 연도를 빼고 */
+  /** 선택한 시각(입력란에 적는 글). 올해면 연도를 뺀다 */
   summary: (d: Date) => {
     const two = (n: number) => String(n).padStart(2, "0");
     const year = d.getFullYear() === new Date().getFullYear() ? "" : `${d.getFullYear()}년 `;

@@ -1,4 +1,4 @@
-// src/rules/track-lookup.ts, src/rules/track-lookup-plan.ts: 조회 키, 다시 물을 때, 저장한 결과로 붙이는 것과 기다리는 조회. 이름은 지어낸 것
+// src/rules/track-lookup.ts, src/rules/track-lookup-plan.ts: 조회 키, 다시 조회할 시각, 저장한 결과로 붙이는 것과 기다리는 조회. 이름은 지어낸 것
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
@@ -181,7 +181,7 @@ test("MusicBrainz에서 곡이나 장르를 못 찾으면 iTunes를 묻는다(�
   assert.deepEqual([done.genres, done.releaseYear, done.wants], [[{ name: "K-Pop", count: null, source: "itunes" }], 2018, []]);
   const ja = planLookups(input(), info({ artists: ["かすえい"], title: "花びら" }), storeOf({ [k({ service: "musicbrainz", op: "find-artist", name: "かすえい" })]: null }), NOW);
   assert.deepEqual(ja.wants, [k({ service: "itunes", op: "search", country: "jp", term: "かすえい 花びら" })]);
-  // MusicBrainz에 장르가 있으면 iTunes는 묻지 않는다
+  // MusicBrainz에 장르가 있으면 iTunes는 조회하지 않는다
   const mb = planLookups(input(), info(), storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec(), [ARTIST]: artist() }), NOW);
   assert.ok(!mb.keys.some((key) => key.startsWith("itunes:")));
 });
@@ -273,7 +273,7 @@ test("AcoustID를 쓰면 이름 찾기보다 먼저 묻고, 준 녹음의 가수
   const done = planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() }), NOW, on);
   assert.deepEqual([done.wants, done.recordingId, done.genres.map((g) => g.name)], [[], "r1", ["ballad"]]);
   assert.ok(!done.keys.includes(FIND_ARTIST), "이름 찾기 키를 쓰지 않는다");
-  // 끄면 묻지 않는다
+  // 끄면 조회하지 않는다
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW).wants, [FIND_ARTIST]);
 });
 

@@ -20,14 +20,13 @@ import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "core" });
 
-/** 명령 정의. 배포는 JSON으로 */
 type CommandData = { toJSON(): RESTPostAPIApplicationCommandsJSONBody };
-/** 명령 정의를 만드는 함수. C는 봇 기본 언어의 명령 문구표(locales/<언어>/bot/commands). 다른 언어의 문구는 배포할 때 단다(ui/command-localizations) */
+/** 명령 정의를 만드는 함수. C는 봇 기본 언어의 명령 문구표. 다른 언어의 문구는 배포할 때 단다 */
 type DefineCommand = (C: CommandsText) => CommandData;
 /**
- * 서버 안에서만 쓰는 명령. 호출부(이벤트)가 서버 상호작용인지 먼저 본다. name은 명령 이름(언어마다 같다, 등록과 실행 목록의 키).
- * enabled: 운영자 설정으로 기능을 껐으면 false. 등록에서 빠져 디스코드 명령 목록에 뜨지 않는다(기동 때, 그 설정을 저장할 때의 배포에서)
- * autocomplete: 자동완성을 켠 옵션의 선택지. 3초 안에 respond로 응답한다. 예외를 던지면 호출부(이벤트)가 빈 목록으로 응답한다
+ * 서버 안에서만 쓰는 명령. 부르는 쪽(이벤트)이 서버 상호작용인지 먼저 본다. name: 언어마다 같은 명령 이름(등록과 실행 목록의 키).
+ * enabled: 운영자 설정으로 기능을 껐으면 false. 등록에서 빠져 디스코드 명령 목록에 뜨지 않는다
+ * autocomplete: 자동완성을 켠 옵션의 선택지. 3초 안에 respond로 응답한다. 예외를 던지면 부르는 쪽이 빈 목록으로 응답한다
  */
 type GuildCommand = {
   name: string;
@@ -51,14 +50,14 @@ function enabledCommands() {
   return COMMANDS.filter((command) => command.enabled?.() ?? true);
 }
 
-/** 배포용 JSON. 기본값은 봇 기본 언어(C), 다른 언어는 지역화 키로 */
+/** 배포용 JSON. 본 문구는 봇 기본 언어(C)이고 다른 언어는 지역화 키에 단다 */
 function definitions(C: CommandsText = textFor(botLanguage()).commands) {
   return enabledCommands().map((command) => localizeCommand(command.data(C).toJSON()));
 }
 
 /**
- * 배포할 정의가 바뀌면(운영 설정값을 저장해 기능을 켜거나 껐다, 봇 기본 언어를 바꿨다) 실행 목록을 다시 만들고(load) 등록을 맞춘다(deploy). 떼는 함수를 돌려준다.
- * defined: 지금 배포할 정의(테스트가 넘기는 슬롯)
+ * 배포할 정의가 바뀌면(기능을 켜거나 껐다, 봇 기본 언어를 바꿨다) 실행 목록을 다시 만들고(load) 등록을 맞춘다(deploy). 떼는 함수를 돌려준다.
+ * defined: 지금 배포할 정의(테스트가 넘긴다)
  */
 function followEnabledCommands(load: () => void, deploy: () => void, defined: () => unknown = definitions) {
   const shapeOf = () => JSON.stringify(defined());
@@ -106,15 +105,14 @@ function writeDeployed(hashPath: string, fingerprint: string, guildId: string | 
 type PutCommands = (route: `/${string}`, body: RESTPostAPIApplicationCommandsJSONBody[]) => Promise<RESTPutAPIApplicationCommandsResult>;
 /** 등록된 명령 목록 읽기(등록을 건너뛴 기동에서 명령 id를 받는다) */
 type GetCommands = (route: `/${string}`) => Promise<Array<{ name: string; id: string }>>;
-// 디스코드 API의 응답을 등록한 명령 목록으로 본다
 const putCommands: PutCommands = async (route, body) => (await new REST().setToken(config.discord.token).put(route, { body })) as RESTPutAPIApplicationCommandsResult;
 const getCommands: GetCommands = async (route) => (await new REST().setToken(config.discord.token).get(route)) as Array<{ name: string; id: string }>;
 
 type DeployResult = { ok: true; skipped: boolean; count: number; scope: string; guildId: string | null; names: string[] } | { ok: false; error: unknown; scope: string; guildId: string | null; hint: RuleProblem | null };
 
-// 슬래시 명령을 디스코드에 등록한다. 기동은 정의가 그대로면(해시가 같으면) 건너뛰고, 대시보드의 다시 등록, 수동 스크립트는 force로 늘 등록한다.
-// 등록한 명령의 id는 명령 멘션 표(ui/command-mentions)에 둔다. 건너뛰었으면 등록된 목록을 한 번 읽어 온다(못 읽으면 멘션이 글자로 남을 뿐이다).
-// hashPath, put, get은 테스트가 넘기는 슬롯(임시 파일이라 운영 해시를 건드리지 않고, 실제로 등록하거나 읽지 않는다)
+// 슬래시 명령을 디스코드에 등록한다. 정의와 대상이 그대로면(해시가 같으면) 건너뛰고, force면 늘 등록한다.
+// 등록한 명령의 id는 명령 멘션 표에 둔다. 건너뛰었으면 등록된 목록을 읽어 온다(못 읽으면 멘션이 글자로 남을 뿐이다).
+// hashPath, put, get은 테스트가 넘긴다
 async function deployCommands({ force = false, hashPath = HASH_PATH, put = putCommands, get = getCommands }: { force?: boolean; hashPath?: string; put?: PutCommands; get?: GetCommands } = {}): Promise<DeployResult> {
   const scope = config.discord.guildId ? "guild" : "global";
   const guildId = config.discord.guildId || null;
@@ -147,8 +145,7 @@ async function deployCommands({ force = false, hashPath = HASH_PATH, put = putCo
 
 /**
  * 등록 대상이 바뀐 뒤의 옛 명령. 디스코드는 전역 명령과 서버 명령을 따로 가져 그 서버에서는 둘 다 보인다.
- * 옛 대상이 서버면 비운다(그 서버만의 것이라 다른 서버에 영향이 없다). 서버에 등록할 때 남은 전역 명령은 지우지 않고 알린다:
- * GUILD_ID를 켠 동안 다른 서버는 그 전역 명령으로 돈다. 지우려면 pnpm commands --clear-global
+ * 옛 대상이 서버면 비운다. 서버에 등록할 때 남은 전역 명령은 다른 서버가 쓰고 있어 지우지 않고 알린다(pnpm commands --clear-global).
  */
 async function tidyOldTarget(was: string | null | undefined, now: string | null, { put, get }: { put: PutCommands; get: GetCommands }) {
   if (was && was !== now) {

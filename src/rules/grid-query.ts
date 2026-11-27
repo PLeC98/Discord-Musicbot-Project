@@ -1,4 +1,4 @@
-// 운영자 패널 격자(캐시 DB, 청취 기록 표)의 읽기 규칙: URL 쿼리를 읽기로 바꾸고, 행을 필터와 아무 열 검색으로 거르고, 정렬해 한 구간을 자른다.
+// 운영자 패널 격자(캐시 DB, 청취 기록 표)의 읽기 규칙: URL 쿼리를 읽기로 바꾸고, 행을 필터와 아무 열 검색으로 필터링하고, 정렬해 한 구간을 자른다.
 // 정규식은 별도 스레드에서 검사한다(백트래킹이 길어져도 부른 스레드는 막히지 않는다)
 
 import { matchFilter, matchWords, parseFilter, parseWords, type ColumnKind, type Filter } from "./grid-filter.ts";
@@ -7,7 +7,7 @@ import { matchRegexes } from "../infra/regex-match.ts";
 
 /** 문제 하나(pointer는 읽기의 /filters/<열>, /q, /sort, /page) */
 type GridProblem = { pointer: string; code: Code; max?: number };
-/** 거절. detail: filter-failed일 때 정규식 스레드가 실패한 까닭(로그용) */
+/** 거절. detail: filter-failed일 때 정규식 스레드가 실패한 원인(로그용) */
 type GridRefusal = { ok: false; code: Code; params?: { max: number }; errors?: GridProblem[]; detail?: string };
 type GridSort = ReadonlyArray<{ column: string; dir: "asc" | "desc" }>;
 /** 읽기 하나. q는 아무 열 검색어, sort는 앞 열부터 적용한다 */
@@ -131,8 +131,8 @@ function compareValues(a: string | number | null, b: string | number | null, dir
 }
 
 /**
- * 행들을 거르고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. signal로 부른 쪽이 취소하면 null.
- * 정규식 스레드가 실패하면 filter-failed 거절(detail에 까닭)
+ * 행들을 필터링하고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. signal로 부른 쪽이 취소하면 null.
+ * 정규식 스레드가 실패하면 filter-failed 거절(detail에 원인)
  */
 async function gridRead<R>(rows: readonly R[], spec: GridSpec<R>, query: GridQuery, { compare, signal }: { compare: (a: string, b: string) => number; signal?: AbortSignal }): Promise<{ ok: true; rows: R[]; matched: number } | GridRefusal | null> {
   const matcher = matcherOf(spec, query);

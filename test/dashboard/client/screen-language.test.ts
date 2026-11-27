@@ -1,4 +1,4 @@
-// dashboard/src/composables/screen-language: 시작할 때 따를 값(계정, 브라우저 기억, 이번 로그인 화면에서 고른 것)과 고른 값으로 화면 언어를 정하는 순서
+// dashboard/src/composables/screen-language: 시작할 때 따를 값(계정, 브라우저 기억, 이번 로그인 화면에서 선택한 것)과 선택한 값으로 화면 언어를 정하는 순서
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

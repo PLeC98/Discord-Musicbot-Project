@@ -10,7 +10,7 @@ type More = MoreState & { total: number; remaining: number; batch?: number };
 /** 한 번에 입력할 수 있는 곡 수 상한 */
 const MAX_COUNT = 10_000;
 
-// 선택지. 한 번에 넣는 배치 단위로, 남은 곡, 대기열 여유, 출처의 한 번 상한(perClick) 중 가장 작은 쪽(cap)을 넘지 않게
+// 선택지. 한 번에 넣는 배치 단위로 만들고, 남은 곡, 대기열 여유, 출처의 1회 상한(perClick) 중 가장 작은 쪽(cap)을 넘지 않는다
 function moreChoices({ remaining, room, batch, perClick = Infinity }: { remaining: number; room: number; batch: number; perClick?: number }) {
   const cap = Math.max(0, Math.min(remaining, room, perClick));
   return { cap, steps: cap > 0 ? [batch, batch * 2].filter((n) => n < cap) : [] };

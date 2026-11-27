@@ -139,7 +139,7 @@ test("편집 적용: 어림이 남은 저장 공간보다 크면 막는다(같�
 test("앞 배경을 굽는 동안 적용한 배경은 썸네일까지 하고 굽기 순서를 기다린다. 취소하면 걸려 있던 앞 배경으로", async () => {
   const a = await ready("A");
   const b = await applied("B");
-  // B는 썸네일 전: A가 그대로
+  // B는 썸네일 전: A가 그대로다
   assert.deepEqual(await brief(), { current: a, previous: null, phases: { [b]: "encoding", [a]: "ready" } });
   await stepUntil(b, (one) => one.stage === "encode");
   assert.deepEqual([(await state()).current, (await state()).previous], [b, a]);

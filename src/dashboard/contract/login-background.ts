@@ -1,5 +1,5 @@
 // 서버와 화면이 주고받는 모양: 로그인 배경. 운영자가 디스플레이 탭에서 그림, 영상을 올려 다듬고, 봇이 단계(폭별 그림, 코덱별 HLS)를 인코딩해 로그인 화면이 받는다
-// contract/ 는 서버 경로가 이 모양으로 응답하고 화면이 타입으로 받는 곳이다. 브라우저도 부르므로 Node를 부르지 않는다
+// 브라우저도 읽으므로 Node를 부르지 않는다
 // 파일은 봇이 사람이 건드리지 않는 저장 위치(database/dashboard/login-background)에 배경마다 따로 둔다. 원본은 단계를 다 인코딩하면 삭제한다
 
 import type { Code } from "../../rules/problems.ts";
@@ -69,7 +69,7 @@ type LoginBackgroundScene = { at: number; color: string | null };
 type LoginBackgroundLook = LoginBackgroundOptions & { position: LoginBackgroundPosition };
 /**
  * GET /api/login-background(로그인 전, 캐시하지 않음, ETag). none이면 봇 프로필 이미지 배경.
- * 파일 주소는 /login-background/:id/… 이고 id는 배경마다 달라: 폭별 그림, 세그먼트는 1년 immutable, HLS 목록(.m3u8)은 캐시하지 않는다.
+ * 파일 주소는 /login-background/:id/…이고 id는 배경마다 다르다. 폭별 그림, 세그먼트는 1년 immutable이고 HLS 목록(.m3u8)은 캐시하지 않는다.
  * 인코딩 중이면 생긴 것만 싣는다(썸네일 → H.264 → AV1, VP9). 보고 있는 화면은 받은 그대로 두고 다음 방문부터 더한 것을 쓴다.
  * stills는 이미지면 그 그림, 영상이면 운영자가 선택한 썸네일(첫 화면, 마지막 폴백). color는 대표색(장면 색과 같은 형식, 없으면 null).
  * 원본, 기록 목록, 올린 파일 이름, 받은 링크는 싣지 않는다
@@ -106,7 +106,7 @@ type LoginBackgroundShows = "none" | "thumb" | "partial" | "full";
  * bytes는 지금 가진 파일 전부, width, height, duration, fps는 원본(그림은 duration, fps 0).
  * stages는 이 배경에 해당하는 단계, stage는 지금 하는 단계(없으면 null), progress는 그 단계의 0 ~ 1, done은 끝난 단계.
  * resumed는 봇이 다시 시작해 끝난 단계는 두고 이어서 인코딩하는 중. thumb은 기록 줄에 표시할 가장 작은 정지 그림(아직 없으면 null).
- * strip은 시간 막대 장면 띠(GET /:id/strip의 WebP 한 장): count 장을 every 초 간격으로(장면은 그 구간의 가운데 즈음), columns 열 격자, 한 셀 width × height. estimate는 미리보기 단계가 끝나고 편집을 적용하기 전까지
+ * strip은 시간 막대 장면 띠(GET /:id/strip의 WebP 한 장): count 장을 every 초 간격으로(장면은 그 구간의 가운데 즈음), columns 열 격자, 한 셀 width × height. estimate는 미리보기 단계가 끝나고 편집을 적용하기 전까지 싣는다
  */
 type LoginBackgroundItem = {
   id: string;

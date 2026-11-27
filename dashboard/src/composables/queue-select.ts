@@ -86,7 +86,7 @@ export function useQueueSelect<T extends Row>({ rows, selectable }: { rows: () =
     if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) cancelPress();
   }
 
-  /** 행 클릭. 고르기가 이 클릭을 썼으면 true(길게 누른 뒤의 click, 더하고 빼기). 행 안의 다른 동작(썸네일 크게 보기 등)은 false일 때만 */
+  /** 행 클릭. 고르기가 이 클릭을 썼으면 true(길게 누른 뒤의 click, 더하고 빼기). 행 안의 다른 동작(썸네일 크게 보기 등)은 false일 때만 한다 */
   function rowClick(e: MouseEvent, row: T): boolean {
     if (swallowClick) {
       swallowClick = false;

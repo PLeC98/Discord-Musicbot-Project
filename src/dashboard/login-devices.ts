@@ -1,7 +1,6 @@
 // 로그인한 기기. 세션마다 기기 기록(User-Agent, IP, 로그인, 마지막 활동 시각)을 두고, 설정 창 "계정"이 그 사용자의 세션들을 보이고 끊는다(routes/login-devices).
 // 기록은 세션 내용 밖의 표(session_devices)에 암호화해 둔다(IP는 개인 정보이므로 store/secrets로 암호화하며, 세션 id에 묶어 두어 다른 행으로 옮기면 복호화되지 않는다).
 // 세션 내용에 두면 기록을 다시 적는 요청이 세션 전체를 저장하므로, 그 요청이 오래 걸리는 사이 다른 요청이 같은 세션에서 바꾼 값(view-as 등)을 이전 사본으로 덮어쓴다.
-// 마지막 활동 시각은 몇 분 간격으로만 다시 적는다
 
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";

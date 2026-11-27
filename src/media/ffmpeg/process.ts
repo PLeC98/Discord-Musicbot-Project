@@ -115,10 +115,10 @@ function parseProbeOutput(text: unknown): ProbeInfo {
 }
 
 /**
- * 로컬 오디오 파일 안에 무엇이 들었는지 묻는다. 열지 못하면 전부 null.
+ * 로컬 오디오 파일 안에 무엇이 들었는지 확인한다. 열지 못하면 전부 null.
  *
- * `-c copy -f null -`은 디코딩 없이 헤더만 읽어 100ms대에 끝난다. 길이, 코덱, 비트레이트가
- * 한 번에 나오므로 따로 물어볼 일이 없다.
+ * `-c copy -f null -`은 디코딩 없이 헤더만 읽어 금방 끝난다. 길이, 코덱, 비트레이트가
+ * 한 번에 나오므로 따로 조회할 일이 없다.
  */
 function probeAudio(file: string): Promise<ProbeInfo> {
   return new Promise((resolve) => {

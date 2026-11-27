@@ -1,5 +1,5 @@
 // 이모지 선택 목록. 분류와 순서는 언어와 무관하게 같고(디스코드 선택기 그대로), 이름과 검색어만 언어별로 다르다.
-// 언어별 데이터 파일(언어 폴더의 locales/<언어>/screen/emoji.ts, scripts/build-emoji-list.ts로 생성)을 두고 필요할 때 불러온다. 분류는 id로 구분한다(이름은 화면 문구표, 접은 분류 저장도 id 기준)
+// 언어별 데이터 파일(locales/<언어>/screen/emoji.ts, scripts/build-emoji-list.ts가 만든다)은 필요할 때 불러온다. 분류는 id로 구분한다
 
 import { BASE_LANGUAGE, TEST_LANGUAGE, type Language, type TextLanguage } from "../../../src/rules/languages.ts";
 

@@ -44,7 +44,7 @@ function retryAfterOf(error: unknown) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
 }
 
-/** 봇이 받은 위치. 위치 어긋남이면 그 응답에, 아니면 물어본다(묻기도 실패하면 아는 위치 그대로. 업로드가 없어졌으면 그 실패를 던진다) */
+/** 봇이 받은 위치. 위치 어긋남이면 그 응답에서 읽고, 아니면 조회한다(조회도 실패하면 아는 위치 그대로. 업로드가 없어졌으면 그 실패를 던진다) */
 async function receivedNow(http: AxiosInstance, id: string, error: unknown, known: number, signal?: AbortSignal) {
   const reply = replyOf(error) as { received?: unknown } | undefined;
   if (problemCodeOf(reply) === "upload-offset" && typeof reply?.received === "number") return reply.received;

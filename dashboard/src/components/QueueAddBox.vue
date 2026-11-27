@@ -1,23 +1,14 @@
 <template>
-  <!-- 곡 추가(대기열 창 맨 위). 넣을 수 없으면 이유(봇과 같은 문장), 봇이 음성 채널 밖이면 부르기
-       - 입력란은 type="search"(안드로이드 키보드 위 자동 채우기 바가 뜨지 않는다), Enter 키 모양은 보내기(넣는 칸이라)
-       - 입력: 두 글자 이상이면 검색(/player/search). 친 것이든 붙여넣은 것이든 주소로 보이면(typed-url) 검색하지 않는다
-       - 오른쪽: 지우기(×, 글만), 보내기(↑, 늘 있다. 비었으면 꺼진다). 재생목록 주소(믹스도)면 ↑ 왼쪽에 "한 곡만"이 붙어 이어 붙은 버튼 둘이 된다
-       - 패널 셋이 입력란 아래, 대기열 위에 겹쳐 뜬다(대기열을 밀지 않는다). 메뉴처럼 들어오고 나간다. 높이는 창(시트) 바닥과 화면 키보드 위까지
-         검색 결과(맨 위 층): 방향키로 고르고(처음엔 첫 줄) Enter, 클릭, ↑ 로 넣는다. 없거나 실패하면 그 이유. 포커스가 빠지면 닫고, 쳐서 띄운 검색어면 돌아올 때 다시 연다
-         넣은 곡 한 줄: 잠깐 뒤에, 무언가 치면, 닫기로 닫힌다. 문장은 디스코드 추가 안내와 같다(added-parts)
-         더 넣기: 재생목록을 넣으면 뜨고 넣은 결과는 그 제목 자리에. 다른 곡을 넣으면 닫는다
-       - 보내면 입력란은 바로 비우고 포커스를 둔다. 넣는 동안 ↑ 가 돈다. 넣지 못하면 알림, 링크가 잘못된 게 아니면 그 링크를 입력란에 되돌린다. 다 넣지 못했으면 경고 알림(디스코드 추가 안내와 같은 문장)
-       - 결과가 떠 있지 않거나(한 글자, 결과를 닫은 뒤) 결과가 없거나 검색이 실패한 검색어를 보내면 봇이 찾아 1위를 넣는다(/play와 같다)
-       - 휴대폰 시트 안이면 입력란을 누를 때 시트를 끝까지 펼친다. Esc는 지우고 포커스를 푼다(한 번 더 누르면 시트가 접힌다) -->
+  <!-- 곡 추가(대기열 창 맨 위). 넣을 수 없으면 이유(봇과 같은 문장), 봇이 음성 채널 밖이면 부르기를 보인다.
+       입력란은 type="search"다(안드로이드 키보드 위 자동 채우기 바가 뜨지 않는다). 주소로 보이는 글은 검색하지 않는다.
+       패널 셋(검색 결과, 넣은 곡 한 줄, 더 넣기)은 대기열을 밀지 않게 입력란 아래에 겹쳐 뜬다 -->
   <div ref="root" class="shrink-0 relative" :class="covered && '[&~*]:[--sb-thumb-color:transparent]'">
     <NoticeBox v-if="!player.botInVoice && !player.userInVoice" variant="gate" icon="headset_off" icon-class="text-on-surface-variant"
       ><span>{{ noticeText("must-be-in-voice").title }} {{ noticeText("must-be-in-voice").body }}</span></NoticeBox
     >
-    <!-- 봇 부르기와 곡 추가 입력란은 같은 칸(48px)이다. 봇이 들어오면 칸은 그대로 두고 모서리와 바탕만 입력란으로 바뀌고, 안은 사라진 뒤 나타난다(커지거나 옮겨 가지 않는다).
-         휴대폰은 칸 전체가 부르기 버튼(입력란과 같은 캡슐, 강조색 글), 그보다 넓으면 안내 칸에 글자 버튼(M3 스낵바 배치) -->
+    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 바탕만 입력란으로 바뀐다(커지거나 옮겨 가지 않는다) -->
     <template v-else-if="!player.botInVoice || (player.hasPlayer && player.canAdd)">
-      <!-- 모서리(12 ↔ 24px)는 effects(250ms), 바탕은 effects-slow(350ms). 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다. 입력란을 선택하면 캡슐 전체에 후광 -->
+      <!-- 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다 -->
       <div class="h-12 overflow-hidden [transition:border-radius_250ms_var(--ease-effects),background-color_350ms_var(--ease-effects),box-shadow_250ms_var(--ease-effects)]" :class="calling && !isPhone ? 'rounded-(--r-inner) bg-surface-container-high' : 'rounded-[1.5rem] bg-surface-container-highest focus-within:shadow-[0_0_0_2px_var(--md-primary),0_0_18px_2px_color-mix(in_oklab,var(--md-primary)_40%,transparent)]'">
         <Transition mode="out-in" enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects-fast">
           <button v-if="calling && isPhone" key="bar" type="button" class="tap state-layer size-full px-4 flex items-center justify-center gap-2 text-primary text-body font-semibold cursor-pointer disabled:text-on-surface/38 disabled:cursor-not-allowed" :disabled="joining" @click="joinBot">
@@ -75,7 +66,7 @@
         </div>
       </Transition>
 
-      <!-- 넣은 곡 한 줄. 곡 이름만 줄여 뒤 문장은 늘 보인다. 이름이 없는 문장(재생목록)은 두 줄까지 -->
+      <!-- 넣은 곡 한 줄. 곡 이름만 줄여 뒤 문장은 늘 보인다 -->
       <Transition name="menu">
         <div v-if="added" role="status" :class="[PANEL, 'z-5 p-1 rounded-lg pane-menu']">
           <div class="h-14 pl-3 pr-1 flex items-center gap-3">
@@ -89,8 +80,8 @@
         </div>
       </Transition>
 
-      <!-- 검색 결과. 창(시트) 바닥과 화면 키보드 위를 넘지 않고 안에서 스크롤. 키보드가 열리고 닫혀 높이가 바뀌면 단번에 바꾸지 않고 줄고 늘어난다(effects). 드롭다운 목록(SelectPanel)과 같은 모양:
-           판 모서리 16, 목록 여백 4, 행 모서리 4(맨 위, 맨 아래 행의 바깥쪽은 16 - 4 = 12), 스크롤바 트랙은 둥근 끝을 r - 5 비우고, 넘치면 오른쪽 여백을 1px로 -->
+      <!-- 검색 결과. 창(시트) 바닥과 화면 키보드 위를 넘지 않고 안에서 스크롤한다.
+           키보드가 열리고 닫혀 높이가 바뀌면 단번에 바꾸지 않고 줄고 늘어난다(effects) -->
       <Transition name="menu">
         <div v-if="open" :class="[PANEL, 'z-10 flex flex-col overflow-hidden rounded-lg pane-menu transition-[max-height] effects']" :style="{ maxHeight: `${panelMax}px` }" @mousedown.prevent>
           <div :id="listId" ref="dropEl" role="listbox" :aria-busy="!results && !failure" class="min-h-0 overflow-y-auto overscroll-contain flex flex-col [&::-webkit-scrollbar-track]:my-(--sb-inset-menu) *:rounded-xs [&>*:first-child]:rounded-t-md [&>*:last-child]:rounded-b-md" :class="overflowing ? 'py-1 pl-1 pr-px' : 'p-1'">
@@ -112,14 +103,14 @@
                 >
               </span>
               <span v-if="track.inQueue" class="h-6 px-3 rounded-full bg-surface-container-highest text-xs font-semibold text-on-surface-variant inline-flex items-center gap-1 shrink-0"><Icon name="queue_music" :size="14" />{{ T.inQueue }}</span>
-              <!-- 맨 앞에 넣기(DJ만). 휴대폰은 늘, 그보다 넓으면 고른 줄(마우스를 올린 줄)에만 보인다. 자리는 늘 잡아 두어 줄이 흔들리지 않는다 -->
+              <!-- 맨 앞에 넣기(DJ만). 휴대폰은 늘, 그보다 넓으면 고른 줄에만 보인다. 자리는 늘 잡아 두어 줄이 흔들리지 않는다 -->
               <button v-if="canFirst" type="button" :class="[iconButton(32), !isPhone && i !== active && 'invisible']" :aria-label="T.addFirst" v-tooltip="T.addFirst" @click.stop="pick(i, true)"><Icon name="vertical_align_top" :size="20" /></button>
             </div>
           </div>
         </div>
       </Transition>
     </template>
-    <!-- 봇은 음성에 있는데 서버에 플레이어가 없다. 디스코드 음성 상태와 봇 내부 상태가 어긋난 경우. 폼을 열어봤자 409이므로 잠근다 -->
+    <!-- 봇은 음성에 있는데 서버에 플레이어가 없다(디스코드 음성 상태와 봇 내부 상태가 어긋남). 폼을 열어 봤자 409이므로 잠근다 -->
     <NoticeBox v-else-if="!player.hasPlayer" variant="gate" icon="sync_problem" icon-class="text-on-surface-variant">{{ text.server.noPlayerState }}</NoticeBox>
     <!-- 봇은 음성 채널에 있는데 사용자는 다른 곳(서버 관리자 제외). 곡 추가는 계층과 무관하고 동일 음성 채널 규칙만 본다 -->
     <NoticeBox v-else variant="gate" icon="headphones" icon-class="text-on-surface-variant">{{ noticeText("must-be-in-same-voice").title }}</NoticeBox>
@@ -168,27 +159,27 @@ const emit = defineEmits<{ state: [state: PlayerState | PlayerRead] }>();
 
 /** 넣은 곡 한 줄이 떠 있는 시간(ms). 됨 알림과 같다 */
 const ADDED_MS = 4000;
-/** 패널 셋의 자리: 입력란(48) 바로 아래, 위쪽 가장자리를 기준으로 커진다 */
+/** 패널 셋의 자리: 입력란(48px) 바로 아래, 위쪽 가장자리를 기준으로 커진다 */
 const PANEL = "absolute top-13 inset-x-0 origin-top";
 /** 링크 자체가 잘못돼 다시 넣어도 안 되는 거절. 그 밖(요청 제한, 연결 오류 등)은 같은 링크로 재시도할 수 있다 */
 const WRONG_LINK: ReadonlySet<string> = new Set(["yt-unplayable", "unsupported-link", "sc-unsupported", "shoutcast-v1"]);
 
 const url = (path: string) => `/api/guilds/${props.guildId}/player/${path}?queue=${props.queueWindow}`;
-// 봇을 부를 칸인가(이 칸에서 봇이 음성 채널에 없으면 사용자는 음성 채널에 있다). 휴대폰은 서버 화면의 바텀 시트와 같은 기준
+// 봇을 부를 영역인가(이 영역에서 봇이 음성 채널에 없으면 사용자는 음성 채널에 있다). 휴대폰은 서버 화면의 바텀 시트와 같은 기준
 const calling = computed(() => !props.player.botInVoice);
 const isPhone = useMediaQuery(PHONE_QUERY);
 // 휴대폰 대기열 시트 안이면 시트를 끝까지 펼치는 핸들
 const expandSheet = inject(SHEET_EXPAND, null);
 
-// ── 입력란 ──
+// 입력란
 
 const query = ref("");
 const inputEl = ref<HTMLInputElement | null>(null);
 // 지금 글이 결과를 띄운 검색어인가(포커스가 돌아오면 다시 연다. 되돌린 링크처럼 넣어 둔 글은 열지 않는다)
 let typed = false;
 
-// 입력란의 주소. 스킴을 뺀 주소는 https:// 를 붙여 보낸다(봇은 스킴 없는 주소를 검색어로 받는다). url이 없으면 아직 주소가 덜 됐다(https:// 까지만).
-// list: 재생목록을 가리킨다(유튜브 재생목록, 믹스, 스포티파이 앨범, 재생목록, 사운드클라우드 세트). 봇의 링크 규칙(rules/links)으로 본다
+// 입력란의 주소. 스킴을 뺀 주소는 https:// 를 붙여 보낸다(봇은 스킴 없는 주소를 검색어로 받는다). url이 없으면 아직 완성되지 않은 주소다.
+// list: 재생목록(믹스, 앨범, 세트 포함)을 가리킨다
 const link = computed(() => {
   const now = query.value.trim();
   if (!typedUrl(now)) return null;
@@ -206,7 +197,7 @@ function clear() {
   query.value = "";
 }
 
-// ── 검색 결과 ──
+// 검색 결과
 
 const open = ref(false);
 const results = ref<SearchTrack[] | null>(null);
@@ -227,7 +218,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 // 나가 있는 검색. 새로 치면 끊는다
 let inFlight: AbortController | null = null;
 
-// 결과 대신 보일 글. 결과 없음, 연령 인증은 디스코드 /search와 같은 문장. 실패는 끝 줄에 대시보드의 다른 오류와 같은 꼴의 오류 코드
+// 결과 대신 보일 글. 결과 없음, 연령 인증은 디스코드 /search와 같은 문장이고 실패는 끝 줄에 오류 코드를 붙인다
 const message = computed(() => {
   if (failure.value) {
     const { code, status } = failure.value;
@@ -282,7 +273,7 @@ function search(now: string, delay: number) {
       results.value = data.tracks;
       gated.value = data.gated;
       if (!waiting.value) return;
-      // 기다리던 보내기: 고른 줄, 결과가 없으면 봇에게 그 글을
+      // 기다리던 보내기: 결과가 있으면 고른 줄을, 없으면 그 글을 봇에게 보낸다
       waiting.value = false;
       if (data.tracks.length) pick(active.value, waitingFirst);
       else void sendText(waitingFirst);
@@ -312,7 +303,7 @@ function closeResults() {
   failure.value = null;
 }
 
-// ── 키보드 ──
+// 키보드
 
 type Action = "down" | "up" | "pick";
 const KEYS: Record<string, Action> = { ArrowDown: "down", ArrowUp: "up", Enter: "pick", NumpadEnter: "pick" };
@@ -334,7 +325,7 @@ function onKey(event: KeyboardEvent) {
   // key가 Process로 오면 자리(code)로 읽는다
   const action = KEYS[event.key === "Process" ? event.code : event.key];
   if (!action) return;
-  // Shift+Enter는 맨 앞에(DJ만. 아니면 Enter와 같다)
+  // Shift+Enter는 맨 앞에 넣는다(DJ만. 아니면 Enter와 같다)
   const first = action === "pick" && event.shiftKey && canFirst.value;
   // 결과가 떠 있지 않으면 Enter는 보내기(↑)와 같다
   if (!open.value) {
@@ -364,7 +355,7 @@ function act(action: Action, first = false) {
   void nextTick(() => dropEl.value?.querySelector(`[data-i="${active.value}"]`)?.scrollIntoView({ block: "nearest" }));
 }
 
-// ── 넣기 ──
+// 넣기
 
 // 넣는 중. waiting: 결과가 오기 전에 Enter, 보내기를 눌렀다(오면 고른 줄을 넣는다)
 const busy = ref(false);
@@ -376,13 +367,12 @@ const adding = computed(() => waiting.value || busy.value);
 const sendOff = computed(() => adding.value || (link.value ? !link.value.url : !query.value.trim()));
 // 이어 넣을 수 있는 재생목록. 서버가 준 상태를 그대로 되돌려 보낸다
 const more = ref<MoreView | null>(null);
-// 넣기를 보낼 때마다 오른다. 그사이 온 이어 넣기 응답은 닫은 더 넣기 패널을 되살리지 않는다
+// 추가 요청을 보낼 때마다 오른다. 그사이 온 이어 넣기 응답은 닫은 더 넣기 패널을 되살리지 않는다
 let sent = 0;
 const moreBusy = ref(false);
 const queueMax = ref(0);
 
-// ── 넣을 자리 ──
-// first: 대기열 맨 앞에(/playfirst). DJ만(canControl. 서버도 같은 기준으로 다시 본다). 보내는 길마다 끝까지 들고 간다
+// 넣을 자리. first: 대기열 맨 앞(/playfirst). DJ만이고 서버도 같은 기준으로 다시 본다
 
 const canFirst = computed(() => props.player.canControl === true);
 // ↑ 와 이어 붙은 버튼 수(한 곡만, ↑, 넣을 자리)와 index 번째의 모양. 하나뿐이면 둥근 버튼
@@ -441,7 +431,7 @@ async function request(payload: { query: string; single: boolean; first: boolean
     if (shortfall) notify({ title: shortfall.title, body: shortfall.lines.join("\n"), severity: "warning" });
     if (summary?.count) {
       const line = lineOf(summary, payload.first);
-      // 더 넣을 곡이 남았으면 결과는 더 넣기 패널에(제목 자리라 끝 마침표는 뗀다), 아니면 넣은 곡 한 줄로
+      // 더 넣을 곡이 남았으면 결과는 더 넣기 패널에(제목 자리라 끝 마침표는 뗀다), 아니면 넣은 곡 한 줄로 보인다
       if (nextMore) moreAdded.value = line.rest.replace(/\.$/, "");
       else showAdded(line);
     }
@@ -451,8 +441,7 @@ async function request(payload: { query: string; single: boolean; first: boolean
     busy.value = false;
   }
 }
-// 넣지 못했다: 알림(봇과 같은 문장). 링크 자체가 잘못된 것이 아니면 재시도할 수 있게 그 링크를 입력란에 되돌린다(검색 결과는 그 곡의 링크로).
-// 그사이 다음 곡을 치고 있으면 두지 않는다
+// 넣지 못했다: 알림(봇과 같은 문장). 링크 자체가 잘못된 것이 아니면 재시도할 수 있게 그 링크를 입력란에 되돌린다(그사이 다음 곡을 입력하고 있으면 되돌리지 않는다)
 function failed(e: unknown, retry: string) {
   notifyProblem(e, T.addFailed);
   if (!retry || query.value || WRONG_LINK.has(problemCodeOf(replyOf(e)) ?? "")) return;
@@ -492,13 +481,13 @@ async function joinBot() {
   }
 }
 
-// ── 넣은 결과 ──
+// 넣은 결과
 
 // 넣은 곡 한 줄: 그림, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
 type AddedLine = { thumbnail: string | null; name: string | null; rest: string };
 const added = ref<AddedLine | null>(null);
 const showAdded = (line: AddedLine) => (added.value = line);
-// 넣은 첫 곡의 제목, 그림은 응답의 요약에서(응답의 대기열은 펼쳐 둔 만큼만 실어 긴 대기열 끝에 넣은 곡이 없을 수 있다)
+// 넣은 첫 곡의 제목, 그림은 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 실어 긴 대기열 끝에 넣은 곡이 없을 수 있다)
 function lineOf(summary: AddedSummary, first: boolean): AddedLine {
   const addition: AddedTracks = {
     tracks: summary.collection ? Array.from({ length: summary.count }, () => ({})) : [{ title: summary.title }],
@@ -518,7 +507,7 @@ watch(more, (now) => !now && (moreAdded.value = null));
 // 패널이 대기열을 덮고 있다(덮는 동안 대기열 스크롤바를 숨긴다: 대기열이 좌우로 8px 더 넓어 패널 밖에 막대가 보인다)
 const covered = computed(() => Boolean(open.value || added.value || more.value));
 
-// ── 패널 높이 ──
+// 패널 높이
 
 // 결과 목록의 최대 높이: 입력란 아래부터 창(시트) 바닥까지. 화면 키보드가 올라오면 그 위까지. 창 바닥에 떠 있는 재생 바(--player)는 비킨다(시트는 재생 바 위에 있다)
 const root = ref<HTMLElement | null>(null);

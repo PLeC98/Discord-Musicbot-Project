@@ -1,5 +1,5 @@
 // src/dashboard/routes/admin.ts: 봇 운영자 API 통합 테스트(상태, 서버 목록, 나가기, 재배포, 공지, 설정 문서, AI 보조, 다시 시작, 실시간 로그).
-// 실 라우터 + 가짜 클라이언트. 서버 설정은 임시 DB, 명령 등록 요청과 배포 해시 경로는 배포 함수에 넘긴다(실 배포, 운영 DB 없음).
+// 실 라우터와 가짜 클라이언트. 서버 설정은 임시 DB, 명령 등록 요청과 배포 해시 경로는 배포 함수에 넘긴다(실 배포, 운영 DB 없음).
 
 // 봇 운영자 판정은 세션에 굳은 값이 아니라 요청마다 config.dashboard.ownerId와 대조한다.
 // dotenv는 이미 설정된 process.env를 덮지 않으므로 .env가 있어도 이 값이 이긴다.
@@ -37,7 +37,7 @@ const config = (await import("../../src/config/index.ts")).default;
 const { BOT_VERSION } = await import("../../src/infra/version.ts");
 const { MAX_DEPTH } = await import("../../src/media/encode-pool.ts");
 
-/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 부를 때 모양을 적는다 */
+/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 부를 때 형식을 적는다 */
 type Reply = ProblemReply & { success?: boolean };
 
 // 재배포 경로가 운영 배포 해시(database/deployed-commands.json)을 기록하지 않도록 임시 경로로
@@ -54,7 +54,7 @@ useModelInfo({ dir: store.dir, profiles: true });
 
 import express from "express";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 // ── 가짜 디스코드 클라이언트 ─────────────────────────────────
 function makeSendableChannel(id: string) {
@@ -237,7 +237,7 @@ test("GET status: 봇/노드/시스템 상태 형태", async () => {
   assert.deepEqual({ ...r.json.encoding, max: 0 }, { max: 0, maxDepth: MAX_DEPTH, quota: r.json.encoding.quota, sessions: 0, late: 0, deaths: 0, workers: [] });
   assert.ok(r.json.encoding.max >= 1);
   // 플레이어 줄: 소리가 붙지 않았으면 곡 없이 대기, 대기열 곡 수, 보는 운영자가 멤버인지
-  // 쿼리가 없으면 화면의 처음 값(재생 중, 일시정지만)이라 곡 없이 대기는 개수에만
+  // 쿼리가 없으면 화면의 처음 값(재생 중, 일시정지만)이라 곡 없이 대기는 개수에만 든다
   assert.deepEqual(r.json.players, { voiceConnections: 0, queued: 1, listeners: 0, counts: { playing: 0, paused: 0, idle: 1 }, matched: 0, from: 0, rows: [] });
   const idle = await req<AdminStatus>("GET", "/api/admin/status?states=idle");
   assert.deepEqual(idle.json.players.rows, [{ guildId: "100", name: "AlphaGuild", icon: null, member: true, state: "idle", title: null, artist: null, position: 0, duration: 0, isLive: false, listeners: 0, queued: 1 }]);

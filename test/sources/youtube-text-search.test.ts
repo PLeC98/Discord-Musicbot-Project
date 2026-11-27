@@ -1,5 +1,5 @@
 // src/sources/youtube/text-search.ts: 유튜브 글자 검색. 응답을 곡으로 읽기, 연령 인증 안내, 기억과 함께 기다리기, 실패, 세션 다시 만들기.
-// 유튜브 응답은 test/helpers/youtube-search의 가짜와, 실제 응답에서 꺼낸 새 모양 항목(test/fixtures/youtube/search-lockup.json)이다
+// 유튜브 응답은 test/helpers/youtube-search의 가짜와, 실제 응답에서 꺼낸 새 형식 항목(test/fixtures/youtube/search-lockup.json)이다
 
 import fs from "node:fs";
 import path from "node:path";

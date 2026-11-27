@@ -65,7 +65,7 @@ const tooLarge = <E extends Error>(error: E) => Object.assign(error, { code: TOO
 // DNS가 붙인 이름(ENOTFOUND, EAI_AGAIN 등), 없으면 메시지. 원인으로 달지 않는다(오류 종류가 네트워크로 바뀐다)
 const dnsReason = (error: unknown) => codeOf(error) ?? messageOf(error);
 
-/** 공인(global unicast) IP가 아니면 막는다. 판정은 infra/public-address(패널의 대시보드 링크와 같은 판정) */
+/** 공인(global unicast) IP가 아니면 막는다. 판정은 infra/public-address에 기댄다 */
 const isBlockedIp = (ip: string) => !isPublicIp(ip);
 
 /** Content-Type 화이트리스트. 헤더가 없으면 통과(일부 CDN이 빠뜨린다). 주 방어는 IP 차단이고 이것은 심층 방어다 */
@@ -162,7 +162,7 @@ function send({ method, url, agent, timeoutMs, headers, signal }: Outgoing): Pro
   });
 }
 
-/** 홉 하나를 보낸다. 실패하거나 응답 헤더가 오기 전에 signal이 끊었으면 소켓을 정리하고 예외를 던진다(끊었으면 그 사유로) */
+/** 홉 하나를 보낸다. 실패하거나 응답 헤더가 오기 전에 signal이 끊었으면 소켓을 정리하고 예외를 던진다(끊었으면 그 사유를 던진다) */
 async function sendHop(request: HttpRequest, outgoing: Outgoing): Promise<Incoming> {
   const { agent, signal } = outgoing;
   let response;

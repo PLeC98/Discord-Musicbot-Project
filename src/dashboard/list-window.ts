@@ -34,7 +34,7 @@ function guildQueryOf(query: Record<string, unknown>): GuildQuery {
   return { guilds: spanOf(query.guilds, GUILD_QUERY.guilds), q: typeof q === "string" ? q.slice(0, Q_MAX) : GUILD_QUERY.q, playing: playing === "1", sort: oneOf(query.sort, GUILD_SORTS, GUILD_QUERY.sort) };
 }
 
-/** 이름 비교(부르는 쪽이 정한다. 봇은 봇 기본 언어의 형식 로케일, ui/language의 botCompare) */
+/** 이름 비교(부르는 쪽이 정한다) */
 type Compare = (a: string, b: string) => number;
 
 const guildOrder = (compare: Compare): Record<GuildSort, (a: AdminGuild, b: AdminGuild) => number> => ({

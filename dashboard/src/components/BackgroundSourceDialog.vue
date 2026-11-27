@@ -8,8 +8,7 @@
         <p v-if="imagesOnly" class="text-sm text-tertiary">{{ S.imagesOnly }}</p>
       </div>
 
-      <!-- 버튼 영역: 가져오는 중이면 같은 위치, 같은 높이에 진행(파일 이름, 진행 막대, 지금 하는 일 한 줄, %)을 겹쳐 그린다(팝업 높이가 그대로).
-               미리보기가 생기면 카드가 이 팝업을 닫고 편집 창을 연다 -->
+      <!-- 가져오는 중이면 버튼 영역 자리에 진행 표시를 겹쳐 그린다(팝업 높이가 그대로) -->
       <div class="grid grid-cols-[minmax(0,1fr)]">
         <section v-if="steps.length" class="[grid-area:1/1] min-w-0 flex flex-col justify-center gap-2 rounded-2xl bg-surface-container px-4" aria-live="polite">
           <span class="text-sm font-semibold truncate">{{ uploading?.name ?? pending?.name }}</span>

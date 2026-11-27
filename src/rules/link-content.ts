@@ -110,7 +110,7 @@ async function contentOf(contentType: string | null | undefined, head: Uint8Arra
 }
 
 /**
- * 단순 목록(PLS, M3U)의 첫 주소. 상대 주소는 목록 주소 기준으로 푼다. http(s)만. 없으면 null
+ * 단순 목록(PLS, M3U)의 첫 주소. 상대 주소는 목록 주소 기준으로 풀고 http(s)만 받는다. 없으면 null
  * PLS: File1=… 줄, M3U: # 로 시작하지 않는 줄
  */
 function listTarget(text: string, baseUrl: string): string | null {

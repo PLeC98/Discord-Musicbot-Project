@@ -1,5 +1,4 @@
-// 외부 서비스 키를 비밀 표에서 꺼내 설정 객체에 올린다. 기동 시 한 번(load), 대시보드에서 바꿀 때마다(save, remove).
-// 값을 쓰는 곳(자동재생 소스, 스포티파이)은 설정 객체를 그대로 읽는다. 값은 메모리에만 있고 응답, 로그로 나가지 않는다.
+// 외부 서비스 키를 비밀 표에서 꺼내 설정 객체에 올린다(기동 시 load, 바꿀 때마다 save, remove). 값은 메모리에만 있고 응답, 로그로 나가지 않는다.
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "config" });
@@ -47,7 +46,7 @@ function apply(service: ServiceId) {
   return states;
 }
 
-/** 기동 시. 모두 꺼내 올리고, 다시 입력해야 하는 키, 없는 Spotify 키를 알린다 */
+/** 기동 시 모두 꺼내 올리고, 다시 입력해야 하는 키, 없는 Spotify 키를 알린다 */
 function load() {
   for (const service of SERVICE_IDS) {
     const states = apply(service);
@@ -59,7 +58,7 @@ function load() {
   }
 }
 
-/** 저장. values는 그 서비스의 필드 중 바꿀 것만(빈 필드는 그대로 둔다). 모르는 필드가 있거나 바꿀 것이 없으면 예외를 던진다 */
+/** values는 그 서비스의 필드 중 바꿀 것만(빈 필드는 그대로 둔다). 모르는 필드가 있거나 바꿀 것이 없으면 예외를 던진다 */
 function save(service: ServiceId, values: Record<string, unknown>) {
   const entries = Object.entries(values).filter(([, value]) => typeof value === "string" && value.trim());
   if (!entries.length || Object.keys(values).some((field) => !fieldsOf(service).includes(field))) {

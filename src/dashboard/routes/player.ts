@@ -43,7 +43,7 @@ import { L } from "../../infra/log/text.ts";
 // 전제 조건과 권한은 usecases/controls가 본다. 경로는 입력 모양만 확정하고 거절을 HTTP로 옮긴다.
 // 받아들인 조작은 디스코드의 패널 채널에도 디스코드 조작과 같은 화면으로 알린다(discordNotice).
 
-// 조작의 거절(ok: false와 문제)을 문제 응답으로
+// 조작의 거절(ok: false와 문제)을 문제 응답으로 보낸다
 const refuse = (res: Response, { ok: _ok, ...problem }: controls.Refusal) => refuseWith(res, problem);
 
 // 이어 넣기 상태를 화면에. 선택지 단위(batch)는 코어가 서버 설정으로 채워 둔다
@@ -55,7 +55,7 @@ function moreView(more: (More & { batch: number }) | null | undefined): MoreView
   return { ...shown, collection, lifetimeMs: LIFETIME_MS, perClick: Number.isFinite(perClick) ? perClick : null };
 }
 
-// 넣은 것을 화면에. 첫 곡의 그림은 대기열 행과 같은 주소로. 사용 사례가 싣지 않았으면(가짜 추가기 등) null
+// 넣은 것의 요약. 첫 곡의 그림은 대기열 행과 같은 주소를 쓴다. 유스케이스가 싣지 않았으면(가짜 추가기 등) null
 function addedSummary(guildId: string, placed: Placed | undefined): AddedSummary | null {
   if (!placed) return null;
   const { count, position, collection, total, first } = placed;
@@ -91,7 +91,7 @@ function readRoutes(router: Router) {
     const userId = signedIn(req).id;
     const voice = voiceFlags(guild, userId);
 
-    // 제어/추가 가능 여부. UI 표시용 (실제 강제는 각 엔드포인트가 담당). member는 openGuild가 지금 멤버십으로 가져온다.
+    // 제어, 추가 가능 여부는 화면 표시용이다(실제로 막는 것은 각 엔드포인트다)
     const controllable = !(await checkControl(member));
     const addable = !checkAdd(member);
     // 서버 설정 버튼: 보이는 카드가 있는가(설정 화면 GET과 같은 표)
@@ -145,7 +145,7 @@ function joinRoute(router: Router) {
     if (result.kind === "joined") announcer(bot, player)(replies.joined(publicText(guild.id)));
     if (result.kind === "restored") announcer(bot, player)(replies.restoreResult(publicText(guild.id), result.track, player.paused, result.parked));
 
-    // 방금 자기 채널로 봇을 불렀으므로 동일 음성 채널 규칙은 통과. 계층(DJ 여부)만 판정에 반영됨
+    // 방금 자기 채널로 봇을 불렀으므로 동일 음성 채널 규칙은 통과한다. 계층(DJ 여부)만 판정에 반영된다
     const controllable = !(await checkControl(member));
     const addable = !checkAdd(member);
     const hasSettings = shownCards(await viewerOf(req, member)).length > 0;
@@ -153,7 +153,7 @@ function joinRoute(router: Router) {
   });
 }
 
-// 조작 뒤의 재생 상태. 모든 조작이 같은 모양으로 응답한다. 조작이 플레이어를 버렸을 수 있어(정지) 레지스트리에서 다시 찾는다
+// 조작 뒤의 재생 상태. 모든 조작이 같은 형식으로 응답한다. 조작이 플레이어를 버렸을 수 있어(정지) 레지스트리에서 다시 찾는다
 function stateAfter(req: Request<{ guildId: string }>) {
   return playerState(req.app.locals.bot.players.get(req.params.guildId), queueWindow(req));
 }
@@ -243,7 +243,7 @@ function controlRoutes(router: Router) {
     res.json(stateAfter(req));
   });
 
-  // 하이라이트로. 디스코드 /highlight와 같은 조작, 같은 안내
+  // 하이라이트로 옮긴다. 디스코드 /highlight와 같은 조작, 같은 안내다
   router.post("/:guildId/player/highlight", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -281,7 +281,7 @@ function controlRoutes(router: Router) {
 
 // 대기열 빼기, 옮기기. 순번이 아니라 대기열 ID로 가리킨다(화면이 보던 목록이 오래돼도 그 곡). 디스코드 /remove, /move는 지금 본 번호로 보낸다
 function queueEditRoutes(router: Router) {
-  // 대기열 ID로 빼기 { entries }(빼기 버튼은 한 곡, 고른 곡 빼기는 여러 곡). 곡마다 DJ 계층이거나 그 곡의 요청자 본인이고, 하나라도 아니면 모두 거절
+  // 대기열 ID로 빼기 { entries }(빼기 버튼은 한 곡, 고른 곡 빼기는 여러 곡). 곡마다 DJ 계층이거나 그 곡의 요청자 본인이어야 하고, 하나라도 아니면 모두 거절한다
   router.post("/:guildId/player/queue/remove", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -294,7 +294,7 @@ function queueEditRoutes(router: Router) {
     res.json(stateAfter(req));
   });
 
-  // 대기열 ID로 옮기기 { entry, before }. entry 곡을 before 곡 앞으로, before가 null이면 맨 끝
+  // 대기열 ID로 옮기기 { entry, before }. entry 곡을 before 곡 앞으로 옮기고, before가 null이면 맨 끝으로 옮긴다
   router.post("/:guildId/player/queue/move-entry", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -314,10 +314,9 @@ function searchFailed(guildId: string, q: string, error: unknown) {
   log.error({ sub: "search" }, L.dashboard.searchFailed({ guildId, query: q, error: messageOf(error), location: at ? ` | ${at.trim()}` : "" }));
 }
 
-// 자동재생. 판정과 처리는 디스코드의 장르 메뉴와 같다(usecases/controls의 autoplay)
-// 곡 추가 칸의 실시간 검색 GET /:guildId/player/search?q=. 곡 추가와 같은 문(플레이어, 동일 음성 채널 규칙)을 지난 사람만.
-// 검색은 봇과 같은 IP로 유튜브에 묻는 일이고, 봇 전체가 함께 쓰는 검색 자리(동시 넷)를 재생할 곡의 매칭, 자동재생, /play와 나눠 쓴다.
-// 그래서 사람마다 한 번에 하나만 찾고(그사이 더 새 검색이 오면 앞 것은 찾지 않는다), 일반 API 한도에서 빼 검색만의 한도로 센다(치는 대로 오는 검색이 재생 조작의 몫을 먹지 않게)
+// 곡 추가 입력란의 실시간 검색 GET /:guildId/player/search?q=. 곡 추가와 같은 문(플레이어, 동일 음성 채널 규칙)을 지난 사람만 쓴다.
+// 봇 전체가 함께 쓰는 검색 자리를 재생할 곡의 매칭, 자동재생, /play와 나눠 쓰므로 사람마다 한 번에 하나만 찾고(그사이 새 검색이 오면 앞 것은 찾지 않는다),
+// 일반 API 한도와 따로 센다(입력하는 대로 오는 검색이 재생 조작의 몫을 먹지 않게)
 function searchRoute(router: Router) {
   const searchLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
   const oneAtATime = latestOnly();
@@ -346,7 +345,7 @@ function searchRoute(router: Router) {
     try {
       found = await oneAtATime(requester.id, () => search(q));
     } catch (e) {
-      // 실패는 검색 모듈이 남겼다(되풀이되면 한 번만). 화면은 그 원인의 코드와 HTTP 상태를 보인다
+      // 로그는 검색 모듈이 남겼다
       return sendProblem(res, errorKind(e));
     }
     if (!found) return res.json(EMPTY);
@@ -363,6 +362,7 @@ function searchRoute(router: Router) {
   });
 }
 
+// 자동재생. 판정과 처리는 디스코드의 장르 메뉴와 같다(usecases/controls의 autoplay)
 function autoplayRoutes(router: Router) {
   // 장르 목록. 디스코드 장르 메뉴와 같은 것(파일이 바뀌면 곧바로)
   router.get("/:guildId/autoplay/genres", requireAuth, async (req, res) => {
@@ -397,7 +397,7 @@ function addRoutes(router: Router) {
   // 곡 추가는 yt-dlp 호출을 유발하므로 별도 엄격 제한 (플레이리스트도 1요청이라 정상 사용엔 여유)
   const queueLimiter = limiter(() => config.dashboard.rateLimit.queueMax);
 
-  // 곡 추가 { query, single?, first? }. 곡 추가는 전 계층 가능, 동일 음성 채널 규칙만 적용. 맨 앞에 넣기(first)는 /playfirst와 같이 DJ 조작
+  // 곡 추가 { query, single?, first? }. 모든 계층이 넣을 수 있고 동일 음성 채널 규칙만 본다. 맨 앞에 넣기(first)는 /playfirst와 같이 DJ 조작이다
   router.post("/:guildId/player/queue", requireAuth, queueLimiter, async (req: Request<{ guildId: string }>, res: Response) => {
     const { guildId } = req.params;
     const ctx = await openGuild(req, res, guildId);
@@ -415,7 +415,7 @@ function addRoutes(router: Router) {
     if (err) return sendProblem(res, err);
 
     try {
-      // 담은 안내는 디스코드의 패널 채널에도 보내고(dashboardResponder), 결과는 이 응답으로 전달한다.
+      // 곡 추가 안내는 디스코드의 패널 채널에도 보내고(dashboardResponder), 결과는 이 응답으로 전달한다.
       // 재생 시작, 재생 패널, 로깅은 슬래시 명령과 같은 코어를 지난다.
       const result = await requestPlayback(bot, {
         guild,

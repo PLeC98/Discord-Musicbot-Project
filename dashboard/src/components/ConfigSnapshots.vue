@@ -72,7 +72,7 @@ async function restore() {
   try {
     view.value = (await axios.post<SnapshotsView>(`${BASE}/restore`, { name: asking.value.name })).data;
     asking.value = null;
-    // 실행기가 있으면 다시 시작할지 묻는다(나중에를 고르면 걸어 둔 채로 남는다)
+    // 실행기가 있으면 다시 시작할지 묻는다(나중에를 선택하면 예약된 채로 남는다)
     if (props.canRestart) askRestart("snapshot");
     else notifyDone(T.stagedDone, T.stagedDoneBody);
   } catch (err) {

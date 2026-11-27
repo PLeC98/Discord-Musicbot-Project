@@ -26,7 +26,7 @@ type Boundary = {
   voiceConnections(): Iterable<readonly [string, { destroy(adapterAvailable?: boolean): unknown }]>;
   /** 남은 자식 프로세스를 내리고 내린 것을 돌려준다 */
   killAll(): Array<{ label: string; pid: number }>;
-  /** 실행 중인 설치 작업을 중단하고 그 이름을 반환한다(없으면 null). killAll보다 먼저 호출한다 */
+  /** 실행 중인 설치 작업을 중단하고 그 이름을 돌려준다(없으면 null). killAll보다 먼저 부른다 */
   stopJob(): Promise<string | null>;
   exit(code: number): unknown;
   /** 실행 기록. 끝난 방식을 적는다 */
@@ -60,7 +60,7 @@ const FAILED_START_GRACE_MS = 1000;
 
 /**
  * 종료할 때 쓰는 것. 디스코드 클라이언트(서버 이름, 내리기)와 서버마다의 플레이어.
- * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 돌려준다(보냈으면 true. 거절하지 않는다). 조립(app/main)이 붙인다
+ * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 돌려준다(보냈으면 true. 거절하지 않는다)
  */
 type ShutdownBot = { client: { guilds: { cache: { get(id: string): { name?: string } | undefined } }; destroy(): unknown }; players: Iterable<readonly [string, Saver | null]>; stay?: { stop(): unknown }; restartNotices?: () => Promise<boolean>[] };
 
@@ -75,14 +75,14 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
     // Windows 콘솔의 Ctrl+C는 프로세스 신호와 입력 쪽 신호로 두 번 들어온다. 한 번만 한다
     if (shuttingDown) return;
     shuttingDown = true;
-    // 새 음성 연결과 새 작업을 시작하지 않게 한다(막는 곳은 infra/shutdown-state)
+    // 새 음성 연결과 새 작업을 시작하지 않게 한다
     beginShutdown();
     const client = bot?.client ?? null;
     const reason = restart ? L.core.shutdownRestartReason({ why }) : L.core.shutdownExitReason({ why });
     log.info(L.core.shutdownStarted({ reason }));
     // 상주 모드가 재접속을 예약하거나 플레이어 정리 때 상주 설정을 지우지 않게 세션 저장 전에 멈춘다
     bot?.stay?.stop();
-    // 공지는 세션을 저장하기 전에(저장하면서 음성 연결을 정리한다). announce는 다시 시작(restart)으로만 들어온다
+    // 공지는 세션을 저장하기 전에 보낸다(저장하면서 음성 연결을 정리한다). announce는 다시 시작(restart)으로만 들어온다
     if (announce) await announceRestart(bot?.restartNotices);
     if (bot) await savePlayers(bot.players, reason);
 
@@ -218,7 +218,7 @@ function stopFailedStart(client: { destroy(): unknown } | null, { potServer, log
     .finally(() => setTimeout(() => exit(code), graceMs));
 }
 
-// 봇이 실행한 것을 내린다. 클라이언트, POToken 서버, 자식 프로세스, 로그 파일. 내린 것마다 한 줄, 다 마쳤으면 끝 줄(없으면 정리 도중에 죽은 것)
+// 봇이 실행한 것(클라이언트, POToken 서버, 자식 프로세스, 로그 파일)을 내린다. 내린 것마다 한 줄, 다 마쳤으면 끝 줄을 남긴다(없으면 정리 도중에 죽은 것이다)
 async function release(client: { destroy(): unknown } | null, { potServer, logFile, killAll, stopJob }: Pick<ShutdownDeps, "potServer" | "logFile"> & Pick<Boundary, "killAll" | "stopJob">) {
   if (client) await closeClient(client);
   const pot = await potServer.stop();
@@ -233,7 +233,7 @@ async function release(client: { destroy(): unknown } | null, { potServer, logFi
   const killed = killAll();
   if (killed.length) log.info(L.core.childProcessesKilled({ count: killed.length, labels: countByLabel(killed) }));
 
-  // 끊었지만 삭제하지 못한 로그인 세션을 마지막으로 다시 삭제해 보고, 여전히 남으면 그 수와 다시 시작할 때 일어날 일을 로그에 남긴다
+  // 끊었지만 삭제하지 못한 로그인 세션을 마지막으로 다시 삭제해 본다
   finishSessions();
 
   log.info(L.core.shutdownDone());

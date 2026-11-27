@@ -27,7 +27,7 @@ function need(buf: Buffer, at: number, n: number) {
   if (at < 0 || at + n > buf.length) throw bad("pgp-truncated");
 }
 
-/** 패킷을 차례로. 옛 형식, 새 형식 헤더를 읽고 부분 길이, 길이 미정은 거절한다 */
+/** 패킷을 차례로 읽는다. 옛 형식, 새 형식 헤더를 읽고 부분 길이, 길이 미정은 거절한다 */
 function packetsOf(buf: Buffer): Packet[] {
   const out: Packet[] = [];
   let at = 0;

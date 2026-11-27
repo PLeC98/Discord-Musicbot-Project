@@ -31,7 +31,7 @@ const liveStore = () => (stateDb.isOpen() ? sessions() : null);
 // 재생 위치는 플레이어마다 타이머를 두지 않고 하나로 모아 한 트랜잭션에 쓴다.
 const active = new Set<SessionPersistence>();
 let tickTimer: NodeJS.Timeout | null = null;
-// DB가 잠기면 5초마다 같은 실패가 난다. 처음 한 번만 error, 풀리면 한 줄
+// DB가 잠기면 주기 저장마다 같은 실패가 난다. 처음 한 번만 error로 남기고 풀리면 한 줄 남긴다
 const positionSave = repeatingFailure(log, L.session.positionSave());
 
 function saveTick() {
@@ -75,8 +75,8 @@ class SessionPersistence {
   }
 
   /**
-   * 앞 플레이어가 남긴 세션(/leave, 음성 복구 포기 등)을 지우고 이 플레이어의 것으로 삼는다. 지운 곡 중 사람이 넣은 곡 수.
-   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 부른다. 이어 듣기는 /join이 복원으로 한다
+   * 앞 플레이어가 남긴 세션(/leave, 음성 복구 포기 등)을 지우고 이 플레이어의 것으로 삼고, 지운 곡 중 사람이 넣은 곡 수를 반환한다.
+   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 부른다
    */
   claimSaved(): number {
     if (this.claimed) return 0;
@@ -221,7 +221,7 @@ class SessionPersistence {
 
   /**
    * 지금 위치만 쓴다(멈출 때, 스트림 휴면에 들어갈 때. 주기 저장은 멈춘 플레이어를 건너뛴다).
-   * 주기 저장에 든(재생을 시작한) 플레이어이고 세션을 넘겨받았을 때만. 복원은 주기 저장에서 뺀 뒤 멈춤을 맞춰, 위치를 맞추기 전에 쓰지 않는다
+   * 주기 저장에 든(재생을 시작한) 플레이어이고 세션을 넘겨받았을 때만 쓴다. 복원은 주기 저장에서 뺀 뒤 멈춤을 맞추므로 위치를 맞추기 전에는 쓰지 않는다
    */
   savePosition() {
     const store = liveStore();
@@ -301,13 +301,13 @@ class SessionPersistence {
     const track: QueuedTrack = { ...rest, id: id ?? undefined, title: title ?? "", duration: duration ?? 0, platform: platform ?? "", artist: artist ?? undefined, album: album ?? undefined };
     // 요청자는 권한 판정과 멘션에 id만 쓰인다
     if (requesterId) track.requestedBy = { id: requesterId };
-    // 대기열 ID는 다시 시작하기 전과 같게(track-state가 찍는 것과 같은 열거되지 않는 필드). 없으면 track-state가 추가할 때 새로 찍는다
+    // 대기열 ID를 다시 시작하기 전과 같게 둔다(track-state가 찍는 것과 같은 열거되지 않는 필드). 없으면 추가할 때 새로 찍힌다
     if (entry) Object.defineProperty(track, "entry", { value: entry, enumerable: false });
     return track;
   }
 
   /**
-   * 저장한 세션을 복원해 이어 튼다. 무엇이 됐나: restored 이어 틂, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
+   * 저장한 세션을 복원해 이어 튼다. 돌려주는 것: restored 이어 틂, parked 열지 못해 그 곡에서 일시정지해 둠, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
    * announce를 끄면 텍스트 채널에 복원했다고 알리지 않고, 연달아 실패해 멈춘 것도 알리지 않는다(/join이 명령 응답으로 말한다)
    */
   async restoreSession(record: RestoredSession | null | undefined, { announce = true }: { announce?: boolean } = {}): Promise<"restored" | "parked" | "failed" | "empty"> {
@@ -330,7 +330,7 @@ class SessionPersistence {
       player.pause.setUser(true);
     }
     let resumeMs = resumeAt(player.currentTrack, session.positionMs);
-    // 저장 위치가 곡 끝이었다. 다 들은 곡을 처음부터 다시 틀지 않고, 곡이 끝났을 때와 같이 다음 곡으로
+    // 저장 위치가 곡 끝이었다. 다 들은 곡을 처음부터 다시 틀지 않고, 곡이 끝났을 때와 같이 다음 곡으로 넘긴다
     if (endedAt(player.currentTrack, session.positionMs)) {
       resumeMs = 0;
       await this._advancePastEnd();
@@ -357,7 +357,7 @@ class SessionPersistence {
       player.quietFailures = false;
     }
     if (!player.currentTrack) return "failed";
-    // 열지 못해 그 곡에서 일시정지해 뒀다. 이어 튼다고 알리지 않는다(이유는 일시정지해 둘 때의 알림, /join 응답이 말한다). 패널은 일시정지한 곡으로
+    // 열지 못해 그 곡에서 일시정지해 뒀으면 이어 튼다고 알리지 않고 패널만 세운다(이유는 일시정지해 둘 때의 알림, /join 응답이 말한다)
     if (player.lifecycle.parked) {
       await this._announceRestored(false);
       return "parked";
@@ -374,8 +374,8 @@ class SessionPersistence {
     player.recorder?.expectResume(playId && itemKey ? { playId, itemKey } : null);
   }
 
-  // 저장 위치가 곡 끝이었다. 곡이 끝났을 때와 같이 간다: 한 곡 반복이면 그 곡을 처음부터, 대기열 반복이면 맨 뒤로, 아니면 기록으로 보내고 다음 곡,
-  // 대기열이 비었으면 자동재생 곡을 하나 골라 넣고, 그것도 없으면 지금 곡을 비운다(틀 곡 없음). 끝 처리(_playNext)는 아직 없는 패널을 고치려 하므로 단계만 쓴다
+  // 저장 위치가 곡 끝이었으면 곡이 끝났을 때처럼 다음 곡으로 옮긴다. 틀 곡이 없으면 지금 곡을 비운다.
+  // 끝 처리(_playNext)는 아직 없는 패널을 고치려 하므로 쓰지 않고 대기열만 옮긴다
   async _advancePastEnd() {
     const player = this.player;
     const finished = player.currentTrack;
@@ -467,8 +467,8 @@ function resumeAt(track: QueuedTrack | null, positionMs: number | null | undefin
 }
 
 /**
- * 저장 위치가 곡 끝인가: 위치 + 주기 저장 간격 ≥ 곡 길이. 위치는 5초마다 쓰므로 비정상 종료면 실제보다 최대 그만큼 늦다(그 안쪽이면 이미 끝났을 수 있다).
- * 길이는 캐시에 잰 오디오 길이를 먼저(스포티파이 곡은 표시 길이를 지키는데 받은 음원이 더 길 수 있다), 없으면 표시 길이. 길이를 모르거나 라이브면 아니다
+ * 저장 위치가 곡 끝인가: 위치 + 주기 저장 간격 ≥ 곡 길이. 위치는 그 간격마다 쓰므로 비정상 종료면 실제보다 최대 그만큼 늦다.
+ * 길이는 캐시에서 잰 길이를 먼저 보고(스포티파이 곡은 받은 음원이 표시 길이보다 길 수 있다), 없으면 표시 길이를 본다. 길이를 모르거나 라이브면 false
  */
 function endedAt(track: QueuedTrack | null, positionMs: number | null | undefined) {
   if (!track || track.isLive) return false;

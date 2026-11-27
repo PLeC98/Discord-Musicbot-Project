@@ -1,4 +1,4 @@
-// 로그 문구: 자동재생(autoplay 분류). 소스에서 후보 받기, AI 보조 판정, 토큰 세기
+// 로그 문구: 자동재생(autoplay 분류)
 
 const autoplay = {
   tokenCountFailed: ({ provider, model, error }: { provider: string; model: string; error: string }) => `토큰 세기 실패(${provider}, ${model}): ${error}`,

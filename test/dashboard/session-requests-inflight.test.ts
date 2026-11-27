@@ -1,6 +1,6 @@
 // src/dashboard/session-requests.ts: 세션이 끝나면 그 세션으로 진행 중인 요청(스트림 외)을 멈춘다.
-// 훔친 쿠키를 가진 쪽의 입장에서 본다: 대기 중인 읽기와 조작, 스트리밍 다운로드, 한 번에 쓰고 끝낸 큰 응답, 받는 중인 업로드를 확인한다.
-// 실제 express-session, 저장소, 소켓으로 테스트한다. 세션을 끊는 방식은 다른 기기 로그아웃(저장소에서 삭제)과 원시 SQL 직접 삭제(알림 없는 종료)다
+// 훔친 쿠키 쪽의 대기 중인 읽기와 조작, 스트리밍 다운로드, 한 번에 쓰고 끝낸 큰 응답, 받는 중인 업로드를 실제 express-session, 저장소, 소켓으로 보고,
+// 세션은 다른 기기 로그아웃(저장소에서 삭제)과 원시 SQL 직접 삭제(알림 없는 종료)로 끊는다
 
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -166,7 +166,7 @@ before(async () => {
     sessionRequests.track(req, res, testText("운영자 스트림"));
     gate.enter();
   });
-  // 큰 파일 업로드(세션이 끝나면 그 세션의 업로드를 지운다)
+  // 큰 파일 업로드(세션이 끝나면 그 세션의 업로드를 삭제한다)
   app.use("/api/admin/uploads", express.json(), uploadsRouter);
   app.use(errorHandler);
   server = await listen.listenForFetch(app);

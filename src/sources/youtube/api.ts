@@ -65,7 +65,7 @@ function titleOf(item: Item): string | null {
 }
 
 // yt-dlp가 준 영상 하나 → 곡의 공통 필드. 링크 셋은 같은 주소다(유튜브는 보여 줄 곳이 곧 음원).
-// 제목, 가수(올린 사람)가 없으면 비워 둔다(제목은 null). 그리는 곳이 "알 수 없는 곡"으로 적어, 표시 문구가 매칭 검색어, 중복 판정에 들어가지 않는다
+// 제목, 가수(올린 사람)가 없으면 비워 둔다(제목은 null). 표시 문구가 매칭 검색어, 중복 판정에 들어가지 않게 그리는 쪽이 채운다
 function trackOf(item: YtInfo, url: string, artist: string | null | undefined) {
   const link = canonicalUrl(url);
   return {
@@ -85,7 +85,7 @@ function trackOf(item: YtInfo, url: string, artist: string | null | undefined) {
 }
 
 // 영상 정보 한 번: 재생 주소와 같은 옵션(포맷 선택까지)이라 받은 것을 재생 주소, 다운로드가 그대로 다시 쓴다(recent-info).
-// 재생목록이 붙은 영상 주소(watch?v=X&list=Y)도 영상 하나만 묻는다. 재생목록은 getPlaylist가 따로 연다
+// 재생목록이 붙은 영상 주소(watch?v=X&list=Y)도 영상 하나만 조회한다. 재생목록은 getPlaylist가 따로 연다
 // infoOnly: 포맷이 없어도 정보를 받는다(시작 전 라이브). 재생, 다운로드에는 쓰지 않는다(포맷이 없다는 실패를 클라이언트 바꾸기가 봐야 한다)
 // 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 줄이기 전의 정보와 함께 청취 기록의 음원 메타데이터로 쓴다(audio-meta)
 async function extractInfo(url: string, exec?: RunYtDlp, { infoOnly = false } = {}) {
@@ -110,7 +110,7 @@ const extractOnce = (url: string, exec?: RunYtDlp, { infoOnly = false } = {}) =>
     exec,
   );
 
-// 실패하면 모두 예외를 던진다(이름은 yt-dlp를 실행하는 곳이 붙였다). 찾는 쪽이 그 원인을 알린다. 받은 정보는 재생 주소, 다운로드가 다시 쓰게 둔다
+// 실패하면 모두 예외를 던진다. 받은 정보는 재생 주소, 다운로드가 다시 쓰게 둔다
 async function fetchInfo(url: string, exec: RunYtDlp | undefined, infoOnly = false) {
   const raw = await extractInfo(url, exec, { infoOnly });
   recentInfo.remember(raw);
@@ -129,7 +129,6 @@ async function getInfo(url: string, { exec }: { exec?: RunYtDlp } = {}) {
   return trackOf(info, info.webpage_url || url, info.uploader || info.channel);
 }
 
-/** 영상의 포맷 목록. 원본 다시 확인이 버전(lmt)과 길이를 읽는다 */
 async function getFormats(url: string, { exec }: { exec?: RunYtDlp } = {}): Promise<readonly unknown[]> {
   return (await fetchInfo(url, exec)).formats ?? [];
 }
@@ -147,7 +146,7 @@ async function streamSource(url: string, exec: RunYtDlp | undefined, fresh: bool
 
 /**
  * 재생용 스트림 서술자. 캐시된 영상 정보(곡 정보, 앞선 재생 주소)가 있으면 yt-dlp 없이 그것으로 만들고 reused를 단다(열리지 않으면 재생 쪽이 fresh로 다시 부른다).
- * fresh: 캐시를 버리고 새로 추출하며 캐시하지 않는다(재생 테스트, 다시 쓴 주소가 열리지 않았을 때)
+ * fresh: 캐시를 버리고 새로 추출하며 캐시하지 않는다
  */
 async function getStream(url: string, { exec, fresh = false }: { exec?: RunYtDlp; fresh?: boolean } = {}) {
   // 실패는 호출부(재생)가 한 번 남긴다. 빈 주소는 부르는 코드의 잘못이다
@@ -194,9 +193,7 @@ function fragmentsOf(info: YtInfo) {
 // 재생목록 한 줄. url이 없으면 id가 있다(호출부가 필터링한다)
 function playlistTrack(entry: YtInfo) {
   const track = trackOf(entry, entry.webpage_url || entry.url || links.youtubeWatchUrl(String(entry.id)), entry.uploader || entry.channel || entry.uploader_id);
-  // 이 영상의 제목을 전에 영상 자체에서 확인해 뒀다면 그 제목을 쓴다(로컬 DB 조회, 왕복 없음).
-  // 재생목록 페이지의 제목은 낡을 수 있어서, 확인한 제목을 쓰지 않으면 곡이 재생되기 전까지 대기열에
-  // 낡은 제목이 그대로 보인다.
+  // 영상 자체에서 확인해 둔 제목이 있으면 그것을 쓴다(로컬 DB 조회). 재생목록 페이지의 제목은 낡을 수 있다
   try {
     const known = trackLookup.getVerifiedTitle(track.requestKey);
     if (known) track.title = known;

@@ -23,7 +23,7 @@ type AnyEntry = (args: Record<string, unknown>) => string;
 /** 문구 하나를 그릴 때의 로그 언어로 그린다(언어마다 번들이 따로라 그때 찾는다) */
 const render = (space: string, key: string, args: LogArgs) => (textFor(logLanguage()) as unknown as Record<string, Record<string, AnyEntry>>)[space][key](plainArgs(args));
 
-/** 네임스페이스 하나의 문구 함수들을 서술자를 내는 함수로 */
+/** 네임스페이스 하나의 문구 함수들을 서술자를 내는 함수로 바꾼다 */
 const describeSpace = (space: string, entries: object) => Object.freeze(Object.fromEntries(Object.keys(entries).map((key) => [key, (args: LogArgs = {}) => logText(`${space}.${key}`, args, () => render(space, key, args))])));
 
 const L = Object.freeze(Object.fromEntries(Object.entries(ko).map(([space, entries]) => [space, describeSpace(space, entries)]))) as unknown as LogCatalog;

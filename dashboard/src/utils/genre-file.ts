@@ -9,7 +9,7 @@ const FORMAT = 1;
 function genreFile(row: GenreRow): { name: string; body: string } {
   const id = row.name.trim();
   const genre = toMap([row])[id];
-  // 파일 이름에 못 쓰는 글자, 공백은 - 로
+  // 파일 이름에 못 쓰는 글자, 공백은 - 로 바꾼다
   const safe = id.replace(/[\\/:*?"<>|\s]+/g, "-");
   return { name: `genre-${safe || "unnamed"}.json`, body: `${JSON.stringify({ musicbotGenre: FORMAT, id, genre }, null, 2)}\n` };
 }

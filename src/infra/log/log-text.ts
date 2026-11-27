@@ -1,5 +1,5 @@
 // 로그 문구 서술자: 로그, 예외 메시지의 글 대신 넘기는 것. 언어와 상관없는 문구 코드(event)와 값(args)을 갖고, 글은 쓰는 쪽이 필요할 때 그린다(renderLogText).
-// 그리기는 절대 던지지 않는다: 문구 함수가 던지면 표식(FAILED_MARK)과 코드, 값을 적은 대체 글을 낸다. catch 블록 안에서 로그를 찍다 원래 오류가 묻히지 않게.
+// 그리기는 절대 던지지 않는다: 문구 함수가 던지면 표식(FAILED_MARK)과 코드, 값을 적은 대체 글을 낸다. catch 블록 안에서 로그를 찍다 원래 오류가 묻히지 않게 하려는 것이다.
 // 아무 모듈도 부르지 않는다(화면 번들에 들어가는 모듈도 서술자를 알아본다)
 
 const RENDER: unique symbol = Symbol.for("musicbot.log-text.render");
@@ -26,11 +26,11 @@ function argsJson(args: LogArgs): string {
   }
 }
 
-// 그리기에 실패한 문구 코드(차례대로). 테스트의 실행 전체 검사(test/helpers/test-process)가 테스트마다 꺼내 본다. 운영에서는 꺼내는 쪽이 없어 상한까지만 쌓는다
+// 그리기에 실패한 문구 코드(차례대로). 테스트가 테스트마다 꺼내 본다. 운영에서는 꺼내는 쪽이 없어 상한까지만 쌓는다
 const failedEvents: string[] = [];
 const FAILED_KEEP = 100;
 
-/** 서술자를 글로. 문구 함수가 던지면 표식이 붙은 대체 글 */
+/** 서술자를 글로 그린다. 문구 함수가 던지면 표식이 붙은 대체 글을 낸다 */
 function renderLogText(text: LogText): string {
   try {
     return text[RENDER]();
@@ -40,7 +40,7 @@ function renderLogText(text: LogText): string {
   }
 }
 
-/** 글이나 서술자를 글로(아직 옮기지 않은 글 줄에 서술자를 끼울 때) */
+/** 글이나 서술자를 글로 바꾼다(아직 옮기지 않은 글 줄에 서술자를 끼울 때) */
 const asText = (value: string | LogText): string => (isLogText(value) ? renderLogText(value) : value);
 
 /** 지금까지 그리기에 실패한 문구 코드를 꺼내고 비운다 */
@@ -63,11 +63,11 @@ function logText(event: string, args: LogArgs, render: () => string): LogText {
 /** 값 안의 서술자를 글로 바꾼 값(문구 함수는 글만 받는다) */
 const plainArgs = (args: LogArgs): Record<string, string | number | boolean | null> => Object.fromEntries(Object.entries(args).map(([name, value]) => [name, isLogText(value) ? renderLogText(value) : value]));
 
-/** 레코드에 싣는 값: 값 안의 서술자를 { event, args }로 풀어 쓴 새 객체(원본은 그대로) */
+/** 레코드에 싣는 값: 값 안의 서술자를 { event, args }로 풀어 쓴 새 객체(원본은 그대로 둔다) */
 const recordArgs = (args: LogArgs): Record<string, unknown> => Object.fromEntries(Object.entries(args).map(([name, value]) => [name, isLogText(value) ? { event: value.event, args: recordArgs(value.args) } : value]));
 
 /**
- * 로그로만 가는 예외: 메시지는 서술자를 로그 언어로 그린 글이고, 서술자(logText)를 함께 갖는다(rules/text의 errorText가 꺼내 바깥 줄의 값 안에 남긴다).
+ * 로그로만 가는 예외: 메시지는 서술자를 로그 언어로 그린 글이고, 서술자(logText)를 함께 갖는다.
  * code: 종류 판정(rules/error-kind)이 보는 이름
  */
 function logTextError(text: LogText, { code, cause }: { code?: string; cause?: unknown } = {}): Error {

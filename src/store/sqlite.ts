@@ -1,4 +1,4 @@
-// SQLite 파일 하나를 여는 래퍼. DB 파일마다(설정, 실행 상태, 캐시, AI 리퀘스트 로그, 로그인 세션) 이것으로 자기 파일을 정한다(stores.ts가 함께 연다).
+// SQLite 파일 하나를 여는 래퍼. DB 파일마다(설정, 실행 상태, 캐시, AI 리퀘스트 로그, 로그인 세션) 이것으로 자기 파일을 정한다.
 // 불러와도 열리지 않는다. 열기 전에 get()을 부르면 예외를 던진다(테스트, 스크립트가 실제 DB를 건드리지 않게).
 
 import Database from "better-sqlite3";
@@ -32,7 +32,7 @@ type DbSpec = {
   version: number;
   /** 쓰기마다 디스크까지 기다리나. 잃으면 안 되는 파일은 FULL */
   synchronous: "NORMAL" | "FULL";
-  /** 다른 프로세스(DB 편집기 등)가 쓰기 잠금을 쥐었을 때 기다리는 시간. 쓰기는 동기라 기다리는 동안 이벤트 루프와 재생이 멈춘다. 생략하면 5000 */
+  /** 다른 프로세스(DB 편집기 등)가 쓰기 잠금을 쥐었을 때 기다리는 시간. 쓰기는 동기라 기다리는 동안 이벤트 루프와 재생이 멈춘다. 생략하면 5000ms */
   busyTimeoutMs?: number;
   onMismatch: OnMismatch;
   /** 삭제한 공간을 파일에서 돌려주는지(auto_vacuum). 테이블을 만들기 전, WAL을 켜기 전에만 적용되므로 테이블 만들기에 두지 않는다 */
@@ -49,7 +49,7 @@ class DbFile {
     this.spec = spec;
   }
 
-  /** 이미 열었으면 그대로. 버전이 맞지 않으면 spec.onMismatch의 안내로 예외를 던진다 */
+  /** 이미 열었으면 아무것도 하지 않는다. 버전이 맞지 않으면 spec.onMismatch의 안내로 예외를 던진다 */
   open(file: string) {
     if (this.conn) return;
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -64,7 +64,7 @@ class DbFile {
       next.pragma("foreign_keys = ON");
       next.pragma(`busy_timeout = ${this.spec.busyTimeoutMs ?? 5000}`);
       this.settle(next, file);
-      // 만드는 도중 멈춰 테이블만 있고 버전이 없는 파일이 남지 않게
+      // 만드는 도중 멈춰 테이블만 있고 버전이 없는 파일이 남지 않게 한 트랜잭션으로 묶는다
       next.transaction(() => {
         this.spec.createTables(next);
         next.pragma(`user_version = ${this.spec.version}`);

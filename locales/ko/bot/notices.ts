@@ -9,7 +9,7 @@ import * as labels from "./labels.ts";
 // 저장된 세션의 장르가 장르 목록에서 없어졌다
 const autoplayUnknownGenre = (genre: string) => noticeOf("warning", "autoplay", "알 수 없는 장르예요!", `장르 목록이 변경되어 \`${genre}\`${josa(genre, "이")} 없어져서 자동재생을 껐어요. 장르를 다시 선택해 주세요.`);
 // 장르의 소스가 모두 키가 없어 못 쓴다
-// 소스 종류 id(", "로 이음)를 이름으로
+// 소스 종류 id(", "로 이음)를 이름으로 바꾼다
 const sourceNames = (keys: string) =>
   keys
     .split(", ")

@@ -1,4 +1,4 @@
-// 청취 기록 표(운영자 패널 DB 브라우저)의 표, 열, 행 모양과 행을 만드는 규칙. 화면도 부르므로 Node를 부르지 않는다
+// 청취 기록 표(운영자 패널 DB 브라우저)의 표, 열, 행 형식과 행을 만드는 규칙. 화면도 읽으므로 Node에 기대지 않는다
 
 import type { ColumnKind } from "./grid-filter.ts";
 
@@ -62,7 +62,7 @@ type ListeningLinkRow = {
   editId: number | null;
 };
 
-/** 수정 내역 표의 한 행. change: 고친 내용의 요약(칸=값, 이름 = 이름), value: 고친 칸의 JSON(set, confirm) */
+/** 수정 내역 표의 한 행. change: 고친 내용의 요약(필드=값, 이름 = 이름), value: 고친 필드의 JSON(set, confirm) */
 type ListeningEditRow = {
   id: number;
   op: "set" | "confirm" | "link" | "cut";
@@ -107,7 +107,7 @@ function linkRowsOf(autos: readonly AutoLink[], edits: readonly EditLink[]): Lis
   return [...rows.values()];
 }
 
-/** 수정 한 행의 요약. set: "칸=값; 칸=값", confirm: "가수 - 곡 제목", link: "이름 = 이름", cut: "이름 ≠ 이름" */
+/** 수정 한 행의 요약. set: "필드=값; 필드=값", confirm: "가수 - 곡 제목", link: "이름 = 이름", cut: "이름 ≠ 이름" */
 function changeOf(e: { op: string; value: string | null; aName: string | null; bName: string | null; a: string | null; b: string | null }): string {
   if (e.op === "link" || e.op === "cut") return `${e.aName ?? shownKey(e.a ?? "")} ${e.op === "link" ? "=" : "≠"} ${e.bName ?? shownKey(e.b ?? "")}`;
   let value: Record<string, unknown> = {};

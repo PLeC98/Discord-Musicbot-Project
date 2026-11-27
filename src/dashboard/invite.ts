@@ -6,7 +6,7 @@ import { userGuilds, type UserGuild } from "./user-guilds.ts";
 import { appOwners } from "../usecases/app-owners.ts";
 import { canInviteBy } from "../rules/app-owners.ts";
 
-/** 이 사용자가 대시보드에서 봇을 초대할 수 있나(앱 정보는 usecases/app-owners 가 보관한다. 기동이 넣고 다시 받는다) */
+/** 이 사용자가 대시보드에서 봇을 초대할 수 있나 */
 const canInvite = (userId: string) => canInviteBy(appOwners(), userId);
 
 // ── 서버 목록 ──

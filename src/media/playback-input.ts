@@ -131,7 +131,7 @@ function openUrl<R>(o: InputOptions<R>, streamInfo: StreamInfo): Opened<R> {
   // 스트림 주소를 고를 때(canPlayHls) 먼저 필터링하지만, 여기까지 온 것은 막는다.
   const list = o.transport.list ?? "hls";
   if (!CAN_OPEN[list](o.io.ffmpegCapabilities())) {
-    // 범위: 이 ffmpeg로는 이 꼴의 스트림이 모두 안 된다(player/failure-scope)
+    // 범위: 이 ffmpeg로는 이 형식의 스트림이 모두 안 된다(player/failure-scope)
     throw Object.assign(codedError("stream-failed", L.player.ffmpegCannotOpen({ list: list === "other" ? (streamInfo.protocol ?? null) : list.toUpperCase() })), { scope: "environment" });
   }
 
@@ -236,7 +236,7 @@ async function reopenFresh<R>(o: InputOptions<R>, hooks: Hooks, error: unknown):
   log.info(L.player.reusedStreamUrlRefreshed({ track: o.label, error: describeStreamError(error) }));
   try {
     const streamInfo = await o.refresh();
-    // 새 답의 분기(파이프인가 주소인가, 라이브인가)가 처음과 다르면 이 자리에서 열지 않는다. 다음 열기가 새 답으로 분기부터 정한다
+    // 새 스트림 정보의 분기(파이프인가 주소인가, 라이브인가)가 처음과 다르면 이 자리에서 열지 않는다. 다음 열기가 새 스트림 정보로 분기부터 정한다
     const fresh = transportOf({ streamUrl: streamInfo.url, streamInfo });
     if (fresh.via !== o.transport.via || fresh.live !== o.transport.live) {
       log.warn(L.player.refreshedStreamBranchChanged({ track: o.label, from: branchOf(o.transport), to: branchOf(fresh) }));
@@ -320,7 +320,7 @@ async function openStreamOnce<R>(o: InputOptions<R>, streamInfo: StreamInfo, hoo
 
 /**
  * 청크 스트림. 먼 위치면 파일의 인덱스로 목표 앞의 키프레임 바이트부터 받고(헤더를 먼저 내보낸다, media/seek-start) 나머지는 ffmpeg의 -ss가 맞춘다.
- * 색인이 없거나, 받지 못하거나, 그 자리가 색인 탓으로 열리지 않으면 처음부터 받는다(주소, 네트워크 탓의 실패는 그대로 예외를 던진다)
+ * 인덱스가 없거나, 받지 못하거나, 그 위치가 인덱스 탓으로 열리지 않으면 처음부터 받는다(주소, 네트워크 탓의 실패는 그대로 예외를 던진다)
  */
 async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, durationMs }: { url: string; headers: Record<string, string>; totalBytes: number; durationMs: number }, hooks: Hooks): Promise<OpenedStream> {
   const chunkSize = config.stream.chunkBytes;

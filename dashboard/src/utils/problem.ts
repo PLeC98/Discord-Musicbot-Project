@@ -1,4 +1,4 @@
-// 대시보드 서버의 문제 응답(RFC 9457)을 사람이 읽을 글로. 문장은 봇과 같이 쓰는 안내(text.bot.errors)에서 코드로 선택한다.
+// 대시보드 서버의 문제 응답(RFC 9457)을 사람이 읽을 글로 바꾼다. 문장은 봇과 같이 쓰는 안내(text.bot.errors)에서 코드로 선택한다.
 // 봇 쪽 거절은 디스코드와 같은 문장만. 웹 쪽 오류(대시보드에서만 나는 코드)는 웹 오류 화면처럼 끝 줄에 코드와 HTTP 상태를 함께 적는다.
 // 응답 없이 실패한 요청(시간 한도, 연결 안 됨)은 화면만의 문장이고 코드를 적는다.
 // 공유 문장의 꾸밈(굵게, 코드)은 지금 화면이 글자로만 보여서 뗀다.
@@ -57,7 +57,7 @@ function problemOf(error: unknown): Partial<ProblemBody> | undefined {
 /**
  * 요청 오류(axios)의 안내: 제목 줄, 본문, 운영자용 원문(detail), 끝 줄(codeLine, 웹 쪽 오류와 응답 없는 실패만), 심각한 정도.
  * detail이 없고 필드별 문제(errors)가 있으면 그 원문을 줄마다 detailLine으로 바꿔 detail로 잇는다.
- * 문제 응답도 응답 없는 실패도 아니면 fallback을 제목 줄로
+ * 문제 응답도 응답 없는 실패도 아니면 fallback을 제목 줄로 쓴다
  */
 export function problemNotice(error: unknown, fallback: string, detailLine: (line: string) => string = (line) => line): ProblemNotice {
   const data = problemOf(error);

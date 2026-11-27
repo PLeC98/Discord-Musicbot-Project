@@ -6,12 +6,12 @@ import config from "../config/index.ts";
 import { progressBar, emptyProgressBar } from "./progress-bar.ts";
 import { playingLengthSec } from "../player/current-playback.ts";
 
-/** 담은 안내를 그리는 함수. 문구표는 알리는 매체가 자기 자리의 독자에 맞게 넣는다(채널에 보이는 안내라 서버 언어) */
+/** 추가 안내를 그리는 함수. 문구표는 알리는 매체가 넣는다(채널에 보이는 안내라 서버 언어) */
 type DrawAdded = (T: BotText) => ContainerBuilder;
 /** 곡을 추가한 결과를 알리는 매체(usecases/responders) */
 type Responder = { notifyQueued(draw: DrawAdded): Promise<unknown>; dismissPlaceholder(): Promise<unknown> };
 
-// 알릴 곳이 없는 매체. 결과를 알리는 매체는 호출부(usecases/responders)가 넘긴다
+// 알릴 곳이 없는 매체. 호출부가 매체를 넘기지 않았을 때 쓴다
 const NO_RESPONDER: Responder = {
   async notifyQueued() {
     // 알릴 곳이 없다
@@ -65,8 +65,7 @@ type IdleView = { reason: string; leavesAt?: number | null; staying?: boolean };
 /** 조작 버튼을 그릴 때 읽는 필드. 끝난 패널은 플레이어 없이 그린다 */
 type Controls = Pick<Player, "sessionId" | "previousTracks" | "queue" | "loop" | "autoplay"> & { pause: Pick<Player["pause"], "userPaused"> } & Partial<Pick<Player, "sponsor">>;
 
-// 전용 채널에서 재생 패널이 "묻혔다"고 보기까지 기다리는 시간. 자동으로 지워질 봇 메시지는 따로 거르고(isTransient),
-// 사람이 금방 지운 메시지 때문에 패널을 다시 올리지 않게, 다른 메시지가 이만큼 남아 있어야 묻힌 것으로 본다.
+// 전용 채널에서 패널 아래의 다른 메시지가 이만큼(ms) 남아 있어야 묻힌 것으로 본다. 사람이 금방 지운 메시지로는 패널을 다시 올리지 않는다
 const PIN_SETTLE_MS = 12000;
 /** 패널에 붙여 둔 썸네일이 음표(앨범아트 없는 곡)라는 표시. 그 밖은 파일 태그 이미지의 fingerprint */
 const NO_ART = "no-art";
@@ -100,25 +99,24 @@ const LOOP_LOOKS = {
   queue: { icon: "repeat_on", style: ButtonStyle.Success },
   off: { icon: "repeat_off", style: ButtonStyle.Secondary },
 } as const satisfies Record<string, { icon: IconKey; style: ButtonStyle }>;
-// 자동재생 버튼의 모양(켜짐, 꺼짐)
 const AUTOPLAY_LOOKS = {
   on: { icon: "autoplay_on", style: ButtonStyle.Success },
   off: { icon: "autoplay", style: ButtonStyle.Secondary },
 } as const satisfies Record<string, { icon: IconKey; style: ButtonStyle }>;
 
-// 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙, rules/controls)
+// 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙)
 const canBack = (p: Controls) => canGoBack({ history: p.previousTracks.length, loop: p.loop });
 const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: p.autoplay });
 // 대기열 화면은 다음 곡만 보인다. 다음 곡이 없으면 대기열 버튼을 끈다
 const queueOff = (p: Controls, disabled: boolean) => disabled || p.queue.length === 0;
 
-// 상태 줄: 일시정지, 대기열 수, 상주 모드, 건너뛸 구간. 라이브 표식은 진행 막대의 경과 시간 자리에 있어(ui/progress-bar) 여기서 또 내지 않는다.
-/** 패널(채널에 남는 공개 메시지)의 문구표: 그 서버의 언어 */
+/** 패널의 문구표. 채널에 남는 공개 메시지라 그 서버의 언어 */
 const textOfPanel = (player: { guild?: { id: string } | null }) => publicText(player.guild?.id);
 
+// 상태 줄에는 라이브 표식을 내지 않는다. 진행 막대의 경과 시간 자리에 있다
 function statusOf(T: BotText, player: Player) {
   const parts: string[] = [];
-  // 억제 사유가 있으면 그것을, 사람만 일시정지했으면 일시정지를 붙인다. 억제 중에 사람이 일시정지했으면(사유가 풀려도 멈춘 채) 그것도 붙인다
+  // 억제 중에 사람도 일시정지했으면 표식을 더 붙인다(사유가 풀려도 멈춘 채다)
   const held = player.pause.heldBy;
   if (held) parts.push(T.panel.pausedStatus(held));
   if (player.pause.userPaused) parts.push(held ? T.panel.userPausedMark() : T.panel.pausedStatus("other"));
@@ -128,7 +126,7 @@ function statusOf(T: BotText, player: Player) {
   return parts;
 }
 
-// 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소일 때만(기본값 localhost나 사설 주소는 다른 사람이 열 수 없다). Server Members Intent가 꺼져 서버 화면을 쓸 수 없으면 달지 않는다
+// 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소이고(localhost, 사설 주소는 다른 사람이 열 수 없다) Server Members Intent가 켜져 있을 때만 단다
 const dashboardLink = (T: BotText) => (isPublicUrl(config.dashboard.url) && tracksMembers() ? T.panel.dashboardLink(config.dashboard.url) : null);
 
 // 진행 막대를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
@@ -137,22 +135,22 @@ const PROGRESS_MS = 5000;
 // 끝난 패널 가운데 음성에 남아 기다리는 모양. 나갈 시각을 붙인다
 const WAITING = new Set(["queue-end", "joined", "stay-stop"]);
 
-// 끝난 패널의 문구. 음성에 잠시 남을 때만 나갈 시각을 붙인다(언제 나가는지는 플레이어의 idle이 정한다)
+// 끝난 패널의 문구. 음성에 잠시 남을 때만 나갈 시각을 붙인다
 function idleViewOf(reason: string, player: { idle?: Pick<Player["idle"], "upcomingLeave" | "seated"> }): IdleView {
   if (!WAITING.has(reason)) return { reason, leavesAt: null };
   return { reason, leavesAt: player.idle?.upcomingLeave() ?? null, staying: Boolean(player.idle?.seated()) };
 }
 
-/** 곡으로 건너뛰기 메뉴의 항목 수 */
+/** 곡으로 건너뛰기 메뉴의 항목 수 상한 */
 const JUMP_MAX = 20;
-/** 지금 곡 제목, 아티스트의 화면 폭(rules/clip-text). 넘으면 잘라 …를 붙인다. PC 화면에서 정한 줄 수 안에 보이는 폭이다 */
+/** 지금 곡 제목, 아티스트의 화면 폭 상한(rules/clip-text). PC 화면에서 정한 줄 수 안에 보이는 폭이다 */
 const TITLE_WIDTH = 136;
 const ARTIST_WIDTH = 78;
 /** 지금 곡 제목에 거는 주소의 상한(글자). 넘는 주소는 메시지 크기만 차지해 링크를 빼고 제목만 쓴다 */
 const LINK_MAX = 2047;
 
-// 지금 곡 제목. 보여 줄 링크(pageUrl)를 건다. 음원을 직접 트는 곡도 음원 파일이 아니라 출처 페이지다.
-// 링크 라벨은 escapeMd가 아니라 linkLabel(mentions.ts), byWebhook은 linkLabel의 emojiLinks
+// 지금 곡 제목. 링크는 음원을 직접 트는 곡도 음원 파일이 아니라 출처 페이지(pageUrl)다.
+// 링크 라벨은 escapeMd가 아니라 linkLabel로 이스케이프한다
 function titleOf(T: BotText, track: Pick<QueuedTrack, "title" | "pageUrl">, byWebhook: boolean) {
   const title = clipWidth(T.labels.songTitle(track.title), TITLE_WIDTH);
   return track.pageUrl && track.pageUrl.length <= LINK_MAX ? `[${linkLabel(title, { emojiLinks: byWebhook })}](${track.pageUrl})` : escapeMd(title);
@@ -266,7 +264,7 @@ class NowPlayingPanel {
     return this._sendPanel(channel, (byWebhook) => this._playingPayload(player, track, true, byWebhook));
   }
 
-  // 캐시해 둔 웹훅이 디스코드에서 삭제됐으면(10015: 봇이 서버를 나갔다 들어왔거나 누가 삭제했다) 캐시에서 지우고 새로 만들어 한 번 더 보낸다.
+  // 캐시해 둔 웹훅이 디스코드에서 삭제됐으면(10015) 캐시에서 지우고 새로 만들어 한 번 더 보낸다.
   // content가 함수면 웹훅으로 보내는지(byWebhook)를 넘겨 내용을 받는다
   async _sendPanel(channel: GuildTextBasedChannel, content: Payload | ((byWebhook: boolean) => Promise<Payload>), retried = false): Promise<{ message: PanelMessage; webhook: WebhookClient | null }> {
     const webhook = await this.getOrCreateWebhook(channel);
@@ -289,8 +287,7 @@ class NowPlayingPanel {
   }
 
   /**
-   * 재생 중 패널 내용. 첨부하는 썸네일(앨범아트가 없는 곡의 음표, 직접 링크 곡의 파일 태그 이미지)은 바뀔 때만 올린다(5초 갱신마다 다시 올리지 않는다):
-   * 새로 올리는 패널(fresh), 붙어 있는 것과 다르면 올리고, 썸네일을 주소로 거는 곡으로 바뀌면 뗀다.
+   * 재생 중 패널 내용. 첨부 썸네일(음표, 파일 태그 이미지)은 새 패널(fresh)이거나 붙어 있는 것과 다를 때만 올리고, 주소로 거는 곡으로 바뀌면 뗀다.
    * byWebhook: 웹훅으로 보내거나 고치는 패널. 아니면(채널 메시지) 디스코드가 라벨 안의 이모지를 받지 않아 제목의 이모지를 글자 모양으로 바꾼다
    */
   async _playingPayload(player: Player, track: QueuedTrack, fresh = false, byWebhook?: boolean): Promise<Payload> {
@@ -408,8 +405,8 @@ class NowPlayingPanel {
     return channel.messages.cache.some((m) => m.createdTimestamp <= cutoff && BigInt(m.id) > BigInt(messageId) && !isTransient(m.id, now));
   }
 
-  // 이번 실행 전에 올라온 메시지(꺼지기 직전의 다시 시작 공지, 꺼져 있던 동안 올라온 글)는 채널 캐시에 없다.
-  // 기동할 때 디스코드에서 받은 채널의 마지막 메시지 ID가 패널보다 뒤이고 이번 실행 전에 만들어진 것이면 묻힌 것으로 본다. 그 메시지가 지워졌어도 ID는 남아 패널을 한 번 더 올릴 수 있다
+  // 이번 실행 전에 올라온 메시지는 채널 캐시에 없어, 기동할 때 받은 채널의 마지막 메시지 ID가 패널보다 뒤이고 이번 실행 전 것이면 묻힌 것으로 본다.
+  // 그 메시지가 지워졌어도 ID는 남아 패널을 한 번 더 올릴 수 있다
   _buriedBeforeStart(channel: GuildBasedChannel, messageId: string) {
     const last = "lastMessageId" in channel ? channel.lastMessageId : null;
     if (!last) return false;
@@ -454,7 +451,7 @@ class NowPlayingPanel {
       container.addActionRowComponents(row);
     }
 
-    // 구분선 + 대시보드 링크(공개 주소일 때만), 플랫폼
+    // 구분선 뒤에 대시보드 링크, 플랫폼
     const link = dashboardLink(T);
     container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platformValue}`));
 
@@ -736,7 +733,7 @@ class NowPlayingPanel {
     }
   }
 
-  // 기록된 끝난 패널을 같은 모양으로 그 자리에서 고친다(새로 올리지 않는다). 기록이 없으면 그대로
+  // 기록된 끝난 패널을 같은 모양으로 그 자리에서 고친다(새로 올리지 않는다). 기록이 없으면 그대로 둔다
   async _redrawIdle(guild: Guild) {
     const record = await this.location.store.getPanel(guild.id);
     if (!record) return;
@@ -781,7 +778,7 @@ class NowPlayingPanel {
   async _restorePanel(guild: Guild, { skip = false }: { skip?: boolean } = {}) {
     const player = this.players.get(guild.id);
     if (player?.nowPlayingMessage) return;
-    // 음성에 붙어 곡을 기다리는 서버(24/7 자리, 이어받기)는 기다리는 모양으로. 이번 실행에서 이미 그렸으면 그대로 둔다(음성 밖 모양으로 덮지 않게)
+    // 음성에 붙어 곡을 기다리는 서버(24/7 자리, 이어받기)는 기다리는 모양으로 그린다. 이번 실행에서 이미 그렸으면 그대로 둔다(음성 밖 모양으로 덮지 않게)
     if (player?.voice.isAlive()) {
       if (!this.idleViews.has(guild.id)) await this.drawEndedPanel(player, { reason: "joined" });
       return;
@@ -803,9 +800,8 @@ class NowPlayingPanel {
   }
 
   /**
-   * 복원을 건너뛰어 이어 틀지 않은 서버(곡이 든 세션이 있다). 사람들은 봇이 왜 멈췄는지 모른다.
-   * 패널에 이유를 적고, 전용 채널 밖이면 패널이 묻혀 있을 수 있어 세션을 시작한 글 채널에 따로 알린다.
-   * 끝 안내(drawEndedPanel)와 달리 살아 있는 패널이 없어도 알린다. 이 기동 말고는 알릴 곳이 없다. 글 채널이 없으면(대시보드로 시작, 채널 삭제) 보내지 않는다
+   * 복원을 건너뛰어 이어 틀지 않은 서버(곡이 든 세션이 있다)에 이유를 알린다. 패널에 적고, 전용 채널 밖이면 패널이 묻혀 있을 수 있어 세션을 시작한 글 채널에도 보낸다.
+   * 살아 있는 패널이 없어도 알린다(이 기동 말고는 알릴 곳이 없다). 글 채널이 없으면 보내지 않는다
    */
   async _explainRestoreSkipped(guild: Guild, dedicated: boolean) {
     const saved = sessions().load(guild.id);
@@ -833,7 +829,7 @@ class NowPlayingPanel {
     const pauseButton = new ButtonBuilder()
       .setCustomId(id("pause"))
       .setStyle(ButtonStyle.Secondary)
-      // 버튼은 사람의 일시정지를 뒤집는다. 억제로 소리가 멈춰 있어도 사람이 일시정지하지 않았으면 일시정지 버튼(누르면 일시정지한다)
+      // 버튼은 사람의 일시정지만 본다. 억제로 소리가 멈춰 있어도 사람이 일시정지하지 않았으면 일시정지 버튼이다
       .setEmoji(buttonEmoji(player.pause.userPaused ? "play" : "pause"))
       .setDisabled(disabled);
 
@@ -870,7 +866,7 @@ class NowPlayingPanel {
       .setEmoji(buttonEmoji(autoplayLook.icon))
       .setDisabled(disabled && !keepAutoplay);
 
-    // SponsorBlock 하이라이트로 건너뛰기. 지점이 없으면 끈다(건너뛰기 버튼과 같다). 섞기 왼쪽에 두고, 봇 전체에서 SponsorBlock을 껐으면 두지 않는다
+    // SponsorBlock 하이라이트로 건너뛰기. 지점이 없으면 끄고, 봇 전체에서 SponsorBlock을 껐으면 두지 않는다
     const highlightAt = player.sponsor?.highlightAt;
     const hasHighlight = highlightAt !== null && highlightAt !== undefined;
     const highlightButton = new ButtonBuilder()
@@ -887,8 +883,8 @@ class NowPlayingPanel {
 
   /**
    * 곡으로 건너뛰기 메뉴 줄. 디스코드가 컨테이너 안의 선택 메뉴 줄을 무시해서 컨테이너 밖 맨 위 줄로 둔다.
-   * 항목은 queue-display의 menuEntries(값은 대기열 ID, ID가 없거나 겹치는 곡은 뺀다). 대기열이 비었거나 세션 id가 없으면 null.
-   * budget: 메뉴 줄이 쓸 수 있는 컴포넌트 바이트(ui/message-size). 넘으면 설명, 그다음 항목 수를 줄이고(ui/menu-fit), 그래도 넘으면 null(메뉴 없이 패널을 올린다)
+   * 항목의 값은 대기열 ID다. 대기열이 비었거나 세션 id가 없으면 null.
+   * budget: 메뉴 줄이 쓸 수 있는 컴포넌트 바이트. 넘으면 설명, 그다음 항목 수를 줄이고, 그래도 넘으면 null(메뉴 없이 패널을 올린다)
    */
   async createJumpToRow(T: BotText, player: Pick<Player, "sessionId" | "queue">, budget = COMPONENTS_BYTES_MAX) {
     const sessionId = player.sessionId;

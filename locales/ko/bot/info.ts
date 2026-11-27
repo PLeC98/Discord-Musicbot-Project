@@ -7,7 +7,7 @@ import type { AudioFoundBy } from "../../../src/rules/audio-found-by.ts";
 /** 새로고침 버튼 */
 const refresh = () => "새로고침";
 
-/** /ping. 값마다 이름과, 무엇과 무엇 사이를 잰 것인지 짧게 */
+/** /ping. 값마다 이름과, 무엇과 무엇 사이를 잰 것인지 적는다 */
 const ping = () => ({
   title: "🏓 퐁!",
   response: { name: "응답 시간", note: "명령 → 봇 → 응답" },
@@ -51,7 +51,7 @@ const nowPlaying = () => ({
   nextByAutoplay: "자동재생이 골라요",
   nextNone: "없음",
   queue: "대기열",
-  // 아는 길이가 없으면(다 라이브, 길이 모름) 곡 수만
+  // 아는 길이가 없으면(다 라이브, 길이 모름) 곡 수만 적는다
   queued: (count: number, length: string | null, partial: boolean) => (length ? `${count}곡 · ${length}${partial ? " 이상" : ""}` : `${count}곡`),
   autoplay: "자동재생",
   autoplayOn: (genre: string) => `켜짐 · ${genre}`,

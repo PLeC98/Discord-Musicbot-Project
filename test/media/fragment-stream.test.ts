@@ -11,7 +11,7 @@ import { testText } from "../helpers/log-text.ts";
 
 const base = "https://rr.test/videoplayback?live=1";
 
-// 세그먼트 번호를 적는 요청 가짜. answer(번호, 몇 번째 시도)가 답을 정한다. 기본은 "세그먼트 N"
+// 세그먼트 번호를 적는 가짜 fetch. answer(번호, 몇 번째 시도)가 응답을 정한다. 기본은 "세그먼트 N"
 function fakeFetch(answer: (index: number, attempt: number) => "ok" | number | "throw" | "hang" = () => "ok") {
   const asked: string[] = [];
   const attempts = new Map<number, number>();

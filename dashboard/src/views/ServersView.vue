@@ -1,7 +1,7 @@
 <template>
   <!-- 모든 서버. 서버마다 같은 크기의 카드: 아이콘, 이름, 상태, 그 아래 지금 곡 한 줄. 내가 듣는 서버는 맨 앞에 두고 테두리로 구분한다 -->
   <div class="min-h-full px-(--gap-out) pt-2 md:pt-0 pb-[calc(var(--gap-out)+var(--player))]">
-    <!-- 바탕화면 둥근 모서리 쪽으로 글을 조금 안쪽으로 민다(위, 옆 막대의 곡선과 맞춘다. 휴대폰도 위 모서리가 둥글어 같다) -->
+    <!-- 바탕화면의 둥근 모서리에 맞춰 글을 조금 안쪽으로 민다 -->
     <header class="flex items-center justify-between gap-4 h-12 md:h-(--strip) mb-1 md:mb-0 px-[calc((var(--r-desk)-var(--gap-out))/2)]">
       <div class="flex items-baseline gap-3 min-w-0">
         <h1 class="text-xl md:text-lg font-semibold">{{ T.title }}</h1>
@@ -57,7 +57,7 @@
                 <div class="text-sm font-medium truncate">{{ songTitle(g.nowPlaying.title) }}</div>
                 <div class="text-xs text-on-surface-variant truncate">{{ g.nowPlaying.artist }}</div>
               </div>
-              <!-- 재생 중이면 재생(▶), 일시정지면 일시정지. 누구나 아는 기호라 툴팁은 두지 않는다(▶ 는 눌러 그 서버로 간다는 느낌도 준다) -->
+              <!-- 누구나 아는 기호라 툴팁은 두지 않는다 -->
               <Icon :name="g.state === 'paused' ? 'pause' : 'play_arrow'" :size="20" fill class="shrink-0 mr-1" :class="g.state === 'paused' ? 'text-on-surface-variant' : 'text-primary'" />
             </template>
             <span v-else class="flex items-center gap-1 pl-2 text-xs text-on-surface-variant"><Icon :name="g.hasPlayer ? 'headphones' : 'bedtime'" :size="14" />{{ g.hasPlayer ? T.waitingInVoiceLong : T.resting }}</span>
@@ -80,7 +80,7 @@ import { openLoginWindow } from "../composables/session.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
 const T = text.servers;
 
-// 목록 데이터, SSE, 폴링은 막대와 공유하는 guilds 스토어가 담당 (구독 카운팅으로 연결 단일화)
+// 목록은 막대와 함께 쓰는 guilds 스토어에서 받는다
 const store = useGuildsStore();
 const user = useUserStore();
 const guilds = computed(() => store.guilds);

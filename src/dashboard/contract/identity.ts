@@ -1,5 +1,5 @@
 // 서버와 화면이 주고받는 모양: 누구인가(/api/me, /api/bot)와 권한 수준 오버라이드.
-// contract/ 는 서버 경로가 이 모양으로 응답하고 화면이 타입으로 받는 곳이다. 브라우저도 부르므로 Node를 부르지 않는다
+// 브라우저도 읽으므로 Node를 부르지 않는다
 
 import type { GuildStats } from "./guilds.ts";
 import type { Language } from "../../rules/languages.ts";

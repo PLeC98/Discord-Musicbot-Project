@@ -108,7 +108,7 @@ async function catalog(text: RuleSource): Promise<SourceTypeView[]> {
   });
 }
 
-/** 설정에 적힌 소스 하나를 곡 목록으로. 예외를 던지면 호출부가 다음 소스로 넘어간다. */
+/** 설정에 적힌 소스 하나에서 곡 목록을 받는다. 예외를 던지면 호출부가 다음 소스로 넘어간다. */
 async function fetchFrom(source: GenreSource, deps: FetchDeps = {}): Promise<Candidate[]> {
   const fetcher = FETCHERS[source?.type];
   if (!fetcher) throw logTextError(L.autoplay.unknownSource({ type: source?.type }));

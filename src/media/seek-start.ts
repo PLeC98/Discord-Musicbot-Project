@@ -1,5 +1,5 @@
-// 위치를 옮길 때 받기 시작할 자리를 묻는다: 파일 앞부분(헤더, 색인)을 받아 목표 앞의 키프레임 바이트를 찾는다(rules/container-index).
-// 청크 스트림으로 받는 유튜브의 webm, m4a가 쓴다. 답이 없으면(가까운 위치, 색인 없음, 받지 못함) 호출부는 파일 처음부터 받는다.
+// 위치를 옮길 때 받기 시작할 위치를 구한다: 파일 앞부분(헤더, 인덱스)을 받아 목표 앞의 키프레임 바이트를 찾는다(rules/container-index).
+// 청크 스트림으로 받는 유튜브의 webm, m4a가 쓴다. 결과가 없으면(가까운 위치, 인덱스 없음, 받지 못함) 호출부는 파일 처음부터 받는다.
 // 여기서는 로그를 남기지 않고 이유를 돌려준다(여는 쪽이 한 번 남긴다).
 
 import { readIndex, headerOf, startPoint, worthIndexing, FIRST_BYTES } from "../rules/container-index.ts";
@@ -13,15 +13,15 @@ import { logTextError } from "../infra/log/log-text.ts";
 type SeekRequest = { url: string; headers: Record<string, string>; totalBytes: number; startMs: number; durationMs: number; chunkBytes: number };
 type SeekStart = { header: Buffer; startByte: number; startedAtMs: number; expectStart: { bytes: number; check(head: Buffer): boolean } };
 /**
- * near: 가까운 위치라 묻지 않았다(남길 일이 아니다). slow: 헤더 요청이 한도를 넘었다(그만큼 늦어졌다). failed: 헤더를 받지 못했다(시간 초과와 다르다. 재생 입력이 warn으로 알린다).
+ * near: 가까운 위치라 조회하지 않았다(남길 일이 아니다). slow: 헤더 요청이 한도를 넘었다(그만큼 늦어졌다). failed: 헤더를 받지 못했다(시간 초과와 다르다. 재생 입력이 warn으로 알린다).
  * refused: 주소가 4xx로 막혔다(그 상태 코드). 처음부터 받는 요청도 같은 주소, 같은 헤더라 똑같이 막힌다
  */
 type SeekAnswer = { ok: true; start: SeekStart } | { ok: false; why: string | LogText; near?: boolean; slow?: boolean; failed?: boolean; refused?: number };
 type SeekOptions = { fetchImpl?: RangeFetch; timeoutMs?: number; headBytes?: number };
 
-/** 헤더, 색인을 처음 받는 양. 아주 긴 곡도 대개 이 안에 든다(넘으면 아래 횟수만큼 더 받는다) */
+/** 헤더, 인덱스를 처음 받는 양. 아주 긴 곡도 대개 이 안에 든다(넘으면 아래 횟수만큼 더 받는다) */
 const HEAD_BYTES = 64 * 1024;
-/** 색인이 처음 받은 양보다 길 때 더 받는 횟수 */
+/** 인덱스가 처음 받은 양보다 길 때 더 받는 횟수 */
 const MORE_HEAD_TRIES = 3;
 /** 헤더 요청 전체(더 받는 것까지)의 한도. 보통 걸리는 시간보다 훨씬 길게 잡는다 */
 const HEAD_TIMEOUT_MS = 3000;
@@ -51,7 +51,7 @@ async function seekStart(request: SeekRequest, { fetchImpl = fetch as unknown as
   try {
     let head = await headOf(url, headers, Math.min(headBytes, totalBytes), fetchImpl, controller.signal);
     let read = readIndex(head, totalBytes);
-    // 색인이 처음 받은 양보다 길다(아주 긴 곡). 모자란 만큼 더 받는다(몇 번까지)
+    // 인덱스가 처음 받은 양보다 길다(아주 긴 곡). 모자란 만큼 더 받는다(몇 번까지)
     for (let more = 0; more < MORE_HEAD_TRIES && !read.ok && "need" in read; more++) {
       head = await headOf(url, headers, Math.min(read.need, totalBytes), fetchImpl, controller.signal);
       read = readIndex(head, totalBytes);

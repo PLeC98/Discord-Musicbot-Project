@@ -180,7 +180,7 @@ test("줄바꿈 없는 큰 구간을 지나는 첫 줄 찾기, 줄 시작 찾기
   const head = `${line(0, "line 0")}\n`;
   fs.writeFileSync(middle, `${head}${region}\n${rest}`);
 
-  // 64KB 조각마다 한 번: 16MB면 256번 남짓. 아래 셋은 뒤따르는 읽기가 짧아 그 턴이 거의 다 구간을 지나는 동안이다
+  // 64KB 청크마다 한 번: 16MB면 256번 남짓. 아래 셋은 뒤따르는 읽기가 짧아 그 턴이 거의 다 구간을 지나는 동안 돈다
   const resolved = await turnsDuring(() => resolveLogFile(front, "bot.log", T0 + 1000));
   assert.equal(resolved.value?.path, front);
   assert.ok(resolved.turns >= 100, `첫 줄을 찾는 동안 돈 턴 수 ${resolved.turns}`);
@@ -225,7 +225,7 @@ test("목록 훑기 캐시: 긴 줄이 가운데, 끝에 있어도 다시 훑을
   // 덜 된 긴 줄을 마저 쓰고, 그 뒤에 줄을 더한다
   fs.appendFileSync(file, `${line(4, "huge tail", LINE_MAX + 10).slice(-50)}\n${line(5, "d")}\n`);
   assert.equal(await count(), 4);
-  // 끝에 줄바꿈으로 끝난 긴 줄이 있어도 다시 훑을 때 그대로
+  // 끝에 줄바꿈으로 끝난 긴 줄이 있어도 다시 훑은 결과는 그대로다
   fs.appendFileSync(file, `${line(6, "huge end", LINE_MAX + 10)}\n`);
   assert.equal(await count(), 4);
   assert.equal(await count(), 4);

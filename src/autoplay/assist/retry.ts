@@ -1,5 +1,5 @@
 /**
- * AI 보조가 실패한 요청을 다시 할지, 얼마나 기다릴지 정한다. 요청은 하지 않는다(index.ts의 askBatch).
+ * AI 보조가 실패한 요청을 다시 할지, 얼마나 기다릴지 정한다. 요청은 하지 않는다.
  */
 
 /** 거절 응답에서 읽는 필드. 규격마다 이름이 다르다(Google status, Anthropic type, OpenAI code) */
@@ -41,7 +41,7 @@ function durationMs(text: unknown) {
 
 /**
  * 저쪽이 기다리라고 한 시간(밀리초). 없으면 null.
- * Retry-After(초 또는 날짜), retry-after-ms 헤더, 제미니 API는 헤더 없이 본문의 RetryInfo.retryDelay에 적는다. 여럿이면 긴 것
+ * Retry-After(초 또는 날짜), retry-after-ms 헤더를 본다. 제미니 API는 헤더 없이 본문의 RetryInfo.retryDelay에 적는다. 여럿이면 긴 것을 쓴다
  */
 function adviceMs(headers: HeaderSource, text: string, now = Date.now()) {
   const details = readBody(text)?.details;

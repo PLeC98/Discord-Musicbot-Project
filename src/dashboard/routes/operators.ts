@@ -1,5 +1,5 @@
 // 봇 운영자 카드(운영자 패널 설정 탭). 지금 운영자와 정한 곳을 보여 주고, 팀 앱에서 운영자를 넓히는 범위를 바꾼다. /api/admin/operators
-// 범위는 앱 소유자(팀 소유자)만 바꾼다. Admin 운영자가 스스로 범위를 넓히지 못하게(usecases/app-owners 의 isAppOwner)
+// 범위는 앱 소유자(팀 소유자)만 바꾼다. Admin 운영자가 스스로 범위를 넓히지 못하게 한다(usecases/app-owners의 isAppOwner)
 
 import express, { type Request, type Response } from "express";
 import logger from "../../infra/log/logger.ts";
@@ -20,7 +20,7 @@ import type { OperatorsView, ScopeLock, ScopeSaved } from "../contract/operators
 const operatorsRouter = express.Router();
 operatorsRouter.use(requireOwner);
 
-/** 이 사용자가 범위를 바꿀 수 없는 까닭. 바꿀 수 있으면 null */
+/** 이 사용자가 범위를 바꿀 수 없는 이유. 바꿀 수 있으면 null */
 function lockOf(userId: string): ScopeLock | null {
   const app = appOwners();
   if (!app) return "unknown";

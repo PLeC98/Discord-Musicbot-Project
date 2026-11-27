@@ -39,7 +39,7 @@ function trackOf(item: YtInfo): ScTrack | null {
     title: item.title || item.fulltitle || null,
     artist: item.uploader || undefined,
     duration: item.duration || 0,
-    // thumbnail은 올린 원본(3000×3000까지), thumbnails[0]은 16×16. 500×500으로(rules/track-art)
+    // thumbnail은 올린 원본(3000×3000까지), thumbnails[0]은 16×16이라 artOf로 500×500 주소로 바꾼다
     thumbnail: artOf(item.thumbnail || item.thumbnails?.at(-1)?.url),
     platform: "soundcloud",
     id: idOf(item.id),
@@ -83,14 +83,14 @@ async function find(url: string, { offset = 0, limit = SET_BATCH, what = "track"
   return { kind: "track", track: oneTrack(info) };
 }
 
-// 선택한 포맷의 정보. AAC가 없는 곡은 mp3까지 요청해 한 번 더
+// 선택한 포맷의 정보. AAC가 없는 곡은 mp3까지 요청해 한 번 더 조회한다
 async function streamInfo(url: string, canPlayHls: boolean, exec: RunYtDlp) {
   const ask = (formats: run.Formats) => run.read(url, formats, "track", { format: "bestaudio/best" }, exec);
   try {
     return await ask(canPlayHls ? "play" : "progressive");
   } catch (error) {
     if (codeOf(error) !== "no-formats") throw error;
-    // 범위: mp3가 있는 곡은 된다(player/failure-scope)
+    // 실패 범위는 이 곡이다(mp3가 있는 곡은 된다)
     if (!canPlayHls) throw Object.assign(codedError("stream-failed", L.soundcloud.hlsNoMp3(), { cause: error }), { scope: "track" });
     return ask("lookup");
   }

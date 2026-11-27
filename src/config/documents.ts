@@ -41,7 +41,7 @@ let store: DocStore | null = null;
 const isDocName = (name: string): name is DocName => (DOC_NAMES as readonly string[]).includes(name);
 
 /**
- * 저장소를 붙이고 문서를 모두 읽어 올린다. 기동 시 한 번(settings.db를 연 뒤).
+ * 저장소를 붙이고 문서를 모두 읽어 올린다. 기동 때 settings.db를 연 뒤 한 번 부른다.
  * 저장된 AI 문서가 예전 기본값 그대로면 지금 기본값으로 바꿔 저장한다(config/ai-upgrade). 바꾼 문서 이름을 돌려준다
  */
 function attach(next: DocStore): DocName[] {
@@ -93,7 +93,7 @@ function putAll(puts: DocPut[]): number[] {
 /** 기본값(새로 설치했을 때의 문서) */
 const defaultOf = (name: DocName) => DEFAULTS[name]();
 
-// 테스트: 문서를 바로 넣는다(번호, 저장소를 거치지 않는다). 인자 없이 부르면 모두 기본값으로
+// 테스트: 문서를 바로 넣는다(번호, 저장소를 거치지 않는다). 인자 없이 부르면 모두 기본값으로 되돌린다
 function _use(name?: DocName, data?: unknown) {
   if (!name) {
     store = null;

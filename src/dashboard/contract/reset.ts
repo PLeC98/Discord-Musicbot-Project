@@ -38,7 +38,7 @@ type ResetOverview = {
   botName: string;
   /** 실행기(pnpm start)로 켰는가. 봇 전체 초기화가 곧바로 다시 시작해 삭제하는지(true), 다음에 켤 때 삭제하는지(false) 확인 창이 구분한다 */
   launcher: boolean;
-  /** 봇 전체 초기화가 예약되어 있다(다음 기동에 삭제한다). 예약 취소는 DELETE /api/admin/reset/staged(예약되어 있지 않으면 reset-not-staged, 응답은 이 모양) */
+  /** 봇 전체 초기화가 예약되어 있다(다음 기동에 삭제한다). 예약 취소는 DELETE /api/admin/reset/staged(예약되어 있지 않으면 reset-not-staged, 응답은 이 형식) */
   staged: boolean;
   /** 예약한 복원. 봇 전체 초기화를 누르면 예약 취소하므로 확인 창이 알린다 */
   restore: StagedRestore;

@@ -17,7 +17,7 @@ function refuseWith(res: Response, { code, ...params }: LooseProblem, extra?: Ex
   return sendProblem(res, code, params, extra);
 }
 
-/** 요청 제한(express-rate-limit)에 걸렸다. 다시 보낼 수 있을 때까지의 초를 Retry-After에 */
+/** 요청 제한(express-rate-limit)에 걸렸다. 다시 보낼 수 있을 때까지의 초를 Retry-After에 싣는다 */
 function tooManyRequests(req: Request & { rateLimit?: RateLimitInfo }, res: Response) {
   // 걸린 요청은 응답 끝에 세션을 갱신, 저장하지 않는다(그 요청에서만 뗀다. 세션은 그대로다)
   (req as { session: unknown }).session = null;

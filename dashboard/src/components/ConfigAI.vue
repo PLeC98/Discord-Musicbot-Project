@@ -1,5 +1,5 @@
 <!--
-  AI 보조 설정 (운영자 패널). 여기는 목록, 상세 레이아웃과 대화상자, 카드는 ConfigAI* 컴포넌트, 상태, 동작은 composables/ai-editor.
+  AI 보조 설정(운영자 패널)의 목록, 상세 레이아웃과 대화상자.
 
   설정과 프롬프트는 settings.db의 딴 문서("ai", "ai-prompt")다. 저장은 한 요청으로 둘을 함께 한다.
 
@@ -11,13 +11,12 @@
   조립은 봇이 쓰는 코드를 그대로 부르므로, 보이는 것과 나가는 것이 어긋날 수 없다.
 -->
 <template>
-  <!-- 목록, 상세(자동재생, 상태 문구와 같은 레이아웃, composables/list-detail의 배치). 선택한 것은 주소 ?ai=(2열이면 선택한 것이 없을 때 모델) -->
   <div class="flex flex-col gap-(--gap-in)">
     <NoticeBox v-if="problems.length" variant="note" tone="error" icon="error" class="mt-0!">{{ problems.join(NL) }}</NoticeBox>
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
 
     <div ref="paneEl" :class="paneClass">
-      <!-- 목록: 모델, 프롬프트(후보 목록, 판정 프롬프트, 판정 테스트를 그 안에 모아서), 고급 설정, 리퀘스트 로그, 사용량 통계. 프로바이더를 선택하지 않았으면 프롬프트만 막는다 -->
+      <!-- 목록. 프로바이더를 고르지 않았으면 프롬프트만 막는다 -->
       <BaseCard v-if="showList" icon="campaign" :title="T.title" :class="listCardClass">
         <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" /></template>
         <!-- 무엇을 하는지 한 줄, 자세한 것은 툴팁 -->
@@ -39,24 +38,23 @@
         <div v-if="showDetail" :key="view ?? undefined" class="flex flex-col gap-(--gap-in) min-w-0">
           <ConfigAIModel v-if="view === 'model'" />
 
-          <!-- ── 프롬프트: 후보 목록 형식, 판정 프롬프트, 판정 테스트(맨 아래: 프롬프트를 깎으면서 쓴다) ── -->
+          <!-- 프롬프트: 판정 테스트는 프롬프트를 깎으면서 쓰므로 맨 아래 -->
           <template v-if="view === 'prompt'">
             <ConfigAIList />
             <ConfigAIPrompt />
             <ConfigAIJudge />
           </template>
 
-          <!-- ── 리퀘스트 로그, 사용량 통계: 탭이 보일 때만 읽는다(로그는 SSE 연결도 그때만) ── -->
+          <!-- 리퀘스트 로그, 사용량 통계: 탭이 보일 때만 읽는다(로그는 SSE 연결도 그때만) -->
           <ConfigAILog v-if="view === 'log'" :active="active" />
           <ConfigAIUsage v-if="view === 'usage'" :active="active" />
 
-          <!-- ── 고급 설정: 요청, 재시도 ── -->
           <ConfigAIAdvanced v-if="view === 'advanced'" />
         </div>
       </Transition>
     </div>
 
-    <!-- 유료 확인. 보안이 아니라 돈 때문이다. 실수로 눌러 토큰을 태우는 것을 막는다(M3 대화상자, 설정 대화상자와 같은 모양) -->
+    <!-- 유료 확인. 보안이 아니라 돈 때문이다. 실수로 눌러 토큰을 태우는 것을 막는다 -->
     <BaseDialog :open="paid != null" width="fit" aria-labelledby="paid-title" @close="paid = null">
       <div class="flex items-center gap-3 mb-4">
         <span class="size-9 shrink-0 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center"><Icon name="paid" :size="20" /></span>
@@ -149,7 +147,7 @@ const TJ = text.ai.judge;
 const TR = text.ai.prompt;
 const T = text.ai;
 
-// 상태, 주고받기는 composables/ai-editor(카드들이 같이 쓴다)
+// 상태와 주고받기는 카드들과 같이 쓴다
 const { loadError, NL, draft, sections, paid, paidUrl, paidUrlError, pingText, shown, on, aiOn, listMarked, shownSections, boxes, showRawRequest, problems, copy, judgeUsable, providerOptions, runPaid } = provideAiEditor();
 
 /** active: AI 보조 탭이 보이는가(편집기는 탭을 오가도 남아 있다) */
@@ -160,7 +158,7 @@ const router = useRouter();
 // 프로바이더를 선택하지 않아도 여는 것(고급 설정에는 리퀘스트 로그의 기록 설정도 있다)
 const ALWAYS_OPEN: readonly string[] = ["model", "advanced", "log", "usage"];
 
-// ── 목록, 상세. 주소 ?ai= 에 선택한 항목(model, prompt, advanced, log, usage). 2열이면 선택한 것이 없을 때 모델 ──
+// 목록, 상세. 주소 ?ai=에 선택한 항목(2열이면 선택한 것이 없을 때 모델)
 const ITEMS = computed(
   () =>
     [

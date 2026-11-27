@@ -30,7 +30,7 @@ function listen(name: string): Promise<net.Server> {
     server.once("error", reject);
     server.listen(name, () => {
       server.removeListener("error", reject);
-      // 잠금 때문에 프로세스가 끝나지 않는 일이 없게
+      // 잠금 때문에 프로세스가 끝나지 않는 일이 없게 한다
       server.unref();
       resolve(server);
     });
@@ -52,7 +52,7 @@ function holderOf(name: string): Promise<number | null> {
 
 /**
  * 이 폴더의 잠금을 쥔다. 다른 실행이 쥐고 있으면 ok: false와 그 pid(알 수 있으면).
- * 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다. release는 테스트, 정상 종료가 먼저 놓을 때
+ * 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다. release는 테스트, 정상 종료가 먼저 놓을 때 쓴다
  */
 async function acquireInstanceLock(dir: string): Promise<Held> {
   const name = lockNameFor(dir);
@@ -64,7 +64,7 @@ async function acquireInstanceLock(dir: string): Promise<Held> {
       if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
       const holder = await holderOf(name);
       if (holder !== null) return { ok: false, holder };
-      // 유닉스 소켓 파일만 남았다(쥔 실행이 끝났다). 삭제하고 한 번 더
+      // 유닉스 소켓 파일만 남았다(쥔 실행이 끝났다). 삭제하고 한 번 더 쥔다
       if (attempt === 0 && !name.startsWith("\\\\") && !name.startsWith("\0")) fs.rmSync(name, { force: true });
       else return { ok: false, holder: null };
     }

@@ -54,9 +54,9 @@ type Registry = Pick<PlayerSeats, "has" | "set">;
 
 /**
  * 기동 시 저장된 재생 세션을 복원한다. /join으로만 이어 듣게 남긴 세션(/leave, 혼자 남아 나감)은 두고 붙지 않는다.
- * skip: 이번 기동은 복원하지 않는다(짧게 끊긴 실행이 이어졌다, app/run-record). 세션은 남긴다.
+ * skip: 이번 기동은 복원하지 않는다(짧게 끊긴 실행이 이어졌다). 세션은 남긴다.
  * cpus: 이 프로세스가 쓸 수 있는 CPU 수. 동시에 복원할 서버 수를 정하는 데 쓴다
- * 돌려주는 것: 복원을 시도한 서버 ID(복원했든 못 했든, 건너뛰면 없음). 이어받기(voiceAdopt)가 이 서버들은 건드리지 않는다
+ * 복원을 시도한 서버 ID를 돌려준다(복원했든 못 했든. skip이면 빈 목록). 이어받기(voiceAdopt)가 이 서버들은 건드리지 않는다
  */
 async function restoreSessions(client: Client, players: Registry, PlayerCtor: PlayerClass, { skip = false, cpus = os.availableParallelism() }: { skip?: boolean; cpus?: number } = {}) {
   const all = sessions().loadAll();
@@ -90,9 +90,8 @@ async function restoreSessions(client: Client, players: Registry, PlayerCtor: Pl
   return touched;
 }
 
-// 기동 복원을 동시에 돌릴 서버 수. 복원도 곡을 열 때 사람의 곡 찾기와 같은 yt-dlp 줄에 같은 순위로 선다.
-// 줄의 슬롯 수보다 하나 적게 돌려, 그사이 다른 서버에서 곡을 찾는 사람이 빈 슬롯을 바로 얻게 한다.
-// CPU 수보다 많이는 돌리지 않는다. yt-dlp가 한꺼번에 CPU 수보다 많이 뜨면 다른 서버의 곡 찾기가 느려진다
+// 기동 복원을 동시에 돌릴 서버 수. 복원도 사람의 곡 찾기와 같은 yt-dlp 줄에 서므로 슬롯 수보다 하나 적게 돌려 빈 슬롯을 남긴다.
+// CPU 수보다 많이는 돌리지 않는다(yt-dlp가 한꺼번에 많이 뜨면 다른 서버의 곡 찾기가 느려진다)
 const restoreAtOnce = (lookupSlots: number, cpus: number) => Math.max(1, Math.min(RESTORE_AT_ONCE_MAX, lookupSlots - 1, cpus));
 // 슬롯과 CPU가 넉넉해도 이보다 많이는 돌리지 않는다. 이보다 많이 돌리면 이미 재생 중인 서버의 소리가 잠깐 끊길 수 있다
 const RESTORE_AT_ONCE_MAX = 3;
@@ -170,12 +169,12 @@ const RESTORE_OUTCOME = { restored: L.session.outcomeResumed(), parked: L.sessio
 
 // 채널이 없다는 디스코드의 확답(삭제됨, 볼 수 없음). 그 밖의 조회 실패는 잠깐일 수 있다
 const CHANNEL_GONE = new Set<unknown>([RESTJSONErrorCodes.UnknownChannel, RESTJSONErrorCodes.MissingAccess]);
-// 조회 실패의 답: gone은 없다는 확답, unknown은 알 수 없음(잠깐의 실패)
+// 채널 조회가 잠깐 실패했다는 표시(unknown). 없다는 확정 응답은 null이다
 const lookupFailed = Symbol("lookup-failed");
 
 /**
  * 저장된 음성, 텍스트 채널. gone: 음성 채널 기록이 없거나 없다는 확답이거나 음성 채널이 아니다(세션을 지운다), unknown: 잠깐 못 불러왔다(세션을 남긴다).
- * 텍스트 채널은 없어도 된다(전용 채널 없이 대시보드로 시작한 세션은 텍스트 채널 없이 저장된다. 패널은 서버의 전용 채널로 간다)
+ * 텍스트 채널은 없어도 된다(전용 채널 없이 대시보드로 시작한 세션은 텍스트 채널 없이 저장된다)
  */
 async function savedChannels(guild: Guild, { voiceChannelId, textChannelId }: SessionState) {
   if (!voiceChannelId) return "gone" as const;

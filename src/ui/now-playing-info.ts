@@ -1,4 +1,4 @@
-// /nowplaying의 화면. 재생 패널과 같은 머리(현재 재생 중, 곡 링크, 아티스트와 앨범, 곡 그림)에 진행 막대, 그 아래 작은 글씨 두 묶음:
+// /nowplaying의 화면. 재생 패널과 같은 헤더(현재 재생 중, 곡 링크, 아티스트와 앨범, 썸네일)에 진행 막대, 그 아래 작은 글씨 두 그룹:
 // 이 곡(상태, 요청, 출처, 음원)과 이어질 것(다음 곡, 대기열, 자동재생). 재생 패널과는 따로 그린다
 
 import { ContainerBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";
@@ -56,10 +56,10 @@ function whatsNext(T: BotText, player: Player) {
   return [N.line("next", N.next, nextValue(T, player)), queue.length ? N.line("queue", N.queue, N.queued(queue.length, formatDuration(seconds, "") || null, partial)) : null, player.autoplay ? N.line("autoplay", N.autoplay, N.autoplayOn(genreConfig.labelOf(player.autoplay))) : null].filter(Boolean);
 }
 
-/** T는 보는 사람의 문구표(ui/language). art: 붙일 썸네일(ui/discord-art의 artFor, 첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
+/** T는 보는 사람의 문구표. art: 붙일 썸네일(첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
 function nowPlayingView(T: BotText, player: Player, track: QueuedTrack, art?: DiscordArt | null) {
   const N = T.info.nowPlaying();
-  // 제목은 링크 라벨이라 escapeMd가 아니라 linkLabel(ui/mentions)
+  // 제목은 링크 라벨이라 escapeMd가 아니라 linkLabel을 쓴다
   const byline = [track.artist ? `${N.artist} ${escapeMd(track.artist)}` : null, track.album ? `${N.album} ${escapeMd(track.album)}` : null].filter(Boolean).join(" · ");
   const head = [`### ${N.title}`, `**[${linkLabel(T.labels.songTitle(track.title))}](${track.pageUrl})**`, byline ? `-# ${byline}` : null].filter(Boolean).join("\n");
 

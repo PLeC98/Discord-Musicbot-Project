@@ -31,7 +31,7 @@ function oemCodePage(): number | null {
   return oem;
 }
 
-/** 출력 바이트를 글로. codePage: UTF-8이 아닐 때 쓸 코드 페이지(기본은 이 Windows의 것) */
+/** 출력 바이트를 글로 바꾼다. codePage: UTF-8이 아닐 때 쓸 코드 페이지(기본은 이 Windows의 것) */
 function consoleText(bytes: Uint8Array, codePage = oemCodePage()): string {
   try {
     return strictUtf8.decode(bytes);

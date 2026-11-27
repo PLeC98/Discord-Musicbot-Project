@@ -3,7 +3,7 @@
 import type { HelpSection, HelpTier } from "../../../src/ui/help-lines.ts";
 import { icon, type IconKey } from "../../../src/ui/icons.ts";
 
-// 명령 줄은 명령 정의에서 만든다(ui/help-lines). 여기는 첫 화면, 섹션 이름과 설명, 권한 표시와 그 뜻, 메뉴와 버튼 이름만.
+// 명령 줄은 여기 없다(ui/help-lines). 여기는 첫 화면, 섹션 이름과 설명, 권한 표시와 그 뜻, 메뉴와 버튼 이름만 둔다.
 // 아이콘은 그릴 때 붙인다(앱 이모지를 동기화한 뒤의 id가 실리게)
 
 const SECTION: Record<HelpSection, { icon: IconKey; name: string; about: string }> = {
@@ -49,7 +49,7 @@ const home = ({ play, help, sections }: { play: string; help: string; sections: 
   footer: `아래 메뉴나 ${help}의 분류 옵션으로 분류별 명령어를 볼 수 있어요.`,
 });
 
-/** /help의 분류 칸, 메뉴와 버튼 */
+/** /help의 분류 선택 메뉴와 버튼 */
 const controls = () => ({ placeholder: "명령어 분류를 골라 주세요", back: "뒤로", dashboard: "웹 대시보드" });
 
 export { section, tierMark, lockMark, legend, home, controls };

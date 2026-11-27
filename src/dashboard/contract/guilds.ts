@@ -87,7 +87,7 @@ type RecentPlays = { plays: RecentPlayRow[]; more: boolean; next: number | null 
 /** 바로 처리하는 요청의 응답(봇 내보내기 등) */
 type Saved = { success: true };
 
-/** 서버 설정 저장(PATCH)의 응답. 보낸 키가 저장된 뒤의 값(서버가 거른 역할 포함) */
+/** 서버 설정 저장(PATCH)의 응답. 보낸 키가 저장된 뒤의 값(서버가 필터링한 역할 포함) */
 type SettingsSaved = { values: SettingsValues };
 
 /** 서버 설정 저장이 그사이 다른 곳의 변경과 충돌했을 때(settings-changed) 문제 응답에 덧붙는 값. current에는 conflicts의 키만 담는다 */

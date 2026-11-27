@@ -49,7 +49,7 @@ type PlayingView = Pick<TrackInfo, "title" | "artist" | "duration" | "thumbnail"
 };
 
 /**
- * 재생 상태. 조작은 모두 이 모양으로 응답한다. boot, seq는 만든 순서(늦게 온 옛 응답이 새 상태를 덮지 않게).
+ * 재생 상태. 모든 조작에 이 형식으로 응답한다. boot, seq는 만든 순서(늦게 온 옛 응답이 새 상태를 덮지 않게).
  * 플레이어가 없으면 볼륨, 반복, 기록, 자동재생 필드가 없다
  */
 type PlayerState = {
@@ -96,9 +96,9 @@ type QueuePage = { items: QueueTrackView[]; total: number };
  */
 type MoreView = Omit<More, "requesterId" | "batch"> & { batch: number; collection: string; lifetimeMs: number; perClick: number | null };
 
-/** 곡 추가 칸의 검색 결과 한 곡. url은 정본 주소(넣을 때 보낸다), isLive는 라이브, upcoming은 그중 시작 전(예정된 방송, 최초 공개), inQueue는 지금 곡이나 대기열에 같은 곡이 있는지 */
+/** 곡 추가 입력란의 검색 결과 한 곡. url은 정본 주소(추가할 때 보낸다), isLive는 라이브, upcoming은 그중 시작 전(예정된 방송, 최초 공개), inQueue는 지금 곡이나 대기열에 같은 곡이 있는지 */
 type SearchTrack = { title: string | null; artist: string | null; duration: number; thumbnail: string | null; platform: string; url: string; isLive: boolean; upcoming: boolean; inQueue: boolean };
-/** 곡 추가 칸의 검색 응답. gated: 유튜브가 연령 인증 안내만 주었고 스포티파이 곡도 없다 */
+/** 곡 추가 입력란의 검색 응답. gated: 유튜브가 연령 인증 안내만 주었고 스포티파이 곡도 없다 */
 type SearchReply = { tracks: SearchTrack[]; gated: boolean };
 
 /**

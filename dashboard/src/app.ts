@@ -1,4 +1,4 @@
-// 화면 앱을 만든다(마운트하지는 않는다). main.ts가 마운트하고, 개발 도구는 라우트를 더해 만든 뒤 마운트한다
+// 화면 앱을 만들기만 한다. 마운트는 부르는 쪽이 한다
 
 import { createApp } from "vue";
 import { createPinia } from "pinia";
@@ -12,7 +12,7 @@ import { session, loginWindow, useLoginCheck, waitForReauth } from "./composable
 import { useUserStore } from "./stores/user.ts";
 import { noteBoot } from "./composables/bot-boot.ts";
 
-// 운영자 전용(must-owner)으로 거절됐다: 사용자 정보를 다시 받아 이제 운영자가 아니면 운영자 화면에서 서버 목록으로 옮긴다
+// 운영자 전용 요청이 거절됐을 때: 사용자 정보를 다시 받아 이제 운영자가 아니면 운영자 화면에서 나간다
 async function leaveIfNotOwner() {
   const user = useUserStore();
   await user.fetchMe();
@@ -27,7 +27,6 @@ function createDashboard({ extraRoutes = [] }: { extraRoutes?: RouteRecordRaw[] 
     onReauth: waitForReauth,
     onReach: (ok) => (session.offline = !ok),
     onBoot: (id) => noteBoot(id),
-    // 운영자에서 빠졌으면 처음 받아 둔 권한을 다시 받고 운영자 화면에서 나간다
     onNotOwner: () => void leaveIfNotOwner(),
     user: () => useUserStore().data?.id ?? null,
     onAccountChanged: () => (session.switched = true),

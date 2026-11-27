@@ -1,11 +1,5 @@
-// src/infra/safe-url.ts: SSRF 방어가 실제로 버티는지 공격해 본다.
-//
-// CodeQL이 이 파일을 js/request-forgery(critical)로 지적한다. "URL이 사용자 입력에 의존한다"는
-// 사실이지만 그게 이 모듈의 존재 이유다. 실제 방어(IP 핀 접속, 홉별 재검증)를 CodeQL이 추적하지
-// 못하는 것인지, 아니면 진짜 구멍이 있는지 확인한다.
-//
-// 요청 함수와 DNS 해석을 가짜로 넘겨 네트워크 없이 검증한다. 요청 함수 자체(고정 접속, 리다이렉트, 시간 제한, 프록시)는
-// 맨 아래에서 로컬 서버로 진짜 소켓을 연다.
+// src/infra/safe-url.ts: SSRF 방어(IP 고정 접속, 홉마다 다시 검사)가 공격에 버티는지 본다. CodeQL의 js/request-forgery 지적이 이 방어를 놓친 것인지 확인한다.
+// 요청 함수와 DNS 해석은 가짜로 넘기고, 요청 함수 자체(고정 접속, 리다이렉트, 시간 제한, 프록시)는 맨 아래에서 로컬 서버로 본다
 
 import dns from "dns";
 const dnsPromises = dns.promises;
@@ -222,7 +216,7 @@ test("servedFrom: 206은 Content-Range의 시작, 그 밖은 처음부터, 깨�
   assert.equal(safeUrl.servedFrom({ status: 206, headers: { "content-range": "items 1-2/3" } }), null);
 });
 
-// getBuffer: 작은 파일을 끝까지 다운로드한다(파비콘 링크로 추가). 다운로드할 것의 조건은 호출부가 정한다
+// getBuffer: 작은 파일을 끝까지 다운로드한다
 const IMAGE: Accept = { contentType: /^image\/png/i, maxBytes: 8, timeoutMs: 1000 };
 const getBuffer = (url: string) => safeUrl.getBuffer(url, IMAGE, deps);
 const body = (status: number, headers: Record<string, string>, chunks: Buffer[]): Reply => ({ status, headers, body: Readable.from(chunks) });
@@ -279,7 +273,7 @@ test("getStream 구간: 끝이 있는 구간, 끝없는 구간, If-Range는 구�
 });
 
 // ── 7. 요청 함수: 진짜 소켓 ──────────────────────────────────────────────────
-// 풀리지 않는 호스트(pinned.invalid)로 보낸다. 응답이 오면 고정 IP로 접속한 것이다.
+// 이름이 해석되지 않는 호스트(pinned.invalid)로 보낸다. 응답이 오면 고정 IP로 접속한 것이다.
 
 const { send, createPinnedAgent } = safeUrl._internals;
 

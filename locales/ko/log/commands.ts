@@ -1,4 +1,4 @@
-// 로그 문구: 명령어 처리(commands 분류). /queue 썸네일, /system 이미지 그리기, 명령어로 바꾼 서버 설정 저장, 슬래시 명령어 배포와 비우기
+// 로그 문구: 명령어 처리(commands 분류)
 
 const commands = {
   queueThumbnailWaitTimedOut: ({ waitMs }: { waitMs: number }) => `/queue 썸네일 대기 시간 초과(이미지 없이 출력): ${waitMs}ms`,

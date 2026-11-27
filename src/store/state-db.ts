@@ -10,8 +10,7 @@ const stateDb = new DbFile({
   fileName: "state.db",
   version: 4,
   synchronous: "NORMAL",
-  // 기다리지 않는다. 재시작 때 이어 가려고 남기는 사본이라 실패해도 다음 쓰기가 메운다(위치, 세션 행은 다음 틱, 대기열은 통째로 다시 쓰기).
-  // 기다리면 그동안 재생이 멎는다(DB 편집기가 수정한 뒤 저장하기 전까지 잠금을 쥔다)
+  // 잠금을 기다리지 않는다. 기다리면 그동안 재생이 멎고, 재시작용 사본이라 실패해도 다음 쓰기가 메운다
   busyTimeoutMs: 0,
   onMismatch: { lost: L.core.stateDbLost() },
   createTables,

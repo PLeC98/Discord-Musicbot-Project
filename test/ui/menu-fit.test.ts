@@ -1,4 +1,4 @@
-// src/ui/menu-fit.ts: 곡을 고르는 메뉴를 메시지 크기 상한 안에 맞춘다. 넘칠 때만 긴 설명 칸들을 고르게 줄이고, 길이와 이름은 지킨다
+// src/ui/menu-fit.ts: 곡을 고르는 메뉴를 메시지 크기 상한 안에 맞춘다. 넘칠 때만 긴 설명 필드들을 고르게 줄이고, 길이와 이름은 지킨다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -24,7 +24,7 @@ async function fingerprintOf(audioKey: string, run: Run = runFfmpeg): Promise<Fi
   if (row?.status !== "cached") return { kind: "no-audio" };
   const file = row.file_path ?? audioCache.getFilePath(audioKey);
   if (!fs.existsSync(file)) return { kind: "no-audio" };
-  // AcoustID는 소리 전체의 길이로 맞춰 보므로 모르면 묻지 않는다
+  // AcoustID는 소리 전체의 길이로 맞춰 보므로 모르면 조회하지 않는다
   if (!row.duration_sec) return { kind: "empty" };
   const release = audioCache.holdForFingerprint(audioKey);
   try {

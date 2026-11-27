@@ -1,9 +1,8 @@
-// 기동할 때 CLIENT_SECRET이 맞는지 디스코드에 확인한다. 틀리면 아무도 대시보드에 로그인하지 못하는데, 지금은 누가 로그인해 봐야 드러난다.
-// 확인할 때는 토큰 폐기(RFC 7009)에 매번 새로 만든 가짜 토큰을 보낸다. 폐기는 먼저 클라이언트 인증을 검사하고(틀리면 401 invalid_client, RFC 6749 5.2),
-// 토큰이 틀려도 200을 돌려준다. 진짜 토큰이 발급되지 않고(client credentials는 봇 주인 계정의 토큰을 발급한다) 아무것도 폐기되지 않는다.
-// 맞음이나 틀림이 나오면 멈춘다. 바뀔 수 있는 실패(시간 초과, 연결 실패, 429, 5xx)만 1, 2, 4, 8분 뒤 다시 시도하고, 바뀌지 않는 답(400, 403, 다른 401)은 바로 알린다.
-// 401을 되풀이하면 디스코드의 무효 요청 제한(IP당 10분 1만 번)에 누적되므로 주기적으로 다시 확인하지 않는다. 기동은 멈추지 않는다(음악 기능은 시크릿과 상관없다).
-// 로그에는 상태 코드와 디스코드의 error 값만 남긴다(시크릿, 요청 본문, 응답 전체는 남기지 않는다)
+// 기동할 때 CLIENT_SECRET이 맞는지 디스코드에 확인한다. 틀리면 아무도 대시보드에 로그인하지 못한다. 기동은 멈추지 않는다(음악 기능은 시크릿과 상관없다).
+// 토큰 폐기(RFC 7009)에 매번 새 가짜 토큰을 보낸다. 폐기는 클라이언트 인증을 먼저 검사하고(틀리면 401 invalid_client, RFC 6749 5.2) 토큰이 틀려도 200을 돌려준다.
+// 가짜 토큰이라 아무것도 폐기되지 않고, 진짜 토큰도 발급받지 않는다.
+// 바뀔 수 있는 실패(시간 초과, 연결 실패, 429, 5xx)만 다시 시도한다. 401을 되풀이하면 디스코드의 무효 요청 제한에 쌓이므로 주기적으로 다시 확인하지 않는다.
+// 로그에는 상태 코드와 디스코드의 error 값만 남긴다
 
 import crypto from "node:crypto";
 import logger from "../infra/log/logger.ts";
@@ -24,7 +23,7 @@ type Failure = { response?: { status?: number; data?: unknown }; name?: string; 
 /** 디스코드 응답 본문의 error 값(문자열일 때만) */
 const errorOf = (data: unknown) => (typeof data === "object" && data !== null && typeof (data as { error?: unknown }).error === "string" ? (data as { error: string }).error : null);
 
-/** 429 본문의 retry_after(초)를 ms로. 없으면 null */
+/** 429 본문의 retry_after(초)를 ms로 바꾼다. 없으면 null */
 function retryAfterMs(data: unknown) {
   const after = (data as { retry_after?: unknown } | undefined)?.retry_after;
   return typeof after === "number" && after > 0 ? Math.ceil(after * 1000) : null;
@@ -35,7 +34,7 @@ function noAnswer({ name, message }: Failure): Verdict {
   return { kind: "later", status: null, error: name === "TimeoutError" ? "timeout" : (message ?? null), waitMs: null };
 }
 
-/** 폐기 요청의 실패를 판정으로 바꾼다. 응답이 있으면 상태 코드로 판정하고, 없으면 다시 시도한다 */
+/** 폐기 요청의 실패를 판정으로 바꾼다. 응답이 있으면 상태 코드로 판정하고, 없으면 재시도한다 */
 function verdictOf(error: unknown): Verdict {
   const failure = (typeof error === "object" && error !== null ? error : {}) as Failure;
   const { response } = failure;

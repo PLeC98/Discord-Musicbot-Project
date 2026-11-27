@@ -23,7 +23,7 @@ import { VOLUME_BASE, VOLUME_MAX } from "../../../src/rules/limits.ts";
 import { text } from "../text/index.ts";
 const T = text.player;
 
-// level은 보여 줄 볼륨. bubble이 거짓이면 말풍선을 두지 않는다(숫자를 따로 보여 주는 곳). 굵기는 m3-slider-thin(진행 막대와 같다)
+// level은 보여 줄 볼륨. bubble이 거짓이면 말풍선을 두지 않는다(숫자를 따로 보여 주는 곳)
 const props = withDefaults(defineProps<{ level: number; disabled?: boolean; bubble?: boolean }>(), { disabled: false, bubble: true });
 const emit = defineEmits<{ input: [value: string]; change: [value: string] }>();
 

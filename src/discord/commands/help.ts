@@ -1,4 +1,4 @@
-// /help: 첫 화면(분류마다의 설명)과 분류 메뉴. 분류를 고르거나 /help 분류: 로 그 분류의 명령 줄을 보이고, 뒤로 버튼으로 첫 화면에 돌아온다(discord/interactions/help).
+// /help: 첫 화면(분류마다의 설명), 분류 메뉴, 한 분류의 명령 줄. 메뉴와 뒤로 버튼은 discord/interactions/help가 받는다.
 // 본인에게만 보이는 화면이라 줄마다 보는 사람이 그 명령을 쓸 수 있는지 자물쇠로 표시한다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, SlashCommandBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } from "discord.js";
@@ -56,7 +56,7 @@ function homeView(T: BotText, commands: Commands, guildId: string | null = null)
   return container;
 }
 
-/** 한 분류의 명령 줄. open은 보는 사람의 판정. 그 분류에 켜진 명령이 없으면(메뉴를 그린 뒤 꺼졌다) 첫 화면 */
+/** 한 분류의 명령 줄. open은 보는 사람의 판정. 그 분류에 켜진 명령이 없으면(메뉴를 그린 뒤 꺼졌다) 첫 화면을 그린다 */
 function sectionView(T: BotText, commands: Commands, key: string, guildId: string | null = null, open?: Open) {
   const sections = sectionsOf(T, commands, guildId, open);
   const shown = sections.find((one) => one.key === key);

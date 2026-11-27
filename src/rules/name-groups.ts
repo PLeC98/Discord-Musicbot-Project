@@ -1,5 +1,5 @@
-// 같은 가수, 같은 곡의 다른 표기를 이름 짝(name_links)으로 묶고, 묶음마다 대표 키와 표시 이름을 정한다.
-// 묶음은 기간과 상관없이 표 전체로 만든다(기간에 따라 같은 가수의 표시 이름이 달라지지 않는다)
+// 같은 가수, 같은 곡의 다른 표기를 이름 짝(name_links)으로 묶고, 그룹마다 대표 키와 표시 이름을 정한다.
+// 그룹은 기간과 상관없이 표 전체로 만든다(기간에 따라 같은 가수의 표시 이름이 달라지지 않는다)
 
 import { nameKey, mergeTitle } from "./track-title.ts";
 
@@ -35,7 +35,7 @@ class UnionFind {
   }
 }
 
-/** 이름 짝들로 만든 묶음. 짝이 없는 이름은 혼자 한 묶음이다 */
+/** 이름 짝들로 만든 그룹. 짝이 없는 이름은 혼자 한 그룹이다 */
 class NameGroups {
   readonly #artists = new UnionFind();
   readonly #songs = new UnionFind();
@@ -103,13 +103,13 @@ class NameGroups {
     return this.#artists.find(nameKey(name));
   }
 
-  /** 가수 이름을 표시 이름으로. 묶음이 없으면 그대로 */
+  /** 가수 이름을 표시 이름으로 바꾼다. 그룹이 없으면 그대로 */
   artistName(name: string): string {
     return this.#display.get(this.artistKey(name)) ?? name;
   }
 
   /**
-   * 저장된 합치는 키(판정이 이름 묶음 없이 만든 "종류:가수 키|가수 키\u0000곡 제목 키")를 대표 키로 바꾼다.
+   * 저장된 합치는 키(판정이 이름 그룹 없이 만든 "종류:가수 키|가수 키\u0000곡 제목 키")를 대표 키로 바꾼다.
    * 이름과 곡 제목을 다시 정규화하지 않아 많은 항목을 빠르게 바꾼다. songKey(종류, 가수, 곡 제목)와 같은 값이다
    */
   fromStored(stored: string): string {

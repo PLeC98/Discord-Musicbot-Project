@@ -54,7 +54,7 @@ export const useGuildsStore = defineStore("guilds", {
         this.guilds = res.data.guilds;
         this.relogin = res.data.relogin === true;
       } catch {
-        // 지금 목록을 둔다. 원인은 띠(연결 안 됨, 세션 끝)가 알리고, 다음 신호, 주기 읽기에서 회복
+        // 지금 목록을 그대로 둔다. 원인은 띠(연결 안 됨, 세션 끝)가 알리고, 다음 신호나 주기 읽기에서 회복한다
       } finally {
         this.loading = false;
       }

@@ -39,10 +39,10 @@ import { L } from "../../infra/log/text.ts";
 
 /** 검사를 통과한 본문. 필드마다 { from, to }가 들어 있고, 없는 필드는 그대로 둔다 */
 type SettingsBody = z.output<ReturnType<typeof settingsPatch>>;
-/** 반영할 것. patch: 저장소에 넘길 것, keys: 보낸 키, from: 화면이 읽은 값, to: 거른 뒤의 바꿀 값 */
+/** 반영할 것. patch: 저장소에 넘길 것, keys: 보낸 키, from: 화면이 읽은 값, to: 필터링한 뒤의 바꿀 값 */
 type SettingsPlan = { patch: guildSettings.GuildPatch; keys: SettingsKey[]; from: SettingsValues; to: SettingsValues };
 
-// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 거르고, 받을 수 없는 값이면 그 문제를 돌려준다.
+// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 필터링하고, 받을 수 없는 값이면 그 문제를 돌려준다.
 // SponsorBlock은 보낸 하위 키만 넣는다(빠진 하위 키를 채우면 켜기만 바꿀 때 구간 설정이 지워진다)
 function planSettings(guild: Guild, body: SettingsBody): SettingsPlan | { refused: Problem } {
   const patch: guildSettings.GuildPatch = {};
@@ -122,7 +122,7 @@ async function normalizeCardOf(guild: Guild, member: GuildMember): Promise<Norma
 function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: SettingsValues): Partial<GuildSettings> {
   const reply: Partial<GuildSettings> = {};
   if (cards.includes("channel")) {
-    // /setchannel과 동일하게 일반 텍스트 채널만
+    // /setchannel과 같이 일반 텍스트 채널만 고른다
     const channels = [...guild.channels.cache.values()]
       .filter((c) => c.type === ChannelType.GuildText)
       .sort((a, b) => a.rawPosition - b.rawPosition)
@@ -131,7 +131,7 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   }
 
   if (cards.includes("dj")) {
-    // @everyone은 제외("전원 DJ"는 미설정이 이미 그 의미), 봇 역할도 제외(사람에게 줄 수 없다)
+    // @everyone은 뺀다("전원 DJ"는 미설정이 이미 그 의미). 봇 역할도 뺀다(사람에게 줄 수 없다)
     const roles = [...guild.roles.cache.values()]
       .filter((r) => isDjRoleCandidate(guild, r.id))
       .sort((a, b) => b.position - a.position)
@@ -227,7 +227,7 @@ function createGuildSettingsRouter() {
     res.json({ values: pickValues(shownValues(guild, result.doc), plan.keys) } satisfies SettingsSaved);
   });
 
-  // 상주 모드 켜기, 끄기 { on }. 디스코드 /247과 같은 처리(usecases/stay). 바뀐 결과는 디스코드의 패널 채널에도 알린다. 응답은 바뀐 뒤의 카드
+  // 상주 모드 켜기, 끄기 { on }. 디스코드 /247과 같은 처리(usecases/stay). 바뀐 결과는 디스코드의 패널 채널에도 알린다. 응답은 바뀐 뒤의 카드다
   router.post("/:guildId/settings/stay", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -247,7 +247,7 @@ function createGuildSettingsRouter() {
     res.json(await stayCardOf(bot, guild, member));
   });
 
-  // 볼륨 정규화 켜기, 끄기 { on }. 디스코드 /normalize와 같은 처리(usecases/normalize). 바뀐 결과는 디스코드의 패널 채널에도 알린다. 응답은 바뀐 뒤의 카드
+  // 볼륨 정규화 켜기, 끄기 { on }. 디스코드 /normalize와 같은 처리(usecases/normalize). 바뀐 결과는 디스코드의 패널 채널에도 알린다. 응답은 바뀐 뒤의 카드다
   router.post("/:guildId/settings/normalize", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -293,8 +293,7 @@ function createGuildSettingsRouter() {
     res.json(listeningCardOf(guild.id));
   });
 
-  // 봇 내보내기. 디스코드에서 봇을 추방할 수 있는 사람만(카드 표의 kick-bot, 판정은 이 요청 때 다시). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다.
-  // 정리하고 나가는 순서는 usecases/leave-guild. 나간 뒤 그 서버를 보던 화면은 서버 목록으로 간다
+  // 봇 내보내기. 디스코드에서 봇을 추방할 수 있는 사람만 한다(카드 표의 kick-bot, 판정은 이 요청 때 다시). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다.
   router.post("/:guildId/settings/leave", requireAuth, requireRecentLogin, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;

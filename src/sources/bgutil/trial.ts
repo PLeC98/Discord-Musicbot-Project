@@ -1,4 +1,4 @@
-// 설치의 실행 테스트: 받아 빌드한 bgutil 서버를 빈 포트에 띄워 /ping이 기대한 버전으로 응답하는지 보고 내린다(설치 스크립트가 가리킴을 바꾸기 전에 부른다).
+// 설치의 실행 테스트: 다운로드해 빌드한 bgutil 서버를 빈 포트에 띄워 /ping이 기대한 버전으로 응답하는지 보고 내린다.
 // 봇의 POToken 서버와 같은 주소(127.0.0.1)와 같은 환경(비밀값을 뺀 toolEnv)으로 띄운다. 로거를 불러오지 않는다(설치 스크립트가 쓴다).
 // 끝난 것을 확인하고 돌아간다: Windows에서는 돌고 있는 서버가 canvas.node를 쥐고 있어 폴더 이름을 바꾸지 못한다
 
@@ -9,11 +9,11 @@ import { HOST, pickFreePort, serverArgs, versionOf } from "./launch.ts";
 import { L } from "../../infra/log/text.ts";
 import { logTextError, type LogText } from "../../infra/log/log-text.ts";
 
-/** 응답을 기다리는 상한(ms). 따뜻할 때 bgutil의 모듈을 불러오는 데 1.6초쯤 걸린다 */
+/** 응답을 기다리는 상한(ms) */
 const READY_MS = 30_000;
 /** 내린 뒤 끝나기를 기다리는 상한(ms). 표준 입력을 닫아 스스로 끝나게 하고, 넘으면 트리째 강제 종료한다 */
 const EXIT_MS = 5_000;
-/** 실패 사유에 붙일 서버 출력(stderr) 끝부분의 길이 */
+/** 실패 사유에 붙일 서버 출력(stderr) 끝부분의 길이(글자 수) */
 const TAIL_CHARS = 600;
 
 type TrialResult = { ok: true } | { ok: false; reason: LogText };
@@ -40,10 +40,7 @@ async function shutDown(child: childProcess.ChildProcess) {
   if (!(await exited(child, EXIT_MS))) throw logTextError(L.bgutil.trialServerNotExited({ pid: String(child.pid) }));
 }
 
-/**
- * serverDir(체크아웃의 server 폴더)의 서버를 띄워 /ping이 expected 버전으로 응답하는지 본다. 응답에 버전이 없어도 실패다(봇의 준비 확인과 다르다).
- * 서버가 끝난 것을 확인한 뒤에 돌아간다
- */
+/** serverDir(체크아웃의 server 폴더)의 서버를 띄워 /ping이 expected 버전으로 응답하는지 본다. 응답에 버전이 없어도 실패다 */
 async function trialRun(serverDir: string, expected: string): Promise<TrialResult> {
   const port = await pickFreePort();
   const url = `http://${HOST}:${port}/ping`;

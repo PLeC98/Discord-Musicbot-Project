@@ -31,7 +31,7 @@ function eventsOf(event: unknown, args: unknown): string[] {
 }
 
 /**
- * 로그 레코드(pino JSON 부분집합: level 숫자, time, msg, 바인딩)를 대시보드의 한 줄로. 가리기는 레코드를 남기기 전에 이미 했다.
+ * 로그 레코드(pino JSON 부분집합: level 숫자, time, msg, 바인딩)를 대시보드의 한 줄로 바꾼다. 가리기는 레코드를 남기기 전에 이미 했다.
  * 파일에서 읽은 레코드도 받으므로 바인딩의 형식을 확인한다
  */
 function wireFields(rec: { level: number; time: number; msg?: unknown; category?: unknown; sub?: unknown; tags?: unknown; event?: unknown; args?: unknown }): WireFields {

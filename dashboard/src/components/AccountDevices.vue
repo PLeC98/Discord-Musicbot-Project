@@ -78,7 +78,7 @@ async function load() {
   }
 }
 
-// 다른 기기 로그아웃은 로그인한 지 2분 이내여야 한다. 오래됐으면 로그인 창을 먼저 연다(초기화, 복원과 같다). 재로그인하면 이 기기의 세션 id도 바뀌어 이 기기의 쿠키를 복제한 쪽도 끊긴다
+// 다른 기기 로그아웃은 최근 로그인이 있어야 해서 오래됐으면 로그인 창부터 연다. 다시 로그인하면 이 기기의 세션 id도 바뀌어 쿠키를 복제한 쪽도 끊긴다
 async function signOut(d: LoginDevice) {
   if (!(await ensureRecentLogin(SIGN_OUT_LOGIN_MS))) return;
   busy.value = true;
@@ -97,8 +97,8 @@ async function askOthers() {
   if (await ensureRecentLogin(SIGN_OUT_LOGIN_MS)) asking.value = true;
 }
 
-// 이 기기도 새 세션 id로 옮긴다(이 기기의 쿠키를 복사해 간 쪽도 끊긴다). 그사이 이전 세션으로 나가 있던 요청의 401은 로그인 창을 기다릴 때처럼 모아 두었다가 끝나면 확인한다.
-// 다른 탭에도 알려 그 탭의 늦은 401을 세션 끝으로 돌리지 않게 한다. 실패해도(새 세션을 받지 못했어도) 확인으로 가린다
+// 이 기기도 새 세션 id로 옮겨 쿠키를 복사해 간 쪽도 끊긴다. 그사이 옛 세션으로 나간 요청의 401은 로그인 창을 기다릴 때처럼 모아 두었다 확인하고,
+// 다른 탭에도 알려 늦은 401을 세션 끝으로 보지 않게 한다(실패해도 알린다)
 async function signOutOthers() {
   busy.value = true;
   loginWindow.opened();

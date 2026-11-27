@@ -63,7 +63,7 @@ function makePlayer({ position = 0, ...overrides }: { [K in keyof Player]?: unkn
       volume: 100,
       loop: false,
       autoplay: false,
-      // 멈춤은 진짜 상태 모듈로. 오디오는 쓰지 않으니 아무것도 하지 않는 것
+      // 멈춤은 진짜 상태 모듈을 쓰고, 오디오는 쓰지 않으니 아무것도 하지 않는 가짜를 넘긴다
       pause: new PauseState(
         () => ({ state: { status: "idle" }, pause: () => false, unpause: () => false }) as never,
         () => {},

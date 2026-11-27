@@ -24,7 +24,7 @@ type EditRow = {
   undoneBy: string | null;
 };
 
-/** 새 수정. set: 고친 칸, confirm: 본 가수와 곡 제목, link: 이을 두 키와 표시 이름, cut: 끊을 두 키 */
+/** 새 수정. set: 고친 필드, confirm: 확인한 가수와 곡 제목, link: 이을 두 키와 표시 이름, cut: 끊을 두 키 */
 type NewEdit = { op: "set"; target: string; fields: TrackEditFields } | { op: "confirm"; target: string; artists: string[]; title: string } | { op: "link"; kind: "artist" | "song"; aKey: string; bKey: string; aName: string; bName: string } | { op: "cut"; kind: "artist" | "song"; aKey: string; bKey: string; aName: string | null; bName: string | null };
 
 const COLUMNS = "id, op, target, kind, a_key AS aKey, b_key AS bKey, a_name AS aName, b_name AS bName, value, by, at, undone_at AS undoneAt, undone_by AS undoneBy";
@@ -67,7 +67,7 @@ const parseFields = (value: string | null): Record<string, unknown> => {
   }
 };
 
-/** 대상마다 판정에 넘길 수정. set은 되돌리지 않은 것을 차례로 겹친다(뒤에 고친 칸이 앞선다), confirm은 마지막 것 */
+/** 대상마다 판정에 넘길 수정. set은 되돌리지 않은 것을 순서대로 겹친다(뒤에 고친 필드가 앞선다), confirm은 마지막 것 */
 function editsFor(targets: readonly string[]): Map<string, TrackEdit> {
   const out = new Map<string, TrackEdit>();
   const read = conn().prepare("SELECT op, value FROM track_edits WHERE target = ? AND undone_at IS NULL AND op IN ('set', 'confirm') ORDER BY id");

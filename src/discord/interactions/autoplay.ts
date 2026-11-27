@@ -23,7 +23,7 @@ const log = logger.child({ category: "events" });
 type Menu = ReturnType<typeof buildGenreMenu>;
 
 /**
- * 장르 메뉴를 본인에게. 봇이 아는 앱 이모지 목록이 낡으면(개발자 포털에서 지운 이모지) 디스코드가 메뉴 전체를 거절한다.
+ * 장르 메뉴를 본인에게 보낸다. 봇이 아는 앱 이모지 목록이 낡으면(개발자 포털에서 지운 이모지) 디스코드가 메뉴 전체를 거절한다.
  * 그러면 목록을 다시 읽어 메뉴가 달라졌을 때만 한 번 더 보낸다. 같거나 다시 읽지 못하면 처음 오류를 던진다
  */
 async function sendMenu(interaction: RepliableInteraction, build: () => Menu, emojis: AppEmojis | undefined) {
@@ -57,8 +57,8 @@ async function answerAutoplay(interaction: RepliableInteraction<"cached">, playe
   return sendMenu(interaction, () => buildGenreMenu(privateText(interaction)), emojis);
 }
 
-// 끝난 패널, 재생 중 패널 양쪽에서 온다. 재생 중 패널의 버튼은 다른 패널 버튼처럼 패널의 세션이 지금 세션이어야 한다.
-// 끝난 패널의 버튼(idle)은 세션이 없어 어느 플레이어에도 통한다(/join 뒤, 대기열이 끝나 기다리는 동안에도 플레이어가 있다). /autoplay와 같다
+// 끝난 패널, 재생 중 패널 양쪽에서 온다. 재생 중 패널의 버튼은 패널의 세션이 지금 세션이어야 하고,
+// 끝난 패널의 버튼(idle)은 세션이 없어 /autoplay처럼 어느 플레이어에도 통한다
 async function handleAutoplayButton(interaction: ButtonInteraction<"cached">, { players, appEmojis }: BotContext) {
   const player = players.get(interaction.guild.id);
   const sessionId = partsOf(interaction.customId).rest[0];

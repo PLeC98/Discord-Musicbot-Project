@@ -3,7 +3,7 @@
 
 type Where = { location?: unknown } | null | undefined;
 
-/** 리전 모양(us-central1, europe-west4, global). 설정 검사(config/schema/ai)도 이것으로 본다 */
+/** 리전 형식(us-central1, europe-west4, global) */
 const VERTEX_LOCATION = /^[a-z0-9-]+$/;
 
 /** 리전. 비면 global */

@@ -1,4 +1,4 @@
-// src/rules/volume-gain.ts: 볼륨(0 ~ 125)을 PCM 볼륨 게인으로 바꾼다(한 칸 0.4 dB, 100이 0 dB)
+// src/rules/volume-gain.ts: 볼륨(0 ~ 125)을 PCM 볼륨 게인으로 바꾼다(1당 0.4 dB, 100이 0 dB)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

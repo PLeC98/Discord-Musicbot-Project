@@ -19,7 +19,7 @@ type AiUsagePeriod = (typeof AI_USAGE_PERIODS)[number];
 /** 토큰. input은 cached를 품는다(캐시에서 읽은 입력도 입력이다), output은 reasoning을 품는다 */
 type AiTokens = { input: number; output: number; cached: number; reasoning: number };
 
-/** 목록의 한 줄(본문, 응답은 빠진다. 펼칠 때 AiLogDetail로 받는다) */
+/** 목록의 한 행(본문, 응답은 빠진다. 펼칠 때 AiLogDetail로 받는다) */
 type AiLogEntry = {
   id: number;
   /** 보낸 시각(ms) */
@@ -80,7 +80,7 @@ function aiLogMatches(entry: AiLogEntry, query: AiLogQuery): boolean {
   if (query.sources.length && !query.sources.includes(entry.source)) return false;
   if (query.result === "ok" && !entry.ok) return false;
   if (query.result === "failed" && entry.ok) return false;
-  // 한국어 검색(조합 중인 글자, 초성, 대소문자 무시). 봇의 목록 읽기(store/ai-requests의 ko_match)와 같다. 실패 원인은 저장한 JSON 문자열을 본다
+  // 한국어 검색(조합 중인 글자, 초성, 대소문자 무시)이 봇의 목록 읽기(store/ai-requests의 ko_match)와 같아야 한다. 실패 원인은 저장한 JSON 문자열에서 찾는다
   const q = query.q.trim();
   return !q || [entry.url, entry.model, entry.name, entry.error ? JSON.stringify(entry.error) : ""].some((one) => koMatch(one, q));
 }

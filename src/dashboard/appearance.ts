@@ -1,7 +1,6 @@
 // 파비콘. 운영자가 패널에서 크기 슬롯마다 올린 이미지를 봇의 실행 상태 폴더(database/dashboard/favicon)에 두고 낸다.
-// 올린 파일은 그대로 두지 않고 sharp로 다시 만든다: 슬롯 크기의 png와 보관본 png(변 FAVICON_RESERVE_SIDE까지). svg도 그린 png로만 둔다(꾸민 svg, 메타데이터가 그대로 나가지 않게).
-// 슬롯마다 기록을 FAVICON_HISTORY 개까지 남겨 다시 올리지 않고 교체한다. 무엇이 있는지(슬롯마다 지금 이미지, 기록)는 같은 폴더의 index.json:
-// 이미지와 한 폴더라 백업, 이사, 불러오기에서 함께 움직인다(설정 DB 스냅샷을 복원해도 이미지와 어긋나지 않는다).
+// 올린 파일은 sharp로 다시 만든다: 슬롯 크기의 png와 보관본 png. svg도 그린 png로만 둔다(꾸민 svg, 메타데이터가 그대로 나가지 않게).
+// 슬롯마다 기록을 FAVICON_HISTORY 개까지 남겨 다시 올리지 않고 교체한다. 목록(index.json)은 이미지와 한 폴더라 백업, 불러오기에서 함께 움직인다.
 // 그 크기를 낼 때: 그 슬롯의 지금 이미지 > 배율로 가장 가까운 슬롯의 보관본을 줄이거나 늘림 > 봇 프로필 이미지를 줄임
 
 import crypto from "crypto";
@@ -208,7 +207,7 @@ function removeFavicon(size: number, id: string): boolean {
   return true;
 }
 
-// 빈 슬롯이 빌려 쓸 슬롯: 지금 이미지가 있는 슬롯 중 배율로 가장 가까운 슬롯(차이가 아니라 배율: 180을 낼 때 32는 5.6 배, 512는 2.8 배라 512). 같으면 큰 쪽(줄이는 편이 덜 흐리다)
+// 빈 슬롯이 빌려 쓸 슬롯: 지금 이미지가 있는 슬롯 중 차이가 아니라 배율로 가장 가까운 것. 같으면 큰 쪽(줄이는 편이 덜 흐리다)
 function nearestSlot(size: number): number | null {
   const off = (side: number) => Math.abs(Math.log(side / size));
   let best: number | null = null;
@@ -282,7 +281,7 @@ function faviconSlots(hasAvatar: boolean): FaviconSlots {
 
 const faviconVersion = () => version;
 
-// ── 내보내기, 불러오기, 전체 백업 ──
+// 내보내기, 불러오기, 전체 백업
 
 /** 이 폴더에서 봇이 쓰는 파일인지(전체 백업이 담을 것) */
 const isFaviconFile = (name: string) => FILE.test(name);

@@ -13,11 +13,8 @@ function trustedPeer(req: Request) {
 }
 
 /**
- * 브라우저 쪽이 HTTPS인지 다음 순서로 판정한다:
- * 1. 바로 앞 홉을 신뢰하고 X-Forwarded-Proto를 보냈으면 그 값(여러 개면 모두 https일 때만)
- * 2. 소켓이 TLS면 https(인증서 파일로 봇이 직접 TLS를 처리하는 구성)
- * 3. 바로 앞 홉을 신뢰하고 공개 주소가 https면 https(X-Forwarded-Proto를 보내지 않는 최소 설정의 프록시).
- *    그 프록시가 실제로는 평문으로 받으면 브라우저가 Secure 쿠키를 받지 않아 로그인이 되지 않는다(fail-closed)
+ * 브라우저 쪽이 HTTPS인지. X-Forwarded-Proto가 여러 개면 모두 https일 때만 https다.
+ * 그 헤더를 보내지 않는 프록시 뒤면 공개 주소로 판정한다. 그 프록시가 실제로는 평문으로 받으면 Secure 쿠키를 받지 않아 로그인이 되지 않는다(fail-closed)
  */
 function browserSecure(req: Request, urlHttps: boolean): boolean {
   const trusted = trustedPeer(req);

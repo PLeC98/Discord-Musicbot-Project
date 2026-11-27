@@ -195,7 +195,7 @@ loginBackgroundRouter.put("/:id/position", (req, res) => {
   changed(req, res, L.dashboard.backgroundPositionChanged({ name: one.name, x: body.value.x, y: body.value.y }));
 });
 
-// 편집 취소, 인코딩 취소: 배경을 버리고, 걸려 있던 배경이면 이전 배경으로
+// 편집 취소, 인코딩 취소: 배경을 버리고, 걸려 있던 배경이면 이전 배경으로 돌린다
 loginBackgroundRouter.post("/:id/cancel", (req, res) => {
   const one = itemFor(req, res);
   if (!one) return;

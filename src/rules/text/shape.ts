@@ -6,7 +6,7 @@ import type { RuleSentences } from "../rule-problem.ts";
 type FieldText = { label: string; hint?: string; emptyLabel?: string };
 /** 소스 종류 하나의 글: 이름, 설명, 입력란 키마다의 글 */
 type SourceText = { label: string; hint?: string; fields: Readonly<Record<string, FieldText>> };
-/** 선택지 이름 묶음(config/schema/genre-sources의 optionText). 묶음마다 API 값 → 보일 이름 */
+/** 선택지 이름 그룹(config/schema/genre-sources의 optionText). 그룹마다 API 값 → 보일 이름 */
 type OptionGroup = "sort" | "season" | "anisongSongTypes" | "anisongAnimeTypes" | "anisongCategories" | "anisongBroadcasts" | "language";
 
 /** 언어 모듈 번들이 맞출 모양 */

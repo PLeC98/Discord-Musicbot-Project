@@ -57,7 +57,7 @@ const loginAgainBody = "로그인 창에서 다시 로그인하면 이 탭에서
 const later = "나중에";
 const loggedIn = "로그인했어요";
 const openLoginWindow = "로그인 창 열기";
-/** 로그인 창을 연 뒤 대화상자에 */
+/** 로그인 창을 연 뒤 대화상자에 보이는 말 */
 const loginWindowOpen = "로그인 창에서 로그인을 마치면 그 창은 자동으로 닫히고 여기서 이어서 할 수 있어요.";
 /** 로그인 창의 끝(/login-done) */
 const loginDoneTitle = "로그인했어요";

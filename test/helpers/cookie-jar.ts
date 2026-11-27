@@ -23,7 +23,6 @@ function cookieJar() {
     /** 요청에 실을 Cookie 헤더를 만든다 */
     header: () => [...jar.values()].map(({ name, value }) => `${name}=${value}`).join("; "),
     get: (name: string) => jar.get(name)?.value ?? null,
-    /** 보관 중인 쿠키의 이름 목록을 돌려준다 */
     names: () => [...jar.keys()],
     clear: () => jar.clear(),
   };

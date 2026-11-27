@@ -1,6 +1,5 @@
-// dashboard/src: 화면 문구는 언어를 바꾸면 그 자리에서 바뀐다(text/index의 그릇). 맨 위에서 문구의 값을 꺼내 두면 그 자리는 처음 언어로 남는다.
-// 스크립트 맨 위(들여쓰기 0)의 const를 본다. 객체를 가리키는 별칭(const T = text.shell, const D = text.settings.devices)은 그릇이라 된다.
-// 문자열, 함수, 배열을 꺼내 두는 것과 문구로 값을 만들어 두는 것(배열, 표, withDefaults의 기본값)은 안 된다. 함수, computed 안에서 읽는 것은 된다
+// dashboard/src: 스크립트 맨 위(들여쓰기 0)의 const로 문구의 값을 꺼내 두거나 문구로 값을 만들어 두면(배열, 표, withDefaults의 기본값) 언어를 바꿔도 처음 언어로 남는다.
+// 객체를 가리키는 별칭(const T = text.shell)은 text/index의 그릇이라 되고, 함수, computed 안에서 읽는 것도 된다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

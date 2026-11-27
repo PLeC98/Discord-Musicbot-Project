@@ -124,7 +124,7 @@ function tokenizerFor(registry: Parameters<typeof models.modelsOf>[0] | null | u
 
 /**
  * 요청 하나가 몇 토큰인지. 메시지를 감싸는 몫까지 더한 값.
- * 본문만 세려면 `count`를 쓴다(프롬프트 입력란이 그렇게 쓴다).
+ * 본문만 세려면 `count`를 쓴다.
  */
 async function countMessages(messages: Message[] | null | undefined, tokenizer = "tik", dialect = "openai") {
   const wrap = FRAMING[dialect] || FRAMING.openai;
@@ -142,7 +142,7 @@ async function countMessages(messages: Message[] | null | undefined, tokenizer =
  */
 async function countByAnthropic(messages: Message[] | null | undefined, { model, apiKey, timeoutMs = 15000, fetch: send = fetch }: { model?: string; apiKey?: string; timeoutMs?: number; fetch?: typeof fetch } = {}): Promise<number | null> {
   if (!apiKey || !model) return null;
-  // system은 본문 맨 위 필드 하나로. 역할을 바꾸기 전에 분리해야 user로 한 번 더 들어가지 않는다
+  // system은 본문 맨 위 필드 하나로 보낸다. 역할을 바꾸기 전에 분리해야 user로 한 번 더 들어가지 않는다
   const all = messages || [];
   const body: { model: string; messages: Array<{ role: string; content: string }>; system?: string } = {
     model,

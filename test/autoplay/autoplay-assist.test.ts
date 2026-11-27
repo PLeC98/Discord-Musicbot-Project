@@ -285,7 +285,7 @@ test("고르기 안에서 한 번 끝내 실패하면 그 고르기의 다음 �
   assert.equal(await assist.accepts(cand("D"), { pick: { failed: false } }), false, "새 고르기는 다시 부른다");
 });
 
-// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다. 재시도 하나하나는 debug
+// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다. 재시도 하나하나는 debug로 남긴다
 test("재시도까지 모두 실패한 판정마다 warn 한 줄, 성공하면 아무것도", async () => {
   useConfig(ON);
   const from = sink.buffer.length;
@@ -994,8 +994,8 @@ test("추가 인자에 비밀 헤더는 입력하지 못한다(평문 설정, �
 });
 
 // 모델 이름은 코드에 안 적는다. 대신 안 쓸 것을 설정에서 가린다.
-// 저쪽 목록에는 영상, 이미지 모델이나 한참 옛 모델이 섞여 나온다.
-// 키가 없으면 저쪽은 401 뿐이다. 묻지 않고 받아 둔 모델 프로필로 목록을 채운다. 연결 확인은 실패로 둔다
+// 프로바이더 목록에는 영상, 이미지 모델이나 오래된 모델이 섞여 나온다.
+// 키가 없으면 프로바이더는 401뿐이다. 조회하지 않고 다운로드해 둔 모델 프로필로 목록을 채운다. 연결 확인은 실패로 둔다
 test("모델 목록: 키가 없거나 저쪽이 거절하면 다운로드해 둔 목록으로 채운다(확인 결과는 실패 그대로)", async () => {
   const preset = (await import("../../src/config/ai-models.ts")).modelsOf("openai").map((one) => one.modelId);
   assert.ok(preset.length > 0, "받아 둔 프로필에 openai 모델이 있다");
@@ -1188,7 +1188,7 @@ test("버텍스 모델 목록: 404면 다음 주소로 넘어간다", async () =
   assert.equal(tried.length, 2);
   assert.ok(!tried[0].includes("/projects/"), "목록 주소에는 프로젝트가 안 붙는다");
 
-  // 404가 아니면 그 답이 곧 사실이라 더 조회하지 않는다
+  // 404가 아니면 그 응답이 곧 사실이라 더 조회하지 않는다
   tried.length = 0;
   useFetch(async (url) => {
     if (String(url).includes("oauth2")) return { ok: true, status: 200, text: async () => '{"access_token":"ya29.가짜","expires_in":3600}' };
@@ -1348,7 +1348,7 @@ test("키워드 경로에서만 묻는다", async () => {
   });
   assert.ok(await route.resolve(fromSearch, limits, "팝"), "모델이 죽어도 규칙만으로 튼다");
 
-  // 주소를 직접 주는 소스(VocaDB, 재생목록)는 출처가 곧 정답이라 물을 것이 없다
+  // 주소를 직접 주는 소스(VocaDB, 재생목록)는 출처가 곧 정답이라 모델에 판정을 요청할 것이 없다
   calls.length = 0;
   answers('[{"n":1,"song":false,"fits":false}]');
   const direct = { ...fromSearch, fromSearch: undefined, platform: "vocadb", sourceUrl: "https://vocadb.net/S/1" };
@@ -1364,7 +1364,7 @@ test("규칙이 확신하면 묻지 않는다", async () => {
   assert.equal(await assist.accepts(cand("A"), { confident: true }), true);
   assert.equal(calls.length, 0);
 
-  // skipConfident를 끄면 확신해도 묻는다
+  // skipConfident를 끄면 확신해도 판정을 요청한다
   useConfig({ ...ON, skipConfident: false });
   await assist.accepts(cand("A"), { confident: true });
   assert.equal(calls.length, 1);

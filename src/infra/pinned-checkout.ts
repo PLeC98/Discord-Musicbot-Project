@@ -56,7 +56,7 @@ async function checkoutPinned({ dir, repo, tag, commit, git, log }: { dir: strin
 
   log?.(`git checkout --force --detach ${commit}`);
   await git(["checkout", "--force", "--detach", commit], dir);
-  // 이전 설치가 남긴 것(스테이징된 변경은 checkout --force가, 추적하지 않는 파일과 무시 파일은 clean이 지운다)이 빌드에 섞이지 않게
+  // 이전 설치가 남긴 것(스테이징된 변경은 checkout --force가, 추적하지 않는 파일과 무시 파일은 clean이 지운다)이 빌드에 섞이지 않게 한다
   await git(["clean", "-ffdx"], dir);
   const head = (await git(["rev-parse", "HEAD"], dir)).trim();
   const dirty = (await git(["status", "--porcelain", "--ignored"], dir)).trim();

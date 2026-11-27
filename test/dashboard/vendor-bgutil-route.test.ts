@@ -58,7 +58,7 @@ beforeEach(() => {
       if (latest instanceof Error) throw latest;
       return latest;
     },
-    // ls-remote의 출력 모양(가벼운 태그)
+    // ls-remote의 출력 형식(가벼운 태그)
     lsRemote: async ([ref]) => {
       const tag = ref.replace("refs/tags/", "");
       return tags[tag] ? `${tags[tag]}\trefs/tags/${tag}\n` : "";

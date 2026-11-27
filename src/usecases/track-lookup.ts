@@ -1,5 +1,5 @@
-// 곡 정보 외부 조회의 줄. 서비스마다 간격을 두고 하나씩 묻고, 결과를 저장한 뒤 그 조회를 쓰는 항목을 다시 판정한다.
-// 묻지 못한 조회(바쁨, 실패)는 버리지 않고 줄에 남긴다
+// 곡 정보 외부 조회의 큐. 서비스마다 간격을 두고 하나씩 조회하고, 결과를 저장한 뒤 그 조회를 쓰는 항목을 다시 판정한다.
+// 실행하지 못한 조회(속도 제한이나 과부하, 실패)는 버리지 않고 큐에 남긴다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -22,7 +22,7 @@ import * as acoustid from "../sources/track-info/acoustid.ts";
 
 const MINUTE = 60_000;
 
-/** 서비스마다의 간격(ms). 바쁨, 실패 뒤의 기다림은 두 배씩 최대까지. dayCap: 자동재생과 합친 하루 요청 수 상한(UTC 날짜) */
+/** 서비스마다의 간격(ms). 속도 제한이나 과부하, 실패 뒤의 기다림은 두 배씩 최대까지 늘린다. dayCap: 자동재생과 합친 하루 요청 수 상한(UTC 날짜) */
 const PACE: Record<LookupService, { gapMs: number; busyMs: number; busyMaxMs: number; failMs: number; failMaxMs: number; dayCap: number | null }> = {
   musicbrainz: { gapMs: 1_500, busyMs: 5_000, busyMaxMs: MINUTE, failMs: MINUTE, failMaxMs: 30 * MINUTE, dayCap: null },
   itunes: { gapMs: 3_500, busyMs: MINUTE, busyMaxMs: 30 * MINUTE, failMs: MINUTE, failMaxMs: 30 * MINUTE, dayCap: null },
@@ -30,14 +30,14 @@ const PACE: Record<LookupService, { gapMs: number; busyMs: number; busyMaxMs: nu
   acoustid: { gapMs: 1_000, busyMs: 5_000, busyMaxMs: MINUTE, failMs: MINUTE, failMaxMs: 30 * MINUTE, dayCap: null },
 };
 const NAMES: Record<LookupService, string> = { musicbrainz: "MusicBrainz", itunes: "iTunes", vocadb: "VocaDB", acoustid: "AcoustID" };
-/** 바쁘다는 답이 이만큼 이어지면 경고 */
+/** 속도 제한이나 과부하 응답이 이만큼 이어지면 경고 */
 const BUSY_WARN_MS = 10 * MINUTE;
 /** 기다리는 조회를 다시 찾는 간격과 한 번에 보는 수 */
 const SCAN_EVERY_MS = 6 * 60 * MINUTE;
 const SCAN_PAGE = 500;
-/** 내려받는 중인 항목의 AcoustID 조회를 비켜 두는 시간(ms). 내려받기가 끝나면 그 전에 다시 넣는다 */
+/** 다운로드 중인 항목의 AcoustID 조회를 보류하는 시간(ms). 다운로드가 끝나면 그 전에 다시 넣는다 */
 const PARK_MS = 10 * MINUTE;
-/** 한 항목의 지문 만들기가 이만큼 이어서 실패하면 그 항목은 없다는 답으로 쓴다(파일 하나 때문에 칸이 계속 쉬지 않게) */
+/** 한 항목의 지문 만들기가 이만큼 이어서 실패하면 그 항목은 결과 없음으로 쓴다(파일 하나 때문에 서비스별 큐가 계속 쉬지 않게) */
 const ENV_FAILS_PER_ITEM = 3;
 
 type Lane = {
@@ -53,7 +53,7 @@ type Lane = {
   failure: ReturnType<typeof repeatingFailure>;
 };
 
-/** 한 번 묻기의 결과. 서비스의 답에 AcoustID 칸만의 것(키 거절, 요청을 보내지 못한 것)을 더했다 */
+/** 조회 한 번의 결과. 서비스의 응답에 AcoustID만의 것(키 거절, 요청을 보내지 못한 것)을 더했다 */
 type Outcome = Fetched<unknown> | acoustid.Rejected | { kind: "downloading" } | { kind: "unavailable" } | { kind: "silent" } | { kind: "env"; why: LogText };
 
 const laneOf = (service: LookupService): Lane => ({
@@ -77,15 +77,15 @@ let unhook: Array<() => void> = [];
 
 // AcoustID를 쓸 수 있는지 가르는 상태. on: 판정에 마지막으로 알린 값
 const acoustidState = { chromaprint: false, rejectedKey: null as string | null, appRejected: false, on: false, warned: new Set<string>() };
-// 지문을 만드는 ffmpeg(테스트가 바꿔 끼운다)
+// 지문을 만드는 ffmpeg(테스트가 교체한다)
 let runFingerprint: Run | undefined;
-// 내려받는 중이라 비켜 둔 AcoustID 조회
+// 다운로드 중이라 보류한 AcoustID 조회
 const parked = new Map<string, { timer: ReturnType<typeof setTimeout>; first: boolean }>();
 // 항목마다 지문 만들기가 이어서 실패한 횟수
 const envFails = new Map<string, number>();
 const acoustidListeners = new Set<(on: boolean) => void>();
 
-/** AcoustID를 못 쓰는 까닭(상태 탭에 보인다) */
+/** AcoustID를 못 쓰는 이유(상태 탭에 보인다) */
 type AcoustidBlock = "no-key" | "no-app-key" | "no-chromaprint" | "rejected" | "app-rejected";
 
 /** 쓸 수 있으면 null */
@@ -106,7 +106,7 @@ function onAcoustidChanged(listener: (on: boolean) => void): () => void {
   return () => acoustidListeners.delete(listener);
 }
 
-// 운영자가 고칠 수 있는 까닭만 실행마다 한 번 남긴다(키 거절은 거절한 자리에서 남긴다)
+// 운영자가 고칠 수 있는 이유만 실행마다 한 번 남긴다(키 거절은 거절한 자리에서 남긴다)
 function warnAcoustid() {
   const why = acoustidBlock();
   if (!rejudge || (why !== "no-app-key" && why !== "no-chromaprint") || acoustidState.warned.has(why)) return;
@@ -178,13 +178,13 @@ function take(lane: Lane): { key: string; first: boolean } | null {
   return { key: later, first: false };
 }
 
-// 여러 항목이 같은 조회를 기다리므로 그사이 답이 왔을 수 있다. 물을 수 없었던 것은 다시 묻는다(그사이 캐시 파일이 생겼을 수 있다)
+// 여러 항목이 같은 조회를 기다리므로 그사이 응답이 왔을 수 있다. 조회할 수 없었던 것은 다시 조회한다(그사이 캐시 파일이 생겼을 수 있다)
 function answered(key: string, now: number) {
   const row = lookupReader()(key);
   return row !== null && !isUnavailable(row) && (row.retryAt === null || row.retryAt > now);
 }
 
-// front: 다음에 바로 다시 묻는다
+// front: 다음에 바로 다시 조회한다
 function putBack(lane: Lane, key: string, first: boolean, front: boolean) {
   const queue = first ? lane.fresh : lane.backlog;
   const next = front ? new Set([key, ...queue]) : queue.add(key);
@@ -202,7 +202,7 @@ function capped(service: LookupService, lane: Lane, key: string, first: boolean,
   return true;
 }
 
-// 칸 전체를 멈추지 않게 그 항목만 비켜 둔다. 내려받기가 끝나면(cached) 먼저 다시 넣는다
+// 서비스별 큐 전체를 멈추지 않게 그 항목만 보류한다. 다운로드가 끝나면(cached) 먼저 다시 넣는다
 function park(key: string, first: boolean) {
   if (parked.has(key)) return;
   const timer = setTimeout(() => {
@@ -214,7 +214,7 @@ function park(key: string, first: boolean) {
 
 type Asked = { service: LookupService; lane: Lane; key: string; first: boolean };
 
-// 조회는 줄에 남는다. 키를 다시 넣으면 이어서 묻는다
+// 조회는 큐에 남는다. 키를 다시 입력하면 이어서 조회한다
 function rejected({ lane, key, first }: Asked, by: acoustid.Rejected["by"]) {
   putBack(lane, key, first, true);
   if (by === "user") acoustidState.rejectedKey = config.listening.acoustidUserKey;
@@ -253,7 +253,7 @@ function envFailed(asked: Asked, why: LogText, now: number) {
   record(asked, { status: "none" }, now);
 }
 
-// 요청을 보내지 않았으니 간격, 바쁨, 실패 상태는 그대로 둔다(앞 요청이 정한 기다림을 지우지 않게)
+// 요청을 보내지 않았으니 간격, 속도 제한이나 과부하, 실패 상태는 그대로 둔다(앞 요청이 정한 기다림을 지우지 않게)
 function settleUnsent(asked: Asked, result: { kind: "downloading" | "unavailable" | "silent" }, now: number) {
   envFails.delete(asked.key);
   if (result.kind === "downloading") return park(asked.key, asked.first);
@@ -301,7 +301,7 @@ async function pump(service: LookupService, lane: Lane) {
   }
 }
 
-/** 판정이 기다리는 조회를 줄에 넣는다. fresh: 먼저 묻는다. 기동 전에는 넣지 않는다(기동하면 저장된 것에서 찾는다) */
+/** 판정이 기다리는 조회를 큐에 넣는다. fresh: 먼저 조회한다. 기동 전에는 넣지 않는다(기동하면 저장된 것에서 찾는다) */
 function wantLookups(keys: readonly string[], fresh: boolean) {
   if (!rejudge) return;
   for (const key of keys) {
@@ -317,7 +317,7 @@ function wantLookups(keys: readonly string[], fresh: boolean) {
   }
 }
 
-// 막 재생된 항목이라 먼저 묻는다
+// 막 재생된 항목이라 먼저 조회한다
 function cached(audioKey: string) {
   const key = ACOUSTID + audioKey;
   const was = parked.get(key);
@@ -328,7 +328,7 @@ function cached(audioKey: string) {
   if (was || isUnavailable(lookupReader()(key))) wantLookups([key], true);
 }
 
-// 한 쪽씩 다음 틱에 찾는다(봇 스레드를 오래 막지 않게)
+// 한 페이지씩 다음 틱에 찾는다(봇 스레드를 오래 막지 않게)
 function scanStep() {
   if (!scan) return;
   scan.timer = null;
@@ -361,7 +361,7 @@ function watchTrackLookups(again: (targets: string[], first: boolean) => void, {
     onCached(cached),
     onServiceKeysChanged((service) => {
       if (service !== "acoustid") return;
-      // 같은 키를 다시 넣어도 한 번은 다시 묻는다
+      // 같은 키를 다시 넣어도 한 번은 다시 조회한다
       acoustidState.rejectedKey = null;
       acoustidChanged();
     }),
@@ -392,7 +392,7 @@ function _pace(over: Partial<Record<LookupService, Partial<(typeof PACE)[LookupS
   for (const [service, value] of Object.entries(over) as Array<[LookupService, Partial<(typeof PACE)[LookupService]>]>) Object.assign(PACE[service], value);
 }
 
-/** 테스트: 줄이 비었고 묻는 중인 것이 없는지(못 쓰는 AcoustID 칸에 남은 것은 빼고) */
+/** 테스트: 큐가 비었고 조회 중인 것이 없는지(못 쓰는 AcoustID 큐에 남은 것은 빼고) */
 const _idle = () => [...lanes.entries()].every(([service, lane]) => !lane.running && !lane.timer && ((service === "acoustid" && !acoustidOn()) || (!lane.fresh.size && !lane.backlog.size))) && scan === null;
 
 export { watchTrackLookups, wantLookups, acoustidOn, acoustidBlock, onAcoustidChanged, _pace, _idle };

@@ -5,7 +5,7 @@ import { ruleLine as sentenceOf, type RuleProblem } from "../../../src/rules/rul
 import { isArchiveItem } from "../../../src/dashboard/contract/settings-archive.ts";
 import { text } from "../text/index.ts";
 
-/** 문제 하나를 화면 언어의 한 줄로 */
+/** 문제 하나를 화면 언어의 한 줄로 그린다 */
 export function ruleLine(problem: RuleProblem): string {
   const params = problem.params ?? {};
   const cause = problem.cause ? ruleLine(problem.cause) : "";

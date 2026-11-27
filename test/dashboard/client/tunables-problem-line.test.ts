@@ -13,7 +13,7 @@ test("화면은 이름 대신 라벨을 붙이고, 로그는 이름 그대로 �
   const problem = tuneProblem("YTDLP_CLIENT_FAILS", "0", rule("at-least", { min: 1 }));
   assert.equal(ruleLine(problem), "그중 몇 번 실패하면 건너뛸지 [0]: 1 이상이어야 함");
   assert.equal(logRuleLine(problem), "YTDLP_CLIENT_FAILS 값이 잘못됨(0): 1 이상이어야 함");
-  // 값에 괄호, 콜론이 들어도 그대로
+  // 값에 괄호, 콜론이 들어도 그대로 그린다
   assert.equal(ruleLine(tuneProblem("EMBED_COLOR", "#12 (x): y", rule("color"))), "임베드 색 [#12 (x): y]: #RRGGBB 형식의 색이어야 함(예: #2743D2)");
 });
 

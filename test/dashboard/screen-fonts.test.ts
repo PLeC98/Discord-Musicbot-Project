@@ -1,5 +1,4 @@
-// 화면 글꼴(Google Sans Flex, Pretendard, Twemoji): 언어마다 화면이 그리는 글자가 글꼴의 unicode-range 안에 있는지 검사한다.
-// 범위 밖 글자는 시스템 글꼴로 대체되어 모양이 달라진다. 다른 문자를 쓰는 언어를 추가했을 때 여기서 걸리면 해당 문자의 글꼴(서브셋)을 추가한다.
+// dashboard/src/assets의 화면 글꼴(Google Sans Flex, Pretendard, Twemoji): 언어마다 화면이 그리는 글자가 글꼴의 unicode-range 안에 있는지 검사한다. 걸리면 그 문자의 글꼴(서브셋)을 추가한다.
 // 화면 문구 파일은 Vue를 부르는 모듈이라 import하지 않고 TypeScript 파서로 문자열만 추출한다
 
 import { test } from "node:test";

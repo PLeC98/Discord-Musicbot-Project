@@ -11,7 +11,7 @@ test("거절 응답 원인의 key는 상태 코드와 오류 이름만, 문구�
   });
   assert.equal(retry.summaryOf(429, '{"type":"error","error":{"type":"rate_limit_error","message":"try again in 20s"}}').key, "HTTP 429 rate_limit_error");
   assert.equal(retry.summaryOf(429, '{"error":{"code":"rate_limit_exceeded","message":"req_abc"}}').key, "HTTP 429 rate_limit_exceeded");
-  // JSON이 아니면 공백을 접은 본문이 detail
+  // JSON이 아니면 공백을 접은 본문이 detail이다
   assert.deepEqual(retry.summaryOf(502, "<html>\n Bad   Gateway </html>"), { key: "HTTP 502", detail: "<html> Bad Gateway </html>" });
 });
 

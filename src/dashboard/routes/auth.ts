@@ -30,7 +30,7 @@ type UserReply = { id: string; username: string; global_name: string | null; ava
 type Failure = { response?: { status?: number; data?: unknown }; name?: string; message?: string; cause?: { code?: string } };
 const failureOf = (error: unknown): Failure => (typeof error === "object" && error !== null ? error : {});
 
-/** 콜백에서 디스코드 호출이 실패했을 때. 원인을 로그에 남기고 로그인 화면에 보일 원인 코드(LoginError)를 반환 */
+/** 콜백에서 디스코드 호출이 실패했을 때. 원인을 로그에 남기고 로그인 화면에 보일 원인 코드(LoginError)를 반환한다 */
 function callbackFailure(error: unknown, redirectUri: string): LoginError {
   const { response, name, message, cause } = failureOf(error);
   // 디스코드가 봇의 앱 자격을 거절했다(RFC 6749 5.2 invalid_client): 사용자가 다시 해도 안 되고 운영자가 고칠 일이다
@@ -38,7 +38,7 @@ function callbackFailure(error: unknown, redirectUri: string): LoginError {
     log.error({ status: response?.status }, L.dashboard.oauthSecretMismatch());
     return "bad_client";
   }
-  // 응답 없는 실패(시간 초과, 연결 실패)도 읽히게
+  // 응답 없는 실패(시간 초과, 연결 실패)는 이름이나 문장을 원인으로 적는다
   const what = response ? L.dashboard.oauthStatusCode({ status: response.status ?? null }) : name === "TimeoutError" ? L.dashboard.oauthResponseTimedOut() : cause?.code || message;
   log.error({ status: response?.status, body: JSON.stringify(response?.data), redirectUri }, L.dashboard.oauthCallbackError({ what: what ?? L.dashboard.oauthNoCause() }));
   return "auth_failed";
@@ -102,8 +102,7 @@ const USED_MAX = 10_000;
 type Fresh = { user: SessionUser; loginAt: number; viewAs?: Tier; token: string | null; signedInAt: number; failure: LogText };
 
 // 이 요청의 세션을 끝내고 새 세션 id로 연다(로그인, 다른 기기 로그아웃). 사용자 정보를 담아 저장하고 같은 행에 디스코드 토큰과 기기 기록을 적는다.
-// 이전 세션 삭제나 새 세션 저장에 실패하면 요청에서 세션을 분리하고 false를 반환한다:
-// 세션을 분리하지 않으면 응답이 끝날 때 express-session이 사용자 정보가 담긴 세션을 저장하고 쿠키를 실어, 실패로 응답해도 로그인 상태가 된다.
+// 실패하면 요청에서 세션을 분리하고 false를 반환한다. 분리하지 않으면 응답이 끝날 때 express-session이 그 세션을 저장하고 쿠키를 실어, 실패로 응답해도 로그인 상태가 된다.
 // release부터 regenerate까지는 기다림 없이 이어서 한다. 같은 쿠키로 동시에 온 요청은 이전 세션이 이미 끝나 401이 된다
 async function startSession(req: express.Request, fresh: Fresh) {
   const step = (run: (done: (err?: unknown) => void) => void) => new Promise<void>((ok, fail) => run((err) => (err ? fail(err) : ok())));
@@ -115,7 +114,7 @@ async function startSession(req: express.Request, fresh: Fresh) {
     req.session.loginAt = fresh.loginAt;
     if (fresh.viewAs) req.session.viewAs = fresh.viewAs;
     await step((done) => req.session.save(done));
-    // 토큰은 암호화해 세션 행에 별도로 저장하고(세션 JSON 밖), 세션 행과 함께 삭제한다. 디스코드 토큰의 수명(7일)이 세션보다 먼저 만료되면 서버 목록을 다시 불러올 때 재로그인을 안내한다. 리프레시 토큰은 저장하지 않는다
+    // 리프레시 토큰은 저장하지 않는다. 디스코드 토큰(7일)이 세션보다 먼저 만료되면 서버 목록을 다시 불러올 때 재로그인을 안내한다
     const store = tokenStoreOf(req);
     if (store && fresh.token && !store.saveDiscordToken(req.sessionID, fresh.token)) throw logTextError(L.dashboard.sessionRowMissing());
     if (store) recordFirstDevice(req, store, fresh.signedInAt);
@@ -151,7 +150,7 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
   const CLIENT_SECRET = config.discord.clientSecret ?? ""; // 비면 기동이 멈춘다(config)
   const REDIRECT_URI = callbackUrl();
-  // 사용한 state → 만료 시각. 쿠키 삭제를 무시하는 클라이언트가 있어 쿠키만으로는 재사용을 막을 수 없다. 다시 시작하면 초기화되지만 쿠키 수명이 남아 있는 동안의 재사용은 막는다
+  // 사용한 state → 만료 시각. 쿠키 삭제를 무시하는 클라이언트가 있어 쿠키만으로는 재사용을 막을 수 없다(다시 시작하면 비워진다)
   const used = new Map<string, number>();
 
   // 이 state를 처음 사용하면 기록하고 true를 반환한다. 이미 사용했으면 false를 반환한다

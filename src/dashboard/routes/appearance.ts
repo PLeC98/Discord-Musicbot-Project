@@ -35,7 +35,7 @@ const sizeOf = (req: Request) => {
 
 const publicAppearanceRouter = express.Router();
 
-// 파비콘. 늘 그 크기의 정사각형 png. 바꾸면 바로 보이게 캐시하지 않는다(브라우저가 매번 묻는다)
+// 파비콘. 늘 요청한 크기의 정사각형 png. 바꾸면 바로 보이게 캐시하지 않는다(브라우저가 매번 요청한다)
 publicAppearanceRouter.get("/favicon/:size", async (req, res) => {
   const size = sizeOf(req);
   if (size === null) return sendProblem(res, "route-not-found");
@@ -82,7 +82,7 @@ appearanceRouter.get("/favicon", (req, res) => {
 });
 
 // 링크의 이미지를 대신 다운로드해 그대로 넘긴다(브라우저가 다른 사이트의 이미지를 직접 읽으면 CORS에 막히는 일이 많다). 화면이 받아 정사각형인지 보고 크기에 추가한다.
-// 내부 주소, 리다이렉트, 크기, 시간은 infra/safe-url이 막는다. 막힌 이유는 로그에만(봇이 내부망 탐지 도구가 되지 않게), 화면에는 image-link-failed 하나
+// 내부 주소, 리다이렉트, 크기, 시간은 infra/safe-url이 막는다. 막힌 이유는 로그에만 남기고(봇이 내부망 탐지 도구가 되지 않게), 화면에는 image-link-failed 하나만 보낸다
 appearanceRouter.post("/favicon/fetch", async (req, res) => {
   const body = parse(FaviconLinkBody, req.body ?? {});
   if (!body.ok) return sendProblem(res, body.code);

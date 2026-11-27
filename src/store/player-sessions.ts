@@ -21,7 +21,7 @@ const TRACK_COLUMNS = ["track_id", "page_url", "request_key", "audio_url", "titl
 type Slot = "current" | "queue" | "history";
 type LoopMode = "off" | "track" | "queue";
 
-/** 저장할 곡. 대기열의 곡에 되읽은 곡의 필드(requesterId)가 섞여 온다. 여기서 읽는 필드만 */
+/** 저장할 곡(여기서 읽는 필드만 적는다). 대기열의 곡에 되읽은 곡의 필드(requesterId)가 섞여 온다 */
 type TrackIn = {
   id?: string | null;
   pageUrl?: string | null;
@@ -97,11 +97,10 @@ function marksOf(row: MarkRow): Marks {
   return marks;
 }
 
-// 되읽은 트랙 행. 모양을 보기 전이라 열은 모른다(슬롯은 표의 CHECK가 지킨다)
+// 되읽은 트랙 행. 형식을 검사하기 전이라 열의 타입은 모른다(슬롯은 표의 CHECK가 지킨다)
 type RawTrackRow = { guild_id: string; slot: Slot; seq: number; [column: string]: unknown };
 type TrackParams = ReturnType<typeof toRow>;
 
-// 빈 값(undefined, null, "")은 NULL로
 const orNull = <T>(value: T | null | undefined) => value || null;
 
 function toRow(track: TrackIn) {
@@ -310,7 +309,7 @@ class PlayerSessionStore {
 
   // ── 트랙 행 (한 곡씩) ──
 
-  // 지금 곡이 바뀌면 위치도 0으로. 새 곡의 재생이 위치를 쓰기 전에 꺼지면 앞 곡의 위치로 열게 된다
+  // 지금 곡이 바뀌면 위치도 0으로 돌린다. 새 곡의 재생이 위치를 쓰기 전에 꺼지면 앞 곡의 위치로 열게 된다
   setCurrent(guildId: string, track: TrackIn | null | undefined) {
     this._tx(() => {
       this.q.deleteSlot.run(guildId, "current");
@@ -333,7 +332,7 @@ class PlayerSessionStore {
     });
   }
 
-  // 대기열 index번째를 현재곡으로. 있던 현재곡 행은 버린다(기록은 retire가 따로 남긴다). 위치는 setCurrent와 같이 0
+  // 대기열 index번째를 현재곡으로 올린다. 있던 현재곡 행은 버리고(기록은 retire가 따로 남긴다) 위치는 setCurrent와 같이 0으로 돌린다
   take(guildId: string, index: number): boolean {
     return this._tx(() => {
       const row = this.q.rowidAt.get(guildId, "queue", index);
@@ -487,7 +486,7 @@ class PlayerSessionStore {
 
 type RestoredTrack = ReturnType<typeof fromRow> & Marks;
 
-// 모양이 틀린 행은 버리고 DB에서도 삭제한다. 남겨 두면 메모리의 i번째와 DB의 i번째 행이 어긋난다
+// 형식이 틀린 행은 버리고 DB에서도 삭제한다. 남겨 두면 메모리의 i번째와 DB의 i번째 행이 어긋난다
 function groupTracks(rows: RawTrackRow[], marks: ReadonlyMap<number, Marks>, drop: (row: RawTrackRow) => void) {
   const out: { current: RestoredTrack | null; queue: RestoredTrack[]; history: RestoredTrack[] } = { current: null, queue: [], history: [] };
   for (const raw of rows) {

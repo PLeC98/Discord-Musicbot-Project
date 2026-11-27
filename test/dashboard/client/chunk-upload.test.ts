@@ -11,7 +11,7 @@ import type { Params } from "../../../src/rules/problems.ts";
 type Sent = { method: string; url: string; offset?: number; bytes?: number };
 type Reply = { data?: unknown; problem?: Code; params?: Params; fail?: string; status?: number; headers?: Record<string, string> };
 
-/** 가짜 봇. route가 요청마다 응답을 고른다. 보낸 요청과, 그 봇에 보내는 axios */
+/** 가짜 봇. route가 요청마다 응답을 정한다. 돌려주는 것은 보낸 요청과 그 봇에 보내는 axios */
 function serve(route: (req: Sent, sent: Sent[]) => Reply) {
   const sent: Sent[] = [];
   const adapter = async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {

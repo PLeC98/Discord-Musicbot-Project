@@ -50,7 +50,7 @@ function playOf(r: Row, personal: boolean): StatPlay {
 
 const ARRAY = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : []);
 
-// 곡 정보를 이름 묶음으로 바꾼다: 가수는 묶음의 표시 이름, 곡 키는 묶음의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
+// 곡 정보를 이름 그룹으로 바꾼다: 가수는 그룹의 표시 이름, 곡 키는 그룹의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
 function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   if (r.t_kind === null || r.t_kind === undefined) return null;
   const kind = String(r.t_kind);
@@ -62,7 +62,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed };
 }
 
-// 이름 묶음은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
+// 이름 그룹은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
 function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence

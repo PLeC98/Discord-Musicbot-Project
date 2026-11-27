@@ -1,5 +1,4 @@
-// 곡을 추가한 안내. /play, /playfirst, 전용 채널, 검색 선택, 재생목록의 남은 곡이 같은 화면(응답 템플릿)을 쓴다.
-// 일부만 추가했으면(받을 수 없는 곡을 뺐거나 대기열이 찼다) 헤더 줄을 "일부 곡을 추가했어요"로 바꾸고 이유를 본문에 이어 적는다. 경고 색
+// 곡을 추가한 안내(응답 템플릿). 일부만 추가했으면(받을 수 없는 곡을 뺐거나 대기열이 찼다) 헤더 줄을 바꾸고 이유를 본문에 이어 적으며 경고 색을 쓴다.
 
 import config from "../config/index.ts";
 import { frame } from "./frame.ts";
@@ -7,10 +6,7 @@ import type { BotText } from "./text/index.ts";
 
 /** 일부만 추가한 이유. dropped 대기열이 차서 못 넣은 곡 수, skipped 받을 수 없어 뺀 곡 수, total 출처 전체 곡 수(일부만 불러왔을 때), queueLimited 자리가 모자라 목록을 덜 불러옴 */
 type AdditionNotice = { dropped?: number; skipped?: number; total?: number | null; queueLimited?: boolean };
-/**
- * 추가한 곡. collection은 여러 곡을 추가한 출처의 종류(sources/lookup의 collection 값), null이면 한 곡. insertFirst는 대기열 맨 앞에 넣었는지.
- * position은 넣은 첫 곡의 대기열 순번(1부터). 첫 곡을 바로 틀었으면 대기열 순번이 없어 null
- */
+/** 추가한 곡. collection은 여러 곡을 추가한 출처의 종류(null이면 한 곡), position은 넣은 첫 곡의 대기열 순번(1부터, 첫 곡을 바로 틀었으면 null) */
 type Added = { tracks: Array<{ title?: string | null }>; collection: string | null; insertFirst?: boolean; position?: number | null; notice?: AdditionNotice };
 
 /** T는 그 서버의 문구표(채널에 보이는 안내) */

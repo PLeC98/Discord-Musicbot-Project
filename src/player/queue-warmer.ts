@@ -24,9 +24,9 @@ type WarmerDeps = {
   isBusy(track: QueuedTrack): boolean;
   keyOf(track: QueuedTrack | null | undefined): string | null;
   setProtection(guildId: string, keys: string[]): void;
-  /** 직접 링크 곡의 파일 태그, 앨범아트를 찾게 넘긴다(앞의 것이 먼저). 이미 아는 곡은 받는 쪽이 바로 건너뛴다 */
+  /** 직접 링크 곡의 파일 태그, 앨범아트를 찾게 넘긴다(앞의 것이 먼저) */
   wantArt?(tracks: Array<QueuedTrack | null>): void;
-  /** 미리 받는 범위의 곡(앞의 것이 먼저). 볼륨 정규화용으로 캐시 파일의 볼륨을 측정하게 한다. 이미 측정했거나 측정 큐에 있으면 받는 쪽이 건너뛴다 */
+  /** 미리 받는 범위의 곡(앞의 것이 먼저). 볼륨 정규화용으로 캐시 파일의 볼륨을 측정하게 넘긴다 */
   wantLoudness?(tracks: QueuedTrack[]): void;
 };
 /** 파일 태그, 앨범아트를 찾게 넘기는 대기열 곡 수(대기열 상한이 없을 때. 대시보드가 받는 창의 최대) */
@@ -94,8 +94,8 @@ class QueueWarmer {
     this._running = false;
     this._stopped = false;
     this._failed = new Set(); // 이번 서명에서 실패한 곡. 같은 곡을 무한히 재시도하지 않는다
-    // 다시 시도해도 결과가 같은 실패(곡 자체의 문제: 같은 곡을 못 찾음, 영상 없음, 연령 제한 등)가 난 곡. 서명이 바뀌어도 다시 시도하지 않는다.
-    // 이 기록은 대기열의 해당 항목에 붙는다. 같은 곡을 다시 넣으면 새 항목이라 다시 시도한다
+    // 곡 탓으로 실패한 곡(같은 곡을 못 찾음, 영상 없음, 연령 제한 등). 서명이 바뀌어도 다시 시도하지 않는다.
+    // 대기열 항목 객체에 붙으므로 같은 곡을 다시 넣으면 새 항목이라 다시 시도한다
     this._gaveUp = new WeakSet();
   }
 
@@ -244,8 +244,7 @@ class QueueWarmer {
           // 조용히 빼고 다른 곡을 선택하는 것이 맞다.
           if (track.autoplay && this._dropDeadAutoplay(track, err)) continue;
 
-          // 이 서명 동안은 다시 시도하지 않는다. 일시적인 실패는 대기열이 움직이면 다시 시도하고,
-          // 곡 자체의 문제면 그 뒤로도 하지 않는다. 어느 쪽이든 재생 시점의 다운로드 경로가 다시 시도한다.
+          // 이 서명 동안은 다시 시도하지 않고, 곡 탓이면 그 뒤로도 하지 않는다. 재생할 때의 다운로드는 따로 시도한다.
           // 원인은 다운로드가 남겼다(캐시 다운로드 실패 줄)
           log.debug(L.track.warmTrackFailed({ title: logTitle(track.title) }));
           this._failed.add(track);

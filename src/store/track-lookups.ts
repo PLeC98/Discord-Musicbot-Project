@@ -17,9 +17,9 @@ const parse = (text: unknown): unknown => {
   }
 };
 
-/** 물을 수 없었던 조회의 value */
+/** 조회 불가 결과의 value */
 const UNAVAILABLE = { unavailable: true };
-/** 물을 수 없었던 조회인지(그 항목이 캐시되면 다시 묻는다) */
+/** 조회 불가 결과인지(그 항목이 캐시되면 다시 조회한다) */
 const isUnavailable = (row: LookupRow | null) => row?.status === "none" && (row.value as { unavailable?: unknown } | null)?.unavailable === true;
 
 type Raw = { key: string; status: string; value: string | null; asked_at: number; misses: number; retry_at: number | null };
@@ -39,7 +39,7 @@ function lookupReader(): (key: string) => LookupRow | null {
   };
 }
 
-/** 결과를 쓰고 그 키를 쓰는 곡 정보의 대상을 돌려준다. retryAt: misses로 다시 물을 때. unavailable은 misses를 올리지 않고 다시 묻지 않는다 */
+/** 결과를 쓰고 그 키를 쓰는 곡 정보의 대상을 돌려준다. retryAt: misses로 다시 조회할 시각. unavailable은 misses를 올리지 않고 다시 조회하지 않는다 */
 function putLookup(key: string, result: { status: "found"; value: unknown } | { status: "none" } | { status: "unavailable" }, askedAt: number, retryAt: (misses: number) => number | null): string[] {
   const db = conn();
   return db.transaction(() => {
@@ -55,7 +55,7 @@ function putLookup(key: string, result: { status: "found"; value: unknown } | { 
   })();
 }
 
-/** 결과가 없거나 다시 물을 때가 된 키. after 다음 limit개를 보고, next: 다음 위치(다 봤으면 null) */
+/** 결과가 없거나 다시 조회할 때가 된 키. after 다음 limit개를 본다. next: 다음 위치(다 봤으면 null) */
 function dueKeys(after: string, limit: number, now: number): { keys: string[]; next: string | null } {
   const rows = conn()
     .prepare(
@@ -76,7 +76,7 @@ function purgeLookupsStep(after: string, limit: number): { removed: number; next
   return { removed, next: keys.length < limit ? null : (keys.at(-1) ?? null) };
 }
 
-/** AcoustID로 묻는 종류인데 AcoustID 키를 아직 쓰지 않은 대상. after, next는 dueKeys와 같다 */
+/** AcoustID로 조회하는 종류인데 AcoustID 키를 아직 쓰지 않은 대상. after, next는 dueKeys와 같다 */
 function missingAcoustid(after: string, limit: number): { targets: string[]; next: string | null } {
   const rows = conn().prepare("SELECT target, kind FROM track_info WHERE target > ? ORDER BY target LIMIT ?").all(after, limit) as Array<{ target: string; kind: string }>;
   const has = conn().prepare("SELECT 1 FROM track_lookups WHERE target = ? AND key = ?");
@@ -84,7 +84,7 @@ function missingAcoustid(after: string, limit: number): { targets: string[]; nex
   return { targets, next: rows.length < limit ? null : (rows.at(-1)?.target ?? null) };
 }
 
-/** AcoustID 답을 기다리는(결과가 아직 없는) 곡 정보의 대상 */
+/** AcoustID 응답을 기다리는(결과가 아직 없는) 곡 정보의 대상 */
 function waitingAcoustid(): string[] {
   const rows = conn()
     .prepare("SELECT t.target AS target FROM track_lookups t LEFT JOIN lookups l ON l.key = t.key WHERE t.key >= ? AND t.key < ? AND l.key IS NULL")

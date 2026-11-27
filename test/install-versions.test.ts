@@ -1,10 +1,5 @@
-// scripts/install-ffmpeg.ts(src/media/ffmpeg/release), install-bgutil.ts: 어느 버전을 다운로드할지. 기본값은 src/config/vendor-versions.ts, bgutil은 .env로 바꾼다(ffmpeg는 install:ffmpeg --pin).
-//
-// 지키는 것 둘:
-// 1. 움직이는 태그(latest)는 이름이 같은 채 내용물이 바뀌어 환경마다 다른 바이너리가 깔린다.
-//    BtbN은 일반 autobuild를 2주만 보관하므로 월말 빌드(2년 보관)로 고정한다.
-// 2. `FFMPEG_PATH=   # 설명`처럼 값이 비고 주석만 있는 줄은 빈 값이다(값으로 읽으면 다운로드를 영영 건너뛴다).
-//    사용자가 복사해 쓰는 .env.example 그대로 읽어 본다.
+// scripts/install-ffmpeg.ts(src/media/ffmpeg/release), install-bgutil.ts: 다운로드할 버전. 움직이는 태그(latest) 대신 고정한 빌드를 다운로드하고(BtbN은 월말 빌드만 2년 보관한다),
+// .env.example의 `FFMPEG_PATH=   # 설명`처럼 주석만 있는 줄은 빈 값으로 읽는다(값으로 읽으면 다운로드를 영영 건너뛴다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

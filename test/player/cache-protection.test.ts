@@ -1,6 +1,5 @@
 // src/player/player.ts releaseAudioProtection, src/store/audio-cache.ts protect: 재생 중인 곡의 캐시 보호
-// 보호는 저장 계층이 서버마다 들고 있다. 강제 퇴장, 비활성 종료처럼 currentTrack을 먼저 비우는 종료 경로에서도 풀리고,
-// 두 서버가 같은 곡을 틀다 한쪽이 끝나도 다른 쪽 보호는 남는다. 메모리만 쓰고 DB는 건드리지 않는다.
+// 보호는 서버마다 따로라 currentTrack을 먼저 비우는 종료(강제 퇴장, 비활성 종료)에서도 풀리고, 다른 서버의 같은 곡 보호는 남는다. DB는 건드리지 않는다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -11,7 +11,7 @@ type Sent = { method: string; url: string; token: string | undefined; user?: str
 /** blob: 파일 다운로드 요청처럼 문제 응답을 Blob으로 준다 */
 type Reply = { problem?: Code; data?: unknown; fail?: string; blob?: boolean };
 
-/** 가짜 서버. route가 요청마다 응답을 고르고, 보낸 요청(토큰 받기 포함)을 순서대로 적는다. signsIn: 재로그인 안내에서 로그인을 마치는가(기본은 그만둔다) */
+/** 가짜 서버. route가 요청마다 응답을 정하고, 보낸 요청(토큰 받기 포함)을 순서대로 적는다. signsIn: 재로그인 안내에서 로그인을 마치는가(기본은 중단한다) */
 function harness(route: (req: Sent, sent: Sent[]) => Reply, { signsIn = false, user = null as string | null, blocked = { on: false } }: { signsIn?: boolean; user?: string | null; blocked?: { on: boolean } } = {}) {
   const sent: Sent[] = [];
   const ends: string[] = [];
@@ -107,7 +107,7 @@ test("reauth-required면 다시 로그인을 묻는다. 그만두면 거절대�
   assert.deepEqual(ends, []);
 });
 
-// 그림을 Blob으로 받는 요청(파비콘 링크로 추가)은 거절도 Blob으로 오므로 풀어서 읽어야 다시 로그인을 묻는다
+// 이미지를 Blob으로 받는 요청(파비콘 링크로 추가)은 거절도 Blob으로 오므로 풀어서 읽어야 다시 로그인을 묻는다
 test("Blob으로 온 문제 응답도 문제로 읽는다(Blob으로 받는 요청의 reauth-required)", async () => {
   const { http, reauths } = harness((req) => tokenRoute(req) ?? { problem: "reauth-required", blob: true });
   await assert.rejects(http.post("/api/admin/appearance/favicon/fetch", { url: "https://example.com/a.png" }, { responseType: "blob" }), (error: AxiosError) => (error.response?.data as { code?: string }).code === "reauth-required");

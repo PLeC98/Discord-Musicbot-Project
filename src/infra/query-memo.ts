@@ -40,7 +40,7 @@ function queryMemo<T>({ ttlMs, max, now }: { ttlMs: number; max: number; now: ()
       return best === null ? null : (fresh(best)?.value ?? null);
     },
 
-    /** 기억해 둔 결과 중 지나지 않은 것, 최근 것부터 */
+    /** 기억해 둔 결과 중 기한이 지나지 않은 것을 최근 것부터 돌려준다 */
     recent(): T[] {
       return [...done.keys()].reverse().flatMap((key) => {
         const hit = fresh(key);
@@ -60,7 +60,7 @@ function queryMemo<T>({ ttlMs, max, now }: { ttlMs: number; max: number; now: ()
           return value;
         })
         .finally(() => running.delete(key));
-      // 기다리던 쪽이 마감으로 먼저 떠나도 실패가 처리되지 않은 거부로 새지 않게
+      // 기다리던 쪽이 마감으로 먼저 떠나도 실패가 처리되지 않은 거부로 새지 않게 한다
       started.catch(() => undefined);
       running.set(key, started);
       return started;

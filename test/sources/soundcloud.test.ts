@@ -82,7 +82,7 @@ test("곡 링크의 실패는 원인의 이름을 단다: 없음, 지역 제한,
 });
 
 test("세트: 한 구간을 온전히 읽고, 받을 수 없는 곡과 미리듣기는 빼고 센다", async () => {
-  // 실제 모양: 지역 제한이 섞이면 1로 끝나지만 JSON은 끝까지 오고, 못 받은 곡은 null
+  // 실제 형식: 지역 제한이 섞이면 1로 끝나지만 JSON은 끝까지 오고, 못 받은 곡은 null
   respond = () => ({
     json: { _type: "playlist", id: "1860035430", title: "Chill Guitar", playlist_count: 50, entries: [null, item("a"), item("p", { duration: 30, formats: preview }), null, item("b")] },
     fail: GEO,
@@ -192,7 +192,7 @@ test("세트 읽기는 한 번에 하나씩, 곡 하나는 기다리지 않는�
     const one = soundcloudSource.find("https://soundcloud.com/x/trk-1");
     await one;
     await new Promise((done) => setImmediate(done));
-    // 시작 순서(세트 a와 곡)는 보지 않는다. 곡이 끝났고, 세트 b는 세트 a가 끝나기 전에 시작하지 않았는지만
+    // 시작 순서(세트 a와 곡)는 보지 않는다. 곡이 끝났는지, 세트 b는 세트 a가 끝나기 전에 시작하지 않았는지만 본다
     assert.ok(order.includes("끝 trk-1"), "곡은 세트를 기다리지 않는다");
     assert.ok(order.includes("시작 set-a"));
     assert.ok(!order.some((line) => line.includes("set-b")), `둘째 세트는 첫 세트를 기다린다: ${order.join(", ")}`);

@@ -204,7 +204,7 @@ test("자식 프로세스: 구간만 행으로, 잔류 의심 프로세스는 �
   }
 });
 
-// 정렬 테스트용 행: 이름, 작업, 나이만 다르게
+// 정렬 테스트용 행: 이름, 작업, 나이만 다르다
 const proc = (pid: number, ageMs: number, more: Partial<ProcessRow> = {}): ProcessRow => ({ pid, label: "ffmpeg", ageMs, memMb: null, guildId: null, guildName: null, job: null, stray: false, ...more });
 const pids = (rows: ProcessRow[]) => rows.map((p) => p.pid);
 

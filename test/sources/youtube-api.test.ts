@@ -1,7 +1,5 @@
 // src/sources/youtube/index.ts: YouTube의 검색, 정보, 스트림, 재생목록이 yt-dlp 응답을 무엇으로 바꾸는지 고정한다.
-//
-// 모듈을 통째로 교체하지 않고 yt-dlp를 실행하는 exec 하나만 가짜로 넘긴다(useExec). 그래서 src/sources/ytdlp-spawn.ts의 응답, 오류 모양
-// 맞추기까지 진짜로 돈다. 클라이언트 목록(.env)은 테스트마다 비워 설정과 무관하게 한 번에 부르게 한다.
+// yt-dlp를 실행하는 exec 하나만 가짜로 넘겨(useExec) ytdlp-spawn.ts의 응답, 오류 형식 맞추기까지 진짜로 돈다. 클라이언트 목록(.env)은 테스트마다 비운다
 
 import fs from "node:fs";
 import os from "node:os";
@@ -111,7 +109,7 @@ test("포맷 목록: 정보와 같은 추출로 받고, 원본 다시 확인의 
 });
 
 test("정보: 재생목록이 붙은 영상 주소는 영상 하나만 묻고, 재생목록 응답은 곡으로 삼지 않고 예외를 던진다", async () => {
-  // yt-dlp는 noPlaylist가 없으면 watch?v=X&list=Y에 재생목록 응답(제목 "Mix - …", 길이와 주소 없음)을 준다(2026.10.29로 확인)
+  // yt-dlp는 noPlaylist가 없으면 watch?v=X&list=Y에 재생목록 응답(제목 "Mix - …", 길이와 주소 없음)을 준다
   const mix = { _type: "playlist", id: "RDggggggggggg", title: "Mix - 영상 ggggggggggg", entries: [video("ggggggggggg")] };
   respond = (_url, flags) => (flags.noPlaylist ? video("ggggggggggg") : mix);
   const t = await youtubeSource.getInfo("https://www.youtube.com/watch?v=ggggggggggg&list=RDggggggggggg");

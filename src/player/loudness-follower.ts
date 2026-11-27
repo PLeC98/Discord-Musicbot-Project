@@ -38,7 +38,7 @@ class Hist {
 
 /** 절대 게이트를 넘은 블록들: 볼륨 히스토그램과 에너지 합 */
 class Evidence {
-  // 최대 크기의 고역 사인파나 사각파는 순간 볼륨이 0 LUFS를 넘는다(+3 ~ +6)
+  // 최대 크기의 고역 사인파나 사각파는 순간 볼륨이 0 LUFS를 넘는다(+3 ~ +6 LUFS)
   readonly h = new Hist(-70, 20);
   sum = 0;
   count = 0;

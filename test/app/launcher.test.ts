@@ -39,7 +39,7 @@ test("봇에 실행기 표시를 넘겨 실행하고, 다시 시작 코드로 �
   assert.deepEqual(exits, []);
 });
 
-// 크래시, 기동 실패는 바깥 감시가 정한 대로(다시 실행, 간격, 횟수 한도). 실행기가 몰래 되살리지 않는다
+// 크래시, 기동 실패는 바깥 감시에 맡긴다(다시 실행, 간격, 횟수 한도). 실행기가 몰래 되살리지 않는다
 test("다른 코드로 끝나면 같은 코드로 끝난다. 신호로 끝났으면 128 + 번호", () => {
   for (const code of [EXIT.stopped, EXIT.globalFlood, EXIT.transient, EXIT.badSetup, 1]) {
     const { children, exits } = setup();

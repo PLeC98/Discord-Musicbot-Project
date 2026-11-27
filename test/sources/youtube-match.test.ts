@@ -1,9 +1,5 @@
 // src/sources/youtube/match.ts: 후보 채점의 순수 로직 계약.
-//
-// 유튜브 검색 결과로 실제 선택을 검증하는 테스트는 두지 않는다.
-// 외부 서비스의 지금 순위에 기대는 데이터라 CI가 매번 확인할 성질이 아니다.
-//
-// 네트워크도 외부 데이터도 타지 않는, 코드 자체의 계약만 본다.
+// 네트워크와 외부 데이터 없이 코드의 계약만 본다(유튜브 검색의 지금 순위는 CI가 매번 확인할 것이 아니다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

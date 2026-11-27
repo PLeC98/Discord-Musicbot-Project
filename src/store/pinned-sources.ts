@@ -1,5 +1,5 @@
 // 직접 지정한 음원(pinned_sources). 운영자가 캐시 DB에서 "이 요청은 이 음원으로 튼다"고 정한 것. 곡을 찾을 때 링크 데이터보다 먼저 본다.
-// 메모리에 따로 올리지 않고 표를 바로 읽는다(키 하나 조회라 가볍고, 같은 값을 두 벌 두지 않는다). 오디오 캐시 초기화에서 따로 고른다(rules/audio-cache-parts의 pins, 처음엔 꺼 둔다).
+// 메모리에 따로 올리지 않고 표를 바로 읽는다(키 하나 조회라 가볍고, 같은 값을 두 벌 두지 않는다).
 
 import { cacheDb } from "./cache-db.ts";
 import * as audioCache from "./audio-cache.ts";
@@ -60,7 +60,6 @@ function deleteRequest(requestKey: string, expect: RequestExpect): Guarded<Reque
   })();
 }
 
-/** 직접 지정한 음원 전부(캐시 DB 읽기, 내보내기) */
 function allPins(): Pin[] {
   return conn()
     .prepare<[], PinRow>("SELECT * FROM pinned_sources")
@@ -73,7 +72,7 @@ type PinTarget = { requestKey?: string | null; audioUrl?: string | null; audioFo
 
 /**
  * 곡에 직접 지정한 음원을 붙인다: 음원 주소를 바꾸고 pinned로 표시한다. 붙였으면 true. 이미 붙은 곡, 지정이 없는 곡은 그대로(false).
- * 라이브는 지정할 수 없으므로(틀 때 라이브면 sources/stream-url이 지정을 건너뛴다) 라이브 표시를 끈다. 원래 곡의 길이는 다른 음원의 것이라 버리고,
+ * 라이브는 지정할 수 없으므로 라이브 표시를 끈다. 원래 곡의 길이는 다른 음원의 것이라 버리고,
  * 그 음원을 다운로드해 둔 파일이 있으면 그 길이를, 없으면 모름으로 둔다(틀 때 안다).
  * @param pin  이미 읽은 지정(자동재생은 바깥 경계로 받는다). 생략하면 곡의 요청 키로 읽는다
  */
@@ -91,7 +90,6 @@ function applyPin(track: PinTarget, pin: Pin | null = track.audioFoundBy === "pi
   return true;
 }
 
-/** 직접 지정한 음원 수(저장 공간 카드, 초기화 카드) */
 function pinCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM pinned_sources").pluck().get() as number;
 }

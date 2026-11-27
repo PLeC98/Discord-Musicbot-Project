@@ -71,7 +71,7 @@ function volumeModal(T: BotText, current: number) {
   return new ModalBuilder().setCustomId(customId(PANEL, "volume")).setTitle(t.title).addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(volumeInput));
 }
 
-// /system의 새로고침: 같은 메시지를 현재 값의 이미지로 고친다(기존 첨부는 attachments: []로 비운다)
+// /system의 새로고침: 같은 메시지를 현재 값의 이미지로 고친다
 async function handleSystemRefresh(interaction: Press, bot: BotContext) {
   // /system과 동일하게 봇 운영자 전용
   if (!isBotOwner(interaction.user.id)) {
@@ -94,7 +94,7 @@ async function handleSystemRefresh(interaction: Press, bot: BotContext) {
   }
 }
 
-// custom_id 접두사로 구분한다. 플레이어 없이도 눌리는 것(새로고침, 다시 재기)과 재생 패널의 버튼. 대기열 화면의 버튼은 interactions/queue-handler
+// custom_id 접두사로 구분한다. 플레이어 없이도 눌리는 것(새로고침, 다시 재기)과 재생 패널의 버튼. 대기열 화면의 버튼은 interactions/queue-handler가 받는다
 const routes: Route[] = [
   route("button", customId(SYSTEM, "refresh"), handleSystemRefresh),
   route("button", customId(PING, "again"), (interaction) => pingAgain(interaction)),

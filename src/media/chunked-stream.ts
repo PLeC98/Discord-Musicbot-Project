@@ -6,7 +6,7 @@
 // 이미 열린 첫 응답(first, 직접 링크의 GET)을 받으면 그 본문을 끝까지 내보내고, 끊긴 뒤에만 Range로 잇는다.
 // 이을 때 처음 응답의 검증값(ifRange)을 보내 파일이 바뀌었으면(200), 구간이 어긋나면, 전체 크기가 다르면 이어받기를 그만둔다.
 // 위치를 옮길 때는 목표 앞의 키프레임 바이트(startByte)부터 받고 그 앞에 파일의 헤더(prefix)를 내보낸다(media/seek-start). 그때는 받은 첫 바이트가
-// 그 키프레임인지(expectStart) 확인한 뒤에야 열렸다고 알리고, 색인 탓의 실패(seekMismatch)를 따로 표시해 여는 쪽이 처음부터 다시 열게 한다.
+// 그 키프레임인지(expectStart) 확인한 뒤에야 열렸다고 알리고, 인덱스 탓의 실패(seekMismatch)를 따로 표시해 여는 쪽이 처음부터 다시 열게 한다.
 
 import { Readable } from "stream";
 import { codeOf, codedError, timeoutError } from "../rules/error-kind.ts";
@@ -76,7 +76,7 @@ function httpError(status: number): Error & { status: number } {
   return status >= 500 ? Object.assign(logTextError(message), { status }) : Object.assign(permanent(message), { status });
 }
 
-/** 중간 바이트에서 시작한 첫 요청이 색인 탓으로 실패했다(Range 무시, 416, 구간, 전체 크기가 다름, 첫 바이트가 키프레임이 아님). 여는 쪽이 처음부터 다시 연다 */
+/** 중간 바이트에서 시작한 첫 요청이 인덱스 탓으로 실패했다(Range 무시, 416, 구간, 전체 크기가 다름, 첫 바이트가 키프레임이 아님). 여는 쪽이 처음부터 다시 연다 */
 const seekMismatch = <E extends Error>(err: E) => Object.assign(err, { seekMismatch: true });
 const isSeekMismatch = (err: unknown) => (err as { seekMismatch?: boolean } | null)?.seekMismatch === true;
 
@@ -249,7 +249,7 @@ class ChunkedReader {
     }
     const range = { Range: `bytes=${this.pos}-${this.target - 1}`, ...(ifRange ? { "If-Range": ifRange } : {}) };
     const res = await fetchImpl(url, { headers: { ...headers, ...range }, signal });
-    // 위치를 옮긴 첫 요청이면 Range 무시(200), 416, 구간 어긋남은 색인 탓으로 본다(주소 탓의 403, 404는 아니다)
+    // 위치를 옮긴 첫 요청이면 Range 무시(200), 416, 구간 어긋남은 인덱스 탓으로 본다(주소 탓의 403, 404는 아니다)
     const mid = !this.primed && this.o.startByte > 0;
     if (res.status === 206) {
       try {

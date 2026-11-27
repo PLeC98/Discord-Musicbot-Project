@@ -1,5 +1,4 @@
-// yt-dlp JSON 경계. 쓰는 필드만 추출하고 나머지는 버린다.
-// 필드 하나의 모양이 바뀌면(yt-dlp가 필드를 바꾸면) 그 필드만 버리고 한 번 알린다. 곡 하나를 통째로 버리지 않는다.
+// yt-dlp JSON 경계. 쓰는 필드만 읽고, 형식이 바뀐 필드는 곡을 통째로 버리지 않고 그 필드만 버린 뒤 한 번 알린다.
 
 import { z } from "zod";
 import logger from "../infra/log/logger.ts";
@@ -60,7 +59,7 @@ const SHAPE = {
 
 const Info = z.object(Object.fromEntries(Object.entries(SHAPE).map(([name, schema]) => [name, field(name, schema)])));
 
-/** yt-dlp가 준 정보에서 쓰는 필드. 모양이 틀린 필드는 없다(null은 yt-dlp가 준 그대로) */
+/** yt-dlp가 준 정보에서 쓰는 필드. 형식이 틀린 필드는 없다(null은 yt-dlp가 준 그대로) */
 type YtInfo = { [K in keyof typeof SHAPE]?: z.infer<(typeof SHAPE)[K]> | null };
 
 /** yt-dlp가 준 객체 → 쓰는 필드만 든 객체. 객체가 아니면 null */
@@ -71,7 +70,7 @@ function readInfo(raw: unknown): YtInfo | null {
   return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) as YtInfo;
 }
 
-/** readInfo가 읽지 못한 답이 무엇이었나(오류 문장에 싣는다). JSON이 아닌 출력은 글자로 오므로 길이도 */
+/** readInfo가 읽지 못한 출력이 무엇이었나(오류 문장에 싣는다). JSON이 아닌 출력은 글자로 오므로 길이도 싣는다 */
 function answerShape(raw: unknown): LogText {
   if (typeof raw === "string") return L.youtube.infoShapeString({ length: raw.length });
   return L.youtube.infoShapeType({ type: raw === null ? "null" : Array.isArray(raw) ? "array" : typeof raw });

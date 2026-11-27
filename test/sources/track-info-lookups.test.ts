@@ -1,4 +1,4 @@
-// src/sources/track-info: 응답을 저장할 모양으로 바꾸고 없음, 바쁨, 실패를 가른다. 네트워크는 가짜
+// src/sources/track-info: 응답을 저장할 형식으로 바꾸고, 결과 없음, 속도 제한이나 과부하, 실패를 구분한다. 네트워크는 가짜
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import * as musicbrainz from "../../src/sources/track-info/musicbrainz.ts";

@@ -10,7 +10,7 @@ import { raiseSelf } from "../../src/infra/process-priority.ts";
 
 let child: ChildProcess | null = null;
 
-// 실행 래퍼(ytdlp-exec)의 Exec와 같은 모양: 자식 프로세스이면서 끝나면 { stdout, stderr }로 풀리는 약속
+// 실행 래퍼(ytdlp-exec)의 Exec와 같은 형태: 자식 프로세스이면서 끝나면 { stdout, stderr }로 resolve되는 Promise
 const silent = ((..._args: unknown[]) => {
   const proc = spawn(process.execPath, ["-e", "setTimeout(() => {}, 600000)"], { windowsHide: true });
   child = proc;

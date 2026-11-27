@@ -1,7 +1,4 @@
-// src/store/guild-settings.ts: 서버별 설정(guildSettings)의 지금 동작을 고정한다.
-//
-// 서버 설정 표 위에 메모리 캐시를 얹은 층이다. 설정마다 읽기, 쓰기, 지우기, 메모리 캐시,
-// DB가 실패했을 때 돌려주는 값을 적어 둔다. 진짜 표를 임시 DB로 쓴다.
+// src/store/guild-settings.ts: 서버 설정 표 위의 메모리 캐시. 설정마다 읽기, 쓰기, 지우기와 DB가 실패할 때 돌려주는 값을 고정한다(진짜 표를 임시 DB에 만들어 쓴다)
 
 import fs from "node:fs";
 import os from "node:os";

@@ -1,6 +1,5 @@
 <!--
-  색 선택. 견본 동그라미를 누르면 색 선택 창이 열린다. 창: 색 선택 영역(채도, 밝기), 색상 막대, 값 입력란(HEX, RGB, HSV 중 선택한 형식). 값은 #RRGGBB(대문자)로 올린다.
-  브라우저의 색 선택(input type=color)은 브라우저, 운영체제마다 모양이 달라 쓰지 않는다.
+  색 선택. 값은 #RRGGBB(대문자)로 올린다. 브라우저의 색 선택(input type=color)은 브라우저, 운영체제마다 모양이 달라 쓰지 않는다.
 
   입력하다 만 값처럼 색이 아니면 fallback 색으로 보인다.
   창 안에서는 HSV를 그대로 들고 있다. #RRGGBB, RGB로는 채도나 밝기가 0일 때 색상이 사라져,
@@ -13,7 +12,6 @@
     <Teleport to="body">
       <div v-if="open" class="fixed inset-0 z-190" @mousedown="open = false"></div>
 
-      <!-- 메뉴 면(이모지 선택과 같다): 바탕 surface-container-low, 모서리 16px. 안쪽 둘레 12px, 맨 아래 "기본 색으로" 버튼(40px + 구분선) -->
       <Transition name="menu">
         <div v-if="open" ref="panel" role="dialog" :aria-label="label" :class="PANEL" :style="popoverStyle">
           <div class="flex flex-col gap-3 p-3">
@@ -24,12 +22,12 @@
 
             <input type="range" min="0" max="359" step="1" :value="Math.round(hsv.h)" :aria-label="T.colorHue" class="hue" :style="{ '--hue': `hsl(${hsv.h} 100% 50%)` }" @input="set({ h: +valueOf($event) })" />
 
-            <!-- 값 입력란의 형식: 이어 붙은 버튼 그룹(하나 선택). 선택한 형식은 브라우저가 기억한다 -->
+            <!-- 값 입력란의 형식(하나 선택). 선택한 형식은 브라우저가 기억한다 -->
             <div class="flex gap-0.5" role="radiogroup" :aria-label="T.colorFormat">
               <button v-for="(one, i) in FORMATS" :key="one" type="button" role="radio" :aria-checked="format === one" :class="segment(format === one, i, FORMATS.length)" @click="pickFormat(one)">{{ one.toUpperCase() }}</button>
             </div>
 
-            <!-- 선택한 색 견본(40px, 입력란과 같은 높이) + 값 입력란. 입력란 밑에 짧은 이름. 수는 화살표로 1, Shift를 같이 누르면 10 -->
+            <!-- 선택한 색 견본과 값 입력란. 수는 화살표로 1씩, Shift를 같이 누르면 10씩 바뀐다 -->
             <div class="flex items-start gap-2">
               <span class="size-10 shrink-0 rounded-full border border-outline-variant" :style="{ background: hex }"></span>
               <label v-if="format === 'hex'" class="flex-1 min-w-0 flex flex-col items-center">

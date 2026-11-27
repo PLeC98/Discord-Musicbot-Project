@@ -30,7 +30,7 @@ type Range = { offset?: number; limit?: number };
  * skippedAt은 그 곡들의 목록 안 위치(0부터, 유튜브만. 이어 불러오기가 앞을 다시 읽을 때 같은 곡을 두 번 세지 않게)
  */
 type Collection = { tracks: FoundTrack[]; total?: number | null; nextOffset?: number | null; skipped?: number; skippedAt?: number[] };
-/** 곡을 찾지 못한 원인. 로그에 적고, 사용자 문장은 ui/error-messages가 선택한다 */
+/** 곡을 찾지 못한 원인 */
 type LookupRefusal = "no-song-result" | "lookup-failed" | "yt-unplayable" | "unsupported-link" | "shoutcast-v1" | "sc-unsupported" | "nothing-playable" | "search-age-gated";
 /**
  * 찾은 결과. 못 찾았으면 그 원인(code), 예외를 던졌으면 그 오류(error).
@@ -61,8 +61,8 @@ function isUnsupportedLink(query: string): boolean {
 type Found = { tracks: FoundTrack[]; isPlaylist: boolean; collection: string | null; collectionId?: string | null; total: number | null; nextOffset: number | null; skipped?: number };
 const single = (tracks: FoundTrack[] | null | undefined): Found => ({ tracks: tracks || [], isPlaylist: false, collection: null, total: null, nextOffset: null });
 
-// 유튜브 검색어. 검색 1위 하나. 연령 인증 안내만 왔으면 스포티파이 1위 곡이 검색어의 곡일 때 그 곡으로,
-// 아니면(스포티파이 검색 실패 포함. 그 실패의 warn은 스포티파이 검색이 남긴다) search-age-gated로 거절한다(결과 없음과 다르다)
+// 유튜브 검색어. 검색 1위 하나를 쓴다. 연령 인증 안내만 왔으면 스포티파이 1위 곡이 검색어의 곡일 때 그 곡으로,
+// 아니면(스포티파이 검색 실패 포함) search-age-gated로 거절한다(결과 없음과 다르다)
 async function fromYouTubeSearch(query: string, { youtube, spotify }: Pick<Sources, "youtube" | "spotify">): Promise<Found> {
   const found = await youtube.searchText(query);
   if (!found.gated) return single(found.tracks.slice(0, 1));
@@ -97,8 +97,8 @@ async function fromYouTube(query: string, range: Range, youtube: Sources["youtub
   return single([await youtube.getInfo(query)]);
 }
 
-// 불러온 유튜브 재생목록 구간. 곡이 없으면 null(호출부가 영상 하나로 가거나 없음).
-// 구간이 모두 재생할 수 없는 곡이면 빈 목록과 뺀 곡 수(findTracks가 nothing-playable로 알린다). 주소에 영상이 있으면 그 영상 하나로 가게 null
+// 불러온 유튜브 재생목록 구간. 곡이 없으면 null이고, 구간이 모두 재생할 수 없는 곡이면 빈 목록과 뺀 곡 수다.
+// 주소에 영상이 있으면 그 영상 하나로 가게 null을 돌려준다
 function youTubeList(query: string, list: Collection, video: string | null): Found | null {
   const skipped = list.skipped ?? 0;
   if (skipped > 0) log.info(L.track.youtubePlaylistSkipped({ skipped, query }));
@@ -115,7 +115,7 @@ async function fromSpotify(query: string, range: Range, spotify: Sources["spotif
   return { tracks: part.tracks || [], isPlaylist, collection: type, total: part.total ?? null, nextOffset: part.nextOffset ?? null };
 }
 
-// 사운드클라우드 링크(곡, 세트, 짧은 링크). 세트는 한 구간만(출처가 10곡으로 자른다), 받을 수 없는 곡은 빼고 센다.
+// 사운드클라우드 링크(곡, 세트, 짧은 링크). 세트는 한 구간만 불러오고, 받을 수 없는 곡은 빼고 센다.
 // 비밀 공유 세트는 숫자 id만으로 다시 부를 수 없어 이어 불러오기를 권하지 않는다
 async function fromSoundCloud(query: string, range: Range, soundcloud: Sources["soundcloud"]): Promise<Found> {
   const found = await soundcloud.find(query, { ...range, what: links.parseSoundCloud(query)?.kind === "set" ? "set" : "track" });
@@ -158,13 +158,13 @@ function lookupFailed(error: unknown, context: string | null): LookupResult {
     log.debug({ sub: context || undefined }, L.track.lookupNotFound({ code, error: messageOf(error) }));
     return { success: false, code };
   }
-  // 한 줄에는 무엇이 막았는지만. 원문(yt-dlp의 WARNING 줄 포함)은 조사할 때 본다
+  // 한 줄에는 무엇이 막았는지만 적는다. 원문(yt-dlp의 WARNING 줄 포함)은 조사할 때 본다
   log.error({ sub: context || undefined, kind: errorKind(error) }, L.track.lookupFailed({ reason: renderLogText(failureReason(error, youtubeSource.cookiesConfigured())) }));
   log.debug({ sub: context || undefined }, L.track.lookupFailedRaw({ error: youtubeSource.briefError(error) }));
   return { success: false, code: "lookup-failed", error };
 }
 
-// 여러 곡 출처의 구간만. 더 넣기용. findTracks와 달리 못 불러오면 검색으로 넘어가지 않고 예외를 던진다
+// 여러 곡 출처의 구간만 불러온다(더 넣기용). findTracks와 달리 못 불러오면 검색으로 넘어가지 않고 예외를 던진다
 // (유튜브는 목록 끝을 넘는 구간이면 항목이 비어 getPlaylist가 null이다. 그건 없음이다).
 async function getCollection(url: string, range?: Range, sources: Partial<Sources> = {}): Promise<Collection> {
   const { youtube, spotify, soundcloud } = { ...REAL, ...sources };
@@ -203,10 +203,7 @@ async function resolveQuery(query: string, context?: string | null, range: Range
   return findTracks(query, context, range, sources);
 }
 
-/**
- * 직접 지정한 음원으로 곡을 만든다. 곡 정보(요청 키, 제목, 아티스트)는 요청의 것이다: 링크 데이터가 기억하는 표시 정보, 없으면 원래 링크를 읽고,
- * 그것도 못 읽으면(원래 영상이 죽었다) 지정한 음원에서 읽은 제목. 음원 주소, 길이, 라이브 표시는 applyPin이 정한다
- */
+/** 직접 지정한 음원으로 곡을 만든다. 곡 정보는 요청의 것이라 링크 데이터, 원래 링크, 지정한 음원의 제목 순으로 찾는다 */
 async function pinnedTrack(query: string, pin: Pin, context: string | null | undefined, sources: Partial<Sources>): Promise<FoundTrack> {
   const known = trackLookup.displayOf(query);
   let track: FoundTrack | null = known ? { ...known, duration: 0 } : null;

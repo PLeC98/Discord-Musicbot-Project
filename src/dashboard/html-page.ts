@@ -6,7 +6,7 @@ import { infoOf, type Language } from "../rules/languages.ts";
 import { viewerLanguage } from "../ui/language.ts";
 import { textFor } from "../ui/text/index.ts";
 
-/** 요청을 보낸 사람의 언어. 세션 처리 뒤면 로그인한 사람의 개인 언어부터 */
+/** 요청을 보낸 사람의 언어. 세션 처리 뒤면 로그인한 사람의 개인 언어부터 본다 */
 const pageLanguage = (req: Request): Language => viewerLanguage({ userId: req.session?.user?.id, acceptLanguage: req.get("accept-language") });
 
 /** 보는 사람의 언어로 쪽 하나를 그린다. title이 없으면 문구표의 쪽 제목(대시보드) */

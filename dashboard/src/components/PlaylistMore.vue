@@ -5,7 +5,7 @@
         <Icon name="playlist_play" :size="20" />
       </div>
       <div class="flex-1 min-w-0">
-        <!-- 첫 배치를 막 넣었으면 그 결과 문장(디스코드 추가 안내와 같다)이 제목 자리에 선다. 넣은 곡 수가 문장에 있어 진행 수는 뺀다 -->
+        <!-- 첫 배치를 막 넣었으면 그 결과 문장이 제목 자리에 선다(넣은 곡 수가 문장에 있어 진행 수는 뺀다) -->
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-body font-semibold">{{ added || T.moreLeft(label) }}</span>
           <span v-if="!added" class="text-label nums whitespace-nowrap opacity-80">{{ T.progress(more.offset, more.total) }}</span>
@@ -65,14 +65,14 @@ const props = withDefaults(
     /** 대기열 상한. 0이면 상한 없음 */
     queueMax?: number;
     busy?: boolean;
-    /** 첫 배치를 넣은 결과 문장(added-parts). 있으면 제목 자리에 */
+    /** 첫 배치를 넣은 결과 문장(있으면 제목 자리에 선다) */
     added?: string;
   }>(),
   { queueTotal: 0, hasCurrent: true, queueMax: 0, busy: false },
 );
 defineEmits<{ add: [count: number]; close: [] }>();
 
-// 선택지, 남은 공간, 라벨은 디스코드 더 넣기 메뉴와 같은 규칙, 문장(rules/more-choices, rules/queue-room, locales/ko/bot/more)
+// 선택지, 남은 공간, 라벨은 디스코드 더 넣기 메뉴와 같은 규칙과 문장을 쓴다
 const chip = "tap state-layer h-10 px-4 rounded-xl text-body font-semibold nums cursor-pointer bg-surface-highest/80 text-on-surface motion-button active:not-disabled:rounded-md active:not-disabled:scale-97 disabled:opacity-38 disabled:cursor-not-allowed";
 
 const batch = computed(() => props.more.batch);

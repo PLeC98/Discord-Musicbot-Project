@@ -187,7 +187,6 @@ export function useAiLog(active: () => boolean) {
       searchTimer = setTimeout(() => void reload(), SEARCH_WAIT_MS);
     },
   );
-  // 연결을 여닫는 로직은 aiLogSync가 맡는다
   const opener = aiLogSync({ active, canStream, blocked, reload, loadFailed: () => Boolean(list.loadError.value), start: live.start, stop: live.stop });
   live.whenGap(() => void reload());
   watch([active, blocked], () => void opener.sync(), { immediate: true });

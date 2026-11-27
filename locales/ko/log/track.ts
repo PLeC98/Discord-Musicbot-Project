@@ -42,11 +42,9 @@ const track = {
   directDownloadHow: ({ downloadSeconds, convertSeconds }: { downloadSeconds: string; convertSeconds: string }) => `다운로드 ${downloadSeconds}초 · 변환 ${convertSeconds}초`,
   convertStalled: ({ seconds }: { seconds: number }) => `진행이 ${seconds}초 동안 멈춰 끊음`,
   ytdlpFormat: ({ formatId, protocol, codec }: { formatId: string; protocol: string; codec: string }) => `포맷 ${formatId}(${protocol}, ${codec === "opus" ? "옮김" : `${codec} → opus 구움`})`,
-  /** code, signal: ffmpeg 종료 코드와 신호(없으면 null) */
   convertExited: ({ code, signal }: { code: number | null; signal: string | null }) => `FFmpeg 종료 (code=${code ?? "없음"}, signal=${signal ?? "없음"})`,
   /** tail: 표준 오류의 끝 */
   convertFailedTail: ({ why, tail }: { why: string; tail: string }) => `${why}: ${tail}`,
-  /** why: 그렇게 정한 이유 */
   cacheRemuxed: ({ why }: { why: string }) => `캐시 변환: 리먹싱 (${why})`,
   cacheTranscoded: ({ kbps, why }: { kbps: number; why: string }) => `캐시 변환: 변환 ${kbps}k (${why})`,
   coverLoadFailed: ({ error }: { error: string }) => `앨범아트를 불러오지 못함(앨범아트 없이 진행): ${error}`,
@@ -78,7 +76,7 @@ const track = {
   fileTagFindFailed: ({ minutes, audioKey, error }: { minutes: number; audioKey: string; error: string }) => `파일 태그 조회 실패(${minutes}분 뒤 재시도): ${audioKey} | ${error}`,
   fileTagReadFailed: ({ file, error }: { file: string; error: string }) => `파일 태그 읽기 실패: ${file} | ${error}`,
 
-  /** title: 제목 태그가 있다, artSize: 앨범아트 크기(없으면 null), source: 원본에서 읽었다(아니면 캐시 파일) */
+  /** title: 제목 태그가 있다, artSize: 앨범아트 크기, source: 원본에서 읽었다(아니면 캐시 파일) */
   fileTagsFound: ({ audioKey, title, artSize, source }: { audioKey: string; title: boolean; artSize: string | null; source: boolean }) => `파일 태그: ${audioKey} | 제목 ${title ? "있음" : "없음"} · 앨범아트 ${artSize ?? "없음"} (${source ? "원본" : "캐시 파일"})`,
   pinnedLookupSkipped: ({ title, audioUrl }: { title: string; audioUrl: string | null }) => `직접 지정한 음원(조회 생략): "${title}" → ${audioUrl ?? "없음"}`,
   pinnedSearchSkipped: ({ title, audioUrl }: { title: string; audioUrl: string | null }) => `직접 지정한 음원(검색 생략): "${title}" → ${audioUrl ?? "없음"}`,

@@ -1,4 +1,4 @@
-// 재생목록 "더 넣기". 이어 불러올 위치(상태), 선택지, 메시지 수명. 여기서는 메뉴와 결과의 모양(데이터)을 내고, 화면은 ui/playlist-more-menu가 그 독자의 언어로 그린다.
+// 재생목록 "더 넣기". 이어 불러올 위치(상태), 선택지, 메시지 수명. 여기서는 메뉴와 결과의 형식(데이터)만 내고 화면은 ui/playlist-more-menu가 그린다.
 // 상태는 메뉴의 custom_id에만 둔다(메모리 없음). 재시작해도 메뉴가 그대로 동작한다. 만료는 누를 때 메시지 나이로 다시 본다.
 
 import * as links from "../rules/links.ts";
@@ -14,7 +14,7 @@ import type { Player } from "../player/player.ts";
 import type { Code } from "../rules/problems.ts";
 import { isSnowflake } from "../rules/snowflake.ts";
 
-// 메뉴가 열려 있는 시간(ui/delivery의 메뉴 수명). 마지막으로 누른 뒤 이만큼 지나면 닫힌 메뉴로 본다
+// 메뉴가 열려 있는 시간. 마지막으로 누른 뒤 이만큼 지나면 닫힌 메뉴로 본다
 const LIFETIME_MS = LIFETIME.menu;
 // 이어 불러올 때 앞으로 더 불러와 직전 마지막 곡(앵커)을 찾는 폭. 그 사이 목록이 이만큼 편집돼도 이어진다
 const LOOKBACK = 5;
@@ -108,7 +108,7 @@ function batchFor(query: string | null | undefined, batch: number) {
   return soundcloud === "set" || soundcloud === "short" ? Math.min(batch, SOUNDCLOUD_BATCH) : batch;
 }
 
-// 누른 사람, 메시지 나이 확인. 문제가 있으면 그 코드
+// 누른 사람과 메시지 나이를 확인한다. 문제가 있으면 그 코드
 function clickError(state: MoreState, { userId, lastTouched, now = Date.now() }: { userId: string; lastTouched: number; now?: number }): Extract<Code, "more-not-requester" | "more-expired"> | null {
   if (state.requesterId && state.requesterId !== userId) return "more-not-requester";
   if (now - lastTouched > LIFETIME_MS) return "more-expired";
@@ -127,7 +127,7 @@ function menuSpec(state: MoreState, { remaining, room, batch = PLAYLIST_ADD_DEFA
   return { menu: { customId: encodeState(SELECT_PREFIX, state), remaining, steps, cap, all: cap >= remaining, perClick: cap === perClick }, noRoom: false };
 }
 
-/** 처음 표시하는 메뉴: 출처의 종류, 전체 곡 수, 넣은 데까지와 메뉴(ui/playlist-more-menu의 offerView가 그린다) */
+/** 처음 표시하는 메뉴: 출처의 종류, 전체 곡 수, 넣은 데까지와 메뉴 */
 function offerSpec(more: More, room: number): OfferSpec {
   return { head: { collection: KINDS[more.kind].collection, total: more.total, offset: more.offset }, ...menuSpec(more, { remaining: more.remaining, room, batch: more.batch }) };
 }

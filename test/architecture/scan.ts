@@ -134,7 +134,7 @@ function scanSource(rel: string) {
 
     if (!inFn && configNames.size) {
       if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && configNames.has(n.expression.text)) captures.push(line(n));
-      // const { a } = config만. const { a } = config.x는 위의 속성 접근으로 이미 센다
+      // const { a } = config만 센다. const { a } = config.x는 위의 속성 접근으로 이미 센다
       if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) && n.initializer && ts.isIdentifier(n.initializer) && configNames.has(n.initializer.text)) captures.push(line(n));
     }
     ts.forEachChild(n, (c) => visit(c, inFn));
@@ -174,7 +174,7 @@ function scanTest(rel: string) {
     else if (ts.isObjectBindingPattern(name)) for (const el of name.elements) if (ts.isIdentifier(el.name)) add(el.name.text);
   };
 
-  // 이름부터 모은다(before() 안에서 받는 것까지). import로 받은 이름도
+  // 이름부터 모은다(before() 안에서 받는 것, import로 받은 이름까지)
   for (const st of sf.statements) {
     if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || !st.moduleSpecifier.text.startsWith(".")) continue;
     const clause = st.importClause;
@@ -219,7 +219,7 @@ function scanTest(rel: string) {
     const isFn = (e: ts.Node | undefined) => !!e && (ts.isArrowFunction(e) || ts.isFunctionExpression(e));
     const fixtureSlot = (left: ts.PropertyAccessExpression | ts.ElementAccessExpression) => ts.isIdentifier(left.expression) && fixtures.has(left.expression.text); // 헬퍼가 내준 이름의 필드에 바로 넣기
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && (ts.isPropertyAccessExpression(n.left) || ts.isElementAccessExpression(n.left)) && isFn(n.right) && project.has(rootName(n.left) ?? "") && !fixtureSlot(n.left)) swaps.push(line(n));
-    // prototype에 넣는 것은 무엇이든(변수에 담아 둔 함수로 교체하는 것까지)
+    // prototype에 넣는 것은 무엇이든 센다(변수에 담아 둔 함수로 교체하는 것까지)
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(n.left) && ts.isPropertyAccessExpression(n.left.expression) && n.left.expression.name.text === "prototype" && project.has(rootName(n.left) ?? "")) swaps.push(line(n));
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && swappers.has(n.expression.text) && n.arguments[0] && project.has(rootName(n.arguments[0]) ?? "") && !configs.has(rootName(n.arguments[0]) ?? "")) swaps.push(line(n));
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === "method" && /(^|\.)mock$/.test(n.expression.expression.getText(sf)) && project.has(rootName(n.arguments[0] ?? n) ?? "")) swaps.push(line(n));
@@ -249,7 +249,7 @@ function cycleEdges(graph: Map<string, Set<string>>) {
   const stack: string[] = [];
   const onStack = new Set<string>();
   const comp = new Map<string, string>();
-  // 매긴 번호. 들른 점만 묻는다
+  // 매긴 번호. 들른 점만 조회한다
   const at = (m: Map<string, number>, k: string) => {
     const n = m.get(k);
     if (n === undefined) throw new Error(`번호 없는 점: ${k}`);

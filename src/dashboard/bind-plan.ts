@@ -1,8 +1,5 @@
-// 대시보드를 열 주소와 기동 진단. 먼저 맞는 것으로 연다:
-// 1. DASHBOARD_HOST  2. 컨테이너 안이면 모든 주소  3. 공개 주소가 없거나 이 기기 주소면 127.0.0.1과 ::1
-// 4. 인증서 파일이 있으면 모든 주소(봇이 직접 TLS를 처리하므로 앞에 프록시가 없다고 본다)
-// 5. 공개 주소가 https면 127.0.0.1과 ::1(앞의 프록시가 같은 기기에 있다고 본다)  6. 그 밖(http, 이 기기 주소 아님)은 모든 주소.
-// 환경 판별은 추정이므로 기동 로그에 선택한 주소와 이유, 접속할 수 있는 주소를 늘 보인다
+// 대시보드를 열 주소와 기동 진단. 인증서 파일이 있으면 앞에 프록시가 없다고 보고 모든 주소를, 공개 주소가 https면 프록시가 같은 기기에 있다고 보고 127.0.0.1과 ::1을 연다.
+// 환경 판별은 추정이므로 기동 로그에 고른 주소와 이유, 접속할 수 있는 주소를 늘 보인다
 
 import fs from "node:fs";
 import os from "node:os";
@@ -34,7 +31,7 @@ function planBind({ envHost, url, container, certs }: { envHost: string | null; 
   return { hosts: ALL, all: true, reason: "plain-url" };
 }
 
-// 그 주소로 연 이유만. 판단이 틀렸을 때 고칠 곳은 docs/dashboard-network.md
+// 기동 로그에 적는, 그 주소를 고른 이유. 판단이 틀렸을 때 고치는 법은 docs/dashboard-network.md에 있다
 const REASONS: Record<BindReason, string | LogText> = {
   env: "DASHBOARD_HOST",
   container: L.dashboard.bindReasonContainer(),

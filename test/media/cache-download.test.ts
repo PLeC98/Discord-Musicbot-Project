@@ -1,7 +1,4 @@
-// src/media/cache-download.ts: TrackDownloader가 캐시에 곡을 다운로드하는 흐름의 지금 동작을 고정한다.
-//
-// 분기마다 "무엇으로 다운로드했나, 캐시 DB에 무엇을 적었나, 트랙에 무엇을 고쳤나"를 적어 둔다. 진짜 저장소를 임시 DB로 쓰고
-// yt-dlp, 직접 링크, 변환, SponsorBlock, 유튜브 매칭만 가짜로 넘긴다.
+// src/media/cache-download.ts: 캐시 다운로드의 분기마다 다운로드한 경로, 캐시 DB에 쓴 것, 트랙에서 고친 것을 고정한다. 저장소는 임시 DB, 외부 도구와 소스는 가짜
 
 import fs from "node:fs";
 import os from "node:os";
@@ -206,7 +203,7 @@ test("스포티파이: 동등물을 못 찾으면 다운로드 전에 실패한�
 
   const from = sink.buffer.length;
   await assert.rejects(downloader().downloadTrack(track), { code: "sp-no-youtube-match" });
-  // 다운로드 전 실패도 다운로드가 한 번 남긴다(호출부는 debug로 결과만)
+  // 다운로드 전 실패도 다운로더가 한 번 남긴다
   const failed = sink.buffer.slice(from).filter((e) => e.text.includes("캐시 다운로드 실패"));
   assert.deepEqual(
     failed.map((e) => e.level),

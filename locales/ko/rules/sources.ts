@@ -1,5 +1,5 @@
 // 자동재생 장르의 소스 종류(config/schema/genre-sources)의 이름과 입력란 글. 소스 편집기, 설정 검사 문장, 디스코드 안내가 같이 쓴다.
-// 종류마다 이름(label), 설명(hint), 입력란마다 이름, 설명, 빈 값 이름(emptyLabel). 선택지 이름은 options의 묶음에서 API 값으로 찾는다(없는 값은 API 값 그대로)
+// 종류마다 이름(label)과 설명(hint), 입력란마다 이름, 설명, 빈 값 이름(emptyLabel)을 둔다. 선택지 이름은 options의 그룹에서 API 값으로 찾는다(없는 값은 API 값 그대로)
 
 import type { SourceText } from "../../../src/rules/text/shape.ts";
 
@@ -88,9 +88,9 @@ const sources = {
   },
 } satisfies Record<string, SourceText>;
 
-/** 선택지 이름 묶음: API 값 → 보일 이름 */
+/** 선택지 이름 그룹: API 값 → 보일 이름 */
 const options = {
-  // 정렬 이름은 저쪽 코드 값이다
+  // 정렬 이름은 외부 API의 코드 값이다
   sort: { popular: "인기순", RatingScore: "평가 점수 높은 순", FavoritedTimes: "즐겨찾기 많은 순", PublishDate: "발표 최신순", AdditionDate: "등록 최신순", TagUsageCount: "태그 많은 순", SongType: "곡 종류순", Name: "이름순" },
   season: { Winter: "1분기", Spring: "2분기", Summer: "3분기", Fall: "4분기" },
   anisongSongTypes: { opening: "OP", ending: "ED", insert: "삽입곡" },

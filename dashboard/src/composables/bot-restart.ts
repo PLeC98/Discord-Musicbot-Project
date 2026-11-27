@@ -1,9 +1,6 @@
-// 봇 다시 시작. 대시보드에서 누르는 다시 시작은 모두 창(BotRestartDialog, 운영자 패널에 하나)에서 묻는다:
-// 봇 상태 탭의 버튼, 운영 설정값 저장 바의 "저장 후 다시 시작"(저장한 뒤에), 스냅샷 복원, 설정 불러오기, 초기화.
-// 봇이 자동으로 다시 시작하는 일(봇 전체 초기화)은 보내지 않고 기다리기만 한다(waitRestart).
-// asking: 묻는 중. starting: 다시 시작을 보내는 중(로그인한 지 오래됐으면 다시 로그인을 마칠 때까지 여기서 기다린다. 창은 닫혀 있다).
-// waiting: 봇이 받았고 내려갔다 다시 뜨기를 기다리는 중. 새 프로세스(pid)가 응답하면 화면을 새로고침한다.
-// bgutil 설치 후 다시 시작: 봇이 설치가 끝나면 다시 시작하도록 예약하고, 그동안은 창을 닫아 패널을 쓸 수 있게 둔 채 가볍게 확인한다(설치가 끝나 봇이 내려가면 waiting으로)
+// 봇 다시 시작. 대시보드에서 누르는 다시 시작은 모두 확인 창(BotRestartDialog)에서 묻는다.
+// asking: 묻는 중, starting: 보내는 중(다시 로그인을 기다릴 수 있다), waiting: 다시 뜨기를 기다리는 중(새 프로세스가 응답하면 새로고침한다).
+// bgutil 설치 후 다시 시작은 예약해 두고 창을 닫은 채 가볍게 확인하다가, 설치가 끝나 봇이 내려가면 waiting으로 간다
 
 import { ref } from "vue";
 import axios from "axios";
@@ -29,7 +26,7 @@ type RestartReason = "save" | "snapshot" | "bgutil" | null;
 const reason = ref<RestartReason>(null);
 /** 이유가 bgutil일 때 그 상태(설치 중이면 설치 후 다시 시작을, 아니면 없는 프로그램이나 실패를 보인다) */
 const bgutil = ref<BgutilCardStatus | null>(null);
-/** 창을 열 때의 재생 중, 일시정지한 서버 수(봇 상태 탭의 플레이어 개수)와 진행 중인 설치 작업(다시 시작하면 중단된다). 읽는 중이거나 읽지 못했으면 null */
+/** 창을 열 때의 재생 중, 일시정지한 서버 수와 진행 중인 설치 작업(다시 시작하면 중단된다). 읽는 중이거나 읽지 못했으면 null */
 type PlayerCounts = { playing: number; paused: number; installJob: Job | null };
 const counts = ref<PlayerCounts | null>(null);
 
@@ -65,7 +62,7 @@ function askRestart(why: RestartReason = null, status: BgutilCardStatus | null =
   );
 }
 
-// 다른 프로세스가 응답할 때까지 기다려 새로고침한다(새 봇이 새 화면을 줄 수 있다: 빌드를 바꾼 뒤 다시 시작했을 때). 못 오면 알리고 끝낸다
+// 다른 프로세스가 응답할 때까지 기다려 새로고침한다(빌드를 바꾼 뒤면 새 봇이 새 화면을 준다). 응답이 오지 않으면 알리고 끝낸다
 async function waitFor(before: number) {
   phase.value = "waiting";
   if (await cameBack(before)) {
@@ -110,7 +107,7 @@ async function followReserved(before: number) {
       try {
         if ((await pidNow()) === before) return;
       } catch {
-        // 내려가는 중
+        // 내려가는 중이다
       }
       return void (await waitFor(before));
     }

@@ -20,8 +20,8 @@ type Decision = { action: "seek"; toSec: number; prevSec: number } | { action: "
 // (따로 상태를 두지 않고 경계를 넘었는지만 본다).
 //
 // 구간 처리:
-//  - 인트로, 중간: 위치 이동(play(end*1000))으로 구간 끝으로.
-//  - 아웃트로, 끝(seg.end ≈ 곡 길이): 스킵과 같이 다음 곡으로(skip).
+//  - 인트로, 중간: 구간 끝으로 위치를 옮긴다(play(end*1000)).
+//  - 아웃트로, 끝(seg.end ≈ 곡 길이): 스킵처럼 다음 곡으로 넘긴다(skip).
 
 const TICK_MS = 500; // 확인 간격. 인트로가 이만큼까지 들릴 수 있다
 const END_EPSILON_SEC = 1.5; // seg.end가 곡 끝에서 이 이내면 아웃트로로 본다
@@ -110,7 +110,7 @@ class SponsorSkipper {
     this._prevSec = d.prevSec;
 
     if (d.action === "end") {
-      // 스킵과 트랙 종료 줄이 원인=sponsorblock을 달고 따라나온다. 세 줄이 한 사건이다.
+      // 이 뒤의 스킵, 곡 끝 줄이 원인 sponsorblock을 달고 따라 나온다. 세 줄이 한 사건이다.
       log.debug(L.sponsor.endSegmentReached({ title: logTitle(p.currentTrack?.title) }));
       p.skip("sponsorblock"); // 스킵 버튼과 같다(다음 곡, 반복을 따른다)
     } else if (d.action === "seek") {

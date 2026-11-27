@@ -1,6 +1,6 @@
 // src/discord/commands의 곡 추가 명령(/play, /playfirst, /search, /join, /autoplay, /dashboard): 지금 동작을 고정한다.
 //
-// 입력, 권한, 결과마다 무엇을 불렀는지 적어 둔다(곡 추가 코어는 usecases/add-tracks).
+// 입력, 권한, 결과마다 무엇을 불렀는지 적어 둔다.
 // /join과 플레이어가 없을 때의 /autoplay는 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 부른다.
 // 권한 판정, 서버 설정, 곡 추가 코어는 진짜, 화면 관리자와 트랙 조회만 가짜다.
 
@@ -100,7 +100,7 @@ function world({ botVoice = "v1", userVoice = "v1", roles = [], canJoin = true, 
     roles: { cache: { has: (r: string) => roles.includes(r) } },
     toString: () => `<@${USER}>`,
   };
-  // 패널 관리자가 받은 것. 곡 추가는 handled에 따로
+  // 패널 관리자가 받은 것. 곡 추가는 handled에 따로 모은다
   const seen: unknown[] = [];
   const handled: Array<{ handle: TrackData; who: Requester | null }> = [];
   const embeds = {
@@ -410,7 +410,7 @@ test("/search: 자동완성에서 선택한 곡(yt:<영상 id>)은 그 영상을
     [["https://www.youtube.com/watch?v=abcdefghijk", "search-autocomplete.resolveQuery"]],
   );
 
-  // 스포티파이 곡(sp:<곡 id>)은 그 곡 링크로. 곡 넣기가 유튜브 영상을 맞춘다
+  // 스포티파이 곡(sp:<곡 id>)은 그 곡 링크로 추가한다. 곡 추가가 유튜브 영상을 맞춘다
   resolved.length = 0;
   const spotify = interaction(world(), { options: { query: "sp:1SwZVVH9BnXtLRLi2cbFhw" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(spotify.it), spotify.bot, { search: async () => assert.fail("선택한 곡은 검색하지 않는다") });
@@ -442,13 +442,13 @@ test("/search: 권한, 결과 없음, 오류", async () => {
   assert.deepEqual(none.log.at(-1), ["editReply", post(noticeFrame(errors.notice("no-search-results")))], "검색 중 자리를 안내로 고친다");
   assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "x" → 결과 없음'));
 
-  // 유튜브가 연령 인증 안내만 주고 스포티파이도 없으면 결과 없음이 아니라 그렇다고
+  // 유튜브가 연령 인증 안내만 주고 스포티파이도 없으면 결과 없음이 아니라 그렇다고 알린다
   const gated = interaction(world(), { options: { query: "y" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(gated.it), gated.bot, { ...noSpotify, search: async () => ({ tracks: [], gated: true }) });
   assert.deepEqual(gated.log.at(-1), ["editReply", post(noticeFrame(errors.notice("search-age-gated")))]);
   assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "y" → 결과 없음(유튜브 연령 인증 안내)'));
 
-  // 스포티파이 곡이 있으면 그것만으로 결과 화면, 카드 푸터에 이유
+  // 스포티파이 곡이 있으면 그것만으로 결과 화면을 그리고 카드 푸터에 이유를 적는다
   const filled = interaction(world(), { options: { query: "z" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(filled.it), filled.bot, { search: async () => ({ tracks: [], gated: true }), searchSpotify: async () => spotifyTracks(10) });
   assert.equal(selectOf(lastSent(filled.log) as never)?.options?.length, 10);

@@ -1,5 +1,5 @@
-// 이미 확인된 곡의 색인. 곡 정보 판정이 후보를 이미 확인된 곡과 대조할 때 쓴다.
-// 자기 근거로 확인된 곡과 가수만 색인에 넣는다(대조로 확인한 항목은 넣지 않아, 판정 순서와 상관없이 같은 결과가 된다)
+// 이미 확인된 곡의 인덱스. 곡 정보 판정이 후보를 이미 확인된 곡과 대조할 때 쓴다.
+// 자기 근거로 확인된 곡과 가수만 인덱스에 넣는다(대조로 확인한 항목은 넣지 않아, 판정 순서와 상관없이 같은 결과가 된다)
 
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import type { JudgeContext } from "../rules/track-info.ts";
@@ -53,7 +53,7 @@ class KnownIndex {
   }
 
   /**
-   * 이 색인과 맞지 않게 된 항목: 확인된 곡과 키가 같거나 가수가 모두 확인된 후보(곡), 대조로 확인했는데 그 근거가 이 색인에 없는 것.
+   * 이 인덱스와 맞지 않게 된 항목: 확인된 곡과 키가 같거나 가수가 모두 확인된 후보(곡), 대조로 확인했는데 그 근거가 이 인덱스에 없는 것.
    * 다시 판정해도 결과가 같은 후보가 매번 다시 나오지 않게, seen에 남긴 지난 판단과 같으면 빼고 seen을 갱신한다
    */
   stale(rows: readonly KnownRow[], seen: Map<string, string>): string[] {
@@ -81,7 +81,7 @@ class KnownIndex {
     return out;
   }
 
-  // 항목 하나가 이 색인에서 어떤 상태인가: song(같은 곡이 확인됨), artist(가수가 모두 확인됨), lost(대조 확인의 근거가 없음), none(해당 없음), null(색인과 무관)
+  // 항목 하나가 이 인덱스에서 어떤 상태인가: song(같은 곡이 확인됨), artist(가수가 모두 확인됨), lost(대조 확인의 근거가 없음), none(해당 없음), null(인덱스와 무관)
   #markOf(r: KnownRow): string | null {
     const byMatch = r.evidence === "confirmed" && BY_MATCH.has(r.source ?? "");
     const candidate = r.evidence === "candidate" && r.kind === "song";

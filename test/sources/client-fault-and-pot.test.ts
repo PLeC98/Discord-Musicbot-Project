@@ -1,9 +1,5 @@
-// src/sources/youtube: 쿠키가 붙으면 쓸 수 있는 클라이언트 집합이 바뀐다. 그 경계에서 생기는 두 가지를 고정한다.
-//
-//  1. yt-dlp가 건너뛴 클라이언트를 실패로 세면 안 된다. 돌아 본 적이 없기 때문이다.
-//     연령 제한 영상 몇 편이면 주력 경로가 세션 내내 제외되어 평상시 재생까지 죽는다.
-//  2. POToken을 요구한 클라이언트 이름은 경고 본문에 적혀 온다. 우리가 지정한 값이 아니다.
-//     연령 제한 영상에서는 우리가 선택하지 않은 web_creator가 yt-dlp 판단으로 끼어든다.
+// src/sources/youtube: 쿠키가 붙어 클라이언트 집합이 바뀌는 경계. yt-dlp가 건너뛴 클라이언트는 실패로 세지 않는다(세면 연령 제한 몇 편에 주력 경로가 빠진다).
+// POToken을 요구한 클라이언트는 지정한 값이 아니라 경고 본문에서 읽는다(연령 제한 영상에는 yt-dlp가 web_creator를 끼워 넣는다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -5,8 +5,7 @@
   검색창에는 이름으로 찾아도 되고 이모지를 붙여넣어도 된다. 붙여넣은 것이 목록에 없더라도
   이모지 한 글자이기만 하면 선택할 수 있게 맨 앞에 내놓는다.
 
-  분류와 순서는 디스코드 선택기 그대로다. 목록(1900여 개)은 처음 열 때 따로 불러온다.
-  대시보드를 열 때마다 들고 다닐 것이 아니다.
+  분류와 순서는 디스코드 선택기 그대로다. 목록(1900여 개)은 대시보드를 열 때마다 들고 다니지 않게 처음 열 때 따로 불러온다.
 
   app-emoji: 봇의 앱 이모지 분류를 맨 앞에(디스코드가 앱 이모지를 그리는 칸: 음성 상태 문구, 공지, 장르). 고르면 토큰(<:이름:id>)을 넘긴다.
   봇 상태 문구처럼 앱 이모지가 글자로 남는 칸은 켜지 않는다.
@@ -18,7 +17,6 @@
     <Teleport to="body">
       <div v-if="open" class="fixed inset-0 z-190" @mousedown="open = false"></div>
 
-      <!-- M3E 메뉴 면(선택 목록과 같다): 바탕 surface-container-low, 그림자 2단, 모서리 16px. 위에 검색창(둘레 4px, 아래 구분선), 셀은 아이콘 버튼 S(40px, 이모지 24px) 8열 -->
       <Transition name="menu">
         <div v-if="open" :class="panel" :style="popoverStyle">
           <div class="shrink-0 p-1 border-b border-outline-variant/50">
@@ -43,7 +41,7 @@
             <!-- content-visibility로 화면 밖 분류를 건너뛰지 않는다: 짐작한 높이와 실제 높이의 차이가 소수점으로 남아 붙어 있는 분류 헤더 위에 틈이 비친다.
                칸은 이모지 글꼴 글자 하나라(요청이 없다) 다 그려도 부담이 작다 -->
             <section v-for="group in shown" v-else :key="group.id">
-              <!-- 분류 헤더: 목록의 그룹 이름 모양에 접기 꺾쇠, 개수. 목록 영역과 같은 바탕이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
+              <!-- 분류 헤더. 목록 영역과 같은 바탕이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
               <button type="button" :class="header" :aria-expanded="!collapsed[group.id]" @click="toggleGroup(group.id)">
                 <Icon name="expand_more" :size="18" class="transition-transform spring-fast" :class="collapsed[group.id] && '-rotate-90'" />
                 <span class="truncate">{{ groupName(group.id) }}</span>
@@ -88,7 +86,7 @@ const props = withDefaults(
   defineProps<{
     /** 값을 비울 수 있는 곳(장르 아이콘)에서만 "비우기"를 보여준다 */
     clearable?: boolean;
-    /** 앱 이모지 분류를 맨 앞에(파일 첫머리 주석) */
+    /** 앱 이모지 분류를 맨 앞에 둔다(파일 첫머리 주석) */
     appEmoji?: boolean;
   }>(),
   { clearable: false, appEmoji: false },
@@ -109,7 +107,7 @@ const loadError = ref("");
 // 그냥 다 펼친 채로 동작해야 하므로 실패는 삼킨다.
 const STORE_KEY = "emojiPicker.collapsed";
 
-// 분류 이름(화면 언어). 앱 이모지 분류는 따로
+// 분류 이름(화면 언어). 앱 이모지 분류는 따로 둔다
 const groupName = (id: EmojiGroup["id"]) => (id === "app" ? T.appEmojiGroup : T.emojiGroups[id]);
 
 function toggleGroup(id: string) {
@@ -182,7 +180,7 @@ function clear() {
   open.value = false;
 }
 
-// 팝오버를 표시할 위치. 여는 버튼 아래가 화면을 넘치면 위로 올린다. 폭은 셀 8개(40px) + 둘레 4px, 4px, 높이는 검색창(48px + 선) + 목록(18.75rem) + 비우기(40px + 선)
+// 팝오버 위치. 여는 버튼 아래가 화면을 넘으면 위로 올린다. 폭은 셀 8개(40px)와 둘레 4px
 const WIDTH_REM = 20.5;
 function place() {
   const rect = root.value?.getBoundingClientRect();

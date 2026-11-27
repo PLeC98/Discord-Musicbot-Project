@@ -6,8 +6,8 @@ import { LIMITS, levelOf, type Level } from "./status-levels.ts";
 const linkLevel = (ms: number): Level => levelOf(ms, ...LIMITS.ping);
 
 /**
- * 명령부터 응답이 만들어질 때까지, REST 왕복(응답 시간의 일부라 같은 기준). 상호작용은 3초 안에 답해야 하므로 그 전에 주의, 위험.
- * REST는 디스코드 API 서버까지 거리에 따른 지연과 응답 메시지를 만드는 시간이 더해져 한국에서는 300 ~ 450ms가 보통이다
+ * 명령부터 응답이 만들어질 때까지의 시간, REST 왕복 시간(응답 시간의 일부라 같은 기준). 상호작용은 3초 안에 응답해야 하므로 그 전에 주의, 위험으로 본다.
+ * REST는 디스코드 API 서버까지의 거리 지연과 응답을 만드는 시간이 더해져 수백 ms가 보통이다
  */
 const RESPONSE_LIMITS = [1000, 2000] as const;
 const responseLevel = (ms: number): Level => levelOf(ms, ...RESPONSE_LIMITS);

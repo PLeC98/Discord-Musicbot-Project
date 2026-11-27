@@ -1,6 +1,6 @@
 // src/usecases/add-tracks.ts: 곡 추가 경로의 단일 코어.
 //
-// 슬래시 명령, 전용 채널, 검색 선택, 대시보드가 같은 곡 추가 코어를 지난다(둘로 나뉘면 같은 버그를 두 번 고치고 요청자 모양도 갈린다).
+// 슬래시 명령, 전용 채널, 검색 선택, 대시보드가 같은 곡 추가 코어를 지난다(나뉘면 같은 버그를 두 번 고치고 요청자 형식도 달라진다).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ const store = openTempStore("play-request-");
 after(() => store.close());
 setGuild("g1", { playlistAddMax: 50 });
 
-// 테스트마다 정하는 조회, 모음 답
+// 테스트마다 정하는 조회, 모음 결과
 let mockResolve: (query: string) => LookupResult = () => assert.fail("테스트가 조회 답을 정하지 않았다");
 let mockCollection: (range: Range) => Collection = () => assert.fail("테스트가 모음 답을 정하지 않았다");
 const resolverCalls: Array<{ query: string; context?: string | null; range?: Range }> = [];
@@ -294,7 +294,7 @@ test("직접 지정한 음원이 있는 곡은 그 음원으로 담고, 원래 �
   pinnedSources.unpin("https://x/곧 시작하는 원곡", "https://soundcloud.com/pinned/upcoming");
 });
 
-// 시작 전 방송(예정된 방송, 최초 공개)도 넣는다. 시작에 맞춰 틀려는 사람이 있다. 틀 차례에 아직이면 그때 알리고 넘긴다(player)
+// 시작 전 방송(예정된 방송, 최초 공개)도 추가한다. 시작에 맞춰 틀려는 사람이 있다
 test("시작 전 방송도 넣는다", async () => {
   mockResolve = () => ({ success: true, isPlaylist: false, tracks: [track("곧 시작", { isLive: true, liveStatus: "is_upcoming" })] });
   const bot = makeBot();
@@ -308,7 +308,6 @@ test("시작 전 방송도 넣는다", async () => {
   );
 });
 
-// 재생목록에 시작 전 방송이 섞여 있어도 빼지 않는다
 test("재생목록의 시작 전 방송도 함께 넣는다", async () => {
   mockResolve = () => ({
     success: true,
@@ -539,7 +538,7 @@ test("로그: 이미 찾은 곡(더 넣기)은 검색어 없이 선택한 곡과
   assert.deepEqual(lines, ['info 곡 요청: 더 넣기 | carl → "곡B" (https://x/곡B)']);
 });
 
-// 로그는 운영자가 오류의 원인을 찾는 곳이다. 사용자에게 보인 문장이 아니라 오류 코드와, 오류를 반환한 것이면 그 오류의 종류를 싣는다
+// 로그는 운영자가 원인을 찾는 곳이라 사용자에게 보인 문장 대신 오류 코드를 싣는다
 test("로그: 못 넣은 원인은 코드로. 곡 찾기가 오류를 반환했으면 오류 종류를 붙인다", async () => {
   const refused = async (answer: LookupResult | (() => LookupResult)) => {
     mockResolve = typeof answer === "function" ? answer : () => answer;
@@ -630,7 +629,7 @@ async function requestWith({ queued = 0, playing = false, single = false, resolv
   if (playing) player.currentTrack = track("now");
   const before = resolverCalls.length;
   const result = await requestPlayback(bot, args);
-  // 곡을 찾지 않았으면 limit이 없다(앞 테스트의 조회를 읽지 않게)
+  // 이번 요청이 곡을 찾지 않았으면 limit은 undefined다(앞 테스트가 남긴 조회를 읽지 않는다)
   return { result, limit: resolverCalls.length > before ? resolverCalls.at(-1)?.range?.limit : undefined, trackData: bot.embedCalls[0]?.trackData };
 }
 
@@ -657,7 +656,7 @@ test("대기열이 가득 차 있으면 곡을 찾기 전에 queue-full로 거�
       .map((e) => `${e.level} ${e.text}`);
     assert.equal(lines.length, 1, lines.join("\n"));
     assert.match(lines[0], /^info 곡 요청: .* \| carl \| "목록" → 대기열 추가 불가: queue-full$/);
-    // 곡 찾기가 실패할 답이어도 가득 찬 것을 먼저 알린다(넣을 수 없는 상태다)
+    // 곡 찾기가 실패할 조회여도 가득 찬 것을 먼저 알린다
     const failing = await requestWith({ playing: true, queued: 31, resolve: () => ({ success: false, code: "no-song-result" }) });
     assert.equal((failing.result as { code?: string }).code, "queue-full");
   }));

@@ -1,5 +1,5 @@
 <template>
-  <!-- 앨범아트 크게 보기. 바깥을 누르거나 Esc로 닫는다. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
+  <!-- 앨범아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
   <Teleport to="body">
     <DialogTransition>
       <div v-if="open && track?.thumbnail" class="fixed inset-0 z-300 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 cursor-zoom-out" role="dialog" aria-modal="true" :aria-label="T.albumArt(songTitle(track.title))" @click="open = false">
@@ -25,7 +25,7 @@ import { text } from "../text/index.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
 const T = text.player;
 
-/** content: 레터박스 띠를 뺀 내용의 비율(theme/art의 useArtContent). 큰 이미지도 같은 프레임이라 같은 비율로 뺀다 */
+/** content: 레터박스 띠를 뺀 내용의 비율. 큰 이미지도 같은 프레임이라 같은 비율로 뺀다 */
 const props = defineProps<{ track: { thumbnail?: string | null; title: string | null; artist?: string | null } | null | undefined; content: Content }>();
 const open = defineModel<boolean>("open", { required: true });
 
@@ -38,7 +38,7 @@ useCloseLayer(
 const large = computed(() => bigArt(props.track?.thumbnail, "large") ?? "");
 
 // 이미지 크기를 받은 뒤 원래 비율로 표시한다(네 방향 검은 띠는 뺀다: 프레임을 내용의 비율로 두고 가운데를 채운다).
-// 화면에 맞춰 키우되(폭 90%, 높이 65% 안) 이미지가 가진 픽셀(띠를 뺀 내용)의 1.5배까지만: 큰 이미지는 크게, 작은 이미지는 뭉개지지 않을 만큼
+// 화면(폭 90%, 높이 65%)에 맞춰 키우되 띠를 뺀 내용 픽셀의 1.5배까지만 키운다(작은 이미지가 뭉개지지 않게)
 const UPSCALE_MAX = 1.5;
 const size = ref<{ w: number; h: number } | null>(null);
 watch(large, () => (size.value = null));

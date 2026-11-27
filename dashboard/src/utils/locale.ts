@@ -17,7 +17,7 @@ const formatNumber = (n: number) => n.toLocaleString(locale.value);
 /** 시각. 기본은 24시간제 시:분, seconds면 초까지 */
 const formatClock = (at: number | Date, { seconds = false }: { seconds?: boolean } = {}) => new Date(at).toLocaleTimeString(locale.value, { hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}), hour12: false });
 
-/** 시각을 그 언어의 보통 형식으로(오전, 오후 등) */
+/** 시각을 그 언어의 보통 형식(오전, 오후 등)으로 적는다 */
 const formatTime = (at: number | Date, options: Intl.DateTimeFormatOptions) => new Date(at).toLocaleTimeString(locale.value, options);
 
 const formatDate = (at: number | Date, options: Intl.DateTimeFormatOptions) => new Date(at).toLocaleDateString(locale.value, options);

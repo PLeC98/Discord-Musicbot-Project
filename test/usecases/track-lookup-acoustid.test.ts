@@ -1,4 +1,4 @@
-// src/usecases/track-lookup.ts의 AcoustID 칸: 지문을 만들어 묻고, 키 거절, 캐시 파일 없음, 끔을 다룬다. 네트워크와 ffmpeg는 가짜, 이름은 지어낸 것
+// src/usecases/track-lookup.ts의 AcoustID 조회: 지문을 만들어 조회하고, 키 거절, 캐시 파일 없음, 끔을 다룬다. 네트워크와 ffmpeg는 가짜, 이름은 지어낸 것
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -71,7 +71,7 @@ const madeFor = (key: string) => runs.filter((args) => args.includes(audioCache.
 const AT = 3_600_000;
 // 파일 태그로 가수와 곡 제목이 확인된 직접 링크(ISRC 없음)
 const song = (key: string) => listening.putAudioMeta({ key, platform: "direct", title: `${key}.mp3`, uploader: null, uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "file", seenAt: AT }, { v: 1, title: "꽃잎", artist: "가수 A", album: null, year: null, genre: null, isrc: null }, "file-tags", AT);
-// 내려받기를 마친 캐시 파일
+// 다운로드를 마친 캐시 파일
 function cache(key: string) {
   const file = audioCache.getFilePath(key);
   fs.mkdirSync(path.dirname(file), { recursive: true });

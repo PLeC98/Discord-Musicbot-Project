@@ -1,5 +1,5 @@
 // src/store/track-edits.ts, src/usecases/track-info.ts: 사람의 수정은 판정보다 앞서고, 규칙 버전이 올라 다시 판정해도, 다시 재생돼 다시 판정해도 남으며,
-// 되돌리면 이전 상태로 돌아간다. 이름 짝 끊기와 잇기는 봇의 색인과 통계가 읽는 이름 짝에 함께 반영된다
+// 되돌리면 이전 상태로 돌아간다. 이름 짝 끊기와 잇기는 봇의 인덱스와 통계가 읽는 이름 짝에 함께 반영된다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -80,7 +80,7 @@ test("항목 고치기: 고친 칸이 판정보다 앞서고, 다시 판정해�
   await rejudgeAll();
   assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "규칙 버전이 올라도 남는다");
 
-  // 나중에 고친 칸이 앞서 고친 칸을 덮어쓴다
+  // 나중에 고친 필드가 앞서 고친 필드를 덮어쓴다
   const second = edits.addEdit({ op: "set", target: "yt:own", fields: { artists: ["가수갑", "가수병"] } }, "운영자", AT);
   await edited(["yt:own"]);
   assert.deepEqual(state("yt:own"), ["confirmed", "edit", ["가수갑", "가수병"], "숲"]);

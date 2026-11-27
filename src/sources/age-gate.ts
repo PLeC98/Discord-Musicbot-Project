@@ -1,4 +1,4 @@
-// 연령 제한 콘텐츠를 틀어도 되는가. 연령 제한으로 알게 된 곳(yt-dlp의 연령 제한 오류, 적어 둔 영상)과 캐시로 틀 때가 부른다.
+// 연령 제한 콘텐츠를 틀어도 되는가.
 //   운영자가 꺼 두었으면(config/age-content) age-content-off
 //   서버가 연령 제한 채널에서만(store/guild-settings의 agePlace, 기본)인데 봇이 든 음성 채널이 연령 제한 채널이 아니면 age-channel-only
 // 어느 서버의 작업인지는 문맥(infra/guild-context)으로 안다. 문맥 밖(대시보드 재생 테스트, 스크립트)은 운영자 판단만 본다.

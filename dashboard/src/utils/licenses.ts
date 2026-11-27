@@ -1,11 +1,11 @@
 import { text } from "../text/index.ts";
 const T = text.licenses.items;
-// 라이선스 대화상자(LicenseDialog)의 목록: 화면이 내보내는 글꼴, 그림, 라이브러리, 봇이 함께 배포하는 데이터(data/, 고지는 data/NOTICE). 라이선스는 각 패키지의 package.json에 적힌 것.
+// 라이선스 대화상자(LicenseDialog)의 목록: 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/, 고지는 data/NOTICE). 라이선스는 각 패키지의 package.json에 적힌 것.
 // 빌드할 때만 쓰는 도구(Vite, TypeScript 등)는 화면에 실리지 않아 넣지 않는다. 의존성을 추가하거나 빼면 여기도 고친다
 
 export type LicenseItem = { name: string; license: string; url: string; note?: string };
 
-/** 글꼴, 그림(설명은 그릴 때 문구표에서) */
+/** 글꼴, 이미지(설명은 그릴 때 문구표에서) */
 export const fontsAndArt = (): LicenseItem[] => [
   { name: "Google Sans Flex", license: "SIL OFL 1.1", url: "https://fonts.google.com/specimen/Google+Sans+Flex" },
   { name: "Pretendard", license: "SIL OFL 1.1", url: "https://github.com/orioncactus/pretendard" },

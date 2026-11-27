@@ -1,5 +1,5 @@
 // 자식 프로세스마다의 메모리(MB). Linux는 /proc의 VmRSS(프로그램을 실행하지 않는다), Windows는 작업 집합(tasklist), 그 밖은 RSS(ps).
-// 봇 상태 탭은 15초마다 모아 둔 값을 준다. 못 읽으면 처음 한 번 warn으로 알리고, 다시 읽히면 info 한 줄
+// 못 읽으면 처음 한 번 warn으로 알리고, 다시 읽히면 info로 한 줄 남긴다
 
 import { execFile, type ExecFileException } from "node:child_process";
 import fs from "node:fs";
@@ -13,7 +13,7 @@ const log = logger.child({ category: "proc" });
 
 const IS_WIN = process.platform === "win32";
 const IS_LINUX = process.platform === "linux";
-// 부하가 큰 시스템에서는 tasklist가 몇 초씩 걸린다. 구간마다 하나만 돌므로 넉넉히
+// 부하가 큰 시스템에서는 tasklist가 몇 초씩 걸린다. 구간마다 하나만 돌므로 넉넉히 둔다
 const TIMEOUT_MS = 30_000;
 
 const failures = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.proc.childMemoryRead());

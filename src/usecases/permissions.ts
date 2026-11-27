@@ -6,21 +6,19 @@ import type { QueuedTrack } from "../player/track.ts";
 import { ownTrackDenied } from "../rules/controls.ts";
 import { operators } from "./app-owners.ts";
 
-/** 권한 판정이 막은 이유 */
 type PermissionDenied = Extract<Code, "must-be-in-voice" | "must-be-in-same-voice" | "must-dj" | VoiceEntryDenied>;
-/** 봇이 음성 채널에 들어갈 수 없는 이유 */
 type VoiceEntryDenied = Extract<Code, "permission-voice" | "bot-timed-out" | "voice-full">;
 
 /**
  * 서버 관리자(상위 계층)인가: 서버 관리 권한. 설정 화면 버튼, 대시보드 서버 설정, 재생 조작의 면제(늘 DJ, 동일 음성 채널 규칙 면제)가 이 판정을 본다.
- * 설정 명령은 같은 권한을 디스코드 기본 권한(default_member_permissions)으로 걸고, 서버 관리자가 연동 탭에서 다른 역할에 열어 줄 수 있으므로 명령 실행 진입점(events/interaction-create)에서 다시 확인한다.
- * 서버 소유자와 Administrator는 discord.js 권한 검사가 통과시킨다. 봇 운영자(아래 isBotOwner)와는 다르다.
+ * 설정 명령은 서버 관리자가 연동 탭에서 다른 역할에 열어 줄 수 있어 명령 실행 진입점에서 다시 확인한다.
+ * 서버 소유자와 Administrator도 통과한다. 봇 운영자(isBotOwner)와는 다르다.
  */
 function isServerManager(member: GuildMember) {
   return member.permissions.has(PermissionFlagsBits.ManageGuild);
 }
 
-/** 봇 운영자인지 확인한다. 디스코드 권한으로는 나타낼 수 없다. 운영자는 앱 소유자로 정하고 OWNER_ID 가 있으면 그것이 대신한다(usecases/app-owners) */
+/** 봇 운영자인지 확인한다. 디스코드 권한으로는 나타낼 수 없다. 운영자는 앱 소유자로 정하고 OWNER_ID가 있으면 그것이 대신한다 */
 function isBotOwner(userId: string) {
   return operators().includes(userId);
 }
@@ -96,7 +94,7 @@ function lacksVoicePermission(me: GuildMember | null | undefined, channel: Voice
 
 /**
  * 봇이 그 음성 채널에 들어갈 수 없는 이유. 들어갈 수 있으면 null. discord.js의 joinable과 같은 조건을 원인별로 구분한다.
- * 디스코드는 들어갈 수 없는 채널의 참가 요청에 응답하지 않아 연결 제한 시간을 다 기다리게 되므로 먼저 거른다
+ * 디스코드는 들어갈 수 없는 채널의 참가 요청에 응답하지 않아 연결 제한 시간을 다 기다리게 되므로 먼저 막는다
  */
 function voiceEntryRefusal(me: GuildMember | null | undefined, channel: VoiceBasedChannel): VoiceEntryDenied | null {
   if (!me || lacksVoicePermission(me, channel)) return "permission-voice";

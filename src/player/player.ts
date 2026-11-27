@@ -6,12 +6,12 @@ import { gainOf } from "../rules/volume-gain.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import { encodePool } from "../media/encode-pool.ts";
 const log = logger.child({ category: "player" });
-// 워치독, 상태 전이는 재생 로그와 섞이면 묻힌다. 대시보드에서도 별도 필터가 생긴다
+// 워치독, 상태 전이는 재생 로그와 섞이면 묻혀 분류를 따로 둔다
 const wlog = logger.child({ category: "watchdog" });
 import * as youtubeSource from "../sources/youtube/index.ts";
 import * as genreConfig from "../config/genres.ts";
 import { GENRE_DEFAULTS } from "../config/schema/genres.ts";
-// 사용자, 대시보드가 일으킨 조작. 워치독 분석에서 "사람이 넘긴 것"과 "봇이 자른 것"을 구분해야 한다
+// 사용자, 대시보드가 일으킨 조작. 사람이 넘긴 것과 봇이 자른 것을 로그에서 구분한다
 const clog = logger.child({ category: "control" });
 // 곡을 못 틀었을 때의 오류. 오류 안내와 같은 분류에 남긴다
 const elog = logger.child({ category: "error" });
@@ -87,8 +87,8 @@ import { L } from "../infra/log/text.ts";
 // 사용자가 조정해서 나아질 여지가 없다.
 const SWITCH_LEAD_MS = 2000; // 전환 지점을 현재보다 얼마나 앞에 잡는가(캐시 디코더가 뜨는 시간보다 넉넉히)
 const LIVE_REOPEN_DELAY_MS = 1000; // 라이브 다시 열기 간격의 단위. 예산을 쓴 횟수에 비례해 늘린다
-const FAILED_TRACKS_LIMIT = 3; // 곡이 연달아 이만큼 실패하면 넘기기를 그만두고 그 곡에서 일시정지해 둔다(원인을 모르는 실패, 자동재생이 고른 곡)
-const SKIP_NOTICES_IN_ROW = 3; // 곡 탓으로 연달아 넘길 때 하나씩 알리는 수. 넘으면 모았다가 한 번에
+const FAILED_TRACKS_LIMIT = 3; // 연달아 실패한 곡 수의 한도. 원인을 모르는 실패면 그 곡에서 일시정지해 두고, 자동재생이 고른 곡이면 자동재생을 끈다
+const SKIP_NOTICES_IN_ROW = 3; // 곡 탓으로 연달아 넘길 때 하나씩 알리는 곡 수. 넘으면 모았다가 한 번에 알린다
 const LENGTH_MISMATCH_LOG_MS = 2000; // 저절로 끝난 위치가 길이와 이만큼 넘게 다르면 남긴다
 // 재생 중 패킷 공급이 끊겨도 이만큼(20ms 프레임 500개 = 10초) 버틴다. 라이브러리 기본은 5(0.1초).
 // 입력 층(청크 스트림 이어받기, HLS 재접속, 직접 링크 본문 무응답)이 이보다 먼저 결론 내게 둔다.
@@ -97,7 +97,7 @@ const MAX_MISSED_FRAMES = 500;
 const DIRECT_BODY_IDLE_MS = 6000; // 직접 링크를 틀 때 본문 무응답 한도
 // 무음을 내보내는 멈춤(무음 프레임 5개 = 100ms)이 이만큼 지나도 Idle에 닿지 못하면(그새 일시정지 등) 바로 멈춘다
 const SILENT_STOP_CAP_MS = 500;
-// 일시정지가 이만큼 이어지면 스트림을 휴면시킨다(프로세스 해제). 짧으면 사람의 ▶ 가 자주 늦고, 이득은 오래 멈춘 상주 자리에서 쌓인다
+// 일시정지가 이만큼 이어지면 스트림을 휴면시킨다(프로세스 해제). 짧으면 다시 재생할 때 자주 늦는다
 const REST_AFTER_MS = 10 * 60_000;
 
 /** play()의 결과. 못 틀었으면 원인(code), 예외를 던졌으면 그 오류 */
@@ -108,7 +108,7 @@ type ParkReason = { kind: "environment"; error: unknown } | { kind: "failures"; 
 // 끊긴 라이브를 다시 열었는데 라이브가 아니다(방송이 끝나 다시보기가 됐다)
 const endedLive = (liveReopen: boolean, transport: { live: boolean }) => liveReopen && !transport.live;
 
-// 기다리는 사이에 플레이어가 버려졌거나 다른 재생이 시작했다(위치 이동 중의 음성 복구, 연달아 넘기기). 다른 재생이면 곡과 소리, 단계는 그쪽 것이다. 둘 다 아니면 null
+// 기다리는 사이에 플레이어가 버려졌거나 다른 재생이 시작했으면 그 결과, 둘 다 아니면 null. 다른 재생이면 곡과 소리, 단계는 그쪽 것이다
 function overtaken(player: Pick<Player, "lifecycle" | "_playGen">, gen: number): PlayResult | null {
   if (player.lifecycle.disposed) return { ok: false, code: "disposed" };
   return gen === player._playGen ? null : { ok: false, code: "superseded" };
@@ -191,8 +191,7 @@ const refreshPanel = (player: Player, content: LogText) => playerEvents.refresh(
 /** 다운로드가 고칠 수 있는 곡 정보 */
 const infoOf = (track: QueuedTrack) => ({ title: track.title, artist: track.artist, album: track.album, duration: track.duration });
 
-// 바깥 경계: 음성 라이브러리, ffmpeg, 청크 스트림, HTTP, 직접 링크, 스트림 주소. 기본은 진짜다.
-// 음성 연결, 세션 저장, 대기열 미리 다운로드, 캐시 다운로더를 만드는 함수와 동등물, SponsorBlock 조회도 여기 둔다.
+// 바깥 경계(음성 라이브러리, ffmpeg, 네트워크, 협력 모듈 생성). 기본은 진짜다.
 // 테스트는 생성자에 가짜를 넘기거나, 플레이어를 직접 만들지 않는 경로(명령, 곡 추가)에서는 useBoundary로 기본을 바꾼다
 const REAL = {
   createAudioPlayer,
@@ -252,9 +251,8 @@ function everyoneSees(guild: Guild, channelId: string) {
   return Boolean(everyone && channel?.permissionsFor(everyone)?.has(PermissionFlagsBits.ViewChannel));
 }
 
-// 여는 중이고 그 재생의 소리를 아직 오디오 플레이어에 넘기지 않았다. 이때 온 끝 요청은 적어 두었다가 연 뒤에 건다(같은 재생에서는 먼저 온 것이 이긴다).
-// play()가 끝 원인을 지우고, 이때 멎은 옛 소리의 Idle은 끝으로 보지 않는다(onAudioIdle). 넘긴 뒤(세션 저장을 기다리는 사이)는 보통처럼 멈춘다.
-// 소리가 없으면 멈출 것이 없어 true. 옛 소리가 붙어 있으면(위치 이동, 음성 복구의 재개) false, 부른 쪽이 그 소리를 바로 멈춘다
+// 여는 중이고 소리를 아직 오디오 플레이어에 넘기지 않았으면 끝 요청을 적어 두었다가 연 뒤에 건다(같은 재생에서는 먼저 온 것이 이긴다).
+// 멈출 소리가 없으면 true. 옛 소리가 붙어 있으면(위치 이동, 음성 복구의 재개) false, 부른 쪽이 그 소리를 바로 멈추고 그 Idle은 끝으로 보지 않는다
 function deferWhileStarting(player: Pick<Player, "lifecycle" | "audioPlayer" | "_playGen" | "_handedGen" | "_endWhileStarting" | "currentTrack">, reason: string) {
   if (!player.lifecycle.starting || player._handedGen === player._playGen) return false;
   if (player._endWhileStarting?.gen !== player._playGen) player._endWhileStarting = { reason, gen: player._playGen, track: player.currentTrack };
@@ -268,15 +266,14 @@ function settleAudio(guildId: string, pb: CurrentPlayback, source: Parameters<ty
   if (pb.cacheFile && pb.audioKey) audioCache.protect(guildId, pb.audioKey);
 }
 
-// 끝 처리가 다음 곡을 고를 때 쓰는 끝 원인. 다시 여는 동안 받은 이전 곡, 넘기기가 있으면 그것이다(이전 곡이면 대기열을 이미 되감아 다 튼 곡으로 기록하지 않는다)
+// 끝 처리가 다음 곡을 고를 때 쓰는 끝 원인. 다시 여는 동안 받은 이전 곡, 넘기기가 있으면 그것이다
 const reasonAfter = (player: Partial<Pick<Player, "_endInstead">>, reason: string) => player._endInstead ?? reason;
 /**
- * 플레이어가 왜 끝났나(dispose). 끝난 패널의 끊김 안내(cause), 끝 알림(disposed)을 듣는 쪽이 가른다.
- * 사람이 끝냄: stop, leave. 기다리다 나감: queue-drained, alone-timeout. 디스코드 쪽: kicked, stage-ended, stage-disconnect, channel-gone, voice-lost, guild-gone, operator-leave, dashboard-leave.
- * 세션을 남기고 버림: connect-failed, restore-failed, adopt-failed, replaced(새 플레이어가 곧 선다). 오류: fault(되풀이되어 멈춤), fault-cleared(곡 없이 정리), fault-restart(곧 복원한다)
+ * 플레이어가 끝난 이유(dispose). 끝난 패널의 끊김 안내(cause), 끝 알림(disposed)을 듣는 쪽이 구분한다.
+ * connect-failed, restore-failed, adopt-failed, replaced(새 플레이어가 곧 선다)는 세션을 남긴다. fault: 오류가 되풀이되어 멈춤, fault-cleared: 곡 없이 정리, fault-restart: 곧 복원한다
  */
 type PlayerEnd = "stop" | "leave" | "queue-drained" | "alone-timeout" | "kicked" | "stage-ended" | "stage-disconnect" | "channel-gone" | "voice-lost" | "guild-gone" | "operator-leave" | "dashboard-leave" | "connect-failed" | "restore-failed" | "adopt-failed" | "replaced" | "fault" | "fault-cleared" | "fault-restart";
-/** 갭리스 전환에서 스플라이서에게 묻고 부르는 필드 */
+/** 갭리스 전환 때 스플라이서에서 읽고 호출하는 필드 */
 type Switchable = Pick<AudioSplicer, "destroyed" | "switchPending" | "emittedMs" | "slips" | "planSwitch"> & { once(event: "switched", listener: (ms: number) => void): unknown };
 let defaultBoundary: Boundary = REAL;
 
@@ -313,28 +310,28 @@ class Player {
   failedTracks: number;
   /** 연달아 실패한 곡(로그용). 실패 수와 같이 비운다 */
   failedLabels: string[] = [];
-  /** 자동재생이 고른 곡이 연달아 실패한 수(갈래와 상관없이). 소리를 낸 곡이 끝나면 0 */
+  /** 자동재생이 고른 곡이 연달아 실패한 수(실패 범위와 상관없이). 소리를 낸 곡이 끝나면 0 */
   autoplayFailures = 0;
   /** 곡 탓으로 연달아 넘긴 수, 그중 알리지 않고 모은 수. 소리가 나기 시작하면 모은 것을 한 번에 알린다 */
   skippedInRow = 0;
   skippedQuiet = 0;
-  /** 그 곡에서 일시정지해 두기(park) 전에 사람이 이미 일시정지했나. 일시정지해 둔 곡을 떠날 때 일시정지를 되돌릴지 정한다 */
+  /** 그 곡에서 일시정지해 두기(park) 전에 사람이 이미 일시정지했나. 그 곡을 떠날 때 일시정지를 되돌릴지 정한다 */
   _parkedOverUserPause = false;
-  /** 일시정지해 둔 곡을 재생 버튼으로 다시 여는 중(대시보드가 그 사이에도 곡을 보이게) */
+  /** 일시정지해 둔 곡을 재생 버튼으로 다시 여는 중. 그동안에도 화면에 곡을 보인다 */
   _retryingParked = false;
   /** play()의 세대. 끝 정리는 자기 세대가 마지막일 때만 한다(겹친 play의 정리가 새 것의 단계, 보호를 지우지 않게) */
   _playGen = 0;
   _handedGen = 0; // 소리를 오디오 플레이어에 넘긴 재생의 세대(commitPlaying)
   /** 끝 처리 중에 끝난 곡(그 처리가 막 튼 다음 곡). 그 처리가 끝나면 이어서 처리한다 */
   _laterEnd: { reason: string; playback: CurrentPlayback } | null = null;
-  /** 끝 처리 안에서 끊긴 라이브를 다시 열다 실패했을 때, 여는 중에 들어온 끝 요청의 원인(버리지 않고 둠). 끝 처리가 이 원인으로 다음 곡을 고름 */
+  /** 끝 처리 안에서 끊긴 라이브를 다시 열다 실패했을 때 여는 중에 들어온 끝 요청의 원인. 끝 처리가 이 원인으로 다음 곡을 고른다 */
   _endInstead: string | null = null;
   /** 곡 끝 처리가 걸려 있다(Idle 뒤 다음 틱에 돈다). untilSwitched가 본다 */
   _endScheduled = false;
   _endWhileStarting: { reason: string; gen: number; track: QueuedTrack | null } | null = null; // 여는 중에 온 끝 요청과 그때의 곡. 연 뒤에 건다(_stopWith)
   restAfterMs = REST_AFTER_MS; // 테스트가 줄인다
   _restTimer: NodeJS.Timeout | null = null;
-  _waking = false; // 휴면 중인 곡의 스트림을 다시 여는 중(wake). 화면이 곡을 보이게
+  _waking = false; // 휴면 중인 곡의 스트림을 다시 여는 중(wake). 그동안에도 화면에 곡을 보인다
   _halting = false; // 24/7 자리의 정지(stopStaying). 지금 곡의 끝에서 다음 곡, 반복, 자동재생으로 잇지 않는다
   /** 무음을 내보내며 멈추는 중(Idle 전). 상한이 지나면 바로 멈춘다 */
   _silentStop: NodeJS.Timeout | null = null;
@@ -354,7 +351,7 @@ class Player {
   downloader: TrackDownloader;
   persistence: SessionPersistence;
   trackSink: SessionPersistence;
-  /** 설정 필드(볼륨, 반복, 자동재생, 멈춤, 채널)가 바뀌면 알릴 곳. 무엇을 언제 쓸지는 받는 쪽(세션 저장)이 정한다. 복원은 DB에서 읽은 값이라 알리지 않는다 */
+  /** 설정 필드(볼륨, 반복, 자동재생, 멈춤, 채널)가 바뀌면 알릴 곳. 복원은 DB에서 읽은 값이라 알리지 않는다 */
   settingsSink: { onSettingsChanged(): void } | null;
   warmer: QueueWarmer;
   sponsorSkipper: SponsorSkipper;
@@ -474,9 +471,8 @@ class Player {
       own((oldState: AudioPlayerState, newState: AudioPlayerState) => this._onAudioState(oldState, newState)),
     );
 
-    // 오디오 플레이어의 오류는 재생 스트림(음원) 쪽이다. 음성 연결 쪽은 연결의 오류, 전이로 온다(voiceLink).
-    // 오디오 플레이어는 이것을 알린 뒤 Idle로 가므로 끝 원인만 적어 둔다. 곡 끝 처리가 같은 곡을 끊긴 곳에서 다시 연다(_recoverDrop).
-    // 스트림 중단이라 debug이고, 오류 메시지는 재생에 적어 두고 다시 열기나 복구 실패 줄이 원인으로 싣는다
+    // 오디오 플레이어의 오류는 음원 쪽이다. 알린 뒤 Idle로 가므로 끝 원인만 적어 두고, 곡 끝 처리가 같은 곡을 끊긴 곳에서 다시 연다(_recoverDrop).
+    // 스트림 중단이라 debug이고, 오류 메시지는 재생에 적어 두어 다시 열기나 복구 실패 줄이 원인으로 싣는다
     this.audioPlayer.on(
       "error",
       own((error: Error) => {
@@ -539,8 +535,8 @@ class Player {
 
   /** 음성 연결이 복구됐다(voice가 알린다). 끊긴 위치에서 다시 튼다. 못 틀면 곡을 오류로 끝낸다 */
   async onVoiceRecovered() {
-    // 실패로 일시정지해 둔 곡은 다시 열지 않는다(다시 트는 것은 사람의 ▶). 휴면 중인 곡은 깨우기가 연다(바로 앞의 syncHolds가 이미 깨웠을 수 있다)
-    // 바로 앞의 syncHolds가 깨우기 시작했으면 그 열기가 맡는다(두 번 열지 않게). 깨우기가 끝난 뒤 실패했으면 다시 연다
+    // 실패로 일시정지해 둔 곡은 다시 열지 않는다(다시 트는 것은 사람의 ▶). 휴면 중인 곡은 깨우기가 연다.
+    // 바로 앞의 syncHolds가 깨우기 시작했으면 두 번 열지 않고 그 열기에 맡긴다. 깨우기가 끝난 뒤 실패했으면 다시 연다
     if (!this.currentTrack || this.lifecycle.released || this._waking) return;
     try {
       await this.play(this.getCurrentTime(), { continued: true });
@@ -626,10 +622,10 @@ class Player {
     }
   }
 
-  // 틀지 못하고 나왔다. 캐시 파일을 찾으며 건 보호를 풀고 쉬는 단계로. 그사이 다른 play()가 시작했으면(세대가 다르다) 그쪽의 단계, 보호라 건드리지 않는다
+  // 틀지 못하고 나왔으면 캐시 파일을 찾으며 건 보호를 풀고 쉬는 단계로 돌린다. 그사이 다른 play()가 시작했으면(세대가 다르다) 그쪽의 단계, 보호라 건드리지 않는다
   _closeStart(gen: number) {
-    // 열지 못했으면 여는 중에 온 끝 요청은 버린다. 실패 처리가 이미 다른 곡으로 넘겼다(두 번 넘기지 않게). 연 경우는 이미 걸었다.
-    // 그 곡에서 일시정지해 뒀으면 마저 건다. 이전 곡, 점프는 대기열을 먼저 옮겨 두어, 버리면 옮긴 대기열만 남는다
+    // 열지 못했으면 여는 중에 온 끝 요청은 버린다(실패 처리가 이미 다른 곡으로 넘겼다). 연 경우는 이미 걸었다.
+    // 같은 곡에서 일시정지해 뒀으면 마저 걸고, 끝 처리 안이면 그 원인을 끝 처리에 넘긴다(_endInstead). 이전 곡, 점프는 대기열을 먼저 옮겨 두므로 끝 요청을 버리면 옮긴 대기열만 남는다
     const pending = this._endWhileStarting?.gen === gen ? this._endWhileStarting : null;
     if (pending) this._endWhileStarting = null;
     if (pending && this.currentTrack === pending.track) {
@@ -691,7 +687,7 @@ class Player {
   }
 
   // play()가 예외를 던졌다. 끊긴 라이브를 다시 여는 중이었으면 끝 처리에 맡긴다
-  // (방송이 막 끝나면 yt-dlp가 오류로 끝나기도 한다("technical difficulties"). 끝난 것인지 사고인지 구분할 수 없어 끝 처리가 남긴다)
+  // (방송이 막 끝나면 yt-dlp가 "technical difficulties" 오류로 끝나기도 해 끝인지 사고인지 여기서 구분할 수 없다)
   async _playFailed(error: unknown, liveReopen: boolean, pb: CurrentPlayback | null, { at, continued }: { at: number; continued: boolean }) {
     // 만들었지만 voice에 넘기지 못한 리소스는 voice도 정리도 destroy 하지 않는다. 그대로 두면 ffmpeg, Opus 인코더가 남는다
     dropUnplayed(this, pb);
@@ -762,8 +758,8 @@ class Player {
   }
 
   /**
-   * 곡 정보가 바뀌었으면(유튜브 영상의 제목, 직접 링크의 파일 태그, 다운로드 전에 몰랐던 표시 길이) 세션 사본을 다시 쓰게 표시하고 바뀌었다고 반환한다.
-   * 패널, 대시보드는 부른 쪽이 새로 그린다. 채널 상태는 재생을 시작할 때만 쓰므로 지금 곡의 제목이 바뀌었으면 여기서 고친다
+   * 곡 정보가 바뀌었으면(유튜브 영상의 제목, 직접 링크의 파일 태그, 몰랐던 표시 길이) 세션 사본을 다시 쓰게 표시하고 true를 반환한다. 패널은 부른 쪽이 새로 그린다.
+   * 채널 상태는 재생을 시작할 때만 쓰므로 지금 곡의 제목이 바뀌었으면 여기서 고친다
    */
   _noteTrackInfo(track: QueuedTrack, before: ReturnType<typeof infoOf>): boolean {
     const now = infoOf(track);
@@ -787,8 +783,8 @@ class Player {
     recordFileTags(tracks[0], found.tags);
   }
 
-  // 볼륨 정규화의 탭을 열 때 넘길 것. 음악 가정의 10분 기준에 쓰는 길이는 캐시 파일이면 캐시 행의 길이, 스트림이면 캐시할지 정할 때 쓰는 길이이다.
-  // 재생과 함께 받는 캐시 다운로드는 track.audioUrl 기준이라 다시 찾은 음원이면 이 재생과 다른 소리다
+  // 볼륨 정규화의 탭을 열 때 넘길 것. 길이는 캐시 파일이면 캐시 행의 길이, 스트림이면 캐시할지 정할 때 쓰는 길이다.
+  // 함께 받는 캐시 다운로드는 track.audioUrl 기준이라 다시 찾은 음원이면 이 재생과 다른 소리다(downloadMatches)
   _tapInfo(pb: CurrentPlayback, startMs: number, streamInfo: { duration?: number | null } | null, cacheFile: string | null, continued: boolean): TapInfo {
     const key = pb.audioKey;
     const lengthSec = cacheFile ? (key ? (audioCache.lookupByAudioKey(key)?.duration_sec ?? null) : null) : streamInfo?.duration || pb.track.duration || null;
@@ -888,7 +884,7 @@ class Player {
   }
 
   /**
-   * 걸린 곡 끝 처리(넘기기, 이전 곡 뒤 다음 곡 틀기)가 끝날 때까지. 걸린 처리가 없으면 곧바로.
+   * 걸린 곡 끝 처리(넘기기, 이전 곡 뒤 다음 곡 틀기)가 끝날 때까지 기다린다. 걸린 처리가 없으면 곧바로 끝난다.
    * 다음 곡을 여는 데 오래 걸리면 capMs 까지만 기다린다. 대시보드가 바뀐 곡을 응답에 싣게 한다
    */
   untilSwitched(capMs = 2000): Promise<void> {
@@ -997,7 +993,6 @@ class Player {
     return { serverMute: Boolean(me.serverMute), suppress: Boolean(me.suppress), onStage: channel.type === ChannelType.GuildStageVoice, listeners: listenersIn(channel.members.values()) };
   }
 
-  // 멈춤이 바뀌었다. 로그, 저장 알림, 패널 갱신
   _pauseChanged({ user, added, removed }: PauseChange) {
     const label = this._trackLabel();
     if (user !== undefined) log.info(user ? L.player.pauseHoldAdded({ hold: "user", track: label }) : L.player.pauseHoldRemoved({ hold: "user", track: label }));
@@ -1011,7 +1006,7 @@ class Player {
     if (this.currentTrack) playerEvents.refresh(this).catch((error: unknown) => log.warn(L.player.pausePanelRefreshFailed({ guild: guildLabel(this), error: messageOf(error) })));
   }
 
-  // 일시정지한 채 열린 곡이면 휴면 타이머를 건다. 이미 걸려 있으면 그대로(억제 사유가 오락가락해도 처음 멈춘 때부터 잰다)
+  // 일시정지한 채 열린 곡이면 휴면 타이머를 건다. 이미 걸려 있으면 그대로 둔다(억제 사유가 오락가락해도 처음 멈춘 때부터 잰다)
   _armRest() {
     if (this._restTimer || !this.paused || this.lifecycle.phase !== "playing" || !this.playback?.resource || this.isLive) return;
     this._restTimer = setTimeout(() => {
@@ -1026,7 +1021,7 @@ class Player {
     this._restTimer = null;
   }
 
-  // 멈춘 지 restAfterMs. 그 안에 나갈 예정이면(혼자 남음, 틀 게 없음) 곧 버릴 플레이어라 내리지 않고 다시 잰다(그 예정이 사라질 수 있다). 나머지 조건은 rest()가 다시 본다
+  // 멈춘 지 restAfterMs가 지났다. 그 안에 나갈 예정이면(혼자 남음, 틀 게 없음) 휴면시키지 않고 다시 잰다(그 예정이 사라질 수 있다). 나머지 조건은 rest()가 본다
   _restIfStill() {
     const leavesAt = this.idle.leavesAt();
     if (leavesAt !== null && leavesAt - Date.now() < this.restAfterMs) {
@@ -1053,13 +1048,13 @@ class Player {
   }
 
   /**
-   * 이 플레이어를 버린다. 모든 정리(정지, 나가기, 강제 퇴장, 채널 사라짐, 복구 포기, 비활성, 복원 실패, 교체, 운영자)가 여기를 지난다.
+   * 이 플레이어를 버린다. 모든 정리가 여기를 지난다.
    * 두 번째 부름은 아무것도 하지 않는다. 버린 뒤 레지스트리가 알아서 뺀다(disposed 알림).
    * @param o.reason  로그에 남길 원인
    * @param o.session  remove: 세션을 삭제한다, save: 저장해 둔다(기동 복원, /join으로 이어 튼다), save-for-join: 저장해 두되 /join으로만 이어 듣게 한다,
    *   keep: 건드리지 않는다(따로 저장된 세션이 있다)
    * @param o.panel  끝난 패널 모양(ended의 reason). 없으면 패널을 고치지 않는다
-   * @param o.end  곡이 있었으면 끝 줄에 남길 원인(kicked, alone-timeout, leave 등). 기본 stop
+   * @param o.end  끝난 이유. 곡이 있었으면 끝 줄에도 남긴다
    * @param o.stay  음성 채널에는 남는다(곧 재연결한다. 서버 하나 다시 시작). 기본은 나간다
    */
   async dispose({ reason: given, session, panel, end, stay = false }: { reason: LogText; session: "remove" | "save" | "save-for-join" | "keep"; panel?: "stop" | "leave" | "disconnected"; end: PlayerEnd; stay?: boolean }) {
@@ -1078,7 +1073,7 @@ class Player {
       this.sponsorSkipper?.stop();
       this.pause.reset();
       this._stopTimers();
-      this.releaseAudioProtection(); // currentTrack을 읽으므로 비우기 전에
+      this.releaseAudioProtection();
       // 청취 기록의 재생을 닫는다. 세션 저장(위)이 재생 id를 가져간 뒤다
       this.recorder.finish({ reason: end });
       this._endPlayback(end);
@@ -1088,7 +1083,7 @@ class Player {
       log.error(L.player.disposeError(), error);
     }
     playerEvents.disposed(this, reason, end);
-    // 패널은 정리가 끝난 뒤에. 패널 참조(텍스트 채널, 메시지)를 놓기 전에 끝난 모양으로 고친다
+    // 패널은 정리가 끝난 뒤, 패널 참조(텍스트 채널, 메시지)를 놓기 전에 끝난 모양으로 고친다
     if (panel) await playerEvents.ended(this, panel, end).catch((error) => log.warn(L.player.endedPanelRefreshFailed({ error: messageOf(error) })));
     this._dropPanel();
   }
@@ -1110,7 +1105,7 @@ class Player {
     this.heldPositionMs = 0;
   }
 
-  // 패널 참조를 놓는다. 남은 패널은 ui가 기록으로 찾아 끝낸다
+  // 패널과 채널 참조를 놓는다. 남은 패널은 ui가 기록으로 찾아 끝낸다
   _dropPanel() {
     this.nowPlayingMessage = null;
     this.voiceChannel = null;
@@ -1158,7 +1153,7 @@ class Player {
     // 틀고 있는 곡이 없으면 멈출 것도 없다. 멈춤이 곡 끝을 부르지 않아 되감은 곡이 대기열에 걸린 채 남는다
     if (!this.currentTrack) return false;
     clog.info(L.control.previousTrackPlayed({ track: this._trackLabel(), history: this.previousTracks?.length ?? 0, loop: this.loop || "off" }));
-    // 한 곡 반복 중 이전 곡 = 현재 곡 재시작. 대기열 반복인데 대기열이 비었으면 고리에 지금 곡뿐이라 같다. 대기열, 기록 불변.
+    // 한 곡 반복 중이거나 고리에 지금 곡뿐이면 지금 곡을 처음부터 다시 튼다. 대기열, 기록은 그대로다
     if (this._restartsOnPrevious()) {
       this.watch.stopOverflow();
       this._stopWith("previous");
@@ -1185,7 +1180,7 @@ class Player {
   }
 
   setVolume(volume: number) {
-    // 조작 로그는 호출부(usecases/controls)가 잇단 변경을 모아 한 줄로 남긴다
+    // 조작 로그는 호출부가 잇단 변경을 모아 남긴다
     this.volume = Math.max(0, Math.min(VOLUME_MAX, volume));
     this.playback?.output?.setVolume(gainOf(this.volume));
     this.settingsSink?.onSettingsChanged();
@@ -1270,8 +1265,7 @@ class Player {
     return removed;
   }
 
-  // 사용자가 곡을 빼서 자동재생 곡이 정해 둔 수(prefetchCount)보다 적어졌으면 다음 곡이 시작하기 전에 다시 채운다(기다리지 않는다).
-  // 다 차 있거나 자동재생이 꺼져 있으면 ensureAutoplayNext가 아무것도 하지 않고, 이미 고르는 중이면 그 고르기가 정해 둔 수까지 이어서 채운다. after: 로그에 쓰는 앞선 동작
+  // 사용자가 곡을 빼서 자동재생 곡이 정해 둔 수(prefetchCount)보다 적어졌으면 다음 곡이 시작하기 전에 다시 채운다(기다리지 않는다). after: 로그에 쓰는 앞선 동작
   _refillAutoplay(after: LogText) {
     this.ensureAutoplayNext().catch((error: unknown) => log.warn(L.player.autoplayRefillFailed({ action: after, guild: guildLabel(this), genre: this.autoplay || "off", error: messageOf(error) })));
   }
@@ -1336,7 +1330,7 @@ class Player {
     }
   }
 
-  // 곡 끝에서 쉬는 단계로. 일시정지해 둔 곡을 떠나는 것이면 park가 건 일시정지를 되돌린다(휴면 중인 곡은 일시정지를 건드리지 않았다)
+  // 곡 끝에서 쉬는 단계로 돌린다. 일시정지해 둔 곡을 떠나는 것이면 park가 건 일시정지를 되돌린다(휴면 중인 곡은 일시정지를 건드리지 않았다)
   _toIdleOnEnd(reason: string) {
     this._cancelRest();
     const wasParked = this.lifecycle.parked;
@@ -1454,7 +1448,7 @@ class Player {
     this.autoplayFailures = 0;
   }
 
-  // 한도에 닿아 일시정지해 둔다. 실패한 곡들을 로그에 남기고 다시 센다(사람이 다시 틀 때 한 번 실패로 곧바로 멈추지 않게). 실패한 수
+  // 한도에 닿아 일시정지해 둘 때 부른다. 실패한 곡들을 로그에 남기고 수를 0으로 되돌리며(다시 틀 때 한 번 실패로 곧바로 멈추지 않게) 되돌리기 전의 수를 돌려준다
   _takeFailures() {
     const count = this.failedTracks;
     log.error(L.player.consecutiveFailures({ count, tracks: this.failedLabels.join(", ") || this._trackLabel() }));
@@ -1468,8 +1462,7 @@ class Player {
     // 멎어서 넘기는 곡(stuck)은 한 곡 반복이어도 되풀이하지 않는다
     const restart = this.loop === "track" ? !["stop", "jump", "stuck"].includes(reason) : reason === "previous" && this._restartsOnPrevious();
     if (restart) {
-      // 한 곡 반복: 자연 종료, 스킵, 이전 곡 모두 현재 곡을 처음부터 다시 재생. 대기열 반복인데 대기열이 비었을 때의 이전 곡도 같다
-      // 대기열, 이전 곡 기록은 불변. 다음 곡으로 넘어가려면 반복 해제 또는 대기열 점프(jump).
+      // 대기열, 이전 곡 기록은 그대로다. 한 곡 반복에서 다음 곡으로 넘어가는 길은 반복 해제나 대기열 점프(jump)다
       await this.play(0);
       return true;
     }
@@ -1550,8 +1543,8 @@ class Player {
   /**
    * 자동재생 후보 한 곡을 선택한다. 선택하지 못하면 null.
    *
-   * 선택만 한다. 대기열도 재생도 건드리지 않는다. 호출부가 지금 틀지(playAutoplayNow)
-   * 미리 대기열에 둘지(ensureAutoplayNext) 정한다. job: 실행한 yt-dlp의 작업(미리 선택은 prefetch라 yt-dlp의 백그라운드 큐에 선다)
+   * 대기열도 재생도 건드리지 않는다. 지금 틀지, 미리 대기열에 둘지는 호출부가 정한다.
+   * job: 실행한 yt-dlp의 작업(미리 선택은 prefetch라 yt-dlp의 백그라운드 큐에 선다)
    */
   async pickAutoplayTrack(job: Job | null = null) {
     if (!this.autoplay || typeof this.autoplay !== "string") return null;
@@ -1565,7 +1558,6 @@ class Player {
       // 대기열에 있으므로, 그걸 빼지 않으면 같은 곡을 두 번 선택할 수 있다.
       const recent = [this.currentTrack, ...this.previousTracks.slice(-20), ...this.queue].filter(Boolean);
 
-      // 길 찾기는 바깥 경계(pickAutoplay)를 지난다. autoplayDeps: 그 안의 소스, 검색, 링크 데이터, AI 보조. 테스트만 넘긴다. 없으면 진짜
       const picked = await inGuild(this.guild.id, () => this.io.pickAutoplay(cfg, recent, this.autoplayDeps), job);
       if (!picked) {
         log.warn(L.player.autoplayNoPick({ genre: this.autoplay }));
@@ -1658,7 +1650,7 @@ class Player {
         // 선택하는 사이 대기열이 변했을 수 있다. 사용자가 곡을 추가했으면 미리 선택은 취소한다.
         if (!this._canPrefetchAutoplay()) break;
 
-        // 선택했다는 줄은 pickAutoplayTrack이 이미 찍었다. 그쪽이 아티스트와 음원 출처까지 적는다.
+        // 선택 로그는 pickAutoplayTrack이 남겼다
         trackState.enqueue(this, [picked]);
         added++;
       }
@@ -1675,7 +1667,7 @@ class Player {
     const { defaults, genres } = genreConfig.genres();
     const name = this.autoplay;
     const genre = name ? genres[name] : undefined;
-    // 이름도 같이 넘긴다. AI 보조가 "이 장르가 맞나"를 물을 때 쓴다(autoplay/assist).
+    // 이름도 같이 넘긴다. AI 보조가 "이 장르가 맞나"를 판정할 때 쓴다(autoplay/assist).
     // 제외 키워드는 전역 하나다(장르마다 두지 않는다. 키워드 출처 필드가 덮어쓴다, autoplay/route)
     return name && genre ? { ...defaults, ...genre, blockedKeywords: defaults.blockedKeywords, genreName: name } : null;
   }
@@ -1700,9 +1692,8 @@ class Player {
   }
 
   /**
-   * 곡을 못 틀었다. 실패가 어디까지 닿는지(player/failure-scope)로 정한다:
-   * 곡 탓은 넘기고 세지 않는다, 환경 탓은 넘기지 않고 그 곡에서 일시정지해 둔다(넘기면 멀쩡한 대기열을 태운다), 모름은 넘기고 세어 연달아 한도에 닿으면 그 곡에서 일시정지해 둔다.
-   * 같은 곡을 이어 열다(continued: 위치 이동, 끊김 복구, 세션 복원, 음성 복구) 곡 탓이 아닌 실패는 들리던 곡이라 그 위치(at)에서 일시정지해 둔다
+   * 곡을 못 틀었다. 실패 범위(failure-scope)로 정한다: 곡 탓은 넘기고 세지 않는다, 환경 탓은 넘기지 않고 그 곡에서 일시정지해 둔다(넘기면 멀쩡한 대기열을 태운다),
+   * 모름은 넘기고 세어 연달아 한도에 닿으면 일시정지해 둔다. 같은 곡을 이어 열다(continued) 곡 탓이 아닌 실패는 그 위치(at)에서 일시정지해 둔다.
    * tell: 넘길 때 무엇이 잘못됐는지 채널에 알린다. counted: 모름을 연달은 실패로 센다(끝난 방송은 세지 않는다)
    */
   async handleError(error: unknown, { tell = false, counted = true, at = 0, continued = false }: { tell?: boolean; counted?: boolean; at?: number; continued?: boolean } = {}) {
@@ -1715,7 +1706,7 @@ class Player {
     await this._skipFailed(error, { tell, removed: scope === "track" && failed ? this._dropCopies(failed) : 0 });
   }
 
-  // 자동재생이 고른 곡은 갈래와 상관없이 따로 센다. 곡 탓을 세지 않으면 실패 → 자동재생 → 실패의 고리를 끊을 것이 없다
+  // 자동재생이 고른 곡은 실패 범위와 상관없이 따로 센다. 곡 탓을 세지 않으면 실패 → 자동재생 → 실패의 고리를 끊을 것이 없다
   _countAutoplayFailure(failed: QueuedTrack | null) {
     if (!failed?.autoplay || ++this.autoplayFailures < FAILED_TRACKS_LIMIT) return;
     this.autoplayFailures = 0;
@@ -1763,7 +1754,7 @@ class Player {
     }
   }
 
-  // 대기열에서 이 곡과 요청 키가 같은 곡을 뺀다. 뺀 수
+  // 대기열에서 이 곡과 요청 키가 같은 곡을 빼고 뺀 곡 수를 반환한다
   _dropCopies(track: QueuedTrack) {
     const key = track.requestKey;
     if (!key) return 0;
@@ -1777,13 +1768,13 @@ class Player {
     return removed;
   }
 
-  // 곡 탓으로 넘겼다고 알린다. 연달아 넘긴 것이 셋을 넘으면 그 뒤는 모았다가 소리가 나기 시작할 때 한 번에(삭제된 곡만 든 재생목록에 알림이 쌓이지 않게)
+  // 곡 탓으로 넘겼다고 알린다. 연달아 넘긴 곡이 SKIP_NOTICES_IN_ROW를 넘으면 모았다가 소리가 나기 시작할 때 한 번에 알린다(삭제된 곡만 든 재생목록에 알림이 쌓이지 않게)
   _tellSkip(error: unknown, removed: number) {
     if (++this.skippedInRow <= SKIP_NOTICES_IN_ROW) playerEvents.notice(this, "skipped-after-error", { error, removed }).catch(noticeFailed(this, "skipped-after-error"));
     else this.skippedQuiet++;
   }
 
-  // 모아 둔 넘기기를 알린다. 소리가 나기 시작했거나 대기열이 끝났을 때
+  // 모아 둔 넘기기를 알린다. 소리가 나기 시작했거나 대기열이 끝났을 때 부른다
   _tellSkipped() {
     const quiet = this.skippedQuiet;
     this.skippedInRow = 0;
@@ -1797,7 +1788,7 @@ class Player {
    */
   park(at: number, why: ParkReason) {
     if (this.lifecycle.disposed || !this.currentTrack) return;
-    // 단계를 먼저 바꾼다. 아래에서 열려 있던 소리를 내리면 Idle이 동기로 오는데, 그 끝 처리가 곡을 넘기지 않게(onAudioIdle이 parked를 본다)
+    // 단계를 먼저 바꾼다. 아래에서 열려 있던 소리를 내리면 Idle이 동기로 오는데, 그 끝 처리가 곡을 넘기지 않게 한다(onAudioIdle이 parked를 본다)
     this.lifecycle.to("parked", why.kind);
     this._clearSilentStop();
     if (this.audioPlayer.state.status !== AudioPlayerStatus.Idle) this.audioPlayer.stop(true);
@@ -1849,7 +1840,7 @@ class Player {
 
   /**
    * 스트림을 해제한다. 곡, 위치, 재생 정보(SponsorBlock 구간, 라이브 판정, 받아 둔 원본)는 남는다. 해제했으면 true.
-   * 열린 곡이 일시정지 중이고 끝 처리, 무음 정지가 걸려 있지 않을 때만. 라이브는 이어 틀 위치가 없어 휴면시키지 않는다
+   * 열린 곡이 일시정지 중이고 끝 처리, 무음 정지가 걸려 있지 않을 때만 해제한다. 라이브는 이어 틀 위치가 없어 휴면시키지 않는다
    */
   rest() {
     const pb = this.playback;
@@ -1857,7 +1848,7 @@ class Player {
     const at = this.getCurrentTime();
     // 소리를 낸 곡이면 연달은 실패가 아니다. 곡 끝(onTrackEnd)은 리소스가 낸 시간으로 보는데 휴면하면 리소스가 없다
     if ((pb.resource.playbackDuration ?? 0) >= PROGRESS_MS) this._resetFailures();
-    // 단계를 먼저 바꾼다. 아래 stop이 Idle을 동기로 알리는데, 그 끝 처리가 곡을 넘기지 않게(onAudioIdle이 released를 본다)
+    // 단계를 먼저 바꾼다. 아래 stop이 Idle을 동기로 알리는데, 그 끝 처리가 곡을 넘기지 않게 한다(onAudioIdle이 released를 본다)
     this.lifecycle.to("resting", L.watchdog.longPause());
     pb.startOffsetMs = at;
     pb.resource = null;
@@ -1921,7 +1912,7 @@ class Player {
     this.autoplay = autoplay;
   }
 
-  /** 지금 곡을 음성 채널 상태에. 일시정지면 그 접두어로(접두어의 앱 이모지만 바꾸고 500자로, rules/voice-status-text) */
+  /** 지금 곡을 음성 채널 상태에 쓴다. 일시정지면 일시정지 접두어를 붙인다 */
   _showTrackInVoiceStatus() {
     if (!this.currentTrack) return;
     const { playingPrefix, pausedPrefix } = config.voiceStatus;
@@ -1957,7 +1948,7 @@ class Player {
     else this.showIdleVoiceStatus();
   }
 
-  // 실패하면 예외를 던진다. 호출부가 받는다. channelId를 주지 않으면 지금 음성 채널
+  // 실패하면 예외를 던진다. channelId를 주지 않으면 지금 음성 채널에 쓴다
   async updateVoiceStatus(status: string | null, channelId = this.voiceChannel?.id) {
     const channel = channelId ? this.guild.channels.cache.get(channelId) : null;
     // 상태 문구는 일반 음성 채널에만 있다(스테이지에는 없다)

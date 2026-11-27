@@ -1,5 +1,5 @@
 // 상호작용 진입점 하나. 슬래시 명령과 그 자동완성은 이름으로 명령 모듈을, 버튼, 메뉴, 모달은 종류와 custom_id 접두사로 핸들러를 선택한다(discord/interactions/).
-// 처리가 예외를 던지면 여기서 한 번 남기고 알린다(명령, 핸들러는 제 catch를 두지 않는다). 응답의 대상, 수명은 ui/delivery가 정한다.
+// 처리가 예외를 던지면 여기서 한 번 남기고 알린다(명령, 핸들러는 제 catch를 두지 않는다).
 
 import { Events, type AutocompleteInteraction, type ChatInputCommandInteraction, type Interaction, type RepliableInteraction } from "discord.js";
 import logger from "../../infra/log/logger.ts";
@@ -38,7 +38,6 @@ async function failed(interaction: RepliableInteraction, what: string, error: un
 function tell(interaction: RepliableInteraction, notice: Notice): Promise<unknown> {
   const show = failureShow(interaction);
   if (show) return show(notice);
-  // 미뤄 둔 명령은 그 답 메시지를 삭제하고, 이미 응답했으면 후속 메시지로
   return noticeSelf(interaction, notice);
 }
 
@@ -49,10 +48,10 @@ async function runCommand(bot: BotContext, interaction: ChatInputCommandInteract
     return noticeSelf(interaction, privateText(interaction).errors.notice("unknown-command")).catch((err: unknown) => log.error(L.events.errorNoticeFailed({ error: messageOf(err) })));
   }
   try {
-    // 서버 명령은 서버 안에서만. DM에서도 쓰는 명령은 그대로 부른다
+    // 서버 명령은 서버 안에서만 부른다. DM에서도 쓰는 명령은 그대로 부른다
     if (command.anywhere) await command.execute(interaction, bot);
     else if (!interaction.inCachedGuild()) await noticeSelf(interaction, privateText(interaction).errors.notice("guild-only"));
-    // 서버 관리 계층(도움말의 표시)은 디스코드 기본 권한에 기대지 않고 다시 본다: 연동 탭에서 다른 역할에 열어 줄 수 있고, 설정 패널 버튼과 대시보드도 isServerManager를 본다
+    // 서버 관리 계층은 디스코드 기본 권한에 기대지 않고 다시 본다(연동 탭에서 다른 역할에 열어 줄 수 있다)
     else if (command.help?.tier === "server-manager" && !isServerManager(interaction.member)) await noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager"));
     else await command.execute(interaction, bot);
   } catch (error) {
@@ -61,7 +60,7 @@ async function runCommand(bot: BotContext, interaction: ChatInputCommandInteract
 }
 
 // 자동완성. 응답할 메시지가 없어 실패를 알릴 곳이 없으니, 무엇이 예외를 던져도 빈 목록으로 응답해 둔다(처리 경계로 새면 그 서버의 오류로 센다).
-// 서버 밖(DM)이나 자동완성이 없는 명령도 빈 목록
+// 서버 밖(DM)이나 자동완성이 없는 명령도 빈 목록으로 응답한다
 async function runAutocomplete(bot: BotContext, interaction: AutocompleteInteraction) {
   const command = bot.commands.get(interaction.commandName);
   let lateLogged = false;
@@ -108,7 +107,7 @@ const LATE_MS = 2000;
 /** 늦게 받은 것, 늦게 응답한 것을 남기는 간격(ms). 봇 PC의 시계가 어긋나 있으면 상호작용마다 늦게 보인다 */
 const LATE_LOG_EVERY_MS = 60_000;
 
-// warn을 LATE_LOG_EVERY_MS에 한 줄로. 그 사이의 것은 세어 다음 줄에 " | 앞서 N번 더"로 붙인다
+// warn은 LATE_LOG_EVERY_MS마다 한 줄만 남긴다. 그 사이의 것은 세어 다음 줄에 붙인다
 function oncePerInterval() {
   const state = { loggedAt: -Infinity, skipped: 0 };
   return (now: number, line: (skipped: number) => LogText) => {
@@ -130,14 +129,14 @@ const nameOf = (interaction: Interaction) => {
   return "customId" in interaction ? String(interaction.customId) : L.events.interactionName();
 };
 
-// 늦게 받은 상호작용. 응답하지 못한 것(10062)이 받기 전에 늦었는지(디스코드, 네트워크, 봇이 바빴음) 응답하다 늦었는지 가르려고 받은 때의 나이를 남긴다
+// 늦게 받은 상호작용. 응답하지 못한 것(10062)이 받기 전에 늦었는지(디스코드, 네트워크, 봇 처리 지연) 응답하다 늦었는지 구분하려고 받은 때의 경과 시간을 남긴다
 function noteLate(interaction: Interaction, now: number) {
   const age = now - interaction.createdTimestamp;
   if (!Number.isFinite(age) || age < LATE_MS) return;
   lateReceive(now, (skipped) => L.events.interactionReceivedLate({ name: nameOf(interaction), age, skipped }));
 }
 
-// 종료 중에 온 상호작용. 새 작업을 시작하지 않고 알린다(자동완성은 빈 목록). 답은 상호작용 토큰으로 가서 봇 토큰을 비운 뒤에도 닿는다
+// 종료 중에 온 상호작용. 새 작업을 시작하지 않고 알린다(자동완성은 빈 목록). 응답은 상호작용 토큰으로 가서 봇 토큰을 비운 뒤에도 닿는다
 async function refuseWhileStopping(interaction: Interaction) {
   if (interaction.isAutocomplete()) return interaction.respond([]).catch((error: unknown) => log.warn(L.events.stoppingAutocompleteFailed({ error: describeError(error) })));
   if (interaction.isRepliable()) return noticeSelf(interaction, privateText(interaction).errors.notice("bot-shutting-down")).catch((error: unknown) => log.warn(L.events.stoppingNoticeFailed({ error: describeError(error) })));

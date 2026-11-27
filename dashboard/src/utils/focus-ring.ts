@@ -1,6 +1,5 @@
-// 화면의 한 항목으로 가서 M3 포커스 표시기(Material Web md-focus-ring)를 잠깐 보인다(봇 상태 탭의 주의 칩, 연령 제한 탭의 POToken 권고 줄).
-// 두께 3px, 바깥 간격 2px, secondary. 나타날 때 600ms(long4) 중 1/4은 0 → 8px로 두꺼워지고 3/4은 3px로 줄어든다(emphasized). 스크롤이 멎은 뒤 시작해 잠깐 두고 지운다.
-// 사라질 때(규격에 없어 정했다): 두께는 그대로 흐려지기만 한다(300ms, emphasized accelerate). 두께를 줄이면 outline이 px 단위로 끊겨 버벅여 보인다
+// 화면의 한 항목으로 가서 M3 포커스 표시기(Material Web md-focus-ring)를 잠깐 보인다. 스크롤이 멎은 뒤 시작해 잠깐 두고 지운다.
+// 사라질 때는 규격에 없어, 두께는 그대로 두고 흐려지기만 한다(두께를 줄이면 outline이 px 단위로 끊겨 버벅여 보인다)
 
 import { scrollMotion } from "./motion.ts";
 
@@ -11,7 +10,7 @@ const APPEAR_MS = 5000;
 let ringAnimation: Animation | null = null;
 let cancelPendingRing: (() => void) | null = null;
 
-/** 표시기와 항목 사이의 간격(px). 안쪽 여백이 없는 항목(설정 칸)은 넓혀 글자에 붙지 않게 한다 */
+/** 표시기와 항목 사이의 간격(px). 안쪽 여백이 없는 항목(설정 항목)은 넓혀 글자에 붙지 않게 한다 */
 type RingOptions = { offset?: number };
 
 /** el로 스크롤하고, 스크롤이 멎으면(이미 보이는 위치라 스크롤되지 않으면 바로) 표시기를 보인다. 앞의 것은 지운다 */
@@ -41,7 +40,7 @@ function playRing(el: HTMLElement, offset: number) {
   const ringFrame = (width: number, c = color) => ({ outline: `${width}px solid ${c}`, outlineOffset: `${offset}px` });
   const total = RING.durationMs + RING.holdMs + RING.exitMs;
   const thickenMs = RING.durationMs * 0.25;
-  // 움직임 줄이기를 켰으면 두꺼워졌다 줄어드는 움직임 없이 링만(Material Web도 같다)
+  // 움직임 줄이기를 켰으면 두꺼워졌다 줄어드는 움직임 없이 링만 보인다(Material Web도 같다)
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     ringAnimation = el.animate([ringFrame(RING.width), { ...ringFrame(RING.width), offset: 1 - RING.exitMs / total }, ringFrame(RING.width, "transparent")], { duration: total });
     return;

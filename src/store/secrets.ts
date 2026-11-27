@@ -1,11 +1,7 @@
 // 비밀값(외부 서비스 키, AI 키, 서비스 계정, 쿠키). settings.db의 secrets 표에 값마다 암호화해 둔다.
-//
-// - 암호: SECRETS_KEY(.env, base64 32바이트)에서 HKDF로 용도별 키를 파생해 AES-256-GCM. 행마다 키 지문(key_id)을 적어 다른 키로 잠근 행을 가려낸다.
-// - 묶기: 키는 저장할 때의 제공자, 주소(origin)에 묶인다. 인증 데이터(AAD)에 이름, 제공자, 주소, 형식 버전을 넣고, 복호화할 때는 호출부가 기대하는 값으로 만든다.
-//   그래서 DB에 쓸 수 있는 사람이 암호문을 다른 행으로 옮기거나 묶인 주소 열만 바꾸면 복호화되지 않는다.
-// - 값은 응답, 로그, 대시보드 내보내기로 나가지 않는다(설정 스냅샷, 명령 전체 백업에는 DB 째 암호문으로). 화면에는 status()의 저장 여부, 바꾼 때, 끝 네 글자만(복호화하지 않고 적어 둔 것).
-// - 다른 표의 한 열에 두는 값(로그인 세션의 디스코드 토큰)도 같은 키에서 파생한 용도별 키로 잠근다(sealBlob, openBlob).
-// - 로그인 세션 쿠키의 서명 비밀도 같은 키에서 파생한다(sessionSecret). 암호 키와 다른 이름으로 파생해 서로 겹치지 않는다.
+// SECRETS_KEY(.env, base64 32바이트)에서 HKDF로 용도별 키를 파생해 AES-256-GCM으로 잠그고, 행마다 키 지문(key_id)을 적어 다른 키로 잠근 행을 구분한다.
+// 인증 데이터(AAD)에 이름, 제공자, 주소(origin), 형식 버전을 넣고 복호화할 때는 호출부가 기대하는 값으로 만들어, 암호문을 다른 행으로 옮기거나 묶인 주소 열만 바꾸면 복호화되지 않는다.
+// 값은 응답, 로그, 대시보드 내보내기로 나가지 않는다(스냅샷, 전체 백업에는 암호문 그대로). 화면에는 저장 여부, 바꾼 때, 끝 네 글자만 보인다(복호화하지 않고 적어 둔 것).
 
 import crypto from "crypto";
 import logger from "../infra/log/logger.ts";
@@ -26,8 +22,8 @@ const LAST4_MIN_LENGTH = 12;
 /** 키를 묶는 곳. 둘 다 없으면 묶지 않은 키(주소가 고정된 서비스) */
 type Binding = { provider?: string | null; endpoint?: string | null };
 /**
- * 꺼낸 결과. none: 없음, moved: 묶인 곳(제공자, 주소)이 지금과 다르다(키를 붙이지 않는다),
- * other-key: 다른 SECRETS_KEY로 잠갔다, old-format: 예전 형식으로 잠갔다, broken: 복호화되지 않는다(열을 바꿨거나 망가졌다). 모두 "다시 입력하세요"
+ * 꺼낸 결과. moved: 묶인 곳(제공자, 주소)이 지금과 다르다, other-key: 다른 SECRETS_KEY로 잠갔다, old-format: 예전 형식으로 잠갔다, broken: 복호화되지 않는다(열을 바꿨거나 망가졌다).
+ * ok가 아니면 모두 다시 입력해야 한다
  */
 type Read = { state: "ok"; value: string } | { state: "none" | "moved" | "other-key" | "old-format" | "broken" };
 /** 화면에 보이는 것. 값은 없다 */
@@ -57,7 +53,7 @@ function keys(purpose = "secrets") {
   return { enc, id: derived.id };
 }
 
-// 주소는 origin으로 묶는다(같은 호스트 안의 경로는 같은 곳이다). 주소 모양이 아니면 다듬은 문자열 그대로
+// 주소는 origin으로 묶는다(같은 호스트 안의 경로는 같은 곳이다). 주소 형식이 아니면 다듬은 문자열을 그대로 쓴다
 function originOf(endpoint: string | null | undefined) {
   const text = (endpoint ?? "").trim();
   if (!text) return "";
@@ -96,7 +92,7 @@ function put(name: string, value: string, binding: Binding = {}) {
     .run(name, FORMAT, id, provider, endpoint, iv, cipher.getAuthTag(), ciphertext, last4, Date.now());
 }
 
-/** 꺼내기. binding은 저장할 때와 같은 곳을 기대하는 값으로 준다(지금 설정의 제공자, 주소) */
+/** binding은 저장할 때와 같은 곳을 기대하는 값으로 준다(지금 설정의 제공자, 주소) */
 function read(name: string, binding: Binding = {}): Read {
   const row = conn().prepare("SELECT * FROM secrets WHERE name = ?").get(name) as Row | undefined;
   if (!row) return { state: "none" };
@@ -169,8 +165,8 @@ function openBlob(purpose: string, blob: Buffer, bound: string): string | null {
 }
 
 /**
- * 로그인 세션 쿠키의 서명 비밀(64자 hex). 키가 같으면 다시 시작해도 값이 같아 로그인이 유지되고, 키를 바꾸면 모든 로그인이 풀린다.
- * 파생 이름은 암호 키(musicbot <용도> v1 encrypt)나 키 지문과 겹치지 않는다. 키가 없거나 형식이 틀리면 예외를 던진다(추측할 수 있는 값으로 서명하지 않는다)
+ * 로그인 세션 쿠키의 서명 비밀(64자 hex). 키가 같으면 다시 시작해도 로그인이 유지되고, 키를 바꾸면 모든 로그인이 풀린다.
+ * 파생 이름은 암호 키나 키 지문과 겹치지 않는다. 키가 없거나 형식이 틀리면 예외를 던진다(추측할 수 있는 값으로 서명하지 않는다)
  */
 function sessionSecret(): string {
   const raw = keyOverride ?? config.secrets.key;
@@ -178,7 +174,7 @@ function sessionSecret(): string {
   return expand(Buffer.from(raw.trim(), "base64"), "musicbot session-cookie v1 sign", 32).toString("hex");
 }
 
-// 테스트: 인자 없이 부르면 config의 키로
+// 테스트: 인자 없이 부르면 config의 키로 돌아간다
 function _useKey(raw: string | null = null) {
   keyOverride = raw;
 }

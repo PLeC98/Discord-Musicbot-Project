@@ -1,8 +1,6 @@
-// 봇이 설치 스크립트를 자식 프로세스로 실행하는 작업(외부 도구 다운로드). 한 번에 하나만 돈다.
-// 스크립트는 셸 없이 봇과 같은 Node 실행 파일로 실행하고 stdin을 닫는다. POSIX는 detached로 실행해 프로세스 그룹째 종료한다.
-// 무엇을 실행하는지(ffmpeg, bgutil)는 모른다. 스크립트, 인자, 시간 상한, 성공 판정은 호출부가 넘긴다.
-// 봇이 정상 종료될 때는 자식 프로세스 정리 전에 stopJob을 호출해, 실행 중인 작업을 취소할 때와 같은 절차(SIGTERM부터)로 중단한다.
-// POSIX에서 SIGKILL만 보내면 스크립트가 별도 프로세스 그룹으로 띄운 도구(npm, tsc)가 남는다. 종료가 시작된 뒤에는 새 작업을 받지 않는다
+// 봇이 설치 스크립트를 자식 프로세스로 실행하는 작업(외부 도구 다운로드). 한 번에 하나만 돌고, 종료가 시작된 뒤에는 새 작업을 받지 않는다.
+// 스크립트는 셸 없이 봇과 같은 Node 실행 파일로 실행하고 stdin을 닫는다. 스크립트, 인자, 시간 상한, 성공 판정은 호출부가 넘긴다.
+// 봇 종료도 취소와 같은 절차(POSIX는 SIGTERM부터)로 멈춘다. POSIX에서 SIGKILL만 보내면 스크립트가 별도 프로세스 그룹으로 띄운 도구(npm, tsc)가 남는다
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
@@ -21,7 +19,7 @@ const STOP_WAIT_MS = 5000;
 /** 스크립트가 끝난 뒤 출력 파이프가 닫히기를 기다리는 상한(ms). 손자 프로세스가 파이프를 물고 남아 있어도 이 시간이 지나면 작업을 끝낸다 */
 const DRAIN_MS = 3000;
 
-/** running: 실행 중. 끝난 작업의 사유(reason): cancelled(취소), timeout(시간 상한), exit(종료 코드가 0이 아님), unmet(종료 코드가 0이지만 성공 판정을 통과하지 못함), spawn(실행하지 못함) */
+/** 끝난 작업의 사유(reason): exit(종료 코드가 0이 아님), unmet(종료 코드가 0이지만 성공 판정을 통과하지 못함), spawn(실행하지 못함) */
 type ScriptJobState = "running" | "succeeded" | "failed";
 type FailReason = "cancelled" | "timeout" | "exit" | "unmet" | "spawn";
 /** 작업 하나의 상태. output: 출력의 마지막 줄 목록(ANSI 색 코드를 뺀 것) */
@@ -116,7 +114,7 @@ function startJob(spec: ScriptJobSpec): StartResult {
     clearTimeout(timer);
     finish();
     spec.onEnd?.(snapshot(info, tail));
-    // 자리가 빈 것을 기다리던 쪽(뒤로 미룬 설치)에 알린다. 끝 처리가 다 끝난 뒤에
+    // 자리가 빈 것을 기다리던 쪽(뒤로 미룬 설치)에 끝 처리가 다 끝난 뒤 알린다
     setImmediate(() => {
       for (const listener of idleListeners) listener();
     });
@@ -187,14 +185,14 @@ function startJob(spec: ScriptJobSpec): StartResult {
   return { ok: true, id: info.id };
 }
 
-/** id의 작업이 실행 중이면 프로세스 트리째 종료하고, 끝난 것을 확인하거나 상한(5초)이 지나면 반환한다. id가 다르면(그사이 다음 작업이 시작됐다) 건드리지 않는다 */
+/** id의 작업이 실행 중이면 프로세스 트리째 종료하고, 끝난 것을 확인하거나 기다리는 상한이 지나면 반환한다. id가 다르면(그사이 다음 작업이 시작됐다) 건드리지 않는다 */
 async function cancelJob(id: number): Promise<CancelResult> {
   if (!current || current.info.id !== id || current.info.state !== "running") return "not-running";
   await current.stop("cancelled");
   return "cancelled";
 }
 
-/** 봇 종료 처리: 실행 중인 작업이 있으면 취소할 때처럼 중단하고 그 이름을 반환한다. 없으면 null */
+/** 봇 종료 처리: 실행 중인 작업이 있으면 취소할 때처럼 중단하고 그 이름을 반환한다. 없으면 null. 자식 프로세스 정리보다 먼저 부른다 */
 async function stopJob(): Promise<Job | null> {
   if (!current || current.info.state !== "running") return null;
   await current.stop("cancelled");

@@ -1,5 +1,5 @@
-// 외부 데이터가 준 장르를 통계 분포의 갈래로 옮긴다. 갈래는 애플의 장르를 바탕으로 국내 음원 앱처럼 묶는다(록과 메탈은 한 갈래, J-rock은 J-POP).
-// 맞는 것이 없으면 기타다(억지로 가까운 갈래에 넣지 않는다)
+// 외부 데이터가 준 장르를 통계 분포의 장르 그룹으로 옮긴다. 장르 그룹은 애플의 장르를 바탕으로 국내 음원 앱처럼 묶는다(록과 메탈은 한 그룹, J-rock은 J-POP).
+// 맞는 것이 없으면 기타다(억지로 가까운 장르 그룹에 넣지 않는다)
 
 const GENRE_GROUPS = ["kpop", "jpop", "pop", "ballad", "dance", "electronic", "hiphop", "rnb", "rock", "indie", "folk", "ost", "anime", "classical", "jazz", "latin", "world", "trot", "other"] as const;
 type GenreGroup = (typeof GENRE_GROUPS)[number];
@@ -125,12 +125,12 @@ function genreGroupOf(name: string): GenreGroup {
   return RULES.find(([pattern]) => pattern.test(key))?.[1] ?? "other";
 }
 
-/** 한국 고유 갈래: 나라 갈래(K-POP)보다 투표가 같거나 많으면 그것 */
+/** 한국 고유 장르 그룹: 나라별 장르 그룹(K-POP)보다 투표가 같거나 많으면 이 그룹을 선택한다 */
 const KOREAN: readonly GenreGroup[] = ["trot", "ballad"];
-/** 나라 갈래: 장르에 하나라도 있으면 다른 갈래보다 먼저(국내 음원 앱처럼 일본 곡의 록도 J-POP으로 묶는다) */
+/** 나라별 장르 그룹: 장르에 하나라도 있으면 다른 그룹보다 먼저 선택한다(국내 음원 앱처럼 일본 곡의 록도 J-POP으로 묶는다) */
 const REGIONAL: readonly GenreGroup[] = ["kpop", "jpop"];
 
-/** 곡 하나의 갈래(장르가 없으면 null): 한국 고유 갈래, 나라 갈래, 투표 수(없으면 1) 합이 큰 갈래 순. 기타는 다른 갈래가 없을 때만 */
+/** 곡 하나의 장르 그룹(장르가 없으면 null): 한국 고유 그룹, 나라별 그룹, 투표 수(없으면 1) 합이 큰 그룹 순. 기타는 다른 그룹이 없을 때만 선택한다 */
 function trackGenreGroup(genres: ReadonlyArray<string | { name: string; count?: number | null }>): GenreGroup | null {
   const sums = new Map<GenreGroup, number>();
   for (const g of genres) {

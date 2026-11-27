@@ -1,5 +1,5 @@
 // 운영자 패널 DB 브라우저의 캐시 DB 문구. 격자가 함께 쓰는 문구는 db-grid에 있다.
-// 단어는 DB 도구, 엑셀에서 흔히 쓰는 말 그대로(테이블, 행, 열, 셀, 필터, 헤더, 정렬). 셀 툴팁은 값만으로 알 수 없는 것에만
+// 단어는 DB 도구, 엑셀에서 흔히 쓰는 말 그대로 쓴다(테이블, 행, 열, 셀, 필터, 헤더, 정렬). 셀 툴팁은 값만으로 알 수 없는 것에만 단다
 
 import type { TrackCacheTable, TrackFileUse } from "../../../src/dashboard/contract/track-cache.ts";
 
@@ -67,7 +67,7 @@ const values = {
   source: { same: "같음", changed: "바뀜", ok: "재생 가능", gone: "원본 없음" },
 };
 
-/** 셀 툴팁: 값만으로는 알 수 없는 것에만(재생 불가 원인, 저장 실패 원인) */
+/** 셀 툴팁. 값만으로는 알 수 없는 것(재생 불가 원인, 저장 실패 원인)에만 단다 */
 const tips = {
   checkFailed: (reason: string, when: string) => `${reason} (${when} 테스트)`,
   /** 지정한 음원이 라이브: 라이브는 지정할 수 없어 틀 때 원래 요청으로 다시 찾는다 */
