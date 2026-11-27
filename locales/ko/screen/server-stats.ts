@@ -1,6 +1,7 @@
 // 서버 통계 화면(그 서버의 멤버면 본다. 볼 수 없는 음성 채널의 재생은 빠진다)
 
-const backToPlayer = "재생 화면으로";
+// 통계는 리캡 안의 자세히 보기라 뒤로 가면 리캡이다
+const backToRecap = "리캡으로";
 const back = "돌아가기";
 
 /** 최근 재생 기록. heard: 한 명 이상 듣던 시간과 곡 길이(모르면 길이를 뺀다), listeners: 가장 많을 때의 인원 */
@@ -32,4 +33,4 @@ const endReasons = {
   unknown: "봇이 꺼져 끝을 모름",
 };
 
-export { backToPlayer, back, recent, endReasons };
+export { backToRecap, back, recent, endReasons };

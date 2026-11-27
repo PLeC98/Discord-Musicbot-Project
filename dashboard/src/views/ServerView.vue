@@ -15,7 +15,7 @@
       <span class="hidden lg:flex items-center gap-1 text-xs text-on-surface-variant truncate"
         ><Icon :name="voiceLine.icon" :size="16" :fill="player.sameVoice" :class="player.sameVoice ? 'text-primary' : ''" /><span class="truncate">{{ voiceLine.text }}</span></span
       >
-      <router-link :to="`/servers/${guildId}/stats`" v-tooltip="T.serverStats" :class="TOPBAR_BTN" :aria-label="T.serverStats"><Icon name="bar_chart" /></router-link>
+      <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="TOPBAR_BTN" :aria-label="T.serverRecap"><Icon name="auto_awesome" /></router-link>
       <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
     </Teleport>
 

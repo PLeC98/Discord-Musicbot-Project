@@ -10,14 +10,14 @@ const KO = textFor("ko");
 const HOUR = 3_600_000;
 const entry = (title: string, artist: string, plays: number): RecapEntry => ({ key: `song:${title}`, title, artists: [artist], uploader: null, platform: null, thumbnail: null, confirmed: true, plays, heardMs: plays * 200_000, days: 3, keys: [`yt:${title}`] });
 const open: Recap = {
-  version: 1,
+  version: 2,
   opened: true,
   heardMs: 5 * HOUR,
   needMs: 0,
-  cards: [
-    { kind: "total", heardMs: 5 * HOUR, plays: 90, days: 10, longestStreak: 4 },
-    { kind: "songs", entries: [entry("残響散歌", "Aimer", 30), entry("アイドル", "YOASOBI", 20), entry("唱", "Ado", 10)] },
-    { kind: "personality", type: "night", metrics: { night: 0.5 } },
+  chapters: [
+    { kind: "intro", cards: [{ kind: "total", heardMs: 5 * HOUR, plays: 90, days: 10, longestStreak: 4, before: null, first: null }] },
+    { kind: "songs", cards: [{ kind: "songs", entries: [entry("残響散歌", "Aimer", 30), entry("アイドル", "YOASOBI", 20), entry("唱", "Ado", 10)].map((e) => ({ ...e, move: null })) }] },
+    { kind: "habits", cards: [{ kind: "personality", type: "night", value: 0.5, metrics: { night: 0.5 } }] },
   ],
 };
 const view = (over: Partial<RecapView> = {}): RecapView => ({ scope: "guild", period: { kind: "month", y: 2026, m: 10 }, choices: [{ kind: "month", y: 2026, m: 10 }], guildId: "g1", owner: null, canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "Asia/Seoul", recap: open, mosaic: null, ...over });
@@ -29,7 +29,7 @@ test("열린 리캡: 들은 시간, 성향, 많이 들은 곡을 적고 기간 �
 });
 
 test("열리지 않은 리캡은 더 들어야 하는 시간을 알리고 채널에 올리기를 달지 않는다", () => {
-  const json = textOf(view({ recap: { version: 1, opened: false, heardMs: HOUR, needMs: HOUR, cards: [] } }));
+  const json = textOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } }));
   assert.ok(json.includes("아직 리캡을 만들 만큼 듣지 않았어요."));
   assert.ok(!json.includes("recap:share"));
 });

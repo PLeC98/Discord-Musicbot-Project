@@ -26,6 +26,7 @@ const allServers = "모든 서버";
 const brightness = "화면 밝기";
 const settings = "설정";
 const myStats = "내 통계";
+const myRecap = "내 리캡";
 const licenses = "라이선스";
 const logout = "로그아웃";
 const logoutFailed = "로그아웃하지 못했어요.";
@@ -94,6 +95,7 @@ export {
   brightness,
   settings,
   myStats,
+  myRecap,
   licenses,
   logout,
   logoutFailed,

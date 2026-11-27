@@ -30,7 +30,7 @@ const joinFailed = "참가에 실패했어요.";
 
 // 위 막대, 재생 판
 const serverSettings = "서버 설정";
-const serverStats = "서버 통계";
+const serverRecap = "서버 리캡";
 const enlarge = "크게 보기";
 const enlargeArt = "앨범아트 크게 보기";
 /** 곡이 없을 때 가수 자리 */
@@ -79,4 +79,4 @@ const failed = {
   autoplayOff: "자동재생을 끄지 못했어요.",
 };
 
-export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, joining, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, serverStats, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };
+export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, joining, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, serverRecap, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };

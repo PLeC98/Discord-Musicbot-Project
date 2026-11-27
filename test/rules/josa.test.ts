@@ -7,13 +7,14 @@ import { josa, finalOf } from "../../src/infra/josa.ts";
 // 단어마다 [을/를 선택한 것]을 적어 둔다
 const picks = (words: string[], particle: Parameters<typeof josa>[1] = "을") => words.map((w) => `${w}${josa(w, particle)}`);
 
-test("네 조사: 받침 있음, 없음, 모름. 으로는 ㄹ 받침 뒤에서 로", () => {
+test("다섯 조사: 받침 있음, 없음, 모름. 으로는 ㄹ 받침 뒤에서 로", () => {
   assert.deepEqual(
-    (["을", "은", "이", "으로"] as const).map((p) => [josa("곡", p), josa("노래", p), josa("가을", p), josa("😀", p)]),
+    (["을", "은", "이", "과", "으로"] as const).map((p) => [josa("곡", p), josa("노래", p), josa("가을", p), josa("😀", p)]),
     [
       ["을", "를", "을", "을(를)"],
       ["은", "는", "은", "은(는)"],
       ["이", "가", "이", "이(가)"],
+      ["과", "와", "과", "와(과)"],
       ["으로", "로", "로", "(으)로"],
     ],
   );

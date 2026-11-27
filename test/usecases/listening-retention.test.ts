@@ -19,7 +19,7 @@ const recaps = await import("../../src/store/listening-recaps.ts");
 const { guildRecap, userRecap } = await import("../../src/usecases/listening-recap.ts");
 const { purge } = await import("../../src/usecases/listening-settings.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
-import type { RecapCard } from "../../src/rules/listening-recap.ts";
+import { cardOf } from "../../src/rules/listening-recap.ts";
 
 const member = (manager: boolean) => ({ permissions: { has: () => manager }, user: { tag: "u" } });
 const guild = { id: "g1", name: "서버" };
@@ -83,7 +83,7 @@ function put(prefix: string, at: number, days: number, count: number) {
 }
 const count = () => (listening as unknown as { recent: (g: string, o: { limit: number }) => unknown[] }).recent("g2", { limit: 10_000 }).length;
 
-test("보관 기간이 지난 원본은 지우기 전에 그 해의 연 리캡을 저장하고, 원본이 지워진 해는 저장본을 읽고, 다음 해의 작년 비교도 저장본의 합계를 쓴다", async () => {
+test("보관 기간이 지난 원본은 지우기 전에 그 해의 연 리캡을 저장하고, 원본이 지워진 해는 저장본을 읽고, 다음 해가 끝나면 작년 비교도 저장본의 합계를 쓴다", async () => {
   guilds.setTimeZone("g2", "UTC");
   put("y24", Date.UTC(2024, 5, 1), 30, 8);
   put("y25", Date.UTC(2025, 2, 1), 30, 8);
@@ -97,11 +97,13 @@ test("보관 기간이 지난 원본은 지우기 전에 그 해의 연 리캡�
 
   const saved = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2025 }, { now });
   assert.ok(saved.ok);
-  assert.equal(saved.recap.cards.find((c): c is Extract<RecapCard, { kind: "total" }> => c.kind === "total")?.plays, 240, "지워진 해는 저장본");
+  assert.equal(cardOf(saved.recap, "total")?.plays, 240, "지워진 해는 저장본");
   const thisYear = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2026 }, { now });
   assert.ok(thisYear.ok);
-  const vs = thisYear.recap.cards.find((c): c is Extract<RecapCard, { kind: "vsLastYear" }> => c.kind === "vsLastYear");
-  assert.equal(vs?.before.plays, 240, "작년 원본이 지워졌으면 저장본의 합계로 비교한다");
+  assert.equal(cardOf(thisYear.recap, "total")?.before, null, "끝나지 않은 해는 저장본(작년 한 해 전체)과 견주지 않는다");
+  const ended = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2026 }, { now: Date.UTC(2027, 0, 5) });
+  assert.ok(ended.ok);
+  assert.equal(cardOf(ended.recap, "total")?.before?.plays, 240, "작년 원본이 지워졌으면 끝난 해는 저장본의 합계로 비교한다");
   assert.equal(await expireOld(now), 0, "다시 돌려도 지울 것이 없다");
 
   guilds.setEnabled("g2", false);

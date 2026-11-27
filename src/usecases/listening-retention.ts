@@ -14,7 +14,7 @@ import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { dropBefore, oldestBefore, saveRecap, savedRecap, savedYears, type RecapScope } from "../store/listening-recaps.ts";
 import { queryRecap } from "../store/listening-query.ts";
 import { clockOf, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
-import type { Recap, RecapCard, YearTotals } from "../rules/listening-recap.ts";
+import { cardOf, type Recap, type Totals } from "../rules/listening-recap.ts";
 import { L } from "../infra/log/text.ts";
 
 /** months: 저장한 보관 기간(개월, 무기한이면 null), already: 이미 그 값이었다 */
@@ -63,8 +63,9 @@ const guildRetention = (guildId: string): Retention | null => {
 const DROP_LIMIT = 500;
 
 /** 저장된 연 리캡의 합계(작년 비교). 없으면 null */
-function savedTotals(scope: RecapScope, owner: string, year: number): YearTotals | null {
-  const total = savedRecap(scope, owner, year)?.cards.find((c): c is Extract<RecapCard, { kind: "total" }> => c.kind === "total");
+function savedTotals(scope: RecapScope, owner: string, year: number): Totals | null {
+  const saved = savedRecap(scope, owner, year);
+  const total = saved ? cardOf(saved, "total") : undefined;
   return total ? { heardMs: total.heardMs, plays: total.plays, days: total.days } : null;
 }
 
@@ -73,7 +74,7 @@ async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: 
   const clock = clockOf(timeZone);
   const period: RecapPeriod = { kind: "year", y };
   const [from, to] = recapRange(period, clock);
-  const range = { timeZone, from, to, period, lastYear: recapRange({ kind: "year", y: y - 1 }, clock), lastYearSaved: savedTotals(scope, owner, y - 1) };
+  const range = { timeZone, from, to, period, previous: recapRange({ kind: "year", y: y - 1 }, clock), previousSaved: savedTotals(scope, owner, y - 1) };
   if (scope === "guild") {
     const state = listeningGuilds.guildState(owner);
     return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], excluded: state.recapExcluded, channels: "public", ...range })).recap;

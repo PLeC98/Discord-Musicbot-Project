@@ -1,5 +1,10 @@
 <template>
   <div class="md:pt-(--gap-out)">
+    <Teleport to="#topbar-start" defer>
+      <router-link to="/me/recap" :class="TOPBAR_TEXT_BTN" :aria-label="text.serverStats.backToRecap"
+        ><Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ text.serverStats.back }}</span></router-link
+      >
+    </Teleport>
     <StatsBoard scope="me" class="mb-(--gap-in)" />
 
     <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
@@ -40,6 +45,7 @@ import Icon from "../components/BaseIcon.vue";
 import { problemText } from "../utils/problem.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { formatDateTime } from "../utils/locale.ts";
+import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
 import { formatMs } from "../../../src/ui/format.ts";
 import type { MyListening, MyPlayRow, MyPlays } from "../../../src/dashboard/contract/identity.ts";
 import type { PersonalState } from "../../../src/rules/listening.ts";

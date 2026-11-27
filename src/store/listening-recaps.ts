@@ -2,7 +2,7 @@
 // 리캡 화면은 원본이 지워진 해에 이것을 읽고, 다음 해의 작년 비교도 읽는다. 개인 기록을 삭제하거나 서버 기록을 끄면 함께 지운다
 
 import { listeningDb } from "./listening-db.ts";
-import type { Recap } from "../rules/listening-recap.ts";
+import { RECAP_VERSION, type Recap } from "../rules/listening-recap.ts";
 import type { UserListening } from "./user-settings.ts";
 
 /** guild: 서버 리캡(기록 당시 공개 채널만), user: 내 리캡(모든 서버) */
@@ -25,7 +25,9 @@ function savedRecap(scope: RecapScope, owner: string, year: number): Recap | nul
   const text = conn().prepare("SELECT recap FROM saved_recaps WHERE scope = ? AND owner = ? AND year = ?").pluck().get(scope, owner, year);
   if (typeof text !== "string") return null;
   try {
-    return JSON.parse(text) as Recap;
+    // 형식이 다른 옛 버전(RECAP_VERSION)은 그릴 수 없어 없는 것으로 본다
+    const recap = JSON.parse(text) as Recap;
+    return recap.version === RECAP_VERSION ? recap : null;
   } catch {
     return null;
   }

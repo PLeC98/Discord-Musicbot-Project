@@ -1,7 +1,7 @@
 <template>
   <div class="md:pt-(--gap-out)">
     <Teleport to="#topbar-start" defer>
-      <router-link :to="`/servers/${guildId}`" :class="TOPBAR_TEXT_BTN" :aria-label="T.backToPlayer"
+      <router-link :to="`/servers/${guildId}/recap`" :class="TOPBAR_TEXT_BTN" :aria-label="T.backToRecap"
         ><Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ T.back }}</span></router-link
       >
     </Teleport>

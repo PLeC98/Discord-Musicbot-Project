@@ -13,7 +13,7 @@ import { colorOf } from "../../ui/colors.ts";
 import type { StatsScope } from "../../ui/stats-panel.ts";
 import { guildRecap, userRecap } from "../../usecases/listening-recap.ts";
 import { clockOf, recapAt, recapBefore, RECAP_KINDS, type RecapPeriod } from "../../rules/local-clock.ts";
-import type { Recap, RecapCard, RecapEntry } from "../../rules/listening-recap.ts";
+import { cardOf, type Recap } from "../../rules/listening-recap.ts";
 
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | ButtonInteraction;
 /** 패널의 상태. period가 null이면 가장 최근에 끝난 월. shared: 채널에 올릴 리캡(서버 언어. 서버 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널만, 개인 리캡은 본인이 보던 그대로) */
@@ -36,7 +36,7 @@ function choicesOf(timeZone: string, now = Date.now()): RecapPeriod[] {
 
 // 많이 들은 곡의 앨범아트. 칸 이미지가 하나도 없거나, 그리지 못했거나, 늦으면 null
 async function mosaicOf(recap: Recap): Promise<Buffer | null> {
-  const songs = recap.cards.find((c): c is Extract<RecapCard, { entries: RecapEntry[] }> => c.kind === "songs");
+  const songs = cardOf(recap, "songs");
   if (!songs) return null;
   const drawing = cellImagesOf(songs.entries.map((e) => ({ thumbnail: e.thumbnail })))
     .then((jpegs) => (jpegs.some(Boolean) ? renderQueueMosaic({ seed: colorOf("brand"), cells: jpegs.map((jpeg, i) => ({ number: i + 1, jpeg })) }) : null))

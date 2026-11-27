@@ -1,4 +1,4 @@
-// 조사 선택. 앞말의 끝소리를 보고 을/를, 은/는, 이/가, 으로/로 가운데 맞는 것을 고르고, 모르면 괄호 형식(을(를))으로 둔다.
+// 조사 선택. 앞말의 끝소리를 보고 을/를, 은/는, 이/가, 과/와, 으로/로 가운데 맞는 것을 고르고, 모르면 괄호 형식(을(를))으로 둔다.
 // 앞말은 링크, 굵은 글씨 같은 꾸밈을 씌우기 전의 값을 넘긴다. 브라우저(대시보드)도 쓰므로 Node에 기대지 않는다
 
 import KANJI from "../../data/kanji-finals.json" with { type: "json" };
@@ -8,13 +8,14 @@ import { letterFinal, spellingFinal } from "./english-final.ts";
 /** 끝소리. none 받침 없음, final 받침(ㄹ 아님), rieul ㄹ 받침, null 모름 */
 type Final = "none" | "final" | "rieul" | null;
 /** 고를 조사. 받침이 있을 때의 형태로 부른다 */
-type Particle = "을" | "은" | "이" | "으로";
+type Particle = "을" | "은" | "이" | "과" | "으로";
 
 // [받침 있음, 받침 없음, 모름]. 으로는 ㄹ 받침 뒤에서도 로
 const FORMS: Record<Particle, [string, string, string]> = {
   을: ["을", "를", "을(를)"],
   은: ["은", "는", "은(는)"],
   이: ["이", "가", "이(가)"],
+  과: ["과", "와", "와(과)"],
   으로: ["으로", "로", "(으)로"],
 };
 

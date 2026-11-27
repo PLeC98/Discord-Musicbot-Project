@@ -48,7 +48,7 @@
 
         <div class="mx-2 mb-2 h-px bg-outline-variant/60"></div>
         <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openSettings"><Icon name="settings" :size="20" />{{ T.settings }}</button>
-        <router-link to="/me/stats" role="menuitem" :class="item" @click="open = false"><Icon name="bar_chart" :size="20" />{{ T.myStats }}</router-link>
+        <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="auto_awesome" :size="20" />{{ T.myRecap }}</router-link>
         <!-- 권한 보기(오버라이드) 중에도 그대로 둔다(디스코드의 "역할 적용해서 서버 보기"도 서버 설정 메뉴는 그대로다. 오버라이드 중이라는 것은 위 띠가 알린다) -->
         <router-link v-if="user.isRealOwner" to="/admin" role="menuitem" :class="item" @click="open = false"><Icon name="admin_panel_settings" :size="20" />{{ T.adminPanel }}</router-link>
         <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openLicense"><Icon name="license" :size="20" />{{ T.licenses }}</button>

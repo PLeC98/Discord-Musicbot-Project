@@ -25,6 +25,6 @@ const route = useRoute();
 const guildId = typeof route.params.guildId === "string" ? route.params.guildId : null;
 const guilds = useGuildsStore();
 const guildName = computed(() => guilds.guilds.find((g) => g.id === guildId)?.name ?? null);
-// 돌아가는 곳은 그 리캡의 통계 화면
-const back = computed(() => (guildId ? `/servers/${guildId}/stats` : "/me/stats"));
+// 돌아가는 곳은 서버 화면(내 리캡은 모든 서버). 통계는 리캡 안의 자세히 보기로 간다
+const back = computed(() => (guildId ? `/servers/${guildId}` : "/servers"));
 </script>

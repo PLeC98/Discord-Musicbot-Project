@@ -12,9 +12,11 @@ export function heardText(ms: number): string {
   if (ms <= 0) return T.duration.m(0);
   if (ms < MINUTE) return T.duration.underMinute;
   const minutes = Math.round(ms / MINUTE);
+  // 100시간부터는 분을 표시하지 않으므로 시간을 반올림한다(큰 숫자 카드의 heardParts와 같은 수)
+  if (minutes >= 100 * 60) return T.duration.hm(formatNumber(Math.round(minutes / 60)), 0);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h ? T.duration.hm(formatNumber(h), h >= 100 ? 0 : m) : T.duration.m(m);
+  return h ? T.duration.hm(formatNumber(h), m) : T.duration.m(m);
 }
 
 /** 큰 숫자 카드의 들은 시간: 한 시간 이상이면 시간(10시간 미만은 소수 한 자리), 아니면 분 */

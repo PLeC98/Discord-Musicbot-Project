@@ -8,7 +8,7 @@ import { escapeMd } from "./mentions.ts";
 import { dashboardPageButton } from "./dashboard-link.ts";
 import type { BotText } from "./text/index.ts";
 import { recapKey, type RecapPeriod } from "../rules/local-clock.ts";
-import type { Recap, RecapCard, RecapEntry } from "../rules/listening-recap.ts";
+import { cardOf, type Recap, type RecapEntry } from "../rules/listening-recap.ts";
 import type { StatsScope } from "./stats-panel.ts";
 
 /** 요약에 보이는 많이 들은 곡, 가수 수 */
@@ -44,7 +44,7 @@ function periodName(t: Text, p: RecapPeriod): string {
   return t.year(p.y);
 }
 
-const card = <K extends RecapCard["kind"]>(recap: Recap, kind: K) => recap.cards.find((c) => c.kind === kind) as Extract<RecapCard, { kind: K }> | undefined;
+const card = cardOf;
 
 function nameOf(t: Text, T: BotText, e: RecapEntry, artist = false): string {
   if (artist) return escapeMd(e.title);
@@ -59,15 +59,14 @@ function summaryOf(t: Text, T: BotText, recap: Recap): string[] {
   if (total) lines.push(t.total(total.heardMs, total.plays, total.days));
   const personality = card(recap, "personality");
   if (personality) lines.push(t.personality(personality.type));
-  const share = card(recap, "share");
-  if (share) lines.push(t.share(nameOf(t, T, share.entry, share.list === "artists"), Math.round(share.share * 100)));
+  const top = card(recap, "topSong");
+  if (top) lines.push(t.share(nameOf(t, T, top.entry), Math.round(top.share * 100)));
   const together = card(recap, "together");
   if (together) lines.push(t.together(together.togetherMs));
-  const milestones = card(recap, "milestones");
-  if (milestones) lines.push(t.first(nameOf(t, T, milestones.first.entry)));
-  const songs = recap.cards.find((c): c is Extract<RecapCard, { entries: RecapEntry[] }> => c.kind === "songs");
+  if (total?.first) lines.push(t.first(nameOf(t, T, total.first.entry)));
+  const songs = card(recap, "songs");
   if (songs) lines.push("", `**${t.songs}**`, ...songs.entries.slice(0, TOP.songs).map((e, i) => t.row(i + 1, nameOf(t, T, e), e.plays)));
-  const artists = recap.cards.find((c): c is Extract<RecapCard, { entries: RecapEntry[] }> => c.kind === "artists");
+  const artists = card(recap, "artists");
   if (artists) lines.push("", `**${t.artists}**`, ...artists.entries.slice(0, TOP.artists).map((e, i) => t.row(i + 1, nameOf(t, T, e, true), e.plays)));
   return lines;
 }

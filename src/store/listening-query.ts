@@ -7,7 +7,7 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import { codedError, messageOf } from "../rules/error-kind.ts";
 import { listeningDb } from "./listening-db.ts";
 import type { Stats } from "../rules/listening-stats.ts";
-import type { Recap, YearTotals } from "../rules/listening-recap.ts";
+import type { Recap, Totals } from "../rules/listening-recap.ts";
 import type { RecapPeriod } from "../rules/local-clock.ts";
 import type { GridQuery, GridRefusal } from "../rules/grid-query.ts";
 import type { ListeningRow, ListeningTable } from "../rules/listening-grid.ts";
@@ -37,15 +37,15 @@ type StatsJob = { file: string; query: StatsQuery };
 type StatsReply = { stats: Stats; guilds: string[] };
 /**
  * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 뺄 키(재생 항목 키, 올린 사람 키),
- * channels: 서버 리캡이 세는 채널(RecapChannels), lastYear: 작년의 [시작, 끝)(연 리캡만),
- * lastYearSaved: 작년의 저장된 연 리캡의 합계(작년 원본이 지워졌을 때 작년 비교가 쓴다)
+ * channels: 서버 리캡이 세는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 계절, 작년)의 [시작, 끝),
+ * previousSaved: 지난 기간의 저장된 연 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
  */
 /**
  * 서버 리캡이 세는 채널. viewer: 조회하는 사람이 볼 수 있는 채널(삭제된 채널은 기록 당시 @everyone이 볼 수 있었으면 센다), audience: visibleChannels만(채널에 올리는 리캡, 삭제된 채널은 세지 않는다),
  * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연 리캡). 내 리캡에는 쓰지 않는다
  */
 type RecapChannels = "viewer" | "audience" | "public";
-type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; excluded: string[]; channels: RecapChannels; lastYear: [number, number] | null; lastYearSaved?: YearTotals | null };
+type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; excluded: string[]; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
 type RecapJob = { file: string; query: RecapQuery };
 /** 리캡 조회의 응답. guilds: 내 리캡에서 그 사람이 들은 서버 */
 type RecapReply = { recap: Recap; guilds: string[] };

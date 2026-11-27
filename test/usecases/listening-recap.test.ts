@@ -16,7 +16,7 @@ const { guildRecap, setGuildRecapExcluded, setMyRecapExcluded } = await import("
 const userSettings = await import("../../src/store/user-settings.ts");
 const { setPersonalListening } = await import("../../src/usecases/listening-settings.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
-import type { RecapCard } from "../../src/rules/listening-recap.ts";
+import { cardOf } from "../../src/rules/listening-recap.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -76,7 +76,6 @@ const guild = {
   },
 };
 const everyone = { permissionsIn: () => ({ has: () => true }) };
-const total = (cards: RecapCard[]) => cards.find((c): c is Extract<RecapCard, { kind: "total" }> => c.kind === "total");
 
 put("pub", NOV, 10, 8, "vc-pub");
 put("sec", NOV, 10, 4, "vc-secret");
@@ -86,7 +85,7 @@ test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달�
   const r = await guildRecap(guild as never, everyone as never, null, { now: NOW });
   assert.ok(r.ok);
   assert.deepEqual([r.period, r.from, r.to, r.ongoing], [{ kind: "month", y: 2026, m: 11 }, NOV, Date.UTC(2026, 11, 1), false]);
-  assert.deepEqual([r.recap.opened, total(r.recap.cards)?.plays], [true, 120]);
+  assert.deepEqual([r.recap.opened, cardOf(r.recap, "total")?.plays], [true, 120]);
 });
 
 // 역할로 채널을 열어 주는 서버: @everyone은 아무것도 못 보고 멤버 역할이 글 채널과 vc-gated를 본다. vc-secret은 운영진만, vc-gone은 지운 채널
@@ -117,7 +116,7 @@ const ROLES = { "vc-pub": ["g1", "r-member", "r-staff", "r-booster"], "vc-gated"
 const posted = async (g: ReturnType<typeof gatedGuild>, text: string) => {
   const r = await guildRecap(g.guild as never, everyone as never, { kind: "month", y: 2026, m: 10 }, { postTo: g.text(text) as never, now: NOW });
   assert.ok(r.ok);
-  return total(r.recap.cards)?.plays ?? 0;
+  return cardOf(r.recap, "total")?.plays ?? 0;
 };
 
 test("채널에 올리는 리캡은 올리는 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만 센다(@everyone이 못 보는 채널도, 지운 채널은 빼고)", async () => {
@@ -145,7 +144,7 @@ test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 �
   assert.equal(await posted(failed, "tx-members"), 0);
 });
 
-test("끝나지 않은 기간은 지금까지로 표시하고, 연 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {
+test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 날까지와 견주며, 연 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {
   const now = await guildRecap(guild as never, everyone as never, { kind: "month", y: 2026, m: 12 }, { now: NOW });
   assert.ok(now.ok);
   assert.equal(now.ongoing, true);
@@ -153,13 +152,14 @@ test("끝나지 않은 기간은 지금까지로 표시하고, 연 리캡의 작
   put("jan", Date.UTC(2026, 0, 5), 10, 8, "vc-pub");
   const year = await guildRecap(guild as never, everyone as never, { kind: "year", y: 2026 }, { now: NOW });
   assert.ok(year.ok);
-  assert.deepEqual([year.recap.opened, year.recap.cards.some((c) => c.kind === "vsLastYear")], [true, false], "기록이 올해 시작했다");
+  assert.deepEqual([year.recap.opened, cardOf(year.recap, "total")?.before], [true, null], "기록이 올해 시작했다");
   put("old", Date.UTC(2024, 11, 30), 1, 1, "vc-pub");
   put("last", Date.UTC(2025, 5, 1), 3, 8, "vc-pub");
+  // 지금(12월 3일)보다 늦은 작년 12월 20일은 비교하지 않는다
+  put("late", Date.UTC(2025, 11, 20), 1, 8, "vc-pub");
   const compared = await guildRecap(guild as never, everyone as never, { kind: "year", y: 2026 }, { now: NOW });
   assert.ok(compared.ok);
-  const vs = compared.recap.cards.find((c): c is Extract<RecapCard, { kind: "vsLastYear" }> => c.kind === "vsLastYear");
-  assert.deepEqual(vs?.before.plays, 24);
+  assert.deepEqual(cardOf(compared.recap, "total")?.before?.plays, 24);
 });
 
 const member = (manager: boolean) => ({ permissions: { has: () => manager }, user: { tag: "u" } });
@@ -176,7 +176,7 @@ test("서버 리캡에서 뺄 키: 서버 관리자만 바꾸고, 뺀 재생은 
   ]);
   const r = await guildRecap(guild as never, everyone as never, { kind: "month", y: 2026, m: 11 }, { now: NOW });
   assert.ok(r.ok);
-  assert.equal(total(r.recap.cards)?.plays, 120 - 20 - 10, "뺀 두 항목의 재생(공개 20, 비공개 10)이 빠진다");
+  assert.equal(cardOf(r.recap, "total")?.plays, 120 - 20 - 10, "뺀 두 항목의 재생(공개 20, 비공개 10)이 빠진다");
   assert.ok(setGuildRecapExcluded({ guild: g, member: member(true) as never }, { add: [], remove: ["yt:sec0"] }).ok);
   assert.deepEqual(guilds.guildState("g1").recapExcluded, ["yt:pub0"]);
   guilds.setEnabled("g1", false);
