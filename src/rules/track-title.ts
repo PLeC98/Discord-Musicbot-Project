@@ -13,7 +13,7 @@ const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\
 // 제목의 원곡 표시: "(원곡:김건모)"
 const ORIGINAL_IN_TITLE = /(?:원곡|原曲|original)\s*[:：]\s*/i;
 // 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed). 리믹스는 곡 카드가 없을 때만 파생이다
-const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?|\b(?:metal|rock|punk|8-?bit|chiptune|music\s?box|epic|trap|dubstep|phonk)\s+(?:version|edition|ver\b|remix|cover|arrangement)/i;
+const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|\bbootleg\b|\bmash-?up\b|マッシュアップ|매시업|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?|\b(?:metal|rock|punk|8-?bit|chiptune|music\s?box|epic|trap|dubstep|phonk)\s+(?:version|edition|ver\b|remix|cover|arrangement)/i;
 const REMIX = /\bremix\b|리믹스|リミックス/i;
 const AI = /#suno\b|\bsuno\b|\budio\b|#ai노래|ai로\s?(?:제작|만든)|ai\s?(?:song|cover|커버)|\bai[- ]?generated\b/i;
 // 원곡 소리에 영상만 붙인 것(번역 가사, 가사 영상, AMV, MMD)
@@ -462,14 +462,27 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   return out;
 }
 
-/** 표시는 제목과 설명란 앞부분, 크레딧 줄에서만 찾는다. 태그는 공식 영상에도 cover, nightcore가 붙어 보지 않는다 */
-type Marks = { cover: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; notASong: boolean; vocalSynth: boolean };
+// 음악이 아닌 영상(게임 시네마틱, 예고편, YTP). 음악을 가리키는 말이 함께 있으면 영상으로 보지 않는다(트레일러 음악, 시네마틱 배경음악)
+const VIDEO_ONLY = /\bcinematic\b|\btrailer\b|\bteaser\b|\bytp\b|youtube\s*poop|시네마틱|예고편|트레일러|ティザー|予告/i;
+const MUSIC_WORD = /\bmusic\b|\bsongs?\b|\btheme\b|\bo\.?s\.?t\b|\bbgm\b|sound\s?track|노래|음악|主題歌|挿入歌|楽曲/i;
+// 악기로 연주한 영상(리코더, 피아노, 계산기). 커버 표시가 없어도 연주한 사람의 커버다
+const PLAYED = /(?:리코더|피아노|기타|계산기|오카리나|칼림바|하모니카|recorder|piano|calculator|ocarina|kalimba|harmonica)\s*(?:로|으로)?\s*(?:연주|쳐\s?(?:보았|봤)|불어\s?(?:보았|봤)|커버|버전|cover\b|ver(?:sion)?\b)|연주해\s?(?:보았|봤)|演奏してみた|弾いてみた|吹いてみた|\bplayed\s+on\s+(?:a\s+)?(?:\w+\s+)?(?:recorder|piano|calculator|ocarina|kalimba)\b/i;
+
+/**
+ * 표시는 제목과 설명란 앞부분, 크레딧 줄에서만 찾는다. 태그는 공식 영상에도 cover, nightcore가 붙어 있어 보지 않는다.
+ * coverTitle: 커버 표시가 제목에 있다(설명란의 원곡 줄만으로 커버로 판정된 것과 구분한다), video: 음악이 아닌 영상 표시, played: 악기 연주 표시, aiTitle: AI 곡 표시가 제목에 있다
+ */
+type Marks = { cover: boolean; coverTitle: boolean; video: boolean; played: boolean; aiTitle: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; notASong: boolean; vocalSynth: boolean };
 
 function marksOf(title: string, description: string): Marks {
   const t = String(title).normalize("NFKC");
   const head = String(description).slice(0, 1000);
   return {
     cover: COVER.test(t) || ORIGINAL_LINE.test(head) || (/^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head)),
+    coverTitle: COVER.test(t),
+    video: VIDEO_ONLY.test(t) && !MUSIC_WORD.test(t),
+    played: PLAYED.test(t),
+    aiTitle: AI.test(t),
     derived: DERIVED.test(t),
     remix: REMIX.test(t),
     ai: AI.test(`${t}\n${head}`),
@@ -480,5 +493,5 @@ function marksOf(title: string, description: string): Marks {
   };
 }
 
-export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD };
+export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

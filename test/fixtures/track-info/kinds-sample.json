@@ -1,0 +1,2958 @@
+{
+  "note": "분류 체계 표본(검색으로 모은 공식 리믹스, 팬 리믹스, 배경음악 영상, 곡 | 이름 제목, 밈). 정답은 규칙을 보기 전에 적었다",
+  "items": [
+    {
+      "id": "-6SdlaIQDFs",
+      "cat": "meme-cover",
+      "lengthMs": 78000,
+      "raw": {
+        "v": 2,
+        "title": "メズマライザー 電卓演奏 Mesmerizer Calculator Cover 메스머라이저 계산기 커버",
+        "channel": "차커 Chaco",
+        "channelId": "UCMogCSEyT2n92V8uDJa1Pcg",
+        "category": "Music",
+        "tags": ["메스머라이저", "メズマライザー", "Mesmerizer"],
+        "descriptionHead": "【電卓演奏】メズマライザー/サツキ\nMesmerizer (ft. Hatsune Miku & Kasane Teto) Calculator Cover\n메스머라이저 (계산기 커버)",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["차커", "Chaco"],
+        "t": ["Mesmerizer", "メズマライザー"],
+        "e": "c",
+        "note": "계산기 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "1MXLaHKfSMk",
+      "cat": "fan-remix",
+      "lengthMs": 161000,
+      "raw": {
+        "v": 2,
+        "title": "Sakura Iro No Yume (WaEgo Bootleg with lyrics video)",
+        "channel": "[BJ]러스틱",
+        "channelId": "UC_WrwmsIzF01J_TkWKyshlA",
+        "category": "Music",
+        "tags": ["dj", "bbmik", "club", "edm", "korea", "디제이", "클럽", "음악", "클럽음악", "믹셋", "브이제이", "vj", "비비믹"],
+        "descriptionHead": "Hi! My name is BB.MIK\nSubscribe and like. Comments are love : )\nMy Instagram Link : https://www.instagram.com/bbmik_official/\nBootleg by Waego  : https://www.instagram.com/dj_waego/\nVisual by BB.MIK\nBBMIK Soundcloud : https://soundcloud.com/bbmik",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Easily",
+            "subtitle": "Rivvera",
+            "secondary": "Easily"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["WaEgo", "Waego"],
+        "t": ["Sakura Iro No Yume"],
+        "e": "c|p",
+        "note": "부틀렉(만든 사람이 제목에). 곡 카드는 상관없는 곡(Content ID 오인)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "1RrRitG9AZw",
+      "cat": "meme-mashup",
+      "lengthMs": 779000,
+      "raw": {
+        "v": 2,
+        "title": "BLUEY - TRY NOT TO LAUGH😂[YTP] BELLY LAUGH BLITZ",
+        "channel": "PAW YTP",
+        "channelId": "UCHUcU1A9KhO9Sf4-8E5-ArA",
+        "category": "Entertainment",
+        "tags": ["ytp", "patrol ytp", "try not to laugh", "bluey videos", "funny", "bluey try not try not", "bluey ytp", "funny videos", "laugh", "bluey", "bingo", "PAW YTP", "YTP ROOM", "PAT YTP", "BLUESKI YTP"],
+        "descriptionHead": "BLUEY - TRY NOT TO LAUGH😂[YTP] BELLY LAUGH BLITZ\n🎬 Original show: Bluey © Ludo Studio  \n\nAfter hours of chopping, reversing, glitching, and turning cartoon chaos into pure meme fuel — I present to you my BLUEY – Try Not To Laugh [YTP] parody! 🐾😂\n\nThis isn’t your usual kids’ cartoon anymore… it’s madness, it’s crack energy, it’s a full-on laugh challenge. Warning: you won’t survive without cracking up at least once! 😅\n\n👉 If this made you giggle (even just a little), smash that Like 🔴 and hit Subscribe for more insane YTP edits!\n\n🎬 Notice to Copyright Holders\n\nThis video is a highly transformed and remixed creation. The original material has been altered far beyond its initial meaning, context, and style. The result is a unique parody format we call “YTP” — a comedic, exaggerated montage designed purely for entertainment.\n\n💡 This use of content is protected under Fair Use (Section 107, U.S. Copyright Act).\n\n📧 If you are a copyright holder with any questions or concerns, feel fr",
+        "credits": ["🎬 Original show: Bluey © Ludo Studio", "This video is a highly transformed and remixed creation. The original material has been altered far beyond its initial meaning, context, and style. The result is a unique parody format we call “YTP” — a comedic, exaggerated montage designed purely for entertainment."],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "YTP(유튜브 푸프) 편집 영상"
+      },
+      "holdout": false
+    },
+    {
+      "id": "2WhhrNaxvdw",
+      "cat": "official-remix",
+      "lengthMs": 191000,
+      "raw": {
+        "v": 2,
+        "title": "Tyla, Sean Paul - PUSH 2 START (REMIX - Official Music Video)",
+        "channel": "Tyla",
+        "channelId": "UCr2xjaS7CIx1OY7hYwrXb8A",
+        "category": "Music",
+        "tags": [
+          "tyla",
+          "new artist",
+          "getting late",
+          "tyla to last",
+          "to last tyla",
+          "to last",
+          "last",
+          "kooldrink",
+          "epic",
+          "epic records",
+          "new music",
+          "fax records",
+          "electronic",
+          "electronic music",
+          "dance music",
+          "dj lag",
+          "overdue",
+          "tyla been thinking",
+          "been thinking tyla",
+          "been thinking",
+          "ayra starr",
+          "ayra starr tyla",
+          "tyla ayra starr girl next door",
+          "girl next door",
+          "tyla girl next door",
+          "ayra starr girl next door",
+          "girl next door tyla ayra starr",
+          "water",
+          "tyla water",
+          "water tyla",
+          "PUSH START",
+          "Tyla Sean Paul"
+        ],
+        "descriptionHead": "Tyla & Sean Paul - PUSH 2 START (REMIX - Official Music Video)\n\n\"PUSH 2 START (REMIX)\" available at: https://tyla.lnk.to/PUSH2STARTRemix\n \nDirected by Tyla and Taylor Fauntleroy\nProduced by Happy Place\nExecutive Producer - Tara Razavi\nHead of Production - Jared Fassler\nProducer - Julio Mata Jr.\nProduction Coordinator - Julia Schreib\n1st AD - Evan Coniglio\nSet PA - Erika Espinosa, Ryan Silver, Sam Smoot\nTruck PA - Claudius Shropshire\n \nDirector of Photography - Luis Perez\n1st AC - Jose De Los Angeles\n2nd AC - Cynthia Trejo\nDIT - Eduardo Gonzalez\n        \nGaffer - Emilio Marcelino\nBest Electric/Driver - Raul Morales\nElectric - Ernie Rosas\nElectric - Alex Rodriguez\n \nKey Grip - Charles Lenz\nBest Grip - Matt King\nDolly Grip - Demetrie Cooley\nGrip - Donell Wiley\n        \nProduction Designer - Hensel Martinez\nSet Dresser - Talyn LaTour\nSet Dresser - Dylan Dobler\n        \nTyla Hair Stylist - Malcolm Marques\nTyla Makeup Artist - Jimmy Stam\n \nTyla Stylist - Savannah Baker, Tyla & Ronnie Hart\nTy",
+        "credits": ["Tyla & Sean Paul - PUSH 2 START (REMIX - Official Music Video)", "\"PUSH 2 START (REMIX)\" available at: https://tyla.lnk.to/PUSH2STARTRemix", "Tyla Makeup Artist - Jimmy Stam", "(C) 2025 FAX Records, under exclusive license to Epic Records, a division of Sony Music Entertainment", "#Tyla #SeanPaul #PUSH2START #REMIX"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Tyla",
+            "subtitle": "South African singer-songwriter (born 2002)",
+            "secondary": null
+          },
+          {
+            "title": "PUSH 2 START",
+            "subtitle": "Tyla",
+            "secondary": "TYLA +"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["Tyla", "Sean Paul"],
+        "t": ["PUSH 2 START (REMIX)"],
+        "e": "c",
+        "note": "원곡자 채널의 공식 리믹스"
+      },
+      "holdout": false
+    },
+    {
+      "id": "56_10XxVRt8",
+      "cat": "fan-remix",
+      "lengthMs": 88000,
+      "raw": {
+        "v": 2,
+        "title": "XG - Depends (Bbasjtr Zone Remix) [Fan Made]",
+        "channel": "Bbasjtr Zone",
+        "channelId": "UCYoA0e5Aha2Zw9g7GOOGJtg",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "Fan-made remix of \"Depends\" with new lyrics and vocals made with AI. Not official, no affiliation with XG or XGALX. Original song by XG.\n\n#XG #XGALX #DEPENDS #XGDepends #Remix #FanMade #AIMusic #Suno #KpopRemix #JpopRemix #GirlGroup",
+        "credits": ["Fan-made remix of \"Depends\" with new lyrics and vocals made with AI. Not official, no affiliation with XG or XGALX. Original song by XG.", "#XG #XGALX #DEPENDS #XGDepends #Remix #FanMade #AIMusic #Suno #KpopRemix #JpopRemix #GirlGroup"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["Bbasjtr Zone"],
+        "t": ["Depends"],
+        "e": "c|p",
+        "note": "팬 메이드 AI 리믹스"
+      },
+      "holdout": false
+    },
+    {
+      "id": "5S74f1wpFtQ",
+      "cat": "meme-mashup",
+      "lengthMs": 721000,
+      "raw": {
+        "v": 2,
+        "title": "보자마자 개웃긴 '정신나간 영상도네' 모음집ㅋㅋㅋㅋㅋㅋ",
+        "channel": "BBOGUMI",
+        "channelId": "UCO78BQwAIG-pEfhgJEt-VRQ",
+        "category": "Comedy",
+        "tags": ["트위치", "예능", "스트리머", "비제이", "BJ", "인터넷방송", "괴담", "공포", "호러", "뽀구미", "예쁘잖아", "신발", "신발녀", "신발닮은", "치지직", "영도", "케인", "영상도네", "도네", "도네이션", "시청자", "멘헤라", "정병", "정신병"],
+        "descriptionHead": "시청자들이 작정하고 만든 고퀄리티 합성영도 테러를 모아봤습니다ㅋㅋㅋ\n얼굴을 가지고 계속 놀리는 합성부터 멘헤라급 합성, 원숭이 밈까지?!\n과연 뽀구미를 가장 정신없게 만든 최고의 합성영도는 무엇이었을까요? 😂\n\n00:00 정신병 걸릴 것 같은 고퀄 합성영도ㅋㅋㅋㅋ\n00:14 얼굴가지고 계속 놀리는 시청자들ㅋㅋㅋ\n01:14 고퀄리티 합성영도 테러ㅋㅋㅋㅋ\n03:13 멘헤라 걸릴 것 같은 합성영도ㅋㅋㅋ\n04:25 합성영도에 이젠 체념해버린 뽀구미...\n05:42 원숭이 밈까지 합성해오는 시청자ㅋㅋㅋ\n06:45 누가 봐도 개웃긴 고퀄리티 합성영도ㅋㅋㅋ\n09:36 개열받는 변화구 합성영도ㅋㅋㅋ\n10:52 뉴스까지 진출해버린 고퀄리티 합성영도ㅋㅋㅋ\n\n♥생방송 : 치지직 '뽀구미짱짱' 목금토일 10시\n♥인스타그램 : @bbo9_me\n♥틱톡 : @bbo9_me\n♥광고 문의 : bbogumi492@gmail.com\n\n#뽀구미 #영도 #시청자 #유머 #모음집",
+        "credits": [],
+        "chapters": [
+          {
+            "start": 0,
+            "end": 14,
+            "title": "정신병 걸릴 것 같은 고퀄 합성영도ㅋㅋㅋㅋ"
+          },
+          {
+            "start": 14,
+            "end": 74,
+            "title": "얼굴가지고 계속 놀리는 시청자들ㅋㅋㅋ"
+          },
+          {
+            "start": 74,
+            "end": 193,
+            "title": "고퀄리티 합성영도 테러ㅋㅋㅋㅋ"
+          },
+          {
+            "start": 193,
+            "end": 265,
+            "title": "멘헤라 걸릴 것 같은 합성영도ㅋㅋㅋ"
+          },
+          {
+            "start": 265,
+            "end": 342,
+            "title": "합성영도에 이젠 체념해버린 뽀구미..."
+          },
+          {
+            "start": 342,
+            "end": 405,
+            "title": "원숭이 밈까지 합성해오는 시청자ㅋㅋㅋ"
+          },
+          {
+            "start": 405,
+            "end": 576,
+            "title": "누가 봐도 개웃긴 고퀄리티 합성영도ㅋㅋㅋ"
+          },
+          {
+            "start": 576,
+            "end": 652,
+            "title": "개열받는 변화구 합성영도ㅋㅋㅋ"
+          },
+          {
+            "start": 652,
+            "end": 721,
+            "title": "뉴스까지 진출해버린 고퀄리티 합성영도ㅋㅋㅋ"
+          }
+        ],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": ["Chapters"]
+      },
+      "answer": {
+        "k": "not-music|unknown",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "합성 영상 모음"
+      },
+      "holdout": false
+    },
+    {
+      "id": "7YFhIKwCSAc",
+      "cat": "bgm-video",
+      "lengthMs": 198000,
+      "raw": {
+        "v": 2,
+        "title": "If the Minecraft Movie was made in 2008 - Animation",
+        "channel": "Thridigi",
+        "channelId": "UCI1DVaYcmgswmMWWb7CU9Ew",
+        "category": "Film & Animation",
+        "tags": [
+          "Minecraft",
+          "Blender",
+          "Animation",
+          "Movie",
+          "KungFuPanda",
+          "Tai Lung",
+          "Combat",
+          "Fight scene",
+          "Jack Black",
+          "Illager",
+          "Vindicator",
+          "herobrine",
+          "3D",
+          "funny",
+          "cinematic",
+          "2008",
+          "Trailer",
+          "Release Date",
+          "Spoiler",
+          "Film",
+          "New",
+          "Mine Craft",
+          "Meme",
+          "Edit",
+          "Parody",
+          "Video",
+          "Steve",
+          "Flint and steel",
+          "Chicken Jockey",
+          "Nether",
+          "Crafting Table",
+          "Trending",
+          "crushing loaf",
+          "dreamworks",
+          "mojang",
+          "Minecraft Animation",
+          "Minecraft Live",
+          "Official",
+          "Prison",
+          "Escape"
+        ],
+        "descriptionHead": "I have zero intention on watching the actual movie",
+        "credits": ["I have zero intention on watching the actual movie"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Tai Lung Escapes",
+            "subtitle": "Hans Zimmer",
+            "secondary": "Kung Fu Panda (Original Motion Picture Soundtrack)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "애니메이션 영상, 곡 카드는 배경음악(Hans Zimmer)"
+      },
+      "holdout": true
+    },
+    {
+      "id": "8_NBwub3gxg",
+      "cat": "bgm-video",
+      "lengthMs": 203000,
+      "raw": {
+        "v": 2,
+        "title": "Hollow Coves - The Open Road (Official Music Video)",
+        "channel": "Hollow Coves",
+        "channelId": "UCXXtcdTIu-usD7rrq1w0TAw",
+        "category": "Music",
+        "tags": [
+          "hollow coves",
+          "hollow coves new music",
+          "hollow coves moments",
+          "moments album",
+          "moments official video",
+          "moments acoustic",
+          "acoustic video",
+          "acoustic music",
+          "hollow coves acoustic",
+          "acoustic session",
+          "hollow coves live session",
+          "live session",
+          "hollow coves album",
+          "open road",
+          "open road acoustic",
+          "open road video",
+          "open road performance",
+          "nature",
+          "australia",
+          "singer songwriter",
+          "Wanderlust",
+          "Open Road official video",
+          "Open Road music video",
+          "Travel",
+          "Northern Territory",
+          "Great Barrier Reef",
+          "Queensland"
+        ],
+        "descriptionHead": "We recently went on a road trip from Nhulunbuy to Gold Coast and got to see so much of our beautiful country, Australia. From the vivid red dirt roads of the Northern Territory to the crystal clear blue water of the Great Barrier Reef in Queensland; we saw so many incredible natural landscapes. We took a camera with us and filmed parts of the journey. We decided to use the videos to put together a self-made music video for this song. Hope you enjoy!\n\nFollow us on Instagram: @HollowCoves\nFacebook - https://www.facebook.com/HollowCoves/​\nTwitter - https://twitter.com/hollowcoves?lang=en​\nInstagram - https://www.instagram.com/hollowcoves/​\n\nAlbum 'Moments' Out Now - https://smarturl.it/HollowCovesMoments​\nSong: Hollow Coves - The Open Road",
+        "credits": ["We recently went on a road trip from Nhulunbuy to Gold Coast and got to see so much of our beautiful country, Australia. From the vivid red dirt roads of the Northern Territory to the crystal clear blue water of the Great Barrier Reef in Queensland; we saw so many incredible natural landscapes. We took a camera with us and filmed parts of the journey. We decided to use the videos to put together a self-made music video for this song. Hope you enjoy!"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "The Open Road",
+            "subtitle": "Hollow Coves",
+            "secondary": "Moments"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["Hollow Coves"],
+        "t": ["The Open Road"],
+        "e": "c",
+        "note": "공식 뮤직비디오(여행 영상)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "8lkjaHyq60E",
+      "cat": "pipe-title",
+      "lengthMs": 138000,
+      "raw": {
+        "v": 2,
+        "title": "GAME Official Trailer (2026) Horror, Thriller Movie [4K]",
+        "channel": "Trailer Feed",
+        "channelId": "UCHQbbZQoEdMsLY1YizKxQFw",
+        "category": "Film & Animation",
+        "tags": [
+          "movie",
+          "trailer",
+          "official",
+          "movie trailer",
+          "new trailer",
+          "2026",
+          "movies",
+          "movies 2026",
+          "film",
+          "films",
+          "new movie",
+          "new movies",
+          "new movie trailer",
+          "new movie trailers",
+          "trailer 2026",
+          "trailers 2026",
+          "new movie trailers 2026",
+          "best new movies",
+          "upcoming movies",
+          "film trailers",
+          "upcoming movies 2026",
+          "movie trailer 2026",
+          "movie trailers",
+          "movie trailers 2026",
+          "best upcoming movies",
+          "best upcoming movies 2026",
+          "4k ultra hd",
+          "4k",
+          "4k trailer",
+          "movie trailer compilation",
+          "best movies",
+          "new movies 2026",
+          "trailers"
+        ],
+        "descriptionHead": "GAME Official Trailer (2026) Horror, Thriller Movie [4K]\n\nSubscribe for more: https://www.youtube.com/channel/UCHQbbZQoEdMsLY1YizKxQFw?sub_confirmation=1\n\nIn the late summer of 1993, an aging raver named David steals a stash of money and drugs before crashing his car deep in the wilderness. Severely injured and trapped inside the wreckage, he finds himself completely helpless and unable to escape. When a mysterious poacher discovers the accident, David hopes to be rescued, but the stranger has no intention of helping him. As darkness falls and the elements close in, a terrifying psychological battle begins, forcing David to fight for survival against both the unforgiving wilderness and the dangerous man watching his every move.\n\n© 2026 - Oscilloscope Laboratories\n\nWatch more:\nBest new movie trailers: https://bit.ly/NewTrailerHighlights\nMovie trailer compilations: https://bit.ly/TrailerCompilations\n\nTrailer Feed is your ultimate destination for the hottest movie trailers! Get ready for ",
+        "credits": [
+          "GAME Official Trailer (2026) Horror, Thriller Movie [4K]",
+          "Best new movie trailers: https://bit.ly/NewTrailerHighlights",
+          "Movie trailer compilations: https://bit.ly/TrailerCompilations",
+          "Trailer Feed is your ultimate destination for the hottest movie trailers! Get ready for epic previews, heart-pounding action, and exclusive first looks at the biggest films hitting the screen. Subscribe now and never miss a moment of cinematic excitement!",
+          "#Movie #Trailer #MovieTrailer #MovieTrailers #TrailerFeed"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "영화 예고편"
+      },
+      "holdout": false
+    },
+    {
+      "id": "9-yHEhKWh7w",
+      "cat": "meme-cover",
+      "lengthMs": 600000,
+      "raw": {
+        "v": 2,
+        "title": "100 MEMES in 1 SONG (in 10 minutes)",
+        "channel": "PACIL",
+        "channelId": "UC41z1c5ZlERyGfItcQdi-Cg",
+        "category": "Music",
+        "tags": ["#100 MEMES", "#100 memes in 10 minutes", "#music memes", "#pacil", "#memes", "#meme compilation", "#meme music", "#meme songs", "#50 memes in 5 minutes"],
+        "descriptionHead": "100 Memes in 1 song, played on piano, in 10 minutes!!\nTHERE ARE NO AD BREAKS DURING THE VIDEO... ENJOY IT!\n\nThere is a lot of work behind this video but I always hope my videos make you smile and you can watch them as many times as you want.\n\n🎶 Tutorial with Synthesia: https://youtu.be/_pvu00yL2do\n🎶 Sheet Music: https://www.musicnotes.com/l/cfTSX\n\nFollow PACIL:\n• Spotify: https://bit.ly/PACILSpotify\n• Discord: https://discord.gg/YA28H6Nm9M\n• Instagram: http://instagram.com/pacil.g/​​\n• Facebook: https://www.facebook.com/pianopacil/​​\n\n\nI hope you enjoyed the video, leave a like, it's important to me!\n\n#Meme #Songs #Piano\n\n\nTracklist:\n1. We are Number One \n2. Gas Gas Gas\n3. Coffin Dance\n4. Distraction Dance\n5. Cat Vibing to Ievan Polkka\n6. Wide Putin \n7. Seven Nation Army    \n8. Toto – Africa   \n9. Trololo\n10. Can Can\n11. Spooky Scary Skeletons\n12. Pop Cat\n13. In The Hall Of the Mountain King\n14. Stonks (Meme Man)\n15. Careless Whisper \n16. Dance Till You’re Dead\n17. Epic Sax Guy\n18. G",
+        "credits": ["🎶 Sheet Music: https://www.musicnotes.com/l/cfTSX"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover|derivative|unknown",
+        "a": ["PACIL"],
+        "t": [],
+        "e": "c|p|n",
+        "note": "밈 노래 100개를 피아노로 이어 친 메들리"
+      },
+      "holdout": true
+    },
+    {
+      "id": "9eQUtOQXYgQ",
+      "cat": "bgm-video",
+      "lengthMs": 187000,
+      "raw": {
+        "v": 2,
+        "title": "STARCRAFT | Announce Cinematic | Dominion",
+        "channel": "StarCraft",
+        "channelId": "UCZ2h0d4tP0R8klduwj-_bDQ",
+        "category": "Gaming",
+        "tags": ["StarCraft", "SC2", "Terran", "Zerg", "Protoss", "Blizzard", "Blizzard Entertainment"],
+        "descriptionHead": "THE SONS AND DAUGHTERS OF THE DOMINION ANSWERED THE CALL WHEN MANKIND NEEDED THEM MOST. THEIR COURAGE HELD THE LINE. THEIR SACRIFICE BOUGHT US ANOTHER DAY. NOW THE CALL COMES TO YOU. \n\nCARRY THEIR STRENGTH FORWARD.  \n\nNO MATTER THE COST.\n\nJOIN THE DOMINION STARCRAFT.COM",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "StarCraft",
+            "subtitle": "1998",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "게임 시네마틱"
+      },
+      "holdout": false
+    },
+    {
+      "id": "9mQfJT_rP6g",
+      "cat": "pipe-title",
+      "lengthMs": 147000,
+      "raw": {
+        "v": 2,
+        "title": "GAME Official Trailer (2026)",
+        "channel": "Movie Trailers Source",
+        "channelId": "UCpJN7kiUkDrH11p0GQhLyFw",
+        "category": "Film & Animation",
+        "tags": [],
+        "descriptionHead": "First movie trailer for Game.",
+        "credits": ["First movie trailer for Game."],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "영화 예고편"
+      },
+      "holdout": true
+    },
+    {
+      "id": "ATTnES1guPg",
+      "cat": "fan-remix",
+      "lengthMs": 157000,
+      "raw": {
+        "v": 2,
+        "title": "Disco Fries - U Make Me (Asketa & Natan Chaim Remix) [NCS Fanmade]",
+        "channel": "NCS Fanmades & Remakes",
+        "channelId": "UC6IACpTQ0QE5rN9UVAyFEeA",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "🎧 Free Download / Stream:\nhttps://m.soundcloud.com/thediscofries/u-make-me-natan-chaim-asketa\n\n⚠️ This video is made by fans, we are not affiliated with NCS.\n\n[NCS]\nhttps://youtube.com/@NoCopyrightSounds\nhttps://instagram.com/nocopyrightsounds\nhttps://tiktok.com/@nocopyrightsounds\nhttps://twitter.com/NCSounds\nhttps://soundcloud.com/NoCopyrightSounds\n\n[Disco Fries]\nhttps://www.facebook.com/thediscofries\nhttps://www.instagram.com/thediscofries\nhttps://twitter.com/thediscofries\nhttps://m.soundcloud.com/thediscofries\nhttps://youtube.com/@TheDiscoFries\nhttps://www.discofriesmusic.com\n\n[Asketa & Natan Chaim]\nhttps://www.facebook.com/asketa.natanchaim\nhttps://www.instagram.com/asketanatanchaim\nhttps://twitter.com/asketanatchaim\nhttps://soundcloud.com/asketa\n\n🎹 Genre: #FutureHouse\n\n📸 Background Image:\nhttps://unsplash.com/photos/empty-road-at-nighttime-d0gI8N6lkv8\n\n⚠️ Copyright Status: #copyrighted\n\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -\n\nIf you want to us",
+        "credits": ["https://www.discofriesmusic.com", "Track: Disco Fries - U Make Me (Asketa & Natan Chaim Remix)"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Natan Chaim",
+            "subtitle": "",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "song|derivative",
+        "a": ["Disco Fries", "Asketa", "Natan Chaim"],
+        "t": ["U Make Me"],
+        "e": "p",
+        "note": "정식 리믹스를 팬 채널이 올림. 공식인지 영상 정보로는 모른다"
+      },
+      "holdout": false
+    },
+    {
+      "id": "AdFqEkuOxfw",
+      "cat": "bgm-video",
+      "lengthMs": 343000,
+      "raw": {
+        "v": 2,
+        "title": "fly me to the moon - a kerbal cinematic",
+        "channel": "yukon09",
+        "channelId": "UCpQaPYTVlhd7eNR_3agr85Q",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "KSP cinematic blues\n\n\n\n\nsong: 4:00AM - taeko ohnuki",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "4:00 A.M.",
+            "subtitle": "Taeko Onuki",
+            "secondary": "Mignonne (Mastered by Bernie Grundman)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "게임 시네마틱. 제목의 fly me to the moon은 튼 곡이 아니고 배경음악은 4:00 A.M."
+      },
+      "holdout": false
+    },
+    {
+      "id": "C2fJaxZlW0E",
+      "cat": "meme-mashup",
+      "lengthMs": 141000,
+      "raw": {
+        "v": 2,
+        "title": "【音MAD】ビルマ／大日本帝国",
+        "channel": "月見",
+        "channelId": "UCNXHTvhztwUw-g0ObboYwOw",
+        "category": "Entertainment",
+        "tags": ["音MAD", "政歴MAD", "大日本帝国", "ルマ", "ルマ／かいりきベア", "昭和天皇", "東条英機", "近衛文麿", "牟田口廉也", "替え歌", "政治", "歴史", "ルマmadリンク"],
+        "descriptionHead": "ルマ／かいりきベア × 戦前・戦中の日本",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["月見"],
+        "t": ["ビルマ"],
+        "e": "c|p",
+        "no": ["かいりきベア"],
+        "note": "音MAD"
+      },
+      "holdout": false
+    },
+    {
+      "id": "C2zh7nicC3E",
+      "cat": "meme-mashup",
+      "lengthMs": 472000,
+      "raw": {
+        "v": 2,
+        "title": "Youtube Poop- The King Gets a Car",
+        "channel": "PigHunter4",
+        "channelId": "UCtg_FtqBtPbR66qwmmxENFQ",
+        "category": "Autos & Vehicles",
+        "tags": ["the", "king", "cd-i", "car", "link", "toyota", "hybrid", "youtube", "poop", "walrusguy", "deepercutt", "weegee", "illegal", "cop", "police", "chase", "pac-man", "fruit", "morshu", "shopkeeper", "bombs", "lamp", "oil"],
+        "descriptionHead": "The king gets a Toyota hybrid and wants to test drive it, so he takes along link.\r\n\r\nAll credit to 64marjo64. I didn't make this. I reuploaded it for the world to enjoy even though he was suspended.\r\n\r\nPlease subscribe =)\r\n\r\n\r\nPlease, just one subscription...\r\n\r\nDon't forget to check out my buddie's account:\r\nBoredomCurex!\r\n\r\n\r\nHonors for this video\r\n(as of Jan. 19th 2009):\r\n\r\n#12 - Most Discussed (Today) - Autos & Vehicles\r\n#73 - Most Viewed (Today) - Autos & Vehicles - Canada\r\n#79 - Most Viewed (Today) - Autos & Vehicles - United Kingdom\r\n#49 - Most Viewed (Today) - Autos & Vehicles\r\n#92 - Most Viewed (Today) - Autos & Vehicles - Mexico\r\n#4 - Top Favorited (Today) - Autos & Vehicles\r\n#44 - Top Favorited (This Week) - Autos & Vehicles\r\n#14 - Top Rated (Today) - Autos & Vehicles\r\n#68 - Top Rated (This Week) - Autos & Vehicles\r\n\r\nAddendum (Jan. 28 2009):\r\n#37 - Most Discussed (This Week) - Autos & Vehicles\r\n#19 - Top Favorited (This Week) - Autos & Vehicles\r\n#91 - Top Favorited (This Mo",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "YTP"
+      },
+      "holdout": false
+    },
+    {
+      "id": "DL95x2u1MUg",
+      "cat": "meme-cover",
+      "lengthMs": 79000,
+      "raw": {
+        "v": 2,
+        "title": "나중에는 말도 안 되게 빨라지는 곡을 리코더로 불어봤습니다【RUSH E】",
+        "channel": "리코더 상현",
+        "channelId": "UCUBbl0XZLrWQKSrtTcaLbKA",
+        "category": "Music",
+        "tags": ["recorder", "리코더", "リコーダー"],
+        "descriptionHead": null,
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["리코더 상현"],
+        "t": ["RUSH E"],
+        "e": "c|p",
+        "note": "리코더 밈 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "DNikvbf7SGg",
+      "cat": "meme-mashup",
+      "lengthMs": 136000,
+      "raw": {
+        "v": 2,
+        "title": "[音MAD] Ruma 146.1 - Kairiki bear ft. Deutsche Bahn (3,000 Subscribers Special)",
+        "channel": "Cano",
+        "channelId": "UC0my1GCL6URXpH9tTSkmSgQ",
+        "category": "Music",
+        "tags": ["YTPMV", "音MAD", "Cano", "CanoYTPMV", "otoMAD", "鉄道", "Train 音MAD", "Remix", "Meme", "Ruma", "Ruma Kairiki bear", "大変な途中下車シリーズ", "【公式】 ルマ／かいりきベア feat.初音ミク", "ニコカラ ルマ", "Deutsche Bahn", "Hessische Landesbahn", "Deutsche Bahn YTPMV", "Ruma YTPMV", "DB Regio", "ICE 3 Neo", "ICE Velaro D", "Vocaloid"],
+        "descriptionHead": "SoundCloud reupload: https://soundcloud.com/canoytpmv/mad-ruma-1461-kairiki-bear-ft-deutsche-bahn\nNiconico reupload: https://www.nicovideo.jp/watch/sm44704028?ref=androidapp_other\n\nRespect @F2141 @kuukiyusou \nhttps://www.youtube.com/watch?v=tW2UsVT_jt4\nhttps://www.youtube.com/watch?v=9oG1_nqrSME&list=LL&index=147\n\nTrain drawings by @winkiipinkii: https://www.youtube.com/@winkiipinkii\nBGM: https://www.youtube.com/watch?v=XfUao0_54yM\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n• Niconico: https://www.nicovideo.jp/user/130605131\n• Discord: https://discord.com/users/476453150283530250\n• SoundCloud: https://soundcloud.com/CanoYTPMV\n\n⚠️ Disclaimer: Reuploading my content without permission will result in a strike and removal. Do not reupload my videos without having permission. Therefore ask me for any use before. Thank you for understanding! ⚠️\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\nTags: #YTPMV #音MAD #大変な途中下車シリーズ",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Kairiki Bear",
+            "subtitle": "Vocaloid artist and songwriter",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["Cano"],
+        "t": ["Ruma"],
+        "e": "c|p",
+        "no": ["Kairiki Bear"],
+        "note": "音MAD"
+      },
+      "holdout": true
+    },
+    {
+      "id": "F74qaUSbY5Y",
+      "cat": "official-remix",
+      "lengthMs": 203000,
+      "raw": {
+        "v": 2,
+        "title": "BOYNEXTDOOR 'VIRAL (SANTOS BRAVOS Remix)' Official Visualizer",
+        "channel": "HYBE LABELS",
+        "channelId": "UC3IZKseVpdzPSBaWxBxundA",
+        "category": "Music",
+        "tags": ["HYBE", "HYBE LABELS", "하이브", "하이브레이블즈"],
+        "descriptionHead": "#BOYNEXTDOOR #보이넥스트도어 #BND\n#VIRAL #SANTOSBRAVOS\n\nConnect with BOYNEXTDOOR :\nYouTube🔗 https://youtube.com/@boynextdoor_official\nInstagram🔗 https://instagram.com/BOYNEXTDOOR_official\nTikTok🔗 https://www.tiktok.com/@boynextdoor_official\nX(Twitter)🔗 https://x.com/BOYNEXTDOOR_KOZ\nFacebook🔗 https://facebook.com/BOYNEXTDOOR.official\nWeibo🔗 https://weibo.com/BOYNEXTDOORKOZ\nWebsite🔗 https://BOYNEXTDOOR-official.com\n\nⓒ KOZ Entertainment. All Rights Reserved.",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "VIRAL",
+            "subtitle": "BOYNEXTDOOR",
+            "secondary": "HOME"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["BOYNEXTDOOR"],
+        "t": ["VIRAL (SANTOS BRAVOS Remix)"],
+        "e": "c",
+        "note": "레이블 채널의 공식 리믹스"
+      },
+      "holdout": false
+    },
+    {
+      "id": "HMFl1kOrItE",
+      "cat": "official-remix",
+      "lengthMs": 161000,
+      "raw": {
+        "v": 2,
+        "title": "Michael Calfan x INNA - Call Me Now (Rob Adans Remix) [Official Audio]",
+        "channel": "Spinnin' Records",
+        "channelId": "UCpDJl2EmP7Oh90Vylx0dZtA",
+        "category": "Music",
+        "tags": [
+          "Spinnin",
+          "Spinnin' Records",
+          "Spinnin Records",
+          "SpinninTV",
+          "spinning",
+          "spinnin official",
+          "michael calfan",
+          "inna",
+          "call me now",
+          "michael calfan inna",
+          "michael calfan inna call me now",
+          "official audio",
+          "michael calfan call me now",
+          "inna call me now",
+          "call me now lyrics",
+          "call me now michael calfan",
+          "call me now inna",
+          "michael calfan official",
+          "inna official",
+          "inna call me now lyrics",
+          "don't call me now",
+          "dont call me now",
+          "deep house",
+          "rob adans",
+          "rob adans remix",
+          "rob adans call me now"
+        ],
+        "descriptionHead": "Michael Calfan x INNA - Call Me Now (Rob Adans Remix) is OUT NOW! Download/Stream here: http://spinninrecords.release.link/call-me-now-club-mixes!YT\nMake sure to subscribe to Spinnin' Records: http://bit.do/spinnintv \n..and turn on notifications to stay updated with all new uploads!🔔\n\nJoin our official Discord server: http://bit.ly/spinnindiscord\n\nJoin our Spinnin' Records Top 100 Playlist ► https://spinninrecords.lnk.to/top100!YT\n\nFollow Michael Calfan:\nhttps://www.youtube.com/user/michaelcalfan\nhttps://www.instagram.com/michaelcalfan\nhttps://www.twitter.com/michaelcalfan\nhttps://www.facebook.com/michaelcalfan\nhttps://www.soundcloud.com/michaelcalfan\n\nFollow INNA: \nhttps://www.facebook.com/Inna\nhttps://instagram.com/innaofficial\nhttps://twitter.com/inna_ro\n\nFollow Rob Adans:\nhttps://www.instagram.com/robadans\nhttps://twitter.com/robadans\nhttps://www.facebook.com/robadans/\n\n---\nThe Spinnin’ Records YouTube channel is the home for all music videos of the world’s leading dance record la",
+        "credits": [
+          "Michael Calfan x INNA - Call Me Now (Rob Adans Remix) is OUT NOW! Download/Stream here: http://spinninrecords.release.link/call-me-now-club-mixes!YT",
+          "The Spinnin’ Records YouTube channel is the home for all music videos of the world’s leading dance record label!",
+          "We feature the latest music videos by Spinnin’ artists like Afrojack, Sam Feldt, KSHMR, Ummet Ozcan, Blasterjaxx, Merk & Kremont, Timmy Trumpet, Tujamo, Alok, Curbi, Mike Williams, Lucas & Steve and many, many more! Expect daily uploads of official music videos, lyric videos and official audio across genres like dance, house, electro house, future house, deep house, big room, trap and slap house."
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Call Me Now (Rob Adans Remix)",
+            "subtitle": "Michael Calfan, INNA",
+            "secondary": "Call Me Now (Club Mixes)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["Michael Calfan", "INNA"],
+        "t": ["Call Me Now (Rob Adans Remix)"],
+        "e": "c",
+        "note": "레이블 채널의 공식 리믹스"
+      },
+      "holdout": true
+    },
+    {
+      "id": "HPpil08YIRc",
+      "cat": "bgm-video",
+      "lengthMs": 108000,
+      "raw": {
+        "v": 2,
+        "title": "Bishop Shell Cinematic | Marathon",
+        "channel": "Marathon",
+        "channelId": "UCBsbrudhKRrT9zs8iNOEjjw",
+        "category": "Gaming",
+        "tags": ["marathon", "marathonthegame", "bungie", "pc", "steam", "xbox", "ps", "ps5", "playstation", "game", "gamer", "gaming", "sony", "videogame", "videogames", "pcgaming", "gamingcommunity", "youtubegaming"],
+        "descriptionHead": "BISHOP SHELL // HUNTER KILLER \n\nSTRIKE ONCE, STRIKE FAST \n\nPlay Marathon now:  \nPlayStation 5: https://www.playstation.com/en-us/games/marathon/ \nSteam: https://store.steampowered.com/app/3065800/Marathon/ \nXBOX Series X|S:  \nhttps://www.xbox.com/en-us/games/store/marathon-standard-edition/9p8mgmxndv9b \n\nFollow Marathon:  \nWebsite: https://www.marathonthegame.com/  \nTikTok: https://www.tiktok.com/@marathonthegame \nInstagram: https://www.instagram.com/marathonthegame \nTwitter: https://x.com/marathonthegame  \nBluesky: https://bsky.app/profile/marathonthegame.bungie.net \nDiscord: https://discord.com/invite/marathonthegame \n\nExplore the lost colony of Tau Ceti IV, scavenging valuable loot in a high-stakes survival first person shooter from the creators of Halo and Destiny.  \n\nDrop in to the dark sci-fi world of Marathon filled with rival players, enemy forces, and unpredictable dangers. Scavenge its maps alone or with a crew, then fight your way to success in tense, high-stakes PvP and PvE",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Marathon",
+            "subtitle": "2026",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "게임 시네마틱"
+      },
+      "holdout": false
+    },
+    {
+      "id": "Ju_DO4qYHqw",
+      "cat": "bgm-video",
+      "lengthMs": 143000,
+      "raw": {
+        "v": 2,
+        "title": "Inspiring & Uplifting Cinematic Background Music For Videos // My Travel",
+        "channel": "AudioknapMusic",
+        "channelId": "UCXSMsuX0JFQtgjK-pwO0v7Q",
+        "category": "Music",
+        "tags": [
+          "royalty free music",
+          "background music",
+          "music for creators",
+          "music for youtube",
+          "BackgroundMusic",
+          "RoyaltyFree",
+          "RoyaltyFreeMusic",
+          "MusicForVideos",
+          "musicforcreators",
+          "Youtube creator music",
+          "Music for Youtube",
+          "Music Youtubers use Copyright free",
+          "music youtubers use for background",
+          "background music for video",
+          "copyright free music",
+          "no copyright music",
+          "Music youtubers use",
+          "cinematic emotional trailer",
+          "epic music",
+          "free epic",
+          "free cinematic music",
+          "audioknapmusic",
+          "audioknap",
+          "free royalty free music"
+        ],
+        "descriptionHead": "👉 Get Great Music - https://audioknapmusic-shop.fourthwall.com/\nInspiring & Uplifting Epic Cinematic Background Music For Videos and Video creators \n🎵 Get license - https://audiojungle.net/item/cinematic-emotional-trailer/46532938\n👉 Download this track and the full epic album:\nhttps://audioknap.netlify.app/album-epic\n🎵 Get cinematic epic course: https://www.patreon.com/audioknap\n💰 Full library by AudioknapMusic: https://www.patreon.com/audioknap\n\n🎵 Listen and Free Download: https://audioknap.fanlink.tv/MyTravel\n\nRoyalty-free background music for content creators! Cinematic emotional trailer music for travel, Youtube, Filmmakers and Creators.\n\n🎵You can FREE USE all my music tracks in your YouTube Shorts, TikTok videos, Facebook and Instagram Reels, Snapchat Stories.\n\n🎵More cinematic music by AudioknapMusic:\n • https://www.youtube.com/playlist?list=PL-o9aJ9t6ODWhJqAb1cvQiTSCFltKXKsW\n\n🎵Unlimited & Commercial Use:\nBecome my PRO patron https://audioknap You can use all my music in ",
+        "credits": [
+          "👉 Get Great Music - https://audioknapmusic-shop.fourthwall.com/",
+          "Inspiring & Uplifting Epic Cinematic Background Music For Videos and Video creators",
+          "💰 Full library by AudioknapMusic: https://www.patreon.com/audioknap",
+          "Royalty-free background music for content creators! Cinematic emotional trailer music for travel, Youtube, Filmmakers and Creators.",
+          "🎵You can FREE USE all my music tracks in your YouTube Shorts, TikTok videos, Facebook and Instagram Reels, Snapchat Stories.",
+          "🎵More cinematic music by AudioknapMusic:",
+          "Become my PRO patron https://audioknap You can use all my music in your videos. You won't have any copyright problems. You will be available - Unlimited use, commercial use, monetization your videos, get a license file, use it on YouTube, Facebook, Instagram and more.",
+          "About Music Track:",
+          "Artist: Audioknap.",
+          "🎵Go listen to music AudioknapMusic:",
+          "https://audiojungle.net/user/audioknap Here you can purchase a sync license for projects such as movies, video games, movie trailers, advertisements, television, radio, etc.",
+          "🎵More background music FREE DOWNLOAD:",
+          "► Can I use this music in my videos?",
+          "► Can I use your music tracks on Spotify, Apple Music, Amazon, etc.?",
+          "● No, I do not authorize the use, distribution and sale of my music tracks on Spotify, Apple Music, Amazon, etc. If you publish my music in these stores, it would be a gross violation of my copyright.",
+          "Music Info: My Travel - Audioknap.",
+          "Music Link:",
+          "If you have any problems or questions, you can write in the comments for this video or contact me: audioknapmusic@gmail.com",
+          "#royaltyfreemusic",
+          "#nocopyrightmusic"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "song|unknown",
+        "a": ["AudioknapMusic"],
+        "t": [],
+        "e": "p|n",
+        "note": "배경음악 라이브러리 곡(곡 이름 없음)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "NPqtL1dtrlA",
+      "cat": "official-remix",
+      "lengthMs": 196000,
+      "raw": {
+        "v": 2,
+        "title": "[MV] BESTie(베스티) _ Love Options(연애의 조건)",
+        "channel": "1theK (원더케이)",
+        "channelId": "UCweOkPb1wVVH0Q0Tlj4a5Pw",
+        "category": "Music",
+        "tags": ["로엔", "로엔티비", "로엔뮤직", "loen", "loentv", "loenmusic", "韓流", "韓国", "kpop", "artist", "베스티", "연애의 조건", "뮤비", "티져", "bestie", "love", "options", "mv", "teaser", "ロエン", "ミュージック", "テレビ", "ミュージックビデオ", "ティーザー", "ケーポップ", "韓国の歌", "アイドル", "エスエフ", "シー・エス・アイ", "２４時間前", "レッツダンス", "踊り", "ダンス", "振付け", "インタビュー", "イベント", "ラントゥユー", "ライブ", "ベスティ", "恋愛の条件"],
+        "descriptionHead": "[MV] BESTie(베스티) _ Love Options(연애의 조건)\n\n*English subtitles are now available. :D\n(Please click on 'CC' button or activate 'Interactive Transcript' function)\n\n:: iTunes DL : https://itunes.apple.com/us/album/yeon-aeui-jogeon-love-options/id727452822\n\n2013, the hottest rookie girl group BESTie is back with their second single 'Love options'. \nThe 'hit song maker' Brave brothers who made songs for Son Dam-bi, SISTAR, 4minute, and Afterschool's songs made this song for BESTie. In the song 'Love potions', the girl wants a guy who is 'A little bit tall/ a little bit like Gang Dong-won/ Someone who kind of understands how girls feel~'. It shows the ideal man that girls would want. The song gets the girl's appreciation with its frank lyrics. \n\n▶ LOENMUSIC FB : http://www.facebook.com/LOENMUSIC.official\n▶ LOENMUSIC TW : https://twitter.com/LOEN_MUSIC\n\nベスティ＿ヨネエ・ジョコン：恋愛の条件\n2013年最もホットな新人ガールズグループベスティ（BESTie）が２ndシングル「恋愛の条件」を発表する。\nソン•ダムビ、シスター、ポミニッ、アフタースクールなどをヒットさせた歌謡界のヒットメーカー'勇敢な兄弟'がプロデュースした「恋愛の条件」は",
+        "credits": [
+          "*English subtitles are now available. :D",
+          "The 'hit song maker' Brave brothers who made songs for Son Dam-bi, SISTAR, 4minute, and Afterschool's songs made this song for BESTie. In the song 'Love potions', the girl wants a guy who is 'A little bit tall/ a little bit like Gang Dong-won/ Someone who kind of understands how girls feel~'. It shows the ideal man that girls would want. The song gets the girl's appreciation with its frank lyrics.",
+          "▶ LOENMUSIC FB : http://www.facebook.com/LOENMUSIC.official",
+          "▶ LOENMUSIC TW : https://twitter.com/LOEN_MUSIC"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Love Options",
+            "subtitle": "BESTie",
+            "secondary": "Love Options"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["BESTie"],
+        "t": ["Love Options", "연애의 조건"],
+        "e": "c",
+        "note": "공식 뮤직비디오(검색 잡음)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "NyU7kI0J3S0",
+      "cat": "fan-remix",
+      "lengthMs": 111000,
+      "raw": {
+        "v": 2,
+        "title": "Tetris Theme – Modern Remix (Original Fan Composition)",
+        "channel": "Timo",
+        "channelId": "UCeu3SsCvCQocY5i4M3vZN5g",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "This is my original fan-made reinterpretation of the iconic Tetris Theme A.\nI composed and produced this track from scratch, inspired by the energy, rhythm and nostalgia of the classic Tetris soundtrack.\n\n#tetris #tetrismusic #tetrisremix #gamemusic #videogamemusic #orchestral #epicmusic #cinematicmusic #fanmade #soundtrack",
+        "credits": ["This is my original fan-made reinterpretation of the iconic Tetris Theme A.", "I composed and produced this track from scratch, inspired by the energy, rhythm and nostalgia of the classic Tetris soundtrack.", "#tetris #tetrismusic #tetrisremix #gamemusic #videogamemusic #orchestral #epicmusic #cinematicmusic #fanmade #soundtrack"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["Timo"],
+        "t": ["Tetris Theme"],
+        "e": "c|p",
+        "note": "팬 리믹스(직접 만든 편곡)"
+      },
+      "holdout": true
+    },
+    {
+      "id": "OMeG2pvo3LE",
+      "cat": "fan-remix",
+      "lengthMs": 225000,
+      "raw": {
+        "v": 2,
+        "title": "Ed Sheeran - Shape Of You (Paul Gannon Bootleg)",
+        "channel": "SwaySounnds",
+        "channelId": "UCPJlBhZEWEC9Quj8_zpeNxA",
+        "category": "Music",
+        "tags": ["SwaySounnds", "Melbourne", "Bounce", "Minimal", "Will", "Sparks", "Prosdo", "Chill", "Trance", "sway", "sounds", "swaysounds", "brynny", "meltrance", "twitter", "facebook", "electronic", "EDM", "paul", "gannon", "paulgannon", "ifyouseethistagyourgay", "youtube", "electro", "house", "soundcloud", "app", "musician", "upload", "new"],
+        "descriptionHead": "▶ SwaySounnds - Providing you with the best of ALL electronic music since '13 ◀︎\nBe sure to give it a like! ✔\n\n♪ FREE DOWNLOAD ♪\n» OUT SOON\n\n© This song is not made by us, it is purely made by and all rights go to Ed Sheeran and Paul Gannon\n\n●●●●●●●●●●●●●●●\n\nUSE THE 'SWAYSOUNNDS' DISCOUNT CODE FOR 10% OFF ALL ASURA STREET WEAR!\n \nAsura Melbourne:\nhttps://www.facebook.com/asuramelbourne/?fref=ts\nhttp://www.asuramelbourne.com.au/\n\n●●●●●●●●●●●●●●●\nSUBMISSIONS! ❤\nIf you would like to submit your track to us, fill in this form: http://goo.gl/forms/rpFlNgbCBD\n\nSNAPCHAT ❤\n» Swaysounnds\n\nLINKS:\n♫ SWAYSOUNNDS ♫\n» https://soundcloud.com/swaysounnds\n» https://www.facebook.com/Officialswaysounnds\n\nTeish Productions\n» https://www.facebook.com/TeishProductions\n» http://www.teishproductions.com/\n» https://soundcloud.com/teish-productions\n» https://www.instagram.com/teishproductions/\n» https://www.youtube.com/channel/UCkHWT6UWPfMb3P4wrWLTSzQ\n\nPaul Gannon:\n» https://soundcloud.com/paul-gannon-bootlegs\n",
+        "credits": ["▶ SwaySounnds - Providing you with the best of ALL electronic music since '13 ◀︎", "» https://www.facebook.com/PaulGannonMusic"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Ed Sheeran",
+            "subtitle": "English singer-songwriter (born 1991)",
+            "secondary": null
+          },
+          {
+            "title": "Shape of You",
+            "subtitle": "Ed Sheeran",
+            "secondary": "Shape of You"
+          },
+          {
+            "title": "Chaos",
+            "subtitle": "Paul Gannon",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["Paul Gannon"],
+        "t": ["Shape Of You"],
+        "e": "c|p",
+        "note": "부틀렉(만든 사람이 제목에)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "Pj7810bRfjo",
+      "cat": "bgm-video",
+      "lengthMs": 69000,
+      "raw": {
+        "v": 2,
+        "title": "Empty Shell Credit Theme - Short Film Soundtrack",
+        "channel": "Cdog",
+        "channelId": "UCYSSzx4jLXW6b_pKjXIG_Rw",
+        "category": "Film & Animation",
+        "tags": [],
+        "descriptionHead": "Score By: Max Ehmett\n\nWatch Full Short Film Here: https://www.youtube.com/watch?v=zHhKnK2sGyM",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "soundtrack",
+        "a": ["Max Ehmett"],
+        "t": ["Empty Shell Credit Theme"],
+        "e": "c|p",
+        "w": "Empty Shell",
+        "note": "단편 영화의 곡"
+      },
+      "holdout": false
+    },
+    {
+      "id": "QkRfu4mOfyc",
+      "cat": "pipe-title",
+      "lengthMs": 254000,
+      "raw": {
+        "v": 2,
+        "title": "Kaathu Veesum Desam - Video Song | Scene | Suriya | Nazriya| Naslen | Sushin Shyam | Jithu Madhavan",
+        "channel": "Sony Music South",
+        "channelId": "UCn4rEMqKtwBQ6-oEwbd4PcA",
+        "category": "Music",
+        "tags": ["Sony Music South", "Sony Music", "Latest Song", "Tamil song", "Tamil Latest Song", "Latest songs in Tamil4", "Songs in Tamil", "Latest Tamil Movies", "Tamil Movie Songs", "Latest Video Songs Tamil", "latest Tamil Love Songs", "Latest Tamil Hit Songs", "Songs in Telugu4", "Telugu Movie Songs", "Video Songs Telugu", "new Telugu Songs"],
+        "descriptionHead": "Music Composer - Sushin Shyam\nLyrics - Arun Srinivasan\nVocals - Sean Roldan\nMusic Producers Nivin Raphael, Sushin Shyam, allanfromtheotherside\nOne man Quartet Sravan Krishnakumar\nVocal Tuning - Moses Toby\nChoir Directed by Moses Toby\nChoir  - Riya Anna Roy, Ajmal Fathima Parveen, Moses Toby, Sarang Sunil, Deepak Blue\nAudio Mixed by Abin Paul @mixwithabin \nAudio Mastered by Donal Whelan\nStudio Roldan Records \nEngineered by Sabari Bharathi Krishna\n\nProduction House : Zhagaram Studios & 2D Entertainment \nCast - Suriya,Nazriya Nazim,Naslen,Anandraj,Lal, Raj Priyan and others\nWriter – Director: Jithu Madhavan\nProducers: Jyotika – Suriya\nCo-Producer: Jaishree Damodaran\nMusic Composer: Sushin Shyam\nDOP: Vineeth Augustian\nEditor: Ajmal Sabu\nAudiography: Vishnu Govind\nProduction Designer: Ashwini Kale\nAction: Chethan D’Souza\nArt Director: A.Rajesh\nCostume Designer: Mashar Hamsa\nMake Up: Ronex Xavier\nDialogues (Tamil)– Dravid Selvam\nCo-Director: Arun Appukuttan\nExecutive Producer: MP. Senthil\nCh",
+        "credits": [
+          "Music Composer - Sushin Shyam",
+          "Lyrics - Arun Srinivasan",
+          "Vocals - Sean Roldan",
+          "Music Producers Nivin Raphael, Sushin Shyam, allanfromtheotherside",
+          "Vocal Tuning - Moses Toby",
+          "Audio Mixed by Abin Paul @mixwithabin",
+          "Music Composer: Sushin Shyam",
+          "Music Label - Sony Music India Pvt. Ltd.",
+          "© 2026 Sony Music Entertainment India Pvt. Ltd.",
+          "Subscribe Now: http://bit.ly/SonyMusicSouthVevo",
+          "Subscribe Now: http://bit.ly/SonyMusicSouthYT",
+          "Subscribe Now:https://bit.ly/SonyMusicMalayalamOfficial",
+          "Follow us: https://www.instagram.com/sonymusic_south/",
+          "Follow us: Twitter: https://twitter.com/SonyMusicSouth",
+          "Like us: Facebook: https://www.facebook.com/SonyMusicSouth"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Jithu Madhavan",
+            "subtitle": "Indian filmmaker and screenwriter",
+            "secondary": null
+          },
+          {
+            "title": "Naslen K. Gafoor",
+            "subtitle": "Indian actor (born 2000)",
+            "secondary": null
+          },
+          {
+            "title": "Nazriya Nazim",
+            "subtitle": "Indian actress and producer (born 1993)",
+            "secondary": null
+          },
+          {
+            "title": "Suriya",
+            "subtitle": "Indian actor and film producer (born 1975)",
+            "secondary": null
+          },
+          {
+            "title": "Sushin Shyam",
+            "subtitle": "Indian composer and playback singer",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "soundtrack|song",
+        "a": ["Sushin Shyam", "Sean Roldan"],
+        "t": ["Kaathu Veesum Desam"],
+        "e": "c",
+        "no": ["Suriya", "Nazriya Nazim", "Naslen"],
+        "note": "영화 곡. | 뒤는 배우 이름이라 작품이 아니다"
+      },
+      "holdout": false
+    },
+    {
+      "id": "QssdtIkSINQ",
+      "cat": "official-remix",
+      "lengthMs": 214000,
+      "raw": {
+        "v": 2,
+        "title": "LISA - Born Again feat Doja Cat & RAYE (Purple Disco Machine Remix) (Official Audio)",
+        "channel": "LLOUD Official",
+        "channelId": "UC6-BgjsBa5R3PZQ_kZ8hKPg",
+        "category": "Music",
+        "tags": [
+          "Blackpink",
+          "Lisa",
+          "Music",
+          "Fashion",
+          "K-Pop",
+          "kpop",
+          "LLoud",
+          "dance",
+          "dancing",
+          "lilifilms",
+          "korea",
+          "Born Again Remix",
+          "Doja Cat",
+          "RAYE",
+          "Born Again LISA",
+          "Born Again Doja Cat",
+          "Born Again RAYE",
+          "LISA Doja Cat",
+          "If you tried just a little more hard",
+          "Made you a believer",
+          "Every single night",
+          "To be born again",
+          "lillies",
+          "blinks",
+          "ลิซ่า",
+          "เกิดใหม่",
+          "다시 태어나다",
+          "แบล็กพิงก์",
+          "블랙핑크",
+          "ลลาว",
+          "라우드",
+          "ร็อกสตาร์",
+          "락스타",
+          "เงิน",
+          "머니",
+          "โดจา แคท",
+          "도자 캣",
+          "เรย์",
+          "레이",
+          "ผู้หญิงยุคใหม่"
+        ],
+        "descriptionHead": "\"Born Again (Purple Disco Machine Remix)\" is out now: https://lisa.lnk.to/BornAgainPDMRemix\nLISA’s debut album, ‘Alter Ego’ is out now. Listen here: https://lisa.lnk.to/AlterEgo   \nShop vinyl, CDs, photobooks and more: https://lnk.to/LisaStore \n\nFollow LISA: \nhttp://www.instagram.com/lalalalisa_m\nhttps://www.tiktok.com/@lalalalisa_m\nhttps://www.youtube.com/@lalalalisa_m\n\nFollow Doja Cat:\nhttps://www.instagram.com/dojacat\nhttps://www.tiktok.com/@dojacat\nhttps://x.com/dojacat\nhttps://www.dojacat.com\n\nFollow RAYE:\nhttps://www.instagram.com/raye\nhttps://www.tiktok.com/@raye \nhttps://x.com/raye\nhttps://rayeofficial.com \n\nFollow Purple Disco Machine:\nhttps://www.instagram.com/purple_disco_machine/\nhttps://www.tiktok.com/@purplediscomachine_\nhttps://x.com/PurpleDiscoM\nhttps://purplediscomachine.com\n\nFollow WeAreLLOUD:\nhttp://www.instagram.com/wearelloud\nhttps://www.tiktok.com/@wearelloud\nhttp://www.facebook.com/wearelloud\nhttps://www.youtube.com/@wearelloud/videos\n\n#LISA #BornAgainRemix #Alte",
+        "credits": ["\"Born Again (Purple Disco Machine Remix)\" is out now: https://lisa.lnk.to/BornAgainPDMRemix", "#LISA #BornAgainRemix #AlterEgo #PurpleDiscoMachine #DojaCat #RAYE"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Doja Cat",
+            "subtitle": "American rapper (born 1995)",
+            "secondary": null
+          },
+          {
+            "title": "Purple Disco Machine",
+            "subtitle": "German DJ and house music producer (born 1980)",
+            "secondary": null
+          },
+          {
+            "title": "Raye",
+            "subtitle": "British singer-songwriter (born 1997)",
+            "secondary": null
+          },
+          {
+            "title": "Born Again (Purple Disco Machine Remix)",
+            "subtitle": "LISA",
+            "secondary": "Born Again (Purple Disco Machine Remix)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["LISA"],
+        "t": ["Born Again (Purple Disco Machine Remix)"],
+        "e": "c",
+        "note": "레이블의 공식 리믹스"
+      },
+      "holdout": true
+    },
+    {
+      "id": "RYpgoyCn6oU",
+      "cat": "pipe-title",
+      "lengthMs": 237000,
+      "raw": {
+        "v": 2,
+        "title": "Karan Aujla - Movie Scene (Official Video) Yaaran Di Life | Karan Aujla New Song",
+        "channel": "New Punjabi Songs",
+        "channelId": "UCrD2hPARNUKSCxnpik0NwWw",
+        "category": "People & Blogs",
+        "tags": ["movie scene", "karan aujla", "yaara di life", "yaaran di life", "jive movie da koi scene ae", "new song", "all song", "bollywood song", "movie song"],
+        "descriptionHead": "Karan Aujla - Movie Scene (Official Video) Yaara Di Life | Karan Aujla New Song\n\nKaran Aujla New Song\nKaran Aujla Movie Scene\nMovie Scene Karan Aujla\nKaran Aujla All Song\n\nYaaran Di Life Jive Movie Da Koi Scene Ae\n\nYaara Di Life",
+        "credits": ["Karan Aujla - Movie Scene (Official Video) Yaara Di Life | Karan Aujla New Song", "Karan Aujla Movie Scene", "Movie Scene Karan Aujla", "Yaaran Di Life Jive Movie Da Koi Scene Ae"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Karan Aujla",
+            "subtitle": "Indian singer and rapper (born 1997)",
+            "secondary": null
+          },
+          {
+            "title": "Movie Scene (From \"The Ba***Ds Of Bollywood\")",
+            "subtitle": "Vishal Dadlani, Karan Aujla, Aryan Khan, Shashwat Sachdev",
+            "secondary": "The Ba***Ds Of Bollywood"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["Karan Aujla", "Vishal Dadlani", "Shashwat Sachdev"],
+        "t": ["Movie Scene"],
+        "e": "c",
+        "note": "남이 올린 원곡"
+      },
+      "holdout": false
+    },
+    {
+      "id": "SYRMqT6nkPs",
+      "cat": "fan-remix",
+      "lengthMs": 162000,
+      "raw": {
+        "v": 2,
+        "title": "Pompeii (MDB Bootleg Remix) Melbourne bounce Drop🔥",
+        "channel": "MDB",
+        "channelId": "UCWGeWTll8O-vJ9szHCSnGJQ",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "Pompeii (MDB Bootleg Remix) | Bootleg That Changes the Energy ⚡\n\nYou’ve heard this track before.\nBut not like this.\n\nThis remix takes the familiar sound of Pompeii and shifts it into a different energy — building tension slowly, then releasing it into a Melbourne Bounce x Deep House drop that hits harder than expected.\n\nIt’s not about doing more.\nIt’s about doing it differently.\n\nThe moment the drop lands — that’s where it changes.\n\nIf you’re here early, you already know.\n\n👉 Like & Subscribe for more MDB remixes\n👉 Comment if the drop caught you off guard\n\n⚠️ Copyright Disclaimer:\nThis is a fan-made bootleg remix created for entertainment purposes only. All rights belong to the original artist(s) and their respective copyright holders.\n\n#pompeii #mdbremix #remix #melbournebounce #deephouse #edm #electronicmusic #housemusic #djmix #musicproducer #fyp #viral #newmusic #drop #clubmusic #mdb #worldwide",
+        "credits": [
+          "Pompeii (MDB Bootleg Remix) | Bootleg That Changes the Energy ⚡",
+          "This remix takes the familiar sound of Pompeii and shifts it into a different energy — building tension slowly, then releasing it into a Melbourne Bounce x Deep House drop that hits harder than expected.",
+          "👉 Like & Subscribe for more MDB remixes",
+          "This is a fan-made bootleg remix created for entertainment purposes only. All rights belong to the original artist(s) and their respective copyright holders.",
+          "#pompeii #mdbremix #remix #melbournebounce #deephouse #edm #electronicmusic #housemusic #djmix #musicproducer #fyp #viral #newmusic #drop #clubmusic #mdb #worldwide"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["MDB"],
+        "t": ["Pompeii"],
+        "e": "c|p",
+        "note": "부틀렉"
+      },
+      "holdout": false
+    },
+    {
+      "id": "S_71QIcczlQ",
+      "cat": "fan-remix",
+      "lengthMs": 126000,
+      "raw": {
+        "v": 2,
+        "title": "Talking Box (Dirty Pop Remix) / WurtS - 龍ヶ崎リン(cover)",
+        "channel": "龍ヶ崎リン / Rene Ryugasaki【ななしいんく】",
+        "channelId": "UC2hc-00y-MSR6eYA4eQ4tjQ",
+        "category": "Music",
+        "tags": ["Rene", "リン", "龍ヶ崎リン", "シュガーリリック", "シュガリリ", "Vtuber", "バーチャルYouTuber", "バーチャルユーチューバー", "アニメ", "Anime", "VR", "カワボ", "萌え声", "アニメ声", "新人", "歌い手", "ゲーム実況", "hiphop", "rap", "ラップ", "Vsinger", "Vrapper", "生配信", "生放送", "低音ボイス", "女性低音ボイス", "ASMR"],
+        "descriptionHead": "Original：https://youtu.be/2JLMtmUxKZI?si=d5U6UPYptXYtUfLA\n\n-Vocal\n龍ヶ崎リン(https://x.com/Rene_Ryugasaki)\n\n-Music\nMix：ソノイ(https://x.com/_Sonoi)\nInstrumental：DJ WILDPARTY(https://x.com/DJWILDPARTY)\n\n-Video / Artwork\nIllust：Z-Z(https://x.com/z_gvjz)\nMovie：神稲たーむ(https://x.com/Kumashiro_tarm)\nThumbnail Logo：ミナトデザイン(https://x.com/minato_design_s)\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n▼グッズ情報\nhttps://774inc.spwn.jp/events/774inc/goods/?search=%E9%BE%8D%E3%83%B6%E5%B4%8E%E3%83%AA%E3%83%B3\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n▼ライブ出演情報\n▪️XNAMBA PARTY Vol.2\n📅2026.8.8(土)\n📍大阪・Yogibo META VALLEY\n🎫https://livepocket.jp/e/q2hoe\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n▼新曲情報\n3/29 Release New Single「Right or Not」\nMusic Video：https://youtu.be/rDBZvcipgyc?si=xDa6fgbt3XB7IcZ1\nStreaming & Download：https://linkco.re/ZvAUn81M\n\n▼CD情報\n1st full album「Stairs」販売中\n💿https://774-reneryugasaki-stairs.com/\n【各種音楽サービス】https://linkco.re/0UDVVU09\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\nListen to Rene Ryugasaki\n▶https://www.tunecore.co.jp/artists/Rene-Ryugasaki\n\n[SNS]\nX(",
+        "credits": ["Original：https://youtu.be/2JLMtmUxKZI?si=d5U6UPYptXYtUfLA", "-Vocal", "-Music", "Mix：ソノイ(https://x.com/_Sonoi)", "Illust：Z-Z(https://x.com/z_gvjz)", "Movie：神稲たーむ(https://x.com/Kumashiro_tarm)", "Music Video：https://youtu.be/rDBZvcipgyc?si=xDa6fgbt3XB7IcZ1", "▶https://www.tunecore.co.jp/artists/Rene-Ryugasaki"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "WurtS",
+            "subtitle": "",
+            "secondary": null
+          },
+          {
+            "title": "Talking Box （Dirty Pop Remix） / WurtS - 龍ヶ崎リン（cover）",
+            "subtitle": "龍ヶ崎リン / Rene Ryugasaki【ななしいんく】",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["龍ヶ崎リン", "Rene Ryugasaki"],
+        "t": ["Talking Box"],
+        "e": "c",
+        "note": "리믹스 편곡의 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "WNr3x1kVVEc",
+      "cat": "pipe-title",
+      "lengthMs": 238000,
+      "raw": {
+        "v": 2,
+        "title": "Benny - Little Game (Official Video)",
+        "channel": "BENNY",
+        "channelId": "UCUNDKh3F536iC-3dC8lUdWQ",
+        "category": "Music",
+        "tags": ["benny", "bennysounds", "music video", "official", "little game", "little", "game", "gender roles", "feminism", "sexism", "equality", "he for she", "unsigned", "Unsigned Artist (Record Label)", "independent", "indie", "melanie martinez", "marina and the diamonds", "ellie goulding", "lorde", "boy", "male", "15 years old", "singer songer writer", "alternative", "pop"],
+        "descriptionHead": "LISTEN TO NEW MISS BENNY MUSIC: http://www.youtube.com/missbenny/ (2019)\n--\nDownload Little Game on iTunes: https://itunes.apple.com/us/album/little-game/id932007165?i=932007168 \n---------------------------------\n\nVideo Credits:\nDIRECTED & PRODUCED BY: Ben J. Pierce\nCREATIVE DIRECTORS: Ben J. Pierce & Tumi Mphahlele of Tumelo&Co.\nHAIR & MAKEUP: Hannah Rouhier\nWARDROBE: Cynthia Pierce & Tumi Mphahlele of Tumelo&Co.\nPROPS: Stephen Pierce\nSET COORDINATOR: Haley Pierce\nPOST-PRODUCTION: Ben J. Pierce\nCAST:\nOlivia Welch\nNoah Duran\nChristina Burdette\nKennedy Hermansen\nAlex Alford\nDonovan Burdette\nBrec Bassinger\nBrennen Bliss\n\nSong Credits:\nProduced, written, and performed by: Ben J. Pierce\ntwitter.com/benjpierce\nbennysounds.tumblr.com\nbenjpierce.com\n——————————\nSo much love to everyone involved with this project. It has been a piece of my heart for so long, and I couldn’t be happier to have it come to life in such a way as this. Thank you. Thank you. Thank you. Thank you. \n\nSincerely,\nBenny",
+        "credits": ["LISTEN TO NEW MISS BENNY MUSIC: http://www.youtube.com/missbenny/ (2019)"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Miss Benny",
+            "subtitle": "American actress, YouTuber and singer",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "song",
+        "a": ["Benny", "Miss Benny"],
+        "t": ["Little Game"],
+        "e": "c",
+        "note": "공식 뮤직비디오"
+      },
+      "holdout": true
+    },
+    {
+      "id": "X3kPIpq5yF0",
+      "cat": "pipe-title",
+      "lengthMs": 219000,
+      "raw": {
+        "v": 2,
+        "title": "Game For Two Ost. จ้างรักเจ้านาย BUY MY BOSS - AYEJAY |Official MV|",
+        "channel": "BRIDGE Management",
+        "channelId": "UCnwl-6zcIvugmWskhNetXXw",
+        "category": "Music",
+        "tags": ["19Lab", "dove cameron", "billie eilish", "frt entertainment", "gl series thai", "the body", "billbilly01", "monica", "จ้างรักเจ้านาย BUY MY BOSS", "จ้างรักเจ้านาย", "BUY MY BOSS", "ซีรีส์เกย์", "Ying Anada", "YingAom", "หญิง อาณดา", "ออม ปุณยวีร์", "aom punyawee", "ShadesGL"],
+        "descriptionHead": "Count your scars,\nIt’s a game for two \n\n“Game for Two” เพลงประกอบซีรีส์ Girl Love เรื่อง “BUY MY BOSS” ซีรีส์ใหม่จากค่าย FRT Entertainment ที่ได้ AYEJAY มารับหน้าที่ศิลปินผู้ถ่ายทอดเรื่องราวของความสัมพันธ์ที่เต็มไปด้วยแรงดึงดูดและ power dynamics ผ่านเกมของคนสองคนที่ต่างต้องการเอาชนะกัน แม้เกมนี้จะค่อย ๆ กัดกินความสัมพันธ์จนกลายเป็นความ Toxic แต่ความบิดเบี้ยวที่เกิดขึ้นกลับยิ่งทำให้ทั้งคู่โหยหาและดึงดูดเข้าหากันมากขึ้น\n__________________________________________ \n\nLyrics : \nStranger เธอเดินเข้ามาทำเจ็บช้ำ\nแต่ก็ไม่เคยคิดเลยว่าดีอย่างนี้ \nเธอทำฉันคลั่งไคล้เธอ\nจนฝันละเมอ อยากลองอีกสักนิด\nจุดไฟเผาใจฉันเลย oh please\n\n(i told you not to look away) \n\nCount your scars,\nIt’s a game for two \nIn the dark,\nI’ll win over you \nLie, lie, lie \nBlind, blind, blind \nBlind in our game for two \n\nเธอนี่ก็ช่างร้าย\nเข้ามาทำใจฉันเจ็บแสบ\nTwisted paradise\nWhen it’s you and me \nI’m the killer to your crime, \nKiss me with a blade round your neck, slow, uh\n\nSee it in your eyes \nYour revenge is always sweet\nไหนมาลองอ",
+        "credits": ["Lyrics :", "Thai Lyrics by MACHINE. , AYEJAY", "Composed by AYEJAY, BILLbilly01", "Arranged by BILLbilly01", "Mixed and Mastered by Shane Edwards at Studio 28", "Vocals Recorded at Bangkok Winter Studio", "Vocals Engineered by BILLbilly01", "Vocals Edited by BILLbilly01"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Game for Two OST. BUY MY BOSS",
+            "subtitle": "AYEJAY",
+            "secondary": "Game for Two OST. BUY MY BOSS"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["AYEJAY"],
+        "t": ["Game For Two"],
+        "e": "c",
+        "w": "BUY MY BOSS",
+        "note": "드라마 OST 뮤직비디오"
+      },
+      "holdout": false
+    },
+    {
+      "id": "XVI0HSoRtQI",
+      "cat": "official-remix",
+      "lengthMs": 131000,
+      "raw": {
+        "v": 2,
+        "title": "SARANG-06 – Kiss Me Under The Moonlight (Remix) (Official Music Video)",
+        "channel": "SARANG-06",
+        "channelId": "UC5o6TkaSSoyjqlUJULycAhA",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "SARANG-06 – Kiss Me Under The Moonlight (Remix) (Official Music Video)\n\nA romantic remix about moonlit kisses, unforgettable moments, and the magic of being close to someone special. ❤️ Hope you enjoy the music. If you like it, please Like, Share, Comment, and Subscribe for more.\n\n#SARANG06 #KissMeUnderTheMoonlight #RomanticRemix #RomanticMusic #MusicVideo",
+        "credits": ["SARANG-06 – Kiss Me Under The Moonlight (Remix) (Official Music Video)", "A romantic remix about moonlit kisses, unforgettable moments, and the magic of being close to someone special. ❤️ Hope you enjoy the music. If you like it, please Like, Share, Comment, and Subscribe for more.", "#SARANG06 #KissMeUnderTheMoonlight #RomanticRemix #RomanticMusic #MusicVideo"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "song",
+        "a": ["SARANG-06"],
+        "t": ["Kiss Me Under The Moonlight (Remix)"],
+        "e": "c",
+        "note": "원곡자 채널의 리믹스"
+      },
+      "holdout": false
+    },
+    {
+      "id": "YLXfyHsfFz0",
+      "cat": "official-remix",
+      "lengthMs": 196000,
+      "raw": {
+        "v": 2,
+        "title": "BTS (방탄소년단) 'Butter (Hotter Remix)' Official MV",
+        "channel": "HYBE LABELS",
+        "channelId": "UC3IZKseVpdzPSBaWxBxundA",
+        "category": "Music",
+        "tags": ["BIGHIT", "빅히트", "방탄소년단", "BTS", "BANGTAN", "방탄"],
+        "descriptionHead": "BTS (방탄소년단) 'Butter (Hotter Remix)' Official MV \n\n\nCredits: \nDirector: Yong Seok Choi (Lumpens)\n1st AD & Edit: Jihye Yoon (Lumpens)\n2nd AD: Ran Ro (Lumpens)\nPA: Soeyoung Park, Minsu Kim\n\nDirector of Photography: Hyunwoo Nam (MOTHER)\nB Camera Operator: Eumko\nFocus Puller: Sangwoo Yun, Youngwoo Lee\n2nd AC: Eunki Kim, Eunil Lee\n3rd AC: Youngseo Park\nDIT: Yuntae Go\nTechno Crane: Service Vision\n\nGaffer: Song Hyunsuk (Real Lighting)\nLighting Crew: Choi Jung Hyun, Hwang Uigyu, Park Gyutae, Park Yeonghwan, Park Cheonil, Lee Harim, Park Nojun, Lee Jaeheung, Lee Seonggyun, Lim Seokgyu\n\nArt Director: Bona Kim, Jinsil Park (MU:E)\nAssistant Art team: Yeri Kang, Jieun Yoon(MU:E)\nArt-team Manager: ilho Heo (MU:E)\n\nVisual Creative: Nu Kim, Lee Sun Kyoung, Kang Ju Eun, Kim Ga Eun, Hyo Kim, Cha Yeon Hwa\nPerformance Directing:  Son Sung Deuk, Lee Byung Eun, Yoon Seong Eun, Woo Hyunwoo, Hyewon Park\nArtist Management: Jang Jin Gu, Kim Su Bin, An Da Sol, Park Jun Tae, Yun Taewoong, Lee Seung Byung, Lee Jung",
+        "credits": ["BTS (방탄소년단) 'Butter (Hotter Remix)' Official MV", "Artist Management: Jang Jin Gu, Kim Su Bin, An Da Sol, Park Jun Tae, Yun Taewoong, Lee Seung Byung, Lee Jung Min, Lee Hyeon Ki", "BIGHIT MUSIC. Rights are reserved selectively in the video. Unauthorized reproduction is a violation of applicable laws. Manufactured by BIGHIT MUSIC, Seoul, Korea.", "#BTS #방탄소년단 #BTS_Butter #HotterRemix #MV"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Butter (Hotter Remix)",
+            "subtitle": "방탄소년단 (BTS)",
+            "secondary": "Butter (Hotter Remix)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["BTS", "방탄소년단"],
+        "t": ["Butter (Hotter Remix)"],
+        "e": "c",
+        "note": "레이블의 공식 리믹스"
+      },
+      "holdout": false
+    },
+    {
+      "id": "Z1YUULX68cY",
+      "cat": "official-remix",
+      "lengthMs": 163000,
+      "raw": {
+        "v": 2,
+        "title": "Yvng Patra - Beyond feat.27AM [Remix] (Official Audio)",
+        "channel": "Yvng Patra",
+        "channelId": "UC3DKR4FGw2zwoJ1QXtYV83A",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "Stream \"Regalia\"\nhttps://linkco.re/1zAeCPrh\n\n\n\n\n\n\nStream \"Regalia\"\nhttps://linkco.re/1zAeCPrh\n\n\n\nInstagram\nhttps://www.instagram.com/yvngpatra?xtok=M280NXExdXI4Nnkw\n\nX\nhttps://x.com/yvngpatra?s=11&t=hUGpv4ml5Cx7V6IBe8iKYw\n\nTik Tok\nwww.tiktok.com/@yvngpatra",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Beyond (feat. 27AM) [Remix]",
+            "subtitle": "Yvng Patra",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["Yvng Patra"],
+        "t": ["Beyond"],
+        "e": "c",
+        "note": "원곡자 채널의 리믹스"
+      },
+      "holdout": true
+    },
+    {
+      "id": "achhbq7qCSw",
+      "cat": "bgm-video",
+      "lengthMs": 124000,
+      "raw": {
+        "v": 2,
+        "title": "ENTRE PINTURAS (End credits Theme) - ORIGINAL SHORT FILM SONG - *Entre Pinturas*- BY AIGE",
+        "channel": "Aige 09",
+        "channelId": "UC7d_QLX_KNh8g1X3IFUVxXw",
+        "category": "Music",
+        "tags": ["ost", "epic music", "dramatic music", "music", "song", "orchestra", "theme", "aige", "aige09", "nq", "ambient music", "beautiful music", "comic", "manga", "emotional music", "environmental music", "short film", "original song", "paintings", "animation", "love", "romance", "waltz", "loss", "painter", "artist"],
+        "descriptionHead": "Hi!\nI’ve been having some issues with the next MHA medley, so while I find a way to fix it, I thought why not share a song I made for a short film a while back. It’s called “Entre Pinturas”, where in a studio of a struggling artist, two paintings fall in love as they dance around the artwork of the place, but their love might not last forever.\n\nI remember putting together the entire soundtrack for this short film in such a hurry that I basically didn’t sleep for over 2 days straight, but I think it was worth it. Very different from my usual “Epic Music” style, but I really loved making it. I just tried to picture what a romantic waltz would sound like and this is what came out.\n\nAnyway, I don’t know when the director will upload the short film or if she’ll ever will at all, but I’d love to share the other tracks I did for it, let me know if you guys would be interested!\n\nI’ll keep on working on the MHA videos, please enjoy this in the meantime, but yeah, feel free to leave any suggesti",
+        "credits": [
+          "I’ve been having some issues with the next MHA medley, so while I find a way to fix it, I thought why not share a song I made for a short film a while back. It’s called “Entre Pinturas”, where in a studio of a struggling artist, two paintings fall in love as they dance around the artwork of the place, but their love might not last forever.",
+          "I remember putting together the entire soundtrack for this short film in such a hurry that I basically didn’t sleep for over 2 days straight, but I think it was worth it. Very different from my usual “Epic Music” style, but I really loved making it. I just tried to picture what a romantic waltz would sound like and this is what came out."
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "soundtrack|song",
+        "a": ["AIGE", "Aige 09"],
+        "t": ["ENTRE PINTURAS"],
+        "e": "c|p",
+        "note": "단편 영화의 곡을 만든 사람이 올림"
+      },
+      "holdout": false
+    },
+    {
+      "id": "c0vJv_X61PU",
+      "cat": "official-remix",
+      "lengthMs": 207000,
+      "raw": {
+        "v": 2,
+        "title": "KristaFoxx - WANT YOU INSIDE ME (Official Music Video)",
+        "channel": "KristaFoxx",
+        "channelId": "UCteG7FeGXdqSjBbDRYwjYKg",
+        "category": "Music",
+        "tags": [
+          "car music",
+          "car mix",
+          "best car music",
+          "best car mix",
+          "new car music",
+          "car bass",
+          "car bass music",
+          "car bass mix",
+          "bass music",
+          "tiktok music",
+          "deep house",
+          "house music hd",
+          "gym motivation music",
+          "gangster music",
+          "gangster gang",
+          "driving music",
+          "KEAN DYSSO",
+          "phonk motivation",
+          "best tiktok music viral",
+          "deep house mix",
+          "deep house remix",
+          "trap house mafia",
+          "trap mafia house",
+          "car music 2026",
+          "car mix 2026",
+          "deep house 2026",
+          "kaldX",
+          "zerrid",
+          "videohub",
+          "SXYBIT",
+          "SXYBTC",
+          "Love Story",
+          "sxycip",
+          "vibex",
+          "darklovex"
+        ],
+        "descriptionHead": "#lovestory #deephouse #sxycip #darklove #jackhit \n\nDon't forget to subscribe 🔔 Don't miss the news!!\n\nKristaFoxx Music\nFollow Me on Instagram : https://www.instagram.com/itskristafoxx/\nFollow Me on Soundcloud : https://soundcloud.com/kristafoxx\n\nVideo: TBA\nChristian official Music Video\nChristian horse girl song\nExotic Love Song\n#rnb   #lovesong   #emotional   #slowjam   #darkpop   #heartbreak  \n#cleancontent  \n\nLike • 💬 Comment • 🔔 Subscribe\nDisclaimer:\nThis music video contains artistic and cinematic visuals intended solely for creative storytelling and musical expression.\nThere is no explicit content, nudity, or sexual activity.\nAll scenes comply with YouTube’s Community Guidelines and advertiser-friendly policies. \n\n#sxybit #sxybtc #yefatd #vibex  #fayzi  #sxyrix #amoria",
+        "credits": ["KristaFoxx Music", "Christian official Music Video", "This music video contains artistic and cinematic visuals intended solely for creative storytelling and musical expression."],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "song",
+        "a": ["KristaFoxx"],
+        "t": ["WANT YOU INSIDE ME"],
+        "e": "c",
+        "note": "공식 뮤직비디오(검색 잡음)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "cAtAhznb-Gs",
+      "cat": "fan-remix",
+      "lengthMs": 183000,
+      "raw": {
+        "v": 2,
+        "title": "モニタリング x モニタリング (Best Friend Remix)【MASHUP】",
+        "channel": "Kiko",
+        "channelId": "UCQmx3k_x1C7glIjaJkkXZkw",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "Monitoring x モニタリング (Best Friend Remix)\n\nOriginal:\n\nDECO*27 - モニタリング (Best Friend Remix) feat. 初音ミク\nDECO*27 - Monitoring (Best Friend Remix) feat. Hatsune Miku\nhttps://youtu.be/C-CYwNz3z8w?si=p3_7Y7z7-GfAM-RU\n\nDECO*27 - モニタリング feat. 初音ミク\nDECO*27 - Monitoring feat. Hatsune Miku\nhttps://youtu.be/kbNdx0yqbZE?si=GtYUQyO08-lCQbhd\n\n⭐Interact with me~!⭐\nhttps://twitter.com/HatsuneKiko\n\nJoin our discord server!\nhttps://discord.gg/na64rCyH7y\n\nSupport me on Kofi! I need to feed myself :)\nhttps://ko-fi.com/hatsunekiko\n\n#モニタリング #DECO27 #初音ミク\n#VOCALOID \n#マッシュアップ\n\nMonitoring Best Friend mashup",
+        "credits": ["Monitoring x モニタリング (Best Friend Remix)", "Original:", "DECO*27 - モニタリング (Best Friend Remix) feat. 初音ミク", "DECO*27 - Monitoring (Best Friend Remix) feat. Hatsune Miku", "#VOCALOID"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "DECO*27",
+            "subtitle": "Japanese musician (born 1986)",
+            "secondary": null
+          },
+          {
+            "title": "モニタリング (Best Friend Remix)",
+            "subtitle": "DECO*27",
+            "secondary": "モニタリング (Best Friend Remix)"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["Kiko"],
+        "t": ["モニタリング x モニタリング"],
+        "e": "c|p",
+        "no": ["DECO*27"],
+        "note": "매시업. 곡 카드는 원곡"
+      },
+      "holdout": false
+    },
+    {
+      "id": "d1vnVD_kJvM",
+      "cat": "official-remix",
+      "lengthMs": 256000,
+      "raw": {
+        "v": 2,
+        "title": "【仮面ライダーマジェード ｗｉｔｈ ガールズリミックス主題歌 MV】Go As ONE",
+        "channel": "avex",
+        "channelId": "UC1oPBUWifc0QOOY8DEKhLuQ",
+        "category": "Music",
+        "tags": ["仮面ライダー", "ガールズリミックス", "九堂りんね", "松本麗世", "椛島光", "アンジェラ芽衣", "山本ひかる", "マジェード", "アギレラ", "サーベラ", "鳴海亜樹子", "仮面ライダーガッチャード", "仮面ライダーリバイス", "仮面ライダーセイバー", "仮面ライダーW", "MV", "主題歌", "特撮", "東映", "KAMENRIDER"],
+        "descriptionHead": "仮面ライダーマジェードｗｉｔｈガールズリミックス\n楽曲配信先→ https://avex.lnk.to/GIRLS_REMIX_GoAsONE\n\n主題歌 「Go As ONE」\n九堂りんね with ガールズリミックス\n#松本麗世 #椛島光 #アンジェラ芽衣 #山本ひかる\n作詞：瀧尾沙\n作曲・編曲：tatsuo\n\n『仮面ライダーマジェードｗｉｔｈガールズリミックス』\n本編＆オーディオコメンタリーバージョン見放題配信中！\nhttps://www.tokusatsu-fc.jp/",
+        "credits": ["楽曲配信先→ https://avex.lnk.to/GIRLS_REMIX_GoAsONE", "作詞：瀧尾沙", "作曲・編曲：tatsuo"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Mei Angela",
+            "subtitle": "",
+            "secondary": null
+          },
+          {
+            "title": "Go As ONE （『仮面ライダーマジェードwithガールズリミックス』主題歌）",
+            "subtitle": "Rinne Kudo with GIRLS REMIX",
+            "secondary": "Go As ONE （『仮面ライダーマジェード with ガールズリミックス』主題歌）"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["九堂りんね with ガールズリミックス", "Rinne Kudo with GIRLS REMIX"],
+        "t": ["Go As ONE"],
+        "e": "c",
+        "note": "주제가. ガールズリミックス는 그룹 이름이라 리믹스가 아니다"
+      },
+      "holdout": true
+    },
+    {
+      "id": "d7POit4iAso",
+      "cat": "meme-mashup",
+      "lengthMs": 46000,
+      "raw": {
+        "v": 2,
+        "title": "【音MAD】儚い女レイ",
+        "channel": "安価壁",
+        "channelId": "UCxMttA2v0VMhMUMaJJ6FnqA",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "この曲をもってしても儚くならないか...\n\n本家様\nhttps://www.youtube.com/watch?v=vuYLCMyzFD4\nhttps://www.youtube.com/watch?v=JW3N-HvU0MA\n\n構図リスペクト\nhttps://www.youtube.com/watch?v=yRw0hGbsZqU\n\nustお借りしました\nhttp://www.nicovideo.jp/watch/sm33570928\n(Whinartense(89P) 様)\n\n#音mad \n#あぞ\n#少女レイ",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "少女レイ/初音ミク Shoujorei_Hatsune miku",
+            "subtitle": "みきとＰ",
+            "secondary": "少女レイ/初音ミク Shoujorei_Hatsune miku"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["安価壁"],
+        "t": ["儚い女レイ"],
+        "e": "c|p",
+        "no": ["みきとＰ", "みきとP"],
+        "note": "音MAD. 곡 카드는 원곡"
+      },
+      "holdout": false
+    },
+    {
+      "id": "dqEnqfsko08",
+      "cat": "fan-remix",
+      "lengthMs": 158000,
+      "raw": {
+        "v": 2,
+        "title": "VTORNIK - Money Rain (Phonk Remix by DEMON BEATS)",
+        "channel": "Moto Nation",
+        "channelId": "UCaS3X7jeuZ06ubAItls2OkA",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "Soundcloud phonk playlist\nhttps://soundcloud.com/erxndoff/sets/phonk-playlist-by-erxnd?si=fddb17df58c64bf0a1d876aadd151ea8&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing\n\nChill Phonk Playlist\nhttps://open.spotify.com/playlist/5DjpnlZyrVVXsQQucK7Rhc?si=W5BIRNloTEW5PDG19Wi4Wg&utm_source=copy-link\n\nvtornik\nhttps://www.youtube.com/@VTORNIK\n\n#phonk #remix #motonation #phonkdrift #phonkmusic #фонк #ремикс",
+        "credits": ["#phonk #remix #motonation #phonkdrift #phonkmusic #фонк #ремикс"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Money Rain",
+            "subtitle": "VTORNIK",
+            "secondary": "Money Rain"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["DEMON BEATS"],
+        "t": ["Money Rain"],
+        "e": "c|p",
+        "note": "팬 리믹스(만든 사람이 제목에)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "dwv8Q42BegE",
+      "cat": "meme-cover",
+      "lengthMs": 216000,
+      "raw": {
+        "v": 2,
+        "title": "플라워댄스 계산기 커버 DJ Okawari - Flower Dance",
+        "channel": "차커 Chaco",
+        "channelId": "UCMogCSEyT2n92V8uDJa1Pcg",
+        "category": "Music",
+        "tags": ["플라워댄스", "플라워댄스 편곡", "플라워댄스 계산기", "Flower Dance Cover"],
+        "descriptionHead": "DJ Okawari - Flower Dance (Calculator Cover)\n플라워댄스를 계산기로 쳐보자",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["차커", "Chaco"],
+        "t": ["Flower Dance", "플라워댄스"],
+        "e": "c",
+        "no": ["DJ Okawari"],
+        "note": "계산기 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "fUwre0ZwszY",
+      "cat": "bgm-video",
+      "lengthMs": 263000,
+      "raw": {
+        "v": 2,
+        "title": "Project Orion - Mars | Kerbal Space Program",
+        "channel": "yukon09",
+        "channelId": "UCpQaPYTVlhd7eNR_3agr85Q",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "special thanks to @ballisticfox9033 for help with his absolutely fantastic Mirage mod which adds highly realistic solar system textures\n\nmusic: Zoltraak, Dragon Smasher (Frieren OST)\n\n#cinematic",
+        "credits": ["music: Zoltraak, Dragon Smasher (Frieren OST)"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Zoltraak",
+            "subtitle": "Evan Call",
+            "secondary": "TVアニメ『葬送のフリーレン』Original Soundtrack〜Pre-release〜"
+          },
+          {
+            "title": "Dragon Smasher",
+            "subtitle": "Evan Call",
+            "secondary": "Frieren: Beyond Journey's End Original Soundtrack"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "게임 시네마틱. 배경음악은 프리렌 OST"
+      },
+      "holdout": false
+    },
+    {
+      "id": "g-eAxq4adJU",
+      "cat": "bgm-video",
+      "lengthMs": 111000,
+      "raw": {
+        "v": 2,
+        "title": "A pretty \"mid\" Minecraft Cinematic",
+        "channel": "jebbi",
+        "channelId": "UCYOBICigxNZUtsaAq7Sr-IQ",
+        "category": "Gaming",
+        "tags": [],
+        "descriptionHead": "this is my first time making an actual YT vid pls be nice ;) like and subscribe :D\n\nMods, Resource Packs, and Shaders:\n\n2032 World Height \nhttps://modrinth.com/mod/2032-world-height\n\nAmbientSounds (Fabric) \nhttps://modrinth.com/mod/ambientsounds\n\nBetterF1 (Fabric) \nhttps://modrinth.com/mod/better-f1-reborn\n\nCamera Overhaul \nhttps://modrinth.com/mod/cameraoverhaul\n\nCameraUtils \nhttps://modrinth.com/mod/camera-utils\n\nCloth Config \nhttps://modrinth.com/mod/cloth-config\n\nCool Rain \nhttps://modrinth.com/mod/coolrain\n\nCrafting Enchanted Golden Apple \nhttps://modrinth.com/mod/crafting-enchanted-golden-apples\n\nCreativeCore (Fabric) \nhttps://modrinth.com/mod/creativecore\n\nDistant Horizons \nhttps://modrinth.com/mod/distanthorizons\n\nEntity Culling (Fabric) \nhttps://modrinth.com/mod/entityculling\n\nFabric API \nhttps://modrinth.com/mod/fabric-api\n\nFerriteCore (Fabric) \nhttps://modrinth.com/mod/ferrite-core\n\nFlashback \nhttps://modrinth.com/mod/flashback\n\nForgeConfigAPIPort (Fabric) \nhttps://modrinth.",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Minecraft",
+            "subtitle": "2009",
+            "secondary": null
+          },
+          {
+            "title": "Cornfield Chase",
+            "subtitle": "Hans Zimmer",
+            "secondary": "Interstellar (Original Motion Picture Soundtrack) [Expanded Edition]"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "마인크래프트 시네마틱. 배경음악은 Cornfield Chase"
+      },
+      "holdout": false
+    },
+    {
+      "id": "hFRxLSHQ7XI",
+      "cat": "fan-remix",
+      "lengthMs": 172000,
+      "raw": {
+        "v": 2,
+        "title": "【ボカロマッシュアップ】強風マーシャルフォニくらりん (REMIX by towa)",
+        "channel": "towa",
+        "channelId": "UCpzo_XA3tXyXtu_Z6ZhMLQg",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "ボカコレ2023夏REMIX参加曲\n\n\ncredit\n\nremix&movie：towa(https://twitter.com/towa09764893)\nillustration：さんの九一(https://twitter.com/sanno_91)\n\noff vocal→https://towaofficialshop.booth.pm/items/5075945?_gl=1*1ohiew*_ga*MTg2Njc5NjYzMS4xNjg1NTg4NTMx*_ga_RWT2QKJLDC*MTY5NDA2NDUzNS4xNS4xLjE2OTQwNjQ1NTIuMC4wLjA.\n\n\n原曲\n\n強風オールバック　/ Yukopi様\n\nhttps://www.youtube.com/watch?v=D6DVTLvOupE\n\n\nマーシャルマキシマイザー / 柊マグネタイト様\n\nhttps://www.youtube.com/watch?v=jMKPYg0uhCI\n\n\nフォニイ　/ ツミキ様\n\nhttps://www.youtube.com/watch?v=9QLT1Aw_45s\n\n\nきゅうくらりん　/ いよわ様\n\nhttps://www.youtube.com/watch?v=2b1IexhKPz4\n\n#ボカコレ2023夏 #可不 #ボカロ",
+        "credits": ["ボカコレ2023夏REMIX参加曲", "remix&movie：towa(https://twitter.com/towa09764893)", "illustration：さんの九一(https://twitter.com/sanno_91)", "off vocal→https://towaofficialshop.booth.pm/items/5075945?_gl=1*1ohiew*_ga*MTg2Njc5NjYzMS4xNjg1NTg4NTMx*_ga_RWT2QKJLDC*MTY5NDA2NDUzNS4xNS4xLjE2OTQwNjQ1NTIuMC4wLjA."],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "フォニイ",
+            "subtitle": "音楽的同位体 可不(KAFU)",
+            "secondary": "フォニイ"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative",
+        "a": ["towa"],
+        "t": ["強風マーシャルフォニくらりん"],
+        "e": "c|p",
+        "note": "보카로 매시업"
+      },
+      "holdout": true
+    },
+    {
+      "id": "hYiK2xUW4es",
+      "cat": "meme-cover",
+      "lengthMs": 72000,
+      "raw": {
+        "v": 2,
+        "title": "Hide Away (Verbalase Meme) Calculator Cover",
+        "channel": "차커 Chaco",
+        "channelId": "UCMogCSEyT2n92V8uDJa1Pcg",
+        "category": "Music",
+        "tags": ["verbalase meme", "hide away cover", "hazbin hotel", "해즈빈 호텔"],
+        "descriptionHead": "Hazbin Hotel - Hide Away (Verbalase Meme) Calculator Cover",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["차커", "Chaco"],
+        "t": ["Hide Away"],
+        "e": "c",
+        "note": "계산기 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "iFH6Ltqqwbw",
+      "cat": "meme-cover",
+      "lengthMs": 256000,
+      "raw": {
+        "v": 2,
+        "title": "영혼을 울리는 리코더 연주",
+        "channel": "jyt503",
+        "channelId": "UCpWGypunliqf_78MUOA4x-A",
+        "category": "Comedy",
+        "tags": ["리코더", "연주", "화사", "나혼자산다", "타이타닉", "개그"],
+        "descriptionHead": "영혼을 울리는 리코더 연주",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "My Heart Will Go On - DNC",
+            "subtitle": "Matt Mulholland",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "cover|derivative|not-music",
+        "a": [],
+        "t": [],
+        "e": "c|p|n",
+        "note": "밈이 된 리코더 연주(My Heart Will Go On). 곡 카드는 밈 원본"
+      },
+      "holdout": true
+    },
+    {
+      "id": "iXqnqDr362c",
+      "cat": "meme-cover",
+      "lengthMs": 81000,
+      "raw": {
+        "v": 2,
+        "title": "🐱🍄We live We love We lie (Smurf Cat Meme) Calculator Cover / 스머프 캣 밈 계산기 커버",
+        "channel": "차커 Chaco",
+        "channelId": "UCMogCSEyT2n92V8uDJa1Pcg",
+        "category": "Music",
+        "tags": ["smurf cat meme", "smurf cat mushroom meme", "the spectre cover", "alan walker spectre"],
+        "descriptionHead": "Alan Walker - The Spectre (Blue Cat Smurf Meme) Calculator Cover\n알렌 워커 - The Spectre (계산기 커버)\n#smurfcat",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["차커", "Chaco"],
+        "t": ["We live We love We lie", "The Spectre"],
+        "e": "c",
+        "note": "계산기 커버"
+      },
+      "holdout": false
+    },
+    {
+      "id": "jMXPS85WPK0",
+      "cat": "meme-mashup",
+      "lengthMs": 173000,
+      "raw": {
+        "v": 2,
+        "title": "가짜 홀란드 영상을 진짜 홀란드가 따라 했다",
+        "channel": "Memes Talker",
+        "channelId": "UC-jzHYEMrTILNBmsIVlWyzg",
+        "category": "People & Blogs",
+        "tags": [],
+        "descriptionHead": "00:00 AI로 만든 홀란드 영상의 정체\n00:20 홀란드 밈의 원본 코미디 영상\n01:00 얼굴만 홀란드로 바뀐 AI 합성 영상\n01:45 홀란드 × MrBeast 실제 재현 영상\n02:00 원본·AI·실제 홀란드 비교\n02:30 meme의 이상한 부분\n\n이 영상 속 엘링 홀란드는\n처음부터 진짜 홀란드가 아니었습니다.\n\n중국 코미디 영상에 홀란드의 얼굴을 합성한 영상이 퍼졌고,\n사람들은 실제 홀란드가 식당에서 거울을 보고 놀라는 장면으로 받아들이기 시작했습니다.\n\n하지만 원래 이 행동을 한 사람은 따로 있었습니다.\n그리고 약 세 달 뒤,\n진짜 홀란드가 MrBeast와 함께 앉아\n인터넷에서 퍼진 바로 그 장면을 직접 재현합니다.\n\n이번 영상에서는\n홀란드 밈의 원본이 어디서 시작됐는지,\n어떻게 AI 합성 영상으로 바뀌었는지,\n왜 실제 홀란드 영상처럼 퍼졌는지,\n그리고 홀란드와 MrBeast가 어떤 장면을 직접 따라 했는지 정리했습니다.\n\n가짜로 만들어진 홀란드의 행동이\n결국 진짜 홀란드의 행동이 됐습니다.\n\n밈은 짧지만, 그 뒤의 이야기는 깁니다.\nMEMESTALKER\n\n#ErlingHaaland #Haaland #MrBeast #AI영상 #AI밈 #Deepfake #인터넷밈 #축구밈 #MEMESTALKER",
+        "credits": [],
+        "chapters": [
+          {
+            "start": 0,
+            "end": 20,
+            "title": "AI로 만든 홀란드 영상의 정체"
+          },
+          {
+            "start": 20,
+            "end": 60,
+            "title": "홀란드 밈의 원본 코미디 영상"
+          },
+          {
+            "start": 60,
+            "end": 105,
+            "title": "얼굴만 홀란드로 바뀐 AI 합성 영상"
+          },
+          {
+            "start": 105,
+            "end": 120,
+            "title": "홀란드 × MrBeast 실제 재현 영상"
+          },
+          {
+            "start": 120,
+            "end": 150,
+            "title": "원본·AI·실제 홀란드 비교"
+          },
+          {
+            "start": 150,
+            "end": 173,
+            "title": "meme의 이상한 부분"
+          }
+        ],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Erling Haaland",
+            "subtitle": "Norwegian footballer (born 2000)",
+            "secondary": null
+          }
+        ],
+        "cardHeaders": ["Chapters"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "밈 영상 소개"
+      },
+      "holdout": false
+    },
+    {
+      "id": "jturxcajQgg",
+      "cat": "pipe-title",
+      "lengthMs": 151000,
+      "raw": {
+        "v": 2,
+        "title": "Aeroplane Lyric Video | SCENE | Suriya | Nazriya Nazim | Naslen | Sushin Shyam | JithuMadhavan",
+        "channel": "Sony Music South",
+        "channelId": "UCn4rEMqKtwBQ6-oEwbd4PcA",
+        "category": "Music",
+        "tags": ["Sony Music South", "Sony Music", "Latest Song", "Tamil song", "Tamil Latest Song", "Latest songs in Tamil4", "Songs in Tamil", "Latest Tamil Movies", "Tamil Movie Songs", "Latest Video Songs Tamil", "latest Tamil Love Songs", "Latest Tamil Hit Songs", "Songs in Telugu4", "Telugu Movie Songs", "Video Songs Telugu", "new Telugu Songs"],
+        "descriptionHead": "Music Credits\n\nTrack name:- 'Aeroplane'\n\nMUSIC COMPOSER- Sushin Shyam\n\nLyrics - Rajpriyan\n\nSinger- Gaana Bala\n\nAdditional music production- Nivin Raphael\n\nPercussions- Shruthy Raj, Erai Arasu\n\nBase-Aswin Lal\n\nStudio- 2 Bar q\n\nStudio engineer -Amal Mithu\n\nStudio- Le Music Studio, Chennai \n\nRecording Engineer- Leroy Jerson\nMelodine- Lijesh kumar\n\nAudio Mixed by Abin paul @Mixwithabin\n\nAudio Mastered by-Donal Whelan\n\nArtist co-ordinator-Kd Vincent\n\n *Lyric Video*  -\nLyric video (animation and titles) - Ambani (ADFX Studio)\n\n*Scene* The movie \n\nProduction House : Zhagaram Studios & 2D Entertainment \n\nCast - Suriya,Nazriya Nazim,Naslen,Anandraj,Lal, Raj Priyan and others\n\nWriter – Director: Jithu Madhavan\n\nProducers: Jyotika – Suriya\n\nCo-Producer: Jaishree Damodaran\n\nMusic Composer: Sushin Shyam\n\nDOP: Vineeth Augustian\n\nEditor: Ajmal Sabu\n\nAudiography: Vishnu Govind\n\nProduction Designer: Ashwini Kale\n\nAction: Chethan D’Souza\n\nArt Director: A.Rajesh\n\nCostume Designer: Mashar Hamsa\n\nMake Up: ",
+        "credits": [
+          "Music Credits",
+          "MUSIC COMPOSER- Sushin Shyam",
+          "Lyrics - Rajpriyan",
+          "Additional music production- Nivin Raphael",
+          "Studio- Le Music Studio, Chennai",
+          "Audio Mixed by Abin paul @Mixwithabin",
+          "Artist co-ordinator-Kd Vincent",
+          "*Lyric Video*  -",
+          "Lyric video (animation and titles) - Ambani (ADFX Studio)",
+          "*Scene* The movie",
+          "Music Composer: Sushin Shyam",
+          "Music Label - Sony Music India Pvt. Ltd.",
+          "© 2026 Sony Music Entertainment India Pvt. Ltd.",
+          "Subscribe Now: http://bit.ly/SonyMusicSouthVevo",
+          "Subscribe Now: http://bit.ly/SonyMusicSouthYT",
+          "Subscribe Now:https://bit.ly/SonyMusicMalayalamOfficial",
+          "Follow us: https://www.instagram.com/sonymusic_south/",
+          "Follow us: Twitter: https://twitter.com/SonyMusicSouth",
+          "Like us: Facebook: https://www.facebook.com/SonyMusicSouth"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Naslen K. Gafoor",
+            "subtitle": "Indian actor (born 2000)",
+            "secondary": null
+          },
+          {
+            "title": "Nazriya Nazim",
+            "subtitle": "Indian actress and producer (born 1993)",
+            "secondary": null
+          },
+          {
+            "title": "Suriya",
+            "subtitle": "Indian actor and film producer (born 1975)",
+            "secondary": null
+          },
+          {
+            "title": "Sushin Shyam",
+            "subtitle": "Indian composer and playback singer",
+            "secondary": null
+          },
+          {
+            "title": "Aeroplane Lyric Video | SCENE | Suriya | Nazriya Nazim | Naslen | Sushin Shyam | JithuMadhavan",
+            "subtitle": "Sushin Shyam",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["Sushin Shyam", "Gaana Bala"],
+        "t": ["Aeroplane"],
+        "e": "c",
+        "no": ["Suriya", "Nazriya Nazim", "Naslen"],
+        "note": "영화 곡 가사 영상"
+      },
+      "holdout": false
+    },
+    {
+      "id": "k9KQs-JsA1c",
+      "cat": "meme-mashup",
+      "lengthMs": 552000,
+      "raw": {
+        "v": 2,
+        "title": "EXTREME MEME MUSIC MEGAMASHUP",
+        "channel": "DaymanOurSavior",
+        "channelId": "UCTLcDwUCBgpm6drTnw6uMuA",
+        "category": "Music",
+        "tags": [],
+        "descriptionHead": "[Re-Uploaded in 2023] So, the original was taken down due to a certain edgy video with the song Pumped Up Kicks (if you know you know). There's no way to delete the clip from the video on YouTube so it had to be fully re-uploaded. This is the original megamashup with nothing altered except the Pumped Up Kicks part, with footage from the music video instead. The mashup audio itself is completely the same. The comments over the years may be gone, but I will always have your guys' inspiring, encouraging and funny words in my head. I even took screenshots of some great ones.\n\nJust want to say, from the original uploaded video, thank ya’ll so much for the love on this megamashup and the comments over the years. When I originally made this, I had no expectation it would get so big. I loved, and still love, the culture of meme music and wanted to make a big, silly song made out of ones that were my favorites. Looking at this video now, it’s totally a time capsule of nostalgic memes and music ",
+        "credits": [
+          "[Re-Uploaded in 2023] So, the original was taken down due to a certain edgy video with the song Pumped Up Kicks (if you know you know). There's no way to delete the clip from the video on YouTube so it had to be fully re-uploaded. This is the original megamashup with nothing altered except the Pumped Up Kicks part, with footage from the music video instead. The mashup audio itself is completely the same. The comments over the years may be gone, but I will always have your guys' inspiring, encouraging and funny words in my head. I even took screenshots of some great ones.",
+          "Just want to say, from the original uploaded video, thank ya’ll so much for the love on this megamashup and the comments over the years. When I originally made this, I had no expectation it would get so big. I loved, and still love, the culture of meme music and wanted to make a big, silly song made out of ones that were my favorites. Looking at this video now, it’s totally a time capsule of nostalgic memes and music at the time of December 2017. I remember so many days in school where I would jot down ideas in class, like “We Are Number One could go with this…” and, “Boulevard of Broken Dreams with Flamingo at the end?”",
+          "https://daymanoursavior.bandcamp.com/track/extreme-meme-music-megamashup",
+          "tags: meme megamix , meme music megamix , meme megamashup , meme mashup , daft punk mashup"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Work from Home",
+            "subtitle": "Fifth Harmony",
+            "secondary": "7/27 (Deluxe)"
+          },
+          {
+            "title": "Bangarang (feat. Sirah)",
+            "subtitle": "Skrillex",
+            "secondary": "Bangarang EP"
+          },
+          {
+            "title": "Take on Me (2016 Remaster)",
+            "subtitle": "a-ha",
+            "secondary": "Hunting High and Low"
+          },
+          {
+            "title": "Sleepyhead",
+            "subtitle": "Passion Pit",
+            "secondary": "Chunk of Change"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "derivative|unknown",
+        "a": ["DaymanOurSavior"],
+        "t": [],
+        "e": "c|p|n",
+        "note": "밈 노래 메가 매시업(곡 카드 여럿)"
+      },
+      "holdout": false
+    },
+    {
+      "id": "lmKBCp3Rjps",
+      "cat": "pipe-title",
+      "lengthMs": 193000,
+      "raw": {
+        "v": 2,
+        "title": "Cyberpunk 2077 - The Weeknd - Blinding Lights (GMV) #gmv #amv #music #cyberpunk2077 #theweeknd",
+        "channel": "All-So Productions",
+        "channelId": "UCyHZxWcJXOY941k1PiShaXw",
+        "category": "Music",
+        "tags": ["allsoproductions", "all-so", "productions", "all-so productions", "the weeknd", "all so productions", "blinding lights", "music video", "cyberpunk 2077", "cyber punk", "2077", "gmv", "amv", "anthony so", "claudja so", "the weekend", "pc gaming", "gameplay", "trailer", "video games", "gaming", "after hours", "cyberpunk blinding lights", "playstation", "xbox", "play station", "ps4", "ps5", "xbox 1", "xone", "xbox s"],
+        "descriptionHead": "See you in 2021!",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Blinding Lights",
+            "subtitle": "The Weeknd",
+            "secondary": "Blinding Lights"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song",
+        "a": ["The Weeknd"],
+        "t": ["Blinding Lights"],
+        "e": "c",
+        "note": "원곡 소리에 게임 영상을 붙인 GMV. 게임 이름은 작품이 아니다"
+      },
+      "holdout": false
+    },
+    {
+      "id": "nxQmKnwyMj0",
+      "cat": "meme-cover",
+      "lengthMs": 109000,
+      "raw": {
+        "v": 2,
+        "title": "밈(Meme) - 야르송 악보 리코더 연주(조금어려움)",
+        "channel": "리코더쌤",
+        "channelId": "UCGNRcxsdjF5J3gVR2CZ7E-A",
+        "category": "Music",
+        "tags": ["리코더쌤", "악보", "계이름", "score", "sheet", "학예회", "발표회", "소프라노", "알토", "soprano", "alto", "리코더", "케이팝", "melon", "recorder", "KPOP", "기타", "guitar", "4중주", "율다우", "ost", "애니메이션", "영화", "드라마", "멜론", "장인", "고인물", "테너", "베이스", "bass", "애니", "animation", "OST", "kpop", "석유", "썩은물", "동요", "가사", "인싸", "아싸"],
+        "descriptionHead": "★악보★ 야르송 ☞ https://www.mapianist.com/sheet/219386\n☆Sheet☆ Global Link  ☞ https://mymusic5.com/applink?sheet_id=506095\n원곡은 굉장히 어렵고 조금 쉽게 그리고 중간에 임의로 음을 바꿔서 만들었어요.",
+        "credits": ["☆Sheet☆ Global Link  ☞ https://mymusic5.com/applink?sheet_id=506095"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["리코더쌤"],
+        "t": ["야르송"],
+        "e": "c|p",
+        "note": "리코더 밈 커버"
+      },
+      "holdout": true
+    },
+    {
+      "id": "puVt4AJCbg8",
+      "cat": "meme-mashup",
+      "lengthMs": 272000,
+      "raw": {
+        "v": 2,
+        "title": "AI로 A2O LITE ‘NEON’ 챌린지 영상 만드는 법 (ChatGPT, higgsfield, 미혼앤비혼, 네온챌린지",
+        "channel": "tae_darin",
+        "channelId": "UCjuQzLRI83t7rUd-RbrA9hw",
+        "category": "Education",
+        "tags": ["PPT", "powerpoint", "파워포인트", "피피티", "office365", "ai", "chatgpt", "챗지피티", "프레젠테이션", "발표자료", "회사소개서", "사업계획서", "정부지원사업", "PPT강의", "PPT교육", "PPT초보", "PPT노하우", "PPT디자인", "PPT전문가", "PPT제작", "피피티강의", "피피티디자인", "피피티기초"],
+        "descriptionHead": "*AI로 변형된 콘텐츠가 포함되어있습니다.\n\n#A2OLITE #NEON #ai영상\n\n[타임라인]\n00:00 AI로 A2O LITE 'NEON' 챌린지 영상 만드는 법\n00:28 캡컷 뮤비 수정\n00:50 구글에서 이미지 찾기\n01:14 챗GPT로 캐릭터 만들기\n02:05 힉스필드 AI로 영상 만들기\n03:39 완성된 AI 챌린지 영상 공개\n04:03 4줄 요약\n\n[프롬프트 정보]\n📌 챗GPT 이미지 생성 프롬프트\n업로드한 여성 둘이 같이 서있는 전신 사진. 둘다 차렷자세로 있어.  이미지 배경은 흰색.  머리부터 발끝까지 전신이 나와야하고 키는 최대한 비슷해야해. 얼굴과 의상은 그대로 유지해줘\n\n조건:\n- 첫 번째 이미지의 인물 수와 좌우 배치를 유지\n- 캐릭터들이 정면을 바라보고 서 있는 자세\n- 두 팔은 몸 옆에 자연스럽게 내린 차렷 자세\n- 머리부터 발끝까지 전신이 보이도록 구성\n- 각 인물의 얼굴, 헤어스타일, 의상 특징 유지\n- 인물끼리 겹치지 않도록 배치\n- 깔끔한 흰색 배경\n- 선명하고 자연스러운 고화질 이미지\n\n📌  힉스필드 Genjutsu 프롬프트\n\nKeep the original video's choreography,\nbody movements, timing, camera angles,\nand camera movements.\n\nReplace the original dancers with the\ncharacters shown in the reference image.\n\nKeep the same number of dancers and\ntheir original left-to-right positions.\n\nMaintain consistent faces, hairstyles,\noutfits, and body proportions.\n\nDo not change the choreography\nor add extra people.\n\n[영상 출처]\nA2O LITE 'NEON' Official Video\nhttps://youtu.be/D968qfUZMUE",
+        "credits": ["Keep the original video's choreography,", "Replace the original dancers with the", "their original left-to-right positions."],
+        "chapters": [
+          {
+            "start": 0,
+            "end": 28,
+            "title": "AI로 A2O LITE 'NEON' 챌린지 영상 만드는 법"
+          },
+          {
+            "start": 28,
+            "end": 50,
+            "title": "캡컷 뮤비 수정"
+          },
+          {
+            "start": 50,
+            "end": 74,
+            "title": "구글에서 이미지 찾기"
+          },
+          {
+            "start": 74,
+            "end": 125,
+            "title": "챗GPT로 캐릭터 만들기"
+          },
+          {
+            "start": 125,
+            "end": 219,
+            "title": "힉스필드 AI로 영상 만들기"
+          },
+          {
+            "start": 219,
+            "end": 243,
+            "title": "완성된 AI 챌린지 영상 공개"
+          },
+          {
+            "start": 243,
+            "end": 272,
+            "title": "4줄 요약"
+          }
+        ],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Good Times",
+            "subtitle": "Patrick Patrikios",
+            "secondary": "Good Times"
+          }
+        ],
+        "cardHeaders": ["Chapters", "Music"]
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "AI 영상 만드는 법 강의. 곡 카드는 배경음악"
+      },
+      "holdout": false
+    },
+    {
+      "id": "qj3HlPmohUE",
+      "cat": "meme-cover",
+      "lengthMs": 509000,
+      "raw": {
+        "v": 2,
+        "title": "계산기로 연주하는 계사니스트 공개 (ft. 차커)┃와!진짜? 세상에 이런일이┃A Man Who Plays Music with Calculators",
+        "channel": "우와한 비디오",
+        "channelId": "UC0PsUG07plnP_uQQS9djFVQ",
+        "category": "People & Blogs",
+        "tags": ["SBS", "세상에이런일이", "순간포착", "순간포착 세상에 이런 일이", "우와한비디오", "역대급", "놀라운 능력", "놀라운 이야기", "놀라운 사연", "what on earth", "wowvideo", "how in the world", "shook", "amazing story", "amazing human", "talented human", "amazing people", "dope video"],
+        "descriptionHead": "구독자 90만, 누적 조회수 3억 뷰\n계산기 연주 유튜버 '차커'를 아십니까?🔢\n드디어 세상에 이런일이에서 차커의 정체가 최초 공개됩니다!\n반전의 절대음감 계사니스트\n차커의 모습은 영상에서 확인하세요😎\n\n\n와!진짜? 세상에 이런일이 9회 (2024.12.12 방송)\n#우와한비디오 #세상에이런일이\n#전현무 #백지영 #김호영 #김용명 #수빈\n#SBS새프로그램 #와진짜세상에이런일이 #WhatonEarth\n────────────────────\n📪 제보·문의 ☞sbswowvideo@gmail.com\n📪 비즈니스 문의 ☞contentspartner@sbs.co.kr\n\n▶우와한비디오 구독하기 : \nhttps://bit.ly/2UruBXv\n\n▶우와한비디오 페이스북 : \nhttps://www.facebook.com/wowwowvideo/\n\n▶우와한비디오 인스타그램 : \nhttps://www.instagram.com/sbswowvideo/\n\n※ 최근 일부 사이트에서 무단도용 사례가 늘고 있습니다. 허락 없이 영상을 사용하거나, 무단 복제 또는 편집하여 온라인상에 업로드 및 작성, 재배포하는 행위는 저작권법에 저촉될 수 있으니 이와 관련한 일체의 행위를 금지합니다.\n\n※ There is an increasing number of unauthorized theft cases on some sites recently. Any form of uploading, writing, or redistributing our videos online without permission is against the copyright law and we strongly advise you to avoid any activities, including above-mentioned.\n\nCopyright © SBS. All rights reserved. 무단 전재, 재배포 및 AI학습 이용 금지",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "방송 클립"
+      },
+      "holdout": false
+    },
+    {
+      "id": "v-fIQMM_-UE",
+      "cat": "pipe-title",
+      "lengthMs": 164000,
+      "raw": {
+        "v": 2,
+        "title": "The Ba***ds Of Bollywood: Movie Scene (Full Video) | Aryan K | Shashwat S, Karan A, Vishal D",
+        "channel": "T-Series",
+        "channelId": "UCq-Fj5jknLsUf-MWSy4_brA",
+        "category": "Music",
+        "tags": [
+          "tseries",
+          "tseries songs",
+          "movie scene",
+          "karan aujla movie scene",
+          "bads of bollywood song",
+          "movie scene song",
+          "karan aujla song movie scene",
+          "movie scene karan aujla song",
+          "movie scene full song",
+          "bads of bollywood raghav juyal",
+          "bads of bollywood scenes",
+          "karan aujla new song",
+          "karan aujla songs",
+          "movie scene song karan aujla",
+          "bads of bollywood scene",
+          "karan aujla new song all",
+          "movie scene karan aujla",
+          "karan aujla song",
+          "karan aujla",
+          "karan aujla songs all",
+          "bads of bollywood"
+        ],
+        "descriptionHead": "If your life’s a whole movie, this is your theme song.\n#MovieScene out now 🎬✨\n\nPresenting Movie Scene, straight from the crazy world of The Ba***ds of Bollywood, the series features Bobby Deol, Lakshya, Sahher Bambba, Raghav Juyal, Anya Singh, Manoj Pahwa, Mona Singh, Manish Chaudhari, Vijayant Kohli, Gautami Kapoor and Rajat Bedi. Written and directed by Aryan Khan and produced by Gauri Khan, this Netflix series is presented by Red Chillies Entertainment. \n\nThe Ba***ds of Bollywood streaming now only on Netflix, bringing you music, madness, and mayhem!\n\n#TheBadsOfBollywood #MovieScene #ShashwatSachdev #KaranAujla \n\n♪Full Song Available on♪ \nJioSaavn: http://bit.ly/4psmjOI\nSpotify: http://bit.ly/46laoJN\nApple Music: http://bit.ly/4nzAZd6\nGaana: http://bit.ly/48j8R9O\nAmazon Prime Music: http://bit.ly/4n8d2tP\nYouTube Music: http://bit.ly/46m0lEl\n\nCredits:\nSong - Movie Scene\nMusic - Shashwat Sachdev, Karan Aujla\nSinger - Vishal Dadlani, Karan Aujla, Aryan Khan, Shashwat Sachdev\nLyrics - ",
+        "credits": [
+          "If your life’s a whole movie, this is your theme song.",
+          "#MovieScene out now 🎬✨",
+          "Presenting Movie Scene, straight from the crazy world of The Ba***ds of Bollywood, the series features Bobby Deol, Lakshya, Sahher Bambba, Raghav Juyal, Anya Singh, Manoj Pahwa, Mona Singh, Manish Chaudhari, Vijayant Kohli, Gautami Kapoor and Rajat Bedi. Written and directed by Aryan Khan and produced by Gauri Khan, this Netflix series is presented by Red Chillies Entertainment.",
+          "The Ba***ds of Bollywood streaming now only on Netflix, bringing you music, madness, and mayhem!",
+          "#TheBadsOfBollywood #MovieScene #ShashwatSachdev #KaranAujla",
+          "Apple Music: http://bit.ly/4nzAZd6",
+          "Amazon Prime Music: http://bit.ly/4n8d2tP",
+          "YouTube Music: http://bit.ly/46m0lEl",
+          "Song - Movie Scene",
+          "Music - Shashwat Sachdev, Karan Aujla",
+          "Lyrics - Karan Aujla",
+          "Music Video Editor- Adele Pereira",
+          "Music Label - T-Series",
+          "👉 Like us on Facebook: https://www.facebook.com/tseriesmusic"
+        ],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "Aryan Khan",
+            "subtitle": "",
+            "secondary": null
+          },
+          {
+            "title": "Aryan Khan",
+            "subtitle": "Indian filmmaker (born 1997)",
+            "secondary": null
+          },
+          {
+            "title": "Karan Aujla",
+            "subtitle": "Indian singer and rapper (born 1997)",
+            "secondary": null
+          },
+          {
+            "title": "Manish Chaudhari",
+            "subtitle": "Indian actor (born 1969)",
+            "secondary": null
+          },
+          {
+            "title": "Manoj Pahwa",
+            "subtitle": "Indian film and television actor (born December 1963)",
+            "secondary": null
+          },
+          {
+            "title": "Raghav Juyal",
+            "subtitle": "Indian actor and dancer (born 1991)",
+            "secondary": null
+          },
+          {
+            "title": "Shashwat Sachdev",
+            "subtitle": "Indian music composer",
+            "secondary": null
+          },
+          {
+            "title": "Vishal Dadlani",
+            "subtitle": "Indian singer, songwriter and music composer",
+            "secondary": null
+          },
+          {
+            "title": "Movie Scene (From \"The Ba***Ds Of Bollywood\")",
+            "subtitle": "Vishal Dadlani, Karan Aujla, Aryan Khan, Shashwat Sachdev",
+            "secondary": "The Ba***Ds Of Bollywood"
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["Karan Aujla", "Vishal Dadlani", "Shashwat Sachdev", "Aryan Khan"],
+        "t": ["Movie Scene"],
+        "e": "c",
+        "note": "시리즈 OST 공식 영상"
+      },
+      "holdout": false
+    },
+    {
+      "id": "vzNcSvKCOyA",
+      "cat": "pipe-title",
+      "lengthMs": 213000,
+      "raw": {
+        "v": 2,
+        "title": "As We Fall | Varus Music Video - League of Legends",
+        "channel": "League of Legends",
+        "channelId": "UC2t5bjwHdUX4vM2g8TRDq5g",
+        "category": "Gaming",
+        "tags": ["Riot Games", "Riot", "League of Legends", "League", "LoL", "MOBA", "music video", "League of Legends music video", "LoL music video", "video musical", "League music video", "League of Legends music", "LoL music", "LoL MV", "League of Legends song", "müzik klibi", "뮤비", "şarkısı", "varus league of legends", "varus music video", "varus as we fall", "as we fall music video", "as we fall league of legends", "varus story", "varus lol", "varus league", "varus lore"],
+        "descriptionHead": "Witness the incarnation of vengeance. Part 2 of the Retribution arc. \n\nPART ONE AND THREE OF THE RETRIBUTION ARC HERE: https://universe.leagueoflegends.com/en_US/comic/varus/issue-1/     \n\nDownload available via SoundCloud: \nhttps://soundcloud.com/leagueoflegends/as-we-fall-league-of-legends\n\n\nLYRICS:\n\nTell me where do I go\nTell me where do I take us\nYour heart is starting to slow\nMay the water be safer\nAs I dive in\n\nBlood stains washing underneath the waves\n(As we fall, as we fall)\nI'll be reaching out to keep you safe\n(as we fall, as we fall, as we fall)\n\nI can’t hold on much longer\nWe’re drifting down to the other side\nTried to pull us under\nKeep holding out for the other side\n\nTell me where do I go\nTell me where do I take us\nTell me where do I go\nTell me where do I take us\n\nYour heart is starting to slow\nMay the water be safer\nAs I dive in\n\nYour heart is starting to slow\nMay the water be safer\nAs we fall\n\nI can’t hold on much longer\nWe’re drifting down to the other side\nTried to pu",
+        "credits": ["LYRICS:"],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [
+          {
+            "title": "League of Legends",
+            "subtitle": "2009",
+            "secondary": null
+          },
+          {
+            "title": "As We Fall",
+            "subtitle": "League of Legends",
+            "secondary": ""
+          }
+        ],
+        "cardHeaders": ["Music"]
+      },
+      "answer": {
+        "k": "song|soundtrack",
+        "a": ["League of Legends"],
+        "t": ["As We Fall"],
+        "e": "c",
+        "w": "League of Legends",
+        "note": "게임 회사의 뮤직비디오"
+      },
+      "holdout": true
+    },
+    {
+      "id": "xPO0o50mqxw",
+      "cat": "meme-mashup",
+      "lengthMs": 105000,
+      "raw": {
+        "v": 2,
+        "title": "All YouTube Poop Intro (2007-2023)",
+        "channel": "Therese Kolongo P-Blozz Kolzola",
+        "channelId": "UCZeolVorXDKuvi7-mKAz4tw",
+        "category": "Film & Animation",
+        "tags": [],
+        "descriptionHead": null,
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "not-music",
+        "a": [],
+        "t": [],
+        "e": "n",
+        "note": "YTP 모음"
+      },
+      "holdout": false
+    },
+    {
+      "id": "zE_fFk9jBEU",
+      "cat": "meme-cover",
+      "lengthMs": 63000,
+      "raw": {
+        "v": 2,
+        "title": "Astronomia (Coffing Guys Dance Meme Song 🎶) but it’s played on a Music Calculator | Calculator Cover",
+        "channel": "Kiza Musicplays",
+        "channelId": "UCgDEJZXkX0eSdc6wi4Enwtw",
+        "category": "Music",
+        "tags": [
+          "astronomia song",
+          "astronomia meme song",
+          "black coffin guys",
+          "dancing cuffin guys",
+          "dancing coffing guys",
+          "coffin guys",
+          "astronomia meme",
+          "astronomia coffin guys",
+          "negros del ataud",
+          "black guys coffin",
+          "dancing coffing song meme",
+          "coffing guys meme",
+          "astronomia",
+          "dancing coffin guys",
+          "astronomia dancing meme",
+          "astronomia coffin",
+          "coffin black guys",
+          "astronomia dance",
+          "coffin guy",
+          "astronomia memes",
+          "astronomia meme compilation",
+          "astronomia dancing guys",
+          "astronomia coffin dance",
+          "astronomia piano"
+        ],
+        "descriptionHead": "This is a sample of how would sound the electronica song “Astronomia” by Vicetone & Tony Igy (Coffing Guys Dance Meme Song), using the calculator as an instrument.\n\nSubscribe to watch more new, popular and fun songs for free: https://www.youtube.com/channel/UCgDEJZXkX0eSdc6wi4Enwtw\n\nMy gaming channel (optional): https://www.youtube.com/channel/UCo-QVDBBVFBkjUsDteFhYiw\n\nAlso feel free to comment down below what song you would like to see next.",
+        "credits": [],
+        "chapters": [],
+        "music": {
+          "artist": null,
+          "track": null,
+          "album": null,
+          "releaseYear": null
+        },
+        "liveStatus": null,
+        "uploadDate": null,
+        "cards": [],
+        "cardHeaders": []
+      },
+      "answer": {
+        "k": "cover",
+        "a": ["Kiza Musicplays"],
+        "t": ["Astronomia"],
+        "e": "c",
+        "no": ["Vicetone", "Tony Igy"],
+        "note": "계산기 커버"
+      },
+      "holdout": true
+    }
+  ]
+}
