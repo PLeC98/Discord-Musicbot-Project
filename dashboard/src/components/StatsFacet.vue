@@ -1,4 +1,4 @@
-<!-- 장르나 연대의 들은 시간 비율. 받은 차례대로 한 가지 색의 가로 막대를 그리고, 줄마다 이름, 비율, 시간을 적는다 -->
+<!-- 장르나 연대의 들은 시간 비율. 받은 차례대로 한 가지 색의 가로 막대를 그리고, 행마다 이름, 비율, 시간을 적는다 -->
 <template>
   <BaseCard :icon="icon" :title="title">
     <div class="flex flex-col gap-3">
@@ -24,7 +24,7 @@ import type { CoveredShares } from "../../../src/rules/listening-stats.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 
-/** label: 키의 화면 이름, note: 값을 아는 비율을 받아 카드 아래에 적을 문장 */
+/** label: 키의 화면 이름, note: 값이 있는 비율을 받아 카드 아래에 표시할 문장 */
 const props = defineProps<{ icon: IconName; title: string; facet: CoveredShares; label: (key: string) => string; note: (percent: string) => string }>();
 
 const rows = computed(() => {

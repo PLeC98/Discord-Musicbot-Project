@@ -83,7 +83,7 @@
           </div>
         </div>
 
-        <!-- 장르, 연대. 값을 아는 곡이 절반 이하면 보이지 않는다 -->
+        <!-- 장르, 연대 -->
         <div v-if="data.stats.genres || data.stats.decades" class="grid grid-cols-1 gap-(--gap-in) items-start" :class="data.stats.genres && data.stats.decades && '@3xl/desk:grid-cols-2'">
           <StatsFacet v-if="data.stats.genres" icon="library_music" :title="T.facets.genresTitle" :facet="data.stats.genres" :label="genreLabel" :note="T.facets.genresCoverage" />
           <StatsFacet v-if="data.stats.decades" icon="history" :title="T.facets.decadesTitle" :facet="data.stats.decades" :label="T.facets.decade" :note="T.facets.decadesCoverage" />

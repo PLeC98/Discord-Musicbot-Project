@@ -5,7 +5,7 @@ import type { GenreGroup } from "../../../src/rules/genre-groups.ts";
 /** 기간(rules/local-clock의 Period) */
 const periods = { week: "이번 주", weeks4: "최근 4주", month: "이번 달", year: "올해", all: "전체" };
 
-/** 헤더 카드. server, mine: 제목, timeZone: 날짜와 요일을 나눈 시간대, allServers: 내 통계의 서버 필터에서 전체, credits: 화면 아래 데이터 출처 표기의 머리 */
+/** 헤더 카드. server, mine: 제목, timeZone: 날짜와 요일을 나눈 시간대, allServers: 내 통계의 서버 필터에서 전체, credits: 화면 아래 데이터 출처 표기의 머리말 */
 const head = {
   server: "서버 통계",
   mine: "내 통계",
@@ -89,7 +89,7 @@ const shares = {
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
 
-/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 10년의 첫해, coverage: 확인된 곡을 들은 시간 중 값을 아는 비율 */
+/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 연대의 첫해를 받는다, genresCoverage, decadesCoverage: 확인된 곡을 들은 시간 중 값이 있는 비율을 받는다 */
 const facets = {
   genresTitle: "장르",
   decadesTitle: "연대",
