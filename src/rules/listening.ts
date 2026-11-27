@@ -51,10 +51,18 @@ const hourOf = (at: number) => Math.floor(at / HOUR_MS) * HOUR_MS;
 /** 30초 넘게 들어야 한 번 들은 것으로 센다(유효 재생, 30초 넘게 들은 인원) */
 const COUNTED_MS = 30_000;
 
+/**
+ * 기록 보관 기간(개월). 정하지 않으면 무기한. 12, 24가 아니라 13, 25인 것은 해가 바뀐 뒤에도 지난해가 통째로 남아 있어야
+ * 지난해의 연 리캡을 저장하고 나서 지울 수 있어서다
+ */
+const RETENTIONS = [13, 25] as const;
+type Retention = (typeof RETENTIONS)[number];
+const isRetention = (v: unknown): v is Retention => RETENTIONS.some((r) => r === v);
+
 /** 재생 하나에 남기는 라디오 곡 구간의 상한. 한 곡 3분 기준 하루 종일 튼 방송(480곡) 분량 */
 const SEGMENTS_MAX = 500;
 
-export { endKindOf, hourOf, HOUR_MS, COUNTED_MS, SEGMENTS_MAX };
+export { endKindOf, hourOf, isRetention, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS };
 /** 요청 메타데이터: 곡을 추가할 때 요청한 쪽(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다 */
 type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 
@@ -78,4 +86,4 @@ function withNames<T extends { extra: { request?: RequestMeta } }>(row: T, title
 }
 
 export { requestNames, withNames };
-export type { EndKind, PlayKind, RequestMeta, PersonalState };
+export type { EndKind, PlayKind, RequestMeta, PersonalState, Retention };

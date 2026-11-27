@@ -133,7 +133,7 @@ test("봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐으면 그 �
     buttonsOf(shown).map((b) => b.custom_id),
     ["setting:listen-toggle", "setting:close"],
   );
-  assert.equal(screenOf(shown).rows, 2, "역할 메뉴 줄, 닫기 줄");
+  assert.equal(screenOf(shown).rows, 3, "역할 메뉴 줄, 서버 기록 보관 기간 메뉴 줄, 닫기 줄");
 });
 
 test("역할 메뉴: 고르면 바로 저장하고 화면을 다시 그린다. 서버에 없는 역할, 봇 역할은 빼고, 비우면 푼다", async () => {

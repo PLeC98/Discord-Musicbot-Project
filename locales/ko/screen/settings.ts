@@ -28,6 +28,15 @@ const listening = {
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
 };
 
+/** 기록 보관 기간 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록) */
+const retention = {
+  label: "기록 보관 기간",
+  forever: "무기한",
+  months: (n: number) => `${n}개월`,
+  note: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 그해의 연 리캡을 저장해 둬요.",
+  failed: "기록 보관 기간을 저장하지 못했어요.",
+};
+
 /** 통계의 시간대 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록). auto: 정하지 않으면 쓰는 봇 시스템의 시간대, suggest: 이 브라우저의 시간대로 바꾸는 버튼 */
 const timeZone = {
   label: "통계 시간대",
@@ -55,4 +64,4 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, devices };
+export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices };

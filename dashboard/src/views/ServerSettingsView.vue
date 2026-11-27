@@ -63,6 +63,7 @@
             <BaseSwitch :model-value="listeningShown" :disabled="listeningBusy" @update:model-value="toggleListening" />
           </label>
           <TimeZoneSelect class="mt-2" :model-value="s.listening.timeZone" :default-zone="s.listening.defaultTimeZone" :disabled="listeningBusy" @update:model-value="setListeningZone" />
+          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :disabled="listeningBusy" @update:model-value="setListeningRetention" />
         </BaseCard>
 
         <!-- 봇 전용 채널 -->
@@ -180,6 +181,7 @@ import type { Option } from "../utils/options.ts";
 import SearchInput from "../components/SearchInput.vue";
 import BaseSwitch from "../components/BaseSwitch.vue";
 import TimeZoneSelect from "../components/TimeZoneSelect.vue";
+import RetentionSelect from "../components/RetentionSelect.vue";
 import SponsorCategories from "../components/SponsorCategories.vue";
 import { onGuildNudge, useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
@@ -193,7 +195,7 @@ import { DJ_ROLE_MAX } from "../../../src/rules/limits.ts";
 import { AGE_PLACES, type AgePlace } from "../../../src/rules/age-place.ts";
 import type { Language } from "../../../src/rules/languages.ts";
 import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
-import type { TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
+import type { RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
 import type { Code } from "../../../src/rules/problems.ts";
 import type { IconName } from "../icons.ts";
 import { valueAt, type SettingsKey, type SettingsValues } from "../../../src/rules/guild-settings-values.ts";
@@ -363,6 +365,20 @@ function setListeningZone(timeZone: string | null) {
       s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/time-zone`, { timeZone } satisfies TimeZoneBody)).data };
     } catch (e) {
       notifyProblem(e, text.settings.timeZone.failed);
+    } finally {
+      listeningBusy.value = false;
+    }
+  });
+}
+
+function setListeningRetention(months: number | null) {
+  if (listeningBusy.value) return;
+  listeningBusy.value = true;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/retention`, { months } satisfies RetentionBody)).data };
+    } catch (e) {
+      notifyProblem(e, text.settings.retention.failed);
     } finally {
       listeningBusy.value = false;
     }

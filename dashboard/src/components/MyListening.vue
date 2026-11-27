@@ -25,6 +25,7 @@
       </div>
     </div>
     <TimeZoneSelect v-if="zones" class="mt-3" :model-value="zones.timeZone" :default-zone="zones.defaultTimeZone" :disabled="busy" @update:model-value="saveZone" />
+    <RetentionSelect v-if="zones" class="mt-3" :model-value="retention" :disabled="busy" @update:model-value="saveRetention" />
     <ConfirmDialog v-model="asking" icon="delete" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.confirmDelete" :busy="busy" @confirm="remove" />
   </div>
 </template>
@@ -37,9 +38,10 @@ import Icon from "./BaseIcon.vue";
 import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import TimeZoneSelect from "./TimeZoneSelect.vue";
+import RetentionSelect from "./RetentionSelect.vue";
 import { notifyProblem } from "../composables/toasts.ts";
 import { problemText } from "../utils/problem.ts";
-import type { MyListening, MyListeningBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
+import type { MyListening, MyListeningBody, RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
 import type { PersonalState } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.listening;
@@ -57,8 +59,12 @@ const state = ref<PersonalState | null>(null);
 // 내 통계의 시간대(정한 것, 정하지 않았을 때 쓰는 것)
 const zones = ref<Pick<MyListening, "timeZone" | "defaultTimeZone"> | null>(null);
 
+// 내 기록의 보관 기간(개월, 무기한이면 null)
+const retention = ref<number | null>(null);
+
 function take(mine: MyListening) {
   state.value = mine.state;
+  retention.value = mine.retention;
   zones.value = { timeZone: mine.timeZone, defaultTimeZone: mine.defaultTimeZone };
 }
 const loadError = ref("");
@@ -93,6 +99,18 @@ async function saveZone(timeZone: string | null) {
     take((await axios.put<MyListening>("/api/me/listening/time-zone", { timeZone } satisfies TimeZoneBody)).data);
   } catch (error) {
     notifyProblem(error, text.settings.timeZone.failed);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function saveRetention(months: number | null) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    take((await axios.put<MyListening>("/api/me/listening/retention", { months } satisfies RetentionBody)).data);
+  } catch (error) {
+    notifyProblem(error, text.settings.retention.failed);
   } finally {
     busy.value = false;
   }

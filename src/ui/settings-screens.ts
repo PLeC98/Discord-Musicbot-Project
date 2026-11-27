@@ -8,6 +8,7 @@ import type { IconKey } from "./icons.ts";
 import type { BotText } from "./text/index.ts";
 import { DJ_ROLE_MAX } from "../rules/limits.ts";
 import type { AgePlace } from "../rules/age-place.ts";
+import { RETENTIONS, type Retention } from "../rules/listening.ts";
 import { SKIP_CATEGORIES } from "../rules/sponsor-categories.ts";
 
 /** 헤더 줄(아이콘 키 + 제목)과 본문 */
@@ -28,9 +29,9 @@ function channelSet(T: BotText, channel: string) {
 
 /**
  * /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다).
- * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다)
+ * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null)
  */
-type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean } };
+type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null } };
 
 /**
  * /setting 한 화면. 박스 하나를 부분마다 구분선으로 나눈다.
@@ -87,6 +88,13 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
       .setLabel(t.listeningToggle(listening.on))
       .setStyle(listening.on ? ButtonStyle.Secondary : ButtonStyle.Success);
     container.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(t.listening(listening.on))).setButtonAccessory(toggle));
+    if (listening.on) {
+      const menu = new StringSelectMenuBuilder()
+        .setCustomId("setting:listen-retention")
+        .setPlaceholder(t.retentionPlaceholder)
+        .addOptions([null, ...RETENTIONS].map((months) => ({ label: t.retention(months), value: months === null ? "forever" : String(months), default: months === listening.retention })));
+      container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
+    }
   }
 
   divide();

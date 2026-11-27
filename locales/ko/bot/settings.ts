@@ -49,6 +49,9 @@ const panel = {
   listeningConfirm: "끄면 이 서버의 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
   listeningOff: "끄고 삭제",
   listeningCancel: "취소",
+  retentionPlaceholder: "기록 보관 기간",
+  /** 서버 기록 보관 기간 메뉴의 항목(개월, null이면 무기한) */
+  retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
   close: "닫기",
   ageAllWarning: "-# 이 서버의 모든 음성 채널에서 연령 제한이 걸린 곡을 재생할 수 있어요. 봇은 청취자의 연령을 확인하지 않아요.",
 };

@@ -6,6 +6,7 @@ import { KNOWN_TAGS } from "../rules/languages.ts";
 import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
 import { RECAP_EXCLUDED_MAX, RECAP_KEY_MAX } from "../rules/listening-recap.ts";
+import { RETENTIONS } from "../rules/listening.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
 import { SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
@@ -141,6 +142,8 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
+const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 리캡에서 뺄 키 바꾸기(PUT .../listening/recap/excluded) { add, remove }. 키 형식은 유스케이스가 검사한다 */
 const RecapExcludeBody = z.object(
   {
@@ -272,6 +275,7 @@ const ResetBody = z.discriminatedUnion(
 export {
   parse,
   RecapExcludeBody,
+  RetentionBody,
   OnTrackBody,
   SeekBody,
   MoveEntryBody,

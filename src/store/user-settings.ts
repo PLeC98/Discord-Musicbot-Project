@@ -9,6 +9,7 @@ import { codeOf } from "../rules/error-kind.ts";
 import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
 import { timeZoneOf } from "../rules/time-zone.ts";
 import { RECAP_EXCLUDED_MAX, RECAP_KEY_MAX } from "../rules/listening-recap.ts";
+import { RETENTIONS, type Retention } from "../rules/listening.ts";
 import { L } from "../infra/log/text.ts";
 
 const conn = () => usersDb.get();
@@ -22,15 +23,16 @@ type UserLanguage = Language | "auto";
  */
 type UserListening = { on: boolean; deletedAt: number | null };
 
-// timeZone: 내 통계의 시간대(IANA 이름), recapExcluded: 내 리캡에서 뺄 키(재생 항목 키, 올린 사람 키).
+// timeZone: 내 통계의 시간대(IANA 이름), recapExcluded: 내 리캡에서 뺄 키(재생 항목 키, 올린 사람 키), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한).
 // 둘 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
   listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable() }),
   timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
   recapExcluded: z.array(z.string().max(RECAP_KEY_MAX)).max(RECAP_EXCLUDED_MAX),
+  listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; recapExcluded?: string[] };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; recapExcluded?: string[]; listeningRetention?: Retention };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -84,7 +86,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; recapExcluded?: string[] | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; recapExcluded?: string[] | null; listeningRetention?: Retention | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -182,6 +184,11 @@ function setTimeZone(userId: string, timeZone: string | null): UserField[] {
   return update(userId, { timeZone });
 }
 
+/** 내 기록의 보관 기간(개월). 정하지 않았으면 null(무기한) */
+function retentionOf(userId: string): Retention | null {
+  return docOf(userId).listeningRetention ?? null;
+}
+
 /** 내 리캡에서 뺄 키 */
 function recapExcludedOf(userId: string): string[] {
   return docOf(userId).recapExcluded ?? [];
@@ -214,5 +221,5 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, recapExcludedOf, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, recapExcludedOf, retentionOf, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

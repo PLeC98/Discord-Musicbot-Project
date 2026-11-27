@@ -16,7 +16,7 @@ import * as guildSettings from "../../store/guild-settings.ts";
 import { SKIP_CATEGORIES } from "../../rules/sponsor-categories.ts";
 import config from "../../config/index.ts";
 import { openGuild } from "../guild-access.ts";
-import { parse, settingsPatch, TimeZoneBody, ToggleBody } from "../request-schemas.ts";
+import { parse, RetentionBody, settingsPatch, TimeZoneBody, ToggleBody } from "../request-schemas.ts";
 import { sendProblem, refuseWith } from "../problem.ts";
 import type { Problem } from "../../rules/problems.ts";
 import { DJ_ROLE_MAX } from "../../rules/limits.ts";
@@ -28,6 +28,7 @@ import * as stay from "../../usecases/stay.ts";
 import * as normalize from "../../usecases/normalize.ts";
 import * as listeningSettings from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setGuildTimeZone } from "../../usecases/listening-time-zone.ts";
+import { guildRetention, setGuildRetention } from "../../usecases/listening-retention.ts";
 import { guildState } from "../../store/listening-guilds.ts";
 import * as replies from "../../ui/control-replies.ts";
 import { announcer, dashboardActor } from "../discord-notice.ts";
@@ -157,7 +158,55 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   return reply;
 }
 
-const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone() });
+const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone(), retention: guildRetention(guildId) });
+
+// 서버 청취 기록 카드: 켜기와 끄기, 통계의 시간대, 기록 보관 기간
+function listeningRoutes(router: express.Router) {
+  // 서버 청취 기록 켜기, 끄기 { on }. 끄면 기록을 삭제해 되돌릴 수 없으므로 최근 로그인을 본다
+  router.post("/:guildId/settings/listening", requireAuth, requireRecentLogin, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member, bot } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(ToggleBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+
+    const r = listeningSettings.setListening({ guild, member, players: bot.players }, body.value.on);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json(listeningCardOf(guild.id));
+  });
+
+  // 서버 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대를 쓴다. 기록을 지우지 않아 최근 로그인을 보지 않는다
+  router.post("/:guildId/settings/listening/time-zone", requireAuth, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(TimeZoneBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+
+    const r = setGuildTimeZone({ guild, member }, body.value.timeZone);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json(listeningCardOf(guild.id));
+  });
+
+  // 서버 기록의 보관 기간 { months }. null이면 무기한. 줄이면 다음 정리 때 보관 기간이 지난 기록이 지워져 최근 로그인이 필요하다
+  router.post("/:guildId/settings/listening/retention", requireAuth, requireRecentLogin, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(RetentionBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+
+    const r = setGuildRetention({ guild, member }, body.value.months);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json(listeningCardOf(guild.id));
+  });
+}
 
 function createGuildSettingsRouter() {
   const router = express.Router();
@@ -263,35 +312,7 @@ function createGuildSettingsRouter() {
     res.json(await normalizeCardOf(guild, member));
   });
 
-  // 서버 청취 기록 켜기, 끄기 { on }. 끄면 기록을 삭제해 되돌릴 수 없으므로 최근 로그인을 본다
-  router.post("/:guildId/settings/listening", requireAuth, requireRecentLogin, async (req, res) => {
-    const ctx = await openGuild(req, res, req.params.guildId);
-    if (!ctx) return;
-    const { guild, member, bot } = ctx;
-
-    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
-    const body = parse(ToggleBody, req.body ?? {});
-    if (!body.ok) return sendProblem(res, body.code);
-
-    const r = listeningSettings.setListening({ guild, member, players: bot.players }, body.value.on);
-    if (!r.ok) return sendProblem(res, r.code);
-    res.json(listeningCardOf(guild.id));
-  });
-
-  // 서버 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대를 쓴다. 기록을 지우지 않아 최근 로그인을 보지 않는다
-  router.post("/:guildId/settings/listening/time-zone", requireAuth, async (req, res) => {
-    const ctx = await openGuild(req, res, req.params.guildId);
-    if (!ctx) return;
-    const { guild, member } = ctx;
-
-    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
-    const body = parse(TimeZoneBody, req.body ?? {});
-    if (!body.ok) return sendProblem(res, body.code);
-
-    const r = setGuildTimeZone({ guild, member }, body.value.timeZone);
-    if (!r.ok) return sendProblem(res, r.code);
-    res.json(listeningCardOf(guild.id));
-  });
+  listeningRoutes(router);
 
   // 봇 내보내기. 디스코드에서 봇을 추방할 수 있는 사람만 한다(카드 표의 kick-bot, 판정은 이 요청 때 다시). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다.
   router.post("/:guildId/settings/leave", requireAuth, requireRecentLogin, async (req, res) => {

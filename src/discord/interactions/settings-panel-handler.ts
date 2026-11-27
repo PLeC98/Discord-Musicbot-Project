@@ -16,6 +16,7 @@ import { privateText } from "../../ui/language.ts";
 import type { BotText } from "../../ui/text/index.ts";
 import { L } from "../../infra/log/text.ts";
 import * as listeningSettings from "../../usecases/listening-settings.ts";
+import { guildRetention, setGuildRetention } from "../../usecases/listening-retention.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 
 // /setting 한 화면(DJ 역할, SponsorBlock, 연령 제한 콘텐츠, 서버 청취 기록) 처리. 선택하거나 누르면 바로 저장하고 화면을 지금 값으로 다시 그린다.
@@ -38,7 +39,7 @@ async function panelView(guild: Guild, { confirmingListening = false }: { confir
   const djRoleIds = (await guildSettings.getDjRoles(guild.id)).filter((id) => isDjRoleCandidate(guild, id));
   const sb = guildSettings.resolveSponsorBlock(guild.id);
   const sponsor = config.sponsorblock.enabled ? { enabled: sb.enabled, chosen: sb.categories } : null;
-  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening };
+  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id) };
   return { djRoleIds, sponsor, agePlace: ageContentOn() ? guildSettings.resolveAgePlace(guild.id) : null, listening };
 }
 
@@ -97,11 +98,25 @@ async function pressListening(interaction: ButtonInteraction<"cached">, bot: Bot
   return updateSelf(interaction, post(await panel(T, guild)), LIFETIME.screen);
 }
 
+// 서버 기록 보관 기간 메뉴(setting:listen-retention). 값은 개월 수, 무기한은 forever
+async function pickRetention(interaction: StringSelectMenuInteraction<"cached">) {
+  const value = interaction.values[0];
+  const r = setGuildRetention({ guild: interaction.guild, member: interaction.member }, value === "forever" ? null : Number(value));
+  if (!r.ok) return noticeInstead(interaction, privateText(interaction).errors.notice(r.code));
+  return updateSelf(interaction, post(await panel(privateText(interaction), interaction.guild)), LIFETIME.screen);
+}
+
 // 명령 진입, 대시보드 서버 설정과 같은 기준을 다시 본다
 function serverManagerOnly<I extends RoleSelectMenuInteraction<"cached"> | StringSelectMenuInteraction<"cached"> | ButtonInteraction<"cached">>(handle: (interaction: I) => unknown) {
   return (interaction: I) => (isServerManager(interaction.member) ? handle(interaction) : noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager")));
 }
 
-const routes: Route[] = [route("roleSelect", "setting:dj", serverManagerOnly(saveDjRoles)), route("select", "setting:sb-cats", serverManagerOnly(saveSponsorCategories)), route("button", "setting:listen-", (interaction, bot) => (isServerManager(interaction.member) ? pressListening(interaction, bot) : noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager")))), route("button", "setting:", serverManagerOnly(pressButton))];
+const routes: Route[] = [
+  route("roleSelect", "setting:dj", serverManagerOnly(saveDjRoles)),
+  route("select", "setting:sb-cats", serverManagerOnly(saveSponsorCategories)),
+  route("select", "setting:listen-retention", serverManagerOnly(pickRetention)),
+  route("button", "setting:listen-", (interaction, bot) => (isServerManager(interaction.member) ? pressListening(interaction, bot) : noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager")))),
+  route("button", "setting:", serverManagerOnly(pressButton)),
+];
 
 export { routes, panel };

@@ -40,7 +40,7 @@ type NormalizeCard = { on: boolean; refusal: Code | null };
  * 서버 청취 기록 카드. 끄면 그 서버의 기록을 삭제한다. 켜고 끄기(POST .../settings/listening)와 시간대 저장(POST .../settings/listening/time-zone, 본문은 TimeZoneBody)의 응답도 같은 형식.
  * timeZone: 서버 통계의 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
  */
-type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string };
+type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string; retention: number | null };
 
 /**
  * 서버 설정 화면. cards는 보는 사람에게 보이는 카드이고, 카드의 값은 보이는 카드만 싣는다(안 보이는 카드의 목록, 값은 보내지 않는다).

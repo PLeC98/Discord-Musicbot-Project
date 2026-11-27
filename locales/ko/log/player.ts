@@ -134,6 +134,7 @@ const player = {
   statsWorkerExited: ({ code }: { code: number }) => `청취 통계 조회 워커가 종료됨(종료 코드=${code})`,
   statsQueryTimedOut: ({ seconds }: { seconds: number }) => `청취 통계 조회 시간 초과(${seconds}초)`,
   statsBusy: () => `대기 중인 청취 통계 조회가 많아 거절`,
+  retentionChanged: ({ guild, months, tag }: { guild: string; months: number | null; tag: string }) => `서버 기록 보관 기간 변경: ${guild} | ${months === null ? "무기한" : `${months}개월`} | 실행 ${tag}`,
   statsTimeZoneChanged: ({ guild, timeZone, tag }: { guild: string; timeZone: string | null; tag: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${tag}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,

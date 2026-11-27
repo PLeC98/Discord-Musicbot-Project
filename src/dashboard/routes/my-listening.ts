@@ -3,7 +3,8 @@
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, MyListeningBody, RecapExcludeBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, MyListeningBody, RecapExcludeBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { setMyRetention } from "../../usecases/listening-retention.ts";
 import * as listeningPersonal from "../../store/listening-personal.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
 import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
@@ -24,7 +25,7 @@ const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.
 
 const myListeningRouter = express.Router();
 
-const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone() });
+const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId) });
 
 myListeningRouter.get("/", requireAuth, (req, res) => {
   res.json(mine(req.session.user!.id));
@@ -35,6 +36,16 @@ myListeningRouter.put("/", requireAuth, (req, res) => {
   if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
   const userId = req.session.user!.id;
   const result = setPersonalListening(userId, body.value.action);
+  if (!result.ok) return sendProblem(res, result.code);
+  res.json(mine(userId));
+});
+
+// 내 기록의 보관 기간 { months }. null이면 무기한
+myListeningRouter.put("/retention", requireAuth, (req, res) => {
+  const body = parse(RetentionBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
+  const userId = req.session.user!.id;
+  const result = setMyRetention(userId, body.value.months);
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
 });
