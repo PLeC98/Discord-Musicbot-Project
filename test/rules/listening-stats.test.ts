@@ -302,3 +302,11 @@ test("곡 구간이 먼저 만든 곡, 가수 줄에도 뒤에 오는 일반 재
   const s = aggregate({ plays: [r, play("v", { itemKey: "yt:v" })], hours: [hour("r"), hour("v")], items: new Map([radio, video].map((i) => [i.key, i])), segments: new Map([["Aimer - 残響散歌", song(["Aimer"], "残響散歌")]]), from: null, clock: clockOf("UTC"), personal: false });
   assert.deepEqual([s.songs[0]?.thumbnail, s.artists[0]?.thumbnail], ["https://i/yt:v", "https://i/yt:v"]);
 });
+
+test("곡 줄의 그림은 재생 중 패널에 보인 그림(요청 메타데이터의 art)이 먼저, 확인되지 않은 곡은 이름도 요청한 쪽의 것", () => {
+  const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수"] };
+  const confirmed = run([play("c", { itemKey: "yt:c", request: { art: "https://i.scdn.co/c", spotify } })], [hour("c")], [item("yt:c", { info: song(["가수"], "곡") })]);
+  assert.equal(confirmed.songs[0]?.thumbnail, "https://i.scdn.co/c");
+  const loose = run([play("u", { itemKey: "yt:u", request: { art: "https://i.scdn.co/u", spotify } })], [hour("u")], [item("yt:u")]);
+  assert.deepEqual([loose.songs[0]?.title, loose.songs[0]?.uploader, loose.songs[0]?.thumbnail], ["Spotify 곡", "가수", "https://i.scdn.co/u"]);
+});

@@ -12,7 +12,7 @@ import { guildState } from "../store/listening-guilds.ts";
 import type { PlayRecord, HourRecord, ItemRecord, PlayKind, Span, Listeners, Segment, TitleRecord } from "../store/listening.ts";
 import type { PersonalRecord, PersonalHourRecord } from "../store/listening-personal.ts";
 import { endKindOf, hourOf, HOUR_MS, COUNTED_MS, SEGMENTS_MAX } from "../rules/listening.ts";
-import type { EndKind } from "../rules/listening.ts";
+import type { EndKind, RequestMeta } from "../rules/listening.ts";
 import { itemKeyOf, requestKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
 import type { StreamTitle } from "../rules/stream-title.ts";
 import { inputKind } from "../rules/input-kind.ts";
@@ -103,6 +103,9 @@ type Open = {
   /** 이 재생에서 개인 기록을 사용 중지했거나 삭제한 사람. 다시 켜면 새 id로 쌓는다(서버 행도 같다. 누적값을 덮어쓰므로 같은 id면 끄기 전의 값이 되살아난다) */
   retired: Set<string>;
 };
+
+// 재생 행의 요청 메타데이터. 다른 플랫폼에서 요청한 곡이면 재생 중 패널에 보인 그림(곡 객체의 그림)을 함께 남긴다
+const requestOf = (track: QueuedTrack, item: ItemRecord): RequestMeta => ({ ...track.requestMeta, ...(item.platform !== track.platform && track.thumbnail ? { art: track.thumbnail } : {}) });
 
 const kindOf = (track: QueuedTrack): PlayKind => {
   if (inputKind(track.audioUrl) === "direct") return track.isLive ? "radio" : "file";
@@ -615,7 +618,7 @@ class ListeningRecorder {
     const extra: PlayRecord["extra"] = {};
     if (server.spans.length) extra.heard = server.spans.map((s): Span => [s[0], s[1]]);
     if (open.skipped.length) extra.skipped = open.skipped.map((s): Span => [s[0], s[1]]);
-    if (track.requestMeta) extra.request = { ...track.requestMeta };
+    if (track.requestMeta) extra.request = requestOf(track, open.item);
     if (server.segments.length) extra.segments = this.stageSegments(open, server.segments);
     this.unsaved.plays.set(server.id, {
       id: server.id,
@@ -652,7 +655,7 @@ class ListeningRecorder {
     const extra: PersonalRecord["extra"] = {};
     if (person.spans.length) extra.heard = person.spans.map((s): Span => [s[0], s[1]]);
     if (open.skipped.length) extra.skipped = open.skipped.map((s): Span => [s[0], s[1]]);
-    if (track.requestMeta) extra.request = { ...track.requestMeta };
+    if (track.requestMeta) extra.request = requestOf(track, open.item);
     if (open.loop) extra.loopMode = open.loop;
     if (track.autoplay) {
       extra.autoplayGenre = track.autoplayGenre ?? null;

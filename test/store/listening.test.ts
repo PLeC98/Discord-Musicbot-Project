@@ -86,11 +86,11 @@ test("최근 재생은 최근에 시작한 것부터, 재생마다 소리를 낸
   );
 });
 
-test("재생 항목에 이름이 없으면 요청한 쪽이 준 이름(Spotify, 자동재생 후보)을 보여 준다", () => {
+test("요청한 쪽이 이름을 줬으면(Spotify, 자동재생 후보) 재생 항목의 이름이 있어도 요청한 쪽의 이름과 그림을 보여 준다", () => {
   const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수 A", "가수 B"], album: null };
   listening.write({
     items: [itemOf({ key: "yt:nnn", title: null, uploader: null }), itemOf({ key: "yt:ooo", title: null, uploader: null })],
-    plays: [playOf({ id: "pn", guildId: "gn", itemKey: "yt:nnn", extra: { request: { spotify } } }), playOf({ id: "po", guildId: "gn", itemKey: "yt:ooo", startedAt: 11 * HOUR, recordedFrom: 11 * HOUR, extra: { request: { autoplay: { title: "후보 곡", artist: "후보 가수" } } } })],
+    plays: [playOf({ id: "pn", guildId: "gn", itemKey: "yt:nnn", extra: { request: { art: "https://i.scdn.co/a", spotify } } }), playOf({ id: "po", guildId: "gn", itemKey: "yt:ooo", startedAt: 11 * HOUR, recordedFrom: 11 * HOUR, extra: { request: { autoplay: { title: "후보 곡", artist: "후보 가수" } } } })],
   });
   const rows = listening.recent("gn");
   assert.deepEqual(
@@ -100,14 +100,20 @@ test("재생 항목에 이름이 없으면 요청한 쪽이 준 이름(Spotify, 
       ["Spotify 곡", "가수 A, 가수 B"],
     ],
   );
-  listening.write({ items: [itemOf({ key: "yt:nnn", title: "영상 제목", uploader: "올린 채널" })] });
+  listening.write({ items: [itemOf({ key: "yt:nnn", title: "영상 제목", uploader: "올린 채널", thumbnail: "https://i.ytimg.com/vi/nnn/mqdefault.jpg" })] });
   assert.deepEqual(
-    listening.recent("gn").map((r) => [r.title, r.uploader]),
+    listening.recent("gn").map((r) => [r.title, r.uploader, r.thumbnail]),
     [
-      ["후보 곡", "후보 가수"],
-      ["영상 제목", "올린 채널"],
+      ["후보 곡", "후보 가수", null],
+      ["Spotify 곡", "가수 A, 가수 B", "https://i.scdn.co/a"],
     ],
-    "항목의 이름이 생기면 항목의 이름을 쓴다",
+    "재생 중 패널에 보인 이름과 그림",
+  );
+  listening.write({ plays: [playOf({ id: "pv", guildId: "gn", itemKey: "yt:nnn", startedAt: 12 * HOUR, recordedFrom: 12 * HOUR })] });
+  assert.deepEqual(
+    listening.recent("gn", { limit: 1 }).map((r) => [r.title, r.uploader, r.thumbnail]),
+    [["영상 제목", "올린 채널", "https://i.ytimg.com/vi/nnn/mqdefault.jpg"]],
+    "요청한 쪽 이름이 없으면 재생 항목의 것",
   );
 });
 

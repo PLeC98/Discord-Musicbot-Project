@@ -1,7 +1,7 @@
 // 판정: 청취 기록 통계의 집계. 재생, 재생 시간, 재생 항목과 곡 정보 행을 받아 요약 숫자, 목록, 분포를 낸다.
 // 서버 통계와 내 통계가 같은 집계를 쓴다(들은 시간은 서버 통계에서는 한 명 이상 듣던 시간, 내 통계에서는 내가 들은 시간이다)
 
-import { COUNTED_MS, requestNames, type PlayKind, type RequestMeta } from "./listening.ts";
+import { COUNTED_MS, requestNames, withShown, type PlayKind, type RequestMeta } from "./listening.ts";
 import type { Clock } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
 
@@ -196,11 +196,16 @@ function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntr
   return t;
 }
 
+/** 재생의 그림. 요청한 쪽이 남긴 그림(재생 중 패널에 보인 것)을 먼저 쓴다 */
+const artOf = (play: StatPlay, item: StatItem | undefined) => play.request?.art ?? item?.thumbnail ?? null;
+
 const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
   const info = item?.info;
-  const confirmed = Boolean(info?.confirmed);
-  const fallback = requestNames({ request: play.request ?? undefined }).title;
-  return () => ({ key, title: (confirmed ? info?.title : null) ?? item?.title ?? fallback, artists: confirmed ? (info?.artists ?? []) : [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: item?.thumbnail ?? null, confirmed });
+  const request = { extra: { request: play.request ?? undefined } };
+  if (info?.confirmed) return () => ({ key, title: info.title ?? item?.title ?? requestNames(request.extra).title, artists: info.artists, uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: artOf(play, item), confirmed: true });
+  // 확인되지 않은 곡은 재생 한 줄과 같은 이름과 그림(요청한 쪽이 준 것이 먼저)
+  const shown = withShown(request, { title: item?.title ?? null, uploader: item?.uploader ?? null, thumbnail: item?.thumbnail ?? null });
+  return () => ({ key, title: shown.title, artists: [], uploader: shown.uploader, platform: item?.platform ?? null, thumbnail: shown.thumbnail, confirmed: false });
 };
 
 // 정렬: 곡과 가수는 횟수, 채널과 방송은 시간이 먼저. 같으면 다른 쪽, 그다음 키(언어와 상관없이 같은 순서)
@@ -421,9 +426,10 @@ function countHour(acc: Acc, h: StatHour, { play, item, rows, source, facets }: 
   for (const t of rows) {
     t.entry.heardMs += h.heardMs;
     t.days.add(local.day);
-    if (t.thumb && item?.thumbnail && h.heardMs > t.best) {
+    const art = artOf(play, item);
+    if (t.thumb && art && h.heardMs > t.best) {
       t.best = h.heardMs;
-      t.entry.thumbnail = item.thumbnail;
+      t.entry.thumbnail = art;
     }
   }
 }

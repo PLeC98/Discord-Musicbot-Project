@@ -5,7 +5,7 @@ import { listeningDb } from "./listening-db.ts";
 import * as userSettings from "./user-settings.ts";
 import type { UserListening } from "./user-settings.ts";
 import type { Segment, Span } from "./listening.ts";
-import { withNames, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
+import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 type PersonalExtra = { heard?: Span[]; skipped?: Span[]; segments?: Segment[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
 
@@ -155,7 +155,7 @@ function recentPersonal(userId: string, { limit = 30, before = null }: { limit?:
        ORDER BY p.started_at DESC LIMIT ?`,
     )
     .all(userId, setting.deletedAt ?? 0, before, before, limit) as Row[];
-  return rows.map((r) => ({ ...withNames(personalOf(r), str(r.i_title), str(r.i_uploader)), thumbnail: str(r.i_thumbnail), platform: str(r.i_platform) }));
+  return rows.map((r) => ({ ...withShown(personalOf(r), { title: str(r.i_title), uploader: str(r.i_uploader), thumbnail: str(r.i_thumbnail) }), platform: str(r.i_platform) }));
 }
 
 /** 개인 기록 행 수. userId를 주면 그 사람의 것만 */
