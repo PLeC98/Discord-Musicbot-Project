@@ -8,7 +8,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 5;
+const RULE_VERSION = 6;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -18,7 +18,7 @@ type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | 
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
 type Evidence = "confirmed" | "candidate" | "none";
 /** 가수를 확인한 근거 */
-type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "edit";
+type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "acoustid" | "edit";
 
 /**
  * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
@@ -58,9 +58,12 @@ const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () 
 
 /**
  * 판정의 재료. raw: 음원 메타데이터, rawSource: 그것을 받은 곳, requests: 이 항목을 재생한 요청의 메타데이터(최근 것부터),
- * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 올린 사람(음원 메타데이터가 없는 항목도 있다)
+ * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 올린 사람(음원 메타데이터가 없는 항목도 있다), heard: 그 항목의 소리로 찾은 녹음(AcoustID)
  */
-type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null };
+type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null; heard?: Heard | null };
+
+/** 소리로 찾은 녹음의 가수와 곡 제목. featured: 객원(녹음 조회의 이음말로 나눈 것), lengthMs: 녹음 길이(모르면 null) */
+type Heard = { artists: string[]; featured?: string[]; title: string; lengthMs: number | null };
 
 /** 사람이 고친 필드(없는 필드는 판정 결과 그대로). 판정 결과를 덮어쓴다 */
 type TrackEditFields = { kind?: Exclude<TrackKind, "broadcast">; artists?: string[]; title?: string | null; work?: string | null };
@@ -466,12 +469,36 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     info = stage(c);
     if (info) break;
   }
-  info = withConfirm(c, splitKnownPairs(withKnown(c, info ?? unconfirmed(c), ctx), ctx));
+  info = withConfirm(c, splitKnownPairs(withKnown(c, withHeard(c, info ?? unconfirmed(c)), ctx), ctx));
   return { ...info, workKey: workKeyOf(info), links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
 }
 
 const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);
 const sameNames = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((name, i) => nameKey(name) === nameKey(b[i] as string));
+
+/** 소리로 찾은 녹음과 길이 차가 이것을 넘으면 쓰지 않는다(ms). 인트로가 붙은 재업로드, 앞부분이 맞는 모음 영상 */
+const HEARD_LENGTH_MS = 15_000;
+// 이 근거로 확인된 것은 소리로 찾은 녹음보다 앞선다(카드)
+const ABOVE_HEARD = new Set<EvidenceSource | null>(["card", "composer-card", "person-card"]);
+
+// 쓸 수 있는 녹음: 길이가 맞고 모음이 아니다(모음은 앞부분이 첫 곡과 맞는다). 보컬 합성 음원 이름은 가수로 세지 않는다(카드와 같다)
+function usableHeard(c: Ctx): Heard | null {
+  const heard = c.r.input.heard;
+  const length = c.r.lengthMs;
+  if (!heard || (heard.lengthMs !== null && length !== null && Math.abs(heard.lengthMs - length) > HEARD_LENGTH_MS)) return null;
+  if (c.marks.compilation || c.songCards.length >= 3) return null;
+  const artists = heard.artists.filter((n) => !VOCAL_SYNTH.test(n));
+  return artists.length ? { ...heard, artists, featured: (heard.featured ?? []).filter((n) => !VOCAL_SYNTH.test(n)) } : null;
+}
+
+// 소리로 찾은 녹음: 카드보다 뒤, 제목 읽기보다 앞이다. 커버, 파생이면 원곡 필드에만 쓰고, 음악 아님은 건드리지 않는다
+function withHeard(c: Ctx, info: TrackInfo): TrackInfo {
+  const heard = usableHeard(c);
+  if (!heard) return info;
+  if (info.kind === "cover" || info.kind === "derivative") return info.original ? info : { ...info, original: heard.artists.join(", ") };
+  if (info.kind === "not-music" || info.kind === "broadcast" || (info.evidence === "confirmed" && ABOVE_HEARD.has(info.evidenceSource))) return info;
+  return confirmed(c.base, { kind: info.kind === "soundtrack" ? "soundtrack" : "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work: info.work, featured: heard.featured ?? [] } });
+}
 
 // 사람이 후보를 맞다고 확인했다: 그때 본 가수와 곡 제목이 지금 판정 결과와 같으면 확인된 것으로 바꾼다(달라졌으면 다시 봐야 하므로 후보로 둔다)
 function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
@@ -659,4 +686,4 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
 }
 
 export { judgeTrack, nameKey, songNode, RULE_VERSION, EMPTY_CONTEXT };
-export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields };
+export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields, Heard };

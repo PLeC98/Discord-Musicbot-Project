@@ -99,3 +99,27 @@ test("이름 합치기: 라틴 글자의 악센트는 떼고, 가나의 탁점�
   assert.notEqual(nameKey("がっこう"), nameKey("かっこう"));
   assert.equal(nameKey("나연"), "나연");
 });
+
+// 소리로 찾은 녹음(AcoustID): 카드보다 뒤, 제목 읽기보다 앞
+const heardInput = (title: string, channel: string, heard: TrackInput["heard"], cards: unknown[] = [], category = "Music") => input({ raw: { v: 1, title, channel, tags: [], descriptionHead: "", credits: [], cards, category }, rawSource: "yt-dlp", lengthMs: 200_000, heard });
+const HEARD = { artists: ["米津玄師"], title: "Lemon", lengthMs: 205_000 };
+
+test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름을 주고(근거 acoustid), 제목 읽기로 정한 것보다 앞선다", () => {
+  const none = judgeTrack(heardInput("재업로드 영상", "아무 채널", HEARD));
+  assert.deepEqual([none.kind, none.artists, none.title, none.evidence, none.evidenceSource], ["song", ["米津玄師"], "Lemon", "confirmed", "acoustid"]);
+  const titled = judgeTrack(heardInput("Kenshi Yonezu - Lemon", "Kenshi Yonezu", HEARD));
+  assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
+});
+
+test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드에만 쓰고, 길이가 15초 넘게 다르거나 음악 아님, 모음이면 쓰지 않는다", () => {
+  const card = judgeTrack(heardInput("영상", "아무 채널", HEARD, [{ title: "다른 곡", subtitle: "다른 가수", secondary: "앨범", kind: "song" }]));
+  assert.deepEqual([card.artists, card.title, card.evidenceSource], [["다른 가수"], "다른 곡", "card"]);
+  const cover = judgeTrack(heardInput("Lemon (cover) - 부른 사람", "부른 사람", HEARD));
+  assert.deepEqual([cover.kind, cover.original], ["cover", "米津玄師"]);
+  const longer = judgeTrack(heardInput("재업로드 영상", "아무 채널", { ...HEARD, lengthMs: 230_000 }));
+  assert.notEqual(longer.evidenceSource, "acoustid");
+  const lecture = judgeTrack(heardInput("강의 영상", "아무 채널", HEARD, [], "Education"));
+  assert.deepEqual([lecture.kind, lecture.evidenceSource], ["not-music", null]);
+  const mix = judgeTrack(heardInput("米津玄師 BEST 모음", "아무 채널", HEARD));
+  assert.deepEqual([mix.kind, mix.evidenceSource], ["unknown", null]);
+});

@@ -62,6 +62,7 @@ const values = {
     "original-song": "원곡",
     "known-song": "확인된 곡과 같음",
     "known-artist": "확인된 가수와 같음",
+    acoustid: "AcoustID",
     "file-tags": "파일 태그",
     "youtube-music": "자동 생성 음원",
     "soundcloud-label": "사운드클라우드",

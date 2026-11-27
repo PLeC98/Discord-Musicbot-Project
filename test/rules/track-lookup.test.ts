@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
-import { planLookups, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
+import { heardOf, planLookups, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
 import type { TrackInfo, TrackInput } from "../../src/rules/track-info.ts";
 import type { ItunesSong, MbArtist, MbRecording, VocaSong } from "../../src/rules/lookup-data.ts";
 
@@ -309,4 +309,31 @@ test("확인되지 않은 곡도 AcoustID로 조회하는 종류면 AcoustID 응
   assert.deepEqual(planLookups(input(), info({ kind: "unknown", artists: [], title: null, evidence: "none" }), storeOf({}), NOW, on).wants, [HEARD]);
   assert.deepEqual(planLookups(input(), info({ kind: "not-music", evidence: "none" }), storeOf({}), NOW, on).wants, []);
   assert.deepEqual(requestOf(HEARD), { service: "acoustid", op: "fingerprint", target: "yt:vid00000001" });
+});
+
+test("판정 재료(heardOf): AcoustID 녹음을 고르고, 그 녹음 조회가 저장돼 있으면 이음말로 객원을 나눈다", () => {
+  const featRec = rec({
+    credits: [
+      { name: "가수 A", joinphrase: " feat. ", artistId: "a1", artistName: "가수 A", artistSortName: null },
+      { name: "객원", joinphrase: "", artistId: "a2", artistName: "객원", artistSortName: null },
+    ],
+  });
+  assert.deepEqual(
+    heardOf(
+      storeOf({
+        [HEARD]: heard([
+          heardRec({
+            artists: [
+              { id: "a1", name: "가수 A" },
+              { id: "a2", name: "객원" },
+            ],
+          }),
+        ]),
+      }),
+      "yt:vid00000001",
+    ),
+    { artists: ["가수 A", "객원"], title: "꽃잎", lengthMs: 200_000 },
+  );
+  assert.deepEqual(heardOf(storeOf({ [HEARD]: heard([heardRec()]), [REC]: featRec }), "yt:vid00000001"), { artists: ["가수 A"], featured: ["객원"], title: "꽃잎", lengthMs: 200_000 });
+  assert.equal(heardOf(storeOf({ [HEARD]: null }), "yt:vid00000001"), null);
 });

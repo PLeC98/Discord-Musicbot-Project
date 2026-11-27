@@ -196,3 +196,13 @@ test("한 항목의 지문을 만드는 ffmpeg가 세 번 이어서 실패하면
   assert.equal(lookupReader()("acoustid:dl:broken")?.status, "none");
   assert.equal(lookupReader()("acoustid:dl:after")?.status, "found");
 });
+
+test("이름을 못 읽은 영상도 AcoustID 응답의 녹음으로 확인되고(근거 acoustid), 이어서 그 녹음의 장르가 붙는다", async () => {
+  config.listening.acoustidUserKey = "user-key";
+  listening.putAudioMeta({ key: "yt:heardvid", platform: "youtube", title: "재업로드", uploader: "아무 채널", uploaderId: "UCx", thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: AT }, { v: 1, title: "재업로드", channel: "아무 채널", channelId: "UCx", tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, "yt-dlp", AT);
+  cache("yt:heardvid");
+  await running(settled);
+  const info = trackInfoOf("yt:heardvid");
+  assert.deepEqual([info?.artists, info?.title, info?.evidence, info?.evidenceSource], [["가수 A"], "꽃잎", "confirmed", "acoustid"]);
+  assert.deepEqual(info?.genres, [{ name: "korean ballad", count: 2, source: "musicbrainz" }]);
+});

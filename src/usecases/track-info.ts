@@ -9,7 +9,7 @@ import { inputsOf, knownRows, linksPage, putTrackInfo, staleKeys } from "../stor
 import type { NameLink } from "../rules/name-groups.ts";
 import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
 import { EMPTY_CONTEXT, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
-import { planLookups } from "../rules/track-lookup-plan.ts";
+import { heardOf, planLookups } from "../rules/track-lookup-plan.ts";
 import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
 import { KnownIndex } from "./track-known.ts";
@@ -150,7 +150,7 @@ function judgeSome(keys: string[]) {
   const rows: ReturnType<typeof withLookups>[] = [];
   for (const input of inputs) {
     if (rows.length && performance.now() - started > TICK_BUDGET_MS) break;
-    rows.push(withLookups(input, judgeTrack(input, context), { read, now, wants, acoustid }));
+    rows.push(withLookups(input, judgeTrack({ ...input, heard: heardOf(read, input.key) }, context), { read, now, wants, acoustid }));
   }
   for (const input of inputs.slice(rows.length)) pending.add(input.key);
   putTrackInfo(rows, now);

@@ -2,7 +2,7 @@
 // 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다)
 
 import type { NameLink } from "./name-groups.ts";
-import type { TrackInfo, TrackInput } from "./track-info.ts";
+import type { Heard, TrackInfo, TrackInput } from "./track-info.ts";
 import { songNode } from "./track-info.ts";
 import { mergeTitle, nameKey, stripVersion, variants } from "./track-title.ts";
 import type { AcoustidResult, ItunesSong, MbArtist, MbRecording, TrackGenre, VocaSong } from "./lookup-data.ts";
@@ -135,6 +135,26 @@ function fromIsrc(c: Reading, isrcs: string[], ours: Set<string>, first: Set<str
 function pickedRecording(results: AcoustidResult[]): AcoustidResult["recordings"][number] | null {
   const top = results.filter((r) => r.recordings.some((x) => x.title)).sort((a, b) => b.score - a.score)[0];
   return [...(top?.recordings ?? [])].filter((r) => r.title).sort((a, b) => b.sources - a.sources)[0] ?? null;
+}
+
+// 녹음 조회의 이음말 중 객원을 여는 것
+const FEAT_JOIN = /\b(?:feat|ft|featuring|with)\b/i;
+
+/**
+ * 저장된 AcoustID 응답에서 판정 재료로 쓸 녹음. 응답이 없거나 녹음이 없으면 null.
+ * 그 녹음의 MusicBrainz 녹음 조회가 저장돼 있으면 그 표기와 이음말로 객원을 나눈다(AcoustID 응답에는 이음말이 없다)
+ */
+function heardOf(get: LookupGet, target: string): Heard | null {
+  const row = get(keyOf({ service: "acoustid", op: "fingerprint", target }));
+  const rec = row?.status === "found" ? pickedRecording(row.value as AcoustidResult[]) : null;
+  if (!rec?.title || !rec.artists.length) return null;
+  const detail = get(keyOf({ service: "musicbrainz", op: "recording", id: rec.id }));
+  const credits = detail?.status === "found" ? (detail.value as MbRecording).credits : [];
+  if (!credits.length) return { artists: rec.artists.map((a) => a.name), title: rec.title, lengthMs: rec.lengthMs };
+  const cut = credits.findIndex((c) => FEAT_JOIN.test(c.joinphrase));
+  const main = cut < 0 ? credits : credits.slice(0, cut + 1);
+  const featured = cut < 0 ? [] : credits.slice(cut + 1);
+  return { artists: main.map((c) => c.name), featured: featured.map((c) => c.name), title: rec.title, lengthMs: rec.lengthMs };
 }
 
 /** 녹음의 가수가 이 곡의 가수(별칭 포함)와 맞을 때만 쓴다(재업로드 영상의 지문에는 올린 사람이 붙인 이름이 오기도 한다) */
@@ -327,5 +347,5 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   };
 }
 
-export { planLookups };
+export { planLookups, heardOf };
 export type { LookupGet, LookupPlan, StoredLookup };
