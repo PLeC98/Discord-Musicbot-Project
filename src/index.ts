@@ -3,6 +3,7 @@
 
 import "./app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다. pnpm install이 그 단계를 건너뛰었을 수 있다)
 import "./infra/log/sink.ts"; // 그다음 콘솔을 가로챈다
+import "./infra/net-defaults.ts"; // 외부로 연결하기 전에 소켓 기본값을 바꾼다
 import * as loadedConfig from "./config/index.ts"; // 설정 값과 함께 문제, 경고 목록
 import * as configCheck from "./app/config-check.ts";
 import logger from "./infra/log/logger.ts";
