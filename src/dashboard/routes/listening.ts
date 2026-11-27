@@ -32,7 +32,6 @@ const rowOf = (p: RecentPlay): RecentPlayRow => ({
   lengthMs: p.audioLengthMs ?? p.displayLengthMs,
   endReason: p.endReason,
   listenersMax: p.listeners.max,
-  over30s: p.listeners.over30s,
 });
 
 function createListeningRouter() {

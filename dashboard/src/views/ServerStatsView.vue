@@ -25,7 +25,7 @@
           <div class="flex-1 min-w-0">
             <div class="text-sm font-medium truncate">{{ text.bot.labels.songTitle(p.title) }}</div>
             <div class="text-xs text-on-surface-variant truncate">{{ [p.uploader, startedText(p.startedAt)].filter(Boolean).join(" · ") }}</div>
-            <div class="text-xs text-on-surface-variant truncate">{{ heardText(p) }} · {{ p.listenersMax > 0 ? T.recent.listeners(p.listenersMax, p.over30s) : T.recent.nobody }}</div>
+            <div class="text-xs text-on-surface-variant truncate">{{ heardText(p) }} · {{ p.listenersMax > 0 ? T.recent.listeners(p.listenersMax) : T.recent.nobody }}</div>
           </div>
           <span class="shrink-0 text-xs px-2 py-1 rounded-full" :class="p.endReason ? 'bg-surface-container-high text-on-surface-variant' : 'bg-primary-container text-on-primary-container'">{{ p.endReason ? T.endReasons[p.endReason] : T.recent.playing }}</span>
         </li>

@@ -3,7 +3,7 @@
 const backToPlayer = "재생 화면으로";
 const back = "돌아가기";
 
-/** 최근 재생 기록. heard: 한 명 이상 듣던 시간과 곡 길이(모르면 길이를 뺀다), listeners: 가장 많을 때의 인원과 30초 넘게 들은 인원 */
+/** 최근 재생 기록. heard: 한 명 이상 듣던 시간과 곡 길이(모르면 길이를 뺀다), listeners: 가장 많을 때의 인원 */
 const recent = {
   title: "최근 재생 기록",
   empty: "아직 기록된 재생이 없어요.",
@@ -12,7 +12,7 @@ const recent = {
   playing: "재생 중",
   heard: (heard: string, length: string | null) => (length ? `${heard} / ${length} 들음` : `${heard} 들음`),
   nobody: "듣는 사람 없음",
-  listeners: (max: number, over30s: number) => `최대 ${max}명 · 30초 넘게 들은 사람 ${over30s}명`,
+  listeners: (max: number) => `최대 ${max}명`,
 };
 
 /** 끝난 원인(rules/listening의 EndKind와 기동이 닫은 unknown) */
