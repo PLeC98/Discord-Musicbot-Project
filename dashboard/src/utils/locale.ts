@@ -50,10 +50,12 @@ function utcOffsetOf(zone: string) {
   return name === "GMT" ? "UTC" : name.replace("GMT", "UTC");
 }
 
+/** 시간대의 이름(timeZoneName 형식, 그때의 이름). english면 화면 언어와 상관없이 비교할 때 쓰는 영어 이름 */
+function timeZoneNameOf(zone: string, style: Intl.DateTimeFormatOptions["timeZoneName"], { at, english = false }: { at: Date; english?: boolean }): string {
+  return new Intl.DateTimeFormat(english ? "en-US" : locale.value, { timeZone: zone, timeZoneName: style }).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? zone;
+}
+
 /** 이 기기(브라우저)의 시간대 */
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** 브라우저가 아는 시간대 이름 전부 */
-const timeZoneNames = () => Intl.supportedValuesOf("timeZone");
-
-export { useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText, utcOffsetOf, deviceTimeZone, timeZoneNames };
+export { perLocale, timeZoneNameOf, useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText, utcOffsetOf, deviceTimeZone };

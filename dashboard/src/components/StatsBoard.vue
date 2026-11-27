@@ -11,7 +11,7 @@
             <h1 class="text-2xl @2xl/card:text-3xl font-round font-semibold text-on-surface truncate">{{ scope === "me" ? T.head.mine : T.head.server }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
               <span class="inline-flex items-center gap-1"><Icon name="today" :size="14" />{{ rangeText }}</span>
-              <span v-if="data" class="inline-flex items-center gap-1"><Icon name="language" :size="14" />{{ T.head.timeZone(data.timeZone) }}</span>
+              <span v-if="data" class="inline-flex items-center gap-1"><Icon name="language" :size="14" />{{ T.head.timeZone(zoneName(data.timeZone)) }}</span>
             </p>
           </div>
         </div>
@@ -127,6 +127,7 @@ import StatsFacet from "./StatsFacet.vue";
 import StatsRankCard from "./StatsRankCard.vue";
 import { segmentShape } from "../utils/segment.ts";
 import { formatDate, formatNumber } from "../utils/locale.ts";
+import { zoneName } from "../utils/time-zones.ts";
 import { heardParts, heardText, percentText } from "../utils/stats-format.ts";
 import { problemText } from "../utils/problem.ts";
 import { notifyProblem } from "../composables/toasts.ts";
