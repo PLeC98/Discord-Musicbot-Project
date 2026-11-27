@@ -1,10 +1,12 @@
 // 곡 정보의 외부 조회: 조회의 키, 키와 요청의 대응, 다시 물을 때.
-// 키는 서비스와 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 같은 키라 저장한 결과를 그대로 쓴다)
+// 키는 서비스와 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 같은 키라 저장한 결과를 그대로 쓴다).
+// AcoustID는 지문을 저장하지 않아 재생 항목 키로 만든다(항목마다 하나)
 
 const DAY_MS = 86_400_000;
 
 /** 조회 하나. 서비스마다 하나씩 차례로 묻는다 */
-type LookupRequest = { service: "musicbrainz"; op: "isrc"; isrc: string } | { service: "musicbrainz"; op: "find-artist"; name: string } | { service: "musicbrainz"; op: "find-recording"; artistId: string; title: string } | { service: "musicbrainz"; op: "recording"; id: string } | { service: "musicbrainz"; op: "artist"; id: string } | { service: "itunes"; op: "search"; country: string; term: string } | { service: "vocadb"; op: "youtube"; videoId: string };
+type LookupRequest =
+  { service: "musicbrainz"; op: "isrc"; isrc: string } | { service: "musicbrainz"; op: "find-artist"; name: string } | { service: "musicbrainz"; op: "find-recording"; artistId: string; title: string } | { service: "musicbrainz"; op: "recording"; id: string } | { service: "musicbrainz"; op: "artist"; id: string } | { service: "itunes"; op: "search"; country: string; term: string } | { service: "vocadb"; op: "youtube"; videoId: string } | { service: "acoustid"; op: "fingerprint"; target: string };
 
 type LookupService = LookupRequest["service"];
 
@@ -12,6 +14,10 @@ type LookupService = LookupRequest["service"];
 const queryText = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 
 const SEP = "\u0000";
+/** AcoustID 키의 앞머리(뒤는 재생 항목 키) */
+const ACOUSTID = "acoustid:";
+/** AcoustID로 묻는 곡 정보의 종류(방송과 음악 아님은 묻지 않는다) */
+const ACOUSTID_KINDS: readonly string[] = ["song", "cover", "derivative", "soundtrack", "unknown"];
 
 function keyOf(r: LookupRequest): string {
   switch (r.op) {
@@ -29,6 +35,8 @@ function keyOf(r: LookupRequest): string {
       return `itunes:${r.country}:${r.term}`;
     case "youtube":
       return `vocadb:youtube:${r.videoId}`;
+    case "fingerprint":
+      return `${ACOUSTID}${r.target}`;
   }
 }
 
@@ -47,6 +55,7 @@ const PARSE: Record<string, (rest: string) => LookupRequest | null> = {
 
 /** 키를 요청으로. 모르는 모양이면 null */
 function requestOf(key: string): LookupRequest | null {
+  if (key.startsWith(ACOUSTID)) return key.length > ACOUSTID.length ? { service: "acoustid", op: "fingerprint", target: key.slice(ACOUSTID.length) } : null;
   const m = /^(mb|itunes|vocadb):([a-z-]+):(.+)$/s.exec(key);
   if (!m) return null;
   const [, service = "", op = "", rest = ""] = m;
@@ -64,5 +73,5 @@ function retryAtOf(misses: number, askedAt: number): number | null {
   return wait === undefined ? null : askedAt + wait;
 }
 
-export { keyOf, requestOf, queryText, retryAtOf, RETRY_AFTER_MS };
+export { keyOf, requestOf, queryText, retryAtOf, RETRY_AFTER_MS, ACOUSTID, ACOUSTID_KINDS };
 export type { LookupRequest, LookupService };

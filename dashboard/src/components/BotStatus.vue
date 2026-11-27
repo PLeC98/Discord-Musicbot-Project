@@ -793,7 +793,7 @@ function togglePlayerState(k: PlayerState) {
 }
 const playerFilters = computed(() => PLAYER_STATES.map((k) => ({ key: k, label: PLAYER_STATE_WORD[k], count: props.status.players.counts[k], on: query.value.states.includes(k), toggle: () => togglePlayerState(k) })));
 // 작업: 봇 헬퍼는 이름, 서버의 작업은 서버 이름(다음 곡, 곡 찾기는 덧붙인다). 서버를 나갔으면 이름이 없다
-const HELPER_JOB = computed<Partial<Record<NonNullable<ProcessRow["job"]>, string>>>(() => ({ "pot-server": T.jobs.potServer, "ytdlp-update": T.jobs.ytdlpUpdate, "ffmpeg-install": T.jobs.ffmpegInstall, "bgutil-install": T.jobs.bgutilInstall, "dashboard-build": T.jobs.dashboardBuild, "login-background": T.jobs.loginBackground, "net-stats": T.jobs.netStats, loudness: T.jobs.loudness }));
+const HELPER_JOB = computed<Partial<Record<NonNullable<ProcessRow["job"]>, string>>>(() => ({ "pot-server": T.jobs.potServer, "ytdlp-update": T.jobs.ytdlpUpdate, "ffmpeg-install": T.jobs.ffmpegInstall, "bgutil-install": T.jobs.bgutilInstall, "dashboard-build": T.jobs.dashboardBuild, "login-background": T.jobs.loginBackground, "net-stats": T.jobs.netStats, loudness: T.jobs.loudness, fingerprint: T.jobs.fingerprint }));
 function processJob(p: ProcessRow) {
   const helper = p.job && HELPER_JOB.value[p.job];
   if (helper) return helper;

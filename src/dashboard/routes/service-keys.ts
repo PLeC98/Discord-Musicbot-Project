@@ -15,9 +15,10 @@ import * as serviceKeys from "../../store/service-keys.ts";
 import { checkCredentials as checkSpotify } from "../../sources/spotify.ts";
 import { checkLastfmKey } from "../../autoplay/sources/lastfm.ts";
 import { checkListenbrainzToken } from "../../autoplay/sources/lbradio.ts";
+import { checkAcoustidKey } from "../../sources/track-info/acoustid.ts";
 import { L } from "../../infra/log/text.ts";
 
-const CHECKS: Record<ServiceId, () => Promise<KeyCheck>> = { spotify: checkSpotify, lastfm: checkLastfmKey, listenbrainz: checkListenbrainzToken };
+const CHECKS: Record<ServiceId, () => Promise<KeyCheck>> = { spotify: checkSpotify, lastfm: checkLastfmKey, listenbrainz: checkListenbrainzToken, acoustid: checkAcoustidKey };
 
 const serviceKeysRouter = express.Router();
 serviceKeysRouter.use(requireOwner);

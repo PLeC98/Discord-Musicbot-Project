@@ -349,6 +349,11 @@ function loadConfig(source: EnvSource, { envFileFound = true, tunables = {}, env
       listenbrainzToken: null as string | null,
     },
 
+    // 곡 정보 외부 조회의 AcoustID user key(위와 같다). 없으면 소리 지문으로 묻지 않는다
+    listening: {
+      acoustidUserKey: null as string | null,
+    },
+
     bot: {
       maxQueueSize: envQueueMax("QUEUE_MAX_TRACKS", Number(tunable("QUEUE_MAX_TRACKS").def)), // 대기열 곡 수 상한(재생 중인 곡 제외), 0이면 끔
       embedColor: envColor("EMBED_COLOR", tunable("EMBED_COLOR").def as HexColor),

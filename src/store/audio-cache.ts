@@ -52,8 +52,9 @@ const downloadingFiles = new Set<string>(); // 지금 다운로드 중인 파일
 const queuedKeys = new Map<string, Set<string>>(); // guildId -> Set<audio_key>. 대기열 앞부분
 // 내보내는 중인 파일의 audio_key(내보내기마다 한 벌). ZIP이 파일마다 두 번 읽으므로(CRC, 담기) 그동안 퇴거, 삭제, 초기화가 삭제하지 않게 한다
 const exportingKeys = new Set<Set<string>>();
-// 볼륨을 재는 중인 키와 그 키를 막은 횟수(같은 키를 겹쳐 막을 수 있다)
+// 볼륨을 재는 중인 키, 소리 지문을 만드는 중인 키와 그 키를 막은 횟수(같은 키를 겹쳐 막을 수 있다)
 const measuringKeys = new Map<string, number>();
+const fingerprintingKeys = new Map<string, number>();
 let evictInterval: NodeJS.Timeout | null = null;
 let evictEveryMs = 0;
 // 캐시 파일이 놓이는 곳. 테스트가 _setCacheDir로 교체하면 실제 폴더를 건드리지 않는다.
@@ -221,7 +222,7 @@ function setQueuedKeys(guildId: string | null | undefined, keys: Array<string | 
 function liveKeys() {
   const keys = new Set(protectedKeys.values());
   for (const set of [...queuedKeys.values(), ...exportingKeys]) for (const k of set) keys.add(k);
-  for (const k of measuringKeys.keys()) keys.add(k);
+  for (const k of [...measuringKeys.keys(), ...fingerprintingKeys.keys()]) keys.add(k);
   return keys;
 }
 
@@ -232,18 +233,24 @@ function holdForExport(audioKeys: Iterable<string>): () => void {
   return () => void exportingKeys.delete(held);
 }
 
-/** 볼륨을 재는 동안 이 파일이 삭제되지 않게 막는다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다) */
-function holdForMeasure(audioKey: string): () => void {
-  measuringKeys.set(audioKey, (measuringKeys.get(audioKey) ?? 0) + 1);
+// 이 파일이 삭제되지 않게 holds에 센다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다)
+function holdIn(holds: Map<string, number>, audioKey: string): () => void {
+  holds.set(audioKey, (holds.get(audioKey) ?? 0) + 1);
   let held = true;
   return () => {
     if (!held) return;
     held = false;
-    const left = (measuringKeys.get(audioKey) ?? 1) - 1;
-    if (left > 0) measuringKeys.set(audioKey, left);
-    else measuringKeys.delete(audioKey);
+    const left = (holds.get(audioKey) ?? 1) - 1;
+    if (left > 0) holds.set(audioKey, left);
+    else holds.delete(audioKey);
   };
 }
+
+/** 볼륨을 재는 동안 이 파일이 삭제되지 않게 막는다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다) */
+const holdForMeasure = (audioKey: string) => holdIn(measuringKeys, audioKey);
+
+/** 소리 지문을 만드는 동안 이 파일이 삭제되지 않게 막는다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다) */
+const holdForFingerprint = (audioKey: string) => holdIn(fingerprintingKeys, audioKey);
 
 /** 오디오 키로 캐시 파일 기록 한 행을 그대로 읽는다 */
 function lookupByAudioKey(audioKey: string): AudioRow | null {
@@ -276,6 +283,15 @@ function recordDownloadStart(audioKey: string, track: TrackMeta | null | undefin
     .run(audioKey, track?.duration || null, track?.title || null, track?.artist || null, Date.now());
 }
 
+// 내려받기를 마친 오디오 키를 듣는 것(청취 기록의 소리 지문)
+const cachedListeners = new Set<(audioKey: string) => void>();
+
+/** 캐시 파일 내려받기가 끝나면 그 오디오 키로 부른다. 떼는 함수를 돌려준다 */
+function onCached(listener: (audioKey: string) => void): () => void {
+  cachedListeners.add(listener);
+  return () => cachedListeners.delete(listener);
+}
+
 // durationSec: 다운로드한 오디오의 실제 길이. 모를 때만 track.duration(요청 쪽 메타데이터)으로 채운다
 // audioVersion: 다운로드한 음원의 버전(media/audio-version). 모르면 null
 function recordDownloadComplete(audioKey: string, filePath: string, fileSizeBytes: number, track: TrackMeta | null | undefined, { durationSec = null, audioVersion = null }: { durationSec?: number | null; audioVersion?: string | null } = {}) {
@@ -297,6 +313,14 @@ function recordDownloadComplete(audioKey: string, filePath: string, fileSizeByte
       `,
     )
     .run(filePath, fileSizeBytes, track?.title || null, track?.artist || null, durationSec || track?.duration || null, audioVersion, audioVersion ? now : null, now, audioKey);
+
+  for (const listener of cachedListeners) {
+    try {
+      listener(audioKey);
+    } catch {
+      // 듣는 쪽의 실패가 내려받기 기록을 막지 않는다
+    }
+  }
 
   // 다운로드 뒤 퇴거 검사(기다리지 않는다). 그사이 DB가 닫혔으면 돌지 않는다(닫힌 DB를 부르면 예외를 던진다)
   setImmediate(() => {
@@ -728,8 +752,8 @@ async function evictLocked({ totalSize = cacheSize(), fileCount = cacheCount(), 
   reportEviction({ evicted, failed, guarded, files, size, reached: enough() });
 }
 
-/** 쓰는 중이라 삭제하지 않은 이유: 재생 중, 대기열 앞, 저장된 대기열 앞, 내보내는 중 */
-type CacheUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring";
+/** 쓰는 중이라 삭제하지 않은 이유: 재생 중, 대기열 앞, 저장된 대기열 앞, 내보내는 중, 볼륨을 재는 중, 소리 지문을 만드는 중 */
+type CacheUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring" | "fingerprinting";
 /**
  * 캐시 파일 하나 삭제의 결과. changed: 화면이 본 다운로드 시각과 지금이 다르다(current는 지금 값), gone: 행이 없다,
  * in-use: 쓰는 중, downloading: 다운로드 중, failed: 파일을 삭제하지 못했다(다른 프로그램이 쥐고 있다)
@@ -743,6 +767,7 @@ function useOf(audioKey: string): CacheUse | null {
   if (sessionKeys(sessions().frontAudioUrls(config.preload.ahead)).has(audioKey)) return "saved-session";
   for (const set of exportingKeys) if (set.has(audioKey)) return "exporting";
   if (measuringKeys.has(audioKey)) return "measuring";
+  if (fingerprintingKeys.has(audioKey)) return "fingerprinting";
   return null;
 }
 
@@ -840,6 +865,8 @@ export {
   setQueuedKeys,
   holdForExport,
   holdForMeasure,
+  holdForFingerprint,
+  onCached,
   cacheUsage,
   adoptFile,
   mergePlays,

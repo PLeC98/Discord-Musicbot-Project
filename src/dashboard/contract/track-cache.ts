@@ -170,7 +170,7 @@ type TrackCacheOpName = TrackCacheOp["op"];
 type TrackCacheWrite = { ops: TrackCacheOp[] };
 
 /** 파일이 쓰이는 곳: 재생 중, 대기열 앞(미리 다운로드하는 곡), 저장된 세션 앞, 내보내는 중, 볼륨을 재는 중 */
-type TrackFileUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring";
+type TrackFileUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring" | "fingerprinting";
 
 /** 바뀐 지금 값(조작의 expect와 같은 형식) */
 type TrackCacheCurrent = string | number | null | { ledgerAudioUrl: string | null; pinned: string | null };

@@ -2,6 +2,7 @@
 // 무엇을 물을지와 다시 물을 때는 rules/track-lookup이, 언제 물을지는 usecases/track-lookup이 정한다
 
 import { listeningDb } from "./listening-db.ts";
+import { ACOUSTID, ACOUSTID_KINDS } from "../rules/track-lookup.ts";
 
 /** 저장한 조회 결과 하나. value는 rules/lookup-data의 모양(found일 때만) */
 type LookupRow = { key: string; status: "found" | "none"; value: unknown; askedAt: number; misses: number; retryAt: number | null };
@@ -16,6 +17,11 @@ const parse = (text: unknown): unknown => {
     return null;
   }
 };
+
+/** 물을 수 없었던 조회의 value */
+const UNAVAILABLE = { unavailable: true };
+/** 물을 수 없었던 조회인지(그 항목이 캐시되면 다시 묻는다) */
+const isUnavailable = (row: LookupRow | null) => row?.status === "none" && (row.value as { unavailable?: unknown } | null)?.unavailable === true;
 
 type Raw = { key: string; status: string; value: string | null; asked_at: number; misses: number; retry_at: number | null };
 const rowOf = (r: Raw): LookupRow => ({ key: r.key, status: r.status === "found" ? "found" : "none", value: parse(r.value), askedAt: r.asked_at, misses: r.misses, retryAt: r.retry_at });
@@ -36,17 +42,20 @@ function lookupReader(): (key: string) => LookupRow | null {
 
 /**
  * 조회 결과를 쓰고 그 키를 쓰거나 기다리는 곡 정보의 대상을 돌려준다(다시 판정할 것).
- * found면 value를 남기고 misses를 0으로, none이면 value를 비우고 misses를 하나 올린다. retryAt: 다시 물을 때(null이면 다시 묻지 않는다)
+ * found면 value를 남기고 misses를 0으로, none이면 value를 비우고 misses를 하나 올린다. retryAt: 다시 물을 때(null이면 다시 묻지 않는다).
+ * unavailable: 물을 수 없었다(AcoustID에서 캐시 파일이 없을 때). none으로 쓰되 value에 물을 수 없었다고 남기고 misses를 올리지 않으며 다시 묻지 않는다
  */
-function putLookup(key: string, result: { status: "found"; value: unknown } | { status: "none" }, askedAt: number, retryAt: (misses: number) => number | null): string[] {
+function putLookup(key: string, result: { status: "found"; value: unknown } | { status: "none" } | { status: "unavailable" }, askedAt: number, retryAt: (misses: number) => number | null): string[] {
   const db = conn();
   return db.transaction(() => {
     const before = db.prepare("SELECT misses FROM lookups WHERE key = ?").get(key) as { misses: number } | undefined;
-    const misses = result.status === "found" ? 0 : (before?.misses ?? 0) + 1;
+    const kept = before?.misses ?? 0;
+    const misses = result.status === "found" ? 0 : result.status === "unavailable" ? kept : kept + 1;
+    const value = result.status === "found" ? JSON.stringify(result.value) : result.status === "unavailable" ? JSON.stringify(UNAVAILABLE) : null;
     db.prepare(
       `INSERT INTO lookups (key, status, value, asked_at, misses, retry_at) VALUES (@key, @status, @value, @askedAt, @misses, @retryAt)
        ON CONFLICT(key) DO UPDATE SET status = excluded.status, value = excluded.value, asked_at = excluded.asked_at, misses = excluded.misses, retry_at = excluded.retry_at`,
-    ).run({ key, status: result.status, value: result.status === "found" ? JSON.stringify(result.value) : null, askedAt, misses, retryAt: retryAt(misses) });
+    ).run({ key, status: result.status === "found" ? "found" : "none", value, askedAt, misses, retryAt: result.status === "unavailable" ? null : retryAt(misses) });
     return (db.prepare("SELECT target FROM track_lookups WHERE key = ?").all(key) as Array<{ target: string }>).map((r) => r.target);
   })();
 }
@@ -76,5 +85,23 @@ function purgeLookupsStep(after: string, limit: number): { removed: number; next
   return { removed, next: keys.length < limit ? null : (keys.at(-1) ?? null) };
 }
 
-export { lookupReader, putLookup, dueKeys, purgeLookupsStep };
+/**
+ * AcoustID로 물을 종류인데 AcoustID 키를 아직 쓰지 않는 곡 정보의 대상(대상 순서로 after 다음부터 limit개를 본다). next: 다음에 볼 위치(다 봤으면 null)
+ */
+function missingAcoustid(after: string, limit: number): { targets: string[]; next: string | null } {
+  const rows = conn().prepare("SELECT target, kind FROM track_info WHERE target > ? ORDER BY target LIMIT ?").all(after, limit) as Array<{ target: string; kind: string }>;
+  const has = conn().prepare("SELECT 1 FROM track_lookups WHERE target = ? AND key = ?");
+  const targets = rows.filter((r) => ACOUSTID_KINDS.includes(r.kind) && !has.get(r.target, ACOUSTID + r.target)).map((r) => r.target);
+  return { targets, next: rows.length < limit ? null : (rows.at(-1)?.target ?? null) };
+}
+
+/** AcoustID 답을 기다리는(결과가 아직 없는) 곡 정보의 대상 */
+function waitingAcoustid(): string[] {
+  const rows = conn()
+    .prepare("SELECT t.target AS target FROM track_lookups t LEFT JOIN lookups l ON l.key = t.key WHERE t.key >= ? AND t.key < ? AND l.key IS NULL")
+    .all(ACOUSTID, ACOUSTID.slice(0, -1) + ";") as Array<{ target: string }>;
+  return rows.map((r) => r.target);
+}
+
+export { lookupReader, putLookup, dueKeys, purgeLookupsStep, missingAcoustid, waitingAcoustid, isUnavailable };
 export type { LookupRow };

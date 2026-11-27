@@ -1,4 +1,4 @@
-// 운영자 패널: API 키 탭의 바깥 서비스 키(Spotify, Last.fm, ListenBrainz)
+// 운영자 패널: API 키 탭의 바깥 서비스 키(Spotify, Last.fm, ListenBrainz, AcoustID)
 
 /** 서비스마다: 제목, 용도, 툴팁, 입력란 이름(키 발급 주소는 components/ConfigServiceKeys) */
 const services = {
@@ -19,6 +19,12 @@ const services = {
     purpose: "자동재생 장르의 ListenBrainz 출처에서 써요.",
     tip: "ListenBrainz 설정 페이지에 있는 사용자 토큰이에요.",
     fields: { token: "사용자 토큰" },
+  },
+  acoustid: {
+    title: "AcoustID",
+    purpose: "청취 기록의 곡을 소리로 찾을 때 써요. 넣으면 재생한 곡의 소리 지문을 AcoustID로 보내요.",
+    tip: "AcoustID 사이트에 로그인하면 API Key 화면에 있어요. 넣지 않아도 곡 이름으로 찾아요.",
+    fields: { userKey: "사용자 API 키" },
   },
 };
 

@@ -2,7 +2,8 @@
 // 기동하면 판정이 필요한 항목(곡 정보가 없거나 규칙 버전이 낮거나 판정 뒤에 다시 재생된 것)을 키 순서로 조금씩 훑는다.
 // 한 틱에 정해진 수만 판정해 봇 스레드를 오래 막지 않는다. 쓰기가 실패하면(잠김 등) 그 항목을 잠시 뒤에 다시 판정한다.
 // 판정에는 이미 확인된 곡의 색인을 넘긴다. 판정 대기열이 비면 색인을 다시 만들고, 색인과 맞지 않게 된 항목(확인된 곡과 같아진 후보 등)을 다시 판정한다.
-// 판정한 곡 정보에 저장한 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙이고, 결과가 없는 조회는 조회 줄(usecases/track-lookup, 앱이 따로 띄운다)에 넣는다. 결과가 오면 그 항목을 다시 판정한다
+// 판정한 곡 정보에 저장한 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙이고, 결과가 없는 조회는 조회 줄(usecases/track-lookup, 앱이 따로 띄운다)에 넣는다. 결과가 오면 그 항목을 다시 판정한다.
+// AcoustID를 쓸 수 있게 되면(기동 포함) AcoustID 키를 아직 쓰지 않는 항목을 키 순서로 훑어 다시 판정하고, 못 쓰게 되면 AcoustID 답을 기다리던 항목을 다시 판정한다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -10,10 +11,10 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import * as listening from "../store/listening.ts";
 import { inputsOf, knownRows, linksPage, putTrackInfo, staleKeys } from "../store/track-info.ts";
 import type { NameLink } from "../rules/name-groups.ts";
-import { lookupReader } from "../store/track-lookups.ts";
+import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
 import { EMPTY_CONTEXT, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
 import { planLookups } from "../rules/track-lookup-plan.ts";
-import { wantLookups } from "./track-lookup.ts";
+import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
 import { KnownIndex } from "./track-known.ts";
 import { messageOf } from "../rules/error-kind.ts";
@@ -40,6 +41,8 @@ const pending = new Set<string>();
 const fresh = new Set<string>();
 // 기동 뒤 훑기의 다음 위치(키 순서). null이면 훑기가 끝났다
 let scan: string | null = null;
+// AcoustID 키를 아직 쓰지 않는 항목 훑기의 다음 위치(키 순서). null이면 훑지 않는다
+let acoustidScan: string | null = null;
 // 잡아 둔 다음 틱. 봇 종료를 막지 않는다
 let timer: { cancel(): void } | null = null;
 // 이미 확인된 곡의 색인. 색인에 쓰이는 값이 바뀐 판정이 저장되면 낡았다고 표시하고(dirty) 판정 대기열이 비었을 때 여러 틱에 나눠 다시 만든다. 처음 만들기 전에는 빈 정보로 판정한다
@@ -102,8 +105,8 @@ function buildStep() {
 }
 
 // 판정한 곡 정보에 저장한 조회 결과를 붙인다. 기다리는 조회는 wants에 모은다(새로 재생된 항목의 것은 먼저 묻는다)
-function withLookups(input: TrackInput, info: TrackInfo, read: ReturnType<typeof lookupReader>, now: number, wants: { fresh: string[]; later: string[] }) {
-  const plan = planLookups(input, info, read, now);
+function withLookups(input: TrackInput, info: TrackInfo, { read, now, wants, acoustid }: { read: ReturnType<typeof lookupReader>; now: number; wants: { fresh: string[]; later: string[] }; acoustid: boolean }) {
+  const plan = planLookups(input, info, read, now, { acoustid });
   (fresh.has(input.key) ? wants.fresh : wants.later).push(...plan.wants);
   return { ...info, genres: plan.genres, releaseYear: plan.releaseYear, links: [...info.links, ...plan.links], lookups: plan.keys };
 }
@@ -129,6 +132,10 @@ function next(): string[] {
     const found = staleKeys(scan, SCAN);
     scan = found.next;
     for (const key of found.keys) pending.add(key);
+  } else if (!pending.size && acoustidScan !== null) {
+    const found = missingAcoustid(acoustidScan, SCAN);
+    acoustidScan = found.next;
+    for (const key of found.targets) pending.add(key);
   }
   const keys = [...pending].slice(0, BATCH);
   for (const key of keys) pending.delete(key);
@@ -141,12 +148,13 @@ function judgeSome(keys: string[]) {
   const now = Date.now();
   const read = lookupReader();
   const wants: { fresh: string[]; later: string[] } = { fresh: [], later: [] };
+  const acoustid = acoustidOn();
   const started = performance.now();
   const inputs = inputsOf(keys);
   const rows: ReturnType<typeof withLookups>[] = [];
   for (const input of inputs) {
     if (rows.length && performance.now() - started > TICK_BUDGET_MS) break;
-    rows.push(withLookups(input, judgeTrack(input, context), read, now, wants));
+    rows.push(withLookups(input, judgeTrack(input, context), { read, now, wants, acoustid }));
   }
   for (const input of inputs.slice(rows.length)) pending.add(input.key);
   putTrackInfo(rows, now);
@@ -181,7 +189,7 @@ function step() {
     schedule(RETRY_MS);
     return;
   }
-  if (pending.size || scan !== null || dirty) schedule();
+  if (pending.size || scan !== null || acoustidScan !== null || dirty) schedule();
 }
 
 /** 기동: 재생 항목이 바뀌면 판정하고, 판정이 필요한 항목을 한 바퀴 훑는다. 떼는 함수를 돌려준다 */
@@ -193,10 +201,20 @@ function watchTrackInfo(): () => void {
     }
     schedule();
   });
+  const offAcoustid = onAcoustidChanged((on) => {
+    if (on) acoustidScan = "";
+    else {
+      acoustidScan = null;
+      for (const key of waitingAcoustid()) pending.add(key);
+    }
+    schedule();
+  });
   scan = "";
   schedule();
   return () => {
     off();
+    offAcoustid();
+    acoustidScan = null;
     fresh.clear();
     timer?.cancel();
     timer = null;
@@ -233,6 +251,6 @@ function judgeEdited(targets: readonly string[]) {
 }
 
 /** 지금 판정을 기다리는 일이 없는지(테스트용) */
-const _idle = () => timer === null && pending.size === 0 && scan === null && !dirty;
+const _idle = () => timer === null && pending.size === 0 && scan === null && acoustidScan === null && !dirty;
 
 export { watchTrackInfo, judgeAgain, judgeEdited, _idle };

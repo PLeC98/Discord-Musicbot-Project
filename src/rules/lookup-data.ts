@@ -34,10 +34,13 @@ type ItunesSong = { trackId: number; artistId: number | null; artistName: string
 /** VocaDB 곡. names: 언어마다의 표기, tags: 태그와 그 갈래(Genres 등)와 투표 수 */
 type VocaSong = { id: number; name: string; songType: string | null; publishDate: string | null; names: Array<{ value: string; language: string | null }>; tags: Array<{ name: string; category: string | null; count: number }> };
 
+/** AcoustID 결과 하나(지문이 맞은 것). score: 0 ~ 1, recordings: 그 지문에 이어진 녹음과 제출 수(sources. 많을수록 많은 사람이 이 녹음으로 냈다) */
+type AcoustidResult = { score: number; recordings: Array<{ id: string; title: string | null; lengthMs: number | null; artists: Array<{ id: string; name: string }>; sources: number }> };
+
 /** 곡 정보에 남기는 장르 하나. source: 장르를 준 곳 */
 type TrackGenre = { name: string; count: number | null; source: "file-tags" | "musicbrainz" | "itunes" | "vocadb" };
 
 /** 조회 하나의 결과: 찾았다(값), 없다는 답을 받았다, 바빠서 거절됐다(잠시 뒤 다시), 실패했다(연결, 서버 오류, 읽을 수 없는 응답) */
 type Fetched<T> = { kind: "found"; value: T } | { kind: "none" } | { kind: "busy"; retryAfterMs: number | null } | { kind: "failed"; reason: string };
 
-export type { TrackGenre, MbAlias, GenreVote, MbCredit, MbRecording, MbArtist, ItunesSong, VocaSong, Fetched };
+export type { TrackGenre, MbAlias, GenreVote, MbCredit, MbRecording, MbArtist, ItunesSong, VocaSong, AcoustidResult, Fetched };

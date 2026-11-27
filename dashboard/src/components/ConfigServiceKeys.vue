@@ -54,6 +54,7 @@ const KEY_PAGES: Record<ServiceId, string> = {
   spotify: "https://developer.spotify.com/dashboard",
   lastfm: "https://www.last.fm/api/account/create",
   listenbrainz: "https://listenbrainz.org/settings/",
+  acoustid: "https://acoustid.org/api-key",
 };
 
 const ICON: Record<SecretView["state"], IconName> = { none: "radio_button_unchecked", ok: "check_circle", again: "sync_problem" };

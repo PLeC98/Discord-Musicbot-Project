@@ -33,6 +33,8 @@ type FfmpegJob = {
   job?: Job;
   /** CPU 선호도를 인코딩용 코어로 설정한다 */
   bindCores?: boolean;
+  /** 봇에게 양보한다(낮은 우선순위, infra/process-priority) */
+  lowPriority?: boolean;
 };
 /** 진행 감시: feed에 표준 오류 줄을 주면 out_time_us가 늘 때마다 다시 잰다. stallMs 동안 늘지 않으면 onStall */
 function progressWatch(stallMs: number, onStall: () => void) {
@@ -62,7 +64,7 @@ const jobEnv = (platform: NodeJS.Platform = process.platform, env: NodeJS.Proces
 /** setTimeout이 받는 가장 긴 지연(ms, 32비트 부호 정수, 약 24.8일). 넘기면 Node가 1ms로 바꿔 곧바로 끊는다(긴 영상의 작업 시간 상한이 넘는다) */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
-function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardStdout = false, onStderrLine, label = "job", job, bindCores = false }: FfmpegJob = {}): Promise<FfmpegResult> {
+function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardStdout = false, onStderrLine, label = "job", job, bindCores = false, lowPriority = false }: FfmpegJob = {}): Promise<FfmpegResult> {
   return new Promise((resolve) => {
     if (signal?.aborted) return resolve({ code: null, signal: null, stdout: "", output: Buffer.alloc(0), stderr: "", aborted: true, timedOut: false });
     let child;
@@ -74,7 +76,7 @@ function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardS
       return resolve({ code: null, signal: null, stdout: "", output: Buffer.alloc(0), stderr: String(error), aborted: false, timedOut: false });
     }
     if (bindCores) bindProcess(child.pid);
-    const release = procRegistry.register(child, `ffmpeg:${label}`, { job });
+    const release = procRegistry.register(child, `ffmpeg:${label}`, { job, lowPriority });
     const chunks: Buffer[] = [];
     let stderr = "";
     let partial = "";

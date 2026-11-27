@@ -14,6 +14,7 @@ import { potServerUrl } from "../../sources/youtube/pot-server.ts";
 import type { LinkRow } from "../contract/admin.ts";
 import { plain, rule, type RuleProblem } from "../../rules/rule-problem.ts";
 import { gateway } from "./gateway.ts";
+import { acoustidBlock } from "../../usecases/track-lookup.ts";
 
 /** 지난 1시간 부르지 않았으면 쉰다 */
 const IDLE_MS = 60 * 60_000;
@@ -40,7 +41,11 @@ const ROWS: Array<{ id: Service; group: Group }> = [
   { id: "touhoudb", group: "autoplay" },
   { id: "musicbrainz", group: "listening" },
   { id: "itunes", group: "listening" },
+  { id: "acoustid", group: "listening" },
 ];
+
+/** AcoustID를 못 쓰는 까닭마다 보이는 문구 */
+const ACOUSTID_OFF = { "no-key": "link-no-key", "no-app-key": "link-no-app-key", "no-chromaprint": "link-no-chromaprint", rejected: "link-key-rejected", "app-rejected": "link-app-key-rejected" } as const;
 
 /** 자동재생 출처 서비스가 쓰는 장르 출처 종류. VocaDB는 청취 기록의 곡 정보 조회도 쓰므로 자동재생 장르가 쓰지 않아도 "쓰지 않음"으로 두지 않는다 */
 const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
@@ -57,6 +62,10 @@ function offReason(id: Service, used: Set<string> | null): RuleProblem | null {
   if (id === "ai") return aiSwitchedOff(ai()) ? rule("link-off") : null;
   if (id === "lastfm" && !config.sources.lastfmKey) return rule("link-no-key");
   if (id === "listenbrainz" && !config.sources.listenbrainzToken) return rule("link-no-token");
+  if (id === "acoustid") {
+    const block = acoustidBlock();
+    return block ? rule(ACOUSTID_OFF[block]) : null;
+  }
   const type = SOURCE_TYPE[id];
   if (!type) return null;
   if (!used) return rule("link-genres-broken");

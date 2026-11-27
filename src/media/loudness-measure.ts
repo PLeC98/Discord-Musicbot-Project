@@ -92,7 +92,7 @@ const measureArgs = (input: string[]) => [...PROGRESS_ARGS, ...input, "-af", FIL
  * 파일 탓으로 본 실패는 다시 재지 않으므로 LINES_SLACK만큼 어긋나는 것은 받아들인다
  */
 function verdictOf(result: Pick<FfmpegResult, "code" | "timedOut">, reading: Reading, durationSec: number | null): Verdict {
-  if (result.timedOut) return { kind: "env", why: L.ffmpeg.loudnessStalled({ seconds: STALL_MS / 1000 }) };
+  if (result.timedOut) return { kind: "env", why: L.ffmpeg.jobStalled({ seconds: STALL_MS / 1000 }) };
   if (result.code !== 0) return { kind: "env", why: L.ffmpeg.measureExited({ code: result.code }) };
   // 줄 형식이 다른 빌드에서는 모든 파일이 이렇게 나온다. 파일 탓으로 기록하면 모든 캐시 파일이 file-failed로 남아 다시 재지 못한다
   if (reading.lines === 0 || reading.integrated === null || reading.truePeak === null) return { kind: "env", why: L.ffmpeg.loudnessUnreadable() };

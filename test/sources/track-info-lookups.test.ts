@@ -1,9 +1,11 @@
-// src/sources/track-info: MusicBrainz, iTunes, VocaDB 응답을 저장할 모양으로 바꾸고, 없음, 바쁨, 실패를 가른다. 네트워크는 가짜 전송(useFetch)
+// src/sources/track-info: MusicBrainz, iTunes, VocaDB, AcoustID 응답을 저장할 모양으로 바꾸고, 없음, 바쁨, 실패를 가른다. 네트워크는 가짜 전송(useFetch)
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import * as musicbrainz from "../../src/sources/track-info/musicbrainz.ts";
 import * as itunes from "../../src/sources/track-info/itunes.ts";
 import * as vocadb from "../../src/sources/track-info/vocadb.ts";
+import * as acoustid from "../../src/sources/track-info/acoustid.ts";
+import config from "../../src/config/index.ts";
 import { _reset as resetLinks, linkStatus } from "../../src/infra/link-status.ts";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(body === undefined ? "" : JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -18,11 +20,15 @@ const serve = (answer: (url: string) => Response) => {
   musicbrainz.useFetch(fake);
   itunes.useFetch(fake);
   vocadb.useFetch(fake);
+  acoustid.useFetch(fake);
 };
 after(() => {
   musicbrainz.useFetch(null);
   itunes.useFetch(null);
   vocadb.useFetch(null);
+  acoustid.useFetch(null);
+  acoustid._useAppKey(null);
+  config.listening.acoustidUserKey = null;
 });
 
 test("MusicBrainz: ISRC 조회의 녹음과 가수 표기를 저장할 모양으로", async () => {
@@ -164,4 +170,57 @@ test("VocaDB: 등록된 영상은 이름과 태그, 등록되지 않은 영상(�
   assert.deepEqual(await vocadb.songByYoutube("vid00000002"), { kind: "none" });
   serve(() => new Response("null", { status: 200 }));
   assert.deepEqual(await vocadb.songByYoutube("vid00000003"), { kind: "none" });
+});
+
+test("AcoustID: 결과의 점수와 녹음(id, 제목, 길이, 가수, 제출 수)을 저장할 모양으로. 녹음이 없으면 없음", async () => {
+  serve(() => json({ status: "ok", results: [{ id: "t1", score: 0.9, recordings: [{ id: "r1", title: "꽃잎", duration: 200.4, artists: [{ id: "a1", name: "가수 A" }], sources: 7 }, { id: "r2" }] }] }));
+  assert.deepEqual(await acoustid.lookup("AQAD", 200, "user"), {
+    kind: "found",
+    value: [
+      {
+        score: 0.9,
+        recordings: [
+          { id: "r1", title: "꽃잎", lengthMs: 200_400, artists: [{ id: "a1", name: "가수 A" }], sources: 7 },
+          { id: "r2", title: null, lengthMs: null, artists: [], sources: 0 },
+        ],
+      },
+    ],
+  });
+  serve(() => json({ status: "ok", results: [{ id: "t1", score: 0.5 }] }));
+  assert.deepEqual(await acoustid.lookup("AQAD", 200, "user"), { kind: "none" });
+});
+
+test("AcoustID: 오류 번호로 가른다. 6과 21은 user key 거절, 4는 앱 키 거절, 3(지문이 잘못됨)은 없음, 429와 503은 바쁨, 그 밖은 실패", async () => {
+  const error = (code: number) => json({ status: "error", error: { code, message: "x" } }, 400);
+  const cases: Array<[Response, unknown]> = [
+    [error(6), { kind: "rejected", by: "user" }],
+    [error(21), { kind: "rejected", by: "user" }],
+    [error(4), { kind: "rejected", by: "app" }],
+    [error(3), { kind: "none" }],
+    [json({}, 503), { kind: "busy", retryAfterMs: null }],
+    [json({}, 429), { kind: "busy", retryAfterMs: null }],
+    [error(5), { kind: "failed", reason: "error 5" }],
+    [json({ status: "ok" }, 500), { kind: "failed", reason: "HTTP 500" }],
+  ];
+  for (const [res, want] of cases) {
+    serve(() => res);
+    assert.deepEqual(await acoustid.lookup("AQAD", 200, "user"), want);
+  }
+});
+
+test("AcoustID 키 확인: 가짜 지문으로 물어 오류 3이면 맞음, 거절이면 rejected, 키나 앱 키가 없으면 묻지 않는다", async () => {
+  config.listening.acoustidUserKey = null;
+  assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: false, reason: "missing" });
+  config.listening.acoustidUserKey = "user";
+  acoustid._useAppKey("");
+  serve(() => json({}, 500));
+  assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: false, reason: "rejected" });
+  assert.deepEqual(seen, []);
+  acoustid._useAppKey("app");
+  serve(() => json({ status: "error", error: { code: 3, message: "invalid fingerprint" } }, 400));
+  assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: true });
+  serve(() => json({ status: "error", error: { code: 6, message: "invalid user API key" } }, 400));
+  assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: false, reason: "rejected" });
+  serve(() => json({}, 502));
+  assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: false, reason: "unreachable" });
 });

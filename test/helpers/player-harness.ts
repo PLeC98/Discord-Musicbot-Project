@@ -185,7 +185,7 @@ function spawnFfmpeg(args: string[], label: string) {
   calls.spawns.push(child);
   return child;
 }
-const caps = { ok: true, https: true, hls: true, dash: true, segMaxRetry: true };
+const caps = { ok: true, https: true, hls: true, dash: true, segMaxRetry: true, chromaprint: true };
 
 // ── 3. 청크 스트림 ─────────────────────────────────────────────────────
 async function openChunkedStream(opts: ChunkedOptions) {

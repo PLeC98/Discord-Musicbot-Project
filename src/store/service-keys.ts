@@ -18,21 +18,33 @@ const SLOTS: { [S in ServiceId]: Record<(typeof SERVICE_KEYS)[S][number], (value
   },
   lastfm: { apiKey: (value) => (config.sources.lastfmKey = value) },
   listenbrainz: { token: (value) => (config.sources.listenbrainzToken = value) },
+  acoustid: { userKey: (value) => (config.listening.acoustidUserKey = value) },
 };
 
 // 화면에 보이는 이름
-const LABELS: Record<ServiceId, string> = { spotify: "Spotify", lastfm: "Last.fm", listenbrainz: "ListenBrainz" };
+const LABELS: Record<ServiceId, string> = { spotify: "Spotify", lastfm: "Last.fm", listenbrainz: "ListenBrainz", acoustid: "AcoustID" };
+
+// 키를 설정 객체에 올린 뒤 부르는 것(기동, 저장, 삭제, 봇 설정 초기화). 값을 쓸 때마다 읽지 않고 켜고 끄는 기능(AcoustID 조회)이 듣는다
+const listeners = new Set<(service: ServiceId) => void>();
+
+/** 그 서비스의 키가 설정 객체에 다시 올라가면 부른다. 떼는 함수를 돌려준다 */
+function onServiceKeysChanged(listener: (service: ServiceId) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 const fieldsOf = (service: ServiceId): readonly string[] => SERVICE_KEYS[service];
 const slotOf = (service: ServiceId, field: string) => (SLOTS[service] as Record<string, (value: string | null) => void>)[field];
 
 /** 그 서비스의 필드를 꺼내 설정 객체에 올린다. 필드마다 꺼낸 상태 */
 function apply(service: ServiceId) {
-  return fieldsOf(service).map((field) => {
+  const states = fieldsOf(service).map((field) => {
     const read = secrets.read(secretName(service, field));
     slotOf(service, field)(read.state === "ok" ? read.value : null);
     return read.state;
   });
+  for (const listener of listeners) listener(service);
+  return states;
 }
 
 /** 기동 시. 모두 꺼내 올리고, 다시 입력해야 하는 키, 없는 Spotify 키를 알린다 */
@@ -75,4 +87,4 @@ function view(): ServiceKeysView {
   return Object.fromEntries(SERVICE_IDS.map((service) => [service, Object.fromEntries(fieldsOf(service).map((field) => [field, viewOf(service, field)]))])) as ServiceKeysView;
 }
 
-export { load, save, remove, view, LABELS };
+export { load, save, remove, view, onServiceKeysChanged, LABELS };

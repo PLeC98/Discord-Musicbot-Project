@@ -423,7 +423,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   listeningSettings.watchPersonal();
   // 곡 정보: 쓰인 재생 항목을 판정하고, 판정이 필요한 항목을 한 바퀴 훑는다. 외부 조회(MusicBrainz, iTunes, VocaDB)는 판정이 기다리는 조회를 묻고 결과가 오면 다시 판정한다
   watchTrackInfo();
-  watchTrackLookups(judgeAgain);
+  watchTrackLookups(judgeAgain, { chromaprint: ffmpegCapabilities().chromaprint });
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다

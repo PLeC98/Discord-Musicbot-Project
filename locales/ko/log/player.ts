@@ -124,6 +124,10 @@ const player = {
   trackLookupLabel: ({ service }: { service: string }) => `곡 정보 외부 조회(${service})`,
   /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 부른 것까지 센다 */
   trackLookupDailyCap: ({ service, cap }: { service: string; cap: number }) => `곡 정보 외부 조회: ${service}의 오늘 요청이 상한(${cap}번)에 닿아 내일(UTC) 이어서 조회함`,
+  acoustidNoAppKey: () => `곡 정보 외부 조회: 코드에 AcoustID 앱 키가 없어 사용자 API 키가 있어도 소리 지문으로 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
+  acoustidNoChromaprint: () => `곡 정보 외부 조회: 이 ffmpeg 빌드에 chromaprint 출력이 없어 AcoustID로 조회하지 않음. \`pnpm run install:ffmpeg\`로 다운로드한 빌드를 쓰거나 FFMPEG_PATH를 확인하세요`,
+  acoustidKeyRejected: () => `곡 정보 외부 조회: AcoustID가 사용자 API 키를 거절해 조회를 멈춤. 운영자 패널의 API 키 탭에서 키를 다시 넣으세요`,
+  acoustidAppKeyRejected: () => `곡 정보 외부 조회: AcoustID가 이 봇의 앱 키를 거절해 이번 실행 동안 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
   statsWorkerLabel: () => `청취 통계 조회 워커`,
   statsQueryFailed: ({ error }: { error: string }) => `청취 통계 조회 실패: ${error}`,
   statsWorkerExited: ({ code }: { code: number }) => `청취 통계 조회 워커가 종료됨(종료 코드=${code})`,

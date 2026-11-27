@@ -260,3 +260,50 @@ test("이름 짝은 자기 근거로 확인된 곡만 남긴다(후보, 이미 �
     assert.deepEqual([plan.links, plan.genres.length > 0], [[], true], evidenceSource);
   }
 });
+
+// AcoustID(연결한 설치): 녹음을 정하는 순서는 ISRC, AcoustID, 이름 찾기
+const HEARD = k({ service: "acoustid", op: "fingerprint", target: "yt:vid00000001" });
+const heard = (recordings: unknown[], score = 0.9) => [{ score, recordings }];
+const heardRec = (over: Record<string, unknown> = {}) => ({ id: "r1", title: "꽃잎", lengthMs: 200_000, artists: [{ id: "a1", name: "가수 A" }], sources: 3, ...over });
+
+test("AcoustID를 쓰면 이름 찾기보다 먼저 묻고, 준 녹음의 가수가 맞으면 그 녹음을 쓴다(이름 찾기를 묻지 않는다)", () => {
+  const on = { acoustid: true };
+  assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW, on).wants, [HEARD]);
+  assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]) }), NOW, on).wants, [REC]);
+  const done = planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() }), NOW, on);
+  assert.deepEqual([done.wants, done.recordingId, done.genres.map((g) => g.name)], [[], "r1", ["ballad"]]);
+  assert.ok(!done.keys.includes(FIND_ARTIST), "이름 찾기 키를 쓰지 않는다");
+  // 끄면 묻지 않는다
+  assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW).wants, [FIND_ARTIST]);
+});
+
+test("AcoustID 녹음은 점수가 가장 높은 결과에서 제출 수가 가장 많은 것. 가수가 맞지 않으면(재업로드의 이름) 이름 찾기로 간다", () => {
+  const on = { acoustid: true };
+  const results = [...heard([heardRec({ id: "r9", sources: 99 })], 0.5), ...heard([heardRec({ id: "r2", sources: 1 }), heardRec({ id: "r1", sources: 8 })], 0.95)];
+  assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: results }), NOW, on).wants, [REC]);
+  const other = rec({ credits: [{ name: "올린 사람", joinphrase: "", artistId: "a7", artistName: "올린 사람", artistSortName: null }] });
+  const ARTIST7 = k({ service: "musicbrainz", op: "artist", id: "a7" });
+  assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other }), NOW, on).wants, [ARTIST7]);
+  assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other, [ARTIST7]: artist({ id: "a7", name: "올린 사람", aliases: [] }) }), NOW, on).wants, [FIND_ARTIST]);
+});
+
+test("AcoustID 답을 기다리는 동안 이름 찾기는 새로 묻지 않고, 저장된 결과는 그대로 쓴다(장르가 빠지지 않는다)", () => {
+  const on = { acoustid: true };
+  const stored = storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() });
+  const plan = planLookups(input(), info(), stored, NOW, on);
+  assert.deepEqual([plan.wants, plan.recordingId, plan.genres.map((g) => g.name)], [[HEARD], "r1", ["ballad"]]);
+  // 저장된 이름 찾기 결과가 없으면 기다리기만 한다
+  assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW, on).wants, [HEARD]);
+  // 기다리는 동안 iTunes도 저장된 것만 읽는다
+  const tunes: ItunesSong = { trackId: 1, artistId: 2, artistName: "가수 A", trackName: "꽃잎", collectionName: null, genre: "K-Pop", releaseDate: "2019-05-01T07:00:00Z", lengthMs: 200_000, country: "USA" };
+  const withItunes = planLookups(input(), info(), storeOf({ [FIND_ARTIST]: null, [ITUNES_US]: [tunes] }), NOW, on);
+  assert.deepEqual([withItunes.wants, withItunes.genres.map((g) => g.name)], [[HEARD], ["K-Pop"]]);
+});
+
+test("확인되지 않은 곡도 AcoustID로 묻는 종류면 AcoustID 답만 받아 둔다. 방송과 음악 아님은 묻지 않는다", () => {
+  const on = { acoustid: true };
+  assert.deepEqual(planLookups(input(), info({ evidence: "candidate", evidenceSource: null }), storeOf({}), NOW, on).wants, [HEARD]);
+  assert.deepEqual(planLookups(input(), info({ kind: "unknown", artists: [], title: null, evidence: "none" }), storeOf({}), NOW, on).wants, [HEARD]);
+  assert.deepEqual(planLookups(input(), info({ kind: "not-music", evidence: "none" }), storeOf({}), NOW, on).wants, []);
+  assert.deepEqual(requestOf(HEARD), { service: "acoustid", op: "fingerprint", target: "yt:vid00000001" });
+});

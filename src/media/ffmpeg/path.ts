@@ -24,7 +24,7 @@ const log = logger.child({ category: "ffmpeg" });
 /** source: 찾은 곳(봇 정보 탭의 ffmpeg 줄과 같은 코드). release: 설치본이면 그 릴리스 */
 type Source = FfmpegInfo["source"];
 type Resolved = { path: string; version: string; source: Source; release: string | null };
-type Capabilities = { https: boolean; hls: boolean; dash: boolean; segMaxRetry: boolean; ok: boolean };
+type Capabilities = { https: boolean; hls: boolean; dash: boolean; segMaxRetry: boolean; chromaprint: boolean; ok: boolean };
 /** 실행 확인의 결과. timeout: 시간 상한(10초)을 넘겼다(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있어 물리지 않는다) */
 type ProbeResult = { version: string } | { failed: "timeout" | "error" };
 
@@ -161,7 +161,7 @@ function ffmpegPath(): string {
 }
 
 /**
- * HLS(라이브) 재생에 필요한 능력. 결과는 프로세스 단위로 캐시한다.
+ * HLS(라이브) 재생과 소리 지문(chromaprint muxer)에 필요한 능력. 결과는 프로세스 단위로 캐시한다.
  *
  * 우리가 깔아 주는 BtbN 빌드는 전부 갖췄지만 FFMPEG_PATH로 다른 빌드를 물릴 수 있다.
  * 네트워크 주소를 여는 경로는 그쪽 네트워크 스택에 통째로 의존하므로, 쓰기 전에 물어본다.
@@ -199,7 +199,10 @@ function capabilities(): Capabilities {
   const dash = /^\s*\S*D\S*\s+dash\s/m.test(demuxers);
   const segMaxRetry = /-seg_max_retry\b/.test(ask(["-hide_banner", "-h", "demuxer=hls"]));
 
-  caps = { https, hls, dash, segMaxRetry, ok: https && hls };
+  // 소리 지문(청취 기록의 AcoustID 조회). 없으면 그 조회만 끈다(경고는 AcoustID를 연결했을 때 조회 쪽이 남긴다)
+  const chromaprint = /^\s*\S*E\S*\s+chromaprint\s/m.test(ask(["-hide_banner", "-muxers"]));
+
+  caps = { https, hls, dash, segMaxRetry, chromaprint, ok: https && hls };
   if (!caps.ok) {
     log.warn(L.ffmpeg.liveUnsupported({ https, hls }));
   }
