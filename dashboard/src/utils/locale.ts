@@ -55,7 +55,33 @@ function timeZoneNameOf(zone: string, style: Intl.DateTimeFormatOptions["timeZon
   return new Intl.DateTimeFormat(english ? "en-US" : locale.value, { timeZone: zone, timeZoneName: style }).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? zone;
 }
 
+/**
+ * 시간대마다 속한 나라의 이름(화면 언어로, 예: "미국"). 도시 이름은 브라우저가 화면 언어로 번역해 주지 않아(크롬은 "New York 시간") 나라 이름으로 찾게 한다.
+ * 나라 코드를 모두 훑어 Intl.Locale이 주는 나라별 시간대를 모은다. 브라우저가 나라별 시간대 조회를 지원하지 않으면 빈 목록
+ */
+const timeZoneRegions = perLocale((tag) => {
+  const names = new Intl.DisplayNames(tag, { type: "region" });
+  const out = new Map<string, string>();
+  const codes = Array.from({ length: 26 * 26 }, (_, i) => String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26)));
+  for (const code of codes) {
+    const zones = regionZones(code);
+    const name = zones.length ? names.of(code) : undefined;
+    if (name) for (const zone of zones) out.set(zone, name);
+  }
+  return out;
+});
+
+// 그 나라 코드의 시간대. 지원하지 않는 나라 코드이거나 브라우저가 나라별 시간대 조회를 지원하지 않으면 빈 목록
+function regionZones(code: string): string[] {
+  try {
+    const region = new Intl.Locale(`und-${code}`) as Intl.Locale & { getTimeZones?: () => string[] | undefined; timeZones?: string[] };
+    return region.getTimeZones?.() ?? region.timeZones ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** 이 기기(브라우저)의 시간대 */
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-export { perLocale, timeZoneNameOf, useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText, utcOffsetOf, deviceTimeZone };
+export { perLocale, timeZoneNameOf, timeZoneRegions, useLocale, formatNumber, formatClock, formatTime, formatDate, formatDateTime, relativeTime, compareText, utcOffsetOf, deviceTimeZone };

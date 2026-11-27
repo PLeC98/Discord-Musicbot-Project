@@ -18,11 +18,13 @@ test("IANA 시간대 전부보다 훨씬 적고, 시차 순이며, 이름은 화
   );
 });
 
-test("지금 값이나 이 기기의 시간대가 묶음에 있으면 그것이 그 줄의 값이고, 묶인 도시 이름으로 찾는다", () => {
+test("지금 값이나 이 기기의 시간대가 묶음에 있으면 그것이 그 줄의 값이고, 묶인 시간대의 나라 이름과 IANA 이름으로 찾는다", () => {
   const options = zoneOptions(["America/Detroit"]);
   const eastern = options.find((o) => o.value === "America/Detroit");
   assert.ok(eastern?.keywords.includes("America/New_York"));
-  assert.ok(filterOptions(options, "뉴욕").some((o) => o.value === "America/Detroit"));
+  // 도시 이름은 브라우저마다 다르게 나온다(크롬은 New York 시간). 나라 이름과 IANA 이름은 모든 브라우저에서 같다
+  assert.ok(filterOptions(options, "미국").some((o) => o.value === "America/Detroit"));
+  assert.ok(filterOptions(options, "new_york").some((o) => o.value === "America/Detroit"));
   assert.equal(groupOf("America/New_York")?.key, groupOf("America/Detroit")?.key);
   assert.notEqual(groupOf("America/Phoenix")?.key, groupOf("America/Denver")?.key, "서머타임이 다르면 따로");
 });

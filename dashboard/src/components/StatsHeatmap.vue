@@ -1,22 +1,23 @@
 <!-- 요일(월요일부터)과 시마다 들은 시간. 요일과 시는 통계의 시간대(서버 통계는 서버, 내 통계는 본인)로 나눈 것이다 -->
 <template>
   <BaseCard icon="schedule" :title="T.title">
-    <div class="flex flex-col gap-3">
-      <!-- 칸은 한 변 12px까지. 넓은 카드에서 칸이 커지지 않게 한다 -->
+    <!-- 표와 범례를 한 덩어리로 카드 가운데에 둔다 -->
+    <div class="flex flex-col gap-3 w-fit max-w-full mx-auto">
+      <!-- 칸은 최대 14px. 넓은 카드에서 칸이 커지지 않게 한다 -->
       <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 w-fit max-w-full">
         <template v-for="(row, d) in rows" :key="d">
           <span class="text-2xs text-on-surface-variant leading-none self-center w-4 text-center">{{ T.weekdays[d] }}</span>
-          <div class="grid grid-cols-[repeat(24,minmax(0,0.75rem))] gap-0.5">
+          <div class="grid grid-cols-[repeat(24,minmax(0,0.875rem))] gap-0.5">
             <span v-for="(cell, h) in row" :key="h" class="aspect-square rounded-xs" :style="{ backgroundColor: cell.color }" v-tooltip="cell.tip"></span>
           </div>
         </template>
         <span></span>
         <!-- 시간별 합 -->
-        <div class="grid grid-cols-[repeat(24,minmax(0,0.75rem))] gap-0.5 items-end h-10 mt-1" aria-hidden="true">
+        <div class="grid grid-cols-[repeat(24,minmax(0,0.875rem))] gap-0.5 items-end h-10 mt-1" aria-hidden="true">
           <span v-for="(one, h) in hours" :key="h" class="rounded-t-xs bg-primary/60" :style="{ height: `${Math.max(one.share * 100, one.ms ? 6 : 0)}%` }" v-tooltip="one.tip"></span>
         </div>
         <span></span>
-        <div class="grid grid-cols-[repeat(24,minmax(0,0.75rem))] gap-0.5 text-2xs text-on-surface-variant nums">
+        <div class="grid grid-cols-[repeat(24,minmax(0,0.875rem))] gap-0.5 text-2xs text-on-surface-variant nums">
           <span v-for="h in 24" :key="h" class="text-center whitespace-nowrap overflow-visible" :class="(h - 1) % 6 ? 'invisible' : ''">{{ h - 1 }}</span>
         </div>
       </div>

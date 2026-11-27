@@ -1,7 +1,7 @@
 // 시간대 고르기: 브라우저가 지원하는 IANA 시간대를 지역 이름과 시차로 묶어 화면 언어의 이름으로 보인다(Windows의 시간대 목록처럼 시차 순).
-// 같은 이름(영어 기준)이고 1월과 7월의 시차가 같은 시간대는 지금 같은 시각이라 한 줄로 묶는다. 묶인 도시의 IANA 이름과 도시 이름으로도 검색된다
+// 같은 이름(영어 기준)이고 1월과 7월의 시차가 같은 시간대는 지금 같은 시각이라 한 줄로 묶는다. 묶인 시간대의 IANA 이름, 도시 이름, 나라 이름(utils/locale의 timeZoneRegions)으로도 검색된다
 
-import { compareText, perLocale, timeZoneNameOf, utcOffsetOf } from "./locale.ts";
+import { compareText, perLocale, timeZoneNameOf, timeZoneRegions, utcOffsetOf } from "./locale.ts";
 import type { Option } from "./options.ts";
 
 const JAN = new Date(Date.UTC(2026, 0, 15));
@@ -41,7 +41,7 @@ const groups = perLocale((): Group[] => {
   return [...byKey]
     .map(([key, zones]) => {
       const first = zones[0] as string;
-      const keywords = zones.map((zone) => `${zone} ${nameOf(zone, "shortGeneric")}`).join(" ");
+      const keywords = zones.map((zone) => `${zone} ${nameOf(zone, "shortGeneric")} ${timeZoneRegions().get(zone) ?? ""}`).join(" ");
       return { key, zones, label: `(${utcOffsetOf(first)}) ${regionName(first)}`, keywords, offset: offsetMinutes(first) };
     })
     .sort((a, b) => a.offset - b.offset || compareText(a.label, b.label));
