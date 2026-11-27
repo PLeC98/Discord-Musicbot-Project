@@ -13,7 +13,7 @@ const { trackInfoOf, allLinks } = await import("../../src/store/track-info.ts");
 const edits = await import("../../src/store/track-edits.ts");
 const { listeningDb } = await import("../../src/store/listening-db.ts");
 const { purgeStep } = await import("../../src/store/listening-guilds.ts");
-const { watchTrackInfo, judgeEdited, _idle } = await import("../../src/usecases/track-info.ts");
+const { watchTrackInfo, judgeAgain, _idle } = await import("../../src/usecases/track-info.ts");
 const { NameGroups } = await import("../../src/rules/name-groups.ts");
 const { nameKey } = await import("../../src/rules/track-title.ts");
 
@@ -55,7 +55,7 @@ function replayed(key: string) {
 async function edited(targets: string[]) {
   const stop = watchTrackInfo();
   try {
-    judgeEdited(targets);
+    judgeAgain(targets);
     await settled();
   } finally {
     stop();
@@ -150,7 +150,7 @@ test("이름 짝 끊기와 잇기: 실제로 쓰는 이름 짝에서 빠지고 �
   assert.equal(groups().artistName("Singer Eul"), "가수을", "원문 표기를 표시 이름으로");
 
   // 곡 제목 짝도 같은 길로 끊고 잇는다(키는 가수 키와 곡 제목 키)
-  const songKey = (artist: string, title: string) => `${nameKey(artist)} ${nameKey(title)}`;
+  const songKey = (artist: string, title: string) => `${nameKey(artist)}\u0000${nameKey(title)}`;
   assert.equal(groups().songKey("song", ["가수갑"], "Tree"), groups().songKey("song", ["가수갑"], "나무"), "제목의 괄호 속 표기로 이어져 있다");
   const songCut = edits.addEdit({ op: "cut", kind: "song", aKey: songKey("가수갑", "Tree"), bKey: songKey("가수갑", "나무"), aName: "Tree", bName: "나무" }, "운영자", AT);
   assert.notEqual(groups().songKey("song", ["가수갑"], "Tree"), groups().songKey("song", ["가수갑"], "나무"));

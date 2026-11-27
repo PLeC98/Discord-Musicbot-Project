@@ -72,6 +72,8 @@ const values = {
     title: "제목의 괄호",
     channel: "채널 이름",
     uploader: "같은 채널",
+    musicbrainz: "MusicBrainz",
+    vocadb: "VocaDB",
   } as Record<string, string>,
   states: { auto: "자동", cut: "끊음", manual: "수동" } as Record<string, string>,
   ops: { set: "칸 고치기", confirm: "후보 확인", link: "잇기", cut: "끊기" } as Record<string, string>,

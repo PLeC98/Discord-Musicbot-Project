@@ -6,10 +6,12 @@
 
 import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
+import { genreGroupOf } from "./genre-groups.ts";
+import type { TrackGenre } from "./lookup-data.ts";
 import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 4;
+const RULE_VERSION = 5;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -33,7 +35,8 @@ type TrackInfo = {
   title: string | null;
   album: string | null;
   releaseYear: number | null;
-  genres: string[];
+  /** 장르와 그 출처(파일 태그, 외부 조회). 한 출처의 것만 둔다 */
+  genres: TrackGenre[];
   evidence: Evidence;
   evidenceSource: EvidenceSource | null;
   songKey: string | null;
@@ -96,8 +99,10 @@ function fromFileTags(raw: Record<string, unknown>): Named | null {
   const artist = str(raw.artist);
   const title = str(raw.title);
   if (!artist || !title) return null;
+  // 태그의 장르는 자유롭게 적은 글이라 장르 갈래 목록에 있는 것만 쓴다
   const genre = str(raw.genre);
-  return { ...withFeatured(artist), title, album: str(raw.album), releaseYear: yearOf(raw.year), genres: genre ? [genre] : [], source: "file-tags" };
+  const genres = genre && genreGroupOf(genre) !== "other" ? [{ name: genre, count: null, source: "file-tags" as const }] : [];
+  return { ...withFeatured(artist), title, album: str(raw.album), releaseYear: yearOf(raw.year), genres, source: "file-tags" };
 }
 
 // 유튜브 자동 생성 음원(설명란에 Provided to YouTube 줄이 있다). 가수 목록에 작곡가가 섞여 들어오므로

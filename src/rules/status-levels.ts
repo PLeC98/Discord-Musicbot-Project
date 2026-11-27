@@ -31,6 +31,7 @@ const LINK_GROUPS = [
   { group: "play", critical: true },
   { group: "youtube", critical: true },
   { group: "autoplay", critical: false },
+  { group: "listening", critical: false },
 ] as const satisfies ReadonlyArray<{ group: LinkRow["group"]; critical: boolean }>;
 const linkLevel = (state: LinkState, critical: boolean): Level => (state === "fail" ? (critical ? "bad" : "warn") : state === "slow" ? "warn" : "ok");
 

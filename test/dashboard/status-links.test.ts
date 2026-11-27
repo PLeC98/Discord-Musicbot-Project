@@ -32,10 +32,10 @@ beforeEach(() => {
   config.sponsorblock.enabled = true;
 });
 
-test("순서와 그룹: 디스코드, 재생, 유튜브, 자동재생", () => {
+test("순서와 그룹: 디스코드, 재생, 유튜브, 자동재생, 청취 기록", () => {
   assert.deepEqual(
     linkRows(client).map((row) => `${row.group}:${row.id}`),
-    ["play:discord", "play:spotify", "play:soundcloud", "play:sponsorblock", "youtube:potoken", "youtube:youtube", "autoplay:ai", "autoplay:lastfm", "autoplay:listenbrainz", "autoplay:animethemes", "autoplay:anisongdb", "autoplay:vocadb", "autoplay:utaitedb", "autoplay:touhoudb"],
+    ["play:discord", "play:spotify", "play:soundcloud", "play:sponsorblock", "youtube:potoken", "youtube:youtube", "autoplay:ai", "autoplay:lastfm", "autoplay:listenbrainz", "autoplay:animethemes", "autoplay:anisongdb", "autoplay:vocadb", "autoplay:utaitedb", "autoplay:touhoudb", "listening:musicbrainz", "listening:itunes"],
   );
 });
 
@@ -87,7 +87,9 @@ test("장르 설정이 검사를 못 지나면 자동재생 출처는 그 이유
   const good = documents.get("genres");
   useDocument("genres", { genres: "깨짐" });
   try {
-    assert.deepEqual([rowOf("vocadb").state, rowOf("vocadb").note], ["off", "장르 설정을 읽지 못함"]);
+    assert.deepEqual([rowOf("utaitedb").state, rowOf("utaitedb").note], ["off", "장르 설정을 읽지 못함"]);
+    // VocaDB는 청취 기록의 곡 정보 조회도 쓴다
+    assert.equal(rowOf("vocadb").state, "idle");
   } finally {
     useDocument("genres", good);
   }

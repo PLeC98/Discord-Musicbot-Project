@@ -738,6 +738,7 @@ const linkGroups = computed(() => {
     { title: T.groups.play, items: of("play") },
     { title: T.groups.youtube, youtube: true, items: [...of("youtube"), cookie] },
     { title: T.groups.autoplay, items: of("autoplay") },
+    { title: T.groups.listening, items: of("listening") },
   ];
 });
 const linkColumns = computed(() => [linkGroups.value.slice(0, 2), linkGroups.value.slice(2)]);

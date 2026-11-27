@@ -121,6 +121,9 @@ const player = {
   personalListeningSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 청취 기록 설정 저장 실패: 사용자 ${userId} | ${error}`,
   listeningSaveFailed: ({ name, id, error }: { name: string; id: string; error: string }) => `서버 청취 기록 설정 저장 실패: ${name} (${id}) | ${error}`,
   trackInfoLabel: () => `곡 정보 판정`,
+  trackLookupLabel: ({ service }: { service: string }) => `곡 정보 외부 조회(${service})`,
+  /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 부른 것까지 센다 */
+  trackLookupDailyCap: ({ service, cap }: { service: string; cap: number }) => `곡 정보 외부 조회: ${service}의 오늘 요청이 상한(${cap}번)에 닿아 내일(UTC) 이어서 조회함`,
   statsWorkerLabel: () => `청취 통계 조회 워커`,
   statsQueryFailed: ({ error }: { error: string }) => `청취 통계 조회 실패: ${error}`,
   statsWorkerExited: ({ code }: { code: number }) => `청취 통계 조회 워커가 종료됨(종료 코드=${code})`,

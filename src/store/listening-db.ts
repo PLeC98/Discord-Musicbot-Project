@@ -79,7 +79,7 @@ function createTrackInfoTable(db: Db) {
     -- kind: song, cover, derivative, soundtrack, broadcast, not-music, unknown. artists, featured, genres, original: JSON 배열이나 객체.
     -- artist_uploader: 가수와 같다고 확인된 올린 사람(플랫폼:id). work, work_kind: 작품이나 밈 주제와 그 종류(work, meme).
     -- evidence: confirmed(근거가 있는 가수), candidate(제목에서 읽은 것뿐), none. evidence_source: 확인한 근거.
-    -- song_key, work_key: 같은 곡을 합치는 정규화한 키(가수와 곡, 작품과 곡). lookup: JSON, 외부 조회 상태. judged_at: 판정한 때
+    -- song_key, work_key: 같은 곡을 합치는 정규화한 키(가수와 곡, 작품과 곡). lookup: 쓰지 않는다(외부 조회는 lookups, track_lookups 표). judged_at: 판정한 때
     CREATE TABLE IF NOT EXISTS track_info (
       target           TEXT    PRIMARY KEY,
       kind             TEXT    NOT NULL,
@@ -138,6 +138,28 @@ function createTrackInfoTable(db: Db) {
       undone_by  TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_track_edits_target ON track_edits(target);
+
+    -- 곡 정보의 외부 조회 결과: 물은 것 하나(key)마다 한 행. 여러 재생 항목이 같은 조회를 함께 쓴다(같은 가수, 같은 곡).
+    -- key: 무엇을 어떻게 물었는지(서비스와 묻는 글자, rules/track-lookup). status: found(value에 결과 JSON, rules/lookup-data의 모양), none(없다는 답).
+    -- asked_at: 마지막으로 물은 때. misses: 이어서 없다는 답을 받은 횟수. retry_at: 다시 물을 때(null이면 다시 묻지 않는다).
+    -- 묻지 못한 것(연결 실패, 바쁨)은 남기지 않는다. 어느 곡 정보도 쓰지 않게 된 행은 정리 작업이 지운다
+    CREATE TABLE IF NOT EXISTS lookups (
+      key       TEXT    PRIMARY KEY,
+      status    TEXT    NOT NULL,
+      value     TEXT,
+      asked_at  INTEGER NOT NULL,
+      misses    INTEGER NOT NULL DEFAULT 0,
+      retry_at  INTEGER
+    );
+
+    -- 곡 정보가 쓰는 조회와 기다리는 조회(target: 곡 정보의 대상, key: lookups의 키). 판정이 그 항목을 다시 쓸 때 바꿔 쓴다(name_links처럼).
+    -- 조회 결과가 오면 이 표로 다시 판정할 항목을 찾고, 기동하면 결과가 없거나 다시 물을 때가 된 키를 찾는다
+    CREATE TABLE IF NOT EXISTS track_lookups (
+      target  TEXT NOT NULL,
+      key     TEXT NOT NULL,
+      PRIMARY KEY (target, key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_track_lookups_key ON track_lookups(key);
   `);
 }
 

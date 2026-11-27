@@ -76,7 +76,7 @@ const metrics = {
 const links = "연결";
 const lastOk = "마지막 성공";
 const response = "응답";
-const groups = { play: "재생", youtube: "유튜브", autoplay: "자동재생" };
+const groups = { play: "재생", youtube: "유튜브", autoplay: "자동재생", listening: "청취 기록" };
 const linkWords = { ok: "정상", slow: "느림", fail: "실패", idle: "대기 중", off: "비활성" };
 const failed = "실패";
 /** 연결 이름(연결 id로). 없는 id는 id 그대로 */
@@ -95,6 +95,8 @@ const linkNames: Partial<Record<string, string>> = {
   vocadb: "VocaDB",
   utaitedb: "UtaiteDB",
   touhoudb: "TouhouDB",
+  musicbrainz: "MusicBrainz",
+  itunes: "iTunes",
 };
 const unused = "현재 사용되지 않는 출처";
 const retrying = (attempt: number) => `연결 재시도 중 (${attempt}회차)`;

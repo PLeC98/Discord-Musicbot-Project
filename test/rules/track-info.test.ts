@@ -24,7 +24,7 @@ test("유튜브 자동 생성 음원: Associated Performer 줄이 있으면 그 
 
 test("파일 태그, 사운드클라우드의 레이블 정보", () => {
   const file = judgeTrack(input({ key: "dl:1", kind: "file", raw: { v: 1, title: "곡", artist: "가수 A, 가수 B feat. 가수 C", album: null, year: "2003", genre: "Rock" }, rawSource: "file-tags" }));
-  assert.deepEqual([file.artists, file.featured, file.releaseYear, file.genres, file.evidenceSource], [["가수 A", "가수 B"], ["가수 C"], 2003, ["Rock"], "file-tags"]);
+  assert.deepEqual([file.artists, file.featured, file.releaseYear, file.genres, file.evidenceSource], [["가수 A", "가수 B"], ["가수 C"], 2003, [{ name: "Rock", count: null, source: "file-tags" }], "file-tags"]);
   const sc = judgeTrack(input({ key: "sc:a/b", raw: { v: 1, title: "올린 제목", artists: ["Forss"], track: "Flickermood", releaseDate: "20030602" }, rawSource: "yt-dlp" }));
   assert.deepEqual([sc.artists, sc.title, sc.releaseYear, sc.evidenceSource], [["Forss"], "Flickermood", 2003, "soundcloud-label"]);
   assert.equal(judgeTrack(input({ key: "sc:a/c", raw: { v: 1, title: "제목", artists: [], track: null }, rawSource: "yt-dlp" })).evidence, "none");

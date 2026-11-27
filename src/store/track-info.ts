@@ -53,16 +53,22 @@ const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, 
 
 const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
 
-/** 판정한 곡 정보와 그 항목의 이름 짝을 한 트랜잭션으로 쓴다(이름 짝은 덮어쓴다). at: 판정한 때 */
-function putTrackInfo(rows: TrackInfo[], at: number) {
+/**
+ * 판정한 곡 정보와 그 항목의 이름 짝, 쓰는 외부 조회(lookups: 조회 키)를 한 트랜잭션으로 쓴다(이름 짝과 조회는 덮어쓴다). at: 판정한 때
+ */
+function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, at: number) {
   const db = conn();
   const put = db.prepare(UPSERT);
   const dropLinks = db.prepare("DELETE FROM name_links WHERE target = ?");
   const putLink = db.prepare("INSERT OR IGNORE INTO name_links (target, kind, a_key, b_key, a_name, b_name, source) VALUES (@target, @kind, @a, @b, @aName, @bName, @source)");
+  const dropLookups = db.prepare("DELETE FROM track_lookups WHERE target = ?");
+  const putLookup = db.prepare("INSERT OR IGNORE INTO track_lookups (target, key) VALUES (?, ?)");
   db.transaction(() => {
     for (const r of rows) {
       dropLinks.run(r.target);
       for (const link of r.links) putLink.run(link);
+      dropLookups.run(r.target);
+      for (const key of r.lookups ?? []) putLookup.run(r.target, key);
       put.run({
         target: r.target,
         kind: r.kind,
@@ -75,7 +81,7 @@ function putTrackInfo(rows: TrackInfo[], at: number) {
         evidence: r.evidence,
         evidence_source: r.evidenceSource,
         album: r.album,
-        genres: list(r.genres),
+        genres: r.genres.length ? JSON.stringify(r.genres) : null,
         release_year: r.releaseYear,
         song_key: r.songKey,
         work_key: r.workKey,
@@ -131,7 +137,7 @@ function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | nu
     title: (r.title as string | null) ?? null,
     album: (r.album as string | null) ?? null,
     releaseYear: (r.release_year as number | null) ?? null,
-    genres: arr(r.genres),
+    genres: typeof r.genres === "string" ? (JSON.parse(r.genres) as TrackInfo["genres"]) : [],
     evidence: r.evidence as TrackInfo["evidence"],
     evidenceSource: (r.evidence_source as TrackInfo["evidenceSource"]) ?? null,
     songKey: (r.song_key as string | null) ?? null,

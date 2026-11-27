@@ -38,10 +38,12 @@ const ROWS: Array<{ id: Service; group: Group }> = [
   { id: "vocadb", group: "autoplay" },
   { id: "utaitedb", group: "autoplay" },
   { id: "touhoudb", group: "autoplay" },
+  { id: "musicbrainz", group: "listening" },
+  { id: "itunes", group: "listening" },
 ];
 
-/** 자동재생 출처 서비스가 쓰는 장르 출처 종류 */
-const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", vocadb: "vocadb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
+/** 자동재생 출처 서비스가 쓰는 장르 출처 종류. VocaDB는 청취 기록의 곡 정보 조회도 쓰므로 자동재생 장르가 쓰지 않아도 "쓰지 않음"으로 두지 않는다 */
+const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
 
 /** 장르들이 쓰는 출처 종류. 장르 설정이 검사를 못 지나면 null */
 function usedSourceTypes() {
