@@ -9,6 +9,7 @@ const sourceUnknown = "소스 코드 주소를 불러오지 못했어요";
 const groupFontsArt = "글꼴 및 그림";
 const groupLibraries = "라이브러리";
 const groupData = "데이터";
+const groupLookups = "곡 정보 조회";
 
 /** 목록의 이름, 설명(영어 이름 그대로인 것은 utils/licenses에) */
 const items = {
@@ -22,6 +23,11 @@ const items = {
   gemmaTokenizerNote: "토큰 수 세기",
   unihanNote: "한자 읽기, 조사 선택",
   dbipNote: "로그인 기기 접속 지역",
+  musicbrainzNote: "가수, 곡 제목, 장르, 발매일",
+  appleTerms: "Apple 이용 약관",
+  itunesNote: "장르",
+  vocadbNote: "보컬 합성 곡의 장르, 곡 이름의 다른 표기",
+  acoustidNote: "소리로 곡 찾기",
 };
 
-export { title, thisBot, runningSource, originalProject, originalSource, sourceUnknown, groupFontsArt, groupLibraries, groupData, items };
+export { title, thisBot, runningSource, originalProject, originalSource, sourceUnknown, groupFontsArt, groupLibraries, groupData, groupLookups, items };

@@ -97,13 +97,6 @@
         </div>
 
         <p v-if="scope === 'guild'" class="px-1 text-xs text-on-surface-variant">{{ T.head.visibleOnly }}</p>
-        <!-- 곡 정보를 준 외부 데이터의 출처 표기. MusicBrainz, VocaDB의 라이선스가 요구한다 -->
-        <p class="px-1 text-xs text-on-surface-variant">
-          {{ T.head.credits }}:
-          <template v-for="(one, i) in CREDITS" :key="one.name"
-            >{{ i ? ", " : "" }}<a :href="one.url" target="_blank" rel="noopener noreferrer" class="hover:underline">{{ one.name }}</a></template
-          >
-        </p>
       </template>
     </div>
   </div>
@@ -211,13 +204,6 @@ const tiles = computed<Tile[]>(() => {
   else out.push({ icon: "person", label: T.tiles.listeners, value: formatNumber(Math.round((s.avgListeners ?? 0) * 10) / 10), unit: T.units.people, sub: T.tiles.listenersSub });
   return out;
 });
-
-const CREDITS = [
-  { name: "MusicBrainz", url: "https://musicbrainz.org" },
-  { name: "iTunes", url: "https://music.apple.com" },
-  { name: "VocaDB", url: "https://vocadb.net" },
-  { name: "AcoustID", url: "https://acoustid.org" },
-];
 
 const genreLabel = (key: string) => T.facets.genres[key] ?? key;
 

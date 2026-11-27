@@ -24,7 +24,6 @@ const endReasons = {
   stopped: "정지",
   left: "봇이 나감",
   shutdown: "봇 종료",
-  sponsorblock: "SponsorBlock 끝 구간",
   overflow: "길이 초과",
   stalled: "멈춰서 넘김",
   error: "오류",

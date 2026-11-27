@@ -218,7 +218,7 @@ const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => 
 // 출처: Spotify 링크로 넣어 다른 곳에서 재생한 것과 라디오는 따로 센다
 function sourceOf(play: StatPlay, item: StatItem | undefined): string {
   if (play.kind === "radio") return "radio";
-  if (play.requestKey && /^(?:https?:\/\/open\.spotify\.com\/|spotify:)/.test(play.requestKey)) return "spotify-link";
+  if (play.requestKey && /^(?:https?:\/\/open\.spotify\.com\/|spotify:)/.test(play.requestKey)) return "spotify";
   return item?.platform ?? "unknown";
 }
 

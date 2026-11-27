@@ -1,5 +1,5 @@
 <template>
-  <!-- 라이선스: 이 봇(AGPL, 소스 코드 링크), 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/).
+  <!-- 라이선스: 이 봇(AGPL, 소스 코드 링크), 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/), 통계의 곡 정보를 조회하는 서비스.
        이 봇의 소스는 운영자가 고친 소스(SOURCE_REPO_URL)가 원본 프로젝트와 다르면 둘 다, 같으면 하나다. 주소를 못 불러오면 링크 없이 알린다 -->
   <BaseDialog :open="open" width="md" scroll aria-labelledby="license-title" @close="close">
     <div class="flex items-center gap-3 mb-4">
@@ -57,7 +57,7 @@ import { computed, ref, watch } from "vue";
 import axios from "axios";
 import BaseDialog from "./BaseDialog.vue";
 import Icon from "./BaseIcon.vue";
-import { LIBRARIES, dataFiles, fontsAndArt, isModifiedSource } from "../utils/licenses.ts";
+import { LIBRARIES, dataFiles, fontsAndArt, isModifiedSource, lookups } from "../utils/licenses.ts";
 import type { BotInfo } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 const T = text.licenses;
@@ -69,6 +69,7 @@ const GROUPS = computed(() => [
   { title: T.groupFontsArt, items: fontsAndArt() },
   { title: T.groupLibraries, items: LIBRARIES },
   { title: T.groupData, items: dataFiles() },
+  { title: T.groupLookups, items: lookups() },
 ]);
 
 // 봇 이름, 소스 저장소(AGPL의 소스 제공. 서버의 SOURCE_REPO_URL, 없으면 원본 프로젝트)는 열 때 읽는다

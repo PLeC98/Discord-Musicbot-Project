@@ -24,6 +24,14 @@ export const LIBRARIES: LicenseItem[] = [
   { name: "Material Color Utilities", license: "Apache 2.0", url: "https://github.com/material-foundation/material-color-utilities" },
 ];
 
+/** 통계에 쓰는 곡 정보를 조회하는 서비스(출처 표기가 필요한 데이터 포함) */
+export const lookups = (): LicenseItem[] => [
+  { name: "MusicBrainz", license: "CC0 · CC BY-NC-SA 3.0", url: "https://musicbrainz.org", note: T.musicbrainzNote },
+  { name: "iTunes Search API", license: T.appleTerms, url: "https://performance-partners.apple.com/search-api", note: T.itunesNote },
+  { name: "VocaDB", license: "CC BY", url: "https://vocadb.net", note: T.vocadbNote },
+  { name: "AcoustID", license: "CC BY-SA 3.0", url: "https://acoustid.org", note: T.acoustidNote },
+];
+
 /** 운영 소스 코드가 본 저장소와 다른가(디스코드 /license와 같은 판정) */
 export { isModifiedSource } from "../../../src/rules/project-source.ts";
 

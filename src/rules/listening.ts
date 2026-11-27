@@ -4,7 +4,7 @@
 type PlayKind = "track" | "live" | "radio" | "file";
 
 /** 기록할 끝난 원인. switched: 곡이 끝나기 전에 다른 곡의 소리로 바뀌었다(기록기가 정한다) */
-type EndKind = "finished" | "skipped" | "jumped" | "previous" | "stopped" | "left" | "shutdown" | "sponsorblock" | "overflow" | "stalled" | "error" | "switched" | "other";
+type EndKind = "finished" | "skipped" | "jumped" | "previous" | "stopped" | "left" | "shutdown" | "overflow" | "stalled" | "error" | "switched" | "other";
 
 const END_KINDS: Record<string, EndKind> = {
   idle: "finished",
@@ -33,7 +33,8 @@ const END_KINDS: Record<string, EndKind> = {
   "restore-failed": "error",
   "adopt-failed": "error",
   switched: "switched",
-  sponsorblock: "sponsorblock",
+  // SponsorBlock으로 끝 구간을 건너뛰어 끝난 곡도 끝까지 재생한 것으로 본다
+  sponsorblock: "finished",
   overflow: "overflow",
   "buffering-stall": "stalled",
   stuck: "stalled",

@@ -127,7 +127,7 @@ test("출처: Spotify 링크로 넣어 유튜브에서 재생한 것은 따로 �
   assert.deepEqual(
     s.sources.map((x) => [x.key, x.heardMs, x.plays]),
     [
-      ["spotify-link", 200_000, 1],
+      ["spotify", 200_000, 1],
       ["youtube", 100_000, 1],
     ],
   );

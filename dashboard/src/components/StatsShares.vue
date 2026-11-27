@@ -39,9 +39,8 @@ const T = text.listeningStats.shares;
 
 const props = defineProps<{ sources: Share[]; kinds: Share[]; autoplayMs: number; heardMs: number }>();
 
-// 출처의 색. Spotify 링크는 Spotify 색, 인터넷 라디오는 고정 보라색(서비스 색과 겹치지 않게)
+// 출처의 색. 인터넷 라디오는 고정 보라색(서비스 색과 겹치지 않게)
 function sourceColor(key: string) {
-  if (key === "spotify-link") return platformColor("spotify");
   if (key === "radio") return "var(--store-vendor)";
   return platformColor(key);
 }

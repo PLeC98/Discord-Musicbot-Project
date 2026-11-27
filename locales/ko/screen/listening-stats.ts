@@ -5,7 +5,7 @@ import type { GenreGroup } from "../../../src/rules/genre-groups.ts";
 /** 기간(rules/local-clock의 Period) */
 const periods = { week: "이번 주", weeks4: "최근 4주", month: "이번 달", year: "올해", all: "전체" };
 
-/** 헤더 카드. server, mine: 제목, timeZone: 날짜와 요일을 나눈 시간대, allServers: 내 통계의 서버 필터에서 전체, credits: 화면 아래 데이터 출처 표기의 머리말 */
+/** 헤더 카드. server, mine: 제목, timeZone: 날짜와 요일을 나눈 시간대, allServers: 내 통계의 서버 필터에서 전체 */
 const head = {
   server: "서버 통계",
   mine: "내 통계",
@@ -15,7 +15,6 @@ const head = {
   serverFilter: "서버",
   unknownServer: "봇이 없는 서버",
   visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 세어요.",
-  credits: "곡 정보 출처",
   refresh: "새로고침",
 };
 
@@ -84,7 +83,7 @@ const shares = {
   title: "출처와 종류",
   sourcesTitle: "출처",
   kindsTitle: "종류",
-  sources: { "spotify-link": "Spotify 링크", radio: "인터넷 라디오", unknown: "알 수 없음" } as Record<string, string>,
+  sources: { radio: "인터넷 라디오", unknown: "알 수 없음" } as Record<string, string>,
   kinds: { track: "곡", live: "라이브", radio: "라디오", file: "파일" } as Record<string, string>,
   autoplay: "자동재생으로 들은 시간",
   share: (percent: string, time: string) => `${percent} · ${time}`,
