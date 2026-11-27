@@ -57,11 +57,6 @@ test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣
   const s = run(plays, hours, [item("yt:a"), item("yt:b"), item("yt:c")]);
   assert.deepEqual([s.summary.heardMs, s.summary.plays, s.summary.togetherMs], [245_000, 2, 200_000], "20초 듣고 넘긴 재생은 세지 않고, 25초짜리 곡을 끝까지 들은 것은 센다");
   assert.equal(s.summary.avgListeners, 445_000 / 245_000);
-  assert.deepEqual(
-    s.skipped.map((e) => [e.key, e.skippedPlays]),
-    [["item:yt:b", 1]],
-    "건너뛴 곡은 30초 안에 넘긴 것도 센다",
-  );
 });
 
 test("아무도 듣지 않는 채로 끝까지 재생된 곡은 세지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
@@ -162,7 +157,7 @@ test("끝까지 들은 비율은 유효 재생이 5번 넘는 곡만", () => {
   );
 });
 
-test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 넣은 곡, 건너뛴 곡은 내가 넣은 것만, 재생 전체를 함께 들었으면 30초 미만이어도 한 번", () => {
+test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 넣은 곡, 재생 전체를 함께 들었으면 30초 미만이어도 한 번", () => {
   const plays = [play("d1", { mine: true }), play("d2", { startedAt: T0 + 24 * HOUR, heardMs: 10_000, playedMs: 10_000, heard: [[0, 10_000]], endReason: "skipped" }), play("d4", { startedAt: T0 + 72 * HOUR, mine: true, heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" })];
   const hours = [hour("d1", { listenerMs: 0, togetherMs: 50_000 }), hour("d2", { hour: T0 + 24 * HOUR, heardMs: 10_000 }), hour("d4", { hour: T0 + 72 * HOUR, heardMs: 20_000, togetherMs: 0 })];
   const s = run(
@@ -178,11 +173,6 @@ test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 
       ["item:yt:d1", 1],
       ["item:yt:d4", 0],
     ],
-  );
-  assert.deepEqual(
-    s.skipped.map((e) => e.key),
-    ["item:yt:d4"],
-    "남이 넣은 곡은 건너뛴 곡으로 세지 않는다",
   );
 });
 
@@ -259,7 +249,7 @@ test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으�
     [["jpop", 280_000]],
     "확인된 구간의 곡은 장르 분포에도 들어간다",
   );
-  assert.equal(s.completed.length + s.skipped.length, 0);
+  assert.equal(s.completed.length, 0);
 
   const later = aggregate({ plays: [p], hours: [hour("r", { heardMs: 1_000_000 })], items: new Map([[radio.key, radio]]), segments: infos, from: T0 + 300_000, clock: clockOf("UTC"), personal: false });
   assert.equal(later.songs.find((e) => e.title === "残響散歌")?.plays, 1, "기간 앞에 들은 구간은 세지 않는다");

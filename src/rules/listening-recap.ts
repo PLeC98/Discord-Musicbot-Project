@@ -45,7 +45,7 @@ type RecapMoment = { at: number; entry: RecapEntry };
 
 type RecapCard =
   | { kind: "total"; heardMs: number; plays: number; days: number; longestStreak: number }
-  | { kind: "songs" | "artists" | "channels" | "broadcasts" | "works" | "skipped" | "mine" | "mineSkipped" | "autoplayFound" | "newSongs"; entries: RecapEntry[] }
+  | { kind: "songs" | "artists" | "channels" | "broadcasts" | "works" | "mine" | "autoplayFound" | "newSongs"; entries: RecapEntry[] }
   | { kind: "share"; list: "songs" | "artists" | "channels" | "broadcasts"; entry: RecapEntry; share: number }
   | { kind: "personality"; type: Personality; metrics: Partial<Record<Exclude<Personality, "even">, number>> }
   | { kind: "milestones"; first: RecapMoment; hundredth: RecapMoment | null }
@@ -118,7 +118,7 @@ function recapOf(input: RecapInput): Recap {
     stats.summary.days >= DAYS_MIN ? personalityCard(input, stats, valid) : null,
     milestonesCard(input, stats, valid),
     stats.summary.togetherMs >= TOGETHER_MS ? { kind: "together", togetherMs: stats.summary.togetherMs, share: stats.summary.togetherMs / heardMs } : null,
-    ...(input.personal ? [listCard("mine", stats.mine), stats.skipped.length >= LIST_MIN ? { kind: "mineSkipped", entries: stats.skipped.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null] : [busiestCard(input, stats, plays, hours), stats.skipped.length >= LIST_MIN ? { kind: "skipped", entries: stats.skipped.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, onlyOnceCard(stats)]),
+    ...(input.personal ? [listCard("mine", stats.mine)] : [busiestCard(input, stats, plays, hours), onlyOnceCard(stats)]),
     autoplayFoundCard(input, stats, valid),
     ...(input.period.kind === "year" ? yearCards(input, stats, valid) : []),
   ];

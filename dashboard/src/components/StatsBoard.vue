@@ -90,10 +90,9 @@
           <StatsFacet v-if="data.stats.decades" icon="history" :title="T.facets.decadesTitle" :facet="data.stats.decades" :label="T.facets.decade" :note="T.facets.decadesCoverage" />
         </div>
 
-        <!-- 끝까지 들은 곡, 건너뛴 곡, 내가 넣은 곡 -->
-        <div class="grid grid-cols-1 gap-(--gap-in)" :class="scope === 'me' ? '@4xl/desk:grid-cols-3' : '@3xl/desk:grid-cols-2'">
+        <!-- 끝까지 들은 곡, 내가 넣은 곡 -->
+        <div class="grid grid-cols-1 gap-(--gap-in)" :class="scope === 'me' ? '@3xl/desk:grid-cols-2' : ''">
           <StatsRankCard icon="check_circle" :title="T.extras.completed" :note="T.extras.completedNote" :empty="T.extras.empty" :rows="completedRows" />
-          <StatsRankCard icon="skip_next" :title="scope === 'me' ? T.extras.skippedMine : T.extras.skipped" :empty="T.extras.empty" :rows="skippedRows" />
           <StatsRankCard v-if="scope === 'me'" icon="queue_music" :title="T.extras.mine" :empty="T.extras.empty" :rows="mineRows" />
         </div>
 
@@ -241,6 +240,5 @@ const highlights = computed(() => {
 });
 
 const completedRows = computed(() => (stats.value?.completed ?? []).map((e) => ({ key: e.key, name: songName(e), sub: songSub(e), thumbnail: e.thumbnail, value: T.extras.completedValue(percentText(e.rate), e.completedPlays) })));
-const skippedRows = computed(() => (stats.value?.skipped ?? []).map((e) => ({ key: e.key, name: songName(e), sub: songSub(e), thumbnail: e.thumbnail, value: T.extras.skippedValue(e.skippedPlays) })));
 const mineRows = computed(() => (stats.value?.mine ?? []).map((e) => ({ key: e.key, name: songName(e), sub: songSub(e), thumbnail: e.thumbnail, value: T.ranking.plays(formatNumber(e.plays)) })));
 </script>

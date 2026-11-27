@@ -12,7 +12,6 @@ const COMPLETED_MIN_PLAYS = 5;
 /** 목록 하나에 담는 줄 수 */
 const LIST_MAX = 100;
 /** 사람이 넘기거나 멈춰 끝난 재생(중간에 건너뛴 곡으로 센다) */
-const SKIP_ENDS = new Set(["skipped", "jumped", "previous", "stopped"]);
 /** 장르, 연대 분포를 보이는 기준: 값이 있는 비율의 하한(넘어야 보인다) */
 const SHARES_MIN = 0.5;
 /** 작품 목록을 보이는 기준: 최소 작품 수 또는 들은 시간 비율 */
@@ -95,7 +94,7 @@ type CoveredShares = { shares: Share[]; coverage: number };
 /**
  * 통계 하나. avgListeners: 평균 동시 청취자(서버만), days: 들은 날 수, longestStreak: 가장 길게 연속으로 들은 날 수.
  * weekHours: 요일(월요일부터)과 시(0 ~ 23시)별 들은 시간(7 × 24), autoplayMs: 그중 자동재생 곡을 들은 시간.
- * completed: 끝까지 들은 비율이 높은 곡(rate: 0 ~ 1), skipped: 중간에 건너뛴 곡(내 통계는 내가 넣은 곡만), mine: 내가 넣은 곡(내 통계만)
+ * completed: 끝까지 들은 비율이 높은 곡(rate: 0 ~ 1), mine: 내가 넣은 곡(내 통계만)
  */
 type Stats = {
   summary: { heardMs: number; plays: number; togetherMs: number; avgListeners: number | null; days: number; longestStreak: number };
@@ -105,7 +104,6 @@ type Stats = {
   broadcasts: StatEntry[];
   mine: StatEntry[];
   completed: Array<StatEntry & { completedPlays: number; rate: number }>;
-  skipped: Array<StatEntry & { skippedPlays: number }>;
   weekHours: number[];
   sources: Share[];
   kinds: Share[];
@@ -184,13 +182,13 @@ function groupsOf(play: StatPlay, item: StatItem | undefined): Groups {
 }
 
 /** 목록 한 줄의 집계 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다. inner: 방송, 믹스 줄 안에서 들은 곡 */
-type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number; inner?: Map<string, Tally>; items?: Set<string> };
+type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; inner?: Map<string, Tally>; items?: Set<string> };
 
 // 목록의 줄을 찾거나 만든다
 function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">, thumb = false): Tally {
   let t = map.get(key);
   if (!t) {
-    t = { entry: { ...make(), plays: 0, heardMs: 0, days: 0 }, days: new Set(), best: -1, thumb, completedPlays: 0, validPlays: 0, skippedPlays: 0 };
+    t = { entry: { ...make(), plays: 0, heardMs: 0, days: 0 }, days: new Set(), best: -1, thumb, completedPlays: 0, validPlays: 0 };
     map.set(key, t);
   }
   return t;
@@ -386,16 +384,12 @@ function countPlay(acc: Acc, { play, rows, source, facets }: Seen, personal: boo
   const done = completed(play);
   const through = heardThrough(play, done);
   const valid = counted(play, personal, through);
-  const skip = play.endReason !== null && SKIP_ENDS.has(play.endReason) && done !== true && (!personal || play.mine);
-  for (const t of rows) {
-    if (valid) {
-      t.entry.plays++;
-      t.validPlays++;
-      if (through) t.completedPlays++;
-    }
-    if (skip) t.skippedPlays++;
-  }
   if (!valid) return;
+  for (const t of rows) {
+    t.entry.plays++;
+    t.validPlays++;
+    if (through) t.completedPlays++;
+  }
   acc.plays++;
   shareOf(acc.sources, source).plays++;
   shareOf(acc.kinds, play.kind).plays++;
@@ -450,11 +444,6 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
       .filter((t) => t.validPlays > COMPLETED_MIN_PLAYS)
       .map((t) => ({ ...t.entry, days: t.days.size, completedPlays: t.completedPlays, rate: t.completedPlays / t.validPlays }))
       .sort((a, b) => b.rate - a.rate || byPlays(a, b))
-      .slice(0, LIST_MAX),
-    skipped: songs
-      .filter((t) => t.skippedPlays > 0)
-      .map((t) => ({ ...t.entry, days: t.days.size, skippedPlays: t.skippedPlays }))
-      .sort((a, b) => b.skippedPlays - a.skippedPlays || byPlays(a, b))
       .slice(0, LIST_MAX),
     weekHours: acc.weekHours,
     sources: sharesOf(acc.sources),

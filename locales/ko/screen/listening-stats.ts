@@ -105,9 +105,6 @@ const extras = {
   completed: "끝까지 들은 곡",
   completedNote: "6번 이상 들은 곡 중 끝까지 들은 비율이 높은 곡",
   completedValue: (percent: string, n: number) => `${percent} (${n}번)`,
-  skipped: "중간에 건너뛴 곡",
-  skippedMine: "내가 넣었다가 건너뛴 곡",
-  skippedValue: (n: number) => `${n}번 건너뜀`,
   mine: "내가 넣은 곡",
   empty: "아직 없어요.",
 };
