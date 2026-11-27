@@ -278,6 +278,12 @@
   },
   {
     "options": [],
+    "name": "recap",
+    "description": "월, 계절, 연 리캡을 보여줘요",
+    "type": 1
+  },
+  {
+    "options": [],
     "name": "join",
     "description": "봇을 음성 채널에 참가시켜요",
     "type": 1

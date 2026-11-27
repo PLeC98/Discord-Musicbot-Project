@@ -19,6 +19,7 @@ import pause from "./pause.ts";
 import ping from "./ping.ts";
 import privacy from "./privacy.ts";
 import stats from "./stats.ts";
+import recap from "./recap.ts";
 import play from "./play.ts";
 import playfirst from "./playfirst.ts";
 import previous from "./previous.ts";
@@ -38,6 +39,6 @@ import volume from "./volume.ts";
 import type { SlashCommand } from "../../app/command-loader.ts";
 
 // 순서가 곧 /help의 순서다(그룹 안에서 위에서 아래로)
-const COMMANDS: readonly SlashCommand[] = [play, playfirst, pause, stop, skip, previous, replay, seek, highlight, queue, clear, remove, move, shuffle, loop, autoplay, volume, normalize, search, nowplaying, stats, join, leave, stay, language, privacy, setchannel, setting, setplaylistlimit, dashboard, ping, system, license, invite, help];
+const COMMANDS: readonly SlashCommand[] = [play, playfirst, pause, stop, skip, previous, replay, seek, highlight, queue, clear, remove, move, shuffle, loop, autoplay, volume, normalize, search, nowplaying, stats, recap, join, leave, stay, language, privacy, setchannel, setting, setplaylistlimit, dashboard, ping, system, license, invite, help];
 
 export { COMMANDS };

@@ -12,6 +12,7 @@ const HELP = "help"; // /help의 분류 메뉴 help:section, 첫 화면으로 �
 const LANGUAGE = "language"; // /language의 내 언어 메뉴 language:me, 서버 언어 메뉴 language:guild
 const PRIVACY = "privacy"; // /privacy의 버튼 privacy:on, privacy:pause, privacy:delete(확인 화면), privacy:delete-ok, privacy:cancel
 const STATS = "stats"; // /stats의 기간 메뉴 stats:period:범위:목록, 목록 메뉴 stats:list:범위:기간, 범위 바꾸기 버튼 stats:scope:범위:기간:목록
+const RECAP = "recap"; // /recap의 기간 메뉴 recap:period:범위, 범위 바꾸기 버튼 recap:scope:범위:기간, 채널에 올리기 recap:share:기간
 
 /** 끝난 패널의 세션 필드 마커. 세션이 없다는 뜻이라 어느 플레이어에도 통한다 */
 const IDLE_SESSION = "idle";
@@ -35,4 +36,4 @@ function entryOfJump(value: string | undefined) {
   return found ? Number(found[1]) : null;
 }
 
-export { PANEL, AUTOPLAY, QUEUE, SYSTEM, PING, SEARCH, HELP, LANGUAGE, PRIVACY, STATS, IDLE_SESSION, customId, partsOf, panelId, jumpValue, entryOfJump };
+export { PANEL, AUTOPLAY, QUEUE, SYSTEM, PING, SEARCH, HELP, LANGUAGE, PRIVACY, STATS, RECAP, IDLE_SESSION, customId, partsOf, panelId, jumpValue, entryOfJump };
