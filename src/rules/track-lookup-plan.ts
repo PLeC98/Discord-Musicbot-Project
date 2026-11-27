@@ -131,9 +131,9 @@ function fromIsrc(c: Reading, isrcs: string[], ours: Set<string>, first: Set<str
   return null;
 }
 
-/** 점수가 가장 높은 결과에서 제출 수가 가장 많은 녹음 */
+/** 제목 있는 녹음이 있는 결과 중 점수가 가장 높은 것에서 제출 수가 가장 많은 녹음(모든 결과에서 고르면 커버가 섞인다) */
 function pickedRecording(results: AcoustidResult[]): AcoustidResult["recordings"][number] | null {
-  const top = [...results].sort((a, b) => b.score - a.score)[0];
+  const top = results.filter((r) => r.recordings.some((x) => x.title)).sort((a, b) => b.score - a.score)[0];
   return [...(top?.recordings ?? [])].filter((r) => r.title).sort((a, b) => b.sources - a.sources)[0] ?? null;
 }
 

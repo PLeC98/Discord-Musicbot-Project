@@ -277,10 +277,13 @@ test("AcoustID를 쓰면 이름 찾기보다 먼저 조회하고, 응답의 녹�
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW).wants, [FIND_ARTIST]);
 });
 
-test("AcoustID 녹음은 점수가 가장 높은 결과에서 제출 수가 가장 많은 것. 가수가 맞지 않으면(재업로드의 이름) 이름 찾기로 간다", () => {
+test("AcoustID 녹음은 제목 있는 녹음이 있는 결과 중 점수가 가장 높은 것에서 제출 수가 가장 많은 것. 가수가 맞지 않으면(재업로드의 이름) 이름 찾기로 간다", () => {
   const on = { acoustid: true };
   const results = [...heard([heardRec({ id: "r9", sources: 99 })], 0.5), ...heard([heardRec({ id: "r2", sources: 1 }), heardRec({ id: "r1", sources: 8 })], 0.95)];
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: results }), NOW, on).wants, [REC]);
+  // 점수가 가장 높은 결과에 제목 있는 녹음이 없으면 그다음 결과에서 고른다
+  const untitled = [...heard([heardRec({ id: "r8", title: null })], 1), ...heard([heardRec({ id: "r1" })], 0.9)];
+  assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: untitled }), NOW, on).wants, [REC]);
   const other = rec({ credits: [{ name: "올린 사람", joinphrase: "", artistId: "a7", artistName: "올린 사람", artistSortName: null }] });
   const ARTIST7 = k({ service: "musicbrainz", op: "artist", id: "a7" });
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other }), NOW, on).wants, [ARTIST7]);
