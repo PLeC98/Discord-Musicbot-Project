@@ -10,6 +10,11 @@ import { isRetention, type Retention } from "../rules/listening.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
+import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
+import { dropBefore, oldestBefore, saveRecap, savedRecap, savedYears, type RecapScope } from "../store/listening-recaps.ts";
+import { queryRecap } from "../store/listening-query.ts";
+import { clockOf, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
+import type { Recap, RecapCard, YearTotals } from "../rules/listening-recap.ts";
 import { L } from "../infra/log/text.ts";
 
 /** months: 저장한 보관 기간(개월, 무기한이면 null), already: 이미 그 값이었다 */
@@ -54,5 +59,73 @@ const guildRetention = (guildId: string): Retention | null => {
   return isRetention(months) ? months : null;
 };
 
-export { setGuildRetention, setMyRetention, guildRetention };
+/** 한 번에 지우는 재생 수(봇 스레드를 오래 막지 않게 나눠 지운다) */
+const DROP_LIMIT = 500;
+
+/** 저장된 연 리캡의 합계(작년 비교). 없으면 null */
+function savedTotals(scope: RecapScope, owner: string, year: number): YearTotals | null {
+  const total = savedRecap(scope, owner, year)?.cards.find((c): c is Extract<RecapCard, { kind: "total" }> => c.kind === "total");
+  return total ? { heardMs: total.heardMs, plays: total.plays, days: total.days } : null;
+}
+
+// 저장할 그 해의 연 리캡. 서버는 기록 당시 공개 채널의 재생만(보는 사람과 상관없이 같아야 한다), 사람은 모든 서버. 청취 기록 설정이 없는 사람은 null
+async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: string): Promise<Recap | null> {
+  const clock = clockOf(timeZone);
+  const period: RecapPeriod = { kind: "year", y };
+  const [from, to] = recapRange(period, clock);
+  const range = { timeZone, from, to, period, lastYear: recapRange({ kind: "year", y: y - 1 }, clock), lastYearSaved: savedTotals(scope, owner, y - 1) };
+  if (scope === "guild") {
+    const state = listeningGuilds.guildState(owner);
+    return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], excluded: state.recapExcluded, shared: true, ...range })).recap;
+  }
+  const setting = userSettings.listeningOf(owner);
+  if (!setting) return null;
+  return (await queryRecap({ kind: "user", userId: owner, deletedAt: setting.deletedAt, guildId: null, excluded: userSettings.recapExcludedOf(owner), shared: false, ...range })).recap;
+}
+
+// 서버(사람) 하나의 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
+// 원본을 처음 지우게 되는 해마다 연 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외로 끝나 이번에는 지우지 않는다. 지운 재생 수
+async function expireOne(scope: RecapScope, owner: string, months: number, timeZone: string, now: number): Promise<number> {
+  const clock = clockOf(timeZone);
+  const local = clock.local(now);
+  const cutoff = clock.startOf(local.y, local.m - months, 1);
+  const oldest = oldestBefore(scope, owner, cutoff);
+  if (oldest === null) return 0;
+  const saved = new Set(savedYears(scope, owner));
+  for (let y = clock.local(oldest).y; y <= clock.local(cutoff - 1).y; y++) {
+    if (saved.has(y)) continue;
+    const recap = await yearRecap(scope, owner, y, timeZone);
+    if (recap) saveRecap(scope, owner, y, recap);
+  }
+  let removed = 0;
+  for (;;) {
+    const n = dropBefore(scope, owner, cutoff, DROP_LIMIT);
+    removed += n;
+    if (n < DROP_LIMIT) return removed;
+    await new Promise((done) => setImmediate(done));
+  }
+}
+
+let expiring: Promise<number> | null = null;
+
+/** 보관 기간을 정한 서버와 사람의 지난 원본을 지운다. 실행 중에 다시 부르면 그 작업을 돌려준다. 지운 재생 수 */
+function expireOld(now = Date.now()): Promise<number> {
+  if (expiring) return expiring;
+  expiring = (async () => {
+    let removed = 0;
+    const owners: Array<[RecapScope, string, number, string]> = [...listeningGuilds.retentionGuilds().map((s): [RecapScope, string, number, string] => ["guild", s.guildId, s.retentionMonths ?? 0, guildTimeZone(s.guildId)]), ...[...userSettings.retentionUsers()].map(([userId, months]): [RecapScope, string, number, string] => ["user", userId, months, userTimeZone(userId)])];
+    for (const [scope, owner, months, timeZone] of owners) {
+      try {
+        removed += await expireOne(scope, owner, months, timeZone, now);
+      } catch (error) {
+        log.warn(L.player.retentionFailed({ scope, owner, error: messageOf(error) }));
+      }
+    }
+    if (removed) log.info(L.player.retentionExpired({ rows: removed }));
+    return removed;
+  })().finally(() => (expiring = null));
+  return expiring;
+}
+
+export { setGuildRetention, setMyRetention, guildRetention, expireOld, savedTotals, DROP_LIMIT };
 export type { RetentionResult };

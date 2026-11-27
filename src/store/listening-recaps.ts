@@ -1,0 +1,74 @@
+// 저장된 연 리캡(saved_recaps). 보관 기간 때문에 어떤 해의 원본을 처음 지우기 전에 그 해의 연 리캡을 계산해 둔 것이다.
+// 리캡 화면은 원본이 지워진 해에 이것을 읽고, 다음 해의 작년 비교도 읽는다. 개인 기록을 삭제하거나 서버 기록을 끄면 함께 지운다
+
+import { listeningDb } from "./listening-db.ts";
+import type { Recap } from "../rules/listening-recap.ts";
+import type { UserListening } from "./user-settings.ts";
+
+/** guild: 서버 리캡(기록 당시 공개 채널만), user: 내 리캡(모든 서버) */
+type RecapScope = "guild" | "user";
+
+const conn = () => listeningDb.get();
+
+/** 그해의 연 리캡을 저장한다(있으면 덮어쓴다) */
+function saveRecap(scope: RecapScope, owner: string, year: number, recap: Recap, at = Date.now()) {
+  conn()
+    .prepare(
+      `INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(scope, owner, year) DO UPDATE SET recap = excluded.recap, version = excluded.version, created_at = excluded.created_at`,
+    )
+    .run(scope, owner, year, JSON.stringify(recap), recap.version, at);
+}
+
+/** 저장된 그 해의 연 리캡. 없거나 읽을 수 없으면 null */
+function savedRecap(scope: RecapScope, owner: string, year: number): Recap | null {
+  const text = conn().prepare("SELECT recap FROM saved_recaps WHERE scope = ? AND owner = ? AND year = ?").pluck().get(scope, owner, year);
+  if (typeof text !== "string") return null;
+  try {
+    return JSON.parse(text) as Recap;
+  } catch {
+    return null;
+  }
+}
+
+/** 저장된 해(오름차순) */
+function savedYears(scope: RecapScope, owner: string): number[] {
+  return conn().prepare("SELECT year FROM saved_recaps WHERE scope = ? AND owner = ? ORDER BY year").pluck().all(scope, owner) as number[];
+}
+
+/**
+ * 남기면 안 되는 저장본을 지운다: 서버는 기록이 꺼졌거나 마지막 삭제보다 앞서 만든 것, 사람은 청취 기록 설정이 없거나 마지막 삭제보다 앞서 만든 것.
+ * 지운 수를 돌려준다
+ */
+function purgeSavedRecaps(people: ReadonlyMap<string, UserListening>): number {
+  const db = conn();
+  let removed = db
+    .prepare(
+      `DELETE FROM saved_recaps WHERE scope = 'guild' AND owner IN (
+         SELECT guild_id FROM guild_state g WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND g.deleted_at > saved_recaps.created_at))`,
+    )
+    .run().changes;
+  const drop = db.prepare("DELETE FROM saved_recaps WHERE scope = 'user' AND owner = ? AND created_at < ?");
+  for (const owner of db.prepare("SELECT DISTINCT owner FROM saved_recaps WHERE scope = 'user'").pluck().all() as string[]) {
+    const setting = people.get(owner);
+    if (!setting) removed += drop.run(owner, Number.MAX_SAFE_INTEGER).changes;
+    else if (setting.deletedAt !== null) removed += drop.run(owner, setting.deletedAt).changes;
+  }
+  return removed;
+}
+
+/** 그 서버(사람)의 기록 중 before 전에 시작한 가장 이른 재생의 시작 시각. 없으면 null */
+function oldestBefore(scope: RecapScope, owner: string, before: number): number | null {
+  const sql = scope === "guild" ? "SELECT MIN(started_at) FROM plays WHERE guild_id = ? AND started_at < ?" : "SELECT MIN(started_at) FROM personal_plays WHERE user_id = ? AND started_at < ?";
+  const at = conn().prepare(sql).pluck().get(owner, before);
+  return typeof at === "number" ? at : null;
+}
+
+/** before 전에 시작한 재생을 limit개까지 지운다(시간 행은 함께 지워진다). 지운 수 */
+function dropBefore(scope: RecapScope, owner: string, before: number, limit: number): number {
+  const sql = scope === "guild" ? "DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays WHERE guild_id = ? AND started_at < ? LIMIT ?)" : "DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND started_at < ? LIMIT ?)";
+  return conn().prepare(sql).run(owner, before, limit).changes;
+}
+
+export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, dropBefore };
+export type { RecapScope };

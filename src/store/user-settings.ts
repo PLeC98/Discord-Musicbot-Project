@@ -205,6 +205,17 @@ function listeningUsers(): Map<string, UserListening> {
   return out;
 }
 
+/** 보관 기간을 정한 사람과 그 기간(개월) */
+function retentionUsers(): Map<string, Retention> {
+  const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
+  const out = new Map<string, Retention>();
+  for (const row of rows) {
+    const months = shapeOf(row.user_id, row.data_json).listeningRetention;
+    if (months) out.set(row.user_id, months);
+  }
+  return out;
+}
+
 /** 설정이 있는 사람 수 */
 function userCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM user_settings").pluck().get() as number;
@@ -221,5 +232,5 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, recapExcludedOf, retentionOf, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, recapExcludedOf, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

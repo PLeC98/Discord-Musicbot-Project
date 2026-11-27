@@ -4,6 +4,8 @@
 import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
 import { guildState, setRecapExcluded } from "../store/listening-guilds.ts";
 import { excludedNames } from "../store/listening.ts";
+import { savedRecap } from "../store/listening-recaps.ts";
+import { savedTotals } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { queryRecap } from "../store/listening-query.ts";
 import { recapOf, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, type Recap } from "../rules/listening-recap.ts";
@@ -44,10 +46,13 @@ async function guildRecap(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   const state = guildState(guild.id);
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, guilds: [] };
   if (!state.enabled) return { ok: true, ...base, recording: false, recap: empty(r, false) };
+  // 원본을 지우기 전에 저장해 둔 연 리캡이 있으면 그것(기록 당시 공개 채널만으로 계산한 것이다)
+  const saved = r.period.kind === "year" ? savedRecap("guild", guild.id, r.period.y) : null;
+  if (saved) return { ok: true, ...base, recording: true, recap: saved };
   const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
   const visible = existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel));
   try {
-    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible.map((c) => c.id), existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: state.recapExcluded, shared, lastYear: r.lastYear });
+    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible.map((c) => c.id), existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: state.recapExcluded, shared, lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" ? savedTotals("guild", guild.id, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);
@@ -61,8 +66,11 @@ async function userRecap(userId: string, period: RecapPeriod | null, guildId: st
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing };
   const setting = userSettings.listeningOf(userId);
   if (!setting || personalState(userId).kind === "off") return { ok: true, ...base, recording: false, recap: empty(r, true), guilds: [] };
+  // 저장된 연 리캡은 모든 서버를 합친 것이라 서버를 거르지 않을 때만
+  const saved = r.period.kind === "year" && guildId === null ? savedRecap("user", userId, r.period.y) : null;
+  if (saved) return { ok: true, ...base, recording: true, recap: saved, guilds: [] };
   try {
-    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: userSettings.recapExcludedOf(userId), shared: false, lastYear: r.lastYear });
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: userSettings.recapExcludedOf(userId), shared: false, lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap, guilds: reply.guilds };
   } catch (error) {
     return refusal(error);

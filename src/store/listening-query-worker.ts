@@ -253,9 +253,9 @@ function runRecap(job: RecapJob): RecapReply {
       const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
       const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
       const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
-      // 새로 들은 곡과 작년 비교는 작년 1월 1일부터 기록이 온전할 때만
+      // 새로 들은 곡과 작년 비교는 작년 1월 1일부터 기록이 온전할 때만. 작년 원본이 지워졌으면 작년 비교는 저장된 연 리캡의 합계로
       const complete = q.lastYear !== null && completeSince(conn, q, q.lastYear[0]);
-      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore: complete ? itemsBefore(conn, q) : null, lastYear: complete && q.lastYear ? lastYearOf(conn, q, q.lastYear, groups) : null };
+      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore: complete ? itemsBefore(conn, q) : null, lastYear: complete && q.lastYear ? lastYearOf(conn, q, q.lastYear, groups) : (q.lastYearSaved ?? null) };
     })();
     const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock: clockOf(q.timeZone), personal: q.kind === "user", period: q.period, excluded: new Set(q.excluded), heardBefore: read.heardBefore, lastYear: read.lastYear });
     return { recap, guilds: read.guilds };

@@ -6,6 +6,8 @@ import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
 import * as listeningGuilds from "../store/listening-guilds.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
+import { purgeSavedRecaps } from "../store/listening-recaps.ts";
+import { expireOld } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
 import type { PersonalState } from "../rules/listening.ts";
@@ -109,7 +111,7 @@ function purge(): Promise<void> {
     try {
       while (again) {
         again = false;
-        // 개인 기록을 먼저, 그다음 서버 기록과 쓰이지 않는 항목을 지운다. 설정은 users.db를 한 바퀴에 한 번 읽는다
+        // 개인 기록을 먼저, 그다음 서버 기록과 쓰이지 않는 항목, 남기면 안 되는 저장된 리캡을 지운다. 설정은 정리 한 번에 users.db를 한 번만 읽는다
         const people = userSettings.listeningUsers();
         const pass = { after: "" };
         for (let step = listeningPersonal.purgePersonalStep(people, pass); ; step = listeningPersonal.purgePersonalStep(people, pass)) {
@@ -121,6 +123,7 @@ function purge(): Promise<void> {
           total += step.removed;
           await new Promise((done) => setImmediate(done));
         }
+        total += purgeSavedRecaps(people);
       }
     } catch (error) {
       log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
@@ -186,6 +189,8 @@ function upkeep(isMember: (guildId: string) => boolean, at = Date.now()) {
     log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
   }
   void purge();
+  // 보관 기간이 지난 원본(지우기 전에 그 해의 연 리캡을 저장한다)
+  void expireOld(at);
 }
 
 let upkeepTimer: NodeJS.Timeout | null = null;

@@ -111,6 +111,11 @@ function setLeftAt(guildId: string, at: number | null) {
   save({ ...now, leftAt: at }, at ?? Date.now());
 }
 
+/** 보관 기간을 정한 서버(기록이 켜진 것만) */
+function retentionGuilds(): GuildState[] {
+  return [...states().values()].filter((s) => s.enabled && s.retentionMonths !== null);
+}
+
 /** 나간 지 오래된 서버(나간 시각이 before보다 앞) */
 function leftBefore(before: number): GuildState[] {
   return [...states().values()].filter((s) => s.leftAt !== null && s.leftAt < before);
@@ -226,5 +231,5 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
   return { removed: 0, done: false };
 }
 
-export { guildState, mayKeep, setEnabled, setTimeZone, setRetention, setRecapExcluded, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export { guildState, mayKeep, setEnabled, setTimeZone, setRetention, retentionGuilds, setRecapExcluded, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
 export type { GuildState };

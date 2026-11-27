@@ -254,6 +254,23 @@ function createTables(db: Db) {
   createPersonalTables(db);
   createTrackInfoTable(db);
   createSegmentTables(db);
+  createRecapTable(db);
+}
+
+function createRecapTable(db: Db) {
+  db.exec(`
+    -- 저장된 연 리캡: 보관 기간 때문에 그 해의 원본을 처음 지우기 전에 계산해 둔 것. scope: guild(서버 리캡, 기록 당시 공개 채널만), user(내 리캡).
+    -- recap: JSON(rules/listening-recap의 Recap), version: 그 형식의 버전, created_at: 만든 시각(이보다 뒤에 기록을 삭제했으면 정리 작업이 지운다)
+    CREATE TABLE IF NOT EXISTS saved_recaps (
+      scope       TEXT    NOT NULL,
+      owner       TEXT    NOT NULL,
+      year        INTEGER NOT NULL,
+      recap       TEXT    NOT NULL,
+      version     INTEGER NOT NULL,
+      created_at  INTEGER NOT NULL,
+      PRIMARY KEY (scope, owner, year)
+    );
+  `);
 }
 
 function createSegmentTables(db: Db) {
