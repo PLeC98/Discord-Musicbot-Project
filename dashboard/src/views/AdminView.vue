@@ -192,7 +192,6 @@ import LiveLogs from "../components/LiveLogs.vue";
 import ConfigPresence from "../components/ConfigPresence.vue";
 import ConfigAI from "../components/ConfigAI.vue";
 import ConfigCookies from "../components/ConfigCookies.vue";
-import ConfigServiceKeys from "../components/ConfigServiceKeys.vue";
 import ConfigTunables from "../components/ConfigTunables.vue";
 import SaveDock from "../components/SaveDock.vue";
 import { revertAll, saveAll, saveTargets, tabAfterFailure } from "../composables/save-targets.ts";
@@ -585,6 +584,8 @@ const ytdlpEl = ref<InstanceType<typeof YtdlpPanel> | null>(null);
 const ConfigToolVersions = defineAsyncComponent(() => import("../components/ConfigToolVersions.vue"));
 const versionsEl = ref<InstanceType<typeof ToolVersionsPanel> | null>(null);
 const ConfigBgutil = defineAsyncComponent(() => import("../components/ConfigBgutil.vue"));
+// API 키 탭의 서비스 키 카드도 그 탭을 열 때만 쓴다
+const ConfigServiceKeys = defineAsyncComponent(() => import("../components/ConfigServiceKeys.vue"));
 const bgutilEl = ref<InstanceType<typeof BgutilPanel> | null>(null);
 let timer: ReturnType<typeof setInterval> | null = null;
 let visHandler: (() => void) | null = null;
