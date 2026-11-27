@@ -40,7 +40,7 @@ const GONE_CODES = new Set<unknown>([RESTJSONErrorCodes.UnknownMessage, RESTJSON
 
 /**
  * 응답, 메시지를 지우거나 고친 실패를 받는 catch 핸들러. 누가 이미 지웠으면 넘기고, 그 밖은 부른 쪽 로거에 warn으로 남긴다.
- * 상호작용 오류도 남긴다: 10062는 3초 안에 응답하지 못함, 답하지 않은 응답, 같은 토큰의 다른 봇, 40060은 두 번 응답함, 50027은 응답 수명이 토큰(15분)을 넘김
+ * 상호작용 오류도 남긴다: 10062는 3초 안에 첫 응답을 못 했거나 같은 토큰으로 도는 다른 프로세스가 먼저 응답함, 40060은 두 번 응답함, 50027은 토큰 수명(15분)이 지난 뒤 응답함
  */
 function unlessGone(log: { warn(line: LogText): unknown }, what: LogText) {
   return (error: unknown) => {
