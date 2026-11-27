@@ -219,6 +219,13 @@ const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => 
     .slice(0, limit);
 
 // 출처: Spotify 링크로 넣어 다른 곳에서 재생한 것과 라디오는 따로 센다
+/** 종류 분포의 키: 곡 정보의 종류(song, cover, derivative, soundtrack, mix, broadcast, not-music, unknown). 라이브와 라디오는 broadcast, 판정 전은 unknown */
+function contentKindOf(play: StatPlay, item: StatItem | undefined): string {
+  if (item?.info?.kind === "mix") return "mix";
+  if (isBroadcast(play, item)) return "broadcast";
+  return item?.info?.kind ?? "unknown";
+}
+
 function sourceOf(play: StatPlay, item: StatItem | undefined): string {
   if (play.kind === "radio") return "radio";
   if (play.requestKey && /^(?:https?:\/\/open\.spotify\.com\/|spotify:)/.test(play.requestKey)) return "spotify";
@@ -380,10 +387,10 @@ function facetsOf(play: StatPlay, item: StatItem | undefined): Facets {
 }
 
 /** 재생 하나와 그 항목, 그 재생이 들어간 목록의 줄, 출처, 장르와 연대(시간 행마다 다시 찾지 않게 묶어 둔다) */
-type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source: string; facets: Facets };
+type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source: string; kind: string; facets: Facets };
 
 // 재생 하나의 횟수. 기간 안에 시작한 재생만 센다
-function countPlay(acc: Acc, { play, rows, source, facets }: Seen, personal: boolean) {
+function countPlay(acc: Acc, { play, rows, source, kind, facets }: Seen, personal: boolean) {
   const done = completed(play);
   const through = heardThrough(play, done);
   const valid = counted(play, personal, through);
@@ -395,13 +402,13 @@ function countPlay(acc: Acc, { play, rows, source, facets }: Seen, personal: boo
   }
   acc.plays++;
   shareOf(acc.sources, source).plays++;
-  shareOf(acc.kinds, play.kind).plays++;
+  shareOf(acc.kinds, kind).plays++;
   if (facets.genre) shareOf(acc.genres, facets.genre).plays++;
   if (facets.decade) shareOf(acc.decades, facets.decade).plays++;
 }
 
 // 재생 시간 한 행의 시간
-function countHour(acc: Acc, h: StatHour, { play, item, rows, source, facets }: Seen, clock: Clock) {
+function countHour(acc: Acc, h: StatHour, { play, item, rows, source, kind, facets }: Seen, clock: Clock) {
   const local = clock.local(h.hour);
   acc.heardMs += h.heardMs;
   if (facets.eligible) acc.facetMs.eligible += h.heardMs;
@@ -419,7 +426,7 @@ function countHour(acc: Acc, h: StatHour, { play, item, rows, source, facets }: 
   acc.days.add(local.day);
   if (play.addedVia === "autoplay") acc.autoplayMs += h.heardMs;
   shareOf(acc.sources, source).heardMs += h.heardMs;
-  shareOf(acc.kinds, play.kind).heardMs += h.heardMs;
+  shareOf(acc.kinds, kind).heardMs += h.heardMs;
   for (const t of rows) {
     t.entry.heardMs += h.heardMs;
     t.days.add(local.day);
@@ -483,7 +490,7 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
   const seen = new Map<string, Seen>();
   for (const play of plays) {
     const item = items.get(play.itemKey);
-    const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item), facets: facetsOf(play, item) };
+    const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item), kind: contentKindOf(play, item), facets: facetsOf(play, item) };
     if (keys) for (const t of one.rows) (t.items ??= new Set()).add(play.itemKey);
     seen.set(play.id, one);
     if (within(play.startedAt, { from, to })) countPlay(acc, one, personal);

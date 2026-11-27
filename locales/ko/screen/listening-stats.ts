@@ -78,13 +78,13 @@ const clock = {
   more: "많이",
 };
 
-/** 출처와 종류. sources: 출처 키(rules/listening-stats의 sourceOf), kinds: 재생 종류 */
+/** 출처와 종류. sources: 출처 키(rules/listening-stats의 sourceOf), kinds: 곡 정보의 종류(rules/listening-stats의 contentKindOf) */
 const shares = {
   title: "출처와 종류",
   sourcesTitle: "출처",
   kindsTitle: "종류",
   sources: { radio: "인터넷 라디오", unknown: "알 수 없음" } as Record<string, string>,
-  kinds: { track: "곡", live: "라이브", radio: "라디오", file: "파일" } as Record<string, string>,
+  kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", mix: "믹스", broadcast: "방송", "not-music": "영상", unknown: "알 수 없음" } as Record<string, string>,
   autoplay: "자동재생으로 들은 시간",
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };

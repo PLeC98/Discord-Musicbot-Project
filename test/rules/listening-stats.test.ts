@@ -300,3 +300,14 @@ test("곡 줄의 그림은 재생 중 패널에 보인 그림(요청 메타데�
   const loose = run([play("u", { itemKey: "yt:u", request: { art: "https://i.scdn.co/u", spotify } })], [hour("u")], [item("yt:u")]);
   assert.deepEqual([loose.songs[0]?.title, loose.songs[0]?.uploader, loose.songs[0]?.thumbnail], ["Spotify 곡", "가수", "https://i.scdn.co/u"]);
 });
+
+test("종류 분포는 곡 정보의 종류: 판정 전은 모름, 라이브와 라디오는 방송, 믹스는 믹스", () => {
+  const items = [item("yt:s", { info: song(["가수"], "곡") }), item("yt:v", { info: { kind: "not-music", artists: [], title: null, songKey: null, confirmed: false } }), item("yt:m", { info: { kind: "mix", artists: [], title: null, songKey: null, confirmed: false } }), item("yt:u")];
+  const plays = [play("s", { itemKey: "yt:s" }), play("v", { itemKey: "yt:v" }), play("m", { itemKey: "yt:m" }), play("u", { itemKey: "yt:u" }), play("l", { itemKey: "yt:u", kind: "live" })];
+  const s = run(
+    plays,
+    plays.map((p) => hour(p.id)),
+    items,
+  );
+  assert.deepEqual(s.kinds.map((k) => k.key).sort(), ["broadcast", "mix", "not-music", "song", "unknown"]);
+});
