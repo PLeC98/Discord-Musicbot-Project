@@ -58,11 +58,13 @@ const COUNTED_MS = 30_000;
 const RETENTIONS = [13, 25] as const;
 type Retention = (typeof RETENTIONS)[number];
 const isRetention = (v: unknown): v is Retention => RETENTIONS.some((r) => r === v);
+/** next가 now보다 짧은 보관 기간인가(null은 무기한). 줄이면 다음 정리 때 기록이 지워져 입구마다 확인을 받는다 */
+const shortens = (next: number | null, now: number | null) => (next ?? Infinity) < (now ?? Infinity);
 
 /** 재생 하나에 남기는 라디오 곡 구간의 상한. 한 곡 3분 기준 하루 종일 튼 방송(480곡) 분량 */
 const SEGMENTS_MAX = 500;
 
-export { endKindOf, hourOf, isRetention, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS };
+export { endKindOf, hourOf, isRetention, shortens, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS };
 /** 요청 메타데이터: 곡을 추가할 때 요청한 쪽(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다 */
 type RequestMeta = { spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 

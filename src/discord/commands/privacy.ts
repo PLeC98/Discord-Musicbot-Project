@@ -8,12 +8,13 @@ import { privateText } from "../../ui/language.ts";
 import { privacyPanel } from "../../ui/privacy-panel.ts";
 import { personalState } from "../../usecases/listening-settings.ts";
 import * as userSettings from "../../store/user-settings.ts";
+import type { Retention } from "../../rules/listening.ts";
 
 /** 패널을 연 상호작용(명령, 패널의 버튼) */
 type Opener = ChatInputCommandInteraction | ButtonInteraction | StringSelectMenuInteraction;
 
-/** confirming이면 삭제 확인 화면을 그린다 */
-const panelView = (interaction: Opener, confirming = false) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirming, retention: userSettings.retentionOf(interaction.user.id) });
+/** confirming이면 삭제 확인 화면을, shrinkTo가 있으면 보관 기간 줄이기 확인을 그린다 */
+const panelView = (interaction: Opener, confirming = false, shrinkTo: Retention | null = null) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirming, retention: userSettings.retentionOf(interaction.user.id), shrinkTo });
 
 const exported: AnywhereCommand = {
   help: { section: "channel", tier: "everyone" },

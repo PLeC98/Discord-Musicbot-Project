@@ -25,7 +25,8 @@
       </div>
     </div>
     <TimeZoneSelect v-if="zones" class="mt-3" :model-value="zones.timeZone" :default-zone="zones.defaultTimeZone" :disabled="busy" @update:model-value="saveZone" />
-    <RetentionSelect v-if="zones" class="mt-3" :model-value="retention" :disabled="busy" @update:model-value="saveRetention" />
+    <RetentionSelect v-if="zones" class="mt-3" :model-value="retention" :disabled="busy" @update:model-value="pickRetention" />
+    <ConfirmDialog :model-value="shrinkTo !== null" icon="delete" :title="R.confirmTitle" :body="R.confirmBody(shrinkTo ?? 0)" :confirm-label="R.confirmOk" :busy="busy" @update:model-value="(open) => !open && (shrinkTo = null)" @confirm="saveRetention(shrinkTo)" />
     <ConfirmDialog v-model="asking" icon="delete" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.confirmDelete" :busy="busy" @confirm="remove" />
   </div>
 </template>
@@ -42,9 +43,10 @@ import RetentionSelect from "./RetentionSelect.vue";
 import { notifyProblem } from "../composables/toasts.ts";
 import { problemText } from "../utils/problem.ts";
 import type { MyListening, MyListeningBody, RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
-import type { PersonalState } from "../../../src/rules/listening.ts";
+import { shortens, type PersonalState } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.listening;
+const R = text.settings.retention;
 
 // navigate: 내 통계로 옮겨 간다(부르는 쪽이 설정 창을 닫는다)
 const emit = defineEmits<{ navigate: [] }>();
@@ -104,6 +106,13 @@ async function saveZone(timeZone: string | null) {
   }
 }
 
+// 줄이면 확인을 먼저 받는다
+const shrinkTo = ref<number | null>(null);
+function pickRetention(months: number | null) {
+  if (months !== null && shortens(months, retention.value)) shrinkTo.value = months;
+  else void saveRetention(months);
+}
+
 async function saveRetention(months: number | null) {
   if (busy.value) return;
   busy.value = true;
@@ -113,6 +122,7 @@ async function saveRetention(months: number | null) {
     notifyProblem(error, text.settings.retention.failed);
   } finally {
     busy.value = false;
+    shrinkTo.value = null;
   }
 }
 

@@ -8,6 +8,8 @@ import { post } from "../../ui/frame.ts";
 import { privateText } from "../../ui/language.ts";
 import { setPersonalListening, type PersonalAction } from "../../usecases/listening-settings.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
+import * as userSettings from "../../store/user-settings.ts";
+import { isRetention, shortens } from "../../rules/listening.ts";
 import { panelView } from "../commands/privacy.ts";
 import { route, type Route } from "./route.ts";
 
@@ -15,7 +17,8 @@ import { route, type Route } from "./route.ts";
 const SAVES: Record<string, PersonalAction> = { on: "on", pause: "pause", "delete-ok": "delete" };
 
 async function press(interaction: ButtonInteraction) {
-  const { action } = partsOf(interaction.customId);
+  const { action, rest } = partsOf(interaction.customId);
+  if (action === "retention-ok") return saveRetention(interaction, Number(rest[0]));
   const save = SAVES[action];
   if (save) {
     const result = setPersonalListening(interaction.user.id, save);
@@ -24,10 +27,16 @@ async function press(interaction: ButtonInteraction) {
   await updateSelf(interaction, post(panelView(interaction, action === "delete")), LIFETIME.screen);
 }
 
-// 보관 기간 메뉴. 값은 개월 수, 무기한은 forever
+// 보관 기간 메뉴. 값은 개월 수, 무기한은 forever. 줄이면 확인(privacy:retention-ok:개월)을 먼저 받는다
 async function pick(interaction: StringSelectMenuInteraction) {
   const value = interaction.values[0];
-  const result = setMyRetention(interaction.user.id, value === "forever" ? null : Number(value));
+  const months = value === "forever" ? null : Number(value);
+  if (months !== null && isRetention(months) && shortens(months, userSettings.retentionOf(interaction.user.id))) return updateSelf(interaction, post(panelView(interaction, false, months)), LIFETIME.screen);
+  return saveRetention(interaction, months);
+}
+
+async function saveRetention(interaction: StringSelectMenuInteraction | ButtonInteraction, months: number | null) {
+  const result = setMyRetention(interaction.user.id, months);
   if (!result.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(result.code));
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }

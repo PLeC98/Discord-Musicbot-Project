@@ -9,6 +9,7 @@ import { openTempStore, whenSettingsBroken } from "../helpers/temp-store.ts";
 import { interactionKind, type InteractionKind } from "../helpers/interaction-kind.ts";
 import { screenOf, textOf, selectOf } from "../helpers/cv2.ts";
 import { listeningOn } from "../../src/usecases/listening-settings.ts";
+import { guildRetention } from "../../src/usecases/listening-retention.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
 const temp = openTempStore("settings-panel-");
@@ -216,6 +217,23 @@ test("청취 기록: 끄기는 확인 버튼을 그리고, 확인을 눌러야 �
   assert.match(textOf(off.updatedWith ?? { components: [] }), /청취 기록\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
   await run(fakeInteraction("button", "setting:listen-toggle"));
   assert.equal(listeningOn(guild.id), true, "켜기는 확인 없이");
+});
+
+test("기록 보관 기간: 줄이면 확인 버튼을 거치고(무기한에서 정하는 것도), 늘리면 바로 저장한다. 취소하면 그대로다", async () => {
+  const listenIds = (ix: Awaited<ReturnType<typeof run>>) =>
+    buttonsOf(ix.updatedWith ?? { components: [] })
+      .map((b) => b.custom_id)
+      .filter((id) => id?.startsWith("setting:listen"));
+  const asking = await run(fakeInteraction("select", "setting:listen-retention", { values: ["13"] }));
+  assert.deepEqual(listenIds(asking), ["setting:listen-retention-ok:13", "setting:listen-cancel"]);
+  assert.match(textOf(asking.updatedWith ?? { components: [] }), /13개월로 줄이면/);
+  assert.equal(guildRetention(guild.id), null, "확인 전에는 그대로");
+  await run(fakeInteraction("button", "setting:listen-cancel"));
+  assert.equal(guildRetention(guild.id), null);
+  await run(fakeInteraction("button", "setting:listen-retention-ok:13"));
+  assert.equal(guildRetention(guild.id), 13);
+  await run(fakeInteraction("select", "setting:listen-retention", { values: ["forever"] }));
+  assert.equal(guildRetention(guild.id), null, "늘리기는 바로 저장한다");
 });
 
 test("닫기: 본인에게만 보인 화면을 바로 지운다", async () => {

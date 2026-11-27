@@ -63,7 +63,8 @@
             <BaseSwitch :model-value="listeningShown" :disabled="listeningBusy" @update:model-value="toggleListening" />
           </label>
           <TimeZoneSelect class="mt-2" :model-value="s.listening.timeZone" :default-zone="s.listening.defaultTimeZone" :disabled="listeningBusy" @update:model-value="setListeningZone" />
-          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :disabled="listeningBusy" @update:model-value="setListeningRetention" />
+          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :disabled="listeningBusy" @update:model-value="pickListeningRetention" />
+          <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
         <!-- 봇 전용 채널 -->
@@ -182,6 +183,7 @@ import SearchInput from "../components/SearchInput.vue";
 import BaseSwitch from "../components/BaseSwitch.vue";
 import TimeZoneSelect from "../components/TimeZoneSelect.vue";
 import RetentionSelect from "../components/RetentionSelect.vue";
+import { shortens } from "../../../src/rules/listening.ts";
 import SponsorCategories from "../components/SponsorCategories.vue";
 import { onGuildNudge, useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
@@ -371,7 +373,15 @@ function setListeningZone(timeZone: string | null) {
   });
 }
 
+// 줄이면 확인을 먼저 받는다
+const retentionShrinkTo = ref<number | null>(null);
+function pickListeningRetention(months: number | null) {
+  if (months !== null && shortens(months, s.value.listening?.retention ?? null)) retentionShrinkTo.value = months;
+  else setListeningRetention(months);
+}
+
 function setListeningRetention(months: number | null) {
+  retentionShrinkTo.value = null;
   if (listeningBusy.value) return;
   listeningBusy.value = true;
   void saver.run(async () => {

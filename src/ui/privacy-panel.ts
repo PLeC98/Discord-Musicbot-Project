@@ -7,8 +7,8 @@ import { PRIVACY, customId } from "./custom-ids.ts";
 import type { BotText } from "./text/index.ts";
 import { RETENTIONS, type PersonalState, type Retention } from "../rules/listening.ts";
 
-/** 그릴 것. state: 지금 상태, confirming: 삭제 확인 중, retention: 내 기록의 보관 기간(개월, 무기한이면 null) */
-type PrivacyPanel = { state: PersonalState; confirming: boolean; retention: Retention | null };
+/** 그릴 것. state: 지금 상태, confirming: 삭제 확인 중, retention: 내 기록의 보관 기간(개월, 무기한이면 null), shrinkTo: 보관 기간 줄이기를 확인하는 중이면 고른 기간 */
+type PrivacyPanel = { state: PersonalState; confirming: boolean; retention: Retention | null; shrinkTo?: Retention | null };
 
 const button = (action: string, label: string, style: ButtonStyle) => new ButtonBuilder().setCustomId(customId(PRIVACY, action)).setLabel(label).setStyle(style);
 
@@ -25,7 +25,7 @@ const retentionMenu = (t: ReturnType<BotText["privacy"]["panel"]>, now: Retentio
     .setPlaceholder(t.retentionPlaceholder)
     .addOptions([null, ...RETENTIONS].map((months) => ({ label: t.retention(months), value: months === null ? "forever" : String(months), default: months === now })));
 
-function privacyPanel(T: BotText, { state, confirming, retention }: PrivacyPanel) {
+function privacyPanel(T: BotText, { state, confirming, retention, shrinkTo = null }: PrivacyPanel) {
   const t = T.privacy.panel();
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
   if (confirming) {
@@ -34,7 +34,11 @@ function privacyPanel(T: BotText, { state, confirming, retention }: PrivacyPanel
     return container;
   }
   container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(buttonsOf(t, state)));
-  if (state.kind !== "off") {
+  if (shrinkTo !== null) {
+    // 보관 기간 줄이기를 확인하는 중에는 메뉴 대신 확인, 취소 버튼
+    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(t.retentionConfirm(shrinkTo)));
+    container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button(`retention-ok:${shrinkTo}`, t.retentionConfirmOk, ButtonStyle.Danger), button("cancel", t.cancel, ButtonStyle.Secondary)));
+  } else if (state.kind !== "off") {
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.retentionNote}`));
     container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(retentionMenu(t, retention)));
   }

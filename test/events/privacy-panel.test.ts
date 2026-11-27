@@ -55,11 +55,12 @@ function slash({ inGuild = true } = {}) {
   return ix;
 }
 
-// 패널의 버튼. inGuild가 거짓이면 DM의 버튼(dmButton)
-function press(customId: string, { inGuild = false } = {}) {
+// 패널의 버튼. inGuild가 거짓이면 DM의 버튼(dmButton). values가 있으면 메뉴
+function press(customId: string, { inGuild = false, values }: { inGuild?: boolean; values?: string[] } = {}) {
   const ix = fakeWith<ButtonInteraction>()({
-    ...interactionKind("button"),
+    ...interactionKind(values ? "select" : "button"),
     customId,
+    values,
     user: { id: "u1" },
     locale: "ko",
     guildId: inGuild ? "g1" : null,
@@ -83,7 +84,7 @@ function press(customId: string, { inGuild = false } = {}) {
   return ix;
 }
 
-const clicked = async (customId: string, opts?: { inGuild?: boolean }) => {
+const clicked = async (customId: string, opts?: { inGuild?: boolean; values?: string[] }) => {
   const ix = press(customId, opts);
   await interactionCreate.execute(fakeBot(), ix);
   assert.ok(ix.updatedWith, customId);
@@ -134,4 +135,22 @@ test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인
   assert.equal(setting?.on, false);
   assert.ok(setting?.deletedAt);
   assert.deepEqual(buttonsOf(deleted), ["privacy:on"], "남은 기록이 없으면 꺼짐");
+});
+
+test("보관 기간을 줄이면 확인 버튼을 거치고(무기한에서 정하는 것도), 늘리면 바로 저장한다. 취소하면 그대로다", async () => {
+  await clicked("privacy:on");
+  const confirm = await clicked("privacy:retention", { values: ["13"] });
+  assert.equal(userSettings.retentionOf("u1"), null, "확인 화면은 저장하지 않는다");
+  assert.deepEqual(buttonsOf(confirm), ["privacy:pause", "privacy:delete", "privacy:retention-ok:13", "privacy:cancel"]);
+  assert.match(textOf(confirm), /13개월로 줄이면/);
+
+  await clicked("privacy:cancel");
+  assert.equal(userSettings.retentionOf("u1"), null);
+
+  await clicked("privacy:retention-ok:13");
+  assert.equal(userSettings.retentionOf("u1"), 13);
+  await clicked("privacy:retention", { values: ["25"] });
+  assert.equal(userSettings.retentionOf("u1"), 25, "늘리기는 바로 저장한다");
+  await clicked("privacy:retention", { values: ["forever"] });
+  assert.equal(userSettings.retentionOf("u1"), null, "무기한은 늘리기라 바로 저장한다");
 });

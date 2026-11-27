@@ -31,7 +31,7 @@ function channelSet(T: BotText, channel: string) {
  * /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다).
  * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null)
  */
-type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null } };
+type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null; shrinkTo: Retention | null } };
 
 /**
  * /setting 한 화면. 박스 하나를 부분마다 구분선으로 나눈다.
@@ -80,6 +80,12 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
   if (listening.confirming) {
     container.addTextDisplayComponents(text(t.listening(listening.on)), text(t.listeningConfirm));
     const yes = new ButtonBuilder().setCustomId("setting:listen-off").setLabel(t.listeningOff).setStyle(ButtonStyle.Danger);
+    const no = new ButtonBuilder().setCustomId("setting:listen-cancel").setLabel(t.listeningCancel).setStyle(ButtonStyle.Secondary);
+    container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(yes, no));
+  } else if (listening.shrinkTo !== null) {
+    // 보관 기간 줄이기 확인. 고른 기간은 확인 버튼의 custom_id에 싣는다
+    container.addTextDisplayComponents(text(t.listening(listening.on)), text(t.retentionConfirm(listening.shrinkTo)));
+    const yes = new ButtonBuilder().setCustomId(`setting:listen-retention-ok:${listening.shrinkTo}`).setLabel(t.retentionConfirmOk).setStyle(ButtonStyle.Danger);
     const no = new ButtonBuilder().setCustomId("setting:listen-cancel").setLabel(t.listeningCancel).setStyle(ButtonStyle.Secondary);
     container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(yes, no));
   } else {

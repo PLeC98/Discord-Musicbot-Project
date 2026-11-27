@@ -17,7 +17,9 @@ const panel = () => ({
   retentionPlaceholder: "기록 보관 기간",
   /** 보관 기간 메뉴의 항목(개월, null이면 무기한) */
   retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
-  retentionNote: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 그해의 연 리캡을 저장해 둬요.",
+  retentionConfirm: (months: number) => `보관 기간을 ${months}개월로 줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연 리캡을 저장해 둬요. 지운 기록은 되돌릴 수 없어요.`,
+  retentionConfirmOk: "줄이기",
+  retentionNote: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연 리캡을 저장해 둬요.",
 });
 
 export { panel };

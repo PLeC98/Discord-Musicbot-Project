@@ -17,6 +17,7 @@ import type { BotText } from "../../ui/text/index.ts";
 import { L } from "../../infra/log/text.ts";
 import * as listeningSettings from "../../usecases/listening-settings.ts";
 import { guildRetention, setGuildRetention } from "../../usecases/listening-retention.ts";
+import { isRetention, shortens, type Retention } from "../../rules/listening.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 
 // /setting 한 화면(DJ 역할, SponsorBlock, 연령 제한 콘텐츠, 서버 청취 기록) 처리. 선택하거나 누르면 바로 저장하고 화면을 지금 값으로 다시 그린다.
@@ -34,17 +35,20 @@ async function saved(guild: Guild, field: guildSettings.GuildField, work: () => 
   }
 }
 
+/** confirmingListening: 기록 끄기 확인 중, shrinkTo: 보관 기간 줄이기를 확인하는 중이면 고른 기간 */
+type PanelOpts = { confirmingListening?: boolean; shrinkTo?: Retention | null };
+
 /** 지금 값으로 그릴 것. 서버에 없는 역할, 봇 역할은 뺀다 */
-async function panelView(guild: Guild, { confirmingListening = false }: { confirmingListening?: boolean } = {}): Promise<screens.PanelView> {
+async function panelView(guild: Guild, { confirmingListening = false, shrinkTo = null }: PanelOpts = {}): Promise<screens.PanelView> {
   const djRoleIds = (await guildSettings.getDjRoles(guild.id)).filter((id) => isDjRoleCandidate(guild, id));
   const sb = guildSettings.resolveSponsorBlock(guild.id);
   const sponsor = config.sponsorblock.enabled ? { enabled: sb.enabled, chosen: sb.categories } : null;
-  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id) };
+  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id), shrinkTo };
   return { djRoleIds, sponsor, agePlace: ageContentOn() ? guildSettings.resolveAgePlace(guild.id) : null, listening };
 }
 
 // /setting은 본인에게만 보이는 화면이다
-const panel = async (T: BotText, guild: Guild, opts: { confirmingListening?: boolean } = {}) => screens.settingsPanel(T, await panelView(guild, opts));
+const panel = async (T: BotText, guild: Guild, opts: PanelOpts = {}) => screens.settingsPanel(T, await panelView(guild, opts));
 
 // 역할 메뉴(setting:dj). 비우면 DJ 역할을 푼다(모두가 조작). 선택하는 사이 삭제된 역할, 봇 역할(디스코드 메뉴는 필터링하지 못한다)은 뺀다
 async function saveDjRoles(interaction: RoleSelectMenuInteraction<"cached">) {
@@ -65,6 +69,8 @@ async function saveSponsorCategories(interaction: StringSelectMenuInteraction<"c
   return updateSelf(interaction, post(await panel(privateText(interaction), guild)), LIFETIME.screen);
 }
 
+/** 보관 기간을 줄이는 확인 버튼. 뒤에 개월 수가 붙는다 */
+const RETENTION_OK = "setting:listen-retention-ok:";
 const AGE_BUTTONS: Record<string, AgePlace> = { "setting:age-channel": "channel", "setting:age-all": "all" };
 
 // 버튼: SponsorBlock 켜기, 끄기(setting:sb-toggle), 연령 제한 콘텐츠를 틀 곳(setting:age-*), 닫기(setting:close)
@@ -90,6 +96,7 @@ async function pressListening(interaction: ButtonInteraction<"cached">, bot: Bot
   const T = privateText(interaction);
   const id = interaction.customId;
   const on = listeningSettings.listeningOn(guild.id);
+  if (id.startsWith(RETENTION_OK)) return saveRetention(interaction, Number(id.slice(RETENTION_OK.length)));
   if (id === "setting:listen-toggle" && on) return updateSelf(interaction, post(await panel(T, guild, { confirmingListening: true })), LIFETIME.screen);
   if ((id === "setting:listen-toggle" && !on) || id === "setting:listen-off") {
     const r = listeningSettings.setListening({ guild, member: interaction.member, players: bot.players }, id === "setting:listen-toggle");
@@ -98,10 +105,16 @@ async function pressListening(interaction: ButtonInteraction<"cached">, bot: Bot
   return updateSelf(interaction, post(await panel(T, guild)), LIFETIME.screen);
 }
 
-// 서버 기록 보관 기간 메뉴(setting:listen-retention). 값은 개월 수, 무기한은 forever
+// 서버 기록 보관 기간 메뉴(setting:listen-retention). 값은 개월 수, 무기한은 forever. 줄이면 확인(setting:listen-retention-ok:개월)을 먼저 받는다
 async function pickRetention(interaction: StringSelectMenuInteraction<"cached">) {
   const value = interaction.values[0];
-  const r = setGuildRetention({ guild: interaction.guild, member: interaction.member }, value === "forever" ? null : Number(value));
+  const months = value === "forever" ? null : Number(value);
+  if (months !== null && isRetention(months) && shortens(months, guildRetention(interaction.guild.id))) return updateSelf(interaction, post(await panel(privateText(interaction), interaction.guild, { shrinkTo: months })), LIFETIME.screen);
+  return saveRetention(interaction, months);
+}
+
+async function saveRetention(interaction: StringSelectMenuInteraction<"cached"> | ButtonInteraction<"cached">, months: number | null) {
+  const r = setGuildRetention({ guild: interaction.guild, member: interaction.member }, months);
   if (!r.ok) return noticeInstead(interaction, privateText(interaction).errors.notice(r.code));
   return updateSelf(interaction, post(await panel(privateText(interaction), interaction.guild)), LIFETIME.screen);
 }
