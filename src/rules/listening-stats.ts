@@ -88,8 +88,11 @@ type StatEntry = {
 /** 분포의 한 항목 */
 type Share = { key: string; heardMs: number; plays: number };
 
-/** 값이 있을 때만 보이는 분포. coverage: 값이 생길 수 있는 재생(가수가 확인된 곡과 사운드트랙)의 들은 시간 중 값이 있는 비율(0 ~ 1) */
-type CoveredShares = { shares: Share[]; coverage: number };
+/**
+ * 값이 있을 때만 보이는 분포. coverage: 값이 생길 수 있는 재생(가수가 확인된 곡과 사운드트랙)의 들은 시간 중 값이 있는 비율(0 ~ 1),
+ * unknownMs: 그 재생 중 값이 없는 곡의 들은 시간(화면의 알 수 없음 줄)
+ */
+type CoveredShares = { shares: Share[]; coverage: number; unknownMs: number };
 
 /**
  * 통계 하나. avgListeners: 평균 동시 청취자(서버만), days: 들은 날 수, longestStreak: 가장 길게 연속으로 들은 날 수.
@@ -463,7 +466,7 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
   };
 }
 
-const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs } : null);
+const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs, unknownMs: eligibleMs - valueMs } : null);
 
 function worksOf(acc: Acc): StatEntry[] | null {
   const works = visible(acc.lists.works);

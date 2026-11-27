@@ -89,14 +89,13 @@ const shares = {
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
 
-/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 연대의 첫해를 받는다, genresCoverage, decadesCoverage: 확인된 곡을 들은 시간 중 값이 있는 비율을 받는다 */
+/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 연대의 첫해를 받는다, unknown: 확인된 곡 중 값이 없는 곡의 줄 이름 */
 const facets = {
   genresTitle: "장르",
   decadesTitle: "연대",
   genres: { kpop: "K-POP", jpop: "J-POP", pop: "POP", ballad: "발라드", dance: "댄스", electronic: "일렉트로니카", hiphop: "랩/힙합", rnb: "R&B/Soul", rock: "록/메탈", indie: "인디음악", folk: "포크/블루스", ost: "OST", anime: "애니메이션", classical: "클래식", jazz: "재즈", latin: "라틴", world: "월드뮤직", trot: "트로트", other: "기타" } satisfies Record<GenreGroup, string> as Record<string, string>,
   decade: (year: string) => `${year}년대`,
-  genresCoverage: (percent: string) => `확인된 곡을 들은 시간 중 장르 정보가 있는 ${percent}만으로 계산했어요.`,
-  decadesCoverage: (percent: string) => `확인된 곡을 들은 시간 중 발매 연도 정보가 있는 ${percent}만으로 계산했어요.`,
+  unknown: "알 수 없음",
 };
 
 /** 재미 목록과 내가 넣은 곡 */

@@ -78,7 +78,8 @@
         <!-- 순위 | 요일과 시간, 출처와 종류 -->
         <div class="grid grid-cols-1 @5xl/desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-(--gap-in) items-start">
           <StatsTopList :key="`${period}|${guildFilter}`" :stats="data.stats" />
-          <div class="flex flex-col gap-(--gap-in) min-w-0">
+          <!-- 1열 배치일 때는 두 카드를 나란히(요일과 시간 카드가 한 줄을 다 차지하지 않게) -->
+          <div class="grid grid-cols-1 @3xl/desk:grid-cols-2 @5xl/desk:grid-cols-1 gap-(--gap-in) items-start min-w-0">
             <StatsHeatmap :week-hours="data.stats.weekHours" />
             <StatsShares :sources="data.stats.sources" :kinds="data.stats.kinds" :autoplay-ms="data.stats.autoplayMs" :heard-ms="data.stats.summary.heardMs" />
           </div>
@@ -86,8 +87,8 @@
 
         <!-- 장르, 연대 -->
         <div v-if="data.stats.genres || data.stats.decades" class="grid grid-cols-1 gap-(--gap-in) items-start" :class="data.stats.genres && data.stats.decades && '@3xl/desk:grid-cols-2'">
-          <StatsFacet v-if="data.stats.genres" icon="library_music" :title="T.facets.genresTitle" :facet="data.stats.genres" :label="genreLabel" :note="T.facets.genresCoverage" />
-          <StatsFacet v-if="data.stats.decades" icon="history" :title="T.facets.decadesTitle" :facet="data.stats.decades" :label="T.facets.decade" :note="T.facets.decadesCoverage" />
+          <StatsFacet v-if="data.stats.genres" icon="library_music" :title="T.facets.genresTitle" :facet="data.stats.genres" :label="genreLabel" />
+          <StatsFacet v-if="data.stats.decades" icon="history" :title="T.facets.decadesTitle" :facet="data.stats.decades" :label="T.facets.decade" />
         </div>
 
         <!-- 끝까지 들은 곡, 내가 넣은 곡 -->
