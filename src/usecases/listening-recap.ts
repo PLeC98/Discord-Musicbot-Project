@@ -1,0 +1,68 @@
+// 서버 리캡과 내 리캡을 조회한다. 기간의 경계는 서버 리캡은 서버의 시간대, 내 리캡은 본인의 시간대로 정한다.
+// 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(shared면 기록 당시 모두에게 공개된 채널의 재생만) 센다(usecases/listening-stats와 같은 기준)
+
+import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
+import { guildState } from "../store/listening-guilds.ts";
+import * as userSettings from "../store/user-settings.ts";
+import { queryRecap } from "../store/listening-query.ts";
+import { recapOf, type Recap } from "../rules/listening-recap.ts";
+import { clockOf, recapAt, recapBefore, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
+import { codeOf } from "../rules/error-kind.ts";
+import type { Code } from "../rules/problems.ts";
+import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
+import { personalState } from "./listening-settings.ts";
+
+/**
+ * 조회 결과. from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 기록이 켜져 있다.
+ * guilds: 내 리캡에서 들은 기록이 있는 서버(서버 리캡은 빈 목록)
+ */
+type RecapResult = { ok: true; period: RecapPeriod; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; guilds: string[] } | { ok: false; code: Extract<Code, "stats-busy" | "stats-failed"> };
+
+type Viewer = Pick<GuildMember, "permissionsIn">;
+
+// 기간을 정하지 않았으면 가장 최근에 끝난 월. 연 리캡은 작년의 범위도 구한다
+function rangeOf(period: RecapPeriod | null, timeZone: string, now: number) {
+  const clock = clockOf(timeZone);
+  const p = period ?? recapBefore(recapAt("month", now, clock));
+  const [from, to] = recapRange(p, clock);
+  return { period: p, from, to, ongoing: to > now, lastYear: p.kind === "year" ? recapRange({ kind: "year", y: p.y - 1 }, clock) : null };
+}
+
+const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, excluded: new Set(), heardBefore: null, lastYear: null });
+
+const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
+
+/** 서버 리캡. shared: 채널에 올리는 리캡(보는 사람의 권한이 아니라 기록 당시 공개 채널로 거른다) */
+async function guildRecap(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, period: RecapPeriod | null, { shared = false, now = Date.now() }: { shared?: boolean; now?: number } = {}): Promise<RecapResult> {
+  const timeZone = guildTimeZone(guild.id);
+  const r = rangeOf(period, timeZone, now);
+  const state = guildState(guild.id);
+  const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, guilds: [] };
+  if (!state.enabled) return { ok: true, ...base, recording: false, recap: empty(r, false) };
+  const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
+  const visible = existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel));
+  try {
+    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible.map((c) => c.id), existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: [], shared, lastYear: r.lastYear });
+    return { ok: true, ...base, recording: true, recap: reply.recap };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+/** 내 리캡. guildId가 있으면 그 서버에서 들은 것만. 기록이 꺼져 있으면 빈 리캡이고 recording이 false다 */
+async function userRecap(userId: string, period: RecapPeriod | null, guildId: string | null = null, now = Date.now()): Promise<RecapResult> {
+  const timeZone = userTimeZone(userId);
+  const r = rangeOf(period, timeZone, now);
+  const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing };
+  const setting = userSettings.listeningOf(userId);
+  if (!setting || personalState(userId).kind === "off") return { ok: true, ...base, recording: false, recap: empty(r, true), guilds: [] };
+  try {
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: [], shared: false, lastYear: r.lastYear });
+    return { ok: true, ...base, recording: true, recap: reply.recap, guilds: reply.guilds };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export { guildRecap, userRecap };
+export type { RecapResult };

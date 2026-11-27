@@ -46,6 +46,8 @@ type StatPlay = {
   request: RequestMeta | null;
   /** 라디오의 곡 구간(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간) */
   segments?: StatSegment[];
+  /** 동시 청취자의 최댓값(서버만, 리캡의 붐빈 날 카드) */
+  maxListeners?: number;
 };
 
 /** 재생 시간 한 행(그 재생의 UTC 한 시간). listenerMs: 듣던 사람들의 시간 합(서버만), togetherMs: 함께 들은 시간 */
@@ -80,6 +82,8 @@ type StatEntry = {
   days: number;
   /** 방송, 믹스 줄 안에서 들은 곡(많이 들은 순, INNER_MAX까지) */
   songs?: StatEntry[];
+  /** 그 줄에 속한 재생 항목 키(집계에 keys를 주었을 때만). 리캡에서 뺄 항목으로 저장한다 */
+  itemKeys?: string[];
 };
 
 /** 분포의 한 항목 */
@@ -113,8 +117,8 @@ type Stats = {
   works: StatEntry[] | null;
 };
 
-/** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), personal: 내 통계 */
-type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; segments?: Map<string, StatInfo>; from: number | null; clock: Clock; personal: boolean };
+/** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), to: 기간의 끝(제외, 지금까지면 없다), personal: 내 통계 */
+type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; segments?: Map<string, StatInfo>; from: number | null; to?: number | null; clock: Clock; personal: boolean; keys?: boolean };
 
 // 겹치는 구간을 합친다(정렬된 새 목록)
 function union(spans: Span[]): Span[] {
@@ -179,7 +183,7 @@ function groupsOf(play: StatPlay, item: StatItem | undefined): Groups {
 }
 
 /** 목록 한 줄의 집계 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다. inner: 방송, 믹스 줄 안에서 들은 곡 */
-type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number; inner?: Map<string, Tally> };
+type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number; inner?: Map<string, Tally>; items?: Set<string> };
 
 // 목록의 줄을 찾거나 만든다
 function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">, thumb = false): Tally {
@@ -203,7 +207,7 @@ const byPlays = (a: StatEntry, b: StatEntry) => b.plays - a.plays || b.heardMs -
 const byTime = (a: StatEntry, b: StatEntry) => b.heardMs - a.heardMs || b.plays - a.plays || (a.key < b.key ? -1 : 1);
 const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number, more: (t: Tally) => Partial<StatEntry> = () => ({})) =>
   [...map.values()]
-    .map((t) => ({ ...t.entry, days: t.days.size, ...more(t) }))
+    .map((t) => ({ ...t.entry, days: t.days.size, ...(t.items ? { itemKeys: [...t.items] } : {}), ...more(t) }))
     .sort(order)
     .slice(0, LIST_MAX);
 
@@ -320,7 +324,7 @@ function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | u
 
 // 방송, 라디오, 믹스 안에서 들은 곡. 30초 넘게 들은 구간 하나를 한 번으로 세고, 기간 안에 들은 구간만 센다.
 // 방송 이름과 같은 제목, 곡으로 읽지 못한 제목은 세지 않는다
-function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "segments" | "from" | "clock">, host: Tally | undefined) {
+function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "segments" | "from" | "to" | "clock">, host: Tally | undefined) {
   for (const s of segmentsOf(play, item)) {
     const info = songOfSegment(s, item, input);
     if (!info) continue;
@@ -335,8 +339,8 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
 }
 
 // 곡으로 세는 구간의 곡 정보. 세지 않으면 null
-function songOfSegment(s: StatSegment, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from">): StatInfo | null {
-  if (s.heardMs <= COUNTED_MS || (input.from !== null && s.at < input.from)) return null;
+function songOfSegment(s: StatSegment, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): StatInfo | null {
+  if (s.heardMs <= COUNTED_MS || !within(s.at, input)) return null;
   if (item?.title && nameKey(s.title) === nameKey(item.title)) return null;
   const info = input.segments?.get(s.title);
   if (!info?.title || !SEGMENT_KINDS.has(info.kind) || (!info.confirmed && !info.artists.length)) return null;
@@ -471,24 +475,28 @@ function worksOf(acc: Acc): StatEntry[] | null {
   return works.size >= WORKS_MIN || (acc.heardMs > 0 && ms / acc.heardMs >= WORKS_SHARE) ? listOf(works, byPlays) : null;
 }
 
-/** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만, 기간 밖의 재생 시간 행은 세지 않는다 */
-function aggregate({ plays, hours, items, segments, from, clock, personal }: StatsInput): Stats {
+// 그 시각이 기간 안이면 true
+const within = (at: number, { from, to }: Pick<StatsInput, "from" | "to">) => (from === null || at >= from) && (to === undefined || to === null || at < to);
+
+/** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만 세고, 기간 밖의 재생 시간 행과 곡 구간은 세지 않는다 */
+function aggregate({ plays, hours, items, segments, from, to, clock, personal, keys = false }: StatsInput): Stats {
   const acc = newAcc();
   const seen = new Map<string, Seen>();
   for (const play of plays) {
     const item = items.get(play.itemKey);
     const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item), facets: facetsOf(play, item) };
+    if (keys) for (const t of one.rows) (t.items ??= new Set()).add(play.itemKey);
     seen.set(play.id, one);
-    if (from === null || play.startedAt >= from) countPlay(acc, one, personal);
-    countSegments(acc, one, { segments, from, clock }, isBroadcast(play, item) ? acc.lists.broadcasts.get(broadcastKeyOf(play, item)) : undefined);
+    if (within(play.startedAt, { from, to })) countPlay(acc, one, personal);
+    countSegments(acc, one, { segments, from, to, clock }, isBroadcast(play, item) ? acc.lists.broadcasts.get(broadcastKeyOf(play, item)) : undefined);
   }
   for (const h of hours) {
     const one = seen.get(h.playId);
-    if (!one || h.heardMs <= 0 || (from !== null && h.hour < from)) continue;
+    if (!one || h.heardMs <= 0 || !within(h.hour, { from, to })) continue;
     countHour(acc, h, one, clock);
   }
   return resultOf(acc, personal);
 }
 
-export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE, INNER_MAX };
+export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE, INNER_MAX };
 export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };

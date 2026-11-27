@@ -7,6 +7,8 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import { codedError, messageOf } from "../rules/error-kind.ts";
 import { listeningDb } from "./listening-db.ts";
 import type { Stats } from "../rules/listening-stats.ts";
+import type { Recap } from "../rules/listening-recap.ts";
+import type { RecapPeriod } from "../rules/local-clock.ts";
 import type { GridQuery, GridRefusal } from "../rules/grid-query.ts";
 import type { ListeningRow, ListeningTable } from "../rules/listening-grid.ts";
 import { L } from "../infra/log/text.ts";
@@ -33,6 +35,14 @@ type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; vi
 type StatsJob = { file: string; query: StatsQuery };
 /** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */
 type StatsReply = { stats: Stats; guilds: string[] };
+/**
+ * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 뺄 키(재생 항목 키, 올린 사람 키),
+ * shared: 기록 당시 모두에게 공개된 채널의 재생만(채널에 올리는 리캡, 저장하는 서버 리캡), lastYear: 작년의 [시작, 끝)(연 리캡만)
+ */
+type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; excluded: string[]; shared: boolean; lastYear: [number, number] | null };
+type RecapJob = { file: string; query: RecapQuery };
+/** 리캡 조회의 응답. guilds: 내 리캡에서 그 사람이 들은 서버 */
+type RecapReply = { recap: Recap; guilds: string[] };
 /** 청취 기록 표의 읽기. locale: 문자열을 정렬할 로케일(봇 언어) */
 type GridJob = { file: string; table: ListeningTable; query: GridQuery; locale: string };
 /** 청취 기록 표의 답. total: 그 표의 전부, matched: 필터에 맞는 것. 필터 식이 틀렸거나 오래 걸리면 거절 */
@@ -125,6 +135,11 @@ function queryStats(query: StatsQuery, limits: Limits = {}): Promise<StatsReply>
   return send<StatsReply>((file) => ({ job: { file, query } satisfies StatsJob }), limits);
 }
 
+/** 리캡 하나를 워커에서 계산한다. 예외는 queryStats와 같다 */
+function queryRecap(query: RecapQuery, limits: Limits = {}): Promise<RecapReply> {
+  return send<RecapReply>((file) => ({ recap: { file, query } satisfies RecapJob }), limits);
+}
+
 /** 청취 기록 표 하나의 구간을 워커에서 읽는다. 예외는 queryStats와 같다 */
 function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limits: Limits = {}): Promise<GridReply> {
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
@@ -141,5 +156,5 @@ async function closeStatsWorker() {
 /** 지금 워커가 떠 있는지(테스트용) */
 const _running = () => thread !== null;
 
-export { queryStats, queryGrid, closeStatsWorker, _running, MAX_WAITING };
-export type { StatsQuery, StatsJob, StatsReply, GridJob, GridReply };
+export { queryStats, queryRecap, queryGrid, closeStatsWorker, _running, MAX_WAITING };
+export type { StatsQuery, StatsJob, StatsReply, RecapQuery, RecapJob, RecapReply, GridJob, GridReply };

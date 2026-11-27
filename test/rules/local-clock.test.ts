@@ -1,8 +1,8 @@
-// src/rules/local-clock.ts: 통계의 현지 시각과 기간의 시작. 시간대는 인자로만 받는다(서머타임, 30분 차이 시간대)
+// src/rules/local-clock.ts: 통계의 현지 시각과 기간의 시작, 리캡 기간. 시간대는 인자로만 받는다(서머타임, 30분 차이 시간대)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clockOf, periodStart } from "../../src/rules/local-clock.ts";
+import { clockOf, periodStart, recapRange, recapAt, recapBefore, recapKey, parseRecap } from "../../src/rules/local-clock.ts";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -35,4 +35,30 @@ test("기간의 시작: 이번 주는 월요일 자정, 이번 달과 올해는 
   assert.equal(periodStart("all", now, seoul), null);
   const monday = at("2026-11-22T15:00:00Z");
   assert.equal(periodStart("week", monday, seoul), monday, "월요일 자정이면 그때부터");
+});
+
+test("리캡 기간: 월, 계절(겨울은 12월이 든 해에서 다음 해 2월까지), 연의 [시작, 끝)을 그 시간대의 자정으로", () => {
+  const seoul = clockOf("Asia/Seoul");
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 9 * 3_600_000;
+  assert.deepEqual(recapRange({ kind: "month", y: 2026, m: 12 }, seoul), [at(2026, 12, 1), at(2027, 1, 1)]);
+  assert.deepEqual(recapRange({ kind: "season", y: 2026, s: 3 }, seoul), [at(2026, 12, 1), at(2027, 3, 1)]);
+  assert.deepEqual(recapRange({ kind: "season", y: 2026, s: 0 }, seoul), [at(2026, 3, 1), at(2026, 6, 1)]);
+  assert.deepEqual(recapRange({ kind: "year", y: 2026 }, seoul), [at(2026, 1, 1), at(2027, 1, 1)]);
+});
+
+test("리캡 기간: 그 순간이 든 기간(1, 2월은 앞 해의 겨울), 바로 앞 기간, 주소의 글과 서로 바꾸기", () => {
+  const utc = clockOf("UTC");
+  assert.deepEqual(recapAt("season", Date.UTC(2027, 1, 10), utc), { kind: "season", y: 2026, s: 3 });
+  assert.deepEqual(recapAt("season", Date.UTC(2026, 8, 1), utc), { kind: "season", y: 2026, s: 2 });
+  assert.deepEqual(recapAt("month", Date.UTC(2026, 10, 28), utc), { kind: "month", y: 2026, m: 11 });
+  assert.deepEqual(recapBefore({ kind: "month", y: 2026, m: 1 }), { kind: "month", y: 2025, m: 12 });
+  assert.deepEqual(recapBefore({ kind: "season", y: 2026, s: 0 }), { kind: "season", y: 2025, s: 3 });
+  for (const p of [
+    { kind: "month", y: 2026, m: 3 },
+    { kind: "season", y: 2026, s: 3 },
+    { kind: "year", y: 2026 },
+  ] as const)
+    assert.deepEqual(parseRecap(recapKey(p)), p);
+  assert.equal(recapKey({ kind: "month", y: 2026, m: 3 }), "month:2026-03");
+  for (const bad of ["month:2026-13", "season:2026-4", "year:2026-1", "week:2026", "month:26-1"]) assert.equal(parseRecap(bad), null, bad);
 });

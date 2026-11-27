@@ -7,6 +7,7 @@ import type { Language } from "../../rules/languages.ts";
 import type { LanguageChoice } from "./identity.ts";
 import type { EndKind, PlayKind } from "../../rules/listening.ts";
 import type { Stats } from "../../rules/listening-stats.ts";
+import type { Recap } from "../../rules/listening-recap.ts";
 import type { Period } from "../../rules/local-clock.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
@@ -99,4 +100,10 @@ type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
  */
 type GuildStats = { period: Period; timeZone: string; from: number | null; recording: boolean; stats: Stats };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats };
+/**
+ * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
+ * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 센다
+ */
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap };
+
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats, GuildRecap };

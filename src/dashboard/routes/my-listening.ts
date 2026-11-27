@@ -9,9 +9,11 @@ import type { RecentPersonal } from "../../store/listening-personal.ts";
 import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
 import { userStats } from "../../usecases/listening-stats.ts";
-import { periodOf } from "../stats-query.ts";
+import { userRecap } from "../../usecases/listening-recap.ts";
+import { recapKey } from "../../rules/local-clock.ts";
+import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
-import type { MyListening, MyPlayRow, MyPlays, MyStats } from "../contract/identity.ts";
+import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
 
 /** 한 번에 보여 줄 기록 수 */
 const PAGE = 30;
@@ -79,6 +81,17 @@ myListeningRouter.get("/stats", requireAuth, async (req, res) => {
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
   res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyStats);
+});
+
+// 내 리캡. period: 리캡 기간(없으면 가장 최근에 끝난 월), guild: 그 서버에서 들은 것만
+myListeningRouter.get("/recap", requireAuth, async (req, res) => {
+  const period = recapPeriodOf(req.query.period);
+  const guild = req.query.guild;
+  if (!period || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
+  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
+  if (!r.ok) return sendProblem(res, r.code);
+  const names = req.app.locals.bot.client.guilds.cache;
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
 });
 
 export { myListeningRouter };

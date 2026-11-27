@@ -5,10 +5,12 @@ import { requireAuth } from "../middleware/require-auth.ts";
 import { openGuild } from "../guild-access.ts";
 import { recentPlaysFor } from "../../usecases/listening-history.ts";
 import { guildStats } from "../../usecases/listening-stats.ts";
+import { guildRecap } from "../../usecases/listening-recap.ts";
+import { recapKey } from "../../rules/local-clock.ts";
 import { sendProblem } from "../problem.ts";
-import { periodOf } from "../stats-query.ts";
+import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
-import type { GuildStats, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
+import type { GuildRecap, GuildStats, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
 
 // 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
 const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
@@ -50,6 +52,17 @@ function createListeningRouter() {
     const r = await guildStats(ctx.guild, ctx.realMember, period);
     if (!r.ok) return sendProblem(res, r.code);
     res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats } satisfies GuildStats);
+  });
+
+  // 서버 리캡. period: 리캡 기간(없으면 가장 최근에 끝난 월)
+  router.get("/:guildId/listening/recap", requireAuth, async (req, res) => {
+    const period = recapPeriodOf(req.query.period);
+    if (!period) return sendProblem(res, "bad-request");
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap } satisfies GuildRecap);
   });
 
   return router;

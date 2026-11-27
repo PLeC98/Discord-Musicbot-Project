@@ -10,7 +10,8 @@ import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import { trackGenreGroup } from "../rules/genre-groups.ts";
-import type { GridJob, GridReply, StatsJob, StatsReply } from "./listening-query.ts";
+import type { GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
+import { recapOf, withoutExcluded, type YearTotals } from "../rules/listening-recap.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
 import { listeningRows, listeningSpec } from "./listening-grid-rows.ts";
@@ -45,6 +46,7 @@ function playOf(r: Row, personal: boolean): StatPlay {
     addedVia: str(r.added_via),
     requestKey: str(r.request_key),
     mine: Number(r.mine) === 1,
+    ...(personal ? {} : { maxListeners: Number(r.listeners_max) || 0 }),
     heard: spans(extra.heard),
     skipped: spans(extra.skipped),
     request: extra.request && typeof extra.request === "object" ? (extra.request as RequestMeta) : null,
@@ -114,32 +116,44 @@ function segmentInfos(conn: Database.Database, plays: StatPlay[], items: Map<str
   return out;
 }
 
-// 기간에 포함된 재생(기간 안에 시작했거나 기간 안에 시간 행이 있는 긴 방송)과 재생 시간 행. 기간 전에 시작한 재생은 그 앞의 시간 행도 읽는다(채널 필터링에 재생의 모든 행이 필요하다).
-// own: 누구의 행인지 정하는 조건(서버는 guild_id, 사용자는 user_id와 서버 필터)
-function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: string; id: string; own: string }, params: Record<string, unknown> & { from: number | null }, hourColumns: string) {
+// 기간에 포함된 재생(기간 안에 시작했거나 기간 안에 시간 행이 있는 긴 방송)과 재생 시간 행. 기간 밖으로 이어지는 재생은 기간 밖의 시간 행도 읽는다(채널 필터링에 재생의 모든 행이 필요하다).
+// own: 누구의 행인지 정하는 조건(서버는 guild_id, 사용자는 user_id와 서버 필터). to: 기간의 끝(제외, 없으면 지금까지)
+function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: string; id: string; own: string }, params: Record<string, unknown> & { from: number | null; to?: number | null }, hourColumns: string) {
   const { plays: P, hours: H, id, own } = tables;
+  const to = params.to ?? null;
+  const beforeEnd = to === null ? "" : "AND started_at < @to";
+  const hourEnd = to === null ? "" : "AND hour < @to";
+  const p = { ...params, to, fromHour: params.from === null ? null : Math.floor(params.from / HOUR_MS) * HOUR_MS };
+  let plays: Row[];
+  let hours: Row[];
   if (params.from === null) {
-    return {
-      plays: conn.prepare(`SELECT * FROM ${P} WHERE ${own} AND recorded_from >= @deleted`).all(params) as Row[],
-      hours: conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own}`).all(params) as Row[],
-    };
+    plays = conn.prepare(`SELECT * FROM ${P} WHERE ${own} AND recorded_from >= @deleted ${beforeEnd}`).all(p) as Row[];
+    hours = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} ${hourEnd}`).all(p) as Row[];
+  } else {
+    plays = conn
+      .prepare(
+        `SELECT * FROM ${P} WHERE ${own} AND started_at >= @from AND recorded_from >= @deleted ${beforeEnd}
+         UNION ALL SELECT * FROM ${P} WHERE ${own} AND ${id} IN (SELECT DISTINCT play_id FROM ${H} WHERE ${own} AND hour >= @fromHour ${hourEnd}) AND started_at < @from AND recorded_from >= @deleted`,
+      )
+      .all(p) as Row[];
+    hours = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND hour >= @fromHour ${hourEnd}`).all(p) as Row[];
+    const earlier = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND play_id = @play AND hour < @fromHour`);
+    for (const r of plays) if (Number(r.started_at) < params.from) hours.push(...(earlier.all({ ...p, play: r[id] }) as Row[]));
   }
-  const p = { ...params, fromHour: Math.floor(params.from / HOUR_MS) * HOUR_MS };
-  const plays = conn
-    .prepare(
-      `SELECT * FROM ${P} WHERE ${own} AND started_at >= @from AND recorded_from >= @deleted
-       UNION ALL SELECT * FROM ${P} WHERE ${own} AND ${id} IN (SELECT DISTINCT play_id FROM ${H} WHERE ${own} AND hour >= @fromHour) AND started_at < @from AND recorded_from >= @deleted`,
-    )
-    .all(p) as Row[];
-  const hours = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND hour >= @fromHour`).all(p) as Row[];
-  const earlier = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND play_id = @play AND hour < @fromHour`);
-  for (const r of plays) if (Number(r.started_at) < params.from) hours.push(...(earlier.all({ ...p, play: r[id] }) as Row[]));
+  if (to !== null) {
+    const later = conn.prepare(`SELECT ${hourColumns} FROM ${H} WHERE ${own} AND play_id = @play AND hour >= @to`);
+    // 일시정지한 시간은 재생 시간에 들지 않으므로 끝난 시각으로 고른다(끝나지 않은 재생 포함)
+    for (const r of plays) if (r.ended_at === null || Number(r.ended_at) >= to) hours.push(...(later.all({ ...p, play: r[id] }) as Row[]));
+  }
   return { plays, hours };
 }
 
 // 서버 통계. 재생한 채널을 모두 볼 수 있는 재생만 센다(지금 있는 채널은 보는 사람의 권한, 없어진 채널은 기록 당시 모두에게 공개였는지)
-function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "guild" }>) {
-  const params = { owner: q.guildId, from: q.from, deleted: q.deletedAt ?? 0 };
+// to: 기간의 끝(리캡), shared: 기록 당시 공개 채널의 재생만(지금의 채널 권한은 보지 않는다)
+type Range = { from: number | null; to?: number | null; shared?: boolean };
+
+function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "guild" }> & Range) {
+  const params = { owner: q.guildId, from: q.from, to: q.to ?? null, deleted: q.deletedAt ?? 0 };
   const { plays, hours: hourRows } = rowsInPeriod(conn, { plays: "plays", hours: "play_hours", id: "id", own: "guild_id = @owner" }, params, "play_id, hour, channel_id, channel_public, heard_ms, listener_ms, together_ms");
   const visible = new Set(q.visibleChannels);
   const existing = new Set(q.existingChannels);
@@ -149,7 +163,7 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
   for (const h of hourRows) {
     const channel = String(h.channel_id);
     placed.add(String(h.play_id));
-    const sees = existing.has(channel) ? visible.has(channel) : Number(h.channel_public) === 1;
+    const sees = !q.shared && existing.has(channel) ? visible.has(channel) : Number(h.channel_public) === 1;
     if (!sees) hidden.add(String(h.play_id));
   }
   const kept = plays.filter((r) => placed.has(String(r.id)) && !hidden.has(String(r.id))).map((r) => playOf(r, false));
@@ -159,8 +173,8 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
 }
 
 // 내 통계. guildId가 있으면 그 서버에서 들은 것만
-function userRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "user" }>) {
-  const params = { owner: q.userId, guild: q.guildId, from: q.from, deleted: q.deletedAt ?? 0 };
+function userRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "user" }> & Range) {
+  const params = { owner: q.userId, guild: q.guildId, from: q.from, to: q.to ?? null, deleted: q.deletedAt ?? 0 };
   const found = rowsInPeriod(conn, { plays: "personal_plays", hours: "personal_hours", id: "play_id", own: "user_id = @owner AND (@guild IS NULL OR guild_id = @guild)" }, params, "play_id, hour, heard_ms, together_ms");
   const plays = found.plays.map((r) => playOf(r, true));
   const ids = new Set(plays.map((p) => p.id));
@@ -186,6 +200,65 @@ function run(job: StatsJob): StatsReply {
     })();
     const stats = aggregate({ plays: rows.plays, hours: rows.hours, items: rows.items, segments: rows.segments, from: q.from, clock: clockOf(q.timeZone), personal: q.kind === "user" });
     return { stats, guilds: rows.guilds };
+  } finally {
+    conn.close();
+  }
+}
+
+// 그 사람(서버)의 기록이 그 시각 전부터 온전하면 true: 남은 기록이 그 시각 전에 시작했다(마지막 삭제가 그 이후면 남은 기록도 그 이후에 시작한다)
+function completeSince(conn: Database.Database, q: RecapJob["query"], at: number): boolean {
+  const first =
+    q.kind === "guild"
+      ? conn
+          .prepare("SELECT MIN(recorded_from) FROM plays WHERE guild_id = ? AND recorded_from >= ?")
+          .pluck()
+          .get(q.guildId, q.deletedAt ?? 0)
+      : conn
+          .prepare("SELECT MIN(recorded_from) FROM personal_plays WHERE user_id = ? AND (? IS NULL OR guild_id = ?) AND recorded_from >= ?")
+          .pluck()
+          .get(q.userId, q.guildId, q.guildId, q.deletedAt ?? 0);
+  return first !== null && first !== undefined && Number(first) <= at;
+}
+
+// 기간 전에 들은 적이 있는 재생 항목(새로 들은 곡)
+function itemsBefore(conn: Database.Database, q: RecapJob["query"]): Set<string> {
+  const keys =
+    q.kind === "guild"
+      ? conn
+          .prepare("SELECT DISTINCT item_key FROM plays WHERE guild_id = ? AND started_at < ? AND recorded_from >= ?")
+          .pluck()
+          .all(q.guildId, q.from, q.deletedAt ?? 0)
+      : conn
+          .prepare("SELECT DISTINCT item_key FROM personal_plays WHERE user_id = ? AND (? IS NULL OR guild_id = ?) AND started_at < ? AND recorded_from >= ?")
+          .pluck()
+          .all(q.userId, q.guildId, q.guildId, q.from, q.deletedAt ?? 0);
+  return new Set(keys as string[]);
+}
+
+// 작년의 합계. 올해와 같은 채널 조건과 뺄 항목으로 센다
+function lastYearOf(conn: Database.Database, q: RecapJob["query"], [from, to]: [number, number], groups: NameGroups): YearTotals {
+  const range = { ...q, from, to };
+  const found = q.kind === "guild" ? guildRows(conn, range as Extract<RecapJob["query"], { kind: "guild" }>) : userRows(conn, range as Extract<RecapJob["query"], { kind: "user" }>);
+  const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
+  const kept = withoutExcluded(found, items, new Set(q.excluded));
+  const { summary } = aggregate({ ...kept, items, from, to, clock: clockOf(q.timeZone), personal: q.kind === "user" });
+  return { heardMs: summary.heardMs, plays: summary.plays, days: summary.days };
+}
+
+function runRecap(job: RecapJob): RecapReply {
+  const conn = new Database(job.file, { readonly: true, fileMustExist: true });
+  try {
+    const q = job.query;
+    const read = conn.transaction(() => {
+      const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
+      const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
+      const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
+      // 새로 들은 곡과 작년 비교는 작년 1월 1일부터 기록이 온전할 때만
+      const complete = q.lastYear !== null && completeSince(conn, q, q.lastYear[0]);
+      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore: complete ? itemsBefore(conn, q) : null, lastYear: complete && q.lastYear ? lastYearOf(conn, q, q.lastYear, groups) : null };
+    })();
+    const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock: clockOf(q.timeZone), personal: q.kind === "user", period: q.period, excluded: new Set(q.excluded), heardBefore: read.heardBefore, lastYear: read.lastYear });
+    return { recap, guilds: read.guilds };
   } finally {
     conn.close();
   }
@@ -226,7 +299,7 @@ async function runGrid(job: GridJob): Promise<GridReply> {
   return slice(gridCache);
 }
 
-type Message = { id: number; job: StatsJob } | { id: number; grid: GridJob } | { close: true };
+type Message = { id: number; job: StatsJob } | { id: number; recap: RecapJob } | { id: number; grid: GridJob } | { close: true };
 
 parentPort?.on("message", (message: Message) => {
   if ("close" in message) {
@@ -241,7 +314,7 @@ parentPort?.on("message", (message: Message) => {
     return;
   }
   try {
-    parentPort?.postMessage({ id: message.id, reply: run(message.job) });
+    parentPort?.postMessage({ id: message.id, reply: "recap" in message ? runRecap(message.recap) : run(message.job) });
   } catch (error) {
     parentPort?.postMessage({ id: message.id, error: messageOf(error) });
   }

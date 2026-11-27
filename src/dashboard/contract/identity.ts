@@ -1,7 +1,7 @@
 // 서버와 화면이 주고받는 모양: 누구인가(/api/me, /api/bot)와 권한 수준 오버라이드.
 // 브라우저도 읽으므로 Node를 부르지 않는다
 
-import type { GuildStats } from "./guilds.ts";
+import type { GuildRecap, GuildStats } from "./guilds.ts";
 import type { Language } from "../../rules/languages.ts";
 import type { EndKind, PersonalState, PlayKind } from "../../rules/listening.ts";
 
@@ -102,4 +102,7 @@ type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null };
  */
 type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }> };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, MyListeningBody, MyPlayRow, MyPlays, MyStats };
+/** 내 리캡(GET /api/me/listening/recap?period=&guild=). 형식은 서버 리캡과 같고, guilds는 내 통계와 같다 */
+type MyRecap = GuildRecap & { guilds: Array<{ id: string; name: string | null }> };
+
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, MyListeningBody, MyPlayRow, MyPlays, MyStats, MyRecap };
