@@ -7,8 +7,9 @@ const T = text.listeningStats;
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
-/** 들은 시간 표기("3시간 12분", "45분"). 100시간 이상이면 분은 뺀다 */
+/** 들은 시간 표기("3시간 12분", "45분"). 0이면 "0분", 1분보다 짧으면 "1분 미만". 100시간 이상이면 분은 뺀다 */
 export function heardText(ms: number): string {
+  if (ms <= 0) return T.duration.m(0);
   if (ms < MINUTE) return T.duration.underMinute;
   const minutes = Math.round(ms / MINUTE);
   const h = Math.floor(minutes / 60);
