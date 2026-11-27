@@ -185,3 +185,38 @@ test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 
     "남이 넣은 곡은 건너뛴 곡으로 세지 않는다",
   );
 });
+
+test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 들은 시간 중 값이 있는 것이 절반을 넘을 때만 보이고, 장르는 크기순(기타는 끝), 연대는 시간순이다", () => {
+  const tagged = (key: string, genre: string | null, year: number | null) => item(key, { info: { ...song([key], key), genre, year } });
+  const plays = [play("a"), play("b"), play("c"), play("d"), play("e")];
+  const hours = [hour("a", { heardMs: 300_000 }), hour("b"), hour("c"), hour("d"), hour("e", { heardMs: 100_000 })];
+  // a(기타, 1985), b(rock, 2003), c(rock, 1999), d(값 없음), e: 확인되지 않은 영상(분모에 들지 않는다)
+  const items = [tagged("yt:a", "other", 1985), tagged("yt:b", "rock", 2003), tagged("yt:c", "rock", 1999), tagged("yt:d", null, null), item("yt:e")];
+  const s = run(plays, hours, items);
+  assert.deepEqual(
+    s.genres?.shares.map((x) => [x.key, x.heardMs, x.plays]),
+    [
+      ["rock", 400_000, 2],
+      ["other", 300_000, 1],
+    ],
+  );
+  assert.equal(s.genres?.coverage, 700_000 / 900_000);
+  assert.deepEqual(
+    s.decades?.shares.map((x) => x.key),
+    ["1980", "1990", "2000"],
+  );
+  // 값이 있는 것이 절반 이하면 숨긴다
+  const sparse = run([play("a"), play("d")], [hour("a"), hour("d")], [tagged("yt:a", "rock", 2003), tagged("yt:d", null, null)]);
+  assert.deepEqual([sparse.genres, sparse.decades], [null, null]);
+});
+
+test("작품 목록: 사운드트랙을 작품으로 묶고, 작품이 셋 이상이거나 그 시간이 전체의 10% 이상일 때만 보인다", () => {
+  const ost = (key: string, work: string) => item(key, { info: { kind: "soundtrack", artists: [], title: key, songKey: `work:${key}`, confirmed: true, work } });
+  const s = run([play("a"), play("b"), play("c")], [hour("a"), hour("b"), hour("c")], [ost("yt:a", "Battlefield 3"), ost("yt:b", "battlefield 3"), item("yt:c", { info: song(["가수"], "곡") })]);
+  assert.deepEqual(
+    s.works?.map((w) => [w.title, w.plays]),
+    [["Battlefield 3", 2]],
+  );
+  const few = run([play("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => play(id))], [hour("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => hour(id))], [ost("yt:a", "작품"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => item(`yt:${id}`, { info: song(["가수"], id) }))]);
+  assert.equal(few.works, null, "작품 하나가 들은 시간의 10%에 못 미치면 숨긴다");
+});

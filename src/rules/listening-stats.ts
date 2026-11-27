@@ -13,6 +13,11 @@ const COMPLETED_MIN_PLAYS = 5;
 const LIST_MAX = 100;
 /** 사람이 넘기거나 멈춰 끝난 재생(중간에 건너뛴 곡으로 센다) */
 const SKIP_ENDS = new Set(["skipped", "jumped", "previous", "stopped"]);
+/** 장르, 연대 분포를 보이는 기준: 값이 있는 비율의 하한(넘어야 보인다) */
+const SHARES_MIN = 0.5;
+/** 작품 목록을 보이는 기준: 최소 작품 수 또는 들은 시간 비율 */
+const WORKS_MIN = 3;
+const WORKS_SHARE = 0.1;
 
 type Span = [number, number];
 
@@ -45,7 +50,7 @@ type StatItem = {
   uploader: string | null;
   uploaderId: string | null;
   thumbnail: string | null;
-  info: { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean } | null;
+  info: { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean; genre?: string | null; year?: number | null; work?: string | null } | null;
 };
 
 /** 목록의 한 줄. confirmed: 가수가 확인된 곡(아니면 영상 제목과 올린 사람 그대로), days: 들은 날 수 */
@@ -65,6 +70,9 @@ type StatEntry = {
 /** 분포의 한 항목 */
 type Share = { key: string; heardMs: number; plays: number };
 
+/** 값이 있을 때만 보이는 분포. coverage: 값이 생길 수 있는 재생(가수가 확인된 곡과 사운드트랙)의 들은 시간 중 값이 있는 비율(0 ~ 1) */
+type CoveredShares = { shares: Share[]; coverage: number };
+
 /**
  * 통계 하나. avgListeners: 평균 동시 청취자(서버만), days: 들은 날 수, longestStreak: 가장 길게 연속으로 들은 날 수.
  * weekHours: 요일(월요일부터)과 시(0 ~ 23시)별 들은 시간(7 × 24), autoplayMs: 그중 자동재생 곡을 들은 시간.
@@ -83,6 +91,11 @@ type Stats = {
   sources: Share[];
   kinds: Share[];
   autoplayMs: number;
+  /** 장르 그룹(크기순, 기타는 끝)과 발매 연대(키는 1990 같은 10년의 첫해, 시간순). 값이 있는 비율이 SHARES_MIN 이하면 null */
+  genres: CoveredShares | null;
+  decades: CoveredShares | null;
+  /** 사운드트랙의 작품. 작품이 WORKS_MIN개 미만이고 그 시간이 WORKS_SHARE 미만이면 null */
+  works: StatEntry[] | null;
 };
 
 /** 집계의 재료와 조건. from: 기간의 시작(포함, 전체면 null), personal: 내 통계 */
@@ -208,9 +221,13 @@ function streakOf(days: Set<number>): number {
 
 // 집계 중의 값
 type Acc = {
-  lists: Record<"songs" | "artists" | "channels" | "broadcasts" | "mine", Map<string, Tally>>;
+  lists: Record<"songs" | "artists" | "channels" | "broadcasts" | "mine" | "works", Map<string, Tally>>;
   sources: Map<string, Share>;
   kinds: Map<string, Share>;
+  genres: Map<string, Share>;
+  decades: Map<string, Share>;
+  /** 값이 생길 수 있는 재생과, 그중 장르와 연대가 있는 재생 각각의 들은 시간 */
+  facetMs: { eligible: number; genre: number; decade: number };
   weekHours: number[];
   /** 항목별 목록 키(같은 항목을 여러 번 재생해도 이름 정규화는 한 번). 방송은 재생마다 정한다 */
   groups: Map<StatItem | string, Groups>;
@@ -223,9 +240,12 @@ type Acc = {
 };
 
 const newAcc = (): Acc => ({
-  lists: { songs: new Map(), artists: new Map(), channels: new Map(), broadcasts: new Map(), mine: new Map() },
+  lists: { songs: new Map(), artists: new Map(), channels: new Map(), broadcasts: new Map(), mine: new Map(), works: new Map() },
   sources: new Map(),
   kinds: new Map(),
+  genres: new Map(),
+  decades: new Map(),
+  facetMs: { eligible: 0, genre: 0, decade: 0 },
   weekHours: new Array<number>(7 * 24).fill(0),
   groups: new Map(),
   days: new Set(),
@@ -250,14 +270,32 @@ function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: 
   const channel = g.channel;
   if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false }), true));
   if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play), true));
+  if (!g.broadcast) rows.push(...workRows(acc, item));
   return rows;
 }
 
-/** 재생 하나와 그 항목, 그 재생이 들어간 목록의 줄, 출처(시간 행마다 다시 찾지 않게 묶어 둔다) */
-type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source: string };
+// 사운드트랙이 들어가는 작품 목록의 줄
+function workRows(acc: Acc, item: StatItem | undefined): Tally[] {
+  const work = item?.info?.kind === "soundtrack" ? item.info.work : null;
+  if (!work) return [];
+  const key = `work:${nameKey(work)}`;
+  return [tallyOf(acc.lists.works, key, () => ({ key, title: work, artists: [], uploader: null, platform: null, thumbnail: null, confirmed: true }), true)];
+}
+
+/** 재생의 장르 그룹과 연대(값이 생길 수 있는 재생만 구한다. 아니면 eligible이 false) */
+type Facets = { eligible: boolean; genre: string | null; decade: string | null };
+
+function facetsOf(play: StatPlay, item: StatItem | undefined): Facets {
+  const info = item?.info;
+  if (!info?.confirmed || (info.kind !== "song" && info.kind !== "soundtrack") || isBroadcast(play, item)) return { eligible: false, genre: null, decade: null };
+  return { eligible: true, genre: info.genre ?? null, decade: info.year ? String(Math.floor(info.year / 10) * 10) : null };
+}
+
+/** 재생 하나와 그 항목, 그 재생이 들어간 목록의 줄, 출처, 장르와 연대(시간 행마다 다시 찾지 않게 묶어 둔다) */
+type Seen = { play: StatPlay; item: StatItem | undefined; rows: Tally[]; source: string; facets: Facets };
 
 // 재생 하나의 횟수. 기간 안에 시작한 재생만 센다
-function countPlay(acc: Acc, { play, rows, source }: Seen, personal: boolean) {
+function countPlay(acc: Acc, { play, rows, source, facets }: Seen, personal: boolean) {
   const done = completed(play);
   const through = heardThrough(play, done);
   const valid = counted(play, personal, through);
@@ -274,12 +312,23 @@ function countPlay(acc: Acc, { play, rows, source }: Seen, personal: boolean) {
   acc.plays++;
   shareOf(acc.sources, source).plays++;
   shareOf(acc.kinds, play.kind).plays++;
+  if (facets.genre) shareOf(acc.genres, facets.genre).plays++;
+  if (facets.decade) shareOf(acc.decades, facets.decade).plays++;
 }
 
 // 재생 시간 한 행의 시간
-function countHour(acc: Acc, h: StatHour, { play, item, rows, source }: Seen, clock: Clock) {
+function countHour(acc: Acc, h: StatHour, { play, item, rows, source, facets }: Seen, clock: Clock) {
   const local = clock.local(h.hour);
   acc.heardMs += h.heardMs;
+  if (facets.eligible) acc.facetMs.eligible += h.heardMs;
+  if (facets.genre) {
+    acc.facetMs.genre += h.heardMs;
+    shareOf(acc.genres, facets.genre).heardMs += h.heardMs;
+  }
+  if (facets.decade) {
+    acc.facetMs.decade += h.heardMs;
+    shareOf(acc.decades, facets.decade).heardMs += h.heardMs;
+  }
   acc.listenerMs += h.listenerMs;
   acc.togetherMs += h.togetherMs;
   acc.weekHours[local.weekday * 24 + local.hour] += h.heardMs;
@@ -323,7 +372,26 @@ function resultOf(acc: Acc, personal: boolean): Stats {
     sources: sharesOf(acc.sources),
     kinds: sharesOf(acc.kinds),
     autoplayMs: acc.autoplayMs,
+    genres: coveredOf(
+      sharesOf(acc.genres).sort((a, b) => Number(a.key === "other") - Number(b.key === "other")),
+      acc.facetMs.genre,
+      acc.facetMs.eligible,
+    ),
+    decades: coveredOf(
+      sharesOf(acc.decades).sort((a, b) => Number(a.key) - Number(b.key)),
+      acc.facetMs.decade,
+      acc.facetMs.eligible,
+    ),
+    works: worksOf(acc),
   };
+}
+
+const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs } : null);
+
+function worksOf(acc: Acc): StatEntry[] | null {
+  const works = visible(acc.lists.works);
+  const ms = [...works.values()].reduce((sum, t) => sum + t.entry.heardMs, 0);
+  return works.size >= WORKS_MIN || (acc.heardMs > 0 && ms / acc.heardMs >= WORKS_SHARE) ? listOf(works, byPlays) : null;
 }
 
 /** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만, 기간 밖의 재생 시간 행은 세지 않는다 */
@@ -332,7 +400,7 @@ function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): 
   const seen = new Map<string, Seen>();
   for (const play of plays) {
     const item = items.get(play.itemKey);
-    const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item) };
+    const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item), facets: facetsOf(play, item) };
     seen.set(play.id, one);
     if (from === null || play.startedAt >= from) countPlay(acc, one, personal);
   }
@@ -344,5 +412,5 @@ function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): 
   return resultOf(acc, personal);
 }
 
-export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX };
-export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatEntry, Share, Span };
+export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE };
+export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatEntry, Share, CoveredShares, Span };

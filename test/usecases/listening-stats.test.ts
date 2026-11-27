@@ -148,3 +148,27 @@ test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버
   assert.ok(deleted.ok);
   assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제 대기 중에도 세지 않고, /privacy처럼 꺼짐 상태다");
 });
+
+test("조회 워커가 곡 정보의 장르와 발매 연도를 읽어 분포를 낸다(확인된 곡의 절반 넘게 값이 있을 때)", async () => {
+  const { listeningDb } = await import("../../src/store/listening-db.ts");
+  const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, genres, release_year, rule_version, judged_at) VALUES (?, 'song', ?, ?, 'confirmed', 'card', ?, ?, ?, 6, 0)");
+  put.run("yt:pub", JSON.stringify(["가수 A"]), "곡 A", "가수 a\u0000곡 a", JSON.stringify([{ name: "j-rock", count: 3, source: "musicbrainz" }]), 2016);
+  put.run("yt:gone", JSON.stringify(["가수 B"]), "곡 B", "가수 b\u0000곡 b", JSON.stringify([]), null);
+  try {
+    const r = await guildStats(guild as never, viewer as never, "all", NOW);
+    assert.ok(r.ok);
+    assert.deepEqual([r.stats.genres?.shares.map((s) => s.key), r.stats.genres?.coverage, r.stats.decades?.shares.map((s) => s.key)], [undefined, undefined, undefined], "확인된 곡 둘 중 하나만 값이 있으면(절반) 숨긴다");
+    put.run("yt:gone", JSON.stringify(["가수 B"]), "곡 B", "가수 b\u0000곡 b", JSON.stringify([{ name: "k-pop", count: 1, source: "musicbrainz" }]), 2021);
+    const full = await guildStats(guild as never, viewer as never, "all", NOW);
+    assert.ok(full.ok);
+    assert.deepEqual(
+      [full.stats.genres?.shares.map((s) => s.key).sort(), full.stats.decades?.shares.map((s) => s.key)],
+      [
+        ["jpop", "kpop"],
+        ["2010", "2020"],
+      ],
+    );
+  } finally {
+    listeningDb.get().prepare("DELETE FROM track_info WHERE target IN ('yt:pub', 'yt:gone')").run();
+  }
+});

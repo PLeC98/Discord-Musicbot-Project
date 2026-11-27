@@ -8,6 +8,7 @@ import { aggregate, type Span, type StatHour, type StatItem, type StatPlay } fro
 import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
+import { trackGenreGroup } from "../rules/genre-groups.ts";
 import type { GridJob, GridReply, StatsJob, StatsReply } from "./listening-query.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
@@ -50,6 +51,16 @@ function playOf(r: Row, personal: boolean): StatPlay {
 
 const ARRAY = (v: unknown) => (typeof v === "string" ? (JSON.parse(v) as string[]) : []);
 
+// 곡 정보의 장르 그룹(장르가 없거나 읽을 수 없으면 null)
+function genreOf(v: unknown): string | null {
+  try {
+    const genres: unknown = typeof v === "string" ? JSON.parse(v) : null;
+    return Array.isArray(genres) ? trackGenreGroup(genres.filter((g): g is { name: string; count?: number | null } => typeof g?.name === "string")) : null;
+  } catch {
+    return null;
+  }
+}
+
 // 곡 정보를 이름 그룹으로 바꾼다: 가수는 그룹의 표시 이름, 곡 키는 그룹의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
 function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   if (r.t_kind === null || r.t_kind === undefined) return null;
@@ -58,14 +69,16 @@ function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   const title = str(r.t_title);
   const confirmed = r.t_evidence === "confirmed";
   const workKey = str(r.t_work_key);
-  if (!confirmed && kind === "soundtrack" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true };
-  return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed };
+  const facets = { genre: genreOf(r.t_genres), year: num(r.t_release_year), work: str(r.t_work) };
+  if (!confirmed && kind === "soundtrack" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true, ...facets };
+  return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed, ...facets };
 }
 
 // 이름 그룹은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
 function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
   const get = conn.prepare(
-    `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence
+    `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence,
+            t.genres AS t_genres, t.release_year AS t_release_year, t.work AS t_work
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
   const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
