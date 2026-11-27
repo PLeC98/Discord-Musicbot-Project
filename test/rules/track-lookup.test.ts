@@ -187,7 +187,8 @@ test("MusicBrainz에서 곡이나 장르를 못 찾으면 iTunes를 묻는다(�
 });
 
 test("보컬 합성 곡은 VocaDB의 장르 태그를 먼저 쓰고 곡 이름의 다른 표기를 잇는다. 출처의 장르(파일 태그)가 있으면 그것이 먼저다", () => {
-  const vocal = input({ raw: { title: "가수 A feat. 初音ミク - 꽃잎", description: "" } });
+  const vocal = input();
+  const synth = info({ vocalSynth: true });
   const VOCA = k({ service: "vocadb", op: "youtube", videoId: "vid00000001" });
   const voca: VocaSong = {
     id: 1,
@@ -205,13 +206,13 @@ test("보컬 합성 곡은 VocaDB의 장르 태그를 먼저 쓰고 곡 이름�
     ],
   };
   const rows = { [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec(), [ARTIST]: artist(), [VOCA]: voca };
-  const plan = planLookups(vocal, info(), storeOf(rows), NOW);
+  const plan = planLookups(vocal, synth, storeOf(rows), NOW);
   assert.deepEqual(plan.genres, [{ name: "electropop", count: 3, source: "vocadb" }]);
   assert.deepEqual(
     plan.links.filter((l) => l.source === "vocadb").map((l) => l.bName),
     ["花びら", "Hanabira"],
   );
-  const tagged = planLookups(vocal, info({ genres: [{ name: "Rock", count: null, source: "file-tags" }] }), storeOf(rows), NOW);
+  const tagged = planLookups(vocal, info({ vocalSynth: true, genres: [{ name: "Rock", count: null, source: "file-tags" }] }), storeOf(rows), NOW);
   assert.deepEqual(tagged.genres, [{ name: "Rock", count: null, source: "file-tags" }]);
   assert.ok(!planLookups(input(), info(), storeOf(rows), NOW).keys.includes(VOCA), "표시가 없으면 VocaDB를 묻지 않는다");
 });
@@ -223,4 +224,39 @@ test("발매 연도는 출처의 연도와 조회의 날짜 중 이른 것이고
   const due = (key: string) => (key === FIND_ARTIST ? { status: "none" as const, value: null, retryAt: NOW - 1 } : null);
   const plan = planLookups(input(), info(), due, NOW);
   assert.deepEqual(plan.wants, [FIND_ARTIST, ITUNES_US]);
+});
+
+test("ISRC: 함께 부른 곡에서 첫 가수가 별칭으로만 맞으면 그 가수와 잇고, 함께 부른 다른 가수와는 잇지 않는다", () => {
+  const withIsrc = input({ requests: [{ spotify: { id: "s1", releaseDate: null, isrc: "KRXX01234567" } }] });
+  const ours = info({ artists: ["Kasu Ei", "가수 B"], title: "꽃잎" });
+  const duet = rec({
+    credits: [
+      { name: "가수 A", joinphrase: ", ", artistId: "a1", artistName: "가수 A", artistSortName: null },
+      { name: "가수 B", joinphrase: "", artistId: "b1", artistName: "가수 B", artistSortName: null },
+    ],
+  });
+  const B = k({ service: "musicbrainz", op: "artist", id: "b1" });
+  const rows = { [ISRC_KEY]: [duet], [REC]: duet, [ARTIST]: artist({ aliases: [{ name: "Kasu Ei", sortName: null, locale: "en", primary: true, type: "Artist name" }] }), [B]: artist({ id: "b1", name: "가수 B" }) };
+  const plan = planLookups(withIsrc, ours, storeOf(rows), NOW);
+  assert.deepEqual(plan.wants, []);
+  assert.deepEqual(
+    plan.links.filter((l) => l.kind === "artist").map((l) => [l.aName, l.bName]),
+    [["Kasu Ei", "가수 A"]],
+  );
+  // 첫 가수가 어느 쪽으로도 맞지 않으면 장르는 쓰되 가수 짝은 남기지 않는다
+  const none = planLookups(withIsrc, ours, storeOf({ ...rows, [ARTIST]: artist() }), NOW);
+  assert.equal(none.genres.length > 0, true);
+  assert.deepEqual(
+    none.links.filter((l) => l.kind === "artist"),
+    [],
+  );
+});
+
+test("이름 짝은 자기 근거로 확인된 곡만 남긴다(후보, 이미 확인된 곡과 대조해 확인한 곡은 장르만)", () => {
+  const rows = { [FIND_ARTIST]: [artist()], [FIND_REC]: [rec({ title: "꽃잎 (Petal)" })], [REC]: rec({ title: "꽃잎 (Petal)" }), [ARTIST]: artist({ name: "Singer A" }) };
+  assert.ok(planLookups(input(), info(), storeOf(rows), NOW).links.length > 0);
+  for (const evidenceSource of ["known-song", "known-artist"] as const) {
+    const plan = planLookups(input(), info({ evidenceSource }), storeOf(rows), NOW);
+    assert.deepEqual([plan.links, plan.genres.length > 0], [[], true], evidenceSource);
+  }
 });

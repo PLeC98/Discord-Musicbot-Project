@@ -87,3 +87,23 @@ test("처음부터 다시 판정해도 같은 결과이고, 대조의 근거가 
     stop();
   }
 });
+
+test("나눠 만들기: 이름 짝을 쪽으로 나눠 읽으면 한 번에 읽은 것과 같고, 나눠 만든 색인은 한 번에 만든 색인과 같은 항목을 고른다", async () => {
+  const { allLinks, linksPage, knownRows } = await import("../../src/store/track-info.ts");
+  const { KnownIndex } = await import("../../src/usecases/track-known.ts");
+  const key = (l: { kind: string; a: string; b: string; target: string }) => `${l.kind} ${l.a} ${l.b} ${l.target}`;
+  const paged = [];
+  for (let after = 0; ;) {
+    const page = linksPage(after, 1);
+    paged.push(...page.links);
+    if (page.next === null) break;
+    after = page.next;
+  }
+  assert.deepEqual(paged.map(key).sort(), allLinks().map(key).sort());
+  const rows = knownRows("", 10_000);
+  const whole = new KnownIndex(rows, allLinks());
+  const job = KnownIndex.build(rows, allLinks(), 1);
+  let step = job.next();
+  while (!step.done) step = job.next();
+  assert.deepEqual(step.value.stale(rows, new Map()), whole.stale(rows, new Map()));
+});

@@ -10,7 +10,7 @@ const BY_MATCH = new Set(["known-song", "known-artist"]);
 
 /** 색인 하나. 곡 정보 전부와 이름 짝 전부로 만든다 */
 class KnownIndex {
-  readonly groups: NameGroups;
+  groups: NameGroups;
   // 합치는 키마다 자기 근거로 확인된 곡의 길이(ms, 모르면 null)
   readonly #songs = new Map<string, Array<number | null>>();
   // 자기 근거로 확인된 가수의 대표 키
@@ -18,7 +18,22 @@ class KnownIndex {
 
   constructor(rows: readonly KnownRow[], links: readonly NameLink[]) {
     this.groups = new NameGroups(links);
+    const job = this.#fill(rows, Infinity);
+    while (!job.next().done);
+  }
+
+  /** 나눠 만들기: every번 작업할 때마다 멈추는 제너레이터(봇 스레드가 여러 틱에 걸쳐 돌린다). 결과는 생성자와 같다 */
+  static *build(rows: readonly KnownRow[], links: readonly NameLink[], every = 1000): Generator<void, KnownIndex> {
+    const index = new KnownIndex([], []);
+    index.groups = yield* NameGroups.build(links, every);
+    yield* index.#fill(rows, every);
+    return index;
+  }
+
+  *#fill(rows: readonly KnownRow[], every: number): Generator<void, void> {
+    let work = 0;
     for (const r of rows) {
+      if (++work % every === 0) yield;
       if (r.evidence !== "confirmed" || BY_MATCH.has(r.source ?? "") || !r.songKey) continue;
       for (const key of this.groups.artistsFromStored(r.songKey)) this.#artists.add(key);
       if (r.kind !== "song") continue;
@@ -43,8 +58,18 @@ class KnownIndex {
    * 다시 판정해도 결과가 같은 후보가 매번 다시 나오지 않게, seen에 남긴 지난 판단과 같으면 빼고 seen을 갱신한다
    */
   stale(rows: readonly KnownRow[], seen: Map<string, string>): string[] {
+    const job = this.staleJob(rows, seen, Infinity);
+    let step = job.next();
+    while (!step.done) step = job.next();
+    return step.value;
+  }
+
+  /** stale를 나눠 돌리는 제너레이터(every번마다 멈춘다) */
+  *staleJob(rows: readonly KnownRow[], seen: Map<string, string>, every = 1000): Generator<void, string[]> {
     const out: string[] = [];
+    let work = 0;
     for (const r of rows) {
+      if (++work % every === 0) yield;
       const mark = this.#markOf(r);
       if (mark === null) {
         seen.delete(r.target);

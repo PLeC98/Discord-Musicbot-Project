@@ -46,6 +46,8 @@ type TrackInfo = {
   version: string | null;
   /** 사운드트랙을 가수 없이 합치는 키(작품과 곡 제목) */
   workKey: string | null;
+  /** 보컬 합성 곡으로 보이는지(제목과 설명란 앞부분의 표시, 제목 읽기). 판정 틱 안에서 외부 조회가 쓰기만 하고 저장하지 않는다 */
+  vocalSynth?: boolean;
   /** 이 항목이 남기는 이름 짝(같은 가수, 같은 곡의 다른 표기). 곡 정보 표가 아니라 이름 짝 표에 쓴다 */
   links: NameLink[];
 };
@@ -468,7 +470,7 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     if (info) break;
   }
   info = withConfirm(c, splitKnownPairs(withKnown(c, info ?? unconfirmed(c), ctx), ctx));
-  return { ...info, workKey: workKeyOf(info), links: linksOf(c, info) };
+  return { ...info, workKey: workKeyOf(info), links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
 }
 
 const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);

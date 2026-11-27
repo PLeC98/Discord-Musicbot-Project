@@ -13,7 +13,7 @@ const { trackInfoOf, allLinks } = await import("../../src/store/track-info.ts");
 const edits = await import("../../src/store/track-edits.ts");
 const { listeningDb } = await import("../../src/store/listening-db.ts");
 const { purgeStep } = await import("../../src/store/listening-guilds.ts");
-const { watchTrackInfo, judgeAgain, _idle } = await import("../../src/usecases/track-info.ts");
+const { watchTrackInfo, judgeEdited, _idle } = await import("../../src/usecases/track-info.ts");
 const { NameGroups } = await import("../../src/rules/name-groups.ts");
 const { nameKey } = await import("../../src/rules/track-title.ts");
 
@@ -55,7 +55,7 @@ function replayed(key: string) {
 async function edited(targets: string[]) {
   const stop = watchTrackInfo();
   try {
-    judgeAgain(targets);
+    judgeEdited(targets);
     await settled();
   } finally {
     stop();

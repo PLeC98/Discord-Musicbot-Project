@@ -13,7 +13,7 @@ import { queryGrid } from "../store/listening-query.ts";
 import { listeningDb } from "../store/listening-db.ts";
 import { trackInfoOf } from "../store/track-info.ts";
 import * as edits from "../store/track-edits.ts";
-import { judgeAgain } from "../usecases/track-info.ts";
+import { judgeEdited } from "../usecases/track-info.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import { asText } from "../infra/log/log-text.ts";
@@ -146,7 +146,7 @@ function write(ops: ListeningOp[], by: string, at = Date.now()): { ok: true; wri
   if (!valid.ok) return valid;
   const touched = new Set<string>();
   const results = listeningDb.get().transaction(() => ops.map((op) => apply(op, by, at, touched)))();
-  judgeAgain([...touched], true);
+  judgeEdited([...touched]);
   const counts = new Map<ListeningOpName, { done: number; failed: number }>();
   for (const [i, op] of ops.entries()) {
     const count = counts.get(op.op) ?? { done: 0, failed: 0 };

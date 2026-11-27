@@ -44,11 +44,30 @@ class NameGroups {
   // 대표 키마다 표시 이름(원문 표기 우선, 그다음 짝에 많이 나온 것, 그다음 글자 순)
   readonly #display = new Map<string, string>();
 
-  constructor(links: readonly NameLink[]) {
+  constructor(links: readonly NameLink[] = []) {
+    const job = this.#fill(links, Infinity);
+    while (!job.next().done);
+  }
+
+  /**
+   * 나눠 만들기: every번 작업할 때마다 멈추는 제너레이터(봇 스레드가 여러 틱에 걸쳐 돌린다). 다 돌면 묶음을 돌려준다. 결과는 생성자와 같다
+   */
+  static *build(links: readonly NameLink[], every = 1000): Generator<void, NameGroups> {
+    const groups = new NameGroups();
+    yield* groups.#fill(links, every);
+    return groups;
+  }
+
+  *#fill(links: readonly NameLink[], every: number): Generator<void, void> {
+    let work = 0;
+    const tick = () => ++work % every === 0;
     const artistLinks = links.filter((l) => l.kind === "artist");
-    for (const l of artistLinks) this.#artists.union(l.a, l.b);
+    for (const l of artistLinks) {
+      this.#artists.union(l.a, l.b);
+      if (tick()) yield;
+    }
     const counts = new Map<string, Map<string, number>>();
-    for (const l of artistLinks)
+    for (const l of artistLinks) {
       for (const [key, name] of [
         [l.a, l.aName],
         [l.b, l.bName],
@@ -59,9 +78,18 @@ class NameGroups {
         names.set(name, (names.get(name) ?? 0) + 1);
         counts.set(rep, names);
       }
-    for (const [rep, names] of counts) this.#display.set(rep, pickName(names));
+      if (tick()) yield;
+    }
+    for (const [rep, names] of counts) {
+      this.#display.set(rep, pickName(names));
+      if (tick()) yield;
+    }
     // 곡 제목의 짝은 가수 부분을 대표 키들(글자 순)로 바꿔 묶는다(가수 표기나 적은 순서가 달라도 같은 곡의 짝이 모인다)
-    for (const l of links.filter((one) => one.kind === "song")) this.#songs.union(this.#songNode(l.a), this.#songNode(l.b));
+    for (const l of links) {
+      if (l.kind !== "song") continue;
+      this.#songs.union(this.#songNode(l.a), this.#songNode(l.b));
+      if (tick()) yield;
+    }
   }
 
   #songNode(node: string): string {

@@ -63,3 +63,19 @@ test("이름 짝의 재료: 채널 이름의 다른 표기와 별칭으로 쓰�
   assert.equal(isAlias("feat. 다른 가수"), false);
   assert.equal(isAlias("가수"), true);
 });
+
+test("나눠 만들기: 조금씩 돌려 만든 묶음은 한 번에 만든 묶음과 같다", () => {
+  const links: NameLink[] = [artist("kenshiyonezu", "米津玄師", "Kenshi Yonezu", "米津玄師"), artist("米津玄師", "up:youtube:UC1", "米津玄師", null, "uploader"), artist("redvelvet", "레드벨벳", "Red Velvet", "레드벨벳", "title"), { kind: "song", a: "redvelvet\u0000russianroulette", b: "레드벨벳\u0000러시안룰렛", aName: "Russian Roulette", bName: "러시안 룰렛", source: "title", target: "yt:y" }];
+  const whole = new NameGroups(links);
+  const job = NameGroups.build(links, 1);
+  let step = job.next();
+  let pauses = 0;
+  while (!step.done) {
+    pauses++;
+    step = job.next();
+  }
+  const sliced = step.value;
+  assert.ok(pauses > 3, "일 하나마다 멈춘다");
+  for (const name of ["Kenshi Yonezu", "米津玄師", "Red Velvet", "다른 가수"]) assert.deepEqual([sliced.artistKey(name), sliced.artistName(name)], [whole.artistKey(name), whole.artistName(name)], name);
+  assert.equal(sliced.songKey("song", ["Red Velvet"], "Russian Roulette"), whole.songKey("song", ["레드벨벳"], "러시안 룰렛"));
+});

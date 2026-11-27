@@ -5,7 +5,7 @@ import { listeningDb } from "./listening-db.ts";
 import { RULE_VERSION, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
 import type { PlayKind, RequestMeta } from "../rules/listening.ts";
 import type { NameLink } from "../rules/name-groups.ts";
-import { EFFECTIVE_LINKS_SQL } from "./name-links-sql.ts";
+import { AUTO_LINKS_RANGE_SQL, EFFECTIVE_LINKS_SQL, MANUAL_LINKS_SQL } from "./name-links-sql.ts";
 import { editsFor } from "./track-edits.ts";
 
 /** 요청 메타데이터를 모을 때 항목마다 읽는 재생 수(최근 것부터). 같은 곡을 수없이 틀어도 판정 한 번이 짧게 끝나게 한다 */
@@ -111,6 +111,19 @@ function allLinks(): NameLink[] {
 }
 
 /**
+ * 실제로 쓰는 이름 짝을 나눠 읽는다: 자동 짝을 rowid 순으로 after 다음 limit개 범위에서 읽고(끊은 것은 뺀다), 다 읽으면(next가 null) 사람이 이은 짝을 더한다.
+ * 모든 쪽을 합치면 allLinks와 같다(봇 스레드를 오래 막지 않게 색인을 다시 만들 때 쓴다)
+ */
+function linksPage(after: number, limit: number): { links: NameLink[]; next: number | null } {
+  const db = conn();
+  const ids = db.prepare("SELECT rowid FROM name_links WHERE rowid > ? ORDER BY rowid LIMIT ?").pluck().all(after, limit) as number[];
+  const until = ids.at(-1);
+  const links = until === undefined ? [] : (db.prepare(AUTO_LINKS_RANGE_SQL).all({ after, until }) as NameLink[]);
+  if (until !== undefined && ids.length === limit) return { links, next: until };
+  return { links: [...links, ...(db.prepare(MANUAL_LINKS_SQL).all() as NameLink[])], next: null };
+}
+
+/**
  * 판정이 필요한 재생 항목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 재생된 것). 키 순서로 after 다음부터 limit개만 본다.
  * next: 다음에 볼 위치(다 봤으면 null)
  */
@@ -150,5 +163,5 @@ function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | nu
   };
 }
 
-export { inputsOf, putTrackInfo, staleKeys, trackInfoOf, allLinks, knownRows };
+export { inputsOf, putTrackInfo, staleKeys, trackInfoOf, allLinks, linksPage, knownRows };
 export type { KnownRow };
