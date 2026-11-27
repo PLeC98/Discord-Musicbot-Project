@@ -100,7 +100,7 @@ const usesKey = (target: string, key: string) => !!listeningDb.get().prepare("SE
 const searched = () => asked.some((url) => url.includes("/ws/2/artist?"));
 const heardAsked = () => asked.filter((url) => url.includes("api.acoustid.org")).length;
 
-test("캐시 파일로 지문을 만들어 묻고, 준 녹음의 MusicBrainz 녹음과 가수로 장르와 발매 연도를 붙인다. 이름 찾기는 묻지 않는다", async () => {
+test("캐시 파일로 지문을 만들어 조회하고, 응답의 녹음으로 MusicBrainz 녹음과 가수를 조회해 장르와 발매 연도를 붙인다. 이름 찾기는 조회하지 않는다", async () => {
   config.listening.acoustidUserKey = "user-key";
   song("dl:heard");
   cache("dl:heard");
@@ -111,7 +111,7 @@ test("캐시 파일로 지문을 만들어 묻고, 준 녹음의 MusicBrainz 녹
   assert.deepEqual(info?.genres, [{ name: "korean ballad", count: 2, source: "musicbrainz" }]);
   assert.equal(info?.releaseYear, 2016);
   assert.equal(heardAsked(), 1);
-  assert.ok(!searched(), "이름 찾기를 묻지 않는다");
+  assert.ok(!searched(), "이름 찾기를 조회하지 않는다");
   assert.equal(runs.length, 1);
   const args = runs[0] ?? [];
   assert.deepEqual(
@@ -123,7 +123,7 @@ test("캐시 파일로 지문을 만들어 묻고, 준 녹음의 MusicBrainz 녹
   );
 });
 
-test("user key가 거절되면 그 키로는 묻지 않고, 기다리던 항목은 이름 찾기로 간다", async () => {
+test("user key가 거절되면 그 키로는 조회하지 않고, 기다리던 항목은 이름 찾기로 간다", async () => {
   config.listening.acoustidUserKey = "bad-key";
   acoustidAnswer = () => json({ status: "error", error: { code: 6, message: "invalid user API key" } }, 400);
   song("dl:rejected");
@@ -137,11 +137,11 @@ test("user key가 거절되면 그 키로는 묻지 않고, 기다리던 항목�
   } finally {
     acoustidAnswer = () => json(HEARD);
   }
-  assert.equal(heardAsked(), 1, "거절된 뒤로는 묻지 않는다");
+  assert.equal(heardAsked(), 1, "거절된 뒤로는 조회하지 않는다");
   assert.ok(searched(), "이름 찾기로 간다");
 });
 
-test("캐시 파일이 없으면 물을 수 없었다고 쓰고(이름 찾기로 간다), 나중에 캐시되면 다시 묻는다", async () => {
+test("캐시 파일이 없으면 조회할 수 없었다고 쓰고(이름 찾기로 간다), 나중에 캐시되면 다시 조회한다", async () => {
   config.listening.acoustidUserKey = "user-key";
   song("dl:late");
   asked.length = 0;
@@ -169,7 +169,7 @@ test("user key가 없으면 지문도 AcoustID 요청도 없다", async () => {
   assert.equal(lookupReader()("acoustid:dl:off"), null);
 });
 
-test("연결하면 AcoustID 키를 아직 쓰지 않은 항목을 훑어 묻는다", async () => {
+test("연결하면 AcoustID 키를 아직 쓰지 않은 항목을 훑어 조회한다", async () => {
   config.listening.acoustidUserKey = null;
   secrets._useKey(Buffer.alloc(32, 7).toString("base64"));
   runs.length = 0;
@@ -184,7 +184,7 @@ test("연결하면 AcoustID 키를 아직 쓰지 않은 항목을 훑어 묻는�
   });
 });
 
-test("한 항목의 지문을 만드는 ffmpeg가 세 번 이어서 실패하면 그 항목은 없다는 답으로 쓰고 다른 항목은 이어서 묻는다", async () => {
+test("한 항목의 지문을 만드는 ffmpeg가 세 번 이어서 실패하면 그 항목은 결과 없음으로 쓰고 다른 항목은 이어서 조회한다", async () => {
   config.listening.acoustidUserKey = "user-key";
   song("dl:broken");
   cache("dl:broken");

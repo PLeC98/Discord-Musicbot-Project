@@ -24,7 +24,7 @@ test("조회 키와 요청은 서로 바뀌고, 모르는 키는 null", () => {
   assert.equal(queryText("  Ｓinger　A  "), "singer a");
 });
 
-test("없다는 답은 1일, 7일, 30일 뒤에 다시 묻고 그 뒤로는 묻지 않는다. 찾은 것은 다시 묻지 않는다", () => {
+test("결과 없음은 1일, 7일, 30일 뒤에 다시 조회하고 그 뒤로는 조회하지 않는다. 찾은 것은 다시 조회하지 않는다", () => {
   assert.equal(retryAtOf(0, NOW), null);
   assert.equal(retryAtOf(1, NOW), NOW + DAY);
   assert.equal(retryAtOf(2, NOW), NOW + 7 * DAY);
@@ -69,14 +69,14 @@ const storeOf = (rows: Record<string, unknown>) => {
   return (key: string) => map.get(key) ?? null;
 };
 
-test("확인되지 않은 곡과 음악이 아닌 것은 묻지 않는다", () => {
+test("확인되지 않은 곡과 음악이 아닌 것은 조회하지 않는다", () => {
   for (const one of [info({ evidence: "candidate" }), info({ kind: "not-music" }), info({ kind: "cover" }), info({ artists: [] })]) {
     const plan = planLookups(input(), one, storeOf({}), NOW);
     assert.deepEqual([plan.keys, plan.wants, plan.genres, plan.links], [[], [], [], []]);
   }
 });
 
-test("이름 검색: 가수를 찾고 그 가수의 녹음에서 곡 제목과 길이가 맞는 것을 고른 뒤 녹음과 가수를 묻는다", () => {
+test("이름 검색: 가수를 찾고 그 가수의 녹음에서 곡 제목과 길이가 맞는 것을 선택한 뒤 녹음과 가수를 조회한다", () => {
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW).wants, [FIND_ARTIST]);
   const found = { [FIND_ARTIST]: [artist({ score: 98, genres: [] })] };
   assert.deepEqual(planLookups(input(), info(), storeOf(found), NOW).wants, [FIND_REC]);
@@ -171,7 +171,7 @@ test("별칭은 이름 짝으로 묶기만 하고 표시 이름 후보로 넣지
   );
 });
 
-test("MusicBrainz에서 곡이나 장르를 못 찾으면 iTunes를 묻는다(일본 글자면 jp 먼저, 맞는 곡이 없으면 다른 스토어)", () => {
+test("MusicBrainz에서 곡이나 장르를 못 찾으면 iTunes를 조회한다(일본 글자면 jp 먼저, 맞는 곡이 없으면 다른 스토어)", () => {
   const none = { [FIND_ARTIST]: null };
   assert.deepEqual(planLookups(input(), info(), storeOf(none), NOW).wants, [ITUNES_US]);
   const song = (over: Partial<ItunesSong> = {}): ItunesSong => ({ trackId: 1, artistId: 2, artistName: "가수 A", trackName: "꽃잎", collectionName: null, genre: "K-Pop", releaseDate: "2018-03-01T08:00:00Z", lengthMs: 195_000, country: "USA", ...over });
@@ -214,7 +214,7 @@ test("보컬 합성 곡은 VocaDB의 장르 태그를 먼저 쓰고 곡 이름�
   );
   const tagged = planLookups(vocal, info({ vocalSynth: true, genres: [{ name: "Rock", count: null, source: "file-tags" }] }), storeOf(rows), NOW);
   assert.deepEqual(tagged.genres, [{ name: "Rock", count: null, source: "file-tags" }]);
-  assert.ok(!planLookups(input(), info(), storeOf(rows), NOW).keys.includes(VOCA), "표시가 없으면 VocaDB를 묻지 않는다");
+  assert.ok(!planLookups(input(), info(), storeOf(rows), NOW).keys.includes(VOCA), "표시가 없으면 VocaDB를 조회하지 않는다");
 });
 
 test("발매 연도는 출처의 연도와 조회의 날짜 중 이른 것이고, 다시 물을 때가 된 조회는 기다리면서도 지금 결과를 쓴다", () => {
@@ -266,7 +266,7 @@ const HEARD = k({ service: "acoustid", op: "fingerprint", target: "yt:vid0000000
 const heard = (recordings: unknown[], score = 0.9) => [{ score, recordings }];
 const heardRec = (over: Record<string, unknown> = {}) => ({ id: "r1", title: "꽃잎", lengthMs: 200_000, artists: [{ id: "a1", name: "가수 A" }], sources: 3, ...over });
 
-test("AcoustID를 쓰면 이름 찾기보다 먼저 묻고, 준 녹음의 가수가 맞으면 그 녹음을 쓴다(이름 찾기를 묻지 않는다)", () => {
+test("AcoustID를 쓰면 이름 찾기보다 먼저 조회하고, 응답의 녹음 가수가 맞으면 그 녹음을 쓴다(이름 찾기를 조회하지 않는다)", () => {
   const on = { acoustid: true };
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW, on).wants, [HEARD]);
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]) }), NOW, on).wants, [REC]);
@@ -287,7 +287,7 @@ test("AcoustID 녹음은 점수가 가장 높은 결과에서 제출 수가 가�
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other, [ARTIST7]: artist({ id: "a7", name: "올린 사람", aliases: [] }) }), NOW, on).wants, [FIND_ARTIST]);
 });
 
-test("AcoustID 답을 기다리는 동안 이름 찾기는 새로 묻지 않고, 저장된 결과는 그대로 쓴다(장르가 빠지지 않는다)", () => {
+test("AcoustID 응답을 기다리는 동안 이름 찾기는 새로 조회하지 않고, 저장된 결과는 그대로 쓴다(장르가 빠지지 않는다)", () => {
   const on = { acoustid: true };
   const stored = storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() });
   const plan = planLookups(input(), info(), stored, NOW, on);
@@ -300,7 +300,7 @@ test("AcoustID 답을 기다리는 동안 이름 찾기는 새로 묻지 않고,
   assert.deepEqual([withItunes.wants, withItunes.genres.map((g) => g.name)], [[HEARD], ["K-Pop"]]);
 });
 
-test("확인되지 않은 곡도 AcoustID로 묻는 종류면 AcoustID 답만 받아 둔다. 방송과 음악 아님은 묻지 않는다", () => {
+test("확인되지 않은 곡도 AcoustID로 조회하는 종류면 AcoustID 응답만 받아 둔다. 방송과 음악 아님은 조회하지 않는다", () => {
   const on = { acoustid: true };
   assert.deepEqual(planLookups(input(), info({ evidence: "candidate", evidenceSource: null }), storeOf({}), NOW, on).wants, [HEARD]);
   assert.deepEqual(planLookups(input(), info({ kind: "unknown", artists: [], title: null, evidence: "none" }), storeOf({}), NOW, on).wants, [HEARD]);

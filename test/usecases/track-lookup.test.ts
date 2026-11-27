@@ -62,7 +62,7 @@ async function running(body: () => Promise<void>) {
 
 const rows = (sql: string) => listeningDb.get().prepare(sql).all();
 
-test("ISRC로 녹음을 정하고 녹음과 가수를 물어 장르, 발매 연도, 이름 짝을 붙인다. 한 번 바쁘다고 해도 다시 묻는다", async () => {
+test("ISRC로 녹음을 정하고 녹음과 가수를 조회해 장르, 발매 연도, 이름 짝을 붙인다. 속도 제한 응답을 한 번 받아도 재시도한다", async () => {
   let busyOnce = true;
   answer = (url) => {
     if (url.includes("/artist/a1") && busyOnce) {
@@ -82,7 +82,7 @@ test("ISRC로 녹음을 정하고 녹음과 가수를 물어 장르, 발매 연�
       ["song", "꽃잎 (Petal)"],
     ],
   );
-  assert.equal(asked.filter((u) => u.includes("/artist/a1")).length, 2, "바쁘다고 한 요청을 한 번 더");
+  assert.equal(asked.filter((u) => u.includes("/artist/a1")).length, 2, "속도 제한 응답을 받은 요청을 한 번 더");
   assert.deepEqual(
     (rows("SELECT key, status FROM lookups ORDER BY key") as Array<{ key: string; status: string }>).map((r) => `${r.key} ${r.status}`),
     ["mb:artist:a1 found", "mb:isrc:KRXX01600001 found", "mb:recording:r1 found"],
@@ -90,7 +90,7 @@ test("ISRC로 녹음을 정하고 녹음과 가수를 물어 장르, 발매 연�
   assert.equal(rows("SELECT * FROM track_lookups WHERE target = 'dl:petal'").length, 3);
 });
 
-test("이미 답이 있는 조회는 다시 판정해도 묻지 않는다", async () => {
+test("이미 결과가 있는 조회는 다시 판정해도 조회하지 않는다", async () => {
   asked.length = 0;
   listeningDb.get().prepare("UPDATE track_info SET rule_version = 0").run();
   await running(settled);
@@ -98,7 +98,7 @@ test("이미 답이 있는 조회는 다시 판정해도 묻지 않는다", asyn
   assert.equal(trackInfoOf("dl:petal")?.releaseYear, 2016);
 });
 
-test("연결이 실패하면 조회를 남기지 않고 줄에 두었다가 다시 묻는다", async () => {
+test("연결이 실패하면 조회를 버리지 않고 큐에 두었다가 재시도한다", async () => {
   listening.putAudioMeta({ key: "dl:wind", platform: "direct", title: "wind.mp3", uploader: null, uploaderId: null, thumbnail: null, lengthMs: 180_000, kind: "file", seenAt: AT }, { v: 1, title: "바람", artist: "가수 B", album: null, year: null, genre: null, isrc: null }, "file-tags", AT);
   let down = 1;
   answer = (url) => {
@@ -110,10 +110,10 @@ test("연결이 실패하면 조회를 남기지 않고 줄에 두었다가 다�
   const found = rows("SELECT key, status, misses, retry_at FROM lookups WHERE key = 'mb:find-artist:가수 b'") as Array<{ status: string; misses: number; retry_at: number | null }>;
   assert.equal(found[0]?.status, "none");
   assert.equal(found[0]?.misses, 1);
-  assert.ok((found[0]?.retry_at ?? 0) > Date.now(), "없다는 답은 하루 뒤에 다시 묻는다");
+  assert.ok((found[0]?.retry_at ?? 0) > Date.now(), "결과 없음은 하루 뒤에 다시 조회한다");
 });
 
-test("하루 상한에 닿은 서비스는 묻지 않는다", async () => {
+test("하루 상한에 닿은 서비스는 조회하지 않는다", async () => {
   lookups._pace({ vocadb: { dayCap: 0 } });
   asked.length = 0;
   await running(async () => {

@@ -31,7 +31,7 @@ after(() => {
   config.listening.acoustidUserKey = null;
 });
 
-test("MusicBrainz: ISRC 조회의 녹음과 가수 표기를 저장할 모양으로", async () => {
+test("MusicBrainz: ISRC 조회의 녹음과 가수 표기를 저장할 형식으로 바꾼다", async () => {
   serve(() =>
     json({
       isrc: "JPXX02400001",
@@ -96,7 +96,7 @@ test("MusicBrainz: 검색 질의는 특수 문자를 이스케이프하고, 결�
   assert.equal(new URL(seen[0] ?? "").searchParams.get("query"), 'artist:"가수 A" OR alias:"가수 A" OR sortname:"가수 A"');
 });
 
-test("MusicBrainz: 503은 바쁨(연결 실패로 남기지 않는다), 404는 없음, 그 밖의 상태와 끊김은 실패", async () => {
+test("MusicBrainz: 503은 속도 제한(연결 실패로 남기지 않는다), 404는 결과 없음, 그 밖의 상태와 끊김은 실패", async () => {
   resetLinks();
   serve(() => json({ error: "busy" }, 503, { "retry-after": "2" }));
   assert.deepEqual(await musicbrainz.artist("a1"), { kind: "busy", retryAfterMs: 2000 });
@@ -109,7 +109,7 @@ test("MusicBrainz: 503은 바쁨(연결 실패로 남기지 않는다), 404는 �
   assert.deepEqual(await musicbrainz.recording("r1"), { kind: "failed", reason: "ECONNRESET" });
 });
 
-test("iTunes: 곡만 글자 정보로 남기고 장르는 영어로 묻는다. 403과 429는 바쁨", async () => {
+test("iTunes: 곡만 글자 정보로 남기고 장르는 영어로 조회한다. 403과 429는 속도 제한", async () => {
   serve(() =>
     json({
       resultCount: 2,
@@ -172,7 +172,7 @@ test("VocaDB: 등록된 영상은 이름과 태그, 등록되지 않은 영상(�
   assert.deepEqual(await vocadb.songByYoutube("vid00000003"), { kind: "none" });
 });
 
-test("AcoustID: 결과의 점수와 녹음(id, 제목, 길이, 가수, 제출 수)을 저장할 모양으로. 녹음이 없으면 없음", async () => {
+test("AcoustID: 결과의 점수와 녹음(id, 제목, 길이, 가수, 제출 수)을 저장할 형식으로 바꾸고, 녹음이 없으면 결과 없음", async () => {
   serve(() => json({ status: "ok", results: [{ id: "t1", score: 0.9, recordings: [{ id: "r1", title: "꽃잎", duration: 200.4, artists: [{ id: "a1", name: "가수 A" }], sources: 7 }, { id: "r2" }] }] }));
   assert.deepEqual(await acoustid.lookup("AQAD", 200, "user"), {
     kind: "found",
@@ -190,7 +190,7 @@ test("AcoustID: 결과의 점수와 녹음(id, 제목, 길이, 가수, 제출 �
   assert.deepEqual(await acoustid.lookup("AQAD", 200, "user"), { kind: "none" });
 });
 
-test("AcoustID: 오류 번호로 가른다. 6과 21은 user key 거절, 4는 앱 키 거절, 3(지문이 잘못됨)은 없음, 429와 503은 바쁨, 그 밖은 실패", async () => {
+test("AcoustID: 오류 번호로 구분한다. 6과 21은 user key 거절, 4는 앱 키 거절, 3(지문이 잘못됨)은 결과 없음, 429와 503은 속도 제한, 그 밖은 실패", async () => {
   const error = (code: number) => json({ status: "error", error: { code, message: "x" } }, 400);
   const cases: Array<[Response, unknown]> = [
     [error(6), { kind: "rejected", by: "user" }],
@@ -208,7 +208,7 @@ test("AcoustID: 오류 번호로 가른다. 6과 21은 user key 거절, 4는 앱
   }
 });
 
-test("AcoustID 키 확인: 가짜 지문으로 물어 오류 3이면 맞음, 거절이면 rejected, 키나 앱 키가 없으면 묻지 않는다", async () => {
+test("AcoustID 키 확인: 가짜 지문으로 조회해 오류 3이면 맞음, 거절이면 rejected, 키나 앱 키가 없으면 조회하지 않는다", async () => {
   config.listening.acoustidUserKey = null;
   assert.deepEqual(await acoustid.checkAcoustidKey(), { ok: false, reason: "missing" });
   config.listening.acoustidUserKey = "user";

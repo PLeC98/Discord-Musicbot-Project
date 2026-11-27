@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { genreGroupOf, trackGenreGroup } from "../../src/rules/genre-groups.ts";
 
-test("장르 갈래: 출처마다 다른 이름이 같은 갈래로 간다", () => {
+test("장르 그룹: 출처마다 다른 이름이 같은 그룹으로 간다", () => {
   const cases: Array<[string, string]> = [
     ["K-Pop", "kpop"],
     ["k-pop", "kpop"],
@@ -36,11 +36,11 @@ test("장르 갈래: 출처마다 다른 이름이 같은 갈래로 간다", () 
   for (const [name, group] of cases) assert.equal(genreGroupOf(name), group, name);
 });
 
-test("장르 갈래: 장르가 아닌 표시와 모르는 이름은 기타다", () => {
+test("장르 그룹: 장르가 아닌 표시와 모르는 이름은 기타다", () => {
   for (const name of ["VOCALOID", "ボカロ", "Instrumental", "New Age", "", "   "]) assert.equal(genreGroupOf(name), "other", name);
 });
 
-test("곡 하나의 갈래: 한국 고유 갈래는 K-POP 이상의 투표면, 나라 갈래는 있으면 먼저, 없으면 투표 수를 갈래별로 더하고, 같으면 앞의 것, 기타는 다른 갈래가 없을 때만", () => {
+test("곡 하나의 장르 그룹: 한국 고유 그룹은 K-POP 이상의 투표면, 나라 그룹은 있으면 먼저, 없으면 투표 수를 그룹별로 더하고, 같으면 앞의 것, 기타는 다른 그룹이 없을 때만", () => {
   assert.equal(trackGenreGroup(["alternative rock", "j-rock", "post-hardcore", "rock"]), "jpop");
   assert.equal(
     trackGenreGroup([

@@ -36,7 +36,7 @@ test("캐시 파일로 지문과 소리 전체 길이를 낸다. 만드는 동�
   assert.ok(fs.existsSync(file));
 });
 
-test("내려받는 중, 캐시 행이 없거나 파일이 없으면 ffmpeg를 부르지 않는다", async () => {
+test("다운로드 중, 캐시 행이 없거나 파일이 없으면 ffmpeg를 부르지 않는다", async () => {
   audioCache.recordDownloadStart("yt:fp-loading", { title: "t", duration: 180 });
   assert.deepEqual(await fingerprintOf("yt:fp-loading", never), { kind: "downloading" });
   assert.deepEqual(await fingerprintOf("yt:fp-none", never), { kind: "no-audio" });
