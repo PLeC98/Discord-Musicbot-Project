@@ -18,8 +18,15 @@ const SHARES_MIN = 0.5;
 /** 작품 목록을 보이는 기준: 최소 작품 수 또는 들은 시간 비율 */
 const WORKS_MIN = 3;
 const WORKS_SHARE = 0.1;
+/** 방송, 믹스 줄 하나에 담는 들은 곡 수의 상한 */
+const INNER_MAX = 50;
+/** 곡 구간을 곡으로 세는 종류 */
+const SEGMENT_KINDS = new Set(["song", "cover", "derivative", "soundtrack"]);
 
 type Span = [number, number];
+
+/** 곡 구간 하나(라디오가 보낸 제목, 믹스의 챕터). at: 처음 들은 시각, heardMs: 들은 시간 */
+type StatSegment = { title: string; at: number; heardMs: number };
 
 /** 재생 하나. heardMs: 서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간. heard: 들은 위치 구간(내 통계는 내가 들은 것). mine: 내가 넣은 곡 */
 type StatPlay = {
@@ -37,12 +44,17 @@ type StatPlay = {
   heard: Span[];
   skipped: Span[];
   request: RequestMeta | null;
+  /** 라디오의 곡 구간(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간) */
+  segments?: StatSegment[];
 };
 
 /** 재생 시간 한 행(그 재생의 UTC 한 시간). listenerMs: 듣던 사람들의 시간 합(서버만), togetherMs: 함께 들은 시간 */
 type StatHour = { playId: string; hour: number; heardMs: number; listenerMs: number; togetherMs: number };
 
-/** 재생 항목과 그 곡 정보(판정 전이면 info가 null) */
+/** 통계에서 쓰는 곡 정보 한 행의 형식 */
+type StatInfo = { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean; genre?: string | null; year?: number | null; work?: string | null };
+
+/** 재생 항목과 그 곡 정보(판정 전이면 info가 null). chapters: 믹스로 판정한 영상의 챕터(영상 안의 위치, ms) */
 type StatItem = {
   key: string;
   platform: string | null;
@@ -50,7 +62,8 @@ type StatItem = {
   uploader: string | null;
   uploaderId: string | null;
   thumbnail: string | null;
-  info: { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean; genre?: string | null; year?: number | null; work?: string | null } | null;
+  info: StatInfo | null;
+  chapters?: Array<{ start: number; end: number; title: string }>;
 };
 
 /** 목록의 한 줄. confirmed: 가수가 확인된 곡(아니면 영상 제목과 올린 사람 그대로), days: 들은 날 수 */
@@ -65,6 +78,8 @@ type StatEntry = {
   plays: number;
   heardMs: number;
   days: number;
+  /** 방송, 믹스 줄 안에서 들은 곡(많이 들은 순, INNER_MAX까지) */
+  songs?: StatEntry[];
 };
 
 /** 분포의 한 항목 */
@@ -98,8 +113,8 @@ type Stats = {
   works: StatEntry[] | null;
 };
 
-/** 집계의 재료와 조건. from: 기간의 시작(포함, 전체면 null), personal: 내 통계 */
-type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; from: number | null; clock: Clock; personal: boolean };
+/** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), personal: 내 통계 */
+type StatsInput = { plays: StatPlay[]; hours: StatHour[]; items: Map<string, StatItem>; segments?: Map<string, StatInfo>; from: number | null; clock: Clock; personal: boolean };
 
 // 겹치는 구간을 합친다(정렬된 새 목록)
 function union(spans: Span[]): Span[] {
@@ -141,7 +156,8 @@ function counted(play: StatPlay, personal: boolean, through = heardThrough(play)
   return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
 }
 
-const isBroadcast = (play: StatPlay, item: StatItem | undefined) => play.kind === "live" || play.kind === "radio" || item?.info?.kind === "broadcast";
+// 방송, 라디오, 믹스는 곡이 아니라 방송 목록에 시간으로 들어가고, 그 안의 곡은 곡 구간으로 센다
+const isBroadcast = (play: StatPlay, item: StatItem | undefined) => play.kind === "live" || play.kind === "radio" || item?.info?.kind === "broadcast" || item?.info?.kind === "mix";
 
 // 유튜브 라이브는 다시 시작할 때마다 영상이 바뀌고 제목 끝에 날짜가 붙는다. 날짜를 뗀 제목과 채널로 합친다
 const liveTitle = (title: string) => title.replace(/\s*\d{4}-\d{2}-\d{2}(?:\s+\d{1,2}:\d{2})?\s*$/, "");
@@ -162,8 +178,8 @@ function groupsOf(play: StatPlay, item: StatItem | undefined): Groups {
   return { song: `item:${play.itemKey}`, artists: [], channel: `channel:${uploaderKeyOf(item)}` };
 }
 
-/** 목록 한 줄의 집계 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다 */
-type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number };
+/** 목록 한 줄의 집계 값. thumb: 가장 오래 들은 재생 항목의 썸네일을 단다. inner: 방송, 믹스 줄 안에서 들은 곡 */
+type Tally = { entry: StatEntry; days: Set<number>; best: number; thumb: boolean; completedPlays: number; validPlays: number; skippedPlays: number; inner?: Map<string, Tally> };
 
 // 목록의 줄을 찾거나 만든다
 function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntry, "plays" | "heardMs" | "days">, thumb = false): Tally {
@@ -185,9 +201,9 @@ const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
 // 정렬: 곡과 가수는 횟수, 채널과 방송은 시간이 먼저. 같으면 다른 쪽, 그다음 키(언어와 상관없이 같은 순서)
 const byPlays = (a: StatEntry, b: StatEntry) => b.plays - a.plays || b.heardMs - a.heardMs || (a.key < b.key ? -1 : 1);
 const byTime = (a: StatEntry, b: StatEntry) => b.heardMs - a.heardMs || b.plays - a.plays || (a.key < b.key ? -1 : 1);
-const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number) =>
+const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => number, more: (t: Tally) => Partial<StatEntry> = () => ({})) =>
   [...map.values()]
-    .map((t) => ({ ...t.entry, days: t.days.size }))
+    .map((t) => ({ ...t.entry, days: t.days.size, ...more(t) }))
     .sort(order)
     .slice(0, LIST_MAX);
 
@@ -282,6 +298,66 @@ function workRows(acc: Acc, item: StatItem | undefined): Tally[] {
   return [tallyOf(acc.lists.works, key, () => ({ key, title: work, artists: [], uploader: null, platform: null, thumbnail: null, confirmed: true }), true)];
 }
 
+// 재생의 곡 구간: 라디오는 기록한 구간, 믹스는 들은 위치 구간과 챕터가 겹친 시간(챕터를 들은 때는 재생의 시작으로 둔다)
+function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
+  if (play.segments?.length) return play.segments;
+  if (item?.info?.kind !== "mix" || !item.chapters?.length) return [];
+  const heard = union(play.heard);
+  return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0) }));
+}
+
+// 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 작품, 방송 줄 안의 곡
+function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | undefined, host: Tally | undefined): Tally[] {
+  const key = info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`;
+  const entry = () => (info.confirmed ? { key, title: info.title, artists: info.artists, uploader: null, platform: null, thumbnail: null, confirmed: true } : { key, title, artists: [], uploader: item?.title ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false });
+  const rows = [tallyOf(acc.lists.songs, key, entry)];
+  if (info.confirmed) for (const name of info.artists) rows.push(tallyOf(acc.lists.artists, `artist:${nameKey(name)}`, () => ({ key: `artist:${nameKey(name)}`, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true })));
+  if (info.kind === "soundtrack" && info.work) rows.push(...workRows(acc, { info } as StatItem));
+  if (host) rows.push(tallyOf((host.inner ??= new Map()), key, entry));
+  return rows;
+}
+
+// 방송, 라디오, 믹스 안에서 들은 곡. 30초 넘게 들은 구간 하나를 한 번으로 세고, 기간 안에 들은 구간만 센다.
+// 방송 이름과 같은 제목, 곡으로 읽지 못한 제목은 세지 않는다
+function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "segments" | "from" | "clock">, host: Tally | undefined) {
+  for (const s of segmentsOf(play, item)) {
+    const info = songOfSegment(s, item, input);
+    if (!info) continue;
+    const day = input.clock.local(s.at).day;
+    for (const t of segmentRows(acc, s.title, info, item, host)) {
+      t.entry.plays++;
+      t.entry.heardMs += s.heardMs;
+      t.days.add(day);
+    }
+    if (info.confirmed && (info.kind === "song" || info.kind === "soundtrack")) countSegmentFacets(acc, info, s.heardMs);
+  }
+}
+
+// 곡으로 세는 구간의 곡 정보. 세지 않으면 null
+function songOfSegment(s: StatSegment, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from">): StatInfo | null {
+  if (s.heardMs <= COUNTED_MS || (input.from !== null && s.at < input.from)) return null;
+  if (item?.title && nameKey(s.title) === nameKey(item.title)) return null;
+  const info = input.segments?.get(s.title);
+  if (!info?.title || !SEGMENT_KINDS.has(info.kind) || (!info.confirmed && !info.artists.length)) return null;
+  return info;
+}
+
+// 확인된 구간의 곡도 장르, 연대 분포에 넣는다
+function countSegmentFacets(acc: Acc, info: StatInfo, heardMs: number) {
+  acc.facetMs.eligible += heardMs;
+  const decade = info.year ? String(Math.floor(info.year / 10) * 10) : null;
+  for (const [map, value, field] of [
+    [acc.genres, info.genre ?? null, "genre"],
+    [acc.decades, decade, "decade"],
+  ] as const) {
+    if (!value) continue;
+    acc.facetMs[field] += heardMs;
+    const share = shareOf(map, value);
+    share.plays++;
+    share.heardMs += heardMs;
+  }
+}
+
 /** 재생의 장르 그룹과 연대(값이 생길 수 있는 재생만 구한다. 아니면 eligible이 false) */
 type Facets = { eligible: boolean; genre: string | null; decade: string | null };
 
@@ -356,7 +432,7 @@ function resultOf(acc: Acc, personal: boolean): Stats {
     songs: listOf(visible(acc.lists.songs), byPlays),
     artists: listOf(visible(acc.lists.artists), byPlays),
     channels: listOf(visible(acc.lists.channels), byTime),
-    broadcasts: listOf(visible(acc.lists.broadcasts), byTime),
+    broadcasts: listOf(visible(acc.lists.broadcasts), byTime, (t) => (t.inner?.size ? { songs: listOf(t.inner, byPlays).slice(0, INNER_MAX) } : {})),
     mine: listOf(visible(acc.lists.mine), byPlays),
     completed: songs
       .filter((t) => t.validPlays > COMPLETED_MIN_PLAYS)
@@ -395,7 +471,7 @@ function worksOf(acc: Acc): StatEntry[] | null {
 }
 
 /** 재생 행과 재생 시간 행을 묶어 통계를 낸다. 기간 밖에서 시작한 재생은 시간만, 기간 밖의 재생 시간 행은 세지 않는다 */
-function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): Stats {
+function aggregate({ plays, hours, items, segments, from, clock, personal }: StatsInput): Stats {
   const acc = newAcc();
   const seen = new Map<string, Seen>();
   for (const play of plays) {
@@ -403,6 +479,7 @@ function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): 
     const one: Seen = { play, item, rows: rowsOf(acc, play, item, personal), source: sourceOf(play, item), facets: facetsOf(play, item) };
     seen.set(play.id, one);
     if (from === null || play.startedAt >= from) countPlay(acc, one, personal);
+    countSegments(acc, one, { segments, from, clock }, isBroadcast(play, item) ? acc.lists.broadcasts.get(broadcastKeyOf(play, item)) : undefined);
   }
   for (const h of hours) {
     const one = seen.get(h.playId);
@@ -412,5 +489,5 @@ function aggregate({ plays, hours, items, from, clock, personal }: StatsInput): 
   return resultOf(acc, personal);
 }
 
-export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE };
-export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatEntry, Share, CoveredShares, Span };
+export { aggregate, completed, counted, union, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE, INNER_MAX };
+export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };

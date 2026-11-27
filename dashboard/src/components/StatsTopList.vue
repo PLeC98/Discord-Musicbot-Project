@@ -23,21 +23,31 @@
             <p class="mt-1 text-xs text-on-primary-container/80 nums truncate">{{ rows[0].main }} · {{ rows[0].side }}</p>
           </div>
         </div>
+        <div v-if="rows[0].songs.length">
+          <BaseButton variant="text" size="sm" :aria-expanded="shown.has(rows[0].key)" @click="toggle(rows[0].key)"><Icon name="expand_more" :size="18" :class="shown.has(rows[0].key) && 'rotate-180'" class="transition-transform spring-fast" />{{ T.songsIn(formatNumber(rows[0].songs.length)) }}</BaseButton>
+          <StatsInnerSongs v-if="shown.has(rows[0].key)" :songs="rows[0].songs" class="px-3" />
+        </div>
 
         <ol class="flex flex-col">
-          <li v-for="(row, i) in rest" :key="row.key" class="flex items-center gap-3 py-2 min-w-0">
-            <span class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i < 2 ? 'text-base text-primary' : 'text-sm text-on-surface-variant'">{{ i + 2 }}</span>
-            <StatsArt :src="row.thumbnail" :icon="artIcon" :round="tab === 'artists'" class="size-12" />
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-medium truncate" v-tooltip="row.name">{{ row.name }}</p>
-              <p v-if="row.sub" class="text-xs text-on-surface-variant truncate">{{ row.sub }}</p>
-              <div class="mt-1.5 h-1 rounded-xs bg-surface-container-highest overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-xs bg-primary/70" :style="{ width: `${row.share * 100}%` }"></div>
+          <li v-for="(row, i) in rest" :key="row.key" class="flex flex-col py-2 min-w-0">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i < 2 ? 'text-base text-primary' : 'text-sm text-on-surface-variant'">{{ i + 2 }}</span>
+              <StatsArt :src="row.thumbnail" :icon="artIcon" :round="tab === 'artists'" class="size-12" />
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium truncate" v-tooltip="row.name">{{ row.name }}</p>
+                <p v-if="row.sub" class="text-xs text-on-surface-variant truncate">{{ row.sub }}</p>
+                <div class="mt-1.5 h-1 rounded-xs bg-surface-container-highest overflow-hidden" aria-hidden="true">
+                  <div class="h-full rounded-xs bg-primary/70" :style="{ width: `${row.share * 100}%` }"></div>
+                </div>
+              </div>
+              <div class="shrink-0 text-right">
+                <p class="text-sm font-semibold nums">{{ row.main }}</p>
+                <p class="text-xs text-on-surface-variant nums">{{ row.side }}</p>
               </div>
             </div>
-            <div class="shrink-0 text-right">
-              <p class="text-sm font-semibold nums">{{ row.main }}</p>
-              <p class="text-xs text-on-surface-variant nums">{{ row.side }}</p>
+            <div v-if="row.songs.length" class="pl-10">
+              <BaseButton variant="text" size="sm" :aria-expanded="shown.has(row.key)" @click="toggle(row.key)"><Icon name="expand_more" :size="18" :class="shown.has(row.key) && 'rotate-180'" class="transition-transform spring-fast" />{{ T.songsIn(formatNumber(row.songs.length)) }}</BaseButton>
+              <StatsInnerSongs v-if="shown.has(row.key)" :songs="row.songs" />
             </div>
           </li>
         </ol>
@@ -56,6 +66,7 @@ import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import StatsArt from "./StatsArt.vue";
+import StatsInnerSongs from "./StatsInnerSongs.vue";
 import { segmentShape } from "../utils/segment.ts";
 import { FILTER_CHIP, FILTER_CHIP_OFF, FILTER_CHIP_ON } from "../utils/filter-chip.ts";
 import { formatNumber } from "../utils/locale.ts";
@@ -82,11 +93,19 @@ const tabs = computed(() => TABS.filter((one) => one !== "works" || props.stats.
 const tab = ref<Tab>("songs");
 const sort = ref<Sort>("plays");
 const open = ref(false);
+// 들은 곡 목록을 펼친 방송 줄
+const shown = ref(new Set<string>());
+function toggle(key: string) {
+  const next = new Set(shown.value);
+  if (!next.delete(key)) next.add(key);
+  shown.value = next;
+}
 
 function pick(one: Tab) {
   tab.value = one;
   sort.value = one === "channels" || one === "broadcasts" ? "time" : "plays";
   open.value = false;
+  shown.value = new Set();
 }
 
 const ICONS: Record<Tab, IconName> = { songs: "music_note", artists: "person", channels: "smart_display", broadcasts: "sensors", works: "movie" };
@@ -116,7 +135,7 @@ const rows = computed(() => {
     const plays = T.plays(formatNumber(e.plays));
     const time = heardText(e.heardMs);
     const extra = byTime ? T.days(formatNumber(e.days)) : sort.value === "time" ? plays : time;
-    return { key: e.key, thumbnail: e.thumbnail, ...namesOf(e), main: sort.value === "time" ? time : plays, side: byTime && sort.value === "plays" ? time : extra, share: (sort.value === "time" ? e.heardMs : e.plays) / top };
+    return { key: e.key, thumbnail: e.thumbnail, songs: tab.value === "broadcasts" ? (e.songs ?? []) : [], ...namesOf(e), main: sort.value === "time" ? time : plays, side: byTime && sort.value === "plays" ? time : extra, share: (sort.value === "time" ? e.heardMs : e.plays) / top };
   });
 });
 const rest = computed(() => rows.value.slice(1));

@@ -4,7 +4,8 @@
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
-import { aggregate, type Span, type StatHour, type StatItem, type StatPlay } from "../rules/listening-stats.ts";
+import { aggregate, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment } from "../rules/listening-stats.ts";
+import { segmentKeyOf } from "../rules/listening-keys.ts";
 import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
@@ -27,6 +28,7 @@ const json = (v: unknown): Record<string, unknown> => {
     return {};
   }
 };
+const segmentsOf = (v: unknown): StatSegment[] => (Array.isArray(v) ? v.filter((s): s is StatSegment => typeof s?.title === "string" && typeof s.at === "number" && typeof s.heardMs === "number").map(({ title, at, heardMs }) => ({ title, at, heardMs })) : []);
 const spans = (v: unknown): Span[] => (Array.isArray(v) ? v.filter((s): s is Span => Array.isArray(s) && typeof s[0] === "number" && typeof s[1] === "number") : []);
 
 function playOf(r: Row, personal: boolean): StatPlay {
@@ -46,6 +48,7 @@ function playOf(r: Row, personal: boolean): StatPlay {
     heard: spans(extra.heard),
     skipped: spans(extra.skipped),
     request: extra.request && typeof extra.request === "object" ? (extra.request as RequestMeta) : null,
+    segments: segmentsOf(extra.segments),
   };
 }
 
@@ -62,7 +65,7 @@ function genreOf(v: unknown): string | null {
 }
 
 // 곡 정보를 이름 그룹으로 바꾼다: 가수는 그룹의 표시 이름, 곡 키는 그룹의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
-function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
+function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
   if (r.t_kind === null || r.t_kind === undefined) return null;
   const kind = String(r.t_kind);
   const artists = ARRAY(r.t_artists);
@@ -74,20 +77,39 @@ function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed, ...facets };
 }
 
-// 이름 그룹은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
-function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
+// 재생 항목과 그 곡 정보(이름 그룹을 적용한다). 믹스는 챕터도 읽는다
+function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence,
-            t.genres AS t_genres, t.release_year AS t_release_year, t.work AS t_work
+            t.genres AS t_genres, t.release_year AS t_release_year, t.work AS t_work, CASE WHEN t.kind = 'mix' THEN i.raw END AS mix_raw
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
-  const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
   const out = new Map<string, StatItem>();
   for (const key of keys) {
     const r = get.get(key) as Row | undefined;
     if (!r) continue;
     const info = groupedInfo(r, groups);
-    out.set(key, { key, platform: str(r.platform), title: str(r.title), uploader: str(r.uploader), uploaderId: str(r.uploader_id), thumbnail: str(r.thumbnail), info });
+    const chapters = r.mix_raw ? chaptersOf(json(r.mix_raw).chapters) : [];
+    out.set(key, { key, platform: str(r.platform), title: str(r.title), uploader: str(r.uploader), uploaderId: str(r.uploader_id), thumbnail: str(r.thumbnail), info, ...(chapters.length ? { chapters } : {}) });
+  }
+  return out;
+}
+
+// 음원 메타데이터의 챕터(초)를 영상 안의 위치(ms)로
+const chaptersOf = (v: unknown) => (Array.isArray(v) ? v.flatMap((c) => (typeof c?.start === "number" && typeof c.end === "number" && typeof c.title === "string" && c.title.trim() ? [{ start: c.start * 1000, end: c.end * 1000, title: c.title.trim() }] : [])) : []);
+
+// 곡 구간 제목(받은 문자열 그대로)의 곡 정보. 라디오 구간과 믹스의 챕터에 나온 제목만 읽는다
+function segmentInfos(conn: Database.Database, plays: StatPlay[], items: Map<string, StatItem>, groups: NameGroups): Map<string, StatInfo> {
+  const titles = new Set([...plays.flatMap((p) => (p.segments ?? []).map((s) => s.title)), ...[...items.values()].flatMap((i) => (i.chapters ?? []).map((c) => c.title))]);
+  const get = conn.prepare(
+    `SELECT kind AS t_kind, artists AS t_artists, title AS t_title, song_key AS t_song_key, work_key AS t_work_key, evidence AS t_evidence, genres AS t_genres, release_year AS t_release_year, work AS t_work
+     FROM track_info WHERE target = ?`,
+  );
+  const out = new Map<string, StatInfo>();
+  for (const title of titles) {
+    const r = get.get(segmentKeyOf(title)) as Row | undefined;
+    const info = r ? groupedInfo(r, groups) : null;
+    if (info) out.set(title, info);
   }
   return out;
 }
@@ -157,9 +179,12 @@ function run(job: StatsJob): StatsReply {
     // 행을 다 읽을 때까지 한 읽기 트랜잭션으로 본다(그사이 봇이 쓴 것이 반쯤 섞이지 않게)
     const rows = conn.transaction(() => {
       const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
-      return { ...found, items: itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))]) };
+      // 이름 그룹은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
+      const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
+      const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
+      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups) };
     })();
-    const stats = aggregate({ plays: rows.plays, hours: rows.hours, items: rows.items, from: q.from, clock: clockOf(q.timeZone), personal: q.kind === "user" });
+    const stats = aggregate({ plays: rows.plays, hours: rows.hours, items: rows.items, segments: rows.segments, from: q.from, clock: clockOf(q.timeZone), personal: q.kind === "user" });
     return { stats, guilds: rows.guilds };
   } finally {
     conn.close();

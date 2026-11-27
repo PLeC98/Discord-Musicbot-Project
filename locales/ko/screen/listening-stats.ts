@@ -53,7 +53,7 @@ const highlights = {
   peakValue: (weekday: string, hour: number) => `${weekday}요일 ${hour}시`,
 };
 
-/** 순위 카드. tabs: 목록(작품은 있을 때만), sort: 정렬, plays: 횟수, days: 들은 날 수 */
+/** 순위 카드. tabs: 목록(작품은 있을 때만), sort: 정렬, plays: 횟수, days: 들은 날 수, songsIn: 방송 줄을 펼치는 버튼(방송 안에서 들은 곡 수) */
 const ranking = {
   title: "많이 들은 순위",
   tabs: { songs: "곡", artists: "가수", channels: "채널", broadcasts: "방송", works: "작품" },
@@ -66,6 +66,7 @@ const ranking = {
   unknownUploader: "올린 사람 모름",
   unconfirmed: "가수 미확인",
   rank: (n: number) => `${n}위`,
+  songsIn: (n: string) => `들은 곡 ${n}`,
 };
 
 /** 요일과 시간 히트맵. weekdays: 월요일부터 */

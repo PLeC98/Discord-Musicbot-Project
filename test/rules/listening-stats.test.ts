@@ -220,3 +220,77 @@ test("작품 목록: 사운드트랙을 작품으로 묶고, 작품이 셋 이�
   const few = run([play("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => play(id))], [hour("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => hour(id))], [ost("yt:a", "작품"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => item(`yt:${id}`, { info: song(["가수"], id) }))]);
   assert.equal(few.works, null, "작품 하나가 들은 시간의 10%에 못 미치면 숨긴다");
 });
+
+test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으로 센다. 확인된 곡은 곡과 가수, 분포에, 후보는 받은 제목과 방송 이름으로. 방송 줄에 그 안에서 들은 곡", () => {
+  const radio = item("dl:radio", { platform: "direct", title: "Radio X", uploader: null, uploaderId: null, thumbnail: null, info: { kind: "broadcast", artists: [], title: null, songKey: null, confirmed: false } });
+  const segments = [
+    { title: "Aimer - 残響散歌", at: T0, heardMs: 180_000 },
+    { title: "Aimer - 残響散歌", at: T0 + 400_000, heardMs: 20_000 },
+    { title: "Radio X", at: T0 + 500_000, heardMs: 60_000 },
+    { title: "Someone - Unknown Song", at: T0 + 600_000, heardMs: 90_000 },
+    { title: "광고 시간", at: T0 + 700_000, heardMs: 60_000 },
+    { title: "Aimer - 残響散歌", at: T0 + 800_000, heardMs: 100_000 },
+  ];
+  const infos = new Map([
+    ["Aimer - 残響散歌", { ...song(["Aimer"], "残響散歌"), genre: "jpop", year: 2022 }],
+    ["Someone - Unknown Song", { kind: "song", artists: ["Someone"], title: "Unknown Song", songKey: "someone|unknown song", confirmed: false }],
+    ["광고 시간", { kind: "unknown", artists: [], title: "광고 시간", songKey: null, confirmed: false }],
+  ]);
+  const p = play("r", { itemKey: "dl:radio", kind: "radio", lengthMs: null, playedMs: 1_000_000, heardMs: 1_000_000, heard: [], segments });
+  const s = aggregate({ plays: [p], hours: [hour("r", { heardMs: 1_000_000 })], items: new Map([[radio.key, radio]]), segments: infos, from: null, clock: clockOf("UTC"), personal: false });
+  const aimer = s.songs.find((e) => e.title === "残響散歌");
+  assert.deepEqual([aimer?.plays, aimer?.heardMs, aimer?.confirmed], [2, 280_000, true], "20초 구간은 세지 않는다");
+  assert.deepEqual(
+    s.artists.map((a) => [a.title, a.plays]),
+    [["Aimer", 2]],
+  );
+  const candidate = s.songs.find((e) => !e.confirmed);
+  assert.deepEqual([candidate?.title, candidate?.uploader, candidate?.plays], ["Someone - Unknown Song", "Radio X", 1], "후보는 받은 제목과 방송 이름");
+  assert.equal(s.songs.length, 2, "방송 이름과 같은 제목, 곡으로 읽지 못한 제목은 세지 않는다");
+  assert.deepEqual(
+    s.broadcasts[0]?.songs?.map((e) => [e.title, e.plays]),
+    [
+      ["残響散歌", 2],
+      ["Someone - Unknown Song", 1],
+    ],
+  );
+  assert.deepEqual(
+    s.genres?.shares.map((g) => [g.key, g.heardMs]),
+    [["jpop", 280_000]],
+    "확인된 구간의 곡은 장르 분포에도 들어간다",
+  );
+  assert.equal(s.completed.length + s.skipped.length, 0);
+
+  const later = aggregate({ plays: [p], hours: [hour("r", { heardMs: 1_000_000 })], items: new Map([[radio.key, radio]]), segments: infos, from: T0 + 300_000, clock: clockOf("UTC"), personal: false });
+  assert.equal(later.songs.find((e) => e.title === "残響散歌")?.plays, 1, "기간 앞에 들은 구간은 세지 않는다");
+});
+
+test("곡 구간: 믹스는 들은 위치 구간과 챕터가 겹친 시간으로 챕터마다 세고, 믹스 자체는 방송 목록에 들어간다", () => {
+  const chapters = [
+    { start: 0, end: 200_000, title: "Ado - 唱" },
+    { start: 200_000, end: 400_000, title: "Eve - 廻廻奇譚" },
+    { start: 400_000, end: 600_000, title: "LiSA - 紅蓮華" },
+  ];
+  const mix = item("yt:mix", { title: "애니 노래 모음", info: { kind: "mix", artists: [], title: null, songKey: null, confirmed: false }, chapters });
+  const infos = new Map(chapters.map((c) => [c.title, song([c.title.split(" - ")[0] ?? ""], c.title.split(" - ")[1] ?? "")]));
+  // 첫 챕터는 다 듣고, 둘째는 20초, 셋째는 위치를 옮겨 40초
+  const p = play("m", {
+    itemKey: "yt:mix",
+    lengthMs: 600_000,
+    playedMs: 260_000,
+    heardMs: 260_000,
+    heard: [
+      [0, 220_000],
+      [500_000, 540_000],
+    ],
+  });
+  const s = aggregate({ plays: [p], hours: [hour("m", { heardMs: 260_000 })], items: new Map([[mix.key, mix]]), segments: infos, from: null, clock: clockOf("UTC"), personal: false });
+  assert.deepEqual(
+    s.songs.map((e) => [e.title, e.heardMs]),
+    [
+      ["唱", 200_000],
+      ["紅蓮華", 40_000],
+    ],
+  );
+  assert.deepEqual([s.broadcasts[0]?.title, s.broadcasts[0]?.songs?.length, s.channels.length], ["애니 노래 모음", 2, 0]);
+});

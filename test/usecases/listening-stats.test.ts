@@ -172,3 +172,30 @@ test("조회 워커가 곡 정보의 장르와 발매 연도를 읽어 분포를
     listeningDb.get().prepare("DELETE FROM track_info WHERE target IN ('yt:pub', 'yt:gone')").run();
   }
 });
+
+test("조회 워커가 라디오 재생의 곡 구간과 그 제목의 곡 정보를 읽어 곡 목록과 방송 줄에 넣는다", async () => {
+  const { listeningDb } = await import("../../src/store/listening-db.ts");
+  const segments = [{ title: "Aimer - 残響散歌", at: START, heardMs: 120_000 }];
+  listening.write({
+    items: [{ ...itemOf("dl:radio"), platform: "direct", title: "Radio X", lengthMs: null }],
+    plays: [playOf("station", { itemKey: "dl:radio", kind: "radio", extra: { segments } })],
+    hours: [hourOf("station", "vc-pub")],
+    titles: [{ target: "seg:aimer - 残響散歌", text: "Aimer - 残響散歌", source: "radio", itemKey: "dl:radio", seenAt: START }],
+  });
+  listeningDb
+    .get()
+    .prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, rule_version, judged_at) VALUES (?, 'song', ?, ?, 'confirmed', 'radio-title', ?, 7, 0)")
+    .run("seg:aimer - 残響散歌", JSON.stringify(["Aimer"]), "残響散歌", "aimer\u0000残響散歌");
+  try {
+    const r = await guildStats(guild as never, viewer as never, "all", NOW);
+    assert.ok(r.ok);
+    const station = r.stats.broadcasts.find((b) => b.title === "Radio X");
+    assert.deepEqual(
+      station?.songs?.map((s) => [s.title, s.plays, s.heardMs]),
+      [["残響散歌", 1, 120_000]],
+    );
+    assert.ok(r.stats.artists.some((a) => a.title === "Aimer"));
+  } finally {
+    listeningDb.get().prepare("DELETE FROM track_info WHERE target = 'seg:aimer - 残響散歌'").run();
+  }
+});
