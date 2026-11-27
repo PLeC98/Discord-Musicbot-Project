@@ -1,7 +1,6 @@
-// MusicBrainz 웹 서비스(ws/2) 요청. 곡 정보 외부 조회가 쓴다(ISRC 조회, 가수와 녹음 검색, 녹음과 가수 조회).
-// 요청 간격과 다시 묻기는 부르는 쪽(usecases/track-lookup)이 정한다. 여기서는 한 번 묻고 응답을 rules/lookup-data의 모양으로 바꾼다.
-// 503은 요청이 한도를 넘었거나 서버가 바쁘다는 답이라(본문으로 둘을 가를 수 없다) 바쁨으로 돌려주고 연결 실패로 남기지 않는다.
-// 데이터 조건: 핵심 데이터는 CC0, 나머지는 CC BY-NC-SA 3.0(비상업, 출처 표기). 앱마다 1초에 한 번, User-Agent에 앱 이름, 버전, 연락처
+// MusicBrainz 웹 서비스(ws/2) 요청. 한 번 묻고 응답을 저장할 모양으로 바꾼다.
+// 503은 한도 초과와 서버 바쁨을 가를 수 없어 바쁨으로 돌려준다.
+// 데이터 조건: 핵심 데이터는 CC0, 나머지는 CC BY-NC-SA 3.0. User-Agent에 앱 이름, 버전, 연락처
 
 import config from "../../config/index.ts";
 import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
@@ -72,7 +71,7 @@ const retryAfter = (res: Response) => {
   return Number.isFinite(sec) && sec > 0 ? sec * 1000 : null;
 };
 
-/** 응답을 읽는다. 200이면 read로 바꾸고(바꿀 것이 없으면 없음), 404는 없음, 503은 바쁨, 그 밖은 실패 */
+/** read가 null을 돌려주면 없음 */
 function judgeWith<T>(read: (body: unknown) => T | null) {
   return async (res: Response): Promise<Judged<Fetched<T>>> => {
     if (res.status === 503) return { value: { kind: "busy", retryAfterMs: retryAfter(res) }, error: null };
@@ -102,13 +101,13 @@ const quoted = (text: string) => `"${text.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g,
 
 const listOr = <T>(items: T[]) => (items.length ? items : null);
 
-/** ISRC로 녹음들(가수 포함). 등록되지 않은 ISRC는 없음 */
+/** 등록되지 않은 ISRC는 없음 */
 const byIsrc = (isrc: string) => ask(`isrc/${encodeURIComponent(isrc)}?fmt=json&inc=artist-credits`, (body) => listOr(arr(obj(body).recordings).flatMap(recordingOf)));
 
-/** 가수 검색(이름, 별칭, 정렬 이름). 점수 순으로 limit개 */
+/** 이름, 별칭, 정렬 이름으로 찾는다. 점수 순 */
 const findArtists = (name: string, limit = 5) => ask(`artist?fmt=json&limit=${limit}&query=${encodeURIComponent(`artist:${quoted(name)} OR alias:${quoted(name)} OR sortname:${quoted(name)}`)}`, (body) => listOr(arr(obj(body).artists).flatMap(artistOf)));
 
-/** 녹음 검색. artistId가 있으면 그 가수의 녹음에서, 없으면 가수 표기(artist)로 */
+/** artistId가 있으면 그 가수의 녹음에서, 없으면 가수 표기로 찾는다 */
 const findRecordings = (q: { title: string; artistId?: string; artist?: string }, limit = 10) => {
   const who = q.artistId ? `arid:${q.artistId}` : `artist:${quoted(q.artist ?? "")}`;
   return ask(`recording?fmt=json&limit=${limit}&query=${encodeURIComponent(`${who} AND recording:${quoted(q.title)}`)}`, (body) => listOr(arr(obj(body).recordings).flatMap(recordingOf)));

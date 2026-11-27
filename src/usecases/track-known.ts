@@ -22,7 +22,7 @@ class KnownIndex {
     while (!job.next().done);
   }
 
-  /** 나눠 만들기: every번 작업할 때마다 멈추는 제너레이터(봇 스레드가 여러 틱에 걸쳐 돌린다). 결과는 생성자와 같다 */
+  /** every번 작업마다 멈추는 제너레이터. 결과는 생성자와 같다 */
   static *build(rows: readonly KnownRow[], links: readonly NameLink[], every = 1000): Generator<void, KnownIndex> {
     const index = new KnownIndex([], []);
     index.groups = yield* NameGroups.build(links, every);
@@ -64,7 +64,7 @@ class KnownIndex {
     return step.value;
   }
 
-  /** stale를 나눠 돌리는 제너레이터(every번마다 멈춘다) */
+  /** every번 작업마다 멈추는 stale */
   *staleJob(rows: readonly KnownRow[], seen: Map<string, string>, every = 1000): Generator<void, string[]> {
     const out: string[] = [];
     let work = 0;

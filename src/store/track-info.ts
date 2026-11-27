@@ -53,9 +53,7 @@ const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, 
 
 const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
 
-/**
- * 판정한 곡 정보와 그 항목의 이름 짝, 쓰는 외부 조회(lookups: 조회 키)를 한 트랜잭션으로 쓴다(이름 짝과 조회는 덮어쓴다). at: 판정한 때
- */
+/** 판정한 곡 정보와 그 이름 짝, 쓰는 조회 키를 한 트랜잭션으로 쓴다(이름 짝과 조회 키는 덮어쓴다). at: 판정한 때 */
 function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, at: number) {
   const db = conn();
   const put = db.prepare(UPSERT);
@@ -110,10 +108,7 @@ function allLinks(): NameLink[] {
   return conn().prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[];
 }
 
-/**
- * 실제로 쓰는 이름 짝을 나눠 읽는다: 자동 짝을 rowid 순으로 after 다음 limit개 범위에서 읽고(끊은 것은 뺀다), 다 읽으면(next가 null) 사람이 이은 짝을 더한다.
- * 모든 쪽을 합치면 allLinks와 같다(봇 스레드를 오래 막지 않게 색인을 다시 만들 때 쓴다)
- */
+/** 실제로 쓰는 이름 짝을 쪽으로 나눠 읽는다. 모든 쪽을 합치면 allLinks와 같다(마지막 쪽에 사람이 이은 짝을 더한다) */
 function linksPage(after: number, limit: number): { links: NameLink[]; next: number | null } {
   const db = conn();
   const ids = db.prepare("SELECT rowid FROM name_links WHERE rowid > ? ORDER BY rowid LIMIT ?").pluck().all(after, limit) as number[];

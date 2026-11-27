@@ -1,5 +1,4 @@
-// src/usecases/track-lookup.ts와 src/usecases/track-info.ts: 판정이 기다리는 외부 조회를 줄에서 묻고, 결과를 쓴 뒤 그 항목을 다시 판정해 장르, 발매 연도, 이름 짝이 붙는다.
-// 바쁘다는 답은 같은 요청을 다시 묻고, 실패는 쉬었다 묻는다. 쓰지 않게 된 조회 결과는 정리가 지운다. 네트워크는 가짜 전송, 이름은 지어낸 것
+// src/usecases/track-lookup.ts와 src/usecases/track-info.ts: 기다리는 조회를 묻고 결과로 다시 판정한다(바쁨, 실패, 정리 포함). 네트워크는 가짜, 이름은 지어낸 것
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

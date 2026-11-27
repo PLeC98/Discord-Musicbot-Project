@@ -1,4 +1,4 @@
-// src/media/fingerprint.ts: 캐시 파일의 앞 120초로 지문을 만든다. 내려받는 중, 캐시 파일 없음, ffmpeg 실패(환경), 빈 지문(그 소리)을 가르고, 만드는 동안 그 파일을 지우지 않게 막는다. ffmpeg는 가짜
+// src/media/fingerprint.ts: 결과를 가르고, 만드는 동안 그 파일을 지우지 않게 막는다. ffmpeg는 가짜
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

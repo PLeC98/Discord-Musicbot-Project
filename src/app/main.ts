@@ -421,7 +421,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 청취 기록 정리: 지우다 만 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다, 그리고 개인 기록 설정이 바뀔 때마다
   listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
   listeningSettings.watchPersonal();
-  // 곡 정보: 쓰인 재생 항목을 판정하고, 판정이 필요한 항목을 한 바퀴 훑는다. 외부 조회(MusicBrainz, iTunes, VocaDB)는 판정이 기다리는 조회를 묻고 결과가 오면 다시 판정한다
+  // 곡 정보 판정과 그 외부 조회
   watchTrackInfo();
   watchTrackLookups(judgeAgain, { chromaprint: ffmpegCapabilities().chromaprint });
   log.debug(L.core.sessionRestoreStarted());

@@ -6,7 +6,7 @@ import { nameKey, mergeTitle } from "./track-title.ts";
 
 /**
  * 이름 짝 하나. kind: artist는 가수끼리(b가 "up:"로 시작하면 올린 사람 채널), song은 같은 가수의 곡 제목끼리("가수 키|가수 키\0곡 키", 가수는 함께 부른 사람 모두).
- * source: 짝을 만든 근거(title 제목의 괄호, card 카드와 제목, channel 채널 이름의 두 표기, uploader 같은 채널, edit 사람이 이은 것, musicbrainz와 vocadb 외부 조회의 이름과 별칭), target: 짝을 남긴 재생 항목(사람이 이은 것은 "edit:수정 번호")
+ * source: 짝을 만든 근거, target: 짝을 남긴 재생 항목(사람이 이은 것은 "edit:수정 번호")
  */
 type NameLink = { kind: "artist" | "song"; a: string; b: string; aName: string | null; bName: string | null; source: "title" | "card" | "channel" | "uploader" | "edit" | "musicbrainz" | "vocadb"; target: string };
 
@@ -49,9 +49,7 @@ class NameGroups {
     while (!job.next().done);
   }
 
-  /**
-   * 나눠 만들기: every번 작업할 때마다 멈추는 제너레이터(봇 스레드가 여러 틱에 걸쳐 돌린다). 다 돌면 묶음을 돌려준다. 결과는 생성자와 같다
-   */
+  /** every번 작업마다 멈추는 제너레이터. 결과는 생성자와 같다 */
   static *build(links: readonly NameLink[], every = 1000): Generator<void, NameGroups> {
     const groups = new NameGroups();
     yield* groups.#fill(links, every);

@@ -24,7 +24,7 @@ const SLOTS: { [S in ServiceId]: Record<(typeof SERVICE_KEYS)[S][number], (value
 // 화면에 보이는 이름
 const LABELS: Record<ServiceId, string> = { spotify: "Spotify", lastfm: "Last.fm", listenbrainz: "ListenBrainz", acoustid: "AcoustID" };
 
-// 키를 설정 객체에 올린 뒤 부르는 것(기동, 저장, 삭제, 봇 설정 초기화). 값을 쓸 때마다 읽지 않고 켜고 끄는 기능(AcoustID 조회)이 듣는다
+// 키를 설정 객체에 올린 뒤 부른다(봇 설정 초기화 포함)
 const listeners = new Set<(service: ServiceId) => void>();
 
 /** 그 서비스의 키가 설정 객체에 다시 올라가면 부른다. 떼는 함수를 돌려준다 */

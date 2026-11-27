@@ -1,4 +1,4 @@
-// src/rules/track-lookup.ts, src/rules/track-lookup-plan.ts: 조회 키와 다시 물을 때, 저장한 조회 결과로 장르, 발매 연도, 이름 짝을 붙이고 기다리는 조회를 고른다. 이름은 지어낸 것
+// src/rules/track-lookup.ts, src/rules/track-lookup-plan.ts: 조회 키, 다시 물을 때, 저장한 결과로 붙이는 것과 기다리는 조회. 이름은 지어낸 것
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
@@ -261,7 +261,7 @@ test("이름 짝은 자기 근거로 확인된 곡만 남긴다(후보, 이미 �
   }
 });
 
-// AcoustID(연결한 설치): 녹음을 정하는 순서는 ISRC, AcoustID, 이름 찾기
+// AcoustID를 쓸 때의 계획
 const HEARD = k({ service: "acoustid", op: "fingerprint", target: "yt:vid00000001" });
 const heard = (recordings: unknown[], score = 0.9) => [{ score, recordings }];
 const heardRec = (over: Record<string, unknown> = {}) => ({ id: "r1", title: "꽃잎", lengthMs: 200_000, artists: [{ id: "a1", name: "가수 A" }], sources: 3, ...over });

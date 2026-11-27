@@ -1,5 +1,5 @@
-// VocaDB의 영상으로 곡 찾기(songs/byPv). 곡 정보 외부 조회가 보컬 합성 표시가 있는 유튜브 영상의 장르 태그와 곡 이름의 다른 표기를 얻을 때 쓴다.
-// 등록되지 않은 영상은 200에 빈 본문(null)이 온다. 데이터는 CC BY 4.0(출처 표기). 허락 없이 하루 수천 건을 보내면 차단될 수 있어 하루 상한은 부르는 쪽이 지킨다
+// VocaDB 영상으로 곡 찾기(songs/byPv). 등록되지 않은 영상은 200에 빈 본문(null)이 온다.
+// 데이터는 CC BY 4.0. 허락 없이 하루 수천 건을 보내면 차단될 수 있다
 
 import config from "../../config/index.ts";
 import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
@@ -46,7 +46,6 @@ async function judge(res: Response): Promise<Judged<Fetched<VocaSong>>> {
   return { value: song ? { kind: "found", value: song } : { kind: "none" }, error: null };
 }
 
-/** 유튜브 영상 id로 VocaDB 곡 하나(이름, 다른 표기, 태그) */
 async function songByYoutube(videoId: string): Promise<Fetched<VocaSong>> {
   const url = `https://vocadb.net/api/songs/byPv?${new URLSearchParams({ pvService: "Youtube", pvId: videoId, fields: "Names,Tags", lang: "Default" }).toString()}`;
   try {

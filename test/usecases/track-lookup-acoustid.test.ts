@@ -1,6 +1,4 @@
-// src/usecases/track-lookup.ts의 AcoustID 칸과 src/media/fingerprint.ts: 연결한 설치에서 캐시 파일로 지문을 만들어 묻고, 준 녹음으로 MusicBrainz 녹음과 가수를 묻는다.
-// 키가 거절되면 묻지 않고 이름 찾기로 가며, 캐시 파일이 없으면 물을 수 없었다고 쓰고 나중에 캐시되면 다시 묻는다. 연결하지 않으면 지문도 요청도 없다.
-// 네트워크와 ffmpeg는 가짜, 이름은 지어낸 것
+// src/usecases/track-lookup.ts의 AcoustID 칸: 지문을 만들어 묻고, 키 거절, 캐시 파일 없음, 끔을 다룬다. 네트워크와 ffmpeg는 가짜, 이름은 지어낸 것
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

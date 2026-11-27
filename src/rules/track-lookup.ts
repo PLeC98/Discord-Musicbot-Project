@@ -1,10 +1,8 @@
-// 곡 정보의 외부 조회: 조회의 키, 키와 요청의 대응, 다시 물을 때.
-// 키는 서비스와 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 같은 키라 저장한 결과를 그대로 쓴다).
-// AcoustID는 지문을 저장하지 않아 재생 항목 키로 만든다(항목마다 하나)
+// 외부 조회의 키, 키와 요청의 대응, 다시 물을 때.
+// 키는 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 저장한 결과를 쓴다). AcoustID는 지문을 저장하지 않아 재생 항목 키로 만든다
 
 const DAY_MS = 86_400_000;
 
-/** 조회 하나. 서비스마다 하나씩 차례로 묻는다 */
 type LookupRequest =
   { service: "musicbrainz"; op: "isrc"; isrc: string } | { service: "musicbrainz"; op: "find-artist"; name: string } | { service: "musicbrainz"; op: "find-recording"; artistId: string; title: string } | { service: "musicbrainz"; op: "recording"; id: string } | { service: "musicbrainz"; op: "artist"; id: string } | { service: "itunes"; op: "search"; country: string; term: string } | { service: "vocadb"; op: "youtube"; videoId: string } | { service: "acoustid"; op: "fingerprint"; target: string };
 
@@ -53,7 +51,7 @@ const PARSE: Record<string, (rest: string) => LookupRequest | null> = {
   "vocadb:youtube": (videoId) => ({ service: "vocadb", op: "youtube", videoId }),
 };
 
-/** 키를 요청으로. 모르는 모양이면 null */
+/** 모르는 모양이면 null */
 function requestOf(key: string): LookupRequest | null {
   if (key.startsWith(ACOUSTID)) return key.length > ACOUSTID.length ? { service: "acoustid", op: "fingerprint", target: key.slice(ACOUSTID.length) } : null;
   const m = /^(mb|itunes|vocadb):([a-z-]+):(.+)$/s.exec(key);
@@ -66,7 +64,7 @@ function requestOf(key: string): LookupRequest | null {
 /** 이어서 없다는 답을 받은 횟수마다 다시 묻기까지. 다 쓰면 다시 묻지 않는다(막 나온 곡은 며칠 뒤에 올라온다) */
 const RETRY_AFTER_MS = [DAY_MS, 7 * DAY_MS, 30 * DAY_MS];
 
-/** 다시 물을 때. misses: 이어서 없다는 답을 받은 횟수(찾았으면 0), askedAt: 물은 때. null이면 다시 묻지 않는다 */
+/** misses: 이어서 없다는 답을 받은 횟수. null이면 다시 묻지 않는다 */
 function retryAtOf(misses: number, askedAt: number): number | null {
   if (misses <= 0) return null;
   const wait = RETRY_AFTER_MS[misses - 1];

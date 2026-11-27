@@ -17,7 +17,7 @@ const asProblem = (error: string | RuleProblem): RuleProblem => (typeof error ==
 const RECENT = 10;
 
 const book = new Map<Service, { recent: Outcome[]; lastOkAt: number | null }>();
-// 서비스마다 오늘(UTC) 부른 횟수. 하루 요청 수를 지켜야 하는 서비스(VocaDB)를 여러 곳에서 부를 때 함께 센다
+// 서비스마다 오늘(UTC) 부른 횟수(여러 곳이 부르는 서비스의 하루 상한)
 const today = new Map<Service, { day: number; count: number }>();
 const dayOf = (at: number) => Math.floor(at / 86_400_000);
 
@@ -32,7 +32,7 @@ function record(service: Service, { ok, ms, error = null }: { ok: boolean; ms: n
   today.set(service, count && count.day === dayOf(at) ? { day: count.day, count: count.count + 1 } : { day: dayOf(at), count: 1 });
 }
 
-/** 그 서비스를 오늘(UTC) 부른 횟수(성공, 실패 모두). 봇을 다시 켜면 0부터 센다 */
+/** 성공, 실패 모두. 봇을 다시 켜면 0부터 */
 function callsToday(service: Service): number {
   const count = today.get(service);
   return count && count.day === dayOf(Date.now()) ? count.count : 0;

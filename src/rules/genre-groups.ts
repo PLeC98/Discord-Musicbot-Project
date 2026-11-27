@@ -1,6 +1,4 @@
-// 외부 데이터가 준 장르(MusicBrainz의 세밀한 장르, iTunes의 큰 갈래, VocaDB 태그, 파일 태그)를 통계 분포의 갈래로 옮긴다.
-// 갈래는 애플의 장르를 바탕으로 국내 음원 앱처럼 묶는다(록과 메탈은 한 갈래, 애플처럼 J-rock은 J-POP 아래). 안쪽 키는 영어이고 화면 이름은 문구 묶음에 있다.
-// 정확히 같은 이름을 먼저 보고, 없으면 낱말 규칙을 위에서부터 본다(symphonic metal이 클래식이 아니라 록/메탈로 가도록 좁은 규칙이 앞에 있다).
+// 외부 데이터가 준 장르를 통계 분포의 갈래로 옮긴다. 갈래는 애플의 장르를 바탕으로 국내 음원 앱처럼 묶는다(록과 메탈은 한 갈래, J-rock은 J-POP).
 // 맞는 것이 없으면 기타다(억지로 가까운 갈래에 넣지 않는다)
 
 const GENRE_GROUPS = ["kpop", "jpop", "pop", "ballad", "dance", "electronic", "hiphop", "rnb", "rock", "indie", "folk", "ost", "anime", "classical", "jazz", "latin", "world", "trot", "other"] as const;
@@ -49,7 +47,7 @@ const EXACT: Record<string, GenreGroup> = {
   "latin pop": "latin",
   "alternative dance": "dance",
   "dance rock": "rock",
-  // 일본어 표기(VocaDB, 위키데이터 쪽 이름)
+  // 일본어 표기
   シンセポップ: "pop",
   エレクトロポップ: "pop",
   "ダンス・ポップ": "dance",
@@ -93,7 +91,7 @@ const EXACT: Record<string, GenreGroup> = {
   クラシック: "classical",
 };
 
-/** 낱말 규칙. 위에서부터 보고 처음 맞는 것을 쓴다 */
+/** 낱말 규칙. 위에서부터 처음 맞는 것(좁은 규칙이 앞: symphonic metal은 클래식이 아니라 록/메탈) */
 const RULES: ReadonlyArray<readonly [RegExp, GenreGroup]> = [
   [/\btrot\b|트로트/, "trot"],
   [/\bk-?pop\b|케이팝/, "kpop"],
@@ -113,14 +111,12 @@ const RULES: ReadonlyArray<readonly [RegExp, GenreGroup]> = [
   [/\bfolk\b|country|bluegrass|americana|\bblues\b|singer.?songwriter|acoustic/, "folk"],
   [/\bindie\b|bedroom pop|lo-fi indie/, "indie"],
   [/\bpop\b|mandopop|cantopop|c-pop|synth-?pop|electropop|technopop|idol|kayōkyoku|kayokyoku|歌謡/, "pop"],
-  // 다른 말 없이 쓴 alternative(iTunes의 Alternative)는 록이다. alternative r&b, alternative pop은 앞 규칙이 먼저 잡는다
+  // 다른 말 없이 쓴 alternative(iTunes)는 록이다
   [/alternative|オルタナ/, "rock"],
 ];
 
-/** 장르 이름의 정규화: 소문자, 호환 문자, 앞뒤 공백, 밑줄과 전각 빗금 */
 const normal = (name: string) => name.normalize("NFKC").toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
 
-/** 장르 이름 하나의 갈래 */
 function genreGroupOf(name: string): GenreGroup {
   const key = normal(name);
   if (!key) return "other";
@@ -134,10 +130,7 @@ const KOREAN: readonly GenreGroup[] = ["trot", "ballad"];
 /** 나라 갈래: 장르에 하나라도 있으면 다른 갈래보다 먼저(국내 음원 앱처럼 일본 곡의 록도 J-POP으로 묶는다) */
 const REGIONAL: readonly GenreGroup[] = ["kpop", "jpop"];
 
-/**
- * 곡 하나의 갈래: 한국 고유 갈래가 나라 갈래 이상으로 투표를 받았으면 그것, 다음으로 나라 갈래(둘이면 투표가 많은 쪽), 없으면 장르마다 갈래를 정하고 가중치(MusicBrainz의 투표 수, 없으면 1)를 갈래별로 더해 가장 큰 것. 같으면 앞에 나온 장르의 갈래.
- * 기타는 다른 갈래가 하나라도 있으면 고르지 않는다. 장르가 없으면 null
- */
+/** 곡 하나의 갈래(장르가 없으면 null): 한국 고유 갈래, 나라 갈래, 투표 수(없으면 1) 합이 큰 갈래 순. 기타는 다른 갈래가 없을 때만 */
 function trackGenreGroup(genres: ReadonlyArray<string | { name: string; count?: number | null }>): GenreGroup | null {
   const sums = new Map<GenreGroup, number>();
   for (const g of genres) {

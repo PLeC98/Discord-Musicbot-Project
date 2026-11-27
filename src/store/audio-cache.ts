@@ -233,7 +233,7 @@ function holdForExport(audioKeys: Iterable<string>): () => void {
   return () => void exportingKeys.delete(held);
 }
 
-// 이 파일이 삭제되지 않게 holds에 센다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다)
+// 푸는 함수는 여러 번 불러도 한 번만 푼다
 function holdIn(holds: Map<string, number>, audioKey: string): () => void {
   holds.set(audioKey, (holds.get(audioKey) ?? 0) + 1);
   let held = true;
@@ -246,10 +246,10 @@ function holdIn(holds: Map<string, number>, audioKey: string): () => void {
   };
 }
 
-/** 볼륨을 재는 동안 이 파일이 삭제되지 않게 막는다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다) */
+/** 볼륨을 재는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 돌려준다 */
 const holdForMeasure = (audioKey: string) => holdIn(measuringKeys, audioKey);
 
-/** 소리 지문을 만드는 동안 이 파일이 삭제되지 않게 막는다. 푸는 함수를 돌려준다(여러 번 불러도 한 번만 푼다) */
+/** 소리 지문을 만드는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 돌려준다 */
 const holdForFingerprint = (audioKey: string) => holdIn(fingerprintingKeys, audioKey);
 
 /** 오디오 키로 캐시 파일 기록 한 행을 그대로 읽는다 */
@@ -283,7 +283,6 @@ function recordDownloadStart(audioKey: string, track: TrackMeta | null | undefin
     .run(audioKey, track?.duration || null, track?.title || null, track?.artist || null, Date.now());
 }
 
-// 내려받기를 마친 오디오 키를 듣는 것(청취 기록의 소리 지문)
 const cachedListeners = new Set<(audioKey: string) => void>();
 
 /** 캐시 파일 내려받기가 끝나면 그 오디오 키로 부른다. 떼는 함수를 돌려준다 */
@@ -752,7 +751,7 @@ async function evictLocked({ totalSize = cacheSize(), fileCount = cacheCount(), 
   reportEviction({ evicted, failed, guarded, files, size, reached: enough() });
 }
 
-/** 쓰는 중이라 삭제하지 않은 이유: 재생 중, 대기열 앞, 저장된 대기열 앞, 내보내는 중, 볼륨을 재는 중, 소리 지문을 만드는 중 */
+/** 쓰는 중이라 삭제하지 않은 이유 */
 type CacheUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring" | "fingerprinting";
 /**
  * 캐시 파일 하나 삭제의 결과. changed: 화면이 본 다운로드 시각과 지금이 다르다(current는 지금 값), gone: 행이 없다,

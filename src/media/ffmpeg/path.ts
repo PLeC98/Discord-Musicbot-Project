@@ -199,7 +199,7 @@ function capabilities(): Capabilities {
   const dash = /^\s*\S*D\S*\s+dash\s/m.test(demuxers);
   const segMaxRetry = /-seg_max_retry\b/.test(ask(["-hide_banner", "-h", "demuxer=hls"]));
 
-  // 소리 지문(청취 기록의 AcoustID 조회). 없으면 그 조회만 끈다(경고는 AcoustID를 연결했을 때 조회 쪽이 남긴다)
+  // 소리 지문. 없으면 AcoustID 조회만 끈다
   const chromaprint = /^\s*\S*E\S*\s+chromaprint\s/m.test(ask(["-hide_banner", "-muxers"]));
 
   caps = { https, hls, dash, segMaxRetry, chromaprint, ok: https && hls };

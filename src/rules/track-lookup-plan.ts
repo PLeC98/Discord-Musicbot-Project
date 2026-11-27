@@ -1,8 +1,5 @@
-// 곡 정보 하나에 외부 조회 결과를 붙인다(장르, 발매 연도, 이름 짝). 순수 함수이고 저장한 조회 결과만 읽는다(묻지 않는다).
-// 결과가 아직 없는 조회는 기다린다고 돌려주고(usecases/track-lookup이 묻는다), 결과가 오면 다시 불려 다음 조회로 넘어간다.
-// 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나오므로 바꾸면 순환한다).
-// 순서: 녹음 정하기(ISRC, AcoustID를 쓸 때는 AcoustID, 없으면 가수를 찾고 그 가수의 곡을 찾는다) → 녹음과 가수 조회(장르, 별칭, 첫 발매일) → 보컬 합성 곡은 VocaDB →
-// 장르가 하나도 없으면 iTunes. 이름은 가수와 곡 제목이 모두 맞아야 쓴다(ISRC와 AcoustID는 이미 곡을 정했으므로 가수만 맞으면 된다)
+// 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 묻지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
+// 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다)
 
 import type { NameLink } from "./name-groups.ts";
 import type { TrackInfo, TrackInput } from "./track-info.ts";
@@ -15,14 +12,14 @@ import { ACOUSTID_KINDS, keyOf, queryText } from "./track-lookup.ts";
 type StoredLookup = { status: "found" | "none"; value: unknown; retryAt: number | null };
 type LookupGet = (key: string) => StoredLookup | null;
 
-/** keys: 이 곡 정보가 읽은 조회 모두(결과가 없는 것 포함), wants: 결과가 없거나 다시 물을 때가 된 것, recordingId, itunesTrackId: 같은 곡으로 고른 MusicBrainz 녹음과 iTunes 곡 */
+/** keys: 읽은 조회 모두(결과가 없는 것 포함), wants: 물어야 할 것 */
 type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; recordingId: string | null; itunesTrackId: number | null };
 
-/** 가수 검색 결과 중 곡을 찾아보는 가수 수. 이름이 맞는 가수만, 점수 순으로(같은 이름의 다른 가수가 점수가 더 높은 일이 흔해 점수로 거르지 않는다) */
+/** 곡을 찾아볼 가수 수. 점수로 거르지 않는다(같은 이름의 다른 가수가 점수가 더 높은 일이 흔하다) */
 const ARTIST_CANDIDATES = 3;
-/** 녹음, iTunes 곡의 길이가 재생 항목의 길이와 이만큼 안에 있어야 같은 곡으로 본다(모음 영상에 붙은 첫 곡을 거른다) */
+/** 같은 곡으로 보는 길이 차(ms). 모음 영상에 붙은 첫 곡을 거른다 */
 const LENGTH_TOLERANCE_MS = 15_000;
-/** 그 가수의 녹음 중 곡 제목이 맞는데 길이가 15초 안인 것이 없을 때 넓혀 보는 범위(같은 곡의 다른 연주는 길이가 크게 다르다) */
+/** 위 범위에 맞는 녹음이 없을 때 넓혀 보는 길이 차(ms). 같은 곡의 다른 연주 */
 const LOOSE_LENGTH_MS = 60_000;
 /** 별칭 중 이름 짝으로 쓰는 것: 가수 이름 종류이고 이 언어의 것 */
 const ALIAS_LOCALES = new Set(["ja", "ko", "en"]);
@@ -36,7 +33,7 @@ const asked = (s: string) => queryText(stripParens(s) || s);
 /** 비교에 쓰는 표기들(괄호를 뗀 것과 그대로, 가나는 로마자도). 두 글자 미만은 맞음으로 치지 않는다 */
 const formsOf = (names: readonly (string | null | undefined)[]) => new Set(names.flatMap((n) => (n ? [...variants(stripParens(n)), ...variants(n)] : [])));
 const meets = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
-/** 곡 제목의 비교 표기: 합치는 버전 표기(Live, Radio Edit 등)는 떼고 따로 세는 버전(Instrumental, Remix 등)은 남긴 것과, 거기서 괄호 속 다른 표기를 뗀 것 */
+/** 곡 제목의 비교 표기: 합치는 버전 표기는 떼고 따로 세는 버전은 남긴다. 괄호 속 다른 표기를 뗀 것도 넣는다 */
 const titleForms = (title: string) => {
   const merged = mergeTitle(title);
   return new Set([...variants(merged), ...variants(stripParens(merged))]);
@@ -51,7 +48,7 @@ class Reading {
     this.get = get;
     this.now = now;
   }
-  /** 이미 저장된 결과만 읽는다(묻지도, 기다리는 조회로 남기지도 않는다) */
+  /** 저장된 결과만 읽는다(묻지도 기다리지도 않는다) */
   quiet = false;
   /** 저장한 결과: 아직 없으면 undefined, 없다는 답이면 null */
   found<T>(key: string): T | null | undefined {
@@ -73,17 +70,14 @@ class Reading {
   }
 }
 
-/**
- * 녹음 하나와 그 녹음의 가수(장르를 읽는 가수), 같은 곡으로 본 녹음들의 가장 이른 발매일. linked: 그 가수가 이 곡의 첫 가수와 맞는지(맞으면 이름 짝을 남긴다).
- * waiting: AcoustID 답을 기다리는 동안 저장된 이름 찾기 결과로 정했다(답이 오면 바뀔 수 있다)
- */
+/** linked: 녹음의 가수가 이 곡의 첫 가수와 맞는다(이름 짝을 남긴다). waiting: AcoustID 답을 기다리며 저장된 이름 찾기 결과로 정했다 */
 type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean };
 
 const creditForms = (r: MbRecording) => formsOf(r.credits.flatMap((c) => [c.name, c.artistName]));
 const artistForms = (a: MbArtist) => formsOf([a.name, a.sortName, ...a.aliases.flatMap((x) => [x.name, x.sortName])]);
 const lengthOk = (theirs: number | null, ours: number | null, within = LENGTH_TOLERANCE_MS) => theirs === null || ours === null || Math.abs(theirs - ours) <= within;
 
-/** 같은 곡의 녹음 중 대표: 따로 적은 설명(라이브, 버전)과 제목의 버전 표기가 없는 것, 일찍 나온 것, 점수가 높은 것 */
+/** 같은 곡의 녹음 중 대표: 설명과 버전 표기가 없는 것, 일찍 나온 것, 점수가 높은 것 순 */
 function bestOf(recs: MbRecording[]): Resolved["rec"] | null {
   const order = (r: MbRecording) => [(r.disambiguation ? 1 : 0) + (stripVersion(r.title) === r.title.trim() ? 0 : 1), r.firstRelease ?? "9999", -(r.score ?? 0)] as const;
   return (
@@ -100,7 +94,7 @@ const earliestOf = (recs: MbRecording[]) =>
     .filter((d): d is string => !!d)
     .sort()[0] ?? null;
 
-/** 녹음의 가수 중 이 곡의 첫 가수(first)인 것: 표기가 바로 맞거나 그 가수의 별칭이 맞는 것. 기다리면 "wait", 없으면 null */
+/** 녹음의 가수 중 이 곡의 첫 가수(별칭 포함) */
 function firstCreditOf(c: Reading, rec: MbRecording, first: Set<string>): MbRecording["credits"][number] | "wait" | null {
   const direct = rec.credits.find((x) => meets(formsOf([x.name, x.artistName]), first));
   if (direct) return direct;
@@ -112,7 +106,7 @@ function firstCreditOf(c: Reading, rec: MbRecording, first: Set<string>): MbReco
   return null;
 }
 
-/** ISRC로 녹음을 정한다. 가수 이름이 바로 맞지 않으면 그 가수의 별칭을 본다. 기다리면 "wait" */
+/** 가수 이름이 바로 맞지 않으면 그 가수의 별칭을 본다 */
 function fromIsrc(c: Reading, isrcs: string[], ours: Set<string>, first: Set<string>): Resolved | "wait" | null {
   for (const isrc of isrcs) {
     const recs = c.found<MbRecording[]>(keyOf({ service: "musicbrainz", op: "isrc", isrc }));
@@ -128,7 +122,7 @@ function fromIsrc(c: Reading, isrcs: string[], ours: Set<string>, first: Set<str
     }
     const rec = bestOf(picked);
     if (!rec) continue;
-    // 함께 부른 곡에서 첫 가수가 아닌 가수와 잇지 않게, 이름 짝은 첫 가수와 맞은 가수만 남긴다
+    // 함께 부른 곡에서 다른 가수와 잇지 않게 첫 가수만 본다
     const credit = firstCreditOf(c, rec, first);
     if (credit === "wait") return "wait";
     const artistId = (credit ?? rec.credits.find((x) => meets(formsOf([x.name, x.artistName]), ours)) ?? rec.credits[0])?.artistId;
@@ -137,13 +131,13 @@ function fromIsrc(c: Reading, isrcs: string[], ours: Set<string>, first: Set<str
   return null;
 }
 
-/** AcoustID 결과에서 녹음 하나: 점수가 가장 높은 결과에서 제목이 있는 녹음 중 제출 수가 가장 많은 것 */
+/** 점수가 가장 높은 결과에서 제출 수가 가장 많은 녹음 */
 function pickedRecording(results: AcoustidResult[]): AcoustidResult["recordings"][number] | null {
   const top = [...results].sort((a, b) => b.score - a.score)[0];
   return [...(top?.recordings ?? [])].filter((r) => r.title).sort((a, b) => b.sources - a.sources)[0] ?? null;
 }
 
-/** AcoustID가 준 녹음. 녹음 조회의 가수가 이 곡의 가수(이름, 없으면 그 가수의 별칭)와 맞을 때만 쓴다(재업로드 영상의 지문에는 올린 사람이 붙인 이름이 오기도 한다). 기다리면 "wait" */
+/** 녹음의 가수가 이 곡의 가수(별칭 포함)와 맞을 때만 쓴다(재업로드 영상의 지문에는 올린 사람이 붙인 이름이 오기도 한다) */
 function fromAcoustid(c: Reading, target: string, ours: Set<string>, first: Set<string>): Resolved | "wait" | null {
   const results = c.found<AcoustidResult[]>(keyOf({ service: "acoustid", op: "fingerprint", target }));
   if (results === undefined) return "wait";
@@ -165,7 +159,7 @@ function fromAcoustid(c: Reading, target: string, ours: Set<string>, first: Set<
   return artistId ? { rec, artistId, linked: credit !== null, earliest: rec.firstRelease } : null;
 }
 
-/** 가수를 찾고(이름, 별칭, 정렬 이름) 그 가수의 녹음에서 곡 제목과 길이가 맞는 것을 찾는다. 기다리면 "wait" */
+/** 가수를 찾고 그 가수의 녹음에서 곡 제목과 길이가 맞는 것 */
 function fromSearch(c: Reading, artist: string, title: string, first: Set<string>, lengthMs: number | null): Resolved | "wait" | null {
   const found = c.found<MbArtist[]>(keyOf({ service: "musicbrainz", op: "find-artist", name: asked(artist) }));
   if (found === undefined) return "wait";
@@ -197,10 +191,7 @@ const votes = (genres: Array<{ name: string; count: number | null }>, source: Tr
     .slice(0, MAX_GENRES)
     .map((g) => ({ name: g.name, count: g.count, source }));
 
-/**
- * 이 곡 정보의 이름 짝: MusicBrainz의 가수 이름(표시 이름 후보)과 별칭(묶기만), 녹음과 VocaDB의 곡 이름.
- * 판정의 이름 짝처럼 자기 근거로 확인된 곡만 남긴다(이미 확인된 곡과 대조해 확인한 것, 후보는 남기지 않는다). artist: 첫 가수와 맞은 MusicBrainz 가수(아니면 null)
- */
+/** 판정의 이름 짝처럼 자기 근거로 확인된 곡만. 별칭은 묶기만 한다(원문 표기 우선 규칙이 별칭을 표시 이름으로 고르지 않게) */
 function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | undefined, rec: MbRecording | null, voca: VocaSong | null | undefined): NameLink[] {
   const out: NameLink[] = [];
   if (info.evidence !== "confirmed" || info.evidenceSource === "known-song" || info.evidenceSource === "known-artist") return out;
@@ -232,13 +223,10 @@ function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | unde
 
 const isrcsOf = (input: TrackInput) => [...new Set([input.raw?.isrc, ...input.requests.map((r) => r.spotify?.isrc)].flatMap((v) => (typeof v === "string" ? [v.toUpperCase().replace(/[-\s]/g, "")] : [])).filter((v) => ISRC.test(v)))];
 
-/** 곡 하나의 조회 재료: 이 곡의 가수 표기들(ours, 첫 가수만 first), 묻는 가수와 곡 제목, 재생 항목의 길이 */
+/** ours: 이 곡의 가수 표기들, first: 첫 가수의 것 */
 type Subject = { ours: Set<string>; first: Set<string>; artist: string; title: string; lengthMs: number | null };
 
-/**
- * 녹음을 정한다: ISRC, AcoustID(쓸 때), 이름 찾기 순서. AcoustID 답을 기다리는 동안에는 이름 찾기를 새로 묻지 않고 저장된 결과만 쓴다
- * (기다리는 동안 이미 찾아 둔 장르와 이름 짝이 빠지지 않게)
- */
+/** AcoustID 답을 기다리는 동안 이름 찾기는 저장된 결과만 쓴다(찾아 둔 장르와 이름 짝이 빠지지 않게) */
 function recordingOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolean): Resolved | "wait" | null {
   const isrc = fromIsrc(c, isrcsOf(input), s.ours, s.first);
   if (isrc !== null) return isrc;
@@ -250,7 +238,7 @@ function recordingOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolea
   return heard ?? fromSearch(c, s.artist, s.title, s.first, s.lengthMs);
 }
 
-/** MusicBrainz: 녹음을 정하고 녹음과 가수를 묻는다. linkArtist: 이름 짝을 남길 가수(첫 가수와 맞았을 때), done: 더 기다릴 것이 없다 */
+/** linkArtist: 이름 짝을 남길 가수, done: 더 기다릴 것이 없다 */
 function musicbrainzOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolean) {
   const resolved = recordingOf(c, input, s, acoustid);
   const rec = resolved && resolved !== "wait" ? resolved : null;
@@ -260,7 +248,7 @@ function musicbrainzOf(c: Reading, input: TrackInput, s: Subject, acoustid: bool
   return { rec, artist, linkArtist: rec?.linked ? artist : null, genres, done: resolved !== "wait" && !rec?.waiting && detail !== undefined && artist !== undefined };
 }
 
-/** iTunes: 일본 글자면 jp, 아니면 us 스토어부터. 가수(별칭 포함), 곡 제목, 길이가 맞는 곡이 없으면 다른 스토어 */
+/** 일본 글자면 jp, 아니면 us 스토어부터 묻는다 */
 function itunesOf(c: Reading, s: Subject, artist: MbArtist | null | undefined): ItunesSong | null {
   const term = queryText(`${asked(s.artist)} ${asked(s.title)}`);
   const names = new Set([...s.ours, ...(artist ? artistForms(artist) : [])]);
@@ -274,10 +262,7 @@ function itunesOf(c: Reading, s: Subject, artist: MbArtist | null | undefined): 
   return null;
 }
 
-/**
- * iTunes는 다른 데서 장르를 하나도 얻지 못했을 때만(MusicBrainz와 VocaDB를 다 기다린 뒤). 기다리는 동안은 저장된 결과만 읽는다(받아 둔 장르가 빠지지 않게).
- * genres: 다른 출처의 장르들, vocaDone: VocaDB 답을 기다리지 않는다
- */
+/** 다른 출처에 장르가 없을 때만 묻는다. MusicBrainz를 기다리는 동안은 저장된 결과만 읽는다(받아 둔 장르가 빠지지 않게) */
 function itunesFor(c: Reading, s: Subject, mb: { done: boolean; artist: MbArtist | null | undefined }, genres: TrackGenre[][], vocaDone: boolean): ItunesSong | null {
   if (!vocaDone || genres.some((g) => g.length)) return null;
   return mb.done ? itunesOf(c, s, mb.artist) : c.stored(() => itunesOf(c, s, mb.artist));
@@ -285,7 +270,7 @@ function itunesFor(c: Reading, s: Subject, mb: { done: boolean; artist: MbArtist
 
 const NO_MUSICBRAINZ = { rec: null, artist: null, linkArtist: null, genres: [] as TrackGenre[], done: true };
 
-/** VocaDB: 보컬 합성 곡으로 보이는 유튜브 영상만. 장르는 Genres 갈래의 태그 */
+/** 보컬 합성 곡으로 보이는 유튜브 영상만 */
 function vocadbOf(c: Reading, input: TrackInput, info: TrackInfo, music: boolean) {
   const videoId = /^yt:(.+)$/.exec(input.key)?.[1];
   if (!music || !videoId || !(info.vocalSynth || info.evidenceSource === "vocal-synth")) return { voca: null, genres: [] as TrackGenre[] };
@@ -299,13 +284,12 @@ function vocadbOf(c: Reading, input: TrackInput, info: TrackInfo, music: boolean
   };
 }
 
-/** 발매 연도: 출처의 연도와 조회로 얻은 날짜 중 이른 것 */
 function releaseYearOf(dates: Array<number | null>): number | null {
   const years = dates.filter((y): y is number => y !== null);
   return years.length ? Math.min(...years) : null;
 }
 
-/** music: 곡, 사운드트랙. confirmed: 그중 가수와 곡 제목이 확인된 것(이름으로 묻는 곡) */
+/** confirmed: 가수와 곡 제목이 확인된 곡(이름으로 묻는다) */
 function eligibilityOf(info: TrackInfo) {
   const music = info.kind === "song" || info.kind === "soundtrack";
   return { music, confirmed: music && info.evidence === "confirmed" && info.artists.length > 0 && !!info.title };
@@ -315,7 +299,7 @@ const itunesGenres = (song: ItunesSong | null): TrackGenre[] => (song?.genre ? [
 
 const subjectOf = (input: TrackInput, info: TrackInfo): Subject => ({ ours: formsOf(info.artists), first: formsOf(info.artists.slice(0, 1)), artist: info.artists[0] ?? "", title: info.title ?? "", lengthMs: input.lengthMs ?? null });
 
-/** MusicBrainz는 확인된 곡만. 확인되지 않아도 AcoustID로 묻는 종류면 AcoustID 답은 받아 둔다(판정 재료) */
+/** 확인되지 않은 곡도 AcoustID 답은 받아 둔다(판정 재료) */
 function musicbrainzFor(c: Reading, input: TrackInput, info: TrackInfo, acoustid: boolean) {
   const heard = acoustid && ACOUSTID_KINDS.includes(info.kind);
   if (eligibilityOf(info).confirmed) return musicbrainzOf(c, input, subjectOf(input, info), heard);
@@ -323,10 +307,7 @@ function musicbrainzFor(c: Reading, input: TrackInput, info: TrackInfo, acoustid
   return NO_MUSICBRAINZ;
 }
 
-/**
- * 곡 정보에 외부 조회 결과를 붙일 계획. 조회하지 않는 곡이면 빈 계획.
- * acoustid: AcoustID로 물을 수 있다(usecases/track-lookup의 acoustidOn). 곡이 아니어도 종류가 맞으면 AcoustID 답을 받아 둔다
- */
+/** acoustid: AcoustID로 물을 수 있다 */
 function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: number, { acoustid = false }: { acoustid?: boolean } = {}): LookupPlan {
   const c = new Reading(get, now);
   const { music, confirmed } = eligibilityOf(info);

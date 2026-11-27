@@ -123,7 +123,7 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
   };
 }
 
-// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 "2003-06-02", "2003" 같은 문자열, GraphQL은 날짜나 연도), Spotify가 준 곡 이름, ISRC(공식 API의 곡 응답에만 온다. GraphQL과 앨범의 곡 목록에는 없다)
+// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 문자열, GraphQL은 날짜나 연도), 곡 이름, ISRC(공식 API의 곡 응답에만 온다)
 const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined, names: { title: string; artists: string[]; album: string | null }, isrc: string | null | undefined): RequestMeta => ({
   spotify: { id: id ?? null, releaseDate: releaseDate || null, title: names.title, artists: names.artists, album: names.album, isrc: isrc?.trim() || null },
 });

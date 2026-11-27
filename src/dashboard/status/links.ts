@@ -47,7 +47,7 @@ const ROWS: Array<{ id: Service; group: Group }> = [
 /** AcoustID를 못 쓰는 까닭마다 보이는 문구 */
 const ACOUSTID_OFF = { "no-key": "link-no-key", "no-app-key": "link-no-app-key", "no-chromaprint": "link-no-chromaprint", rejected: "link-key-rejected", "app-rejected": "link-app-key-rejected" } as const;
 
-/** 자동재생 출처 서비스가 쓰는 장르 출처 종류. VocaDB는 청취 기록의 곡 정보 조회도 쓰므로 자동재생 장르가 쓰지 않아도 "쓰지 않음"으로 두지 않는다 */
+/** 자동재생 출처 서비스가 쓰는 장르 출처 종류(VocaDB는 청취 기록도 써서 뺀다) */
 const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
 
 /** 장르들이 쓰는 출처 종류. 장르 설정이 검사를 못 지나면 null */
