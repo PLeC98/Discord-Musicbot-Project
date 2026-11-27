@@ -16,6 +16,7 @@ import type { EndKind } from "../rules/listening.ts";
 import { itemKeyOf, requestKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
 import type { StreamTitle } from "../rules/stream-title.ts";
 import { inputKind } from "../rules/input-kind.ts";
+import { youtubeArt } from "../rules/track-art.ts";
 import logger from "../infra/log/logger.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { L } from "../infra/log/text.ts";
@@ -110,7 +111,8 @@ const kindOf = (track: QueuedTrack): PlayKind => {
 
 const KEY_PLATFORMS: Record<string, string> = { yt: "youtube", sc: "soundcloud", dl: "direct" };
 
-// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름은 요청한 쪽의 것이라 항목의 제목과 올린 사람으로 쓰지 않는다
+// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름과 그림은 요청한 쪽의 것이라 항목에 쓰지 않는다.
+// 유튜브 영상의 그림은 영상 id로 만든다(캐시에 있는 곡은 다시 추출하지 않아 음원 메타데이터로는 채워지지 않는다)
 function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
   const platform = KEY_PLATFORMS[key.slice(0, key.indexOf(":"))] ?? track.platform;
   const own = platform === track.platform;
@@ -120,7 +122,7 @@ function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
     title: own ? track.title || null : null,
     uploader: own ? (track.artist ?? null) : null,
     uploaderId: null,
-    thumbnail: own ? (track.thumbnail ?? null) : null,
+    thumbnail: own ? (track.thumbnail ?? null) : key.startsWith("yt:") ? youtubeArt(key.slice("yt:".length)) : null,
     lengthMs: own && track.duration ? Math.round(Number(track.duration) * 1000) : null,
     kind: kindOf(track),
     seenAt: at,

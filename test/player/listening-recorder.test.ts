@@ -510,7 +510,7 @@ test("서버 기록이 꺼져 있던 재생을 켠 뒤 이어 틀면 지금부�
   assert.equal(r.mine("u1")[0]?.heardMs, 40_000);
 });
 
-test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청한 쪽의 이름과 길이는 쓰지 않는다", () => {
+test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청한 쪽의 이름, 그림, 길이는 쓰지 않는다. 유튜브 영상이면 그림은 영상 id로 만든다", () => {
   const r = rig();
   const res = resourceOf();
   const spotify = { id: "sp2", releaseDate: null, title: "Spotify 곡", artists: ["Spotify 가수"], album: null };
@@ -519,7 +519,7 @@ test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플
   res.playbackDuration = 1000;
   r.recorder.end("idle");
   const item = r.last()?.items?.find((i) => i.key === "yt:sssssssssss");
-  assert.deepEqual([item?.platform, item?.title, item?.uploader, item?.thumbnail, item?.lengthMs], ["youtube", null, null, null, null]);
+  assert.deepEqual([item?.platform, item?.title, item?.uploader, item?.thumbnail, item?.lengthMs], ["youtube", null, null, "https://i.ytimg.com/vi/sssssssssss/mqdefault.jpg", null]);
   assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { spotify });
 
   const own = rig();
