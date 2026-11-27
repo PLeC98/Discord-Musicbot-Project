@@ -24,13 +24,29 @@
           <button v-if="saved(id)" type="button" :class="[ICON_BTN, 'size-10']" class="hover:text-error" :disabled="busy[id] !== null" :aria-label="T.clear" v-tooltip="T.clear" @click="clear(id)"><Icon name="delete" :size="20" /></button>
         </div>
         <p v-if="checked[id]" role="status" class="flex items-center gap-1 text-xs" :class="checked[id]?.ok ? 'text-primary' : 'text-error'"><Icon :name="checked[id]?.ok ? 'check_circle' : 'error'" :size="16" :fill="checked[id]?.ok" />{{ checkText(checked[id]) }}</p>
+
+        <!-- AcoustID는 키를 붙여 넣는 대신 AcoustID에서 승인해 연결할 수 있다 -->
+        <div v-if="id === 'acoustid'" class="flex flex-col gap-2 border-t border-outline-variant/40 pt-3">
+          <BaseButton v-if="link.state !== 'pending'" variant="ghost" class="self-start" :disabled="linkBusy" @click="startLink">{{ T.link.start }}</BaseButton>
+          <template v-else>
+            <p class="text-sm text-on-surface-variant" role="status">{{ link.url ? T.link.pending : T.link.starting }}</p>
+            <div v-if="link.url" class="flex items-center gap-3 flex-wrap">
+              <span class="text-sm"
+                >{{ T.link.code }} <span class="font-mono font-medium">{{ link.code }}</span></span
+              >
+              <a :href="link.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-sm text-primary hover:underline">{{ T.link.open }}<Icon name="open_in_new" :size="16" /></a>
+              <BaseButton variant="ghost" @click="cancelLink">{{ T.link.cancel }}</BaseButton>
+            </div>
+          </template>
+          <p v-if="linkEnded" role="status" class="flex items-center gap-1 text-xs text-error"><Icon name="error" :size="16" />{{ T.link.ended[linkEnded] }}</p>
+        </div>
       </div>
     </BaseCard>
   </div>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted } from "vue";
+import { reactive, ref, computed, onMounted, onUnmounted } from "vue";
 import axios from "axios";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
@@ -44,7 +60,7 @@ import { formatDate } from "../utils/locale.ts";
 import { trackUnsaved } from "../composables/unsaved.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { SERVICE_KEYS, SERVICE_IDS, type ServiceId } from "../../../src/rules/service-keys.ts";
-import type { KeyCheck, SecretView, ServiceKeysView } from "../../../src/dashboard/contract/admin.ts";
+import type { AcoustidLinkView, KeyCheck, SecretView, ServiceKeysView } from "../../../src/dashboard/contract/admin.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const T = text.serviceKeys;
@@ -134,7 +150,58 @@ async function test(id: ServiceId) {
   }
 }
 
+// AcoustID 계정 연결의 진행. 기다리는 동안 이 간격(ms)으로 조회한다
+const LINK_POLL_MS = 3_000;
+const LINK_URL = "/api/admin/service-keys/acoustid/link";
+const link = ref<AcoustidLinkView>({ state: "idle", url: null, code: null, expiresAt: null });
+const linkBusy = ref(false);
+let linkTimer: ReturnType<typeof setTimeout> | null = null;
+const linkEnded = computed(() => (link.value.state === "declined" || link.value.state === "expired" || link.value.state === "revoked" || link.value.state === "failed" ? link.value.state : null));
+
+// 진행을 반영하고, 기다리는 중이면 다시 조회를 예약한다. 승인되면 키 상태를 다시 불러온다
+async function showLink(next: AcoustidLinkView) {
+  const was = link.value.state;
+  link.value = next;
+  if (linkTimer) clearTimeout(linkTimer);
+  linkTimer = next.state === "pending" ? setTimeout(() => void pollLink(), LINK_POLL_MS) : null;
+  if (next.state !== "approved" || was !== "pending") return;
+  view.value = (await axios.get<ServiceKeysView>("/api/admin/service-keys")).data;
+  checked.acoustid = null;
+  notifyDone(T.link.done);
+}
+
+async function pollLink() {
+  try {
+    await showLink((await axios.get<AcoustidLinkView>(LINK_URL)).data);
+  } catch {
+    // 잠깐 끊긴 것이면 다음 간격에 다시 조회한다
+    linkTimer = setTimeout(() => void pollLink(), LINK_POLL_MS);
+  }
+}
+
+async function startLink() {
+  linkBusy.value = true;
+  try {
+    await showLink((await axios.post<AcoustidLinkView>(LINK_URL)).data);
+  } catch (err) {
+    notifyProblem(err, T.link.startFailed);
+  } finally {
+    linkBusy.value = false;
+  }
+}
+
+async function cancelLink() {
+  if (linkTimer) clearTimeout(linkTimer);
+  linkTimer = null;
+  link.value = (await axios.delete<AcoustidLinkView>(LINK_URL).catch(() => null))?.data ?? { state: "idle", url: null, code: null, expiresAt: null };
+}
+
+onUnmounted(() => {
+  if (linkTimer) clearTimeout(linkTimer);
+});
+
 onMounted(async () => {
+  void pollLink();
   try {
     view.value = (await axios.get<ServiceKeysView>("/api/admin/service-keys")).data;
   } catch (err) {

@@ -23,8 +23,14 @@ type AiKeyState = "none" | "ok" | "moved" | "again";
 /** 연결 테스트. missing: 저장된 키가 없다, rejected: 서비스가 키를 거절했다, unreachable: 서비스에 닿지 못했다 */
 type KeyCheck = { ok: true } | { ok: false; reason: "missing" | "rejected" | "unreachable" };
 
+/**
+ * AcoustID 계정 연결의 진행. idle: 연결 중이 아님, pending: 운영자의 승인을 기다림(url, code를 보인다), approved: 키를 저장했다,
+ * declined, expired, revoked: AcoustID에서 거절됐거나 기한이 지났거나 끊겼다, failed: 연결 요청이나 저장에 실패했다
+ */
+type AcoustidLinkView = { state: "idle" | "pending" | "approved" | "declined" | "expired" | "revoked" | "failed"; url: string | null; code: string | null; expiresAt: number | null };
+
 /** 비밀값 테이블의 키 이름 */
 const secretName = (service: ServiceId, field: string) => `service.${service}.${field}`;
 
 export { SERVICE_KEYS, SERVICE_IDS, isServiceId, secretName };
-export type { ServiceId, ServiceField, SecretView, ServiceKeysView, KeyCheck, AiKeyState };
+export type { ServiceId, ServiceField, SecretView, ServiceKeysView, KeyCheck, AiKeyState, AcoustidLinkView };

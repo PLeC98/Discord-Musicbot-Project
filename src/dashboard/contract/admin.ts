@@ -15,7 +15,7 @@ import type { FfmpegInfo } from "../../media/ffmpeg/info-types.ts";
 import type { SlotStats } from "../../infra/slot-queue.ts";
 import { FIXED_COLORS } from "../../ui/palette.ts";
 import type { IconKey } from "../../ui/icons.ts";
-import type { AiKeyState, KeyCheck, SecretView, ServiceKeysView } from "../../rules/service-keys.ts";
+import type { AcoustidLinkView, AiKeyState, KeyCheck, SecretView, ServiceKeysView } from "../../rules/service-keys.ts";
 import type { TunablesView } from "../../rules/tunables.ts";
 import type { AgeContent } from "../../config/age-content.ts";
 
@@ -297,6 +297,7 @@ export type {
   AiSaved,
   CookieState,
   KeyCheck,
+  AcoustidLinkView,
   SecretView,
   ServiceKeysView,
   AiKeyState,

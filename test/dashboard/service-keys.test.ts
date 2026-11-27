@@ -135,3 +135,25 @@ test("Spotify 키를 바꾸면 옛 키로 받은 토큰을 버린다", async () 
   assert.equal(await official._accessToken(), "tok2");
   official._token = null;
 });
+
+test("AcoustID 연결: 시작은 로그인한 지 10분 안이어야 하고, 진행 조회에는 키가 없으며 취소하면 처음으로 돌아간다", async () => {
+  const acoustid = await import("../../src/sources/track-info/acoustid.ts");
+  const expires = new Date(Date.now() + 60_000).toISOString();
+  acoustid.useFetch((async (input: string | URL | Request) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const body = url.endsWith("/request_link") ? { status: "ok", user: { apikey: "linked-key", link: { code: "AB12-CD34", url: "https://acoustid.org/link?code=AB12-CD34", expires } } } : { status: "ok", key: { state: "pending" } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch);
+  try {
+    session = { user: { id: "owner", username: "owner" }, loginAt: Date.now() - 11 * 60_000 };
+    assert.equal((await req<{ code?: string }>("POST", "/acoustid/link")).json.code, "reauth-required");
+    session = { user: { id: "owner", username: "owner" }, loginAt: Date.now() };
+    const started = await req<{ state: string; code: string | null }>("POST", "/acoustid/link");
+    assert.deepEqual([started.status, started.json.state, started.json.code], [200, "pending", "AB12-CD34"]);
+    const seen = await req("GET", "/acoustid/link");
+    assert.ok(!JSON.stringify(seen.json).includes("linked-key"));
+    assert.equal((await req<{ state: string }>("DELETE", "/acoustid/link")).json.state, "idle");
+  } finally {
+    acoustid.useFetch(null);
+  }
+});

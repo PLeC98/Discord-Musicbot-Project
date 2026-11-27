@@ -52,6 +52,23 @@ const saveFailed = (title: string) => `${title} 키를 저장하지 못했어요
 const clearFailed = (title: string) => `${title} 키를 삭제하지 못했어요.`;
 const testFailed = (title: string) => `${title} 연결 테스트를 하지 못했어요.`;
 const loadFailed = "서비스 키 상태를 불러오지 못했어요.";
+/** AcoustID 계정 연결(키를 붙여 넣는 대신 AcoustID에서 승인) */
+const link = {
+  start: "AcoustID로 연결",
+  starting: "연결 요청 중…",
+  pending: "AcoustID 페이지에서 이 봇을 승인해 주세요. 승인하면 키가 자동으로 저장돼요.",
+  code: "승인 코드",
+  open: "승인 페이지 열기",
+  cancel: "취소",
+  done: "AcoustID 계정을 연결했어요",
+  startFailed: "AcoustID 연결을 시작하지 못했어요.",
+  ended: {
+    declined: "AcoustID에서 연결을 거절했어요.",
+    expired: "승인 기한이 지났어요. 다시 연결해 주세요.",
+    revoked: "AcoustID에서 연결이 끊겼어요. 다시 연결해 주세요.",
+    failed: "AcoustID에 연결을 요청하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  },
+};
 /** 연결 테스트 결과 */
 const check = {
   ok: "연결됐어요. 키가 맞아요.",
@@ -60,4 +77,4 @@ const check = {
   unreachable: "서비스에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
 };
 
-export { services, groupTitle, linkLabel, state, againTip, updated, placeholderNew, placeholderReplace, save, saving, test, testing, clear, savedDone, clearedDone, saveFailed, clearFailed, testFailed, loadFailed, check };
+export { services, groupTitle, linkLabel, state, againTip, updated, placeholderNew, placeholderReplace, save, saving, test, testing, clear, savedDone, clearedDone, saveFailed, clearFailed, testFailed, loadFailed, link, check };

@@ -16,6 +16,7 @@ import { checkCredentials as checkSpotify } from "../../sources/spotify.ts";
 import { checkLastfmKey } from "../../autoplay/sources/lastfm.ts";
 import { checkListenbrainzToken } from "../../autoplay/sources/lbradio.ts";
 import { checkAcoustidKey } from "../../sources/track-info/acoustid.ts";
+import { cancelAcoustidLink, linkView, startAcoustidLink } from "../../usecases/acoustid-link.ts";
 import { L } from "../../infra/log/text.ts";
 
 const CHECKS: Record<ServiceId, () => Promise<KeyCheck>> = { spotify: checkSpotify, lastfm: checkLastfmKey, listenbrainz: checkListenbrainzToken, acoustid: checkAcoustidKey };
@@ -24,6 +25,14 @@ const serviceKeysRouter = express.Router();
 serviceKeysRouter.use(requireOwner);
 
 serviceKeysRouter.get("/", (_req, res) => res.json(serviceKeys.view()));
+
+// AcoustID 계정 연결: 시작하면 링크와 코드를 돌려주고, 화면은 승인될 때까지 진행을 조회한다. 시작은 키를 저장하게 되므로 최근 로그인이어야 한다
+serviceKeysRouter.get("/acoustid/link", (_req, res) => res.json(linkView()));
+serviceKeysRouter.post("/acoustid/link", requireRecentLogin, async (req, res) => res.json(await startAcoustidLink(ranBy(req))));
+serviceKeysRouter.delete("/acoustid/link", (_req, res) => {
+  cancelAcoustidLink();
+  res.json(linkView());
+});
 
 serviceKeysRouter.put("/:service", requireRecentLogin, (req, res) => {
   const { service } = req.params;

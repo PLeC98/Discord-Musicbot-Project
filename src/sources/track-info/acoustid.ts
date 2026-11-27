@@ -81,6 +81,41 @@ async function checkAcoustidKey(): Promise<KeyCheck> {
   return result.kind === "none" ? { ok: true } : { ok: false, reason: "unreachable" };
 }
 
+const LINK_URL = "https://api.acoustid.org/v2/user/request_link";
+const LINK_STATUS_URL = "https://api.acoustid.org/v2/user/link_status";
+/** AcoustID의 My Keys 화면에 보이는 연결 이름(운영자의 PC 이름을 보내지 않는다) */
+const DEVICE = "Discord music bot";
+
+/** 연결 요청. userKey는 운영자가 승인해야 쓸 수 있다. expiresAt: 승인 기한(ms) */
+type LinkRequest = { userKey: string; url: string; code: string; expiresAt: number };
+/** 연결 상태. unknown: AcoustID가 모르는 키 */
+type LinkState = "pending" | "approved" | "declined" | "expired" | "revoked" | "unknown";
+const LINK_STATES: readonly string[] = ["pending", "approved", "declined", "expired", "revoked", "unknown"];
+
+async function form(url: string, fields: Record<string, string>): Promise<unknown> {
+  try {
+    const res = await http.fetch(url, { method: "POST", body: new URLSearchParams({ format: "json", client: appKey, ...fields }), headers: { "User-Agent": config.userAgents.bot }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 연결 요청을 만든다. 실패하면 null. 링크는 화면에 그대로 보이므로 acoustid.org의 https 주소만 받는다 */
+async function requestLink(): Promise<LinkRequest | null> {
+  const user = obj(obj(await form(LINK_URL, { device: DEVICE })).user);
+  const link = obj(user.link);
+  const [userKey, url, code, expires] = [str(user.apikey), str(link.url), str(link.code), Date.parse(String(link.expires))];
+  if (!userKey || !url?.startsWith("https://acoustid.org/") || !code || !Number.isFinite(expires)) return null;
+  return { userKey, url, code, expiresAt: expires };
+}
+
+/** 그 키의 연결 상태. 조회하지 못하면 null */
+async function linkState(userKey: string): Promise<LinkState | null> {
+  const state = str(obj(obj(await form(LINK_STATUS_URL, { user: userKey })).key).state);
+  return state && LINK_STATES.includes(state) ? (state as LinkState) : null;
+}
+
 const hasAppKey = () => appKey !== "";
 
 /** 테스트: 앱 키를 바꾼다(null이면 코드의 것으로) */
@@ -89,5 +124,5 @@ const _useAppKey = (key: string | null) => (appKey = key ?? APP_KEY);
 /** 테스트는 가짜 전송을 넣는다(null이면 진짜 fetch) */
 const useFetch = (fake: typeof fetch | null) => http.useFetch(fake);
 
-export { lookup, checkAcoustidKey, hasAppKey, useFetch, _useAppKey };
-export type { AcoustidFetched, Rejected };
+export { lookup, checkAcoustidKey, requestLink, linkState, hasAppKey, useFetch, _useAppKey };
+export type { AcoustidFetched, Rejected, LinkRequest, LinkState };
