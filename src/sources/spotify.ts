@@ -44,8 +44,7 @@ type GqlTrackUnion = { trackUnion?: GqlTrack & { __typename?: string; firstArtis
 type GqlSearch = { searchV2?: { tracksV2?: { items?: Array<{ item?: { data?: GqlTrack } }> } } };
 type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
 
-/** 스포티파이 곡(두 경로 공통 출력) */
-/** requestMeta: 청취 기록에만 남기는 요청 메타데이터(곡 id, 앨범 발매일. player/track의 requestMeta) */
+/** 스포티파이 곡(두 경로 공통 출력). requestMeta는 청취 기록에만 남기는 요청 메타데이터(곡 id, 발매일, Spotify가 준 이름, ISRC) */
 type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string; requestMeta?: RequestMeta };
 /** 여러 곡 출처의 한 구간. total은 모르면 null */
 type Part = { tracks: SpotifyTrack[]; total: number | null; nextOffset: number | null };

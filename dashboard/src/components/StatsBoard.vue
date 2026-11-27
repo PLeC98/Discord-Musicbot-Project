@@ -1,8 +1,4 @@
-<!--
-  청취 통계 보드(서버 통계, 내 통계 화면). 헤더 카드(제목, 기간, 시간대, 내 통계는 서버 필터), 큰 숫자 넷, 요약 줄, 순위, 요일과 시간, 출처와 종류,
-  끝까지 들은 곡과 건너뛴 곡(내 통계는 내가 넣은 곡까지). 기간이나 서버를 바꾸면 다시 불러오고, 불러오는 동안 이전 값을 흐리게 둔다.
-  화면 색은 1위 곡의 그림에서 온다(없으면 운영자 색). 숫자는 GET .../listening/stats(contract/guilds의 GuildStats)
--->
+<!-- 청취 통계 보드(서버 통계, 내 통계). 기간이나 서버를 바꾸면 다시 불러오고, 그동안 이전 값을 흐리게 둔다 -->
 <template>
   <div class="flex flex-col gap-(--gap-in)">
     <!-- 헤더 카드 -->
@@ -159,13 +155,13 @@ async function load() {
 watch([period, guildFilter], () => void load());
 onMounted(() => void load());
 
-// 기간 버튼: 이어 붙은 버튼 그룹(높이 32)
+// 기간 버튼: 이어 붙은 버튼 그룹(높이 32px)
 const periodClass = (active: boolean, i: number) => `tap state-layer shrink-0 h-8 px-3 flex items-center justify-center whitespace-nowrap text-xs font-medium cursor-pointer ${active ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-highest text-on-surface-variant"} ${segmentShape(active, i, PERIODS.length, 32)}`;
 
 const stats = computed(() => data.value?.stats ?? null);
 const empty = computed(() => !stats.value || (stats.value.summary.heardMs === 0 && stats.value.summary.plays === 0));
 
-// 화면 색: 1위 곡의 그림
+// 화면 색은 1위 곡(없으면 1위 방송)의 그림에서 뽑는다
 const heroArt = computed(() => stats.value?.songs[0]?.thumbnail ?? stats.value?.broadcasts[0]?.thumbnail ?? null);
 const artOwner = Symbol("stats");
 watch(heroArt, (url) => setPageArt(artOwner, url ?? NO_ART), { immediate: true });
@@ -199,7 +195,6 @@ const tiles = computed<Tile[]>(() => {
   return out;
 });
 
-// 이름: 확인된 곡은 "곡 - 가수", 아니면 영상 제목
 const songName = (e: StatEntry) => text.bot.labels.songTitle(e.title);
 const songSub = (e: StatEntry) => (e.confirmed ? e.artists.join(", ") : e.uploader);
 

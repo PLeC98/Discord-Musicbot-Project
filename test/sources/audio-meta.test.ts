@@ -1,4 +1,4 @@
-// src/sources/youtube/watch-page.ts, audio-meta.ts, soundcloud/audio-meta.ts: 추출할 때 받는 시청 페이지를 남기게 해 음악 카드를 읽고, 음원 메타데이터를 재생 항목 표에 쓴다(빈 필드만 채운다). 남긴 파일은 지운다
+// src/sources/youtube/watch-page.ts, audio-meta.ts, soundcloud/audio-meta.ts: 시청 페이지의 음악 카드 읽기, 음원 메타데이터 쓰기(빈 필드만), 남긴 파일 지우기
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

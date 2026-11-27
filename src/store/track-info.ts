@@ -1,5 +1,4 @@
-// 곡 정보(listening.db의 track_info)의 읽기와 쓰기. 판정은 rules/track-info가 하고, 언제 판정할지는 usecases/track-info가 정한다.
-// 재생 항목이 지워지면 곡 정보도 함께 지운다(store/listening-guilds의 정리)
+// 곡 정보(track_info)와 그 이름 짝의 읽기와 쓰기
 
 import { listeningDb } from "./listening-db.ts";
 import { RULE_VERSION, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
@@ -90,7 +89,7 @@ function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, 
   })();
 }
 
-/** 색인에 쓰는 곡 정보 한 줄: 대상, 종류, 저장된 합치는 키, 확인 여부와 근거, 재생 항목의 길이(ms) */
+/** 이미 확인된 곡의 색인에 쓰는 곡 정보 한 줄. lengthMs: 재생 항목의 길이 */
 type KnownRow = { target: string; kind: string; songKey: string | null; evidence: string; source: string | null; lengthMs: number | null };
 
 /** 곡 정보를 대상 순서로 after 다음부터 limit개(이미 확인된 곡의 색인을 나눠 읽는다). 봇 스레드에서 읽으므로 파싱해야 하는 JSON 칸은 읽지 않는다 */
@@ -103,7 +102,7 @@ function knownRows(after: string, limit: number): KnownRow[] {
     .all(after, limit) as KnownRow[];
 }
 
-/** 실제로 쓰는 이름 짝 전부(자동 짝에서 끊은 것을 빼고 사람이 이은 것을 더한다. 이름 묶음을 만든다) */
+/** 실제로 쓰는 이름 짝 전부(자동 짝에서 끊은 것을 빼고 사람이 이은 것을 더한다) */
 function allLinks(): NameLink[] {
   return conn().prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[];
 }
@@ -118,10 +117,7 @@ function linksPage(after: number, limit: number): { links: NameLink[]; next: num
   return { links: [...links, ...(db.prepare(MANUAL_LINKS_SQL).all() as NameLink[])], next: null };
 }
 
-/**
- * 판정이 필요한 재생 항목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 재생된 것). 키 순서로 after 다음부터 limit개만 본다.
- * next: 다음에 볼 위치(다 봤으면 null)
- */
+/** 판정이 필요한 재생 항목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 재생된 것). 키 순서로 after 다음부터 limit개를 본다. next: 다음에 볼 위치(다 봤으면 null) */
 function staleKeys(after: string, limit: number): { keys: string[]; next: string | null } {
   const rows = conn()
     .prepare(
@@ -132,7 +128,6 @@ function staleKeys(after: string, limit: number): { keys: string[]; next: string
   return { keys: rows.filter((r) => r.stale).map((r) => r.key), next: rows.length < limit ? null : (rows.at(-1)?.key ?? null) };
 }
 
-/** 대상 하나의 곡 정보. 없으면 null */
 function trackInfoOf(target: string): (TrackInfo & { ruleVersion: number }) | null {
   const r = conn().prepare("SELECT * FROM track_info WHERE target = ?").get(target) as Record<string, unknown> | undefined;
   if (!r) return null;

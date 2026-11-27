@@ -1,6 +1,4 @@
-// 서버마다의 청취 기록 설정과 상태(listening.db의 guild_state), 그리고 서버 기록 삭제.
-// 지킬 규칙: 재생은 기록이 켜진 서버의 것만 있고, 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 재생은 없다.
-// 끄면 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다(purgeStep). 몇 번을 불러도 결과가 같다.
+// 서버마다의 청취 기록 설정과 상태(guild_state), 그리고 서버 기록 삭제. 지킬 규칙: 재생은 기록이 켜진 서버의 것만 있고, 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 재생은 없다.
 // 설정을 바꾸는 쓰기는 체크포인트까지 기다린다. 파일이 synchronous = NORMAL이라 정전에 마지막 쓰기가 되돌아갈 수 있는데, 끈 것이 되돌아가면 안 된다
 
 import { listeningDb } from "./listening-db.ts";
@@ -24,7 +22,7 @@ type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; 
 const stateOf = (r: StateRow): GuildState => ({ guildId: r.guild_id, enabled: r.enabled !== 0, enabledAt: r.enabled_at, deletedAt: r.deleted_at, leftAt: r.left_at, timeZone: r.timezone });
 const defaultState = (guildId: string): GuildState => ({ guildId, enabled: true, enabledAt: null, deletedAt: null, leftAt: null, timeZone: null });
 
-// 행을 메모리에 둔다(기록기가 쓸 때마다 본다). 다시 열면(테스트의 임시 DB 등) 새로 읽는다
+// 기록기가 쓸 때마다 보므로 메모리에 둔다. DB를 다시 열면 새로 읽는다
 let cached: { db: Db; states: Map<string, GuildState> } | null = null;
 function states(): Map<string, GuildState> {
   const db = listeningDb.get();
@@ -78,7 +76,7 @@ function markDeleted(guildId: string, at = Date.now()) {
   save({ ...guildState(guildId), deletedAt: at }, at);
 }
 
-/** 봇이 서버에서 나간 때를 적거나(at) 지운다(null, 돌아왔다). 바뀌지 않으면 쓰지 않는다 */
+/** 봇이 서버에서 나간 때를 적거나(at, 이미 적혀 있으면 그대로 둔다) 지운다(null, 돌아왔다) */
 function setLeftAt(guildId: string, at: number | null) {
   const now = guildState(guildId);
   if (now.leftAt === at || (at !== null && now.leftAt !== null)) return;
@@ -106,7 +104,6 @@ function markAllDeleted(at = Date.now()) {
   for (const id of ids) states().set(id, { ...guildState(id), deletedAt: at });
 }
 
-/** 기록된 재생 수 */
 const playCount = () => (listeningDb.get().prepare("SELECT COUNT(*) FROM plays").pluck().get() as number) ?? 0;
 
 /** 기록에 재생이 있는 서버 id(기동할 때 봇이 없는 서버를 찾는다) */
@@ -126,13 +123,13 @@ function cachedAudio(key: string): boolean {
 // 정리의 지금 단계. after: 마지막으로 훑은 위치(키 순서). 다 끝나면 처음으로 돌아간다
 let stage: { kind: "plays" } | { kind: "items"; after: string } | { kind: "edits"; state: NamePurge | null } | { kind: "lookups"; after: string } | { kind: "vacuum" } = { kind: "plays" };
 
-/** 정리 한 단계에서 파일에 반환할 빈 페이지 수(4KB 페이지). 한 번에 다 반환하면 수십 ms 걸린다 */
+/** 정리 한 단계에서 파일에 반환할 빈 페이지 수(4KB 페이지). 한 번에 다 반환하면 봇 스레드가 오래 막힌다 */
 const VACUUM_PAGES = 256;
 
 /**
- * 정리 한 단계. 차례로 규칙에 어긋난 재생(끈 서버의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 limit개까지 삭제하고,
+ * 정리 한 단계. 차례로 규칙에 어긋난 재생을 limit개까지 삭제하고,
  * 쓰이지 않는 재생 항목과 그 곡 정보, 수정, 이름에 건 수정, 외부 조회 결과를 지우고, 생긴 빈 공간을 나눠 파일에 반환한다.
- * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다(캐시 파일이 없어지면 다음 정리가 지운다).
+ * 캐시 파일이 있는 음원의 항목은 남긴다. 캐시에 있는 곡은 다시 틀어도 추출하지 않아 음원 메타데이터를 다시 받을 수 없다.
  * 봇 스레드가 오래 막히지 않게 한 단계의 작업량을 제한한다. removed: 이번에 지운 행 수, done: 더 할 것이 없다
  */
 function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio): { removed: number; done: boolean } {

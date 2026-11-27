@@ -1,7 +1,6 @@
-// 청취 기록 표(운영자 패널 DB 브라우저의 "청취 기록")의 모양. /api/admin/listening-db. 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
-// 표 셋: 곡 정보(재생 항목과 판정 결과), 이름 짝(판정이 남긴 자동 짝, 사람이 이은 짝, 끊은 짝), 수정 내역. listening.db의 표를 조회 워커가 이어 붙인 것이다.
-// 읽기는 캐시 DB 격자와 같은 쿼리(rules/grid-query), 쓰기는 정해진 조작(ListeningOp) 목록. 서버는 열 이름을 받지 않는다.
-// 곡 정보는 판정할 때마다 바뀌므로 리비전으로 "새 변경 사항"을 알리지 않는다. 그사이 바뀐 것은 조작마다 화면이 본 수정 상태(expect)로 막는다
+// 청취 기록 표(운영자 패널 DB 브라우저)의 모양. /api/admin/listening-db. 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
+// 쓰기는 정해진 조작(ListeningOp) 목록이라 서버는 열 이름을 받지 않는다.
+// 곡 정보는 판정마다 바뀌어 리비전으로 변경을 알리지 않고, 그사이의 변경은 조작마다 화면이 본 수정 번호(expect)로 막는다
 
 import { LISTENING_TABLES, LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_KEY, isListeningTable, type ListeningTable, type ListeningColumn, type ListeningTrackRow, type ListeningLinkRow, type ListeningEditRow, type ListeningRow } from "../../rules/listening-grid.ts";
 
@@ -20,7 +19,6 @@ type EditableKind = (typeof EDITABLE_KINDS)[number];
 
 type ListeningSort<T extends ListeningTable = ListeningTable> = ReadonlyArray<{ column: ListeningColumn<T>; dir: "asc" | "desc" }>;
 
-/** 처음 정렬 */
 const LISTENING_DEFAULT_SORT: { readonly [T in ListeningTable]: ListeningSort<T> } = {
   tracks: [{ column: "lastPlayedAt", dir: "desc" }],
   links: [{ column: "items", dir: "desc" }],
@@ -37,7 +35,7 @@ type ListeningPage<T extends ListeningTable = ListeningTable> = {
   [K in T]: { table: K; rows: Array<ListeningRow<K>>; offset: number; total: number; matched: number };
 }[T];
 
-/** 읽기를 URL 쿼리로(f.<열>=식, q, sort, offset, limit) */
+/** 읽기를 URL 쿼리(f.<열>=식, q, sort, offset, limit)로 바꾼다 */
 function listeningSearch(query: ListeningQuery): URLSearchParams {
   const search = new URLSearchParams({ table: query.table, offset: String(query.offset), limit: String(query.limit) });
   if (query.q) search.set("q", query.q);
@@ -68,7 +66,7 @@ type ListeningWrite = { ops: ListeningOp[] };
  */
 type ListeningOpResult = { ok: true; id?: number } | { ok: false; code: "changed"; current: number | null } | { ok: false; code: "gone" } | { ok: false; code: "already" } | { ok: false; code: "not-candidate" };
 
-/** 쓰기의 응답. results는 조작 순서 그대로. 고친 항목은 곧 다시 판정된다(화면은 잠시 뒤 다시 읽는다) */
+/** 쓰기의 응답. results는 조작 순서 그대로. 고친 항목은 곧 다시 판정된다 */
 type ListeningWritten = { results: ListeningOpResult[] };
 
 export { LISTENING_TABLES, LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_KEY, LISTENING_DEFAULT_SORT, LISTENING_PAGE_MAX, LISTENING_OPS_MAX, LISTENING_TEXT_MAX, LISTENING_ARTISTS_MAX, EDITABLE_KINDS, isListeningTable, listeningSearch };

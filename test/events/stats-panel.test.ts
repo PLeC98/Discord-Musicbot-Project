@@ -1,5 +1,4 @@
-// src/discord/commands/stats.ts, interactions/stats-handler.ts, src/ui/stats-panel.ts: /stats 패널. 본인에게만, DM에서도(DM은 내 통계만).
-// 응답을 미뤄 두고 조회한 뒤 고친다. 기간과 목록은 메뉴로, 서버 통계와 내 통계는 버튼으로 바꾼다. 저장은 임시 DB, 조회는 실제 워커
+// src/discord/commands/stats.ts, interactions/stats-handler.ts, src/ui/stats-panel.ts: /stats 패널의 미룬 응답, 메뉴와 버튼 전환, DM의 내 통계를 지킨다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

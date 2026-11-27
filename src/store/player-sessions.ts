@@ -80,7 +80,6 @@ type Marks = { addedVia?: "link" | "search" | "playlist"; autoplay?: boolean; au
 type MarkRow = { entry: number; added_via: string | null; autoplay: number; autoplay_genre: string | null; picked_from: string | null };
 const ADDED_VIA = new Set(["link", "search", "playlist"]);
 
-// 그 항목의 표시에 요청 메타데이터(JSON)를 붙인다. 읽지 못하면 붙이지 않는다
 function withRequestMeta(marks: Map<number, Marks>, entry: number, json: string) {
   try {
     marks.set(entry, { ...marks.get(entry), requestMeta: JSON.parse(json) as RequestMeta });
@@ -201,7 +200,6 @@ function queries(conn: Db) {
     guildMarks: conn.prepare<[string], MarkRow>("SELECT entry, added_via, autoplay, autoplay_genre, picked_from FROM session_track_marks WHERE guild_id = ?"),
     allMarks: conn.prepare<[], MarkRow & { guild_id: string }>("SELECT guild_id, entry, added_via, autoplay, autoplay_genre, picked_from FROM session_track_marks"),
     dropMarks: conn.prepare<[string]>("DELETE FROM session_track_marks WHERE guild_id = ?"),
-    // 곡 행이 사라진 항목의 것
     putFacts: conn.prepare<[string, number, string]>("INSERT OR REPLACE INTO session_track_facts (guild_id, entry, facts) VALUES (?, ?, ?)"),
     guildFacts: conn.prepare<[string], { entry: number; facts: string }>("SELECT entry, facts FROM session_track_facts WHERE guild_id = ?"),
     allFacts: conn.prepare<[], { guild_id: string; entry: number; facts: string }>("SELECT guild_id, entry, facts FROM session_track_facts"),

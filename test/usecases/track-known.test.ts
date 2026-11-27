@@ -1,5 +1,4 @@
-// src/usecases/track-info.ts, src/usecases/track-known.ts: 이미 확인된 곡과 대조한 판정은 판정 순서와 상관없이 같고,
-// 처음부터 다시 판정해도 같으며, 대조의 근거가 사라지면 후보로 돌아간다
+// src/usecases/track-info.ts, src/usecases/track-known.ts: 확인된 곡과 대조한 판정은 판정 순서, 다시 판정과 상관없이 같고, 근거가 사라지면 후보로 돌아간다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

@@ -1,6 +1,5 @@
-// 청취 기록 통계와 청취 기록 표의 읽기를 조회 워커(listening-query-worker)에 맡긴다. 메인 스레드가 막히는 것은 워커를 띄우고 값을 넘기는 동안뿐이다.
-// 워커는 조회할 때 띄우고, 마지막 조회 뒤 IDLE_MS 동안 요청이 없으면 끝낸다. 조회 하나가 상한을 넘기면 워커를 끝낸다
-// (읽기가 길게 이어지면 WAL 파일이 줄지 못한다). 기다리는 조회가 많으면 새 조회를 받지 않는다
+// 청취 기록 통계와 청취 기록 표의 읽기를 조회 워커에 맡긴다. 워커는 조회할 때 띄우고, 한동안 요청이 없으면 끝낸다.
+// 조회 하나가 상한을 넘기면 워커를 끝낸다(읽기가 길게 이어지면 WAL 파일이 줄지 못한다)
 
 import { Worker } from "node:worker_threads";
 import logger from "../infra/log/logger.ts";
@@ -19,14 +18,14 @@ const failure = repeatingFailure({ error: (line) => log.warn(line), info: (line)
 const QUERY_TIMEOUT_MS = 15_000;
 /** 마지막 조회 뒤 이 시간 동안 요청이 없으면 워커를 끝낸다 */
 const IDLE_MS = 60_000;
-/** 한 번에 기다릴 수 있는 조회 수. 넘으면 stats-busy로 거절한다 */
+/** 한 번에 기다릴 수 있는 조회 수. 넘으면 STATS_BUSY 예외로 거절한다 */
 const MAX_WAITING = 8;
 /** 끝내라고 한 워커가 이 시간 안에 끝나지 않으면 강제로 끝낸다 */
 const CLOSE_GRACE_MS = 5_000;
 
 /**
  * 조회 하나. from: 기간의 시작(UTC 밀리초, 전체면 null), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 세지 않는다.
- * 서버: visibleChannels는 보는 사람이 볼 수 있는 그 서버의 채널, existingChannels는 지금 있는 채널(없어진 채널은 기록 당시 공개였는지로 본다).
+ * 서버: visibleChannels는 보는 사람이 볼 수 있는 그 서버의 채널, existingChannels는 지금 있는 채널.
  * 사람: guildId가 있으면 그 서버에서 들은 것만
  */
 type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[]; from: number | null; timeZone: string } | { kind: "user"; userId: string; deletedAt: number | null; guildId: string | null; from: number | null; timeZone: string };
@@ -69,7 +68,7 @@ function spawn() {
   return one;
 }
 
-// 워커를 끝내고 기다리던 조회를 모두 실패로
+// 워커를 끝내고 기다리던 조회를 모두 실패로 돌려준다
 function stop(one: Worker, error: Error) {
   if (thread !== one) return;
   thread = null;
@@ -103,7 +102,7 @@ function closeWhenIdle(idleMs: number) {
 
 type Limits = { timeoutMs?: number; idleMs?: number };
 
-// 워커에 일 하나를 보낸다. message: 조회 번호를 뺀 메시지(file은 지금 연 listening.db)
+// message: 조회 번호를 뺀 메시지를 만드는 함수(file: 지금 연 listening.db의 경로)
 function send<R>(message: (file: string) => Record<string, unknown>, { timeoutMs = QUERY_TIMEOUT_MS, idleMs = IDLE_MS }: Limits): Promise<R> {
   if (waiting.size >= MAX_WAITING) return Promise.reject(codedError("STATS_BUSY", L.player.statsBusy()));
   const file = listeningDb.get().name;
@@ -131,7 +130,7 @@ function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limi
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
 }
 
-/** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫아야 할 때(초기화, 테스트의 임시 DB) */
+/** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫기 전에 부른다 */
 async function closeStatsWorker() {
   const one = thread;
   if (!one) return;

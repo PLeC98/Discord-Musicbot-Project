@@ -18,10 +18,8 @@ type TimeZoneResult = { ok: true; timeZone: string | null; already: boolean } | 
 /** 봇이 도는 시스템의 시간대. 통계의 시간대를 정하지 않은 서버와 사람이 쓴다. 런타임이 알려 주지 않으면 UTC */
 const hostTimeZone = () => timeZoneOf(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? "UTC";
 
-/** 그 서버의 통계에 쓰는 시간대 */
 const guildTimeZone = (guildId: string) => timeZoneOf(listeningGuilds.guildState(guildId).timeZone) ?? hostTimeZone();
 
-/** 그 사람의 통계(내 통계)에 쓰는 시간대 */
 const userTimeZone = (userId: string) => timeZoneOf(userSettings.timeZoneSetOf(userId)) ?? hostTimeZone();
 
 // 받은 값. null은 정하지 않은 것으로 되돌리기, 모르는 이름이면 undefined

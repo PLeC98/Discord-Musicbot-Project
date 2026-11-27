@@ -1,7 +1,5 @@
-// 서버 기록 켜기, 끄기(대시보드 서버 설정, 디스코드 /setting), 개인 기록 켜기, 사용 중지, 삭제(대시보드 설정, 디스코드 /privacy)와 청취 기록의 정리.
-// 서버 기록을 끄면 그 서버의 재생 기록을 삭제한다. 개인 기록은 사용 중지하면 지난 기록을 두고, 삭제하면 그 사람의 개인 기록을 모두 삭제한다.
-// 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
-// 봇이 나간 서버는 나간 지 30일이 지나면 같은 방식으로 삭제한다(그 안에 돌아오면 그대로 둔다). 봇이 꺼진 동안 나간 서버는 기동할 때 찾는다
+// 서버 기록과 개인 기록의 켜기, 끄기, 삭제와 청취 기록의 정리. 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
+// 봇이 나간 서버는 LEFT_KEEP_MS가 지나면 같은 방식으로 삭제하고(그 안에 돌아오면 그대로 둔다), 봇이 꺼진 동안 나간 서버는 기동할 때 찾는다
 
 import type { Guild, GuildMember } from "discord.js";
 import logger from "../infra/log/logger.ts";
@@ -24,10 +22,8 @@ const UPKEEP_MS = 3_600_000;
 type ListeningRefusal = Extract<Code, "must-server-manager" | "settings-save-failed">;
 /** on: 바꾼 뒤의 상태, already: 이미 그 상태였다 */
 type ListeningResult = { ok: true; on: boolean; already: boolean } | { ok: false; code: ListeningRefusal };
-/** 서버마다의 플레이어 중 기록기만 */
 type Recorders = { get(guildId: string): { recorder: { discard(): void; restart(): void } } | null | undefined };
 
-/** 이 서버의 청취 기록이 켜져 있나 */
 const listeningOn = (guildId: string) => listeningGuilds.guildState(guildId).enabled;
 
 /** 멤버가 서버 기록을 바꿀 수 없는 이유. 바꿀 수 있으면 null */
@@ -69,7 +65,7 @@ function nextPersonal(now: UserListening | null, action: PersonalAction, at: num
   return { on: false, deletedAt: at };
 }
 
-/** 그 사람의 개인 청취 기록 설정을 바꾼다. 삭제는 설정을 바꾼 뒤 행을 나눠서 지운다(사용자 설정이 바뀌면 정리가 돈다, watchPersonal) */
+/** 그 사람의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다 */
 function setPersonalListening(userId: string, action: PersonalAction, at = Date.now()): PersonalResult {
   let before: UserListening | null;
   let next: UserListening | null;
@@ -85,22 +81,22 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   return { ok: true, setting: changed ? next : before, already: !changed };
 }
 
-/** 그 사람의 개인 기록 상태(디스코드 /privacy, 대시보드 설정). 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
+/** 그 사람의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
 function personalState(userId: string): PersonalState {
   const setting = userSettings.listeningOf(userId);
   if (setting?.on) return { kind: "on" };
   return setting && listeningPersonal.recentPersonal(userId, { limit: 1 }).length > 0 ? { kind: "paused" } : { kind: "off" };
 }
 
-/** 기동: 개인 청취 기록 설정이 바뀌면(삭제, 사용자 데이터 초기화, 전체 백업 복원 뒤의 첫 변경) 어긋난 개인 기록을 정리한다 */
+/** 기동: 개인 청취 기록 설정이 바뀌면 어긋난 개인 기록을 정리한다 */
 function watchPersonal() {
   return userSettings.onChanged((_userId, fields) => {
     if (fields.includes("listening")) void purge();
   });
 }
 
-// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 하나만 돈다(돌고 있으면 그 작업이 한 번 더 돌아 이어서 지운다).
-// 첫 단계도 다음 틱에 시작하고, 끝낼 때는 같은 틱에서 비운다. 지울 것이 없어 바로 끝난 작업에 붙은 요청을 버리지 않게
+// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 한 번에 하나만 돌고, 도는 중에 부르면 그 작업이 한 번 더 돈다.
+// 첫 단계도 다음 틱에 시작하고 끝낼 때는 같은 틱에서 비워, 지울 것이 없어 바로 끝난 작업에 붙은 요청을 버리지 않는다
 let purging: Promise<void> | null = null;
 let again = false;
 function purge(): Promise<void> {
@@ -112,7 +108,7 @@ function purge(): Promise<void> {
     try {
       while (again) {
         again = false;
-        // 개인 기록 먼저(설정은 users.db를 한 번 읽는다), 그다음 서버 기록과 쓰이지 않는 항목
+        // 개인 기록을 먼저, 그다음 서버 기록과 쓰이지 않는 항목을 지운다. 설정은 users.db를 한 바퀴에 한 번 읽는다
         const people = userSettings.listeningUsers();
         const pass = { after: "" };
         for (let step = listeningPersonal.purgePersonalStep(people, pass); ; step = listeningPersonal.purgePersonalStep(people, pass)) {
@@ -165,7 +161,7 @@ function joined(guildId: string) {
 }
 
 /**
- * 나간 서버를 정리한다. 기록이 있는데 봇이 없는 서버는 나간 때를 적고(봇이 꺼진 동안 나갔다), 나간 지 30일이 지난 서버는 봇이 정말 없는지 다시 보고 기록을 삭제한다.
+ * 나간 서버를 정리한다. 기록이 있는데 봇이 없는 서버는 나간 때를 적고(봇이 꺼진 동안 나갔다), 나간 지 LEFT_KEEP_MS가 지난 서버는 봇이 정말 없는지 다시 보고 기록을 삭제한다.
  * isMember: 봇이 지금 그 서버에 있나(디스코드 캐시)
  */
 function upkeep(isMember: (guildId: string) => boolean, at = Date.now()) {

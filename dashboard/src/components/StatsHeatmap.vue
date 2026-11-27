@@ -1,7 +1,4 @@
-<!--
-  요일과 시간: 요일(월요일부터) × 시(0 ~ 23시) 칸에 들은 시간. 색은 강조색 한 가지의 농도 다섯 단계(가장 많은 칸 대비), 칸마다 툴팁.
-  아래 막대는 시간별 합. 요일과 시는 통계의 시간대로 나눈 것이다(서버 통계는 서버, 내 통계는 본인)
--->
+<!-- 요일(월요일부터)과 시마다 들은 시간. 요일과 시는 통계의 시간대(서버 통계는 서버, 내 통계는 본인)로 나눈 것이다 -->
 <template>
   <BaseCard icon="schedule" :title="T.title">
     <div class="flex flex-col gap-3">
@@ -42,7 +39,7 @@ const props = defineProps<{ weekHours: number[] }>();
 
 /** 농도 단계(0은 빈 칸) */
 const LEVELS = [0, 1, 2, 3, 4] as const;
-// 단계마다 강조색을 섞는 비율. 빈 칸은 바탕보다 한 단계 밝은 색
+// 단계마다 강조색을 섞는 비율(%). 빈칸은 바탕보다 한 단계 밝은 색
 const MIX = [0, 28, 48, 70, 92];
 const colorOf = (level: number) => (level === 0 ? "var(--md-surface-container-highest)" : `color-mix(in oklab, var(--md-primary) ${MIX[level]}%, var(--md-surface-container-highest))`);
 

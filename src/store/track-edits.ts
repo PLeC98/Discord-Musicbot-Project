@@ -1,6 +1,5 @@
-// 곡 정보의 수정(listening.db의 track_edits) 읽기와 쓰기. 무엇을 고칠 수 있고 언제 다시 판정할지는 부르는 쪽이 정한다.
-// 수정은 지우지 않고 쌓는다(되돌리면 되돌린 시각을 적는다). 항목을 대상으로 한 수정은 그 항목과 함께 정리되고,
-// 이름에 건 수정(link, cut)은 그 이름을 쓰는 곡 정보가 없어지면 정리된다(store/listening-guilds)
+// 곡 정보의 수정(track_edits) 읽기와 쓰기. 수정은 지우지 않고 쌓는다(되돌리면 되돌린 시각을 적는다).
+// 항목을 대상으로 한 수정은 그 항목과 함께, 이름에 건 수정(link, cut)은 그 이름을 쓰는 곳이 없어지면 정리된다
 
 import { listeningDb } from "./listening-db.ts";
 import type { TrackEdit, TrackEditFields } from "../rules/track-info.ts";
@@ -9,7 +8,6 @@ const conn = () => listeningDb.get();
 
 type EditOp = "set" | "confirm" | "link" | "cut";
 
-/** 수정 한 행 */
 type EditRow = {
   id: number;
   op: EditOp;
@@ -41,7 +39,6 @@ function addEdit(edit: NewEdit, by: string, at: number): number {
   );
 }
 
-/** 수정 하나. 없으면 null */
 function editOf(id: number): EditRow | null {
   return (conn().prepare(`SELECT ${COLUMNS} FROM track_edits WHERE id = ?`).get(id) as EditRow | undefined) ?? null;
 }
@@ -91,9 +88,8 @@ function editsFor(targets: readonly string[]): Map<string, TrackEdit> {
 const PREFIX = /^(?:cover|derivative|unknown|not-music|broadcast):/;
 
 /**
- * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 그 이름을 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 합치는 키(song_key)에 들어 있는 가수와 곡, 자동 이름 짝의 키.
- * 두 키 중 하나라도 쓰이면 남긴다. 봇 스레드를 오래 막지 않게 곡 정보와 이름 짝을 limit 행씩 나눠 읽고(쓰는 키를 모은다), 다 읽으면 지운다.
- * 이름에 건 수정이 없으면 훑지 않는다. 돌려준 상태를 다음 단계에 넘기고, null이면 끝난다
+ * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 두 키 모두 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 합치는 키(song_key)에 든 가수와 곡, 자동 이름 짝의 키.
+ * 곡 정보와 이름 짝을 limit 행씩 나눠 읽어 쓰는 키를 모으고, 다 읽으면 지운다. 돌려준 상태를 다음 단계에 넘기고, null이면 끝난다
  */
 type NamePurge = { used: Set<string>; table: "track_info" | "name_links"; after: number };
 

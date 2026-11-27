@@ -1,5 +1,4 @@
-// 청취 기록 표(운영자 패널 DB 브라우저의 "청취 기록"). /api/admin/listening-db. 모양은 contract/listening-db, 처리는 dashboard/listening-db.
-// 읽기는 조회 워커에 맡기고, 쓰기는 수정 표에 쌓은 뒤 고친 항목을 다시 판정하게 한다
+// 청취 기록 표(운영자 패널 DB 브라우저)의 경로. /api/admin/listening-db
 
 import express, { type Request, type Response } from "express";
 import logger from "../../infra/log/logger.ts";

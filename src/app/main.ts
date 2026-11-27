@@ -418,7 +418,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   await cleanupAudioCache();
   // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
   closeLeftovers();
-  // 청취 기록 정리: 지우다 만 기록, 봇이 꺼진 동안 나간 서버, 나간 지 30일 지난 서버. 이후 한 시간마다, 그리고 개인 기록 설정이 바뀔 때마다
+  // 청취 기록 정리(지우다 만 기록, 나간 서버)를 지금 한 번, 그 뒤로 한 시간마다 돌린다. 개인 기록 설정이 바뀌면 지울 기록을 지운다
   listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
   listeningSettings.watchPersonal();
   // 곡 정보 판정과 그 외부 조회

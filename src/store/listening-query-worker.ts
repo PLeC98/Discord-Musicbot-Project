@@ -1,6 +1,5 @@
-// 청취 기록 통계와 청취 기록 표(운영자 패널 DB 브라우저)의 조회 워커. 1년 치 재생을 읽고 묶는 데 수십 ms가 걸려 음성 프레임 타이머가 도는 메인 스레드에서 돌리지 않는다.
-// 받은 경로로 읽기 전용 연결을 직접 연다(store 모듈의 연결, users.db, 메모리의 서버 상태를 모른다. 거르는 데 필요한 값은 조회에 실려 온다).
-// 연결은 조회마다 열고 닫는다. 열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다. close를 받으면 끝난다
+// 청취 기록 통계와 청취 기록 표(운영자 패널 DB 브라우저)의 조회 워커. 1년 치 재생을 읽고 묶는 일을 음성 프레임 타이머가 도는 메인 스레드에서 하지 않는다.
+// 받은 경로로 읽기 전용 연결을 조회마다 열고 닫는다(열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다). 필터링에 필요한 값은 조회에 실려 온다
 
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
@@ -63,7 +62,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatItem["info"] {
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed };
 }
 
-// 각 재생의 재생 항목과 곡 정보. 이름 묶음은 기간과 상관없이 실제로 쓰는 이름 짝 전체(사람이 끊고 이은 것 반영)로 만든다
+// 이름 묶음은 기간과 상관없이 실제로 쓰는 이름 짝 전체로 만든다
 function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence
@@ -80,9 +79,8 @@ function itemsOf(conn: Database.Database, keys: string[]): Map<string, StatItem>
   return out;
 }
 
-// 기간에 포함된 재생과 재생 시간 행. 기간 안에 시작한 재생과, 기간 전에 시작해 기간 안에 시간 행이 있는 재생(긴 방송).
-// 시간 행은 기간이 시작하는 정시부터 읽고, 기간 전에 시작한 재생은 그 앞의 행도 읽는다(채널을 거르는 데 재생의 모든 행이 필요하다).
-// 기간 밖의 행은 집계에서 세지 않는다. own: 누구의 행인지 거르는 조건(서버는 guild_id, 사용자는 user_id와 서버 필터)
+// 기간에 포함된 재생(기간 안에 시작했거나 기간 안에 시간 행이 있는 긴 방송)과 재생 시간 행. 기간 전에 시작한 재생은 그 앞의 시간 행도 읽는다(채널 필터링에 재생의 모든 행이 필요하다).
+// own: 누구의 행인지 정하는 조건(서버는 guild_id, 사용자는 user_id와 서버 필터)
 function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: string; id: string; own: string }, params: Record<string, unknown> & { from: number | null }, hourColumns: string) {
   const { plays: P, hours: H, id, own } = tables;
   if (params.from === null) {
@@ -139,7 +137,6 @@ function userRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind:
   return { plays, hours, guilds };
 }
 
-/** 조회 하나 */
 function run(job: StatsJob): StatsReply {
   const conn = new Database(job.file, { readonly: true, fileMustExist: true });
   try {
@@ -158,15 +155,14 @@ function run(job: StatsJob): StatsReply {
 
 const collators = new Map<string, Intl.Collator>();
 
-// 청취 기록 표를 거르고 정렬한 결과. 같은 읽기(표, 필터, 정렬)의 다른 구간은 다시 읽지 않고 자른다(격자를 스크롤하면 구간 읽기가 이어진다).
-// 데이터가 바뀌면(판정, 수정, 재생) 표시가 달라져 다시 읽는다
+// 필터링하고 정렬한 청취 기록 표. 스크롤로 이어지는 같은 읽기(표, 필터, 정렬)의 구간은 다시 읽지 않고 자르고, 데이터가 바뀌면 다시 읽는다
 const GRID_CACHE_MS = 5_000;
 let gridCache: { key: string; at: number; rows: ListeningRow[]; total: number } | null = null;
 
 // 데이터의 지금 상태(바뀌면 달라지는 값). 행을 다 읽지 않고 본다
 const stateOf = (conn: Database.Database) => JSON.stringify(conn.prepare("SELECT (SELECT MAX(judged_at) FROM track_info), (SELECT COUNT(*) FROM track_info), (SELECT MAX(id) FROM track_edits), (SELECT COUNT(undone_at) FROM track_edits), (SELECT MAX(rowid) FROM plays), (SELECT COUNT(*) FROM items), (SELECT COUNT(*) FROM name_links)").raw().get());
 
-/** 청취 기록 표 하나의 구간. 행은 한 읽기 트랜잭션으로 모두 읽고, 거르기와 정렬은 rules/grid-query가 한다(정규식은 따로 도는 스레드에서) */
+/** 청취 기록 표 하나의 구간. 행은 한 읽기 트랜잭션으로 모두 읽는다 */
 async function runGrid(job: GridJob): Promise<GridReply> {
   const { offset, limit, ...rest } = job.query;
   const conn = new Database(job.file, { readonly: true, fileMustExist: true });

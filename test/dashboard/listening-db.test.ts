@@ -1,5 +1,4 @@
-// src/dashboard/listening-db.ts: 청취 기록 표의 읽기(조회 워커)와 쓰기. 쓰기는 모두 검사한 뒤 조작마다 화면이 본 수정 번호와 대조해 결과를 내고,
-// 고친 항목은 곧바로 다시 판정된다. 이름 짝 표는 같은 두 키의 자동 짝을 한 행으로 모으고 끊은 짝과 이은 짝을 함께 보여 준다
+// src/dashboard/listening-db.ts: 청취 기록 표의 읽기와 쓰기(수정 번호 대조, 고친 항목의 다시 판정, 이름 짝 표의 행 모으기)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

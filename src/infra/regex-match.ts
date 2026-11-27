@@ -1,8 +1,6 @@
-// 격자 필터(캐시 DB, 청취 기록 표)의 정규식을 별도 워커 스레드(regex-match-worker)에서 검사한다. 정규식은 패턴에 따라 백트래킹이 끝없이 늘어날 수 있어
-// (중첩 반복을 막아도 (\w+\s?)+$ 같은 평범한 패턴이 빠져나간다) 음악 재생과 같은 이벤트 루프에서 돌리지 않는다.
-// 스레드는 처음 검사할 때 띄우고 계속 재사용한다. 작업은 하나씩 보내고 제한 시간은 그 작업이 시작된 시점부터 잰다(앞 작업을 기다린 시간은 넣지 않는다).
-// 제한 시간을 넘기면 스레드를 종료하고(실행 중이던 정규식이 멈춘다) 그 작업만 시간 초과로 처리한다. 대기 중이던 작업은 새 스레드에서 이어서 실행한다.
-// 실패도 결과로 돌려준다(로그 문구 진입점을 부르지 않아 조회 워커 안에서도 쓴다. 로그는 부른 쪽이 남긴다)
+// 격자 필터(캐시 DB, 청취 기록 표)의 정규식을 워커 스레드에서 검사한다. 중첩 반복을 막아도 (\w+\s?)+$ 같은 패턴은 백트래킹이 끝없이 늘어날 수 있어
+// 음악 재생과 같은 이벤트 루프에서 돌리지 않는다. 제한 시간은 작업이 시작된 때부터 재고, 넘기면 스레드를 종료하고 대기 중인 작업은 새 스레드에서 이어 간다.
+// 실패도 결과로 돌려준다(로그 문구를 부르지 않아 조회 워커 안에서도 쓴다. 로그는 부른 쪽이 남긴다)
 
 import { Worker } from "worker_threads";
 
@@ -10,8 +8,8 @@ import { Worker } from "worker_threads";
 const MATCH_TIMEOUT_MS = 1000;
 
 /**
- * 정규식 검사 결과다. hits는 일치한 행의 인덱스, timeout은 시간 초과나 정규식 엔진의 한도 초과(값이 너무 길어 난 RangeError, 둘 다 입력 탓),
- * aborted는 실행 전에 호출한 쪽이 취소해 큐에서 뺀 경우다. failed는 스레드가 실패한 경우다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 답이 비었으면 empty)
+ * timeout은 시간 초과나 값이 너무 길어 난 RangeError(둘 다 입력 탓), aborted는 실행 전에 취소해 큐에서 뺀 작업이다.
+ * failed는 스레드 실패다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 답이 비었으면 empty)
  */
 type MatchResult = { kind: "hits"; hits: number[] } | { kind: "timeout" } | { kind: "aborted" } | { kind: "failed"; detail: string };
 type Job = { id: number; sources: string[]; rows: Array<Array<string | null>>; timeoutMs: number; resolve: (result: MatchResult) => void };
@@ -36,7 +34,6 @@ function spawn() {
   return one;
 }
 
-// 실행 중이던 작업을 비우고 반환한다
 function finish() {
   const done = running!;
   clearTimeout(done.timer);
@@ -44,7 +41,6 @@ function finish() {
   return done;
 }
 
-// 대기 중인 작업이 있으면 하나 보낸다
 function next() {
   if (running) return;
   const job = queue.shift();
@@ -54,7 +50,7 @@ function next() {
   worker.postMessage({ id: job.id, sources: job.sources, rows: job.rows });
 }
 
-// 스레드를 종료한다. 실행 중이던 작업은 detail이 null이면 시간 초과로, 그 밖의 종료는 실패로 처리하고 대기 중인 작업은 새 스레드에서 실행한다
+// 실행 중이던 작업은 detail이 null이면 시간 초과, 아니면 실패로 끝낸다. 대기 중인 작업은 새 스레드에서 이어 간다
 function stop(one: Worker, detail: string | null) {
   if (thread !== one) return;
   thread = null;
@@ -67,8 +63,8 @@ function stop(one: Worker, detail: string | null) {
 }
 
 /**
- * 각 행에서 sources 순서의 값(rows)이 모든 정규식(대소문자 무시)과 일치하는 행의 인덱스를 구한다. 빈 값은 일치하지 않는다.
- * signal이 취소되면 큐에서 대기하던 작업은 빼고 aborted로 끝낸다(화면이 취소한 요청이 뒤 작업을 막지 않게). 이미 실행 중인 작업은 제한 시간 안에 끝나므로 그대로 둔다
+ * rows의 각 행에서 sources 순서의 값이 모든 정규식(대소문자 무시)에 맞는 행의 인덱스를 돌려준다. 빈 값은 맞지 않는다.
+ * signal이 취소되면 대기 중인 작업만 빼고 aborted로 끝낸다. 실행 중인 작업은 제한 시간 안에 끝나므로 그대로 둔다
  */
 function matchRegexes(sources: string[], rows: Array<Array<string | null>>, { timeoutMs = MATCH_TIMEOUT_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<MatchResult> {
   if (signal?.aborted) return Promise.resolve({ kind: "aborted" });

@@ -1,8 +1,5 @@
 // 판정: 재생 항목의 곡 정보(누구의 무엇으로 셀지). 재료는 재생 항목의 음원 메타데이터와 그 항목을 재생한 요청의 메타데이터뿐이고 외부 요청은 하지 않는다.
-// 순서: 출처가 준 이름(파일 태그, 유튜브 자동 생성 음원, 사운드클라우드의 레이블 정보, Spotify 링크, 확신도가 high인 자동재생 후보),
-// 방송, 모음과 곡이 아닌 영상, 커버와 파생 표시, 작곡가 카드, 곡 카드와 세 이름 비교(T 제목의 가수, U 올린 사람, C 카드의 가수),
-// 카드가 없을 때의 확인 근거, 사운드트랙, 후보. 확인되지 않은 항목은 화면에 영상 제목과 올린 사람을 그대로 보여 준다.
-// 규칙이나 목록이 바뀌면 RULE_VERSION을 올린다(저장된 판정을 다시 계산한다)
+// 출처가 준 이름을 먼저 쓰고, 없으면 제목과 카드로 읽는다. 규칙이나 목록이 바뀌면 RULE_VERSION을 올린다
 
 import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
@@ -483,18 +480,17 @@ function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
   return confirmed(c.base, { kind: info.kind, artists: info.artists, title: info.title, source: "edit", extra: { work: info.work, original: info.original } });
 }
 
-// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 가수를 고쳤을 때만 확인된 것(근거 edit)이 되고, 다른 칸만 고쳤으면 판정의 확인 여부를 그대로 둔다
-// (음악 아님, 모름으로 고치고 가수는 고치지 않았으면 가수를 세지 않는다). 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(제목을 잘못 읽은 것일 수 있다) 올린 사람 짝만 남긴다
 // 고친 칸을 판정 결과 위에 겹친 값(빈 문자열은 비우기)
 const textOf = (edited: string | null | undefined, judged: string | null) => (edited === undefined ? judged : edited ? trim(edited) : null);
 
-// 고친 뒤의 확인 여부와 근거
+// 고친 뒤의 확인 여부와 근거. 가수를 고쳐야 확인된 것(근거 edit)이 되고, 음악 아님, 모름으로 고치고 가수는 그대로면 가수를 세지 않는다
 function editedEvidence(set: TrackEditFields, kind: TrackKind, artists: readonly string[], info: TrackInfo): Pick<TrackInfo, "evidence" | "evidenceSource"> {
   if (set.artists) return artists.length ? { evidence: "confirmed", evidenceSource: "edit" } : { evidence: "none", evidenceSource: null };
   if (kind === "not-music" || kind === "unknown") return { evidence: "none", evidenceSource: null };
   return { evidence: info.evidence, evidenceSource: info.evidence === "confirmed" ? info.evidenceSource : null };
 }
 
+// 사람이 고친 칸으로 판정 결과를 덮어쓴다. 고친 항목은 제목을 읽어 만든 이름 짝을 남기지 않고(잘못 읽었을 수 있다) 올린 사람 짝만 남긴다
 function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
   const set = input.edit?.set;
   if (!set) return info;
@@ -622,12 +618,12 @@ function artistAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
   return out;
 }
 
-// 곡 제목의 다른 표기: 제목의 괄호 속 표기, 본인이 올린 영상의 카드 제목
 // 원문 표기(라틴 글자가 아닌 글자)가 있는지. 곡 제목의 짝은 한쪽만 원문 표기일 때(번역, 로마자 쌍)만 잇는다
 const NON_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u;
 // 카드 제목에 이것이 있으면 다른 버전이나 다른 곡이라 잇지 않는다
 const OTHER_TAKE = /\b(?:remix|version|ver\.?|interlude|live|instrumental|inst|chopped|screwed|feat\.?|ft\.?|w\/|arranged|mix|edit|cover)\b/i;
 
+// 곡 제목의 다른 표기: 제목의 괄호 속 표기, 본인이 올린 영상의 카드 제목
 function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
   if (!info.title) return [];
   const target = c.base.target;

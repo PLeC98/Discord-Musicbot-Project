@@ -5,7 +5,6 @@ import { span } from "./labels.ts";
 const PERIODS = { week: "이번 주", weeks4: "최근 4주", month: "이번 달", year: "올해", all: "전체" } as const;
 const LISTS = { songs: "많이 들은 곡", artists: "많이 들은 가수", channels: "많이 들은 채널", broadcasts: "방송, 라디오, 믹스" } as const;
 
-/** 패널의 제목, 요약, 목록 줄, 빈 상태, 메뉴와 버튼 */
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 통계" : "내 통계"),
   period: (period: keyof typeof PERIODS) => PERIODS[period],

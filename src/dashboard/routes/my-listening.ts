@@ -1,5 +1,4 @@
-// /api/me/listening 아래. 내 청취 기록(개인 기록): 지금 상태, 켜기, 사용 중지, 삭제(디스코드 /privacy와 같은 처리, usecases/listening-settings)와 최근 들은 기록.
-// 지금 로그인한 사람의 것만 다룬다. 열린 재생의 누적은 사용자 설정이 바뀌었다는 알림을 받은 기록기가 정리한다
+// /api/me/listening 아래. 지금 로그인한 사람의 청취 기록(개인 기록)만 다룬다(디스코드 /privacy와 같은 처리)
 
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
@@ -17,7 +16,7 @@ import type { MyListening, MyPlayRow, MyPlays, MyStats } from "../contract/ident
 /** 한 번에 보여 줄 기록 수 */
 const PAGE = 30;
 
-// 더 보기의 기준 시각. 숫자가 아니면 처음부터
+// 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
 const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
 
 const myListeningRouter = express.Router();
@@ -37,7 +36,7 @@ myListeningRouter.put("/", requireAuth, (req, res) => {
   res.json(mine(userId));
 });
 
-// 내 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대로
+// 내 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대를 쓴다
 myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   const body = parse(TimeZoneBody, req.body);
   if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });

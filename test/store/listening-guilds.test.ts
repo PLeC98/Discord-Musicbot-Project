@@ -1,4 +1,4 @@
-// src/store/listening-guilds.ts, src/usecases/listening-settings.ts: 서버 기록을 끄면 쓰기와 조회가 막히고 행이 나눠서 지워진다. 다시 켜면 켠 뒤의 것만 쌓인다. 봇이 나간 서버는 30일 뒤에 지운다
+// src/store/listening-guilds.ts, src/usecases/listening-settings.ts: 서버 기록 끄기(쓰기와 조회 막기, 나눠 지우기), 다시 켜기, 나간 서버의 30일 뒤 삭제
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";

@@ -1,6 +1,5 @@
 <template>
-  <!-- 청취 기록(운영자 패널 DB 브라우저의 "청취 기록"). 격자는 db-grid, 공유 타입 contract/listening-db.
-       곡 정보의 칸 고치기, 후보 확인, 이름 짝 끊기와 잇기, 수정 되돌리기를 모아 두었다가 운영자 패널의 저장 바에서 쓴다 -->
+  <!-- 운영자 패널 DB 브라우저의 청취 기록. 고친 것은 모아 두었다가 저장 바에서 쓴다 -->
   <DbGridTable :grid="grid" :table-names="T.tables" :database="database" :column-tips="T.columnTips" :cell-class="cellClass" :row-head-class="rowHeadClass" :tip-of="tipOf" @update:database="emit('update:database', $event)" @cell-menu="openCellMenu">
     <template #tools>
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="grid.table.value !== 'links'" :aria-label="T.tools.newLink" v-tooltip="grid.table.value === 'links' ? T.tools.newLink : T.tools.newLinkOff" @click="addNewLink()"><Icon name="add" :size="18" /></button>
@@ -87,7 +86,7 @@ defineProps<{ database: string }>();
 const emit = defineEmits<{ "update:database": [value: string] }>();
 
 const API = "/api/admin/listening-db";
-// 저장한 뒤 다시 읽기까지(고친 항목을 봇이 다시 판정할 틈)
+// 저장한 뒤 다시 읽기까지 기다리는 시간(고친 항목을 봇이 다시 판정할 틈)
 const AFTER_SAVE_MS = 600;
 const DEFAULT_WIDTH: Record<string, number> = { target: 150, videoTitle: 260, channel: 140, kind: 84, artists: 160, title: 180, work: 140, evidence: 64, source: 110, version: 90, plays: 64, lastPlayedAt: 136, length: 64, edited: 72, aName: 180, bName: 180, state: 64, items: 64, aKey: 200, bKey: 200, id: 64, op: 84, change: 260, by: 120, at: 136, undoneAt: 136, undoneBy: 120 };
 const kindNames = computed(() => EDITABLE_KINDS.map((one) => T.values.kinds[one] ?? one).join(", "));
@@ -161,7 +160,7 @@ function undo() {
   say(G.hints.undone);
 }
 
-/** 곡 정보 셀 하나에 값을 넣는다(판정 결과와 같으면 고친 것에서 뺀다). 종류를 읽지 못하면 알린다 */
+/** 곡 정보 셀 하나에 값을 넣는다. 판정 결과와 같은 값이면 고친 것에서 뺀다 */
 function setField(r: number, column: string, value: string) {
   const row = trackAt(r);
   if (!row || !editable(table.value, column)) return;
@@ -176,7 +175,7 @@ function setField(r: number, column: string, value: string) {
     else changes.sets.delete(row.target);
   });
 }
-/** 셀 지우기: 가수, 곡 제목, 작품을 비운다(종류는 지우지 않는다. 가수 비우기는 음악 아님 같은 종류와 함께 쓴다) */
+/** 셀 지우기. 종류는 남긴다(가수 비우기는 음악 아님 같은 종류와 함께 쓴다) */
 function clearCells(cells: Pos[]) {
   if (table.value !== "tracks") return say(T.hints.cantDelete);
   for (const p of cells) {
@@ -218,7 +217,6 @@ function confirmRows(picked: number[]) {
   });
   if (!any) say(T.hints.notCandidate);
 }
-/** 이 항목의 마지막 수정 되돌리기 */
 function undoLatest(r: number) {
   const row = trackAt(r);
   if (row?.edited) change(() => changes.undos.set(row.edited!, { table: "tracks", key: row.target }));
@@ -280,7 +278,6 @@ function rowHeadClass(r: number) {
   if (trackAt(r)?.edited != null) return "bg-primary-container text-on-primary-container";
   return "bg-surface-container text-on-surface-variant";
 }
-// 툴팁은 값만으로 알 수 없는 것에만: 저장 실패
 const tipOf = (r: number, c: string) => failureOf(r, c) ?? "";
 
 // ── 셀 안 편집, 셀 편집 창 ──
@@ -351,7 +348,6 @@ function cancelPane() {
   syncPane();
   refocus();
 }
-// 유튜브 항목은 영상을 연다
 const videoLink = (row: ListeningTrackRow | undefined) => (row?.target.startsWith("yt:") ? `https://www.youtube.com/watch?v=${row.target.slice(3)}` : null);
 const paneLink = computed(() => {
   const focus = grid.focus.value;
@@ -416,7 +412,6 @@ async function save(): Promise<boolean> {
     saving.value = false;
   }
 }
-// 저장한 조작을 고친 것에서 뺀다
 function forgetSaved(op: ListeningOp, where: Where) {
   if (op.op === "set") changes.sets.delete(op.target);
   if (op.op === "confirm") changes.confirms.delete(op.target);

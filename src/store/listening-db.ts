@@ -1,7 +1,5 @@
-// 청취 기록 DB(listening.db). 봇이 재생한 것의 서버 단위 기록(재생, 재생 시간, 재생 항목)을 둔다.
-// 다시 만들 수 없는 기록이라 구조 버전이 맞지 않으면 열지 않고 멈추고, 삭제하라고 하지 않고 옮기라고 안내한다.
-// 쓰기는 봇 스레드가 한다. 잠금을 기다리는 동안 재생이 멈추므로 기다리지 않는다(실패한 쓰기는 기록기가 다음 쓰기에 다시 쓴다).
-// 열을 바꾸면 구조 버전을 올려야 하므로 뒤에 쓸 열까지 처음부터 둔다. 늘어날 데이터는 JSON 열(extra, raw)에 둔다.
+// 청취 기록 DB(listening.db). 다시 만들 수 없는 기록이라 구조 버전이 맞지 않으면 열지 않고 멈추고, 삭제가 아니라 옮기라고 안내한다.
+// 열을 바꾸면 구조 버전을 올려야 하므로 뒤에 쓸 열까지 처음부터 두고, 늘어날 데이터는 JSON 열(extra, raw)에 둔다.
 
 import { DbFile } from "./sqlite.ts";
 import type { Db } from "./sqlite.ts";
@@ -14,6 +12,7 @@ const listeningDb = new DbFile({
   fileName: "listening.db",
   version: VERSION,
   synchronous: "NORMAL",
+  // 쓰기는 봇 스레드가 하므로 잠금을 기다리면 재생이 멈춘다. 실패한 쓰기는 기록기가 다음 쓰기에 다시 쓴다
   busyTimeoutMs: 0,
   onMismatch: {
     hint: (found, file) => L.core.listeningDbSchemaMismatch({ dbVersion: found, botVersion: VERSION, file }),
@@ -23,7 +22,6 @@ const listeningDb = new DbFile({
   createTables,
 });
 
-// 개인 기록의 표
 function createPersonalTables(db: Db) {
   db.exec(`
     -- 개인 기록: 청취 기록을 켠 사람이 재생 하나에서 들은 것. 서버 기록에 기대지 않게 재생의 값을 복사해 둔다(서버 기록이 지워져도 남는다).
@@ -71,7 +69,6 @@ function createPersonalTables(db: Db) {
   `);
 }
 
-// 곡 정보의 표
 function createTrackInfoTable(db: Db) {
   db.exec(`
     -- 곡 정보: 대상 하나(재생 항목, 또는 곡 구간의 제목 문자열)를 누구의 무엇으로 셀지. 원본(재생 항목의 음원 메타데이터, 요청 메타데이터)에서 계산해 두는 값이라

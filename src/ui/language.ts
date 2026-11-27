@@ -94,7 +94,7 @@ function readingTexts(asker: Asker) {
 // 로케일마다 한 번 만드는 이름 비교
 const collators = new Map<string, Intl.Collator>();
 
-/** 봇 기본 언어의 형식 로케일(서버 쪽 정렬. 조회 워커처럼 설정을 못 읽는 곳에 넘긴다) */
+/** 봇 기본 언어의 형식 로케일. 서버 쪽 정렬에 쓰고, 조회 워커처럼 설정을 못 읽는 곳에 넘긴다 */
 const botLocale = () => infoOf(botLanguage()).locale;
 
 /** 서버 쪽 정렬(서버 목록, 프로세스, 캐시 DB)의 이름 비교. 봇 기본 언어의 형식 로케일을 쓴다(쪽 나눔과 엮여 있어 보는 사람마다 바꾸지 않는다) */

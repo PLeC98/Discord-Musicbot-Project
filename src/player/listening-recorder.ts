@@ -1,12 +1,6 @@
-// 청취 기록기. 플레이어 하나에 하나. 오디오 플레이어에 실제로 넘긴 리소스를 따라가며 재생 하나의 시간을 잰다.
-// 시간은 리소스의 playbackDuration(읽어 간 패킷)의 증가분이다. 일시정지, 버퍼링, 음성이 끊긴 동안은 늘지 않고,
-// 이벤트 루프가 막힌 뒤에는 늦게 따라잡으므로 합은 낸 소리와 맞고 막힌 직후 몇 초가 다음 구간에 들어갈 수 있다.
-// 경계(리소스 교체, 듣는 사람 변화, 곡 끝, 정시)마다 그 사이의 증가분을 그때 듣던 사람들에게 나눠 더한다.
-// 재생 하나는 늘 열고(재생 id, 전체 재생 시간, 위치 구간), 거기에 쌓는 곳이 둘이다. 서버 기록(서버 기록이 켜져 있을 때)과
-// 개인 기록(개인 기록을 켠 사람마다). 서로 따로 켜고 끈다. 끄면 그쪽 누적만 버리고, 같은 재생 도중에 다시 켜면 새 id로 처음부터 쌓는다
-// (누적값을 덮어쓰는 구조라 같은 id로 이으면 끄기 전의 값이 되살아난다). 개인 기록을 사용 중지하면 그때까지의 누적은 써 두고 뗀다.
-// 쓰기는 곡이 끝날 때와 UTC 정시에 모아서 한다. 실패한 쓰기는 닫힌 재생이라도 남겨 두었다가 다음 쓰기에 다시 쓴다.
-// 기록 쪽 예외는 재생으로 번지지 않게 여기서 막는다.
+// 청취 기록기. 플레이어 하나에 하나. 오디오 플레이어에 넘긴 리소스의 playbackDuration(읽어 간 패킷) 증가분으로 재생 하나의 시간을 재고,
+// 경계(리소스 교체, 듣는 사람 변화, 곡 끝, 정시)마다 그 사이의 증가분을 그때 듣던 사람에게 나눠 더한다.
+// 재생 하나는 늘 열고 서버 기록과 개인 기록에 따로 쌓는다. 쓰기는 곡 끝과 UTC 정시에 모아서 하고, 실패한 쓰기는 다음 쓰기에 다시 쓴다.
 
 import crypto from "node:crypto";
 import type { AudioResource } from "@discordjs/voice";
@@ -91,7 +85,7 @@ type Open = {
   endPositionMs: number | null;
   server: ServerPart | null;
   persons: Map<string, PersonPart>;
-  /** 이 재생에서 개인 기록을 사용 중지했거나 삭제한 사람. 다시 켜면 새 id로 쌓는다 */
+  /** 이 재생에서 개인 기록을 사용 중지했거나 삭제한 사람. 다시 켜면 새 id로 쌓는다(서버 행도 같다. 누적값을 덮어쓰므로 같은 id면 끄기 전의 값이 되살아난다) */
   retired: Set<string>;
 };
 
@@ -100,11 +94,9 @@ const kindOf = (track: QueuedTrack): PlayKind => {
   return track.isLive ? "live" : "track";
 };
 
-// 항목 키가 가리키는 플랫폼
 const KEY_PLATFORMS: Record<string, string> = { yt: "youtube", sc: "soundcloud", dl: "direct" };
 
-// 재생 항목 행. 플랫폼은 항목 키에서 정한다. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름은
-// 요청한 쪽의 것이라 항목의 제목과 올린 사람으로 쓰지 않는다(요청 메타데이터에 남고, 항목의 이름은 그 영상을 추출할 때 채운다)
+// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름은 요청한 쪽의 것이라 항목의 제목과 올린 사람으로 쓰지 않는다
 function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
   const platform = KEY_PLATFORMS[key.slice(0, key.indexOf(":"))] ?? track.platform;
   const own = platform === track.platform;
@@ -201,7 +193,7 @@ class ListeningRecorder {
   undetermined = 0;
   /** 채널을 모르는 동안 쌓인 서버 기록의 재생 시간. 채널을 알게 된 첫 경계에서 그 채널의 행에 넣는다 */
   unplacedMs = 0;
-  /** 재생을 닫을 원인을 미리 정해 둔 것(_skipFailed: 다음 곡을 여는 동안 옛 소리가 이어진다) */
+  /** 다음에 리소스가 바뀌거나 곡이 끝날 때 재생을 닫을 원인. 틀지 못한 곡을 넘기는 동안 옛 소리가 이어져 바로 닫지 않는다 */
   pendingEnd: string | null = null;
   resumeHint: ResumeHint | null = null;
   /** 쓰지 못한 행. 다음 쓰기에 함께 다시 쓴다 */
@@ -256,7 +248,6 @@ class ListeningRecorder {
     });
   }
 
-  // 세션이 가리키던 재생을 다시 열거나 새 재생을 연다
   reopenOrStart(pb: Handed, continued: boolean, at: number, loop: string | null): Open | null {
     const track = pb.track;
     const itemKey = itemKeyOf(track.audioUrl);
@@ -332,6 +323,7 @@ class ListeningRecorder {
   }
 
   // 마지막 경계 뒤의 증가분을 더한다. 경계마다 부른다(듣는 사람이 바뀌기 전, 리소스를 바꾸기 전, 곡 끝, 정시)
+  // 이벤트 루프가 막히면 playbackDuration이 늦게 따라잡아, 막힌 직후 몇 초가 다음 구간에 들어갈 수 있다
   tally(at = this.now()) {
     const open = this.open;
     const res = this.resource;
@@ -682,7 +674,7 @@ class ListeningRecorder {
     });
   }
 
-  // 기록 쪽 예외가 재생을 막지 않게
+  // 기록 쪽 예외가 재생으로 번지지 않게 여기서 막는다
   guard(fn: () => void) {
     try {
       fn();

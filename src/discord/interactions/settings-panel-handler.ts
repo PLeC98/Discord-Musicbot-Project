@@ -83,7 +83,7 @@ async function pressButton(interaction: ButtonInteraction<"cached">) {
   return updateSelf(interaction, post(await panel(privateText(interaction), guild)), LIFETIME.screen);
 }
 
-// 서버 청취 기록 버튼: 켜기는 바로, 끄기(setting:listen-toggle)는 확인 버튼을 그리고, 확인(setting:listen-off)을 눌러야 끄고 삭제한다. 취소(setting:listen-cancel)는 다시 그린다
+// 서버 청취 기록 버튼. 끄면 기록을 삭제하므로 끄기는 확인(setting:listen-off)을 한 번 더 받는다
 async function pressListening(interaction: ButtonInteraction<"cached">, bot: BotContext) {
   const guild = interaction.guild;
   const T = privateText(interaction);

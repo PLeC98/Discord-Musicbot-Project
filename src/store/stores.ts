@@ -5,7 +5,7 @@
 //   cache.db     다시 다운로드하면 되는 것(캐시 파일 기록, 오디오 링크 데이터, 직접 지정한 음원, 외부 서비스의 응답). 같다. 오디오 캐시 초기화는 선택한 것의 표를 비운다
 //   ai-requests.db  AI 리퀘스트 로그, 사용량 통계. 같다. 오디오 캐시 초기화, 백업과 무관하다(봇 전체 초기화는 모두 삭제한다, store/full-reset)
 //   sessions.db  대시보드 로그인 세션과 그 세션의 디스코드 토큰(암호문). 같다(잃는 것은 로그인뿐이다). 세션을 다루는 것은 dashboard/session-store
-//   listening.db 청취 기록(재생, 재생 시간, 재생 항목). 다시 만들 수 없어 멈출 때 삭제하라고 하지 않고 옮기라고 안내한다
+//   listening.db 청취 기록(서버 기록, 개인 기록, 곡 정보). 다시 만들 수 없어 멈출 때 삭제하라고 하지 않고 옮기라고 안내한다
 
 import path from "path";
 import logger from "../infra/log/logger.ts";

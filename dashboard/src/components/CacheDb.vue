@@ -1,6 +1,5 @@
 <template>
-  <!-- 캐시 DB(운영자 패널 DB 브라우저의 "캐시 DB"). 격자는 db-grid, 공유 타입 contract/track-cache.
-       변경은 모아 두었다가 운영자 패널의 저장 바에서 쓴다(재생 테스트만 바로) -->
+  <!-- 운영자 패널 DB 브라우저의 캐시 DB. 변경은 모아 두었다가 저장 바에서 쓴다(재생 테스트만 바로 한다) -->
   <DbGridTable :grid="grid" :table-names="T.tables" :database="database" :column-tips="T.columnTips" :cell-class="cellClass" :row-head-class="rowHeadClass" :tip-of="tipOf" @update:database="emit('update:database', $event)" @cell-menu="openCellMenu">
     <template #tools>
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="grid.table.value !== 'requests'" :aria-label="T.tools.newRow" v-tooltip="grid.table.value === 'requests' ? T.tools.newRow : T.tools.newRowOff" @click="addNewRow()"><Icon name="add" :size="18" /></button>
@@ -541,7 +540,7 @@ const checkPoller = createPoller(
 );
 onUnmounted(() => checkPoller.stop());
 
-// ── 변경 번호(탭이 보이는 동안 운영자 패널의 3초 읽기가 부른다) ──
+// ── 변경 번호(운영자 패널이 주기적으로 부른다) ──
 
 /** 봇이 이 테이블들을 바꿨는지 번호만 본다. 바뀌었으면 "새 변경 사항 불러오기" 버튼(선택해 둔 것, 바꾼 것을 지키려고 저절로 다시 읽지 않는다). 확인 결과는 셀만 갱신한다 */
 async function checkChanged() {

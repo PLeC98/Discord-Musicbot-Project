@@ -1,7 +1,5 @@
-// 청취 기록을 보는 사람에게 보여 줄 만큼 읽는다.
-// 볼 수 없는 음성 채널에서 무엇을 들었는지 드러나지 않게, 재생된 채널을 모두 볼 수 있을 때만 보여 준다.
-// 지금 있는 채널은 보는 사람의 실제 권한(권한 수준 오버라이드의 대역 멤버가 아니다)으로, 삭제된 채널은 기록 당시 모두에게 공개였는지로 판정한다.
-// 채널을 모르는 재생(채널을 알기 전에 끝났다)은 판정할 수 없어 보이지 않는다
+// 볼 수 없는 음성 채널에서 무엇을 들었는지 드러나지 않게, 청취 기록은 재생된 채널을 모두 볼 수 있을 때만 보여 준다(채널을 모르는 재생은 보이지 않는다).
+// 지금 있는 채널은 보는 사람의 실제 권한(권한 수준 오버라이드의 대역 멤버가 아니다)으로, 삭제된 채널은 기록 당시 모두에게 공개였는지로 판정한다
 
 import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
 import * as listening from "../store/listening.ts";
@@ -10,7 +8,7 @@ import { guildState, mayKeep } from "../store/listening-guilds.ts";
 
 /** 한 번에 보여 줄 재생 수 */
 const PAGE = 30;
-// 걸러 내고 모자라면 더 읽는다. 볼 수 없는 재생만 이어지는 서버에서 끝없이 읽지 않게 이만큼까지
+// 볼 수 없는 재생을 빼고 모자라면 더 읽을 때의 상한(재생 수). 볼 수 없는 재생만 이어지는 서버에서 끝없이 읽지 않게 한다
 const SCAN_MAX = 600;
 
 type Viewer = Pick<GuildMember, "permissionsIn">;
@@ -32,7 +30,7 @@ function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, {
   const shown: RecentPlay[] = [];
   let cursor = before;
   let scanned = 0;
-  // 기록을 끝까지 다 읽었는지
+  // 기록을 끝까지 다 읽었다
   let exhausted = false;
   while (!exhausted && shown.length < limit && scanned < SCAN_MAX) {
     const rows = listening.recent(guild.id, { limit: batch, before: cursor });

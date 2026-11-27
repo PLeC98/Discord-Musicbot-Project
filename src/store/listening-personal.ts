@@ -1,6 +1,5 @@
-// 개인 청취 기록(listening.db의 personal_plays, personal_hours). 쓰기는 기록기가 서버 기록과 같은 트랜잭션으로 한다(store/listening의 write).
-// 지킬 규칙: 개인 기록은 청취 기록 설정이 있는 사람(켜짐이나 사용 중지)의 것만 있고, 그 사람의 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 것은 없다.
-// 사용 중지만으로는 지우지 않는다. 설정은 users.db, 기록은 listening.db라 한 트랜잭션이 아니므로, 쓸 때 다시 보고 정리(purgeStep)가 어긋난 행을 지운다
+// 개인 청취 기록(personal_plays, personal_hours). 지킬 규칙: 청취 기록 설정이 있는 사람(켜짐이나 사용 중지)의 것만 있고, 그 사람의 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 것은 없다.
+// 설정은 users.db, 기록은 listening.db라 한 트랜잭션이 아니므로, 쓸 때 다시 보고 어긋난 행은 정리(purgePersonalStep)가 지운다
 
 import { listeningDb } from "./listening-db.ts";
 import * as userSettings from "./user-settings.ts";
@@ -8,10 +7,8 @@ import type { UserListening } from "./user-settings.ts";
 import type { Span } from "./listening.ts";
 import { withNames, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
-/** extra 열 */
 type PersonalExtra = { heard?: Span[]; skipped?: Span[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
 
-/** 개인 기록 한 행 */
 type PersonalRecord = {
   userId: string;
   playId: string;
@@ -59,7 +56,7 @@ const UPSERT_PERSONAL = `INSERT INTO personal_plays (user_id, play_id, guild_id,
 const UPSERT_PERSONAL_HOUR = `INSERT INTO personal_hours (user_id, play_id, hour, guild_id, heard_ms, together_ms) VALUES (@user_id, @play_id, @hour, @guild_id, @heard_ms, @together_ms)
   ON CONFLICT(user_id, play_id, hour) DO UPDATE SET heard_ms = excluded.heard_ms, together_ms = excluded.together_ms`;
 
-/** 열린 트랜잭션 안에서 개인 기록을 쓴다(store/listening의 write가 부른다). 남기면 안 되는 행은 버린다. 쓴 행 수 */
+/** 열린 트랜잭션 안에서 개인 기록을 쓴다. 남기면 안 되는 행은 버린다. 쓴 행 수 */
 function writePersonal(records: PersonalRecord[], hours: PersonalHourRecord[]): number {
   const db = conn();
   const kept = records.filter((r) => mayKeepPersonal(r.userId, r.recordedFrom));
@@ -128,7 +125,7 @@ function personalOf(r: Row): PersonalRecord {
   };
 }
 
-/** 그 재생의 개인 기록들과 시간 행(다음 기동, /join으로 같은 재생을 이어 틀 때 누적을 다시 읽는다) */
+/** 그 재생의 개인 기록들과 시간 행(같은 재생을 이어 틀 때 누적을 다시 읽는다) */
 function personalOfPlay(playId: string): Array<{ record: PersonalRecord; hours: PersonalHourRecord[] }> {
   const db = conn();
   const rows = db.prepare("SELECT * FROM personal_plays WHERE play_id = ?").all(playId) as Row[];
@@ -144,7 +141,6 @@ function closeOpenPersonal(at: number): number {
   return conn().prepare("UPDATE personal_plays SET ended_at = MAX(started_at, ?), end_reason = COALESCE(end_reason, 'unknown') WHERE ended_at IS NULL").run(at).changes;
 }
 
-/** 최근에 들은 기록의 한 행: 개인 기록과 재생 항목의 표시 값 */
 type RecentPersonal = PersonalRecord & { title: string | null; uploader: string | null; thumbnail: string | null; platform: string | null };
 
 /** 그 사람의 최근 개인 기록(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기). 설정이 없거나 삭제 시각보다 앞선 것은 없다 */
@@ -162,7 +158,7 @@ function recentPersonal(userId: string, { limit = 30, before = null }: { limit?:
   return rows.map((r) => ({ ...withNames(personalOf(r), str(r.i_title), str(r.i_uploader)), thumbnail: str(r.i_thumbnail), platform: str(r.i_platform) }));
 }
 
-/** 개인 기록 행 수. userId를 주면 그 사람의 것만(초기화 카드, 확인 창) */
+/** 개인 기록 행 수. userId를 주면 그 사람의 것만 */
 function personalCount(userId?: string): number {
   return (userId ? conn().prepare("SELECT COUNT(*) FROM personal_plays WHERE user_id = ?").pluck().get(userId) : conn().prepare("SELECT COUNT(*) FROM personal_plays").pluck().get()) as number;
 }
@@ -171,9 +167,8 @@ function personalCount(userId?: string): number {
 type PurgePass = { after: string };
 
 /**
- * 규칙에 어긋난 개인 기록(설정이 없는 사람의 것, 마지막 삭제 시각보다 앞서 기록을 시작한 것)을 한 단계만큼 지운다: 행은 limit개까지, 사용자는 scan명까지 본다.
- * 사용자를 id 순으로 하나씩 꺼내 보므로 한 단계에서 전체 기록이나 전체 사용자를 훑지 않는다. done: 이번 바퀴에서 볼 사용자가 더 없다.
- * settings: 청취 기록 설정이 있는 사용자와 그 설정(users.db를 한 번 읽어 넘긴다), pass: 이번 바퀴의 진행 위치
+ * 규칙에 어긋난 개인 기록을 한 단계만큼 지운다: 행은 limit개까지, 사용자는 scan명까지 본다. done: 이번 바퀴에서 볼 사용자가 더 없다.
+ * settings: 청취 기록 설정이 있는 사용자와 그 설정, pass: 이번 바퀴의 진행 위치(이 함수가 옮긴다)
  */
 function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: PurgePass, { limit = 500, scan = 200 }: { limit?: number; scan?: number } = {}): { removed: number; done: boolean } {
   const db = conn();

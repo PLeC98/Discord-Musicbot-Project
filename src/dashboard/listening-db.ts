@@ -1,6 +1,5 @@
-// 청취 기록 표(운영자 패널 DB 브라우저의 "청취 기록")의 읽기와 쓰기. 모양은 contract/listening-db.
-// 읽기는 조회 워커가 한다(재생 항목 수만큼 읽고 거르는 동안 봇 스레드가 막히지 않게). 쓰기는 모두 검사한 뒤 한 트랜잭션으로 쓰고, 고친 항목을 곧바로 다시 판정하게 한다.
-// 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다(캐시 DB의 dashboard/track-cache와 같다)
+// 청취 기록 표(운영자 패널 DB 브라우저)의 읽기와 쓰기. 읽기는 봇 스레드가 막히지 않게 조회 워커에서 한다.
+// 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다
 
 import { botLocale } from "../ui/language.ts";
 import { LISTENING_ARTISTS_MAX, LISTENING_COLUMNS, LISTENING_OPS_MAX, LISTENING_PAGE_MAX, LISTENING_TEXT_MAX, isListeningTable, type ListeningOp, type ListeningOpName, type ListeningOpResult, type ListeningPage, type ListeningQuery, type ListeningWritten } from "./contract/listening-db.ts";
@@ -26,7 +25,7 @@ const refusal = (code: Code, errors?: FieldProblem[], params?: Params): Refusal 
 
 // ── 읽기 ──
 
-/** URL 쿼리를 읽기로(contract의 listeningSearch의 역). 모르는 표, 모르는 열, 같은 키가 여럿, 정렬 열이 겹치면 거절한다 */
+/** URL 쿼리를 읽기로 되돌린다(contract의 listeningSearch의 역). 모르는 표, 모르는 열, 같은 키가 여럿이거나 정렬 열이 겹치면 거절한다 */
 function queryOf(search: URLSearchParams): { ok: true; query: ListeningQuery } | Refusal {
   const tables = search.getAll("table");
   const table = tables.length === 1 ? tables[0] : null;
@@ -70,7 +69,7 @@ function linkProblem(op: Extract<ListeningOp, { op: "link" }>): Problem {
   return !nameKey(op.a) || !nameKey(op.b) || a === b ? { field: "b", code: "bad-request" } : null;
 }
 
-// 조작 하나의 값 검사(모양은 request-schemas가 봤다). 걸린 필드의 문제
+// 조작 하나의 값 검사(모양은 request-schemas가 이미 봤다). 걸린 필드의 문제를 돌려준다
 function problemOf(op: ListeningOp): Problem {
   if (op.op === "set") return setProblem(op.fields);
   if (op.op === "confirm") return !trimmed(op.artists).length || !op.title.trim() ? { field: "artists", code: "bad-request" } : null;
@@ -138,8 +137,8 @@ function apply(op: ListeningOp, by: string, at: number, touched: Set<string>): L
 const OP_NAMES: Record<ListeningOpName, string> = { set: "set", confirm: "confirm", link: "link", cut: "cut", undo: "undo" };
 
 /**
- * 조작 목록을 쓴다. 모두 검사해 하나라도 걸리면 아무것도 쓰지 않고 거절한다. 결과는 조작 순서 그대로(조작마다 성공하거나 막힌다).
- * 쓴 뒤 고친 항목을 다시 판정하고, 이름 짝을 바꿨으면 이미 확인된 곡의 색인을 다시 만들게 한다. by: 로그와 수정 내역에 남길 사람
+ * 조작 목록을 한 트랜잭션으로 쓴다. 하나라도 검사에 걸리면 아무것도 쓰지 않고 거절한다. 결과는 조작 순서 그대로다.
+ * 쓴 뒤 고친 항목을 다시 판정하게 한다. by: 로그와 수정 내역에 남길 사람
  */
 function write(ops: ListeningOp[], by: string, at = Date.now()): { ok: true; written: ListeningWritten } | Refusal {
   const valid = validate(ops);

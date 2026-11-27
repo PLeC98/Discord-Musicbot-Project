@@ -1,5 +1,5 @@
 <template>
-  <!-- DB 브라우저 격자(DB Browser for SQLite의 데이터 보기를 본뜬 것). 상태와 동작은 db-grid/use-db-grid, 표마다의 편집은 부르는 쪽이 슬롯으로 그린다 -->
+  <!-- DB 브라우저 격자의 화면. 표마다의 편집은 부르는 쪽이 슬롯으로 그린다 -->
   <section class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-2 min-w-0" @click="grid.closePopups()" @keydown.capture="grid.onCardKey">
     <!-- 위 줄 -->
     <div class="relative flex flex-wrap items-center gap-1">
@@ -103,7 +103,7 @@
         <p v-if="!grid.loading.value && grid.matched.value === 0 && !(grid.hooks.headRows?.() ?? 0)" class="py-10 text-center text-sm text-on-surface-variant">{{ G.values.noRows }}</p>
       </div>
 
-      <!-- 격자와 편집 창 사이 경계. 끌거나 화살표 키로 넓은 화면은 편집 창 폭, 좁은 화면은 격자 높이를 바꾸고, 두 번 누르면 처음 크기로 돌아간다 -->
+      <!-- 격자와 편집 창 사이 경계. 넓은 화면은 편집 창 폭, 좁은 화면은 격자 높이를 바꾼다 -->
       <div role="separator" tabindex="0" :aria-orientation="grid.wide.value ? 'vertical' : 'horizontal'" :aria-label="G.editPane.resize" class="group shrink-0 flex items-center justify-center h-2 cursor-row-resize touch-none outline-none lg:h-auto lg:w-2 lg:cursor-col-resize" @pointerdown="grid.startSplit" @dblclick="grid.resetSplit" @keydown="grid.splitKey">
         <span class="w-8 h-1 rounded-full bg-outline-variant transition-colors group-hover:bg-primary group-focus-visible:bg-primary lg:w-1 lg:h-8"></span>
       </div>

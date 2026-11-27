@@ -14,7 +14,6 @@ type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: RequestMeta };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
 
-/** 재생 한 행 */
 type PlayRecord = {
   id: string;
   guildId: string;
@@ -158,7 +157,7 @@ function announceItems(keys: string[]) {
 
 /**
  * 모은 행을 한 트랜잭션으로 쓴다. 항목, 재생, 재생 시간 차례(재생 시간은 재생을 가리킨다). 잠겨 있거나 실패하면 예외를 던지고 아무것도 쓰지 않는다.
- * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기). 개인 기록도 그 사람의 설정으로 같이 거른다
+ * 서버 기록이 꺼졌거나 삭제 시각보다 앞서 기록을 시작한 재생은 쓰지 않고 버린다(끄기와 엇갈려 늦게 온 쓰기). 개인 기록도 그 사람의 설정으로 같이 필터링한다
  */
 function write({ plays: all = [], hours: allHours = [], items = [], personal = [], personalHours = [] }: Batch) {
   const plays = all.filter((p) => mayKeep(p.guildId, p.recordedFrom));
@@ -294,7 +293,6 @@ function play(id: string): PlayRecord | null {
   return r ? playOf(r) : null;
 }
 
-/** 재생 하나의 재생 시간 행들 */
 function hoursOf(playId: string): HourRecord[] {
   const rows = conn().prepare("SELECT * FROM play_hours WHERE play_id = ? ORDER BY hour, channel_id").all(playId) as Array<Record<string, unknown>>;
   return rows.map((r) => ({

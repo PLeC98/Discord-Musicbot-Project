@@ -1,6 +1,5 @@
-// 같은 가수, 같은 곡의 다른 표기를 묶는다. 곡 정보 판정이 항목마다 남긴 이름 짝(name_links)으로 묶음을 만들고,
-// 묶음마다 대표 키와 표시 이름을 정한다. 통계 조회 워커와 봇 스레드(이미 확인된 곡과 대조)가 같은 묶음을 쓴다.
-// 묶음은 기간과 상관없이 표 전체로 만든다(같은 가수가 기간에 따라 다른 이름으로 보이지 않게)
+// 같은 가수, 같은 곡의 다른 표기를 이름 짝(name_links)으로 묶고, 묶음마다 대표 키와 표시 이름을 정한다.
+// 묶음은 기간과 상관없이 표 전체로 만든다(기간에 따라 같은 가수의 표시 이름이 달라지지 않는다)
 
 import { nameKey, mergeTitle } from "./track-title.ts";
 
@@ -18,7 +17,6 @@ class UnionFind {
   find(x: string): string {
     let root = x;
     while (this.#parent.has(root) && this.#parent.get(root) !== root) root = this.#parent.get(root) as string;
-    // 경로 압축
     let at = x;
     while (at !== root) {
       const next = this.#parent.get(at) as string;

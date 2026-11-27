@@ -1,7 +1,7 @@
 /**
- * 격자 필터(캐시 DB, 청취 기록 표)의 정규식을 검사하는 워커 스레드(infra/regex-match). 오래 걸려도 봇의 이벤트 루프를 막지 않게 따로 돈다.
- * 입력은 { id, sources, rows }, 출력은 { id, hits }, { id, tooLarge } 또는 { id, error }이다. rows는 행마다 검사할 값을 sources 순서대로 담은 배열이고, hits는 모든 정규식에 일치한 행의 인덱스다.
- * tooLarge: 값이 너무 길어 정규식 엔진의 한도를 넘은 경우(RangeError). 입력 탓이라 실패와 따로 알린다
+ * 격자 필터의 정규식을 검사하는 워커 스레드(infra/regex-match가 띄운다).
+ * 입력은 { id, sources, rows }, 출력은 { id, hits }, { id, tooLarge } 또는 { id, error }이다.
+ * tooLarge는 값이 너무 길어 정규식 엔진의 한도를 넘은 RangeError다. 입력 탓이라 실패와 따로 알린다
  */
 import { parentPort } from "worker_threads";
 

@@ -1,6 +1,5 @@
 <template>
-  <!-- 운영자 패널의 DB 브라우저: 캐시 DB와 청취 기록. 고른 DB의 격자만 보이고, 고친 것은 DB를 바꿔도 남는다(둘 다 저장 바에 올라 있다).
-       청취 기록은 처음 고를 때 불러온다 -->
+  <!-- 운영자 패널의 DB 브라우저(캐시 DB, 청취 기록). DB를 바꿔도 저장 전 변경이 남게 고르지 않은 격자는 숨기기만 한다 -->
   <CacheDb v-show="database === 'cache'" ref="cacheEl" :database="database" @update:database="pick" />
   <ListeningDb v-if="opened.has('listening')" v-show="database === 'listening'" :database="database" @update:database="pick" />
 </template>
@@ -19,7 +18,7 @@ function pick(next: string) {
   database.value = next;
 }
 
-/** 운영자 패널의 3초 읽기: 캐시 DB가 보일 때만 봇의 변경을 본다(청취 기록은 판정마다 바뀌어 알리지 않는다) */
+/** 캐시 DB가 보일 때만 봇의 변경을 본다(청취 기록은 판정마다 바뀌어 알리지 않는다) */
 async function checkChanged() {
   if (database.value === "cache") await cacheEl.value?.checkChanged();
 }

@@ -1,6 +1,5 @@
-// 운영자 패널 DB 브라우저의 격자(DB Browser for SQLite의 데이터 보기를 본뜬 것). 캐시 DB와 청취 기록이 함께 쓴다.
-// 테이블, 필터, 정렬, 열 모양(너비, 숨김, 고정), 격자와 편집 창 사이 경계, 보이는 구간만 이어 불러오기, 셀과 행 선택, 키보드 단축키, 복사와 붙여넣기, 오른쪽 클릭 메뉴를 맡는다.
-// 무엇을 편집하고 어떻게 저장하는지는 부르는 쪽(components/CacheDb, components/ListeningDb)이 hooks로 넘긴다. 그리는 것은 db-grid/DbGridTable
+// 운영자 패널 DB 브라우저 격자의 상태와 동작(DB Browser for SQLite의 데이터 보기를 본떴다). 캐시 DB와 청취 기록이 함께 쓴다.
+// 무엇을 편집하고 어떻게 저장하는지는 부르는 쪽이 hooks로 넘긴다
 
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Ref } from "vue";
 import { useElementSize, useMediaQuery, useWindowSize } from "@vueuse/core";
@@ -19,10 +18,10 @@ const ROW_H = 28;
 const HEAD_W = 44;
 const BLOCK = 100;
 const HINT_MS = 4000;
-// 스크롤이 멈춘 뒤 보이는 구간을 불러오기까지(ms)
+// 스크롤이 멈춘 뒤 보이는 구간을 불러오기까지 기다리는 시간(ms)
 const SCROLL_LOAD_MS = 80;
 
-// 필터 입력란 오른쪽 클릭: 차례, 보기, 넣는 글(필터 문법은 DB Browser for SQLite와 같다). 항목 이름은 문구표에 둔다
+// 필터 입력란 오른쪽 클릭 메뉴. hint는 보기, insert는 넣는 글(필터 문법은 DB Browser for SQLite와 같다)
 const FILTER_OPS: ReadonlyArray<{ id: keyof typeof G.filterMenu; hint: string; insert: string }> = [
   { id: "contains", hint: "abc", insert: "" },
   { id: "equal", hint: "=abc", insert: "=" },
@@ -63,7 +62,7 @@ type GridSource<Tb extends string, R> = {
   loadFailed: () => string;
 };
 
-/** 편집과 저장(부르는 쪽). 선택한 셀이 옮겨 가기 전후, 지우기, 행 삭제, 붙여넣기, 되돌리기, 저장(Ctrl+S) */
+/** 부르는 쪽이 맡는 편집과 저장 */
 type GridHooks<R> = {
   editable: (column: string) => boolean;
   isDeleted: (r: number) => boolean;
@@ -83,7 +82,7 @@ type GridHooks<R> = {
   pageLoaded?: (page: GridPage<R>) => void;
 };
 
-// ── 열 모양(열 너비, 숨김, 고정은 브라우저에 사람마다) ──
+// ── 열 모양(열 너비, 숨김, 고정은 사람마다 브라우저에 둔다) ──
 
 type Layout = { widths: Record<string, number>; hidden: string[]; frozen: number };
 
@@ -94,7 +93,7 @@ function useLayout<Tb extends string, R>(source: GridSource<Tb, R>, table: Ref<T
   try {
     saved = JSON.parse(readStored(key) ?? "{}") as Partial<Record<string, Layout>>;
   } catch {
-    // 읽지 못하면 처음 모양으로
+    // 읽지 못하면 처음 모양을 쓴다
   }
   const layouts = reactive<Record<string, Layout>>(Object.fromEntries(source.tables.map((t) => [t, { ...blank(), ...saved[t] }])));
   const saveLayouts = () => writeStored(key, JSON.stringify(layouts));
@@ -121,7 +120,7 @@ function useLayout<Tb extends string, R>(source: GridSource<Tb, R>, table: Ref<T
   return { layout, saveLayouts, shown, widthOf, tableWidth, frozenLeft, frozenStyle, frozenClass, startResize };
 }
 
-// ── 격자와 편집 창 사이 경계(크기는 브라우저에 사람마다) ──
+// ── 격자와 편집 창 사이 경계(크기는 사람마다 브라우저에 둔다) ──
 
 function useSplit(storageKey: string) {
   const key = `${storageKey}.split`;
@@ -135,10 +134,10 @@ function useSplit(storageKey: string) {
     const saved = JSON.parse(readStored(key) ?? "{}") as { pane?: unknown; grid?: unknown };
     Object.assign(split, { pane: Number(saved.pane) || PANE_WIDTH.initial, grid: Number(saved.grid) || GRID_HEIGHT.initial });
   } catch {
-    // 읽지 못하면 처음 크기로
+    // 읽지 못하면 처음 크기를 쓴다
   }
   const saveSplit = () => writeStored(key, JSON.stringify(split));
-  // 저장한 크기를 지금 화면에 맞춘다(창을 줄였으면 격자 최소 폭, 창 높이의 80%까지)
+  // 저장한 크기를 지금 화면에 맞춘다
   const paneW = computed(() => paneWidth(split.pane, rowWidth.value));
   const gridH = computed(() => gridHeight(split.grid, windowHeight.value));
   function startSplit(event: PointerEvent) {
@@ -232,7 +231,7 @@ function useRows<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridHoo
   const loadedRevision = ref(0);
   const botChanged = ref(false);
   const problems = reactive<Record<string, string>>({});
-  // 다시 읽을 때마다 새 세대를 연다. 이전 세대의 요청은 취소하고, 늦게 끝난 이전 세대가 새 세대의 행과 로딩 표시를 건드리지 않는다
+  // 다시 읽을 때마다 새 세대를 열어, 늦게 끝난 이전 세대가 새 세대의 행과 로딩 표시를 건드리지 않게 한다
   const gens = createLoadGenerations();
   const readOf = (offset: number, limit: number): GridRead<Tb> => ({ table: query.table.value, filters: query.filtersNow(), q: query.q.value.trim(), sort: query.sort.value, offset, limit });
   // 필터 식은 화면에서 먼저 읽어 입력란에 문제를 보인다(서버도 같은 규칙으로 다시 본다)
@@ -248,7 +247,7 @@ function useRows<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridHoo
     if (words && !words.ok) problems.q = noticeText(words.code).title;
     return Object.keys(problems).length === 0;
   }
-  // 현재 세대의 블록 하나를 불러와 반영한다. 블록을 불러오는 사이에 데이터가 바뀌었으면(리비전이 다름) 반영하지 않고 변경 알림을 표시한다. 실패하면 오류를 알리고 예외를 던진다
+  // 불러오는 사이에 리비전이 바뀌었으면 반영하지 않고 변경 알림을 띄운다. 실패하면 알리고 예외를 던진다
   async function fetchBlock(block: number): Promise<BlockResult> {
     const gen = gens.id;
     const apply = (data: GridPage<R>) => {
@@ -317,7 +316,7 @@ function useViewport(matched: Ref<number>, loadBlock: (block: number) => Promise
     clearTimeout(scrollTimer);
     scrollTimer = window.setTimeout(ensureVisible, SCROLL_LOAD_MS);
   }
-  // 보이는 행(앞뒤 여유 행은 빼고)
+  // 상태 줄의 보이는 행 범위. 앞뒤 여유 행은 뺀다
   const rangeText = computed(() => {
     if (!matched.value) return G.pager.range(0, 0, 0);
     const first = Math.floor(scrollTop.value / ROW_H);
@@ -430,7 +429,7 @@ function useSelection<R>(ctx: SelectionContext<R>) {
       ctx.say(G.hints.loadingAll);
       const complete = await ctx.loadAll();
       ctx.hint.value = "";
-      // 그사이 새로고침했거나, 블록을 불러오는 사이에 데이터가 바뀌었거나, 불러오지 못했으면 선택하지 않는다(일부만 선택하거나 다른 세대의 행을 선택하지 않게)
+      // 다 불러오지 못했거나 그사이 세대, 리비전이 바뀌었으면 선택하지 않는다(일부나 다른 세대의 행을 고르지 않게)
       if (!complete) return;
     }
     selectRowRange(0, ctx.matched.value - 1);
@@ -471,7 +470,7 @@ type Parts<Tb extends string, R> = {
   selectedKeys: () => string[];
 };
 
-// ── 복사, 붙여넣기: 브라우저의 copy, paste 이벤트로(보안 연결이 아닌 주소에서도 된다) ──
+// ── 복사, 붙여넣기. 보안 연결이 아닌 주소에서도 되게 브라우저의 copy, paste 이벤트를 쓴다 ──
 
 function useClipboard<Tb extends string, R>({ source, hooks, layout, view, data, sel }: Parts<Tb, R>) {
   const pending = { headers: false, plain: null as string | null };
@@ -505,7 +504,7 @@ function useClipboard<Tb extends string, R>({ source, hooks, layout, view, data,
     event.clipboardData?.setData("text/plain", got.text);
     view.say(G.hints.copied(got.rows));
   }
-  /** 메뉴의 복사: 격자에 포커스를 두고 브라우저 복사를 부른다(onCopy가 받는다). plain이 있으면 셀 대신 그 글(열 이름) */
+  /** 메뉴의 복사. 브라우저 복사를 거쳐 onCopy가 쓴다. plain이 있으면 셀 대신 그 글을 복사한다 */
   function copy(withHeaders: boolean, plain: string | null = null) {
     view.scroller.value?.focus({ preventScroll: true });
     pending.headers = withHeaders;
@@ -565,7 +564,7 @@ function useKeys<Tb extends string, R>({ hooks, layout, view, data, sel, selecte
     const head = 60 + (hooks.headRows?.() ?? 0) * ROW_H;
     if (top < el.scrollTop) el.scrollTop = top;
     else if (top + ROW_H > el.scrollTop + el.clientHeight - head) el.scrollTop = top + ROW_H - el.clientHeight + head;
-    // 고정한 열은 늘 보인다. Home이면 가로도 처음으로
+    // 고정한 열은 늘 보인다. Home이면 가로 스크롤도 처음으로 돌린다
     const frozen = layout.layout.value.frozen;
     if (i < frozen) return void (toStart && (el.scrollLeft = 0));
     const left = layout.frozenLeft(i);
@@ -588,7 +587,6 @@ function useKeys<Tb extends string, R>({ hooks, layout, view, data, sel, selecte
     sel.moveFocus(next, extend);
     keepInView(next.r, next.i, absolute?.i === 0);
   }
-  // 셀에서의 편집 키: F2, Enter 편집, Esc 선택 풀기, Delete 지우기
   function onCellKey(event: KeyboardEvent, { r, i }: Pos) {
     const key = event.key;
     if (key === "F2" || key === "Enter") return void (event.preventDefault(), hooks.startEdit(r, layout.shown.value[i] ?? ""));
@@ -716,7 +714,6 @@ function useDbGrid<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridH
   const data: ReturnType<typeof useRows<Tb, R>> = useRows(source, hooks, { query, scrollTop: view.scrollTop, ensureVisible: () => view.ensureVisible(), clearRowSel: () => sel.rowSel.clear() });
   const sel: ReturnType<typeof useSelection<R>> = useSelection({ hooks, rows: data.rows, matched: data.matched, loadAll: () => data.loadAll(), say: view.say, hint: view.hint, scroller: view.scroller });
   const rowAt = (r: number) => data.rows.get(r);
-  /** 선택한 행의 키 */
   const selectedKeys = () =>
     sel
       .selectedRows()

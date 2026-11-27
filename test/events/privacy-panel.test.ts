@@ -1,5 +1,4 @@
-// src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널. 누구나, DM에서도.
-// 켜기와 사용 중지는 누르면 바로 저장하고, 삭제는 확인 화면을 거친다. 상태마다 버튼이 다르다. 저장은 임시 DB
+// src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널의 상태별 버튼, 바로 저장, 삭제 확인을 서버와 DM에서 지킨다
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";

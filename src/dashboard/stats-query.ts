@@ -2,7 +2,6 @@
 
 import { isPeriod, type Period } from "../rules/local-clock.ts";
 
-/** 쿼리의 period. 없으면 weeks4 */
 const periodOf = (value: unknown): Period | null => (value === undefined ? "weeks4" : isPeriod(value) ? value : null);
 
 export { periodOf };

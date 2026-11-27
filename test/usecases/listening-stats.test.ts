@@ -1,5 +1,4 @@
-// src/usecases/listening-stats.ts, src/store/listening-query.ts(조회 워커): 서버 통계는 볼 수 있는 채널의 재생만, 서버의 시간대로.
-// 내 통계는 그 사람의 기록만, 본인의 시간대로, 서버별로 거를 수 있다. 기록이 꺼졌거나 삭제를 기다리는 행은 세지 않는다
+// src/usecases/listening-stats.ts, src/store/listening-query.ts: 서버 통계와 내 통계가 볼 수 있는 기록만, 맞는 시간대로 센다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

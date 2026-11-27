@@ -22,10 +22,10 @@ type Viewer = Pick<GuildMember, "permissionsIn">;
 
 const empty = (personal: boolean): Stats => aggregate({ plays: [], hours: [], items: new Map(), from: null, clock: clockOf("UTC"), personal });
 
-// 조회 워커의 실패를 문제 코드로
+// 조회 워커의 실패를 문제 코드로 바꾼다
 const refusal = (error: unknown): Extract<StatsResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
-/** 서버 통계. 보는 사람이 볼 수 있는 채널의 재생만 */
+/** 서버 통계. 보는 사람이 볼 수 있는 채널의 재생만 센다 */
 async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, period: Period, now = Date.now()): Promise<StatsResult> {
   const timeZone = guildTimeZone(guild.id);
   const from = periodStart(period, now, clockOf(timeZone));
@@ -43,7 +43,7 @@ async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   }
 }
 
-/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 꺼짐(켠 적이 없거나 삭제한 경우)이면 빈 통계이고 recording이 false(/privacy와 같은 상태) */
+/** 내 통계. guildId가 있으면 그 서버에서 들은 것만. 꺼짐(켠 적이 없거나 삭제한 경우)이면 빈 통계이고 recording이 false다(/privacy와 같은 상태) */
 async function userStats(userId: string, period: Period, guildId: string | null = null, now = Date.now()): Promise<StatsResult> {
   const timeZone = userTimeZone(userId);
   const from = periodStart(period, now, clockOf(timeZone));

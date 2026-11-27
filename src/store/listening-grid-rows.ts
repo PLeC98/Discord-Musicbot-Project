@@ -1,5 +1,5 @@
-// 청취 기록 표(운영자 패널 DB 브라우저)의 행을 listening.db에서 읽는다. 조회 워커(listening-query-worker)가 자기 읽기 전용 연결로 부른다.
-// 표 하나의 행을 모두 읽고, 거르기와 정렬은 rules/grid-query가 한다(여기서 그 읽기 모양을 정한다. 화면 번들이 정규식 스레드 모듈에 닿지 않게 rules/listening-grid에 두지 않는다)
+// 청취 기록 표(운영자 패널 DB 브라우저)의 행과 읽기 모양. 조회 워커가 자기 읽기 전용 연결로 부른다.
+// 화면 번들이 정규식 스레드 모듈에 닿지 않게 rules/listening-grid가 아니라 여기에 둔다
 
 import type Database from "better-sqlite3";
 import { LISTENING_COLUMNS, LISTENING_COLUMN_KINDS, LISTENING_KEY, changeOf, linkRowsOf, type AutoLink, type EditLink, type ListeningEditRow, type ListeningRow, type ListeningTable, type ListeningTrackRow } from "../rules/listening-grid.ts";
@@ -19,7 +19,6 @@ const list = (v: unknown): string[] => {
   }
 };
 
-// 재생 항목마다: 항목, 판정 결과, 서버 기록의 재생 수와 마지막 재생, 지금 걸린 수정 번호
 function trackRows(conn: Database.Database): ListeningTrackRow[] {
   const rows = conn
     .prepare(
@@ -77,7 +76,6 @@ function editRows(conn: Database.Database): ListeningEditRow[] {
   });
 }
 
-/** 표 하나의 행 전부 */
 function listeningRows(conn: Database.Database, table: ListeningTable): ListeningRow[] {
   if (table === "tracks") return trackRows(conn);
   if (table === "edits") return editRows(conn);
@@ -92,7 +90,6 @@ function rawOf(row: ListeningRow, column: string): string | number | null {
   return typeof value === "string" || typeof value === "number" ? value : null;
 }
 
-/** 표 하나의 읽기 모양(rules/grid-query) */
 const listeningSpec = (table: ListeningTable): GridSpec<ListeningRow> => ({ columns: LISTENING_COLUMNS[table], kinds: LISTENING_COLUMN_KINDS[table] as Record<string, ColumnKind>, key: LISTENING_KEY[table], rawOf });
 
 export { listeningRows, listeningSpec };

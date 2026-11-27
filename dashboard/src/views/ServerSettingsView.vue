@@ -55,7 +55,7 @@
           </NoticeBox>
         </BaseCard>
 
-        <!-- 서버 청취 기록(디스코드 /setting과 같다, 서버 관리자). 끄면 기록을 삭제하므로 확인을 받는다 -->
+        <!-- 서버 청취 기록(디스코드 /setting과 같은 값) -->
         <BaseCard v-if="s.listening" icon="bar_chart" :title="T.listening.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ T.listening.desc }}</p>
           <label class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
@@ -344,7 +344,7 @@ function toggleNormalize(on: boolean) {
 }
 
 // ── 서버 청취 기록 ──
-// 볼륨 정규화처럼 바로 보낸다. 끄면 기록을 삭제하므로 확인 창을 거친다
+// 바로 보낸다. 끄면 기록을 삭제하므로 확인 창을 거친다
 const listeningBusy = ref(false);
 const listeningWant = ref<boolean | null>(null);
 const listeningAsking = ref(false);

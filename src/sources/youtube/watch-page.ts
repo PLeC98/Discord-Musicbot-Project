@@ -1,6 +1,5 @@
 // 유튜브 시청 페이지의 음악 카드. yt-dlp가 추출할 때 이미 받는 시청 페이지를 --write-pages로 남기게 해서 읽는다(유튜브 요청을 늘리지 않는다).
 // 남는 파일 이름에 서명된 주소와 IP가 들어가므로 봇만 쓰는 임시 폴더에 남기고, 읽은 뒤 폴더째 바로 지운다.
-// 그 폴더는 실행 문맥으로 yt-dlp를 띄우는 곳(sources/ytdlp-spawn)에 넘긴다. 그 문맥 안의 yt-dlp 실행만 페이지를 남긴다.
 // 같은 영상도 요청에 따라 카드가 빠지는 일이 있다(있으면 쓰는 근거다)
 
 import fs from "node:fs";
@@ -19,7 +18,7 @@ type PageFacts = { cards: MusicCard[]; headers: string[] };
 
 const pages = new AsyncLocalStorage<string>();
 
-/** 지금 실행 문맥에서 yt-dlp가 시청 페이지를 남길 폴더. 없으면 null(남기지 않는다) */
+/** 지금 실행 문맥에서 yt-dlp가 시청 페이지를 남길 폴더. withWatchPage 문맥 밖이면 null(남기지 않는다) */
 const pagesDir = (): string | null => pages.getStore() ?? null;
 
 /** 시청 페이지를 남기게 하고 fn을 돌린 뒤 페이지를 읽어 돌려준다. 남긴 파일은 성공, 실패와 상관없이 지운다 */
@@ -49,7 +48,7 @@ function readPages(dir: string): PageFacts | null {
   return found;
 }
 
-/** 시청 페이지 HTML에서 음악 카드. ytInitialData가 없으면 null */
+/** 시청 페이지 HTML에서 음악 카드를 읽는다. ytInitialData가 없으면 null */
 function factsOf(html: string): PageFacts | null {
   const data = jsonAt(html, "ytInitialData = ");
   if (!data) return null;
@@ -93,7 +92,7 @@ const videoOf = (card: Node): string | null => {
   return typeof id === "string" ? id : null;
 };
 
-// marker 뒤의 첫 {부터 짝이 맞는 }까지를 JSON으로. 문자열 안의 괄호는 세지 않는다
+// marker 뒤의 첫 {부터 짝이 맞는 }까지를 JSON으로 읽는다. 문자열 안의 괄호는 세지 않는다
 function jsonAt(html: string, marker: string): unknown {
   const at = html.indexOf(marker);
   if (at < 0) return null;

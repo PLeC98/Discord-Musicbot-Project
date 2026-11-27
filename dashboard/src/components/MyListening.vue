@@ -1,5 +1,5 @@
 <template>
-  <!-- 설정 창의 내 청취 기록(디스코드 /privacy와 같은 값). 켜져 있으면 사용 중지와 사용 중지 및 기록 삭제, 사용 중지면 다시 켜기와 기록 삭제, 꺼져 있으면 켜기. 삭제는 확인 창을 거친다 -->
+  <!-- 설정 창의 내 청취 기록(디스코드 /privacy와 같은 값). 삭제는 확인 창을 거친다 -->
   <div class="flex flex-col mb-4">
     <div class="-mx-3 px-3 py-2 min-h-14 flex items-center gap-4">
       <Icon name="headphones" :size="20" class="text-on-surface-variant" />
@@ -44,7 +44,7 @@ import type { PersonalState } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.listening;
 
-// navigate: 내 통계로 이동한다(설정 창을 닫는다)
+// navigate: 내 통계로 옮겨 간다(부르는 쪽이 설정 창을 닫는다)
 const emit = defineEmits<{ navigate: [] }>();
 
 const router = useRouter();

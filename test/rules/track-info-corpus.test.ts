@@ -1,6 +1,4 @@
-// src/rules/track-info.ts: 표본(test/fixtures/track-info/genre-sample.json)의 직접 적은 정답과 맞는다.
-// 종류와 확인 여부는 허용되는 값 중 하나여야 하고, 확인된 가수는 정답의 이름 중 하나여야 하며 "나오면 틀린 이름"이면 안 된다.
-// 규칙으로 풀 수 없다고 본 항목은 KNOWN에 까닭과 함께 둔다. 검증용 세트(holdout)는 규칙을 만드는 동안 보지 않고 따로 측정한다
+// src/rules/track-info.ts: 표본(test/fixtures/track-info/genre-sample.json)의 직접 적은 정답과 맞는다. 규칙으로 풀 수 없는 항목은 KNOWN에 까닭과 함께 둔다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

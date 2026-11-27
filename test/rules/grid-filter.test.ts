@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert";
 import { FILTER_MAX, REGEX_MAX, foldCase, matchFilter, matchWords, parseFilter, parseWords, readValue, type ColumnKind } from "../../src/rules/grid-filter.ts";
 
-// 식을 읽어 값들 중 맞는 것만
+// 식을 읽어 values 중 맞는 값만 돌려준다
 function pick(kind: ColumnKind, expr: string, values: Array<string | number | null>) {
   const parsed = parseFilter(kind, expr);
   assert.ok(parsed?.ok, `읽혀야 한다: ${expr}`);
@@ -98,7 +98,7 @@ test("모든 열에서: 낱말마다 어느 열에든 들어간 행", () => {
   assert.equal(matchWords(words.words, ["YOASOBI", "夜に駆ける", 12]), false);
 });
 
-// %를 정규식(.*)으로 바꾸면 a%a%a%a%a%a%b가 60자 제목에서 3초 넘게 걸린다. 조각을 순서대로 찾아 소요 시간이 글자 수에 비례한다
+// %를 정규식(.*)으로 바꾸면 이런 식에서 백트래킹이 폭증한다. 조각을 순서대로 찾으면 걸리는 시간이 글자 수에 비례한다
 test("% 식은 조각을 순서대로 찾는다. 조각이 많고 맞지 않아도 곧바로 끝난다", () => {
   const expr = `${Array(40).fill("a").join("%")}%b`;
   const started = performance.now();

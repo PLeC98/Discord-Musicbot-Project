@@ -5,7 +5,6 @@ import type { ListeningTable } from "../../../src/rules/listening-grid.ts";
 
 const tables: Record<ListeningTable, string> = { tracks: "곡 정보", links: "이름 짝", edits: "수정 내역" };
 
-/** 열 이름 */
 const columns: Record<string, string> = {
   target: "재생 항목",
   videoTitle: "영상 제목",
@@ -45,7 +44,6 @@ const columnTips: Record<string, string> = {
   state: "자동은 봇이 이은 짝, 끊음은 사람이 끊은 짝, 수동은 사람이 이은 짝이에요",
 };
 
-/** 셀 값 */
 const values = {
   kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", broadcast: "방송", "not-music": "음악 아님", unknown: "모름", artist: "가수" } as Record<string, string>,
   evidence: { confirmed: "확인됨", candidate: "후보", none: "없음" } as Record<string, string>,

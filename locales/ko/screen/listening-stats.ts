@@ -98,7 +98,6 @@ const extras = {
   empty: "아직 없어요.",
 };
 
-/** 상태 */
 const states = {
   guildOff: "이 서버는 청취 기록이 꺼져 있어요.",
   guildOffSub: "서버 관리자가 서버 설정에서 켤 수 있어요.",

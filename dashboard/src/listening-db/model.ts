@@ -1,4 +1,4 @@
-// 청취 기록 격자의 표시 규칙: 셀 값을 그리는 글, 고친 것(저장 전), 고친 것에서 조작 목록. 컴포넌트 components/ListeningDb.vue가 쓴다
+// 청취 기록 격자의 셀 글, 저장 전 고친 것, 고친 것에서 만드는 조작 목록
 
 import { EDITABLE_KINDS, type EditableKind, type ListeningEditRow, type ListeningFields, type ListeningLinkRow, type ListeningOp, type ListeningRow, type ListeningTable, type ListeningTrackRow } from "../../../src/dashboard/contract/listening-db.ts";
 import { formatDuration } from "../../../src/ui/format.ts";
@@ -7,7 +7,7 @@ import { text } from "../text/index.ts";
 const T = text.listeningDb;
 const G = text.dbGrid;
 
-/** 편집할 수 있는 열: 곡 정보의 종류, 가수, 곡 제목, 작품 */
+/** 곡 정보 표에서 편집할 수 있는 열 */
 const EDITABLE = ["kind", "artists", "title", "work"] as const;
 type EditableColumn = (typeof EDITABLE)[number];
 const editable = (table: ListeningTable, column: string): column is EditableColumn => table === "tracks" && (EDITABLE as readonly string[]).includes(column);
@@ -66,14 +66,14 @@ const splitNames = (value: string) =>
     .map((one) => one.trim())
     .filter(Boolean);
 
-/** 종류 입력을 종류 키로(키 그대로나 보이는 이름). 모르는 것이면 null */
+/** 종류 입력(키 그대로나 보이는 이름)을 종류 키로 바꾼다. 모르는 것이면 null */
 function kindOf(value: string): EditableKind | null {
   const typed = value.trim();
   const found = EDITABLE_KINDS.find((one) => one === typed || T.values.kinds[one] === typed);
   return found ?? null;
 }
 
-/** 셀 하나에 넣은 값을 고친 칸으로. 종류를 읽지 못하면 null */
+/** 셀 하나에 넣은 값을 고친 칸으로 바꾼다. 종류를 읽지 못하면 null */
 function fieldsOf(column: EditableColumn, value: string): ListeningFields | null {
   if (column === "kind") {
     const kind = kindOf(value);
@@ -94,7 +94,7 @@ function changedField(fields: ListeningFields | undefined, column: string): stri
 
 type Where = { table: ListeningTable; key: string; column: string | null };
 
-/** 고친 것 → 조작 목록. 결과를 셀에 다시 붙일 위치를 함께 */
+/** 고친 것을 조작 목록으로 바꾼다. 조작마다 결과를 표시할 셀 위치를 함께 돌려준다 */
 function opsOf(c: Changes): Array<{ op: ListeningOp; where: Where }> {
   const out: Array<{ op: ListeningOp; where: Where }> = [];
   for (const [target, one] of c.sets) out.push({ op: { op: "set", target, fields: one.fields, expect: one.expect }, where: { table: "tracks", key: target, column: Object.keys(one.fields)[0] ?? null } });

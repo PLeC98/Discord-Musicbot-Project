@@ -98,7 +98,7 @@ function resetUserData(by: string) {
   return { users };
 }
 
-/** 모든 서버의 청취 기록을 삭제한다(나눠서 삭제한다). 켜짐 설정은 남고 설정 스냅샷과 무관하다 */
+/** 모든 서버의 청취 기록을 삭제한다. 켜짐 설정은 남고 설정 스냅샷과 무관하다 */
 function resetListening(by: string, players: Parameters<typeof listeningSettings.resetAll>[0]) {
   const plays = listeningSettings.resetAll(players);
   log.warn({ sub: "admin" }, L.dashboard.listeningReset({ plays, by }));

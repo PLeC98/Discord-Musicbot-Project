@@ -145,7 +145,7 @@ const specOf = (table: TrackCacheTable): GridSpec<AnyRow> => ({ columns: TRACK_C
 // ── 읽기 ──
 
 /**
- * URL 쿼리를 읽기로(contract의 trackCacheSearch의 역). 모르는 표, 모르는 열, 같은 키가 여럿, 정렬 열이 겹치면 거절한다.
+ * URL 쿼리를 읽기로 되돌린다(contract의 trackCacheSearch의 역). 모르는 표, 모르는 열, 같은 키가 여럿이거나 정렬 열이 겹치면 거절한다.
  * 필터 식은 여기서 읽지 않는다(read가 읽는다)
  */
 function queryOf(search: URLSearchParams): { ok: true; query: TrackCacheQuery } | Refusal {
@@ -158,7 +158,7 @@ function queryOf(search: URLSearchParams): { ok: true; query: TrackCacheQuery } 
 }
 
 type Read = { ok: true; page: TrackCachePage } | Refusal;
-/** 표 하나의 구간을 읽는다. 필터, 정렬은 메모리에서 한다(rules/grid-query, SQL을 만들지 않는다). signal: 호출한 쪽이 기다리다 취소하면(연결이 닫힘) 정규식을 검사하지 않고 null을 돌려준다 */
+/** 표 하나의 구간을 읽는다. 필터, 정렬은 메모리에서 한다. signal이 취소되면(연결이 닫힘) 정규식을 검사하지 않고 null을 돌려준다 */
 async function read(query: TrackCacheQuery): Promise<Read>;
 async function read(query: TrackCacheQuery, options: { signal: AbortSignal }): Promise<Read | null>;
 async function read(query: TrackCacheQuery, { signal }: { signal?: AbortSignal } = {}): Promise<Read | null> {

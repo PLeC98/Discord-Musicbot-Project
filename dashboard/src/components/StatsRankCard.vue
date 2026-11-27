@@ -1,4 +1,4 @@
-<!-- 통계의 작은 순위 카드(끝까지 들은 곡, 건너뛴 곡, 내가 넣은 곡): 그림, 제목, 부제, 오른쪽 값. 다섯 줄까지 -->
+<!-- 통계의 작은 순위 카드(끝까지 들은 곡, 건너뛴 곡, 내가 넣은 곡). 상위 다섯 줄만 그린다 -->
 <template>
   <BaseCard :icon="icon" :title="title">
     <div class="flex flex-col gap-2">
@@ -24,6 +24,6 @@ import BaseCard from "./BaseCard.vue";
 import StatsArt from "./StatsArt.vue";
 import type { IconName } from "../icons.ts";
 
-/** rows: 보일 줄(상위 다섯), note: 제목 아래 한 줄 */
+/** note: 제목 아래 한 줄 */
 defineProps<{ icon: IconName; title: string; note?: string; empty: string; rows: Array<{ key: string; name: string; sub: string | null; thumbnail: string | null; value: string }> }>();
 </script>

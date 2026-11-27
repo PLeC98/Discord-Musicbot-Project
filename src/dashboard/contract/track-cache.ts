@@ -31,7 +31,7 @@ const TRACK_CACHE_COLUMN_KINDS: { readonly [T in TrackCacheTable]: Record<TrackC
 
 /** 한 번에 읽는 행 수, 확인 결과를 한 번에 묻는 음원 키 수 상한 */
 const TRACK_CACHE_PAGE_MAX = 200;
-/** 열 하나의 필터 식, 아무 열에서나 필터, 그 안의 정규식 길이 상한(식을 읽는 rules/grid-filter의 것) */
+/** 필터 식(열 하나, 아무 열)과 그 안의 정규식 글자 수 상한(rules/grid-filter의 값) */
 const TRACK_CACHE_FILTER_MAX = FILTER_MAX;
 const TRACK_CACHE_REGEX_MAX = REGEX_MAX;
 /** 한 번에 쓰는 조작, 그중 파일 삭제 상한 */

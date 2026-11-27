@@ -239,7 +239,7 @@ function judgeEdited(targets: readonly string[]) {
   judgeAgain(targets, true);
 }
 
-/** 지금 판정을 기다리는 일이 없는지(테스트용) */
+/** 판정을 기다리는 작업이 없으면 true(테스트용) */
 const _idle = () => timer === null && pending.size === 0 && scan === null && acoustidScan === null && !dirty;
 
 export { watchTrackInfo, judgeAgain, judgeEdited, _idle };

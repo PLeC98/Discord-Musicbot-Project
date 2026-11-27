@@ -1,5 +1,5 @@
-// /privacy 패널의 버튼. 누구나, DM에서도. 켜기와 사용 중지는 바로 저장하고, 삭제는 확인 화면을 거친다.
-// 저장한 뒤 패널을 다시 그린다. 열린 재생의 누적은 사용자 설정이 바뀌었다는 알림을 받은 기록기가 정리한다
+// /privacy 패널의 버튼. 누구나 누를 수 있고 DM에서도 받는다. 켜기와 사용 중지는 바로 저장하고, 삭제는 확인 화면을 거친다.
+// 열린 재생의 누적 정리는 사용자 설정이 바뀌었다는 알림에 맡긴다
 
 import type { ButtonInteraction } from "discord.js";
 import { PRIVACY, customId, partsOf } from "../../ui/custom-ids.ts";
@@ -23,7 +23,6 @@ async function press(interaction: ButtonInteraction) {
   await updateSelf(interaction, post(panelView(interaction, action === "delete")), LIFETIME.screen);
 }
 
-// 서버 안의 버튼과 DM의 버튼(dmButton)
 const routes: Route[] = [route("button", customId(PRIVACY), press), route("dmButton", customId(PRIVACY), press)];
 
 export { routes };

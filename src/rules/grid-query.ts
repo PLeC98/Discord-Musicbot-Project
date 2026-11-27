@@ -1,6 +1,5 @@
 // 운영자 패널 격자(캐시 DB, 청취 기록 표)의 읽기 규칙: URL 쿼리를 읽기로 바꾸고, 행을 필터와 아무 열 검색으로 거르고, 정렬해 한 구간을 자른다.
-// 행을 만드는 일(어느 DB의 어느 표인지)은 부르는 쪽이 하고, 여기는 열 이름, 열의 형식, 키 열, 셀의 원시 값만 받는다.
-// 정규식은 infra/regex-match의 별도 스레드에서 검사한다(백트래킹이 길어져도 부른 스레드를 막지 않게)
+// 정규식은 별도 스레드에서 검사한다(백트래킹이 길어져도 부른 스레드는 막히지 않는다)
 
 import { matchFilter, matchWords, parseFilter, parseWords, type ColumnKind, type Filter } from "./grid-filter.ts";
 import type { Code } from "./problems.ts";
@@ -8,15 +7,12 @@ import { matchRegexes } from "../infra/regex-match.ts";
 
 /** 문제 하나(pointer는 읽기의 /filters/<열>, /q, /sort, /page) */
 type GridProblem = { pointer: string; code: Code; max?: number };
-/** 거절. 부르는 쪽이 문제로 응답한다. detail: 정규식 스레드가 실패한 까닭(filter-failed. 부르는 쪽이 로그로 남긴다) */
+/** 거절. detail: filter-failed일 때 정규식 스레드가 실패한 까닭(로그용) */
 type GridRefusal = { ok: false; code: Code; params?: { max: number }; errors?: GridProblem[]; detail?: string };
 type GridSort = ReadonlyArray<{ column: string; dir: "asc" | "desc" }>;
-/** 읽기 하나. filters는 열마다의 필터 식, q는 아무 열에서나 찾을 단어들, 정렬은 앞 열부터 */
+/** 읽기 하나. q는 아무 열 검색어, sort는 앞 열부터 적용한다 */
 type GridQuery = { filters: Record<string, string | undefined>; q: string; sort: GridSort; offset: number; limit: number };
-/**
- * 표 하나의 모양. columns: 열 이름(필터, 정렬, 아무 열 검색의 대상), kinds: 열의 형식, key: 정렬의 끝 기준(같은 값의 행이 흔들리지 않게),
- * rawOf: 셀의 원시 값(필터, 정렬), sortValueOf: 정렬 값이 원시 값과 다른 열(없으면 원시 값)
- */
+/** 표 하나의 모양. key는 정렬의 마지막 기준 열(같은 값의 행 순서를 고정한다), sortValueOf는 정렬 값이 원시 값과 다른 열에만 쓴다 */
 type GridSpec<R> = {
   columns: readonly string[];
   kinds: Readonly<Record<string, ColumnKind>>;
@@ -25,7 +21,7 @@ type GridSpec<R> = {
   sortValueOf?(row: R, column: string): string | number | null;
 };
 
-/** 필터링 한 번의 시간 상한(정규식 제외. 정규식은 infra/regex-match의 상한). 부른 스레드를 길게 막지 않는다 */
+/** 필터링 한 번의 시간 상한(정규식 제외). 부른 스레드를 길게 막지 않으려는 것이다 */
 const FILTER_TIME_MS = 100;
 // 시각을 이 행 수마다 본다
 const FILTER_CHECK_EVERY = 256;
@@ -68,7 +64,7 @@ function sortOf(columns: readonly string[], raw: string | null, errors: GridProb
 
 /**
  * URL 쿼리(f.<열>=식, q, sort=<열>:asc,<열>:desc, offset, limit)를 읽기로. 모르는 열, 같은 키가 여럿, 정렬 열이 겹치면 거절한다.
- * 필터 식은 여기서 읽지 않는다(gridRead가 읽는다). pageMax: 한 번에 읽는 행 수 상한
+ * 필터 식의 문법은 여기서 보지 않는다(gridRead가 본다). pageMax: limit의 상한
  */
 function gridQueryOf(search: URLSearchParams, columns: readonly string[], pageMax: number): { ok: true; query: GridQuery } | GridRefusal {
   // 여럿이면 NaN이라 범위 밖
@@ -83,7 +79,7 @@ function gridQueryOf(search: URLSearchParams, columns: readonly string[], pageMa
   return { ok: true, query: { filters, q: q ?? "", sort, offset, limit } };
 }
 
-// 열별 필터 식과 아무 열 검색어를 읽어 행 하나를 검사하는 함수를 만든다. 정규식은 따로 추려 별도 스레드에서 검사한다
+// 행 하나를 검사하는 함수를 만든다. 정규식 필터는 빼서 따로 돌려준다
 function matcherOf<R>(spec: GridSpec<R>, query: GridQuery): { ok: true; matches: (row: R) => boolean; regexes: Array<{ column: string; source: string }> } | GridRefusal {
   const errors: GridProblem[] = [];
   const filters: Array<{ column: string; filter: Filter }> = [];
@@ -135,7 +131,7 @@ function compareValues(a: string | number | null, b: string | number | null, dir
 }
 
 /**
- * 행들을 거르고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. compare: 글끼리의 비교. signal: 부른 쪽이 기다리다 취소하면 null.
+ * 행들을 거르고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. signal로 부른 쪽이 취소하면 null.
  * 정규식 스레드가 실패하면 filter-failed 거절(detail에 까닭)
  */
 async function gridRead<R>(rows: readonly R[], spec: GridSpec<R>, query: GridQuery, { compare, signal }: { compare: (a: string, b: string) => number; signal?: AbortSignal }): Promise<{ ok: true; rows: R[]; matched: number } | GridRefusal | null> {

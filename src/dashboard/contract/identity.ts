@@ -69,7 +69,7 @@ type SignedOut = { count: number };
  * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
  */
 type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string };
-/** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대로. 응답은 MyListening */
+/** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대를 쓴다. 응답은 MyListening */
 type TimeZoneBody = { timeZone: string | null };
 /** PUT /api/me/listening의 본문. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
 type MyListeningBody = { action: "on" | "pause" | "delete" };

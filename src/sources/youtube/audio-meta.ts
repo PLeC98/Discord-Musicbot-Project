@@ -1,7 +1,5 @@
 // 청취 기록의 음원 메타데이터(유튜브). 추출할 때만 받을 수 있는 것을 받은 즉시 재생 항목 표에 쓴다(곡 정보 판정의 재료).
-// 대기열의 곡 객체에는 담지 않는다. 한 번도 재생되지 않은 항목은 정리 작업이 지운다(store/listening-guilds).
-// 줄여서 기억해 두기(recent-info의 remember)가 설명란, 태그, 챕터를 버리기 전의 정보를 받는다.
-// 설명란은 크레딧 줄과 앞 1,000자만 남긴다(통째로는 5,000자까지 된다). 이미 받은 필드는 그대로 두고 빈 필드만 채운다
+// 대기열의 곡 객체에는 담지 않는다. 줄여서 기억해 두기(recent-info의 remember)가 설명란, 태그, 챕터를 버리기 전의 정보를 받는다
 
 import { saveAudioMeta } from "../audio-meta.ts";
 import { itemKeyOf } from "../../rules/listening-keys.ts";
@@ -18,7 +16,7 @@ const TAGS = 40;
 // 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄)
 const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$/gim;
 
-/** 유튜브 음원 메타데이터. 필드 이름이나 구조가 바뀌면 v를 올린다(다시 받을 때 v가 다르면 통째로 바꾼다). 2: 카드에 종류(kind)가 있다 */
+/** 유튜브 음원 메타데이터. 필드 이름이나 구조가 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다) */
 type YoutubeMeta = {
   v: 2;
   title: string | null;

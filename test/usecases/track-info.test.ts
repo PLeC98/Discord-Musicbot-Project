@@ -1,5 +1,4 @@
-// src/usecases/track-info.ts, src/store/track-info.ts: 곡 정보 판정을 재생과 떼어 돈다. 쓰인 항목을 판정하고, 기동하면 판정이 필요한 항목을 훑는다.
-// 재생 항목을 지우는 정리는 곡 정보도 지운다
+// src/usecases/track-info.ts, src/store/track-info.ts: 쓰인 항목의 판정, 기동할 때의 훑기, 재생 항목 정리와 함께 지우는 곡 정보
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

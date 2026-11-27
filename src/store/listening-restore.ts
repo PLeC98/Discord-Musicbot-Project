@@ -1,7 +1,5 @@
-// 전체 백업의 청취 기록 DB(listening.restore.db)를 다음 기동이 listening.db를 열기 전에 교체한다.
-// 백업 뒤에 서버 기록을 끈 것이 복원으로 되살아나지 않게, 교체하기 전에 지금 파일의 서버 상태를 사본에 옮긴다:
-// 켜짐 여부와 봇이 나간 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대와 보관 기간 같은 나머지는 사본(백업) 것.
-// 지금 파일에 행이 없는 서버는 사본 그대로다. 그 시각보다 앞서 기록을 시작한 재생은 기동 뒤의 정리(usecases/listening-settings)가 삭제한다
+// 전체 백업의 청취 기록 DB(listening.restore.db)로 listening.db를 교체한다. 백업 뒤에 서버 기록을 끈 것이 복원으로 되살아나지 않게 지금 파일의 서버 상태를 사본에 옮긴다:
+// 켜짐 여부와 봇이 나간 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대 같은 나머지와 지금 파일에 행이 없는 서버는 사본 것
 
 import fs from "node:fs";
 import path from "node:path";
@@ -33,8 +31,8 @@ function currentStates(file: string): StateRow[] | null {
 }
 
 /**
- * 기동 시 listening.db를 열기 전에. 풀어 둔 사본이 있으면 지금 파일의 서버 상태를 옮긴 뒤 교체한다. 교체했으면 { kept: 옮긴 서버 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
- * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(지금 것을 지우지 않는다, 사본은 남는다)
+ * 풀어 둔 사본이 있으면 지금 파일의 서버 상태를 옮긴 뒤 교체한다. 기동 때 listening.db를 열기 전에 부른다. 교체했으면 { kept: 옮긴 서버 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
+ * 구조 버전이 맞지 않으면 교체하지 않고 예외를 던진다(지금 파일과 사본은 그대로 남는다)
  */
 function applyStagedListening(dir: string): { kept: number; unreadable: boolean } | null {
   const staged = path.join(dir, STAGED_LISTENING);

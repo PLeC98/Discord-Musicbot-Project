@@ -157,7 +157,6 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   return reply;
 }
 
-// 서버 청취 기록 카드의 값
 const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone() });
 
 function createGuildSettingsRouter() {
@@ -264,7 +263,7 @@ function createGuildSettingsRouter() {
     res.json(await normalizeCardOf(guild, member));
   });
 
-  // 서버 청취 기록 켜기, 끄기 { on }. 디스코드 /setting과 같은 처리(usecases/listening-settings). 끄면 기록을 삭제해 되돌릴 수 없으므로 로그인한 지 오래되면 다시 로그인하게 한다
+  // 서버 청취 기록 켜기, 끄기 { on }. 끄면 기록을 삭제해 되돌릴 수 없으므로 최근 로그인을 본다
   router.post("/:guildId/settings/listening", requireAuth, requireRecentLogin, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
@@ -279,7 +278,7 @@ function createGuildSettingsRouter() {
     res.json(listeningCardOf(guild.id));
   });
 
-  // 서버 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대로. 기록을 지우지 않아 다시 로그인하게 하지 않는다
+  // 서버 통계의 시간대 { timeZone }. null이면 봇 시스템의 시간대를 쓴다. 기록을 지우지 않아 최근 로그인을 보지 않는다
   router.post("/:guildId/settings/listening/time-zone", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;

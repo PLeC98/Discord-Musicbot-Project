@@ -141,7 +141,7 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
-/** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대로). 아는 이름인지는 usecase가 확인한다 */
+/** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
 const TimeZoneBody = z.object(
   {
     timeZone: z
@@ -224,7 +224,7 @@ const TrackCacheProbeBody = z.object({ audioUrls: z.array(tcUrl, BAD_TRACK_CACHE
 
 // ── 청취 기록 표 ──
 
-// 조작의 모양만 본다. 글자 수 상한, 빈 이름, 같은 이름끼리 잇기는 dashboard/listening-db가 조작 번호와 함께 본다
+// 조작의 모양만 본다. 값 검사는 dashboard/listening-db가 조작 번호와 함께 본다
 const BAD_LISTENING = { error: "bad-request" satisfies Code };
 const lsText = z.string(BAD_LISTENING).min(1, BAD_LISTENING).max(2048, BAD_LISTENING);
 const lsNames = z.array(lsText, BAD_LISTENING).max(100, BAD_LISTENING);

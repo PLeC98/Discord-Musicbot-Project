@@ -2,8 +2,7 @@
 // 설정 스냅샷을 복원해도 사람들의 선택이 되돌아가면 안 되고, 지우기 요청은 스냅샷에 남지 않게 한 번에 지운다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
 // 명령 전체 백업은 이 파일의 사본을 users.restore.db로 담고, 다음 기동이 열기 전에 교체한다(풀어서 users.db를 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
-// 개인 청취 기록 설정은 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 교체하기 전에 지금 파일의 것을 사본에 옮긴다:
-// 켜짐 여부와 켠 때는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽. 지금 파일에 설정이 없는 사람은 사본 그대로다
+// 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 지금 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부는 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽이다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -74,7 +73,6 @@ function currentListening(file: string): Map<string, Listening> | null {
   }
 }
 
-// 사본에 지금 파일의 개인 청취 기록 설정을 옮긴다
 function keepListening(staged: string, current: Map<string, Listening>) {
   const db = new Database(staged, { fileMustExist: true });
   try {
@@ -93,7 +91,7 @@ function keepListening(staged: string, current: Map<string, Listening>) {
 }
 
 /**
- * 기동 시 users.db를 열기 전에. 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 지금 파일의 개인 청취 기록 설정을 옮긴 뒤 교체한다(나머지는 사본에 담긴 사람들의 선택으로 바꾼다).
+ * 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 지금 파일의 개인 청취 기록 설정을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 부른다.
  * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(지금 것을 지우지 않는다, 사본은 남는다)
  */

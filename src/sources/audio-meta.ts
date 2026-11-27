@@ -1,4 +1,4 @@
-// 청취 기록의 음원 메타데이터를 재생 항목 표에 쓴다(출처마다의 audio-meta가 부른다). 실패해도 곡 찾기, 재생은 그대로다(로그만 남긴다)
+// 청취 기록의 음원 메타데이터를 재생 항목 표에 쓴다. 실패해도 곡 찾기, 재생은 그대로다(로그만 남긴다)
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "track" });

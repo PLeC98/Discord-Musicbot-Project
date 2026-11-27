@@ -1,4 +1,4 @@
-// src/store/state-db.ts: 청취 기록의 표 두 개(session_listening, session_track_marks)이 없는 기존 state.db(구조 버전 4)도 그대로 열려 표가 더해진다
+// src/store/state-db.ts: 청취 기록의 표 두 개(session_listening, session_track_marks)가 없는 기존 state.db(구조 버전 4)도 그대로 열려 표가 더해진다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

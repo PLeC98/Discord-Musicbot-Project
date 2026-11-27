@@ -1,5 +1,5 @@
 // /stats 패널: 서버 통계나 내 통계의 요약 숫자와 목록 하나의 Top 5. 기간과 목록은 메뉴로, 서버 통계와 내 통계는 버튼으로 바꾼다
-// (discord/interactions/stats-handler). 바꿀 때마다 다시 조회해 다시 그린다. T는 보는 사람의 문구표(본인에게만 보이는 패널)
+// T는 보는 사람의 문구표(본인에게만 보이는 패널)
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from "discord.js";
 import { frame } from "./frame.ts";
@@ -26,7 +26,6 @@ type StatsView = { scope: StatsScope; period: Period; list: StatsList; guildId: 
 
 type Text = ReturnType<BotText["stats"]["panel"]>;
 
-// 목록 한 줄의 이름
 function nameOf(t: Text, T: BotText, list: StatsList, e: StatEntry): string {
   if (list === "artists") return escapeMd(e.title);
   if (list === "channels") return e.title ? escapeMd(e.title) : e.platform === "direct" ? T.labels.platform("direct") : t.unknownUploader;
@@ -35,14 +34,12 @@ function nameOf(t: Text, T: BotText, list: StatsList, e: StatEntry): string {
   return e.confirmed ? t.song(title, escapeMd(e.artists.join(", "))) : t.video(title, e.uploader ? escapeMd(e.uploader) : null);
 }
 
-// 요약 숫자 줄
 function summaryOf(t: Text, view: StatsView): string[] {
   const s = view.stats.summary;
   const together = [t.together(s.togetherMs), s.avgListeners === null ? null : t.avgListeners(s.avgListeners)].filter(Boolean).join(", ");
   return [t.heard(s.heardMs, s.plays), together, view.scope === "me" ? t.days(s.days, s.longestStreak) : null].filter((line): line is string => Boolean(line));
 }
 
-// 본문: 기록이 꺼졌으면 그 안내, 기록이 없으면 빈 상태 안내, 있으면 요약과 목록
 function bodyOf(t: Text, T: BotText, view: StatsView): string {
   if (!view.recording) return view.scope === "guild" ? t.guildOff : t.meOff;
   if (view.stats.summary.heardMs === 0 && view.stats.summary.plays === 0) return t.empty;
@@ -64,7 +61,6 @@ const listMenu = (t: Text, view: StatsView) =>
     .setPlaceholder(t.listPlaceholder)
     .addOptions(LISTS.map((l) => ({ label: t.list(l), value: l, default: l === view.list })));
 
-/** 패널 한 화면 */
 function statsPanel(T: BotText, view: StatsView) {
   const t = T.stats.panel();
   const footer = [`${t.period(view.period)} | ${t.timeZone(view.timeZone)}`, view.scope === "guild" && view.recording ? t.visibleOnly : null];

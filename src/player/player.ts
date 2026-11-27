@@ -974,8 +974,7 @@ class Player {
     }
   }
 
-  // 청취 기록에 봇의 채널과 듣는 사람을 알린다. 멤버 캐시에 없는 사람은 개인 기록을 켰으면 듣는 사람에 넣고, 아니면 봇인지 몰라 따로 센다
-  // 재생으로 번지지 않게 예외를 막는다(음성 상태를 아직 모르는 서버 등)
+  // 청취 기록에 봇의 채널과 듣는 사람을 알린다. 예외는 재생으로 번지지 않게 막는다(음성 상태를 아직 모르는 서버 등)
   _observeListeners() {
     try {
       const channelId = this.guild.members?.me?.voice?.channelId ?? null;
@@ -1316,7 +1315,7 @@ class Player {
       // 멎어서 넘기는 곡도 실패로 센다. 멎음 감시가 대기열을 10초마다 한 곡씩 버리지 않게
       if (reason === "stuck" && this._countFailure(finishedTrack)) return this.park(this.getCurrentTime(), { kind: "failures", count: this._takeFailures() });
       if (await this._recoverDrop(finishedTrack, end)) return;
-      // 다시 틀지 않기로 정했다. 청취 기록의 재생을 닫는다(다음 곡으로 넘어가는 원인으로)
+      // 다시 틀지 않기로 정했으니 청취 기록의 재생을 닫는다
       this.recorder.end(reasonAfter(this, reason));
       // 볼륨 정규화: 끝 판정을 거친 곡의 재생 중 측정값을 저장한다(끊겨 다시 연 곡은 아직 끝나지 않았다)
       this.gain.finish(endFactsOf(this.playback, reason, end.playedMs));

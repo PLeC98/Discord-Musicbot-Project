@@ -10,7 +10,7 @@ import { periodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
 import type { GuildStats, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
 
-// 더 보기의 기준 시각. 숫자가 아니면 처음부터
+// 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
 const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
 
 const rowOf = (p: RecentPlay): RecentPlayRow => ({

@@ -1,6 +1,5 @@
-// 이미 확인된 곡의 색인(봇 스레드). 곡 정보 판정이 후보를 이미 확인된 곡과 대조할 때 쓴다.
-// 자기 근거로 확인된 곡과 가수만 색인에 넣는다(대조로 확인한 항목은 넣지 않아, 판정 순서와 상관없이 같은 결과가 된다).
-// 다시 만들 때마다 색인과 맞지 않게 된 항목(확인된 곡과 같아진 후보, 근거가 사라진 대조 확인)을 돌려준다
+// 이미 확인된 곡의 색인. 곡 정보 판정이 후보를 이미 확인된 곡과 대조할 때 쓴다.
+// 자기 근거로 확인된 곡과 가수만 색인에 넣는다(대조로 확인한 항목은 넣지 않아, 판정 순서와 상관없이 같은 결과가 된다)
 
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import type { JudgeContext } from "../rules/track-info.ts";
@@ -8,7 +7,7 @@ import type { KnownRow } from "../store/track-info.ts";
 
 const BY_MATCH = new Set(["known-song", "known-artist"]);
 
-/** 색인 하나. 곡 정보 전부와 이름 짝 전부로 만든다 */
+/** 곡 정보 전부와 이름 짝 전부로 만든다 */
 class KnownIndex {
   groups: NameGroups;
   // 합치는 키마다 자기 근거로 확인된 곡의 길이(ms, 모르면 null)

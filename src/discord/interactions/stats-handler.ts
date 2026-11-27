@@ -1,4 +1,4 @@
-// /stats 패널의 메뉴와 버튼. 누구나, DM에서도. 기간과 목록, 서버 통계와 내 통계를 바꿔 다시 조회하고 패널을 다시 그린다.
+// /stats 패널의 메뉴와 버튼. 누구나 누를 수 있고 DM에서도 받는다. 기간과 목록, 서버 통계와 내 통계를 바꿔 다시 조회하고 패널을 다시 그린다.
 // 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다
 
 import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
@@ -31,7 +31,6 @@ async function change(interaction: StringSelectMenuInteraction | ButtonInteracti
   keepSelf(interaction, LIFETIME.screen);
 }
 
-// 서버 안의 메뉴, 버튼과 DM의 것(dmSelect, dmButton)
 const routes: Route[] = [route("select", customId(STATS), change), route("dmSelect", customId(STATS), change), route("button", customId(STATS), change), route("dmButton", customId(STATS), change)];
 
 export { routes };

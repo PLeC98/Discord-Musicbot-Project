@@ -7,7 +7,7 @@ const T = text.listeningStats;
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
-/** 들은 시간 표기("3시간 12분", "45분"). 100시간이 넘으면 분은 뺀다 */
+/** 들은 시간 표기("3시간 12분", "45분"). 100시간 이상이면 분은 뺀다 */
 export function heardText(ms: number): string {
   if (ms < MINUTE) return T.duration.underMinute;
   const minutes = Math.round(ms / MINUTE);
@@ -16,7 +16,7 @@ export function heardText(ms: number): string {
   return h ? T.duration.hm(formatNumber(h), h >= 100 ? 0 : m) : T.duration.m(m);
 }
 
-/** 큰 숫자 카드의 들은 시간: 한 시간 넘으면 시간(10시간 미만은 소수 한 자리), 아니면 분 */
+/** 큰 숫자 카드의 들은 시간: 한 시간 이상이면 시간(10시간 미만은 소수 한 자리), 아니면 분 */
 export function heardParts(ms: number): { value: string; unit: string } {
   if (ms >= HOUR) {
     const h = ms / HOUR;
@@ -25,5 +25,5 @@ export function heardParts(ms: number): { value: string; unit: string } {
   return { value: formatNumber(Math.round(ms / MINUTE)), unit: T.units.minutes };
 }
 
-/** 0 ~ 1의 비율을 퍼센트로 */
+/** 0 ~ 1의 비율을 반올림한 퍼센트 글로 바꾼다 */
 export const percentText = (ratio: number) => `${formatNumber(Math.round(ratio * 100))}%`;

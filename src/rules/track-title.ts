@@ -51,8 +51,7 @@ const trim = (s: string | null | undefined) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** 합치는 데 쓰는 이름. NFKC, 소문자, 띄어쓰기와 기호를 뺀다 */
-// 라틴 글자의 악센트는 뗀다(Für Elise와 Fur Elise, Beyoncé와 Beyonce). 가나의 탁점(U+3099)과 한글은 이 범위 밖이라 그대로다
+/** 합치는 데 쓰는 이름. 소문자로 하고 라틴 글자의 악센트(Beyoncé와 Beyonce), 띄어쓰기, 기호를 뗀다. 가나의 탁점과 한글은 그대로다 */
 const nameKey = (name: string) =>
   name
     .normalize("NFKC")
@@ -198,7 +197,7 @@ function nameAndAliases(text: string, { scripts = true } = {}): { name: string; 
   return { name: trim(name), aliases: aliases.filter(Boolean) };
 }
 
-/** 쉼표, 、, ×, " x "로 이어진 이름을 나눈다. &와 and는 그룹 이름일 수 있어 나누지 않는다 */
+/** 쉼표, 、, ×, ＋, ;, " x "로 이어진 이름을 나눈다. &와 and는 그룹 이름일 수 있어 나누지 않는다 */
 const splitArtists = (text: string) =>
   String(text)
     .split(/\s*(?:,|、|×|\sx\s|\sX\s|＋|;)\s*/)
@@ -242,7 +241,7 @@ const NOT_ALIAS = /^(?:mv|m\/v|official|music\s*video|lyrics?|romanized|romaji|c
 /** 별칭으로 쓸 만한 표기인가(두 글자 이상, 영상 종류나 피처링 표시가 아님) */
 const isAlias = (s: string) => nameKey(s).length >= 2 && !NOT_ALIAS.test(trim(s)) && !/^\d+$/.test(nameKey(s));
 
-/** 채널 이름을 비교할 형태들(슬래시로 나뉜 다른 표기, 괄호 안 표기 포함) */
+/** 채널 이름을 비교할 형태들(구분자로 나뉜 다른 표기, 괄호 안 표기 포함) */
 function channelForms(c: string | null | undefined): string[] {
   return [...new Set([cleanChannel(c), ...channelParts(c)].flatMap(variants))];
 }

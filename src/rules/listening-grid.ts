@@ -1,5 +1,4 @@
-// 청취 기록 표(운영자 패널 DB 브라우저)의 표, 열, 행 모양과 행을 만드는 규칙. 조회 워커가 listening.db에서 읽은 줄로 행을 만들고,
-// 대시보드의 contract/listening-db가 같은 모양을 화면에 알린다. 화면도 부르므로 Node를 부르지 않는다
+// 청취 기록 표(운영자 패널 DB 브라우저)의 표, 열, 행 모양과 행을 만드는 규칙. 화면도 부르므로 Node를 부르지 않는다
 
 import type { ColumnKind } from "./grid-filter.ts";
 
@@ -22,10 +21,7 @@ const LISTENING_COLUMN_KINDS: { readonly [T in ListeningTable]: Record<Listening
 /** 행의 키 열(정렬의 마지막 기준, 화면이 바뀐 행과 선택한 행을 가리키는 키) */
 const LISTENING_KEY: Readonly<Record<ListeningTable, string>> = { tracks: "target", links: "id", edits: "id" };
 
-/**
- * 곡 정보 표의 한 행: 재생 항목 하나와 그 판정 결과. artists는 가수를 ", "로 이은 문자열(필터, 정렬용. 고칠 때는 artistList).
- * evidence: confirmed, candidate, none. source: 확인한 근거(edit이면 사람이 고쳤다). edited: 지금 걸린 수정 번호(없으면 null, 조작의 expect)
- */
+/** 곡 정보 표의 한 행. artists는 가수를 ", "로 이은 필터, 정렬용 문자열(고칠 때는 artistList), edited는 지금 걸린 수정 번호(조작의 expect) */
 type ListeningTrackRow = {
   target: string;
   platform: string;
@@ -47,10 +43,8 @@ type ListeningTrackRow = {
 };
 
 /**
- * 이름 짝 표의 한 행. 같은 두 키의 자동 짝은 여러 항목이 남겨도 한 행이다(items: 남긴 항목 수).
- * id: 행의 키(종류와 두 키, 사람이 이은 짝은 edit:번호). state: auto(판정이 남김), cut(사람이 끊음), manual(사람이 이음).
- * source: 짝을 만든 근거(title, card, channel, uploader, edit). editId: 끊거나 이은 수정 번호(되돌리기).
- * 키는 보이는 모양으로 바꿔 둔다(곡 짝은 "가수 키|가수 키 / 곡 제목 키", 올린 사람 채널은 "up:플랫폼:id")
+ * 이름 짝 표의 한 행. 같은 두 키의 자동 짝은 여러 항목이 남겨도 한 행이다(items: 남긴 항목 수). 사람이 이은 짝의 id는 edit:번호.
+ * state: auto(판정이 남김), cut(사람이 끊음), manual(사람이 이음). aKey, bKey는 보이는 모양으로 바꾼 키다
  */
 type ListeningLinkRow = {
   id: string;

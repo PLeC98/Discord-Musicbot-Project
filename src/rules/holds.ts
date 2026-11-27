@@ -26,7 +26,7 @@ const heldBy = (holds: ReadonlySet<Hold>): Hold | null => HOLDS.find((one) => ho
 /** 사람 수를 셀 때 보는 멤버의 필드 */
 type Member = { user: { bot: boolean }; voice: { selfDeaf: boolean | null; serverDeaf: boolean | null } };
 
-/** 듣는 사람 수: 봇이 아니고 헤드셋을 끄지 않은 사람. 헤드셋을 끄면(본인이 끄든 서버가 끄든) 들을 수 없다 */
+/** 듣는 사람인가: 봇이 아니고 헤드셋을 끄지 않았다. 헤드셋을 끄면(본인이 끄든 서버가 끄든) 들을 수 없다 */
 const hears = (one: Member) => !one.user.bot && !one.voice.selfDeaf && !one.voice.serverDeaf;
 
 function listenersIn(members: Iterable<Member>): number {
@@ -35,7 +35,6 @@ function listenersIn(members: Iterable<Member>): number {
   return count;
 }
 
-/** 듣는 사람의 id(청취 기록이 사람마다 들은 시간을 잰다) */
 function listenerIds(members: Iterable<Member & { id: string }>): string[] {
   const ids: string[] = [];
   for (const one of members) if (hears(one)) ids.push(one.id);

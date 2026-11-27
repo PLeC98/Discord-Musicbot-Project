@@ -1,4 +1,4 @@
-// /api/guilds 아래. 부르는 유스케이스로 라우터 다섯으로 나눈다: 서버 목록, 실시간 알림, 서버 설정, 재생, 청취 기록
+// /api/guilds 아래. 부르는 유스케이스마다 라우터를 나눈다
 
 import express from "express";
 import { inGuild } from "../../infra/guild-context.ts";

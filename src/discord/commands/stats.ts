@@ -1,5 +1,5 @@
-// /stats: 서버 통계와 내 통계를 본인에게만 보여 준다. DM에서는 내 통계만.
-// 워커를 띄워 조회하는 데 3초를 넘길 수 있어 먼저 응답을 미뤄 둔다. 메뉴와 버튼은 discord/interactions/stats-handler가 받는다
+// /stats: 서버 통계와 내 통계를 본인에게만 보여 준다. DM에서는 내 통계만 보여 준다.
+// 워커를 띄워 조회하는 데 3초를 넘길 수 있어 먼저 응답을 미뤄 둔다
 
 import { MessageFlags, SlashCommandBuilder, type ButtonInteraction, type ChatInputCommandInteraction, type StringSelectMenuInteraction } from "discord.js";
 import type { AnywhereCommand } from "../../app/command-loader.ts";
@@ -13,7 +13,7 @@ type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | Button
 /** 패널의 상태. 메뉴와 버튼의 custom_id에 실린다 */
 type StatsState = { scope: StatsScope; period: Period; list: StatsList };
 
-/** 그 상태의 패널. 서버 밖(DM, 봇이 없는 서버)에서는 내 통계만. 조회가 실패하면 문제 코드 */
+/** 그 상태의 패널. 서버 밖(DM, 봇이 없는 서버)에서는 내 통계를 그린다. 조회가 실패하면 문제 코드를 돌려준다 */
 async function statsView(interaction: Opener, state: StatsState) {
   const inGuild = interaction.inCachedGuild();
   const scope: StatsScope = inGuild ? state.scope : "me";

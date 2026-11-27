@@ -1,7 +1,4 @@
-<!--
-  많이 들은 것의 순위(곡, 가수, 채널, 방송). 1위는 크게, 나머지는 줄마다 1위 대비 막대. 곡과 가수는 횟수, 채널과 방송은 시간 순이 기본이고 바꿔 볼 수 있다.
-  가수가 확인되지 않은 곡은 영상 제목과 올린 사람 그대로다. 처음엔 10줄, 더 보기로 받은 만큼(100줄까지)
--->
+<!-- 많이 들은 것의 순위(곡, 가수, 채널, 방송). 가수가 확인되지 않은 곡은 영상 제목과 올린 사람이 그대로 보인다 -->
 <template>
   <BaseCard icon="emoji_events" :title="T.title">
     <div class="flex flex-col gap-3">
@@ -77,14 +74,13 @@ type Sort = (typeof SORTS)[number];
 /** 접었을 때 보이는 줄 수(1위 포함) */
 const SHORT = 10;
 
-// 목록 탭: 이어 붙은 버튼 그룹(높이 32)
+// 목록 탭: 이어 붙은 버튼 그룹(높이 32px)
 const tabClass = (active: boolean, i: number) => `tap state-layer flex-auto h-8 px-3 flex items-center justify-center whitespace-nowrap text-xs font-medium cursor-pointer ${active ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-highest text-on-surface-variant"} ${segmentShape(active, i, TABS.length, 32)}`;
 
 const tab = ref<Tab>("songs");
 const sort = ref<Sort>("plays");
 const open = ref(false);
 
-// 목록을 바꾸면 그 목록의 기본 정렬로
 function pick(one: Tab) {
   tab.value = one;
   sort.value = one === "channels" || one === "broadcasts" ? "time" : "plays";
@@ -94,7 +90,6 @@ function pick(one: Tab) {
 const ICONS: Record<Tab, IconName> = { songs: "music_note", artists: "person", channels: "smart_display", broadcasts: "sensors" };
 const artIcon = computed(() => ICONS[tab.value]);
 
-// 줄의 제목과 부제
 function namesOf(e: StatEntry): { name: string; sub: string | null } {
   const labels = text.bot.labels;
   if (tab.value === "artists") return { name: e.title ?? "", sub: null };

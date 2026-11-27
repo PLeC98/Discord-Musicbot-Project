@@ -18,8 +18,7 @@ type UserLanguage = Language | "auto";
 // 사람별 설정 문서. 틀린 필드는 정하지 않은 것으로 읽는다(언어를 뺀 뒤 남은 값 등)
 /**
  * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
- * on: 켜짐(false면 사용 중지: 지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때.
- * 이 시각보다 앞서 기록을 시작한 개인 기록은 남지 않는다(store/listening-personal)
+ * on: false면 사용 중지(지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때(이보다 앞서 기록을 시작한 개인 기록은 남지 않는다)
  */
 type UserListening = { on: boolean; deletedAt: number | null };
 
@@ -181,7 +180,7 @@ function setTimeZone(userId: string, timeZone: string | null): UserField[] {
   return update(userId, { timeZone });
 }
 
-/** 청취 기록 설정이 있는 사람과 그 설정(개인 기록 정리가 본다). 캐시를 거치지 않고 표를 읽는다 */
+/** 청취 기록 설정이 있는 사람과 그 설정. 캐시를 거치지 않고 표를 읽는다 */
 function listeningUsers(): Map<string, UserListening> {
   const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
   const out = new Map<string, UserListening>();

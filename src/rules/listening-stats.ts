@@ -1,6 +1,5 @@
-// 판정: 청취 기록 통계의 집계. 조회 워커가 읽은 행(재생, 재생 시간, 재생 항목과 곡 정보)을 받아 요약 숫자, 목록, 분포를 낸다.
-// 서버 통계와 내 통계가 같은 집계를 쓴다. 다른 것은 들은 시간의 출처(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간)와 몇몇 필드뿐이다.
-// 시간은 재생 시간 행이 속한 현지 날짜에, 횟수는 재생을 시작한 현지 날짜에 센다. 날짜 경계와 분포는 같은 시계(시간대 하나)로 낸다
+// 판정: 청취 기록 통계의 집계. 재생, 재생 시간, 재생 항목과 곡 정보 행을 받아 요약 숫자, 목록, 분포를 낸다.
+// 서버 통계와 내 통계가 같은 집계를 쓴다(들은 시간은 서버 통계에서는 한 명 이상 듣던 시간, 내 통계에서는 내가 들은 시간이다)
 
 import { COUNTED_MS, requestNames, type PlayKind, type RequestMeta } from "./listening.ts";
 import type { Clock } from "./local-clock.ts";
@@ -120,13 +119,10 @@ function completed(play: Pick<StatPlay, "kind" | "lengthMs" | "heard" | "skipped
   return minus(union(clip(play.heard, play.lengthMs)), skipped) >= COMPLETE_SHARE * target;
 }
 
-/**
- * 끝까지 들었는가: 재생 완료이고 재생 시간의 90% 이상을 누군가 듣고 있었다(서버의 위치 구간은 아무도 없어도 늘어난다. 혼자 도는 24/7 재생을 세지 않는다).
- * done: 이미 판정한 재생 완료
- */
+/** 끝까지 들었는가: 재생 완료이고 재생 시간의 90% 이상을 누군가 듣고 있었다(위치 구간은 아무도 없어도 늘어난다). done: 이미 판정한 재생 완료 */
 const heardThrough = (play: StatPlay, done = completed(play)) => done === true && play.playedMs > 0 && play.heardMs >= COMPLETE_SHARE * play.playedMs;
 
-/** 한 번 들은 것으로 세는가(유효 재생). 30초 넘게 들었거나 끝까지 들었다. 내 통계는 그 재생이 흐르는 내내 들었으면(30초가 안 되는 짧은 재생) 한 번이다. through: 끝까지 들었는지 이미 판정한 값 */
+/** 한 번 들은 것으로 세는가(유효 재생): 30초 넘게 들었거나 끝까지 들었다. 내 통계는 재생이 흐른 동안 내내 들었으면 짧아도 센다. through: 이미 판정한 끝까지 들음 */
 function counted(play: StatPlay, personal: boolean, through = heardThrough(play)): boolean {
   if (play.heardMs > COUNTED_MS || through) return true;
   return personal && play.playedMs > 0 && play.heardMs >= play.playedMs;
@@ -140,7 +136,6 @@ const liveTitle = (title: string) => title.replace(/\s*\d{4}-\d{2}-\d{2}(?:\s+\d
 // 그 항목을 올린 사람의 키(플랫폼과 id, id가 없으면 이름)
 const uploaderKeyOf = (item: StatItem | undefined) => `${item?.platform ?? ""}:${item?.uploaderId ?? item?.uploader ?? ""}`;
 
-// 방송 목록의 키. 유튜브 라이브는 날짜를 뗀 제목과 채널로 합친다
 const broadcastKeyOf = (play: StatPlay, item: StatItem | undefined) => (play.kind === "live" && item?.title ? `live:${uploaderKeyOf(item)}:${nameKey(liveTitle(item.title))}` : `item:${play.itemKey}`);
 
 /** 재생이 들어가는 목록의 키. artists: 가수 목록의 키와 이름 */

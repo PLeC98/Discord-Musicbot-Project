@@ -1,5 +1,4 @@
-// src/store/listening-personal.ts, src/usecases/listening-settings.ts: 개인 기록은 설정이 있는 사람의 것만, 마지막 삭제 뒤에 시작한 것만 남는다.
-// 사용 중지는 지난 기록을 두고, 삭제와 사용자 데이터 초기화는 나눠서 지운다. 개인 기록이 쓰는 재생 항목은 서버 기록 정리가 지우지 않는다
+// src/store/listening-personal.ts, src/usecases/listening-settings.ts: 개인 기록의 남김(설정, 마지막 삭제 뒤), 사용 중지, 삭제, 초기화를 지킨다
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -149,7 +148,7 @@ test("열린 채 남은 개인 기록을 기동할 때 닫는다", () => {
   assert.deepEqual([row?.endedAt, row?.endReason], [2 * HOUR, "unknown"]);
 });
 
-// 실제 사용자 설정과 기록기. 기록기는 사용자 설정이 바뀌었다는 알림을 받아 열린 재생의 그 사람 누적을 정리한다
+// 실제 사용자 설정과 기록기로 재생을 연다(설정 변경 알림이 기록기에 닿는다)
 function openPlay(userId: string, videoId: string) {
   let now = 10 * HOUR;
   const writes: Batch[] = [];
