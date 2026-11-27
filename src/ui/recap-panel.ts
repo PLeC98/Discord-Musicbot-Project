@@ -17,7 +17,7 @@ const MOSAIC_FILE = "recap.webp";
 
 /**
  * 그릴 것. scope: 서버 리캡(guild)이나 내 리캡(me), choices: 기간 메뉴의 기간(최근 것부터), guildId: 서버 리캡의 서버(자세히 보기 링크),
- * canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안), canShare: 채널에 올리기 버튼을 단다, shared: 채널에 올린 리캡이다(메뉴, 버튼 없음),
+ * owner: 채널에 올린 개인 리캡의 주인 이름(제목에 쓴다), canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안), canShare: 채널에 올리기 버튼을 단다(서버 안), shared: 채널에 올린 리캡이다(메뉴, 버튼 없음),
  * ongoing: 기간이 끝나지 않았다, mosaic: 많이 들은 곡의 앨범아트(WebP, 없으면 null)
  */
 type RecapView = {
@@ -25,6 +25,7 @@ type RecapView = {
   period: RecapPeriod;
   choices: RecapPeriod[];
   guildId: string | null;
+  owner: string | null;
   canSwitch: boolean;
   canShare: boolean;
   shared: boolean;
@@ -98,7 +99,7 @@ function buttonsOf(t: Text, view: RecapView): ButtonBuilder[] {
   if (view.canShare && view.recap.opened)
     buttons.push(
       new ButtonBuilder()
-        .setCustomId(customId(RECAP, "share", recapKey(view.period)))
+        .setCustomId(customId(RECAP, "share", view.scope, recapKey(view.period)))
         .setLabel(t.shareButton)
         .setStyle(ButtonStyle.Primary),
     );
@@ -112,7 +113,7 @@ function recapPanel(T: BotText, view: RecapView): { view: ReturnType<typeof fram
   const t = T.recap.panel();
   const when = `${periodName(t, view.period)}${view.ongoing ? ` (${t.ongoing})` : ""}`;
   const footer = [`${when} | ${t.timeZone(view.timeZone)}`, view.scope === "guild" && view.recording ? (view.shared ? t.sharedOnly : t.visibleOnly) : null];
-  const container = frame({ icon: "stats", title: `${t.title(view.scope)} ${when}`, body: bodyOf(t, T, view), footer });
+  const container = frame({ icon: "stats", title: `${view.owner ? t.ownerTitle(escapeMd(view.owner)) : t.title(view.scope)} ${when}`, body: bodyOf(t, T, view), footer });
   const files: Attachment[] = [];
   if (view.mosaic && view.recap.opened) {
     files.push({ attachment: view.mosaic, name: MOSAIC_FILE });

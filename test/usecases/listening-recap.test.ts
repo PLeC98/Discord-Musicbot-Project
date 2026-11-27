@@ -51,7 +51,7 @@ const playOf = (id: string, itemKey: string, at: number): PlayRecord => ({
 const itemOf = (key: string) => ({ key, platform: "youtube", title: `영상 ${key}`, uploader: "채널", uploaderId: "UC1", thumbnail: null, lengthMs: 200_000, kind: "track" as const, seenAt: NOV });
 
 // at부터 하루 count번씩 days일. channel: 그 재생의 음성 채널(공개 여부를 함께 적는다)
-function put(prefix: string, at: number, days: number, count: number, channel: "vc-pub" | "vc-secret") {
+function put(prefix: string, at: number, days: number, count: number, channel: "vc-pub" | "vc-gated" | "vc-secret" | "vc-gone") {
   const plays: PlayRecord[] = [];
   const hours = [];
   for (let d = 0; d < days; d++) {
@@ -59,7 +59,7 @@ function put(prefix: string, at: number, days: number, count: number, channel: "
       const start = at + d * DAY + 18 * HOUR + n * 5 * 60_000;
       const id = `${prefix}-${d}-${n}`;
       plays.push(playOf(id, `yt:${prefix}${n % 4}`, start));
-      hours.push({ playId: id, hour: Math.floor(start / HOUR) * HOUR, channelId: channel, guildId: "g1", channelPublic: channel === "vc-pub", playedMs: 200_000, heardMs: 200_000, listenerMs: 400_000, togetherMs: 200_000 });
+      hours.push({ playId: id, hour: Math.floor(start / HOUR) * HOUR, channelId: channel, guildId: "g1", channelPublic: channel === "vc-pub" || channel === "vc-gone", playedMs: 200_000, heardMs: 200_000, listenerMs: 400_000, togetherMs: 200_000 });
     }
   }
   listening.write({ items: [0, 1, 2, 3].map((n) => itemOf(`yt:${prefix}${n}`)), plays, hours });
@@ -89,10 +89,60 @@ test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달�
   assert.deepEqual([r.recap.opened, total(r.recap.cards)?.plays], [true, 120]);
 });
 
-test("채널에 올리는 리캡(shared)은 보는 사람의 권한과 상관없이 기록 당시 공개 채널의 재생만 센다", async () => {
-  const shared = await guildRecap(guild as never, everyone as never, { kind: "month", y: 2026, m: 11 }, { shared: true, now: NOW });
-  assert.ok(shared.ok);
-  assert.equal(total(shared.recap.cards)?.plays, 80);
+// 역할로 채널을 열어 주는 서버: @everyone은 아무것도 못 보고 멤버 역할이 글 채널과 vc-gated를 본다. vc-secret은 운영진만, vc-gone은 지운 채널
+const OCT = Date.UTC(2026, 9, 1);
+put("opn", OCT, 10, 8, "vc-pub");
+put("gat", OCT, 10, 8, "vc-gated");
+put("hid", OCT, 10, 4, "vc-secret");
+put("gon", OCT, 10, 2, "vc-gone");
+type Who = { id: string; roles: string[]; bot?: boolean };
+function gatedGuild(people: Who[], sees: Record<string, string[]>, { blocked = {} as Record<string, string[]>, fetchFails = false } = {}) {
+  const asMember = (w: Who) => ({ id: w.id, user: { bot: Boolean(w.bot) }, roles: { cache: new Map(w.roles.map((r) => [r, r])) } });
+  const channel = (id: string, voiceBased: boolean) => ({
+    id,
+    isVoiceBased: () => voiceBased,
+    isThread: () => false,
+    permissionsFor: (m: ReturnType<typeof asMember>) => ({ has: () => !(blocked[id] ?? []).includes(m.id) && [...m.roles.cache.keys()].some((r) => sees[id]?.includes(r)) }),
+    permissionOverwrites: { cache: new Map((blocked[id] ?? []).map((who) => [who, { id: who, type: 1, allow: { has: () => false } }])) },
+  });
+  const guild = {
+    id: "g1",
+    ownerId: "owner",
+    members: { fetch: async () => (fetchFails ? Promise.reject(new Error("timeout")) : new Map(people.map((w) => [w.id, asMember(w)]))) },
+    channels: { cache: new Map(["vc-pub", "vc-gated", "vc-secret"].map((id) => [id, channel(id, true)])) },
+  };
+  return { guild, text: (id: string) => channel(id, false) };
+}
+const ROLES = { "vc-pub": ["g1", "r-member", "r-staff", "r-booster"], "vc-gated": ["r-member", "r-staff"], "vc-secret": ["r-staff"] };
+const posted = async (g: ReturnType<typeof gatedGuild>, text: string) => {
+  const r = await guildRecap(g.guild as never, everyone as never, { kind: "month", y: 2026, m: 10 }, { postTo: g.text(text) as never, now: NOW });
+  assert.ok(r.ok);
+  return total(r.recap.cards)?.plays ?? 0;
+};
+
+test("채널에 올리는 리캡은 올리는 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만 센다(@everyone이 못 보는 채널도, 지운 채널은 빼고)", async () => {
+  const people: Who[] = [
+    { id: "a", roles: ["g1", "r-member"] },
+    { id: "b", roles: ["g1", "r-member", "r-staff"] },
+    { id: "bot", roles: ["g1", "r-bot"], bot: true },
+  ];
+  const g = gatedGuild(people, { ...ROLES, "tx-members": ["r-member", "r-staff", "r-bot"] });
+  assert.equal(await posted(g, "tx-members"), 160, "vc-pub, vc-gated는 세고 운영진만 보는 vc-secret과 지운 vc-gone은 뺀다. 봇은 보는 사람이 아니다");
+  const staffOnly = gatedGuild([...people, { id: "c", roles: ["g1", "r-staff"] }], { ...ROLES, "tx-staff": ["r-staff"] });
+  assert.equal(await posted(staffOnly, "tx-staff"), 200, "운영진 채널에 올리면 운영진이 보는 세 채널을 모두 센다");
+});
+
+test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 음성 채널은 빼고, 멤버 목록을 받지 못하면 아무것도 세지 않는다", async () => {
+  const people: Who[] = [
+    { id: "a", roles: ["g1", "r-member"] },
+    { id: "muted", roles: ["g1", "r-member"] },
+  ];
+  const blocked = gatedGuild(people, { ...ROLES, "tx-members": ["r-member"] }, { blocked: { "vc-gated": ["muted"] } });
+  assert.equal(await posted(blocked, "tx-members"), 80, "vc-gated에서 개인 차단된 사람이 있으면 vc-gated를 뺀다");
+  const boosters = gatedGuild([{ id: "x", roles: ["g1", "r-booster"] }], { ...ROLES, "tx-boost": ["r-booster"] });
+  assert.equal(await posted(boosters, "tx-boost"), 80, "부스터 전용 채널은 부스터가 보는 vc-pub만");
+  const failed = gatedGuild(people, { ...ROLES, "tx-members": ["r-member"] }, { fetchFails: true });
+  assert.equal(await posted(failed, "tx-members"), 0);
 });
 
 test("끝나지 않은 기간은 지금까지로 표시하고, 연 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {

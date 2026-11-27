@@ -1,5 +1,5 @@
 // /recap 패널의 메뉴와 버튼. 누구나 누를 수 있고 DM에서도 받는다. 기간, 서버 리캡과 내 리캡을 바꿔 다시 조회하고 패널을 다시 그린다.
-// 채널에 올리기는 기록 당시 공개 채널의 재생만으로 다시 계산해 서버 언어로 채널에 새로 보낸다(지우지 않는다). 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다
+// 채널에 올리기는 서버 언어로 채널에 새로 보낸다(지우지 않는다). 서버 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만으로 다시 계산한다. 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다
 
 import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
 import { RECAP, customId, partsOf } from "../../ui/custom-ids.ts";
@@ -24,8 +24,8 @@ function stateOf(id: string, picked: string | undefined): RecapState | null {
     const period = parseRecap(rest.slice(1).join(":"));
     return period ? { scope: scopeOf(rest[0]), period } : null;
   }
-  const period = parseRecap(rest.join(":"));
-  return action === "share" && period ? { scope: "guild", period, shared: true } : null;
+  const period = parseRecap(rest.slice(1).join(":"));
+  return action === "share" && period ? { scope: scopeOf(rest[0]), period, shared: true } : null;
 }
 
 async function change(interaction: StringSelectMenuInteraction | ButtonInteraction) {

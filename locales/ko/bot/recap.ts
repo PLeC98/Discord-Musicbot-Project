@@ -7,6 +7,8 @@ const PERSONALITY = { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣
 
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
+  /** 채널에 올린 내 리캡의 제목. 이름은 서버의 표시 이름 */
+  ownerTitle: (name: string) => `${name}님의 리캡`,
   month: (y: number, m: number) => `${y}년 ${m}월`,
   season: (y: number, s: number) => `${y}년 ${SEASONS[s] ?? ""}`,
   year: (y: number) => `${y}년`,
@@ -27,7 +29,7 @@ const panel = () => ({
   guildOff: "이 서버는 청취 기록이 꺼져 있어요. 서버 관리자가 `/setting`에서 켤 수 있어요.",
   meOff: "내 청취 기록이 꺼져 있어요. `/privacy`에서 켜면 그때부터 기록돼요.",
   visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 세어요.",
-  sharedOnly: "모두에게 공개된 음성 채널에서 들은 것만 세었어요.",
+  sharedOnly: "이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요.",
   periodPlaceholder: "기간",
   toMine: "내 리캡",
   toGuild: "서버 리캡",

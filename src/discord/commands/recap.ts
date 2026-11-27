@@ -16,7 +16,7 @@ import { clockOf, recapAt, recapBefore, RECAP_KINDS, type RecapPeriod } from "..
 import type { Recap, RecapCard, RecapEntry } from "../../rules/listening-recap.ts";
 
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | ButtonInteraction;
-/** 패널의 상태. period가 null이면 가장 최근에 끝난 월. shared: 채널에 올릴 리캡(기록 당시 공개 채널만, 서버 언어) */
+/** 패널의 상태. period가 null이면 가장 최근에 끝난 월. shared: 채널에 올릴 리캡(서버 언어. 서버 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널만, 개인 리캡은 본인이 보던 그대로) */
 type RecapState = { scope: StatsScope; period: RecapPeriod | null; shared?: boolean };
 
 /** 모자이크를 기다리는 시간(ms) */
@@ -54,12 +54,13 @@ async function mosaicOf(recap: Recap): Promise<Buffer | null> {
 async function recapView(interaction: Opener, state: RecapState) {
   const inGuild = interaction.inCachedGuild();
   const scope: StatsScope = inGuild ? state.scope : "me";
-  const shared = scope === "guild" && Boolean(state.shared);
-  const r = scope === "guild" && interaction.inCachedGuild() ? await guildRecap(interaction.guild, interaction.member, state.period, { shared }) : await userRecap(interaction.user.id, state.period);
+  const shared = inGuild && Boolean(state.shared);
+  const postTo = shared && interaction.inCachedGuild() ? interaction.channel : null;
+  const r = scope === "guild" && interaction.inCachedGuild() ? await guildRecap(interaction.guild, interaction.member, state.period, { postTo }) : await userRecap(interaction.user.id, state.period);
   if (!r.ok) return { ok: false as const, code: r.code };
   const T = shared ? publicText(interaction.guildId) : privateText(interaction);
   const mosaic = r.recording && r.recap.opened ? await mosaicOf(r.recap) : null;
-  const panel = recapPanel(T, { scope, period: r.period, choices: choicesOf(r.timeZone), guildId: interaction.guildId, canSwitch: inGuild, canShare: scope === "guild", shared, recording: r.recording, ongoing: r.ongoing, timeZone: r.timeZone, recap: r.recap, mosaic });
+  const panel = recapPanel(T, { scope, period: r.period, choices: choicesOf(r.timeZone), guildId: interaction.guildId, owner: shared && scope === "me" && interaction.inCachedGuild() ? interaction.member.displayName : null, canSwitch: inGuild, canShare: inGuild, shared, recording: r.recording, ongoing: r.ongoing, timeZone: r.timeZone, recap: r.recap, mosaic });
   return { ok: true as const, panel };
 }
 

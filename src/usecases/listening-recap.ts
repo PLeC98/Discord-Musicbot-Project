@@ -1,7 +1,7 @@
 // 서버 리캡과 내 리캡을 조회한다. 기간의 경계는 서버 리캡은 서버의 시간대, 내 리캡은 본인의 시간대로 정한다.
-// 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(shared면 기록 당시 모두에게 공개된 채널의 재생만) 센다(usecases/listening-stats와 같은 기준)
+// 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(채널에 올리는 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만) 센다
 
-import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
+import { PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember } from "discord.js";
 import { guildState, setRecapExcluded } from "../store/listening-guilds.ts";
 import { excludedNames } from "../store/listening.ts";
 import { savedRecap } from "../store/listening-recaps.ts";
@@ -9,7 +9,7 @@ import { savedTotals } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { queryRecap } from "../store/listening-query.ts";
 import { recapOf, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, type Recap } from "../rules/listening-recap.ts";
-import { isServerManager } from "./permissions.ts";
+import { audienceVoiceChannels, isServerManager } from "./permissions.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -39,8 +39,8 @@ const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recap
 
 const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
-/** 서버 리캡. shared: 채널에 올리는 리캡(보는 사람의 권한이 아니라 기록 당시 공개 채널로 거른다) */
-async function guildRecap(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, period: RecapPeriod | null, { shared = false, now = Date.now() }: { shared?: boolean; now?: number } = {}): Promise<RecapResult> {
+/** 서버 리캡. postTo: 이 채널에 올리는 리캡(보는 사람의 권한이 아니라 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널로 거른다) */
+async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | null, { postTo = null, now = Date.now() }: { postTo?: GuildBasedChannel | null; now?: number } = {}): Promise<RecapResult> {
   const timeZone = guildTimeZone(guild.id);
   const r = rangeOf(period, timeZone, now);
   const state = guildState(guild.id);
@@ -50,9 +50,9 @@ async function guildRecap(guild: Pick<Guild, "id" | "channels">, viewer: Viewer,
   const saved = r.period.kind === "year" ? savedRecap("guild", guild.id, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved };
   const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
-  const visible = existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel));
   try {
-    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible.map((c) => c.id), existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: state.recapExcluded, shared, lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" ? savedTotals("guild", guild.id, r.period.y - 1) : null });
+    const visible = postTo ? await audienceVoiceChannels(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
+    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible, existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: state.recapExcluded, channels: postTo ? "audience" : "viewer", lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" ? savedTotals("guild", guild.id, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);
@@ -70,7 +70,7 @@ async function userRecap(userId: string, period: RecapPeriod | null, guildId: st
   const saved = r.period.kind === "year" && guildId === null ? savedRecap("user", userId, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved, guilds: [] };
   try {
-    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: userSettings.recapExcludedOf(userId), shared: false, lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: userSettings.recapExcludedOf(userId), channels: "viewer", lastYear: r.lastYear, lastYearSaved: r.period.kind === "year" && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap, guilds: reply.guilds };
   } catch (error) {
     return refusal(error);

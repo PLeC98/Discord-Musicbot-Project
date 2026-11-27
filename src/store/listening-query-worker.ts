@@ -149,8 +149,8 @@ function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: s
 }
 
 // 서버 통계. 재생한 채널을 모두 볼 수 있는 재생만 센다(지금 있는 채널은 보는 사람의 권한, 없어진 채널은 기록 당시 모두에게 공개였는지)
-// to: 기간의 끝(리캡), shared: 기록 당시 공개 채널의 재생만(지금의 채널 권한은 보지 않는다)
-type Range = { from: number | null; to?: number | null; shared?: boolean };
+// to: 기간의 끝(리캡), channels: 서버 리캡이 세는 채널(listening-query의 RecapChannels, 없으면 viewer)
+type Range = { from: number | null; to?: number | null; channels?: "viewer" | "audience" | "public" };
 
 function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "guild" }> & Range) {
   const params = { owner: q.guildId, from: q.from, to: q.to ?? null, deleted: q.deletedAt ?? 0 };
@@ -163,7 +163,8 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
   for (const h of hourRows) {
     const channel = String(h.channel_id);
     placed.add(String(h.play_id));
-    const sees = !q.shared && existing.has(channel) ? visible.has(channel) : Number(h.channel_public) === 1;
+    const recordedPublic = Number(h.channel_public) === 1;
+    const sees = q.channels === "public" ? recordedPublic : q.channels === "audience" ? visible.has(channel) : existing.has(channel) ? visible.has(channel) : recordedPublic;
     if (!sees) hidden.add(String(h.play_id));
   }
   const kept = plays.filter((r) => placed.has(String(r.id)) && !hidden.has(String(r.id))).map((r) => playOf(r, false));

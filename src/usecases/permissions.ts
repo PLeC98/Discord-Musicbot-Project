@@ -1,7 +1,7 @@
-import { ChannelType, PermissionFlagsBits } from "discord.js";
+import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 import * as guildSettings from "../store/guild-settings.ts";
 import type { Code } from "../rules/problems.ts";
-import type { Guild, GuildMember, VoiceBasedChannel } from "discord.js";
+import type { Collection, Guild, GuildBasedChannel, GuildMember, VoiceBasedChannel } from "discord.js";
 import type { QueuedTrack } from "../player/track.ts";
 import { ownTrackDenied } from "../rules/controls.ts";
 import { operators } from "./app-owners.ts";
@@ -154,5 +154,33 @@ function canKickBot(member: GuildMember) {
   return member.roles.highest.comparePositionTo(me.roles.highest) > 0;
 }
 
-export { isServerManager, isBotOwner, isDj, isDjRoleCandidate, canKickBot, checkVoice, checkControl, checkAdd, checkAddFirst, checkSummon, voiceEntryRefusal, lacksVoicePermission, checkSkip, checkRemoveTracks };
+/**
+ * 그 채널(올리는 곳)을 볼 수 있는 사람이 모두 볼 수 있는 음성 채널. 채널에 올리는 서버 리캡이 이 채널들의 재생만 센다(지금 권한 기준).
+ * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 빈 목록(아무것도 세지 않는다)
+ */
+async function audienceVoiceChannels(guild: Guild, target: GuildBasedChannel): Promise<string[]> {
+  const where = target.isThread() ? target.parent : target;
+  if (!where) return [];
+  let members: Collection<string, GuildMember>;
+  try {
+    members = await guild.members.fetch();
+  } catch {
+    return [];
+  }
+  const View = PermissionFlagsBits.ViewChannel;
+  const voice = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
+  // 멤버별 권한 덮어쓰기가 걸린 사람과 서버 소유자는 역할 조합이 같아도 권한이 달라 따로 확인한다
+  const special = new Set([guild.ownerId]);
+  for (const channel of [where, ...voice]) for (const o of channel.permissionOverwrites.cache.values()) if (o.type === OverwriteType.Member) special.add(o.id);
+  const picked = new Map<string, GuildMember>();
+  for (const m of members.values()) {
+    if (m.user.bot || !where.permissionsFor(m).has(View)) continue;
+    const key = special.has(m.id) ? `member:${m.id}` : [...m.roles.cache.keys()].sort().join(",");
+    if (!picked.has(key)) picked.set(key, m);
+  }
+  const audience = [...picked.values()];
+  return voice.filter((v) => audience.every((m) => v.permissionsFor(m).has(View))).map((v) => v.id);
+}
+
+export { audienceVoiceChannels, isServerManager, isBotOwner, isDj, isDjRoleCandidate, canKickBot, checkVoice, checkControl, checkAdd, checkAddFirst, checkSummon, voiceEntryRefusal, lacksVoicePermission, checkSkip, checkRemoveTracks };
 export type { PermissionDenied, VoiceEntryDenied };

@@ -76,11 +76,11 @@ async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: 
   const range = { timeZone, from, to, period, lastYear: recapRange({ kind: "year", y: y - 1 }, clock), lastYearSaved: savedTotals(scope, owner, y - 1) };
   if (scope === "guild") {
     const state = listeningGuilds.guildState(owner);
-    return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], excluded: state.recapExcluded, shared: true, ...range })).recap;
+    return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], excluded: state.recapExcluded, channels: "public", ...range })).recap;
   }
   const setting = userSettings.listeningOf(owner);
   if (!setting) return null;
-  return (await queryRecap({ kind: "user", userId: owner, deletedAt: setting.deletedAt, guildId: null, excluded: userSettings.recapExcludedOf(owner), shared: false, ...range })).recap;
+  return (await queryRecap({ kind: "user", userId: owner, deletedAt: setting.deletedAt, guildId: null, excluded: userSettings.recapExcludedOf(owner), channels: "viewer", ...range })).recap;
 }
 
 // 서버(사람) 하나의 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
