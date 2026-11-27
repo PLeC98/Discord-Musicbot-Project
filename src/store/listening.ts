@@ -148,7 +148,7 @@ const LINK_TITLE = "INSERT OR IGNORE INTO segment_items (target, item_key) VALUE
 type ItemsListener = (keys: string[]) => void;
 const itemsListeners = new Set<ItemsListener>();
 
-/** 재생 항목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 부를 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 재생 항목이나 곡 구간의 제목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 부를 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onItemsChanged(fn: ItemsListener): () => void {
   itemsListeners.add(fn);
   return () => itemsListeners.delete(fn);
@@ -200,7 +200,7 @@ function write({ plays: all = [], hours: allHours = [], items = [], personal = [
       link.run(t.target, t.itemKey);
     }
   })();
-  announceItems([...new Set(items.map((i) => i.key))]);
+  announceItems([...new Set([...items.map((i) => i.key), ...titles.map((t) => t.target)])]);
 }
 
 // 음원 메타데이터를 받았을 때의 항목 행. 없으면 만들되(재생한 적이 없으니 처음, 마지막 재생 시각은 받은 때) 있으면 표시 값의 빈 열만 채운다

@@ -5,20 +5,20 @@ import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
 import { genreGroupOf } from "./genre-groups.ts";
 import type { TrackGenre } from "./lookup-data.ts";
-import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 6;
+const RULE_VERSION = 7;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
- * broadcast: 라이브와 라디오(곡으로 세지 않는다), not-music: 음악이 아니거나 곡으로 셀 수 없는 영상, unknown: 모름(모음 포함)
+ * broadcast: 라이브와 라디오(곡으로 세지 않는다), mix: 챕터마다 곡이 든 긴 영상(챕터의 곡을 센다), not-music: 음악이 아니거나 곡으로 셀 수 없는 영상, unknown: 모름(모음 포함)
  */
-type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | "not-music" | "unknown";
+type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | "mix" | "not-music" | "unknown";
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
 type Evidence = "confirmed" | "candidate" | "none";
 /** 가수를 확인한 근거 */
-type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "acoustid" | "edit";
+type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "acoustid" | "radio-title" | "edit";
 
 /**
  * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
@@ -60,13 +60,14 @@ const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () 
  * 판정의 재료. raw: 음원 메타데이터, rawSource: 그것을 받은 곳, requests: 이 항목을 재생한 요청의 메타데이터(최근 것부터),
  * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 올린 사람(음원 메타데이터가 없는 항목도 있다), heard: 그 항목의 소리로 찾은 녹음(AcoustID)
  */
-type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null; heard?: Heard | null };
+/** segment: 곡 구간의 제목(라디오가 보낸 제목, 믹스의 챕터 제목)이다. 챕터는 raw에 그 영상의 음악 카드가 들어온다 */
+type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null; heard?: Heard | null; segment?: "radio" | "chapter" };
 
 /** 소리로 찾은 녹음의 가수와 곡 제목. featured: 객원(녹음 조회의 이음말로 나눈 것), lengthMs: 녹음 길이(모르면 null) */
 type Heard = { artists: string[]; featured?: string[]; title: string; lengthMs: number | null };
 
 /** 사람이 고친 필드(없는 필드는 판정 결과 그대로). 판정 결과를 덮어쓴다 */
-type TrackEditFields = { kind?: Exclude<TrackKind, "broadcast">; artists?: string[]; title?: string | null; work?: string | null };
+type TrackEditFields = { kind?: Exclude<TrackKind, "broadcast" | "mix">; artists?: string[]; title?: string | null; work?: string | null };
 /**
  * 대상 하나에 걸린 사람의 수정. set: 고친 필드, confirm: 후보를 맞다고 확인할 때 본 가수와 곡 제목(판정 결과가 그대로일 때만 확인된 것으로 바꾼다).
  * 둘 다 있으면 고친 필드가 앞선다
@@ -342,6 +343,33 @@ function reorient(t: TitleRead, known: string[], card: Card | null): TitleRead {
   return { ...t, artists: [t.title], artistAliases: t.titleAliases, title: t.artists.join(", "), titleAliases: t.artistAliases };
 }
 
+/** 믹스로 보는 챕터 수의 하한. 챕터 제목의 과반이 가수와 곡으로 나뉘어야 한다 */
+const MIX_CHAPTERS = 5;
+
+/** 음원 메타데이터의 챕터 제목(빈 제목은 뺀다) */
+const chapterTitles = (raw: Record<string, unknown>): string[] =>
+  Array.isArray(raw.chapters)
+    ? raw.chapters.flatMap((c: unknown) => {
+        const title = (c as { title?: unknown } | null)?.title;
+        return typeof title === "string" && title.trim() ? [title.trim()] : [];
+      })
+    : [];
+
+function isMix(r: Read): boolean {
+  const titles = chapterTitles(r.raw);
+  if (titles.length < MIX_CHAPTERS) return false;
+  const songs = titles.filter((title) => {
+    const t = readTitle(title, null);
+    return t.artists.length > 0 && Boolean(t.title);
+  }).length;
+  return songs * 2 > titles.length;
+}
+
+// 20분 넘는 영상의 챕터 제목 과반이 가수와 곡이면 믹스다. 모음 표시보다 먼저 본다(챕터가 있는 모음이 곧 믹스다)
+function mix(c: Ctx): TrackInfo | null {
+  return c.r.lengthMs !== null && c.r.lengthMs >= 20 * 60_000 && isMix(c.r) ? { ...c.base, kind: "mix" } : null;
+}
+
 // 모음(순위, 작업용, 긴 영상, 곡 카드가 여럿)과 곡이 아닌 영상(반주, 타입 비트, 강의, 게임 플레이), 음악과 먼 카테고리
 function notASong(c: Ctx): TrackInfo | null {
   const { r, marks } = c;
@@ -459,7 +487,7 @@ function unconfirmed(c: Ctx): TrackInfo {
   return candidate(c.base, { kind: "song", artists: c.T.length ? c.T : fallback, title: c.songTitle });
 }
 
-const STAGES = [notASong, cover, derivative, composerCard, songCard, ownEvidence, channelEvidence];
+const STAGES = [mix, notASong, cover, derivative, composerCard, songCard, ownEvidence, channelEvidence];
 
 /** 제목과 카드로 판정한다(출처가 이름을 주지 않은 항목) */
 function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
@@ -671,9 +699,32 @@ function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): Track
   return withEdit(input, judgeOf(input, ctx));
 }
 
+// 라디오가 보낸 제목은 첫 " - "로 가수와 곡을 나눈다(제목 판정의 따옴표, 괄호 규칙은 영상 제목에 맞춘 것이라 쓰지 않는다).
+// 방송이 준 이름이라 나뉘면 확인된 것으로 본다. 나뉘지 않으면 곡으로 세지 않는다
+function radioTitle(input: TrackInput, base: TrackInfo): TrackInfo {
+  const text = trim(str(input.title) ?? "");
+  const at = text.indexOf(" - ");
+  const artists = at > 0 ? splitArtists(text.slice(0, at)) : [];
+  const { main, feat } = splitFeat(at > 0 ? text.slice(at + 3) : "");
+  if (!artists.length || !main) return { ...base, title: text || null };
+  return confirmed(base, { kind: "song", artists, title: main, source: "radio-title", extra: { featured: feat } });
+}
+
+// 믹스 영상의 곡 카드 중 이 챕터의 곡 하나. 챕터에서 읽은 곡 제목과 같거나 챕터 제목에 곡 제목(두 글자 이상)이 든 것. 영상의 카드를 모두 주면 카드가 여럿인 모음으로 읽힌다
+function chapterCards(raw: Record<string, unknown> | null, title: string): Card[] {
+  const song = norm(stripVersion(readTitle(title, null).title ?? ""));
+  const card = cardsOf(raw ?? {}).find((c) => {
+    const name = norm(stripVersion(c.title));
+    return isSongCard(c) && name.length > 0 && (name === song || (name.length >= 2 && norm(title).includes(name)));
+  });
+  return card ? [card] : [];
+}
+
 function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   const base = blankOf(input.key);
   if (input.kind === "live" || input.kind === "radio") return { ...base, kind: "broadcast" };
+  if (input.segment === "radio") return radioTitle(input, base);
+  if (input.segment === "chapter") input = { ...input, raw: { cards: chapterCards(input.raw, str(input.title) ?? "") } };
   const named = namedOf(input);
   if (named) {
     const { source, ...rest } = named;
@@ -685,5 +736,5 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   return r ? judgeByTitle(r, base, ctx) : base;
 }
 
-export { judgeTrack, nameKey, songNode, RULE_VERSION, EMPTY_CONTEXT };
+export { judgeTrack, nameKey, songNode, chapterTitles, RULE_VERSION, EMPTY_CONTEXT };
 export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields, Heard };

@@ -82,3 +82,28 @@ test("쓰이지 않게 된 재생 항목을 지우는 정리가 그 곡 정보�
   assert.equal(trackInfoOf("yt:new"), null);
   assert.equal(trackInfoOf("yt:old"), null);
 });
+
+test("곡 구간: 라디오 제목은 쓰면 바로 판정하고, 믹스로 판정한 영상의 챕터 제목도 판정 대상이 된다(챕터는 그 영상의 곡 카드로 확인)", async () => {
+  const stop = watchTrackInfo();
+  try {
+    listening.write({ titles: [{ target: "seg:queens of the stone age - no one knows", text: "Queens of the Stone Age - No One Knows", source: "radio", itemKey: "dl:radio", seenAt: HOUR }] });
+    await settled();
+    const radio = trackInfoOf("seg:queens of the stone age - no one knows");
+    assert.deepEqual([radio?.kind, radio?.evidence, radio?.evidenceSource, radio?.artists, radio?.title], ["song", "confirmed", "radio-title", ["Queens of the Stone Age"], "No One Knows"]);
+
+    const chapters = ["Aimer - 残響散歌", "YOASOBI - アイドル", "Ado - 唱", "LiSA - 紅蓮華", "Eve - 廻廻奇譚", "인트로"].map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title }));
+    const mix = { ...itemOf("yt:mix"), title: "애니 노래 모음", lengthMs: 30 * 60_000 };
+    listening.write({ items: [mix], plays: [playOf("p-mix", "yt:mix", "g2")] });
+    listening.putAudioMeta(mix, { v: 1, title: "애니 노래 모음", chapters, cards: [{ title: "アイドル", subtitle: "YOASOBI", secondary: "アイドル", kind: "song" }] }, "yt-dlp", 2 * HOUR);
+    await settled();
+    assert.equal(trackInfoOf("yt:mix")?.kind, "mix");
+    const idol = trackInfoOf("seg:yoasobi - アイドル");
+    assert.deepEqual([idol?.evidence, idol?.evidenceSource, idol?.artists], ["confirmed", "card", ["YOASOBI"]], "그 챕터의 곡 카드로 확인");
+    assert.equal(trackInfoOf("seg:ado - 唱")?.evidence, "candidate", "카드가 없는 챕터는 후보");
+    assert.deepEqual(listeningDb.get().prepare("SELECT DISTINCT source FROM segment_titles WHERE target IN (SELECT target FROM segment_items WHERE item_key = 'yt:mix')").pluck().all(), ["chapter"]);
+    listeningDb.get().prepare("UPDATE track_info SET rule_version = 0 WHERE target = 'seg:ado - 唱'").run();
+    assert.ok(staleKeys("", 1000).keys.includes("seg:ado - 唱"), "훑기가 곡 구간의 제목도 본다");
+  } finally {
+    stop();
+  }
+});

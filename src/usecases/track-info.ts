@@ -8,7 +8,8 @@ import * as listening from "../store/listening.ts";
 import { inputsOf, knownRows, linksPage, putTrackInfo, staleKeys } from "../store/track-info.ts";
 import type { NameLink } from "../rules/name-groups.ts";
 import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
-import { EMPTY_CONTEXT, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
+import { EMPTY_CONTEXT, chapterTitles, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
+import { segmentKeyOf } from "../rules/listening-keys.ts";
 import { heardOf, planLookups } from "../rules/track-lookup-plan.ts";
 import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
@@ -154,6 +155,7 @@ function judgeSome(keys: string[]) {
   }
   for (const input of inputs.slice(rows.length)) pending.add(input.key);
   putTrackInfo(rows, now);
+  putChapters(inputs, rows, now);
   let changed = false;
   for (const row of rows) {
     fresh.delete(row.target);
@@ -166,6 +168,13 @@ function judgeSome(keys: string[]) {
   if (!changed) return;
   dirty = true;
   if (building) building.changed = true;
+}
+
+// 믹스로 판정한 영상의 챕터 제목을 곡 구간의 제목으로 쓴다(쓰면 판정 대기열에 들어간다)
+function putChapters(inputs: TrackInput[], rows: TrackInfo[], at: number) {
+  const mixes = new Set(rows.filter((r) => r.kind === "mix").map((r) => r.target));
+  const titles = inputs.flatMap((input) => (mixes.has(input.key) ? chapterTitles(input.raw ?? {}).map((text) => ({ target: segmentKeyOf(text), text, source: "chapter" as const, itemKey: input.key, seenAt: at })) : []));
+  if (titles.length) listening.write({ titles });
 }
 
 function step() {

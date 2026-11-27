@@ -45,7 +45,7 @@ const columnTips: Record<string, string> = {
 };
 
 const values = {
-  kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", broadcast: "방송", "not-music": "음악 아님", unknown: "모름", artist: "가수" } as Record<string, string>,
+  kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", broadcast: "방송", mix: "믹스", "not-music": "음악 아님", unknown: "모름", artist: "가수" } as Record<string, string>,
   evidence: { confirmed: "확인됨", candidate: "후보", none: "없음" } as Record<string, string>,
   sources: {
     edit: "수정",
@@ -63,6 +63,7 @@ const values = {
     "known-song": "확인된 곡과 같음",
     "known-artist": "확인된 가수와 같음",
     acoustid: "AcoustID",
+    "radio-title": "라디오 제목",
     "file-tags": "파일 태그",
     "youtube-music": "자동 생성 음원",
     "soundcloud-label": "사운드클라우드",

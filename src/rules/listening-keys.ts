@@ -32,9 +32,12 @@ function requestKeyOf(requestKey: string | null | undefined): string | null {
   return inputKind(requestKey) === "direct" ? `dl:${md5(unsigned(requestKey))}` : requestKey;
 }
 
+/** 곡 구간의 제목으로 찾는 곡 정보 대상 키의 접두사 */
+const SEGMENT_PREFIX = "seg:";
+
 /** 곡 구간의 제목(라디오가 보낸 제목, 챕터 제목)으로 곡 정보를 찾는 키. 같은 제목은 어느 방송, 어느 영상에서 나와도 같은 키다 */
 function segmentKeyOf(text: string): string {
-  return `seg:${text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()}`;
+  return `${SEGMENT_PREFIX}${text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()}`;
 }
 
-export { itemKeyOf, requestKeyOf, segmentKeyOf };
+export { itemKeyOf, requestKeyOf, segmentKeyOf, SEGMENT_PREFIX };

@@ -6,6 +6,7 @@ import type { PlayKind, RequestMeta } from "../rules/listening.ts";
 import type { NameLink } from "../rules/name-groups.ts";
 import { AUTO_LINKS_RANGE_SQL, EFFECTIVE_LINKS_SQL, MANUAL_LINKS_SQL } from "./name-links-sql.ts";
 import { editsFor } from "./track-edits.ts";
+import { SEGMENT_PREFIX } from "../rules/listening-keys.ts";
 
 /** 요청 메타데이터를 모을 때 항목마다 읽는 재생 수(최근 것부터). 같은 곡을 수없이 틀어도 판정 한 번이 짧게 끝나게 한다 */
 const REQUESTS_PER_ITEM = 50;
@@ -32,8 +33,17 @@ function inputsOf(keys: string[]): TrackInput[] {
        UNION ALL SELECT extra, started_at FROM personal_plays WHERE item_key = @key AND extra LIKE '%"request"%'
      ) ORDER BY started_at DESC LIMIT @limit`,
   );
+  const title = db.prepare("SELECT text, source FROM segment_titles WHERE target = ?");
+  // 챕터는 그 믹스 영상의 음악 카드를 함께 준다
+  const parent = db.prepare("SELECT i.raw FROM segment_items s JOIN items i ON i.key = s.item_key WHERE s.target = ? AND i.raw IS NOT NULL LIMIT 1").pluck();
   const edits = editsFor(keys);
-  return keys.flatMap((key) => {
+  return keys.flatMap((key): TrackInput[] => {
+    if (key.startsWith(SEGMENT_PREFIX)) {
+      const seg = title.get(key) as { text: string; source: "radio" | "chapter" } | undefined;
+      if (!seg) return [];
+      const cards = seg.source === "chapter" ? parse(parent.get(key))?.cards : undefined;
+      return [{ key, kind: "track", raw: cards ? { cards } : null, rawSource: null, requests: [], lengthMs: null, title: seg.text, uploader: null, edit: edits.get(key) ?? null, segment: seg.source }];
+    }
     const row = item.get(key) as { key: string; kind: string; raw: string | null; raw_source: string | null; length_ms: number | null; title: string | null; uploader: string | null } | undefined;
     if (!row) return [];
     const metas = (requests.all({ key, limit: REQUESTS_PER_ITEM }) as Array<{ extra: string }>).flatMap((r) => {
@@ -117,12 +127,13 @@ function linksPage(after: number, limit: number): { links: NameLink[]; next: num
   return { links: [...links, ...(db.prepare(MANUAL_LINKS_SQL).all() as NameLink[])], next: null };
 }
 
-/** 판정이 필요한 재생 항목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 재생된 것). 키 순서로 after 다음부터 limit개를 본다. next: 다음에 볼 위치(다 봤으면 null) */
+/** 판정이 필요한 재생 항목과 곡 구간의 제목(곡 정보가 없거나, 규칙 버전이 낮거나, 판정한 뒤에 다시 나온 것). 키 순서로 after 다음부터 limit개를 본다. next: 다음에 볼 위치(다 봤으면 null) */
 function staleKeys(after: string, limit: number): { keys: string[]; next: string | null } {
   const rows = conn()
     .prepare(
       `SELECT i.key AS key, (t.target IS NULL OR t.rule_version < @version OR t.judged_at < i.last_seen) AS stale
-       FROM (SELECT key, last_seen FROM items WHERE key > @after ORDER BY key LIMIT @limit) i LEFT JOIN track_info t ON t.target = i.key`,
+       FROM (SELECT key, last_seen FROM (SELECT key, last_seen FROM items UNION ALL SELECT target, last_seen FROM segment_titles) WHERE key > @after ORDER BY key LIMIT @limit) i
+       LEFT JOIN track_info t ON t.target = i.key`,
     )
     .all({ after, limit, version: RULE_VERSION }) as Array<{ key: string; stale: number }>;
   return { keys: rows.filter((r) => r.stale).map((r) => r.key), next: rows.length < limit ? null : (rows.at(-1)?.key ?? null) };

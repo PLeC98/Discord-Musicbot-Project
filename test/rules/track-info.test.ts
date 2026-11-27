@@ -123,3 +123,35 @@ test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드
   const mix = judgeTrack(heardInput("米津玄師 BEST 모음", "아무 채널", HEARD));
   assert.deepEqual([mix.kind, mix.evidenceSource], ["unknown", null]);
 });
+
+test("라디오 제목: 앞의 ' - '로 나눠 확인된 곡으로 읽는다(따옴표, 버전, 객원, 여러 가수). 나뉘지 않으면 곡이 아니다", () => {
+  const radio = (title: string) => judgeTrack(input({ key: `seg:${title}`, title, segment: "radio" }));
+  const vivaldi = radio(`Antonio Vivaldi - L'estate da "Le quattro stagioni"`);
+  assert.deepEqual([vivaldi.kind, vivaldi.evidence, vivaldi.evidenceSource, vivaldi.artists, vivaldi.title], ["song", "confirmed", "radio-title", ["Antonio Vivaldi"], `L'estate da "Le quattro stagioni"`]);
+  const feat = radio("Kid Abstrakt, The Deli - O Sonhador (feat. Someone) (Remastered)");
+  assert.deepEqual([feat.artists, feat.featured, feat.title], [["Kid Abstrakt", "The Deli"], ["Someone"], "O Sonhador (Remastered)"]);
+  for (const title of ["Dance Wave!", " - 곡만", "가수만 - ", ""]) {
+    const none = radio(title);
+    assert.deepEqual([none.kind, none.evidence], ["unknown", "none"], JSON.stringify(title));
+  }
+});
+
+test("믹스: 20분 넘고 챕터 다섯 이상에 챕터 제목의 과반이 가수와 곡이면 mix. 과반이 아니면 영상 하나로 판정한다", () => {
+  const video = (titles: string[], minutes = 30) => judgeTrack(input({ raw: { v: 1, title: "작업용 BGM 모음", channel: "채널", chapters: titles.map((title, i) => ({ start: i, end: i + 1, title })) }, lengthMs: minutes * 60_000 }));
+  const songs = ["Aimer - 残響散歌", "YOASOBI - アイドル", "Ado - 唱", "LiSA - 紅蓮華", "Eve - 廻廻奇譚"];
+  assert.equal(video([...songs, "Outro"]).kind, "mix");
+  assert.notEqual(video(["Intro", "Part 1", "Part 2", "Part 3", "Ado - 唱", "Eve - 廻廻奇譚"]).kind, "mix");
+  assert.notEqual(video(songs, 10).kind, "mix", "20분이 안 되면 믹스가 아니다");
+});
+
+test("챕터 제목: 믹스 영상의 곡 카드 중 그 챕터에 든 것 하나만 근거로 쓴다(카드가 여럿이어도 모음으로 읽지 않는다)", () => {
+  const cards = [
+    { title: "アイドル", subtitle: "YOASOBI", secondary: "アイドル", kind: "song" },
+    { title: "唱", subtitle: "Ado", secondary: "唱", kind: "song" },
+    { title: "紅蓮華", subtitle: "LiSA", secondary: "紅蓮華", kind: "song" },
+  ];
+  const chapter = (title: string) => judgeTrack(input({ key: `seg:${title}`, title, raw: { cards }, segment: "chapter" }));
+  const ado = chapter("Ado - 唱");
+  assert.deepEqual([ado.evidence, ado.evidenceSource, ado.artists], ["confirmed", "card", ["Ado"]]);
+  assert.equal(chapter("Eve - 廻廻奇譚").evidence, "candidate");
+});

@@ -2,6 +2,7 @@
 
 import { listeningDb } from "./listening-db.ts";
 import { ACOUSTID, ACOUSTID_KINDS } from "../rules/track-lookup.ts";
+import { SEGMENT_PREFIX } from "../rules/listening-keys.ts";
 
 /** 저장한 조회 결과 하나. value는 rules/lookup-data의 모양(found일 때만) */
 type LookupRow = { key: string; status: "found" | "none"; value: unknown; askedAt: number; misses: number; retryAt: number | null };
@@ -80,7 +81,8 @@ function purgeLookupsStep(after: string, limit: number): { removed: number; next
 function missingAcoustid(after: string, limit: number): { targets: string[]; next: string | null } {
   const rows = conn().prepare("SELECT target, kind FROM track_info WHERE target > ? ORDER BY target LIMIT ?").all(after, limit) as Array<{ target: string; kind: string }>;
   const has = conn().prepare("SELECT 1 FROM track_lookups WHERE target = ? AND key = ?");
-  const targets = rows.filter((r) => ACOUSTID_KINDS.includes(r.kind) && !has.get(r.target, ACOUSTID + r.target)).map((r) => r.target);
+  // 곡 구간의 제목은 소리 파일이 없어 AcoustID로 조회하지 않는다
+  const targets = rows.filter((r) => ACOUSTID_KINDS.includes(r.kind) && !r.target.startsWith(SEGMENT_PREFIX) && !has.get(r.target, ACOUSTID + r.target)).map((r) => r.target);
   return { targets, next: rows.length < limit ? null : (rows.at(-1)?.target ?? null) };
 }
 

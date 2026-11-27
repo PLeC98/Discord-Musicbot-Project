@@ -321,7 +321,8 @@ const subjectOf = (input: TrackInput, info: TrackInfo): Subject => ({ ours: form
 
 /** 확인되지 않은 곡도 AcoustID 응답은 받아 둔다(판정 재료) */
 function musicbrainzFor(c: Reading, input: TrackInput, info: TrackInfo, acoustid: boolean) {
-  const heard = acoustid && ACOUSTID_KINDS.includes(info.kind);
+  // 곡 구간에는 지문을 만들 소리 파일이 없다
+  const heard = acoustid && !input.segment && ACOUSTID_KINDS.includes(info.kind);
   if (eligibilityOf(info).confirmed) return musicbrainzOf(c, input, subjectOf(input, info), heard);
   if (heard) c.found(keyOf({ service: "acoustid", op: "fingerprint", target: input.key }));
   return NO_MUSICBRAINZ;
