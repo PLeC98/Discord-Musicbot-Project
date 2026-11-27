@@ -25,6 +25,7 @@ const link = {
   refetchedTotalChanged: ({ totalBytes, size }: { totalBytes: number; size: number }) => `다시 받은 본문의 전체 크기가 다름: 처음 ${totalBytes}B, 지금 ${size}B`,
   ignoredRangeDiscardOverCap: ({ discardBytes, maxBytes }: { discardBytes: number; maxBytes: number }) => `서버가 구간을 무시해서, 버릴 앞부분(${discardBytes}B)이 상한(${maxBytes}B)을 넘음`,
   resumedRangeMismatch: ({ offsetBytes, contentRange }: { offsetBytes: number; contentRange: string | null }) => `이어 받은 구간이 어긋남: ${offsetBytes}B부터 요청, ${contentRange ?? "Content-Range 없음"}`,
+  icyBlockLost: ({ url }: { url: string }) => `라디오 곡 제목 블록의 간격이 어긋나 이 연결에서는 제목을 읽지 않음: ${url}`,
   shoutcastV1: ({ url }: { url: string }) => `옛 SHOUTcast(ICY 첫 줄) 방송: ${url}`,
   directUnplayable: () => `재생할 수 없는 링크`,
   notAudioLink: ({ kind }: { kind: string }) => `음원이 아닌 링크(${kind})`,

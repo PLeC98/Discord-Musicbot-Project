@@ -17,6 +17,7 @@ import { streamFragments, type FragmentSource } from "./fragment-stream.ts";
 import { createChunkedStream, readerOf, type RangeFetch } from "./chunked-stream.ts";
 import { createResumingBody, type Resumed } from "./resuming-body.ts";
 import { segmentStart } from "../rules/hls-segment-start.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
@@ -37,9 +38,10 @@ type DirectInput = Readable & {
  * startMs: 곡 안의 시작 위치(HLS VOD만 세그먼트 단위로 맞춘다. 나머지는 ffmpeg의 -ss)
  * liveOnly: 라이브로 추가된 곡이다. HLS의 목록이 끝났으면 틀지 않고 live-ended(다시보기를 처음부터 틀지 않는다)
  * onResumed: HLS 세그먼트가 끊겼다 이어 받기 시작했을 때(파일은 여는 쪽의 청크 스트림이 알린다)
+ * onTitle: 인터넷 라디오가 보낸 곡 제목(sources/radio-titles)
  */
-type InputOptions = { startMs?: number; liveOnly?: boolean; bodyIdleMs?: number; onResumed?: (info: Resumed) => void };
-type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number }) => Promise<directSource.DirectOpen>;
+type InputOptions = { startMs?: number; liveOnly?: boolean; bodyIdleMs?: number; onResumed?: (info: Resumed) => void; onTitle?: (title: StreamTitle) => void };
+type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number; onTitle?: (title: StreamTitle) => void }) => Promise<directSource.DirectOpen>;
 type GuardedGet = (url: string, deps: undefined, opts: { accept: SafeUrl.Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal }) => Promise<Readable & { headers?: Record<string, unknown>; status?: number }>;
 
 /** 처음 응답의 검증값. 강한 ETag(W/ 가 아닌 것), 없으면 Last-Modified */
@@ -79,8 +81,8 @@ function guardedRanges(get: GuardedGet = SafeUrl.getStream): RangeFetch {
   };
 }
 
-async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bodyIdleMs, onResumed }: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
-  const opened = await open(url, undefined, { bodyIdleMs });
+async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bodyIdleMs, onResumed, onTitle }: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
+  const opened = await open(url, undefined, { bodyIdleMs, onTitle });
   if (opened.kind === "file") {
     const { body, radio, length } = opened;
     const bounded = !radio && length !== null;

@@ -7,6 +7,7 @@ import * as SafeUrl from "../infra/safe-url.ts";
 import { messageOf, codedError } from "../rules/error-kind.ts";
 import * as embeddedArt from "./embedded-art.ts";
 import { openFollowing, refusedByResponse, OPEN_ACCEPT, type AudioStream, type StreamNet, type Opened } from "./direct-open.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import { openHls, type Hls } from "./hls.ts";
 import { audioKeyOf } from "../rules/audio-key-of.ts";
 import type { Tags as FileTags } from "./file-tags.ts";
@@ -110,7 +111,7 @@ type DirectOpen = { kind: "file"; body: AudioStream; radio: boolean; length: num
  * 재생, 다운로드용으로 파일의 처음부터 연다(위치 이동은 ffmpeg의 -ss에 기댄다).
  * 음원이 아니면(웹 페이지, DRM 등) unsupported-link, 열지 못하면 direct-unavailable. net은 테스트가 가짜를 넘기는 곳
  */
-async function open(url: string, net: StreamNet = { getStream: SafeUrl.getStream }, opts: { bodyIdleMs?: number } = {}): Promise<DirectOpen> {
+async function open(url: string, net: StreamNet = { getStream: SafeUrl.getStream }, opts: { bodyIdleMs?: number; onTitle?: (title: StreamTitle) => void } = {}): Promise<DirectOpen> {
   let opened: Opened;
   try {
     if (inputKind(url) !== "direct") throw logTextError(L.link.notDirectLink());

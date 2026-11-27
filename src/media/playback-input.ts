@@ -16,6 +16,7 @@ import { InputHealth, refusedStatus } from "./input-health.ts";
 import { attachOpusOutput, type OpenEncoder, type OpusOutput } from "./opus-output.ts";
 import type { GainTap, OpenTap, PathFacts } from "./gain-tap.ts";
 import type { Capabilities } from "./ffmpeg/path.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import type { ChunkedOptions } from "./chunked-stream.ts";
 import type { FragmentOptions } from "./fragment-stream.ts";
 import type { DirectInputOptions, Resumable } from "./direct-input.ts";
@@ -73,6 +74,8 @@ type InputOptions<R> = {
   onProgress(): void;
   /** 라이브로 추가된 곡이다(직접 링크 HLS의 목록이 끝났으면 live-ended) */
   liveOnly?: boolean;
+  /** 인터넷 라디오가 보낸 곡 제목. 리소스를 만들기 전에도 올 수 있다 */
+  onTitle?: (title: StreamTitle) => void;
   /** 주소를 새로 받는다. 호출부는 재사용한 주소(streamInfo.reused)일 때만 주고, 열리지 않으면 한 번 부른다 */
   refresh?: (() => Promise<StreamInfo>) | null;
   label: string;
@@ -352,7 +355,7 @@ async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, du
  * 이을 수 있는 파일은 청크 스트림으로: 연 응답을 끝까지 내보내고, 끊기면 캐시 전환을 먼저 묻고 받은 위치부터 Range로 잇는다
  */
 async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Promise<OpenedStream> {
-  const input = await o.io.directStream(url, { startMs: o.startMs, liveOnly: o.liveOnly, onResumed: (info) => hooks.resumed(info) });
+  const input = await o.io.directStream(url, { startMs: o.startMs, liveOnly: o.liveOnly, onResumed: (info) => hooks.resumed(info), onTitle: o.onTitle });
   if (!input.resumable) return input;
   const { totalBytes, validator, fetch } = input.resumable;
   const chunked = await o.io.openChunkedStream({

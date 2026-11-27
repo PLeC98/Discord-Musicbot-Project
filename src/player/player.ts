@@ -3,6 +3,7 @@ import { logSourceLabel } from "../rules/text/index.ts";
 import logger from "../infra/log/logger.ts";
 import { VOLUME_MAX } from "../rules/limits.ts";
 import { gainOf } from "../rules/volume-gain.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import { encodePool } from "../media/encode-pool.ts";
 const log = logger.child({ category: "player" });
@@ -677,6 +678,7 @@ class Player {
       },
       // 라이브로 추가된 곡은 라이브로만 튼다(직접 링크 HLS의 목록이 끝났으면 live-ended)
       liveOnly: transport.live,
+      onTitle: (title) => this._streamTitle(pb, title),
       // 재사용한 스트림 주소가 열리지 않으면 새 주소를 받아 연다
       refresh: streamInfo?.reused ? () => this.io.getStream(track, { canPlayHls: this.io.ffmpegCapabilities().ok, fresh: true }) : null,
       label: this._trackLabel(track),
@@ -684,6 +686,13 @@ class Player {
     // 새로 받은 주소로 열었으면 위치 이동 때 다시 쓸 주소도 그것이다
     if (input.streamInfo) source.streamInfo = input.streamInfo;
     return { source, input };
+  }
+
+  // 인터넷 라디오의 곡 제목. 지금 재생이 아닌 입력(곡이 바뀐 뒤 늦게 닫힌 것)의 제목은 버린다
+  _streamTitle(pb: CurrentPlayback, title: StreamTitle) {
+    if (this.playback !== pb) return;
+    pb.streamTitle = title;
+    log.debug(L.player.streamTitle({ track: this._trackLabel(pb.track), title: title.text }));
   }
 
   // play()가 예외를 던졌다. 끊긴 라이브를 다시 여는 중이었으면 끝 처리에 맡긴다

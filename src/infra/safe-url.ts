@@ -291,9 +291,11 @@ function watchBodyIdle(source: Readable & { setTimeout?(ms: number): unknown }, 
  * from, to: 이 바이트 구간을 받는다(Range, to는 끝 바이트를 포함하고 없으면 끝까지). 서버가 따르지 않을 수 있어 받는 쪽이 상태, 헤더로 확인한다(servedFrom).
  * ifRange: 처음 응답의 강한 ETag나 Last-Modified. 파일이 바뀌었으면 서버가 구간 대신 전체를 준다(200)
  * signal: 응답 헤더를 기다리는 동안 취소되면 그 사유로 예외를 던진다. 본문은 받는 쪽이 닫는다
+ * icy: 인터넷 라디오에 곡 제목 블록을 함께 보내 달라고 한다(Icy-MetaData: 1). 받으면 본문에 블록이 끼어 오므로 받는 쪽에서 떼어 내야 한다
  */
-async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = GET_TIMEOUT_MS, accept = DIRECT_LINK, from, to, ifRange, signal }: { bodyIdleMs?: number; accept?: Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal } = {}) {
-  const { response, agent, finalUrl } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, headers: rangeHeaders(from, to, ifRange), signal, allowUrl: accept.allowUrl });
+async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = GET_TIMEOUT_MS, accept = DIRECT_LINK, from, to, ifRange, signal, icy = false }: { bodyIdleMs?: number; accept?: Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal; icy?: boolean } = {}) {
+  const headers = { ...rangeHeaders(from, to, ifRange), ...(icy ? { "Icy-MetaData": "1" } : {}) };
+  const { response, agent, finalUrl } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, headers, signal, allowUrl: accept.allowUrl });
   const source = response.body;
   try {
     assertResponseAllowed(response.headers, accept);

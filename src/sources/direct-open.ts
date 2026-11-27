@@ -9,14 +9,17 @@
 import { PassThrough, type Readable } from "node:stream";
 import * as SafeUrl from "../infra/safe-url.ts";
 import { contentOf, listTarget, HEAD_BYTES, type LinkContent } from "../rules/link-content.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
+import { withStreamTitles } from "./radio-titles.ts";
 import { codedError, codeOf } from "../rules/error-kind.ts";
 import { L } from "../infra/log/text.ts";
 
 /** 받는 쪽이 음원의 버전을 헤더에서, 이어 받기가 됐는지를 상태에서 읽는다 */
 type AudioStream = Readable & { headers?: Record<string, unknown>; status?: number; url?: string };
-type OpenOptions = { bodyIdleMs?: number; accept?: SafeUrl.Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal };
+/** onTitle: 인터넷 라디오면 곡 제목 블록을 함께 받아 떼어 내고 제목을 알린다(재생용으로 여는 첫 요청만) */
+type OpenOptions = { bodyIdleMs?: number; accept?: SafeUrl.Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal; onTitle?: (title: StreamTitle) => void };
 // 바깥 경계(SafeUrl). 테스트가 가짜를 넘긴다
-type StreamNet = { getStream: (url: string, deps?: undefined, opts?: OpenOptions) => Promise<AudioStream> };
+type StreamNet = { getStream: (url: string, deps?: undefined, opts?: Omit<OpenOptions, "onTitle"> & { icy?: boolean }) => Promise<AudioStream> };
 
 type Opened = { kind: "file"; body: AudioStream; headers: Record<string, unknown>; status: number; length: number | null; radio: boolean } | { kind: "hls"; text: string; url: string } | { kind: "list"; target: string | null } | { kind: "page" | "other" };
 type OpenedFile = Extract<Opened, { kind: "file" }>;
@@ -101,19 +104,23 @@ function isIcyStatusLine(error: unknown): boolean {
 function fileOf(source: AudioStream, body: AudioStream = source): OpenedFile {
   const headers = (source.headers ?? {}) as Record<string, unknown>;
   const length = Number(headers["content-length"]) > 0 ? Number(headers["content-length"]) : null;
-  const radio = Object.keys(headers).some((name) => name.toLowerCase().startsWith("icy-"));
-  return { kind: "file", body, headers, status: source.status ?? 200, length, radio };
+  return { kind: "file", body, headers, status: source.status ?? 200, length, radio: isRadio(headers) };
 }
 
+const isRadio = (headers: Record<string, unknown> = {}) => Object.keys(headers).some((name) => name.toLowerCase().startsWith("icy-"));
+
 /** 직접 링크를 열어 판정한다. from, to, ifRange를 주면 그 구간으로 연다(이어받기, 판정 없이 file). 막힌 주소, 열리지 않음은 SafeUrl의 오류를 그대로 던진다 */
-async function openLink(url: string, { net = { getStream: SafeUrl.getStream }, ...opts }: OpenOptions & { net?: StreamNet } = {}): Promise<Opened> {
+async function openLink(url: string, { net = { getStream: SafeUrl.getStream }, onTitle, ...opts }: OpenOptions & { net?: StreamNet } = {}): Promise<Opened> {
   let source: AudioStream;
+  const icy = onTitle !== undefined && opts.from === undefined;
   try {
-    source = await net.getStream(url, undefined, { accept: OPEN_ACCEPT, ...opts });
+    source = await net.getStream(url, undefined, { accept: OPEN_ACCEPT, ...opts, ...(icy ? { icy } : {}) });
   } catch (error) {
     if (isIcyStatusLine(error)) throw codedError("shoutcast-v1", L.link.shoutcastV1({ url }), { cause: error });
     throw error;
   }
+  // 블록은 본문 첫 바이트부터 센다. 앞부분을 읽어 형식을 판정하기 전에 뗀다
+  if (onTitle && icy && isRadio(source.headers)) source = withStreamTitles(source, onTitle, url);
   const file = fileOf(source);
   if (opts.from !== undefined) return file;
   // 인터넷 라디오는 헤더로 안다(끝이 없어 앞부분을 기다릴 이유가 없다)

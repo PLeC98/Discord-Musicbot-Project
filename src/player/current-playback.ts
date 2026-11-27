@@ -12,6 +12,7 @@ import type { StreamInfo } from "../sources/stream-url.ts";
 import type { InputHealth } from "../media/input-health.ts";
 import type { OpusOutput } from "../media/opus-output.ts";
 import type { GainTap } from "../media/gain-tap.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 
 class CurrentPlayback {
   track: QueuedTrack;
@@ -30,6 +31,7 @@ class CurrentPlayback {
   audioKey: string | null;
   lengthMs: number | null;
   streamError: string | null;
+  streamTitle: StreamTitle | null;
 
   constructor(track: QueuedTrack, { startOffsetMs = 0 }: { startOffsetMs?: number } = {}) {
     this.track = track;
@@ -48,6 +50,7 @@ class CurrentPlayback {
     this.audioKey = null; // 이 재생이 트는 음원의 캐시 키. 곡의 음원 주소는 재생 중에도 바뀌므로 연 때의 것을 든다(재생 횟수, 길이가 본다)
     this.lengthMs = null; // 트는 음원의 길이(곡 끝 판정, 넘침 안전망, 곡 끝 구간이 본다). 표시 길이(track.duration)와 따로다. 모르면 null
     this.streamError = null; // 종료 원인이 재생 스트림 오류일 때의 오류 메시지. 복구 줄이 원인으로 싣는다
+    this.streamTitle = null; // 이 재생의 입력에서 마지막으로 받은 라디오 곡 제목. 리소스를 넘기기 전에도 온다
   }
 }
 

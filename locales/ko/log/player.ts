@@ -92,6 +92,7 @@ const player = {
   playStreamError: ({ track, error }: { track: string; error: string }) => `재생 스트림 오류: ${track} | ${error}`,
   resumeFailed: () => `재생 재개 실패:`,
   audioResourceFailed: () => `오디오 리소스 만들기 실패`,
+  streamTitle: ({ track, title }: { track: string; title: string }) => `라디오 곡 제목: ${track} | ${title || "(제목 없음)"}`,
   deferredStopHandled: ({ reason, track }: { reason: string; track: string }) => `스트림 로딩 중 받은 정지 요청을 로딩 완료 후 처리(원인=${reason}): ${track}`,
   voiceConnectPlayFailed: ({ track, error }: { track: string; error: string }) => `음성 채널에 연결하지 못해 재생 실패: ${track} | ${error}`,
   liveEndedSkipped: ({ track }: { track: string }) => `종료된 라이브 방송이라 재생하지 않고 넘김: ${track} | 확인 결과 라이브 아님`,
