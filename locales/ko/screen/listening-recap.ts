@@ -166,4 +166,7 @@ const excluded = {
   saveFailed: "리캡에서 뺄 항목을 저장하지 못했어요.",
 };
 
-export { head, story, periods, states, before, beforeSoFar, move, cards, excluded };
+/** 새 리캡 알림. name은 기간 이름, dot은 리캡 입구의 점(화면 읽기) */
+const announce = { guild: (name: string) => `${name} 서버 리캡이 준비됐어요`, me: (name: string) => `${name} 내 리캡이 준비됐어요`, open: "보기", dot: "새 리캡" };
+
+export { head, story, periods, states, before, beforeSoFar, move, cards, excluded, announce };

@@ -34,6 +34,7 @@ import { closeLeftovers } from "../player/listening-recorder.ts";
 import { watchTrackInfo, judgeAgain } from "../usecases/track-info.ts";
 import { watchTrackLookups } from "../usecases/track-lookup.ts";
 import * as listeningSettings from "../usecases/listening-settings.ts";
+import * as recapAnnounce from "../usecases/recap-announce.ts";
 import * as ageGate from "../sources/age-gate.ts";
 import { adoptLingeringVoice } from "../player/voice-adopt.ts";
 import * as voiceChannelStatus from "../player/voice-channel-status.ts";
@@ -418,6 +419,8 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   closeLeftovers();
   // 청취 기록 정리(지우다 만 기록, 나간 서버)를 지금 한 번, 그 뒤로 한 시간마다 돌린다. 개인 기록 설정이 바뀌면 지울 기록을 지운다
   listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
+  // 새 리캡 알림(재생 중 패널의 줄, 대시보드의 점)도 지금 한 번, 그 뒤로 한 시간마다 계산한다
+  recapAnnounce.startAnnounces(() => client.guilds.cache.values());
   listeningSettings.watchPersonal();
   // 곡 정보 판정과 그 외부 조회
   watchTrackInfo();

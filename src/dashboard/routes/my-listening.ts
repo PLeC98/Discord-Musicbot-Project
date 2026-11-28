@@ -15,12 +15,13 @@ import { recapKey } from "../../rules/local-clock.ts";
 import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
 import { cardLimiter, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
+import { myAnnounceReply } from "../../usecases/recap-announce.ts";
 import { limiter } from "../rate-limits.ts";
 import config from "../../config/index.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
-import type { RecapExcludedReply } from "../contract/guilds.ts";
+import type { RecapAnnounceReply, RecapExcludedReply } from "../contract/guilds.ts";
 
 /** 한 번에 보여 줄 기록 수 */
 const PAGE = 30;
@@ -109,6 +110,11 @@ myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
   res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, clips: clipTokens(req.session.user!.id, r.recap), guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+});
+
+// 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)
+myListeningRouter.get("/recap/announce", requireAuth, async (req, res) => {
+  res.json((await myAnnounceReply(req.session.user!.id)) satisfies RecapAnnounceReply);
 });
 
 // 내 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 서버 거르기

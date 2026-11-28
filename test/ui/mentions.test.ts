@@ -109,7 +109,7 @@ test("링크 라벨: 웹훅, 임베드(emojiLinks)는 이모지를 그대로 두
 test("now-playing 제목은 라벨에 들어가고, 라벨을 닫는 ](만 끊긴다", async () => {
   const panels = new NowPlayingPanel(fake<Client>({}), new Map());
   const track: QueuedTrack = { title: "게임 실황 [Official] my_song_name", pageUrl: "https://ok.example", requestKey: "https://ok.example", duration: 100, platform: "youtube", thumbnail: null, artist: "아티스트" };
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
 
   const container = await panels.createNowPlayingContainer(player, track);
   const json = JSON.stringify(container.toJSON());

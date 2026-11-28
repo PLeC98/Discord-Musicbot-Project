@@ -1,4 +1,4 @@
-// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대
+// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대, 새 리캡 알림 줄
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";
 import { test, after } from "node:test";
@@ -15,6 +15,7 @@ import config from "../../src/config/index.ts";
 import { _internals as discordArt } from "../../src/ui/discord-art.ts";
 import { remember } from "../helpers/tagged-audio.ts";
 import { textFor } from "../../src/ui/text/index.ts";
+import { setGuildAnnounce } from "../../src/ui/recap-announce.ts";
 const KO = textFor("ko");
 
 // 큰 썸네일 확인은 네트워크로 나가지 않게: 모든 영상에 큰 썸네일이 있다고 응답한다
@@ -68,6 +69,7 @@ test("점프 메뉴: 앞 20곡. 크기 상한을 넘으면 설명, 그다음 항
 test("now-playing 컨테이너: 썸네일 유무와 무관하게 전송 가능한 형태여야 한다", async () => {
   const panels = newPanels();
   const player = fakePlayer({
+    guild: { id: "g1" },
     getCurrentTime: () => 0,
     queue: [],
     previousTracks: [],
@@ -123,7 +125,7 @@ test("직접 링크 곡의 파일 태그 그림: 첨부해 걸고 같은 그림�
 
 test("now-playing 컨테이너: 제목 링크는 음원 파일이 아니라 보여 줄 링크(pageUrl)다", async () => {
   const panels = newPanels();
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
   const track: QueuedTrack = { title: "주제가", duration: 90, platform: "anisongdb", pageUrl: "https://anilist.co/anime/1", requestKey: "amq:1", audioUrl: "https://nawdist.animemusicquiz.com/a.mp3" };
 
   const json = JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON());
@@ -131,9 +133,19 @@ test("now-playing 컨테이너: 제목 링크는 음원 파일이 아니라 보�
   assert.ok(!json.includes("nawdist"));
 });
 
+test("now-playing 컨테이너: 새 리캡이 열린 서버는 맨 아래에 작은 알림 줄이 붙고, 알릴 것이 없으면 줄이 없다", async () => {
+  const panels = newPanels();
+  const player = fakePlayer({ guild: { id: "g-announce" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const track: QueuedTrack = { title: "곡", duration: 90, platform: "youtube", pageUrl: "https://youtu.be/x", requestKey: "k" };
+  setGuildAnnounce("g-announce", { panel: { kind: "ready", period: { kind: "quarter", y: 2026, q: 3 } }, month: null });
+  assert.ok(JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("2026년 3분기 서버 리캡이 준비됐어요"));
+  setGuildAnnounce("g-announce", { panel: null, month: null });
+  assert.ok(!JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("리캡이 준비됐어요"));
+});
+
 test("now-playing 컨테이너: 제목은 화면 폭 136, 아티스트는 78까지. 2,047자를 넘는 주소는 링크를 빼고 제목만", async () => {
   const panels = newPanels();
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
   const track: QueuedTrack = { title: "가".repeat(100), artist: "나".repeat(40), duration: 90, platform: "direct", pageUrl: `https://example.org/${"a".repeat(2027)}`, requestKey: "k" };
   assert.equal(track.pageUrl.length, 2047);
 

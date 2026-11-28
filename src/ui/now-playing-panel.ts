@@ -23,6 +23,7 @@ const NO_RESPONDER: Responder = {
 import * as playerEvents from "../player/events.ts";
 import { buttonEmoji, icon, type IconKey } from "./icons.ts";
 import { addedView, type AdditionNotice } from "./added-notice.ts";
+import { announceLine } from "./recap-announce.ts";
 import { frame, post } from "./frame.ts";
 import { ALLOWED_MENTIONS, escapeMd, linkLabel } from "./mentions.ts";
 import * as guildSettings from "../store/guild-settings.ts";
@@ -128,6 +129,14 @@ function statusOf(T: BotText, player: Player) {
 
 // 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소이고(localhost, 사설 주소는 다른 사람이 열 수 없다) Server Members Intent가 켜져 있을 때만 단다
 const dashboardLink = (T: BotText) => (isPublicUrl(config.dashboard.url) && tracksMembers() ? T.panel.dashboardLink(config.dashboard.url) : null);
+
+// 재생 중 패널의 맨 아래: 구분선 뒤에 대시보드 링크와 플랫폼, 그 아래 새 리캡 알림(분기, 연 리캡이 열린 동안과 12월 끝 무렵의 연 리캡 예고, ui/recap-announce)
+function addFooter(T: BotText, container: ContainerBuilder, platform: string, guildId: string) {
+  const link = dashboardLink(T);
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platform}`));
+  const announce = announceLine(T, guildId);
+  if (announce) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(announce));
+}
 
 // 진행 막대를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
 const PROGRESS_MS = 5000;
@@ -451,9 +460,7 @@ class NowPlayingPanel {
       container.addActionRowComponents(row);
     }
 
-    // 구분선 뒤에 대시보드 링크, 플랫폼
-    const link = dashboardLink(T);
-    container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platformValue}`));
+    addFooter(T, container, platformValue, player.guild.id);
 
     return container;
   }

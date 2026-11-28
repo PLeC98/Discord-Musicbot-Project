@@ -45,11 +45,12 @@ function choicesOf(kind: Kind): RecapPeriod[] {
   return out;
 }
 
-/** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버 */
-export function useRecapData(scope: "guild" | "me", guildId: string | null) {
-  const kind = ref<Kind>("month");
-  // 처음은 지난달(API의 기본값과 같다)
-  const periodKey = ref(recapKey(recapBefore(currentOf("month"))));
+/** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버, initial: 처음 열 기간의 키(새 리캡 알림에서 왔을 때, 틀리면 무시) */
+export function useRecapData(scope: "guild" | "me", guildId: string | null, initial: string | null = null) {
+  const first = initial ? parseRecap(initial) : null;
+  const kind = ref<Kind>(first?.kind ?? "month");
+  // 처음은 받은 기간, 없으면 지난달(API의 기본값과 같다)
+  const periodKey = ref(first ? recapKey(first) : recapKey(recapBefore(currentOf("month"))));
   const guildFilter = ref<string | null>(null);
   const choices = computed(() => choicesOf(kind.value));
   const period = computed(() => parseRecap(periodKey.value));

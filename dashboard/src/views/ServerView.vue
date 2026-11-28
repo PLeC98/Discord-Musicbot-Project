@@ -15,7 +15,7 @@
       <span class="hidden lg:flex items-center gap-1 text-xs text-on-surface-variant truncate"
         ><Icon :name="voiceLine.icon" :size="16" :fill="player.sameVoice" :class="player.sameVoice ? 'text-primary' : ''" /><span class="truncate">{{ voiceLine.text }}</span></span
       >
-      <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="TOPBAR_BTN" :aria-label="T.serverRecap"><Icon name="auto_awesome" /></router-link>
+      <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="auto_awesome" /><span v-if="recapDot" class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
       <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
     </Teleport>
 
@@ -332,6 +332,7 @@ import { PHONE_QUERY, SHORT_QUERY } from "../utils/breakpoints.ts";
 import { useOverflowing } from "../composables/overflowing.ts";
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useCloseLayer } from "../composables/close-layer.ts";
+import { useRecapAnnounce } from "../composables/recap-announce.ts";
 import { useRoute, useRouter } from "vue-router";
 import { useElementSize, useMediaQuery } from "@vueuse/core";
 import axios from "axios";
@@ -375,6 +376,8 @@ const ROUND_BTN = "tap state-layer size-10 shrink-0 rounded-[50%] flex items-cen
 const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
+// 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연 리캡은 한 번 알림으로
+const { dot: recapDot } = useRecapAnnounce("guild", guildId, { toast: true });
 const loading = ref(true);
 const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 없음")를 진짜처럼 보이지 않게 원인과 다시 시도를 표시한다
 // 처음 읽기의 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)

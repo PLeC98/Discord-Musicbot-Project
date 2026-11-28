@@ -5,13 +5,16 @@
     aria-haspopup="menu"
     :aria-expanded="open"
     v-tooltip="wide || compact ? null : user.displayName"
-    class="state-layer flex items-center cursor-pointer text-on-surface transition-[background-color] effects"
+    class="relative state-layer flex items-center cursor-pointer text-on-surface transition-[background-color] effects"
     :class="[wide ? 'w-full p-1.5 pr-3 rounded-full gap-3' : labeled ? 'w-full rounded-full py-1 pl-1.5 pr-3.5 gap-3 -my-1' : 'rounded-full gap-3', open && (wide || labeled) ? 'bg-on-surface/8' : '', !wide && !compact && !labeled ? 'mx-auto' : '']"
     @click="toggle"
   >
     <!-- labeled: 위아래 여백만큼 바깥으로 넘쳐(-my-1) 접었을 때와 높이가 같다(시계, 프로필 이미지가 움직이지 않게) -->
     <img v-if="user.avatarUrl" :src="user.avatarUrl" alt="" class="rounded-full shrink-0" :class="compact ? 'size-9' : 'size-12'" />
     <span v-else class="rounded-full shrink-0 bg-tertiary-container text-on-tertiary-container font-round font-semibold flex items-center justify-center" :class="compact ? 'size-9 text-body' : 'size-12 text-title'">{{ initial }}</span>
+    <!-- 아직 안 본 새 내 리캡이 있으면 프로필 이미지 위에 점 -->
+    <span v-if="recapDot" class="absolute size-3 rounded-full bg-error ring-2 ring-surface" :class="wide ? 'top-1.5 left-1.5' : 'top-0 left-0'" aria-hidden="true"></span>
+    <span v-if="recapDot" class="sr-only">{{ text.listeningRecap.announce.dot }}</span>
     <span v-if="labeled" class="flex-1 min-w-0 text-left whitespace-nowrap">
       <span class="block text-sm leading-4.5 font-semibold fade-end">{{ user.displayName }}</span>
       <span v-if="handle" class="block text-xs leading-4 text-on-surface-variant fade-end">@{{ handle }}</span>
@@ -48,7 +51,7 @@
 
         <div class="mx-2 mb-2 h-px bg-outline-variant/60"></div>
         <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openSettings"><Icon name="settings" :size="20" />{{ T.settings }}</button>
-        <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="auto_awesome" :size="20" />{{ T.myRecap }}</router-link>
+        <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="auto_awesome" :size="20" />{{ T.myRecap }}<span v-if="recapDot" class="ml-auto size-2.5 rounded-full bg-error" :aria-label="text.listeningRecap.announce.dot" role="img"></span></router-link>
         <!-- 권한 보기(오버라이드) 중에도 그대로 둔다(디스코드의 "역할 적용해서 서버 보기"도 서버 설정 메뉴는 그대로다. 오버라이드 중이라는 것은 위 띠가 알린다) -->
         <router-link v-if="user.isRealOwner" to="/admin" role="menuitem" :class="item" @click="open = false"><Icon name="admin_panel_settings" :size="20" />{{ T.adminPanel }}</router-link>
         <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openLicense"><Icon name="license" :size="20" />{{ T.licenses }}</button>
@@ -65,6 +68,7 @@ import { rem } from "../utils/rem.ts";
 import { segmentShape } from "../utils/segment.ts";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useCloseLayer } from "../composables/close-layer.ts";
+import { useRecapAnnounce } from "../composables/recap-announce.ts";
 import axios from "axios";
 import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
 import { notifyProblem } from "../composables/toasts.ts";
@@ -77,6 +81,8 @@ import { mode, setMode, type Mode } from "../theme/theme.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const T = text.shell;
+// 아직 안 본 새 내 리캡(프로필 이미지와 메뉴의 내 리캡에 점)
+const { dot: recapDot } = useRecapAnnounce("me", null);
 
 // wide: 펼친 레일(이름까지) / compact: 휴대폰 위 막대(작은 동그라미) / 둘 다 아니면 좁은 레일
 // labeled: 펼친 세로 막대(작은 프로필 이미지 + 이름, 아이디)

@@ -140,6 +140,7 @@ const player = {
   statsTimeZoneChanged: ({ guild, timeZone, tag }: { guild: string; timeZone: string | null; tag: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${tag}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
+  recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
   listeningLeftGuildsRemoved: ({ count }: { count: number }) => `청취 기록: 봇이 나간 지 30일 지난 서버 ${count}개의 기록 삭제`,
   listeningRecordFailed: ({ guild, error }: { guild: string; error: string }) => `청취 기록 처리 실패(서버 ${guild}, 재생은 그대로): ${error}`,
   disposeOutputDestroyFailed: ({ track, end, input, error }: { track: string; end: string; input: string; error: string }) => `재생 종료 중 출력 스트림 해제 실패: ${track} | 종료 원인=${end}, 입력=${input} | ${error}`,

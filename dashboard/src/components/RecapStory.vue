@@ -127,6 +127,7 @@ import { periodName, shortName, useRecapData } from "../composables/recap-data.t
 import { useStoryAudio } from "../composables/story-audio.ts";
 import { useStoryClock } from "../composables/story-clock.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
+import { markRecapSeen } from "../composables/recap-announce.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
 import { useUserStore } from "../stores/user.ts";
@@ -136,12 +137,17 @@ import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
-/** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버, guildName: 서버 이름 */
-const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guildName: string | null }>();
+/** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버, guildName: 서버 이름, initialPeriod: 처음 열 기간의 키 */
+const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guildName: string | null; initialPeriod?: string | null }>();
 /** close: 닫기, details: 같은 기간의 통계로 */
 const emit = defineEmits<{ close: []; details: [] }>();
 
-const recap = useRecapData(props.scope, props.guildId);
+const recap = useRecapData(props.scope, props.guildId, props.initialPeriod ?? null);
+// 열린 리캡을 불러오면 그 기간은 본 것이다(새 리캡 알림의 점, 알림이 사라진다)
+watch(
+  () => (recap.opened.value ? recap.periodKey.value : null),
+  (key) => key && markRecapSeen(props.scope, props.guildId, key),
+);
 const guilds = useGuildsStore();
 const user = useUserStore();
 const np = useNowPlayingStore();

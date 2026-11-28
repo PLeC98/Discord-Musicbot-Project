@@ -34,6 +34,9 @@ const panel = () => ({
   toGuild: "서버 리캡",
   shareButton: "채널에 올리기",
   postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
+  /** 재생 중 패널 맨 아래의 새 리캡 알림. name은 기간 이름, command는 /recap 명령 멘션 */
+  ready: (name: string, command: string) => `${name} 서버 리캡이 준비됐어요! ${command}을 입력해 보세요`,
+  teaser: (year: number) => `${year}년 리캡이 1월 1일에 열려요`,
   more: "자세히 보기",
   cardAlt: "리캡 카드: 기간, 많이 들은 곡의 앨범아트, 들은 시간, 1위 곡과 가수, 듣는 성향",
 });
