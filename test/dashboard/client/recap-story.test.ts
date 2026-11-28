@@ -25,9 +25,9 @@ function chapters(songCount: number, firstKey = "first"): RecapChapter[] {
 }
 const kinds = (pages: StoryPage[]) => pages.map((p) => p.kind);
 
-test("표지, 들은 시간, 맞히기, 공개, 목록, 성향, 요약, 끝 차례(장 제목 쪽은 없다). 맞히기 보기는 넷이고 답이 그 안에 있다", () => {
+test("표지, 들은 시간, 맞히기, 공개, 목록, 성향, 요약 차례(장 제목 쪽은 없고 마지막 요약이 끝을 겸한다). 맞히기 보기는 넷이고 답이 그 안에 있다", () => {
   const pages = storyPages(chapters(5), "https://guild/icon");
-  assert.deepEqual(kinds(pages), ["cover", "total", "quiz", "reveal", "ranks", "personality", "summary", "end"]);
+  assert.deepEqual(kinds(pages), ["cover", "total", "quiz", "reveal", "ranks", "personality", "summary"]);
   const quiz = pages.find((p) => p.kind === "quiz");
   assert.ok(quiz && quiz.kind === "quiz");
   assert.equal(quiz.options.length, 4);
@@ -37,7 +37,7 @@ test("표지, 들은 시간, 맞히기, 공개, 목록, 성향, 요약, 끝 차�
 });
 
 test("곡이 넷보다 적으면 맞히기 없이 바로 공개한다", () => {
-  assert.deepEqual(kinds(storyPages(chapters(3), null)), ["cover", "total", "reveal", "ranks", "personality", "summary", "end"]);
+  assert.deepEqual(kinds(storyPages(chapters(3), null)), ["cover", "total", "reveal", "ranks", "personality", "summary"]);
 });
 
 test("공개 전 쪽은 1위 곡의 그림과 소리를 쓰지 않는다(첫 곡이 1위 곡이어도). 공개부터는 쓴다. 곡 목록 쪽은 1위가 아닌 곡을 깐다", () => {
@@ -68,7 +68,9 @@ test("곡 고르기: 공개 전에는 1위 곡이 없고, 바로 앞 쪽과 같�
     assert.ok(!body.slice(0, i).includes(clip), `${pages[i + 1]?.kind} 의 곡 ${String(clip)} 이 앞에서 울렸다`);
   });
   assert.equal(pages.find((p) => p.kind === "personality")?.clip !== undefined, true, "성향 쪽(잇던 쪽)도 곡을 받는다");
-  assert.equal(pages.at(-1)?.clip, "first", "끝은 첫 곡");
+  const last = pages.at(-1);
+  assert.ok(last?.kind === "summary" && last.last && last.ms === null, "마지막 요약이 머무는 끝");
+  assert.equal(last.clip, "first", "끝은 첫 곡");
 });
 
 test("곡 고르기: 소리가 없는 곡은 남는 곡으로 바꾸고, 남는 곡이 없으면 앞 쪽을 잇는다", () => {
@@ -79,4 +81,26 @@ test("곡 고르기: 소리가 없는 곡은 남는 곡으로 바꾸고, 남는 
 
 test("잇는 값: undefined 는 앞의 것을 잇는다", () => {
   assert.deepEqual(carried(["a", undefined, null, undefined, "b"], "x"), ["a", "a", null, null, "b"]);
+});
+
+test("방송 쪽 바로 뒤의 채널은 방송 쪽 아래에 붙어 한 쪽이 된다(채널만 있으면 따로 한 쪽)", () => {
+  const list = (prefix: string) => [entry(`${prefix}1`), entry(`${prefix}2`)];
+  const both = storyPages(
+    [
+      {
+        kind: "broadcasts",
+        cards: [
+          { kind: "broadcasts", entries: list("b") },
+          { kind: "channels", entries: list("c") },
+        ],
+      },
+    ],
+    null,
+  );
+  assert.deepEqual(kinds(both), ["cover", "ranks", "end"]);
+  const page = both[1];
+  assert.ok(page?.kind === "ranks" && page.card.kind === "broadcasts" && page.also?.kind === "channels");
+  const alone = storyPages([{ kind: "broadcasts", cards: [{ kind: "channels", entries: list("c") }] }], null);
+  assert.deepEqual(kinds(alone), ["cover", "ranks", "end"]);
+  assert.ok(alone[1]?.kind === "ranks" && alone[1].card.kind === "channels");
 });

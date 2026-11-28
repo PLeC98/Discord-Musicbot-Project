@@ -1,10 +1,20 @@
-<!-- 리캡 이야기의 1위 가수 쪽: "10월의 가수는" 뒤에 큰 둥근 그림이 튀어 들어와 꽃 모양으로 바뀌고 숨 쉰다. 이름, 들은 시간 중 몫, 들은 횟수.
+<!-- 리캡 이야기의 1위 가수 쪽. 뜸에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
+     공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 무대 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 들은 시간에서 차지한 비중, 들은 횟수.
      연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
   <div class="flex flex-col gap-5">
     <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.artist.pre(period)" /></p>
-    <div class="story-pop self-center" style="--i: 2">
-      <ShapedArt big measure :src="card.entry.thumbnail" :shape="shape" icon="person" :icon-size="64" :label="name" :sleeve="name" class="story-breathe size-60 @sm/stage:size-72" />
+    <div class="relative self-center size-60 @sm/stage:size-72" data-tease>
+      <span v-for="(b, i) in bubbles" :key="b.key" class="artist-fly absolute" :style="b.style">
+        <span class="artist-pop block size-full" :style="{ '--i': i + 2 }">
+          <ShapedArt :src="b.thumbnail" shape="circle" icon="person" :icon-size="28" :sleeve="b.title" class="size-full" />
+        </span>
+      </span>
+      <span class="artist-top absolute inset-0">
+        <span class="artist-pop block size-full" style="--i: 1">
+          <ShapedArt big measure :src="card.entry.thumbnail" :shape="shape" icon="person" :icon-size="64" :label="name" :sleeve="name" class="story-breathe size-full" />
+        </span>
+      </span>
     </div>
     <h2 class="story-rise text-6xl font-round font-semibold leading-tight text-balance line-clamp-2" style="--i: 4">{{ name }}</h2>
     <ul class="flex flex-wrap gap-2">
@@ -26,18 +36,36 @@ import StoryWords from "./StoryWords.vue";
 import { formatNumber } from "../utils/locale.ts";
 import { heardText, percentText } from "../utils/stats-format.ts";
 import type { ShapeName } from "../utils/recap-shapes.ts";
-import type { RecapCard } from "../../../src/rules/listening-recap.ts";
+import type { RecapCard, RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 const R = text.listeningStats.ranking;
 
-/** card: 1위 가수 카드, period: 짧은 기간 이름, active: 공개됐다(그림이 들어온 뒤 꽃 모양으로 바뀐다) */
-const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; period: string; active: boolean }>();
+/** card: 1위 가수 카드, others: 뜸에 함께 띄울 다른 상위 가수, period: 짧은 기간 이름, active: 공개됐다 */
+const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; others: RecapEntry[]; period: string; active: boolean }>();
 
 const name = computed(() => props.card.entry.title ?? "");
 const facts = computed<{ icon: IconName; text: string }[]>(() => [{ icon: "pie_chart", text: C.topArtist.share(percentText(props.card.share)) }, { icon: "play_arrow", text: `${R.plays(formatNumber(props.card.entry.plays))}, ${heardText(props.card.entry.heardMs)}` }, ...(props.card.topMonths ? [{ icon: "emoji_events" as IconName, text: C.topArtist.months(formatNumber(props.card.topMonths)) }] : [])]);
+
+/** 다른 가수 거품의 자리(상자에 대한 %, 왼쪽 위)와 크기. 가운데의 1위 거품(뜸에는 42%)을 둘러싼다 */
+const SPOTS = [
+  { x: -6, y: -2, size: 32 },
+  { x: 70, y: -8, size: 28 },
+  { x: -10, y: 64, size: 28 },
+  { x: 72, y: 60, size: 32 },
+  { x: 34, y: -22, size: 24 },
+];
+const bubbles = computed(() =>
+  props.others.slice(0, SPOTS.length).map((e, i) => {
+    const spot = SPOTS[i] as (typeof SPOTS)[number];
+    // 흩어지는 방향: 상자 가운데에서 그 거품 쪽으로
+    const dx = spot.x + spot.size / 2 - 50;
+    const dy = spot.y + spot.size / 2 - 50;
+    return { key: e.key, title: e.title ?? "", thumbnail: e.thumbnail, style: { left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.size}%`, height: `${spot.size}%`, "--fx": `${dx * 6}%`, "--fy": `${dy * 6}%` } };
+  }),
+);
 
 // 달력: 그해 1월 1일이 든 주의 월요일부터 12월 31일까지. 열은 주, 행은 월 ~ 일
 const DAY_MS = 86_400_000;
@@ -53,16 +81,70 @@ const calendar = computed(() => {
   return Array.from({ length: last - start + 1 }, (_, i) => ({ day: start + i, on: on.has(start + i), inYear: start + i >= first }));
 });
 
+// 부풀어 오른 뒤 동그라미에서 꽃 모양으로
 const shape = ref<ShapeName>("circle");
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => props.active,
   (on) => {
     clearTimeout(timer);
-    if (on) timer = setTimeout(() => (shape.value = "flower"), 420);
+    if (on) timer = setTimeout(() => (shape.value = "flower"), 520);
     else shape.value = "circle";
   },
   { immediate: true },
 );
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
+
+<style scoped>
+/* 거품이 하나씩 떠오른다(뜸이 시작될 때). 떠오른 뒤 둥실거린다(두 번 오가고 멈춘다) */
+.artist-pop {
+  scale: 0;
+  opacity: 0;
+}
+[data-tease-in] .artist-pop {
+  animation:
+    artist-pop 520ms var(--ease-spring-fast) calc(var(--i) * 110ms) forwards,
+    artist-bob 1400ms ease-in-out calc(var(--i) * 110ms + 520ms) 2 alternate;
+}
+@keyframes artist-pop {
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes artist-bob {
+  to {
+    translate: 0 -6%;
+  }
+}
+/* 1위 거품: 뜸에는 작게 가운데, 공개되면 상자를 채운다 */
+.artist-top {
+  transform: scale(0.42);
+  transition: transform 750ms var(--ease-spring);
+}
+[data-in] .artist-top {
+  transform: none;
+}
+/* 다른 거품: 공개되면 바깥으로 날아가며 작아져 사라진다 */
+.artist-fly {
+  transition:
+    transform 600ms var(--ease-accelerate),
+    opacity 400ms var(--ease-effects) 150ms;
+}
+[data-in] .artist-fly {
+  transform: translate(var(--fx), var(--fy)) scale(0.3);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tease-in] .artist-pop {
+    animation: none;
+    scale: 1;
+    opacity: 1;
+  }
+  .artist-top,
+  .artist-fly {
+    transition-duration: 1ms;
+  }
+}
+</style>

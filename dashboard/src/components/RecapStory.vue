@@ -47,15 +47,21 @@
               @period="recap.periodKey.value = $event"
               @guild="recap.guildFilter.value = $event"
             />
-            <div v-else class="relative h-full px-6 @sm/stage:px-8 pt-24 pb-20 flex flex-col justify-center" data-story-body>
+            <div v-else class="relative h-full px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" data-story-body>
               <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
               <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
               <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
               <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
-              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :period="short" :active="revealed" />
-              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" />
-              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="index = 1" @edit="editing = true" />
-              <RecapStoryFacts v-else :page="page" :scope="scope" :name="name" :period="short" :period-kind="period.kind" :time-zone="recap.data.value?.timeZone ?? 'UTC'" :active="revealed" />
+              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :period="short" :active="revealed" />
+              <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" />
+              <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
+              <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
+              <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />
+              <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
+              <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
+              <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
+              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
             </div>
           </div>
         </Transition>
@@ -100,8 +106,14 @@ import RecapExcludeDialog from "./RecapExcludeDialog.vue";
 import RecapStoryArtist from "./RecapStoryArtist.vue";
 import RecapStoryBackdrop from "./RecapStoryBackdrop.vue";
 import RecapStoryCover from "./RecapStoryCover.vue";
+import RecapStoryAwards from "./RecapStoryAwards.vue";
+import RecapStoryBadge from "./RecapStoryBadge.vue";
+import RecapStoryClock from "./RecapStoryClock.vue";
 import RecapStoryEnd from "./RecapStoryEnd.vue";
-import RecapStoryFacts from "./RecapStoryFacts.vue";
+import RecapStoryLayers from "./RecapStoryLayers.vue";
+import RecapStoryMedals from "./RecapStoryMedals.vue";
+import RecapStoryMonths from "./RecapStoryMonths.vue";
+import RecapStoryRoom from "./RecapStoryRoom.vue";
 import RecapStoryList from "./RecapStoryList.vue";
 import RecapStoryQuiz from "./RecapStoryQuiz.vue";
 import RecapStoryReveal from "./RecapStoryReveal.vue";
@@ -205,8 +217,10 @@ const index = ref(0);
 const dir = ref<1 | -1 | 0>(1);
 const page = computed(() => pages.value[index.value] ?? pages.value[0]!);
 const art = computed(() => arts.value[index.value] ?? null);
-// 쪽 색을 뽑을 그림: 그림이 없는 쪽은 표지 벽(1위 곡은 빠져 있다)의 그림을 쪽마다 돌려 가며 빌려 쓴다
-const tintOf = (at: number) => arts.value[at] ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
+// 지금 쪽까지 지나온 쪽의 그림(차례대로, 한 번씩). 요약 쪽이 모아 보여 준다
+const seen = computed(() => [...new Set(pages.value.slice(1, index.value).flatMap((p) => (typeof p.art === "string" ? [p.art] : [])))]);
+// 쪽 색을 뽑을 그림: 자기 그림이 없는 쪽(앞 쪽을 잇는 쪽 포함)은 표지 벽(1위 곡은 빠져 있다)의 그림을 쪽마다 돌려 가며 빌려 쓴다
+const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
 const tint = computed(() => tintOf(index.value));
 
 // 쪽 안 요소는 쪽이 붙은 다음 프레임에 들어오기 시작한다(처음 상태가 한 번 그려져야 CSS 넘김이 돈다)
@@ -263,19 +277,23 @@ watch(
   },
   { flush: "pre" },
 );
-// 머리 문장이 가운데에서 제자리(나머지 요소가 들어선 자리)로 올라간다. 박자 1이 그려지기 전의 자리와 그린 뒤의 자리를 재고 그 차이만큼 되돌렸다 푼다
+// 뜸에 보이던 것(머리 문장, 가수 거품 등 data-tease)이 가운데에서 제자리(나머지 요소가 들어선 자리)로 옮겨 간다.
+// 박자 1이 그려지기 전의 자리와 그린 뒤의 자리를 재고 그 차이만큼 되돌렸다 푼다
 function liftTease() {
-  const el = pageBox.value?.querySelector<HTMLElement>("[data-tease]");
-  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const from = el.getBoundingClientRect();
+  const list = [...(pageBox.value?.querySelectorAll<HTMLElement>("[data-tease]") ?? [])];
+  if (!list.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = list.map((el) => el.getBoundingClientRect());
   void nextTick(() => {
-    const to = el.getBoundingClientRect();
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim() || "ease-out";
-    try {
-      el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 650, easing });
-    } catch {
-      // linear() 이징을 지원하지 않는 브라우저는 움직임 없이 제자리
-    }
+    list.forEach((el, i) => {
+      const to = el.getBoundingClientRect();
+      const was = from[i] as DOMRect;
+      try {
+        el.animate([{ transform: `translate(${was.left - to.left}px, ${was.top - to.top}px)` }, { transform: "none" }], { duration: 650, easing });
+      } catch {
+        // linear() 이징을 지원하지 않는 브라우저는 움직임 없이 제자리
+      }
+    });
   });
 }
 
@@ -321,6 +339,11 @@ function go(step: number) {
   if (!wipe.value) dir.value = step > 0 ? 1 : -1;
   tapPaused.value = false;
   index.value = target;
+}
+// 처음부터 다시: 가운데에서 원이 퍼지며 첫 쪽이 열린다
+function replay() {
+  go(1 - index.value);
+  openFrom(null);
 }
 function start() {
   audio.unlock();

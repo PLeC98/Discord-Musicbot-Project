@@ -15,8 +15,8 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
   | { kind: "total"; card: Card<"total"> }
   | { kind: "quiz"; options: RecapEntry[]; answer: string }
   | { kind: "reveal"; card: Card<"topSong"> }
-  | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts" | "works"> }
-  | { kind: "artist"; card: Card<"topArtist"> }
+  | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts" | "works">; also?: Card<"channels"> }
+  | { kind: "artist"; card: Card<"topArtist">; others: RecapEntry[] }
   | { kind: "collection"; card: Card<"newSongs" | "newArtists" | "autoplayFound" | "mine" | "onlyOnce" | "faded"> }
   | { kind: "bars"; card: Card<"genres" | "decades"> }
   | { kind: "months"; card: Card<"artistMonths"> }
@@ -25,12 +25,15 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
   | { kind: "milestones"; card: Card<"milestones"> }
   | { kind: "together"; card: Card<"together"> }
   | { kind: "awards"; card: Card<"awards"> }
-  | { kind: "summary"; card: Card<"summary"> }
+  | { kind: "summary"; card: Card<"summary">; last: boolean }
   | { kind: "end" }
 );
 
 /** 머무는 길이(ms). 읽을 것이 많은 쪽일수록 길다 */
 export const STORY_MS = { total: 7000, reveal: 8000, ranks: 9000, artist: 8000, collection: 7500, bars: 8500, months: 9000, personality: 9500, day: 7500, milestones: 8000, together: 7000, awards: 10000, summary: 9000 } as const;
+
+/** 1위 가수 쪽의 뜸에 띄우는 다른 가수 수 */
+export const ARTIST_BUBBLES = 5;
 
 /** 맞히기의 보기 수. 이보다 곡이 적으면 맞히기 없이 바로 공개한다 */
 export const QUIZ_OPTIONS = 4;
@@ -49,8 +52,8 @@ function shuffled<T>(list: T[], seed: number): T[] {
 
 const firstOf = (entries: RecapEntry[]) => entries[0];
 
-/** 카드 하나를 쪽으로 만드는 것. 쪽으로 만들지 않는 카드(목록이 비었다 등)는 null. top: 1위 곡의 줄 키 */
-type Builder = (card: RecapCard, top: string | null) => StoryPage | null;
+/** 카드 하나를 쪽으로 만드는 것. 쪽으로 만들지 않는 카드(목록이 비었을 때 등)는 null. top: 1위 곡의 줄 키, cards: 리캡의 모든 카드 */
+type Builder = (card: RecapCard, top: string | null, cards: RecapCard[]) => StoryPage | null;
 // 종류를 함께 쓰는 카드는 종류로 고른 뒤에도 타입이 좁혀지지 않아 고른 종류로 알려 준다
 const as = <K extends RecapCard["kind"]>(card: RecapCard) => card as Card<K>;
 const plain =
@@ -83,9 +86,12 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   channels: ranks,
   broadcasts: ranks,
   works: ranks,
-  topArtist: (card) => {
+  // 1위 가수 쪽은 뜸 동안 띄울 다른 상위 가수(거품)를 함께 받는다
+  topArtist: (card, _top, cards) => {
     const c = as<"topArtist">(card);
-    return { kind: "artist", card: c, ms: STORY_MS.artist, art: c.entry.thumbnail, clip: c.entry.key };
+    const list = cards.find((one) => one.kind === "artists");
+    const others = list && "entries" in list ? (list.entries as RecapEntry[]).filter((e) => e.key !== c.entry.key).slice(0, ARTIST_BUBBLES) : [];
+    return { kind: "artist", card: c, others, ms: STORY_MS.artist, art: c.entry.thumbnail, clip: c.entry.key };
   },
   newSongs: collection,
   newArtists: collection,
@@ -109,7 +115,7 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   },
   summary: (card) => {
     const c = as<"summary">(card);
-    return { kind: "summary", card: c, ms: STORY_MS.summary, art: c.topSong?.thumbnail ?? undefined, clip: c.topSong?.key ?? undefined };
+    return { kind: "summary", card: c, last: false, ms: STORY_MS.summary, art: c.topSong?.thumbnail ?? undefined, clip: c.topSong?.key ?? undefined };
   },
 };
 
@@ -121,6 +127,13 @@ function topPages(card: Card<"topSong">, cards: RecapCard[], seed: number): Stor
   if (others.length < QUIZ_OPTIONS - 1) return [reveal];
   const options = shuffled([card.entry, ...others.slice(0, QUIZ_OPTIONS - 1)], seed);
   return [{ kind: "quiz", options, answer: card.entry.key, ms: null, art: null, clip: card.entry.key, muffled: true }, reveal];
+}
+
+// 방송 쪽 바로 뒤의 채널 카드는 방송 쪽 아래에 붙인다(둘 다 짧은 목록이라 한 쪽으로). 붙였으면 참
+function foldChannels(last: StoryPage | undefined, card: RecapCard): boolean {
+  if (card.kind !== "channels" || !card.entries.length || last?.kind !== "ranks" || last.card.kind !== "broadcasts") return false;
+  last.also = as<"channels">(card);
+  return true;
 }
 
 // 공개 전 쪽에서 1위 곡의 그림과 소리를 뺀다(소리는 곡 고르기가 다른 곡으로 채운다)
@@ -153,7 +166,7 @@ function planSound(pages: StoryPage[], spares: string[], playable: ReadonlySet<s
   const used = new Set<string>();
   let last: string | null = null;
   for (const page of pages) {
-    if (page.kind === "cover" || page.kind === "end") continue;
+    if (page.kind === "cover" || page.kind === "end" || (page.kind === "summary" && page.last)) continue;
     let clip = page.clip;
     if (typeof clip === "string" && (!playable.has(clip) || (used.has(clip) && clip !== last))) clip = undefined;
     clip ??= spares.find((k) => playable.has(k) && !used.has(k));
@@ -180,21 +193,24 @@ export function storyPages(chapters: RecapChapter[], cover: string | null, seed 
       revealed = true;
       continue;
     }
-    const page = BUILDERS[card.kind]?.(card, topKey);
+    if (foldChannels(pages.at(-1), card)) continue;
+    const page = BUILDERS[card.kind]?.(card, topKey, cards);
     if (!page) continue;
     if (!revealed) hideTop(page, topArt, topKey);
     pages.push(page);
   }
-  pages.push(endPage(cards, topSong ?? null, playable));
+  closeWith(pages, cards, topSong ?? null, playable);
   if (playable) planSound(pages, sparesOf(cards, topKey), playable);
   return pages;
 }
 
-// 끝 쪽: 1위 곡의 그림에 첫 곡을 다시(소리가 없으면 1위 곡)
-function endPage(cards: RecapCard[], top: Card<"topSong"> | null, playable?: ReadonlySet<string>): StoryPage {
+// 끝: 요약 쪽이 마지막이면 그 쪽이 끝을 겸하고(머물러 있고 다음 할 일을 보여 준다), 아니면 끝 쪽을 붙인다. 끝은 첫 곡을 다시 튼다(소리가 없으면 1위 곡)
+function closeWith(pages: StoryPage[], cards: RecapCard[], top: Card<"topSong"> | null, playable?: ReadonlySet<string>) {
   const first = cards.find((c): c is Card<"total"> => c.kind === "total")?.first?.entry.key;
-  const reprise = first && (!playable || playable.has(first)) ? first : top?.entry.key;
-  return { kind: "end", ms: null, art: top?.entry.thumbnail ?? undefined, clip: reprise ?? undefined };
+  const reprise = (first && (!playable || playable.has(first)) ? first : top?.entry.key) ?? undefined;
+  const last = pages.at(-1);
+  if (last?.kind === "summary") Object.assign(last, { last: true, ms: null, clip: reprise });
+  else pages.push({ kind: "end", ms: null, art: top?.entry.thumbnail ?? undefined, clip: reprise });
 }
 
 /** 앞 쪽의 것을 잇는 값(undefined)을 채운다: 쪽마다 실제로 쓸 그림, 곡 */
