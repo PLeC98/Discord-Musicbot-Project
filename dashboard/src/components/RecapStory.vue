@@ -17,7 +17,7 @@
       <!-- 넓은 화면: 무대 양옆의 이전, 다음 -->
       <button v-if="index > 0" type="button" class="relative hidden md:flex text-white" :class="iconButton(40, 'plain')" :disabled="index <= 1" :aria-label="S.prev" v-tooltip="S.prev" @click="go(-1)"><Icon name="chevron_left" :size="32" /></button>
 
-      <section class="relative w-full h-full md:w-auto md:h-[min(100dvh-3rem,60rem)] md:aspect-[9/16] md:rounded-2xl overflow-hidden @container/stage select-none touch-none bg-primary-container text-on-primary-container transition-transform spring" :class="shown ? 'scale-100' : 'scale-90'" :data-paused="frozen || undefined" :data-dir="dir" :style="palette.varsOf(tint)" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel">
+      <section class="relative w-full h-full md:w-auto md:h-[min(100dvh-3rem,60rem)] md:aspect-[9/16] md:rounded-2xl overflow-hidden @container/stage select-none touch-none bg-primary-container text-on-primary-container transition-transform spring" :class="shown ? 'scale-100' : 'scale-90'" :data-paused="frozen || undefined" :data-dir="dir" :style="palette.varsOf(tint)" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @click.capture="swallowClick">
         <Transition name="story-page">
           <div :key="`${pageKey}-${index}`" ref="pageBox" class="absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...palette.varsOf(tint) }">
             <RecapStoryBackdrop v-if="page.kind !== 'cover'" :seed="index" :beat="beat" />
@@ -372,18 +372,23 @@ watch(
 );
 
 // 손가락 동작. 누르고 있으면(움직이지 않고 200ms) 그동안 멈춤, 짧게 누르면 멈춤과 다시 재생, 40px 넘게 밀면 그 방향으로 넘김.
-// 조작(버튼, 고르기)은 넘김으로 보지 않는다. 소리는 누름이 끝날 때 켠다(터치에서 사용자 동작으로 치는 것은 pointerup이다)
+// 조작(버튼, 고르기) 위에서 짧게 누르면 그 조작이고, 밀면 넘김이다(맞히기 쪽은 보기 칸이 무대 대부분을 덮는다). 민 뒤에는 그 조작의 click을 막는다.
+// 소리는 누름이 끝날 때 켠다(터치에서 사용자 동작으로 치는 것은 pointerup이다)
 const HOLD_MS = 200;
 const MOVE_PX = 10;
 const SWIPE_PX = 40;
-let press: { x: number; y: number; moved: boolean } | null = null;
+let press: { x: number; y: number; moved: boolean; control: boolean } | null = null;
+let swiped = false;
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 const onControl = (e: Event) => Boolean((e.target as HTMLElement).closest("button, a, input, [data-story-controls]"));
 function down(e: PointerEvent) {
   lastPress = { x: e.clientX, y: e.clientY };
-  if (onControl(e) || index.value === 0) return;
-  press = { x: e.clientX, y: e.clientY, moved: false };
-  holdTimer = setTimeout(() => (holding.value = true), HOLD_MS);
+  // 밀기 뒤에 click이 오지 않았으면(손가락이 다른 곳에서 떨어졌다) 새 누름에서 잊는다
+  swiped = false;
+  if (index.value === 0) return;
+  const control = onControl(e);
+  press = { x: e.clientX, y: e.clientY, moved: false, control };
+  if (!control) holdTimer = setTimeout(() => (holding.value = true), HOLD_MS);
 }
 function move(e: PointerEvent) {
   if (!press || press.moved) return;
@@ -405,11 +410,20 @@ function up(e: PointerEvent) {
   const dx = e.clientX - was.x;
   const dy = e.clientY - was.y;
   if (was.moved) {
-    if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > SWIPE_PX) (dx < 0 ? next : () => go(-1))();
-    else if (Math.abs(dy) > SWIPE_PX) (dy < 0 ? next : () => go(-1))();
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const far = (horizontal ? Math.abs(dx) : Math.abs(dy)) > SWIPE_PX;
+    if (far) (((horizontal ? dx : dy) < 0 ? next : () => go(-1)) as () => void)();
+    swiped = far && was.control;
     return;
   }
-  if (page.value.kind !== "quiz") togglePause();
+  if (!was.control && page.value.kind !== "quiz") togglePause();
+}
+// 조작 위에서 시작한 밀기가 끝난 뒤 따라오는 click은 그 조작을 누르지 않게 막는다
+function swallowClick(e: MouseEvent) {
+  if (!swiped) return;
+  swiped = false;
+  e.stopPropagation();
+  e.preventDefault();
 }
 function cancel() {
   clearTimeout(holdTimer);
