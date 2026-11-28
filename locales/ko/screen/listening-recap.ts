@@ -15,7 +15,10 @@ const head = {
   back: "돌아가기",
 };
 
-/** 이야기 모드. page: 지금 쪽과 전체 쪽 수(장은 장 번호에 쓰여 숫자만), chapter: 장 제목 쪽의 머리 */
+/**
+ * 이야기 모드. page: 지금 쪽과 전체 쪽 수(장은 장 번호에 쓰여 숫자만), chapter: 장 제목 쪽의 머리, pages: 표지의 길이 안내,
+ * auto: 자동 넘김 버튼, jump: 진행 막대의 장 칸. period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
+ */
 const story = {
   close: "닫기",
   prev: "이전",
@@ -23,13 +26,41 @@ const story = {
   page: (n: number, total: number) => `${n} / ${total}`,
   chapter: (n: number) => `${n}장`,
   end: "끝까지 봤어요",
+  start: "시작하기",
+  pages: (n: number) => `${n}쪽`,
+  autoOn: "자동 넘김 켜기",
+  autoOff: "자동 넘김 멈추기",
+  jump: (name: string) => `${name}${josa(name, "으로")} 가기`,
+  replay: "처음부터 다시",
+  details: "자세히 보기",
+  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡" },
+  /** 큰 숫자의 앞뒤 문장 */
+  total: {
+    guild: (period: string, name: string) => `${period}, ${name}에서는`,
+    guildAfter: "동안 음악이 흘렀어요",
+    me: (period: string) => `${period} 동안`,
+    meAfter: "음악을 들었어요",
+  },
+  quiz: {
+    guild: (period: string, name: string) => `${period}에 ${name}에서 가장 많이 들은 곡은?`,
+    me: (period: string) => `${period}에 내가 가장 많이 들은 곡은?`,
+    skip: "모르겠어요",
+    right: "정답이에요!",
+    wrong: "아쉬워요!",
+  },
+  reveal: {
+    title: (period: string) => `${period}의 1위 곡`,
+    plays: (n: string) => `${n}번 들었어요`,
+    bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
+  },
 };
 
-/** 기간의 이름 */
+/** 기간의 이름. short 는 이야기 문장 안에 넣는 짧은 이름 */
 const periods = {
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
+  short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
 };
 
 /** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 막대의 이름 */

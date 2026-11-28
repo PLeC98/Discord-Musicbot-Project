@@ -577,6 +577,50 @@ body {
   }
 }
 
+/* 리캡 이야기 모드(RecapStory). 쪽 요소는 쪽에 data-in 이 붙으면 --i 차례(90ms 간격)로 들어온다.
+   위치, 크기는 공간 기본 스프링, 투명도는 효과. 공개 한 방(story-pop)은 기울어 작게 있다가 빠른 스프링으로 튄다 */
+.story-rise,
+.story-pop {
+  opacity: 0;
+  transition:
+    transform 460ms var(--ease-spring) calc(var(--i, 0) * 90ms),
+    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 90ms);
+}
+.story-rise {
+  transform: translateY(1.5rem) scale(0.97);
+}
+.story-pop {
+  transform: scale(0.6) rotate(-12deg);
+  transition-duration: 390ms, 160ms;
+  transition-timing-function: var(--ease-spring-fast), var(--ease-effects);
+}
+[data-in] .story-rise,
+[data-in] .story-pop {
+  opacity: 1;
+  transform: none;
+}
+/* 쪽에 머무는 동안 천천히 도는 바탕 모양. 쪽 길이(--story-ms) 안에서 끝나고, 멈추면 같이 멈춘다(끝없는 움직임이 아니다) */
+@keyframes story-turn {
+  to {
+    transform: rotate(var(--story-turn, 24deg));
+  }
+}
+.story-turn {
+  animation: story-turn var(--story-ms, 6000ms) linear forwards;
+}
+[data-paused] .story-turn {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-rise,
+  .story-pop {
+    transition-delay: 0s !important;
+  }
+  .story-turn {
+    animation: none;
+  }
+}
+
 /* 아이콘 글꼴. BaseIcon이 쓴다. FILL은 켜진 상태(채운 아이콘) */
 .symbol {
   font-family: var(--font-symbols);

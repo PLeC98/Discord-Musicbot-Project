@@ -116,7 +116,7 @@
       </ul>
     </BaseCard>
 
-    <RecapStory v-if="storyOpen && data && opened" :chapters="chapters" :scope="scope" :period-kind="periodKind" :before="beforeName" :time-zone="data.timeZone" :title="`${scope === 'me' ? T.head.mine : T.head.server} ${periodName}`" :art="heroArt" @close="storyOpen = false" />
+    <RecapStory v-if="storyOpen && data && opened && storyPeriod" :chapters="chapters" :scope="scope" :period="storyPeriod" :before="beforeName" :time-zone="data.timeZone" :cover="cover" :name="guildName ?? ''" @close="storyOpen = false" @details="router.push(statsPath)" />
   </div>
 </template>
 
@@ -144,6 +144,8 @@ import { RECAP_KINDS, parseRecap, recapBefore, recapKey, type RecapPeriod } from
 import { cardOf, type RecapCard, type RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { GuildRecap, RecapExcludedReply } from "../../../src/dashboard/contract/guilds.ts";
 import type { MyRecap } from "../../../src/dashboard/contract/identity.ts";
+import { useGuildsStore } from "../stores/guilds.ts";
+import { useUserStore } from "../stores/user.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap;
 const C = text.listeningRecap.cards;
@@ -280,6 +282,12 @@ const heroArt = computed(() => summary.value?.topSong?.thumbnail ?? summary.valu
 const artOwner = Symbol("recap");
 watch(heroArt, (url) => setPageArt(artOwner, url ?? NO_ART), { immediate: true });
 onUnmounted(() => releasePageArt(artOwner));
+
+// 이야기의 기간과 표지 그림(서버 아이콘, 내 리캡은 아바타)
+const storyPeriod = computed(() => parseRecap(periodKey.value));
+const guilds = useGuildsStore();
+const user = useUserStore();
+const cover = computed(() => (props.scope === "me" ? user.avatarUrl : (guilds.guilds.find((g) => g.id === props.guildId)?.icon ?? null)));
 
 // 자세히 보기: 같은 범위의 통계 화면
 const statsPath = computed(() => (props.scope === "me" ? "/me/stats" : `/servers/${props.guildId ?? ""}/stats`));

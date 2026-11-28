@@ -1,0 +1,58 @@
+<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 모양으로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다.
+     고르면 답을 표시하고 잠시 뒤 다음 쪽(공개)으로 간다. 모르겠으면 바로 공개로 -->
+<template>
+  <div class="flex flex-col gap-6">
+    <h2 class="story-rise text-3xl font-round font-semibold leading-snug text-balance" style="--i: 0">{{ question }}</h2>
+    <div class="grid grid-cols-2 gap-3">
+      <button
+        v-for="(option, i) in options"
+        :key="option.key"
+        type="button"
+        class="story-rise tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer transition-[opacity,background-color] effects"
+        :class="[picked && option.key !== answer && option.key !== picked && 'opacity-40', picked && option.key === answer ? 'bg-current/15' : 'bg-current/5']"
+        :style="{ '--i': i + 1 }"
+        :disabled="Boolean(picked)"
+        :aria-label="songName(option)"
+        @click.stop="pick(option.key)"
+      >
+        <ShapedArt :src="option.thumbnail" :shape="SHAPES[i % SHAPES.length]" class="size-24 @sm/stage:size-28" />
+        <span class="w-full text-sm font-semibold leading-tight line-clamp-2">{{ songName(option) }}</span>
+        <span v-if="picked && (option.key === answer || option.key === picked)" class="absolute top-2 right-2 size-8 rounded-[50%] flex items-center justify-center" :class="option.key === answer ? 'bg-primary text-on-primary' : 'bg-error text-on-error'"><Icon :name="option.key === answer ? 'check' : 'close'" :size="20" /></span>
+      </button>
+    </div>
+    <div class="story-rise h-10 flex items-center" style="--i: 5" aria-live="polite">
+      <p v-if="picked" class="text-xl font-round font-semibold">{{ picked === answer ? S.quiz.right : S.quiz.wrong }}</p>
+      <BaseButton v-else variant="text" class="text-current!" @click.stop="emit('next')">{{ S.quiz.skip }}</BaseButton>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from "vue";
+import BaseButton from "./BaseButton.vue";
+import Icon from "./BaseIcon.vue";
+import ShapedArt from "./ShapedArt.vue";
+import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
+import { text } from "../text/index.ts";
+const S = text.listeningRecap.story;
+
+/** options: 보기 넷, answer: 1위 곡의 키, question: 묻는 문장 */
+defineProps<{ options: RecapEntry[]; answer: string; question: string }>();
+const emit = defineEmits<{ next: [] }>();
+
+const SHAPES: ShapeName[] = ["cookie9", "clover4", "flower", "puffy"];
+/** 고른 뒤 공개로 넘어가기까지(ms): 맞았는지 읽을 만큼 */
+const AFTER_PICK_MS = 1600;
+
+const picked = ref<string | null>(null);
+let timer: ReturnType<typeof setTimeout> | undefined;
+function pick(key: string) {
+  if (picked.value) return;
+  picked.value = key;
+  timer = setTimeout(() => emit("next"), AFTER_PICK_MS);
+}
+onBeforeUnmount(() => clearTimeout(timer));
+
+const songName = (e: RecapEntry) => text.bot.labels.songTitle(e.title);
+</script>
