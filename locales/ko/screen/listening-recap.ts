@@ -62,8 +62,8 @@ const story = {
   ranks: { songs: (period: string) => `${period}에 많이 들은 곡`, artists: (period: string) => `${period}에 많이 들은 가수`, channels: "자주 찾은 채널", broadcasts: "오래 틀어 둔 방송", works: "가장 많이 들은 작품" },
   artist: { pre: (period: string) => `${period}의 가수는` },
   collection: { newSongs: "새로 만난 곡", newArtists: "새로 만난 가수", autoplayFound: "자동재생이 찾아 준 곡", mine: "내가 넣은 곡", onlyOnce: "딱 한 번 나온 곡", faded: "멀어진 가수" },
-  /** 장르, 연대 쪽의 머리. top: 가장 많이 들은 것의 이름 */
-  bars: { genres: (top: string) => `가장 많이 들은 장르는 ${top}`, decades: (top: string) => `가장 많이 들은 연대는 ${top}` },
+  /** 장르, 연대 쪽의 뜸 문장(답은 공개 때 뒤에 붙는다)과 장르 쪽 아래 연대 띠의 한 줄 */
+  bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
   months: "달마다 1위 가수",
   personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
   day: { pre: "가장 붐빈 날은", hour: (hour: number) => `그날 ${hour}시가 가장 붐볐어요` },

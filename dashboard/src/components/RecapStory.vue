@@ -52,8 +52,8 @@
               <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
               <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
               <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
-              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :period="short" :active="revealed" />
-              <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" />
+              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
+              <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
               <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
               <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
               <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />

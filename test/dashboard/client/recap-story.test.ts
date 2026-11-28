@@ -104,3 +104,39 @@ test("방송 쪽 바로 뒤의 채널은 방송 쪽 아래에 붙어 한 쪽이 
   assert.deepEqual(kinds(alone), ["cover", "ranks", "end"]);
   assert.ok(alone[1]?.kind === "ranks" && alone[1].card.kind === "channels");
 });
+
+test("1위 가수 쪽 뒤의 상위 가수, 장르 쪽 뒤의 연대는 앞 쪽에 붙고, 한 줄뿐인 모음과 작품은 쪽을 내지 않는다", () => {
+  const shares = { coverage: 1, unknownMs: 0, shares: [{ key: "pop", heardMs: 10, plays: 1 }] };
+  const pages = storyPages(
+    [
+      {
+        kind: "songs",
+        cards: [
+          { kind: "newSongs", entries: [entry("n1")] },
+          { kind: "works", entries: [entry("w1")] },
+          { kind: "autoplayFound", entries: [entry("a1"), entry("a2")] },
+        ],
+      },
+      {
+        kind: "artists",
+        cards: [
+          { kind: "topArtist", entry: entry("artist:a"), share: 0.3, topMonths: null, calendar: null },
+          { kind: "artists", entries: ranked(["artist:a", "artist:b"]) },
+        ],
+      },
+      {
+        kind: "facets",
+        cards: [
+          { kind: "genres", shares },
+          { kind: "decades", shares },
+        ],
+      },
+    ] as never,
+    null,
+  );
+  assert.deepEqual(kinds(pages), ["cover", "collection", "artist", "bars", "end"]);
+  const artist = pages[2];
+  assert.ok(artist?.kind === "artist" && artist.ranks?.kind === "artists");
+  const bars = pages[3];
+  assert.ok(bars?.kind === "bars" && bars.card.kind === "genres" && bars.also?.kind === "decades");
+});

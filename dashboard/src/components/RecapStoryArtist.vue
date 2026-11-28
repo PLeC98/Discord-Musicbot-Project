@@ -1,6 +1,6 @@
 <!-- 리캡 이야기의 1위 가수 쪽. 뜸에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
      공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 무대 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 들은 시간에서 차지한 비중, 들은 횟수.
-     연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
+     상위 가수 카드가 붙어 있으면(ranks) 2위부터 한 줄씩 나오고, 연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
   <div class="flex flex-col gap-5">
     <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.artist.pre(period)" /></p>
@@ -20,6 +20,14 @@
     <ul class="flex flex-wrap gap-2">
       <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] bg-current/10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
+    <ol v-if="rest.length" class="flex flex-col gap-1.5">
+      <li v-for="(e, i) in rest" :key="e.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
+        <span class="w-5 shrink-0 text-center font-round font-semibold nums">{{ i + 2 }}</span>
+        <ShapedArt :src="e.thumbnail" shape="circle" icon="person" :icon-size="18" :sleeve="e.title ?? ''" class="size-9 shrink-0" />
+        <span class="flex-1 min-w-0 text-base font-semibold truncate">{{ e.title }}</span>
+        <span v-if="e.move !== null && e.move !== 0" class="shrink-0 inline-flex items-center text-sm font-semibold nums" :aria-label="e.move === 'new' ? M.new : e.move > 0 ? M.up(e.move) : M.down(-e.move)"><Icon :name="e.move === 'new' ? 'fiber_new' : e.move > 0 ? 'arrow_upward' : 'arrow_downward'" :size="16" />{{ e.move === "new" ? "" : Math.abs(e.move) }}</span>
+      </li>
+    </ol>
     <div v-if="calendar" class="story-rise overflow-hidden" style="--i: 8" aria-hidden="true">
       <div class="grid grid-flow-col grid-rows-7 gap-0.5 w-max max-w-full">
         <span v-for="cell in calendar" :key="cell.day" class="size-1.5 @sm/stage:size-2 rounded-[1px]" :class="cell.on ? 'bg-current' : cell.inYear ? 'bg-current/15' : 'bg-transparent'"></span>
@@ -36,15 +44,20 @@ import StoryWords from "./StoryWords.vue";
 import { formatNumber } from "../utils/locale.ts";
 import { heardText, percentText } from "../utils/stats-format.ts";
 import type { ShapeName } from "../utils/recap-shapes.ts";
-import type { RecapCard, RecapEntry } from "../../../src/rules/listening-recap.ts";
+import type { CardOf, RecapCard, RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 const R = text.listeningStats.ranking;
+const M = text.listeningRecap.move;
 
-/** card: 1위 가수 카드, others: 뜸에 함께 띄울 다른 상위 가수, period: 짧은 기간 이름, active: 공개됐다 */
-const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; others: RecapEntry[]; period: string; active: boolean }>();
+/** card: 1위 가수 카드, others: 뜸에 함께 띄울 다른 상위 가수, ranks: 붙은 상위 가수 카드(2위부터 보인다), period: 짧은 기간 이름, active: 공개됐다 */
+const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; others: RecapEntry[]; ranks?: CardOf<"artists">; period: string; active: boolean }>();
+
+/** 공개 뒤 보이는 2위부터의 줄 수 */
+const REST_ROWS = 4;
+const rest = computed(() => (props.ranks?.entries ?? []).filter((e) => e.key !== props.card.entry.key).slice(0, REST_ROWS));
 
 const name = computed(() => props.card.entry.title ?? "");
 const facts = computed<{ icon: IconName; text: string }[]>(() => [{ icon: "pie_chart", text: C.topArtist.share(percentText(props.card.share)) }, { icon: "play_arrow", text: `${R.plays(formatNumber(props.card.entry.plays))}, ${heardText(props.card.entry.heardMs)}` }, ...(props.card.topMonths ? [{ icon: "emoji_events" as IconName, text: C.topArtist.months(formatNumber(props.card.topMonths)) }] : [])]);

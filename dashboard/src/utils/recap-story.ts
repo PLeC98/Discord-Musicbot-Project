@@ -16,9 +16,9 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
   | { kind: "quiz"; options: RecapEntry[]; answer: string }
   | { kind: "reveal"; card: Card<"topSong"> }
   | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts" | "works">; also?: Card<"channels"> }
-  | { kind: "artist"; card: Card<"topArtist">; others: RecapEntry[] }
+  | { kind: "artist"; card: Card<"topArtist">; others: RecapEntry[]; ranks?: Card<"artists"> }
   | { kind: "collection"; card: Card<"newSongs" | "newArtists" | "autoplayFound" | "mine" | "onlyOnce" | "faded"> }
-  | { kind: "bars"; card: Card<"genres" | "decades"> }
+  | { kind: "bars"; card: Card<"genres" | "decades">; also?: Card<"decades"> }
   | { kind: "months"; card: Card<"artistMonths"> }
   | { kind: "personality"; card: Card<"personality"> }
   | { kind: "day"; card: Card<"busiest"> }
@@ -31,6 +31,9 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
 
 /** 머무는 길이(ms). 읽을 것이 많은 쪽일수록 길다 */
 export const STORY_MS = { total: 7000, reveal: 8000, ranks: 9000, artist: 8000, collection: 7500, bars: 8500, months: 9000, personality: 9500, day: 7500, milestones: 8000, together: 7000, awards: 10000, summary: 9000 } as const;
+
+/** 모음 쪽, 작품 쪽을 내는 가장 적은 줄 수. 한 줄뿐이면 쪽을 내지 않는다 */
+export const LIST_PAGE_MIN = 2;
 
 /** 1위 가수 쪽의 뜸에 띄우는 다른 가수 수 */
 export const ARTIST_BUBBLES = 5;
@@ -64,7 +67,7 @@ const plain =
 const ranks: Builder = (card, top) => {
   const c = as<"songs" | "artists" | "channels" | "broadcasts" | "works">(card);
   const entries = c.entries as RecapEntry[];
-  if (!entries.length) return null;
+  if (!entries.length || (c.kind === "works" && entries.length < LIST_PAGE_MIN)) return null;
   const clip = c.kind === "songs" ? (entries.find((e) => e.key !== top)?.key ?? null) : c.kind === "channels" || c.kind === "broadcasts" ? undefined : firstOf(entries)?.key;
   return { kind: "ranks", card: c, ms: STORY_MS.ranks, art: firstOf(entries)?.thumbnail ?? undefined, clip };
 };
@@ -72,7 +75,7 @@ const ranks: Builder = (card, top) => {
 const collection: Builder = (card) => {
   const c = as<"newSongs" | "newArtists" | "autoplayFound" | "mine" | "onlyOnce" | "faded">(card);
   if (c.kind === "faded") return c.entries.length ? { kind: "collection", card: c, ms: STORY_MS.collection, art: undefined, clip: undefined } : null;
-  if (!c.entries.length && c.kind !== "onlyOnce") return null;
+  if (c.kind !== "onlyOnce" && c.entries.length < LIST_PAGE_MIN) return null;
   return { kind: "collection", card: c, ms: STORY_MS.collection, art: firstOf(c.entries)?.thumbnail ?? undefined, clip: firstOf(c.entries)?.key };
 };
 
@@ -129,10 +132,13 @@ function topPages(card: Card<"topSong">, cards: RecapCard[], seed: number): Stor
   return [{ kind: "quiz", options, answer: card.entry.key, ms: null, art: null, clip: card.entry.key, muffled: true }, reveal];
 }
 
-// 방송 쪽 바로 뒤의 채널 카드는 방송 쪽 아래에 붙인다(둘 다 짧은 목록이라 한 쪽으로). 붙였으면 참
-function foldChannels(last: StoryPage | undefined, card: RecapCard): boolean {
-  if (card.kind !== "channels" || !card.entries.length || last?.kind !== "ranks" || last.card.kind !== "broadcasts") return false;
-  last.also = as<"channels">(card);
+// 앞 쪽에 붙여 한 쪽으로 만드는 카드: 방송 쪽 뒤의 채널(방송 아래 목록), 1위 가수 쪽 뒤의 상위 가수(공개 뒤 2위부터 한 줄),
+// 장르 쪽 뒤의 연대(층 아래 한 줄 띠). 같은 짜임의 쪽이 이어지지 않고 쪽 수가 준다. 붙였으면 참
+function fold(last: StoryPage | undefined, card: RecapCard): boolean {
+  if (card.kind === "channels" && card.entries.length && last?.kind === "ranks" && last.card.kind === "broadcasts") last.also = as<"channels">(card);
+  else if (card.kind === "artists" && last?.kind === "artist") last.ranks = as<"artists">(card);
+  else if (card.kind === "decades" && last?.kind === "bars" && last.card.kind === "genres") last.also = as<"decades">(card);
+  else return false;
   return true;
 }
 
@@ -193,7 +199,7 @@ export function storyPages(chapters: RecapChapter[], cover: string | null, seed 
       revealed = true;
       continue;
     }
-    if (foldChannels(pages.at(-1), card)) continue;
+    if (fold(pages.at(-1), card)) continue;
     const page = BUILDERS[card.kind]?.(card, topKey, cards);
     if (!page) continue;
     if (!revealed) hideTop(page, topArt, topKey);
