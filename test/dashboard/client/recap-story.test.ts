@@ -1,8 +1,8 @@
-// dashboard/src/utils/recap-story.ts: 이야기의 쪽 차례, 맞히기를 넣는 조건, 공개 전 1위 곡 그림이 새지 않는 것, 그림 잇기
+// dashboard/src/utils/recap-story.ts: 이야기의 쪽 차례(장 제목 쪽 없이 카드마다 한 쪽), 맞히기를 넣는 조건, 공개 전에는 1위 곡의 그림과 소리가 나오지 않는 것, 잇는 값
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pageArts, storyPages, type StoryPage } from "../../../dashboard/src/utils/recap-story.ts";
+import { carried, storyPages, type StoryPage } from "../../../dashboard/src/utils/recap-story.ts";
 import type { RecapChapter, RecapEntry } from "../../../src/rules/listening-recap.ts";
 
 const entry = (key: string, thumbnail: string | null = `https://art/${key}`): RecapEntry => ({ key, title: key, artists: [], uploader: null, thumbnail, plays: 3, heardMs: 600_000, confirmed: true, keys: [key] }) as unknown as RecapEntry;
@@ -19,38 +19,40 @@ function chapters(songCount: number, firstKey = "first"): RecapChapter[] {
         { kind: "songs", entries: ranked(songs) },
       ] as never,
     },
-    { kind: "outro", cards: [{ kind: "summary", heardMs: 9e6, plays: 50, days: 9, topSong: entry("s0"), topArtist: null, topBroadcast: null, personality: null }] },
+    { kind: "habits", cards: [{ kind: "personality", type: "repeat", value: 0.5, metrics: {} }] },
+    { kind: "outro", cards: [{ kind: "summary", heardMs: 9e6, plays: 50, days: 9, topSong: entry("s0"), topArtist: null, topBroadcast: null, personality: "repeat" }] },
   ];
 }
 const kinds = (pages: StoryPage[]) => pages.map((p) => p.kind);
 
-test("표지, 들은 시간, 곡 장 제목, 맞히기, 공개, 목록, 요약, 끝 차례. 맞히기 보기는 넷이고 답이 그 안에 있다", () => {
+test("표지, 들은 시간, 맞히기, 공개, 목록, 성향, 요약, 끝 차례(장 제목 쪽은 없다). 맞히기 보기는 넷이고 답이 그 안에 있다", () => {
   const pages = storyPages(chapters(5), "https://guild/icon");
-  assert.deepEqual(kinds(pages), ["cover", "total", "chapter", "quiz", "reveal", "card", "card", "end"]);
+  assert.deepEqual(kinds(pages), ["cover", "total", "quiz", "reveal", "ranks", "personality", "summary", "end"]);
   const quiz = pages.find((p) => p.kind === "quiz");
   assert.ok(quiz && quiz.kind === "quiz");
   assert.equal(quiz.options.length, 4);
   assert.ok(quiz.options.some((o) => o.key === quiz.answer));
   assert.equal(quiz.ms, null, "답을 고를 때까지 넘기지 않는다");
+  assert.deepEqual([quiz.clip, quiz.muffled], ["s0", true], "맞히기는 1위 곡을 먹먹하게");
 });
 
 test("곡이 넷보다 적으면 맞히기 없이 바로 공개한다", () => {
-  assert.deepEqual(kinds(storyPages(chapters(3), null)), ["cover", "total", "chapter", "reveal", "card", "card", "end"]);
+  assert.deepEqual(kinds(storyPages(chapters(3), null)), ["cover", "total", "reveal", "ranks", "personality", "summary", "end"]);
 });
 
-test("공개 전 쪽은 1위 곡 그림을 쓰지 않는다(첫 곡이 1위 곡이어도). 공개부터는 쓴다", () => {
+test("공개 전 쪽은 1위 곡의 그림과 소리를 쓰지 않는다(첫 곡이 1위 곡이어도). 공개부터는 쓴다. 곡 목록 쪽은 1위가 아닌 곡을 깐다", () => {
   const pages = storyPages(chapters(5, "s0"), "https://guild/icon");
-  const arts = pageArts(pages);
   const reveal = pages.findIndex((p) => p.kind === "reveal");
+  const arts = carried(
+    pages.map((p) => p.art),
+    null as string | null,
+  );
   arts.slice(0, reveal).forEach((art, i) => assert.notEqual(art, "https://art/s0", `${i}번째 쪽(${pages[i]?.kind})`));
+  assert.equal(pages[1]?.clip, null, "첫 곡이 1위 곡이면 들은 시간 쪽은 조용히");
   assert.equal(arts[reveal], "https://art/s0");
+  assert.equal(pages.find((p) => p.kind === "ranks")?.clip, "s1");
 });
 
-test("그림이 없는 쪽(장 제목)은 앞 쪽의 그림을 이어 간다", () => {
-  const pages = storyPages(chapters(5), "https://guild/icon");
-  const arts = pageArts(pages);
-  const chapter = pages.findIndex((p) => p.kind === "chapter");
-  assert.equal(arts[chapter], arts[chapter - 1]);
-  assert.equal(arts[0], "https://guild/icon");
-  assert.equal(arts[1], "https://art/first");
+test("잇는 값: undefined 는 앞의 것을 잇는다", () => {
+  assert.deepEqual(carried(["a", undefined, null, undefined, "b"], "x"), ["a", "a", null, null, "b"]);
 });

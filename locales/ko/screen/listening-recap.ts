@@ -2,7 +2,7 @@
 
 import { josa } from "../../../src/infra/josa.ts";
 
-/** 머리. open: 통계 화면에서 리캡으로 가는 버튼, ongoing: 끝나지 않은 기간, story: 이야기 모드를 여는 버튼, details: 같은 기간의 통계로 가는 버튼 */
+/** 머리. open: 통계 화면에서 리캡으로 가는 버튼, ongoing: 끝나지 않은 기간, details: 같은 기간의 통계로 가는 버튼 */
 const head = {
   server: "서버 리캡",
   mine: "내 리캡",
@@ -10,30 +10,33 @@ const head = {
   ongoing: "지금까지",
   kinds: { month: "월간", quarter: "분기", year: "연간" },
   period: "기간",
-  story: "이야기로 보기",
   details: "자세히 보기",
   back: "돌아가기",
 };
 
 /**
- * 이야기 모드. page: 지금 쪽과 전체 쪽 수(장은 장 번호에 쓰여 숫자만), chapter: 장 제목 쪽의 머리, pages: 표지의 길이 안내,
- * auto: 자동 넘김 버튼, jump: 진행 막대의 장 칸. period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
+ * 이야기 모드. page: 지금 쪽과 전체 쪽 수, length: 표지의 길이 안내, auto: 자동 넘김 버튼, sound: 소리 버튼.
+ * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
   close: "닫기",
   prev: "이전",
   next: "다음",
   page: (n: number, total: number) => `${n} / ${total}`,
-  chapter: (n: number) => `${n}장`,
-  end: "끝까지 봤어요",
   start: "시작하기",
-  pages: (n: number) => `${n}쪽`,
+  length: (pages: number, minutes: number) => `${pages}쪽, 약 ${minutes}분`,
   autoOn: "자동 넘김 켜기",
   autoOff: "자동 넘김 멈추기",
-  jump: (name: string) => `${name}${josa(name, "으로")} 가기`,
+  soundOn: "소리 켜기",
+  soundOff: "소리 끄기",
   replay: "처음부터 다시",
   details: "자세히 보기",
-  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡" },
+  edit: "리캡에서 뺄 항목",
+  end: "끝까지 봤어요",
+  endNote: (period: string) => `${period} 이야기는 여기까지예요`,
+  older: "이전 기간",
+  newer: "다음 기간",
+  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", allServers: "모든 서버", server: "서버" },
   /** 큰 숫자의 앞뒤 문장 */
   total: {
     guild: (period: string, name: string) => `${period}, ${name}에서는`,
@@ -53,6 +56,18 @@ const story = {
     plays: (n: string) => `${n}번 들었어요`,
     bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
   },
+  /** 순위 목록 쪽의 머리 */
+  ranks: { songs: (period: string) => `${period}에 많이 들은 곡`, artists: (period: string) => `${period}에 많이 들은 가수`, channels: "자주 찾은 채널", broadcasts: "오래 틀어 둔 방송", works: "가장 많이 들은 작품" },
+  artist: { pre: (period: string) => `${period}의 가수는` },
+  collection: { newSongs: "새로 만난 곡", newArtists: "새로 만난 가수", autoplayFound: "자동재생이 찾아 준 곡", mine: "내가 넣은 곡", onlyOnce: "딱 한 번 나온 곡", faded: "멀어진 가수" },
+  /** 장르, 연대 쪽의 머리. top: 가장 많이 들은 것의 이름 */
+  bars: { genres: (top: string) => `가장 많이 들은 장르는 ${top}`, decades: (top: string) => `가장 많이 들은 연대는 ${top}` },
+  months: "달마다 1위 가수",
+  personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
+  day: { pre: "가장 붐빈 날은", hour: (hour: number) => `그날 ${hour}시가 가장 붐볐어요` },
+  milestones: (period: string) => `${period}의 이정표`,
+  together: (period: string) => `${period}에 함께 들은 시간`,
+  summary: (period: string) => `${period} 한눈에`,
 };
 
 /** 기간의 이름. short 는 이야기 문장 안에 넣는 짧은 이름 */
@@ -71,9 +86,6 @@ const states = {
   off: "청취 기록이 꺼져 있어요.",
   loadFailed: "리캡을 불러오지 못했어요.",
 };
-
-/** 장의 제목 */
-const chapters = { intro: "한눈에", songs: "곡", artists: "가수", facets: "장르와 연대", broadcasts: "방송과 채널", habits: "듣는 모습", together: "함께", outro: "요약" } as Record<string, string>;
 
 /** 지난 같은 기간의 이름(기간 종류마다). soFar: 끝나지 않은 기간이 견주는 지난 기간의 같은 날까지 */
 const before = { month: "지난달", quarter: "지난 분기", year: "작년" } as Record<string, string>;
@@ -149,4 +161,4 @@ const excluded = {
   saveFailed: "리캡에서 뺄 항목을 저장하지 못했어요.",
 };
 
-export { head, story, periods, states, chapters, before, beforeSoFar, move, cards, excluded };
+export { head, story, periods, states, before, beforeSoFar, move, cards, excluded };

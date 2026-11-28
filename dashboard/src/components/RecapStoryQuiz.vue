@@ -1,27 +1,31 @@
-<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 모양으로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다.
-     고르면 답을 표시하고 잠시 뒤 다음 쪽(공개)으로 간다. 모르겠으면 바로 공개로 -->
+<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 모양으로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다. 그동안 1위 곡을 먹먹하게 깐다(소리는 부르는 쪽).
+     고르면 답을 표시하고(맞히면 모양 조각이 퍼진다) 잠시 뒤 다음 쪽(공개)으로 간다. 모르겠으면 바로 공개로 -->
 <template>
   <div class="flex flex-col gap-6">
-    <h2 class="story-rise text-3xl font-round font-semibold leading-snug text-balance" style="--i: 0">{{ question }}</h2>
+    <h2 class="text-3xl font-round font-semibold leading-snug text-balance"><StoryWords :text="question" /></h2>
     <div class="grid grid-cols-2 gap-3">
       <button
         v-for="(option, i) in options"
         :key="option.key"
         type="button"
-        class="story-rise tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer transition-[opacity,background-color] effects"
+        class="story-pop tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer transition-[opacity,background-color] effects"
         :class="[picked && option.key !== answer && option.key !== picked && 'opacity-40', picked && option.key === answer ? 'bg-current/15' : 'bg-current/5']"
-        :style="{ '--i': i + 1 }"
+        :style="{ '--i': 4 + i }"
         :disabled="Boolean(picked)"
         :aria-label="songName(option)"
         @click.stop="pick(option.key)"
       >
         <ShapedArt :src="option.thumbnail" :shape="SHAPES[i % SHAPES.length]" class="size-24 @sm/stage:size-28" />
         <span class="w-full text-sm font-semibold leading-tight line-clamp-2">{{ songName(option) }}</span>
-        <span v-if="picked && (option.key === answer || option.key === picked)" class="absolute top-2 right-2 size-8 rounded-[50%] flex items-center justify-center" :class="option.key === answer ? 'bg-primary text-on-primary' : 'bg-error text-on-error'"><Icon :name="option.key === answer ? 'check' : 'close'" :size="20" /></span>
+        <span v-if="picked && (option.key === answer || option.key === picked)" class="absolute top-2 right-2 size-8 rounded-[50%] flex items-center justify-center" :class="option.key === answer ? 'bg-on-primary-container text-primary-container' : 'bg-error text-on-error'"><Icon :name="option.key === answer ? 'check' : 'close'" :size="20" /></span>
+        <!-- 맞혔을 때 퍼지는 모양 조각 -->
+        <span v-if="picked === answer && option.key === answer" class="absolute left-1/2 top-1/3 pointer-events-none" aria-hidden="true">
+          <svg v-for="n in BURST" :key="n" viewBox="0 0 100 100" class="story-burst absolute left-0 top-0 size-5 fill-current" :style="{ '--a': `${(360 / BURST) * n}deg` }"><path :d="burstPath(n)" /></svg>
+        </span>
       </button>
     </div>
-    <div class="story-rise h-10 flex items-center" style="--i: 5" aria-live="polite">
-      <p v-if="picked" class="text-xl font-round font-semibold">{{ picked === answer ? S.quiz.right : S.quiz.wrong }}</p>
+    <div class="story-rise h-10 flex items-center" style="--i: 9" aria-live="polite">
+      <p v-if="picked" class="text-2xl font-round font-semibold">{{ picked === answer ? S.quiz.right : S.quiz.wrong }}</p>
       <BaseButton v-else variant="text" class="text-current!" @click.stop="emit('next')">{{ S.quiz.skip }}</BaseButton>
     </div>
   </div>
@@ -32,18 +36,24 @@ import { onBeforeUnmount, ref } from "vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import StoryWords from "./StoryWords.vue";
+import { pathOf, radiiOf, type ShapeName } from "../utils/recap-shapes.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
 /** options: 보기 넷, answer: 1위 곡의 키, question: 묻는 문장 */
 defineProps<{ options: RecapEntry[]; answer: string; question: string }>();
+/** next: 공개로 */
 const emit = defineEmits<{ next: [] }>();
 
 const SHAPES: ShapeName[] = ["cookie9", "clover4", "flower", "puffy"];
 /** 고른 뒤 공개로 넘어가기까지(ms): 맞았는지 읽을 만큼 */
 const AFTER_PICK_MS = 1600;
+/** 맞혔을 때 퍼지는 조각 수 */
+const BURST = 12;
+const PIECES: ShapeName[] = ["flower", "sunny", "clover4", "cookie9"];
+const burstPath = (n: number) => pathOf(radiiOf(PIECES[n % PIECES.length] as ShapeName));
 
 const picked = ref<string | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;

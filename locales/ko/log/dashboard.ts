@@ -408,6 +408,8 @@ const dashboard = {
   requestFailed: ({ errorId, method, url, status }: { errorId: string; method: string; url: string; status: number }) => `[${errorId}] ${method} ${url} → ${status}`,
   /** 보낸 쪽이 잘못한 요청(4xx). kind: 오류의 종류 이름(type, code, name. 없으면 빈 글) */
   requestRejected: ({ errorId, method, url, status, kind }: { errorId: string; method: string; url: string; status: number; kind: string }) => `[${errorId}] ${method} ${url} → ${status} ${kind}`.trimEnd(),
+  /** 리캡 이야기 모드에 깔 곡 소리 구간을 캐시 파일에서 자르지 못함. key: 캐시의 음원 키 */
+  recapClipFailed: ({ key, error }: { key: string; error: string }) => `리캡 소리 구간 만들기 실패(${key}): ${error}`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
 };

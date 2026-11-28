@@ -12,6 +12,9 @@ import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.
 import { userStats } from "../../usecases/listening-stats.ts";
 import { excludedOf, setMyRecapExcluded, userRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
+import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
+import { limiter } from "../rate-limits.ts";
+import config from "../../config/index.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
@@ -103,7 +106,22 @@ myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, clips: clipTokens(req.session.user!.id, r.recap), guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+});
+
+// 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 그 사람의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다
+const clipLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
+myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: express.Request<{ token: string }>, res) => {
+  const key = readToken(req.params.token, req.session.user!.id);
+  if (!key) return res.status(404).end();
+  // 요청이 끊기면 아직 시작하지 않은 자르기를 버린다
+  const gone = new AbortController();
+  res.on("close", () => gone.abort());
+  const clip = await clipOf(key, req.session.user!.id, gone.signal);
+  if (clip === "busy") return res.status(503).end();
+  if (!clip) return res.status(404).end();
+  res.set("Cache-Control", "private, max-age=7200");
+  res.type("audio/aac").send(clip);
 });
 
 // 내 리캡에서 뺄 키 { add, remove }

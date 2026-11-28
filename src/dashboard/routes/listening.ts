@@ -10,6 +10,7 @@ import { isServerManager } from "../../usecases/permissions.ts";
 import { guildState } from "../../store/listening-guilds.ts";
 import { parse, RecapExcludeBody } from "../request-schemas.ts";
 import { recapKey } from "../../rules/local-clock.ts";
+import { clipTokens } from "../recap-clips.ts";
 import { sendProblem } from "../problem.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
@@ -64,7 +65,7 @@ function createListeningRouter() {
     if (!ctx) return;
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(guildState(ctx.guild.id).recapExcluded), canExclude: isServerManager(ctx.member) } satisfies GuildRecap);
+    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(guildState(ctx.guild.id).recapExcluded), canExclude: isServerManager(ctx.member), clips: clipTokens(req.session.user!.id, r.recap) } satisfies GuildRecap);
   });
 
   // 서버 리캡에서 뺄 키 { add, remove }. 서버 관리자만 바꿀 수 있다

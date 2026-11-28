@@ -577,17 +577,33 @@ body {
   }
 }
 
-/* 리캡 이야기 모드(RecapStory). 쪽 요소는 쪽에 data-in 이 붙으면 --i 차례(90ms 간격)로 들어온다.
-   위치, 크기는 공간 기본 스프링, 투명도는 효과. 공개 한 방(story-pop)은 기울어 작게 있다가 빠른 스프링으로 튄다 */
+/* 리캡 이야기 모드(RecapStory). 쪽 요소는 쪽에 data-in 이 붙으면 --i 차례(80ms 간격)로 들어온다.
+   위치, 크기는 공간 기본 스프링, 투명도는 효과. 낱말(story-word)은 한 글자씩이 아니라 한 낱말씩, 줄(story-slide)은 오른쪽에서,
+   막대(story-grow)는 왼쪽부터 자란다. 공개 한 방(story-pop)은 기울어 작게 있다가 빠른 스프링으로 튄다 */
 .story-rise,
-.story-pop {
+.story-pop,
+.story-word,
+.story-slide,
+.story-grow {
   opacity: 0;
   transition:
-    transform 460ms var(--ease-spring) calc(var(--i, 0) * 90ms),
-    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 90ms);
+    transform 460ms var(--ease-spring) calc(var(--i, 0) * 80ms),
+    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 80ms);
 }
 .story-rise {
   transform: translateY(1.5rem) scale(0.97);
+}
+.story-word {
+  display: inline-block;
+  transform: translateY(0.6em) rotate(3deg);
+}
+.story-slide {
+  transform: translateX(2.5rem);
+}
+.story-grow {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition-duration: 900ms, 250ms;
 }
 .story-pop {
   transform: scale(0.6) rotate(-12deg);
@@ -595,28 +611,119 @@ body {
   transition-timing-function: var(--ease-spring-fast), var(--ease-effects);
 }
 [data-in] .story-rise,
-[data-in] .story-pop {
+[data-in] .story-pop,
+[data-in] .story-word,
+[data-in] .story-slide,
+[data-in] .story-grow {
   opacity: 1;
   transform: none;
 }
-/* 쪽에 머무는 동안 천천히 도는 바탕 모양. 쪽 길이(--story-ms) 안에서 끝나고, 멈추면 같이 멈춘다(끝없는 움직임이 아니다) */
+
+/* 쪽 넘김. 다음으로 가면 지금 쪽이 왼쪽으로 밀리며 작아져 사라지고 새 쪽이 오른쪽에서 들어온다(이전으로 가면 거꾸로).
+   방향은 무대의 data-dir(1, -1) */
+.story-page-enter-active {
+  transition:
+    transform 460ms var(--ease-spring),
+    opacity 250ms var(--ease-effects);
+}
+.story-page-leave-active {
+  transition:
+    transform 250ms var(--ease-accelerate),
+    opacity 160ms var(--ease-effects);
+}
+.story-page-enter-from,
+.story-page-leave-to {
+  opacity: 0;
+}
+[data-dir="1"] .story-page-enter-from {
+  transform: translateX(3rem);
+}
+[data-dir="1"] .story-page-leave-to {
+  transform: translateX(-2rem) scale(0.94);
+}
+[data-dir="-1"] .story-page-enter-from {
+  transform: translateX(-3rem);
+}
+[data-dir="-1"] .story-page-leave-to {
+  transform: translateX(2rem) scale(0.94);
+}
+
+/* 쪽에 머무는 동안의 움직임: 흐르는 빛 덩어리, 천천히 도는 모양, 숨 쉬는 그림. 쪽 길이(--story-ms) 안에서 끝나고 멈추면 같이 멈춘다
+   (끝없는 움직임이 아니다). 표지의 앨범아트 벽은 20초 동안 위로 흐르고 멈춘다 */
 @keyframes story-turn {
   to {
-    transform: rotate(var(--story-turn, 24deg));
+    transform: rotate(var(--story-turn, 30deg)) scale(1.08);
+  }
+}
+@keyframes story-drift-a {
+  to {
+    transform: translate(18%, 14%) scale(1.25);
+  }
+}
+@keyframes story-drift-b {
+  to {
+    transform: translate(-16%, -12%) scale(0.85);
+  }
+}
+@keyframes story-breathe {
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes story-wall {
+  to {
+    transform: translateY(-30%);
   }
 }
 .story-turn {
-  animation: story-turn var(--story-ms, 6000ms) linear forwards;
+  animation: story-turn var(--story-ms, 8000ms) var(--ease-smooth) forwards;
 }
-[data-paused] .story-turn {
+.story-drift-a {
+  animation: story-drift-a var(--story-ms, 8000ms) ease-in-out forwards;
+}
+.story-drift-b {
+  animation: story-drift-b var(--story-ms, 8000ms) ease-in-out forwards;
+}
+.story-breathe {
+  animation: story-breathe var(--story-ms, 8000ms) ease-in-out forwards;
+}
+.story-wall {
+  animation: story-wall 20s linear forwards;
+}
+[data-paused] .story-turn,
+[data-paused] .story-drift-a,
+[data-paused] .story-drift-b,
+[data-paused] .story-breathe {
   animation-play-state: paused;
+}
+/* 정답을 맞혔을 때 모양 조각이 가운데에서 퍼지며 사라진다(한 번). --a 는 조각마다의 각도 */
+@keyframes story-burst {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(-9rem) scale(1);
+    opacity: 0;
+  }
+}
+.story-burst {
+  animation: story-burst 900ms var(--ease-decelerate) forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .story-rise,
-  .story-pop {
+  .story-pop,
+  .story-word,
+  .story-slide,
+  .story-grow {
     transition-delay: 0s !important;
   }
-  .story-turn {
+  .story-turn,
+  .story-drift-a,
+  .story-drift-b,
+  .story-breathe,
+  .story-wall,
+  .story-burst {
     animation: none;
   }
 }

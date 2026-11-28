@@ -174,10 +174,17 @@ function sessionSecret(): string {
   return expand(Buffer.from(raw.trim(), "base64"), "musicbot session-cookie v1 sign", 32).toString("hex");
 }
 
+/** 리캡 곡 소리 구간의 표에 서명하는 키(SECRETS_KEY에서 용도별로 파생). 키를 바꾸면 내준 표가 모두 무효다 */
+function clipSecret(): Buffer {
+  const raw = keyOverride ?? config.secrets.key;
+  if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
+  return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-clip v1 sign", 32);
+}
+
 // 테스트: 인자 없이 부르면 config의 키로 돌아간다
 function _useKey(raw: string | null = null) {
   keyOverride = raw;
 }
 
-export { put, read, remove, removeAll, count, status, originOf, sealBlob, openBlob, sessionSecret, _useKey };
+export { put, read, remove, removeAll, count, status, originOf, sealBlob, openBlob, sessionSecret, clipSecret, _useKey };
 export type { Binding, Read, Status };

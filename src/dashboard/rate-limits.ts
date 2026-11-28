@@ -13,7 +13,7 @@ import { isRealOwner } from "./owner.ts";
 const byClientIp = (req: Request) => ipKeyGenerator(clientIp(req));
 const userOrIp = (req: Request) => req.session?.user?.id || byClientIp(req);
 
-// 일반 API 한도에서 제외하는 경로와 메서드: SSE 연결(오래 유지된다), 볼륨(드래그하는 동안 잇달아 온다), 곡 추가 입력란의 검색(입력하는 대로 온다), 앨범아트(대기열의 것이 한꺼번에 불린다),
+// 일반 API 한도에서 제외하는 경로와 메서드: SSE 연결(오래 유지된다), 볼륨(드래그하는 동안 잇달아 온다), 곡 추가 입력란의 검색(입력하는 대로 온다), 앨범아트(대기열의 것이 한꺼번에 불린다), 리캡 소리 구간(이야기가 잇달아 받는다),
 // 앱 이모지 이미지와 글꼴(선택기를 열면 한꺼번에 불린다), CSRF 토큰 받기(일반 한도가 차도 받아 로그아웃할 수 있게), 큰 파일 업로드의 청크. SSE 말고는 따로 센다
 const UNLIMITED: Array<[string, RegExp]> = [
   ["GET", /^\/api\/admin\/logs\/stream$/],
@@ -22,6 +22,7 @@ const UNLIMITED: Array<[string, RegExp]> = [
   ["GET", /^\/api\/guilds\/[^/]+\/player\/(?:events|search)$/],
   ["POST", /^\/api\/guilds\/[^/]+\/player\/volume$/],
   ["GET", /^\/api\/guilds\/[^/]+\/art\/[^/]+$/],
+  ["GET", /^\/api\/me\/listening\/clip\/[^/]+$/],
   ["GET", /^\/api\/app-emojis\/[^/]+$/],
   ["GET", /^\/api\/csrf-token$/],
 ];
