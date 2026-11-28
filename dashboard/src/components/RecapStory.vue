@@ -372,7 +372,7 @@ watch(
 );
 
 // 손가락 동작. 누르고 있으면(움직이지 않고 200ms) 그동안 멈춤, 짧게 누르면 멈춤과 다시 재생, 40px 넘게 밀면 그 방향으로 넘김.
-// 조작(버튼, 고르기) 위에서 짧게 누르면 그 조작이고, 밀면 넘김이다(맞히기 쪽은 보기 칸이 무대 대부분을 덮는다). 민 뒤에는 그 조작의 click을 막는다.
+// 조작(버튼, 고르기) 위에서 짧게 누르면 그 조작이 동작하고, 밀면 넘김이다(맞히기 쪽은 보기 칸이 무대 대부분을 덮는다). 민 뒤에는 그 조작의 click을 막는다.
 // 소리는 누름이 끝날 때 켠다(터치에서 사용자 동작으로 치는 것은 pointerup이다)
 const HOLD_MS = 200;
 const MOVE_PX = 10;
@@ -383,7 +383,7 @@ let holdTimer: ReturnType<typeof setTimeout> | undefined;
 const onControl = (e: Event) => Boolean((e.target as HTMLElement).closest("button, a, input, [data-story-controls]"));
 function down(e: PointerEvent) {
   lastPress = { x: e.clientX, y: e.clientY };
-  // 밀기 뒤에 click이 오지 않았으면(손가락이 다른 곳에서 떨어졌다) 새 누름에서 잊는다
+  // 밀기 뒤에 click이 오지 않았으면(손가락을 다른 곳에서 뗐다) 새로 누를 때 지운다
   swiped = false;
   if (index.value === 0) return;
   const control = onControl(e);
@@ -418,7 +418,7 @@ function up(e: PointerEvent) {
   }
   if (!was.control && page.value.kind !== "quiz") togglePause();
 }
-// 조작 위에서 시작한 밀기가 끝난 뒤 따라오는 click은 그 조작을 누르지 않게 막는다
+// 조작 위에서 시작한 밀기가 끝난 뒤 따라오는 click은 그 조작이 눌리지 않게 막는다
 function swallowClick(e: MouseEvent) {
   if (!swiped) return;
   swiped = false;
