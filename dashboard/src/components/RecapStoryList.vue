@@ -3,7 +3,7 @@
      모음(collection: 새로 만난 곡과 가수, 자동재생이 찾아 준 곡, 내가 넣은 곡, 딱 한 번 나온 곡, 멀어진 가수): 앨범아트 셋이 부채꼴로 겹쳐 튀어나오고 이름이 이어진다 -->
 <template>
   <div class="flex flex-col gap-6">
-    <h2 class="text-4xl font-round font-semibold leading-tight text-balance"><StoryWords :text="headline" /></h2>
+    <h2 class="text-4xl font-round font-semibold leading-tight text-balance" data-tease><StoryWords :text="headline" /></h2>
     <p v-if="note" class="story-rise -mt-3 text-base" style="--i: 3">{{ note }}</p>
 
     <!-- 모음: 겹친 앨범아트 -->

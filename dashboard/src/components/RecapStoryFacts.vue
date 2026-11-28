@@ -1,11 +1,11 @@
 <!-- 리캡 이야기의 사실 쪽들. bars(장르, 연대): 막대가 왼쪽부터 차례로 자란다. months: 달마다 1위 가수 열두 칸이 차례로 튀어나온다.
      personality: 성향마다 고유한 모양과 아이콘이 튀어 들어와 숨 쉬고, 이름, 풀이, 근거 숫자. day: 가장 붐빈 날과 시각, 그날의 곡.
-     milestones: 넘긴 기준값과 날. together: 함께 들은 시간이 0에서 오른다. awards: 상마다 한 칸 -->
+     milestones: 넘은 기준값과 날짜. together: 함께 들은 시간이 자리마다 굴러가다 멈춘다. awards: 상마다 한 칸 -->
 <template>
   <div class="flex flex-col gap-6">
     <!-- 장르, 연대 -->
     <template v-if="page.kind === 'bars'">
-      <h2 class="text-4xl font-round font-semibold leading-tight text-balance"><StoryWords :text="barsHeadline" /></h2>
+      <h2 class="text-4xl font-round font-semibold leading-tight text-balance" data-tease><StoryWords :text="barsHeadline" /></h2>
       <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 text-base">
         <template v-for="(bar, i) in bars" :key="bar.key">
           <span class="story-rise max-w-32 truncate font-medium" :style="{ '--i': 3 + i }">{{ bar.label }}</span>
@@ -19,7 +19,7 @@
 
     <!-- 달마다 1위 가수 -->
     <template v-else-if="page.kind === 'months'">
-      <h2 class="text-4xl font-round font-semibold leading-tight"><StoryWords :text="S.months" /></h2>
+      <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.months" /></h2>
       <div class="grid grid-cols-3 gap-2">
         <div v-for="(m, i) in page.card.months" :key="m.m" class="story-pop rounded-xl bg-current/10 px-3 py-2 min-w-0" :style="{ '--i': 2 + i }">
           <p class="text-xs">{{ C.artistMonths.month(m.m) }}</p>
@@ -30,7 +30,7 @@
 
     <!-- 성향 -->
     <template v-else-if="page.kind === 'personality'">
-      <p class="text-2xl font-round font-medium"><StoryWords :text="scope === 'guild' ? S.personality.guild(name) : S.personality.me" /></p>
+      <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="scope === 'guild' ? S.personality.guild(name) : S.personality.me" /></p>
       <div class="story-pop self-center relative size-56 @sm/stage:size-64" style="--i: 2">
         <svg viewBox="0 0 100 100" class="story-turn absolute inset-0 size-full fill-current opacity-15" aria-hidden="true"><path :d="typePath" /></svg>
         <div class="absolute inset-[18%] story-breathe">
@@ -45,7 +45,7 @@
 
     <!-- 가장 붐빈 날 -->
     <template v-else-if="page.kind === 'day'">
-      <p class="text-2xl font-round font-medium"><StoryWords :text="S.day.pre" /></p>
+      <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.day.pre" /></p>
       <p class="story-pop text-7xl font-round font-semibold leading-none origin-bottom-left" style="--i: 2">{{ dayText(page.card.day) }}</p>
       <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 3"><Icon name="schedule" :size="22" />{{ S.day.hour(page.card.hour) }}</p>
       <div v-if="page.card.song" class="story-slide flex items-center gap-4 min-w-0" style="--i: 5">
@@ -59,7 +59,7 @@
 
     <!-- 이정표 -->
     <template v-else-if="page.kind === 'milestones'">
-      <h2 class="text-4xl font-round font-semibold leading-tight"><StoryWords :text="S.milestones(period)" /></h2>
+      <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.milestones(period)" /></h2>
       <ol class="flex flex-col gap-4">
         <li v-for="(m, i) in page.card.items" :key="m.what" class="story-slide flex items-center gap-4" :style="{ '--i': 3 + i }">
           <span class="size-14 shrink-0 rounded-[50%] bg-current/10 flex items-center justify-center"><Icon name="flag" :size="28" /></span>
@@ -73,16 +73,16 @@
 
     <!-- 함께 들은 시간 -->
     <template v-else-if="page.kind === 'together'">
-      <p class="text-2xl font-round font-medium"><StoryWords :text="S.together(period)" /></p>
+      <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.together(period)" /></p>
       <p class="story-pop flex items-baseline gap-2 font-round font-semibold origin-bottom-left" style="--i: 3">
-        <span class="text-9xl leading-none tracking-tight"><CountNumber :value="togetherValue.value" :decimals="togetherValue.decimals" :ms="1100" :run="active" /></span><span class="text-3xl">{{ togetherValue.unit }}</span>
+        <span class="text-9xl leading-none tracking-tight"><RollNumber :value="togetherValue.value" :decimals="togetherValue.decimals" :ms="1000" :run="active" /></span><span class="text-3xl">{{ togetherValue.unit }}</span>
       </p>
       <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 5"><Icon name="group" :size="22" />{{ C.together.share(percentText(page.card.share)) }}</p>
     </template>
 
     <!-- 상 -->
     <template v-else-if="page.kind === 'awards'">
-      <h2 class="text-4xl font-round font-semibold leading-tight"><StoryWords :text="C.awards.titles[periodKind] ?? C.awards.title" /></h2>
+      <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="C.awards.titles[periodKind] ?? C.awards.title" /></h2>
       <ol class="flex flex-col gap-3">
         <li v-for="(a, i) in page.card.awards" :key="a.kind" class="story-pop rounded-2xl bg-current/10 p-3 flex items-center gap-3 min-w-0" :style="{ '--i': 2 + i * 2 }">
           <ShapedArt :src="a.entry.thumbnail" :shape="AWARD_SHAPES[i % AWARD_SHAPES.length]" class="size-16 shrink-0" />
@@ -99,7 +99,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import CountNumber from "./CountNumber.vue";
+import RollNumber from "./RollNumber.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";

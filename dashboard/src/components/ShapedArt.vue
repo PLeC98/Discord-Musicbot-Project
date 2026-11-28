@@ -1,5 +1,5 @@
-<!-- 모양으로 오린 그림(앨범아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(utils/recap-shapes).
-     그림이 없으면 같은 모양의 색면 위에 아이콘. 크기는 부르는 쪽의 class(정사각형) -->
+<!-- 모양으로 오린 그림(앨범아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
+     그림이 없으면 같은 모양의 색면 위에 이름의 첫 글자(sleeve), 이름이 없으면 아이콘. 크기는 부르는 쪽의 class(정사각형) -->
 <template>
   <svg viewBox="0 0 100 100" class="block overflow-visible" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : 'true'">
     <defs>
@@ -9,6 +9,7 @@
       <!-- 빈 자리는 둘레 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게) -->
       <rect width="100" height="100" class="fill-current" :fill-opacity="shown ? 1 : 0.14" />
       <image v-if="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" />
+      <text v-else-if="initial" x="50" y="52" text-anchor="middle" dominant-baseline="central" class="fill-current font-round font-semibold" font-size="54">{{ initial }}</text>
       <foreignObject v-else x="25" y="25" width="50" height="50">
         <div class="size-full flex items-center justify-center"><Icon :name="icon" :size="iconSize" /></div>
       </foreignObject>
@@ -17,17 +18,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
+import { computed, toRef, useId, watch } from "vue";
 import Icon from "./BaseIcon.vue";
 import { useArtZoom } from "../theme/art.ts";
 import { bigArt, noteArt } from "../utils/big-art.ts";
-import { mixRadii, pathOf, radiiOf, springAt, springSettleMs, type ShapeName } from "../utils/recap-shapes.ts";
+import { useShapeMorph } from "../composables/shape-morph.ts";
+import type { ShapeName } from "../utils/recap-shapes.ts";
 import type { IconName } from "../icons.ts";
 
 /**
  * src: 그림 주소(없으면 아이콘), shape: 모양, rotate: 모양을 돌린 각도(도), label: 화면 읽기 이름(없으면 꾸밈용), measure: 그림의 검은 띠를 픽셀로 잰다,
- * big: 곡 앨범아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art) */
-const props = withDefaults(defineProps<{ src?: string | null; shape?: ShapeName; rotate?: number; icon?: IconName; iconSize?: number; label?: string; measure?: boolean; big?: boolean }>(), { src: null, shape: "circle", rotate: 0, icon: "music_note", iconSize: 24, label: undefined, measure: false, big: false });
+ * big: 곡 앨범아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 그림이 없을 때 첫 글자를 크게 쓸 이름 */
+const props = withDefaults(defineProps<{ src?: string | null; shape?: ShapeName; rotate?: number; icon?: IconName; iconSize?: number; label?: string; measure?: boolean; big?: boolean; sleeve?: string | null }>(), { src: null, shape: "circle", rotate: 0, icon: "music_note", iconSize: 24, label: undefined, measure: false, big: false, sleeve: null });
+
+// 이름의 첫 글자나 숫자(앞의 괄호, 기호는 건너뛴다)
+const initial = computed(() => props.sleeve?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? null);
 
 // 큰 이미지는 미리 받아 보고, 없거나 대체 이미지(120px)면 기억해 다음 크기로 물러난다(utils/big-art)
 const shown = computed(() => (props.big ? bigArt(props.src, "large") : props.src));
@@ -49,41 +54,5 @@ const artZoom = useArtZoom(() => shown.value, props.measure);
 const zoom = computed(() => artZoom.value * 1.06);
 
 const clipId = `shape-${useId()}`;
-let radii = radiiOf(props.shape);
-const d = ref(pathOf(radii, 100, props.rotate));
-
-// 공간 기본 스프링(감쇠비 0.8, 강성 380)
-const RATIO = 0.8;
-const STIFFNESS = 380;
-const SETTLE_MS = springSettleMs(RATIO, STIFFNESS);
-let frame = 0;
-
-function morphTo(shape: ShapeName) {
-  cancelAnimationFrame(frame);
-  const from = radii;
-  const to = radiiOf(shape);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    radii = to;
-    d.value = pathOf(radii, 100, props.rotate);
-    return;
-  }
-  const start = performance.now();
-  const step = (now: number) => {
-    const ms = now - start;
-    radii = mixRadii(from, to, ms >= SETTLE_MS ? 1 : springAt(ms, RATIO, STIFFNESS));
-    d.value = pathOf(radii, 100, props.rotate);
-    if (ms < SETTLE_MS) frame = requestAnimationFrame(step);
-  };
-  frame = requestAnimationFrame(step);
-}
-
-watch(
-  () => props.shape,
-  (shape) => morphTo(shape),
-);
-watch(
-  () => props.rotate,
-  () => (d.value = pathOf(radii, 100, props.rotate)),
-);
-onBeforeUnmount(() => cancelAnimationFrame(frame));
+const d = useShapeMorph(toRef(props, "shape"), toRef(props, "rotate"));
 </script>

@@ -577,7 +577,7 @@ body {
   }
 }
 
-/* 리캡 이야기 모드(RecapStory). 쪽 요소는 쪽에 data-in 이 붙으면 --i 차례(80ms 간격)로 들어온다.
+/* 리캡 이야기 모드(RecapStory). 쪽 요소는 쪽에 data-in이 붙으면 --i 차례(80ms 간격)로 들어온다. 머리 문장(data-tease)은 그보다 먼저, 뜸(data-beat="0") 동안 혼자 들어온다.
    위치, 크기는 공간 기본 스프링, 투명도는 효과. 낱말(story-word)은 한 글자씩이 아니라 한 낱말씩, 줄(story-slide)은 오른쪽에서,
    막대(story-grow)는 왼쪽부터 자란다. 공개 한 방(story-pop)은 기울어 작게 있다가 빠른 스프링으로 튄다 */
 .story-rise,
@@ -614,38 +614,45 @@ body {
 [data-in] .story-pop,
 [data-in] .story-word,
 [data-in] .story-slide,
-[data-in] .story-grow {
+[data-in] .story-grow,
+[data-tease-in] [data-tease] .story-word {
   opacity: 1;
   transform: none;
 }
-
-/* 쪽 넘김. 다음으로 가면 지금 쪽이 왼쪽으로 밀리며 작아져 사라지고 새 쪽이 오른쪽에서 들어온다(이전으로 가면 거꾸로).
-   방향은 무대의 data-dir(1, -1) */
-.story-page-enter-active {
-  transition:
-    transform 460ms var(--ease-spring),
-    opacity 250ms var(--ease-effects);
+/* 뜸 동안은 머리 문장만 남아 무대 가운데에 자리 잡는다 */
+[data-beat="0"] [data-story-body] > * > :not([data-tease]) {
+  display: none;
 }
+
+/* 쪽 넘김. 쪽마다 색이 달라(composables/story-palette) 새 쪽이 통째로 밀려 들어오는 것이 보인다. 다음이면 새 쪽이 오른쪽 끝에서 덮어 오고
+   지금 쪽은 왼쪽으로 조금 밀리며 물러난다(이전이면 거꾸로). data-dir="0"은 새 쪽이 --ox, --oy에서 원으로 퍼지며 열리고 지금 쪽은 그대로 있다.
+   나감과 들어옴의 시간이 같아야 나가는 쪽이 끝까지 밑에 깔린다 */
+.story-page-enter-active,
 .story-page-leave-active {
   transition:
-    transform 250ms var(--ease-accelerate),
-    opacity 160ms var(--ease-effects);
+    transform 560ms var(--ease-decelerate),
+    clip-path 700ms var(--ease-smooth);
 }
-.story-page-enter-from,
-.story-page-leave-to {
-  opacity: 0;
+[data-dir="0"] .story-page-leave-active {
+  transition-duration: 700ms;
 }
 [data-dir="1"] .story-page-enter-from {
-  transform: translateX(3rem);
+  transform: translateX(100%);
 }
 [data-dir="1"] .story-page-leave-to {
-  transform: translateX(-2rem) scale(0.94);
+  transform: translateX(-30%);
 }
 [data-dir="-1"] .story-page-enter-from {
-  transform: translateX(-3rem);
+  transform: translateX(-100%);
 }
 [data-dir="-1"] .story-page-leave-to {
-  transform: translateX(2rem) scale(0.94);
+  transform: translateX(30%);
+}
+[data-dir="0"] .story-page-enter-from {
+  clip-path: circle(0 at var(--ox) var(--oy));
+}
+[data-dir="0"] .story-page-enter-to {
+  clip-path: circle(150% at var(--ox) var(--oy));
 }
 
 /* 쪽에 머무는 동안의 움직임: 흐르는 빛 덩어리, 천천히 도는 모양, 숨 쉬는 그림. 쪽 길이(--story-ms) 안에서 끝나고 멈추면 같이 멈춘다
@@ -663,6 +670,15 @@ body {
 @keyframes story-drift-b {
   to {
     transform: translate(-16%, -12%) scale(0.85);
+  }
+}
+/* 떠다니는 배경 모양(RecapStoryBackdrop): 자리에서 --dx, --dy(자기 크기에 대한 몫)만큼 흐르며 --r0에서 --r1만큼 돌고 --s0에서 --s1로 커진다 */
+@keyframes story-float {
+  from {
+    transform: translate(0, 0) rotate(var(--r0)) scale(var(--s0));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r0) + var(--r1))) scale(var(--s1));
   }
 }
 @keyframes story-breathe {
@@ -684,6 +700,9 @@ body {
 .story-drift-b {
   animation: story-drift-b var(--story-ms, 8000ms) ease-in-out forwards;
 }
+.story-float {
+  animation: story-float var(--story-ms, 8000ms) ease-in-out forwards;
+}
 .story-breathe {
   animation: story-breathe var(--story-ms, 8000ms) ease-in-out forwards;
 }
@@ -691,6 +710,7 @@ body {
   animation: story-wall 20s linear forwards;
 }
 [data-paused] .story-turn,
+[data-paused] .story-float,
 [data-paused] .story-drift-a,
 [data-paused] .story-drift-b,
 [data-paused] .story-breathe {
@@ -719,12 +739,23 @@ body {
     transition-delay: 0s !important;
   }
   .story-turn,
+  .story-float,
   .story-drift-a,
   .story-drift-b,
   .story-breathe,
   .story-wall,
   .story-burst {
     animation: none;
+  }
+  [data-dir] .story-page-enter-from,
+  [data-dir] .story-page-leave-to {
+    transform: none;
+    clip-path: none;
+    opacity: 0;
+  }
+  .story-page-enter-active,
+  .story-page-leave-active {
+    transition: opacity 200ms var(--ease-effects);
   }
 }
 

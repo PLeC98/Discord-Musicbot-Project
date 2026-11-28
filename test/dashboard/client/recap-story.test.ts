@@ -48,9 +48,33 @@ test("공개 전 쪽은 1위 곡의 그림과 소리를 쓰지 않는다(첫 곡
     null as string | null,
   );
   arts.slice(0, reveal).forEach((art, i) => assert.notEqual(art, "https://art/s0", `${i}번째 쪽(${pages[i]?.kind})`));
-  assert.equal(pages[1]?.clip, null, "첫 곡이 1위 곡이면 들은 시간 쪽은 조용히");
+  assert.equal(pages[1]?.clip, undefined, "첫 곡이 1위 곡이면 들은 시간 쪽은 1위 곡을 깔지 않는다");
   assert.equal(arts[reveal], "https://art/s0");
   assert.equal(pages.find((p) => p.kind === "ranks")?.clip, "s1");
+});
+
+test("곡 고르기: 공개 전에는 1위 곡이 없고, 바로 앞 쪽과 같은 곡은 잇기로만, 앞 쪽을 잇던 쪽도 아직 안 쓴 곡을 받고, 끝 쪽은 첫 곡을 다시", () => {
+  const playable = new Set(["first", "s0", "s1", "s2", "s3", "s4"]);
+  const pages = storyPages(chapters(5), null, 1, playable);
+  const clips = carried(
+    pages.map((p) => p.clip),
+    null as string | null,
+  );
+  const reveal = pages.findIndex((p) => p.kind === "reveal");
+  clips.slice(0, reveal).forEach((clip, i) => assert.ok(pages[i]?.kind === "quiz" || clip !== "s0", `${i}번째 쪽(${pages[i]?.kind})`));
+  const body = clips.slice(1, -1);
+  body.forEach((clip, i) => {
+    if (i > 0 && clip === body[i - 1]) return;
+    assert.ok(!body.slice(0, i).includes(clip), `${pages[i + 1]?.kind} 의 곡 ${String(clip)} 이 앞에서 울렸다`);
+  });
+  assert.equal(pages.find((p) => p.kind === "personality")?.clip !== undefined, true, "성향 쪽(잇던 쪽)도 곡을 받는다");
+  assert.equal(pages.at(-1)?.clip, "first", "끝은 첫 곡");
+});
+
+test("곡 고르기: 소리가 없는 곡은 남는 곡으로 바꾸고, 남는 곡이 없으면 앞 쪽을 잇는다", () => {
+  const pages = storyPages(chapters(5), null, 1, new Set(["s0"]));
+  assert.equal(pages.find((p) => p.kind === "total")?.clip, undefined, "첫 곡은 소리가 없고 남는 곡도 없다");
+  assert.equal(pages.find((p) => p.kind === "ranks")?.clip, undefined, "남는 곡이 없어 앞 쪽의 1위 곡을 잇는다");
 });
 
 test("잇는 값: undefined 는 앞의 것을 잇는다", () => {

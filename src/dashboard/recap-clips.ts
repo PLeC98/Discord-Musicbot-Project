@@ -51,29 +51,41 @@ function readToken(token: string, userId: string, now = Date.now()): string | nu
   }
 }
 
-// 리캡에 나오는 곡과 가수 줄(소리를 깔 수 있는 것)
+const ARTIST_CARDS = new Set(["topArtist", "artists", "newArtists"]);
+
+// 리캡에 나오는 곡과 가수 줄(소리를 깔 수 있는 것). 가수 줄은 뒤에: 곡 줄이 자기 곡을 먼저 가져가고 가수 줄은 남은 곡을 받는다
 function entriesOf(recap: Recap): RecapEntry[] {
-  const out: RecapEntry[] = [];
+  const songs: RecapEntry[] = [];
+  const artists: RecapEntry[] = [];
   for (const card of recap.chapters.flatMap((c) => c.cards)) {
-    if (card.kind === "topSong" || card.kind === "topArtist") out.push(card.entry);
-    else if (card.kind === "total" && card.first) out.push(card.first.entry);
-    else if (card.kind === "busiest" && card.song) out.push(card.song);
-    else if (card.kind === "awards") out.push(...card.awards.map((a) => a.entry));
-    else if (card.kind === "summary") out.push(...[card.topSong, card.topArtist].filter((e): e is RecapEntry => e !== null));
-    else if ("entries" in card && Array.isArray(card.entries)) out.push(...(card.entries as RecapEntry[]).filter((e) => Array.isArray(e.keys)));
+    const into = ARTIST_CARDS.has(card.kind) ? artists : songs;
+    if (card.kind === "topSong" || card.kind === "topArtist") into.push(card.entry);
+    else if (card.kind === "total" && card.first) into.push(card.first.entry);
+    else if (card.kind === "busiest" && card.song) into.push(card.song);
+    else if (card.kind === "awards") into.push(...card.awards.map((a) => a.entry));
+    else if (card.kind === "summary") into.push(...[card.topSong, card.topArtist].filter((e): e is RecapEntry => e !== null));
+    else if ("entries" in card && Array.isArray(card.entries)) into.push(...(card.entries as RecapEntry[]).filter((e) => Array.isArray(e.keys)));
   }
-  return out;
+  return [...songs, ...artists];
 }
 
-const cachedKeyOf = (entry: RecapEntry) => entry.keys.slice(0, KEYS_TRIED).find((key) => audioCache.lookupByAudioKey(key)?.status === "cached") ?? null;
-
-/** 리캡의 줄 키마다 userId의 표. 캐시 파일이 없는 줄은 빠진다(소리 없이 넘어간다) */
+/**
+ * 리캡의 줄 키마다 userId의 표. 캐시 파일이 없는 줄은 빠진다(소리 없이 넘어간다).
+ * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 쪽이 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 쪽에서 나오지 않게)
+ */
 function clipTokens(userId: string, recap: Recap): Record<string, string> {
   const out: Record<string, string> = {};
+  const top = recap.chapters.flatMap((c) => c.cards).find((c) => c.kind === "topSong");
+  const hidden = new Set(top?.entry.keys ?? []);
+  const used = new Set<string>();
   for (const entry of entriesOf(recap)) {
     if (out[entry.key]) continue;
-    const key = cachedKeyOf(entry);
-    if (key) out[entry.key] = tokenOf(userId, key);
+    const own = entry.key === top?.entry.key;
+    const cached = entry.keys.slice(0, KEYS_TRIED).filter((key) => (own || !hidden.has(key)) && audioCache.lookupByAudioKey(key)?.status === "cached");
+    const key = cached.find((k) => !used.has(k)) ?? cached[0];
+    if (!key) continue;
+    used.add(key);
+    out[entry.key] = tokenOf(userId, key);
   }
   return out;
 }

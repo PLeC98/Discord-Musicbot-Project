@@ -15,7 +15,7 @@ const head = {
 };
 
 /**
- * 이야기 모드. page: 지금 쪽과 전체 쪽 수, length: 표지의 길이 안내, auto: 자동 넘김 버튼, sound: 소리 버튼.
+ * 이야기 모드. page: 지금 쪽과 전체 쪽 수, length: 표지의 길이 안내, pause, resume: 멈춤 버튼, sound: 소리 버튼.
  * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
@@ -25,8 +25,8 @@ const story = {
   page: (n: number, total: number) => `${n} / ${total}`,
   start: "시작하기",
   length: (pages: number, minutes: number) => `${pages}쪽, 약 ${minutes}분`,
-  autoOn: "자동 넘김 켜기",
-  autoOff: "자동 넘김 멈추기",
+  pause: "일시정지",
+  resume: "재생",
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
   replay: "처음부터 다시",

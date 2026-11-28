@@ -2,9 +2,9 @@
      연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
   <div class="flex flex-col gap-5">
-    <p class="text-2xl font-round font-medium"><StoryWords :text="S.artist.pre(period)" /></p>
+    <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.artist.pre(period)" /></p>
     <div class="story-pop self-center" style="--i: 2">
-      <ShapedArt big measure :src="card.entry.thumbnail" :shape="shape" icon="person" :icon-size="64" :label="name" class="story-breathe size-60 @sm/stage:size-72" />
+      <ShapedArt big measure :src="card.entry.thumbnail" :shape="shape" icon="person" :icon-size="64" :label="name" :sleeve="name" class="story-breathe size-60 @sm/stage:size-72" />
     </div>
     <h2 class="story-rise text-6xl font-round font-semibold leading-tight text-balance line-clamp-2" style="--i: 4">{{ name }}</h2>
     <ul class="flex flex-wrap gap-2">
@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";
@@ -33,8 +33,8 @@ const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 const R = text.listeningStats.ranking;
 
-/** card: 1위 가수 카드, period: 짧은 기간 이름 */
-const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; period: string }>();
+/** card: 1위 가수 카드, period: 짧은 기간 이름, active: 공개됐다(그림이 들어온 뒤 꽃 모양으로 바뀐다) */
+const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; period: string; active: boolean }>();
 
 const name = computed(() => props.card.entry.title ?? "");
 const facts = computed<{ icon: IconName; text: string }[]>(() => [{ icon: "pie_chart", text: C.topArtist.share(percentText(props.card.share)) }, { icon: "play_arrow", text: `${R.plays(formatNumber(props.card.entry.plays))}, ${heardText(props.card.entry.heardMs)}` }, ...(props.card.topMonths ? [{ icon: "emoji_events" as IconName, text: C.topArtist.months(formatNumber(props.card.topMonths)) }] : [])]);
@@ -54,5 +54,15 @@ const calendar = computed(() => {
 });
 
 const shape = ref<ShapeName>("circle");
-onMounted(() => setTimeout(() => (shape.value = "flower"), 420));
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => props.active,
+  (on) => {
+    clearTimeout(timer);
+    if (on) timer = setTimeout(() => (shape.value = "flower"), 420);
+    else shape.value = "circle";
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => clearTimeout(timer));
 </script>

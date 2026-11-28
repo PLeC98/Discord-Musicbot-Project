@@ -54,6 +54,50 @@ test("표는 받은 사람, 그 항목에만 쓰이고, 고쳤거나 끝났으�
   assert.equal(readToken("말이 안 되는 표", "u1", now), null);
 });
 
+// 소리 파일 없이 캐시 행만 둔다(표 붙이기는 행만 본다)
+function cachedRow(key: string) {
+  fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
+  const file = audioCache.getFilePath(key);
+  fs.writeFileSync(file, "");
+  audioCache.recordDownloadStart(key, { title: key });
+  audioCache.recordDownloadComplete(key, file, 1, { title: key });
+}
+
+test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재생 항목은 1위 곡 줄에만 간다", () => {
+  for (const key of ["yt:top", "yt:second", "yt:third"]) cachedRow(key);
+  const top = entry("song:top", ["yt:top"]);
+  const second = entry("song:second", ["yt:second"]);
+  const artistA = entry("artist:a", ["yt:top", "yt:second", "yt:third"]);
+  const artistB = entry("artist:b", ["yt:top"]);
+  const recap = {
+    version: 2,
+    opened: true,
+    heardMs: 1,
+    needMs: 0,
+    chapters: [
+      {
+        kind: "artists",
+        cards: [
+          { kind: "topArtist", entry: artistA, share: 0.5, topMonths: null, calendar: null },
+          { kind: "artists", entries: [{ ...artistB, move: null }] },
+        ],
+      },
+      {
+        kind: "songs",
+        cards: [
+          { kind: "topSong", entry: top, share: 0.3, bestDay: null },
+          { kind: "songs", entries: [top, second].map((e) => ({ ...e, move: null })) },
+        ],
+      },
+    ],
+  } as unknown as Recap;
+  const keys = Object.fromEntries(Object.entries(clipTokens("u1", recap)).map(([k, t]) => [k, readToken(t, "u1")]));
+  assert.equal(keys["song:top"], "yt:top");
+  assert.equal(keys["song:second"], "yt:second");
+  assert.equal(keys["artist:a"], "yt:third", "곡 줄이 쓰지 않은 그 가수의 곡");
+  assert.equal(keys["artist:b"], undefined, "1위 곡밖에 없는 가수 줄은 소리가 없다");
+});
+
 test("캐시 파일이 있는 곡에만 표를 붙이고, 30초를 잘라 AAC 로 준다", { skip: hasFfmpeg ? false : "ffmpeg 바이너리 없음" }, async () => {
   await seed("yt:cached1", 90);
   const tokens = clipTokens("u1", recapOf([entry("song:a", ["yt:missing", "yt:cached1"]), entry("song:b", ["yt:nothing"])]));

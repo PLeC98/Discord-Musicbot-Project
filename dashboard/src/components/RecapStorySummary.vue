@@ -2,7 +2,7 @@
      공유 이미지(그리기 워커)와 같은 짜임이다 -->
 <template>
   <div class="flex flex-col gap-5">
-    <h2 class="text-4xl font-round font-semibold leading-tight"><StoryWords :text="S.summary(period)" /></h2>
+    <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <div class="grid grid-cols-2 gap-3">
       <div class="story-pop col-span-2 flex items-center gap-4 rounded-2xl bg-current/10 p-4" style="--i: 2">
         <ShapedArt big :src="card.topSong?.thumbnail ?? null" shape="cookie12" class="size-24 shrink-0" />

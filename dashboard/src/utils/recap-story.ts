@@ -123,17 +123,51 @@ function topPages(card: Card<"topSong">, cards: RecapCard[], seed: number): Stor
   return [{ kind: "quiz", options, answer: card.entry.key, ms: null, art: null, clip: card.entry.key, muffled: true }, reveal];
 }
 
-// 공개 전 쪽에서 1위 곡의 그림과 소리를 뺀다
+// 공개 전 쪽에서 1위 곡의 그림과 소리를 뺀다(소리는 곡 고르기가 다른 곡으로 채운다)
 function hideTop(page: StoryPage, art: string | null, key: string | null) {
   if (art && page.art === art) page.art = null;
-  if (key && page.clip === key) page.clip = null;
+  if (key && page.clip === key) page.clip = undefined;
+}
+
+// 리캡에 나오는 곡과 가수 줄의 키(1위 곡은 뺀다). 곡 목록이 먼저
+function sparesOf(cards: RecapCard[], top: string | null): string[] {
+  const out: string[] = [];
+  const add = (e: RecapEntry | null | undefined) => {
+    if (e && e.key !== top && !out.includes(e.key)) out.push(e.key);
+  };
+  for (const card of [...cards].sort((a, b) => Number(b.kind === "songs") - Number(a.kind === "songs"))) {
+    if ("entry" in card) add(card.entry);
+    if (card.kind === "awards") card.awards.forEach((a) => add(a.entry));
+    if (card.kind === "busiest") add(card.song);
+    if ("entries" in card && card.kind !== "faded") (card.entries as RecapEntry[]).forEach(add);
+  }
+  return out;
 }
 
 /**
- * 장 목록을 쪽으로. cover: 표지의 그림, seed: 보기 차례를 섞는 수(기간마다 같게).
- * 표지 다음에 장의 차례대로 카드마다 한 쪽, 1위 곡은 맞히기(곡이 넷 이상이면)와 공개 두 쪽, 끝에 끝 쪽
+ * 쪽마다 깔 곡을 고른다(쪽 객체를 직접 고친다). playable: 소리가 있는 줄 키, spares: 남는 곡 차례.
+ * 앞 쪽을 잇는 쪽, 소리가 없는 곡의 쪽, 앞에서 튼 곡을 다시 까는 쪽에는 아직 안 쓴 곡을 준다(남은 곡이 없으면 잇는다).
+ * 바로 앞 쪽과 같은 곡은 이어서 튼다(맞히기에서 공개로). 표지와 끝 쪽은 건드리지 않는다
  */
-export function storyPages(chapters: RecapChapter[], cover: string | null, seed = 1): StoryPage[] {
+function planSound(pages: StoryPage[], spares: string[], playable: ReadonlySet<string>) {
+  const used = new Set<string>();
+  let last: string | null = null;
+  for (const page of pages) {
+    if (page.kind === "cover" || page.kind === "end") continue;
+    let clip = page.clip;
+    if (typeof clip === "string" && (!playable.has(clip) || (used.has(clip) && clip !== last))) clip = undefined;
+    clip ??= spares.find((k) => playable.has(k) && !used.has(k));
+    page.clip = clip;
+    if (typeof clip === "string") used.add(clip);
+    if (clip !== undefined) last = clip;
+  }
+}
+
+/**
+ * 장 목록을 쪽으로. cover: 표지의 그림, seed: 보기 차례를 섞는 수(기간마다 같게), playable: 소리가 있는 줄 키(주면 쪽마다 겹치지 않게 곡을 고른다).
+ * 표지 다음에 장의 차례대로 카드마다 한 쪽, 1위 곡은 맞히기(곡이 넷 이상이면)와 공개 두 쪽, 끝에 끝 쪽(첫 곡을 다시 튼다)
+ */
+export function storyPages(chapters: RecapChapter[], cover: string | null, seed = 1, playable?: ReadonlySet<string>): StoryPage[] {
   const cards = chapters.flatMap((c) => c.cards);
   const topSong = cards.find((c): c is Card<"topSong"> => c.kind === "topSong");
   const topKey = topSong?.entry.key ?? null;
@@ -151,8 +185,16 @@ export function storyPages(chapters: RecapChapter[], cover: string | null, seed 
     if (!revealed) hideTop(page, topArt, topKey);
     pages.push(page);
   }
-  pages.push({ kind: "end", ms: null, art: topArt ?? undefined, clip: topKey ?? undefined });
+  pages.push(endPage(cards, topSong ?? null, playable));
+  if (playable) planSound(pages, sparesOf(cards, topKey), playable);
   return pages;
+}
+
+// 끝 쪽: 1위 곡의 그림에 첫 곡을 다시(소리가 없으면 1위 곡)
+function endPage(cards: RecapCard[], top: Card<"topSong"> | null, playable?: ReadonlySet<string>): StoryPage {
+  const first = cards.find((c): c is Card<"total"> => c.kind === "total")?.first?.entry.key;
+  const reprise = first && (!playable || playable.has(first)) ? first : top?.entry.key;
+  return { kind: "end", ms: null, art: top?.entry.thumbnail ?? undefined, clip: reprise ?? undefined };
 }
 
 /** 앞 쪽의 것을 잇는 값(undefined)을 채운다: 쪽마다 실제로 쓸 그림, 곡 */

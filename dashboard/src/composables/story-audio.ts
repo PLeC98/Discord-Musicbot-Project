@@ -119,6 +119,13 @@ export function useStoryAudio(startMuted: boolean) {
     master.gain.linearRampToValueAtTime(off ? 0 : 1, t + MUTE_SEC);
   }
 
+  /** 이야기가 멈추면 소리도 그 자리에서 멈추고(상자를 재운다), 풀리면 이어서 튼다 */
+  function hold(on: boolean) {
+    if (!ctx) return;
+    if (on && ctx.state === "running") void ctx.suspend();
+    else if (!on && ctx.state === "suspended") void ctx.resume();
+  }
+
   /** 닫을 때: 소리를 줄이고 상자를 닫는다 */
   function close() {
     const closing = ctx;
@@ -130,5 +137,5 @@ export function useStoryAudio(startMuted: boolean) {
     if (closing) setTimeout(() => void closing.close().catch(() => undefined), (FADE_OUT_SEC + 0.1) * 1000);
   }
 
-  return { muted, unlock, play, prefetch, unmuffle, setMuted, close };
+  return { muted, unlock, play, prefetch, unmuffle, setMuted, hold, close };
 }

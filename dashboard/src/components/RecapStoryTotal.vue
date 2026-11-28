@@ -1,10 +1,10 @@
-<!-- 리캡 이야기의 "들은 시간" 쪽: 낱말마다 올라오는 앞 문장, 튀어 들어와 0에서 오르는 큰 숫자, 뒤 문장, 지난 같은 기간과 비교, 재생 수와 들은 날, 첫 곡.
-     숫자가 다 오르면 한 번 커졌다 돌아온다 -->
+<!-- 리캡 이야기의 "들은 시간" 쪽: 낱말이 하나씩 올라오는 앞 문장(뜸), 튀어 들어와 자리마다 굴러가다 멈추는 큰 숫자, 뒤 문장, 지난 같은 기간과 비교, 재생 수와 들은 날 수, 첫 곡.
+     숫자가 다 멈추면 한 번 커졌다 돌아온다 -->
 <template>
   <div class="flex flex-col gap-6">
-    <p class="text-3xl font-round font-medium leading-snug text-balance"><StoryWords :text="before" /></p>
+    <p class="text-3xl font-round font-medium leading-snug text-balance" data-tease><StoryWords :text="before" /></p>
     <p class="story-pop flex items-baseline gap-2 flex-wrap origin-bottom-left" style="--i: 3">
-      <span class="text-9xl font-round font-semibold leading-none tracking-tight inline-block origin-bottom-left transition-transform spring-fast" :class="landed && 'scale-105'"><CountNumber :value="value" :decimals="decimals" :ms="1100" :run="active" @done="land" /></span>
+      <span class="text-9xl font-round font-semibold leading-none tracking-tight inline-block origin-bottom-left transition-transform spring-fast" :class="landed && 'scale-105'"><RollNumber :value="value" :decimals="decimals" :ms="1000" :run="active" @done="land" /></span>
       <span class="text-3xl font-round font-semibold">{{ unit }}</span>
     </p>
     <p class="text-3xl font-round font-medium leading-snug"><StoryWords :text="after" :start="4" /></p>
@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import Icon from "./BaseIcon.vue";
-import CountNumber from "./CountNumber.vue";
+import RollNumber from "./RollNumber.vue";
 import StoryWords from "./StoryWords.vue";
 import ShapedArt from "./ShapedArt.vue";
 import { formatNumber } from "../utils/locale.ts";
@@ -67,7 +67,7 @@ const facts = computed<{ icon: IconName; text: string }[]>(() => [{ icon: "play_
 
 const songName = (e: RecapEntry) => text.bot.labels.songTitle(e.title);
 
-// 숫자가 다 오르면 한 번 커졌다 돌아온다
+// 숫자가 다 멈추면 한 번 커졌다 돌아온다
 const landed = ref(false);
 function land() {
   landed.value = true;
