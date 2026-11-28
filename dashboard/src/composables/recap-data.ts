@@ -108,5 +108,11 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null) {
     return token ? `/api/me/listening/clip/${token}` : null;
   };
 
-  return { kind, periodKey, guildFilter, choices, period, pickKind, data, loading, loadError, load, change, opened, chapters, beforeName, guildOptions, clipUrl };
+  // 이 리캡의 카드 이미지(공유용). 리캡과 같은 기간, 같은 서버 거르기
+  const cardUrl = computed(() => {
+    const params = new URLSearchParams(scope === "me" && guildFilter.value ? { period: periodKey.value, guild: guildFilter.value } : { period: periodKey.value });
+    return `${scope === "me" ? "/api/me/listening/recap/card" : `/api/guilds/${guildId ?? ""}/listening/recap/card`}?${params.toString()}`;
+  });
+
+  return { kind, periodKey, guildFilter, choices, period, pickKind, data, loading, loadError, load, change, opened, chapters, beforeName, guildOptions, clipUrl, cardUrl };
 }

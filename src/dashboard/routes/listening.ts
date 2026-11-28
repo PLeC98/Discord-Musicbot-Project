@@ -11,6 +11,8 @@ import { guildState } from "../../store/listening-guilds.ts";
 import { parse, RecapExcludeBody } from "../request-schemas.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipTokens } from "../recap-clips.ts";
+import { cardLimiter, sendRecapCard } from "../recap-cards.ts";
+import { viewerLanguage } from "../../ui/language.ts";
 import { sendProblem } from "../problem.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
@@ -66,6 +68,18 @@ function createListeningRouter() {
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
     if (!r.ok) return sendProblem(res, r.code);
     res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(guildState(ctx.guild.id).recapExcluded), canExclude: isServerManager(ctx.member), clips: clipTokens(req.session.user!.id, r.recap) } satisfies GuildRecap);
+  });
+
+  // 서버 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 거르기. 글은 보는 사람의 언어
+  router.get("/:guildId/listening/recap/card", requireAuth, cardLimiter, async (req: express.Request<{ guildId: string }>, res) => {
+    const period = recapPeriodOf(req.query.period);
+    if (!period) return sendProblem(res, "bad-request");
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
+    if (!r.ok) return sendProblem(res, r.code);
+    const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
+    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, period: r.period, ongoing: r.ongoing, language });
   });
 
   // 서버 리캡에서 뺄 키 { add, remove }. 서버 관리자만 바꿀 수 있다

@@ -60,7 +60,7 @@
               <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
               <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
               <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
-              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="recap.cardUrl.value" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
               <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
             </div>
           </div>

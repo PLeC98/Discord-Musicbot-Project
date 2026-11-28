@@ -28,7 +28,7 @@ import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";
-import { pathOf, radiiOf, type ShapeName } from "../utils/recap-shapes.ts";
+import { pathOf, radiiOf, type ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;

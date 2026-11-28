@@ -1,4 +1,4 @@
-// 봇이 그리는 이미지(/system 카드, /queue 썸네일 모자이크)를 워커 스레드에서 그린다. 워커는 그릴 때 띄우고, 마지막 그리기 뒤 IDLE_MS 동안 요청이 없으면 글꼴을 지우고 끝낸다.
+// 봇이 그리는 이미지(/system 카드, /queue 썸네일 모자이크, 리캡 카드)를 워커 스레드에서 그린다. 워커는 그릴 때 띄우고, 마지막 그리기 뒤 IDLE_MS 동안 요청이 없으면 글꼴을 지우고 끝낸다.
 // 상한을 넘기거나 워커가 죽으면(캔버스 바이너리가 없는 플랫폼 등) 워커를 종료하고 그리기를 실패로 돌린다. 이때는 글꼴을 지우지 못해 메모리가 남으므로, 기다릴 수 없는 호출부는 상한은 그대로 두고 결과를 기다리지 않는다
 
 import { Worker } from "node:worker_threads";
@@ -7,6 +7,7 @@ import { repeatingFailure } from "../../infra/repeating-failure.ts";
 import { messageOf } from "../../rules/error-kind.ts";
 import type { CardData } from "../system-card/draw.ts";
 import type { MosaicData } from "../queue-mosaic/layout.ts";
+import type { RecapCardData } from "../recap-card/draw.ts";
 import { L } from "../../infra/log/text.ts";
 import { logTextError, type LogText } from "../../infra/log/log-text.ts";
 
@@ -14,8 +15,8 @@ const log = logger.child({ category: "commands" });
 const failing = (what: LogText) => repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, what);
 
 /** 그리는 작업. 워커가 kind로 선택한다 */
-type Job = { kind: "system"; data: CardData } | { kind: "queue"; data: MosaicData };
-const failures: Record<Job["kind"], ReturnType<typeof failing>> = { system: failing(L.commands.systemRenderLabel()), queue: failing(L.commands.queueRenderLabel()) };
+type Job = { kind: "system"; data: CardData } | { kind: "queue"; data: MosaicData } | { kind: "recap"; data: RecapCardData };
+const failures: Record<Job["kind"], ReturnType<typeof failing>> = { system: failing(L.commands.systemRenderLabel()), queue: failing(L.commands.queueRenderLabel()), recap: failing(L.commands.recapRenderLabel()) };
 const workerFailure = failing(L.commands.renderWorkerLabel());
 
 /** 그리기 하나의 상한(ms). 처음 그리기는 워커 띄우기, 모듈 로드, 글꼴 등록이 더해진다 */
@@ -115,8 +116,11 @@ const renderSystemCards = (data: CardData, options?: Options) => render({ kind: 
 /** /queue 썸네일 모자이크(WebP) */
 const renderQueueMosaic = (data: MosaicData, options?: Options) => render({ kind: "queue", data }, options).then(([image]) => image);
 
+/** 리캡 카드(JPEG) */
+const renderRecapCard = (data: RecapCardData, options?: Options) => render({ kind: "recap", data }, options).then(([image]) => image);
+
 /** 지금 워커가 떠 있는지(테스트용) */
 const _running = () => thread !== null;
 
-export { renderSystemCards, renderQueueMosaic, RENDER_TIMEOUT_MS, _running };
+export { renderSystemCards, renderQueueMosaic, renderRecapCard, RENDER_TIMEOUT_MS, _running };
 export type { Job };

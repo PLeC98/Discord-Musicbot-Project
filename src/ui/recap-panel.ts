@@ -1,4 +1,4 @@
-// /recap 패널: 서버 리캡이나 내 리캡의 요약(들은 시간, 많이 들은 곡과 가수, 성향, 가장 큰 비중, 함께 들은 시간, 첫 곡)과 많이 들은 곡의 앨범아트 모자이크.
+// /recap 패널: 서버 리캡이나 내 리캡의 리캡 카드 이미지(ui/recap-card)와 요약 글(들은 시간, 많이 들은 곡과 가수, 성향, 가장 큰 비중, 함께 들은 시간, 첫 곡).
 // 기간은 메뉴로, 서버 리캡과 내 리캡은 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 메뉴와 버튼 없이 그린다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MediaGalleryBuilder, MediaGalleryItemBuilder, StringSelectMenuBuilder } from "discord.js";
@@ -13,12 +13,12 @@ import type { StatsScope } from "./stats-panel.ts";
 
 /** 요약에 보이는 많이 들은 곡, 가수 수 */
 const TOP = { songs: 5, artists: 3 } as const;
-const MOSAIC_FILE = "recap.webp";
+const CARD_FILE = "recap.jpg";
 
 /**
  * 그릴 것. scope: 서버 리캡(guild)이나 내 리캡(me), choices: 기간 메뉴의 기간(최근 것부터), guildId: 서버 리캡의 서버(자세히 보기 링크),
  * owner: 채널에 올린 개인 리캡의 주인 이름(제목에 쓴다), canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안), canShare: 채널에 올리기 버튼을 단다(서버 안), shared: 채널에 올린 리캡이다(메뉴, 버튼 없음),
- * ongoing: 기간이 끝나지 않았다, mosaic: 많이 들은 곡의 앨범아트(WebP, 없으면 null)
+ * ongoing: 기간이 끝나지 않았다, card: 리캡 카드 이미지(JPEG, 없으면 null)
  */
 type RecapView = {
   scope: StatsScope;
@@ -33,7 +33,7 @@ type RecapView = {
   ongoing: boolean;
   timeZone: string;
   recap: Recap;
-  mosaic: Buffer | null;
+  card: Buffer | null;
 };
 
 type Text = ReturnType<BotText["recap"]["panel"]>;
@@ -107,16 +107,16 @@ function buttonsOf(t: Text, view: RecapView): ButtonBuilder[] {
   return buttons;
 }
 
-/** 패널과 첨부(모자이크) */
+/** 패널과 첨부(리캡 카드) */
 function recapPanel(T: BotText, view: RecapView): { view: ReturnType<typeof frame>; files: Attachment[] } {
   const t = T.recap.panel();
   const when = `${periodName(t, view.period)}${view.ongoing ? ` (${t.ongoing})` : ""}`;
   const footer = [`${when} | ${t.timeZone(view.timeZone)}`, view.scope === "guild" && view.recording ? (view.shared ? t.sharedOnly : t.visibleOnly) : null];
   const container = frame({ icon: "stats", title: `${view.owner ? t.ownerTitle(escapeMd(view.owner)) : t.title(view.scope)} ${when}`, body: bodyOf(t, T, view), footer });
   const files: Attachment[] = [];
-  if (view.mosaic && view.recap.opened) {
-    files.push({ attachment: view.mosaic, name: MOSAIC_FILE });
-    container.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${MOSAIC_FILE}`).setDescription(t.mosaicAlt)));
+  if (view.card && view.recap.opened) {
+    files.push({ attachment: view.card, name: CARD_FILE });
+    container.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${CARD_FILE}`).setDescription(t.cardAlt)));
   }
   if (view.shared) return { view: container, files };
   if (view.recording) container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(periodMenu(t, view)));

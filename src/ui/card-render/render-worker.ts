@@ -6,6 +6,7 @@ import { parentPort } from "node:worker_threads";
 import { messageOf } from "../../rules/error-kind.ts";
 import { drawQueueMosaic } from "../queue-mosaic/draw.ts";
 import { drawSystemCards } from "../system-card/draw.ts";
+import { drawRecapCard } from "../recap-card/draw.ts";
 import { releaseFonts } from "./canvas-fonts.ts";
 import type { Job } from "./render.ts";
 
@@ -14,6 +15,7 @@ const transferable = (image: Buffer) => image.buffer.slice(image.byteOffset, ima
 
 async function imagesOf(job: Job): Promise<Buffer[]> {
   if (job.kind === "queue") return [await drawQueueMosaic(job.data)];
+  if (job.kind === "recap") return [await drawRecapCard(job.data)];
   const { top, bottom } = await drawSystemCards(job.data);
   return [top, bottom];
 }

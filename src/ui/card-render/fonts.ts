@@ -15,6 +15,12 @@ const FONTS = [
 const FAMILIES = FONTS.map((one) => `"${one.family}"`).join(", ");
 
 /**
+ * 리캡 카드의 글꼴 목록: 등록한 글꼴 뒤에 시스템의 CJK 글꼴(곡 이름의 한자, 가나). 등록한 글꼴에 없는 글자만 이 차례로 찾고, 어느 것도 없는 OS에서는 그 글자가 빈 네모로 나온다.
+ * Windows(Noto Sans JP를 설치했거나 Yu Gothic, Microsoft YaHei), 리눅스(fonts-noto-cjk)의 이름이다
+ */
+const CJK_FAMILIES = [FAMILIES, ...["Noto Sans JP", "Noto Sans CJK JP", "Noto Sans SC", "Noto Sans CJK SC", "Yu Gothic", "Microsoft YaHei"].map((name) => `"${name}"`)].join(", ");
+
+/**
  * 글꼴 스타일(대시보드 규칙과 같다). regular는 본문, medium은 보조 값, strong은 제목과 큰 숫자다. Pretendard에는 둥글기 축이 없어 굵기만 적용된다.
  * 크기 맞춤 축(opsz)은 이미지 안의 글자가 화면에서 11 ~ 30px 정도라 그 사이의 한 값으로 고정한다
  */
@@ -27,5 +33,5 @@ type Face = keyof typeof FACES;
 
 const fontPath = (file: string) => require.resolve(file);
 
-export { FONTS, FAMILIES, FACES, fontPath };
+export { FONTS, FAMILIES, CJK_FAMILIES, FACES, fontPath };
 export type { Face };

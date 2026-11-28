@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import { computed, ref, type Ref } from "vue";
 import { useShapeMorph } from "../composables/shape-morph.ts";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 
 /** seed: 쪽마다 다른 수(쪽 번호), beat: 쪽 안의 박자(0은 뜸 들이기, 1은 공개) */
 const props = defineProps<{ seed: number; beat: number }>();

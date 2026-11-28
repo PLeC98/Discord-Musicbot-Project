@@ -77,7 +77,7 @@ import { segmentShape } from "../utils/segment.ts";
 import { heardText } from "../utils/stats-format.ts";
 import { periodName } from "../composables/recap-data.ts";
 import { RECAP_KINDS, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const H = text.listeningRecap.head;

@@ -68,7 +68,7 @@ import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";
 import { formatNumber } from "../utils/locale.ts";
 import { heardText } from "../utils/stats-format.ts";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { StoryPage } from "../utils/recap-story.ts";
 import type { RankedEntry, RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";

@@ -22,7 +22,7 @@
 import Icon from "./BaseIcon.vue";
 import StoryWords from "./StoryWords.vue";
 import { formatDate, formatNumber } from "../utils/locale.ts";
-import { pathOf, radiiOf } from "../utils/recap-shapes.ts";
+import { pathOf, radiiOf } from "../../../src/rules/recap-shapes.ts";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";

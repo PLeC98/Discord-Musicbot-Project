@@ -20,7 +20,7 @@ const open: Recap = {
     { kind: "habits", cards: [{ kind: "personality", type: "night", value: 0.5, metrics: { night: 0.5 } }] },
   ],
 };
-const view = (over: Partial<RecapView> = {}): RecapView => ({ scope: "guild", period: { kind: "month", y: 2026, m: 10 }, choices: [{ kind: "month", y: 2026, m: 10 }], guildId: "g1", owner: null, canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "Asia/Seoul", recap: open, mosaic: null, ...over });
+const view = (over: Partial<RecapView> = {}): RecapView => ({ scope: "guild", period: { kind: "month", y: 2026, m: 10 }, choices: [{ kind: "month", y: 2026, m: 10 }], guildId: "g1", owner: null, canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "Asia/Seoul", recap: open, card: null, ...over });
 const textOf = (v: RecapView) => JSON.stringify(recapPanel(KO, v).view.toJSON());
 
 test("열린 리캡: 들은 시간, 성향, 많이 들은 곡을 적고 기간 메뉴, 범위 바꾸기, 채널에 올리기를 단다", () => {

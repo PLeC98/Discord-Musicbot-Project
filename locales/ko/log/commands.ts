@@ -15,6 +15,7 @@ const commands = {
   placeholderDelete: () => `자리표시자 삭제`,
   systemRenderLabel: () => `/system 이미지 그리기`,
   queueRenderLabel: () => `/queue 썸네일 그리기`,
+  recapRenderLabel: () => `리캡 카드 그리기`,
   renderWorkerLabel: () => `이미지 그리기 워커`,
   renderFailed: () => `그리기 실패`,
   renderCauseUnknown: () => `원인 불명`,

@@ -33,8 +33,9 @@ const panel = () => ({
   toMine: "내 리캡",
   toGuild: "서버 리캡",
   shareButton: "채널에 올리기",
+  postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
   more: "자세히 보기",
-  mosaicAlt: "많이 들은 곡의 앨범아트",
+  cardAlt: "리캡 카드: 기간, 많이 들은 곡의 앨범아트, 들은 시간, 1위 곡과 가수, 듣는 성향",
 });
 
 export { panel };

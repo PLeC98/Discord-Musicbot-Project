@@ -23,7 +23,7 @@ import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";
 import { formatDate, formatNumber } from "../utils/locale.ts";
 import { heardText, percentText } from "../utils/stats-format.ts";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";

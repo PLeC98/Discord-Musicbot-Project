@@ -23,7 +23,7 @@ import Icon from "./BaseIcon.vue";
 import { useArtZoom } from "../theme/art.ts";
 import { bigArt, noteArt } from "../utils/big-art.ts";
 import { useShapeMorph } from "../composables/shape-morph.ts";
-import type { ShapeName } from "../utils/recap-shapes.ts";
+import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { IconName } from "../icons.ts";
 
 /**
