@@ -1,6 +1,7 @@
 <!-- 리캡(서버 리캡, 내 리캡) 화면 그 자체. 화면을 덮는 무대에서 표지와 카드를 한 쪽씩 보여 준다(쪽 목록은 utils/recap-story, 데이터는 composables/recap-data).
      휴대폰은 화면 전체, 넓은 화면은 가운데 9:16 무대이고 무대 밖은 그 쪽 그림으로 만든 배경화면. 쪽마다 그 쪽 그림에서 화면 색을 뽑고 그 쪽 곡을 깐다(composables/story-audio).
-     쪽은 저절로 넘어간다(길이는 쪽 종류마다 다르다). 아무 곳이나 누르기, Space, 위쪽 멈춤 버튼으로 멈추고 다시 튼다(박자, 움직임, 소리 모두). 누르고 있는 동안도 멈춘다.
+     쪽은 저절로 넘어간다(머무는 시간은 쪽 종류마다 다르다). 자동 넘김을 끄면 박자와 소리는 계속 돌고 넘기지만 않으며, 이 설정은 그 브라우저에 저장한다.
+     화면 아무 곳이나 누르거나 Space, 위쪽 멈춤 버튼으로 멈추고 다시 재생한다(박자, 움직임, 소리 모두). 누르고 있는 동안에도 멈춘다. 쪽을 넘기면 멈춤이 풀린다.
      넘김은 밀기(왼쪽이나 위로 다음, 오른쪽이나 아래로 이전), ← →, 넓은 화면의 양옆 버튼.
      쪽 안에는 박자가 있다: 먼저 머리 문장만 가운데에 두고(beat 0, data-tease), 쪽 시계로 TEASE_MS가 지나거나 다음으로 넘기면 문장이 제자리로 올라가며 나머지가 들어온다(beat 1).
      쪽마다 그 쪽 그림의 색을 쪽 상자에 깔아(composables/story-palette) 넘길 때 두 쪽의 색이 다르다. 시작은 누른 자리에서, 1위 곡 공개는 맞히기의 답 칸에서 원이 퍼지며 열린다.
@@ -71,6 +72,7 @@
               <template v-if="index > 0">{{ title }} {{ periodLong }}</template>
             </p>
             <button v-if="index > 0" type="button" :class="iconButton(40, 'plain')" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+            <button v-if="index > 0" type="button" :class="[iconButton(40, 'plain'), !autoOff && 'bg-current/15']" :aria-pressed="!autoOff" :aria-label="autoOff ? S.autoOn : S.autoOff" v-tooltip="autoOff ? S.autoOn : S.autoOff" @click.stop="toggleAuto"><Icon name="timer" /></button>
             <button v-if="index > 0" type="button" :class="iconButton(40, 'plain')" :aria-label="tapPaused ? S.resume : S.pause" v-tooltip="tapPaused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="tapPaused ? 'play_arrow' : 'pause'" /></button>
             <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
           </div>
@@ -83,7 +85,7 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <button v-if="index > 0" type="button" class="relative hidden md:flex text-white" :class="iconButton(40, 'plain')" :disabled="index >= pages.length - 1" :aria-label="S.next" v-tooltip="S.next" @click="go(1)"><Icon name="chevron_right" :size="32" /></button>
+      <button v-if="index > 0" type="button" class="relative hidden md:flex text-white" :class="iconButton(40, 'plain')" :disabled="index >= pages.length - 1" :aria-label="S.next" v-tooltip="S.next" @click="next()"><Icon name="chevron_right" :size="32" /></button>
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
     </div>
@@ -107,6 +109,7 @@ import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapStoryTotal from "./RecapStoryTotal.vue";
 import { iconButton } from "../utils/icon-button.ts";
 import { carried, storyPages } from "../utils/recap-story.ts";
+import { readStored, writeStored } from "../utils/storage.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { periodName, shortName, useRecapData } from "../composables/recap-data.ts";
 import { useStoryAudio } from "../composables/story-audio.ts";
@@ -220,7 +223,13 @@ watch(
   { immediate: true },
 );
 
-// 누르고 있음, 뺄 항목 창, 눌러서 멈춤과 그때 잠깐 뜨는 표시
+// 자동 넘김을 끔(기억), 누르고 있음, 뺄 항목 창, 눌러서 멈춤과 그때 잠깐 뜨는 표시
+const AUTO_KEY = "recap:story-auto";
+const autoOff = ref(readStored(AUTO_KEY) === "off");
+function toggleAuto() {
+  autoOff.value = !autoOff.value;
+  writeStored(AUTO_KEY, autoOff.value ? "off" : "on");
+}
 const holding = ref(false);
 const editing = ref(false);
 const tapPaused = ref(false);
@@ -235,7 +244,7 @@ function togglePause() {
 // 멈춤(박자, 움직임, 소리 모두)
 const frozen = computed(() => tapPaused.value || holding.value || editing.value);
 const duration = computed(() => page.value.ms);
-const { progress, elapsed } = useStoryClock(duration, frozen, index, next);
+const { progress, elapsed } = useStoryClock(duration, frozen, autoOff, index, next);
 watch(frozen, (on) => audio.hold(on));
 
 // 박자: 뜸(0)은 쪽 시계로 TEASE_MS 동안. 공개(revealed)는 박자 1이 그려진 다음 프레임부터(나머지 요소가 처음 상태로 한 번 그려져야 들어온다)
@@ -262,7 +271,11 @@ function liftTease() {
   void nextTick(() => {
     const to = el.getBoundingClientRect();
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim() || "ease-out";
-    el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 650, easing });
+    try {
+      el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 650, easing });
+    } catch {
+      // linear() 이징을 지원하지 않는 브라우저는 움직임 없이 제자리
+    }
   });
 }
 
@@ -306,6 +319,7 @@ function go(step: number) {
     openFrom(art ? { x: art.left + art.width / 2, y: art.top + art.height / 2 } : null);
   }
   if (!wipe.value) dir.value = step > 0 ? 1 : -1;
+  tapPaused.value = false;
   index.value = target;
 }
 function start() {

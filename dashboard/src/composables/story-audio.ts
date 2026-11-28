@@ -27,6 +27,8 @@ export function useStoryAudio(startMuted: boolean) {
   let master: GainNode | null = null;
   let now: Voice | null = null;
   let wanted: string | null = null;
+  // 이야기가 멈춘 동안에는 눌러도(unlock) 상자를 깨우지 않는다
+  let held = false;
   const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
   /** 사용자 동작 안에서 부른다. 처음이면 만들고, 멈춰 있으면 깨운다 */
@@ -39,7 +41,7 @@ export function useStoryAudio(startMuted: boolean) {
       master.gain.value = muted.value ? 0 : 1;
       master.connect(ctx.destination);
     }
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state === "suspended" && !held) void ctx.resume();
   }
 
   function load(url: string): Promise<AudioBuffer | null> {
@@ -121,6 +123,7 @@ export function useStoryAudio(startMuted: boolean) {
 
   /** 이야기가 멈추면 소리도 그 자리에서 멈추고(상자를 재운다), 풀리면 이어서 튼다 */
   function hold(on: boolean) {
+    held = on;
     if (!ctx) return;
     if (on && ctx.state === "running") void ctx.suspend();
     else if (!on && ctx.state === "suspended") void ctx.resume();

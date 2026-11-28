@@ -56,7 +56,11 @@ onMounted(() => {
   if (grow) {
     const to = el.getBoundingClientRect();
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim() || "ease-out";
-    el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: GROW_MS, easing });
+    try {
+      el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: GROW_MS, easing });
+    } catch {
+      // linear() 이징을 지원하지 않는 브라우저는 자라 나오지 않고 제자리
+    }
   }
   timer = setTimeout(() => (shape.value = "softBurst"), grow ? GROW_MS - 200 : 420);
 });
