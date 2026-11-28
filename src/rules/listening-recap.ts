@@ -9,8 +9,8 @@ import { nameKey } from "./track-info.ts";
 
 const RECAP_VERSION = 2;
 
-/** 리캡이 열리는 들은 시간(ms). YouTube Music Recap의 연 10시간, 계절 4시간을 바탕으로 한다 */
-const OPEN_MS: Record<RecapPeriod["kind"], number> = { month: 2 * HOUR_MS, season: 5 * HOUR_MS, year: 10 * HOUR_MS };
+/** 리캡이 열리는 들은 시간(ms). YouTube Music Recap의 연 10시간을 바탕으로 한다 */
+const OPEN_MS: Record<RecapPeriod["kind"], number> = { month: 2 * HOUR_MS, quarter: 5 * HOUR_MS, year: 10 * HOUR_MS };
 /** 목록 카드: LIST_PLAYS번 넘게 재생한 항목이 LIST_MIN개 이상 */
 const LIST_PLAYS = 2;
 const LIST_MIN = 3;
@@ -89,7 +89,7 @@ type RecapChapter = { kind: ChapterKind; cards: RecapCard[] };
 type Recap = { version: number; opened: boolean; heardMs: number; needMs: number; chapters: RecapChapter[] };
 
 /**
- * 지난 같은 기간(지난달, 지난 계절, 작년). totals: 합계, songs, artists: 목록 키의 순위(1부터, 원본이 있을 때만),
+ * 지난 같은 기간(지난달, 지난 분기, 작년). totals: 합계, songs, artists: 목록 키의 순위(1부터, 원본이 있을 때만),
  * artistNames: 순위 차례의 가수 이름(멀어진 가수)
  */
 type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; artists: ReadonlyMap<string, number> | null; artistNames: string[] | null };

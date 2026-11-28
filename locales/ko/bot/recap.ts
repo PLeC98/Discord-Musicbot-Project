@@ -2,7 +2,6 @@
 
 import { span } from "./labels.ts";
 
-const SEASONS = ["봄", "여름", "가을", "겨울"] as const;
 const PERSONALITY = { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "직접 고르는 편", even: "고르게 듣는 편" } as const;
 
 const panel = () => ({
@@ -10,7 +9,7 @@ const panel = () => ({
   /** 채널에 올린 내 리캡의 제목. 이름은 서버의 표시 이름 */
   ownerTitle: (name: string) => `${name}님의 리캡`,
   month: (y: number, m: number) => `${y}년 ${m}월`,
-  season: (y: number, s: number) => `${y}년 ${SEASONS[s] ?? ""}`,
+  quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   ongoing: "지금까지",
   timeZone: (zone: string) => `시간대 ${zone}`,

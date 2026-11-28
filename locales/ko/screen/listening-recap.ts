@@ -8,7 +8,7 @@ const head = {
   mine: "내 리캡",
   open: "리캡",
   ongoing: "지금까지",
-  kinds: { month: "월간", season: "계절", year: "연간" },
+  kinds: { month: "월간", quarter: "분기", year: "연간" },
   period: "기간",
   story: "이야기로 보기",
   details: "자세히 보기",
@@ -25,10 +25,10 @@ const story = {
   end: "끝까지 봤어요",
 };
 
-/** 기간의 이름. seasons: 0 봄부터 */
+/** 기간의 이름 */
 const periods = {
   month: (y: number, m: number) => `${y}년 ${m}월`,
-  season: (y: number, s: number) => `${y}년 ${["봄", "여름", "가을", "겨울"][s] ?? ""}`,
+  quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
 };
 
@@ -45,8 +45,8 @@ const states = {
 const chapters = { intro: "한눈에", songs: "곡", artists: "가수", facets: "장르와 연대", broadcasts: "방송과 채널", habits: "듣는 모습", together: "함께", outro: "요약" } as Record<string, string>;
 
 /** 지난 같은 기간의 이름(기간 종류마다). soFar: 끝나지 않은 기간이 견주는 지난 기간의 같은 날까지 */
-const before = { month: "지난달", season: "지난 계절", year: "작년" } as Record<string, string>;
-const beforeSoFar = { month: "지난달 이맘때", season: "지난 계절 이맘때", year: "작년 이맘때" } as Record<string, string>;
+const before = { month: "지난달", quarter: "지난 분기", year: "작년" } as Record<string, string>;
+const beforeSoFar = { month: "지난달 이맘때", quarter: "지난 분기 이맘때", year: "작년 이맘때" } as Record<string, string>;
 
 /** 순위 오르내림 */
 const move = {
@@ -97,7 +97,7 @@ const cards = {
   together: { title: "함께 들은 시간", share: (percent: string) => `들은 시간의 ${percent}` },
   awards: {
     title: "상",
-    titles: { month: "이달의 상", season: "이번 계절의 상", year: "올해의 상" } as Record<string, string>,
+    titles: { month: "이달의 상", quarter: "이번 분기의 상", year: "올해의 상" } as Record<string, string>,
     names: { crowd: "가장 많은 사람이 함께 들은 곡", dawn: "새벽의 곡", finished: "매번 끝까지 들은 곡" } as Record<string, string>,
     value: { crowd: (n: string) => `${n}명이 함께`, dawn: (n: string) => `새벽에 ${n}번`, finished: (n: string) => `${n}번 모두 끝까지` } as Record<string, (n: string) => string>,
   },

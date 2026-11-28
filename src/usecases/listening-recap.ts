@@ -27,7 +27,7 @@ type RecapResult = { ok: true; period: RecapPeriod; timeZone: string; from: numb
 
 type Viewer = Pick<GuildMember, "permissionsIn">;
 
-// 기간을 정하지 않았으면 가장 최근에 끝난 월. 지난 같은 기간(지난달, 지난 계절, 작년)의 범위도 구한다.
+// 기간을 정하지 않았으면 가장 최근에 끝난 월. 지난 같은 기간(지난달, 지난 분기, 작년)의 범위도 구한다.
 // 끝나지 않은 기간은 지난 기간도 같은 길이(이맘때)까지만 비교한다. 다 끝난 기간과 비교하면 늘 줄어 보인다
 function rangeOf(period: RecapPeriod | null, timeZone: string, now: number) {
   const clock = clockOf(timeZone);

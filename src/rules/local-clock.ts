@@ -73,15 +73,15 @@ function periodStart(period: Period, now: number, clock: Clock): number | null {
 }
 
 /**
- * 리캡의 기간. month: y년 m월, season: y년의 계절(0 봄 3 ~ 5월, 1 여름 6 ~ 8월, 2 가을 9 ~ 11월, 3 겨울 12 ~ 2월. 겨울은 12월이 속한 해의 것), year: y년
+ * 리캡의 기간. month: y년 m월, quarter: y년 q분기(1 ~ 4, 1분기는 1 ~ 3월), year: y년. 네 분기가 정확히 한 해다
  */
-type RecapPeriod = { kind: "month"; y: number; m: number } | { kind: "season"; y: number; s: number } | { kind: "year"; y: number };
-const RECAP_KINDS = ["month", "season", "year"] as const;
+type RecapPeriod = { kind: "month"; y: number; m: number } | { kind: "quarter"; y: number; q: number } | { kind: "year"; y: number };
+const RECAP_KINDS = ["month", "quarter", "year"] as const;
 
 /** 리캡 기간의 [시작, 끝) 시각 */
 function recapRange(p: RecapPeriod, clock: Clock): [number, number] {
   if (p.kind === "month") return [clock.startOf(p.y, p.m, 1), clock.startOf(p.y, p.m + 1, 1)];
-  if (p.kind === "season") return [clock.startOf(p.y, 3 + p.s * 3, 1), clock.startOf(p.y, 6 + p.s * 3, 1)];
+  if (p.kind === "quarter") return [clock.startOf(p.y, p.q * 3 - 2, 1), clock.startOf(p.y, p.q * 3 + 1, 1)];
   return [clock.startOf(p.y, 1, 1), clock.startOf(p.y + 1, 1, 1)];
 }
 
@@ -90,34 +90,33 @@ function recapAt(kind: RecapPeriod["kind"], ms: number, clock: Clock): RecapPeri
   const { y, m } = clock.local(ms);
   if (kind === "month") return { kind, y, m };
   if (kind === "year") return { kind, y };
-  // 1, 2월은 전년도 겨울이다
-  return m < 3 ? { kind, y: y - 1, s: 3 } : { kind, y, s: Math.floor((m - 3) / 3) };
+  return { kind, y, q: Math.ceil(m / 3) };
 }
 
 /** 직전 리캡 기간 */
 function recapBefore(p: RecapPeriod): RecapPeriod {
   if (p.kind === "month") return p.m === 1 ? { kind: "month", y: p.y - 1, m: 12 } : { kind: "month", y: p.y, m: p.m - 1 };
-  if (p.kind === "season") return p.s === 0 ? { kind: "season", y: p.y - 1, s: 3 } : { kind: "season", y: p.y, s: p.s - 1 };
+  if (p.kind === "quarter") return p.q === 1 ? { kind: "quarter", y: p.y - 1, q: 4 } : { kind: "quarter", y: p.y, q: p.q - 1 };
   return { kind: "year", y: p.y - 1 };
 }
 
-/** 주소와 디스코드 메뉴에 쓰는 키: month:2026-10, season:2026-2, year:2026 */
+/** 주소와 디스코드 메뉴에 쓰는 키: month:2026-10, quarter:2026-4, year:2026 */
 function recapKey(p: RecapPeriod): string {
   if (p.kind === "month") return `month:${p.y}-${String(p.m).padStart(2, "0")}`;
-  if (p.kind === "season") return `season:${p.y}-${p.s}`;
+  if (p.kind === "quarter") return `quarter:${p.y}-${p.q}`;
   return `year:${p.y}`;
 }
 
 /** recapKey로 만든 글을 읽는다. 형식이 틀렸거나 범위 밖이면 null */
 function parseRecap(text: string): RecapPeriod | null {
-  const found = /^(month|season|year):(\d{4})(?:-(\d{1,2}))?$/.exec(text);
+  const found = /^(month|quarter|year):(\d{4})(?:-(\d{1,2}))?$/.exec(text);
   if (!found) return null;
   const [, kind, year, part] = found;
   const y = Number(year);
   const n = part === undefined ? null : Number(part);
   if (kind === "year") return n === null ? { kind, y } : null;
   if (kind === "month") return n !== null && n >= 1 && n <= 12 ? { kind, y, m: n } : null;
-  return n !== null && n >= 0 && n <= 3 ? { kind: "season", y, s: n } : null;
+  return n !== null && n >= 1 && n <= 4 ? { kind: "quarter", y, q: n } : null;
 }
 
 export { clockOf, periodStart, isPeriod, recapRange, recapAt, recapBefore, recapKey, parseRecap, PERIODS, RECAP_KINDS, DAY_MS };

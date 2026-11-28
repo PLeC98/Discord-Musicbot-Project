@@ -40,7 +40,7 @@ type Text = ReturnType<BotText["recap"]["panel"]>;
 
 function periodName(t: Text, p: RecapPeriod): string {
   if (p.kind === "month") return t.month(p.y, p.m);
-  if (p.kind === "season") return t.season(p.y, p.s);
+  if (p.kind === "quarter") return t.quarter(p.y, p.q);
   return t.year(p.y);
 }
 

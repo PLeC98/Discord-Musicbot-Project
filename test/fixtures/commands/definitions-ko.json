@@ -279,7 +279,7 @@
   {
     "options": [],
     "name": "recap",
-    "description": "월, 계절, 연 리캡을 보여줘요",
+    "description": "월간, 분기, 연간 리캡을 보여줘요",
     "type": 1
   },
   {

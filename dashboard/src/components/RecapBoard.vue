@@ -156,12 +156,12 @@ const router = useRouter();
 
 type Kind = RecapPeriod["kind"];
 /** 고를 수 있는 기간 수(이번 기간 포함) */
-const CHOICES: Record<Kind, number> = { month: 13, season: 5, year: 3 };
+const CHOICES: Record<Kind, number> = { month: 13, quarter: 5, year: 3 };
 
 // 기간의 이름
 function nameOf(p: RecapPeriod): string {
   if (p.kind === "month") return T.periods.month(p.y, p.m);
-  if (p.kind === "season") return T.periods.season(p.y, p.s);
+  if (p.kind === "quarter") return T.periods.quarter(p.y, p.q);
   return T.periods.year(p.y);
 }
 
@@ -172,7 +172,7 @@ function currentOf(kind: Kind): RecapPeriod {
   const m = now.getMonth() + 1;
   if (kind === "month") return { kind, y, m };
   if (kind === "year") return { kind, y };
-  return m < 3 ? { kind, y: y - 1, s: 3 } : { kind, y, s: Math.floor((m - 3) / 3) };
+  return { kind, y, q: Math.ceil(m / 3) };
 }
 
 function choicesOf(kind: Kind): RecapPeriod[] {

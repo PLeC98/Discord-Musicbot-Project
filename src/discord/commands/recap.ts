@@ -22,7 +22,7 @@ type RecapState = { scope: StatsScope; period: RecapPeriod | null; shared?: bool
 /** 모자이크를 기다리는 시간(ms) */
 const MOSAIC_WAIT_MS = 2500;
 /** 기간 메뉴에 넣는 기간 수(이번 기간 포함). 합이 메뉴의 상한(25) 안이다 */
-const CHOICES: Record<RecapPeriod["kind"], number> = { month: 13, season: 5, year: 3 };
+const CHOICES: Record<RecapPeriod["kind"], number> = { month: 13, quarter: 5, year: 3 };
 
 // 기간 메뉴의 기간: 종류별로 이번 기간부터 과거 순으로
 function choicesOf(timeZone: string, now = Date.now()): RecapPeriod[] {

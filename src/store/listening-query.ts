@@ -37,7 +37,7 @@ type StatsJob = { file: string; query: StatsQuery };
 type StatsReply = { stats: Stats; guilds: string[] };
 /**
  * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 뺄 키(재생 항목 키, 올린 사람 키),
- * channels: 서버 리캡이 세는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 계절, 작년)의 [시작, 끝),
+ * channels: 서버 리캡이 세는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
  * previousSaved: 지난 기간의 저장된 연 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
  */
 /**
