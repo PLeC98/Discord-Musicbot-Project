@@ -143,10 +143,10 @@ const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guild
 const emit = defineEmits<{ close: []; details: [] }>();
 
 const recap = useRecapData(props.scope, props.guildId, props.initialPeriod ?? null);
-// 열린 리캡을 불러오면 그 기간은 본 것이다(새 리캡 알림의 점, 알림이 사라진다)
+// 열린 리캡을 불러오면 그 기간은 본 것으로 적는다(새 리캡 알림의 점과 알림이 사라진다). 기간은 고른 값이 아니라 불러온 응답의 기간을 쓴다(바꾸는 사이에 앞 기간의 응답으로 적지 않게)
 watch(
-  () => (recap.opened.value ? recap.periodKey.value : null),
-  (key) => key && markRecapSeen(props.scope, props.guildId, key),
+  () => recap.data.value,
+  (reply) => reply?.recap.opened && markRecapSeen(props.scope, props.guildId, reply.period),
 );
 const guilds = useGuildsStore();
 const user = useUserStore();

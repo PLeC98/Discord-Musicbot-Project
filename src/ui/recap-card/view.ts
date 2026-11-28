@@ -5,7 +5,7 @@ import { cardOf, type Recap, type RecapEntry } from "../../rules/listening-recap
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
 import { sharedTextFor } from "../text/shared.ts";
-import { cellImagesOf } from "../queue-mosaic/thumbnails.ts";
+import { squareImagesOf } from "../queue-mosaic/thumbnails.ts";
 import { renderRecapCard } from "../card-render/render.ts";
 import type { RecapCardData } from "./draw.ts";
 
@@ -66,7 +66,7 @@ async function recapCardImage(input: RecapCardInput): Promise<Buffer | null> {
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.image;
   let job = making.get(key);
   if (!job) {
-    job = cellImagesOf(entries.map((e) => ({ thumbnail: e.thumbnail })))
+    job = squareImagesOf(entries.map((e) => ({ thumbnail: e.thumbnail })))
       .then((arts) => renderRecapCard({ ...values, arts }))
       .finally(() => making.delete(key));
     making.set(key, job);

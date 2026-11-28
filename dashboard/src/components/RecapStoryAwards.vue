@@ -2,7 +2,7 @@
      나머지 상은 그 아래 한 줄씩 -->
 <template>
   <div class="flex flex-col gap-6">
-    <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="C.awards.titles[periodKind] ?? C.awards.title" /></h2>
+    <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="text.listeningRecap.story.awards[periodKind] ?? C.awards.title" /></h2>
     <div v-if="main" class="flex flex-col items-center gap-3 text-center">
       <div class="relative size-48 @sm/stage:size-56">
         <span v-for="(dot, i) in ring" :key="i" class="award-dot absolute size-3 -ml-1.5 -mt-1.5 rounded-[50%] bg-current" :style="{ left: dot.x, top: dot.y, '--i': 4 + i * 0.5 }"></span>

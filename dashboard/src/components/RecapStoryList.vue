@@ -45,7 +45,7 @@
     </ol>
 
     <template v-if="alsoRows.length">
-      <h3 class="story-rise text-2xl font-round font-semibold" :style="{ '--i': 4 + rows.length }">{{ S.ranks.channels }}</h3>
+      <h3 class="story-rise text-2xl font-round font-semibold" :style="{ '--i': 4 + rows.length }">{{ S.ranks.channelsTitle }}</h3>
       <ol class="flex flex-col gap-2 -mt-3">
         <li v-for="(row, i) in alsoRows" :key="row.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 5 + rows.length + i }">
           <span class="w-7 shrink-0 text-center font-round font-semibold nums text-xl">{{ i + 1 }}</span>
@@ -105,7 +105,7 @@ const headline = computed(() => {
     const r = S.ranks;
     return c.kind === "songs" ? r.songs(props.period) : c.kind === "artists" ? r.artists(props.period) : c.kind === "channels" ? r.channels : c.kind === "broadcasts" ? r.broadcasts : r.works;
   }
-  return S.collection[c.kind as keyof typeof S.collection] ?? "";
+  return S.collection[c.kind as keyof typeof S.collection]?.(props.period) ?? "";
 });
 const note = computed(() => {
   const c = card.value;

@@ -61,18 +61,21 @@ const story = {
     plays: (n: string) => `${n}번 들었어요`,
     bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
   },
-  /** 순위 목록 쪽의 머리 */
-  ranks: { songs: (period: string) => `${period}에 많이 들은 곡`, artists: (period: string) => `${period}에 많이 들은 가수`, channels: "자주 찾은 채널", broadcasts: "오래 틀어 둔 방송", works: "가장 많이 들은 작품" },
+  /** 순위 목록 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다). channelsTitle은 방송 쪽 아래 채널 목록의 소제목 */
+  ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은", works: "가장 많이 들은 작품은" },
   artist: { pre: (period: string) => `${period}의 가수는` },
-  collection: { newSongs: "새로 만난 곡", newArtists: "새로 만난 가수", autoplayFound: "자동재생이 찾아 준 곡", mine: "내가 넣은 곡", onlyOnce: "딱 한 번 나온 곡", faded: "멀어진 가수" },
+  /** 모음 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다) */
+  collection: { newSongs: (period: string) => `${period}에 처음 만난 곡은`, newArtists: (period: string) => `${period}에 새로 만난 가수는`, autoplayFound: () => "자동재생이 찾아 준 곡은", mine: () => "내가 직접 넣은 곡은", onlyOnce: () => "딱 한 번만 들은 곡은", faded: () => "이번엔 뜸해진 가수는" },
   /** 장르, 연대 쪽의 뜸 문장(답은 공개 때 뒤에 붙는다)과 장르 쪽 아래 연대 띠의 한 줄 */
   bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
-  months: "달마다 1위 가수",
+  months: "열두 달의 가수는",
   personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
   day: { pre: "가장 붐빈 날은", hour: (hour: number) => `그날 ${hour}시가 가장 붐볐어요` },
-  milestones: (period: string) => `${period}의 이정표`,
-  together: (period: string) => `${period}에 함께 들은 시간`,
-  summary: (period: string) => `${period} 한눈에`,
+  milestones: (period: string) => `${period}에 세운 기록은`,
+  /** 상 쪽의 뜸(기간 종류마다) */
+  awards: { month: "이달의 상은", quarter: "이번 분기의 상은", year: "올해의 상은" } as Record<string, string>,
+  together: (period: string) => `${period}에 함께 들은 시간은`,
+  summary: (period: string) => `${period}, 한 장에 담으면`,
 };
 
 /** 기간의 이름. short 는 이야기 문장 안에 넣는 짧은 이름 */

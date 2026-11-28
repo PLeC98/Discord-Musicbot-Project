@@ -32,7 +32,7 @@ type RecapCardData = {
 /** 카드 크기(px, 세로 9:16)와 안쪽 여백 */
 const SIZE = { width: 1080, height: 1920 } as const;
 const PAD = 88;
-/** 앨범아트 판: 세 칸씩 두 줄, 칸 한 변과 간격 */
+/** 앨범아트 판: 세 칸씩 두 줄, 칸 한 변(queue-mosaic/thumbnails의 SQUARE와 같다)과 간격 */
 const TILES = 6;
 const TILE = 272;
 const TILE_GAP = 32;

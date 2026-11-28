@@ -1,4 +1,5 @@
-<!-- 리캡 이야기의 가장 붐빈 날 쪽: 24시간 시계판이 그려지고 바늘이 가장 붐빈 시각으로 돌아가 멈추며 그 시각의 칸이 켜진다. 그 아래 큰 날짜와 시각, 그날 가장 많은 사람이 함께 들은 곡 -->
+<!-- 리캡 이야기의 가장 붐빈 날 쪽: 24시간 시계판이 그려지고 바늘이 가장 붐빈 시각으로 돌아가 멈추며 그 시각의 칸이 켜진다. 그 아래 큰 날짜와 시각, 그날 가장 많은 사람이 함께 들은 곡.
+     시각 숫자는 바탕색 테두리를 둘러 켜진 칸 위에 걸려도 바탕 위처럼 읽힌다 -->
 <template>
   <div class="flex flex-col gap-5">
     <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.day.pre" /></p>
@@ -6,7 +7,7 @@
       <circle cx="50" cy="50" r="46" class="fill-current" fill-opacity="0.1" />
       <path :d="wedge" class="fill-current clock-lit" />
       <line v-for="t in TICKS" :key="t" x1="50" :y1="t % 6 === 0 ? 7 : 9" x2="50" y2="12" class="stroke-current" :stroke-width="t % 6 === 0 ? 1.6 : 0.8" stroke-linecap="round" :transform="`rotate(${t * 15} 50 50)`" />
-      <text v-for="h in [0, 6, 12, 18]" :key="h" :x="50 + 30 * Math.sin((h * Math.PI) / 12)" :y="50 - 30 * Math.cos((h * Math.PI) / 12)" text-anchor="middle" dominant-baseline="central" class="fill-current font-semibold" font-size="7">{{ h }}</text>
+      <text v-for="h in [0, 6, 12, 18]" :key="h" :x="50 + 30 * Math.sin((h * Math.PI) / 12)" :y="50 - 30 * Math.cos((h * Math.PI) / 12)" text-anchor="middle" dominant-baseline="central" class="fill-current stroke-primary-container font-semibold" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-size="7">{{ h }}</text>
       <g class="clock-hand" :style="{ '--turn': `${card.hour * 15 + 7.5 + 360}deg` }">
         <line x1="50" y1="50" x2="50" y2="16" class="stroke-current" stroke-width="2.6" stroke-linecap="round" />
       </g>
