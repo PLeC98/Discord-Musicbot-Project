@@ -90,6 +90,7 @@
             <template v-if="layout === 'phone'">
               <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
               <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+              <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" @click.stop="sharing = true"><Icon name="ios_share" /></button>
               <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
             </template>
           </div>
@@ -182,7 +183,7 @@ const audio = useStoryAudio(Boolean(np.guildId && np.running));
 /** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 쪽 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
 /** 글이 무대 아래까지 차는 쪽(바탕 장식을 옅고 낮게) */
-const DENSE = new Set(["quiz", "ranks", "collection", "artist", "bars", "months", "awards"]);
+const DENSE = new Set(["quiz", "reveal", "ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
 /** 뜸에 머무는 시간(ms, 쪽 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
 const TEASE_MS = 1200;
 const FALLBACK: RecapPeriod = { kind: "month", y: 2000, m: 1 };
@@ -322,6 +323,8 @@ const song = computed(() => {
   const key = clips.value[index.value];
   const entry = key ? entries.value.get(key) : null;
   if (!entry || index.value === 0) return null;
+  // 가수, 작품, 채널 줄은 그중 한 곡이 나온다(어느 곡인지는 서버가 고른다). 줄 이름을 곡 이름 자리에 두지 않는다
+  if (/^(artist|work|channel):/.test(entry.key)) return { title: S.nowPlaying.from(entry.title ?? entry.uploader ?? ""), artist: null, art: entry.thumbnail, hidden: Boolean(page.value.muffled) };
   return { title: text.bot.labels.songTitle(entry.title), artist: entry.artists?.[0] ?? entry.uploader ?? null, art: entry.thumbnail, hidden: Boolean(page.value.muffled) };
 });
 

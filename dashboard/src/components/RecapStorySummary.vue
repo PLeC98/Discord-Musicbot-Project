@@ -12,26 +12,26 @@
         <RecapCardActions :share="share" data-story-controls />
       </div>
       <div v-else key="gather" class="flex flex-col gap-4">
-        <div v-if="tiles.length" class="grid grid-cols-3 gap-2 px-4 [@media(max-height:44rem)]:grid-cols-6 [@media(max-height:44rem)]:gap-1 [@media(max-height:44rem)]:px-0" aria-hidden="true">
+        <div v-if="tiles.length" class="grid gap-2 px-4 [@media(max-height:44rem)]:grid-cols-6 [@media(max-height:44rem)]:gap-1 [@media(max-height:44rem)]:px-0" :class="COLS[tiles.length] ?? 'grid-cols-3'" aria-hidden="true">
           <div v-for="(tile, i) in tiles" :key="tile.src" class="summary-gather aspect-square" :style="tile.style">
             <ShapedArt measure :src="tile.src" :shape="SHAPES[i % SHAPES.length]" class="size-full" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div class="story-pop col-span-2 flex items-baseline gap-2 rounded-2xl story-fill-10 px-4 py-3" style="--i: 8">
+          <div class="story-pop col-span-2 flex items-baseline gap-2 rounded-2xl story-fill-10 px-4 py-3" style="--i: 15">
             <p class="text-sm shrink-0">{{ C.summary.heard }}</p>
             <p class="text-4xl font-round font-semibold leading-none nums">
               {{ heard.value }}<span class="ml-1 text-lg">{{ heard.unit }}</span>
             </p>
           </div>
-          <div v-for="(item, i) in items" :key="item.label" class="story-pop rounded-2xl story-fill-10 px-3 py-2 min-w-0 flex flex-col gap-0.5" :class="item.wide && 'col-span-2'" :style="{ '--i': 9 + i }">
+          <div v-for="(item, i) in items" :key="item.label" class="story-pop rounded-2xl story-fill-10 px-3 py-2 min-w-0 flex flex-col gap-0.5" :class="item.wide && 'col-span-2'" :style="{ '--i': 16 + i }">
             <p class="flex items-center gap-1 text-xs"><Icon :name="item.icon" :size="14" />{{ item.label }}</p>
             <p class="text-base font-semibold leading-snug truncate">{{ item.value }}</p>
           </div>
         </div>
       </div>
     </Transition>
-    <div v-if="last" class="story-rise flex flex-col gap-2" style="--i: 14">
+    <div v-if="last" class="story-rise flex flex-col gap-2" style="--i: 21">
       <BaseButton v-if="!shownCard" variant="secondary" @click.stop="emit('close')">{{ S.close }}</BaseButton>
       <div class="flex flex-wrap justify-center gap-1">
         <BaseButton variant="text" size="sm" class="text-current!" @click.stop="emit('details')"><Icon name="bar_chart" :size="18" />{{ S.details }}</BaseButton>
@@ -64,7 +64,7 @@ const props = defineProps<{ card: Extract<RecapCard, { kind: "summary" }>; perio
 const emit = defineEmits<{ close: []; details: []; replay: []; edit: [] }>();
 
 // 모은 판을 잠깐 보인 뒤 카드로 바꾼다(뜸과 그림이 다 모이는 시간)
-const GATHER_MS = 3400;
+const GATHER_MS = 4400;
 const gathered = ref(false);
 let swap: ReturnType<typeof setTimeout> | undefined;
 const share = useCardShare(
@@ -81,6 +81,8 @@ onBeforeUnmount(() => clearTimeout(swap));
 const SHAPES: ShapeName[] = ["cookie9", "circle", "clover4", "puffy", "cookie12", "flower"];
 /** 모으는 그림 수(세 칸씩 두 줄, 높이가 낮은 화면에서는 한 줄) */
 const TILES = 6;
+// 그림 수마다 한 줄에 놓는 수(넷, 다섯을 셋씩 놓으면 마지막 줄에 하나, 둘만 남는다)
+const COLS: Record<number, string> = { 4: "grid-cols-4", 5: "grid-cols-5" };
 
 const heard = computed(() => heardParts(props.card.heardMs));
 type Item = { label: string; value: string; icon: IconName; wide?: boolean };
@@ -106,13 +108,13 @@ const tiles = computed(() =>
 </script>
 
 <style scoped>
-/* 지나온 그림이 흩어진 자리에서 나타났다가(크고 기울어진 채) 한 판으로 모인다 */
+/* 지나온 그림이 흩어진 자리에서 나타났다가(크고 기울어진 채) 한 판으로 모인다. 아래 칸은 그림이 다 모인 뒤에 튀어나온다(날아오는 그림이 칸 위를 지나지 않게) */
 .summary-gather {
   opacity: 0;
   transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.2);
   transition:
-    transform 900ms var(--ease-spring) calc(700ms + var(--i, 0) * 60ms),
-    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 60ms);
+    transform 750ms var(--ease-spring) calc(300ms + var(--i, 0) * 50ms),
+    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 50ms);
 }
 [data-in] .summary-gather {
   opacity: 1;

@@ -17,9 +17,9 @@
       </li>
     </ol>
 
-    <!-- 부채꼴, 계단 -->
+    <!-- 부채꼴(가운데가 맨 위), 계단 -->
     <div v-if="look === 'fan'" class="relative h-40 @sm/stage:h-48" aria-hidden="true">
-      <div v-for="(item, i) in arts" :key="item.key" class="list-fan absolute top-0 left-[calc(50%-4.5rem)] @sm/stage:left-[calc(50%-5.5rem)] size-36 @sm/stage:size-44" :style="{ '--i': 3 + i, '--to': `${(i - 1) * 55}%`, '--turn': `${(i - 1) * 8}deg`, zIndex: arts.length - i }">
+      <div v-for="(item, i) in arts" :key="item.key" class="list-fan absolute top-0 left-[calc(50%-4.5rem)] @sm/stage:left-[calc(50%-5.5rem)] size-36 @sm/stage:size-44" :style="{ '--i': 3 + i, '--to': `${(i - 1) * 55}%`, '--turn': `${(i - 1) * 8}deg`, zIndex: arts.length - Math.abs(i - 1) }">
         <ShapedArt :src="item.thumbnail" :shape="FAN_SHAPES[i % FAN_SHAPES.length]" :icon="item.icon" :icon-size="40" :sleeve="item.name" class="size-full" />
       </div>
     </div>
