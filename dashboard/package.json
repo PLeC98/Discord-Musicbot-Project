@@ -19,7 +19,7 @@
     "vue-router": "^5.5.0"
   },
   "devDependencies": {
-    "@discordapp/twemoji": "16.0.1",
+    "@discordapp/twemoji": "17.0.3",
     "@fontsource-variable/google-sans-flex": "catalog:",
     "@fontsource-variable/material-symbols-rounded": "^5.3.9",
     "@tailwindcss/vite": "^4.3.5",
