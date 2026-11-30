@@ -63,28 +63,17 @@
       </div>
     </div>
 
-    <!-- 고르기 판(무대 안 아래에서 올라온다) -->
-    <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
-      <div v-if="sheet" class="absolute inset-0 z-10 bg-black/50" data-story-controls @click.stop.self="closeSheet" @pointerdown.stop @pointermove.stop @pointerup.stop>
-        <div class="absolute inset-x-0 bottom-0 max-h-[85%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="sheet === 'guild' ? S.cover.pickServer : S.cover.pickPeriod">
-          <div class="flex items-center gap-2">
-            <h3 class="flex-1 text-lg font-round font-semibold">{{ sheet === "guild" ? S.cover.pickServer : S.cover.pickPeriod }}</h3>
-            <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="closeSheet"><Icon name="close" /></button>
-          </div>
-          <RecapPeriodPicker class="flex-1" :kind="kind" :period-key="periodKey" :choices="choices" :guild-filter="guildFilter" :guild-options="guildOptions" :periods="sheet === 'period'" :guilds="sheet === 'guild'" @period="pickPeriod" @guild="pickGuild" />
-        </div>
-      </div>
-    </Transition>
+    <!-- 고르기 판(무대 안 아래에서 내용만큼 올라온다) -->
+    <RecapPickSheet :open="sheet" :kind="kind" :period-key="periodKey" :choices="choices" :guild-filter="guildFilter" :guild-options="guildOptions" @close="closeSheet" @period="pickPeriod" @guild="pickGuild" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import BaseButton from "./BaseButton.vue";
-import RecapPeriodPicker from "./RecapPeriodPicker.vue";
+import RecapPickSheet from "./RecapPickSheet.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
-import { iconButton } from "../utils/icon-button.ts";
 import { segment } from "../utils/segment.ts";
 import { heardText } from "../utils/stats-format.ts";
 import { periodName } from "../composables/recap-data.ts";
@@ -164,19 +153,3 @@ function pickPeriod(key: string) {
   closeSheet();
 }
 </script>
-
-<style scoped>
-.sheet-rise {
-  animation: sheet-rise 380ms var(--ease-spring);
-}
-@keyframes sheet-rise {
-  from {
-    transform: translateY(100%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet-rise {
-    animation: none;
-  }
-}
-</style>

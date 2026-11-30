@@ -4,10 +4,11 @@
   <aside class="pane rounded-(--r-window) flex-1 min-w-64 max-w-96 min-h-0 flex flex-col gap-4 p-(--pad-window) text-on-surface">
     <div class="flex items-center gap-3 min-w-0">
       <img v-if="icon" :src="icon" alt="" class="size-11 rounded-[50%] object-cover shrink-0" />
-      <div class="min-w-0">
+      <div class="flex-1 min-w-0">
         <p class="text-base font-semibold truncate">{{ title }}</p>
         <p class="text-sm text-on-surface-variant truncate">{{ period }}</p>
       </div>
+      <slot name="action" />
     </div>
     <!-- 기본은 목차, 부르는 쪽이 넣으면 그 내용(표지의 기간, 서버 고르기) -->
     <slot>

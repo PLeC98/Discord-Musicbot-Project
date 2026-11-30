@@ -12,8 +12,11 @@
   <Teleport to="body" :disabled="layout !== 'phone'">
     <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-surface' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
       <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump">
-        <template v-if="index === 0" #default>
-          <RecapPeriodPicker class="flex-1" kinds periods guilds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @kind="recap.pickKind($event)" @period="recap.periodKey.value = $event" @guild="recap.guildFilter.value = $event" />
+        <template v-if="index > 0" #action>
+          <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
+        </template>
+        <template v-if="index === 0 || switching === 'rail'" #default>
+          <RecapPeriodPicker class="flex-1" kinds periods guilds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @kind="recap.pickKind($event)" @period="switchTo('period', $event)" @guild="switchTo('guild', $event)" />
         </template>
       </StoryRail>
 
@@ -84,14 +87,21 @@
           </div>
         </Transition>
 
-        <!-- 위: 쪽마다 한 칸인 진행 막대(누르면 그 쪽으로), 휴대폰은 그 아래에 누구의 리캡과 조작 -->
+        <!-- 이야기 중에 기간(내 리캡은 서버까지)을 바꾸는 판. 고르면 그 기간의 표지로 간다 -->
+        <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo('period', $event)" @guild="switchTo('guild', $event)" />
+
+        <!-- 위: 쪽마다 한 칸인 진행 막대(누르면 그 쪽으로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼) -->
         <header v-if="index > 0" class="absolute top-0 inset-x-0 px-3 pt-2" data-story-controls>
           <StoryProgress :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
           <div class="flex items-center gap-1 min-h-10">
             <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
               <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
-              <span v-if="layout === 'phone'" class="truncate">{{ title }} {{ periodLong }}</span>
+              <button v-if="layout === 'phone'" type="button" class="tap state-layer min-w-0 h-8 -ml-2 pl-2 pr-1 rounded-[1rem] flex items-center gap-1 cursor-pointer" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'">
+                <span class="truncate">{{ title }} {{ periodLong }}</span
+                ><Icon name="expand_more" :size="18" class="shrink-0" />
+              </button>
             </p>
+            <button v-if="layout === 'compact'" type="button" :class="iconButton(40, 'plain')" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'"><Icon name="calendar_month" /></button>
             <template v-if="layout === 'phone'">
               <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
               <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
@@ -148,6 +158,7 @@ import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapStoryTotal from "./RecapStoryTotal.vue";
 import StoryDock from "./StoryDock.vue";
 import RecapPeriodPicker from "./RecapPeriodPicker.vue";
+import RecapPickSheet from "./RecapPickSheet.vue";
 import StoryHint from "./StoryHint.vue";
 import StoryProgress from "./StoryProgress.vue";
 import StoryRail from "./StoryRail.vue";
@@ -270,6 +281,7 @@ const pageKey = ref(0);
 watch([recap.periodKey, recap.guildFilter], () => {
   pageKey.value++;
   index.value = 0;
+  switching.value = null;
 });
 watch(pages, (list) => {
   if (index.value > list.length - 1) index.value = list.length - 1;
@@ -352,6 +364,18 @@ const holding = ref(false);
 const editing = ref(false);
 const sharing = ref(false);
 const picking = ref(false);
+// 이야기 중에 기간을 고르는 곳(휴대폰, 좁은 화면의 판, 넓은 화면의 왼쪽 창). 고르면 새 기간의 표지로 가며 닫힌다
+const switching = ref<"sheet" | "rail" | null>(null);
+// 넓은 화면의 왼쪽 창에서 고르는 중이면 Esc, 기기의 뒤로가 그것부터 닫는다
+useCloseLayer(
+  computed(() => switching.value === "rail"),
+  () => (switching.value = null),
+);
+function switchTo(what: "period" | "guild", value: string | null) {
+  if (what === "period" && value) recap.periodKey.value = value;
+  else if (what === "guild") recap.guildFilter.value = value;
+  switching.value = null;
+}
 const flash = ref<"pause" | "play" | null>(null);
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 function togglePause() {
@@ -361,7 +385,7 @@ function togglePause() {
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
 // 모두 멈춤(박자까지): 누르고 있음, 창이 열림
-const frozen = computed(() => holding.value || editing.value || sharing.value || picking.value);
+const frozen = computed(() => holding.value || editing.value || sharing.value || picking.value || switching.value !== null);
 const duration = computed(() => page.value.ms);
 const clock = useStoryClock(duration, frozen, paused, index, next);
 const { elapsed } = clock;
@@ -605,7 +629,7 @@ let wheelSum = 0;
 let wheelLocked = false;
 let wheelTimer: ReturnType<typeof setTimeout> | undefined;
 function onWheel(e: WheelEvent) {
-  if (editing.value || sharing.value || picking.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
+  if (editing.value || sharing.value || picking.value || switching.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
   clearTimeout(wheelTimer);
   wheelTimer = setTimeout(() => {
     wheelLocked = false;
@@ -620,7 +644,7 @@ function onWheel(e: WheelEvent) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (editing.value || sharing.value || picking.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
+  if (editing.value || sharing.value || picking.value || switching.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
   const run = KEYS[e.key];
   if (!run) return;
   audio.unlock();
