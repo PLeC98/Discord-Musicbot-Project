@@ -1,18 +1,16 @@
 <!-- 리캡 카드 공유 창(이야기 도중 넓은 화면의 공유 버튼). 봇이 그린 카드(ui/recap-card, 디스코드 /recap과 같은 그림)를 그대로 미리 보이고
      바탕 고르기, 저장, 이미지 복사, 다른 앱으로(RecapCardActions). 데스크톱의 OS 공유 창에는 저장이 없고 복사도 그림을 담지 못해 OS 공유를 먼저 열지 않는다.
-     넓은 화면은 미리보기 옆에 조작을 둔다 -->
+     미리보기 아래에 바탕 고르기와 조작이 이어진다 -->
 <template>
-  <BaseDialog :open="open" width="xl" class="flex flex-col gap-4" :aria-label="T.title" @close="emit('close')">
+  <BaseDialog :open="open" width="sm" class="flex flex-col gap-4" :aria-label="T.title" @close="emit('close')">
     <h2 class="text-xl font-round font-semibold text-on-surface">{{ T.title }}</h2>
-    <div class="flex flex-col sm:flex-row gap-5 sm:items-end">
-      <div class="relative mx-auto h-[min(52dvh,30rem)] aspect-9/16 rounded-2xl overflow-hidden bg-surface-container-highest shrink-0">
-        <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
-          <img v-if="shown" :key="shown" :src="shown" :alt="T.title" class="absolute inset-0 size-full object-cover" />
-        </Transition>
-        <div v-if="!shown || share.loading.value" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-on-surface-variant text-sm" aria-live="polite"><Icon name="progress_activity" :size="28" class="animate-spin" />{{ T.making }}</div>
-      </div>
-      <RecapCardActions :share="share" class="flex-1 min-w-0 text-on-surface" />
+    <div class="relative mx-auto h-[min(48dvh,28rem)] aspect-9/16 rounded-(--r-inner) overflow-hidden bg-surface-container-highest">
+      <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
+        <img v-if="shown" :key="shown" :src="shown" :alt="T.title" class="absolute inset-0 size-full object-cover" />
+      </Transition>
+      <div v-if="!shown || share.loading.value" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-on-surface-variant text-sm" aria-live="polite"><Icon name="progress_activity" :size="28" class="animate-spin" />{{ T.making }}</div>
     </div>
+    <RecapCardActions :share="share" class="text-on-surface" />
   </BaseDialog>
 </template>
 

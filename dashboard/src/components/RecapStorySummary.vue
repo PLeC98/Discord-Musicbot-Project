@@ -5,27 +5,32 @@
 <template>
   <div class="flex flex-col gap-4">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
-    <Transition enter-from-class="opacity-0 scale-95" enter-active-class="transition-[opacity,transform] spring">
-      <img v-if="shownCard" :src="shownCard" :alt="S.shareSheet.title" class="mx-auto h-[min(50cqh,34rem)] [@media(max-height:44rem)]:h-[42cqh] aspect-9/16 rounded-2xl shadow-xl object-cover" />
+    <!-- 모은 판과 칸이 다 사라진 뒤에 카드가 나타난다(둘이 겹쳐 자리가 밀리지 않게) -->
+    <Transition mode="out-in" enter-from-class="opacity-0 scale-95" enter-active-class="transition-[opacity,transform] spring" leave-active-class="transition-[opacity,transform] duration-300 ease-in" leave-to-class="opacity-0 scale-95">
+      <div v-if="shownCard" key="card" class="flex flex-col gap-4">
+        <img :src="shownCard" :alt="S.shareSheet.title" class="mx-auto h-[min(50cqh,34rem)] [@media(max-height:44rem)]:h-[42cqh] aspect-9/16 rounded-2xl shadow-xl object-cover" />
+        <RecapCardActions :share="share" data-story-controls />
+      </div>
+      <div v-else key="gather" class="flex flex-col gap-4">
+        <div v-if="tiles.length" class="grid grid-cols-3 gap-2 px-4 [@media(max-height:44rem)]:grid-cols-6 [@media(max-height:44rem)]:gap-1 [@media(max-height:44rem)]:px-0" aria-hidden="true">
+          <div v-for="(tile, i) in tiles" :key="tile.src" class="summary-gather aspect-square" :style="tile.style">
+            <ShapedArt measure :src="tile.src" :shape="SHAPES[i % SHAPES.length]" class="size-full" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="story-pop col-span-2 flex items-baseline gap-2 rounded-2xl story-fill-10 px-4 py-3" style="--i: 8">
+            <p class="text-sm shrink-0">{{ C.summary.heard }}</p>
+            <p class="text-4xl font-round font-semibold leading-none nums">
+              {{ heard.value }}<span class="ml-1 text-lg">{{ heard.unit }}</span>
+            </p>
+          </div>
+          <div v-for="(item, i) in items" :key="item.label" class="story-pop rounded-2xl story-fill-10 px-3 py-2 min-w-0 flex flex-col gap-0.5" :class="item.wide && 'col-span-2'" :style="{ '--i': 9 + i }">
+            <p class="flex items-center gap-1 text-xs"><Icon :name="item.icon" :size="14" />{{ item.label }}</p>
+            <p class="text-base font-semibold leading-snug truncate">{{ item.value }}</p>
+          </div>
+        </div>
+      </div>
     </Transition>
-    <div v-if="!shownCard && tiles.length" class="grid grid-cols-3 gap-2 px-4 [@media(max-height:44rem)]:grid-cols-6 [@media(max-height:44rem)]:gap-1 [@media(max-height:44rem)]:px-0" aria-hidden="true">
-      <div v-for="(tile, i) in tiles" :key="tile.src" class="summary-gather aspect-square" :style="tile.style">
-        <ShapedArt :src="tile.src" :shape="SHAPES[i % SHAPES.length]" class="size-full" />
-      </div>
-    </div>
-    <div v-if="!shownCard" class="grid grid-cols-2 gap-2">
-      <div class="story-pop col-span-2 flex items-baseline gap-2 rounded-2xl bg-current/10 px-4 py-3" style="--i: 8">
-        <p class="text-sm shrink-0">{{ C.summary.heard }}</p>
-        <p class="text-4xl font-round font-semibold leading-none nums">
-          {{ heard.value }}<span class="ml-1 text-lg">{{ heard.unit }}</span>
-        </p>
-      </div>
-      <div v-for="(item, i) in items" :key="item.label" class="story-pop rounded-2xl bg-current/10 px-3 py-2 min-w-0 flex flex-col gap-0.5" :class="item.wide && 'col-span-2'" :style="{ '--i': 9 + i }">
-        <p class="flex items-center gap-1 text-xs"><Icon :name="item.icon" :size="14" />{{ item.label }}</p>
-        <p class="text-base font-semibold leading-snug truncate">{{ item.value }}</p>
-      </div>
-    </div>
-    <RecapCardActions v-if="shownCard" :share="share" data-story-controls />
     <div v-if="last" class="story-rise flex flex-col gap-2" style="--i: 14">
       <BaseButton v-if="!shownCard" variant="secondary" @click.stop="emit('close')">{{ S.close }}</BaseButton>
       <div class="flex flex-wrap justify-center gap-1">
@@ -91,11 +96,11 @@ const items = computed<Item[]>(() => {
   return out;
 });
 
-// 흩어진 자리(자기 크기에 대한 %, 도): 무대 여기저기에서 모여든다
+// 흩어진 자리(자기 크기에 대한 %, 도): 무대 안 여기저기에서 모여든다(무대 밖에서 오면 무대 가장자리에서 잘려 보인다)
 const tiles = computed(() =>
   props.seen.slice(0, TILES).map((src, i) => {
     const turn = (i * 137.5 * Math.PI) / 180;
-    return { src, style: { "--i": 2 + i, "--sx": `${Math.round(Math.cos(turn) * 260)}%`, "--sy": `${Math.round(Math.sin(turn) * 420 + 150)}%`, "--sr": `${(i % 2 ? 1 : -1) * (14 + i * 5)}deg` } };
+    return { src, style: { "--i": 2 + i, "--sx": `${Math.round(Math.cos(turn) * 70)}%`, "--sy": `${Math.round(Math.sin(turn) * 110 + 60)}%`, "--sr": `${(i % 2 ? 1 : -1) * (14 + i * 5)}deg` } };
   }),
 );
 </script>
@@ -104,7 +109,7 @@ const tiles = computed(() =>
 /* 지나온 그림이 흩어진 자리에서 나타났다가(크고 기울어진 채) 한 판으로 모인다 */
 .summary-gather {
   opacity: 0;
-  transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.6);
+  transform: translate(var(--sx), var(--sy)) rotate(var(--sr)) scale(1.2);
   transition:
     transform 900ms var(--ease-spring) calc(700ms + var(--i, 0) * 60ms),
     opacity 250ms var(--ease-effects) calc(var(--i, 0) * 60ms);

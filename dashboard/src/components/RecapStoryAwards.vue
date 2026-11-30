@@ -15,7 +15,7 @@
       <p class="story-rise text-lg font-medium" style="--i: 5">{{ C.awards.value[main.kind]?.(formatNumber(main.value)) }}</p>
     </div>
     <ol class="flex flex-col gap-2">
-      <li v-for="(a, i) in rest" :key="a.kind" class="story-slide rounded-2xl bg-current/10 p-3 flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
+      <li v-for="(a, i) in rest" :key="a.kind" class="story-slide rounded-2xl story-fill-10 p-3 flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
         <ShapedArt :src="a.entry.thumbnail" :shape="i % 2 ? 'flower' : 'clover4'" :sleeve="songName(a)" class="size-12 shrink-0" />
         <div class="flex-1 min-w-0">
           <p class="flex items-center gap-1 text-xs font-semibold"><Icon name="emoji_events" :size="14" />{{ C.awards.names[a.kind] ?? a.kind }}</p>

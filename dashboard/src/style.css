@@ -288,6 +288,11 @@
   transition-duration: 350ms;
 }
 
+/* 리캡 이야기 쪽 안의 칸 바탕: 글자색을 N% 섞은 쪽 바탕색(불투명). bg-current/N과 같은 색인데 바탕 장식이 칸 안으로 비치지 않는다 */
+@utility story-fill-* {
+  background-color: color-mix(in srgb, currentColor calc(--value(integer) * 1%), var(--md-primary-container));
+}
+
 /* 속성마다 움직임 종류(공간, 효과)가 다른 넘김. 한 요소에 transition-* 와 같이 쓰지 않는다 */
 /* 일반 버튼(BaseButton): 누르는 동안의 모서리, 색은 효과(튕기지 않게), 크기(0.97배)만 공간 */
 @utility motion-button {
@@ -633,6 +638,8 @@ body {
   /* 쪽마다 따로 된 층으로 두어 넘기는 동안 다시 그리지 않고, 안쪽 바뀜이 밖의 배치를 다시 계산하게 하지 않는다 */
   will-change: transform;
   contain: layout paint style;
+  /* 쪽 안의 빈 그림(ShapedArt)은 쪽 바탕색을 먼저 깐다(겹친 모양끼리 비치지 않게) */
+  --art-under: var(--md-primary-container);
   transition: transform 380ms var(--ease-spring);
 }
 [data-dragging] .story-page {
@@ -688,74 +695,59 @@ body {
   animation: story-wall 20s linear forwards;
 }
 
-/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform 만 바꿔 합성기에서 돈다. 끝없이 돌다가 멈추면 같이 선다.
-   scene-grow 는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop 은 공개 때 차례로 튀어나오는 강조 모양 */
+/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돌고, 끝없이 돌지 않게 쪽에 머무는 시간(--story-ms) 동안 한 번 흐른 뒤 선다.
+   스펙트럼 막대만 그 사이 몇 번 오르내린다. scene-grow는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
+   scene-fade는 장면 전체를 무대 가장자리에서 옅어지게 한다(장식이 무대 끝에서 일직선으로 잘려 보이지 않게) */
 @keyframes scene-spin {
   to {
-    transform: rotate(360deg);
+    transform: rotate(50deg);
   }
 }
 @keyframes scene-eq {
   from {
-    transform: scaleY(0.25);
+    transform: scaleY(0.3);
   }
   to {
     transform: scaleY(1);
   }
 }
 @keyframes scene-pan {
-  from {
-    transform: translate(0, 0);
-  }
   to {
-    transform: translate(-6%, -4%);
+    transform: translate(-5%, -3%);
   }
 }
 @keyframes scene-marquee {
-  from {
-    transform: translateX(0);
-  }
   to {
-    transform: translateX(-25%);
+    transform: translateX(-12%);
   }
 }
 @keyframes scene-flow {
   to {
-    transform: translateX(-50%);
+    transform: translateX(-25%);
   }
 }
-@keyframes scene-breathe {
-  from {
-    transform: scale(1.25);
-  }
-  to {
-    transform: scale(1.4) rotate(4deg);
-  }
+.scene-fade {
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
 }
-.scene-spin {
-  animation: scene-spin 90s linear infinite;
+.scene-spin,
+.scene-orbit {
+  animation: scene-spin var(--story-ms, 8000ms) var(--ease-smooth) forwards;
 }
 .scene-eq {
   transform-origin: bottom;
-  animation: scene-eq 1s ease-in-out infinite alternate;
+  animation: scene-eq 900ms ease-in-out 6 alternate forwards;
 }
 .scene-pan {
-  animation: scene-pan 24s ease-in-out infinite alternate;
+  animation: scene-pan var(--story-ms, 8000ms) var(--ease-smooth) forwards;
 }
 .scene-marquee {
-  animation: scene-marquee 40s linear infinite;
+  animation: scene-marquee var(--story-ms, 8000ms) linear forwards;
 }
 .scene-marquee-back {
   animation-direction: reverse;
 }
 .scene-flow {
-  animation: scene-flow 8s linear infinite;
-}
-.scene-orbit {
-  animation: scene-spin 20s linear infinite;
-}
-.scene-breathe {
-  animation: scene-breathe 16s ease-in-out infinite alternate;
+  animation: scene-flow var(--story-ms, 8000ms) linear forwards;
 }
 .scene-grow {
   transform: scale(0.82);
@@ -775,7 +767,7 @@ body {
   opacity: 1;
   transform: none;
 }
-[data-paused] :is(.scene-spin, .scene-eq, .scene-pan, .scene-marquee, .scene-flow, .scene-orbit, .scene-breathe, .story-breathe) {
+[data-paused] :is(.scene-spin, .scene-eq, .scene-pan, .scene-marquee, .scene-flow, .scene-orbit, .story-breathe) {
   animation-play-state: paused;
 }
 /* 정답을 맞혔을 때 모양 조각이 가운데에서 퍼지며 사라진다(한 번). --a 는 조각마다의 각도 */
@@ -808,8 +800,7 @@ body {
   .scene-pan,
   .scene-marquee,
   .scene-flow,
-  .scene-orbit,
-  .scene-breathe {
+  .scene-orbit {
     animation: none;
   }
   .scene-grow,

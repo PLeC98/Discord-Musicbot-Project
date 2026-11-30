@@ -12,7 +12,7 @@
     <p v-if="compare" class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 7"><Icon :name="compare.icon" :size="24" />{{ compare.text }}</p>
 
     <ul class="flex flex-wrap gap-2">
-      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] bg-current/10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 8 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
+      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 8 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
 
     <div v-if="card.first" class="story-rise flex items-center gap-3 min-w-0" style="--i: 11">

@@ -11,7 +11,7 @@
       <p v-if="artists" class="mt-1 text-xl font-medium truncate">{{ artists }}</p>
     </div>
     <ul class="flex flex-wrap gap-2">
-      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] bg-current/10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
+      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
   </div>
 </template>
@@ -57,7 +57,9 @@ onMounted(() => {
     const to = el.getBoundingClientRect();
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim() || "ease-out";
     try {
-      el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: GROW_MS, easing });
+      // 낮은 무대에서 줄여 그린 쪽 안이면 화면 px를 쪽 안의 px로 바꾼다
+      const k = to.width / (el.offsetWidth || to.width) || 1;
+      el.animate([{ transform: `translate(${(from.left - to.left) / k}px, ${(from.top - to.top) / k}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: GROW_MS, easing });
     } catch {
       // linear() 이징을 지원하지 않는 브라우저는 자라 나오지 않고 제자리
     }

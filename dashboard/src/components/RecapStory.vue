@@ -8,111 +8,106 @@
      시작은 누른 자리에서, 1위 곡 공개는 맞히기의 답 칸에서 원이 퍼지며 열린다. 열릴 때 무대가 커지며 들어오고 닫힐 때 줄며 나간다.
      열려 있는 동안 대시보드 알림은 미뤘다가 닫으면 띄운다. 색을 옮기는 동안 CSS 넘김을 끄는 전역 규칙에서 빠진다(data-shift-keep) -->
 <template>
-  <Teleport to="body">
-    <div ref="root" class="fixed inset-0 z-180 bg-black outline-none transition-opacity effects" :class="shown ? 'opacity-100' : 'opacity-0'" data-shift-keep role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
-      <StoryAmbient v-if="layout !== 'phone'" :art="tint" :style="tintVars" />
+  <!-- 휴대폰은 화면 전체를 덮는 판(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
+  <Teleport to="body" :disabled="layout !== 'phone'">
+    <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-black' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
+      <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump" />
 
-      <div class="relative size-full flex items-center justify-center gap-6 2xl:gap-10">
-        <StoryRail v-if="layout === 'wide' && index > 0" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :label="S.progress" @go="jump" />
+      <section
+        ref="stageEl"
+        class="relative overflow-hidden @container/stage select-none touch-none overscroll-none bg-primary-container text-on-primary-container transition-transform spring"
+        :class="[layout === 'phone' ? 'h-full w-full landscape:w-[min(100vw,max(30rem,56.25dvh))] mx-auto' : 'h-full max-w-full shrink-0 aspect-9/16 rounded-2xl [clip-path:inset(0_round_var(--radius-2xl))]', shown ? 'scale-100' : 'scale-95']"
+        :data-paused="paused || frozen || undefined"
+        :data-dir="dir"
+        :data-dragging="dragging || undefined"
+        :style="{ ...tintVars, '--drag': `${drag}px`, '--drag-from': `${dragFrom}px` }"
+        @pointerdown="down"
+        @pointermove="move"
+        @pointerup="up"
+        @pointercancel="cancel"
+        @click.capture="swallowClick"
+      >
+        <!-- 끌어 넘기는 동안 다음(이전) 쪽 자리에 그 쪽 색을 미리 보인다 -->
+        <div v-if="dragging && peek" class="absolute inset-0 bg-primary-container" :style="{ ...peek.vars, transform: `translateY(calc(${drag < 0 ? '100%' : '-100%'} + ${drag}px))` }" aria-hidden="true"></div>
 
-        <section
-          class="relative overflow-hidden @container/stage select-none touch-none overscroll-none bg-primary-container text-on-primary-container transition-transform spring"
-          :class="[layout === 'phone' ? 'h-full w-full landscape:w-[min(100vw,max(30rem,56.25dvh))]' : 'h-[min(100dvh-3rem,60rem)] aspect-9/16 rounded-[2rem] shadow-2xl', shown ? 'scale-100' : 'scale-90']"
-          :data-paused="paused || frozen || undefined"
-          :data-dir="dir"
-          :data-dragging="dragging || undefined"
-          :style="{ ...tintVars, '--drag': `${drag}px`, '--drag-from': `${dragFrom}px` }"
-          @pointerdown="down"
-          @pointermove="move"
-          @pointerup="up"
-          @pointercancel="cancel"
-          @click.capture="swallowClick"
-        >
-          <!-- 끄는 동안 다음(이전) 쪽 자리에 그 쪽 색을 미리 보인다 -->
-          <div v-if="dragging && peek" class="absolute inset-0 bg-primary-container" :style="{ ...peek.vars, transform: `translateY(calc(${drag < 0 ? '100%' : '-100%'} + ${drag}px))` }" aria-hidden="true"></div>
+        <Transition name="story-page">
+          <div :key="`${pageKey}-${index}`" ref="pageBox" class="story-page absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...tintVars }">
+            <RecapStoryBackdrop v-if="page.kind !== 'cover' && look" :scene="look.scene" :variant="look.variant" :label="short" :quiet="DENSE.has(page.kind)" />
 
-          <Transition name="story-page">
-            <div :key="`${pageKey}-${index}`" ref="pageBox" class="story-page absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...tintVars }">
-              <RecapStoryBackdrop v-if="page.kind !== 'cover' && look" :scene="look.scene" :variant="look.variant" :art="art" :label="short" :quiet="DENSE.has(page.kind)" />
-
-              <RecapStoryCover
-                :style="fitStyle"
-                v-if="page.kind === 'cover'"
-                :period="period"
-                :ongoing="Boolean(recap.data.value?.ongoing)"
-                :wall="wall"
-                :icon="coverIcon"
-                :title="title"
-                :state="state"
-                :loading="recap.loading.value"
-                :error="recap.loadError.value"
-                :heard-ms="recap.data.value?.recap.heardMs ?? 0"
-                :need-ms="recap.data.value?.recap.needMs ?? 0"
-                :entered="entered"
-                :kind="recap.kind.value"
-                :period-key="recap.periodKey.value"
-                :choices="recap.choices.value"
-                :guild-filter="recap.guildFilter.value"
-                :guild-options="recap.guildOptions.value"
-                @start="start"
-                @retry="recap.load()"
-                @kind="recap.pickKind($event)"
-                @period="recap.periodKey.value = $event"
-                @guild="recap.guildFilter.value = $event"
-                @picking="picking = $event"
-              />
-              <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" :style="fitStyle" data-story-body>
-                <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
-                <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
-                <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
-                <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
-                <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
-                <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
-                <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
-                <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
-                <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />
-                <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
-                <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
-                <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
-                <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="cardUrl" :file-name="fileName" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
-                <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
-              </div>
+            <RecapStoryCover
+              :style="fitStyle"
+              v-if="page.kind === 'cover'"
+              :period="period"
+              :ongoing="Boolean(recap.data.value?.ongoing)"
+              :wall="wall"
+              :icon="coverIcon"
+              :title="title"
+              :state="state"
+              :loading="recap.loading.value"
+              :error="recap.loadError.value"
+              :heard-ms="recap.data.value?.recap.heardMs ?? 0"
+              :need-ms="recap.data.value?.recap.needMs ?? 0"
+              :entered="entered"
+              :kind="recap.kind.value"
+              :period-key="recap.periodKey.value"
+              :choices="recap.choices.value"
+              :guild-filter="recap.guildFilter.value"
+              :guild-options="recap.guildOptions.value"
+              @start="start"
+              @retry="recap.load()"
+              @kind="recap.pickKind($event)"
+              @period="recap.periodKey.value = $event"
+              @guild="recap.guildFilter.value = $event"
+              @picking="picking = $event"
+            />
+            <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" :style="fitStyle" data-story-body>
+              <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
+              <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
+              <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
+              <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
+              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
+              <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
+              <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
+              <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
+              <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />
+              <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
+              <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
+              <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
+              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="cardUrl" :file-name="fileName" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
             </div>
-          </Transition>
+          </div>
+        </Transition>
 
-          <!-- 위: 쪽마다 한 칸인 진행 막대(누르면 그 쪽으로), 휴대폰은 그 아래에 누구의 리캡과 조작 -->
-          <header v-if="index > 0" class="absolute top-0 inset-x-0 px-3 pt-2" data-story-controls>
-            <StoryProgress v-if="layout !== 'wide'" :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
-            <div class="flex items-center gap-1 min-h-10">
-              <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
-                <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
-                <span v-if="layout === 'phone'" class="truncate">{{ title }} {{ periodLong }}</span>
-              </p>
-              <template v-if="layout === 'phone'">
-                <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
-                <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
-                <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
-              </template>
-            </div>
-          </header>
-          <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+        <!-- 위: 쪽마다 한 칸인 진행 막대(누르면 그 쪽으로), 휴대폰은 그 아래에 누구의 리캡과 조작 -->
+        <header v-if="index > 0" class="absolute top-0 inset-x-0 px-3 pt-2" data-story-controls>
+          <StoryProgress :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
+          <div class="flex items-center gap-1 min-h-10">
+            <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
+              <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
+              <span v-if="layout === 'phone'" class="truncate">{{ title }} {{ periodLong }}</span>
+            </p>
+            <template v-if="layout === 'phone'">
+              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+            </template>
+          </div>
+        </header>
+        <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
 
-          <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
-            <StoryHint v-if="hinting && index === 1" :touch="coarse" :compact="viewport.h < SHORT_PX" />
-          </Transition>
+        <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
+          <StoryHint v-if="hinting && index === 1" :touch="coarse" :compact="(stageHeight || viewport.h) < SHORT_PX" />
+        </Transition>
 
-          <!-- 눌러서 멈추거나 다시 틀 때 잠깐 뜨는 표시 -->
-          <Transition enter-from-class="opacity-0 scale-75" leave-to-class="opacity-0 scale-110" enter-active-class="transition-[opacity,transform] spring-fast" leave-active-class="transition-[opacity,transform] effects">
-            <span v-if="flash" :key="flash" class="absolute inset-0 m-auto size-20 rounded-[50%] bg-on-primary-container/20 flex items-center justify-center pointer-events-none" aria-hidden="true"><Icon :name="flash === 'pause' ? 'pause' : 'play_arrow'" :size="40" /></span>
-          </Transition>
-          <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
-        </section>
+        <!-- 눌러서 멈추거나 다시 틀 때 잠깐 뜨는 표시 -->
+        <Transition enter-from-class="opacity-0 scale-75" leave-to-class="opacity-0 scale-110" enter-active-class="transition-[opacity,transform] spring-fast" leave-active-class="transition-[opacity,transform] effects">
+          <span v-if="flash" :key="flash" class="absolute inset-0 m-auto size-20 rounded-[50%] bg-on-primary-container/20 flex items-center justify-center pointer-events-none" aria-hidden="true"><Icon :name="flash === 'pause' ? 'pause' : 'play_arrow'" :size="40" /></span>
+        </Transition>
+        <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
+      </section>
 
-        <StoryDock v-if="layout !== 'phone' && index > 0" :wide="layout === 'wide'" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
-      </div>
-
-      <!-- 태블릿과 넓은 화면의 닫기: 화면 오른쪽 위 -->
-      <button v-if="layout !== 'phone'" type="button" class="absolute top-4 right-4 bg-black/35 backdrop-blur-xl text-white" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click="leave('close')"><Icon name="close" /></button>
+      <StoryDock v-if="layout !== 'phone'" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
       <RecapShareSheet :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
@@ -141,7 +136,6 @@ import RecapStoryQuiz from "./RecapStoryQuiz.vue";
 import RecapStoryReveal from "./RecapStoryReveal.vue";
 import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapStoryTotal from "./RecapStoryTotal.vue";
-import StoryAmbient from "./StoryAmbient.vue";
 import StoryDock from "./StoryDock.vue";
 import StoryHint from "./StoryHint.vue";
 import StoryProgress from "./StoryProgress.vue";
@@ -159,8 +153,10 @@ import { holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
 import { useUserStore } from "../stores/user.ts";
+import { useResizeObserver } from "@vueuse/core";
 import { brandSeed } from "../theme/theme.ts";
-import { lookKey, pageLooks } from "../../../src/rules/recap-look.ts";
+import { shell } from "../shell/shell-state.ts";
+import { lookKey, pageLooks, storyScheme } from "../../../src/rules/recap-look.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
@@ -204,14 +200,25 @@ const fileName = computed(() => `recap-${recap.periodKey.value}.jpg`);
 type Layout = "phone" | "compact" | "wide";
 const viewport = ref({ w: window.innerWidth, h: window.innerHeight });
 const onResize = () => (viewport.value = { w: window.innerWidth, h: window.innerHeight });
-const layout = computed<Layout>(() => (viewport.value.w < 768 || viewport.value.h < 600 ? "phone" : viewport.value.w >= 1280 ? "wide" : "compact"));
+// 넓은 화면인지는 창이 아니라 바탕화면 안 자리로 판단한다(세로 막대를 펼치면 좁아진다). 9:16 무대 양옆에 SIDE_PX 폭의 창 둘과 틈이 들어가면 넓은 화면
+const SIDE_PX = 256;
+const SIDE_GAPS_PX = 32;
+const box = ref({ w: 0, h: 0 });
+const layout = computed<Layout>(() => (viewport.value.w < 768 || viewport.value.h < 600 ? "phone" : box.value.w >= (box.value.h * 9) / 16 + 2 * SIDE_PX + SIDE_GAPS_PX ? "wide" : "compact"));
 const coarse = matchMedia("(pointer: coarse)").matches;
-// 낮은 화면(높이 SHORT_PX 미만, 눕힌 휴대폰)은 쪽 안을 FIT_PX 높이로 짠 뒤 그 높이에 맞게 줄여 보인다(쪽마다 짜임은 그대로, 넘치지 않게). 줄인 만큼 상자를 크게 짜서 무대를 채운다
+// 바탕화면 안에 놓일 때(태블릿, 넓은 화면)는 바탕화면 높이에 딱 맞추고 스크롤바 자리를 비우지 않는다
+watch(layout, (at) => (shell.fitsDesk = at !== "phone"), { immediate: true });
+// 무대가 낮으면(눕힌 휴대폰, 노트북 바탕화면 안) 쪽 안을 FIT_PX 높이로 짠 뒤 무대 높이에 맞게 줄여 보인다(쪽마다 짜임은 그대로, 넘치지 않게).
+// 줄인 만큼 상자를 크게 짜서 무대를 채운다. 거의 같은 높이(FIT_SLACK 안)면 줄이지 않는다. SHORT_PX는 넘기는 법 안내를 구석 알약으로 줄이는 높이
 const SHORT_PX = 640;
 const FIT_PX = 760;
+const FIT_SLACK = 0.96;
+const stageEl = ref<HTMLElement | null>(null);
+const stageHeight = ref(0);
+useResizeObserver(stageEl, ([entry]) => (stageHeight.value = entry?.contentRect.height ?? 0));
 const fitStyle = computed(() => {
-  const k = Math.min(1, viewport.value.h / FIT_PX);
-  if (k >= 1 || layout.value !== "phone" || viewport.value.h >= SHORT_PX) return { height: "100%" };
+  const k = Math.min(1, (stageHeight.value || viewport.value.h) / FIT_PX);
+  if (k >= FIT_SLACK) return { height: "100%" };
   return { position: "absolute" as const, top: "0", left: "0", width: `${100 / k}%`, height: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: "0 0" };
 });
 
@@ -240,13 +247,13 @@ const clips = computed(() =>
   ),
 );
 // 쪽마다 바탕 장면과 색 짜임. 리캡 주인과 기간(내 리캡은 고른 서버까지)이 같으면 늘 같다
-const looks = computed(() => {
-  const owner = props.scope === "guild" ? (props.guildId ?? "") : `${user.data?.id ?? ""}:${recap.guildFilter.value ?? ""}`;
-  return pageLooks(
-    lookKey(props.scope, owner, recap.periodKey.value),
+const lookKeyNow = computed(() => lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : `${user.data?.id ?? ""}:${recap.guildFilter.value ?? ""}`, recap.periodKey.value));
+const looks = computed(() =>
+  pageLooks(
+    lookKeyNow.value,
     pages.value.slice(1).map((p) => p.kind),
-  );
-});
+  ),
+);
 // 기간이나 서버를 고르면 표지부터. 리캡에서 뺄 항목을 바꿔 다시 불러왔을 때는 지금 쪽에 머문다(쪽이 줄었으면 마지막 쪽으로)
 const pageKey = ref(0);
 watch([recap.periodKey, recap.guildFilter], () => {
@@ -297,7 +304,9 @@ const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.
 const tint = computed(() => tintOf(index.value));
 const palette = useStoryPalette(() => brandSeed.value);
 const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "dark") : "vivid");
-const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value)));
+// 리캡마다 하나인 색 체계 변형
+const scheme = computed(() => storyScheme(lookKeyNow.value));
+const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value), scheme.value));
 // 다음, 이전 쪽 색은 미리 뽑아 둔다(끄는 동안 미리 보이고, 넘길 때 바로 칠한다)
 watch(
   index,
@@ -377,8 +386,10 @@ function liftTease() {
     list.forEach((el, i) => {
       const to = el.getBoundingClientRect();
       const was = from[i] as DOMRect;
+      // 낮은 무대에서 줄여 그린 쪽 안이면 화면 px를 쪽 안의 px로 바꾼다
+      const k = to.width / (el.offsetWidth || to.width) || 1;
       try {
-        el.animate([{ transform: `translate(${was.left - to.left}px, ${was.top - to.top}px)` }, { transform: "none" }], { duration: 650, easing });
+        el.animate([{ transform: `translate(${(was.left - to.left) / k}px, ${(was.top - to.top) / k}px)` }, { transform: "none" }], { duration: 650, easing });
       } catch {
         // linear() 이징을 지원하지 않는 브라우저는 움직임 없이 제자리
       }
@@ -488,7 +499,7 @@ const onControl = (e: Event) => Boolean((e.target as HTMLElement).closest("butto
 const peek = computed(() => {
   const at = index.value + (drag.value < 0 ? 1 : -1);
   if (at < 1 || at > pages.value.length - 1) return null;
-  return { vars: palette.varsOf(tintOf(at), polarityOf(at)) };
+  return { vars: palette.varsOf(tintOf(at), polarityOf(at), scheme.value) };
 });
 function down(e: PointerEvent) {
   lastPress = { x: e.clientX, y: e.clientY };
@@ -621,6 +632,7 @@ onUnmounted(() => audio.close());
 useCloseLayer(ref(true), () => leave("close"));
 // 처음 초점은 무대 전체에: 버튼에 있으면 Space가 그 버튼을 누른다
 const root = ref<HTMLElement | null>(null);
+useResizeObserver(root, ([entry]) => (box.value = { w: entry?.contentRect.width ?? 0, h: entry?.contentRect.height ?? 0 }));
 // 열릴 때 무대가 커지며 들어오고, 닫힐 때 줄며 나간 뒤 부른 쪽에 알린다. 열려 있는 동안 대시보드 알림과 문서 스크롤(당겨서 새로 고침)을 멈춘다
 const shown = ref(false);
 let bodyOverscroll = "";
@@ -633,6 +645,7 @@ onMounted(() => {
   document.documentElement.style.overscrollBehavior = "none";
 });
 onUnmounted(() => {
+  shell.fitsDesk = false;
   window.removeEventListener("resize", onResize);
   holdToasts(false);
   document.documentElement.style.overscrollBehavior = bodyOverscroll;

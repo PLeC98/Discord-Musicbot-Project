@@ -3,7 +3,7 @@
   <div class="flex flex-col gap-6">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.months" /></h2>
     <ol class="grid grid-cols-3 gap-2 perspective-[40rem]">
-      <li v-for="(m, i) in card.months" :key="m.m" class="month-flip rounded-xl px-3 py-2 min-w-0" :class="m.artist && m.artist === top ? 'bg-on-primary-container text-primary-container' : 'bg-current/10'" :style="{ '--i': 2 + i }">
+      <li v-for="(m, i) in card.months" :key="m.m" class="month-flip rounded-xl px-3 py-2 min-w-0" :class="m.artist && m.artist === top ? 'bg-on-primary-container text-primary-container' : 'story-fill-10'" :style="{ '--i': 2 + i }">
         <p class="text-xs">{{ C.artistMonths.month(m.m) }}</p>
         <p class="text-sm font-semibold truncate" :class="!m.artist && 'font-medium'">{{ m.artist ?? C.artistMonths.none }}</p>
       </li>

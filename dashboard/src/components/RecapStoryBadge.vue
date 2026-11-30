@@ -24,7 +24,7 @@
     </div>
     <h2 class="story-rise text-5xl font-round font-semibold leading-tight text-balance" style="--i: 4">{{ C.personality.names[card.type] ?? card.type }}</h2>
     <p class="story-rise text-lg" style="--i: 5">{{ C.personality.about[card.type] }}</p>
-    <p v-if="evidence" class="story-rise self-start h-9 px-3 rounded-[1.125rem] bg-current/10 flex items-center gap-2 text-sm font-medium" style="--i: 6"><Icon name="insights" :size="18" />{{ evidence }}</p>
+    <p v-if="evidence" class="story-rise self-start h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" style="--i: 6"><Icon name="insights" :size="18" />{{ evidence }}</p>
   </div>
 </template>
 

@@ -18,7 +18,7 @@
     </div>
     <h2 class="story-rise text-6xl font-round font-semibold leading-tight text-balance line-clamp-2" style="--i: 4">{{ name }}</h2>
     <ul class="flex flex-wrap gap-2">
-      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] bg-current/10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
+      <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
     <ol v-if="rest.length" class="flex flex-col gap-1.5">
       <li v-for="(e, i) in rest" :key="e.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
@@ -30,7 +30,7 @@
     </ol>
     <div v-if="calendar" class="story-rise overflow-hidden" style="--i: 8" aria-hidden="true">
       <div class="grid grid-flow-col grid-rows-7 gap-0.5 w-max max-w-full">
-        <span v-for="cell in calendar" :key="cell.day" class="size-1.5 @sm/stage:size-2 rounded-[1px]" :class="cell.on ? 'bg-current' : cell.inYear ? 'bg-current/15' : 'bg-transparent'"></span>
+        <span v-for="cell in calendar" :key="cell.day" class="size-1.5 @sm/stage:size-2 rounded-[1px]" :class="cell.on ? 'bg-current' : cell.inYear ? 'story-fill-15' : 'bg-transparent'"></span>
       </div>
     </div>
   </div>

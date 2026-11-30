@@ -3,7 +3,7 @@
 
 import { cardOf, type Recap } from "../../rules/listening-recap.ts";
 import { recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
-import { cardScene, lookKey, type CardStyle } from "../../rules/recap-look.ts";
+import { cardScene, lookKey, storyScheme, type CardStyle } from "../../rules/recap-look.ts";
 import type { Language } from "../../rules/languages.ts";
 import { sharedTextFor } from "../text/shared.ts";
 import type { RecapCardData } from "./draw.ts";
@@ -51,6 +51,7 @@ function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "
       topBroadcast: summary.topBroadcast ? clip(labels.songTitle(summary.topBroadcast.title)) : null,
       style: input.style ?? "art",
       brand: input.brand ?? null,
+      scheme: storyScheme(lookKey(input.scope, input.ownerId, recapKey(input.period))),
       scene: cardScene(lookKey(input.scope, input.ownerId, recapKey(input.period))),
     },
     arts: songs.map((e) => e.thumbnail ?? null),

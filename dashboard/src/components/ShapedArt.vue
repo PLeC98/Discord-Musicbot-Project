@@ -6,9 +6,11 @@
       <clipPath :id="clipId"><path :d="d" /></clipPath>
     </defs>
     <g :clip-path="`url(#${clipId})`">
-      <!-- 빈 자리는 둘레 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게) -->
-      <rect width="100" height="100" class="fill-current" :fill-opacity="shown ? 1 : 0.14" />
-      <image v-if="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" />
+      <!-- 빈 자리는 둘레 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게). --art-under를 주면 그 색을 먼저 깔아 겹친 모양이 비치지 않는다 -->
+      <!-- 그림을 받는 동안에도 옅은 면이고, 그림은 다 받은 뒤 서서히 나타난다(꽉 찬 면에서 사진으로 툭 바뀌지 않게) -->
+      <rect width="100" height="100" style="fill: var(--art-under, transparent)" />
+      <rect width="100" height="100" class="fill-current" fill-opacity="0.14" />
+      <image v-if="shown" :key="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" class="transition-opacity duration-300 ease-out" :opacity="loaded === shown ? 1 : 0" @load="loaded = shown" />
       <g v-else-if="sleeve" class="text-current">
         <circle v-for="r in [46, 38, 30, 22]" :key="r" cx="50" cy="50" :r="r" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2" />
         <circle cx="50" cy="50" r="15" class="fill-current" fill-opacity="0.3" />
@@ -24,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, toRef, useId, watch } from "vue";
+import { computed, ref, toRef, useId, watch } from "vue";
 import Icon from "./BaseIcon.vue";
 import { useArtZoom } from "../theme/art.ts";
 import { bigArt, noteArt } from "../utils/big-art.ts";
@@ -55,6 +57,9 @@ watch(
 // 썸네일 안의 검은 띠(4:3 안의 16:9 등)를 잘라 내도록 키운다(theme/art). 모양의 끝이 틀 가장자리까지 닿아 잰 값의 한 줄 오차가 보이니 6% 더 키운다
 const artZoom = useArtZoom(() => shown.value, props.measure);
 const zoom = computed(() => artZoom.value * 1.06);
+
+// 다 받은 그림의 주소(바뀌면 새 그림이 다시 서서히 나타난다)
+const loaded = ref<string | null>(null);
 
 const clipId = `shape-${useId()}`;
 const d = useShapeMorph(toRef(props, "shape"), toRef(props, "rotate"));

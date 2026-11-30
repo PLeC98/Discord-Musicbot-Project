@@ -5,8 +5,8 @@
   <div class="flex flex-col gap-6">
     <h2 class="text-3xl font-round font-semibold leading-snug text-balance"><StoryWords :text="question" /></h2>
     <div class="grid grid-cols-2 gap-3">
-      <button v-for="(option, i) in options" :key="option.key" type="button" class="story-pop tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer" :class="[picked && option.key !== answer && 'quiz-out', picked && option.key === answer ? 'bg-current/15' : 'bg-current/5']" :style="{ '--i': 4 + i }" :disabled="Boolean(picked)" :aria-label="songName(option)" @click.stop="pick(option.key)">
-        <ShapedArt :src="option.thumbnail" shape="square" :sleeve="songName(option)" class="size-24 @sm/stage:size-28" :data-answer-art="option.key === answer || undefined" />
+      <button v-for="(option, i) in options" :key="option.key" type="button" class="story-pop tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer" :class="[picked && option.key !== answer && 'quiz-out', picked && option.key === answer ? 'story-fill-15' : 'story-fill-6']" :style="{ '--i': 4 + i }" :disabled="Boolean(picked)" :aria-label="songName(option)" @click.stop="pick(option.key)">
+        <ShapedArt measure :src="option.thumbnail" :shape="SHAPES[i % SHAPES.length]" :sleeve="songName(option)" class="size-24 @sm/stage:size-28" :data-answer-art="option.key === answer || undefined" />
         <span class="w-full text-sm font-semibold leading-tight line-clamp-2">{{ songName(option) }}</span>
         <span v-if="picked && (option.key === answer || option.key === picked)" class="absolute top-2 right-2 size-8 rounded-[50%] flex items-center justify-center" :class="option.key === answer ? 'bg-on-primary-container text-primary-container' : 'bg-error text-on-error'"><Icon :name="option.key === answer ? 'check' : 'close'" :size="20" /></span>
         <!-- 맞혔을 때 퍼지는 모양 조각 -->
@@ -17,7 +17,7 @@
     </div>
     <div class="story-rise h-10 flex items-center" style="--i: 9" aria-live="polite">
       <p v-if="picked" class="text-2xl font-round font-semibold">{{ picked === answer ? S.quiz.right : S.quiz.wrong }}</p>
-      <BaseButton v-else variant="text" class="text-current!" @click.stop="emit('next')">{{ S.quiz.skip }}</BaseButton>
+      <BaseButton v-else variant="secondary" @click.stop="emit('next')">{{ S.quiz.skip }}</BaseButton>
     </div>
   </div>
 </template>
@@ -42,6 +42,7 @@ const emit = defineEmits<{ next: [] }>();
 const AFTER_PICK_MS = 1600;
 /** 맞혔을 때 퍼지는 조각 수 */
 const BURST = 12;
+const SHAPES: ShapeName[] = ["cookie9", "clover4", "flower", "puffy"];
 const PIECES: ShapeName[] = ["flower", "sunny", "clover4", "cookie9"];
 const burstPath = (n: number) => pathOf(radiiOf(PIECES[n % PIECES.length] as ShapeName));
 

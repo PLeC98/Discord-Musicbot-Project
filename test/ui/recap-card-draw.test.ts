@@ -36,6 +36,7 @@ const sample = (over: Partial<RecapCardData> = {}): RecapCardData => ({
   personality: "repeat",
   topBroadcast: null,
   style: "art",
+  scheme: "tonalSpot",
   scene: "rings",
   brand: "음악봇",
   arts: [],

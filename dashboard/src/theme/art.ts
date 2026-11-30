@@ -9,6 +9,9 @@ import { labToRgb, rgbToLab } from "./oklab.ts";
 
 const MAX_ZOOM = 2;
 const SNAP = 0.08;
+/** 띠가 있는 그림을 띠 경계보다 조금 더 키우는 몫. 경계에 딱 맞추면 JPEG 번짐으로 어두운 한 줄이 모양 끝에 남는다 */
+const EDGE = 1.03;
+const withEdge = (zoom: number) => (zoom > 1 ? Math.min(MAX_ZOOM, zoom * EDGE) : zoom);
 
 /** 주소만 보고 짐작한 배율(픽셀을 읽기 전). 유튜브 4:3 썸네일은 16:9 영상이 가운데 3/4에 있다 */
 const guessZoom = (url: string | null | undefined) => (url && /ytimg\.com\/vi(_webp)?\/[^/]+\/(hq|sd)?default\.(jpg|webp)/.test(url) ? 4 / 3 : 1);
@@ -235,11 +238,11 @@ function useArtContent(url: () => string | null | undefined): Ref<Content> {
  * measured면 픽셀로 네 방향 띠를 재서, 가운데 정사각형이 내용 안에 들게 키운다(최대 2배)
  */
 function useArtZoom(url: () => string | null | undefined, measured = false): Ref<number> {
-  const zoom = ref(guessZoom(url()));
+  const zoom = ref(withEdge(guessZoom(url())));
   watch(
     url,
     async (now) => {
-      zoom.value = guessZoom(now);
+      zoom.value = withEdge(guessZoom(now));
       if (!now || !measured) return;
       const img = await imageOf(now);
       if (!img || url() !== now) return;
@@ -250,7 +253,7 @@ function useArtZoom(url: () => string | null | undefined, measured = false): Ref
       const measuredZoom = Math.min(MAX_ZOOM, Math.max(1, side / inner));
       // 잰 값은 행 단위라 조금 모자라 검은 띠가 한 행 남는다. 주소로 아는 값(4:3 썸네일의 16:9 = 4/3)에 가까우면 그 값을 쓴다
       const guessed = guessZoom(now);
-      zoom.value = Math.abs(measuredZoom - guessed) < SNAP ? guessed : measuredZoom;
+      zoom.value = withEdge(Math.abs(measuredZoom - guessed) < SNAP ? guessed : measuredZoom);
     },
     { immediate: true },
   );

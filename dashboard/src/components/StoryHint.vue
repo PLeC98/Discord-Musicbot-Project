@@ -1,10 +1,10 @@
 <!-- 리캡 이야기 첫 쪽의 넘기는 법 안내. 터치 기기는 손 모양이 위로 미는 움직임과 "위로 밀어서 넘겨요", 마우스는 휠과 화살표 키 안내.
      낮은 화면에서는 결과를 가리지 않게 구석의 작은 알약으로 둔다. 한 번 넘기면 그 브라우저에서는 다시 띄우지 않는다(부모가 정한다) -->
 <template>
-  <div v-if="compact" class="absolute right-3 bottom-3 h-9 px-3 rounded-full bg-black/60 text-white flex items-center gap-1.5 text-xs font-semibold pointer-events-none" aria-live="polite"><Icon :name="touch ? 'swipe_up' : 'mouse'" :size="18" />{{ touch ? S.hint.touch : S.hint.mouse }}</div>
-  <div v-else class="absolute inset-x-0 bottom-0 pb-10 pt-24 flex flex-col items-center gap-2 bg-linear-to-t from-black/55 to-transparent text-white pointer-events-none" aria-live="polite">
-    <Icon :name="touch ? 'swipe_up' : 'mouse'" :size="36" class="hint-nudge drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)]" />
-    <p class="h-9 px-4 rounded-full bg-black/75 flex items-center text-sm font-semibold">{{ touch ? S.hint.touch : S.hint.mouse }}</p>
+  <div v-if="compact" class="absolute right-3 bottom-3 h-9 px-3 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1.5 text-xs font-semibold pointer-events-none" aria-live="polite"><Icon :name="touch ? 'swipe_up' : 'mouse'" :size="18" />{{ touch ? S.hint.touch : S.hint.mouse }}</div>
+  <div v-else class="absolute inset-x-0 bottom-0 pb-10 flex flex-col items-center gap-2 text-on-primary-container pointer-events-none" aria-live="polite">
+    <Icon :name="touch ? 'swipe_up' : 'mouse'" :size="36" class="hint-nudge" />
+    <p class="h-9 px-4 rounded-full bg-on-primary-container text-primary-container flex items-center text-sm font-semibold">{{ touch ? S.hint.touch : S.hint.mouse }}</p>
   </div>
 </template>
 

@@ -63,7 +63,7 @@ const story = {
     summary: "한 장에 담으면",
     end: "끝",
   } as Record<string, string>,
-  nowPlaying: { title: "지금 나오는 곡", hidden: "어떤 곡일까요?", none: "조용한 쪽이에요" },
+  nowPlaying: { title: "지금 나오는 곡", waiting: "시작하면 곡이 흘러나와요", hidden: "어떤 곡일까요?", none: "조용한 쪽이에요" },
   /** 공유 창. styles: 카드 바탕 고르기, other: 기기의 공유(파일 공유가 되는 기기만) */
   shareSheet: {
     title: "리캡 카드",

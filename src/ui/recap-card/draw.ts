@@ -1,11 +1,11 @@
 // 리캡 카드 한 장(세로 9:16)을 그린다. 디스코드 /recap, 채널에 올린 리캡, 대시보드 이야기의 공유가 같은 그림을 쓴다.
 // 짜임: 누구의 어느 기간, 1위 곡(큰 앨범아트), 들은 시간과 1위 장르, 많이 들은 곡과 가수 다섯씩, 성향. 대시보드 이야기의 끝 쪽이 이 그림을 그대로 보인다.
-// 색은 1위 곡 앨범아트의 색조로 고른 바탕(색 짜임, rules/palette의 storyColors)이고 무늬는 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
+// 색은 1위 곡 앨범아트로 만든 머티리얼 체계의 역할 짝(rules/palette의 storyColors)이고 체계 변형과 무늬는 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
 
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
-import { DEFAULT_SEED, storyColors } from "../../rules/palette.ts";
+import { DEFAULT_SEED, storyColors, type StoryScheme } from "../../rules/palette.ts";
 import { POLARITY_OF_STYLE, type CardScene, type CardStyle } from "../../rules/recap-look.ts";
-import { COLORLESS, SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
+import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -16,7 +16,7 @@ import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
  * 그릴 값. 곡, 가수, 방송 이름은 부르는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
- * genre는 1위 장르 그룹, style은 바탕(색 짜임), scene은 무늬, brand는 아래의 서명(봇 이름)
+ * genre는 1위 장르 그룹, style은 바탕(색 짜임), scheme은 색 체계 변형, scene은 무늬, brand는 아래의 서명(봇 이름)
  */
 type RecapCardData = {
   language: Language;
@@ -32,6 +32,7 @@ type RecapCardData = {
   personality: string | null;
   topBroadcast: string | null;
   style: CardStyle;
+  scheme: StoryScheme;
   scene: CardScene;
   brand: string | null;
   arts: Array<Uint8Array | null>;
@@ -294,8 +295,7 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const T = sharedTextFor(d.language).recapCard;
   const arts = await Promise.all(d.arts.slice(0, ARTS).map((jpeg) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null)));
   const seed = seedOf(arts[0] ?? null);
-  // 무채색 그림의 그림 색 바탕은 회색 면이 되어 기본색을 빌린다(대시보드 이야기는 운영자 색을 빌린다)
-  const c = storyColors(seed === COLORLESS && d.style === "art" ? DEFAULT_SEED : seed, POLARITY_OF_STYLE[d.style]);
+  const c = storyColors(seed, POLARITY_OF_STYLE[d.style], d.scheme);
   const colors = { ink: c.on_primary_container as string, accent: c.primary as string };
   const canvas = createCanvas(SIZE.width, SIZE.height);
   const g = canvas.getContext("2d");
