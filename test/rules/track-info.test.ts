@@ -163,3 +163,29 @@ test("믹스: 음악 아님 표시가 있거나 음악과 먼 카테고리의 �
   assert.notEqual(video({ category: "Music", title: "歌枠 アーカイブ" }).kind, "mix", "노래 방송 다시보기의 챕터는 부른 사람의 커버라 원곡 가수의 곡으로 세지 않는다");
   assert.equal(video({ category: "Music" }).kind, "mix");
 });
+
+test("타이업 곡의 작품: 가수가 부른 곡이어도 제목이 밝히는 애니, 게임, 드라마를 작품으로 둔다. 시즌 표기와 앞머리 꼬리표는 뗀다", () => {
+  const workOf = (title: string, channel = "가수") => judgeTrack(input({ raw: { v: 2, title, channel, tags: [], descriptionHead: "", credits: [], cards: [], category: "Music", music: { artist: null, track: null, album: null, releaseYear: null } }, rawSource: "yt-dlp", lengthMs: 200_000 })).work;
+  assert.equal(workOf("Daoko「TACTIC」- TVアニメ『転生したらスライムだった件』第4期OP主題歌"), "転生したらスライムだった件");
+  assert.equal(workOf("ClariS 『コネクト』 Music Video 【TVアニメ「魔法少女まどか☆マギカ」オープニングテーマ】"), "魔法少女まどか☆マギカ");
+  assert.equal(workOf('スピラ・スピカ MV『アオとキラメキ』(TV anime "My Dress-Up Darling" Season 2 Opening Theme)'), "My Dress-Up Darling");
+  assert.equal(workOf('Tougen Anki - Opening FULL "OVERNIGHT" by THE ORAL CIGARETTES (Lyrics)'), "Tougen Anki");
+  assert.equal(workOf("Yakusoku by Kyoko Hori | Horimiya Full Ending Song"), "Horimiya");
+  assert.equal(workOf("[Romaji/EngSub] Durarara x2 Shou ED Full [Never Say Never]"), "Durarara x2 Shou");
+  assert.equal(workOf("Super Driver AMV - Suzumiya Haruhi Season 2 Full OP Song"), "Suzumiya Haruhi");
+  assert.equal(workOf("美少女戦士セーラームーンop曲ムーンライト伝説"), "美少女戦士セーラームーン");
+  assert.equal(workOf("奥井雅美 「輪舞-revolution」 | 少女革命ウテナ | オープニング"), "少女革命ウテナ");
+  assert.equal(workOf("Camellia - #1f1e33 (from Arcaea)"), "Arcaea");
+  assert.equal(workOf("[MV] 가수 - 곡 (눈물의 여왕 OST Part.2)"), "눈물의 여왕");
+  // 타이업이 아닌 것: 클래식 작품번호(Op.), 이름(Ed), 「」만 있는 곡 제목
+  assert.equal(workOf("Beethoven: Symphony No. 5 in C Minor, Op. 67, 1st movement", "Classical"), null);
+  assert.equal(workOf("Photograph - Ed Sheeran", "Ed Sheeran"), null);
+  assert.equal(workOf("YOASOBI「アイドル」Official Music Video", "Ayase / YOASOBI"), null);
+});
+
+test("출처가 이름을 준 곡도 사운드트랙 앨범이면 그 작품이다. 파생 곡의 작품 칸(밈 주제)은 그대로다", () => {
+  const named = (album: string) => judgeTrack(input({ raw: { v: 2, title: "곡", channel: "가수 - Topic", tags: [], descriptionHead: "Provided to YouTube by X", credits: [], cards: [], category: "Music", music: { artist: "가수", track: "곡", album, releaseYear: 2020 } }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.equal(named("Genshin Impact - The Wind and The Star Traveler (Original Game Soundtrack)").work, "Genshin Impact");
+  assert.equal(named("鬼滅の刃 オリジナルサウンドトラック").work, "鬼滅の刃");
+  assert.equal(named("보통 앨범").work, null);
+});

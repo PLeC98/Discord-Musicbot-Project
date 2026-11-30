@@ -308,9 +308,9 @@ function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: 
   return rows;
 }
 
-// 사운드트랙이 들어가는 작품 목록의 줄
+// 작품 목록의 줄: 사운드트랙과 타이업 곡(애니, 게임, 드라마의 OP, ED, 주제가, OST). 파생 곡의 작품 칸은 밈 주제라 세지 않는다
 function workRows(acc: Acc, item: StatItem | undefined): Tally[] {
-  const work = item?.info?.kind === "soundtrack" ? item.info.work : null;
+  const work = item?.info && item.info.kind !== "derivative" ? item.info.work : null;
   if (!work) return [];
   const key = `work:${nameKey(work)}`;
   return [tallyOf(acc.lists.works, key, () => ({ key, title: work, artists: [], uploader: null, platform: null, thumbnail: null, confirmed: true }), true)];
@@ -331,7 +331,7 @@ function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | u
   // 곡, 가수 줄을 구간이 먼저 만들어도 뒤에 오는 일반 재생이 썸네일을 단다
   const rows = [tallyOf(acc.lists.songs, key, entry, true)];
   if (info.confirmed) for (const name of info.artists) rows.push(tallyOf(acc.lists.artists, `artist:${nameKey(name)}`, () => ({ key: `artist:${nameKey(name)}`, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true }), true));
-  if (info.kind === "soundtrack" && info.work) rows.push(...workRows(acc, { info } as StatItem));
+  if (info.work) rows.push(...workRows(acc, { info } as StatItem));
   if (host) rows.push(tallyOf((host.inner ??= new Map()), key, entry));
   return rows;
 }

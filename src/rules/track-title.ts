@@ -29,7 +29,7 @@ const NOT_ARTIST = /^(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|gam
 // 일본 애니 MV 제목에서 가수 이름 앞에 오는 말: 『작품』OP主題歌가수「곡」
 const ANIME_LEAD = /^.*(?:』|」|主題歌|テーマソング|テーマ|挿入歌|オープニング|エンディング|\bOP\b|\bED\b|[/／|])\s*/;
 // 괄호 안이 이것이면 지운다(영상 종류 표시)
-const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|animation|full\s*ver|remaster|performance|video|가사|자막|번역|歌詞|字幕|\bbga\b|\bsub\b|\bhd\b|\b4k\b|cover|커버|オリジナル|original|kor\s*\/\s*eng|eng\s*\/\s*jpn/i;
+const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|animation|full\s*ver|remaster|performance|video|가사|자막|번역|歌詞|字幕|\bbga\b|\bsub\b|eng\s?subs?\b|romaji|\bhd\b|\b4k\b|cover|커버|オリジナル|original|kor\s*\/\s*eng|eng\s*\/\s*jpn/i;
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
 const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
@@ -493,5 +493,68 @@ function marksOf(title: string, description: string): Marks {
   };
 }
 
-export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
+// 타이업 곡의 작품: 가수가 부른 곡이어도 제목이 어느 작품의 곡인지 밝히는 꼴. 앞의 것부터 본다.
+// 『』만 작품으로 본다(「」는 곡 제목에 더 자주 쓰인다)
+const TIE_IN: RegExp[] = [
+  // TVアニメ『작품』, 映画「작품」, ゲーム『작품』, TV anime "작품"(작품 종류 말이 앞에 있으면 「」도 작품이다)
+  /(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|ドラマ|game)\s*(?:『([^』]+)』|「([^」]+)」|["“]([^"”]+)["”])/i,
+  // 『작품』 뒤에 OP, ED, 主題歌, 挿入歌, テーマ
+  /『([^』]+)』[^『』]{0,30}?(?:\bOP\b|\bED\b|オープニング|エンディング|主題歌|挿入歌|テーマ)/i,
+  // 【작품 主題歌 MV】
+  /【([^】]+?)\s*(?:主題歌|挿入歌|オープニング|エンディング|OP|ED)/,
+  // 작품 - Opening 2 Full, 작품 Opening Song, 작품: Ending Theme. 작품은 Opening, Ending 바로 앞 조각(가수 - 곡 / 작품 Ending 꼴)
+  /^(.+?)\s*(?:[-–|:]\s*)?\b(?:opening|ending)(?:\s+(?:theme|song))?(?:\s+\d+(?:\s*(?:and|&)\s*\d+)?)?(?:\s+(?:full|tv\s*size|theme|song))?(?=\s|$|[-–|:"“「『(（])/i,
+  // 작품 OP Full, 작품 ED 2(대문자만. 소문자 Op. 은 클래식 작품번호, Ed 는 이름이다)
+  /^(.+?)\s*(?:[-–|:]\s*)?\b(?:OP|ED)(?:\s*\d+)?(?:\s+(?:Full|FULL|Song|Theme))?(?=\s|$|[[(（【「『])/,
+  // 작품op曲, 작품 OPムービー, 작품エンディングテーマ(띄어 쓰지 않은 일본어)
+  /^([^「『【|/／]+?)\s*(?:OP|ED|op|ed|オープニング|エンディング)\s*(?:曲|テーマ|主題歌|ムービー|映像)/,
+  // (from 작품)
+  /[(（]\s*from\s+["“]?([^"”)）]+?)["”]?\s*[)）]/i,
+  // (작품 OST Part.2), [드라마 '작품' OST]
+  /[(（[【]\s*(?:드라마|영화|drama|movie)?\s*['"‘“]?([^'"’”)）\]】]+?)['"’”]?\s+o\.?s\.?t\b[^)）\]】]*[)）\]】]/i,
+];
+
+// 잡은 작품 이름 다듬기: 조각 나눔(" | ", " / ", " - ")의 마지막 조각에서 앞머리 꼬리표([Romaji/EngSub]), 끝의 full, tv size 표시, 시즌 표기를 뗀다
+// (시즌마다 따로 세지 않고 한 작품으로)
+const lastPiece = (name: string) =>
+  trim(
+    (name.split(/\s+[|/／]\s+|\s+[-–]\s+/).at(-1) ?? name)
+      .replace(/^(?:\s*[[【][^\]】]*[\]】])+\s*/, "")
+      .replace(/\s+(?:full|tv\s*size)\s*$/i, "")
+      .replace(/\s*(?:\bseason\s*\d+|\b\d+(?:st|nd|rd|th)\s+season|第\s*\d+\s*期)\s*$/i, ""),
+  );
+
+/** 제목이 밝히는 타이업 작품(애니, 게임, 드라마의 OP, ED, 주제가, OST). 없으면 null */
+function tieInWorkOf(rawTitle: string): string | null {
+  const t = String(rawTitle).normalize("NFKC");
+  for (const pattern of TIE_IN) {
+    const hit = pattern.exec(t);
+    const found = lastPiece(hit?.[1] ?? hit?.[2] ?? hit?.[3] ?? "");
+    if (found && !NOT_ARTIST.test(found) && found.length <= 80) return found;
+  }
+  // 가수 「곡」 | 작품 | オープニング: OP, ED 표시뿐인 조각 바로 앞 조각
+  const pieces = t.split(/\s*[|｜]\s*/);
+  const at = pieces.findIndex((p, i) => i > 0 && /^(?:オープニング|エンディング|opening|ending|OP|ED)(?:\s*テーマ|\s+theme)?$/i.test(trim(p)));
+  if (at > 0) {
+    const found = trim(pieces[at - 1] ?? "");
+    if (found && found.length <= 80) return found;
+  }
+  return null;
+}
+
+/** 사운드트랙 앨범 이름에서 작품: 작품을 뜻하는 말이 있을 때만, 그 말이 든 괄호와 그 말을 떼고 " - " 앞쪽. 아니면 null */
+function albumWorkOf(album: string | null | undefined): string | null {
+  if (!album || !WORK_WORD.test(album)) return null;
+  const bare = trim(
+    album
+      .normalize("NFKC")
+      .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (part) => (WORK_WORD.test(part) ? " " : part))
+      .replace(new RegExp(WORK_WORD.source, "gi"), " ")
+      .replace(/(?:\b(?:original|game|anime|tv|the)\b|オリジナル|ゲーム|アニメ)\s*$/i, " "),
+  );
+  const head = trim(bare.split(/\s[-–]\s/)[0] ?? "");
+  return head && !NOT_ARTIST.test(head) ? head : null;
+}
+
+export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, tieInWorkOf, albumWorkOf, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };
