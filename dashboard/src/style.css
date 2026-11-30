@@ -695,35 +695,42 @@ body {
   animation: story-wall 20s linear forwards;
 }
 
-/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돌고, 끝없이 돌지 않게 쪽에 머무는 시간(--story-ms) 동안 한 번 흐른 뒤 선다.
-   스펙트럼 막대만 그 사이 몇 번 오르내린다. scene-grow는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
+/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돈다. 쪽을 보는 동안 반복하고, 멈추면(data-paused) 같이 서고,
+   움직임 줄이기면 전역 규칙이 세운다. 흐르는 것(물결, 큰 글자)은 한 주기가 이음매 없이 이어지는 거리만큼 옮긴다.
+   scene-grow는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
    scene-fade는 장면 전체를 무대 가장자리에서 옅어지게 한다(장식이 무대 끝에서 일직선으로 잘려 보이지 않게) */
 @keyframes scene-spin {
   to {
-    transform: rotate(50deg);
+    transform: rotate(360deg);
   }
 }
 @keyframes scene-eq {
   from {
-    transform: scaleY(0.3);
+    transform: scaleY(0.25);
   }
   to {
     transform: scaleY(1);
   }
 }
 @keyframes scene-pan {
+  from {
+    transform: translate(0, 0);
+  }
   to {
-    transform: translate(-5%, -3%);
+    transform: translate(-6%, -4%);
   }
 }
 @keyframes scene-marquee {
+  from {
+    transform: translateX(0);
+  }
   to {
-    transform: translateX(-12%);
+    transform: translateX(-25%);
   }
 }
 @keyframes scene-flow {
   to {
-    transform: translateX(-25%);
+    transform: translateX(-50%);
   }
 }
 .scene-fade {
@@ -737,25 +744,27 @@ body {
   mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent), linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
   mask-composite: intersect;
 }
-.scene-spin,
+.scene-spin {
+  animation: scene-spin 90s linear infinite;
+}
 .scene-orbit {
-  animation: scene-spin var(--story-ms, 8000ms) var(--ease-smooth) forwards;
+  animation: scene-spin 20s linear infinite;
 }
 .scene-eq {
   transform-origin: bottom;
-  animation: scene-eq 900ms ease-in-out 6 alternate forwards;
+  animation: scene-eq 1s ease-in-out infinite alternate;
 }
 .scene-pan {
-  animation: scene-pan var(--story-ms, 8000ms) var(--ease-smooth) forwards;
+  animation: scene-pan 24s ease-in-out infinite alternate;
 }
 .scene-marquee {
-  animation: scene-marquee var(--story-ms, 8000ms) linear forwards;
+  animation: scene-marquee 40s linear infinite;
 }
 .scene-marquee-back {
   animation-direction: reverse;
 }
 .scene-flow {
-  animation: scene-flow var(--story-ms, 8000ms) linear forwards;
+  animation: scene-flow 8s linear infinite;
 }
 .scene-grow {
   transform: scale(0.82);
