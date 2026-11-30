@@ -72,6 +72,12 @@ export function dismiss(id: number): void {
 
 /** 알림 하나. 새 것이 맨 위다. 같은 글이 떠 있으면 새로 쌓지 않고 그것의 시간을 다시 잰다. 알림의 id(같은 글이면 떠 있던 것의 id)를 돌려준다 */
 export function notify({ title, body = "", detail = "", codeLine = "", severity = "error", reportUrl = "", actions = [] }: Pick<Toast, "title"> & Partial<Omit<Toast, "id" | "timer" | "at" | "ms" | "round" | "due" | "paused">>): number {
+  if (quiet > 0) {
+    const same = deferred.findIndex((one) => one.title === title && one.body === body && one.codeLine === codeLine);
+    if (same >= 0) deferred.splice(same, 1);
+    deferred.push({ title, body, detail, codeLine, severity, reportUrl, actions });
+    return 0;
+  }
   const same = toasts.find((one) => one.title === title && one.body === body && one.codeLine === codeLine);
   if (same) {
     // 멈춰 둔 동안이면 남은 시간만 처음으로 돌리고 멈춘 채로 둔다
@@ -92,6 +98,17 @@ export function notify({ title, body = "", detail = "", codeLine = "", severity 
   keep(toasts[0]);
   while (toasts.length > MAX) dismiss(toasts[toasts.length - 1].id);
   return id;
+}
+
+/** 알림을 미루는 화면(리캡 이야기처럼 화면을 덮는 것)이 열려 있는 수와 그동안 온 알림. 덮는 화면 위에 알림이 덜렁 뜨지 않게 닫힌 뒤에 띄운다 */
+let quiet = 0;
+const deferred: Parameters<typeof notify>[0][] = [];
+
+/** 화면을 덮는 동안 알림을 미룬다(on). 덮은 화면이 모두 닫히면(off) 미룬 알림을 차례로 띄운다 */
+export function holdToasts(on: boolean): void {
+  quiet = Math.max(0, quiet + (on ? 1 : -1));
+  if (quiet > 0) return;
+  for (const one of deferred.splice(0)) notify(one);
 }
 
 /** 떠 있는 동안 시간을 멈추고(마우스를 올렸을 때), 멈춘 자리부터 이어 잰다(뗐을 때) */

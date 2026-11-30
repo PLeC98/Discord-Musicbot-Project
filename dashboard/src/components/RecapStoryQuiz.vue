@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 모양으로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다. 그동안 1위 곡을 먹먹하게 깐다(소리는 부르는 쪽).
+<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 둥근 네모로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다. 그동안 1위 곡을 먹먹하게 깐다(소리는 부르는 쪽).
      고르면 답을 표시하고(맞히면 모양 조각이 퍼진다, 나머지 칸은 작아지며 물러난다) 잠시 뒤 다음 쪽(공개)으로 간다. 모르겠으면 바로 공개로.
      답 칸의 그림(data-answer-art)은 공개 쪽의 큰 그림이 자라 나오는 자리다(RecapStory가 잰다) -->
 <template>
@@ -6,7 +6,7 @@
     <h2 class="text-3xl font-round font-semibold leading-snug text-balance"><StoryWords :text="question" /></h2>
     <div class="grid grid-cols-2 gap-3">
       <button v-for="(option, i) in options" :key="option.key" type="button" class="story-pop tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-2xl text-center cursor-pointer" :class="[picked && option.key !== answer && 'quiz-out', picked && option.key === answer ? 'bg-current/15' : 'bg-current/5']" :style="{ '--i': 4 + i }" :disabled="Boolean(picked)" :aria-label="songName(option)" @click.stop="pick(option.key)">
-        <ShapedArt :src="option.thumbnail" :shape="SHAPES[i % SHAPES.length]" :sleeve="songName(option)" class="size-24 @sm/stage:size-28" :data-answer-art="option.key === answer || undefined" />
+        <ShapedArt :src="option.thumbnail" shape="square" :sleeve="songName(option)" class="size-24 @sm/stage:size-28" :data-answer-art="option.key === answer || undefined" />
         <span class="w-full text-sm font-semibold leading-tight line-clamp-2">{{ songName(option) }}</span>
         <span v-if="picked && (option.key === answer || option.key === picked)" class="absolute top-2 right-2 size-8 rounded-[50%] flex items-center justify-center" :class="option.key === answer ? 'bg-on-primary-container text-primary-container' : 'bg-error text-on-error'"><Icon :name="option.key === answer ? 'check' : 'close'" :size="20" /></span>
         <!-- 맞혔을 때 퍼지는 모양 조각 -->
@@ -38,7 +38,6 @@ defineProps<{ options: RecapEntry[]; answer: string; question: string }>();
 /** next: 공개로 */
 const emit = defineEmits<{ next: [] }>();
 
-const SHAPES: ShapeName[] = ["cookie9", "clover4", "flower", "puffy"];
 /** 고른 뒤 공개로 넘어가기까지(ms): 맞았는지 읽을 만큼 */
 const AFTER_PICK_MS = 1600;
 /** 맞혔을 때 퍼지는 조각 수 */

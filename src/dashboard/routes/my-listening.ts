@@ -13,7 +13,7 @@ import { userStats } from "../../usecases/listening-stats.ts";
 import { excludedOf, setMyRecapExcluded, userRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
-import { cardLimiter, sendRecapCard } from "../recap-cards.ts";
+import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
 import { myAnnounceReply } from "../../usecases/recap-announce.ts";
 import { limiter } from "../rate-limits.ts";
@@ -121,11 +121,12 @@ myListeningRouter.get("/recap/announce", requireAuth, async (req, res) => {
 myListeningRouter.get("/recap/card", requireAuth, cardLimiter, async (req, res) => {
   const period = recapPeriodOf(req.query.period);
   const guild = req.query.guild;
-  if (!period || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
+  const style = cardStyleOf(req.query.style);
+  if (!period || !style || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
   const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-  await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, period: r.period, ongoing: r.ongoing, language });
+  await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null });
 });
 
 // 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 그 사람의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다

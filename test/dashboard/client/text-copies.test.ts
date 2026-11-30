@@ -37,8 +37,8 @@ function topStatements(script: string) {
   return out;
 }
 
-// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것과 스토어의 getter
-const READS_LATER: ReadonlySet<string> = new Set(["views/ServerSettingsView.vue saver", "views/ServerView.vue seekBar", "stores/user.ts useUserStore"]);
+// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것, 스토어의 getter, 카드 공유의 결과 문장(부를 때마다 읽는 함수로 넘긴다)
+const READS_LATER: ReadonlySet<string> = new Set(["views/ServerSettingsView.vue saver", "views/ServerView.vue seekBar", "stores/user.ts useUserStore", "components/RecapShareSheet.vue share", "components/RecapStorySummary.vue share"]);
 
 const isPlain = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);
 const valueAt = (keys: string[]) => keys.reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], text);

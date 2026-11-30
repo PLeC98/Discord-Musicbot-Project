@@ -1,0 +1,61 @@
+// 리캡 카드에 들어갈 값을 리캡에서 고른다: 기간, 들은 시간, 많이 들은 곡 다섯(1위 곡이 맨 앞, 앨범아트를 받을 줄), 가수 다섯, 1위 장르, 성향, 1위 방송,
+// 바탕(고른 것)과 무늬(리캡 주인과 기간으로 정해진다). 그림은 받지 않는다(부르는 쪽이 arts의 주소로 받는다)
+
+import { cardOf, type Recap } from "../../rules/listening-recap.ts";
+import { recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
+import { cardScene, lookKey, type CardStyle } from "../../rules/recap-look.ts";
+import type { Language } from "../../rules/languages.ts";
+import { sharedTextFor } from "../text/shared.ts";
+import type { RecapCardData } from "./draw.ts";
+
+/** 카드 목록의 줄 수 */
+const LIST = 5;
+/** 이름 하나의 글자 수 상한. 카드 칸은 이보다 훨씬 짧아 넘는 것은 어차피 잘린다(아주 긴 이름을 그리기와 기억 열쇠에 싣지 않게) */
+const NAME_MAX = 120;
+const clip = (s: string) => [...s].slice(0, NAME_MAX).join("");
+const clipOrNull = (s: string | null) => (s === null ? null : clip(s));
+
+/**
+ * 리캡 카드에 들어갈 것. name은 서버 이름, owner는 채널에 올린 개인 리캡의 주인 이름, ownerId는 무늬를 정하는 리캡 주인(서버 리캡은 서버 id, 내 리캡은 사람 id),
+ * style은 바탕(없으면 그림 색), brand는 카드 아래의 서명(봇 이름, 모르면 없이)
+ */
+type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; style?: CardStyle; brand?: string | null };
+
+// 많이 들은 곡 다섯: 1위 곡이 맨 앞, 이어 순위 목록에서 1위 곡을 뺀 것
+function songsOf(recap: Recap) {
+  const top = cardOf(recap, "topSong")?.entry ?? null;
+  const ranked = cardOf(recap, "songs")?.entries ?? [];
+  return [...(top ? [top] : []), ...ranked.filter((e) => e.key !== top?.key)].slice(0, LIST);
+}
+
+/** 그릴 값(그림 빼고)과 그림을 받을 주소(곡 줄마다, 없으면 null). 열리지 않은 리캡이면 null */
+function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts">; arts: Array<string | null> } | null {
+  const summary = cardOf(input.recap, "summary");
+  if (!input.recap.opened || !summary) return null;
+  const labels = sharedTextFor(input.language).labels;
+  const songs = songsOf(input.recap);
+  const genre = cardOf(input.recap, "genres")?.shares.shares.find((s) => s.heardMs > 0)?.key ?? null;
+  return {
+    values: {
+      language: input.language,
+      scope: input.scope,
+      name: input.name,
+      owner: input.owner,
+      period: input.period,
+      ongoing: input.ongoing,
+      heardMs: summary.heardMs,
+      songs: songs.map((e) => ({ title: clip(labels.songTitle(e.title)), artist: clipOrNull(e.artists?.[0] ?? e.uploader ?? null) })),
+      artists: (cardOf(input.recap, "artists")?.entries ?? []).slice(0, LIST).map((e) => clip(e.title ?? "")),
+      genre,
+      personality: summary.personality,
+      topBroadcast: summary.topBroadcast ? clip(labels.songTitle(summary.topBroadcast.title)) : null,
+      style: input.style ?? "art",
+      brand: input.brand ?? null,
+      scene: cardScene(lookKey(input.scope, input.ownerId, recapKey(input.period))),
+    },
+    arts: songs.map((e) => e.thumbnail ?? null),
+  };
+}
+
+export { recapCardValues };
+export type { RecapCardInput };

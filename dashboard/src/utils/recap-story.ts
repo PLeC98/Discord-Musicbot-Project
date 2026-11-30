@@ -224,3 +224,8 @@ export function carried<T>(values: (T | undefined)[], start: T): T[] {
   let last = start;
   return values.map((v) => (v === undefined ? last : (last = v)));
 }
+
+/** 쪽 이름의 열쇠(text의 story.pages). 목록, 모음, 장르 쪽은 카드 종류로 갈린다. 1위 곡 이름 같은 답은 담지 않는다 */
+export function pageNameKey(page: StoryPage): string {
+  return page.kind === "ranks" || page.kind === "collection" || page.kind === "bars" ? page.card.kind : page.kind;
+}

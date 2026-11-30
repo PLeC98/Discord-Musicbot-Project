@@ -176,5 +176,5 @@ function setMode(next: Mode) {
   writeStored(STORAGE_KEY, next);
 }
 
-export { art, dark, HOLD, mode, NO_ART, prefetchArt, prefs, releasePageArt, releasePageSeed, setBrandColor, setMode, setPageArt, setPageSeed, setPref, wallpaper, MODES, SHIFT_MS };
+export { art, brandSeed, dark, HOLD, mode, NO_ART, prefetchArt, prefs, releasePageArt, releasePageSeed, setBrandColor, setMode, setPageArt, setPageSeed, setPref, wallpaper, MODES, SHIFT_MS };
 export type { Mode, Prefs, Wallpaper };

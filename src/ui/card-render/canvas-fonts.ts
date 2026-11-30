@@ -2,13 +2,13 @@
 // 워커는 끝나기 전에 releaseFonts로 해제한다(@napi-rs/canvas 1.1.1부터 해제한 글꼴의 메모리가 반환된다)
 
 import { GlobalFonts, type FontKey } from "@napi-rs/canvas";
-import { FONTS, fontPath } from "./fonts.ts";
+import { CJK_SLICES, FONTS, fontPath } from "./fonts.ts";
 
 let keys: Array<FontKey | null> | null = null;
 
 /** 처음 그릴 때 한 번 등록한다 */
 function ensureFonts() {
-  keys ??= FONTS.map((one) => GlobalFonts.registerFromPath(fontPath(one.file), one.family));
+  keys ??= [...FONTS.map((one) => GlobalFonts.registerFromPath(fontPath(one.file), one.family)), ...CJK_SLICES.map((one) => GlobalFonts.registerFromPath(one.path, one.family))];
 }
 
 /** 등록한 글꼴을 해제해 메모리를 반환한다. 워커가 끝나기 직전에 부른다 */

@@ -1,11 +1,11 @@
-// src/ui/recap-card/view.ts, src/ui/queue-mosaic/thumbnails.ts의 squareImagesOf: 봇의 리캡 카드 경로. 판 그림은 4:3 썸네일을 받아 검은 띠를 걷고 272px 정사각형으로 만들고,
-// 같은 값의 카드는 한 번만 그려 기억한다(그림도 다시 받지 않는다)
+// src/ui/recap-card/view.ts, src/ui/queue-mosaic/thumbnails.ts의 squareImagesOf: 봇의 리캡 카드 경로. 곡 그림은 4:3 썸네일을 받아 검은 띠를 걷고 272px 정사각형으로 만들고,
+// 같은 값의 카드는 한 번만 그려 기억한다(그림도 다시 받지 않는다). 바탕이 다르면 다른 카드다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { _internals as thumbnails, squareImagesOf, SQUARE } from "../../src/ui/queue-mosaic/thumbnails.ts";
-import { recapCardImage } from "../../src/ui/recap-card/view.ts";
+import { keptRecapCard, recapCardImage } from "../../src/ui/recap-card/view.ts";
 import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
 // 4:3(480×360) 안에 위아래 45px 검은 띠, 가운데는 빨강(유튜브 hqdefault 같은 것)
@@ -53,11 +53,16 @@ test("같은 리캡의 카드는 한 번만 그리고 기억한다", async () =>
       { kind: "outro", cards: [{ kind: "summary", heardMs: 3_600_000, plays: 5, days: 2, topSong: top, topArtist: null, topBroadcast: null, personality: null }] },
     ],
   } as unknown as Recap;
-  const input = { recap, scope: "guild" as const, name: "서버", owner: null, period: { kind: "month" as const, y: 2026, m: 10 }, ongoing: false, language: "ko" as const };
+  const input = { recap, scope: "guild" as const, name: "서버", owner: null, ownerId: "1", period: { kind: "month" as const, y: 2026, m: 10 }, ongoing: false, language: "ko" as const };
   const before = asked.length;
+  assert.equal(keptRecapCard(input), null, "그리기 전에는 기억한 카드가 없다");
   const [first, second] = await Promise.all([recapCardImage(input), recapCardImage(input)]);
   assert.ok(first && first === second, "동시에 부르면 하나로 묶는다");
   assert.equal(await recapCardImage(input), first, "다시 부르면 기억한 것");
+  assert.equal(keptRecapCard(input), first, "그린 뒤에는 그리지 않고 꺼낼 수 있다");
   assert.equal(asked.length - before, 1, "그림은 한 번만 받는다");
   assert.equal(await recapCardImage({ ...input, recap: { ...recap, opened: false } }), null, "열리지 않은 리캡은 카드가 없다");
+  const dark = await recapCardImage({ ...input, style: "dark" });
+  assert.ok(dark && dark !== first, "바탕이 다르면 다른 카드");
+  assert.equal(asked.length - before, 1, "바탕을 바꿔도 그림은 다시 받지 않는다");
 });

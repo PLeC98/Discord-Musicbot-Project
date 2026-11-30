@@ -3,7 +3,7 @@
 // 쓸 색이 없으면(흑백 앨범아트, 무채색 임베드 색) 회색 체계(Monochrome). Tonal Spot은 무채색에서도 색상을 계산해 엉뚱한 색(검정 → 분홍, 흰색, 회색 → 청록)을 낸다.
 // 브라우저도 쓴다. Node에 기대는 것이 없다
 
-import { Hct, MaterialDynamicColors, SchemeMonochrome, SchemeTonalSpot, argbFromHex, hexFromArgb, type DynamicScheme } from "@material/material-color-utilities";
+import { Hct, MaterialDynamicColors, SchemeMonochrome, SchemeTonalSpot, TonalPalette, argbFromHex, hexFromArgb, type DynamicScheme } from "@material/material-color-utilities";
 import { COLORLESS } from "./art-seed.ts";
 import { CHROMA_FLOOR } from "./icon-tones.ts";
 
@@ -22,4 +22,48 @@ function schemeColors(seed: number, dark: boolean): Record<string, string> {
   return out;
 }
 
-export { DEFAULT_SEED, schemeColors };
+/**
+ * 리캡 이야기 쪽과 리캡 카드의 색 짜임. dark는 거의 검은 바탕에 밝은 글자, light는 종이색 바탕에 짙은 글자, vivid는 채도 높은 바탕에 흰 글자.
+ * 색조는 그림에서 오고 밝기는 짜임마다 정해 둔 톤이라, 갈색 그림이어도 탁한 중간 밝기가 깔리지 않고 글자 대비가 늘 4.5 이상이다
+ */
+type StoryPolarity = "dark" | "light" | "vivid";
+const STORY_POLARITIES: readonly StoryPolarity[] = ["dark", "light", "vivid"];
+
+/** 짜임마다 톤(HCT tone): 바탕, 글자, 강조, 강조 위 글자 */
+const POLARITY_TONES: Record<StoryPolarity, { bg: number; fg: number; accent: number; onAccent: number }> = {
+  dark: { bg: 8, fg: 94, accent: 80, onAccent: 18 },
+  light: { bg: 96, fg: 12, accent: 42, onAccent: 98 },
+  vivid: { bg: 42, fg: 99, accent: 90, onAccent: 22 },
+};
+/** 강조색의 최소 채도. 그림의 채도가 낮아도 강조는 살린다(무채색 그림은 회색 그대로) */
+const ACCENT_CHROMA = 48;
+/** 바탕의 채도: dark, light는 살짝 물든 정도, vivid는 강조와 같이 */
+const TINT_CHROMA = 14;
+
+/**
+ * 바탕색(ARGB) → 짜임의 색 역할(schemeColors와 같은 이름). 이야기 쪽이 쓰는 primary_container(바탕), on_primary_container(글자),
+ * primary, secondary, tertiary(강조)를 짜임의 톤으로 바꾸고, 나머지(버튼 등)는 짜임의 밝기에 맞는 체계 그대로다
+ */
+function storyColors(seed: number, polarity: StoryPolarity): Record<string, string> {
+  const colorless = seed === COLORLESS || Hct.fromInt(seed).chroma < CHROMA_FLOOR;
+  const hue = colorless ? 0 : Hct.fromInt(seed).hue;
+  const chroma = colorless ? 0 : Math.max(ACCENT_CHROMA, Hct.fromInt(seed).chroma);
+  const tone = POLARITY_TONES[polarity];
+  const main = TonalPalette.fromHueAndChroma(hue, chroma);
+  const tint = TonalPalette.fromHueAndChroma(hue, colorless ? 0 : polarity === "vivid" ? chroma : TINT_CHROMA);
+  const second = TonalPalette.fromHueAndChroma((hue + 60) % 360, colorless ? 0 : chroma);
+  const third = TonalPalette.fromHueAndChroma((hue + 300) % 360, colorless ? 0 : chroma);
+  const hex = (palette: TonalPalette, t: number) => hexFromArgb(palette.tone(t));
+  return {
+    ...schemeColors(seed, polarity !== "light"),
+    primary_container: hex(tint, tone.bg),
+    on_primary_container: hex(main, tone.fg),
+    primary: hex(main, tone.accent),
+    on_primary: hex(main, tone.onAccent),
+    secondary: hex(second, tone.accent),
+    tertiary: hex(third, tone.accent),
+  };
+}
+
+export { DEFAULT_SEED, STORY_POLARITIES, schemeColors, storyColors };
+export type { StoryPolarity };

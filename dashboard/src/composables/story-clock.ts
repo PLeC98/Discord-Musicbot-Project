@@ -1,5 +1,5 @@
 // 이야기 모드의 쪽 시계: 한 쪽에 머문 시간(elapsed, 쪽 안의 박자가 쓴다)과 넘김까지의 진행(progress)을 잰다. 쪽 길이가 다 되면 onEnd를 한 번 부른다.
-// frozen(누르고 있음, 멈춤, 창이 열림)이거나 탭이 가려지면 둘 다 멈춘다. manual(자동 넘김 끄기)이면 진행만 멈추고 박자는 돈다.
+// frozen(누르고 있음, 창이 열림)이거나 탭이 가려지면 둘 다 멈춘다. paused(멈춤 버튼, 화면 누르기)면 진행만 멈추고 박자는 돈다.
 // 탭이 숨으면 requestAnimationFrame이 멎지만 돌아온 첫 프레임의 간격이 크니 한 프레임에 더하는 시간에 상한을 둔다
 
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
@@ -8,10 +8,10 @@ import { onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
 const STEP_MAX_MS = 100;
 
 /**
- * duration: 지금 쪽의 길이(ms, null이면 자동 넘김을 하지 않는다), frozen: 멈춰야 하면 참, manual: 넘기지 않고 박자만 돌면 참,
+ * duration: 지금 쪽의 길이(ms, null이면 자동 넘김을 하지 않는다), frozen: 모두 멈춰야 하면 참, paused: 넘기지 않고 박자만 돌면 참,
  * key: 바뀌면 처음부터(쪽 번호). elapsed는 머문 ms, progress는 0 ~ 1
  */
-export function useStoryClock(duration: Ref<number | null>, frozen: Ref<boolean>, manual: Ref<boolean>, key: Ref<unknown>, onEnd: () => void) {
+export function useStoryClock(duration: Ref<number | null>, frozen: Ref<boolean>, paused: Ref<boolean>, key: Ref<unknown>, onEnd: () => void) {
   const progress = ref(0);
   const elapsed = ref(0);
   const hidden = ref(typeof document !== "undefined" && document.hidden);
@@ -25,7 +25,7 @@ export function useStoryClock(duration: Ref<number | null>, frozen: Ref<boolean>
     if (!frozen.value && !hidden.value) {
       elapsed.value += dt;
       const total = duration.value;
-      if (total && !manual.value && !ended) {
+      if (total && !paused.value && !ended) {
         progress.value = Math.min(1, progress.value + dt / total);
         if (progress.value >= 1) {
           ended = true;

@@ -28,6 +28,8 @@
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "@fontsource-variable/google-sans-flex": "catalog:",
+    "@fontsource-variable/noto-sans-jp": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.1",
     "@material/material-color-utilities": "catalog:",
     "@napi-rs/canvas": "^1.1.1",
     "better-sqlite3": "^13.0.3",

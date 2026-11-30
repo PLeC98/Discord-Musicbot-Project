@@ -35,7 +35,7 @@
     <ol v-if="look !== 'bubbles'" class="flex flex-col gap-2">
       <li v-for="(row, i) in rows" :key="row.key" class="flex items-center gap-3 min-w-0" :class="look === 'chart' ? 'list-climb h-16' : 'story-slide'" :style="{ '--i': (look === 'chart' ? 3 : 6) + i, '--from': row.from }">
         <span v-if="mode === 'ranks'" class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i === 0 ? 'text-3xl' : 'text-xl'">{{ i + 1 }}</span>
-        <ShapedArt v-if="row.art !== false" :src="row.thumbnail" :shape="row.round ? 'circle' : ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="22" :sleeve="row.name" :class="i === 0 && mode === 'ranks' ? 'size-14' : 'size-12'" class="shrink-0" />
+        <ShapedArt v-if="row.art !== false" :src="row.thumbnail" :shape="row.round ? 'circle' : 'square'" :icon="row.icon" :icon-size="22" :sleeve="row.name" :class="i === 0 && mode === 'ranks' ? 'size-14' : 'size-12'" class="shrink-0" />
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate" :class="i === 0 && mode === 'ranks' ? 'text-xl' : 'text-base'">{{ row.name }}</p>
           <p v-if="row.sub" class="text-sm truncate">{{ row.sub }}</p>
@@ -49,7 +49,7 @@
       <ol class="flex flex-col gap-2 -mt-3">
         <li v-for="(row, i) in alsoRows" :key="row.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 5 + rows.length + i }">
           <span class="w-7 shrink-0 text-center font-round font-semibold nums text-xl">{{ i + 1 }}</span>
-          <ShapedArt :src="row.thumbnail" :shape="ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="22" :sleeve="row.name" class="size-12 shrink-0" />
+          <ShapedArt :src="row.thumbnail" shape="square" :icon="row.icon" :icon-size="22" :sleeve="row.name" class="size-12 shrink-0" />
           <div class="flex-1 min-w-0">
             <p class="font-semibold truncate text-base">{{ row.name }}</p>
             <p v-if="row.sub" class="text-sm truncate">{{ row.sub }}</p>
@@ -83,7 +83,6 @@ const props = defineProps<{ page: Extract<StoryPage, { kind: "ranks" | "collecti
 
 const FAN_SHAPES: ShapeName[] = ["cookie12", "clover4", "flower"];
 const CASCADE_SHAPES: ShapeName[] = ["puffy", "sunny", "cookie9"];
-const ROW_SHAPES: ShapeName[] = ["cookie9", "puffy", "cookie12", "sunny", "flower"];
 /** 목록 줄 수(무대를 넘기지 않게) */
 const ROWS = 5;
 /** 가수 거품의 가장 큰 폭과 가장 작은 폭(rem). 넓이가 들은 횟수에 비례하게 폭은 제곱근으로 */
@@ -120,9 +119,9 @@ const entries = computed(() => (card.value.kind === "faded" ? [] : (card.value a
 type Move = { icon: IconName; text: string; tip: string };
 function moveOf(e: RecapEntry): Move | null {
   const move = "move" in e ? (e as RankedEntry).move : null;
-  if (move === null) return null;
+  // 그대로인 줄은 표시 없이 둔다(빈 줄표는 뜻이 읽히지 않는다)
+  if (move === null || move === 0) return null;
   if (move === "new") return { icon: "fiber_new", text: "", tip: M.new };
-  if (move === 0) return { icon: "remove", text: "", tip: M.same };
   return move > 0 ? { icon: "arrow_upward", text: String(move), tip: M.up(move) } : { icon: "arrow_downward", text: String(-move), tip: M.down(-move) };
 }
 // 차트에서 줄이 먼저 서는 자리(지금 자리에서 몇 줄 아래, 음수면 위). 지난 순위가 목록 밖이거나 새 곡이면 목록 바로 아래에서

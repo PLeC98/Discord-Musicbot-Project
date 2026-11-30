@@ -206,7 +206,7 @@ const tiles = computed<Tile[]>(() => {
   return out;
 });
 
-const genreLabel = (key: string) => T.facets.genres[key] ?? key;
+const genreLabel = (key: string) => text.bot.recapCard.genres[key] ?? key;
 
 const songName = (e: StatEntry) => text.bot.labels.songTitle(e.title);
 const songSub = (e: StatEntry) => (e.confirmed ? e.artists.join(", ") : e.uploader);

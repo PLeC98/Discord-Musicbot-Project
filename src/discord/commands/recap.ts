@@ -33,9 +33,9 @@ function choicesOf(timeZone: string, now = Date.now()): RecapPeriod[] {
 const cardImageOf = (input: RecapCardInput): Promise<Buffer | null> => recapCardImage(input).catch(() => null);
 
 // 리캡 카드의 이름과 언어: 채널에 올리면 서버 언어와 올린 사람의 서버 표시 이름(개인 리캡), 아니면 보는 사람의 언어
-function cardWhoOf(interaction: Opener, scope: StatsScope, shared: boolean): Pick<RecapCardInput, "scope" | "name" | "owner" | "language"> {
+function cardWhoOf(interaction: Opener, scope: StatsScope, shared: boolean): Pick<RecapCardInput, "scope" | "name" | "owner" | "ownerId" | "language" | "brand"> {
   const member = interaction.inCachedGuild() ? interaction.member : null;
-  return { scope, name: scope === "guild" ? (interaction.guild?.name ?? null) : null, owner: shared && scope === "me" ? (member?.displayName ?? null) : null, language: shared ? guildLanguage(interaction.guildId) : personLanguage(interaction) };
+  return { scope, name: scope === "guild" ? (interaction.guild?.name ?? null) : null, owner: shared && scope === "me" ? (member?.displayName ?? null) : null, ownerId: scope === "guild" ? (interaction.guildId ?? interaction.user.id) : interaction.user.id, brand: interaction.client.user.username, language: shared ? guildLanguage(interaction.guildId) : personLanguage(interaction) };
 }
 
 /** 그 상태의 패널과 첨부. 서버 밖(DM, 봇이 없는 서버)에서는 내 리캡을 그린다. 조회가 실패하면 문제 코드를 돌려준다 */

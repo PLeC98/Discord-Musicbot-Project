@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mixRadii, pathOf, radiiOf, springAt, springSettleMs, type ShapeName } from "../../src/rules/recap-shapes.ts";
 
-const SHAPES: ShapeName[] = ["circle", "cookie9", "cookie12", "clover4", "flower", "softBurst", "sunny", "puffy"];
+const SHAPES: ShapeName[] = ["circle", "square", "cookie9", "cookie12", "clover4", "flower", "softBurst", "sunny", "puffy"];
 
 test("모든 모양은 같은 점 수이고 반지름은 0 보다 크고 1 이하다(서로 바꿀 수 있고 틀 밖으로 나가지 않는다)", () => {
   const counts = new Set(SHAPES.map((s) => radiiOf(s).length));

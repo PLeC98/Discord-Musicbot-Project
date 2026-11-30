@@ -624,29 +624,44 @@ body {
   display: none;
 }
 
-/* 쪽 넘김. 쪽마다 색이 달라(composables/story-palette) 새 쪽이 통째로 밀려 들어오는 것이 보인다. 다음이면 새 쪽이 오른쪽 끝에서 덮어 오고
-   지금 쪽은 왼쪽으로 조금 밀리며 물러난다(이전이면 거꾸로). data-dir="0"은 새 쪽이 --ox, --oy에서 원으로 퍼지며 열리고 지금 쪽은 그대로 있다.
+/* 쪽 넘김(위아래). 쪽마다 색이 달라(composables/story-palette) 넘김이 보인다. 손가락으로 끄는 동안은 쪽이 --drag 만큼 따라 움직이고(data-dragging, 넘김 없이),
+   놓아서 넘기면 지금 쪽은 끈 자리(--drag-from)에서 위로 나가고 새 쪽은 그 바로 아래에서 올라와 한 줄로 이어진다(이전이면 거꾸로).
+   놓았지만 문턱을 넘지 못하면 제자리로 돌아온다. data-dir="0"은 새 쪽이 --ox, --oy에서 원으로 퍼지며 열리고 지금 쪽은 그대로 있다.
    나감과 들어옴의 시간이 같아야 나가는 쪽이 끝까지 밑에 깔린다 */
+.story-page {
+  transform: translateY(var(--drag, 0px));
+  /* 쪽마다 따로 된 층으로 두어 넘기는 동안 다시 그리지 않고, 안쪽 바뀜이 밖의 배치를 다시 계산하게 하지 않는다 */
+  will-change: transform;
+  contain: layout paint style;
+  transition: transform 380ms var(--ease-spring);
+}
+[data-dragging] .story-page {
+  transition: none;
+}
 .story-page-enter-active,
 .story-page-leave-active {
   transition:
-    transform 560ms var(--ease-decelerate),
+    transform 520ms var(--ease-decelerate),
     clip-path 700ms var(--ease-smooth);
 }
 [data-dir="0"] .story-page-leave-active {
   transition-duration: 700ms;
 }
+[data-dir="1"] .story-page-leave-from,
+[data-dir="-1"] .story-page-leave-from {
+  transform: translateY(var(--drag-from, 0px));
+}
 [data-dir="1"] .story-page-enter-from {
-  transform: translateX(100%);
+  transform: translateY(calc(100% + var(--drag-from, 0px)));
 }
 [data-dir="1"] .story-page-leave-to {
-  transform: translateX(-30%);
+  transform: translateY(-100%);
 }
 [data-dir="-1"] .story-page-enter-from {
-  transform: translateX(-100%);
+  transform: translateY(calc(-100% + var(--drag-from, 0px)));
 }
 [data-dir="-1"] .story-page-leave-to {
-  transform: translateX(30%);
+  transform: translateY(100%);
 }
 [data-dir="0"] .story-page-enter-from {
   clip-path: circle(0 at var(--ox) var(--oy));
@@ -655,32 +670,7 @@ body {
   clip-path: circle(150% at var(--ox) var(--oy));
 }
 
-/* 쪽에 머무는 동안의 움직임: 흐르는 빛 덩어리, 천천히 도는 모양, 숨 쉬는 그림. 쪽 길이(--story-ms) 안에서 끝나고 멈추면 같이 멈춘다
-   (끝없는 움직임이 아니다). 표지의 앨범아트 벽은 20초 동안 위로 흐르고 멈춘다 */
-@keyframes story-turn {
-  to {
-    transform: rotate(var(--story-turn, 30deg)) scale(1.08);
-  }
-}
-@keyframes story-drift-a {
-  to {
-    transform: translate(18%, 14%) scale(1.25);
-  }
-}
-@keyframes story-drift-b {
-  to {
-    transform: translate(-16%, -12%) scale(0.85);
-  }
-}
-/* 떠다니는 배경 모양(RecapStoryBackdrop): 자리에서 --dx, --dy(자기 크기에 대한 몫)만큼 흐르며 --r0에서 --r1만큼 돌고 --s0에서 --s1로 커진다 */
-@keyframes story-float {
-  from {
-    transform: translate(0, 0) rotate(var(--r0)) scale(var(--s0));
-  }
-  to {
-    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r0) + var(--r1))) scale(var(--s1));
-  }
-}
+/* 쪽에 머무는 동안의 움직임: 숨 쉬는 그림(쪽 길이 --story-ms 안에서 끝난다), 표지의 앨범아트 벽은 20초 동안 위로 흐르고 멈춘다 */
 @keyframes story-breathe {
   to {
     transform: scale(1.06);
@@ -691,29 +681,101 @@ body {
     transform: translateY(-30%);
   }
 }
-.story-turn {
-  animation: story-turn var(--story-ms, 8000ms) var(--ease-smooth) forwards;
-}
-.story-drift-a {
-  animation: story-drift-a var(--story-ms, 8000ms) ease-in-out forwards;
-}
-.story-drift-b {
-  animation: story-drift-b var(--story-ms, 8000ms) ease-in-out forwards;
-}
-.story-float {
-  animation: story-float var(--story-ms, 8000ms) ease-in-out forwards;
-}
 .story-breathe {
   animation: story-breathe var(--story-ms, 8000ms) ease-in-out forwards;
 }
 .story-wall {
   animation: story-wall 20s linear forwards;
 }
-[data-paused] .story-turn,
-[data-paused] .story-float,
-[data-paused] .story-drift-a,
-[data-paused] .story-drift-b,
-[data-paused] .story-breathe {
+
+/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform 만 바꿔 합성기에서 돈다. 끝없이 돌다가 멈추면 같이 선다.
+   scene-grow 는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop 은 공개 때 차례로 튀어나오는 강조 모양 */
+@keyframes scene-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes scene-eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes scene-pan {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-6%, -4%);
+  }
+}
+@keyframes scene-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-25%);
+  }
+}
+@keyframes scene-flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes scene-breathe {
+  from {
+    transform: scale(1.25);
+  }
+  to {
+    transform: scale(1.4) rotate(4deg);
+  }
+}
+.scene-spin {
+  animation: scene-spin 90s linear infinite;
+}
+.scene-eq {
+  transform-origin: bottom;
+  animation: scene-eq 1s ease-in-out infinite alternate;
+}
+.scene-pan {
+  animation: scene-pan 24s ease-in-out infinite alternate;
+}
+.scene-marquee {
+  animation: scene-marquee 40s linear infinite;
+}
+.scene-marquee-back {
+  animation-direction: reverse;
+}
+.scene-flow {
+  animation: scene-flow 8s linear infinite;
+}
+.scene-orbit {
+  animation: scene-spin 20s linear infinite;
+}
+.scene-breathe {
+  animation: scene-breathe 16s ease-in-out infinite alternate;
+}
+.scene-grow {
+  transform: scale(0.82);
+  transition: transform 900ms var(--ease-spring);
+}
+[data-beat="1"] .scene-grow {
+  transform: none;
+}
+.scene-pop {
+  opacity: 0;
+  transform: scale(0.4) rotate(-30deg);
+  transition:
+    transform 420ms var(--ease-spring-fast) calc(var(--i, 0) * 90ms),
+    opacity 200ms var(--ease-effects) calc(var(--i, 0) * 90ms);
+}
+[data-beat="1"] .scene-pop {
+  opacity: 1;
+  transform: none;
+}
+[data-paused] :is(.scene-spin, .scene-eq, .scene-pan, .scene-marquee, .scene-flow, .scene-orbit, .scene-breathe, .story-breathe) {
   animation-play-state: paused;
 }
 /* 정답을 맞혔을 때 모양 조각이 가운데에서 퍼지며 사라진다(한 번). --a 는 조각마다의 각도 */
@@ -738,14 +800,21 @@ body {
   .story-grow {
     transition-delay: 0s !important;
   }
-  .story-turn,
-  .story-float,
-  .story-drift-a,
-  .story-drift-b,
   .story-breathe,
   .story-wall,
-  .story-burst {
+  .story-burst,
+  .scene-spin,
+  .scene-eq,
+  .scene-pan,
+  .scene-marquee,
+  .scene-flow,
+  .scene-orbit,
+  .scene-breathe {
     animation: none;
+  }
+  .scene-grow,
+  .scene-pop {
+    transition: none;
   }
   [data-dir] .story-page-enter-from,
   [data-dir] .story-page-leave-to {

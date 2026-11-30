@@ -1,7 +1,5 @@
 // 청취 통계 보드(서버 통계, 내 통계 화면이 같이 쓴다)
 
-import type { GenreGroup } from "../../../src/rules/genre-groups.ts";
-
 /** 기간(rules/local-clock의 Period) */
 const periods = { week: "이번 주", weeks4: "최근 4주", month: "이번 달", year: "올해", all: "전체" };
 
@@ -89,11 +87,10 @@ const shares = {
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
 
-/** 장르와 연대 분포. genres: 장르 그룹의 화면 이름(국내 음원 앱 표기), decade: 연대의 첫해를 받는다, unknown: 확인된 곡 중 값이 없는 곡의 줄 이름 */
+/** 장르와 연대 분포. 장르 그룹의 이름은 리캡 카드와 같이 쓰는 봇 문구(text.bot.recapCard.genres), decade: 연대의 첫해를 받는다, unknown: 확인된 곡 중 값이 없는 곡의 줄 이름 */
 const facets = {
   genresTitle: "장르",
   decadesTitle: "연대",
-  genres: { kpop: "K-POP", jpop: "J-POP", pop: "POP", ballad: "발라드", dance: "댄스", electronic: "일렉트로니카", hiphop: "랩/힙합", rnb: "R&B/Soul", rock: "록/메탈", indie: "인디음악", folk: "포크/블루스", ost: "OST", anime: "애니메이션", classical: "클래식", jazz: "재즈", latin: "라틴", world: "월드뮤직", trot: "트로트", other: "기타" } satisfies Record<GenreGroup, string> as Record<string, string>,
   decade: (year: string) => `${year}년대`,
   unknown: "알 수 없음",
 };

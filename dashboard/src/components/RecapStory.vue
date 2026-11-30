@@ -1,108 +1,130 @@
 <!-- 리캡(서버 리캡, 내 리캡) 화면 그 자체. 화면을 덮는 무대에서 표지와 카드를 한 쪽씩 보여 준다(쪽 목록은 utils/recap-story, 데이터는 composables/recap-data).
-     휴대폰은 화면 전체, 넓은 화면은 가운데 9:16 무대이고 무대 밖은 그 쪽 그림으로 만든 배경화면. 쪽마다 그 쪽 그림에서 화면 색을 뽑고 그 쪽 곡을 깐다(composables/story-audio).
-     쪽은 저절로 넘어간다(머무는 시간은 쪽 종류마다 다르다). 자동 넘김을 끄면 박자와 소리는 계속 돌고 넘기지만 않으며, 이 설정은 그 브라우저에 저장한다.
-     화면 아무 곳이나 누르거나 Space, 위쪽 멈춤 버튼으로 멈추고 다시 재생한다(박자, 움직임, 소리 모두). 누르고 있는 동안에도 멈춘다. 쪽을 넘기면 멈춤이 풀린다.
-     넘김은 밀기(왼쪽이나 위로 다음, 오른쪽이나 아래로 이전), ← →, 넓은 화면의 양옆 버튼.
-     쪽 안에는 박자가 있다: 먼저 머리 문장만 가운데에 두고(beat 0, data-tease), 쪽 시계로 TEASE_MS가 지나거나 다음으로 넘기면 문장이 제자리로 올라가며 나머지가 들어온다(beat 1).
-     쪽마다 그 쪽 그림의 색을 쪽 상자에 깔아(composables/story-palette) 넘길 때 두 쪽의 색이 다르다. 시작은 누른 자리에서, 1위 곡 공개는 맞히기의 답 칸에서 원이 퍼지며 열린다.
-     열릴 때 무대가 커지며 들어오고 닫힐 때 줄며 나간다.
-     색을 옮기는 동안 CSS 넘김을 끄는 전역 규칙에서 빠진다(data-shift-keep): 무대 안의 움직임은 transform, opacity, clip-path로만 하고 색에는 CSS 넘김을 걸지 않는다.
-     글자는 모두 on-primary-container 하나를 바탕 primary-container 위에 쓴다 -->
+     배치는 화면 크기마다 다르다: 휴대폰(넓이 768 미만이나 높이 600 미만)은 무대가 화면 전체, 태블릿과 좁은 노트북은 가운데 9:16 무대와 오른쪽 아이콘 줄,
+     넓은 화면(1280 이상)은 흐린 배경화면 위에 왼쪽 판(누구의 리캡, 쪽 목록), 가운데 무대, 오른쪽 판(지금 곡, 넘김, 멈춤, 소리, 공유).
+     쪽마다 rules/recap-look이 바탕 장면과 색 짜임(어두움, 밝음, 강한 색)을 정하고, 색조는 그 쪽 그림에서 뽑는다(composables/story-palette). 쪽마다 그 쪽 곡을 깐다(composables/story-audio).
+     넘김은 위아래 밀기(손가락을 따라 쪽이 움직이고 놓으면 넘기거나 돌아온다), 좌우 밀기, 휠(한 몸짓에 한 쪽), 화살표 키, 진행 막대와 쪽 목록 누르기.
+     화면 아무 곳이나 누르거나 Space, 멈춤 버튼은 멈춤이다: 쪽이 넘어가지 않고(넘겨도 멈춘 채) 소리는 그대로 흐르고 바탕 움직임은 선다. 누르고 있는 동안, 창이 열린 동안은 박자까지 모두 선다.
+     쪽 안에는 박자가 있다: 먼저 머리 문장만 가운데에 두고(beat 0, data-tease), 쪽 시계로 TEASE_MS가 지나거나 다음으로 넘기려 하면 문장이 제자리로 올라가며 나머지가 들어온다(beat 1).
+     시작은 누른 자리에서, 1위 곡 공개는 맞히기의 답 칸에서 원이 퍼지며 열린다. 열릴 때 무대가 커지며 들어오고 닫힐 때 줄며 나간다.
+     열려 있는 동안 대시보드 알림은 미뤘다가 닫으면 띄운다. 색을 옮기는 동안 CSS 넘김을 끄는 전역 규칙에서 빠진다(data-shift-keep) -->
 <template>
   <Teleport to="body">
-    <div ref="root" class="fixed inset-0 z-180 flex items-center justify-center gap-6 outline-none transition-opacity effects" :class="shown ? 'opacity-100' : 'opacity-0'" data-shift-keep role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" @keydown="onKey">
-      <AppWallpaper />
-      <div class="absolute inset-0 bg-black/45" aria-hidden="true"></div>
+    <div ref="root" class="fixed inset-0 z-180 bg-black outline-none transition-opacity effects" :class="shown ? 'opacity-100' : 'opacity-0'" data-shift-keep role="dialog" aria-modal="true" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
+      <StoryAmbient v-if="layout !== 'phone'" :art="tint" :style="tintVars" />
 
-      <!-- 넓은 화면: 무대 양옆의 이전, 다음 -->
-      <button v-if="index > 0" type="button" class="relative hidden md:flex text-white" :class="iconButton(40, 'plain')" :disabled="index <= 1" :aria-label="S.prev" v-tooltip="S.prev" @click="go(-1)"><Icon name="chevron_left" :size="32" /></button>
+      <div class="relative size-full flex items-center justify-center gap-6 2xl:gap-10">
+        <StoryRail v-if="layout === 'wide' && index > 0" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :label="S.progress" @go="jump" />
 
-      <section class="relative w-full h-full md:w-auto md:h-[min(100dvh-3rem,60rem)] md:aspect-[9/16] md:rounded-2xl overflow-hidden @container/stage select-none touch-none bg-primary-container text-on-primary-container transition-transform spring" :class="shown ? 'scale-100' : 'scale-90'" :data-paused="frozen || undefined" :data-dir="dir" :style="palette.varsOf(tint)" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @click.capture="swallowClick">
-        <Transition name="story-page">
-          <div :key="`${pageKey}-${index}`" ref="pageBox" class="absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...palette.varsOf(tint) }">
-            <RecapStoryBackdrop v-if="page.kind !== 'cover'" :seed="index" :beat="beat" />
+        <section
+          class="relative overflow-hidden @container/stage select-none touch-none overscroll-none bg-primary-container text-on-primary-container transition-transform spring"
+          :class="[layout === 'phone' ? 'h-full w-full landscape:w-[min(100vw,max(30rem,56.25dvh))]' : 'h-[min(100dvh-3rem,60rem)] aspect-9/16 rounded-[2rem] shadow-2xl', shown ? 'scale-100' : 'scale-90']"
+          :data-paused="paused || frozen || undefined"
+          :data-dir="dir"
+          :data-dragging="dragging || undefined"
+          :style="{ ...tintVars, '--drag': `${drag}px`, '--drag-from': `${dragFrom}px` }"
+          @pointerdown="down"
+          @pointermove="move"
+          @pointerup="up"
+          @pointercancel="cancel"
+          @click.capture="swallowClick"
+        >
+          <!-- 끄는 동안 다음(이전) 쪽 자리에 그 쪽 색을 미리 보인다 -->
+          <div v-if="dragging && peek" class="absolute inset-0 bg-primary-container" :style="{ ...peek.vars, transform: `translateY(calc(${drag < 0 ? '100%' : '-100%'} + ${drag}px))` }" aria-hidden="true"></div>
 
-            <RecapStoryCover
-              v-if="page.kind === 'cover'"
-              :period="period"
-              :ongoing="Boolean(recap.data.value?.ongoing)"
-              :wall="wall"
-              :icon="coverIcon"
-              :title="title"
-              :state="state"
-              :loading="recap.loading.value"
-              :error="recap.loadError.value"
-              :heard-ms="recap.data.value?.recap.heardMs ?? 0"
-              :need-ms="recap.data.value?.recap.needMs ?? 0"
-              :pages="pages.length - 1"
-              :entered="entered"
-              :kind="recap.kind.value"
-              :period-key="recap.periodKey.value"
-              :choices="recap.choices.value"
-              :guild-filter="recap.guildFilter.value"
-              :guild-options="recap.guildOptions.value"
-              @start="start"
-              @retry="recap.load()"
-              @kind="recap.pickKind($event)"
-              @period="recap.periodKey.value = $event"
-              @guild="recap.guildFilter.value = $event"
-            />
-            <div v-else class="relative h-full px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" data-story-body>
-              <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
-              <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
-              <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
-              <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
-              <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
-              <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
-              <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
-              <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
-              <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />
-              <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
-              <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
-              <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
-              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="recap.cardUrl.value" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
-              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+          <Transition name="story-page">
+            <div :key="`${pageKey}-${index}`" ref="pageBox" class="story-page absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...tintVars }">
+              <RecapStoryBackdrop v-if="page.kind !== 'cover' && look" :scene="look.scene" :variant="look.variant" :art="art" :label="short" :quiet="DENSE.has(page.kind)" />
+
+              <RecapStoryCover
+                :style="fitStyle"
+                v-if="page.kind === 'cover'"
+                :period="period"
+                :ongoing="Boolean(recap.data.value?.ongoing)"
+                :wall="wall"
+                :icon="coverIcon"
+                :title="title"
+                :state="state"
+                :loading="recap.loading.value"
+                :error="recap.loadError.value"
+                :heard-ms="recap.data.value?.recap.heardMs ?? 0"
+                :need-ms="recap.data.value?.recap.needMs ?? 0"
+                :entered="entered"
+                :kind="recap.kind.value"
+                :period-key="recap.periodKey.value"
+                :choices="recap.choices.value"
+                :guild-filter="recap.guildFilter.value"
+                :guild-options="recap.guildOptions.value"
+                @start="start"
+                @retry="recap.load()"
+                @kind="recap.pickKind($event)"
+                @period="recap.periodKey.value = $event"
+                @guild="recap.guildFilter.value = $event"
+                @picking="picking = $event"
+              />
+              <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" :style="fitStyle" data-story-body>
+                <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
+                <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
+                <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
+                <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
+                <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
+                <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
+                <RecapStoryMonths v-else-if="page.kind === 'months'" :card="page.card" />
+                <RecapStoryBadge v-else-if="page.kind === 'personality'" :card="page.card" :scope="scope" :name="name" />
+                <RecapStoryClock v-else-if="page.kind === 'day'" :card="page.card" />
+                <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
+                <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
+                <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
+                <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="cardUrl" :file-name="fileName" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+                <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+              </div>
             </div>
-          </div>
-        </Transition>
+          </Transition>
 
-        <!-- 위: 쪽마다 한 칸인 진행 막대와 조작 -->
-        <header class="absolute top-0 inset-x-0 px-4 pt-3" data-story-controls>
-          <div v-if="index > 0" class="flex gap-0.5" aria-hidden="true">
-            <span v-for="(fill, i) in segments" :key="i" class="flex-1 h-1 rounded-xs bg-current/25 overflow-hidden">
-              <span class="block h-full w-full origin-left bg-current" :style="{ transform: `scaleX(${fill})` }"></span>
-            </span>
-          </div>
-          <div class="mt-2 flex items-center gap-1">
-            <p class="flex-1 min-w-0 text-xs font-medium truncate">
-              <template v-if="index > 0">{{ title }} {{ periodLong }}</template>
-            </p>
-            <button v-if="index > 0" type="button" :class="iconButton(40, 'plain')" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
-            <button v-if="index > 0" type="button" :class="[iconButton(40, 'plain'), !autoOff && 'bg-current/15']" :aria-pressed="!autoOff" :aria-label="autoOff ? S.autoOn : S.autoOff" v-tooltip="autoOff ? S.autoOn : S.autoOff" @click.stop="toggleAuto"><Icon name="timer" /></button>
-            <button v-if="index > 0" type="button" :class="iconButton(40, 'plain')" :aria-label="tapPaused ? S.resume : S.pause" v-tooltip="tapPaused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="tapPaused ? 'play_arrow' : 'pause'" /></button>
-            <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
-          </div>
-        </header>
+          <!-- 위: 쪽마다 한 칸인 진행 막대(누르면 그 쪽으로), 휴대폰은 그 아래에 누구의 리캡과 조작 -->
+          <header v-if="index > 0" class="absolute top-0 inset-x-0 px-3 pt-2" data-story-controls>
+            <StoryProgress v-if="layout !== 'wide'" :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
+            <div class="flex items-center gap-1 min-h-10">
+              <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
+                <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
+                <span v-if="layout === 'phone'" class="truncate">{{ title }} {{ periodLong }}</span>
+              </p>
+              <template v-if="layout === 'phone'">
+                <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
+                <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+                <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+              </template>
+            </div>
+          </header>
+          <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
 
-        <!-- 눌러서 멈추거나 다시 틀 때 잠깐 뜨는 표시 -->
-        <Transition enter-from-class="opacity-0 scale-75" leave-to-class="opacity-0 scale-110" enter-active-class="transition-[opacity,transform] spring-fast" leave-active-class="transition-[opacity,transform] effects">
-          <span v-if="flash" :key="flash" class="absolute inset-0 m-auto size-20 rounded-[50%] bg-on-primary-container/20 flex items-center justify-center pointer-events-none" aria-hidden="true"><Icon :name="flash === 'pause' ? 'pause' : 'play_arrow'" :size="40" /></span>
-        </Transition>
-        <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
-      </section>
+          <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
+            <StoryHint v-if="hinting && index === 1" :touch="coarse" :compact="viewport.h < SHORT_PX" />
+          </Transition>
 
-      <button v-if="index > 0" type="button" class="relative hidden md:flex text-white" :class="iconButton(40, 'plain')" :disabled="index >= pages.length - 1" :aria-label="S.next" v-tooltip="S.next" @click="next()"><Icon name="chevron_right" :size="32" /></button>
+          <!-- 눌러서 멈추거나 다시 틀 때 잠깐 뜨는 표시 -->
+          <Transition enter-from-class="opacity-0 scale-75" leave-to-class="opacity-0 scale-110" enter-active-class="transition-[opacity,transform] spring-fast" leave-active-class="transition-[opacity,transform] effects">
+            <span v-if="flash" :key="flash" class="absolute inset-0 m-auto size-20 rounded-[50%] bg-on-primary-container/20 flex items-center justify-center pointer-events-none" aria-hidden="true"><Icon :name="flash === 'pause' ? 'pause' : 'play_arrow'" :size="40" /></span>
+          </Transition>
+          <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
+        </section>
+
+        <StoryDock v-if="layout !== 'phone' && index > 0" :wide="layout === 'wide'" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
+      </div>
+
+      <!-- 태블릿과 넓은 화면의 닫기: 화면 오른쪽 위 -->
+      <button v-if="layout !== 'phone'" type="button" class="absolute top-4 right-4 bg-black/35 backdrop-blur-xl text-white" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click="leave('close')"><Icon name="close" /></button>
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
+      <RecapShareSheet :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import AppWallpaper from "./AppWallpaper.vue";
 import Icon from "./BaseIcon.vue";
 import RecapExcludeDialog from "./RecapExcludeDialog.vue";
+import RecapShareSheet from "./RecapShareSheet.vue";
 import RecapStoryArtist from "./RecapStoryArtist.vue";
 import RecapStoryBackdrop from "./RecapStoryBackdrop.vue";
 import RecapStoryCover from "./RecapStoryCover.vue";
@@ -119,8 +141,13 @@ import RecapStoryQuiz from "./RecapStoryQuiz.vue";
 import RecapStoryReveal from "./RecapStoryReveal.vue";
 import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapStoryTotal from "./RecapStoryTotal.vue";
+import StoryAmbient from "./StoryAmbient.vue";
+import StoryDock from "./StoryDock.vue";
+import StoryHint from "./StoryHint.vue";
+import StoryProgress from "./StoryProgress.vue";
+import StoryRail from "./StoryRail.vue";
 import { iconButton } from "../utils/icon-button.ts";
-import { carried, storyPages } from "../utils/recap-story.ts";
+import { carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { periodName, shortName, useRecapData } from "../composables/recap-data.ts";
@@ -128,10 +155,12 @@ import { useStoryAudio } from "../composables/story-audio.ts";
 import { useStoryClock } from "../composables/story-clock.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { markRecapSeen } from "../composables/recap-announce.ts";
+import { holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
 import { useUserStore } from "../stores/user.ts";
-import { NO_ART, releasePageArt, setPageArt } from "../theme/theme.ts";
+import { brandSeed } from "../theme/theme.ts";
+import { lookKey, pageLooks } from "../../../src/rules/recap-look.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
@@ -156,8 +185,10 @@ const audio = useStoryAudio(Boolean(np.guildId && np.running));
 
 /** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 쪽 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
+/** 글이 무대 아래까지 차는 쪽(바탕 장식을 옅고 낮게) */
+const DENSE = new Set(["quiz", "ranks", "collection", "artist", "bars", "months", "awards"]);
 /** 뜸에 머무는 시간(ms, 쪽 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
-const TEASE_MS = 1800;
+const TEASE_MS = 1200;
 const FALLBACK: RecapPeriod = { kind: "month", y: 2000, m: 1 };
 const period = computed(() => recap.period.value ?? FALLBACK);
 const periodLong = computed(() => periodName(period.value));
@@ -166,6 +197,23 @@ const name = computed(() => props.guildName ?? "");
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const before = computed(() => recap.beforeName.value);
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
+const cardUrl = computed(() => recap.cardUrl.value);
+const fileName = computed(() => `recap-${recap.periodKey.value}.jpg`);
+
+// 화면 크기에 따른 배치. 높이가 낮으면(눕힌 휴대폰) 판을 두지 않는다
+type Layout = "phone" | "compact" | "wide";
+const viewport = ref({ w: window.innerWidth, h: window.innerHeight });
+const onResize = () => (viewport.value = { w: window.innerWidth, h: window.innerHeight });
+const layout = computed<Layout>(() => (viewport.value.w < 768 || viewport.value.h < 600 ? "phone" : viewport.value.w >= 1280 ? "wide" : "compact"));
+const coarse = matchMedia("(pointer: coarse)").matches;
+// 낮은 화면(눕힌 휴대폰)은 쪽 안을 FIT_PX 높이로 짠 뒤 그 높이에 맞게 줄여 보인다(쪽마다 짜임은 그대로, 넘치지 않게). 줄인 만큼 상자를 크게 짜서 무대를 채운다
+const SHORT_PX = 640;
+const FIT_PX = 760;
+const fitStyle = computed(() => {
+  const k = Math.min(1, viewport.value.h / FIT_PX);
+  if (k >= 1 || layout.value !== "phone") return { height: "100%" };
+  return { position: "absolute" as const, top: "0", left: "0", width: `${100 / k}%`, height: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: "0 0" };
+});
 
 // 표지의 작은 아이콘: 디스코드 그림은 목록용 64px이라 큰 것으로 바꿔 받는다
 const hiRes = (url: string | null | undefined) => (url ? url.replace(/([?&])size=\d+/, "$1size=256") : null);
@@ -178,6 +226,7 @@ const seed = computed(() => {
 });
 const playable = computed(() => new Set(Object.keys(recap.data.value?.clips ?? {})));
 const pages = computed(() => (recap.opened.value ? storyPages(recap.chapters.value, null, seed.value, playable.value) : storyPages([], null)).filter((p, i, all) => recap.opened.value || i < all.length - 1));
+const pageNames = computed(() => pages.value.slice(1).map((p) => S.pages[pageNameKey(p)] ?? ""));
 const arts = computed(() =>
   carried(
     pages.value.map((p) => p.art),
@@ -190,6 +239,14 @@ const clips = computed(() =>
     null as string | null,
   ),
 );
+// 쪽마다 바탕 장면과 색 짜임. 리캡 주인과 기간(내 리캡은 고른 서버까지)이 같으면 늘 같다
+const looks = computed(() => {
+  const owner = props.scope === "guild" ? (props.guildId ?? "") : `${user.data?.id ?? ""}:${recap.guildFilter.value ?? ""}`;
+  return pageLooks(
+    lookKey(props.scope, owner, recap.periodKey.value),
+    pages.value.slice(1).map((p) => p.kind),
+  );
+});
 // 기간이나 서버를 고르면 표지부터. 리캡에서 뺄 항목을 바꿔 다시 불러왔을 때는 지금 쪽에 머문다(쪽이 줄었으면 마지막 쪽으로)
 const pageKey = ref(0);
 watch([recap.periodKey, recap.guildFilter], () => {
@@ -204,30 +261,60 @@ const wall = computed(() => {
   const cards = recap.chapters.value.flatMap((c) => c.cards);
   const top = cards.find((c) => c.kind === "topSong");
   const topArt = top && "entry" in top ? top.entry.thumbnail : null;
-  const seen = new Set<string>();
+  const seenArt = new Set<string>();
   const out: string[] = [];
   for (const card of cards) {
     if (!("entries" in card) || !Array.isArray(card.entries)) continue;
     for (const e of card.entries as RecapEntry[]) {
-      if (e.thumbnail && e.thumbnail !== topArt && !seen.has(e.thumbnail)) {
-        seen.add(e.thumbnail);
+      if (e.thumbnail && e.thumbnail !== topArt && !seenArt.has(e.thumbnail)) {
+        seenArt.add(e.thumbnail);
         out.push(e.thumbnail);
       }
     }
   }
   return out.slice(0, 18);
 });
+// 줄 키 → 곡(지금 나오는 곡 판)
+const entries = computed(() => {
+  const out = new Map<string, RecapEntry>();
+  for (const card of recap.chapters.value.flatMap((c) => c.cards)) {
+    if ("entry" in card && card.entry) out.set(card.entry.key, card.entry);
+    if ("entries" in card && Array.isArray(card.entries)) for (const e of card.entries as RecapEntry[]) if (!out.has(e.key)) out.set(e.key, e);
+  }
+  return out;
+});
 
 const index = ref(0);
 /** 넘기는 방향: 1 다음, -1 이전, 0 원이 퍼지며 열림 */
 const dir = ref<1 | -1 | 0>(1);
 const page = computed(() => pages.value[index.value] ?? pages.value[0]!);
+const look = computed(() => (index.value > 0 ? (looks.value[index.value - 1] ?? null) : null));
 const art = computed(() => arts.value[index.value] ?? null);
 // 지금 쪽까지 지나온 쪽의 그림(차례대로, 한 번씩). 요약 쪽이 모아 보여 준다
 const seen = computed(() => [...new Set(pages.value.slice(1, index.value).flatMap((p) => (typeof p.art === "string" ? [p.art] : [])))]);
 // 쪽 색을 뽑을 그림: 자기 그림이 없는 쪽(앞 쪽을 잇는 쪽 포함)은 표지 벽(1위 곡은 빠져 있다)의 그림을 쪽마다 돌려 가며 빌려 쓴다
 const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
 const tint = computed(() => tintOf(index.value));
+const palette = useStoryPalette(() => brandSeed.value);
+const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "dark") : "vivid");
+const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value)));
+// 다음, 이전 쪽 색은 미리 뽑아 둔다(끄는 동안 미리 보이고, 넘길 때 바로 칠한다)
+watch(
+  index,
+  (at) => {
+    palette.want(tintOf(at + 1));
+    palette.want(tintOf(at - 1));
+  },
+  { immediate: true },
+);
+
+// 지금 나오는 곡(넓은 화면의 판). 맞히기 쪽은 이름을 가린다
+const song = computed(() => {
+  const key = clips.value[index.value];
+  const entry = key ? entries.value.get(key) : null;
+  if (!entry || index.value === 0) return null;
+  return { title: text.bot.labels.songTitle(entry.title), artist: entry.artists?.[0] ?? entry.uploader ?? null, art: entry.thumbnail, hidden: Boolean(page.value.muffled) };
+});
 
 // 쪽 안 요소는 쪽이 붙은 다음 프레임에 들어오기 시작한다(처음 상태가 한 번 그려져야 CSS 넘김이 돈다)
 const entered = ref(false);
@@ -243,29 +330,25 @@ watch(
   { immediate: true },
 );
 
-// 자동 넘김을 끔(기억), 누르고 있음, 뺄 항목 창, 눌러서 멈춤과 그때 잠깐 뜨는 표시
-const AUTO_KEY = "recap:story-auto";
-const autoOff = ref(readStored(AUTO_KEY) === "off");
-function toggleAuto() {
-  autoOff.value = !autoOff.value;
-  writeStored(AUTO_KEY, autoOff.value ? "off" : "on");
-}
+// 멈춤(넘기지 않기, 쪽을 넘겨도 남는다), 누르고 있음, 창(뺄 항목, 공유, 고르기 판), 눌러서 멈출 때 잠깐 뜨는 표시
+const paused = ref(false);
 const holding = ref(false);
 const editing = ref(false);
-const tapPaused = ref(false);
+const sharing = ref(false);
+const picking = ref(false);
 const flash = ref<"pause" | "play" | null>(null);
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 function togglePause() {
-  tapPaused.value = !tapPaused.value;
-  flash.value = tapPaused.value ? "pause" : "play";
+  paused.value = !paused.value;
+  flash.value = paused.value ? "pause" : "play";
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
-// 멈춤(박자, 움직임, 소리 모두)
-const frozen = computed(() => tapPaused.value || holding.value || editing.value);
+// 모두 멈춤(박자까지): 누르고 있음, 창이 열림
+const frozen = computed(() => holding.value || editing.value || sharing.value || picking.value);
 const duration = computed(() => page.value.ms);
-const { progress, elapsed } = useStoryClock(duration, frozen, autoOff, index, next);
-watch(frozen, (on) => audio.hold(on));
+const clock = useStoryClock(duration, frozen, paused, index, next);
+const { elapsed } = clock;
 
 // 박자: 뜸(0)은 쪽 시계로 TEASE_MS 동안. 공개(revealed)는 박자 1이 그려진 다음 프레임부터(나머지 요소가 처음 상태로 한 번 그려져야 들어온다)
 const beat = computed(() => (!BEATS.has(page.value.kind) || skipped.value || elapsed.value >= TEASE_MS ? 1 : 0));
@@ -273,12 +356,12 @@ const revealed = ref(false);
 const pageBox = ref<HTMLElement | null>(null);
 watch(
   [beat, entered],
-  ([b, e], before) => {
+  ([b, e], old) => {
     if (!e || b === 0) {
       revealed.value = false;
       return;
     }
-    if (before?.[0] === 0 && before[1]) liftTease();
+    if (old?.[0] === 0 && old[1]) liftTease();
     requestAnimationFrame(() => requestAnimationFrame(() => (revealed.value = true)));
   },
   { flush: "pre" },
@@ -305,7 +388,8 @@ function liftTease() {
 
 // 다음: 뜸 중이면 먼저 공개
 function next() {
-  if (beat.value === 0) skipped.value = true;
+  if (index.value === 0) start();
+  else if (beat.value === 0) skipped.value = true;
   else go(1);
 }
 
@@ -331,20 +415,38 @@ function openFrom(point: { x: number; y: number } | null) {
   dir.value = 0;
 }
 
-function go(step: number) {
+// 끌기: drag는 지금 끈 길이(px), dragFrom은 끌어서 넘긴 순간의 길이(넘김 움직임의 출발점)
+const drag = ref(0);
+const dragFrom = ref(0);
+const dragging = ref(false);
+
+// 넘김을 처음 한 번 하면 안내를 다시 띄우지 않는다
+const HINT_KEY = "recap:story-hint";
+const hinting = ref(readStored(HINT_KEY) !== "seen");
+// from: 끌어서 넘기면 끈 자리(px). 나가는 쪽이 그 자리에서 떠나고 새 쪽이 그 바로 뒤에서 들어온다
+function go(step: number, from = 0) {
+  dragFrom.value = from;
   const target = Math.min(Math.max(1, index.value + step), pages.value.length - 1);
   if (index.value === 0 && step < 0) return;
   if (target === index.value) return;
   wipe.value = false;
   handoff.value = null;
   if (page.value.kind === "quiz" && step > 0) {
-    const art = pageBox.value?.querySelector("[data-answer-art]")?.getBoundingClientRect() ?? null;
-    handoff.value = art;
-    openFrom(art ? { x: art.left + art.width / 2, y: art.top + art.height / 2 } : null);
+    const answerArt = pageBox.value?.querySelector("[data-answer-art]")?.getBoundingClientRect() ?? null;
+    handoff.value = answerArt;
+    openFrom(answerArt ? { x: answerArt.left + answerArt.width / 2, y: answerArt.top + answerArt.height / 2 } : null);
   }
   if (!wipe.value) dir.value = step > 0 ? 1 : -1;
-  tapPaused.value = false;
+  if (index.value >= 1 && hinting.value) {
+    hinting.value = false;
+    writeStored(HINT_KEY, "seen");
+  }
   index.value = target;
+}
+// 진행 막대나 쪽 목록에서 그 쪽으로. 맞히기를 건너뛰어 공개로 가도 원 열기 없이 넘긴다
+function jump(at: number) {
+  if (at === index.value || index.value === 0) return;
+  go(at - index.value);
 }
 // 처음부터 다시: 가운데에서 원이 퍼지며 첫 쪽이 열린다
 function replay() {
@@ -358,9 +460,6 @@ function start() {
   openFrom(lastPress);
 }
 
-// 진행 막대: 지난 쪽은 가득, 지금 쪽은 머문 만큼, 다음 쪽은 비움(표지는 칸이 없다)
-const segments = computed(() => pages.value.slice(1).map((p, i) => (i + 1 < index.value ? 1 : i + 1 > index.value ? 0 : p.ms ? progress.value : 1)));
-
 // 소리: 쪽의 곡으로 바꾸고 다음 쪽 곡을 미리 받는다. 표지에서는 조용히
 watch(
   index,
@@ -371,31 +470,52 @@ watch(
   { immediate: true },
 );
 
-// 손가락 동작. 누르고 있으면(움직이지 않고 200ms) 그동안 멈춤, 짧게 누르면 멈춤과 다시 재생, 40px 넘게 밀면 그 방향으로 넘김.
+// 손가락 동작. 누르고 있으면(움직이지 않고 200ms) 그동안 모두 멈춤, 짧게 누르면 멈춤과 다시 재생.
+// 위아래로 끌면 쪽이 손가락을 따라 움직이고, 놓을 때 높이의 DRAG_SHARE를 넘었거나 빠르게 밀었으면 넘기고 아니면 돌아온다. 좌우로 40px 넘게 밀어도 넘긴다.
 // 조작(버튼, 고르기) 위에서 짧게 누르면 그 조작이 동작하고, 밀면 넘김이다(맞히기 쪽은 보기 칸이 무대 대부분을 덮는다). 민 뒤에는 그 조작의 click을 막는다.
-// 소리는 누름이 끝날 때 켠다(터치에서 사용자 동작으로 치는 것은 pointerup이다)
+// 표지에서는 끌지 않고 위로 밀면 시작한다. 소리는 누름이 끝날 때 켠다(터치에서 사용자 동작으로 치는 것은 pointerup이다)
 const HOLD_MS = 200;
 const MOVE_PX = 10;
 const SWIPE_PX = 40;
-let press: { x: number; y: number; moved: boolean; control: boolean } | null = null;
+/** 넘기는 끌기 길이(무대 높이에 대한 몫)와 빠르기(px/ms) */
+const DRAG_SHARE = 0.18;
+const FLICK_SPEED = 0.5;
+let press: { x: number; y: number; t: number; axis: "x" | "y" | null; control: boolean; lastY: number; lastT: number; speed: number } | null = null;
 let swiped = false;
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 const onControl = (e: Event) => Boolean((e.target as HTMLElement).closest("button, a, input, [data-story-controls]"));
+// 끄는 쪽의 이웃(다음이나 이전) 색
+const peek = computed(() => {
+  const at = index.value + (drag.value < 0 ? 1 : -1);
+  if (at < 1 || at > pages.value.length - 1) return null;
+  return { vars: palette.varsOf(tintOf(at), polarityOf(at)) };
+});
 function down(e: PointerEvent) {
   lastPress = { x: e.clientX, y: e.clientY };
   // 밀기 뒤에 click이 오지 않았으면(손가락을 다른 곳에서 뗐다) 새로 누를 때 지운다
   swiped = false;
-  if (index.value === 0) return;
   const control = onControl(e);
-  press = { x: e.clientX, y: e.clientY, moved: false, control };
-  if (!control) holdTimer = setTimeout(() => (holding.value = true), HOLD_MS);
+  press = { x: e.clientX, y: e.clientY, t: e.timeStamp, axis: null, control, lastY: e.clientY, lastT: e.timeStamp, speed: 0 };
+  if (!control && index.value > 0) holdTimer = setTimeout(() => (holding.value = true), HOLD_MS);
 }
 function move(e: PointerEvent) {
-  if (!press || press.moved) return;
-  if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_PX) {
-    press.moved = true;
+  if (!press) return;
+  const dx = e.clientX - press.x;
+  const dy = e.clientY - press.y;
+  if (!press.axis && Math.hypot(dx, dy) > MOVE_PX) {
+    press.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
     clearTimeout(holdTimer);
+    holding.value = false;
   }
+  if (press.axis !== "y" || index.value === 0) return;
+  const dt = e.timeStamp - press.lastT;
+  if (dt > 0) press.speed = (e.clientY - press.lastY) / dt;
+  press.lastY = e.clientY;
+  press.lastT = e.timeStamp;
+  // 더 갈 쪽이 없는 끝에서는 덜 따라온다
+  const edge = (dy < 0 && index.value >= pages.value.length - 1) || (dy > 0 && index.value <= 1);
+  dragging.value = true;
+  drag.value = edge ? dy * 0.25 : dy;
 }
 function up(e: PointerEvent) {
   audio.unlock();
@@ -409,14 +529,40 @@ function up(e: PointerEvent) {
   if (!was) return;
   const dx = e.clientX - was.x;
   const dy = e.clientY - was.y;
-  if (was.moved) {
-    const horizontal = Math.abs(dx) >= Math.abs(dy);
-    const far = (horizontal ? Math.abs(dx) : Math.abs(dy)) > SWIPE_PX;
-    if (far) (((horizontal ? dx : dy) < 0 ? next : () => go(-1)) as () => void)();
-    swiped = far && was.control;
+  if (was.axis === "y") {
+    const height = stageBox()?.height ?? window.innerHeight;
+    const far = Math.abs(dy) > height * DRAG_SHARE || Math.abs(was.speed) > FLICK_SPEED;
+    swiped = was.control;
+    release(far ? (dy < 0 ? 1 : -1) : 0);
     return;
   }
-  if (!was.control && page.value.kind !== "quiz") togglePause();
+  if (was.axis === "x") swipeX(dx, was.control);
+  else if (!was.control && index.value > 0 && page.value.kind !== "quiz") togglePause();
+}
+// 좌우 밀기: SWIPE_PX 넘게 밀었으면 왼쪽은 다음, 오른쪽은 이전
+function swipeX(dx: number, control: boolean) {
+  const far = Math.abs(dx) > SWIPE_PX;
+  swiped = far && control;
+  if (!far) return;
+  if (dx < 0) next();
+  else go(-1);
+}
+// 끌기를 놓는다: step이 0이면 제자리로, 뜸 중에 다음으로 놓으면 공개만 하고 제자리로
+function release(step: number) {
+  const from = drag.value;
+  dragging.value = false;
+  drag.value = 0;
+  if (index.value === 0) {
+    if (step > 0) start();
+    return;
+  }
+  if (step > 0 && beat.value === 0) {
+    skipped.value = true;
+    return;
+  }
+  const target = index.value + step;
+  if (!step || target < 1 || target > pages.value.length - 1) return;
+  go(step, from);
 }
 // 조작 위에서 시작한 밀기가 끝난 뒤 따라오는 click은 그 조작이 눌리지 않게 막는다
 function swallowClick(e: MouseEvent) {
@@ -429,39 +575,67 @@ function cancel() {
   clearTimeout(holdTimer);
   press = null;
   holding.value = false;
+  dragging.value = false;
+  drag.value = 0;
+}
+
+// 휠과 트랙패드: 한 몸짓에 한 쪽. 관성으로 이어지는 휠 이벤트가 WHEEL_QUIET_MS 동안 끊길 때까지 다음 넘김을 막는다.
+// 쪽 목록, 창처럼 스스로 굴러가는 곳 위의 휠은 넘김이 아니다
+const WHEEL_PX = 40;
+const WHEEL_QUIET_MS = 220;
+let wheelSum = 0;
+let wheelLocked = false;
+let wheelTimer: ReturnType<typeof setTimeout> | undefined;
+function onWheel(e: WheelEvent) {
+  if (editing.value || sharing.value || picking.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => {
+    wheelLocked = false;
+    wheelSum = 0;
+  }, WHEEL_QUIET_MS);
+  if (wheelLocked) return;
+  wheelSum += Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (Math.abs(wheelSum) < WHEEL_PX) return;
+  wheelLocked = true;
+  if (wheelSum > 0) next();
+  else go(-1);
 }
 
 function onKey(e: KeyboardEvent) {
-  if (editing.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
+  if (editing.value || sharing.value || picking.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
+  const run = KEYS[e.key];
+  if (!run) return;
   audio.unlock();
-  if (e.key === "ArrowRight") {
-    if (index.value === 0) start();
-    else if (page.value.kind !== "quiz") next();
-  } else if (e.key === "ArrowLeft") go(-1);
-  else if (e.key === " " && index.value > 0) togglePause();
-  else return;
+  run();
   e.preventDefault();
 }
+// 키마다 할 일. 맞히기 쪽은 다음 키로 건너뛰지 않는다(보기를 골라야 넘어간다)
+const forward = () => page.value.kind !== "quiz" && next();
+const back = () => go(-1);
+const pause = () => index.value > 0 && togglePause();
+const KEYS: Record<string, () => unknown> = { ArrowRight: forward, ArrowDown: forward, PageDown: forward, ArrowLeft: back, ArrowUp: back, PageUp: back, " ": pause, m: toggleSound, M: toggleSound };
 
-// 화면 색: 쪽마다 그 쪽 그림에서(없으면 운영자 색). 닫으면 부른 화면의 색으로 돌려준다
-const palette = useStoryPalette();
-watch(index, (at) => palette.want(tintOf(at + 1)), { immediate: true });
-const artOwner = Symbol("recap-story");
-watch(tint, (url) => setPageArt(artOwner, url ?? NO_ART), { immediate: true });
-onUnmounted(() => {
-  releasePageArt(artOwner);
-  audio.close();
-});
+onUnmounted(() => audio.close());
 
 // 닫기는 Esc, 기기의 뒤로 가기 모두 맨 위 판 하나만(composables/close-layer). 뺄 항목 창이 열려 있으면 그 창이 먼저 닫힌다
 useCloseLayer(ref(true), () => leave("close"));
 // 처음 초점은 무대 전체에: 버튼에 있으면 Space가 그 버튼을 누른다
 const root = ref<HTMLElement | null>(null);
-// 열릴 때 무대가 커지며 들어오고, 닫힐 때 줄며 나간 뒤 부른 쪽에 알린다
+// 열릴 때 무대가 커지며 들어오고, 닫힐 때 줄며 나간 뒤 부른 쪽에 알린다. 열려 있는 동안 대시보드 알림과 문서 스크롤(당겨서 새로 고침)을 멈춘다
 const shown = ref(false);
+let bodyOverscroll = "";
 onMounted(() => {
   requestAnimationFrame(() => requestAnimationFrame(() => (shown.value = true)));
   void nextTick(() => root.value?.focus());
+  window.addEventListener("resize", onResize);
+  holdToasts(true);
+  bodyOverscroll = document.documentElement.style.overscrollBehavior;
+  document.documentElement.style.overscrollBehavior = "none";
+});
+onUnmounted(() => {
+  window.removeEventListener("resize", onResize);
+  holdToasts(false);
+  document.documentElement.style.overscrollBehavior = bodyOverscroll;
 });
 /** 닫히는 움직임(빠른 효과 160ms)이 끝난 뒤에 알린다 */
 const LEAVE_MS = 180;

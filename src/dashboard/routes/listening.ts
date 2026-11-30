@@ -11,7 +11,7 @@ import { guildState } from "../../store/listening-guilds.ts";
 import { parse, RecapExcludeBody } from "../request-schemas.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipTokens } from "../recap-clips.ts";
-import { cardLimiter, sendRecapCard } from "../recap-cards.ts";
+import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
 import { guildAnnounceReply } from "../../usecases/recap-announce.ts";
 import { sendProblem } from "../problem.ts";
@@ -74,13 +74,14 @@ function createListeningRouter() {
   // 서버 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 거르기. 글은 보는 사람의 언어
   router.get("/:guildId/listening/recap/card", requireAuth, cardLimiter, async (req: express.Request<{ guildId: string }>, res) => {
     const period = recapPeriodOf(req.query.period);
-    if (!period) return sendProblem(res, "bad-request");
+    const style = cardStyleOf(req.query.style);
+    if (!period || !style) return sendProblem(res, "bad-request");
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
     if (!r.ok) return sendProblem(res, r.code);
     const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, period: r.period, ongoing: r.ongoing, language });
+    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, ownerId: ctx.guild.id, period: r.period, ongoing: r.ongoing, language, style, brand: ctx.guild.client.user.username });
   });
 
   // 지금 알릴 새 서버 리캡(정리 작업이 계산해 둔 것). 리캡이 열렸다는 것만 담는다

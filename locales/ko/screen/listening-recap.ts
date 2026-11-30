@@ -15,7 +15,8 @@ const head = {
 };
 
 /**
- * 이야기 모드. page: 지금 쪽과 전체 쪽 수, length: 표지의 길이 안내, pause, resume: 멈춤 버튼, auto: 자동 넘김 버튼, sound: 소리 버튼.
+ * 이야기 모드. page: 지금 쪽과 전체 쪽 수, pause, resume: 멈춤 버튼, paused: 멈춘 동안 진행 막대 옆의 표시, sound: 소리 버튼, hint: 첫 쪽의 넘기는 법 안내(터치, 마우스),
+ * keys: 넓은 화면의 키 안내, pages: 진행 막대와 쪽 목록의 쪽 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
  * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
@@ -24,24 +25,65 @@ const story = {
   next: "다음",
   page: (n: number, total: number) => `${n} / ${total}`,
   start: "시작하기",
-  length: (pages: number, minutes: number) => `${pages}쪽, 약 ${minutes}분`,
   pause: "일시정지",
   resume: "재생",
-  autoOn: "자동 넘김 켜기",
-  autoOff: "자동 넘김 끄기",
+  paused: "멈춤",
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
   replay: "처음부터 다시",
   share: "공유",
-  shareSaved: "리캡 카드를 저장했어요",
   shareFailed: "리캡 카드를 만들지 못했어요",
+  hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },
+  keys: "화살표 키로 넘기고, Space로 멈추고, M으로 소리를 꺼요",
+  progress: "쪽 목록",
+  pages: {
+    total: "들은 시간",
+    quiz: "1위 곡 맞히기",
+    reveal: "1위 곡",
+    songs: "많이 들은 곡",
+    artists: "많이 들은 가수",
+    channels: "자주 찾은 채널",
+    broadcasts: "오래 틀어 둔 방송",
+    works: "많이 들은 작품",
+    artist: "1위 가수",
+    newSongs: "처음 만난 곡",
+    newArtists: "새로 만난 가수",
+    autoplayFound: "자동재생이 찾아 준 곡",
+    mine: "내가 넣은 곡",
+    onlyOnce: "한 번만 들은 곡",
+    faded: "뜸해진 가수",
+    genres: "장르",
+    decades: "연대",
+    months: "열두 달의 가수",
+    personality: "듣는 성향",
+    day: "가장 붐빈 날",
+    milestones: "세운 기록",
+    together: "함께 들은 시간",
+    awards: "상",
+    summary: "한 장에 담으면",
+    end: "끝",
+  } as Record<string, string>,
+  nowPlaying: { title: "지금 나오는 곡", hidden: "어떤 곡일까요?", none: "조용한 쪽이에요" },
+  /** 공유 창. styles: 카드 바탕 고르기, other: 기기의 공유(파일 공유가 되는 기기만) */
+  shareSheet: {
+    title: "리캡 카드",
+    styles: { art: "그림 색", dark: "어둡게", light: "밝게" } as Record<string, string>,
+    style: "바탕",
+    save: "저장",
+    copy: "이미지 복사",
+    other: "다른 앱으로",
+    making: "카드를 만들고 있어요",
+    saved: "리캡 카드를 저장했어요",
+    copied: "이미지를 복사했어요",
+    copyFailed: "이 브라우저에서는 이미지를 복사할 수 없어요. 저장해서 올려 주세요",
+  },
   details: "자세히 보기",
   edit: "리캡에서 뺄 항목",
   end: "끝까지 봤어요",
   endNote: (period: string) => `${period} 이야기는 여기까지예요`,
   older: "이전 기간",
   newer: "다음 기간",
-  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", allServers: "모든 서버", server: "서버" },
+  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", allServers: "모든 서버", server: "서버", pickServer: "서버 고르기", search: "서버 이름으로 찾기", noMatch: "찾는 서버가 없어요", pickPeriod: "기간 고르기" },
   /** 큰 숫자의 앞뒤 문장 */
   total: {
     guild: (period: string, name: string) => `${period}, ${name}에서는`,
@@ -78,7 +120,7 @@ const story = {
   summary: (period: string) => `${period}, 한 장에 담으면`,
 };
 
-/** 기간의 이름. short 는 이야기 문장 안에 넣는 짧은 이름 */
+/** 기간의 이름. short는 이야기 문장 안에 넣는 짧은 이름 */
 const periods = {
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
@@ -103,7 +145,6 @@ const beforeSoFar = { month: "지난달 이맘때", quarter: "지난 분기 이�
 const move = {
   up: (n: number) => `${n}칸 올랐어요`,
   down: (n: number) => `${n}칸 내려갔어요`,
-  same: "그대로예요",
   new: "새로 들어왔어요",
 };
 

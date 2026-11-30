@@ -2,7 +2,7 @@
 // 모양은 가운데에서 잰 반지름 함수 r(θ)로 정의해 같은 각도에서 점을 찍는다. 점 수가 같아 두 모양 사이를 반지름만 보간하면 바뀐다
 
 /** 모양 이름. 앨범아트, 아바타를 오리는 데 쓴다 */
-export type ShapeName = "circle" | "cookie9" | "cookie12" | "clover4" | "flower" | "softBurst" | "sunny" | "puffy";
+export type ShapeName = "circle" | "square" | "cookie9" | "cookie12" | "clover4" | "flower" | "softBurst" | "sunny" | "puffy";
 
 /** 한 바퀴에 찍는 점 수. 400px까지 키워도 모서리가 보이지 않는 수 */
 const POINTS = 144;
@@ -13,6 +13,8 @@ const peak = (theta: number, n: number, p: number) => ((1 + Math.cos(n * theta))
 /** 모양마다 반지름(가장 바깥이 1) */
 const SHAPES: Record<ShapeName, (theta: number) => number> = {
   circle: () => 1,
+  // 둥근 네모(초타원, 지수 4). 모서리가 1에 닿게 줄여 변은 안쪽(0.84)에 있다
+  square: (t) => (Math.abs(Math.cos(t)) ** 4 + Math.abs(Math.sin(t)) ** 4) ** -0.25 / 2 ** 0.25,
   cookie9: (t) => 0.92 + 0.08 * peak(t, 9, 1),
   cookie12: (t) => 0.94 + 0.06 * peak(t, 12, 1),
   clover4: (t) => 0.62 + 0.38 * peak(t, 4, 0.55),
