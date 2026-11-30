@@ -93,7 +93,7 @@ const BUBBLE_MIN_REM = 4.5;
 const mode = computed(() => props.page.kind);
 const card = computed(() => props.page.card);
 const isArtist = (kind: string) => kind === "artists" || kind === "newArtists";
-const iconOf = (kind: string): IconName => (isArtist(kind) || kind === "faded" ? "person" : kind === "channels" ? "smart_display" : kind === "broadcasts" ? "sensors" : kind === "works" ? "movie" : "music_note");
+const iconOf = (kind: string): IconName => (isArtist(kind) || kind === "faded" ? "person" : kind === "channels" ? "smart_display" : kind === "broadcasts" ? "sensors" : "music_note");
 
 type Look = "chart" | "bubbles" | "fan" | "cascade" | "count" | "rows";
 const LOOKS: Partial<Record<string, Look>> = { songs: "chart", artists: "bubbles", newSongs: "fan", newArtists: "fan", autoplayFound: "cascade", mine: "cascade", onlyOnce: "count" };
@@ -103,7 +103,7 @@ const headline = computed(() => {
   const c = card.value;
   if (props.page.kind === "ranks") {
     const r = S.ranks;
-    return c.kind === "songs" ? r.songs(props.period) : c.kind === "artists" ? r.artists(props.period) : c.kind === "channels" ? r.channels : c.kind === "broadcasts" ? r.broadcasts : r.works;
+    return c.kind === "songs" ? r.songs(props.period) : c.kind === "artists" ? r.artists(props.period) : c.kind === "channels" ? r.channels : r.broadcasts;
   }
   return S.collection[c.kind as keyof typeof S.collection]?.(props.period) ?? "";
 });

@@ -7,7 +7,7 @@ import { HOUR_MS } from "./listening.ts";
 import type { RecapPeriod } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
 
-const RECAP_VERSION = 2;
+const RECAP_VERSION = 3;
 
 /** 리캡이 열리는 들은 시간(ms). YouTube Music Recap의 연 10시간을 바탕으로 한다 */
 const OPEN_MS: Record<RecapPeriod["kind"], number> = { month: 2 * HOUR_MS, quarter: 5 * HOUR_MS, year: 10 * HOUR_MS };
@@ -66,7 +66,7 @@ type RecapCard =
   | { kind: "topSong"; entry: RecapEntry; share: number; bestDay: { day: number; plays: number } | null }
   | { kind: "topArtist"; entry: RecapEntry; share: number; topMonths: number | null; calendar: number[] | null }
   | { kind: "songs" | "artists"; entries: RankedEntry[] }
-  | { kind: "channels" | "broadcasts" | "works" | "mine" | "autoplayFound" | "newSongs" | "newArtists"; entries: RecapEntry[] }
+  | { kind: "channels" | "broadcasts" | "mine" | "autoplayFound" | "newSongs" | "newArtists"; entries: RecapEntry[] }
   | { kind: "faded"; entries: Array<{ title: string; rank: number }> }
   | { kind: "onlyOnce"; count: number; entries: RecapEntry[] }
   | { kind: "genres" | "decades"; shares: CoveredShares }
@@ -173,11 +173,11 @@ function totalCard({ input, stats, valid }: At): RecapCard {
   return { kind: "total", heardMs, plays, days, longestStreak, before: input.previous?.totals ?? null, first: first?.entry ? { at: first.p.startedAt, entry: entryOf(first.entry) } : null };
 }
 
-// 곡 장: 1위 곡 카드, 상위 5곡(순위 변동), 새로 들은 곡, 딱 한 번 나온 곡(서버), 자동재생으로 만난 곡, 내가 넣은 곡(개인), 작품
+// 곡 장: 1위 곡 카드, 상위 5곡(순위 변동), 새로 들은 곡, 딱 한 번 나온 곡(서버), 자동재생으로 만난 곡, 내가 넣은 곡(개인)
 function songsChapter(at: At): RecapChapter {
   const { input, stats } = at;
   const fresh = input.heardBefore ? stats.songs.filter((e) => e.plays > LIST_PLAYS && (e.itemKeys ?? []).every((key) => !input.heardBefore?.has(key))) : [];
-  const cards = [topSongCard(at), rankedCard("songs", stats.songs, input.previous?.songs ?? null), fresh.length >= LIST_MIN ? { kind: "newSongs" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, input.personal ? listCard("mine", stats.mine) : onlyOnceCard(stats), autoplayFoundCard(at), stats.works ? { kind: "works" as const, entries: stats.works.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null];
+  const cards = [topSongCard(at), rankedCard("songs", stats.songs, input.previous?.songs ?? null), fresh.length >= LIST_MIN ? { kind: "newSongs" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, input.personal ? listCard("mine", stats.mine) : onlyOnceCard(stats), autoplayFoundCard(at)];
   return { kind: "songs", cards: cards.filter(present) };
 }
 

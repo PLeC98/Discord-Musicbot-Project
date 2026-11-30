@@ -5,10 +5,10 @@ import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
 import { genreGroupOf } from "./genre-groups.ts";
 import type { TrackGenre } from "./lookup-data.ts";
-import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, tieInWorkOf, albumWorkOf, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 10;
+const RULE_VERSION = 11;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -545,14 +545,6 @@ function unconfirmed(c: Ctx): TrackInfo {
 
 const STAGES = [mix, notASong, cover, aiSong, derivative, composerCard, songCard, ownEvidence, channelEvidence];
 
-// 곡, 사운드트랙, 커버가 어느 작품의 곡인지: 제목의 타이업 표기, 아니면 작품을 뜻하는 말로 나눈 쪽(작품 - 곡 OST).
-// 파생 곡의 작품 칸은 밈 주제라 채우지 않는다
-const TIE_IN_KINDS = new Set<TrackKind>(["song", "soundtrack", "cover"]);
-function tieInOf(kind: TrackKind, title: string, t: TitleRead): string | null {
-  if (!TIE_IN_KINDS.has(kind)) return null;
-  return tieInWorkOf(title) ?? (t.shape === "work-dash" ? t.work : null);
-}
-
 /** 제목과 카드로 판정한다(출처가 이름을 주지 않은 항목) */
 function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
   const c = contextOf(r, base);
@@ -562,8 +554,6 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     if (info) break;
   }
   info = withConfirm(c, splitKnownPairs(withKnown(c, withHeard(c, info ?? unconfirmed(c)), ctx), ctx));
-  const album = (r.raw.music as { album?: unknown } | undefined)?.album;
-  info = { ...info, work: tieInOf(info.kind, r.title, c.t) ?? info.work ?? (TIE_IN_KINDS.has(info.kind) ? albumWorkOf(typeof album === "string" ? album : null) : null) };
   return { ...info, workKey: workKeyOf(info), links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
 }
 
@@ -799,9 +789,7 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
     const { source, ...rest } = named;
     const raw = input.raw ?? {};
     const links = uploaderLinks(input.key, named.artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId));
-    // 출처가 이름을 준 곡도 앨범(사운드트랙, 타이업 표기), 출처의 곡 이름(No Save Point - From "작품"), 영상 제목으로 작품을 안다
-    const work = albumWorkOf(named.album) ?? tieInWorkOf(named.title ?? "") ?? tieInWorkOf(str(raw.title) ?? str(input.title) ?? "");
-    return { ...base, ...rest, kind: "song", work, version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title), links };
+    return { ...base, ...rest, kind: "song", version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title), links };
   }
   const r = readOf(input);
   return r ? judgeByTitle(r, base, ctx) : base;

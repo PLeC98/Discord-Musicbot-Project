@@ -200,17 +200,6 @@ test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 들�
   assert.deepEqual([sparse.genres, sparse.decades], [null, null]);
 });
 
-test("작품 목록: 사운드트랙을 작품으로 묶고, 작품이 셋 이상이거나 그 시간이 전체의 10% 이상일 때만 보인다", () => {
-  const ost = (key: string, work: string) => item(key, { info: { kind: "soundtrack", artists: [], title: key, songKey: `work:${key}`, confirmed: true, work } });
-  const s = run([play("a"), play("b"), play("c")], [hour("a"), hour("b"), hour("c")], [ost("yt:a", "Battlefield 3"), ost("yt:b", "battlefield 3"), item("yt:c", { info: song(["가수"], "곡") })]);
-  assert.deepEqual(
-    s.works?.map((w) => [w.title, w.plays]),
-    [["Battlefield 3", 2]],
-  );
-  const few = run([play("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => play(id))], [hour("a"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => hour(id))], [ost("yt:a", "작품"), ...["b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map((id) => item(`yt:${id}`, { info: song(["가수"], id) }))]);
-  assert.equal(few.works, null, "작품 하나가 들은 시간의 10%에 못 미치면 숨긴다");
-});
-
 test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으로 센다. 확인된 곡은 곡과 가수, 분포에, 후보는 받은 제목과 방송 이름으로. 방송 줄에 그 안에서 들은 곡", () => {
   const radio = item("dl:radio", { platform: "direct", title: "Radio X", uploader: null, uploaderId: null, thumbnail: null, info: { kind: "broadcast", artists: [], title: null, songKey: null, confirmed: false } });
   const segments = [

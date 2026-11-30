@@ -53,7 +53,7 @@ const highlights = {
 /** 순위 카드. tabs: 목록(작품은 있을 때만), sort: 정렬, plays: 횟수, days: 들은 날 수, songsIn: 방송 줄을 펼치는 버튼(방송 안에서 들은 곡 수) */
 const ranking = {
   title: "많이 들은 순위",
-  tabs: { songs: "곡", artists: "가수", channels: "채널", broadcasts: "방송", works: "작품" },
+  tabs: { songs: "곡", artists: "가수", channels: "채널", broadcasts: "방송" },
   sort: { plays: "횟수", time: "시간" },
   plays: (n: string) => `${n}번`,
   days: (n: string) => `${n}일 들음`,

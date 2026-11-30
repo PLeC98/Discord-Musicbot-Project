@@ -14,9 +14,6 @@ const LIST_MAX = 100;
 /** 사람이 넘기거나 멈춰 끝난 재생(중간에 건너뛴 곡으로 센다) */
 /** 장르, 연대 분포를 보이는 기준: 값이 있는 비율의 하한(넘어야 보인다) */
 const SHARES_MIN = 0.5;
-/** 작품 목록을 보이는 기준: 최소 작품 수 또는 들은 시간 비율 */
-const WORKS_MIN = 3;
-const WORKS_SHARE = 0.1;
 /** 방송, 믹스 줄 하나에 담는 들은 곡 수의 상한 */
 const INNER_MAX = 50;
 /** 곡 구간을 곡으로 세는 종류 */
@@ -53,7 +50,7 @@ type StatPlay = {
 type StatHour = { playId: string; hour: number; heardMs: number; listenerMs: number; togetherMs: number };
 
 /** 통계에서 쓰는 곡 정보 한 행의 형식 */
-type StatInfo = { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean; genre?: string | null; year?: number | null; work?: string | null };
+type StatInfo = { kind: string; artists: string[]; title: string | null; songKey: string | null; confirmed: boolean; genre?: string | null; year?: number | null };
 
 /** 재생 항목과 그 곡 정보(판정 전이면 info가 null). chapters: 믹스로 판정한 영상의 챕터(영상 안의 위치, ms) */
 type StatItem = {
@@ -114,8 +111,6 @@ type Stats = {
   /** 장르 그룹(크기순, 기타는 끝)과 발매 연대(키는 1990 같은 10년의 첫해, 시간순). 값이 있는 비율이 SHARES_MIN 이하면 null */
   genres: CoveredShares | null;
   decades: CoveredShares | null;
-  /** 사운드트랙의 작품. 작품이 WORKS_MIN개 미만이고 그 시간이 WORKS_SHARE 미만이면 null */
-  works: StatEntry[] | null;
 };
 
 /** 집계의 재료와 조건. segments: 곡 구간 제목(받은 문자열 그대로)의 곡 정보, from: 기간의 시작(포함, 전체면 null), to: 기간의 끝(제외, 지금까지면 없다), personal: 내 통계,
@@ -255,7 +250,7 @@ function streakOf(days: Set<number>): number {
 
 // 집계 중의 값
 type Acc = {
-  lists: Record<"songs" | "artists" | "channels" | "broadcasts" | "mine" | "works", Map<string, Tally>>;
+  lists: Record<"songs" | "artists" | "channels" | "broadcasts" | "mine", Map<string, Tally>>;
   sources: Map<string, Share>;
   kinds: Map<string, Share>;
   genres: Map<string, Share>;
@@ -274,7 +269,7 @@ type Acc = {
 };
 
 const newAcc = (): Acc => ({
-  lists: { songs: new Map(), artists: new Map(), channels: new Map(), broadcasts: new Map(), mine: new Map(), works: new Map() },
+  lists: { songs: new Map(), artists: new Map(), channels: new Map(), broadcasts: new Map(), mine: new Map() },
   sources: new Map(),
   kinds: new Map(),
   genres: new Map(),
@@ -304,16 +299,7 @@ function rowsOf(acc: Acc, play: StatPlay, item: StatItem | undefined, personal: 
   const channel = g.channel;
   if (channel) rows.push(tallyOf(acc.lists.channels, channel, () => ({ key: channel, title: item?.uploader ?? null, artists: [], uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false }), true));
   if (personal && play.mine && g.song) rows.push(tallyOf(acc.lists.mine, g.song, itemEntry(g.song, item, play), true));
-  if (!g.broadcast) rows.push(...workRows(acc, item));
   return rows;
-}
-
-// 작품 목록의 줄: 사운드트랙과 타이업 곡(애니, 게임, 드라마의 OP, ED, 주제가, OST). 파생 곡의 작품 칸은 밈 주제라 세지 않는다
-function workRows(acc: Acc, item: StatItem | undefined): Tally[] {
-  const work = item?.info && item.info.kind !== "derivative" ? item.info.work : null;
-  if (!work) return [];
-  const key = `work:${nameKey(work)}`;
-  return [tallyOf(acc.lists.works, key, () => ({ key, title: work, artists: [], uploader: null, platform: null, thumbnail: null, confirmed: true }), true)];
 }
 
 // 재생의 곡 구간: 라디오는 기록한 구간, 믹스는 들은 위치 구간과 챕터가 겹친 시간(챕터를 들은 때는 재생의 시작으로 둔다)
@@ -324,14 +310,13 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
   return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0) }));
 }
 
-// 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 작품, 방송 줄 안의 곡
+// 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 방송 줄 안의 곡
 function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | undefined, host: Tally | undefined): Tally[] {
   const key = info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`;
   const entry = () => (info.confirmed ? { key, title: info.title, artists: info.artists, uploader: null, platform: null, thumbnail: null, confirmed: true } : { key, title, artists: [], uploader: item?.title ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false });
   // 곡, 가수 줄을 구간이 먼저 만들어도 뒤에 오는 일반 재생이 썸네일을 단다
   const rows = [tallyOf(acc.lists.songs, key, entry, true)];
   if (info.confirmed) for (const name of info.artists) rows.push(tallyOf(acc.lists.artists, `artist:${nameKey(name)}`, () => ({ key: `artist:${nameKey(name)}`, title: name, artists: [name], uploader: null, platform: null, thumbnail: null, confirmed: true }), true));
-  if (info.work) rows.push(...workRows(acc, { info } as StatItem));
   if (host) rows.push(tallyOf((host.inner ??= new Map()), key, entry));
   return rows;
 }
@@ -469,17 +454,10 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
       acc.facetMs.decade,
       acc.facetMs.eligible,
     ),
-    works: worksOf(acc),
   };
 }
 
 const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs, unknownMs: eligibleMs - valueMs } : null);
-
-function worksOf(acc: Acc): StatEntry[] | null {
-  const works = visible(acc.lists.works);
-  const ms = [...works.values()].reduce((sum, t) => sum + t.entry.heardMs, 0);
-  return works.size >= WORKS_MIN || (acc.heardMs > 0 && ms / acc.heardMs >= WORKS_SHARE) ? listOf(works, byPlays) : null;
-}
 
 // 그 시각이 기간 안이면 true
 const within = (at: number, { from, to }: Pick<StatsInput, "from" | "to">) => (from === null || at >= from) && (to === undefined || to === null || at < to);
@@ -504,5 +482,5 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
   return resultOf(acc, personal, limit);
 }
 
-export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, WORKS_MIN, WORKS_SHARE, INNER_MAX };
+export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
 export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };

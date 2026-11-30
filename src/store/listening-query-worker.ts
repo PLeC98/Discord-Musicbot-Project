@@ -75,7 +75,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
   const title = str(r.t_title);
   const confirmed = r.t_evidence === "confirmed";
   const workKey = str(r.t_work_key);
-  const facets = { genre: genreOf(r.t_genres), year: num(r.t_release_year), work: str(r.t_work) };
+  const facets = { genre: genreOf(r.t_genres), year: num(r.t_release_year) };
   if (!confirmed && kind === "soundtrack" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true, ...facets };
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed, ...facets };
 }
@@ -84,7 +84,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
 function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence,
-            t.genres AS t_genres, t.release_year AS t_release_year, t.work AS t_work, CASE WHEN t.kind = 'mix' THEN i.raw END AS mix_raw
+            t.genres AS t_genres, t.release_year AS t_release_year, CASE WHEN t.kind = 'mix' THEN i.raw END AS mix_raw
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
   const out = new Map<string, StatItem>();
@@ -105,7 +105,7 @@ const chaptersOf = (v: unknown) => (Array.isArray(v) ? v.flatMap((c) => (typeof 
 function segmentInfos(conn: Database.Database, plays: StatPlay[], items: Map<string, StatItem>, groups: NameGroups): Map<string, StatInfo> {
   const titles = new Set([...plays.flatMap((p) => (p.segments ?? []).map((s) => s.title)), ...[...items.values()].flatMap((i) => (i.chapters ?? []).map((c) => c.title))]);
   const get = conn.prepare(
-    `SELECT kind AS t_kind, artists AS t_artists, title AS t_title, song_key AS t_song_key, work_key AS t_work_key, evidence AS t_evidence, genres AS t_genres, release_year AS t_release_year, work AS t_work
+    `SELECT kind AS t_kind, artists AS t_artists, title AS t_title, song_key AS t_song_key, work_key AS t_work_key, evidence AS t_evidence, genres AS t_genres, release_year AS t_release_year
      FROM track_info WHERE target = ?`,
   );
   const out = new Map<string, StatInfo>();

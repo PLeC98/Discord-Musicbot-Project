@@ -105,7 +105,7 @@ test("방송 쪽 바로 뒤의 채널은 방송 쪽 아래에 붙어 한 쪽이 
   assert.ok(alone[1]?.kind === "ranks" && alone[1].card.kind === "channels");
 });
 
-test("1위 가수 쪽 뒤의 상위 가수, 장르 쪽 뒤의 연대는 앞 쪽에 붙고, 한 줄뿐인 모음과 작품은 쪽을 내지 않는다", () => {
+test("1위 가수 쪽 뒤의 상위 가수, 장르 쪽 뒤의 연대는 앞 쪽에 붙고, 한 줄뿐인 모음은 쪽을 내지 않는다", () => {
   const shares = { coverage: 1, unknownMs: 0, shares: [{ key: "pop", heardMs: 10, plays: 1 }] };
   const pages = storyPages(
     [
@@ -113,7 +113,6 @@ test("1위 가수 쪽 뒤의 상위 가수, 장르 쪽 뒤의 연대는 앞 쪽�
         kind: "songs",
         cards: [
           { kind: "newSongs", entries: [entry("n1")] },
-          { kind: "works", entries: [entry("w1")] },
           { kind: "autoplayFound", entries: [entry("a1"), entry("a2")] },
         ],
       },

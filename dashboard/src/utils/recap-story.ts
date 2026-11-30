@@ -15,7 +15,7 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
   | { kind: "total"; card: Card<"total"> }
   | { kind: "quiz"; options: RecapEntry[]; answer: string }
   | { kind: "reveal"; card: Card<"topSong"> }
-  | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts" | "works">; also?: Card<"channels"> }
+  | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts">; also?: Card<"channels"> }
   | { kind: "artist"; card: Card<"topArtist">; others: RecapEntry[]; ranks?: Card<"artists"> }
   | { kind: "collection"; card: Card<"newSongs" | "newArtists" | "autoplayFound" | "mine" | "onlyOnce" | "faded"> }
   | { kind: "bars"; card: Card<"genres" | "decades">; also?: Card<"decades"> }
@@ -65,9 +65,9 @@ const plain =
 
 // 순위 목록. 곡 목록은 1위가 아닌 곡을 깔고(1위는 앞 쪽에서 깔았다), 방송과 채널은 곡이 아니라 앞 쪽의 곡을 잇는다
 const ranks: Builder = (card, top) => {
-  const c = as<"songs" | "artists" | "channels" | "broadcasts" | "works">(card);
+  const c = as<"songs" | "artists" | "channels" | "broadcasts">(card);
   const entries = c.entries as RecapEntry[];
-  if (!entries.length || (c.kind === "works" && entries.length < LIST_PAGE_MIN)) return null;
+  if (!entries.length) return null;
   const clip = c.kind === "songs" ? (entries.find((e) => e.key !== top)?.key ?? null) : c.kind === "channels" || c.kind === "broadcasts" ? undefined : firstOf(entries)?.key;
   return { kind: "ranks", card: c, ms: STORY_MS.ranks, art: firstOf(entries)?.thumbnail ?? undefined, clip };
 };
@@ -88,7 +88,6 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   artists: ranks,
   channels: ranks,
   broadcasts: ranks,
-  works: ranks,
   // 1위 가수 쪽은 뜸 동안 띄울 다른 상위 가수(거품)를 함께 받는다
   topArtist: (card, _top, cards) => {
     const c = as<"topArtist">(card);

@@ -44,7 +44,6 @@ const story = {
     artists: "많이 들은 가수",
     channels: "자주 찾은 채널",
     broadcasts: "오래 틀어 둔 방송",
-    works: "많이 들은 작품",
     artist: "1위 가수",
     newSongs: "처음 만난 곡",
     newArtists: "새로 만난 가수",
@@ -104,7 +103,7 @@ const story = {
     bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
   },
   /** 순위 목록 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다). channelsTitle은 방송 쪽 아래 채널 목록의 소제목 */
-  ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은", works: "가장 많이 들은 작품은" },
+  ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은" },
   artist: { pre: (period: string) => `${period}의 가수는` },
   /** 모음 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다) */
   collection: { newSongs: (period: string) => `${period}에 처음 만난 곡은`, newArtists: (period: string) => `${period}에 새로 만난 가수는`, autoplayFound: () => "자동재생이 찾아 준 곡은", mine: () => "내가 직접 넣은 곡은", onlyOnce: () => "딱 한 번만 들은 곡은", faded: () => "이번엔 뜸해진 가수는" },
@@ -167,7 +166,6 @@ const cards = {
   artists: "많이 들은 가수",
   channels: "많이 들은 채널",
   broadcasts: "많이 들은 방송",
-  works: "많이 들은 작품",
   mine: "내가 넣은 곡",
   autoplayFound: { title: "자동재생으로 만난 곡", note: "자동재생으로 처음 나온 뒤 직접 다시 넣은 곡" },
   newSongs: { title: "새로 들은 곡", note: "이전 기록에 없던 곡" },

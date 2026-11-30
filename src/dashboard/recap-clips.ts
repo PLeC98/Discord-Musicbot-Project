@@ -97,7 +97,7 @@ function clipTokens(userId: string, recap: Recap): Record<string, RecapClip> {
 // 재생 항목 키 → 리캡의 곡 줄(화면이 보이는 것과 같은 이름). 곡 줄의 keys는 그 곡의 재생 항목들이다
 function songsByKey(recap: Recap): Map<string, RecapEntry> {
   const out = new Map<string, RecapEntry>();
-  for (const entry of entriesOf(recap)) if (!entry.key.startsWith("artist:") && !entry.key.startsWith("work:") && !entry.key.startsWith("channel:")) for (const key of entry.keys) if (!out.has(key)) out.set(key, entry);
+  for (const entry of entriesOf(recap)) if (!entry.key.startsWith("artist:") && !entry.key.startsWith("channel:")) for (const key of entry.keys) if (!out.has(key)) out.set(key, entry);
   return out;
 }
 
