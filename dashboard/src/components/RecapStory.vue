@@ -183,7 +183,7 @@ const audio = useStoryAudio(Boolean(np.guildId && np.running));
 /** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 쪽 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
 /** 글이 무대 아래까지 차는 쪽(바탕 장식을 옅고 낮게) */
-const DENSE = new Set(["quiz", "reveal", "ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
+const DENSE = new Set(["quiz", "ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
 /** 뜸에 머무는 시간(ms, 쪽 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
 const TEASE_MS = 1200;
 const FALLBACK: RecapPeriod = { kind: "month", y: 2000, m: 1 };
@@ -338,6 +338,12 @@ watch(
     entered.value = false;
     skipped.value = false;
     requestAnimationFrame(() => requestAnimationFrame(() => (entered.value = true)));
+    // 누른 버튼(시작하기, 맞히기 보기)이 나가는 쪽과 함께 사라지면 포커스가 문서로 떨어져 키가 먹지 않는다.
+    // 포커스가 문서나 나가는 쪽에 있을 때만 이야기로 옮긴다(다른 곳에 둔 포커스는 뺏지 않는다)
+    void nextTick(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body || at.closest(".story-page-leave-active")) root.value?.focus({ preventScroll: true });
+    });
   },
   { immediate: true },
 );

@@ -6,7 +6,7 @@
       <clipPath :id="clipId"><path :d="d" /></clipPath>
     </defs>
     <g :clip-path="`url(#${clipId})`">
-      <!-- 빈 자리는 둘레 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게). --art-under를 주면 그 색을 먼저 깔아 겹친 모양이 비치지 않는다 -->
+      <!-- 빈 자리는 주변 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게). --art-under를 주면 그 색을 먼저 깔아 겹친 모양이 비치지 않는다 -->
       <!-- 그림을 받는 동안에도 옅은 면이고, 그림은 다 받은 뒤 서서히 나타난다(꽉 찬 면에서 사진으로 툭 바뀌지 않게) -->
       <rect width="100" height="100" style="fill: var(--art-under, transparent)" />
       <rect width="100" height="100" class="fill-current" fill-opacity="0.14" />

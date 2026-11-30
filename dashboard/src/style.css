@@ -729,6 +729,14 @@ body {
 .scene-fade {
   mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
 }
+/* 무대 아래에 붙지 않는 장면(격자, 줄무늬, 고리, 궤도)은 양옆에 더해 위아래 가장자리도 옅어진다 */
+.scene-fade[data-scene="grid"],
+.scene-fade[data-scene="stripes"],
+.scene-fade[data-scene="rings"],
+.scene-fade[data-scene="orbit"] {
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent), linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+  mask-composite: intersect;
+}
 .scene-spin,
 .scene-orbit {
   animation: scene-spin var(--story-ms, 8000ms) var(--ease-smooth) forwards;

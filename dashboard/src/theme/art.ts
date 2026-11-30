@@ -9,7 +9,7 @@ import { labToRgb, rgbToLab } from "./oklab.ts";
 
 const MAX_ZOOM = 2;
 const SNAP = 0.08;
-/** 띠가 있는 그림을 띠 경계보다 조금 더 키우는 몫. 경계에 딱 맞추면 JPEG 번짐으로 어두운 한 줄이 모양 끝에 남는다 */
+/** 띠가 있는 그림을 띠 경계보다 조금 더 키우는 배율. 경계에 딱 맞추면 JPEG 번짐으로 모양 끝에 어두운 선이 남는다 */
 const EDGE = 1.03;
 const withEdge = (zoom: number) => (zoom > 1 ? Math.min(MAX_ZOOM, zoom * EDGE) : zoom);
 
@@ -66,7 +66,8 @@ const imageOf = (url: string) =>
  * 행, 열마다 밝기를 보고 어두운 줄이 이어지는 데까지 띠로 본다
  */
 function measure(img: HTMLImageElement): Content {
-  const side = 48;
+  // 한 줄이 높이의 1.4%(4:3 기준)인 해상도. 48이면 한 줄이 3%라 경계 줄이 내용으로 남아 띠가 비친다
+  const side = 96;
   const wide = img.naturalWidth >= img.naturalHeight;
   const w = wide ? side : Math.max(8, Math.round((side * img.naturalWidth) / img.naturalHeight));
   const h = wide ? Math.max(8, Math.round((side * img.naturalHeight) / img.naturalWidth)) : side;

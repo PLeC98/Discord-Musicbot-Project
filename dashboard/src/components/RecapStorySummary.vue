@@ -81,7 +81,7 @@ onBeforeUnmount(() => clearTimeout(swap));
 const SHAPES: ShapeName[] = ["cookie9", "circle", "clover4", "puffy", "cookie12", "flower"];
 /** 모으는 그림 수(세 칸씩 두 줄, 높이가 낮은 화면에서는 한 줄) */
 const TILES = 6;
-// 그림 수마다 한 줄에 놓는 수(넷, 다섯을 셋씩 놓으면 마지막 줄에 하나, 둘만 남는다)
+// 그림 수에 따른 한 줄의 칸 수(넷, 다섯을 셋씩 놓으면 마지막 줄에 하나, 둘만 남는다)
 const COLS: Record<number, string> = { 4: "grid-cols-4", 5: "grid-cols-5" };
 
 const heard = computed(() => heardParts(props.card.heardMs));
