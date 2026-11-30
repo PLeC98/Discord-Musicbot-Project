@@ -1,5 +1,6 @@
-<!-- 리캡 이야기 무대 오른쪽의 창. 넓은 화면(wide)은 대시보드 창(pane) 하나에 지금 나오는 곡(큰 그림), 위아래 넘김, 멈춤, 소리, 공유, 닫기와 키 안내,
-     태블릿과 좁은 노트북은 같은 조작을 아이콘만 세로로 둔다. 표지에서는(started가 아님) 소리와 닫기만 쓸 수 있다. 휴대폰은 무대 안 위쪽 조작을 쓰고 이것을 그리지 않는다 -->
+<!-- 리캡 이야기 무대 오른쪽의 창. 넓은 화면(wide)은 대시보드 창(pane) 하나에 지금 나오는 곡(큰 그림), 위아래 넘김, 멈춤, 소리, 공유와 키 안내,
+     태블릿과 좁은 노트북은 같은 조작을 아이콘만 세로로 둔다. 표지에서는(started가 아님) 소리만 쓸 수 있다. 닫기는 대시보드 위 막대의 돌아가기가 맡는다(부르는 쪽).
+     휴대폰은 무대 안 위쪽 조작을 쓰고 이것을 그리지 않는다 -->
 <template>
   <aside v-if="wide" class="pane rounded-(--r-window) p-(--pad-window) flex-1 min-w-64 max-w-96 min-h-0 flex flex-col gap-4 text-on-surface">
     <p class="text-sm font-semibold text-on-surface-variant">{{ S.nowPlaying.title }}</p>
@@ -24,12 +25,10 @@
         <BaseButton variant="secondary" class="w-full! px-2" :aria-pressed="muted" @click="emit('sound')"><Icon :name="muted ? 'volume_off' : 'volume_up'" :size="20" />{{ muted ? S.soundOn : S.soundOff }}</BaseButton>
       </div>
       <BaseButton variant="primary" class="w-full!" :disabled="!canShare" @click="emit('share')"><Icon name="ios_share" :size="20" />{{ S.share }}</BaseButton>
-      <BaseButton variant="text" class="w-full!" @click="emit('close')"><Icon name="close" :size="20" />{{ S.close }}</BaseButton>
       <p class="pointer-coarse:hidden text-xs text-on-surface-variant text-center text-pretty">{{ S.keys }}</p>
     </div>
   </aside>
   <aside v-else class="pane rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1">
-    <button type="button" :class="iconButton(40)" :aria-label="S.close" v-tooltip="S.close" @click="emit('close')"><Icon name="close" /></button>
     <button v-if="started" type="button" :class="iconButton(40)" :disabled="!canPrev" :aria-label="S.prev" v-tooltip="S.prev" @click="emit('prev')"><Icon name="keyboard_arrow_up" /></button>
     <button v-if="started" type="button" :class="iconButton(40)" :disabled="!canNext" :aria-label="S.next" v-tooltip="S.next" @click="emit('next')"><Icon name="keyboard_arrow_down" /></button>
     <button v-if="started" type="button" :class="iconButton(40)" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click="emit('pause')"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
@@ -53,8 +52,8 @@ const S = text.listeningRecap.story;
  * canPrev, canNext: 넘길 쪽이 있다, paused: 멈춤, muted: 소리 꺼짐, canShare: 공유할 카드가 있다(열린 리캡)
  */
 const props = defineProps<{ wide: boolean; started: boolean; song: { title: string; artist: string | null; art: string | null; hidden: boolean } | null; canPrev: boolean; canNext: boolean; paused: boolean; muted: boolean; canShare: boolean }>();
-/** prev, next: 넘김, pause: 멈춤과 다시 재생, sound: 소리 켜고 끄기, share: 공유 창, close: 닫기 */
-const emit = defineEmits<{ prev: []; next: []; pause: []; sound: []; share: []; close: [] }>();
+/** prev, next: 넘김, pause: 멈춤과 다시 재생, sound: 소리 켜고 끄기, share: 공유 창 */
+const emit = defineEmits<{ prev: []; next: []; pause: []; sound: []; share: [] }>();
 
 // 곡 그림은 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
 const broken = ref<string | null>(null);

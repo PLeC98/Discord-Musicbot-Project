@@ -11,6 +11,16 @@
   <!-- 휴대폰은 화면 전체를 덮는 판(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
   <Teleport to="body" :disabled="layout !== 'phone'">
     <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-surface' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
+      <!-- 태블릿, 넓은 화면의 닫기: 대시보드 위 막대 왼쪽의 돌아가기(서버 리캡은 그 서버로, 내 리캡은 서버 목록으로). 휴대폰은 무대가 위 막대를 덮어 무대 안 닫기를 쓴다 -->
+      <Teleport v-if="layout !== 'phone'" to="#topbar-start" defer>
+        <button type="button" :class="TOPBAR_TEXT_BTN" :aria-label="backLabel" @click="leave('close')">
+          <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ backLabel }}</span>
+        </button>
+      </Teleport>
+      <!-- 태블릿, 넓은 화면의 표지: 소리 켜고 끄기는 위 막대 오른쪽(시작하면 오른쪽 창이 맡는다) -->
+      <Teleport v-if="layout !== 'phone' && index === 0" to="#topbar-end" defer>
+        <button type="button" :class="TOPBAR_BTN" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+      </Teleport>
       <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump">
         <template v-if="index > 0" #action>
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
@@ -123,11 +133,10 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <StoryDock v-if="layout === 'wide' && index > 0" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
-      <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96 flex items-center">
-        <StoryDock :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
-      </div>
-      <StoryDock v-else-if="layout === 'compact'" :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
+      <StoryDock v-if="layout === 'wide' && index > 0" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
+      <!-- 표지 동안 오른쪽은 비워 무대가 가운데에 머문다(쓸 조작은 소리뿐이라 위 막대로) -->
+      <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96" aria-hidden="true"></div>
+      <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
       <RecapShareSheet :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
@@ -163,6 +172,7 @@ import StoryHint from "./StoryHint.vue";
 import StoryProgress from "./StoryProgress.vue";
 import StoryRail from "./StoryRail.vue";
 import { iconButton } from "../utils/icon-button.ts";
+import { TOPBAR_BTN, TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
 import { carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
@@ -212,6 +222,8 @@ const period = computed(() => recap.period.value ?? FALLBACK);
 const periodLong = computed(() => periodName(period.value));
 const short = computed(() => shortName(period.value));
 const name = computed(() => props.guildName ?? "");
+// 돌아갈 곳의 이름(닫으면 부르는 쪽이 그곳으로 보낸다): 서버 리캡은 그 서버, 내 리캡은 서버 목록
+const backLabel = computed(() => (props.scope === "guild" ? props.guildName || text.listeningRecap.head.back : text.shell.serverList));
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const before = computed(() => recap.beforeName.value);
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
