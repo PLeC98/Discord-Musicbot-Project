@@ -1,7 +1,7 @@
 // 리캡 카드 그림(봇이 그린 JPEG) 받기. 이야기 끝 쪽(그림을 그대로 보인다)과 공유 창이 같은 것을 나눠 쓴다(같은 주소는 한 번만 받는다).
 // 받자마자 클립보드용 PNG도 만들어 둔다(클립보드는 누른 그 순간에 써야 하고 JPEG를 받지 않는다). 실패한 것은 다시 부르면 새로 받는다
 
-import { ref, watch } from "vue";
+import { ref, watch, type Ref } from "vue";
 import type { CardStyle } from "../../../src/rules/recap-look.ts";
 
 /** 받은 카드: 원본(blob), 화면에 쓸 주소(url), 클립보드용 PNG */
@@ -50,10 +50,10 @@ export type { CardImage };
 /**
  * 카드 공유 조작(공유 창과 이야기 끝 쪽이 같이 쓴다). active가 참인 동안 고른 바탕(style)의 카드를 받아 ready에 둔다.
  * save는 내려받기, copy는 PNG를 클립보드로(누른 그 순간에 쓰기를 시작한다), shareOut은 기기의 공유(파일 공유가 되는 기기만, canShareFiles).
- * pick은 바탕 고르기, status는 마지막 조작의 결과 문장(texts의 값. 화면 언어가 바뀌어도 맞게 부를 때마다 읽는다)
+ * pick은 바탕 고르기, status는 마지막 조작의 결과 문장(texts의 값. 화면 언어가 바뀌어도 맞게 부를 때마다 읽는다).
+ * style을 넘기면 그 바탕을 같이 쓴다(이야기의 끝 쪽 카드와 공유 창이 같은 바탕을 보이게)
  */
-export function useCardShare(base: () => string, fileName: () => string, active: () => boolean, texts: () => { saved: string; copied: string; copyFailed: string; failed: string }) {
-  const style = ref<CardStyle>("art");
+export function useCardShare(base: () => string, fileName: () => string, active: () => boolean, texts: () => { saved: string; copied: string; copyFailed: string; failed: string }, style: Ref<CardStyle> = ref<CardStyle>("art")) {
   const ready = ref<CardImage | null>(null);
   const loading = ref(false);
   const status = ref("");

@@ -6,7 +6,7 @@
   <div class="absolute inset-0 flex flex-col gap-3 px-4 pb-4 @sm/stage:px-6" :class="wide ? 'pt-12' : 'pt-20 [@media(max-height:44rem)]:pt-16'">
     <h2 class="summary-tease pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <div class="min-h-0 flex-1 [container-type:size] flex items-center justify-center">
-      <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="share.style.value" :scheme="scheme" :brand="brand" />
+      <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="cardStyle" :scheme="scheme" :brand="brand" />
     </div>
     <div class="story-rise flex flex-col gap-2" style="--i: 21" data-story-controls>
       <!-- 넓은 무대는 오른쪽 창의 공유 버튼(공유 창)이 같은 일을 하므로 카드를 키우려고 빼 둔다 -->
@@ -61,6 +61,8 @@ const T = S.shareSheet;
 const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; last: boolean; canEdit: boolean; cardUrl: string; fileName: string; wide: boolean }>();
 /** details: 같은 기간의 통계로, replay: 처음부터 다시, edit: 리캡에서 뺄 항목 창 */
 const emit = defineEmits<{ details: []; replay: []; edit: [] }>();
+/** 고른 바탕. 넓은 화면의 공유 창과 같이 쓴다 */
+const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });
 
 const share = useCardShare(
   () => props.cardUrl,
@@ -68,13 +70,14 @@ const share = useCardShare(
   // 넓은 무대에서는 공유 창이 카드 그림을 따로 받는다
   () => !props.wide,
   () => ({ saved: T.saved, copied: T.copied, copyFailed: T.copyFailed, failed: S.shareFailed }),
+  cardStyle,
 );
-// 결과 알림은 잠깐 보이고 사라진다
+// 저장, 복사의 결과 알림은 잠깐 보이고 사라진다. 카드를 받지 못했다는 알림은 남긴다(저장, 복사가 꺼진 까닭이다)
 const STATUS_MS = 2400;
 let hide: ReturnType<typeof setTimeout> | undefined;
 watch(share.status, (now) => {
   clearTimeout(hide);
-  if (now) hide = setTimeout(() => (share.status.value = ""), STATUS_MS);
+  if (now && now !== S.shareFailed) hide = setTimeout(() => (share.status.value = ""), STATUS_MS);
 });
 onBeforeUnmount(() => clearTimeout(hide));
 

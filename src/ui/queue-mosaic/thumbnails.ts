@@ -4,7 +4,7 @@
 import sharp from "sharp";
 import * as safeUrl from "../../infra/safe-url.ts";
 import { messageOf } from "../../rules/error-kind.ts";
-import { artOf } from "../../rules/track-art.ts";
+import { artOf, type ArtSize } from "../../rules/track-art.ts";
 import * as embeddedArt from "../../sources/embedded-art.ts";
 import logger from "../../infra/log/logger.ts";
 import { repeatingFailure } from "../../infra/repeating-failure.ts";
@@ -26,6 +26,8 @@ const SIZE = { width: Math.ceil(CELL.width), height: CELL.height } as const;
 const QUALITY = 82;
 /** 리캡 카드 판의 정사각형 그림 한 변(px). 카드의 칸(ui/recap-card의 TILE)과 같다 */
 const SQUARE = 272;
+/** 리캡 카드의 큰 칸(1위 그림, 카드에서 500 ~ 700px) 그림의 한 변 */
+const HERO_SQUARE = 720;
 /** 정사각형 그림에서 걷어 낼 띠의 색(영상 썸네일의 검은 띠)과 그 색에서 벗어나도 띠로 보는 차이의 상한(sharp trim) */
 const BAR_COLOR = { r: 0, g: 0, b: 0 };
 const BAR_THRESHOLD = 40;
@@ -68,21 +70,27 @@ async function bake(data: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-// 리캡 카드 판의 정사각형 그림. 검은 띠(4:3 썸네일의 위아래 등)를 걷어 내고 가운데를 정사각형으로 자른다. 걷어 낼 것이 없거나 다 걷히면 그대로 자른다
-async function bakeSquare(data: Buffer): Promise<Buffer> {
+// 리캡 카드 판의 정사각형 그림(한 변 side). 검은 띠(4:3 썸네일의 위아래 등)를 걷어 내고 가운데를 정사각형으로 자른다. 걷어 낼 것이 없거나 다 걷히면 그대로 자른다
+const squareOf = (side: number) => async (data: Buffer) =>
+  sharp(await trimmedOf(data))
+    .resize(side, side, { fit: "cover" })
+    .jpeg({ quality: QUALITY, mozjpeg: true })
+    .toBuffer();
+async function trimmedOf(data: Buffer): Promise<Buffer> {
   if (!isRaster(data)) throw logTextError(L.commands.notRasterImage());
   const flat = await sharp(data, { limitInputPixels: MAX_PIXELS, pages: 1 }).rotate().flatten().png().toBuffer();
-  const trimmed = await sharp(flat)
+  return sharp(flat)
     .trim({ background: BAR_COLOR, threshold: BAR_THRESHOLD })
     .toBuffer()
     .catch(() => flat);
-  return sharp(trimmed).resize(SQUARE, SQUARE, { fit: "cover" }).jpeg({ quality: QUALITY, mozjpeg: true }).toBuffer();
 }
+const bakeSquare = squareOf(SQUARE);
+const bakeHero = squareOf(HERO_SQUARE);
 
 type Source = { key: string; read: () => Promise<Buffer | null> };
 
 /** 이 곡의 그림을 어디서 가져올지: 기억하는 이름과 원본 바이트를 얻는 함수. 가져올 곳이 없으면 null. size: 썸네일 크기, prefix: 쓰임마다 따로 기억하는 이름 앞부분 */
-function sourceOf(track: Track, size: "small" | "standard" = "small", prefix = ""): Source | null {
+function sourceOf(track: Track, size: ArtSize = "small", prefix = ""): Source | null {
   const url = artOf(track.thumbnail, size);
   if (url) return isArtHost(url) ? { key: `${prefix}${url}`, read: () => fetchImage(url) } : null;
   const art = embeddedArt.artFor(track);
@@ -139,7 +147,13 @@ const cellImagesOf = (tracks: readonly Track[]) => Promise.all(tracks.map((track
 /** 곡들의 리캡 카드 판 그림(SQUARE 정사각형, 곡 순서대로). 유튜브는 어느 영상에나 있는 4:3 썸네일(standard)을 받아 띠를 걷어 낸다 */
 const squareImagesOf = (tracks: readonly Track[]) => Promise.all(tracks.map((track) => imageOf(sourceOf(track, "standard", "square:"), bakeSquare)));
 
-export { cellImagesOf, squareImagesOf, isArtHost, SIZE, SQUARE };
+/**
+ * 리캡 카드 큰 칸의 그림(HERO_SQUARE 정사각형). 유튜브는 큰 썸네일(maxresdefault)을 받고, 그 영상에 없으면(옛 영상) null이라
+ * 부르는 쪽은 squareImagesOf의 그림을 그대로 쓴다
+ */
+const heroImageOf = (thumbnail: string | null) => imageOf(sourceOf({ thumbnail } as Track, "large", "hero:"), bakeHero);
+
+export { cellImagesOf, squareImagesOf, heroImageOf, isArtHost, SIZE, SQUARE, HERO_SQUARE };
 export const _internals = {
   useFetch(fake: Fetch) {
     fetchImage = fake;

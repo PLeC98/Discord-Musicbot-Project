@@ -8,7 +8,7 @@ import { DEFAULT_SEED, cardColors, type StoryScheme } from "../../rules/palette.
 import { TONE_OF_STYLE, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
-import { CARD, cardLayout, type CardArt, type CardLayout, type CardLine, type CardStat } from "../../rules/recap-card-layout.ts";
+import { CARD, CARD_TONE, CARD_WASH, cardLayout, type CardArt, type CardLayout, type CardLine, type CardStat } from "../../rules/recap-card-layout.ts";
 import { cardArts, cardStats, seedArtOf } from "../../rules/recap-card-content.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -49,12 +49,6 @@ type RecapCardData = {
 
 /** 받는 그림 수(많이 들은 곡 줄 수) */
 const ARTS = 5;
-/** 흐린 그림 위에 덮는 바탕색의 불투명도(바탕마다). 밝은 바탕은 그림의 중간 밝기가 탁하게 남지 않게 더 덮는다 */
-const VEIL = { vivid: 0.45, dark: 0.5, light: 0.74 } as const;
-/** 패널(목록, 숫자 칸)에 까는 글자색의 불투명도(바탕마다). 바탕과 밝기 차가 눈에 띄게 */
-const PANEL = { vivid: 0.12, dark: 0.09, light: 0.07 } as const;
-/** 흐린 그림의 그라데이션이 바탕색에 다 닿는 자리(wash 끝에서 위로, px) */
-const EDGE = 40;
 /** JPEG 품질. 앨범아트가 든 사진이라 손실 압축으로 보낸다 */
 const QUALITY = 90;
 
@@ -196,7 +190,7 @@ function backdrop(g: SKRSContext2D, layout: CardLayout, { art, c, turn, veil }: 
     const box = contentOf(art);
     const crop = Math.min(box.w, box.h);
     const side = Math.max(CARD.width, wash) * 1.25;
-    g.filter = "blur(72px) saturate(1.3)";
+    g.filter = `blur(${CARD_WASH.blur}px) saturate(1.3)`;
     g.drawImage(art, box.x + (box.w - crop) / 2, box.y + (box.h - crop) / 2, crop, crop, (CARD.width - side) / 2, (wash - side) / 2, side, side);
     g.filter = "none";
     // 그림의 색이 바탕 짜임과 어울리게 바탕색을 한 겹 덮고, 아래 끝은 바탕색으로 그라데이션한다
@@ -204,7 +198,7 @@ function backdrop(g: SKRSContext2D, layout: CardLayout, { art, c, turn, veil }: 
     g.fillStyle = c.primary_container as string;
     g.fillRect(0, 0, CARD.width, wash);
     g.globalAlpha = 1;
-    const fade = g.createLinearGradient(0, wash * 0.6, 0, wash - EDGE);
+    const fade = g.createLinearGradient(0, wash * 0.6, 0, wash - CARD_WASH.edge);
     fade.addColorStop(0, withAlpha(c.primary_container as string, 0));
     fade.addColorStop(1, c.primary_container as string);
     g.fillStyle = fade;
@@ -212,12 +206,12 @@ function backdrop(g: SKRSContext2D, layout: CardLayout, { art, c, turn, veil }: 
     g.restore();
     // 흐림 필터가 잘린 끝에 남기는 한 줄을 바탕색으로 덮는다
     g.fillStyle = c.primary_container as string;
-    g.fillRect(0, wash - EDGE, CARD.width, EDGE * 2);
+    g.fillRect(0, wash - CARD_WASH.edge, CARD.width, CARD_WASH.edge * 2);
   }
   if (!layout.hero) return;
   const back = layout.backdrop;
   g.save();
-  g.globalAlpha = 0.5;
+  g.globalAlpha = CARD_WASH.backdrop;
   g.fillStyle = c.scene_muted as string;
   g.fill(shapeAt(back.shape, back.box.x, back.box.y, back.box.w, turn));
   g.restore();
@@ -318,10 +312,10 @@ function head(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayou
   if (!d.ongoing) return;
   setFace(g, "strong", layout.period.size);
   const x = layout.period.x + g.measureText(when.long).width + 28;
-  setFace(g, "medium", 34);
+  setFace(g, "medium", 36);
   const w = g.measureText(T.ongoing).width + 48;
-  round(g, { x, y: layout.period.y - 66, w, h: 56 }, 28, colors.ink, 0.14);
-  text(g, T.ongoing, x + 24, layout.period.y - 26, { face: "medium", size: 34, color: colors.ink });
+  round(g, { x, y: layout.period.y - 68, w, h: 56 }, 28, colors.ink, 0.14);
+  text(g, T.ongoing, x + 24, layout.period.y - 27, { face: "medium", size: 36, color: colors.ink });
 }
 
 // 1위 그림과 주변 그림, 성향, 1위 곡 이름
@@ -375,11 +369,11 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const g = canvas.getContext("2d");
   g.fillStyle = colors.bg;
   g.fillRect(0, 0, CARD.width, CARD.height);
-  backdrop(g, layout, { art: image ?? around[0] ?? null, c, turn: (seed >>> 0) % 40, veil: VEIL[tone] });
+  backdrop(g, layout, { art: image ?? around[0] ?? null, c, turn: (seed >>> 0) % 40, veil: CARD_TONE[tone].veil });
   head(g, d, T, layout, colors);
   hero(g, d, T, layout, { image, around, top, colors });
-  lists(g, d, T, layout, { songArts: arts, artistArts, colors, panel: PANEL[tone] });
-  layout.stats.forEach((at, i) => stat(g, stats[i] as StatValue, at, colors, PANEL[tone]));
+  lists(g, d, T, layout, { songArts: arts, artistArts, colors, panel: CARD_TONE[tone].panel });
+  layout.stats.forEach((at, i) => stat(g, stats[i] as StatValue, at, colors, CARD_TONE[tone].panel));
   // 서명: 어느 봇이 만든 리캡인지(음표와 봇 이름)
   if (layout.footer && d.brand) {
     drawIcon(g, "music_note", { x: layout.footer.icon.x, y: layout.footer.icon.y, size: layout.footer.icon.w }, colors.accent);

@@ -1,10 +1,10 @@
-// src/ui/recap-card/view.ts, src/ui/queue-mosaic/thumbnails.ts의 squareImagesOf: 봇의 리캡 카드 경로. 곡 그림은 4:3 썸네일을 받아 검은 띠를 걷고 272px 정사각형으로 만들고,
-// 같은 값의 카드는 한 번만 그려 기억한다(그림도 다시 받지 않는다). 바탕이 다르면 다른 카드다
+// src/ui/recap-card/view.ts, src/ui/queue-mosaic/thumbnails.ts의 squareImagesOf, heroImageOf: 봇의 리캡 카드 경로. 곡 그림은 4:3 썸네일을 받아 검은 띠를 걷고 272px 정사각형으로,
+// 큰 칸(1위 곡)은 큰 썸네일을 720px 정사각형으로 만들고, 같은 값의 카드는 한 번만 그려 기억한다(그림도 다시 받지 않는다). 바탕이 다르면 다른 카드다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { _internals as thumbnails, squareImagesOf, SQUARE } from "../../src/ui/queue-mosaic/thumbnails.ts";
+import { _internals as thumbnails, heroImageOf, squareImagesOf, HERO_SQUARE, SQUARE } from "../../src/ui/queue-mosaic/thumbnails.ts";
 import { keptRecapCard, recapCardImage } from "../../src/ui/recap-card/view.ts";
 import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
@@ -60,9 +60,21 @@ test("같은 리캡의 카드는 한 번만 그리고 기억한다", async () =>
   assert.ok(first && first === second, "동시에 부르면 하나로 묶는다");
   assert.equal(await recapCardImage(input), first, "다시 부르면 기억한 것");
   assert.equal(keptRecapCard(input), first, "그린 뒤에는 그리지 않고 꺼낼 수 있다");
-  assert.equal(asked.length - before, 1, "그림은 한 번만 받는다");
+  assert.equal(asked.length - before, 2, "그림은 한 번만 받는다(판 그림과 큰 칸 그림)");
+  assert.ok(
+    asked.some((url) => url.endsWith("/bbbbbbbbbbb/maxresdefault.jpg")),
+    "1위 곡은 큰 썸네일",
+  );
   assert.equal(await recapCardImage({ ...input, recap: { ...recap, opened: false } }), null, "열리지 않은 리캡은 카드가 없다");
   const dark = await recapCardImage({ ...input, style: "dark" });
   assert.ok(dark && dark !== first, "바탕이 다르면 다른 카드");
-  assert.equal(asked.length - before, 1, "바탕을 바꿔도 그림은 다시 받지 않는다");
+  assert.equal(asked.length - before, 2, "바탕을 바꿔도 그림은 다시 받지 않는다");
+});
+
+test("큰 칸 그림은 큰 썸네일(maxresdefault)을 받아 큰 정사각형으로 굽는다", async () => {
+  const jpeg = await heroImageOf(entry("ccccccccccc").thumbnail);
+  assert.ok(jpeg);
+  assert.ok(asked.some((url) => url.endsWith("/ccccccccccc/maxresdefault.jpg")));
+  const meta = await sharp(jpeg).metadata();
+  assert.deepEqual([meta.width, meta.height], [HERO_SQUARE, HERO_SQUARE]);
 });

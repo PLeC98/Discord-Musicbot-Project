@@ -20,18 +20,21 @@ import BaseDialog from "./BaseDialog.vue";
 import Icon from "./BaseIcon.vue";
 import RecapCardActions from "./RecapCardActions.vue";
 import { useCardShare } from "../composables/recap-card-image.ts";
+import type { CardStyle } from "../../../src/rules/recap-look.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap.story.shareSheet;
 
-/** open: 열림, cardUrl: 리캡 카드 주소(바탕은 style 쿼리로 붙인다), fileName: 저장할 파일 이름 */
+/** open: 열림, cardUrl: 리캡 카드 주소(바탕은 style 쿼리로 붙인다), fileName: 저장할 파일 이름. 고른 바탕(v-model:card-style)은 이야기의 끝 쪽 카드와 같이 쓴다 */
 const props = defineProps<{ open: boolean; cardUrl: string; fileName: string }>();
 const emit = defineEmits<{ close: [] }>();
+const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });
 
 const share = useCardShare(
   () => props.cardUrl,
   () => props.fileName,
   () => props.open,
   () => ({ saved: T.saved, copied: T.copied, copyFailed: T.copyFailed, failed: text.listeningRecap.story.shareFailed }),
+  cardStyle,
 );
 const shown = computed(() => share.ready.value?.url ?? null);
 </script>

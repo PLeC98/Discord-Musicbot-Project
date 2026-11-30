@@ -157,6 +157,8 @@ const BACKDROP_LOOKS = {
   song: { width: 64, upTo: false, blur: 1 / 64, saturate: 1.6, band: 1, range: BAND, quality: 0.92, crop: true },
   // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 그림을 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
   // 블러는 옅게, 채도는 그대로 두고 압축은 거의 하지 않는다
+  // 리캡 카드 위쪽의 흐린 그림(카드 그림의 72px 흐림과 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 바탕색이 밝기를 맞춘다
+  card: { width: 32, upTo: false, blur: 2 / 32, saturate: 1.3, band: 0, range: BAND, quality: 0.92, crop: true },
   avatar: { width: 768, upTo: true, blur: 0.005, saturate: 1, band: 0.5, range: { dark: { lo: 0.2, hi: 0.45, chroma: NO_CAP }, light: { lo: 0.8, hi: 0.95, chroma: NO_CAP } }, quality: 0.99, crop: false },
 } satisfies Record<string, BakeLook>;
 type BackdropKind = keyof typeof BACKDROP_LOOKS;

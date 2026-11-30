@@ -8,6 +8,14 @@ import type { ShapeName } from "./recap-shapes.ts";
 /** 카드 크기(px, 세로 9:16)와 좌우 여백 */
 const CARD = { width: 1080, height: 1920, pad: 80 } as const;
 
+/**
+ * 바탕마다 다른 겉모습 값(카드 그림과 화면이 같이 쓴다). veil: 흐린 그림 위에 덮는 바탕색의 불투명도(밝은 바탕은 그림의 중간 밝기가 탁하게 남지 않게 더 덮는다),
+ * panel: 패널과 숫자 칸에 까는 글자색의 불투명도(바탕과 밝기 차가 눈에 띄게)
+ */
+const CARD_TONE = { vivid: { veil: 0.45, panel: 0.12 }, dark: { veil: 0.5, panel: 0.09 }, light: { veil: 0.74, panel: 0.07 } } as const;
+/** 흐린 그림: 흐림 반지름(px), 그라데이션이 바탕색에 다 닿는 자리(wash 끝에서 위로, px), 뒤의 모양의 불투명도 */
+const CARD_WASH = { blur: 72, edge: 40, backdrop: 0.5 } as const;
+
 /** 글자 굵기: strong(제목, 값), medium(라벨, 이름) */
 type CardFace = "strong" | "medium";
 type Box = { x: number; y: number; w: number; h: number };
@@ -93,7 +101,7 @@ function heroPart(input: CardLayoutInput, side: number, y: number) {
   const center = { x: width / 2, y: y + side / 2 };
   const below = y + side;
   const caption = {
-    label: { x: pad, y: below + 84, w: INNER, size: 34, face: "medium" as const },
+    label: { x: pad, y: below + 84, w: INNER, size: 36, face: "medium" as const },
     name: { x: pad, y: below + 152, w: INNER, size: 60, face: "strong" as const },
     sub: { x: pad, y: below + 204, w: INNER, size: 40, face: "medium" as const },
   };
@@ -119,7 +127,7 @@ function listsPart(input: CardLayoutInput, rows: number, y: number, h: number) {
     const x = PANEL_X + PANEL_PAD + col * (colW + COL_GAP);
     const nameX = x + RANK_W + ROW_ART + 16;
     return {
-      label: { x, y: top + 34, w: colW, size: 34, face: "medium" },
+      label: { x, y: top + 36, w: colW, size: 36, face: "medium" },
       rows: Array.from({ length: Math.min(n, rows) }, (_, i) => {
         const rowTop = top + LIST_HEAD + i * ROW;
         const base = rowTop + ROW_ART / 2 + 14;
@@ -141,7 +149,7 @@ function statsPart(n: number, y: number): CardStat[] {
   let x = PANEL_X;
   return shares.slice(0, n).map((share, i) => {
     const w = free * share;
-    const at = { box: { x, y, w, h: STAT_H }, label: { x: x + 36, y: y + 56, w: w - 72, size: 32, face: "medium" as const }, value: { x: x + 34, y: y + 136, w: w - 68, size: i === 0 ? 84 : 68, face: "strong" as const }, unitSize: i === 0 ? 40 : 34 };
+    const at = { box: { x, y, w, h: STAT_H }, label: { x: x + 36, y: y + 58, w: w - 72, size: 36, face: "medium" as const }, value: { x: x + 34, y: y + 136, w: w - 68, size: i === 0 ? 84 : 68, face: "strong" as const }, unitSize: i === 0 ? 40 : 36 };
     x += w + STAT_GAP;
     return at;
   });
@@ -180,9 +188,9 @@ function cardLayout(input: CardLayoutInput): CardLayout {
     panel: listed ? listed.panel : null,
     lists: listed ? listed.lists : [],
     stats,
-    footer: input.brand ? { icon: { x: pad, y: footerY - 38, w: 44, h: 44 }, text: { x: pad + 56, y: footerY, w: INNER - 56, size: 34, face: "strong" } } : null,
+    footer: input.brand ? { icon: { x: pad, y: footerY - 38, w: 44, h: 44 }, text: { x: pad + 56, y: footerY, w: INNER - 56, size: 36, face: "strong" } } : null,
   };
 }
 
-export { CARD, LIST_ROWS, cardLayout };
+export { CARD, CARD_TONE, CARD_WASH, LIST_ROWS, cardLayout };
 export type { Box, CardArt, CardFace, CardLayout, CardLayoutInput, CardLine, CardList, CardStat };

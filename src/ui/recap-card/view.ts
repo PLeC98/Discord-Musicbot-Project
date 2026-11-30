@@ -1,7 +1,7 @@
 // 리캡 카드의 값: 리캡에서 고른 값(values)에 많이 들은 곡의 앨범아트를 받아 붙여 그리기 워커에 맡긴다. 디스코드 /recap(채널에 올리기 포함)과 대시보드 공유가 같이 쓴다.
 // 같은 값의 카드는 한 번만 그리고(동시에 부르면 하나로 묶는다) 잠시 기억한다. 잇달아 열거나 같은 바탕을 다시 골라도 워커가 같은 그림을 다시 그리지 않는다(바탕을 바꾸면 새로 그리지만 곡 그림은 다시 받지 않는다)
 
-import { squareImagesOf } from "../queue-mosaic/thumbnails.ts";
+import { heroImageOf, squareImagesOf } from "../queue-mosaic/thumbnails.ts";
 import { renderRecapCard } from "../card-render/render.ts";
 import { recapCardValues, type RecapCardInput } from "./values.ts";
 
@@ -36,8 +36,14 @@ async function recapCardImage(input: RecapCardInput): Promise<Buffer | null> {
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.image;
   let job = making.get(key);
   if (!job) {
-    job = squareImagesOf([...arts, ...extraArts, ...artistArts].map((thumbnail) => ({ thumbnail })))
-      .then((images) => renderRecapCard({ ...values, arts: images.slice(0, arts.length), extraArts: images.slice(arts.length, arts.length + extraArts.length), artistArts: images.slice(arts.length + extraArts.length) }))
+    // 큰 칸(1위 곡, 곡이 없으면 1위 방송)은 큰 썸네일로 바꿔 끼운다(작은 정사각형을 500px 넘게 늘리면 흐려진다)
+    const heroAt = values.songs.length ? 0 : arts.length;
+    const heroUrl = [...arts, ...extraArts][heroAt] ?? null;
+    job = Promise.all([squareImagesOf([...arts, ...extraArts, ...artistArts].map((thumbnail) => ({ thumbnail }))), heroUrl ? heroImageOf(heroUrl) : null])
+      .then(([images, hero]) => {
+        if (hero) images[heroAt] = hero;
+        return renderRecapCard({ ...values, arts: images.slice(0, arts.length), extraArts: images.slice(arts.length, arts.length + extraArts.length), artistArts: images.slice(arts.length + extraArts.length) });
+      })
       .finally(() => making.delete(key));
     making.set(key, job);
   }

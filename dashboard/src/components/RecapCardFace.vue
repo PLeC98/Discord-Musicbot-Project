@@ -6,24 +6,26 @@
     <div class="face absolute inset-0" aria-hidden="true">
       <!-- 위쪽 바탕: 1위 그림을 크게 흐려 깔고 아래로 바탕색과 그라데이션으로 잇는다 -->
       <div v-if="washArt" class="face-fade absolute inset-x-0 top-0 overflow-hidden" :style="{ height: u(layout.wash) }">
-        <img :src="washArt" alt="" class="absolute max-w-none object-cover" :style="washImage" />
-        <div class="absolute inset-0 bg-primary-container" :style="{ opacity: VEIL[tone] }"></div>
-        <div class="absolute inset-0" :style="{ background: `linear-gradient(to bottom, transparent ${u(layout.wash * 0.6)}, var(--md-primary-container) ${u(layout.wash - EDGE)})` }"></div>
+        <!-- 미리 작게 흐려 둔 그림(theme/art의 backdropOf)을 늘려 깐다. 받기 전이나 못 읽으면 CSS로 흐린다 -->
+        <img :src="washBaked ?? washArt" alt="" class="absolute max-w-none object-cover" :style="washImage" />
+        <div class="absolute inset-0 bg-primary-container" :style="{ opacity: CARD_TONE[tone].veil }"></div>
+        <div class="absolute inset-0" :style="{ background: `linear-gradient(to bottom, transparent ${u(layout.wash * 0.6)}, var(--md-primary-container) ${u(layout.wash - CARD_WASH.edge)})` }"></div>
       </div>
       <svg v-if="layout.hero" class="face-grow absolute overflow-visible" :style="{ ...box(layout.backdrop.box), '--i': 1 }" :viewBox="`0 0 ${layout.backdrop.box.w} ${layout.backdrop.box.w}`">
-        <path :d="backdropPath" fill="var(--md-scene-muted)" fill-opacity="0.5" />
+        <path :d="backdropPath" fill="var(--md-scene-muted)" :fill-opacity="CARD_WASH.backdrop" />
       </svg>
 
       <!-- 머리: 누구의 어느 기간 -->
       <p class="face-rise absolute truncate font-round font-semibold text-primary" :style="{ ...line(layout.title), '--i': 0 }">{{ title }}</p>
       <p class="face-rise absolute flex items-baseline whitespace-nowrap font-round font-semibold" :style="{ ...line(layout.period, false), '--i': 1 }">
         <span class="truncate">{{ when }}</span>
-        <span v-if="ongoing" class="ml-[calc(var(--card-u)*28)] self-center rounded-full bg-on-primary-container/14 font-medium leading-none" :style="{ fontSize: u(34), padding: `${u(11)} ${u(24)}` }">{{ T.ongoing }}</span>
+        <span v-if="ongoing" class="ml-[calc(var(--card-u)*28)] self-center rounded-full bg-on-primary-container/14 font-medium leading-none" :style="{ fontSize: u(36), padding: `${u(10)} ${u(24)}` }">{{ T.ongoing }}</span>
       </p>
 
       <!-- 1위 그림과 주변 그림, 성향 -->
       <div v-if="layout.hero" class="face-hero absolute overflow-hidden bg-on-primary-container/14" :style="{ ...box(layout.hero.box), borderRadius: u(layout.hero.radius), '--i': 2 }">
-        <img v-if="arts.hero" :src="arts.hero" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" />
+        <!-- 큰 썸네일(카드 그림과 같은 크기의 원본)로, 없으면 차례로 작은 것(utils/big-art) -->
+        <img v-if="arts.hero" :src="bigArt(arts.hero, 'large') ?? arts.hero" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
         <ShapedArt v-else shape="square" sleeve=" " class="size-full" />
       </div>
       <!-- 주변 그림: 바탕색 띠와 그 바깥의 옅은 글자색 윤곽을 두른다(카드 그림과 같다) -->
@@ -46,7 +48,7 @@
 
       <!-- 많이 들은 곡과 가수(패널 안 두 열) -->
       <div v-if="layout.panel" class="face-rise absolute" :style="{ ...box(layout.panel.box), '--i': 10 }">
-        <div class="size-full bg-on-primary-container" :style="{ borderRadius: u(layout.panel.radius), opacity: PANEL[tone] }"></div>
+        <div class="size-full bg-on-primary-container" :style="{ borderRadius: u(layout.panel.radius), opacity: CARD_TONE[tone].panel }"></div>
       </div>
       <template v-for="(at, c) in layout.lists" :key="c">
         <p class="face-rise absolute truncate font-medium text-primary" :style="{ ...line(at.label), '--i': 11 }">{{ lists[c]?.label }}</p>
@@ -63,7 +65,7 @@
       <!-- 숫자 칸 -->
       <template v-for="(at, i) in layout.stats" :key="`s${i}`">
         <div class="face-pop absolute" :style="{ ...box(at.box), '--i': 17 + i }">
-          <div class="absolute inset-0 bg-on-primary-container" :style="{ borderRadius: u(40), opacity: PANEL[tone] }"></div>
+          <div class="absolute inset-0 bg-on-primary-container" :style="{ borderRadius: u(40), opacity: CARD_TONE[tone].panel }"></div>
         </div>
         <p class="face-pop absolute truncate font-medium" :style="{ ...line(at.label), '--i': 17 + i }">{{ stats[i]?.label }}</p>
         <!-- 값과 단위가 칸을 넘으면 둘 다 같은 비율로 줄인다(카드 그림과 같다) -->
@@ -85,13 +87,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type Directive } from "vue";
+import { computed, ref, watch, type Directive } from "vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
-import { useArtZoom } from "../theme/art.ts";
+import { backdropOf, useArtZoom } from "../theme/art.ts";
+import { bigArt, noteArt } from "../utils/big-art.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { brandSeed } from "../theme/theme.ts";
-import { CARD, cardLayout, type Box, type CardLine } from "../../../src/rules/recap-card-layout.ts";
+import { CARD, CARD_TONE, CARD_WASH, cardLayout, type Box, type CardLine } from "../../../src/rules/recap-card-layout.ts";
 import { cardArts, cardStats, recapCardContent, seedArtOf } from "../../../src/rules/recap-card-content.ts";
 import { pathOf, radiiOf } from "../../../src/rules/recap-shapes.ts";
 import { TONE_OF_STYLE, type CardStyle } from "../../../src/rules/recap-look.ts";
@@ -107,10 +110,6 @@ const T = text.bot.recapCard;
  */
 const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: RecapPeriod; ongoing: boolean; style: CardStyle; scheme: StoryScheme; brand: string | null }>();
 
-/** 흐린 그림 위에 덮는 바탕색, 패널에 까는 글자색의 불투명도와 흐린 그림의 그라데이션이 끝나는 자리(카드 그림과 같은 값) */
-const VEIL = { vivid: 0.45, dark: 0.5, light: 0.74 } as const;
-const PANEL = { vivid: 0.12, dark: 0.09, light: 0.07 } as const;
-const EDGE = 40;
 /** 글자 상자의 위에서 기준선까지(글자 크기에 대한 비율). 카드 그림은 기준선으로 놓으므로 상자를 이만큼 올린다 */
 const BASELINE = 0.86;
 
@@ -170,9 +169,19 @@ const line = (l: CardLine, clip = true) => ({ left: u(l.x), top: u(l.y - l.size 
 
 const heroZoom = useArtZoom(() => arts.value.hero, true);
 const washArt = computed(() => arts.value.hero ?? arts.value.around[0] ?? null);
+const washBaked = ref<string | null>(null);
+watch(
+  washArt,
+  async (url) => {
+    washBaked.value = null;
+    const baked = url ? await backdropOf(url, false, "card") : null;
+    if (washArt.value === url) washBaked.value = baked;
+  },
+  { immediate: true },
+);
 const washImage = computed(() => {
   const side = Math.max(CARD.width, layout.value.wash) * 1.25;
-  return { width: u(side), height: u(side), left: u((CARD.width - side) / 2), top: u((layout.value.wash - side) / 2), filter: `blur(${u(72)}) saturate(1.3)` };
+  return { width: u(side), height: u(side), left: u((CARD.width - side) / 2), top: u((layout.value.wash - side) / 2), ...(washBaked.value ? {} : { filter: `blur(${u(CARD_WASH.blur)}) saturate(1.3)` }) };
 });
 const backdropPath = computed(() => pathOf(radiiOf(layout.value.backdrop.shape), layout.value.backdrop.box.w, turn.value));
 const ringBox = (b: Box, ring: number) => ({ x: b.x - ring, y: b.y - ring, w: b.w + ring * 2, h: b.h + ring * 2 });

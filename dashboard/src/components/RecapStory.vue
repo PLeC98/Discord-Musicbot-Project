@@ -87,7 +87,8 @@
               :period="short"
               :recap-period="period"
               :ongoing="Boolean(recap.data.value.ongoing)"
-              :scheme="scheme"
+              v-model:card-style="cardStyle"
+              :scheme="cardScheme"
               :brand="shell.botName"
               :last="page.last"
               :can-edit="Boolean(recap.data.value.canExclude)"
@@ -158,7 +159,7 @@
       <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
-      <RecapShareSheet :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
+      <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
     </div>
   </Teleport>
 </template>
@@ -207,7 +208,7 @@ import { useUserStore } from "../stores/user.ts";
 import { useResizeObserver } from "@vueuse/core";
 import { brandSeed } from "../theme/theme.ts";
 import { shell } from "../shell/shell-state.ts";
-import { lookKey, pageLooks, storyScheme } from "../../../src/rules/recap-look.ts";
+import { lookKey, pageLooks, storyScheme, type CardStyle } from "../../../src/rules/recap-look.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
@@ -348,6 +349,10 @@ const palette = useStoryPalette(() => brandSeed.value);
 const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "surface") : "surface");
 // 리캡마다 하나인 색 체계 변형
 const scheme = computed(() => storyScheme(lookKeyNow.value));
+// 카드의 색 체계 변형은 봇이 카드 그림을 그릴 때와 같은 열쇠로(내 리캡은 서버 거르기 없이 사람 id) 정해 화면 카드와 공유 그림이 같은 색이 된다
+const cardScheme = computed(() => storyScheme(lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : (user.data?.id ?? ""), recap.periodKey.value)));
+/** 끝 쪽 카드와 공유 창이 같이 쓰는 바탕 */
+const cardStyle = ref<CardStyle>("art");
 const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value), scheme.value));
 // 다음, 이전 쪽 색은 미리 뽑아 둔다(끄는 동안 미리 보이고, 넘길 때 바로 칠한다)
 watch(
