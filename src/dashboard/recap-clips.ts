@@ -5,12 +5,15 @@
 import crypto from "node:crypto";
 import * as audioCache from "../store/audio-cache.ts";
 import * as loudness from "../store/loudness.ts";
+import { itemBriefOf } from "../store/listening.ts";
+import { trackInfoOf } from "../store/track-info.ts";
 import { clipSecret } from "../store/secrets.ts";
 import { fixedGainOf } from "../player/gain-control.ts";
 import { runFfmpeg } from "../media/ffmpeg/job.ts";
 import { CACHE_FORMATS, inputFilter } from "../media/ffmpeg/input-filter.ts";
 import { messageOf } from "../infra/error-text.ts";
 import type { Recap, RecapEntry } from "../rules/listening-recap.ts";
+import type { RecapClip } from "./contract/guilds.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "dashboard" });
@@ -73,8 +76,9 @@ function entriesOf(recap: Recap): RecapEntry[] {
  * 리캡의 줄 키마다 userId의 표. 캐시 파일이 없는 줄은 빠진다(소리 없이 넘어간다).
  * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 쪽이 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 쪽에서 나오지 않게)
  */
-function clipTokens(userId: string, recap: Recap): Record<string, string> {
-  const out: Record<string, string> = {};
+function clipTokens(userId: string, recap: Recap): Record<string, RecapClip> {
+  const out: Record<string, RecapClip> = {};
+  const songs = songsByKey(recap);
   const top = recap.chapters.flatMap((c) => c.cards).find((c) => c.kind === "topSong");
   const hidden = new Set(top?.entry.keys ?? []);
   const used = new Set<string>();
@@ -85,9 +89,25 @@ function clipTokens(userId: string, recap: Recap): Record<string, string> {
     const key = cached.find((k) => !used.has(k)) ?? cached[0];
     if (!key) continue;
     used.add(key);
-    out[entry.key] = tokenOf(userId, key);
+    out[entry.key] = { token: tokenOf(userId, key), ...songOf(key, songs) };
   }
   return out;
+}
+
+// 재생 항목 키 → 리캡의 곡 줄(화면이 보이는 것과 같은 이름). 곡 줄의 keys는 그 곡의 재생 항목들이다
+function songsByKey(recap: Recap): Map<string, RecapEntry> {
+  const out = new Map<string, RecapEntry>();
+  for (const entry of entriesOf(recap)) if (!entry.key.startsWith("artist:") && !entry.key.startsWith("work:") && !entry.key.startsWith("channel:")) for (const key of entry.keys) if (!out.has(key)) out.set(key, entry);
+  return out;
+}
+
+// 고른 재생 항목의 곡 이름, 가수, 그림. 리캡에 그 곡 줄이 없으면(가수 줄이 고른 다른 곡) 곡 정보, 없으면 항목의 제목과 올린 사람
+function songOf(key: string, songs: Map<string, RecapEntry>): Omit<RecapClip, "token"> {
+  const song = songs.get(key);
+  if (song) return { title: song.title, artist: song.artists[0] ?? song.uploader, thumbnail: song.thumbnail };
+  const item = itemBriefOf(key);
+  const info = trackInfoOf(key);
+  return { title: info?.title ?? item?.title ?? null, artist: info?.artists[0] ?? item?.uploader ?? null, thumbnail: item?.thumbnail ?? null };
 }
 
 /** 한 사람이 동시에 기다릴 수 있는 자르기 수와 모두의 자르기 줄 길이. 넘으면 그 곡은 소리 없이 넘어간다(한 사람이 줄을 붙잡지 못하게) */

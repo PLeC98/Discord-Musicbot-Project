@@ -103,9 +103,15 @@ type GuildStats = { period: Period; timeZone: string; from: number | null; recor
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
  * excluded: 리캡에서 뺀 것, canExclude: 보는 사람이 뺄 항목을 바꿀 수 있다(서버 관리자). 보는 사람이 볼 수 있는 음성 채널의 재생만 센다.
- * clips: 줄 키(RecapEntry.key)마다 소리 구간의 표(GET /api/me/listening/clip/<표>). 지금 캐시 파일이 있는 곡만 든다
+ * clips: 줄 키(RecapEntry.key)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 든다
  */
-type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean; clips: Record<string, string> };
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean; clips: Record<string, RecapClip> };
+
+/**
+ * 리캡 이야기에 까는 소리 구간 하나. token: 표(GET /api/me/listening/clip/<표>).
+ * title, artist, thumbnail: 실제로 나오는 곡(가수, 작품 줄이면 서버가 그중에서 고른 곡). 모르면 null
+ */
+type RecapClip = { token: string; title: string | null; artist: string | null; thumbnail: string | null };
 
 /** 리캡에서 뺀 것 하나. key: 재생 항목 키나 올린 사람 키, title: 그 이름(모르면 null) */
 type RecapExcluded = { key: string; title: string | null };
@@ -117,4 +123,4 @@ type RecapExcludedReply = { excluded: RecapExcluded[] };
  */
 type RecapAnnounceReply = { ready: string | null; teaser: number | null; month: string | null };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats, GuildRecap, RecapExcluded, RecapExcludedReply, RecapAnnounceReply };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, GuildStats, GuildRecap, RecapClip, RecapExcluded, RecapExcludedReply, RecapAnnounceReply };

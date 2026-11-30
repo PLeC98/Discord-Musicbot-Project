@@ -1,4 +1,4 @@
-// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 그 사람, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
+// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 그 사람, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 싣는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
 // 한 사람이 자르기 줄을 붙잡지 못한다
 
 import fs from "node:fs";
@@ -91,18 +91,21 @@ test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재�
       },
     ],
   } as unknown as Recap;
-  const keys = Object.fromEntries(Object.entries(clipTokens("u1", recap)).map(([k, t]) => [k, readToken(t, "u1")]));
+  const keys = Object.fromEntries(Object.entries(clipTokens("u1", recap)).map(([k, c]) => [k, readToken(c.token, "u1")]));
   assert.equal(keys["song:top"], "yt:top");
   assert.equal(keys["song:second"], "yt:second");
   assert.equal(keys["artist:a"], "yt:third", "곡 줄이 쓰지 않은 그 가수의 곡");
   assert.equal(keys["artist:b"], undefined, "1위 곡밖에 없는 가수 줄은 소리가 없다");
+  const clips = clipTokens("u1", recap);
+  assert.equal(clips["song:second"]?.title, "song:second", "곡 줄의 소리는 그 곡의 이름을 싣는다");
+  assert.notEqual(clips["artist:a"]?.title, "artist:a", "가수 줄은 가수 이름이 아니라 고른 곡의 이름을 싣는다");
 });
 
 test("캐시 파일이 있는 곡에만 표를 붙이고, 30초를 잘라 AAC 로 준다", { skip: hasFfmpeg ? false : "ffmpeg 바이너리 없음" }, async () => {
   await seed("yt:cached1", 90);
   const tokens = clipTokens("u1", recapOf([entry("song:a", ["yt:missing", "yt:cached1"]), entry("song:b", ["yt:nothing"])]));
   assert.deepEqual(Object.keys(tokens), ["song:a"], "캐시가 없는 곡은 빠진다");
-  const key = readToken(tokens["song:a"] as string, "u1");
+  const key = readToken(tokens["song:a"]!.token, "u1");
   assert.equal(key, "yt:cached1", "그 줄에서 캐시 파일이 있는 키");
 
   const clip = await clipOf("yt:cached1", "u1");

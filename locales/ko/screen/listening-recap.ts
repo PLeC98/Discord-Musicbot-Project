@@ -35,7 +35,7 @@ const story = {
   shareFailed: "리캡 카드를 만들지 못했어요",
   hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },
   keys: "화살표 키로 넘기고, Space로 멈추고, M으로 소리를 꺼요",
-  progress: "쪽 목록",
+  progress: "목차",
   pages: {
     total: "들은 시간",
     quiz: "1위 곡 맞히기",
@@ -63,7 +63,7 @@ const story = {
     summary: "한 장에 담으면",
     end: "끝",
   } as Record<string, string>,
-  nowPlaying: { title: "지금 나오는 곡", waiting: "시작하면 곡이 흘러나와요", hidden: "어떤 곡일까요?", none: "조용한 쪽이에요", from: (name: string) => `${name}의 곡` },
+  nowPlaying: { title: "지금 나오는 곡", waiting: "시작하면 곡이 흘러나와요", hidden: "어떤 곡일까요?", none: "나오는 곡이 없어요" },
   /** 공유 창. styles: 카드 바탕 고르기, other: 기기의 공유(파일 공유가 되는 기기만) */
   shareSheet: {
     title: "리캡 카드",

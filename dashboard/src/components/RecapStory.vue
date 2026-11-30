@@ -282,16 +282,6 @@ const wall = computed(() => {
   }
   return out.slice(0, 18);
 });
-// 줄 키 → 곡(지금 나오는 곡 판)
-const entries = computed(() => {
-  const out = new Map<string, RecapEntry>();
-  for (const card of recap.chapters.value.flatMap((c) => c.cards)) {
-    if ("entry" in card && card.entry) out.set(card.entry.key, card.entry);
-    if ("entries" in card && Array.isArray(card.entries)) for (const e of card.entries as RecapEntry[]) if (!out.has(e.key)) out.set(e.key, e);
-  }
-  return out;
-});
-
 const index = ref(0);
 /** 넘기는 방향: 1 다음, -1 이전, 0 원이 퍼지며 열림 */
 const dir = ref<1 | -1 | 0>(1);
@@ -318,14 +308,12 @@ watch(
   { immediate: true },
 );
 
-// 지금 나오는 곡(넓은 화면의 판). 맞히기 쪽은 이름을 가린다
+// 지금 나오는 곡(넓은 화면의 판). 서버가 소리 구간과 함께 알려 준 바로 그 곡이고, 맞히기 쪽은 이름을 가린다
 const song = computed(() => {
   const key = clips.value[index.value];
-  const entry = key ? entries.value.get(key) : null;
-  if (!entry || index.value === 0) return null;
-  // 가수, 작품, 채널 줄은 그중 한 곡이 나온다(어느 곡인지는 서버가 고른다). 줄 이름을 곡 이름 자리에 두지 않는다
-  if (/^(artist|work|channel):/.test(entry.key)) return { title: S.nowPlaying.from(entry.title ?? entry.uploader ?? ""), artist: null, art: entry.thumbnail, hidden: Boolean(page.value.muffled) };
-  return { title: text.bot.labels.songTitle(entry.title), artist: entry.artists?.[0] ?? entry.uploader ?? null, art: entry.thumbnail, hidden: Boolean(page.value.muffled) };
+  const clip = key ? recap.data.value?.clips[key] : undefined;
+  if (!clip || index.value === 0) return null;
+  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail, hidden: Boolean(page.value.muffled) };
 });
 
 // 쪽 안 요소는 쪽이 붙은 다음 프레임에 들어오기 시작한다(처음 상태가 한 번 그려져야 CSS 넘김이 돈다)

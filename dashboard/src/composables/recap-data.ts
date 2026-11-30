@@ -105,7 +105,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   const guildOptions = computed(() => (data.value && "guilds" in data.value ? data.value.guilds.map((g) => ({ value: g.id, label: g.name ?? text.listeningStats.head.unknownServer })) : []));
   /** 소리 구간 주소(줄 키마다). 없으면 그 곡은 소리 없이 */
   const clipUrl = (key: string | null | undefined) => {
-    const token = key ? data.value?.clips[key] : undefined;
+    const token = key ? data.value?.clips[key]?.token : undefined;
     return token ? `/api/me/listening/clip/${token}` : null;
   };
 

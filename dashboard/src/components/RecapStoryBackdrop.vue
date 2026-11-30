@@ -6,7 +6,8 @@
   <div class="scene-fade absolute inset-0 overflow-hidden pointer-events-none" :class="quiet && 'opacity-45'" :data-scene="scene" aria-hidden="true">
     <!-- 파문 고리: 같은 M3E 모양의 윤곽이 겹겹이 퍼진다 -->
     <div v-if="scene === 'rings'" class="scene-grow absolute aspect-square" :style="ringBox">
-      <svg class="scene-spin size-full" viewBox="0 0 100 100">
+      <!-- 바깥 고리는 그림 상자 끝에 닿고 상자가 돌며 무대 안에 걸리므로, 상자 경계에서 자르지 않는다(overflow-visible) -->
+      <svg class="scene-spin size-full overflow-visible" viewBox="0 0 100 100">
         <path v-for="(ring, i) in rings" :key="i" :d="ring.d" :transform="`translate(${ring.shift} ${ring.shift})`" fill="none" :stroke="i % 2 ? 'var(--md-scene-alt)' : 'var(--md-scene)'" :stroke-width="0.9 - i * 0.08" :opacity="0.95 - i * 0.12" />
       </svg>
     </div>
@@ -19,7 +20,7 @@
     <!-- 점 격자: 화면을 덮는 점 무늬, 몇몇 점은 강조색의 M3E 모양 -->
     <template v-else-if="scene === 'grid'">
       <div class="scene-pan absolute -inset-[10%]" :style="dots"></div>
-      <svg v-for="(s, i) in quiet ? [] : stamps" :key="i" class="scene-pop absolute aspect-square" :style="s.style" viewBox="0 0 100 100"><path :d="s.d" :fill="s.fill" /></svg>
+      <svg v-for="(s, i) in quiet ? [] : stamps" :key="i" class="scene-pop absolute aspect-square overflow-visible" :style="s.style" viewBox="0 0 100 100"><path :d="s.d" :fill="s.fill" /></svg>
     </template>
 
     <!-- 큰 글자: 기간 글자가 윤곽선으로 화면을 가로지른다 -->

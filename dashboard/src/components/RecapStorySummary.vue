@@ -3,12 +3,15 @@
      카드 아래에서 바로 바탕을 고르고 저장, 복사, 공유한다(RecapCardActions, 공유 창을 따로 열지 않는다). 카드를 받지 못하면(한도, 실패) 모은 판과 칸이 그대로 남는다.
      마지막 쪽이면(last) 끝을 겸해 다음 할 일(닫기, 같은 기간의 통계, 처음부터 다시, 리캡에서 뺄 항목)이 이어진다 -->
 <template>
-  <div class="flex flex-col gap-4">
+  <!-- 카드가 나오면 쪽의 남는 높이를 다 받고, 카드 그림만 그 안에서 줄어든다(머리 문장, 버튼, 끝 쪽 링크는 제 크기라 낮은 무대에서도 넘치지 않는다) -->
+  <div class="flex flex-col gap-4" :class="shownCard && 'flex-1 min-h-0'">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <!-- 모은 판과 칸이 다 사라진 뒤에 카드가 나타난다(둘이 겹쳐 자리가 밀리지 않게) -->
     <Transition mode="out-in" enter-from-class="opacity-0 scale-95" enter-active-class="transition-[opacity,transform] spring" leave-active-class="transition-[opacity,transform] duration-300 ease-in" leave-to-class="opacity-0 scale-95">
-      <div v-if="shownCard" key="card" class="flex flex-col gap-4">
-        <img :src="shownCard" :alt="S.shareSheet.title" class="mx-auto h-[min(50cqh,34rem)] [@media(max-height:44rem)]:h-[42cqh] aspect-9/16 rounded-2xl shadow-xl object-cover" />
+      <div v-if="shownCard" key="card" class="flex-1 min-h-0 flex flex-col gap-4">
+        <div class="flex-1 min-h-40 flex items-center justify-center">
+          <img :src="shownCard" :alt="S.shareSheet.title" class="h-full max-h-[34rem] w-auto aspect-9/16 rounded-2xl shadow-xl object-cover" />
+        </div>
         <RecapCardActions :share="share" data-story-controls />
       </div>
       <div v-else key="gather" class="flex flex-col gap-4">

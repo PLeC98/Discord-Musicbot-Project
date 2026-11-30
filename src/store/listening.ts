@@ -379,5 +379,11 @@ function excludedNames(keys: string[]): Array<{ key: string; title: string | nul
   });
 }
 
-export { write, putAudioMeta, excludedNames, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
+/** 재생 항목의 제목, 올린 사람, 그림. 없으면 null */
+function itemBriefOf(key: string): { title: string | null; uploader: string | null; thumbnail: string | null } | null {
+  const row = conn().prepare("SELECT title, uploader, thumbnail FROM items WHERE key = ?").get(key) as { title: string | null; uploader: string | null; thumbnail: string | null } | undefined;
+  return row ?? null;
+}
+
+export { write, putAudioMeta, excludedNames, itemBriefOf, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
 export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay, Segment, TitleRecord };

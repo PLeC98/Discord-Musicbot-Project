@@ -49,7 +49,7 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
 /**
- * wide: 넓은 화면의 창(아니면 아이콘 줄), started: 이야기를 시작했다(표지가 아니다), song: 지금 나오는 곡(hidden이면 맞히기 쪽이라 이름을 가린다, 없으면 조용한 쪽),
+ * wide: 넓은 화면의 창(아니면 아이콘 줄), started: 이야기를 시작했다(표지가 아니다), song: 지금 나오는 곡(hidden이면 맞히기 쪽이라 이름을 가린다, 없으면 소리가 없는 쪽),
  * canPrev, canNext: 넘길 쪽이 있다, paused: 멈춤, muted: 소리 꺼짐, canShare: 공유할 카드가 있다(열린 리캡)
  */
 const props = defineProps<{ wide: boolean; started: boolean; song: { title: string; artist: string | null; art: string | null; hidden: boolean } | null; canPrev: boolean; canNext: boolean; paused: boolean; muted: boolean; canShare: boolean }>();
