@@ -10,7 +10,7 @@
 <template>
   <!-- 휴대폰은 화면 전체를 덮는 판(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
   <Teleport to="body" :disabled="layout !== 'phone'">
-    <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-black' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
+    <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-surface' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
       <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump" />
 
       <section
@@ -294,7 +294,7 @@ const seen = computed(() => [...new Set(pages.value.slice(1, index.value).flatMa
 const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
 const tint = computed(() => tintOf(index.value));
 const palette = useStoryPalette(() => brandSeed.value);
-const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "dark") : "vivid");
+const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "surface") : "surface");
 // 리캡마다 하나인 색 체계 변형
 const scheme = computed(() => storyScheme(lookKeyNow.value));
 const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value), scheme.value));

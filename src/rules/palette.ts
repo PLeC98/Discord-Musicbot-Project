@@ -23,24 +23,27 @@ function schemeColors(seed: number, dark: boolean): Record<string, string> {
 }
 
 /**
- * 리캡 이야기 쪽과 리캡 카드의 색 짜임. 모두 머티리얼 3 체계(2025 규격)의 역할 짝이다: dark는 어두운 체계의 면(surface, on_surface),
- * light는 밝은 체계의 면, vivid는 밝은 체계의 primary_container 짝. 어두운 체계의 primary_container는 2025 규격의 Vibrant, Expressive에서 밝아져 장식과 글자 대비를 지킬 역할이 없어 쓰지 않는다.
- * 역할 짝은 체계가 대비를 지킨다(바탕과 글자 6 이상). 바탕 장식(scene, scene_alt)도 글자와 대비가 지켜지는 역할이다
+ * 리캡 이야기 쪽 바탕의 층. 대시보드와 같이 지금 모드(어두움, 밝음)의 체계에서 면 역할만 바탕으로 쓴다(M3: 넓은 면은 surface, container는 버튼 같은 앞 요소의 채움).
+ * 이웃한 쪽이 다른 층이라 넘김이 보인다. 색은 바탕이 아니라 장식, 숫자, 그림 같은 앞 요소가 낸다
  */
-type StoryPolarity = "dark" | "light" | "vivid";
-const STORY_POLARITIES: readonly StoryPolarity[] = ["dark", "light", "vivid"];
+type StoryPolarity = "surface" | "low" | "high";
+const STORY_POLARITIES: readonly StoryPolarity[] = ["surface", "low", "high"];
+const SURFACE_OF: Record<StoryPolarity, string> = { surface: "surface", low: "surface_container_low", high: "surface_container_high" };
+
+/** 리캡 카드(공유 그림)의 바탕. vivid는 밝은 체계의 primary_container 짝(카드만, 쪽에는 쓰지 않는다), dark, light는 그 모드의 면 */
+type CardTone = "vivid" | "dark" | "light";
 
 /** 체계 변형(M3의 Tonal Spot, Vibrant, Expressive). 리캡마다 하나를 골라 같은 그림이어도 기간마다 색 느낌이 달라진다. 원색을 그대로 쓰는 Fidelity, Content는 역할 짝의 대비가 깨져 쓰지 않는다 */
 type StoryScheme = "tonalSpot" | "vibrant" | "expressive";
 const STORY_SCHEMES: readonly StoryScheme[] = ["tonalSpot", "vibrant", "expressive"];
 const SCHEME_OF = { tonalSpot: SchemeTonalSpot, vibrant: SchemeVibrant, expressive: SchemeExpressive } as const;
 
-/** 짜임마다 바탕, 글자, 강조의 역할과 장식 후보(차례로, 글자와 대비가 4.5 이상인 앞의 둘을 쓴다. 회색 체계는 컨테이너 밝기가 색 있는 체계와 뒤집혀 하나로 정해 두지 않는다) */
-const ROLES_OF: Record<StoryPolarity, { dark: boolean; bg: string; fg: string; accent: string; scenes: string[] }> = {
-  dark: { dark: true, bg: "surface", fg: "on_surface", accent: "primary", scenes: ["secondary_container", "outline_variant", "surface_container_highest"] },
-  light: { dark: false, bg: "surface", fg: "on_surface", accent: "primary", scenes: ["secondary_container", "outline_variant", "surface_container_highest"] },
-  vivid: { dark: false, bg: "primary_container", fg: "on_primary_container", accent: "on_primary_container", scenes: ["secondary_container", "surface", "primary_fixed_dim", "tertiary_container", "surface_container_highest"] },
-};
+/** 면 바탕 위 장식 후보(차례로, 글자와 대비가 4.5 이상인 앞의 둘을 쓴다). 색 있는 컨테이너가 앞이라 대비가 되면 색이 장식에 실린다 */
+const SURFACE_SCENES = ["primary_container", "tertiary_container", "secondary_container", "outline_variant", "surface_container_highest"];
+/** 카드 vivid 바탕 위 장식 후보 */
+const VIVID_SCENES = ["secondary_container", "surface", "primary_fixed_dim", "tertiary_container", "surface_container_highest"];
+/** 화면 전체를 덮는 무늬(점 격자, 줄무늬)의 차분한 색 후보. 글 뒤에 깔리므로 색 있는 컨테이너는 쓰지 않는다 */
+const MUTED_SCENES = ["surface_container_highest", "outline_variant", "surface_container_high"];
 /** 장식 위 글자의 최소 대비 */
 const SCENE_CONTRAST = 4.5;
 
@@ -54,31 +57,37 @@ function contrastOf(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-/**
- * 바탕색(ARGB) → 짜임의 색 역할(schemeColors와 같은 이름). 이야기 쪽과 카드가 쓰는 primary_container(바탕), on_primary_container(글자),
- * primary(강조) 자리에 짜임의 역할을 넣고, 바탕 장식 색 scene, scene_alt를 더한다. 나머지(버튼 등)는 그 체계 그대로다.
- * 무채색이면 체계 변형과 상관없이 Monochrome(schemeColors와 같은 규칙)
- */
-function storyColors(seed: number, polarity: StoryPolarity, variant: StoryScheme = "tonalSpot"): Record<string, string> {
-  const roles = ROLES_OF[polarity];
+// 바탕색(ARGB) → 체계의 역할 전부에, 이야기와 카드가 바탕, 글자, 강조로 쓰는 primary_container, on_primary_container, primary 자리를 roles로 바꿔 넣고
+// 바탕 장식 색 scene, scene_alt(글자와 대비가 지켜지는 후보)와 전체를 덮는 무늬의 scene_muted를 더한다. 무채색이면 체계 변형과 상관없이 Monochrome(schemeColors와 같은 규칙)
+function colorsOf(seed: number, dark: boolean, variant: StoryScheme, roles: { bg: string; fg: string; accent: string; scenes: string[] }): Record<string, string> {
   const hct = Hct.fromInt(seed === COLORLESS ? argbFromHex("#808080") : seed);
   const colorless = seed === COLORLESS || hct.chroma < CHROMA_FLOOR;
   const Scheme = colorless ? SchemeMonochrome : SCHEME_OF[variant];
-  const scheme = new Scheme(hct, roles.dark, 0, "2025") as unknown as DynamicScheme;
+  const scheme = new Scheme(hct, dark, 0, "2025") as unknown as DynamicScheme;
   const all: Record<string, string> = {};
   for (const role of allRoles) all[role.name] = hexFromArgb(scheme.getArgb(role));
   const fg = all[roles.fg] as string;
-  const scenes = roles.scenes.map((name) => all[name] as string).filter((hex) => contrastOf(hex, fg) >= SCENE_CONTRAST);
   const bg = all[roles.bg] as string;
-  return {
-    ...all,
-    primary_container: bg,
-    on_primary_container: fg,
-    primary: all[roles.accent] as string,
-    scene: scenes[0] ?? bg,
-    scene_alt: scenes[1] ?? scenes[0] ?? bg,
-  };
+  const readable = (names: string[]) =>
+    names
+      .filter((name) => name !== roles.bg)
+      .map((name) => all[name] as string)
+      .filter((hex) => contrastOf(hex, fg) >= SCENE_CONTRAST);
+  const scenes = readable(roles.scenes);
+  const muted = readable(MUTED_SCENES);
+  return { ...all, primary_container: bg, on_primary_container: fg, primary: all[roles.accent] as string, scene: scenes[0] ?? bg, scene_alt: scenes[1] ?? scenes[0] ?? bg, scene_muted: muted[0] ?? scenes[0] ?? bg };
 }
 
-export { DEFAULT_SEED, STORY_POLARITIES, STORY_SCHEMES, schemeColors, storyColors };
-export type { StoryPolarity, StoryScheme };
+/** 이야기 쪽의 색. dark: 대시보드가 지금 어두운 모드다 */
+function storyColors(seed: number, polarity: StoryPolarity, dark: boolean, variant: StoryScheme = "tonalSpot"): Record<string, string> {
+  return colorsOf(seed, dark, variant, { bg: SURFACE_OF[polarity], fg: "on_surface", accent: "primary", scenes: SURFACE_SCENES });
+}
+
+/** 리캡 카드의 색 */
+function cardColors(seed: number, tone: CardTone, variant: StoryScheme = "tonalSpot"): Record<string, string> {
+  if (tone === "vivid") return colorsOf(seed, false, variant, { bg: "primary_container", fg: "on_primary_container", accent: "on_primary_container", scenes: VIVID_SCENES });
+  return colorsOf(seed, tone === "dark", variant, { bg: "surface", fg: "on_surface", accent: "primary", scenes: SURFACE_SCENES });
+}
+
+export { DEFAULT_SEED, STORY_POLARITIES, STORY_SCHEMES, cardColors, schemeColors, storyColors };
+export type { CardTone, StoryPolarity, StoryScheme };

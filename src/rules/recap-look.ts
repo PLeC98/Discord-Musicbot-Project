@@ -1,7 +1,7 @@
 // 리캡의 겉모습 고르기: 쪽마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형과 카드의 무늬. 리캡 주인과 기간으로 만든 씨앗에서 정해, 같은 리캡은 늘 같고
 // 다음 달, 다른 서버는 달라진다. 대시보드 이야기와 봇의 리캡 카드가 같이 쓴다. Node에 기대는 것이 없다
 
-import { STORY_POLARITIES, STORY_SCHEMES, type StoryPolarity, type StoryScheme } from "./palette.ts";
+import { STORY_POLARITIES, STORY_SCHEMES, type CardTone, type StoryPolarity, type StoryScheme } from "./palette.ts";
 
 /** 바탕 장면. 쪽 화면(대시보드)이 그리고, 카드는 CARD_SCENES만 그린다 */
 const SCENES = ["rings", "spectrum", "grid", "bigtype", "waves", "orbit", "stripes"] as const;
@@ -32,7 +32,7 @@ const SCENES_OF: Record<string, readonly SceneName[]> = {
 /** 리캡 카드의 바탕 고르기. art는 그림 색 그대로 채도 높은 바탕, dark, light는 그 짜임 */
 const CARD_STYLES = ["art", "dark", "light"] as const;
 type CardStyle = (typeof CARD_STYLES)[number];
-const POLARITY_OF_STYLE: Record<CardStyle, StoryPolarity> = { art: "vivid", dark: "dark", light: "light" };
+const TONE_OF_STYLE: Record<CardStyle, CardTone> = { art: "vivid", dark: "dark", light: "light" };
 
 /** 글(리캡 주인과 기간의 열쇠) → 32비트 씨앗(FNV-1a) */
 function seedOfKey(key: string): number {
@@ -89,5 +89,5 @@ const lookKey = (scope: string, owner: string, period: string) => `${scope}:${ow
 
 const isCardStyle = (value: unknown): value is CardStyle => typeof value === "string" && (CARD_STYLES as readonly string[]).includes(value);
 
-export { SCENES, CARD_SCENES, CARD_STYLES, POLARITY_OF_STYLE, pageLooks, cardScene, storyScheme, lookKey, seedOfKey, isCardStyle };
+export { SCENES, CARD_SCENES, CARD_STYLES, TONE_OF_STYLE, pageLooks, cardScene, storyScheme, lookKey, seedOfKey, isCardStyle };
 export type { SceneName, CardScene, CardStyle, PageLook };

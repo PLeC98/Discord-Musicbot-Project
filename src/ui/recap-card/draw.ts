@@ -3,8 +3,8 @@
 // 색은 1위 곡 앨범아트로 만든 머티리얼 체계의 역할 짝(rules/palette의 storyColors)이고 체계 변형과 무늬는 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
 
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
-import { DEFAULT_SEED, storyColors, type StoryScheme } from "../../rules/palette.ts";
-import { POLARITY_OF_STYLE, type CardScene, type CardStyle } from "../../rules/recap-look.ts";
+import { DEFAULT_SEED, cardColors, type StoryScheme } from "../../rules/palette.ts";
+import { TONE_OF_STYLE, type CardScene, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
@@ -295,7 +295,7 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const T = sharedTextFor(d.language).recapCard;
   const arts = await Promise.all(d.arts.slice(0, ARTS).map((jpeg) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null)));
   const seed = seedOf(arts[0] ?? null);
-  const c = storyColors(seed, POLARITY_OF_STYLE[d.style], d.scheme);
+  const c = cardColors(seed, TONE_OF_STYLE[d.style], d.scheme);
   const colors = { ink: c.on_primary_container as string, accent: c.primary as string };
   const canvas = createCanvas(SIZE.width, SIZE.height);
   const g = canvas.getContext("2d");

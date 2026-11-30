@@ -1,6 +1,6 @@
 <!-- 리캡 이야기 쪽의 바탕 장면. 쪽마다 rules/recap-look이 고른 장면(파문 고리, 스펙트럼 막대, 점 격자, 큰 글자, 물결 선, 궤도, 줄무늬)과
-     배치(variant)를 그 쪽의 색 짜임의 장식 색(--md-scene, 글자와 대비가 지켜지는 톤)으로 그린다. 장식은 글이 오는 위쪽과 가운데를 피해 가장자리, 아래에 둔다.
-     움직임은 transform만 쓴다(합성기에서 돌아 휴대폰에서도 끊기지 않는다). 뜸(beat 0)에서 공개(beat 1)로 가면 장면이 한 번 커진다.
+     배치(variant)를 그 쪽의 색 짜임의 장식 색(--md-scene, 글자와 대비가 지켜지는 톤)으로 그린다. 화면 전체를 덮는 점 격자, 줄무늬는 차분한 면 색(--md-scene-muted).
+     장식은 글이 오는 위쪽과 가운데를 피해 가장자리, 아래에 둔다. 움직임은 transform만 쓴다(컴포지터에서 돌아 휴대폰에서도 끊기지 않는다). 뜸(beat 0)에서 공개(beat 1)로 가면 장면이 한 번 커진다.
      멈추면 같이 서고(data-paused), 움직임 줄이기 설정이면 처음부터 서 있다 -->
 <template>
   <div class="scene-fade absolute inset-0 overflow-hidden pointer-events-none" :class="quiet && 'opacity-45'" :data-scene="scene" aria-hidden="true">
@@ -85,7 +85,7 @@ const bars = computed(() =>
 
 // 점 격자와 강조 모양 다섯
 const dots = computed(() => ({
-  backgroundImage: "radial-gradient(circle, color-mix(in oklab, var(--md-scene) 70%, transparent) 22%, transparent 24%)",
+  backgroundImage: "radial-gradient(circle, var(--md-scene-muted) 22%, transparent 24%)",
   backgroundSize: `${props.variant < 0.5 ? 28 : 36}px ${props.variant < 0.5 ? 28 : 36}px`,
 }));
 const stamps = computed(() =>
@@ -124,6 +124,6 @@ const orbits = computed(() =>
 
 // 줄무늬: 굵은 줄과 가는 줄을 번갈아
 const stripes = computed(() => ({
-  backgroundImage: `repeating-linear-gradient(90deg, color-mix(in oklab, var(--md-scene) 55%, transparent) 0 22px, transparent 22px 40px, color-mix(in oklab, var(--md-scene-alt) 45%, transparent) 40px 46px, transparent 46px 64px)`,
+  backgroundImage: `repeating-linear-gradient(90deg, var(--md-scene-muted) 0 22px, transparent 22px 40px, color-mix(in oklab, var(--md-scene) 60%, transparent) 40px 46px, transparent 46px 64px)`,
 }));
 </script>
