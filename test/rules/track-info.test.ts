@@ -189,3 +189,20 @@ test("출처가 이름을 준 곡도 사운드트랙 앨범이면 그 작품이�
   assert.equal(named("鬼滅の刃 オリジナルサウンドトラック").work, "鬼滅の刃");
   assert.equal(named("보통 앨범").work, null);
 });
+
+test('앨범과 출처의 곡 이름에서도 작품: 앞머리 【작품】, 앨범의 타이업 표기, From "작품", Original Score, 사운드트랙 앨범 뒤의 부제는 뗀다', () => {
+  const spotify = (title: string, album: string) => judgeTrack(input({ requests: [{ spotify: { id: "s", releaseDate: null, title, artists: ["가수"], album } }] })).work;
+  assert.equal(spotify("Ponpon Shit", "Cyberpunk 2077: Radio, Vol. 2 (Original Soundtrack)"), "Cyberpunk 2077");
+  assert.equal(spotify("Rite Of Passage", "Cyberpunk 2077 - Original Score"), "Cyberpunk 2077");
+  assert.equal(spotify('No Save Point - From "Cyberpunk 2077"', "No Save Point"), "Cyberpunk 2077");
+  assert.equal(spotify("Choke Hold", "The Phantom Files (From Cyberpunk 2077)"), "Cyberpunk 2077");
+  assert.equal(spotify("ファティマ", "ファティマ (TVアニメ「シュタインズ･ゲート ゼロ」OPテーマ)"), "シュタインズ・ゲート ゼロ");
+  assert.equal(spotify("スカイクラッドの観測者", "スカイクラッドの観測者 (ゲーム「STEINS;GATE」OP)"), "STEINS;GATE");
+  assert.equal(spotify("不可思議のカルテ", "【青春ブタ野郎はバニーガール先輩の夢を見ない】不可思議のカルテ"), "青春ブタ野郎はバニーガール先輩の夢を見ない");
+  assert.equal(spotify("JOINT", "SAVIA"), null);
+});
+
+test("괄호 안의 (작품 ending theme)는 괄호 안의 작품만, 괄호를 열고 닫지 않은 앞부분은 작품으로 두지 않는다", () => {
+  const workOf = (title: string, channel = "가수") => judgeTrack(input({ raw: { v: 2, title, channel, tags: [], descriptionHead: "", credits: [], cards: [], category: "Music", music: { artist: null, track: null, album: null, releaseYear: null } }, rawSource: "yt-dlp", lengthMs: 200_000 })).work;
+  assert.equal(workOf("いめ44「感情の数理」feat. 初音ミク (MAHOUTEQ! ending theme)", "いめ44"), "MAHOUTEQ!");
+});

@@ -8,7 +8,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, tieInWorkOf, albumWorkOf, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 9;
+const RULE_VERSION = 10;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -799,8 +799,8 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
     const { source, ...rest } = named;
     const raw = input.raw ?? {};
     const links = uploaderLinks(input.key, named.artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId));
-    // 출처가 이름을 준 곡도 사운드트랙 앨범이나 영상 제목의 타이업 표기로 작품을 안다
-    const work = albumWorkOf(named.album) ?? tieInWorkOf(str(raw.title) ?? str(input.title) ?? "");
+    // 출처가 이름을 준 곡도 앨범(사운드트랙, 타이업 표기), 출처의 곡 이름(No Save Point - From "작품"), 영상 제목으로 작품을 안다
+    const work = albumWorkOf(named.album) ?? tieInWorkOf(named.title ?? "") ?? tieInWorkOf(str(raw.title) ?? str(input.title) ?? "");
     return { ...base, ...rest, kind: "song", work, version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title), links };
   }
   const r = readOf(input);

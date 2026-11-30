@@ -502,6 +502,10 @@ const TIE_IN: RegExp[] = [
   /『([^』]+)』[^『』]{0,30}?(?:\bOP\b|\bED\b|オープニング|エンディング|主題歌|挿入歌|テーマ)/i,
   // 【작품 主題歌 MV】
   /【([^】]+?)\s*(?:主題歌|挿入歌|オープニング|エンディング|OP|ED)/,
+  // (작품 ending theme), (작품 Opening)
+  /[(（]\s*([^()（）]+?)\s+(?:opening|ending)(?:\s+(?:theme|song))?\s*[)）]/i,
+  // 곡 - From "작품"(Spotify 곡 이름)
+  /[-–]\s*from\s+["“]([^"”]+)["”]/i,
   // 작품 - Opening 2 Full, 작품 Opening Song, 작품: Ending Theme. 작품은 Opening, Ending 바로 앞 조각(가수 - 곡 / 작품 Ending 꼴)
   /^(.+?)\s*(?:[-–|:]\s*)?\b(?:opening|ending)(?:\s+(?:theme|song))?(?:\s+\d+(?:\s*(?:and|&)\s*\d+)?)?(?:\s+(?:full|tv\s*size|theme|song))?(?=\s|$|[-–|:"“「『(（])/i,
   // 작품 OP Full, 작품 ED 2(대문자만. 소문자 Op. 은 클래식 작품번호, Ed 는 이름이다)
@@ -524,35 +528,50 @@ const lastPiece = (name: string) =>
       .replace(/\s*(?:\bseason\s*\d+|\b\d+(?:st|nd|rd|th)\s+season|第\s*\d+\s*期)\s*$/i, ""),
   );
 
+// 작품 이름으로 쓸 만한가. 괄호를 열고 닫지 않은 조각은 제목 앞부분까지 잘못 잡은 것이다
+const workLike = (name: string) => Boolean(name) && name.length <= 80 && !NOT_ARTIST.test(name) && (name.match(/[(（]/g)?.length ?? 0) <= (name.match(/[)）]/g)?.length ?? 0);
+
+// 가수 「곡」 | 작품 | オープニング: OP, ED 표시뿐인 조각 바로 앞 조각
+function markedPieceOf(t: string): string | null {
+  const pieces = t.split(/\s*[|｜]\s*/);
+  const at = pieces.findIndex((p, i) => i > 0 && /^(?:オープニング|エンディング|opening|ending|OP|ED)(?:\s*テーマ|\s+theme)?$/i.test(trim(p)));
+  const found = at > 0 ? trim(pieces[at - 1] ?? "") : "";
+  return workLike(found) ? found : null;
+}
+
 /** 제목이 밝히는 타이업 작품(애니, 게임, 드라마의 OP, ED, 주제가, OST). 없으면 null */
 function tieInWorkOf(rawTitle: string): string | null {
   const t = String(rawTitle).normalize("NFKC");
   for (const pattern of TIE_IN) {
     const hit = pattern.exec(t);
     const found = lastPiece(hit?.[1] ?? hit?.[2] ?? hit?.[3] ?? "");
-    if (found && !NOT_ARTIST.test(found) && found.length <= 80) return found;
+    if (workLike(found)) return found;
   }
-  // 가수 「곡」 | 작품 | オープニング: OP, ED 표시뿐인 조각 바로 앞 조각
-  const pieces = t.split(/\s*[|｜]\s*/);
-  const at = pieces.findIndex((p, i) => i > 0 && /^(?:オープニング|エンディング|opening|ending|OP|ED)(?:\s*テーマ|\s+theme)?$/i.test(trim(p)));
-  if (at > 0) {
-    const found = trim(pieces[at - 1] ?? "");
-    if (found && found.length <= 80) return found;
-  }
-  return null;
+  return markedPieceOf(t);
 }
 
-/** 사운드트랙 앨범 이름에서 작품: 작품을 뜻하는 말이 있을 때만, 그 말이 든 괄호와 그 말을 떼고 " - " 앞쪽. 아니면 null */
+// 사운드트랙 앨범을 뜻하는 말: 제목의 작품 표시에 더해 영화, 게임의 Score
+const ALBUM_WORK_WORD = new RegExp(`${WORK_WORD.source}|\\b(?:original\\s+)?(?:motion\\s+picture\\s+)?score\\b`, "i");
+
+/**
+ * 앨범 이름에서 작품. 앞머리 【작품】, 앨범 이름의 타이업 표기(ファティマ (TVアニメ「작품」OPテーマ), (From 작품)),
+ * 사운드트랙 앨범이면 그 표시가 든 괄호와 표시를 떼고 " - ", ": " 앞쪽(Cyberpunk 2077: Radio, Vol. 2 (Original Soundtrack) → Cyberpunk 2077). 아니면 null
+ */
 function albumWorkOf(album: string | null | undefined): string | null {
-  if (!album || !WORK_WORD.test(album)) return null;
+  if (!album) return null;
+  const a = album.normalize("NFKC");
+  const lead = /^【([^】]+)】/.exec(a)?.[1];
+  if (lead && !NOT_ARTIST.test(trim(lead))) return trim(lead);
+  const tieIn = tieInWorkOf(a);
+  if (tieIn) return tieIn;
+  if (!ALBUM_WORK_WORD.test(a)) return null;
   const bare = trim(
-    album
-      .normalize("NFKC")
-      .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (part) => (WORK_WORD.test(part) ? " " : part))
-      .replace(new RegExp(WORK_WORD.source, "gi"), " ")
+    a
+      .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (part) => (ALBUM_WORK_WORD.test(part) ? " " : part))
+      .replace(new RegExp(ALBUM_WORK_WORD.source, "gi"), " ")
       .replace(/(?:\b(?:original|game|anime|tv|the)\b|オリジナル|ゲーム|アニメ)\s*$/i, " "),
   );
-  const head = trim(bare.split(/\s[-–]\s/)[0] ?? "");
+  const head = trim(bare.split(/\s[-–]\s|:\s/)[0] ?? "");
   return head && !NOT_ARTIST.test(head) ? head : null;
 }
 
