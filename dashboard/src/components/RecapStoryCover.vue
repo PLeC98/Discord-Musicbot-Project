@@ -43,8 +43,8 @@
         <BaseButton v-else size="lg" class="@sm/stage:w-auto! @sm/stage:self-start @sm/stage:px-10" @click.stop="emit('start')"><Icon name="play_arrow" :size="24" :fill="true" />{{ S.start }}</BaseButton>
       </div>
 
-      <!-- 기간과 서버 고르기. 이 영역의 누름과 밀기는 쪽 넘김이 아니다 -->
-      <div class="story-rise mt-4 flex flex-col gap-2 min-w-0" style="--i: 4" data-story-controls>
+      <!-- 기간과 서버 고르기. 이 영역의 누름과 밀기는 쪽 넘김이 아니다. 넓은 화면은 무대 왼쪽 창이 맡는다 -->
+      <div v-if="!wide" class="story-rise mt-4 flex flex-col gap-2 min-w-0" style="--i: 4" data-story-controls>
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex gap-0.5 shrink-0" role="radiogroup" :aria-label="H.period">
             <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}</button>
@@ -66,34 +66,12 @@
     <!-- 고르기 판(무대 안 아래에서 올라온다) -->
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
       <div v-if="sheet" class="absolute inset-0 z-10 bg-black/50" data-story-controls @click.stop.self="closeSheet" @pointerdown.stop @pointermove.stop @pointerup.stop>
-        <div class="absolute inset-x-0 bottom-0 h-[78%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="sheet === 'guild' ? S.cover.pickServer : S.cover.pickPeriod">
+        <div class="absolute inset-x-0 bottom-0 max-h-[85%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="sheet === 'guild' ? S.cover.pickServer : S.cover.pickPeriod">
           <div class="flex items-center gap-2">
             <h3 class="flex-1 text-lg font-round font-semibold">{{ sheet === "guild" ? S.cover.pickServer : S.cover.pickPeriod }}</h3>
             <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="closeSheet"><Icon name="close" /></button>
           </div>
-
-          <template v-if="sheet === 'guild'">
-            <SearchInput v-model="query" :placeholder="S.cover.search" :aria-label="S.cover.search" :input-class="[SEARCH_FIELD, 'w-full']" />
-            <ul class="flex-1 min-h-0 overflow-y-auto touch-pan-y -mx-2 flex flex-col gap-0.5" data-scroll>
-              <li v-for="g in shownGuilds" :key="g.value ?? ''">
-                <button type="button" :class="[SELECT_ROW, 'tap min-h-12 gap-3', guildFilter === g.value && SELECT_ROW_ON]" :aria-pressed="guildFilter === g.value" @click.stop="pickGuild(g.value)">
-                  <img v-if="g.icon" :src="g.icon" alt="" class="size-8 rounded-[50%] object-cover shrink-0" />
-                  <span v-else class="size-8 rounded-[50%] bg-surface-container-highest flex items-center justify-center shrink-0"><Icon :name="g.value ? 'dns' : 'apps'" :size="18" /></span>
-                  <span class="flex-1 min-w-0 truncate">{{ g.label }}</span>
-                </button>
-              </li>
-              <li v-if="!shownGuilds.length" class="px-3 py-6 text-sm text-on-surface-variant">{{ S.cover.noMatch }}</li>
-            </ul>
-          </template>
-
-          <div v-else class="flex-1 min-h-0 overflow-y-auto touch-pan-y flex flex-col gap-4" data-scroll>
-            <section v-for="group in periodGroups" :key="group.year" class="flex flex-col gap-2">
-              <h4 v-if="kind !== 'year'" class="text-sm font-semibold text-on-surface-variant nums">{{ P.year(group.year) }}</h4>
-              <div class="grid gap-1" :class="kind === 'month' ? 'grid-cols-4' : kind === 'quarter' ? 'grid-cols-4' : 'grid-cols-3'">
-                <button v-for="one in group.items" :key="one.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer" :class="one.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" @click.stop="pickPeriod(one.key)">{{ one.label }}</button>
-              </div>
-            </section>
-          </div>
+          <RecapPeriodPicker class="flex-1" :kind="kind" :period-key="periodKey" :choices="choices" :guild-filter="guildFilter" :guild-options="guildOptions" :periods="sheet === 'period'" :guilds="sheet === 'guild'" @period="pickPeriod" @guild="pickGuild" />
         </div>
       </div>
     </Transition>
@@ -103,10 +81,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import BaseButton from "./BaseButton.vue";
-import SearchInput from "./SearchInput.vue";
-import { SEARCH_FIELD } from "../utils/field.ts";
-import { SELECT_ROW, SELECT_ROW_ON } from "../utils/select-row.ts";
-import { koMatch } from "../../../src/rules/ko-search.ts";
+import RecapPeriodPicker from "./RecapPeriodPicker.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import { iconButton } from "../utils/icon-button.ts";
@@ -114,7 +89,7 @@ import { segment } from "../utils/segment.ts";
 import { heardText } from "../utils/stats-format.ts";
 import { periodName } from "../composables/recap-data.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
-import { RECAP_KINDS, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
+import { RECAP_KINDS, type RecapPeriod } from "../../../src/rules/local-clock.ts";
 import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
@@ -125,7 +100,7 @@ const P = text.listeningRecap.periods;
 /**
  * period: 고른 기간, wall: 벽에 깔 앨범아트(1위 곡 빼고), icon: 서버 아이콘이나 아바타, title: 누구의 리캡, state: 열림 상태,
  * heardMs, needMs: 들은 시간과 열리기까지 더 들어야 하는 시간, entered: 쪽이 들어와 움직임을 시작했다,
- * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버)
+ * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버), wide: 넓은 화면(고르기는 무대 왼쪽 창에 있다)
  */
 const props = defineProps<{
   period: RecapPeriod;
@@ -144,6 +119,7 @@ const props = defineProps<{
   choices: RecapPeriod[];
   guildFilter: string | null;
   guildOptions: { value: string; label: string }[];
+  wide: boolean;
 }>();
 /** start: 시작하기, retry: 다시 불러오기, kind, period, guild: 고른 것, picking: 고르기 판이 열렸다(true), 닫혔다(false) */
 const emit = defineEmits<{ start: []; retry: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; guild: [id: string | null]; picking: [open: boolean] }>();
@@ -163,10 +139,8 @@ const fieldClass = "tap state-layer min-w-0 h-10 pl-4 pr-3 flex items-center jus
 
 // 고르기 판
 const sheet = ref<"guild" | "period" | null>(null);
-const query = ref("");
 function openSheet(which: "guild" | "period") {
   sheet.value = which;
-  query.value = "";
   emit("picking", true);
 }
 function closeSheet() {
@@ -174,13 +148,9 @@ function closeSheet() {
   emit("picking", false);
 }
 
-// 서버: 모든 서버가 먼저, 찾는 글자가 든 이름만. 아이콘은 서버 목록에서
+// 고른 서버의 이름과 아이콘(무대 안 고르기 버튼). 아이콘은 서버 목록에서
 const iconOf = (id: string | null) => (id ? (guilds.guilds.find((g) => g.id === id)?.icon ?? null) : null);
 const allGuilds = computed(() => [{ value: null as string | null, label: S.cover.allServers, icon: null as string | null }, ...props.guildOptions.map((g) => ({ value: g.value as string | null, label: g.label, icon: iconOf(g.value) }))]);
-const shownGuilds = computed(() => {
-  const q = query.value.trim();
-  return q ? allGuilds.value.filter((g) => koMatch(g.label, q)) : allGuilds.value;
-});
 const picked = computed(() => allGuilds.value.find((g) => g.value === props.guildFilter) ?? allGuilds.value[0]!);
 const pickedLabel = computed(() => picked.value.label);
 const pickedIcon = computed(() => picked.value.icon);
@@ -189,18 +159,6 @@ function pickGuild(id: string | null) {
   closeSheet();
 }
 
-// 기간: 해마다 묶어 격자로(최근 해가 위)
-const periodGroups = computed(() => {
-  const groups = new Map<number, { key: string; label: string }[]>();
-  for (const one of props.choices) {
-    const label = one.kind === "month" ? P.short.month(one.m) : one.kind === "quarter" ? P.short.quarter(one.q) : String(one.y);
-    const list = groups.get(one.y) ?? [];
-    list.unshift({ key: recapKey(one), label });
-    groups.set(one.y, list);
-  }
-  const years = [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([year, items]) => ({ year, items }));
-  return props.kind === "year" ? [{ year: 0, items: years.flatMap((y) => y.items) }] : years;
-});
 function pickPeriod(key: string) {
   emit("period", key);
   closeSheet();

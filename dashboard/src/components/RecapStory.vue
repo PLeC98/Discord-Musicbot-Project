@@ -11,7 +11,11 @@
   <!-- 휴대폰은 화면 전체를 덮는 판(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
   <Teleport to="body" :disabled="layout !== 'phone'">
     <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-surface' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
-      <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump" />
+      <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump">
+        <template v-if="index === 0" #default>
+          <RecapPeriodPicker class="flex-1" kinds periods guilds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @kind="recap.pickKind($event)" @period="recap.periodKey.value = $event" @guild="recap.guildFilter.value = $event" />
+        </template>
+      </StoryRail>
 
       <section
         ref="stageEl"
@@ -53,6 +57,7 @@
               :choices="recap.choices.value"
               :guild-filter="recap.guildFilter.value"
               :guild-options="recap.guildOptions.value"
+              :wide="layout === 'wide'"
               @start="start"
               @retry="recap.load()"
               @kind="recap.pickKind($event)"
@@ -108,7 +113,11 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <StoryDock v-if="layout !== 'phone'" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
+      <StoryDock v-if="layout === 'wide' && index > 0" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
+      <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96 flex items-center">
+        <StoryDock :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
+      </div>
+      <StoryDock v-else-if="layout === 'compact'" :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" @close="leave('close')" />
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
       <RecapShareSheet :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
@@ -138,6 +147,7 @@ import RecapStoryReveal from "./RecapStoryReveal.vue";
 import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapStoryTotal from "./RecapStoryTotal.vue";
 import StoryDock from "./StoryDock.vue";
+import RecapPeriodPicker from "./RecapPeriodPicker.vue";
 import StoryHint from "./StoryHint.vue";
 import StoryProgress from "./StoryProgress.vue";
 import StoryRail from "./StoryRail.vue";

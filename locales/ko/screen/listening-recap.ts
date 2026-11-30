@@ -83,7 +83,7 @@ const story = {
   endNote: (period: string) => `${period} 이야기는 여기까지예요`,
   older: "이전 기간",
   newer: "다음 기간",
-  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", allServers: "모든 서버", server: "서버", pickServer: "서버 고르기", search: "서버 이름으로 찾기", noMatch: "찾는 서버가 없어요", pickPeriod: "기간 고르기" },
+  cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", allServers: "모든 서버", server: "서버", pickServer: "서버 고르기", search: "서버 이름으로 찾기", noMatch: "찾는 서버가 없어요", pickPeriod: "기간 고르기", prevYear: "이전 해", nextYear: "다음 해" },
   /** 큰 숫자의 앞뒤 문장 */
   total: {
     guild: (period: string, name: string) => `${period}, ${name}에서는`,

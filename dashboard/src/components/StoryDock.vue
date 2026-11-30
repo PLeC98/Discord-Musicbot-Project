@@ -30,11 +30,11 @@
   </aside>
   <aside v-else class="pane rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1">
     <button type="button" :class="iconButton(40)" :aria-label="S.close" v-tooltip="S.close" @click="emit('close')"><Icon name="close" /></button>
-    <button type="button" :class="iconButton(40)" :disabled="!canPrev" :aria-label="S.prev" v-tooltip="S.prev" @click="emit('prev')"><Icon name="keyboard_arrow_up" /></button>
-    <button type="button" :class="iconButton(40)" :disabled="!canNext" :aria-label="S.next" v-tooltip="S.next" @click="emit('next')"><Icon name="keyboard_arrow_down" /></button>
-    <button type="button" :class="iconButton(40)" :disabled="!started" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click="emit('pause')"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
+    <button v-if="started" type="button" :class="iconButton(40)" :disabled="!canPrev" :aria-label="S.prev" v-tooltip="S.prev" @click="emit('prev')"><Icon name="keyboard_arrow_up" /></button>
+    <button v-if="started" type="button" :class="iconButton(40)" :disabled="!canNext" :aria-label="S.next" v-tooltip="S.next" @click="emit('next')"><Icon name="keyboard_arrow_down" /></button>
+    <button v-if="started" type="button" :class="iconButton(40)" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click="emit('pause')"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
     <button type="button" :class="iconButton(40)" :aria-pressed="muted" :aria-label="muted ? S.soundOn : S.soundOff" v-tooltip="muted ? S.soundOn : S.soundOff" @click="emit('sound')"><Icon :name="muted ? 'volume_off' : 'volume_up'" /></button>
-    <button type="button" :class="iconButton(40)" :disabled="!canShare" :aria-label="S.share" v-tooltip="S.share" @click="emit('share')"><Icon name="ios_share" /></button>
+    <button v-if="started" type="button" :class="iconButton(40)" :disabled="!canShare" :aria-label="S.share" v-tooltip="S.share" @click="emit('share')"><Icon name="ios_share" /></button>
   </aside>
 </template>
 
