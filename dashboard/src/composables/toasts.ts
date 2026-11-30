@@ -104,9 +104,15 @@ export function notify({ title, body = "", detail = "", codeLine = "", severity 
 let quiet = 0;
 const deferred: Parameters<typeof notify>[0][] = [];
 
-/** 화면을 덮는 동안 알림을 미룬다(on). 덮은 화면이 모두 닫히면(off) 미룬 알림을 차례로 띄운다 */
+/** 화면을 덮는 동안 알림을 미룬다(on, 떠 있던 알림도 내린다). 덮은 화면이 모두 닫히면(off) 미룬 알림을 차례로 띄운다 */
 export function holdToasts(on: boolean): void {
   quiet = Math.max(0, quiet + (on ? 1 : -1));
+  // 덮기 시작할 때 떠 있던 알림도 내려 두었다가 같이 띄운다
+  if (on && quiet === 1)
+    for (const one of toasts.splice(0)) {
+      clearTimeout(one.timer);
+      deferred.push({ title: one.title, body: one.body, detail: one.detail, codeLine: one.codeLine, severity: one.severity, reportUrl: one.reportUrl, actions: one.actions });
+    }
   if (quiet > 0) return;
   for (const one of deferred.splice(0)) notify(one);
 }

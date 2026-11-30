@@ -206,12 +206,12 @@ const viewport = ref({ w: window.innerWidth, h: window.innerHeight });
 const onResize = () => (viewport.value = { w: window.innerWidth, h: window.innerHeight });
 const layout = computed<Layout>(() => (viewport.value.w < 768 || viewport.value.h < 600 ? "phone" : viewport.value.w >= 1280 ? "wide" : "compact"));
 const coarse = matchMedia("(pointer: coarse)").matches;
-// 낮은 화면(눕힌 휴대폰)은 쪽 안을 FIT_PX 높이로 짠 뒤 그 높이에 맞게 줄여 보인다(쪽마다 짜임은 그대로, 넘치지 않게). 줄인 만큼 상자를 크게 짜서 무대를 채운다
+// 낮은 화면(높이 SHORT_PX 미만, 눕힌 휴대폰)은 쪽 안을 FIT_PX 높이로 짠 뒤 그 높이에 맞게 줄여 보인다(쪽마다 짜임은 그대로, 넘치지 않게). 줄인 만큼 상자를 크게 짜서 무대를 채운다
 const SHORT_PX = 640;
 const FIT_PX = 760;
 const fitStyle = computed(() => {
   const k = Math.min(1, viewport.value.h / FIT_PX);
-  if (k >= 1 || layout.value !== "phone") return { height: "100%" };
+  if (k >= 1 || layout.value !== "phone" || viewport.value.h >= SHORT_PX) return { height: "100%" };
   return { position: "absolute" as const, top: "0", left: "0", width: `${100 / k}%`, height: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: "0 0" };
 });
 

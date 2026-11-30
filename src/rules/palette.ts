@@ -29,11 +29,11 @@ function schemeColors(seed: number, dark: boolean): Record<string, string> {
 type StoryPolarity = "dark" | "light" | "vivid";
 const STORY_POLARITIES: readonly StoryPolarity[] = ["dark", "light", "vivid"];
 
-/** 짜임마다 톤(HCT tone): 바탕, 글자, 강조, 강조 위 글자 */
-const POLARITY_TONES: Record<StoryPolarity, { bg: number; fg: number; accent: number; onAccent: number }> = {
-  dark: { bg: 8, fg: 94, accent: 80, onAccent: 18 },
-  light: { bg: 96, fg: 12, accent: 42, onAccent: 98 },
-  vivid: { bg: 42, fg: 99, accent: 90, onAccent: 22 },
+/** 짜임마다 톤(HCT tone): 바탕, 글자, 강조, 강조 위 글자, 바탕 장식(scene). 장식 톤은 바탕과 글자 사이에서 글자 쪽과 멀리 두어 글자가 장식 위에 와도 대비가 지켜진다 */
+const POLARITY_TONES: Record<StoryPolarity, { bg: number; fg: number; accent: number; onAccent: number; scene: number }> = {
+  dark: { bg: 8, fg: 94, accent: 80, onAccent: 18, scene: 32 },
+  light: { bg: 96, fg: 12, accent: 42, onAccent: 98, scene: 80 },
+  vivid: { bg: 42, fg: 99, accent: 90, onAccent: 22, scene: 26 },
 };
 /** 강조색의 최소 채도. 그림의 채도가 낮아도 강조는 살린다(무채색 그림은 회색 그대로) */
 const ACCENT_CHROMA = 48;
@@ -42,7 +42,7 @@ const TINT_CHROMA = 14;
 
 /**
  * 바탕색(ARGB) → 짜임의 색 역할(schemeColors와 같은 이름). 이야기 쪽이 쓰는 primary_container(바탕), on_primary_container(글자),
- * primary, secondary, tertiary(강조)를 짜임의 톤으로 바꾸고, 나머지(버튼 등)는 짜임의 밝기에 맞는 체계 그대로다
+ * primary, secondary, tertiary(강조)를 짜임의 톤으로 바꾸고, 바탕 장식 색 scene, scene_alt 를 더한다. 나머지(버튼 등)는 짜임의 밝기에 맞는 체계 그대로다
  */
 function storyColors(seed: number, polarity: StoryPolarity): Record<string, string> {
   const colorless = seed === COLORLESS || Hct.fromInt(seed).chroma < CHROMA_FLOOR;
@@ -62,6 +62,8 @@ function storyColors(seed: number, polarity: StoryPolarity): Record<string, stri
     on_primary: hex(main, tone.onAccent),
     secondary: hex(second, tone.accent),
     tertiary: hex(third, tone.accent),
+    scene: hex(main, tone.scene),
+    scene_alt: hex(second, tone.scene),
   };
 }
 

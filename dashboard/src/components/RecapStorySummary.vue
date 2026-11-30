@@ -6,7 +6,7 @@
   <div class="flex flex-col gap-4">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <Transition enter-from-class="opacity-0 scale-95" enter-active-class="transition-[opacity,transform] spring">
-      <img v-if="shownCard" :src="shownCard" :alt="S.shareSheet.title" class="mx-auto h-[min(50cqh,34rem)] aspect-9/16 rounded-2xl shadow-xl object-cover" />
+      <img v-if="shownCard" :src="shownCard" :alt="S.shareSheet.title" class="mx-auto h-[min(50cqh,34rem)] [@media(max-height:44rem)]:h-[42cqh] aspect-9/16 rounded-2xl shadow-xl object-cover" />
     </Transition>
     <div v-if="!shownCard && tiles.length" class="grid grid-cols-3 gap-2 px-4 [@media(max-height:44rem)]:grid-cols-6 [@media(max-height:44rem)]:gap-1 [@media(max-height:44rem)]:px-0" aria-hidden="true">
       <div v-for="(tile, i) in tiles" :key="tile.src" class="summary-gather aspect-square" :style="tile.style">

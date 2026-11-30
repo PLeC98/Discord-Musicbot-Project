@@ -5,7 +5,7 @@
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { DEFAULT_SEED, storyColors } from "../../rules/palette.ts";
 import { POLARITY_OF_STYLE, type CardScene, type CardStyle } from "../../rules/recap-look.ts";
-import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
+import { COLORLESS, SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -108,8 +108,8 @@ function seedOf(art: Image | null): number {
 function backdrop(g: SKRSContext2D, c: Colors, scene: CardScene, seed: number) {
   g.fillStyle = c.primary_container as string;
   g.fillRect(0, 0, SIZE.width, SIZE.height);
-  const accent = c.primary as string;
-  const second = c.secondary as string;
+  const accent = c.scene as string;
+  const second = c.scene_alt as string;
   g.save();
   if (scene === "rings") {
     // 오른쪽 위에 걸친 M3E 모양 윤곽 다섯 겹
@@ -290,11 +290,12 @@ function personality(g: SKRSContext2D, d: RecapCardData, T: CardText, { ink, acc
 
 /** 리캡 카드 한 장(JPEG) */
 async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
-  ensureFonts();
+  ensureFonts(true);
   const T = sharedTextFor(d.language).recapCard;
   const arts = await Promise.all(d.arts.slice(0, ARTS).map((jpeg) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null)));
   const seed = seedOf(arts[0] ?? null);
-  const c = storyColors(seed, POLARITY_OF_STYLE[d.style]);
+  // 무채색 그림의 그림 색 바탕은 회색 면이 되어 기본색을 빌린다(대시보드 이야기는 운영자 색을 빌린다)
+  const c = storyColors(seed === COLORLESS && d.style === "art" ? DEFAULT_SEED : seed, POLARITY_OF_STYLE[d.style]);
   const colors = { ink: c.on_primary_container as string, accent: c.primary as string };
   const canvas = createCanvas(SIZE.width, SIZE.height);
   const g = canvas.getContext("2d");
