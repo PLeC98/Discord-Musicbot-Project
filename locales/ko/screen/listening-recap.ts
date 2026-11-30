@@ -194,7 +194,6 @@ const cards = {
   busiest: { title: "가장 붐빈 날", hour: (hour: number) => `가장 붐빈 시간 ${hour}시`, song: "그날 가장 많은 사람이 들은 곡" },
   onlyOnce: { title: "딱 한 번 나온 곡", count: (n: string) => `${n}곡` },
   artistMonths: { title: "월별 1위 가수", month: (m: number) => `${m}월`, none: "기록 없음" },
-  summary: { title: "요약", heard: "들은 시간", topSong: "1위 곡", topArtist: "1위 가수", topBroadcast: "1위 방송", personality: "성향" },
 };
 
 /** 리캡에서 뺀 것. note: 평소 통계에는 그대로 나온다는 안내 */

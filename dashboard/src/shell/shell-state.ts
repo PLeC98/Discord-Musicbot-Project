@@ -26,6 +26,8 @@ const shell = reactive({
   fitsDesk: false,
   /** 봇 프로필 그림. 없거나 못 불러오면 null이고, 모든 서버 아이콘이 기호로 그려진다 */
   botAvatar: null as string | null,
+  /** 봇 이름(리캡 카드의 서명). 없으면 null */
+  botName: null as string | null,
 });
 
 function toggleSidebar() {

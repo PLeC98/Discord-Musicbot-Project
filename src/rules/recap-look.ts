@@ -1,14 +1,11 @@
-// 리캡의 겉모습 고르기: 쪽마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형과 카드의 무늬. 리캡 주인과 기간으로 만든 씨앗에서 정해, 같은 리캡은 늘 같고
+// 리캡의 겉모습 고르기: 쪽마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형. 리캡 주인과 기간으로 만든 씨앗에서 정해, 같은 리캡은 늘 같고
 // 다음 달, 다른 서버는 달라진다. 대시보드 이야기와 봇의 리캡 카드가 같이 쓴다. Node에 기대는 것이 없다
 
 import { STORY_POLARITIES, STORY_SCHEMES, type CardTone, type StoryPolarity, type StoryScheme } from "./palette.ts";
 
-/** 바탕 장면. 쪽 화면(대시보드)이 그리고, 카드는 CARD_SCENES만 그린다 */
+/** 바탕 장면(대시보드의 이야기 쪽) */
 const SCENES = ["rings", "spectrum", "grid", "bigtype", "waves", "orbit", "stripes"] as const;
 type SceneName = (typeof SCENES)[number];
-/** 카드(그리기 워커)가 그리는 장면 */
-const CARD_SCENES = ["rings", "grid", "waves", "stripes"] as const satisfies readonly SceneName[];
-type CardScene = (typeof CARD_SCENES)[number];
 
 /** 쪽 종류마다 어울리는 장면 후보. 앞 쪽과 같은 장면이 나오면 다음 후보로 */
 const SCENES_OF: Record<string, readonly SceneName[]> = {
@@ -79,15 +76,10 @@ function storyScheme(key: string): StoryScheme {
   return STORY_SCHEMES[Math.floor(unit(seedOfKey(key), 991) * STORY_SCHEMES.length)] as StoryScheme;
 }
 
-/** 카드의 무늬(리캡마다 하나) */
-function cardScene(key: string): CardScene {
-  return CARD_SCENES[Math.floor(unit(seedOfKey(key), 997) * CARD_SCENES.length)] as CardScene;
-}
-
 /** 리캡 주인과 기간의 열쇠. scope는 guild나 me, owner는 서버 id(서버 리캡)나 사람 id(내 리캡), period는 기간 열쇠(recapKey) */
 const lookKey = (scope: string, owner: string, period: string) => `${scope}:${owner}:${period}`;
 
 const isCardStyle = (value: unknown): value is CardStyle => typeof value === "string" && (CARD_STYLES as readonly string[]).includes(value);
 
-export { SCENES, CARD_SCENES, CARD_STYLES, TONE_OF_STYLE, pageLooks, cardScene, storyScheme, lookKey, seedOfKey, isCardStyle };
-export type { SceneName, CardScene, CardStyle, PageLook };
+export { SCENES, CARD_STYLES, TONE_OF_STYLE, pageLooks, storyScheme, lookKey, seedOfKey, isCardStyle };
+export type { SceneName, CardStyle, PageLook };

@@ -1,0 +1,80 @@
+// 리캡 카드(요약 한 장)에 무엇이 들어가는가: 많이 들은 곡과 가수 다섯씩, 1위 장르, 숫자 칸, 큰 그림과 주변 그림을 어느 그림으로 채우는가.
+// 봇이 그리는 카드 그림(ui/recap-card)과 대시보드 이야기의 끝 쪽이 같은 값을 쓴다. 대시보드가 부르므로 집계 모듈을 끌어오지 않게 리캡의 타입만 읽는다
+
+import type { Recap, RecapCard, RecapEntry } from "./listening-recap.ts";
+
+/** 목록 한 열의 줄 수 */
+const CARD_LIST = 5;
+/** 주변 그림의 상한 */
+const ORBIT_MAX = 3;
+
+// 종류 여럿이 한 모양을 함께 쓰는 카드(songs | artists 등)도 좁혀지게 Extract 가 아니라 교차로
+type CardOf<K extends RecapCard["kind"]> = RecapCard & { kind: K };
+const cardIn = <K extends RecapCard["kind"]>(recap: Recap, kind: K) => recap.chapters.flatMap((c) => c.cards).find((c) => c.kind === kind) as CardOf<K> | undefined;
+
+/** 카드에 넣을 값. 열리지 않은 리캡이면 null */
+type RecapCardContent = {
+  summary: CardOf<"summary">;
+  /** 많이 들은 곡(1위 곡이 맨 앞) */
+  songs: RecapEntry[];
+  artists: RecapEntry[];
+  genre: string | null;
+  /** 곡 그림이 없을 때 쓸 그림: 첫 칸은 1위 방송(없으면 null), 이어 리캡의 다른 줄의 그림(곡 그림과 겹치지 않게) */
+  extraArts: Array<string | null>;
+};
+
+// 곡 그림이 없을 때 쓸 그림: 첫 칸은 1위 방송(없으면 null), 이어 리캡의 다른 줄의 그림(곡 그림과 겹치지 않게)
+function extraArtsOf(recap: Recap, songs: RecapEntry[], broadcast: string | null): Array<string | null> {
+  const seen = new Set(songs.flatMap((e) => (e.thumbnail ? [e.thumbnail] : [])));
+  if (broadcast) seen.add(broadcast);
+  const entries = recap.chapters.flatMap((c) => c.cards).flatMap((card) => ("entries" in card && Array.isArray(card.entries) ? (card.entries as Array<{ thumbnail?: string | null }>) : []));
+  const others: string[] = [];
+  for (const e of entries) {
+    if (others.length >= ORBIT_MAX) break;
+    if (!e.thumbnail || seen.has(e.thumbnail)) continue;
+    seen.add(e.thumbnail);
+    others.push(e.thumbnail);
+  }
+  return [broadcast, ...others];
+}
+
+function recapCardContent(recap: Recap): RecapCardContent | null {
+  const summary = cardIn(recap, "summary");
+  if (!recap.opened || !summary) return null;
+  const top = cardIn(recap, "topSong")?.entry ?? null;
+  const ranked = cardIn(recap, "songs")?.entries ?? [];
+  const songs = [...(top ? [top] : []), ...ranked.filter((e) => e.key !== top?.key)].slice(0, CARD_LIST);
+  const artists = (cardIn(recap, "artists")?.entries ?? []).slice(0, CARD_LIST);
+  const genre = cardIn(recap, "genres")?.shares.shares.find((s) => s.heardMs > 0)?.key ?? null;
+  return { summary, songs, artists, genre, extraArts: extraArtsOf(recap, songs, summary.topBroadcast?.thumbnail ?? null) };
+}
+
+/**
+ * 큰 칸과 주변 그림. songArts는 곡 줄마다, extraArts는 recapCardContent의 것(그리는 쪽은 받지 못한 그림을 null로 바꿔 넘긴다).
+ * 큰 칸은 1위 곡 그림(곡이 없으면 1위 방송 그림), 주변은 나머지 곡 그림, 모자라면 리캡의 다른 그림
+ */
+function cardArts<T>(songArts: Array<T | null>, extraArts: Array<T | null>, hasSongs: boolean): { hero: T | null; around: T[] } {
+  const hero = hasSongs ? (songArts[0] ?? null) : (extraArts[0] ?? null);
+  const around = [...(hasSongs ? songArts.slice(1) : songArts), ...extraArts.slice(1)].filter((art): art is T => art !== null).slice(0, ORBIT_MAX);
+  return { hero, around };
+}
+
+/** 색의 씨앗을 뽑을 그림: 곡 그림, 이어 다른 그림 중 처음 있는 것(그리는 쪽은 받지 못한 그림을 null로 넘긴다) */
+const seedArtOf = <T>(songArts: Array<T | null>, extraArts: Array<T | null>): T | null => [...songArts, ...extraArts].find((art): art is T => art !== null) ?? null;
+
+/** 숫자 칸 하나: 무엇(들은 시간, 재생, 1위 장르, 들은 날)과 보일 값, 단위 */
+type CardStatKind = "heard" | "plays" | "genre" | "days";
+type CardStatValue = { kind: CardStatKind; value: string; unit: "hours" | "minutes" | "times" | "days" | null };
+
+/** 숫자 칸: 들은 시간, 재생 수, 1위 장르(없으면 들은 날). genreName은 장르 그룹의 보일 이름 */
+function cardStats(input: { heardMs: number; plays: number; days: number; genre: string | null }, genreName: (key: string) => string): CardStatValue[] {
+  const hours = input.heardMs / 3_600_000;
+  const out: CardStatValue[] = [hours >= 1 ? { kind: "heard", value: hours < 10 ? hours.toFixed(1) : Math.round(hours).toLocaleString("en-US"), unit: "hours" } : { kind: "heard", value: String(Math.round(input.heardMs / 60_000)), unit: "minutes" }];
+  if (input.plays > 0) out.push({ kind: "plays", value: input.plays.toLocaleString("en-US"), unit: "times" });
+  if (input.genre) out.push({ kind: "genre", value: genreName(input.genre), unit: null });
+  else if (input.days > 0) out.push({ kind: "days", value: String(input.days), unit: "days" });
+  return out;
+}
+
+export { CARD_LIST, ORBIT_MAX, cardArts, cardStats, recapCardContent, seedArtOf };
+export type { CardStatKind, CardStatValue, RecapCardContent };

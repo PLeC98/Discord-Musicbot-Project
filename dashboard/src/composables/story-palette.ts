@@ -7,7 +7,7 @@
 
 import { reactive } from "vue";
 import { seedOf } from "../theme/art.ts";
-import { DEFAULT_SEED, storyColors, type StoryPolarity, type StoryScheme } from "../../../src/rules/palette.ts";
+import { DEFAULT_SEED, cardColors, storyColors, type CardTone, type StoryPolarity, type StoryScheme } from "../../../src/rules/palette.ts";
 import { dark, prefs } from "../theme/theme.ts";
 
 const kebab = (name: string) => name.replaceAll("_", "-");
@@ -20,6 +20,18 @@ function varsOfSeed(seed: number, polarity: StoryPolarity, scheme: StoryScheme):
   let vars = made.get(key);
   if (!vars) {
     vars = Object.fromEntries(Object.entries(storyColors(seed, polarity, dark.value, scheme)).map(([name, hex]) => [`--md-${kebab(name)}`, hex]));
+    made.set(key, vars);
+    if (made.size > KEEP) made.delete(made.keys().next().value as string);
+  }
+  return vars;
+}
+
+// 리캡 카드의 색(봇이 그리는 카드 그림과 같은 계산). 카드는 고른 바탕이 밝기를 정하므로 대시보드의 모드를 따르지 않는다
+function cardVarsOfSeed(seed: number, tone: CardTone, scheme: StoryScheme): Record<string, string> {
+  const key = `card:${seed}:${tone}:${scheme}`;
+  let vars = made.get(key);
+  if (!vars) {
+    vars = Object.fromEntries(Object.entries(cardColors(seed, tone, scheme)).map(([name, hex]) => [`--md-${kebab(name)}`, hex]));
     made.set(key, vars);
     if (made.size > KEEP) made.delete(made.keys().next().value as string);
   }
@@ -44,5 +56,15 @@ export function useStoryPalette(fallback: () => number = () => DEFAULT_SEED) {
     return varsOfSeed(seed === null || seed === undefined ? fallback() : seed, polarity, scheme);
   }
 
-  return { want, varsOf };
+  /** 그림의 색 씨앗(아직 뽑는 중이거나 그림이 없으면 fallback) */
+  function seedFor(url: string | null | undefined): number {
+    if (!url) return fallback();
+    want(url);
+    return seeds.get(url) ?? fallback();
+  }
+
+  /** 리캡 카드의 색. 공유 그림과 같은 색이어야 하므로 앨범아트 색 설정과 상관없이 그림에서 뽑는다 */
+  const cardVarsOf = (url: string | null | undefined, tone: CardTone, scheme: StoryScheme) => cardVarsOfSeed(seedFor(url), tone, scheme);
+
+  return { want, varsOf, seedFor, cardVarsOf };
 }

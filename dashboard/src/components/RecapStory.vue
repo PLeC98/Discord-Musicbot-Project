@@ -78,6 +78,26 @@
               @guild="recap.guildFilter.value = $event"
               @picking="picking = $event"
             />
+            <!-- 요약 쪽은 카드를 쪽 가득 놓으므로 다른 쪽의 여백 틀 밖에 둔다 -->
+            <RecapStorySummary
+              v-else-if="page.kind === 'summary' && recap.data.value"
+              :recap="recap.data.value.recap"
+              :scope="scope"
+              :name="scope === 'guild' ? name : null"
+              :period="short"
+              :recap-period="period"
+              :ongoing="Boolean(recap.data.value.ongoing)"
+              :scheme="scheme"
+              :brand="shell.botName"
+              :last="page.last"
+              :can-edit="Boolean(recap.data.value.canExclude)"
+              :card-url="cardUrl"
+              :file-name="fileName"
+              :wide="layout === 'wide'"
+              @details="leave('details')"
+              @replay="replay"
+              @edit="editing = true"
+            />
             <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" :style="fitStyle" data-story-body>
               <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
               <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
@@ -91,7 +111,6 @@
               <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
               <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
               <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
-              <RecapStorySummary v-else-if="page.kind === 'summary'" :card="page.card" :period="short" :seen="seen" :last="page.last" :can-edit="Boolean(recap.data.value?.canExclude)" :card-url="cardUrl" :file-name="fileName" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
               <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
             </div>
           </div>
@@ -322,8 +341,6 @@ const dir = ref<1 | -1 | 0>(1);
 const page = computed(() => pages.value[index.value] ?? pages.value[0]!);
 const look = computed(() => (index.value > 0 ? (looks.value[index.value - 1] ?? null) : null));
 const art = computed(() => arts.value[index.value] ?? null);
-// 지금 쪽까지 지나온 쪽의 그림(차례대로, 한 번씩). 요약 쪽이 모아 보여 준다
-const seen = computed(() => [...new Set(pages.value.slice(1, index.value).flatMap((p) => (typeof p.art === "string" ? [p.art] : [])))]);
 // 쪽 색을 뽑을 그림: 자기 그림이 없는 쪽(앞 쪽을 잇는 쪽 포함)은 표지 벽(1위 곡은 빠져 있다)의 그림을 쪽마다 돌려 가며 빌려 쓴다
 const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
 const tint = computed(() => tintOf(index.value));

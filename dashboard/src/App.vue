@@ -163,6 +163,7 @@ onMounted(() => {
       // 곡이 없을 때의 화면 색은 운영자가 지정한 임베드 색에서(theme)
       setBrandColor(info.brandColor);
       shell.botAvatar = info.avatarUrl;
+      shell.botName = info.name;
     },
     { quietSession: true },
   ).catch(() => {

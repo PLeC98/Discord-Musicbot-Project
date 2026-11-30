@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CARD_SCENES, cardScene, isCardStyle, lookKey, pageLooks, SCENES, storyScheme } from "../../src/rules/recap-look.ts";
+import { isCardStyle, lookKey, pageLooks, SCENES, storyScheme } from "../../src/rules/recap-look.ts";
 import { STORY_POLARITIES, STORY_SCHEMES, cardColors, storyColors } from "../../src/rules/palette.ts";
 import { Hct } from "@material/material-color-utilities";
 
@@ -30,10 +30,9 @@ test("이웃한 쪽은 장면도 색 짜임도 다르고, 장면은 늘 아는 �
   }
 });
 
-test("카드 무늬와 바탕 값, 체계 변형은 리캡마다 정해진다", () => {
+test("카드 바탕 값과 체계 변형은 리캡마다 정해진다", () => {
   assert.equal(storyScheme(lookKey("guild", "1", "month:2026-10")), storyScheme(lookKey("guild", "1", "month:2026-10")));
   assert.ok(new Set(Array.from({ length: 30 }, (_, i) => storyScheme(lookKey("guild", String(i), "month:2026-10")))).size > 1, "리캡마다 변형이 갈린다");
-  for (let i = 0; i < 20; i++) assert.ok((CARD_SCENES as readonly string[]).includes(cardScene(lookKey("guild", String(i), "2026-10"))));
   assert.ok(isCardStyle("dark") && isCardStyle("art") && isCardStyle("light"));
   assert.ok(!isCardStyle("neon") && !isCardStyle(["dark"]) && !isCardStyle(undefined));
 });
