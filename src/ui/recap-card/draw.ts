@@ -3,6 +3,7 @@
 // 색은 1위 곡 앨범아트로 만든 머티리얼 체계의 역할 짝(rules/palette의 storyColors)이고 체계 변형과 무늬는 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
 
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
+import { argbFromHex } from "@material/material-color-utilities";
 import { DEFAULT_SEED, cardColors, type StoryScheme } from "../../rules/palette.ts";
 import { TONE_OF_STYLE, type CardScene, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
@@ -16,7 +17,8 @@ import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
  * 그릴 값. 곡, 가수, 방송 이름은 부르는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
- * genre는 1위 장르 그룹, style은 바탕(색 짜임), scheme은 색 체계 변형, scene은 무늬, brand는 아래의 서명(봇 이름)
+ * extraArts는 곡 그림이 없을 때 쓸 그림(첫 칸은 1위 방송, 이어 리캡의 다른 그림), genre는 1위 장르 그룹, style은 바탕(색 짜임), scheme은 색 체계 변형, scene은 무늬,
+ * brand는 아래의 서명(봇 이름), brandColor는 그림이 하나도 없을 때 색의 씨앗(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
   language: Language;
@@ -36,6 +38,8 @@ type RecapCardData = {
   scene: CardScene;
   brand: string | null;
   arts: Array<Uint8Array | null>;
+  extraArts: Array<Uint8Array | null>;
+  brandColor: string;
 };
 
 /** 카드 크기(px, 세로 9:16)와 안쪽 여백 */
@@ -46,6 +50,8 @@ const ARTS = 5;
 /** 1위 곡 자리(위 끝 y, 그림 한 변)와 순위 목록의 머리글 y */
 const HERO = { y: 488, art: 320 } as const;
 const LISTS_Y = 1140;
+/** 들은 시간 띠의 위 */
+const BAND_Y = 860;
 /** JPEG 품질. 앨범아트가 든 사진이라 손실 압축으로 보낸다 */
 const QUALITY = 90;
 
@@ -95,9 +101,9 @@ function shapeAt(shape: ShapeName, x: number, y: number, size: number): Path2D {
   return path;
 }
 
-// 1위 곡 앨범아트의 대표색(대시보드 화면 색과 같은 계산). 그림이 없거나 못 읽으면 기본색
-function seedOf(art: Image | null): number {
-  if (!art) return DEFAULT_SEED;
+// 그림의 대표색(대시보드 화면 색과 같은 계산). 그림이 하나도 없으면 운영자 색, 그것도 틀린 값이면 기본색(대시보드 화면의 씨앗 순서와 같다)
+function seedOf(art: Image | null, brandColor: string): number {
+  if (!art) return /^#[0-9a-f]{6}$/i.test(brandColor) ? argbFromHex(brandColor) : DEFAULT_SEED;
   const canvas = createCanvas(SEED_SIDE, SEED_SIDE);
   const g = canvas.getContext("2d");
   const crop = Math.min(art.width, art.height);
@@ -254,7 +260,7 @@ function hero(g: SKRSContext2D, d: RecapCardData, art: Image | null, T: CardText
   const top = d.songs[0] ?? (d.topBroadcast ? { title: d.topBroadcast, artist: null } : null);
   if (!top) return;
   const place = { shape: "square" as const, x: PAD, y: HERO.y, size: HERO.art };
-  if (art && d.songs.length) shapedArt(g, art, place);
+  if (art) shapedArt(g, art, place);
   else emptyArt(g, ink, place);
   const tx = PAD + HERO.art + 48;
   const tw = SIZE.width - PAD - tx;
@@ -265,7 +271,7 @@ function hero(g: SKRSContext2D, d: RecapCardData, art: Image | null, T: CardText
 
 // 들은 시간과 1위 장르(없으면 1위 가수)
 function band(g: SKRSContext2D, d: RecapCardData, T: CardText, { ink, accent }: Ink) {
-  const box = { x: PAD, y: 860, w: SIZE.width - PAD * 2, h: 196 };
+  const box = { x: PAD, y: BAND_Y, w: SIZE.width - PAD * 2, h: 196 };
   round(g, box, 56, ink, 0.1);
   const hours = d.heardMs / 3_600_000;
   const amount = hours >= 1 ? { value: hours < 10 ? hours.toFixed(1) : String(Math.round(hours)), unit: T.hours } : { value: String(Math.round(d.heardMs / 60_000)), unit: T.minutes };
@@ -293,15 +299,25 @@ function personality(g: SKRSContext2D, d: RecapCardData, T: CardText, { ink, acc
 async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   ensureFonts(true);
   const T = sharedTextFor(d.language).recapCard;
-  const arts = await Promise.all(d.arts.slice(0, ARTS).map((jpeg) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null)));
-  const seed = seedOf(arts[0] ?? null);
+  const load = (jpeg: Uint8Array | null) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null);
+  const arts = await Promise.all(d.arts.slice(0, ARTS).map(load));
+  const extras = await Promise.all(d.extraArts.map(load));
+  const seed = seedOf([...arts, ...extras].find((art) => art !== null) ?? null, d.brandColor);
+  // 큰 칸: 1위 곡이 있으면 그 그림, 없으면 1위 방송과 그 그림(extras 첫 칸). 둘 다 없으면 큰 칸을 두지 않고 그 높이를 머리 위아래로 나눈다
+  const heroArt = d.songs.length ? (arts[0] ?? null) : (extras[0] ?? null);
+  const shift = d.songs.length || d.topBroadcast ? 0 : (BAND_Y - HERO.y) / 2;
   const c = cardColors(seed, TONE_OF_STYLE[d.style], d.scheme);
   const colors = { ink: c.on_primary_container as string, accent: c.primary as string };
   const canvas = createCanvas(SIZE.width, SIZE.height);
   const g = canvas.getContext("2d");
   backdrop(g, c, d.scene, seed >>> 0);
+  g.save();
+  g.translate(0, shift);
   header(g, d, T, colors.ink);
-  hero(g, d, arts[0] ?? null, T, colors);
+  g.restore();
+  hero(g, d, heroArt, T, colors);
+  g.save();
+  g.translate(0, -shift);
   band(g, d, T, colors);
   // 많이 들은 곡과 가수 다섯씩(두 칸)
   const colW = (SIZE.width - PAD * 2 - 56) / 2;
@@ -309,6 +325,7 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   if (d.songs.length) rankList(g, { title: T.topSongs, names: d.songs.map((s) => s.title), x: PAD, w: colW }, colors);
   if (d.artists.length) rankList(g, { title: T.topArtists, names: d.artists, x: d.songs.length ? PAD + colW + 56 : PAD, w: colW }, colors);
   personality(g, d, T, colors);
+  g.restore();
   // 서명: 어느 봇이 만든 리캡인지(음표와 봇 이름)
   if (d.brand) {
     drawIcon(g, "music_note", { x: PAD, y: SIZE.height - 112, size: 48 }, colors.accent);

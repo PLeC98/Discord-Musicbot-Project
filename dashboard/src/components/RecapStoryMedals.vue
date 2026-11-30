@@ -7,7 +7,7 @@
         <div class="medal-in relative w-full max-w-32 aspect-square" :style="{ '--i': 2 + i * 2 }">
           <svg viewBox="0 0 100 100" class="absolute inset-0 size-full fill-current" aria-hidden="true"><path :d="MEDAL" /></svg>
           <span class="absolute inset-0 flex flex-col items-center justify-center text-primary-container">
-            <Icon :name="ICONS[m.what] ?? 'flag'" :size="22" />
+            <Icon :name="ICONS[m.what] ?? 'flag'" :size="24" />
             <span class="font-round font-semibold nums leading-none" :class="formatNumber(m.value).length > 4 ? 'text-lg' : 'text-2xl'">{{ formatNumber(m.value) }}</span>
           </span>
         </div>

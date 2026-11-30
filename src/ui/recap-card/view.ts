@@ -22,7 +22,7 @@ function remember(key: string, image: Buffer) {
 function keptRecapCard(input: RecapCardInput): Buffer | null {
   const picked = recapCardValues(input);
   if (!picked) return null;
-  const kept = made.get(JSON.stringify([picked.values, picked.arts]));
+  const kept = made.get(JSON.stringify([picked.values, picked.arts, picked.extraArts]));
   return kept && Date.now() - kept.at < KEEP_MS ? kept.image : null;
 }
 
@@ -30,14 +30,14 @@ function keptRecapCard(input: RecapCardInput): Buffer | null {
 async function recapCardImage(input: RecapCardInput): Promise<Buffer | null> {
   const picked = recapCardValues(input);
   if (!picked) return null;
-  const { values, arts } = picked;
-  const key = JSON.stringify([values, arts]);
+  const { values, arts, extraArts } = picked;
+  const key = JSON.stringify([values, arts, extraArts]);
   const kept = made.get(key);
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.image;
   let job = making.get(key);
   if (!job) {
-    job = squareImagesOf(arts.map((thumbnail) => ({ thumbnail })))
-      .then((images) => renderRecapCard({ ...values, arts: images }))
+    job = squareImagesOf([...arts, ...extraArts].map((thumbnail) => ({ thumbnail })))
+      .then((images) => renderRecapCard({ ...values, arts: images.slice(0, arts.length), extraArts: images.slice(arts.length) }))
       .finally(() => making.delete(key));
     making.set(key, job);
   }

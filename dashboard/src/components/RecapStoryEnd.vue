@@ -10,7 +10,7 @@
       <BaseButton variant="primary" @click.stop="emit('close')">{{ S.close }}</BaseButton>
       <BaseButton variant="secondary" @click.stop="emit('details')"><Icon name="bar_chart" :size="20" />{{ S.details }}</BaseButton>
       <BaseButton variant="secondary" @click.stop="emit('replay')"><Icon name="replay" :size="20" />{{ S.replay }}</BaseButton>
-      <BaseButton v-if="canEdit" variant="text" class="text-current!" @click.stop="emit('edit')"><Icon name="visibility_off" :size="20" />{{ S.edit }}</BaseButton>
+      <BaseButton v-if="canEdit" variant="text" @click.stop="emit('edit')"><Icon name="visibility_off" :size="20" />{{ S.edit }}</BaseButton>
     </div>
   </div>
 </template>

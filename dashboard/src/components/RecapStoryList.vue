@@ -10,7 +10,7 @@
 
     <!-- 가수 거품 -->
     <ol v-if="look === 'bubbles'" class="flex flex-wrap items-end justify-center gap-x-3 gap-y-4">
-      <li v-for="(b, i) in bubbles" :key="b.key" class="story-pop flex flex-col items-center gap-1.5 min-w-0" :style="{ '--i': 3 + i, width: b.size }">
+      <li v-for="(b, i) in bubbles" :key="b.key" class="story-pop flex flex-col items-center gap-2 min-w-0" :style="{ '--i': 3 + i, width: b.size }">
         <ShapedArt :src="b.thumbnail" shape="circle" icon="person" :icon-size="28" :sleeve="b.name" class="size-full aspect-square" />
         <p class="w-full text-center font-semibold truncate" :class="i === 0 ? 'text-lg' : 'text-sm'">{{ i + 1 }}. {{ b.name }}</p>
         <span v-if="b.move" class="inline-flex items-center gap-0.5 text-xs font-semibold nums" :aria-label="b.move.tip"><Icon :name="b.move.icon" :size="14" />{{ b.move.text }}</span>
@@ -35,7 +35,7 @@
     <ol v-if="look !== 'bubbles'" class="flex flex-col gap-2">
       <li v-for="(row, i) in rows" :key="row.key" class="flex items-center gap-3 min-w-0" :class="look === 'chart' ? 'list-climb h-16' : 'story-slide'" :style="{ '--i': (look === 'chart' ? 3 : 6) + i, '--from': row.from }">
         <span v-if="mode === 'ranks'" class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i === 0 ? 'text-3xl' : 'text-xl'">{{ i + 1 }}</span>
-        <ShapedArt v-if="row.art !== false" :src="row.thumbnail" :shape="row.round ? 'circle' : ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="22" :sleeve="row.name" :class="i === 0 && mode === 'ranks' ? 'size-14' : 'size-12'" class="shrink-0" />
+        <ShapedArt v-if="row.art !== false" :src="row.thumbnail" :shape="row.round ? 'circle' : ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="24" :sleeve="row.name" :class="i === 0 && mode === 'ranks' ? 'size-14' : 'size-12'" class="shrink-0" />
         <div class="flex-1 min-w-0">
           <p class="font-semibold truncate" :class="i === 0 && mode === 'ranks' ? 'text-xl' : 'text-base'">{{ row.name }}</p>
           <p v-if="row.sub" class="text-sm truncate">{{ row.sub }}</p>
@@ -49,7 +49,7 @@
       <ol class="flex flex-col gap-2 -mt-3">
         <li v-for="(row, i) in alsoRows" :key="row.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 5 + rows.length + i }">
           <span class="w-7 shrink-0 text-center font-round font-semibold nums text-xl">{{ i + 1 }}</span>
-          <ShapedArt :src="row.thumbnail" :shape="ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="22" :sleeve="row.name" class="size-12 shrink-0" />
+          <ShapedArt :src="row.thumbnail" :shape="ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="24" :sleeve="row.name" class="size-12 shrink-0" />
           <div class="flex-1 min-w-0">
             <p class="font-semibold truncate text-base">{{ row.name }}</p>
             <p v-if="row.sub" class="text-sm truncate">{{ row.sub }}</p>

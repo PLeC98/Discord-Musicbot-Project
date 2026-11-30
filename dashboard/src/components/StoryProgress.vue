@@ -2,9 +2,9 @@
      지금 쪽 칸은 쪽 시계의 진행만큼 찬다. 진행은 매 프레임 바뀌니 이 컴포넌트만 다시 그려지게 시계를 통째로 받는다(부모가 값을 꺼내 넘기면 부모 전체가 매 프레임 다시 그려진다) -->
 <template>
   <nav class="flex" :aria-label="label">
-    <button v-for="(name, i) in names" :key="i" type="button" class="group flex-1 h-6 px-px flex items-center cursor-pointer" :aria-label="name" :aria-current="i + 1 === index ? 'step' : undefined" @click.stop="emit('go', i + 1)">
-      <span class="w-full h-1 rounded-full bg-current/25 overflow-hidden transition-[height] effects group-hover:h-1.5">
-        <span class="block h-full w-full origin-left rounded-full bg-current" :style="{ transform: `scaleX(${fill(i + 1)})` }"></span>
+    <button v-for="(name, i) in names" :key="i" type="button" class="group flex-1 h-6 px-px flex items-center cursor-pointer" :aria-label="name" v-tooltip="name" :aria-current="i + 1 === index ? 'step' : undefined" @click.stop="emit('go', i + 1)">
+      <span class="w-full h-1 rounded-full bg-on-surface/15 overflow-hidden transition-[height] effects group-hover:h-1.5">
+        <span class="block h-full w-full origin-left rounded-full bg-primary" :style="{ transform: `scaleX(${fill(i + 1)})` }"></span>
       </span>
     </button>
   </nav>

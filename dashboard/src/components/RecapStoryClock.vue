@@ -14,7 +14,7 @@
       <circle cx="50" cy="50" r="3.5" class="fill-current" />
     </svg>
     <p class="story-pop text-6xl font-round font-semibold leading-none origin-bottom-left" style="--i: 4">{{ dayText }}</p>
-    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 5"><Icon name="schedule" :size="22" />{{ S.day.hour(card.hour) }}</p>
+    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 5"><Icon name="schedule" :size="20" />{{ S.day.hour(card.hour) }}</p>
     <div v-if="card.song" class="story-slide flex items-center gap-4 min-w-0" style="--i: 7">
       <ShapedArt :src="card.song.thumbnail" shape="cookie12" :sleeve="songName" class="size-20 shrink-0" />
       <div class="min-w-0">

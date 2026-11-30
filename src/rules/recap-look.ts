@@ -29,7 +29,7 @@ const SCENES_OF: Record<string, readonly SceneName[]> = {
   end: ["waves", "grid"],
 };
 
-/** 리캡 카드의 바탕 고르기. art는 그림 색 그대로 채도 높은 바탕, dark, light는 그 짜임 */
+/** 리캡 카드의 바탕 고르기. art는 대표 색(그림, 없으면 운영자 색)이 그대로 드러나는 채도 높은 바탕, dark, light는 그 짜임 */
 const CARD_STYLES = ["art", "dark", "light"] as const;
 type CardStyle = (typeof CARD_STYLES)[number];
 const TONE_OF_STYLE: Record<CardStyle, CardTone> = { art: "vivid", dark: "dark", light: "light" };

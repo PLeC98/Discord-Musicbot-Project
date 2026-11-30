@@ -20,7 +20,7 @@
     <ul class="flex flex-wrap gap-2">
       <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
-    <ol v-if="rest.length" class="flex flex-col gap-1.5">
+    <ol v-if="rest.length" class="flex flex-col gap-2">
       <li v-for="(e, i) in rest" :key="e.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
         <span class="w-5 shrink-0 text-center font-round font-semibold nums">{{ i + 2 }}</span>
         <ShapedArt :src="e.thumbnail" shape="circle" icon="person" :icon-size="18" :sleeve="e.title ?? ''" class="size-9 shrink-0" />
@@ -118,7 +118,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 [data-tease-in] .artist-pop {
   animation:
     artist-pop 520ms var(--ease-spring-fast) calc(var(--i) * 110ms) forwards,
-    artist-bob 1400ms ease-in-out calc(var(--i) * 110ms + 520ms) 2 alternate;
+    artist-bob 1400ms var(--ease-smooth) calc(var(--i) * 110ms + 520ms) 2 alternate;
 }
 @keyframes artist-pop {
   to {

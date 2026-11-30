@@ -25,7 +25,7 @@
 
     <!-- 큰 글자: 기간 글자가 윤곽선으로 화면을 가로지른다 -->
     <div v-else-if="scene === 'bigtype'" class="absolute inset-x-0 flex flex-col gap-2" :class="variant < 0.5 ? 'bottom-[2%]' : '-bottom-[6%]'">
-      <p v-for="row in 2" :key="row" class="scene-marquee font-round font-bold leading-none whitespace-nowrap text-[34cqh]" :class="row === 2 && 'scene-marquee-back'" :style="{ color: 'transparent', WebkitTextStroke: '2px color-mix(in oklab, var(--md-scene) 90%, transparent)' }">{{ `${label} ${label} ${label} ${label}` }}</p>
+      <p v-for="row in 2" :key="row" class="scene-marquee font-round font-semibold leading-none whitespace-nowrap text-[34cqh]" :class="row === 2 && 'scene-marquee-back'" :style="{ color: 'transparent', WebkitTextStroke: '2px color-mix(in oklab, var(--md-scene) 90%, transparent)' }">{{ `${label} ${label} ${label} ${label}` }}</p>
     </div>
 
     <!-- 물결 선: M3E 물결 진행 표시의 모양이 흐른다 -->

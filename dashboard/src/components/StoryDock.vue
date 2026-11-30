@@ -7,8 +7,8 @@
     <div class="flex-1 min-h-32 @container-size">
       <div class="flex flex-col gap-3">
         <div class="size-[min(100cqw,calc(100cqh-4rem))] rounded-(--r-inner) overflow-hidden bg-surface-container-highest flex items-center justify-center text-on-surface-variant">
-          <img v-if="shown" :key="shown" :src="shown" alt="" class="size-full object-cover transition-opacity duration-300 ease-out" :class="loaded === shown ? 'opacity-100' : 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onArt" @error="onArt" />
-          <Icon v-else :name="song?.hidden ? 'question_mark' : 'music_note'" :size="48" />
+          <img v-if="shown" :key="shown" :src="shown" alt="" class="size-full object-cover transition-opacity effects" :class="loaded === shown ? 'opacity-100' : 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onArt" @error="onArt" />
+          <Icon v-else :name="song?.hidden ? 'question_mark' : song ? 'audio_file' : 'music_off'" :size="64" />
         </div>
         <div class="min-w-0">
           <p class="text-lg font-semibold truncate">{{ !started ? S.nowPlaying.waiting : !song ? S.nowPlaying.none : song.hidden ? S.nowPlaying.hidden : song.title }}</p>
@@ -28,7 +28,7 @@
       <p class="pointer-coarse:hidden text-xs text-on-surface-variant text-center text-pretty">{{ S.keys }}</p>
     </div>
   </aside>
-  <aside v-else class="pane rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1.5">
+  <aside v-else class="pane rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1">
     <button type="button" :class="iconButton(40)" :aria-label="S.close" v-tooltip="S.close" @click="emit('close')"><Icon name="close" /></button>
     <button type="button" :class="iconButton(40)" :disabled="!canPrev" :aria-label="S.prev" v-tooltip="S.prev" @click="emit('prev')"><Icon name="keyboard_arrow_up" /></button>
     <button type="button" :class="iconButton(40)" :disabled="!canNext" :aria-label="S.next" v-tooltip="S.next" @click="emit('next')"><Icon name="keyboard_arrow_down" /></button>

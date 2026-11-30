@@ -10,7 +10,7 @@
       <!-- 그림을 받는 동안에도 옅은 면이고, 그림은 다 받은 뒤 서서히 나타난다(꽉 찬 면에서 사진으로 툭 바뀌지 않게) -->
       <rect width="100" height="100" style="fill: var(--art-under, transparent)" />
       <rect width="100" height="100" class="fill-current" fill-opacity="0.14" />
-      <image v-if="shown" :key="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" class="transition-opacity duration-300 ease-out" :opacity="loaded === shown ? 1 : 0" @load="loaded = shown" />
+      <image v-if="shown" :key="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" class="transition-opacity effects" :opacity="loaded === shown ? 1 : 0" @load="loaded = shown" />
       <g v-else-if="sleeve" class="text-current">
         <circle v-for="r in [46, 38, 30, 22]" :key="r" cx="50" cy="50" :r="r" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2" />
         <circle cx="50" cy="50" r="15" class="fill-current" fill-opacity="0.3" />

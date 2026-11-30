@@ -10,7 +10,7 @@
     <p class="story-pop flex items-baseline gap-2 font-round font-semibold origin-bottom-left" style="--i: 8">
       <span class="text-9xl leading-none tracking-tight"><RollNumber :value="amount.value" :decimals="amount.decimals" :ms="1000" :run="active" /></span><span class="text-3xl">{{ amount.unit }}</span>
     </p>
-    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 10"><Icon name="group" :size="22" />{{ C.together.share(percentText(card.share)) }}</p>
+    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 10"><Icon name="group" :size="20" />{{ C.together.share(percentText(card.share)) }}</p>
   </div>
 </template>
 

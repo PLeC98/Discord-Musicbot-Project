@@ -88,14 +88,14 @@
               <span v-if="layout === 'phone'" class="truncate">{{ title }} {{ periodLong }}</span>
             </p>
             <template v-if="layout === 'phone'">
-              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
-              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
-              <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" @click.stop="sharing = true"><Icon name="ios_share" /></button>
-              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+              <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" v-tooltip="S.share" @click.stop="sharing = true"><Icon name="ios_share" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
             </template>
           </div>
         </header>
-        <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+        <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
 
         <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
           <StoryHint v-if="hinting && index === 1" :touch="coarse" :compact="(stageHeight || viewport.h) < SHORT_PX" />

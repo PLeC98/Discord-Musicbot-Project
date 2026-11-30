@@ -67,7 +67,7 @@ const story = {
   /** 공유 창. styles: 카드 바탕 고르기, other: 기기의 공유(파일 공유가 되는 기기만) */
   shareSheet: {
     title: "리캡 카드",
-    styles: { art: "그림 색", dark: "어둡게", light: "밝게" } as Record<string, string>,
+    styles: { art: "대표 색", dark: "어둡게", light: "밝게" } as Record<string, string>,
     style: "바탕",
     save: "저장",
     copy: "이미지 복사",

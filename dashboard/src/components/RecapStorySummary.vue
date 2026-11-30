@@ -7,10 +7,10 @@
   <div class="flex flex-col gap-4" :class="shownCard && 'flex-1 min-h-0'">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <!-- 모은 판과 칸이 다 사라진 뒤에 카드가 나타난다(둘이 겹쳐 자리가 밀리지 않게) -->
-    <Transition mode="out-in" enter-from-class="opacity-0 scale-95" enter-active-class="transition-[opacity,transform] spring" leave-active-class="transition-[opacity,transform] duration-300 ease-in" leave-to-class="opacity-0 scale-95">
+    <Transition name="fade" mode="out-in">
       <div v-if="shownCard" key="card" class="flex-1 min-h-0 flex flex-col gap-4">
         <div class="flex-1 min-h-40 flex items-center justify-center">
-          <img :src="shownCard" :alt="S.shareSheet.title" class="h-full max-h-[34rem] w-auto aspect-9/16 rounded-2xl shadow-xl object-cover" />
+          <img :src="shownCard" :alt="S.shareSheet.title" class="h-full max-h-[34rem] w-auto aspect-9/16 rounded-2xl object-cover" />
         </div>
         <RecapCardActions :share="share" data-story-controls />
       </div>
@@ -37,9 +37,9 @@
     <div v-if="last" class="story-rise flex flex-col gap-2" style="--i: 21">
       <BaseButton v-if="!shownCard" variant="secondary" @click.stop="emit('close')">{{ S.close }}</BaseButton>
       <div class="flex flex-wrap justify-center gap-1">
-        <BaseButton variant="text" size="sm" class="text-current!" @click.stop="emit('details')"><Icon name="bar_chart" :size="18" />{{ S.details }}</BaseButton>
-        <BaseButton variant="text" size="sm" class="text-current!" @click.stop="emit('replay')"><Icon name="replay" :size="18" />{{ S.replay }}</BaseButton>
-        <BaseButton v-if="canEdit" variant="text" size="sm" class="text-current!" @click.stop="emit('edit')"><Icon name="visibility_off" :size="18" />{{ S.edit }}</BaseButton>
+        <BaseButton variant="text" size="sm" @click.stop="emit('details')"><Icon name="bar_chart" :size="18" />{{ S.details }}</BaseButton>
+        <BaseButton variant="text" size="sm" @click.stop="emit('replay')"><Icon name="replay" :size="18" />{{ S.replay }}</BaseButton>
+        <BaseButton v-if="canEdit" variant="text" size="sm" @click.stop="emit('edit')"><Icon name="visibility_off" :size="18" />{{ S.edit }}</BaseButton>
       </div>
     </div>
   </div>

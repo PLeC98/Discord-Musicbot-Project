@@ -14,7 +14,7 @@
 
     <div class="relative h-full flex flex-col px-6 @sm/stage:px-8 pt-20 pb-5">
       <div class="flex-1 flex flex-col justify-end gap-2 pb-6">
-        <p class="story-rise flex items-center gap-2.5 text-base font-semibold" style="--i: 0">
+        <p class="story-rise flex items-center gap-3 text-base font-semibold" style="--i: 0">
           <img v-if="icon" :src="icon" alt="" class="size-10 rounded-[50%] object-cover ring-2 ring-on-primary-container/30" />
           {{ title }}
         </p>
@@ -27,7 +27,7 @@
 
       <!-- 시작하기, 또는 열리기 전의 상태 -->
       <div class="story-rise flex flex-col justify-center gap-3 min-h-14" style="--i: 3" aria-live="polite">
-        <div v-if="loading" class="flex items-center gap-3 h-14"><Icon name="progress_activity" :size="28" class="animate-spin" /></div>
+        <div v-if="loading" class="flex items-center gap-3 h-14"><Icon name="progress_activity" :size="24" class="animate-spin" /></div>
         <template v-else-if="error">
           <p class="text-base font-medium">{{ error }}</p>
           <BaseButton variant="secondary" class="self-start" @click.stop="emit('retry')"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
@@ -35,12 +35,12 @@
         <p v-else-if="state === 'off'" class="text-lg font-medium">{{ ST.off }}</p>
         <template v-else-if="state === 'closed'">
           <p class="text-lg font-medium">{{ ST.closed }}</p>
-          <div class="h-2 rounded-full bg-current/20 overflow-hidden" role="progressbar" :aria-label="ST.progress" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100">
-            <div class="h-full w-full origin-left rounded-full bg-current transition-transform spring" :style="{ transform: `scaleX(${entered ? progress : 0})` }"></div>
+          <div class="h-2 rounded-full bg-on-surface/15 overflow-hidden" role="progressbar" :aria-label="ST.progress" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100">
+            <div class="h-full w-full origin-left rounded-full bg-primary transition-transform spring" :style="{ transform: `scaleX(${entered ? progress : 0})` }"></div>
           </div>
           <p class="text-sm">{{ ST.need(need) }}</p>
         </template>
-        <button v-else type="button" class="tap state-layer self-stretch @sm/stage:self-start h-14 px-10 rounded-full bg-on-primary-container text-primary-container flex items-center justify-center gap-2 text-base font-semibold cursor-pointer" @click.stop="emit('start')"><Icon name="play_arrow" :size="24" :fill="true" />{{ S.start }}</button>
+        <BaseButton v-else size="lg" class="@sm/stage:w-auto! @sm/stage:self-start @sm/stage:px-10" @click.stop="emit('start')"><Icon name="play_arrow" :size="24" :fill="true" />{{ S.start }}</BaseButton>
       </div>
 
       <!-- 기간과 서버 고르기. 이 영역의 누름과 밀기는 쪽 넘김이 아니다 -->
@@ -65,25 +65,21 @@
 
     <!-- 고르기 판(무대 안 아래에서 올라온다) -->
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
-      <div v-if="sheet" class="absolute inset-0 z-10 bg-black/40" data-story-controls @click.stop.self="closeSheet" @pointerdown.stop @pointermove.stop @pointerup.stop>
-        <div class="absolute inset-x-0 bottom-0 h-[78%] flex flex-col gap-3 rounded-t-[2rem] bg-surface-container-high text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="sheet === 'guild' ? S.cover.pickServer : S.cover.pickPeriod">
+      <div v-if="sheet" class="absolute inset-0 z-10 bg-black/50" data-story-controls @click.stop.self="closeSheet" @pointerdown.stop @pointermove.stop @pointerup.stop>
+        <div class="absolute inset-x-0 bottom-0 h-[78%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="sheet === 'guild' ? S.cover.pickServer : S.cover.pickPeriod">
           <div class="flex items-center gap-2">
             <h3 class="flex-1 text-lg font-round font-semibold">{{ sheet === "guild" ? S.cover.pickServer : S.cover.pickPeriod }}</h3>
-            <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="closeSheet"><Icon name="close" /></button>
+            <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="closeSheet"><Icon name="close" /></button>
           </div>
 
           <template v-if="sheet === 'guild'">
-            <label class="h-12 px-4 rounded-full bg-surface-container-highest flex items-center gap-2">
-              <Icon name="search" :size="20" class="text-on-surface-variant" />
-              <input v-model="query" type="search" class="flex-1 min-w-0 bg-transparent outline-none text-base" :placeholder="S.cover.search" />
-            </label>
-            <ul class="flex-1 min-h-0 overflow-y-auto touch-pan-y -mx-2" data-scroll>
+            <SearchInput v-model="query" :placeholder="S.cover.search" :aria-label="S.cover.search" :input-class="[SEARCH_FIELD, 'w-full']" />
+            <ul class="flex-1 min-h-0 overflow-y-auto touch-pan-y -mx-2 flex flex-col gap-0.5" data-scroll>
               <li v-for="g in shownGuilds" :key="g.value ?? ''">
-                <button type="button" class="tap state-layer w-full h-14 px-3 rounded-2xl flex items-center gap-3 text-left cursor-pointer" :class="guildFilter === g.value && 'bg-secondary-container text-on-secondary-container'" :aria-pressed="guildFilter === g.value" @click.stop="pickGuild(g.value)">
-                  <img v-if="g.icon" :src="g.icon" alt="" class="size-9 rounded-[50%] object-cover shrink-0" />
-                  <span v-else class="size-9 rounded-[50%] bg-surface-container-highest flex items-center justify-center shrink-0"><Icon :name="g.value ? 'dns' : 'apps'" :size="18" /></span>
-                  <span class="flex-1 min-w-0 truncate text-base">{{ g.label }}</span>
-                  <Icon v-if="guildFilter === g.value" name="check" :size="20" class="shrink-0" />
+                <button type="button" :class="[SELECT_ROW, 'tap min-h-12 gap-3', guildFilter === g.value && SELECT_ROW_ON]" :aria-pressed="guildFilter === g.value" @click.stop="pickGuild(g.value)">
+                  <img v-if="g.icon" :src="g.icon" alt="" class="size-8 rounded-[50%] object-cover shrink-0" />
+                  <span v-else class="size-8 rounded-[50%] bg-surface-container-highest flex items-center justify-center shrink-0"><Icon :name="g.value ? 'dns' : 'apps'" :size="18" /></span>
+                  <span class="flex-1 min-w-0 truncate">{{ g.label }}</span>
                 </button>
               </li>
               <li v-if="!shownGuilds.length" class="px-3 py-6 text-sm text-on-surface-variant">{{ S.cover.noMatch }}</li>
@@ -93,8 +89,8 @@
           <div v-else class="flex-1 min-h-0 overflow-y-auto touch-pan-y flex flex-col gap-4" data-scroll>
             <section v-for="group in periodGroups" :key="group.year" class="flex flex-col gap-2">
               <h4 v-if="kind !== 'year'" class="text-sm font-semibold text-on-surface-variant nums">{{ P.year(group.year) }}</h4>
-              <div class="grid gap-1.5" :class="kind === 'month' ? 'grid-cols-4' : kind === 'quarter' ? 'grid-cols-4' : 'grid-cols-3'">
-                <button v-for="one in group.items" :key="one.key" type="button" class="tap state-layer h-11 rounded-full text-sm font-medium nums cursor-pointer" :class="one.key === periodKey ? 'bg-primary text-on-primary' : 'bg-surface-container-highest'" @click.stop="pickPeriod(one.key)">{{ one.label }}</button>
+              <div class="grid gap-1" :class="kind === 'month' ? 'grid-cols-4' : kind === 'quarter' ? 'grid-cols-4' : 'grid-cols-3'">
+                <button v-for="one in group.items" :key="one.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer" :class="one.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" @click.stop="pickPeriod(one.key)">{{ one.label }}</button>
               </div>
             </section>
           </div>
@@ -107,10 +103,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import BaseButton from "./BaseButton.vue";
+import SearchInput from "./SearchInput.vue";
+import { SEARCH_FIELD } from "../utils/field.ts";
+import { SELECT_ROW, SELECT_ROW_ON } from "../utils/select-row.ts";
+import { koMatch } from "../../../src/rules/ko-search.ts";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import { iconButton } from "../utils/icon-button.ts";
-import { segmentShape } from "../utils/segment.ts";
+import { segment } from "../utils/segment.ts";
 import { heardText } from "../utils/stats-format.ts";
 import { periodName } from "../composables/recap-data.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
@@ -157,8 +157,9 @@ const bigLine = computed(() => (props.period.kind === "month" ? P.short.month(pr
 const progress = computed(() => props.heardMs / Math.max(1, props.heardMs + props.needMs));
 const need = computed(() => heardText(props.needMs));
 
-const kindClass = (active: boolean, i: number) => `tap state-layer shrink-0 h-10 px-3.5 flex items-center justify-center whitespace-nowrap text-sm font-medium cursor-pointer ${active ? "bg-on-primary-container text-primary-container" : "bg-current/12 text-current"} ${segmentShape(active, i, RECAP_KINDS.length, 40)}`;
-const fieldClass = "tap state-layer min-w-0 h-10 px-4 rounded-full bg-current/12 flex items-center gap-2 text-sm font-semibold cursor-pointer";
+const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KINDS.length)} flex-none`;
+// 기간, 서버를 고르는 버튼은 드롭다운의 누르는 부분(SelectPanel)과 같은 입력란 모양
+const fieldClass = "tap state-layer min-w-0 h-10 pl-4 pr-3 flex items-center justify-between gap-2 bg-surface-container-highest rounded-(--r-inner) text-on-surface text-sm cursor-pointer";
 
 // 고르기 판
 const sheet = ref<"guild" | "period" | null>(null);
@@ -177,8 +178,8 @@ function closeSheet() {
 const iconOf = (id: string | null) => (id ? (guilds.guilds.find((g) => g.id === id)?.icon ?? null) : null);
 const allGuilds = computed(() => [{ value: null as string | null, label: S.cover.allServers, icon: null as string | null }, ...props.guildOptions.map((g) => ({ value: g.value as string | null, label: g.label, icon: iconOf(g.value) }))]);
 const shownGuilds = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  return q ? allGuilds.value.filter((g) => g.label.toLowerCase().includes(q)) : allGuilds.value;
+  const q = query.value.trim();
+  return q ? allGuilds.value.filter((g) => koMatch(g.label, q)) : allGuilds.value;
 });
 const picked = computed(() => allGuilds.value.find((g) => g.value === props.guildFilter) ?? allGuilds.value[0]!);
 const pickedLabel = computed(() => picked.value.label);

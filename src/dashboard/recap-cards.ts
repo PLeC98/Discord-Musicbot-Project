@@ -40,7 +40,7 @@ async function sendRecapCard(res: Response, userId: string, input: RecapCardInpu
   }
 }
 
-/** 카드 바탕 쿼리(style). 없으면 그림 색, 정해 둔 값이 아니면 null(잘못된 요청) */
+/** 카드 바탕 쿼리(style). 없으면 대표 색, 정해 둔 값이 아니면 null(잘못된 요청) */
 function cardStyleOf(value: unknown): CardStyle | null {
   if (value === undefined) return "art";
   return isCardStyle(value) ? value : null;
