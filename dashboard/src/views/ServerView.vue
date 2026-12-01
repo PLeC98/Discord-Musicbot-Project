@@ -21,7 +21,7 @@
         <span v-if="recapDot" class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span>
       </span>
       <template v-else>
-        <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="web_stories" /><span v-if="recapDot" class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
+        <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="music_history" /><span v-if="recapDot" class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
         <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
       </template>
     </Teleport>
@@ -386,7 +386,7 @@ const router = useRouter();
 const guildId = String(route.params.guildId);
 // 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연 리캡은 한 번 알림으로
 const { dot: recapDot } = useRecapAnnounce("guild", guildId, { toast: true });
-const serverMenu = computed(() => [{ label: T.serverRecap, icon: "web_stories" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
+const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);
 const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 없음")를 진짜처럼 보이지 않게 원인과 다시 시도를 표시한다
 // 처음 읽기의 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)

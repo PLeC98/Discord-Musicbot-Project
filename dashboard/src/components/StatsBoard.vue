@@ -19,7 +19,7 @@
           <div class="flex gap-0.5 overflow-x-auto -mx-1 px-1" role="radiogroup" :aria-label="T.head.mine">
             <button v-for="(one, i) in PERIODS" :key="one" type="button" role="radio" :aria-checked="period === one" :class="periodClass(period === one, i)" @click="period = one">{{ T.periods[one] }}</button>
           </div>
-          <BaseButton variant="secondary" size="sm" @click="router.push(scope === 'me' ? '/me/recap' : `/servers/${guildId ?? ''}/recap`)"><Icon name="web_stories" :size="18" />{{ text.listeningRecap.head.open }}</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="router.push(scope === 'me' ? '/me/recap' : `/servers/${guildId ?? ''}/recap`)"><Icon name="music_history" :size="18" />{{ text.listeningRecap.head.open }}</BaseButton>
           <div v-if="scope === 'me' && guildOptions.length > 1" class="w-full @2xl/card:w-56">
             <SingleSelect :model-value="guildFilter ?? ''" :options="guildOptions" :empty-label="T.head.allServers" small @update:model-value="guildFilter = $event === '' ? null : String($event)" />
           </div>

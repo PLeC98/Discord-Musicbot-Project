@@ -12,7 +12,7 @@
     <div v-else-if="state" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span class="text-label font-semibold text-on-surface-variant">{{ stateText }}</span>
       <div class="flex flex-wrap gap-2 ml-auto">
-        <BaseButton v-if="state.kind !== 'off'" variant="text" size="sm" @click="toRecap"><Icon name="web_stories" :size="18" />{{ T.myRecap }}</BaseButton>
+        <BaseButton v-if="state.kind !== 'off'" variant="text" size="sm" @click="toRecap"><Icon name="music_history" :size="18" />{{ T.myRecap }}</BaseButton>
         <template v-if="state.kind === 'on'">
           <BaseButton variant="ghost" size="sm" :disabled="busy" @click="save('pause')">{{ T.pause }}</BaseButton>
           <BaseButton variant="danger" size="sm" :disabled="busy" @click="asking = true">{{ T.pauseAndDelete }}</BaseButton>
