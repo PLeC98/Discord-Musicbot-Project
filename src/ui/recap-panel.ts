@@ -31,7 +31,7 @@ const PAGE_TEXT = 3600;
 /**
  * 그릴 것. scope, mode: 리캡의 범위와 보기, period: 지금 기간, choices: 기간 메뉴의 기간(그 종류의 것, 최근 것부터), chapter: 상세 보기의 장(없으면 첫 장),
  * guildId: 서버 리캡의 서버(대시보드 링크), owner: 채널에 올린 개인 리캡의 주인 이름, canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안),
- * canShare: 채널에 올리기 버튼을 단다(서버 안, 서버 리캡만. 내 리캡은 본인에게만 보인다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
+ * canShare: 채널에 올리기 버튼을 단다(서버 안. 내 리캡은 본인이 올리는 것이라 주인 이름을 붙여 올린다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
  * timeZone: 리캡의 시간대(날짜), images: 가로 리캡 이미지(JPEG, 위와 아래, 없으면 null)
  */
 type RecapView = {
@@ -232,7 +232,7 @@ function actionButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBu
   const key = recapKey(view.period);
   const otherMode: RecapMode = view.mode === "image" ? "detail" : "image";
   const otherScope: RecapScope = view.scope === "guild" ? "me" : "guild";
-  return [opened ? button(customId(RECAP, "mode", view.scope, otherMode, key), otherMode === "detail" ? t.toDetail : t.toImage) : null, view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && view.scope === "guild" && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null].filter((b): b is ButtonBuilder => b !== null);
+  return [opened ? button(customId(RECAP, "mode", view.scope, otherMode, key), otherMode === "detail" ? t.toDetail : t.toImage) : null, view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null].filter((b): b is ButtonBuilder => b !== null);
 }
 
 // 페이지 고르기 메뉴와 이전, 다음 버튼(상세 보기. 버튼은 바꾸기 버튼 줄 앞에 붙는다)

@@ -90,12 +90,12 @@ test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 �
   assert.ok(!off.includes("recap:period"), "기록이 꺼져 있으면 기간을 고르지 않는다");
 });
 
-test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 채널에 올리기는 서버 리캡에만 단다(내 리캡은 본인에게만)", () => {
+test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 내 리캡도 서버 안에서는 올릴 수 있고 DM에서는 달지 않는다", () => {
   const shared = textOf(view({ shared: true }));
   assert.ok(!shared.includes("recap:"), "조작 없음");
   assert.ok(shared.includes("이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요."));
-  assert.ok(!textOf(view({ scope: "me" })).includes("recap:share"), "내 리캡");
-  assert.ok(!textOf(view({ canShare: false })).includes("recap:share"), "DM");
+  assert.ok(textOf(view({ scope: "me" })).includes("recap:share:me:month:2026-10"), "내 리캡");
+  assert.ok(!textOf(view({ scope: "me", canShare: false })).includes("recap:share"), "DM");
   assert.ok(textOf(view({ scope: "me", shared: true, owner: "철수", images: null })).includes("철수님의 리캡 2026년 10월"));
 });
 

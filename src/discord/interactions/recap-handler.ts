@@ -94,8 +94,7 @@ const PARSE: Record<string, Parse> = {
   scope: (rest, key) => switched(rest, key),
   share: (rest, key) => {
     const period = key(1);
-    // 채널에 올리는 것은 서버 리캡만(내 리캡은 본인에게만)
-    return period && rest[0] === "guild" ? { scope: "guild", mode: "image", period, shared: true } : null;
+    return period ? { scope: scopeOf(rest[0]), mode: "image", period, shared: true } : null;
   },
 };
 // 장 넘기기: 범위, 이동할 장, 기간

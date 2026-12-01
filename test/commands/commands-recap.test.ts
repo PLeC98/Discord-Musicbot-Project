@@ -1,5 +1,5 @@
 // src/discord/commands/recap.ts, src/discord/interactions/recap-handler.ts: /recap 의 선택 항목(대상, 보기)과 버튼 경로. 패널이 단 custom_id를 처리기가 같은 상태로 되읽고,
-// 기간 종류 버튼은 그 종류의 가장 최근에 끝난 기간으로 가며, 화면을 바꿀 때 이전 이미지 첨부를 비운다. 내 리캡은 채널에 올리지 않는다
+// 기간 종류 버튼은 그 종류의 가장 최근에 끝난 기간으로 가며, 화면을 바꿀 때 이전 이미지 첨부를 비운다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -52,8 +52,7 @@ test("패널이 단 custom_id를 처리기가 같은 범위, 보기, 기간, 장
   assert.deepEqual(_internals.stateOf(middle.find((id) => id.startsWith("recap:next:")) as string, undefined), { scope: "guild", mode: "detail", period: quarter, chapter: "together" });
   assert.deepEqual(_internals.stateOf(middle.find((id) => id.startsWith("recap:chapter:")) as string, "together"), { scope: "guild", mode: "detail", period: quarter, chapter: "together" });
   const mine = ids(view({ scope: "me" }));
-  assert.ok(!mine.some((id) => id.startsWith("recap:share:")), "내 리캡에는 채널에 올리기가 없다");
-  assert.equal(_internals.stateOf("recap:share:me:quarter:2026-3", undefined), null, "예전 메시지의 내 리캡 올리기도 받지 않는다");
+  assert.deepEqual(_internals.stateOf(mine.find((id) => id.startsWith("recap:share:")) as string, undefined), { scope: "me", mode: "image", period: quarter, shared: true }, "내 리캡도 올린다");
   assert.equal(_internals.stateOf("recap:what:guild", undefined), null);
 });
 
