@@ -154,7 +154,7 @@ test("검색어: 단어 앞의 대시는 떼고(유튜브의 빼기), 단어 가
 
 const ZWNJ = "‌"; // 보이지 않는 문자뿐인 채널 이름(실제 사례)
 
-test("길이 4초 안은 1초마다 덜 준다(같은 채널의 1초 차, 3초 차를 가른다)", () => {
+test("길이 4초 안은 1초마다 덜 준다(같은 채널의 1초 차, 3초 차를 구분한다)", () => {
   assert.equal(I.durationScore(200, 200).score, W.durNear);
   assert.equal(I.durationScore(203, 200).score, W.durNear - 3 * W.durNearPerSec);
   assert.ok(I.durationScore(201, 200).score > I.durationScore(203, 200).score);
@@ -205,7 +205,7 @@ test("아티스트 채널의 영상이 5 ~ 60초 길면 MV 인트로로 보고 �
   assert.equal(scoreCandidate(cand({ channel: ZWNJ, durationSec: 240 }), { ...target, artistChannels: [ZWNJ] }).breakdown.duration, W.durClose, "알아본 채널도");
 });
 
-test("제목이 기호뿐인 곡은 아티스트 채널 후보끼리 순위를 같게 두어 길이로 가른다. 글자가 있는 곡은 순위 그대로", () => {
+test("제목이 기호뿐인 곡은 아티스트 채널 후보끼리 순위를 같게 두어 길이로 구분한다. 글자가 있는 곡은 순위 그대로", () => {
   const symbol = { title: "......", artist: "x0o0x_", durationSec: 147, artistChannels: [ZWNJ] };
   const near = cand({ id: "near", title: ZWNJ, channel: ZWNJ, durationSec: 149, rank: 3 });
   const far = cand({ id: "far", title: ZWNJ, channel: ZWNJ, durationSec: 134, rank: 0 });

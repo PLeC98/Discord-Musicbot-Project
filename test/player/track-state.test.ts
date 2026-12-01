@@ -160,7 +160,7 @@ test("바꾼 뒤 한 번씩 알린다. 세션 저장이 메모리를 따라가�
     },
   );
   const p = make({ current: t("X"), queue: [t("A"), t("B"), t("C")], history: [t("H")] });
-  p.trackSink = fake<TrackSink>(sink); // 부른 이름을 다 적는다
+  p.trackSink = fake<TrackSink>(sink); // 호출한 이름을 다 적는다
 
   trackState.enqueue(p, [t("D")]);
   trackState.enqueue(p, [t("E")], { front: true });

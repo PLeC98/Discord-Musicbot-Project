@@ -9,7 +9,7 @@ import sink from "../../src/infra/log/sink.ts";
 import logger from "../../src/infra/log/logger.ts";
 import { createPotServer, scrubBgutilLine, potServerUrl } from "../../src/sources/youtube/pot-server.ts";
 
-// OS의 빈 포트 대신. 부를 때마다 다음 번호
+// OS의 빈 포트 대신. 호출할 때마다 다음 번호
 const ports = (first = 45001) => {
   let next = first;
   return async () => next++;
@@ -221,7 +221,7 @@ test("서버 출력은 토큰을 가려 로그로 남긴다(오류 줄도 멈추
   assert.match(lines[0].text, /Generated IntegrityToken: \[REDACTED\]/);
 });
 
-// 치명적 종료는 stop()을 부르지 않는다. 레지스트리가 프로세스가 끝날 때 함께 내리게 등록해 둔다
+// 치명적 종료는 stop()을 호출하지 않는다. 레지스트리가 프로세스가 끝날 때 함께 내리게 등록해 둔다
 test("실행한 서버를 프로세스 레지스트리에 올리고, 끝나면 내린다", async () => {
   const procRegistry = await import("../../src/infra/process-registry.ts");
   const { spawn: base, spawned } = fakeSpawn();

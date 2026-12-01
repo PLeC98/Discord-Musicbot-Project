@@ -227,7 +227,7 @@ test("GET settings: 서버 관리자. 현황 + 드롭다운 목록", async () =>
   );
 });
 
-test("GET settings: 일반 사용자는 보이는 카드가 없어 403(가장 낮은 카드는 DJ), 카드의 값을 싣지 않는다", async () => {
+test("GET settings: 일반 사용자는 보이는 카드가 없어 403(가장 낮은 카드는 DJ), 카드의 값을 담지 않는다", async () => {
   currentMember = plainMember();
   const r = await withDjRole(() => req("GET", `/api/guilds/${GUILD_ID}/settings`));
   assert.deepEqual([r.status, r.json.code], [403, "must-dj"]);
@@ -315,7 +315,7 @@ test("PATCH settings: 정상 저장. 중복, 유령 역할 정리", async () => 
   assert.equal(store.botChannel.get(GUILD_ID), "c1");
 });
 
-test("PATCH settings: 쓰기가 실패하면 settings-save-failed(원래 오류 문장은 싣지 않는다)이고 아무것도 바뀌지 않는다", async () => {
+test("PATCH settings: 쓰기가 실패하면 settings-save-failed(원래 오류 문장은 담지 않는다)이고 아무것도 바뀌지 않는다", async () => {
   currentMember = modMember();
   store.botChannel.set(GUILD_ID, "c1");
   const rolesBefore = store.djRoles.get(GUILD_ID);
@@ -358,7 +358,7 @@ test("GET settings: SponsorBlock 켬 여부, 선택한 구간", async () => {
   assert.deepEqual(r.json.sponsorblock?.defaultCategories, config.sponsorblock.categories);
 });
 
-test("GET settings: SponsorBlock 구간을 정하지 않은 서버는 null(운영자 기본 구간을 따름), 전역 스위치가 꺼져도 서버의 설정을 보인다", async () => {
+test("GET settings: SponsorBlock 구간을 정하지 않은 서버는 null(운영자 기본 구간을 따름), 전역 스위치가 꺼져도 서버의 설정을 보여 준다", async () => {
   currentMember = modMember();
   settings.table.setGuildSponsorBlock(GUILD_ID, { enabled: false, categories: null });
   const saved = config.sponsorblock.enabled;
@@ -901,7 +901,7 @@ test("PATCH settings: 받은 필드만 바꾸고 보내지 않은 필드는 그�
   assert.equal(store.botChannel.get(GUILD_ID), "c2");
 });
 
-test("PATCH settings: 읽은 값(from)이 지금 값과 다르면 409와 부딪힌 키, 그 키의 지금 값만 싣고 아무것도 바꾸지 않는다. 이미 바꾸려는 값이면 성공", async () => {
+test("PATCH settings: 읽은 값(from)이 현재 값과 다르면 409와 부딪힌 키, 그 키의 현재 값만 담고 아무것도 바꾸지 않는다. 이미 바꾸려는 값이면 성공", async () => {
   currentMember = modMember();
   store.djRoles.set(GUILD_ID, ["r1"]);
   store.playlistAdd.delete(GUILD_ID);

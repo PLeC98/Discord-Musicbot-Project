@@ -208,7 +208,7 @@ test("선택한 항목 하나라도 검사에 걸리면 400으로 원인을 모�
     json.tunables = { QUEUE_MAX_TRACKS: "abc" };
   });
   const rows = rowsOf((await preview(file)).json);
-  assert.ok(rows.status.problems.length && rows.tunables.problems.length, "미리 보기도 원인을 보인다");
+  assert.ok(rows.status.problems.length && rows.tunables.problems.length, "미리 보기도 원인을 보여 준다");
 
   tunables.save({ QUEUE_MAX_TRACKS: "77" }, 0);
   const genresRevision = documents.revisionOf("genres");
@@ -427,13 +427,13 @@ test("불러오기: 스냅샷을 뜬 뒤 중단되면(go가 예외를 던짐, �
   fs.rmSync(file, { force: true });
 });
 
-test("봇 운영자 범위는 앱 소유자(팀 소유자)가 불러올 때만 바뀐다. 아니면 미리 보기가 알리고 지금 값을 그대로 둔다", async () => {
+test("봇 운영자 범위는 앱 소유자(팀 소유자)가 불러올 때만 바뀐다. 아니면 미리 보기가 알리고 현재 값을 그대로 둔다", async () => {
   tunables.saveCard({ OPERATOR_SCOPE: "developer" });
   const file = await exported();
   tunables.saveCard({ OPERATOR_SCOPE: null });
   try {
     _setAppOwners(teamApp("someone-else", [{ id: "owner", role: "admin" }]));
-    assert.deepEqual(rowsOf((await preview(file)).json).tunables.warnings, ["봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 지금 값을 그대로 둬요"]);
+    assert.deepEqual(rowsOf((await preview(file)).json).tunables.warnings, ["봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 현재 값을 그대로 둬요"]);
     assert.equal((await send("import?items=tunables", file)).status, 200);
     assert.equal(tunables.view().values.OPERATOR_SCOPE, undefined, "팀 소유자가 아니면 그대로");
 

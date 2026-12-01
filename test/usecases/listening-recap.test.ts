@@ -81,7 +81,7 @@ put("pub", NOV, 10, 8, "vc-pub");
 put("sec", NOV, 10, 4, "vc-secret");
 put("dec", Date.UTC(2026, 11, 1), 2, 8, "vc-pub");
 
-test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달의 재생은 세지 않는다", async () => {
+test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달의 재생은 집계하지 않는다", async () => {
   const r = await guildRecap(guild as never, everyone as never, null, { now: NOW });
   assert.ok(r.ok);
   assert.deepEqual([r.period, r.from, r.to, r.ongoing], [{ kind: "month", y: 2026, m: 11 }, NOV, Date.UTC(2026, 11, 1), false]);
@@ -119,19 +119,19 @@ const posted = async (g: ReturnType<typeof gatedGuild>, text: string) => {
   return cardOf(r.recap, "total")?.plays ?? 0;
 };
 
-test("채널에 올리는 리캡은 올리는 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만 센다(@everyone이 못 보는 채널도, 지운 채널은 빼고)", async () => {
+test("채널에 올리는 리캡은 올리는 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만 집계한다(@everyone이 못 보는 채널도, 지운 채널은 빼고)", async () => {
   const people: Who[] = [
     { id: "a", roles: ["g1", "r-member"] },
     { id: "b", roles: ["g1", "r-member", "r-staff"] },
     { id: "bot", roles: ["g1", "r-bot"], bot: true },
   ];
   const g = gatedGuild(people, { ...ROLES, "tx-members": ["r-member", "r-staff", "r-bot"] });
-  assert.equal(await posted(g, "tx-members"), 160, "vc-pub, vc-gated는 세고 운영진만 보는 vc-secret과 지운 vc-gone은 뺀다. 봇은 보는 사람이 아니다");
+  assert.equal(await posted(g, "tx-members"), 160, "vc-pub, vc-gated는 집계하고 운영진만 보는 vc-secret과 지운 vc-gone은 뺀다. 봇은 보는 사람이 아니다");
   const staffOnly = gatedGuild([...people, { id: "c", roles: ["g1", "r-staff"] }], { ...ROLES, "tx-staff": ["r-staff"] });
-  assert.equal(await posted(staffOnly, "tx-staff"), 200, "운영진 채널에 올리면 운영진이 보는 세 채널을 모두 센다");
+  assert.equal(await posted(staffOnly, "tx-staff"), 200, "운영진 채널에 올리면 운영진이 보는 세 채널을 모두 집계한다");
 });
 
-test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 음성 채널은 빼고, 멤버 목록을 받지 못하면 아무것도 세지 않는다", async () => {
+test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 음성 채널은 빼고, 멤버 목록을 받지 못하면 아무것도 집계하지 않는다", async () => {
   const people: Who[] = [
     { id: "a", roles: ["g1", "r-member"] },
     { id: "muted", roles: ["g1", "r-member"] },
@@ -144,11 +144,11 @@ test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 �
   assert.equal(await posted(failed, "tx-members"), 0);
 });
 
-test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 날까지와 견주며, 연 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {
+test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 날까지와 견주며, 연간 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {
   const now = await guildRecap(guild as never, everyone as never, { kind: "month", y: 2026, m: 12 }, { now: NOW });
   assert.ok(now.ok);
   assert.equal(now.ongoing, true);
-  // 연 리캡이 열리게(10시간) 올해 1월에 더 듣는다
+  // 연간 리캡이 열리게(10시간) 올해 1월에 더 듣는다
   put("jan", Date.UTC(2026, 0, 5), 10, 8, "vc-pub");
   const year = await guildRecap(guild as never, everyone as never, { kind: "year", y: 2026 }, { now: NOW });
   assert.ok(year.ok);
@@ -164,7 +164,7 @@ test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 �
 
 const member = (manager: boolean) => ({ permissions: { has: () => manager }, user: { tag: "u" } });
 
-test("서버 리캡에서 뺄 키: 서버 관리자만 바꾸고, 뺀 재생은 리캡에서 빠지고, 서버 기록을 끄면 비운다", async () => {
+test("서버 리캡에서 제외할 키: 서버 관리자만 바꾸고, 제외한 재생은 리캡에서 빠지고, 서버 기록을 끄면 비운다", async () => {
   const g = { id: "g1", name: "서버" };
   assert.deepEqual(setGuildRecapExcluded({ guild: g, member: member(false) as never }, { add: ["yt:pub0"], remove: [] }), { ok: false, code: "must-server-manager" });
   assert.deepEqual(setGuildRecapExcluded({ guild: g, member: member(true) as never }, { add: ["이상한 키"], remove: [] }), { ok: false, code: "bad-request" });
@@ -176,15 +176,15 @@ test("서버 리캡에서 뺄 키: 서버 관리자만 바꾸고, 뺀 재생은 
   ]);
   const r = await guildRecap(guild as never, everyone as never, { kind: "month", y: 2026, m: 11 }, { now: NOW });
   assert.ok(r.ok);
-  assert.equal(cardOf(r.recap, "total")?.plays, 120 - 20 - 10, "뺀 두 항목의 재생(공개 20, 비공개 10)이 빠진다");
+  assert.equal(cardOf(r.recap, "total")?.plays, 120 - 20 - 10, "제외한 두 항목의 재생(공개 20, 비공개 10)이 빠진다");
   assert.ok(setGuildRecapExcluded({ guild: g, member: member(true) as never }, { add: [], remove: ["yt:sec0"] }).ok);
   assert.deepEqual(guilds.guildState("g1").recapExcluded, ["yt:pub0"]);
   guilds.setEnabled("g1", false);
-  assert.deepEqual(guilds.guildState("g1").recapExcluded, [], "서버 기록을 끄면 뺄 키도 비운다");
+  assert.deepEqual(guilds.guildState("g1").recapExcluded, [], "서버 기록을 끄면 제외할 키도 비운다");
   guilds.setEnabled("g1", true);
 });
 
-test("내 리캡에서 뺄 키: 청취 기록 설정이 있는 사람만, 기록을 삭제하면 함께 지운다", () => {
+test("내 리캡에서 제외할 키: 청취 기록 설정이 있는 사람만, 기록을 삭제하면 함께 지운다", () => {
   assert.deepEqual(setMyRecapExcluded("u9", { add: ["yt:a"], remove: [] }), { ok: false, code: "bad-request" });
   setPersonalListening("u9", "on");
   const saved = setMyRecapExcluded("u9", { add: ["yt:a", "channel:youtube:UC1"], remove: [] });

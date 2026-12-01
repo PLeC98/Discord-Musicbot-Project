@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 const load = (file: string) => import(pathToFileURL(file).href);
 
 const ROOT = path.join(import.meta.dirname, "..");
-// 화면 문구(locales/<언어>/screen)는 Vue를 부르므로 Node에서는 부르지 않는다
+// 화면 문구(locales/<언어>/screen)는 Vue를 import하므로 Node에서는 import하지 않는다
 const DIRS = [
   "src",
   ...fs

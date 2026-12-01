@@ -23,7 +23,7 @@ test("같은 입력이면 같은 바이트(맞추기가 디스코드에 올라�
   assert.deepEqual([meta.format, meta.width, meta.height], ["png", SIZE, SIZE]);
 });
 
-test("타일은 바탕색에서 뽑은 톤 40: 운영자 색, 응답 색, 바탕색이 다르면 다른 그림", () =>
+test("타일은 바탕색에서 뽑은 톤 40: 운영자 색, 응답 색, 바탕색이 다르면 다른 이미지", () =>
   withConfig({ bot: { embedColor: "#2743D2" } }, async () => {
     // 모서리를 피한 가장자리(타일 바탕)
     assert.deepEqual(await pixel((await imageOf(ICONS.pause, "brand")).data, 64, 4), [0x52, 0x5b, 0x92, 255]);

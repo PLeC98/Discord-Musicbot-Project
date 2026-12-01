@@ -15,7 +15,7 @@ test("상한까지만 자리를 주고 나머지는 자리가 나면 온 차례�
   assert.deepEqual(entered, [1, 2]);
   assert.deepEqual(queue.stats(), { running: 2, size: 2, waiting: 2 });
   leaves[0]();
-  leaves[0](); // 두 번 불러도 한 번만 센다
+  leaves[0](); // 두 번 호출해도 한 번만 센다
   await tick();
   assert.deepEqual(entered, [1, 2, 3]);
   assert.deepEqual(queue.stats(), { running: 2, size: 2, waiting: 1 });

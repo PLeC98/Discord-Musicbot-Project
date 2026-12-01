@@ -621,7 +621,7 @@ test("모르는 자동재생 장르는 끄고 채널에 알린 뒤 대기열 소
   assert.equal(p.currentTrack, null);
 });
 
-test("넘어가는 중에 또 불리면 아무것도 안 한다", async () => {
+test("넘어가는 중에 또 호출되면 아무것도 안 한다", async () => {
   const p = h.makePlayer();
   const track = playing(p, yt("mmmmmmmmmmm"));
   p.lifecycle.ending = true;
@@ -701,7 +701,7 @@ test("오디오 오류는 음원 쪽이다: 음성 연결을 건드리지 않고
   h.dispose(p);
 
   assert.deepEqual(calls.recoveries, [], "음성 연결을 재연결하지 않는다");
-  assert.deepEqual(errors, [], "다음 곡으로 넘기는 오류 처리를 따로 부르지 않는다(곡 끝 처리와 겹친다)");
+  assert.deepEqual(errors, [], "다음 곡으로 넘기는 오류 처리를 따로 호출하지 않는다(곡 끝 처리와 겹친다)");
   assert.deepEqual(ends, ["stream-error"]);
 });
 
@@ -712,7 +712,7 @@ test("재생 스트림 오류의 글은 그 재생에 적어 두고, stream-erro
   p.playback = new (await import("../../src/player/current-playback.ts")).CurrentPlayback(track);
   p.audioPlayer.emit("error", new Error("ECONNRESET 소켓 끊김"));
   assert.equal(p._describeEnd(track, "stream-error").cause, "ECONNRESET 소켓 끊김");
-  assert.equal(p._describeEnd(track, "idle").cause, null, "다른 끝 원인이면 싣지 않는다");
+  assert.equal(p._describeEnd(track, "idle").cause, null, "다른 끝 원인이면 담지 않는다");
 
   const other = h.makePlayer();
   other.currentTrack = track;
@@ -880,7 +880,7 @@ test("버리면 타이머와 함께 대기열 미리 다운로드, 세션 동기
   assert.deepEqual(atDispose, ["sync", "warmer"]);
 });
 
-test("버리기는 한 번만 한다. 두 번째 부름은 아무것도 하지 않는다", async () => {
+test("버리기는 한 번만 한다. 두 번째 호출은 아무것도 하지 않는다", async () => {
   const p = h.makePlayer();
   const seen = embeds(p);
   p.currentTrack = yt("aaaaaaaaaaa");
@@ -1113,7 +1113,7 @@ test("handleError: 대기열이 있으면 알리고 다음 곡을 튼다", async
   assert.equal(p.previousTracks.length, 0, "실패한 곡은 기록에 넣지 않는다");
 });
 
-test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 부른 쪽 몫", async () => {
+test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽 몫", async () => {
   const p = h.makePlayer();
   const sent = calls.sent;
   p.currentTrack = yt("a0aaaaaaaaa");
@@ -1527,7 +1527,7 @@ test("▶ 는 일시정지해 둔 곡을 그 위치부터 다시 연다. 다시 
   h.dispose(p);
 });
 
-test("일시정지해 둔 곡: 음성이 다시 붙어도 저절로 열지 않는다. 대시보드는 곡을 멈춤으로 보인다", async () => {
+test("일시정지해 둔 곡: 음성이 다시 붙어도 저절로 열지 않는다. 대시보드는 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   networkDown();
   let opens = 0;
@@ -1886,7 +1886,7 @@ test("다운로드가 곡 정보를 고치면(지금 곡, 예열한 대기열 �
   }
 });
 
-test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 그림만 생겨도 새로 그린다", async () => {
+test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범아트만 생겨도 새로 그린다", async () => {
   const p = h.makePlayer();
   const refreshed: Player[] = [];
   const off = playerEvents.on("refresh", async (q) => void refreshed.push(q));
@@ -1911,7 +1911,7 @@ test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반
 
     p.takeFileTags(key, { tags, art: { fingerprint: "f", width: 1, height: 1 } });
     await settle();
-    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 그림이 생겼다");
+    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범아트가 생겼다");
   } finally {
     off();
     h.dispose(p);
@@ -2102,7 +2102,7 @@ async function pausedAt(p: Player, track: QueuedTrack, at: number) {
   p.audioPlayer.state = { ...p.audioPlayer.state, status: AudioPlayerStatus.Paused } as never;
 }
 
-test("스트림 휴면: 스트림을 해제하되 곡, 위치, 재생 정보는 남긴다. 그때의 Idle은 곡 끝이 아니고, 화면은 곡을 멈춤으로 보인다", async () => {
+test("스트림 휴면: 스트림을 해제하되 곡, 위치, 재생 정보는 남긴다. 그때의 Idle은 곡 끝이 아니고, 화면은 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   const track = cached("ra1aaaaaaaa");
   await pausedAt(p, track, 30_000);
@@ -2141,7 +2141,7 @@ test("스트림 휴면: 멈춰야 하면 깨우지 않고, 풀리면 그 위치�
 
   await Promise.all([p.wake(), p.wake()]);
   h.dispose(p);
-  assert.equal(h.calls.resources.length, opened + 1, "두 번 불러도 한 번 연다");
+  assert.equal(h.calls.resources.length, opened + 1, "두 번 호출해도 한 번 연다");
   assert.equal(p.lifecycle.resting, false);
   assert.equal(p.getCurrentTime(), 45_000);
 });
@@ -2248,7 +2248,7 @@ test("스트림 휴면: 음성이 다시 붙을 때 억제 사유가 빠져 깨�
   assert.equal(h.calls.resources.length, opened + 1);
 });
 
-test("스트림 휴면: 소리를 낸 곡이면 휴면할 때 연달은 실패 수를 비운다. 다시 여는 동안 화면은 곡을 멈춤으로 보인다", async () => {
+test("스트림 휴면: 소리를 낸 곡이면 휴면할 때 연달은 실패 수를 비운다. 다시 여는 동안 화면은 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   await pausedAt(p, cached("rw1aaaaaaaa"), 0);
   p.failedTracks = 2;

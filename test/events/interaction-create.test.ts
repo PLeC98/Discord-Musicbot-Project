@@ -1,4 +1,4 @@
-// src/discord/events/interaction-create.ts: 상호작용 진입점. 슬래시 명령을 찾아 부르고, 버튼, 메뉴, 모달은 핸들러 표로 선택한다.
+// src/discord/events/interaction-create.ts: 상호작용 진입점. 슬래시 명령을 찾아 호출하고, 버튼, 메뉴, 모달은 핸들러 표로 선택한다.
 // 처리가 예외를 던지면 한 번 남기고 알린다. 종류를 구분할 수 있는 오류는 그 문장, 자리표시자를 선언한 핸들러는 그 자리표시자에.
 
 import { test } from "node:test";
@@ -49,7 +49,7 @@ const failing = (error: Error) => ({
   },
 });
 
-test("상호작용 생성 이벤트로 불린다", () => {
+test("상호작용 생성 이벤트로 호출된다", () => {
   assert.equal(interactionCreate.name, Events.InteractionCreate);
 });
 
@@ -67,7 +67,7 @@ test("실행 목록에 없는 명령(꺼진 기능이 디스코드에 남은 것
   await interactionCreate.execute(failingReply.bot, failingReply.it);
 });
 
-test("명령을 상호작용과 봇 문맥으로 부른다", async () => {
+test("명령을 상호작용과 봇 문맥으로 호출한다", async () => {
   const seen: unknown[] = [];
   const { it, bot } = interaction({ commands: { play: { execute: async (i: unknown, c: unknown) => seen.push([i, c]) } } });
   await interactionCreate.execute(bot, it);
@@ -76,7 +76,7 @@ test("명령을 상호작용과 봇 문맥으로 부른다", async () => {
   assert.equal((seen[0] as unknown[])[1], bot);
 });
 
-test("서버 밖(DM)에서는 서버 명령을 부르지 않고 그렇다고 알린다", async () => {
+test("서버 밖(DM)에서는 서버 명령을 호출하지 않고 그렇다고 알린다", async () => {
   const seen: string[] = [];
   const { it, sent, bot } = interaction({ guild: false, commands: { play: { execute: async () => seen.push("ran") } } });
   await interactionCreate.execute(bot, it);
@@ -109,7 +109,7 @@ test("서버 관리 계층으로 표시한 명령은 설정 명령 셋이다(도
   assert.deepEqual(names.sort(), ["setchannel", "setplaylistlimit", "setting"]);
 });
 
-test("DM에서도 쓰는 명령(anywhere)은 서버 밖에서도 부른다", async () => {
+test("DM에서도 쓰는 명령(anywhere)은 서버 밖에서도 호출한다", async () => {
   const seen: string[] = [];
   const { it, sent, bot } = interaction({ name: "ping", guild: false, commands: { ping: { anywhere: true, execute: async () => seen.push("ran") } } });
   await interactionCreate.execute(bot, it);
@@ -218,7 +218,7 @@ test("버튼 처리가 예외를 던졌는데 상호작용이 이미 죽었으�
   assert.deepEqual(sent, []);
 });
 
-test("핸들러를 찾아 그 상호작용으로 부른다", async () => {
+test("핸들러를 찾아 그 상호작용으로 호출한다", async () => {
   const seen: unknown[] = [];
   const { it, sent } = press({ customId: "x:go" });
   await routeInteraction(fakeBot(), it, [route("button", "x:", (i) => seen.push(i))]);
@@ -237,7 +237,7 @@ test("서버 밖의 버튼은 받지 않는다", async () => {
 
 // ── 자동완성 ──
 
-/** 자동완성 상호작용. responded는 respond를 부르면 참이 된다 */
+/** 자동완성 상호작용. responded는 respond를 호출하면 참이 된다 */
 function suggest({ name = "search", guild = true, commands = {} as Record<string, object> } = {}) {
   const answered: unknown[] = [];
   const it = {

@@ -66,7 +66,7 @@ test("buildRecord: (obj, msg, ...interp). 병합하고 util.format", () => {
 // ── facade: 문구(서술자) 형식 ─────────────────────────────
 const demo = (args: Record<string, string | number | boolean | null | LogText> = {}, render = () => "문구 글") => logText("demo.line", args, render);
 
-test("buildRecord: (문구). msg는 그린 글, event와 args를 싣는다", () => {
+test("buildRecord: (문구). msg는 그린 글, event와 args를 담는다", () => {
   const r = buildRecord(LEVELS.warn, { category: "player" }, [demo({ track: "곡", n: 2 })]);
   assert.equal(r.msg, "문구 글");
   assert.equal(r.event, "demo.line");
@@ -98,7 +98,7 @@ test("buildRecord: 글 뒤의 오류는 글 형식(util.format)과 같은 글로
   assert.match(described.msg, /ECONNRESET/);
 });
 
-test("buildRecord: 값 안의 서술자(라벨)는 레코드에 { event, args }로 싣는다", () => {
+test("buildRecord: 값 안의 서술자(라벨)는 레코드에 { event, args }로 담는다", () => {
   const label = logText("demo.label", { id: 1 }, () => "라벨");
   const r = buildRecord(LEVELS.info, {}, [demo({ label })]);
   assert.deepEqual(r.args, { label: { event: "demo.label", args: { id: 1 } } });
@@ -196,7 +196,7 @@ test("레드액션: msg 내 Bearer 토큰 마스킹", () => {
   assert.doesNotMatch(String(got[0].msg), /abcDEF123456/);
 });
 
-test("레드액션: msg에 JSON으로 실린 토큰, 암호 키(음성 연결의 진행 줄 모양 그대로)", () => {
+test("레드액션: msg에 JSON으로 담긴 토큰, 암호 키(음성 연결의 진행 줄 모양 그대로)", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
   const got: LogRecord[] = [];
   lm.destinations.push((r) => got.push(r));
@@ -213,7 +213,7 @@ test("레드액션: msg에 JSON으로 실린 토큰, 암호 키(음성 연결의
   assert.equal(plain, '[WS] << {"op":2,"d":{"ssrc":1}}', "비밀이 없는 줄은 그대로");
 });
 
-test("레드액션: 메시지 패턴은 msg 밖의 글 값에도 건다(Error의 stack은 err에도 실린다)", () => {
+test("레드액션: 메시지 패턴은 msg 밖의 글 값에도 건다(Error의 stack은 err에도 담긴다)", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
   const got: LogRecord[] = [];
   lm.destinations.push((r) => got.push(r));
@@ -247,7 +247,7 @@ test("레드액션: 문구 값(args)은 모든 깊이에서 키 이름과 글 �
   assert.equal((text.args.long as string).length, 20_000);
 });
 
-test("바깥 글을 그대로 싣는 문구(값 이름 text)는 글을 msg에만 싣고(가린다) 값에는 다시 싣지 않는다", () => {
+test("바깥 글을 그대로 담는 문구(값 이름 text)는 글을 msg에만 담고(가린다) 값에는 다시 담지 않는다", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
   const got: LogRecord[] = [];
   lm.destinations.push((r) => got.push(r));
@@ -419,7 +419,7 @@ test("관리자 SSE: 연결 상한은 사용자마다 센다(설정 이름대로
 
   const over = fakeRes();
   assert.equal(lm.addClient(over, "owner", config.dashboard.sse), false);
-  assert.equal(over.statusCode, null, "부른 경로가 문제 응답(too-many-streams)을 쓴다");
+  assert.equal(over.statusCode, null, "호출한 경로가 문제 응답(too-many-streams)을 쓴다");
   assert.equal(lm.clients.size, maxPerUser, "상한을 넘는 연결은 등록하지 않는다");
 
   const other = fakeRes();
@@ -467,7 +467,7 @@ test("관리자 SSE: 붙는 중에 로그가 나도 끊기지 않는다(쌓아 �
   assert.match(received, /붙는 순간의 새 줄/);
 });
 
-test("관리자 SSE: 줄마다 기동표.번호를 싣고, 재연결하면 마지막 번호 뒤만 보낸다. 다른 실행의 번호면(봇을 다시 시작) reset 뒤 전부", () => {
+test("관리자 SSE: 줄마다 기동표.번호를 담고, 재연결하면 마지막 번호 뒤만 보낸다. 다른 실행의 번호면(봇을 다시 시작) reset 뒤 전부", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
   for (let i = 1; i <= 3; i++) lm.record({ level: 30, time: i, msg: `줄 ${i}` });
   const ids = (res: ReturnType<typeof fakeRes>) => res.writes.flatMap((w) => [...w.matchAll(/^id: \d+\.(\d+)$/gm)].map((m) => Number(m[1])));
@@ -552,7 +552,7 @@ test("지난 1시간 경고, 오류는 줄 버퍼와 따로 둔다(fatal은 오�
   );
 });
 
-// 하트비트는 연결 모두에 타이머 하나. 간격을 바꿔 저장하면 조립이 syncHeartbeat를 불러 다시 건다
+// 하트비트는 연결 모두에 타이머 하나. 간격을 바꿔 저장하면 조립이 syncHeartbeat를 호출해 다시 건다
 test("관리자 SSE: 하트비트는 바뀐 간격으로 다시 건다", () => {
   mock.timers.enable({ apis: ["setInterval"] });
   const sse = config.dashboard.sse;

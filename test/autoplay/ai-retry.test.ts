@@ -18,7 +18,7 @@ test("거절 응답 원인의 key는 상태 코드와 오류 이름만, 문구�
 test("다시 해도 소용없는 한도 소진을 구분한다", () => {
   assert.equal(retry.exhausted('{"error":{"type":"insufficient_quota"}}'), true);
   assert.equal(retry.exhausted("enforced_spend_limit_reached"), true);
-  assert.equal(retry.exhausted('{"error":{"status":"RESOURCE_EXHAUSTED"}}'), false, "구글의 이름은 경합과 한도 소진이 같아 가르지 않는다");
+  assert.equal(retry.exhausted('{"error":{"status":"RESOURCE_EXHAUSTED"}}'), false, "구글의 이름은 경합과 한도 소진이 같아 구분하지 않는다");
 });
 
 test("기다리라는 시간: 헤더, 제미니 본문, 여럿이면 긴 것", () => {

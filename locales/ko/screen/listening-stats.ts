@@ -12,21 +12,21 @@ const head = {
   allServers: "모든 서버",
   serverFilter: "서버",
   unknownServer: "봇이 없는 서버",
-  visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 세어요.",
+  visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 집계해요.",
   refresh: "새로고침",
 };
 
-/** 큰 숫자 카드. perDay: 하루 평균 들은 시간, togetherShare: 들은 시간 중 함께 들은 비율 */
+/** 큰 숫자 카드. perDay: 하루 평균 청취 시간, togetherShare: 청취 시간 중 함께 들은 비율 */
 const tiles = {
-  heard: "들은 시간",
+  heard: "청취 시간",
   plays: "재생 횟수",
-  playsNote: "30초 넘게 들었거나 끝까지 들은 재생만 세어요.",
+  playsNote: "30초 넘게 들었거나 끝까지 들은 재생만 집계해요.",
   together: "같이 들은 시간",
   listeners: "평균 동시 청취자",
   days: "들은 날",
   perDay: (time: string) => `하루 평균 ${time}`,
   playsPerDay: (n: string) => `하루 평균 ${n}번`,
-  togetherShare: (percent: string) => `들은 시간의 ${percent}`,
+  togetherShare: (percent: string) => `청취 시간의 ${percent}`,
   streak: (n: string) => `최장 연속 ${n}일`,
   listenersSub: "한 명 이상 듣던 시간 기준",
 };
@@ -34,7 +34,7 @@ const tiles = {
 /** 숫자 뒤의 단위 */
 const units = { hours: "시간", minutes: "분", times: "번", days: "일", people: "명" };
 
-/** 들은 시간 표기. h: 시간, m: 분 */
+/** 청취 시간 표기. h: 시간, m: 분 */
 const duration = {
   hm: (h: string, m: number) => (m ? `${h}시간 ${m}분` : `${h}시간`),
   m: (m: number) => `${m}분`,
@@ -83,7 +83,7 @@ const shares = {
   kindsTitle: "종류",
   sources: { radio: "인터넷 라디오", unknown: "알 수 없음" } as Record<string, string>,
   kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", mix: "믹스", broadcast: "방송", "not-music": "영상", unknown: "알 수 없음" } as Record<string, string>,
-  autoplay: "자동재생으로 들은 시간",
+  autoplay: "자동재생 청취 시간",
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
 

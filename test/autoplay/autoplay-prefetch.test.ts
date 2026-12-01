@@ -3,7 +3,7 @@
 // 곡이 끝난 뒤에야 검색을 시작하면 그만큼 소리가 빈다. 곡이 시작될 때 다음 곡을 미리 대기열에 둬야
 // QueueWarmer가 평소처럼 다운로드해 두고 전환이 즉시가 된다.
 //
-// play()가 이것을 await 하지 않고 부르므로(재생 시작을 늦추면 안 된다), 고르는 동안 대기열이
+// play()가 이것을 await 하지 않고 호출하므로(재생 시작을 늦추면 안 된다), 고르는 동안 대기열이
 // 변할 수 있다. 그 사이 사용자가 곡을 넣었으면 미리 뽑기는 취소해야 하고, 겹쳐 불려도 한 곡만 들어가야 한다.
 
 import { test } from "node:test";
@@ -34,7 +34,7 @@ const user = (title: string) => track(title);
 const auto = (title: string) => track(title, { autoplay: true });
 const titles = (arr: QueuedTrack[]) => arr.map((t) => t.title);
 
-// 가짜 플레이어에 플레이어의 메서드를 빌려 부른다
+// 가짜 플레이어에 플레이어의 메서드를 빌려 호출한다
 const asPlayer = fakePlayer;
 
 type Options = { autoplay?: string | false; current?: QueuedTrack | null; queue?: QueuedTrack[]; loop?: Loop; pick?: (this: { queue: QueuedTrack[] }) => Promise<QueuedTrack | null>; prefetch?: number };
@@ -49,7 +49,7 @@ function makePlayer({ autoplay = "팝", current = user("현재곡"), queue = [],
       currentTrack: current,
       previousTracks: [],
       guild: { id: "g1" },
-      // 프로토타입을 잇지 않는 목이므로, 코드가 부르는 헬퍼는 여기 옮겨 붙인다
+      // 프로토타입을 잇지 않는 목이므로, 코드가 호출하는 헬퍼는 여기 옮겨 붙인다
       _canPrefetchAutoplay: Player.prototype._canPrefetchAutoplay,
       // 실제 장르 설정을 읽으면 운영자가 값을 바꿀 때마다 테스트가 깨진다
       _autoplayConfig: () => ({ prefetchCount: prefetch }),
@@ -94,7 +94,7 @@ test("곡이 돌고 대기열이 비어 있으면 한 곡을 미리 넣는다", 
   const p = makePlayer();
   assert.equal(await ensureAutoplayNext.call(p), true);
   assert.deepEqual(titles(p.queue), ["자동1"]);
-  assert.equal(p.queue[0].autoplay, true, "표시가 붙어야 대기열 표시·정리에서 가른다");
+  assert.equal(p.queue[0].autoplay, true, "표시가 붙어야 대기열 표시·정리에서 구분한다");
 });
 
 test("미리 뽑지 않는 경우: 대기열이 차 있음, 현재곡 없음, 한곡 반복, 자동재생 꺼짐", async () => {
@@ -117,7 +117,7 @@ test("둘째 곡부터는 쉬었다 뽑는다. 유튜브를 몰아치지 않는�
   assert.deepEqual(p.calls.slept, [gap, gap], "첫 곡은 바로, 나머지 둘은 예열과 같은 간격을 쉬었다가");
 });
 
-// 호출부는 곡이 시작할 때 한 번 부를 뿐이라, 한 번에 한 곡씩 넣으면 늘 한 곡 앞만 보인다.
+// 호출부는 곡이 시작할 때 한 번 호출할 뿐이라, 한 번에 한 곡씩 넣으면 늘 한 곡 앞만 보인다.
 // 기본값 1로만 보면 값을 키워도 한 곡만 들어가는 것을 놓친다.
 test("prefetchCount만큼 채운다. 한 번 불려도 끝까지", async () => {
   const p = makePlayer({ prefetch: 3 });
@@ -178,7 +178,7 @@ test("겹쳐 불려도 한 곡만 들어간다", async () => {
   });
 
   const first = ensureAutoplayNext.call(p);
-  const second = ensureAutoplayNext.call(p); // play()가 연달아 부르는 상황
+  const second = ensureAutoplayNext.call(p); // play()가 연달아 호출하는 상황
   release();
 
   assert.deepEqual(await Promise.all([first, second]), [true, false]);
@@ -285,7 +285,7 @@ test("장르를 바꾸면 이전 장르로 뽑아 둔 곡을 버리고 다시 �
 // 제목만 소문자로 낮추고 제외 키워드를 그대로 두면 "Playlist" 같은 대문자 섞인 제외 키워드가 아무것도 필터링하지 못한다.
 // 설정에서 뽑기까지, 소스에서 온 후보가 필터를 지나는 길이 실제로 이어지는가를 본다(규칙 자체는 autoplay-filter.test.ts).
 test("설정의 제외 키워드가 뽑기까지 이어진다. 대소문자를 구분하지 않는다", async () => {
-  // 키워드 소스가 부르는 유튜브 검색만 가짜로. 후보가 필터를 지나는 길은 진짜다
+  // 키워드 소스가 호출하는 유튜브 검색만 가짜로. 후보가 필터를 지나는 길은 진짜다
   const search = async () => [
     { id: "1", title: "Best Playlist Ever", audioUrl: "https://y/1", duration: 200 },
     { id: "2", title: "그냥 좋은 노래", audioUrl: "https://y/2", duration: 200 },
@@ -306,7 +306,7 @@ test("설정의 제외 키워드가 뽑기까지 이어진다. 대소문자를 �
       }),
       pickAutoplayTrack: Player.prototype.pickAutoplayTrack,
       io: { pickAutoplay: route.pickTrack }, // 길 찾기는 진짜(안쪽 경계는 아래 autoplayDeps)
-      // assist를 넘기지 않으면 AI 설정을 읽어 진짜로 부른다. 여기서는 규칙만 본다
+      // assist를 넘기지 않으면 AI 설정을 읽어 진짜로 호출한다. 여기서는 규칙만 본다
       // 직접 지정한 음원은 없다(이 테스트는 캐시 DB를 열지 않는다)
       autoplayDeps: { ...route.REAL, pinned: () => null, fetch: (source: GenreSource) => sources.fetchFrom(source, { search }), assist: { filter: async <T>(c: T[]) => c, accepts: async () => true } },
     });

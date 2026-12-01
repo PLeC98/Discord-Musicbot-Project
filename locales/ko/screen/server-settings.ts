@@ -33,7 +33,7 @@ const normalize = {
 /** 서버 청취 기록(디스코드 /setting과 같다). 끄면 기록을 삭제해 확인을 받는다 */
 const listening = {
   title: "청취 기록",
-  desc: "이 서버에서 재생한 곡과 들은 시간을 기록해 서버 통계에 써요. 누가 들었는지는 남기지 않아요.",
+  desc: "이 서버에서 재생한 곡과 청취 시간을 기록해 서버 통계에 써요. 누가 들었는지는 남기지 않아요.",
   enable: "청취 기록 켜기",
   enabled: "청취 기록 켜짐",
   confirmTitle: "청취 기록을 끌까요?",
@@ -77,7 +77,7 @@ const playlistAdd = {
   custom: "직접 입력",
   unit: "곡",
   invalid: (min: number, max: number) => `${min}~${max}곡 사이의 정수로 입력해 주세요.`,
-  /** 지금 값 안내: 앞, 값, 뒤로 나눠 값만 굵게 그린다 */
+  /** 현재 값 안내: 앞, 값, 뒤로 나눠 값만 굵게 그린다 */
   effectiveBefore: "한 번에 ",
   effectiveAfter: (min: number, max: number) => `씩 들어가요(${min}~${max}곡, 디스코드에서는 `,
   effectiveEnd: ")",

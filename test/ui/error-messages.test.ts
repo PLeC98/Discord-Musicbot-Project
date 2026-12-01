@@ -57,7 +57,7 @@ test("handle: 예외를 던지지 않고 사용자 메시지 반환 (catch 블�
   assert.deepEqual(out, errorMessage(KO, new Error("read ECONNRESET")));
 });
 
-test("곡을 찾거나 추가하지 못했을 때의 안내: 실패 코드에 맞는 안내문이 있으면 그것을, 없고 오류로 실패했으면 오류 종류의 안내문을, 둘 다 아니면 '곡을 틀 수 없다'를 보인다", () => {
+test("곡을 찾거나 추가하지 못했을 때의 안내: 실패 코드에 맞는 안내문이 있으면 그것을, 없고 오류로 실패했으면 오류 종류의 안내문을, 둘 다 아니면 '곡을 틀 수 없다'를 표시한다", () => {
   assert.deepEqual(addFailureMessage(KO, { code: "voice-failed", kind: "network-error" }), text.notice("voice-failed"), "실패 코드의 안내문이 있으면 오류 종류의 안내문보다 먼저 보인다");
   assert.deepEqual(addFailureMessage(KO, { code: "play-failed", kind: "network-error" }), text.notice("network-error"));
   assert.deepEqual(addFailureMessage(KO, { code: "play-threw" }), text.notice("unknown-error"), "던진 것은 종류를 몰라도 오류 문장");

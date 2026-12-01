@@ -65,10 +65,10 @@ const core = {
   startupFailed: () => `봇 기동 실패:`,
   fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 database/backups에 보관)`,
   settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 database/backups에 백업)`,
-  usersDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 지금 것 유지)`,
+  usersDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 현재 값 유지)`,
   usersDbCurrentUnreadable: () => `사용자 데이터 DB 교체: 지금 파일을 읽지 못해 개인 청취 기록을 끈 설정과 삭제 시각 없이 백업대로 복원함. 백업 뒤에 삭제한 개인 기록이 되살아났을 수 있음`,
   /** kept: 지금 파일에서 켜짐 여부와 마지막 삭제 시각을 옮긴 서버 수 */
-  listeningDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 지금 것 유지)`,
+  listeningDbReplaced: ({ kept }: { kept: number }) => `풀어 둔 전체 백업의 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 현재 값 유지)`,
   listeningDbCurrentUnreadable: () => `청취 기록 DB 교체: 지금 파일을 읽지 못해 서버 기록을 끈 설정과 삭제 시각 없이 백업대로 복원함. 백업 뒤에 끈 서버의 기록이 되살아났을 수 있음`,
   startupAborted: ({ error }: { error: string }) => `기동 중단: ${error}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
@@ -223,8 +223,8 @@ const core = {
   dbSchemaMismatch: ({ db, dbVersion, botVersion, file, lost }: { db: string; dbVersion: number; botVersion: number; file: string; lost: string }) => `${db} 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 이 파일(같은 이름의 -wal, -shm 포함)을 삭제한 뒤 다시 시작하면 새로 만듦. 삭제하면 ${lost}`,
   /** kind: 저장한 곳(bot 봇 기본 언어, guild 서버 언어, user 개인 언어), id: 서버나 사용자 ID(봇 기본 언어면 빈 글) */
   savedLanguageUnavailable: ({ kind, id, tag }: { kind: "bot" | "guild" | "user"; id: string; tag: string }) => `${kind === "bot" ? "봇 기본 언어" : kind === "guild" ? `서버 ${id}의 서버 언어` : `사용자 ${id}의 개인 언어`} ${tag}는 지금 쓸 수 없는 언어라 건너뜀(다음 순서의 언어로 표시)`,
-  /** DB를 열기 전에 불렀다. db: DB 라벨 */
-  dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 불렀다(store/stores.open을 먼저)`,
+  /** DB를 열기 전에 호출했다. db: DB 라벨 */
+  dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 호출했다(store/stores.open을 먼저)`,
   stateDbLabel: () => `실행 상태 DB`,
   stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널이 사라짐`,
   listeningDbLabel: () => `청취 기록 DB`,

@@ -23,7 +23,7 @@ const open: Recap = {
 const view = (over: Partial<RecapView> = {}): RecapView => ({ scope: "guild", period: { kind: "month", y: 2026, m: 10 }, choices: [{ kind: "month", y: 2026, m: 10 }], guildId: "g1", owner: null, canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "Asia/Seoul", recap: open, card: null, ...over });
 const textOf = (v: RecapView) => JSON.stringify(recapPanel(KO, v).view.toJSON());
 
-test("열린 리캡: 들은 시간, 성향, 많이 들은 곡을 적고 기간 메뉴, 범위 바꾸기, 채널에 올리기를 단다", () => {
+test("열린 리캡: 청취 시간, 성향, 많이 들은 곡을 적고 기간 메뉴, 범위 바꾸기, 채널에 올리기를 단다", () => {
   const json = textOf(view());
   for (const part of ["서버 리캡 2026년 10월", "재생 **90번**", "밤에 듣는 편", "1. 残響散歌 - Aimer (30번)", "recap:period:guild", "recap:scope:me:month:2026-10", "recap:share:guild:month:2026-10"]) assert.ok(json.includes(part), part);
 });
@@ -34,7 +34,7 @@ test("열리지 않은 리캡은 더 들어야 하는 시간을 알리고 채널
   assert.ok(!json.includes("recap:share"));
 });
 
-test("채널에 올린 리캡은 메뉴와 버튼 없이 그린다. 서버 리캡은 센 채널의 기준을, 내 리캡은 주인 이름을 적는다", () => {
+test("채널에 올린 리캡은 메뉴와 버튼 없이 그린다. 서버 리캡은 집계한 채널의 기준을, 내 리캡은 주인 이름을 적는다", () => {
   const shared = textOf(view({ shared: true }));
   assert.ok(!shared.includes("recap:period") && !shared.includes("recap:share"));
   assert.ok(shared.includes("이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요."));

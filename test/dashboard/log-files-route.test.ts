@@ -36,7 +36,7 @@ after(() => {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
-test("목록과 한 쪽: 운영자는 파일 목록, 필터링한 줄을 받는다", async () => {
+test("목록과 한 페이지: 운영자는 파일 목록, 필터링한 줄을 받는다", async () => {
   const list = (await (await fetch(`${base}/files`)).json()) as LogFileList;
   assert.equal(list.enabled, true);
   assert.deepEqual(

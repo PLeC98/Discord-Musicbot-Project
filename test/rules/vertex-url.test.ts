@@ -12,7 +12,7 @@ test("리전에 따라 지역 호스트, global 호스트로 조립한다", () =
   assert.equal(vertexHost(null), "aiplatform.googleapis.com");
 });
 
-test("리전, 프로젝트, 모델에 주소를 바꾸는 글자가 있어도 다른 호스트로 가지 않는다(접근 토큰이 실린다)", () => {
+test("리전, 프로젝트, 모델에 주소를 바꾸는 글자가 있어도 다른 호스트로 가지 않는다(접근 토큰이 담긴다)", () => {
   for (const location of ["evil.example#", "evil.example/x?", "evil.example:443/", "user@evil.example/"]) {
     let host: string | null = null;
     try {

@@ -7,7 +7,7 @@ import { remember } from "../helpers/tagged-audio.ts";
 
 const yt = (id: string, name = "mqdefault") => `https://i.ytimg.com/vi/${id}/${name}.jpg`;
 
-test("유튜브: 큰 그림이 있으면 maxresdefault, 없으면(404), 묻지 못하면 hqdefault. 물어 보기 전에는 hqdefault", async () => {
+test("유튜브: 큰 썸네일이 있으면 maxresdefault, 없으면(404), 묻지 못하면 hqdefault. 물어 보기 전에는 hqdefault", async () => {
   const asked: string[] = [];
   _internals.useHead(async (url) => {
     asked.push(url);
@@ -34,7 +34,7 @@ test("유튜브가 아니면 묻지 않고 rules/track-art의 큰 것(사운드�
   assert.equal(urlOf(null), null);
 });
 
-test("artFor: 곡 그림 주소가 있으면 그 큰 것, 직접 링크 곡은 찾아 둔 파일 태그 그림을 첨부로, 모르면 null", async (t) => {
+test("artFor: 곡 앨범아트 주소가 있으면 그 큰 것, 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부로, 모르면 null", async (t) => {
   _internals.useHead(async () => ({ ok: true, status: 200 }));
   assert.deepEqual(await artFor({ thumbnail: yt("artforvideo") }), { url: yt("artforvideo", "maxresdefault") });
   const url = "https://files.test/artfor.mp3";

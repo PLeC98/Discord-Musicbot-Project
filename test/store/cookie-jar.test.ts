@@ -124,7 +124,7 @@ test("꺼지다 남은 쿠키 파일은 기동 시 치운다. 다른 파일은 �
   fs.rmSync(path.join(TMP, "other.txt"));
 });
 
-test("상태 응답은 방식만 알리고 값, 경로는 싣지 않는다", () => {
+test("상태 응답은 방식만 알리고 값, 경로는 담지 않는다", () => {
   cookieJar.save(SAMPLE);
   const snap = youtubeSource.statusSnapshot();
   assert.equal(snap.cookies, "file");

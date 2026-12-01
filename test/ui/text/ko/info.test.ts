@@ -37,7 +37,7 @@ test("모든 문장", () => {
         title: "📜 라이선스",
         body: "이 봇은 오픈 소스예요. 이 봇을 쓰는 사람은 누구나 현재 사용 중인 봇의 소스 코드를 받을 수 있어요. (GNU AGPL-3.0)",
         thisBot: "이 봇",
-        thirdParty: "글꼴, 그림, 라이브러리, 데이터의 라이선스는 저장소의 NOTICE.md, data/NOTICE에 있어요",
+        thirdParty: "글꼴, 이미지, 라이브러리, 데이터의 라이선스는 저장소의 NOTICE.md, data/NOTICE에 있어요",
         runningSource: "운영 소스 코드",
         originalProject: "원본 프로젝트",
         fullText: "AGPL-3.0 전문",

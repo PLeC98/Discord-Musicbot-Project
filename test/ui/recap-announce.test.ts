@@ -1,4 +1,4 @@
-// src/ui/recap-announce.ts: 재생 중 패널 맨 아래의 새 리캡 줄. 새로 열린 분기, 연 리캡과 12월의 연 리캡 예고만 줄이 되고(월은 대시보드 점만), 알릴 것이 없으면 줄이 없다
+// src/ui/recap-announce.ts: 재생 중 패널 맨 아래의 새 리캡 줄. 새로 열린 분기, 연간 리캡과 12월의 연간 리캡 예고만 줄이 되고(월은 대시보드 점만), 알릴 것이 없으면 줄이 없다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { textFor } from "../../src/ui/text/index.ts";
 
 const T = textFor("ko");
 
-test("새로 열린 분기, 연 리캡은 기간과 /recap 을 적은 작은 줄", () => {
+test("새로 열린 분기, 연간 리캡은 기간과 /recap 을 적은 작은 줄", () => {
   setGuildAnnounce("g1", { panel: { kind: "ready", period: { kind: "quarter", y: 2026, q: 3 } }, month: null });
   const line = announceLine(T, "g1");
   assert.ok(line?.startsWith("-# "), "작은 글씨");

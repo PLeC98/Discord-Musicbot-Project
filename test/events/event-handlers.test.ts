@@ -157,7 +157,7 @@ function world({ botVoice = "v1", userVoice = "v1", manager = false, roles = [] 
 // 채널 하나. 보낸 것과 삭제한 것을 모은다
 type Payload = { content?: string; components?: Array<{ searching?: string; toJSON?(): unknown }> };
 
-// 안내가 보인 글자(Components V2의 글자 컴포넌트들)
+// 안내가 표시한 글자(Components V2의 글자 컴포넌트들)
 const said = (notice: Notice) => textsOf(noticeReply(notice)).join("\n");
 const textOf = (payload: Payload) => textsOf(payload as { components: Array<{ toJSON(): unknown }> }).join("\n");
 type Sent = { id: string; payload: Payload; deleted: boolean; delete(): Promise<boolean> };
@@ -395,7 +395,7 @@ test("전용 채널: 봇이 쉬고 있으면 소환할 수 있는지 본다(사�
   }
 });
 
-test("전용 채널: 코어가 실패하면 자리표시자를 치우고 안내를 그 수준의 수명(경고 10초) 동안 보인다", async () => {
+test("전용 채널: 코어가 실패하면 자리표시자를 치우고 안내를 그 수준의 수명(경고 10초) 동안 표시한다", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
     const w = world();
@@ -465,7 +465,7 @@ const state = (extra: Partial<MoreState> = {}): MoreState => ({ kind: "ytp", lis
 type Entry = [string] | [string, string | undefined];
 type Menu = StringSelectMenuInteraction<"cached"> | ModalSubmitInteraction<"cached">;
 type Shown = { content?: string; embeds?: { data: { title?: string } }[]; components?: Array<{ toJSON(): unknown }> };
-// 응답이 보인 글자: 글자 메시지면 그 글자, Components V2면 글자 컴포넌트들, 임베드면 제목
+// 응답이 표시한 글자: 글자 메시지면 그 글자, Components V2면 글자 컴포넌트들, 임베드면 제목
 const shown = (p: Shown) => p.content ?? (p.components ? textsOf(p).join("\n") : p.embeds?.[0]?.data?.title);
 
 // 메뉴 메시지 id는 따로 돌려준다(모달 상호작용은 메시지가 없을 수 있다)

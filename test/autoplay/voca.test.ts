@@ -248,7 +248,7 @@ test("가수 분류는 advancedFilters로, 가사 언어 뒤에 번호를 이어
   await assert.rejects(vocaFamily(source({ type: "touhoudb", artistTypes: ["Vocaloid"] })), /touhoudb에는 가수 분류가 없음/);
 });
 
-test("VocaDB 계열이 아닌 종류로 부르면 예외를 던진다", async () => {
+test("VocaDB 계열이 아닌 종류로 호출하면 예외를 던진다", async () => {
   await assert.rejects(vocaFamily(source({ type: "lastfm" })), /VocaDB 계열이 아님/);
 });
 

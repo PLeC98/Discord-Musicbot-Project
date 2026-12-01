@@ -10,7 +10,7 @@ import { fakeBot } from "../helpers/fake.ts";
 import { signedInAs } from "../helpers/dashboard.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 
-// 개인 언어를 저장할 임시 DB(설정을 읽는 모듈이라 OWNER_ID를 넣은 뒤에 부른다)
+// 개인 언어를 저장할 임시 DB(설정을 읽는 모듈이라 OWNER_ID를 넣은 뒤에 import한다)
 const { openTempStore } = await import("../helpers/temp-store.ts");
 const store = openTempStore("identity-");
 after(() => store.close());
@@ -72,18 +72,18 @@ test("/api/me: 로그인 전에는 401, 로그인했으면 사용자와 운영�
   user = { id: "owner", username: "운영자" };
   const owner = await get("/api/me");
   assert.deepEqual([owner.json.isOwner, owner.json.isRealOwner], [true, true]);
-  assert.equal(owner.json.avatarUrl, null, "프로필 그림이 없으면 null");
+  assert.equal(owner.json.avatarUrl, null, "아바타가 없으면 null");
 
   user = { id: "u2", username: "그림", avatar: "abc" };
   const drawn = await get("/api/me");
-  assert.equal(drawn.json.avatarUrl, "https://cdn.discordapp.com/avatars/u2/abc.webp?size=64", "그림 주소는 서버가 만든다");
+  assert.equal(drawn.json.avatarUrl, "https://cdn.discordapp.com/avatars/u2/abc.webp?size=64", "아바타 주소는 서버가 만든다");
 
   user = { id: "u3", username: "움직임", avatar: "a_abc" };
   const animated = await get("/api/me");
-  assert.equal(animated.json.avatarUrl, "https://cdn.discordapp.com/avatars/u3/a_abc.gif?size=64", "움직이는 그림은 gif 그대로");
+  assert.equal(animated.json.avatarUrl, "https://cdn.discordapp.com/avatars/u3/a_abc.gif?size=64", "움직이는 아바타는 gif 그대로");
 });
 
-test("/api/bot: 소스 저장소는 늘(AGPL 고지), 이름, 그림은 봇이 준비되면", async () => {
+test("/api/bot: 소스 저장소는 늘(AGPL 고지), 이름, 아바타는 봇이 준비되면", async () => {
   botUser = null;
   const early = await get("/api/bot");
   assert.equal(early.status, 200);
@@ -100,7 +100,7 @@ test("/api/bot: 소스 저장소는 늘(AGPL 고지), 이름, 그림은 봇이 �
   const ready = await get("/api/bot");
   assert.equal(ready.status, 200);
   assert.deepEqual(ready.json, { name: "봇", avatarUrl: "https://cdn/avatar.webp", sourceRepo: config.bot.sourceRepo, projectRepo: config.bot.projectRepo, brandColor: config.bot.embedColor, faviconVersion: faviconVersion(), languages: [{ tag: "ko", name: "한국어" }], botLanguage: "ko" });
-  assert.deepEqual(asked, { size: 1024, extension: "webp" }, "로그인 화면 배경으로도 쓰는 큰 그림");
+  assert.deepEqual(asked, { size: 1024, extension: "webp" }, "로그인 화면 배경으로도 쓰는 큰 아바타");
 });
 
 test("/api/me: 세션 사용자에 무엇이 더 붙어도 Me의 필드만 보낸다", async () => {

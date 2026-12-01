@@ -1,4 +1,4 @@
-// src/ui/mentions.ts: 외부에서 받은 문자열이 디스코드 메시지에 안전하게 실리는지.
+// src/ui/mentions.ts: 외부에서 받은 문자열이 디스코드 메시지에 안전하게 담기는지.
 //
 // 트랙 제목, 직접 링크 파일명은 남이 정할 수 있다. 제목의 @everyone이 봇 명의의 대규모 멘션으로 나가거나
 // `[클릭](https://evil.example)`이 안내 문구 안에서 진짜 링크로 렌더링되면 곡 하나로 피싱 링크를 심을 수 있다.
@@ -17,7 +17,7 @@ import { post } from "../../src/ui/frame.ts";
 import { textsOf } from "../helpers/cv2.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
-// 추가 안내가 보인 글자(ui/added-notice)
+// 추가 안내가 표시한 글자(ui/added-notice)
 const addedText = (tracks: Array<{ title?: string }>, collection: string | null, insertFirst = false, notice = {}) => textsOf(post(addedView(KO, { tracks, collection, insertFirst, notice })))[0];
 
 const EVIL_MENTION = "@everyone 눌러줘 <@1234567890>";

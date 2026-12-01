@@ -1,4 +1,4 @@
-// src/store/listening-restore.ts: 전체 백업의 청취 기록 DB로 교체할 때 지금 파일의 켜짐 여부와 마지막 삭제 시각을 지킨다(백업 뒤에 끈 기록이 되살아나지 않는다)
+// src/store/listening-restore.ts: 전체 백업의 청취 기록 DB로 교체할 때 현재 파일의 켜짐 여부와 마지막 삭제 시각을 지킨다(백업 뒤에 끈 기록이 되살아나지 않는다)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -37,7 +37,7 @@ const tempDir = () => {
   return dir;
 };
 
-test("교체하며 켜짐은 지금 것, 마지막 삭제 시각은 늦은 쪽, 나머지는 백업 것을 쓴다. 지금 파일에 없는 서버는 백업 그대로다", () => {
+test("교체하며 켜짐은 현재 값, 마지막 삭제 시각은 늦은 쪽, 나머지는 백업 것을 쓴다. 현재 파일에 없는 서버는 백업 그대로다", () => {
   const dir = tempDir();
   fileWith(path.join(dir, "listening.db"), [
     { guild: "offNow", enabled: 0, deletedAt: 500 },
@@ -57,7 +57,7 @@ test("교체하며 켜짐은 지금 것, 마지막 삭제 시각은 늦은 쪽, 
   });
 });
 
-test("사본이 없으면 교체하지 않고, 구조 버전이 다르면 교체하지 않고 멈춘다(지금 것과 사본을 남긴다)", () => {
+test("사본이 없으면 교체하지 않고, 구조 버전이 다르면 교체하지 않고 멈춘다(현재 파일과 사본을 남긴다)", () => {
   const dir = tempDir();
   assert.equal(applyStagedListening(dir), null);
   fileWith(path.join(dir, "listening.db"), [{ guild: "g", enabled: 0, deletedAt: 1 }]);
@@ -70,14 +70,14 @@ test("사본이 없으면 교체하지 않고, 구조 버전이 다르면 교체
   assert.deepEqual(stateIn(path.join(dir, "listening.db")), { g: [0, 1, null] });
 });
 
-test("지금 파일이 없으면 백업 그대로 쓴다", () => {
+test("현재 파일이 없으면 백업 그대로 쓴다", () => {
   const dir = tempDir();
   fileWith(path.join(dir, STAGED_LISTENING), [{ guild: "g", enabled: 1, deletedAt: null }]);
   assert.deepEqual(applyStagedListening(dir), { kept: 0, unreadable: false });
   assert.deepEqual(stateIn(path.join(dir, "listening.db")), { g: [1, null, null] });
 });
 
-test("보관 기간은 지금 것을 지킨다(백업의 더 긴 기간으로 지운 기록이 남지 않게)", () => {
+test("보관 기간은 현재 값을 지킨다(백업의 더 긴 기간으로 지운 기록이 남지 않게)", () => {
   const dir = tempDir();
   fileWith(path.join(dir, "listening.db"), [{ guild: "kept", enabled: 1, deletedAt: null }]);
   fileWith(path.join(dir, STAGED_LISTENING), [{ guild: "kept", enabled: 1, deletedAt: null }]);

@@ -91,7 +91,7 @@ test("점프 설명: 100자를 넘지 않는다. 짧은 요청자는 그대로",
   assert.ok(long, "설명이 있다");
   assert.ok(long.length <= 100, `${long.length}자`);
   assert.ok(long.endsWith("| 1:40 | 아주긴이름아주긴이름아주긴이름아주긴이름"), "뒤쪽 정보는 남는다");
-  assert.ok(long.includes("…"), "아티스트가 잘렸음을 보인다");
+  assert.ok(long.includes("…"), "아티스트가 잘렸음을 표시한다");
 });
 
 test("편집 메뉴 설명: 아티스트 · 길이. 100자를 넘으면 아티스트부터 줄인다", () => {

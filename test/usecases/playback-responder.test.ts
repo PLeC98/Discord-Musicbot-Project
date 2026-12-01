@@ -160,13 +160,13 @@ test("채널: 보낼 곳이 없으면 조용히 넘어간다", async () => {
 
 // ── 멱등성 ───────────────────────────────────────────────────
 
-test("dismissPlaceholder는 멱등. 코어와 진입점이 모두 불러도 한 번만 실행된다", async () => {
+test("dismissPlaceholder는 멱등. 코어와 진입점이 모두 호출해도 한 번만 실행된다", async () => {
   let count = 0;
   const responder = channelResponder(fakeChannel(), () => count++);
 
   await responder.dismissPlaceholder();
   await responder.dismissPlaceholder();
-  await responder.notifyQueued(() => view); // 내부에서도 부른다
+  await responder.notifyQueued(() => view); // 내부에서도 호출한다
   assert.equal(count, 1);
 });
 

@@ -102,17 +102,17 @@ async function realSessionApp(prefix: string, mount: (app: express.Express) => v
 type RealSession = Awaited<ReturnType<typeof realSessionApp>>;
 type Device = Awaited<ReturnType<RealSession["signedIn"]>>;
 
-/** 한 번만 도는 끝내기. 가짜가 여러 번 불려도(멤버 조회, 채널 찾기) 처음 한 번만 끝낸다. fired로 돌았는지 본다 */
+/** 한 번만 도는 끝내기. 가짜가 여러 번 호출돼도(멤버 조회, 채널 찾기) 처음 한 번만 끝낸다. fired로 돌았는지 본다 */
 function endOnce() {
   let run: (() => void) | null = null;
   let fired = false;
   return {
-    /** 다음에 부를 때 끝낼 것 */
+    /** 다음에 호출할 때 끝낼 것 */
     arm(fn: () => void) {
       run = fn;
       fired = false;
     },
-    /** 가짜 안에서 부른다 */
+    /** 가짜 안에서 호출한다 */
     now() {
       const fn = run;
       run = null;

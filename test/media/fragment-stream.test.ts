@@ -1,5 +1,5 @@
 // src/media/fragment-stream.ts: 세그먼트 목록으로만 주는 오디오(유튜브 post_live)를 순서대로 받아 내보낸다.
-// 요청은 가짜다. 세그먼트 번호를 본문에 싣는다
+// 요청은 가짜다. 세그먼트 번호를 본문에 담는다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -97,7 +97,7 @@ test("출처를 넘기면: 다음 세그먼트가 늦게 나와도(라이브) �
   let given = 0;
   let closed = 0;
   const source: FragmentSource<string> = {
-    // 앞 세그먼트를 받는 중에도 부른다. 늦게 나오는 세그먼트 흉내
+    // 앞 세그먼트를 받는 중에도 호출한다. 늦게 나오는 세그먼트 흉내
     next: () => new Promise((resolve) => setTimeout(() => resolve(names[given++] ?? null), 5)),
     fetch: async (name) => Buffer.from(`${name}|`),
     startedAtMs: 1_000,
@@ -178,7 +178,7 @@ test("스트림 세그먼트: 버퍼와 Readable이 섞여도 순서대로, 빈 
   assert.equal(asText(s.describe()), "내보냄 5");
 });
 
-// 멈췄는지는 pause를 부른 횟수와 쌓인 양으로 본다. 쓰는 순간의 isPaused()는 Node 버전마다 다시 흘리는 때가 달라(26은 더 빨리 푼다) 보는 시점에 따라 갈린다
+// 멈췄는지는 pause를 호출한 횟수와 쌓인 양으로 본다. 쓰는 순간의 isPaused()는 Node 버전마다 다시 흘리는 때가 달라(26은 더 빨리 푼다) 보는 시점에 따라 갈린다
 test("스트림 세그먼트: 받는 쪽이 느리면 출처를 멈추고 다 내보낸 뒤 다음으로 넘어간다", async () => {
   let produced = 0;
   let pauses = 0;

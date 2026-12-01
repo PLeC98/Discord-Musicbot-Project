@@ -46,7 +46,7 @@ async function settled() {
   assert.ok(_idle(), "판정이 끝나지 않았다");
 }
 
-test("기동하면 판정이 필요한 항목을 훑고, 그 뒤 쓰인 항목은 바로 판정한다. 요청한 쪽의 이름(Spotify)은 그 항목의 재생 기록에서 모은다", async () => {
+test("기동하면 판정이 필요한 항목을 훑고, 그 뒤 쓰인 항목은 바로 판정한다. 요청 측의 이름(Spotify)은 그 항목의 재생 기록에서 모은다", async () => {
   listening.write({ items: [itemOf("yt:old")], plays: [playOf("p-old", "yt:old", "g1")] });
   const stop = watchTrackInfo();
   try {

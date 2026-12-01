@@ -1,4 +1,4 @@
-// src/ui/recap-card/draw.ts: 리캡 카드 한 장을 9:16 JPEG로 그린다(앨범아트가 있든 없든, 긴 이름도, 어떤 무늬든). 바탕의 색조는 1위 곡 그림(없으면 다른 그림, 그것도 없으면 운영자 색)에서, 밝기는 고른 바탕에서 온다. 1위 곡이 없으면 1위 방송이 큰 칸에 온다. 워커에서도 같은 그림이 나온다
+// src/ui/recap-card/draw.ts: 리캡 카드 한 장을 9:16 JPEG로 그린다(앨범아트가 있든 없든, 긴 이름도, 어떤 무늬든). 바탕의 색조는 1위 곡 앨범아트(없으면 다른 이미지, 그것도 없으면 운영자 색)에서, 밝기는 고른 바탕에서 온다. 1위 곡이 없으면 1위 방송이 큰 칸에 온다. 워커에서도 같은 이미지가 나온다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -55,7 +55,7 @@ async function sizeOf(image: Buffer) {
   return { width: meta.width, height: meta.height };
 }
 
-test("그림이 없어도, 있어도 9:16 JPEG 한 장", async () => {
+test("앨범아트가 없어도, 있어도 9:16 JPEG 한 장", async () => {
   assert.deepEqual(await sizeOf(await drawRecapCard(sample())), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
   const arts = await Promise.all([letterboxed({ r: 200, g: 40, b: 40 }), letterboxed({ r: 40, g: 160, b: 80 }), null]);
   assert.deepEqual(await sizeOf(await drawRecapCard(sample({ arts, ongoing: true, period: { kind: "quarter", y: 2026, q: 4 } }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
@@ -73,22 +73,22 @@ test("바탕을 고르면 밝기가 바뀐다(어둡게는 어둡고 밝게는 �
   assert.ok(dark < 60 && light > 200, `어둡게 ${dark}, 밝게 ${light}`);
 });
 
-test("1위 곡 그림의 색을 바탕에 깐다", async () => {
+test("1위 곡 앨범아트의 색을 바탕에 깐다", async () => {
   const red = await drawRecapCard(sample({ arts: [await letterboxed({ r: 210, g: 30, b: 30 })] }));
   const green = await drawRecapCard(sample({ arts: [await letterboxed({ r: 30, g: 170, b: 60 })] }));
-  // 바탕 한 점(오른쪽 아래 구석, 흐린 그림이 닿지 않는 곳)의 색이 그림마다 다르다
+  // 바탕 한 점(오른쪽 아래 구석, 흐린 앨범아트가 닿지 않는 곳)의 색이 앨범아트마다 다르다
   const pixel = async (image: Buffer) => [...(await sharp(image).extract({ left: 1070, top: 1910, width: 1, height: 1 }).raw().toBuffer())];
   assert.notDeepEqual(await pixel(red), await pixel(green));
 });
 
-test("곡 그림이 없으면 다른 그림, 그림이 하나도 없으면 운영자 색으로 바탕을 깐다", async () => {
+test("곡 앨범아트가 없으면 다른 이미지, 이미지가 하나도 없으면 운영자 색으로 바탕을 깐다", async () => {
   const pixel = async (image: Buffer) => [...(await sharp(image).extract({ left: 1070, top: 1910, width: 1, height: 1 }).raw().toBuffer())];
   const noArt = { arts: [], songs: [] as RecapCardData["songs"] };
   const red = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#d22020" })));
   const green = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#20a040" })));
   assert.notDeepEqual(red, green, "운영자 색을 따른다");
   const extra = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#d22020", extraArts: [null, await letterboxed({ r: 30, g: 170, b: 60 })] })));
-  assert.notDeepEqual(extra, red, "다른 그림이 있으면 그 색이 먼저");
+  assert.notDeepEqual(extra, red, "다른 이미지가 있으면 그 색이 먼저");
 });
 
 test("1위 곡도 1위 방송도 없어도 그린다", async () => {

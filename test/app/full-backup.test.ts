@@ -231,7 +231,7 @@ test("오디오 캐시 번들: 기본은 캐시 파일 없이, withAudio면 캐�
   assert.equal(fs.existsSync(path.join(store.dir, "audio-cache.restore.zip")), false);
 });
 
-// 명령(pnpm run backup)은 봇과 다른 프로세스라 캐시 DB를 열지 않은 채 부른다: cache.db의 한 시점 사본을 열어 읽는다
+// 명령(pnpm run backup)은 봇과 다른 프로세스라 캐시 DB를 열지 않은 채 호출한다: cache.db의 한 시점 사본을 열어 읽는다
 test("다른 프로세스에서 만들면 cache.db 사본을 열어 번들을 만든다", async () => {
   const folder = fs.mkdtempSync(path.join(work, "cli-"));
   for (const name of ["settings.db", "cache.db"]) {

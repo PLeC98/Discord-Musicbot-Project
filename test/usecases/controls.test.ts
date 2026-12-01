@@ -61,7 +61,7 @@ const OUTSIDER: Actor = { member: member({ mod: false, inVoice: false }) };
 
 const track = (title: string, extra: Partial<QueuedTrack> = {}): QueuedTrack => ({ title, pageUrl: "", requestKey: title, platform: "youtube", duration: 0, ...extra });
 
-// 부른 것을 적는 가짜 플레이어. 멈춤만 진짜 상태 모듈을 쓰고, user, holds는 처음 멈춤 상태다
+// 호출한 것을 적는 가짜 플레이어. 멈춤만 진짜 상태 모듈을 쓰고, user, holds는 처음 멈춤 상태다
 function fakePlayer({ user = false, holds = [] as Hold[], ...over }: { user?: boolean; holds?: Hold[] } & { [K in keyof Player]?: unknown } = {}) {
   const calls: string[] = [];
   const audio = { state: { status: "playing" }, pause: () => true, unpause: () => true };
@@ -176,7 +176,7 @@ test("정지: 세션을 삭제하고 끝난 패널(stop)로 버린다. 레지스
   assert.deepEqual(p.calls, ["dispose:remove:stop"]);
 });
 
-test("이전 곡: 기록이 없거나 틀고 있는 곡이 없으면 거절(한곡 반복, 대기열 반복은 허용). 되돌아간 곡을 싣는다", async () => {
+test("이전 곡: 기록이 없거나 틀고 있는 곡이 없으면 거절(한곡 반복, 대기열 반복은 허용). 되돌아간 곡을 담는다", async () => {
   // 이전 곡으로 가면 그 곡이 대기열 맨 앞에 선다(trackState.rewind). 가짜는 그 위치를 미리 채워 둔다
   const now = track("지금");
   const back = track("전");
@@ -235,7 +235,7 @@ test("볼륨: 잇달아 바꾸면 소리는 바로, 로그 한 줄과 패널 고
   assert.deepEqual(lines, ["볼륨: 50% → 80%"]);
 });
 
-test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 부른다. 처음 값으로 돌아왔으면 부르지 않는다", async (t) => {
+test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 호출한다. 처음 값으로 돌아왔으면 호출하지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const shown: string[] = [];
   const settled = (from: number, to: number) => shown.push(`${from}→${to}`);
@@ -253,7 +253,7 @@ test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 �
   await controls.volume(p, DJ, 90, { settled });
   await controls.volume(p, DJ, 80, { settled });
   t.mock.timers.tick(controls.VOLUME_SETTLE_MS);
-  assert.deepEqual(shown, ["50→80"], "제자리면 부르지 않는다");
+  assert.deepEqual(shown, ["50→80"], "제자리면 호출하지 않는다");
 });
 
 test("볼륨: 멈춘 뒤 서버 볼륨으로 저장해, 정지했다가 다시 틀 때 그 볼륨으로 시작한다", async (t) => {
@@ -721,7 +721,7 @@ test("상주 모드 정지: 대기열 비우기를 시작한 뒤 응답하고, �
   }
 });
 
-test("멈춤(▶): 실패로 일시정지해 둔 곡이면 onAccepted로 먼저 응답한 뒤 다시 연다. 응답한 사이 곡이 바뀌면 track-changed, 정리되면 no-song. 보통 곡은 onAccepted를 부르지 않는다", async () => {
+test("멈춤(▶): 실패로 일시정지해 둔 곡이면 onAccepted로 먼저 응답한 뒤 다시 연다. 응답한 사이 곡이 바뀌면 track-changed, 정리되면 no-song. 보통 곡은 onAccepted를 호출하지 않는다", async () => {
   const order: string[] = [];
   const parked = (over: object = {}) => fakePlayer({ parked: true, retryParked: async () => void order.push("retry"), ...over });
 

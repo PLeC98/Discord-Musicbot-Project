@@ -44,7 +44,7 @@ test("음원: 앞부분을 읽어 판정하고 되돌려 넣는다(본문이 원
   assert.equal(Buffer.compare(await read(opened.body), mp3), 0);
 });
 
-test("웹 페이지, 그림은 음원이 아니다(확장자가 거짓이어도)", async () => {
+test("웹 페이지, 이미지는 음원이 아니다(확장자가 거짓이어도)", async () => {
   assert.deepEqual(await openLink("https://files.test/a.mp3", { net: netOf(Buffer.from("<!doctype html><p>없음</p>"), { "content-type": "text/html" }).net }), { kind: "page" });
   const png = Buffer.from("89504e470d0a1a0a0000000d494844520000000100000001080600000000", "hex");
   assert.deepEqual(await openLink("https://files.test/a.mp3", { net: netOf(png, { "content-type": "image/png" }).net }), { kind: "other" });

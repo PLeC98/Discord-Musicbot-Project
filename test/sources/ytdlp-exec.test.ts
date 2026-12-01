@@ -67,7 +67,7 @@ test("성공: stdout, stderr를 UTF-8로 풀고 앞뒤 공백을 자른다", asy
   assert.deepEqual(out, { stdout: "한글 출력", stderr: "경고" });
 });
 
-test("실패: 종료 코드가 0이 아니면 exitCode, stdout, stderr를 실은 Error. 띄우기 실패는 그 오류 그대로", async () => {
+test("실패: 종료 코드가 0이 아니면 exitCode, stdout, stderr를 담은 Error. 띄우기 실패는 그 오류 그대로", async () => {
   const failed = await script('console.log("out"); console.error("ERROR: 없음"); process.exit(3)').then(
     () => null,
     (error: { exitCode?: number; stdout?: string; stderr?: string }) => error,

@@ -37,7 +37,7 @@ function topStatements(script: string) {
   return out;
 }
 
-// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것, 스토어의 getter, 카드 공유의 결과 문장(부를 때마다 읽는 함수로 넘긴다)
+// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것, 스토어의 getter, 카드 공유의 결과 문장(호출할 때마다 읽는 함수로 넘긴다)
 const READS_LATER: ReadonlySet<string> = new Set(["views/ServerSettingsView.vue saver", "views/ServerView.vue seekBar", "stores/user.ts useUserStore", "components/RecapShareSheet.vue share", "components/RecapStorySummary.vue share"]);
 
 const isPlain = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -58,7 +58,7 @@ test("화면 코드의 맨 위에서 문구의 값을 꺼내 두지 않는다(�
         continue;
       }
       const names = [...aliases.keys()].join("|");
-      // 화살표 함수가 돌려주는 참조(() => text.x)는 부를 때 읽는다. 타입 자리(typeof T.x)는 값을 꺼내지 않는다
+      // 화살표 함수가 돌려주는 참조(() => text.x)는 호출할 때 읽는다. 타입 자리(typeof T.x)는 값을 꺼내지 않는다
       const body = statement.replace(new RegExp(String.raw`=>\s*\(?\s*(?:${names})(?:\.\w+)+(?:\([^)]*\))?`, "g"), "=> _").replace(new RegExp(String.raw`\btypeof\s+(?:${names})(?:\.\w+)+`, "g"), "typeof _");
       if (!new RegExp(String.raw`\b(?:${names})(?:\.\w+|\[)`).test(body)) continue;
       if (READS_LATER.has(`${rel} ${/^(?:export )?const (\w+)/.exec(statement)?.[1]}`)) continue;

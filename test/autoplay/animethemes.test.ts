@@ -89,7 +89,7 @@ test("가수는 공연자만 relevance 순서로. 없으면 작품 이름. 로�
   );
 });
 
-test("곡 id가 없는 주제가는 뺀다(겹침도 출처 키도 가를 수 없다)", async () => {
+test("곡 id가 없는 주제가는 뺀다(겹침도 출처 키도 판별할 수 없다)", async () => {
   serve(() => shuffled([theme(undefined, "id 없음", [video("NONE", "https://a/x.ogg")]), theme(9, "id 있음", [video("NONE", "https://a/9.ogg")])]));
   const got = await animethemes(source({ themeType: "OP", yearFrom: 2000 }));
   assert.deepEqual(

@@ -18,7 +18,7 @@ test("느리면 waitMs 까지만 기다리고 먼저 반환한다. 받은 값은
   const started = Date.now();
   assert.equal(await slow.get(), null);
   assert.ok(Date.now() - started < 1000, "시간 초과를 기다리지 않는다");
-  assert.equal(await slow.get(), null, "받는 중에 또 부르면 같은 물음을 기다린다");
+  assert.equal(await slow.get(), null, "받는 중에 또 호출하면 같은 물음을 기다린다");
   assert.equal(loads, 1);
 
   finish({ min: 1963, max: 2026 });
@@ -35,7 +35,7 @@ test("못 받았으면 retryMs 동안 다시 묻지 않는다. 처음 상태로 
   }, opts);
   assert.equal(await down.get(), null);
   assert.equal(await down.get(), null);
-  assert.equal(loads, 1, "죽어 있는 저쪽을 부를 때마다 묻지 않는다");
+  assert.equal(loads, 1, "죽어 있는 저쪽을 호출할 때마다 묻지 않는다");
 
   down.seed(null);
   await down.get();

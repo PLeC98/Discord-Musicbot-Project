@@ -116,7 +116,7 @@ const anonQuery = (seen: Array<[string, Record<string, unknown>]>) => async (op:
   throw new Error(`모르는 쿼리 ${op}`);
 };
 
-test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 부르지 않는다)", async () => {
+test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 호출하지 않는다)", async () => {
   Object.assign(config.spotify, { clientId: null, clientSecret: null });
   const seen: Array<[string, Record<string, unknown>]> = [];
   const [t] = (await spotifySource.getCollection("https://open.spotify.com/track/e1", undefined, { query: anonQuery(seen) })).tracks;
@@ -462,7 +462,7 @@ test("익명 토큰: 받은 토큰은 저장해 두고, 다시 시작해도 만�
   assert.equal(mints(), 1);
   await graphql._ensureState(true);
   assert.equal(externalCaches.getSpotifyAnonToken()?.value, "A1", "상태를 덮어써도 토큰은 남는다");
-  assert.equal(externalCaches.getSpotifyAnonState()?.token, undefined, "상태에는 토큰을 싣지 않는다");
+  assert.equal(externalCaches.getSpotifyAnonState()?.token, undefined, "상태에는 토큰을 담지 않는다");
 });
 
 test("익명 토큰: 만료 시각까지는 곧 만료여도 다시 받지 않고, 지나면 새로 받아 저장한다", async () => {

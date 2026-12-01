@@ -25,7 +25,7 @@ test("문맥 밖이면 null. 문맥 안의 타이머, await 뒤에도 그 서버
   assert.equal(currentGuild(), null);
 });
 
-test("리스너는 쏜 쪽의 문맥에서 불린다. 걸 때 묶으면 쏜 쪽과 상관없이 그 서버다", () => {
+test("리스너는 쏜 쪽의 문맥에서 호출된다. 걸 때 묶으면 쏜 쪽과 상관없이 그 서버다", () => {
   const bus = new EventEmitter();
   const seen: Array<string | null> = [];
   inGuild("g1", () => bus.on("plain", () => seen.push(`plain:${currentGuild()}`)));

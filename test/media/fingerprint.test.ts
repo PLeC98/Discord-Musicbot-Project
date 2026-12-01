@@ -1,4 +1,4 @@
-// src/media/fingerprint.ts: 결과를 가르고, 만드는 동안 그 파일을 지우지 않게 막는다. ffmpeg는 가짜
+// src/media/fingerprint.ts: 결과를 판별하고, 만드는 동안 그 파일을 지우지 않게 막는다. ffmpeg는 가짜
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,7 +12,7 @@ const { fingerprintOf } = await import("../../src/media/fingerprint.ts");
 type Run = import("../../src/media/fingerprint.ts").Run;
 
 const result = (over: Partial<Awaited<ReturnType<Run>>> = {}) => ({ code: 0, signal: null, stdout: "", output: Buffer.alloc(0), stderr: "", aborted: false, timedOut: false, ...over });
-const never: Run = () => Promise.reject(new Error("ffmpeg를 부르지 않아야 한다"));
+const never: Run = () => Promise.reject(new Error("ffmpeg를 실행하지 않아야 한다"));
 
 function cached(key: string) {
   const file = audioCache.getFilePath(key);
@@ -36,7 +36,7 @@ test("캐시 파일로 지문과 소리 전체 길이를 낸다. 만드는 동�
   assert.ok(fs.existsSync(file));
 });
 
-test("다운로드 중, 캐시 행이 없거나 파일이 없으면 ffmpeg를 부르지 않는다", async () => {
+test("다운로드 중, 캐시 행이 없거나 파일이 없으면 ffmpeg를 실행하지 않는다", async () => {
   audioCache.recordDownloadStart("yt:fp-loading", { title: "t", duration: 180 });
   assert.deepEqual(await fingerprintOf("yt:fp-loading", never), { kind: "downloading" });
   assert.deepEqual(await fingerprintOf("yt:fp-none", never), { kind: "no-audio" });

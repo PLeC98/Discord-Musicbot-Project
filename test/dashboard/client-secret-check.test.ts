@@ -31,7 +31,7 @@ function fakeHttp(answers: Array<"ok" | Error>) {
   return { http, sent };
 }
 
-/** 부르면 바로 돌리는 가짜 타이머. 기다린 시간을 모은다 */
+/** 호출하면 바로 돌리는 가짜 타이머. 기다린 시간을 모은다 */
 function fakeTimers() {
   const waits: number[] = [];
   return { waits, timers: { setTimeout: (run: () => void, ms: number) => (waits.push(ms), queueMicrotask(run), { unref: () => undefined }) } };

@@ -482,7 +482,7 @@ test("다음 곡 버튼: 대기열이 비면 끄되, 자동재생이 켜져 있�
   assert.equal(await skipDisabled({ autoplay: "pop" }), false);
 });
 
-test("대기열 버튼: 다음 곡이 없으면 끈다(대기열 화면은 다음 곡만 보인다)", async () => {
+test("대기열 버튼: 다음 곡이 없으면 끈다(대기열 화면은 다음 곡만 보여 준다)", async () => {
   const { panels, guild, text } = setup({});
   const queueDisabled = async (over: object) => {
     const rows = await panels.controlRows(KO, makePlayer(guild, text(BOT), over));

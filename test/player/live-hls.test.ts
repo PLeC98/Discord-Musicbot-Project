@@ -142,9 +142,9 @@ const fakePlayer = (overrides = {}) => {
     loop: false,
     heldPositionMs: 0,
     _trackLabel: () => '"x" (youtube)',
-    // 볼륨 정규화의 게인 조절기. 곡이 끝날 때 부른다
+    // 볼륨 정규화의 게인 조절기. 곡이 끝날 때 호출한다
     gain: { finish() {}, end() {} },
-    // 청취 기록기. 곡이 끝날 때 부른다
+    // 청취 기록기. 곡이 끝날 때 호출한다
     recorder: { end() {} },
     ...overrides,
   });

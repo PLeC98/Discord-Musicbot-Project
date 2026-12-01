@@ -279,7 +279,7 @@ test("쓰기: 조작마다 본 값과 대조한다(됨, 바뀜, 없음), 새 행
   assert.equal(pinnedSources.getPin(SPOTIFY_PIN_ONLY)?.audioUrl, yt("eeeeeeeeeee"));
 });
 
-test("쓰기: 캐시 파일 삭제는 DB 몫 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 싣지 않는다)", async () => {
+test("쓰기: 캐시 파일 삭제는 DB 몫 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 담지 않는다)", async () => {
   const target = audioCache.getFilePath("yt:fffffffffff");
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   fs.writeFileSync(target, "x");

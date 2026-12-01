@@ -215,7 +215,7 @@ test("스포티파이: 동등물을 못 찾으면 다운로드 전에 실패한�
   assert.deepEqual(leftovers(), []);
 });
 
-// 긴 곡의 캐시가 어디서 오래 걸렸는지 구분할 근거. 완료 줄(debug)에 걸린 시간, 다운로드한 포맷, 옮겼나 인코딩했나를 싣는다
+// 긴 곡의 캐시가 어디서 오래 걸렸는지 구분할 근거. 완료 줄(debug)에 걸린 시간, 다운로드한 포맷, 옮겼나 인코딩했나를 담는다
 test("다운로드가 끝나면 걸린 시간과 다운로드한 포맷을 한 줄에 남긴다. yt-dlp가 파일을 다 쓰고 한참 뒤에 끝났으면 그것도", async () => {
   ytdlpBehavior = (url, options) => {
     writesFile()(url, options);
@@ -351,7 +351,7 @@ test("직접 링크: 받은 파일에 태그가 있으면 제목과(비어 있�
   assert.deepEqual([lookupRow(track.requestKey)?.display_title, lookupRow(track.requestKey)?.title_verified], ["태그 제목", 1]);
 });
 
-test("직접 링크: 받은 파일의 태그와 다시 구운 그림(JPEG)을 캐시 변환에 넘긴다", async () => {
+test("직접 링크: 받은 파일의 태그와 다시 구운 앨범아트(JPEG)를 캐시 변환에 넘긴다", async () => {
   const track: DownloadTrack = { title: "a", pageUrl: "https://files.test/art.mp3", requestKey: "https://files.test/art.mp3", audioUrl: "https://files.test/art.mp3", platform: "direct", duration: 100 };
   const png = await sharp({ create: { width: 1500, height: 1500, channels: 3, background: "#336699" } })
     .png()
@@ -425,7 +425,7 @@ test("최종 파일이 이미 있으면 아무것도 다운로드하지 않는�
   assert.equal(audioRow("yt:jjjjjjjjjjj"), null, "캐시 파일 기록도 안 건드린다");
 });
 
-test("같은 곡을 동시에 두 번 부르면 한 번만 다운로드한다", async () => {
+test("같은 곡을 동시에 두 번 호출하면 한 번만 다운로드한다", async () => {
   let release = () => {};
   const gate = new Promise<void>((r) => (release = r));
   ytdlpBehavior = async (url, options) => {

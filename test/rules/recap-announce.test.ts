@@ -17,7 +17,7 @@ test("분기는 새 분기의 첫 7일, 연은 새해의 첫 14일 동안 지난
   assert.equal(announceWindow("Asia/Seoul", seoul(2026, 11, 2)).panel, null, "분기 중간의 달");
 });
 
-test("12월 20일부터 그해의 연 리캡을 미리 알리고, 월은 첫 7일 동안 지난달", () => {
+test("12월 20일부터 그해의 연간 리캡을 미리 알리고, 월은 첫 7일 동안 지난달", () => {
   assert.equal(announceWindow("Asia/Seoul", seoul(2026, 12, 19)).panel, null);
   assert.deepEqual(announceWindow("Asia/Seoul", seoul(2026, 12, 20)).panel, { kind: "teaser", year: 2026 });
   assert.deepEqual(announceWindow("Asia/Seoul", seoul(2026, 11, 7)).month, { kind: "month", y: 2026, m: 10 });

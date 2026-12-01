@@ -12,7 +12,7 @@ const store = openTempStore("commands-stay-");
 after(() => store.close());
 
 test("/247 켜기: 본인에게만 보이도록 응답을 보류해 두고, DJ가 아니면 본인에게만 보이는 안내로 바꾼다(채널에 대기 표시가 보이지 않는다)", async () => {
-  // DJ 역할(r1)을 지정한 서버다. 봇은 vc1에 있고 부른 사람은 역할 없이 vc1에 있다
+  // DJ 역할(r1)을 지정한 서버다. 봇은 vc1에 있고 실행한 사람은 역할 없이 vc1에 있다
   const guild = { id: "g1", name: "서버", roles: { cache: new Map([["r1", {}]]) }, members: { me: { voice: { channel: { id: "vc1" } } } } };
   const member = { id: "u2", user: { tag: "다른 사람" }, guild, permissions: { has: () => false }, roles: { cache: new Map() }, voice: { channel: { id: "vc1" } } };
   await guildSettings.setDjRoles("g1", ["r1"]);

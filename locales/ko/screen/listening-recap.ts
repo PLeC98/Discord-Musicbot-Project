@@ -15,8 +15,8 @@ const head = {
 };
 
 /**
- * 이야기 모드. page: 지금 쪽과 전체 쪽 수, pause, resume: 멈춤 버튼, paused: 멈춘 동안 진행 막대 옆의 표시, sound: 소리 버튼, hint: 첫 쪽의 넘기는 법 안내(터치, 마우스),
- * keys: 넓은 화면의 키 안내, pages: 진행 막대와 쪽 목록의 쪽 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
+ * 이야기 모드. page: 현재 페이지와 전체 페이지 수, pause, resume: 멈춤 버튼, paused: 멈춘 동안 진행 바 옆의 표시, sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스),
+ * keys: 넓은 화면의 키 안내, pages: 진행 바와 페이지 목록의 페이지 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
  * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
@@ -37,7 +37,7 @@ const story = {
   keys: "화살표 키로 넘기고, Space로 멈추고, M으로 소리를 꺼요",
   progress: "목차",
   pages: {
-    total: "들은 시간",
+    total: "청취 시간",
     top: "1위 곡",
     songs: "많이 들은 곡",
     artists: "많이 들은 가수",
@@ -76,7 +76,7 @@ const story = {
     copyFailed: "이 브라우저에서는 이미지를 복사할 수 없어요. 저장해서 올려 주세요",
   },
   details: "자세히 보기",
-  edit: "리캡에서 뺄 항목",
+  edit: "리캡에서 제외할 항목",
   end: "끝까지 봤어요",
   endNote: (period: string) => `${period} 이야기는 여기까지예요`,
   older: "이전 기간",
@@ -102,18 +102,18 @@ const story = {
     plays: (n: string) => `${n}번 들었어요`,
     bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
   },
-  /** 순위 목록 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다). channelsTitle은 방송 쪽 아래 채널 목록의 소제목 */
+  /** 순위 목록 페이지의 뜸(그대로 그 페이지의 머리 문장이 된다). channelsTitle은 방송 페이지 아래 채널 목록의 소제목 */
   ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은" },
   artist: { pre: (period: string) => `${period}의 가수는` },
-  /** 모음 쪽의 뜸(그대로 그 쪽의 머리 문장이 된다) */
+  /** 모음 페이지의 뜸(그대로 그 페이지의 머리 문장이 된다) */
   collection: { newSongs: (period: string) => `${period}에 처음 만난 곡은`, newArtists: (period: string) => `${period}에 새로 만난 가수는`, autoplayFound: () => "자동재생이 찾아 준 곡은", mine: () => "내가 직접 넣은 곡은", onlyOnce: () => "딱 한 번만 들은 곡은", faded: () => "이번엔 뜸해진 가수는" },
-  /** 장르, 연대 쪽의 뜸 문장(답은 공개 때 뒤에 붙는다)과 장르 쪽 아래 연대 띠의 한 줄 */
+  /** 장르, 연대 페이지의 뜸 문장(답은 공개 때 뒤에 붙는다)과 장르 페이지 아래 연대 막대의 한 줄 */
   bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
   months: "열두 달의 가수는",
   personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
   day: { pre: "가장 붐빈 날은", hour: (hour: number) => `그날 ${hour}시가 가장 붐볐어요` },
   milestones: (period: string) => `${period}에 세운 기록은`,
-  /** 상 쪽의 뜸(기간 종류마다) */
+  /** 상 페이지의 뜸(기간 종류마다) */
   awards: { month: "이달의 상은", quarter: "이번 분기의 상은", year: "올해의 상은" } as Record<string, string>,
   together: (period: string) => `${period}에 함께 들은 시간은`,
   summary: (period: string) => `${period}, 한 장에 담으면`,
@@ -127,7 +127,7 @@ const periods = {
   short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
 };
 
-/** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 막대의 이름 */
+/** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름 */
 const states = {
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",
   need: (time: string) => `${time} 더 들으면 열려요.`,
@@ -150,7 +150,7 @@ const move = {
 /** 카드 제목과 문장 */
 const cards = {
   total: {
-    title: "들은 시간",
+    title: "청취 시간",
     days: (n: string) => `${n}일 들었어요`,
     streak: (n: string) => `최장 ${n}일 연속`,
     plays: (n: string) => `${n}번 재생`,
@@ -160,8 +160,8 @@ const cards = {
     first: "이 기간의 첫 곡",
     firstOf: (title: string, date: string) => `첫 곡: ${title} (${date})`,
   },
-  topSong: { title: "가장 많이 들은 곡", share: (percent: string) => `들은 시간의 ${percent}`, bestDay: (date: string, n: string) => `${date}에 ${n}번 들었어요` },
-  topArtist: { title: "가장 많이 들은 가수", share: (percent: string) => `들은 시간의 ${percent}`, months: (n: string) => `12개월 중 ${n}개월 1위`, calendar: "이 가수를 들은 날" },
+  topSong: { title: "가장 많이 들은 곡", share: (percent: string) => `청취 시간의 ${percent}`, bestDay: (date: string, n: string) => `${date}에 ${n}번 들었어요` },
+  topArtist: { title: "가장 많이 들은 가수", share: (percent: string) => `청취 시간의 ${percent}`, months: (n: string) => `12개월 중 ${n}개월 1위`, calendar: "이 가수를 들은 날" },
   songs: "많이 들은 곡",
   artists: "많이 들은 가수",
   channels: "많이 들은 채널",
@@ -177,14 +177,14 @@ const cards = {
     title: "듣는 성향",
     names: { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "직접 고르는 편", even: "고르게 듣는 편" } as Record<string, string>,
     about: { night: "늦은 밤과 새벽에 듣는 시간이 많아요.", repeat: "마음에 든 곡을 오래 반복해서 들어요.", discover: "처음 듣는 곡을 많이 찾아 들어요.", together: "여럿이 함께 듣는 시간이 많아요.", dj: "곡을 직접 골라 넣는 편이에요.", even: "여러 곡을 고르게 들어요." } as Record<string, string>,
-    evidence: { night: (p: string) => `밤 11시 ~ 새벽 4시에 들은 시간 ${p}`, repeat: (p: string) => `상위 5곡이 전체 재생의 ${p}`, discover: (p: string) => `새로 들은 곡이 재생의 ${p}`, together: (p: string) => `함께 들은 시간 ${p}`, dj: (p: string) => `내가 넣은 곡이 재생의 ${p}` } as Record<string, (p: string) => string>,
+    evidence: { night: (p: string) => `밤 11시 ~ 새벽 4시 청취 시간 ${p}`, repeat: (p: string) => `상위 5곡이 전체 재생의 ${p}`, discover: (p: string) => `새로 들은 곡이 재생의 ${p}`, together: (p: string) => `함께 들은 시간 ${p}`, dj: (p: string) => `내가 넣은 곡이 재생의 ${p}` } as Record<string, (p: string) => string>,
   },
   milestones: {
-    title: "이정표",
+    title: "마일스톤",
     what: { plays: (n: string) => `재생 ${n}번`, hours: (n: string) => `${n}시간`, songs: (n: string) => `들은 곡 ${n}곡` } as Record<string, (n: string) => string>,
     when: (date: string) => `${date}에 넘었어요`,
   },
-  together: { title: "함께 들은 시간", share: (percent: string) => `들은 시간의 ${percent}` },
+  together: { title: "함께 들은 시간", share: (percent: string) => `청취 시간의 ${percent}` },
   awards: {
     title: "상",
     titles: { month: "이달의 상", quarter: "이번 분기의 상", year: "올해의 상" } as Record<string, string>,
@@ -196,18 +196,18 @@ const cards = {
   artistMonths: { title: "월별 1위 가수", month: (m: number) => `${m}월`, none: "기록 없음" },
 };
 
-/** 리캡에서 뺀 것. note: 평소 통계에는 그대로 나온다는 안내 */
+/** 리캡에서 제외한 것. note: 평소 통계에는 그대로 나온다는 안내 */
 const excluded = {
-  title: "리캡에서 뺀 항목",
-  note: "뺀 항목은 이 리캡의 모든 카드와 들은 시간에서 빠져요. 통계에는 그대로 나와요.",
-  exclude: (name: string) => `${name} 리캡에서 빼기`,
-  excludeTip: "리캡에서 빼기",
+  title: "리캡에서 제외한 항목",
+  note: "제외한 항목은 이 리캡의 모든 카드와 청취 시간에서 빠져요. 통계에는 그대로 나와요.",
+  exclude: (name: string) => `${name} 리캡에서 제외`,
+  excludeTip: "리캡에서 제외",
   restore: "다시 넣기",
   unknown: "이름 모름",
-  saveFailed: "리캡에서 뺄 항목을 저장하지 못했어요.",
+  saveFailed: "리캡에서 제외할 항목을 저장하지 못했어요.",
 };
 
-/** 새 리캡 알림. name은 기간 이름, dot은 리캡 입구의 점(화면 읽기) */
+/** 새 리캡 알림. name은 기간 이름, dot은 리캡 버튼의 점(화면 읽기) */
 const announce = { guild: (name: string) => `${name} 서버 리캡이 준비됐어요`, me: (name: string) => `${name} 내 리캡이 준비됐어요`, open: "보기", dot: "새 리캡" };
 
 export { head, story, periods, states, before, beforeSoFar, move, cards, excluded, announce };

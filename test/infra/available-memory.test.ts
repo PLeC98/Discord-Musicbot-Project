@@ -24,7 +24,7 @@ test("vm_stat: free + inactive 페이지에 페이지 크기를 곱한다(purgea
   assert.equal(parseVmStat(VM_STAT.replace(/^Pages inactive:.*$/m, "")), null);
 });
 
-test("macOS가 아니면 os.freemem을 그대로 쓰고 vm_stat을 부르지 않는다", () => {
+test("macOS가 아니면 os.freemem을 그대로 쓰고 vm_stat을 실행하지 않는다", () => {
   let measured = 0;
   const bytes = availableMemory({ platform: "linux", measure: () => (measured++, 1) });
   assert.equal(typeof bytes, "number");

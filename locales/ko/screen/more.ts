@@ -1,4 +1,4 @@
-// 재생목록 더 넣기(곡 넣기 입력란 아래). 남은 자리, 라벨은 봇 문장표(locales/ko/bot/more)와 같은 것을 부른다
+// 재생목록 더 넣기(곡 넣기 입력란 아래). 남은 자리, 라벨은 봇 문장표(locales/ko/bot/more)와 같은 것을 쓴다
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 

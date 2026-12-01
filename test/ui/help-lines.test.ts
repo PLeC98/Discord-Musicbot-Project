@@ -72,7 +72,7 @@ test("꺼진 명령은 도움말에도 없다", () => {
   assert.ok(lines.some((line) => line.startsWith("`/play`")));
 });
 
-test("help를 적은 켜진 명령은 도움말에 한 번씩, /help 자신은 싣지 않는다", () => {
+test("help를 적은 켜진 명령은 도움말에 한 번씩, /help 자신은 담지 않는다", () => {
   const lines = withConfig({ sponsorblock: { enabled: true } }, sectionsNow).flatMap((section) => section.lines);
   for (const command of withConfig({ sponsorblock: { enabled: true } }, enabledCommands)) {
     const count = lines.filter((line) => line.startsWith(`\`/${command.name}\``)).length;
@@ -108,7 +108,7 @@ test("보는 사람이 못 쓰는 등급의 줄에는 자물쇠, 섹션에 자�
   assert.equal(helpSections(KO, [...commands])[0].locked, false, "판정을 주지 않으면 모두 열림");
 });
 
-test("앱 이모지와 19자리 명령 id를 실어도(줄마다 45자 안팎 길어진다) 화면마다 글자 합이 Components V2 상한(4000자) 안, 여유 500자", async () => {
+test("앱 이모지와 19자리 명령 id를 담아도(줄마다 45자 안팎 길어진다) 화면마다 글자 합이 Components V2 상한(4000자) 안, 여유 500자", async () => {
   const { homeView, sectionView } = await import("../../src/discord/commands/help.ts");
   const { rememberCommandIds } = await import("../../src/ui/command-mentions.ts");
   useUploaded(new Map(iconEntries().map((entry, i) => [entry.name, { id: String(1514244801397260398n + BigInt(i)), animated: entry.spec.shape === "spin" }])));

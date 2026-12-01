@@ -1,5 +1,5 @@
 // 곡 추가 안내의 본문 문장. 디스코드 추가 안내(queue.added)와 대시보드 곡 추가 입력란이 같이 쓴다.
-// Node, discord.js에 기대지 않는다(브라우저에서도 부른다). 꾸밈은 호출부가 씌운다
+// Node, discord.js에 기대지 않는다(브라우저에서도 호출한다). 꾸밈은 호출부가 씌운다
 
 import * as labels from "./labels.ts";
 import { josa } from "../../../src/infra/josa.ts";
@@ -10,7 +10,7 @@ import { josa } from "../../../src/infra/josa.ts";
  */
 type AddedTracks = { tracks: Array<{ title?: string | null }>; collection: string | null; total: number | null; first: boolean; position?: number | null };
 
-/** 추가 안내 본문을 곡 이름(한 곡일 때, 아니면 null)과 나머지 문장으로 나눈 것. 디스코드는 이름을 굵게, 대시보드는 이름만 줄여 보인다 */
+/** 추가 안내 본문을 곡 이름(한 곡일 때, 아니면 null)과 나머지 문장으로 나눈 것. 디스코드는 이름을 굵게, 대시보드는 이름만 줄여 표시한다 */
 function addedParts({ tracks, collection, total, first, position = null }: AddedTracks): { name: string | null; rest: string } {
   // 여러 곡은 첫 곡의 순번부터. 목록에서 한 곡만 넣었으면 그 자리
   const where = first ? "대기열 맨 앞에" : position ? `대기열 ${position}번째${tracks.length > 1 ? "부터" : "에"}` : "대기열에";

@@ -1,5 +1,5 @@
 // dashboard/src/assets의 화면 글꼴(Google Sans Flex, Pretendard, Twemoji): 언어마다 화면이 그리는 글자가 글꼴의 unicode-range 안에 있는지 검사한다. 걸리면 그 문자의 글꼴(서브셋)을 추가한다.
-// 화면 문구 파일은 Vue를 부르는 모듈이라 import하지 않고 TypeScript 파서로 문자열만 추출한다
+// 화면 문구 파일은 Vue를 import하는 모듈이라 import하지 않고 TypeScript 파서로 문자열만 추출한다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ function covered(): Set<number> {
 }
 const COVERED = covered();
 
-/** 화면 번들이 부르는 그 언어 폴더의 파일: screen/index.ts에서 상대 경로로 따라간 locales/<언어>/ 안의 파일과 이모지 이름 */
+/** 화면 번들이 import하는 그 언어 폴더의 파일: screen/index.ts에서 상대 경로로 따라간 locales/<언어>/ 안의 파일과 이모지 이름 */
 function screenFiles(tag: TextLanguage): string[] {
   const base = `locales/${tag}/`;
   const seen = new Set<string>();
@@ -77,7 +77,7 @@ function screenTexts(language: Language): string[] {
   return [...literals, ...formatted(language)];
 }
 
-test("화면 번들이 부르는 파일을 찾는다(경로가 틀리면 아무것도 검사하지 않고 통과하는 것을 막는다)", () => {
+test("화면 번들이 import하는 파일을 찾는다(경로가 틀리면 아무것도 검사하지 않고 통과하는 것을 막는다)", () => {
   for (const { tag } of LANGUAGES) {
     const files = screenFiles(tag);
     assert.ok(files.includes(`locales/${tag}/screen/index.ts`) && files.includes(`locales/${tag}/screen/emoji.ts`), tag);

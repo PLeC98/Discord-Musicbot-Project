@@ -40,7 +40,7 @@ test("슬래시 명령 메뉴: 본인 자리표시자를 메뉴로 고친다(요
   assert.equal(await offerOnInteraction(gone, more, player), false);
 });
 
-test("전용 채널 메뉴: 공개 메시지로 보내고 요청자를 custom_id에 싣는다. 자리가 없으면 보내지 않고 true, 보낼 수 없는 채널이거나 실패하면 false", async (t) => {
+test("전용 채널 메뉴: 공개 메시지로 보내고 요청자를 custom_id에 담는다. 자리가 없으면 보내지 않고 true, 보낼 수 없는 채널이거나 실패하면 false", async (t) => {
   const savedMax = config.bot.maxQueueSize;
   t.after(() => {
     config.bot.maxQueueSize = savedMax;

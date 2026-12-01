@@ -45,7 +45,7 @@ const dialogTitle = "불러올 항목 선택";
 /** 파일에 적힌 종류, 만든 때, 봇 버전 */
 const kinds: Record<ArchiveKind, string> = { settings: "봇 설정만", favicon: "파비콘", "login-background": "로그인 배경", "audio-cache": "오디오 캐시" };
 const madeAt = (kind: string, when: string, version: string | null) => `${kind} · ${when}에 만든 백업${version ? ` · 봇 ${version}` : ""}`;
-const dialogNote = "지금 값은 설정 스냅샷으로 복원할 수 있어요.";
+const dialogNote = "현재 값은 설정 스냅샷으로 복원할 수 있어요.";
 const dialogNoteMerge = "지금 캐시에 합쳐요. 직접 지정한 음원은 백업 값으로 바뀌어요.";
 const items: Record<ArchiveItem, string> = {
   tunables: "운영 설정값",

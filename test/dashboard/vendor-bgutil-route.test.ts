@@ -42,7 +42,7 @@ let clock = 1_000;
 let tags: Record<string, string> = {};
 let latest: string | Error = "2.0.3";
 let starts: string[][] = [];
-// 조립(app/main)이 하는 연결: 설정값이 바뀌면 자동 설치가 다시 판정한다(고정의 저장이 받기보다 먼저 판정을 부른다)
+// 조립(app/main)이 하는 연결: 설정값이 바뀌면 자동 설치가 다시 판정한다(고정의 저장이 받기보다 먼저 판정을 호출한다)
 const off = onTunablesChanged(() => void bgutilAutoInstall.ensure("settings"));
 
 beforeEach(() => {
@@ -95,7 +95,7 @@ after(() => {
 const req = <T = VendorReply>(method: string, urlPath = "", body?: unknown) => requestJson<T>(base, method, `/api/admin/vendor${urlPath}`, body);
 const expectNow = () => ({ tag: config.bgutil.version, commit: config.bgutil.commit });
 
-test("확인: 최신 릴리스 태그를 카드 상태에 싣고, 실패하면 tool-check-failed", async () => {
+test("확인: 최신 릴리스 태그를 카드 상태에 담고, 실패하면 tool-check-failed", async () => {
   assert.equal((await req("GET")).json.status.bgutil.latest, null);
   const checked = await req("POST", "/bgutil/check");
   assert.deepEqual(checked.json.status.bgutil.latest, { tag: "2.0.3", at: 1_000 });

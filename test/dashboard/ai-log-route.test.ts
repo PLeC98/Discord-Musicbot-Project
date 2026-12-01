@@ -159,7 +159,7 @@ test("SSE 연결: 읽지 않아 쌓인 양이 상한을 넘으면 쓰지 않고 
   assert.equal(destroyed, true);
 });
 
-test("SSE 연결: 놓친 줄이 줄 수 상한(200)보다 많아도 gap으로 알리고, 그 번호를 실어 재연결할 때 이전 줄이 다시 오지 않게 한다", async () => {
+test("SSE 연결: 놓친 줄이 줄 수 상한(200)보다 많아도 gap으로 알리고, 그 번호를 담아 재연결할 때 이전 줄이 다시 오지 않게 한다", async () => {
   requests.clearRequests();
   const first = add();
   let newest = first;

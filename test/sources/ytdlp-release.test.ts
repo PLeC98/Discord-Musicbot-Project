@@ -17,7 +17,7 @@ const SUMS = fs.readFileSync(path.join(PROJECT.root, "test", "fixtures", "ytdlp"
 const SIG = fs.readFileSync(path.join(PROJECT.root, "test", "fixtures", "ytdlp", "SHA2-256SUMS.sig"));
 const BASE = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26";
 
-/** 주소마다 응답을 주는 가짜 전송. 부른 주소를 모은다 */
+/** 주소마다 응답을 주는 가짜 전송. 호출한 주소를 모은다 */
 function serve(routes: Record<string, () => Response>) {
   const asked: string[] = [];
   useFetch((async (input: string | URL | Request) => {
@@ -91,7 +91,7 @@ test("skipSignature: 서명은 받지 않고 체크섬은 본다. 맞으면 zipF
   await assert.rejects(fetchRelease({ repo: "yt-dlp/yt-dlp", tag: "2026.10.26", asset: "yt-dlp_win.zip", zipFile: file, skipSignature: true }), "이미 있는 zipFile에 쓰지 않는다");
 });
 
-test("체크섬 목록이 없으면 이유를 가른다: 이 채널에 없는 태그, 목록이 없는 옛 릴리스. 서명 파일이 없는 옛 릴리스도 따로 알린다", async () => {
+test("체크섬 목록이 없으면 이유를 판별한다: 이 채널에 없는 태그, 목록이 없는 옛 릴리스. 서명 파일이 없는 옛 릴리스도 따로 알린다", async () => {
   const fetchOne = () => fetchRelease({ repo: "yt-dlp/yt-dlp", tag: "2026.10.26", asset: "yt-dlp_win.zip", zipFile: zipName() });
   const reason = (pattern: RegExp) => (error: unknown) => kindOf("missing")(error) && pattern.test((error as Error).message);
   const PAGE = "https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26";

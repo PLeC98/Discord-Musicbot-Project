@@ -195,7 +195,7 @@ test("/nowplaying: 앱 이모지를 맞춘 뒤에 그리면 머리의 아이콘�
   assert.equal(lines[2], "-# <:artist:2> 가수 · <:album:3> 앨범");
 });
 
-test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 그림을 첨부해 건다(패널과 같게)", async (t) => {
+test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부해 건다(패널과 같게)", async (t) => {
   const url = "https://files.test/nowplaying-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = { title: "파일", url, pageUrl: url, requestKey: url, audioUrl: url, platform: "direct", duration: 3, thumbnail: null };
@@ -213,7 +213,7 @@ test("/nowplaying: 멈춤, 준비 중, 대기열 반복, 길이를 모르면 진
   await run(await command("nowplaying"), paused.it, paused.bot);
   const lines = nowLines(paused.log[0][1]);
   assert.ok(lines.includes("-# 📊 **상태** ⏸️ 일시정지 • 🔊 10% • 🔁 대기열 반복"));
-  assert.ok(!lines.some((line) => line.includes("●")), "길이를 모르면 진행 막대가 없다");
+  assert.ok(!lines.some((line) => line.includes("●")), "길이를 모르면 진행 바가 없다");
   assert.ok(!lines.some((line) => line.includes("**요청**")), "요청자를 모르면 줄이 없다");
   assert.ok(!lines.some((line) => line.includes("**음원**")), "요청 그대로 트는 곡은 음원 줄이 없다");
   assert.ok(lines.includes("-# ⏭️ **다음** 없음"));
@@ -249,19 +249,19 @@ test("/queue: 플레이어가 없거나 비었으면 알린다", async () => {
   const empty = interaction({ player: queuePlayer(null, []) });
   await run(await command("queue"), empty.it, empty.bot);
   assert.deepEqual(empty.log[0][1], noticeReply(errors.notice("queue-empty")));
-  // 대기열 화면은 다음 곡만 보인다. 지금 곡만 있으면 비었다고 한다
+  // 대기열 화면은 다음 곡만 표시한다. 지금 곡만 있으면 비었다고 한다
   const onlyNow = interaction({ player: queuePlayer({ title: "지금", pageUrl: "now" }, []) });
   await run(await command("queue"), onlyNow.it, onlyNow.bot);
   assert.deepEqual(onlyNow.log[0][1], noticeReply(errors.notice("queue-empty")));
 });
 
-test("/queue: 다음 곡만 페이지마다 나눠 보인다. 없는 페이지는 마지막 페이지로", async () => {
+test("/queue: 다음 곡만 페이지마다 나눠 보여 준다. 없는 페이지는 마지막 페이지로", async () => {
   const queue = Array.from({ length: 25 }, (_, i) => ({ title: `곡${i + 1}`, pageUrl: `u${i}`, duration: 60 }));
   const first = viewing(interaction({ player: queuePlayer({ title: "지금", pageUrl: "now", duration: 0 }, queue) }));
   await run(await command("queue"), first.it, first.bot);
   const p1 = textOf(first.log[0][1]);
   assert.ok(p1.includes("`1` **[곡1](u0)** · 1:00"), p1);
-  assert.ok(!p1.includes("지금"), "지금 곡은 재생 패널이 보인다");
+  assert.ok(!p1.includes("지금"), "지금 곡은 재생 패널이 보여 준다");
   assert.ok(p1.includes("-# 총 25곡 · 25분"), p1);
   assert.ok(JSON.stringify(first.log[0][1]).includes('"label":"1/3"'), "페이지 버튼");
   assert.deepEqual(lifetimesOf(first.it), [LIFETIME.screen], "읽는 화면의 수명");
@@ -323,7 +323,7 @@ test("/help: 분류마다의 설명과 분류 메뉴를 본인에게만. 대시�
 /** 권한을 보는 데 쓰는 멤버. manage면 서버 관리자 */
 const helpMember = (manage: boolean) => ({ id: "u1", permissions: { has: () => manage }, roles: { cache: new Map() }, guild: { id: "g1", roles: { cache: new Map() }, channels: { cache: new Map() } } });
 
-test("/help 분류: 그 분류를 바로 보이고, 보는 사람이 못 쓰는 명령에 자물쇠와 그 뜻", async () => {
+test("/help 분류: 그 분류를 바로 보여 주고, 보는 사람이 못 쓰는 명령에 자물쇠와 그 뜻", async () => {
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";
   try {

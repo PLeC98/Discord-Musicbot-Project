@@ -18,7 +18,7 @@ function warned(bundle: BgutilBundle | null) {
   return sink.buffer.slice(from).filter((e) => e.level === "warn" || e.level === "info");
 }
 
-test("설치와 설정이 같으면 아무것도 남기지 않고 상태만 싣는다", () =>
+test("설치와 설정이 같으면 아무것도 남기지 않고 상태만 담는다", () =>
   withConfig({ bgutil: target }, () => {
     assert.deepEqual(warned(built("2.0.2")), []);
     assert.deepEqual(bgutilVersions(built("2.0.2")), { installed: "2.0.2", target: "2.0.2", same: true });

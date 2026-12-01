@@ -131,7 +131,7 @@ test("evict: 저장된 세션은 지금 곡과 대기열 앞부분(사전 캐시
   conn.prepare("DELETE FROM audio_cache").run();
   const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
   const OLD = Date.now() - 90 * 86_400_000;
-  const id = (i: number) => `qvid${String(i).padStart(7, "0")}`; // 11자 영상 id
+  const id = (i: number) => `qvid${String(i).padStart(7, "0")}`; // 11자 영상 ID
   const url = (i: number) => `https://www.youtube.com/watch?v=${id(i)}`;
   for (let i = 0; i < 9; i++) ins.run(`yt:${id(i)}`, `/nx/${id(i)}.opus`, 1_000_000, OLD);
   const tracks = Array.from({ length: 9 }, (_, i) => ({ title: `곡${i}`, pageUrl: url(i), requestKey: url(i), audioUrl: url(i) }));
@@ -207,7 +207,7 @@ test("evict: 응답 없는 파일은 기다리지 않고 행을 남기며, 이�
 
     calls.length = 0;
     await withCacheLimits({ maxFiles: 1 }, () => audioCache.evict());
-    assert.ok(!calls.includes("stuck.opus"), "같은 실행에서 다시 부르지 않는다(삭제 하나가 스레드 풀 한 슬롯을 잡는다)");
+    assert.ok(!calls.includes("stuck.opus"), "같은 실행에서 다시 호출하지 않는다(삭제 하나가 스레드 풀 한 슬롯을 잡는다)");
     assert.deepEqual(left(), ["stuck"]);
   } finally {
     clearInterval(timer);
@@ -216,7 +216,7 @@ test("evict: 응답 없는 파일은 기다리지 않고 행을 남기며, 이�
   }
 });
 
-test("evictIfNeeded: 넘은 상한을 알리고, 겹쳐 불러도 한 번만 돈다", async () => {
+test("evictIfNeeded: 넘은 상한을 알리고, 겹쳐 호출해도 한 번만 돈다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
   const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
@@ -236,7 +236,7 @@ test("evictIfNeeded: 넘은 상한을 알리고, 겹쳐 불러도 한 번만 돈
       ["오디오 캐시가 상한을 넘음(파일 6개 / 5개). 상한의 90%까지 정리"],
       "넘은 것만 적는다(용량은 넘지 않았다)",
     );
-    assert.equal(unlinks, 2, "6개 → 4개(5의 90%). 겹친 부름이 같은 행을 또 지우지 않는다");
+    assert.equal(unlinks, 2, "6개 → 4개(5의 90%). 겹친 호출이 같은 행을 또 지우지 않는다");
   } finally {
     audioCache._setRemoval();
     conn.prepare("DELETE FROM audio_cache").run();
@@ -348,7 +348,7 @@ test("_cleanOrphanFiles: 지금 다운로드 중인 임시 파일은 건너뛴�
   }
 });
 
-// 밖에서 부르는 함수가 내보내져 있는가
+// 밖에서 호출하는 함수가 내보내져 있는가
 test("외부 호출자가 쓰는 함수를 내보낸다", () => {
   const modules: Array<[object, string[]]> = [
     [audioCache, ["getFilePath"]],
@@ -547,15 +547,15 @@ test("removeCached: 쓰는 중, 다운로드 중, 바뀜, 없음은 삭제하지
 });
 
 // ── 오디오 길이 (duration_sec) ───────────────────────────────
-// 이 행은 영상 하나를 여러 요청(스포티파이, 유튜브 링크)이 공유한다. 요청 쪽 메타데이터가 아니라 오디오의 길이를 담는다.
+// 이 행은 영상 하나를 여러 요청(스포티파이, 유튜브 링크)이 공유한다. 요청 측 메타데이터가 아니라 오디오의 길이를 담는다.
 
-test("다운로드 완료는 다운로드한 오디오의 실제 길이를 요청 쪽 길이보다 우선 저장한다", () => {
+test("다운로드 완료는 다운로드한 오디오의 실제 길이를 요청 측 길이보다 우선 저장한다", () => {
   audioCache.recordDownloadStart("yt:dur1", { title: "곡", duration: 314 });
   audioCache.recordDownloadComplete("yt:dur1", audioCache.getFilePath("yt:dur1"), 100, { title: "곡", duration: 314 }, { durationSec: 312 });
   assert.equal(audioCache.lookupByAudioKey("yt:dur1")?.duration_sec, 312);
 });
 
-test("실제 길이를 모르면 요청 쪽 길이로 채운다", () => {
+test("실제 길이를 모르면 요청 측 길이로 채운다", () => {
   audioCache.recordDownloadStart("yt:dur2", { title: "곡", duration: 200 });
   audioCache.recordDownloadComplete("yt:dur2", audioCache.getFilePath("yt:dur2"), 100, { title: "곡", duration: 200 });
   assert.equal(audioCache.lookupByAudioKey("yt:dur2")?.duration_sec, 200);

@@ -35,7 +35,7 @@ const withPlaced = (r: AddResult) => (r.success && r.placed ? { ...r, placed: { 
 const ONE_STARTED = { count: 1, position: null, collection: null, total: null, skipped: 0, first: "a" };
 const who = { id: "u1", username: "사용자" };
 
-// 패널 만들기, 갱신은 부른 것만 적는다. postFails면 만들기가 예외를 던진다
+// 패널 만들기, 갱신은 호출한 것만 적는다. postFails면 만들기가 예외를 던진다
 class RecordingPanels extends NowPlayingPanel {
   calls: unknown[];
   postFails = false;
@@ -265,7 +265,7 @@ test("지금 곡은 없는데 대기열은 있으면(곡을 넘기는 사이 등
   assert.equal(notices.length, 1, "담은 것을 응답 매체로 알린다");
 });
 
-test("쉬던 중 재생목록이 상한에 걸려 일부만 담기면 첫 곡을 틀고, 안내에 뺀 수를 싣는다", async () => {
+test("쉬던 중 재생목록이 상한에 걸려 일부만 담기면 첫 곡을 틀고, 안내에 뺀 수를 담는다", async () => {
   const saved = config.bot.maxQueueSize;
   config.bot.maxQueueSize = 1;
   try {

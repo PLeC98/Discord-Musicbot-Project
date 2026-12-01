@@ -181,7 +181,7 @@ test("유튜브 재생목록: 삭제, 비공개 영상(제목, 채널, 길이가
 
 // ── 해석기 ──
 
-test("해석기는 구간을 어댑터에 넘기고 총 곡 수, 다음 위치를 싣는다", async () => {
+test("해석기는 구간을 어댑터에 넘기고 총 곡 수, 다음 위치를 담는다", async () => {
   const seen: Array<Range | undefined> = [];
   const sources = {
     spotify: {

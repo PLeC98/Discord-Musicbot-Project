@@ -46,7 +46,7 @@ test("담을 때 라이브로 적은 직접 링크(인터넷 라디오)는 라�
   assert.equal(got.liveStatus, "is_live");
 });
 
-test("서술자에는 받은 음원 주소의 키가 실린다. 링크 데이터의 영상이 내려가 다시 찾았으면 새 영상의 키다", async () => {
+test("서술자에는 받은 음원 주소의 키가 담긴다. 링크 데이터의 영상이 내려가 다시 찾았으면 새 영상의 키다", async () => {
   const got = await streamUrl.getStream({ platform: "youtube", audioUrl: "https://www.youtube.com/watch?v=keykeykey01" }, { youtube });
   assert.equal(got.audioKey, "yt:keykeykey01", "CDN 주소(fake)가 아니라 음원 주소로 센다");
 

@@ -126,7 +126,7 @@ test("움직이는 이미지: VP9도 구간대로", withAnimated("vp9"), async (
   assert.ok(Math.abs(seconds(at(one, "vp9", "180", "index.m3u8")) - 4) < 0.1);
 });
 
-test("인코더가 없는 코덱은 만들지 않고 단계는 끝난다(로그인 화면은 남은 코덱, 정지 그림으로)", opts, async () => {
+test("인코더가 없는 코덱은 만들지 않고 단계는 끝난다(로그인 화면은 남은 코덱, 정지 이미지로)", opts, async () => {
   const one = await applied({ crop: FULL, range: [0, 2], thumbAt: null });
   encoders._reset();
   try {

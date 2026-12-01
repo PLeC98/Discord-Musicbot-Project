@@ -5,7 +5,7 @@ import { latestReleaseTag, useFetch } from "../../src/sources/github-release.ts"
 
 afterEach(() => useFetch(null));
 
-/** 부른 주소와 넘겨주기 설정을 모으고 그 응답을 준다 */
+/** 호출한 주소와 넘겨주기 설정을 모으고 그 응답을 준다 */
 function serve(res: () => Response) {
   const seen: { url: string; redirect: RequestInit["redirect"] }[] = [];
   useFetch((async (input: string | URL | Request, init?: RequestInit) => {

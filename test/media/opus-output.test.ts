@@ -203,7 +203,7 @@ test("볼륨 게인은 1 위로도 걸리고 넘치는 샘플은 ±1로 클립�
   assert.ok(mean(clipped) > 12000 * 2, `게인 10이 곱해지지 않았다: ${mean(clipped)}`);
 });
 
-test("볼륨 정규화의 게인 탭: 프레임마다 시작 위치로 묻고, 정규화 게인(dB)을 선형으로 바꿔 볼륨 게인에 곱한 뒤 리미터 켜짐 여부와 함께 싣는다. 끝나면 탭을 닫는다", async () => {
+test("볼륨 정규화의 게인 탭: 프레임마다 시작 위치로 묻고, 정규화 게인(dB)을 선형으로 바꿔 볼륨 게인에 곱한 뒤 리미터 켜짐 여부와 함께 담는다. 끝나면 탭을 닫는다", async () => {
   const asked: number[] = [];
   const sent: Array<[number, boolean | undefined]> = [];
   let closed = 0;

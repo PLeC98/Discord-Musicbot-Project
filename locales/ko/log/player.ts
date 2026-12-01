@@ -123,7 +123,7 @@ const player = {
   listeningSaveFailed: ({ name, id, error }: { name: string; id: string; error: string }) => `서버 청취 기록 설정 저장 실패: ${name} (${id}) | ${error}`,
   trackInfoLabel: () => `곡 정보 판정`,
   trackLookupLabel: ({ service }: { service: string }) => `곡 정보 외부 조회(${service})`,
-  /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 부른 것까지 센다 */
+  /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 호출한 것까지 센다 */
   trackLookupDailyCap: ({ service, cap }: { service: string; cap: number }) => `곡 정보 외부 조회: ${service}의 오늘 요청이 상한(${cap}번)에 닿아 내일(UTC) 이어서 조회함`,
   acoustidNoAppKey: () => `곡 정보 외부 조회: 코드에 AcoustID 앱 키가 없어 사용자 API 키가 있어도 소리 지문으로 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
   acoustidNoChromaprint: () => `곡 정보 외부 조회: 이 ffmpeg 빌드에 chromaprint 출력이 없어 AcoustID로 조회하지 않음. \`pnpm run install:ffmpeg\`로 다운로드한 빌드를 쓰거나 FFMPEG_PATH를 확인하세요`,
@@ -296,13 +296,13 @@ const player = {
   panelRedrawAfterLanguageFailed: ({ guild, error }: { guild: string; error: string }) => `언어를 바꾼 뒤 재생 패널 다시 그리기 실패 (${guild}): ${error}`,
   panelCheckFailed: ({ guild, error }: { guild: string; error: string }) => `패널 확인 실패 (${guild}): ${error}`,
   skipNoticeNoChannel: ({ guild }: { guild: string }) => `복원을 건너뛴 안내를 보낼 글 채널 없음: ${guild}`,
-  progressUpdateStopped: ({ guild }: { guild: string }) => `진행 막대 갱신 중 예외가 발생해 현재 곡의 진행 막대 갱신 중단(${guild}):`,
+  progressUpdateStopped: ({ guild }: { guild: string }) => `진행 바 갱신 중 예외가 발생해 현재 곡의 진행 바 갱신 중단(${guild}):`,
   savedPanelEditFailed: ({ guildId, error }: { guildId: string; error: string }) => `기록된 재생 패널 갱신 실패 (${guildId}): ${error}`,
   panelChannelFetchFailed: ({ guildId, channelId, error }: { guildId: string; channelId: string; error: string }) => `패널 채널 조회 실패 (${guildId}, ${channelId}): ${error}`,
   transientDeleteFailed: ({ error }: { error: string }) => `잠깐 보이는 메시지를 삭제하지 못함: ${error}`,
   transientDeleteRetry: ({ seconds, error }: { seconds: number; error: string }) => `잠깐 보이는 메시지를 네트워크 오류로 삭제하지 못해 ${seconds}초 뒤 다시 삭제: ${error}`,
   botChannelReadFailed: ({ guildId, error }: { guildId: string; error: string }) => `전용 채널 설정 읽기 실패(안내 채널 없이 진행) (${guildId}): ${error}`,
-  /** 곡 요청 줄(조작 하나에 한 줄). source: 입구, who: 요청자, query: 입력 */
+  /** 곡 요청 줄(조작 하나에 한 줄). source: 진입점, who: 요청자, query: 입력 */
   requestRefused: ({ source, who, query, cause }: { source: string; who: string; query: string | null; cause: string }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
   /** what: 찾은 것(requestedCollection, requestedTrack), first: 맨 앞에 넣음, skipped: 재생할 수 없어 뺀 곡 수 */
   requested: ({ source, who, query, what, first, skipped, queueLimited }: { source: string; who: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,

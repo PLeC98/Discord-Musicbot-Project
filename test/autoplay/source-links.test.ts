@@ -1,4 +1,4 @@
-// src/autoplay/sources/http.ts: 자동재생 출처의 요청은 공유 HTTP 클라이언트를 지나고, 부른 결과가 서비스마다 남는다
+// src/autoplay/sources/http.ts: 자동재생 출처의 요청은 공유 HTTP 클라이언트를 지나고, 호출한 결과가 서비스마다 남는다
 
 import { plain } from "../../src/rules/rule-problem.ts";
 import { test, after } from "node:test";
@@ -8,7 +8,7 @@ import { _reset, linkStatus } from "../../src/infra/link-status.ts";
 
 after(() => useFetch(null));
 
-test("부른 서비스 이름으로 남고, 테스트의 가짜 전송은 출처 서비스 모두에 든다", async () => {
+test("호출한 서비스 이름으로 남고, 테스트의 가짜 전송은 출처 서비스 모두에 든다", async () => {
   _reset();
   useFetch(async (input) => new Response(JSON.stringify({ url: String(input) }), { status: String(input).includes("down") ? 503 : 200 }));
   assert.deepEqual(await getJson("vocadb", "https://vocadb.net/api/songs"), { url: "https://vocadb.net/api/songs" });

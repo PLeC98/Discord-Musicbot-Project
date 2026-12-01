@@ -31,7 +31,7 @@ test("기본 문서는 아무 문제가 없다", () => {
 });
 
 test("활동 종류 목록은 BotPresence와 같다", () => {
-  // 설정(config/)은 ui/ 의 BotPresence를 부를 수 없어(층 방향) 목록을 따로 들고 있다
+  // 설정(config/)은 ui/ 의 BotPresence를 import할 수 없어(층 방향) 목록을 따로 들고 있다
   assert.deepEqual(Object.keys(BotPresence.TYPE_MAP), statusConfig.ACTIVITY_TYPES);
 });
 
@@ -232,7 +232,7 @@ test("간격마다 다음 문구로 돌리고, 간격은 10초보다 짧아지�
   manager.stop();
   t.mock.timers.tick(60_000);
   assert.equal(set.length, 2);
-  manager.stop(); // 두 번 불러도 된다
+  manager.stop(); // 두 번 호출해도 된다
 });
 
 test("게이트웨이가 준비되지 않았으면(로그인 중, 끄는 중) 보내지 않는다. 끄는 중에 보내면 discord.js가 잡지 않는 rejection을 낸다", (t) => {
@@ -259,7 +259,7 @@ test("오늘, 음력 오늘, 지금은 MM-DD, HH:MM 모양", () => {
   assert.match(calendar.now(), /^\d{2}:\d{2}$/);
 });
 
-test("load는 설정 로더의 status()를 부른다", () => {
+test("load는 설정 로더의 status()를 호출한다", () => {
   assert.equal(new BotPresence(NOT_READY).load(), statusConfig.status());
 });
 

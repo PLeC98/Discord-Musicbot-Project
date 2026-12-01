@@ -1,5 +1,5 @@
 // src/dashboard/routes/invite.ts, invite.ts: 봇 초대 화면(/api/invite).
-// 디스코드를 부르는 HTTP 클라이언트는 가짜를 넘긴다. 토큰은 진짜 세션 저장소(임시 DB)의 세션 행에 둔다.
+// 디스코드를 호출하는 HTTP 클라이언트는 가짜를 넘긴다. 토큰은 진짜 세션 저장소(임시 DB)의 세션 행에 둔다.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -89,7 +89,7 @@ test("서버 관리 권한(소유자, 관리자 포함)이 있고 봇이 없는 
     guilds.map((g) => g.id),
     ["10", "11", "12"],
   );
-  assert.equal(guilds[0].icon, "https://cdn.discordapp.com/icons/10/abc.webp?size=64", "그림 주소는 서버가 만든다");
+  assert.equal(guilds[0].icon, "https://cdn.discordapp.com/icons/10/abc.webp?size=64", "이미지 주소는 서버가 만든다");
   assert.match(guilds[0].inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=[^&]*&permissions=8&scope=bot%20applications\.commands&guild_id=10&disable_guild_select=true$/);
   assert.deepEqual(asked, ["https://discord.com/api/v10/users/@me/guilds Bearer tok"], "세션 행의 토큰으로 묻는다");
 });

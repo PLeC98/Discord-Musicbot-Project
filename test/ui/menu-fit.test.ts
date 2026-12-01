@@ -60,7 +60,7 @@ test("설명을 다 줄여도 넘치면 뒤 항목부터 빼고(least까지), �
   assert.equal(fitMenu(entries, { separator: " | ", budget: 50, build, least: 1 }), null);
 });
 
-test("바이트 자르기: 글자 묶음을 가르지 않고 …까지 상한 안, 자리가 없으면 빈 문자열", () => {
+test("바이트 자르기: 글자 묶음을 나누지 않고 …까지 상한 안, 자리가 없으면 빈 문자열", () => {
   assert.equal(clipBytes("가나다", 9), "가나다");
   assert.equal(clipBytes("가나다라", 9), "가나…");
   assert.equal(clipBytes("🇰🇷🇰🇷", 11), "🇰🇷…");

@@ -2,7 +2,7 @@
 //
 // 전제 조건을 바꾸면 바뀌는 셀을 이 표에서 같이 고친다.
 //
-// 셀의 값은 진입점이 플레이어에 대고 부른 메서드 이름이다. 아무것도 안 불렀으면 x, 버튼이 모달만 열었으면 modal.
+// 셀의 값은 진입점이 플레이어에 대고 호출한 메서드 이름이다. 아무것도 호출하지 않았으면 x, 버튼이 모달만 열었으면 modal.
 // 답장 문구는 보지 않는다(문구는 ui/ 의 문장표가 맡는다).
 
 process.env.OWNER_ID = "owner";
@@ -37,7 +37,7 @@ type FakeTrack = { title: string; url: string; duration: number; platform: strin
 const track = (title: string, extra: Partial<FakeTrack> = {}): FakeTrack => ({ title, url: `https://youtu.be/${title}`, duration: 180, platform: "youtube", ...extra });
 
 function makePlayer(state: string, acts: string[]) {
-  // 부른 메서드 이름을 적고 ret의 값을 돌려준다
+  // 호출한 메서드 이름을 적고 ret의 값을 돌려준다
   const rec =
     (name: string, ret: (...args: unknown[]) => unknown = () => true) =>
     (...args: unknown[]) => {
@@ -109,7 +109,7 @@ const client = {
 const players = new Map<string, Player>();
 const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, panelChannel: async () => null } });
 
-// 한 셀을 세운다. 부른 메서드를 모을 곳을 돌려준다
+// 한 셀을 세운다. 호출한 메서드를 모을 곳을 돌려준다
 function arrange(state: string) {
   const acts: string[] = [];
   players.clear();

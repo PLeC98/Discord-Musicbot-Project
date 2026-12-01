@@ -19,7 +19,7 @@ function deferred() {
   return { p, resolve, reject };
 }
 
-// 작업 이름. 첫 곡의 제목에 싣는다
+// 작업 이름. 첫 곡의 제목에 담는다
 const job = (id: string): TrackData => ({ tracks: [{ id, title: id, pageUrl: "", requestKey: id, platform: "youtube", duration: 0 }] });
 
 // 테스트마다 다른 서버 id. 줄은 모듈에 남으므로, 한 테스트가 붙잡은 채 실패해도 다음 테스트를 막지 않게
@@ -34,7 +34,7 @@ function world(guildIds = ["g1"]) {
   let active = 0;
   let maxActive = 0;
   const players = new Map<string, Player>(guildIds.map((name) => [idOf(name), fakePlayer({ guild: { id: idOf(name) }, currentTrack: { title: "지금" }, queue: [], nowPlayingMessage: null })]));
-  // 틀고 있는 플레이어에 추가만 하므로 패널은 부르지 않는다
+  // 틀고 있는 플레이어에 추가만 하므로 패널은 호출하지 않는다
   const bot = fakeBot({ players, panels: {} });
 
   // 이 작업을 알리는 매체. 알리는 동안 붙잡는다

@@ -52,7 +52,7 @@ function createTables(db: Db) {
       -- 대기열 항목 번호(player/track-state의 entry). 곡을 가리키는 라벨이라 옮겨도 그대로다(seq는 슬롯 안의 순서라 옮기면 바뀐다).
       -- 봇을 다시 시작해도 같은 곡이 같은 번호를 지니게 저장한다. 비었으면 복원할 때 새로 받는다
       entry            INTEGER,
-      -- 음원 주소를 어떻게 알았나(rules/audio-found-by). 링크 데이터를 쓰는 법과 음원이 죽었을 때 다시 찾을지를 가른다
+      -- 음원 주소를 어떻게 알았나(rules/audio-found-by). 링크 데이터를 쓰는 법과 음원이 죽었을 때 다시 찾을지를 판별한다
       audio_found_by   TEXT,
       PRIMARY KEY (guild_id, slot, seq)
     );

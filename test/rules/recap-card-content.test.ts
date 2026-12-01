@@ -1,4 +1,4 @@
-// src/rules/recap-card-content.ts: 리캡 카드에는 1위 곡을 맨 앞에 둔 곡 다섯, 가수 다섯, 1위 장르와 그 재생 수가 들어가고, 큰 칸과 주변 그림, 숫자 칸, 색을 뽑을 그림을 카드 그림과 화면이 같은 차례로 고른다
+// src/rules/recap-card-content.ts: 리캡 카드에는 1위 곡을 맨 앞에 둔 곡 다섯, 가수 다섯, 1위 장르와 그 재생 수가 들어가고, 큰 칸과 주변 이미지, 숫자 칸, 색을 뽑을 이미지를 카드 이미지와 화면이 같은 차례로 고른다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -53,14 +53,14 @@ test("1위 곡이 맨 앞이고 겹치지 않는 곡 다섯, 가수, 값이 있�
   assert.equal(recapCardContent(recap({ opened: false })), null, "열리지 않은 리캡");
 });
 
-test("다른 그림: 첫 칸은 1위 방송, 이어 곡 그림과 겹치지 않는 리캡의 다른 그림", () => {
+test("다른 이미지: 첫 칸은 1위 방송, 이어 곡 앨범아트와 겹치지 않는 리캡의 다른 이미지", () => {
   const c = recapCardContent(recap({ broadcast: entry("b1") }))!;
   assert.equal(c.extraArts[0], "art:b1");
   assert.ok(c.extraArts.includes("art:c1"));
-  assert.ok(!c.extraArts.slice(1).some((a) => a === "art:s2"), "곡 그림은 다시 싣지 않는다");
+  assert.ok(!c.extraArts.slice(1).some((a) => a === "art:s2"), "곡 앨범아트는 다시 담지 않는다");
 });
 
-test("큰 칸은 1위 곡 그림(곡이 없으면 1위 방송), 주변은 나머지 곡 그림에 다른 그림을 이어 붙여 둘까지", () => {
+test("큰 칸은 1위 곡 앨범아트(곡이 없으면 1위 방송), 주변은 나머지 곡 앨범아트에 다른 이미지를 이어 붙여 둘까지", () => {
   assert.deepEqual(cardArts(["a", null, "c", "d", "e"], ["b", "x"], true), { hero: "a", around: ["c", "d"] });
   assert.deepEqual(cardArts(["a", null], ["b", "x", "y"], true), { hero: "a", around: ["x", "y"] });
   assert.deepEqual(cardArts([], ["b", "x"], false), { hero: "b", around: ["x"] });
@@ -82,7 +82,7 @@ test("숫자 칸: 총 청취 시간(분, 아래에 일, 시간, 분), 가장 많
   assert.deepEqual(cardStats({ heardMs: 30 * 60_000, plays: 0, days: 0, genre: null, genrePlays: 0 }, name), [{ kind: "heard", value: "30", times: false, sub: null }]);
 });
 
-test("곡 목록이 없으면 큰 칸에 요약의 1위 곡, 없으면 1위 방송, 그것도 없으면 1위 가수를 넣고 그 그림을 다른 그림의 첫 칸으로 쓴다", () => {
+test("곡 목록이 없으면 큰 칸에 요약의 1위 곡, 없으면 1위 방송, 그것도 없으면 1위 가수를 넣고 그 이미지를 다른 이미지의 첫 칸으로 쓴다", () => {
   const noList = { top: null, songs: [] };
   const song = recapCardContent(recap({ ...noList, summaryTop: entry("t1"), broadcast: entry("b1"), topArtist: entry("a9") }))!;
   assert.equal(song.lead?.kind, "song");

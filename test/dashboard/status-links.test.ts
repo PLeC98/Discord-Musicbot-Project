@@ -1,4 +1,4 @@
-// src/dashboard/status/links.ts: 봇 상태 탭의 연결: 부른 결과와 설정으로 매긴다(쉼, 실패, 느림, 정상, 쓰지 않음)
+// src/dashboard/status/links.ts: 봇 상태 탭의 연결: 호출한 결과와 설정으로 매긴다(쉼, 실패, 느림, 정상, 쓰지 않음)
 
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -45,7 +45,7 @@ test("쓰지 않음: 꺼 둠, 키 없음, 그 출처를 쓰는 장르가 없음"
   assert.deepEqual(off, { sponsorblock: "꺼 둠", potoken: "꺼 둠", ai: "꺼 둠", listenbrainz: "토큰 없음", animethemes: "이 출처를 쓰는 장르가 없음", anisongdb: "이 출처를 쓰는 장르가 없음", utaitedb: "이 출처를 쓰는 장르가 없음", touhoudb: "이 출처를 쓰는 장르가 없음", acoustid: "키 없음" });
 });
 
-test("부른 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸렸거나 최근 실패가 잦으면 느림", () => {
+test("호출한 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸렸거나 최근 실패가 잦으면 느림", () => {
   assert.equal(rowOf("lastfm").state, "idle");
 
   record("lastfm", { ok: true, ms: 340 });

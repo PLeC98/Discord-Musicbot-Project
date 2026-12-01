@@ -210,7 +210,7 @@ test("접두사가 여럿 맞으면 더 좁은 핸들러가 받는다(자동재�
 });
 
 // 새 핸들러를 만들고 위 목록에 안 넣으면 여기서 걸린다. 경로표의 핸들러마다 그것을 선택하는 custom_id가 목록에 있어야 한다
-test("경로표의 핸들러는 모두 위 목록에서 불린다", () => {
+test("경로표의 핸들러는 모두 위 목록에서 호출된다", () => {
   const unused = ROUTES.filter((r) => !CASES.some(([kind, id]) => kind === r.kind && routeOf(ROUTES, r.kind, id) === r));
   assert.deepEqual(
     unused.map((r) => `${r.kind} ${r.prefix}`),

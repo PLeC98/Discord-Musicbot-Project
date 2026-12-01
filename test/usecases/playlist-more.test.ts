@@ -114,7 +114,7 @@ test("사운드클라우드 세트 메뉴: 한 번 상한에 걸리면 'N곡 더
 });
 
 // 사운드클라우드가 만든 믹스는 숫자 id가 없다(yt-dlp: soundcloud:system-playlists:…). 주소의 이름으로 이어 불러온다
-test("사운드클라우드 믹스: 주소의 이름으로 이어 불러오고, 이름의 ':'는 custom_id를 깨지 않게 싣는다", () => {
+test("사운드클라우드 믹스: 주소의 이름으로 이어 불러오고, 이름의 ':'는 custom_id를 깨지 않게 담는다", () => {
   const mix = { isPlaylist: true, collectionId: "soundcloud:system-playlists:trending-by-genre:indie", total: 50, nextOffset: 10, tracks: [{ id: "2227247837" }] };
   const more = More.continuation("https://soundcloud.com/discover/sets/trending-by-genre:indie?si=abc", mix);
   assert.deepEqual(more && { kind: more.kind, listId: more.listId }, { kind: "scd", listId: "trending-by-genre~indie" });

@@ -62,7 +62,7 @@ test("findYouTubeEquivalent: 라이브가 섞여 있으면 비라이브 후보�
   assert.equal(result, "https://www.youtube.com/watch?v=VVVVVVVVVVV");
 });
 
-test("다운로드 옵션에 --match-filter !is_live가 실린다 (yt-dlp 자체 2차 방어선)", () => {
+test("다운로드 옵션에 --match-filter !is_live가 담긴다 (yt-dlp 자체 2차 방어선)", () => {
   const args = argsOf(youtubeSource.getYtDlpOptions({ matchFilter: "!is_live" }));
   const i = args.indexOf("--match-filter");
   assert.ok(i >= 0, "--match-filter 플래그가 생성되어야 함");

@@ -83,7 +83,7 @@ function put(prefix: string, at: number, days: number, count: number) {
 }
 const count = () => (listening as unknown as { recent: (g: string, o: { limit: number }) => unknown[] }).recent("g2", { limit: 10_000 }).length;
 
-test("보관 기간이 지난 원본은 지우기 전에 그 해의 연 리캡을 저장하고, 원본이 지워진 해는 저장본을 읽고, 다음 해가 끝나면 작년 비교도 저장본의 합계를 쓴다", async () => {
+test("보관 기간이 지난 원본은 지우기 전에 그 해의 연간 리캡을 저장하고, 원본이 지워진 해는 저장본을 읽고, 다음 해가 끝나면 작년 비교도 저장본의 합계를 쓴다", async () => {
   guilds.setTimeZone("g2", "UTC");
   put("y24", Date.UTC(2024, 5, 1), 30, 8);
   put("y25", Date.UTC(2025, 2, 1), 30, 8);
@@ -111,7 +111,7 @@ test("보관 기간이 지난 원본은 지우기 전에 그 해의 연 리캡�
   assert.deepEqual(recaps.savedYears("guild", "g2"), [], "서버 기록을 끄면 저장본도 지운다");
 });
 
-test("내 기록의 보관 기간이 지난 원본은 연 리캡을 저장한 뒤 지우고, 지워진 해는 저장본을 읽는다", async () => {
+test("내 기록의 보관 기간이 지난 원본은 연간 리캡을 저장한 뒤 지우고, 지워진 해는 저장본을 읽는다", async () => {
   userSettings.setListening("u9", { on: true, deletedAt: null });
   userSettings.setTimeZone("u9", "UTC");
   const personalOf = (id: string, at: number) => ({ userId: "u9", playId: id, guildId: "g3", itemKey: "yt:mine", requestKey: null, kind: "track" as const, startedAt: at, endedAt: at + 200_000, recordedFrom: at, playedMs: 200_000, heardMs: 200_000, togetherMs: 0, audioLengthMs: 200_000, displayLengthMs: null, endPositionMs: 200_000, endReason: "finished" as const, addedVia: null, mine: false, extra: {} });

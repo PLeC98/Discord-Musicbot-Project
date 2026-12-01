@@ -91,7 +91,7 @@ test("소리가 난 시간을 듣던 사람과 함께 더하고 곡이 끝나면
   assert.equal(r.recorder.playId, null);
 });
 
-test("아무도 없는 동안은 재생 시간만 늘고 들은 시간은 늘지 않는다", () => {
+test("아무도 없는 동안은 재생 시간만 늘고 청취 시간은 늘지 않는다", () => {
   const r = rig();
   const res = resourceOf();
   r.recorder.observe("vc1", []);
@@ -313,11 +313,11 @@ test("서버 기록을 끄면 서버 쪽 누적과 쓰지 못한 서버 행을 �
   r.recorder.end("idle");
   const plays = r.last()?.plays ?? [];
   assert.equal(plays.length, 1);
-  assert.equal(plays[0]?.playedMs, 10_000, "켠 뒤의 시간만 센다");
+  assert.equal(plays[0]?.playedMs, 10_000, "켠 뒤의 시간만 집계한다");
   assert.deepEqual(plays[0]?.extra.heard, [[30_000, 40_000]]);
 });
 
-test("개인 기록은 켠 사람에게만 쌓고, 들은 시간과 함께 들은 시간, 정시 행, 직접 넣은 곡인지를 적는다", () => {
+test("개인 기록은 켠 사람에게만 쌓고, 청취 시간, 함께 들은 시간, 정시 행, 직접 넣은 곡인지를 적는다", () => {
   const r = rig();
   r.settings.set("u1", ON);
   const res = resourceOf();
@@ -510,7 +510,7 @@ test("서버 기록이 꺼져 있던 재생을 켠 뒤 이어 틀면 지금부�
   assert.equal(r.mine("u1")[0]?.heardMs, 40_000);
 });
 
-test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청한 쪽의 이름, 그림, 길이는 항목에 쓰지 않는다(그림은 재생의 요청 메타데이터에). 유튜브 영상이면 항목의 그림은 영상 id로 만든다", () => {
+test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청 측의 이름, 앨범아트, 길이는 항목에 쓰지 않는다(앨범아트는 재생의 요청 메타데이터에). 유튜브 영상이면 항목의 썸네일은 영상 ID로 만든다", () => {
   const r = rig();
   const res = resourceOf();
   const spotify = { id: "sp2", releaseDate: null, title: "Spotify 곡", artists: ["Spotify 가수"], album: null };
@@ -520,7 +520,7 @@ test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플
   r.recorder.end("idle");
   const item = r.last()?.items?.find((i) => i.key === "yt:sssssssssss");
   assert.deepEqual([item?.platform, item?.title, item?.uploader, item?.thumbnail, item?.lengthMs], ["youtube", null, null, "https://i.ytimg.com/vi/sssssssssss/mqdefault.jpg", null]);
-  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { art: "https://i.scdn.co/x", spotify }, "재생 중 패널에 보인 그림을 요청 메타데이터에 남긴다");
+  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { art: "https://i.scdn.co/x", spotify }, "재생 중 패널에 표시된 앨범아트를 요청 메타데이터에 남긴다");
 
   const own = rig();
   const res2 = resourceOf();
@@ -545,7 +545,7 @@ test("곡을 넣을 때 출처가 준 요청 메타데이터(requestMeta)는 재
 const radioOf = () => trackOf("radio", { platform: "direct", pageUrl: "https://radio.test/stream", audioUrl: "https://radio.test/stream", requestKey: "https://radio.test/stream", isLive: true, duration: 0 });
 const titleOf = (text: string, raw: Buffer | null = null) => ({ text, raw });
 
-test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개인 기록에 들은 시간을 적고, 빈 제목은 구간을 닫는다", () => {
+test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개인 기록에 청취 시간을 적고, 빈 제목은 구간을 닫는다", () => {
   const r = rig();
   r.settings.set("u1", ON);
   const track = radioOf();
@@ -590,7 +590,7 @@ test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개�
   );
 });
 
-test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 그 사람이 들은 시간만", () => {
+test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 그 사람의 청취 시간만", () => {
   const r = rig();
   r.settings.set("u1", ON);
   const track = radioOf();

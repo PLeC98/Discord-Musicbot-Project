@@ -25,7 +25,7 @@ logSink.addDestination((rec: unknown) => logLines.push(JSON.stringify(rec)));
 
 // ── 로그인 세션: "언마운트로 스토어가 죽은" 상태. 실 SQLite를 건드리지 않는다 ──────────────
 let storeBroken = true;
-// 살아 있는 세션의 CSRF 토큰. 본문 파싱 단계까지 도달하도록 실어 보낸다
+// 살아 있는 세션의 CSRF 토큰. 본문 파싱 단계까지 도달하도록 담아 보낸다
 const TOKEN = "t".repeat(43);
 const brokenSession = (req: Request, _res: Response, next: NextFunction) => {
   if (storeBroken) {

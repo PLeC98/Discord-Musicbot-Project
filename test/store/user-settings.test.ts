@@ -113,10 +113,10 @@ test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 �
     () => applyStagedUsers(dir),
     (error: unknown) => codeOf(error) === "RESTORE_FAILED",
   );
-  assert.ok(fs.existsSync(path.join(dir, "users.db")), "지금 것을 지우지 않는다");
+  assert.ok(fs.existsSync(path.join(dir, "users.db")), "현재 파일을 지우지 않는다");
 });
 
-test("전체 백업으로 교체할 때 개인 청취 기록 설정은 지금 것을 지키고 삭제 시각은 늦은 쪽을 쓴다(백업 뒤에 삭제했으면 리캡에서 뺄 키도 버린다)", async () => {
+test("전체 백업으로 교체할 때 개인 청취 기록 설정은 현재 값을 지키고 삭제 시각은 늦은 쪽을 쓴다(백업 뒤에 삭제했으면 리캡에서 제외할 키도 버린다)", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
   const dir = path.join(store.dir, "consent");
@@ -142,9 +142,9 @@ test("전체 백업으로 교체할 때 개인 청취 기록 설정은 지금 �
   const db = new Database(path.join(dir, "users.db"), { readonly: true });
   const docOf = (id: string) => JSON.parse(String(db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck().get(id) ?? "null")) as Record<string, unknown> | null;
   assert.deepEqual(docOf("kept-on")?.listening, { on: false, deletedAt: null }, "백업 뒤에 사용 중지한 것을 되살리지 않는다");
-  assert.deepEqual(docOf("deleted-later"), { listening: { on: false, deletedAt: 9 }, language: "ko" }, "삭제 시각은 늦은 쪽, 나머지 선택은 백업 것. 백업 뒤에 삭제했으면 리캡에서 뺄 키는 되살리지 않는다");
-  assert.deepEqual(docOf("kept-on")?.recapExcluded, ["yt:b"], "삭제하지 않았으면 백업의 뺄 키");
-  assert.equal(docOf("kept-on")?.listeningRetention, 13, "보관 기간은 지금 것");
+  assert.deepEqual(docOf("deleted-later"), { listening: { on: false, deletedAt: 9 }, language: "ko" }, "삭제 시각은 늦은 쪽, 나머지 선택은 백업 것. 백업 뒤에 삭제했으면 리캡에서 제외할 키는 되살리지 않는다");
+  assert.deepEqual(docOf("kept-on")?.recapExcluded, ["yt:b"], "삭제하지 않았으면 백업의 제외할 키");
+  assert.equal(docOf("kept-on")?.listeningRetention, 13, "보관 기간은 현재 값");
   assert.equal(docOf("deleted-later")?.listeningRetention, undefined, "지금 정하지 않았으면 없다");
   assert.deepEqual(docOf("only-backup")?.listening, { on: true, deletedAt: null }, "지금 설정이 없는 사람은 백업 그대로");
   assert.deepEqual(docOf("new-on"), { listening: { on: true, deletedAt: 3 } }, "백업에 없는 사람은 청취 기록 설정만 옮긴다");

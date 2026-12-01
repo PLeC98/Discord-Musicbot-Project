@@ -13,7 +13,7 @@ test("자동재생 소스는 모두 라벨을 갖는다", () => {
   const missing = needed.filter((t) => !isPlatform(t));
   assert.deepEqual(missing, [], `라벨 없는 소스: ${missing.join(", ")}`);
 
-  // 유튜브 재생목록이 아닌 소스들이 실제로 싣는 값(src/autoplay/sources)
+  // 유튜브 재생목록이 아닌 소스들이 실제로 담는 값(src/autoplay/sources)
   assert.equal(PLATFORM_NAMES.lbradio, "ListenBrainz Radio");
 });
 

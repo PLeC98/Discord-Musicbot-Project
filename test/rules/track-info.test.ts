@@ -1,4 +1,4 @@
-// src/rules/track-info.ts: 곡 정보 판정. 출처가 준 이름만 확인된 것으로 쓰고, 음원이 직접 준 이름을 요청한 쪽의 이름보다 먼저 본다
+// src/rules/track-info.ts: 곡 정보 판정. 출처가 준 이름만 확인된 것으로 쓰고, 음원이 직접 준 이름을 요청 측의 이름보다 먼저 본다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ test("파일 태그, 사운드클라우드의 레이블 정보", () => {
   assert.equal(judgeTrack(input({ key: "sc:a/c", raw: { v: 1, title: "제목", artists: [], track: null }, rawSource: "yt-dlp" })).evidence, "none");
 });
 
-test("요청한 쪽의 이름: Spotify 링크, 확신도 high이고 가수 이름이 실제 가수인 자동재생 후보. 음원이 직접 준 이름이 있으면 그것이 먼저다", () => {
+test("요청 측의 이름: Spotify 링크, 확신도 high이고 가수 이름이 실제 가수인 자동재생 후보. 음원이 직접 준 이름이 있으면 그것이 먼저다", () => {
   const spotify = { spotify: { id: "s", releaseDate: "2018-01-10", title: "Lemon", artists: ["米津玄師"], album: "Lemon" } };
   const viaSpotify = judgeTrack(input({ requests: [{ autoplay: { confidence: "high", artistIs: "artist", artist: "다른 가수", title: "다른 곡" } }, spotify] }));
   assert.deepEqual([viaSpotify.artists, viaSpotify.title, viaSpotify.releaseYear, viaSpotify.evidenceSource], [["米津玄師"], "Lemon", 2018, "spotify"], "Spotify가 자동재생 후보보다 먼저");

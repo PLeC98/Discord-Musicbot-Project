@@ -79,7 +79,7 @@ test("처음부터: 하는 중을 본인에게만 먼저 보내고, 처음으로
   assert.deepEqual(lifetimesOf(it), [LIFETIME.result]);
 });
 
-test("처음부터: 직접 링크 곡은 결과에 찾아 둔 파일 태그 그림을 첨부해 건다(패널과 같게)", async (t) => {
+test("처음부터: 직접 링크 곡은 결과에 찾아 둔 파일 태그 앨범아트를 첨부해 건다(패널과 같게)", async (t) => {
   const url = "https://files.test/replay-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const { it, sentFiles } = asked();
@@ -106,7 +106,7 @@ test("위치 이동: 하는 중을 먼저, 옮긴 위치를 작은 글씨로. �
   assert.deepEqual(lifetimesOf(beyond.it), [LIFETIME.warning], "거절은 경고 수명");
 });
 
-test("볼륨: 바꾼 결과를 모두에게. 명령과 패널의 입력 창이 이 하나를 부른다", async () => {
+test("볼륨: 바꾼 결과를 모두에게. 명령과 패널의 입력 창이 이 하나를 호출한다", async () => {
   const { it, log } = asked();
   const levels: number[] = [];
   const { p } = player({ volume: 80, setVolume: (v: number) => (levels.push(v), v) });

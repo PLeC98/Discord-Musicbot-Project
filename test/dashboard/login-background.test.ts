@@ -116,7 +116,7 @@ test("올리면 편집 전 단계를 하고 편집을 기다린다. 편집은 �
 
   assert.equal((await send("PUT", `/${id}/edit`, EDIT)).status, 200);
   one = await item(id);
-  // 편집을 적용하면 추산은 싣지 않고, 썸네일 전에는 걸지 않는다
+  // 편집을 적용하면 추산은 담지 않고, 썸네일 전에는 걸지 않는다
   assert.deepEqual([one.phase, one.stage, one.estimate, (await state()).current], ["encoding", "thumb", null, null]);
   assert.deepEqual(await codeOf(await send("PUT", `/${id}/edit`, EDIT)), [409, "background-not-editable"]);
   await step(id, { media: { stills: [1280], color: "#336699", scenes: [], rungs: {} } });
@@ -201,7 +201,7 @@ test("보관 0이면 지금 배경만 남는다. 최대 용량이 모자라면 �
   assert.deepEqual(await brief(), { current: c, previous: null, phases: { [c]: "ready" } });
 });
 
-test("이전 배경이 삭제된 뒤 인코딩을 취소하면 봇 프로필 그림으로", async () => {
+test("이전 배경이 삭제된 뒤 인코딩을 취소하면 봇 아바타로", async () => {
   const a = await ready("A");
   const b = await applied("B");
   await stepUntil(b, (one) => one.stage === "h264");

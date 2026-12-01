@@ -72,10 +72,10 @@ beforeEach(() => {
   user = { id: "owner", username: "운영자" };
 });
 
-test("올린 그림이 없으면 봇 프로필 그림을 줄여 낸다. 매니페스트는 봇 이름, 아이콘 셋", async () => {
+test("올린 이미지가 없으면 봇 아바타를 줄여 낸다. 매니페스트는 봇 이름, 아이콘 셋", async () => {
   assert.deepEqual(await iconSize(32), ["png", 32, 32]);
   assert.deepEqual(await iconSize(180), ["png", 180, 180]);
-  assert.equal(avatarServed, 1, "프로필 그림은 한 번만 다운로드한다");
+  assert.equal(avatarServed, 1, "아바타는 한 번만 다운로드한다");
   assert.ok((await state()).slots.every((one) => one.from === "avatar" && one.current === null));
 
   const manifest = (await (await fetch(`${base}/manifest.webmanifest`)).json()) as { name: string; display: string; icons: Array<{ src: string }> };
@@ -118,7 +118,7 @@ test("svg는 그 슬롯 크기로 그려 두고(정사각형이 아니면 투명
   assert.equal((await slot(512)).sourceSide, 512, "svg의 보관본은 512로 그린다");
 });
 
-test("기록: 새것부터 FAVICON_HISTORY 개까지 남고 넘친 그림의 파일은 삭제한다. 교체, 비우기(기록은 남는다), 기록에서 삭제", async () => {
+test("기록: 새것부터 FAVICON_HISTORY 개까지 남고 넘친 이미지의 파일은 삭제한다. 교체, 비우기(기록은 남는다), 기록에서 삭제", async () => {
   for (let i = 0; i <= FAVICON_HISTORY; i++) assert.equal((await put(32, await square(32 + i))).status, 200);
   const full = await slot(32);
   assert.equal(full.history.length, FAVICON_HISTORY);
@@ -127,7 +127,7 @@ test("기록: 새것부터 FAVICON_HISTORY 개까지 남고 넘친 그림의 파
     [38, 37, 36, 35, 34, 33],
     "새것부터, 가장 옛것(32)은 밀려났다",
   );
-  assert.equal(fs.readdirSync(DIR).filter((name) => name.endsWith(".png")).length, FAVICON_HISTORY * 2, "넘친 그림의 파일도 삭제했다");
+  assert.equal(fs.readdirSync(DIR).filter((name) => name.endsWith(".png")).length, FAVICON_HISTORY * 2, "넘친 이미지의 파일도 삭제했다");
 
   const older = full.history[3].id;
   const preview = await fetch(`${A}/32/history/${older}`);
@@ -148,7 +148,7 @@ test("기록: 새것부터 FAVICON_HISTORY 개까지 남고 넘친 그림의 파
   await send("PUT", `${A}/32/current`, { id: older });
   assert.equal((await send("DELETE", `${A}/32/history/${older}`)).status, 200);
   const after = await slot(32);
-  assert.equal(after.current, null, "쓰던 그림을 삭제하면 슬롯도 빈다");
+  assert.equal(after.current, null, "쓰던 이미지를 삭제하면 슬롯도 빈다");
   assert.ok(!after.history.some((one) => one.id === older));
   assert.ok(!fs.existsSync(path.join(DIR, `${older}.png`)) && !fs.existsSync(path.join(DIR, `${older}.reserve.png`)));
 });
@@ -166,7 +166,7 @@ test("다시 시작해도(폴더를 다시 읽어도) 남아 있고, 목록에 �
   assert.ok(!fs.existsSync(path.join(DIR, "zzzzzzzzzz.png")));
 });
 
-test("거절: 쓰지 않는 크기, 그림이 아니거나 형식 밖, 정사각형 아님, 너무 작음", async () => {
+test("거절: 쓰지 않는 크기, 이미지가 아니거나 형식 밖, 정사각형 아님, 너무 작음", async () => {
   assert.deepEqual(await codeOf(await put(64, await square(64))), [404, "route-not-found"]);
   assert.deepEqual(await codeOf(await put(32, Buffer.from("not an image"))), [400, "bad-image"]);
   assert.deepEqual(await codeOf(await put(32, await square(32, "gif"), "image/gif")), [400, "bad-image"]);

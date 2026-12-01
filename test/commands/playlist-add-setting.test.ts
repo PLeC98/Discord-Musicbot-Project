@@ -86,12 +86,12 @@ test("/setplaylistlimit: 값을 주면 저장", async () => {
   assert.equal(screenOf(i.replies[0]).done, true, "저장했으면 완료 색");
 });
 
-test("/setplaylistlimit: 값 없이 부르면 지금 값만 보여 준다 (기본값 표시)", async () => {
+test("/setplaylistlimit: 값 없이 실행하면 현재 값만 보여 준다 (기본값 표시)", async () => {
   const i = interaction();
   await run(command, i);
   assert.equal(stored.has(G), false);
   assert.match(text(i.replies[0]), new RegExp(`${PLAYLIST_ADD_DEFAULT}곡.*기본값`));
-  assert.deepEqual([screenOf(i.replies[0]).done, i.replies[0].flags], [false, [MessageFlags.IsComponentsV2, MessageFlags.Ephemeral]], "지금 값은 본인에게만");
+  assert.deepEqual([screenOf(i.replies[0]).done, i.replies[0].flags], [false, [MessageFlags.IsComponentsV2, MessageFlags.Ephemeral]], "현재 값은 본인에게만");
   assert.deepEqual(lifetimesOf(i), [LIFETIME.glance], "잠깐 보는 값");
 });
 

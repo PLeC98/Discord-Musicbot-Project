@@ -83,7 +83,7 @@ test("저장된 쿠키는 어느 응답으로도 돌아나가지 않는다", asy
   // 저장 응답과 조회 응답 양쪽을 본다. 저장한 직후가 제일 새기 쉽다
   for (const body of [saved.json, fetched.json]) {
     const raw = JSON.stringify(body);
-    for (const line of SAMPLE.split("\n")) assert.ok(!raw.includes(line), "응답에 쿠키 내용이 실렸다");
+    for (const line of SAMPLE.split("\n")) assert.ok(!raw.includes(line), "응답에 쿠키 내용이 담겼다");
   }
 });
 

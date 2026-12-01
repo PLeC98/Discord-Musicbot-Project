@@ -1,4 +1,4 @@
-// dashboard/src/utils/stats-format.ts: 들은 시간 문구와 큰 숫자 카드가 같은 시간 수를 표시한다
+// dashboard/src/utils/stats-format.ts: 청취 시간 문구와 큰 숫자 카드가 같은 시간 수를 표시한다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

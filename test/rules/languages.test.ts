@@ -40,7 +40,7 @@ test("nameFor: 이름 표에서 언어 태그, 형식 로케일 순으로 가장
   const names = { en: "Seoul", "zh-CN": "首尔", "pt-BR": "Seul", ko: "서울" };
   assert.equal(nameFor(names, "ko"), "서울");
   assert.equal(nameFor({ en: "Seoul", "ko-KR": "서울" }, "ko"), "서울", "지역을 붙인 키");
-  assert.equal(nameFor({ en: "Seoul", "zh-CN": "首尔" }, "ko"), undefined, "없으면 undefined(부르는 쪽이 영어로)");
+  assert.equal(nameFor({ en: "Seoul", "zh-CN": "首尔" }, "ko"), undefined, "없으면 undefined(호출하는 쪽이 영어로)");
   assert.equal(nameFor(undefined, "ko"), undefined);
   useTest(false);
 });

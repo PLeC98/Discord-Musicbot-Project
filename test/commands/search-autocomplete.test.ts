@@ -17,7 +17,7 @@ beforeEach(() => resetTextSearch());
 after(() => resetTextSearch());
 
 /**
- * 자동완성 하나를 부르고 응답한 선택지. createdAt: 상호작용이 만들어진 시각(기본은 방금), user: 입력한 사람,
+ * 자동완성 하나를 호출하고 응답한 선택지. createdAt: 상호작용이 만들어진 시각(기본은 방금), user: 입력한 사람,
  * wait: 다음 입력을 기다리는 것(기본은 바로 지나간다)
  */
 async function complete(typed: string, search: (query: string) => Promise<TextSearchResult>, { createdAt = Date.now(), user = "u1", wait = async () => {}, spotify = null as ((query: string) => Promise<SpotifyTrack[]>) | null } = {}) {
@@ -45,7 +45,7 @@ test("빈 입력, 링크는 빈 목록. 짧은 검색어는 찾지 않고 맨 �
   assert.deepEqual(await complete("아", never), [{ name: '🔍 "아" 검색 결과 보기', value: "아" }]);
 });
 
-test("맨 위 줄(값은 입력한 글자)과 곡 후보 10개(값은 yt:<영상 id>). 이름은 제목 - 채널 (길이), 라이브는 🔴LIVE(시작 전이면 예정된 라이브), 제목이 없으면 알 수 없는 곡", async () => {
+test("맨 위 줄(값은 입력한 글자)과 곡 후보 10개(값은 yt:<영상 ID>). 이름은 제목 - 채널 (길이), 라이브는 🔴LIVE(시작 전이면 예정된 라이브), 제목이 없으면 알 수 없는 곡", async () => {
   const list = [
     tracks.youtube("aaaaaaaaaaa", { title: "좋은 날", artist: "아이유", duration: 236 }),
     tracks.youtube("bbbbbbbbbbb", { title: "라디오", artist: "채널", isLive: true }),

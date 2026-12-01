@@ -69,7 +69,7 @@ test("youtubeSource.isAgeRestrictedError: 무관한 오류는 false", () => {
 
 const AGE_ERROR = () => Object.assign(new Error("ERROR: [youtube] X: Sign in to confirm your age."), { stderr: "ERROR: [youtube] X: Sign in to confirm your age." });
 const options = (forceCookies: boolean) => youtubeSource.getYtDlpOptions({ dumpSingleJson: true }, { forceCookies });
-// 부른 옵션을 적고, 쿠키 없이 부르면 연령 제한으로 실패한다
+// 호출한 옵션을 적고, 쿠키 없이 호출하면 연령 제한으로 실패한다
 function fakeExec(calls: YtDlpFlags[]): RunYtDlp {
   return (async (_url: string, flags: YtDlpFlags) => {
     calls.push(flags);
@@ -87,7 +87,7 @@ test("연령 제한 콘텐츠가 꺼져 있으면 쿠키가 있어도 다시 시
     await assert.rejects(runYtDlp("https://www.youtube.com/watch?v=ageoff00001", options, fakeExec(calls)), (e) => errorKind(e) === "age-content-off");
     assert.equal(calls.length, 1, "쿠키로 다시 묻지 않는다");
 
-    // 이미 연령 제한으로 적힌 영상은 yt-dlp를 부르지도 않는다
+    // 이미 연령 제한으로 적힌 영상은 yt-dlp를 실행하지도 않는다
     externalCaches.markAgeRestricted("ageoff00002");
     const none: YtDlpFlags[] = [];
     await assert.rejects(runYtDlp("https://www.youtube.com/watch?v=ageoff00002", options, fakeExec(none)), (e) => codeOf(e) === "age-content-off");
@@ -158,7 +158,7 @@ test("서버 단위: 기본은 연령 제한 채널에서만. 봇이 든 채널�
   ageGate.usePlace();
 });
 
-test("서버 단위: 처음 알게 된 연령 제한은 쿠키, 판정과 상관없이 적어 두고, 아닌 채널이면 쿠키로 다시 묻지 않는다. 적어 둔 영상인데 쿠키가 없으면 yt-dlp를 부르지 않는다", async () => {
+test("서버 단위: 처음 알게 된 연령 제한은 쿠키, 판정과 상관없이 적어 두고, 아닌 채널이면 쿠키로 다시 묻지 않는다. 적어 둔 영상인데 쿠키가 없으면 yt-dlp를 실행하지 않는다", async () => {
   const saved = { ...config.ytdlp };
   try {
     documents._use("age-content", { enabled: true, changedAt: 1 });

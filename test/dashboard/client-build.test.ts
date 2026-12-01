@@ -1,5 +1,5 @@
 // dashboard/vite.config.ts 빌드(파일은 쓰지 않는다): 봇과 같이 쓰는 안내가 브라우저 번들에 들어가고, 조사 헬퍼는 발음 사전 전체가 아니라 작은 표(data/english-finals.json)를
-// 싣는지 본다. 공유 모듈을 고치면 봇 테스트가 다 지나도 화면 번들이 깨질 수 있어 여기서 잡는다
+// 담는지 본다. 공유 모듈을 고치면 봇 테스트가 다 지나도 화면 번들이 깨질 수 있어 여기서 잡는다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,12 +37,12 @@ test("화면 빌드: 공유 안내와 영어 끝소리 표가 들어가고, Node
   const output = (Array.isArray(result) ? result : [result]).flatMap((one) => one.output);
   const chunks = output.filter((one) => one.type === "chunk");
 
-  // 봇이 옛 빌드를 알아보는 목록: 화면 소스와 화면이 부르는 봇 모듈이 들고, 바깥 패키지는 없다
+  // 봇이 옛 빌드를 알아보는 목록: 화면 소스와 화면이 import하는 봇 모듈이 들고, 바깥 패키지는 없다
   const inputs = output.find((one) => one.fileName === BUILD_INPUTS);
   assert.ok(inputs, "빌드가 소스 목록을 남긴다");
   const { builtAt, files } = JSON.parse(String(inputs.source)) as BuildInputs;
   assert.ok(builtAt > 0);
-  assert.ok(files.includes("dashboard/src/main.ts") && files.includes("src/rules/controls.ts"), "화면 소스와 화면이 부르는 봇 모듈");
+  assert.ok(files.includes("dashboard/src/main.ts") && files.includes("src/rules/controls.ts"), "화면 소스와 화면이 import하는 봇 모듈");
   assert.deepEqual(
     files.filter((file) => file.includes("node_modules") || file.startsWith("..") || file.includes(String.fromCharCode(92))),
     [],
@@ -51,7 +51,7 @@ test("화면 빌드: 공유 안내와 영어 끝소리 표가 들어가고, Node
   assert.deepEqual(
     chunks.filter((one) => /createRequire|node:module/.test(one.code ?? "")).map((one) => one.fileName),
     [],
-    "Node 모듈을 부르는 코드가 번들에 없다",
+    "Node 모듈을 import하는 코드가 번들에 없다",
   );
   assert.ok(
     chunks.some((one) => (one.code ?? "").includes("must-be-in-voice")),

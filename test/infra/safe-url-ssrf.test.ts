@@ -41,7 +41,7 @@ beforeEach(() => {
 
 // 세 번째 인자는 실패했을 때 어느 입력이었는지 읽으려고 붙인 라벨이다
 const rejects = (p: Promise<unknown>, re?: RegExp | null, _label?: string) => assert.rejects(p, (e) => e instanceof SsrfError && (!re || re.test(e.message)));
-// 최대 크기를 넘었다(부르는 쪽은 메시지가 아니라 코드로 구분한다)
+// 최대 크기를 넘었다(호출하는 쪽은 메시지가 아니라 코드로 구분한다)
 const rejectsTooLarge = (p: Promise<unknown>) => assert.rejects(p, (e) => e instanceof SsrfError && (e as { code?: string }).code === TOO_LARGE);
 
 // ── 1. IP 우회 표기 ──────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ test("DNS 리바인딩: 소켓이 검증된 IP 밖으로 나가지 못한다", a
 
   // 핀 에이전트의 lookup이 실제 소켓 연결에 쓰인다. 재해석 결과가 아니라 검증된 IP여야 한다.
   const agent = calls[0].agent as unknown as { options: { lookup: (host: string, options: object, cb: (err: Error | null, address: unknown) => void) => void } };
-  assert.ok(agent, "핀 에이전트가 실려야 한다");
+  assert.ok(agent, "핀 에이전트가 담겨야 한다");
 
   const pinned = await new Promise((resolve, reject) => {
     agent.options.lookup("rebind.example", {}, (err: Error | null, address: unknown) => (err ? reject(err) : resolve(address)));
@@ -221,13 +221,13 @@ const IMAGE: Accept = { contentType: /^image\/png/i, maxBytes: 8, timeoutMs: 100
 const getBuffer = (url: string) => safeUrl.getBuffer(url, IMAGE, deps);
 const body = (status: number, headers: Record<string, string>, chunks: Buffer[]): Reply => ({ status, headers, body: Readable.from(chunks) });
 
-test("getBuffer: 조건에 맞으면 본문을 다 받고, 홉마다의 대기는 부른 쪽의 시간 한도를 쓴다", async () => {
+test("getBuffer: 조건에 맞으면 본문을 다 받고, 홉마다의 대기는 호출한 쪽의 시간 한도를 쓴다", async () => {
   responder = () => body(200, { "content-type": "image/png" }, [Buffer.from("abc"), Buffer.from("def")]);
   assert.equal((await getBuffer("https://1.1.1.1/a.png")).toString(), "abcdef");
   assert.equal(calls[0].timeoutMs, 1000);
 });
 
-test("getBuffer: 같은 방어를 지나고(내부 주소, 리다이렉트로 내부), 부른 쪽의 Content-Type, 크기 상한을 지킨다", async () => {
+test("getBuffer: 같은 방어를 지나고(내부 주소, 리다이렉트로 내부), 호출한 쪽의 Content-Type, 크기 상한을 지킨다", async () => {
   await rejects(getBuffer("http://127.0.0.1/a.png"));
   responder = redirectTo("http://10.0.0.1/a.png");
   await rejects(getBuffer("https://1.1.1.1/a.png"), /차단된 IP/);
@@ -252,7 +252,7 @@ test("차단 사유에 내부 주소가 담기지만 SsrfError 예외만 던진�
   });
 });
 
-test("2xx가 아닌 응답은 실패로 끊는다. 받는 쪽이 가르게 상태를 단다", async () => {
+test("2xx가 아닌 응답은 실패로 끊는다. 받는 쪽이 판별하게 상태를 단다", async () => {
   responder = () => reply(404, AUDIO);
   await assert.rejects(head("https://1.1.1.1/x.mp3"), /HTTP 404/);
   responder = () => reply(416, AUDIO);

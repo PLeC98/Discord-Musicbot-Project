@@ -22,7 +22,7 @@ import { _reset as resetLinks, linkStatus } from "../../src/infra/link-status.ts
 
 const DB_DIR = path.join(os.tmpdir(), `musicbot-sponsorblock-test-${process.pid}`);
 
-// 가짜 fetch를 걸 위치. 테스트마다 net.fetch를 정하고 SponsorBlock에는 이것을 부르는 것을 넘긴다. 정하지 않은 테스트가 부르면 실패한다
+// 가짜 fetch를 걸 위치. 테스트마다 net.fetch를 정하고 SponsorBlock에는 이것을 호출하는 것을 넘긴다. 정하지 않은 테스트가 호출하면 실패한다
 const unset = (_url: string, _init?: RequestInit): Promise<Response> => Promise.reject(new Error("테스트가 응답을 정하지 않았다"));
 const net = { fetch: unset };
 
@@ -428,7 +428,7 @@ test("resolveSponsorBlock: 서버가 categories 오버라이드", () => {
 
 // ── forTrack (곡 글루) ─────────────────────────────────────────────────────────
 
-test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 id로 기억해 다시 묻지 않는다", async () => {
+test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 ID로 기억해 다시 묻지 않는다", async () => {
   SponsorBlock.forget();
   stubFetch("ytVid1", [seg("music_offtopic", 0, 8, "skip")]);
   const track = { platform: "youtube", id: "ytVid1", audioUrl: "https://youtu.be/ytVid1" };
@@ -444,7 +444,7 @@ test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 
   assert.deepEqual(r2, r);
 });
 
-test("forTrack: 겹쳐 불러도 한 번만 묻는다", async () => {
+test("forTrack: 겹쳐 호출해도 한 번만 묻는다", async () => {
   SponsorBlock.forget();
   let asked = 0;
   net.fetch = async () => {
@@ -469,7 +469,7 @@ test("forTrack: 서버가 껐으면 null, 조회 안 함", async () => {
   assert.equal(called, false);
 });
 
-test("forTrack: 영상 id를 모르면 null. 기억하지 않아 영상을 찾은 뒤 다시 물을 수 있다", async () => {
+test("forTrack: 영상 ID를 모르면 null. 기억하지 않아 영상을 찾은 뒤 다시 물을 수 있다", async () => {
   SponsorBlock.forget();
   const r = await SponsorBlock.forTrack({ platform: "spotify", title: "x" }, "gEnsure"); // 영상을 아직 못 찾아 음원 주소가 없다
   assert.equal(r, null);
@@ -493,7 +493,7 @@ test("forTrack: 못 받은 것(none)은 잠시 기억했다가 시간이 지나�
   assert.equal(asked, 2);
 });
 
-test("영상 id는 음원 주소에서만 읽는다. 곡이 어디서 왔는지는 상관없다", () => {
+test("영상 ID는 음원 주소에서만 읽는다. 곡이 어디서 왔는지는 상관없다", () => {
   assert.equal(SponsorBlock._trackVideoId({ platform: "youtube", audioUrl: "https://www.youtube.com/watch?v=aaaaaaaaaaa" }), "aaaaaaaaaaa");
   assert.equal(SponsorBlock._trackVideoId({ platform: "vocadb", pageUrl: "https://vocadb.net/S/1", audioUrl: "https://youtu.be/bbbbbbbbbbb" }), "bbbbbbbbbbb");
   assert.equal(SponsorBlock._trackVideoId({ platform: "spotify" }), null, "영상을 찾기 전");

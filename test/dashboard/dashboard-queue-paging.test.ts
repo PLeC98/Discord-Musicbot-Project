@@ -1,4 +1,4 @@
-// src/dashboard/routes/player.ts: 대기열을 구간으로 나눠 싣는 경로.
+// src/dashboard/routes/player.ts: 대기열을 구간으로 나눠 담는 경로.
 // 큐 전체를 매 응답에 담지 않는다. 조작 응답도 상태를 통째로 돌려주므로,
 // 화면이 펼쳐 둔 창(?queue=n)을 그대로 지켜주지 않으면 목록이 접힌다.
 
@@ -82,14 +82,14 @@ after(() => server.close());
 
 const get = <T = PlayerReply>(urlPath: string, method = "GET") => requestJson<T>(base, method, urlPath, undefined, { timeoutMs: 3000 });
 
-test("기본 응답은 한 구간만 싣고 총 개수를 따로 알린다", async () => {
+test("기본 응답은 한 구간만 담고 총 개수를 따로 알린다", async () => {
   const { status, json } = await get(`/api/guilds/${GUILD_ID}/player`);
   assert.equal(status, 200);
   assert.equal(json.queue.length, PAGE);
   assert.equal(json.queueTotal, QUEUE_LEN);
   assert.equal(json.queue[0].index, 0);
-  // 툴팁에 "youtube" 대신 읽을 수 있는 이름이 뜬다. 브라우저는 src/platforms를 못 읽어 서버가 실어 준다
-  assert.equal(json.queue[0].platform, "youtube", "출처는 ID만 싣는다(이름은 화면에서 문구표로)");
+  // 툴팁에 "youtube" 대신 읽을 수 있는 이름이 뜬다. 브라우저는 src/platforms를 못 읽어 서버가 담아 준다
+  assert.equal(json.queue[0].platform, "youtube", "출처는 ID만 담는다(이름은 화면에서 문구표로)");
 });
 
 test("?queue=n이면 펼쳐 둔 만큼 돌려준다. 조작 응답도 같다", async () => {

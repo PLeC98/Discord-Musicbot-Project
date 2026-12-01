@@ -38,7 +38,7 @@ after(() => {
   store.close();
 });
 
-/** 그 값으로 앱을 띄우고, 헤더를 실은 익명 GET을 그 경로로 보내는 함수를 돌려준다. 같은 기기의 HTTPS 프록시처럼 X-Forwarded-Proto: https를 붙인다(인터넷 평문 막기에 걸리지 않게) */
+/** 그 값으로 앱을 띄우고, 헤더를 담은 익명 GET을 그 경로로 보내는 함수를 돌려준다. 같은 기기의 HTTPS 프록시처럼 X-Forwarded-Proto: https를 붙인다(인터넷 평문 막기에 걸리지 않게) */
 async function serve(trust: string, path: string) {
   const server = await listenForFetch(appWith(trust), "127.0.0.1");
   servers.push(server);

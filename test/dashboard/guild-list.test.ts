@@ -1,5 +1,5 @@
 // src/dashboard/routes/guild-list.ts: 서버 목록. 지금 멤버인 서버만, 서버마다 상태와 지금 곡.
-// 사용자가 든 서버(사용자의 서버 목록)만 멤버 판정을 하고, 목록을 받지 못하면 이미 확인한 서버만 보이며 재로그인 안내를 싣는다
+// 사용자가 든 서버(사용자의 서버 목록)만 멤버 판정을 하고, 목록을 받지 못하면 이미 확인한 서버만 보이며 재로그인 안내를 담는다
 
 process.env.OWNER_ID = "owner";
 
@@ -110,7 +110,7 @@ test("사용자의 서버 목록에 없는 서버는 멤버 판정을 하지 않
   assert.deepEqual([guilds.get("200")?.asked, guilds.get("300")?.asked], [[], []]);
 });
 
-test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서버만 보이고 재로그인 안내를 싣는다. 봇이 든 서버마다 묻지 않는다", async () => {
+test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서버만 보이고 재로그인 안내를 담는다. 봇이 든 서버마다 묻지 않는다", async () => {
   guilds.get("100")?.members.cache.set("u2", { permissions: { has: () => false } });
   user = { id: "u2", username: "토큰 없음" };
   tokens.signIn("u2", { token: false });
@@ -136,7 +136,7 @@ test("목록을 받았으면 재로그인 안내가 없다", async () => {
   assert.equal((await get()).relogin, undefined);
 });
 
-test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 그림, 그 밖은 null", async () => {
+test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 앨범아트, 그 밖은 null", async () => {
   players.clear();
   players.set("100", fakePlayer({ currentTrack: track, audioPlayer: { state: { status: AudioPlayerStatus.Playing } } }));
   // 곡을 여는 중(소리가 아직 없다)

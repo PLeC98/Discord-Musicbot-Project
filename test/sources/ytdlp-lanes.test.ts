@@ -15,7 +15,7 @@ const tick = () => new Promise((done) => setTimeout(done, 20));
 // 가짜가 끝나지 않으면 기다리는 약속이 풀리지 않는다. 걸리면 멈추지 않고 실패하게
 const HELD = { timeout: 5_000 };
 
-// 부른 순서와, 하나씩 끝낼 수 있는 가짜 실행. finish(url)로 끝낸다(fail이면 실패)
+// 호출한 순서와, 하나씩 끝낼 수 있는 가짜 실행. finish(url)로 끝낸다(fail이면 실패)
 function heldExec() {
   const started: string[] = [];
   const pending = new Map<string, { ok: () => void; fail: () => void }>();

@@ -37,7 +37,7 @@ const config = (await import("../../src/config/index.ts")).default;
 const { BOT_VERSION } = await import("../../src/infra/version.ts");
 const { MAX_DEPTH } = await import("../../src/media/encode-pool.ts");
 
-/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 부를 때 형식을 적는다 */
+/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 호출할 때 형식을 적는다 */
 type Reply = ProblemReply & { success?: boolean };
 
 // 재배포 경로가 운영 배포 해시(database/deployed-commands.json)을 기록하지 않도록 임시 경로로
@@ -685,7 +685,7 @@ test("AI 보조: 키 값은 내려보내지 않고 있는지만 알려 준다", 
   assert.equal(typeof json.hasKey, "object");
   assert.equal(json.hasKey.openai, true, "키를 적어 둔 프로바이더는 있음");
   assert.equal(json.hasKey.groq, false, "안 적은 것은 없음");
-  assert.ok(!("apiKey" in json), "값을 실으면 안 된다");
+  assert.ok(!("apiKey" in json), "값을 담으면 안 된다");
   // 기본 프롬프트는 서버가 준다. 화면이 따로 베껴 두면 한쪽만 고치게 된다
   assert.deepEqual(json.defaultSections, assist.DEFAULT_SECTIONS);
 
@@ -932,7 +932,7 @@ test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   assert.equal(onWithout.status, 400);
   assert.match(detailsOf(onWithout.json), /켜려면 provider/);
   assert.equal((await putDoc("ai", { enabled: false, provider: "openai", model: "" })).status, 200);
-  // 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 실린다)
+  // 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다)
   const offSecret = await putDoc("ai", { enabled: false, provider: "openai", extra: "header::Authorization=Bearer sk-몰래" });
   assert.equal(offSecret.status, 400);
   assert.match(detailsOf(offSecret.json), /비밀 헤더/);
@@ -997,7 +997,7 @@ test("GET logs/stream: 마지막으로 받은 줄 뒤부터 보낸다(?after=, L
   assert.match(byQuery.text, /뒤 줄/);
   assert.doesNotMatch(byQuery.text, /앞 줄/);
   const byHeader = await firstChunk("/api/admin/logs/stream?after=0.0", { "Last-Event-ID": mark });
-  assert.doesNotMatch(byHeader.text, /앞 줄/, "브라우저가 실어 준 Last-Event-ID가 앞선다");
+  assert.doesNotMatch(byHeader.text, /앞 줄/, "브라우저가 담아 준 Last-Event-ID가 앞선다");
 
   const saved = config.dashboard.sse.maxPerUser;
   config.dashboard.sse.maxPerUser = 0;

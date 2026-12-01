@@ -35,7 +35,7 @@ after(() => {
   secrets._useKey();
 });
 
-// 가짜 디스코드. 부른 것을 적고, 정한 응답을 준다
+// 가짜 디스코드. 호출한 것을 적고, 정한 응답을 준다
 type Call = { method: string; url: string; body?: Record<string, string>; auth?: string };
 
 // hold: 토큰 교환을 풀어 줄 때까지 멈춘다(디스코드를 기다리는 사이)
@@ -142,7 +142,7 @@ test("로그인: HTTPS로 들어오면(신뢰하는 프록시가 알림) 쿠키�
   assert.doesNotMatch(cookie, /Domain=/i);
 });
 
-test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 위조한 쿠키면 디스코드를 부르지 않고 실패로 돌려보낸다. 쿠키는 모든 경우에서 삭제한다", async () => {
+test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 위조한 쿠키면 디스코드를 호출하지 않고 실패로 돌려보낸다. 쿠키는 모든 경우에서 삭제한다", async () => {
   const discord = fakeDiscord();
   const { go, jar } = await start(discord);
   assert.equal(location(await go("/auth/callback?code=c&state=x")), "/?error=auth_failed", "쿠키 없음");
@@ -176,7 +176,7 @@ test("콜백: 같은 이름의 로그인 쿠키가 둘이면(다른 사이트가
   const state = stateOf(await attacker.go("/auth/login"));
   const planted = attacker.jar.header();
   assert.equal(location(await victim.go(`/auth/callback?code=c&state=${state}`, { headers: { cookie: `${planted}; ${mine}` } })), "/?error=auth_failed");
-  assert.equal(discord.calls.length, 0, "디스코드를 부르지 않는다");
+  assert.equal(discord.calls.length, 0, "디스코드를 호출하지 않는다");
 });
 
 test("콜백: 이미 사용한 state는 다시 받지 않으며(쿠키 삭제를 따르지 않는 클라이언트), 10분이 지난 쿠키도 받지 않는다", async (t) => {

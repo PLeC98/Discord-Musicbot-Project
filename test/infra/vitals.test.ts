@@ -35,7 +35,7 @@ test("다섯 번 잴 때마다 15초 구간을 닫고 알린다: 그 구간의 C
   assert.ok(loop.p99 > 0 && loop.p99 <= loop.max);
   assert.ok(cpu.bot > 0 && cpu.bot <= 100, `봇 CPU ${cpu.bot}`);
   assert.ok(cpu.system >= 0 && cpu.system <= 100);
-  assert.deepEqual(vitals().loop, loop, "지금 값의 루프 지연은 닫은 구간");
+  assert.deepEqual(vitals().loop, loop, "현재 값의 루프 지연은 닫은 구간");
 });
 
 test("heap 한도는 MB, 측정을 켜기 전에는 0", () => {

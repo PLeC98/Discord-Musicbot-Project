@@ -46,7 +46,7 @@ const names = (dir: string) => fs.readdirSync(dir).sort();
 
 /**
  * 가짜 입출력. version: 가짜 체크아웃의 서버 버전, scripts: 서버 package.json의 scripts, trialOk: 실행 테스트 결과.
- * during: 체크아웃한 뒤 할 일(다른 프로세스가 먼저 옮기는 것을 흉내 낸다). calls: 부른 순서
+ * during: 체크아웃한 뒤 할 일(다른 프로세스가 먼저 옮기는 것을 흉내 낸다). calls: 호출한 순서
  */
 function fakeIo(over: { version?: string; scripts?: Record<string, string>; trialOk?: boolean; during?: () => void; clock?: number } = {}) {
   const calls: string[] = [];

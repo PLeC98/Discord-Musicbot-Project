@@ -71,7 +71,7 @@ test("보기 화면(여러 페이지): [◀] [페이지/페이지 수] [▶] [�
   );
 });
 
-test("편집 화면(고르기 전): 같은 목록, 그 페이지 곡의 메뉴(세션을 싣는다), 넘기기 줄의 끝은 완료. 곡 버튼 줄은 없다", () => {
+test("편집 화면(고르기 전): 같은 목록, 그 페이지 곡의 메뉴(세션을 담는다), 넘기기 줄의 끝은 완료. 곡 버튼 줄은 없다", () => {
   const { view, files } = queueView(KO, info(25), { mode: "edit", page: 2 }, 0);
   const text = textOf({ components: [view] });
   assert.ok(text.startsWith("### ✏️ 대기열 편집"), text);

@@ -114,7 +114,7 @@ before(async () => {
     res.end();
     gate.enter();
   });
-  // 끝냈지만 다 나가지 않은 응답이다. 소켓 쓰기의 콜백을 부르지 않고 붙잡아, 운영체제와 상관없이 writableEnded이고 writableFinished는 아닌 상태로 둔다
+  // 끝냈지만 다 나가지 않은 응답이다. 소켓 쓰기의 콜백을 호출하지 않고 붙잡아, 운영체제와 상관없이 writableEnded이고 writableFinished는 아닌 상태로 둔다
   app.get("/held", requireAuth, (req, res) => {
     lastSocket = req.socket;
     lastRes = res;
@@ -219,7 +219,7 @@ async function untilDestroyed(socket: Socket, limit = 3000) {
 const revoke = (who: ReturnType<typeof device>) => store.destroy(who.sid());
 
 for (const as of ["json", "redirect", "head"] as const) {
-  test(`대기 중인 읽기(${as})가 세션이 끝난 뒤 응답하면 그 응답 대신 401이고 쿠키를 싣지 않는다`, async () => {
+  test(`대기 중인 읽기(${as})가 세션이 끝난 뒤 응답하면 그 응답 대신 401이고 쿠키를 담지 않는다`, async () => {
     newGate();
     const thief = await signedIn(`read-${as}`);
     const pending = thief.go(`/hold-read?as=${as}`, { method: as === "head" ? "HEAD" : "GET" });
@@ -425,7 +425,7 @@ test("재확인(recheck)이 알림 없이 끝난 세션을 찾으면 그 세션�
   raw.destroy();
 });
 
-test("로그인하지 않은 세션은 바꿔도 저장하지 않고 쿠키도 싣지 않는다", async () => {
+test("로그인하지 않은 세션은 바꿔도 저장하지 않고 쿠키도 담지 않는다", async () => {
   const visitor = device();
   const before = store.db.prepare("SELECT COUNT(*) FROM sessions").pluck().get() as number;
   const res = await visitor.go("/anon");

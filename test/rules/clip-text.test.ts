@@ -11,7 +11,7 @@ test("상한 안이면 그대로, 넘으면 … 를 붙여 상한(UTF-16 길이)
   assert.equal(clipText(long, 100).length, 100);
 });
 
-test("이모지, 결합 문자는 반으로 가르지 않는다", () => {
+test("이모지, 결합 문자는 반으로 나누지 않는다", () => {
   const flags = "🇰🇷".repeat(60); // 국기 하나가 UTF-16 코드 단위 4개
   const clipped = clipText(flags, 100);
   assert.ok(clipped.length <= 100);

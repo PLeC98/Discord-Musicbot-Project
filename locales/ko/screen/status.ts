@@ -51,7 +51,7 @@ const metrics = {
   /** lines: 좁은 카드에서 두 줄로 나눈다 */
   pingSub: (minutes: number, average: string, lines = false) => `${minutes}분 평균${lines ? "\n" : " "}${average}`,
   loop: "이벤트 루프 지연",
-  /** 좁은 카드의 제목(툴팁으로 loop를 보인다) */
+  /** 좁은 카드의 제목(툴팁으로 loop를 표시한다) */
   loopShort: "EL lag",
   loopSub: "최대",
   /** 큰 숫자가 p99인 카드의 제목 뒤 */

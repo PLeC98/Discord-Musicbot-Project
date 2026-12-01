@@ -13,7 +13,7 @@ const songs = (n: number, tag = "s") => Array.from({ length: n }, (_, i) => ({ a
 
 beforeEach(() => pool._reset());
 
-test("풀을 한 번 채우면 여러 번 내줄 때 다시 부르지 않는다", async () => {
+test("풀을 한 번 채우면 여러 번 내줄 때 다시 호출하지 않는다", async () => {
   let calls = 0;
   const fill = async () => {
     calls++;
@@ -100,7 +100,7 @@ test("싫다는 것만 남으면 null. 억지로 내지 않는다", async () => 
   assert.equal(await pool.take({ type: "lastfm", tags: ["pop"] }, fill, () => true), null);
 });
 
-// 채우기를 테스트가 끝내는 소스. 부를 때마다 다른 곡(r1-, r2-)을 준비하고 done(i)로 i번째 채우기를 끝낸다
+// 채우기를 테스트가 끝내는 소스. 호출할 때마다 다른 곡(r1-, r2-)을 준비하고 done(i)로 i번째 채우기를 끝낸다
 function deferredFill(size: number) {
   const pending: Array<() => void> = [];
   let round = 0;

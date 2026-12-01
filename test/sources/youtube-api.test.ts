@@ -119,7 +119,7 @@ test("정보: 재생목록이 붙은 영상 주소는 영상 하나만 묻고, �
   await assert.rejects(youtubeSource.getInfo("https://www.youtube.com/playlist?list=RDggggggggggg"), (e) => messageOf(e) === "유튜브 영상 정보: 단일 영상 요청에 yt-dlp가 재생목록을 반환함 | entries=1");
 });
 
-test("정보, 재생목록: 출력이 JSON 객체가 아니면 받은 것의 타입과 길이를 싣고 예외를 던진다", async () => {
+test("정보, 재생목록: 출력이 JSON 객체가 아니면 받은 것의 타입과 길이를 담고 예외를 던진다", async () => {
   // JSON 객체가 아닌 출력은 글자로 온다(yt-dlp를 실행하는 곳이 { 로 시작할 때만 읽는다)
   respond = () => "[1,2]";
   await assert.rejects(youtubeSource.getInfo("https://www.youtube.com/watch?v=jjjjjjjjjjj"), (e) => messageOf(e) === "유튜브 영상 정보: yt-dlp 출력이 JSON 객체가 아님 | 타입=string, 길이=5");
@@ -189,7 +189,7 @@ test("스트림: 서술자의 모양. 주소는 yt-dlp가 준 그대로다(위�
 });
 
 // 방송이 끝나고 다시보기를 다 만들기 전(post_live)에는 소리가 세그먼트 목록뿐이다. 세그먼트 주소는 포맷 주소 뒤에 &sq=번호
-test("스트림: 세그먼트 목록으로만 주면 세그먼트 주소의 모양(base, count)을 싣는다. 모양이 다르면 예외를 던진다", async () => {
+test("스트림: 세그먼트 목록으로만 주면 세그먼트 주소의 모양(base, count)을 담는다. 모양이 다르면 예외를 던진다", async () => {
   const base = "https://rr1.googlevideo.com/videoplayback?live=1&x=1";
   const fragments = (n: number, at = (i: number) => `${base}&sq=${i}`) => Array.from({ length: n }, (_, i) => ({ url: at(i), fragment_count: n }));
   respond = () => ({ ...video("qqqqqqqqqqq"), url: base, protocol: "http_dash_segments", live_status: "post_live", fragments: fragments(3) });
@@ -211,7 +211,7 @@ test("스트림: 헤더, 앞 광고 시각이 없으면 빈 값", async () => {
   assert.equal(s.availableAt, null, "앞 광고 시각이 없으면 null");
 });
 
-test("스트림: 응답에 주소가 없으면 stream-failed(무엇이 왔는지 싣는다), 빈 주소로 부르면 내부 오류, yt-dlp가 실패하면 예외를 던진다", async () => {
+test("스트림: 응답에 주소가 없으면 stream-failed(무엇이 왔는지 담는다), 빈 주소로 호출하면 내부 오류, yt-dlp가 실패하면 예외를 던진다", async () => {
   const url = "https://www.youtube.com/watch?v=iiiiiiiiiii";
   const thrown = (p: Promise<unknown>) =>
     p.then(
@@ -274,7 +274,7 @@ test("자동재생 재생목록 소스: 목록을 못 받으면 그 원인, 곡 
 
 // ── 다시 받기 ─────────────────────────────────────────────────────────
 
-// yt-dlp 실행(run)을 감싸 재요청으로 불렀는지 적는다
+// yt-dlp 실행(run)을 감싸 재요청으로 호출했는지 적는다
 function retrySpy() {
   const retries: boolean[] = [];
   const exec: RunYtDlp = (url, flags, opts) => {
@@ -296,7 +296,7 @@ test("미디어 주소가 어긋나면(403) 잠깐 뒤 한 번 더 받는다", a
   assert.deepEqual(retries, [false, true], "다시 받기는 yt-dlp 줄의 맨 앞에 선다");
 });
 
-test("클라이언트를 바꾼 시도와 기본값 마지막 시도는 다시 묻기로 부른다", async () => {
+test("클라이언트를 바꾼 시도와 기본값 마지막 시도는 다시 묻기로 호출한다", async () => {
   playerClients.order = ["web_embedded", "mweb"];
   try {
     respond = () => ({ fail: "ERROR: [youtube] ccccccccccc: Requested format is not available" });
@@ -323,11 +323,11 @@ test("영상이 없는 것은 다시 받지 않는다", async () => {
 
 // ── 받아 둔 영상 정보를 다시 쓰기 ─────────────────────────────────────
 
-// 만료가 넉넉한 주소를 준다(영상 정보에 선택한 포맷이 실린 모양)
+// 만료가 넉넉한 주소를 준다(영상 정보에 선택한 포맷이 담긴 모양)
 const lasting = (id: string, expireIn = 6 * 3600) => ({ ...video(id), url: `https://rr1.googlevideo.com/videoplayback?id=${id}&expire=${Math.floor(Date.now() / 1000) + expireIn}`, format_id: "251", protocol: "https", formats: [{ format_id: "251", acodec: "opus", vcodec: "none" }] });
 
-test("곡 정보 뒤의 재생 주소는 yt-dlp를 부르지 않는다. 서술자는 추출한 것과 같고 다시 쓴 표시만 다르다", async () => {
-  // 두 번 추출해도 같은 답(부를 때마다 계산하면 초 경계에서 만료 시각이 달라진다)
+test("곡 정보 뒤의 재생 주소는 yt-dlp를 실행하지 않는다. 서술자는 추출한 것과 같고 다시 쓴 표시만 다르다", async () => {
+  // 두 번 추출해도 같은 답(호출할 때마다 계산하면 초 경계에서 만료 시각이 달라진다)
   const answer = lasting("rrrrrrrrrrr");
   respond = () => answer;
   await youtubeSource.getInfo("https://www.youtube.com/watch?v=rrrrrrrrrrr");

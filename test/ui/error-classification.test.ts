@@ -65,7 +65,7 @@ test("오류 분류 표: yt-dlp가 단 이름으로 구분한 종류와 판별 �
     const e = new Error(msg);
     return [msg, errorKind(shaped(msg)), youtubeSource.isVideoUnavailableError(e), youtubeSource.isAgeRestrictedError(e), youtubeSource.isClientFault(e), youtubeSource.isStaleMediaError(e), youtubeSource.isSkippedClientError(e)];
   });
-  assert.deepEqual(actual, TABLE); // 한 번에 비교해 어긋난 셀을 전부 보인다
+  assert.deepEqual(actual, TABLE); // 한 번에 비교해 어긋난 셀을 전부 보여 준다
 });
 
 test("분류는 stderr가 있으면 그것을 본다(YouTube 쪽). errorKind는 이름만 본다", () => {
@@ -148,7 +148,7 @@ test("errorKind는 이름(code)이 있으면 글보다 먼저 본다", () => {
   const e = Object.assign(new Error("exit 1"), { code: "unavailable-contents" });
   assert.equal(errorKind(e), "unavailable-contents");
   assert.equal(errorKind(Object.assign(new Error("Sign in to confirm you're not a bot"), { code: "yt-age-no-cookies" })), "yt-age-no-cookies");
-  assert.equal(errorKind(Object.assign(new Error("fetch failed"), { code: "ECONNRESET" })), "network-error", "모르는 이름이면 글로 가른다");
+  assert.equal(errorKind(Object.assign(new Error("fetch failed"), { code: "ECONNRESET" })), "network-error", "모르는 이름이면 글로 판별한다");
 });
 
 test("errorKind는 오류 자신 → 원인(cause) → 시스템, 디스코드 번호 순서로 이름을 본다", () => {

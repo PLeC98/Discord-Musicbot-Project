@@ -55,7 +55,7 @@ test("401, 403처럼 값과 상관없는 거절은 다른 값으로 다시 보�
   assert.equal(forbidden.sent.length, 1);
 });
 
-test("바꾸기 직전에 확인(go)을 부르고, 예외를 던지면 보내지 않는다(그사이 세션이 끝났다)", async () => {
+test("바꾸기 직전에 확인(go)을 호출하고, 예외를 던지면 보내지 않는다(그사이 세션이 끝났다)", async () => {
   const { r, sent } = rest({ flags: 0, approximate_guild_count: 2 });
   await assert.rejects(
     enableIntent(r, "messageContent", () => {

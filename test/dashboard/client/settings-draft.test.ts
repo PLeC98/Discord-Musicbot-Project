@@ -44,7 +44,7 @@ function harness(initial: SettingsValues) {
       fetch: () => new Promise((resolve, reject) => pendingFetches.push({ resolve, reject })),
       read: () => form,
       write: (values, keys) => {
-        // 화면처럼: 구간이 null(운영자 기본을 따름)이면 기본 구간을 보인다
+        // 화면처럼: 구간이 null(운영자 기본을 따름)이면 기본 구간을 표시한다
         for (const key of keys) {
           const value = valueAt(values, key);
           form = withValue(form, key, key === "sponsorblock.categories" && value === null ? [...defaults] : value);
@@ -111,7 +111,7 @@ test("받은 설정은 보이는 카드의 키만 값으로 삼는다(꺼진 연
   assert.equal(valueAt(values, "botChannelId"), "c1");
 });
 
-test("다시 읽은 값: 고치는 중인 키는 두고, 새로 보인 카드는 기준값과 함께 채우고, 사라진 카드는 뺀다", () => {
+test("다시 읽은 값: 고치는 중인 키는 두고, 새로 표시된 카드는 기준값과 함께 채우고, 사라진 카드는 뺀다", () => {
   const base: SettingsValues = { botChannelId: "c1", djRoleIds: ["r1"] };
   const draft = withValue(base, "botChannelId", "c2");
   const merged = mergeRefresh(base, draft, { botChannelId: "c3", agePlace: "all" });
@@ -185,7 +185,7 @@ test("저장의 응답은 보낸 키만, 서버가 거른 값으로 받아들인
   assert.deepEqual(h.saver.unsaved(), []);
 });
 
-test("충돌: 부딪힌 키만 지금 값으로 바꾸고, 같은 저장의 다른 키는 다시 보낸다", async () => {
+test("충돌: 부딪힌 키만 현재 값으로 바꾸고, 같은 저장의 다른 키는 다시 보낸다", async () => {
   const h = harness({ djRoleIds: ["r1"], playlistAddMax: null });
   h.edit("djRoleIds", ["r2"]);
   h.edit("playlistAddMax", 80);
@@ -256,7 +256,7 @@ test("숫자 입력 중인 카드는 보내지 않고 다른 카드는 저장한
   assert.deepEqual(h.saver.unsaved(), ["playlistAddMax"]);
 });
 
-test("다시 읽기로 새로 보인 카드는 고친 것으로 잡히지 않는다(입력의 기본값을 보내지 않는다)", async () => {
+test("다시 읽기로 새로 표시된 카드는 고친 것으로 잡히지 않는다(입력의 기본값을 보내지 않는다)", async () => {
   const h = harness({ botChannelId: "a" });
   h.saver.nudged();
   await tick();
@@ -278,7 +278,7 @@ test("운영자가 기본 구간을 바꾼 뒤 다시 읽어도, 기본을 따�
   assert.deepEqual(h.saver.unsaved(), []);
   h.edit("botChannelId", "b");
   await tick();
-  assert.deepEqual(h.sent, [{ botChannelId: { from: "a", to: "b" } }], "구간을 싣지 않는다");
+  assert.deepEqual(h.sent, [{ botChannelId: { from: "a", to: "b" } }], "구간을 담지 않는다");
   h.answer({ botChannelId: "b" });
   assert.deepEqual(await h.saver.flush(), []);
   assert.equal(h.sent.length, 1);

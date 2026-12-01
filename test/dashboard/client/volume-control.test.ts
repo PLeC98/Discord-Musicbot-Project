@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { useVolumeControl } from "../../../dashboard/src/composables/volume-control.ts";
 
-// 서버(받아들이면 값이 바뀐다)와 보낸 기록. hold를 켜면 release를 부를 때까지 응답하지 않는다. fail이면 거절한다.
+// 서버(받아들이면 값이 바뀐다)와 보낸 기록. hold를 켜면 release를 호출할 때까지 응답하지 않는다. fail이면 거절한다.
 // 보낼지는 서버 값을 그때그때 읽어 정하므로 서버 값은 반응형이 아니어도 된다
 function setup(start = 50) {
   const server = { value: start as number | undefined };
@@ -32,7 +32,7 @@ test("실패한 값을 다시 놓으면 다시 보낸다. 저절로 다시 보�
   await settle();
   assert.deepEqual(sent, [60]);
   assert.equal(notified.length, 1);
-  assert.equal(control.shown.value, 50, "놓은 뒤에는 서버 값을 보인다");
+  assert.equal(control.shown.value, 50, "놓은 뒤에는 서버 값을 표시한다");
 
   net.fail = false;
   control.change(60);
@@ -78,7 +78,7 @@ test("보내는 중에 그 값으로 돌아오면(60 → 70 → 60) 더 보내�
   await settle();
   control.input(70);
   control.change(60);
-  assert.equal(control.shown.value, 60, "드래그 중인 값을 보인다");
+  assert.equal(control.shown.value, 60, "드래그 중인 값을 표시한다");
   net.release();
   await settle();
   assert.deepEqual(sent, [60]);

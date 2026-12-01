@@ -1,5 +1,5 @@
 // src/dashboard/login-background/preview.ts: 편집 창의 미리보기와 세트 크기 추산. 실제 ffmpeg로 돌린다(ffmpeg, 그 인코더가 없으면 건너뛴다).
-// 영상(보통, 투명이 있는 GIF, HDR)은 480p 안쪽 H.264 미리보기와 초마다의 추산, 이미지는 WebP 미리보기와 정지 그림 세트의 추산. 크롭을 정하면 그 구간만 다시 센다
+// 영상(보통, 투명이 있는 GIF, HDR)은 480p 안쪽 H.264 미리보기와 초마다의 추산, 이미지는 WebP 미리보기와 정지 이미지 세트의 추산. 크롭을 정하면 그 구간만 다시 센다
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -121,7 +121,7 @@ test("HDR 원본인데 톤 매핑 필터(zscale)가 없으면 HDR을 쓸 수 없
   }
 });
 
-test("그림: 긴 변 1280 WebP 미리보기(투명은 검정), 정지 그림 세트 어림. 크롭하면 넓이만큼", opts, async () => {
+test("이미지: 긴 변 1280 WebP 미리보기(투명은 검정), 정지 이미지 세트 어림. 크롭하면 넓이만큼", opts, async () => {
   const one = await made("still.png");
   assert.equal(one.kind, "image");
   const { result } = await run(one);

@@ -22,7 +22,7 @@ const ytdlpError = ytDlpError;
 // 실패 이유는 로그 문구다. 글로 비교하려고 그린다
 const failureReason = (error: unknown, cookiesConfigured: boolean) => renderLogText(reasonText(error, cookiesConfigured));
 
-test("연령 제한은 쿠키가 없어서인지, 쿠키가 무효인지, 쿠키로도 안 되는지 구분한다. 영상 id를 붙인다", () => {
+test("연령 제한은 쿠키가 없어서인지, 쿠키가 무효인지, 쿠키로도 안 되는지 구분한다. 영상 ID를 붙인다", () => {
   assert.equal(failureReason(ytdlpError(AGE), false), "연령 제한, 쿠키 없음 (hc0ZDaAZQT0)");
   assert.equal(failureReason(ytdlpError(AGE), true), "연령 제한, 쿠키로도 재생 불가 (hc0ZDaAZQT0)");
   assert.equal(failureReason(ytdlpError(`${COOKIE_WARN}\n${AGE}`), true), "연령 제한, 쿠키가 유효하지 않음. 쿠키를 다시 입력해 주세요 (hc0ZDaAZQT0)");

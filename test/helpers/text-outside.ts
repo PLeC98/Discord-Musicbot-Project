@@ -35,12 +35,12 @@ const DATA_FILES: Readonly<Record<string, string>> = {
   "src/config/defaults/genres.ts": "운영자가 수정하는 기본 장르 문서",
   "src/config/defaults/status.ts": "운영자가 수정하는 기본 활동 문구 문서",
   "src/config/legacy-ai-defaults.ts": "비교에만 쓰는 이전 AI 기본값",
-  "src/autoplay/assist/sample.ts": "모델에 보내는 예시 곡(화면에도 보낸 값을 그대로 보인다)",
+  "src/autoplay/assist/sample.ts": "모델에 보내는 예시 곡(화면에도 보낸 값을 그대로 보여 준다)",
 };
 const DATA_DECLARATIONS: Readonly<Record<string, readonly string[]>> = {
-  // 해당 언어로 표기한 언어 이름(화면 언어와 상관없이 같다)
+  // 해당 언어로 표기한 언어 이름(표시 언어와 상관없이 같다)
   "src/rules/languages.ts": ["LANGUAGES"],
-  // 모델에 보내는 질문(화면에도 보낸 값을 그대로 보인다)
+  // 모델에 보내는 질문(화면에도 보낸 값을 그대로 보여 준다)
   "src/autoplay/assist/index.ts": ["PING_TEXT"],
   // 빌드 도구가 만드는 파일의 내용(저장소에 넣는 파일이라 로그 언어를 따르지 않는다)과 읽는 원본의 절 제목
   "scripts/build-emoji-list.ts": ["NOTE_SECTION", "source"],

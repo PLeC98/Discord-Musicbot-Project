@@ -53,7 +53,7 @@ function setup({ max, queued = 0, playing = true }: { max: number; queued?: numb
   return { player, add, notices };
 }
 
-test("넘치는 곡은 빼고, 몇 곡을 뺐는지 결과와 안내에 싣는다", async () => {
+test("넘치는 곡은 빼고, 몇 곡을 뺐는지 결과와 안내에 담는다", async () => {
   const { player, add, notices } = setup({ max: 30, queued: 25 });
   const result = await add(many("new", 10));
 

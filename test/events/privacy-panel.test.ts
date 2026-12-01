@@ -107,7 +107,7 @@ test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다",
   }
 });
 
-test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 보인다. 사용 중지하면 지난 기록이 있을 때 다시 켜기와 기록 삭제를 보인다", async () => {
+test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 표시한다. 사용 중지하면 지난 기록이 있을 때 다시 켜기와 기록 삭제를 표시한다", async () => {
   const on = await clicked("privacy:on");
   assert.equal(userSettings.listeningOf("u1")?.on, true);
   assert.deepEqual(buttonsOf(on), ["privacy:pause", "privacy:delete"]);

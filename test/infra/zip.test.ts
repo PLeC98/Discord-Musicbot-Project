@@ -231,7 +231,7 @@ test("0바이트 항목도 파일에서 스트림으로 읽는다", async () => 
   }
 });
 
-test("유닉스에서 만든 항목만 mode를 싣는다", async () => {
+test("유닉스에서 만든 항목만 mode를 담는다", async () => {
   const buf = withUnixModes(
     await zipped([
       { name: "run", data: Buffer.from("x") },

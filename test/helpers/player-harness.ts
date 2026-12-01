@@ -8,7 +8,7 @@
 //                                          만드는 플레이어도 같은 가짜를 쓴다
 //   캐시 DB                                진짜 audioCache를 임시 DB로. "캐시 DB에 무엇을 적었나"를 그대로 본다
 //   다운로드, SponsorBlock, 유튜브 매칭   테스트마다 behavior에 적은 것을 반환한다(바깥 경계로 넘긴다)
-//   음성 연결, 세션 저장, 예열            연결은 붙은 것으로, 저장은 부른 것만 기록한다
+//   음성 연결, 세션 저장, 예열            연결은 붙은 것으로, 저장은 호출한 것만 기록한다
 //
 // node --test는 테스트 파일마다 프로세스를 따로 실행하므로 여기서 바꾼 것이 다른 테스트 파일로 새지 않는다.
 
@@ -230,7 +230,7 @@ after(() => {
 const config = (await import("../../src/config/index.ts")).default;
 const DEFAULT_MAX_TRACK_SEC = 60 * 60;
 
-// ── 5. Player와 협력자를 불러 바깥 경계에 가짜를 넘긴다 ────────────────
+// ── 5. Player와 협력자를 import해 바깥 경계에 가짜를 넘긴다 ────────────────
 const Player = (await import("../../src/player/player.ts")).Player;
 type Player = InstanceType<typeof Player>;
 const { TrackDownloader } = await import("../../src/media/cache-download.ts");
@@ -373,7 +373,7 @@ const findEquivalent = async (track: QueuedTrack) => {
   }
   return url;
 };
-// 진짜처럼 영상 id를 알 때만 결과를 반환한다(스포티파이는 유튜브 매칭 뒤)
+// 진짜처럼 영상 ID를 알 때만 결과를 반환한다(스포티파이는 유튜브 매칭 뒤)
 const sponsorFor = async (track: QueuedTrack) => {
   calls.steps.push("sponsor");
   if (!SponsorBlock._trackVideoId(track)) return null;
@@ -422,7 +422,7 @@ const fakes: Partial<Boundary> = {
   getStream: async (track, options) => {
     if (!behavior.stream) throw new Error("테스트가 스트림을 정하지 않았다");
     const got = await behavior.stream(track as QueuedTrack, options);
-    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 싣는다. 테스트가 키를 정했으면(null 포함) 그 키를 싣는다
+    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 담는다. 테스트가 키를 정했으면(null 포함) 그 키를 담는다
     return "audioKey" in got ? got : { ...got, audioKey: audioKeyOf((track as QueuedTrack).audioUrl) };
   },
   directStream: (async (url: string, opts?: Parameters<NonNullable<typeof behavior.directStream>>[1]) => {
@@ -513,7 +513,7 @@ function reset() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
 }
 
-/** 타이머를 남기지 않게 정리한다. 테스트 끝에 부른다. */
+/** 타이머를 남기지 않게 정리한다. 테스트 끝에 호출한다. */
 function dispose(player: Player) {
   player._stopTimers();
   player.sponsorSkipper?.stop();

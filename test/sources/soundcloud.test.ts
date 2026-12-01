@@ -128,7 +128,7 @@ test("스트림: AAC가 없는 곡은 mp3까지 물어 한 번 더, 미리듣기
   await assert.rejects(soundcloudSource.getStream("https://soundcloud.com/artist/aac-only", { canPlayHls: false }), (e: unknown) => codeOf(e) === "stream-failed");
 });
 
-test("응답이 없으면 무엇이 왔는지 싣고 예외를 던진다. 스트림 주소가 없으면 stream-failed", async () => {
+test("응답이 없으면 무엇이 왔는지 담고 예외를 던진다. 스트림 주소가 없으면 stream-failed", async () => {
   const thrown = (p: Promise<unknown>) =>
     p.then(
       () => assert.fail("예외를 던져야 한다"),

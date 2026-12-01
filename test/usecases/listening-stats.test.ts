@@ -1,4 +1,4 @@
-// src/usecases/listening-stats.ts, src/store/listening-query.ts: 서버 통계와 내 통계가 볼 수 있는 기록만, 맞는 시간대로 센다
+// src/usecases/listening-stats.ts, src/store/listening-query.ts: 서버 통계와 내 통계가 볼 수 있는 기록만, 맞는 시간대로 집계한다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -81,7 +81,7 @@ const viewer = {
   },
 };
 
-test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널을 한 번이라도 거친 재생, 채널을 모르는 재생은 빠진다. 없어진 채널은 기록 당시 공개였으면 센다. 음성 채널이 아닌 채널의 권한은 보지 않는다", async () => {
+test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널을 한 번이라도 거친 재생, 채널을 모르는 재생은 빠진다. 없어진 채널은 기록 당시 공개였으면 집계한다. 음성 채널이 아닌 채널의 권한은 보지 않는다", async () => {
   const r = await guildStats(guild as never, viewer as never, "all", NOW);
   assert.ok(r.ok);
   assert.deepEqual(r.stats.songs.map((s) => s.key).sort(), ["item:yt:gone", "item:yt:pub"]);
@@ -89,7 +89,7 @@ test("서버 통계: 볼 수 없는 채널에서 들은 재생과, 그런 채널
   assert.equal(r.recording, true);
 });
 
-test("기간 전에 시작한 긴 방송: 기간 안의 시간만 세고, 기간 전에 볼 수 없는 채널을 거쳤으면 빠진다", async () => {
+test("기간 전에 시작한 긴 방송: 기간 안의 시간만 집계하고, 기간 전에 볼 수 없는 채널을 거쳤으면 빠진다", async () => {
   const early = START - 3 * 24 * HOUR;
   listening.write({
     items: [itemOf("yt:radio"), itemOf("yt:radio2")],
@@ -130,7 +130,7 @@ test("서버 기록을 끄면 삭제가 끝나기 전에도 빈 통계", async (
 });
 
 test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버 목록을 준다. 기록 설정이 없으면 빈 통계", async () => {
-  assert.deepEqual(await userStats("u3", "all", null, NOW).then((r) => r.ok && [r.recording, r.stats.summary.plays]), [false, 0], "기록 설정이 없으면 남은 행이 있어도 세지 않는다");
+  assert.deepEqual(await userStats("u3", "all", null, NOW).then((r) => r.ok && [r.recording, r.stats.summary.plays]), [false, 0], "기록 설정이 없으면 남은 행이 있어도 집계하지 않는다");
   const all = await userStats("u1", "all", null, NOW);
   assert.ok(all.ok);
   assert.deepEqual([all.stats.summary.plays, all.stats.summary.days, all.stats.mine.length, all.guilds.sort()], [2, 2, 2, ["g1", "g2"]]);
@@ -146,7 +146,7 @@ test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버
   userSettings.setListening("u1", { on: false, deletedAt: START + 1 });
   const deleted = await userStats("u1", "all", null, NOW);
   assert.ok(deleted.ok);
-  assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제 대기 중에도 세지 않고, /privacy처럼 꺼짐 상태다");
+  assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제 대기 중에도 집계하지 않고, /privacy처럼 꺼짐 상태다");
 });
 
 test("조회 워커가 곡 정보의 장르와 발매 연도를 읽어 분포를 낸다(확인된 곡의 절반 넘게 값이 있을 때)", async () => {

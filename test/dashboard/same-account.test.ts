@@ -30,14 +30,14 @@ test("이전 계정(A)의 탭이 보낸 요청은 409를 반환하고, 상태를
   assert.equal(await code(await fetch(`${base}/api/admin/broadcast`, { method: "POST", headers: { "x-dashboard-user": "A", "x-csrf-token": "token-b" } })), "account-changed");
 });
 
-test("같은 계정이거나 헤더를 싣지 않았으면 통과한다. 계정을 조회하는 /api/me와 로그아웃은 검사하지 않는다", async () => {
+test("같은 계정이거나 헤더를 담지 않았으면 통과한다. 계정을 조회하는 /api/me와 로그아웃은 검사하지 않는다", async () => {
   assert.equal(await code(await fetch(`${base}/api/guilds`, { headers: { "x-dashboard-user": "B" } })), "ok");
   assert.equal(await code(await fetch(`${base}/api/guilds`)), "ok");
   assert.equal(await code(await fetch(`${base}/api/me`, { headers: { "x-dashboard-user": "A" } })), "ok");
   assert.equal(await code(await fetch(`${base}/auth/logout`, { method: "POST", headers: { "x-dashboard-user": "A", "x-csrf-token": "token-b" } })), "ok");
 });
 
-test("헤더를 못 싣는 스트림은 uid 쿼리로 확인하며, 스트림 경로에서만 검사한다", async () => {
+test("헤더를 못 담는 스트림은 uid 쿼리로 확인하며, 스트림 경로에서만 검사한다", async () => {
   for (const stream of ["/api/guilds/events", "/api/admin/logs/stream", "/api/admin/ai/logs/stream"]) {
     assert.equal(await code(await fetch(`${base}${stream}?uid=A`)), "account-changed", stream);
     assert.equal(await code(await fetch(`${base}${stream}?uid=B`)), "ok", stream);

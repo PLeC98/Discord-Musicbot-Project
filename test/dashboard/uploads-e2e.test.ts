@@ -56,7 +56,7 @@ const proxy = net.createServer((client) => {
 });
 await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
 const origin = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
-// 브라우저의 XHR처럼 Blob 크기를 Content-Length로 싣는 Node http 방식. fetch 방식은 진행률을 받으면 길이 없이 나눠 보내 봇이 거절한다(청크는 길이를 명시해야 한다)
+// 브라우저의 XHR처럼 Blob 크기를 Content-Length로 담는 Node http 방식. fetch 방식은 진행률을 받으면 길이 없이 나눠 보내 봇이 거절한다(청크는 길이를 명시해야 한다)
 const http = axios.create({ adapter: "http", baseURL: origin, headers: { "x-csrf-token": TOKEN } });
 
 after(() => {

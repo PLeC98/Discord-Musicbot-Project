@@ -1,5 +1,5 @@
 // src/discord/interactions/settings-panel-handler.ts, commands/setting: /setting 한 화면(DJ 역할, SponsorBlock, 연령 제한 콘텐츠).
-// 선택하거나 누르면 바로 저장하고 화면을 지금 값으로 다시 그린다. 봇 전체에서 끈 기능의 부분은 없다. 서버 설정은 진짜를 임시 DB로 쓴다.
+// 선택하거나 누르면 바로 저장하고 화면을 현재 값으로 다시 그린다. 봇 전체에서 끈 기능의 부분은 없다. 서버 설정은 진짜를 임시 DB로 쓴다.
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -236,7 +236,7 @@ test("기록 보관 기간: 줄이면 확인 버튼을 거치고(무기한에서
   assert.equal(guildRetention(guild.id), null, "늘리기는 바로 저장한다");
 });
 
-test("닫기: 본인에게만 보인 화면을 바로 지운다", async () => {
+test("닫기: 본인에게만 표시된 화면을 바로 지운다", async () => {
   const ix = await run(fakeInteraction("button", "setting:close"));
   assert.deepEqual([ix.deleted, ix.updatedWith], [true, null]);
 });

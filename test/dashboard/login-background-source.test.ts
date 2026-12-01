@@ -1,4 +1,4 @@
-// src/dashboard/login-background/source.ts: 로그인 배경 원본을 읽어 보고(정지 그림은 sharp, 움직이는 것은 ffmpeg), 링크에서 다운로드한다.
+// src/dashboard/login-background/source.ts: 로그인 배경 원본을 읽어 보고(정지 이미지는 sharp, 움직이는 것은 ffmpeg), 링크에서 다운로드한다.
 // 샘플은 실제 ffmpeg로 만든다(ffmpeg, 그 형식을 만들고 읽지 못하면 건너뛴다). 다른 파일을 읽는 형식(HLS 목록)은 막히고, 터무니없는 크기는 거절한다
 
 import { test, before, after } from "node:test";
@@ -39,7 +39,7 @@ before(async () => {
   await sharp({ create: { width: 8, height: 8, channels: 3, background: "#000" } })
     .png()
     .toFile(at("tiny.png"));
-  // 장면 하나짜리 영상(sharp가 못 읽은 정지 그림이 영상으로 열린 것과 같다)
+  // 장면 하나짜리 영상(sharp가 못 읽은 정지 이미지가 영상으로 열린 것과 같다)
   await make(["-frames:v", "1", "-c:v", "mpeg4", at("one-frame.mp4")]);
   fs.writeFileSync(at("evil.m3u8"), "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nfile:///etc/hosts\n#EXT-X-ENDLIST\n");
   fs.writeFileSync(at("text.mp4"), "그냥 글");
@@ -54,7 +54,7 @@ const reject = async (name: string) => {
   return codeOf(error);
 };
 
-test("정지 그림은 sharp로, EXIF 방향을 따른 크기", opts, async () => {
+test("정지 이미지는 sharp로, EXIF 방향을 따른 크기", opts, async () => {
   assert.deepEqual(await inspect("still.png"), { kind: "image", width: 640, height: 360, duration: 0, fps: 0 });
   assert.deepEqual(await inspect("rotated.jpg"), { kind: "image", width: 200, height: 400, duration: 0, fps: 0 });
 });
@@ -72,7 +72,7 @@ test("영상, 움짤(GIF, APNG)은 ffmpeg로 읽고, 길이가 적히지 않은 
 
 test("움직이는 WebP도 ffmpeg로 읽는다", animatedWebp, () => assertMoving("anim.webp"));
 
-test("다른 파일을 읽는 형식, 그림이 아닌 것, 너무 작은 그림은 거절한다", opts, async () => {
+test("다른 파일을 읽는 형식, 이미지가 아닌 것, 너무 작은 이미지는 거절한다", opts, async () => {
   assert.equal(await reject("evil.m3u8"), "background-bad-source");
   assert.equal(await reject("text.mp4"), "background-bad-source");
   assert.equal(await reject("tiny.png"), "background-bad-source");
@@ -95,7 +95,7 @@ const fakeDeps = (headers: Record<string, string>, body: Buffer): RequestDeps =>
   request: async () => ({ status: 200, headers, body: Readable.from([body]) }),
 });
 
-test("링크 다운로드: 그림을 다운로드해 쓰고, 남은 공간을 넘거나 그림, 영상이 아니면 거절한다", async () => {
+test("링크 다운로드: 이미지를 다운로드해 쓰고, 남은 공간을 넘거나 이미지, 영상이 아니면 거절한다", async () => {
   const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#fff" } })
     .png()
     .toBuffer();

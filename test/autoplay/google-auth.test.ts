@@ -47,7 +47,7 @@ test("JWT로 토큰을 받아 온다", async () => {
   // 보낸 것은 서명한 JWT다. private_key 자체는 절대 안 나간다.
   const sent = new URLSearchParams(calls[0].body);
   assert.equal(sent.get("grant_type"), "urn:ietf:params:oauth:grant-type:jwt-bearer");
-  assert.ok(!calls[0].body.includes("PRIVATE KEY"), "키가 그대로 실리면 안 된다");
+  assert.ok(!calls[0].body.includes("PRIVATE KEY"), "키가 그대로 담기면 안 된다");
 
   const [head, claims] = String(sent.get("assertion")).split(".");
   assert.equal(JSON.parse(Buffer.from(head, "base64url").toString()).alg, "RS256");
@@ -66,7 +66,7 @@ test("받아 둔 토큰을 다시 쓴다", async () => {
   await auth.accessToken(SA_JSON, { fetch: net });
   await auth.accessToken(SA_JSON, { fetch: net });
   await auth.accessToken(SA_JSON, { fetch: net });
-  assert.equal(calls.length, 1, "세 번 불러도 토큰은 한 번만 받는다");
+  assert.equal(calls.length, 1, "세 번 호출해도 토큰은 한 번만 받는다");
 });
 
 test("곧 만료될 토큰은 새로 받는다", async () => {

@@ -53,7 +53,7 @@ test("시간 한도는 기본 10초, 시간 초과는 연결 끊김과 다른 �
   assert.equal(http.defaults.transitional?.clarifyTimeoutError, true);
 });
 
-test("상태를 바꾸는 요청에만 CSRF 토큰을 싣고, 받은 토큰은 다시 쓴다", async () => {
+test("상태를 바꾸는 요청에만 CSRF 토큰을 담고, 받은 토큰은 다시 쓴다", async () => {
   const { http, sent } = harness((req) => tokenRoute(req) ?? {});
   await http.get("/api/me");
   await http.post("/api/x");
@@ -114,7 +114,7 @@ test("Blob으로 온 문제 응답도 문제로 읽는다(Blob으로 받는 요�
   assert.deepEqual(reauths, ["reauth"]);
 });
 
-// 다시 로그인을 마치면 하던 일을 잇는다(부른 쪽은 기다리기만). 새 세션이라 토큰도 새로 받는다
+// 다시 로그인을 마치면 하던 일을 잇는다(호출한 쪽은 기다리기만). 새 세션이라 토큰도 새로 받는다
 test("다시 로그인을 마치면 그 요청을 새 토큰으로 한 번 다시 보낸다. 또 거절되면 더 묻지 않는다", async () => {
   let fresh = false;
   const { http, sent, reauths } = harness(
@@ -171,8 +171,8 @@ test("응답 없는 실패의 종류", () => {
   assert.equal(failureKind(undefined), null);
 });
 
-// 계정이 바뀐 탭: 이 탭의 사용자를 싣고, 서버가 account-changed로 거절하면 알리고 그 뒤로 보내지 않는다
-test("이 탭의 사용자를 싣는다. 계정을 알아보는 요청, 로그아웃, CSRF 토큰 받기에는 싣지 않는다", async () => {
+// 계정이 바뀐 탭: 이 탭의 사용자를 담고, 서버가 account-changed로 거절하면 알리고 그 뒤로 보내지 않는다
+test("이 탭의 사용자를 담는다. 계정을 알아보는 요청, 로그아웃, CSRF 토큰 받기에는 담지 않는다", async () => {
   const { http, sent } = harness((req) => tokenRoute(req) ?? {}, { user: "A" });
   await http.get("/api/guilds");
   await http.post("/api/x");

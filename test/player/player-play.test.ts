@@ -797,7 +797,7 @@ test("스포티파이: 동등물을 찾아 그 영상의 캐시가 있으면 파
   assert.equal(row?.audio_url, "https://www.youtube.com/watch?v=nnnnnnnnnnn", "스포티파이 곡 → 영상 을 링크 데이터에 적는다");
 });
 
-test("스포티파이: 영상 id를 몰라 동등물을 먼저 찾고 SponsorBlock을 묻는다. 구간은 이번 재생에 둔다", async () => {
+test("스포티파이: 영상 ID를 몰라 동등물을 먼저 찾고 SponsorBlock을 묻는다. 구간은 이번 재생에 둔다", async () => {
   const p = h.makePlayer();
   p.currentTrack = spotifyTrack();
   behavior.equivalent = () => "https://www.youtube.com/watch?v=s1sssssssss";
@@ -854,7 +854,7 @@ test("위치를 옮기면 직전 주소의 만료가 남은 곡을 받을 만큼
     await playOnce(p, 30000);
 
     assert.equal(asked, reused ? 1 : 2, `만료 ${expire}`);
-    assert.equal(calls.fetches[1].url, url, "위치를 주소에 싣지 않는다");
+    assert.equal(calls.fetches[1].url, url, "위치를 주소에 담지 않는다");
     const args = calls.spawns[1].args;
     assert.ok(args.indexOf("-ss") > args.indexOf("-i"), "파이프에서는 -ss가 -i 뒤");
     assert.equal(p.playback?.startOffsetMs, 30000);
@@ -1525,7 +1525,7 @@ test("play()는 느린 곡 찾기에 들어가기 전에 여는 중(starting)을
     });
 
   const opening = p.play(0);
-  assert.equal(p.isPlayStarting, true, "부르는 즉시");
+  assert.equal(p.isPlayStarting, true, "호출하는 즉시");
   for (let i = 0; i < 100 && !release; i++) await new Promise((done) => setImmediate(done));
   assert.ok(release, "곡 찾기에 들어갔다");
   assert.equal(p.isPlayStarting, true, "곡을 찾는 동안에도");

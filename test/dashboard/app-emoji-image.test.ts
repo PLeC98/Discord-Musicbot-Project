@@ -1,4 +1,4 @@
-// src/dashboard/app-emoji-image.ts: 올린 그림으로 앱 이모지 만들기(돌리고, 뒤집고, 정사각형으로 자르고, 128px).
+// src/dashboard/app-emoji-image.ts: 올린 이미지로 앱 이모지 만들기(돌리고, 뒤집고, 정사각형으로 자르고, 128px).
 // 방향은 귀퉁이 색으로 본다: 원본은 왼쪽 위 40×40만 빨갛고 나머지는 파랗다
 
 import { test } from "node:test";
@@ -100,7 +100,7 @@ test("자를 영역이 돌린 이미지 밖이면 거절", async () => {
   await assert.rejects(makeEmojiImage(await marked(200, 100), edit({ rotate: 90, left: 150 })), { code: "EMOJI_EDIT" });
 });
 
-test("움직이는 그림: 프레임마다 같은 편집, 프레임 수와 지연, 반복이 그대로", async () => {
+test("움직이는 이미지: 프레임마다 같은 편집, 프레임 수와 지연, 반복이 그대로", async () => {
   const colors = [RED, [0, 255, 0], BLUE];
   const frames = await Promise.all(
     colors.map(([r, g, b]) =>

@@ -62,7 +62,7 @@ const guild = {
   },
 };
 
-// 앱 이모지 조작은 가짜(app/app-emojis의 AppEmojis 대신). 넘겨받은 확인을 부른 뒤에 바꾼다
+// 앱 이모지 조작은 가짜(app/app-emojis의 AppEmojis 대신). 넘겨받은 확인을 호출한 뒤에 바꾼다
 const appEmojis = {
   room: () => 7,
   async add(name: string, _image: Buffer, check?: () => void) {
@@ -83,7 +83,7 @@ const appEmojis = {
   },
 };
 
-// 요청이 라우터에 들어갔다(그 뒤 정리 잠금을 기다린다). 라우터를 부른 뒤에 알린다
+// 요청이 라우터에 들어갔다(그 뒤 정리 잠금을 기다린다). 라우터를 호출한 뒤에 알린다
 let arrived: () => void = () => {};
 const marker = (_req: Request, _res: Response, next: NextFunction) => {
   next();
@@ -126,7 +126,7 @@ test("전체 공지: 보낼 채널을 찾는 사이 세션이 끝나면 401이�
   assert.deepEqual(outcome(r.status, r.json), ENDED);
 });
 
-test("앱 이모지 올리기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 올리지 않는다", async () => {
+test("앱 이모지 올리기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 올리지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const image = await sharp({ create: { width: 200, height: 100, channels: 4, background: "#e8417a" } })
     .png()
@@ -136,14 +136,14 @@ test("앱 이모지 올리기: 조작이 확인을 부르기 전에 세션이 �
   assert.deepEqual(outcome(res.status, (await res.json()) as { code?: string }), ENDED);
 });
 
-test("앱 이모지 이름 바꾸기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 바꾸지 않는다", async () => {
+test("앱 이모지 이름 바꾸기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 바꾸지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const r = await who.call("PATCH", `/api/app-emojis/${PARTY.id}`, { name: "celebrate" });
   assert.ok(at.emoji.fired, "조작 안에서 세션을 끝냈다");
   assert.deepEqual(outcome(r.status, r.json), ENDED);
 });
 
-test("앱 이모지 지우기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 지우지 않는다", async () => {
+test("앱 이모지 지우기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 지우지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const r = await who.call("DELETE", `/api/app-emojis/${PARTY.id}`);
   assert.ok(at.emoji.fired, "조작 안에서 세션을 끝냈다");

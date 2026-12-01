@@ -1,4 +1,4 @@
-// src/dashboard/routes/app-emojis.ts, app-emoji-glyphs.ts: 앱 이모지 목록(입력란 문자), 이미지, 그림 글꼴.
+// src/dashboard/routes/app-emojis.ts, app-emoji-glyphs.ts: 앱 이모지 목록(입력란 문자), 이미지, 이미지 글꼴.
 // 이미지는 캐시 폴더에 미리 둬 CDN에 가지 않는다
 
 import fs from "node:fs";

@@ -3,7 +3,7 @@
 // `parseInt`처럼 "120junk"를 120으로 삼키지 않는다. 경고 뒤 기본값으로 돌면 로그를 보지 않는 사이 의도하지 않은 값으로 운영된다.
 //
 // config는 불러와도 멈추지 않고 문제 목록을 낸다. 멈추는 것은 기동(src/index.ts)이 본체를 불러오기 전이다.
-// 값 계산은 loadConfig 순수 함수라 바로 부른다.
+// 값 계산은 loadConfig 순수 함수라 바로 호출한다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

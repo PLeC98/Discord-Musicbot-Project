@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import run, { useExec, useLaneSizes, useCpuSlots, cpuSlots, type Exec } from "../../src/sources/ytdlp-spawn.ts";
 
-// 부를 때마다 도는 수를 세고, finish로 하나씩 끝내는 가짜 yt-dlp
+// 호출할 때마다 도는 수를 세고, finish로 하나씩 끝내는 가짜 yt-dlp
 function fakeYtdlp() {
   const finishers: Array<() => void> = [];
   let running = 0;

@@ -1,4 +1,4 @@
-// 화면 문구 번들(한국어): 화면 문구 전부와 화면도 쓰는 봇 문구(bot/shared), 규칙 문구(rules). 이 언어의 화면 문구는 여기서만 부른다
+// 화면 문구 번들(한국어): 화면 문구 전부와 화면도 쓰는 봇 문구(bot/shared), 규칙 문구(rules). 이 언어의 화면 문구는 여기서만 import한다
 
 export * as admin from "./admin.ts";
 export * as ageContent from "./age-content.ts";

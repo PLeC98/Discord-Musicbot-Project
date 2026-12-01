@@ -188,7 +188,7 @@ test("기록이 없으면 다음 요청 때 현재 요청 정보로 만들고, �
   const sid = (store.sessionsOf("u5")[0] ?? { sid: "" }).sid;
   store.db.prepare("DELETE FROM session_devices WHERE sid = ?").run(sid);
   const listed = (await pc.list()).devices[0];
-  assert.equal(listed.known, true, "목록을 부른 요청이 기록을 만들었다");
+  assert.equal(listed.known, true, "목록을 호출한 요청이 기록을 만들었다");
   const first = openRecord(sid, store.readDevice(sid));
   await pc.list();
   const again = openRecord(sid, store.readDevice(sid));
@@ -289,7 +289,7 @@ test("다른 기기 로그아웃의 삭제가 실패하면 성공으로 응답�
     assert.equal(res.status, 503);
     const body = (await res.json()) as Unsaved;
     assert.deepEqual([body.code, body.signedOutCount, body.unsavedCount], ["sign-out-unsaved", 0, 2], "다른 기기 하나와 이 기기의 이전 세션");
-    assert.deepEqual(res.headers.getSetCookie(), [], "새 세션 쿠키를 싣지 않는다");
+    assert.deepEqual(res.headers.getSetCookie(), [], "새 세션 쿠키를 담지 않는다");
     assert.equal((await phone.go("/api/me/devices")).status, 401, "끊은 쿠키는 이 실행에서 쓸 수 없다");
     assert.equal((await pc.go("/api/me/devices")).status, 401, "이 기기도 로그아웃됐다");
     assert.equal(store.unsavedOf("unsaved1").length, 2);
@@ -396,11 +396,11 @@ test("같은 쿠키로 다른 기기 로그아웃을 동시에 두 번 누르면
   const [a, b] = await Promise.all([pc.go("/api/me/devices/sign-out-others", { method: "POST" }), twin("/api/me/devices/sign-out-others", { method: "POST" })]);
   assert.deepEqual([a.status, b.status].sort(), [200, 401]);
   const loser = a.status === 401 ? a : b;
-  assert.deepEqual(loser.headers.getSetCookie(), [], "진 쪽은 쿠키를 싣지 않는다");
+  assert.deepEqual(loser.headers.getSetCookie(), [], "진 쪽은 쿠키를 담지 않는다");
   assert.equal(store.sessionsOf("rotate-twice").length, 1);
 });
 
-test("이전 세션 id로 나가 있던 요청은 세션 id를 바꾼 뒤 끝나도 이전 쿠키를 싣지 않는다(새 쿠키를 덮지 않는다)", async () => {
+test("이전 세션 id로 나가 있던 요청은 세션 id를 바꾼 뒤 끝나도 이전 쿠키를 담지 않는다(새 쿠키를 덮지 않는다)", async () => {
   const pc = device(CHROME);
   await pc.login("rotate-inflight");
   let entered: () => void = () => {};

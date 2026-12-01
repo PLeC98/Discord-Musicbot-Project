@@ -23,7 +23,7 @@ async function settle<T>(t: TestContext, work: Promise<T>, times: number) {
   return work;
 }
 
-test("디스코드에 지금 채널을 묻고, 그 채널 참가로 음성 상태를 넘겨받은 뒤 나간다(게이트웨이). REST는 부르지 않고 리스너를 뗀다", async () => {
+test("디스코드에 지금 채널을 묻고, 그 채널 참가로 음성 상태를 넘겨받은 뒤 나간다(게이트웨이). REST는 호출하지 않고 리스너를 뗀다", async () => {
   const { guild, client, sent, order, rests } = lingeringGuild();
   assert.equal(await leaveLingeringVoice(guild, none), "gateway");
   assert.deepEqual(order, [ASKED, "op4:vc1", "op4:null"]);

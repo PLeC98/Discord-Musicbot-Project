@@ -307,7 +307,7 @@ test("보호 집합을 통째로 교체한다. 큐에서 빠진 키는 사라진
   warmer.tick();
   await settle();
 
-  assert.deepEqual(protection.at(-1)?.keys, ["yt:b"], "해제를 따로 부르지 않아도 빠진다");
+  assert.deepEqual(protection.at(-1)?.keys, ["yt:b"], "해제를 따로 호출하지 않아도 빠진다");
 });
 
 test("아직 캐시되지 않은 키도 보호한다 (예열이 끝나기 전에 퇴거가 돌 수 있다)", async () => {

@@ -13,7 +13,7 @@ afterEach(() => {
   takeLogLanguageNotice();
 });
 
-// 화면 언어가 먼저 늘어도(봇, 화면 번역) 로그 문구를 다 옮기기 전에는 로그 언어로 선택하지 않는다
+// 표시 언어가 먼저 늘어도(봇, 화면 번역) 로그 문구를 다 옮기기 전에는 로그 언어로 선택하지 않는다
 test("고를 수 있는 언어는 지원 언어 안에 있고 맨 앞이 기준 언어다", () => {
   assert.equal(LOG_LANGUAGES[0], BASE_LANGUAGE);
   const supported = new Set<string>(LANGUAGES.map((one) => one.tag));

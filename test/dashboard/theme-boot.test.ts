@@ -1,5 +1,5 @@
 // dashboard/public/theme-boot.js: 화면 스크립트보다 먼저 밝기 모드와 지난번 바탕색을 깐다. 기억이 없으면 style.css의 기본 바탕색이 보인다.
-// 지키는 것: 저장 키가 theme.ts와 같다, CSS 기본값이 기본 색 씨앗의 바탕색과 같다, 망가진 값이나 막힌 저장소에서도 어둡게로 시작한다
+// 지키는 것: 저장 키가 theme.ts와 같다, CSS 기본값이 기본값 기준 색상의 바탕색과 같다, 망가진 값이나 막힌 저장소에서도 어둡게로 시작한다
 
 import fs from "node:fs";
 import vm from "node:vm";
@@ -42,14 +42,14 @@ test("망가진 값이나 막힌 저장소에서도 어둡게로 시작한다", 
   assert.deepEqual(boot({ "theme:surface": JSON.stringify({ dark: "red; background: url(x)" }) }), { theme: "dark", scheme: "dark", surface: null }, "#RRGGBB만 받는다");
 });
 
-test("저장 키는 theme.ts와 같고, index.html이 화면 스크립트보다 먼저 부른다", () => {
+test("저장 키는 theme.ts와 같고, index.html이 화면 스크립트보다 먼저 불러온다", () => {
   const theme = read("dashboard/src/theme/theme.ts");
   for (const key of ["theme:mode", "theme:surface"]) assert.ok(BOOT.includes(`"${key}"`) && theme.includes(`"${key}"`), key);
   const html = read("dashboard/index.html");
   assert.ok(html.indexOf('src="/theme-boot.js"') > 0 && html.indexOf('src="/theme-boot.js"') < html.indexOf('type="module"'));
 });
 
-test("style.css의 기본 바탕색은 기본 색 씨앗의 바탕색이다", () => {
+test("style.css의 기본 바탕색은 기본값 기준 색상의 바탕색이다", () => {
   const css = read("dashboard/src/style.css");
   const dark = /:root \{[^}]*--md-surface: (#[0-9a-f]{6});/i.exec(css)?.[1];
   const light = /:root\[data-theme="light"\] \{[^}]*--md-surface: (#[0-9a-f]{6});/i.exec(css)?.[1];

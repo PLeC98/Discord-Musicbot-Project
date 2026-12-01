@@ -98,7 +98,7 @@ test("검색: 검색어 검사. 빈 것, 100자 넘음, 여럿이면 400 bad-que
   assert.deepEqual(searched, ["아이 유"], "두 글자 미만은 검색 모듈까지 가지 않는다");
 });
 
-test("검색: 결과 모양. 정본 주소, 그림, 방송 중, 시작 전 방송, 스포티파이 곡. 지금 곡이나 대기열에 있는 곡은 inQueue(세 주소 중 무엇이든)", async () => {
+test("검색: 결과 모양. 정본 주소, 썸네일, 방송 중, 시작 전 방송, 스포티파이 곡. 지금 곡이나 대기열에 있는 곡은 inQueue(세 주소 중 무엇이든)", async () => {
   // 대기열: 고정한 곡(pageUrl이 입력 그대로, requestKey는 정본), 출처가 있는 자동재생 곡(유튜브 영상은 audioUrl에만)
   fresh([
     { title: "고정", pageUrl: "https://youtu.be/pinned?si=x", requestKey: "https://www.youtube.com/watch?v=pinned", audioUrl: null },

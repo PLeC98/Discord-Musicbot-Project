@@ -76,7 +76,7 @@ test("쓰기: 모양이 틀리면 조작 번호와 필드를 가리켜 400, 맞�
   assert.equal(typeof written.json.revision, "number");
 });
 
-test("쓰기 본문은 조작 200개를 싣는다(32kb를 넘는다)", async () => {
+test("쓰기 본문은 조작 200개를 담는다(32kb를 넘는다)", async () => {
   const ops = Array.from({ length: 200 }, (_, i) => ({ op: "unpin", requestKey: `https://open.spotify.com/track/${String(i).padStart(22, "0")}`, expect: `https://soundcloud.com/some-artist-name/a-fairly-long-track-name-${"x".repeat(100)}-${i}` }));
   assert.ok(JSON.stringify({ ops }).length > 32 * 1024);
   const res = await call("POST", "/", { ops });

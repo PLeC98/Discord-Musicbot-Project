@@ -1,5 +1,5 @@
-// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 쪽은 장면도 색 짜임도 다르다.
-// 쪽 색은 대시보드 모드를 따라 어두운 모드는 어두운 면, 밝은 모드는 밝은 면이고, 쪽과 카드의 색은 어떤 색조, 채도, 체계 변형에서도 글자 대비 4.5 이상이다(바탕 장식 위에서도)
+// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 페이지는 장면도 색 짜임도 다르다.
+// 페이지 색은 대시보드 모드를 따라 어두운 모드는 어두운 면, 밝은 모드는 밝은 면이고, 페이지와 카드의 색은 어떤 색조, 채도, 체계 변형에서도 글자 대비 4.5 이상이다(바탕 장식 위에서도)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ test("같은 주인과 기간이면 같은 겉모습, 기간이나 주인이 다
   assert.notDeepEqual(pageLooks(lookKey("guild", "2", "2026-10"), KINDS), october, "다른 서버");
 });
 
-test("이웃한 쪽은 장면도 색 짜임도 다르고, 장면은 늘 아는 것", () => {
+test("이웃한 페이지는 장면도 색 짜임도 다르고, 장면은 늘 아는 것", () => {
   for (const period of ["2026-01", "2026-02", "2026-Q3", "2026", "2025-12"]) {
     const looks = pageLooks(lookKey("me", "42", period), KINDS);
     assert.equal(looks.length, KINDS.length);
@@ -46,10 +46,10 @@ const contrast = (a: string, b: string) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-// 쪽(두 모드)과 카드(세 바탕)의 모든 짜임
+// 페이지(두 모드)와 카드(세 바탕)의 모든 짜임
 const looksOf = (seed: number, scheme: (typeof STORY_SCHEMES)[number]) => [...STORY_POLARITIES.flatMap((p) => [true, false].map((dark) => ({ at: `${p} ${dark ? "dark" : "light"}`, c: storyColors(seed, p, dark, scheme) })))];
 
-test("어두운 모드의 쪽 바탕은 어둡고 밝은 모드는 밝다(모드와 상관없이 쨍한 면이 깔리지 않는다)", () => {
+test("어두운 모드의 페이지 바탕은 어둡고 밝은 모드는 밝다(모드와 상관없이 쨍한 면이 깔리지 않는다)", () => {
   for (const scheme of STORY_SCHEMES) {
     for (let hue = 0; hue < 360; hue += 30) {
       for (const polarity of STORY_POLARITIES) {
@@ -61,7 +61,7 @@ test("어두운 모드의 쪽 바탕은 어둡고 밝은 모드는 밝다(모드
   }
 });
 
-test("색 짜임의 글자와 강조색은 어떤 그림에서도 바탕 대비 4.5 이상, 글자는 장식 색 위에서도 4.5 이상", () => {
+test("색 짜임의 글자와 강조색은 어떤 이미지에서도 바탕 대비 4.5 이상, 글자는 장식 색 위에서도 4.5 이상", () => {
   for (const scheme of STORY_SCHEMES) {
     for (let hue = 0; hue < 360; hue += 15) {
       for (const chroma of [0, 8, 30, 70, 110]) {
@@ -79,7 +79,7 @@ test("색 짜임의 글자와 강조색은 어떤 그림에서도 바탕 대비 
   }
 });
 
-test("카드 색: 어떤 그림에서도 글자는 깔리는 면 모두(바탕, 번지는 색, 숫자 칸) 위에서 대비 4.5 이상, 거대한 글자는 대비 3 이상이고, 바탕은 고른 밝기를 따른다", () => {
+test("카드 색: 어떤 이미지에서도 글자는 깔리는 면 모두(바탕, 번지는 색, 숫자 칸) 위에서 대비 4.5 이상, 거대한 글자는 대비 3 이상이고, 바탕은 고른 밝기를 따른다", () => {
   for (const scheme of STORY_SCHEMES) {
     for (let hue = 0; hue < 360; hue += 15) {
       for (const chroma of [0, 8, 30, 70, 110]) {

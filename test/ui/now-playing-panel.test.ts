@@ -1,4 +1,4 @@
-// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대, 새 리캡 알림 줄
+// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 바, 새 리캡 알림 줄
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";
 import { test, after } from "node:test";
@@ -87,7 +87,7 @@ test("now-playing 컨테이너: 썸네일 유무와 무관하게 전송 가능�
   }
 });
 
-test("그림이 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 그림이 있는 곡으로 바뀌면 뗀다", async () => {
+test("앨범아트가 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 앨범아트가 있는 곡으로 바뀌면 뗀다", async () => {
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
   const bare: QueuedTrack = { title: "파일", pageUrl: "https://example.org/a.mp3", requestKey: "https://example.org/a.mp3", duration: 127, platform: "direct", thumbnail: null };
@@ -99,12 +99,12 @@ test("그림이 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 �
   assert.ok(JSON.stringify(sent.components[0].toJSON()).includes("attachment://no-art.png"));
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [null, null], "같은 패널의 갱신: 다시 올리지 않는다");
   const swapped = await panels._playingPayload(player, art);
-  assert.deepEqual(shape(swapped), [null, []], "그림이 있는 곡: 뗀다");
-  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "그림은 큰 것으로(ui/discord-art)");
-  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 그림 없는 곡: 올린다");
+  assert.deepEqual(shape(swapped), [null, []], "앨범아트가 있는 곡: 뗀다");
+  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "앨범아트는 큰 것으로(ui/discord-art)");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 앨범아트 없는 곡: 올린다");
 });
 
-test("직접 링크 곡의 파일 태그 그림: 첨부해 걸고 같은 그림이면 다시 올리지 않는다. 음표 → 그림 → 같은 그림 → 주소 그림 → 음표", async (t) => {
+test("직접 링크 곡의 파일 태그 앨범아트: 첨부해 걸고 같은 앨범아트면 다시 올리지 않는다. 음표 → 앨범아트 → 같은 앨범아트 → 주소 앨범아트 → 음표", async (t) => {
   const url = "https://files.test/panel-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const panels = newPanels();
@@ -114,12 +114,12 @@ test("직접 링크 곡의 파일 태그 그림: 첨부해 걸고 같은 그림�
   const video: QueuedTrack = { ...bare, title: "영상", thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" };
   const shape = (payload: { files?: Array<{ name: string }>; attachments?: [] }) => [payload.files?.map((one) => one.name) ?? null, payload.attachments ?? null];
 
-  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "그림을 모르는 곡: 음표");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "앨범아트를 모르는 곡: 음표");
   const withArt = await panels._playingPayload(player, tagged);
-  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 그림으로 바꿔 올린다");
+  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 앨범아트로 바꿔 올린다");
   assert.ok(JSON.stringify(withArt.components[0].toJSON()).includes("attachment://art.jpg"));
-  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 그림: 다시 올리지 않는다");
-  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 그림: 뗀다");
+  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 앨범아트: 다시 올리지 않는다");
+  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 앨범아트: 뗀다");
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 음표");
 });
 
@@ -159,7 +159,7 @@ test("now-playing 컨테이너: 제목은 화면 폭 136, 아티스트는 78까�
 });
 
 // ── 끝난 패널 ──
-// 부르는 곳이 현재 곡을 먼저 비우므로, 버튼 끄기는 곡 정보 없이도 돌아야 한다.
+// 호출하는 곳이 현재 곡을 먼저 비우므로, 버튼 끄기는 곡 정보 없이도 돌아야 한다.
 
 // 전용 채널은 임시 DB에 둔다
 const store = tempStore.openTempStore("embed-manager-");
@@ -185,7 +185,7 @@ const shape = (json: Json) => json.components.map((c) => c.type);
 const buttonsOf = (json: Json) => json.components.filter((c) => c.type === 1).flatMap((row) => row.components ?? []);
 const jsonOf = (builder: { toJSON(): unknown }) => builder.toJSON() as Json;
 
-// 대시보드 주소를 정해 두고 부른다. 주소에 따라 링크가 달라지는 테스트는 값을 정해 설정 기본값에 기대지 않는다
+// 대시보드 주소를 정해 두고 호출한다. 주소에 따라 링크가 달라지는 테스트는 값을 정해 설정 기본값에 기대지 않는다
 async function withDashboardUrl<T>(url: string, run: () => Promise<T>) {
   const saved = config.dashboard.url;
   config.dashboard.url = url;
@@ -403,7 +403,7 @@ test("/join만 했을 때: 곡을 기다리는 문구와 퇴장 시각", async (
   assert.match(json, /<t:1600:R> 쉬러 갈게요/);
 });
 
-test("진행 막대: 한 번 갱신이 모르는 오류를 던지면 남기고 이 곡의 갱신을 멈춘다", async (t) => {
+test("진행 바: 한 번 갱신이 모르는 오류를 던지면 남기고 이 곡의 갱신을 멈춘다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g1", name: "서버" }, currentTrack: { title: "곡" }, nowPlayingMessage: { id: "m1" } });
@@ -418,14 +418,14 @@ test("진행 막대: 한 번 갱신이 모르는 오류를 던지면 남기고 �
   assert.deepEqual(
     sink.buffer
       .slice(from)
-      .filter((e) => e.text.startsWith("진행 막대"))
+      .filter((e) => e.text.startsWith("진행 바"))
       .map((e) => [e.level, e.text.split("\n")[0]]),
-    [["error", "진행 막대 갱신 중 예외가 발생해 현재 곡의 진행 막대 갱신 중단(서버): Error: boom"]],
+    [["error", "진행 바 갱신 중 예외가 발생해 현재 곡의 진행 바 갱신 중단(서버): Error: boom"]],
   );
 });
 
 // 디스코드가 5초 넘게 걸려도 두 갱신이 겹치지 않는다
-test("진행 막대: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 중에 멈추면 다시 걸지 않는다", async (t) => {
+test("진행 바: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 중에 멈추면 다시 걸지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g1", name: "서버" }, currentTrack: { title: "곡" }, nowPlayingMessage: { id: "m1" } });
@@ -477,7 +477,7 @@ test("진행 막대: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 �
   assert.equal(panels.progressTimers.has("g1"), false);
 });
 
-test("진행 막대: 멈춰 있으면 고치지 않고 쉬다가 소리가 다시 나면 다시 건다. 오류로 멈춘 갱신은 되살리지 않는다", async (t) => {
+test("진행 바: 멈춰 있으면 고치지 않고 쉬다가 소리가 다시 나면 다시 건다. 오류로 멈춘 갱신은 되살리지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const edits: unknown[] = [];

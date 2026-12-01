@@ -82,7 +82,7 @@ test("사용자 데이터: 모든 사람의 설정을 지우고 개요의 수도
   assert.equal(reset.overview("봇", false).userData.users, 0);
 });
 
-test("디스플레이: 파비콘 그림과 로그인 배경(기록, 화면 값, 한도)을 비운다", async () => {
+test("디스플레이: 파비콘 이미지와 로그인 배경(기록, 화면 값, 한도)을 비운다", async () => {
   const png = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 1 } } })
     .png()
     .toBuffer();
@@ -99,7 +99,7 @@ test("디스플레이: 파비콘 그림과 로그인 배경(기록, 화면 값, 
   assert.deepEqual(
     fs.readdirSync(path.join(DISPLAY, "favicon")).filter((name) => name.endsWith(".png")),
     [],
-    "그림 파일도 지운다",
+    "이미지 파일도 지운다",
   );
   const left = backgrounds.loaded();
   assert.deepEqual([left.current, left.items, left.options, left.limits], [null, [], LOGIN_BG_OPTIONS_DEFAULT, LOGIN_BG_LIMITS_DEFAULT]);

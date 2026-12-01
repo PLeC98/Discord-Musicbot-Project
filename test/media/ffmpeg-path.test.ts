@@ -82,7 +82,7 @@ test("설치본이 실행되지 않으면 이전 설치본으로 뜨고, 기동 
   if (read.kind === "ok") assert.deepEqual([read.state.active?.folder, read.state.previous, read.state.rejected], [good.folder, null, [broken.release]]);
 });
 
-test("ffmpegInfo: 지금 쓰는 ffmpeg와 기록의 고정, 물린 릴리스, 기본 릴리스를 반환하고, 부를 때마다 기록을 새로 읽는다", (t) => {
+test("ffmpegInfo: 지금 쓰는 ffmpeg와 기록의 고정, 물린 릴리스, 기본 릴리스를 반환하고, 호출할 때마다 기록을 새로 읽는다", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ffmpeg-info-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
   const pin = "autobuild-2026-09-30-12-59";

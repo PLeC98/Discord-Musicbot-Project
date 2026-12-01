@@ -126,7 +126,7 @@ test("너무 큰 필드는 앞뒤를 남기고 잘라 잘림을 적는다", () =
   assert.ok(entry.bytes < requests.MAX_FIELD_BYTES + 1000);
 });
 
-test("통계 행: 출처로 필터링하고 토큰을 못 읽은 요청은 0으로 센다", () => {
+test("통계 행: 출처로 필터링하고 토큰을 못 읽은 요청은 0으로 집계한다", () => {
   requests.clearUsage();
   add();
   add({ source: "models", tokens: null, costUsd: 0 });

@@ -17,7 +17,7 @@ const listeningDb = new DbFile({
   onMismatch: {
     hint: (found, file) => L.core.listeningDbSchemaMismatch({ dbVersion: found, botVersion: VERSION, file }),
   },
-  // 기록을 끄면 행을 삭제하므로 파일도 줄어야 한다. 공간은 삭제 뒤 PRAGMA incremental_vacuum을 불러야 돌아온다
+  // 기록을 끄면 행을 삭제하므로 파일도 줄어야 한다. 공간은 삭제 뒤 PRAGMA incremental_vacuum을 실행해야 돌아온다
   autoVacuum: "INCREMENTAL",
   createTables,
 });
@@ -27,7 +27,7 @@ function createPersonalTables(db: Db) {
     -- 개인 기록: 청취 기록을 켠 사람이 재생 하나에서 들은 것. 서버 기록에 기대지 않게 재생의 값을 복사해 둔다(서버 기록이 지워져도 남는다).
     -- play_id: 기록기의 재생 id. 같은 재생 도중에 사용 중지나 삭제 뒤 다시 켜면 새 id로 따로 쌓는다(지운 것과 섞이지 않게).
     -- recorded_from: 이 사람의 기록이 이 재생을 쓰기 시작한 때(사람의 마지막 삭제 시각과 비교한다). played_ms: 재생 전체의 실제 재생 시간,
-    -- heard_ms: 그중 이 사람이 들은 시간, together_ms: 다른 사람과 함께 들은 시간, mine: 이 사람이 넣은 곡.
+    -- heard_ms: 그중 이 사람의 청취 시간, together_ms: 다른 사람과 함께 들은 시간, mine: 이 사람이 넣은 곡.
     -- extra: JSON. 이 사람이 들은 위치 구간, 건너뛴 구간, 요청 메타데이터, 반복 모드, 자동재생 장르와 소스, /replay로 다시 들었는지
     CREATE TABLE IF NOT EXISTS personal_plays (
       user_id            TEXT    NOT NULL,
@@ -238,7 +238,7 @@ function createTables(db: Db) {
 
     -- 서버마다의 청취 기록 설정과 상태. 관리자가 설정을 바꾸거나 삭제 시각이 생길 때만 행을 만든다(행이 없으면 기본값: 켜짐)
     -- enabled: 1 켜짐, 0 꺼짐. deleted_at: 마지막으로 서버 기록을 삭제한 때. 이보다 앞서 기록을 시작한(recorded_from) 재생은 남지 않는다
-    -- retention_months: 보관 기간(NULL이면 무기한), recap_excluded: JSON, 리캡에서 뺄 항목. left_at: 봇이 서버에서 나간 때(돌아오면 NULL)
+    -- retention_months: 보관 기간(NULL이면 무기한), recap_excluded: JSON, 리캡에서 제외할 항목. left_at: 봇이 서버에서 나간 때(돌아오면 NULL)
     CREATE TABLE IF NOT EXISTS guild_state (
       guild_id          TEXT    PRIMARY KEY,
       enabled           INTEGER NOT NULL DEFAULT 1,
@@ -259,7 +259,7 @@ function createTables(db: Db) {
 
 function createRecapTable(db: Db) {
   db.exec(`
-    -- 저장된 연 리캡: 보관 기간 때문에 그 해의 원본을 처음 지우기 전에 계산해 둔 것. scope: guild(서버 리캡, 기록 당시 공개 채널만), user(내 리캡).
+    -- 저장된 연간 리캡: 보관 기간 때문에 그 해의 원본을 처음 지우기 전에 계산해 둔 것. scope: guild(서버 리캡, 기록 당시 공개 채널만), user(내 리캡).
     -- recap: JSON(rules/listening-recap의 Recap), version: 그 형식의 버전, created_at: 만든 시각(이보다 뒤에 기록을 삭제했으면 정리 작업이 지운다)
     CREATE TABLE IF NOT EXISTS saved_recaps (
       scope       TEXT    NOT NULL,

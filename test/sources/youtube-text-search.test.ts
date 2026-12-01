@@ -52,7 +52,7 @@ test("영상 항목을 곡으로 읽는다: 제목, 채널, 길이, 다듬은 �
       ["bbbbbbbbbbb", "라디오", "채널", 0, true, "is_live", "https://www.youtube.com/watch?v=bbbbbbbbbbb", "youtube"],
     ],
   );
-  assert.equal(found.tracks[0].thumbnail, youtubeArt("aaaaaaaaaaa"), "영상 id로 만든 썸네일");
+  assert.equal(found.tracks[0].thumbnail, youtubeArt("aaaaaaaaaaa"), "영상 ID로 만든 썸네일");
 });
 
 test("연령 인증 안내만 오면 결과 없음과 구분한다", async () => {

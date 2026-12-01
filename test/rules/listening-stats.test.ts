@@ -1,4 +1,4 @@
-// src/rules/listening-stats.ts: 통계의 집계. 시간은 재생 시간 행의 날에, 횟수는 시작한 날에 센다. 유효 재생, 재생 완료, 목록 넷, 분포, 내 통계의 필드
+// src/rules/listening-stats.ts: 통계의 집계. 시간은 재생 시간 행의 날에, 횟수는 시작한 날에 집계한다. 유효 재생, 재생 완료, 목록 넷, 분포, 내 통계의 필드
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -46,25 +46,25 @@ test("재생 완료: 들은 위치 구간이 건너뛴 구간을 뺀 길이의 9
       }),
     ),
     false,
-    "같은 구간을 되풀이해 들어도 한 번만 센다",
+    "같은 구간을 되풀이해 들어도 한 번만 집계한다",
   );
   for (const p of [play("a", { kind: "live" }), play("a", { kind: "radio" }), play("a", { lengthMs: null })]) assert.equal(completed(p), null);
 });
 
-test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣거나 끝까지 들은 재생, 평균 동시 청취자는 듣던 사람 시간 합 / 들은 시간", () => {
+test("요약: 시간은 한 명 이상 듣던 시간, 횟수는 30초 넘게 듣거나 끝까지 들은 재생, 평균 동시 청취자는 듣던 사람 시간 합 / 청취 시간", () => {
   const plays = [play("a"), play("b", { heardMs: 20_000, heard: [[0, 20_000]], endReason: "skipped" }), play("c", { lengthMs: 25_000, playedMs: 25_000, heardMs: 25_000, heard: [[0, 25_000]] })];
   const hours = [hour("a"), hour("b", { heardMs: 20_000, listenerMs: 20_000, togetherMs: 0 }), hour("c", { heardMs: 25_000, listenerMs: 25_000, togetherMs: 0 })];
   const s = run(plays, hours, [item("yt:a"), item("yt:b"), item("yt:c")]);
-  assert.deepEqual([s.summary.heardMs, s.summary.plays, s.summary.togetherMs], [245_000, 2, 200_000], "20초 듣고 넘긴 재생은 세지 않고, 25초짜리 곡을 끝까지 들은 것은 센다");
+  assert.deepEqual([s.summary.heardMs, s.summary.plays, s.summary.togetherMs], [245_000, 2, 200_000], "20초 듣고 넘긴 재생은 집계하지 않고, 25초짜리 곡을 끝까지 들은 것은 집계한다");
   assert.equal(s.summary.avgListeners, 445_000 / 245_000);
 });
 
-test("아무도 듣지 않는 채로 끝까지 재생된 곡은 세지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
+test("아무도 듣지 않는 채로 끝까지 재생된 곡은 집계하지 않는다(서버의 위치 구간은 듣는 사람이 없어도 늘어난다)", () => {
   const s = run([play("alone", { heardMs: 0 }), play("short", { lengthMs: 25_000, playedMs: 25_000, heardMs: 10_000, heard: [[0, 25_000]] })], [hour("alone", { heardMs: 0 }), hour("short", { heardMs: 10_000 })], [item("yt:alone"), item("yt:short")]);
   assert.equal(s.summary.plays, 0, "짧은 곡도 재생 시간의 90% 이상을 누군가 들어야 끝까지 들은 것");
 });
 
-test("기간: 기간 전에 시작한 재생은 시간만, 기간 안의 재생 시간 행만 센다", () => {
+test("기간: 기간 전에 시작한 재생은 시간만, 기간 안의 재생 시간 행만 집계한다", () => {
   const from = T0 + 2 * HOUR;
   const plays = [play("long", { startedAt: T0 + HOUR, kind: "live", lengthMs: null }), play("in", { startedAt: T0 + 3 * HOUR })];
   const hours = [hour("long", { hour: T0 + HOUR, heardMs: 3_600_000 }), hour("long", { hour: T0 + 2 * HOUR, heardMs: 3_600_000 }), hour("in", { hour: T0 + 3 * HOUR })];
@@ -121,7 +121,7 @@ test("방송: 라이브와 라디오는 곡 목록에 들어가지 않는다. �
   );
 });
 
-test("출처: Spotify 링크로 넣어 유튜브에서 재생한 것은 따로 센다. 자동재생 곡을 들은 시간", () => {
+test("출처: Spotify 링크로 넣어 유튜브에서 재생한 것은 따로 집계한다. 자동재생 곡의 청취 시간", () => {
   const plays = [play("a", { requestKey: "https://open.spotify.com/track/x" }), play("b", { addedVia: "autoplay" })];
   const s = run(plays, [hour("a"), hour("b", { heardMs: 100_000 })], [item("yt:a"), item("yt:b")]);
   assert.deepEqual(
@@ -176,7 +176,7 @@ test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 
   );
 });
 
-test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 들은 시간 중 값이 있는 것이 절반을 넘을 때만 보이고, 장르는 크기순(기타는 끝), 연대는 시간순이다", () => {
+test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 청취 시간 중 값이 있는 것이 절반을 넘을 때만 보이고, 장르는 크기순(기타는 끝), 연대는 시간순이다", () => {
   const tagged = (key: string, genre: string | null, year: number | null) => item(key, { info: { ...song([key], key), genre, year } });
   const plays = [play("a"), play("b"), play("c"), play("d"), play("e")];
   const hours = [hour("a", { heardMs: 300_000 }), hour("b"), hour("c"), hour("d"), hour("e", { heardMs: 100_000 })];
@@ -200,7 +200,7 @@ test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 들�
   assert.deepEqual([sparse.genres, sparse.decades], [null, null]);
 });
 
-test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으로 센다. 확인된 곡은 곡과 가수, 분포에, 후보는 받은 제목과 방송 이름으로. 방송 줄에 그 안에서 들은 곡", () => {
+test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으로 집계한다. 확인된 곡은 곡과 가수, 분포에, 후보는 받은 제목과 방송 이름으로. 방송 줄에 그 안에서 들은 곡", () => {
   const radio = item("dl:radio", { platform: "direct", title: "Radio X", uploader: null, uploaderId: null, thumbnail: null, info: { kind: "broadcast", artists: [], title: null, songKey: null, confirmed: false } });
   const segments = [
     { title: "Aimer - 残響散歌", at: T0, heardMs: 180_000 },
@@ -218,14 +218,14 @@ test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으�
   const p = play("r", { itemKey: "dl:radio", kind: "radio", lengthMs: null, playedMs: 1_000_000, heardMs: 1_000_000, heard: [], segments });
   const s = aggregate({ plays: [p], hours: [hour("r", { heardMs: 1_000_000 })], items: new Map([[radio.key, radio]]), segments: infos, from: null, clock: clockOf("UTC"), personal: false });
   const aimer = s.songs.find((e) => e.title === "残響散歌");
-  assert.deepEqual([aimer?.plays, aimer?.heardMs, aimer?.confirmed], [2, 280_000, true], "20초 구간은 세지 않는다");
+  assert.deepEqual([aimer?.plays, aimer?.heardMs, aimer?.confirmed], [2, 280_000, true], "20초 구간은 집계하지 않는다");
   assert.deepEqual(
     s.artists.map((a) => [a.title, a.plays]),
     [["Aimer", 2]],
   );
   const candidate = s.songs.find((e) => !e.confirmed);
   assert.deepEqual([candidate?.title, candidate?.uploader, candidate?.plays], ["Someone - Unknown Song", "Radio X", 1], "후보는 받은 제목과 방송 이름");
-  assert.equal(s.songs.length, 2, "방송 이름과 같은 제목, 곡으로 읽지 못한 제목은 세지 않는다");
+  assert.equal(s.songs.length, 2, "방송 이름과 같은 제목, 곡으로 읽지 못한 제목은 집계하지 않는다");
   assert.deepEqual(
     s.broadcasts[0]?.songs?.map((e) => [e.title, e.plays]),
     [
@@ -241,10 +241,10 @@ test("곡 구간: 라디오에서 30초 넘게 들은 구간을 곡 한 번으�
   assert.equal(s.completed.length, 0);
 
   const later = aggregate({ plays: [p], hours: [hour("r", { heardMs: 1_000_000 })], items: new Map([[radio.key, radio]]), segments: infos, from: T0 + 300_000, clock: clockOf("UTC"), personal: false });
-  assert.equal(later.songs.find((e) => e.title === "残響散歌")?.plays, 1, "기간 앞에 들은 구간은 세지 않는다");
+  assert.equal(later.songs.find((e) => e.title === "残響散歌")?.plays, 1, "기간 앞에 들은 구간은 집계하지 않는다");
 });
 
-test("곡 구간: 믹스는 들은 위치 구간과 챕터가 겹친 시간으로 챕터마다 세고, 믹스 자체는 방송 목록에 들어간다", () => {
+test("곡 구간: 믹스는 들은 위치 구간과 챕터가 겹친 시간으로 챕터마다 집계하고, 믹스 자체는 방송 목록에 들어간다", () => {
   const chapters = [
     { start: 0, end: 200_000, title: "Ado - 唱" },
     { start: 200_000, end: 400_000, title: "Eve - 廻廻奇譚" },
@@ -282,7 +282,7 @@ test("곡 구간이 먼저 만든 곡, 가수 줄에도 뒤에 오는 일반 재
   assert.deepEqual([s.songs[0]?.thumbnail, s.artists[0]?.thumbnail], ["https://i/yt:v", "https://i/yt:v"]);
 });
 
-test("곡 줄의 그림은 재생 중 패널에 보인 그림(요청 메타데이터의 art)이 먼저, 확인되지 않은 곡은 이름도 요청한 쪽의 것", () => {
+test("곡 줄의 앨범아트는 재생 중 패널에 표시된 앨범아트(요청 메타데이터의 art)가 먼저, 확인되지 않은 곡은 이름도 요청 측의 것", () => {
   const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수"] };
   const confirmed = run([play("c", { itemKey: "yt:c", request: { art: "https://i.scdn.co/c", spotify } })], [hour("c")], [item("yt:c", { info: song(["가수"], "곡") })]);
   assert.equal(confirmed.songs[0]?.thumbnail, "https://i.scdn.co/c");

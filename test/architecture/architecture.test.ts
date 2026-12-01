@@ -1,4 +1,4 @@
-// 구조 게이트. 부르는 방향, 순환, 지연 부름, config 꺼내 두기, 모듈과 메서드 교체, 첫 테스트 뒤 기다리기를 기준선과 맞춘다.
+// 구조 게이트. import 방향, 순환, 지연 import, config 꺼내 두기, 모듈과 메서드 교체, 첫 테스트 뒤 기다리기를 기준선과 맞춘다.
 //
 // 기준선(baseline.json)은 줄이기만 한다. 새 위반은 실패한다. 위반을 없앴으면 기준선에서도 지운다.
 // 안 지우면 실패한다. 남은 슬롯만큼 새 위반이 숨기 때문이다(eslint 억제 파일과 같은 규칙).
@@ -41,20 +41,20 @@ test("봇 코드 파일을 전부 읽었고, 모든 파일이 층에 속한다",
   assert.deepEqual(now.unknownLayer, [], `층 차례(${LAYERS.join(" → ")})에 없는 폴더. scan.ts의 LAYERS에 자리를 정한다`);
 });
 
-test("층 순서를 거슬러 부르지 않는다", () => {
-  sameList("부르는 방향", now.direction, baseline.direction);
+test("층 순서를 거슬러 import하지 않는다", () => {
+  sameList("import 방향", now.direction, baseline.direction);
 });
 
-test("순환이 없다(폴더 안에서도, 지연 부름까지)", () => {
+test("순환이 없다(폴더 안에서도, 지연 import까지)", () => {
   sameList("순환에 든 선", now.cycles, baseline.cycles);
 });
 
-test("경로가 글자가 아닌 부름은 정해진 파일에만 있다", () => {
-  sameList("글자가 아닌 부름", [...new Set(now.unseen.map((u) => u.split(":")[0]))], baseline.unseen);
+test("경로가 글자가 아닌 import는 정해진 파일에만 있다", () => {
+  sameList("글자가 아닌 import", [...new Set(now.unseen.map((u) => u.split(":")[0]))], baseline.unseen);
 });
 
-test("함수 안에서 부르지 않는다(지연 import)", () => {
-  sameCounts("지연 부름", now.lazyImport, baseline.lazyImport);
+test("함수 안에서 import하지 않는다(지연 import)", () => {
+  sameCounts("지연 import", now.lazyImport, baseline.lazyImport);
 });
 
 test("모듈 맨 위에서 config 값을 꺼내 두지 않는다", () => {
@@ -69,11 +69,11 @@ test("테스트가 프로젝트 모듈의 메서드를 덮어쓰지 않는다", 
   sameList("메서드 교체", now.methodSwap, baseline.methodSwap);
 });
 
-// 테스트는 진입 파일을 부르지 않으므로 .env를 읽지 않는다. 설정 모듈이 읽으면 운영자가 바꾼 값, 비밀이 테스트에 샌다
+// 테스트는 진입 파일을 import하지 않으므로 .env를 읽지 않는다. 설정 모듈이 읽으면 운영자가 바꾼 값, 비밀이 테스트에 샌다
 test(".env는 진입 파일의 첫 줄만 읽는다", () => {
   assert.deepEqual(now.envFileLoad, ["src/config/env-file.ts"]);
   assert.ok(now.configEntries.includes("src/index.ts") && now.configEntries.length > 1, now.configEntries.join(", "));
-  assert.deepEqual(now.withoutBootstrap, [], "설정에 닿는 진입 파일은 프로젝트 모듈 중 app/env-bootstrap을 맨 먼저 부른다");
+  assert.deepEqual(now.withoutBootstrap, [], "설정에 닿는 진입 파일은 프로젝트 모듈 중 app/env-bootstrap을 맨 먼저 import한다");
 });
 
 // 설정 검사 글은 설정 모듈을 평가할 때 그려지므로, 로그 언어는 그보다 먼저 정해져 있어야 한다
@@ -82,18 +82,18 @@ test("실행을 시작하는 파일은 다른 무엇보다 먼저 로그 언어�
     ["src/index.ts", "scripts/setup-config.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
     now.startFiles.join(", "),
   );
-  assert.ok(!now.startFiles.includes("scripts/download.ts"), "다른 파일이 부르는 scripts 모듈은 진입이 아니다");
-  assert.deepEqual(now.withoutLogLanguage, [], "첫 부름이 app/env-bootstrap 이나 infra/log/choose-at-start");
+  assert.ok(!now.startFiles.includes("scripts/download.ts"), "다른 파일이 import하는 scripts 모듈은 진입이 아니다");
+  assert.deepEqual(now.withoutLogLanguage, [], "첫 import가 app/env-bootstrap 이나 infra/log/choose-at-start");
   const boot = fs.readFileSync(path.join(PROJECT.root, "src", "app", "env-bootstrap.ts"), "utf8");
   assert.match(boot, /\nloadEnv\(\);\nchooseLogLanguage\(\);\n/, "env-bootstrap 은 .env를 읽은 바로 뒤에 고른다");
 });
 
-test("로그 언어를 고르는 모듈은 태그 맞추기와 그 데이터 말고 다른 프로젝트 모듈, Node 내장 모듈, 패키지를 부르지 않는다(화면 번들까지 닿고 설정, 로거보다 먼저 돈다)", () => {
+test("로그 언어를 고르는 모듈은 태그 맞추기와 그 데이터 말고 다른 프로젝트 모듈, Node 내장 모듈, 패키지를 import하지 않는다(화면 번들까지 닿고 설정, 로거보다 먼저 돈다)", () => {
   assert.deepEqual(now.chooseReach, ["data/cldr-region-groups.json", "src/infra/language-tag.ts", "src/infra/log/choose-language.ts", "src/infra/log/language.ts"]);
   assert.deepEqual(now.chooseBareImports, []);
 });
 
-test("로그 문구 진입점은 문구 번들 장치와 로그 문구표만 부른다(로그, 설정, Node 내장 모듈, 패키지 없이). 한국어 문구표는 조사 도우미와 그 받침 표도", () => {
+test("로그 문구 진입점은 문구 번들 장치와 로그 문구표만 import한다(로그, 설정, Node 내장 모듈, 패키지 없이). 한국어 문구표는 조사 도우미와 그 받침 표도", () => {
   const allowed = (rel: string) => /^src\/infra\/(text-bundle|text-fill|pseudo-text)\.ts$|^src\/infra\/log\/(text|log-text|language)\.ts$|^locales\/[^/]+\/log\/|^src\/infra\/(josa|english-final)\.ts$|^data\/(kanji|english)-finals\.json$/.test(rel);
   assert.ok(
     now.logTextReach.some((rel) => rel.startsWith("locales/ko/log/")),
@@ -106,7 +106,7 @@ test("로그 문구 진입점은 문구 번들 장치와 로그 문구표만 부
   assert.deepEqual(now.logTextBareImports, []);
 });
 
-test(".env를 읽지 않는 진입의 첫 줄은 경로 모듈과 Node 내장 모듈만 더 부른다(node_modules 없이 돈다)", () => {
+test(".env를 읽지 않는 진입의 첫 줄은 경로 모듈과 Node 내장 모듈만 더 import한다(node_modules 없이 돈다)", () => {
   assert.deepEqual(now.atStartReach, ["data/cldr-region-groups.json", "src/infra/language-tag.ts", "src/infra/log/choose-at-start.ts", "src/infra/log/choose-language.ts", "src/infra/log/language.ts", "src/infra/project-paths.ts"]);
   assert.deepEqual(
     now.atStartBareImports.filter((spec) => !builtinModules.includes(spec.replace(/^node:/, ""))),
@@ -141,7 +141,7 @@ test("봇, 테스트, 스크립트의 파일 이름은 kebab-case", () => {
   assert.deepEqual(bad, []);
 });
 
-test("워커는 로그 문구 진입점을 부르지 않는다(로그 언어를 고르지 않아 기준 언어로 그린다. 메인에 글이나 코드를 보낸다)", () => {
+test("워커는 로그 문구 진입점을 import하지 않는다(로그 언어를 고르지 않아 기준 언어로 그린다. 메인에 글이나 코드를 보낸다)", () => {
   assert.ok(now.workerFiles.length > 0, "따라가기가 워커 진입 파일을 찾는다");
   assert.deepEqual(now.workerLogText, []);
 });

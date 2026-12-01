@@ -33,7 +33,7 @@ function inVoice(p: Player) {
 const sounded = (p: Player, ms: number) => Object.assign(p.playback?.resource as object, { playbackDuration: ms });
 const rows = () => listening.recent("g1", { limit: 10 });
 
-test("위치 이동은 같은 재생, 곡이 끝나면 원인과 들은 시간, 채널을 남기고 다음 곡은 새 재생이다", async () => {
+test("위치 이동은 같은 재생, 곡이 끝나면 원인과 청취 시간, 채널을 남기고 다음 곡은 새 재생이다", async () => {
   const first = yt("aaaaaaaaaaa", { title: "첫 곡" });
   const second = yt("bbbbbbbbbbb", { title: "둘째 곡" });
   h.seedCache("yt:aaaaaaaaaaa", first);

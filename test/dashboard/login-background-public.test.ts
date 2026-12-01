@@ -59,7 +59,7 @@ test("지금 배경이 없거나 걸 것(썸네일)이 없으면 none", async ()
   assert.deepEqual(await info(), { kind: "none" });
 });
 
-test("그림: 폭별 그림(작은 것부터), 대표색, 화면 값과 보일 위치. 원본, 기록, 이름은 싣지 않는다", async () => {
+test("이미지: 폭별 이미지(작은 것부터), 대표색, 화면 값과 보일 위치. 원본, 기록, 이름은 담지 않는다", async () => {
   const one = made("image");
   store.show(one.id);
   const got = await info();
@@ -87,7 +87,7 @@ test("영상: 구운 코덱의 목록과 단계, 장면 색(없으면 null)", as
   assert.deepEqual(got.scenes, one.media.scenes);
 });
 
-test("파일: 종류와 캐시(그림, init, 세그먼트는 1년 immutable, 목록은 no-cache). 기록의 배경도 낸다", async () => {
+test("파일: 종류와 캐시(이미지, init, 세그먼트는 1년 immutable, 목록은 no-cache). 기록의 배경도 낸다", async () => {
   const old = made("video");
   const now = made("image");
   store.show(now.id);
@@ -115,7 +115,7 @@ test("배경 정보는 캐시하지 않고 ETag로 304", async () => {
   assert.equal(first.headers.get("cache-control"), "no-cache");
   const etag = first.headers.get("etag")!;
   assert.ok(etag);
-  // fetch는 If-None-Match를 붙이면 Cache-Control: no-cache도 실어 서버가 새로 준다(규격). 브라우저가 자동으로 다시 확인하는 것처럼 헤더만 보낸다
+  // fetch는 If-None-Match를 붙이면 Cache-Control: no-cache도 담아 서버가 새로 준다(규격). 브라우저가 자동으로 다시 확인하는 것처럼 헤더만 보낸다
   const status = await new Promise<number>((resolve) => http.get(`${base}/api/login-background`, { headers: { "if-none-match": etag } }, (res) => (res.resume(), resolve(res.statusCode ?? 0))));
   assert.equal(status, 304);
 });

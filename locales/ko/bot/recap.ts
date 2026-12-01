@@ -13,21 +13,21 @@ const panel = () => ({
   year: (y: number) => `${y}년`,
   ongoing: "지금까지",
   timeZone: (zone: string) => `시간대 ${zone}`,
-  total: (ms: number, plays: number, days: number) => `들은 시간 **${span(ms / 1000)}**, 재생 **${plays}번**, 들은 날 **${days}일**`,
+  total: (ms: number, plays: number, days: number) => `청취 시간 **${span(ms / 1000)}**, 재생 **${plays}번**, 들은 날 **${days}일**`,
   songs: "많이 들은 곡",
   artists: "많이 들은 가수",
   /** 순위 줄 */
   row: (n: number, name: string, plays: number) => `${n}. ${name} (${plays}번)`,
   song: (title: string, artists: string) => `${title} - ${artists}`,
   personality: (kind: keyof typeof PERSONALITY) => `듣는 성향 **${PERSONALITY[kind]}**`,
-  share: (name: string, percent: number) => `가장 큰 비중 **${name}** (전체 들은 시간의 ${percent}%)`,
+  share: (name: string, percent: number) => `가장 큰 비중 **${name}** (전체 청취 시간의 ${percent}%)`,
   together: (ms: number) => `함께 들은 시간 **${span(ms / 1000)}**`,
   first: (name: string) => `첫 곡 ${name}`,
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",
   need: (ms: number) => `${span(ms / 1000)} 더 들으면 열려요.`,
   guildOff: "이 서버는 청취 기록이 꺼져 있어요. 서버 관리자가 `/setting`에서 켤 수 있어요.",
   meOff: "내 청취 기록이 꺼져 있어요. `/privacy`에서 켜면 그때부터 기록돼요.",
-  visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 세어요.",
+  visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 집계해요.",
   sharedOnly: "이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요.",
   periodPlaceholder: "기간",
   toMine: "내 리캡",
@@ -38,7 +38,7 @@ const panel = () => ({
   ready: (name: string, command: string) => `${name} 서버 리캡이 준비됐어요! ${command}을 입력해 보세요`,
   teaser: (year: number) => `${year}년 리캡이 1월 1일에 열려요`,
   more: "자세히 보기",
-  cardAlt: "리캡 카드: 기간, 많이 들은 곡의 앨범아트, 들은 시간, 1위 곡과 가수, 듣는 성향",
+  cardAlt: "리캡 카드: 기간, 많이 들은 곡의 앨범아트, 청취 시간, 1위 곡과 가수, 듣는 성향",
 });
 
 export { panel };

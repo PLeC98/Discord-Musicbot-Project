@@ -50,7 +50,7 @@ after(() => {
 });
 
 let guildSerial = 0;
-// 가짜 플레이어. 테스트가 재생 위치(position)와 부른 것(calls)을 정하고 본다
+// 가짜 플레이어. 테스트가 재생 위치(position)와 호출한 것(calls)을 정하고 본다
 function makePlayer({ position = 0, ...overrides }: { [K in keyof Player]?: unknown } & { position?: number } = {}) {
   const p = fakePlayer(
     {

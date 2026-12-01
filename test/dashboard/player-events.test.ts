@@ -99,7 +99,7 @@ beforeEach(() => {
 const visible = (canSee: (guildId: string) => boolean, ids: string[]) => ids.filter((id) => canSee(id));
 const open = () => requestJson(base, "GET", "/api/guilds/events");
 
-test("사용자가 든 서버만 가져와 보인다. 든 적 없는 서버, 봇이 없는 서버는 묻지도 않는다", async () => {
+test("사용자가 든 서버만 가져와 표시한다. 든 적 없는 서버, 봇이 없는 서버는 묻지도 않는다", async () => {
   const { status } = await open();
   assert.equal(status, 200);
   assert.equal(subscribed[0].userId, "u1");

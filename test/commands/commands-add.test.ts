@@ -1,7 +1,7 @@
 // src/discord/commands의 곡 추가 명령(/play, /playfirst, /search, /join, /autoplay, /dashboard): 지금 동작을 고정한다.
 //
-// 입력, 권한, 결과마다 무엇을 불렀는지 적어 둔다.
-// /join과 플레이어가 없을 때의 /autoplay는 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 부른다.
+// 입력, 권한, 결과마다 무엇을 호출했는지 적어 둔다.
+// /join과 플레이어가 없을 때의 /autoplay는 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 import한다.
 // 권한 판정, 서버 설정, 곡 추가 코어는 진짜, 화면 관리자와 트랙 조회만 가짜다.
 
 import { inGuild, currentVoiceTarget } from "../../src/infra/guild-context.ts";
@@ -66,7 +66,7 @@ beforeEach(() => {
   stateDb.get().exec("DELETE FROM player_sessions;");
   resolved.length = 0;
   resolveReply = () => ({ success: true, isPlaylist: false, tracks: [tracks.youtube("aaaaaaaaaaa", { title: "곡" })] });
-  // 곡 찾기는 가짜. 진입점을 거쳐 곡 추가 코어가 부른다
+  // 곡 찾기는 가짜. 진입점을 거쳐 곡 추가 코어가 호출한다
   addTracks.useLookup({
     ...lookup,
     resolveQuery: async (query: string, context?: string | null, range?: Range) => {
@@ -228,7 +228,7 @@ test("/play: 검색 중 자리표시자를 본인에게 CV2로 먼저 응답하�
   assert.equal(w.handled[0].who?.username, "사용자");
 });
 
-test("/play: 곡을 찾는 동안 문맥에 봇이 붙을 음성 채널(요청한 사람의 채널)을 싣는다(연령 제한 판정이 본다)", async () => {
+test("/play: 곡을 찾는 동안 문맥에 봇이 붙을 음성 채널(요청한 사람의 채널)을 담는다(연령 제한 판정이 본다)", async () => {
   const seen: Array<string | null> = [];
   resolveReply = () => {
     seen.push(currentVoiceTarget());
@@ -400,7 +400,7 @@ test("/search: 링크는 검색하지 않고 /play처럼 바로 넣는다(글자
   }
 });
 
-test("/search: 자동완성에서 선택한 곡(yt:<영상 id>)은 그 영상을 바로 넣는다. 모양이 틀린 값은 검색어다", async () => {
+test("/search: 자동완성에서 선택한 곡(yt:<영상 ID>)은 그 영상을 바로 넣는다. 모양이 틀린 값은 검색어다", async () => {
   const w = world();
   const { it, log } = interaction(w, { options: { query: "yt:abcdefghijk" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(it), w.bot, { search: async () => assert.fail("선택한 곡은 검색하지 않는다") });
@@ -503,7 +503,7 @@ test("/search 결과 선택: 예약한 삭제를 멈추고 메시지를 추가�
   assert.deepEqual(log.at(-1), ["deleteReply"]);
 });
 
-test("/search 결과 선택: 결과 메시지가 그 사이 삭제됐으면(삭제 예약이 막 돌았다) 새 본인 메시지로 추가하는 중을 보이고 선택한 곡은 넣는다", async () => {
+test("/search 결과 선택: 결과 메시지가 그 사이 삭제됐으면(삭제 예약이 막 돌았다) 새 본인 메시지로 추가하는 중을 표시하고 선택한 곡은 넣는다", async () => {
   const w = world();
   const { it, log } = pickIn(w, `2:sp:${SP_ID}`);
   Object.assign(it, {

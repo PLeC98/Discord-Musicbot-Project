@@ -124,7 +124,7 @@ test("모르는 모델은 빈 손으로. 예외를 던지지 않는다", () => {
 // 실제 레지스트리의 모양에서 필드를 읽는가. 테스트용 사본은 실제 레지스트리에서 고른 것이다
 test("레지스트리 사본에서 현행 모델의 추론 필드를 읽는다", () => {
   const snapshot = fixture();
-  assert.ok(Object.keys(snapshot.profiles).length > 10, "프로필이 실려 있다");
+  assert.ok(Object.keys(snapshot.profiles).length > 10, "프로필이 담겨 있다");
 
   const hasKey = (registry: string, modelId: string, key: string) => models.fieldsOf(registry, modelId, snapshot).some((f) => f.key === key);
   assert.ok(hasKey("anthropic", "claude-opus-5", "effort"), "앤트로픽 5는 output_config.effort를 받는다");
