@@ -33,7 +33,7 @@ test("표지, 청취 시간, 1위 곡(맞히기와 공개가 한 페이지), 목
   assert.equal(top.quiz.options.length, 4);
   assert.ok(top.quiz.options.some((o) => o.key === top.quiz?.answer));
   assert.equal(top.ms, QUIZ_MS + STORY_MS.top, "맞히기 시간이 지나면 공개하고, 공개 길이 뒤에 넘긴다");
-  assert.deepEqual([top.clip, top.muffled], ["s0", true], "맞히기 동안 1위 곡을 먹먹하게");
+  assert.equal(top.clip, "s0", "공개부터 까는 1위 곡(맞히기 동안은 화면이 앞 페이지의 곡을 잇는다)");
 });
 
 test("곡이 넷보다 적으면 맞히기 없이 1위 곡 페이지를 공개로 시작한다", () => {
@@ -41,7 +41,7 @@ test("곡이 넷보다 적으면 맞히기 없이 1위 곡 페이지를 공개�
   assert.deepEqual(kinds(pages), ["cover", "total", "top", "ranks", "personality", "summary"]);
   const top = pages.find((p) => p.kind === "top");
   assert.ok(top && top.kind === "top");
-  assert.deepEqual([top.quiz, top.ms, top.muffled], [null, STORY_MS.top, undefined]);
+  assert.deepEqual([top.quiz, top.ms], [null, STORY_MS.top]);
 });
 
 test("1위 곡 페이지 앞의 페이지는 1위 곡의 앨범아트와 소리를 쓰지 않는다(첫 곡이 1위 곡이어도). 1위 곡 페이지부터는 쓴다(맞히기 동안 앨범아트는 화면이 가린다). 곡 목록 페이지는 1위가 아닌 곡을 깐다", () => {

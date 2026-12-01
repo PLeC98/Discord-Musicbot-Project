@@ -9,11 +9,11 @@
       <div class="flex flex-col gap-3">
         <div class="size-[min(100cqw,calc(100cqh-4rem))] rounded-(--r-inner) overflow-hidden bg-surface-container-highest flex items-center justify-center text-on-surface-variant">
           <img v-if="shown" :key="shown" :src="shown" alt="" class="size-full object-cover transition-opacity effects" :class="loaded === shown ? 'opacity-100' : 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onArt" @error="onArt" />
-          <Icon v-else :name="song?.hidden ? 'question_mark' : song ? 'audio_file' : 'music_off'" :size="64" />
+          <Icon v-else :name="song ? 'audio_file' : 'music_off'" :size="64" />
         </div>
         <div class="min-w-0">
-          <p class="text-lg font-semibold truncate">{{ !song ? S.nowPlaying.none : song.hidden ? S.nowPlaying.hidden : song.title }}</p>
-          <p class="min-h-5 text-sm text-on-surface-variant truncate">{{ song && !song.hidden ? song.artist : "" }}</p>
+          <p class="text-lg font-semibold truncate">{{ song ? song.title : S.nowPlaying.none }}</p>
+          <p class="min-h-5 text-sm text-on-surface-variant truncate">{{ song?.artist ?? "" }}</p>
         </div>
       </div>
     </div>
@@ -48,16 +48,16 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
 /**
- * wide: 넓은 화면의 창(아니면 아이콘 줄), song: 지금 나오는 곡(hidden이면 맞히기 페이지라 이름을 가린다, 없으면 소리가 없는 페이지),
+ * wide: 넓은 화면의 창(아니면 아이콘 줄), song: 지금 나오는 곡(없으면 소리가 없는 페이지),
  * canPrev, canNext: 넘길 페이지가 있다, paused: 멈춤, muted: 소리 꺼짐, canShare: 공유할 카드가 있다(열린 리캡)
  */
-const props = defineProps<{ wide: boolean; song: { title: string; artist: string | null; art: string | null; hidden: boolean } | null; canPrev: boolean; canNext: boolean; paused: boolean; muted: boolean; canShare: boolean }>();
+const props = defineProps<{ wide: boolean; song: { title: string; artist: string | null; art: string | null } | null; canPrev: boolean; canNext: boolean; paused: boolean; muted: boolean; canShare: boolean }>();
 /** prev, next: 넘김, pause: 멈춤과 다시 재생, sound: 소리 켜고 끄기, share: 공유 창 */
 const emit = defineEmits<{ prev: []; next: []; pause: []; sound: []; share: [] }>();
 
 // 곡 앨범아트는 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
 const broken = ref<string | null>(null);
-const art = computed(() => (props.song && !props.song.hidden && props.song.art !== broken.value ? props.song.art : null));
+const art = computed(() => (props.song && props.song.art !== broken.value ? props.song.art : null));
 const shown = computed(() => bigArt(art.value, "large"));
 const zoom = useArtZoom(() => shown.value, true);
 const loaded = ref<string | null>(null);

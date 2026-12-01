@@ -8,9 +8,9 @@ type Card<K extends RecapCard["kind"]> = CardOf<K>;
 
 /**
  * 페이지 하나. ms: 머무는 길이(null이면 저절로 넘기지 않는다), art: 화면 색을 뽑을 이미지(undefined는 앞 페이지의 것을 잇는다),
- * clip: 깔 곡의 줄 키(clips의 키, null은 조용히, undefined는 앞 페이지의 곡을 잇는다), muffled: 먹먹하게 깐다(1위 곡 페이지는 맞히기 동안만)
+ * clip: 깔 곡의 줄 키(clips의 키, null은 조용히, undefined는 앞 페이지의 곡을 잇는다). 1위 곡 페이지는 맞히기 동안 앞 페이지의 곡을 잇고 공개부터 이 곡이다(화면이 정한다)
  */
-export type StoryPage = { ms: number | null; art: string | null | undefined; clip: string | null | undefined; muffled?: boolean } & (
+export type StoryPage = { ms: number | null; art: string | null | undefined; clip: string | null | undefined } & (
   | { kind: "cover" }
   | { kind: "total"; card: Card<"total"> }
   /** 1위 곡: quiz가 있으면 맞히기(QUIZ_MS 동안, 고르거나 시간이 다 되면 그 자리에서 공개), 없으면 처음부터 공개 */
@@ -123,14 +123,14 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   },
 };
 
-// 1위 곡 페이지: 곡이 넷 이상이면 맞히기(1위 곡을 먹먹하게)로 시작해 그 자리에서 공개한다. 앨범아트(페이지 색)는 공개부터 쓴다(호출하는 쪽이 맞히기 동안 가린다)
+// 1위 곡 페이지: 곡이 넷 이상이면 맞히기(소리는 앞 페이지의 곡)로 시작해 그 자리에서 공개한다. 앨범아트(페이지 색)는 공개부터 쓴다(호출하는 쪽이 맞히기 동안 가린다)
 function topPage(card: Card<"topSong">, cards: RecapCard[], seed: number): StoryPage {
   const list = cards.find((c) => c.kind === "songs");
   const others = list && "entries" in list ? (list.entries as RecapEntry[]).filter((e) => e.key !== card.entry.key) : [];
   const page = { kind: "top" as const, card, art: card.entry.thumbnail, clip: card.entry.key };
   if (others.length < QUIZ_OPTIONS - 1) return { ...page, quiz: null, ms: STORY_MS.top };
   const options = shuffled([card.entry, ...others.slice(0, QUIZ_OPTIONS - 1)], seed);
-  return { ...page, quiz: { options, answer: card.entry.key }, ms: QUIZ_MS + STORY_MS.top, muffled: true };
+  return { ...page, quiz: { options, answer: card.entry.key }, ms: QUIZ_MS + STORY_MS.top };
 }
 
 // 앞 페이지에 붙여 한 페이지로 만드는 카드: 방송 페이지 뒤의 채널(방송 아래 목록), 1위 가수 페이지 뒤의 상위 가수(공개 뒤 2위부터 한 줄),

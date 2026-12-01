@@ -374,12 +374,12 @@ watch(
   { immediate: true },
 );
 
-// 지금 나오는 곡(넓은 화면의 판). 서버가 소리 구간과 함께 알려 준 바로 그 곡이고, 맞히기 페이지는 이름을 가린다
+// 지금 나오는 곡(넓은 화면의 판). 서버가 소리 구간과 함께 알려 준 바로 그 곡이다
 const song = computed(() => {
-  const key = clips.value[index.value];
+  const key = clipNow.value;
   const clip = key ? recap.data.value?.clips[key] : undefined;
   if (!clip || index.value === 0) return null;
-  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail, hidden: muffledNow.value };
+  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail };
 });
 
 // 페이지 안 요소는 페이지가 붙은 다음 프레임에 들어오기 시작한다(처음 상태가 한 번 그려져야 CSS 넘김이 돈다)
@@ -438,7 +438,8 @@ const { elapsed } = clock;
 const quizShare = computed(() => (page.value.kind === "top" && page.value.quiz && page.value.ms ? QUIZ_MS / page.value.ms : 0));
 const inQuiz = computed(() => page.value.kind === "top" && page.value.quiz !== null && !topOpen.value);
 const quizLeft = computed(() => (quizShare.value ? Math.max(0, 1 - clock.progress.value / quizShare.value) : 0));
-const muffledNow = computed(() => Boolean(page.value.muffled) && !topOpen.value);
+// 지금 까는 곡의 줄 키. 맞히기 동안은 답이 새지 않게 앞 페이지의 곡을 잇는다
+const clipNow = computed(() => clips.value[inQuiz.value ? index.value - 1 : index.value]);
 watch(index, (at, before) => {
   topOpen.value = at < (before ?? 0);
   if (topOpen.value && quizShare.value) clock.progress.value = quizShare.value;
@@ -451,7 +452,7 @@ function revealTop() {
   handoff.value = pageBox.value?.querySelector("[data-answer-art]")?.getBoundingClientRect() ?? null;
   topOpen.value = true;
   clock.progress.value = Math.max(clock.progress.value, quizShare.value);
-  audio.unmuffle();
+  void audio.play(recap.clipUrl(clipNow.value));
   // 공개 요소가 들어오는 움직임을 다시 한 번 돌린다(페이지에 처음 들어올 때처럼)
   revealed.value = false;
   void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => (revealed.value = true))));
@@ -569,7 +570,9 @@ function start() {
 watch(
   index,
   (at) => {
-    void audio.play(at === 0 ? null : recap.clipUrl(clips.value[at]), muffledNow.value);
+    void audio.play(at === 0 ? null : recap.clipUrl(clipNow.value));
+    // 맞히기 동안은 공개 때 바꿀 이 페이지의 곡도 미리 받는다
+    if (inQuiz.value) audio.prefetch(recap.clipUrl(clips.value[at]));
     audio.prefetch(recap.clipUrl(clips.value[at + 1]));
   },
   { immediate: true },
