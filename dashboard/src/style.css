@@ -7,7 +7,7 @@
 /* 본문: Google Sans Flex의 쓰지 않는 축(폭, 획 두께)을 고정한 버전(scripts/build-sans-font.ts) */
 @import "./google-sans-flex.css";
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-/* 리캡 카드의 일본, 중국 한자(Pretendard에 없는 것). 봇이 그리는 카드 그림(ui/card-render/fonts)과 같은 글꼴이다. 글자 범위마다 나뉜 파일이라 쓰는 범위만 받는다 */
+/* 일본어, 중국어 한자(Pretendard에 없는 글자, 곡과 가수 이름에 나온다). 봇이 그리는 이미지(ui/card-render/fonts)와 같은 글꼴이다. 유니코드 범위별로 나뉜 파일이라 화면에 나온 범위만 내려받는다 */
 @import "@fontsource-variable/noto-sans-jp";
 @import "@fontsource-variable/noto-sans-sc";
 /* 고정폭: D2Coding을 서브셋으로 나눠 직접 서빙한다(scripts/build-mono-font.ts). 수정본은 예약된 글꼴 이름을 쓸 수 없어 Musicbot Mono다 */
@@ -212,13 +212,12 @@
   /* Musicbot Twemoji는 다른 글꼴의 기호 이모지(↔, ☺ 등)보다 먼저 와야 디스코드와 같은 이미지로 그려진다 */
   --font-sans: "Musicbot Twemoji", "Musicbot App Emoji", var(--font-plain);
   /* 디스코드가 이모지를 기기 글꼴로 그리는 글(봇 상태 문구)용 */
-  --font-plain: "Google Sans Flex Variable", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  /* 한자는 봇이 그리는 이미지와 같은 순서(Noto Sans JP, 그다음 간체자만 있는 글자는 SC). 시스템 글꼴로 넘어가면 한 이름 안에서도 글꼴이 섞인다(맑은 고딕과 MS PGothic) */
+  --font-plain: "Google Sans Flex Variable", "Pretendard Variable", Pretendard, "Noto Sans JP Variable", "Noto Sans SC Variable", system-ui, sans-serif;
   /* 고정폭. Musicbot Mono에 없는 글자는 시스템 고정폭, Pretendard, 시스템 CJK 글꼴(드문 한자) 순서로 그린다.
      Musicbot Twemoji는 넣지 않는다: 디스코드도 코드 블록 안의 이모지는 그림으로 바꾸지 않는다 */
   --font-mono: "Musicbot Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", monospace;
   --font-symbols: "Material Symbols Rounded Variable";
-  /* 리캡 카드: 봇이 그리는 카드 그림과 같은 차례(라틴, 한글, 일본 한자와 가나, 간체자). 시스템 글꼴로 넘기면 한 이름 안에서도 글꼴이 섞인다 */
-  --font-card: "Musicbot Twemoji", "Musicbot App Emoji", "Google Sans Flex Variable", "Pretendard Variable", Pretendard, "Noto Sans JP Variable", "Noto Sans SC Variable", sans-serif;
   /* 디스코드 미리보기(공지 임베드)용: 디스코드가 한글을 그리는 시스템 글꼴을 디스코드 순서로 쓰고, 없으면 대시보드 글꼴이다 */
   --font-discord: "Musicbot Twemoji", "Musicbot App Emoji", "Apple SD Gothic Neo", "Malgun Gothic", var(--font-sans);
 

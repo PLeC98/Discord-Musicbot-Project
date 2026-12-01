@@ -1,6 +1,6 @@
 <!-- 리캡 이야기의 요약 쪽: 간직할 한 장. 뜸 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 쪽 안에서 모인다.
      화면의 카드가 곧 공유하는 그림과 같은 짜임이라(봇이 같은 배치로 그린다) 그림으로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 바탕을 고르고
-     저장, 복사, 다른 앱으로 보낸다(나가는 그림은 봇이 그린 것). 마지막 쪽이면(last) 그 아래에 다음 할 일(같은 기간의 통계, 처음부터 다시, 리캡에서 뺄 항목) -->
+     저장, 복사, 다른 앱으로 보낸다(나가는 그림은 봇이 그린 것). 마지막 쪽이면(last) 그 아래에 다음 할 일(같은 기간의 통계, 다시 보기, 리캡에서 뺄 항목) -->
 <template>
   <!-- 넓은 무대에는 위 막대 아래 머리 줄이 없어 위 여백이 좁다 -->
   <div class="absolute inset-0 flex flex-col gap-3 px-4 pb-4 @sm/stage:px-6" :class="wide ? 'pt-12' : 'pt-20 [@media(max-height:44rem)]:pt-16'">
@@ -59,7 +59,7 @@ const T = S.shareSheet;
  * cardUrl: 리캡 카드 이미지 주소, fileName: 저장할 파일 이름, wide: 넓은 무대(위 막대 아래 머리 줄이 없다), active: 이 쪽이 화면에 보인다(카드가 모인다)
  */
 const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; brandArt: string | null; last: boolean; canEdit: boolean; cardUrl: string; fileName: string; wide: boolean; active: boolean }>();
-/** details: 같은 기간의 통계로, replay: 처음부터 다시, edit: 리캡에서 뺄 항목 창 */
+/** details: 같은 기간의 통계로, replay: 다시 보기, edit: 리캡에서 뺄 항목 창 */
 const emit = defineEmits<{ details: []; replay: []; edit: [] }>();
 /** 고른 바탕. 넓은 화면의 공유 창과 같이 쓴다 */
 const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });

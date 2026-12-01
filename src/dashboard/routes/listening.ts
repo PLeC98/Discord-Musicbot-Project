@@ -81,7 +81,7 @@ function createListeningRouter() {
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
     if (!r.ok) return sendProblem(res, r.code);
     const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, ownerId: ctx.guild.id, period: r.period, ongoing: r.ongoing, language, style, brand: ctx.guild.client.user.username, brandArt: ctx.guild.client.user.displayAvatarURL({ extension: "png", size: 128 }) });
+    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, ownerId: ctx.guild.id, period: r.period, ongoing: r.ongoing, language, style, brand: ctx.guild.client.user.username, brandArt: ctx.guild.client.user.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) });
   });
 
   // 지금 알릴 새 서버 리캡(정리 작업이 계산해 둔 것). 리캡이 열렸다는 것만 담는다

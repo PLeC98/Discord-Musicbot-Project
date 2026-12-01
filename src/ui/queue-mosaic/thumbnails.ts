@@ -12,7 +12,7 @@ import { CELL } from "./layout.ts";
 import { L } from "../../infra/log/text.ts";
 import { logTextError } from "../../infra/log/log-text.ts";
 const log = logger.child({ category: "commands" });
-const failing = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.commands.queueThumbnailLabel());
+const failing = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.commands.thumbnailLabel());
 
 /** 받는 썸네일 서버: 유튜브, 스포티파이, 사운드클라우드 */
 const ART_HOSTS = [/^i\d?\.ytimg\.com$/, /^img\.youtube\.com$/, /^i\.scdn\.co$/, /^mosaic\.scdn\.co$/, /^image-cdn-[a-z0-9-]+\.spotifycdn\.com$/, /^i\d*\.sndcdn\.com$/];
@@ -40,7 +40,7 @@ type Track = { thumbnail?: string | null; audioUrl?: string; isLive?: boolean };
 type Kept = { jpeg: Buffer | null; at: number };
 type Fetch = (url: string) => Promise<Buffer>;
 
-/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만(discord.js가 만든 것). 곡 그림은 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
+/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만 받는다(discord.js가 만든 주소, 움직이는 프로필은 forceStatic으로 정지 이미지 주소를 받는다). 곡 그림은 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
 const isAvatarUrl = (url: URL) => url.protocol === "https:" && url.hostname === "cdn.discordapp.com" && url.pathname.startsWith("/avatars/");
 const AVATAR_ACCEPT: safeUrl.Accept = { ...ACCEPT, allowUrl: isAvatarUrl };
 const isAvatarHost = (url: string) => {
@@ -128,7 +128,7 @@ async function make(key: string, read: () => Promise<Buffer | null>, baker: (dat
     remember(key, jpeg);
     return jpeg;
   } catch (error) {
-    log.debug(L.commands.queueThumbnailFailed({ key, error: messageOf(error) }));
+    log.debug(L.commands.thumbnailFailed({ key, error: messageOf(error) }));
     // 4xx(출처에 썸네일이 없음)가 아닌 실패는 통신, 서버 문제일 수 있어 원인마다 처음 한 번 warn으로 남긴다
     if (!isClientError(error)) failing.fail(messageOf(error));
     remember(key, null);

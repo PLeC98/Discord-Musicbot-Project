@@ -30,7 +30,7 @@ const story = {
   paused: "멈춤",
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
-  replay: "처음부터 다시",
+  replay: "다시 보기",
   share: "공유",
   shareFailed: "리캡 카드를 만들지 못했어요",
   hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },

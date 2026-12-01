@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 끝 쪽: 끝까지 봤다는 표시와 다음 할 일(처음부터 다시, 같은 기간의 통계, 리캡에서 뺄 항목, 닫기) -->
+<!-- 리캡 이야기의 끝 쪽: 끝까지 봤다는 표시와 다음 할 일(다시 보기, 같은 기간의 통계, 리캡에서 뺄 항목, 닫기) -->
 <template>
   <div class="flex flex-col items-center text-center gap-6">
     <span class="story-pop size-24 rounded-[50%] story-fill-15 flex items-center justify-center" style="--i: 0"><Icon name="check_circle" :size="48" /></span>

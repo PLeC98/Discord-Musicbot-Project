@@ -126,7 +126,7 @@ myListeningRouter.get("/recap/card", requireAuth, cardLimiter, async (req, res) 
   const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-  await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null, brandArt: req.app.locals.bot.client.user?.displayAvatarURL({ extension: "png", size: 128 }) ?? null });
+  await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null, brandArt: req.app.locals.bot.client.user?.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) ?? null });
 });
 
 // 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 그 사람의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다

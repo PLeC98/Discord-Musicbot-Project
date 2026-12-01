@@ -4,7 +4,7 @@
      주변 그림이 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 그림이 천천히 움직이고
      이야기를 멈추면(무대의 data-paused) 함께 멈춘다 -->
 <template>
-  <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] font-card tabular-nums [container-type:inline-size] select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
+  <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums [container-type:inline-size] select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
     <div class="absolute inset-0" aria-hidden="true">
       <!-- 바탕: 바탕색 위에 꾸밈 모양(가장자리에 걸쳐 잘린다. 돌면서 커지며 들어오고, 보는 동안 천천히 돈다) -->
       <div v-for="(one, i) in CARD_DECOR" :key="`d${i}`" class="face-spin absolute" :style="{ ...box({ x: one.cx - one.size / 2, y: one.cy - one.size / 2, w: one.size, h: one.size }), '--i': i }">

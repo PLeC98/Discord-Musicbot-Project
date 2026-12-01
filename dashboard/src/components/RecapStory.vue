@@ -522,7 +522,7 @@ function jump(at: number) {
   if (at === index.value || index.value === 0) return;
   go(at - index.value);
 }
-// 처음부터 다시: 가운데에서 원이 퍼지며 첫 쪽이 열린다
+// 다시 보기: 가운데에서 원이 퍼지며 첫 쪽이 열린다
 function replay() {
   go(1 - index.value);
   openFrom(null);
