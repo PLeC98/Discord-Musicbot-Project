@@ -10,6 +10,7 @@ import * as discordArt from "./discord-art.ts";
 import { RECAP, customId } from "./custom-ids.ts";
 import { escapeMd } from "./mentions.ts";
 import { dashboardPageButton } from "./dashboard-link.ts";
+import { buttonEmoji, icon, type IconKey } from "./icons.ts";
 import type { BotText } from "./text/index.ts";
 import { DAY_MS, RECAP_KINDS, recapKey, type RecapPeriod } from "../rules/local-clock.ts";
 import type { ChapterKind, Recap, RecapCard, RecapChapter, RecapEntry, RankedEntry } from "../rules/listening-recap.ts";
@@ -80,20 +81,31 @@ function nameOf(T: BotText, d: DetailText, e: RecapEntry, as: "song" | "artist" 
 
 const moveOf = (d: DetailText, e: RankedEntry) => (e.move === "new" ? d.fresh : typeof e.move === "number" && e.move > 0 ? d.up(e.move) : typeof e.move === "number" && e.move < 0 ? d.down(-e.move) : "");
 
-/** 카드 하나의 글과 옆에 붙일 앨범아트(장의 첫 카드일 때만 붙인다) */
-type Block = { text: string; thumbnail?: string | null };
+/**
+ * 카드 하나의 글. title은 카드 제목(앞에 아이콘), head는 제목 뒤 같은 줄의 값(1위 곡, 성향 이름 등), lines는 그 아래 줄, thumbnail은 장의 첫 카드일 때 옆에 붙일 앨범아트.
+ * 제목이 없으면 lines만(청취 시간 카드)
+ */
+type Block = { title: string | null; icon: IconKey | null; head: string | null; lines: string[]; thumbnail?: string | null };
 
 /** 카드 글을 만드는 재료: 문구(근거 문장은 대시보드와 같은 recapCards), 패널 상태 */
 type Ctx = { T: BotText; d: DetailText; C: BotText["recapCards"]["cards"]; view: RecapView };
 
-// 글의 단계: 장 이름(##) > 카드 제목(굵게, 모든 카드가 같은 모양) > 주인공 값(###, 1위 곡, 성향 등) > 보통 글. 카드 제목을 작은 글씨로 두면 앞 카드의 덧말처럼 붙어 보인다
+// 글의 단계: 장 이름(맨 위 제목 하나, 아이콘) > 카드 제목(아이콘과 굵은 글씨, 모든 카드가 같은 모양) > 보통 글. 카드 제목을 작은 글씨로 두면 앞 카드의 덧말처럼 붙어 보이고,
+// 글 중간의 제목(###)은 디스코드가 위에 큰 여백을 붙여 카드 제목과 값 사이가 벌어진다. 그래서 주인공 값은 카드 제목 뒤 같은 줄에 둔다
 const bold = (title: string) => `**${title}**`;
 // 순위 목록: 제목 아래 한 줄에 하나
-const listBlock = (title: string, rows: string[]): Block => ({ text: [bold(title), ...rows].join("\n") });
+const listBlock = (title: string, key: IconKey, rows: string[]): Block => ({ title, icon: key, head: null, lines: rows });
 // 짧은 목록: 제목(뒤에 개수 같은 덧말) 아래 한 줄에 쉼표로 잇는다(디스코드가 줄을 바꾼다)
-const inlineBlock = (title: string, items: string[], lead?: string): Block => ({ text: `${bold(title)}${lead ? ` ${lead}` : ""}\n${items.join(", ")}` });
-// 주인공 카드: 제목, 큰 값, 근거 한 줄(빈 것은 빼고 쉼표로 잇는다)
-const heroBlock = (title: string, name: string, facts: Array<string | null>, thumbnail?: string | null): Block => ({ text: [bold(title), `### ${name}`, facts.filter(Boolean).join(", ")].filter(Boolean).join("\n"), thumbnail });
+const inlineBlock = (title: string, key: IconKey, items: string[], lead?: string): Block => ({ title, icon: key, head: lead ?? null, lines: [items.join(", ")] });
+// 주인공 카드: 제목 뒤 같은 줄에 값, 그 아래 근거 한 줄(빈 것은 빼고 쉼표로 잇는다)
+const heroBlock = (title: string, key: IconKey, name: string, facts: Array<string | null>, thumbnail?: string | null): Block => ({ title, icon: key, head: name, lines: [facts.filter(Boolean).join(", ")].filter(Boolean), thumbnail });
+
+/** 블록을 글로. 장 이름과 같은 제목이면 제목을 되풀이하지 않고 값만 굵게(예: "함께 들은 시간" 장의 "함께 들은 시간" 카드) */
+function textOf(b: Block, chapterName: string): string {
+  if (!b.title) return b.lines.join("\n");
+  const first = b.title === chapterName ? (b.head ? bold(b.head) : null) : `${b.icon ? `${icon(b.icon)} ` : ""}${bold(b.title)}${b.head ? ` ${b.head}` : ""}`;
+  return [first, ...b.lines].filter(Boolean).join("\n");
+}
 
 type CardOfKind<K extends RecapCard["kind"]> = RecapCard & { kind: K };
 type BlockMaker = { [K in RecapCard["kind"]]: (c: Ctx, card: CardOfKind<K>) => Block | null };
@@ -125,58 +137,70 @@ const count = (n: number) => n.toLocaleString("en-US");
 // 카드 종류별 글(장이 상세 보기에서 쓰지 않는 요약 카드는 null). 순위 목록 말고는 짧게 한두 줄로
 const BLOCKS: BlockMaker = {
   total: (c, card) => ({
-    text: [`### ${c.d.heard(card.heardMs)}`, c.d.totals(card.plays, card.days, card.longestStreak), [compareLine(c, card.heardMs, card.before?.heardMs), card.first ? c.C.total.firstOf(nameOf(c.T, c.d, card.first.entry, "song"), c.d.date(card.first.at, c.view.timeZone)) : null].filter(Boolean).join(". ")].filter(Boolean).join("\n"),
+    title: null,
+    icon: null,
+    head: null,
+    lines: [bold(c.d.heard(card.heardMs)), c.d.totals(card.plays, card.days, card.longestStreak), [compareLine(c, card.heardMs, card.before?.heardMs), card.first ? c.C.total.firstOf(nameOf(c.T, c.d, card.first.entry, "song"), c.d.date(card.first.at, c.view.timeZone)) : null].filter(Boolean).join(". ")].filter(Boolean),
     thumbnail: card.first?.entry.thumbnail ?? null,
   }),
-  topSong: (c, card) => heroBlock(c.C.topSong.title, nameOf(c.T, c.d, card.entry, "song"), [c.d.times(card.entry.plays), c.d.share(percent(card.share)), card.bestDay ? c.d.bestDay(c.d.date(card.bestDay.day * DAY_MS, "UTC"), card.bestDay.plays) : null], card.entry.thumbnail),
-  topArtist: (c, card) => heroBlock(c.C.topArtist.title, nameOf(c.T, c.d, card.entry, "artist"), [c.d.times(card.entry.plays), c.d.share(percent(card.share)), card.topMonths ? c.C.topArtist.months(String(card.topMonths)) : null], card.entry.thumbnail),
-  songs: (c, card) => listBlock(c.C.songs, ranks(c, card)),
-  artists: (c, card) => listBlock(c.C.artists, ranks(c, card)),
+  topSong: (c, card) => heroBlock(c.C.topSong.title, "recap_top", nameOf(c.T, c.d, card.entry, "song"), [c.d.times(card.entry.plays), c.d.share(percent(card.share)), card.bestDay ? c.d.bestDay(c.d.date(card.bestDay.day * DAY_MS, "UTC"), card.bestDay.plays) : null], card.entry.thumbnail),
+  topArtist: (c, card) => heroBlock(c.C.topArtist.title, "recap_top", nameOf(c.T, c.d, card.entry, "artist"), [c.d.times(card.entry.plays), c.d.share(percent(card.share)), card.topMonths ? c.C.topArtist.months(String(card.topMonths)) : null], card.entry.thumbnail),
+  songs: (c, card) => listBlock(c.C.songs, "stats", ranks(c, card)),
+  artists: (c, card) => listBlock(c.C.artists, "stats", ranks(c, card)),
   channels: (c, card) =>
     listBlock(
       c.C.channels,
+      "recap_channel",
       card.entries.map((e, i) => c.d.byTime(i + 1, nameOf(c.T, c.d, e, "channel"), e.heardMs)),
     ),
   broadcasts: (c, card) =>
     listBlock(
       c.C.broadcasts,
+      "recap_broadcast",
       card.entries.map((e, i) => c.d.byTime(i + 1, nameOf(c.T, c.d, e, "broadcast"), e.heardMs)),
     ),
-  mine: (c, card) => inlineBlock(c.C.mine, names(c, card.entries, "song")),
-  autoplayFound: (c, card) => inlineBlock(c.C.autoplayFound.title, names(c, card.entries, "song")),
-  newSongs: (c, card) => inlineBlock(c.C.newSongs.title, names(c, card.entries, "song")),
-  newArtists: (c, card) => inlineBlock(c.C.newArtists.title, names(c, card.entries, "artist")),
-  onlyOnce: (c, card) => inlineBlock(c.C.onlyOnce.title, names(c, card.entries, "song"), c.C.onlyOnce.count(count(card.count))),
+  mine: (c, card) => inlineBlock(c.C.mine, "person", names(c, card.entries, "song")),
+  autoplayFound: (c, card) => inlineBlock(c.C.autoplayFound.title, "autoplay", names(c, card.entries, "song")),
+  newSongs: (c, card) => inlineBlock(c.C.newSongs.title, "recap_new", names(c, card.entries, "song")),
+  newArtists: (c, card) => inlineBlock(c.C.newArtists.title, "recap_new", names(c, card.entries, "artist")),
+  onlyOnce: (c, card) => inlineBlock(c.C.onlyOnce.title, "recap_once", names(c, card.entries, "song"), c.C.onlyOnce.count(count(card.count))),
   faded: (c, card) =>
     inlineBlock(
       c.C.faded.title,
+      "recap_faded",
       card.entries.map((e) => `${escapeMd(clip(e.title))} (${c.C.faded.rank(c.T.recapCards.before[c.view.period.kind] ?? "", e.rank)})`),
     ),
   artistMonths: (c, card) =>
     inlineBlock(
       c.C.artistMonths.title,
+      "recap_months",
       card.months.filter((m) => m.artist).map((m) => c.d.monthRow(m.m, escapeMd(clip(m.artist ?? "")))),
     ),
-  genres: (c, card) => inlineBlock(c.C.genres, shares(c, card)),
-  decades: (c, card) => inlineBlock(c.C.decades, shares(c, card)),
+  genres: (c, card) => inlineBlock(c.C.genres, "recap_genre", shares(c, card)),
+  decades: (c, card) => inlineBlock(c.C.decades, "recap_decade", shares(c, card)),
   personality: (c, card) => {
     const evidence = card.type !== "even" && card.value !== null ? (c.C.personality.evidence[card.type]?.(percent(card.value)) ?? null) : null;
-    return heroBlock(c.C.personality.title, c.C.personality.names[card.type] ?? card.type, [evidence]);
+    return heroBlock(c.C.personality.title, "recap_mood", c.C.personality.names[card.type] ?? card.type, [evidence]);
   },
-  busiest: (c, card) => heroBlock(c.C.busiest.title, `${c.d.date(card.day * DAY_MS, "UTC")}, ${c.d.hour(card.hour)}`, [card.song ? `${c.C.busiest.song}: ${nameOf(c.T, c.d, card.song, "song")}` : null], card.song?.thumbnail ?? null),
+  busiest: (c, card) => heroBlock(c.C.busiest.title, "recap_day", `${c.d.date(card.day * DAY_MS, "UTC")}, ${c.d.hour(card.hour)}`, [card.song ? `${c.C.busiest.song}: ${nameOf(c.T, c.d, card.song, "song")}` : null], card.song?.thumbnail ?? null),
   milestones: (c, card) =>
     inlineBlock(
       c.C.milestones.title,
+      "recap_milestone",
       card.items.map((m) => `${c.C.milestones.what[m.what]?.(count(m.value)) ?? m.what} (${c.d.date(m.at, c.view.timeZone)})`),
     ),
-  together: (c, card) => heroBlock(c.C.together.title, c.d.span(card.togetherMs), [c.C.together.share(percent(card.share))]),
+  together: (c, card) => heroBlock(c.C.together.title, "recap_together", c.d.span(card.togetherMs), [c.C.together.share(percent(card.share))]),
   awards: (c, card) =>
     listBlock(
       c.C.awards.titles[c.view.period.kind] ?? c.C.awards.title,
+      "recap_award",
       card.awards.map((a) => c.d.item(`${c.C.awards.names[a.kind] ?? a.kind}: ${nameOf(c.T, c.d, a.entry, "song")} (${c.C.awards.value[a.kind]?.(count(a.value)) ?? String(a.value)})`)),
     ),
   summary: () => null,
 };
+
+/** 장 이름 앞의 아이콘 */
+const CHAPTER_ICON: Partial<Record<ChapterKind, IconKey>> = { intro: "time", songs: "music", artists: "artist", facets: "recap_genre", broadcasts: "recap_broadcast", habits: "recap_habits", together: "recap_together" };
 
 // 장 하나의 블록들(카드 차례)
 function blocksOf(c: Ctx, chapter: RecapChapter): Block[] {
@@ -218,7 +242,10 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
     .setCustomId(customId(RECAP, "chapter", view.scope, key))
     .setPlaceholder(d.chapterPlaceholder)
     .addOptions(pages.map((c, i) => ({ label: d.chapters[c.kind] ?? c.kind, value: c.kind, default: i === at })));
-  const step = (action: "prev" | "next", to: RecapChapter | undefined) => button(customId(RECAP, action, view.scope, to?.kind ?? "none", key), action === "prev" ? d.prev : d.next).setDisabled(!to);
+  const step = (action: "prev" | "next", to: RecapChapter | undefined) =>
+    button(customId(RECAP, action, view.scope, to?.kind ?? "none", key), action === "prev" ? d.prev : d.next)
+      .setEmoji(buttonEmoji(action === "prev" ? "page_prev" : "page_next"))
+      .setDisabled(!to);
   return { menu, steps: [step("prev", pages[at - 1]), step("next", pages[at + 1])] };
 }
 
@@ -229,10 +256,9 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
   const t = c.T.recap.panel();
   const box = container();
   const name = c.d.chapters[chapter.kind] ?? chapter.kind;
-  // 장 이름과 같은 카드 제목은 되풀이하지 않는다(함께 들은 시간 장의 함께 들은 시간 카드)
-  const same = `${bold(name)}\n`;
-  const [first, ...rest] = blocksOf(c, chapter).map((b, i) => (i === 0 && b.text.startsWith(same) ? { ...b, text: b.text.slice(same.length) } : b));
-  const head = `## ${name}`;
+  const [first, ...rest] = blocksOf(c, chapter).map((b) => ({ text: textOf(b, name), thumbnail: b.thumbnail }));
+  const mark = CHAPTER_ICON[chapter.kind];
+  const head = `## ${mark ? `${icon(mark)} ` : ""}${name}`;
   if (first) {
     const art = discordArt.urlOf(first.thumbnail ?? null);
     const text = new TextDisplayBuilder().setContent(`${head}\n${first.text}`);

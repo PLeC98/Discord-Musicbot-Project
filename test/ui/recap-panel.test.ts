@@ -74,10 +74,10 @@ test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 �
   const { files } = panelOf(view({ mode: "detail" }));
   assert.equal(files.length, 0, "상세 보기에는 첨부가 없다");
   const first = textOf(view({ mode: "detail" }));
-  for (const part of ["## 5시간", "재생 **90번**, 들은 날 **10일**, 최장 4일 연속", "지난달보다 25% 늘었어요", "1 / 3", "recap:chapter:guild:month:2026-10", "recap:next:guild:songs:month:2026-10", "recap:mode:guild:image:month:2026-10", "볼 수 있는 음성 채널에서 들은 것만 집계해요."]) assert.ok(first.includes(part), part);
+  for (const part of ["**5시간**", "재생 **90번**, 들은 날 **10일**, 최장 4일 연속", "지난달보다 25% 늘었어요", "1 / 3", "recap:chapter:guild:month:2026-10", "recap:next:guild:songs:month:2026-10", "recap:mode:guild:image:month:2026-10", "볼 수 있는 음성 채널에서 들은 것만 집계해요."]) assert.ok(first.includes(part), part);
   assert.ok(!first.includes('"value":"outro"'), "요약 장은 이미지 보기가 맡는다");
   const songs = textOf(view({ mode: "detail", chapter: "songs" }));
-  for (const part of ["### 残響散歌 - Aimer", "청취 시간의 25%", "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", "1. 残響散歌 - Aimer (30번) ↑2", "2. アイドル - YOASOBI (20번) 신규", "3. 唱 - Ado (10번) ↓1", "2 / 3", "recap:prev:guild:intro:month:2026-10", "recap:next:guild:habits:month:2026-10"]) assert.ok(songs.includes(part), part);
+  for (const part of ["**가장 많이 들은 곡** 残響散歌 - Aimer", "청취 시간의 25%", "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", "1. 残響散歌 - Aimer (30번) ↑2", "2. アイドル - YOASOBI (20번) 신규", "3. 唱 - Ado (10번) ↓1", "2 / 3", "recap:prev:guild:intro:month:2026-10", "recap:next:guild:habits:month:2026-10"]) assert.ok(songs.includes(part), part);
   assert.ok(textOf(view({ mode: "detail", chapter: "habits" })).includes("밤에 듣는 편"));
 });
 

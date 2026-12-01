@@ -111,6 +111,23 @@ const ICONS = {
   owner: { glyph: "key", unicode: "🔑" },
   locked: { glyph: "lock", unicode: "🔒" },
 
+  // /recap 상세 보기의 장 이름과 카드 제목(시간, 곡, 가수, 순위, 사람, 자동재생은 위에서 정한 아이콘을 쓴다)
+  recap_genre: { glyph: "library_music", unicode: "🎼" },
+  recap_decade: { glyph: "date_range", unicode: "📆" },
+  recap_broadcast: { glyph: "podcasts", unicode: "🎙️" },
+  recap_channel: { glyph: "smart_display", unicode: "📺" },
+  recap_habits: { glyph: "insights", unicode: "📈" },
+  recap_together: { glyph: "group", unicode: "👥" },
+  recap_top: { glyph: "trophy", unicode: "🏆" },
+  recap_new: { glyph: "fiber_new", unicode: "🆕" },
+  recap_once: { glyph: "looks_one", unicode: "1️⃣" },
+  recap_faded: { glyph: "trending_down", unicode: "📉" },
+  recap_months: { glyph: "calendar_month", unicode: "🗓️" },
+  recap_mood: { glyph: "psychology", unicode: "🧠" },
+  recap_day: { glyph: "event", unicode: "📅" },
+  recap_milestone: { glyph: "flag", unicode: "🚩" },
+  recap_award: { glyph: "military_tech", unicode: "🏅" },
+
   // 운영자 공지(대시보드에서 보내는 임베드의 제목)
   announce_maintenance: { glyph: "build", unicode: "🔧", tints: ["warning"] },
   announce_update: { glyph: "new_releases", unicode: "🆕", tints: ["done"] },
