@@ -1,7 +1,8 @@
 // 디스코드 /recap의 가로 리캡 이미지 두 장의 배치. 디스코드는 갤러리 한 장의 높이를 약 320 ~ 350px로 제한해 세로 그림은 작게 보이고 옆이 빈다.
 // 모든 기기에서 폭을 채우도록 위는 2:1, 아래는 3:1로 나눈다. 내용과 겉모습은 세로 카드(recap-card-layout)와 같고 자리만 가로로 다시 놓는다.
-// 위: 왼쪽에 1위 이미지(받침판, 주변 이미지 둘, 성향 배지)와 서명, 오른쪽에 머리(누구의 띠, 기간), 1위 곡 이름, 숫자 칸 둘.
-// 아래: 많이 들은 곡과 가수 목록 패널을 나란히(하나면 전체 폭). 어느 목록도 STRIP_MIN 줄이 안 되면 아래 이미지는 없다(위 이미지의 1위 곡과 겹치는 한두 줄뿐이기 때문이다)
+// 위: 왼쪽에 1위 이미지(받침판, 주변 이미지 둘, 성향 배지)와 서명, 오른쪽에 머리(누구의 띠, 기간)와 1위 곡 이름(둘을 묶어 세로 가운데).
+// 아래: 많이 들은 곡과 가수 목록 패널을 나란히 두고 오른쪽 끝에 숫자 칸 둘(총 청취 시간, 장르)을 세로로 쌓는다.
+// 어느 목록도 STRIP_MIN 줄이 안 되면 아래 이미지는 없고(위 이미지의 1위 곡과 겹치는 한두 줄뿐이기 때문이다) 숫자 칸은 위 이미지의 오른쪽 아래에 둔다
 
 import type { ShapeName } from "./recap-shapes.ts";
 import type { Box, CardArt, CardLayout, CardList, CardStat } from "./recap-card-layout.ts";
@@ -18,8 +19,8 @@ const STRIP_DECOR: ReadonlyArray<{ shape: ShapeName; cx: number; cy: number; siz
 
 /** 위 이미지의 짜임. 세로 카드에서 이름이 같은 칸과 뜻이 같다 */
 type WideTop = Pick<CardLayout, "title" | "period" | "hero" | "orbit" | "badge" | "caption" | "stats" | "footer">;
-/** 아래 이미지의 짜임: 목록 패널(곡, 가수 순서, 있는 것만) */
-type WideStrip = { lists: CardList[] };
+/** 아래 이미지의 짜임: 목록 패널(곡, 가수 순서, 있는 것만)과 숫자 칸 */
+type WideStrip = { lists: CardList[]; stats: CardStat[] };
 
 /** 배치에 쓰는 값(세로 카드의 CardLayoutInput과 같다) */
 type WideInput = { songs: number; artists: number; hero: boolean; orbit: number; stats: number; badge: boolean; brand: boolean };
@@ -54,39 +55,52 @@ const ORBIT: Array<{ dx: number; dy: number; size: number; shape: ShapeName; rot
   { dx: 0.66, dy: 0.32, size: 136, shape: "flower", rotate: 12 },
 ];
 
-function wideTop(input: WideInput): WideTop {
+// 숫자 칸 하나(상자 x, y, 폭): 라벨, 큰 값, 값 아래 오른쪽 끝의 덧붙임(세로 카드와 같은 값)
+function statAt(x: number, y: number, w: number): CardStat {
+  const value = y + LIST_PAD + LIST_HEAD + Math.round(VALUE_SIZE * 0.74);
+  const sub = value + Math.round(VALUE_SIZE * 0.2) + 14 + Math.round(SUB_SIZE * 0.74);
+  return {
+    box: { x, y, w, h: STAT_H },
+    label: { x: x + LIST_PAD, y: y + LIST_PAD + LABEL_CAP, w: w - LIST_PAD * 2, size: LABEL_SIZE, face: "medium" },
+    value: { x: x + LIST_PAD - 2, y: value, w: w - LIST_PAD * 2, size: VALUE_SIZE, face: "strong" },
+    sub: { x: x + w - LIST_PAD, y: sub, w: w - LIST_PAD * 2, size: SUB_SIZE, face: "medium", end: true },
+  };
+}
+
+/** 오른쪽 글 묶음: 띠 윗선에서 기간 기준선까지의 간격, 기간 기준선에서 1위 곡 라벨 띠까지의 간격, 1위 곡 이름과 가수의 크기(px) */
+const TO_PERIOD = 152;
+const TO_CAPTION = 52;
+const NAME_SIZE_TOP = 96;
+const SUB_SIZE_TOP = 44;
+
+// statsHere: 아래 이미지가 없을 때 숫자 칸을 위 이미지에 둔다. 그렇지 않으면 오른쪽 글 묶음을 세로 가운데에 둔다
+function wideTop(input: WideInput, statsHere: boolean): WideTop {
   const plateSide = HERO * PLATE;
   const center = { x: HERO_CX, y: (WIDE.height - (input.brand ? FOOTER + 24 : 0)) / 2 + 10 };
   const hero = input.hero ? { box: { x: center.x - HERO / 2, y: center.y - HERO / 2, w: HERO, h: HERO }, radius: 32, plate: { box: { x: center.x - plateSide / 2, y: center.y - plateSide / 2, w: plateSide, h: plateSide }, shape: "cookie12" as const, rotate: 8, ring: 0 } } : null;
   const orbit: CardArt[] = input.hero ? ORBIT.slice(0, Math.min(input.orbit, ORBIT.length)).map((one) => ({ box: { x: center.x + one.dx * HERO - one.size / 2, y: center.y + one.dy * HERO - one.size / 2, w: one.size, h: one.size }, shape: one.shape, rotate: one.rotate, ring: 10 })) : [];
   const badge = input.hero && input.badge ? { cx: center.x, y: center.y + HERO / 2 - 34, h: 68, size: 34, maxW: plateSide } : null;
-  // 오른쪽: 머리(띠, 기간), 1위 곡 이름, 숫자 칸. 숫자 칸은 아래 끝에 붙이고 남는 높이는 이름 칸 위아래로 나눈다
+  // 오른쪽: 숫자 칸이 있으면 아래 끝에 붙이고 그 위에 머리와 1위 곡 이름, 없으면 머리와 이름 묶음을 세로 가운데에
   const statsY = WIDE.height - PAD + 16 - STAT_H;
-  const captionTop = 268;
+  const nameSize = statsHere ? 88 : NAME_SIZE_TOP;
+  const subSize = statsHere ? 42 : SUB_SIZE_TOP;
+  const block = TO_PERIOD + (input.hero ? TO_CAPTION + 56 + nameSize + subSize * 1.6 : 24);
+  const top = statsHere ? 64 : Math.round(PAD + (WIDE.height - PAD * 2 - block) / 2);
+  const captionTop = top + TO_PERIOD + TO_CAPTION;
   const caption = input.hero
     ? {
         pill: { x: RIGHT_X, y: captionTop, h: 56, size: 34, maxW: RIGHT_W },
-        name: { x: RIGHT_X - 4, y: captionTop + 56 + 96, w: RIGHT_W, size: 88, face: "strong" as const },
-        sub: { x: RIGHT_X, y: captionTop + 56 + 160, w: RIGHT_W, size: 42, face: "medium" as const },
+        name: { x: RIGHT_X - 4, y: captionTop + 56 + Math.round(nameSize * 1.09), w: RIGHT_W, size: nameSize, face: "strong" as const },
+        sub: { x: RIGHT_X, y: captionTop + 56 + Math.round(nameSize * 1.09) + Math.round(subSize * 1.5), w: RIGHT_W, size: subSize, face: "medium" as const },
       }
     : null;
-  const n = Math.max(1, Math.min(2, input.stats));
+  const n = statsHere ? Math.min(2, input.stats) : 0;
   const statW = n === 2 ? (RIGHT_W - STAT_GAP) / 2 : RIGHT_W;
-  const stats: CardStat[] = Array.from({ length: input.stats ? n : 0 }, (_, i) => {
-    const x = RIGHT_X + i * (statW + STAT_GAP);
-    const value = statsY + LIST_PAD + LIST_HEAD + Math.round(VALUE_SIZE * 0.74);
-    const sub = value + Math.round(VALUE_SIZE * 0.2) + 14 + Math.round(SUB_SIZE * 0.74);
-    return {
-      box: { x, y: statsY, w: statW, h: STAT_H },
-      label: { x: x + LIST_PAD, y: statsY + LIST_PAD + LABEL_CAP, w: statW - LIST_PAD * 2, size: LABEL_SIZE, face: "medium" },
-      value: { x: x + LIST_PAD - 2, y: value, w: statW - LIST_PAD * 2, size: VALUE_SIZE, face: "strong" },
-      sub: { x: x + statW - LIST_PAD, y: sub, w: statW - LIST_PAD * 2, size: SUB_SIZE, face: "medium", end: true },
-    };
-  });
+  const stats = Array.from({ length: n }, (_, i) => statAt(RIGHT_X + i * (statW + STAT_GAP), statsY, statW));
   const footerY = WIDE.height - PAD + 8 - FOOTER;
   return {
-    title: { x: RIGHT_X, y: 64, h: 60, size: 34, maxW: RIGHT_W - 240, gap: 14 },
-    period: { x: RIGHT_X - 4, y: 216, w: RIGHT_W, size: 92, face: "strong" },
+    title: { x: RIGHT_X, y: top, h: 60, size: 34, maxW: RIGHT_W - 240, gap: 14 },
+    period: { x: RIGHT_X - 4, y: top + TO_PERIOD, w: RIGHT_W, size: 92, face: "strong" },
     hero,
     orbit,
     badge,
@@ -107,14 +121,21 @@ const PAIR_GAP = 20;
 const STRIP_LABEL = 36;
 const STRIP_LABEL_CAP = Math.round(STRIP_LABEL * 0.74);
 const STRIP_HEAD = STRIP_LABEL_CAP + Math.round(STRIP_LABEL * 0.2) + 24;
+/** 아래 이미지 오른쪽 끝 숫자 칸 열의 폭 */
+const STATS_W = 420;
 
 function wideStrip(input: WideInput): WideStrip | null {
   const counts = [input.songs, input.artists].filter((n) => n > 0);
   if (Math.max(0, ...counts) < STRIP_MIN) return null;
-  const full = STRIP.width - SIDE_X * 2;
-  const w = counts.length === 2 ? (full - PAIR_GAP) / 2 : full;
   const y = STRIP_PAD_Y;
   const h = STRIP.height - STRIP_PAD_Y * 2;
+  // 숫자 칸 열(오른쪽 끝, 칸 둘을 세로로 쌓아 목록 패널과 높이를 맞춘다)
+  const n = Math.min(2, input.stats);
+  const statsX = STRIP.width - SIDE_X - STATS_W;
+  const statsGap = n === 2 ? h - STAT_H * 2 : 0;
+  const stats = Array.from({ length: n }, (_, i) => statAt(statsX, n === 2 ? y + i * (STAT_H + statsGap) : y + (h - STAT_H) / 2, STATS_W));
+  const full = (n ? statsX - PAIR_GAP : STRIP.width - SIDE_X) - SIDE_X;
+  const w = counts.length === 2 ? (full - PAIR_GAP) / 2 : full;
   const lists = counts.map((count, i): CardList => {
     const boxX = SIDE_X + i * (w + PAIR_GAP);
     const x = boxX + LIST_PAD + 4;
@@ -138,12 +159,13 @@ function wideStrip(input: WideInput): WideStrip | null {
       }),
     };
   });
-  return { lists };
+  return { lists, stats };
 }
 
-/** 위 이미지와 아래 이미지(목록이 없으면 null)의 배치 */
+/** 위 이미지와 아래 이미지(목록이 짧으면 null, 숫자 칸은 그때만 위 이미지에)의 배치 */
 function wideLayout(input: WideInput): { top: WideTop; strip: WideStrip | null } {
-  return { top: wideTop(input), strip: wideStrip(input) };
+  const strip = wideStrip(input);
+  return { top: wideTop(input, strip === null), strip };
 }
 
 export { WIDE, STRIP, WIDE_DECOR, STRIP_DECOR, STRIP_ROWS, wideLayout };

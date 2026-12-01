@@ -27,6 +27,7 @@ async function drawRecapWide(d: RecapCardData): Promise<Buffer[]> {
     const h = lower.getContext("2d");
     background(h, p, STRIP, STRIP_DECOR);
     lists(h, d, T, layout.strip, { songArts: arts, artistArts, p });
+    layout.strip.stats.forEach((at, i) => stat(h, stats[i] as StatValue, at, p));
     images.push(await lower.encode("jpeg", QUALITY));
   }
   return images;
