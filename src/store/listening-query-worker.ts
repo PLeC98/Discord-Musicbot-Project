@@ -11,7 +11,7 @@ import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts"
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import { trackGenreGroup } from "../rules/genre-groups.ts";
 import type { GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
-import { previousOf, recapOf, type Previous } from "../rules/listening-recap.ts";
+import { newSongsSince, previousOf, recapOf, type Previous } from "../rules/listening-recap.ts";
 import { nameKey } from "../rules/track-info.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
@@ -260,10 +260,11 @@ function runRecap(job: RecapJob): RecapReply {
       const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
       const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
       const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
-      // 새로 들은 곡, 가수와 지난 기간 비교는 지난 같은 기간의 시작부터 기록이 온전할 때만. 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
+      // 지난 기간 비교는 지난 같은 기간의 시작부터, 새로 들은 곡과 가수는 그보다 더 앞(rules 의 newSongsSince)부터 기록이 온전할 때만.
+      // 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
       const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
-      const heardBefore = complete ? itemsBefore(conn, q) : null;
-      const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistNames: null } : null;
+      const heardBefore = completeSince(conn, q, newSongsSince(q.period, clockOf(q.timeZone))) ? itemsBefore(conn, q) : null;
+      const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistShares: null } : null;
       return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore, artistsBefore: heardBefore ? artistsBeforeOf(conn, heardBefore, groups) : null, previous: complete && q.previous ? previousStatsOf(conn, q, q.previous, groups) : saved };
     })();
     const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock: clockOf(q.timeZone), personal: q.kind === "user", period: q.period, heardBefore: read.heardBefore, artistsBefore: read.artistsBefore, previous: read.previous });

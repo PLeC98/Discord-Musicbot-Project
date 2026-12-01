@@ -4,7 +4,7 @@
 
 import { aggregate, counted, groupsOf, within, type StatEntry, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
 import { HOUR_MS } from "./listening.ts";
-import type { RecapPeriod } from "./local-clock.ts";
+import { recapBefore, recapRange, type Clock, type RecapPeriod } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
 
 const RECAP_VERSION = 3;
@@ -16,14 +16,26 @@ const LIST_PLAYS = 2;
 const LIST_MIN = 3;
 /** 카드 하나에 담는 줄 수 */
 const CARD_ROWS = 5;
-/** 멀어진 가수: 지난 기간 상위 FADED_FROM 안이던 가수가 이번 상위 FADED_OUT 밖으로 밀려난 것 */
+/**
+ * 멀어진 가수: 지난 기간 상위 FADED_FROM 안이던 가수(FADED_PLAYS번 이상 들은)가 이번 상위 FADED_OUT 밖으로 밀려나고 재생 비중이 FADED_DROP 배 이하로 줄어든 것.
+ * 적게 들으면 순위가 우연히 흔들려 순위만으로는 멀어졌다고 하지 않는다
+ */
 const FADED_FROM = 5;
 const FADED_OUT = 10;
+const FADED_PLAYS = 5;
+const FADED_DROP = 0.25;
+/** 내가 넣은 곡 카드: 내가 넣은 곡이 재생의 이 비율보다 적을 때만(혼자 들으면 모두 내가 넣은 곡이라 상위 곡 목록과 같다) */
+const MINE_MAX = 0.9;
 /** 방송 카드: 그 기간에 이만큼 들은 방송이 있어야 하고, 이틀 이상 들은 방송만 담는다 */
 const BROADCAST_MS = 5 * HOUR_MS;
 const BROADCAST_DAYS = 2;
-/** 성향, 달력, 붐빈 날 카드에 필요한 들은 날 수 */
+/** 새로 들은 곡(카드, 성향의 새 곡 비율)을 따지려면 기록이 이만큼(기간 수) 앞서부터 있어야 한다. 기록을 켠 지 얼마 안 되면 늘 듣던 곡도 처음 듣는 곡으로 잡힌다 */
+const NEW_HISTORY: Record<RecapPeriod["kind"], number> = { month: 4, quarter: 2, year: 1 };
+
+/** 달력, 붐빈 날 카드에 필요한 들은 날 수 */
 const DAYS_MIN = 7;
+/** 성향 카드에 필요한 들은 날 수(기간마다). 적게 듣는 사람도 한 달에 며칠이면 성향을 받는다 */
+const PERSONALITY_DAYS: Record<RecapPeriod["kind"], number> = { month: 4, quarter: 8, year: 12 };
 /** 같이 들은 시간 카드에 필요한 시간(ms) */
 const TOGETHER_MS = HOUR_MS;
 /** 상(서버): 가장 많은 사람이 함께 들은 곡은 동시 청취자 수, 새벽의 곡과 끝까지 들은 곡은 최소 재생 수 */
@@ -35,10 +47,11 @@ const MILESTONES = { plays: [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 5000
 
 /**
  * 듣는 성향의 재료와 기준. 재료마다 기준을 넘은 것 중 기준 대비 가장 큰 것이 성향이고, 넘은 것이 없으면 even.
- * night: 23 ~ 4시에 들은 비율, repeat: 상위 5곡의 재생 비율, discover: 새로 들은 곡의 재생 비율(이전 기록이 없으면 계산하지 않는다),
- * together: 같이 들은 비율, dj: 내가 넣은 곡의 재생 비율(내 리캡만). 숫자는 실제 기록을 보고 고칠 값이다
+ * night: 23 ~ 4시에 들은 비율, repeat: 상위 5곡의 재생 비율, discover: 새로 들은 곡의 재생 비율(기록이 NEW_HISTORY 만큼 앞서부터 없으면 계산하지 않는다),
+ * together: 같이 들은 비율, dj: 함께 들은 시간 중 내가 넣은 곡의 비율(내 리캡만, 함께 들은 시간이 TOGETHER_MS 이상일 때. 혼자 들으면 모두 내가 넣은 곡이라 재지 않는다).
+ * 기준은 듣는 모습이 다른 합성 청취 기록에서 유형마다 맞는 성향이 나오고 한 성향에 몰리지 않는 값이다
  */
-const PERSONALITY_MIN = { night: 0.35, repeat: 0.4, discover: 0.6, together: 0.6, dj: 0.6 } as const;
+const PERSONALITY_MIN = { night: 0.35, repeat: 0.4, discover: 0.4, together: 0.6, dj: 0.6 } as const;
 type Personality = keyof typeof PERSONALITY_MIN | "even";
 const NIGHT_HOURS = new Set([23, 0, 1, 2, 3, 4]);
 
@@ -88,9 +101,9 @@ type Recap = { version: number; opened: boolean; heardMs: number; needMs: number
 
 /**
  * 지난 같은 기간(지난달, 지난 분기, 작년). totals: 합계, songs, artists: 목록 키의 순위(1부터, 원본이 있을 때만),
- * artistNames: 순위 차례의 가수 이름(멀어진 가수)
+ * artistShares: 순위 차례의 가수 이름과 재생 비중(멀어진 가수, FADED_PLAYS번 이상 들은 가수만)
  */
-type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; artists: ReadonlyMap<string, number> | null; artistNames: string[] | null };
+type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; artists: ReadonlyMap<string, number> | null; artistShares: Array<{ title: string; share: number }> | null };
 
 /**
  * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간,
@@ -197,7 +210,7 @@ function totalCard({ input, stats, valid }: At): RecapCard {
 function songsChapter(at: At): RecapChapter {
   const { input, stats } = at;
   const fresh = input.heardBefore ? stats.songs.filter((e) => e.plays > LIST_PLAYS && (e.itemKeys ?? []).every((key) => !input.heardBefore?.has(key))) : [];
-  const cards = [topSongCard(at), rankedCard("songs", stats.songs, input.previous?.songs ?? null), fresh.length >= LIST_MIN ? { kind: "newSongs" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, input.personal ? listCard("mine", stats.mine) : onlyOnceCard(stats), autoplayFoundCard(at)];
+  const cards = [topSongCard(at), rankedCard("songs", stats.songs, input.previous?.songs ?? null), fresh.length >= LIST_MIN ? { kind: "newSongs" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, input.personal ? mineCard(at) : onlyOnceCard(stats), autoplayFoundCard(at)];
   return { kind: "songs", cards: cards.filter(present) };
 }
 
@@ -230,9 +243,11 @@ function topArtistCard(top: StatEntry, stats: Stats, year: ReturnType<typeof art
 
 // 멀어진 가수: 지난 기간 상위 FADED_FROM 안이던 가수 중 이번 상위 FADED_OUT 밖인 가수
 function fadedCard(stats: Stats, previous: Previous | null): RecapCard | null {
-  if (!previous?.artistNames) return null;
-  const now = new Set(stats.artists.slice(0, FADED_OUT).map((e) => nameKey(e.title ?? "")));
-  const entries = previous.artistNames.slice(0, FADED_FROM).flatMap((title, i) => (now.has(nameKey(title)) ? [] : [{ title, rank: i + 1 }]));
+  if (!previous?.artistShares) return null;
+  const top = new Set(stats.artists.slice(0, FADED_OUT).map((e) => nameKey(e.title ?? "")));
+  const plays = Math.max(1, stats.summary.plays);
+  const share = new Map(stats.artists.map((e) => [nameKey(e.title ?? ""), e.plays / plays]));
+  const entries = previous.artistShares.slice(0, FADED_FROM).flatMap(({ title, share: before }, i) => (top.has(nameKey(title)) || (share.get(nameKey(title)) ?? 0) > before * FADED_DROP ? [] : [{ title, rank: i + 1 }]));
   return entries.length ? { kind: "faded", entries } : null;
 }
 
@@ -260,18 +275,18 @@ function moveBroadcasts(chapters: RecapChapter[]): RecapChapter[] {
 // 듣는 모습 장: 성향(근거 숫자), 가장 붐빈 날과 시간(서버), 마일스톤
 function habitsChapter(at: At): RecapChapter {
   const { input, stats } = at;
-  const cards = [stats.summary.days >= DAYS_MIN ? personalityCard(at) : null, input.personal ? null : busiestCard(at), milestonesCard(at)];
+  const cards = [stats.summary.days >= PERSONALITY_DAYS[input.period.kind] ? personalityCard(at) : null, input.personal ? null : busiestCard(at), milestonesCard(at)];
   return { kind: "habits", cards: cards.filter(present) };
 }
 
 // 듣는 성향의 재료를 계산하고, 기준 대비 가장 크게 넘은 것을 고른다. value는 고른 성향의 재료 값(근거로 표시한다)
-function personalityCard({ input, stats, valid }: At): RecapCard {
+function personalityCard({ input, stats, valid, hours }: At): RecapCard {
   const heardMs = stats.summary.heardMs;
   const night = stats.weekHours.reduce((sum, ms, i) => sum + (NIGHT_HOURS.has(i % 24) ? ms : 0), 0) / heardMs;
   const top = stats.songs.slice(0, 5).reduce((sum, e) => sum + e.plays, 0);
   const metrics: Partial<Record<Exclude<Personality, "even">, number>> = { night, repeat: valid.length ? top / valid.length : 0, together: stats.summary.togetherMs / heardMs };
   if (input.heardBefore && valid.length) metrics.discover = valid.filter((p) => !input.heardBefore?.has(p.itemKey)).length / valid.length;
-  if (input.personal && valid.length) metrics.dj = valid.filter((p) => p.mine).length / valid.length;
+  if (input.personal && stats.summary.togetherMs >= TOGETHER_MS) metrics.dj = djShare(valid, hours, input);
   let type: Personality = "even";
   let best = 1;
   for (const [name, value] of Object.entries(metrics) as Array<[Exclude<Personality, "even">, number]>) {
@@ -282,6 +297,20 @@ function personalityCard({ input, stats, valid }: At): RecapCard {
     }
   }
   return { kind: "personality", type, value: type === "even" ? null : (metrics[type] ?? null), metrics };
+}
+
+// 함께 들은 시간(기간 안의 시간 행) 중 내가 넣은 곡의 비율
+function djShare(valid: StatPlay[], hours: StatsInput["hours"], input: RecapInput): number {
+  const mine = new Set(valid.filter((p) => p.mine).map((p) => p.id));
+  const ids = new Set(valid.map((p) => p.id));
+  let together = 0;
+  let picked = 0;
+  for (const h of hours) {
+    if (!ids.has(h.playId) || !within(h.hour, input)) continue;
+    together += h.togetherMs;
+    if (mine.has(h.playId)) picked += h.togetherMs;
+  }
+  return together ? picked / together : 0;
 }
 
 // 마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 기준값과 넘긴 때
@@ -356,6 +385,12 @@ function summaryCard(stats: Stats, habits: RecapChapter): RecapCard {
   return { kind: "summary", heardMs: stats.summary.heardMs, plays: stats.summary.plays, days: stats.summary.days, topSong: first(stats.songs), topArtist: first(stats.artists), topBroadcast: first(stats.broadcasts), personality: personality?.type ?? null };
 }
 
+// 내가 넣은 곡(내 리캡). 남이 넣은 곡도 들었을 때만
+function mineCard({ stats, valid }: At): RecapCard | null {
+  const mine = valid.filter((p) => p.mine).length;
+  return valid.length && mine / valid.length < MINE_MAX ? listCard("mine", stats.mine) : null;
+}
+
 // 그 기간에 딱 한 번만 나온 곡의 수(LIST_MIN곡 이상일 때)와 그중 몇 곡
 function onlyOnceCard(stats: Stats): RecapCard | null {
   const once = stats.songs.filter((e) => e.plays === 1);
@@ -403,8 +438,15 @@ const previousOf = (stats: Stats): Previous => ({
   totals: { heardMs: stats.summary.heardMs, plays: stats.summary.plays, days: stats.summary.days },
   songs: new Map(stats.songs.map((e, i) => [e.key, i + 1])),
   artists: new Map(stats.artists.map((e, i) => [e.key, i + 1])),
-  artistNames: stats.artists.map((e) => e.title ?? "").filter(Boolean),
+  artistShares: stats.artists.filter((e) => e.plays >= FADED_PLAYS && e.title).map((e) => ({ title: e.title ?? "", share: e.plays / Math.max(1, stats.summary.plays) })),
 });
 
-export { recapOf, previousOf, withoutItems, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
+/** 새로 들은 곡을 따지려면 기록이 시작돼 있어야 하는 때: 그 기간보다 NEW_HISTORY 기간 앞의 시작 */
+function newSongsSince(period: RecapPeriod, clock: Clock): number {
+  let p = period;
+  for (let i = 0; i < NEW_HISTORY[period.kind]; i++) p = recapBefore(p);
+  return recapRange(p, clock)[0];
+}
+
+export { recapOf, previousOf, withoutItems, newSongsSince, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Milestone, Award };

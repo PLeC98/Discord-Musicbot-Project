@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardOf, cardsOf, previousOf, recapOf, OPEN_MS, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
+import { cardOf, cardsOf, newSongsSince, previousOf, recapOf, OPEN_MS, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
 import { aggregate, type StatHour, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
 import { clockOf, recapRange, type RecapPeriod } from "../../src/rules/local-clock.ts";
 import { nameKey } from "../../src/rules/track-info.ts";
@@ -111,12 +111,31 @@ test("지난 같은 기간과 견준다: 합계, 순위 오르내림과 새로 �
   assert.deepEqual(cardOf(r, "faded")?.entries, [{ title: "가수 4", rank: 1 }]);
 });
 
-test("성향은 들은 날이 7일 이상일 때, 기준 대비 가장 크게 넘은 재료로 정하고 그 값을 근거로 준다", () => {
+test("성향은 들은 날이 기간마다 정한 수(월간 4일) 이상일 때, 기준 대비 가장 크게 넘은 재료로 정하고 그 값을 근거로 준다", () => {
   const { items, rows } = month();
   // 모두 20 ~ 22시에 들었다: 밤 비율 0, 상위 5곡이 전부(반복 1), 같이 들은 비율 1
   const p = cardOf(recapOf(input(rows, items)), "personality");
   assert.deepEqual([p?.type, p?.value, p?.metrics.night], ["repeat", 1, 0]);
-  assert.equal(cardOf(recapOf(input(month({ days: 6, perDay: 10 }).rows, items)), "personality"), undefined);
+  assert.ok(cardOf(recapOf(input(month({ days: 4, perDay: 10 }).rows, items)), "personality"), "적게 듣는 사람도 한 달에 나흘이면");
+  assert.equal(cardOf(recapOf(input(month({ days: 3, perDay: 14 }).rows, items)), "personality"), undefined);
+});
+
+test("선곡(dj)은 함께 들은 시간 중 내가 넣은 곡의 비율이고, 혼자 들으면 재지 않는다. 혼자 들으면 내가 넣은 곡 카드도 없다", () => {
+  const { items, rows } = month({ days: 14 });
+  // 모두 내가 넣었고 혼자 들었다
+  const alone = rows.map((r) => ({ play: { ...r.play, mine: true }, hour: { ...r.hour, togetherMs: 0, listenerMs: r.hour.heardMs } }));
+  const solo = recapOf(input(alone, items, { personal: true }));
+  assert.equal(cardOf(solo, "personality")?.metrics.dj, undefined);
+  assert.equal(cardOf(solo, "mine"), undefined, "상위 곡 목록과 같다");
+  // 함께 들은 시간 중 4분의 3을 내가 넣었다
+  const shared = rows.map((r, i) => ({ play: { ...r.play, mine: i % 4 !== 0 }, hour: r.hour }));
+  assert.equal(cardOf(recapOf(input(shared, items, { personal: true })), "personality")?.metrics.dj, 0.75);
+});
+
+test("새로 들은 곡은 기록이 기간 앞 4달(분기는 2분기, 연간은 1년)부터 있을 때만 따진다", () => {
+  assert.equal(newSongsSince(NOV, UTC), Date.UTC(2026, 6, 1));
+  assert.equal(newSongsSince({ kind: "quarter", y: 2026, q: 4 }, UTC), Date.UTC(2026, 3, 1));
+  assert.equal(newSongsSince({ kind: "year", y: 2026 }, UTC), Date.UTC(2025, 0, 1));
 });
 
 test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 딱 떨어지는 기준값과 넘긴 때", () => {
@@ -161,7 +180,7 @@ test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 
   const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
   const later = month({ days: 30, perDay: 8, start: yFrom + 60 * DAY, prefix: "q" }).rows;
   const base = input([...rows, ...later], items, { period: YEAR, from: yFrom, to: yTo });
-  const r = recapOf({ ...base, heardBefore: new Set(["yt:a"]), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistNames: null } });
+  const r = recapOf({ ...base, heardBefore: new Set(["yt:a"]), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistShares: null } });
   assert.deepEqual(
     cardOf(r, "artistMonths")
       ?.months.filter((m) => m.artist)

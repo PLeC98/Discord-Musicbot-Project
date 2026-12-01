@@ -30,6 +30,6 @@ const times = (n: string) => `${n}회`;
 const days = (n: number) => `들은 날 ${n}일`;
 /** 장르 그룹의 이름(국내 음원 앱 표기). 통계 화면도 쓴다 */
 const genres = { kpop: "K-POP", jpop: "J-POP", pop: "POP", ballad: "발라드", dance: "댄스", electronic: "일렉트로니카", hiphop: "랩/힙합", rnb: "R&B/Soul", rock: "록/메탈", indie: "인디음악", folk: "포크/블루스", ost: "OST", anime: "애니메이션", classical: "클래식", jazz: "재즈", latin: "라틴", world: "월드뮤직", trot: "트로트", other: "기타" } satisfies Record<GenreGroup, string> as Record<string, string>;
-const personalities: Record<string, string> = { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "직접 고르는 편", even: "고르게 듣는 편" };
+const personalities: Record<string, string> = { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "선곡을 맡는 편", even: "고르게 듣는 편" };
 
 export { title, signature, month, quarter, year, ongoing, heard, duration, plays, times, days, lead, topSongs, topArtists, topGenre, genres, personality, personalities };

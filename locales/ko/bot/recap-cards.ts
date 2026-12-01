@@ -41,9 +41,9 @@ const cards = {
   decades: "발매 연대",
   personality: {
     title: "듣는 성향",
-    names: { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "직접 고르는 편", even: "고르게 듣는 편" } as Record<string, string>,
-    about: { night: "늦은 밤과 새벽에 듣는 시간이 많아요.", repeat: "마음에 든 곡을 오래 반복해서 들어요.", discover: "처음 듣는 곡을 많이 찾아 들어요.", together: "여럿이 함께 듣는 시간이 많아요.", dj: "곡을 직접 골라 넣는 편이에요.", even: "여러 곡을 고르게 들어요." } as Record<string, string>,
-    evidence: { night: (p: string) => `밤 11시 ~ 새벽 4시 청취 시간 ${p}`, repeat: (p: string) => `상위 5곡이 전체 재생의 ${p}`, discover: (p: string) => `새로 들은 곡이 재생의 ${p}`, together: (p: string) => `함께 들은 시간 ${p}`, dj: (p: string) => `내가 넣은 곡이 재생의 ${p}` } as Record<string, (p: string) => string>,
+    names: { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "선곡을 맡는 편", even: "고르게 듣는 편" } as Record<string, string>,
+    about: { night: "늦은 밤과 새벽에 듣는 시간이 많아요.", repeat: "마음에 든 곡을 오래 반복해서 들어요.", discover: "처음 듣는 곡을 많이 찾아 들어요.", together: "여럿이 함께 듣는 시간이 많아요.", dj: "함께 들을 때 곡을 주로 골라 넣어요.", even: "여러 곡을 고르게 들어요." } as Record<string, string>,
+    evidence: { night: (p: string) => `밤 11시 ~ 새벽 4시 청취 시간 ${p}`, repeat: (p: string) => `상위 5곡이 전체 재생의 ${p}`, discover: (p: string) => `새로 들은 곡이 재생의 ${p}`, together: (p: string) => `함께 들은 시간 ${p}`, dj: (p: string) => `함께 들은 시간 중 내 선곡 비중 ${p}` } as Record<string, (p: string) => string>,
   },
   milestones: {
     title: "마일스톤",
