@@ -8,6 +8,8 @@ const inside = (b: Box, what: string) => assert.ok(b.x >= 0 && b.y >= 0 && b.x +
 // 글자 한 줄의 위 끝(기준선에서 글자 크기만큼)과 아래 끝(기준선 아래로 글자 크기의 1/4)
 const topOf = (l: CardLine) => l.y - l.size;
 const bottomOf = (l: CardLine) => l.y + l.size * 0.25;
+// 구역 사이에 남겨 둘 최소 간격(px)
+const CLEAR = 30;
 const lineBox = (l: CardLine): Box => ({ x: l.center ? l.x - l.w / 2 : l.x, y: topOf(l), w: l.w, h: l.size * 1.25 });
 const tapeBox = (t: CardTape): Box => ({ x: t.right ? t.x - t.maxW : t.center ? t.x - t.maxW / 2 : t.x, y: t.y, w: t.maxW, h: t.h });
 
@@ -31,7 +33,7 @@ test("어떤 내용이든 모든 칸과 글자가 카드 안에 들어간다", (
   }
 });
 
-test("위에서부터 차례로 놓이고 겹치지 않는다(1위 받침판은 거대한 기간 글자의 아랫부분에만 걸친다)", () => {
+test("위에서부터 차례로 놓이고 구역 사이와 아래 끝에 간격이 남는다", () => {
   for (const input of inputs) {
     const l = cardLayout(input);
     const name = JSON.stringify(input);
@@ -39,17 +41,18 @@ test("위에서부터 차례로 놓이고 겹치지 않는다(1위 받침판은 
     assert.ok(periodTop > l.title.y + l.title.h, `기간이 머리 띠 아래 ${name}`);
     let floor = l.period.y;
     if (l.hero && l.caption) {
-      assert.ok(l.hero.plate.box.y >= periodTop + (l.period.y - periodTop) / 2, `받침판이 기간 글자의 위 절반을 가리지 않는다 ${name}`);
+      assert.ok(l.hero.plate.box.y >= l.period.y + CLEAR, `받침판이 기간 글자에서 띄워져 있다 ${name}`);
       assert.ok(l.caption.pill.y >= l.hero.plate.box.y + l.hero.plate.box.h, `이름이 받침판 아래 ${name}`);
       for (const one of l.orbit) assert.ok(one.box.y + one.box.h <= l.caption.pill.y, `주변 그림가 이름 위 ${name}`);
       floor = bottomOf(l.caption.sub);
     }
     if (l.panel) {
-      assert.ok(l.panel.box.y >= floor, `블록이 위 구역 아래 ${name}`);
+      assert.ok(l.panel.box.y >= floor + CLEAR, `블록이 위 구역에서 띄워져 있다 ${name}`);
       for (const c of l.lists) for (const r of c.rows) assert.ok(r.art.y + r.art.h <= l.panel.box.y + l.panel.box.h, `줄이 블록 안 ${name}`);
       floor = l.panel.box.y + l.panel.box.h;
     }
-    for (const s of l.stats) assert.ok(s.box.y >= floor, `숫자가 블록 아래 ${name}`);
+    for (const s of l.stats) assert.ok(s.box.y >= floor + CLEAR, `숫자가 블록에서 띄워져 있다 ${name}`);
+    for (const s of l.stats) assert.ok(s.box.y + s.box.h <= CARD.height - CLEAR, `숫자가 카드 아래 끝에서 띄워져 있다 ${name}`);
   }
 });
 

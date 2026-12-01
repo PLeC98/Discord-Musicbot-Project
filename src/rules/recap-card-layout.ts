@@ -62,15 +62,15 @@ const ORBIT_SLOTS = 2;
 
 const { width: W, height: H, pad: PAD } = CARD;
 const INNER = W - PAD * 2;
-/** 머리: 띠의 위 끝과 높이, 서명 띠 폭의 상한, 연도 줄의 기준선과 크기, 거대한 기간 글자의 기준선과 크기, 머리 아래 끝(1위 받침판이 기간 글자 아랫부분에 겹친다) */
+/** 머리: 띠의 위 끝과 높이, 서명 띠 폭의 상한, 연도 줄의 기준선과 크기, 거대한 기간 글자의 기준선과 크기, 머리 아래 끝(기간 글자 기준선에서 띄운다) */
 const TAPE_Y = 60;
 const TAPE_H = 64;
 const BRAND_MAX = 340;
 const KICKER_Y = 200;
 const KICKER_SIZE = 40;
-const PERIOD_Y = 392;
-const PERIOD_SIZE = 208;
-const HEAD_BOTTOM = 384;
+const PERIOD_Y = 380;
+const PERIOD_SIZE = 196;
+const HEAD_BOTTOM = PERIOD_Y + 20;
 /** 숫자, 한글 윗선의 높이(글자 크기에 대한 비율) */
 const CAP = 0.74;
 /** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
@@ -78,22 +78,22 @@ const HERO = 400;
 const HERO_MAX = 600;
 const PLATE = 1.22;
 /** 1위 곡 이름 칸(라벨 띠, 이름, 가수)의 높이 */
-const CAPTION_H = 230;
+const CAPTION_H = 224;
 /** 목록 블록: 좌우 여백, 안쪽 여백, 머리글에서 첫 줄까지, 줄 간격, 줄마다의 그림, 번호 칸, 두 열 사이 */
 const PANEL_X = 40;
 const PANEL_PAD = 32;
 const LIST_HEAD = 96;
-const ROW = 64;
+const ROW = 60;
 const ROW_ART = 52;
 const RANK_W = 42;
 const COL_GAP = 40;
 /** 숫자 줄의 높이, 들은 시간 해 모양의 한 변, 칸 사이 */
 const STAT_H = 196;
-const BURST = 260;
+const BURST = 248;
 const STAT_GAP = 20;
 /** 구역 사이 간격의 하한과 아래 여백 */
-const GAP = 34;
-const BOTTOM = 48;
+const GAP = 30;
+const BOTTOM = 40;
 /** 내용이 적어 남는 높이로 목록을 키우는 배율의 상한 */
 const LIST_GROW = 1.3;
 /** 주변 그림의 위치(1위 그림 가운데에서 그림 가운데까지, 1위 그림 한 변에 대한 비율), 크기, 모양 */
@@ -121,7 +121,7 @@ function heroPart(input: CardLayoutInput, side: number, top: number) {
   const caption = {
     pill: { x: W / 2, y: below, h: 56, size: 34, maxW: INNER, center: true },
     name: { x: W / 2, y: below + 56 + 92, w: INNER, size: 84, face: "strong" as const, center: true },
-    sub: { x: W / 2, y: below + 56 + 162, w: INNER, size: 40, face: "medium" as const, center: true },
+    sub: { x: W / 2, y: below + 56 + 156, w: INNER, size: 40, face: "medium" as const, center: true },
   };
   return { hero, orbit, badge, caption, bottom: below + CAPTION_H };
 }
@@ -156,9 +156,10 @@ function listsPart(input: CardLayoutInput, rows: number, y: number, k: number) {
   return { panel, lists };
 }
 
-// 숫자 줄(위 끝 y, 개수 n): 첫째(들은 시간)는 해 모양, 나머지는 남는 폭을 칸들이 나눈다
-function statsPart(n: number, y: number): CardStat[] {
-  const burstBox = { x: PAD - 12, y: y + (STAT_H - BURST) / 2, w: BURST, h: BURST };
+// 숫자 구역(위 끝 y, 개수 n): 첫째(들은 시간)는 해 모양, 나머지는 남는 폭을 칸들이 나눈다. 구역 높이는 해 모양(칸보다 높다)이고 칸은 그 가운데
+function statsPart(n: number, top: number): CardStat[] {
+  const burstBox = { x: PAD - 12, y: top, w: BURST, h: BURST };
+  const y = top + (BURST - STAT_H) / 2;
   const cx = burstBox.x + BURST / 2;
   const cy = burstBox.y + BURST / 2;
   const inner = BURST * 0.7;
@@ -166,9 +167,9 @@ function statsPart(n: number, y: number): CardStat[] {
     box: burstBox,
     burst: true,
     rotate: -6,
-    label: { x: cx, y: cy - 70, w: inner, size: 34, face: "medium", center: true },
-    value: { x: cx, y: cy + 34, w: inner, size: 96, face: "strong", center: true },
-    unit: { x: cx, y: cy + 96, w: inner, size: 36, face: "strong", center: true },
+    label: { x: cx, y: cy - 66, w: inner, size: 34, face: "medium", center: true },
+    value: { x: cx, y: cy + 32, w: inner, size: 92, face: "strong", center: true },
+    unit: { x: cx, y: cy + 90, w: inner, size: 36, face: "strong", center: true },
   };
   const start = burstBox.x + BURST + 28;
   const rest = n - 1;
@@ -189,7 +190,7 @@ function statsPart(n: number, y: number): CardStat[] {
 function measure(input: CardLayoutInput) {
   const rows = Math.max(Math.min(input.songs, LIST_ROWS), Math.min(input.artists, LIST_ROWS));
   const baseList = listHeight(rows, 1);
-  const statsH = input.stats ? STAT_H : 0;
+  const statsH = input.stats ? BURST : 0;
   const gaps = Number(input.hero) + Number(rows > 0) + Number(input.stats > 0);
   const room = H - BOTTOM - HEAD_BOTTOM - (input.hero ? CAPTION_H + 16 : 0) - baseList - statsH;
   const side = input.hero ? Math.min(HERO_MAX, Math.max(HERO, (room - GAP * gaps) / PLATE)) : 0;
