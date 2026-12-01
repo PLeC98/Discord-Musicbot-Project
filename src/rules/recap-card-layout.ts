@@ -77,7 +77,7 @@ const HEAD_BOTTOM = PERIOD_Y + 24;
 /** 숫자, 한글 윗선의 높이(글자 크기에 대한 비율) */
 const CAP = 0.74;
 /** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
-const HERO = 400;
+const HERO = 380;
 const HERO_MAX = 600;
 const PLATE = 1.22;
 /** 1위 곡 이름 칸(라벨 띠, 이름, 가수)의 높이 */
@@ -92,8 +92,25 @@ const RANK_W = 42;
 const COL_GAP = 40;
 /** 해 모양 옆 칸이 하나일 때 칸의 높이, 들은 시간 해 모양의 한 변(숫자 구역의 높이), 칸 사이 간격 */
 const STAT_H = 132;
-const BURST = 248;
+const BURST = 280;
 const STAT_GAP = 20;
+/** 해 모양 안 세 줄(라벨, 값, 단위)의 크기와 굵기, 줄 사이(px, 윗선과 기준선 사이) */
+const BURST_LINES: Array<{ size: number; face: CardFace }> = [
+  { size: 30, face: "medium" },
+  { size: 76, face: "strong" },
+  { size: 30, face: "strong" },
+];
+const BURST_LINE_GAP = 26;
+/** 해 모양 안쪽 원의 반지름(해 모양 한 변의 절반에 대한 비율, sunny 모양의 골짜기)과 그 안에서 글자를 띄울 여백(px) */
+const BURST_INNER = 0.86;
+const BURST_MARGIN = 12;
+/** 기준선 아래로 내려가는 글자 부분(글자 크기에 대한 비율) */
+const DESCENT = 0.2;
+/** 해 모양 가운데에서 dy만큼 떨어진 높이의 글자 폭: 안쪽 원의 그 높이 너비에서 양옆 여백을 뺀다 */
+const burstChord = (dy: number) => {
+  const r = (BURST / 2) * BURST_INNER;
+  return Math.max(0, 2 * Math.sqrt(Math.max(0, r * r - dy * dy)) - BURST_MARGIN * 2);
+};
 /** 숫자 칸 라벨(재생, 1위 장르, 들은 날)의 폭. 남은 폭은 값 */
 const STAT_LABEL = 190;
 /** 구역 사이 간격의 하한과 아래 여백 */
@@ -166,15 +183,18 @@ function statsPart(n: number, top: number): CardStat[] {
   const burstBox = { x: PAD - 12, y: top, w: BURST, h: BURST };
   const cx = burstBox.x + BURST / 2;
   const cy = burstBox.y + BURST / 2;
-  const inner = BURST * 0.7;
-  const first: CardStat = {
-    box: burstBox,
-    burst: true,
-    rotate: -6,
-    label: { x: cx, y: cy - 72, w: inner, size: 34, face: "medium", center: true },
-    value: { x: cx, y: cy + 28, w: inner, size: 88, face: "strong", center: true },
-    unit: { x: cx, y: cy + 92, w: inner, size: 36, face: "strong", center: true },
-  };
+  // 세 줄(라벨, 값, 단위)을 한 덩어리로 가운데에 모으고, 줄마다 폭은 그 줄이 닿는 높이에서 안쪽 원이 허락하는 만큼(둥근 모양은 위아래로 갈수록 좁다)
+  const lines = BURST_LINES.map((one) => ({ ...one, cap: one.size * CAP }));
+  const height = lines.reduce((sum, one) => sum + one.cap, 0) + BURST_LINE_GAP * (lines.length - 1);
+  let at = cy - height / 2;
+  const [label, value, unit] = lines.map((one): CardLine => {
+    const top = at;
+    at += one.cap + BURST_LINE_GAP;
+    const base = top + one.cap;
+    const far = Math.max(Math.abs(top - cy), Math.abs(base + one.size * DESCENT - cy));
+    return { x: cx, y: base, w: burstChord(far), size: one.size, face: one.face, center: true };
+  }) as [CardLine, CardLine, CardLine];
+  const first: CardStat = { box: burstBox, burst: true, rotate: -6, label, value, unit };
   const x = burstBox.x + BURST + 24;
   const w = W - PAD + 20 - x;
   const rest = n - 1;
@@ -225,5 +245,5 @@ function cardLayout(input: CardLayoutInput): CardLayout {
   };
 }
 
-export { CAP, CARD, CARD_BLOBS, CARD_OUTLINE, HERO_SHADOW, LIST_ROWS, ORBIT_SLOTS, cardLayout };
+export { BURST_INNER, CAP, CARD, CARD_BLOBS, CARD_OUTLINE, DESCENT, HERO_SHADOW, LIST_ROWS, ORBIT_SLOTS, cardLayout };
 export type { Box, CardArt, CardFace, CardLayout, CardLayoutInput, CardLine, CardList, CardStat, CardTape };

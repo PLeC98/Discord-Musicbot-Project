@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAP, CARD, cardLayout, type Box, type CardLayoutInput, type CardLine, type CardTape } from "../../src/rules/recap-card-layout.ts";
+import { BURST_INNER, CAP, CARD, DESCENT, cardLayout, type Box, type CardLayoutInput, type CardLine, type CardTape } from "../../src/rules/recap-card-layout.ts";
 
 const inside = (b: Box, what: string) => assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= CARD.width && b.y + b.h <= CARD.height, `${what} ${JSON.stringify(b)}`);
 // 글자 한 줄의 위 끝(기준선에서 글자 크기만큼)과 아래 끝(기준선 아래로 글자 크기의 1/4)
@@ -94,4 +94,26 @@ test("1위 그림이 없으면 주변 그림, 성향 배지, 이름 칸도 없�
   assert.equal(l.caption, null);
   assert.equal(l.brand, null);
   assert.ok(l.title.maxW > cardLayout({ songs: 0, artists: 3, hero: false, orbit: 0, stats: 2, badge: false, brand: true }).title.maxW);
+});
+
+test("해 모양 안의 세 줄은 줄마다 네 모서리가 안쪽 원 안에 든다(둥근 모양의 위아래 좁은 곳에 걸치지 않는다)", () => {
+  for (const input of inputs.filter((one) => one.stats > 0)) {
+    const burst = cardLayout(input).stats.find((s) => s.burst)!;
+    const cx = burst.box.x + burst.box.w / 2;
+    const cy = burst.box.y + burst.box.h / 2;
+    const r = (burst.box.w / 2) * BURST_INNER;
+    for (const l of [burst.label, burst.value, burst.unit]) {
+      for (const [x, y] of [
+        [l.x - l.w / 2, l.y - l.size * CAP],
+        [l.x + l.w / 2, l.y - l.size * CAP],
+        [l.x - l.w / 2, l.y + l.size * DESCENT],
+        [l.x + l.w / 2, l.y + l.size * DESCENT],
+      ] as const)
+        assert.ok(Math.hypot(x - cx, y - cy) <= r, `${JSON.stringify(l)}`);
+    }
+    // 줄 폭에 들어갈 글: 라벨 들은 시간(한글 넉 자와 띄어쓰기), 값 세 자리 숫자, 단위 시간(두 자)
+    assert.ok(burst.label.w >= burst.label.size * 4.3, `라벨 폭 ${burst.label.w}`);
+    assert.ok(burst.value.w >= burst.value.size * 1.8, `값 폭 ${burst.value.w}`);
+    assert.ok(burst.unit.w >= burst.unit.size * 2, `단위 폭 ${burst.unit.w}`);
+  }
 });
