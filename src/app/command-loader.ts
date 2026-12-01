@@ -37,8 +37,8 @@ type GuildCommand = {
   execute(interaction: ChatInputCommandInteraction<"cached">, bot: BotContext): unknown;
   autocomplete?(interaction: AutocompleteInteraction<"cached">, bot: BotContext): Promise<unknown>;
 };
-/** 서버 밖(DM)에서도 쓰는 명령 */
-type AnywhereCommand = { name: string; data: DefineCommand; help: HelpEntry | null; anywhere: true; enabled?: () => boolean; execute(interaction: ChatInputCommandInteraction, bot: BotContext): unknown };
+/** 서버 밖(DM)에서도 쓰는 명령. autocomplete는 서버 명령과 같고 DM에서도 불린다 */
+type AnywhereCommand = { name: string; data: DefineCommand; help: HelpEntry | null; anywhere: true; enabled?: () => boolean; execute(interaction: ChatInputCommandInteraction, bot: BotContext): unknown; autocomplete?(interaction: AutocompleteInteraction): Promise<unknown> };
 /** 슬래시 명령 모듈. 정의(data)와 실행(execute) */
 type SlashCommand = GuildCommand | AnywhereCommand;
 

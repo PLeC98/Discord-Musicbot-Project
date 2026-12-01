@@ -60,12 +60,13 @@ async function runCommand(bot: BotContext, interaction: ChatInputCommandInteract
 }
 
 // 자동완성. 응답할 메시지가 없어 실패를 알릴 곳이 없으니, 무엇이 예외를 던져도 빈 목록으로 응답해 둔다(처리 경계로 새면 그 서버의 오류로 센다).
-// 서버 밖(DM)이나 자동완성이 없는 명령도 빈 목록으로 응답한다
+// 자동완성이 없는 명령, 서버 명령을 서버 밖(DM)에서 부른 것도 빈 목록으로 응답한다
 async function runAutocomplete(bot: BotContext, interaction: AutocompleteInteraction) {
   const command = bot.commands.get(interaction.commandName);
   let lateLogged = false;
   try {
-    if (command && !command.anywhere && command.autocomplete && interaction.inCachedGuild()) await command.autocomplete(interaction, bot);
+    if (command?.anywhere && command.autocomplete) await command.autocomplete(interaction);
+    else if (command && !command.anywhere && command.autocomplete && interaction.inCachedGuild()) await command.autocomplete(interaction, bot);
   } catch (error) {
     // 마감(3초)을 넘겨 토큰이 죽었거나 이미 응답했다. 봇 쪽 사정이라 남기되, 입력할 때마다 오므로 묶는다
     if (isDeadInteraction(error)) {

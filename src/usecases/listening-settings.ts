@@ -10,7 +10,7 @@ import { purgeSavedRecaps } from "../store/listening-recaps.ts";
 import { expireOld } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
-import { recordsNow, type PersonalState } from "../rules/listening.ts";
+import { isIncognitoMinutes, recordsNow, type PersonalState } from "../rules/listening.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
@@ -90,13 +90,14 @@ function personalState(userId: string, at = Date.now()): PersonalState {
   return setting && listeningPersonal.recentPersonal(userId, { limit: 1 }).length > 0 ? { kind: "paused" } : { kind: "off" };
 }
 
-type IncognitoResult = { ok: true; state: PersonalState } | { ok: false; code: Extract<Code, "personal-listening-off" | "settings-save-failed"> };
+type IncognitoResult = { ok: true; state: PersonalState } | { ok: false; code: Extract<Code, "personal-listening-off" | "incognito-time-invalid" | "settings-save-failed"> };
 
 /**
- * 비공개 세션을 켜거나(minutes분 동안, 이미 켜져 있으면 지금부터 다시 센다) 끈다(null). 개인 기록이 켜져 있을 때만 켠다.
+ * 비공개 세션을 켜거나(minutes분 동안, 1분 ~ 24시간, 이미 켜져 있으면 지금부터 다시 센다) 끈다(null). 개인 기록이 켜져 있을 때만 켠다.
  * 열린 재생의 정리(지금 곡부터 남기지 않는다)는 설정이 바뀌었다는 알림을 받은 기록기가 한다
  */
 function setIncognito(userId: string, minutes: number | null, at = Date.now()): IncognitoResult {
+  if (minutes !== null && !isIncognitoMinutes(minutes)) return { ok: false, code: "incognito-time-invalid" };
   try {
     const now = userSettings.listeningOf(userId);
     if (minutes === null) {

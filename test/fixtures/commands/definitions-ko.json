@@ -344,43 +344,15 @@
   {
     "options": [
       {
-        "type": 4,
-        "choices": [
-          {
-            "name": "30분",
-            "value": 30
-          },
-          {
-            "name": "1시간",
-            "value": 60
-          },
-          {
-            "name": "2시간",
-            "value": 120
-          },
-          {
-            "name": "3시간",
-            "value": 180
-          },
-          {
-            "name": "6시간",
-            "value": 360
-          },
-          {
-            "name": "12시간",
-            "value": 720
-          },
-          {
-            "name": "24시간",
-            "value": 1440
-          }
-        ],
+        "autocomplete": true,
+        "type": 3,
         "name": "time",
         "name_localizations": {
           "ko": "시간"
         },
-        "description": "기록하지 않을 시간 (비우면 6시간)",
-        "required": false
+        "description": "기록하지 않을 시간. 90분, 1시간 30분처럼 (비우면 6시간)",
+        "required": false,
+        "max_length": 20
       }
     ],
     "name": "incognito",

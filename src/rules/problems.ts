@@ -123,6 +123,8 @@ const SHARED = {
   "stats-failed": { status: 500, title: "Could not load statistics" },
   // 비공개 세션: 개인 기록이 켜져 있지 않다(사용 중지, 꺼짐)
   "personal-listening-off": { status: 409, title: "Personal listening history is off" },
+  // 비공개 세션: 적은 길이를 읽지 못했거나 1분 ~ 24시간 밖이다
+  "incognito-time-invalid": { status: 400, title: "Invalid private session length" },
   // 청취 기록 지우기에 실패했다
   "history-delete-failed": { status: 500, title: "Could not delete listening history" },
   "dj-role-save-failed": { status: 500, title: "Could not save the DJ role" },

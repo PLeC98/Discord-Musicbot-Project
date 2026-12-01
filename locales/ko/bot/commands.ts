@@ -34,7 +34,7 @@ const commands = {
   leave: { description: "대기열을 저장하고 음성 채널에서 나가요" },
   language: { description: "내 언어와 서버 언어를 정해요" },
   privacy: { description: "내 청취 기록을 켜거나 끄고, 지금까지의 기록을 삭제해요" },
-  incognito: { description: "지정한 시간 동안 내 청취 기록을 남기지 않아요 (비공개 세션)", options: { time: { name: "시간", description: "기록하지 않을 시간 (비우면 6시간)", choices: { "30": "30분", "60": "1시간", "120": "2시간", "180": "3시간", "360": "6시간", "720": "12시간", "1440": "24시간" } } } },
+  incognito: { description: "지정한 시간 동안 내 청취 기록을 남기지 않아요 (비공개 세션)", options: { time: { name: "시간", description: "기록하지 않을 시간. 90분, 1시간 30분처럼 (비우면 6시간)" } } },
   recap: { description: "서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요", options: { target: { name: "대상", description: "서버 리캡이나 내 리캡 (비우면 서버, DM에서는 나)", choices: { guild: "서버", me: "나" } }, view: { name: "보기", description: "이미지 또는 자세한 글 (비우면 이미지)", choices: { image: "이미지", detail: "자세한 글" } } } },
   "247": { description: "상주 모드를 켜거나 꺼요. 켜면 음성 채널에서 나가지 않고 계속 머물러요" },
   setchannel: { description: "제 전용 채널을 설정해요 (곡 요청 및 공지에 사용돼요)", options: { channel: { name: "채널", description: "설정할 채널 (비우면 명령어를 입력한 채널)" }, action: { name: "동작", description: "설정 또는 해제", choices: { set: "설정", remove: "해제" } } } },

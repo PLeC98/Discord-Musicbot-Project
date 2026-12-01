@@ -41,6 +41,8 @@ const incognito = () => ({
   on: (ms: number) => `${until(ms)}까지 내 청취 기록을 남기지 않아요. 지금 듣는 곡부터 적용돼요.`,
   serverNote: "서버 통계에는 그대로 들어가지만, 누가 들었는지는 남지 않아요.",
   off: "비공개 세션을 껐어요. 지금부터 다시 기록해요.",
+  /** 자동완성 선택지의 길이(분) */
+  length: (minutes: number) => [Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)}시간` : "", minutes % 60 ? `${minutes % 60}분` : ""].filter(Boolean).join(" "),
   turnOff: "비공개 세션 끄기",
 });
 

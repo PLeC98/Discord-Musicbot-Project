@@ -156,6 +156,8 @@ test("지운 재생 항목이 그 해에 남지 않으면 저장된 연간 리�
 
 test("비공개 세션: 기록이 켜져 있을 때만 켜고, 끄면 켜짐이다. 끝나는 때가 지나면 설정에서 지운다", () => {
   assert.deepEqual(setIncognito("u4", 60, NOW), { ok: false, code: "personal-listening-off" });
+  assert.deepEqual(setIncognito("u4", 0, NOW), { ok: false, code: "incognito-time-invalid" }, "1분 ~ 24시간 밖");
+  assert.deepEqual(setIncognito("u4", 1441, NOW), { ok: false, code: "incognito-time-invalid" });
   userSettings.setListening("u4", { on: true, deletedAt: null });
   const on = setIncognito("u4", 60, NOW);
   assert.ok(on.ok);
