@@ -410,6 +410,8 @@ const dashboard = {
   requestRejected: ({ errorId, method, url, status, kind }: { errorId: string; method: string; url: string; status: number; kind: string }) => `[${errorId}] ${method} ${url} → ${status} ${kind}`.trimEnd(),
   /** 리캡 이야기 모드에 깔 곡 소리 구간을 캐시 파일에서 자르지 못함. key: 캐시의 음원 키 */
   recapClipFailed: ({ key, error }: { key: string; error: string }) => `리캡 소리 구간 만들기 실패(${key}): ${error}`,
+  /** 자르기가 시간 제한(초)을 넘겨 끊었다. ms: 실제로 걸린 시간 */
+  recapClipTimedOut: ({ key, seconds, ms }: { key: string; seconds: number; ms: number }) => `리캡 소리 구간 만들기 시간 초과(${key}): ${seconds}초 제한, ${ms}ms 만에 끊음`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
 };

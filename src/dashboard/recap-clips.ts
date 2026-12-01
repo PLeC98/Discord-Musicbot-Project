@@ -121,10 +121,11 @@ const waitingBy = new Map<string, number>();
 let line: Promise<unknown> = Promise.resolve();
 const warned = new Set<string>();
 
-function warnOnce(itemKey: string, error: string) {
+// 곡마다 한 번만 남긴다
+function warnOnce(itemKey: string, text: ReturnType<typeof L.dashboard.recapClipFailed>) {
   if (warned.has(itemKey)) return;
   warned.add(itemKey);
-  log.warn(L.dashboard.recapClipFailed({ key: itemKey, error }));
+  log.warn(text);
 }
 
 // ffmpeg 인자. 파일 입력이라 -ss는 -i 앞(입력 탐색). 캐시 파일은 봇이 만든 Ogg라 ogg, 파일만
@@ -148,12 +149,14 @@ async function cut(itemKey: string, signal?: AbortSignal): Promise<Buffer | null
     const row = audioCache.lookupByAudioKey(itemKey);
     if (row?.status !== "cached" || !row.file_path) return null;
     release = audioCache.holdForExport([itemKey]);
+    const started = Date.now();
     const result = await runFfmpeg(argsOf(row.file_path, row.duration_sec ?? 0, gainOf(itemKey)), { timeoutMs: CUT_TIMEOUT_MS, label: "recap-clip", lowPriority: true });
     if (result.code === 0 && result.output.length) return result.output;
-    warnOnce(itemKey, result.stderr.trim().split("\n").at(-1) || `code ${String(result.code)}`);
+    if (result.timedOut) warnOnce(itemKey, L.dashboard.recapClipTimedOut({ key: itemKey, seconds: CUT_TIMEOUT_MS / 1000, ms: Date.now() - started }));
+    else warnOnce(itemKey, L.dashboard.recapClipFailed({ key: itemKey, error: result.stderr.trim().split("\n").at(-1) || `code ${String(result.code)}` }));
     return null;
   } catch (error) {
-    warnOnce(itemKey, messageOf(error));
+    warnOnce(itemKey, L.dashboard.recapClipFailed({ key: itemKey, error: messageOf(error) }));
     return null;
   } finally {
     release?.();
