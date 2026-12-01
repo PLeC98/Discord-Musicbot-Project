@@ -2,9 +2,10 @@
      공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 무대 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 들은 시간에서 차지한 비중, 들은 횟수.
      상위 가수 카드가 붙어 있으면(ranks) 2위부터 한 줄씩 나오고, 연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
-  <div class="flex flex-col gap-5">
+  <div class="flex flex-col gap-4">
     <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.artist.pre(period)" /></p>
-    <div class="relative self-center size-60 @sm/stage:size-72" data-tease>
+    <!-- 2위부터의 목록이 붙으면 그림, 이름을 한 단계 줄여 낮은 무대(쪽 안 높이 760px)에서도 위아래 여백이 남게 한다 -->
+    <div class="relative self-center" :class="rest.length ? 'size-52 @sm/stage:size-60' : 'size-60 @sm/stage:size-72'" data-tease>
       <span v-for="(b, i) in bubbles" :key="b.key" class="artist-fly absolute" :style="b.style">
         <span class="artist-pop block size-full" :style="{ '--i': i + 2 }">
           <ShapedArt :src="b.thumbnail" shape="circle" icon="person" :icon-size="28" :sleeve="b.title" class="size-full" />
@@ -16,14 +17,14 @@
         </span>
       </span>
     </div>
-    <h2 class="story-rise text-6xl font-round font-semibold leading-tight text-balance line-clamp-2" style="--i: 4">{{ name }}</h2>
+    <h2 class="story-rise font-round font-semibold leading-tight text-balance line-clamp-2" :class="rest.length ? 'text-5xl' : 'text-6xl'" style="--i: 4">{{ name }}</h2>
     <ul class="flex flex-wrap gap-2">
       <li v-for="(fact, i) in facts" :key="fact.icon" class="story-slide h-9 px-3 rounded-[1.125rem] story-fill-10 flex items-center gap-2 text-sm font-medium" :style="{ '--i': 5 + i }"><Icon :name="fact.icon" :size="18" />{{ fact.text }}</li>
     </ul>
-    <ol v-if="rest.length" class="flex flex-col gap-2">
+    <ol v-if="rest.length" class="flex flex-col gap-1.5">
       <li v-for="(e, i) in rest" :key="e.key" class="story-slide flex items-center gap-3 min-w-0" :style="{ '--i': 8 + i }">
         <span class="w-5 shrink-0 text-center font-round font-semibold nums">{{ i + 2 }}</span>
-        <ShapedArt :src="e.thumbnail" shape="circle" icon="person" :icon-size="18" :sleeve="e.title ?? ''" class="size-9 shrink-0" />
+        <ShapedArt :src="e.thumbnail" shape="circle" icon="person" :icon-size="18" :sleeve="e.title ?? ''" class="size-8 shrink-0" />
         <span class="flex-1 min-w-0 text-base font-semibold truncate">{{ e.title }}</span>
         <span v-if="e.move !== null && e.move !== 0" class="shrink-0 inline-flex items-center text-sm font-semibold nums" :aria-label="e.move === 'new' ? M.new : e.move > 0 ? M.up(e.move) : M.down(-e.move)"><Icon :name="e.move === 'new' ? 'fiber_new' : e.move > 0 ? 'arrow_upward' : 'arrow_downward'" :size="16" />{{ e.move === "new" ? "" : Math.abs(e.move) }}</span>
       </li>

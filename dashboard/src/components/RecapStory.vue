@@ -45,7 +45,7 @@
 
         <Transition name="story-page">
           <div :key="`${pageKey}-${index}`" ref="pageBox" class="story-page absolute inset-0 bg-primary-container text-on-primary-container" :data-in="revealed || undefined" :data-tease-in="entered || undefined" :data-beat="beat" :style="{ '--story-ms': `${page.ms ?? 12000}ms`, '--ox': `${origin.x}px`, '--oy': `${origin.y}px`, ...tintVars }">
-            <RecapStoryBackdrop v-if="page.kind !== 'cover' && look" :scene="look.scene" :variant="look.variant" :label="short" :quiet="DENSE.has(page.kind)" />
+            <RecapStoryBackdrop v-if="page.kind !== 'cover' && look" :scene="look.scene" :variant="look.variant" :label="short" :quiet="DENSE.has(page.kind) || inQuiz" />
 
             <RecapStoryCover
               :style="fitStyle"
@@ -97,10 +97,12 @@
               @replay="replay"
               @edit="editing = true"
             />
-            <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col justify-center-safe" :style="fitStyle" data-story-body>
+            <!-- 위 여백은 위쪽 조작 영역(진행 막대와 버튼, 72px)에 바닥 여백을 더한 값이라 내용이 조작 영역 아래와 바닥 사이 가운데에 온다(넘기는 법 안내는 겹쳐 뜬다) -->
+            <div v-else class="relative px-6 @sm/stage:px-8 pt-28 pb-10 [@media(max-height:44rem)]:pt-24 [@media(max-height:44rem)]:pb-6 flex flex-col justify-center-safe" :style="bodyFitStyle" data-story-body>
               <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
-              <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
-              <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
+              <!-- 1위 곡: 맞히기(남은 시간 막대)로 시작해 고르거나 시간이 다 되면 그 자리에서 공개 -->
+              <RecapStoryQuiz v-else-if="page.kind === 'top' && inQuiz && page.quiz" :options="page.quiz.options" :answer="page.quiz.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" :left="quizLeft" @next="revealTop" />
+              <RecapStoryReveal v-else-if="page.kind === 'top'" :card="page.card" :period="short" :from="handoff" />
               <RecapStoryList v-else-if="page.kind === 'ranks' || page.kind === 'collection'" :page="page" :period="short" :before="before" :active="revealed" />
               <RecapStoryArtist v-else-if="page.kind === 'artist'" :card="page.card" :others="page.others" :ranks="page.ranks" :period="short" :active="revealed" />
               <RecapStoryLayers v-else-if="page.kind === 'bars'" :card="page.card" :also="page.also" />
@@ -191,7 +193,7 @@ import StoryProgress from "./StoryProgress.vue";
 import StoryRail from "./StoryRail.vue";
 import { iconButton } from "../utils/icon-button.ts";
 import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
-import { carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
+import { QUIZ_MS, carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { periodName, shortName, useRecapData } from "../composables/recap-data.ts";
@@ -232,7 +234,7 @@ const audio = useStoryAudio(Boolean(np.guildId && np.running));
 /** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 쪽 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
 /** 글이 무대 아래까지 차는 쪽(바탕 장식을 옅고 낮게) */
-const DENSE = new Set(["quiz", "ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
+const DENSE = new Set(["ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
 /** 뜸에 머무는 시간(ms, 쪽 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
 const TEASE_MS = 1200;
 const FALLBACK: RecapPeriod = { kind: "month", y: 2000, m: 1 };
@@ -265,6 +267,9 @@ watch(layout, (at) => (shell.fitsDesk = at !== "phone"), { immediate: true });
 const SHORT_PX = 640;
 const FIT_PX = 760;
 const FIT_SLACK = 0.96;
+/** 무대 위쪽 조작(진행 막대와 버튼)의 높이와 줄여 그린 쪽의 바닥 여백(px) */
+const CONTROLS_PX = 72;
+const FIT_BOTTOM_PX = 24;
 const stageEl = ref<HTMLElement | null>(null);
 const stageHeight = ref(0);
 useResizeObserver(stageEl, ([entry]) => (stageHeight.value = entry?.contentRect.height ?? 0));
@@ -272,6 +277,11 @@ const fitStyle = computed(() => {
   const k = Math.min(1, (stageHeight.value || viewport.value.h) / FIT_PX);
   if (k >= FIT_SLACK) return { height: "100%" };
   return { position: "absolute" as const, top: "0", left: "0", width: `${100 / k}%`, height: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: "0 0" };
+});
+// 쪽 본문: 줄여 그릴 때 위쪽 조작 영역은 줄이지 않으므로 위 여백은 조작 높이를 축소 비율로 나눈 값에 바닥 여백을 더한다(내용이 조작 영역 아래와 바닥 사이 가운데에 오게)
+const bodyFitStyle = computed(() => {
+  const k = Math.min(1, (stageHeight.value || viewport.value.h) / FIT_PX);
+  return k >= FIT_SLACK ? fitStyle.value : { ...fitStyle.value, paddingTop: `${CONTROLS_PX / k + FIT_BOTTOM_PX}px`, paddingBottom: `${FIT_BOTTOM_PX}px` };
 });
 
 // 표지의 작은 아이콘: 디스코드 그림은 목록용 64px이라 큰 것으로 바꿔 받는다
@@ -335,13 +345,20 @@ const wall = computed(() => {
   return out.slice(0, 18);
 });
 const index = ref(0);
+/** 1위 곡 쪽이 공개로 바뀌었다(맞히기가 끝났다) */
+const topOpen = ref(false);
 /** 넘기는 방향: 1 다음, -1 이전, 0 원이 퍼지며 열림 */
 const dir = ref<1 | -1 | 0>(1);
 const page = computed(() => pages.value[index.value] ?? pages.value[0]!);
 const look = computed(() => (index.value > 0 ? (looks.value[index.value - 1] ?? null) : null));
 const art = computed(() => arts.value[index.value] ?? null);
 // 쪽 색을 뽑을 그림: 자기 그림이 없는 쪽(앞 쪽을 잇는 쪽 포함)은 표지 벽(1위 곡은 빠져 있다)의 그림을 쪽마다 돌려 가며 빌려 쓴다
-const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
+// 1위 곡 쪽은 맞히기 동안 그 곡의 그림을 쓰지 않는다(색으로 답이 드러나지 않게)
+const hidesArt = (at: number) => {
+  const p = pages.value[at];
+  return p?.kind === "top" && p.quiz !== null && !(at === index.value && topOpen.value);
+};
+const tintOf = (at: number) => (typeof pages.value[at]?.art === "string" && !hidesArt(at) ? arts.value[at] : null) ?? wall.value[at % Math.max(1, wall.value.length)] ?? null;
 const tint = computed(() => tintOf(index.value));
 const palette = useStoryPalette(() => brandSeed.value);
 const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "surface") : "surface");
@@ -367,7 +384,7 @@ const song = computed(() => {
   const key = clips.value[index.value];
   const clip = key ? recap.data.value?.clips[key] : undefined;
   if (!clip || index.value === 0) return null;
-  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail, hidden: Boolean(page.value.muffled) };
+  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail, hidden: muffledNow.value };
 });
 
 // 쪽 안 요소는 쪽이 붙은 다음 프레임에 들어오기 시작한다(처음 상태가 한 번 그려져야 CSS 넘김이 돈다)
@@ -422,6 +439,30 @@ const duration = computed(() => page.value.ms);
 const clock = useStoryClock(duration, frozen, paused, index, next);
 const { elapsed } = clock;
 
+// 1위 곡 쪽: 맞히기(QUIZ_MS, 쪽 길이의 앞부분)에서 공개로. 고르거나, 다음으로 넘기려 하거나, 맞히기 시간이 다 되면 그 자리에서 공개한다.
+// 뒤쪽에서 돌아온 1위 곡 쪽은 처음부터 공개다(쪽 시계는 쪽이 바뀔 때마다 0부터 다시 재고, 그 watch가 아래 watch보다 먼저 돈다)
+const quizShare = computed(() => (page.value.kind === "top" && page.value.quiz && page.value.ms ? QUIZ_MS / page.value.ms : 0));
+const inQuiz = computed(() => page.value.kind === "top" && page.value.quiz !== null && !topOpen.value);
+const quizLeft = computed(() => (quizShare.value ? Math.max(0, 1 - clock.progress.value / quizShare.value) : 0));
+const muffledNow = computed(() => Boolean(page.value.muffled) && !topOpen.value);
+watch(index, (at, before) => {
+  topOpen.value = at < (before ?? 0);
+  if (topOpen.value && quizShare.value) clock.progress.value = quizShare.value;
+});
+watch(quizLeft, (left) => {
+  if (inQuiz.value && left <= 0) revealTop();
+});
+function revealTop() {
+  if (!inQuiz.value) return;
+  handoff.value = pageBox.value?.querySelector("[data-answer-art]")?.getBoundingClientRect() ?? null;
+  topOpen.value = true;
+  clock.progress.value = Math.max(clock.progress.value, quizShare.value);
+  audio.unmuffle();
+  // 공개 요소가 들어오는 움직임을 다시 한 번 돌린다(쪽에 처음 들어올 때처럼)
+  revealed.value = false;
+  void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => (revealed.value = true))));
+}
+
 // 박자: 뜸(0)은 쪽 시계로 TEASE_MS 동안. 공개(revealed)는 박자 1이 그려진 다음 프레임부터(나머지 요소가 처음 상태로 한 번 그려져야 들어온다)
 const beat = computed(() => (!BEATS.has(page.value.kind) || skipped.value || elapsed.value >= TEASE_MS ? 1 : 0));
 const revealed = ref(false);
@@ -460,10 +501,11 @@ function liftTease() {
   });
 }
 
-// 다음: 뜸 중이면 먼저 공개
+// 다음: 뜸 중이면 먼저 공개, 맞히기 중이면 그 자리에서 1위 곡 공개
 function next() {
   if (index.value === 0) start();
   else if (beat.value === 0) skipped.value = true;
+  else if (inQuiz.value) revealTop();
   else go(1);
 }
 
@@ -472,7 +514,7 @@ function toggleSound() {
   audio.setMuted(!audio.muted.value);
 }
 
-// 원이 퍼지며 열리는 쪽(시작 뒤 첫 쪽, 1위 곡 공개)과 그 가운데(무대 안 px). 맞히기에서 공개로 갈 때는 답 칸의 그림 자리를 넘겨준다(handoff)
+// 원이 퍼지며 열리는 쪽(시작 뒤 첫 쪽, 다시 보기)과 그 가운데(무대 안 px). handoff는 1위 곡 쪽에서 맞히기가 공개로 바뀔 때 답 칸의 그림 자리
 const wipe = ref(false);
 const origin = ref({ x: 0, y: 0 });
 const handoff = ref<DOMRect | null>(null);
@@ -505,11 +547,6 @@ function go(step: number, from = 0) {
   if (target === index.value) return;
   wipe.value = false;
   handoff.value = null;
-  if (page.value.kind === "quiz" && step > 0) {
-    const answerArt = pageBox.value?.querySelector("[data-answer-art]")?.getBoundingClientRect() ?? null;
-    handoff.value = answerArt;
-    openFrom(answerArt ? { x: answerArt.left + answerArt.width / 2, y: answerArt.top + answerArt.height / 2 } : null);
-  }
   if (!wipe.value) dir.value = step > 0 ? 1 : -1;
   if (index.value >= 1 && hinting.value) {
     hinting.value = false;
@@ -517,7 +554,7 @@ function go(step: number, from = 0) {
   }
   index.value = target;
 }
-// 진행 막대나 쪽 목록에서 그 쪽으로. 맞히기를 건너뛰어 공개로 가도 원 열기 없이 넘긴다
+// 진행 막대나 쪽 목록에서 그 쪽으로
 function jump(at: number) {
   if (at === index.value || index.value === 0) return;
   go(at - index.value);
@@ -538,7 +575,7 @@ function start() {
 watch(
   index,
   (at) => {
-    void audio.play(at === 0 ? null : recap.clipUrl(clips.value[at]), Boolean(page.value.muffled));
+    void audio.play(at === 0 ? null : recap.clipUrl(clips.value[at]), muffledNow.value);
     audio.prefetch(recap.clipUrl(clips.value[at + 1]));
   },
   { immediate: true },
@@ -611,7 +648,7 @@ function up(e: PointerEvent) {
     return;
   }
   if (was.axis === "x") swipeX(dx, was.control);
-  else if (!was.control && index.value > 0 && page.value.kind !== "quiz") togglePause();
+  else if (!was.control && index.value > 0) togglePause();
 }
 // 좌우 밀기: SWIPE_PX 넘게 밀었으면 왼쪽은 다음, 오른쪽은 이전
 function swipeX(dx: number, control: boolean) {
@@ -632,6 +669,10 @@ function release(step: number) {
   }
   if (step > 0 && beat.value === 0) {
     skipped.value = true;
+    return;
+  }
+  if (step > 0 && inQuiz.value) {
+    revealTop();
     return;
   }
   const target = index.value + step;
@@ -683,8 +724,8 @@ function onKey(e: KeyboardEvent) {
   run();
   e.preventDefault();
 }
-// 키마다 할 일. 맞히기 쪽은 다음 키로 건너뛰지 않는다(보기를 골라야 넘어간다)
-const forward = () => page.value.kind !== "quiz" && next();
+// 키별 동작. 맞히기 중에 다음 키를 누르면 공개(next)
+const forward = () => next();
 const back = () => go(-1);
 const pause = () => index.value > 0 && togglePause();
 const KEYS: Record<string, () => unknown> = { ArrowRight: forward, ArrowDown: forward, PageDown: forward, ArrowLeft: back, ArrowUp: back, PageUp: back, " ": pause, m: toggleSound, M: toggleSound };

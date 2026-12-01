@@ -33,7 +33,7 @@
     </p>
 
     <ol v-if="look !== 'bubbles'" class="flex flex-col gap-2">
-      <li v-for="(row, i) in rows" :key="row.key" class="flex items-center gap-3 min-w-0" :class="look === 'chart' ? 'list-climb h-16' : 'story-slide'" :style="{ '--i': (look === 'chart' ? 3 : 6) + i, '--from': row.from }">
+      <li v-for="(row, i) in rows" :key="row.key" class="flex items-center gap-3 min-w-0" :class="look === 'chart' ? ['list-climb h-16', row.outside && 'list-arrive'] : 'story-slide'" :style="{ '--i': (look === 'chart' ? 3 : 6) + i, '--from': row.from }">
         <span v-if="mode === 'ranks'" class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i === 0 ? 'text-3xl' : 'text-xl'">{{ i + 1 }}</span>
         <ShapedArt v-if="row.art !== false" :src="row.thumbnail" :shape="row.round ? 'circle' : ROW_SHAPES[i % ROW_SHAPES.length]" :icon="row.icon" :icon-size="24" :sleeve="row.name" :class="i === 0 && mode === 'ranks' ? 'size-14' : 'size-12'" class="shrink-0" />
         <div class="flex-1 min-w-0">
@@ -125,21 +125,28 @@ function moveOf(e: RecapEntry): Move | null {
   if (move === "new") return { icon: "fiber_new", text: "", tip: M.new };
   return move > 0 ? { icon: "arrow_upward", text: String(move), tip: M.up(move) } : { icon: "arrow_downward", text: String(-move), tip: M.down(-move) };
 }
-// 차트에서 줄이 먼저 서는 자리(지금 자리에서 몇 줄 아래, 음수면 위). 지난 순위가 목록 밖이거나 새 곡이면 목록 바로 아래에서
-function fromOf(e: RecapEntry, i: number): number {
+// 차트에서 줄이 처음 놓이는 자리(지금 자리에서 몇 줄 아래, 음수면 위). 지난 순위가 목록 밖이거나 새 곡이면 목록 아래에서 오고(outside),
+// 그런 줄이 여럿이면 이번 순위 순서대로 한 줄씩 더 아래에서 온다(같은 자리에서 겹치지 않게)
+function fromOf(e: RecapEntry, i: number, below: number): { from: number; outside: boolean } {
   const move = "move" in e ? (e as RankedEntry).move : null;
-  if (move === null || move === 0) return 0;
-  if (move === "new") return ROWS - i;
-  return Math.min(i + move, ROWS) - i;
+  if (move === null || move === 0) return { from: 0, outside: false };
+  if (move !== "new" && i + move < ROWS) return { from: move, outside: false };
+  return { from: ROWS + below - i, outside: true };
 }
+const outsideOf = (e: RecapEntry, i: number) => {
+  const move = "move" in e ? (e as RankedEntry).move : null;
+  return move === "new" || (typeof move === "number" && move !== 0 && i + move >= ROWS);
+};
 
-type Row = { key: string; name: string; sub: string | null; thumbnail: string | null; icon: IconName; round: boolean; art?: false; move: Move | null; from: number };
+/** from: 차트에서 처음 놓이는 자리(줄 수), outside: 지난 순위가 목록 밖이라 옮겨 오면서 나타나는 줄 */
+type Row = { key: string; name: string; sub: string | null; thumbnail: string | null; icon: IconName; round: boolean; art?: false; move: Move | null; from: number; outside: boolean };
 const rows = computed<Row[]>(() => {
   const c = card.value;
-  if (c.kind === "faded") return c.entries.slice(0, ROWS).map((e) => ({ key: e.title, name: e.title, sub: C.faded.rank(props.before, e.rank), thumbnail: null, icon: "person" as IconName, round: true, move: null, from: 0 }));
+  if (c.kind === "faded") return c.entries.slice(0, ROWS).map((e) => ({ key: e.title, name: e.title, sub: C.faded.rank(props.before, e.rank), thumbnail: null, icon: "person" as IconName, round: true, move: null, from: 0, outside: false }));
   // 부채꼴, 계단으로 그림을 보여 줬으면 줄에는 그림 없이
   const pictured = look.value === "fan" || look.value === "cascade";
-  return entries.value.slice(0, ROWS).map((e, i) => ({
+  const list = entries.value.slice(0, ROWS);
+  return list.map((e, i) => ({
     key: e.key,
     name: text.bot.labels.songTitle(e.title),
     sub: isArtist(c.kind) || c.kind === "channels" ? `${R.plays(formatNumber(e.plays))}, ${heardText(e.heardMs)}` : `${(e.confirmed ? e.artists.join(", ") : e.uploader) ?? ""}`,
@@ -148,7 +155,7 @@ const rows = computed<Row[]>(() => {
     round: isArtist(c.kind),
     ...(pictured ? { art: false as const } : {}),
     move: moveOf(e),
-    from: look.value === "chart" ? fromOf(e, i) : 0,
+    ...(look.value === "chart" ? fromOf(e, i, list.slice(0, i).filter((one, j) => outsideOf(one, j)).length) : { from: 0, outside: false }),
   }));
 });
 const bubbles = computed(() => {
@@ -178,6 +185,12 @@ const arts = computed(() => entries.value.slice(0, 3).map((e) => ({ key: e.key, 
   opacity: 1;
   transform: none;
 }
+/* 목록 밖에서 오는 줄: 처음 자리에 있는 동안은 숨어 있다가 옮겨 오며 나타난다 */
+.list-climb.list-arrive {
+  transition:
+    transform 900ms var(--ease-spring) 1100ms,
+    opacity 400ms var(--ease-effects) 1100ms;
+}
 /* 부채꼴: 한 더미(가운데 그림 자리)에서 좌우로 펼쳐지며 기운다 */
 .list-fan {
   opacity: 0;
@@ -204,6 +217,7 @@ const arts = computed(() => entries.value.slice(0, 3).map((e) => ({ key: e.key, 
 }
 @media (prefers-reduced-motion: reduce) {
   .list-climb,
+  .list-climb.list-arrive,
   .list-fan,
   .list-drop {
     transition-delay: 0s;

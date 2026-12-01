@@ -10,8 +10,7 @@ type SceneName = (typeof SCENES)[number];
 /** 쪽 종류마다 어울리는 장면 후보. 앞 쪽과 같은 장면이 나오면 다음 후보로 */
 const SCENES_OF: Record<string, readonly SceneName[]> = {
   total: ["rings", "bigtype", "spectrum"],
-  quiz: ["grid", "stripes"],
-  reveal: ["rings", "orbit"],
+  top: ["rings", "orbit"],
   ranks: ["spectrum", "stripes", "grid", "waves"],
   collection: ["grid", "waves", "stripes"],
   artist: ["orbit", "rings", "bigtype"],

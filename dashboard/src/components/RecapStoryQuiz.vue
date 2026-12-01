@@ -1,9 +1,15 @@
-<!-- 리캡 이야기의 1위 곡 맞히기: 상위 곡 넷을 둥근 네모로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다. 그동안 1위 곡을 먹먹하게 깐다(소리는 부르는 쪽).
-     고르면 답을 표시하고(맞히면 모양 조각이 퍼진다, 나머지 칸은 작아지며 물러난다) 잠시 뒤 다음 쪽(공개)으로 간다. 모르겠으면 바로 공개로.
-     답 칸의 그림(data-answer-art)은 공개 쪽의 큰 그림이 자라 나오는 자리다(RecapStory가 잰다) -->
+<!-- 리캡 이야기 1위 곡 쪽의 맞히기: 상위 곡 넷을 모양으로 오린 그림과 제목으로 보여 주고 하나를 고르게 한다. 그동안 1위 곡을 먹먹하게 깐다(소리는 부르는 쪽).
+     질문 아래 막대가 남은 시간만큼 줄어든다(시간이 다 되면 부르는 쪽이 공개한다). 고르면 답을 표시하고(맞히면 모양 조각이 퍼진다, 나머지 칸은 작아지며 물러난다)
+     잠시 뒤 그 자리에서 공개로 바뀐다. 모르겠으면 바로 공개로. 답 칸의 그림(data-answer-art)은 공개의 큰 그림이 자라 나오는 자리다(RecapStory가 잰다) -->
 <template>
   <div class="flex flex-col gap-6">
-    <h2 class="text-3xl font-round font-semibold leading-snug text-balance"><StoryWords :text="question" /></h2>
+    <div class="flex flex-col gap-3">
+      <h2 class="text-3xl font-round font-semibold leading-snug text-balance"><StoryWords :text="question" /></h2>
+      <!-- 남은 시간 -->
+      <div class="story-rise h-1.5 rounded-full story-fill-10 overflow-hidden" style="--i: 3" role="progressbar" :aria-label="S.quiz.timeLeft" :aria-valuenow="Math.round(left * 100)" aria-valuemin="0" aria-valuemax="100">
+        <div class="h-full w-full origin-left rounded-full bg-on-primary-container" :style="{ transform: `scaleX(${picked ? 0 : left})` }"></div>
+      </div>
+    </div>
     <div class="grid grid-cols-2 gap-3">
       <button v-for="(option, i) in options" :key="option.key" type="button" class="story-pop tap state-layer relative flex flex-col items-center gap-2 p-3 rounded-(--r-window) text-center cursor-pointer" :class="[picked && option.key !== answer && 'quiz-out', picked && option.key === answer ? 'story-fill-15' : 'story-fill-6']" :style="{ '--i': 4 + i }" :disabled="Boolean(picked)" :aria-label="songName(option)" @click.stop="pick(option.key)">
         <ShapedArt measure :src="option.thumbnail" :shape="SHAPES[i % SHAPES.length]" :sleeve="songName(option)" class="size-24 @sm/stage:size-28" :data-answer-art="option.key === answer || undefined" />
@@ -33,12 +39,12 @@ import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
-/** options: 보기 넷, answer: 1위 곡의 키, question: 묻는 문장 */
-defineProps<{ options: RecapEntry[]; answer: string; question: string }>();
+/** options: 보기 넷, answer: 1위 곡의 키, question: 질문 문구, left: 남은 시간(1 → 0) */
+defineProps<{ options: RecapEntry[]; answer: string; question: string; left: number }>();
 /** next: 공개로 */
 const emit = defineEmits<{ next: [] }>();
 
-/** 고른 뒤 공개로 넘어가기까지(ms): 맞았는지 읽을 만큼 */
+/** 고른 뒤 공개로 바뀌기까지(ms): 맞혔는지 읽을 만큼 */
 const AFTER_PICK_MS = 1600;
 /** 맞혔을 때 퍼지는 조각 수 */
 const BURST = 12;

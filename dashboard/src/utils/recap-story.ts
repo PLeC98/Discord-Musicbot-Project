@@ -1,5 +1,5 @@
 // 리캡 이야기 모드의 쪽 목록. 받은 장과 카드(rules/listening-recap)를 한 쪽에 하나씩 펼치고, 쪽마다 머무는 길이, 화면 색을 뽑을 그림, 깔 곡을 정한다.
-// 장은 차례만 정하고 화면에는 나오지 않는다. 1위 곡은 맞히기 전에는 그림, 소리 어디에도 나오지 않는다(맞히기 동안만 먹먹하게 깐다)
+// 장은 차례만 정하고 화면에는 나오지 않는다. 1위 곡은 공개 전에는 그림, 소리 어디에도 나오지 않는다(1위 곡 쪽의 맞히기 동안만 먹먹하게 깐다)
 
 import type { CardOf, RecapCard, RecapChapter, RecapEntry } from "../../../src/rules/listening-recap.ts";
 
@@ -8,13 +8,13 @@ type Card<K extends RecapCard["kind"]> = CardOf<K>;
 
 /**
  * 쪽 하나. ms: 머무는 길이(null이면 저절로 넘기지 않는다), art: 화면 색을 뽑을 그림(undefined는 앞 쪽의 것을 잇는다),
- * clip: 깔 곡의 줄 키(clips의 키, null은 조용히, undefined는 앞 쪽의 곡을 잇는다), muffled: 먹먹하게 깐다
+ * clip: 깔 곡의 줄 키(clips의 키, null은 조용히, undefined는 앞 쪽의 곡을 잇는다), muffled: 먹먹하게 깐다(1위 곡 쪽은 맞히기 동안만)
  */
 export type StoryPage = { ms: number | null; art: string | null | undefined; clip: string | null | undefined; muffled?: boolean } & (
   | { kind: "cover" }
   | { kind: "total"; card: Card<"total"> }
-  | { kind: "quiz"; options: RecapEntry[]; answer: string }
-  | { kind: "reveal"; card: Card<"topSong"> }
+  /** 1위 곡: quiz가 있으면 맞히기(QUIZ_MS 동안, 고르거나 시간이 다 되면 그 자리에서 공개), 없으면 처음부터 공개 */
+  | { kind: "top"; card: Card<"topSong">; quiz: { options: RecapEntry[]; answer: string } | null }
   | { kind: "ranks"; card: Card<"songs" | "artists" | "channels" | "broadcasts">; also?: Card<"channels"> }
   | { kind: "artist"; card: Card<"topArtist">; others: RecapEntry[]; ranks?: Card<"artists"> }
   | { kind: "collection"; card: Card<"newSongs" | "newArtists" | "autoplayFound" | "mine" | "onlyOnce" | "faded"> }
@@ -30,7 +30,7 @@ export type StoryPage = { ms: number | null; art: string | null | undefined; cli
 );
 
 /** 머무는 길이(ms). 읽을 것이 많은 쪽일수록 길다 */
-export const STORY_MS = { total: 7000, reveal: 8000, ranks: 9000, artist: 8000, collection: 7500, bars: 8500, months: 9000, personality: 9500, day: 7500, milestones: 8000, together: 7000, awards: 10000, summary: 9000 } as const;
+export const STORY_MS = { total: 7000, top: 8000, ranks: 9000, artist: 8000, collection: 7500, bars: 8500, months: 9000, personality: 9500, day: 7500, milestones: 8000, together: 7000, awards: 10000, summary: 9000 } as const;
 
 /** 모음 쪽, 작품 쪽을 내는 가장 적은 줄 수. 한 줄뿐이면 쪽을 내지 않는다 */
 export const LIST_PAGE_MIN = 2;
@@ -40,6 +40,8 @@ export const ARTIST_BUBBLES = 5;
 
 /** 맞히기의 보기 수. 이보다 곡이 적으면 맞히기 없이 바로 공개한다 */
 export const QUIZ_OPTIONS = 4;
+/** 맞히기에 주는 시간(ms). 고르지 않으면 이 시간 뒤 그 자리에서 공개한다(1위 곡 쪽 길이는 이것과 공개 길이의 합) */
+export const QUIZ_MS = 10_000;
 
 // 보기 넷의 차례: 답의 자리를 기간마다 다르게(같은 기간이면 다시 봐도 같다)
 function shuffled<T>(list: T[], seed: number): T[] {
@@ -121,14 +123,14 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   },
 };
 
-// 1위 곡의 두 쪽: 곡이 넷 이상이면 맞히기(1위 곡을 먹먹하게), 그리고 공개
-function topPages(card: Card<"topSong">, cards: RecapCard[], seed: number): StoryPage[] {
+// 1위 곡 쪽: 곡이 넷 이상이면 맞히기(1위 곡을 먹먹하게)로 시작해 그 자리에서 공개한다. 그림(쪽 색)은 공개부터 쓴다(부르는 쪽이 맞히기 동안 가린다)
+function topPage(card: Card<"topSong">, cards: RecapCard[], seed: number): StoryPage {
   const list = cards.find((c) => c.kind === "songs");
   const others = list && "entries" in list ? (list.entries as RecapEntry[]).filter((e) => e.key !== card.entry.key) : [];
-  const reveal: StoryPage = { kind: "reveal", card, ms: STORY_MS.reveal, art: card.entry.thumbnail, clip: card.entry.key };
-  if (others.length < QUIZ_OPTIONS - 1) return [reveal];
+  const page = { kind: "top" as const, card, art: card.entry.thumbnail, clip: card.entry.key };
+  if (others.length < QUIZ_OPTIONS - 1) return { ...page, quiz: null, ms: STORY_MS.top };
   const options = shuffled([card.entry, ...others.slice(0, QUIZ_OPTIONS - 1)], seed);
-  return [{ kind: "quiz", options, answer: card.entry.key, ms: null, art: null, clip: card.entry.key, muffled: true }, reveal];
+  return { ...page, quiz: { options, answer: card.entry.key }, ms: QUIZ_MS + STORY_MS.top, muffled: true };
 }
 
 // 앞 쪽에 붙여 한 쪽으로 만드는 카드: 방송 쪽 뒤의 채널(방송 아래 목록), 1위 가수 쪽 뒤의 상위 가수(공개 뒤 2위부터 한 줄),
@@ -183,7 +185,7 @@ function planSound(pages: StoryPage[], spares: string[], playable: ReadonlySet<s
 
 /**
  * 장 목록을 쪽으로. cover: 표지의 그림, seed: 보기 차례를 섞는 수(기간마다 같게), playable: 소리가 있는 줄 키(주면 쪽마다 겹치지 않게 곡을 고른다).
- * 표지 다음에 장의 차례대로 카드마다 한 쪽, 1위 곡은 맞히기(곡이 넷 이상이면)와 공개 두 쪽, 끝에 끝 쪽(첫 곡을 다시 튼다)
+ * 표지 다음에 장의 차례대로 카드마다 한 쪽(1위 곡은 맞히기와 공개가 한 쪽), 끝에 끝 쪽(첫 곡을 다시 튼다)
  */
 export function storyPages(chapters: RecapChapter[], cover: string | null, seed = 1, playable?: ReadonlySet<string>): StoryPage[] {
   const cards = chapters.flatMap((c) => c.cards);
@@ -194,7 +196,7 @@ export function storyPages(chapters: RecapChapter[], cover: string | null, seed 
   let revealed = !topSong;
   for (const card of cards) {
     if (card.kind === "topSong") {
-      pages.push(...topPages(card, cards, seed));
+      pages.push(topPage(card, cards, seed));
       revealed = true;
       continue;
     }

@@ -38,8 +38,7 @@ const story = {
   progress: "목차",
   pages: {
     total: "들은 시간",
-    quiz: "1위 곡 맞히기",
-    reveal: "1위 곡",
+    top: "1위 곡",
     songs: "많이 들은 곡",
     artists: "많이 들은 가수",
     channels: "자주 찾은 채널",
@@ -94,6 +93,7 @@ const story = {
     guild: (period: string, name: string) => `${period}에 ${name}에서 가장 많이 들은 곡은?`,
     me: (period: string) => `${period}에 내가 가장 많이 들은 곡은?`,
     skip: "모르겠어요",
+    timeLeft: "남은 시간",
     right: "정답이에요!",
     wrong: "아쉬워요!",
   },
