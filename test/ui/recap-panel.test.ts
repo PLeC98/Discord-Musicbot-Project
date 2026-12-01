@@ -1,5 +1,5 @@
 // src/ui/recap-panel.ts: /recap 패널. 이미지 보기는 가로 리캡 이미지만(글 없이), 상세 보기는 장마다 한 페이지 글과 장 넘기기, 기간 종류 버튼과 그 종류의 기간 메뉴,
-// 열리지 않은 리캡과 기록이 꺼져 있을 때의 안내, 채널에 올린 리캡(조작 없이). 가장 빽빽한 장도 디스코드의 한도(부품 40개, 글 4000자, custom_id 100자) 안이다
+// 열리지 않은 리캡과 기록이 꺼져 있을 때의 안내, 채널에 올린 리캡(조작 없이). 가장 빽빽한 장도 디스코드의 한도(컴포넌트 40개, 글 4000자, custom_id 100자) 안이다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -90,22 +90,22 @@ test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 �
   assert.ok(!off.includes("recap:period"), "기록이 꺼져 있으면 기간을 고르지 않는다");
 });
 
-test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 내 리캡도 서버 안에서는 올릴 수 있고 DM에서는 달지 않는다", () => {
+test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 채널에 올리기는 서버 리캡에만 단다(내 리캡은 본인에게만)", () => {
   const shared = textOf(view({ shared: true }));
   assert.ok(!shared.includes("recap:"), "조작 없음");
   assert.ok(shared.includes("이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요."));
-  assert.ok(textOf(view({ scope: "me" })).includes("recap:share:me:month:2026-10"));
-  assert.ok(!textOf(view({ scope: "me", canShare: false })).includes("recap:share"));
+  assert.ok(!textOf(view({ scope: "me" })).includes("recap:share"), "내 리캡");
+  assert.ok(!textOf(view({ canShare: false })).includes("recap:share"), "DM");
   assert.ok(textOf(view({ scope: "me", shared: true, owner: "철수", images: null })).includes("철수님의 리캡 2026년 10월"));
 });
 
-// 메시지 안의 부품 수(컨테이너와 그 안의 것까지)
+// 메시지 안의 컴포넌트 수(컨테이너와 그 안의 것까지)
 function countComponents(node: unknown): number {
   if (!node || typeof node !== "object") return 0;
   const one = node as { type?: number; components?: unknown[]; accessory?: unknown };
   return (one.type ? 1 : 0) + (one.components ?? []).reduce<number>((n, c) => n + countComponents(c), 0) + (one.accessory ? countComponents(one.accessory) : 0);
 }
-// 글 부품의 글자 수 합
+// 글 컴포넌트의 글자 수 합
 function textLength(node: unknown): number {
   if (!node || typeof node !== "object") return 0;
   const one = node as { type?: number; content?: string; components?: unknown[]; accessory?: unknown };
@@ -119,7 +119,7 @@ function customIds(node: unknown, out: string[] = []): string[] {
   return out;
 }
 
-test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯씩)도 부품 40개, 글 4000자, custom_id 100자 안이다", () => {
+test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯씩)도 컴포넌트 40개, 글 4000자, custom_id 100자 안이다", () => {
   const long = (i: number) => entry(`${"아주 긴 곡 제목 ".repeat(20)}${i}`, `${"가수 이름 ".repeat(20)}${i}`, 50 - i, "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg");
   const five = [1, 2, 3, 4, 5].map(long);
   const dense: Recap = {
@@ -187,7 +187,7 @@ test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯�
   };
   for (const chapter of ["intro", "songs", "artists", "broadcasts", "habits", "together"] as const) {
     const json = panelOf(view({ mode: "detail", chapter, recap: dense, ongoing: true })).view.toJSON();
-    assert.ok(countComponents(json) <= 40, `${chapter} 부품 ${countComponents(json)}`);
+    assert.ok(countComponents(json) <= 40, `${chapter} 컴포넌트 ${countComponents(json)}`);
     assert.ok(textLength(json) <= 4000, `${chapter} 글 ${textLength(json)}`);
     for (const id of customIds(json)) assert.ok(id.length <= 100, id);
   }

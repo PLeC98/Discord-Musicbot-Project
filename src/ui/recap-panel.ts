@@ -1,7 +1,7 @@
 // /recap 패널. 이미지 보기는 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
 // 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
 // 기간 종류는 버튼, 그 종류의 기간은 메뉴로 고른다. 서버 리캡과 내 리캡, 이미지와 상세는 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 조작 없이 그린다.
-// 디스코드의 한도(메시지 하나에 부품 40개, 글 4000자)는 가장 빽빽한 장으로 시험해 지킨다
+// 디스코드의 한도(메시지 하나에 컴포넌트 40개, 글 4000자)는 가장 빽빽한 장으로 시험해 지킨다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";
 import { frame, type Attachment } from "./frame.ts";
@@ -24,13 +24,13 @@ const IMAGE_FILES = ["recap.jpg", "recap-list.jpg"] as const;
 /** 이름의 글자 수 상한: 곡 제목, 방송, 가수(가수 목록의 줄)와 곡 줄 뒤에 붙는 가수나 올린 사람. 다섯 줄인 카드가 여럿이어도 글 한도 안에 들게 */
 const NAME_MAX = 40;
 const BY_MAX = 24;
-/** 페이지 글의 상한(디스코드는 메시지의 글 부품 합을 4000자로 묶는다. 머리, 푸터 몫을 남긴다). 넘으면 뒤 카드를 덜어 낸다 */
+/** 페이지 글의 상한(디스코드는 메시지의 글 컴포넌트 합을 4000자로 묶는다. 머리, 푸터 몫을 남긴다). 넘으면 뒤 카드를 덜어 낸다 */
 const PAGE_TEXT = 3600;
 
 /**
  * 그릴 것. scope, mode: 리캡의 범위와 보기, period: 지금 기간, choices: 기간 메뉴의 기간(그 종류의 것, 최근 것부터), chapter: 상세 보기의 장(없으면 첫 장),
  * guildId: 서버 리캡의 서버(대시보드 링크), owner: 채널에 올린 개인 리캡의 주인 이름, canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안),
- * canShare: 채널에 올리기 버튼을 단다(서버 안), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
+ * canShare: 채널에 올리기 버튼을 단다(서버 안, 서버 리캡만. 내 리캡은 본인에게만 보인다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
  * timeZone: 리캡의 시간대(날짜), images: 가로 리캡 이미지(JPEG, 위와 아래, 없으면 null)
  */
 type RecapView = {
@@ -206,7 +206,7 @@ function actionButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBu
   const otherMode: RecapMode = view.mode === "image" ? "detail" : "image";
   const otherScope: RecapScope = view.scope === "guild" ? "me" : "guild";
   const more = view.recording ? dashboardPageButton(t.more, view.scope === "guild" && view.guildId ? `servers/${view.guildId}/recap` : "me/recap") : null;
-  return [opened ? button(customId(RECAP, "mode", view.scope, otherMode, key), otherMode === "detail" ? t.toDetail : t.toImage) : null, view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null, more].filter((b): b is ButtonBuilder => b !== null);
+  return [opened ? button(customId(RECAP, "mode", view.scope, otherMode, key), otherMode === "detail" ? t.toDetail : t.toImage) : null, view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && view.scope === "guild" && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null, more].filter((b): b is ButtonBuilder => b !== null);
 }
 
 // 장 고르기 메뉴와 이전, 다음 버튼(상세 보기)

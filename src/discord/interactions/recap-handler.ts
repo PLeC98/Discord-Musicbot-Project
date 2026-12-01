@@ -55,7 +55,7 @@ function markPosted(interaction: Pressed, state: RecapState, now = Date.now()) {
   posted.set(keys.channel, now);
 }
 
-// 채널에 올리기: 서버 언어로 새 메시지. 조회가 실패하면 본인에게만 알린다
+// 채널에 올리기: 서버 언어로 새 메시지. 조회가 실패하거나 이미지를 그리지 못하면 올리지 않고 본인에게만 알린다(글 없는 빈 리캡을 올리지 않게)
 async function share(interaction: Pressed, state: RecapState) {
   if (!mayPost(interaction, state)) return noticeSelf(interaction, { topic: "waiting", severity: "warning", title: privateText(interaction).recap.panel().postedRecently });
   const key = keysOf(interaction, state).same;
@@ -64,6 +64,7 @@ async function share(interaction: Pressed, state: RecapState) {
     await interaction.deferUpdate();
     const view = await recapView(interaction, state);
     if (!view.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(view.code));
+    if (!view.panel.files.length) return noticeSelf(interaction, { topic: "failed", severity: "error", title: privateText(interaction).recap.panel().shareNoImage });
     await postNew(interaction, view.panel.view, null, view.panel.files);
     markPosted(interaction, state);
   } finally {
@@ -93,7 +94,8 @@ const PARSE: Record<string, Parse> = {
   scope: (rest, key) => switched(rest, key),
   share: (rest, key) => {
     const period = key(1);
-    return period ? { scope: scopeOf(rest[0]), mode: "image", period, shared: true } : null;
+    // 채널에 올리는 것은 서버 리캡만(내 리캡은 본인에게만)
+    return period && rest[0] === "guild" ? { scope: "guild", mode: "image", period, shared: true } : null;
   },
 };
 // 장 넘기기: 범위, 이동할 장, 기간
@@ -132,6 +134,7 @@ export { routes };
 export const _internals = {
   mayPost,
   markPosted,
+  stateOf,
   reset: () => {
     posted.clear();
     posting.clear();

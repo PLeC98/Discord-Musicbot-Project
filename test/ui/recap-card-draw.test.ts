@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { RECAP_CARD_SIZE, drawRecapCard, type RecapCardData } from "../../src/ui/recap-card/draw.ts";
 import { drawRecapWide } from "../../src/ui/recap-card/draw-wide.ts";
 import { STRIP, WIDE } from "../../src/rules/recap-wide-layout.ts";
-import { renderRecapCard } from "../../src/ui/card-render/render.ts";
+import { renderRecapCard, renderRecapWide } from "../../src/ui/card-render/render.ts";
 
 // 가운데는 색, 위아래는 검은 띠인 16:9 JPEG(4:3 영상의 썸네일 같은 것)
 async function letterboxed(color: { r: number; g: number; b: number }): Promise<Uint8Array> {
@@ -110,4 +110,7 @@ test("가로 리캡 이미지: 위 2:1과 아래 목록 3:1 JPEG 둘, 목록이 
   assert.deepEqual(await sizeOf(two[0] as Buffer), { width: WIDE.width, height: WIDE.height });
   assert.deepEqual(await sizeOf(two[1] as Buffer), { width: STRIP.width, height: STRIP.height });
   assert.equal((await drawRecapWide(sample())).length, 1, "곡 둘, 가수 둘이면 아래 이미지 없음");
+  const viaWorker = await renderRecapWide(sample({ songs, artists: ["가수 하나", "가수 둘", "가수 셋"] }), { idleMs: 10 });
+  assert.equal(viaWorker.length, 2, "그리기 워커도 두 장");
+  assert.deepEqual(await sizeOf(viaWorker[1] as Buffer), { width: STRIP.width, height: STRIP.height });
 });

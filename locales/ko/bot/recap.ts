@@ -26,6 +26,7 @@ const panel = () => ({
   toImage: "이미지로 보기",
   shareButton: "채널에 올리기",
   postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
+  shareNoImage: "리캡 이미지를 만들지 못해 채널에 올리지 않았어요. 잠시 뒤에 다시 시도해 주세요.",
   /** 재생 중 패널 맨 아래의 새 리캡 알림. name은 기간 이름, command는 /recap 명령 멘션 */
   ready: (name: string, command: string) => `${name} 서버 리캡이 준비됐어요! ${command}을 입력해 보세요`,
   teaser: (year: number) => `${year}년 리캡이 1월 1일에 열려요`,
