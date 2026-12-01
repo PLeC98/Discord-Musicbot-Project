@@ -30,7 +30,7 @@
         ref="stageEl"
         class="relative overflow-hidden @container/stage select-none touch-none overscroll-none bg-primary-container text-on-primary-container transition-transform spring"
         :class="[layout === 'phone' ? 'h-full w-full landscape:w-[min(100vw,max(30rem,56.25dvh))] mx-auto' : 'h-full max-w-full shrink-0 aspect-9/16 rounded-2xl [clip-path:inset(0_round_var(--radius-2xl))]', shown ? 'scale-100' : 'scale-95']"
-        :data-paused="paused || frozen || undefined"
+        :data-paused="frozen || undefined"
         :data-dir="dir"
         :data-dragging="dragging || undefined"
         :style="{ ...tintVars, '--drag': `${drag}px`, '--drag-from': `${dragFrom}px` }"
@@ -119,27 +119,26 @@
         <!-- 이야기 중에 기간(내 리캡은 서버까지)을 바꾸는 판. 고르면 그 기간의 표지로 간다 -->
         <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo('period', $event)" @guild="switchTo('guild', $event)" />
 
-        <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼) -->
-        <header v-if="index > 0" class="absolute top-0 inset-x-0 px-3 pt-2" data-story-controls>
-          <StoryProgress :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
+        <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼).
+             휴대폰 표지에는 조작만(진행 바와 누구의 리캡은 표지가 보여 준다) -->
+        <header v-if="index > 0 || layout === 'phone'" class="absolute z-10 top-0 inset-x-0 px-3 pt-2" data-story-controls>
+          <StoryProgress v-if="index > 0" :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
           <div class="flex items-center gap-1 min-h-10">
             <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
-              <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
-              <button v-if="layout === 'phone'" type="button" class="tap state-layer min-w-0 h-8 -ml-2 pl-2 pr-1 rounded-lg flex items-center gap-1 cursor-pointer" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'">
+              <button v-if="layout === 'phone' && index > 0" type="button" class="tap state-layer min-w-0 h-8 -ml-2 pl-2 pr-1 rounded-lg flex items-center gap-1 cursor-pointer" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'">
                 <span class="truncate">{{ title }} {{ periodLong }}</span
                 ><Icon name="expand_more" :size="18" class="shrink-0" />
               </button>
             </p>
-            <button v-if="layout === 'compact'" type="button" :class="iconButton(40, 'plain')" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'"><Icon name="calendar_month" /></button>
+            <button v-if="layout === 'compact' && index > 0" type="button" :class="iconButton(40, 'plain')" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'"><Icon name="calendar_month" /></button>
             <template v-if="layout === 'phone'">
-              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
-              <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
-              <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" v-tooltip="S.share" @click.stop="sharing = true"><Icon name="ios_share" /></button>
-              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+              <button type="button" :class="[iconButton(40, 'plain'), onCover]" :aria-pressed="paused" :aria-label="paused ? S.resume : S.pause" v-tooltip="paused ? S.resume : S.pause" @click.stop="togglePause"><Icon :name="paused ? 'play_arrow' : 'pause'" /></button>
+              <button type="button" :class="[iconButton(40, 'plain'), onCover]" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
+              <button v-if="recap.opened.value" type="button" :class="[iconButton(40, 'plain'), onCover]" :aria-label="S.share" v-tooltip="S.share" @click.stop="sharing = true"><Icon name="ios_share" /></button>
+              <button type="button" :class="[iconButton(40, 'plain'), onCover]" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
             </template>
           </div>
         </header>
-        <button v-else-if="layout === 'phone'" type="button" class="absolute top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
 
         <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
           <StoryHint v-if="hinting && index === 1" :touch="coarse" :compact="(stageHeight || viewport.h) < SHORT_PX" />
@@ -152,9 +151,9 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <!-- 넓은 화면은 표지에서도 오른쪽 판을 둔다(표지는 나오는 곡이 없고, 다음은 시작하기) -->
+      <!-- 표지에서도 조작 판을 둔다(표지는 나오는 곡이 없고, 다음은 시작하기) -->
       <StoryDock v-if="layout === 'wide'" wide :song="song" :can-prev="index > 1" :can-next="index === 0 ? state === 'opened' : index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
-      <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
+      <StoryDock v-else-if="layout === 'compact'" :wide="false" :song="song" :can-prev="index > 1" :can-next="index === 0 ? state === 'opened' : index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
       <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
     </div>
@@ -426,6 +425,8 @@ function togglePause() {
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
 // 모두 멈춤(박자까지): 누르고 있음, 창이 열림
+// 휴대폰 표지의 위쪽 조작은 앨범아트 벽 위에 떠 있어 바탕을 깐다
+const onCover = computed(() => (index.value === 0 ? "bg-primary-container text-on-primary-container" : ""));
 const frozen = computed(() => holding.value || sharing.value || picking.value || switching.value !== null);
 const duration = computed(() => page.value.ms);
 const clock = useStoryClock(duration, frozen, paused, index, next);

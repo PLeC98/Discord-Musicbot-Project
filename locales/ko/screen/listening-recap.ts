@@ -15,7 +15,7 @@ const head = {
 };
 
 /**
- * 이야기 모드. page: 현재 페이지와 전체 페이지 수, pause, resume: 멈춤 버튼, paused: 멈춘 동안 진행 바 옆의 표시, sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스),
+ * 이야기 모드. page: 현재 페이지와 전체 페이지 수, pause, resume: 멈춤 버튼(자동 넘김만 멈춘다), sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스),
  * pages: 진행 바와 페이지 목록의 페이지 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
  * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
@@ -27,7 +27,6 @@ const story = {
   start: "시작하기",
   pause: "일시정지",
   resume: "재생",
-  paused: "멈춤",
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
   replay: "다시 보기",

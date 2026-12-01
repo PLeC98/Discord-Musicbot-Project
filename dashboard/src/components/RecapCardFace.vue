@@ -2,7 +2,7 @@
      같은 색(rules/palette의 cardPaint)이라 멈춘 모습이 공유한 이미지와 같다. 좌표는 카드 이미지의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
      play가 참이 되면 모인다: 바탕 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 이미지가 가운데에서 열리고,
      주변 이미지가 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 이미지가 천천히 움직이고
-     이야기를 멈추면(스테이지의 data-paused) 함께 멈춘다 -->
+     이야기가 모두 멈추면(스테이지의 data-paused: 누르고 있거나 창이 열렸다) 함께 멈춘다 -->
 <template>
   <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums [container-type:inline-size] select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
     <div class="absolute inset-0" aria-hidden="true">

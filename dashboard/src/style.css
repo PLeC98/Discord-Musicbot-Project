@@ -699,7 +699,7 @@ body {
   animation: story-wall 20s linear forwards;
 }
 
-/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돈다. 페이지를 보는 동안 반복하고, 멈추면(data-paused) 같이 서고,
+/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돈다. 페이지를 보는 동안 반복하고, 모두 멈추면(data-paused: 누르고 있거나 창이 열렸다) 같이 서고,
    움직임 줄이기면 전역 규칙이 세운다. 흐르는 것(물결, 큰 글자)은 한 주기가 이음매 없이 이어지는 거리만큼 옮긴다.
    scene-grow는 뜸(beat 0)에서 조금 작았다가 공개 때 커진다(상자가 스테이지보다 큰 장면만. 스테이지 폭에 꼭 맞는 장면을 줄이면 양옆이 빈다),
    scene-rise는 스테이지 폭에 맞춘 아래쪽 장면(스펙트럼, 물결)이 뜸 동안 아래로 내려가 있다가 공개 때 올라온다. scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
