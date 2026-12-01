@@ -53,8 +53,9 @@ function layerAbove(el: HTMLElement) {
  * root: 입력란을 감싼 겉(바깥 누름 판정의 기준), anchor: 기준이 될 요소(입력란 또는 버튼), panel: 표시할 패널(바깥 누름 판정에 같이 쓴다)
  * open: 열림 상태(바깥을 누르면 여기를 내린다), maxHeight: 패널이 바랄 최대 높이(px), gap: 기준 요소와 패널 사이 간격(px, 음수면 테두리를 겹친다)
  * width: 패널 폭(px). 없으면 기준 요소의 폭(드롭다운). 주면 그 폭으로 두고 가로 자리는 sideBy가 정한다(달력처럼 내용이 정한 폭)
+ * minWidth: 기준 요소의 폭을 쓰되, 그보다 좁으면 이 값(px, 화면 폭 이내)으로 넓힌다(좁은 화면에서 줄어든 드롭다운). 가로 자리는 sideBy가 정한다
  */
-export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, gap = -1, width }: { root: ElementRef; anchor: ElementRef; panel: ElementRef; open: Ref<boolean>; maxHeight?: number; gap?: number; width?: number }) {
+export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, gap = -1, width, minWidth }: { root: ElementRef; anchor: ElementRef; panel: ElementRef; open: Ref<boolean>; maxHeight?: number; gap?: number; width?: number; minWidth?: number }) {
   const style = ref<CSSProperties>({});
   // 닫기 레이어는 패널이 실제로 그려졌을 때만 건다(칩 입력, 태그 선택은 입력란에 포커스만 가도 open이 참이다)
   useCloseLayer(
@@ -83,8 +84,8 @@ export function useAnchoredPanel({ root, anchor, panel, open, maxHeight = 256, g
     // 아래가 내용을 다 담지 못하고 위가 더 넓을 때만 뒤집는다. 기준이 내용 높이 하나라 스크롤하며 그 선을 넘을 때 한 번만 바뀐다
     const flip = below < need && above > below;
 
-    const w = width ?? rect.width;
-    const left = width === undefined ? rect.left : sideBy(rect, width);
+    const w = width ?? Math.max(rect.width, Math.min(minWidth ?? 0, window.innerWidth - EDGE * 2));
+    const left = w === rect.width ? rect.left : sideBy(rect, w);
     style.value = {
       position: "fixed",
       left: `${left}px`,

@@ -1,5 +1,5 @@
 <template>
-  <SelectPanel v-model:open="open" v-model:term="term" :summary="summary" :summary-color="pickedColor" :muted="!picked" :count="options.length" :searchable="searchable" :empty="!shown.length" :disabled="disabled" :small="small" :trigger-class="triggerClass" :label="label" :panel-width="panelWidth">
+  <SelectPanel v-model:open="open" v-model:term="term" :summary="summary" :summary-color="pickedColor" :muted="!picked" :count="options.length" :searchable="searchable" :empty="!shown.length" :disabled="disabled" :small="small" :trigger-class="triggerClass" :label="label" :panel-width="panelWidth" :panel-min-width="panelMinWidth">
     <template v-if="$slots.trigger" #trigger><slot name="trigger" /></template>
     <button v-if="emptyLabel" type="button" :class="[rowCls, picked ? '' : rowOn]" @click="choose('')">
       <span class="truncate" :class="picked && 'text-on-surface-variant'">{{ emptyLabel }}</span>
@@ -35,6 +35,8 @@ const props = withDefaults(
     triggerClass?: string;
     label?: string;
     panelWidth?: number;
+    /** 패널의 최소 폭(px, SelectPanel) */
+    panelMinWidth?: number;
   }>(),
   { modelValue: "", options: () => [], emptyLabel: "", searchFrom: 12, disabled: false, small: false },
 );

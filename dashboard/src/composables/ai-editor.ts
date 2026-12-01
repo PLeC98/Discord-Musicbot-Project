@@ -25,6 +25,7 @@ import type { AiDefaults, ModelsCheck, PingCheck, Preview, JudgeResult, TestCand
 import type { AiFields, AiKeyState, AiSaved, AiState, CandidatesReply, ConfigFile, KeysReply, LinesReply, PromptReply, TokensReply } from "../../../src/dashboard/contract/admin.ts";
 import { AI_SAMPLE_CANDIDATES } from "../../../src/dashboard/contract/admin.ts";
 import { formatDuration } from "../../../src/ui/format.ts";
+import { shortModelName } from "../utils/model-name.ts";
 import { text, textLanguage } from "../text/index.ts";
 const TJ = text.ai.judge;
 const TR = text.ai.prompt;
@@ -219,12 +220,12 @@ function providerView(s: State) {
   // 평문으로 열어 두었으면 키가 그대로 네트워크를 지난다. 파일을 고칠 때는 없는 일이다
   const secureOrigin = computed(() => window.isSecureContext);
   const staleCustomUrl = computed(() => !!spec.value?.editable && String(draft.value.baseUrl || "") !== savedBaseUrl.value);
-  // 프로필이 아는 모델은 보기 좋은 이름으로 보여준다. 모르는 것은 원본 ID 그대로.
+  // 프로필이 아는 모델은 보기 좋은 이름(앞의 서비스 이름은 뗀다)으로 보여준다. 모르는 것은 원본 ID 그대로.
   // 키로 실제로 쓸 수 있는 것은 /models만 안다(로컬, 신모델은 프로필에 없다).
   const modelChoices = computed(() =>
     models.value.map((id) => {
       const known = fieldInfo.value.models.find((one) => one.modelId === id);
-      return { id, label: known ? `${known.name} (${id})` : id };
+      return { id, label: known ? `${shortModelName(known.name, id)} (${id})` : id };
     }),
   );
   return { hasKey, keyTrouble, spec, ungrouped, grouped, providerOptions, on, aiOn, needsKey, shownEndpoint, keyPlaceholder, looksLikeAccount, secureOrigin, staleCustomUrl, modelChoices };
@@ -257,7 +258,10 @@ function paramsView(s: State) {
     }
   }
   // 선택한 모델의 라벨. 프로필이 알면 보기 좋은 이름이 있다.
-  const modelName = computed(() => fieldInfo.value.models.find((m) => m.modelId === draft.value.model)?.name || "");
+  const modelName = computed(() => {
+    const known = fieldInfo.value.models.find((m) => m.modelId === draft.value.model);
+    return known ? shortModelName(known.name, known.modelId) : "";
+  });
   // 값을 자르지는 않는다. 다만 얼마까지 받는다고 적혀 있는지는 보여 준다
   function hintOf(field: ModelField) {
     const lo = field.min;
