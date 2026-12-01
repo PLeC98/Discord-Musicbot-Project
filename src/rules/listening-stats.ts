@@ -78,7 +78,7 @@ type StatEntry = {
   days: number;
   /** 방송, 믹스 줄 안에서 들은 곡(많이 들은 순, INNER_MAX까지) */
   songs?: StatEntry[];
-  /** 그 줄에 속한 재생 항목 키(집계에 keys를 주었을 때만). 리캡에서 제외할 항목으로 저장한다 */
+  /** 그 줄에 속한 재생 항목 키(집계에 keys를 주었을 때만) */
   itemKeys?: string[];
 };
 

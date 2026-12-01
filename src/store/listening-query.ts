@@ -36,7 +36,7 @@ type StatsJob = { file: string; query: StatsQuery };
 /** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */
 type StatsReply = { stats: Stats; guilds: string[] };
 /**
- * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 제외할 키(재생 항목 키, 올린 사람 키),
+ * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간,
  * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
  * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
  */
@@ -45,7 +45,7 @@ type StatsReply = { stats: Stats; guilds: string[] };
  * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연간 리캡). 내 리캡에는 쓰지 않는다
  */
 type RecapChannels = "viewer" | "audience" | "public";
-type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; excluded: string[]; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
+type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
 type RecapJob = { file: string; query: RecapQuery };
 /** 리캡 조회의 응답. guilds: 내 리캡에서 그 사람이 들은 서버 */
 type RecapReply = { recap: Recap; guilds: string[] };

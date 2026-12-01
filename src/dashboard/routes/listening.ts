@@ -5,10 +5,7 @@ import { requireAuth } from "../middleware/require-auth.ts";
 import { openGuild } from "../guild-access.ts";
 import { recentPlaysFor } from "../../usecases/listening-history.ts";
 import { guildStats } from "../../usecases/listening-stats.ts";
-import { excludedOf, guildRecap, setGuildRecapExcluded } from "../../usecases/listening-recap.ts";
-import { isServerManager } from "../../usecases/permissions.ts";
-import { guildState } from "../../store/listening-guilds.ts";
-import { parse, RecapExcludeBody } from "../request-schemas.ts";
+import { guildRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipTokens } from "../recap-clips.ts";
 import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
@@ -17,7 +14,7 @@ import { guildAnnounceReply } from "../../usecases/recap-announce.ts";
 import { sendProblem } from "../problem.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
-import type { GuildRecap, GuildStats, RecapAnnounceReply, RecapExcludedReply, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
+import type { GuildRecap, GuildStats, RecapAnnounceReply, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
 
 // 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
 const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
@@ -68,7 +65,7 @@ function createListeningRouter() {
     if (!ctx) return;
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(guildState(ctx.guild.id).recapExcluded), canExclude: isServerManager(ctx.member), clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies GuildRecap);
+    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies GuildRecap);
   });
 
   // 서버 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 거르기. 글은 보는 사람의 언어
@@ -89,17 +86,6 @@ function createListeningRouter() {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
     res.json(guildAnnounceReply(ctx.guild.id) satisfies RecapAnnounceReply);
-  });
-
-  // 서버 리캡에서 제외할 키 { add, remove }. 서버 관리자만 바꿀 수 있다
-  router.put("/:guildId/listening/recap/excluded", requireAuth, async (req, res) => {
-    const body = parse(RecapExcludeBody, req.body ?? {});
-    if (!body.ok) return sendProblem(res, body.code);
-    const ctx = await openGuild(req, res, req.params.guildId);
-    if (!ctx) return;
-    const r = setGuildRecapExcluded({ guild: ctx.guild, member: ctx.member }, body.value);
-    if (!r.ok) return sendProblem(res, r.code);
-    res.json({ excluded: r.excluded } satisfies RecapExcludedReply);
   });
 
   return router;

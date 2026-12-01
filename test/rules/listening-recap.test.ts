@@ -1,4 +1,4 @@
-// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 지난 같은 기간 비교, 마일스톤, 상, 제외할 항목
+// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 지난 같은 기간 비교, 마일스톤, 상
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +33,7 @@ function month({ days = 10, perDay = 8, start = FROM, prefix = "p", ms = 200_000
 }
 
 function input(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], over: Partial<RecapInput> = {}): RecapInput {
-  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, excluded: new Set(), heardBefore: null, artistsBefore: null, previous: null, ...over };
+  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, heardBefore: null, artistsBefore: null, previous: null, ...over };
 }
 
 // 지난 기간 재료를 지금 규칙의 집계로 만든다
@@ -76,7 +76,7 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   assert.equal(top?.entry.title, "곡 0");
   assert.equal(top?.bestDay?.plays, 3, "하루 8번 중 곡 0은 세 번");
   assert.equal(cardOf(r, "songs")?.entries.length, 4);
-  assert.deepEqual(cardOf(r, "songs")?.entries[0]?.keys, ["yt:a"], "제외할 때 저장할 재생 항목 키");
+  assert.deepEqual(cardOf(r, "songs")?.entries[0]?.keys, ["yt:a"], "줄의 재생 항목 키");
   assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "지난 기간 순위를 모르면 null");
   assert.equal(cardOf(r, "artists")?.entries.length, 4);
   assert.equal(cardOf(r, "topArtist")?.entry.title, "가수 0");
@@ -84,14 +84,6 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   const fewer = recapOf(input([...two, ...two.map((x, i) => played(`x${i}`, x.play.itemKey, x.play.startedAt + 60_000))], items));
   assert.equal(cardOf(fewer, "songs"), undefined);
   assert.equal(cardOf(fewer, "artists"), undefined);
-});
-
-test("제외한 항목(재생 항목, 올린 사람)의 재생은 총 시간과 열림 기준에서도 빠진다", () => {
-  // 하루 8번 중 곡 0이 3번, 곡 1, 2가 2번, 곡 3이 1번
-  const { items, rows } = month({ days: 14 });
-  const r = recapOf(input(rows, items, { excluded: new Set(["yt:a", "channel:youtube:UC-yt:b"]) }));
-  assert.equal(cardOf(r, "total")?.plays, 112 - 42 - 28);
-  assert.ok(!cardOf(r, "songs")?.entries.some((e) => e.keys.includes("yt:a") || e.keys.includes("yt:b")));
 });
 
 test("지난 같은 기간과 견준다: 합계, 순위 오르내림과 새로 들어옴, 새로 만난 가수, 멀어진 가수", () => {

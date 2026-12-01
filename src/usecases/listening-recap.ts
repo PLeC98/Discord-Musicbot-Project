@@ -2,19 +2,15 @@
 // 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(채널에 올리는 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만) 집계한다
 
 import { PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember } from "discord.js";
-import { guildState, setRecapExcluded } from "../store/listening-guilds.ts";
-import { excludedNames } from "../store/listening.ts";
+import { guildState } from "../store/listening-guilds.ts";
 import { heardIn, oldestBefore, savedRecap, savedYears } from "../store/listening-recaps.ts";
 import { savedTotals } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { queryRecap } from "../store/listening-query.ts";
-import { recapOf, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, type Recap } from "../rules/listening-recap.ts";
-import { audienceVoiceChannels, isServerManager } from "./permissions.ts";
-import logger from "../infra/log/logger.ts";
-import { L } from "../infra/log/text.ts";
-const log = logger.child({ category: "player", sub: "listening" });
+import { recapOf, type Recap } from "../rules/listening-recap.ts";
+import { audienceVoiceChannels } from "./permissions.ts";
 import { clockOf, recapAt, recapBefore, recapDefault, recapKey, recapKeysOfMonths, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
-import { codeOf, messageOf } from "../rules/error-kind.ts";
+import { codeOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { personalState } from "./listening-settings.ts";
@@ -65,7 +61,7 @@ function rangeOf(period: RecapPeriod | null, timeZone: string, now: number, avai
   return { period: p, from, to, ongoing, previous };
 }
 
-const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, excluded: new Set(), heardBefore: null, artistsBefore: null, previous: null });
+const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, heardBefore: null, artistsBefore: null, previous: null });
 
 const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
@@ -83,7 +79,7 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
   try {
     const visible = postTo ? await audienceVoiceChannels(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
-    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible, existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, excluded: state.recapExcluded, channels: postTo ? "audience" : "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("guild", guild.id, r.period.y - 1) : null });
+    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible, existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, channels: postTo ? "audience" : "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("guild", guild.id, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);
@@ -102,58 +98,12 @@ async function userRecap(userId: string, period: RecapPeriod | null, guildId: st
   const saved = r.period.kind === "year" && guildId === null ? savedRecap("user", userId, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved, guilds: [] };
   try {
-    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, excluded: userSettings.recapExcludedOf(userId), channels: "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, channels: "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap, guilds: reply.guilds };
   } catch (error) {
     return refusal(error);
   }
 }
 
-/** 리캡에서 제외할 키 바꾸기. add는 추가하고 remove는 지운다 */
-type ExcludeChange = { add: string[]; remove: string[] };
-type ExcludeResult = { ok: true; excluded: Array<{ key: string; title: string | null }> } | { ok: false; code: Extract<Code, "must-server-manager" | "bad-request" | "settings-save-failed"> };
-
-// 재생 항목 키(플랫폼 접두사:값)나 올린 사람 키(channel:플랫폼:id)
-const KEY = /^[a-z][a-z0-9]*:\S/;
-
-// 바꾼 뒤의 키. 형식이 잘못됐거나 상한을 넘으면 null
-function nextKeys(now: string[], { add, remove }: ExcludeChange): string[] | null {
-  if ([...add, ...remove].some((key) => !KEY.test(key) || key.length > RECAP_KEY_MAX)) return null;
-  const gone = new Set(remove);
-  const keys = [...new Set([...now, ...add])].filter((key) => !gone.has(key));
-  return keys.length > RECAP_EXCLUDED_MAX ? null : keys;
-}
-
-/** 제외할 키의 목록(화면에 이름과 함께 보여 준다) */
-const excludedOf = (keys: string[]) => excludedNames(keys);
-
-/** 서버 리캡에서 제외할 키. 서버 관리자만 바꾼다 */
-function setGuildRecapExcluded({ guild, member }: { guild: Pick<Guild, "id" | "name">; member: GuildMember }, change: ExcludeChange): ExcludeResult {
-  if (!isServerManager(member)) return { ok: false, code: "must-server-manager" };
-  const keys = nextKeys(guildState(guild.id).recapExcluded, change);
-  if (!keys) return { ok: false, code: "bad-request" };
-  try {
-    setRecapExcluded(guild.id, keys);
-  } catch (error) {
-    log.error(L.player.listeningSaveFailed({ name: guild.name, id: guild.id, error: messageOf(error) }));
-    return { ok: false, code: "settings-save-failed" };
-  }
-  return { ok: true, excluded: excludedOf(keys) };
-}
-
-/** 내 리캡에서 제외할 키. 청취 기록 설정이 있는 사람만 바꿀 수 있다(꺼짐이면 들은 것이 없다) */
-function setMyRecapExcluded(userId: string, change: ExcludeChange): ExcludeResult {
-  if (!userSettings.listeningOf(userId)) return { ok: false, code: "bad-request" };
-  const keys = nextKeys(userSettings.recapExcludedOf(userId), change);
-  if (!keys) return { ok: false, code: "bad-request" };
-  try {
-    userSettings.update(userId, { recapExcluded: keys.length ? keys : null });
-  } catch (error) {
-    log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
-    return { ok: false, code: "settings-save-failed" };
-  }
-  return { ok: true, excluded: excludedOf(keys) };
-}
-
-export { guildRecap, userRecap, setGuildRecapExcluded, setMyRecapExcluded, excludedOf, availableOf };
-export type { RecapResult, ExcludeChange };
+export { guildRecap, userRecap, availableOf };
+export type { RecapResult };

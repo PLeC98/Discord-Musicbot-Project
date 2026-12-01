@@ -76,7 +76,6 @@ const story = {
     copyFailed: "이 브라우저에서는 이미지를 복사할 수 없어요. 저장해서 올려 주세요",
   },
   details: "자세히 보기",
-  edit: "리캡에서 제외할 항목",
   end: "끝까지 봤어요",
   endNote: (period: string) => `${period} 이야기는 여기까지예요`,
   older: "이전 기간",
@@ -138,18 +137,7 @@ const states = {
 
 // 지난 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
 
-/** 리캡에서 제외한 것. note: 평소 통계에는 그대로 나온다는 안내 */
-const excluded = {
-  title: "리캡에서 제외한 항목",
-  note: "제외한 항목은 이 리캡의 모든 카드와 청취 시간에서 빠져요. 통계에는 그대로 나와요.",
-  exclude: (name: string) => `${name} 리캡에서 제외`,
-  excludeTip: "리캡에서 제외",
-  restore: "다시 넣기",
-  unknown: "이름 모름",
-  saveFailed: "리캡에서 제외할 항목을 저장하지 못했어요.",
-};
-
 /** 새 리캡 알림. name은 기간 이름, dot은 리캡 버튼의 점(화면 읽기) */
 const announce = { guild: (name: string) => `${name} 서버 리캡이 준비됐어요`, me: (name: string) => `${name} 내 리캡이 준비됐어요`, open: "보기", dot: "새 리캡" };
 
-export { head, story, periods, states, excluded, announce };
+export { head, story, periods, states, announce };

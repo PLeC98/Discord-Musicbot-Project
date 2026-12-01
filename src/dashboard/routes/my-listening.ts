@@ -3,14 +3,14 @@
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, MyListeningBody, RecapExcludeBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, MyListeningBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
 import * as listeningPersonal from "../../store/listening-personal.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
 import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
 import { userStats } from "../../usecases/listening-stats.ts";
-import { excludedOf, setMyRecapExcluded, userRecap } from "../../usecases/listening-recap.ts";
+import { userRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
 import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
@@ -21,7 +21,7 @@ import config from "../../config/index.ts";
 import { periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
-import type { RecapAnnounceReply, RecapExcludedReply } from "../contract/guilds.ts";
+import type { RecapAnnounceReply } from "../contract/guilds.ts";
 
 /** 한 번에 보여 줄 기록 수 */
 const PAGE = 30;
@@ -109,7 +109,7 @@ myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, clips: clipTokens(req.session.user!.id, r.recap), available: r.available, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
 });
 
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)
@@ -142,15 +142,6 @@ myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: expr
   if (!clip) return res.status(404).end();
   res.set("Cache-Control", "private, max-age=7200");
   res.type("audio/aac").send(clip);
-});
-
-// 내 리캡에서 제외할 키 { add, remove }
-myListeningRouter.put("/recap/excluded", requireAuth, (req, res) => {
-  const body = parse(RecapExcludeBody, req.body ?? {});
-  if (!body.ok) return sendProblem(res, body.code);
-  const r = setMyRecapExcluded(req.session.user!.id, body.value);
-  if (!r.ok) return sendProblem(res, r.code);
-  res.json({ excluded: r.excluded } satisfies RecapExcludedReply);
 });
 
 export { myListeningRouter };

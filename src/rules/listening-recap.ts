@@ -2,7 +2,7 @@
 // 장과 카드의 순서도 여기서 정한다. 대시보드와 디스코드는 받은 순서대로 그리기만 한다. 리캡 전체와 카드마다 최소 기준이 있어 못 채운 카드와 빈 장은 내지 않는다.
 // 연간 리캡은 저장해 두고 다음 해 비교에서 읽으므로 형식을 바꾸면 RECAP_VERSION을 올린다
 
-import { aggregate, counted, groupsOf, uploaderKeyOf, within, type StatEntry, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
+import { aggregate, counted, groupsOf, within, type StatEntry, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
 import { HOUR_MS } from "./listening.ts";
 import type { RecapPeriod } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
@@ -32,9 +32,6 @@ const AWARD_MIN = 3;
 const DAWN_HOURS = new Set([0, 1, 2, 3, 4, 5]);
 /** 마일스톤의 기준값(딱 떨어지는 수). 그 기간에 넘긴 것 중 가장 큰 것과 넘긴 때를 낸다 */
 const MILESTONES = { plays: [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000], hours: [10, 25, 50, 100, 250, 500, 1000, 2500], songs: [50, 100, 250, 500, 1000, 2500, 5000] } as const;
-/** 리캡에서 제외할 키의 상한(개수, 키 하나의 길이) */
-const RECAP_EXCLUDED_MAX = 200;
-const RECAP_KEY_MAX = 300;
 
 /**
  * 듣는 성향의 재료와 기준. 재료마다 기준을 넘은 것 중 기준 대비 가장 큰 것이 성향이고, 넘은 것이 없으면 even.
@@ -45,7 +42,7 @@ const PERSONALITY_MIN = { night: 0.35, repeat: 0.4, discover: 0.6, together: 0.6
 type Personality = keyof typeof PERSONALITY_MIN | "even";
 const NIGHT_HOURS = new Set([23, 0, 1, 2, 3, 4]);
 
-/** 카드의 한 줄. keys: 리캡에서 제외할 때 저장하는 키(재생 항목 키, 채널 줄은 올린 사람 키) */
+/** 카드의 한 줄. keys: 그 줄의 재생 항목 키(소리 구간을 고른다. 채널 줄은 올린 사람 키) */
 type RecapEntry = Omit<StatEntry, "songs" | "itemKeys"> & { keys: string[] };
 /** 순위 목록의 한 줄. move: 지난 같은 기간보다 오른 칸 수(내려가면 음수, 처음이면 new, 지난 기간 순위를 모르면 null) */
 type RankedEntry = RecapEntry & { move: number | "new" | null };
@@ -96,11 +93,11 @@ type Recap = { version: number; opened: boolean; heardMs: number; needMs: number
 type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; artists: ReadonlyMap<string, number> | null; artistNames: string[] | null };
 
 /**
- * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간, excluded: 리캡에서 제외할 키(재생 항목 키, 올린 사람 키),
+ * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간,
  * heardBefore: 기간 전에 들은 적이 있는 재생 항목, artistsBefore: 그 항목의 가수 키(artist:이름 키). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 가수 카드를 내지 않는다),
  * previous: 지난 같은 기간(그 기록이 온전할 때만)
  */
-type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; excluded: ReadonlySet<string>; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null };
+type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null };
 
 const entryOf = (e: StatEntry, channel = false): RecapEntry => {
   const { songs: _songs, itemKeys, ...rest } = e;
@@ -117,14 +114,6 @@ function rankedCard(kind: "songs" | "artists", list: StatEntry[], before: Readon
     return { ...entryOf(e), move: !before ? null : was === undefined ? "new" : was - (i + 1) };
   });
   return { kind, entries };
-}
-
-/** 리캡에서 제외할 재생(재생 항목 키나 올린 사람 키가 excluded에 있다)과 그 시간 행을 거른다 */
-function withoutExcluded(rows: Pick<StatsInput, "plays" | "hours">, items: StatsInput["items"], excluded: ReadonlySet<string>): Pick<StatsInput, "plays" | "hours"> {
-  if (!excluded.size) return rows;
-  const plays = rows.plays.filter((p) => !excluded.has(p.itemKey) && !excluded.has(`channel:${uploaderKeyOf(items.get(p.itemKey))}`));
-  const ids = new Set(plays.map((p) => p.id));
-  return { plays, hours: rows.hours.filter((h) => ids.has(h.playId)) };
 }
 
 // 기간 안에 시작한 유효 재생(시작 순)
@@ -146,9 +135,9 @@ type CardOf<K extends RecapCard["kind"]> = Narrow<RecapCard, K>;
 /** 리캡에서 그 종류의 카드 하나 */
 const cardOf = <K extends RecapCard["kind"]>(recap: Recap, kind: K) => cardsOf(recap).find((c) => c.kind === kind) as CardOf<K> | undefined;
 
-/** 리캡을 계산한다. 제외할 항목의 재생은 집계 전에 거른다 */
+/** 리캡을 계산한다 */
 function recapOf(input: RecapInput): Recap {
-  const { plays, hours } = withoutExcluded(input, input.items, input.excluded);
+  const { plays, hours } = input;
   // 한 번만 나온 곡, 마일스톤, 자동재생으로 들은 곡은 목록의 끝까지 본다(자르지 않는다)
   const stats = aggregate({ ...input, plays, hours, keys: true, limit: Infinity });
   const heardMs = stats.summary.heardMs;
@@ -387,5 +376,5 @@ const previousOf = (stats: Stats): Previous => ({
   artistNames: stats.artists.map((e) => e.title ?? "").filter(Boolean),
 });
 
-export { recapOf, previousOf, withoutExcluded, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, MILESTONES };
+export { recapOf, previousOf, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Milestone, Award };

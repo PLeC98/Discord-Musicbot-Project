@@ -1,12 +1,11 @@
-// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시), 리캡에서 제외할 것 바꾸기, 내 리캡의 서버 고르기.
+// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시), 내 리캡의 서버 고르기.
 // 이야기 모드(RecapStory)의 표지가 고르고 페이지가 읽는다
 
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";
 import { problemText } from "../utils/problem.ts";
-import { notifyProblem } from "./toasts.ts";
 import { clockOf, parseRecap, recapDefault, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
-import type { GuildRecap, RecapExcludedReply } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildRecap } from "../../../src/dashboard/contract/guilds.ts";
 import type { MyRecap } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap;
@@ -102,17 +101,6 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   });
   onMounted(() => void load());
 
-  /** 제외할 키를 바꾸고 리캡을 다시 계산한다 */
-  async function change(body: { add?: string[]; remove?: string[] }) {
-    const url = scope === "me" ? "/api/me/listening/recap/excluded" : `/api/guilds/${guildId ?? ""}/listening/recap/excluded`;
-    try {
-      await axios.put<RecapExcludedReply>(url, body);
-      await load();
-    } catch (e) {
-      notifyProblem(e, T.excluded.saveFailed);
-    }
-  }
-
   const opened = computed(() => Boolean(data.value?.recording && data.value.recap.opened));
   const chapters = computed(() => (opened.value ? (data.value?.recap.chapters ?? []) : []));
   // 비교한 지난 기간의 이름. 끝나지 않은 기간은 지난 기간의 같은 날까지와 비교한다
@@ -130,5 +118,5 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
     return `${scope === "me" ? "/api/me/listening/recap/card" : `/api/guilds/${guildId ?? ""}/listening/recap/card`}?${params.toString()}`;
   });
 
-  return { kind, periodKey, guildFilter, choices, period, pickKind, data, loading, loadError, load, change, opened, chapters, beforeName, guildOptions, clipUrl, cardUrl };
+  return { kind, periodKey, guildFilter, choices, period, pickKind, data, loading, loadError, load, opened, chapters, beforeName, guildOptions, clipUrl, cardUrl };
 }

@@ -367,23 +367,11 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
   }));
 }
 
-/** 리캡에서 제외할 키의 표시 이름: 재생 항목 키는 그 항목의 제목, 올린 사람 키(channel:플랫폼:id)는 그 사람의 이름. 모르면 null */
-function excludedNames(keys: string[]): Array<{ key: string; title: string | null }> {
-  const db = conn();
-  const item = db.prepare("SELECT title FROM items WHERE key = ?").pluck();
-  const uploader = db.prepare("SELECT uploader FROM items WHERE platform = ? AND (uploader_id = ? OR (uploader_id IS NULL AND uploader = ?)) AND uploader IS NOT NULL LIMIT 1").pluck();
-  return keys.map((key) => {
-    const channel = /^channel:([^:]*):(.*)$/.exec(key);
-    const title = channel ? uploader.get(channel[1], channel[2], channel[2]) : item.get(key);
-    return { key, title: typeof title === "string" ? title : null };
-  });
-}
-
 /** 재생 항목의 제목, 올린 사람, 썸네일. 없으면 null */
 function itemBriefOf(key: string): { title: string | null; uploader: string | null; thumbnail: string | null } | null {
   const row = conn().prepare("SELECT title, uploader, thumbnail FROM items WHERE key = ?").get(key) as { title: string | null; uploader: string | null; thumbnail: string | null } | undefined;
   return row ?? null;
 }
 
-export { write, putAudioMeta, excludedNames, itemBriefOf, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
+export { write, putAudioMeta, itemBriefOf, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
 export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay, Segment, TitleRecord };

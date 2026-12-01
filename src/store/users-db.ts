@@ -87,8 +87,6 @@ function keepListening(staged: string, current: Map<string, Kept>) {
         // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
         if (retention === undefined) delete doc.listeningRetention;
         else doc.listeningRetention = retention;
-        // 백업 뒤에 기록을 삭제했으면 백업에 있던 리캡에서 제외할 키도 되살리지 않는다
-        if (now.deletedAt !== null && now.deletedAt > (doc.listening?.deletedAt ?? 0)) delete doc.recapExcluded;
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
         write.run(userId, JSON.stringify(doc));
       }

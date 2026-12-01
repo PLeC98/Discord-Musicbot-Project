@@ -88,14 +88,12 @@
               :brand="shell.botName"
               :brand-art="shell.botAvatar"
               :last="page.last"
-              :can-edit="Boolean(recap.data.value.canExclude)"
               :card-url="cardUrl"
               :file-name="fileName"
               :wide="layout === 'wide'"
               :active="revealed"
               @details="leave('details')"
               @replay="replay"
-              @edit="editing = true"
             />
             <!-- 위 여백은 위쪽 조작 영역(진행 바와 버튼, 72px)에 바닥 여백을 더한 값이라 내용이 조작 영역 아래와 바닥 사이 가운데에 온다(넘기는 법 안내는 겹쳐 뜬다) -->
             <div v-else class="relative px-6 @sm/stage:px-8 pt-28 pb-10 [@media(max-height:44rem)]:pt-24 [@media(max-height:44rem)]:pb-6 flex flex-col justify-center-safe" :style="bodyFitStyle" data-story-body>
@@ -112,7 +110,7 @@
               <RecapStoryMedals v-else-if="page.kind === 'milestones'" :card="page.card" :period="short" :time-zone="recap.data.value?.timeZone ?? 'UTC'" />
               <RecapStoryRoom v-else-if="page.kind === 'together'" :card="page.card" :period="short" :active="revealed" />
               <RecapStoryAwards v-else-if="page.kind === 'awards'" :card="page.card" :period-kind="period.kind" />
-              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" :can-edit="Boolean(recap.data.value?.canExclude)" @close="leave('close')" @details="leave('details')" @replay="replay" @edit="editing = true" />
+              <RecapStoryEnd v-else-if="page.kind === 'end'" :period="short" @close="leave('close')" @details="leave('details')" @replay="replay" />
             </div>
           </div>
         </Transition>
@@ -158,7 +156,6 @@
       <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96" aria-hidden="true"></div>
       <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
-      <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
       <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
     </div>
   </Teleport>
@@ -167,7 +164,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import Icon from "./BaseIcon.vue";
-import RecapExcludeDialog from "./RecapExcludeDialog.vue";
 import RecapShareSheet from "./RecapShareSheet.vue";
 import RecapStoryArtist from "./RecapStoryArtist.vue";
 import RecapStoryBackdrop from "./RecapStoryBackdrop.vue";
@@ -316,15 +312,12 @@ const looks = computed(() =>
     pages.value.slice(1).map((p) => p.kind),
   ),
 );
-// 기간이나 서버를 고르면 표지부터. 리캡에서 제외할 항목을 바꿔 다시 불러왔을 때는 지금 페이지에 머문다(페이지가 줄었으면 마지막 페이지로)
+// 기간이나 서버를 고르면 표지부터
 const pageKey = ref(0);
 watch([recap.periodKey, recap.guildFilter], () => {
   pageKey.value++;
   index.value = 0;
   switching.value = null;
-});
-watch(pages, (list) => {
-  if (index.value > list.length - 1) index.value = list.length - 1;
 });
 // 표지의 앨범아트 벽(1위 곡은 빼고 많이 들은 곡, 가수, 방송의 이미지)
 const wall = computed(() => {
@@ -407,10 +400,9 @@ watch(
   { immediate: true },
 );
 
-// 멈춤(넘기지 않기, 페이지를 넘겨도 남는다), 누르고 있음, 창(제외할 항목, 공유, 고르기 판), 눌러서 멈출 때 잠깐 뜨는 표시
+// 멈춤(넘기지 않기, 페이지를 넘겨도 남는다), 누르고 있음, 창(공유, 고르기 판), 눌러서 멈출 때 잠깐 뜨는 표시
 const paused = ref(false);
 const holding = ref(false);
-const editing = ref(false);
 const sharing = ref(false);
 const picking = ref(false);
 // 이야기 중에 기간을 고르는 곳(휴대폰, 좁은 화면의 판, 넓은 화면의 왼쪽 창). 고르면 새 기간의 표지로 가며 닫힌다
@@ -434,7 +426,7 @@ function togglePause() {
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
 // 모두 멈춤(박자까지): 누르고 있음, 창이 열림
-const frozen = computed(() => holding.value || editing.value || sharing.value || picking.value || switching.value !== null);
+const frozen = computed(() => holding.value || sharing.value || picking.value || switching.value !== null);
 const duration = computed(() => page.value.ms);
 const clock = useStoryClock(duration, frozen, paused, index, next);
 const { elapsed } = clock;
@@ -702,7 +694,7 @@ let wheelSum = 0;
 let wheelLocked = false;
 let wheelTimer: ReturnType<typeof setTimeout> | undefined;
 function onWheel(e: WheelEvent) {
-  if (editing.value || sharing.value || picking.value || switching.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
+  if (sharing.value || picking.value || switching.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
   clearTimeout(wheelTimer);
   wheelTimer = setTimeout(() => {
     wheelLocked = false;
@@ -717,7 +709,7 @@ function onWheel(e: WheelEvent) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (editing.value || sharing.value || picking.value || switching.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
+  if (sharing.value || picking.value || switching.value || ((e.target as HTMLElement).closest("button") && (e.key === " " || e.key === "Enter"))) return;
   const run = KEYS[e.key];
   if (!run) return;
   audio.unlock();
@@ -732,7 +724,7 @@ const KEYS: Record<string, () => unknown> = { ArrowRight: forward, ArrowDown: fo
 
 onUnmounted(() => audio.close());
 
-// 닫기는 Esc, 기기의 뒤로 가기 모두 맨 위 판 하나만(composables/close-layer). 제외할 항목 창이 열려 있으면 그 창이 먼저 닫힌다
+// 닫기는 Esc, 기기의 뒤로 가기 모두 맨 위 판 하나만(composables/close-layer). 위에 열린 창이 있으면 그 창이 먼저 닫힌다
 useCloseLayer(ref(true), () => leave("close"));
 // 처음 초점은 스테이지 전체에: 버튼에 있으면 Space가 그 버튼을 누른다
 const root = ref<HTMLElement | null>(null);
