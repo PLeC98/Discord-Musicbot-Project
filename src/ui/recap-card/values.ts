@@ -17,15 +17,15 @@ const clipOrNull = (s: string | null) => (s === null ? null : clip(s));
 
 /**
  * 리캡 카드에 넣을 값. name은 서버 이름, owner는 채널에 올린 개인 리캡의 주인 이름, ownerId는 무늬를 정하는 리캡 주인(서버 리캡은 서버 id, 내 리캡은 사람 id),
- * style은 바탕(없으면 대표 색), brand는 카드 아래의 서명(봇 이름, 없으면 서명 없이)
+ * style은 바탕(없으면 대표 색), brand는 카드 아래의 서명(봇 이름, 없으면 서명 생략), brandArt는 서명 옆 봇 아바타 주소(디스코드 CDN)
  */
-type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; style?: CardStyle; brand?: string | null };
+type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; style?: CardStyle; brand?: string | null; brandArt?: string | null };
 
-/** 그릴 값(그림 빼고)과 그림을 받을 주소(arts는 곡 줄마다, artistArts는 가수 줄마다, extraArts는 rules/recap-card-content의 것, 없으면 null). 열리지 않은 리캡이면 null */
-function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts" | "extraArts" | "artistArts">; arts: Array<string | null>; extraArts: Array<string | null>; artistArts: Array<string | null> } | null {
+/** 그릴 값(그림 빼고)과 그림을 받을 주소(arts는 곡 줄마다, artistArts는 가수 줄마다, extraArts는 rules/recap-card-content의 것, brandArt는 봇 아바타, 없으면 null). 열리지 않은 리캡이면 null */
+function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts" | "extraArts" | "artistArts" | "brandArt">; arts: Array<string | null>; extraArts: Array<string | null>; artistArts: Array<string | null>; brandArt: string | null } | null {
   const content = recapCardContent(input.recap);
   if (!content) return null;
-  const { summary, songs, artists, genre, lead } = content;
+  const { summary, songs, artists, genre, genrePlays, lead } = content;
   const labels = sharedTextFor(input.language).labels;
   return {
     values: {
@@ -41,6 +41,7 @@ function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "
       songs: songs.map((e) => ({ title: clip(labels.songTitle(e.title)), artist: clipOrNull(e.artists?.[0] ?? e.uploader ?? null) })),
       artists: artists.map((e) => clip(e.title ?? "")),
       genre,
+      genrePlays,
       personality: summary.personality,
       lead: lead ? { kind: lead.kind, name: clip(lead.kind === "artist" ? (lead.entry.title ?? "") : labels.songTitle(lead.entry.title)), sub: lead.kind === "song" ? clipOrNull(lead.entry.artists?.[0] ?? lead.entry.uploader ?? null) : null } : null,
       style: input.style ?? "art",
@@ -51,6 +52,7 @@ function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "
     arts: songs.map((e) => e.thumbnail ?? null),
     artistArts: artists.map((e) => e.thumbnail ?? null),
     extraArts: content.extraArts,
+    brandArt: input.brandArt ?? null,
   };
 }
 

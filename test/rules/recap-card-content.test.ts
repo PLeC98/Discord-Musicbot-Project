@@ -1,4 +1,4 @@
-// src/rules/recap-card-content.ts: 리캡 카드에는 1위 곡이 맨 앞인 곡 다섯, 가수 다섯, 1위 장르가 들어가고, 큰 칸과 주변 그림, 숫자 칸, 색을 뽑을 그림을 카드 그림과 화면이 같은 차례로 고른다
+// src/rules/recap-card-content.ts: 리캡 카드에는 1위 곡을 맨 앞에 둔 곡 다섯, 가수 다섯, 1위 장르와 그 재생 수가 들어가고, 큰 칸과 주변 그림, 숫자 칸, 색을 뽑을 그림을 카드 그림과 화면이 같은 차례로 고른다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -69,21 +69,17 @@ test("큰 칸은 1위 곡 그림(곡이 없으면 1위 방송), 주변은 나머
   assert.equal(seedArtOf([null], [null]), null);
 });
 
-test("숫자 칸: 들은 시간(한 시간 미만은 분), 재생 수, 1위 장르가 없으면 들은 날", () => {
+test("숫자 칸: 총 청취 시간(분, 아래에 일, 시간, 분), 가장 많이 들은 장르(아래에 그 장르 재생 수), 장르가 없으면 재생 수(아래에 들은 날)", () => {
   const name = (key: string) => key.toUpperCase();
-  assert.deepEqual(cardStats({ heardMs: 4321 * 3_600_000, plays: 123456, days: 3, genre: "jpop" }, name), [
-    { kind: "heard", value: "4,321", unit: "hours" },
-    { kind: "plays", value: "123,456", unit: "times" },
-    { kind: "genre", value: "JPOP", unit: null },
+  assert.deepEqual(cardStats({ heardMs: 234_123 * 60_000, plays: 900, days: 3, genre: "jpop", genrePlays: 123 }, name), [
+    { kind: "heard", value: "234,123", times: false, sub: { kind: "duration", days: 162, hours: 14, minutes: 3 } },
+    { kind: "genre", value: "JPOP", times: false, sub: { kind: "times", count: 123 } },
   ]);
-  assert.deepEqual(cardStats({ heardMs: 5.5 * 3_600_000, plays: 0, days: 2, genre: null }, name), [
-    { kind: "heard", value: "5.5", unit: "hours" },
-    { kind: "days", value: "2", unit: "days" },
+  assert.deepEqual(cardStats({ heardMs: 30 * 60_000, plays: 40, days: 2, genre: null, genrePlays: 0 }, name), [
+    { kind: "heard", value: "30", times: false, sub: null },
+    { kind: "plays", value: "40", times: true, sub: { kind: "days", count: 2 } },
   ]);
-  assert.deepEqual(cardStats({ heardMs: 30 * 60_000, plays: 1, days: 0, genre: null }, name), [
-    { kind: "heard", value: "30", unit: "minutes" },
-    { kind: "plays", value: "1", unit: "times" },
-  ]);
+  assert.deepEqual(cardStats({ heardMs: 30 * 60_000, plays: 0, days: 0, genre: null, genrePlays: 0 }, name), [{ kind: "heard", value: "30", times: false, sub: null }]);
 });
 
 test("곡 목록이 없으면 큰 칸에 요약의 1위 곡, 없으면 1위 방송, 그것도 없으면 1위 가수를 넣고 그 그림을 다른 그림의 첫 칸으로 쓴다", () => {

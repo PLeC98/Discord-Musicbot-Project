@@ -86,6 +86,7 @@
               v-model:card-style="cardStyle"
               :scheme="cardScheme"
               :brand="shell.botName"
+              :brand-art="shell.botAvatar"
               :last="page.last"
               :can-edit="Boolean(recap.data.value.canExclude)"
               :card-url="cardUrl"

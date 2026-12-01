@@ -40,7 +40,18 @@ type Track = { thumbnail?: string | null; audioUrl?: string; isLive?: boolean };
 type Kept = { jpeg: Buffer | null; at: number };
 type Fetch = (url: string) => Promise<Buffer>;
 
-let fetchImage: Fetch = (url) => safeUrl.getBuffer(url, ACCEPT);
+/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만(discord.js가 만든 것). 곡 그림은 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
+const isAvatarUrl = (url: URL) => url.protocol === "https:" && url.hostname === "cdn.discordapp.com" && url.pathname.startsWith("/avatars/");
+const AVATAR_ACCEPT: safeUrl.Accept = { ...ACCEPT, allowUrl: isAvatarUrl };
+const isAvatarHost = (url: string) => {
+  try {
+    return isAvatarUrl(new URL(url));
+  } catch {
+    return false;
+  }
+};
+
+let fetchImage: Fetch = (url) => safeUrl.getBuffer(url, isAvatarHost(url) ? AVATAR_ACCEPT : ACCEPT);
 const kept = new Map<string, Kept>();
 const making = new Map<string, Promise<Buffer | null>>();
 
@@ -153,7 +164,10 @@ const squareImagesOf = (tracks: readonly Track[]) => Promise.all(tracks.map((tra
  */
 const heroImageOf = (thumbnail: string | null) => imageOf(sourceOf({ thumbnail } as Track, "large", "hero:"), bakeHero);
 
-export { cellImagesOf, squareImagesOf, heroImageOf, isArtHost, SIZE, SQUARE, HERO_SQUARE };
+/** 리캡 카드 서명의 봇 아바타(정사각형). 디스코드 CDN의 아바타 주소가 아니면 null */
+const avatarImageOf = (url: string | null) => (url && isAvatarHost(url) ? imageOf({ key: `avatar:${url}`, read: () => fetchImage(url) }, bakeSquare) : Promise.resolve(null));
+
+export { cellImagesOf, squareImagesOf, heroImageOf, avatarImageOf, isArtHost, SIZE, SQUARE, HERO_SQUARE };
 export const _internals = {
   useFetch(fake: Fetch) {
     fetchImage = fake;

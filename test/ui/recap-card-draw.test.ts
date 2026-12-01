@@ -34,6 +34,7 @@ const sample = (over: Partial<RecapCardData> = {}): RecapCardData => ({
   ],
   artists: ["LiSA", "YOASOBI"],
   genre: "jpop",
+  genrePlays: 12,
   personality: "repeat",
   lead: null,
   style: "art",
@@ -42,6 +43,7 @@ const sample = (over: Partial<RecapCardData> = {}): RecapCardData => ({
   arts: [],
   extraArts: [],
   artistArts: [],
+  brandArt: null,
   brandColor: "#1793d1",
   ...over,
 });

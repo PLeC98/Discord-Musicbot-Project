@@ -19,6 +19,8 @@ type RecapCardContent = {
   songs: RecapEntry[];
   artists: RecapEntry[];
   genre: string | null;
+  /** 가장 많이 들은 장르의 재생 수 */
+  genrePlays: number;
   /**
    * 곡 목록이 비었을 때 큰 칸에 넣을 항목: 1위 곡(재생 수가 목록 기준에 못 미쳐도 요약의 1위), 없으면 1위 방송, 그것도 없으면 1위 가수.
    * 곡 목록이 있으면 null(큰 칸은 songs의 첫 줄)
@@ -57,15 +59,20 @@ function songsOf(recap: Recap): RecapEntry[] {
   return [...(top ? [top] : []), ...ranked.filter((e) => e.key !== top?.key)].slice(0, CARD_LIST);
 }
 
+// 가장 많이 들은 장르와 그 재생 수(장르가 없으면 null, 0)
+function genreOf(recap: Recap): { genre: string | null; genrePlays: number } {
+  const top = cardIn(recap, "genres")?.shares.shares.find((s) => s.heardMs > 0);
+  return { genre: top?.key ?? null, genrePlays: top?.plays ?? 0 };
+}
+
 function recapCardContent(recap: Recap): RecapCardContent | null {
   const summary = cardIn(recap, "summary");
   if (!recap.opened || !summary) return null;
   const songs = songsOf(recap);
   const artists = (cardIn(recap, "artists")?.entries ?? []).slice(0, CARD_LIST);
-  const genre = cardIn(recap, "genres")?.shares.shares.find((s) => s.heardMs > 0)?.key ?? null;
   const lead = songs.length ? null : leadOf(summary);
   const first = lead ? (lead.entry.thumbnail ?? null) : (summary.topBroadcast?.thumbnail ?? null);
-  return { summary, songs, artists, genre, lead, extraArts: extraArtsOf(recap, songs, first) };
+  return { summary, songs, artists, ...genreOf(recap), lead, extraArts: extraArtsOf(recap, songs, first) };
 }
 
 /**
@@ -81,19 +88,22 @@ function cardArts<T>(songArts: Array<T | null>, extraArts: Array<T | null>, hasS
 /** 색의 씨앗을 뽑을 그림: 곡 그림, 이어 다른 그림 중 처음 있는 것(그리는 쪽은 받지 못한 그림을 null로 넘긴다) */
 const seedArtOf = <T>(songArts: Array<T | null>, extraArts: Array<T | null>): T | null => [...songArts, ...extraArts].find((art): art is T => art !== null) ?? null;
 
-/** 숫자 칸 하나: 무엇(들은 시간, 재생, 1위 장르, 들은 날)과 보일 값, 단위 */
-type CardStatKind = "heard" | "plays" | "genre" | "days";
-type CardStatValue = { kind: CardStatKind; value: string; unit: "hours" | "minutes" | "times" | "days" | null };
+/** 숫자 칸 하나: 항목(총 청취 시간, 가장 많이 들은 장르, 재생), 표시할 값과 단위, 값 아래 덧붙임(일, 시간, 분, 재생 수, 들은 날) */
+type CardStatKind = "heard" | "genre" | "plays";
+type CardStatSub = { kind: "duration"; days: number; hours: number; minutes: number } | { kind: "times"; count: number } | { kind: "days"; count: number };
+type CardStatValue = { kind: CardStatKind; value: string; times: boolean; sub: CardStatSub | null };
 
-/** 숫자 칸: 들은 시간, 재생 수, 1위 장르(없으면 들은 날). genreName은 장르 그룹의 보일 이름 */
-function cardStats(input: { heardMs: number; plays: number; days: number; genre: string | null }, genreName: (key: string) => string): CardStatValue[] {
-  const hours = input.heardMs / 3_600_000;
-  const out: CardStatValue[] = [hours >= 1 ? { kind: "heard", value: hours < 10 ? hours.toFixed(1) : Math.round(hours).toLocaleString("en-US"), unit: "hours" } : { kind: "heard", value: String(Math.round(input.heardMs / 60_000)), unit: "minutes" }];
-  if (input.plays > 0) out.push({ kind: "plays", value: input.plays.toLocaleString("en-US"), unit: "times" });
-  if (input.genre) out.push({ kind: "genre", value: genreName(input.genre), unit: null });
-  else if (input.days > 0) out.push({ kind: "days", value: String(input.days), unit: "days" });
-  return out;
+/**
+ * 숫자 칸: 총 청취 시간(분, 아래에 일, 시간, 분), 그다음 가장 많이 들은 장르(아래에 그 장르의 재생 수), 장르가 없으면 재생 수(아래에 들은 날).
+ * genreName은 장르 그룹의 표시 이름
+ */
+function cardStats(input: { heardMs: number; plays: number; days: number; genre: string | null; genrePlays: number }, genreName: (key: string) => string): CardStatValue[] {
+  const total = Math.round(input.heardMs / 60_000);
+  const heard: CardStatValue = { kind: "heard", value: total.toLocaleString("en-US"), times: false, sub: total >= 60 ? { kind: "duration", days: Math.floor(total / 1440), hours: Math.floor((total % 1440) / 60), minutes: total % 60 } : null };
+  if (input.genre) return [heard, { kind: "genre", value: genreName(input.genre), times: false, sub: input.genrePlays > 0 ? { kind: "times", count: input.genrePlays } : null }];
+  if (input.plays > 0) return [heard, { kind: "plays", value: input.plays.toLocaleString("en-US"), times: true, sub: input.days > 0 ? { kind: "days", count: input.days } : null }];
+  return [heard];
 }
 
 export { CARD_LIST, ORBIT_MAX, cardArts, cardStats, recapCardContent, seedArtOf };
-export type { CardStatKind, CardStatValue, RecapCardContent };
+export type { CardStatKind, CardStatSub, CardStatValue, RecapCardContent };

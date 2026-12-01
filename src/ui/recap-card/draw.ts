@@ -8,7 +8,7 @@ import { DEFAULT_SEED, cardPaint, type CardPaint, type StoryScheme } from "../..
 import { TONE_OF_STYLE, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
-import { CAP, CARD, CARD_BLOBS, CARD_OUTLINE, HERO_SHADOW, cardLayout, type Box, type CardArt, type CardLayout, type CardLine, type CardStat, type CardTape } from "../../rules/recap-card-layout.ts";
+import { CARD, CARD_DECOR, CARD_OUTLINE, DECOR_ALPHA, HERO_SHADOW, cardLayout, type Box, type CardArt, type CardLayout, type CardLine, type CardStat } from "../../rules/recap-card-layout.ts";
 import { cardArts, cardStats, seedArtOf } from "../../rules/recap-card-content.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -20,8 +20,8 @@ import { drawIcon } from "../card-render/icon-paths.ts";
 /**
  * 그릴 값. 곡, 가수, 방송 이름은 부르는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
  * extraArts는 곡 그림이 없을 때 쓸 그림(첫 칸은 lead의 그림, 그다음은 리캡의 다른 그림), artistArts는 가수 목록의 그림, plays, days는 재생 수와 들은 날 수,
- * genre는 1위 장르 그룹, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
- * brand는 서명(봇 이름), brandColor는 그림이 하나도 없을 때 색의 씨앗(운영자 임베드 색, #rrggbb)
+ * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
+ * brand는 서명(봇 이름), brandArt는 서명 옆 봇 아바타(JPEG, 없으면 null), brandColor는 그림이 하나도 없을 때 색의 씨앗(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
   language: Language;
@@ -36,6 +36,7 @@ type RecapCardData = {
   songs: Array<{ title: string; artist: string | null }>;
   artists: string[];
   genre: string | null;
+  genrePlays: number;
   personality: string | null;
   lead: { kind: "song" | "broadcast" | "artist"; name: string; sub: string | null } | null;
   style: CardStyle;
@@ -44,6 +45,7 @@ type RecapCardData = {
   arts: Array<Uint8Array | null>;
   extraArts: Array<Uint8Array | null>;
   artistArts: Array<Uint8Array | null>;
+  brandArt: Uint8Array | null;
   brandColor: string;
 };
 
@@ -51,6 +53,9 @@ type RecapCardData = {
 const ARTS = 5;
 /** JPEG 품질. 앨범아트가 든 사진이라 손실 압축으로 보낸다 */
 const QUALITY = 90;
+/** 목록 패널과 숫자 칸의 모서리 반지름(px), 큰 값 옆 단위의 크기(값 크기에 대한 비율) */
+const PANEL_RADIUS = 44;
+const UNIT_RATIO = 0.42;
 
 function setFace(g: SKRSContext2D, face: Face, size: number) {
   g.font = `${FACES[face].weight} ${size}px ${CJK_FAMILIES}`;
@@ -151,70 +156,38 @@ function emptyArt(g: SKRSContext2D, { x, y, w, h }: Box, p: CardPaint) {
 
 type CardText = ReturnType<typeof sharedTextFor>["recapCard"];
 
-// 바탕: 바탕색 위에 번지는 색 셋
+// 바탕: 바탕색 위에 꾸밈 모양
 function background(g: SKRSContext2D, p: CardPaint) {
   g.fillStyle = p.field;
   g.fillRect(0, 0, CARD.width, CARD.height);
-  CARD_BLOBS.forEach((b, i) => {
-    const color = p.blobs[i] as string;
-    const gradient = g.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, b.r);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, `${color}00`);
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, CARD.width, CARD.height);
-  });
+  g.globalAlpha = DECOR_ALPHA;
+  for (const one of CARD_DECOR) {
+    g.fillStyle = p.blobs[one.blob];
+    g.fill(shapeAt(one.shape, one.cx - one.size / 2, one.cy - one.size / 2, one.size, one.rotate));
+  }
+  g.globalAlpha = 1;
 }
 
-// 띠(알약): 채운 것은 ink 바탕에 field 글자, outline이면 윤곽만. 앞에 아이콘을 둘 수 있다
-function tape(g: SKRSContext2D, raw: string, at: CardTape, p: CardPaint, icon?: "music_note"): number {
+// 머리: 누구의 띠(채움)와 그 오른쪽 중간 집계(같은 크기의 윤곽 띠), 기간 한 줄
+function head(g: SKRSContext2D, layout: CardLayout, p: CardPaint, { title, when, ongoing }: { title: string; when: string; ongoing: string | null }) {
+  const at = layout.title;
   const padX = at.h * 0.4;
-  const iconW = icon ? at.size * 1.1 + 8 : 0;
-  const shown = fitted(g, raw, "strong", at.size, at.maxW - padX * 2 - iconW);
-  const w = g.measureText(shown).width + padX * 2 + iconW;
-  const x = at.right ? at.x - w : at.center ? at.x - w / 2 : at.x;
-  const path = roundRect({ x, y: at.y, w, h: at.h }, at.h / 2);
-  const ink = at.outline ? p.ink : p.field;
-  if (at.outline) {
+  const shown = fitted(g, title, "strong", at.size, at.maxW - padX * 2);
+  const w = g.measureText(shown).width + padX * 2;
+  g.fillStyle = p.ink;
+  g.fill(roundRect({ x: at.x, y: at.y, w, h: at.h }, at.h / 2));
+  text(g, shown, at.x + padX, at.y + at.h / 2 + at.size * 0.36, { face: "strong", size: at.size, color: p.field });
+  // 중간 집계: 누구의 띠와 같은 크기의 윤곽 띠(윤곽은 띠 안쪽으로 그린다)
+  if (ongoing) {
+    setFace(g, "strong", at.size);
+    const half = CARD_OUTLINE / 2;
+    const pill = { x: at.x + w + at.gap, y: at.y, w: g.measureText(ongoing).width + padX * 2, h: at.h };
     g.lineWidth = CARD_OUTLINE;
     g.strokeStyle = p.ink;
-    g.stroke(path);
-  } else {
-    g.fillStyle = p.ink;
-    g.fill(path);
+    g.stroke(roundRect({ x: pill.x + half, y: pill.y + half, w: pill.w - CARD_OUTLINE, h: pill.h - CARD_OUTLINE }, pill.h / 2 - half));
+    text(g, ongoing, pill.x + padX, at.y + at.h / 2 + at.size * 0.36, { face: "strong", size: at.size, color: p.ink });
   }
-  if (icon) drawIcon(g, icon, { x: x + padX - 4, y: at.y + (at.h - at.size * 1.1) / 2, size: at.size * 1.1 }, ink);
-  text(g, shown, x + padX + iconW, at.y + at.h / 2 + at.size * 0.36, { face: "strong", size: at.size, color: ink });
-  return w;
-}
-
-/** 기간 문구: 거대한 글자, 머리 띠 옆의 연도(연간 리캡에는 없음) */
-type When = { short: string; kicker: string | null };
-
-// 머리: 누구의 리캡 띠와 그 옆의 연도, 서명
-function head(g: SKRSContext2D, d: RecapCardData, layout: CardLayout, p: CardPaint, { title, when }: { title: string; when: When }) {
-  const w = tape(g, title, layout.title, p);
-  const k = layout.period.kicker;
-  if (when.kicker) line(g, when.kicker, { ...k, x: layout.title.x + w + layout.period.gap }, p.ink);
-  if (layout.brand && d.brand) tape(g, d.brand, layout.brand, p, "music_note");
-}
-
-// 기간: 거대한 글자(칸을 넘으면 줄인다), 진행 중이면 그 오른쪽, 글자 높이의 가운데에 윤곽 띠
-function period(g: SKRSContext2D, when: When, at: CardLayout["period"], p: CardPaint, ongoing: string | null) {
-  setFace(g, "medium", at.ongoing);
-  const pillW = ongoing ? g.measureText(ongoing).width + 40 : 0;
-  setFace(g, "strong", at.size);
-  const room = CARD.width - CARD.pad - at.x - (ongoing ? pillW + 28 : 0);
-  const size = Math.floor(at.size * Math.min(1, room / g.measureText(when.short).width));
-  text(g, when.short, at.x, at.y, { face: "strong", size, color: p.display });
-  if (!ongoing) return;
-  setFace(g, "strong", size);
-  const x = at.x + g.measureText(when.short).width + 28;
-  const mid = at.y - (size * CAP) / 2;
-  const pill = roundRect({ x, y: mid - 25, w: pillW, h: 50 }, 25);
-  g.lineWidth = CARD_OUTLINE;
-  g.strokeStyle = p.ink;
-  g.stroke(pill);
-  text(g, ongoing, x + 20, mid + at.ongoing * 0.36, { face: "medium", size: at.ongoing, color: p.ink });
+  line(g, when, layout.period, p.display);
 }
 
 // 1위 그림: 쿠키 받침판, 그 위 정사각형 그림(부드러운 그림자)
@@ -272,23 +245,21 @@ function caption(g: SKRSContext2D, top: { label: string; name: string; sub: stri
   if (top.sub) line(g, top.sub, at.sub, p.ink);
 }
 
-// 많이 들은 곡과 가수(블록 안 두 열)
+// 많이 들은 곡과 가수(각각 패널 하나씩)
 function lists(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayout, { songArts, artistArts, p }: { songArts: Array<Image | null>; artistArts: Array<Image | null>; p: CardPaint }) {
-  if (layout.panel) {
-    g.fillStyle = p.panel;
-    g.fill(roundRect(layout.panel.box, layout.panel.radius));
-  }
   const columns = [...(d.songs.length ? [{ label: T.topSongs, names: d.songs.map((s) => s.title), arts: songArts, round: false }] : []), ...(d.artists.length ? [{ label: T.topArtists, names: d.artists, arts: artistArts, round: true }] : [])];
   layout.lists.forEach((at, i) => {
     const list = columns[i];
     if (!list) return;
+    g.fillStyle = p.panel;
+    g.fill(roundRect(at.box, PANEL_RADIUS));
     line(g, list.label, at.label, p.panelSoft);
     at.rows.forEach((row, r) => {
       line(g, String(r + 1), row.rank, r === 0 ? p.panelHot : p.panelSoft);
       const art = list.arts[r] ?? null;
       const frame = new Path2D();
       if (list.round) frame.arc(row.art.x + row.art.w / 2, row.art.y + row.art.h / 2, row.art.w / 2, 0, Math.PI * 2);
-      else frame.roundRect(row.art.x, row.art.y, row.art.w, row.art.h, 12);
+      else frame.roundRect(row.art.x, row.art.y, row.art.w, row.art.h, 10);
       g.save();
       g.clip(frame);
       if (art) cover(g, art, row.art);
@@ -299,45 +270,46 @@ function lists(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayo
   });
 }
 
-/** 숫자의 문구: 라벨, 값, 단위 */
-type StatValue = { label: string; value: string; unit: string };
+/** 숫자 칸의 문구: 라벨, 값, 값 옆 단위, 값 아래 덧붙임 */
+type StatValue = { label: string; value: string; unit: string; sub: string };
 
 function statsOf(d: RecapCardData, T: CardText): StatValue[] {
-  const labels = { heard: T.heard, plays: T.plays, genre: T.topGenre, days: T.days };
-  const units = { hours: T.hours, minutes: T.minutes, times: T.times, days: T.dayUnit };
-  return cardStats(d, (key) => T.genres[key] ?? key).map((v) => ({ label: labels[v.kind], value: v.value, unit: v.unit ? units[v.unit] : "" }));
+  const labels = { heard: T.heard, genre: T.topGenre, plays: T.plays };
+  return cardStats(d, (key) => T.genres[key] ?? key).map((v) => {
+    const sub = !v.sub ? "" : v.sub.kind === "duration" ? T.duration(v.sub.days, v.sub.hours, v.sub.minutes) : v.sub.kind === "times" ? T.times(v.sub.count.toLocaleString("en-US")) : T.days(v.sub.count);
+    return { label: labels[v.kind], value: v.value, unit: v.times ? T.times("") : "", sub };
+  });
 }
 
-// 값이 칸보다 넓으면 줄일 비율(단위가 옆에 붙으면 함께 잰다)
-function fitOf(g: SKRSContext2D, v: StatValue, at: CardStat): number {
+// 숫자 칸 하나: 라벨, 큰 값(옆에 단위, 칸을 넘치면 함께 줄인다), 오른쪽 아래 끝 덧붙임
+function stat(g: SKRSContext2D, v: StatValue, at: CardStat, p: CardPaint) {
+  g.fillStyle = p.panel;
+  g.fill(roundRect(at.box, PANEL_RADIUS));
+  line(g, v.label, at.label, p.panelSoft);
+  const unitSize = Math.round(at.value.size * UNIT_RATIO);
   setFace(g, "strong", at.value.size);
   const valueW = g.measureText(v.value).width;
-  if (at.burst || !v.unit) return Math.min(1, at.value.w / valueW);
-  setFace(g, "strong", at.unit.size);
-  return Math.min(1, at.value.w / (valueW + 8 + g.measureText(v.unit).width));
+  setFace(g, "strong", unitSize);
+  const unitW = v.unit ? g.measureText(v.unit).width + 10 : 0;
+  const k = Math.min(1, at.value.w / (valueW + unitW));
+  text(g, v.value, at.value.x, at.value.y, { face: "strong", size: Math.floor(at.value.size * k), color: p.onPanel });
+  if (v.unit) text(g, v.unit, at.value.x + (valueW + 10) * k, at.value.y, { face: "strong", size: Math.floor(unitSize * k), color: p.onPanel });
+  if (v.sub) {
+    const shown = fitted(g, v.sub, "medium", at.sub.size, at.sub.w);
+    text(g, shown, at.sub.x - g.measureText(shown).width, at.sub.y, { face: "medium", size: at.sub.size, color: p.panelSoft });
+  }
 }
 
-// 숫자 하나: 들은 시간은 해 모양에 세 줄, 나머지는 칸에 라벨과 값, 단위
-function stat(g: SKRSContext2D, v: StatValue, at: CardStat, p: CardPaint) {
-  const k = fitOf(g, v, at);
-  if (at.burst) {
-    g.fillStyle = p.hot;
-    g.fill(shapeAt("sunny", at.box.x, at.box.y, at.box.w, at.rotate));
-    line(g, v.label, at.label, p.onHot);
-    text(g, v.value, at.value.x, at.value.y, { face: "strong", size: Math.floor(at.value.size * k), color: p.onHot, center: true });
-    if (v.unit) line(g, v.unit, at.unit, p.onHot);
-    return;
-  }
-  g.fillStyle = p.paper;
-  g.fill(roundRect(at.box, Math.min(44, at.box.h / 2)));
-  line(g, v.label, at.label, p.ink);
-  // 값과 단위는 오른쪽 끝에 붙인다
-  const size = Math.floor(at.value.size * k);
-  setFace(g, "strong", Math.floor(at.unit.size * k));
-  const unitW = v.unit ? g.measureText(v.unit).width + 8 : 0;
-  if (v.unit) text(g, v.unit, at.value.x - unitW + 8, at.value.y, { face: "strong", size: Math.floor(at.unit.size * k), color: p.ink });
-  setFace(g, "strong", size);
-  text(g, v.value, at.value.x - unitW - g.measureText(v.value).width, at.value.y, { face: "strong", size, color: p.ink });
+// 서명: 봇 아바타(동그라미, 없으면 음표)와 이름
+function footer(g: SKRSContext2D, avatar: Image | null, name: string, at: NonNullable<CardLayout["footer"]>, p: CardPaint) {
+  const circle = new Path2D();
+  circle.arc(at.art.x + at.art.w / 2, at.art.y + at.art.h / 2, at.art.w / 2, 0, Math.PI * 2);
+  g.save();
+  g.clip(circle);
+  if (avatar) cover(g, avatar, at.art);
+  else emptyArt(g, at.art, p);
+  g.restore();
+  line(g, name, at.text, p.ink);
 }
 
 /** 리캡 카드 한 장(JPEG) */
@@ -348,11 +320,11 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const arts = await Promise.all(d.arts.slice(0, ARTS).map(load));
   const extras = await Promise.all(d.extraArts.map(load));
   const artistArts = await Promise.all(d.artistArts.slice(0, ARTS).map(load));
+  const avatar = await load(d.brandArt);
   const seed = seedOf(seedArtOf(arts, extras), d.brandColor);
   const { hero: image, around } = cardArts(arts, extras, d.songs.length > 0);
   const first = d.songs[0];
-  const leadLabel = { song: T.topSong, broadcast: T.topBroadcast, artist: T.topArtist };
-  const top = first ? { label: T.topSong, name: first.title, sub: first.artist } : d.lead ? { label: leadLabel[d.lead.kind], name: d.lead.name, sub: d.lead.sub } : null;
+  const top = first ? { label: T.lead(d.period.kind, "song"), name: first.title, sub: first.artist } : d.lead ? { label: T.lead(d.period.kind, d.lead.kind), name: d.lead.name, sub: d.lead.sub } : null;
   const stats = statsOf(d, T);
   const layout = cardLayout({ songs: d.songs.length, artists: d.artists.length, hero: top !== null, orbit: around.length, stats: stats.length, badge: d.personality !== null, brand: d.brand !== null });
   const p = cardPaint(seed, TONE_OF_STYLE[d.style], d.scheme);
@@ -360,14 +332,14 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const canvas = createCanvas(CARD.width, CARD.height);
   const g = canvas.getContext("2d");
   background(g, p);
-  head(g, d, layout, p, { title: T.title(d.scope, d.name, d.owner), when });
-  period(g, when, layout.period, p, d.ongoing ? T.ongoing : null);
+  head(g, layout, p, { title: T.title(d.scope, d.name, d.owner), when, ongoing: d.ongoing ? T.ongoing : null });
   if (layout.hero) hero(g, image, layout.hero, p);
   layout.orbit.forEach((one, i) => orbitArt(g, around[i] as Image, one, p));
   if (layout.badge && d.personality) badge(g, T.personalities[d.personality] ?? d.personality, layout.badge, p);
   if (layout.caption && top) caption(g, top, layout.caption, p);
   lists(g, d, T, layout, { songArts: arts, artistArts, p });
   layout.stats.forEach((at, i) => stat(g, stats[i] as StatValue, at, p));
+  if (layout.footer && d.brand) footer(g, avatar, T.signature(d.brand), layout.footer, p);
   return canvas.encode("jpeg", QUALITY);
 }
 
