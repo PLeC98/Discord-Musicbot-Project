@@ -1,4 +1,4 @@
-// src/discord/commands/normalize.ts: 볼륨 정규화 켜기, 끄기(usecases/normalize). 동작을 비우면 지금 상태를 본인에게만 보여 준다(누구나).
+// src/discord/commands/normalize.ts: 볼륨 정규화 켜기, 끄기(usecases/normalize). 그냥 실행하면 켜거나 끄고, 상태 보기는 현재 상태를 본인에게만 보여 준다(누구나).
 // 바꾸는 것은 DJ 조작이다(봇이 음성 채널에 있으면 같은 채널). 봇이 음성 채널에 없어도 바꿀 수 있고, 바꾼 결과는 모두에게 보인다
 
 import { test, after, beforeEach } from "node:test";
@@ -46,28 +46,24 @@ beforeEach(async () => {
   await guildSettings.setDjRoles("g1", []);
 });
 
-test("/normalize: 동작을 비우면 지금 상태를 본인에게만 보여 준다(DJ가 아니어도)", async () => {
+test("/normalize: 상태 보기는 바꾸지 않고 현재 상태를 본인에게만 보여 준다(DJ가 아니어도)", async () => {
   await guildSettings.setDjRoles("g1", ["r1"]);
   await guildSettings.setNormalize("g1", true);
-  const { it, sent } = call(null);
+  const { it, sent } = call("status");
   await run(await command("normalize"), it, fakeBot());
   assert.equal(sent.length, 1);
   assert.ok(ephemeral(sent[0]));
   assert.match(textOf(sent[0]), /볼륨 정규화가 켜져 있어요/);
 });
 
-test("/normalize: 봇이 음성 채널에 없어도 DJ가 켜고 끌 수 있고, 결과는 모두에게 보인다", async () => {
-  const on = call("on");
+test("/normalize: 그냥 실행하면 켜거나 끈다. 봇이 음성 채널에 없어도 DJ가 바꿀 수 있고, 결과는 모두에게 보인다", async () => {
+  const on = call(null);
   await run(await command("normalize"), on.it, fakeBot());
   assert.equal(guildSettings.resolveNormalize("g1"), true);
   assert.ok(!ephemeral(on.sent[0]));
   assert.match(textOf(on.sent[0]), /볼륨 정규화를 켰어요/);
 
-  const again = call("on");
-  await run(await command("normalize"), again.it, fakeBot());
-  assert.match(textOf(again.sent[0]), /이미 볼륨 정규화가 켜져 있어요/);
-
-  const off = call("off");
+  const off = call(null);
   await run(await command("normalize"), off.it, fakeBot());
   assert.equal(guildSettings.resolveNormalize("g1"), false);
   assert.match(textOf(off.sent[0]), /볼륨 정규화를 껐어요/);
@@ -75,36 +71,36 @@ test("/normalize: 봇이 음성 채널에 없어도 DJ가 켜고 끌 수 있고,
 
 test("/normalize: DJ가 아니거나 봇과 다른 음성 채널이면 바꾸지 않고 본인에게만 알린다", async () => {
   await guildSettings.setDjRoles("g1", ["r1"]);
-  const user = call("on");
+  const user = call(null);
   await run(await command("normalize"), user.it, fakeBot());
   assert.ok(ephemeral(user.sent[0]));
   assert.equal(guildSettings.resolveNormalize("g1"), false);
 
-  const elsewhere = call("on", { botChannel: "vc1", voiceChannel: "vc2", roles: ["r1"] });
+  const elsewhere = call(null, { botChannel: "vc1", voiceChannel: "vc2", roles: ["r1"] });
   await run(await command("normalize"), elsewhere.it, fakeBot());
   assert.ok(ephemeral(elsewhere.sent[0]));
   assert.equal(guildSettings.resolveNormalize("g1"), false);
 
-  const same = call("on", { botChannel: "vc1", voiceChannel: "vc1", roles: ["r1"] });
+  const same = call(null, { botChannel: "vc1", voiceChannel: "vc1", roles: ["r1"] });
   await run(await command("normalize"), same.it, fakeBot());
   assert.equal(guildSettings.resolveNormalize("g1"), true);
 });
 
 test("/normalize: 저장에 실패하면 바꾸지 않고 본인에게만 실패를 알린다", async () => {
-  const { it, sent } = call("on");
+  const { it, sent } = call(null);
   await whenSettingsBroken(async () => run(await command("normalize"), it, fakeBot()));
   assert.ok(ephemeral(sent.at(-1)));
   assert.match(textOf(sent.at(-1)), /설정을 저장하지 못했어요/);
   assert.equal(guildSettings.table.getNormalize("g1"), false);
 });
 
-test("/normalize: 읽기 실패로 끔이 캐시에 남아도 끄기는 저장된 켬을 끈다(이미 그 상태인지는 저장소가 행을 보고 정한다)", async () => {
+test("/normalize: 읽기 실패로 끔이 캐시에 남아 켜기로 바꾸려 해도 저장된 켬을 보고 이미 켜져 있다고 알린다(이미 그 상태인지는 저장소가 행을 보고 정한다)", async () => {
   await guildSettings.setNormalize("g1", true);
   guildSettings.forgetCache();
   await whenSettingsBroken(() => guildSettings.resolveNormalize("g1"));
   assert.equal(guildSettings.resolveNormalize("g1"), false, "읽기 실패로 기억한 끔");
-  const { it, sent } = call("off");
+  const { it, sent } = call(null);
   await run(await command("normalize"), it, fakeBot());
-  assert.match(textOf(sent[0]), /볼륨 정규화를 껐어요/);
-  assert.equal(guildSettings.table.getNormalize("g1"), false);
+  assert.match(textOf(sent[0]), /이미 볼륨 정규화가 켜져 있어요/);
+  assert.equal(guildSettings.table.getNormalize("g1"), true);
 });

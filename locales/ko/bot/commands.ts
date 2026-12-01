@@ -27,7 +27,7 @@ const commands = {
   loop: { description: "반복 모드를 설정해요", options: { mode: { name: "모드", description: "반복 모드 (모드를 정하지 않으면 순서대로 순환해요: 끔 → 한 곡 반복 → 대기열 반복)", choices: { off: "끔", track: "한 곡 반복", queue: "대기열 반복" } } } },
   autoplay: { description: "자동재생을 켜거나 꺼요" },
   volume: { description: "볼륨을 설정해요", options: { level: { name: "볼륨", description: `설정할 볼륨 (0~${VOLUME_MAX})` } } },
-  normalize: { description: "볼륨 정규화를 켜거나 꺼요", options: { action: { name: "동작", description: "켜기 또는 끄기 (비우면 지금 상태 표시)", choices: { on: "켜기", off: "끄기" } } } },
+  normalize: { description: "볼륨 정규화를 켜거나 꺼요", options: { action: { name: "동작", description: "실행할 동작 (비우면 켜거나 꺼요)", choices: { status: "상태 보기" } } } },
   search: { description: "곡을 검색해요", options: { query: { name: "검색어", description: "검색할 키워드" } } },
   nowplaying: { description: "재생 중인 곡의 정보를 보여줘요" },
   join: { description: "봇을 음성 채널에 참가시켜요" },
