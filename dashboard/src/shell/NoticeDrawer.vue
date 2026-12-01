@@ -1,17 +1,18 @@
 <template>
   <!-- 알림 서랍: 위 막대에서 그대로 내려오는 틀 색 면. 안에 세션 띠와 떠 있는 알림을 두고, 종을 누르면 같은 서랍이 알림함으로 늘어난다.
-       높이는 내용을 따라 스프링으로 움직이고, 비면 위 막대 아랫선까지 한 번 파고들었다가 튕겨 나온다(홈) -->
+       높이는 내용을 따라 스프링으로 움직이고, 비면 위 막대 아랫선까지 한 번 파고들었다가 튕겨 나온다(홈).
+       화면 전체를 덮는 판이 열려 있으면(coverTop) 위 막대가 가려져 있어 막과 홈 없이 그 판의 머리줄 아래에 띄운다 -->
   <div v-if="inboxOpen" class="fixed inset-0 z-290" @click="closeInbox" @contextmenu.prevent="closeInbox"></div>
   <!-- 홈: 위 막대 아랫선이 서랍 자리에서 위로 파인 곳. 배경화면만 보이고 위 막대 글자, 버튼보다 밑에 둔다.
        상자는 늘 그 자리에 두고(안에 깐 배경화면 사본이 따라 움직이지 않게) 마스크만 깊이를 따른다 -->
-  <div ref="dentEl" class="absolute right-0 z-5 top-[calc(var(--topbar)-0.5rem)] h-[calc(0.5rem+var(--r-desk))] w-full md:w-[calc(min(26rem,100%)+2*var(--r-desk))] overflow-hidden pointer-events-none" :class="!dentMask && 'invisible'" :style="dentMask && { maskImage: dentMask, maskSize: '100% 100%', maskRepeat: 'no-repeat' }" aria-hidden="true">
+  <div v-if="coverTop === null" ref="dentEl" class="absolute right-0 z-5 top-[calc(var(--topbar)-0.5rem)] h-[calc(0.5rem+var(--r-desk))] w-full md:w-[calc(min(26rem,100%)+2*var(--r-desk))] overflow-hidden pointer-events-none" :class="!dentMask && 'invisible'" :style="dentMask && { maskImage: dentMask, maskSize: '100% 100%', maskRepeat: 'no-repeat' }" aria-hidden="true">
     <div class="absolute w-screen h-dvh" :style="{ left: `${-dentLeft}px`, top: `${-dentTop}px` }"><AppWallpaper /></div>
   </div>
-  <div ref="drawerEl" class="absolute top-(--topbar) right-0 z-300 w-full md:w-[min(26rem,100%)] pointer-events-none">
+  <div ref="drawerEl" class="right-0 z-300 w-full md:w-[min(26rem,100%)] pointer-events-none" :class="coverTop === null ? 'absolute top-(--topbar)' : 'fixed'" :style="coverTop === null ? undefined : { top: `${coverTop}px` }">
     <!-- 크기 컨테이너: 막의 모서리가 지금 높이(cqh)를 따라 줄어든다 -->
     <div class="relative @container-size" :class="shown && 'pointer-events-auto'" :style="{ height: `${height}px` }">
       <!-- 막: 위 막대와 같은 색이 되게 배경화면을 화면 좌표에 맞춰 한 장 더 깔고 틀과 같은 막을 얹는다(밑의 카드가 비치지 않는다) -->
-      <div ref="filmEl" class="notice-film overflow-hidden" :data-phase="phase" aria-hidden="true">
+      <div v-if="coverTop === null" ref="filmEl" class="notice-film overflow-hidden" :data-phase="phase" aria-hidden="true">
         <div class="absolute w-screen h-dvh" :style="{ left: `${-filmLeft}px`, top: `${-filmTop}px` }"><AppWallpaper /></div>
         <div class="absolute inset-0 bg-(--frame-color)"></div>
       </div>
@@ -41,7 +42,7 @@ import AppWallpaper from "../components/AppWallpaper.vue";
 import SessionNotice from "../components/SessionNotice.vue";
 import ToastStack from "../components/ToastStack.vue";
 import NoticeInbox from "./NoticeInbox.vue";
-import { toasts, inboxOpen, closeInbox } from "../composables/toasts.ts";
+import { toasts, inboxOpen, closeInbox, coverTop } from "../composables/toasts.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { session } from "../composables/session.ts";
 

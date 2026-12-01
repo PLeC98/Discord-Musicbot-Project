@@ -118,7 +118,7 @@
 
         <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼).
              휴대폰 표지에는 조작만(진행 바와 누구의 리캡은 표지가 보여 준다) -->
-        <header v-if="index > 0 || layout === 'phone'" class="absolute z-10 top-0 inset-x-0 px-3 pt-2" data-story-controls>
+        <header v-if="index > 0 || layout === 'phone'" ref="headerEl" class="absolute z-10 top-0 inset-x-0 px-3 pt-2" data-story-controls>
           <StoryProgress v-if="index > 0" :names="pageNames" :index="index" :clock="clock" :label="S.progress" :still="!page.ms" @go="jump" />
           <div class="flex items-center gap-1 min-h-10">
             <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
@@ -193,11 +193,11 @@ import { useStoryAudio } from "../composables/story-audio.ts";
 import { useStoryClock } from "../composables/story-clock.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { markRecapSeen } from "../composables/recap-announce.ts";
-import { holdToasts } from "../composables/toasts.ts";
+import { coverTop, holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
 import { useUserStore } from "../stores/user.ts";
-import { useResizeObserver } from "@vueuse/core";
+import { useElementBounding, useResizeObserver } from "@vueuse/core";
 import { brandSeed } from "../theme/theme.ts";
 import { shell } from "../shell/shell-state.ts";
 import { lookKey, pageLooks, storyScheme, type CardStyle } from "../../../src/rules/recap-look.ts";
@@ -741,7 +741,12 @@ onMounted(() => {
   bodyOverscroll = document.documentElement.style.overscrollBehavior;
   document.documentElement.style.overscrollBehavior = "none";
 });
+// 휴대폰은 화면 전체를 덮어 위 막대가 가려진다. 알림 서랍(세션 띠)은 머리줄 아래에 띄운다
+const headerEl = ref<HTMLElement | null>(null);
+const { bottom: headerBottom } = useElementBounding(headerEl);
+watch([layout, headerBottom], () => (coverTop.value = layout.value === "phone" ? headerBottom.value : null), { immediate: true });
 onUnmounted(() => {
+  coverTop.value = null;
   shell.fitsDesk = false;
   window.removeEventListener("resize", onResize);
   holdToasts(false);

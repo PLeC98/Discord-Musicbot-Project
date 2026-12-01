@@ -104,6 +104,9 @@ export function notify({ title, body = "", detail = "", codeLine = "", severity 
 let quiet = 0;
 const deferred: Parameters<typeof notify>[0][] = [];
 
+/** 화면 전체를 덮는 판(휴대폰의 리캡)이 열려 있으면 그 판 머리줄의 아랫선(화면 위에서 px). 알림 서랍은 위 막대 대신 그 아래에 막 없이 뜬다(미루지 않는 세션 띠가 판의 조작을 가리지 않게) */
+export const coverTop = ref<number | null>(null);
+
 /** 화면을 덮는 동안 알림을 미룬다(on, 떠 있던 알림도 내린다). 덮은 화면이 모두 닫히면(off) 미룬 알림을 차례로 띄운다 */
 export function holdToasts(on: boolean): void {
   quiet = Math.max(0, quiet + (on ? 1 : -1));
