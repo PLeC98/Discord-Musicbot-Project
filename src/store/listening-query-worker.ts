@@ -267,7 +267,7 @@ function runRecap(job: RecapJob): RecapReply {
       return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore, artistsBefore: heardBefore ? artistsBeforeOf(conn, heardBefore, groups) : null, previous: complete && q.previous ? previousStatsOf(conn, q, q.previous, groups) : saved };
     })();
     const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock: clockOf(q.timeZone), personal: q.kind === "user", period: q.period, heardBefore: read.heardBefore, artistsBefore: read.artistsBefore, previous: read.previous });
-    return { recap, guilds: read.guilds };
+    return { recap };
   } finally {
     conn.close();
   }

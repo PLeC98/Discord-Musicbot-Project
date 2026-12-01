@@ -126,15 +126,13 @@ myListeningRouter.get("/stats", requireAuth, async (req, res) => {
   res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyStats);
 });
 
-// 내 리캡. period: 리캡 기간(없으면 가장 최근에 끝난 월), guild: 그 서버에서 들은 것만
+// 내 리캡(모든 서버). period: 리캡 기간(없으면 가장 최근에 끝난 월)
 myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const period = recapPeriodOf(req.query.period);
-  const guild = req.query.guild;
-  if (!period || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
-  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
+  if (!period) return sendProblem(res, "bad-request");
+  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period);
   if (!r.ok) return sendProblem(res, r.code);
-  const names = req.app.locals.bot.client.guilds.cache;
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies MyRecap);
 });
 
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)
@@ -142,13 +140,12 @@ myListeningRouter.get("/recap/announce", requireAuth, async (req, res) => {
   res.json((await myAnnounceReply(req.session.user!.id)) satisfies RecapAnnounceReply);
 });
 
-// 내 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 서버 거르기
+// 내 리캡 카드(JPEG, 공유용). 리캡과 같은 기간
 myListeningRouter.get("/recap/card", requireAuth, cardLimiter, async (req, res) => {
   const period = recapPeriodOf(req.query.period);
-  const guild = req.query.guild;
   const style = cardStyleOf(req.query.style);
-  if (!period || !style || (guild !== undefined && (typeof guild !== "string" || !/^\d{1,20}$/.test(guild)))) return sendProblem(res, "bad-request");
-  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
+  if (!period || !style) return sendProblem(res, "bad-request");
+  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period);
   if (!r.ok) return sendProblem(res, r.code);
   const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
   await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null, brandArt: req.app.locals.bot.client.user?.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) ?? null });

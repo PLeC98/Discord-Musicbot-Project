@@ -67,19 +67,12 @@ function oldestBefore(scope: RecapScope, owner: string, before: number): number 
 }
 
 /**
- * 그 서버(사람)의 기록에 [from, to)에 시작해 누가 들은 재생이 있나. guildId는 내 기록을 그 서버의 것만 볼 때.
+ * 그 서버(사람)의 기록에 [from, to)에 시작해 누가 들은 재생이 있나.
  * 리캡의 기간 메뉴가 기간마다 부른다(시작 시각 인덱스를 타는 한 행 조회)
  */
-function heardIn(scope: RecapScope, owner: string, from: number, to: number, guildId: string | null = null): boolean {
+function heardIn(scope: RecapScope, owner: string, from: number, to: number): boolean {
   const table = scope === "guild" ? "plays WHERE guild_id = ?" : "personal_plays WHERE user_id = ?";
-  const sql = `SELECT 1 FROM ${table} AND started_at >= ? AND started_at < ? AND heard_ms > 0${guildId === null ? "" : " AND guild_id = ?"} LIMIT 1`;
-  const args = guildId === null ? [owner, from, to] : [owner, from, to, guildId];
-  return (
-    conn()
-      .prepare(sql)
-      .pluck()
-      .get(...args) !== undefined
-  );
+  return conn().prepare(`SELECT 1 FROM ${table} AND started_at >= ? AND started_at < ? AND heard_ms > 0 LIMIT 1`).pluck().get(owner, from, to) !== undefined;
 }
 
 /** 그 서버(사람)의 기록에 [from, to)에 시작한 그 재생 항목의 재생이 남아 있나 */

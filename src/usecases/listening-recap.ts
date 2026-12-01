@@ -17,9 +17,9 @@ import { personalState } from "./listening-settings.ts";
 
 /**
  * 조회 결과. from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 기록이 켜져 있다.
- * guilds: 내 리캡에서 들은 기록이 있는 서버(서버 리캡은 빈 목록), available: 기록이 있는 기간의 키(월, 분기, 연. 기간 메뉴와 고르기 칸)
+ * available: 기록이 있는 기간의 키(월, 분기, 연. 기간 메뉴와 고르기 칸)
  */
-type RecapResult = { ok: true; period: RecapPeriod; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; guilds: string[]; available: string[] } | { ok: false; code: Extract<Code, "stats-busy" | "stats-failed"> };
+type RecapResult = { ok: true; period: RecapPeriod; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; available: string[] } | { ok: false; code: Extract<Code, "stats-busy" | "stats-failed"> };
 
 type Viewer = Pick<GuildMember, "permissionsIn">;
 
@@ -28,9 +28,9 @@ const AVAILABLE_MONTHS = 120;
 
 /**
  * 기록이 있는 기간의 키: 가장 이른 기록(마지막 삭제 뒤)의 달부터 이번 달까지 달마다 들은 재생이 있는지 보고, 분기와 해는 그 달로 정한다.
- * 원본을 지운 해는 저장된 연간 리캡이 있으면 넣는다(내 리캡을 한 서버로 거를 때는 빼는데, 저장본은 모든 서버를 합친 것이다)
+ * 원본을 지운 해는 저장된 연간 리캡이 있으면 넣는다
  */
-function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, since, guildId = null }: { timeZone: string; now: number; since: number | null; guildId?: string | null }): Set<string> {
+function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, since }: { timeZone: string; now: number; since: number | null }): Set<string> {
   const clock = clockOf(timeZone);
   const oldest = oldestBefore(scope, owner, now + 1);
   const months: RecapPeriod[] = [];
@@ -40,12 +40,12 @@ function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, si
     const last = recapKey(recapAt("month", now, clock));
     for (let n = 0; n < AVAILABLE_MONTHS && recapKey(p) <= last; n++) {
       const [from, to] = recapRange(p, clock);
-      if (heardIn(scope, owner, Math.max(from, since ?? 0), to, guildId)) months.push(p);
+      if (heardIn(scope, owner, Math.max(from, since ?? 0), to)) months.push(p);
       p = p.m === 12 ? { kind: "month", y: p.y + 1, m: 1 } : { kind: "month", y: p.y, m: p.m + 1 };
     }
   }
   const out = recapKeysOfMonths(months);
-  if (guildId === null) for (const y of savedYears(scope, owner)) out.add(recapKey({ kind: "year", y }));
+  for (const y of savedYears(scope, owner)) out.add(recapKey({ kind: "year", y }));
   return out;
 }
 
@@ -71,7 +71,7 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   const state = guildState(guild.id);
   const available = state.enabled ? availableOf("guild", guild.id, { timeZone, now, since: state.deletedAt }) : new Set<string>();
   const r = rangeOf(period, timeZone, now, available);
-  const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, guilds: [], available: [...available] };
+  const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, available: [...available] };
   if (!state.enabled) return { ok: true, ...base, recording: false, recap: empty(r, false) };
   // 원본을 지우기 전에 저장해 둔 연간 리캡이 있으면 그것(기록 당시 공개 채널만으로 계산한 것이다)
   const saved = r.period.kind === "year" ? savedRecap("guild", guild.id, r.period.y) : null;
@@ -86,20 +86,19 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   }
 }
 
-/** 내 리캡. guildId가 있으면 그 서버에서 들은 것만. 기록이 꺼져 있으면 빈 리캡이고 recording이 false다 */
-async function userRecap(userId: string, period: RecapPeriod | null, guildId: string | null = null, now = Date.now()): Promise<RecapResult> {
+/** 내 리캡(모든 서버에서 들은 것). 기록이 꺼져 있으면 빈 리캡이고 recording이 false다 */
+async function userRecap(userId: string, period: RecapPeriod | null, now = Date.now()): Promise<RecapResult> {
   const timeZone = userTimeZone(userId);
   const setting = personalState(userId).kind === "off" ? null : userSettings.listeningOf(userId);
-  const available = setting ? availableOf("user", userId, { timeZone, now, since: setting.deletedAt, guildId }) : new Set<string>();
+  const available = setting ? availableOf("user", userId, { timeZone, now, since: setting.deletedAt }) : new Set<string>();
   const r = rangeOf(period, timeZone, now, available);
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, available: [...available] };
-  if (!setting) return { ok: true, ...base, recording: false, recap: empty(r, true), guilds: [] };
-  // 저장된 연간 리캡은 모든 서버를 합친 것이라 서버를 거르지 않을 때만
-  const saved = r.period.kind === "year" && guildId === null ? savedRecap("user", userId, r.period.y) : null;
-  if (saved) return { ok: true, ...base, recording: true, recap: saved, guilds: [] };
+  if (!setting) return { ok: true, ...base, recording: false, recap: empty(r, true) };
+  const saved = r.period.kind === "year" ? savedRecap("user", userId, r.period.y) : null;
+  if (saved) return { ok: true, ...base, recording: true, recap: saved };
   try {
-    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId, timeZone, from: r.from, to: r.to, period: r.period, channels: "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing && guildId === null ? savedTotals("user", userId, r.period.y - 1) : null });
-    return { ok: true, ...base, recording: true, recap: reply.recap, guilds: reply.guilds };
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId: null, timeZone, from: r.from, to: r.to, period: r.period, channels: "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("user", userId, r.period.y - 1) : null });
+    return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);
   }

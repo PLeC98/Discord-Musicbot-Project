@@ -1,9 +1,14 @@
 # 대시보드 파비콘
 
+<!--
+<p align="center">
+  <strong>한국어</strong> | <a href="docs/i18n/README/README_en.md">English</a> | <a href="docs/i18n/README/README_ja.md">日本語</a> | <a href="docs/i18n/README/README_zh.md">简体中文</a> | <a href="docs/i18n/README/README_zh-hant.md">繁體中文</a>
+</p>-->
+
 운영자 패널의 **디스플레이** 탭에서 크기마다 이미지를 올리면 대시보드의 파비콘(브라우저 탭, 홈 화면 아이콘)으로 사용합니다.
 올린 이미지가 없으면 봇의 디스코드 프로필 이미지를 사용합니다.
 
-## 올리기
+## 업로드
 
 크기 칸의 **추가하기**(이미지가 있으면 **변경**)를 누르면 그 크기의 창이 열립니다.
 

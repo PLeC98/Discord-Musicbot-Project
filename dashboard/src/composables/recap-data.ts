@@ -1,4 +1,4 @@
-// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시), 내 리캡의 서버 고르기.
+// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시).
 // 이야기 모드(RecapStory)의 표지가 고르고 페이지가 읽는다
 
 import { computed, onMounted, ref, watch } from "vue";
@@ -6,7 +6,6 @@ import axios from "axios";
 import { problemText } from "../utils/problem.ts";
 import { clockOf, parseRecap, recapDefault, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
 import type { GuildRecap } from "../../../src/dashboard/contract/guilds.ts";
-import type { MyRecap } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningRecap;
 
@@ -51,8 +50,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   // 처음엔 넘겨받은 기간을 쓴다. 없으면 지난달을 보이며 봇에 처음 열 기간을 묻는다(가장 최근에 끝난 월, 기록이 없으면 기록이 있는 가장 최근 월)
   const periodKey = ref(recapKey(first ?? lastMonth()));
   let askLatest = !first;
-  const guildFilter = ref<string | null>(null);
-  const data = ref<GuildRecap | MyRecap | null>(null);
+  const data = ref<GuildRecap | null>(null);
   const choices = computed(() => choicesOf(kind.value, data.value?.available ?? [], periodKey.value));
   const period = computed(() => parseRecap(periodKey.value));
 
@@ -74,8 +72,8 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
     try {
       const url = scope === "me" ? "/api/me/listening/recap" : `/api/guilds/${guildId ?? ""}/listening/recap`;
       // 처음 열 기간을 물을 때는 기간을 보내지 않는다(봇이 정한다)
-      const params = { ...(askLatest ? {} : { period: periodKey.value }), ...(scope === "me" && guildFilter.value ? { guild: guildFilter.value } : {}) };
-      const reply = (await axios.get<GuildRecap | MyRecap>(url, { params })).data;
+      const params = askLatest ? {} : { period: periodKey.value };
+      const reply = (await axios.get<GuildRecap>(url, { params })).data;
       if (turn !== asked) return;
       data.value = reply;
       // 서버가 정한 처음 기간을 따른다(같은 기간을 다시 불러오지 않게 표시해 둔다)
@@ -94,7 +92,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
       if (turn === asked) loading.value = false;
     }
   }
-  watch([periodKey, guildFilter], () => {
+  watch(periodKey, () => {
     if (periodKey.value === adopted) return void (adopted = null);
     askLatest = false;
     void load();
@@ -105,18 +103,17 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   const chapters = computed(() => (opened.value ? (data.value?.recap.chapters ?? []) : []));
   // 비교한 지난 기간의 이름. 끝나지 않은 기간은 지난 기간의 같은 날까지와 비교한다
   const beforeName = computed(() => (data.value?.ongoing ? text.bot.recapCards.beforeSoFar : text.bot.recapCards.before)[period.value?.kind ?? "month"] ?? "");
-  const guildOptions = computed(() => (data.value && "guilds" in data.value ? data.value.guilds.map((g) => ({ value: g.id, label: g.name ?? text.listeningStats.head.unknownServer })) : []));
   /** 소리 구간 주소(줄 키마다). 없으면 그 곡은 소리 없이 */
   const clipUrl = (key: string | null | undefined) => {
     const token = key ? data.value?.clips[key]?.token : undefined;
     return token ? `/api/me/listening/clip/${token}` : null;
   };
 
-  // 이 리캡의 카드 이미지(공유용). 리캡과 같은 기간, 같은 서버 거르기
+  // 이 리캡의 카드 이미지(공유용). 리캡과 같은 기간
   const cardUrl = computed(() => {
-    const params = new URLSearchParams(scope === "me" && guildFilter.value ? { period: periodKey.value, guild: guildFilter.value } : { period: periodKey.value });
+    const params = new URLSearchParams({ period: periodKey.value });
     return `${scope === "me" ? "/api/me/listening/recap/card" : `/api/guilds/${guildId ?? ""}/listening/recap/card`}?${params.toString()}`;
   });
 
-  return { kind, periodKey, guildFilter, choices, period, pickKind, data, loading, loadError, load, opened, chapters, beforeName, guildOptions, clipUrl, cardUrl };
+  return { kind, periodKey, choices, period, pickKind, data, loading, loadError, load, opened, chapters, beforeName, clipUrl, cardUrl };
 }

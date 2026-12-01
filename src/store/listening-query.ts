@@ -47,8 +47,8 @@ type StatsReply = { stats: Stats; guilds: string[] };
 type RecapChannels = "viewer" | "audience" | "public";
 type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
 type RecapJob = { file: string; query: RecapQuery };
-/** 리캡 조회의 응답. guilds: 내 리캡에서 그 사람이 들은 서버 */
-type RecapReply = { recap: Recap; guilds: string[] };
+/** 리캡 조회의 응답 */
+type RecapReply = { recap: Recap };
 /** 청취 기록 표의 읽기. locale: 문자열을 정렬할 로케일(봇 언어) */
 type GridJob = { file: string; table: ListeningTable; query: GridQuery; locale: string };
 /** 청취 기록 표의 답. total: 그 표의 전부, matched: 필터에 맞는 것. 필터 식이 틀렸거나 오래 걸리면 거절 */

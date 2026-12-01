@@ -22,7 +22,7 @@
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
         </template>
         <template v-if="index === 0 || switching === 'rail'" #default>
-          <RecapPeriodPicker class="flex-1" kinds periods guilds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @kind="recap.pickKind($event)" @period="switchTo('period', $event)" @guild="switchTo('guild', $event)" />
+          <RecapPeriodPicker class="flex-1" kinds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" @kind="recap.pickKind($event)" @period="switchTo" />
         </template>
       </StoryRail>
 
@@ -64,15 +64,12 @@
               :kind="recap.kind.value"
               :period-key="recap.periodKey.value"
               :choices="recap.choices.value"
-              :guild-filter="recap.guildFilter.value"
-              :guild-options="recap.guildOptions.value"
               :wide="layout === 'wide'"
               @start="start"
               @details="leave('details')"
               @retry="recap.load()"
               @kind="recap.pickKind($event)"
               @period="recap.periodKey.value = $event"
-              @guild="recap.guildFilter.value = $event"
               @picking="picking = $event"
             />
             <!-- 요약 페이지는 카드를 페이지 가득 놓으므로 다른 페이지의 여백 틀 밖에 둔다 -->
@@ -116,8 +113,8 @@
           </div>
         </Transition>
 
-        <!-- 이야기 중에 기간(내 리캡은 서버까지)을 바꾸는 판. 고르면 그 기간의 표지로 간다 -->
-        <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :guild-filter="recap.guildFilter.value" :guild-options="recap.guildOptions.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo('period', $event)" @guild="switchTo('guild', $event)" />
+        <!-- 이야기 중에 기간을 바꾸는 판. 고르면 그 기간의 표지로 간다 -->
+        <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo" />
 
         <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼).
              휴대폰 표지에는 조작만(진행 바와 누구의 리캡은 표지가 보여 준다) -->
@@ -303,17 +300,17 @@ const clips = computed(() =>
     null as string | null,
   ),
 );
-// 페이지마다 바탕 장면과 색 짜임. 리캡 주인과 기간(내 리캡은 고른 서버까지)이 같으면 늘 같다
-const lookKeyNow = computed(() => lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : `${user.data?.id ?? ""}:${recap.guildFilter.value ?? ""}`, recap.periodKey.value));
+// 페이지마다 바탕 장면과 색 짜임. 리캡 주인과 기간이 같으면 늘 같다
+const lookKeyNow = computed(() => lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : (user.data?.id ?? ""), recap.periodKey.value));
 const looks = computed(() =>
   pageLooks(
     lookKeyNow.value,
     pages.value.slice(1).map((p) => p.kind),
   ),
 );
-// 기간이나 서버를 고르면 표지부터
+// 기간을 고르면 표지부터
 const pageKey = ref(0);
-watch([recap.periodKey, recap.guildFilter], () => {
+watch(recap.periodKey, () => {
   pageKey.value++;
   index.value = 0;
   switching.value = null;
@@ -411,9 +408,8 @@ useCloseLayer(
   computed(() => switching.value === "rail"),
   () => (switching.value = null),
 );
-function switchTo(what: "period" | "guild", value: string | null) {
-  if (what === "period" && value) recap.periodKey.value = value;
-  else if (what === "guild") recap.guildFilter.value = value;
+function switchTo(key: string) {
+  recap.periodKey.value = key;
   switching.value = null;
 }
 const flash = ref<"pause" | "play" | null>(null);

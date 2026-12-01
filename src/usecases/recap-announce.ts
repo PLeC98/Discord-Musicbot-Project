@@ -68,7 +68,7 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
   const key = `user:${userId}|${recapKey(period)}`;
   const known = checked.get(key);
   if (known && now - known.at < RECHECK_MS) return known.opened;
-  const r = await userRecap(userId, period, null, now);
+  const r = await userRecap(userId, period, now);
   const opened = r.ok && r.recording && r.recap.opened;
   checked.set(key, { at: now, opened });
   return opened;

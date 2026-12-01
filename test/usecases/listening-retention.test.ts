@@ -126,7 +126,7 @@ test("내 기록의 보관 기간이 지난 원본은 연간 리캡을 저장한
   assert.equal(await expireOld(now), 40, "2025년 10월 1일 앞의 내 재생(2024년)을 지운다");
   assert.deepEqual(recaps.savedYears("user", "u9"), [2024, 2025], "기록이 없던 해도 지우는 범위 안이면 저장한다");
 
-  const saved = await userRecap("u9", { kind: "year", y: 2024 }, null, now);
+  const saved = await userRecap("u9", { kind: "year", y: 2024 }, now);
   assert.ok(saved.ok);
   assert.equal(saved.recap.heardMs, 40 * 200_000, "지워진 해는 저장본");
   assert.equal(await expireOld(now), 0, "다시 돌려도 지울 것이 없다");

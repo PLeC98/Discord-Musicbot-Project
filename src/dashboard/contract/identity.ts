@@ -109,7 +109,7 @@ type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null; guilds:
  */
 type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }> };
 
-/** 내 리캡(GET /api/me/listening/recap?period=&guild=). 형식은 서버 리캡과 같고, guilds는 내 통계와 같다 */
-type MyRecap = GuildRecap & { guilds: Array<{ id: string; name: string | null }> };
+/** 내 리캡(GET /api/me/listening/recap?period=, 모든 서버). 형식은 서버 리캡과 같다 */
+type MyRecap = GuildRecap;
 
 export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap };
