@@ -35,7 +35,7 @@ const sample = (over: Partial<RecapCardData> = {}): RecapCardData => ({
   artists: ["LiSA", "YOASOBI"],
   genre: "jpop",
   personality: "repeat",
-  topBroadcast: null,
+  lead: null,
   style: "art",
   scheme: "tonalSpot",
   brand: "음악봇",
@@ -57,7 +57,7 @@ test("그림이 없어도, 있어도 9:16 JPEG 한 장", async () => {
   assert.deepEqual(await sizeOf(await drawRecapCard(sample())), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
   const arts = await Promise.all([letterboxed({ r: 200, g: 40, b: 40 }), letterboxed({ r: 40, g: 160, b: 80 }), null]);
   assert.deepEqual(await sizeOf(await drawRecapCard(sample({ arts, ongoing: true, period: { kind: "quarter", y: 2026, q: 4 } }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
-  assert.deepEqual(await sizeOf(await drawRecapCard(sample({ songs: [], artists: [], genre: null, topBroadcast: "방송" }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height }, "방송만");
+  assert.deepEqual(await sizeOf(await drawRecapCard(sample({ songs: [], artists: [], genre: null, lead: { kind: "broadcast", name: "방송", sub: null } }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height }, "방송만");
 });
 
 test("바탕을 고르면 밝기가 바뀐다(어둡게는 어둡고 밝게는 밝다)", async () => {
@@ -90,7 +90,7 @@ test("곡 그림이 없으면 다른 그림, 그림이 하나도 없으면 운�
 });
 
 test("1위 곡도 1위 방송도 없어도 그린다", async () => {
-  const image = await drawRecapCard(sample({ songs: [], topBroadcast: null, arts: [] }));
+  const image = await drawRecapCard(sample({ songs: [], lead: null, arts: [] }));
   assert.deepEqual(await sizeOf(image), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
 });
 

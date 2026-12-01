@@ -19,8 +19,8 @@ import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
  * 그릴 값. 곡, 가수, 방송 이름은 부르는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
- * extraArts는 곡 그림이 없을 때 쓸 그림(첫 칸은 1위 방송, 이어 리캡의 다른 그림), artistArts는 가수 줄의 그림, plays, days는 재생 수와 들은 날 수,
- * genre는 1위 장르 그룹, style은 바탕(색 짜임), scheme은 색 체계 변형,
+ * extraArts는 곡 그림이 없을 때 쓸 그림(첫 칸은 lead의 그림, 그다음은 리캡의 다른 그림), artistArts는 가수 목록의 그림, plays, days는 재생 수와 들은 날 수,
+ * genre는 1위 장르 그룹, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
  * brand는 서명(봇 이름), brandColor는 그림이 하나도 없을 때 색의 씨앗(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
@@ -37,7 +37,7 @@ type RecapCardData = {
   artists: string[];
   genre: string | null;
   personality: string | null;
-  topBroadcast: string | null;
+  lead: { kind: "song" | "broadcast" | "artist"; name: string; sub: string | null } | null;
   style: CardStyle;
   scheme: StoryScheme;
   brand: string | null;
@@ -345,7 +345,8 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const seed = seedOf(seedArtOf(arts, extras), d.brandColor);
   const { hero: image, around } = cardArts(arts, extras, d.songs.length > 0);
   const first = d.songs[0];
-  const top = first ? { label: T.topSong, name: first.title, sub: first.artist } : d.topBroadcast ? { label: T.topBroadcast, name: d.topBroadcast, sub: null } : null;
+  const leadLabel = { song: T.topSong, broadcast: T.topBroadcast, artist: T.topArtist };
+  const top = first ? { label: T.topSong, name: first.title, sub: first.artist } : d.lead ? { label: leadLabel[d.lead.kind], name: d.lead.name, sub: d.lead.sub } : null;
   const stats = statsOf(d, T);
   const layout = cardLayout({ songs: d.songs.length, artists: d.artists.length, hero: top !== null, orbit: around.length, stats: stats.length, badge: d.personality !== null, brand: d.brand !== null });
   const p = cardPaint(seed, TONE_OF_STYLE[d.style], d.scheme);

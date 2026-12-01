@@ -66,11 +66,11 @@ const INNER = W - PAD * 2;
 const TAPE_Y = 60;
 const TAPE_H = 64;
 const BRAND_MAX = 340;
-const KICKER_Y = 180;
+const KICKER_Y = 200;
 const KICKER_SIZE = 40;
-const PERIOD_Y = 372;
-const PERIOD_SIZE = 224;
-const HEAD_BOTTOM = 364;
+const PERIOD_Y = 392;
+const PERIOD_SIZE = 208;
+const HEAD_BOTTOM = 384;
 /** 숫자, 한글 윗선의 높이(글자 크기에 대한 비율) */
 const CAP = 0.74;
 /** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
@@ -89,12 +89,13 @@ const RANK_W = 42;
 const COL_GAP = 40;
 /** 숫자 줄의 높이, 들은 시간 해 모양의 한 변, 칸 사이 */
 const STAT_H = 196;
-const BURST = 244;
+const BURST = 260;
 const STAT_GAP = 20;
-/** 구역 사이 간격의 하한, 상한과 아래 여백 */
+/** 구역 사이 간격의 하한과 아래 여백 */
 const GAP = 34;
-const GAP_MAX = 120;
 const BOTTOM = 48;
+/** 내용이 적어 남는 높이로 목록을 키우는 배율의 상한 */
+const LIST_GROW = 1.3;
 /** 주변 그림의 위치(1위 그림 가운데에서 그림 가운데까지, 1위 그림 한 변에 대한 비율), 크기, 모양 */
 const ORBIT: Array<{ dx: number; dy: number; size: number; shape: ShapeName; rotate: number }> = [
   { dx: -0.82, dy: -0.1, size: 170, shape: "clover4", rotate: -10 },
@@ -125,24 +126,29 @@ function heroPart(input: CardLayoutInput, side: number, top: number) {
   return { hero, orbit, badge, caption, bottom: below + CAPTION_H };
 }
 
-// 목록 블록(위 끝 y, 줄 수 rows): 곡과 가수가 모두 있으면 두 열
-function listsPart(input: CardLayoutInput, rows: number, y: number, h: number) {
+// 목록 블록의 높이(줄 수 rows, 배율 k)
+const listHeight = (rows: number, k: number) => (rows ? (LIST_HEAD + (rows - 1) * ROW + ROW_ART) * k + PANEL_PAD + 6 : 0);
+
+// 목록 블록(위 끝 y, 줄 수 rows, 배율 k): 곡과 가수가 모두 있으면 두 열
+function listsPart(input: CardLayoutInput, rows: number, y: number, k: number) {
+  const h = listHeight(rows, k);
   const panel = { box: { x: PANEL_X, y, w: PANEL_W, h }, radius: 48 };
   const contentW = PANEL_W - PANEL_PAD * 2;
   const columns = [input.songs, input.artists].filter((n) => n > 0);
   const colW = columns.length > 1 ? (contentW - COL_GAP) / 2 : contentW;
   const lists: CardList[] = columns.map((n, col) => {
     const x = PANEL_X + PANEL_PAD + col * (colW + COL_GAP);
-    const nameX = x + RANK_W + ROW_ART + 16;
+    const art = ROW_ART * k;
+    const nameX = x + RANK_W * k + art + 16;
     return {
-      label: { x, y: y + 64, w: colW, size: 36, face: "strong" },
+      label: { x, y: y + 64 * k, w: colW, size: 36 * k, face: "strong" },
       rows: Array.from({ length: Math.min(n, rows) }, (_, i) => {
-        const rowTop = y + LIST_HEAD + i * ROW;
-        const base = rowTop + ROW_ART / 2 + 13;
+        const rowTop = y + (LIST_HEAD + i * ROW) * k;
+        const base = rowTop + art / 2 + 13 * k;
         return {
-          rank: { x, y: base, w: RANK_W, size: 38, face: "strong" as const },
-          art: { x: x + RANK_W, y: rowTop, w: ROW_ART, h: ROW_ART },
-          name: { x: nameX, y: base, w: x + colW - nameX, size: 36, face: i === 0 ? ("strong" as const) : ("medium" as const) },
+          rank: { x, y: base, w: RANK_W * k, size: 38 * k, face: "strong" as const },
+          art: { x: x + RANK_W * k, y: rowTop, w: art, h: art },
+          name: { x: nameX, y: base, w: x + colW - nameX, size: 36 * k, face: i === 0 ? ("strong" as const) : ("medium" as const) },
         };
       }),
     };
@@ -160,9 +166,9 @@ function statsPart(n: number, y: number): CardStat[] {
     box: burstBox,
     burst: true,
     rotate: -6,
-    label: { x: cx, y: cy - 60, w: inner, size: 34, face: "medium", center: true },
-    value: { x: cx, y: cy + 30, w: inner, size: 96, face: "strong", center: true },
-    unit: { x: cx, y: cy + 84, w: inner, size: 36, face: "strong", center: true },
+    label: { x: cx, y: cy - 70, w: inner, size: 34, face: "medium", center: true },
+    value: { x: cx, y: cy + 34, w: inner, size: 96, face: "strong", center: true },
+    unit: { x: cx, y: cy + 96, w: inner, size: 36, face: "strong", center: true },
   };
   const start = burstBox.x + BURST + 28;
   const rest = n - 1;
@@ -178,24 +184,28 @@ function statsPart(n: number, y: number): CardStat[] {
   return n > 0 ? [first, ...boxes] : [];
 }
 
-// 높이 계산: 머리, 그림과 이름, 목록, 숫자. 남는 높이는 1위 그림에 먼저 쓰고(상한까지), 나머지는 구역 사이에 나눈다
+// 높이 계산: 머리, 그림과 이름, 목록, 숫자. 남는 높이는 1위 그림에 먼저 쓰고(상한까지), 그다음 목록을 키우는 데 남는 높이의 절반까지(배율 상한까지),
+// 나머지는 구역 사이와 아래 끝에 고르게 나눈다(한곳에 여백이 몰리지 않게)
 function measure(input: CardLayoutInput) {
   const rows = Math.max(Math.min(input.songs, LIST_ROWS), Math.min(input.artists, LIST_ROWS));
-  const listH = rows ? LIST_HEAD + (rows - 1) * ROW + ROW_ART + PANEL_PAD + 6 : 0;
+  const baseList = listHeight(rows, 1);
   const statsH = input.stats ? STAT_H : 0;
   const gaps = Number(input.hero) + Number(rows > 0) + Number(input.stats > 0);
-  const room = H - BOTTOM - HEAD_BOTTOM - (input.hero ? CAPTION_H + 16 : 0) - listH - statsH;
+  const room = H - BOTTOM - HEAD_BOTTOM - (input.hero ? CAPTION_H + 16 : 0) - baseList - statsH;
   const side = input.hero ? Math.min(HERO_MAX, Math.max(HERO, (room - GAP * gaps) / PLATE)) : 0;
-  const gap = gaps ? Math.max(GAP, Math.min(GAP_MAX, (room - side * PLATE) / gaps)) : 0;
-  return { rows, listH, side, gap };
+  let spare = room - side * PLATE - GAP * gaps;
+  const k = rows && spare > 0 ? Math.min(LIST_GROW, 1 + spare / 2 / (baseList - PANEL_PAD - 6)) : 1;
+  spare -= listHeight(rows, k) - baseList;
+  const gap = GAP + Math.max(0, spare) / (gaps + 1);
+  return { rows, k, listH: listHeight(rows, k), side, gap };
 }
 
 function cardLayout(input: CardLayoutInput): CardLayout {
-  const { rows, listH, side, gap } = measure(input);
+  const { rows, k, listH, side, gap } = measure(input);
   let y = HEAD_BOTTOM;
   const top = input.hero ? heroPart(input, side, y + gap * 0.5) : null;
   if (top) y = top.bottom;
-  const listed = rows ? listsPart(input, rows, y + gap, listH) : null;
+  const listed = rows ? listsPart(input, rows, y + gap, k) : null;
   if (listed) y += gap + listH;
   const stats = input.stats ? statsPart(input.stats, y + gap) : [];
   return {

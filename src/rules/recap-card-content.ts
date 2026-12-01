@@ -19,14 +19,19 @@ type RecapCardContent = {
   songs: RecapEntry[];
   artists: RecapEntry[];
   genre: string | null;
-  /** 곡 그림이 없을 때 쓸 그림: 첫 칸은 1위 방송(없으면 null), 이어 리캡의 다른 줄의 그림(곡 그림과 겹치지 않게) */
+  /**
+   * 곡 목록이 비었을 때 큰 칸에 넣을 항목: 1위 곡(재생 수가 목록 기준에 못 미쳐도 요약의 1위), 없으면 1위 방송, 그것도 없으면 1위 가수.
+   * 곡 목록이 있으면 null(큰 칸은 songs의 첫 줄)
+   */
+  lead: { kind: "song" | "broadcast" | "artist"; entry: RecapEntry } | null;
+  /** 곡 그림이 없을 때 쓸 그림: 첫 칸은 lead의 그림(곡 목록이 있으면 1위 방송, 없으면 null), 그다음은 리캡의 다른 줄 그림(곡 그림과 겹치지 않게) */
   extraArts: Array<string | null>;
 };
 
-// 곡 그림이 없을 때 쓸 그림: 첫 칸은 1위 방송(없으면 null), 이어 리캡의 다른 줄의 그림(곡 그림과 겹치지 않게)
-function extraArtsOf(recap: Recap, songs: RecapEntry[], broadcast: string | null): Array<string | null> {
+// 곡 그림이 없을 때 쓸 그림: 첫 칸은 first(없으면 null), 그다음은 리캡의 다른 줄 그림(곡 그림과 겹치지 않게)
+function extraArtsOf(recap: Recap, songs: RecapEntry[], first: string | null): Array<string | null> {
   const seen = new Set(songs.flatMap((e) => (e.thumbnail ? [e.thumbnail] : [])));
-  if (broadcast) seen.add(broadcast);
+  if (first) seen.add(first);
   const entries = recap.chapters.flatMap((c) => c.cards).flatMap((card) => ("entries" in card && Array.isArray(card.entries) ? (card.entries as Array<{ thumbnail?: string | null }>) : []));
   const others: string[] = [];
   for (const e of entries) {
@@ -35,23 +40,37 @@ function extraArtsOf(recap: Recap, songs: RecapEntry[], broadcast: string | null
     seen.add(e.thumbnail);
     others.push(e.thumbnail);
   }
-  return [broadcast, ...others];
+  return [first, ...others];
+}
+
+// 곡 목록이 없을 때 큰 칸에 넣을 항목: 1위 곡, 1위 방송, 1위 가수 순
+function leadOf(summary: CardOf<"summary">): RecapCardContent["lead"] {
+  if (summary.topSong) return { kind: "song", entry: summary.topSong };
+  if (summary.topBroadcast) return { kind: "broadcast", entry: summary.topBroadcast };
+  return summary.topArtist ? { kind: "artist", entry: summary.topArtist } : null;
+}
+
+// 많이 들은 곡: 1위 곡을 맨 앞에 두고 목록의 나머지를 뒤에 잇는다(겹치지 않게)
+function songsOf(recap: Recap): RecapEntry[] {
+  const top = cardIn(recap, "topSong")?.entry ?? null;
+  const ranked = cardIn(recap, "songs")?.entries ?? [];
+  return [...(top ? [top] : []), ...ranked.filter((e) => e.key !== top?.key)].slice(0, CARD_LIST);
 }
 
 function recapCardContent(recap: Recap): RecapCardContent | null {
   const summary = cardIn(recap, "summary");
   if (!recap.opened || !summary) return null;
-  const top = cardIn(recap, "topSong")?.entry ?? null;
-  const ranked = cardIn(recap, "songs")?.entries ?? [];
-  const songs = [...(top ? [top] : []), ...ranked.filter((e) => e.key !== top?.key)].slice(0, CARD_LIST);
+  const songs = songsOf(recap);
   const artists = (cardIn(recap, "artists")?.entries ?? []).slice(0, CARD_LIST);
   const genre = cardIn(recap, "genres")?.shares.shares.find((s) => s.heardMs > 0)?.key ?? null;
-  return { summary, songs, artists, genre, extraArts: extraArtsOf(recap, songs, summary.topBroadcast?.thumbnail ?? null) };
+  const lead = songs.length ? null : leadOf(summary);
+  const first = lead ? (lead.entry.thumbnail ?? null) : (summary.topBroadcast?.thumbnail ?? null);
+  return { summary, songs, artists, genre, lead, extraArts: extraArtsOf(recap, songs, first) };
 }
 
 /**
  * 큰 칸과 주변 그림. songArts는 곡 줄마다, extraArts는 recapCardContent의 것(그리는 쪽은 받지 못한 그림을 null로 바꿔 넘긴다).
- * 큰 칸은 1위 곡 그림(곡이 없으면 1위 방송 그림), 주변은 나머지 곡 그림, 모자라면 리캡의 다른 그림
+ * 큰 칸은 1위 곡 그림(곡 목록이 없으면 lead의 그림), 주변은 나머지 곡 그림, 모자라면 리캡의 다른 그림
  */
 function cardArts<T>(songArts: Array<T | null>, extraArts: Array<T | null>, hasSongs: boolean): { hero: T | null; around: T[] } {
   const hero = hasSongs ? (songArts[0] ?? null) : (extraArts[0] ?? null);

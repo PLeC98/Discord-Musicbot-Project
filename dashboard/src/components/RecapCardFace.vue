@@ -163,8 +163,10 @@ const top = computed(() => {
   if (!c) return null;
   const song = c.songs[0];
   if (song) return { label: T.topSong, name: text.bot.labels.songTitle(song.title), sub: song.artists?.[0] ?? song.uploader ?? null };
-  const b = c.summary.topBroadcast;
-  return b ? { label: T.topBroadcast, name: text.bot.labels.songTitle(b.title), sub: null } : null;
+  const lead = c.lead;
+  if (!lead) return null;
+  if (lead.kind === "artist") return { label: T.topArtist, name: lead.entry.title ?? "", sub: null };
+  return { label: lead.kind === "song" ? T.topSong : T.topBroadcast, name: text.bot.labels.songTitle(lead.entry.title), sub: lead.kind === "song" ? (lead.entry.artists?.[0] ?? lead.entry.uploader ?? null) : null };
 });
 const stats = computed(() => {
   const c = content.value;

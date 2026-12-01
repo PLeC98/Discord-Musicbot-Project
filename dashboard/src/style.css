@@ -697,7 +697,8 @@ body {
 
 /* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돈다. 쪽을 보는 동안 반복하고, 멈추면(data-paused) 같이 서고,
    움직임 줄이기면 전역 규칙이 세운다. 흐르는 것(물결, 큰 글자)은 한 주기가 이음매 없이 이어지는 거리만큼 옮긴다.
-   scene-grow는 뜸(beat 0)에서 조금 작다가 공개 때 커진다, scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
+   scene-grow는 뜸(beat 0)에서 조금 작았다가 공개 때 커진다(상자가 무대보다 큰 장면만. 무대 폭에 꼭 맞는 장면을 줄이면 양옆이 빈다),
+   scene-rise는 무대 폭에 맞춘 아래쪽 장면(스펙트럼, 물결)이 뜸 동안 아래로 내려가 있다가 공개 때 올라온다. scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
    scene-fade는 장면 전체를 무대 가장자리에서 옅어지게 한다(장식이 무대 끝에서 일직선으로 잘려 보이지 않게) */
 @keyframes scene-spin {
   to {
@@ -773,6 +774,13 @@ body {
 [data-beat="1"] .scene-grow {
   transform: none;
 }
+.scene-rise {
+  transform: translateY(45%);
+  transition: transform 900ms var(--ease-spring);
+}
+[data-beat="1"] .scene-rise {
+  transform: none;
+}
 .scene-pop {
   opacity: 0;
   transform: scale(0.4) rotate(-30deg);
@@ -821,6 +829,7 @@ body {
     animation: none;
   }
   .scene-grow,
+  .scene-rise,
   .scene-pop {
     transition: none;
   }

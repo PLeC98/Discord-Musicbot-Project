@@ -13,7 +13,7 @@
     </div>
 
     <!-- 스펙트럼 막대: 오디오 시각화처럼 아래에서 오르내리는 둥근 막대 -->
-    <div v-else-if="scene === 'spectrum'" class="scene-grow absolute inset-x-0 bottom-0 flex items-end gap-[1.2%] px-[3%]" :class="quiet ? 'h-[10%]' : 'h-[18%]'" style="transform-origin: bottom">
+    <div v-else-if="scene === 'spectrum'" class="scene-rise absolute inset-x-0 bottom-0 flex items-end gap-[1.2%] px-[3%]" :class="quiet ? 'h-[10%]' : 'h-[18%]'">
       <span v-for="(bar, i) in bars" :key="i" class="scene-eq flex-1 rounded-full" :style="bar"></span>
     </div>
 
@@ -29,7 +29,7 @@
     </div>
 
     <!-- 물결 선: M3E 물결 진행 표시의 모양이 흐른다 -->
-    <div v-else-if="scene === 'waves'" class="scene-grow absolute inset-x-0 bottom-0 overflow-hidden" :class="quiet ? 'h-[12%]' : 'h-[20%]'" style="transform-origin: bottom">
+    <div v-else-if="scene === 'waves'" class="scene-rise absolute inset-x-0 bottom-0 overflow-hidden" :class="quiet ? 'h-[12%]' : 'h-[20%]'">
       <svg v-for="(w, i) in waves" :key="i" class="scene-flow absolute inset-y-0 left-0 w-[200%] h-full" viewBox="0 0 800 200" preserveAspectRatio="none">
         <path :d="w.d" fill="none" :stroke="w.color" :stroke-width="w.width" stroke-linecap="round" :opacity="w.alpha" vector-effect="non-scaling-stroke" />
       </svg>
@@ -70,7 +70,8 @@ const rings = computed(() => {
   const radii = radiiOf(shapeAt(1));
   return [1, 0.8, 0.6, 0.42, 0.26].map((s) => ({ d: pathOf(radii, 100 * s, 0), shift: (100 - 100 * s) / 2 }));
 });
-const ringBox = computed(() => ({ width: "130%", left: props.variant < 0.5 ? "-15%" : "5%", bottom: "-55%" }));
+// 오른쪽으로 치우친 고리는 왼쪽 끝을 기준으로 줄었다 커진다(가운데 기준이면 뜸 동안 왼쪽이 빈다)
+const ringBox = computed(() => ({ width: "130%", left: props.variant < 0.5 ? "-15%" : "5%", bottom: "-55%", transformOrigin: props.variant < 0.5 ? "50% 50%" : "0% 50%" }));
 
 // 스펙트럼 막대 24개: 높이, 빠르기, 늦게 시작하는 정도가 막대마다 다르다
 const bars = computed(() =>

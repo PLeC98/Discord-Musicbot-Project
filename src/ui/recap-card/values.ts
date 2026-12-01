@@ -1,4 +1,4 @@
-// 리캡 카드에 들어갈 값을 리캡에서 고른다: 기간, 들은 시간, 많이 들은 곡 다섯(1위 곡이 맨 앞, 앨범아트를 받을 줄), 가수 다섯, 1위 장르, 성향, 1위 방송,
+// 리캡 카드에 들어갈 값을 리캡에서 고른다: 기간, 들은 시간, 많이 들은 곡 다섯(1위 곡이 맨 앞, 앨범아트를 받을 줄), 가수 다섯, 1위 장르, 성향, 곡 목록이 없을 때 큰 칸에 넣을 항목,
 // 바탕(고른 것)과 색 체계 변형(리캡 주인과 기간으로 정해진다), 색의 씨앗 후보. 그림은 받지 않는다(부르는 쪽이 arts, extraArts의 주소로 받는다)
 
 import type { Recap } from "../../rules/listening-recap.ts";
@@ -25,7 +25,7 @@ type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null
 function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts" | "extraArts" | "artistArts">; arts: Array<string | null>; extraArts: Array<string | null>; artistArts: Array<string | null> } | null {
   const content = recapCardContent(input.recap);
   if (!content) return null;
-  const { summary, songs, artists, genre } = content;
+  const { summary, songs, artists, genre, lead } = content;
   const labels = sharedTextFor(input.language).labels;
   return {
     values: {
@@ -42,7 +42,7 @@ function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "
       artists: artists.map((e) => clip(e.title ?? "")),
       genre,
       personality: summary.personality,
-      topBroadcast: summary.topBroadcast ? clip(labels.songTitle(summary.topBroadcast.title)) : null,
+      lead: lead ? { kind: lead.kind, name: clip(lead.kind === "artist" ? (lead.entry.title ?? "") : labels.songTitle(lead.entry.title)), sub: lead.kind === "song" ? clipOrNull(lead.entry.artists?.[0] ?? lead.entry.uploader ?? null) : null } : null,
       style: input.style ?? "art",
       brand: input.brand ?? null,
       brandColor: colorOf("brand"),

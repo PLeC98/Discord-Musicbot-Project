@@ -7,7 +7,7 @@ import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
 const entry = (key: string, thumbnail: string | null = `art:${key}`): RecapEntry => ({ key, title: key, artists: [], uploader: null, platform: null, thumbnail, confirmed: true, plays: 1, heardMs: 1000, days: 1, keys: [key] });
 
-function recap(over: { songs?: RecapEntry[]; top?: RecapEntry | null; broadcast?: RecapEntry | null; opened?: boolean } = {}): Recap {
+function recap(over: { songs?: RecapEntry[]; top?: RecapEntry | null; broadcast?: RecapEntry | null; opened?: boolean; summaryTop?: RecapEntry | null; topArtist?: RecapEntry | null } = {}): Recap {
   const top = over.top === undefined ? entry("s1") : over.top;
   const songs = over.songs ?? [entry("s1"), entry("s2"), entry("s3", null), entry("s4"), entry("s5"), entry("s6")];
   return {
@@ -34,7 +34,7 @@ function recap(over: { songs?: RecapEntry[]; top?: RecapEntry | null; broadcast?
           },
         ],
       },
-      { kind: "outro", cards: [{ kind: "summary", heardMs: 3_600_000, plays: 10, days: 3, topSong: top, topArtist: null, topBroadcast: over.broadcast ?? null, personality: null }] },
+      { kind: "outro", cards: [{ kind: "summary", heardMs: 3_600_000, plays: 10, days: 3, topSong: over.summaryTop === undefined ? top : over.summaryTop, topArtist: over.topArtist ?? null, topBroadcast: over.broadcast ?? null, personality: null }] },
     ],
   } as Recap;
 }
@@ -84,4 +84,18 @@ test("숫자 칸: 들은 시간(한 시간 미만은 분), 재생 수, 1위 장�
     { kind: "heard", value: "30", unit: "minutes" },
     { kind: "plays", value: "1", unit: "times" },
   ]);
+});
+
+test("곡 목록이 없으면 큰 칸에 요약의 1위 곡, 없으면 1위 방송, 그것도 없으면 1위 가수를 넣고 그 그림을 다른 그림의 첫 칸으로 쓴다", () => {
+  const noList = { top: null, songs: [] };
+  const song = recapCardContent(recap({ ...noList, summaryTop: entry("t1"), broadcast: entry("b1"), topArtist: entry("a9") }))!;
+  assert.equal(song.lead?.kind, "song");
+  assert.equal(song.extraArts[0], "art:t1");
+  const broadcast = recapCardContent(recap({ ...noList, summaryTop: null, broadcast: entry("b1"), topArtist: entry("a9") }))!;
+  assert.equal(broadcast.lead?.kind, "broadcast");
+  assert.equal(broadcast.extraArts[0], "art:b1");
+  const artist = recapCardContent(recap({ ...noList, summaryTop: null, topArtist: entry("a9") }))!;
+  assert.equal(artist.lead?.kind, "artist");
+  assert.equal(artist.extraArts[0], "art:a9");
+  assert.equal(recapCardContent(recap())?.lead, null, "곡 목록이 있으면 큰 칸은 첫 줄");
 });
