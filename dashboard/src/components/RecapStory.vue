@@ -209,7 +209,8 @@ const S = text.listeningRecap.story;
 /** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버, guildName: 서버 이름, initialPeriod: 처음 열 기간의 키 */
 const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guildName: string | null; initialPeriod?: string | null }>();
 /** close: 닫기, details: 같은 기간의 통계로 */
-const emit = defineEmits<{ close: []; details: [] }>();
+/** close: 닫기, details: 같은 기간의 통계로(기간 키) */
+const emit = defineEmits<{ close: []; details: [period: string] }>();
 
 const recap = useRecapData(props.scope, props.guildId, props.initialPeriod ?? null);
 // 열린 리캡을 불러오면 그 기간은 본 것으로 적는다(새 리캡 알림의 점과 알림이 사라진다). 기간은 고른 값이 아니라 불러온 응답의 기간을 쓴다(바꾸는 사이에 앞 기간의 응답으로 적지 않게)
@@ -751,6 +752,6 @@ const LEAVE_MS = 180;
 function leave(to: "close" | "details") {
   shown.value = false;
   audio.close();
-  setTimeout(() => (to === "close" ? emit("close") : emit("details")), LEAVE_MS);
+  setTimeout(() => (to === "close" ? emit("close") : emit("details", recap.periodKey.value)), LEAVE_MS);
 }
 </script>

@@ -199,3 +199,16 @@ test("조회 워커가 라디오 재생의 곡 구간과 그 제목의 곡 정�
     listeningDb.get().prepare("DELETE FROM track_info WHERE target = 'seg:aimer - 残響散歌'").run();
   }
 });
+
+test("정해진 월의 통계: 그 달의 재생만 집계하고, 끝나지 않은 달은 지금까지(to 없음), 기록이 있는 기간을 알려 준다", async () => {
+  const november = await guildStats(guild as never, viewer as never, { kind: "month", y: 2026, m: 11 }, NOW);
+  assert.ok(november.ok);
+  assert.equal(november.period, "month:2026-11");
+  assert.equal(november.to, null, "11월은 아직 끝나지 않았다");
+  assert.ok(november.stats.summary.plays > 0);
+  assert.ok(november.available.includes("month:2026-11"));
+  const october = await guildStats(guild as never, viewer as never, { kind: "month", y: 2026, m: 10 }, NOW);
+  assert.ok(october.ok);
+  assert.equal(october.stats.summary.plays, 0, "10월에는 재생이 없다");
+  assert.ok(october.to !== null && october.to <= NOW, "끝난 달은 끝이 있다");
+});

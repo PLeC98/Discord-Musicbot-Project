@@ -9,6 +9,8 @@ const head = {
   mine: "내 통계",
   timeZone: (zone: string) => `시간대 ${zone}`,
   since: (period: string, date: string) => `${period} (${date}부터)`,
+  soFar: (period: string) => `${period} (지금까지)`,
+  pickPeriod: "기간 고르기",
   allServers: "모든 서버",
   serverFilter: "서버",
   unknownServer: "봇이 없는 서버",

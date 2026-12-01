@@ -1,6 +1,6 @@
 <!-- 리캡 이야기의 표지. 위에는 그 기간 앨범아트의 벽이 천천히 위로 흐르고(1위 곡은 빼서 맞히기의 답이 새지 않게), 아래에 누구의 리캡, 큰 기간 글자.
      그 아래 한 줄에서 기간 종류(월간, 분기, 연간, 이어 붙은 버튼 묶음)와 기간(누르면 기간 격자 판)을 고른다.
-     맨 아래 줄은 자세히 보기, 시작하기(넓은 화면은 고르기를 스테이지 왼쪽 창이 맡고 아래는 시작하기만).
+     맨 아래 줄은 자세히 보기, 시작하기(넓은 화면은 고르기를 스테이지 왼쪽 창이 맡는다).
      판은 스테이지 안 아래에서 올라오고, 판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 판이 열려 있으면 부모에게 알린다(picking).
      아직 열리지 않았으면 시작하기 자리에 열리기까지의 진행, 불러오는 중, 실패, 기록 꺼짐을 보여 준다. 시작하기를 누르는 것이 소리를 켜는 사용자 동작이 된다 -->
 <template>
@@ -54,12 +54,11 @@
           </div>
           <p class="text-sm">{{ ST.need(need) }}</p>
         </template>
-        <!-- 좁은 화면: 자세히 보기, 시작하기를 한 줄에(열리기 전에는 시작하기 없이). 넓은 화면은 시작하기만 -->
-        <div v-if="!wide && !loading && !error && state !== 'off'" class="flex items-center gap-2">
+        <!-- 자세히 보기는 왼쪽, 시작하기는 오른쪽(열리기 전에는 시작하기 없이) -->
+        <div v-if="!loading && !error && state !== 'off'" class="flex items-center gap-2">
           <BaseButton variant="secondary" size="sm" @click.stop="emit('details')"><Icon name="bar_chart" :size="18" />{{ S.details }}</BaseButton>
           <BaseButton v-if="state === 'opened'" class="ml-auto" @click.stop="emit('start')"><Icon name="play_arrow" :size="20" :fill="true" />{{ S.start }}</BaseButton>
         </div>
-        <BaseButton v-else-if="wide && !loading && !error && state === 'opened'" size="lg" class="@sm/stage:w-auto! @sm/stage:self-start @sm/stage:px-10" @click.stop="emit('start')"><Icon name="play_arrow" :size="24" :fill="true" />{{ S.start }}</BaseButton>
       </div>
     </div>
 

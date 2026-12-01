@@ -200,7 +200,7 @@ function run(job: StatsJob): StatsReply {
       const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
       return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups) };
     })();
-    const stats = aggregate({ plays: rows.plays, hours: rows.hours, items: rows.items, segments: rows.segments, from: q.from, clock: clockOf(q.timeZone), personal: q.kind === "user" });
+    const stats = aggregate({ plays: rows.plays, hours: rows.hours, items: rows.items, segments: rows.segments, from: q.from, to: q.to ?? null, clock: clockOf(q.timeZone), personal: q.kind === "user" });
     return { stats, guilds: rows.guilds };
   } finally {
     conn.close();

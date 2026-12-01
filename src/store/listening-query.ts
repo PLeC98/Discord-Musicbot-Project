@@ -26,11 +26,11 @@ const MAX_WAITING = 8;
 const CLOSE_GRACE_MS = 5_000;
 
 /**
- * 조회 하나. from: 기간의 시작(UTC 밀리초, 전체면 null), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 집계하지 않는다.
+ * 조회 하나. from, to: 기간의 [시작, 끝)(UTC 밀리초, 전체면 from이 null, 지금까지면 to가 없다), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 집계하지 않는다.
  * 서버: visibleChannels는 보는 사람이 볼 수 있는 그 서버의 채널, existingChannels는 지금 있는 채널.
  * 사람: guildId가 있으면 그 서버에서 들은 것만
  */
-type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[]; from: number | null; timeZone: string } | { kind: "user"; userId: string; deletedAt: number | null; guildId: string | null; from: number | null; timeZone: string };
+type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[]; from: number | null; to?: number | null; timeZone: string } | { kind: "user"; userId: string; deletedAt: number | null; guildId: string | null; from: number | null; to?: number | null; timeZone: string };
 /** 워커에 보내는 것. file: listening.db의 경로 */
 type StatsJob = { file: string; query: StatsQuery };
 /** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */

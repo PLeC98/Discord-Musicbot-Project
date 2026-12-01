@@ -6,7 +6,7 @@
       >
     </Teleport>
     <!-- 기록을 지우면 통계를 다시 읽는다 -->
-    <StatsBoard :key="board" scope="guild" :guild-id="guildId" :guild-name="guildName" class="mb-(--gap-in)" />
+    <StatsBoard :key="board" scope="guild" :guild-id="guildId" :guild-name="guildName" :initial-period="initialPeriod" class="mb-(--gap-in)" />
     <ListeningHistory scope="guild" :guild-id="guildId" @deleted="board++" />
   </div>
 </template>
@@ -26,4 +26,6 @@ const guildId = String(route.params.guildId);
 const guilds = useGuildsStore();
 const guildName = computed(() => guilds.guilds.find((g) => g.id === guildId)?.name ?? null);
 const board = ref(0);
+// 리캡의 자세히 보기가 넘긴 기간(?period=)
+const initialPeriod = typeof route.query.period === "string" ? route.query.period : null;
 </script>

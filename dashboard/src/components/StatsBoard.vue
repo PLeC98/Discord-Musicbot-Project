@@ -1,4 +1,5 @@
-<!-- 청취 통계 보드(서버 통계, 내 통계). 기간이나 서버를 바꾸면 다시 불러오고, 그동안 이전 값을 흐리게 둔다 -->
+<!-- 청취 통계 보드(서버 통계, 내 통계). 기간은 지금에서 거슬러 센 것(이번 주 등)이나 리캡과 같은 월, 분기, 연(기간 고르기 창).
+     기간이나 서버를 바꾸면 다시 불러오고, 그동안 이전 값을 흐리게 둔다 -->
 <template>
   <div class="flex flex-col gap-(--gap-in)">
     <!-- 헤더 카드 -->
@@ -19,7 +20,10 @@
           <div class="flex gap-0.5 overflow-x-auto -mx-1 px-1" role="radiogroup" :aria-label="T.head.mine">
             <button v-for="(one, i) in PERIODS" :key="one" type="button" role="radio" :aria-checked="period === one" :class="periodClass(period === one, i)" @click="period = one">{{ T.periods[one] }}</button>
           </div>
-          <BaseButton variant="secondary" size="sm" @click="router.push(scope === 'me' ? '/me/recap' : `/servers/${guildId ?? ''}/recap`)"><Icon name="music_history" :size="18" />{{ text.listeningRecap.head.open }}</BaseButton>
+          <div class="flex flex-wrap gap-2 @2xl/card:justify-end">
+            <BaseButton :variant="fixed ? 'secondary' : 'ghost'" size="sm" :disabled="!choices.length" @click="openPicker"><Icon name="calendar_month" :size="18" />{{ fixed ? periodName(fixed) : T.head.pickPeriod }}</BaseButton>
+            <BaseButton variant="secondary" size="sm" @click="router.push(recapPath)"><Icon name="music_history" :size="18" />{{ text.listeningRecap.head.open }}</BaseButton>
+          </div>
           <div v-if="scope === 'me' && guildOptions.length > 1" class="w-full @2xl/card:w-56">
             <SingleSelect :model-value="guildFilter ?? ''" :options="guildOptions" :empty-label="T.head.allServers" small @update:model-value="guildFilter = $event === '' ? null : String($event)" />
           </div>
@@ -100,6 +104,12 @@
         <p v-if="scope === 'guild'" class="px-1 text-xs text-on-surface-variant">{{ T.head.visibleOnly }}</p>
       </template>
     </div>
+
+    <!-- 월, 분기, 연 고르기(리캡의 기간 고르기와 같다) -->
+    <BaseDialog :open="picking" width="sm" :aria-label="T.head.pickPeriod" @close="picking = false">
+      <h3 class="text-xl font-round font-semibold mb-4">{{ T.head.pickPeriod }}</h3>
+      <RecapPeriodPicker kinds :kind="pickKind" :period-key="period" :choices="kindChoices" @kind="pickKind = $event" @period="pickPeriod" />
+    </BaseDialog>
   </div>
 </template>
 
@@ -112,6 +122,9 @@ import BaseButton from "./BaseButton.vue";
 import PageError from "./PageError.vue";
 import Icon from "./BaseIcon.vue";
 import SingleSelect from "./SingleSelect.vue";
+import BaseDialog from "./BaseDialog.vue";
+import RecapPeriodPicker from "./RecapPeriodPicker.vue";
+import { periodName } from "../composables/recap-data.ts";
 import StatsArt from "./StatsArt.vue";
 import StatsTopList from "./StatsTopList.vue";
 import StatsHeatmap from "./StatsHeatmap.vue";
@@ -125,7 +138,7 @@ import { heardParts, heardText, percentText } from "../utils/stats-format.ts";
 import { problemText } from "../utils/problem.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { NO_ART, releasePageArt, setPageArt } from "../theme/theme.ts";
-import { PERIODS, type Period } from "../../../src/rules/local-clock.ts";
+import { PERIODS, isPeriod, parseRecap, recapKey, type RecapPeriod } from "../../../src/rules/local-clock.ts";
 import type { StatEntry } from "../../../src/rules/listening-stats.ts";
 import type { GuildStats } from "../../../src/dashboard/contract/guilds.ts";
 import type { MyStats } from "../../../src/dashboard/contract/identity.ts";
@@ -133,11 +146,35 @@ import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const T = text.listeningStats;
 
-/** scope: 서버 통계(guild)나 내 통계(me), guildId: 서버 통계의 서버, guildName: 헤더 카드의 부제 */
-const props = defineProps<{ scope: "guild" | "me"; guildId?: string; guildName?: string | null }>();
+/** scope: 서버 통계(guild)나 내 통계(me), guildId: 서버 통계의 서버, guildName: 헤더 카드의 부제, initialPeriod: 처음 볼 기간의 키(리캡의 자세히 보기, 틀리면 최근 4주) */
+const props = defineProps<{ scope: "guild" | "me"; guildId?: string; guildName?: string | null; initialPeriod?: string | null }>();
 
 const router = useRouter();
-const period = ref<Period>("weeks4");
+// 기간의 키: Period 이름이나 리캡 기간 키(month:2026-11 등)
+const period = ref<string>(props.initialPeriod && (isPeriod(props.initialPeriod) || parseRecap(props.initialPeriod)) ? props.initialPeriod : "weeks4");
+// 고른 월, 분기, 연(지금에서 거슬러 센 기간이면 null)
+const fixed = computed<RecapPeriod | null>(() => parseRecap(period.value));
+// 기록이 있어 고를 수 있는 월, 분기, 연(최근 것부터)
+const choices = computed(() =>
+  (data.value?.available ?? [])
+    .map((key) => parseRecap(key))
+    .filter((p): p is RecapPeriod => p !== null)
+    .sort((a, b) => (recapKey(a) < recapKey(b) ? 1 : -1)),
+);
+// 기간 고르기 창. 종류는 지금 고른 기간의 것부터
+const picking = ref(false);
+const pickKind = ref<RecapPeriod["kind"]>("month");
+const kindChoices = computed(() => choices.value.filter((p) => p.kind === pickKind.value));
+function openPicker() {
+  pickKind.value = fixed.value?.kind ?? "month";
+  picking.value = true;
+}
+function pickPeriod(key: string) {
+  period.value = key;
+  picking.value = false;
+}
+// 리캡 버튼: 고른 월, 분기, 연이면 그 기간의 리캡
+const recapPath = computed(() => `${props.scope === "me" ? "/me/recap" : `/servers/${props.guildId ?? ""}/recap`}${fixed.value ? `?period=${period.value}` : ""}`);
 const guildFilter = ref<string | null>(null);
 const data = ref<GuildStats | MyStats | null>(null);
 const loading = ref(true);
@@ -181,10 +218,12 @@ onUnmounted(() => releasePageArt(artOwner));
 const subtitle = computed(() => (props.scope === "me" ? (guildOptions.value.find((one) => one.value === guildFilter.value)?.label ?? T.head.allServers) : (props.guildName ?? "")));
 
 const rangeText = computed(() => {
+  if (fixed.value) return data.value && data.value.to === null ? T.head.soFar(periodName(fixed.value)) : periodName(fixed.value);
+  const preset = isPeriod(period.value) ? period.value : "weeks4";
   const from = data.value?.from;
-  if (!from) return T.periods[period.value];
+  if (!from) return T.periods[preset];
   const sameYear = new Date(from).getFullYear() === new Date().getFullYear();
-  return T.head.since(T.periods[period.value], formatDate(from, sameYear ? { month: "long", day: "numeric" } : { year: "numeric", month: "long", day: "numeric" }));
+  return T.head.since(T.periods[preset], formatDate(from, sameYear ? { month: "long", day: "numeric" } : { year: "numeric", month: "long", day: "numeric" }));
 });
 
 const guildOptions = computed(() => (data.value && "guilds" in data.value ? data.value.guilds.map((g) => ({ value: g.id, label: g.name ?? T.head.unknownServer })) : []));

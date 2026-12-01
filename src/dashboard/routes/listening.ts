@@ -68,7 +68,7 @@ function createListeningRouter() {
     res.json({ deleted: r.deleted } satisfies HistoryDeleted);
   });
 
-  // 서버 통계. period: 기간(없으면 최근 4주)
+  // 서버 통계. period: 기간(없으면 최근 4주, 리캡과 같은 기간의 키도)
   router.get("/:guildId/listening/stats", requireAuth, async (req, res) => {
     const period = periodOf(req.query.period);
     if (!period) return sendProblem(res, "bad-request");
@@ -76,7 +76,7 @@ function createListeningRouter() {
     if (!ctx) return;
     const r = await guildStats(ctx.guild, ctx.realMember, period);
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats } satisfies GuildStats);
+    res.json({ period: r.period, timeZone: r.timeZone, from: r.from, to: r.to, recording: r.recording, stats: r.stats, available: r.available } satisfies GuildStats);
   });
 
   // 서버 리캡. period: 리캡 기간(없으면 가장 최근에 끝난 월)

@@ -8,7 +8,6 @@ import type { LanguageChoice } from "./identity.ts";
 import type { EndKind, PlayKind } from "../../rules/listening.ts";
 import type { Stats } from "../../rules/listening-stats.ts";
 import type { Recap } from "../../rules/listening-recap.ts";
-import type { Period } from "../../rules/local-clock.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
 type ListState = "idle" | "playing" | "paused" | "waiting";
@@ -101,10 +100,11 @@ type SettingsSaved = { values: SettingsValues };
 type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
 
 /**
- * 서버 통계(GET .../listening/stats?period=). period가 없으면 최근 4주. 시각은 UTC 밀리초, 시간은 밀리초.
- * timeZone: 날짜와 분포를 낸 시간대, from: 기간의 시작(전체면 null), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다
+ * 서버 통계(GET .../listening/stats?period=). period: 지금에서 거슬러 센 기간(local-clock의 Period, 없으면 최근 4주)이나 리캡과 같은 기간의 키(month:2026-11 등).
+ * 시각은 UTC 밀리초, 시간은 밀리초. timeZone: 날짜와 분포를 낸 시간대, from, to: 기간의 [시작, 끝)(전체면 from이 null, 지금까지면 to가 null),
+ * recording: 서버 기록이 켜져 있는지, available: 기록이 있는 월, 분기, 연의 키(기간 고르기). 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다
  */
-type GuildStats = { period: Period; timeZone: string; from: number | null; recording: boolean; stats: Stats };
+type GuildStats = { period: string; timeZone: string; from: number | null; to: number | null; recording: boolean; stats: Stats; available: string[] };
 
 /**
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).

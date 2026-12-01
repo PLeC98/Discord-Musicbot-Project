@@ -115,7 +115,7 @@ myListeningRouter.post("/recent/delete", requireAuth, async (req, res) => {
   res.json({ deleted: r.deleted } satisfies HistoryDeleted);
 });
 
-// 내 통계. period: 기간(없으면 최근 4주), guild: 그 서버에서 들은 것만
+// 내 통계. period: 기간(없으면 최근 4주, 리캡과 같은 기간의 키도), guild: 그 서버에서 들은 것만
 myListeningRouter.get("/stats", requireAuth, async (req, res) => {
   const period = periodOf(req.query.period);
   const guild = req.query.guild;
@@ -123,7 +123,7 @@ myListeningRouter.get("/stats", requireAuth, async (req, res) => {
   const r = await userStats(req.session.user!.id, period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
-  res.json({ period: r.period, timeZone: r.timeZone, from: r.from, recording: r.recording, stats: r.stats, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyStats);
+  res.json({ period: r.period, timeZone: r.timeZone, from: r.from, to: r.to, recording: r.recording, stats: r.stats, available: r.available, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyStats);
 });
 
 // 내 리캡(모든 서버). period: 리캡 기간(없으면 가장 최근에 끝난 월)
