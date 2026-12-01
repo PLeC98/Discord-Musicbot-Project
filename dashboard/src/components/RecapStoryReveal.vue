@@ -28,7 +28,7 @@ import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 1위 곡 카드, period: 짧은 기간 이름, from: 앨범아트가 자라 나올 자리(맞히기의 답 칸, 화면 좌표) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "topSong" }>; period: string; from: DOMRect | null }>();

@@ -23,7 +23,7 @@ import { percentText } from "../utils/stats-format.ts";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 함께 들은 시간 카드, period: 짧은 기간 이름, active: 공개됐다 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "together" }>; period: string; active: boolean }>();

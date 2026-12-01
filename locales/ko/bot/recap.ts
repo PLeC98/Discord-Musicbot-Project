@@ -1,8 +1,6 @@
-// /recap 패널의 문구(서버 리캡, 내 리캡). 카드의 값은 rules/listening-recap이 낸다
+// /recap 패널의 문구(서버 리캡, 내 리캡). 카드의 값은 rules/listening-recap이 내고, 상세 보기의 카드 제목과 근거 문장은 recap-cards(대시보드와 같이 쓴다)
 
 import { span } from "./labels.ts";
-
-const PERSONALITY = { night: "밤에 듣는 편", repeat: "한 곡을 오래 듣는 편", discover: "새 곡을 찾아 듣는 편", together: "함께 듣는 편", dj: "직접 고르는 편", even: "고르게 듣는 편" } as const;
 
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
@@ -12,17 +10,8 @@ const panel = () => ({
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   ongoing: "지금까지",
-  timeZone: (zone: string) => `시간대 ${zone}`,
-  total: (ms: number, plays: number, days: number) => `청취 시간 **${span(ms / 1000)}**, 재생 **${plays}번**, 들은 날 **${days}일**`,
-  songs: "많이 들은 곡",
-  artists: "많이 들은 가수",
-  /** 순위 줄 */
-  row: (n: number, name: string, plays: number) => `${n}. ${name} (${plays}번)`,
-  song: (title: string, artists: string) => `${title} - ${artists}`,
-  personality: (kind: keyof typeof PERSONALITY) => `듣는 성향 **${PERSONALITY[kind]}**`,
-  share: (name: string, percent: number) => `가장 큰 비중 **${name}** (전체 청취 시간의 ${percent}%)`,
-  together: (ms: number) => `함께 들은 시간 **${span(ms / 1000)}**`,
-  first: (name: string) => `첫 곡 ${name}`,
+  /** 기간 종류 버튼 */
+  kinds: { month: "월간", quarter: "분기", year: "연간" },
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",
   need: (ms: number) => `${span(ms / 1000)} 더 들으면 열려요.`,
   guildOff: "이 서버는 청취 기록이 꺼져 있어요. 서버 관리자가 `/setting`에서 켤 수 있어요.",
@@ -32,13 +21,50 @@ const panel = () => ({
   periodPlaceholder: "기간",
   toMine: "내 리캡",
   toGuild: "서버 리캡",
+  /** 보기 바꾸기: 이미지 보기에서 상세 보기로, 상세 보기에서 이미지 보기로 */
+  toDetail: "자세히 보기",
+  toImage: "이미지로 보기",
   shareButton: "채널에 올리기",
   postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
   /** 재생 중 패널 맨 아래의 새 리캡 알림. name은 기간 이름, command는 /recap 명령 멘션 */
   ready: (name: string, command: string) => `${name} 서버 리캡이 준비됐어요! ${command}을 입력해 보세요`,
   teaser: (year: number) => `${year}년 리캡이 1월 1일에 열려요`,
-  more: "자세히 보기",
-  cardAlt: "리캡 카드: 기간, 많이 들은 곡의 앨범아트, 청취 시간, 1위 곡과 가수, 듣는 성향",
+  more: "대시보드에서 보기",
+  imageAlt: "리캡 이미지: 기간, 1위 곡과 앨범아트, 청취 시간, 가장 많이 들은 장르, 듣는 성향",
+  listAlt: "리캡 이미지: 많이 들은 곡과 가수",
 });
 
-export { panel };
+/**
+ * 상세 보기(장마다 한 페이지). chapters: 장 이름, prev, next: 장 넘기기, page: 현재 장 번호와 장 수.
+ * 순위 줄: rank는 재생 수가 먼저인 줄(곡, 가수), byTime은 시간이 먼저인 줄(방송, 채널), song은 가수가 확인된 곡, video는 확인되지 않은 영상
+ */
+const detail = () => ({
+  chapters: { intro: "청취 시간", songs: "곡", artists: "가수", facets: "장르와 연대", broadcasts: "방송과 채널", habits: "듣는 모습", together: "함께 들은 시간" } as Record<string, string>,
+  chapterPlaceholder: "페이지 고르기",
+  prev: "이전",
+  next: "다음",
+  page: (n: number, total: number) => `${n} / ${total}`,
+  heard: (ms: number) => span(ms / 1000),
+  totals: (plays: number, days: number, streak: number) => `재생 **${plays.toLocaleString("en-US")}번**, 들은 날 **${days}일**${streak > 1 ? `, 최장 ${streak}일 연속` : ""}`,
+  rank: (n: number, name: string, plays: number, move: string) => `${n}. ${name} (${plays}번)${move ? ` ${move}` : ""}`,
+  byTime: (n: number, name: string, ms: number) => `${n}. ${name} (${span(ms / 1000)})`,
+  item: (name: string) => `- ${name}`,
+  song: (title: string, artists: string) => `${title} - ${artists}`,
+  video: (title: string, uploader: string | null) => (uploader ? `${title} (${uploader})` : title),
+  unknownUploader: "올린 사람 모름",
+  /** 순위 오르내림의 짧은 표시 */
+  up: (n: number) => `↑${n}`,
+  down: (n: number) => `↓${n}`,
+  fresh: "신규",
+  plays: (n: number) => `${n.toLocaleString("en-US")}번 들었어요`,
+  share: (percent: string) => `청취 시간의 ${percent}`,
+  /** 날짜(그 리캡의 시간대). ms는 그날의 한 시각 */
+  date: (ms: number, timeZone: string) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone }).format(ms),
+  /** 장르, 연대의 몫 줄 */
+  shareRow: (n: number, name: string, percent: string) => `${n}. ${name} ${percent}`,
+  decade: (year: string) => `${year}년대`,
+  monthRow: (m: number, artist: string) => `${m}월 ${artist}`,
+  span: (ms: number) => span(ms / 1000),
+});
+
+export { panel, detail };

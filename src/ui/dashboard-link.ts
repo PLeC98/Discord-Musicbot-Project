@@ -1,4 +1,4 @@
-// 웹 대시보드로 가는 링크 버튼(/help, 첫 안내, /system, /stats)
+// 웹 대시보드로 가는 링크 버튼(/help, 첫 안내, /system, /recap)
 
 import { ButtonBuilder, ButtonStyle } from "discord.js";
 import config from "../config/index.ts";

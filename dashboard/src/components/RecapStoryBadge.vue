@@ -38,7 +38,7 @@ import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 성향 카드, scope: 서버 리캡이나 내 리캡, name: 서버 이름 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "personality" }>; scope: "guild" | "me"; name: string }>();

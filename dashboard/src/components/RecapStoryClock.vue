@@ -34,7 +34,7 @@ import { formatDate } from "../utils/locale.ts";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 가장 붐빈 날 카드 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "busiest" }> }>();

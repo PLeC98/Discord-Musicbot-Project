@@ -1,4 +1,4 @@
-// /recap 패널의 메뉴와 버튼. 누구나 누를 수 있고 DM에서도 받는다. 기간, 서버 리캡과 내 리캡을 바꿔 다시 조회하고 패널을 다시 그린다.
+// /recap 패널의 메뉴와 버튼. 누구나 누를 수 있고 DM에서도 받는다. 기간 종류와 기간, 서버 리캡과 내 리캡, 이미지 보기와 상세 보기, 상세 보기의 장을 바꿔 패널을 다시 그린다.
 // 채널에 올리기는 서버 언어로 채널에 새로 보낸다(지우지 않는다). 서버 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만으로 다시 계산한다. 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다.
 // 같은 채널에 같은 리캡을 잇달아 올리거나, 한 사람이나 한 채널에 잇달아 올리지 못하게 간격을 둔다(봇이 켜져 있는 동안만 기억한다).
 // 올린 뒤에만 기억한다(실패한 올리기가 다른 사람의 올리기를 막지 않게). 올리는 중인 같은 리캡은 다시 받지 않는다
@@ -8,12 +8,16 @@ import { RECAP, customId, partsOf } from "../../ui/custom-ids.ts";
 import { LIFETIME, keepSelf, noticeSelf, postNew } from "../../ui/delivery.ts";
 import { post } from "../../ui/frame.ts";
 import { privateText } from "../../ui/language.ts";
-import type { StatsScope } from "../../ui/stats-panel.ts";
-import { parseRecap, recapKey } from "../../rules/local-clock.ts";
+import type { RecapMode, RecapScope } from "../../ui/recap-panel.ts";
+import { parseRecap, recapKey, RECAP_KINDS, type RecapPeriod } from "../../rules/local-clock.ts";
+import { CHAPTER_KINDS, type ChapterKind } from "../../rules/listening-recap.ts";
 import { recapView, type RecapState } from "../commands/recap.ts";
 import { route, type Route } from "./route.ts";
 
-const scopeOf = (v: string | undefined): StatsScope => (v === "me" ? "me" : "guild");
+const scopeOf = (v: string | undefined): RecapScope => (v === "me" ? "me" : "guild");
+const modeOf = (v: string | undefined): RecapMode => (v === "detail" ? "detail" : "image");
+const kindOf = (v: string | undefined): RecapPeriod["kind"] | null => RECAP_KINDS.find((k) => k === v) ?? null;
+const chapterOf = (v: string | undefined): ChapterKind | null => CHAPTER_KINDS.find((k) => k === v) ?? null;
 
 /** 같은 채널에 같은 리캡(종류, 기간, 개인 리캡이면 그 사람)을 다시 올릴 수 있을 때까지의 간격(ms) */
 const REPOST_MS = 10 * 60_000;
@@ -67,19 +71,47 @@ async function share(interaction: Pressed, state: RecapState) {
   }
 }
 
-// custom_id와 고른 값으로 만든 새 상태. 기간 키에 콜론(:)이 들어 있어 남은 필드를 다시 잇는다. 모르는 값이면 null
+// 조작마다 새 상태를 만드는 법(형식은 ui/custom-ids의 RECAP). rest는 custom_id의 남은 필드, key(n)은 n번째부터 다시 이은 기간 키(기간 키에 콜론이 들어 있다), picked는 메뉴에서 고른 값
+type Parse = (rest: string[], key: (at: number) => RecapPeriod | null, picked: string | undefined) => RecapState | null;
+const PARSE: Record<string, Parse> = {
+  period: (rest, _key, picked) => {
+    const period = parseRecap(picked ?? "");
+    return period ? { scope: scopeOf(rest[0]), mode: modeOf(rest[1]), period } : null;
+  },
+  kind: (rest, key) => {
+    const kind = kindOf(rest[2]);
+    const period = key(3);
+    return kind && period ? { scope: scopeOf(rest[0]), mode: modeOf(rest[1]), period, kind } : null;
+  },
+  chapter: (rest, key, picked) => {
+    const period = key(1);
+    return period ? { scope: scopeOf(rest[0]), mode: "detail", period, chapter: chapterOf(picked) } : null;
+  },
+  prev: (rest, key) => page(rest, key),
+  next: (rest, key) => page(rest, key),
+  mode: (rest, key) => switched(rest, key),
+  scope: (rest, key) => switched(rest, key),
+  share: (rest, key) => {
+    const period = key(1);
+    return period ? { scope: scopeOf(rest[0]), mode: "image", period, shared: true } : null;
+  },
+};
+// 장 넘기기: 범위, 이동할 장, 기간
+function page(rest: string[], key: (at: number) => RecapPeriod | null): RecapState | null {
+  const period = key(2);
+  return period ? { scope: scopeOf(rest[0]), mode: "detail", period, chapter: chapterOf(rest[1]) } : null;
+}
+// 보기, 범위 바꾸기: 새 범위, 새 보기, 기간
+function switched(rest: string[], key: (at: number) => RecapPeriod | null): RecapState | null {
+  const period = key(2);
+  return period ? { scope: scopeOf(rest[0]), mode: modeOf(rest[1]), period } : null;
+}
+
+// custom_id와 고른 값으로 만든 새 상태. 모르는 조작이나 값이면 null
 function stateOf(id: string, picked: string | undefined): RecapState | null {
   const { action, rest } = partsOf(id);
-  if (action === "period") {
-    const period = parseRecap(picked ?? "");
-    return period ? { scope: scopeOf(rest[0]), period } : null;
-  }
-  if (action === "scope") {
-    const period = parseRecap(rest.slice(1).join(":"));
-    return period ? { scope: scopeOf(rest[0]), period } : null;
-  }
-  const period = parseRecap(rest.slice(1).join(":"));
-  return action === "share" && period ? { scope: scopeOf(rest[0]), period, shared: true } : null;
+  const parse = Object.hasOwn(PARSE, action) ? PARSE[action] : undefined;
+  return parse ? parse(rest, (at) => parseRecap(rest.slice(at).join(":")), picked) : null;
 }
 
 async function change(interaction: StringSelectMenuInteraction | ButtonInteraction) {
@@ -89,7 +121,8 @@ async function change(interaction: StringSelectMenuInteraction | ButtonInteracti
   await interaction.deferUpdate();
   const view = await recapView(interaction, state);
   if (!view.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(view.code));
-  await interaction.editReply(post(view.panel.view, view.panel.files));
+  // 이전 화면의 이미지를 남기지 않는다(상세 보기에는 첨부가 없다)
+  await interaction.editReply({ ...post(view.panel.view, view.panel.files), attachments: [] });
   keepSelf(interaction, LIFETIME.screen);
 }
 

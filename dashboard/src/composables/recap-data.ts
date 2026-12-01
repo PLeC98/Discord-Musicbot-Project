@@ -101,7 +101,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   const opened = computed(() => Boolean(data.value?.recording && data.value.recap.opened));
   const chapters = computed(() => (opened.value ? (data.value?.recap.chapters ?? []) : []));
   // 비교한 지난 기간의 이름. 끝나지 않은 기간은 지난 기간의 같은 날까지와 비교한다
-  const beforeName = computed(() => (data.value?.ongoing ? T.beforeSoFar : T.before)[period.value?.kind ?? "month"] ?? "");
+  const beforeName = computed(() => (data.value?.ongoing ? text.bot.recapCards.beforeSoFar : text.bot.recapCards.before)[period.value?.kind ?? "month"] ?? "");
   const guildOptions = computed(() => (data.value && "guilds" in data.value ? data.value.guilds.map((g) => ({ value: g.id, label: g.name ?? text.listeningStats.head.unknownServer })) : []));
   /** 소리 구간 주소(줄 키마다). 없으면 그 곡은 소리 없이 */
   const clipUrl = (key: string | null | undefined) => {

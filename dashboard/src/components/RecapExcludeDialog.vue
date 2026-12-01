@@ -43,7 +43,7 @@ import type { RecapExcluded } from "../../../src/dashboard/contract/guilds.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const X = text.listeningRecap.excluded;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** open: 열림, chapters: 이 리캡의 장, excluded: 제외한 것, save: 제외할 키를 바꾸고 다시 불러온다 */
 const props = defineProps<{ open: boolean; chapters: RecapChapter[]; excluded: RecapExcluded[]; save: (body: { add?: string[]; remove?: string[] }) => Promise<void> }>();

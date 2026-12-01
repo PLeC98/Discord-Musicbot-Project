@@ -12,7 +12,6 @@ export * as language from "./language.ts";
 export * as notices from "./notices.ts";
 export * as pages from "./pages.ts";
 export * as privacy from "./privacy.ts";
-export * as stats from "./stats.ts";
 export * as recap from "./recap.ts";
 export * as queue from "./queue.ts";
 export * as search from "./search.ts";

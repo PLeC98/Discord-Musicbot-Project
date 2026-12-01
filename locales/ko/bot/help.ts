@@ -10,7 +10,7 @@ const SECTION: Record<HelpSection, { icon: IconKey; name: string; about: string 
   play: { icon: "music", name: "재생", about: "곡을 틀고, 멈추고, 넘기고, 재생 위치를 옮겨요." },
   queue: { icon: "queue", name: "대기열", about: "대기열을 보고, 곡을 빼거나 순서를 바꾸고, 섞어요." },
   mode: { icon: "modes", name: "모드 & 오디오", about: "반복, 자동재생, 볼륨을 설정해요." },
-  explore: { icon: "search", name: "탐색 & 정보", about: "곡을 검색하고, 재생 중인 곡의 정보를 봐요." },
+  explore: { icon: "search", name: "탐색 & 정보", about: "곡을 검색하고, 재생 중인 곡의 정보와 리캡을 봐요." },
   channel: { icon: "session", name: "채널 & 세션", about: "봇을 부르거나 내보내고, 상주 모드와 서버 설정을 바꿔요." },
   info: { icon: "stats", name: "봇 정보", about: "응답 시간, 라이선스, 초대 링크 같은 봇 정보를 봐요." },
 };

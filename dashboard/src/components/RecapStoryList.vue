@@ -74,8 +74,8 @@ import type { RankedEntry, RecapEntry } from "../../../src/rules/listening-recap
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
-const M = text.listeningRecap.move;
+const C = text.bot.recapCards.cards;
+const M = text.bot.recapCards.move;
 const R = text.listeningStats.ranking;
 
 /** page: 순위나 모음 페이지, period: 짧은 기간 이름, before: 비교한 지난 기간의 이름, active: 공개됐다 */

@@ -267,15 +267,48 @@
     "type": 1
   },
   {
-    "options": [],
-    "name": "stats",
-    "description": "서버 통계와 내 통계를 보여줘요",
-    "type": 1
-  },
-  {
-    "options": [],
+    "options": [
+      {
+        "type": 3,
+        "choices": [
+          {
+            "name": "서버",
+            "value": "guild"
+          },
+          {
+            "name": "나",
+            "value": "me"
+          }
+        ],
+        "name": "target",
+        "name_localizations": {
+          "ko": "대상"
+        },
+        "description": "서버 리캡이나 내 리캡 (비우면 서버, DM에서는 나)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "choices": [
+          {
+            "name": "이미지",
+            "value": "image"
+          },
+          {
+            "name": "자세한 글",
+            "value": "detail"
+          }
+        ],
+        "name": "view",
+        "name_localizations": {
+          "ko": "보기"
+        },
+        "description": "이미지 또는 자세한 글 (비우면 이미지)",
+        "required": false
+      }
+    ],
     "name": "recap",
-    "description": "월간, 분기, 연간 리캡을 보여줘요",
+    "description": "서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요",
     "type": 1
   },
   {

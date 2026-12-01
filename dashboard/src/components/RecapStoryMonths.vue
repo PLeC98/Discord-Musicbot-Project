@@ -17,7 +17,7 @@ import StoryWords from "./StoryWords.vue";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 월별 1위 가수 카드 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "artistMonths" }> }>();

@@ -33,7 +33,7 @@ const EXPECTED = [
   },
   {
     key: "explore",
-    lines: ["`/search`: 곡을 검색해요", "`/nowplaying`: 재생 중인 곡의 정보를 보여줘요", "`/stats`: 서버 통계와 내 통계를 보여줘요", "`/recap`: 월간, 분기, 연간 리캡을 보여줘요"],
+    lines: ["`/search`: 곡을 검색해요", "`/nowplaying`: 재생 중인 곡의 정보를 보여줘요", "`/recap`: 서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요"],
   },
   {
     key: "channel",

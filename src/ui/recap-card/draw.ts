@@ -156,12 +156,15 @@ function emptyArt(g: SKRSContext2D, { x, y, w, h }: Box, p: CardPaint) {
 
 type CardText = ReturnType<typeof sharedTextFor>["recapCard"];
 
-// 바탕: 바탕색 위에 꾸밈 모양
-function background(g: SKRSContext2D, p: CardPaint) {
+/** 바탕을 꾸미는 모양 하나(rules/recap-card-layout의 CARD_DECOR와 같은 모양) */
+type Decor = { shape: ShapeName; cx: number; cy: number; size: number; rotate: number; blob: 0 | 1 | 2 };
+
+// 바탕: 바탕색 위에 꾸밈 모양(크기 width × height)
+function background(g: SKRSContext2D, p: CardPaint, { width, height }: { width: number; height: number } = CARD, decor: ReadonlyArray<Decor> = CARD_DECOR) {
   g.fillStyle = p.field;
-  g.fillRect(0, 0, CARD.width, CARD.height);
+  g.fillRect(0, 0, width, height);
   g.globalAlpha = DECOR_ALPHA;
-  for (const one of CARD_DECOR) {
+  for (const one of decor) {
     g.fillStyle = p.blobs[one.blob];
     g.fill(shapeAt(one.shape, one.cx - one.size / 2, one.cy - one.size / 2, one.size, one.rotate));
   }
@@ -169,7 +172,7 @@ function background(g: SKRSContext2D, p: CardPaint) {
 }
 
 // 머리: 누구의 띠(채움)와 그 오른쪽 중간 집계(같은 크기의 윤곽 띠), 기간 한 줄
-function head(g: SKRSContext2D, layout: CardLayout, p: CardPaint, { title, when, ongoing }: { title: string; when: string; ongoing: string | null }) {
+function head(g: SKRSContext2D, layout: Pick<CardLayout, "title" | "period">, p: CardPaint, { title, when, ongoing }: { title: string; when: string; ongoing: string | null }) {
   const at = layout.title;
   const padX = at.h * 0.4;
   const shown = fitted(g, title, "strong", at.size, at.maxW - padX * 2);
@@ -246,7 +249,7 @@ function caption(g: SKRSContext2D, top: { label: string; name: string; sub: stri
 }
 
 // 많이 들은 곡과 가수(각각 패널 하나씩)
-function lists(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayout, { songArts, artistArts, p }: { songArts: Array<Image | null>; artistArts: Array<Image | null>; p: CardPaint }) {
+function lists(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: Pick<CardLayout, "lists">, { songArts, artistArts, p }: { songArts: Array<Image | null>; artistArts: Array<Image | null>; p: CardPaint }) {
   const columns = [...(d.songs.length ? [{ label: T.topSongs, names: d.songs.map((s) => s.title), arts: songArts, round: false }] : []), ...(d.artists.length ? [{ label: T.topArtists, names: d.artists, arts: artistArts, round: true }] : [])];
   layout.lists.forEach((at, i) => {
     const list = columns[i];
@@ -312,8 +315,8 @@ function footer(g: SKRSContext2D, avatar: Image | null, name: string, at: NonNul
   line(g, name, at.text, p.ink);
 }
 
-/** 리캡 카드 한 장(JPEG) */
-async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
+/** 그리기 재료: 받은 이미지, 색, 1위 칸의 글, 숫자 칸, 기간 이름. 세로 카드와 가로 이미지가 같이 쓴다 */
+async function prepare(d: RecapCardData) {
   ensureFonts(true);
   const T = sharedTextFor(d.language).recapCard;
   const load = (jpeg: Uint8Array | null) => (jpeg ? loadImage(Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength)).catch(() => null) : null);
@@ -326,9 +329,15 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const first = d.songs[0];
   const top = first ? { label: T.lead(d.period.kind, "song"), name: first.title, sub: first.artist } : d.lead ? { label: T.lead(d.period.kind, d.lead.kind), name: d.lead.name, sub: d.lead.sub } : null;
   const stats = statsOf(d, T);
-  const layout = cardLayout({ songs: d.songs.length, artists: d.artists.length, hero: top !== null, orbit: around.length, stats: stats.length, badge: d.personality !== null, brand: d.brand !== null });
   const p = cardPaint(seed, TONE_OF_STYLE[d.style], d.scheme);
   const when = d.period.kind === "month" ? T.month(d.period.y, d.period.m) : d.period.kind === "quarter" ? T.quarter(d.period.y, d.period.q) : T.year(d.period.y);
+  return { T, arts, artistArts, avatar, image, around, top, stats, p, when };
+}
+
+/** 리캡 카드 한 장(JPEG) */
+async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
+  const { T, arts, artistArts, avatar, image, around, top, stats, p, when } = await prepare(d);
+  const layout = cardLayout({ songs: d.songs.length, artists: d.artists.length, hero: top !== null, orbit: around.length, stats: stats.length, badge: d.personality !== null, brand: d.brand !== null });
   const canvas = createCanvas(CARD.width, CARD.height);
   const g = canvas.getContext("2d");
   background(g, p);
@@ -343,5 +352,5 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   return canvas.encode("jpeg", QUALITY);
 }
 
-export { drawRecapCard, CARD as RECAP_CARD_SIZE, ARTS as RECAP_CARD_ARTS };
-export type { RecapCardData };
+export { drawRecapCard, prepare, background, head, hero, orbitArt, badge, caption, lists, stat, footer, QUALITY, CARD as RECAP_CARD_SIZE, ARTS as RECAP_CARD_ARTS };
+export type { RecapCardData, StatValue };

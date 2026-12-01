@@ -27,7 +27,7 @@ import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 마일스톤 카드, period: 짧은 기간 이름, timeZone: 리캡을 계산한 시간대(넘은 날) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "milestones" }>; period: string; timeZone: string }>();

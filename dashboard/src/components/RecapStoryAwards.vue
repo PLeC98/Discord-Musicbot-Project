@@ -36,7 +36,7 @@ import { formatNumber } from "../utils/locale.ts";
 import type { Award, RecapCard } from "../../../src/rules/listening-recap.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /** card: 상 카드, periodKind: 기간 종류(상의 제목) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "awards" }>; periodKind: RecapPeriod["kind"] }>();

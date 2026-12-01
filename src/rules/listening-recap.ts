@@ -79,7 +79,8 @@ type RecapCard =
   | { kind: "summary"; heardMs: number; plays: number; days: number; topSong: RecapEntry | null; topArtist: RecapEntry | null; topBroadcast: RecapEntry | null; personality: Personality | null };
 
 /** 장. intro: 여는 장, songs, artists, facets(장르와 연대), broadcasts(방송과 채널), habits(듣는 모습), together(함께), outro(요약) */
-type ChapterKind = "intro" | "songs" | "artists" | "facets" | "broadcasts" | "habits" | "together" | "outro";
+const CHAPTER_KINDS = ["intro", "songs", "artists", "facets", "broadcasts", "habits", "together", "outro"] as const;
+type ChapterKind = (typeof CHAPTER_KINDS)[number];
 type RecapChapter = { kind: ChapterKind; cards: RecapCard[] };
 
 /**
@@ -386,5 +387,5 @@ const previousOf = (stats: Stats): Previous => ({
   artistNames: stats.artists.map((e) => e.title ?? "").filter(Boolean),
 });
 
-export { recapOf, previousOf, withoutExcluded, cardsOf, cardOf, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, MILESTONES };
+export { recapOf, previousOf, withoutExcluded, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, RECAP_EXCLUDED_MAX, RECAP_KEY_MAX, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Milestone, Award };

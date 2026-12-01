@@ -37,7 +37,7 @@ import type { RecapCard, RecapEntry } from "../../../src/rules/listening-recap.t
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 
 /**
  * card: 청취 시간 카드, active: 이 페이지가 보이는 중(숫자를 올린다), period: 짧은 기간 이름, name: 서버 이름,

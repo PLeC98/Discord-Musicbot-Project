@@ -49,9 +49,9 @@ import type { CardOf, RecapCard, RecapEntry } from "../../../src/rules/listening
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
-const C = text.listeningRecap.cards;
+const C = text.bot.recapCards.cards;
 const R = text.listeningStats.ranking;
-const M = text.listeningRecap.move;
+const M = text.bot.recapCards.move;
 
 /** card: 1위 가수 카드, others: 뜸에 함께 띄울 다른 상위 가수, ranks: 붙은 상위 가수 카드(2위부터 보인다), period: 짧은 기간 이름, active: 공개됐다 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; others: RecapEntry[]; ranks?: CardOf<"artists">; period: string; active: boolean }>();

@@ -9,7 +9,7 @@ import type { RecapState } from "../../src/discord/commands/recap.ts";
 
 const MINUTE = 60_000;
 const press = (user: string, channel = "c1") => ({ channelId: channel, user: { id: user } }) as unknown as ButtonInteraction;
-const guildOct = { scope: "guild" as const, period: { kind: "month" as const, y: 2026, m: 10 }, shared: true };
+const guildOct = { scope: "guild" as const, mode: "image" as const, period: { kind: "month" as const, y: 2026, m: 10 }, shared: true };
 const guildSep = { ...guildOct, period: { kind: "month" as const, y: 2026, m: 9 } };
 // 올려도 되면 올린 것으로 기억하고 참
 const tryPost = (who: ButtonInteraction, state: RecapState, now: number) => {
