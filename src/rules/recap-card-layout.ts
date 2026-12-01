@@ -66,35 +66,35 @@ const INNER = W - PAD * 2;
 const TAPE_Y = 60;
 const TAPE_H = 64;
 const BRAND_MAX = 340;
-const KICKER_Y = 184;
+const KICKER_Y = 180;
 const KICKER_SIZE = 40;
-const PERIOD_Y = 396;
-const PERIOD_SIZE = 240;
-const HEAD_BOTTOM = 340;
+const PERIOD_Y = 372;
+const PERIOD_SIZE = 224;
+const HEAD_BOTTOM = 364;
 /** 숫자, 한글 윗선의 높이(글자 크기에 대한 비율) */
 const CAP = 0.74;
 /** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
-const HERO = 440;
+const HERO = 400;
 const HERO_MAX = 600;
-const PLATE = 1.28;
+const PLATE = 1.22;
 /** 1위 곡 이름 칸(라벨 띠, 이름, 가수)의 높이 */
-const CAPTION_H = 222;
+const CAPTION_H = 230;
 /** 목록 블록: 좌우 여백, 안쪽 여백, 머리글에서 첫 줄까지, 줄 간격, 줄마다의 그림, 번호 칸, 두 열 사이 */
 const PANEL_X = 40;
 const PANEL_PAD = 32;
 const LIST_HEAD = 96;
-const ROW = 66;
+const ROW = 64;
 const ROW_ART = 52;
 const RANK_W = 42;
 const COL_GAP = 40;
 /** 숫자 줄의 높이, 들은 시간 해 모양의 한 변, 칸 사이 */
-const STAT_H = 200;
-const BURST = 236;
+const STAT_H = 196;
+const BURST = 244;
 const STAT_GAP = 20;
 /** 구역 사이 간격의 하한, 상한과 아래 여백 */
 const GAP = 34;
 const GAP_MAX = 120;
-const BOTTOM = 56;
+const BOTTOM = 48;
 /** 주변 그림의 위치(1위 그림 가운데에서 그림 가운데까지, 1위 그림 한 변에 대한 비율), 크기, 모양 */
 const ORBIT: Array<{ dx: number; dy: number; size: number; shape: ShapeName; rotate: number }> = [
   { dx: -0.82, dy: -0.1, size: 170, shape: "clover4", rotate: -10 },
@@ -118,9 +118,9 @@ function heroPart(input: CardLayoutInput, side: number, top: number) {
   const below = top + plateSide + 16;
   // 1위 곡 이름 묶음은 가운데 정렬(그림과 같은 중심축)
   const caption = {
-    pill: { x: W / 2, y: below, h: 52, size: 30, maxW: INNER, center: true },
-    name: { x: W / 2, y: below + 52 + 92, w: INNER, size: 84, face: "strong" as const, center: true },
-    sub: { x: W / 2, y: below + 52 + 162, w: INNER, size: 40, face: "medium" as const, center: true },
+    pill: { x: W / 2, y: below, h: 56, size: 34, maxW: INNER, center: true },
+    name: { x: W / 2, y: below + 56 + 92, w: INNER, size: 84, face: "strong" as const, center: true },
+    sub: { x: W / 2, y: below + 56 + 162, w: INNER, size: 40, face: "medium" as const, center: true },
   };
   return { hero, orbit, badge, caption, bottom: below + CAPTION_H };
 }
@@ -135,7 +135,7 @@ function listsPart(input: CardLayoutInput, rows: number, y: number, h: number) {
     const x = PANEL_X + PANEL_PAD + col * (colW + COL_GAP);
     const nameX = x + RANK_W + ROW_ART + 16;
     return {
-      label: { x, y: y + 64, w: colW, size: 32, face: "strong" },
+      label: { x, y: y + 64, w: colW, size: 36, face: "strong" },
       rows: Array.from({ length: Math.min(n, rows) }, (_, i) => {
         const rowTop = y + LIST_HEAD + i * ROW;
         const base = rowTop + ROW_ART / 2 + 13;
@@ -160,9 +160,9 @@ function statsPart(n: number, y: number): CardStat[] {
     box: burstBox,
     burst: true,
     rotate: -6,
-    label: { x: cx, y: cy - 58, w: inner, size: 30, face: "medium", center: true },
+    label: { x: cx, y: cy - 60, w: inner, size: 34, face: "medium", center: true },
     value: { x: cx, y: cy + 30, w: inner, size: 96, face: "strong", center: true },
-    unit: { x: cx, y: cy + 82, w: inner, size: 34, face: "strong", center: true },
+    unit: { x: cx, y: cy + 84, w: inner, size: 36, face: "strong", center: true },
   };
   const start = burstBox.x + BURST + 28;
   const rest = n - 1;
@@ -171,7 +171,7 @@ function statsPart(n: number, y: number): CardStat[] {
   let x = start;
   const boxes = shares.slice(0, rest).map((share): CardStat => {
     const w = free * share;
-    const at = { box: { x, y, w, h: STAT_H }, burst: false, rotate: 0, label: { x: x + 36, y: y + 58, w: w - 72, size: 32, face: "medium" as const }, value: { x: x + 34, y: y + 148, w: w - 68, size: 80, face: "strong" as const }, unit: { x: x + 34, y: y + 148, w: 0, size: 36, face: "strong" as const } };
+    const at = { box: { x, y, w, h: STAT_H }, burst: false, rotate: 0, label: { x: x + 36, y: y + 60, w: w - 72, size: 36, face: "medium" as const }, value: { x: x + 34, y: y + 150, w: w - 68, size: 80, face: "strong" as const }, unit: { x: x + 34, y: y + 150, w: 0, size: 36, face: "strong" as const } };
     x += w + STAT_GAP;
     return at;
   });
@@ -200,7 +200,7 @@ function cardLayout(input: CardLayoutInput): CardLayout {
   const stats = input.stats ? statsPart(input.stats, y + gap) : [];
   return {
     title: { x: PAD, y: TAPE_Y, h: TAPE_H, size: 36, maxW: input.brand ? INNER - BRAND_MAX - 24 : INNER },
-    brand: input.brand ? { x: W - PAD, y: TAPE_Y + 3, h: TAPE_H - 6, size: 30, maxW: BRAND_MAX, right: true, outline: true } : null,
+    brand: input.brand ? { x: W - PAD, y: TAPE_Y + 3, h: TAPE_H - 6, size: 34, maxW: BRAND_MAX, right: true, outline: true } : null,
     period: { x: PAD - 10, y: PERIOD_Y, size: PERIOD_SIZE, kicker: { x: PAD, y: KICKER_Y, w: INNER, size: KICKER_SIZE, face: "strong" } },
     hero: top ? top.hero : null,
     orbit: top ? top.orbit : [],

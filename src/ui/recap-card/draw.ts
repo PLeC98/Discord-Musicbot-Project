@@ -281,7 +281,7 @@ function lists(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayo
     if (!list) return;
     line(g, list.label, at.label, p.panelSoft);
     at.rows.forEach((row, r) => {
-      line(g, String(r + 1), row.rank, r === 0 ? p.hot : p.panelSoft);
+      line(g, String(r + 1), row.rank, r === 0 ? p.panelHot : p.panelSoft);
       const art = list.arts[r] ?? null;
       const frame = new Path2D();
       if (list.round) frame.arc(row.art.x + row.art.w / 2, row.art.y + row.art.h / 2, row.art.w / 2, 0, Math.PI * 2);

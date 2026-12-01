@@ -84,9 +84,9 @@ function storyColors(seed: number, polarity: StoryPolarity, dark: boolean, varia
 /**
  * 리캡 카드(공유 그림)의 색 역할. 체계의 색조 팔레트(주, 보조, 제3, 중립)에서 밝기만 골라 여러 색조를 같이 쓴다(한 역할 쌍만 쓰면 거의 단색이 된다).
  * field: 바탕, blobs: 바탕에 번지는 색 셋, ink: 바탕 위 글자(채운 띠 안 글자는 field), display: 거대한 기간 글자(큰 글자라 대비 3 이상), hot: 강조 면(1위 받침판, 들은 시간 모양), onHot: 그 위 글자,
- * panel: 목록 블록, onPanel: 그 안의 이름, panelSoft: 그 안의 머리글과 순위, paper: 숫자 칸과 라벨 띠, 주변 그림의 테두리(글자는 ink), empty, emptyMark: 그림 없는 자리의 면과 음표
+ * panel: 목록 블록, onPanel: 그 안의 이름, panelSoft: 그 안의 머리글과 순위, panelHot: 그 안의 1위 번호(강조색을 블록 위 대비에 맞춘 것), paper: 숫자 칸과 라벨 띠, 주변 그림의 테두리(글자는 ink), empty, emptyMark: 그림 없는 자리의 면과 음표
  */
-type CardPaint = { field: string; blobs: [string, string, string]; ink: string; display: string; hot: string; onHot: string; panel: string; onPanel: string; panelSoft: string; paper: string; empty: string; emptyMark: string };
+type CardPaint = { field: string; blobs: [string, string, string]; ink: string; display: string; hot: string; onHot: string; panel: string; onPanel: string; panelSoft: string; panelHot: string; paper: string; empty: string; emptyMark: string };
 
 /** 카드 글자의 최소 대비(바탕 위, 블록 안, 강조 면 위 모두)와 거대한 글자의 최소 대비(WCAG 큰 글자) */
 const CARD_CONTRAST = 4.5;
@@ -99,7 +99,7 @@ const OPPOSITE_CHROMA = 40;
 /** 팔레트 이름: p 주, s 보조, t 제3, n 중립 */
 type Tone = [palette: "p" | "s" | "t" | "n", tone: number];
 /** 바탕마다 역할의 밝기. vivid는 채도 높은 중간 밝기 바탕에 어두운 글자, dark는 어두운 바탕에 밝은 글자, light는 밝은 바탕에 어두운 글자 */
-const PAINT_TONES: Record<CardTone, Record<Exclude<keyof CardPaint, "blobs">, Tone> & { blobs: [Tone, Tone, Tone] }> = {
+const PAINT_TONES: Record<CardTone, Record<Exclude<keyof CardPaint, "blobs" | "panelHot">, Tone> & { blobs: [Tone, Tone, Tone] }> = {
   vivid: {
     field: ["p", 60],
     blobs: [
@@ -194,6 +194,7 @@ function cardPaint(seed: number, tone: CardTone, variant: StoryScheme = "tonalSp
     panel,
     onPanel: readable(T.onPanel, [panel]),
     panelSoft: readable(T.panelSoft, [panel]),
+    panelHot: readable(T.hot, [panel]),
     paper,
     empty: at(T.empty),
     emptyMark: at(T.emptyMark),

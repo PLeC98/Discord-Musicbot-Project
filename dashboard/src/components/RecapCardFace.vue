@@ -70,7 +70,7 @@
       <template v-for="(at, c) in layout.lists" :key="c">
         <p class="face-slide absolute truncate font-round font-semibold" :style="{ ...line(at.label), color: 'var(--p-panel-soft)', '--i': 13 }">{{ lists[c]?.label }}</p>
         <template v-for="(row, r) in at.rows" :key="r">
-          <p class="face-pop absolute font-round font-semibold" :style="{ ...line(row.rank), color: r === 0 ? 'var(--p-hot)' : 'var(--p-panel-soft)', '--i': 14 + r }">{{ r + 1 }}</p>
+          <p class="face-pop absolute font-round font-semibold" :style="{ ...line(row.rank), color: r === 0 ? 'var(--p-panel-hot)' : 'var(--p-panel-soft)', '--i': 14 + r }">{{ r + 1 }}</p>
           <div class="face-slide absolute" :style="{ ...box(row.art), '--i': 14 + r }">
             <ShapedArt :src="lists[c]?.arts[r] ?? null" :shape="lists[c]?.round ? 'circle' : 'square'" :icon-size="40" measure class="size-full" :style="emptyStyle" />
           </div>
@@ -153,7 +153,7 @@ const seedArt = computed(() => seedArtOf(songArts.value, content.value?.extraArt
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));
 const vars = computed(() => {
   const p = paint.value;
-  return { "--card-u": "calc(100cqw / 1080)", "--p-field": p.field, "--p-ink": p.ink, "--p-display": p.display, "--p-hot": p.hot, "--p-on-hot": p.onHot, "--p-panel": p.panel, "--p-on-panel": p.onPanel, "--p-panel-soft": p.panelSoft, "--p-paper": p.paper, "--p-empty": p.empty, background: p.field };
+  return { "--card-u": "calc(100cqw / 1080)", "--p-field": p.field, "--p-ink": p.ink, "--p-display": p.display, "--p-hot": p.hot, "--p-on-hot": p.onHot, "--p-panel": p.panel, "--p-on-panel": p.onPanel, "--p-panel-soft": p.panelSoft, "--p-panel-hot": p.panelHot, "--p-paper": p.paper, "--p-empty": p.empty, background: p.field };
 });
 // 그림이 없는 자리: 면과 음표(ShapedArt의 아이콘은 글자색, 면은 --art-under)
 const emptyStyle = computed(() => ({ "--art-under": paint.value.empty, color: paint.value.emptyMark }));
@@ -293,7 +293,7 @@ const flyFrom = (i: number) => {
   transform: rotate(-160deg) scale(0.3);
   transition-duration: 1000ms, 300ms;
 }
-/* 1위 그림: 가운데에서 열린다 */
+/* 1위 그림: 가운데에서 열린다. 다 열린 자르기는 상자보다 넓어 그림자가 잘리지 않는다 */
 .face-open {
   transform: scale(0.85);
   clip-path: inset(50% round var(--r));
@@ -329,22 +329,23 @@ const flyFrom = (i: number) => {
   transform: none;
 }
 [data-play] .face-open {
-  clip-path: inset(0 round var(--r));
+  clip-path: inset(-25% round var(--r));
 }
 [data-play] .face-wipe {
   opacity: 1;
   clip-path: inset(0 round var(--r));
 }
 
-/* 보는 동안의 움직임(모인 뒤부터). 이야기를 멈추면 함께 멈춘다 */
+/* 보는 동안의 움직임(모인 뒤부터). 몇 번 돌고 제자리(공유 그림과 같은 모습)에서 서고, 이야기를 멈추면 함께 멈춘다.
+   끝 쪽은 저절로 넘어가지 않아 끝없이 돌리면 열어 둔 동안 내내 그린다 */
 [data-play] .drift {
-  animation: drift var(--drift) ease-in-out 1.4s infinite alternate;
+  animation: drift var(--drift) ease-in-out 1.4s 6 alternate;
 }
 [data-play] .spin {
-  animation: spin 48s linear 1.6s infinite;
+  animation: spin 48s linear 1.6s 2;
 }
 [data-play] .bob {
-  animation: bob 3.6s ease-in-out 1.6s infinite alternate;
+  animation: bob 3.6s ease-in-out 1.6s 20 alternate;
 }
 [data-paused] .drift,
 [data-paused] .spin,

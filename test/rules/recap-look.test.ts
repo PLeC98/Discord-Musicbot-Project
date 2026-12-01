@@ -92,6 +92,7 @@ test("카드 색: 어떤 그림에서도 글자는 깔리는 면 모두(바탕, 
           assert.ok(contrast(c.hot, c.onHot) >= 4.5, `강조 면 위 글자 ${at}`);
           assert.ok(contrast(c.panel, c.onPanel) >= 4.5, `블록 안 이름 ${at}`);
           assert.ok(contrast(c.panel, c.panelSoft) >= 4.5, `블록 안 머리글 ${at}`);
+          assert.ok(contrast(c.panel, c.panelHot) >= 4.5, `블록 안 1위 번호 ${at}`);
           if (tone === "dark") assert.ok(luminance(c.field) < 0.05, `어두운 바탕 ${at}`);
           if (tone === "light") assert.ok(luminance(c.field) > 0.7, `밝은 바탕 ${at}`);
         }
