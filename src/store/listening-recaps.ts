@@ -66,11 +66,27 @@ function oldestBefore(scope: RecapScope, owner: string, before: number): number 
   return typeof at === "number" ? at : null;
 }
 
+/**
+ * 그 서버(사람)의 기록에 [from, to)에 시작해 누가 들은 재생이 있나. guildId는 내 기록을 그 서버의 것만 볼 때.
+ * 리캡의 기간 메뉴가 기간마다 부른다(시작 시각 인덱스를 타는 한 행 조회)
+ */
+function heardIn(scope: RecapScope, owner: string, from: number, to: number, guildId: string | null = null): boolean {
+  const table = scope === "guild" ? "plays WHERE guild_id = ?" : "personal_plays WHERE user_id = ?";
+  const sql = `SELECT 1 FROM ${table} AND started_at >= ? AND started_at < ? AND heard_ms > 0${guildId === null ? "" : " AND guild_id = ?"} LIMIT 1`;
+  const args = guildId === null ? [owner, from, to] : [owner, from, to, guildId];
+  return (
+    conn()
+      .prepare(sql)
+      .pluck()
+      .get(...args) !== undefined
+  );
+}
+
 /** before 전에 시작한 재생을 limit개까지 지운다(시간 행은 함께 지워진다). 지운 수 */
 function dropBefore(scope: RecapScope, owner: string, before: number, limit: number): number {
   const sql = scope === "guild" ? "DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays WHERE guild_id = ? AND started_at < ? LIMIT ?)" : "DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND started_at < ? LIMIT ?)";
   return conn().prepare(sql).run(owner, before, limit).changes;
 }
 
-export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, dropBefore };
+export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, dropBefore };
 export type { RecapScope };

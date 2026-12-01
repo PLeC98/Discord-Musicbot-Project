@@ -109,7 +109,7 @@ myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, guild ?? null);
   if (!r.ok) return sendProblem(res, r.code);
   const names = req.app.locals.bot.client.guilds.cache;
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, clips: clipTokens(req.session.user!.id, r.recap), guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, excluded: excludedOf(userSettings.recapExcludedOf(req.session.user!.id)), canExclude: r.recording, clips: clipTokens(req.session.user!.id, r.recap), available: r.available, guilds: r.guilds.map((id) => ({ id, name: names.get(id)?.name ?? null })) } satisfies MyRecap);
 });
 
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)

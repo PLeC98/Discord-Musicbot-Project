@@ -103,9 +103,9 @@ type GuildStats = { period: Period; timeZone: string; from: number | null; recor
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
  * excluded: 리캡에서 제외한 것, canExclude: 보는 사람이 제외할 항목을 바꿀 수 있다(서버 관리자). 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다.
- * clips: 줄 키(RecapEntry.key)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 든다
+ * clips: 줄 키(RecapEntry.key)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 든다. available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
  */
-type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean; clips: Record<string, RecapClip> };
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean; clips: Record<string, RecapClip>; available: string[] };
 
 /**
  * 리캡 이야기에 까는 소리 구간 하나. token: 표(GET /api/me/listening/clip/<표>).

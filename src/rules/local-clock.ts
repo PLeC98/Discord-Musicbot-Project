@@ -107,6 +107,33 @@ function recapKey(p: RecapPeriod): string {
   return `year:${p.y}`;
 }
 
+/** 기록이 있는 달의 키(month:…)로 기록이 있는 기간 키 전부: 그 달, 그 달이 든 분기와 해 */
+function recapKeysOfMonths(months: Iterable<RecapPeriod>): Set<string> {
+  const out = new Set<string>();
+  for (const p of months) {
+    if (p.kind !== "month") continue;
+    out
+      .add(recapKey(p))
+      .add(recapKey({ kind: "quarter", y: p.y, q: Math.ceil(p.m / 3) }))
+      .add(recapKey({ kind: "year", y: p.y }));
+  }
+  return out;
+}
+
+/**
+ * 그 종류에서 처음 열 기간: 가장 최근에 끝난 기간에 기록이 있으면 그것, 없으면 기록이 있는 가장 최근 기간(지금 진행 중인 것까지),
+ * 기록이 하나도 없으면 가장 최근에 끝난 기간. available은 기록이 있는 기간 키
+ */
+function recapDefault(kind: RecapPeriod["kind"], available: ReadonlySet<string>, now: number, clock: Clock): RecapPeriod {
+  const ended = recapBefore(recapAt(kind, now, clock));
+  if (available.has(recapKey(ended))) return ended;
+  const current = recapAt(kind, now, clock);
+  if (available.has(recapKey(current))) return current;
+  // 끝난 기간보다 이른 것 중 가장 가까운 것(키는 기간 순으로 정렬된다)
+  const older = [...available].filter((key) => key.startsWith(`${kind}:`) && key < recapKey(ended)).sort();
+  return (older.length ? parseRecap(older[older.length - 1] as string) : null) ?? ended;
+}
+
 /** recapKey로 만든 글을 읽는다. 형식이 틀렸거나 범위 밖이면 null */
 function parseRecap(text: string): RecapPeriod | null {
   const found = /^(month|quarter|year):(\d{4})(?:-(\d{1,2}))?$/.exec(text);
@@ -119,5 +146,5 @@ function parseRecap(text: string): RecapPeriod | null {
   return n !== null && n >= 1 && n <= 4 ? { kind: "quarter", y, q: n } : null;
 }
 
-export { clockOf, periodStart, isPeriod, recapRange, recapAt, recapBefore, recapKey, parseRecap, PERIODS, RECAP_KINDS, DAY_MS };
+export { clockOf, periodStart, isPeriod, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault, PERIODS, RECAP_KINDS, DAY_MS };
 export type { Clock, Local, Period, RecapPeriod };

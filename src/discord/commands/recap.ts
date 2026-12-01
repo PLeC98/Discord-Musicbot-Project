@@ -10,7 +10,7 @@ import { guildLanguage, personLanguage, privateText, publicText } from "../../ui
 import { recapPanel, type RecapMode, type RecapScope } from "../../ui/recap-panel.ts";
 import { recapWideImages, type RecapCardInput } from "../../ui/recap-card/view.ts";
 import { guildRecap, userRecap, type RecapResult } from "../../usecases/listening-recap.ts";
-import { clockOf, recapAt, recapBefore, recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
+import { clockOf, parseRecap, recapDefault, recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
 import type { ChapterKind } from "../../rules/listening-recap.ts";
 
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | ButtonInteraction;
@@ -20,14 +20,18 @@ type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | Button
  */
 type RecapState = { scope: RecapScope; mode: RecapMode; period: RecapPeriod | null; kind?: RecapPeriod["kind"]; chapter?: ChapterKind | null; shared?: boolean };
 
-/** 기간 메뉴에 넣는 기간 수(종류별, 이번 기간 포함. 메뉴의 상한은 25) */
-const CHOICES: Record<RecapPeriod["kind"], number> = { month: 13, quarter: 8, year: 5 };
+/** 기간 메뉴에 넣는 기간 수의 상한(디스코드 메뉴의 상한) */
+const CHOICES = 25;
 
-// 그 종류의 기간 메뉴: 이번 기간부터 과거 순으로
-function choicesOf(kind: RecapPeriod["kind"], timeZone: string, now = Date.now()): RecapPeriod[] {
-  const out = [recapAt(kind, now, clockOf(timeZone))];
-  while (out.length < CHOICES[kind]) out.push(recapBefore(out[out.length - 1] as RecapPeriod));
-  return out;
+// 그 종류의 기간 메뉴: 기록이 있는 기간만 최근 것부터. 지금 보는 기간은 기록이 없어도 넣는다(메뉴가 지금 기간을 가리키게)
+function choicesOf(period: RecapPeriod, available: readonly string[]): RecapPeriod[] {
+  const keys = new Set([...available.filter((key) => key.startsWith(`${period.kind}:`)), recapKey(period)]);
+  return [...keys]
+    .sort()
+    .reverse()
+    .slice(0, CHOICES)
+    .map((key) => parseRecap(key))
+    .filter((p): p is RecapPeriod => p !== null);
 }
 
 /** 계산한 리캡을 기억하는 시간(ms)과 개수 */
@@ -79,11 +83,11 @@ async function recapView(interaction: Opener, state: RecapState) {
   const scope: RecapScope = inGuild ? state.scope : "me";
   const shared = inGuild && Boolean(state.shared);
   let period = state.period;
-  // 종류를 바꾸면 그 종류의 가장 최근에 끝난 기간. 리캡의 시간대는 현재 기간의 리캡(기억해 둔 것)에서 읽는다
+  // 종류를 바꾸면 그 종류에서 처음 열 기간(가장 최근에 끝난 기간, 기록이 없으면 기록이 있는 가장 최근 기간). 시간대와 기록이 있는 기간은 현재 기간의 리캡(기억해 둔 것)에서 읽는다
   if (state.kind && state.kind !== period?.kind) {
     const now = await recapOf(interaction, scope, period, false);
     if (!now.ok) return { ok: false as const, code: now.code };
-    period = recapBefore(recapAt(state.kind, Date.now(), clockOf(now.timeZone)));
+    period = recapDefault(state.kind, new Set(now.available), Date.now(), clockOf(now.timeZone));
   }
   const r = await recapOf(interaction, scope, period, shared);
   if (!r.ok) return { ok: false as const, code: r.code };
@@ -96,7 +100,7 @@ async function recapView(interaction: Opener, state: RecapState) {
     scope,
     mode,
     period: r.period,
-    choices: choicesOf(r.period.kind, r.timeZone),
+    choices: choicesOf(r.period, r.available),
     chapter: state.chapter ?? null,
     guildId: interaction.guildId,
     owner: who.owner,

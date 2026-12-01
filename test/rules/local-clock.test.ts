@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clockOf, periodStart, recapRange, recapAt, recapBefore, recapKey, parseRecap } from "../../src/rules/local-clock.ts";
+import { clockOf, periodStart, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault } from "../../src/rules/local-clock.ts";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -62,4 +62,28 @@ test("리캡 기간: 그 순간이 든 기간, 바로 앞 기간(1분기 앞은 
     assert.deepEqual(parseRecap(recapKey(p)), p);
   assert.equal(recapKey({ kind: "month", y: 2026, m: 3 }), "month:2026-03");
   for (const bad of ["month:2026-13", "quarter:2026-0", "quarter:2026-5", "season:2026-1", "year:2026-1", "week:2026", "month:26-1"]) assert.equal(parseRecap(bad), null, bad);
+});
+
+test("기록이 있는 달로 그 분기와 해도 기록이 있는 기간이 된다", () => {
+  assert.deepEqual(
+    [
+      ...recapKeysOfMonths([
+        { kind: "month", y: 2026, m: 3 },
+        { kind: "month", y: 2026, m: 11 },
+      ]),
+    ].sort(),
+    ["month:2026-03", "month:2026-11", "quarter:2026-1", "quarter:2026-4", "year:2026"],
+  );
+});
+
+test("처음 열 기간: 가장 최근에 끝난 기간에 기록이 있으면 그것, 없으면 진행 중인 기간, 그것도 없으면 기록이 있는 가장 최근 기간, 기록이 없으면 끝난 기간", () => {
+  const clock = clockOf("UTC");
+  const now = Date.UTC(2026, 11, 3);
+  const open = (kind: "month" | "quarter" | "year", keys: string[]) => recapKey(recapDefault(kind, new Set(keys), now, clock));
+  assert.equal(open("month", ["month:2026-11", "month:2026-12"]), "month:2026-11");
+  assert.equal(open("month", ["month:2026-12"]), "month:2026-12", "이번 달부터 듣기 시작했다");
+  assert.equal(open("month", ["month:2026-08", "month:2026-05"]), "month:2026-08");
+  assert.equal(open("month", []), "month:2026-11");
+  assert.equal(open("year", ["year:2026"]), "year:2026", "작년 기록이 없으면 올해");
+  assert.equal(open("quarter", ["quarter:2026-3", "quarter:2026-4"]), "quarter:2026-3");
 });

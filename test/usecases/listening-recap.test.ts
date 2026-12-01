@@ -88,6 +88,14 @@ test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달�
   assert.deepEqual([r.recap.opened, cardOf(r.recap, "total")?.plays], [true, 120]);
 });
 
+test("기록이 있는 기간: 들은 재생이 있는 달과 그 달이 든 분기, 해만 알려 준다(기간 메뉴와 고르기 칸)", async () => {
+  const r = await guildRecap(guild as never, everyone as never, null, { now: NOW });
+  assert.ok(r.ok);
+  const has = new Set(r.available);
+  for (const key of ["month:2026-10", "month:2026-11", "month:2026-12", "quarter:2026-4", "year:2026"]) assert.ok(has.has(key), key);
+  for (const key of ["month:2026-09", "quarter:2026-3", "year:2025"]) assert.ok(!has.has(key), key);
+});
+
 // 역할로 채널을 열어 주는 서버: @everyone은 아무것도 못 보고 멤버 역할이 글 채널과 vc-gated를 본다. vc-secret은 운영진만, vc-gone은 지운 채널
 const OCT = Date.UTC(2026, 9, 1);
 put("opn", OCT, 10, 8, "vc-pub");
