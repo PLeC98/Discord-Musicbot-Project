@@ -40,7 +40,7 @@
     </template>
 
     <div class="text-label font-semibold text-primary mb-2">{{ T.listening.title }}</div>
-    <MyListening @navigate="close" />
+    <MyListening />
 
     <div class="text-label font-semibold text-primary mb-2">{{ T.devices.title }}</div>
     <AccountDevices />

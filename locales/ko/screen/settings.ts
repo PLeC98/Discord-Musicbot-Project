@@ -23,7 +23,6 @@ const listening = {
   confirmTitle: "내 청취 기록을 삭제할까요?",
   confirmBody: "지금까지의 내 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
   confirmDelete: "삭제",
-  myRecap: "내 리캡 보기",
   loadFailed: "청취 기록 설정을 불러오지 못했어요.",
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
 };

@@ -12,7 +12,6 @@
     <div v-else-if="state" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span class="text-label font-semibold text-on-surface-variant">{{ stateText }}</span>
       <div class="flex flex-wrap gap-2 ml-auto">
-        <BaseButton v-if="state.kind !== 'off'" variant="text" size="sm" @click="toRecap"><Icon name="music_history" :size="18" />{{ T.myRecap }}</BaseButton>
         <template v-if="state.kind === 'on'">
           <BaseButton variant="ghost" size="sm" :disabled="busy" @click="save('pause')">{{ T.pause }}</BaseButton>
           <BaseButton variant="danger" size="sm" :disabled="busy" @click="asking = true">{{ T.pauseAndDelete }}</BaseButton>
@@ -34,7 +33,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import axios from "axios";
-import { useRouter } from "vue-router";
 import Icon from "./BaseIcon.vue";
 import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -47,15 +45,6 @@ import { shortens, type PersonalState } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.listening;
 const R = text.settings.retention;
-
-// navigate: 내 리캡으로 이동한다(호출하는 쪽이 설정 창을 닫는다)
-const emit = defineEmits<{ navigate: [] }>();
-
-const router = useRouter();
-function toRecap() {
-  emit("navigate");
-  void router.push("/me/recap");
-}
 
 const state = ref<PersonalState | null>(null);
 // 내 통계의 시간대(정한 것, 정하지 않았을 때 쓰는 것)
