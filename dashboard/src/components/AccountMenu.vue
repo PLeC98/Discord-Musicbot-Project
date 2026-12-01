@@ -43,7 +43,6 @@
         </div>
         <div v-if="user.viewAs" class="mx-2 mb-2 px-3 py-2 rounded-xl text-label font-semibold bg-tertiary-container text-on-tertiary-container">{{ user.viewAsLabel }} {{ T.viewingAs }}</div>
 
-        <div class="px-2 pb-2 pt-1 text-label font-semibold text-on-surface-variant">{{ T.brightness }}</div>
         <!-- 이어 붙은 버튼 그룹(M3E connected button group). 선택한 버튼은 모서리가 둥글게 바뀐다 -->
         <div class="flex gap-0.5 px-2 pb-3" role="group" :aria-label="T.brightness">
           <button v-for="(m, i) in MODE_ITEMS" :key="m.mode" type="button" class="state-layer flex-1 h-10 flex items-center justify-center gap-2 text-label font-semibold cursor-pointer" :class="[segmentShape(mode === m.mode, i, MODE_ITEMS.length), mode === m.mode ? 'bg-secondary text-on-secondary' : 'bg-surface-highest text-on-surface-variant']" @click="setMode(m.mode)"><Icon :name="m.icon" :size="18" :fill="mode === m.mode" />{{ m.label }}</button>
