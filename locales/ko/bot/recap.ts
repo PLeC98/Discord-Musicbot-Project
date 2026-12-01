@@ -57,12 +57,15 @@ const detail = () => ({
   up: (n: number) => `↑${n}`,
   down: (n: number) => `↓${n}`,
   fresh: "신규",
-  plays: (n: number) => `${n.toLocaleString("en-US")}번 들었어요`,
+  /** 재생 수, 하루 최다 재생, 시각(주인공 카드의 근거 한 줄) */
+  times: (n: number) => `${n.toLocaleString("en-US")}번 들었어요`,
+  bestDay: (date: string, n: number) => `${date} 하루에 ${n}번`,
+  hour: (hour: number) => `${hour}시`,
   share: (percent: string) => `청취 시간의 ${percent}`,
   /** 날짜(그 리캡의 시간대). ms는 그날의 한 시각 */
   date: (ms: number, timeZone: string) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone }).format(ms),
-  /** 장르, 연대의 몫 줄 */
-  shareRow: (n: number, name: string, percent: string) => `${n}. ${name} ${percent}`,
+  /** 장르, 연대의 몫 하나 */
+  part: (name: string, percent: string) => `${name} ${percent}`,
   decade: (year: string) => `${year}년대`,
   monthRow: (m: number, artist: string) => `${m}월 ${artist}`,
   span: (ms: number) => span(ms / 1000),
