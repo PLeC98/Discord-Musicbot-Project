@@ -74,8 +74,8 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
     loading.value = true;
     try {
       const url = scope === "me" ? "/api/me/listening/recap" : `/api/guilds/${guildId ?? ""}/listening/recap`;
-      const asking = askLatest ? "latest" : periodKey.value;
-      const params = scope === "me" && guildFilter.value ? { period: asking, guild: guildFilter.value } : { period: asking };
+      // 처음 열 기간을 물을 때는 기간을 보내지 않는다(봇이 정한다)
+      const params = { ...(askLatest ? {} : { period: periodKey.value }), ...(scope === "me" && guildFilter.value ? { guild: guildFilter.value } : {}) };
       const reply = (await axios.get<GuildRecap | MyRecap>(url, { params })).data;
       if (turn !== asked) return;
       data.value = reply;
