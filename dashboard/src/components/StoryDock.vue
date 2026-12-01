@@ -25,7 +25,6 @@
         <BaseButton variant="secondary" class="w-full! px-2" :aria-pressed="muted" @click="emit('sound')"><Icon :name="muted ? 'volume_off' : 'volume_up'" :size="20" />{{ muted ? S.soundOn : S.soundOff }}</BaseButton>
       </div>
       <BaseButton variant="primary" class="w-full!" :disabled="!canShare" @click="emit('share')"><Icon name="ios_share" :size="20" />{{ S.share }}</BaseButton>
-      <p class="pointer-coarse:hidden text-xs text-on-surface-variant text-center text-pretty">{{ S.keys }}</p>
     </div>
   </aside>
   <aside v-else class="pane rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1">

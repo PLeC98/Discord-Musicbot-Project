@@ -16,7 +16,7 @@ const head = {
 
 /**
  * 이야기 모드. page: 현재 페이지와 전체 페이지 수, pause, resume: 멈춤 버튼, paused: 멈춘 동안 진행 바 옆의 표시, sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스),
- * keys: 넓은 화면의 키 안내, pages: 진행 바와 페이지 목록의 페이지 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
+ * pages: 진행 바와 페이지 목록의 페이지 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
  * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
@@ -34,7 +34,6 @@ const story = {
   share: "공유",
   shareFailed: "리캡 카드를 만들지 못했어요",
   hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },
-  keys: "화살표 키로 넘기고, Space로 멈추고, M으로 소리를 꺼요",
   progress: "목차",
   pages: {
     total: "청취 시간",

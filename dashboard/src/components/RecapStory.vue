@@ -152,9 +152,8 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <StoryDock v-if="layout === 'wide' && index > 0" wide :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
-      <!-- 표지는 소리가 나지 않아 둘 조작이 없다. 오른쪽은 비워 스테이지를 가운데에 둔다 -->
-      <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96" aria-hidden="true"></div>
+      <!-- 넓은 화면은 표지에서도 오른쪽 판을 둔다(표지는 나오는 곡이 없고, 다음은 시작하기) -->
+      <StoryDock v-if="layout === 'wide'" wide :song="song" :can-prev="index > 1" :can-next="index === 0 ? state === 'opened' : index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
       <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
       <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
