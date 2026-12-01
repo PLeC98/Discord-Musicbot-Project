@@ -67,7 +67,6 @@
               :guild-filter="recap.guildFilter.value"
               :guild-options="recap.guildOptions.value"
               :wide="layout === 'wide'"
-              :mine="scope === 'me'"
               @start="start"
               @details="leave('details')"
               @retry="recap.load()"

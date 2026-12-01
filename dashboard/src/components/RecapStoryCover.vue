@@ -1,6 +1,6 @@
 <!-- 리캡 이야기의 표지. 위에는 그 기간 앨범아트의 벽이 천천히 위로 흐르고(1위 곡은 빼서 맞히기의 답이 새지 않게), 아래에 누구의 리캡, 큰 기간 글자.
      그 아래 한 줄에서 기간 종류(월간, 분기, 연간, 이어 붙은 버튼 묶음)와 기간(누르면 기간 격자 판)을, 내 리캡이면 다음 줄에서 서버(누르면 찾기가 있는 서버 판)를 고른다.
-     맨 아래 줄은 공유 설정(내 리캡), 자세히 보기, 시작하기(넓은 화면은 고르기를 스테이지 왼쪽 창이 맡고 아래는 시작하기만).
+     맨 아래 줄은 자세히 보기, 시작하기(넓은 화면은 고르기를 스테이지 왼쪽 창이 맡고 아래는 시작하기만).
      판은 스테이지 안 아래에서 올라오고, 판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 판이 열려 있으면 부모에게 알린다(picking).
      아직 열리지 않았으면 시작하기 자리에 열리기까지의 진행, 불러오는 중, 실패, 기록 꺼짐을 보여 준다. 시작하기를 누르는 것이 소리를 켜는 사용자 동작이 된다 -->
 <template>
@@ -60,9 +60,8 @@
           </div>
           <p class="text-sm">{{ ST.need(need) }}</p>
         </template>
-        <!-- 좁은 화면: 공유 설정(내 리캡), 자세히 보기, 시작하기를 한 줄에(열리기 전에는 시작하기 없이). 넓은 화면은 시작하기만 -->
+        <!-- 좁은 화면: 자세히 보기, 시작하기를 한 줄에(열리기 전에는 시작하기 없이). 넓은 화면은 시작하기만 -->
         <div v-if="!wide && !loading && !error && state !== 'off'" class="flex items-center gap-2">
-          <BaseButton v-if="mine" variant="secondary" size="sm" @click.stop="emit('shareSettings')"><Icon name="share" :size="18" />{{ S.cover.shareSettings }}</BaseButton>
           <BaseButton variant="secondary" size="sm" @click.stop="emit('details')"><Icon name="bar_chart" :size="18" />{{ S.details }}</BaseButton>
           <BaseButton v-if="state === 'opened'" class="ml-auto" @click.stop="emit('start')"><Icon name="play_arrow" :size="20" :fill="true" />{{ S.start }}</BaseButton>
         </div>
@@ -96,7 +95,7 @@ const P = text.listeningRecap.periods;
 /**
  * period: 고른 기간, wall: 벽에 깔 앨범아트(1위 곡 빼고), icon: 서버 아이콘이나 아바타, title: 누구의 리캡, state: 열림 상태,
  * heardMs, needMs: 청취 시간과 열리기까지 더 들어야 하는 시간, entered: 페이지가 들어와 움직임을 시작했다,
- * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버), wide: 넓은 화면(고르기는 스테이지 왼쪽 창에 있다), mine: 내 리캡
+ * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버), wide: 넓은 화면(고르기는 스테이지 왼쪽 창에 있다)
  */
 const props = defineProps<{
   period: RecapPeriod;
@@ -116,10 +115,9 @@ const props = defineProps<{
   guildFilter: string | null;
   guildOptions: { value: string; label: string }[];
   wide: boolean;
-  mine: boolean;
 }>();
-/** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, shareSettings: 내 리캡의 공유 설정, kind, period, guild: 고른 것, picking: 고르기 판이 열렸다(true), 닫혔다(false) */
-const emit = defineEmits<{ start: []; retry: []; details: []; shareSettings: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; guild: [id: string | null]; picking: [open: boolean] }>();
+/** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, kind, period, guild: 고른 것, picking: 고르기 판이 열렸다(true), 닫혔다(false) */
+const emit = defineEmits<{ start: []; retry: []; details: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; guild: [id: string | null]; picking: [open: boolean] }>();
 
 const WALL_SHAPES: ShapeName[] = ["cookie9", "circle", "clover4", "puffy", "flower", "cookie12", "sunny"];
 const guilds = useGuildsStore();
