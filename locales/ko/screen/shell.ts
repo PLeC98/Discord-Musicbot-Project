@@ -28,6 +28,28 @@ const settings = "설정";
 const myStats = "내 통계";
 const myRecap = "내 리캡";
 const licenses = "라이선스";
+/** 계정 메뉴의 더 알아보기(소스 코드, 라이선스). sourceCode: 저장소가 GitHub, GitLab이 아닐 때의 이름 */
+const learnMore = "더 알아보기";
+const sourceCode = "소스 코드";
+/**
+ * 비공개 세션(계정 메뉴와 그 창). until은 끝나는 때(시각, 오늘이 아니면 날짜도), minutes는 길이(분).
+ * unavailable: 내 청취 기록이 꺼져 있거나 사용 중지일 때 메뉴 항목의 설명
+ */
+const incognito = {
+  label: "비공개 세션",
+  activeUntil: (until: string) => `${until}까지 기록하지 않아요`,
+  unavailable: "청취 기록이 켜져 있을 때 쓸 수 있어요",
+  title: "비공개 세션",
+  body: "고른 시간 동안 내 청취 기록을 남기지 않아요. 지금 듣는 곡부터 적용되고, 서버 통계에는 그대로 들어가요.",
+  activeBody: (until: string) => `${until}까지 내 청취 기록을 남기지 않아요. 끝내면 지금부터 다시 기록해요.`,
+  length: "기록하지 않을 시간",
+  minutes: (m: number) => (m < 60 ? `${m}분` : `${m / 60}시간`),
+  start: "시작",
+  end: "지금 끝내기",
+  started: (until: string) => `비공개 세션을 시작했어요. ${until}까지 기록하지 않아요.`,
+  ended: "비공개 세션을 끝냈어요. 지금부터 다시 기록해요.",
+  failed: "비공개 세션 설정을 바꾸지 못했어요.",
+};
 const logout = "로그아웃";
 const logoutFailed = "로그아웃하지 못했어요.";
 /** 계정이 바뀐 탭의 버튼 */
@@ -97,6 +119,9 @@ export {
   myStats,
   myRecap,
   licenses,
+  learnMore,
+  sourceCode,
+  incognito,
   logout,
   logoutFailed,
   reload,

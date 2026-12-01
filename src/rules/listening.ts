@@ -62,18 +62,29 @@ const isRetention = (v: unknown): v is Retention => RETENTIONS.some((r) => r ===
 /** next가 now보다 짧은 보관 기간인가(null은 무기한). 줄이면 다음 정리 때 기록이 지워져 진입점마다 확인을 받는다 */
 const shortens = (next: number | null, now: number | null) => (next ?? Infinity) < (now ?? Infinity);
 
+/** 비공개 세션의 길이(분). 기본은 6시간(Spotify 비공개 세션과 같다), 고를 수 있는 것은 30분 ~ 24시간 */
+const INCOGNITO_MINUTES = [30, 60, 120, 180, 360, 720, 1440] as const;
+const INCOGNITO_DEFAULT_MINUTES = 360;
+const isIncognitoMinutes = (v: unknown): v is (typeof INCOGNITO_MINUTES)[number] => INCOGNITO_MINUTES.some((m) => m === v);
+
+/** 지금 개인 기록을 쌓는가: 켜져 있고 비공개 세션이 아니다. setting은 개인 청취 기록 설정(없으면 null), at은 지금(밀리초) */
+const recordsNow = (setting: { on: boolean; incognitoUntil?: number | null } | null, at: number) => Boolean(setting?.on) && !(setting?.incognitoUntil && setting.incognitoUntil > at);
+
 /** 재생 하나에 남기는 라디오 곡 구간의 상한. 한 곡 3분 기준 하루 종일 튼 방송(480곡) 분량 */
 const SEGMENTS_MAX = 500;
 
-export { endKindOf, hourOf, isRetention, shortens, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS };
+export { endKindOf, hourOf, isRetention, shortens, isIncognitoMinutes, recordsNow, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS, INCOGNITO_MINUTES, INCOGNITO_DEFAULT_MINUTES };
 /**
  * 요청 메타데이터: 곡을 추가할 때 요청 측(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다.
  * art: 재생 중 패널에 표시된 앨범아트(Spotify 앨범아트 등). 요청 측과 재생 항목의 플랫폼이 다를 때만 남긴다
  */
 type RequestMeta = { art?: string | null; spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 
-/** 그 사람의 개인 기록 상태. on: 켜짐, paused: 사용 중지이고 지난 기록이 있다, off: 꺼짐(켠 적이 없거나 기록을 삭제했다) */
-type PersonalState = { kind: "on" } | { kind: "paused" } | { kind: "off" };
+/**
+ * 그 사람의 개인 기록 상태. on: 켜짐, incognito: 켜져 있지만 until(밀리초)까지 비공개 세션이라 쌓지 않는다, paused: 사용 중지이고 지난 기록이 있다,
+ * off: 꺼짐(켠 적이 없거나 기록을 삭제했다)
+ */
+type PersonalState = { kind: "on" } | { kind: "incognito"; until: number } | { kind: "paused" } | { kind: "off" };
 
 /** 요청 측이 준 곡 이름(Spotify 링크, 자동재생 후보). 재생 항목에 이름이 아직 없을 때 대신 보여 준다 */
 function requestNames(extra: { request?: RequestMeta }): { title: string | null; artist: string | null } {

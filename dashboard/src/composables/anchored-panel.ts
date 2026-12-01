@@ -40,7 +40,7 @@ function sideBy(rect: DOMRect, width: number) {
 
 /** 패널의 쌓임 순서: 기준 요소가 든 레이어(z-index를 가진 조상 중 가장 높은 것, 대화상자 등)보다 한 단계 위. 레이어가 없으면 PANEL_Z */
 const PANEL_Z = 160;
-function layerAbove(el: HTMLElement) {
+export function layerAbove(el: HTMLElement) {
   let top = PANEL_Z - 1;
   for (let at: HTMLElement | null = el; at; at = at.parentElement) {
     const z = parseInt(getComputedStyle(at).zIndex, 10);

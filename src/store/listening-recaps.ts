@@ -82,11 +82,17 @@ function heardIn(scope: RecapScope, owner: string, from: number, to: number, gui
   );
 }
 
+/** 그 서버(사람)의 기록에 [from, to)에 시작한 그 재생 항목의 재생이 남아 있나 */
+function heardItem(scope: RecapScope, owner: string, itemKey: string, from: number, to: number): boolean {
+  const table = scope === "guild" ? "plays WHERE guild_id = ?" : "personal_plays WHERE user_id = ?";
+  return conn().prepare(`SELECT 1 FROM ${table} AND item_key = ? AND started_at >= ? AND started_at < ? LIMIT 1`).pluck().get(owner, itemKey, from, to) !== undefined;
+}
+
 /** before 전에 시작한 재생을 limit개까지 지운다(시간 행은 함께 지워진다). 지운 수 */
 function dropBefore(scope: RecapScope, owner: string, before: number, limit: number): number {
   const sql = scope === "guild" ? "DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays WHERE guild_id = ? AND started_at < ? LIMIT ?)" : "DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND started_at < ? LIMIT ?)";
   return conn().prepare(sql).run(owner, before, limit).changes;
 }
 
-export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, dropBefore };
+export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, dropBefore };
 export type { RecapScope };

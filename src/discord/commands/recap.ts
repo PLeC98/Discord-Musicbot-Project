@@ -12,6 +12,7 @@ import { recapWideImages, type RecapCardInput } from "../../ui/recap-card/view.t
 import { guildRecap, userRecap, type RecapResult } from "../../usecases/listening-recap.ts";
 import { clockOf, parseRecap, recapDefault, recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
 import type { ChapterKind } from "../../rules/listening-recap.ts";
+import { onHistoryDeleted } from "../../store/listening.ts";
 
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | ButtonInteraction;
 /**
@@ -38,6 +39,8 @@ function choicesOf(period: RecapPeriod, available: readonly string[]): RecapPeri
 const KEEP_MS = 5 * 60_000;
 const KEEP = 50;
 const kept = new Map<string, { result: RecapResult & { ok: true }; at: number }>();
+// 누가 청취 기록을 지우면 지운 재생이 든 리캡을 다시 보여 주지 않게 모두 버린다
+onHistoryDeleted(() => kept.clear());
 
 // 같은 사람이 같은 서버에서 본 같은 리캡의 키(볼 수 있는 채널이 사람마다 달라 사람도 넣는다). 올리는 리캡은 그 채널까지 넣는다
 function keyOf(interaction: Opener, scope: RecapScope, period: RecapPeriod | null, postTo: string | null) {

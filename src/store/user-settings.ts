@@ -18,15 +18,16 @@ type UserLanguage = Language | "auto";
 
 /**
  * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
- * on: false면 사용 중지(지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때(이보다 앞서 기록을 시작한 개인 기록은 남지 않는다)
+ * on: false면 사용 중지(지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때(이보다 앞서 기록을 시작한 개인 기록은 남지 않는다),
+ * incognitoUntil: 켜져 있는 동안 이때(밀리초)까지 비공개 세션이라 쌓지 않는다. 없으면 비공개 세션이 아니다
  */
-type UserListening = { on: boolean; deletedAt: number | null };
+type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: number };
 
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한).
 // 둘 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
-  listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable() }),
+  listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable(), incognitoUntil: z.number().optional() }),
   timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
   listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
 };

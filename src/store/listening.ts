@@ -4,6 +4,7 @@
 import { listeningDb } from "./listening-db.ts";
 import { mayKeep } from "./listening-guilds.ts";
 import { writePersonal, type PersonalRecord, type PersonalHourRecord } from "./listening-personal.ts";
+import { HISTORY_MATCH, NO_FILTER, type HistoryFilter } from "./history-filter.ts";
 import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
@@ -348,17 +349,17 @@ type RecentPlay = PlayRecord & {
   channels: Array<{ id: string; public: boolean }>;
 };
 
-/** 그 서버의 최근 재생(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기) */
-function recent(guildId: string, { limit = 50, before = null }: { limit?: number; before?: number | null } = {}): RecentPlay[] {
+/** 그 서버의 최근 재생(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기), filter: 찾기 조건 */
+function recent(guildId: string, { limit = 50, before = null, filter = NO_FILTER }: { limit?: number; before?: number | null; filter?: HistoryFilter } = {}): RecentPlay[] {
   const db = conn();
   const rows = db
     .prepare(
       `SELECT p.*, i.title AS i_title, i.uploader AS i_uploader, i.thumbnail AS i_thumbnail, i.platform AS i_platform
        FROM plays p LEFT JOIN items i ON i.key = p.item_key
-       WHERE p.guild_id = ? AND (? IS NULL OR p.started_at < ?)
-       ORDER BY p.started_at DESC LIMIT ?`,
+       WHERE p.guild_id = @guildId AND (@before IS NULL OR p.started_at < @before) AND ${HISTORY_MATCH}
+       ORDER BY p.started_at DESC LIMIT @limit`,
     )
-    .all(guildId, before, before, limit) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
+    .all({ guildId, before, limit, ...filter }) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
   const channels = db.prepare("SELECT DISTINCT channel_id, channel_public FROM play_hours WHERE play_id = ?");
   return rows.map((r) => ({
     ...withShown(playOf(r), { title: r.i_title, uploader: r.i_uploader, thumbnail: r.i_thumbnail }),
@@ -367,11 +368,50 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
   }));
 }
 
+/** 그 서버의 재생 중 ids에 든 것(지울 재생을 확인한다). 없는 id는 빠진다 */
+function playsByIds(guildId: string, ids: readonly string[]): Array<{ id: string; itemKey: string; startedAt: number; endedAt: number | null; recordedFrom: number; channels: Array<{ id: string; public: boolean }> }> {
+  const db = conn();
+  const one = db.prepare("SELECT id, item_key, started_at, ended_at, recorded_from FROM plays WHERE id = ? AND guild_id = ?");
+  const channels = db.prepare("SELECT DISTINCT channel_id, channel_public FROM play_hours WHERE play_id = ?");
+  return ids.flatMap((id) => {
+    const r = one.get(id, guildId) as { id: string; item_key: string; started_at: number; ended_at: number | null; recorded_from: number } | undefined;
+    if (!r) return [];
+    return [{ id: r.id, itemKey: r.item_key, startedAt: r.started_at, endedAt: r.ended_at, recordedFrom: r.recorded_from, channels: (channels.all(r.id) as Array<{ channel_id: string; channel_public: number }>).map((c) => ({ id: c.channel_id, public: c.channel_public === 1 })) }];
+  });
+}
+
+/** 그 서버의 끝난 재생을 지운다(시간 행은 함께 지워진다). 열린 재생은 기록기가 다시 쓰므로 지우지 않는다. 지운 재생 수 */
+function deletePlays(guildId: string, ids: readonly string[]): number {
+  const db = conn();
+  const drop = db.prepare("DELETE FROM plays WHERE id = ? AND guild_id = ? AND ended_at IS NOT NULL");
+  return db.transaction(() => ids.reduce((n, id) => n + drop.run(id, guildId).changes, 0))();
+}
+
+type DeletedListener = () => void;
+const deletedListeners = new Set<DeletedListener>();
+
+/** 사람이 청취 기록을 지운 뒤 호출할 리스너를 붙인다(계산해 둔 리캡을 버린다). 리스너의 오류는 지우기에 번지지 않는다. 떼는 함수를 돌려준다 */
+function onHistoryDeleted(fn: DeletedListener): () => void {
+  deletedListeners.add(fn);
+  return () => deletedListeners.delete(fn);
+}
+
+/** 청취 기록을 지웠다고 알린다 */
+function historyDeleted() {
+  for (const fn of deletedListeners) {
+    try {
+      fn();
+    } catch {
+      // 계산해 둔 리캡은 시간이 지나면 저절로 버려진다
+    }
+  }
+}
+
 /** 재생 항목의 제목, 올린 사람, 썸네일. 없으면 null */
 function itemBriefOf(key: string): { title: string | null; uploader: string | null; thumbnail: string | null } | null {
   const row = conn().prepare("SELECT title, uploader, thumbnail FROM items WHERE key = ?").get(key) as { title: string | null; uploader: string | null; thumbnail: string | null } | undefined;
   return row ?? null;
 }
 
-export { write, putAudioMeta, itemBriefOf, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, onItemsChanged };
+export { write, putAudioMeta, itemBriefOf, audioMetaOf, fillBlank, play, hoursOf, openPlays, closeOpen, recent, playsByIds, deletePlays, onItemsChanged, onHistoryDeleted, historyDeleted };
 export type { PlayKind, PlayRecord, HourRecord, ItemRecord, Batch, Span, PlayExtra, Listeners, RecentPlay, Segment, TitleRecord };

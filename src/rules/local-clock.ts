@@ -72,6 +72,20 @@ function periodStart(period: Period, now: number, clock: Clock): number | null {
   return clock.startOf(today.y, 1, 1);
 }
 
+/** 청취 기록 찾기의 기간. hour: 지난 1시간, today: 오늘(현지 0시부터), week: 지난 7일, month: 지난 30일 */
+const HISTORY_RANGES = ["hour", "today", "week", "month"] as const;
+type HistoryRange = (typeof HISTORY_RANGES)[number];
+const isHistoryRange = (v: unknown): v is HistoryRange => HISTORY_RANGES.some((r) => r === v);
+
+/** 청취 기록 찾기 기간의 시작 순간(포함). 끝은 지금이다 */
+function historyStart(range: HistoryRange, now: number, clock: Clock): number {
+  if (range === "hour") return now - HOUR_MS;
+  if (range === "week") return now - 7 * DAY_MS;
+  if (range === "month") return now - 30 * DAY_MS;
+  const today = clock.local(now);
+  return clock.startOf(today.y, today.m, today.d);
+}
+
 /**
  * 리캡의 기간. month: y년 m월, quarter: y년 q분기(1 ~ 4, 1분기는 1 ~ 3월), year: y년. 네 분기가 정확히 한 해다
  */
@@ -146,5 +160,5 @@ function parseRecap(text: string): RecapPeriod | null {
   return n !== null && n >= 1 && n <= 4 ? { kind: "quarter", y, q: n } : null;
 }
 
-export { clockOf, periodStart, isPeriod, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault, PERIODS, RECAP_KINDS, DAY_MS };
-export type { Clock, Local, Period, RecapPeriod };
+export { clockOf, periodStart, historyStart, isPeriod, isHistoryRange, HISTORY_RANGES, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault, PERIODS, RECAP_KINDS, DAY_MS };
+export type { Clock, Local, Period, RecapPeriod, HistoryRange };

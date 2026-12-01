@@ -73,8 +73,10 @@ type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZ
 type RetentionBody = { months: number | null };
 /** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대를 쓴다. 응답은 MyListening */
 type TimeZoneBody = { timeZone: string | null };
-/** PUT /api/me/listening의 본문. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
+/** PUT /api/me/listening의 본문. on: 켜기(비공개 세션도 끝낸다), pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
 type MyListeningBody = { action: "on" | "pause" | "delete" };
+/** PUT /api/me/listening/incognito의 본문. minutes: 비공개 세션의 길이(분, rules/listening의 INCOGNITO_MINUTES), null이면 끈다. 응답은 MyListening */
+type IncognitoBody = { minutes: number | null };
 /**
  * 내 최근 들은 기록의 한 행(GET /api/me/listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. guildName: 그 서버의 이름(봇이 없는 서버면 null),
  * heardMs: 내 청취 시간, togetherMs: 그중 다른 사람과 함께 들은 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
@@ -95,8 +97,11 @@ type MyPlayRow = {
   endReason: EndKind | "paused" | "unknown" | null;
   mine: boolean;
 };
-/** 내 최근 들은 기록. more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before */
-type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null };
+/**
+ * 내 최근 들은 기록(GET /api/me/listening/recent?before=&q=&range=&guild=). more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before,
+ * guilds: 내 기록이 있는 서버(서버 거르기, 봇이 없는 서버면 name이 null). 지우기는 서버 기록과 같은 경로(/api/me/listening/recent/count, /delete)
+ */
+type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null; guilds: Array<{ id: string; name: string | null }> };
 
 /**
  * 내 통계(GET /api/me/listening/stats?period=&guild=). guild가 있으면 그 서버에서 들은 것만. 형식은 서버 통계와 같고, recording은 청취 기록 설정이 있는지(켜짐이나 사용 중지).
@@ -107,4 +112,4 @@ type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }>
 /** 내 리캡(GET /api/me/listening/recap?period=&guild=). 형식은 서버 리캡과 같고, guilds는 내 통계와 같다 */
 type MyRecap = GuildRecap & { guilds: Array<{ id: string; name: string | null }> };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, MyPlayRow, MyPlays, MyStats, MyRecap };
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap };

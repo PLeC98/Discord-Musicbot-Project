@@ -3,11 +3,11 @@
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, MyListeningBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
-import * as listeningPersonal from "../../store/listening-personal.ts";
+import { countMyHistory, deleteMyHistory, myGuildsOf, myPlaysFor } from "../../usecases/listening-history.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
-import { personalState, setPersonalListening } from "../../usecases/listening-settings.ts";
+import { personalState, setIncognito, setPersonalListening } from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
 import { userStats } from "../../usecases/listening-stats.ts";
 import { userRecap } from "../../usecases/listening-recap.ts";
@@ -18,16 +18,10 @@ import { viewerLanguage } from "../../ui/language.ts";
 import { myAnnounceReply } from "../../usecases/recap-announce.ts";
 import { limiter } from "../rate-limits.ts";
 import config from "../../config/index.ts";
-import { periodOf, recapPeriodOf } from "../stats-query.ts";
+import { beforeOf, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
-import type { RecapAnnounceReply } from "../contract/guilds.ts";
-
-/** 한 번에 보여 줄 기록 수 */
-const PAGE = 30;
-
-// 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
-const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
+import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contract/guilds.ts";
 
 const myListeningRouter = express.Router();
 
@@ -42,6 +36,16 @@ myListeningRouter.put("/", requireAuth, (req, res) => {
   if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
   const userId = req.session.user!.id;
   const result = setPersonalListening(userId, body.value.action);
+  if (!result.ok) return sendProblem(res, result.code);
+  res.json(mine(userId));
+});
+
+// 비공개 세션 { minutes }. null이면 끈다. 개인 기록이 켜져 있을 때만 켠다
+myListeningRouter.put("/incognito", requireAuth, (req, res) => {
+  const body = parse(IncognitoBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code);
+  const userId = req.session.user!.id;
+  const result = setIncognito(userId, body.value.minutes);
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
 });
@@ -66,8 +70,11 @@ myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   res.json(mine(userId));
 });
 
-// 최근 들은 기록. before: 이 시작 시각보다 이전의 것(더 보기)
+// 최근 들은 기록. before: 이 시작 시각보다 이전의 것(더 보기), q, range: 찾기, guild: 그 서버에서 들은 것만
 myListeningRouter.get("/recent", requireAuth, (req, res) => {
+  const query = historyQueryOf(req.query);
+  const guildId = guildOf(req.query.guild);
+  if (!query || guildId === undefined) return sendProblem(res, "bad-request");
   const guilds = req.app.locals.bot.client.guilds.cache;
   const rowOf = (p: RecentPersonal): MyPlayRow => ({
     playId: p.playId,
@@ -85,9 +92,27 @@ myListeningRouter.get("/recent", requireAuth, (req, res) => {
     endReason: p.endReason,
     mine: p.mine,
   });
-  const rows = listeningPersonal.recentPersonal(req.session.user!.id, { limit: PAGE + 1, before: beforeOf(req.query.before) });
-  const plays = rows.slice(0, PAGE);
-  res.json({ plays: plays.map(rowOf), more: rows.length > PAGE, next: plays.at(-1)?.startedAt ?? null } satisfies MyPlays);
+  const { plays, more, next } = myPlaysFor(req.session.user!.id, { before: beforeOf(req.query.before), query, guildId });
+  res.json({ plays: plays.map(rowOf), more, next, guilds: myGuildsOf(req.session.user!.id).map((id) => ({ id, name: guilds.get(id)?.name ?? null })) } satisfies MyPlays);
+});
+
+// 찾기 결과 중 지울 수 있는 재생 수(지우기 확인 창)
+myListeningRouter.get("/recent/count", requireAuth, async (req, res) => {
+  const query = historyQueryOf(req.query);
+  const guildId = guildOf(req.query.guild);
+  if (!query || guildId === undefined) return sendProblem(res, "bad-request");
+  res.json({ count: await countMyHistory(req.session.user!.id, query, guildId) } satisfies HistoryCount);
+});
+
+// 내 기록에서 재생 지우기 { ids } 또는 { query, guild }. 끝난 재생만
+myListeningRouter.post("/recent/delete", requireAuth, async (req, res) => {
+  const body = parse(HistoryDeleteBody, req.body ?? {});
+  if (!body.ok) return sendProblem(res, body.code);
+  const user = req.session.user!;
+  const target = "ids" in body.value ? body.value : { query: body.value.query, guildId: body.value.guild ?? null };
+  const r = await deleteMyHistory(user.id, user.username, target);
+  if (!r.ok) return sendProblem(res, r.code);
+  res.json({ deleted: r.deleted } satisfies HistoryDeleted);
 });
 
 // 내 통계. period: 기간(없으면 최근 4주), guild: 그 서버에서 들은 것만

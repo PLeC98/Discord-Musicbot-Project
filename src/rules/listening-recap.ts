@@ -135,6 +135,36 @@ type CardOf<K extends RecapCard["kind"]> = Narrow<RecapCard, K>;
 /** 리캡에서 그 종류의 카드 하나 */
 const cardOf = <K extends RecapCard["kind"]>(recap: Recap, kind: K) => cardsOf(recap).find((c) => c.kind === kind) as CardOf<K> | undefined;
 
+// 줄(keys가 있는 것)의 재생 항목이 모두 지워졌나. 키가 없거나 채널 줄이면 지우지 않는다
+const allGone = (value: unknown, gone: ReadonlySet<string>) => {
+  const keys = (value as { keys?: unknown }).keys;
+  return Array.isArray(keys) && keys.length > 0 && keys.every((key) => typeof key === "string" && gone.has(key));
+};
+
+// 지울 것이면 undefined. 줄은 그 줄이, 줄 하나를 담은 것(1위 카드, 상, 첫 곡)은 그것이 통째로 빠진다
+function scrubbed(value: unknown, gone: ReadonlySet<string>): unknown {
+  if (Array.isArray(value)) return value.map((one) => scrubbed(one, gone)).filter((one) => one !== undefined);
+  if (!value || typeof value !== "object") return value;
+  if (allGone(value, gone)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [name, one] of Object.entries(value)) {
+    const next = scrubbed(one, gone);
+    if (next === undefined && name === "entry") return undefined;
+    out[name] = next === undefined ? null : next;
+  }
+  return out;
+}
+
+/**
+ * 저장된 리캡에서 기록을 지운 재생 항목(gone)의 줄을 뺀다. 원본이 없어 다시 계산할 수 없는 리캡에 쓴다.
+ * 줄은 그 줄의 재생 항목이 모두 지워졌을 때만 빠지고(가수 줄은 그 가수의 곡이 모두 지워졌을 때), 합계와 분포는 그대로다. 카드가 없어진 장은 뺀다
+ */
+function withoutItems(recap: Recap, gone: ReadonlySet<string>): Recap {
+  if (!gone.size || !recap.opened) return recap;
+  const chapters = recap.chapters.map((c) => ({ ...c, cards: scrubbed(c.cards, gone) as RecapCard[] })).filter((c) => c.cards.length);
+  return { ...recap, chapters };
+}
+
 /** 리캡을 계산한다 */
 function recapOf(input: RecapInput): Recap {
   const { plays, hours } = input;
@@ -376,5 +406,5 @@ const previousOf = (stats: Stats): Previous => ({
   artistNames: stats.artists.map((e) => e.title ?? "").filter(Boolean),
 });
 
-export { recapOf, previousOf, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
+export { recapOf, previousOf, withoutItems, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Milestone, Award };

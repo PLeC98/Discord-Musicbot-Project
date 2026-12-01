@@ -38,6 +38,9 @@ function rig({ fail = false, server = true }: { fail?: number | boolean; server?
       readPlay: (id) => structuredClone(stored.get(id) ?? null),
       readHours: (id) => structuredClone(storedHours.get(id) ?? []),
       readPersonal: (playId) => [...personal.values()].filter((p) => p.playId === playId).map((record) => ({ record: structuredClone(record), hours: [...personalHours.values()].filter((h) => h.userId === record.userId && h.playId === playId).map((h) => structuredClone(h)) })),
+      dropPersonal: (userId, playIds) => {
+        for (const id of playIds) personal.delete(`${userId}|${id}`);
+      },
     });
   return {
     recorder: make(),
@@ -408,6 +411,42 @@ test("곡 도중에 사용 중지하면 그때까지를 써 두고 뒤는 쌓지
     ],
   );
   assert.notEqual(rows[0]?.playId, rows[1]?.playId, "다시 켠 뒤는 새 재생 id");
+});
+
+test("곡 도중에 비공개 세션을 켜면 그 곡은 처음부터 남기지 않고(이미 쓴 행도 지운다), 끝나면 그 위치부터 새 재생 id로 쌓는다", () => {
+  const r = rig();
+  r.settings.set("u1", ON);
+  const res = resourceOf();
+  r.recorder.observe("vc1", ["u1"]);
+  r.recorder.handed({ track: trackOf("iiiiiiiiiii"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+  r.pass(10_000);
+  res.playbackDuration = 10_000;
+  // 정시 쓰기가 열린 재생의 개인 행을 써 둔 뒤
+  writeHour([r.recorder], (batch) => {
+    for (const p of batch.personal ?? []) r.personal.set(`${p.userId}|${p.playId}`, structuredClone(p));
+  });
+  const before = r.mine("u1")[0]?.playId;
+  assert.ok(before, "켜기 전까지 쓴 행이 있다");
+
+  r.settings.set("u1", { ...ON, incognitoUntil: 10 * HOUR + 3_600_000 });
+  r.recorder.personChanged("u1");
+  assert.equal(r.mine("u1").length, 0, "지금 곡의 행은 지운다");
+  r.pass(5000);
+  res.playbackDuration = 15_000;
+  r.recorder.observe("vc1", ["u1"]);
+  assert.equal(r.mine("u1").length, 0, "비공개 세션 동안 다시 듣는 사람으로 보여도 쌓지 않는다");
+
+  r.settings.set("u1", ON);
+  r.recorder.personChanged("u1");
+  r.pass(5000);
+  res.playbackDuration = 20_000;
+  r.recorder.end("idle");
+  const rows = r.mine("u1");
+  assert.deepEqual(
+    rows.map((p) => [p.heardMs, p.extra.heard]),
+    [[5000, [[15_000, 20_000]]]],
+  );
+  assert.notEqual(rows[0]?.playId, before, "끝난 뒤는 새 재생 id");
 });
 
 test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못한 지난 행은 남겨 다음 쓰기에 쓴다(지금 재생에 누적이 없어도)", () => {

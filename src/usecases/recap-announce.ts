@@ -7,6 +7,7 @@ import { announceWindow } from "../rules/recap-announce.ts";
 import { recapKey, type RecapPeriod } from "../rules/local-clock.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { guildRecap, userRecap } from "./listening-recap.ts";
+import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { guildAnnounceOf, setGuildAnnounce, type GuildAnnounce } from "../ui/recap-announce.ts";
 import type { Announce } from "../rules/recap-announce.ts";
@@ -20,6 +21,8 @@ const RECHECK_MS = 6 * 3_600_000;
 const REFRESH_MS = 3_600_000;
 
 const checked = new Map<string, { at: number; opened: boolean }>();
+// 청취 기록을 지우면 열렸던 리캡이 닫힐 수 있어 다시 확인한다
+onHistoryDeleted(() => checked.clear());
 
 // 그 기간의 서버 리캡이 열렸는지(기록이 켜져 있고 청취 시간이 임계값을 넘었다)
 async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise<boolean> {

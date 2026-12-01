@@ -11,7 +11,7 @@ import type { UserListening } from "../store/user-settings.ts";
 import { guildState } from "../store/listening-guilds.ts";
 import type { PlayRecord, HourRecord, ItemRecord, PlayKind, Span, Listeners, Segment, TitleRecord } from "../store/listening.ts";
 import type { PersonalRecord, PersonalHourRecord } from "../store/listening-personal.ts";
-import { endKindOf, hourOf, HOUR_MS, COUNTED_MS, SEGMENTS_MAX } from "../rules/listening.ts";
+import { endKindOf, hourOf, recordsNow, HOUR_MS, COUNTED_MS, SEGMENTS_MAX } from "../rules/listening.ts";
 import type { EndKind, RequestMeta } from "../rules/listening.ts";
 import { itemKeyOf, requestKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
 import type { StreamTitle } from "../rules/stream-title.ts";
@@ -52,6 +52,8 @@ type Deps = {
   readPlay?: (id: string) => PlayRecord | null;
   readHours?: (id: string) => HourRecord[];
   readPersonal?: (playId: string) => ReturnType<typeof listeningPersonal.personalOfPlay>;
+  /** 이미 쓴 그 사람의 개인 행을 지운다(비공개 세션을 켰을 때 지금 재생의 것) */
+  dropPersonal?: (userId: string, playIds: string[]) => void;
 };
 
 /** 서버 기록에 쌓는 것. id는 서버 재생 행의 id(재생 처음부터면 재생 id, 도중에 켰으면 새 id) */
@@ -209,6 +211,7 @@ class ListeningRecorder {
   readonly readPersonal: (playId: string) => ReturnType<typeof listeningPersonal.personalOfPlay>;
   readonly recording: () => boolean;
   readonly personal: (userId: string) => UserListening | null;
+  readonly dropPersonal: (userId: string, playIds: string[]) => void;
 
   open: Open | null = null;
   /** 지금 소리를 내는 리소스와 거기서 마지막으로 읽은 playbackDuration */
@@ -230,11 +233,12 @@ class ListeningRecorder {
   /** 쓰지 못한 행. 다음 쓰기에 함께 다시 쓴다 */
   unsaved = { plays: new Map<string, PlayRecord>(), hours: new Map<string, HourRecord>(), items: new Map<string, ItemRecord>(), personal: new Map<string, PersonalRecord>(), personalHours: new Map<string, PersonalHourRecord>(), titles: new Map<string, TitleRecord>() };
 
-  constructor({ guildId, isPublic, recording = () => guildState(guildId).enabled, personal = userSettings.listeningOf, now = Date.now, write = listening.write, readPlay = listening.play, readHours = listening.hoursOf, readPersonal = listeningPersonal.personalOfPlay }: Deps) {
+  constructor({ guildId, isPublic, recording = () => guildState(guildId).enabled, personal = userSettings.listeningOf, now = Date.now, write = listening.write, readPlay = listening.play, readHours = listening.hoursOf, readPersonal = listeningPersonal.personalOfPlay, dropPersonal = (userId, playIds) => listeningPersonal.deletePersonalPlays(userId, playIds, { open: true }) }: Deps) {
     this.guildId = guildId;
     this.isPublic = isPublic;
     this.recording = recording;
     this.personal = personal;
+    this.dropPersonal = dropPersonal;
     this.now = now;
     this.writeBatch = write;
     this.readPlay = readPlay;
@@ -319,7 +323,7 @@ class ListeningRecorder {
     const people = [];
     for (const row of this.readPersonal(playId)) {
       const p = row.record;
-      if (p.guildId === this.guildId && this.personal(p.userId)?.on && listeningPersonal.mayKeepPersonal(p.userId, p.recordedFrom, this.personal)) people.push(row);
+      if (p.guildId === this.guildId && recordsNow(this.personal(p.userId), this.now()) && listeningPersonal.mayKeepPersonal(p.userId, p.recordedFrom, this.personal)) people.push(row);
       else open.retired.add(p.userId);
     }
     return people;
@@ -444,13 +448,13 @@ class ListeningRecorder {
     }
   }
 
-  // 지금 듣는 사람 중 개인 기록이 켜져 있는데 아직 쌓지 않는 사람을 넣는다. 그 사람의 기록은 지금부터 시작한다.
-  // 이 재생에서 사용 중지했거나 삭제했던 사람은 새 id로 쌓는다
+  // 지금 듣는 사람 중 개인 기록을 쌓을 때인데(켜져 있고 비공개 세션이 아니다) 아직 쌓지 않는 사람을 넣는다. 그 사람의 기록은 지금부터 시작한다.
+  // 이 재생에서 사용 중지했거나 삭제했거나 비공개 세션이었던 사람은 새 id로 쌓는다
   enlist(at = this.now()) {
     const open = this.open;
     if (!open) return;
     for (const userId of this.listeners) {
-      if (open.persons.has(userId) || !this.personal(userId)?.on) continue;
+      if (open.persons.has(userId) || !recordsNow(this.personal(userId), at)) continue;
       open.persons.set(userId, { id: open.retired.has(userId) ? crypto.randomUUID() : open.id, recordedFrom: at, heardMs: 0, togetherMs: 0, hours: new Map(), spans: [], segments: [] });
     }
   }
@@ -509,16 +513,20 @@ class ListeningRecorder {
     });
   }
 
-  /** 그 사람의 개인 기록 설정이 바뀌었다. 켜졌으면 지금부터 쌓고, 꺼졌으면 열린 재생의 그 사람 누적을 뗀다: 사용 중지면 그때까지를 써 두고, 삭제했거나 설정이 없어졌으면 버린다 */
+  /**
+   * 그 사람의 개인 기록 설정이 바뀌었다. 쌓을 때면 지금부터 쌓고, 아니면 열린 재생의 그 사람 누적을 뗀다:
+   * 비공개 세션이면 이 재생을 처음부터 남기지 않고(이미 쓴 행도 지운다), 사용 중지면 그때까지를 써 두고, 삭제했거나 설정이 없어졌으면 버린다
+   */
   personChanged(userId: string) {
     this.guard(() => {
       const setting = this.personal(userId);
-      if (setting?.on) {
-        this.enlist();
+      const at = this.now();
+      if (recordsNow(setting, at)) {
+        this.enlist(at);
         return;
       }
-      const at = this.now();
       this.tally(at);
+      if (setting?.on) return this.forgetPerson(userId);
       const kept = this.detach(userId, at);
       this.dropUnkept(userId);
       if (kept) this.flush();
@@ -534,6 +542,28 @@ class ListeningRecorder {
     open.retired.add(userId);
     if (!listeningPersonal.mayKeepPersonal(userId, person.recordedFrom, this.personal)) return false;
     return this.stagePerson(open, userId, person, { endedAt: at, endReason: "paused", endPositionMs: this.positionMs() });
+  }
+
+  // 열린 재생에서 그 사람을 떼고 이 재생의 그 사람 행을 쓰지 않는다(쓴 것은 지운다)
+  forgetPerson(userId: string) {
+    const open = this.open;
+    const person = open?.persons.get(userId);
+    if (!open || !person) return;
+    open.persons.delete(userId);
+    open.retired.add(userId);
+    this.forgetUnsaved(new Set([person.id]), userId);
+    this.dropPersonal(userId, [person.id]);
+  }
+
+  /** 지운 재생을 쓰지 못한 행에서도 버린다(다음 쓰기가 되살리지 않게). userId가 있으면 그 사람의 개인 행, null이면 서버 행 */
+  forgetUnsaved(playIds: ReadonlySet<string>, userId: string | null) {
+    if (userId === null) {
+      for (const [key, row] of this.unsaved.plays) if (playIds.has(row.id)) this.unsaved.plays.delete(key);
+      for (const [key, row] of this.unsaved.hours) if (playIds.has(row.playId)) this.unsaved.hours.delete(key);
+      return;
+    }
+    for (const [key, row] of this.unsaved.personal) if (row.userId === userId && playIds.has(row.playId)) this.unsaved.personal.delete(key);
+    for (const [key, row] of this.unsaved.personalHours) if (row.userId === userId && playIds.has(row.playId)) this.unsaved.personalHours.delete(key);
   }
 
   // 쓰지 못한 그 사람의 행 중 남기면 안 되는 것(삭제 전에 시작했거나 설정이 없어졌다)을 버린다
@@ -762,5 +792,10 @@ function closeLeftovers(at = Date.now()) {
   }
 }
 
-export { ListeningRecorder, closeLeftovers, writeHour };
+/** 지운 재생을 모든 기록기의 쓰지 못한 행에서 버린다. userId가 있으면 그 사람의 개인 행, null이면 서버 행 */
+function forgetDeleted(playIds: ReadonlySet<string>, userId: string | null) {
+  for (const recorder of ticking) recorder.forgetUnsaved(playIds, userId);
+}
+
+export { ListeningRecorder, closeLeftovers, writeHour, forgetDeleted };
 export type { Handed, ResumeHint };

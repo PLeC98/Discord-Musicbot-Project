@@ -5,6 +5,7 @@ import { listeningDb } from "./listening-db.ts";
 import * as userSettings from "./user-settings.ts";
 import type { UserListening } from "./user-settings.ts";
 import type { Segment, Span } from "./listening.ts";
+import { HISTORY_MATCH, NO_FILTER, type HistoryFilter } from "./history-filter.ts";
 import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 type PersonalExtra = { heard?: Span[]; skipped?: Span[]; segments?: Segment[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
@@ -143,19 +144,43 @@ function closeOpenPersonal(at: number): number {
 
 type RecentPersonal = PersonalRecord & { title: string | null; uploader: string | null; thumbnail: string | null; platform: string | null };
 
-/** 그 사람의 최근 개인 기록(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기). 설정이 없거나 삭제 시각보다 앞선 것은 없다 */
-function recentPersonal(userId: string, { limit = 30, before = null }: { limit?: number; before?: number | null } = {}): RecentPersonal[] {
+/**
+ * 그 사람의 최근 개인 기록(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기), filter: 찾기 조건, guildId: 그 서버에서 들은 것만.
+ * 설정이 없거나 삭제 시각보다 앞선 것은 없다
+ */
+function recentPersonal(userId: string, { limit = 30, before = null, filter = NO_FILTER, guildId = null }: { limit?: number; before?: number | null; filter?: HistoryFilter; guildId?: string | null } = {}): RecentPersonal[] {
   const setting = userSettings.listeningOf(userId);
   if (!setting) return [];
   const rows = conn()
     .prepare(
       `SELECT p.*, i.title AS i_title, i.uploader AS i_uploader, i.thumbnail AS i_thumbnail, i.platform AS i_platform
        FROM personal_plays p LEFT JOIN items i ON i.key = p.item_key
-       WHERE p.user_id = ? AND p.recorded_from >= ? AND (? IS NULL OR p.started_at < ?)
-       ORDER BY p.started_at DESC LIMIT ?`,
+       WHERE p.user_id = @userId AND p.recorded_from >= @since AND (@before IS NULL OR p.started_at < @before) AND (@guildId IS NULL OR p.guild_id = @guildId) AND ${HISTORY_MATCH}
+       ORDER BY p.started_at DESC LIMIT @limit`,
     )
-    .all(userId, setting.deletedAt ?? 0, before, before, limit) as Row[];
+    .all({ userId, since: setting.deletedAt ?? 0, before, guildId, limit, ...filter }) as Row[];
   return rows.map((r) => ({ ...withShown(personalOf(r), { title: str(r.i_title), uploader: str(r.i_uploader), thumbnail: str(r.i_thumbnail) }), platform: str(r.i_platform) }));
+}
+
+/** 그 사람의 개인 기록 중 ids(재생 id)에 든 것의 재생 항목과 시작 시각. open이 아니면 끝난 것만 */
+function personalByIds(userId: string, ids: readonly string[], { open = false }: { open?: boolean } = {}): Array<{ playId: string; itemKey: string; startedAt: number }> {
+  const one = conn().prepare(`SELECT play_id, item_key, started_at FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
+  return ids.flatMap((id) => {
+    const r = one.get(userId, id) as { play_id: string; item_key: string; started_at: number } | undefined;
+    return r ? [{ playId: r.play_id, itemKey: r.item_key, startedAt: r.started_at }] : [];
+  });
+}
+
+/** 그 사람의 개인 기록을 지운다(시간 행은 함께 지워진다). open이 아니면 끝난 것만(열린 재생은 기록기가 다시 쓴다). 지운 행 수 */
+function deletePersonalPlays(userId: string, playIds: readonly string[], { open = false }: { open?: boolean } = {}): number {
+  const db = conn();
+  const drop = db.prepare(`DELETE FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
+  return db.transaction(() => playIds.reduce((n, id) => n + drop.run(userId, id).changes, 0))();
+}
+
+/** 그 사람의 개인 기록이 있는 서버(청취 기록의 서버 거르기) */
+function personalGuilds(userId: string): string[] {
+  return conn().prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ?").pluck().all(userId) as string[];
 }
 
 /** 개인 기록 행 수. userId를 주면 그 사람의 것만 */
@@ -190,5 +215,5 @@ function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: P
   return { removed, done: false };
 }
 
-export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalCount, purgePersonalStep };
+export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
 export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass };

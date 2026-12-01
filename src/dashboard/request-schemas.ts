@@ -5,9 +5,10 @@ import { AGE_PLACES } from "../rules/age-place.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
 import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
-import { RETENTIONS } from "../rules/listening.ts";
+import { RETENTIONS, isIncognitoMinutes } from "../rules/listening.ts";
+import { HISTORY_RANGES } from "../rules/local-clock.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
-import { SEARCH_MAX_LEN } from "../rules/limits.ts";
+import { HISTORY_PICK_MAX, HISTORY_QUERY_MAX, SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
 import { AUDIO_CACHE_PARTS } from "../rules/audio-cache-parts.ts";
 import type { FieldProblem } from "./contract/problem.ts";
@@ -141,6 +142,24 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 비공개 세션(PUT /api/me/listening/incognito) { minutes }. 고를 수 있는 길이(분)이거나 null(끄기) */
+const IncognitoBody = z.object({ minutes: z.union([z.number().refine(isIncognitoMinutes), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 청취 기록 찾기 요청. q: 찾을 글(없으면 null), range: 기간(없으면 전체) */
+const HistoryQuerySchema = z.object({ q: z.string().max(HISTORY_QUERY_MAX).nullable(), range: z.enum(HISTORY_RANGES).nullable() }, { error: "bad-request" satisfies Code });
+/** 청취 기록 지우기(POST .../listening/recent/delete). ids: 고른 재생, 아니면 query에 맞는 것 모두(guild: 내 기록을 그 서버의 것만) */
+const HistoryDeleteBody = z.union(
+  [
+    z.object({ ids: z.array(z.string().min(1).max(64)).min(1).max(HISTORY_PICK_MAX) }),
+    z.object({
+      query: HistoryQuerySchema,
+      guild: z
+        .string()
+        .regex(/^\d{1,20}$/)
+        .optional(),
+    }),
+  ],
+  { error: "bad-request" satisfies Code },
+);
 /** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
 const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
@@ -260,6 +279,8 @@ const ResetBody = z.discriminatedUnion(
 export {
   parse,
   RetentionBody,
+  IncognitoBody,
+  HistoryDeleteBody,
   OnTrackBody,
   SeekBody,
   MoveEntryBody,

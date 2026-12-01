@@ -10,7 +10,7 @@ import { purgeSavedRecaps } from "../store/listening-recaps.ts";
 import { expireOld } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
-import type { PersonalState } from "../rules/listening.ts";
+import { recordsNow, type PersonalState } from "../rules/listening.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
@@ -84,14 +84,59 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
 }
 
 /** 그 사람의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
-function personalState(userId: string): PersonalState {
+function personalState(userId: string, at = Date.now()): PersonalState {
   const setting = userSettings.listeningOf(userId);
-  if (setting?.on) return { kind: "on" };
+  if (setting?.on) return recordsNow(setting, at) ? { kind: "on" } : { kind: "incognito", until: setting.incognitoUntil ?? at };
   return setting && listeningPersonal.recentPersonal(userId, { limit: 1 }).length > 0 ? { kind: "paused" } : { kind: "off" };
 }
 
-/** 기동: 개인 청취 기록 설정이 바뀌면 어긋난 개인 기록을 정리한다 */
+type IncognitoResult = { ok: true; state: PersonalState } | { ok: false; code: Extract<Code, "personal-listening-off" | "settings-save-failed"> };
+
+/**
+ * 비공개 세션을 켜거나(minutes분 동안, 이미 켜져 있으면 지금부터 다시 센다) 끈다(null). 개인 기록이 켜져 있을 때만 켠다.
+ * 열린 재생의 정리(지금 곡부터 남기지 않는다)는 설정이 바뀌었다는 알림을 받은 기록기가 한다
+ */
+function setIncognito(userId: string, minutes: number | null, at = Date.now()): IncognitoResult {
+  try {
+    const now = userSettings.listeningOf(userId);
+    if (minutes === null) {
+      if (now?.incognitoUntil !== undefined) userSettings.setListening(userId, { on: now.on, deletedAt: now.deletedAt });
+    } else {
+      if (!now?.on) return { ok: false, code: "personal-listening-off" };
+      userSettings.setListening(userId, { on: true, deletedAt: now.deletedAt, incognitoUntil: at + minutes * 60_000 });
+    }
+  } catch (error) {
+    log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
+    return { ok: false, code: "settings-save-failed" };
+  }
+  armIncognito(at);
+  return { ok: true, state: personalState(userId, at) };
+}
+
+// 가장 먼저 끝나는 비공개 세션에 맞춘 타이머. 끝난 것은 설정에서 지워 기록기가 그때부터 다시 쌓게 한다(봇이 꺼진 동안 끝난 것은 기동 때)
+let incognitoTimer: NodeJS.Timeout | null = null;
+function armIncognito(at = Date.now()) {
+  if (incognitoTimer) clearTimeout(incognitoTimer);
+  incognitoTimer = null;
+  let next = Infinity;
+  try {
+    for (const [userId, setting] of userSettings.listeningUsers()) {
+      if (setting.incognitoUntil === undefined) continue;
+      if (setting.incognitoUntil > at) next = Math.min(next, setting.incognitoUntil);
+      else userSettings.setListening(userId, { on: setting.on, deletedAt: setting.deletedAt });
+    }
+  } catch (error) {
+    log.warn(L.player.incognitoEndFailed({ error: messageOf(error) }));
+  }
+  if (next === Infinity) return;
+  // 설정이 바뀌어 끝날 때가 당겨져도 그 호출이 다시 맞춘다. 끝나는 때를 조금 넘겨 깨어나 아직 남았다고 보지 않게 한다
+  incognitoTimer = setTimeout(() => armIncognito(), next - at + 50);
+  incognitoTimer.unref();
+}
+
+/** 기동: 개인 청취 기록 설정이 바뀌면 어긋난 개인 기록을 정리하고, 비공개 세션이 끝날 때를 맞춘다 */
 function watchPersonal() {
+  armIncognito();
   return userSettings.onChanged((_userId, fields) => {
     if (fields.includes("listening")) void purge();
   });
@@ -201,5 +246,5 @@ function startUpkeep(isMember: (guildId: string) => boolean) {
   upkeepTimer.unref();
 }
 
-export { listeningOn, listeningRefusal, setListening, setPersonalListening, personalState, watchPersonal, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
+export { listeningOn, listeningRefusal, setListening, setPersonalListening, setIncognito, personalState, watchPersonal, resetAll, purge, left, joined, upkeep, startUpkeep, LEFT_KEEP_MS };
 export type { ListeningResult, ListeningRefusal, PersonalAction, PersonalResult };

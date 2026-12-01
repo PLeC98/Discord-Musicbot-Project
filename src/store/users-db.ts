@@ -38,7 +38,7 @@ function createTables(db: Db) {
 /** 명령 전체 백업이 담는 이름. 다음 기동이 users.db로 교체한다 */
 const STAGED_USERS = "users.restore.db";
 
-type Listening = { on: boolean; deletedAt: number | null };
+type Listening = { on: boolean; deletedAt: number | null; incognitoUntil?: unknown };
 type Doc = Record<string, unknown> & { listening?: Listening };
 
 const docOf = (json: unknown): Doc => {
@@ -87,7 +87,8 @@ function keepListening(staged: string, current: Map<string, Kept>) {
         // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
         if (retention === undefined) delete doc.listeningRetention;
         else doc.listeningRetention = retention;
-        doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
+        // 비공개 세션도 지금 값(백업의 것이 되살아나 기록이 빠지지 않게)
+        doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt), ...(typeof now.incognitoUntil === "number" ? { incognitoUntil: now.incognitoUntil } : {}) };
         write.run(userId, JSON.stringify(doc));
       }
     })();

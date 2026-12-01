@@ -3,7 +3,9 @@
 import express from "express";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { openGuild } from "../guild-access.ts";
-import { recentPlaysFor } from "../../usecases/listening-history.ts";
+import { countGuildHistory, deleteGuildHistory, recentPlaysFor } from "../../usecases/listening-history.ts";
+import { isServerManager } from "../../usecases/permissions.ts";
+import { parse, HistoryDeleteBody } from "../request-schemas.ts";
 import { guildStats } from "../../usecases/listening-stats.ts";
 import { guildRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
@@ -12,12 +14,9 @@ import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
 import { guildAnnounceReply } from "../../usecases/recap-announce.ts";
 import { sendProblem } from "../problem.ts";
-import { periodOf, recapPeriodOf } from "../stats-query.ts";
+import { beforeOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
-import type { GuildRecap, GuildStats, RecapAnnounceReply, RecentPlayRow, RecentPlays } from "../contract/guilds.ts";
-
-// 더 보기의 기준 시각. 숫자가 아니면 null(처음부터 본다)
-const beforeOf = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : null);
+import type { GuildRecap, GuildStats, RecapAnnounceReply, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted } from "../contract/guilds.ts";
 
 const rowOf = (p: RecentPlay): RecentPlayRow => ({
   id: p.id,
@@ -38,12 +37,35 @@ const rowOf = (p: RecentPlay): RecentPlayRow => ({
 function createListeningRouter() {
   const router = express.Router();
 
-  // 최근 재생 기록. before: 이 시작 시각보다 앞의 것(더 보기)
+  // 최근 재생 기록. before: 이 시작 시각보다 앞의 것(더 보기), q, range: 찾기
   router.get("/:guildId/listening/recent", requireAuth, async (req, res) => {
+    const query = historyQueryOf(req.query);
+    if (!query) return sendProblem(res, "bad-request");
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
-    const { plays, more, next } = recentPlaysFor(ctx.guild, ctx.realMember, { before: beforeOf(req.query.before) });
-    res.json({ plays: plays.map(rowOf), more, next } satisfies RecentPlays);
+    const { plays, more, next } = recentPlaysFor(ctx.guild, ctx.realMember, { before: beforeOf(req.query.before), query });
+    res.json({ plays: plays.map(rowOf), more, next, canDelete: isServerManager(ctx.member) } satisfies RecentPlays);
+  });
+
+  // 찾기 결과 중 지울 수 있는 재생 수(지우기 확인 창). 서버 관리자만
+  router.get("/:guildId/listening/recent/count", requireAuth, async (req, res) => {
+    const query = historyQueryOf(req.query);
+    if (!query) return sendProblem(res, "bad-request");
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    if (!isServerManager(ctx.member)) return sendProblem(res, "must-server-manager");
+    res.json({ count: await countGuildHistory(ctx.guild, ctx.realMember, query) } satisfies HistoryCount);
+  });
+
+  // 서버 기록에서 재생 지우기 { ids } 또는 { query }. 서버 관리자만, 보는 사람이 볼 수 있는 끝난 재생만
+  router.post("/:guildId/listening/recent/delete", requireAuth, async (req, res) => {
+    const body = parse(HistoryDeleteBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const r = await deleteGuildHistory({ guild: ctx.guild, member: ctx.member, viewer: ctx.realMember }, body.value);
+    if (!r.ok) return sendProblem(res, r.code);
+    res.json({ deleted: r.deleted } satisfies HistoryDeleted);
   });
 
   // 서버 통계. period: 기간(없으면 최근 4주)

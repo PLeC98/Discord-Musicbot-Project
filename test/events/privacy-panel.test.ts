@@ -110,7 +110,7 @@ test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다",
 test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 표시한다. 사용 중지하면 지난 기록이 있을 때 다시 켜기와 기록 삭제를 표시한다", async () => {
   const on = await clicked("privacy:on");
   assert.equal(userSettings.listeningOf("u1")?.on, true);
-  assert.deepEqual(buttonsOf(on), ["privacy:pause", "privacy:delete"]);
+  assert.deepEqual(buttonsOf(on), ["privacy:incognito", "privacy:pause", "privacy:delete"]);
   assert.match(textOf(on), /현재 설정: \*\*켜짐\*\*/);
 
   recorded("u1");
@@ -128,7 +128,7 @@ test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인
   assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 저장하지 않는다");
 
   const cancelled = await clicked("privacy:cancel");
-  assert.deepEqual(buttonsOf(cancelled), ["privacy:pause", "privacy:delete"]);
+  assert.deepEqual(buttonsOf(cancelled), ["privacy:incognito", "privacy:pause", "privacy:delete"]);
 
   const deleted = await clicked("privacy:delete-ok");
   const setting = userSettings.listeningOf("u1");
@@ -141,7 +141,7 @@ test("보관 기간을 줄이면 확인 버튼을 거치고(무기한에서 정�
   await clicked("privacy:on");
   const confirm = await clicked("privacy:retention", { values: ["13"] });
   assert.equal(userSettings.retentionOf("u1"), null, "확인 화면은 저장하지 않는다");
-  assert.deepEqual(buttonsOf(confirm), ["privacy:pause", "privacy:delete", "privacy:retention-ok:13", "privacy:cancel"]);
+  assert.deepEqual(buttonsOf(confirm), ["privacy:incognito", "privacy:pause", "privacy:delete", "privacy:retention-ok:13", "privacy:cancel"]);
   assert.match(textOf(confirm), /13개월로 줄이면/);
 
   await clicked("privacy:cancel");

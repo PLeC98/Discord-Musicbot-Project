@@ -87,6 +87,7 @@ const ICONS = {
   system: { glyph: "computer", unicode: "🖥️" },
   album: { glyph: "album", unicode: "💿" },
   stats: { glyph: "bar_chart", unicode: "📊" },
+  incognito: { glyph: "domino_mask", unicode: "🕶️" },
   license: { glyph: "license", unicode: "📜" },
   link: { glyph: "link", unicode: "🔗" },
   artist: { glyph: "mic", unicode: "🎤" },

@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clockOf, periodStart, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault } from "../../src/rules/local-clock.ts";
+import { clockOf, historyStart, periodStart, recapRange, recapAt, recapBefore, recapKey, parseRecap, recapKeysOfMonths, recapDefault } from "../../src/rules/local-clock.ts";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -86,4 +86,14 @@ test("처음 열 기간: 가장 최근에 끝난 기간에 기록이 있으면 �
   assert.equal(open("month", []), "month:2026-11");
   assert.equal(open("year", ["year:2026"]), "year:2026", "작년 기록이 없으면 올해");
   assert.equal(open("quarter", ["quarter:2026-3", "quarter:2026-4"]), "quarter:2026-3");
+});
+
+test("청취 기록 찾기의 기간: 지난 1시간, 7일, 30일은 지금에서 거슬러, 오늘은 그 시간대의 0시부터", () => {
+  const now = Date.UTC(2026, 11, 2, 3, 30);
+  const seoul = clockOf("Asia/Seoul");
+  assert.equal(historyStart("hour", now, seoul), now - 3_600_000);
+  assert.equal(historyStart("week", now, seoul), now - 7 * 86_400_000);
+  assert.equal(historyStart("month", now, seoul), now - 30 * 86_400_000);
+  assert.equal(historyStart("today", now, seoul), Date.UTC(2026, 11, 1, 15), "서울 12월 2일 0시");
+  assert.equal(historyStart("today", now, clockOf("UTC")), Date.UTC(2026, 11, 2));
 });

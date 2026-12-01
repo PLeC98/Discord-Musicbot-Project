@@ -121,6 +121,10 @@ const SHARED = {
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
   "stats-failed": { status: 500, title: "Could not load statistics" },
+  // 비공개 세션: 개인 기록이 켜져 있지 않다(사용 중지, 꺼짐)
+  "personal-listening-off": { status: 409, title: "Personal listening history is off" },
+  // 청취 기록 지우기에 실패했다
+  "history-delete-failed": { status: 500, title: "Could not delete listening history" },
   "dj-role-save-failed": { status: 500, title: "Could not save the DJ role" },
   // /join이 저장한 세션을 복원하지 못했다
   "restore-nothing-left": { status: 500, title: "Could not play the saved track" },

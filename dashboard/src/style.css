@@ -965,6 +965,31 @@ body {
   opacity: 0;
 }
 
+/* 메뉴 안에서 한 단계 들어가고 나오기(M3 공유 축 X, <Transition name="menu-forward|menu-back" mode="out-in">).
+   들어가면 새 쪽이 오른쪽에서, 나오면 왼쪽에서 미끄러져 온다(공간 스프링). 나가는 쪽은 투명도만. 판의 높이는 쓰는 곳이 맞춘다 */
+.menu-forward-enter-active,
+.menu-back-enter-active {
+  transition:
+    opacity 250ms var(--ease-effects),
+    translate 460ms var(--ease-spring);
+}
+.menu-forward-leave-active,
+.menu-back-leave-active {
+  transition: opacity 160ms var(--ease-effects);
+}
+.menu-forward-enter-from {
+  opacity: 0;
+  translate: 2rem 0;
+}
+.menu-back-enter-from {
+  opacity: 0;
+  translate: -2rem 0;
+}
+.menu-forward-leave-to,
+.menu-back-leave-to {
+  opacity: 0;
+}
+
 /* 나타나고 사라짐, 같은 자리의 내용 바꾸기(<Transition name="fade">, 바꾸기는 mode="out-in") */
 .fade-enter-active {
   transition: opacity 250ms var(--ease-effects);

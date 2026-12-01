@@ -139,6 +139,10 @@ const player = {
   retentionChanged: ({ guild, months, tag }: { guild: string; months: number | null; tag: string }) => `서버 기록 보관 기간 변경: ${guild} | ${months === null ? "무기한" : `${months}개월`} | 실행 ${tag}`,
   statsTimeZoneChanged: ({ guild, timeZone, tag }: { guild: string; timeZone: string | null; tag: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${tag}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
+  incognitoEndFailed: ({ error }: { error: string }) => `비공개 세션 종료 실패(다음 설정 변경이나 기동 때 다시 함): ${error}`,
+  /** 사람이 대시보드에서 고른 청취 기록을 삭제했다. scope: 서버 기록이면 서버 이름, 개인 기록이면 null */
+  historyDeleted: ({ guild, rows, tag }: { guild: string | null; rows: number; tag: string }) => `청취 기록 삭제: ${guild === null ? "개인 기록" : `서버 ${guild}`} | 재생 ${rows}개 | 실행 ${tag}`,
+  historyDeleteFailed: ({ guild, error }: { guild: string | null; error: string }) => `청취 기록 삭제 실패: ${guild === null ? "개인 기록" : `서버 ${guild}`} | ${error}`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
   recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
   listeningLeftGuildsRemoved: ({ count }: { count: number }) => `청취 기록: 봇이 나간 지 30일 지난 서버 ${count}개의 기록 삭제`,

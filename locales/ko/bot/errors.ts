@@ -167,6 +167,8 @@ const TEXT: ErrorTable = {
   "settings-save-failed": () => error("failed", "설정을 저장하지 못했어요.", "데이터베이스나 저장소에 문제가 있어요. 봇 운영자에게 알려주세요."),
   "stats-busy": () => warning("state", "통계를 계산 중인 요청이 많아요!", "잠시 뒤에 다시 시도해 주세요."),
   "stats-failed": () => error("failed", "통계를 불러오지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
+  "personal-listening-off": () => warning("state", "내 청취 기록이 켜져 있지 않아요.", "비공개 세션은 기록이 켜져 있을 때 쓸 수 있어요."),
+  "history-delete-failed": () => error("failed", "청취 기록을 삭제하지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   "dj-role-save-failed": () => error("failed", "저장하지 못했어요", "DJ 역할 저장 중에 오류가 발생했어요. 잠시 후 다시 시도해 주세요."),
   // /join이 저장한 세션을 복원하지 못했다. 다시 틀다 실패하고 남은 곡이 없다, 연달아 실패해 멈췄다, 복원하다가 오류
   "restore-nothing-left": () => error("failed", "이어 들을 곡을 틀지 못했어요", "저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. `/play`로 곡을 넣어 주세요."),
