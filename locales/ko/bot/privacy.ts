@@ -12,18 +12,23 @@ const panel = () => ({
   title: "내 청취 기록",
   about: "켜면 내가 들은 곡과 청취 시간을 기록해 내 통계에 써요. 다른 멤버에게는 보이지 않아요.",
   state: (state: PersonalState) => {
-    if (state.kind === "on") return "현재 설정: **켜짐**";
+    if (state.kind === "on") return "현재 설정: **사용 중**";
     if (state.kind === "incognito") return `현재 설정: **비공개 세션** (${until(state.until)}까지 기록하지 않아요)`;
-    return state.kind === "paused" ? "현재 설정: **사용 중지** (지난 기록은 남아 있어요)" : "현재 설정: **꺼짐**";
+    return state.kind === "paused" ? "현재 설정: **사용 중지됨** (지난 기록은 남아 있어요)" : "현재 설정: **꺼짐**";
   },
-  incognitoOn: "비공개 세션",
-  incognitoOff: "비공개 세션 끄기",
-  incognitoNote: "비공개 세션은 기본 6시간 동안 내 기록을 남기지 않아요. 시간은 `/incognito`에서 정할 수 있어요.",
-  turnOn: "켜기",
-  resume: "다시 켜기",
-  pause: "사용 중지",
-  pauseAndDelete: "사용 중지 및 기록 삭제",
-  delete: "기록 삭제",
+  /** 비공개 세션 안내. command는 /incognito의 명령 멘션(누르면 입력창에 채워진다) */
+  incognitoNote: (command: string) => `비공개 세션은 기본 6시간 동안 내 기록을 남기지 않아요. 시간은 ${command}에서 정할 수 있어요.`,
+  turnOn: "사용 설정",
+  menuPlaceholder: "설정 바꾸기",
+  /** 설정 바꾸기 메뉴의 항목(label)과 고르면 무엇이 되는지(description, 100자까지) */
+  actions: {
+    incognito: { label: "비공개 세션 시작", description: "기본 6시간 동안 내 기록을 남기지 않아요" },
+    incognitoOff: { label: "비공개 세션 끄기", description: "지금부터 다시 기록해요" },
+    pause: { label: "사용 중지", description: "지난 기록은 남기고 새로 기록하지 않아요" },
+    pauseAndDelete: { label: "사용 중지 및 기록 삭제", description: "새로 기록하지 않고 지금까지의 기록을 모두 삭제해요" },
+    resume: { label: "다시 사용", description: "지금부터 다시 기록해요" },
+    delete: { label: "기록 삭제", description: "남아 있는 기록을 모두 삭제해요" },
+  },
   confirm: "지금까지의 내 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
   confirmDelete: "삭제",
   cancel: "취소",

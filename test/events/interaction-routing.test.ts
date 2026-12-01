@@ -139,6 +139,8 @@ const CASES: [Kind, string, string][] = [
   ["dmButton", "privacy:pause", "privacyHandler"],
   ["select", "privacy:retention", "privacyHandler"],
   ["dmSelect", "privacy:retention", "privacyHandler"],
+  ["select", "privacy:action", "privacyHandler"],
+  ["dmSelect", "privacy:action", "privacyHandler"],
   ["dmButton", "privacy:delete-ok", "privacyHandler"],
   ["dmButton", "privacy:cancel", "privacyHandler"],
   ["dmButton", "privacy:retention-ok:13", "privacyHandler"],

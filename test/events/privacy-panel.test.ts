@@ -1,4 +1,4 @@
-// src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널의 상태별 버튼, 바로 저장, 삭제 확인을 서버와 DM에서 지킨다
+// src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널의 상태별 설정 메뉴와 버튼, 바로 저장, 삭제 확인을 서버와 DM에서 지킨다
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 type Payload = { components: Array<{ toJSON(): unknown }> };
-type Node = { type: number; custom_id?: string; components?: Node[]; accessory?: Node };
+type Node = { type: number; custom_id?: string; components?: Node[]; accessory?: Node; options?: Array<{ value: string }> };
 
 // 패널 안의 버튼 custom_id
 function buttonsOf(payload: Payload) {
@@ -32,6 +32,17 @@ function buttonsOf(payload: Payload) {
     if (n.type === 2 && n.custom_id) out.push(n.custom_id);
     for (const c of n.components ?? []) walk(c);
     if (n.accessory) walk(n.accessory);
+  };
+  for (const c of payload.components) walk(c.toJSON() as Node);
+  return out;
+}
+
+// 설정 바꾸기 메뉴(privacy:action)의 항목 값. 메뉴가 없으면 빈 목록
+function actionsOf(payload: Payload) {
+  let out: string[] = [];
+  const walk = (n: Node) => {
+    if (n.type === 3 && n.custom_id === "privacy:action") out = (n.options ?? []).map((o) => o.value);
+    for (const c of n.components ?? []) walk(c);
   };
   for (const c of payload.components) walk(c.toJSON() as Node);
   return out;
@@ -107,28 +118,36 @@ test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다",
   }
 });
 
-test("켜면 저장하고 사용 중지와 사용 중지 및 기록 삭제를 표시한다. 사용 중지하면 지난 기록이 있을 때 다시 켜기와 기록 삭제를 표시한다", async () => {
+test("켜면 저장하고 설정 메뉴에 비공개 세션, 사용 중지, 사용 중지 및 기록 삭제를 둔다. 메뉴로 사용 중지하면 지난 기록이 있을 때 다시 사용과 기록 삭제", async () => {
   const on = await clicked("privacy:on");
   assert.equal(userSettings.listeningOf("u1")?.on, true);
-  assert.deepEqual(buttonsOf(on), ["privacy:incognito", "privacy:pause", "privacy:delete"]);
-  assert.match(textOf(on), /현재 설정: \*\*켜짐\*\*/);
+  assert.deepEqual(actionsOf(on), ["incognito", "pause", "delete"]);
+  assert.deepEqual(buttonsOf(on), [], "켜져 있으면 버튼 대신 메뉴");
+  assert.match(textOf(on), /현재 설정: \*\*사용 중\*\*/);
+
+  const incognito = await clicked("privacy:action", { values: ["incognito"] });
+  assert.ok(userSettings.listeningOf("u1")?.incognitoUntil, "메뉴로 비공개 세션을 켠다");
+  assert.deepEqual(actionsOf(incognito), ["incognito-off", "pause", "delete"]);
+  await clicked("privacy:action", { values: ["incognito-off"] });
+  assert.equal(userSettings.listeningOf("u1")?.incognitoUntil, undefined);
 
   recorded("u1");
-  const paused = await clicked("privacy:pause", { inGuild: true });
+  const paused = await clicked("privacy:action", { inGuild: true, values: ["pause"] });
   assert.deepEqual(userSettings.listeningOf("u1"), { on: false, deletedAt: null });
-  assert.deepEqual(buttonsOf(paused), ["privacy:on", "privacy:delete"]);
-  assert.match(textOf(paused), /사용 중지/);
+  assert.deepEqual(actionsOf(paused), ["on", "delete"]);
+  assert.match(textOf(paused), /사용 중지됨/);
 });
 
 test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인하면 삭제 시각을 남기고 꺼짐으로 보인다", async () => {
   await clicked("privacy:on");
   recorded("u1");
-  const confirm = await clicked("privacy:delete");
+  const confirm = await clicked("privacy:action", { values: ["delete"] });
   assert.deepEqual(buttonsOf(confirm), ["privacy:delete-ok", "privacy:cancel"]);
+  assert.deepEqual(actionsOf(confirm), [], "확인 화면에는 메뉴가 없다");
   assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 저장하지 않는다");
 
   const cancelled = await clicked("privacy:cancel");
-  assert.deepEqual(buttonsOf(cancelled), ["privacy:incognito", "privacy:pause", "privacy:delete"]);
+  assert.deepEqual(actionsOf(cancelled), ["incognito", "pause", "delete"]);
 
   const deleted = await clicked("privacy:delete-ok");
   const setting = userSettings.listeningOf("u1");
@@ -141,7 +160,7 @@ test("보관 기간을 줄이면 확인 버튼을 거치고(무기한에서 정�
   await clicked("privacy:on");
   const confirm = await clicked("privacy:retention", { values: ["13"] });
   assert.equal(userSettings.retentionOf("u1"), null, "확인 화면은 저장하지 않는다");
-  assert.deepEqual(buttonsOf(confirm), ["privacy:incognito", "privacy:pause", "privacy:delete", "privacy:retention-ok:13", "privacy:cancel"]);
+  assert.deepEqual(buttonsOf(confirm), ["privacy:retention-ok:13", "privacy:cancel"]);
   assert.match(textOf(confirm), /13개월로 줄이면/);
 
   await clicked("privacy:cancel");

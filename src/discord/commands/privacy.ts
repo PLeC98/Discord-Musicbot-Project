@@ -14,7 +14,7 @@ import type { Retention } from "../../rules/listening.ts";
 type Opener = ChatInputCommandInteraction | ButtonInteraction | StringSelectMenuInteraction;
 
 /** confirming이면 삭제 확인 화면을, shrinkTo가 있으면 보관 기간 줄이기 확인을 그린다 */
-const panelView = (interaction: Opener, confirming = false, shrinkTo: Retention | null = null) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirming, retention: userSettings.retentionOf(interaction.user.id), shrinkTo });
+const panelView = (interaction: Opener, confirming = false, shrinkTo: Retention | null = null) => privacyPanel(privateText(interaction), { state: personalState(interaction.user.id), confirming, retention: userSettings.retentionOf(interaction.user.id), shrinkTo, guildId: interaction.guildId });
 
 const exported: AnywhereCommand = {
   help: { section: "channel", tier: "everyone" },

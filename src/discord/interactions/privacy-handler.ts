@@ -1,4 +1,4 @@
-// /privacy 패널의 버튼과 보관 기간 메뉴, /incognito 답의 끄기 버튼. 누구나 누를 수 있고 DM에서도 받는다. 켜기, 비공개 세션, 사용 중지, 보관 기간은 바로 저장하고, 삭제는 확인 화면을 거친다.
+// /privacy 패널의 버튼과 메뉴(설정 바꾸기, 보관 기간), /incognito 답의 끄기 버튼. 누구나 누를 수 있고 DM에서도 받는다. 켜기, 비공개 세션, 사용 중지, 보관 기간은 바로 저장하고, 삭제는 확인 화면을 거친다.
 // 열린 재생의 누적 정리는 사용자 설정이 바뀌었다는 알림에 맡긴다
 
 import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
@@ -15,13 +15,21 @@ import { isRetention, shortens } from "../../rules/listening.ts";
 import { panelView } from "../commands/privacy.ts";
 import { route, type Route } from "./route.ts";
 
-// 버튼의 동작과 저장할 일. delete는 확인 화면만 그린다(저장하지 않는다)
+// 할 일과 저장할 일. delete는 확인 화면만 그린다(저장하지 않는다)
 const SAVES: Record<string, PersonalAction> = { on: "on", pause: "pause", "delete-ok": "delete" };
 
 async function press(interaction: ButtonInteraction) {
   const { action, rest } = partsOf(interaction.customId);
   if (action === "retention-ok") return saveRetention(interaction, Number(rest[0]));
-  if (action === "incognito" || action === "incognito-off") return incognito(interaction, action === "incognito" ? INCOGNITO_DEFAULT_MINUTES : null, rest[0] === "reply");
+  return act(interaction, action, rest[0] === "reply");
+}
+
+// 설정 바꾸기 메뉴. 값은 버튼과 같은 할 일
+const choose = (interaction: StringSelectMenuInteraction) => act(interaction, interaction.values[0] ?? "", false);
+
+// 할 일 하나. reply면 /incognito 답의 버튼이다
+async function act(interaction: ButtonInteraction | StringSelectMenuInteraction, action: string, reply: boolean) {
+  if (action === "incognito" || action === "incognito-off") return incognito(interaction, action === "incognito" ? INCOGNITO_DEFAULT_MINUTES : null, reply);
   const save = SAVES[action];
   if (save) {
     const result = setPersonalListening(interaction.user.id, save);
@@ -31,7 +39,7 @@ async function press(interaction: ButtonInteraction) {
 }
 
 // 비공개 세션을 켜거나(기본 길이) 끈다. reply면 /incognito의 답을, 아니면 패널을 다시 그린다
-async function incognito(interaction: ButtonInteraction, minutes: number | null, reply: boolean) {
+async function incognito(interaction: ButtonInteraction | StringSelectMenuInteraction, minutes: number | null, reply: boolean) {
   const result = setIncognito(interaction.user.id, minutes);
   if (!result.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(result.code));
   await updateSelf(interaction, post(reply ? incognitoReply(privateText(interaction), result.state) : panelView(interaction)), LIFETIME.screen);
@@ -51,6 +59,6 @@ async function saveRetention(interaction: StringSelectMenuInteraction | ButtonIn
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-const routes: Route[] = [route("button", customId(PRIVACY), press), route("dmButton", customId(PRIVACY), press), route("select", customId(PRIVACY, "retention"), pick), route("dmSelect", customId(PRIVACY, "retention"), pick)];
+const routes: Route[] = [route("button", customId(PRIVACY), press), route("dmButton", customId(PRIVACY), press), route("select", customId(PRIVACY, "retention"), pick), route("dmSelect", customId(PRIVACY, "retention"), pick), route("select", customId(PRIVACY, "action"), choose), route("dmSelect", customId(PRIVACY, "action"), choose)];
 
 export { routes };
