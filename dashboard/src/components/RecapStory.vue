@@ -17,10 +17,6 @@
           <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ backLabel }}</span>
         </button>
       </Teleport>
-      <!-- 태블릿, 넓은 화면의 표지: 소리 켜고 끄기는 위 막대 오른쪽(시작하면 오른쪽 창이 맡는다) -->
-      <Teleport v-if="layout !== 'phone' && index === 0" to="#topbar-end" defer>
-        <button type="button" :class="TOPBAR_BTN" :aria-pressed="audio.muted.value" :aria-label="audio.muted.value ? S.soundOn : S.soundOff" v-tooltip="audio.muted.value ? S.soundOn : S.soundOff" @click="toggleSound"><Icon :name="audio.muted.value ? 'volume_off' : 'volume_up'" /></button>
-      </Teleport>
       <StoryRail v-if="layout === 'wide'" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="clock" :still="!page.ms" :label="S.progress" @go="jump">
         <template v-if="index > 0" #action>
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
@@ -99,7 +95,7 @@
               @replay="replay"
               @edit="editing = true"
             />
-            <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col [justify-content:safe_center]" :style="fitStyle" data-story-body>
+            <div v-else class="relative px-6 @sm/stage:px-8 pt-24 pb-20 [@media(max-height:44rem)]:pt-20 [@media(max-height:44rem)]:pb-8 flex flex-col justify-center-safe" :style="fitStyle" data-story-body>
               <RecapStoryTotal v-if="page.kind === 'total'" :card="page.card" :active="revealed" :scope="scope" :period="short" :name="name" :before-name="before" :first-art="art" />
               <RecapStoryQuiz v-else-if="page.kind === 'quiz'" :options="page.options" :answer="page.answer" :question="scope === 'guild' ? S.quiz.guild(short, name) : S.quiz.me(short)" @next="go(1)" />
               <RecapStoryReveal v-else-if="page.kind === 'reveal'" :card="page.card" :period="short" :from="handoff" />
@@ -126,7 +122,7 @@
           <div class="flex items-center gap-1 min-h-10">
             <p class="flex-1 min-w-0 flex items-center gap-2 text-xs font-medium">
               <span v-if="paused" class="shrink-0 h-6 px-2 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1"><Icon name="pause" :size="14" />{{ S.paused }}</span>
-              <button v-if="layout === 'phone'" type="button" class="tap state-layer min-w-0 h-8 -ml-2 pl-2 pr-1 rounded-[1rem] flex items-center gap-1 cursor-pointer" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'">
+              <button v-if="layout === 'phone'" type="button" class="tap state-layer min-w-0 h-8 -ml-2 pl-2 pr-1 rounded-lg flex items-center gap-1 cursor-pointer" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = 'sheet'">
                 <span class="truncate">{{ title }} {{ periodLong }}</span
                 ><Icon name="expand_more" :size="18" class="shrink-0" />
               </button>
@@ -153,10 +149,10 @@
         <p class="sr-only" aria-live="polite">{{ index > 0 ? S.page(index, pages.length - 1) : "" }}</p>
       </section>
 
-      <StoryDock v-if="layout === 'wide' && index > 0" :wide="layout === 'wide'" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
-      <!-- 표지 동안 오른쪽은 비워 무대가 가운데에 머문다(쓸 조작은 소리뿐이라 위 막대로) -->
+      <StoryDock v-if="layout === 'wide' && index > 0" wide :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
+      <!-- 표지는 소리가 나지 않아 둘 조작이 없다. 오른쪽은 비워 무대를 가운데에 둔다 -->
       <div v-if="layout === 'wide' && index === 0" class="flex-1 min-w-64 max-w-96" aria-hidden="true"></div>
-      <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :started="index > 0" :song="song" :can-prev="index > 1" :can-next="index > 0 && index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value && index > 0" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
+      <StoryDock v-else-if="layout === 'compact' && index > 0" :wide="false" :song="song" :can-prev="index > 1" :can-next="index < pages.length - 1" :paused="paused" :muted="audio.muted.value" :can-share="recap.opened.value" @prev="go(-1)" @next="next" @pause="togglePause" @sound="toggleSound" @share="sharing = true" />
 
       <RecapExcludeDialog :open="editing" :chapters="recap.chapters.value" :excluded="recap.data.value?.excluded ?? []" :save="recap.change" @close="editing = false" />
       <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
@@ -192,7 +188,7 @@ import StoryHint from "./StoryHint.vue";
 import StoryProgress from "./StoryProgress.vue";
 import StoryRail from "./StoryRail.vue";
 import { iconButton } from "../utils/icon-button.ts";
-import { TOPBAR_BTN, TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
+import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
 import { carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
