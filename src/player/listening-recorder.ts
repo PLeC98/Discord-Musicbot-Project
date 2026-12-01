@@ -521,11 +521,12 @@ class ListeningRecorder {
     this.guard(() => {
       const setting = this.personal(userId);
       const at = this.now();
+      // 바뀌기 전까지의 시간을 먼저 나눈다. 새로 쌓는 사람이 그 전의 시간을 받지 않게
+      this.tally(at);
       if (recordsNow(setting, at)) {
         this.enlist(at);
         return;
       }
-      this.tally(at);
       if (setting?.on) return this.forgetPerson(userId);
       const kept = this.detach(userId, at);
       this.dropUnkept(userId);

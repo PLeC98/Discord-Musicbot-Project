@@ -449,6 +449,31 @@ test("곡 도중에 비공개 세션을 켜면 그 곡은 처음부터 남기지
   assert.notEqual(rows[0]?.playId, before, "끝난 뒤는 새 재생 id");
 });
 
+test("곡 도중에 다시 쌓기 시작하면(비공개 세션 끝, 사용 중지 뒤 다시 켜기) 그 위치부터만 센다. 사이에 채널 변화가 없어도", () => {
+  for (const before of [
+    { ...ON, incognitoUntil: 10 * HOUR + 3_600_000 },
+    { on: false, deletedAt: null },
+  ] satisfies UserListening[]) {
+    const r = rig();
+    r.settings.set("u1", before);
+    const res = resourceOf();
+    r.recorder.observe("vc1", ["u1"]);
+    r.recorder.handed({ track: trackOf("jjjjjjjjjjj"), startOffsetMs: 0, resource: res, lengthMs: null }, { continued: false });
+    r.pass(30_000);
+    res.playbackDuration = 30_000;
+    r.settings.set("u1", ON);
+    r.recorder.personChanged("u1");
+    r.pass(10_000);
+    res.playbackDuration = 40_000;
+    r.recorder.end("idle");
+    assert.deepEqual(
+      r.mine("u1").map((p) => [p.heardMs, p.extra.heard]),
+      [[10_000, [[30_000, 40_000]]]],
+      before.on ? "비공개 세션이 끝난 뒤" : "사용 중지 뒤 다시 켠 뒤",
+    );
+  }
+});
+
 test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못한 지난 행은 남겨 다음 쓰기에 쓴다(지금 재생에 누적이 없어도)", () => {
   const r = rig({ fail: true });
   r.settings.set("u1", { on: true, deletedAt: 1 });
