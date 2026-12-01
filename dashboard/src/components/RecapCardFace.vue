@@ -11,22 +11,24 @@
         <div class="drift size-full" :style="{ background: `radial-gradient(circle closest-side, ${paint.blobs[i]} 0, ${paint.blobs[i]}00 100%)`, ...DRIFT[i] }"></div>
       </div>
 
-      <!-- 머리: 누구의 리캡(채운 띠), 서명(윤곽 띠) -->
-      <p class="face-rise absolute flex items-center rounded-full font-round font-semibold whitespace-nowrap" :style="{ ...tape(layout.title), background: 'var(--p-ink)', color: 'var(--p-field)', '--i': 1 }">
-        <span class="truncate">{{ title }}</span>
-      </p>
+      <!-- 머리: 누구의 리캡(채운 띠)과 그 옆의 연도, 서명(윤곽 띠) -->
+      <div class="face-rise absolute flex items-center whitespace-nowrap" :style="{ left: u(layout.title.x), top: u(layout.title.y), height: u(layout.title.h), gap: u(layout.period.gap), '--i': 1 }">
+        <p class="flex h-full items-center rounded-full font-round font-semibold" :style="{ maxWidth: u(layout.title.maxW), fontSize: u(layout.title.size), padding: `0 ${u(layout.title.h * 0.4)}`, background: 'var(--p-ink)', color: 'var(--p-field)' }">
+          <span class="truncate">{{ title }}</span>
+        </p>
+        <span v-if="when.kicker" class="font-round font-semibold" :style="{ fontSize: u(layout.period.kicker.size), color: 'var(--p-ink)' }">{{ when.kicker }}</span>
+      </div>
       <p v-if="layout.brand && brand" class="face-rise absolute flex items-center gap-[calc(var(--card-u)*8)] rounded-full font-round font-semibold whitespace-nowrap" :style="{ ...tape(layout.brand), boxShadow: `inset 0 0 0 ${u(CARD_OUTLINE)} var(--p-ink)`, color: 'var(--p-ink)', '--i': 2 }">
         <span class="flex [&>.symbol]:[font-size:1.1em]!"><Icon name="music_note" /></span><span class="truncate">{{ brand }}</span>
       </p>
 
-      <!-- 기간: 연도 줄(옆에 진행 중 표시), 그 아래 거대한 글자(한 자씩 떨어져 박힌다. 칸을 넘으면 줄인다) -->
-      <p v-if="when.kicker || ongoing" class="face-rise absolute flex items-center gap-[calc(var(--card-u)*20)] whitespace-nowrap" :style="{ ...line(layout.period.kicker, false), '--i': 2 }">
-        <span v-if="when.kicker" class="font-round font-semibold" :style="{ color: 'var(--p-ink)' }">{{ when.kicker }}</span>
-        <span v-if="ongoing" class="rounded-full font-medium leading-none" :style="{ fontSize: u(30), padding: `${u(10)} ${u(20)}`, boxShadow: `inset 0 0 0 ${u(CARD_OUTLINE)} var(--p-ink)`, color: 'var(--p-ink)' }">{{ T.ongoing }}</span>
-      </p>
+      <!-- 기간: 거대한 글자(한 자씩 떨어져 박힌다. 칸을 넘으면 줄인다), 진행 중이면 그 오른쪽, 글자 높이의 가운데에 윤곽 띠 -->
       <p v-fit class="absolute whitespace-nowrap font-round font-semibold" :style="{ left: u(layout.period.x), top: u(layout.period.y - layout.period.size * BASELINE), width: u(CARD.width - CARD.pad - layout.period.x), fontSize: u(layout.period.size), lineHeight: '1', color: 'var(--p-display)' }">
-        <span class="inline-block origin-bottom-left scale-(--fit)">
-          <span v-for="(ch, g) in [...when.short]" :key="g" class="face-slam inline-block whitespace-pre" :style="{ '--i': 3, '--g': g }">{{ ch }}</span>
+        <span class="inline-flex origin-bottom-left scale-(--fit) items-center gap-[calc(var(--card-u)*28)]">
+          <span
+            ><span v-for="(ch, g) in [...when.short]" :key="g" class="face-slam inline-block whitespace-pre" :style="{ '--i': 3, '--g': g }">{{ ch }}</span></span
+          >
+          <span v-if="ongoing" class="face-pop rounded-full font-medium leading-none" :style="{ fontSize: u(layout.period.ongoing), padding: `${u(9)} ${u(20)}`, boxShadow: `inset 0 0 0 ${u(CARD_OUTLINE)} var(--p-ink)`, color: 'var(--p-ink)', '--i': 4 }">{{ T.ongoing }}</span>
         </span>
       </p>
 
@@ -92,11 +94,11 @@
           <p v-if="stats[i]?.unit" class="face-pop absolute truncate text-center font-round font-semibold" :style="{ ...line(inBox(at.unit, at.box)), color: 'var(--p-on-hot)', '--i': 20 }">{{ stats[i]?.unit }}</p>
         </div>
         <template v-else>
-          <div class="face-pop absolute" :style="{ ...box(at.box), borderRadius: u(44), background: 'var(--p-paper)', '--i': 20 + i }"></div>
+          <div class="face-pop absolute" :style="{ ...box(at.box), borderRadius: u(Math.min(44, at.box.h / 2)), background: 'var(--p-paper)', '--i': 20 + i }"></div>
           <p class="face-pop absolute truncate font-medium" :style="{ ...line(at.label), color: 'var(--p-ink)', '--i': 20 + i }">{{ stats[i]?.label }}</p>
-          <!-- 값과 단위가 칸을 넘으면 둘 다 같은 비율로 줄인다(카드 그림과 같다) -->
-          <p v-fit class="face-pop absolute whitespace-nowrap font-round font-semibold" :style="{ ...line(at.value, false), color: 'var(--p-ink)', '--i': 20 + i }">
-            <span class="inline-flex items-baseline origin-bottom-left scale-(--fit)"
+          <!-- 값과 단위는 오른쪽 끝에 붙고, 칸을 넘으면 둘 다 같은 비율로 줄인다(카드 그림과 같다) -->
+          <p v-fit class="face-pop absolute flex justify-end whitespace-nowrap font-round font-semibold" :style="{ ...line(at.value, false), color: 'var(--p-ink)', '--i': 20 + i }">
+            <span class="inline-flex shrink-0 items-baseline origin-bottom-right scale-(--fit)"
               ><StatValue :value="stats[i]?.value ?? ''" :play="play" /><span v-if="stats[i]?.unit" class="ml-[calc(var(--card-u)*8)]" :style="{ fontSize: u(at.unit.size) }">{{ stats[i]?.unit }}</span></span
             >
           </p>
@@ -199,8 +201,8 @@ const label = computed(() => [title.value, when.value.long, top.value ? `${top.v
 // 카드 px → 화면 길이
 const u = (n: number) => `calc(var(--card-u) * ${n})`;
 const box = (b: Box) => ({ left: u(b.x), top: u(b.y), width: u(b.w), height: u(b.h) });
-// 글자 한 줄: 카드 그림은 기준선(y)에 놓으므로 기준선이 같은 자리에 오게 상자를 올린다. 상자 높이는 LINE 배(글자의 위아래가 잘리지 않게), 가운데 정렬이면 x가 가운데
-const line = (l: CardLine, clip = true) => ({ left: u(l.center ? l.x - l.w / 2 : l.x), top: u(l.y - l.size * (BASELINE + (LINE - 1) / 2)), width: u(l.w), fontSize: u(l.size), lineHeight: String(LINE), ...(clip ? {} : { overflow: "hidden" }) });
+// 글자 한 줄: 카드 그림은 기준선(y)에 놓으므로 기준선이 같은 자리에 오게 상자를 올린다. 상자 높이는 LINE 배(글자의 위아래가 잘리지 않게), 가운데 정렬이면 x가 가운데, 오른쪽 정렬이면 x가 오른쪽 끝
+const line = (l: CardLine, clip = true) => ({ left: u(l.center ? l.x - l.w / 2 : l.end ? l.x - l.w : l.x), top: u(l.y - l.size * (BASELINE + (LINE - 1) / 2)), width: u(l.w), fontSize: u(l.size), lineHeight: String(LINE), ...(clip ? {} : { overflow: "hidden" }) });
 // 띠(알약): 폭은 글자 길이에 맞추고 maxW에서 자른다. right면 x가 오른쪽 끝
 const tape = (t: CardTape) => ({ ...(t.right ? { right: u(CARD.width - t.x) } : { left: u(t.x) }), top: u(t.y), height: u(t.h), maxWidth: u(t.maxW), fontSize: u(t.size), padding: `0 ${u(t.h * 0.4)}` });
 // 모양 안의 글자 줄: 카드 좌표를 모양 상자 기준으로 옮긴다

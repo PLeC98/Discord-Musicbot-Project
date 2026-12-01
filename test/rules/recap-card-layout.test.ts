@@ -10,7 +10,7 @@ const topOf = (l: CardLine) => l.y - l.size;
 const bottomOf = (l: CardLine) => l.y + l.size * 0.25;
 // 구역 사이에 남겨 둘 최소 간격(px)
 const CLEAR = 30;
-const lineBox = (l: CardLine): Box => ({ x: l.center ? l.x - l.w / 2 : l.x, y: topOf(l), w: l.w, h: l.size * 1.25 });
+const lineBox = (l: CardLine): Box => ({ x: l.center ? l.x - l.w / 2 : l.end ? l.x - l.w : l.x, y: topOf(l), w: l.w, h: l.size * 1.25 });
 const tapeBox = (t: CardTape): Box => ({ x: t.right ? t.x - t.maxW : t.center ? t.x - t.maxW / 2 : t.x, y: t.y, w: t.maxW, h: t.h });
 
 const inputs: CardLayoutInput[] = [];
@@ -68,7 +68,10 @@ test("목록은 다섯 줄까지, 두 열이면 나란히, 숫자는 첫 번째�
     l.stats.map((s) => s.burst),
     [true, false, false],
   );
-  for (let i = 1; i < l.stats.length; i++) assert.ok((l.stats[i]?.box.x ?? 0) >= (l.stats[i - 1]?.box.x ?? 0) + (l.stats[i - 1]?.box.w ?? 0), "숫자 칸이 겹치지 않는다");
+  const apart = (a: Box, b: Box) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+  for (let i = 0; i < l.stats.length; i++) for (let j = i + 1; j < l.stats.length; j++) assert.ok(apart(l.stats[i]!.box, l.stats[j]!.box), "숫자 칸이 겹치지 않는다");
+  // 해 모양 옆 칸은 넓어 긴 장르 이름(일렉트로니카, R&B/Soul)이 크게 들어간다
+  for (const s of l.stats.slice(1)) assert.ok(s.value.w >= 380, `값 폭 ${s.value.w}`);
 });
 
 test("목록이 짧거나 없으면 1위 그림이 커지고, 아래에 큰 빈 곳이 남지 않는다", () => {

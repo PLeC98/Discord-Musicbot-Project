@@ -21,23 +21,26 @@ const CARD_BLOBS = [
 /** 글자 굵기: strong(제목, 값), medium(라벨, 이름) */
 type CardFace = "strong" | "medium";
 type Box = { x: number; y: number; w: number; h: number };
-/** 글자 한 줄. y는 기준선, w는 넘으면 자르는 폭. center면 x는 가운데 */
-type CardLine = { x: number; y: number; w: number; size: number; face: CardFace; center?: boolean };
+/** 글자 한 줄. y는 기준선, w는 넘치면 잘라 내는 폭. center면 x는 가운데, end면 x는 오른쪽 끝 */
+type CardLine = { x: number; y: number; w: number; size: number; face: CardFace; center?: boolean; end?: boolean };
 /** 글자가 든 띠(알약). 폭은 글자 길이에 맞추고 maxW에서 자른다. right면 x는 오른쪽 끝, center면 가운데. outline이면 채우지 않고 윤곽만 */
 type CardTape = { x: number; y: number; h: number; size: number; maxW: number; right?: boolean; center?: boolean; outline?: boolean };
 /** 모양으로 오린 그림. ring은 테두리 두께(겹친 그림 사이를 가른다), rotate는 모양의 회전 각도(도) */
 type CardArt = { box: Box; shape: ShapeName; rotate: number; ring: number };
 /** 순위 목록 한 열: 머리글과 줄마다 번호, 그림, 이름 */
 type CardList = { label: CardLine; rows: Array<{ rank: CardLine; art: Box; name: CardLine }> };
-/** 숫자 하나. burst면 해 모양(가운데에 라벨, 값, 단위 세 줄, rotate는 모양의 회전 각도), 아니면 칸(라벨, 값 옆에 단위) */
+/** 숫자 하나. burst면 해 모양(가운데에 라벨, 값, 단위 세 줄, rotate는 모양의 회전 각도), 아니면 넓은 칸 한 줄(왼쪽에 라벨, 오른쪽 끝에 값과 단위) */
 type CardStat = { box: Box; burst: boolean; rotate: number; label: CardLine; value: CardLine; unit: CardLine };
 
 type CardLayout = {
   /** 누구의 리캡(채운 띠), 서명(윤곽 띠, 없으면 null) */
   title: CardTape;
   brand: CardTape | null;
-  /** 기간: 거대한 글자의 기준선 왼쪽 끝(x, y)과 크기, 그 위의 연도 줄(진행 중 표시가 옆에 붙는다, 연간 리캡에는 없음) */
-  period: { x: number; y: number; size: number; kicker: CardLine };
+  /**
+   * 기간: 거대한 글자의 기준선 왼쪽 끝(x, y)과 크기, 진행 중 표시의 크기(거대한 글자 오른쪽, 글자 높이 가운데).
+   * 연도(kicker)는 머리 띠 오른쪽에 gap만큼 띄운 같은 줄(x는 띠 끝에서 그리는 쪽이 정한다, 연간 리캡에는 없음)
+   */
+  period: { x: number; y: number; size: number; ongoing: number; kicker: CardLine; gap: number };
   /** 1위 곡(없으면 1위 방송) 그림: 모서리가 둥근 정사각형(알아볼 수 있게 모양대로 오리지 않는다), 뒤에 쿠키 받침판 */
   hero: { box: Box; radius: number; plate: CardArt } | null;
   /** 주변 그림(차례대로) */
@@ -62,15 +65,15 @@ const ORBIT_SLOTS = 2;
 
 const { width: W, height: H, pad: PAD } = CARD;
 const INNER = W - PAD * 2;
-/** 머리: 띠의 위 끝과 높이, 서명 띠 폭의 상한, 연도 줄의 기준선과 크기, 거대한 기간 글자의 기준선과 크기, 머리 아래 끝(기간 글자 기준선에서 띄운다) */
+/** 머리: 띠의 위 끝과 높이, 서명 띠 폭의 상한, 연도의 크기와 띠 옆에 남겨 둘 폭, 거대한 기간 글자의 기준선과 크기, 머리 아래 끝(기간 글자 기준선에서 띄운다) */
 const TAPE_Y = 60;
 const TAPE_H = 64;
 const BRAND_MAX = 340;
-const KICKER_Y = 200;
-const KICKER_SIZE = 40;
-const PERIOD_Y = 380;
-const PERIOD_SIZE = 196;
-const HEAD_BOTTOM = PERIOD_Y + 20;
+const KICKER_SIZE = 38;
+const KICKER_ROOM = 190;
+const PERIOD_Y = 340;
+const PERIOD_SIZE = 210;
+const HEAD_BOTTOM = PERIOD_Y + 24;
 /** 숫자, 한글 윗선의 높이(글자 크기에 대한 비율) */
 const CAP = 0.74;
 /** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
@@ -87,10 +90,12 @@ const ROW = 60;
 const ROW_ART = 52;
 const RANK_W = 42;
 const COL_GAP = 40;
-/** 숫자 줄의 높이, 들은 시간 해 모양의 한 변, 칸 사이 */
-const STAT_H = 196;
+/** 해 모양 옆 칸이 하나일 때 칸의 높이, 들은 시간 해 모양의 한 변(숫자 구역의 높이), 칸 사이 간격 */
+const STAT_H = 132;
 const BURST = 248;
 const STAT_GAP = 20;
+/** 숫자 칸 라벨(재생, 1위 장르, 들은 날)의 폭. 남은 폭은 값 */
+const STAT_LABEL = 190;
 /** 구역 사이 간격의 하한과 아래 여백 */
 const GAP = 30;
 const BOTTOM = 40;
@@ -156,10 +161,9 @@ function listsPart(input: CardLayoutInput, rows: number, y: number, k: number) {
   return { panel, lists };
 }
 
-// 숫자 구역(위 끝 y, 개수 n): 첫째(들은 시간)는 해 모양, 나머지는 남는 폭을 칸들이 나눈다. 구역 높이는 해 모양(칸보다 높다)이고 칸은 그 가운데
+// 숫자 구역(위 끝 top, 개수 n): 첫째(들은 시간)는 해 모양, 나머지는 그 오른쪽에 위아래로 쌓은 넓은 칸(긴 장르 이름도 들어가게). 구역 높이는 해 모양과 같다
 function statsPart(n: number, top: number): CardStat[] {
   const burstBox = { x: PAD - 12, y: top, w: BURST, h: BURST };
-  const y = top + (BURST - STAT_H) / 2;
   const cx = burstBox.x + BURST / 2;
   const cy = burstBox.y + BURST / 2;
   const inner = BURST * 0.7;
@@ -167,20 +171,18 @@ function statsPart(n: number, top: number): CardStat[] {
     box: burstBox,
     burst: true,
     rotate: -6,
-    label: { x: cx, y: cy - 66, w: inner, size: 34, face: "medium", center: true },
-    value: { x: cx, y: cy + 32, w: inner, size: 92, face: "strong", center: true },
-    unit: { x: cx, y: cy + 90, w: inner, size: 36, face: "strong", center: true },
+    label: { x: cx, y: cy - 72, w: inner, size: 34, face: "medium", center: true },
+    value: { x: cx, y: cy + 28, w: inner, size: 88, face: "strong", center: true },
+    unit: { x: cx, y: cy + 92, w: inner, size: 36, face: "strong", center: true },
   };
-  const start = burstBox.x + BURST + 28;
+  const x = burstBox.x + BURST + 24;
+  const w = W - PAD + 20 - x;
   const rest = n - 1;
-  const shares = rest === 2 ? [0.53, 0.47] : [1];
-  const free = W - PAD + 20 - start - STAT_GAP * (rest - 1);
-  let x = start;
-  const boxes = shares.slice(0, rest).map((share): CardStat => {
-    const w = free * share;
-    const at = { box: { x, y, w, h: STAT_H }, burst: false, rotate: 0, label: { x: x + 36, y: y + 60, w: w - 72, size: 36, face: "medium" as const }, value: { x: x + 34, y: y + 150, w: w - 68, size: 80, face: "strong" as const }, unit: { x: x + 34, y: y + 150, w: 0, size: 36, face: "strong" as const } };
-    x += w + STAT_GAP;
-    return at;
+  const h = rest > 1 ? (BURST - STAT_GAP) / 2 : STAT_H;
+  const boxes = Array.from({ length: rest }, (_, i): CardStat => {
+    const y = rest > 1 ? top + i * (h + STAT_GAP) : top + (BURST - h) / 2;
+    const base = y + h / 2;
+    return { box: { x, y, w, h }, burst: false, rotate: 0, label: { x: x + 36, y: base + 12, w: STAT_LABEL, size: 34, face: "medium" }, value: { x: x + w - 36, y: base + 22, w: w - 72 - STAT_LABEL - 24, size: 60, face: "strong", end: true }, unit: { x: x + w - 36, y: base + 22, w: 0, size: 32, face: "strong", end: true } };
   });
   return n > 0 ? [first, ...boxes] : [];
 }
@@ -210,9 +212,9 @@ function cardLayout(input: CardLayoutInput): CardLayout {
   if (listed) y += gap + listH;
   const stats = input.stats ? statsPart(input.stats, y + gap) : [];
   return {
-    title: { x: PAD, y: TAPE_Y, h: TAPE_H, size: 36, maxW: input.brand ? INNER - BRAND_MAX - 24 : INNER },
+    title: { x: PAD, y: TAPE_Y, h: TAPE_H, size: 36, maxW: INNER - KICKER_ROOM - (input.brand ? BRAND_MAX + 24 : 0) },
     brand: input.brand ? { x: W - PAD, y: TAPE_Y + 3, h: TAPE_H - 6, size: 34, maxW: BRAND_MAX, right: true, outline: true } : null,
-    period: { x: PAD - 10, y: PERIOD_Y, size: PERIOD_SIZE, kicker: { x: PAD, y: KICKER_Y, w: INNER, size: KICKER_SIZE, face: "strong" } },
+    period: { x: PAD - 10, y: PERIOD_Y, size: PERIOD_SIZE, ongoing: 32, kicker: { x: PAD, y: TAPE_Y + TAPE_H / 2 + KICKER_SIZE * 0.36, w: KICKER_ROOM - 20, size: KICKER_SIZE, face: "strong" }, gap: 20 },
     hero: top ? top.hero : null,
     orbit: top ? top.orbit : [],
     badge: top ? top.badge : null,

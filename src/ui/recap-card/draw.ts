@@ -8,7 +8,7 @@ import { DEFAULT_SEED, cardPaint, type CardPaint, type StoryScheme } from "../..
 import { TONE_OF_STYLE, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
-import { CARD, CARD_BLOBS, CARD_OUTLINE, HERO_SHADOW, cardLayout, type Box, type CardArt, type CardLayout, type CardLine, type CardStat, type CardTape } from "../../rules/recap-card-layout.ts";
+import { CAP, CARD, CARD_BLOBS, CARD_OUTLINE, HERO_SHADOW, cardLayout, type Box, type CardArt, type CardLayout, type CardLine, type CardStat, type CardTape } from "../../rules/recap-card-layout.ts";
 import { cardArts, cardStats, seedArtOf } from "../../rules/recap-card-content.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -166,7 +166,7 @@ function background(g: SKRSContext2D, p: CardPaint) {
 }
 
 // 띠(알약): 채운 것은 ink 바탕에 field 글자, outline이면 윤곽만. 앞에 아이콘을 둘 수 있다
-function tape(g: SKRSContext2D, raw: string, at: CardTape, p: CardPaint, icon?: "music_note") {
+function tape(g: SKRSContext2D, raw: string, at: CardTape, p: CardPaint, icon?: "music_note"): number {
   const padX = at.h * 0.4;
   const iconW = icon ? at.size * 1.1 + 8 : 0;
   const shown = fitted(g, raw, "strong", at.size, at.maxW - padX * 2 - iconW);
@@ -184,34 +184,37 @@ function tape(g: SKRSContext2D, raw: string, at: CardTape, p: CardPaint, icon?: 
   }
   if (icon) drawIcon(g, icon, { x: x + padX - 4, y: at.y + (at.h - at.size * 1.1) / 2, size: at.size * 1.1 }, ink);
   text(g, shown, x + padX + iconW, at.y + at.h / 2 + at.size * 0.36, { face: "strong", size: at.size, color: ink });
+  return w;
 }
 
-/** 기간 문구: 거대한 글자, 그 위의 작은 연도(연간 리캡에는 없음) */
+/** 기간 문구: 거대한 글자, 머리 띠 옆의 연도(연간 리캡에는 없음) */
 type When = { short: string; kicker: string | null };
 
-// 머리: 누구의 리캡, 서명
-function head(g: SKRSContext2D, d: RecapCardData, T: CardText, layout: CardLayout, p: CardPaint) {
-  tape(g, T.title(d.scope, d.name, d.owner), layout.title, p);
+// 머리: 누구의 리캡 띠와 그 옆의 연도, 서명
+function head(g: SKRSContext2D, d: RecapCardData, layout: CardLayout, p: CardPaint, { title, when }: { title: string; when: When }) {
+  const w = tape(g, title, layout.title, p);
+  const k = layout.period.kicker;
+  if (when.kicker) line(g, when.kicker, { ...k, x: layout.title.x + w + layout.period.gap }, p.ink);
   if (layout.brand && d.brand) tape(g, d.brand, layout.brand, p, "music_note");
 }
 
-// 기간: 연도 줄(옆에 진행 중 표시), 그 아래 거대한 글자(칸을 넘으면 줄인다)
+// 기간: 거대한 글자(칸을 넘으면 줄인다), 진행 중이면 그 오른쪽, 글자 높이의 가운데에 윤곽 띠
 function period(g: SKRSContext2D, when: When, at: CardLayout["period"], p: CardPaint, ongoing: string | null) {
-  if (when.kicker) line(g, when.kicker, at.kicker, p.ink);
-  if (ongoing) {
-    setFace(g, "strong", at.kicker.size);
-    const x = at.kicker.x + (when.kicker ? g.measureText(when.kicker).width + 20 : 0);
-    setFace(g, "medium", 30);
-    const pill = roundRect({ x, y: at.kicker.y - 40, w: g.measureText(ongoing).width + 40, h: 50 }, 25);
-    g.lineWidth = CARD_OUTLINE;
-    g.strokeStyle = p.ink;
-    g.stroke(pill);
-    text(g, ongoing, x + 20, at.kicker.y - 15 + 30 * 0.36, { face: "medium", size: 30, color: p.ink });
-  }
+  setFace(g, "medium", at.ongoing);
+  const pillW = ongoing ? g.measureText(ongoing).width + 40 : 0;
   setFace(g, "strong", at.size);
-  const room = CARD.width - CARD.pad - at.x;
+  const room = CARD.width - CARD.pad - at.x - (ongoing ? pillW + 28 : 0);
   const size = Math.floor(at.size * Math.min(1, room / g.measureText(when.short).width));
   text(g, when.short, at.x, at.y, { face: "strong", size, color: p.display });
+  if (!ongoing) return;
+  setFace(g, "strong", size);
+  const x = at.x + g.measureText(when.short).width + 28;
+  const mid = at.y - (size * CAP) / 2;
+  const pill = roundRect({ x, y: mid - 25, w: pillW, h: 50 }, 25);
+  g.lineWidth = CARD_OUTLINE;
+  g.strokeStyle = p.ink;
+  g.stroke(pill);
+  text(g, ongoing, x + 20, mid + at.ongoing * 0.36, { face: "medium", size: at.ongoing, color: p.ink });
 }
 
 // 1위 그림: 쿠키 받침판, 그 위 정사각형 그림(부드러운 그림자)
@@ -326,12 +329,15 @@ function stat(g: SKRSContext2D, v: StatValue, at: CardStat, p: CardPaint) {
     return;
   }
   g.fillStyle = p.paper;
-  g.fill(roundRect(at.box, 44));
+  g.fill(roundRect(at.box, Math.min(44, at.box.h / 2)));
   line(g, v.label, at.label, p.ink);
-  setFace(g, "strong", Math.floor(at.value.size * k));
-  const valueW = g.measureText(v.value).width;
-  text(g, v.value, at.value.x, at.value.y, { face: "strong", size: Math.floor(at.value.size * k), color: p.ink });
-  if (v.unit) text(g, v.unit, at.value.x + valueW + 8, at.value.y, { face: "strong", size: Math.floor(at.unit.size * k), color: p.ink });
+  // 값과 단위는 오른쪽 끝에 붙인다
+  const size = Math.floor(at.value.size * k);
+  setFace(g, "strong", Math.floor(at.unit.size * k));
+  const unitW = v.unit ? g.measureText(v.unit).width + 8 : 0;
+  if (v.unit) text(g, v.unit, at.value.x - unitW + 8, at.value.y, { face: "strong", size: Math.floor(at.unit.size * k), color: p.ink });
+  setFace(g, "strong", size);
+  text(g, v.value, at.value.x - unitW - g.measureText(v.value).width, at.value.y, { face: "strong", size, color: p.ink });
 }
 
 /** 리캡 카드 한 장(JPEG) */
@@ -354,7 +360,7 @@ async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
   const canvas = createCanvas(CARD.width, CARD.height);
   const g = canvas.getContext("2d");
   background(g, p);
-  head(g, d, T, layout, p);
+  head(g, d, layout, p, { title: T.title(d.scope, d.name, d.owner), when });
   period(g, when, layout.period, p, d.ongoing ? T.ongoing : null);
   if (layout.hero) hero(g, image, layout.hero, p);
   layout.orbit.forEach((one, i) => orbitArt(g, around[i] as Image, one, p));
