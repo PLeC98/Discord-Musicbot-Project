@@ -7,7 +7,7 @@ type Seat = { channelId: string; setBy: string | null; setAt: number };
 
 const seats = new Map<string, Seat>();
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => stateDb.get();
 
 /** DB의 자리를 메모리로 읽는다. 기동 때 DB를 연 뒤 한 번 */

@@ -51,7 +51,7 @@ const source = z.discriminatedUnion("type", [firstSource, ...restSources], {
 const genre = z.preprocess(
   plain,
   z.object({
-    // 보여 줄 이름(디스코드 메뉴, 화면). 없으면 식별자를 그대로 보인다. 디스코드 선택지 이름은 100자까지
+    // 보여 줄 이름(디스코드 메뉴, 화면). 없으면 식별자를 그대로 표시한다. 디스코드 선택지 이름은 100자까지
     label: present((v) => typeof v === "string" && v.trim() !== "" && v.length <= 100, "genre-label"),
     emoji: present((v) => v === "" || ONE_EMOJI.test(String(v)) || ONE_TOKEN.test(String(v)), "genre-emoji"),
     // 맨 위 keywords: 는 읽지 않고 sources로 옮기라고 알린다(두 형식을 함께 받지 않는다)
@@ -88,7 +88,7 @@ const genres = z.preprocess(
   }, ALWAYS),
 );
 
-/** 문서의 defaults에 필드가 없을 때 봇이 쓰는 값. 길이 상한(maxDurationSec)은 비우면 없다. 대시보드도 비운 입력란에 이 값을 보인다 */
+/** 문서의 defaults에 필드가 없을 때 봇이 쓰는 값. 길이 상한(maxDurationSec)은 비우면 없다. 대시보드도 비운 입력란에 이 값을 표시한다 */
 const GENRE_DEFAULTS = { prefetchCount: 1, minDurationSec: 60, maxDurationSec: null } as const;
 
 const defaults = z.preprocess(

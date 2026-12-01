@@ -1,4 +1,4 @@
-// 유튜브 접속 경로의 지금 상태(auth의 statusSnapshot). 대시보드 운영자 화면이 그대로 받으므로 Node를 부르지 않는 여기에 둔다
+// 유튜브 접속 경로의 지금 상태(auth의 statusSnapshot). 대시보드 운영자 화면이 그대로 받으므로 Node를 import하지 않는 여기에 둔다
 
 /** POToken: 켜짐, 설정은 켰는데 서버가 없음, 꺼짐 */
 type PotState = "on" | "missing" | "off";

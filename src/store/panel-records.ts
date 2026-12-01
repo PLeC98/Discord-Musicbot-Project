@@ -9,7 +9,7 @@ import { L } from "../infra/log/text.ts";
 /** 현재 재생 패널의 위치 */
 type PanelRecord = { channelId: string | null; messageId: string };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => stateDb.get();
 
 // 서버마다 읽어 둔 위치. 없으면 null을 담는다

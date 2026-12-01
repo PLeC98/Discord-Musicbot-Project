@@ -1,4 +1,4 @@
-// 이미지의 대표색(화면 색 체계의 바탕색 씨앗) 선택. 화면과 봇이 같은 계산을 쓴다. Node에 기대는 것이 없다.
+// 이미지의 대표색(화면 색 체계의 바탕색을 만드는 기준 색상) 선택. 화면과 봇이 같은 계산을 쓴다. Node에 기대는 것이 없다.
 // 가운데를 잘라 줄인 픽셀을 Material 색 유틸리티로 양자화(Celebi 64색)해 점수가 가장 높은 색을 선택하고, 쓸 만한 색이 없으면 COLORLESS(회색 테마)다
 
 import { QuantizerCelebi, Score } from "@material/material-color-utilities";

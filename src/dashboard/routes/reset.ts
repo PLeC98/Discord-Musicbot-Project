@@ -19,7 +19,7 @@ import { L } from "../../infra/log/text.ts";
 const resetRouter = express.Router();
 resetRouter.use(requireOwner);
 
-// 대시보드가 보이는 봇 이름(identity의 /api/bot과 같다). 준비 전이면 빈 문자열(봇 전체 초기화를 받지 않는다)
+// 대시보드가 표시하는 봇 이름(identity의 /api/bot과 같다). 준비 전이면 빈 문자열(봇 전체 초기화를 받지 않는다)
 const botNameOf = (req: Request) => (req.app.locals.bot.client.user?.username as string | undefined) ?? "";
 const launcherOf = (req: Request) => Boolean(req.app.locals.restart);
 const overviewOf = (req: Request): ResetOverview => reset.overview(botNameOf(req), launcherOf(req));

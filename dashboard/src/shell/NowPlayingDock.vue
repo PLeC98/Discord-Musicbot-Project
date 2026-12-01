@@ -119,7 +119,7 @@ function openServer() {
   if (np.guildId) void router.push(`/servers/${np.guildId}`);
 }
 
-// 탐색은 태블릿, PC에서만 한다. 휴대폰의 진행 막대는 표시 전용이다
+// 탐색은 태블릿, PC에서만 한다. 휴대폰의 진행 바는 표시 전용이다
 const seekable = computed(() => np.canControl && np.duration > 0 && !np.track?.isLive);
 const seekBar = useSeekBar({
   el: trackEl,

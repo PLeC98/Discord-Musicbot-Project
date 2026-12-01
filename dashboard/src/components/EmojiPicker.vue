@@ -107,7 +107,7 @@ const loadError = ref("");
 // 그냥 다 펼친 채로 동작해야 하므로 실패는 삼킨다.
 const STORE_KEY = "emojiPicker.collapsed";
 
-// 분류 이름(화면 언어). 앱 이모지 분류는 따로 둔다
+// 분류 이름(표시 언어). 앱 이모지 분류는 따로 둔다
 const groupName = (id: EmojiGroup["id"]) => (id === "app" ? T.appEmojiGroup : T.emojiGroups[id]);
 
 function toggleGroup(id: string) {
@@ -115,7 +115,7 @@ function toggleGroup(id: string) {
   writeStored(STORE_KEY, JSON.stringify(Object.keys(collapsed.value).filter((k) => collapsed.value[k])));
 }
 
-// 현재 불러온 목록의 언어. 화면 언어가 바뀌면 다음에 열 때 새 언어 목록을 불러온다
+// 현재 불러온 목록의 언어. 표시 언어가 바뀌면 다음에 열 때 새 언어 목록을 불러온다
 let listLanguage: string | null = null;
 
 async function load() {

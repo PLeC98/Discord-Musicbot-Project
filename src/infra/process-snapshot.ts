@@ -58,7 +58,7 @@ function readText(file: string, action: LogText, perPid = false) {
   }
 }
 
-// /proc의 클럭 틱 단위(USER_HZ). 커널이 사용자 공간에 늘 100으로 보인다
+// /proc의 클럭 틱 단위(USER_HZ). 커널이 사용자 공간에 늘 100으로 보여 준다
 const TICKS_PER_SECOND = 100;
 
 /** /proc/<pid>/stat 한 줄. comm은 괄호 안이고 공백, 괄호가 들어갈 수 있어 마지막 ")" 뒤부터 나눈다 */

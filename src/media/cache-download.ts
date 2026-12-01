@@ -43,7 +43,7 @@ import { sec } from "../infra/log/seconds.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
 
-// 다운로드에 부르는 소스와 변환에서 여기서 부르는 필드만
+// 다운로드에 호출하는 소스와 변환에서 여기서 호출하는 필드만
 type Sources = {
   youtube: Pick<typeof youtubeSource, "downloadAudio" | "getYtDlpOptions">;
   soundcloud: Pick<typeof soundcloudSource, "download">;
@@ -184,7 +184,7 @@ async function publish(tempPath: string, filepath: string, title?: string | null
   return true;
 }
 
-// 다운로드에 부르는 소스와 변환. 테스트가 가짜를 넘긴다. 넘기지 않은 것은 진짜
+// 다운로드에 호출하는 소스와 변환. 테스트가 가짜를 넘긴다. 넘기지 않은 것은 진짜
 const SOURCES: Sources = { youtube: youtubeSource, soundcloud: soundcloudSource, direct: { getStream: (url) => openDirectInput(url) }, convert: audioConvert, tags: Tags, measure: { durationSec: probeDurationSec }, sponsor: SponsorBlock, equivalent };
 
 // 출처가 유튜브가 아닌 곡을 유튜브에서 받았으면 그 영상(로그 꼬리)
@@ -193,7 +193,7 @@ const youtubeNote = (track: DownloadTrack) => (track.audioUrl && inputKind(track
 // 세그먼트로 다운로드하는 포맷(유튜브 post_live의 DASH 세그먼트, 사운드클라우드 HLS)을 몇 개씩 나란히 다운로드하나. 세그먼트가 아닌 포맷에는 걸리지 않는다.
 // 유튜브는 넷 이상이면 도중에 HTTP 401로 막히고 둘은 막히지 않는다(재생이 같은 곡을 나란히 다운로드해도). 사운드클라우드는 여덟까지 막히지 않는다.
 const CONCURRENT_FRAGMENTS = { youtube: 2, soundcloud: 4 } as const;
-// 캐시를 찾을 때마다 불리므로 폴더 권한 같은 장애는 처음과 복구만 warn, 파일별 줄은 debug
+// 캐시를 찾을 때마다 호출되므로 폴더 권한 같은 장애는 처음과 복구만 warn, 파일별 줄은 debug
 const cacheFileChecks = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.track.cacheFileCheck());
 
 class TrackDownloader {
@@ -476,7 +476,7 @@ class TrackDownloader {
   }
 
   /**
-   * 한 곡을 캐시에 올린다. QueueWarmer가 부르는 유일한 진입점.
+   * 한 곡을 캐시에 올린다. QueueWarmer가 호출하는 유일한 진입점.
    * 이미 다운로드했는지, 다운로드 중인지는 downloadTrack이 판정하므로 여기서 다시 하지 않는다.
    */
   async warm(track: DownloadTrack | null | undefined): Promise<void> {

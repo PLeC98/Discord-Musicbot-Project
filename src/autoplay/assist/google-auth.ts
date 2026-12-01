@@ -5,7 +5,7 @@
 //
 // 이 파일이 다루는 것은 이 기능에서 가장 값비싼 비밀이다. private_key는 어떤 경로로도
 // 밖으로 나가면 안 된다. 오류 메시지에도, 로그에도, 화면에도.
-// 그래서 여기서 던지는 오류는 우리가 쓴 문구뿐이고, 구글 응답은 본문 앞부분만 싣는다.
+// 그래서 여기서 던지는 오류는 우리가 쓴 문구뿐이고, 구글 응답은 본문 앞부분만 담는다.
 
 import crypto from "crypto";
 import { plain, rule, type RuleCode } from "../../rules/rule-problem.ts";
@@ -72,7 +72,7 @@ async function accessToken(where: unknown, { timeoutMs = 15000, fetch: send = fe
   try {
     signature = crypto.createSign("RSA-SHA256").update(signing).sign(account.private_key, "base64url");
   } catch {
-    // 오류에 키가 섞여 나올 수 있다. 저쪽 문구를 그대로 싣지 않는다
+    // 오류에 키가 섞여 나올 수 있다. 저쪽 문구를 그대로 담지 않는다
     throw accountError("ai-google-sign-failed");
   }
 
@@ -84,7 +84,7 @@ async function accessToken(where: unknown, { timeoutMs = 15000, fetch: send = fe
   });
 
   const text = await res.text();
-  // 응답 본문은 바깥 글이라 이유(plain)로 싣는다. 화면에 내보내는 쪽(assist/mask)이 바깥 글에서 키를 가린다
+  // 응답 본문은 바깥 글이라 이유(plain)로 담는다. 화면에 내보내는 쪽(assist/mask)이 바깥 글에서 키를 가린다
   if (!res.ok) throw ruleError(rule("ai-google-token-http", { status: res.status }, plain(text.slice(0, 200))));
 
   let token: { access_token?: string; expires_in?: unknown } | null;

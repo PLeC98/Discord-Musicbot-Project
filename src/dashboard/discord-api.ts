@@ -1,4 +1,4 @@
-// 디스코드 REST(사용자 토큰으로 부르는 것: OAuth 로그인, 초대 화면의 서버 목록). 봇 토큰으로 부르는 것은 discord.js가 한다
+// 디스코드 REST(사용자 토큰으로 호출하는 것: OAuth 로그인, 초대 화면의 서버 목록). 봇 토큰으로 호출하는 것은 discord.js가 한다
 
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
@@ -10,7 +10,7 @@ const TIMEOUT_MS = 10_000;
 
 /** 디스코드 응답. 호출부가 모양(T)을 정한다 */
 type Reply<T> = { data: T };
-/** 디스코드를 부르는 HTTP 클라이언트. 2xx가 아니면 상태와 본문(response)을 실은 오류를 던진다 */
+/** 디스코드를 호출하는 HTTP 클라이언트. 2xx가 아니면 상태와 본문(response)을 담은 오류를 던진다 */
 type DiscordHttp = {
   post<T>(url: string, body: URLSearchParams, init?: { headers?: Record<string, string> }): Promise<Reply<T>>;
   get<T>(url: string, init?: { headers?: Record<string, string> }): Promise<Reply<T>>;

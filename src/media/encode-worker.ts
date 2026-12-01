@@ -2,7 +2,7 @@
  * 재생 인코딩 스레드. 메인(media/encode-pool)이 보낸 20ms PCM 프레임(f32le)에 볼륨 게인과 리미터를 걸어(media/limiter) Opus 패킷으로 돌려준다.
  * 프레임마다 반드시 응답한다(패킷이든 오류든). 메인은 보낸 것과 받은 것으로 지연, 멈춤을 잰다.
  * 응답은 이벤트 루프 한 바퀴에 처리한 것을 모아 메시지 하나로 보낸다. 밀릴수록 배치가 커져 메인의 메시지 비용이 준다.
- * media/opus-encoder, media/limiter와 Node 내장만 부른다. logger를 부르면 이 스레드에 파일 출력이 없는 sink가 따로 생긴다(로그는 메인이 남긴다).
+ * media/opus-encoder, media/limiter와 Node 내장만 import한다. logger를 import하면 이 스레드에 파일 출력이 없는 sink가 따로 생긴다(로그는 메인이 남긴다).
  *
  * 받는 것(parentPort): init, open, frame, close. 주는 것(init 때 받은 포트): ready, replies, load
  */

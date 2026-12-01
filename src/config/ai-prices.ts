@@ -2,7 +2,7 @@
  * AI 값표. 모델마다 100만 토큰당 달러(입력, 출력, 캐시 읽기). AI 사용량 통계의 비용을 기록할 때 센다.
  *
  * models.dev의 공개 값표(MIT / https://github.com/sst/models.dev, https://models.dev/api.json)에서 우리 프로바이더 몫(PROVIDER_SPECS의 prices)의
- * 가격 필드만 추려 실행 위치(`database/ai-prices.json`)에 둔다. 저장소에는 싣지 않는다. 받은 것이 없으면 비용은 모두 "가격 모름"이다.
+ * 가격 필드만 추려 실행 위치(`database/ai-prices.json`)에 둔다. 저장소에는 포함하지 않는다. 받은 것이 없으면 비용은 모두 "가격 모름"이다.
  * 구간 가격(긴 문맥 할증), 할인은 보지 않는다. 판정 요청은 짧아 기본 구간이다.
  */
 import fs from "fs";

@@ -1,5 +1,5 @@
 // /system의 이미지 둘(카드 그리드, 최근 기록 그래프)을 디스코드 컨테이너 안에서 가로를 다 채우는 크기로 그린다.
-// @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다. 값만 받고 판정은 부르는 쪽이 한다
+// @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다. 값만 받고 판정은 호출하는 쪽이 한다
 
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
 import { argbFromHex } from "@material/material-color-utilities";

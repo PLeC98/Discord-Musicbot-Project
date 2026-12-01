@@ -29,7 +29,7 @@ type NewEdit = { op: "set"; target: string; fields: TrackEditFields } | { op: "c
 
 const COLUMNS = "id, op, target, kind, a_key AS aKey, b_key AS bKey, a_name AS aName, b_name AS bName, value, by, at, undone_at AS undoneAt, undone_by AS undoneBy";
 
-/** 수정 한 건을 기록한다(부르는 쪽의 트랜잭션 안에서). 새 수정 번호 */
+/** 수정 한 건을 기록한다(호출하는 쪽의 트랜잭션 안에서). 새 수정 번호 */
 function addEdit(edit: NewEdit, by: string, at: number): number {
   const row = edit.op === "set" || edit.op === "confirm" ? { target: edit.target, kind: null, aKey: null, bKey: null, aName: null, bName: null, value: JSON.stringify(edit.op === "set" ? edit.fields : { artists: edit.artists, title: edit.title }) } : { target: null, kind: edit.kind, aKey: edit.aKey, bKey: edit.bKey, aName: edit.aName, bName: edit.bName, value: null };
   return Number(
@@ -48,7 +48,7 @@ function undoEdit(id: number, by: string, at: number): boolean {
   return conn().prepare("UPDATE track_edits SET undone_at = ?, undone_by = ? WHERE id = ? AND undone_at IS NULL").run(at, by, id).changes > 0;
 }
 
-/** 대상의 지금 수정 번호(되돌리지 않은 set, confirm 중 마지막). 없으면 null. 화면에 보인 상태와 지금 상태가 같은지 맞춰 본다 */
+/** 대상의 지금 수정 번호(되돌리지 않은 set, confirm 중 마지막). 없으면 null. 화면에 표시된 상태와 지금 상태가 같은지 맞춰 본다 */
 function currentEditOf(target: string): number | null {
   return (conn().prepare("SELECT MAX(id) FROM track_edits WHERE target = ? AND undone_at IS NULL").pluck().get(target) as number | null) ?? null;
 }

@@ -162,7 +162,7 @@ class IdleLeave {
     return times.length ? Math.min(...times) : null;
   }
 
-  // 곡이 없을 때만. 재생 중이면 패널이 나갈 시각을 보이지 않는다
+  // 곡이 없을 때만. 재생 중이면 패널이 나갈 시각을 표시하지 않는다
   announce() {
     if (this.player.currentTrack) return;
     const player = this.player;

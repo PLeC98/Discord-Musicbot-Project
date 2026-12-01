@@ -1,12 +1,12 @@
-<!-- 리캡 이야기 쪽의 바탕 장면. 쪽마다 rules/recap-look이 고른 장면(파문 고리, 스펙트럼 막대, 점 격자, 큰 글자, 물결 선, 궤도, 줄무늬)과
-     배치(variant)를 그 쪽의 색 짜임의 장식 색(--md-scene, 글자와 대비가 지켜지는 톤)으로 그린다. 화면 전체를 덮는 점 격자, 줄무늬는 차분한 면 색(--md-scene-muted).
+<!-- 리캡 이야기 페이지의 바탕 장면. 페이지마다 rules/recap-look이 고른 장면(파문 고리, 스펙트럼 막대, 점 격자, 큰 글자, 물결 선, 궤도, 줄무늬)과
+     배치(variant)를 그 페이지의 색 짜임의 장식 색(--md-scene, 글자와 대비가 지켜지는 톤)으로 그린다. 화면 전체를 덮는 점 격자, 줄무늬는 차분한 면 색(--md-scene-muted).
      장식은 글이 오는 위쪽과 가운데를 피해 가장자리, 아래에 둔다. 움직임은 transform만 쓴다(컴포지터에서 돌아 휴대폰에서도 끊기지 않는다). 뜸(beat 0)에서 공개(beat 1)로 가면 장면이 한 번 커진다.
      멈추면 같이 서고(data-paused), 움직임 줄이기 설정이면 처음부터 서 있다 -->
 <template>
   <div class="scene-fade absolute inset-0 overflow-hidden pointer-events-none" :class="quiet && 'opacity-45'" :data-scene="scene" aria-hidden="true">
     <!-- 파문 고리: 같은 M3E 모양의 윤곽이 겹겹이 퍼진다 -->
     <div v-if="scene === 'rings'" class="scene-grow absolute aspect-square" :style="ringBox">
-      <!-- 바깥 고리는 그림 상자 끝에 닿고 상자가 돌며 무대 안에 걸리므로, 상자 경계에서 자르지 않는다(overflow-visible) -->
+      <!-- 바깥 고리는 그림 상자 끝에 닿고 상자가 돌며 스테이지 안에 걸리므로, 상자 경계에서 자르지 않는다(overflow-visible) -->
       <svg class="scene-spin size-full overflow-visible" viewBox="0 0 100 100">
         <path v-for="(ring, i) in rings" :key="i" :d="ring.d" :transform="`translate(${ring.shift} ${ring.shift})`" fill="none" :stroke="i % 2 ? 'var(--md-scene-alt)' : 'var(--md-scene)'" :stroke-width="0.9 - i * 0.08" :opacity="0.95 - i * 0.12" />
       </svg>
@@ -35,7 +35,7 @@
       </svg>
     </div>
 
-    <!-- 궤도: 겹친 원 궤도를 점(그림 대신 모양)이 돈다 -->
+    <!-- 궤도: 겹친 원 궤도를 점(이미지 대신 모양)이 돈다 -->
     <div v-else-if="scene === 'orbit'" class="scene-grow absolute aspect-square" :style="orbitBox">
       <div v-for="(o, i) in orbits" :key="i" class="scene-orbit absolute rounded-full border" :style="o.style">
         <span v-for="(dot, j) in o.dots" :key="j" class="absolute rounded-full" :style="dot"></span>
@@ -54,11 +54,11 @@ import { computed } from "vue";
 import { pathOf, radiiOf, type ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { SceneName } from "../../../src/rules/recap-look.ts";
 
-/** scene: 장면, variant: 배치를 바꾸는 0 ~ 1 수, label: 큰 글자 장면의 글자(짧은 기간 이름), quiet: 글이 무대 아래까지 차는 쪽(장식을 옅고 낮게, 강조 모양 없이) */
+/** scene: 장면, variant: 배치를 바꾸는 0 ~ 1 수, label: 큰 글자 장면의 글자(짧은 기간 이름), quiet: 글이 스테이지 아래까지 차는 페이지(장식을 옅고 낮게, 강조 모양 없이) */
 const props = defineProps<{ scene: SceneName; variant: number; label: string; quiet: boolean }>();
 
 const SHAPES: ShapeName[] = ["cookie12", "sunny", "flower", "cookie9", "clover4", "softBurst", "puffy"];
-// variant에서 정해지는 0 ~ 1 수(같은 쪽이면 늘 같다)
+// variant에서 정해지는 0 ~ 1 수(같은 페이지면 늘 같다)
 const pick = (salt: number) => {
   const x = Math.sin((props.variant * 9973 + salt) * 12.9898) * 43758.5453;
   return x - Math.floor(x);

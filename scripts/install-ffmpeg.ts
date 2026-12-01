@@ -1,6 +1,6 @@
 /**
  * ffmpeg를 목표 릴리스에 맞춘다. BtbN/FFmpeg-Builds의 빌드를 vendor/ffmpeg/의 버전 폴더에 받는다.
- * 봇이 기동 때 인자 없이 자식 프로세스로 부른다. 직접 실행은 버전을 고정하거나 풀 때, 다시 받을 때다.
+ * 봇이 기동 때 인자 없이 자식 프로세스로 실행한다. 직접 실행은 버전을 고정하거나 풀 때, 다시 받을 때다.
  *   pnpm run install:ffmpeg                 고정(없으면 코드의 기본값)으로 맞춘다
  *   pnpm run install:ffmpeg --pin <릴리스>  그 릴리스로 맞추고 성공하면 고정한다
  *   pnpm run install:ffmpeg --unpin         고정을 풀고 기본값으로 맞춘다
@@ -168,7 +168,7 @@ async function main(): Promise<number> {
 main().then(
   (code) => process.exit(code),
   (error: unknown) => {
-    // fetch는 네트워크 오류를 "fetch failed" 하나로 내고 원인을 cause에 싣는다
+    // fetch는 네트워크 오류를 "fetch failed" 하나로 내고 원인을 cause에 담는다
     const cause = (error as { cause?: unknown }).cause;
     say("error", L.ffmpeg.failed({ error: messageOf(error), cause: cause ? `(${messageOf(cause)})` : "" }));
     process.exit(1);

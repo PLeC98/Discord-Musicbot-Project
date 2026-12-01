@@ -1,4 +1,4 @@
-// 앱 이모지 그림 글꼴. 이모지마다 보조 사용자 정의 영역 문자 하나를 그 PNG로 그려, 대시보드 입력란이 앱 이모지를 진짜 글자로 다루게 한다(안드로이드는 인라인 요소를 선택하지 못한다).
+// 앱 이모지 이미지 글꼴. 이모지마다 보조 사용자 정의 영역 문자 하나를 그 PNG로 그려, 대시보드 입력란이 앱 이모지를 진짜 글자로 다루게 한다(안드로이드는 인라인 요소를 선택하지 못한다).
 // 형식은 엔진마다 그리는 것이 달라 두 벌이다: sbix(크롬, 엣지, 안드로이드, 사파리), SVG(파이어폭스). 한 글꼴에 둘 다 넣으면 사파리가 SVG를 먼저 써서 그리지 못한다.
 // 글꼴 단위: 1em = 1024, 이모지는 1em 정사각형, 바닥이 기준선 0.1em 아래(Twemoji 글꼴과 같은 위치)
 
@@ -7,7 +7,7 @@ const ASCENT = 922;
 const DESCENT = -102;
 
 type EmojiFontFormat = "sbix" | "svg";
-/** 문자 하나와 그 그림. png는 size × size */
+/** 문자 하나와 그 이미지. png는 size × size */
 type EmojiGlyph = { codepoint: number; png: Buffer };
 
 const u16 = (v: number) => {
@@ -117,7 +117,7 @@ function svgTable(glyphs: EmojiGlyph[], size: number): Buffer {
   return Buffer.concat([u16(0), u32(10), u32(0), u16(docs.length), ...entries, ...docs]);
 }
 
-/** 그림 글꼴 하나. glyphs의 PNG는 모두 size × size여야 한다 */
+/** 이미지 글꼴 하나. glyphs의 PNG는 모두 size × size여야 한다 */
 function buildEmojiFont(family: string, glyphs: readonly EmojiGlyph[], size: number, format: EmojiFontFormat): Buffer {
   const list = [...glyphs].sort((a, b) => a.codepoint - b.codepoint);
   const count = list.length + 1; // 0 = .notdef

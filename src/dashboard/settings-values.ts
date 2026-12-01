@@ -21,7 +21,7 @@ function shownValues(guild: Guild, doc: GuildDoc): SettingsValues {
 }
 
 /**
- * 그사이 다른 곳에서 바꾼 키. 화면이 읽은 값(from)이 지금 보여 주는 값과 다르고, 지금 값이 이미 바꾸려는 값(to)도 아닌 키다.
+ * 그사이 다른 곳에서 바꾼 키. 화면이 읽은 값(from)이 지금 보여 주는 값과 다르고, 현재 값이 이미 바꾸려는 값(to)도 아닌 키다.
  * to에는 경로가 필터링한 뒤의 값을 넘긴다. 역할은 from도 지금 줄 수 있는 역할로 필터링해 비교한다(그사이 역할이 지워지기만 했으면 충돌이 아니다)
  */
 function conflictsOf(guild: Guild, doc: GuildDoc, keys: readonly SettingsKey[], from: SettingsValues, to: SettingsValues): SettingsKey[] {

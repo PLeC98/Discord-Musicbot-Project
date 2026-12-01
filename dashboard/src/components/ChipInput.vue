@@ -2,7 +2,7 @@
   문자열 목록을 칩으로 다룬다. 검색어와 제외 키워드가 같은 성질이라 한 곳에 모은다.
   Enter로 추가, 지우기 버튼 또는 빈 입력란에서 Backspace로 제거, 칩을 누르면 고친다.
 
-  suggest를 주면 입력하는 동안 후보를 보인다. 후보는 돕는 것일 뿐이라 목록에 없는 말도 Enter로 추가할 수 있다(저쪽이 느리거나 죽어 있어도 입력할 수 있게).
+  suggest를 주면 입력하는 동안 후보를 표시한다. 후보는 돕는 것일 뿐이라 목록에 없는 말도 Enter로 추가할 수 있다(저쪽이 느리거나 죽어 있어도 입력할 수 있게).
 -->
 <template>
   <div ref="root">
@@ -35,7 +35,7 @@
     </div>
 
     <Teleport to="body">
-      <!-- 판 하나가 후보, 조회 중, 실패, 없음을 바꿔 보인다(입력할 때마다 판이 다시 열리지 않게).
+      <!-- 판 하나가 후보, 조회 중, 실패, 없음을 바꿔 표시한다(입력할 때마다 판이 다시 열리지 않게).
            mousedown.prevent: 누르는 순간 입력란이 blur 되면 입력하던 말이 먼저 칩이 된다 -->
       <Transition name="menu">
         <div v-if="suggest && open && state !== 'idle'" ref="panel" :class="state === 'done' && hits.length ? CHIP_PANEL : [CHIP_PANEL_NOTE, state === 'loading' ? 'flex items-center gap-2' : 'whitespace-pre-line']" :style="style">

@@ -43,7 +43,7 @@ type NormalizeCard = { on: boolean; refusal: Code | null };
 type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string; retention: number | null };
 
 /**
- * 서버 설정 화면. cards는 보는 사람에게 보이는 카드이고, 카드의 값은 보이는 카드만 싣는다(안 보이는 카드의 목록, 값은 보내지 않는다).
+ * 서버 설정 화면. cards는 보는 사람에게 보이는 카드이고, 카드의 값은 보이는 카드만 담는다(안 보이는 카드의 목록, 값은 보내지 않는다).
  * playlistAdd의 value는 저장값(null이면 기본), effective는 실제로 쓰는 값
  */
 type GuildSettings = {
@@ -95,14 +95,14 @@ type SettingsConflict = { conflicts: SettingsKey[]; current: SettingsValues };
 
 /**
  * 서버 통계(GET .../listening/stats?period=). period가 없으면 최근 4주. 시각은 UTC 밀리초, 시간은 밀리초.
- * timeZone: 날짜와 분포를 낸 시간대, from: 기간의 시작(전체면 null), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 센다
+ * timeZone: 날짜와 분포를 낸 시간대, from: 기간의 시작(전체면 null), recording: 서버 기록이 켜져 있는지. 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다
  */
 type GuildStats = { period: Period; timeZone: string; from: number | null; recording: boolean; stats: Stats };
 
 /**
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
- * excluded: 리캡에서 뺀 것, canExclude: 보는 사람이 뺄 항목을 바꿀 수 있다(서버 관리자). 보는 사람이 볼 수 있는 음성 채널의 재생만 센다.
+ * excluded: 리캡에서 제외한 것, canExclude: 보는 사람이 제외할 항목을 바꿀 수 있다(서버 관리자). 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다.
  * clips: 줄 키(RecapEntry.key)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 든다
  */
 type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; excluded: RecapExcluded[]; canExclude: boolean; clips: Record<string, RecapClip> };
@@ -113,13 +113,13 @@ type GuildRecap = { period: string; timeZone: string; from: number; to: number; 
  */
 type RecapClip = { token: string; title: string | null; artist: string | null; thumbnail: string | null };
 
-/** 리캡에서 뺀 것 하나. key: 재생 항목 키나 올린 사람 키, title: 그 이름(모르면 null) */
+/** 리캡에서 제외한 것 하나. key: 재생 항목 키나 올린 사람 키, title: 그 이름(모르면 null) */
 type RecapExcluded = { key: string; title: string | null };
-/** 리캡에서 뺄 키 바꾸기의 응답(PUT .../listening/recap/excluded) */
+/** 리캡에서 제외할 키 바꾸기의 응답(PUT .../listening/recap/excluded) */
 type RecapExcludedReply = { excluded: RecapExcluded[] };
 /**
  * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 모양). 열린 리캡만 담는다.
- * ready: 새로 열린 분기나 연 리캡의 기간 키, teaser: 곧 열릴 연 리캡의 해(12월 끝 무렵), month: 새로 열린 월 리캡의 기간 키(점만)
+ * ready: 새로 열린 분기나 연간 리캡의 기간 키, teaser: 곧 열릴 연간 리캡의 해(12월 끝 무렵), month: 새로 열린 월간 리캡의 기간 키(점만)
  */
 type RecapAnnounceReply = { ready: string | null; teaser: number | null; month: string | null };
 

@@ -44,7 +44,7 @@ function makeFloodGuard(windowMs = FLOOD_WINDOW_MS, max = FLOOD_MAX) {
 }
 
 /**
- * 디스코드가 거절한 요청이면 로그만 남기고 true. 부른 곳이 받지 않은 것이라 고칠 곳을 찾게 요청, 서버, 위치를 남긴다.
+ * 디스코드가 거절한 요청이면 로그만 남기고 true. 호출한 곳이 받지 않은 것이라 고칠 곳을 찾게 요청, 서버, 위치를 남긴다.
  * 스택은 error(권한, 그 밖)면 같은 줄에, warn(상호작용 수명, 사라진 대상)이면 debug로 남긴다.
  * guildId: 그 서버(모르면 null), where: 어디서 새어 나왔나
  */
@@ -91,7 +91,7 @@ function fatalShutdown(players: Savables | null | undefined, error: unknown, { e
 /** 핸들러에 넘기는 것. players: 내릴 때 세션을 저장할 플레이어, fault: 서버 하나 다시 시작(없으면 로그만), proc, exit, record: 테스트가 넘긴다 */
 type Options = { players?: Savables; fault?: GuildFault; proc?: Proc; exit?: () => void; record?: Pick<typeof runRecord, "end"> };
 
-// 클라이언트 오류, 처리되지 않은 거부, 잡히지 않은 예외에 핸들러를 건다. 기동이 한 번 부른다
+// 클라이언트 오류, 처리되지 않은 거부, 잡히지 않은 예외에 핸들러를 건다. 기동이 한 번 호출한다
 function installErrorHandlers(client: WatchedClient, { players, fault, proc = process, exit, record }: Options = {}) {
   const flooding = makeFloodGuard();
 

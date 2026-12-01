@@ -33,7 +33,7 @@ type Filters = {
 const ANISONG = "https://anisongdb.com/api";
 
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000;
-// 화면(운영자 자동재생 설정)이 저쪽을 기다리는 한도와, 못 불러왔을 때 다시 부르기까지 쉬는 시간
+// 화면(운영자 자동재생 설정)이 저쪽을 기다리는 한도와, 못 불러왔을 때 다시 호출하기까지 쉬는 시간
 const CATALOG_WAIT_MS = 2000;
 const CATALOG_RETRY_MS = 10 * 60 * 1000;
 
@@ -125,8 +125,8 @@ function anisongFilters(source: Partial<GenreSource>): Filters {
 // files.catbox.moe는 미러가 아니므로 쓰지 않는다(없는 파일이 있다).
 const ANISONG_HOST = "https://nawdist.animemusicquiz.com";
 
-// AnisongDB는 표지를 안 준다. 작품 ID가 후보에 실려 오므로 AniList에서 불러온다.
-// 분당 30회 제한이 있어 곡마다 부르면 닿는다. 한 번 채울 때 ANILIST_BATCH 개씩 묶어 부른다(기본 100곡이면 많아야 두 번).
+// AnisongDB는 표지를 안 준다. 작품 ID가 후보에 담겨 오므로 AniList에서 불러온다.
+// 분당 30회 제한이 있어 곡마다 호출하면 닿는다. 한 번 채울 때 ANILIST_BATCH 개씩 묶어 호출한다(기본 100곡이면 많아야 두 번).
 const ANILIST = "https://graphql.anilist.co";
 
 const ANILIST_BATCH = 50;
@@ -156,7 +156,7 @@ async function anilistCovers(ids: number[]): Promise<Map<number, string>> {
   return covers;
 }
 
-// 후보 하나. 표지를 묶어 불러오는 동안 작품 ID를 잠깐 싣는다(_anilist)
+// 후보 하나. 표지를 묶어 불러오는 동안 작품 ID를 잠깐 담는다(_anilist)
 function candidateOf(song: Song, title: string, id: number, file: string): Candidate & { _anilist?: number | null } {
   const anilist = song.linked_ids?.anilist;
   return {
@@ -170,7 +170,7 @@ function candidateOf(song: Song, title: string, id: number, file: string): Candi
     platform: "anisongdb",
     sourceKey: `amq:${id}`,
     _anilist: anilist || null,
-    // songLength를 durationSec으로 싣지 않는다. 곡 길이가 아니라 AMQ 클립 길이라
+    // songLength를 durationSec으로 담지 않는다. 곡 길이가 아니라 AMQ 클립 길이라
     // 유튜브에서 풀버전을 찾을 때 오답을 부른다.
   };
 }
@@ -181,7 +181,7 @@ async function anisongdb(source: GenreSource): Promise<Candidate[]> {
   const n = Math.min(500, Math.max(1, Number(source.n) || 100));
   const songs = await postJson<Song[] | null>("anisongdb", `${ANISONG}/get_n_random_songs`, { n, filters: anisongFilters(source) });
 
-  // 표지를 묶어 불러오는 동안 작품 ID를 곡에 잠깐 싣는다
+  // 표지를 묶어 불러오는 동안 작품 ID를 곡에 잠깐 담는다
   const out: Array<Candidate & { _anilist?: number | null }> = [];
   const seen = new Set<number>();
   for (const song of songs || []) {

@@ -1,6 +1,6 @@
 // 리캡 이야기 모드에 까는 곡 소리 구간. 리캡 응답을 만들 때 그 사람의 리캡에 든 곡 중 지금 캐시 파일이 있는 것에만 그 사람 전용 표(서명)를 붙이고,
 // 표를 받으면 캐시 파일에서 곡의 가운데쯤을 잘라 봇과 같은 음량 정규화를 걸어 AAC(ADTS)로 준다. 캐시 파일만 읽고 요청으로 원본을 받게 하지 않는다.
-// 리캡 값(연 리캡 저장, 디스코드가 함께 쓴다)에는 표를 넣지 않는다
+// 리캡 값(연간 리캡 저장, 디스코드가 함께 쓴다)에는 표를 넣지 않는다
 
 import crypto from "node:crypto";
 import * as audioCache from "../store/audio-cache.ts";
@@ -74,7 +74,7 @@ function entriesOf(recap: Recap): RecapEntry[] {
 
 /**
  * 리캡의 줄 키마다 userId의 표. 캐시 파일이 없는 줄은 빠진다(소리 없이 넘어간다).
- * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 쪽이 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 쪽에서 나오지 않게)
+ * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 페이지가 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 페이지에서 나오지 않게)
  */
 function clipTokens(userId: string, recap: Recap): Record<string, RecapClip> {
   const out: Record<string, RecapClip> = {};
@@ -94,14 +94,14 @@ function clipTokens(userId: string, recap: Recap): Record<string, RecapClip> {
   return out;
 }
 
-// 재생 항목 키 → 리캡의 곡 줄(화면이 보이는 것과 같은 이름). 곡 줄의 keys는 그 곡의 재생 항목들이다
+// 재생 항목 키 → 리캡의 곡 줄(화면이 표시하는 것과 같은 이름). 곡 줄의 keys는 그 곡의 재생 항목들이다
 function songsByKey(recap: Recap): Map<string, RecapEntry> {
   const out = new Map<string, RecapEntry>();
   for (const entry of entriesOf(recap)) if (!entry.key.startsWith("artist:") && !entry.key.startsWith("channel:")) for (const key of entry.keys) if (!out.has(key)) out.set(key, entry);
   return out;
 }
 
-// 고른 재생 항목의 곡 이름, 가수, 그림. 리캡에 그 곡 줄이 없으면(가수 줄이 고른 다른 곡) 곡 정보, 없으면 항목의 제목과 올린 사람
+// 고른 재생 항목의 곡 이름, 가수, 앨범아트. 리캡에 그 곡 줄이 없으면(가수 줄이 고른 다른 곡) 곡 정보, 없으면 항목의 제목과 올린 사람
 function songOf(key: string, songs: Map<string, RecapEntry>): Omit<RecapClip, "token"> {
   const song = songs.get(key);
   if (song) return { title: song.title, artist: song.artists[0] ?? song.uploader, thumbnail: song.thumbnail };
@@ -170,7 +170,7 @@ function keep(itemKey: string, clip: Buffer) {
 
 /**
  * 재생 항목의 소리 구간. 캐시 파일이 없거나 자르지 못하면 null, 그 사람이나 모두의 줄이 차 있으면 "busy".
- * 같은 항목을 동시에 부르면 한 번만 자른다. signal: 요청이 끊기면 아직 시작하지 않은 자르기를 버린다
+ * 같은 항목을 동시에 호출하면 한 번만 자른다. signal: 요청이 끊기면 아직 시작하지 않은 자르기를 버린다
  */
 function clipOf(itemKey: string, userId: string, signal?: AbortSignal): Promise<Buffer | null | "busy"> {
   const ready = made.get(itemKey);

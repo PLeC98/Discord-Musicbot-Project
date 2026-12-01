@@ -25,11 +25,11 @@ type JoinResult = { kind: "refused"; code: "must-be-in-voice" | VoiceEntryDenied
 
 /**
  * 부른 사람의 음성 채널에 봇을 붙인다. 저장한 세션이 있으면 복원하고, 없으면 곡을 기다리다 나갈 예약을 건다.
- * restoring은 세션 복원을 시작할 때 부른다. 텍스트 채널을 주지 않으면(대시보드) 서버의 전용 채널을 쓴다.
+ * restoring은 세션 복원을 시작할 때 호출한다. 텍스트 채널을 주지 않으면(대시보드) 서버의 전용 채널을 쓴다.
  * go는 비동기 대기(기동 복원, 채널 조회)가 끝난 뒤, 첫 상태 변경 전에 하는 확인이다. 예외를 던지면 아무것도 바꾸지 않는다.
- * 새 플레이어를 만들기 직전에 한 번 더 부른다(그때 예외를 던지면 남은 플레이어를 정리한 것만 반영된다).
+ * 새 플레이어를 만들기 직전에 한 번 더 호출한다(그때 예외를 던지면 남은 플레이어를 정리한 것만 반영된다).
  * 종료가 시작됐으면 플레이어를 만들기 전에 bot-shutting-down으로 거절한다.
- * accepted는 동기 거절 검사를 통과한 뒤, 기동 복원과 음성 연결을 기다리기 전에 부른다.
+ * accepted는 동기 거절 검사를 통과한 뒤, 기동 복원과 음성 연결을 기다리기 전에 호출한다.
  * 그사이 사람이 나갔거나 다른 채널로 옮겼을 수 있어, 사람의 지금 채널로 거절 검사를 다시 하고 그 채널에 붙인다
  */
 async function join(bot: { players: Pick<PlayerSeats, "get" | "set"> }, { guild, member, textChannel = null }: JoinRequest, { restoring, go, accepted }: { restoring?: () => Promise<unknown>; go?: () => void; accepted?: () => Promise<unknown> } = {}): Promise<JoinResult> {

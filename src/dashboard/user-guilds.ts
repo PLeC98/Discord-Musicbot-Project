@@ -82,7 +82,7 @@ function keptList(hit: Kept | undefined, now: number, fresh: boolean) {
 /**
  * 사용자의 서버 전부. key는 세션 ID(캐시 항목의 키), fresh면 KEEP_MS 안이어도 다시 받는다(FRESH_GAP_MS 안이면 캐시된 것).
  * stale이면 KEEP_MS를 넘은 목록도 바로 주고 새로 받기는 뒤에서 한다(자주 갱신하는 표시가 디스코드를 기다리지 않게).
- * 디스코드가 거절하면 상태와 본문을 실은 오류를 던진다(discord-api). 401을 받은 세션은 다시 로그인할 때까지 조회하지 않고 401 예외를 던진다
+ * 디스코드가 거절하면 상태와 본문을 담은 오류를 던진다(discord-api). 401을 받은 세션은 다시 로그인할 때까지 조회하지 않고 401 예외를 던진다
  */
 async function userGuilds(key: string, token: string, options: ListOptions = {}): Promise<UserGuild[]> {
   const { fresh = false, stale = false, http = discordHttp, now = Date.now() } = options;

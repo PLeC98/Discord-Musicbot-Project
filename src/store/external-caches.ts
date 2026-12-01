@@ -13,7 +13,7 @@ type SponsorRow = JsonRow & { api_base: string | null };
 /** 오디오 캐시 내보내기 파일의 SponsorBlock 구간 한 행. data는 담아 둔 원시 JSON 문자열 그대로다 */
 type SponsorExport = { videoId: string; data: string; fetchedAt: number; apiBase: string | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 // ── SponsorBlock 구간 캐시 ──

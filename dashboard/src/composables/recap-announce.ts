@@ -42,7 +42,7 @@ function ask(scope: Scope, guildId: string | null): Promise<RecapAnnounceReply |
   return reply;
 }
 
-/** ready: 아직 안 본 새 분기, 연 리캡의 기간 키, dot: 아직 안 본 새 리캡이 있다(분기, 연, 월). toast면 ready를 알림 하나로(보기를 누르면 그 기간의 이야기) */
+/** ready: 아직 안 본 새 분기, 연간 리캡의 기간 키, dot: 아직 안 본 새 리캡이 있다(분기, 연, 월). toast면 ready를 알림 하나로(보기를 누르면 그 기간의 이야기) */
 export function useRecapAnnounce(scope: Scope, guildId: string | null, { toast = false } = {}) {
   const reply = ref<RecapAnnounceReply | null>(null);
   void ask(scope, guildId).then((value) => (reply.value = value));

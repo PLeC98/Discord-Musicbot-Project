@@ -1,4 +1,4 @@
-// 청취 통계의 숫자 표기: 들은 시간, 큰 숫자 카드의 값과 단위, 비율
+// 청취 통계의 숫자 표기: 청취 시간, 큰 숫자 카드의 값과 단위, 비율
 
 import { formatNumber } from "./locale.ts";
 import { text } from "../text/index.ts";
@@ -7,7 +7,7 @@ const T = text.listeningStats;
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
-/** 들은 시간 표기("3시간 12분", "45분"). 0이면 "0분", 1분보다 짧으면 "1분 미만". 100시간 이상이면 분은 뺀다 */
+/** 청취 시간 표기("3시간 12분", "45분"). 0이면 "0분", 1분보다 짧으면 "1분 미만". 100시간 이상이면 분은 뺀다 */
 export function heardText(ms: number): string {
   if (ms <= 0) return T.duration.m(0);
   if (ms < MINUTE) return T.duration.underMinute;
@@ -19,7 +19,7 @@ export function heardText(ms: number): string {
   return h ? T.duration.hm(formatNumber(h), m) : T.duration.m(m);
 }
 
-/** 큰 숫자 카드의 들은 시간: 한 시간 이상이면 시간(10시간 미만은 소수 한 자리), 아니면 분 */
+/** 큰 숫자 카드의 청취 시간: 한 시간 이상이면 시간(10시간 미만은 소수 한 자리), 아니면 분 */
 export function heardParts(ms: number): { value: string; unit: string } {
   if (ms >= HOUR) {
     const h = ms / HOUR;

@@ -1,4 +1,4 @@
-// 화면 앱을 만들기만 한다. 마운트는 부르는 쪽이 한다
+// 화면 앱을 만들기만 한다. 마운트는 호출하는 쪽이 한다
 
 import { createApp } from "vue";
 import { createPinia } from "pinia";

@@ -78,7 +78,7 @@ async function botChannelAtDiscord(guild: Guild, caller: string, fallback: LogTe
 
 /**
  * 봇의 이 서버 음성 상태 알림이 matches에 맞으면 true, ms 안에 오지 않으면 false.
- * 리스너는 요청을 보내기 전에 붙이고(호출부가 이 함수를 먼저 부른다) 끝나면 뗀다
+ * 리스너는 요청을 보내기 전에 붙이고(호출부가 이 함수를 먼저 호출한다) 끝나면 뗀다
  */
 function botVoiceChanged(guild: Guild, matches: (state: VoiceState) => boolean, ms: number): Promise<boolean> {
   const client = guild.client;

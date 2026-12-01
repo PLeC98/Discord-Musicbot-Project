@@ -1,15 +1,15 @@
-<!-- 리캡 이야기의 요약 쪽: 간직할 한 장. 뜸 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 쪽 안에서 모인다.
-     화면의 카드가 곧 공유하는 그림과 같은 짜임이라(봇이 같은 배치로 그린다) 그림으로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 바탕을 고르고
-     저장, 복사, 다른 앱으로 보낸다(나가는 그림은 봇이 그린 것). 마지막 쪽이면(last) 그 아래에 다음 할 일(같은 기간의 통계, 다시 보기, 리캡에서 뺄 항목) -->
+<!-- 리캡 이야기의 요약 페이지: 간직할 한 장. 뜸 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 페이지 안에서 모인다.
+     화면의 카드가 곧 공유하는 이미지와 같은 짜임이라(봇이 같은 배치로 그린다) 이미지로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 바탕을 고르고
+     저장, 복사, 다른 앱으로 보낸다(나가는 이미지는 봇이 그린 것). 마지막 페이지면(last) 그 아래에 다음 할 일(같은 기간의 통계, 다시 보기, 리캡에서 제외할 항목) -->
 <template>
-  <!-- 넓은 무대에는 위 막대 아래 머리 줄이 없어 위 여백이 좁다 -->
+  <!-- 넓은 스테이지에는 위 막대 아래 머리 줄이 없어 위 여백이 좁다 -->
   <div class="absolute inset-0 flex flex-col gap-3 px-4 pb-4 @sm/stage:px-6" :class="wide ? 'pt-12' : 'pt-20 [@media(max-height:44rem)]:pt-16'">
     <h2 class="summary-tease pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <div class="min-h-0 flex-1 [container-type:size] flex items-center justify-center">
       <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="cardStyle" :scheme="scheme" :brand="brand" :brand-art="brandArt" :play="active" />
     </div>
     <div class="story-rise flex flex-col gap-2" style="--i: 21" data-story-controls>
-      <!-- 넓은 무대는 오른쪽 창의 공유 버튼(공유 창)이 같은 일을 하므로 카드를 키우려고 빼 둔다 -->
+      <!-- 넓은 스테이지는 오른쪽 창의 공유 버튼(공유 창)이 같은 일을 하므로 카드를 키우려고 빼 둔다 -->
       <div v-if="!wide" class="flex items-center gap-2">
         <div class="flex items-center gap-1" role="radiogroup" :aria-label="T.style">
           <button v-for="one in CARD_STYLES" :key="one" type="button" role="radio" :aria-checked="share.style.value === one" :aria-label="T.styles[one]" :title="T.styles[one]" class="tap size-10 rounded-full flex items-center justify-center cursor-pointer" @click.stop="share.pick(one)">
@@ -28,7 +28,7 @@
         <BaseButton v-if="canEdit" variant="text" size="sm" @click.stop="emit('edit')"><Icon name="visibility_off" :size="18" />{{ S.edit }}</BaseButton>
       </div>
     </div>
-    <!-- 저장, 복사의 결과(무대 안 아래의 작은 알림) -->
+    <!-- 저장, 복사의 결과(스테이지 안 아래의 작은 알림) -->
     <Transition name="fade">
       <p v-if="share.status.value" class="pointer-events-none absolute inset-x-0 bottom-28 mx-auto w-fit max-w-[90%] rounded-full bg-inverse-surface px-4 py-2 text-sm text-inverse-on-surface" aria-live="polite">{{ share.status.value }}</p>
     </Transition>
@@ -55,11 +55,11 @@ const T = S.shareSheet;
 
 /**
  * recap: 리캡, scope, name: 서버 리캡인지와 서버 이름, period: 짧은 기간 이름(머리 문장), recapPeriod: 기간, ongoing: 아직 끝나지 않은 기간,
- * scheme: 리캡의 색 체계 변형, brand: 카드의 서명(봇 이름), brandArt: 서명 옆 봇 아바타, last: 마지막 쪽(끝을 겸한다), canEdit: 리캡에서 뺄 항목을 바꿀 수 있다,
- * cardUrl: 리캡 카드 이미지 주소, fileName: 저장할 파일 이름, wide: 넓은 무대(위 막대 아래 머리 줄이 없다), active: 이 쪽이 화면에 보인다(카드가 모인다)
+ * scheme: 리캡의 색 체계 변형, brand: 카드의 서명(봇 이름), brandArt: 서명 옆 봇 아바타, last: 마지막 페이지(끝을 겸한다), canEdit: 리캡에서 제외할 항목을 바꿀 수 있다,
+ * cardUrl: 리캡 카드 이미지 주소, fileName: 저장할 파일 이름, wide: 넓은 스테이지(위 막대 아래 머리 줄이 없다), active: 이 페이지가 화면에 보인다(카드가 모인다)
  */
 const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; brandArt: string | null; last: boolean; canEdit: boolean; cardUrl: string; fileName: string; wide: boolean; active: boolean }>();
-/** details: 같은 기간의 통계로, replay: 다시 보기, edit: 리캡에서 뺄 항목 창 */
+/** details: 같은 기간의 통계로, replay: 다시 보기, edit: 리캡에서 제외할 항목 창 */
 const emit = defineEmits<{ details: []; replay: []; edit: [] }>();
 /** 고른 바탕. 넓은 화면의 공유 창과 같이 쓴다 */
 const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });
@@ -67,7 +67,7 @@ const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });
 const share = useCardShare(
   () => props.cardUrl,
   () => props.fileName,
-  // 넓은 무대에서는 공유 창이 카드 그림을 따로 받는다
+  // 넓은 스테이지에서는 공유 창이 카드 이미지를 따로 받는다
   () => !props.wide,
   () => ({ saved: T.saved, copied: T.copied, copyFailed: T.copyFailed, failed: S.shareFailed }),
   cardStyle,

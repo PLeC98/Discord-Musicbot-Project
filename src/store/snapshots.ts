@@ -1,7 +1,7 @@
 // settings.db 스냅샷. DB 폴더의 backups/ 에 SQLite 백업으로 뜬다(쓰는 중에도 한 시점의 사본). 비밀은 암호문 그대로라 같은 SECRETS_KEY가 있어야 복호화된다.
 //   daily           하루 한 번(기동 시 오늘 것이 없으면 + 한 시간마다 살핀다). 7개
 //   before-import   설정을 불러오기 전, before-restore 복원으로 교체하기 전, before-reset 초기화하기 전. 셋 합쳐 5개
-// 복원: 선택한 스냅샷을 settings.restore.db로 예약하면, 다음 기동이 settings.db를 열기 전에 지금 것을 스냅샷으로 남기고 교체한다(열린 DB를 교체하지 않는다).
+// 복원: 선택한 스냅샷을 settings.restore.db로 예약하면, 다음 기동이 settings.db를 열기 전에 현재 파일을 스냅샷으로 남기고 교체한다(열린 DB를 교체하지 않는다).
 
 import fs from "fs";
 import path from "path";
@@ -36,7 +36,7 @@ const stamp = (at: Date) => `${day(at)}-${pad(at.getHours())}${pad(at.getMinutes
 const dbDir = () => path.dirname(settingsDb.get().name);
 const backupsOf = (dir: string) => path.join(dir, "backups");
 
-/** 목록(새것부터). dir을 주면 그 DB 폴더의 것(열기 전에 부를 때) */
+/** 목록(새것부터). dir을 주면 그 DB 폴더의 것(열기 전에 호출할 때) */
 function list(dir = dbDir()): Snapshot[] {
   const folder = backupsOf(dir);
   let names: string[];
@@ -82,7 +82,7 @@ function removeQuietly(file: string) {
 }
 
 // 오래된 것을 삭제한다(매일 것, 그 밖의 것 따로). 보조 파일(-wal, -shm), 뜨다 멈춰 남은 .part도 삭제한다.
-// 이미 끝낸 일(뜨기, 교체) 뒤에 부르므로 예외를 던지지 않는다. backups/가 없으면(새 PC에 푼 전체 백업) 할 일이 없다
+// 이미 끝낸 일(뜨기, 교체) 뒤에 호출하므로 예외를 던지지 않는다. backups/가 없으면(새 PC에 푼 전체 백업) 할 일이 없다
 function prune(dir: string, now = Date.now()) {
   const folder = backupsOf(dir);
   try {
@@ -120,7 +120,7 @@ function dropWal(file: string) {
 
 /**
  * 지금 settings.db를 뜨고 파일 이름을 돌려준다. 매일 것은 하루 한 이름, 그 밖은 뜰 때마다 새 이름(앞 복원점을 덮지 않는다).
- * tidy가 false면 호출부가 교체를 확정한 뒤 tidy()를 부른다(뜨는 사이 중단한 조작이 앞 복원점을 삭제하지 않게)
+ * tidy가 false면 호출부가 교체를 확정한 뒤 tidy()를 호출한다(뜨는 사이 중단한 조작이 앞 복원점을 삭제하지 않게)
  */
 async function take(kind: SnapshotKind, at = new Date(), { tidy: tidyAfter = true }: { tidy?: boolean } = {}): Promise<string> {
   const dir = dbDir();
@@ -147,7 +147,7 @@ async function take(kind: SnapshotKind, at = new Date(), { tidy: tidyAfter = tru
   return name;
 }
 
-/** 오래된 스냅샷을 삭제한다(take를 tidy 없이 부른 뒤) */
+/** 오래된 스냅샷을 삭제한다(take를 tidy 없이 호출한 뒤) */
 function tidy() {
   prune(dbDir());
 }
@@ -187,7 +187,7 @@ function checkSnapshot(file: string) {
 
 /**
  * 선택한 스냅샷을 복원으로 예약한다(다음 기동에 교체한다). 없는 이름이면 SNAPSHOT_NOT_FOUND.
- * keepScope: 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 지금 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게)
+ * keepScope: 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게)
  */
 function stage(name: string, { keepScope = false }: { keepScope?: boolean } = {}) {
   const dir = dbDir();
@@ -209,7 +209,7 @@ function unstage() {
   fs.rmSync(path.join(dir, `${STAGED}.json`), { force: true });
 }
 
-// 봇 운영자 범위(운영 설정값 OPERATOR_SCOPE). 앱 소유자만 바꾸므로 앱 소유자가 예약하지 않은 복원은 지금 값을 옮겨 둔다
+// 봇 운영자 범위(운영 설정값 OPERATOR_SCOPE). 앱 소유자만 바꾸므로 앱 소유자가 예약하지 않은 복원은 현재 값을 옮겨 둔다
 const SCOPE_KEY = "OPERATOR_SCOPE";
 
 // 예약 설명 파일에 범위를 그대로 두라고 적혀 있나(읽지 못하면 아니다)
@@ -281,7 +281,7 @@ function keepCurrent(dir: string, current: string) {
 }
 
 /**
- * 기동 시 settings.db를 열기 전에 부른다. 예약한 복원이 있으면 지금 것을 before-restore 스냅샷으로 남기고 교체한다.
+ * 기동 시 settings.db를 열기 전에 호출한다. 예약한 복원이 있으면 현재 파일을 before-restore 스냅샷으로 남기고 교체한다.
  * 교체한 스냅샷 이름(없었으면 null)
  */
 function applyStaged(dir: string): string | null {

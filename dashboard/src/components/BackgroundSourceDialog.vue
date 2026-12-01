@@ -88,7 +88,7 @@ import { formatBytes } from "../../../src/ui/format.ts";
 const C = text.loginBackground.card;
 const S = text.loginBackground.source;
 
-/** pending: 가져오는 중인 배경(편집 전 단계를 보인다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
+/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
 const props = defineProps<{ state: LoginBackgroundState | null; busy: boolean; pending: LoginBackgroundItem | null; uploading: { name: string; progress: number } | null }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ upload: []; link: [url: string]; use: [id: string]; remove: [id: string] }>();

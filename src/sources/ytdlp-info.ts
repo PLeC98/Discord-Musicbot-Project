@@ -70,7 +70,7 @@ function readInfo(raw: unknown): YtInfo | null {
   return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) as YtInfo;
 }
 
-/** readInfo가 읽지 못한 출력이 무엇이었나(오류 문장에 싣는다). JSON이 아닌 출력은 글자로 오므로 길이도 싣는다 */
+/** readInfo가 읽지 못한 출력이 무엇이었나(오류 문장에 담는다). JSON이 아닌 출력은 글자로 오므로 길이도 담는다 */
 function answerShape(raw: unknown): LogText {
   if (typeof raw === "string") return L.youtube.infoShapeString({ length: raw.length });
   return L.youtube.infoShapeType({ type: raw === null ? "null" : Array.isArray(raw) ? "array" : typeof raw });

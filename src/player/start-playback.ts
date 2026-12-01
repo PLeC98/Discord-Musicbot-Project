@@ -1,4 +1,4 @@
-// play()의 단계. play()는 이 셋을 차례로 부르고, 둘째와 셋째 사이에서 소리를 연다(media/playback-input).
+// play()의 단계. play()는 이 셋을 차례로 호출하고, 둘째와 셋째 사이에서 소리를 연다(media/playback-input).
 //   prepareStart   틀 곡과 시작 위치. 대기열에서 꺼내고 음성 채널에 붙고, 새로 트는 곡이면 인트로 끝을 시작 위치로
 //   resolveSource  소리를 어디서 받나. 캐시 파일, 위치 이동이면 직전 재생의 주소, 없으면 새 스트림
 //   commitPlaying  연 소리를 튼다. 재생에 딸린 것(SponsorBlock, 볼륨, 재생 기록, 감시, 저장)을 시작한다
@@ -28,7 +28,7 @@ import { logTitle } from "../infra/log/title.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
-/** 소리를 어디서 받을지 정한 것. cacheKey: 여기서 찾은 캐시 파일의 음원 키. 스트림이면 서술자가 키를 싣는다. sponsorKey: SponsorBlock을 조회한 음원 */
+/** 소리를 어디서 받을지 정한 것. cacheKey: 여기서 찾은 캐시 파일의 음원 키. 스트림이면 서술자가 키를 담는다. sponsorKey: SponsorBlock을 조회한 음원 */
 type Source = { cacheFile: string | null; cacheKey: string | null; streamInfo: StreamInfo | null; titleVerified: boolean; isLive: boolean | null; sponsor: Promise<Segments | null>; sponsorKey: string | null };
 const INTRO_START_TOL_SEC = 1; // 0~1초 사이에서 시작하는 구간을 인트로로 본다
 
@@ -48,7 +48,7 @@ async function prepareStart(player: Player, seekMs: number): Promise<{ ok: true;
 
   const wanted = Number(seekMs) || 0;
   let startMs = Math.max(0, Math.floor(wanted));
-  // 새로 트는 곡(위치 이동 아님)이면 스트림을 열기 전에 영상 id와 SponsorBlock을 먼저 확보해
+  // 새로 트는 곡(위치 이동 아님)이면 스트림을 열기 전에 영상 ID와 SponsorBlock을 먼저 확보해
   // 인트로 끝을 시작 위치로 삼는다(0부터 틀고 옮기는 이중 재생을 피한다).
   if (wanted === 0) {
     const track = player.currentTrack;
@@ -57,7 +57,7 @@ async function prepareStart(player: Player, seekMs: number): Promise<{ ok: true;
       if (!track) throw logTextError(L.player.noTrackToPlay());
       if (!track.audioUrl) {
         searching = true;
-        await player.io.findEquivalent(track); // 멱등. 영상 id 확정
+        await player.io.findEquivalent(track); // 멱등. 영상 ID 확정
         searching = false;
       }
       const introEnd = introOffsetMs(await player.io.sponsorFor(track, player.guild.id));
@@ -82,7 +82,7 @@ function introOffsetMs(sponsor: Partial<Pick<Segments, "skipSegments">> | null |
 }
 
 /**
- * 소리를 어디서 받나. 캐시 파일이 있으면 yt-dlp를 부르지 않는다.
+ * 소리를 어디서 받나. 캐시 파일이 있으면 yt-dlp를 실행하지 않는다.
  * 음원 주소가 정해졌으니 SponsorBlock 조회도 여기서 시작해 둔다(여는 동안 나란히 조회한다).
  * @param previous  직전 재생. 같은 곡을 다시 열면 그 재생이 받은 서술자를 다시 쓴다
  */
@@ -153,7 +153,7 @@ function ageCheck(audioUrl: string | null | undefined) {
 }
 
 // 재생목록으로 추가한 곡은 재생목록 페이지가 준 제목을 쓰고 있는데, 같은 영상인데도 다를 수 있다.
-// 스트림을 가져왔다면 그 응답에 영상 자체의 제목이 실려 있으므로 왕복 없이 고칠 수 있다.
+// 스트림을 가져왔다면 그 응답에 영상 자체의 제목이 담겨 있으므로 왕복 없이 고칠 수 있다.
 // (캐시로 재생하는 곡은 여기를 지나지 않는다. 그쪽은 다운로드할 때 고친다.)
 // 스포티파이 곡은 제외한다: 유튜브 동등물의 제목은 다른 문자열이고, 사용자가 추가한 것은
 // 스포티파이 곡이므로 표시는 그쪽이 맞다. 직접 지정한 음원으로 트는 곡도 제외한다(곡 정보는 요청의 것이다).
@@ -184,9 +184,9 @@ function refusedBefore(track: QueuedTrack, previous: CurrentPlayback | null) {
 }
 
 /**
- * 같은 곡을 다시 열 때 직전 재생이 받은 주소를 다시 쓴다(yt-dlp를 다시 부르지 않는다). 위치가 0이어도 같다:
+ * 같은 곡을 다시 열 때 직전 재생이 받은 주소를 다시 쓴다(yt-dlp를 다시 실행하지 않는다). 위치가 0이어도 같다:
  * 새로 받은 유튜브 주소는 앞 광고가 끝날 때까지 본편을 막지만(media/playback-input의 광고 대기) 직전 주소는 그 시간이 이미 지났다.
- * 그 주소를 받은 음원이 지금 곡이 열 음원일 때만 쓴다. 곡의 음원은 재생 중에 바뀔 수 있어(다시 찾기) 곡이 아니라 서술자에 실린 키와 비교한다.
+ * 그 주소를 받은 음원이 지금 곡이 열 음원일 때만 쓴다. 곡의 음원은 재생 중에 바뀔 수 있어(다시 찾기) 곡이 아니라 서술자에 담긴 키와 비교한다.
  * 키를 모르면 다시 쓰지 않는다(잘못 다시 쓰면 다른 소리가 난다).
  * 유튜브만 쓴다. 직접 링크는 서술자를 만드는 데 받는 것이 없고, 사운드클라우드 목록 주소는 받은 지 몇 분 만에 막힌다(주소의 expires는 그보다 한참 뒤다).
  * 파이프로 연 서술자만 쓴다. 주소 분기(HLS, DASH)에는 막혔을 때 새로 받는 길이 없다.
@@ -227,7 +227,7 @@ async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source
 
   const durationSec = audioDurationSec(pb.audioKey, streamInfo, pb.cacheFile);
   pb.lengthMs = durationSec ? durationSec * 1000 : null;
-  // 표시는 처음 보인 값을 지킨다. 캐시 기록은 다운로드해 둔 음원을 잰 값, 스트림 정보는 출처가 준 값이다
+  // 표시는 처음 표시한 값을 지킨다. 캐시 기록은 다운로드해 둔 음원을 잰 값, 스트림 정보는 출처가 준 값이다
   const shown = shownDuration(track, durationSec, pb.cacheFile ? "measured" : "provided");
   if (shown) Object.assign(track, shown);
   // 길이는 끝 판정이 쓰는 음원 길이다(표시 길이가 아니다). 일시정지한 채 여는 곡은 그 원인을 이 줄에 붙인다.
@@ -271,7 +271,7 @@ function recordHanded(player: Player, pb: CurrentPlayback, { continued, liveReop
 // 제목 확인은 받은 서술자가 링크 데이터에 적을 음원(곡의 음원 주소)의 것일 때만 참이다. 여는 동안 다시 찾아졌으면 그 제목은 다른 영상의 것이다
 const verifiedFor = (track: QueuedTrack, source: Pick<Source, "titleVerified" | "streamInfo">) => source.titleVerified && (source.streamInfo?.audioKey ?? null) === audioKeyOf(track.audioUrl);
 
-// 재생 통계와 "이 요청은 이 음원이다"를 DB에 기록. 같은 곡을 이어 틀 때는 재생 횟수를 세지 않는다(퇴거 점수가 본다).
+// 재생 통계와 "이 요청은 이 음원이다"를 DB에 기록. 같은 곡을 이어 틀 때는 재생 횟수를 집계하지 않는다(퇴거 점수가 본다).
 // 재생 횟수는 실제로 튼 음원(playedKey)에, 링크 데이터는 다음에 이 요청을 열 음원(곡의 음원 주소)에 적는다. 둘은 재생 중에 갈릴 수 있다.
 // 기록일 뿐이므로 실패해도 재생을 끌어내리지 않는다. 여기서 예외를 던지면 방금 시작한 소리가 catch에서 멈춘다.
 function recordPlayed(track: QueuedTrack, playedKey: string | null, titleVerified: boolean, { countPlay }: { countPlay: boolean }) {
@@ -295,7 +295,7 @@ function audioDurationSec(audioKey: string | null, streamInfo: Pick<StreamInfo, 
 }
 
 /**
- * 이 재생이 트는 음원의 키. 스트림이면 서술자가 실은 키, 여기서 찾은 캐시 파일이면 그 키.
+ * 이 재생이 트는 음원의 키. 스트림이면 서술자가 담은 키, 여기서 찾은 캐시 파일이면 그 키.
  * 캐시 폴백이 받은 파일이면 트던 스트림이나 곡의 음원 키 중 경로가 맞는 것(막 받은 파일은 캐시 행을 적기 전일 수 있다),
  * 둘 다 아니면 그 파일의 캐시 행에서 찾는다. 모르면 null
  */

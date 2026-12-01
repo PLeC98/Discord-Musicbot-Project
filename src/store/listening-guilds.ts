@@ -15,7 +15,7 @@ type GuildState = {
   deletedAt: number | null;
   leftAt: number | null;
   timeZone: string | null;
-  /** 서버 리캡에서 뺄 키(재생 항목 키, 올린 사람 키). 서버 기록을 지우면 함께 비운다 */
+  /** 서버 리캡에서 제외할 키(재생 항목 키, 올린 사람 키). 서버 기록을 지우면 함께 비운다 */
   recapExcluded: string[];
   /** 서버 기록의 보관 기간(개월). null이면 무기한 */
   retentionMonths: number | null;
@@ -23,7 +23,7 @@ type GuildState = {
 
 type StateRow = { guild_id: string; enabled: number; enabled_at: number | null; deleted_at: number | null; left_at: number | null; timezone: string | null; recap_excluded: string | null; retention_months: number | null };
 
-// 뺄 키 목록(JSON 배열). 읽지 못하면 비어 있다
+// 제외할 키 목록(JSON 배열). 읽지 못하면 비어 있다
 function keysOf(text: string | null): string[] {
   try {
     const value: unknown = text ? JSON.parse(text) : [];
@@ -98,7 +98,7 @@ function setRetention(guildId: string, months: number | null, at = Date.now()): 
   return true;
 }
 
-/** 서버 리캡에서 뺄 키를 정한다 */
+/** 서버 리캡에서 제외할 키를 정한다 */
 function setRecapExcluded(guildId: string, keys: string[], at = Date.now()) {
   save({ ...guildState(guildId), recapExcluded: keys }, at);
 }

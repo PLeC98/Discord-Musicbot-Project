@@ -16,7 +16,7 @@ type NormalizeResult = { ok: true; on: boolean; already: boolean } | { ok: false
 
 const normalizeOn = (guildId: string) => guildSettings.resolveNormalize(guildId);
 
-/** 멤버가 지금 볼륨 정규화를 바꿀 수 없는 이유. 바꿀 수 있으면 null(대시보드가 바꾸기 전에 보인다) */
+/** 멤버가 지금 볼륨 정규화를 바꿀 수 없는 이유. 바꿀 수 있으면 null(대시보드가 바꾸기 전에 표시한다) */
 const normalizeRefusal = (member: GuildMember): Promise<PermissionDenied | null> => checkControl(member);
 
 async function setNormalize({ guild, member }: { guild: Guild; member: GuildMember }, on: boolean): Promise<NormalizeResult> {

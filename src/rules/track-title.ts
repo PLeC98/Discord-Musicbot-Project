@@ -20,7 +20,7 @@ const AI = /#suno\b|\bsuno\b|\budio\b|#ai노래|ai로\s?(?:제작|만든)|ai\s?(
 const SOUND_ONLY = /번역|해석|가사|자막|\blyrics?\b|和訳|歌詞|翻訳|日本語字幕|한글자막|romanized|romaji|eng\s?sub|\bamv\b|\bmmd\b|\bmad\b/i;
 // 모음(곡 하나가 아니다): 순위, 메들리, 작업용, 플레이리스트
 const COMPILATION = /\btop\s*\d+\b|\[top\s*\d+\]|\bbest\s+(?:of|hit|songs|\d+)|\bhit\s+mix\b|\bmix\s+vol|메들리|모음|모아\s?듣기|作業用|メドレー|\bmedley\b|\bplaylist\b|플레이리스트|\b\d+\s+(?:[a-z]+\s+){0,2}(?:famous|best|hardest|greatest|songs|pieces|covers|standards|hits)\b|compilation|\b\d+\s*hours?\b|\b1\s*hour\b/i;
-// 음악이 아니거나 곡으로 셀 수 없는 영상: 반주, 타입 비트, 강의, 게임 플레이, 공모전
+// 음악이 아니거나 곡으로 집계할 수 없는 영상: 반주, 타입 비트, 강의, 게임 플레이, 공모전
 const NOT_A_SONG = /backing\s*track|drum\s*track|type\s*beat|\bjam\s+track|lesson|tutorial|\blearn\b|강좌|講座|full\s*combo|gameplay|실황|歌枠|配信|\basmr\b|\bvlog\b|reaction|리액션|contest|공모전|\b(?:movie|film)\s+scene\b|명장면|名場面/i;
 // 작품을 뜻하는 말: 이 말이 붙은 쪽이 작품이다
 const WORK_WORD = /\b(?:original\s+sound\s?track|sound\s?track|o\.?s\.?t|bgm|trailer\s+music)\b|사운드트랙|サウンドトラック|サントラ/i;
@@ -178,7 +178,7 @@ function variants(s: string): string[] {
   return [...v].filter((x) => x.length >= 2);
 }
 
-/** "이름 (다른 표기)"에서 이름과 별칭을 가른다. 괄호 안이 쉼표로 나뉜 여러 이름이거나 CV 표시면 구성원이라 별칭이 아니다 */
+/** "이름 (다른 표기)"에서 이름과 별칭을 나눈다. 괄호 안이 쉼표로 나뉜 여러 이름이거나 CV 표시면 구성원이라 별칭이 아니다 */
 function nameAndAliases(text: string, { scripts = true } = {}): { name: string; aliases: string[] } {
   const aliases: string[] = [];
   let name = String(text).replace(/\s*[(（]([^)）]+)[)）]/g, (whole, inner: string) => {

@@ -172,7 +172,7 @@ const periodClass = (active: boolean, i: number) => `tap state-layer shrink-0 h-
 const stats = computed(() => data.value?.stats ?? null);
 const empty = computed(() => !stats.value || (stats.value.summary.heardMs === 0 && stats.value.summary.plays === 0));
 
-// 화면 색은 1위 곡(없으면 1위 방송)의 그림에서 뽑는다
+// 화면 색은 1위 곡(없으면 1위 방송)의 이미지에서 뽑는다
 const heroArt = computed(() => stats.value?.songs[0]?.thumbnail ?? stats.value?.broadcasts[0]?.thumbnail ?? null);
 const artOwner = Symbol("stats");
 watch(heroArt, (url) => setPageArt(artOwner, url ?? NO_ART), { immediate: true });

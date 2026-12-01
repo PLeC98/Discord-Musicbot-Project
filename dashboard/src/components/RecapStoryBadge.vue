@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 성향 쪽: 성향마다 고유한 모양의 배지가 돌며 튀어 들어오고, 빛줄기가 배지 위를 두 번 지나간다(홀로그램 카드처럼).
+<!-- 리캡 이야기의 성향 페이지: 성향마다 고유한 모양의 배지가 돌며 튀어 들어오고, 빛줄기가 배지 위를 두 번 지나간다(홀로그램 카드처럼).
      넓은 화면에서는 포인터를 따라 배지가 살짝 기운다. 이어 이름, 풀이, 근거 숫자 -->
 <template>
   <div class="flex flex-col gap-6">
@@ -58,7 +58,7 @@ const evidence = computed(() => {
   return C.personality.evidence[c.type]?.(percentText(c.value)) ?? null;
 });
 
-// 마우스일 때만 기운다(터치는 무대의 밀기, 멈춤과 겹친다)
+// 마우스일 때만 기운다(터치는 스테이지의 밀기, 멈춤과 겹친다)
 const turn = ref({ x: 0, y: 0 });
 function tilt(e: PointerEvent) {
   if (e.pointerType !== "mouse") return;

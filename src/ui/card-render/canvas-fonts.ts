@@ -13,7 +13,7 @@ function ensureFonts(cjk = false) {
   if (cjk) cjkKeys ??= CJK_SLICES.map((one) => GlobalFonts.registerFromPath(one.path, one.family));
 }
 
-/** 등록한 글꼴을 해제해 메모리를 반환한다. 워커가 끝나기 직전에 부른다 */
+/** 등록한 글꼴을 해제해 메모리를 반환한다. 워커가 끝나기 직전에 호출한다 */
 function releaseFonts() {
   for (const key of [...(keys ?? []), ...(cjkKeys ?? [])]) if (key) GlobalFonts.remove(key);
   keys = null;

@@ -34,7 +34,7 @@ function mask(text: unknown): string {
   return out;
 }
 
-/** 화면에 보여도 되는 헤더. 인증이 실리는 헤더(규격마다 다르다, rules/secret-headers)의 키 값은 절대 나가지 않는다. */
+/** 화면에 보여도 되는 헤더. 인증이 담기는 헤더(규격마다 다르다, rules/secret-headers)의 키 값은 절대 나가지 않는다. */
 function safeHeaders(headers: Record<string, string> | null | undefined) {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(headers || {})) {

@@ -11,7 +11,7 @@ function latestOnly() {
     lines.set(key, line);
     const mine = ++line.last;
     const turn = busy ? line.tail.then(() => (line.last === mine ? work() : null)) : work();
-    // 다음 작업은 이 작업이 끝나면(실패해도) 시작한다. 실패는 부른 쪽이 받는다
+    // 다음 작업은 이 작업이 끝나면(실패해도) 시작한다. 실패는 호출한 쪽이 받는다
     line.tail = turn.then(
       () => undefined,
       () => undefined,

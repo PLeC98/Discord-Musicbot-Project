@@ -48,7 +48,7 @@ import { text } from "../text/index.ts";
 const T = text.settings.listening;
 const R = text.settings.retention;
 
-// navigate: 내 리캡으로 옮겨 간다(부르는 쪽이 설정 창을 닫는다)
+// navigate: 내 리캡으로 이동한다(호출하는 쪽이 설정 창을 닫는다)
 const emit = defineEmits<{ navigate: [] }>();
 
 const router = useRouter();

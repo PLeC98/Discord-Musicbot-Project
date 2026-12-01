@@ -12,7 +12,7 @@ function rememberCommandIds(commands: ReadonlyArray<{ name: string; id?: string 
   for (const { name, id } of commands) if (id) ids.set(name, id);
 }
 
-/** 명령 멘션. guildId는 화면을 보이는 서버. id를 모르거나 그 서버에 등록한 명령이 아니면 코드 글씨의 `/이름` */
+/** 명령 멘션. guildId는 화면을 보여 주는 서버. id를 모르거나 그 서버에 등록한 명령이 아니면 코드 글씨의 `/이름` */
 function commandMention(name: string, guildId?: string | null) {
   const id = ids.get(name);
   return id && (scopeGuildId === null || scopeGuildId === guildId) ? `</${name}:${id}>` : `\`/${name}\``;

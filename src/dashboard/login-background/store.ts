@@ -47,7 +47,7 @@ type Kind = LoginBackgroundItem["kind"];
 type From = LoginBackgroundItem["from"];
 /** 크기 추산의 기록(편집을 적용하면 삭제한다) */
 type Estimate = { perSecond: number[]; stillBytes: number; crop: LoginBackgroundCrop; counted: [number, number] | null; encodeRatio: number; rough: boolean };
-/** 인코딩한 것: 정지 그림 폭, 대표색, 장면 색, 코덱마다의 HLS 단계(공개 응답이 쓴다) */
+/** 인코딩한 것: 정지 이미지 폭, 대표색, 장면 색, 코덱마다의 HLS 단계(공개 응답이 쓴다) */
 type Media = { stills: number[]; color: string | null; scenes: LoginBackgroundScene[]; rungs: Partial<Record<LoginBackgroundCodec, LoginBackgroundRung[]>> };
 /**
  * 배경 하나의 기록. link는 링크로 다운로드할 때의 주소(다운로드 단계가 쓴다), appliedAt은 편집을 적용한 때(0이면 아직),
@@ -164,7 +164,7 @@ function readIndex(folder = dir): Index {
   return { current, items, options: optionsFrom(raw?.options), limits: limitsFrom(raw?.limits) };
 }
 
-/** 기록. 처음 부를 때 index.json을 읽고(하던 단계가 있으면 이어서 할 것으로 적고, 목록에 없는 폴더는 삭제한다), 그 뒤로는 바꿀 때 같이 고친다 */
+/** 기록. 처음 호출할 때 index.json을 읽고(하던 단계가 있으면 이어서 할 것으로 적고, 목록에 없는 폴더는 삭제한다), 그 뒤로는 바꿀 때 같이 고친다 */
 function loaded(): Index {
   if (index) return index;
   index = readIndex();

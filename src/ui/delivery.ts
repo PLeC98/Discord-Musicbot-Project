@@ -1,4 +1,4 @@
-// 상호작용 응답을 누구에게 보이고 얼마 뒤 삭제할지. 수명은 LIFETIME 한 곳에서 정한다.
+// 상호작용 응답을 누구에게 보여 주고 얼마 뒤 삭제할지. 수명은 LIFETIME 한 곳에서 정한다.
 //   본인(ephemeral): 상호작용 토큰으로 삭제한다. 토큰이 15분이라 그보다 긴 수명은 두지 않는다(사용자가 닫거나 디스코드를 다시 시작하면 사라진다)
 //   모두: 공개 응답, 채널 메시지. transientMessages.scheduleDelete로 삭제해 패널이 묻혔는지 셀 때 빠진다
 // "하는 중"(플레이스홀더, 메뉴, 설정 화면)은 본인에게, 결과는 모두에게 보인다. 본인 플레이스홀더 뒤의 결과는 플레이스홀더를 삭제하고 채널에 새로 보낸다
@@ -21,7 +21,7 @@ const LIFETIME = {
   error: 15_000, // 봇 쪽 문제. 운영자에게 알릴 수도 있어 조금 더 둔다
   result: 15_000, // 조작 결과
   farewell: 30_000, // 정지, 나가기
-  glance: 10_000, // 잠깐 보는 것(곡 추가 안내, 지금 값 보기, 취소, 이미 들어와 있음)
+  glance: 10_000, // 잠깐 보는 것(곡 추가 안내, 현재 값 보기, 취소, 이미 들어와 있음)
   menu: 60_000, // 선택 화면(더 넣기, 자동재생 장르)
   search: 120_000, // 검색 결과. 제목 링크를 눌러 들어 보고 돌아오는 시간
   screen: 600_000, // 읽는 화면, 설정 화면
@@ -39,7 +39,7 @@ const TOKEN_MS = 15 * 60_000;
 const GONE_CODES = new Set<unknown>([RESTJSONErrorCodes.UnknownMessage, RESTJSONErrorCodes.UnknownWebhook]);
 
 /**
- * 응답, 메시지를 지우거나 고친 실패를 받는 catch 핸들러. 누가 이미 지웠으면 넘기고, 그 밖은 부른 쪽 로거에 warn으로 남긴다.
+ * 응답, 메시지를 지우거나 고친 실패를 받는 catch 핸들러. 누가 이미 지웠으면 넘기고, 그 밖은 호출한 쪽 로거에 warn으로 남긴다.
  * 상호작용 오류도 남긴다: 10062는 3초 안에 첫 응답을 못 했거나 같은 토큰으로 도는 다른 프로세스가 먼저 응답함, 40060은 두 번 응답함, 50027은 토큰 수명(15분)이 지난 뒤 응답함
  */
 function unlessGone(log: { warn(line: LogText): unknown }, what: LogText) {
@@ -67,7 +67,7 @@ function expireSelf(interaction: RepliableInteraction, ms: number | null, messag
 // 삭제 예약. 키는 메시지 ID, 첫 응답은 그 상호작용 ID
 const expiries = new Map<string, NodeJS.Timeout>();
 
-/** 메시지를 ms 뒤 remove로 삭제한다. 같은 메시지에 다시 부르면 새로 센다. stopExpiry로 멈춘다 */
+/** 메시지를 ms 뒤 remove로 삭제한다. 같은 메시지에 다시 호출하면 새로 센다. stopExpiry로 멈춘다 */
 function expireMessage(messageId: string, remove: () => unknown, ms: number, what: LogText = L.events.menuDelete()) {
   stopExpiry(messageId);
   const timer = setTimeout(() => {
@@ -82,7 +82,7 @@ function expireMessage(messageId: string, remove: () => unknown, ms: number, wha
 type OnMessage = MessageComponentInteraction | ModalMessageModalSubmitInteraction;
 
 /**
- * 본인에게만 보인 화면을 그 화면의 버튼, 메뉴로 고친 뒤 부른다. 첫 응답에 걸어 둔 삭제를 멈추고 ms 뒤로 다시 센다(읽는 동안 지워지지 않게).
+ * 본인에게만 표시된 화면을 그 화면의 버튼, 메뉴로 고친 뒤 호출한다. 첫 응답에 걸어 둔 삭제를 멈추고 ms 뒤로 다시 센다(읽는 동안 지워지지 않게).
  * 삭제는 이 버튼, 메뉴의 토큰으로 한다(첫 응답의 토큰은 15분 뒤 죽는다)
  */
 function keepSelf(interaction: OnMessage, ms: number) {
@@ -92,7 +92,7 @@ function keepSelf(interaction: OnMessage, ms: number) {
   expireMessage(interaction.message.id, () => interaction.deleteReply(), ms, L.events.selfReplyDelete());
 }
 
-/** 본인에게만 보인 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf) */
+/** 본인에게만 표시된 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf) */
 async function updateSelf(interaction: OnMessage, payload: InteractionUpdateOptions, ms: number) {
   await interaction.update(payload);
   keepSelf(interaction, ms);

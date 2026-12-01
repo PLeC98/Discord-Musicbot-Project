@@ -1,5 +1,5 @@
 // 운영자 패널 격자(캐시 DB, 청취 기록 표)의 읽기 규칙: URL 쿼리를 읽기로 바꾸고, 행을 필터와 아무 열 검색으로 필터링하고, 정렬해 한 구간을 자른다.
-// 정규식은 별도 스레드에서 검사한다(백트래킹이 길어져도 부른 스레드는 막히지 않는다)
+// 정규식은 별도 스레드에서 검사한다(백트래킹이 길어져도 호출한 스레드는 막히지 않는다)
 
 import { matchFilter, matchWords, parseFilter, parseWords, type ColumnKind, type Filter } from "./grid-filter.ts";
 import type { Code } from "./problems.ts";
@@ -21,7 +21,7 @@ type GridSpec<R> = {
   sortValueOf?(row: R, column: string): string | number | null;
 };
 
-/** 필터링 한 번의 시간 상한(정규식 제외). 부른 스레드를 길게 막지 않으려는 것이다 */
+/** 필터링 한 번의 시간 상한(정규식 제외). 호출한 스레드를 길게 막지 않으려는 것이다 */
 const FILTER_TIME_MS = 100;
 // 시각을 이 행 수마다 본다
 const FILTER_CHECK_EVERY = 256;
@@ -105,7 +105,7 @@ function matcherOf<R>(spec: GridSpec<R>, query: GridQuery): { ok: true; matches:
   return { ok: true, matches: (row) => inColumns(row) && inAny(row), regexes };
 }
 
-// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 시간 상한을 넘기면 "timeout", 부른 쪽이 취소했으면 "aborted", 스레드가 실패하면 그 결과
+// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 시간 상한을 넘기면 "timeout", 호출한 쪽이 취소했으면 "aborted", 스레드가 실패하면 그 결과
 async function withRegexes<R>(spec: GridSpec<R>, rows: R[], regexes: Array<{ column: string; source: string }>, signal?: AbortSignal): Promise<R[] | "timeout" | "aborted" | { kind: "failed"; detail: string }> {
   if (!regexes.length || !rows.length) return rows;
   const valueOf = (row: R, column: string) => {
@@ -131,7 +131,7 @@ function compareValues(a: string | number | null, b: string | number | null, dir
 }
 
 /**
- * 행들을 필터링하고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. signal로 부른 쪽이 취소하면 null.
+ * 행들을 필터링하고 정렬해 한 구간을 자른다. matched: 필터에 맞는 행 수. signal로 호출한 쪽이 취소하면 null.
  * 정규식 스레드가 실패하면 filter-failed 거절(detail에 원인)
  */
 async function gridRead<R>(rows: readonly R[], spec: GridSpec<R>, query: GridQuery, { compare, signal }: { compare: (a: string, b: string) => number; signal?: AbortSignal }): Promise<{ ok: true; rows: R[]; matched: number } | GridRefusal | null> {

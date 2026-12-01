@@ -1,6 +1,6 @@
 <template>
   <!-- bgutil(POToken 공급자) 카드(업데이트 탭). POToken 서버 사용을 켜는 값은 유튜브 탭에 있어 여기서는 보이기만 한다.
-       버전 고정은 태그를 적으면 봇이 그 태그의 커밋을 확인해 보이고, 확인하면 그 짝을 고정하고 설치한다 -->
+       버전 고정은 태그를 적으면 봇이 그 태그의 커밋을 확인해 보여 주고, 확인하면 그 짝을 고정하고 설치한다 -->
   <BaseCard icon="key" :title="T.title">
     <template #actions
       ><BaseButton variant="secondary" size="sm" :href="TAGS_URL" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
@@ -36,7 +36,7 @@
         </div>
       </div>
 
-      <!-- 진행: 설치 중, 미룸. POToken 서버 사용이 꺼져 있으면 다시 시작해도 쓰지 않아 설치 후 다시 시작을 보이지 않는다 -->
+      <!-- 진행: 설치 중, 미룸. POToken 서버 사용이 꺼져 있으면 다시 시작해도 쓰지 않아 설치 후 다시 시작을 표시하지 않는다 -->
       <NoticeBox v-if="state.job" variant="note" tone="notice" icon="schedule">
         <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
           ><span class="flex-1 min-w-0"
@@ -117,13 +117,13 @@ const canRestart = computed(() => props.canRestart);
 const servingDiffers = computed(() => Boolean(state.value?.installed && state.value.serving && state.value.installed.tag !== state.value.serving.tag));
 // 설치된 것이 설정한 버전(태그와 커밋)이다
 const onTarget = computed(() => Boolean(state.value?.installed && state.value.installed.tag === state.value.target.tag && state.value.installed.commit === state.value.target.commit));
-// 확인으로 본 최신이 설정한 버전과 다르면 그 버전, 같으면 최신이라고 보인다
+// 확인으로 본 최신이 설정한 버전과 다르면 그 버전, 같으면 최신이라고 표시한다
 const newer = computed(() => (state.value?.latest && state.value.latest.tag !== state.value.target.tag ? state.value.latest.tag : null));
 const upToDate = computed(() => Boolean(state.value?.latest && state.value.latest.tag === state.value.target.tag && onTarget.value));
 // 꺼져 있고 설치된 것이 없으면 고정만 하고 설치는 켤 때 한다
 const later = computed(() => Boolean(state.value && !state.value.enabled && !state.value.installed));
 
-/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 보이는 동안 폴링으로 부른다 */
+/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 표시하는 동안 폴링으로 호출한다 */
 async function refresh() {
   if (reading) return;
   reading = true;

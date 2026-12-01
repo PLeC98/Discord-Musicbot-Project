@@ -217,7 +217,7 @@ function candidatesOf(chunk: Chunk, re: RegExp): Raw[] {
 
 /**
  * 파일을 길게 훑는 경로: 청크마다 줄을(re가 있으면 후보 줄만) 순서대로 내보내고, 청크 사이에 이벤트 루프를 양보한다(후보가 없는 청크도).
- * backward면 뒤에서부터 읽는다. stop이 참이 되면 다음 청크를 내지 않고 끝난다(요청한 쪽 연결이 끊긴 경우로, 끝까지 읽은 것과 구별하지 않는다)
+ * backward면 뒤에서부터 읽는다. stop이 참이 되면 다음 청크를 내지 않고 끝난다(요청 측 연결이 끊긴 경우로, 끝까지 읽은 것과 구별하지 않는다)
  */
 async function* paced(chunks: Generator<Chunk>, { re, backward = false, stop }: { re?: RegExp | null; backward?: boolean; stop?: () => boolean } = {}): AsyncGenerator<Raw[]> {
   for (const chunk of chunks) {
@@ -429,7 +429,7 @@ async function countAndLast(batches: AsyncGenerator<Raw[]>, keep: Keep, end: num
   return { matches, lines, more: before > limit };
 }
 
-/** 한 페이지를 읽는다. 위치는 줄의 시작이어야 한다(아니면 그다음 줄부터). stop이 참이 되면 그때까지 읽은 것으로 끝낸다(요청한 쪽 연결이 끊김) */
+/** 한 페이지를 읽는다. 위치는 줄의 시작이어야 한다(아니면 그다음 줄부터). stop이 참이 되면 그때까지 읽은 것으로 끝낸다(요청 측 연결이 끊김) */
 async function readLogPage(target: { name: string; path: string }, query: PageQuery, stop?: () => boolean): Promise<FilePage | null> {
   return withFile(target.path, async (fd, size) => {
     const since = await firstTimeOf(fd, size);

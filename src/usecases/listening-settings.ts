@@ -75,7 +75,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   try {
     before = userSettings.listeningOf(userId);
     next = nextPersonal(before, action, at);
-    // 삭제하면 내 리캡에서 뺄 키도 지운다(들은 것의 목록이다)
+    // 삭제하면 내 리캡에서 제외할 키도 지운다(들은 것의 목록이다)
     changed = next !== null && (action === "delete" ? userSettings.update(userId, { listening: next, recapExcluded: null }) : userSettings.setListening(userId, next)).length > 0;
   } catch (error) {
     log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
@@ -98,7 +98,7 @@ function watchPersonal() {
   });
 }
 
-// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 한 번에 하나만 돌고, 도는 중에 부르면 그 작업이 한 번 더 돈다.
+// 삭제할 행이 남아 있는 동안 나눠서 삭제한다. 한 번에 하나만 돌고, 도는 중에 호출하면 그 작업이 한 번 더 돈다.
 // 첫 단계도 다음 틱에 시작하고 끝낼 때는 같은 틱에서 비워, 지울 것이 없어 바로 끝난 작업에 붙은 요청을 버리지 않는다
 let purging: Promise<void> | null = null;
 let again = false;
@@ -189,7 +189,7 @@ function upkeep(isMember: (guildId: string) => boolean, at = Date.now()) {
     log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
   }
   void purge();
-  // 보관 기간이 지난 원본(지우기 전에 그 해의 연 리캡을 저장한다)
+  // 보관 기간이 지난 원본(지우기 전에 그 해의 연간 리캡을 저장한다)
   void expireOld(at);
 }
 

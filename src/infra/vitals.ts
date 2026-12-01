@@ -59,7 +59,7 @@ function tick() {
   for (const fn of listeners) fn(closed);
 }
 
-/** 재기 시작한다. 두 번 불러도 하나만 돈다. 봇이 내려가는 것을 막지 않는다 */
+/** 재기 시작한다. 두 번 호출해도 하나만 돈다. 봇이 내려가는 것을 막지 않는다 */
 function startVitals() {
   if (timer) return;
   histogram = monitorEventLoopDelay({ resolution: 10 });
@@ -84,7 +84,7 @@ function onWindow(fn: (window: Window) => void) {
   return () => listeners.delete(fn);
 }
 
-/** 지금 값. cpu는 지난 3초, loop는 지난 15초 구간(ms), heapLimit은 V8 heap 한도(MB) */
+/** 현재 값. cpu는 지난 3초, loop는 지난 15초 구간(ms), heapLimit은 V8 heap 한도(MB) */
 function vitals() {
   return { cpu: live, loop: closed.loop, heapLimit: Math.round(v8.getHeapStatistics().heap_size_limit / 1024 / 1024) };
 }

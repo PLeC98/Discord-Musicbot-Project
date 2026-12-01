@@ -37,7 +37,7 @@ function isAlive(pid: number) {
 
 /**
  * inUse: 봇이 지금 쓰는 실행 파일 경로(그 폴더를 남긴다. 경로를 정하기 전이면 없다). dropPrevious: 이전 빌드도 삭제한다.
- * go: 잠금을 잡은 뒤 바꾸기 전에 부른다(예외를 던지면 아무것도 바꾸지 않는다). alive, pathEnv, rename: 테스트용(프로세스 확인, PATH, 이름 바꾸기)
+ * go: 잠금을 잡은 뒤 바꾸기 전에 호출한다(예외를 던지면 아무것도 바꾸지 않는다). alive, pathEnv, rename: 테스트용(프로세스 확인, PATH, 이름 바꾸기)
  */
 type CleanupOptions = { inUse?: string | null; dropPrevious?: boolean; go?: () => void; alive?: (pid: number) => boolean; pathEnv?: string; rename?: (from: string, to: string) => Promise<void> };
 /** 남긴 사유. in-use: 봇이 쓰는 중이거나 PATH의 폴더가 들어 있다, only-build: 지금 빌드가 없어 이전 빌드가 하나뿐이다, rename-failed: 휴지통 이름으로 바꾸지 못했다(안의 파일이 열려 있다) */

@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 "들은 시간" 쪽: 낱말이 하나씩 올라오는 앞 문장(뜸), 튀어 들어와 자리마다 굴러가다 멈추는 큰 숫자, 뒤 문장, 지난 같은 기간과 비교, 재생 수와 들은 날 수, 첫 곡.
+<!-- 리캡 이야기의 "청취 시간" 페이지: 낱말이 하나씩 올라오는 앞 문장(뜸), 튀어 들어와 자리마다 굴러가다 멈추는 큰 숫자, 뒤 문장, 지난 같은 기간과 비교, 재생 수와 들은 날 수, 첫 곡.
      숫자가 다 멈추면 한 번 커졌다 돌아온다 -->
 <template>
   <div class="flex flex-col gap-6">
@@ -40,8 +40,8 @@ const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 
 /**
- * card: 들은 시간 카드, active: 이 쪽이 보이는 중(숫자를 올린다), period: 짧은 기간 이름, name: 서버 이름,
- * beforeName: 비교한 지난 기간의 이름, firstArt: 첫 곡 그림(1위 곡이면 공개 전이라 null)
+ * card: 청취 시간 카드, active: 이 페이지가 보이는 중(숫자를 올린다), period: 짧은 기간 이름, name: 서버 이름,
+ * beforeName: 비교한 지난 기간의 이름, firstArt: 첫 곡 앨범아트(1위 곡이면 공개 전이라 null)
  */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "total" }>; active: boolean; scope: "guild" | "me"; period: string; name: string; beforeName: string; firstArt: string | null }>();
 

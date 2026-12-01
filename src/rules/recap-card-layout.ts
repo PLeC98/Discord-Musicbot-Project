@@ -1,9 +1,9 @@
-// 리캡 카드(요약 한 장)의 배치. 봇이 그리는 카드 그림(ui/recap-card)과 대시보드 이야기의 끝 쪽(RecapCardFace)이 같은 값으로 그려
-// 화면에서 본 것과 공유한 그림이 같은 짜임이 된다. 좌표는 카드 그림의 px(1080 × 1920)이고 화면은 무대 폭에 맞춰 줄인다.
-// 위에서부터 머리(누구의 띠, 중간집계 표시, 기간 한 줄), 1위 그림(쿠키 받침판 위 정사각형 그림, 주변 그림 둘, 성향 배지), 1위 곡 이름,
+// 리캡 카드(요약 한 장)의 배치. 봇이 그리는 카드 이미지(ui/recap-card)와 대시보드 이야기의 끝 페이지(RecapCardFace)가 같은 값으로 그려
+// 화면에서 본 것과 공유한 이미지가 같은 짜임이 된다. 좌표는 카드 이미지의 px(1080 × 1920)이고 화면은 스테이지 폭에 맞춰 줄인다.
+// 위에서부터 머리(누구의 띠, 중간집계 표시, 기간 한 줄), 1위 이미지(쿠키 받침판 위 정사각형 이미지, 주변 이미지 둘, 성향 배지), 1위 곡 이름,
 // 나란한 목록 패널 둘(많이 들은 곡, 가수), 나란한 숫자 칸 둘(총 청취 시간, 가장 많이 들은 장르), 서명(봇 아바타와 이름)을 차례로 놓고,
 // 뒤에는 바탕에 큰 M3 모양 몇 개가 가장자리에 걸쳐 깔린다. 겉모습(색조 면, 모양, 부드러운 그림자)은 대시보드(M3 Expressive)와 같다.
-// 목록이 짧아 남는 높이는 1위 그림을 키우는 데 먼저 쓰고, 나머지는 구역 사이와 아래 끝에 고르게 나눈다
+// 목록이 짧아 남는 높이는 1위 이미지를 키우는 데 먼저 쓰고, 나머지는 구역 사이와 아래 끝에 고르게 나눈다
 
 import type { ShapeName } from "./recap-shapes.ts";
 
@@ -11,7 +11,7 @@ import type { ShapeName } from "./recap-shapes.ts";
 const CARD = { width: 1080, height: 1920, pad: 64 } as const;
 /** 윤곽 띠(중간 집계)의 테두리 두께(px) */
 const CARD_OUTLINE = 3;
-/** 1위 그림의 그림자: 아래로 내린 거리, 흐림 반지름(px), 불투명도 */
+/** 1위 이미지의 그림자: 아래로 내린 거리, 흐림 반지름(px), 불투명도 */
 const HERO_SHADOW = { y: 20, blur: 48, alpha: 0.28 } as const;
 /**
  * 바탕을 꾸미는 모양(그리는 차례대로). cx, cy는 중심 좌표, size는 한 변(px), rotate는 모양의 회전 각도(도), blob은 칠할 색(cardPaint의 blobs 차례).
@@ -32,9 +32,9 @@ type Box = { x: number; y: number; w: number; h: number };
 type CardLine = { x: number; y: number; w: number; size: number; face: CardFace; center?: boolean; end?: boolean };
 /** 글자가 든 띠(알약). 폭은 글자 길이에 맞추고 maxW에서 자른다. center면 x는 가운데 */
 type CardTape = { x: number; y: number; h: number; size: number; maxW: number; center?: boolean };
-/** 모양으로 오린 그림. ring은 테두리 두께(겹친 그림 사이를 가른다), rotate는 모양의 회전 각도(도) */
+/** 모양으로 오린 이미지. ring은 테두리 두께(겹친 이미지 사이를 구분한다), rotate는 모양의 회전 각도(도) */
 type CardArt = { box: Box; shape: ShapeName; rotate: number; ring: number };
-/** 순위 목록 하나: 패널, 머리글, 줄마다 번호, 그림, 이름 */
+/** 순위 목록 하나: 패널, 머리글, 줄마다 번호, 이미지, 이름 */
 type CardList = { box: Box; label: CardLine; rows: Array<{ rank: CardLine; art: Box; name: CardLine }> };
 /** 숫자 칸 하나: 칸, 라벨, 값, 값 오른쪽 아래 끝의 덧붙임(일, 시간, 분이나 재생 수) */
 type CardStat = { box: Box; label: CardLine; value: CardLine; sub: CardLine };
@@ -44,9 +44,9 @@ type CardLayout = {
   title: CardTape & { gap: number };
   /** 기간 한 줄(2026년 2분기) */
   period: CardLine;
-  /** 1위 곡(없으면 1위 방송, 1위 가수) 그림: 모서리가 둥근 정사각형(알아볼 수 있게 모양대로 오리지 않는다), 뒤에 쿠키 받침판 */
+  /** 1위 곡(없으면 1위 방송, 1위 가수) 이미지: 모서리가 둥근 정사각형(알아볼 수 있게 모양대로 오리지 않는다), 뒤에 쿠키 받침판 */
   hero: { box: Box; radius: number; plate: CardArt } | null;
-  /** 주변 그림(차례대로) */
+  /** 주변 이미지(차례대로) */
   orbit: CardArt[];
   /** 성향 배지: 가운데 x, 위 y, 높이(폭은 글자로 정한다) */
   badge: { cx: number; y: number; h: number; size: number; maxW: number } | null;
@@ -60,12 +60,12 @@ type CardLayout = {
   footer: { art: Box; text: CardLine } | null;
 };
 
-/** 배치에 쓰는 값: songs, artists는 목록 줄 수, hero는 큰 그림 칸 유무, orbit은 주변에 놓을 그림 수, stats는 숫자 칸 수, badge는 성향 배지 유무, brand는 서명 유무 */
+/** 배치에 쓰는 값: songs, artists는 목록 줄 수, hero는 큰 이미지 칸 유무, orbit은 주변에 놓을 이미지 수, stats는 숫자 칸 수, badge는 성향 배지 유무, brand는 서명 유무 */
 type CardLayoutInput = { songs: number; artists: number; hero: boolean; orbit: number; stats: number; badge: boolean; brand: boolean };
 
 /** 목록 한 열의 줄 수 상한 */
 const LIST_ROWS = 5;
-/** 주변 그림 수의 상한 */
+/** 주변 이미지 수의 상한 */
 const ORBIT_SLOTS = 2;
 
 const { width: W, height: H, pad: PAD } = CARD;
@@ -78,7 +78,7 @@ const TAPE_MAX = INNER - 240;
 const PERIOD_Y = 218;
 const PERIOD_SIZE = 92;
 const HEAD_BOTTOM = PERIOD_Y + 40;
-/** 1위 그림의 한 변(하한, 상한)과 그림 한 변에 대한 받침판 비율 */
+/** 1위 이미지의 한 변(하한, 상한)과 이미지 한 변에 대한 받침판 비율 */
 const HERO = 380;
 const HERO_MAX = 600;
 const PLATE = 1.22;
@@ -97,7 +97,7 @@ const LABEL_CAP = Math.round(LABEL_SIZE * 0.74);
 const LABEL_GAP = 28;
 /** 패널 위쪽 안쪽 여백 끝에서 내용 윗선까지(머리글 윗선, 기준선 아래 여백, 머리글 아래 간격) */
 const LIST_HEAD = LABEL_CAP + Math.round(LABEL_SIZE * 0.2) + LABEL_GAP;
-/** 목록: 줄 간격, 각 줄의 그림 크기, 번호 칸 폭 */
+/** 목록: 줄 간격, 각 줄의 이미지 크기, 번호 칸 폭 */
 const ROW = 58;
 const ROW_ART = 46;
 const RANK_W = 36;
@@ -114,7 +114,7 @@ const GAP = 30;
 const BOTTOM = 40;
 /** 내용이 적어 남는 높이로 목록을 키우는 배율의 상한 */
 const LIST_GROW = 1.25;
-/** 주변 그림의 위치(1위 그림 가운데에서 그림 가운데까지, 1위 그림 한 변에 대한 비율), 크기, 모양 */
+/** 주변 이미지의 위치(1위 이미지 가운데에서 이미지 가운데까지, 1위 이미지 한 변에 대한 비율), 크기, 모양 */
 const ORBIT: Array<{ dx: number; dy: number; size: number; shape: ShapeName; rotate: number }> = [
   { dx: -0.82, dy: -0.12, size: 160, shape: "clover4", rotate: -10 },
   { dx: 0.8, dy: 0.3, size: 146, shape: "flower", rotate: 12 },
@@ -131,7 +131,7 @@ function columns(n: number): Array<{ x: number; w: number }> {
   ];
 }
 
-// 1위 그림(한 변 side, 받침판 위 끝 top)과 주변 그림, 성향 배지, 그 아래 1위 곡 이름
+// 1위 이미지(한 변 side, 받침판 위 끝 top)와 주변 이미지, 성향 배지, 그 아래 1위 곡 이름
 function heroPart(input: CardLayoutInput, side: number, top: number) {
   const plateSide = side * PLATE;
   const center = { x: W / 2, y: top + plateSide / 2 };
@@ -144,7 +144,7 @@ function heroPart(input: CardLayoutInput, side: number, top: number) {
   const artBottom = center.y + side / 2;
   const badge = input.badge ? { cx: W / 2, y: artBottom - 36, h: 72, size: 36, maxW: INNER - 80 } : null;
   const below = top + plateSide + 16;
-  // 1위 곡 이름 묶음은 가운데 정렬(그림과 같은 중심축)
+  // 1위 곡 이름 묶음은 가운데 정렬(이미지와 같은 중심축)
   const caption = {
     pill: { x: W / 2, y: below, h: 56, size: 34, maxW: INNER, center: true },
     name: { x: W / 2, y: below + 56 + 92, w: INNER, size: 84, face: "strong" as const, center: true },
@@ -193,7 +193,7 @@ function statsPart(n: number, y: number): CardStat[] {
   }));
 }
 
-// 높이 계산: 머리, 그림과 이름, 목록, 숫자, 서명. 남는 높이는 1위 그림에 먼저 쓰고(상한까지), 그다음 목록을 키우는 데 남는 높이의 절반까지(배율 상한까지),
+// 높이 계산: 머리, 이미지와 이름, 목록, 숫자, 서명. 남는 높이는 1위 이미지에 먼저 쓰고(상한까지), 그다음 목록을 키우는 데 남는 높이의 절반까지(배율 상한까지),
 // 나머지는 구역 사이와 아래 끝에 고르게 나눈다(한곳에 여백이 몰리지 않게)
 function measure(input: CardLayoutInput) {
   const rows = Math.max(Math.min(input.songs, LIST_ROWS), Math.min(input.artists, LIST_ROWS));

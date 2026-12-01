@@ -1,5 +1,5 @@
 // 서버와 화면이 주고받는 모양: 누구인가(/api/me, /api/bot)와 권한 수준 오버라이드.
-// 브라우저도 읽으므로 Node를 부르지 않는다
+// 브라우저도 읽으므로 Node를 import하지 않는다
 
 import type { GuildRecap, GuildStats } from "./guilds.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -33,7 +33,7 @@ type MyLanguageBody = { language: Language | "auto" };
 type BotInfo = { name: string | null; avatarUrl: string | null; sourceRepo: string; projectRepo: string; brandColor: string; faviconVersion: number; languages: LanguageChoice[]; botLanguage: Language };
 
 /**
- * 로그인 화면으로 돌려보낼 때 싣는 원인 코드(?error=). 로그인 콜백: 승인 화면에서 취소(denied), 인증 코드 없음(no_code), 디스코드가 봇의 앱 자격(시크릿)을 거절(bad_client), 그 밖의 실패(auth_failed).
+ * 로그인 화면으로 돌려보낼 때 담는 원인 코드(?error=). 로그인 콜백: 승인 화면에서 취소(denied), 인증 코드 없음(no_code), 디스코드가 봇의 앱 자격(시크릿)을 거절(bad_client), 그 밖의 실패(auth_failed).
  * 화면의 로그아웃: 로그아웃은 됐지만 세션 저장소에 반영하지 못했다(sign-out-unsaved)
  */
 type LoginError = "denied" | "no_code" | "bad_client" | "auth_failed" | "sign_out_unsaved";
@@ -59,7 +59,7 @@ type DevicePlace = { kind: "private" } | { kind: "geo"; city: string | null; reg
  * known: 기기 기록이 있다(없으면 이 기능 전에 로그인하고 그 뒤로 쓰지 않은 세션). kind: desktop, mobile, tablet, 모르면 null
  */
 type LoginDevice = { id: string; current: boolean; known: boolean; browser: string | null; os: string | null; kind: "desktop" | "mobile" | "tablet" | null; signedInAt: number | null; seenAt: number | null; place: DevicePlace };
-/** geoip: 위치를 IP 위치 DB로 보였다(출처 링크를 단다) */
+/** geoip: 위치를 IP 위치 DB로 표시했다(출처 링크를 단다) */
 type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 /** 로그아웃시킨 세션 수 */
 type SignedOut = { count: number };
@@ -77,7 +77,7 @@ type TimeZoneBody = { timeZone: string | null };
 type MyListeningBody = { action: "on" | "pause" | "delete" };
 /**
  * 내 최근 들은 기록의 한 행(GET /api/me/listening/recent). 시각은 UTC 밀리초, 시간은 밀리초. guildName: 그 서버의 이름(봇이 없는 서버면 null),
- * heardMs: 내가 들은 시간, togetherMs: 그중 다른 사람과 함께 들은 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
+ * heardMs: 내 청취 시간, togetherMs: 그중 다른 사람과 함께 들은 시간, lengthMs: 재생한 음원의 길이(모르면 표시 길이, 그것도 모르면 null),
  * endReason: 끝난 원인(null이면 재생 중, paused는 재생 도중에 기록을 사용 중지했다, unknown은 봇이 꺼져 끝을 모른다), mine: 내가 넣은 곡
  */
 type MyPlayRow = {

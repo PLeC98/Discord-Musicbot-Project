@@ -51,7 +51,7 @@ function intOf(raw: unknown): number | null {
   return raw !== undefined && Number.isInteger(n) ? n : null;
 }
 
-// 실시간 새 기록. 브라우저가 재연결할 때는 Last-Event-ID를, 화면이 다시 열 때는 ?after= 를 싣는다(그 뒤의 줄부터 받는다)
+// 실시간 새 기록. 브라우저가 재연결할 때는 Last-Event-ID를, 화면이 다시 열 때는 ?after= 를 담는다(그 뒤의 줄부터 받는다)
 aiLogRouter.get("/logs/stream", (req, res) => {
   const after = intOf(req.get("Last-Event-ID") ?? req.query.after) ?? 0;
   // 열자마자 놓친 줄을 보내므로 열기 바로 앞에서 세션을 본다. 연 뒤 세션에 묶는다(끝나면 끊긴다)

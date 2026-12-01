@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 장르(또는 연대) 쪽. 뜸에는 "가장 많이 들은 장르는"까지만 보여 주고, 공개되면 답이 튀어나오며 몫에 따라 두께가 다른 층이 위에서 차례로 떨어져 쌓인다.
+<!-- 리캡 이야기의 장르(또는 연대) 페이지. 뜸에는 "가장 많이 들은 장르는"까지만 보여 주고, 공개되면 답이 튀어나오며 몫에 따라 두께가 다른 층이 위에서 차례로 떨어져 쌓인다.
      맨 위 1위 층은 색이 뒤집혀 두드러진다. 알 수 없음은 빼고 아는 것끼리 몫을 낸다. 층은 M3E 이어 붙은 버튼 묶음의 모양(칸 사이 2px, 바깥 끝은 크게, 안쪽 모서리는 작게)이다.
      연대 카드가 붙어 있으면(also) 그 아래에 연대순으로 같은 너비의 막대가 몫만큼 아래에서 위로 자란다. 칸 너비가 같아 몫이 작은 연대도 이름표가 보인다 -->
 <template>
@@ -39,10 +39,10 @@ import type { CoveredShares } from "../../../src/rules/listening-stats.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
-/** card: 장르나 연대 카드, also: 장르 쪽에 붙은 연대 카드 */
+/** card: 장르나 연대 카드, also: 장르 페이지에 붙은 연대 카드 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "genres" | "decades" }>; also?: CardOf<"decades"> }>();
 
-/** 층 수(무대를 넘기지 않게). 그 아래 장르는 이야기에 보이지 않는다 */
+/** 층 수(스테이지를 넘기지 않게). 그 아래 장르는 이야기에 보이지 않는다 */
 const LAYERS = 5;
 /** 연대 막대의 최대 개수. 넘으면 많이 들은 순으로 추린다 */
 const DECADES_MAX = 16;
@@ -51,7 +51,7 @@ const ALSO_FLOOR = 0.08;
 
 /** grow: 보이는 항목끼리 나눈 몫, peak: 가장 많은 항목 대비 비율, top: 가장 많이 들은 항목 */
 type Layer = { key: string; label: string; grow: number; peak: number; text: string; top: boolean };
-// 몫 목록을 층으로. 이야기에서는 알 수 없음을 빼고 아는 것끼리 몫을 낸다(통계 화면은 알 수 없음까지 보인다).
+// 몫 목록을 층으로. 이야기에서는 알 수 없음을 빼고 아는 것끼리 몫을 낸다(통계 화면은 알 수 없음까지 표시한다).
 // 두께는 보이는 층끼리 나눈다(flex-grow 합이 1보다 작으면 남는 자리를 다 채우지 않는다).
 // 많이 들은 차례로 max개를 고른다. 연대 몫은 통계에서 연대 차례로 오므로 앞의 것이 가장 많은 것이 아니다. byTime이면 고른 것을 연대 차례로 다시 늘어놓는다(연대 막대)
 function layersOf(kind: "genres" | "decades", shares: CoveredShares, max: number, byTime = false): Layer[] {

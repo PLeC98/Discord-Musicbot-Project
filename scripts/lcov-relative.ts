@@ -1,5 +1,5 @@
 // lcov.info의 파일 경로를 저장소 루트 기준 상대 경로로 바꾼다. node:test는 절대 경로를 적는데,
-// codecov는 저장소 안의 파일과 경로로 맞춰 본다. `pnpm run test:coverage`가 끝에 부른다.
+// codecov는 저장소 안의 파일과 경로로 맞춰 본다. `pnpm run test:coverage`가 끝에 실행한다.
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import fs from "node:fs";

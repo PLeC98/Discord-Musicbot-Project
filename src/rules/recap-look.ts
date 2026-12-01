@@ -1,13 +1,13 @@
-// 리캡의 겉모습 고르기: 쪽마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형. 리캡 주인과 기간으로 만든 씨앗에서 정해, 같은 리캡은 늘 같고
+// 리캡의 겉모습 고르기: 페이지마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형. 리캡 주인과 기간으로 만든 시드에서 정해, 같은 리캡은 늘 같고
 // 다음 달, 다른 서버는 달라진다. 대시보드 이야기와 봇의 리캡 카드가 같이 쓴다. Node에 기대는 것이 없다
 
 import { STORY_POLARITIES, STORY_SCHEMES, type CardTone, type StoryPolarity, type StoryScheme } from "./palette.ts";
 
-/** 바탕 장면(대시보드의 이야기 쪽) */
+/** 바탕 장면(대시보드의 이야기 페이지) */
 const SCENES = ["rings", "spectrum", "grid", "bigtype", "waves", "orbit", "stripes"] as const;
 type SceneName = (typeof SCENES)[number];
 
-/** 쪽 종류마다 어울리는 장면 후보. 앞 쪽과 같은 장면이 나오면 다음 후보로 */
+/** 페이지 종류마다 어울리는 장면 후보. 앞 페이지와 같은 장면이 나오면 다음 후보로 */
 const SCENES_OF: Record<string, readonly SceneName[]> = {
   total: ["rings", "bigtype", "spectrum"],
   top: ["rings", "orbit"],
@@ -25,12 +25,12 @@ const SCENES_OF: Record<string, readonly SceneName[]> = {
   end: ["waves", "grid"],
 };
 
-/** 리캡 카드의 바탕 고르기. art는 대표 색(그림, 없으면 운영자 색)이 그대로 드러나는 채도 높은 바탕, dark, light는 그 짜임 */
+/** 리캡 카드의 바탕 고르기. art는 대표 색(이미지, 없으면 운영자 색)이 그대로 드러나는 채도 높은 바탕, dark, light는 그 짜임 */
 const CARD_STYLES = ["art", "dark", "light"] as const;
 type CardStyle = (typeof CARD_STYLES)[number];
 const TONE_OF_STYLE: Record<CardStyle, CardTone> = { art: "vivid", dark: "dark", light: "light" };
 
-/** 글(리캡 주인과 기간의 열쇠) → 32비트 씨앗(FNV-1a) */
+/** 글(리캡 주인과 기간의 열쇠) → 32비트 시드(FNV-1a) */
 function seedOfKey(key: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) {
@@ -40,7 +40,7 @@ function seedOfKey(key: string): number {
   return h >>> 0;
 }
 
-// 씨앗과 차례에서 정해지는 0 ~ 1 수(mulberry32 한 걸음)
+// 시드와 차례에서 정해지는 0 ~ 1 수(mulberry32 한 걸음)
 function unit(seed: number, salt: number): number {
   let t = (seed + Math.imul(salt + 1, 0x6d2b79f5)) >>> 0;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -48,11 +48,11 @@ function unit(seed: number, salt: number): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** 쪽 하나의 겉모습. variant는 장면 안의 배치를 바꾸는 0 ~ 1 수 */
+/** 페이지 하나의 겉모습. variant는 장면 안의 배치를 바꾸는 0 ~ 1 수 */
 type PageLook = { scene: SceneName; polarity: StoryPolarity; variant: number };
 
 /**
- * 쪽 종류 목록(이야기 차례, 표지 제외) → 쪽마다 겉모습. 이웃한 두 쪽은 장면도 색 짜임도 다르다.
+ * 페이지 종류 목록(이야기 차례, 표지 제외) → 페이지마다 겉모습. 이웃한 두 페이지는 장면도 색 짜임도 다르다.
  * 같은 key와 같은 목록이면 늘 같은 결과다
  */
 function pageLooks(key: string, kinds: readonly string[]): PageLook[] {
@@ -70,7 +70,7 @@ function pageLooks(key: string, kinds: readonly string[]): PageLook[] {
   return out;
 }
 
-/** 색 체계 변형(리캡마다 하나. 이야기의 모든 쪽과 카드가 같이 쓴다) */
+/** 색 체계 변형(리캡마다 하나. 이야기의 모든 페이지와 카드가 같이 쓴다) */
 function storyScheme(key: string): StoryScheme {
   return STORY_SCHEMES[Math.floor(unit(seedOfKey(key), 991) * STORY_SCHEMES.length)] as StoryScheme;
 }

@@ -1,6 +1,6 @@
 // 로그 문구 서술자: 로그, 예외 메시지의 글 대신 넘기는 것. 언어와 상관없는 문구 코드(event)와 값(args)을 갖고, 글은 쓰는 쪽이 필요할 때 그린다(renderLogText).
 // 그리기는 절대 던지지 않는다: 문구 함수가 던지면 표식(FAILED_MARK)과 코드, 값을 적은 대체 글을 낸다. catch 블록 안에서 로그를 찍다 원래 오류가 묻히지 않게 하려는 것이다.
-// 아무 모듈도 부르지 않는다(화면 번들에 들어가는 모듈도 서술자를 알아본다)
+// 아무 모듈도 import하지 않는다(화면 번들에 들어가는 모듈도 서술자를 알아본다)
 
 const RENDER: unique symbol = Symbol.for("musicbot.log-text.render");
 
@@ -63,7 +63,7 @@ function logText(event: string, args: LogArgs, render: () => string): LogText {
 /** 값 안의 서술자를 글로 바꾼 값(문구 함수는 글만 받는다) */
 const plainArgs = (args: LogArgs): Record<string, string | number | boolean | null> => Object.fromEntries(Object.entries(args).map(([name, value]) => [name, isLogText(value) ? renderLogText(value) : value]));
 
-/** 레코드에 싣는 값: 값 안의 서술자를 { event, args }로 풀어 쓴 새 객체(원본은 그대로 둔다) */
+/** 레코드에 담는 값: 값 안의 서술자를 { event, args }로 풀어 쓴 새 객체(원본은 그대로 둔다) */
 const recordArgs = (args: LogArgs): Record<string, unknown> => Object.fromEntries(Object.entries(args).map(([name, value]) => [name, isLogText(value) ? { event: value.event, args: recordArgs(value.args) } : value]));
 
 /**

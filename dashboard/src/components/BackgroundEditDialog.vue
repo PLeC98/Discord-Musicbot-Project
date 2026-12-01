@@ -12,7 +12,7 @@
         <div class="flex min-w-full min-h-full w-max h-max" :class="zoom > 1 && 'cursor-grab'" :style="{ padding: `${EDGE}px` }" @pointerdown="panStart">
           <div class="relative m-auto shrink-0 select-none touch-none" :style="{ width: `${view.width * zoom}px`, height: `${view.height * zoom}px` }">
             <div class="absolute inset-0 overflow-hidden rounded-lg bg-black">
-              <!-- 영상(또는 그림)과 정지 화면 캔버스는 원본 크기로 두고 함께 CSS로 돌린다 -->
+              <!-- 영상(또는 이미지)과 정지 화면 캔버스는 원본 크기로 두고 함께 CSS로 돌린다 -->
               <div class="absolute max-w-none" :style="mediaStyle">
                 <video v-if="bg.kind === 'video'" ref="videoEl" :src="src" muted playsinline preload="auto" class="block size-full pointer-events-none" @loadedmetadata="onMeta" @timeupdate="onTime" @ended="onEnded"></video>
                 <img v-else :src="src" alt="" class="block size-full pointer-events-none" draggable="false" @load="onMeta" />
@@ -137,7 +137,7 @@ const zoomStep = ref(0);
 const zoom = computed(() => Math.pow(MAX_ZOOM, zoomStep.value / 100));
 const scale = computed(() => (size.value.width ? (view.width * zoom.value) / size.value.width : 1));
 const mediaStyle = computed(() => (natural.width ? imageStyle(natural, scale.value, turning.value) : { inset: "0" }));
-/** 미리보기 픽셀 → 원본 픽셀(선택한 영역을 원본 해상도로 보인다) */
+/** 미리보기 픽셀 → 원본 픽셀(선택한 영역을 원본 해상도로 표시한다) */
 const originalScale = computed(() => (natural.width && props.bg?.width ? props.bg.width / natural.width : 1));
 const box = computed(() => ({ left: `${sel.x * scale.value}px`, top: `${sel.y * scale.value}px`, width: `${sel.w * scale.value}px`, height: `${sel.h * scale.value}px` }));
 
@@ -326,7 +326,7 @@ async function onEnded() {
   follow();
 }
 function onTime() {
-  // 멈춰 있을 때 찾아간 위치(재생 중은 follow가 맡는다). 구간 핸들 장면을 보이는 동안은 재생 위치가 아니다
+  // 멈춰 있을 때 찾아간 위치(재생 중은 follow가 맡는다). 구간 핸들 장면을 표시하는 동안은 재생 위치가 아니다
   if (videoEl.value?.paused && !peeking) now.value = videoEl.value.currentTime;
 }
 

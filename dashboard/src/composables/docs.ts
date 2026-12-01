@@ -5,7 +5,7 @@ import { ref } from "vue";
 
 const repo = ref("");
 
-/** 봇 정보(/api/bot)를 불러오면 부른다 */
+/** 봇 정보(/api/bot)를 불러오면 호출한다 */
 export function setDocsRepo(url: unknown): void {
   repo.value = typeof url === "string" ? url.replace(/\/+$/, "").replace(/\.git$/, "") : "";
 }

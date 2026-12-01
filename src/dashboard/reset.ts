@@ -1,4 +1,4 @@
-// 초기화(운영자 패널 백업, 초기화 탭의 초기화 카드). 모양은 contract/reset. 줄마다 이미 있는 삭제 함수를 부르고 메모리를 DB에 맞춘다.
+// 초기화(운영자 패널 백업, 초기화 탭의 초기화 카드). 모양은 contract/reset. 줄마다 이미 있는 삭제 함수를 호출하고 메모리를 DB에 맞춘다.
 // 설정이 바뀌는 줄(봇 설정, 서버별 설정)은 바꾸기 전에 설정 스냅샷(before-reset)을 남긴다.
 // 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다(백업의 settings-archive와 같다).
 
@@ -121,8 +121,8 @@ const stagedAudioFile = () => path.join(path.dirname(settingsDb.get().name), STA
 const stagedRestore = (): StagedRestore => ({ snapshot: snapshots.staged(), audioCache: fs.existsSync(stagedAudioFile()) });
 
 /**
- * 카드가 줄마다 보이는 지금 양
- * @param botName   봇 전체 초기화에서 입력할 이름(대시보드가 보이는 봇 이름)
+ * 카드가 줄마다 표시하는 지금 양
+ * @param botName   봇 전체 초기화에서 입력할 이름(대시보드가 표시하는 봇 이름)
  * @param launcher  실행기로 켰나(곧바로 다시 시작할 수 있나)
  */
 function overview(botName: string, launcher: boolean): ResetOverview {

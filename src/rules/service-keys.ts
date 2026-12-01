@@ -1,5 +1,5 @@
 // 외부 서비스 키(Spotify, Last.fm, ListenBrainz, AcoustID). 대시보드 API 키 탭에서 입력하고 비밀값 테이블(store/secrets)에 암호화해 둔다.
-// 서비스마다 필드 이름. 화면과 봇이 같은 목록을 본다(화면도 부르므로 Node 없는 모듈이다)
+// 서비스마다 필드 이름. 화면과 봇이 같은 목록을 본다(화면도 import하므로 Node 없는 모듈이다)
 
 const SERVICE_KEYS = {
   spotify: ["clientId", "clientSecret"],
@@ -24,7 +24,7 @@ type AiKeyState = "none" | "ok" | "moved" | "again";
 type KeyCheck = { ok: true } | { ok: false; reason: "missing" | "rejected" | "unreachable" };
 
 /**
- * AcoustID 계정 연결의 진행. idle: 연결 중이 아님, pending: 운영자의 승인을 기다림(url, code를 보인다), approved: 키를 저장했다,
+ * AcoustID 계정 연결의 진행. idle: 연결 중이 아님, pending: 운영자의 승인을 기다림(url, code를 표시한다), approved: 키를 저장했다,
  * declined, expired, revoked: AcoustID에서 거절됐거나 기한이 지났거나 끊겼다, failed: 연결 요청이나 저장에 실패했다
  */
 type AcoustidLinkView = { state: "idle" | "pending" | "approved" | "declined" | "expired" | "revoked" | "failed"; url: string | null; code: string | null; expiresAt: number | null };

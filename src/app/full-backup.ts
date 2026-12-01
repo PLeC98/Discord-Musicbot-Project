@@ -1,7 +1,7 @@
 // 전체 백업(봇 폴더의 명령 `pnpm run backup`). .env, 설정 DB, 사용자 데이터 DB, 청취 기록 DB, 파비콘, 로그인 배경을 ZIP 하나로 묶는다. 봇을 다른 폴더, 다른 기기로 옮길 때,
 // 받은 ZIP을 봇을 끈 채 봇 폴더에 풀어 덮어쓰면 끝난다. 평문 .env가 들어가 대시보드에는 이 길이 없다.
 //
-// 설정 DB는 database/settings.db가 아니라 database/settings.restore.db로 담는다. 다음 기동이 지금 것을 스냅샷(store/snapshots)으로 남기고 교체한다.
+// 설정 DB는 database/settings.db가 아니라 database/settings.restore.db로 담는다. 다음 기동이 현재 파일을 스냅샷(store/snapshots)으로 남기고 교체한다.
 // 풀어서 settings.db를 덮으면 그 폴더에 남은 -wal이 새 파일에 얹혀 깨질 수 있다. 사용자 데이터 DB(users.db), 청취 기록 DB(listening.db)도 같은 이유로 users.restore.db, listening.restore.db로 담는다.
 // 로그인 배경은 대시보드의 내보내기와 같은 것(배경, index.json)을 저장 위치 그대로 담는다. 풀어 덮어쓰면 옛 배경 폴더는 새 index.json에 없어 다음 기동이 치운다.
 // 기록은 읽기만 한다. 봇의 기록 읽기는 목록에 없는 폴더를 삭제하는데, 켜진 봇이 업로드 받는 중인 폴더일 수 있다.

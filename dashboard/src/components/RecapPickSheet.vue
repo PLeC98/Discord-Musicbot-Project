@@ -1,5 +1,5 @@
-<!-- 리캡 무대 안 아래에서 내용만큼 올라오는 고르기 판(기간, 서버). 표지의 고르기 버튼과 이야기 위쪽의 기간 버튼이 같이 쓴다.
-     판 안의 누름과 밀기는 무대의 넘김으로 가지 않는다. 바깥 막을 누르거나 닫기로 닫는다 -->
+<!-- 리캡 스테이지 안 아래에서 내용만큼 올라오는 고르기 판(기간, 서버). 표지의 고르기 버튼과 이야기 위쪽의 기간 버튼이 같이 쓴다.
+     판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 바깥 막을 누르거나 닫기로 닫는다 -->
 <template>
   <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
     <div v-if="open" class="absolute inset-0 z-10 bg-black/50" data-story-controls @click.stop.self="emit('close')" @pointerdown.stop @pointermove.stop @pointerup.stop>

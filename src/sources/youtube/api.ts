@@ -75,7 +75,7 @@ function trackOf(item: YtInfo, url: string, artist: string | null | undefined) {
     requestKey: link,
     audioUrl: link,
     duration: item.duration || 0,
-    // 검색 결과의 thumbnails는 작은 것부터라 [0]은 168×94. 영상 id로 만든다(rules/track-art)
+    // 검색 결과의 thumbnails는 작은 것부터라 [0]은 168×94. 영상 ID로 만든다(rules/track-art)
     thumbnail: typeof item.id === "string" && /^[\w-]{11}$/.test(item.id) ? youtubeArt(item.id) : artOf(item.thumbnail || item.thumbnails?.at(-1)?.url),
     platform: "youtube",
     id: idOf(item.id),
@@ -145,11 +145,11 @@ async function streamSource(url: string, exec: RunYtDlp | undefined, fresh: bool
 }
 
 /**
- * 재생용 스트림 서술자. 캐시된 영상 정보(곡 정보, 앞선 재생 주소)가 있으면 yt-dlp 없이 그것으로 만들고 reused를 단다(열리지 않으면 재생 쪽이 fresh로 다시 부른다).
+ * 재생용 스트림 서술자. 캐시된 영상 정보(곡 정보, 앞선 재생 주소)가 있으면 yt-dlp 없이 그것으로 만들고 reused를 단다(열리지 않으면 재생 쪽이 fresh로 다시 호출한다).
  * fresh: 캐시를 버리고 새로 추출하며 캐시하지 않는다
  */
 async function getStream(url: string, { exec, fresh = false }: { exec?: RunYtDlp; fresh?: boolean } = {}) {
-  // 실패는 호출부(재생)가 한 번 남긴다. 빈 주소는 부르는 코드의 잘못이다
+  // 실패는 호출부(재생)가 한 번 남긴다. 빈 주소는 호출하는 코드의 잘못이다
   if (!url) throw logTextError(L.youtube.streamUrlEmpty());
 
   const { raw, known } = await streamSource(url, exec, fresh);
@@ -157,7 +157,7 @@ async function getStream(url: string, { exec, fresh = false }: { exec?: RunYtDlp
   if (!info) throw codedError("stream-failed", L.youtube.streamInfoNotJson({ shape: answerShape(raw) }));
   if (!info.url) throw codedError("stream-failed", L.youtube.streamNoUrl({ type: info._type ?? null }));
 
-  // 위치는 주소에 싣지 않는다. ffmpeg의 -ss가 정한다
+  // 위치는 주소에 담지 않는다. ffmpeg의 -ss가 정한다
   return {
     url: info.url,
     // 영상 자체의 제목. 재생목록 페이지가 주는 제목과 다를 수 있고, 이쪽이 정본이다

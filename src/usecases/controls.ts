@@ -1,4 +1,4 @@
-// 재생 조작 코어. 진입점(명령, 버튼, 대시보드)은 이 모듈을 부르고 결과의 code를 자기 매체의 말로 옮긴다.
+// 재생 조작 코어. 진입점(명령, 버튼, 대시보드)은 이 모듈을 호출하고 결과의 code를 자기 매체의 말로 옮긴다.
 // 전제 조건(플레이어, 권한, 곡, 대기열)은 여기서 한 번, 같은 순서로 본다. 조작 뒤 패널 고치기도 여기서 알린다.
 //
 // 결과: { ok: true, ...사실 } | { ok: false, code, …값 }. code는 문제 목록(rules/problems)의 코드
@@ -38,9 +38,9 @@ type MaybePlayer = Player | null | undefined;
 /** 권한 판정. 막으면 이유 코드, 통과하면 null */
 type Check = (member: GuildMember, player: Player) => Promise<PermissionDenied | null>;
 
-/** 거절. 그 코드의 문장에 드는 값(rules/problems의 params)을 함께 싣는다 */
+/** 거절. 그 코드의 문장에 드는 값(rules/problems의 params)을 함께 담는다 */
 const fail = <C extends Code>(code: C, ...[params]: NeedsParams<C> extends true ? [params: ParamsOf<C>] : [params?: ParamsOf<C>]): Refusal => ({ ok: false, code, ...params }) as Refusal;
-// 해낸 결과. 사실을 싣는다
+// 해낸 결과. 사실을 담는다
 const done = <T extends object>(facts: T) => ({ ok: true as const, ...facts });
 
 // 조작 뒤 패널을 지금 상태로 다시 그린다. 응답이 패널 REST, 썸네일 확인에 묶이지 않게 끝을 기다리지 않는다.
@@ -80,7 +80,7 @@ async function pause(player: MaybePlayer, actor: Actor, { onAccepted }: { onAcce
   const { blocked, track } = await permittedTrack(player, actor);
   if (!track) return blocked;
   // 실패로 일시정지해 둔 곡이면 ▶는 그 위치부터 다시 연다(일시정지만 풀면 열린 소리가 없어 아무 일도 없다).
-  // 곡을 여는 데 몇 초 걸려 onAccepted(응답)를 먼저 부르고, 응답한 사이 곡이 바뀌었거나 정리됐으면 다시 열지 않는다
+  // 곡을 여는 데 몇 초 걸려 onAccepted(응답)를 먼저 호출하고, 응답한 사이 곡이 바뀌었거나 정리됐으면 다시 열지 않는다
   if (player.parked) {
     await onAccepted?.();
     if (!player.currentTrack) return fail("no-song");
@@ -89,7 +89,7 @@ async function pause(player: MaybePlayer, actor: Actor, { onAccepted }: { onAcce
     return done({ userPaused: player.pause.userPaused, heldBy: player.pause.heldBy, track });
   }
   player.pause.setUser(!player.pause.userPaused);
-  // 휴면 중인 곡이면 스트림을 다시 연다. 몇 초 걸릴 수 있어 기다리지 않고 응답한다(여는 동안에도 화면은 곡을 보인다)
+  // 휴면 중인 곡이면 스트림을 다시 연다. 몇 초 걸릴 수 있어 기다리지 않고 응답한다(여는 동안에도 화면은 곡을 표시한다)
   if (player.resting) void player.wake().catch((error: unknown) => log.warn(L.control.dormantReopenFailed({ error: messageOf(error) })));
   void refresh(player);
   return done({ userPaused: player.pause.userPaused, heldBy: player.pause.heldBy, track });
@@ -122,7 +122,7 @@ async function answerDuring<T>(work: Promise<unknown>, what: LogText, facts: T, 
   }
 }
 
-/** 정리를 시작한 뒤, 끝을 기다리기 전에 부른다(응답). 받는 것은 돌려줄 결과와 같다 */
+/** 정리를 시작한 뒤, 끝을 기다리기 전에 호출한다(응답). 받는 것은 돌려줄 결과와 같다 */
 type Accepting<T> = { onAccepted?: (facts: T) => unknown };
 
 /** 멈추고 대기열을 비우고 나간다. 세션도 삭제한다 */
@@ -160,8 +160,8 @@ async function previous(player: MaybePlayer, actor: Actor, { onTrack }: OnTrack 
 
 /**
  * 곡 안의 위치로. reason은 로그에 남는 원인(seek, replay, highlight, dashboard).
- * 곡을 여는 중이면 거절한다. onAccepted: 전제 조건을 지난 뒤, 오래 걸리는 작업 전에 부른다(응답 미루기 등).
- * 곡 길이를 넘으면 거절한다(beyond-end, durationMs를 싣는다)
+ * 곡을 여는 중이면 거절한다. onAccepted: 전제 조건을 지난 뒤, 오래 걸리는 작업 전에 호출한다(응답 미루기 등).
+ * 곡 길이를 넘으면 거절한다(beyond-end, durationMs를 담는다)
  */
 async function seek(player: MaybePlayer, actor: Actor, ms: number, { reason = "seek", onAccepted, onTrack }: SeekOptions = {}) {
   if (!player) return fail("no-song");
@@ -177,7 +177,7 @@ async function seek(player: MaybePlayer, actor: Actor, ms: number, { reason = "s
   return done({ ms, track });
 }
 
-/** 위치 이동. reason은 로그에 남는 원인, onAccepted는 전제 조건을 지난 뒤 부른다 */
+/** 위치 이동. reason은 로그에 남는 원인, onAccepted는 전제 조건을 지난 뒤 호출한다 */
 type SeekOptions = { reason?: string; onAccepted?: () => unknown } & OnTrack;
 
 function seekBlocked(player: Player) {
@@ -218,7 +218,7 @@ async function volume(player: MaybePlayer, actor: Actor, level: unknown, { settl
 
 // 대시보드는 슬라이더를 드래그하는 동안 볼륨을 잇달아 보낸다. 요청마다 적고 패널을 고치면 로그가 넘치고 디스코드 수정이 밀린다
 const VOLUME_SETTLE_MS = 1000;
-/** 볼륨이 멈춘 뒤 부른다(대시보드가 디스코드 패널 채널에 알린다) */
+/** 볼륨이 멈춘 뒤 호출한다(대시보드가 디스코드 패널 채널에 알린다) */
 type Settled = (from: number, to: number) => void;
 const settling = new WeakMap<Player, { from: number; timer?: NodeJS.Timeout; settled?: Settled }>(); // settled는 마지막에 받은 것
 
@@ -379,7 +379,7 @@ function genreRefusal(genre: string | false) {
 }
 
 /**
- * 자동재생 켜기, 끄기. create는 켤 때 플레이어가 없으면 만든다. onAccepted는 설정을 바꾼 뒤, 첫 곡을 선택하기 전에 부른다(응답).
+ * 자동재생 켜기, 끄기. create는 켤 때 플레이어가 없으면 만든다. onAccepted는 설정을 바꾼 뒤, 첫 곡을 선택하기 전에 호출한다(응답).
  * go: 판정 뒤, 첫 상태 변경(플레이어 생성, 설정 변경) 전에 하는 확인이다. 예외를 던지면 아무것도 바꾸지 않는다(대시보드: 세션 종료)
  */
 type AutoplayOptions = { create?: () => Player | Promise<Player>; onAccepted?: () => unknown; go?: () => void };

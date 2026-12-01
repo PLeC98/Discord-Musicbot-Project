@@ -1,7 +1,7 @@
 <template>
   <!-- 이미지에서 쓸 영역을 선택하는 편집 면. 틀은 aspect(가로 ÷ 세로)를 지킨다.
        영역은 원본을 돌리고 그다음 뒤집은 이미지의 px로 다룬다(봇이 원본에 같은 차례로 적용한다).
-       이미지는 원본 그대로 두고 CSS로 돌려 보인다(움직이는 GIF, WebP가 움직인다) -->
+       이미지는 원본 그대로 두고 CSS로 돌려 표시한다(움직이는 GIF, WebP가 움직인다) -->
   <div class="flex flex-col gap-3">
     <!-- 보는 창. 둘레에 틈을 두어 이미지 가장자리에 붙은 핸들도 잘리지 않게 한다 -->
     <div ref="viewportEl" class="w-full" :class="zoom > 1 ? 'overflow-auto' : 'overflow-hidden'" :style="{ height: `${viewHeight + EDGE * 2}px` }">

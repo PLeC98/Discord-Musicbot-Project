@@ -181,7 +181,7 @@ function clipSecret(): Buffer {
   return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-clip v1 sign", 32);
 }
 
-// 테스트: 인자 없이 부르면 config의 키로 돌아간다
+// 테스트: 인자 없이 호출하면 config의 키로 돌아간다
 function _useKey(raw: string | null = null) {
   keyOverride = raw;
 }

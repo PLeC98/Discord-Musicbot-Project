@@ -1,5 +1,5 @@
-<!-- 리캡에서 뺄 항목 창. 이 리캡의 상위 곡, 채널, 방송을 줄마다 빼고, 뺀 것은 다시 넣는다.
-     뺀 항목은 리캡의 모든 쪽과 들은 시간에서 빠지고 통계에는 그대로 나온다. 가수 줄은 뺄 수 없다(저장할 키가 없다) -->
+<!-- 리캡에서 제외할 항목 창. 이 리캡의 상위 곡, 채널, 방송을 줄마다 제외하고, 제외한 것은 다시 넣는다.
+     제외한 항목은 리캡의 모든 페이지와 청취 시간에서 빠지고 통계에는 그대로 나온다. 가수 줄은 제외할 수 없다(저장할 키가 없다) -->
 <template>
   <BaseDialog :open="open" width="md" scroll class="flex flex-col gap-4" :aria-label="X.title" @close="emit('close')">
     <h2 class="text-xl font-round font-semibold text-on-surface">{{ X.title }}</h2>
@@ -45,7 +45,7 @@ import { text } from "../text/index.ts";
 const X = text.listeningRecap.excluded;
 const C = text.listeningRecap.cards;
 
-/** open: 열림, chapters: 이 리캡의 장, excluded: 뺀 것, save: 뺄 키를 바꾸고 다시 불러온다 */
+/** open: 열림, chapters: 이 리캡의 장, excluded: 제외한 것, save: 제외할 키를 바꾸고 다시 불러온다 */
 const props = defineProps<{ open: boolean; chapters: RecapChapter[]; excluded: RecapExcluded[]; save: (body: { add?: string[]; remove?: string[] }) => Promise<void> }>();
 const emit = defineEmits<{ close: [] }>();
 

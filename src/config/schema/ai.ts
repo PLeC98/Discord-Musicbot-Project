@@ -53,7 +53,7 @@ const aiFile = z.preprocess(
   z
     .looseObject({
       provider: present((v) => typeof v === "string" && PROVIDERS.includes(v), coded("ai-provider", { providers: PROVIDERS.join(", ") })),
-      // 끄면 고른 프로바이더, 모델은 그대로 두고 부르지만 않는다. 없으면 provider가 off인지로 판단한다
+      // 끄면 고른 프로바이더, 모델은 그대로 두고 호출하지만 않는다. 없으면 provider가 off인지로 판단한다
       enabled: present((v) => typeof v === "boolean", "ai-enabled"),
       // 온도도 모델이 받는 필드 하나라 params 아래에 모델별로 둔다
       temperature: gone("ai-temperature"),
@@ -69,7 +69,7 @@ const aiFile = z.preprocess(
       retryDelayMaxMs: between("retryDelayMaxMs", 0, 600000),
       retryStatus: present((v) => Array.isArray(v) && v.every((one) => Number.isInteger(one) && one >= 400 && one <= 599), "ai-retry-status"),
       // 추가 파라미터는 한 줄에 하나씩 적는 문자열이다(rules/ai-extra). 파싱에 실패한 줄은 저장을 막지 않고 aiWarnings로 알린다
-      // 비밀 헤더(Authorization 등)는 적지 못한다. 설정은 평문으로 남고 내보내기에도 실린다. 키는 키 입력란에(암호화해 둔다)
+      // 비밀 헤더(Authorization 등)는 적지 못한다. 설정은 평문으로 남고 내보내기에도 담긴다. 키는 키 입력란에(암호화해 둔다)
       extra: z
         .string({ error: "ai-extra-text" })
         .refine((v) => !setsSecretHeader(v), "ai-secret-header")
@@ -110,7 +110,7 @@ const aiFile = z.preprocess(
 /** 꺼 두었는지(enabled: false). 꺼 두면 나머지 필드를 따지지 않는다 */
 const aiSwitchedOff = (data: unknown) => !!data && typeof data === "object" && (data as { enabled?: unknown }).enabled === false;
 
-/** AI 설정의 문제 목록. 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 실린다). 위치 값은 params 아래의 모델(model) */
+/** AI 설정의 문제 목록. 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다). 위치 값은 params 아래의 모델(model) */
 function aiProblems(data: unknown): RuleProblem[] {
   if (aiSwitchedOff(data)) {
     const extra = (data as { extra?: unknown }).extra;

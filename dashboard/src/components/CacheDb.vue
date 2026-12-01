@@ -540,9 +540,9 @@ const checkPoller = createPoller(
 );
 onUnmounted(() => checkPoller.stop());
 
-// ── 변경 번호(운영자 패널이 주기적으로 부른다) ──
+// ── 변경 번호(운영자 패널이 주기적으로 호출한다) ──
 
-/** 봇이 이 테이블들을 바꿨는지 번호만 본다. 선택해 둔 것, 바꾼 것을 지키려고 저절로 다시 읽지 않고 불러오기 버튼을 보인다 */
+/** 봇이 이 테이블들을 바꿨는지 번호만 본다. 선택해 둔 것, 바꾼 것을 지키려고 저절로 다시 읽지 않고 불러오기 버튼을 표시한다 */
 async function checkChanged() {
   if (!grid.loadedRevision.value) return;
   const gen = grid.gens.id;

@@ -6,7 +6,7 @@ import { cacheDb } from "./cache-db.ts";
 type Check = ({ ok: true; at: number } | { ok: false; code: string; at: number }) & { version?: string | null };
 type CheckRow = { audio_key: string; ok: number; code: string | null; checked_at: number; version: string | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 const toCheck = (row: CheckRow | undefined): Check | null => (row ? { ...(row.ok ? { ok: true as const, at: row.checked_at } : { ok: false as const, code: row.code ?? "failed", at: row.checked_at }), ...(row.version ? { version: row.version } : {}) } : null);
 

@@ -113,7 +113,7 @@ function restoreNow(guildId: string): Promise<void> | null {
 
 /**
  * 기동 복원이 아직 이 서버에 오지 않았으면 지금 복원하고 끝날 때까지 기다린다.
- * 플레이어를 새로 만드는 쪽(곡 추가, 자동재생 켜기, /join)이 먼저 부른다. 그러지 않으면 곧 복원될 세션을 새 플레이어가 지운다(타이밍 탓)
+ * 플레이어를 새로 만드는 쪽(곡 추가, 자동재생 켜기, /join)이 먼저 호출한다. 그러지 않으면 곧 복원될 세션을 새 플레이어가 지운다(타이밍 탓)
  */
 async function waitForRestore(guildId: string) {
   await restoreNow(guildId);

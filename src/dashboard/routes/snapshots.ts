@@ -27,7 +27,7 @@ snapshotsRouter.post("/restore", requireRecentLogin, (req, res) => {
   const name: unknown = req.body?.name;
   if (typeof name !== "string" || !name) return sendProblem(res, "nothing-to-save");
   try {
-    // 앱 소유자가 아니면 봇 운영자 범위는 지금 값을 그대로 둔다(store/snapshots)
+    // 앱 소유자가 아니면 봇 운영자 범위는 현재 값을 그대로 둔다(store/snapshots)
     snapshots.stage(name, { keepScope: !isAppOwner(signedIn(req).id) });
   } catch (error) {
     if (codeOf(error) === "SNAPSHOT_NOT_FOUND") return sendProblem(res, "snapshot-not-found");

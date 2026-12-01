@@ -36,7 +36,7 @@ function freeName(id: string, taken: Set<string>): string {
 
 /**
  * 이 봇이 모르는 종류의 출처(다른 버전에서 내보낸 파일 등)는 뺀다. 빼지 않으면 그 장르는 저장 검사에 걸려 저장 전체가 막힌다.
- * 아는 종류인데 값이 맞지 않는 것은 남긴다. 편집기가 문제를 보이고, 고치기 전에는 저장되지 않는다(봇 설정에 들어가지 않는다)
+ * 아는 종류인데 값이 맞지 않는 것은 남긴다. 편집기가 문제를 보여 주고, 고치기 전에는 저장되지 않는다(봇 설정에 들어가지 않는다)
  */
 function supportedOnly(genre: GenreData, known: ReadonlySet<string>): { genre: GenreData; dropped: string[] } {
   const list: unknown[] = Array.isArray(genre.sources) ? genre.sources : [];

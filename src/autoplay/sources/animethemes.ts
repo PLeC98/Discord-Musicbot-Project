@@ -1,4 +1,4 @@
-// AnimeThemes 소스. GraphQL API(https://rs.animethemes.moe/graphql)를 부른다.
+// AnimeThemes 소스. GraphQL API(https://rs.animethemes.moe/graphql)를 호출한다.
 //
 // 무작위(기본)는 themeShuffle 한 번, 인기순(sort: popular)은 사용자 재생목록에 많이 담긴 판본 상위 POPULAR_DEPTH개를 받는다.
 // 서버가 필터링하는 조건은 종류, 매체(하나일 때), 연도 구간뿐이다(무작위만 해당하고 인기순은 서버 조건이 없다). 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 필터링한다.
@@ -34,7 +34,7 @@ const SEASON_ENUM: Record<string, string> = { Winter: "WINTER", Spring: "SPRING"
 const FORMAT_ENUM: Record<string, string> = { TV: "TV", "TV Short": "TV_SHORT", Movie: "MOVIE", OVA: "OVA", ONA: "ONA", Special: "SPECIAL" };
 const SEASON_ORDER: Record<string, number> = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 };
 
-// 받은 TV 사이즈 음원(.ogg)을 준다. 가수+제목도 같이 실어 호출부가 유튜브에서 풀버전을 먼저 찾고, 못 찾으면 이 음원을 쓴다.
+// 받은 TV 사이즈 음원(.ogg)을 준다. 가수+제목도 같이 담아 호출부가 유튜브에서 풀버전을 먼저 찾고, 못 찾으면 이 음원을 쓴다.
 async function animethemes(source: GenreSource): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const seen = new Set<number>();

@@ -134,7 +134,7 @@ function liveState(list: List, open: { value: Set<number> }) {
     // gap: 재연결할 때 놓친 줄을 다 받지 못했다(서버 상한 초과). 목록을 다시 읽어 빈 곳을 채운다
     events: {
       message: (event) => onPushed(JSON.parse(String(event.data)) as AiLogPushed),
-      // 놓친 줄의 마지막 번호가 실려 온다. 연결을 다시 열 때도 그 번호 뒤부터 받는다
+      // 놓친 줄의 마지막 번호가 담겨 온다. 연결을 다시 열 때도 그 번호 뒤부터 받는다
       gap: (event) => {
         lastId = Math.max(lastId, Number(event.lastEventId) || 0);
         onGap();

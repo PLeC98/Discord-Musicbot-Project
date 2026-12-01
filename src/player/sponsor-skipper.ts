@@ -8,7 +8,7 @@ import { messageOf } from "../rules/error-kind.ts";
 import { logTitle } from "../infra/log/title.ts";
 import { L } from "../infra/log/text.ts";
 
-/** 구간을 넘기며 읽고 부르는 플레이어 필드 */
+/** 구간을 넘기며 읽고 호출하는 플레이어 필드 */
 type SkipHost = Pick<Player, "audioPlayer" | "currentTrack" | "getCurrentTime" | "isPlayStarting" | "isStopping" | "paused" | "play" | "skip" | "sponsor" | "playback"> & { guild?: Pick<Player["guild"], "id">; recorder?: Pick<Player["recorder"], "skipped"> };
 type Decision = { action: "seek"; toSec: number; prevSec: number } | { action: "end" | null; toSec?: undefined; prevSec: number };
 
@@ -64,7 +64,7 @@ class SponsorSkipper {
     return { action: null, prevSec: curSec };
   }
 
-  /** 재생을 시작하거나 위치를 옮길 때 부른다. 이번 재생의 구간, 기준점을 정하고 구간이 있으면 확인을 켠다 */
+  /** 재생을 시작하거나 위치를 옮길 때 호출한다. 이번 재생의 구간, 기준점을 정하고 구간이 있으면 확인을 켠다 */
   onPlayStart(seekMs = 0) {
     const segs = this.player.sponsor?.skipSegments;
     this.segments = Array.isArray(segs) ? segs : [];

@@ -2,7 +2,7 @@
 
 import type { SharedText } from "./text/shared.ts";
 
-/** 라이브의 길이 표기(대기열 메뉴, 진행 막대, 검색 결과) */
+/** 라이브의 길이 표기(대기열 메뉴, 진행 바, 검색 결과) */
 const LIVE_MARK = "🔴LIVE";
 /** 라이브 곡의 길이 자리. 시작 전 라이브(예정된 방송, 최초 공개)는 문구표의 표기 */
 const liveMarkOf = (T: SharedText, track: { liveStatus?: string | null }) => (track.liveStatus === "is_upcoming" ? T.labels.upcomingLive() : LIVE_MARK);

@@ -12,17 +12,17 @@ import { publicText } from "../ui/language.ts";
 import { L } from "../infra/log/text.ts";
 
 /**
- * 곡 추가 결과를 사용자에게 알리는 매체별 어댑터. 코어는 매체를 모르고 아래 두 메서드만 부른다
+ * 곡 추가 결과를 사용자에게 알리는 매체별 어댑터. 코어는 매체를 모르고 아래 두 메서드만 호출한다
  * (대시보드처럼 디스코드에 아무것도 보내지 않는 진입점도 있다).
  *
  *   notifyQueued(draw)     담은 안내(ui/added-notice의 화면)를 그 서버의 언어로 그려 표시한다
  *   dismissPlaceholder()   진입점이 표시한 "검색 중…" 자리표시자를 정리한다 (멱등)
  *
  * 둘 다 예외를 던지지 않는다. 안내 실패가 재생을 망가뜨리면 안 된다.
- * 실패 경로에서는 코어가 dismissPlaceholder를 부르지 않는다. 진입점이 자리표시자를 오류로 덮어쓸 수 있게.
+ * 실패 경로에서는 코어가 dismissPlaceholder를 호출하지 않는다. 진입점이 자리표시자를 오류로 덮어쓸 수 있게.
  */
 
-// 두 번 불려도 한 번만 실행되는 정리 함수. 코어와 진입점이 모두 부를 수 있다.
+// 두 번 호출돼도 한 번만 실행되는 정리 함수. 코어와 진입점이 모두 호출할 수 있다.
 function onceDismiss(fn: (() => unknown) | null | undefined) {
   let done = false;
   return async () => {
@@ -39,7 +39,7 @@ function onceDismiss(fn: (() => unknown) | null | undefined) {
 /**
  * 슬래시 명령. 자리표시자("검색 중")는 본인에게만 보이는 응답이라 채널에 남지 않는다. 곡 추가 안내는 모두에게 새로 보내고
  * (채널에 쓸 수 없으면 공개 후속 메시지), 자리표시자는 명령이 끝낼 때 치운다(더 넣기 메뉴로 고치거나 삭제한다).
- * 자리표시자 없이 부른 명령(/dashboard)은 조용히 확인만 하고 삭제한다
+ * 자리표시자 없이 실행한 명령(/dashboard)은 조용히 확인만 하고 삭제한다
  */
 function interactionResponder(interaction: RepliableInteraction): Responder {
   const dismiss = onceDismiss(async () => {

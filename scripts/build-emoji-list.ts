@@ -18,7 +18,7 @@ import * as prettier from "prettier";
 import { messageOf } from "../src/rules/error-kind.ts";
 
 const EMOJIBASE = "17.0.0";
-// 대시보드가 내주는 그림(디스코드가 올린 @discordapp/twemoji)과 같은 것을 본다. 설치된 패키지에서 읽어 어긋날 일을 없앤다
+// 대시보드가 내주는 이미지(디스코드가 올린 @discordapp/twemoji)와 같은 것을 본다. 설치된 패키지에서 읽어 어긋날 일을 없앤다
 import twemojiPackage from "../dashboard/node_modules/@discordapp/twemoji/package.json" with { type: "json" };
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { LANGUAGES, type TextLanguage } from "../src/rules/languages.ts";
@@ -121,7 +121,7 @@ function rowOf(group: string, code: string, charOfCode: Map<string, string>, nam
   if (!found) return { dropped: asText(L.build.emojiNoMatch({ group, code })) };
 
   const info = named.get(key(found));
-  // 표준 표기로 바로잡는다. emojibase는 ⌚처럼 이미 그림으로 보이는 글자에도 VS16을 붙여 주는데,
+  // 표준 표기로 바로잡는다. emojibase는 ⌚처럼 이미 이미지로 보이는 글자에도 VS16을 붙여 주는데,
   // 그 형태는 RGI가 아니라 저장 검사(/^\p{RGI_Emoji}$/v)가 거부한다. 선택할 수는 있는데 저장은
   // 안 되는 항목이 생기므로, 통과하는 쪽을 선택해 담는다.
   const standard = info?.unicode || found;

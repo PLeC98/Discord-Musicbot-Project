@@ -59,7 +59,7 @@
       <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
       <template v-else>
         <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
-        <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보인다 -->
+        <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
         <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
           <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
         </div>
@@ -284,7 +284,7 @@ function resetFilters() {
   tag.value = "";
   if (fileInside.value) file.value = latest()?.name ?? "";
   if (!dateInside.value) return;
-  // 시각으로 옮겨 가 있었으면 파일 끝으로 돌아온다(파일, 레벨이 그대로면 다시 읽기가 걸리지 않는다)
+  // 시각으로 이동해 있었으면 파일 끝으로 돌아온다(파일, 레벨이 그대로면 다시 읽기가 걸리지 않는다)
   if (at.value != null) jump(null);
   at.value = null;
 }

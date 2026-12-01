@@ -34,7 +34,7 @@ const T = text.ai;
 
 /** 편집 중인 AI 설정. 화면이 모르는 필드도 들고 있다가 그대로 돌려보낸다 */
 export type Draft = Record<string, unknown> & {
-  /** 켜고 끄기. 끄면 선택한 것은 두고 부르지만 않는다(없으면 provider로 판단: off면 꺼짐) */
+  /** 켜고 끄기. 끄면 선택한 것은 두고 호출하지만 않는다(없으면 provider로 판단: off면 꺼짐) */
   enabled?: boolean;
   provider?: string;
   model?: string;
@@ -54,7 +54,7 @@ export type Draft = Record<string, unknown> & {
   retryTimeouts?: boolean;
   skipConfident?: boolean;
 };
-/** 프롬프트 섹션 하나(편집 중). key는 화면이 붙잡아 두는 번호, name은 설정 쪽에 실리는 이름 */
+/** 프롬프트 섹션 하나(편집 중). key는 화면이 붙잡아 두는 번호, name은 설정 쪽에 담기는 이름 */
 export type Section = PromptSection & { key: number; name: string };
 /** 목록 줄 형식(AI 설정의 list) */
 export type ListCfg = { lineFormat: string };
@@ -159,7 +159,7 @@ type State = ReturnType<typeof editorState>;
 function providerView(s: State) {
   const { draft, providers, keyStates, keyPresence, keyInput, models, fieldInfo, savedBaseUrl } = s;
   // 키는 프로바이더마다 따로다(비밀 테이블). 값은 안 내려오고 상태만 온다.
-  // 저장된 키가 있는가(지금 주소로 쓸 수 없어도 있다. 그때는 keyTrouble이 이유를 보인다)
+  // 저장된 키가 있는가(지금 주소로 쓸 수 없어도 있다. 그때는 keyTrouble이 이유를 보여 준다)
   const hasKey = computed(() => (keyStates.value[draft.value.provider ?? ""] ?? (keyPresence.value[draft.value.provider ?? ""] ? "ok" : "none")) !== "none");
   // 키가 있는데 지금 쓸 수 없는 이유: moved(주소, 리전이 바뀜), again(복호화할 수 없음). 없거나 쓸 수 있으면 null
   const keyTrouble = computed(() => {
@@ -167,7 +167,7 @@ function providerView(s: State) {
     return state === "moved" || state === "again" ? state : null;
   });
   const spec = computed(() => providers.value.find((one) => one.value === draft.value.provider) || null);
-  // 이름은 화면 언어로 보인다(이름을 따로 두는 것만. 나머지는 상표 이름)
+  // 이름은 표시 언어로 보인다(이름을 따로 두는 것만. 나머지는 상표 이름)
   const named = computed(() => providers.value.map((one) => ({ ...one, label: T.providerNames[one.value] ?? one.label })));
   // 로컬, 클라우드, 게이트웨이로 묶어 보여 준다. 그룹 없는 것("사용하지 않음")은 맨 위에 둔다.
   const ungrouped = computed(() => named.value.filter((one) => !one.group));
@@ -406,7 +406,7 @@ function promptView(s: State) {
   });
   // 순서 바꾸기. 접어 둔 기억도 그 섹션을 따라간다
   const { startDrag } = useDragReorder(sections, reorderPrompts);
-  // 다듬지 않는다. 무엇이 나갈지 그대로 봐야 한다. 보낼 글을 섹션별로 보인다(규격에 따라 본문 형태가 달라 JSON으로는 읽기 어렵다).
+  // 다듬지 않는다. 무엇이 나갈지 그대로 봐야 한다. 보낼 글을 섹션별로 보여 준다(규격에 따라 본문 형태가 달라 JSON으로는 읽기 어렵다).
   // 빈 섹션은 요청에서 빠진다. 서버가 달아 준 `at`(원래 섹션 번호)으로 라벨을 찾아야 밀리지 않는다
   const shownSections = computed(() =>
     (shown.value?.messages || []).map((one, i) => {
@@ -424,7 +424,7 @@ function promptView(s: State) {
       { title: T.boxes.body, text: JSON.stringify(one.body, null, 2) },
     ];
   });
-  // 프롬프트 한 벌(줄 형식, 섹션) 내보내기, 불러오기. 불러오면 지금 것을 교체한다(저장해야 반영, 되돌리면 원래대로)
+  // 프롬프트 한 벌(줄 형식, 섹션) 내보내기, 불러오기. 불러오면 현재 값을 교체한다(저장해야 반영, 되돌리면 원래대로)
   function exportPrompt() {
     const { name, body } = promptFile(
       listCfg.value.lineFormat,
@@ -532,7 +532,7 @@ function exchange(s: State, cleanParams: Ref<Record<string, Record<string, unkno
     }
   }
   // 설정과 프롬프트는 다른 문서지만 한 편집기다. 둘을 한 번에 읽고, 한 요청으로 저장한다(둘 중 하나만 저장되지 않게).
-  // 이름(promptNames)이 설정 쪽에 실리므로 설정을 반영한 뒤에 프롬프트를 반영한다. 저장 번호는 설정 문서의 것을 들고 있다가 돌려보낸다
+  // 이름(promptNames)이 설정 쪽에 담기므로 설정을 반영한 뒤에 프롬프트를 반영한다. 저장 번호는 설정 문서의 것을 들고 있다가 돌려보낸다
   let aiRevision = 0;
   const file = useConfigFile({
     tab: "ai",
@@ -619,7 +619,7 @@ function serverReads(s: State, io: Exchange) {
       io.loadError.value = problemText(error, T.failed.preview);
     }
   }
-  // 프로바이더나 모델이 바뀌면 받을 수 있는 필드도 달라진다. 화면 언어가 바뀌면 그룹 이름을 바뀐 언어로 다시 받는다
+  // 프로바이더나 모델이 바뀌면 받을 수 있는 필드도 달라진다. 표시 언어가 바뀌면 그룹 이름을 바뀐 언어로 다시 받는다
   watch(
     () => [draft.value.provider, draft.value.model, textLanguage.value],
     () => loadFields(),
@@ -735,7 +735,7 @@ type Judge = ReturnType<typeof judgeTest>;
 function modelList(s: State, io: Exchange, reads: ReturnType<typeof serverReads>, on: Ref<boolean>) {
   const { draft, models, manualModel, tested, keyInput, loadingModels, showRaw, refreshing } = s;
   // 불러온 모델 목록을 반영한다. 목록을 불러왔으면 드롭다운으로 돌아가고(못 불러왔을 때만 직접 입력하게 한다),
-  // 지금 값이 이 프로바이더의 목록에 없으면 기억해 둔 것으로 되돌린다
+  // 현재 값이 이 프로바이더의 목록에 없으면 기억해 둔 것으로 되돌린다
   function takeModels(list: string[]) {
     models.value = list;
     manualModel.value = !list.length;
@@ -846,7 +846,7 @@ function paidActions(s: State, io: Exchange, judge: Judge, serviceAccount: () =>
     if (which === "ping") void runPing();
     else void judge.runJudge();
   }
-  // 키는 쓰기 전용이라 payload에 싣지 않는다(미리보기, 테스트로 새어 나가면 안 된다). 키는 지금 입력된 주소, 리전에 묶이고 그 설정을 저장해야 쓰인다
+  // 키는 쓰기 전용이라 payload에 담지 않는다(미리보기, 테스트로 새어 나가면 안 된다). 키는 지금 입력된 주소, 리전에 묶이고 그 설정을 저장해야 쓰인다
   async function putKey(value: string) {
     savingKey.value = true;
     try {
@@ -878,7 +878,7 @@ function paidActions(s: State, io: Exchange, judge: Judge, serviceAccount: () =>
   return { askPaid, runPing, runPaid, putKey, saveKey, clearKey };
 }
 
-/** 편집기 하나의 상태, 동작. 컴포넌트의 setup 안에서 부른다(감시, 저장 바, 처음 읽기가 그 컴포넌트에 걸린다) */
+/** 편집기 하나의 상태, 동작. 컴포넌트의 setup 안에서 호출한다(감시, 저장 바, 처음 읽기가 그 컴포넌트에 걸린다) */
 function createAiEditor() {
   const s = editorState();
   const provider = providerView(s);

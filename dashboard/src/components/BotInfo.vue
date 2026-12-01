@@ -123,7 +123,7 @@ const dateTimeText = (ms: number) => {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 };
 
-/** warn: 대비책을 쓰거나 물린 릴리스가 있으면 덧붙인 정보를 경고 색으로 보인다. tap: 값을 누를 수 있다(겉모습은 그대로) */
+/** warn: 대비책을 쓰거나 물린 릴리스가 있으면 덧붙인 정보를 경고 색으로 표시한다. tap: 값을 누를 수 있다(겉모습은 그대로) */
 type InfoRow = { icon: IconName; key: string; value: string; note?: string; warn?: boolean; full?: string; tap?: () => void };
 
 // Version을 여러 번 누르면 개발자 옵션 탭이 생긴다(안드로이드의 빌드 번호). 알림은 한 번에 하나만 둔다(새로 누르면 지난 알림을 알림함에서도 지운다)

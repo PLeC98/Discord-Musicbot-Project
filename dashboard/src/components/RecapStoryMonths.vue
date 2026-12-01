@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 월별 1위 가수 쪽(연간): 열두 달 칸이 1월부터 차례로 뒤집히며 그 달의 1위 가수가 나온다. 한 해의 1위 가수인 달은 색을 뒤집어 두드러진다 -->
+<!-- 리캡 이야기의 월별 1위 가수 페이지(연간): 열두 달 칸이 1월부터 차례로 뒤집히며 그 달의 1위 가수가 나온다. 한 해의 1위 가수인 달은 색을 뒤집어 두드러진다 -->
 <template>
   <div class="flex flex-col gap-6">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.months" /></h2>

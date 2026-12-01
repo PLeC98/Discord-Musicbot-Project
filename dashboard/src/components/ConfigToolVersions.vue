@@ -78,7 +78,7 @@ async function refresh() {
 }
 onMounted(refresh);
 
-// 삭제한 것이 없으면(다른 프로그램이 쓰는 중 등) 남긴 사유를 경고로 보인다
+// 삭제한 것이 없으면(다른 프로그램이 쓰는 중 등) 남긴 사유를 경고로 표시한다
 function announce(done: OldToolDone[]) {
   const removed = done.some(hasOld);
   const kept = done.flatMap((t) => t.kept.map((k) => `${T.name[t.tool]}: ${T.kept[k]}`));

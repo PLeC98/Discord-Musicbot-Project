@@ -35,7 +35,7 @@ let caps: Capabilities | null = null;
 /** 지금 설치본이 실행되지 않아 이전 설치본으로 떴다. settleRejected가 물린 릴리스로 기록한다(기록이 기동 때 읽은 active, previous 그대로일 때만) */
 let toReject: { active: FfmpegBuild; previous: FfmpegBuild } | null = null;
 
-/** 로그에 적는 찾은 곳. 출처 없이 부른 후보 확인은 ? */
+/** 로그에 적는 찾은 곳. 출처 없이 호출한 후보 확인은 ? */
 const sourceLabel = (source: Source | undefined): string | LogText => (source === undefined ? "?" : { env: "FFMPEG_PATH", installed: L.ffmpeg.sourceInstalled(), previous: L.ffmpeg.sourcePrevious(), path: "PATH" }[source]);
 
 function probeResult(candidate: string, source?: Source): ProbeResult {
@@ -116,7 +116,7 @@ function resolve(dir = PROJECT.ffmpeg): Resolved {
 }
 
 /**
- * 기동 뒤 한 번 부른다. 지금 설치본이 실행되지 않아(시간 초과가 아닌 실패) 이전 설치본으로 떴으면 기록을 그쪽으로 되돌리고 물린 릴리스에 적는다.
+ * 기동 뒤 한 번 호출한다. 지금 설치본이 실행되지 않아(시간 초과가 아닌 실패) 이전 설치본으로 떴으면 기록을 그쪽으로 되돌리고 물린 릴리스에 적는다.
  * 그사이 다른 프로세스가 새 빌드를 적용했으면(기록이 기동 때 읽은 것과 다르면) 덮어쓰지 않는다. 다음 기동 때 물린 릴리스를 다시 받지 않게 한다
  */
 async function settleRejected(dir = PROJECT.ffmpeg): Promise<void> {
@@ -136,7 +136,7 @@ async function settleRejected(dir = PROJECT.ffmpeg): Promise<void> {
   if (held.ok && held.value) log.warn(L.ffmpeg.brokenReleaseRecorded({ activeRelease: seen.active.release, previousRelease: seen.previous.release }));
 }
 
-/** 지금 쓰는 ffmpeg와 vendor/ffmpeg의 기록(ffmpeg를 찾지 못했으면 null). 터미널에서 실행한 install:ffmpeg가 기록을 바꿀 수 있어 부를 때마다 새로 읽는다 */
+/** 지금 쓰는 ffmpeg와 vendor/ffmpeg의 기록(ffmpeg를 찾지 못했으면 null). 터미널에서 실행한 install:ffmpeg가 기록을 바꿀 수 있어 호출할 때마다 새로 읽는다 */
 function ffmpegInfo(dir = PROJECT.ffmpeg): FfmpegInfo | null {
   let info: Resolved;
   try {

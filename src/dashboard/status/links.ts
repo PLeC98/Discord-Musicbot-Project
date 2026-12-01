@@ -1,5 +1,5 @@
-// 봇 상태 탭의 연결: 바깥 서비스마다 봇이 실제로 부른 결과(infra/link-status)와 설정으로 매긴다(상태를 보려고 따로 부르지 않는다).
-// 디스코드는 게이트웨이 연결, POToken은 서버 프로세스로 본다(봇 안에서 도는 것이라 부른 결과가 없다)
+// 봇 상태 탭의 연결: 바깥 서비스마다 봇이 실제로 호출한 결과(infra/link-status)와 설정으로 매긴다(상태를 보려고 따로 호출하지 않는다).
+// 디스코드는 게이트웨이 연결, POToken은 서버 프로세스로 본다(봇 안에서 도는 것이라 호출한 결과가 없다)
 
 import type { Client } from "discord.js";
 import config from "../../config/index.ts";
@@ -16,7 +16,7 @@ import { plain, rule, type RuleProblem } from "../../rules/rule-problem.ts";
 import { gateway } from "./gateway.ts";
 import { acoustidBlock } from "../../usecases/track-lookup.ts";
 
-/** 지난 1시간 부르지 않았으면 쉰다 */
+/** 지난 1시간 호출하지 않았으면 쉰다 */
 const IDLE_MS = 60 * 60_000;
 /** 이보다 오래 걸리면 느림(ms). 원래 느린 것은 따로 */
 const SLOW_MS = 3000;
@@ -85,7 +85,7 @@ function noteOf(id: Service): RuleProblem | null {
 /** 이름에 올리면 보이는 설명(그 서비스를 다루는 방식) */
 const HINT: Partial<Record<Service, RuleProblem>> = { listenbrainz: rule("link-lb-hint", { sec: LB_TIMEOUT_MS / 1000 }) };
 
-/** 부른 결과로 매긴다: 쉼, 실패(마지막이 실패), 느림(오래 걸림, 최근 실패가 잦음), 정상 */
+/** 호출한 결과로 매긴다: 쉼, 실패(마지막이 실패), 느림(오래 걸림, 최근 실패가 잦음), 정상 */
 function judged(id: Service): Pick<LinkRow, "state" | "latencyMs" | "lastOkAt" | "error" | "note"> {
   const status = linkStatus(id);
   const last = status?.recent.at(-1);
@@ -112,7 +112,7 @@ function potokenRow(): LinkRow {
   const base = { id: "potoken", group: "youtube" as const, latencyMs: null, lastOkAt: null, error: null };
   if (!config.bgutil.enabled) return { ...base, state: "off", note: rule("link-off") };
   const running = procRegistry.list().some((p) => p.job === "pot-server");
-  // 서버는 실행마다 빈 포트에 열린다. 떠 있으면 그 주소를 보인다
+  // 서버는 실행마다 빈 포트에 열린다. 떠 있으면 그 주소를 보여 준다
   const url = potServerUrl()?.replace(/^http:\/\//, "");
   return { ...base, state: running ? "ok" : "fail", note: running ? (url ? plain(url) : null) : rule("link-pot-down") };
 }

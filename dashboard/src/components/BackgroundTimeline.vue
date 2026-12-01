@@ -1,7 +1,7 @@
 <template>
-  <!-- 배경 편집 창의 시간 막대. 영상은 편집 창이 쥐고, 이 컴포넌트는 시각, 구간, 정지 화면을 보이고 바꿀 값을 emit으로 알린다.
+  <!-- 배경 편집 창의 시간 막대. 영상은 편집 창이 쥐고, 이 컴포넌트는 시각, 구간, 정지 화면을 표시하고 바꿀 값을 emit으로 알린다.
        장면은 장면 띠(격자 WebP 한 장)를 셀마다 잘라 깐다 -->
-  <!-- 키로 다루려고 포커스를 받는다. 공통 포커스 테두리(3px) 대신 시간 막대 영역에 가는 1px 테두리로 포커스를 보인다 -->
+  <!-- 키로 다루려고 포커스를 받는다. 공통 포커스 테두리(3px) 대신 시간 막대 영역에 가는 1px 테두리로 포커스를 표시한다 -->
   <div class="group/tl flex flex-col gap-2 select-none outline-none focus-visible:outline-none" tabindex="0" @keydown="onKey">
     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <span class="flex items-center gap-2">
@@ -177,7 +177,7 @@ function scrubStart(e: PointerEvent) {
   el.onpointermove = (m) => emit("seek", timeAt(m.clientX));
   el.onpointerup = el.onpointercancel = () => (el.onpointermove = el.onpointerup = el.onpointercancel = null);
 }
-/** 구간 핸들: 서로 1초 안으로는 붙지 않는다. 드래그하는 동안 재생 위치는 그대로 두고 화면만 핸들 장면을 보이고, 놓으면 재생 위치로 돌아간다 */
+/** 구간 핸들: 서로 1초 안으로는 붙지 않는다. 드래그하는 동안 재생 위치는 그대로 두고 화면만 핸들 장면을 표시하고, 놓으면 재생 위치로 돌아간다 */
 function rangeStart(e: PointerEvent, side: 0 | 1) {
   const el = e.currentTarget as HTMLElement;
   el.setPointerCapture(e.pointerId);

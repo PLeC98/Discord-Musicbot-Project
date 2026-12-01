@@ -1,4 +1,4 @@
-// /queue 썸네일 모자이크의 배치와 넘기는 값. 워커(draw)와 메인 스레드(thumbnails)가 같이 써서 캔버스를 부르지 않는다
+// /queue 썸네일 모자이크의 배치와 넘기는 값. 워커(draw)와 메인 스레드(thumbnails)가 같이 써서 캔버스를 import하지 않는다
 
 /** 칸 하나: 대기열 번호, 칸 이미지(thumbnails가 만든 JPEG. 없으면 null) */
 type MosaicCell = { number: number; jpeg: Uint8Array | null };

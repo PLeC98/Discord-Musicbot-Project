@@ -24,7 +24,7 @@ const shell = reactive({
    * 비워 두면 화면 폭이 그만큼 좁아져 오른쪽 끝에 그린 것(옆 곡 앨범아트)이 잘린다
    */
   fitsDesk: false,
-  /** 봇 프로필 그림. 없거나 못 불러오면 null이고, 모든 서버 아이콘이 기호로 그려진다 */
+  /** 봇 아바타. 없거나 못 불러오면 null이고, 모든 서버 아이콘이 기호로 그려진다 */
   botAvatar: null as string | null,
   /** 봇 이름(리캡 카드의 서명). 없으면 null */
   botName: null as string | null,

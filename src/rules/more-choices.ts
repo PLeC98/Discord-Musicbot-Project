@@ -2,7 +2,7 @@
 
 /** 이어 받을 수 있는 출처: 유튜브 재생목록, 스포티파이 재생목록, 스포티파이 앨범, 사운드클라우드 세트, 사운드클라우드 믹스 */
 type Kind = "ytp" | "spp" | "spa" | "scs" | "scd";
-/** 이어 받을 위치. 메뉴의 custom_id에 싣는다 */
+/** 이어 받을 위치. 메뉴의 custom_id에 담는다 */
 type MoreState = { kind: Kind; listId: string; offset: number; anchorId: string; insertFirst: boolean; requesterId: string | null };
 /** 표시할 메뉴. 위치에 전체, 남은 곡 수와 한 번에 넣는 배치(batch)를 더한다 */
 type More = MoreState & { total: number; remaining: number; batch?: number };

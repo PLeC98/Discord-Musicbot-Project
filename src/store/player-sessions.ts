@@ -502,7 +502,7 @@ function groupTracks(rows: RawTrackRow[], marks: ReadonlyMap<number, Marks>, dro
   return out;
 }
 
-// 열린 실행 상태 DB에 붙은 저장소 하나. 다시 열면(테스트의 임시 DB 등) 새로 붙는다. 열기 전에 부르면 예외를 던진다
+// 열린 실행 상태 DB에 붙은 저장소 하나. 다시 열면(테스트의 임시 DB 등) 새로 붙는다. 열기 전에 호출하면 예외를 던진다
 let bound: PlayerSessionStore | null = null;
 function sessions(): PlayerSessionStore {
   const conn = stateDb.get();

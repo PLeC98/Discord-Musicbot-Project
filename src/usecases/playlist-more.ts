@@ -24,18 +24,18 @@ const MODAL_PREFIX = "plmm";
 const TRACK_ID = /^[A-Za-z0-9_-]{11,22}$/;
 const NUMERIC_ID = /^\d{1,20}$/;
 
-// 이어 불러올 수 있는 출처(rules/more-choices의 Kind). 믹스(RD…)는 부를 때마다 결과가 달라 빠진다. 인기곡은 10곡뿐이라 이어 불러올 게 없다.
-// anchor: 곡 id 모양, perClick: 한 번에 넣는 곡 수 상한, lookback: 앵커를 찾으려고 앞에서부터 다시 불러오는 곡 수, reads: 한 번에 부르는 구간 수 상한
+// 이어 불러올 수 있는 출처(rules/more-choices의 Kind). 믹스(RD…)는 호출할 때마다 결과가 달라 빠진다. 인기곡은 10곡뿐이라 이어 불러올 게 없다.
+// anchor: 곡 id 모양, perClick: 한 번에 넣는 곡 수 상한, lookback: 앵커를 찾으려고 앞에서부터 다시 불러오는 곡 수, reads: 한 번에 호출하는 구간 수 상한
 type KindSpec = { id: RegExp; url: (id: string) => string; collection: string; anchor: RegExp; perClick: number; lookback: number; reads: number };
 const KINDS: Record<Kind, KindSpec> = {
   ytp: { id: /^[A-Za-z0-9_-]{10,64}$/, url: (id) => `https://www.youtube.com/playlist?list=${id}`, collection: "playlist", anchor: TRACK_ID, perClick: Infinity, lookback: LOOKBACK, reads: Infinity },
   spp: { id: /^[A-Za-z0-9]{22}$/, url: (id) => `https://open.spotify.com/playlist/${id}`, collection: "playlist", anchor: TRACK_ID, perClick: Infinity, lookback: LOOKBACK, reads: Infinity },
   spa: { id: /^[A-Za-z0-9]{22}$/, url: (id) => `https://open.spotify.com/album/${id}`, collection: "album", anchor: TRACK_ID, perClick: Infinity, lookback: LOOKBACK, reads: Infinity },
-  // 사운드클라우드 세트. 주소 대신 숫자 id로 부른다. 곡마다 요청이 들어(요청이 몰리면 IP가 막힌다) 한 번에 한 구간만:
+  // 사운드클라우드 세트. 주소 대신 숫자 id로 가리킨다. 곡마다 요청이 들어(요청이 몰리면 IP가 막힌다) 한 번에 한 구간만:
   // 앞을 다시 불러오지 않고, 틀 수 있는 곡이 모자라도 더 읽지 않는다(받을 수 없는 곡이 많은 세트에서 요청이 불어나지 않게)
   scs: { id: NUMERIC_ID, url: (id) => `https://api.soundcloud.com/playlists/${id}`, collection: "playlist", anchor: NUMERIC_ID, perClick: SOUNDCLOUD_BATCH, lookback: 0, reads: 1 },
-  // 사운드클라우드가 만든 믹스(discover/sets/trending-by-genre:indie 등). 숫자 id가 없어 주소의 이름으로 부른다.
-  // 이름의 ":"는 custom_id의 필드 구분자와 겹쳐 "~"로 싣는다
+  // 사운드클라우드가 만든 믹스(discover/sets/trending-by-genre:indie 등). 숫자 id가 없어 주소의 이름으로 가리킨다.
+  // 이름의 ":"는 custom_id의 필드 구분자와 겹쳐 "~"로 바꿔 담는다
   scd: { id: /^[\w~-]{1,60}$/, url: (id) => `https://soundcloud.com/discover/sets/${id.replaceAll("~", ":")}`, collection: "playlist", anchor: NUMERIC_ID, perClick: SOUNDCLOUD_BATCH, lookback: 0, reads: 1 },
 };
 const isKind = (kind: unknown): kind is Kind => typeof kind === "string" && Object.hasOwn(KINDS, kind);

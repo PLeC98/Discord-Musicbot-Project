@@ -1,4 +1,4 @@
-// /nowplaying의 화면. 재생 패널과 같은 헤더(현재 재생 중, 곡 링크, 아티스트와 앨범, 썸네일)에 진행 막대, 그 아래 작은 글씨 두 그룹:
+// /nowplaying의 화면. 재생 패널과 같은 헤더(현재 재생 중, 곡 링크, 아티스트와 앨범, 썸네일)에 진행 바, 그 아래 작은 글씨 두 그룹:
 // 이 곡(상태, 요청, 출처, 음원)과 이어질 것(다음 곡, 대기열, 자동재생). 재생 패널과는 따로 그린다
 
 import { ContainerBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";

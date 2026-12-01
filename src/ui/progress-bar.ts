@@ -1,4 +1,4 @@
-// 재생 진행 막대. 재생 패널과 /nowplaying이 같은 모양을 쓴다.
+// 재생 진행 바. 재생 패널과 /nowplaying이 같은 모양을 쓴다.
 
 import { LIVE_MARK, formatDuration } from "./format.ts";
 

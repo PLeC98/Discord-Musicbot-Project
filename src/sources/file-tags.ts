@@ -97,7 +97,7 @@ function reader(stream: Readable) {
   return () => {
     const pending = it.next();
     pending.catch(() => {
-      /* 받는 쪽(next를 부른 곳)이 그 거부를 따로 받는다 */
+      /* 받는 쪽(next를 호출한 곳)이 그 거부를 따로 받는다 */
     });
     return pending;
   };

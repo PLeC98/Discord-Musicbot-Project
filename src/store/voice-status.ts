@@ -2,7 +2,7 @@
 
 import { stateDb } from "./state-db.ts";
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => stateDb.get();
 
 /** 채널마다 마지막으로 쓴 값 [채널 ID, 상태] */

@@ -1,4 +1,4 @@
-// 업데이트 탭의 yt-dlp 카드에 보내는 상태(대시보드 공유 타입). Node를 부르지 않는다
+// 업데이트 탭의 yt-dlp 카드에 보내는 상태(대시보드 공유 타입). Node를 import하지 않는다
 
 import type { RuleProblem } from "../rules/rule-problem.ts";
 

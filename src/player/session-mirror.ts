@@ -76,7 +76,7 @@ class SessionPersistence {
 
   /**
    * 앞 플레이어가 남긴 세션(/leave, 음성 복구 포기 등)을 지우고 이 플레이어의 것으로 삼고, 지운 곡 중 사람이 넣은 곡 수를 반환한다.
-   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 부른다
+   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 호출한다
    */
   claimSaved(): number {
     if (this.claimed) return 0;
@@ -98,7 +98,7 @@ class SessionPersistence {
     }
   }
 
-  // ── 곡 미러 (trackState가 부른다) ──
+  // ── 곡 미러 (trackState가 호출한다) ──
 
   // clearing: 비우기만 하는 쓰기(버릴 때의 reset). 아직 세션을 넘겨받지 않은 플레이어가 비우는 것은 남의 세션이라 건드리지 않는다
   _mirror(write: (store: PlayerSessionStore, guildId: string) => boolean | void, { clearing = false }: { clearing?: boolean } = {}) {
@@ -206,7 +206,7 @@ class SessionPersistence {
     this.settingsTimer.unref?.();
   }
 
-  /** 세션 행 열(볼륨, 반복, 수동 멈춤 등)이 지난 저장과 다르면 쓴다. 설정 알림이 부르고, 주기 저장이 알림을 빠뜨린 길을 잡는다 */
+  /** 세션 행 열(볼륨, 반복, 수동 멈춤 등)이 지난 저장과 다르면 쓴다. 설정 알림이 호출하고, 주기 저장이 알림을 빠뜨린 길을 잡는다 */
   saveRowIfChanged() {
     const p = this.player;
     if (!p.currentTrack && p.queue.length === 0) return;
@@ -239,7 +239,7 @@ class SessionPersistence {
     this.saveNow(reason);
   }
 
-  /** 세션 행을 곧바로 쓴다(DB 쓰기는 동기다). 기다릴 수 없는 곳(치명 종료)이 부른다. reason이 나감, 종료면 이 뒤로는 옮기지 않는다 */
+  /** 세션 행을 곧바로 쓴다(DB 쓰기는 동기다). 기다릴 수 없는 곳(치명 종료)이 호출한다. reason이 나감, 종료면 이 뒤로는 옮기지 않는다 */
   saveNow(reason: string) {
     const p = this.player;
     const store = liveStore();
@@ -346,7 +346,7 @@ class SessionPersistence {
     await this._reconnect();
     // 다시 쓰는 세션이 됐다. /join으로만 이어 듣던 세션도 이제 기동 복원이 이어 튼다(행 전체를 새로 쓰면 저장 위치를 덮어쓴다)
     this._markAutoResume();
-    // 이미 붙어 있었으면 붙기가 맞추지 않으므로 여기서 맞춘다(겹쳐 불러도 같다)
+    // 이미 붙어 있었으면 붙기가 맞추지 않으므로 여기서 맞춘다(겹쳐 호출해도 같다)
     player.syncHolds();
 
     this._expectResume(session.playId);
@@ -431,7 +431,7 @@ class SessionPersistence {
     try {
       await this.player.voice.connect();
     } catch (error) {
-      // 종료 중이라 붙지 않았다. 연결 실패가 아니므로 그대로 예외를 던진다(부른 쪽이 세션을 남기고 정리한다)
+      // 종료 중이라 붙지 않았다. 연결 실패가 아니므로 그대로 예외를 던진다(호출한 쪽이 세션을 남기고 정리한다)
       if (codeOf(error) === "bot-shutting-down") throw error;
       log.error(L.session.restoreVoiceFailed({ error: messageOf(error) }));
       throw codedError("voice-failed", L.session.voiceRejoinFailed(), { cause: error });

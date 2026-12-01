@@ -228,7 +228,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const avatar = ref<string | null>(null);
 /** 가져오기를 시작한 배경. 미리보기가 생기면(편집 전 단계가 끝나면) 편집 창을 연다 */
 const pendingEdit = ref<string | null>(null);
-/** 올리는 중인 파일(봇이 받기 전까지 팝업이 올린 양을 보인다) */
+/** 올리는 중인 파일(봇이 받기 전까지 팝업이 올린 양을 표시한다) */
 const uploading = ref<{ name: string; progress: number } | null>(null);
 /** 팝업이 진행을 보일 배경 */
 const pending = computed(() => byId(pendingEdit.value));
@@ -237,7 +237,7 @@ const byId = (id: string | null) => state.value?.list.find((bg) => bg.id === id)
 const cur = computed(() => byId(state.value?.current ?? null));
 /** 처리 중, 차례를 기다리는, 편집을 기다리는 가장 새 배경 */
 const work = computed(() => state.value?.list.find((bg) => bg.phase === "preparing" || bg.phase === "editing" || bg.phase === "queued" || bg.phase === "encoding") ?? null);
-/** 마지막으로 올린 배경이 실패했으면 그것(원인을 보인다) */
+/** 마지막으로 올린 배경이 실패했으면 그것(원인을 표시한다) */
 const failed = computed(() => (state.value?.list[0]?.phase === "failed" ? state.value.list[0] : null));
 const failedWhy = computed(() => (failed.value?.problem ? noticeText(failed.value.problem).body : ""));
 /** 편집을 적용한 뒤(인코딩 중, 차례 기다림)인지. 아니면 편집을 마치기 전(가져오기, 프리뷰, 스프라이트, 편집 대기) */
@@ -345,7 +345,7 @@ function apply(next: LoginBackgroundState) {
     openEdit(waiting);
     pendingEdit.value = null;
   }
-  // 가져오기가 실패했으면 기다리지 않는다(원인은 팝업, 카드가 보인다)
+  // 가져오기가 실패했으면 기다리지 않는다(원인은 팝업, 카드가 보여 준다)
   if (waiting?.phase === "failed") pendingEdit.value = null;
 }
 const load = async () => apply((await axios.get<LoginBackgroundState>(API)).data);
@@ -383,7 +383,7 @@ function onPick(event: Event) {
       // 청크로 올린 뒤 그 업로드로 기록을 만든다(종류는 봇이 원본을 읽어 다시 정한다)
       const upload = await uploadFile(file, "login-background", { onProgress: (share) => uploading.value && (uploading.value.progress = share) });
       const next = (await axios.post<LoginBackgroundState>(`${API}/upload`, { upload, name: file.name, type: file.type })).data;
-      // 봇이 미리보기를 만들면 편집 창이 열린다(링크와 같다). 그동안 팝업이 진행을 보인다
+      // 봇이 미리보기를 만들면 편집 창이 열린다(링크와 같다). 그동안 팝업이 진행을 보여 준다
       pendingEdit.value = next.list[0]?.id ?? null;
       apply(next);
     } finally {

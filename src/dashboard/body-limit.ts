@@ -14,7 +14,7 @@ const API = /^\/api(?:\/|$)/i;
 const SMALL = 32 * 1024;
 const LARGE = 1024 * 1024;
 
-// 큰 본문을 싣는 경로. 프롬프트 저장은 AI 설정과 한 요청(/ai/settings)이다
+// 큰 본문을 담는 경로. 프롬프트 저장은 AI 설정과 한 요청(/ai/settings)이다
 const LARGE_PATHS = ["/api/admin/ai/settings", "/api/admin/ai/tokens", "/api/admin/ai/preview", "/api/admin/ai/judge/run", "/api/admin/track-cache"];
 
 /** 이 요청의 JSON 본문 상한(바이트). JSON 본문을 파싱하는 요청이 아니면 null(이미지, 백업 같은 업로드는 각 경로가 자체 상한으로 읽는다) */

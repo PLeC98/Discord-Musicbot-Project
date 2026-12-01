@@ -1,4 +1,4 @@
-// 화면 언어. 시작할 때 정하고, 설정 창과 로그인 화면에서 바꾼다. 브라우저는 마지막으로 쓴 값을 기억한다.
+// 표시 언어. 시작할 때 정하고, 설정 창과 로그인 화면에서 바꾼다. 브라우저는 마지막으로 쓴 값을 기억한다.
 // 로그인하면 계정 값이 앞선다. 정한 적 없는 계정에는 이번 로그인 화면에서 고른 언어만 옮긴다(공용 PC에서 앞사람의 선택이 다음 사람의 계정에 들어가지 않게)
 
 import { computed, shallowRef } from "vue";
@@ -35,7 +35,7 @@ function autoLanguage(browser: readonly string[], list: readonly LanguageChoice[
   );
 }
 
-/** 고른 값의 화면 언어. 쓸 수 없는 언어(목록에서 빠짐)는 자동으로 본다 */
+/** 고른 값의 표시 언어. 쓸 수 없는 언어(목록에서 빠짐)는 자동으로 본다 */
 const resolve = (choice: Wanted, browser: readonly string[], list: readonly LanguageChoice[], botLanguage: Language): Language => (choice !== "auto" && isListed(choice, list) ? choice : autoLanguage(browser, list, botLanguage));
 
 /** 브라우저 기억에서 읽은 값. 모르는 값이면 null */
@@ -62,7 +62,7 @@ async function show(language: Language) {
 }
 
 /**
- * 시작할 때 화면 언어를 정한다. me: /api/me(로그인하지 않았으면 null, 모르면 undefined), bot: /api/bot(모르면 null).
+ * 시작할 때 표시 언어를 정한다. me: /api/me(로그인하지 않았으면 null, 모르면 undefined), bot: /api/bot(모르면 null).
  * 계정에 저장할 언어가 있으면 돌려준다(앱을 만든 뒤 saveToAccount로)
  */
 async function startLanguage({ me, bot }: { me: Me | null | undefined; bot: BotInfo | null }): Promise<Language | null> {

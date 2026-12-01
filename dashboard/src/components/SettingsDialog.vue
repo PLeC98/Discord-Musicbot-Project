@@ -69,7 +69,7 @@ const L = text.language;
 const open = defineModel<boolean>({ required: true });
 const close = () => (open.value = false);
 
-// 저장하는 동안 드롭다운을 막는다. 저장이 되어야 화면 언어가 바뀐다
+// 저장하는 동안 드롭다운을 막는다. 저장이 되어야 표시 언어가 바뀐다
 const saving = ref(false);
 async function pickLanguage(value: OptionValue) {
   saving.value = true;

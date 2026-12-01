@@ -119,7 +119,7 @@ async function normalizeCardOf(guild: Guild, member: GuildMember): Promise<Norma
   return { on: normalize.normalizeOn(guild.id), refusal: await normalize.normalizeRefusal(member) };
 }
 
-// 값이 있는 카드(전용 채널, DJ 역할, SponsorBlock, 곡 수, 연령 제한, 서버 언어)의 GET 응답. 보이는 카드만 담고, 고를 목록과 범위도 함께 싣는다
+// 값이 있는 카드(전용 채널, DJ 역할, SponsorBlock, 곡 수, 연령 제한, 서버 언어)의 GET 응답. 보이는 카드만 담고, 고를 목록과 범위도 함께 담는다
 function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: SettingsValues): Partial<GuildSettings> {
   const reply: Partial<GuildSettings> = {};
   if (cards.includes("channel")) {
@@ -211,7 +211,7 @@ function listeningRoutes(router: express.Router) {
 function createGuildSettingsRouter() {
   const router = express.Router();
 
-  // 서버 설정 조회. 보는 사람에게 보이는 카드와 그 카드의 값만 싣는다(안 보이는 카드의 역할, 채널 목록은 보내지 않는다).
+  // 서버 설정 조회. 보는 사람에게 보이는 카드와 그 카드의 값만 담는다(안 보이는 카드의 역할, 채널 목록은 보내지 않는다).
   // 값은 캐시가 아니라 행을 읽어 만든다. 못 읽으면 오류 처리에 맡긴다(기본값을 보여 주면 그것을 기준으로 저장하게 된다)
   router.get("/:guildId/settings", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
@@ -243,10 +243,10 @@ function createGuildSettingsRouter() {
 
     const limits = guildSettings.playlistAddLimits();
     const body = parse(settingsPatch(limits), req.body ?? {});
-    // 필드별 문제. 재생목록 곡 수는 범위를 같이 싣는다
+    // 필드별 문제. 재생목록 곡 수는 범위를 같이 담는다
     if (!body.ok) return sendProblem(res, "bad-settings", {}, { errors: body.errors.map((one) => (one.code === "playlist-limit-out-of-range" ? { ...one, min: limits.min, max: limits.max } : one)) });
 
-    // 권한을 확인한 뒤에만 값을 비교한다(고칠 수 없는 카드의 지금 값을 알려 주지 않게)
+    // 권한을 확인한 뒤에만 값을 비교한다(고칠 수 없는 카드의 현재 값을 알려 주지 않게)
     const denied = fieldRefusal(viewer, body.value);
     if (denied) return sendProblem(res, denied);
 
@@ -259,7 +259,7 @@ function createGuildSettingsRouter() {
       result = guildSettings.update(guild.id, plan.patch, (doc) => conflictsOf(guild, doc, plan.keys, plan.from, plan.to));
     } catch (error) {
       log.error(L.dashboard.guildSettingsSaveFailed({ guild: guild.name, id: guild.id, fields: fieldNames(Object.keys(plan.patch) as guildSettings.GuildField[]), error: messageOf(error) }));
-      // 원래 오류 메시지는 응답에 싣지 않는다(어느 서버의 관리자든 부르는 경로다)
+      // 원래 오류 메시지는 응답에 담지 않는다(어느 서버의 관리자든 호출하는 경로다)
       return sendProblem(res, "settings-save-failed");
     }
     if (!result.ok) {

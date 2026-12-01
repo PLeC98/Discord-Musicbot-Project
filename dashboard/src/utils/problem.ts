@@ -83,7 +83,7 @@ export function problemText(error: unknown, fallback: string): string {
   return [title, body, detail, reportUrl && text.errors.reportAt(reportUrl), codeLine].filter(Boolean).join("\n");
 }
 
-/** 필드별 문제의 줄 목록(설정 검사). 규칙 문제(rule)는 화면 언어로 그리고, 없으면 운영자용 원문(detail). 없으면 빈 목록 */
+/** 필드별 문제의 줄 목록(설정 검사). 규칙 문제(rule)는 표시 언어로 그리고, 없으면 운영자용 원문(detail). 없으면 빈 목록 */
 export function problemDetails(error: unknown): string[] {
   const errors = problemOf(error)?.errors;
   return Array.isArray(errors) ? errors.map((one) => (one.rule ? ruleLine(one.rule) : one.detail)).filter((line): line is string => Boolean(line)) : [];

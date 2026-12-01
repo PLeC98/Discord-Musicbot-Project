@@ -53,7 +53,7 @@ const images = new Map<string, { jpeg: Buffer; audioKey: string }>();
 let imageBytes = 0;
 const queue: Array<{ audioKey: string; url: string }> = [];
 const running = new Set<string>();
-/** 곡 추가 때 읽기, 원본 헤더 읽기를 끊는 함수(캐시 다운로드가 시작되면 부른다) */
+/** 곡 추가 때 읽기, 원본 헤더 읽기를 끊는 함수(캐시 다운로드가 시작되면 호출한다) */
 const sourceReads = new Map<string, () => void>();
 /** 캐시 다운로드가 맡은 키 → 풀리는 시각. 그동안 원본을 다시 찾지 않는다(같은 파일로 연결이 셋 열리지 않게) */
 const holding = new Map<string, number>();
@@ -96,7 +96,7 @@ function keepImage(audioKey: string, cover: Cover): Art {
   return { fingerprint, width: cover.width, height: cover.height };
 }
 
-/** 결과를 적고 알린다(태그나 그림이 있을 때만) */
+/** 결과를 적고 알린다(태그나 앨범아트가 있을 때만) */
 function settle(audioKey: string, version: string, tags: TagInfo, cover: Cover | null) {
   const art = cover ? keepImage(audioKey, cover) : null;
   keep(audioKey, { version, state: "found", tags, art });

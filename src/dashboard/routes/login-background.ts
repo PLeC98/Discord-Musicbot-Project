@@ -27,7 +27,7 @@ import type { LogText } from "../../infra/log/log-text.ts";
 const loginBackgroundRouter = express.Router();
 loginBackgroundRouter.use(requireOwner);
 
-/** 기록 줄에 표시할 가장 작은 정지 그림(공개 파일) */
+/** 기록 줄에 표시할 가장 작은 정지 이미지(공개 파일) */
 const thumbOf = (one: store.Stored) => (one.media.stills.length ? `/login-background/${one.id}/still-${Math.min(...one.media.stills)}.webp` : null);
 
 function itemOf(one: store.Stored): LoginBackgroundItem {
@@ -123,7 +123,7 @@ loginBackgroundRouter.post("/upload", (req, res) => {
   changed(req, res, L.dashboard.backgroundUploaded({ name, size: formatBytes(one.size) }));
 });
 
-// 링크로 추가. 유튜브는 다운로드 대행(고해상도는 편집을 적용한 뒤), 그 밖은 직접 링크의 그림, 영상
+// 링크로 추가. 유튜브는 다운로드 대행(고해상도는 편집을 적용한 뒤), 그 밖은 직접 링크의 이미지, 영상
 loginBackgroundRouter.post("/link", (req, res) => {
   const body = parse(BackgroundLinkBody, req.body ?? {});
   if (!body.ok) return sendProblem(res, body.code);
@@ -135,7 +135,7 @@ loginBackgroundRouter.post("/link", (req, res) => {
   changed(req, res, L.dashboard.backgroundLinkAdded({ url }));
 });
 
-// 편집 창의 미리보기(영상 480p, 그림). 원본과 함께 삭제하므로 없으면 404. 배경마다 같은 파일이라 오래 캐시한다
+// 편집 창의 미리보기(영상 480p, 이미지). 원본과 함께 삭제하므로 없으면 404. 배경마다 같은 파일이라 오래 캐시한다
 loginBackgroundRouter.get("/:id/preview", (req, res) => {
   const one = itemFor(req, res);
   if (!one) return;
@@ -164,7 +164,7 @@ loginBackgroundRouter.put("/:id/estimate", (req, res) => {
   reply(res);
 });
 
-// 편집 적용(편집을 기다리는 배경에 한 번만). 구간은 영상 길이 안, 그림은 구간, 썸네일 장면이 없다
+// 편집 적용(편집을 기다리는 배경에 한 번만). 구간은 영상 길이 안, 이미지는 구간, 썸네일 장면이 없다
 loginBackgroundRouter.put("/:id/edit", (req, res) => {
   const one = itemFor(req, res);
   if (!one) return;

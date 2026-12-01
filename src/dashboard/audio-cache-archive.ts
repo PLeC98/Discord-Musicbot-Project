@@ -95,7 +95,7 @@ function exportProblem(withFiles: boolean): { code: "archive-too-many-files"; ma
 
 /**
  * 내보낼 항목(settings.json 다음에 붙인다): 캐시 파일(파일째), 마지막에 실제로 담은 파일만 적은 행 목록.
- * release는 다 보냈거나 끊겼을 때 지킴을 푼다(여러 번 불러도 된다)
+ * release는 다 보냈거나 끊겼을 때 지킴을 푼다(여러 번 호출해도 된다)
  */
 function exportInputs({ withFiles }: { withFiles: boolean }): { inputs: ZipInput[]; release: () => void } {
   const files = withFiles ? cachedRows() : [];

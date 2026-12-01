@@ -11,8 +11,8 @@
     <!-- waybar: 떠 있는 섬 셋 -->
     <!-- 세 열 격자(1fr, 가운데, 1fr): 양옆 섬 폭이 달라도 가운데 섬이 화면 가운데에 온다 -->
     <header ref="headerEl" class="relative z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 text-sm font-mono whitespace-nowrap">
-      <!-- 왼쪽: 작업 공간 알약 모양의 밝기 선택(저장해 대시보드도 따른다). 언어가 둘 이상이면 그 옆에 화면 언어 버튼을 두고,
-           미리 보기에서는 화면 언어를 바꾸지 않게 감춘다 -->
+      <!-- 왼쪽: 작업 공간 알약 모양의 밝기 선택(저장해 대시보드도 따른다). 언어가 둘 이상이면 그 옆에 표시 언어 버튼을 두고,
+           미리 보기에서는 표시 언어를 바꾸지 않게 감춘다 -->
       <div :class="[ISLAND, 'justify-self-start px-1.5 gap-0']">
         <div class="flex items-center" role="radiogroup" :aria-label="text.shell.brightness">
           <button v-for="m in MODE_PILLS" :key="m.mode" type="button" role="radio" :aria-checked="mode === m.mode" :aria-label="m.label" v-tooltip="m.label" class="group/ws h-9 px-1 flex items-center cursor-pointer" @click="setMode(m.mode)">

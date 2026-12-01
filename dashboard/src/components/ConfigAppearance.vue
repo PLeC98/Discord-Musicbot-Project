@@ -9,7 +9,7 @@
       <template #actions><DocLink file="docs/favicon.md" /></template>
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.faviconDesc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.faviconTip" /></p>
 
-      <!-- 크기 슬롯. 큰 이미지는 128px로 줄여 보이고, 이미지를 삭제해도 기록이 있으면 기록 개수가 보인다. 슬롯에 드래그해서 놓아도 된다 -->
+      <!-- 크기 슬롯. 큰 이미지는 128px로 줄여 표시하고, 이미지를 삭제해도 기록이 있으면 기록 개수가 보인다. 슬롯에 드래그해서 놓아도 된다 -->
       <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <div v-for="slot in state?.slots ?? []" :key="slot.size" class="flex flex-col items-center gap-2 rounded-2xl bg-surface-container px-3 py-4 transition-[outline-color] outline-2 outline-dashed" :class="over === slot.size ? 'outline-primary' : 'outline-transparent'" @dragover.prevent="over = slot.size" @dragleave="over = null" @drop.prevent="onDrop($event, slot.size)">
           <span class="text-base font-semibold nums">{{ slot.size }}px</span>

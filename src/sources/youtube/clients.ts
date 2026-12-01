@@ -17,7 +17,7 @@ const KNOWN = ["web", "web_safari", "web_embedded", "web_music", "web_creator", 
 // POToken이 있어야 제대로 되는 것. 유튜브가 바꾸면 이 표가 먼저 틀려지므로, 판단의 최종 근거는 실행 중 관측값이다.
 //
 // web_creator는 설정에서 선택하는 값이 아니다. 연령 제한 영상에서 yt-dlp가 알아서 끼워 넣는다.
-// POToken 없이 부르면 오디오 전용 포맷을 모두 버리고 360p 영상+소리 포맷 하나만 남긴다.
+// POToken 없이 호출하면 오디오 전용 포맷을 모두 버리고 360p 영상+소리 포맷 하나만 남긴다.
 // 정상 동작이므로 경고가 아니라 debug로 남긴다.
 const NEEDS_POT = ["mweb", "tv_simply", "web_creator"];
 

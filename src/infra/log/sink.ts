@@ -18,7 +18,7 @@ const REAL = { log: console.log.bind(console), error: console.error.bind(console
 // 호출부가 이미 색을 넣었는지 본다
 const HAS_ANSI = /\x1B\[/;
 
-/** 로그 레코드(pino JSON 부분집합). 바인딩(category, sub, tags, err …)이 같이 실린다 */
+/** 로그 레코드(pino JSON 부분집합). 바인딩(category, sub, tags, err …)이 같이 담긴다 */
 export type LogRecord = { level: number; time: number; msg?: unknown; category?: string; sub?: string; tags?: string[]; [field: string]: unknown };
 /** 레코드를 받는 곳(파일 등) */
 type Destination = (rec: LogRecord) => void;
@@ -34,7 +34,7 @@ type SseClient = {
   writeHead(code: number, headers: Record<string, string>): unknown;
   flushHeaders(): void;
 };
-/** 로그 스트림의 연결 상한(사용자마다)과 하트비트 간격(ms). 대시보드 SSE와 같은 설정이고 부르는 쪽(대시보드, 조립)이 넘긴다 */
+/** 로그 스트림의 연결 상한(사용자마다)과 하트비트 간격(ms). 대시보드 SSE와 같은 설정이고 호출하는 쪽(대시보드, 조립)이 넘긴다 */
 export type StreamLimits = { maxPerUser: number; heartbeatMs: number };
 
 // 브리지: console 메서드 → pino 레벨(숫자). log는 debug로 내린다. 여기 걸리는 건 전부 서드파티라
@@ -82,7 +82,7 @@ const REDACT_KEYS = new Set(["authorization", "cookie", "password", "secret", "c
 const MSG_PATTERNS = [
   { re: /(Bearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, repl: "$1[REDACTED]" },
   { re: /((?:access_?token|client_?secret|refresh_?token|api_?key)["'`\s:=]{1,4}["'`]?)[A-Za-z0-9._~+/=-]{6,}/gi, repl: "$1[REDACTED]" },
-  // JSON으로 실린 토큰, 암호 키(음성 연결의 진행 줄: 참가, 세션 설명, 상태 바뀜). 값은 글, 배열, 객체(Uint8Array)
+  // JSON으로 담긴 토큰, 암호 키(음성 연결의 진행 줄: 참가, 세션 설명, 상태 바뀜). 값은 글, 배열, 객체(Uint8Array)
   { re: /"(token|secret_?key)":("[^"]*"|\[[^\]]*\]|\{[^}]*\})/gi, repl: '"$1":"[REDACTED]"' },
 ];
 
@@ -93,7 +93,7 @@ function redactText(text: string): string {
 }
 
 // 글 값 하나의 상한(UTF-16 글자 수). 넘으면 앞 TEXT_HEAD 자와 뒤 나머지를 남기고 가운데를 줄인다.
-// 레코드가 터미널, 줄 버퍼, 대시보드, 파일에 그 길이만큼 실리고, 로그 파일 보기는 한 줄을 통째로 읽는다
+// 레코드가 터미널, 줄 버퍼, 대시보드, 파일에 그 길이만큼 담기고, 로그 파일 보기는 한 줄을 통째로 읽는다
 const TEXT_MAX = 16 * 1024;
 // 오류 stack은 앞(메시지, 위쪽 프레임)이, 외부 프로그램의 stderr는 뒤(마지막 오류 줄)가 중요하다
 const TEXT_HEAD = 12 * 1024;
@@ -173,7 +173,7 @@ class LogSink {
   }
 
   // console.* 가로채기: 우리 코드는 전부 logger.*를 쓰므로, 여기 걸리는 것은 서드파티, 의존성의 console.* 다.
-  // category "external"로 받아 터미널 형식을 맞추고 대시보드에도 싣는다.
+  // category "external"로 받아 터미널 형식을 맞추고 대시보드에도 담는다.
   _intercept() {
     for (const method of ["log", "info", "warn", "error"] as const) {
       console[method] = (...args: unknown[]) => {
@@ -187,7 +187,7 @@ class LogSink {
     }
   }
 
-  // facade와 브리지가 공통으로 부르는 진입점.
+  // facade와 브리지가 공통으로 호출하는 진입점.
   record(rec: LogRecord) {
     const safe = this._safe(rec);
     if (safe.level >= this.consoleLevel) this.terminal(safe);
@@ -260,7 +260,7 @@ class LogSink {
         out[k] = "[REDACTED]";
         continue;
       }
-      // 메시지 패턴은 글 값 모두에 건다. Error는 stack이 msg와 err 둘에 실린다(logger.ts)
+      // 메시지 패턴은 글 값 모두에 건다. Error는 stack이 msg와 err 둘에 담긴다(logger.ts)
       out[k] = k === "args" ? safeArgs(v) : typeof v === "string" ? clipText(redactText(v)) : v;
     }
     return out as LogRecord;
@@ -311,7 +311,7 @@ class LogSink {
    * after: 화면이 마지막으로 받은 줄의 SSE id("기동시각.번호"). 이 실행의 것이면 그 뒤 줄만 보낸다. 다른 실행의 것이면(봇을 다시 시작함)
    * reset을 먼저 보내고 전부 보낸다. 없으면(처음 연결) 전부 보낸다. 이어 받을 줄이 쌓아 둔 줄 밖으로 이미 밀려났으면 gap(받지 못한 줄 수)을 줄보다 먼저 보낸다.
    *
-   * 상한을 넘으면 아무것도 쓰지 않고 false(부른 경로가 문제 응답을 보낸다). 느린 소비자는 record가 정리한다(쌓인 양을 본다).
+   * 상한을 넘으면 아무것도 쓰지 않고 false(호출한 경로가 문제 응답을 보낸다). 느린 소비자는 record가 정리한다(쌓인 양을 본다).
    */
   addClient(res: SseClient, userKey: string, limits: StreamLimits, after = "") {
     const { maxPerUser } = limits;
@@ -356,7 +356,7 @@ class LogSink {
     return true;
   }
 
-  // SSE 한 줄. id를 실어 브라우저가 재연결할 때 마지막 id(Last-Event-ID)를 보내게 한다
+  // SSE 한 줄. id를 담아 브라우저가 재연결할 때 마지막 id(Last-Event-ID)를 보내게 한다
   _frameOf(entry: WireEntry) {
     return `id: ${this.boot}.${entry.id}\ndata: ${JSON.stringify(entry)}\n\n`;
   }

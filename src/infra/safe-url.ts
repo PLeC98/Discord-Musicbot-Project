@@ -58,7 +58,7 @@ class SsrfError extends Error {
   }
 }
 
-/** 받은 것이 최대 크기를 넘었다는 오류 코드(부르는 쪽이 공간 부족 같은 자기 이유로 바꿔 알린다) */
+/** 받은 것이 최대 크기를 넘었다는 오류 코드(호출하는 쪽이 공간 부족 같은 자기 이유로 바꿔 알린다) */
 const TOO_LARGE = "TOO_LARGE";
 const tooLarge = <E extends Error>(error: E) => Object.assign(error, { code: TOO_LARGE });
 

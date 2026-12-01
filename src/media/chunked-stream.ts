@@ -22,7 +22,7 @@ const RESPONSE_DONE = L.player.responseDone();
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// 요청 함수에서 여기서 부르고 읽는 필드만. 기본은 전역 fetch
+// 요청 함수에서 여기서 호출하고 읽는 필드만. 기본은 전역 fetch
 type RangeResponse = {
   status: number;
   headers: { get?(name: string): string | null };
@@ -85,7 +85,7 @@ const isSeekMismatch = (err: unknown) => (err as { seekMismatch?: boolean } | nu
  *  - url: 받을 주소(서명된 미디어 URL), headers: yt-dlp가 준 요청 헤더
  *  - totalBytes: 전체 길이. googlevideo는 URL의 clen 파라미터로 준다
  *  - chunkSize: 요청 하나의 크기 = 미리 받아 두는 양의 단위
- *  - onInterrupt: 재생이 시작된 뒤 끊겼을 때 한 번 부른다. true면 호출부가 넘겨받은 것. 이어받지 않고 받아 둔 데까지 내보낸 뒤 끝낸다.
+ *  - onInterrupt: 재생이 시작된 뒤 끊겼을 때 한 번 호출한다. true면 호출부가 넘겨받은 것. 이어받지 않고 받아 둔 데까지 내보낸 뒤 끝낸다.
  *  - onResumed: 끊긴 뒤 다시 받기 시작했을 때. starvedMs는 그동안 내보낼 것이 없어 소비자가 기다린 시간이다.
  *  - fetchImpl: 테스트가 넘긴다. 기본은 전역 fetch
  */

@@ -1,7 +1,7 @@
 // 앨범아트 읽기: 대표색과, 검은 띠(위아래, 양옆)를 빼고 정사각형으로 채우는 배율.
 // 목록의 작은 아트는 픽셀을 읽지 않는다(대기열이 100곡이면 100번 읽게 된다)
 // 썸네일 서버(유튜브, 스포티파이, 사운드클라우드)가 CORS를 열어 두어 브라우저가 픽셀을 읽을 수 있다.
-// 못 읽으면(막힌 곳, 그림 없음) 색은 null, 배율은 주소로 짐작한 값이다
+// 못 읽으면(막힌 곳, 이미지 없음) 색은 null, 배율은 주소로 짐작한 값이다
 
 import { ref, watch, type Ref } from "vue";
 import { SEED_SIDE, seedOfPixels } from "../../../src/rules/art-seed.ts";
@@ -9,16 +9,16 @@ import { labToRgb, rgbToLab } from "./oklab.ts";
 
 const MAX_ZOOM = 2;
 const SNAP = 0.08;
-/** 띠가 있는 그림을 띠 경계보다 조금 더 키우는 배율. 경계에 딱 맞추면 JPEG 번짐으로 모양 끝에 어두운 선이 남는다 */
+/** 띠가 있는 이미지를 띠 경계보다 조금 더 키우는 배율. 경계에 딱 맞추면 JPEG 번짐으로 모양 끝에 어두운 선이 남는다 */
 const EDGE = 1.03;
 const withEdge = (zoom: number) => (zoom > 1 ? Math.min(MAX_ZOOM, zoom * EDGE) : zoom);
 
 /** 주소만 보고 짐작한 배율(픽셀을 읽기 전). 유튜브 4:3 썸네일은 16:9 영상이 가운데 3/4에 있다 */
 const guessZoom = (url: string | null | undefined) => (url && /ytimg\.com\/vi(_webp)?\/[^/]+\/(hq|sd)?default\.(jpg|webp)/.test(url) ? 4 / 3 : 1);
 
-// 그림 읽기, 띠 재기, 색 추출을 따로 기억한다. 색 추출(양자화)은 무거워 정말 필요한 그림만 한다.
+// 이미지 읽기, 띠 재기, 색 추출을 따로 기억한다. 색 추출(양자화)은 무거워 정말 필요한 이미지만 한다.
 // 기억에는 상한을 둔다(오래 켜 두면 곡이 수백 곡 넘어간다). 최근에 쓴 것부터 남기고 오래된 것을 놓는다.
-// 원본 그림은 디코딩된 채로 들고 있어 무겁고 색 추출, 배경을 만든 뒤에는 거의 다시 쓰지 않아 몇 장만 남긴다
+// 원본 이미지는 디코딩된 채로 들고 있어 무겁고 색 추출, 배경을 만든 뒤에는 거의 다시 쓰지 않아 몇 장만 남긴다
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 /** 띠를 뺀 내용의 폭, 높이 비율(0 ~ 1) */
 type Content = { w: number; h: number };
@@ -84,7 +84,7 @@ function measure(img: HTMLImageElement): Content {
   };
   const darkRow = (y: number) => Array.from({ length: w }, (_, x) => bright(x, y)).every((v) => v < 28);
   const darkColumn = (x: number) => Array.from({ length: h }, (_, y) => bright(x, y)).every((v) => v < 28);
-  /** 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 그림이다) */
+  /** 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 이미지다) */
   const span = (count: number, dark: (i: number) => boolean) => {
     let start = 0;
     while (start < count / 2 && dark(start)) start++;
@@ -106,7 +106,7 @@ const contentOf = (url: string) =>
     KEEP.small,
   );
 
-/** 그림 주소의 대표색(ARGB). 띠를 뺀 가운데 정사각형에서 추출한다. 못 읽으면 null, 쓸 만한 색이 없는 그림(흑백, 거의 무채색)이면 COLORLESS(회색 테마) */
+/** 이미지 주소의 대표색(ARGB). 띠를 뺀 가운데 정사각형에서 추출한다. 못 읽으면 null, 쓸 만한 색이 없는 이미지(흑백, 거의 무채색)이면 COLORLESS(회색 테마) */
 const seedOf = (url: string) =>
   remember(
     seeds,
@@ -127,13 +127,13 @@ const seedOf = (url: string) =>
     KEEP.small,
   );
 
-// 배경화면용으로 미리 흐린 그림. 큰 레이어를 CSS로 흐리면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 흐려 무겁다.
+// 배경화면용으로 미리 흐린 이미지. 큰 레이어를 CSS로 흐리면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 흐려 무겁다.
 // 정한 폭으로 줄인 뒤 흐려, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
-// 밝기는 모드에 맞는 띠로 옮긴다(OKLab L, 색조는 그대로): 하얀 그림이 어두운 모드에서 글자와 부딪히거나, 까만 그림이 밝은 모드에서 그러지 않게.
-// 그림의 쓰임마다 값이 다르다(BACKDROP_LOOKS)
+// 밝기는 모드에 맞는 띠로 옮긴다(OKLab L, 색조는 그대로): 하얀 이미지가 어두운 모드에서 글자와 부딪히거나, 까만 이미지가 밝은 모드에서 그러지 않게.
+// 이미지의 쓰임마다 값이 다르다(BACKDROP_LOOKS)
 type Band = { lo: number; hi: number; chroma: number };
 type BakeLook = {
-  /** 줄일 폭(px). upTo면 상한: 그보다 작은 그림은 받은 그대로 */
+  /** 줄일 폭(px). upTo면 상한: 그보다 작은 이미지는 받은 그대로 */
   width: number;
   upTo: boolean;
   /** 블러. 폭 대비 비율 */
@@ -155,9 +155,9 @@ const BACKDROP_LOOKS = {
   // 지금 곡의 앨범아트(배경은 들러리). 아주 작게(64px 폭) 만들어 브라우저가 늘리며 부드럽게 번지게 하고, 블러는 살짝(1px) 준다
   // (크게 만들면 늘렸을 때 압축 자국이 네모나게 보인다)
   song: { width: 64, upTo: false, blur: 1 / 64, saturate: 1.6, band: 1, range: BAND, quality: 0.92, crop: true },
-  // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 그림을 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
+  // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 이미지를 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
   // 블러는 옅게, 채도는 그대로 두고 압축은 거의 하지 않는다
-  // 리캡 카드 위쪽의 흐린 그림(카드 그림의 72px 흐림과 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 바탕색이 밝기를 맞춘다
+  // 리캡 카드 위쪽의 흐린 이미지(카드 이미지의 72px 흐림과 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 바탕색이 밝기를 맞춘다
   card: { width: 32, upTo: false, blur: 2 / 32, saturate: 1.3, band: 0, range: BAND, quality: 0.92, crop: true },
   avatar: { width: 768, upTo: true, blur: 0.005, saturate: 1, band: 0.5, range: { dark: { lo: 0.2, hi: 0.45, chroma: NO_CAP }, light: { lo: 0.8, hi: 0.95, chroma: NO_CAP } }, quality: 0.99, crop: false },
 } satisfies Record<string, BakeLook>;
@@ -179,7 +179,7 @@ function intoBand(data: Uint8ClampedArray, band: Band, mix = 1) {
   }
 }
 
-/** 배경화면 그림을 만든다(기억하지 않는다). 만드는 값을 바꿔 보는 개발 도구도 부른다 */
+/** 배경화면 이미지를 만든다(기억하지 않는다). 만드는 값을 바꿔 보는 개발 도구도 호출한다 */
 async function bakeBackdrop(url: string, dark: boolean, look: BakeLook): Promise<string | null> {
   const img = await imageOf(url);
   if (!img) return null;
@@ -205,12 +205,12 @@ async function bakeBackdrop(url: string, dark: boolean, look: BakeLook): Promise
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", look.quality));
     return blob ? URL.createObjectURL(blob) : null;
   } catch {
-    // 픽셀을 못 읽는 그림(막힌 곳)
+    // 픽셀을 못 읽는 이미지(막힌 곳)
     return null;
   }
 }
 
-/** 쓰임(kind)의 값으로 흐리고 모드의 밝기 띠로 옮긴 배경화면 그림의 주소(blob). 못 읽으면 null(CSS로 흐린다). 밀려나면 blob을 놓는다 */
+/** 쓰임(kind)의 값으로 흐리고 모드의 밝기 띠로 옮긴 배경화면 이미지의 주소(blob). 못 읽으면 null(CSS로 흐린다). 밀려나면 blob을 놓는다 */
 const backdropOf = (url: string, dark: boolean, kind: BackdropKind = "song") =>
   remember(
     backdrops,

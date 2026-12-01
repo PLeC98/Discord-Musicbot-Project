@@ -51,7 +51,7 @@ const BUSY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
  * unusable은 다운로드했지만 이 환경에서 실행되지 않은 태그(일일 확인이 다시 다운로드하지 않는다), channel, previousChannel은 그 버전을 다운로드한 채널(모르면 null)
  */
 type State = { version: string | null; previous: string | null; lastChecked: number; unusable: string | null; channel: Channel | null; previousChannel: Channel | null; checkedChannel: Channel | null };
-/** 바이너리를 한 번 부른 결과. 띄우기 실패, 시간 초과, 신호 종료는 이 환경에서 못 쓰는 것이 아니라 일시적 실패로 본다 */
+/** 바이너리를 한 번 실행한 결과. 띄우기 실패, 시간 초과, 신호 종료는 이 환경에서 못 쓰는 것이 아니라 일시적 실패로 본다 */
 type Ran = { kind: "exited"; status: number; stdout: string; stderr: string } | { kind: "spawn-failed"; code: string } | { kind: "timeout" } | { kind: "signal"; signal: string };
 type Unlock = () => Promise<void>;
 /** 버전 폴더를 옮기지 못한 원인 */
@@ -93,7 +93,7 @@ type Options = { force?: boolean; skipSignature?: boolean; fresh?: boolean };
 type Failed = (reason: RuleProblem, retry: Retry, signature?: boolean) => Outcome;
 /** 다운로드를 시작한 쪽. auto는 다운로드하는 사이 설정이 바뀌면 버린다 */
 type Origin = "auto" | "human";
-/** 교체하기 직전에 부른다. 참이면 다운로드한 것을 버린다(그사이 설정이 바뀌었다). null이면 부르지 않는다 */
+/** 교체하기 직전에 호출한다. 참이면 다운로드한 것을 버린다(그사이 설정이 바뀌었다). null이면 호출하지 않는다 */
 type Stale = (() => boolean) | null;
 /** 마지막 다운로드 실패(카드에 보인다). lasting: 같은 태그로는 재시도해도 실패한다 */
 type Failure = { target: string | null; reason: RuleProblem; lasting: boolean; at: number };
@@ -291,7 +291,7 @@ class YtdlpBinary {
     }
   }
 
-  // 다른 프로세스가 쓰다 만 파일을 읽지 않게 임시 파일에 쓰고 rename 한다. 잠금 안에서만 부른다
+  // 다른 프로세스가 쓰다 만 파일을 읽지 않게 임시 파일에 쓰고 rename 한다. 잠금 안에서만 호출한다
   _write(state: State) {
     fs.mkdirSync(this.io.dir, { recursive: true });
     const temp = `${this.stateFile}.${this.io.pid}.tmp`;
@@ -480,7 +480,7 @@ class YtdlpBinary {
 
   /**
    * 이전 버전을 기록에서 삭제하고(되돌리기가 다시 다운로드하지 못하게) 폴더를 정리한다. 그 폴더에서 아직 도는 yt-dlp가 있으면 다음 정리 때 삭제한다. 삭제한 태그를, 이전 버전이 없었으면 null을 돌려준다.
-   * 잠금을 못 쥐거나 기록을 읽지 못하면 예외를 던진다(빈 기록으로 덮어써 지금 버전을 잃지 않게). go: 잠금을 쥔 뒤 바꾸기 전에 부른다(예외를 던지면 바꾸지 않는다)
+   * 잠금을 못 쥐거나 기록을 읽지 못하면 예외를 던진다(빈 기록으로 덮어써 지금 버전을 잃지 않게). go: 잠금을 쥔 뒤 바꾸기 전에 호출한다(예외를 던지면 바꾸지 않는다)
    */
   async forgetPrevious(go?: () => void): Promise<string | null> {
     const unlock = await this._lock();
@@ -682,7 +682,7 @@ class YtdlpBinary {
 
   /**
    * 삭제하는 것은 지금, 직전, 이 프로세스가 쓰는 중인 버전이 아닌 버전 폴더(이름이 릴리스 태그 형식), 주인이 없거나 설치 중도 쓰는 중도 아닌 staging, 휴지통(.trash-*)뿐이다.
-   * 잠금 안에서 휴지통 이름으로 바꾸고 잠금 밖에서 삭제한다(반쯤 삭제한 폴더가 버전 이름으로 남지 않는다). 봇만 부른다
+   * 잠금 안에서 휴지통 이름으로 바꾸고 잠금 밖에서 삭제한다(반쯤 삭제한 폴더가 버전 이름으로 남지 않는다). 봇만 호출한다
    */
   async cleanup() {
     if (!fs.existsSync(this.io.dir)) return;
@@ -729,7 +729,7 @@ class YtdlpBinary {
     return { previous: state?.previous ?? null, folders };
   }
 
-  // 남길 버전 폴더. 기록이 있는데 읽지 못했으면 null(어느 버전이 지금 것인지 모르므로 버전 폴더는 하나도 삭제하지 않는다)
+  // 남길 버전 폴더. 기록이 있는데 읽지 못했으면 null(어느 버전이 현재 버전인지 모르므로 버전 폴더는 하나도 삭제하지 않는다)
   _keepSet(state: State | null, names: (string | null | undefined)[]): Set<string> | null {
     if (!state && fs.existsSync(this.stateFile)) return null;
     return new Set(names.filter((name): name is string => Boolean(name)));
@@ -763,7 +763,7 @@ class YtdlpBinary {
     await this._tick();
   }
 
-  /** 설정값 저장, 불러오기, 초기화 뒤에 부른다. 채널, 모드, 고정이 달라졌으면 하던 것이 끝난 뒤 새 설정으로 맞추고, 자동으로 시작한 다운로드는 버린다. 기동 전이면 아무것도 하지 않는다 */
+  /** 설정값 저장, 불러오기, 초기화 뒤에 호출한다. 채널, 모드, 고정이 달라졌으면 하던 것이 끝난 뒤 새 설정으로 맞추고, 자동으로 시작한 다운로드는 버린다. 기동 전이면 아무것도 하지 않는다 */
   async onSettingsChanged() {
     const now = settingsKey();
     if (now === this.settings) return;

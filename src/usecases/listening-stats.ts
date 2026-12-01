@@ -1,5 +1,5 @@
 // 서버 통계와 내 통계를 조회한다. 필터 값(서버 기록 켜짐과 삭제 시각, 본인의 기록 설정, 볼 수 있는 채널)과 시간대, 기간의 시작을 정해 조회 워커에 넘긴다.
-// 서버 통계는 서버의 시간대, 내 통계는 본인의 시간대로 낸다. 볼 수 없는 음성 채널에서 들은 재생은 세지 않는다(usecases/listening-history와 같은 기준)
+// 서버 통계는 서버의 시간대, 내 통계는 본인의 시간대로 낸다. 볼 수 없는 음성 채널에서 들은 재생은 집계하지 않는다(usecases/listening-history와 같은 기준)
 
 import { PermissionFlagsBits, type Guild, type GuildMember } from "discord.js";
 import { guildState } from "../store/listening-guilds.ts";
@@ -25,7 +25,7 @@ const empty = (personal: boolean): Stats => aggregate({ plays: [], hours: [], it
 // 조회 워커의 실패를 문제 코드로 바꾼다
 const refusal = (error: unknown): Extract<StatsResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
-/** 서버 통계. 보는 사람이 볼 수 있는 채널의 재생만 센다 */
+/** 서버 통계. 보는 사람이 볼 수 있는 채널의 재생만 집계한다 */
 async function guildStats(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, period: Period, now = Date.now()): Promise<StatsResult> {
   const timeZone = guildTimeZone(guild.id);
   const from = periodStart(period, now, clockOf(timeZone));

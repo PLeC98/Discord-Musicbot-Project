@@ -1,4 +1,4 @@
-// 자동재생 소스. 설정 한 줄을 곡 목록으로 바꾼다. 소스마다 부르는 곳은 달라도 내는 모양은 하나다(sources/candidate).
+// 자동재생 소스. 설정 한 줄을 곡 목록으로 바꾼다. 소스마다 호출하는 곳은 달라도 내는 모양은 하나다(sources/candidate).
 //
 // 뒤의 처리는 어느 필드가 찼는지가 정한다. 유형을 따로 적어 두지 않는다.
 //   youtubeUrl 있음 → 그 영상을 튼다
@@ -32,7 +32,7 @@ import { logTextError } from "../../infra/log/log-text.ts";
 
 // ── 레지스트리 ────────────────────────────────────────────────────────────────
 
-/** 소스가 부르는 것의 가짜(테스트). 지금은 keyword의 search 뿐이다 */
+/** 소스가 호출하는 것의 가짜(테스트). 지금은 keyword의 search 뿐이다 */
 type FetchDeps = { search?: Search };
 type Fetcher = (source: GenreSource, deps: FetchDeps) => Promise<Candidate[]>;
 type YearRange = { min: number; max: number };
@@ -88,7 +88,7 @@ function fillAnisong(field: Field, years: YearRange, anisong: AnisongStats | nul
  * 필수 여부는 need에서 끌어온다. text: 보는 사람의 언어의 규칙 문구(이름, 설명, 선택지 이름)
  */
 async function catalog(text: RuleSource): Promise<SourceTypeView[]> {
-  // 나란히 부른다. 한쪽이 느리다고 다른 쪽을 기다릴 이유가 없다.
+  // 나란히 호출한다. 한쪽이 느리다고 다른 쪽을 기다릴 이유가 없다.
   const [years, anisong] = await Promise.all([animeYearRange(), anisongCatalog()]);
   return TYPES.map((type) => {
     const spec = SPEC[type];

@@ -1,5 +1,5 @@
 // /recap: 서버 리캡과 내 리캡을 본인에게만 보여 준다. 서버 리캡은 채널에 올릴 수 있고, DM에서는 내 리캡만 보여 준다.
-// 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다. 리캡 카드(그리기 워커)는 응답을 미뤄 두었으니 끊지 않고 기다리고, 그리지 못하면 그림 없이 보낸다
+// 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다. 리캡 카드(그리기 워커)는 응답을 미뤄 두었으니 끊지 않고 기다리고, 그리지 못하면 이미지 없이 보낸다
 
 import { MessageFlags, SlashCommandBuilder, type ButtonInteraction, type ChatInputCommandInteraction, type StringSelectMenuInteraction } from "discord.js";
 import type { AnywhereCommand } from "../../app/command-loader.ts";

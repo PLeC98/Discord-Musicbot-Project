@@ -29,7 +29,7 @@ function nudgeAfterChange(stream: PlayerStream) {
   };
 }
 
-/** http: 디스코드를 부르는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
+/** http: 디스코드를 호출하는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
 function createPlayerEventsRouter({ stream, http }: { stream: PlayerStream; http?: DiscordHttp }) {
   const router = express.Router();
 

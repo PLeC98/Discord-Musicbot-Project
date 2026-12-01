@@ -9,7 +9,7 @@
 // 기본 브랜치를 따라가지 않고 잠금 파일을 고치지 않는다(npm audit fix 없음). 설치한 날에 따라 다른 코드가 깔리지 않게.
 // 잠금 파일의 취약점은 새 태그로 고친다(주마다 도는 vendor-updates 워크플로가 알린다).
 // 설치 스크립트는 잠금 파일에서 설치 스크립트가 있는 실행 의존성(canvas)만 돌린다. 개발 의존성의 설치 스크립트는 잠금 파일 밖에서 받을 수 있다.
-// 출력은 봇 로그와 같은 모양으로 찍는다(infra/script-line). 설정 DB를 읽는 모듈을 부르면 로거가 console을 가로챈다.
+// 출력은 봇 로그와 같은 모양으로 찍는다(infra/script-line). 설정 DB를 읽는 모듈을 import하면 로거가 console을 가로챈다.
 
 import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
 import path from "node:path";
@@ -45,7 +45,7 @@ const SETTINGS_DB = path.join(PROJECT.database, "settings.db");
 
 let say: (level: ScriptLevel, line: LogText) => void = scriptLine("bgutil");
 
-// 설정 DB를 읽는 모듈을 부른 뒤로는 로거로 찍는다(같은 모양)
+// 설정 DB를 읽는 모듈을 import한 뒤로는 로거로 찍는다(같은 모양)
 async function sayWithLogger() {
   const { default: logger } = await import("../src/infra/log/logger.ts");
   const log = logger.child({ category: "bgutil" });
@@ -155,7 +155,7 @@ async function changePin(mode: Extract<InstallMode, { kind: "pin" | "unpin" }>, 
   }
 }
 
-// 설치하는 동안의 예외는 실패 줄로 남기고 false를 돌려준다. 봇 실행 잠금을 쥔 채 부른다
+// 설치하는 동안의 예외는 실패 줄로 남기고 false를 돌려준다. 봇 실행 잠금을 쥔 채 호출한다
 async function installGuarded(target: Target, force: boolean): Promise<boolean> {
   try {
     return await install(target, force, true);

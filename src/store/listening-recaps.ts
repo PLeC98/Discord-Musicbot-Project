@@ -1,4 +1,4 @@
-// 저장된 연 리캡(saved_recaps). 보관 기간 때문에 어떤 해의 원본을 처음 지우기 전에 그 해의 연 리캡을 계산해 둔 것이다.
+// 저장된 연간 리캡(saved_recaps). 보관 기간 때문에 어떤 해의 원본을 처음 지우기 전에 그 해의 연간 리캡을 계산해 둔 것이다.
 // 리캡 화면은 원본이 지워진 해에 이것을 읽고, 다음 해의 작년 비교도 읽는다. 개인 기록을 삭제하거나 서버 기록을 끄면 함께 지운다
 
 import { listeningDb } from "./listening-db.ts";
@@ -10,7 +10,7 @@ type RecapScope = "guild" | "user";
 
 const conn = () => listeningDb.get();
 
-/** 그해의 연 리캡을 저장한다(있으면 덮어쓴다) */
+/** 그해의 연간 리캡을 저장한다(있으면 덮어쓴다) */
 function saveRecap(scope: RecapScope, owner: string, year: number, recap: Recap, at = Date.now()) {
   conn()
     .prepare(
@@ -20,7 +20,7 @@ function saveRecap(scope: RecapScope, owner: string, year: number, recap: Recap,
     .run(scope, owner, year, JSON.stringify(recap), recap.version, at);
 }
 
-/** 저장된 그 해의 연 리캡. 없거나 읽을 수 없으면 null */
+/** 저장된 그 해의 연간 리캡. 없거나 읽을 수 없으면 null */
 function savedRecap(scope: RecapScope, owner: string, year: number): Recap | null {
   const text = conn().prepare("SELECT recap FROM saved_recaps WHERE scope = ? AND owner = ? AND year = ?").pluck().get(scope, owner, year);
   if (typeof text !== "string") return null;

@@ -102,7 +102,7 @@ const USED_MAX = 10_000;
 type Fresh = { user: SessionUser; loginAt: number; viewAs?: Tier; token: string | null; signedInAt: number; failure: LogText };
 
 // 이 요청의 세션을 끝내고 새 세션 id로 연다(로그인, 다른 기기 로그아웃). 사용자 정보를 담아 저장하고 같은 행에 디스코드 토큰과 기기 기록을 적는다.
-// 실패하면 요청에서 세션을 분리하고 false를 반환한다. 분리하지 않으면 응답이 끝날 때 express-session이 그 세션을 저장하고 쿠키를 실어, 실패로 응답해도 로그인 상태가 된다.
+// 실패하면 요청에서 세션을 분리하고 false를 반환한다. 분리하지 않으면 응답이 끝날 때 express-session이 그 세션을 저장하고 쿠키를 담아, 실패로 응답해도 로그인 상태가 된다.
 // release부터 regenerate까지는 기다림 없이 이어서 한다. 같은 쿠키로 동시에 온 요청은 이전 세션이 이미 끝나 401이 된다
 async function startSession(req: express.Request, fresh: Fresh) {
   const step = (run: (done: (err?: unknown) => void) => void) => new Promise<void>((ok, fail) => run((err) => (err ? fail(err) : ok())));
@@ -144,7 +144,7 @@ function recordFirstDevice(req: express.Request, store: SqliteSessionStore, sign
 
 /**
  * 디스코드 OAuth 로그인, 로그아웃.
- * http: 디스코드를 부르는 HTTP 클라이언트. 생략하면 진짜(fetch)
+ * http: 디스코드를 호출하는 HTTP 클라이언트. 생략하면 진짜(fetch)
  */
 function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   const router = express.Router();

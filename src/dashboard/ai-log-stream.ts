@@ -26,7 +26,7 @@ let heartbeatMs = 0;
 let decorate: Decorate = (entry) => entry;
 let offRecorded: (() => void) | null = null;
 
-/** 놓친 줄을 다 보내지 못했음을 알리는 프레임. 놓친 줄의 마지막 번호를 실어 다음 재연결이 그 뒤부터 이어 받게 한다 */
+/** 놓친 줄을 다 보내지 못했음을 알리는 프레임. 놓친 줄의 마지막 번호를 담아 다음 재연결이 그 뒤부터 이어 받게 한다 */
 const gapFrame = (lastId: number) => `id: ${lastId}\nevent: gap\ndata: {}\n\n`;
 const frameOf = (pushed: AiLogPushed) => `id: ${pushed.entry.id}\ndata: ${JSON.stringify(pushed)}\n\n`;
 
@@ -56,7 +56,7 @@ function broadcast(entry: AiLogEntry) {
   for (const res of [...clients.keys()]) send(res, frame, L.dashboard.aiLogStreamWrite());
 }
 
-/** 하트비트 간격이 바뀌었으면 다시 건다(운영 설정값을 저장하면 부른다). 연결이 없으면 걸지 않는다 */
+/** 하트비트 간격이 바뀌었으면 다시 건다(운영 설정값을 저장하면 호출한다). 연결이 없으면 걸지 않는다 */
 function syncHeartbeat() {
   const ms = config.dashboard.sse.heartbeatMs;
   if (!clients.size) {

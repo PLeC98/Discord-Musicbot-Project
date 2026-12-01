@@ -15,7 +15,7 @@ import { text } from "../text/index.ts";
 // 같은 서버를 둘이 동시에 읽는 상황이 생기지 않는다. 규칙은 utils/playback을 같이 쓴다.
 //
 // SSE 연결은 새로 열지 않는다. 탭의 목록 연결 하나의 신호를 나눠 쓴다(stores/guilds의 onGuildNudge).
-// 대기열은 보지 않으므로 모든 요청에 ?queue=0을 싣는다
+// 대기열은 보지 않으므로 모든 요청에 ?queue=0을 담는다
 export const useNowPlayingStore = defineStore("nowPlaying", () => {
   const guilds = useGuildsStore();
 
@@ -36,13 +36,13 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
   const visible = computed(() => !!guildId.value && !onTargetPage.value && !!data.value?.hasPlayer);
 
   const canControl = computed(() => data.value?.canControl ?? false);
-  // 곡이 있고 소리가 멈추지 않았다(진행 막대가 흐르나)
+  // 곡이 있고 소리가 멈추지 않았다(진행 바가 흐르나)
   const running = computed(() => Boolean(track.value && !data.value?.paused));
   // 재생 버튼이 어느 쪽인지: 사람이 멈추지 않았으면 일시정지 버튼(억제로 소리가 멈춰 있어도)
   const wantsPlay = computed(() => Boolean(track.value && !data.value?.userPaused));
   const canSkip = computed(() => skipAllowed(data.value));
   const duration = computed(() => track.value?.duration ?? 0);
-  // 진행 막대의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
+  // 진행 바의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
   const barLength = computed(() => track.value?.length || duration.value);
   const position = computed(() => positionAt(clock.value, now.value));
 
@@ -90,7 +90,7 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
     });
   }
 
-  // 일시정지는 먼저 바꿔 보이고, 거절되면 다시 읽어 되돌린다
+  // 일시정지는 먼저 바꿔 보여 주고, 거절되면 다시 읽어 되돌린다
   function togglePause() {
     if (!data.value || isBusy("pause")) return;
     // 뒤집는 것은 사람의 멈춤이다. 억제 사유가 남아 있으면 소리는 계속 멈춰 있다
@@ -100,11 +100,11 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
     data.value = { ...data.value, userPaused, paused };
     return send("pause", undefined, text.player.failed.pause);
   }
-  // 넘기기, 이전은 응답을 기다린다. 누른 때의 곡일 때만 하게 항목 번호를 싣는다
+  // 넘기기, 이전은 응답을 기다린다. 누른 때의 곡일 때만 하게 항목 번호를 담는다
   const skip = () => send("skip", onTrackOf(data.value), text.player.failed.skip);
   const previous = () => send("previous", onTrackOf(data.value), text.player.failed.previous);
   const shuffle = () => send("shuffle", undefined, text.player.failed.shuffle);
-  // 반복도 먼저 바꿔 보인다(디스코드 반복 버튼과 같은 순환)
+  // 반복도 먼저 바꿔 보여 준다(디스코드 반복 버튼과 같은 순환)
   function cycleLoop() {
     if (!data.value || isBusy("loop")) return;
     const mode = nextLoopMode(data.value.loop ?? false);
@@ -123,7 +123,7 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
     }
   }
 
-  // 놓은 위치를 먼저 보이고 보낸다. entry는 잡을 때의 곡(그 사이 바뀌었으면 서버가 거절한다)
+  // 놓은 위치를 먼저 보여 주고 보낸다. entry는 잡을 때의 곡(그 사이 바뀌었으면 서버가 거절한다)
   function seek(seconds: number, entry: number | null | undefined) {
     clock.value = retime(clock.value, Date.now(), { at: seconds });
     return send("seek", { position: seconds, ...(Number.isInteger(entry) ? { onTrack: entry } : {}) }, text.player.failed.seek);

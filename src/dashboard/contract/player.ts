@@ -13,7 +13,7 @@ const loopOf = (mode: unknown): Loop | undefined => (typeof mode === "string" &&
 /** 반복 모드를 보낼 값으로 */
 const modeOf = (loop: Loop): LoopMode => (loop === false ? "off" : loop);
 
-/** 대기열은 앞에서부터 이만큼만 실어 보낸다. 화면이 더 필요하면 ?queue=n으로 늘려 요청하거나 /player/queue로 다음 구간을 받는다(한 번에 QUEUE_WINDOW_MAX까지) */
+/** 대기열은 앞에서부터 이만큼만 담아 보낸다. 화면이 더 필요하면 ?queue=n으로 늘려 요청하거나 /player/queue로 다음 구간을 받는다(한 번에 QUEUE_WINDOW_MAX까지) */
 const QUEUE_PAGE = 100;
 const QUEUE_WINDOW_MAX = 1000;
 
@@ -38,7 +38,7 @@ type SponsorSegmentView = { start: number; end: number; categories: string[] };
 /** 지금 곡. currentTime은 초 */
 type PlayingView = Pick<TrackInfo, "title" | "artist" | "duration" | "thumbnail" | "platform"> & {
   entry: number | null;
-  /** 진행 막대의 분모(지금 트는 음원의 길이, 초). 글자로 보이는 길이는 duration. 모르면 null(막대도 duration) */
+  /** 진행 바의 분모(지금 트는 음원의 길이, 초). 글자로 보이는 길이는 duration. 모르면 null(막대도 duration) */
   length: number | null;
   url: string;
   isLive: boolean;
@@ -91,7 +91,7 @@ type PlayerRead = PlayerState & VoiceFlags & { hasPlayer: boolean; canControl: b
 type QueuePage = { items: QueueTrackView[]; total: number };
 
 /**
- * 이어 넣기 상태. 넣은 사람은 싣지 않는다. batch는 한 번에 넣는 배치, collection은 출처의 종류(labels.collection으로 이름을 단다),
+ * 이어 넣기 상태. 넣은 사람은 담지 않는다. batch는 한 번에 넣는 배치, collection은 출처의 종류(labels.collection으로 이름을 단다),
  * lifetimeMs는 메뉴 수명, perClick은 출처가 한 번에 넣게 하는 곡 수 상한(없으면 null)
  */
 type MoreView = Omit<More, "requesterId" | "batch"> & { batch: number; collection: string; lifetimeMs: number; perClick: number | null };
@@ -104,7 +104,7 @@ type SearchReply = { tracks: SearchTrack[]; gated: boolean };
 /**
  * 넣은 것(추가 안내 문장 added-parts에 넘긴다). count는 넣은 곡 수(곧바로 튼 곡도 센다), position은 넣은 첫 곡의 대기열 순번(곧바로 틀었으면 null),
  * collection은 여러 곡의 출처 종류(labels.collection으로 이름을 단다, 한 곡이면 null), total은 출처 전체 곡 수(일부만 불러왔을 때),
- * title, thumbnail은 넣은 첫 곡의 것(응답의 대기열은 펼쳐 둔 만큼만 실어 순번으로 찾을 수 없을 때가 있다)
+ * title, thumbnail은 넣은 첫 곡의 것(응답의 대기열은 펼쳐 둔 만큼만 담아 순번으로 찾을 수 없을 때가 있다)
  */
 type AddedSummary = { count: number; position: number | null; collection: string | null; total: number | null; title: string | null; thumbnail: string | null };
 /** 다 넣지 못한 이유의 경고(디스코드 추가 안내의 경고 줄과 같은 문장, added-parts): 제목과 줄들 */

@@ -46,7 +46,7 @@ function emptyDir(dir: string, remove: Remove, keep: ReadonlySet<string> = new S
 }
 
 /**
- * 기동 시 DB를 열기 전에 부른다. 예약되어 있으면 삭제하고 true. 삭제하다 막히면(Windows 잠금) RESET_FAILED 예외를 던진다(마커가 남아 다음 기동이 이어서 삭제한다)
+ * 기동 시 DB를 열기 전에 호출한다. 예약되어 있으면 삭제하고 true. 삭제하다 막히면(Windows 잠금) RESET_FAILED 예외를 던진다(마커가 남아 다음 기동이 이어서 삭제한다)
  * @param remove  하나를 삭제하는 함수(테스트가 막힌 파일을 흉내 낸다)
  */
 function applyRequested(dirs: Dirs = REAL, remove: Remove = removeTree): boolean {

@@ -10,7 +10,7 @@ import type { Player } from "../player/player.ts";
 import type { QueuedTrack } from "../player/track.ts";
 import * as trackState from "../player/track-state.ts";
 import { playingLengthSec } from "../player/current-playback.ts";
-// 라벨은 재생 패널과 같은 표에서 나온다. 화면이 따로 들지 않게 서버가 실어 보낸다
+// 라벨은 재생 패널과 같은 표에서 나온다. 화면이 따로 들지 않게 서버가 담아 보낸다
 import * as genreConfig from "../config/genres.ts";
 import { playbackStatus, soundAttached } from "../ui/player-status.ts";
 
@@ -77,7 +77,7 @@ function toInt(value: unknown) {
   return Number.isInteger(n) ? n : NaN;
 }
 
-// 화면이 이미 펼쳐 둔 만큼을 그대로 돌려줘야 조작 직후 목록이 접히지 않는다. 0이면 대기열을 싣지 않는다(재생 바처럼 대기열을 안 보는 화면)
+// 화면이 이미 펼쳐 둔 만큼을 그대로 돌려줘야 조작 직후 목록이 접히지 않는다. 0이면 대기열을 담지 않는다(재생 바처럼 대기열을 안 보는 화면)
 function queueWindow(req: Request) {
   if (req.query?.queue === "0") return 0;
   const n = toInt(req.query?.queue);
@@ -88,7 +88,7 @@ function queueWindow(req: Request) {
 // 지금 곡
 function playingView(player: Player, track: QueuedTrack): PlayingView {
   return {
-    // 대기열 ID. 넘기기, 이동이 보던 곡일 때만 하도록 실어 보낸다
+    // 대기열 ID. 넘기기, 이동이 보던 곡일 때만 하도록 담아 보낸다
     entry: track.entry ?? null,
     title: track.title,
     artist: track.artist,

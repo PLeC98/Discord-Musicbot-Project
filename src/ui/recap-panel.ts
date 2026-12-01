@@ -1,4 +1,4 @@
-// /recap 패널: 서버 리캡이나 내 리캡의 리캡 카드 이미지(ui/recap-card)와 요약 글(들은 시간, 많이 들은 곡과 가수, 성향, 가장 큰 비중, 함께 들은 시간, 첫 곡).
+// /recap 패널: 서버 리캡이나 내 리캡의 리캡 카드 이미지(ui/recap-card)와 요약 글(청취 시간, 많이 들은 곡과 가수, 성향, 가장 큰 비중, 함께 들은 시간, 첫 곡).
 // 기간은 메뉴로, 서버 리캡과 내 리캡은 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 메뉴와 버튼 없이 그린다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MediaGalleryBuilder, MediaGalleryItemBuilder, StringSelectMenuBuilder } from "discord.js";

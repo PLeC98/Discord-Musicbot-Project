@@ -25,7 +25,7 @@ const CANDIDATES: Record<LoginBackgroundCodec, Candidate[]> = {
     { encoder: "libx264", hardware: false, options: ["-b:v", "2500k", "-bf", "0"] },
   ],
 };
-/** 장치가 없어서 못 쓰는 것(원인으로 보이지 않는다). 그 밖의 실패(드라이버가 낡음 등)는 운영자에게 원인을 보인다 */
+/** 장치가 없어서 못 쓰는 것(원인으로 보이지 않는다). 그 밖의 실패(드라이버가 낡음 등)는 운영자에게 원인을 보여 준다 */
 const ABSENT = /cannot load|no .*capable devices|CUDA_ERROR_NO_DEVICE|could not dynamically load|dlopen/i;
 
 let encoders: LoginBackgroundEncoder[] = [];

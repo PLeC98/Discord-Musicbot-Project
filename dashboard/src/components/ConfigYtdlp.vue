@@ -119,7 +119,7 @@ trackUnsaved(
 
 // 다운로드 중이거나 저장하는 중에는 다운로드를 시작하는 버튼을 막는다
 const working = computed(() => saving.value || Boolean(state.value?.busy));
-// 확인으로 본 최신이 설치된 버전과 다르면 그 버전, 같으면 최신이라고 보인다
+// 확인으로 본 최신이 설치된 버전과 다르면 그 버전, 같으면 최신이라고 표시한다
 const newer = computed(() => (state.value?.seen && state.value.seen.latest !== state.value.version ? state.value.seen.latest : null));
 const upToDate = computed(() => Boolean(state.value?.seen && state.value.seen.latest === state.value.version));
 // 고정한 태그는 날짜로 시작한다(2026.08.19, 2026.08.19.232849). 그 날짜부터 지난 일수
@@ -142,7 +142,7 @@ function show({ status, tunables }: VendorReply, started = false) {
   if (now.busy) timer = window.setTimeout(() => void refresh(), POLL_MS);
 }
 
-/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 보이는 동안 폴링으로 부른다(자동 업데이트는 봇이 켜진 채 버전을 바꾼다) */
+/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 표시하는 동안 폴링으로 호출한다(자동 업데이트는 봇이 켜진 채 버전을 바꾼다) */
 async function refresh() {
   if (reading) return;
   reading = true;

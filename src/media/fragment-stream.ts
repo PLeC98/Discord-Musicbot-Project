@@ -26,14 +26,14 @@ const ignore = () => {
 
 /**
  * 내보낼 세그먼트들. 세그먼트가 무엇인지(F)는 출처만 안다.
- * next는 순서대로 부른다고 보지 않는다(미리 받기가 앞 세그먼트를 받는 중에 부른다). 출처가 순서를 지킨다
+ * next는 순서대로 호출한다고 보지 않는다(미리 받기가 앞 세그먼트를 받는 중에 호출한다). 출처가 순서를 지킨다
  */
 type FragmentSource<F> = {
   /** 다음 세그먼트. 끝이면 null(끝난 뒤에도 null). 라이브는 목록에 새 세그먼트가 나올 때까지 기다린다 */
   next(): Promise<F | null>;
   /**
    * 세그먼트 하나를 받는다. 모은 바이트거나 읽기 스트림이다(넘긴 뒤의 이어받기, 실패는 그 스트림이 맡는다). signal이 취소되면 중단한다.
-   * 받는 동안 바이트가 올 때마다 progress를 부르면 무응답 한도를 다시 잰다. 재시도해도 같은 실패면 permanent를 단 오류를 던진다
+   * 받는 동안 바이트가 올 때마다 progress를 호출하면 무응답 한도를 다시 잰다. 재시도해도 같은 실패면 permanent를 단 오류를 던진다
    */
   fetch(fragment: F, signal: AbortSignal, progress: () => void): Promise<Buffer | Readable>;
   /** 내보내기 시작하는 곡 안의 위치(ms). 받는 첫 세그먼트의 시작 */
@@ -117,7 +117,7 @@ function streamFragments<F>(source: FragmentSource<F>, { retryDelaysMs = RETRY_D
         if (chunk === null) return void stream.push(null);
         sent++;
         if (!Buffer.isBuffer(chunk)) return pour(chunk);
-        // 빈 push는 read를 다시 부르지 않는다
+        // 빈 push는 read를 다시 호출하지 않는다
         if (!chunk.length) return pump();
         wanting = stream.push(chunk);
       },
@@ -172,7 +172,7 @@ function streamFragments<F>(source: FragmentSource<F>, { retryDelaysMs = RETRY_D
 
 // ── 유튜브 세그먼트(&sq=번호) ──
 
-// 요청 함수에서 여기서 부르고 읽는 필드만. 기본은 전역 fetch
+// 요청 함수에서 여기서 호출하고 읽는 필드만. 기본은 전역 fetch
 type FragmentResponse = { ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> };
 type FragmentFetch = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<FragmentResponse>;
 /** 세그먼트 목록. 세그먼트 번호의 주소는 base 뒤에 `&sq=번호` */

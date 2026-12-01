@@ -8,7 +8,7 @@ type Params = { max?: number; min?: number; queueCap?: number | null; size?: num
 type Param = keyof Params;
 type ProblemSpec = { status: number; title: string; params?: readonly Param[] };
 
-// 디스코드와 대시보드가 같이 쓰는 것. 대시보드 화면도 디스코드와 같은 문장만 보인다
+// 디스코드와 대시보드가 같이 쓰는 것. 대시보드 화면도 디스코드와 같은 문장만 표시한다
 const SHARED = {
   // 요청한 사람이 갖추지 못함
   "must-be-in-voice": { status: 409, title: "Join a voice channel first" },
@@ -130,7 +130,7 @@ const SHARED = {
   "bot-shutting-down": { status: 503, title: "Bot is shutting down" },
 } as const satisfies Record<string, ProblemSpec>;
 
-// 대시보드 HTTP 층에서만 나는 것. 화면은 웹 오류 화면처럼 문장 끝에 코드와 HTTP 상태를 함께 보인다
+// 대시보드 HTTP 층에서만 나는 것. 화면은 웹 오류 화면처럼 문장 끝에 코드와 HTTP 상태를 함께 표시한다
 const WEB = {
   // 대시보드: 접속, 권한
   "login-required": { status: 401, title: "Login required" },
@@ -266,7 +266,7 @@ const WEB = {
   "upload-busy": { status: 409, title: "Another upload is still in progress" },
   // 청크 업로드: 보낸 위치가 받은 위치(received)와 다르거나 그 업로드가 다른 청크를 받는 중이다. 화면은 받은 위치부터 다시 보낸다
   "upload-offset": { status: 409, title: "Upload offset does not match", params: ["received"] },
-  // 단계가 실패했다(원인을 로그에). 배경의 실패 사유로도 싣는다
+  // 단계가 실패했다(원인을 로그에). 배경의 실패 사유로도 담는다
   "background-failed": { status: 500, title: "Could not make the background" },
   // 가져온 파일이 쓸 수 있는 이미지, 영상이 아니다(형식, 해상도, 길이, 초당 장면 수)
   "background-bad-source": { status: 422, title: "Not a usable image or video" },
@@ -309,7 +309,7 @@ type Code = keyof typeof PROBLEMS;
 type ParamNames<C extends Code> = C extends Code ? ((typeof PROBLEMS)[C] extends { params: readonly (infer P extends Param)[] } ? P : never) : never;
 /** 그 코드의 문장에 드는 값. 목록에 적은 이름은 모두 있어야 한다 */
 type ParamsOf<C extends Code> = { [K in ParamNames<C>]: Exclude<Params[K], undefined> };
-/** 그 코드의 문장에 드는 값이 있는가(있으면 부를 때 값을 꼭 넘긴다) */
+/** 그 코드의 문장에 드는 값이 있는가(있으면 호출할 때 값을 꼭 넘긴다) */
 type NeedsParams<C extends Code> = [ParamNames<C>] extends [never] ? false : true;
 /** 문제 하나: 코드와 그 코드의 문장에 드는 값 */
 type Problem = { [C in Code]: { code: C } & ParamsOf<C> }[Code];

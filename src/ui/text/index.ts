@@ -1,4 +1,4 @@
-// 봇 문구의 진입점. 언어를 받아 그 언어의 번들을 준다. 언어 폴더(locales/<언어>/bot/)를 밖에서 직접 부르지 않는다
+// 봇 문구의 진입점. 언어를 받아 그 언어의 번들을 준다. 언어 폴더(locales/<언어>/bot/)를 밖에서 직접 import하지 않는다
 
 import * as ko from "../../../locales/ko/bot/index.ts";
 import type { TextShape } from "./contract.ts";

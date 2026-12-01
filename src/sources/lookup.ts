@@ -38,7 +38,7 @@ type LookupRefusal = "no-song-result" | "lookup-failed" | "yt-unplayable" | "uns
  * collectionId: 이어 불러올 때 목록을 부를 id(주소만으로는 모르는 출처. 사운드클라우드 세트의 숫자 id)
  */
 type LookupResult = { success: true; isPlaylist: boolean; collection?: string | null; collectionId?: string | null; tracks: FoundTrack[]; total?: number | null; nextOffset?: number | null; skipped?: number; code?: undefined; error?: undefined } | { success: false; code: LookupRefusal; error?: unknown; skipped?: number; isPlaylist?: undefined; collection?: undefined; collectionId?: undefined; tracks?: undefined; total?: undefined; nextOffset?: undefined };
-/** 곡을 찾는 소스들. 여기서 부르는 것만. 테스트가 가짜를 넘긴다. 넘기지 않은 소스는 실제 모듈 */
+/** 곡을 찾는 소스들. 여기서 호출하는 것만. 테스트가 가짜를 넘긴다. 넘기지 않은 소스는 실제 모듈 */
 type Sources = {
   youtube: { getPlaylist(url: string, range?: Range): Promise<Collection | null>; getInfo(url: string): Promise<FoundTrack>; searchText(query: string): Promise<youtubeSource.TextSearchResult> };
   spotify: { getCollection(url: string, range?: Range): Promise<Collection>; searchTracks(query: string): Promise<FoundTrack[]> };
@@ -126,7 +126,7 @@ async function fromSoundCloud(query: string, range: Range, soundcloud: Sources["
   return { tracks: found.tracks, isPlaylist: true, collection: "playlist", collectionId: secret ? null : found.setId, total: found.total, nextOffset: found.nextOffset, skipped };
 }
 
-// 링크 종류마다 부르는 곳. 링크가 아닌 입력은 유튜브에서 검색한다. 직접 링크는 tags면 파일 태그(제목, 가수, 앨범)로 곡 정보를 고친다
+// 링크 종류마다 호출하는 곳. 링크가 아닌 입력은 유튜브에서 검색한다. 직접 링크는 tags면 파일 태그(제목, 가수, 앨범)로 곡 정보를 고친다
 function findOn(kind: Exclude<InputKind, "unknown">, query: string, range: Range, { youtube, spotify, soundcloud, direct }: Sources, tags: boolean): Promise<Found> {
   if (kind === "search") return fromYouTubeSearch(query, { youtube, spotify });
   if (kind === "youtube") return fromYouTube(query, range, youtube);

@@ -29,7 +29,7 @@ const isArchiveItem = (value: string): value is ArchiveItem => (ARCHIVE_ITEMS as
 type ArchiveBreakdown = { added: number; existing: number; changed: number; overLimit: number; bytes: number | null };
 
 /**
- * 미리 보기 한 행. inFile: 파일에 있나, same: 지금 값과 같나, problems: 검사에 걸린 것(있으면 불러올 수 없다),
+ * 미리 보기 한 행. inFile: 파일에 있나, same: 현재 값과 같나, problems: 검사에 걸린 것(있으면 불러올 수 없다),
  * warnings: 불러올 수는 있지만 알아 둘 것(바깥으로 나가는 값이 바뀐다, PC에 매인 값이 바뀐다, 건너뛰는 값), count: 이미지 수, 배경 수, 행 수(나머지는 null),
  * breakdown: 합치는 항목의 나눔(오디오 캐시만)
  */

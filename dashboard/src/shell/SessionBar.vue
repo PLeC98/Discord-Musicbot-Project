@@ -22,7 +22,7 @@
     <router-link to="/servers" v-tooltip="vertical && !open ? T.allServers : null" :class="item" :aria-label="T.allServers">
       <span :class="pip(isHome)"></span>
       <span :class="slot" data-tooltip-anchor>
-        <!-- 봇 프로필 그림(로그인 화면과 같은 그림). 없거나 못 불러오면 기호 -->
+        <!-- 봇 아바타(로그인 화면과 같은 아바타). 없거나 못 불러오면 기호 -->
         <span class="size-11 overflow-hidden flex items-center justify-center motion-shape" :class="isHome ? 'rounded-[32%] bg-primary text-on-primary' : 'rounded-[50%] bg-surface-container-high text-on-surface group-hover:rounded-[32%]'">
           <img v-if="shell.botAvatar && !avatarBroken" :src="shell.botAvatar" alt="" class="size-full object-cover" @error="avatarBroken = true" />
           <Icon v-else name="graphic_eq" :size="24" :weight="600" />
@@ -106,7 +106,7 @@ const store = useGuildsStore();
 const route = useRoute();
 
 const isHome = computed(() => route.path === "/servers");
-// 봇 그림을 못 불러왔으면 기호로 그린다(그림 주소가 바뀌면 다시 불러온다)
+// 봇 아바타를 못 불러왔으면 기호로 그린다(아바타 주소가 바뀌면 다시 불러온다)
 const avatarBroken = ref(false);
 watch(
   () => shell.botAvatar,
@@ -149,7 +149,7 @@ function pip(active: boolean) {
   return `${base} left-1/2 -top-2.5 -translate-x-1/2 h-1 rounded-t-none ${active ? "w-6 opacity-100" : "w-2 opacity-0"}`;
 }
 
-// 서버마다 지금 곡의 그림을 미리 읽어 색을 추출해 둔다. 서버를 옮기는 순간 색이 바로 옮겨 간다(theme)
+// 서버마다 지금 곡의 앨범아트를 미리 읽어 색을 추출해 둔다. 서버를 옮기는 순간 색이 바로 옮겨 간다(theme)
 watch(
   () => store.guilds.map((g) => g.nowPlaying?.thumbnail),
   (urls) => urls.forEach(prefetchArt),

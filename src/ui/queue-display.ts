@@ -38,7 +38,7 @@ const TITLE_MAX = 60;
 const ARTIST_MAX = 40;
 const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
 
-/** 길이 표기. 라이브는 진행 막대와 같은 표기(시작 전이면 예정된 라이브), 모르면 null */
+/** 길이 표기. 라이브는 진행 바와 같은 표기(시작 전이면 예정된 라이브), 모르면 null */
 const lengthOf = (T: BotText, track: Length) => (track?.isLive ? liveMarkOf(T, track) : formatDuration(track?.duration, "") || null);
 
 /**
@@ -79,7 +79,7 @@ const LABEL_WIDTH = 66;
 const JUMP_SEPARATOR = " | ";
 const EDIT_SEPARATOR = " · ";
 
-/** 점프 메뉴 설명의 부분: `아티스트 | 길이 | 요청자`. 라이브는 길이 자리에 진행 막대와 같은 표기(시작 전이면 예정된 라이브). 길이는 줄이지 않는다 */
+/** 점프 메뉴 설명의 부분: `아티스트 | 길이 | 요청자`. 라이브는 길이 자리에 진행 바와 같은 표기(시작 전이면 예정된 라이브). 길이는 줄이지 않는다 */
 function jumpParts(T: BotText, track: (Requested & Length & Partial<Pick<QueuedTrack, "artist">>) | null | undefined): Part[] {
   return [
     { text: track?.artist ?? "", cut: true },

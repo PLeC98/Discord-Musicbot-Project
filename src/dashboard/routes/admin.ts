@@ -218,7 +218,7 @@ adminRouter.post("/intents/:name/enable", requireRecentLogin, async (req, res) =
 
 // 슬래시 명령을 디스코드에 다시 등록(운영자가 대시보드에서)
 // deployCommands는 게이트웨이/음성과 무관한 REST PUT이라 봇 실행 중에도 안전하며 샤드에 종속되지 않는다.
-// 조립(app/main)이 app.locals로 넘긴다. 대시보드가 app 층을 부르지 않는다
+// 조립(app/main)이 app.locals로 넘긴다. 대시보드가 app 층을 import하지 않는다
 adminRouter.post("/redeploy-commands", async (req, res) => {
   const r = await req.app.locals.deployCommands({ force: true }); // 대시보드 버튼은 명시적 재배포라 해시가 같아도 등록한다
   if (r.ok) {
@@ -620,7 +620,7 @@ adminRouter.put("/config/:name", (req, res) => {
 });
 
 // 실시간 로그(SSE). 화면이 마지막으로 받은 줄 뒤부터 보낸다. 브라우저가 자동으로 재연결할 때는 Last-Event-ID를,
-// 화면이 닫았다 다시 열 때는 ?after= 를 싣는다
+// 화면이 닫았다 다시 열 때는 ?after= 를 담는다
 adminRouter.get("/logs/stream", (req, res) => {
   const after = String(req.get("Last-Event-ID") ?? req.query?.after ?? "");
   // 열자마자 쌓아 둔 줄을 보내므로 열기 바로 앞에서 세션을 본다. 연 뒤 세션에 묶는다(끝나면 끊긴다)

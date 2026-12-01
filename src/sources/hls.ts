@@ -318,7 +318,7 @@ function fragmentsOf(first: { playlist: MediaPlaylist; url: string }, { net, sle
     return parts;
   }
 
-  // 순서를 지킨다(미리 받기가 앞 세그먼트를 받는 중에 next를 부른다)
+  // 순서를 지킨다(미리 받기가 앞 세그먼트를 받는 중에 next를 호출한다)
   let chain: Promise<unknown> = Promise.resolve();
   async function takeNext(): Promise<HlsPart | null> {
     for (;;) {

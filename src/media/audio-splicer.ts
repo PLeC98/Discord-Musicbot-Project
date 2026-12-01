@@ -217,7 +217,7 @@ class AudioSplicer extends Readable {
     return out;
   }
 
-  // 페이드를 끝내고 b를 현재 소스로 삼는다. 여러 경로에서 불리므로 한 번만 동작해야 한다.
+  // 페이드를 끝내고 b를 현재 소스로 삼는다. 여러 경로에서 호출되므로 한 번만 동작해야 한다.
   _completeSwitch() {
     const next = this.b;
     if (this.switched || !next) return;

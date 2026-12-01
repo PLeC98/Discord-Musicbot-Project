@@ -13,7 +13,7 @@ const PROJECT = {
   env: path.join(ROOT, ".env"),
   /** 옛 설정 파일(YAML, 쿠키)이 남아 있는지만 본다. 지금은 읽지 않는다 */
   config: path.join(ROOT, "config"),
-  /** 저장소에 함께 싣는 데이터, 고지 */
+  /** 저장소에 함께 담는 데이터, 고지 */
   data: path.join(ROOT, "data"),
   /** DB, 실행 기록. 사람이 열어 볼 수 있게 루트에 둔다 */
   database: path.join(ROOT, "database"),

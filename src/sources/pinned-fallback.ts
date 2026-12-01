@@ -20,7 +20,7 @@ import type { Seeking } from "./youtube/equivalent.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "track" });
 
-/** 스포티파이 곡을 다시 찾는 것. 여기서 부르는 것만 */
+/** 스포티파이 곡을 다시 찾는 것. 여기서 호출하는 것만 */
 type Refind = { findYouTubeEquivalent(track: Seeking, opts?: { skipPin?: boolean }): Promise<string | null> };
 
 /**

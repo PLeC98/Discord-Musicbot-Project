@@ -1,4 +1,4 @@
-// 봇 상태의 판정: 값별 기준과 단계, 주의 항목, 전체 단계. 화면도 쓰므로 Node 모듈을 부르지 않는다
+// 봇 상태의 판정: 값별 기준과 단계, 주의 항목, 전체 단계. 화면도 쓰므로 Node 모듈을 import하지 않는다
 // 항목 순서는 화면의 칩 순서와 같다
 
 import type { AdminStatus, LinkRow, LinkState, ProcessRow } from "../dashboard/contract/admin.ts";
@@ -68,7 +68,7 @@ function statusInputOf(s: Pick<AdminStatus, "bot" | "loop" | "encoding" | "cpu" 
 }
 
 type Metric = "ping" | "loop" | "encoding" | "cpu" | "heap";
-/** 주의 항목 하나. count: 이 항목에 묶인 수(칩으로 따로 보이지 않은 남은 프로세스), 없으면 1 */
+/** 주의 항목 하나. count: 이 항목에 묶인 수(칩으로 따로 표시하지 않은 남은 프로세스), 없으면 1 */
 type Attention = { level: Exclude<Level, "ok">; count?: number } & ({ kind: "metric"; metric: Metric } | { kind: "link"; id: string; state: LinkState } | { kind: "client"; name: string; excluded: boolean } | { kind: "disk"; drive: string } | { kind: "stray"; label: string; pid: number } | { kind: "strayMore" } | { kind: "extractions" });
 
 /** 지표별 단계(화면 지표 카드 순서) */
@@ -106,7 +106,7 @@ function attentionOf(s: StatusInput): Attention[] {
   return out;
 }
 
-/** 전체: 가장 심각한 단계와 항목 수(묶어 보인 남은 프로세스는 실제 수만큼 센다) */
+/** 전체: 가장 심각한 단계와 항목 수(묶어 표시한 남은 프로세스는 실제 수만큼 센다) */
 function overallOf(items: Attention[]): { level: Level; count: number } {
   const level: Level = items.some((a) => a.level === "bad") ? "bad" : items.length ? "warn" : "ok";
   return { level, count: items.reduce((n, a) => n + (a.count ?? 1), 0) };

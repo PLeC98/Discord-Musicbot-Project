@@ -27,7 +27,7 @@ function budgetFor(constrained: number, total: number): number {
 const entries = new Map<string, Entry>();
 let bytes = 0;
 let budget: number | null = null;
-// 밀려난 영상 id와 시각. 그 뒤 1시간 안에 필요해지면 놓친 것으로 센다
+// 밀려난 영상 ID와 시각. 그 뒤 1시간 안에 필요해지면 놓친 것으로 센다
 const evicted = new Map<string, number>();
 const reusedAt: number[] = [];
 const missedAt: number[] = [];

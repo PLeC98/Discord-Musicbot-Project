@@ -23,7 +23,7 @@ import { L } from "../infra/log/text.ts";
 import type { RequestMeta } from "../rules/listening.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
-// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
+// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(호출한 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
 const http = httpFor("spotify");
 const send = http.fetch;
 const useFetch = http.useFetch;
@@ -58,7 +58,7 @@ const isTrack = (t: SpotifyTrack | null): t is SpotifyTrack => t !== null;
 
 /** 요청 함수. get은 공식 API, query는 익명 GraphQL. 테스트가 가짜를 넘기는 곳(넘기지 않은 것은 실제 요청) */
 type Net = { get: (path: string) => Promise<unknown>; query: (operationName: string, hashKey: string, variables: Record<string, unknown>) => Promise<unknown> };
-// 실제 요청 함수. 아래 두 프로바이더의 것을 부른다
+// 실제 요청 함수. 아래 두 프로바이더의 것을 호출한다
 const net = (over: Partial<Net> = {}): Net => ({ get: (p) => official._get(p), query: (op, hash, vars) => graphql._query(op, hash, vars), ...over });
 
 const ua = () => config.userAgents.browser;
@@ -239,7 +239,7 @@ const official = {
   _token: null as Token | null,
 
   async _accessToken(): Promise<string> {
-    // 키가 없으면 라우팅이 부르지 않는다(routesOf). 직접 부른 것만 여기 닿는다
+    // 키가 없으면 라우팅이 호출하지 않는다(routesOf). 직접 호출한 것만 여기 닿는다
     if (!config.spotify.clientId || !config.spotify.clientSecret) throw codedError("spotify-failed", L.spotify.apiKeyMissing());
     const auth = Buffer.from(`${config.spotify.clientId}:${config.spotify.clientSecret}`).toString("base64");
     // 키를 바꿨으면 쥐고 있던 토큰을 버린다(옛 키로 받은 것이다)
@@ -335,7 +335,7 @@ const graphql = {
     // 자동완성은 추출을 기다리지 않아 그대로 두면 다음 추출(12시간)까지 검색을 못 쓴다
     const searchMissing = !usable.hashes.searchTracks && age >= EXTRACT_RETRY_MS;
     if (age < STATE_TTL_MS && !searchMissing) return usable;
-    // 방금 추출에 실패했으면 쉬는 동안은 저장값을 쓴다. 토큰, 해시 오류로 부른 강제 추출은 쉬지 않는다
+    // 방금 추출에 실패했으면 쉬는 동안은 저장값을 쓴다. 토큰, 해시 오류로 호출한 강제 추출은 쉬지 않는다
     return Date.now() - this._failedAt < EXTRACT_RETRY_MS ? usable : null;
   },
 
@@ -579,7 +579,7 @@ function sliceWhole(tracks: SpotifyTrack[], { offset = 0, limit = PLAYLIST_ADD_D
 }
 
 type Route = (id: string, o: Range, over: Partial<Net>) => Promise<Part>;
-// 공식 API는 운영자가 키를 넣었을 때만 앞에 선다. 키가 없으면 부르지 않는다(실패로 남기지 않는다)
+// 공식 API는 운영자가 키를 넣었을 때만 앞에 선다. 키가 없으면 호출하지 않는다(실패로 남기지 않는다)
 const hasKeys = () => Boolean(config.spotify.clientId && config.spotify.clientSecret);
 const OFFICIAL: Record<string, Route> = {
   track: async (id, _o, over) => ({ tracks: await official.track(id, over), total: null, nextOffset: null }),

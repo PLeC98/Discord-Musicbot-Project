@@ -2,7 +2,7 @@
  * 모델 프로필. 어느 모델이 어떤 필드를 받고 그 값이 본문 어디로 가는지.
  *
  * PocketRisu 공개 레지스트리(CC0-1.0 / https://github.com/PocketRisu/pocketrisu-model-registry)의 카탈로그에서 우리 프로바이더 몫을 원본 그대로 받아
- * 실행 위치(`database/ai-models.json`)에 둔다. 저장소에는 싣지 않는다. 받은 것이 없으면 빈 프로필로 돈다(필드를 모르는 모델과 같다).
+ * 실행 위치(`database/ai-models.json`)에 둔다. 저장소에는 포함하지 않는다. 받은 것이 없으면 빈 프로필로 돈다(필드를 모르는 모델과 같다).
  */
 import { nameFor, type Language } from "../rules/languages.ts";
 import fs from "fs";

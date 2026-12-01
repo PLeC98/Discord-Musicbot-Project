@@ -18,7 +18,7 @@ type Adapter = {
   stop(): void;
 };
 type AdapterDeps = {
-  /** 지금 영상(정지 그림 단계면 null) */
+  /** 지금 영상(정지 이미지 단계면 null) */
   video: () => HTMLVideoElement | null;
   /** 지금 단계, 단계 수, H.264 단계(없으면 -1) */
   index: () => number;
@@ -155,7 +155,7 @@ function startAdapter(deps: AdapterDeps): Adapter {
     }
     return false;
   };
-  /** 지금은 재지 않는다(정지 그림, 숨김, 멈춤, 단계를 바꾼 직후, 돌아온 직후) */
+  /** 지금은 재지 않는다(정지 이미지, 숨김, 멈춤, 단계를 바꾼 직후, 돌아온 직후) */
   const resting = (video: HTMLVideoElement | null): video is null => {
     const now = performance.now();
     return !video || document.hidden || video.paused || now - enteredAt < ENTER_GRACE || now - resumedAt < RESUME_GRACE;

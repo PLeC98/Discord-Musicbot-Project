@@ -54,7 +54,7 @@ function writeAll(writes: Write[]): number[] {
   return conn().transaction(() => writes.map(writeOne))();
 }
 
-/** 문서를 모두 삭제한다(봇 설정 초기화: 읽는 쪽이 기본값을 쓴다. 기본값을 써 넣으면 그 버전의 기본값이 굳는다). 메모리는 부른 쪽이 다시 읽는다 */
+/** 문서를 모두 삭제한다(봇 설정 초기화: 읽는 쪽이 기본값을 쓴다. 기본값을 써 넣으면 그 버전의 기본값이 굳는다). 메모리는 호출한 쪽이 다시 읽는다 */
 function removeAll(): number {
   return conn().prepare("DELETE FROM documents").run().changes;
 }

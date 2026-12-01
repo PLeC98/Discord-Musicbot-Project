@@ -10,7 +10,7 @@
 
     <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
 
-    <!-- 서버가 없거나 멤버가 아니면 다시 해도 같으므로 서버 목록 버튼을 보인다 -->
+    <!-- 서버가 없거나 멤버가 아니면 다시 해도 같으므로 서버 목록 버튼을 보여 준다 -->
     <PageError v-else-if="loadError" :icon="loadGone ? 'block' : 'cloud_off'" :text="loadError" class="min-h-96">
       <BaseButton v-if="loadGone" variant="secondary" @click="router.push('/servers')"><Icon name="dns" :size="20" />{{ text.common.toServerList }}</BaseButton>
       <BaseButton v-else variant="secondary" @click="retryLoad"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>

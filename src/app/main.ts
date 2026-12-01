@@ -1,4 +1,4 @@
-// 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 부른다.
+// 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 호출한다.
 // 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 전체 백업의 오디오 캐시 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
@@ -109,7 +109,7 @@ type LogFile = ReturnType<typeof createFileDestination>;
 type Shutdown = ReturnType<typeof installShutdown>;
 // 레지스트리가 적는 자식 프로세스 기록(실행마다 파일 하나). 다음 기동이 남은 것을 정리한다
 const CHILDREN_DIR = path.join(PROJECT.database, "child-processes");
-/** 이벤트 모듈을 쓸 때의 형식. 이름의 이벤트 인자로 부른다 */
+/** 이벤트 모듈을 쓸 때의 형식. 이름의 이벤트 인자로 호출한다 */
 type ClientEvent<K extends keyof ClientEvents> = { name: K; once?: boolean; execute(bot: BotContext, ...args: ClientEvents[K]): unknown };
 /** 이벤트 목록(src/discord/events/index)의 한 항목. 이벤트마다 인자가 다르다 */
 type AnyClientEvent = { [K in keyof ClientEvents]: ClientEvent<K> }[keyof ClientEvents];
@@ -168,7 +168,7 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
   try {
     // 대시보드에서 봇 전체 초기화를 예약했으면 열기 전에 지운다(스냅샷, .env, 로그, 이번 실행의 기록은 남는다)
     if (fullReset.applyRequested()) log.warn(L.core.fullResetDone());
-    // 대시보드에서 선택한 스냅샷, 풀어 둔 전체 백업이 예약되어 있으면 열기 전에 교체한다(지금 것은 backups에 남는다)
+    // 대시보드에서 선택한 스냅샷, 풀어 둔 전체 백업이 예약되어 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다)
     restored = snapshots.applyStaged(PROJECT.database);
     if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
     const users = applyStagedUsers(PROJECT.database);
@@ -189,7 +189,7 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
   // 로그 수준을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
   applyLogLevels();
   onTunablesChanged(applyLogLevels);
-  // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 부른다)
+  // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 호출한다)
   onTunablesChanged(() => logSink.syncHeartbeat(config.dashboard.sse.heartbeatMs));
   // 장르, 상태 문구, AI 설정, 프롬프트. 설정 계층이 메모리에 들고, 저장할 때 settings.db에 쓴다
   // 예전 기본값 그대로인 AI 줄 형식, 프롬프트는 지금 기본값(영어)으로 바꿔 둔다(config/ai-upgrade)
@@ -258,7 +258,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
     // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
     intents,
-    // 외부에서 온 곡 제목, 파일명이 content에 실려도 멘션이 발동하지 않게 한다
+    // 외부에서 온 곡 제목, 파일명이 content에 담겨도 멘션이 발동하지 않게 한다
     allowedMentions: ALLOWED_MENTIONS,
     // 거절된 요청이 이만큼 쌓일 때마다 알린다(listenToLibrary)
     rest: { invalidRequestWarningInterval: 500 },
@@ -403,7 +403,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 스포티파이 익명 상태와 토큰(첫 자동완성이 스포티파이를 쓰게). 저장해 둔 것이 쓸 만하면 요청하지 않는다
   void spotifySource.prepareAnonymous();
 
-  // 앱 이모지: 패널을 그리는 어느 코드보다 먼저 목록 하나로 이름 → id를 싣는다(세션 복원도 재생 패널을 올린다). 실패하면 유니코드로 간다
+  // 앱 이모지: 패널을 그리는 어느 코드보다 먼저 목록 하나로 이름 → id를 담는다(세션 복원도 재생 패널을 올린다). 실패하면 유니코드로 간다
   // 아이콘 id가 바뀌면(운영자 색) 대기 패널과 음성 채널 상태를 다시 그린다. 옛 것을 지우기 전이라 옛 id를 가리키는 것이 남지 않는다
   const redrawEmojis = async () => {
     for (const player of players.values()) player.refreshVoiceStatus();
@@ -448,7 +448,7 @@ async function cleanupAudioCache() {
 }
 
 // 언어 모듈에서 빠졌거나 형식이 맞지 않아 기준 언어로 채운 문구(봇, 규칙, 로그). 저장소의 언어는 타입 검사가 막아 비어 있다.
-// 로그 문구 진입점은 로그를 부르지 않으므로(빠진 문구를 알리면 그 글이 다시 진입점을 부른다) 기동 때 여기서 알린다
+// 로그 문구 진입점은 로그를 호출하지 않으므로(빠진 문구를 알리면 그 글이 다시 진입점을 호출한다) 기동 때 여기서 알린다
 function warnMissingText() {
   [missingText(), missingRuleText(), missingLogText()].forEach((missing, kind) => {
     for (const [language, keys] of missing) {
@@ -484,7 +484,7 @@ function checkBeforeLogin() {
   stopIfThrows(() => logResolvedFfmpeg());
   // 지금 설치본이 실행되지 않아 이전 설치본으로 떴으면 기록을 되돌린다(다음 기동 때 같은 빌드를 다시 받지 않게)
   void bestEffort(log, settleRejectedFfmpeg(), L.core.ffmpegRecordRevert(), "warn");
-  // 능력 확인(spawnSync 셋)도 여기서 해 둔다. 처음 곡을 틀 때 부르면 그동안 이벤트 루프가 멈춰 다른 서버의 음성이 밀린다
+  // 능력 확인(spawnSync 셋)도 여기서 해 둔다. 처음 곡을 틀 때 호출하면 그동안 이벤트 루프가 멈춰 다른 서버의 음성이 밀린다
   ffmpegCapabilities();
   // yt-dlp도 재생과 같은 ffmpeg를 쓴다
   ytdlpOptions.useFfmpeg(ffmpegPath);

@@ -1,8 +1,8 @@
-<!-- 리캡 이야기의 목록 쪽. 같은 목록 모양이 이어지지 않게 카드 종류마다 짜임이 다르다(look).
+<!-- 리캡 이야기의 목록 페이지. 같은 목록 모양이 이어지지 않게 카드 종류마다 짜임이 다르다(look).
      chart(상위 곡): 다섯 줄이 지난 같은 기간의 차례 자리에 먼저 섰다가 이번 차례로 자리를 바꾼다(오른 곡은 아래에서 올라오고, 새 곡은 목록 밖에서 들어온다).
-     bubbles(상위 가수): 들은 횟수에 따라 크기가 다른 둥근 그림이 차례로 튀어나온다.
+     bubbles(상위 가수): 들은 횟수에 따라 크기가 다른 둥근 이미지가 차례로 튀어나온다.
      fan(새로 만난 곡과 가수): 앨범아트 셋이 한 더미에서 부채꼴로 펼쳐진다. cascade(자동재생이 찾아 준 곡, 내가 넣은 곡): 앨범아트가 비스듬히 계단으로 내려앉는다.
-     count(딱 한 번 나온 곡): 큰 숫자와 몇 곡. rows(채널, 방송, 작품, 멀어진 가수): 줄이 오른쪽에서 들어온다. 방송 쪽에 채널이 붙어 있으면(also) 그 아래에 채널 목록이 이어진다 -->
+     count(딱 한 번 나온 곡): 큰 숫자와 몇 곡. rows(채널, 방송, 작품, 멀어진 가수): 줄이 오른쪽에서 들어온다. 방송 페이지에 채널이 붙어 있으면(also) 그 아래에 채널 목록이 이어진다 -->
 <template>
   <div class="flex flex-col gap-6">
     <h2 class="text-4xl font-round font-semibold leading-tight text-balance" data-tease><StoryWords :text="headline" /></h2>
@@ -78,13 +78,13 @@ const C = text.listeningRecap.cards;
 const M = text.listeningRecap.move;
 const R = text.listeningStats.ranking;
 
-/** page: 순위나 모음 쪽, period: 짧은 기간 이름, before: 비교한 지난 기간의 이름, active: 공개됐다 */
+/** page: 순위나 모음 페이지, period: 짧은 기간 이름, before: 비교한 지난 기간의 이름, active: 공개됐다 */
 const props = defineProps<{ page: Extract<StoryPage, { kind: "ranks" | "collection" }>; period: string; before: string; active: boolean }>();
 
 const FAN_SHAPES: ShapeName[] = ["cookie12", "clover4", "flower"];
 const CASCADE_SHAPES: ShapeName[] = ["puffy", "sunny", "cookie9"];
 const ROW_SHAPES: ShapeName[] = ["cookie9", "puffy", "cookie12", "sunny", "flower"];
-/** 목록 줄 수(무대를 넘기지 않게) */
+/** 목록 줄 수(스테이지를 넘기지 않게) */
 const ROWS = 5;
 /** 가수 거품의 가장 큰 폭과 가장 작은 폭(rem). 넓이가 들은 횟수에 비례하게 폭은 제곱근으로 */
 const BUBBLE_MAX_REM = 9;
@@ -143,7 +143,7 @@ type Row = { key: string; name: string; sub: string | null; thumbnail: string | 
 const rows = computed<Row[]>(() => {
   const c = card.value;
   if (c.kind === "faded") return c.entries.slice(0, ROWS).map((e) => ({ key: e.title, name: e.title, sub: C.faded.rank(props.before, e.rank), thumbnail: null, icon: "person" as IconName, round: true, move: null, from: 0, outside: false }));
-  // 부채꼴, 계단으로 그림을 보여 줬으면 줄에는 그림 없이
+  // 부채꼴, 계단으로 앨범아트를 보여 줬으면 줄에는 앨범아트 없이
   const pictured = look.value === "fan" || look.value === "cascade";
   const list = entries.value.slice(0, ROWS);
   return list.map((e, i) => ({
@@ -163,7 +163,7 @@ const bubbles = computed(() => {
   const top = Math.max(1, ...list.map((e) => e.plays));
   return list.map((e) => ({ key: e.key, name: e.title ?? "", thumbnail: e.thumbnail, move: moveOf(e), size: `${BUBBLE_MIN_REM + (BUBBLE_MAX_REM - BUBBLE_MIN_REM) * Math.sqrt(e.plays / top)}rem` }));
 });
-// 방송 쪽 아래의 채널 목록. 방송과 채널을 합쳐 쪽이 넘치지 않게 셋까지
+// 방송 페이지 아래의 채널 목록. 방송과 채널을 합쳐 페이지가 넘치지 않게 셋까지
 const ALSO_ROWS = 3;
 const alsoRows = computed(() => {
   const also = props.page.kind === "ranks" ? props.page.also : undefined;
@@ -173,7 +173,7 @@ const arts = computed(() => entries.value.slice(0, 3).map((e) => ({ key: e.key, 
 </script>
 
 <style scoped>
-/* 차트: 줄이 먼저 지난 차례의 자리(--from 줄 아래)에 나타났다가, 다 선 뒤 이번 차례로 옮겨 간다. 한 줄은 높이 h-16(4rem)과 간격 0.5rem */
+/* 차트: 줄이 먼저 지난 차례의 자리(--from 줄 아래)에 나타났다가, 다 선 뒤 이번 차례로 이동한다. 한 줄은 높이 h-16(4rem)과 간격 0.5rem */
 .list-climb {
   opacity: 0;
   transform: translateY(calc(var(--from, 0) * 4.5rem));
@@ -191,7 +191,7 @@ const arts = computed(() => entries.value.slice(0, 3).map((e) => ({ key: e.key, 
     transform 900ms var(--ease-spring) 1100ms,
     opacity 400ms var(--ease-effects) 1100ms;
 }
-/* 부채꼴: 한 더미(가운데 그림 자리)에서 좌우로 펼쳐지며 기운다 */
+/* 부채꼴: 한 더미(가운데 앨범아트 자리)에서 좌우로 펼쳐지며 기운다 */
 .list-fan {
   opacity: 0;
   transform: scale(0.7);

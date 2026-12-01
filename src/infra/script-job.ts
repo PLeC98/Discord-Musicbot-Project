@@ -88,7 +88,7 @@ function jobNow(): ScriptJobInfo | null {
 
 const idleListeners = new Set<() => void>();
 
-/** 작업이 끝나 자리가 빌 때마다 부른다(성공, 실패와 상관없이). 떼는 함수를 돌려준다 */
+/** 작업이 끝나 자리가 빌 때마다 호출한다(성공, 실패와 상관없이). 떼는 함수를 돌려준다 */
 function onJobIdle(listener: () => void): () => void {
   idleListeners.add(listener);
   return () => void idleListeners.delete(listener);
@@ -192,7 +192,7 @@ async function cancelJob(id: number): Promise<CancelResult> {
   return "cancelled";
 }
 
-/** 봇 종료 처리: 실행 중인 작업이 있으면 취소할 때처럼 중단하고 그 이름을 반환한다. 없으면 null. 자식 프로세스 정리보다 먼저 부른다 */
+/** 봇 종료 처리: 실행 중인 작업이 있으면 취소할 때처럼 중단하고 그 이름을 반환한다. 없으면 null. 자식 프로세스 정리보다 먼저 호출한다 */
 async function stopJob(): Promise<Job | null> {
   if (!current || current.info.state !== "running") return null;
   await current.stop("cancelled");

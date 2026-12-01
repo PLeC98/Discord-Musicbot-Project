@@ -8,7 +8,7 @@ import { text } from "../text/index.ts";
 let first: string | null = null;
 let told = false;
 
-/** 응답마다 부른다. id: 응답의 기동 표시(없으면 부르지 않는다). reload는 테스트가 넘긴다 */
+/** 응답마다 호출한다. id: 응답의 기동 표시(없으면 호출하지 않는다). reload는 테스트가 넘긴다 */
 function noteBoot(id: string, reload: () => void = () => location.reload()): void {
   first ??= id;
   if (id === first || told) return;

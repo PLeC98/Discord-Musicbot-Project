@@ -1,8 +1,8 @@
-<!-- 리캡 카드(요약 한 장)를 화면에 그린 것. 봇이 그리는 카드 그림(ui/recap-card)과 같은 배치(rules/recap-card-layout), 같은 내용(rules/recap-card-content),
-     같은 색(rules/palette의 cardPaint)이라 멈춘 모습이 공유한 그림과 같다. 좌표는 카드 그림의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
-     play가 참이 되면 모인다: 바탕 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 그림이 가운데에서 열리고,
-     주변 그림이 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 그림이 천천히 움직이고
-     이야기를 멈추면(무대의 data-paused) 함께 멈춘다 -->
+<!-- 리캡 카드(요약 한 장)를 화면에 그린 것. 봇이 그리는 카드 이미지(ui/recap-card)와 같은 배치(rules/recap-card-layout), 같은 내용(rules/recap-card-content),
+     같은 색(rules/palette의 cardPaint)이라 멈춘 모습이 공유한 이미지와 같다. 좌표는 카드 이미지의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
+     play가 참이 되면 모인다: 바탕 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 이미지가 가운데에서 열리고,
+     주변 이미지가 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 이미지가 천천히 움직이고
+     이야기를 멈추면(스테이지의 data-paused) 함께 멈춘다 -->
 <template>
   <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums [container-type:inline-size] select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
     <div class="absolute inset-0" aria-hidden="true">
@@ -20,27 +20,27 @@
       </div>
       <p class="face-rise absolute truncate font-round font-semibold" :style="{ ...line(layout.period), color: 'var(--p-display)', '--i': 2 }">{{ when }}</p>
 
-      <!-- 1위 그림: 쿠키 받침판(동그라미에서 바뀌며 돌아 들어온다) 위 정사각형 그림(가운데에서 열린다) -->
+      <!-- 1위 이미지: 쿠키 받침판(동그라미에서 바뀌며 돌아 들어온다) 위 정사각형 이미지(가운데에서 열린다) -->
       <template v-if="layout.hero">
         <div class="face-spin absolute" :style="{ ...box(layout.hero.plate.box), '--i': 4 }">
           <svg class="spin size-full overflow-visible" viewBox="0 0 100 100"><path :d="platePath" fill="var(--p-hot)" /></svg>
         </div>
         <div class="face-open absolute" :style="{ ...box(layout.hero.box), '--r': u(layout.hero.radius), '--i': 5 }">
           <div class="size-full overflow-hidden" :style="{ borderRadius: u(layout.hero.radius), background: 'var(--p-empty)', boxShadow: `0 ${u(HERO_SHADOW.y)} ${u(HERO_SHADOW.blur)} rgb(0 0 0 / ${HERO_SHADOW.alpha})` }">
-            <!-- 큰 썸네일(카드 그림과 같은 크기의 원본)로, 없으면 차례로 더 작은 썸네일(utils/big-art) -->
+            <!-- 큰 썸네일(카드 이미지와 같은 크기의 원본)로, 없으면 차례로 더 작은 썸네일(utils/big-art) -->
             <img v-if="arts.hero" :src="bigArt(arts.hero, 'large') ?? arts.hero" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
             <ShapedArt v-else shape="square" :icon-size="40" class="size-full" :style="emptyStyle" />
           </div>
         </div>
       </template>
-      <!-- 주변 그림: 바탕색 테두리를 두른 모양(흩어진 자리에서 날아와 앉고, 보는 동안 둥실거린다) -->
+      <!-- 주변 이미지: 바탕색 테두리를 두른 모양(흩어진 자리에서 날아와 앉고, 보는 동안 둥실거린다) -->
       <div v-for="(one, i) in layout.orbit" :key="`o${i}`" class="face-fly absolute" :style="{ ...box(ringBox(one)), ...flyFrom(i), '--i': 6 + i }">
         <div class="bob size-full" :style="{ animationDelay: `${-i * 1.7}s` }">
           <svg class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.box.w + one.ring * 2} ${one.box.w + one.ring * 2}`"><path :d="ringPath(one)" fill="var(--p-field)" /></svg>
           <ShapedArt :src="arts.around[i]" :shape="one.shape" :rotate="one.rotate" measure class="absolute" :style="{ left: u(one.ring), top: u(one.ring), width: u(one.box.w), height: u(one.box.w) }" />
         </div>
       </div>
-      <!-- 성향 배지(1위 그림 아래 끝에 걸친다) -->
+      <!-- 성향 배지(1위 이미지 아래 끝에 걸친다) -->
       <div v-if="layout.badge && personality" class="absolute flex justify-center" :style="{ left: u(layout.badge.cx), top: u(layout.badge.y), width: 0 }">
         <p class="face-pop flex shrink-0 items-center gap-[calc(var(--card-u)*12)] rounded-full font-round font-semibold whitespace-nowrap" :style="{ height: u(layout.badge.h), maxWidth: u(layout.badge.maxW), fontSize: u(layout.badge.size), padding: `0 ${u(36)}`, background: 'var(--p-ink)', color: 'var(--p-field)', '--i': 8 }">
           <span class="flex [&>.symbol]:[font-size:1.1em]!"><Icon name="headphones" /></span><span class="truncate">{{ personality }}</span>
@@ -118,11 +118,11 @@ const T = text.bot.recapCard;
  */
 const props = withDefaults(defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: RecapPeriod; ongoing: boolean; style: CardStyle; scheme: StoryScheme; brand: string | null; brandArt?: string | null; play?: boolean }>(), { brandArt: null, play: true });
 
-/** 글자 상자의 위에서 기준선까지(글자 크기에 대한 비율). 카드 그림은 기준선으로 놓으므로 상자를 이만큼 올린다 */
+/** 글자 상자의 위에서 기준선까지(글자 크기에 대한 비율). 카드 이미지는 기준선으로 놓으므로 상자를 이만큼 올린다 */
 const BASELINE = 0.86;
 /** 글줄 상자의 높이(글자 크기에 대한 비율). 1이면 한글의 위아래가 상자 밖으로 나가 overflow: hidden에 잘린다 */
 const LINE = 1.3;
-/** 목록 패널과 숫자 칸의 모서리 반지름(px), 큰 값 옆 단위의 크기(값 크기에 대한 비율). 카드 그림(ui/recap-card)과 같다 */
+/** 목록 패널과 숫자 칸의 모서리 반지름(px), 큰 값 옆 단위의 크기(값 크기에 대한 비율). 카드 이미지(ui/recap-card)와 같다 */
 const PANEL_RADIUS = 44;
 const UNIT_RATIO = 0.42;
 
@@ -131,14 +131,14 @@ const palette = useStoryPalette(() => brandSeed.value);
 
 const songArts = computed(() => (content.value?.songs ?? []).map((e) => e.thumbnail ?? null));
 const arts = computed(() => cardArts(songArts.value, content.value?.extraArts ?? [], (content.value?.songs.length ?? 0) > 0));
-// 색의 씨앗은 카드 그림과 같은 차례(곡 그림, 이어 다른 그림 중 처음 있는 것)
+// 기준 색상은 카드 이미지와 같은 차례(곡 앨범아트, 이어 다른 이미지 중 처음 있는 것)
 const seedArt = computed(() => seedArtOf(songArts.value, content.value?.extraArts ?? []));
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));
 const vars = computed(() => {
   const p = paint.value;
   return { "--card-u": "calc(100cqw / 1080)", "--p-field": p.field, "--p-ink": p.ink, "--p-display": p.display, "--p-hot": p.hot, "--p-on-hot": p.onHot, "--p-panel": p.panel, "--p-on-panel": p.onPanel, "--p-panel-soft": p.panelSoft, "--p-panel-hot": p.panelHot, "--p-paper": p.paper, "--p-empty": p.empty, background: p.field };
 });
-// 그림이 없는 자리: 면과 음표(ShapedArt의 아이콘은 글자색, 면은 --art-under)
+// 이미지가 없는 자리: 면과 음표(ShapedArt의 아이콘은 글자색, 면은 --art-under)
 const emptyStyle = computed(() => ({ "--art-under": paint.value.empty, color: paint.value.emptyMark }));
 
 const top = computed(() => {
@@ -184,7 +184,7 @@ const label = computed(() => [title.value, when.value, top.value ? `${top.value.
 // 카드 px → 화면 길이
 const u = (n: number) => `calc(var(--card-u) * ${n})`;
 const box = (b: Box) => ({ left: u(b.x), top: u(b.y), width: u(b.w), height: u(b.h) });
-// 글자 한 줄: 카드 그림은 기준선(y)에 놓으므로 기준선이 같은 자리에 오게 상자를 올린다. 상자 높이는 LINE 배(글자의 위아래가 잘리지 않게), 가운데 정렬이면 x가 가운데, 오른쪽 정렬이면 x가 오른쪽 끝
+// 글자 한 줄: 카드 이미지는 기준선(y)에 놓으므로 기준선이 같은 자리에 오게 상자를 올린다. 상자 높이는 LINE 배(글자의 위아래가 잘리지 않게), 가운데 정렬이면 x가 가운데, 오른쪽 정렬이면 x가 오른쪽 끝
 const line = (l: CardLine, clip = true) => ({ left: u(l.center ? l.x - l.w / 2 : l.end ? l.x - l.w : l.x), top: u(l.y - l.size * (BASELINE + (LINE - 1) / 2)), width: u(l.w), fontSize: u(l.size), lineHeight: String(LINE), ...(clip ? {} : { overflow: "hidden" }) });
 
 const heroZoom = useArtZoom(() => arts.value.hero, true);
@@ -229,7 +229,7 @@ const vFit: Directive<HTMLElement> = {
   },
 };
 
-// 주변 그림이 날아오는 자리(자기 크기에 대한 %, 도): 카드 안 여기저기
+// 주변 이미지가 날아오는 자리(자기 크기에 대한 %, 도): 카드 안 여기저기
 const flyFrom = (i: number) => {
   const turnAt = (i * 137.5 * Math.PI) / 180;
   return { "--fx": `${Math.round(Math.cos(turnAt) * 120)}%`, "--fy": `${Math.round(Math.sin(turnAt) * 160 + 140)}%`, "--fr": `${(i % 2 ? 1 : -1) * (18 + i * 6)}deg` };
@@ -262,7 +262,7 @@ const flyFrom = (i: number) => {
   transform: rotate(-160deg) scale(0.3);
   transition-duration: 1000ms, 300ms;
 }
-/* 1위 그림: 가운데에서 열린다. 다 열린 자르기는 상자보다 넓어 그림자가 잘리지 않는다 */
+/* 1위 이미지: 가운데에서 열린다. 다 열린 자르기는 상자보다 넓어 그림자가 잘리지 않는다 */
 .face-open {
   transform: scale(0.85);
   clip-path: inset(50% round var(--r));
@@ -281,7 +281,7 @@ const flyFrom = (i: number) => {
 .face-slide {
   transform: translateX(calc(var(--card-u) * -48));
 }
-/* 주변 그림: 흩어진 자리에서 크고 기울어진 채 나타났다가 제자리로 */
+/* 주변 이미지: 흩어진 자리에서 크고 기울어진 채 나타났다가 제자리로 */
 .face-fly {
   transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1.3);
   transition-duration: 820ms, 260ms;
@@ -303,8 +303,8 @@ const flyFrom = (i: number) => {
   clip-path: inset(0 round var(--r));
 }
 
-/* 보는 동안의 움직임(모인 뒤부터). 몇 번 돌고 제자리(공유 그림과 같은 모습)에서 서고, 이야기를 멈추면 함께 멈춘다.
-   끝 쪽은 저절로 넘어가지 않아 끝없이 돌리면 열어 둔 동안 내내 그린다 */
+/* 보는 동안의 움직임(모인 뒤부터). 몇 번 돌고 제자리(공유 이미지와 같은 모습)에서 서고, 이야기를 멈추면 함께 멈춘다.
+   끝 페이지는 저절로 넘어가지 않아 끝없이 돌리면 열어 둔 동안 내내 그린다 */
 [data-play] .spin {
   animation: spin 48s linear 1.6s 2;
 }

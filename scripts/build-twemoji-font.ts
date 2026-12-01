@@ -32,7 +32,7 @@ const POST = path.join(import.meta.dirname, "twemoji-font.py");
 const FAMILY = "Musicbot Twemoji";
 /** 파이썬 도구. 바꾸면 결과가 달라질 수 있어 고정한다(build.json에 남는다) */
 const TOOLS = { nanoemoji: "0.16.0", picosvg: "0.23.0", fonttools: "4.65.0" };
-/** 1em = 1024. 너비와 위아래 합을 em과 같게 해야 그림이 글자 크기만 하다. 바닥은 기준선 0.1em 아래(Twemoji 권장 CSS와 같은 자리)다 */
+/** 1em = 1024. 너비와 위아래 합을 em과 같게 해야 이미지가 글자 크기만 하다. 바닥은 기준선 0.1em 아래(Twemoji 권장 CSS와 같은 자리)다 */
 const METRICS = { upem: 1024, width: 1024, ascender: 922, descender: -102 };
 
 const { version: TWEMOJI } = JSON.parse(fs.readFileSync(path.join(TWEMOJI_DIR, "package.json"), "utf8")) as { version: string };

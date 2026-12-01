@@ -109,7 +109,7 @@ watch([() => props.dirty, () => props.saving, () => props.restart, () => props.b
 const indicator = ref<SaveState>("idle");
 let timer = 0;
 let began = 0;
-// 너무 빨리 끝나도 링이 도는 모습을 0.6초는 보인다(서버 설정의 자동 저장과 같다)
+// 너무 빨리 끝나도 링이 도는 모습을 0.6초는 보여 준다(서버 설정의 자동 저장과 같다)
 watch(
   () => props.saving,
   (now, before) => {

@@ -113,7 +113,7 @@ vendorRouter.post("/ytdlp/rollback", (req, res) => {
 vendorRouter.post("/bgutil/install", async (req, res) => {
   const before = bgutilAutoInstall.running;
   await bgutilAutoInstall.ensure("manual");
-  // 실제로 설치를 시작했을 때만 남긴다(저장 후 다시 시작이 설치 여부를 확인하려고 부르기도 한다)
+  // 실제로 설치를 시작했을 때만 남긴다(저장 후 다시 시작이 설치 여부를 확인하려고 호출하기도 한다)
   if (bgutilAutoInstall.running !== null && bgutilAutoInstall.running !== before) log.info({ sub: "admin" }, L.dashboard.bgutilInstalled({ by: ranBy(req) }));
   res.json(reply());
 });

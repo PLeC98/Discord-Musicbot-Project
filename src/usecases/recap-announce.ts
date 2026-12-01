@@ -1,6 +1,6 @@
 // 새 리캡 알림을 서버마다 계산해 둔다(ui/recap-announce가 가지고 있고, 재생 중 패널과 대시보드가 읽는다). 알리는 때(rules/recap-announce)에만, 그 기간의 리캡이 열렸을 때만.
-// 열렸는지는 봇이 볼 수 있는 모든 음성 채널로 센다: 알림은 리캡이 열렸다는 것만 말하고 곡이나 시간을 보이지 않는다.
-// 같은 서버, 같은 기간은 RECHECK_MS 동안 다시 계산하지 않는다(기동 때와 한 시간마다 부른다)
+// 열렸는지는 봇이 볼 수 있는 모든 음성 채널로 집계한다: 알림은 리캡이 열렸다는 것만 말하고 곡이나 시간을 보여 주지 않는다.
+// 같은 서버, 같은 기간은 RECHECK_MS 동안 다시 계산하지 않는다(기동 때와 한 시간마다 호출한다)
 
 import type { Guild } from "discord.js";
 import { announceWindow } from "../rules/recap-announce.ts";
@@ -21,7 +21,7 @@ const REFRESH_MS = 3_600_000;
 
 const checked = new Map<string, { at: number; opened: boolean }>();
 
-// 그 기간의 서버 리캡이 열렸는지(기록이 켜져 있고 들은 시간이 문턱을 넘었다)
+// 그 기간의 서버 리캡이 열렸는지(기록이 켜져 있고 청취 시간이 임계값을 넘었다)
 async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise<boolean> {
   const key = `${guild.id}|${recapKey(period)}`;
   const known = checked.get(key);

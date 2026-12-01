@@ -4,7 +4,7 @@
 import type { Window } from "../../rules/window-depth.ts";
 import type { OptionGroup, RuleSource } from "../../rules/text/shape.ts";
 
-// 곡 DB 셋. 같은 소프트웨어라 부르는 법이 같다
+// 곡 DB 셋. 같은 소프트웨어라 호출하는 법이 같다
 type Site = "vocadb" | "utaitedb" | "touhoudb";
 /** 선택할 값 하나. value는 API 값, label은 화면에 보일 말 */
 type Option = { value: string; label: string };

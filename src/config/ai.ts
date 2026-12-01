@@ -36,7 +36,7 @@ function ai(): ConfigData {
   if (lines.length && key !== aiWarned) log.warn(L.config.aiAssistSettings({ lines: lines.join(" / ") }));
   aiWarned = key;
 
-  // 하나라도 어긋나면 켜지 않는다. 반만 맞는 설정으로 부르면 매번 실패하고 로그만 쌓인다
+  // 하나라도 어긋나면 켜지 않는다. 반만 맞는 설정으로 호출하면 매번 실패하고 로그만 쌓인다
   return problems.length ? { ...data, enabled: false } : data;
 }
 

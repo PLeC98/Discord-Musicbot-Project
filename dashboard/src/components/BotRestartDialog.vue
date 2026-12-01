@@ -1,5 +1,5 @@
 <template>
-  <!-- 봇 다시 시작 창. 재생 중인 서버가 없으면 공지 스위치를 숨긴다(봇은 재생 중인 서버에만 공지를 보낸다. 수를 못 읽었으면 스위치를 보인다).
+  <!-- 봇 다시 시작 창. 재생 중인 서버가 없으면 공지 스위치를 숨긴다(봇은 재생 중인 서버에만 공지를 보낸다. 수를 못 읽었으면 스위치를 표시한다).
        이유가 bgutil이면 설치 중일 때 "설치 후 다시 시작"을, 설치할 수 없으면 그 안내와 "그래도 다시 시작"을 묻는다 -->
   <ConfirmDialog v-model="open" icon="restart_alt" tone="primary" :title="title" :confirm-label="confirmLabel" :cancel-label="T.later" :actions="!waiting" @confirm="confirm">
     <template v-if="waiting">{{ T.waiting }}</template>
@@ -55,7 +55,7 @@ const title = computed(() => {
   return bgutilAsk.value === "cannot" ? B.dialog.cannotTitle : T.confirmTitle;
 });
 const confirmLabel = computed(() => (bgutilAsk.value === "install" ? B.dialog.installConfirm : bgutilAsk.value === "cannot" ? B.dialog.cannotConfirm : T.confirm));
-// 설치 후 다시 시작은 몇 분 뒤에 다시 시작하므로 지금 재생 중인 서버가 없어도 공지 스위치를 보인다
+// 설치 후 다시 시작은 몇 분 뒤에 다시 시작하므로 지금 재생 중인 서버가 없어도 공지 스위치를 표시한다
 const showAnnounce = computed(() => bgutilAsk.value === "install" || restartCounts.value?.playing !== 0);
 function confirm() {
   if (bgutilAsk.value === "install") void restartAfterInstall(announce.value);

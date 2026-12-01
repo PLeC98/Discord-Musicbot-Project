@@ -1,4 +1,4 @@
-// 던져진 값에서 이름(code)과 메시지를 꺼낸다. 오류가 아닌 값도 받는다. 화면도 rules를 거쳐 부르므로 Node 타입을 쓰지 않는다
+// 던져진 값에서 이름(code)과 메시지를 꺼낸다. 오류가 아닌 값도 받는다. 화면도 rules를 거쳐 import하므로 Node 타입을 쓰지 않는다
 
 import { logTextError, type LogText } from "./log/log-text.ts";
 import type { RuleProblem } from "../rules/rule-problem.ts";
@@ -20,7 +20,7 @@ function timeoutError(message: LogText, extra: object = {}) {
 }
 
 /**
- * 화면 번들이 닿는 모듈과 기반 층(rules를 부를 수 없다)의 예외. 문구의 진입점을 부를 수 없어 글 대신 규칙 문제를 갖고 메시지는 코드다.
+ * 화면 번들이 닿는 모듈과 기반 층(rules를 import할 수 없다)의 예외. 문구의 진입점을 import할 수 없어 글 대신 규칙 문제를 갖고 메시지는 코드다.
  * 그 문제는 로그가 로그 언어로, 화면이 보는 사람의 언어로 그린다
  */
 function problemError(code: string, problem: RuleProblem) {
@@ -59,7 +59,7 @@ function objectFacts(error: object): ErrorFacts {
 
 /**
  * 오류 글. 메시지가 없으면 언어와 상관없는 사실 그대로(던진 값, 코드, 이름과 던진 자리).
- * 그 사실을 문장으로 보이려면 화면은 규칙 문제(rules/error-kind의 errorProblem), 로그는 로그 문구(rules/text의 errorText)로 그린다
+ * 그 사실을 문장으로 표시하려면 화면은 규칙 문제(rules/error-kind의 errorProblem), 로그는 로그 문구(rules/text의 errorText)로 그린다
  */
 function messageOf(error: unknown): string {
   const facts = errorFacts(error);
@@ -81,7 +81,7 @@ function messageOf(error: unknown): string {
   }
 }
 
-/** 로그에 싣는 오류 글: 메시지 뒤에 오류 코드(있으면. 디스코드 오류 번호 등). 메시지가 없어 글이 이미 코드면 다시 붙이지 않는다 */
+/** 로그에 담는 오류 글: 메시지 뒤에 오류 코드(있으면. 디스코드 오류 번호 등). 메시지가 없어 글이 이미 코드면 다시 붙이지 않는다 */
 function messageWithCode(error: unknown): string {
   const code = codeOf(error);
   const text = messageOf(error);

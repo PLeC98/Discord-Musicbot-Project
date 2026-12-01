@@ -16,7 +16,7 @@ function metaintOf(headers: Record<string, unknown> | undefined): number | null 
 
 /**
  * 받은 응답 그대로(첫 바이트부터) 감싼다. 본문을 부수면 원본(연결)도 부순다. 헤더, 상태, 주소를 그대로 단다.
- * onTitle은 받은 차례대로 부른다(같은 제목이 이어지면 부르지 않는다)
+ * onTitle은 받은 차례대로 호출한다(같은 제목이 이어지면 호출하지 않는다)
  */
 function withStreamTitles(source: AudioStream, onTitle: (title: StreamTitle) => void, url: string): AudioStream {
   const metaint = metaintOf(source.headers);

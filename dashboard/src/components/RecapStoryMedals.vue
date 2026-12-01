@@ -1,4 +1,4 @@
-<!-- 리캡 이야기의 이정표 쪽: 넘은 기준값마다 메달 하나. 메달이 돌며 튀어 들어오고 그 아래 무엇을 언제 넘었는지 -->
+<!-- 리캡 이야기의 마일스톤 페이지: 넘은 기준값마다 메달 하나. 메달이 돌며 튀어 들어오고 그 아래 무엇을 언제 넘었는지 -->
 <template>
   <div class="flex flex-col gap-8">
     <h2 class="text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.milestones(period)" /></h2>
@@ -29,7 +29,7 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 
-/** card: 이정표 카드, period: 짧은 기간 이름, timeZone: 리캡을 계산한 시간대(넘은 날) */
+/** card: 마일스톤 카드, period: 짧은 기간 이름, timeZone: 리캡을 계산한 시간대(넘은 날) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "milestones" }>; period: string; timeZone: string }>();
 
 const MEDAL = pathOf(radiiOf("cookie12"));

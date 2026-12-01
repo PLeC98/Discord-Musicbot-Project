@@ -384,7 +384,7 @@ const ROUND_BTN = "tap state-layer size-10 shrink-0 rounded-[50%] flex items-cen
 const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
-// 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연 리캡은 한 번 알림으로
+// 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연간 리캡은 한 번 알림으로
 const { dot: recapDot } = useRecapAnnounce("guild", guildId, { toast: true });
 const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);
@@ -395,13 +395,13 @@ const GONE = ["guild-not-found", "no-guild-access"];
 // 처음 읽기 전의 모양. 봇이 없는 서버와 같다
 const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: false, hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
 
-// 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 싣는다.
+// 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 담는다.
 const loadedCount = ref(QUEUE_PAGE);
 const loadingMore = ref(false);
 const queueBoxRef = ref<HTMLElement | null>(null);
 // 더 있는 쪽 끝 반 줄(32px)을 흐리게 한다
 const queueFade = useScrollFade(queueBoxRef, () => true, 32);
-// 조작 응답도 상태를 통째로 돌려주므로 모든 호출에 창 크기를 실어 보낸다. 안 그러면 목록이 접힌다.
+// 조작 응답도 상태를 통째로 돌려주므로 모든 호출에 창 크기를 담아 보낸다. 안 그러면 목록이 접힌다.
 const qs = () => `?queue=${loadedCount.value}`;
 
 const showStopConfirm = ref(false);
@@ -416,7 +416,7 @@ const clock = ref(clockOf(null, 0));
 const now = ref(Date.now());
 let ticker: ReturnType<typeof setInterval> | undefined;
 let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-// 진행 막대 요소. 화면마다 SeekRow가 하나라 누를 때 그 요소를 잡는다(grabSeek)
+// 진행 바 요소. 화면마다 SeekRow가 하나라 누를 때 그 요소를 잡는다(grabSeek)
 const progressBarRef = ref<HTMLElement | null>(null);
 
 // 응답을 기다리는 조작. 그동안 그 버튼을 끈다
@@ -424,7 +424,7 @@ const { isBusy, whileBusy } = useBusy();
 
 // ── 상태 ──────────────────────────────────────────────────────────────────────
 
-// 늦게 온 옛 상태는 버린다(만든 순서). 조작 응답에 없는 읽기 전용 필드(권한, 음성)는 지금 값을 남긴다.
+// 늦게 온 옛 상태는 버린다(만든 순서). 조작 응답에 없는 읽기 전용 필드(권한, 음성)는 현재 값을 남긴다.
 // 대기열을 드래그하는 동안에는 대기열만 미룬다
 function applyState(data: PlayerState | PlayerRead) {
   if (!accepts(player.value, data)) return;
@@ -438,7 +438,7 @@ function applyState(data: PlayerState | PlayerRead) {
   syncLoaded();
 }
 
-// 조작, 갱신 응답은 대기열을 앞에서 QUEUE_WINDOW_MAX 곡까지만 싣는다. 그보다 많이 받아 둔 화면은 잘린 뒤를 stale 값으로 잠깐 두고
+// 조작, 갱신 응답은 대기열을 앞에서 QUEUE_WINDOW_MAX 곡까지만 담는다. 그보다 많이 받아 둔 화면은 잘린 뒤를 stale 값으로 잠깐 두고
 // 다시 받아 바꾼다(그대로 반영하면 목록이 접혀 보던 자리를 잃는다). 그사이 다른 대기열이 들어오면 그쪽이 맞다(queueVersion)
 let queueVersion = 0;
 function keepTail(next: PlayerSeen, had: QueueTrackView[]): PlayerSeen {
@@ -505,7 +505,7 @@ async function refresh() {
     applyState(res.data);
     loadError.value = "";
   } catch (e) {
-    // 처음 읽기면 화면에 원인을, 그 뒤면 알림으로 보인다(지금 화면은 둔다)
+    // 처음 읽기면 화면에 원인을, 그 뒤면 알림으로 보여 준다(지금 화면은 둔다)
     if (loading.value) {
       loadError.value = problemText(e, T.failed.state);
       loadGone.value = GONE.includes(problemCodeOf(replyOf(e)) ?? "");
@@ -538,7 +538,7 @@ async function send(key: string, path: string, body: object | undefined, fallbac
   return done === true;
 }
 
-// 넘기기, 이전은 누른 때의 곡일 때만 하게 항목 번호를 싣는다(그 사이 바뀌면 서버가 거절한다)
+// 넘기기, 이전은 누른 때의 곡일 때만 하게 항목 번호를 담는다(그 사이 바뀌면 서버가 거절한다)
 const skip = () => send("skip", "skip", onTrackOf(player.value), P.failed.skip);
 const previous = () => send("previous", "previous", onTrackOf(player.value), P.failed.previous);
 // 휴대폰 앨범아트를 좌우로 밀어 곡 넘기기
@@ -552,7 +552,7 @@ const artSwipe = useArtSwipe(artSwipeEl, {
 });
 const shuffle = () => send("shuffle", "shuffle", undefined, P.failed.shuffle);
 
-// 일시정지는 먼저 바꿔 보이고, 거절되면 다시 읽어 되돌린다
+// 일시정지는 먼저 바꿔 보여 주고, 거절되면 다시 읽어 되돌린다
 function togglePause() {
   if (isBusy("pause")) return;
   // 뒤집는 것은 사람의 멈춤이다. 억제 사유가 남아 있으면 소리는 계속 멈춰 있다
@@ -564,7 +564,7 @@ function togglePause() {
   void send("pause", "pause", undefined, P.failed.pause);
 }
 
-// 반복도 먼저 바꿔 보인다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
+// 반복도 먼저 바꿔 보여 준다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
 function cycleLoop() {
   if (isBusy("loop")) return;
   const mode = nextLoopMode(player.value.loop ?? false);
@@ -692,7 +692,7 @@ async function moveQueue(from: number, insertAt: number) {
   if (target === "same") return;
   if (target === "partial") return notify({ ...T.moveNeedsAll, severity: "warning" });
   if (target === "unknown") return refresh();
-  // 응답을 기다리는 동안 옮긴 순서로 보인다. 거절되면 다시 읽어 서버 순서로 돌린다
+  // 응답을 기다리는 동안 옮긴 순서로 보여 준다. 거절되면 다시 읽어 서버 순서로 돌린다
   player.value = { ...player.value, queue: reordered(queue, from, insertAt) };
   await send("move", "queue/move-entry", target, T.failed.move);
 }
@@ -702,10 +702,10 @@ async function moveQueue(from: number, insertAt: number) {
 const isLive = computed(() => !!player.value.currentTrack?.isLive);
 // 길이를 알아야 위치를 옮길 수 있다. 라이브에는 실시간밖에 없어 옮길 위치가 없다.
 const seekable = computed(() => (player.value.currentTrack?.duration ?? 0) > 0 && !isLive.value);
-// 진행 막대(위치, 구간, 하이라이트, 위치 이동)의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
+// 진행 바(위치, 구간, 하이라이트, 위치 이동)의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
 const barLength = computed(() => player.value.currentTrack?.length || player.value.currentTrack?.duration || 0);
 
-// 탐색 막대(composables/seek-bar). 놓은 위치를 먼저 보이고 보낸다. 거절되면 다시 읽어 핸들이 서버 위치로 돌아간다
+// 탐색 막대(composables/seek-bar). 놓은 위치를 먼저 보여 주고 보낸다. 거절되면 다시 읽어 핸들이 서버 위치로 돌아간다
 const seekBar = useSeekBar({
   el: progressBarRef,
   duration: () => barLength.value,
@@ -723,7 +723,7 @@ function grabSeek(e: PointerEvent) {
 }
 const displayTime = computed(() => (isScrubbing.value ? seekBar.value.value : positionAt(clock.value, now.value)));
 
-// 재생 중일 때 진행 막대가 1초에 나아가는 %(막대가 그 사이를 자동으로 채운다)
+// 재생 중일 때 진행 바가 1초에 나아가는 %(막대가 그 사이를 자동으로 채운다)
 const progressRate = computed(() => (clock.value.running && seekable.value && !isScrubbing.value ? 100 / (barLength.value || 1) : 0));
 const progressPct = computed(() => (barLength.value ? Math.min((displayTime.value / barLength.value) * 100, 100) : 0));
 
@@ -876,7 +876,7 @@ const voiceLine = computed((): { icon: IconName; text: string } => {
   return { icon: "bedtime", text: p.userInVoice ? T.voice.userOutside : T.voice.resting };
 });
 
-// 자동재생: 지금 장르는 재생 상태가 싣는다. 장르 목록은 메뉴를 처음 열 때 불러온다(디스코드 장르 메뉴와 같은 것)
+// 자동재생: 지금 장르는 재생 상태가 담는다. 장르 목록은 메뉴를 처음 열 때 불러온다(디스코드 장르 메뉴와 같은 것)
 const autoplayGenre = computed(() => player.value.autoplayGenre ?? null);
 const autoplayGenreLabel = computed(() => player.value.autoplayGenreLabel ?? null);
 const genres = ref<AutoplayGenres["genres"]>([]);

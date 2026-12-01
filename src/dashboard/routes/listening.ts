@@ -32,7 +32,7 @@ const rowOf = (p: RecentPlay): RecentPlayRow => ({
   startedAt: p.startedAt,
   playedMs: p.playedMs,
   heardMs: p.heardMs,
-  // 들은 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
+  // 청취 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
   lengthMs: p.audioLengthMs ?? p.displayLengthMs,
   endReason: p.endReason,
   listenersMax: p.listeners.max,
@@ -91,7 +91,7 @@ function createListeningRouter() {
     res.json(guildAnnounceReply(ctx.guild.id) satisfies RecapAnnounceReply);
   });
 
-  // 서버 리캡에서 뺄 키 { add, remove }. 서버 관리자만 바꿀 수 있다
+  // 서버 리캡에서 제외할 키 { add, remove }. 서버 관리자만 바꿀 수 있다
   router.put("/:guildId/listening/recap/excluded", requireAuth, async (req, res) => {
     const body = parse(RecapExcludeBody, req.body ?? {});
     if (!body.ok) return sendProblem(res, body.code);

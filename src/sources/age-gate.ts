@@ -20,12 +20,12 @@ type PlaceOf = (guildId: string, target: string | null) => boolean | null;
 
 let placeOf: PlaceOf = () => null;
 
-/** 앱 조립이 붙인다. 인자 없이 부르면 떼어 낸다(테스트) */
+/** 앱 조립이 붙인다. 인자 없이 호출하면 떼어 낸다(테스트) */
 function usePlace(fn?: PlaceOf) {
   placeOf = fn ?? (() => null);
 }
 
-/** what: 로그에 남길 대상(영상 id 등). cause: 연령 제한을 알린 오류 */
+/** what: 로그에 남길 대상(영상 ID 등). cause: 연령 제한을 알린 오류 */
 function assertAgeAllowed(what: string, cause?: unknown) {
   const options = cause === undefined ? undefined : { cause };
   if (!ageContentOn()) throw codedError("age-content-off", L.youtube.ageContentOff({ what }), options);

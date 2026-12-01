@@ -1,10 +1,10 @@
-<!-- 리캡 이야기의 1위 가수 쪽. 뜸에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
-     공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 무대 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 들은 시간에서 차지한 비중, 들은 횟수.
+<!-- 리캡 이야기의 1위 가수 페이지. 뜸에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
+     공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 스테이지 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 청취 시간에서 차지한 비중, 들은 횟수.
      상위 가수 카드가 붙어 있으면(ranks) 2위부터 한 줄씩 나오고, 연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
   <div class="flex flex-col gap-4">
     <p class="text-2xl font-round font-medium" data-tease><StoryWords :text="S.artist.pre(period)" /></p>
-    <!-- 2위부터의 목록이 붙으면 그림, 이름을 한 단계 줄여 낮은 무대(쪽 안 높이 760px)에서도 위아래 여백이 남게 한다 -->
+    <!-- 2위부터의 목록이 붙으면 이미지, 이름을 한 단계 줄여 낮은 스테이지(페이지 안 높이 760px)에서도 위아래 여백이 남게 한다 -->
     <div class="relative self-center" :class="rest.length ? 'size-52 @sm/stage:size-60' : 'size-60 @sm/stage:size-72'" data-tease>
       <span v-for="(b, i) in bubbles" :key="b.key" class="artist-fly absolute" :style="b.style">
         <span class="artist-pop block size-full" :style="{ '--i': i + 2 }">

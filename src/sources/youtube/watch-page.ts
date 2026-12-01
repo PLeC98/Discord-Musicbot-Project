@@ -8,7 +8,7 @@ import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * 음악 카드 하나. title: 곡, subtitle: 가수, secondary: 앨범 등, video: 카드가 가리키는 영상 id.
+ * 음악 카드 하나. title: 곡, subtitle: 가수, secondary: 앨범 등, video: 카드가 가리키는 영상 ID.
  * kind: song은 곡 카드, entity는 사람이나 작품 카드(title이 이름, subtitle이 "German composer (1813–1883)" 같은 설명)
  */
 type MusicCard = { title: string | null; subtitle: string | null; secondary: string | null; video: string | null; kind: CardKind };
@@ -84,7 +84,7 @@ function textOf(value: unknown): string | null {
 }
 
 // 곡 카드는 앨범 필드(secondarySubtitle)가 있고(비었어도) 가로로 놓인다. 사람이나 작품 카드는 앨범 필드가 없고 세로로 놓인다.
-// 설명의 언어와 상관없이 가른다(설명은 "Japanese singer"처럼 사람마다 제각각이다)
+// 설명의 언어와 상관없이 구분한다(설명은 "Japanese singer"처럼 사람마다 제각각이다)
 const kindOf = (card: Node): CardKind => ("secondarySubtitle" in card || card.orientation === "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" ? "song" : "entity");
 
 const videoOf = (card: Node): string | null => {

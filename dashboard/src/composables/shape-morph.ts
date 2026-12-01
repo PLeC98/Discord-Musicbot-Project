@@ -1,5 +1,5 @@
 // 모양 전환: 모양이 바뀌면 M3 Expressive 공간 기본 스프링(감쇠비 0.8, 강성 380)으로 반지름을 옮겨 SVG 경로를 다시 그린다(rules/recap-shapes).
-// 움직임 줄이기 설정이면 바로 바뀐다. ShapedArt(그림을 오리는 모양)와 리캡 이야기의 배경 모양이 쓴다
+// 움직임 줄이기 설정이면 바로 바뀐다. ShapedArt(이미지를 오리는 모양)와 리캡 이야기의 배경 모양이 쓴다
 
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
 import { mixRadii, pathOf, radiiOf, springAt, springSettleMs, type ShapeName } from "../../../src/rules/recap-shapes.ts";

@@ -42,7 +42,7 @@ const youtubeIdOf = (value: string | null | undefined) => (value && YOUTUBE_ID.t
 
 /**
  * 유튜브 주소가 가리키는 영상과 재생목록. 둘 다 없으면 null(유튜브 주소가 아니거나 다루지 않는 모양).
- * /live/ID는 라이브였던 영상의 링크일 뿐 다른 모양과 같은 영상 id다. 지금 라이브인지는 주소가 아니라 정보(is_live)가 정한다
+ * /live/ID는 라이브였던 영상의 링크일 뿐 다른 모양과 같은 영상 ID다. 지금 라이브인지는 주소가 아니라 정보(is_live)가 정한다
  */
 function parseYouTube(value: unknown): { videoId: string | null; listId: string | null } | null {
   const link = readSiteUrl(value, YOUTUBE_HOSTS);
@@ -60,7 +60,7 @@ function parseYouTube(value: unknown): { videoId: string | null; listId: string 
   } else if (parts.length === 1 && parts[0] === "playlist") {
     listId = list;
   } else if (["embed", "v", "shorts", "live"].includes(parts[0]) && parts.length >= 2) {
-    // embed/videoseries는 재생목록을 싣는 틀, embed/live_stream은 채널의 지금 방송이다(yt-dlp도 영상 id로 보지 않는다)
+    // embed/videoseries는 재생목록을 담는 틀, embed/live_stream은 채널의 지금 방송이다(yt-dlp도 영상 ID로 보지 않는다)
     if (parts[0] === "embed" && parts[1] === "videoseries") listId = list;
     else if (parts[1] !== "live_stream") videoId = youtubeIdOf(parts[1]);
   }
@@ -84,13 +84,13 @@ const isYouTubePlaylist = (value: unknown): boolean => Boolean(parseYouTube(valu
 const extractVideoId = (value: unknown): string | null => parseYouTube(value)?.videoId ?? null;
 const extractPlaylistId = (value: unknown): string | null => parseYouTube(value)?.listId ?? null;
 
-/** 유튜브 주소에 실린 재생목록 id(list 값). 주소 모양은 보지 않는다(장르 출처를 목록 주소로 다듬는 곳이 쓴다) */
+/** 유튜브 주소에 담긴 재생목록 id(list 값). 주소 모양은 보지 않는다(장르 출처를 목록 주소로 다듬는 곳이 쓴다) */
 function youtubeListOf(value: unknown): string | null {
   const link = readSiteUrl(value, YOUTUBE_HOSTS);
   return link ? youtubeIdOf(link.params.get("list")) : null;
 }
 
-/** 영상 id의 보는 주소(한 모양으로 적는다) */
+/** 영상 ID의 보는 주소(한 모양으로 적는다) */
 const youtubeWatchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
 
 // ── 스포티파이 ──
@@ -127,7 +127,7 @@ const SOUNDCLOUD_HOSTS = {
   "m.soundcloud.com": "soundcloud.com",
   // 모바일 앱이 공유하는 짧은 링크. yt-dlp가 리다이렉트를 따라간다
   "on.soundcloud.com": "on.soundcloud.com",
-  // 곡, 세트의 숫자 id 주소. 세트를 이어 받을 때 이것으로 부른다. yt-dlp가 그대로 받는다
+  // 곡, 세트의 숫자 id 주소. 세트를 이어 받을 때 이것으로 호출한다. yt-dlp가 그대로 받는다
   "api.soundcloud.com": "api.soundcloud.com",
   "api-v2.soundcloud.com": "api-v2.soundcloud.com",
 };

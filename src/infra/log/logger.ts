@@ -51,7 +51,7 @@ function textRecord(args: unknown[]): { merge: Record<string, unknown> | null; m
   return { merge: attach ? { ...merge, err: error } : merge, msg, text, inspected: Boolean(attach) };
 }
 
-// 값 이름 text는 바깥 글을 그대로 내는 문구의 값이다(discord.js, 음성 연결의 진행 줄 등). 글이 msg에 이미 있어 레코드의 값에는 다시 싣지 않는다(양이 많은 trace 줄이 두 배가 되지 않게)
+// 값 이름 text는 바깥 글을 그대로 내는 문구의 값이다(discord.js, 음성 연결의 진행 줄 등). 글이 msg에 이미 있어 레코드의 값에는 다시 담지 않는다(양이 많은 trace 줄이 두 배가 되지 않게)
 const withoutPassThrough = ({ text: _text, ...rest }: LogArgs): LogArgs => rest;
 
 // pino 호환 인자 → sink 레코드로 정규화.

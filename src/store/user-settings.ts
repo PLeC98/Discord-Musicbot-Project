@@ -23,7 +23,7 @@ type UserLanguage = Language | "auto";
  */
 type UserListening = { on: boolean; deletedAt: number | null };
 
-// timeZone: 내 통계의 시간대(IANA 이름), recapExcluded: 내 리캡에서 뺄 키(재생 항목 키, 올린 사람 키), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한).
+// timeZone: 내 통계의 시간대(IANA 이름), recapExcluded: 내 리캡에서 제외할 키(재생 항목 키, 올린 사람 키), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한).
 // 둘 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
@@ -91,7 +91,7 @@ type UserPatch = { language?: UserLanguage | null; listening?: UserListening | n
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 부른다 */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 호출한다 */
 function forgetCache() {
   cache.clear();
 }
@@ -99,7 +99,7 @@ function forgetCache() {
 type ChangeListener = (userId: string, fields: UserField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 사람별 설정이 바뀌어 커밋된 뒤 부를 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 사람별 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -136,7 +136,7 @@ function update(userId: string, patch: UserPatch): UserField[] {
 }
 
 /**
- * 사용자의 문서. 재생 패널과 응답을 그릴 때마다 부르므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
+ * 사용자의 문서. 재생 패널과 응답을 그릴 때마다 호출하므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
  * 못 읽으면 빈 문서로 기억하고 오류 로그를 남긴다(바꾸면 다시 읽는다). DB_NOT_OPEN은 조립 순서가 틀린 것이라 예외를 그대로 던진다
  */
 function docOf(userId: string): UserDoc {
@@ -189,7 +189,7 @@ function retentionOf(userId: string): Retention | null {
   return docOf(userId).listeningRetention ?? null;
 }
 
-/** 내 리캡에서 뺄 키 */
+/** 내 리캡에서 제외할 키 */
 function recapExcludedOf(userId: string): string[] {
   return docOf(userId).recapExcluded ?? [];
 }

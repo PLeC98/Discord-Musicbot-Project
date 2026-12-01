@@ -8,7 +8,7 @@ import { acquireInstanceLock } from "./instance-lock.ts";
 const LOCK_WAIT_MS = 15 * 60_000;
 const LOCK_POLL_MS = 500;
 
-/** 폴더 잠금을 걸고 fn을 부른다. 다른 프로세스가 잠그고 있으면 상한까지 기다리고, 그래도 풀리지 않으면 { holder }를 반환한다 */
+/** 폴더 잠금을 걸고 fn을 호출한다. 다른 프로세스가 잠그고 있으면 상한까지 기다리고, 그래도 풀리지 않으면 { holder }를 반환한다 */
 async function withLock<T>(dir: string, fn: () => Promise<T> | T, waitMs = LOCK_WAIT_MS): Promise<{ ok: true; value: T } | { ok: false; holder: number | null }> {
   fs.mkdirSync(dir, { recursive: true });
   const until = Date.now() + waitMs;

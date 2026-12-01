@@ -1,10 +1,10 @@
-// 디스코드 앱 이모지 동기화. 아이콘(ui/icons)의 이미지가 봇의 앱에 올라가 있게 하고 이름 → id를 표에 싣는다.
-// 앱의 이모지 전부는 설정의 앱 이모지 토큰을 찾을 때 쓰게 store/app-emoji-book에 싣는다.
+// 디스코드 앱 이모지 동기화. 아이콘(ui/icons)의 이미지가 봇의 앱에 올라가 있게 하고 이름 → id를 표에 담는다.
+// 앱의 이모지 전부는 설정의 앱 이모지 토큰을 찾을 때 쓰게 store/app-emoji-book에 담는다.
 // 건드리는 것은 봇이 올린 관리 이름(아이콘 이름, 옛 이름, 임시 이름)뿐이다. 운영자가 올린 것은 이름이 같아도 지우지 않고 그 아이콘을 유니코드로 둔다.
 // 대시보드에서 올린 것은 작성자가 봇이라 store/app-emoji-records의 id로 가린다.
 // 같은지는 CDN의 이미지로 본다. PNG는 올린 바이트 그대로 오고, GIF는 디스코드가 다시 인코딩해 픽셀을 허용치 안에서 비교한다.
 // 이름은 앱 안에서 하나뿐이라 이미지가 바뀐 것은 임시 이름으로 올려 쓰는 쪽을 바꾸고 옛 것을 지운 뒤 이름을 되돌린다.
-// 기동 때는 목록 하나로 이름 → id를 먼저 싣고 비교, 업로드는 백그라운드에서 한다. 운영자 색이 바뀌면 다시 동기화한다.
+// 기동 때는 목록 하나로 이름 → id를 먼저 담고 비교, 업로드는 백그라운드에서 한다. 운영자 색이 바뀌면 다시 동기화한다.
 
 import type { Client } from "discord.js";
 import sharp from "sharp";
@@ -21,7 +21,7 @@ import { APP_EMOJI_LIMIT as EMOJI_LIMIT } from "../dashboard/contract/app-emojis
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "core", sub: "emoji" });
 
-// 찾지 못한 아이콘 토큰(동기화 전, 옛 이름)을 대신할 유니코드. store 층은 ui를 부르지 못해 여기서 넣는다
+// 찾지 못한 아이콘 토큰(동기화 전, 옛 이름)을 대신할 유니코드. store 층은 ui를 import하지 못해 여기서 넣는다
 const iconUnicode = new Map(iconEntries().map((entry) => [entry.name, entry.spec.unicode]));
 useIconFallbacks({ former: FORMER_EMOJIS, iconUnicode: (name) => iconUnicode.get(name) });
 
@@ -111,7 +111,7 @@ type SyncOptions = { onChanged: () => Promise<unknown>; stale?: () => boolean; p
 /** 동기화가 건드려도 되는 것: 봇이 올렸고, 대시보드에서 올린 것이 아니다 */
 const ownedBy = (remote: Remote, protectedIds: ReadonlySet<string>) => remote.mine && !protectedIds.has(remote.id);
 
-/** 목록만으로: 앱의 이모지 전부와, 표의 이름 중 봇이 올린 것의 id를 싣는다(이미지가 맞는지는 sync가 본다) */
+/** 목록만으로: 앱의 이모지 전부와, 표의 이름 중 봇이 올린 것의 id를 담는다(이미지가 맞는지는 sync가 본다) */
 async function loadKnown(api: Api, protectedIds: Protected = NONE) {
   const expected = new Map(iconEntries().map((entry) => [entry.name, entry]));
   const known = new Map<string, { id: string; animated: boolean }>();
@@ -143,7 +143,7 @@ async function partition(api: Api, remote: Remote[], kept: ReadonlySet<string>) 
   return { mine, takenByOthers, taken, cleared: owned.length - mine.size };
 }
 
-/** 동기화 뒤 앱의 이모지 전부를 다시 싣고 기록을 맞춘다 */
+/** 동기화 뒤 앱의 이모지 전부를 다시 담고 기록을 맞춘다 */
 async function publish(api: Api, remote: Remote[], { added, removed, total, skipped, forget }: { added: number; removed: number; total: number; skipped: string[]; forget: SyncOptions["forget"] }) {
   const now = added || removed ? await api.list() : remote;
   useAppEmojis(now);
@@ -239,7 +239,7 @@ class AppEmojis {
     return roomOf(appEmojis().length);
   }
 
-  /** 운영자 패널의 조작 뒤: 앱의 목록을 다시 싣고 기록을 맞춘다 */
+  /** 운영자 패널의 조작 뒤: 앱의 목록을 다시 담고 기록을 맞춘다 */
   async reload() {
     const list = await this.api.list();
     useAppEmojis(list);
@@ -248,8 +248,8 @@ class AppEmojis {
   }
 
   /**
-   * 운영자 패널에서 올린다. 이름 형식은 부르는 쪽이 검증한다. 같은 이름이 있거나 남은 자리가 없으면 예외를 던진다.
-   * go(rename, remove도 같다): 차례가 와 목록을 읽은 뒤, 디스코드에 요청을 보내기 직전에 부르는 확인이다
+   * 운영자 패널에서 올린다. 이름 형식은 호출하는 쪽이 검증한다. 같은 이름이 있거나 남은 자리가 없으면 예외를 던진다.
+   * go(rename, remove도 같다): 차례가 와 목록을 읽은 뒤, 디스코드에 요청을 보내기 직전에 호출하는 확인이다
    */
   add(name: string, image: Buffer, go?: () => void): Promise<Remote> {
     return this.serial(async () => {
@@ -290,7 +290,7 @@ class AppEmojis {
     });
   }
 
-  /** 패널 복원 전에 부른다. 실패해도 유니코드로 돈다 */
+  /** 패널 복원 전에 호출한다. 실패해도 유니코드로 돈다 */
   async loadKnown() {
     try {
       const count = await loadKnown(this.api, this.protectedIds);
@@ -320,7 +320,7 @@ class AppEmojis {
     this.running = (async () => {
       do {
         this.again = false;
-        // 실패하면 그때까지 실은 것(목록에서 불러온 id, 유니코드)으로 돈다. 아이콘이 옛 이미지, 유니코드로 남으므로 알린다
+        // 실패하면 그때까지 담은 것(목록에서 불러온 id, 유니코드)으로 돈다. 아이콘이 옛 이미지, 유니코드로 남으므로 알린다
         await this.serial(() => sync(this.api, { onChanged: this.onChanged, stale: () => this.again, protectedIds: this.protectedIds, forget: this.forget })).catch((error: unknown) => log.warn(L.core.appEmojiSyncFailed({ error: messageOf(error) })));
       } while (this.again);
     })().finally(() => (this.running = null));

@@ -1,4 +1,4 @@
-<!-- 통계 목록의 그림. 그림이 없거나 불러오지 못하면 종류 아이콘을 그린다 -->
+<!-- 통계 목록의 썸네일. 썸네일이 없거나 불러오지 못하면 종류 아이콘을 그린다 -->
 <template>
   <div class="shrink-0 overflow-hidden bg-surface-container-highest flex items-center justify-center" :class="round ? 'rounded-[50%]' : 'rounded-sm'">
     <img v-if="src && !failed" :src="src" alt="" class="size-full object-cover" loading="lazy" @error="failed = true" />

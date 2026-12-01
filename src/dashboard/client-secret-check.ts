@@ -58,7 +58,7 @@ async function checkClientSecret(http: DiscordHttp = discordHttp): Promise<Verdi
 
 type Timers = { setTimeout: (run: () => void, ms: number) => { unref?: () => unknown } };
 
-/** 대시보드를 시작할 때 부른다. http, timers: 테스트가 넘긴다(테스트가 디스코드에 시크릿을 보내지 않게). 끝나면(맞음, 틀림, 바뀌지 않는 답, 다섯 번 실패) 판정을 돌려준다 */
+/** 대시보드를 시작할 때 호출한다. http, timers: 테스트가 넘긴다(테스트가 디스코드에 시크릿을 보내지 않게). 끝나면(맞음, 틀림, 바뀌지 않는 답, 다섯 번 실패) 판정을 돌려준다 */
 function startClientSecretCheck(http: DiscordHttp = discordHttp, timers: Timers = globalThis): Promise<Verdict> {
   return new Promise((resolve) => {
     const attempt = (tries: number) => {

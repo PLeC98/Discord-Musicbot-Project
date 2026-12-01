@@ -16,7 +16,7 @@ const KEEP = 1000;
 type Head = (url: string) => Promise<{ ok: boolean; status: number }>;
 let head: Head = (url) => globalThis.fetch(url, { method: "HEAD", signal: AbortSignal.timeout(TIMEOUT_MS) });
 
-/** 영상 id → 큰 썸네일이 있나 */
+/** 영상 ID → 큰 썸네일이 있나 */
 const known = new Map<string, boolean>();
 const asking = new Map<string, Promise<void>>();
 

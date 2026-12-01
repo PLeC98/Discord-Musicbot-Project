@@ -27,7 +27,7 @@ type Rows = Partial<Record<Kind, Row>>;
 
 type DbRow = { audio_key: string; kind: Kind; integrated: number | null; true_peak: number | null; peak_p99: number | null; heard_sec: number | null; size_bytes: number | null; duration_sec: number | null; audio_version: string | null; algo: number; measured_at: number; used_at: number };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 const toRow = (r: DbRow): Row => ({
@@ -124,12 +124,12 @@ function fileMedian(): number | null {
   return value;
 }
 
-/** 메모리 캐시를 비운다(초기화로 표를 비운 뒤 부른다) */
+/** 메모리 캐시를 비운다(초기화로 표를 비운 뒤 호출한다) */
 function forgetMemory() {
   median = null;
 }
 
-/** UNUSED_MS 동안 쓰지 않은 행을 지운다. 하루에 한 번만 지운다(정기 정리에서 부른다). 지운 행 수 */
+/** UNUSED_MS 동안 쓰지 않은 행을 지운다. 하루에 한 번만 지운다(정기 정리에서 호출한다). 지운 행 수 */
 function pruneIfDue(now = Date.now()): number {
   if (now - prunedAt < 24 * 3600 * 1000) return 0;
   prunedAt = now;

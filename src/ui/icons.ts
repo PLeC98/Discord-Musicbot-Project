@@ -1,6 +1,6 @@
 // 디스코드 쪽 아이콘 표. 키마다 머티리얼 기호(Material Symbols Rounded, data/discord-icons), 모양, 바탕색, 유니코드(앱 이모지를 동기화하기 전, 동기화하지 못했을 때).
-// 앱 이모지(봇이 자기 디스코드 앱에 올린 이모지)는 app/app-emojis가 동기화하고 여기에 싣는다. 쓰는 곳은 키로 찾고(icon, buttonEmoji), 직접 덧칠하지 않는다.
-// 대시보드 화면 빌드가 이 파일을 거쳐 갈 수 있어 아무것도 부르지 않는다
+// 앱 이모지(봇이 자기 디스코드 앱에 올린 이모지)는 app/app-emojis가 동기화하고 여기에 담는다. 쓰는 곳은 키로 찾고(icon, buttonEmoji), 직접 덧칠하지 않는다.
+// 대시보드 화면 빌드가 이 파일을 거쳐 갈 수 있어 아무것도 import하지 않는다
 
 /**
  * 모양. tile: 둥근 사각형 타일 + 기호(회색 버튼, 문장 안), white: 타일 없이 흰 기호(색 버튼), spin: 도는 타일(진행 중),
@@ -179,7 +179,7 @@ function isManagedEmojiName(name: string): boolean {
   return temp !== null && bases.some((base) => base.slice(0, 32 - temp[2].length) === temp[1]);
 }
 
-/** 동기화한 앱 이모지(이름 → id, 움직이는가). app/app-emojis가 싣는다 */
+/** 동기화한 앱 이모지(이름 → id, 움직이는가). app/app-emojis가 담는다 */
 const uploaded = new Map<string, { id: string; animated: boolean }>();
 
 /** 동기화한 목록을 통째로 교체한다 */

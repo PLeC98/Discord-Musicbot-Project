@@ -197,7 +197,7 @@ function writeMasters(item: Readonly<store.Stored>, shapes: Shape[], fps: number
  * 이 단계들을 인코딩한다(끝난 것은 건너뛴다). 안 되는 것만 끄고 나머지는 이어 간다:
  * 나눠 인코딩하기가 실패하면 인코더를 다시 테스트하고 남은 것을 따로. 따로 인코딩하다 실패해도 다시 테스트해서, 다른 인코더가 선택되면 그것으로,
  * 쓸 인코더가 없어졌으면 그 코덱은 빼고 이어 간다. 같은 인코더가 다시 선택되면 인코더 탓이 아니라(원본 등) 실패로 둔다.
- * 인코더가 하나도 없으면 이 단계는 아무것도 만들지 않고 끝난다(로그인 화면은 남은 코덱이나 정지 그림을 쓴다)
+ * 인코더가 하나도 없으면 이 단계는 아무것도 만들지 않고 끝난다(로그인 화면은 남은 코덱이나 정지 이미지를 쓴다)
  */
 async function encodePlans({ item, signal, progress }: StageJob, codecs: LoginBackgroundCodec[]): Promise<StageResult> {
   await encodersReady();
@@ -248,7 +248,7 @@ async function encodePlans({ item, signal, progress }: StageJob, codecs: LoginBa
 const h264 = (job: StageJob) => encodePlans(job, ["h264"]);
 const encode = (job: StageJob) => encodePlans(job, ["av1", "vp9"]);
 
-/** 마무리 단계: 원본, 편집 창의 미리보기, 장면 띠, 다운로드하다 남은 것을 삭제한다(인코딩한 것과 정지 그림만 남는다) */
+/** 마무리 단계: 원본, 편집 창의 미리보기, 장면 띠, 다운로드하다 남은 것을 삭제한다(인코딩한 것과 정지 이미지만 남는다) */
 async function drop({ item }: StageJob): Promise<StageResult> {
   const folder = store.folderOf(item.id);
   for (const name of fs.readdirSync(folder)) {

@@ -2,7 +2,7 @@
   <!-- 영역보다 긴 글은 천천히 스크롤해 보여 준다. 기본은 좌우로 오가고, loop면 한 방향으로 흐르며 같은 글 사본이 간격(3em)을 두고 뒤따른다.
        짧으면 그대로, 움직임 줄이기를 켰으면 "…"로 자른다.
        양끝을 FADE만큼 페이드로 지우되, 겉을 그만큼 바깥으로 넓혀(음수 여백) 멈춰 있는 글의 첫 글자에는 페이드가 걸리지 않게 한다 -->
-  <!-- tip: 넘칠 때(흐르거나 "…"로 잘릴 때)만 전체 글을 툴팁으로 보인다 -->
+  <!-- tip: 넘칠 때(흐르거나 "…"로 잘릴 때)만 전체 글을 툴팁으로 표시한다 -->
   <span ref="box" class="block overflow-hidden whitespace-nowrap" :class="reduced && 'truncate'" :style="moving ? edge : undefined" v-tooltip="tip && cut ? text : null">
     <span ref="track" :class="reduced ? 'inline' : 'inline-flex'"
       ><span ref="line">{{ text }}</span

@@ -10,7 +10,7 @@ import { guildStats, userStats } from "../../usecases/listening-stats.ts";
 import type { Period } from "../../rules/local-clock.ts";
 
 type Opener = ChatInputCommandInteraction | StringSelectMenuInteraction | ButtonInteraction;
-/** 패널의 상태. 메뉴와 버튼의 custom_id에 실린다 */
+/** 패널의 상태. 메뉴와 버튼의 custom_id에 담긴다 */
 type StatsState = { scope: StatsScope; period: Period; list: StatsList };
 
 /** 그 상태의 패널. 서버 밖(DM, 봇이 없는 서버)에서는 내 통계를 그린다. 조회가 실패하면 문제 코드를 돌려준다 */

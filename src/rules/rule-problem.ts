@@ -1,5 +1,5 @@
 // 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 언어 모듈(locales/<언어>/rules/)이 그린다.
-// 화면도 부르므로 Node 없는 모듈이다
+// 화면도 import하므로 Node 없는 모듈이다
 
 const RULE_CODES = [
   // 이유를 cause로 감싸는 문제. tune-value: 운영 설정값의 이름(key)과 넣은 값(value), archive-item: 불러오기 항목(item)
@@ -304,7 +304,7 @@ const rule = (code: RuleCode, params?: RuleParams, cause?: RuleProblem): RulePro
 const CODES: ReadonlySet<string> = new Set(RULE_CODES);
 const isRuleCode = (value: unknown): value is RuleCode => typeof value === "string" && CODES.has(value);
 
-/** 데이터 글을 그대로 싣는다(번역하지 않는다) */
+/** 데이터 글을 그대로 담는다(번역하지 않는다) */
 const plain = (text: string): RuleProblem => rule("plain", { text });
 
 /** 운영 설정값 하나의 문제. reason을 cause로 감싼다 */

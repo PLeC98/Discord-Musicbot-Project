@@ -15,12 +15,12 @@ import { guildIconUrl } from "../images.ts";
 
 function listState(botInVoice: boolean, player: Player | undefined): ListState {
   if (!botInVoice) return "idle";
-  // 곡을 여는 중이면 아직 곡이 없다(유령 재생을 보이지 않는 대시보드 규칙과 같다)
+  // 곡을 여는 중이면 아직 곡이 없다(유령 재생을 표시하지 않는 대시보드 규칙과 같다)
   const state = player ? playState(player) : "idle";
   return state === "idle" ? "waiting" : state;
 }
 
-/** http: 디스코드를 부르는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
+/** http: 디스코드를 호출하는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
 function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
 

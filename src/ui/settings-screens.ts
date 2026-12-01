@@ -1,5 +1,5 @@
 // 서버 설정 화면(/setting, /setchannel, /setplaylistlimit)과 그 결과. 응답 템플릿(ui/frame)으로 그린다.
-// 서버 설정을 바꿔 저장한 결과는 완료 색, 설정 화면, 취소, 지금 값은 기본 색
+// 서버 설정을 바꿔 저장한 결과는 완료 색, 설정 화면, 취소, 현재 값은 기본 색
 
 import { readsMessageContent } from "../infra/gateway-intents.ts";
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, RoleSelectMenuBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
@@ -16,12 +16,12 @@ type Card = { icon?: IconKey; title: string; description: string };
 
 /** 설정을 바꿔 저장했다 */
 const saved = ({ icon, title, description }: Card) => frame({ icon, title, body: description, color: "done" });
-/** 설정 화면을 닫았다, 지금 값을 보인다 */
+/** 설정 화면을 닫았다, 현재 값을 표시한다 */
 const shown = ({ icon, title, description }: Card) => frame({ icon, title, body: description });
 
 /** 전용 채널을 정했다. T는 그 서버의 문구표(채널에 보이는 결과), channel은 채널 멘션 */
 function channelSet(T: BotText, channel: string) {
-  // 메시지 내용을 읽지 못하면(Message Content Intent 꺼짐) 입력할 수 있는 것을 보이지 않는다
+  // 메시지 내용을 읽지 못하면(Message Content Intent 꺼짐) 입력할 수 있는 것을 표시하지 않는다
   const typed = readsMessageContent();
   const t = T.settings.channelSet(channel, typed);
   return saved({ icon: t.icon, title: t.title, description: typed ? `${t.description}\n\n**${t.inputs}**\n${t.inputsValue}` : t.description });
@@ -83,7 +83,7 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
     const no = new ButtonBuilder().setCustomId("setting:listen-cancel").setLabel(t.listeningCancel).setStyle(ButtonStyle.Secondary);
     container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(yes, no));
   } else if (listening.shrinkTo !== null) {
-    // 보관 기간 줄이기 확인. 고른 기간은 확인 버튼의 custom_id에 싣는다
+    // 보관 기간 줄이기 확인. 고른 기간은 확인 버튼의 custom_id에 담는다
     container.addTextDisplayComponents(text(t.listening(listening.on)), text(t.retentionConfirm(listening.shrinkTo)));
     const yes = new ButtonBuilder().setCustomId(`setting:listen-retention-ok:${listening.shrinkTo}`).setLabel(t.retentionConfirmOk).setStyle(ButtonStyle.Danger);
     const no = new ButtonBuilder().setCustomId("setting:listen-cancel").setLabel(t.listeningCancel).setStyle(ButtonStyle.Secondary);

@@ -282,7 +282,7 @@ async function fetchSourceTypes() {
   }
 }
 
-// 이름, 설명, 선택지 이름은 서버가 그 언어로 채운다. 화면 언어를 바꾸면 다시 받는다
+// 이름, 설명, 선택지 이름은 서버가 그 언어로 채운다. 표시 언어를 바꾸면 다시 받는다
 watch(textLanguage, () => void fetchSourceTypes());
 
 onMounted(() => {

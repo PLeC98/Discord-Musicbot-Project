@@ -27,7 +27,7 @@ function pickFreePort(): Promise<number> {
   });
 }
 
-/** 준비 확인(/ping)의 응답에 실린 서버 버전. 버전 필드가 없거나 읽지 못하면 null */
+/** 준비 확인(/ping)의 응답에 담긴 서버 버전. 버전 필드가 없거나 읽지 못하면 null */
 async function versionOf(res: { json?(): Promise<unknown> }): Promise<string | null> {
   try {
     const version = ((await res.json?.()) as { version?: unknown } | undefined)?.version;

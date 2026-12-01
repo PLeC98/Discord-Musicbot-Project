@@ -44,7 +44,7 @@ type Played = { title?: string | null; artist?: string | null; audioUrl?: string
 type Rejectable = Pick<Candidate, "title" | "artist" | "youtubeUrl" | "audioUrl">;
 /** 장르 설정. 소스 목록과 필터 설정 */
 type PickConfig = FilterConfig & { sources?: GenreSource[]; genreName?: string };
-// AI 보조에서 부르는 필드만
+// AI 보조에서 호출하는 필드만
 type Assist = {
   filter<T extends Judged>(candidates: T[], about: { genre?: string; confident: boolean; pick?: AiPick }): Promise<T[]>;
   accepts(track: PickedTrack, about: { genre?: string; pick?: AiPick }): Promise<boolean>;
@@ -144,7 +144,7 @@ function requestKeyOf(cand: Partial<Candidate>): string {
   return `${cand.platform || "autoplay"}:${key || `${cand.artist ?? ""}|${cand.title ?? ""}`}`;
 }
 
-/** 트랙의 id는 영상 id다. 검색이 준 것이 없으면 주소에서 뽑는다 */
+/** 트랙의 id는 영상 ID다. 검색이 준 것이 없으면 주소에서 뽑는다 */
 const videoIdOf = (video: Video) => (typeof video.id === "string" && video.id) || links.extractVideoId(video.url) || undefined;
 
 /**
@@ -175,7 +175,7 @@ function fromYouTube(video: Video, cand: Candidate): PickedTrack {
   };
 }
 
-/** 영상의 썸네일. 영상 id로 만들고, id를 모르면 받은 썸네일을 쓴다 */
+/** 영상의 썸네일. 영상 ID로 만들고, id를 모르면 받은 썸네일을 쓴다 */
 function artOfVideo(video: Video): string | null {
   const id = videoIdOf(video);
   return typeof id === "string" && /^[\w-]{11}$/.test(id) ? youtubeArt(id) : artOf(video.thumbnail);
@@ -185,7 +185,7 @@ function artOfVideo(video: Video): string | null {
  * 소스가 준 음원 파일 하나(AnimeThemes, AnisongDB)로 재생 가능한 트랙을 만든다.
  *
  * `directSource.getInfo`를 거치지 않는다(요청 하나를 아낀다). 거쳐도 쓸 것이 없다: 제목은 파일 이름, 파일 태그, 아티스트, 이미지는 비어 있다.
- * 소스 API에서 불러온 이름과 표지를 그대로 싣는다.
+ * 소스 API에서 불러온 이름과 표지를 그대로 담는다.
  */
 const fromAudio = (cand: Candidate & { audioUrl: string }): PickedTrack => ({
   title: cand.title,
@@ -203,7 +203,7 @@ const fromAudio = (cand: Candidate & { audioUrl: string }): PickedTrack => ({
   id: cand.sourceKey,
 });
 
-// 바깥 경계. 테스트는 가짜 Deps를 넘겨 진짜 소스, 검색, 링크 데이터, AI 보조를 부르지 않는다
+// 바깥 경계. 테스트는 가짜 Deps를 넘겨 진짜 소스, 검색, 링크 데이터, AI 보조를 호출하지 않는다
 const REAL: Deps = {
   search: (query, limit) => youtubeSource.searchVideos(query, limit),
   pinned: (requestKey) => pinnedSources.getPin(requestKey),
@@ -221,7 +221,7 @@ const REAL: Deps = {
 // artist+title로 유튜브에서 그 곡을 찾는다. 길이를 아는 후보는 그 값을 넘겨 길이 신호를 켠다.
 async function findOnYouTube(cand: Candidate, genre: string | undefined, { search, assist }: Deps, pick: AiPick) {
   const target = { title: cand.title, artist: cand.artist, durationSec: Number(cand.durationSec) || 0 };
-  // searchCandidates는 thumbnail을 실어 와야 한다. Last.fm, LB Radio는 표지를 안 주므로 영상 썸네일이 유일한 이미지다.
+  // searchCandidates는 thumbnail을 담아 와야 한다. Last.fm, LB Radio는 표지를 안 주므로 영상 썸네일이 유일한 이미지다.
   // 빠지면 앨범아트 위치에 디스코드의 빈 이미지가, 대시보드에는 파일 아이콘이 표시된다.
   const { candidates } = await match.searchCandidates(target, search, "cheap");
   if (!candidates.length) return null;
@@ -229,7 +229,7 @@ async function findOnYouTube(cand: Candidate, genre: string | undefined, { searc
   let { best, confidence, ranked } = match.rankCandidates(candidates, target);
   if (!best) return null;
 
-  // 규칙이 선택한 뒤에 AI 보조로 한 번 더 확인한다. 꺼져 있거나 못 부르면 같은 배열이 그대로 돌아온다.
+  // 규칙이 선택한 뒤에 AI 보조로 한 번 더 확인한다. 꺼져 있거나 호출하지 못하면 같은 배열이 그대로 돌아온다.
   const kept = await assist.filter(candidates, { genre, confident: confidence === "high", pick });
   if (kept !== candidates) {
     ({ best, confidence, ranked } = match.rankCandidates(kept, target));
@@ -279,7 +279,7 @@ async function fromGivenVideo(cand: Candidate, limits: Limits, genre: string | u
  * @param limits autoplayFilter.prepare의 결과
  * @param genre 장르 이름. AI 보조가 "이 장르가 맞나"를 확인할 때만 쓴다
  * @param deps  바깥 경계(REAL). 생략하면 진짜
- * @param pick  선택 하나(AI 보조가 그 안에서 한 번 실패하면 나머지는 다시 부르지 않는다). 생략하면 이 후보 하나
+ * @param pick  선택 하나(AI 보조가 그 안에서 한 번 실패하면 나머지는 다시 호출하지 않는다). 생략하면 이 후보 하나
  */
 async function resolve(cand: Candidate, limits: Limits, genre?: string, deps: Deps = REAL, pick: AiPick = { failed: false }): Promise<PickedTrack | null> {
   const kind = candidateKind(cand);

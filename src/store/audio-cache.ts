@@ -65,13 +65,13 @@ const REMOVE_TIMEOUT_MS = 10_000;
 const fsUnlink = (target: string) => fs.promises.unlink(target);
 let removeTimeoutMs = REMOVE_TIMEOUT_MS;
 let unlink = fsUnlink;
-// 상한 안에 삭제되지 않은 파일. 그 삭제는 취소되지 않고 스레드 풀 슬롯 하나를 잡고 있으므로 이번 실행 동안 다시 부르지 않는다
+// 상한 안에 삭제되지 않은 파일. 그 삭제는 취소되지 않고 스레드 풀 슬롯 하나를 잡고 있으므로 이번 실행 동안 다시 호출하지 않는다
 const stuckFiles = new Set<string>();
 const removeFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.cache.cacheFileRemoval());
 let removals = { codes: new Set<string>(), removed: 0 };
 const evictFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.cache.cacheEviction());
 const diskFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.cache.cacheDiskCheck());
-// 정기 퇴거가 이미 돌고 있으면 그것을 돌려준다(겹쳐 부르면 한 번만)
+// 정기 퇴거가 이미 돌고 있으면 그것을 돌려준다(겹쳐 호출하면 한 번만)
 let evicting: Promise<void> | null = null;
 // 캐시를 삭제하는 길(퇴거, 초기화, 파일 하나 삭제)이 함께 쓰는 잠금. 한 번에 하나만 돈다(겹치면 같은 행을 두 번 세거나 남긴 행을 삭제한다).
 // 잠금은 바깥 한 층에서만 잡는다(안에서 또 잡으면 스스로 막힌다). 잠금 안에서 다운로드를 기다리지 않는다(파일 삭제는 상한이 있다)
@@ -79,7 +79,7 @@ let cleanupTail: Promise<unknown> = Promise.resolve();
 /** 봇이 시작된 뒤 마지막으로 실제로 삭제한 정리: 시각, 삭제한 파일 수, 비운 바이트 */
 let lastCleanup: { at: number; files: number; bytes: number } | null = null;
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 const cacheDir = () => dir;
@@ -89,7 +89,7 @@ function _setCacheDir(next: string) {
   dir = next;
 }
 
-// 테스트: 파일 삭제를 교체한다. 인자 없이 부르면 원래대로
+// 테스트: 파일 삭제를 교체한다. 인자 없이 호출하면 원래대로
 function _setRemoval({ unlink: nextUnlink = fsUnlink, timeoutMs = REMOVE_TIMEOUT_MS }: { unlink?: (target: string) => Promise<void>; timeoutMs?: number } = {}) {
   unlink = nextUnlink;
   removeTimeoutMs = timeoutMs;
@@ -226,14 +226,14 @@ function liveKeys() {
   return keys;
 }
 
-/** 내보내는 동안 이 파일들을 지킨다. 푸는 함수를 돌려준다(여러 번 불러도 된다). 내보내기가 겹치면 각자 지킨다 */
+/** 내보내는 동안 이 파일들을 지킨다. 푸는 함수를 돌려준다(여러 번 호출해도 된다). 내보내기가 겹치면 각자 지킨다 */
 function holdForExport(audioKeys: Iterable<string>): () => void {
   const held = new Set(audioKeys);
   exportingKeys.add(held);
   return () => void exportingKeys.delete(held);
 }
 
-// 푸는 함수는 여러 번 불러도 한 번만 푼다
+// 푸는 함수는 여러 번 호출해도 한 번만 푼다
 function holdIn(holds: Map<string, number>, audioKey: string): () => void {
   holds.set(audioKey, (holds.get(audioKey) ?? 0) + 1);
   let held = true;
@@ -285,7 +285,7 @@ function recordDownloadStart(audioKey: string, track: TrackMeta | null | undefin
 
 const cachedListeners = new Set<(audioKey: string) => void>();
 
-/** 캐시 파일 다운로드가 끝나면 그 오디오 키로 부른다. 떼는 함수를 돌려준다 */
+/** 캐시 파일 다운로드가 끝나면 그 오디오 키로 호출한다. 떼는 함수를 돌려준다 */
 function onCached(listener: (audioKey: string) => void): () => void {
   cachedListeners.add(listener);
   return () => cachedListeners.delete(listener);
@@ -321,7 +321,7 @@ function recordDownloadComplete(audioKey: string, filePath: string, fileSizeByte
     }
   }
 
-  // 다운로드 뒤 퇴거 검사(기다리지 않는다). 그사이 DB가 닫혔으면 돌지 않는다(닫힌 DB를 부르면 예외를 던진다)
+  // 다운로드 뒤 퇴거 검사(기다리지 않는다). 그사이 DB가 닫혔으면 돌지 않는다(닫힌 DB를 호출하면 예외를 던진다)
   setImmediate(() => {
     if (!cacheDb.isOpen()) return;
     evictIfNeeded().then(
@@ -643,7 +643,7 @@ function guardedKeys() {
 
 /**
  * 삭제 순서. 점수가 높은(삭제할 만한) 것이 앞이다. 오디오 캐시 불러오기는 불러올 행을 이것으로 줄 세워 점수가 낮은 것부터 상한까지 불러온다
- * @param moreAge  연령 제한으로 함께 볼 영상 id(불러오는 파일의 연령 제한)
+ * @param moreAge  연령 제한으로 함께 볼 영상 ID(불러오는 파일의 연령 제한)
  */
 function rankForEviction<T extends Pick<AudioRow, "audio_key" | "play_count" | "last_played_at" | "downloaded_at" | "created_at" | "file_size_bytes">>(rows: T[], moreAge: Iterable<string> = []) {
   const now = Date.now();
@@ -753,7 +753,7 @@ async function evictLocked({ totalSize = cacheSize(), fileCount = cacheCount(), 
 
 /** 쓰는 중이라 삭제하지 않은 이유 */
 type CacheUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring" | "fingerprinting";
-/** 캐시 파일 하나 삭제의 결과. changed: 화면이 본 다운로드 시각과 지금이 다르다(current는 지금 값), failed: 다른 프로그램이 파일을 쥐고 있다 */
+/** 캐시 파일 하나 삭제의 결과. changed: 화면이 본 다운로드 시각과 지금이 다르다(current는 현재 값), failed: 다른 프로그램이 파일을 쥐고 있다 */
 type RemoveResult = { ok: true; bytes: number } | { ok: false; code: "changed"; current: number | null } | { ok: false; code: "gone" } | { ok: false; code: "in-use"; where: CacheUse } | { ok: false; code: "downloading" } | { ok: false; code: "failed" };
 
 // 이 곡을 지금 쓰는 곳. 쓰지 않으면 null

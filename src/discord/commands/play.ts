@@ -28,7 +28,7 @@ type PlayOptions = {
 
 /**
  * 찾을 것(검색어, 링크)으로 곡을 넣고 이 상호작용의 답 메시지로 알린다. 권한은 호출부가 이미 보았다.
- * placeholder: 찾는 동안 본인에게 보일 줄, source: 요청이 들어온 입구, show: 자리표시자를 보이는 법(기본은 새 답. 검색 결과 메뉴는 그 메시지를 고친다)
+ * placeholder: 찾는 동안 본인에게 보일 줄, source: 요청이 들어온 진입점, show: 자리표시자를 보여 주는 법(기본은 새 답. 검색 결과 메뉴는 그 메시지를 고친다)
  */
 async function playOnReply(interaction: ChatInputCommandInteraction<"cached"> | StringSelectMenuInteraction<"cached">, bot: BotContext, { query, placeholder, source, insertFirst = false, show = (view) => interaction.reply(reply(view)) }: { query: string; placeholder: string; source: Entrance; insertFirst?: boolean; show?: (view: ContainerBuilder) => Promise<unknown> }) {
   const { member, guild, channel } = interaction;

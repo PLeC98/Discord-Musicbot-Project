@@ -32,10 +32,10 @@ type StreamInfo = {
   fragments?: { base: string; count: number } | null;
   /** 캐시된 주소를 다시 썼다(추출한 IP에 묶여 열리지 않을 수 있다. 그러면 재생 쪽이 새로 추출한다) */
   reused?: boolean;
-  /** 이 서술자를 받은 음원 주소의 캐시 키(rules/audio-key-of). 곡의 음원 주소는 나중에 바뀔 수 있어 받은 때의 것을 싣는다 */
+  /** 이 서술자를 받은 음원 주소의 캐시 키(rules/audio-key-of). 곡의 음원 주소는 나중에 바뀔 수 있어 받은 때의 것을 담는다 */
   audioKey?: string | null;
 };
-// 여는 쪽, 유튜브 매칭을 찾는 쪽. 테스트가 가짜를 넘긴다. 여기서 부르는 것만 적는다
+// 여는 쪽, 유튜브 매칭을 찾는 쪽. 테스트가 가짜를 넘긴다. 여기서 호출하는 것만 적는다
 type YouTubeStreams = { getStream(url: string, options?: { fresh?: boolean }): Promise<StreamInfo>; isVideoUnavailableError(error: unknown): boolean };
 type SoundCloudStreams = { getStream(url: string, options?: { canPlayHls?: boolean }): Promise<StreamInfo> };
 type DirectInfo = { getInfo(url: string): Promise<Array<{ isLive?: boolean }>> };
@@ -71,7 +71,7 @@ async function pinnedLive(audioUrl: string | null | undefined, stream: StreamInf
   return info?.isLive === true;
 }
 
-// 받은 음원 주소의 키를 싣는다. 서술자의 url은 CDN 주소라 키가 되지 않는다
+// 받은 음원 주소의 키를 담는다. 서술자의 url은 CDN 주소라 키가 되지 않는다
 const keyed = (stream: StreamInfo, audioUrl: string): StreamInfo => ({ ...stream, audioKey: audioKeyOf(audioUrl) });
 
 async function streamOf(track: Seeking & { platform?: string | null }, { youtube, soundcloud, equivalent, canPlayHls, fresh }: StreamOptions): Promise<StreamInfo> {

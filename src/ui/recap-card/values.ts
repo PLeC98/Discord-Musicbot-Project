@@ -1,5 +1,5 @@
-// 리캡 카드에 들어갈 값을 리캡에서 고른다: 기간, 들은 시간, 많이 들은 곡 다섯(1위 곡이 맨 앞, 앨범아트를 받을 줄), 가수 다섯, 1위 장르, 성향, 곡 목록이 없을 때 큰 칸에 넣을 항목,
-// 바탕(고른 것)과 색 체계 변형(리캡 주인과 기간으로 정해진다), 색의 씨앗 후보. 그림은 받지 않는다(부르는 쪽이 arts, extraArts의 주소로 받는다)
+// 리캡 카드에 들어갈 값을 리캡에서 고른다: 기간, 청취 시간, 많이 들은 곡 다섯(1위 곡이 맨 앞, 앨범아트를 받을 줄), 가수 다섯, 1위 장르, 성향, 곡 목록이 없을 때 큰 칸에 넣을 항목,
+// 바탕(고른 것)과 색 체계 변형(리캡 주인과 기간으로 정해진다), 기준 색상 후보. 이미지는 받지 않는다(호출하는 쪽이 arts, extraArts의 주소로 받는다)
 
 import type { Recap } from "../../rules/listening-recap.ts";
 import { recapCardContent } from "../../rules/recap-card-content.ts";
@@ -10,7 +10,7 @@ import { sharedTextFor } from "../text/shared.ts";
 import { colorOf } from "../colors.ts";
 import type { RecapCardData } from "./draw.ts";
 
-/** 이름 하나의 글자 수 상한. 카드 칸은 이보다 훨씬 짧아 넘는 것은 어차피 잘린다(아주 긴 이름을 그리기와 기억 열쇠에 싣지 않게) */
+/** 이름 하나의 글자 수 상한. 카드 칸은 이보다 훨씬 짧아 넘는 것은 어차피 잘린다(아주 긴 이름을 그리기와 기억 열쇠에 담지 않게) */
 const NAME_MAX = 120;
 const clip = (s: string) => [...s].slice(0, NAME_MAX).join("");
 const clipOrNull = (s: string | null) => (s === null ? null : clip(s));
@@ -21,7 +21,7 @@ const clipOrNull = (s: string | null) => (s === null ? null : clip(s));
  */
 type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; style?: CardStyle; brand?: string | null; brandArt?: string | null };
 
-/** 그릴 값(그림 빼고)과 그림을 받을 주소(arts는 곡 줄마다, artistArts는 가수 줄마다, extraArts는 rules/recap-card-content의 것, brandArt는 봇 아바타, 없으면 null). 열리지 않은 리캡이면 null */
+/** 그릴 값(이미지 빼고)과 이미지를 받을 주소(arts는 곡 줄마다, artistArts는 가수 줄마다, extraArts는 rules/recap-card-content의 것, brandArt는 봇 아바타, 없으면 null). 열리지 않은 리캡이면 null */
 function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts" | "extraArts" | "artistArts" | "brandArt">; arts: Array<string | null>; extraArts: Array<string | null>; artistArts: Array<string | null>; brandArt: string | null } | null {
   const content = recapCardContent(input.recap);
   if (!content) return null;

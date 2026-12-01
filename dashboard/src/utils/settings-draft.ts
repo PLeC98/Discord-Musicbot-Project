@@ -55,7 +55,7 @@ function acceptSaved(base: SettingsValues, draft: SettingsValues, sent: Settings
   return { base, draft, touched };
 }
 
-/** 충돌 응답을 반영한다. 충돌한 키만 기준값과 고치는 값을 지금 값으로 바꾼다(고치던 값은 버린다) */
+/** 충돌 응답을 반영한다. 충돌한 키만 기준값과 고치는 값을 현재 값으로 바꾼다(고치던 값은 버린다) */
 function acceptConflict(base: SettingsValues, draft: SettingsValues, { conflicts, current }: SettingsConflict): Merged {
   for (const key of conflicts) {
     base = withValue(base, key, valueAt(current, key));
@@ -66,7 +66,7 @@ function acceptConflict(base: SettingsValues, draft: SettingsValues, { conflicts
 
 /**
  * 다시 읽은 값을 반영한다. 고치는 중이 아닌 키만 기준값과 고치는 값을 함께 바꾼다(기준값만 바꾸면 고친 키로 잡혀 옛 값을 다시 저장한다).
- * 새로 보인 카드의 키는 둘을 함께 채우고, 사라진 카드의 키는 둘에서 뺀다(이제 고칠 수 없다)
+ * 새로 표시된 카드의 키는 둘을 함께 채우고, 사라진 카드의 키는 둘에서 뺀다(이제 고칠 수 없다)
  */
 function mergeRefresh(base: SettingsValues, draft: SettingsValues, fresh: SettingsValues): Merged {
   const touched: SettingsKey[] = [];
@@ -159,7 +159,7 @@ type SaverIO = {
   send(patch: SettingsPatch): Promise<SettingsSaved>;
   /** 설정을 다시 읽는다 */
   fetch(): Promise<GuildSettings>;
-  /** 화면 입력의 지금 값(보이는 카드의 키만) */
+  /** 화면 입력의 현재 값(보이는 카드의 키만) */
   read(): SettingsValues;
   /** 주어진 키의 화면 입력을 넘겨받은 값으로 고쳐 쓴다 */
   write(values: SettingsValues, keys: readonly SettingsKey[]): void;
@@ -274,7 +274,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
     if (sendableKeys(base, draft(), holds()).length) edited(0);
   }
 
-  /** 사람이 입력을 바꿨을 때 부른다. 잠시 뒤 저장을 예약한다 */
+  /** 사람이 입력을 바꿨을 때 호출한다. 잠시 뒤 저장을 예약한다 */
   function edited(delay = debounceMs) {
     if (stopped) return;
     clearTimeout(timer);
@@ -299,7 +299,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
     },
     /** 켜고 끄기처럼 따로 보내는 요청도 같은 큐에 넣는다 */
     run: (work: () => Promise<void>) => enqueue(work),
-    /** 떠나기 전에 부른다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 돌려준다 */
+    /** 떠나기 전에 호출한다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 돌려준다 */
     async flush(): Promise<SettingsKey[]> {
       clearTimeout(timer);
       if (!stopped) await enqueue(() => save(true));

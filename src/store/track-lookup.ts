@@ -15,7 +15,7 @@ import { L } from "../infra/log/text.ts";
 type CachedTrack = TrackInfo & { audioUrl: string };
 type CacheHit = { hit: false } | { hit: true; track: CachedTrack; audioKey: string; filePath: string };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 // 읽기
@@ -185,7 +185,7 @@ function mergeRows(rows: MergeRow[]): number {
   })();
 }
 
-/** 죽은 음원을 가리키는 행을 삭제한다. 링크 데이터에서 가져온 영상이 내려갔을 때 다시 검색하기 전에 부른다 */
+/** 죽은 음원을 가리키는 행을 삭제한다. 링크 데이터에서 가져온 영상이 내려갔을 때 다시 검색하기 전에 호출한다 */
 function removeResolution(requestKey: string) {
   conn().prepare("DELETE FROM track_lookup WHERE request_key = ?").run(canonicalUrl(requestKey));
 }

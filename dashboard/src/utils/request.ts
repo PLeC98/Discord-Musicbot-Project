@@ -1,5 +1,5 @@
 // 화면의 모든 axios 요청이 거치는 인터셉터: CSRF 토큰(거절되면 한 번 다시 보냄), 세션 끝, 다시 로그인, 시간 한도, 이 탭의 사용자 ID(X-Dashboard-User).
-// 시간 한도(LIMIT)는 기본 10초, 오래 걸리는 작업 120초다. 바깥 AI를 부르는 테스트는 서버 설정이 한도를 정해 화면은 걸지 않는다(0)
+// 시간 한도(LIMIT)는 기본 10초, 오래 걸리는 작업 120초다. 바깥 AI를 호출하는 테스트는 서버 설정이 한도를 정해 화면은 걸지 않는다(0)
 
 import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { BOOT_HEADER } from "../../../src/dashboard/contract/boot.ts";
@@ -19,7 +19,7 @@ export const LIMIT = { short: 10_000, long: 120_000, none: 0 };
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-// 봇 앞의 프록시가 봇에 닿지 못했을 때 내는 상태. 봇이 낸 것이면 문제 응답(code)이 실린다
+// 봇 앞의 프록시가 봇에 닿지 못했을 때 내는 상태. 봇이 낸 것이면 문제 응답(code)이 담긴다
 const GATEWAY = new Set([502, 503, 504]);
 
 /** 요청 오류에서 읽는 필드. axios 오류가 아닌 것이 와도 읽을 수 있는 것만 읽는다 */
@@ -66,7 +66,7 @@ export function failureKind(error: unknown): FailureKind | null {
  */
 type AccountHooks = { user?: () => string | null; onAccountChanged?: () => void; switched?: () => boolean };
 
-// 계정 확인 요청과 로그아웃은 사용자 ID를 싣지 않고, 차단된 상태에서도 보낸다. CSRF 토큰 요청에도 사용자 ID를 싣지 않는다(토큰을 쓰는 요청에서 싣는다)
+// 계정 확인 요청과 로그아웃은 사용자 ID를 담지 않고, 차단된 상태에서도 보낸다. CSRF 토큰 요청에도 사용자 ID를 담지 않는다(토큰을 쓰는 요청에서 담는다)
 const UNBOUND = /^\/(?:api\/me|auth\/logout)(?:[?#]|$)/;
 const TOKEN = /^\/api\/csrf-token(?:[?#]|$)/;
 
@@ -77,10 +77,10 @@ function blockedError(request: InternalAxiosRequestConfig) {
 
 /**
  * http(axios)에 가로채기를 건다.
- * onSessionEnd: 401을 받았을 때. 요청은 그대로 실패한다(부른 쪽이 처리 중을 푼다).
- * 요청에 quietSession을 주면 401이어도 부르지 않는다(로그아웃).
+ * onSessionEnd: 401을 받았을 때. 요청은 그대로 실패한다(호출한 쪽이 처리 중을 푼다).
+ * 요청에 quietSession을 주면 401이어도 호출하지 않는다(로그아웃).
  * onReauth: reauth-required(위험한 조작인데 로그인한 지 오래됐다)를 받았을 때. 세션은 살아 있다.
- *   다시 로그인을 마치면 true로 풀린다. 그러면 그 요청을 새 세션으로 한 번 다시 보낸다(부른 쪽은 기다리기만 한다). false면 거절대로 실패한다
+ *   다시 로그인을 마치면 true로 풀린다. 그러면 그 요청을 새 세션으로 한 번 다시 보낸다(호출한 쪽은 기다리기만 한다). false면 거절대로 실패한다
  * onReach(ok): 서버에 닿았는지(응답이 왔다, 연결이 안 됐다). 시간 한도, 끊음은 알리지 않는다
  * onNotOwner: must-owner(봇 운영자 전용)를 받았을 때. 운영자에서 빠졌을 수 있다(봇이 앱 정보를 다시 받았다). 요청은 그대로 실패한다
  */
@@ -115,7 +115,7 @@ export function installRequests(http: AxiosInstance, { onSessionEnd, onReauth, o
     return request;
   });
 
-  // 이 탭의 사용자 ID를 싣고, 차단된 상태면 보내지 않는다. axios는 나중에 등록한 요청 인터셉터를 먼저 돌려 CSRF 토큰을 받으러 가기 전에 막힌다.
+  // 이 탭의 사용자 ID를 담고, 차단된 상태면 보내지 않는다. axios는 나중에 등록한 요청 인터셉터를 먼저 돌려 CSRF 토큰을 받으러 가기 전에 막힌다.
   // 토큰 받기는 로그아웃이 써서 막지 않는다
   http.interceptors.request.use((request) => {
     const url = request.url ?? "";

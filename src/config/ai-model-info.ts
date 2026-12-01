@@ -14,7 +14,7 @@ const log = logger.child({ category: "config" });
 /** 프로필을 받을 레지스트리(PROVIDER_SPECS의 registry) */
 const registries = () => [...new Set(Object.values(PROVIDER_SPECS).flatMap((one) => (one.registry ? [one.registry] : [])))];
 
-// 화면이 연달아 부르는 일이 흔해, 받는 중이면 그 결과를 같이 기다리고 끝난 지 이만큼 안이면 그 결과를 쓴다(force는 늘 새로 조회한다)
+// 화면이 연달아 호출하는 일이 흔해, 받는 중이면 그 결과를 같이 기다리고 끝난 지 이만큼 안이면 그 결과를 쓴다(force는 늘 새로 조회한다)
 const REASK_MS = 5000;
 let running: Promise<RefreshResult> | null = null;
 let last: { at: number; result: RefreshResult } | null = null;
@@ -44,7 +44,7 @@ async function both(force: boolean): Promise<RefreshResult> {
   return { ...got, changed: got.changed || !!priced?.changed };
 }
 
-/** 설정을 복원한 뒤 부른다. 프로바이더를 골라 둔 설정인데 받은 모델 정보가 없으면 기다리지 않고 한 번 받는다 */
+/** 설정을 복원한 뒤 호출한다. 프로바이더를 골라 둔 설정인데 받은 모델 정보가 없으면 기다리지 않고 한 번 받는다 */
 function fetchIfMissing() {
   const provider = String(aiConfig.ai().provider ?? "off");
   if (provider === "off" || !PROVIDER_SPECS[provider] || models.saved()) return;

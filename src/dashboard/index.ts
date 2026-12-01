@@ -374,7 +374,7 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
   const widened = widenedNote(readScope(scopeFile), plan);
   for (const note of [...(widened ? [widened] : []), ...bindNotes(plan, { url, port, envHost: host, container, scheme, reachable: reachableAddresses() })]) log[note.level](note.text);
   writeScope(scopeFile, scopeOf(plan));
-  // 로그인이 디스코드 승인 화면에서 막히면(콜백 주소 미등록) 봇은 알 길이 없다. 등록할 주소를 늘 보인다
+  // 로그인이 디스코드 승인 화면에서 막히면(콜백 주소 미등록) 봇은 알 길이 없다. 등록할 주소를 늘 보여 준다
   log.info(L.dashboard.oauthRedirectHint({ url: callbackUrl() }));
   // 기동 준비(app/startup-prepare) 단계에서 빌드하지 못했으면 기존 화면이 새 서버와 어긋난다
   const stale = freshnessWarning(clientFreshness(PROJECT.dashboardDist, PROJECT.root));

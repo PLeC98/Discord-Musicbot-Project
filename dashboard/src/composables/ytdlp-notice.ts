@@ -20,7 +20,7 @@ async function check() {
   notify({ title: T.available, body: T.availableBody(ytdlp.version ?? T.noVersion, latest, ytdlp.channel), severity: "info", actions: [{ label: T.availableAction, icon: "arrow_forward", to: "/admin?tab=update" }] });
 }
 
-/** App에서 한 번 부른다. 운영자로 들어오면(로그인, 권한 수준 오버라이드를 해제했을 때 포함) 한 번 확인한다 */
+/** App에서 한 번 호출한다. 운영자로 들어오면(로그인, 권한 수준 오버라이드를 해제했을 때 포함) 한 번 확인한다 */
 export function useYtdlpNotice(): void {
   const user = useUserStore();
   let checked = false;

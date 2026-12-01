@@ -1,7 +1,7 @@
 // 출력 스트림. PCM(f32le 48kHz 스테레오)을 20ms 프레임으로 모아 인코딩 세션(media/encode-pool)에 보내고, 돌아온 Opus 패킷을 내준다.
 // @discordjs/voice에는 StreamType.Opus로 넘긴다. inlineVolume을 같이 넘기면 voice가 prism의 디코더, 볼륨, 인코더를 다시 끼운다.
 //
-// 미리 만드는 패킷은 세션의 큐 깊이(depth)까지다: 보낸 것 + 받아 둔 것 + 읽는 쪽 버퍼. 볼륨 게인은 프레임을 보낼 때 실으므로 바꾼 뒤 큐에 쌓인 만큼 늦게 들린다.
+// 미리 만드는 패킷은 세션의 큐 깊이(depth)까지다: 보낸 것 + 받아 둔 것 + 읽는 쪽 버퍼. 볼륨 게인은 프레임을 보낼 때 담으므로 바꾼 뒤 큐에 쌓인 만큼 늦게 들린다.
 // 받은 PCM 청크는 프레임으로 다 잘라 보낼 때까지 쓰기 callback을 미뤄 위쪽(스플라이서, ffmpeg 파이프)에 쌓아 둔다.
 // 패킷은 voice가 read() 할 때 그 자리에서 받는다(drain). 기다리는 동안 이벤트로 온 패킷은 바로 push 한다(처음, 일시정지).
 
@@ -32,7 +32,7 @@ class OpusOutput extends Duplex {
   #frames: Buffer[] = [];
   #inflight = 0;
   #ready: Buffer[] = [];
-  // _read가 빈손으로 끝났다. Node는 push가 올 때까지 _read를 다시 부르지 않으므로 다음 패킷은 바로 push 한다
+  // _read가 빈손으로 끝났다. Node는 push가 올 때까지 _read를 다시 호출하지 않으므로 다음 패킷은 바로 push 한다
   #waiting = false;
   #started = false;
   #pending: Pending | null = null;
@@ -73,7 +73,7 @@ class OpusOutput extends Duplex {
     return this.#last ?? { inflight: this.#inflight, ready: this.#ready.length + this.readableLength, frames: this.#frames.length, depth: this.#session.depth, ...this.#session.describe() };
   }
 
-  // 와 있는 패킷을 먼저 받고 읽는다. _read가 한 번 빈손으로 끝나면 Node가 _read를 다시 부르지 않아 여기서 받아야 한다.
+  // 와 있는 패킷을 먼저 받고 읽는다. _read가 한 번 빈손으로 끝나면 Node가 _read를 다시 호출하지 않아 여기서 받아야 한다.
   // 읽은 뒤에 보낸다(읽는 쪽 버퍼가 줄어든 뒤라야 큐 깊이를 바로 센다)
   override read(size?: number) {
     // 처음에는 큐 깊이만큼 모일 때까지 기다리므로 받아 둔 것이 있어도 받는다
@@ -84,7 +84,7 @@ class OpusOutput extends Duplex {
     // voice가 읽어 간 패킷은 곧 보내는 패킷이다(봇 상태 탭의 업로드)
     if (packet) addVoicePacket(packet.length);
     this.#pump();
-    // 빈손이면 voice가 그 20ms를 무음으로 채운다. 원인을 가른다: 보낸 것이 있으면 워커가 늦었고, 보낸 것도 없으면 입력 PCM이 끊겼다(끝내는 중은 빼고)
+    // 빈손이면 voice가 그 20ms를 무음으로 채운다. 원인을 판별한다: 보낸 것이 있으면 워커가 늦었고, 보낸 것도 없으면 입력 PCM이 끊겼다(끝내는 중은 빼고)
     if (packet === null && size !== 0 && this.#started && !this.readableEnded) {
       if (this.#inflight) this.#session.late();
       else if (!this.writableEnded) this.#session.underrun();
@@ -136,7 +136,7 @@ class OpusOutput extends Duplex {
     this.push(this.#ready.shift());
   }
 
-  // 큐 깊이가 허락하는 만큼 프레임을 잘라 보낸다. 청크를 다 자르면 그 callback을 부른다(다음 청크가 바로 들어올 수 있다).
+  // 큐 깊이가 허락하는 만큼 프레임을 잘라 보낸다. 청크를 다 자르면 그 callback을 호출한다(다음 청크가 바로 들어올 수 있다).
   // callback, 세션이 다시 이 함수에 들어오는 것을 막는다(바깥 루프가 이어 처리한다)
   #pump() {
     if (this.#pumping || this.destroyed) return;
@@ -160,7 +160,7 @@ class OpusOutput extends Duplex {
     while (this.#frames.length && this.#inflight + this.#ready.length + this.readableLength < this.#session.depth) {
       const frame = this.#frames.shift() as Buffer;
       this.#inflight++;
-      // 볼륨 게인과 정규화 게인을 곱해 싣는다. 정규화 게인은 프레임을 보낼 때 정해지므로 큐에 쌓인 만큼 늦게 들린다
+      // 볼륨 게인과 정규화 게인을 곱해 담는다. 정규화 게인은 프레임을 보낼 때 정해지므로 큐에 쌓인 만큼 늦게 들린다
       const { gain, press }: TapFrame = this.#tap?.frame(this.#pos) ?? NO_TAP;
       this.#pos += FRAME_BYTES / 8;
       this.#session.send(frame, clampGain(this.#gain * 10 ** (gain / 20)), press);

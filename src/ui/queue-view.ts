@@ -1,5 +1,5 @@
-// 대기열 화면(Components V2). /queue와 재생 패널의 대기열 버튼이 같이 쓰고, 다음 곡들만 보인다. 본인에게만 보이는 화면이라 보는 사람의 역할로 버튼을 고른다.
-// 버튼, 메뉴는 누른 때의 대기열로 다시 그리고, 곡은 대기열 ID로 가리키고, 고르기와 곡 버튼에는 세션을 실어 지난 재생의 화면을 가린다. 음성 채널은 들어오면 바로 풀리는 조건이라 버튼을 숨기지 않고 누를 때 거절한다
+// 대기열 화면(Components V2). /queue와 재생 패널의 대기열 버튼이 같이 쓰고, 다음 곡들만 표시한다. 본인에게만 보이는 화면이라 보는 사람의 역할로 버튼을 고른다.
+// 버튼, 메뉴는 누른 때의 대기열로 다시 그리고, 곡은 대기열 ID로 가리키고, 고르기와 곡 버튼에는 세션을 담아 지난 재생의 화면을 가린다. 음성 채널은 들어오면 바로 풀리는 조건이라 버튼을 숨기지 않고 누를 때 거절한다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, type MessageActionRowComponentBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, ModalBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, type StringSelectMenuOptionBuilder, TextDisplayBuilder, TextInputBuilder, TextInputStyle, resolveColor } from "discord.js";
 import { blockedAt, type EditAction } from "../rules/queue-edit.ts";

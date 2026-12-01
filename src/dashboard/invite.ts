@@ -11,7 +11,7 @@ const canInvite = (userId: string) => canInviteBy(appOwners(), userId);
 
 // ── 서버 목록 ──
 
-/** 서버 관리 권한이 있는 서버(봇이 들었는지는 호출부가 지금 값으로 뺀다) */
+/** 서버 관리 권한이 있는 서버(봇이 들었는지는 호출부가 현재 값으로 뺀다) */
 type ManagedGuild = { id: string; name: string; icon: string | null };
 
 const manages = (g: UserGuild) => g.owner || new PermissionsBitField(BigInt(g.permissions)).has(PermissionFlagsBits.ManageGuild);

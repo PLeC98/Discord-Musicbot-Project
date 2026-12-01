@@ -1,5 +1,5 @@
 // 청취 기록 통계와 청취 기록 표(운영자 패널 DB 브라우저)의 조회 워커. 1년 치 재생을 읽고 묶는 일을 음성 프레임 타이머가 도는 메인 스레드에서 하지 않는다.
-// 받은 경로로 읽기 전용 연결을 조회마다 열고 닫는다(열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다). 필터링에 필요한 값은 조회에 실려 온다
+// 받은 경로로 읽기 전용 연결을 조회마다 열고 닫는다(열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다). 필터링에 필요한 값은 조회에 담겨 온다
 
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
@@ -149,8 +149,8 @@ function rowsInPeriod(conn: Database.Database, tables: { plays: string; hours: s
   return { plays, hours };
 }
 
-// 서버 통계. 재생한 채널을 모두 볼 수 있는 재생만 센다(지금 있는 채널은 보는 사람의 권한, 없어진 채널은 기록 당시 모두에게 공개였는지)
-// to: 기간의 끝(리캡), channels: 서버 리캡이 세는 채널(listening-query의 RecapChannels, 없으면 viewer)
+// 서버 통계. 재생한 채널을 모두 볼 수 있는 재생만 집계한다(지금 있는 채널은 보는 사람의 권한, 없어진 채널은 기록 당시 모두에게 공개였는지)
+// to: 기간의 끝(리캡), channels: 서버 리캡이 집계하는 채널(listening-query의 RecapChannels, 없으면 viewer)
 type Range = { from: number | null; to?: number | null; channels?: "viewer" | "audience" | "public" };
 
 function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "guild" }> & Range) {
@@ -159,7 +159,7 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
   const visible = new Set(q.visibleChannels);
   const existing = new Set(q.existingChannels);
   const hidden = new Set<string>();
-  // 채널을 모르는 재생(채널을 알기 전에 끝났다)은 볼 수 있는지 판정할 수 없어 세지 않는다
+  // 채널을 모르는 재생(채널을 알기 전에 끝났다)은 볼 수 있는지 판정할 수 없어 집계하지 않는다
   const placed = new Set<string>();
   for (const h of hourRows) {
     const channel = String(h.channel_id);
@@ -237,8 +237,8 @@ function itemsBefore(conn: Database.Database, q: RecapJob["query"]): Set<string>
   return new Set(keys as string[]);
 }
 
-// 작년의 합계. 올해와 같은 채널 조건과 뺄 항목으로 센다
-// 지난 같은 기간을 같은 조건(채널, 뺄 키)으로 집계한 것
+// 작년의 합계. 올해와 같은 채널 조건과 제외할 항목으로 집계한다
+// 지난 같은 기간을 같은 조건(채널, 제외할 키)으로 집계한 것
 function previousStatsOf(conn: Database.Database, q: RecapJob["query"], [from, to]: [number, number], groups: NameGroups): Previous {
   const range = { ...q, from, to };
   const found = q.kind === "guild" ? guildRows(conn, range as Extract<RecapJob["query"], { kind: "guild" }>) : userRows(conn, range as Extract<RecapJob["query"], { kind: "user" }>);
@@ -247,7 +247,7 @@ function previousStatsOf(conn: Database.Database, q: RecapJob["query"], [from, t
   return previousOf(aggregate({ ...kept, items, from, to, clock: clockOf(q.timeZone), personal: q.kind === "user" }));
 }
 
-// 기간 전에 들은 재생 항목의 확인된 가수(가수 목록의 키). 새로 만난 가수를 가른다
+// 기간 전에 들은 재생 항목의 확인된 가수(가수 목록의 키). 새로 만난 가수를 판별한다
 function artistsBeforeOf(conn: Database.Database, keys: Set<string>, groups: NameGroups): Set<string> {
   const out = new Set<string>();
   for (const item of itemsOf(conn, [...keys], groups).values()) if (item.info?.confirmed && item.info.songKey) for (const name of item.info.artists) out.add(`artist:${nameKey(name)}`);
@@ -262,7 +262,7 @@ function runRecap(job: RecapJob): RecapReply {
       const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
       const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
       const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
-      // 새로 들은 곡, 가수와 지난 기간 비교는 지난 같은 기간의 시작부터 기록이 온전할 때만. 작년 원본이 지워졌으면 작년 비교는 저장된 연 리캡의 합계로(순위 비교는 없다)
+      // 새로 들은 곡, 가수와 지난 기간 비교는 지난 같은 기간의 시작부터 기록이 온전할 때만. 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
       const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
       const heardBefore = complete ? itemsBefore(conn, q) : null;
       const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistNames: null } : null;

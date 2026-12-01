@@ -24,9 +24,9 @@ type CommandData = { toJSON(): RESTPostAPIApplicationCommandsJSONBody };
 /** 명령 정의를 만드는 함수. C는 봇 기본 언어의 명령 문구표. 다른 언어의 문구는 배포할 때 단다 */
 type DefineCommand = (C: CommandsText) => CommandData;
 /**
- * 서버 안에서만 쓰는 명령. 부르는 쪽(이벤트)이 서버 상호작용인지 먼저 본다. name: 언어마다 같은 명령 이름(등록과 실행 목록의 키).
+ * 서버 안에서만 쓰는 명령. 호출하는 쪽(이벤트)이 서버 상호작용인지 먼저 본다. name: 언어마다 같은 명령 이름(등록과 실행 목록의 키).
  * enabled: 운영자 설정으로 기능을 껐으면 false. 등록에서 빠져 디스코드 명령 목록에 뜨지 않는다
- * autocomplete: 자동완성을 켠 옵션의 선택지. 3초 안에 respond로 응답한다. 예외를 던지면 부르는 쪽이 빈 목록으로 응답한다
+ * autocomplete: 자동완성을 켠 옵션의 선택지. 3초 안에 respond로 응답한다. 예외를 던지면 호출하는 쪽이 빈 목록으로 응답한다
  */
 type GuildCommand = {
   name: string;

@@ -1,13 +1,13 @@
-// 서버와 화면이 주고받는 모양: 로그인 배경. 운영자가 디스플레이 탭에서 그림, 영상을 올려 다듬고, 봇이 단계(폭별 그림, 코덱별 HLS)를 인코딩해 로그인 화면이 받는다
-// 브라우저도 읽으므로 Node를 부르지 않는다
+// 서버와 화면이 주고받는 모양: 로그인 배경. 운영자가 디스플레이 탭에서 이미지, 영상을 올려 다듬고, 봇이 단계(폭별 이미지, 코덱별 HLS)를 인코딩해 로그인 화면이 받는다
+// 브라우저도 읽으므로 Node를 import하지 않는다
 // 파일은 봇이 사람이 건드리지 않는 저장 위치(database/dashboard/login-background)에 배경마다 따로 둔다. 원본은 단계를 다 인코딩하면 삭제한다
 
 import type { Code } from "../../rules/problems.ts";
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 
-/** 정지 그림(이미지 배경, 영상의 썸네일)을 내는 폭(WebP). 원본(크롭)보다 큰 폭은 만들지 않고, 원본이 가장 작은 폭보다 작으면 원본 폭 하나 */
+/** 정지 이미지(이미지 배경, 영상의 썸네일)를 내는 폭(WebP). 원본(크롭)보다 큰 폭은 만들지 않고, 원본이 가장 작은 폭보다 작으면 원본 폭 하나 */
 const LOGIN_BG_WIDTHS = [1280, 1920, 2560, 3840] as const;
-/** 영상 코덱. 기기는 이 순서로 하나를 선택하고 재생 중에는 바꾸지 않는다(재생이 실패하면 다음 코덱, 다 실패하면 정지 그림) */
+/** 영상 코덱. 기기는 이 순서로 하나를 선택하고 재생 중에는 바꾸지 않는다(재생이 실패하면 다음 코덱, 다 실패하면 정지 이미지) */
 const LOGIN_BG_CODECS = ["av1", "vp9", "h264"] as const;
 type LoginBackgroundCodec = (typeof LOGIN_BG_CODECS)[number];
 
@@ -57,22 +57,22 @@ type LoginBackgroundPosition = { x: number; y: number };
 
 // ── 로그인 화면(로그인 전, 공개) ──
 
-/** 폭별 그림 하나 */
+/** 폭별 이미지 하나 */
 type LoginBackgroundStill = { width: number; url: string };
 /** HLS 단계 하나. codecs는 RFC 6381 코덱 문자열, bandwidth는 2초 최대(bps). 기기 판정(decodingInfo)에 그대로 넘긴다. HLS 목록의 값과 같은 기록에서 만든다 */
 type LoginBackgroundRung = { width: number; height: number; codecs: string; bandwidth: number; frameRate: number };
 /** 코덱 하나의 HLS 목록(url, 단계는 낮은 것부터). 코덱을 섞은 목록은 두지 않는다 */
 type LoginBackgroundStream = { codec: LoginBackgroundCodec; url: string; rungs: LoginBackgroundRung[] };
-/** 장면 하나. at은 인코딩한 영상의 처음부터 초, color는 그 장면의 색(화면 색 체계의 바탕색 씨앗, #RRGGBB. 쓸 만한 색이 없으면 null = 회색 테마) */
+/** 장면 하나. at은 인코딩한 영상의 처음부터 초, color는 그 장면의 색(화면 색 체계의 바탕색을 만드는 기준 색상, #RRGGBB. 쓸 만한 색이 없으면 null = 회색 테마) */
 type LoginBackgroundScene = { at: number; color: string | null };
 /** 로그인 화면에 쓰는 것. 화면에서 거는 값과 지금 배경의 보일 위치 */
 type LoginBackgroundLook = LoginBackgroundOptions & { position: LoginBackgroundPosition };
 /**
  * GET /api/login-background(로그인 전, 캐시하지 않음, ETag). none이면 봇 프로필 이미지 배경.
- * 파일 주소는 /login-background/:id/…이고 id는 배경마다 다르다. 폭별 그림, 세그먼트는 1년 immutable이고 HLS 목록(.m3u8)은 캐시하지 않는다.
- * 인코딩 중이면 생긴 것만 싣는다(썸네일 → H.264 → AV1, VP9). 보고 있는 화면은 받은 그대로 두고 다음 방문부터 더한 것을 쓴다.
- * stills는 이미지면 그 그림, 영상이면 운영자가 선택한 썸네일(첫 화면, 마지막 폴백). color는 대표색(장면 색과 같은 형식, 없으면 null).
- * 원본, 기록 목록, 올린 파일 이름, 받은 링크는 싣지 않는다
+ * 파일 주소는 /login-background/:id/…이고 id는 배경마다 다르다. 폭별 이미지, 세그먼트는 1년 immutable이고 HLS 목록(.m3u8)은 캐시하지 않는다.
+ * 인코딩 중이면 생긴 것만 담는다(썸네일 → H.264 → AV1, VP9). 보고 있는 화면은 받은 그대로 두고 다음 방문부터 더한 것을 쓴다.
+ * stills는 이미지면 그 이미지, 영상이면 운영자가 선택한 썸네일(첫 화면, 마지막 폴백). color는 대표색(장면 색과 같은 형식, 없으면 null).
+ * 원본, 기록 목록, 올린 파일 이름, 받은 링크는 담지 않는다
  */
 type LoginBackground = { kind: "none" } | { kind: "image"; id: string; stills: LoginBackgroundStill[]; color: string | null; look: LoginBackgroundLook } | { kind: "video"; id: string; stills: LoginBackgroundStill[]; color: string | null; scenes: LoginBackgroundScene[]; streams: LoginBackgroundStream[]; look: LoginBackgroundLook };
 
@@ -86,10 +86,10 @@ type LoginBackgroundCrop = { x: number; y: number; w: number; h: number };
  */
 type LoginBackgroundEdit = { crop: LoginBackgroundCrop; range: [number, number] | null; thumbAt: number | null; rotate?: 0 | 90 | 180 | 270; flip?: boolean };
 /**
- * 세트 크기 추산(편집 창의 예상 파일 크기, 예상 인코딩 시간). 편집 전에만 싣는다.
- * 원본을 받을 때 원본 전체를 한 번 빠르게 인코딩해 초마다의 세트 크기(perSecond, 그림은 빈다)를 둔다. 구간을 바꾸면 그 초를 더하기만 한다.
+ * 세트 크기 추산(편집 창의 예상 파일 크기, 예상 인코딩 시간). 편집 전에만 담는다.
+ * 원본을 받을 때 원본 전체를 한 번 빠르게 인코딩해 초마다의 세트 크기(perSecond, 이미지는 빈다)를 둔다. 구간을 바꾸면 그 초를 더하기만 한다.
  * 크롭을 정하면 그 크롭, 구간만 다시 센다: crop, counted는 perSecond를 잰 크롭과 구간(처음은 전체), counting은 세는 중.
- * 선택한 크롭이 crop과 다르거나 구간이 counted 밖이면 화면이 다시 세게 한다. stillBytes는 정지 그림 세트.
+ * 선택한 크롭이 crop과 다르거나 구간이 counted 밖이면 화면이 다시 세게 한다. stillBytes는 정지 이미지 세트.
  * encodeRatio는 영상 1초를 인코딩하는 데 드는 초(이 기기에서 잰 추산의 속도에 미리 잰 세트 비율을 곱한 것).
  * rough는 원본이 아닌 것으로 잰 추산(유튜브: 480p로 재고 고해상도는 적용한 뒤에 다운로드한다)
  */
@@ -103,10 +103,10 @@ type LoginBackgroundPhase = "preparing" | "editing" | "queued" | "encoding" | "r
 type LoginBackgroundShows = "none" | "thumb" | "partial" | "full";
 /**
  * 배경 하나. from은 올린 곳(유튜브는 다운로드 대행), name은 올린 파일 이름, 링크, at은 올린 때, usedAt은 마지막으로 로그인 화면에 쓴 때(ms, 걸 때와 내릴 때 적는다).
- * bytes는 지금 가진 파일 전부, width, height, duration, fps는 원본(그림은 duration, fps 0).
+ * bytes는 지금 가진 파일 전부, width, height, duration, fps는 원본(이미지는 duration, fps 0).
  * stages는 이 배경에 해당하는 단계, stage는 지금 하는 단계(없으면 null), progress는 그 단계의 0 ~ 1, done은 끝난 단계.
- * resumed는 봇이 다시 시작해 끝난 단계는 두고 이어서 인코딩하는 중. thumb은 기록 줄에 표시할 가장 작은 정지 그림(아직 없으면 null).
- * strip은 시간 막대 장면 띠(GET /:id/strip의 WebP 한 장): count 장을 every 초 간격으로(장면은 그 구간의 가운데 즈음), columns 열 격자, 한 셀 width × height. estimate는 미리보기 단계가 끝나고 편집을 적용하기 전까지 싣는다
+ * resumed는 봇이 다시 시작해 끝난 단계는 두고 이어서 인코딩하는 중. thumb은 기록 줄에 표시할 가장 작은 정지 이미지(아직 없으면 null).
+ * strip은 시간 막대 장면 띠(GET /:id/strip의 WebP 한 장): count 장을 every 초 간격으로(장면은 그 구간의 가운데 즈음), columns 열 격자, 한 셀 width × height. estimate는 미리보기 단계가 끝나고 편집을 적용하기 전까지 담는다
  */
 type LoginBackgroundItem = {
   id: string;
@@ -146,7 +146,7 @@ type LoginBackgroundEncoder = { codec: LoginBackgroundCodec; encoder: string | n
 /**
  * 지금 도는 인코딩 하나(H.264, 인코딩 단계의 ffmpeg, 봇 전체에서 한 번에 하나). id는 배경, rungs는 함께 인코딩하는 단계(나눠 인코딩하면 여럿),
  * lp는 AV1의 병렬 단계(남은 메모리에 맞춰 선택한 것, AV1이 없으면 null), cores는 CPU 선호도로 지정한 코어 수(설정하지 못하는 환경이면 null), 논리 코어 수,
- * speed는 실시간의 몇 배(인코딩한 영상 초 ÷ 걸린 초, 시작하고 3초 동안은 null). 메모리, 루프 지연은 봇 상태 탭이 보인다
+ * speed는 실시간의 몇 배(인코딩한 영상 초 ÷ 걸린 초, 시작하고 3초 동안은 null). 메모리, 루프 지연은 봇 상태 탭이 보여 준다
  */
 type LoginBackgroundBake = { id: string; rungs: Array<{ codec: LoginBackgroundCodec; short: number }>; lp: number | null; cores: { bound: number | null; total: number }; speed: number | null };
 /**
@@ -158,7 +158,7 @@ type LoginBackgroundBake = { id: string; rungs: Array<{ codec: LoginBackgroundCo
  * 한도는 인코딩을 마칠 때, 한도를 바꿀 때 지킨다: 다 인코딩한 기록 중 current를 뺀 것을 마지막으로 쓴 지 오래된 것부터 삭제한다(previous는 맨 마지막).
  *
  * POST /upload?name=(본문은 파일 그대로), POST /link { url }은 새 배경을 만든다(편집 전 단계가 끝나면 editing).
- * GET /:id/preview는 편집 창의 미리보기(영상 480p, 그림, 원본과 함께 삭제한다), GET /:id/strip은 시간 막대 장면 띠.
+ * GET /:id/preview는 편집 창의 미리보기(영상 480p, 이미지, 원본과 함께 삭제한다), GET /:id/strip은 시간 막대 장면 띠.
  * 기록 카드는 공개 파일(썸네일, H.264 720p)이 생기면 그것을, 그 전에는 미리보기를 표시한다.
  * PUT /:id/estimate { crop, range }은 그 크롭, 구간으로 다시 센다. PUT /:id/edit LoginBackgroundEdit는 편집을 적용해 인코딩한다(editing일 때만, 한 번만).
  * PUT /:id/position LoginBackgroundPosition. POST /:id/cancel은 편집 취소, 인코딩 취소이고, DELETE /:id(기록에서 삭제)도 만드는 중이면 같다.

@@ -41,7 +41,7 @@ type ResumeHint = { playId: string; itemKey: string };
 
 type Deps = {
   guildId: string;
-  /** 그 음성 채널이 @everyone에게 보이나. 모르면 false(공개로 잘못 세지 않게) */
+  /** 그 음성 채널이 @everyone에게 보이나. 모르면 false(공개로 잘못 집계하지 않게) */
   isPublic: (channelId: string) => boolean;
   /** 이 서버의 기록이 켜져 있나 */
   recording?: () => boolean;
@@ -62,7 +62,7 @@ type ServerPart = {
   playedMs: number;
   heardMs: number;
   listeners: Listeners;
-  /** 이 서버 행에서 사람마다 들은 시간(30초 넘게 들은 인원을 센다). 저장하지 않는다 */
+  /** 이 서버 행에서 사람마다 청취 시간(30초 넘게 들은 인원을 센다). 저장하지 않는다 */
   heardBy: Map<string, number>;
   hours: Map<string, HourRecord>;
   spans: Span[];
@@ -104,7 +104,7 @@ type Open = {
   retired: Set<string>;
 };
 
-// 재생 행의 요청 메타데이터. 다른 플랫폼에서 요청한 곡이면 재생 중 패널에 보인 그림(곡 객체의 그림)을 함께 남긴다
+// 재생 행의 요청 메타데이터. 다른 플랫폼에서 요청한 곡이면 재생 중 패널에 표시된 앨범아트(곡 객체의 앨범아트)를 함께 남긴다
 const requestOf = (track: QueuedTrack, item: ItemRecord): RequestMeta => ({ ...track.requestMeta, ...(item.platform !== track.platform && track.thumbnail ? { art: track.thumbnail } : {}) });
 
 const kindOf = (track: QueuedTrack): PlayKind => {
@@ -114,8 +114,8 @@ const kindOf = (track: QueuedTrack): PlayKind => {
 
 const KEY_PLATFORMS: Record<string, string> = { yt: "youtube", sc: "soundcloud", dl: "direct" };
 
-// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름과 그림은 요청한 쪽의 것이라 항목에 쓰지 않는다.
-// 유튜브 영상의 그림은 영상 id로 만든다(캐시에 있는 곡은 다시 추출하지 않아 음원 메타데이터로는 채워지지 않는다)
+// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름과 앨범아트는 요청 측의 것이라 항목에 쓰지 않는다.
+// 유튜브 영상의 썸네일은 영상 ID로 만든다(캐시에 있는 곡은 다시 추출하지 않아 음원 메타데이터로는 채워지지 않는다)
 function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
   const platform = KEY_PLATFORMS[key.slice(0, key.indexOf(":"))] ?? track.platform;
   const own = platform === track.platform;
@@ -136,7 +136,7 @@ const blankListeners = (): Listeners => ({ start: 0, end: 0, over30s: 0, max: 0,
 const addedViaOf = (track: QueuedTrack) => track.addedVia ?? (track.autoplay ? "autoplay" : null);
 
 // 마지막 구간의 끝에서 이어지면 늘리고, 아니면(위치 이동) 새 구간
-// 지금 제목의 곡 구간에 들은 시간을 더한다. 마지막 구간과 제목이 같으면 이어 붙이고, 다르면 새 구간을 연다. 상한을 넘으면 더하지 않는다
+// 지금 제목의 곡 구간에 청취 시간을 더한다. 마지막 구간과 제목이 같으면 이어 붙이고, 다르면 새 구간을 연다. 상한을 넘으면 더하지 않는다
 function addHeard(segments: SegmentPart[], title: OpenTitle | null, delta: number, at: number) {
   if (!title) return;
   const last = segments[segments.length - 1];
@@ -371,7 +371,7 @@ class ListeningRecorder {
     this.guard(() => this.tally());
   }
 
-  // 마지막 경계 뒤의 증가분을 더한다. 경계마다 부른다(듣는 사람이 바뀌기 전, 리소스를 바꾸기 전, 곡 끝, 정시)
+  // 마지막 경계 뒤의 증가분을 더한다. 경계마다 호출한다(듣는 사람이 바뀌기 전, 리소스를 바꾸기 전, 곡 끝, 정시)
   // 이벤트 루프가 막히면 playbackDuration이 늦게 따라잡아, 막힌 직후 몇 초가 다음 구간에 들어갈 수 있다
   tally(at = this.now()) {
     const open = this.open;
@@ -424,7 +424,7 @@ class ListeningRecorder {
     if (people >= 2) row.togetherMs += delta;
   }
 
-  // 개인 기록을 쌓는 사람 중 지금 듣는 사람마다 들은 시간, 함께 들은 시간, 위치 구간을 더한다.
+  // 개인 기록을 쌓는 사람 중 지금 듣는 사람마다 청취 시간, 함께 들은 시간, 위치 구간을 더한다.
   // 누구에게 쌓을지는 경계마다 정해 둔다(enlist). 설정이 바뀌었다는 알림은 저장한 뒤에 오므로, 그 사이의 시간은 바뀌기 전의 설정으로 나눈다
   tallyPeople(open: Open, delta: number, from: number, hour: number, at: number) {
     const together = this.listeners.size >= 2;
@@ -558,7 +558,7 @@ class ListeningRecorder {
     if (this.open) this.open.replayed = true;
   }
 
-  /** 그 곡을 틀지 못해 넘긴다. 열린 재생이 그 곡의 것이면 다음에 리소스가 바뀌거나 곡이 끝날 때 오류로 닫는다(그사이 옛 리소스가 내는 소리도 센다) */
+  /** 그 곡을 틀지 못해 넘긴다. 열린 재생이 그 곡의 것이면 다음에 리소스가 바뀌거나 곡이 끝날 때 오류로 닫는다(그사이 옛 리소스가 내는 소리도 집계한다) */
   failed(track: QueuedTrack | null) {
     if (this.open && this.open.track === track) this.pendingEnd = "error";
   }
@@ -602,7 +602,7 @@ class ListeningRecorder {
     return Math.max(server.listeners.over30s, [...server.heardBy.values()].filter((ms) => ms > COUNTED_MS).length);
   }
 
-  // 열린 재생의 지금 값을 쓸 것에 넣는다(서버 행, 사람마다의 개인 행)
+  // 열린 재생의 현재 값을 쓸 것에 넣는다(서버 행, 사람마다의 개인 행)
   stage(open: Open) {
     if (!open.sounded) return;
     if (open.server) this.stageServer(open, open.server);
@@ -647,7 +647,7 @@ class ListeningRecorder {
     for (const row of server.hours.values()) this.unsaved.hours.set(`${row.playId}|${row.hour}|${row.channelId}`, { ...row });
   }
 
-  // 그 사람의 개인 행. 들은 시간이 없으면 넣지 않는다. end: 재생의 끝 대신 기록할 끝(사용 중지한 때와 위치). 넣었으면 true
+  // 그 사람의 개인 행. 청취 시간이 없으면 넣지 않는다. end: 재생의 끝 대신 기록할 끝(사용 중지한 때와 위치). 넣었으면 true
   stagePerson(open: Open, userId: string, person: PersonPart, end: Pick<PersonalRecord, "endedAt" | "endReason" | "endPositionMs"> = open) {
     if (person.heardMs <= 0) return false;
     this.unsaved.items.set(open.item.key, open.item);
@@ -699,7 +699,7 @@ class ListeningRecorder {
     return segments.map(({ seq: _seq, ...segment }) => segment);
   }
 
-  /** 쓸 것. 열린 재생의 지금 값도 넣는다. 시간 행은 모두 그 재생(서버 행, 개인 행)과 함께 들어 있다(stage) */
+  /** 쓸 것. 열린 재생의 현재 값도 넣는다. 시간 행은 모두 그 재생(서버 행, 개인 행)과 함께 들어 있다(stage) */
   pending(): Required<listening.Batch> {
     if (this.open) this.stage(this.open);
     const { plays, hours, items, personal, personalHours, titles } = this.unsaved;
@@ -726,7 +726,7 @@ class ListeningRecorder {
 
   /**
    * 플레이어를 버리거나 봇을 끈다. 지금 위치에서 닫는다. 세션이 재생 id를 들고 있으면 다음 기동, /join이 같은 재생을 다시 연다.
-   * 세션 저장보다 뒤에 부른다(닫으면 재생 id가 비어 세션에 들어가지 않는다)
+   * 세션 저장보다 뒤에 호출한다(닫으면 재생 id가 비어 세션에 들어가지 않는다)
    */
   finish({ reason = "stop" }: { reason?: string } = {}) {
     this.guard(() => {

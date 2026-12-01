@@ -78,7 +78,7 @@ function slotsFrom(raw: unknown, has: (id: string) => boolean): Map<number, Slot
 
 const indexOf = (map: Map<number, Slot>): Index => ({ slots: Object.fromEntries([...map].map(([size, slot]) => [String(size), slot])) });
 
-/** 슬롯들. 처음 부를 때 폴더에서 읽고(목록에 없는 파일은 삭제한다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
+/** 슬롯들. 처음 호출할 때 폴더에서 읽고(목록에 없는 파일은 삭제한다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
 function loaded(): Map<number, Slot> {
   if (slots) return slots;
   let names: string[] = [];
@@ -148,7 +148,7 @@ async function inspect(raw: Buffer, size: number): Promise<{ ok: true; image: St
 }
 
 /** 그 크기에 이미지를 올린다(정사각형 png, webp, jpeg, 변 16 이상, 또는 svg). 기록 맨 앞에 두어 지금 이미지로 쓰고, 기록을 넘친 옛 이미지는 삭제한다 */
-// go: 이미지를 검사하고 변환한 뒤, 파일을 쓰기 직전에 부르는 확인 함수(대시보드: 그사이 세션이 끝났는지 확인). 예외를 던지면 쓰지 않는다
+// go: 이미지를 검사하고 변환한 뒤, 파일을 쓰기 직전에 호출하는 확인 함수(대시보드: 그사이 세션이 끝났는지 확인). 예외를 던지면 쓰지 않는다
 async function addFavicon(size: number, raw: Buffer, go?: () => void): Promise<Added> {
   const checked = await inspect(raw, size);
   if (!checked.ok) return checked;

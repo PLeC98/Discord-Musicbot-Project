@@ -17,12 +17,12 @@ import { logTextError } from "../infra/log/log-text.ts";
 
 const log = logger.child({ category: "voice" });
 
-/** 음성 라이브러리에서 부르는 것. newSessionAt: 그 샤드가 마지막으로 게이트웨이 새 세션을 받은 때(ms, infra/gateway-sessions). 없으면 새 세션을 모르는 것으로 본다 */
+/** 음성 라이브러리에서 호출하는 것. newSessionAt: 그 샤드가 마지막으로 게이트웨이 새 세션을 받은 때(ms, infra/gateway-sessions). 없으면 새 세션을 모르는 것으로 본다 */
 type VoiceLib = { joinVoiceChannel: typeof joinVoiceChannel; entersState: typeof entersState; newSessionAt?: (shardId: number) => number | null };
 /** 연결을 맡으며 읽고 바꾸는 플레이어 필드 */
 type VoiceHost = Pick<Player, "audioPlayer" | "connection" | "dispose" | "currentTrack" | "guild" | "onVoiceRecovered" | "voiceChannel" | "syncHolds" | "movedVoiceStatus" | "noticeStage">;
 type LinkState = "idle" | "joining" | "ready" | "waiting" | "recovering" | "closed";
-/** 게이트웨이의 봇 음성 상태에서 일어난 일. 억제 사유, 화면은 부른 쪽이 맞춘다(player.syncHolds) */
+/** 게이트웨이의 봇 음성 상태에서 일어난 일. 억제 사유, 화면은 호출한 쪽이 맞춘다(player.syncHolds) */
 type BotStateChange = { left: boolean; moved: boolean };
 
 const VOICE_LIB: VoiceLib = { joinVoiceChannel, entersState };
@@ -44,7 +44,7 @@ const LIVE: ReadonlySet<LinkState> = new Set(["joining", "ready", "waiting", "re
 const RECOVERY_ATTEMPTS_MAX = 5; // 한 번 끊겼을 때 연결 복구가 실패해도 되는 횟수(게이트웨이가 끊긴 동안의 실패는 세지 않는다). 넘으면 세션을 저장하고 정리한다
 // 빠짐, 사라짐으로 버릴 때의 정리 인자(세션 삭제)
 const FORCED_OUT = { reason: L.voice.reasonKicked(), session: "remove", panel: "disconnected", end: "kicked" } as const;
-// 스테이지가 끝나도 쫓겨난 것과 같은 빠짐 알림만 온다. 가르는 것은 음성 서버의 닫힘 코드: 끝나면 모두를 끊어 4022, 한 명만 내보내면 4014.
+// 스테이지가 끝나도 쫓겨난 것과 같은 빠짐 알림만 온다. 판별하는 것은 음성 서버의 닫힘 코드: 끝나면 모두를 끊어 4022, 한 명만 내보내면 4014.
 // 4014는 빠짐 알림보다 먼저, 4022는 0.1 ~ 0.2초 뒤에 온다. 코드가 끝내 오지 않으면 둘 다 말한다
 const STAGE_ENDED = { reason: L.voice.reasonStageEnded(), session: "remove", panel: "disconnected", end: "stage-ended" } as const;
 const STAGE_OUT = { reason: L.voice.reasonStageOut(), session: "remove", panel: "disconnected", end: "stage-disconnect" } as const;
@@ -65,14 +65,14 @@ class VoiceLink {
   waitCloseCode: number | null = null;
   waitAt: number | null = null; // 끊겨 기다리기 시작한 때
   readyAt: number | null = null; // 연결이 마지막으로 Ready가 된 때
-  /** 지금 음성 서버 연결이 닫힌 코드(새 연결이면 비운다). 스테이지에서 빠진 이유를 가른다 */
+  /** 지금 음성 서버 연결이 닫힌 코드(새 연결이면 비운다). 스테이지에서 빠진 이유를 판별한다 */
   lastCloseCode: number | null = null;
   closeWaiters: Array<(code: number | null) => void> = [];
   recoveryAttempts = 0; // 이번 복구의 회차
   recoveryFailures = 0; // 이번 복구에서 센 실패 횟수
   /** 이번 복구에서 게이트웨이가 끊겨 실패를 세지 않은 적이 있다(그 로그는 한 번만 남긴다) */
   gatewayWaitNoted = false;
-  // 이번 복구의 마지막 시도가 실패한 원인. 포기 줄이 싣는다(회차별 실패는 debug)
+  // 이번 복구의 마지막 시도가 실패한 원인. 포기 줄이 담는다(회차별 실패는 debug)
   lastRecoveryError: string | null = null;
   /** 사람이 서버 헤드셋 끄기를 풀었다. 다투지 않게 이 연결(복구, 옮겨짐 포함) 동안은 다시 걸지 않는다. 채널에 새로 들어오면 다시 건다 */
   undeafened = false;
@@ -116,7 +116,7 @@ class VoiceLink {
 
   // ── 붙기 ──
 
-  /** 음성 채널에 붙는다. 못 붙으면 예외를 던진다(부른 쪽이 처리). 종료 중이면 붙지 않고 bot-shutting-down 예외를 던진다 */
+  /** 음성 채널에 붙는다. 못 붙으면 예외를 던진다(호출한 쪽이 처리). 종료 중이면 붙지 않고 bot-shutting-down 예외를 던진다 */
   async connect() {
     if (isShuttingDown()) throw codedError("bot-shutting-down", L.voice.connectSkippedShutdown());
     this.state = "joining";
@@ -135,7 +135,7 @@ class VoiceLink {
   }
 
   // 새 연결을 만들어 상태 변화 이벤트를 걸고 오디오 플레이어를 구독한 뒤, 준비될 때까지 기다린다. 모든 새 음성 연결이 여기를 지난다.
-  // 종료 중에는 부르지 않는다(connect와 복구 루프가 바로 앞에서 확인한다)
+  // 종료 중에는 호출하지 않는다(connect와 복구 루프가 바로 앞에서 확인한다)
   async _join(readyMs: number) {
     const player = this.player;
     const channelId = player.voiceChannel?.id;
@@ -228,7 +228,7 @@ class VoiceLink {
       "error",
       bindToGuild(guildId, (error: Error) => this._onError(error)),
     );
-    // 음성 웹소켓 메시지, 상태 바뀜마다 나오는 양이라 trace. 실린 토큰, 암호 키는 로그 sink가 가린다
+    // 음성 웹소켓 메시지, 상태 바뀜마다 나오는 양이라 trace. 담긴 토큰, 암호 키는 로그 sink가 가린다
     connection.on("debug", (message: string) => log.trace(L.voice.connectionDebug({ text: message, channel: this._label() })));
   }
 
@@ -516,7 +516,7 @@ class VoiceLink {
         return { left: false, moved: false };
       }
       // 재연결하는 중이면 쫓겨난 것이 아니다. 봇의 게이트웨이가 끊기면 디스코드가 음성 상태를 지운다. 복구가 다시 참가한다
-      // 4014("재연결하지 말 것")로 끊겨 기다리는 중이면 쫓겨난 것이다(게이트웨이 새 세션은 _renewedSession이 가른다). 음성 서버의 닫힘이 게이트웨이의 빠짐 알림보다 먼저 올 때가 있다
+      // 4014("재연결하지 말 것")로 끊겨 기다리는 중이면 쫓겨난 것이다(게이트웨이 새 세션은 _renewedSession이 판별한다). 음성 서버의 닫힘이 게이트웨이의 빠짐 알림보다 먼저 올 때가 있다
       if (this.state === "recovering" || (this.state === "waiting" && this.waitCloseCode !== DO_NOT_RECONNECT)) {
         log.info(L.voice.leftWhileReconnecting({ channel: this._label() }));
         this.recover(L.voice.recoverStateCleared());
@@ -644,7 +644,7 @@ class VoiceLink {
     this._end(FORCED_OUT);
   }
 
-  // 채널이 남아 있는데 빠졌다. 스테이지면 닫힘 코드로 끝남, 쫓겨남을 가른다
+  // 채널이 남아 있는데 빠졌다. 스테이지면 닫힘 코드로 끝남, 쫓겨남을 판별한다
   _outOf(code: number | null) {
     if (this.player.voiceChannel?.type !== ChannelType.GuildStageVoice) return FORCED_OUT;
     if (code === CALL_TERMINATED) return STAGE_ENDED;

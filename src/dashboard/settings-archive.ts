@@ -83,7 +83,7 @@ const jsonEntry = (json: ArchiveJson) => ({ name: JSON_NAME, data: Buffer.from(`
 const KEEP_NOTHING = () => undefined;
 
 /**
- * 지금 설정 중 그 종류를 ZIP에 담을 항목들을 만든다. release는 다 보냈거나 끊겼을 때 부른다(오디오 캐시가 담을 파일을 지키는 것을 푼다)
+ * 지금 설정 중 그 종류를 ZIP에 담을 항목들을 만든다. release는 다 보냈거나 끊겼을 때 호출한다(오디오 캐시가 담을 파일을 지키는 것을 푼다)
  * @param withFiles  오디오 캐시: 캐시 파일까지(아니면 행 목록만)
  */
 function build(kind: ArchiveKind, { withFiles = true }: { withFiles?: boolean } = {}): { inputs: ZipInput[]; release: () => void } {
@@ -150,7 +150,7 @@ function pinWarnings(value: Record<string, unknown>, now: Record<string, string>
   return [...(ytdlp[0] !== ytdlp[1] ? [rule("archive-ytdlp-pin", { from: ytdlp[1], to: ytdlp[0] })] : []), ...(bgutilMoved ? [rule("archive-bgutil-pin", { from: bgutil[1], to: bgutil[0] })] : [])];
 }
 
-/** keepScope: 불러오는 사람이 앱 소유자가 아니다. 봇 운영자 범위는 지금 값을 그대로 둔다(store/tunables 의 OPERATOR_SCOPE) */
+/** keepScope: 불러오는 사람이 앱 소유자가 아니다. 봇 운영자 범위는 현재 값을 그대로 둔다(store/tunables 의 OPERATOR_SCOPE) */
 function tunablesRow(json: Partial<ArchiveJson>, keepScope: boolean): ArchiveRow {
   if (!isTable(json.tunables)) return absent("tunables");
   const value = json.tunables;
@@ -229,7 +229,7 @@ async function faviconRow(parsed: Parsed): Promise<ArchiveRow> {
   return { item: "favicon", inFile: true, same: stable(now) === stable(theirs), problems, warnings: [], count };
 }
 
-// 프롬프트를 따질 때 볼 AI 설정: 파일의 것을 함께 불러오면 그것, 아니면 지금 것
+// 프롬프트를 따질 때 볼 AI 설정: 파일의 것을 함께 불러오면 그것, 아니면 현재 값
 function aiDocFor(json: Partial<ArchiveJson>, takingAi: boolean) {
   const fromFile = isTable(json.documents) ? json.documents.ai : undefined;
   return takingAi && fromFile !== undefined ? fromFile : documents.get("ai");
@@ -298,7 +298,7 @@ async function checkChosen(parsed: Parsed, items: ArchiveItem[], keepScope: bool
   return { favicons: checked?.ok ? checked.prepared : null, background: background?.plan ?? null };
 }
 
-// 앱 소유자가 아니면 봇 운영자 범위는 지금 값을 그대로 쓴다(파일의 값을 버린다)
+// 앱 소유자가 아니면 봇 운영자 범위는 현재 값을 그대로 쓴다(파일의 값을 버린다)
 function keptScope(value: Record<string, unknown>, keepScope: boolean): Record<string, unknown> {
   if (!keepScope) return value;
   const { [SCOPE_KEY]: _ignored, ...rest } = value;
@@ -325,7 +325,7 @@ async function beforeWrite(items: ArchiveItem[], before?: () => Promise<unknown>
 
 /**
  * 선택한 항목을 불러온다. 파일에 없거나 검사에 걸린 항목이 있으면 CONFIG_INVALID로 아무것도 바꾸지 않는다. 쓴 뒤의 오디오 캐시 합치기는 끝까지 한다.
- * before: 쓰기 직전에 부른다(설정 DB 항목일 때만, 스냅샷). go: 쓰기 바로 앞의 확인(예외를 던지면 풀어 둔 로그인 배경을 버리고 아무것도 쓰지 않는다). keepScope: 불러오는 사람이 앱 소유자가 아니다.
+ * before: 쓰기 직전에 호출한다(설정 DB 항목일 때만, 스냅샷). go: 쓰기 바로 앞의 확인(예외를 던지면 풀어 둔 로그인 배경을 버리고 아무것도 쓰지 않는다). keepScope: 불러오는 사람이 앱 소유자가 아니다.
  * 결과의 restart: 다시 시작해야 적용되는 값이 기동 시 값과 다르다, cookiesSource: 바뀐 쿠키 출처(꺼졌거나 그대로면 null)
  */
 async function apply(file: string, items: ArchiveItem[], { before, go, keepScope = false }: { before?: () => Promise<unknown>; go?: () => void; keepScope?: boolean } = {}): Promise<ArchiveImported> {
@@ -363,7 +363,7 @@ function importedOf(items: ArchiveItem[], cookiesBefore: string): ArchiveImporte
 const STAGED_AUDIO = "audio-cache.restore.zip";
 
 /**
- * 기동 시(설정을 올린 뒤, 봇을 켜기 전)에 부른다. 명령 전체 백업의 오디오 캐시 번들이 있으면 대시보드 불러오기와 같은 합치기로 파일에 있는 항목을 모두 불러오고 삭제한다.
+ * 기동 시(설정을 올린 뒤, 봇을 켜기 전)에 호출한다. 명령 전체 백업의 오디오 캐시 번들이 있으면 대시보드 불러오기와 같은 합치기로 파일에 있는 항목을 모두 불러오고 삭제한다.
  * 번들이 없으면 null. 읽을 수 없는 번들(ZIP이 깨졌거나 오디오 캐시가 아님)은 삭제하고 예외를 던진다(매번 다시 하지 않게). 그 밖의 실패는 번들을 남기고 예외를 던진다(다음 기동이 다시 한다)
  */
 async function applyStagedAudio(dir: string): Promise<ArchiveImported | null> {

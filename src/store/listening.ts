@@ -9,7 +9,7 @@ import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rul
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
 type Span = [number, number];
 
-/** 인터넷 라디오의 곡 구간 하나. title: 방송이 보낸 제목, raw: UTF-8이 아니면 원본 바이트(base64), at: 처음 들은 때, heardMs: 들은 시간 */
+/** 인터넷 라디오의 곡 구간 하나. title: 방송이 보낸 제목, raw: UTF-8이 아니면 원본 바이트(base64), at: 처음 들은 때, heardMs: 청취 시간 */
 type Segment = { title: string; raw?: string; at: number; heardMs: number };
 
 /** extra 열. skipped: SponsorBlock으로 건너뛴 구간, heard: 소리를 낸 위치 구간, request: 곡을 넣을 때 출처가 준 요청 메타데이터(player/track의 requestMeta), segments: 라디오의 곡 구간(들은 순서) */
@@ -79,7 +79,7 @@ type ItemRecord = {
 /** 한 번에 쓸 것. personal, personalHours: 개인 기록(store/listening-personal) */
 type Batch = { plays?: PlayRecord[]; hours?: HourRecord[]; items?: ItemRecord[]; personal?: PersonalRecord[]; personalHours?: PersonalHourRecord[]; titles?: TitleRecord[] };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => listeningDb.get();
 
 const playParams = (p: PlayRecord) => ({
@@ -149,7 +149,7 @@ const LINK_TITLE = "INSERT OR IGNORE INTO segment_items (target, item_key) VALUE
 type ItemsListener = (keys: string[]) => void;
 const itemsListeners = new Set<ItemsListener>();
 
-/** 재생 항목이나 곡 구간의 제목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 부를 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 재생 항목이나 곡 구간의 제목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 호출할 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onItemsChanged(fn: ItemsListener): () => void {
   itemsListeners.add(fn);
   return () => itemsListeners.delete(fn);
@@ -367,7 +367,7 @@ function recent(guildId: string, { limit = 50, before = null }: { limit?: number
   }));
 }
 
-/** 리캡에서 뺄 키의 표시 이름: 재생 항목 키는 그 항목의 제목, 올린 사람 키(channel:플랫폼:id)는 그 사람의 이름. 모르면 null */
+/** 리캡에서 제외할 키의 표시 이름: 재생 항목 키는 그 항목의 제목, 올린 사람 키(channel:플랫폼:id)는 그 사람의 이름. 모르면 null */
 function excludedNames(keys: string[]): Array<{ key: string; title: string | null }> {
   const db = conn();
   const item = db.prepare("SELECT title FROM items WHERE key = ?").pluck();
@@ -379,7 +379,7 @@ function excludedNames(keys: string[]): Array<{ key: string; title: string | nul
   });
 }
 
-/** 재생 항목의 제목, 올린 사람, 그림. 없으면 null */
+/** 재생 항목의 제목, 올린 사람, 썸네일. 없으면 null */
 function itemBriefOf(key: string): { title: string | null; uploader: string | null; thumbnail: string | null } | null {
   const row = conn().prepare("SELECT title, uploader, thumbnail FROM items WHERE key = ?").get(key) as { title: string | null; uploader: string | null; thumbnail: string | null } | undefined;
   return row ?? null;

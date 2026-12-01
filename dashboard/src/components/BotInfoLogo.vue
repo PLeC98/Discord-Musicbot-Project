@@ -56,7 +56,7 @@ function splitTwo(px: number[][]): number[][] {
   return side.map((k) => seeds[k]);
 }
 
-/** 칸마다 2 × 4 조각을 두 색으로 칠한 그림 */
+/** 칸마다 2 × 4 조각을 두 색으로 칠한 이미지 */
 function twoTone(d: Uint8ClampedArray): ImageData {
   const out = new ImageData(W, H);
   for (let cy = 0; cy < ROWS; cy++)
@@ -67,7 +67,7 @@ function twoTone(d: Uint8ClampedArray): ImageData {
   return out;
 }
 
-/** 한 장면을 W × H로 줄여 두 색 그림으로 만든다 */
+/** 한 장면을 W × H로 줄여 두 색 이미지로 만든다 */
 function pictureOf(source: CanvasImageSource) {
   const ctx = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = "high";
@@ -78,7 +78,7 @@ function pictureOf(source: CanvasImageSource) {
 // 브라우저처럼 GIF 지연 10ms 이하는 100ms로 보인다(옛 GIF 호환 규칙)
 const frameMs = (us: number | null) => (us === null || us <= 10_000 ? 100 : us / 1000);
 
-/** 프레임마다 두 색 그림. ImageDecoder가 없거나 이 형식을 못 풀면 첫 장면 하나 */
+/** 프레임마다 두 색 이미지. ImageDecoder가 없거나 이 형식을 못 풀면 첫 장면 하나 */
 async function picturesOf(src: string): Promise<Picture[]> {
   const blob = await (await fetch(src)).blob();
   if (!("ImageDecoder" in window) || !(await ImageDecoder.isTypeSupported(blob.type))) {

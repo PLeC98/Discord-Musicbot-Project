@@ -108,13 +108,13 @@ const AUTOPLAY_LOOKS = {
 // 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙)
 const canBack = (p: Controls) => canGoBack({ history: p.previousTracks.length, loop: p.loop });
 const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: p.autoplay });
-// 대기열 화면은 다음 곡만 보인다. 다음 곡이 없으면 대기열 버튼을 끈다
+// 대기열 화면은 다음 곡만 표시한다. 다음 곡이 없으면 대기열 버튼을 끈다
 const queueOff = (p: Controls, disabled: boolean) => disabled || p.queue.length === 0;
 
 /** 패널의 문구표. 채널에 남는 공개 메시지라 그 서버의 언어 */
 const textOfPanel = (player: { guild?: { id: string } | null }) => publicText(player.guild?.id);
 
-// 상태 줄에는 라이브 표식을 내지 않는다. 진행 막대의 경과 시간 자리에 있다
+// 상태 줄에는 라이브 표식을 내지 않는다. 진행 바의 경과 시간 자리에 있다
 function statusOf(T: BotText, player: Player) {
   const parts: string[] = [];
   // 억제 중에 사람도 일시정지했으면 표식을 더 붙인다(사유가 풀려도 멈춘 채다)
@@ -130,7 +130,7 @@ function statusOf(T: BotText, player: Player) {
 // 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소이고(localhost, 사설 주소는 다른 사람이 열 수 없다) Server Members Intent가 켜져 있을 때만 단다
 const dashboardLink = (T: BotText) => (isPublicUrl(config.dashboard.url) && tracksMembers() ? T.panel.dashboardLink(config.dashboard.url) : null);
 
-// 재생 중 패널의 맨 아래: 구분선 뒤에 대시보드 링크와 플랫폼, 그 아래 새 리캡 알림(분기, 연 리캡이 열린 동안과 12월 끝 무렵의 연 리캡 예고, ui/recap-announce)
+// 재생 중 패널의 맨 아래: 구분선 뒤에 대시보드 링크와 플랫폼, 그 아래 새 리캡 알림(분기, 연간 리캡이 열린 동안과 12월 끝 무렵의 연간 리캡 예고, ui/recap-announce)
 function addFooter(T: BotText, container: ContainerBuilder, platform: string, guildId: string) {
   const link = dashboardLink(T);
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platform}`));
@@ -138,7 +138,7 @@ function addFooter(T: BotText, container: ContainerBuilder, platform: string, gu
   if (announce) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(announce));
 }
 
-// 진행 막대를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
+// 진행 바를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
 const PROGRESS_MS = 5000;
 
 // 끝난 패널 가운데 음성에 남아 기다리는 모양. 나갈 시각을 붙인다
@@ -168,8 +168,8 @@ function titleOf(T: BotText, track: Pick<QueuedTrack, "title" | "pageUrl">, byWe
 class NowPlayingPanel {
   client: Client;
   players: Pick<PlayerSeats, "get">; // 서버마다의 플레이어. 패널이 지금 재생 중인지 본다
-  progressTimers = new Map<string, NodeJS.Timeout>(); // guildId -> 다음 진행 막대 갱신
-  heldProgress = new Set<string>(); // 멈춰 있어 진행 막대 갱신을 쉬는 서버. 소리가 다시 나면 updatePlaying이 다시 건다
+  progressTimers = new Map<string, NodeJS.Timeout>(); // guildId -> 다음 진행 바 갱신
+  heldProgress = new Set<string>(); // 멈춰 있어 진행 바 갱신을 쉬는 서버. 소리가 다시 나면 updatePlaying이 다시 건다
   webhookCache = new Map<string, WebhookClient>(); // channelId -> 그 채널에 패널을 올리는 웹훅
   reposting = new Set<string>(); // 현재 재생 메시지를 다시 올리는 중인 guildId
   location: PanelLocation;
@@ -221,7 +221,7 @@ class NowPlayingPanel {
     }
   }
 
-  /** 여러 곡을 넣어 첫 곡이 시작된 뒤 남은 곡을 대기열에 추가했다고 알린다. 잠깐 보이고 삭제한다 */
+  /** 여러 곡을 넣어 첫 곡이 시작된 뒤 남은 곡을 대기열에 추가했다고 알린다. 잠깐 표시하고 삭제한다 */
   async postAddedNotice(player: Player, queued: QueuedTrack[], collection: string | null, insertFirst = false, notice: AdditionNotice = {}) {
     const view = addedView(textOfPanel(player), { tracks: queued, collection, insertFirst, notice });
 
@@ -266,7 +266,7 @@ class NowPlayingPanel {
    * 현재 재생 메시지를 채널에 보낸다. 참조 갱신은 호출부 몫.
    *
    * 상호작용이 있어도 늘 채널 웹훅(없으면 일반 채널 메시지)으로 보낸다. 상호작용 응답(@original)으로 보내면 이후 편집이
-   * 상호작용 토큰을 쓰는데, 토큰은 15분 뒤 만료되어 긴 세션의 진행 막대, 곡 갱신이 50027(Invalid Webhook Token)로 실패한다.
+   * 상호작용 토큰을 쓰는데, 토큰은 15분 뒤 만료되어 긴 세션의 진행 바, 곡 갱신이 50027(Invalid Webhook Token)로 실패한다.
    * 웹훅, 봇 토큰은 만료되지 않는다.
    */
   async _sendNowPlaying(player: Player, track: QueuedTrack, channel: GuildTextBasedChannel) {
@@ -514,7 +514,7 @@ class NowPlayingPanel {
       else if ("edit" in panel) await panel.edit(payload);
       this.editFailures.get(player.guild.id)?.ok();
     } catch (error) {
-      // 첨부가 실렸는지 모르니 다음에 다시 올린다
+      // 첨부가 담겼는지 모르니 다음에 다시 올린다
       this.attachedArt.delete(player.guild.id);
       await this._onEditFailed(player, error);
     }
@@ -571,7 +571,7 @@ class NowPlayingPanel {
 
   /**
    * 끝난 패널. 재생 화면과 같은 구조에 버튼만 끈다. 썸네일 슬롯은 투명 이미지로 채워 줄 구성을 맞춘다.
-   * 곡 정보는 쓰지 않는다. 부르는 곳이 현재 곡을 먼저 비운다.
+   * 곡 정보는 쓰지 않는다. 호출하는 곳이 현재 곡을 먼저 비운다.
    * reason: queue-end(음성에 잠시 남음) | stop, disconnected(나감) | leave(세션 저장됨) | restore-skipped(세션 저장됨, 기동이 이어 틀지 않음) | joined(/join만 함)
    */
   async createIdleContainer(T: BotText, { reason = "stop", dedicated = false, leavesAt = null, staying = false }: IdleView & { dedicated?: boolean } = { reason: "stop" }) {
@@ -903,7 +903,7 @@ class NowPlayingPanel {
     return fitMenu(entries, { separator: JUMP_SEPARATOR, budget, least: 1, build });
   }
 
-  /** 진행 막대를 PROGRESS_MS마다 다시 그리기 시작한다 */
+  /** 진행 바를 PROGRESS_MS마다 다시 그리기 시작한다 */
   startProgressUpdate(player: Player) {
     const guildId = player.guild.id;
     this.stopProgressUpdate(guildId);
@@ -915,7 +915,7 @@ class NowPlayingPanel {
     schedule();
   }
 
-  // 진행 막대 갱신 한 번과 다음 예약. 예외를 던지지 않는다
+  // 진행 바 갱신 한 번과 다음 예약. 예외를 던지지 않는다
   async _progressTick(player: Player, timer: NodeJS.Timeout, schedule: () => void) {
     const guildId = player.guild.id;
     if (!player.currentTrack || !player.nowPlayingMessage) {
@@ -940,13 +940,13 @@ class NowPlayingPanel {
     if (this.progressTimers.get(guildId) === timer) schedule();
   }
 
-  // 진행 막대 한 번. 전용 채널에서 묻혔으면 맨 아래로 다시 올린다
+  // 진행 바 한 번. 전용 채널에서 묻혔으면 맨 아래로 다시 올린다
   async _tickProgress(player: Player) {
     if (await this._isBuried(player)) await this._repostNowPlaying(player, L.player.repostBuried());
     else await this.updatePlaying(player);
   }
 
-  /** 그 서버의 진행 막대 다시 그리기를 멈춘다 */
+  /** 그 서버의 진행 바 다시 그리기를 멈춘다 */
   stopProgressUpdate(guildId: string | undefined) {
     if (!guildId) return;
     const timer = this.progressTimers.get(guildId);

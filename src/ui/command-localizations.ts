@@ -1,5 +1,5 @@
 // 슬래시 명령 정의(배포 JSON)에 번역이 있는 언어마다 그 언어로 받는 디스코드 로케일 키로 *_localizations를 단다.
-// 기본 언어도 싣는다(싣지 않으면 en-US 사용자가 en-GB 값을 보는 식으로 디스코드가 다른 로케일로 폴백한다). 그 언어에 빠진 문구는 싣지 않아 디스코드가 기본값을 보여 준다
+// 기본 언어도 담는다(담지 않으면 en-US 사용자가 en-GB 값을 보는 식으로 디스코드가 다른 로케일로 폴백한다). 그 언어에 빠진 문구는 담지 않아 디스코드가 기본값을 보여 준다
 
 import type { RESTPostAPIApplicationCommandsJSONBody } from "discord.js";
 import { LANGUAGES, type TextLanguage } from "../rules/languages.ts";
@@ -22,7 +22,7 @@ type Node = { name: string; description?: string; name_localizations?: Record<st
 type CommandEntry = { description: string; options?: Record<string, OptionEntry> };
 type OptionEntry = { name: string; description: string; choices?: Record<string, string> };
 
-/** 경로(commands.이름.…)의 문구를 언어마다 로케일 키로 묶는다. 그 언어에 빠졌거나 없으면 싣지 않는다 */
+/** 경로(commands.이름.…)의 문구를 언어마다 로케일 키로 묶는다. 그 언어에 빠졌거나 없으면 담지 않는다 */
 function localizationsOf(texts: readonly LocaleText[], path: string[], pick: (commands: CommandsText) => string | undefined) {
   const at = ["commands", ...path].join(".");
   const entries = texts.flatMap(({ commands, locales, missing }) => {

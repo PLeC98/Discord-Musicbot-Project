@@ -1,4 +1,4 @@
-// 화면의 한 항목으로 가서 M3 포커스 표시기(Material Web md-focus-ring)를 잠깐 보인다. 스크롤이 멎은 뒤 시작해 잠깐 두고 지운다.
+// 화면의 한 항목으로 가서 M3 포커스 표시기(Material Web md-focus-ring)를 잠깐 보여 준다. 스크롤이 멎은 뒤 시작해 잠깐 두고 지운다.
 // 사라질 때는 규격에 없어, 두께는 그대로 두고 흐려지기만 한다(두께를 줄이면 outline이 px 단위로 끊겨 버벅여 보인다)
 
 import { scrollMotion } from "./motion.ts";
@@ -13,7 +13,7 @@ let cancelPendingRing: (() => void) | null = null;
 /** 표시기와 항목 사이의 간격(px). 안쪽 여백이 없는 항목(설정 항목)은 넓혀 글자에 붙지 않게 한다 */
 type RingOptions = { offset?: number };
 
-/** el로 스크롤하고, 스크롤이 멎으면(이미 보이는 위치라 스크롤되지 않으면 바로) 표시기를 보인다. 앞의 것은 지운다 */
+/** el로 스크롤하고, 스크롤이 멎으면(이미 보이는 위치라 스크롤되지 않으면 바로) 표시기를 보여 준다. 앞의 것은 지운다 */
 function ringAt(el: HTMLElement, { offset = RING.offset }: RingOptions = {}) {
   ringAnimation?.cancel();
   cancelPendingRing?.();

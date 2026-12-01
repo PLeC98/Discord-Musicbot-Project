@@ -21,7 +21,7 @@ import type { AgeContent } from "../../config/age-content.ts";
 
 /**
  * 봇 상태 탭(운영자). 메모리는 MB, 시각은 epoch ms, 시간 길이는 초(uptime), ms(ageMs).
- * 바깥 서비스(links)는 봇이 실제로 부른 결과로만 매긴다(상태를 보려고 따로 부르지 않는다).
+ * 바깥 서비스(links)는 봇이 실제로 호출한 결과로만 매긴다(상태를 보려고 따로 호출하지 않는다).
  * history는 서버가 15초마다 모은 최근 15분이라 화면을 늦게 열어도 그래프가 차 있다
  */
 type AdminStatus = {
@@ -126,7 +126,7 @@ const statusParams = (query: StatusQuery) => ({
  */
 type ProcessRow = { pid: number; label: string; ageMs: number; memMb: number | null; guildId: string | null; guildName: string | null; job: Job | null; stray: boolean };
 
-/** idle: 지난 1시간 부르지 않음, off: 쓰는 설정이 없음(키가 없거나 그 출처를 쓰는 장르가 없다) */
+/** idle: 지난 1시간 호출하지 않음, off: 쓰는 설정이 없음(키가 없거나 그 출처를 쓰는 장르가 없다) */
 type LinkState = "ok" | "slow" | "fail" | "idle" | "off";
 /**
  * group: play(소리를 내는 데 쓴다), youtube, autoplay(다음 곡 선택), listening(청취 기록의 곡 정보 외부 조회). play, youtube가 실패하면 문제, autoplay, listening은 주의.

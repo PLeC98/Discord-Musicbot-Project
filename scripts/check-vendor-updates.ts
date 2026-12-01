@@ -1,11 +1,11 @@
 // 외부 도구와 외부 값을 확인한다: bgutil, ffmpeg의 새 버전, 고정한 bgutil 태그의 커밋과 lockfile 취약점, Cloudflare IP 대역, yt-dlp 서명 키.
-// 매주 vendor-updates 워크플로가 부르고, 로컬에서도 돌릴 수 있다.
+// 매주 vendor-updates 워크플로가 실행하고, 로컬에서도 돌릴 수 있다.
 //
 //   node scripts/check-vendor-updates.ts           결과를 JSON으로 찍는다
 //   node scripts/check-vendor-updates.ts --write   새 버전이면 src/config/vendor-versions.ts의 기본값을, Cloudflare 대역이 바뀌었으면 data/cloudflare-ips.json을 갱신한다
 //
 // 설정 모듈, .env를 부르지 않는다(워크플로 실행기에는 .env가 없다. 비교하는 것은 저장소의 기본값이다).
-// GITHUB_TOKEN이 있으면 GitHub API에 실어 보낸다(요청 한도). 잠금 파일은 package.json과 함께 받아 npm audit --package-lock-only로 본다(설치하지 않는다)
+// GITHUB_TOKEN이 있으면 GitHub API에 담아 보낸다(요청 한도). 잠금 파일은 package.json과 함께 받아 npm audit --package-lock-only로 본다(설치하지 않는다)
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import fs from "node:fs";
@@ -60,7 +60,7 @@ async function auditBgutil(commit: string): Promise<AuditCounts> {
       fs.writeFileSync(path.join(dir, name), await res.text());
     }
     // 취약점이 있으면 1로 끝나므로 종료 코드가 아니라 출력을 읽는다
-    // 윈도우의 npm은 .cmd라 셸로 부른다. 인자는 고정 글자뿐이라 한 줄로 넘긴다
+    // 윈도우의 npm은 .cmd라 셸로 실행한다. 인자는 고정 글자뿐이라 한 줄로 넘긴다
     const ran = spawnSync("npm audit --package-lock-only --json", { cwd: dir, encoding: "utf8", shell: true, timeout: 120_000 });
     let parsed: unknown = null;
     try {

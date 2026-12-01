@@ -107,7 +107,7 @@ type Running = Job & { controller: AbortController };
 
 /**
  * 볼륨 측정 큐. run은 바깥 경계(ffmpeg 작업, media/ffmpeg/job)
- * onMeasured: file 값을 저장한 뒤 부른다(그 음원을 트는 재생에 바로 반영되게)
+ * onMeasured: file 값을 저장한 뒤 호출한다(그 음원을 트는 재생에 바로 반영되게)
  */
 class MeasureQueue {
   readonly #run: Run;
@@ -125,7 +125,7 @@ class MeasureQueue {
     this.#now = now;
   }
 
-  /** 값을 저장할 때마다 부를 함수(조립에서 연결한다) */
+  /** 값을 저장할 때마다 호출할 함수(조립에서 연결한다) */
   onMeasured(fn: (audioKey: string) => void) {
     this.#onMeasured = fn;
   }

@@ -14,7 +14,7 @@ function prune(now: number) {
   for (const [id, t] of until) if (t <= now) until.delete(id);
 }
 
-/** ms 뒤 삭제될 메시지로 표시한다. 다시 부르면 기한을 새로 잡는다. */
+/** ms 뒤 삭제될 메시지로 표시한다. 다시 호출하면 기한을 새로 잡는다. */
 function markTransient(messageId: string | null | undefined, ms: number, now = Date.now()) {
   if (!messageId) return;
   prune(now);
@@ -31,7 +31,7 @@ function isTransient(messageId: string, now = Date.now()) {
 
 const GONE_CODES = new Set<unknown>([RESTJSONErrorCodes.UnknownMessage, RESTJSONErrorCodes.UnknownWebhook]);
 
-// 삭제할 수 있는 메시지나 응답. 여기서 읽고 부르는 필드만
+// 삭제할 수 있는 메시지나 응답. 여기서 읽고 호출하는 필드만
 type Deletable = { id: string; delete?: () => Promise<unknown> };
 
 // 네트워크가 끊겨 삭제하지 못했으면 이 간격으로 다시 삭제한다(끊김이 길어도 몇 분 안에는 치운다)

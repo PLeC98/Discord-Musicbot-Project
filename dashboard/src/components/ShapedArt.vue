@@ -1,5 +1,5 @@
-<!-- 모양으로 오린 그림(앨범아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
-     그림이 없으면 같은 모양의 색면 위에 판의 홈과 이름(sleeve, 레코드 판처럼), 이름이 없으면 아이콘. 크기는 부르는 쪽의 class(정사각형) -->
+<!-- 모양으로 오린 이미지(앨범아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
+     이미지가 없으면 같은 모양의 색면 위에 판의 홈과 이름(sleeve, 레코드 판처럼), 이름이 없으면 아이콘. 크기는 호출하는 쪽의 class(정사각형) -->
 <template>
   <svg viewBox="0 0 100 100" class="block overflow-visible" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : 'true'">
     <defs>
@@ -7,7 +7,7 @@
     </defs>
     <g :clip-path="`url(#${clipId})`">
       <!-- 빈 자리는 주변 글자색을 옅게 깐 면(어느 바탕 위에서도 구멍처럼 보이지 않게). --art-under를 주면 그 색을 먼저 깔아 겹친 모양이 비치지 않는다 -->
-      <!-- 그림을 받는 동안에도 옅은 면이고, 그림은 다 받은 뒤 서서히 나타난다(꽉 찬 면에서 사진으로 툭 바뀌지 않게) -->
+      <!-- 이미지를 받는 동안에도 옅은 면이고, 이미지는 다 받은 뒤 서서히 나타난다(꽉 찬 면에서 사진으로 툭 바뀌지 않게) -->
       <rect width="100" height="100" style="fill: var(--art-under, transparent)" />
       <rect width="100" height="100" class="fill-current" fill-opacity="0.14" />
       <image v-if="shown" :key="shown" :href="shown" :x="50 - 50 * zoom" :y="50 - 50 * zoom" :width="100 * zoom" :height="100 * zoom" preserveAspectRatio="xMidYMid slice" class="transition-opacity effects" :opacity="loaded === shown ? 1 : 0" @load="loaded = shown" />
@@ -35,8 +35,8 @@ import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { IconName } from "../icons.ts";
 
 /**
- * src: 그림 주소(없으면 아이콘), shape: 모양, rotate: 모양을 돌린 각도(도), label: 화면 읽기 이름(없으면 꾸밈용), measure: 그림의 검은 띠를 픽셀로 잰다,
- * big: 곡 앨범아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 그림이 없을 때 판 위에 쓸 이름 */
+ * src: 이미지 주소(없으면 아이콘), shape: 모양, rotate: 모양을 돌린 각도(도), label: 화면 읽기 이름(없으면 꾸밈용), measure: 이미지의 검은 띠를 픽셀로 잰다,
+ * big: 곡 앨범아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 이미지가 없을 때 판 위에 쓸 이름 */
 const props = withDefaults(defineProps<{ src?: string | null; shape?: ShapeName; rotate?: number; icon?: IconName; iconSize?: number; label?: string; measure?: boolean; big?: boolean; sleeve?: string | null }>(), { src: null, shape: "circle", rotate: 0, icon: "music_note", iconSize: 24, label: undefined, measure: false, big: false, sleeve: null });
 
 // 큰 이미지는 미리 받아 보고, 없거나 대체 이미지(120px)면 기억해 다음 크기로 물러난다(utils/big-art)
@@ -58,7 +58,7 @@ watch(
 const artZoom = useArtZoom(() => shown.value, props.measure);
 const zoom = computed(() => artZoom.value * 1.06);
 
-// 다 받은 그림의 주소(바뀌면 새 그림이 다시 서서히 나타난다)
+// 다 받은 이미지의 주소(바뀌면 새 이미지가 다시 서서히 나타난다)
 const loaded = ref<string | null>(null);
 
 const clipId = `shape-${useId()}`;

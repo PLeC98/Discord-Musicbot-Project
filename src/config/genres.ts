@@ -67,7 +67,7 @@ type Genre = { label?: string; emoji?: string; sources: GenreSource[] };
 type GenreDefaults = { prefetchCount?: unknown; minDurationSec?: unknown; maxDurationSec?: unknown; blockedKeywords?: unknown[] };
 type GenresConfig = { defaults: GenreDefaults; genres: Record<string, Genre> };
 
-// 같은 말을 되풀이하지 않는다. genres()는 곡을 선택할 때마다 불린다
+// 같은 말을 되풀이하지 않는다. genres()는 곡을 선택할 때마다 호출된다
 let warnedKeys = "";
 
 // 직전에 검사를 지난 설정. 돌던 중 문서가 틀리면 이것으로 계속 돈다
@@ -167,7 +167,7 @@ function checkSourceKeys(genres: Record<string, Genre>) {
     lines.push(L.config.genreSourcesNone({ genres: names.join(", "), missing }));
   }
 
-  // 곡을 선택할 때마다 불리므로 내용이 달라졌을 때만 남긴다
+  // 곡을 선택할 때마다 호출되므로 내용이 달라졌을 때만 남긴다
   const key = lines.join("|");
   if (lines.length && key !== warnedKeys) for (const line of lines) log.warn(line);
   warnedKeys = key;

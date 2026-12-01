@@ -80,7 +80,7 @@ myListeningRouter.get("/recent", requireAuth, (req, res) => {
     startedAt: p.startedAt,
     heardMs: p.heardMs,
     togetherMs: p.togetherMs,
-    // 들은 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
+    // 청취 시간과 같은 음원의 길이. 표시 길이는 출처가 준 값이라 실제 음원과 최대 2초까지 다를 수 있다(rules/duration-shown)
     lengthMs: p.audioLengthMs ?? p.displayLengthMs,
     endReason: p.endReason,
     mine: p.mine,
@@ -144,7 +144,7 @@ myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: expr
   res.type("audio/aac").send(clip);
 });
 
-// 내 리캡에서 뺄 키 { add, remove }
+// 내 리캡에서 제외할 키 { add, remove }
 myListeningRouter.put("/recap/excluded", requireAuth, (req, res) => {
   const body = parse(RecapExcludeBody, req.body ?? {});
   if (!body.ok) return sendProblem(res, body.code);

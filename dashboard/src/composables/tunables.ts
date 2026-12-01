@@ -85,7 +85,7 @@ let reading: Promise<void> | null = null;
 let users = 0;
 let offTarget: (() => void) | null = null;
 
-/** 카드가 뜰 때 읽는다. 함께 뜬 카드끼리는 한 번만 읽고, 모두 사라졌다가(운영자 패널을 떠났다 돌아옴) 다시 뜨면 새로 읽는다. 돌려준 것을 사라질 때 부른다 */
+/** 카드가 뜰 때 읽는다. 함께 뜬 카드끼리는 한 번만 읽고, 모두 사라졌다가(운영자 패널을 떠났다 돌아옴) 다시 뜨면 새로 읽는다. 돌려준 것을 사라질 때 호출한다 */
 export function attach(): { ready: Promise<void>; detach: () => void } {
   users += 1;
   offTarget ??= addSaveTarget(target);

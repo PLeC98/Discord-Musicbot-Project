@@ -11,7 +11,7 @@ function isMonthEndBuild(tag: string) {
   return day === new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** 지금 것보다 새 월말 태그 중 가장 새 것. 없으면 null. 태그는 시각 순으로 적혀 글자 차례가 곧 시간 차례다 */
+/** 현재 버전보다 새 월말 태그 중 가장 새 것. 없으면 null. 태그는 시각 순으로 적혀 글자 차례가 곧 시간 차례다 */
 function newerFfmpegRelease(tags: readonly string[], current: string) {
   const newest = tags.filter(isMonthEndBuild).sort().at(-1);
   return newest && newest > current ? newest : null;

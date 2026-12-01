@@ -26,7 +26,7 @@ type Boundary = {
   voiceConnections(): Iterable<readonly [string, { destroy(adapterAvailable?: boolean): unknown }]>;
   /** 남은 자식 프로세스를 내리고 내린 것을 돌려준다 */
   killAll(): Array<{ label: string; pid: number }>;
-  /** 실행 중인 설치 작업을 중단하고 그 이름을 돌려준다(없으면 null). killAll보다 먼저 부른다 */
+  /** 실행 중인 설치 작업을 중단하고 그 이름을 돌려준다(없으면 null). killAll보다 먼저 호출한다 */
   stopJob(): Promise<string | null>;
   exit(code: number): unknown;
   /** 실행 기록. 끝난 방식을 적는다 */

@@ -1,7 +1,7 @@
 // 한국어를 아는 검색. 검색어의 마지막 글자는 아직 조합 중일 수 있다(입력기가 "음ㅇ", "가" 같은 덜 된 글자를 넘긴다).
 // 그래서 마지막 글자는 자모로 풀어 앞부분만 맞으면 찾는다: "음ㅇ" → 음악, "음악 가" → 음악 감상실, "간" → 가나(받침이 다음 글자 첫소리로 넘어가는 중), "고" → 과일.
 // 자음만 입력한 검색어는 초성으로도 찾는다(ㅇㅇㄱㅅㅅ → 음악 감상실). 영문은 대소문자를 가리지 않는다
-// 봇(캐시 DB 필터)과 화면(서버 목록, 선택지 검색 등)이 같이 쓴다. Node를 부르지 않는다
+// 봇(캐시 DB 필터)과 화면(서버 목록, 선택지 검색 등)이 같이 쓴다. Node를 import하지 않는다
 //
 // 검색어마다 이 규칙을 정규식 하나로 만들어 두고(최근 것 몇 개를 기억한다) 엔진으로 찾는다. 줄마다 자모로 풀지 않는다.
 // 정규식에는 백트래킹이 거의 없다: 마지막 글자의 분기는 첫 글자로 서로 겹치지 않고(글자마다 자모가 하나),
@@ -34,7 +34,7 @@ function jamoOf(c: string): string {
 
 type Entry = { code: number; jamo: string };
 let byFirstJamo: Map<string, Entry[]> | null = null;
-/** 음절과 호환 자모를 자모의 첫 글자로 묶은 표. 처음 검색할 때 만든다(화면도 불러 쓴다) */
+/** 음절과 호환 자모를 자모의 첫 글자로 묶은 표. 처음 검색할 때 만든다(화면도 import해 쓴다) */
 function table(): Map<string, Entry[]> {
   if (byFirstJamo) return byFirstJamo;
   const map = new Map<string, Entry[]>();
@@ -116,7 +116,7 @@ type Matcher = { any: RegExp; tail: RegExp; initial: RegExp | null; start: RegEx
 const CACHE_MAX = 16;
 const cache = new Map<string, Matcher | null>();
 
-/** 검색어의 정규식들(빈 검색어면 null). 최근 CACHE_MAX개를 캐시한다(목록을 필터링할 때 같은 검색어로 거듭 부른다) */
+/** 검색어의 정규식들(빈 검색어면 null). 최근 CACHE_MAX개를 캐시한다(목록을 필터링할 때 같은 검색어로 거듭 호출한다) */
 function matcherOf(query: string): Matcher | null {
   const known = cache.get(query);
   if (known !== undefined) return known;
@@ -168,7 +168,7 @@ export function koRanges(text: string, query: string): Range[] {
   return m.initial ? merge([...tail, ...rangesOf(m.initial, t)]) : tail;
 }
 
-/** text가 query로 시작하는지(koMatch와 같은 규칙, 맨 앞에서만). 앞에서 걸리는 것을 먼저 보일 때 쓴다 */
+/** text가 query로 시작하는지(koMatch와 같은 규칙, 맨 앞에서만). 앞에서 걸리는 것을 먼저 표시할 때 쓴다 */
 export function koStarts(text: string, query: string): boolean {
   const m = matcherOf(query);
   return !m || m.start.test(tidy(text));

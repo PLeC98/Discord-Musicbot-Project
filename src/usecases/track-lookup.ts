@@ -75,7 +75,7 @@ let scan: { after: string; timer: ReturnType<typeof setTimeout> | null } | null 
 let scanEvery: ReturnType<typeof setInterval> | null = null;
 let unhook: Array<() => void> = [];
 
-// AcoustID를 쓸 수 있는지 가르는 상태. on: 판정에 마지막으로 알린 값
+// AcoustID를 쓸 수 있는지 판별하는 상태. on: 판정에 마지막으로 알린 값
 const acoustidState = { chromaprint: false, rejectedKey: null as string | null, appRejected: false, on: false, warned: new Set<string>() };
 // 지문을 만드는 ffmpeg(테스트가 교체한다)
 let runFingerprint: Run | undefined;
@@ -100,7 +100,7 @@ function acoustidBlock(): AcoustidBlock | null {
 
 const acoustidOn = () => !!rejudge && acoustidBlock() === null;
 
-/** AcoustID를 쓸 수 있는지가 바뀌면 부른다. 떼는 함수를 돌려준다 */
+/** AcoustID를 쓸 수 있는지가 바뀌면 호출한다. 떼는 함수를 돌려준다 */
 function onAcoustidChanged(listener: (on: boolean) => void): () => void {
   acoustidListeners.add(listener);
   return () => acoustidListeners.delete(listener);

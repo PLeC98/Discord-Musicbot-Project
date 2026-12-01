@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-// 값은 수다. 손으로 고친 설정 파일에는 글자("30")로 적힌 수가 있을 수 있어 받을 때는 글자도 받아 그대로 보인다
+// 값은 수다. 손으로 고친 설정 파일에는 글자("30")로 적힌 수가 있을 수 있어 받을 때는 글자도 받아 그대로 표시한다
 const props = withDefaults(defineProps<{ modelValue?: number | string | null; decimal?: boolean; negative?: boolean }>(), { modelValue: null, decimal: false, negative: false });
 const emit = defineEmits<{ "update:modelValue": [value: number | null] }>();
 

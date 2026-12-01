@@ -2,7 +2,7 @@
 // 설정 스냅샷을 복원해도 사람들의 선택이 되돌아가면 안 되고, 지우기 요청은 스냅샷에 남지 않게 한 번에 지운다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
 // 명령 전체 백업은 이 파일의 사본을 users.restore.db로 담고, 다음 기동이 열기 전에 교체한다(풀어서 users.db를 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
-// 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 지금 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 지금 것, 마지막 삭제 시각은 둘 중 늦은 쪽이다
+// 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 현재 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽이다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -51,10 +51,10 @@ const docOf = (json: unknown): Doc => {
 };
 const later = (a: number | null | undefined, b: number | null | undefined) => (typeof a !== "number" ? (b ?? null) : typeof b !== "number" ? a : Math.max(a, b));
 
-/** 지금 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다) */
+/** 현재 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다) */
 type Kept = { listening: Listening; retention?: unknown };
 
-// 지금 파일의 개인 청취 기록 설정과 보관 기간. 파일이 없으면 빈 목록, 읽을 수 없으면 null
+// 현재 파일의 개인 청취 기록 설정과 보관 기간. 파일이 없으면 빈 목록, 읽을 수 없으면 null
 function currentListening(file: string): Map<string, Kept> | null {
   if (!fs.existsSync(file)) return new Map();
   try {
@@ -84,10 +84,10 @@ function keepListening(staged: string, current: Map<string, Kept>) {
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
       for (const [userId, { listening: now, retention }] of current) {
         const doc = docOf(read.get(userId));
-        // 보관 기간은 지금 것(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
+        // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
         if (retention === undefined) delete doc.listeningRetention;
         else doc.listeningRetention = retention;
-        // 백업 뒤에 기록을 삭제했으면 백업에 있던 리캡에서 뺄 키도 되살리지 않는다
+        // 백업 뒤에 기록을 삭제했으면 백업에 있던 리캡에서 제외할 키도 되살리지 않는다
         if (now.deletedAt !== null && now.deletedAt > (doc.listening?.deletedAt ?? 0)) delete doc.recapExcluded;
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt) };
         write.run(userId, JSON.stringify(doc));
@@ -99,9 +99,9 @@ function keepListening(staged: string, current: Map<string, Kept>) {
 }
 
 /**
- * 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 지금 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 부른다.
- * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 지금 파일을 읽지 못했다 }, 사본이 없으면 null.
- * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(지금 것을 지우지 않는다, 사본은 남는다)
+ * 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
+ * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못했다 }, 사본이 없으면 null.
+ * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(현재 파일을 지우지 않는다, 사본은 남는다)
  */
 function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | null {
   const staged = path.join(dir, STAGED_USERS);

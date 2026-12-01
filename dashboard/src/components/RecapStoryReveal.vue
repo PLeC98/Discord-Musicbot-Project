@@ -1,5 +1,5 @@
-<!-- 리캡 이야기 1위 곡 쪽의 공개(맞히기가 끝나면 그 자리에서 바뀐다): 큰 앨범아트가 맞히기의 답 칸 자리(from)에서 자라 나오거나(없으면 기울어진 채 작게 있다가 튀어 오른다) 자리 잡고, 동그라미에서 별 모양으로 바뀌고, 그 쪽에 머무는 동안 천천히 숨 쉰다.
-     그 아래 곡 이름, 가수, 들은 횟수, 가장 많이 들은 날, 들은 시간 중 몫. 화면 색과 소리(먹먹함이 걷힌다)는 이 쪽부터 이 곡이다 -->
+<!-- 리캡 이야기 1위 곡 페이지의 공개(맞히기가 끝나면 그 자리에서 바뀐다): 큰 앨범아트가 맞히기의 답 칸 자리(from)에서 자라 나오거나(없으면 기울어진 채 작게 있다가 튀어 오른다) 자리 잡고, 동그라미에서 별 모양으로 바뀌고, 그 페이지에 머무는 동안 천천히 숨 쉰다.
+     그 아래 곡 이름, 가수, 들은 횟수, 가장 많이 들은 날, 청취 시간 중 몫. 화면 색과 소리(먹먹함이 걷힌다)는 이 페이지부터 이 곡이다 -->
 <template>
   <div class="flex flex-col gap-5">
     <p class="text-xl font-round font-medium"><StoryWords :text="S.reveal.title(period)" /></p>
@@ -30,7 +30,7 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.listeningRecap.cards;
 
-/** card: 1위 곡 카드, period: 짧은 기간 이름, from: 그림이 자라 나올 자리(맞히기의 답 칸, 화면 좌표) */
+/** card: 1위 곡 카드, period: 짧은 기간 이름, from: 앨범아트가 자라 나올 자리(맞히기의 답 칸, 화면 좌표) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "topSong" }>; period: string; from: DOMRect | null }>();
 
 const songName = computed(() => text.bot.labels.songTitle(props.card.entry.title));
@@ -57,7 +57,7 @@ onMounted(() => {
     const to = el.getBoundingClientRect();
     const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-spring").trim() || "ease-out";
     try {
-      // 낮은 무대에서 줄여 그린 쪽 안이면 화면 px를 쪽 안의 px로 바꾼다
+      // 낮은 스테이지에서 줄여 그린 페이지 안이면 화면 px를 페이지 안의 px로 바꾼다
       const k = to.width / (el.offsetWidth || to.width) || 1;
       el.animate([{ transform: `translate(${(from.left - to.left) / k}px, ${(from.top - to.top) / k}px) scale(${from.width / to.width})` }, { transform: "none" }], { duration: GROW_MS, easing });
     } catch {

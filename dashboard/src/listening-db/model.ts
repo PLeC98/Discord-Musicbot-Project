@@ -48,7 +48,7 @@ type NewLink = { id: number; kind: "artist" | "song"; a: string; b: string; arti
 type Changes = {
   /** 곡 정보 필드 고치기: 대상 → 고친 필드, 읽을 때의 수정 번호 */
   sets: Map<string, { fields: ListeningFields; expect: number | null }>;
-  /** 후보 확인: 대상 → 화면에 보인 가수와 곡 제목, 읽을 때의 수정 번호 */
+  /** 후보 확인: 대상 → 화면에 표시된 가수와 곡 제목, 읽을 때의 수정 번호 */
   confirms: Map<string, { artists: string[]; title: string; expect: number | null }>;
   /** 자동 짝 끊기: 이름 짝 행 키 → 저장된 두 키 */
   cuts: Map<string, { kind: "artist" | "song"; aKey: string; bKey: string }>;
@@ -83,7 +83,7 @@ function fieldsOf(column: EditableColumn, value: string): ListeningFields | null
   return { [column]: value.trim() || null };
 }
 
-/** 고친 필드가 보일 글. 그 열을 고치지 않았으면 null */
+/** 고친 필드가 표시할 글. 그 열을 고치지 않았으면 null */
 function changedField(fields: ListeningFields | undefined, column: string): string | null {
   if (!fields || !(column in fields)) return null;
   const value = (fields as Record<string, unknown>)[column];

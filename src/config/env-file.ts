@@ -1,7 +1,7 @@
 // .env 만들기, 읽기. 없을 때만 .env.example을 복사하고 무작위로 만든 비밀 키(SECRETS_KEY)를 채운다.
 // 봇 토큰 등은 사람이 채운다. 이미 있으면 절대 덮지 않는다.
 // pnpm은 의존성이 그대로면 설치 뒤 단계를 건너뛰므로 설치(scripts/setup-config)와 함께 기동(app/env-bootstrap)도 만든다.
-// 읽기는 진입 파일만 한다(설정 모듈은 process.env만 본다). 테스트는 진입 파일을 부르지 않으므로 .env를 읽지 않는다
+// 읽기는 진입 파일만 한다(설정 모듈은 process.env만 본다). 테스트는 진입 파일을 import하지 않으므로 .env를 읽지 않는다
 
 import fs from "fs";
 import path from "path";

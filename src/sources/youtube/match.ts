@@ -519,7 +519,7 @@ function ownUploads<C extends { channel?: string | null; title?: string | null }
  * target을 검색해 후보를 모은다. 합친 순서(순위) 그대로, 주소가 없거나 라이브인 것은 뺀다
  * (라이브는 같은 곡으로서 언제나 오답이고, 선택해 두면 캐시 다운로드가 끝나지 않는다). 한 검색어가 실패해도 나머지로 간다.
  * 검색어는 한꺼번에 요청한다. exact는 1차, 2차, 아티스트 검색을 함께, cheap의 2차는 1차가 빈 것을 본 뒤에 요청한다.
- * artistChannels: 아티스트 검색으로 알아본 채널. 채점할 때 target에 실어 넘긴다(rankCandidates)
+ * artistChannels: 아티스트 검색으로 알아본 채널. 채점할 때 target에 담아 넘긴다(rankCandidates)
  * failed: 검색어가 하나도 되지 않았으면 마지막 오류. 후보가 없는 이유가 "없다"가 아니라 "못 찾았다"다(망 끊김 등)
  */
 async function searchCandidates(target: Target, search: Search, profile: SearchProfile) {

@@ -1,5 +1,5 @@
 // /queue의 썸네일 모자이크를 그린다. 칸 바깥은 투명(WebP)이라 컨테이너 바탕이 비친다.
-// 칸 이미지는 메인 스레드가 다시 인코딩한 JPEG만 받는다. @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
+// 칸 이미지는 메인 스레드가 다시 인코딩한 JPEG만 받는다. @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
 
 import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
 import { argbFromHex } from "@material/material-color-utilities";

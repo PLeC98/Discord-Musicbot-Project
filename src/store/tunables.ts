@@ -56,7 +56,7 @@ function boot(values: Record<string, string>) {
   booted = values;
 }
 
-/** 기동 시 settings.db를 연 뒤에 부른다 */
+/** 기동 시 settings.db를 연 뒤에 호출한다 */
 function load() {
   boot(shape(docs.read(DOC).data));
 }
@@ -149,7 +149,7 @@ function reload() {
   use(shape(docs.read(DOC).data));
 }
 
-/** 불러오기가 한 트랜잭션 안에서 부른다. 검사는 먼저 problemsOf로 하고, 메모리에는 reload로 올린다 */
+/** 불러오기가 한 트랜잭션 안에서 호출한다. 검사는 먼저 problemsOf로 하고, 메모리에는 reload로 올린다 */
 function writeRaw(values: Record<string, unknown>) {
   docs.write(DOC, shape(values), docs.read(DOC).revision);
 }

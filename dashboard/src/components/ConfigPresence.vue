@@ -126,7 +126,7 @@ const special = ref<SpecialRow[]>([]);
 const payload = computed(() => ({ interval: draft.value.interval, messages: fromMessages(messages.value), special: fromSpecial(special.value) }));
 
 function apply(data: Record<string, unknown>) {
-  // 파일에 없으면 봇이 쓰는 기본값을 보인다(손대지 않고 저장해도 동작이 바뀌지 않게)
+  // 파일에 없으면 봇이 쓰는 기본값을 표시한다(손대지 않고 저장해도 동작이 바뀌지 않게)
   draft.value = { interval: (data.interval as number | null | undefined) ?? INTERVAL_DEFAULT };
   messages.value = toMessages(data.messages as MessageData[] | undefined, messages.value);
   special.value = toSpecial(data.special as Record<string, SpecialData> | undefined, special.value);

@@ -157,7 +157,7 @@ function familyOf(output: string) {
 }
 
 /**
- * output의 파일 그룹을 지운다. 같은 출력으로 다시 다운로드하기 전에 부른다: yt-dlp는 남은 .part에 이어 다운로드하는데, 다시 다운로드할 때 포맷이 다르면 이어 붙인 파일이 깨진다.
+ * output의 파일 그룹을 지운다. 같은 출력으로 다시 다운로드하기 전에 호출한다: yt-dlp는 남은 .part에 이어 다운로드하는데, 다시 다운로드할 때 포맷이 다르면 이어 붙인 파일이 깨진다.
  * 돌려주는 것은 지운 수. 잠겨 있거나 이미 없는 것은 넘어간다
  */
 function clearOutput(output: string): number {
@@ -213,7 +213,7 @@ async function snapshotOf({ dir, has }: ReturnType<typeof familyOf>, watch: Watc
   return parts.join("|");
 }
 
-/** output의 파일 그룹을 감시해 멎으면 onStall을 부른다. 돌려주는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
+/** output의 파일 그룹을 감시해 멎으면 onStall을 호출한다. 돌려주는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
 function watchDownload(output: string, onStall: () => void, read = snapshotOf): () => void {
   const family = familyOf(output);
   const watch = watchLog();
@@ -245,7 +245,7 @@ function watchDownload(output: string, onStall: () => void, read = snapshotOf): 
   return stop;
 }
 
-// 다운로드하는 파일이 생기면 onStarted를 한 번 부른다(.info.json은 다운로드 전에 이미 있을 수 있어 무시한다). 돌려주는 것은 감시를 멈추는 함수
+// 다운로드하는 파일이 생기면 onStarted를 한 번 호출한다(.info.json은 다운로드 전에 이미 있을 수 있어 무시한다). 돌려주는 것은 감시를 멈추는 함수
 const STARTED_EVERY_MS = 500;
 function whenDownloading(output: string, onStarted: () => void): () => void {
   const { dir, has } = familyOf(output);
@@ -282,7 +282,7 @@ function execNow(): Exec {
 }
 
 /**
- * yt-dlp는 이것으로만 부른다(바로 띄우면 yt-dlp와 그 자식 ffmpeg를 레지스트리가 추적하지 못해 좀비가 남는다). 성공하면 JSON이나 문자열, 실패하면 stderr를 담은 Error(code로 실패 종류를 구분한다)를 던진다.
+ * yt-dlp는 이것으로만 실행한다(바로 띄우면 yt-dlp와 그 자식 ffmpeg를 레지스트리가 추적하지 못해 좀비가 남는다). 성공하면 JSON이나 문자열, 실패하면 stderr를 담은 Error(code로 실패 종류를 구분한다)를 던진다.
  * 띄우기 전에 줄에서 슬롯을 기다린다(기다리는 시간은 한도에 들지 않는다). signal이 끊기면 기다리다가도 빠진다.
  */
 async function run(url: string, flags: YtDlpFlags = {}, { retry = false, job, ...opts }: RunOptions = {}): Promise<unknown> {
@@ -336,12 +336,12 @@ async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job
   try {
     const { stdout, stderr } = await sub;
     const out: unknown = isJSON(stdout) ? JSON.parse(stdout) : stdout;
-    // 성공해도 stderr에 경고가 실려 온다("이 클라이언트는 POToken이 필요하다" 등).
+    // 성공해도 stderr에 경고가 담겨 온다("이 클라이언트는 POToken이 필요하다" 등).
     // 호출부가 볼 수 있게 얹어 준다. 열거 불가라 직렬화, 스프레드에는 안 섞인다.
     if (stderr && out && typeof out === "object") Object.defineProperty(out, "_stderr", { value: stderr, enumerable: false });
     return out;
   } catch (error) {
-    // 한도에서 내렸다. 플랫폼이 응답하지 않은 것으로 보고 다른 클라이언트로 재시도하지 않는다(stderr를 싣지 않아 클라이언트 탓으로 읽히지 않는다)
+    // 한도에서 내렸다. 플랫폼이 응답하지 않은 것으로 보고 다른 클라이언트로 재시도하지 않는다(stderr를 담지 않아 클라이언트 탓으로 읽히지 않는다)
     if (timedOut) throw Object.assign(logTextError(L.ytdlp.infoTimedOut({ seconds: infoTimeoutMs / 1000 })), { code: "network-error" }) satisfies YtDlpError;
     if (stalled) throw Object.assign(logTextError(L.ytdlp.downloadStalled({ minutes: stall.limitMs / 60_000 })), { code: "network-error" }) satisfies YtDlpError;
     // 실행 래퍼(ytdlp-exec)의 오류를 message = stderr 형식으로 맞춘다.

@@ -1,4 +1,4 @@
-// AI 리퀘스트 로그, 사용량 통계의 모양(/api/admin/ai/logs, /api/admin/ai/usage). 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
+// AI 리퀘스트 로그, 사용량 통계의 모양(/api/admin/ai/logs, /api/admin/ai/usage). 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 기록은 AI 요청 하나(주고받은 것 하나)가 한 줄이다. 재시도는 따로 한 줄씩 남는다(attempt).
 // 로그(requests)는 저장 용량을 넘으면 오래된 것부터 삭제되고, 사용량(usage)은 삭제하지 않아 통계는 로그보다 오래 남는다.
 

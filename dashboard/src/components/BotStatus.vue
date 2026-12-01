@@ -1,7 +1,7 @@
 <template>
   <!-- 봇 상태 탭. 괜찮은가(요약), 무엇에 기대는가(연결), 지금 어떤가(흐름), 무엇을 하는가(플레이어, 프로세스), 어디에 쌓이는가(저장공간) 순서다.
-       상태는 색, 모양, 단어로 함께 알리고 이유는 툴팁으로 보인다 -->
-  <!-- 저장공간 카드는 폭에 따라 두 위치 중 하나에 놓인다. 한 번 정의해 두고 부른다(VueUse createReusableTemplate) -->
+       상태는 색, 모양, 단어로 함께 알리고 이유는 툴팁으로 표시한다 -->
+  <!-- 저장공간 카드는 폭에 따라 두 위치 중 하나에 놓인다. 한 번 정의해 두고 호출한다(VueUse createReusableTemplate) -->
   <DefineStorage>
     <BaseCard icon="hard_drive" :title="T.storage" data-at="storage">
       <!-- 카드 높이를 늘리지 않게 헤더 오른쪽에. 작은 색조 버튼(높이 32px, 헤더 줄 40px 안) -->
@@ -102,7 +102,7 @@
       </div>
     </section>
 
-    <!-- ② 연결: 봇이 실제로 부른 결과(따로 찔러 보지 않는다). 최근에 안 쓴 곳은 "대기 중", 쓰는 설정이 없는 곳은 "비활성" -->
+    <!-- ② 연결: 봇이 실제로 호출한 결과(따로 찔러 보지 않는다). 최근에 안 쓴 곳은 "대기 중", 쓰는 설정이 없는 곳은 "비활성" -->
     <!-- 내용 영역이 넓으면(STORAGE_BESIDE_REM 이상) 연결 카드 옆에 저장공간 카드를 붙인다(높이는 연결 카드에 맞춘다). 좁으면 저장공간은 아래쪽 왼쪽 열에.
          붙은 뒤로 더 넓어지면 둘이 임계값에서의 폭 비율대로 같이 늘어난다(flex 늘림 = 기준 폭) -->
     <div class="flex gap-(--gap-in) items-stretch">
@@ -121,7 +121,7 @@
                   <span class="flex items-center gap-2 h-8 min-w-0"
                     ><Icon :name="LINK_ICON[line.state]" :size="20" :fill="LINK_ICON_FILLED[line.state]" :class="LINK_TEXT[line.state]" /><span class="truncate" :class="[line.state === 'off' && 'text-on-surface-variant', line.hint && 'underline decoration-dotted underline-offset-2 cursor-help']" v-tooltip="line.hint">{{ line.name }}</span></span
                   >
-                  <!-- 설명이 셀보다 길면 좌우로 흐르고 그때만 툴팁으로 전체를 보인다 -->
+                  <!-- 설명이 셀보다 길면 좌우로 흐르고 그때만 툴팁으로 전체를 표시한다 -->
                   <MarqueeText class="min-w-0 text-xs text-on-surface-variant order-last col-span-full pl-7 -mt-1.5 pb-1 @md/card:order-0 @md/card:col-auto @md/card:p-0 @md/card:mt-0" :class="!line.detail && '@max-md/card:hidden'" :text="line.detail" tip />
                   <span class="text-xs nums text-right text-on-surface-variant whitespace-nowrap" :class="line.whenFull && 'underline decoration-dotted underline-offset-2 cursor-help'" v-tooltip="line.whenFull">{{ line.when || "-" }}</span>
                   <span class="text-xs nums text-right whitespace-nowrap" :class="LINK_TEXT[line.state]">{{ line.value || "-" }}</span>
@@ -462,7 +462,7 @@ const countText = (n: number) => {
 /** 시간을 정수 ms로 쓴다(초는 소수 한 자리 그대로) */
 const timeWhole = (ms: number) => scaledText(ms, time, (_, unit) => (unit === "ms" ? 0 : 1));
 
-// 주의 칩을 누르면 그 항목으로 가서 포커스 표시기를 잠깐 보인다
+// 주의 칩을 누르면 그 항목으로 가서 포커스 표시기를 잠깐 보여 준다
 const root = ref<HTMLElement | null>(null);
 function jumpTo(at: string) {
   const el = root.value?.querySelector<HTMLElement>(`[data-at="${at}"]`);
@@ -520,7 +520,7 @@ const splitSteps = (parts: { value: string; unit: string }[], at: readonly strin
   return { value: { texts: parts.map((p) => p.value), at, tips: parts.map((p) => tipFor(text(p), full)) }, unit: { texts: parts.map((p) => p.unit), at } };
 };
 /**
- * stat: 큰 숫자가 어떤 값인지(p99 등). 제목 뒤에 붙인다(주의 칩에는 제목만). short: 좁은 카드(AT_SMALL)의 제목, 툴팁으로 제목을 보인다. markTop: 둘째 선 표시를 위 줄에.
+ * stat: 큰 숫자가 어떤 값인지(p99 등). 제목 뒤에 붙인다(주의 칩에는 제목만). short: 좁은 카드(AT_SMALL)의 제목, 툴팁으로 제목을 표시한다. markTop: 둘째 선 표시를 위 줄에.
  * subUp: 좁은 카드(안쪽 9.2rem 아래, 390px)에서 한 줄 보조 텍스트를 위 줄에. 아래 줄에 빈 줄을 두어 베이스라인 맞춤은 그대로
  */
 type Metric = { title: string; short?: string; subUp?: boolean; stat?: string; value: Text; unit: Text; sub: Text | Line; subTop?: Text | Line; markTop?: boolean; series: number[]; second?: number[]; max: number; warn?: number; scale: Scale; level: Level; word: string; why: string };
@@ -633,7 +633,7 @@ function encodingMetric(e: AdminStatus["encoding"], series: number[], lateSeries
   };
 }
 
-// 인코딩 워커 카드. 세션 수는 워커마다의 재생 수를 더한 것이라 싣지 않는다.
+// 인코딩 워커 카드. 세션 수는 워커마다의 재생 수를 더한 것이라 담지 않는다.
 // 응답 시간: 카드 안쪽이 320px(휴대폰 386px)보다 좁으면 두 줄로 쌓고, 320 ~ 336px(휴대폰 402px)에서만 한 줄에 넣으려고 ms를 정수로 쓴다
 const AT_WORKER = ["hidden @min-[20rem]/card:inline @min-[21rem]/card:hidden", "@min-[20rem]/card:hidden @min-[21rem]/card:inline"] as const;
 const wholeText = (ms: number) => {
@@ -675,7 +675,7 @@ const LINK_GRID = "grid grid-cols-1 @md/card:grid-cols-[8.5rem_minmax(0,1fr)_6.5
 // 좁은 카드: 헤더, 행마다 제 격자(이름 | 마지막 성공 | 응답, 설명은 아래 줄). 넓으면 contents로 바깥 네 열 격자에 그대로 든다
 const LINK_NARROW = "grid grid-cols-[minmax(0,1fr)_6.5rem_3.5rem] items-center gap-x-3 @md/card:contents";
 const COOKIE_WORD = T.cookieSources;
-/** whenFull: "마지막 성공"을 줄여 보였을 때(약 …)만 전체 길이 */
+/** whenFull: "마지막 성공"을 줄여 표시했을 때(약 …)만 전체 길이 */
 type LinkLine = { name: string; state: LinkState; detail: string; when: string; whenFull?: string | null; value: string; hint?: string | null };
 /**
  * 경과 시간을 큰 단위 둘까지만 "2시간 8분 전" 형식으로 쓴다(0인 단위는 뺀다). 그 아래 단위가 남으면 앞에 "약"을 붙이고 전체("2시간 8분 13초 전")는 full로 준다.
@@ -722,7 +722,7 @@ function measuredLinkLine(c: LinkRow): LinkLine {
 const linkGroups = computed(() => {
   const { links, youtube } = props.status;
   const of = (group: LinkRow["group"]) => links.filter((c) => c.group === group).map(toLinkLine);
-  // 쿠키는 부르는 곳이 아니라 파일, 브라우저라 응답이 없다. 유효한지는 쓸 때만 알 수 있다
+  // 쿠키는 호출하는 곳이 아니라 파일, 브라우저라 응답이 없다. 유효한지는 쓸 때만 알 수 있다
   const cookie: LinkLine = youtube.cookies === "none" ? { name: T.cookies, state: "off", detail: T.noCookies, when: "", value: "" } : { name: T.cookies, state: "ok", detail: COOKIE_WORD[youtube.cookies], when: "", value: "" };
   return [
     { title: T.groups.play, items: of("play") },
@@ -860,7 +860,7 @@ const cacheCounts = computed<Array<[string, string]>>(() => {
 const driveParts = computed(() => {
   const { cache, disk, db, vendor } = props.status.storage;
   const dbHere = db.drive === disk.drive;
-  // 외부 프로그램(vendor)은 같은 드라이브이고 크기를 센 뒤에만 기타에서 떼어 보인다
+  // 외부 프로그램(vendor)은 같은 드라이브이고 크기를 센 뒤에만 기타에서 떼어 표시한다
   const vendorBytes = vendor.drive === disk.drive ? (vendor.bytes ?? 0) : 0;
   const other = Math.max(0, disk.usedBytes - cache.bytes - (dbHere ? db.bytes : 0) - vendorBytes);
   const free = disk.totalBytes - disk.usedBytes;
@@ -905,7 +905,7 @@ function chipOf(a: Attention): { name: string; word: string; at: string } {
       return { name: T.drive(a.drive), word: T.attention.nearlyFull, at: "storage" };
     case "stray":
       return { name: `${a.label} ${a.pid}`, word: T.attention.stray, at: "processes" };
-    // 앞 몇 개만 칩으로 보이고 나머지는 개수 칩 하나로 묶는다(전체 개수는 모두 센다)
+    // 앞 몇 개만 칩으로 표시하고 나머지는 개수 칩 하나로 묶는다(전체 개수는 모두 센다)
     case "strayMore":
       return { name: T.strayMore(a.count ?? 0), word: T.attention.stray, at: "processes" };
     case "extractions":

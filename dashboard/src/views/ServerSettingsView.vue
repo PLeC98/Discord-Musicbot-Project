@@ -468,7 +468,7 @@ const typing = ref(false);
 const saveState = ref<SaveState>("idle");
 let doneTimer = 0;
 
-// 화면 입력의 지금 값(보이는 카드만)
+// 화면 입력의 현재 값(보이는 카드만)
 function readValues(): SettingsValues {
   const v = s.value;
   return {
@@ -503,7 +503,7 @@ const saver = createSettingsSaver({
   async send(patch) {
     const began = Date.now();
     const { data } = await axios.patch<SettingsSaved>(`/api/guilds/${guildId}/settings`, patch);
-    // 너무 빨리 끝나면 링이 깜빡이고 만다. 도는 모습을 0.6초는 보인다
+    // 너무 빨리 끝나면 링이 깜빡이고 만다. 도는 모습을 0.6초는 보여 준다
     await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - began))));
     return data;
   },

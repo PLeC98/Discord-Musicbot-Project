@@ -1,4 +1,4 @@
-// 화면의 숫자, 시각, 날짜, 상대 시각, 이름 정렬. 형식 로케일은 여기 한 곳에서 정한다(화면 언어를 정할 때 useLocale로 바꾼다).
+// 화면의 숫자, 시각, 날짜, 상대 시각, 이름 정렬. 형식 로케일은 여기 한 곳에서 정한다(표시 언어를 정할 때 useLocale로 바꾼다).
 // 로케일은 반응형 값이라 언어를 바꾸면 이 값을 읽는 화면은 다시 그려지고 computed는 다시 계산된다. Intl 객체는 로케일마다 한 번 만든다.
 // 디자인으로 영어 표기를 쓰는 곳(로그인 화면의 잠금 화면 스타일, 봇 정보 탭의 터미널 스타일)은 그 자리에서 "en-US"를 적는다
 
@@ -50,13 +50,13 @@ function utcOffsetOf(zone: string) {
   return name === "GMT" ? "UTC" : name.replace("GMT", "UTC");
 }
 
-/** 시간대의 이름(timeZoneName 형식, 그때의 이름). english면 화면 언어와 상관없이 비교할 때 쓰는 영어 이름 */
+/** 시간대의 이름(timeZoneName 형식, 그때의 이름). english면 표시 언어와 상관없이 비교할 때 쓰는 영어 이름 */
 function timeZoneNameOf(zone: string, style: Intl.DateTimeFormatOptions["timeZoneName"], { at, english = false }: { at: Date; english?: boolean }): string {
   return new Intl.DateTimeFormat(english ? "en-US" : locale.value, { timeZone: zone, timeZoneName: style }).formatToParts(at).find((p) => p.type === "timeZoneName")?.value ?? zone;
 }
 
 /**
- * 시간대마다 속한 나라의 이름(화면 언어로, 예: "미국"). 도시 이름은 브라우저가 화면 언어로 번역해 주지 않아(크롬은 "New York 시간") 나라 이름으로 찾게 한다.
+ * 시간대마다 속한 나라의 이름(표시 언어로, 예: "미국"). 도시 이름은 브라우저가 표시 언어로 번역해 주지 않아(크롬은 "New York 시간") 나라 이름으로 찾게 한다.
  * 나라 코드를 모두 훑어 Intl.Locale이 주는 나라별 시간대를 모은다. 브라우저가 나라별 시간대 조회를 지원하지 않으면 빈 목록
  */
 const timeZoneRegions = perLocale((tag) => {

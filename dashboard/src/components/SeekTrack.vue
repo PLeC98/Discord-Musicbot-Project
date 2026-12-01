@@ -1,5 +1,5 @@
 <template>
-  <!-- 진행 막대. 핸들은 마우스를 올리거나 드래그하는 동안 보이고, 손가락으로 쓰는 기기에서는 늘 보인다. 위치 계산, 드래그는 부모가 한다 -->
+  <!-- 진행 바. 핸들은 마우스를 올리거나 드래그하는 동안 보이고, 손가락으로 쓰는 기기에서는 늘 보인다. 위치 계산, 드래그는 부모가 한다 -->
   <div ref="root" class="group/seek relative flex items-center w-full @container" :style="{ height: `${height}px` }">
     <!-- 핸들이 보이는 동안은 핸들 양옆을 비운다(볼륨 막대와 같은 틈) -->
     <span class="absolute inset-0 flex items-center" :class="handle && [dragging ? 'mask-(--hole)' : 'group-hover/seek:mask-(--hole) pointer-coarse:mask-(--hole)']" :style="{ '--hole': hole }">

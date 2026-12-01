@@ -26,7 +26,7 @@ const MAX_WAITING = 8;
 const CLOSE_GRACE_MS = 5_000;
 
 /**
- * 조회 하나. from: 기간의 시작(UTC 밀리초, 전체면 null), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 세지 않는다.
+ * 조회 하나. from: 기간의 시작(UTC 밀리초, 전체면 null), timeZone: 날짜와 분포를 낼 시간대, deletedAt: 이보다 앞서 기록을 시작한 행은 집계하지 않는다.
  * 서버: visibleChannels는 보는 사람이 볼 수 있는 그 서버의 채널, existingChannels는 지금 있는 채널.
  * 사람: guildId가 있으면 그 서버에서 들은 것만
  */
@@ -36,13 +36,13 @@ type StatsJob = { file: string; query: StatsQuery };
 /** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */
 type StatsReply = { stats: Stats; guilds: string[] };
 /**
- * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 뺄 키(재생 항목 키, 올린 사람 키),
- * channels: 서버 리캡이 세는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
- * previousSaved: 지난 기간의 저장된 연 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
+ * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간, excluded: 리캡에서 제외할 키(재생 항목 키, 올린 사람 키),
+ * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
+ * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
  */
 /**
- * 서버 리캡이 세는 채널. viewer: 조회하는 사람이 볼 수 있는 채널(삭제된 채널은 기록 당시 @everyone이 볼 수 있었으면 센다), audience: visibleChannels만(채널에 올리는 리캡, 삭제된 채널은 세지 않는다),
- * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연 리캡). 내 리캡에는 쓰지 않는다
+ * 서버 리캡이 집계하는 채널. viewer: 조회하는 사람이 볼 수 있는 채널(삭제된 채널은 기록 당시 @everyone이 볼 수 있었으면 집계한다), audience: visibleChannels만(채널에 올리는 리캡, 삭제된 채널은 집계하지 않는다),
+ * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연간 리캡). 내 리캡에는 쓰지 않는다
  */
 type RecapChannels = "viewer" | "audience" | "public";
 type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; excluded: string[]; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
@@ -151,7 +151,7 @@ function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limi
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
 }
 
-/** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫기 전에 부른다 */
+/** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫기 전에 호출한다 */
 async function closeStatsWorker() {
   const one = thread;
   if (!one) return;

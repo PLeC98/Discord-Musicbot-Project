@@ -5,7 +5,7 @@
  *   tik     OpenAI 계열. gpt-tokenizer (o200k_base). 4o, 4.1, o1, o3, 5.x, 6이 같은 인코딩이다
  *   gemma   제미니, 젬마. data/gemma-tokenizer.model (SentencePiece BPE)
  *   claude  앤트로픽은 공개 토크나이저가 없고 tik로 세면 한국어에서 크게 모자라, 저쪽 count_tokens로 잰다(무료, 정확).
- *           키가 없거나 못 부르면 tik로 떨어지고, 그때만 추산값이다
+ *           키가 없거나 호출하지 못하면 tik로 떨어지고, 그때만 추산값이다
  * 토크나이저로 세는 것은 따로 도는 스레드가 맡는다(아래 "세는 스레드")
  */
 import { Worker } from "worker_threads";
@@ -62,7 +62,7 @@ function spawn() {
     waiting.delete(id);
     clearTimeout(job.timer);
     if (counted) job.resolve(counted);
-    // 세기 실패는 대시보드의 토큰 세기 응답까지 간다. 워커가 메시지를 보내지 않았으면 규칙 문제를 싣는다
+    // 세기 실패는 대시보드의 토큰 세기 응답까지 간다. 워커가 메시지를 보내지 않았으면 규칙 문제를 담는다
     else job.reject(error ? new Error(error) : ruleError(rule("ai-token-count-failed")));
   });
   one.on("error", (error) => {

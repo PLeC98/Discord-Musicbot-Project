@@ -34,7 +34,7 @@ const RETRY_MS = 60_000;
 
 type Done = (err?: unknown) => void;
 type Ended = (sid: string) => void;
-// 부른 쪽이 결과를 기다리지 않을 때. 실패는 여기서 남긴다
+// 호출한 쪽이 결과를 기다리지 않을 때. 실패는 여기서 남긴다
 const unheard =
   (what: LogText): Done =>
   (err) => {
@@ -126,13 +126,13 @@ class SqliteSessionStore extends Store {
     live.add(this);
   }
 
-  /** 세션이 끝나면(삭제, 정리, 절대 수명) 부른다. 해제 함수를 돌려준다 */
+  /** 세션이 끝나면(삭제, 정리, 절대 수명) 호출한다. 해제 함수를 돌려준다 */
   onEnded(fn: Ended) {
     this._listeners.add(fn);
     return () => void this._listeners.delete(fn);
   }
 
-  // 듣는 쪽마다 따로 부른다(하나가 예외를 던져도 삭제가 실패로 돌아가지 않고 다른 쪽도 듣는다)
+  // 듣는 쪽마다 따로 호출한다(하나가 예외를 던져도 삭제가 실패로 돌아가지 않고 다른 쪽도 듣는다)
   _announce(sids: string[]) {
     for (const sid of sids) {
       for (const fn of this._listeners) {
@@ -388,7 +388,7 @@ class SqliteSessionStore extends Store {
     })();
   }
 
-  /** 살아 있는 세션(끝내지 않음, 만료 전, 절대 기한 안). 없으면 null. 넘은 것은 삭제하고 알린다. DB 오류는 던진다(스트림의 확인이 콜백 없이 부른다) */
+  /** 살아 있는 세션(끝내지 않음, 만료 전, 절대 기한 안). 없으면 null. 넘은 것은 삭제하고 알린다. DB 오류는 던진다(스트림의 확인이 콜백 없이 호출한다) */
   liveSession(sid: string): SessionData | null {
     if (this.isEnded(sid)) return null;
     const ended: string[] = [];
@@ -398,7 +398,7 @@ class SqliteSessionStore extends Store {
     return found;
   }
 
-  // express-session Store 계약: 콜백 (err, session|null)을 try 밖에서 한 번 부른다
+  // express-session Store 계약: 콜백 (err, session|null)을 try 밖에서 한 번 호출한다
   get(sid: string, cb: (err: unknown, session?: SessionData | null) => void) {
     let found: SessionData | null = null;
     const ended: string[] = [];

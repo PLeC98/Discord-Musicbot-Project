@@ -12,7 +12,7 @@ const RULE_VERSION = 11;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
- * broadcast: 라이브와 라디오(곡으로 세지 않는다), mix: 챕터마다 곡이 든 긴 영상(챕터의 곡을 센다), not-music: 음악이 아니거나 곡으로 셀 수 없는 영상, unknown: 모름(모음 포함)
+ * broadcast: 라이브와 라디오(곡으로 집계하지 않는다), mix: 챕터마다 곡이 든 긴 영상(챕터의 곡을 집계한다), not-music: 음악이 아니거나 곡으로 집계할 수 없는 영상, unknown: 모름(모음 포함)
  */
 type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | "mix" | "not-music" | "unknown";
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
@@ -152,7 +152,7 @@ function fromAutoplay(request: RequestMeta): Named | null {
   return { ...withFeatured(artist), title, album: null, releaseYear: null, genres: [], source: "autoplay" };
 }
 
-// 출처가 준 이름. 그 음원이 직접 준 것(파일 태그, 자동 생성 음원, 레이블 정보)을 요청한 쪽이 준 것보다 먼저 본다
+// 출처가 준 이름. 그 음원이 직접 준 것(파일 태그, 자동 생성 음원, 레이블 정보)을 요청 측이 준 것보다 먼저 본다
 function namedOf(input: TrackInput): Named | null {
   const raw = input.raw ?? {};
   const own = input.rawSource === "file-tags" ? fromFileTags(raw) : (fromYoutubeMusic(raw) ?? fromSoundcloud(raw));
@@ -195,7 +195,7 @@ const GENRE_WORDS = /^(?:(?:trap|dubstep|edm|phonk|rock|metal|orchestral|piano|e
 
 type Card = { title: string | null; subtitle: string | null; secondary: string | null; kind?: string };
 const cardsOf = (raw: Record<string, unknown>): Card[] => (Array.isArray(raw.cards) ? (raw.cards as Card[]).filter((c) => c && typeof c === "object") : []);
-// 카드 종류: 남겨 둔 종류가 있으면 그것을 쓰고, 없으면(옛 음원 메타데이터) 설명이 사람 설명인지로 가른다
+// 카드 종류: 남겨 둔 종류가 있으면 그것을 쓰고, 없으면(옛 음원 메타데이터) 설명이 사람 설명인지로 판별한다
 // 옛 음원 메타데이터에서는 가수 필드가 빈 카드를 곡 카드로 치지 않는다(설명이 빈 사람 카드가 많다)
 const isSongCard = (c: Card) => Boolean(c.title) && (c.kind ? c.kind === "song" : Boolean(c.subtitle) && !PERSON_DESC.test(c.subtitle ?? "") && !/^\d{4}$/.test(c.subtitle ?? ""));
 const isEntityCard = (c: Card) => Boolean(c.title) && (c.kind ? c.kind === "entity" : !c.subtitle || PERSON_DESC.test(c.subtitle) || /^\d{4}$/.test(c.subtitle));
@@ -451,7 +451,7 @@ function derivative(c: Ctx): TrackInfo | null {
   // 자동 생성 음원과 Topic 채널은 낸 음원이라 리믹스, sped up 표시가 있어도 그 가수의 곡이다
   if (TOPIC.test(r.channel) || r.credits.some((line) => /provided to youtube/i.test(line))) return null;
   if (!marks.derived && !(marks.remix && (!card || !overlaps(card.title, r.title)))) return null;
-  // 원곡자 쪽에서 낸 리믹스는 원곡자의 곡이다(버전에 리믹스가 남아 원곡과 따로 센다)
+  // 원곡자 쪽에서 낸 리믹스는 원곡자의 곡이다(버전에 리믹스가 남아 원곡과 따로 집계한다)
   if (!marks.derived && officialRemix(c)) return null;
   const original = originalOf(c);
   // 리믹스한 사람이 제목에 있으면 그 사람(본인 채널이 아니면 정식 발매인지 몰라 확인하지 않고 후보로 둔다), 채널이 제목에 있으면 채널. 아니면 후보(홍보 채널일 수 있다)
@@ -594,7 +594,7 @@ function withConfirm(c: Ctx, info: TrackInfo): TrackInfo {
 // 고친 필드를 판정 결과 위에 겹친 값(빈 문자열은 비우기)
 const textOf = (edited: string | null | undefined, judged: string | null) => (edited === undefined ? judged : edited ? trim(edited) : null);
 
-// 고친 뒤의 확인 여부와 근거. 가수를 고쳐야 확인된 것(근거 edit)이 되고, 음악 아님, 모름으로 고치고 가수는 그대로면 가수를 세지 않는다
+// 고친 뒤의 확인 여부와 근거. 가수를 고쳐야 확인된 것(근거 edit)이 되고, 음악 아님, 모름으로 고치고 가수는 그대로면 가수를 집계하지 않는다
 function editedEvidence(set: TrackEditFields, kind: TrackKind, artists: readonly string[], info: TrackInfo): Pick<TrackInfo, "evidence" | "evidenceSource"> {
   if (set.artists) return artists.length ? { evidence: "confirmed", evidenceSource: "edit" } : { evidence: "none", evidenceSource: null };
   if (kind === "not-music" || kind === "unknown") return { evidence: "none", evidenceSource: null };
@@ -759,7 +759,7 @@ function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): Track
 }
 
 // 라디오가 보낸 제목은 첫 " - "로 가수와 곡을 나눈다(제목 판정의 따옴표, 괄호 규칙은 영상 제목에 맞춘 것이라 쓰지 않는다).
-// 방송이 준 이름이라 나뉘면 확인된 것으로 본다. 나뉘지 않으면 곡으로 세지 않는다
+// 방송이 준 이름이라 나뉘면 확인된 것으로 본다. 나뉘지 않으면 곡으로 집계하지 않는다
 function radioTitle(input: TrackInput, base: TrackInfo): TrackInfo {
   const text = trim(str(input.title) ?? "");
   const at = text.indexOf(" - ");

@@ -33,7 +33,7 @@ async function onVoiceStateUpdate(client: Client, players: Pick<PlayerSeats, "ge
 }
 
 // 사람이 자리에 있던 봇을 옮기면 24/7 자리도 따라간다(스테이지는 자리로 받지 않아 자리는 그대로 둔다).
-// 억제 사유를 맞추기 전에 부른다(혼자 남음 타이머가 옮겨진 채널을 자리로 보게). 되돌림을 고쳤으면 고친 뒤의 채널이다
+// 억제 사유를 맞추기 전에 호출한다(혼자 남음 타이머가 옮겨진 채널을 자리로 보게). 되돌림을 고쳤으면 고친 뒤의 채널이다
 function followSeat(player: Player, fromId: string | null) {
   const seat = staySeats.seatOf(player.guild.id);
   const to = player.voiceChannel;
@@ -42,7 +42,7 @@ function followSeat(player: Player, fromId: string | null) {
   player.idle.reconsider();
 }
 
-// 봇 자신의 음성 상태(빠짐, 옮겨짐)는 음성 연결이 구분한다. 플레이어의 채널을 고치므로 억제 사유를 맞추기보다 먼저 부른다
+// 봇 자신의 음성 상태(빠짐, 옮겨짐)는 음성 연결이 구분한다. 플레이어의 채널을 고치므로 억제 사유를 맞추기보다 먼저 호출한다
 function botChange(client: Client, player: Player, oldState: VoiceState, newState: VoiceState) {
   const botId = oldState.guild.members.me?.id ?? client.user?.id;
   if (oldState.id !== botId && newState.id !== botId) return { left: false, moved: false };

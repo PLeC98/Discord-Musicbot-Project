@@ -48,7 +48,7 @@ async function runCommand(bot: BotContext, interaction: ChatInputCommandInteract
     return noticeSelf(interaction, privateText(interaction).errors.notice("unknown-command")).catch((err: unknown) => log.error(L.events.errorNoticeFailed({ error: messageOf(err) })));
   }
   try {
-    // 서버 명령은 서버 안에서만 부른다. DM에서도 쓰는 명령은 그대로 부른다
+    // 서버 명령은 서버 안에서만 실행한다. DM에서도 쓰는 명령은 그대로 실행한다
     if (command.anywhere) await command.execute(interaction, bot);
     else if (!interaction.inCachedGuild()) await noticeSelf(interaction, privateText(interaction).errors.notice("guild-only"));
     // 서버 관리 계층은 디스코드 기본 권한에 기대지 않고 다시 본다(연동 탭에서 다른 역할에 열어 줄 수 있다)

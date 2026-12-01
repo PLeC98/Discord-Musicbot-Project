@@ -31,7 +31,7 @@
     </div>
 
     <Teleport to="body">
-      <!-- 판 하나가 후보와 없음을 바꿔 보인다(입력할 때마다 판이 다시 열리지 않게) -->
+      <!-- 판 하나가 후보와 없음을 바꿔 표시한다(입력할 때마다 판이 다시 열리지 않게) -->
       <Transition name="menu">
         <div v-if="open && term.trim()" ref="panel" :class="hits.length ? CHIP_PANEL : CHIP_PANEL_NOTE" :style="style">
           <template v-if="hits.length">
@@ -78,7 +78,7 @@ const { style } = useAnchoredPanel({ root, anchor: box, panel, open, maxHeight: 
 const picked = computed(() => props.modelValue || []);
 const labelOf = (value: OptionValue) => props.options.find((one) => one.value === value)?.label || String(value);
 
-// 앞에서 걸리는 것을 먼저 보인다. 아는 말의 첫 글자를 입력하는 것이 보통이다.
+// 앞에서 걸리는 것을 먼저 표시한다. 아는 말의 첫 글자를 입력하는 것이 보통이다.
 const hits = computed(() => {
   const want = term.value.trim();
   if (!want) return [];

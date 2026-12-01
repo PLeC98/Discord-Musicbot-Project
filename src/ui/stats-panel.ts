@@ -49,7 +49,7 @@ function bodyOf(t: Text, T: BotText, view: StatsView): string {
   return [...summaryOf(t, view), "", `**${t.list(view.list)}**`, ...(lines.length ? lines : [t.empty])].join("\n");
 }
 
-// 메뉴의 custom_id에 지금 상태를 싣는다
+// 메뉴의 custom_id에 지금 상태를 담는다
 const periodMenu = (t: Text, view: StatsView) =>
   new StringSelectMenuBuilder()
     .setCustomId(customId(STATS, "period", view.scope, view.list))

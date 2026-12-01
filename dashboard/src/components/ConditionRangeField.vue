@@ -92,7 +92,7 @@ function noRoom() {
 }
 const { style } = useAnchoredPanel({ root, anchor, panel, open, maxHeight: 400, gap: GAP, width: rem(PANEL_REM) });
 
-// 창에서 고르는 중인 범위. 열 때 지금 값에서 시작한다(없으면 양력은 오늘 하루, 음력은 1월 1일, 시간대는 지금 시각부터 한 시간)
+// 창에서 고르는 중인 범위. 열 때 현재 값에서 시작한다(없으면 양력은 오늘 하루, 음력은 1월 1일, 시간대는 지금 시각부터 한 시간)
 const draft = reactive<Range>({ start: [0, 0], end: [0, 0] });
 function toggle() {
   if (!open.value) cramped.value = noRoom();

@@ -51,7 +51,7 @@ function getYtDlpOptions(extraOptions: Flags = {}, { forceCookies = false } = {}
   const options = baseOptions({
     jsRuntimes: `node:${process.execPath}` as const,
     // User-Agent를 덮지 않는다. yt-dlp는 클라이언트마다 다른 값을 선택해 주고, 그 값이
-    // http_headers로 실려 와 재생 요청 헤더가 된다. 덮으면 낡은 단일 값 하나로 뭉개진다.
+    // http_headers에 담겨 와 재생 요청 헤더가 된다. 덮으면 낡은 단일 값 하나로 뭉개진다.
     ...extraOptions,
   });
   // 플러그인은 이 봇이 띄운 POToken 서버가 있을 때만 싣고 그 주소를 준다(플러그인의 기본 주소는 남의 서버일 수 있다)
@@ -137,8 +137,8 @@ function cookieSource(): CookieSource {
 /**
  * 쿠키(브라우저, 대시보드에 입력한 것)를 설정해 두었는가(연령 제한 폴백 가능 여부).
  *
- * 입력한 쿠키는 기동 시점이 아니라 부를 때마다 본다. 대시보드로 교체하면 봇을 다시 시작하지
- * 않아도 다음 판정부터 반영돼야 한다. 빈도가 낮다(연령 제한에서만 불린다).
+ * 입력한 쿠키는 기동 시점이 아니라 호출할 때마다 본다. 대시보드로 교체하면 봇을 다시 시작하지
+ * 않아도 다음 판정부터 반영돼야 한다. 빈도가 낮다(연령 제한에서만 호출된다).
  */
 function cookiesConfigured() {
   if (config.ytdlp.cookiesFromBrowser) return true;

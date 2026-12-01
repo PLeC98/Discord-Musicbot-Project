@@ -15,7 +15,7 @@ const allRoles = new MaterialDynamicColors().allColors;
 /** 바탕색(ARGB, COLORLESS면 회색) → 색 역할 이름(primary, on_surface 등)마다 #rrggbb */
 function schemeColors(seed: number, dark: boolean): Record<string, string> {
   const hct = Hct.fromInt(seed === COLORLESS ? argbFromHex("#808080") : seed);
-  // 둘 다 DynamicScheme이다. 이 패키지의 scheme_*.d.ts는 부모 클래스를 확장자 없이 불러 Node 방식 타입 검사(루트)에서는 그것이 보이지 않는다
+  // 둘 다 DynamicScheme이다. 이 패키지의 scheme_*.d.ts는 부모 클래스를 확장자 없이 import해 Node 방식 타입 검사(루트)에서는 그것이 보이지 않는다
   const scheme = (seed === COLORLESS || hct.chroma < CHROMA_FLOOR ? new SchemeMonochrome(hct, dark, 0, "2025") : new SchemeTonalSpot(hct, dark, 0, "2025")) as unknown as DynamicScheme;
   const out: Record<string, string> = {};
   for (const role of allRoles) out[role.name] = hexFromArgb(scheme.getArgb(role));
@@ -23,17 +23,17 @@ function schemeColors(seed: number, dark: boolean): Record<string, string> {
 }
 
 /**
- * 리캡 이야기 쪽 바탕의 층. 대시보드와 같이 지금 모드(어두움, 밝음)의 체계에서 면 역할만 바탕으로 쓴다(M3: 넓은 면은 surface, container는 버튼 같은 앞 요소의 채움).
- * 이웃한 쪽이 다른 층이라 넘김이 보인다. 색은 바탕이 아니라 장식, 숫자, 그림 같은 앞 요소가 낸다
+ * 리캡 이야기 페이지 바탕의 층. 대시보드와 같이 지금 모드(어두움, 밝음)의 체계에서 면 역할만 바탕으로 쓴다(M3: 넓은 면은 surface, container는 버튼 같은 앞 요소의 채움).
+ * 이웃한 페이지가 다른 층이라 넘김이 보인다. 색은 바탕이 아니라 장식, 숫자, 이미지 같은 앞 요소가 낸다
  */
 type StoryPolarity = "surface" | "low" | "high";
 const STORY_POLARITIES: readonly StoryPolarity[] = ["surface", "low", "high"];
 const SURFACE_OF: Record<StoryPolarity, string> = { surface: "surface", low: "surface_container_low", high: "surface_container_high" };
 
-/** 리캡 카드(공유 그림)의 바탕. vivid는 채도 높은 중간 밝기, dark, light는 그 모드의 밝기(역할의 밝기는 cardPaint) */
+/** 리캡 카드(공유 이미지)의 바탕. vivid는 채도 높은 중간 밝기, dark, light는 그 모드의 밝기(역할의 밝기는 cardPaint) */
 type CardTone = "vivid" | "dark" | "light";
 
-/** 체계 변형(M3의 Tonal Spot, Vibrant, Expressive). 리캡마다 하나를 골라 같은 그림이어도 기간마다 색 느낌이 달라진다. 원색을 그대로 쓰는 Fidelity, Content는 역할 짝의 대비가 깨져 쓰지 않는다 */
+/** 체계 변형(M3의 Tonal Spot, Vibrant, Expressive). 리캡마다 하나를 골라 같은 이미지여도 기간마다 색 느낌이 달라진다. 원색을 그대로 쓰는 Fidelity, Content는 역할 짝의 대비가 깨져 쓰지 않는다 */
 type StoryScheme = "tonalSpot" | "vibrant" | "expressive";
 const STORY_SCHEMES: readonly StoryScheme[] = ["tonalSpot", "vibrant", "expressive"];
 const SCHEME_OF = { tonalSpot: SchemeTonalSpot, vibrant: SchemeVibrant, expressive: SchemeExpressive } as const;
@@ -76,15 +76,15 @@ function colorsOf(seed: number, dark: boolean, variant: StoryScheme, roles: { bg
   return { ...all, primary_container: bg, on_primary_container: fg, primary: all[roles.accent] as string, scene: scenes[0] ?? bg, scene_alt: scenes[1] ?? scenes[0] ?? bg, scene_muted: muted[0] ?? scenes[0] ?? bg };
 }
 
-/** 이야기 쪽의 색. dark: 대시보드가 지금 어두운 모드다 */
+/** 이야기 페이지의 색. dark: 대시보드가 지금 어두운 모드다 */
 function storyColors(seed: number, polarity: StoryPolarity, dark: boolean, variant: StoryScheme = "tonalSpot"): Record<string, string> {
   return colorsOf(seed, dark, variant, { bg: SURFACE_OF[polarity], fg: "on_surface", accent: "primary", scenes: SURFACE_SCENES });
 }
 
 /**
- * 리캡 카드(공유 그림)의 색 역할. 체계의 색조 팔레트(주, 보조, 제3, 중립)에서 밝기만 골라 여러 색조를 같이 쓴다(한 역할 쌍만 쓰면 거의 단색이 된다).
- * field: 바탕, blobs: 바탕에 번지는 색 셋, ink: 바탕 위 글자(채운 띠 안 글자는 field), display: 거대한 기간 글자(큰 글자라 대비 3 이상), hot: 강조 면(1위 받침판, 들은 시간 모양), onHot: 그 위 글자,
- * panel: 목록 블록, onPanel: 그 안의 이름, panelSoft: 그 안의 머리글과 순위, panelHot: 그 안의 1위 번호(강조색을 블록 위 대비에 맞춘 것), paper: 숫자 칸과 라벨 띠, 주변 그림의 테두리(글자는 ink), empty, emptyMark: 그림 없는 자리의 면과 음표
+ * 리캡 카드(공유 이미지)의 색 역할. 체계의 색조 팔레트(주, 보조, 제3, 중립)에서 밝기만 골라 여러 색조를 같이 쓴다(한 역할 쌍만 쓰면 거의 단색이 된다).
+ * field: 바탕, blobs: 바탕에 번지는 색 셋, ink: 바탕 위 글자(채운 띠 안 글자는 field), display: 거대한 기간 글자(큰 글자라 대비 3 이상), hot: 강조 면(1위 받침판, 청취 시간 모양), onHot: 그 위 글자,
+ * panel: 목록 블록, onPanel: 그 안의 이름, panelSoft: 그 안의 머리글과 순위, panelHot: 그 안의 1위 번호(강조색을 블록 위 대비에 맞춘 것), paper: 숫자 칸과 라벨 띠, 주변 이미지의 테두리(글자는 ink), empty, emptyMark: 이미지 없는 자리의 면과 음표
  */
 type CardPaint = { field: string; blobs: [string, string, string]; ink: string; display: string; hot: string; onHot: string; panel: string; onPanel: string; panelSoft: string; panelHot: string; paper: string; empty: string; emptyMark: string };
 

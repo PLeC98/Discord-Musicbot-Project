@@ -3,7 +3,7 @@
 // 세션이 인코더 자리를 든다. 워커가 죽거나 멈추면 세션을 다른 워커의 새 인코더에 옮겨 붙인다. 출력 스트림은 모른다.
 // 프레임 버퍼는 사본 없이 워커로 넘긴다. 그래서 죽거나 멈춘 워커에 보낸 프레임은 되돌릴 수 없어 그 프레임을 무음 패킷으로 채운다.
 // 워커를 늘려 옮길 때는 옛 워커의 응답을 다 받은 뒤 옮겨 잃는 것이 없다.
-// 받기는 출력 스트림의 read() 안에서 부르는 drain()(동기)이 먼저다. message 이벤트는 voice가 읽지 않을 때(처음, 일시정지)의 예비 길이다.
+// 받기는 출력 스트림의 read() 안에서 호출하는 drain()(동기)이 먼저다. message 이벤트는 voice가 읽지 않을 때(처음, 일시정지)의 예비 길이다.
 // 워커가 늦어지면 먼저 워커를 늘리고(늘리면 그 워커의 스트림이 옮겨 갈 때만), 아니면 그 워커의 큐 깊이(depth)를 올린다. 워커는 줄이지 않는다.
 // import 만으로는 워커를 띄우지 않는다. 기동 시 start()가 첫 워커를 띄운다.
 
@@ -58,11 +58,11 @@ type EncodeSession = {
   readonly depth: number;
   /** gain: 곱할 게인(선형), press: 리미터 켜짐 여부(media/limiter) */
   send(frame: Buffer, gain: number, press?: boolean): void;
-  /** 읽을 때 부르는 동기 수신. 와 있는 응답을 이 자리에서 받는다 */
+  /** 읽을 때 호출하는 동기 수신. 와 있는 응답을 이 자리에서 받는다 */
   drain(): void;
   /** 읽을 때 보낸 것은 있는데 받은 패킷이 없었다(워커가 늦다) */
   late(): void;
-  /** 읽을 때 보낸 것도 보낼 프레임도 없었다(입력 PCM이 끊겼다). 원인을 가르는 로그에만 쓴다 */
+  /** 읽을 때 보낸 것도 보낼 프레임도 없었다(입력 PCM이 끊겼다). 원인을 판별하는 로그에만 쓴다 */
   underrun(): void;
   free(): void;
   /** 로그용: 붙어 있는 워커 번호와 가장 오래 응답을 기다리는 프레임의 나이(ms) */
@@ -143,7 +143,7 @@ class Session implements EncodeSession {
     else this.pool.noteLate();
   }
 
-  // 옮겨 갈 워커를 기다리는 동안의 언더런은 세지 않는다(워커별 로그에만 쓴다)
+  // 이동할 워커를 기다리는 동안의 언더런은 세지 않는다(워커별 로그에만 쓴다)
   underrun() {
     if (this.slot.entry) this.slot.entry.underrun++;
   }
@@ -263,7 +263,7 @@ class EncodePool {
   #stats = { deaths: 0, late: 0 };
   // 상태 탭의 최근 15분: 지난 구간에서 가장 느린 워커의 응답 시간 p99(ms)
   #peakRtt = 0;
-  // 지난 틱의 CPU 시점과 그 틱까지 1초의 PC 전체, 봇 CPU(상세에 싣는다)
+  // 지난 틱의 CPU 시점과 그 틱까지 1초의 PC 전체, 봇 CPU(상세에 담는다)
   #cpuMark: CpuMark | null = null;
   #cpu: { pc: number; bot: number } | null = null;
 
@@ -315,7 +315,7 @@ class EncodePool {
     this.#busy.add(session);
   }
 
-  /** 옮겨 갈 워커를 기다리는 세션의 지연(워커별로 세지 못한다) */
+  /** 이동할 워커를 기다리는 세션의 지연(워커별로 세지 못한다) */
   noteLate() {
     this.#stats.late++;
   }
@@ -342,14 +342,14 @@ class EncodePool {
     };
   }
 
-  /** 지난번 부른 뒤 가장 느린 워커의 응답 시간 p99(ms). 부르면 다시 센다(상태 탭의 구간마다) */
+  /** 지난번 호출한 뒤 가장 느린 워커의 응답 시간 p99(ms). 호출하면 다시 센다(상태 탭의 구간마다) */
   takePeakRtt() {
     const peak = this.#peakRtt;
     this.#peakRtt = 0;
     return Math.round(peak * 10) / 10;
   }
 
-  /** 워커를 모두 내린다. 정상 종료에서는 부르지 않는다(프로세스 종료가 스레드를 함께 내린다) */
+  /** 워커를 모두 내린다. 정상 종료에서는 호출하지 않는다(프로세스 종료가 스레드를 함께 내린다) */
   async close() {
     this.#closing = true;
     for (const timer of this.#timers) clearInterval(timer);
@@ -589,7 +589,7 @@ class EncodePool {
     }
     if (!item.packet) return this.#fail(session, item.error === undefined ? logTextError(L.player.encodeFailed()) : new Error(item.error));
     this.#deliver(session, Buffer.from(item.packet));
-    // 옮겨 가는 중이고 옛 워커에 보낸 것을 다 받았다
+    // 이동하는 중이고 옛 워커에 보낸 것을 다 받았다
     const next = session.sent[0];
     if (session.moveTo && !session.freed && (!next || next.frame)) this.#relocate(session, session.moveTo);
   }
@@ -755,7 +755,7 @@ class EncodePool {
   }
 
   // 워커 하나의 지난 1초를 닫는다: 응답 시간 p99와 지연 프레임 수를 돌려주고 다음 1초를 비운다.
-  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 가르는 debug)도 돌려준다
+  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 판별하는 debug)도 돌려준다
   #closeSecond(entry: Entry) {
     const rttP99 = p99(entry.rtt);
     const entryLate = entry.late;
@@ -772,7 +772,7 @@ class EncodePool {
     return { rttP99, entryLate, detail };
   }
 
-  // 워커를 하나 늘리면 이 워커의 활성 세션이 새 워커로 옮겨 가는가(#rebalance와 같은 몫). 옮길 것이 없으면 늘려도 이 워커는 그대로 늦다
+  // 워커를 하나 늘리면 이 워커의 활성 세션이 새 워커로 이동하는가(#rebalance와 같은 몫). 옮길 것이 없으면 늘려도 이 워커는 그대로 늦다
   // (이 확인이 없으면 스트림 하나가 늦을 때 늘리기만 거듭해 상한까지 간다)
   #wouldShed(entry: Entry) {
     const share = Math.floor(this.#activeStreams() / (this.#workers.length + 1));
@@ -803,7 +803,7 @@ class EncodePool {
     });
   }
 
-  // 대기가 PC의 다른 작업 때문인지 가른다. 컨테이너 안에서는 호스트 전체라 할당량을 함께 적는다
+  // 대기가 PC의 다른 작업 때문인지 판별한다. 컨테이너 안에서는 호스트 전체라 할당량을 함께 적는다
   #cpuText() {
     if (!this.#cpu) return L.player.machineCpuUnknown();
     return L.player.machineCpu({ pc: this.#cpu.pc, bot: this.#cpu.bot, quota: this.#quota === null ? null : Math.round(this.#quota * 10) / 10 });
@@ -831,7 +831,7 @@ class EncodePool {
   }
 }
 
-// 워커의 최근 두 보고(2초 안팎)의 GC. 대기가 GC 때문인지 가른다
+// 워커의 최근 두 보고(2초 안팎)의 GC. 대기가 GC 때문인지 판별한다
 function gcText(entry: Entry) {
   const loads = [entry.prevLoad, entry.load].filter((l): l is Load => !!l);
   if (!loads.length) return L.player.workerGcUnknown();

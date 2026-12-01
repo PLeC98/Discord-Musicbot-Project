@@ -62,14 +62,14 @@ const guildRetention = (guildId: string): Retention | null => {
 /** 한 번에 지우는 재생 수(봇 스레드를 오래 막지 않게 나눠 지운다) */
 const DROP_LIMIT = 500;
 
-/** 저장된 연 리캡의 합계(작년 비교). 없으면 null */
+/** 저장된 연간 리캡의 합계(작년 비교). 없으면 null */
 function savedTotals(scope: RecapScope, owner: string, year: number): Totals | null {
   const saved = savedRecap(scope, owner, year);
   const total = saved ? cardOf(saved, "total") : undefined;
   return total ? { heardMs: total.heardMs, plays: total.plays, days: total.days } : null;
 }
 
-// 저장할 그 해의 연 리캡. 서버는 기록 당시 공개 채널의 재생만(보는 사람과 상관없이 같아야 한다), 사람은 모든 서버. 청취 기록 설정이 없는 사람은 null
+// 저장할 그 해의 연간 리캡. 서버는 기록 당시 공개 채널의 재생만(보는 사람과 상관없이 같아야 한다), 사람은 모든 서버. 청취 기록 설정이 없는 사람은 null
 async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: string): Promise<Recap | null> {
   const clock = clockOf(timeZone);
   const period: RecapPeriod = { kind: "year", y };
@@ -85,7 +85,7 @@ async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: 
 }
 
 // 서버(사람) 하나의 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
-// 원본을 처음 지우게 되는 해마다 연 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외로 끝나 이번에는 지우지 않는다. 지운 재생 수
+// 원본을 처음 지우게 되는 해마다 연간 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외로 끝나 이번에는 지우지 않는다. 지운 재생 수
 async function expireOne(scope: RecapScope, owner: string, months: number, timeZone: string, now: number): Promise<number> {
   const clock = clockOf(timeZone);
   const local = clock.local(now);
@@ -109,7 +109,7 @@ async function expireOne(scope: RecapScope, owner: string, months: number, timeZ
 
 let expiring: Promise<number> | null = null;
 
-/** 보관 기간을 정한 서버와 사람의 지난 원본을 지운다. 실행 중에 다시 부르면 그 작업을 돌려준다. 지운 재생 수 */
+/** 보관 기간을 정한 서버와 사람의 지난 원본을 지운다. 실행 중에 다시 호출하면 그 작업을 돌려준다. 지운 재생 수 */
 function expireOld(now = Date.now()): Promise<number> {
   if (expiring) return expiring;
   expiring = (async () => {

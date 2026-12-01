@@ -46,7 +46,7 @@ function causeText() {
   return parts.map(asText).join("; ") || L.discord.gatewayCauseUnknown();
 }
 
-// 끊김이 정상 절차가 아니면 끊길 때 알린다(오래 연결되지 못하면 그동안 아무 줄도 없게 되지 않게). 이유가 시도 알림보다 늦게 올 수 있어 둘 다에서 부른다
+// 끊김이 정상 절차가 아니면 끊길 때 알린다(오래 연결되지 못하면 그동안 아무 줄도 없게 되지 않게). 이유가 시도 알림보다 늦게 올 수 있어 둘 다에서 호출한다
 function announce(shardId: number) {
   if (destroyed || announced || !attempt || !closedBy || routine()) return;
   announced = true;

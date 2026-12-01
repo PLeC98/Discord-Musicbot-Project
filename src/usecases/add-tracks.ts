@@ -32,12 +32,12 @@ import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 import { bug } from "../infra/bug.ts";
 
-/** 곡 찾기에서 부르는 것 */
+/** 곡 찾기에서 호출하는 것 */
 type Lookup = Pick<typeof songLookup, "resolveQuery" | "getCollection">;
 /** 요청자로 받는 것: 디스코드 멤버, 사용자, 대시보드 세션 사용자, 세션 복구 스텁(이름 문자열) */
 type RequesterSource = string | { id?: string | null; displayName?: string | null; username?: string | null; tag?: string | null; user?: { displayName?: string | null; username?: string | null; tag?: string | null } } | null | undefined;
 
-/** 이름이 문구인 곡 요청 입구. 코드는 언어와 상관없어 로그의 sub에 쓰고, 요청 줄의 글에는 그 문구를 쓴다 */
+/** 이름이 문구인 곡 요청 진입점. 코드는 언어와 상관없어 로그의 sub에 쓰고, 요청 줄의 글에는 그 문구를 쓴다 */
 const NAMED_ENTRANCES = {
   "bot-channel": () => L.events.sourceBotChannel(),
   dashboard: () => L.player.sourceDashboard(),
@@ -46,13 +46,13 @@ const NAMED_ENTRANCES = {
   "search-results": () => L.player.sourceSearchResults(),
   more: () => L.player.sourceMore(),
 } satisfies Record<string, () => LogText>;
-/** 곡 요청 입구: 슬래시 명령은 "/<명령 이름>", 나머지는 NAMED_ENTRANCES의 코드 */
+/** 곡 요청 진입점: 슬래시 명령은 "/<명령 이름>", 나머지는 NAMED_ENTRANCES의 코드 */
 type Entrance = `/${string}` | keyof typeof NAMED_ENTRANCES;
 const isCommand = (entrance: Entrance): entrance is `/${string}` => entrance.startsWith("/");
-/** 요청 줄에 쓰는 입구 이름. 슬래시 명령은 그 이름을 그대로 쓴다 */
+/** 요청 줄에 쓰는 진입점 이름. 슬래시 명령은 그 이름을 그대로 쓴다 */
 const entranceLabel = (entrance: Entrance): string | LogText => (isCommand(entrance) ? entrance : NAMED_ENTRANCES[entrance]());
 
-// 곡 찾기. 진입점을 거쳐 부르는 테스트는 useLookup으로 가짜를 넘긴다
+// 곡 찾기. 진입점을 거쳐 호출하는 테스트는 useLookup으로 가짜를 넘긴다
 let defaultLookup: Lookup = songLookup;
 function useLookup(fake: Lookup | null | undefined) {
   defaultLookup = fake ?? songLookup;
@@ -130,7 +130,7 @@ async function resolveFallbackTextChannel(guild: Guild) {
 /**
  * 곡 추가/재생 요청. 검색어(query)나 이미 찾은 곡(tracks) 가운데 하나는 있어야 한다.
  * textChannel은 안내, 패널을 보낼 채널, voiceChannel은 붙을 음성 채널, single은 재생목록이어도 첫 곡만,
- * responder는 결과를 알리는 매체(기본: 무동작), source는 요청이 들어온 입구
+ * responder는 결과를 알리는 매체(기본: 무동작), source는 요청이 들어온 진입점
  */
 type PlaybackRequest = {
   guild: Guild;
@@ -170,7 +170,7 @@ type Placed = { count: number; position: number | null; collection: string | nul
 /** 추가 결과. 실패면 원인 코드(code), 오류가 있었으면 오류 종류(kind)도. placed는 넣은 곡 정보(대시보드가 그 자리에서 알림) */
 type AddResult = { success: true; dropped?: number; queueLimited?: boolean; placed?: Placed } | { success: false; code: string; kind?: Code; dropped?: number };
 
-// 곡 추가(queueTracks). 진입점을 거쳐 부르는 테스트는 useAdder로 가짜를 넘긴다
+// 곡 추가(queueTracks). 진입점을 거쳐 호출하는 테스트는 useAdder로 가짜를 넘긴다
 let defaultAdder: typeof queueTracks = (...args) => queueTracks(...args);
 function useAdder(fake: typeof queueTracks | null | undefined) {
   defaultAdder = fake ?? ((...args) => queueTracks(...args));
@@ -212,7 +212,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
   return { ...result, isPlaylist: trackData.isPlaylist, tracks: trackData.tracks, player, more: more && { ...more, batch } };
 }
 
-// 곡 찾기. 찾는 동안 봇이 붙을 음성 채널(요청의 채널, 없으면 플레이어가 기억한 채널)을 문맥에 싣는다(봇이 아직 음성 밖일 때 연령 제한 판정이 본다, sources/age-gate)
+// 곡 찾기. 찾는 동안 봇이 붙을 음성 채널(요청의 채널, 없으면 플레이어가 기억한 채널)을 문맥에 담는다(봇이 아직 음성 밖일 때 연령 제한 판정이 본다, sources/age-gate)
 function findTracks(bot: Bot, request: PlaybackRequest, batch: number) {
   const existing = bot.players.get(request.guild.id) ?? null;
   const target = request.voiceChannel ?? existing?.voiceChannel ?? null;
@@ -264,7 +264,7 @@ function withoutBlocked(found: Found, ffmpegReady = () => ffmpegCapabilities().o
   return playable.length === 0 ? firstBlock : { ...found, tracks: playable };
 }
 
-// 곡 길이는 처음 보일 때 정해진다(rules/duration-shown). 다운로드해 둔 음원이 있으면 출처가 준 길이 대신 그 음원을 잰 길이를 보인다.
+// 곡 길이는 처음 보일 때 정해진다(rules/duration-shown). 다운로드해 둔 음원이 있으면 출처가 준 길이 대신 그 음원을 잰 길이를 표시한다.
 // 스포티파이 곡은 스포티파이 길이를 들고 오는데, 틀 음원(찾아 둔 유튜브 영상)과 수 초씩 다를 수 있다
 function withKnownLengths(tracks: TrackInfo[]) {
   for (const track of tracks) {
@@ -287,7 +287,7 @@ function trimmed(found: Found, single = false): Found {
   return single && found.tracks.length > 1 ? { ...found, isPlaylist: false, collection: null, tracks: found.tracks.slice(0, 1) } : found;
 }
 
-// 넣을 위치. 적힌 것만 싣는다
+// 넣을 위치. 적힌 것만 담는다
 function placement({ insertFirst = false, insertAfterId = null }: PlaybackRequest) {
   return { ...(insertFirst ? { insertFirst: true } : {}), ...(insertAfterId ? { insertAfterId } : {}) };
 }
@@ -314,7 +314,7 @@ function whatOf({ isPlaylist, collection, tracks }: Found, asked: string | null)
 const isUrl = (text: string) => /^https?:\/\//i.test(text.trim());
 
 // 추가한 뒤의 로그. 추가하지 못했으면 원인을 info로, 추가했으면 대기열 상태는 추적용이라 debug로 남긴다.
-// 상한으로 일부를 뺀 것도 담긴 것이라 debug 줄에 싣는다. 사용자에게는 담은 안내가 말한다
+// 상한으로 일부를 뺀 것도 담긴 것이라 debug 줄에 담는다. 사용자에게는 담은 안내가 말한다
 function logOutcome(result: AddResult, player: Player) {
   if (result.success === false) log.info({ sub: "play" }, L.player.addFailed({ cause: causeOf(result) }));
   else log.debug({ sub: "play" }, L.player.addDone({ dropped: result.dropped ?? 0, queued: player.queue.length }));
@@ -350,7 +350,7 @@ const ignoreProgress = () => {
  *
  * 불러오는 곡 수는 누른 시점의 남은 자리와 출처의 클릭당 상한(perClick)으로 다시 자른다. 앵커(직전 마지막 곡)를 찾으려고 출처의 lookback만큼 앞에서부터
  * 불러오고, 찾으면 그 뒤부터, 못 찾으면 요청 위치부터 넣는다. 맨 앞에 넣었던 목록이면 앵커 곡 바로 뒤에 넣는다.
- * 곡은 배치로 나눠 불러오며 onProgress(불러온 수, 불러올 수)를 부른다. 대기열에는 다 불러온 뒤 한 번에 넣는다.
+ * 곡은 배치로 나눠 불러오며 onProgress(불러온 수, 불러올 수)를 호출한다. 대기열에는 다 불러온 뒤 한 번에 넣는다.
  */
 async function continueCollection(bot: Bot, request: CollectionRequest): Promise<CollectionResult> {
   const { guild, state } = request;

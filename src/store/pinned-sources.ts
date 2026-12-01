@@ -13,7 +13,7 @@ import type { AudioFoundBy } from "../rules/audio-found-by.ts";
 type Pin = { requestKey: string; audioUrl: string; pinnedAt: number };
 type PinRow = { request_key: string; audio_url: string; pinned_at: number };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 const pinOf = (row: PinRow | undefined): Pin | null => (row ? { requestKey: row.request_key, audioUrl: row.audio_url, pinnedAt: row.pinned_at } : null);
 

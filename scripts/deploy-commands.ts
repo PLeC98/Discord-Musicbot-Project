@@ -15,7 +15,7 @@ const { PROJECT } = await import("../src/infra/project-paths.ts");
 const path = await import("node:path");
 tunables.loadReadOnly(path.join(PROJECT.database, "settings.db"));
 
-// 명령 목록은 설정 검사를 지난 뒤에 불러온다(src/index.ts가 본체를 부르는 순서와 같다)
+// 명령 목록은 설정 검사를 지난 뒤에 불러온다(src/index.ts가 본체를 import하는 순서와 같다)
 const { deployCommands, clearCommands, definitions, deployErrorLines } = await import("../src/app/command-loader.ts");
 const { loadApp, readApp } = await import("../src/app/app-info.ts");
 const { messageOf } = await import("../src/rules/error-kind.ts");

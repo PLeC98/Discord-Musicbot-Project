@@ -1,5 +1,5 @@
-<!-- 리캡의 기간과 서버 고르기. 휴대폰과 좁은 화면은 표지의 고르기 판 안에, 넓은 화면은 표지 동안 무대 왼쪽 창에 놓인다.
-     기간은 날짜 선택기의 연, 월 보기처럼 한 해씩 넘기며 그해의 칸만 보인다(월간 12칸, 분기 4칸). 기록이 없는 칸은 누를 수 없다. 연간은 연도 칸 몇 개.
+<!-- 리캡의 기간과 서버 고르기. 휴대폰과 좁은 화면은 표지의 고르기 판 안에, 넓은 화면은 표지 동안 스테이지 왼쪽 창에 놓인다.
+     기간은 날짜 선택기의 연, 월 보기처럼 한 해씩 넘기며 그해의 칸만 표시한다(월간 12칸, 분기 4칸). 기록이 없는 칸은 누를 수 없다. 연간은 연도 칸 몇 개.
      그래서 기간이 얼마나 쌓여도 크기가 같다. 서버(내 리캡)는 찾기와 목록이고, 목록만 남는 높이 안에서 굴러간다 -->
 <template>
   <div class="flex flex-col gap-4 min-h-0">
@@ -52,7 +52,7 @@ const P = text.listeningRecap.periods;
 
 /**
  * kind, periodKey: 고른 기간 종류와 기간, choices: 기록이 있어 고를 수 있는 기간, guildFilter, guildOptions: 내 리캡의 서버(null은 모든 서버).
- * kinds, periods, guilds: 그 부분을 보인다(판은 기간이나 서버 하나만, 넓은 화면의 창은 모두)
+ * kinds, periods, guilds: 그 부분을 표시한다(판은 기간이나 서버 하나만, 넓은 화면의 창은 모두)
  */
 const props = defineProps<{ kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[]; guildFilter: string | null; guildOptions: { value: string; label: string }[]; kinds?: boolean; periods?: boolean; guilds?: boolean }>();
 /** kind, period, guild: 고른 것 */

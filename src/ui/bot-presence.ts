@@ -69,7 +69,7 @@ class BotPresence {
   static CALENDAR = CALENDAR;
 
   client: PresenceClient;
-  // 부를 때마다 읽는다(메모리의 설정 문서. 대시보드에서 저장하면 다음 회전부터 반영)
+  // 호출할 때마다 읽는다(메모리의 설정 문서. 대시보드에서 저장하면 다음 회전부터 반영)
   load: () => StatusConfig;
   calendar: Calendar;
   rotationIndex = 0;

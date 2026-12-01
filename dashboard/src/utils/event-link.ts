@@ -1,5 +1,5 @@
 // SSE 연결(EventSource) 하나를 들고 있다.
-// 200으로 연 뒤 끊기면 브라우저가 마지막 id를 실어 다시 연결한다. 200이 아닌 응답(상한, 준비 전, 세션 끝)이면 닫혀 재연결하지 않으므로,
+// 200으로 연 뒤 끊기면 브라우저가 마지막 id를 담아 다시 연결한다. 200이 아닌 응답(상한, 준비 전, 세션 끝)이면 닫혀 재연결하지 않으므로,
 // 간격을 늘려 가며 check로 로그인이 유효한지 확인한 뒤 다시 연다.
 // 세션이 끝나 서버가 끊으면(session-ended) 닫고 곧바로 확인하지 않는다: 다시 로그인할 때 새 쿠키가 반영되기 전에 이 이벤트가 와서, 그 뒤 첫 확인은 조용히 한다.
 
@@ -16,7 +16,7 @@ type Source = { readyState: number; onopen: ((event: Event) => void) | null; one
 type LinkState = "open" | "retrying" | "down";
 
 type LinkOptions = {
-  /** 열 주소. 함수면 열 때마다 부른다 */
+  /** 열 주소. 함수면 열 때마다 호출한다 */
   url: string | (() => string);
   open: (url: string) => Source;
   /** 이벤트 이름 → 받는 함수 */

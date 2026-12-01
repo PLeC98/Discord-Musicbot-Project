@@ -1,6 +1,6 @@
 // 화면 테마: 밝기(어둡게, 밝게, 시스템)와 바탕색. 바탕색은 보고 있는 곡의 앨범아트에서 온다.
 // 서버 화면을 보고 있으면 그 서버의 곡, 아니면 내가 듣는 곡(재생 바), 둘 다 없으면 기본색.
-// 그림 없이 색 씨앗만 받는 화면도 있다(로그인 배경, setPageSeed). 그때는 배경화면을 깔지 않고 그 화면이 그린다
+// 이미지 없이 기준 색상만 받는 화면도 있다(로그인 배경, setPageSeed). 그때는 배경화면을 깔지 않고 그 화면이 그린다
 
 import { computed, reactive, ref, watch } from "vue";
 import { argbFromHex } from "@material/material-color-utilities";
@@ -42,15 +42,15 @@ function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
 const HOLD = Symbol("hold");
 const NO_ART = Symbol("no-art");
 const art = reactive({ page: null as string | null | typeof HOLD | typeof NO_ART, pageKind: "song" as BackdropKind, listening: null as string | null });
-/** 색을 추출할 그림. null이면 운영자 색 */
+/** 색을 추출할 이미지. null이면 운영자 색 */
 const wanted = computed((previous?: string | null) => {
   if (art.page === HOLD) return previous ?? null;
   if (art.page === NO_ART) return null;
   return art.page ?? art.listening;
 });
-/** 그 그림의 쓰임(배경화면 값이 다르다). 화면이 깐 그림이면 화면이 정한 쓰임, 듣는 곡이면 song */
+/** 그 이미지의 쓰임(배경화면 값이 다르다). 화면이 깐 이미지면 화면이 정한 쓰임, 듣는 곡이면 song */
 const wantedKind = computed((): BackdropKind => (typeof art.page === "string" ? art.pageKind : "song"));
-/** 배경화면에 깔린 그림. 색과 같은 때에 바뀐다(그림을 읽고 색을 추출한 뒤). baked면 미리 흐린 그림(art.ts backdropOf), 아니면 CSS로 흐린다. kind는 그림의 쓰임 */
+/** 배경화면에 깔린 이미지. 색과 같은 때에 바뀐다(이미지를 읽고 색을 추출한 뒤). baked면 미리 흐린 이미지(art.ts backdropOf), 아니면 CSS로 흐린다. kind는 이미지의 쓰임 */
 type Wallpaper = { src: string; baked: boolean; kind: BackdropKind };
 const shown = ref<Wallpaper | null>(null);
 const wallpaper = computed(() => (prefs.artWallpaper ? shown.value : null));
@@ -105,7 +105,7 @@ function rememberSurface(theme: "dark" | "light", hex: string | undefined) {
   if (saved[theme] !== hex) writeStored(SURFACE_KEY, JSON.stringify({ ...saved, [theme]: hex }));
 }
 
-/** 화면이 정한 색 씨앗(#RRGGBB, null이면 운영자 색)과 옮겨 가는 시간. 있으면 그림 대신 이것을 쓴다 */
+/** 화면이 정한 기준 색상(#RRGGBB, null이면 운영자 색)과 옮겨 가는 시간. 있으면 이미지 대신 이것을 쓴다 */
 const pageSeed = ref<{ hex: string | null; ms: number } | null>(null);
 
 let asked = 0;
@@ -116,7 +116,7 @@ watch(
     if (seeded) return;
     // 다음 곡은 미리 읽어 두므로(prefetchArt) 대개 바로 나온다. 배경은 모드마다 밝기 띠가 달라 모드가 바뀌면 다시 만든다
     const [found, backdrop] = await Promise.all([url && follow ? seedOf(url) : brandSeed.value, url ? backdropOf(url, isDark, kind) : null]);
-    // 늦게 온 옛 그림의 색이 새 색을 덮지 않게. 그림을 못 읽었으면 색은 두고 배경만
+    // 늦게 온 옛 이미지의 색이 새 색을 덮지 않게. 이미지를 못 읽었으면 색은 두고 배경만
     if (mine !== asked) return;
     if (found !== null) seed.value = found;
     shown.value = url ? { src: backdrop ?? url, baked: Boolean(backdrop), kind } : null;
@@ -126,7 +126,7 @@ watch(
 );
 
 /**
- * 화면이 자기 그림을 깐다(art.page). 쓰임(kind)으로 배경화면 값을 선택한다(로그인 화면의 봇 프로필 이미지는 avatar).
+ * 화면이 자기 이미지를 깐다(art.page). 쓰임(kind)으로 배경화면 값을 선택한다(로그인 화면의 봇 프로필 이미지는 avatar).
  * 깐 화면이 주인이 되고, 치울 때는 주인만 치운다.
  * 화면이 바뀌면 새 화면이 먼저 깔고 옛 화면의 정리(onUnmounted)가 뒤에 돈다. 아무나 치우면 새 화면이 깐 것을 지운다
  */
@@ -142,7 +142,7 @@ function releasePageArt(owner: symbol) {
   art.page = null;
 }
 
-// 화면이 정한 색 씨앗: 앨범아트 색을 끄면 운영자 색, 배경화면은 깔지 않는다
+// 화면이 정한 기준 색상: 앨범아트 색을 끄면 운영자 색, 배경화면은 깔지 않는다
 watch([pageSeed, () => prefs.artColor, brandSeed, dark], ([seeded, follow]) => {
   if (!seeded) return;
   asked++;
@@ -152,7 +152,7 @@ watch([pageSeed, () => prefs.artColor, brandSeed, dark], ([seeded, follow]) => {
 });
 
 /**
- * 화면이 그림 없이 색 씨앗을 정한다(로그인 배경). ms는 옮겨 가는 시간(장면 색은 1초). setPageArt와 같이 깐 화면이 주인이 되고 주인만 치운다
+ * 화면이 이미지 없이 기준 색상을 정한다(로그인 배경). ms는 옮겨 가는 시간(장면 색은 1초). setPageArt와 같이 깐 화면이 주인이 되고 주인만 치운다
  */
 let seedOwner: symbol | null = null;
 function setPageSeed(owner: symbol, hex: string | null, ms = SHIFT_MS) {
@@ -165,7 +165,7 @@ function releasePageSeed(owner: symbol) {
   pageSeed.value = null;
 }
 
-/** 곧 틀 곡의 그림을 미리 읽어 색을 추출하고 배경을 흐려 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
+/** 곧 틀 곡의 앨범아트를 미리 읽어 색을 추출하고 배경을 흐려 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
 const idle: (run: () => void) => void = "requestIdleCallback" in window ? (run) => requestIdleCallback(run, { timeout: 2000 }) : (run) => setTimeout(run, 200);
 function prefetchArt(url: string | null | undefined) {
   if (url) idle(() => void Promise.all([seedOf(url), backdropOf(url, dark.value)]));

@@ -1,5 +1,5 @@
 <template>
-  <!-- DB 브라우저 격자의 화면. 표마다의 편집은 부르는 쪽이 슬롯으로 그린다 -->
+  <!-- DB 브라우저 격자의 화면. 표마다의 편집은 호출하는 쪽이 슬롯으로 그린다 -->
   <section class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-2 min-w-0" @click="grid.closePopups()" @keydown.capture="grid.onCardKey">
     <!-- 위 줄 -->
     <div class="relative flex flex-wrap items-center gap-1">

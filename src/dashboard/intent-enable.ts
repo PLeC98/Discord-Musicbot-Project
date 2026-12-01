@@ -31,7 +31,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * 앱 설정을 읽고, 꺼져 있으면 그 스위치를 켠다. 디스코드가 둘 다 받지 않거나 다른 이유로 실패하면 예외를 던진다.
- * go: 읽은 뒤 바꾸기 직전에 부른다(요청한 세션이 끝났으면 예외를 던져 바꾸지 않는다)
+ * go: 읽은 뒤 바꾸기 직전에 호출한다(요청한 세션이 끝났으면 예외를 던져 바꾸지 않는다)
  */
 function enableIntent(rest: AppRest, name: Privileged, go?: () => void): Promise<EnableResult> {
   const run = queue.then(async (): Promise<EnableResult> => {

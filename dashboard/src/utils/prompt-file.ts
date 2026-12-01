@@ -13,7 +13,7 @@ function promptFile(lineFormat: string, sections: PromptFileSection[]): { name: 
 
 /**
  * 프롬프트 파일이면 줄 형식과 섹션들, 아니면 null(JSON이 아님, 다른 파일, 모르는 형식 번호).
- * 객체가 아닌 섹션만 뺀다(dropped). 역할이 맞지 않는 것 등은 남긴다. 편집기가 문제를 보이고 고치기 전에는 저장되지 않는다
+ * 객체가 아닌 섹션만 뺀다(dropped). 역할이 맞지 않는 것 등은 남긴다. 편집기가 문제를 보여 주고 고치기 전에는 저장되지 않는다
  */
 function parsePromptFile(text: string): { lineFormat: string; sections: PromptFileSection[]; dropped: number } | null {
   let data: unknown;

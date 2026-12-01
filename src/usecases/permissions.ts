@@ -155,8 +155,8 @@ function canKickBot(member: GuildMember) {
 }
 
 /**
- * 그 채널(올리는 곳)을 볼 수 있는 사람이 모두 볼 수 있는 음성 채널. 채널에 올리는 서버 리캡이 이 채널들의 재생만 센다(지금 권한 기준).
- * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 빈 목록(아무것도 세지 않는다)
+ * 그 채널(올리는 곳)을 볼 수 있는 사람이 모두 볼 수 있는 음성 채널. 채널에 올리는 서버 리캡이 이 채널들의 재생만 집계한다(지금 권한 기준).
+ * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 빈 목록(아무것도 집계하지 않는다)
  */
 async function audienceVoiceChannels(guild: Guild, target: GuildBasedChannel): Promise<string[]> {
   const where = target.isThread() ? target.parent : target;

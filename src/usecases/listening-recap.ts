@@ -1,5 +1,5 @@
 // 서버 리캡과 내 리캡을 조회한다. 기간의 경계는 서버 리캡은 서버의 시간대, 내 리캡은 본인의 시간대로 정한다.
-// 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(채널에 올리는 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만) 센다
+// 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(채널에 올리는 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만) 집계한다
 
 import { PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember } from "discord.js";
 import { guildState, setRecapExcluded } from "../store/listening-guilds.ts";
@@ -50,7 +50,7 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   const state = guildState(guild.id);
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, guilds: [] };
   if (!state.enabled) return { ok: true, ...base, recording: false, recap: empty(r, false) };
-  // 원본을 지우기 전에 저장해 둔 연 리캡이 있으면 그것(기록 당시 공개 채널만으로 계산한 것이다)
+  // 원본을 지우기 전에 저장해 둔 연간 리캡이 있으면 그것(기록 당시 공개 채널만으로 계산한 것이다)
   const saved = r.period.kind === "year" ? savedRecap("guild", guild.id, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved };
   const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
@@ -70,7 +70,7 @@ async function userRecap(userId: string, period: RecapPeriod | null, guildId: st
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing };
   const setting = userSettings.listeningOf(userId);
   if (!setting || personalState(userId).kind === "off") return { ok: true, ...base, recording: false, recap: empty(r, true), guilds: [] };
-  // 저장된 연 리캡은 모든 서버를 합친 것이라 서버를 거르지 않을 때만
+  // 저장된 연간 리캡은 모든 서버를 합친 것이라 서버를 거르지 않을 때만
   const saved = r.period.kind === "year" && guildId === null ? savedRecap("user", userId, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved, guilds: [] };
   try {
@@ -81,7 +81,7 @@ async function userRecap(userId: string, period: RecapPeriod | null, guildId: st
   }
 }
 
-/** 리캡에서 뺄 키 바꾸기. add는 추가하고 remove는 지운다 */
+/** 리캡에서 제외할 키 바꾸기. add는 추가하고 remove는 지운다 */
 type ExcludeChange = { add: string[]; remove: string[] };
 type ExcludeResult = { ok: true; excluded: Array<{ key: string; title: string | null }> } | { ok: false; code: Extract<Code, "must-server-manager" | "bad-request" | "settings-save-failed"> };
 
@@ -96,10 +96,10 @@ function nextKeys(now: string[], { add, remove }: ExcludeChange): string[] | nul
   return keys.length > RECAP_EXCLUDED_MAX ? null : keys;
 }
 
-/** 뺄 키의 목록(화면에 이름과 함께 보여 준다) */
+/** 제외할 키의 목록(화면에 이름과 함께 보여 준다) */
 const excludedOf = (keys: string[]) => excludedNames(keys);
 
-/** 서버 리캡에서 뺄 키. 서버 관리자만 바꾼다 */
+/** 서버 리캡에서 제외할 키. 서버 관리자만 바꾼다 */
 function setGuildRecapExcluded({ guild, member }: { guild: Pick<Guild, "id" | "name">; member: GuildMember }, change: ExcludeChange): ExcludeResult {
   if (!isServerManager(member)) return { ok: false, code: "must-server-manager" };
   const keys = nextKeys(guildState(guild.id).recapExcluded, change);
@@ -113,7 +113,7 @@ function setGuildRecapExcluded({ guild, member }: { guild: Pick<Guild, "id" | "n
   return { ok: true, excluded: excludedOf(keys) };
 }
 
-/** 내 리캡에서 뺄 키. 청취 기록 설정이 있는 사람만 바꿀 수 있다(꺼짐이면 들은 것이 없다) */
+/** 내 리캡에서 제외할 키. 청취 기록 설정이 있는 사람만 바꿀 수 있다(꺼짐이면 들은 것이 없다) */
 function setMyRecapExcluded(userId: string, change: ExcludeChange): ExcludeResult {
   if (!userSettings.listeningOf(userId)) return { ok: false, code: "bad-request" };
   const keys = nextKeys(userSettings.recapExcludedOf(userId), change);

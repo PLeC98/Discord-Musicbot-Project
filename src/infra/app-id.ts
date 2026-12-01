@@ -11,7 +11,7 @@ function useAppId(id: string) {
   appId = id;
 }
 
-/** 앱 ID. 넣기 전에 부르면 예외를 던진다(빈 값으로 명령 배포 경로, 로그인 주소, 쿠키 이름을 만들지 않는다) */
+/** 앱 ID. 넣기 전에 호출하면 예외를 던진다(빈 값으로 명령 배포 경로, 로그인 주소, 쿠키 이름을 만들지 않는다) */
 function appIdOf(): string {
   if (!appId) throw logTextError(L.core.appIdNotRead());
   return appId;

@@ -1,4 +1,4 @@
-<!-- 리캡 이야기 첫 쪽의 넘기는 법 안내. 터치 기기는 손 모양이 위로 미는 움직임과 "위로 밀어서 넘겨요", 마우스는 휠과 화살표 키 안내.
+<!-- 리캡 이야기 첫 페이지의 넘기는 법 안내. 터치 기기는 손 모양이 위로 미는 움직임과 "위로 밀어서 넘겨요", 마우스는 휠과 화살표 키 안내.
      낮은 화면에서는 결과를 가리지 않게 구석의 작은 알약으로 둔다. 한 번 넘기면 그 브라우저에서는 다시 띄우지 않는다(부모가 정한다) -->
 <template>
   <div v-if="compact" class="absolute right-3 bottom-3 h-9 px-3 rounded-full bg-on-primary-container text-primary-container flex items-center gap-1 text-xs font-semibold pointer-events-none" aria-live="polite"><Icon :name="touch ? 'swipe_up' : 'mouse'" :size="18" />{{ touch ? S.hint.touch : S.hint.mouse }}</div>

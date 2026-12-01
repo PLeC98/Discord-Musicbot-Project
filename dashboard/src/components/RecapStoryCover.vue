@@ -1,10 +1,10 @@
 <!-- 리캡 이야기의 표지. 위에는 그 기간 앨범아트의 벽이 천천히 위로 흐르고(1위 곡은 빼서 맞히기의 답이 새지 않게), 아래에 누구의 리캡, 큰 기간 글자, 시작하기.
      그 아래에서 기간 종류(월간, 분기, 연간, 이어 붙은 버튼 묶음)와 기간(누르면 기간 격자 판), 내 리캡이면 서버(누르면 찾기가 있는 서버 판)를 고른다.
-     판은 무대 안 아래에서 올라오고, 판 안의 누름과 밀기는 무대의 넘김으로 가지 않는다. 판이 열려 있으면 부모에게 알린다(picking).
+     판은 스테이지 안 아래에서 올라오고, 판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 판이 열려 있으면 부모에게 알린다(picking).
      아직 열리지 않았으면 시작하기 자리에 열리기까지의 진행, 불러오는 중, 실패, 기록 꺼짐을 보여 준다. 시작하기를 누르는 것이 소리를 켜는 사용자 동작이 된다 -->
 <template>
   <div class="absolute inset-0 overflow-hidden">
-    <!-- 앨범아트 벽. 아래로 갈수록 무대 색에 묻혀 글자가 그 위에서 읽힌다 -->
+    <!-- 앨범아트 벽. 아래로 갈수록 스테이지 색에 묻혀 글자가 그 위에서 읽힌다 -->
     <div v-if="wall.length" class="absolute inset-x-0 top-0 pointer-events-none" aria-hidden="true">
       <div class="story-wall grid grid-cols-3 gap-2 p-2 -rotate-6 scale-110 origin-top">
         <ShapedArt v-for="(art, i) in wall" :key="i" :src="art" :shape="WALL_SHAPES[i % WALL_SHAPES.length]" class="w-full aspect-square" />
@@ -43,7 +43,7 @@
         <BaseButton v-else size="lg" class="@sm/stage:w-auto! @sm/stage:self-start @sm/stage:px-10" @click.stop="emit('start')"><Icon name="play_arrow" :size="24" :fill="true" />{{ S.start }}</BaseButton>
       </div>
 
-      <!-- 기간과 서버 고르기. 이 영역의 누름과 밀기는 쪽 넘김이 아니다. 넓은 화면은 무대 왼쪽 창이 맡는다 -->
+      <!-- 기간과 서버 고르기. 이 영역의 누름과 밀기는 페이지 넘김이 아니다. 넓은 화면은 스테이지 왼쪽 창이 맡는다 -->
       <div v-if="!wide" class="story-rise mt-4 flex flex-col gap-2 min-w-0" style="--i: 4" data-story-controls>
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex gap-0.5 shrink-0" role="radiogroup" :aria-label="H.period">
@@ -63,7 +63,7 @@
       </div>
     </div>
 
-    <!-- 고르기 판(무대 안 아래에서 내용만큼 올라온다) -->
+    <!-- 고르기 판(스테이지 안 아래에서 내용만큼 올라온다) -->
     <RecapPickSheet :open="sheet" :kind="kind" :period-key="periodKey" :choices="choices" :guild-filter="guildFilter" :guild-options="guildOptions" @close="closeSheet" @period="pickPeriod" @guild="pickGuild" />
   </div>
 </template>
@@ -88,8 +88,8 @@ const P = text.listeningRecap.periods;
 
 /**
  * period: 고른 기간, wall: 벽에 깔 앨범아트(1위 곡 빼고), icon: 서버 아이콘이나 아바타, title: 누구의 리캡, state: 열림 상태,
- * heardMs, needMs: 들은 시간과 열리기까지 더 들어야 하는 시간, entered: 쪽이 들어와 움직임을 시작했다,
- * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버), wide: 넓은 화면(고르기는 무대 왼쪽 창에 있다)
+ * heardMs, needMs: 청취 시간과 열리기까지 더 들어야 하는 시간, entered: 페이지가 들어와 움직임을 시작했다,
+ * choices: 고를 수 있는 기간(최근 것부터), guildFilter, guildOptions: 내 리캡의 서버 고르기(null은 모든 서버), wide: 넓은 화면(고르기는 스테이지 왼쪽 창에 있다)
  */
 const props = defineProps<{
   period: RecapPeriod;
@@ -137,7 +137,7 @@ function closeSheet() {
   emit("picking", false);
 }
 
-// 고른 서버의 이름과 아이콘(무대 안 고르기 버튼). 아이콘은 서버 목록에서
+// 고른 서버의 이름과 아이콘(스테이지 안 고르기 버튼). 아이콘은 서버 목록에서
 const iconOf = (id: string | null) => (id ? (guilds.guilds.find((g) => g.id === id)?.icon ?? null) : null);
 const allGuilds = computed(() => [{ value: null as string | null, label: S.cover.allServers, icon: null as string | null }, ...props.guildOptions.map((g) => ({ value: g.value as string | null, label: g.label, icon: iconOf(g.value) }))]);
 const picked = computed(() => allGuilds.value.find((g) => g.value === props.guildFilter) ?? allGuilds.value[0]!);

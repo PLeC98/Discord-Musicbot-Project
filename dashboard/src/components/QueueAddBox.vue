@@ -1,12 +1,12 @@
 <template>
-  <!-- 곡 추가(대기열 창 맨 위). 넣을 수 없으면 이유(봇과 같은 문장), 봇이 음성 채널 밖이면 부르기를 보인다.
+  <!-- 곡 추가(대기열 창 맨 위). 넣을 수 없으면 이유(봇과 같은 문장), 봇이 음성 채널 밖이면 부르기를 표시한다.
        입력란은 type="search"다(안드로이드 키보드 위 자동 채우기 바가 뜨지 않는다). 주소로 보이는 글은 검색하지 않는다.
        패널 셋(검색 결과, 넣은 곡 한 줄, 더 넣기)은 대기열을 밀지 않게 입력란 아래에 겹쳐 뜬다 -->
   <div ref="root" class="shrink-0 relative" :class="covered && '[&~*]:[--sb-thumb-color:transparent]'">
     <NoticeBox v-if="!player.botInVoice && !player.userInVoice" variant="gate" icon="headset_off" icon-class="text-on-surface-variant"
       ><span>{{ noticeText("must-be-in-voice").title }} {{ noticeText("must-be-in-voice").body }}</span></NoticeBox
     >
-    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 바탕만 입력란으로 바뀐다(커지거나 옮겨 가지 않는다) -->
+    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 바탕만 입력란으로 바뀐다(커지거나 이동하지 않는다) -->
     <template v-else-if="!player.botInVoice || (player.hasPlayer && player.canAdd)">
       <!-- 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다 -->
       <div class="h-12 overflow-hidden [transition:border-radius_250ms_var(--ease-effects),background-color_350ms_var(--ease-effects),box-shadow_250ms_var(--ease-effects)]" :class="calling && !isPhone ? 'rounded-(--r-inner) bg-surface-container-high' : 'rounded-[1.5rem] bg-surface-container-highest focus-within:shadow-[0_0_0_2px_var(--md-primary),0_0_18px_2px_color-mix(in_oklab,var(--md-primary)_40%,transparent)]'">
@@ -152,9 +152,9 @@ const T = text.server;
 const P = text.player;
 const songTitle = (title: string | null | undefined) => labels.songTitle(title);
 
-/** queueWindow: 대기열을 펼쳐 둔 만큼(응답도 그만큼 싣는다. 안 그러면 목록이 접힌다) */
+/** queueWindow: 대기열을 펼쳐 둔 만큼(응답도 그만큼 담는다. 안 그러면 목록이 접힌다) */
 const props = defineProps<{ guildId: string; player: PlayerSeen; queueWindow: number }>();
-/** state: 응답의 재생 상태(부른 쪽이 넣는다) */
+/** state: 응답의 재생 상태(호출한 쪽이 넣는다) */
 const emit = defineEmits<{ state: [state: PlayerState | PlayerRead] }>();
 
 /** 넣은 곡 한 줄이 떠 있는 시간(ms). 됨 알림과 같다 */
@@ -483,11 +483,11 @@ async function joinBot() {
 
 // 넣은 결과
 
-// 넣은 곡 한 줄: 그림, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
+// 넣은 곡 한 줄: 앨범아트, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
 type AddedLine = { thumbnail: string | null; name: string | null; rest: string };
 const added = ref<AddedLine | null>(null);
 const showAdded = (line: AddedLine) => (added.value = line);
-// 넣은 첫 곡의 제목, 그림은 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 실어 긴 대기열 끝에 넣은 곡이 없을 수 있다)
+// 넣은 첫 곡의 제목, 앨범아트는 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 담아 긴 대기열 끝에 넣은 곡이 없을 수 있다)
 function lineOf(summary: AddedSummary, first: boolean): AddedLine {
   const addition: AddedTracks = {
     tracks: summary.collection ? Array.from({ length: summary.count }, () => ({})) : [{ title: summary.title }],

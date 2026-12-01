@@ -204,7 +204,7 @@ function deleteRows(keys: string[]) {
   });
   syncPane();
 }
-/** 선택한 후보 행을 맞다고 확인한다(그때 보인 가수와 곡 제목으로) */
+/** 선택한 후보 행을 맞다고 확인한다(그때 표시한 가수와 곡 제목으로) */
 function confirmRows(picked: number[]) {
   let any = false;
   change(() => {

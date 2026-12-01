@@ -78,8 +78,8 @@ function flagsFor(formats: Formats, extra: YtDlpFlags = {}): YtDlpFlags {
 const TRACK_SIDE = new Set(["unavailable-contents", "unavailable-playlist", "no-formats"]);
 
 /**
- * yt-dlp를 한 번 부른다. 실패는 사운드클라우드의 이름을 단 오류로 던진다(원래 오류는 cause).
- * 여러 곡에서 일부만 못 불러온 것은 실패가 아니다. 부른 결과는 봇 상태의 연결(infra/link-status)에 남긴다(HTTP가 아니라 여기서)
+ * yt-dlp를 한 번 실행한다. 실패는 사운드클라우드의 이름을 단 오류로 던진다(원래 오류는 cause).
+ * 여러 곡에서 일부만 못 불러온 것은 실패가 아니다. 실행한 결과는 봇 상태의 연결(infra/link-status)에 남긴다(HTTP가 아니라 여기서)
  */
 async function call(url: string, formats: Formats, what: What, extra: YtDlpFlags = {}, exec: RunYtDlp = ytdlp): Promise<unknown> {
   let started = 0;

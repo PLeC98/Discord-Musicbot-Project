@@ -25,7 +25,7 @@ function bigArt(url: string | null | undefined, size: BigSize): string | null {
 }
 
 /**
- * <img> 의 load, error에서 부른다. url은 곡의 앨범아트 주소(bigArt에 넘긴 것).
+ * <img> 의 load, error에서 호출한다. url은 곡의 앨범아트 주소(bigArt에 넘긴 것).
  * ok: 그렸다. retry: 큰 이미지가 대체 이미지이거나 못 불러와 기억했다(bigArt가 다음 주소를 준다). broken: 원래 주소도 못 불러왔다
  */
 function noteArt(event: Event, url: string | null | undefined): "ok" | "retry" | "broken" {

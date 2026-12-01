@@ -1,4 +1,4 @@
-// /api/guilds 아래. 부르는 유스케이스마다 라우터를 나눈다
+// /api/guilds 아래. 호출하는 유스케이스마다 라우터를 나눈다
 
 import express from "express";
 import { inGuild } from "../../infra/guild-context.ts";

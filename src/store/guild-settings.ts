@@ -19,10 +19,10 @@ const PLAYLIST_ADD_CEILING = 1000;
 /** 서버별 SponsorBlock 설정. null은 전역을 따른다 */
 type SponsorBlockSetting = { enabled: boolean | null; categories: string[] | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => settingsDb.get();
 
-// 열기 전에 부른 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니니 기본값으로 삼키지 않는다
+// 열기 전에 호출한 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니니 기본값으로 삼키지 않는다
 function unlessNotOpen(error: unknown) {
   if (codeOf(error) === "DB_NOT_OPEN") throw error;
 }
@@ -269,7 +269,7 @@ type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: numbe
 
 const cache = new Map<string, Cached[keyof Cached]>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 부른다 */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 호출한다 */
 function forgetCache() {
   cache.clear();
 }
@@ -302,7 +302,7 @@ function rememberField(guildId: string, doc: GuildDoc, field: GuildField) {
 type ChangeListener = (guildId: string, fields: GuildField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 서버 설정이 바뀌어 커밋된 뒤 부를 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 서버 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -352,7 +352,7 @@ const write = (guildId: string, patch: GuildPatch): GuildField[] => {
   return result.ok ? result.changed : [];
 };
 
-// 아래 set*, clear*, saveVolume은 update를 부르고 바뀐 필드를 돌려준다. 실패하면 예외를 던진다
+// 아래 set*, clear*, saveVolume은 update를 호출하고 바뀐 필드를 돌려준다. 실패하면 예외를 던진다
 
 async function setBotChannel(guildId: string, channelId: string) {
   return write(guildId, { botChannelId: channelId });
@@ -430,7 +430,7 @@ async function setPlaylistAddMax(guildId: string, count: number | null | undefin
 
 /**
  * 실제로 쓸 값. 읽을 때마다 범위로 자른다. 서버가 200을 정한 뒤 운영자가 대기열 상한을 줄일 수 있어서다.
- * DB가 열리지 않았으면 읽지 않고 기본값을 쓴다(DB를 열지 않고 부르는 테스트).
+ * DB가 열리지 않았으면 읽지 않고 기본값을 쓴다(DB를 열지 않고 호출하는 테스트).
  */
 function resolvePlaylistAddMax(guildId: string): number {
   const { min, max, default: fallback } = playlistAddLimits();
@@ -449,7 +449,7 @@ function resolvePlaylistAddMax(guildId: string): number {
 
 // ── 연령 제한 콘텐츠를 틀 곳 ──
 
-/** 이 서버에서 연령 제한 콘텐츠를 틀 곳. 곡을 찾거나 틀 때마다 부르므로 메모리에 담는다. DB가 열리지 않았거나 못 읽으면 기본(연령 제한 채널에서만) */
+/** 이 서버에서 연령 제한 콘텐츠를 틀 곳. 곡을 찾거나 틀 때마다 호출하므로 메모리에 담는다. DB가 열리지 않았거나 못 읽으면 기본(연령 제한 채널에서만) */
 function resolveAgePlace(guildId: string): AgePlace {
   const hit = cached(guildId, "agePlace");
   if (hit !== undefined) return hit;
@@ -485,7 +485,7 @@ function resolveVolume(guildId: string): number {
   return stored ?? VOLUME_BASE;
 }
 
-/** 볼륨을 바꾸고 멈춘 뒤 부른다(usecases/controls). 다음에 새로 틀 때 이 값으로 시작한다 */
+/** 볼륨을 바꾸고 멈춘 뒤 호출한다(usecases/controls). 다음에 새로 틀 때 이 값으로 시작한다 */
 async function saveVolume(guildId: string, level: number) {
   return write(guildId, { volume: level });
 }
@@ -493,7 +493,7 @@ async function saveVolume(guildId: string, level: number) {
 // ── 볼륨 정규화 ──
 
 /**
- * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다 부르므로 메모리에 담는다.
+ * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다 호출하므로 메모리에 담는다.
  * 못 읽으면 끔으로 기억하고 오류 로그를 한 번 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 끔
  */
 function resolveNormalize(guildId: string): boolean {
@@ -517,7 +517,7 @@ async function setNormalize(guildId: string, on: boolean) {
 // ── 서버 언어 ──
 
 /**
- * 이 서버가 선택한 언어. 공개 메시지를 그릴 때마다 부르므로 메모리에 담는다. 정하지 않았으면 null.
+ * 이 서버가 선택한 언어. 공개 메시지를 그릴 때마다 호출하므로 메모리에 담는다. 정하지 않았으면 null.
  * 못 읽으면 null로 기억하고 오류 로그를 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 null
  */
 function resolveLanguage(guildId: string): Language | null {

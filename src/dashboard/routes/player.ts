@@ -55,7 +55,7 @@ function moreView(more: (More & { batch: number }) | null | undefined): MoreView
   return { ...shown, collection, lifetimeMs: LIFETIME_MS, perClick: Number.isFinite(perClick) ? perClick : null };
 }
 
-// 넣은 것의 요약. 첫 곡의 그림은 대기열 행과 같은 주소를 쓴다. 유스케이스가 싣지 않았으면(가짜 추가기 등) null
+// 넣은 것의 요약. 첫 곡의 앨범아트는 대기열 행과 같은 주소를 쓴다. 유스케이스가 담지 않았으면(가짜 추가기 등) null
 function addedSummary(guildId: string, placed: Placed | undefined): AddedSummary | null {
   if (!placed) return null;
   const { count, position, collection, total, first } = placed;
@@ -180,7 +180,7 @@ function controlRoutes(router: Router) {
     const announce = announcer(ctx.bot, ctx.player);
     const r = await controls.previous(ctx.player, ctx.actor, body.value);
     if (!r.ok) return refuse(res, r);
-    // 다음 곡을 재생한 뒤의 상태를 싣는다(곡 끝 처리는 멈춘 다음 차례에 돈다. 다음 곡을 오래 열면 상한까지만 기다린다)
+    // 다음 곡을 재생한 뒤의 상태를 담는다(곡 끝 처리는 멈춘 다음 차례에 돈다. 다음 곡을 오래 열면 상한까지만 기다린다)
     await ctx.player?.untilSwitched();
     announce(replies.previous(publicText(req.params.guildId), r.restarted, r.track));
     res.json(stateAfter(req));
@@ -195,7 +195,7 @@ function controlRoutes(router: Router) {
     const announce = announcer(ctx.bot, ctx.player);
     const r = await controls.skip(ctx.player, ctx.actor, body.value);
     if (!r.ok) return refuse(res, r);
-    // 다음 곡을 재생한 뒤의 상태를 싣는다(곡 끝 처리는 멈춘 다음 차례에 돈다. 다음 곡을 오래 열면 상한까지만 기다린다)
+    // 다음 곡을 재생한 뒤의 상태를 담는다(곡 끝 처리는 멈춘 다음 차례에 돈다. 다음 곡을 오래 열면 상한까지만 기다린다)
     await ctx.player?.untilSwitched();
     announce(replies.skipped(publicText(req.params.guildId), r.restarted, r.track, dashboardActor(req, publicText(req.params.guildId))));
     res.json(stateAfter(req));

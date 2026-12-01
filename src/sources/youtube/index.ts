@@ -15,7 +15,7 @@ const _internals = {
   },
 };
 
-// 밖에서는 youtubeSource.searchVideos처럼 부른다
+// 밖에서는 youtubeSource.searchVideos처럼 호출한다
 export { getYtDlpOptions, potEnabled, logAuthMode, statusSnapshot, cookieSource, cookiesConfigured } from "./auth.ts";
 export * from "./ytdlp-run.ts";
 export * from "./errors.ts";

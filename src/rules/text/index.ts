@@ -1,5 +1,5 @@
-// 규칙 문제(rules/rule-problem)를 문장으로 그리는 진입점. 언어 폴더(locales/<언어>/rules/)를 밖에서 직접 부르지 않는다.
-// 여기서는 로그 언어로만 그린다. 화면은 이 진입점을 부르지 않는다
+// 규칙 문제(rules/rule-problem)를 문장으로 그리는 진입점. 언어 폴더(locales/<언어>/rules/)를 밖에서 직접 import하지 않는다.
+// 여기서는 로그 언어로만 그린다. 화면은 이 진입점을 import하지 않는다
 
 import * as ko from "../../../locales/ko/rules/index.ts";
 import { BASE_LANGUAGE, TEST_LANGUAGE, logLanguage, type TextLanguage } from "../languages.ts";

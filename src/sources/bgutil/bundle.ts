@@ -34,7 +34,7 @@ function readBundle(dir: string): BgutilBundle | null {
 
 let cached: BgutilBundle | null | undefined;
 
-/** 기동 시 처음 부를 때 읽고 그 뒤로는 같은 것을 준다 */
+/** 기동 시 처음 호출할 때 읽고 그 뒤로는 같은 것을 준다 */
 function bgutilBundle(): BgutilBundle | null {
   if (cached === undefined) cached = readBundle(PROJECT.bgutil);
   return cached;

@@ -50,7 +50,7 @@ function spawnFfmpeg(args: string[], label: string, { killOnStdoutClose = true }
   // stdout을 소비하지 않는 검사(probe)는 이 정리를 걸지 않는다(조기 종료 방지).
   // closedByUs: 우리가 손을 떼서 죽인 것인가. 끝까지 읽지 않은 stdout이 닫혔다면 닫은 쪽은 소비자, 즉 우리다
   // (스킵, 위치 이동, 갭리스 전환에서 옛 소스를 버릴 때). ffmpeg가 알아서 끝나도 close가 exit보다 먼저 올 수 있어
-  // 프로세스가 살아 있는지만으로는 가를 수 없다. 우리가 닫으면 ffmpeg는 파이프 쓰기가 실패해 알아서 죽는다(exit.ts)
+  // 프로세스가 살아 있는지만으로는 판별할 수 없다. 우리가 닫으면 ffmpeg는 파이프 쓰기가 실패해 알아서 죽는다(exit.ts)
   let closedByUs = false;
   if (killOnStdoutClose) {
     child.stdout.on("close", () => {

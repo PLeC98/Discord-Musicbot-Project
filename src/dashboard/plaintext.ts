@@ -98,7 +98,7 @@ async function checkPublicUrl(url: string, { lookup = defaultLookup, timeoutMs =
 
 /**
  * 기동 시: 공개 주소가 http이고 호스트가 점이 있는 도메인 이름이면 안내 한 줄(평문 허용과 상관없이). 아니면 null.
- * 같은 상위 도메인의 다른 사이트가 쿠키를 심을 수 있다. 같은 이름이 둘이면 받지 않지만(dashboard/cookies), 우리 쿠키가 없는 브라우저에 심은 하나는 가를 수 없다
+ * 같은 상위 도메인의 다른 사이트가 쿠키를 심을 수 있다. 같은 이름이 둘이면 받지 않지만(dashboard/cookies), 우리 쿠키가 없는 브라우저에 심은 하나는 판별할 수 없다
  */
 function siblingCookieNote(url: string): LogText | null {
   const parsed = new URL(url);

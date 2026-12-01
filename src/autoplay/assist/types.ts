@@ -1,4 +1,4 @@
-// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 부르지 않는 여기에 둔다
+// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import type { PromptSection } from "../../config/schema/ai-prompt.ts";
@@ -10,7 +10,7 @@ type ListFormat = { lineFormat?: string };
  * 수 필드는 글자일 수 있어 쓰는 곳에서 Number로 바꾼다
  */
 type AiSettings = {
-  /** 켜고 끄기. false면 부르지 않는다. 없으면 provider로 판단한다 */
+  /** 켜고 끄기. false면 호출하지 않는다. 없으면 provider로 판단한다 */
   enabled?: boolean;
   provider?: string;
   model?: string;

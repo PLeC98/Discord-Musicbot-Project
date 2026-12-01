@@ -1,6 +1,6 @@
-// 리캡 카드 한 장(세로 9:16)을 그린다. 디스코드 /recap, 채널에 올린 리캡, 대시보드 이야기의 공유가 같은 그림을 쓴다.
-// 배치는 rules/recap-card-layout, 무엇을 넣을지는 rules/recap-card-content로, 대시보드 이야기의 끝 쪽(RecapCardFace)과 같다.
-// 색은 앨범아트로 만든 머티리얼 체계의 색조 팔레트에서 고른 역할(rules/palette의 cardPaint)이고 체계 변형은 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 부른다
+// 리캡 카드 한 장(세로 9:16)을 그린다. 디스코드 /recap, 채널에 올린 리캡, 대시보드 이야기의 공유가 같은 이미지를 쓴다.
+// 배치는 rules/recap-card-layout, 무엇을 넣을지는 rules/recap-card-content로, 대시보드 이야기의 끝 페이지(RecapCardFace)와 같다.
+// 색은 앨범아트로 만든 머티리얼 체계의 색조 팔레트에서 고른 역할(rules/palette의 cardPaint)이고 체계 변형은 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
 
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { argbFromHex } from "@material/material-color-utilities";
@@ -18,10 +18,10 @@ import { CJK_FAMILIES, FACES, type Face } from "../card-render/fonts.ts";
 import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
- * 그릴 값. 곡, 가수, 방송 이름은 부르는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
- * extraArts는 곡 그림이 없을 때 쓸 그림(첫 칸은 lead의 그림, 그다음은 리캡의 다른 그림), artistArts는 가수 목록의 그림, plays, days는 재생 수와 들은 날 수,
+ * 그릴 값. 곡, 가수, 방송 이름은 호출하는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
+ * extraArts는 곡 앨범아트가 없을 때 쓸 이미지(첫 칸은 lead의 이미지, 그다음은 리캡의 다른 이미지), artistArts는 가수 목록의 이미지, plays, days는 재생 수와 들은 날 수,
  * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
- * brand는 서명(봇 이름), brandArt는 서명 옆 봇 아바타(JPEG, 없으면 null), brandColor는 그림이 하나도 없을 때 색의 씨앗(운영자 임베드 색, #rrggbb)
+ * brand는 서명(봇 이름), brandArt는 서명 옆 봇 아바타(JPEG, 없으면 null), brandColor는 이미지가 하나도 없을 때 기준 색상(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
   language: Language;
@@ -49,7 +49,7 @@ type RecapCardData = {
   brandColor: string;
 };
 
-/** 받는 그림 수(많이 들은 곡 줄 수) */
+/** 받는 앨범아트 수(많이 들은 곡 줄 수) */
 const ARTS = 5;
 /** JPEG 품질. 앨범아트가 든 사진이라 손실 압축으로 보낸다 */
 const QUALITY = 90;
@@ -100,7 +100,7 @@ const roundRect = ({ x, y, w, h }: Box, r: number) => {
   return path;
 };
 
-// 그림의 대표색(대시보드 화면 색과 같은 계산). 그림이 하나도 없으면 운영자 색, 그것도 틀린 값이면 기본색(대시보드 화면의 씨앗 순서와 같다)
+// 이미지의 대표색(대시보드 화면 색과 같은 계산). 이미지가 하나도 없으면 운영자 색, 그것도 틀린 값이면 기본색(대시보드 화면의 기준 색상 순서와 같다)
 function seedOf(art: Image | null, brandColor: string): number {
   if (!art) return /^#[0-9a-f]{6}$/i.test(brandColor) ? argbFromHex(brandColor) : DEFAULT_SEED;
   const canvas = createCanvas(SEED_SIDE, SEED_SIDE);
@@ -110,11 +110,11 @@ function seedOf(art: Image | null, brandColor: string): number {
   return seedOfPixels(g.getImageData(0, 0, SEED_SIDE, SEED_SIDE).data);
 }
 
-/** 검은 띠로 볼 밝기(0 ~ 255)의 상한과 띠를 재는 작은 그림의 폭(px) */
+/** 검은 띠로 볼 밝기(0 ~ 255)의 상한과 띠를 재는 작은 이미지의 폭(px) */
 const BAR_LUMA = 40;
 const PROBE = 64;
 
-// 그림 안의 검은 띠(4:3 영상을 담은 16:9 썸네일 등)를 뺀 내용 상자. 가장자리부터 평균 밝기가 BAR_LUMA 아래인 행과 열을 걷어 낸다
+// 이미지 안의 검은 띠(4:3 영상을 담은 16:9 썸네일 등)를 뺀 내용 상자. 가장자리부터 평균 밝기가 BAR_LUMA 아래인 행과 열을 걷어 낸다
 function contentOf(art: Image): Box {
   const w = PROBE;
   const h = Math.max(1, Math.round((PROBE * art.height) / art.width));
@@ -135,19 +135,19 @@ function contentOf(art: Image): Box {
   while (bottom > top && row(bottom) < BAR_LUMA) bottom--;
   while (left < right && col(left) < BAR_LUMA) left++;
   while (right > left && col(right) < BAR_LUMA) right--;
-  // 거의 다 어두운 그림이면 띠가 아니라 그림이다
+  // 거의 다 어두운 이미지면 띠가 아니라 이미지다
   if (bottom - top < h / 3 || right - left < w / 3) return { x: 0, y: 0, w: art.width, h: art.height };
   const sx = art.width / w;
   const sy = art.height / h;
   return { x: left * sx, y: top * sy, w: (right - left + 1) * sx, h: (bottom - top + 1) * sy };
 }
-// 그림을 상자에 채운다(검은 띠를 뺀 내용의 가운데 정사각형). 모양으로 자르기(clip)는 부르는 쪽이 한다
+// 이미지를 상자에 채운다(검은 띠를 뺀 내용의 가운데 정사각형). 모양으로 자르기(clip)는 호출하는 쪽이 한다
 function cover(g: SKRSContext2D, art: Image, { x, y, w, h }: Box) {
   const box = contentOf(art);
   const crop = Math.min(box.w, box.h);
   g.drawImage(art, box.x + (box.w - crop) / 2, box.y + (box.h - crop) / 2, crop, crop, x, y, w, h);
 }
-// 그림이 없는 자리: 면과 가운데 음표
+// 이미지가 없는 자리: 면과 가운데 음표
 function emptyArt(g: SKRSContext2D, { x, y, w, h }: Box, p: CardPaint) {
   g.fillStyle = p.empty;
   g.fillRect(x, y, w, h);
@@ -190,7 +190,7 @@ function head(g: SKRSContext2D, layout: CardLayout, p: CardPaint, { title, when,
   line(g, when, layout.period, p.display);
 }
 
-// 1위 그림: 쿠키 받침판, 그 위 정사각형 그림(부드러운 그림자)
+// 1위 이미지: 쿠키 받침판, 그 위 정사각형 이미지(부드러운 그림자)
 function hero(g: SKRSContext2D, art: Image | null, at: NonNullable<CardLayout["hero"]>, p: CardPaint) {
   const plate = at.plate;
   g.fillStyle = p.hot;
@@ -210,7 +210,7 @@ function hero(g: SKRSContext2D, art: Image | null, at: NonNullable<CardLayout["h
   g.restore();
 }
 
-// 주변 그림: 바탕색 테두리를 두른 모양 안에 그림(겹친 받침판과 경계가 보인다)
+// 주변 이미지: 바탕색 테두리를 두른 모양 안에 이미지(겹친 받침판과 경계가 보인다)
 function orbitArt(g: SKRSContext2D, art: Image, one: CardArt, p: CardPaint) {
   const { x, y, w } = one.box;
   g.fillStyle = p.field;
@@ -221,7 +221,7 @@ function orbitArt(g: SKRSContext2D, art: Image, one: CardArt, p: CardPaint) {
   g.restore();
 }
 
-// 성향 배지(1위 그림 아래 끝에 걸친다)
+// 성향 배지(1위 이미지 아래 끝에 걸친다)
 function badge(g: SKRSContext2D, label: string, at: NonNullable<CardLayout["badge"]>, p: CardPaint) {
   const icon = at.size * 1.1;
   const shown = fitted(g, label, "strong", at.size, at.maxW - 72 - icon - 12);

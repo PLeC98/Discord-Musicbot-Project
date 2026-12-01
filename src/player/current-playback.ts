@@ -1,4 +1,4 @@
-// 곡 하나를 한 번 트는 동안만 사는 것. play()가 부를 때마다 새로 만들고(위치 이동, 재시도, 복구 재개도 새 재생이다),
+// 곡 하나를 한 번 트는 동안만 사는 것. play()가 호출될 때마다 새로 만들고(위치 이동, 재시도, 복구 재개도 새 재생이다),
 // 곡이 바뀌거나 플레이어를 정리하면 버린다. 늦게 도착한 이벤트는 "이게 지금 재생의 것인가"를 객체 동일성으로 구분한다.
 //
 // 재생을 넘어 이어지는 것은 여기 두지 않는다. 곡 자체(currentTrack)와 다시 틀 위치(heldPositionMs)는 플레이어에,
@@ -49,13 +49,13 @@ class CurrentPlayback {
     this.stream = null; // 이 재생이 받은 스트림 서술자. 같은 곡을 다시 열 때 다시 쓴다(start-playback의 commitPlaying이 남긴다)
     this.audioKey = null; // 이 재생이 트는 음원의 캐시 키. 곡의 음원 주소는 재생 중에도 바뀌므로 연 때의 것을 든다(재생 횟수, 길이가 본다)
     this.lengthMs = null; // 트는 음원의 길이(곡 끝 판정, 넘침 안전망, 곡 끝 구간이 본다). 표시 길이(track.duration)와 따로다. 모르면 null
-    this.streamError = null; // 종료 원인이 재생 스트림 오류일 때의 오류 메시지. 복구 줄이 원인으로 싣는다
+    this.streamError = null; // 종료 원인이 재생 스트림 오류일 때의 오류 메시지. 복구 줄이 원인으로 담는다
     this.streamTitle = null; // 이 재생의 입력에서 마지막으로 받은 라디오 곡 제목. 리소스를 넘기기 전에도 온다
   }
 }
 
 /**
- * 진행 막대의 분모: 그 곡을 지금 트는 음원의 길이(초, 소수). 표시 길이(track.duration)는 처음 보인 값을 지켜 실제 음원과 몇 초 다를 수 있다(rules/duration-shown).
+ * 진행 바의 분모: 그 곡을 지금 트는 음원의 길이(초, 소수). 표시 길이(track.duration)는 처음 표시한 값을 지켜 실제 음원과 몇 초 다를 수 있다(rules/duration-shown).
  * 그 곡을 트는 중이 아니거나, 길이를 모르거나, 라이브면 null(막대는 표시 길이를 쓴다)
  */
 function playingLengthSec(player: { playback: CurrentPlayback | null; isLive: boolean }, track: QueuedTrack): number | null {

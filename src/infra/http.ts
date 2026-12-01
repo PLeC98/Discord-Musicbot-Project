@@ -1,7 +1,7 @@
-// 외부 서비스로 나가는 HTTP 요청은 모두 이 클라이언트를 지난다. 서비스마다 부른 결과를 infra/link-status에 남긴다.
+// 외부 서비스로 나가는 HTTP 요청은 모두 이 클라이언트를 지난다. 서비스마다 호출한 결과를 infra/link-status에 남긴다.
 // fetch는 응답을 받으면 성공(4xx는 요청의 문제라 성공으로 친다). 5xx, 429, 401, 403(키, 권한이 막혀 쓸 수 없다), 연결 실패, 시간 초과는 실패.
-// 상태 코드만으로 판정할 수 없는 서비스는 read로 부르고 응답을 읽어 판정한다.
-// 부른 쪽이 직접 끊은 것(AbortError)은 서비스 쪽 문제가 아니라 남기지 않는다
+// 상태 코드만으로 판정할 수 없는 서비스는 read로 호출하고 응답을 읽어 판정한다.
+// 호출한 쪽이 직접 끊은 것(AbortError)은 서비스 쪽 문제가 아니라 남기지 않는다
 
 import type { RuleProblem } from "../rules/rule-problem.ts";
 import { record, type Service } from "./link-status.ts";
@@ -11,7 +11,7 @@ type Fetch = typeof fetch;
 /** 응답을 읽어 판정한 결과. 실패면 error에 원인을 짧게(봇 상태 탭에 보임, 예: 'timeout', 'HTTP 503') */
 type Judged<T> = { value: T; error: string | RuleProblem | null };
 
-/** 4xx 중 실패로 치는 것: 너무 많이 부름, 키가 틀림, 권한 없음 */
+/** 4xx 중 실패로 치는 것: 너무 많이 호출함, 키가 틀림, 권한 없음 */
 const FAILED_STATUS = new Set([429, 401, 403]);
 
 /** 실패의 짧은 원인: 시간 초과, 연결 오류 코드(undici는 cause에 둔다), 이름 */
@@ -22,7 +22,7 @@ function reasonOf(error: unknown) {
   return typeof code === "string" ? code : error.name;
 }
 
-/** service로 부르는 클라이언트. useFetch는 테스트가 가짜 전송을 넣는 곳(null이면 진짜 fetch) */
+/** service로 호출하는 클라이언트. useFetch는 테스트가 가짜 전송을 넣는 곳(null이면 진짜 fetch) */
 function httpFor(service: Service) {
   let transport: Fetch | null = null;
 

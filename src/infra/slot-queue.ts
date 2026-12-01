@@ -16,7 +16,7 @@ class SlotQueue {
   }
 
   /**
-   * 슬롯을 잡는다. 돌려주는 것은 슬롯을 내놓는 함수(두 번 불러도 한 번만 센다).
+   * 슬롯을 잡는다. 돌려주는 것은 슬롯을 내놓는 함수(두 번 호출해도 한 번만 센다).
    * signal이 끊기면(abort) 대기 줄에서 빠지고 signal.reason으로 거절된다. 닫힌 줄은 곧바로 close에 준 error로 거절한다
    */
   take({ rank = 1, signal }: { rank?: number; signal?: AbortSignal } = {}): Promise<() => void> {

@@ -1,5 +1,5 @@
 <template>
-  <!-- 통계의 시간대. 비우면 봇 시스템의 시간대(defaultZone). 정하지 않았고 이 기기 시간대의 지금 시각이 봇 시스템과 다르면 그 시간대로 바꾸는 버튼을 보인다 -->
+  <!-- 통계의 시간대. 비우면 봇 시스템의 시간대(defaultZone). 정하지 않았고 이 기기 시간대의 지금 시각이 봇 시스템과 다르면 그 시간대로 바꾸는 버튼을 표시한다 -->
   <div class="flex flex-col gap-2">
     <span class="text-label text-on-surface-variant">{{ T.label }}</span>
     <SingleSelect :model-value="modelValue ?? ''" :options="options" :empty-label="T.auto(zoneName(defaultZone))" :disabled="disabled" @update:model-value="emit('update:modelValue', $event === '' ? null : String($event))" />

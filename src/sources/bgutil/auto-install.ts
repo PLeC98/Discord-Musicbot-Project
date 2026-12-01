@@ -63,9 +63,9 @@ const REAL: Deps = {
 
 const sameBuild = (a: Build | null, b: Build) => a !== null && a.tag === b.tag && a.commit === b.commit;
 
-/** 왜 부르나. manual: 운영자의 설치 요청(시도 기록을 무시하고, 목표와 다른 설치도 바꾼다) */
+/** 왜 호출하나. manual: 운영자의 설치 요청(시도 기록을 무시하고, 목표와 다른 설치도 바꾼다) */
 type Why = "startup" | "settings" | "idle" | "manual";
-// 겹쳐 불렸을 때 다음 판정에 넘길 이유(센 것이 이긴다)
+// 겹쳐 호출됐을 때 다음 판정에 넘길 이유(센 것이 이긴다)
 const RANK: Record<Why, number> = { idle: 0, settings: 1, startup: 1, manual: 2 };
 const stronger = (a: Why | null, b: Why) => (a !== null && RANK[a] >= RANK[b] ? a : b);
 
@@ -88,7 +88,7 @@ class BgutilAutoInstall {
   /** 도는 판정과 그 뒤에 할 판정의 이유 */
   checking: Promise<void> | null = null;
   pending: Why | null = null;
-  /** 설치가 끝나면 부를 다시 시작(운영자가 예약했다) */
+  /** 설치가 끝나면 호출할 다시 시작(운영자가 예약했다) */
   reserved: (() => void) | null = null;
 
   constructor(deps: Deps = REAL) {
@@ -209,7 +209,7 @@ class BgutilAutoInstall {
     else log.error(L.core.bgutilInstallFailed({ had, reason: ruleLogText(reason) }));
   }
 
-  /** 설치가 끝나면 restart를 부르도록 예약한다. 설치 작업이 돌거나 미뤄져 있지 않으면 예약하지 않는다 */
+  /** 설치가 끝나면 restart를 호출하도록 예약한다. 설치 작업이 돌거나 미뤄져 있지 않으면 예약하지 않는다 */
   reserve(restart: () => void): boolean {
     if (this.job() === null) return false;
     this.reserved = restart;

@@ -22,7 +22,7 @@ import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "sponsor" });
 
-// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
+// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(호출한 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
 const http = httpFor("sponsorblock");
 const useFetch = http.useFetch;
 
@@ -57,7 +57,7 @@ type Got = { raw: RawSegment[]; fetchedAt: number; apiBase: string | null };
  */
 type Entry = { loading: Promise<void> | null; got: Got | null; source: Source; missedAt: number; refreshing: boolean };
 
-// 영상 id로 기억한 답(DB 캐시 앞의 메모리 기억). 서버마다 카테고리가 달라 필터링 전의 원시 구간을 기억한다
+// 영상 ID로 기억한 답(DB 캐시 앞의 메모리 기억). 서버마다 카테고리가 달라 필터링 전의 원시 구간을 기억한다
 const remembered = new Map<string, Entry>();
 const REMEMBER_MAX = 500;
 const RETRY_NONE_MS = 10 * 60_000; // 응답을 받지 못한 영상은 이만큼 지나 다시 조회한다
@@ -183,7 +183,7 @@ async function _live(videoId: string): Promise<Got | null> {
   return got;
 }
 
-// 처음 기억할 때 부른다. DB에 응답이 있으면 곧바로 그것을 쓴다(바로 트는 첫 곡이 라이브를 기다리지 않게). 없는 영상만 라이브를 기다린다
+// 처음 기억할 때 호출한다. DB에 응답이 있으면 곧바로 그것을 쓴다(바로 트는 첫 곡이 라이브를 기다리지 않게). 없는 영상만 라이브를 기다린다
 async function _load(videoId: string, entry: Entry) {
   const cached = externalCaches.getSponsorSegments(videoId);
   if (cached) {
@@ -225,7 +225,7 @@ function _trackVideoId(track: { audioUrl?: string | null; [field: string]: unkno
 
 /**
  * 곡의 구간, 하이라이트를 서버별 설정으로 필터링한 것.
- * 응답은 영상 id로 기억해 두고, 오래되면 기존 응답을 쓰면서 백그라운드에서 다시 조회한다. 겹쳐 불러도 한 번만 조회한다.
+ * 응답은 영상 ID로 기억해 두고, 오래되면 기존 응답을 쓰면서 백그라운드에서 다시 조회한다. 겹쳐 호출해도 한 번만 조회한다.
  * 영상을 아직 모르거나(스포티파이는 찾은 뒤) 서버가 껐으면 null. DB를 열기 전(DB_NOT_OPEN) 말고는 예외를 던지지 않는다.
  */
 async function forTrack(track: { audioUrl?: string | null; [field: string]: unknown } | null | undefined, guildId: string): Promise<Segments | null> {

@@ -78,7 +78,7 @@ const IS_WIN = process.platform === "win32";
 const leases = new Map<string, number>();
 const keyOf = (dir: string) => (IS_WIN ? path.resolve(dir).toLowerCase() : path.resolve(dir));
 
-/** 실행 파일의 폴더에 사용권을 잡는다. 돌려주는 함수로 놓는다(두 번 불러도 한 번만 놓는다) */
+/** 실행 파일의 폴더에 사용권을 잡는다. 돌려주는 함수로 놓는다(두 번 호출해도 한 번만 놓는다) */
 function leaseFor(file: string): () => void {
   const dir = keyOf(path.dirname(file));
   leases.set(dir, (leases.get(dir) ?? 0) + 1);
@@ -108,7 +108,7 @@ const BOUND = Object.getOwnPropertyNames(EventEmitter.prototype)
 
 const textOf = (chunks: Buffer[]) => Buffer.concat(chunks).toString("utf8").trim();
 
-/** 띄우고 끝을 기다린다. 종료 코드가 0이 아니면(신호로 끝난 것 포함) stdout, stderr, exitCode, signalCode를 실은 Error, 띄우기 실패는 그 오류 그대로 거절한다 */
+/** 띄우고 끝을 기다린다. 종료 코드가 0이 아니면(신호로 끝난 것 포함) stdout, stderr, exitCode, signalCode를 담은 Error, 띄우기 실패는 그 오류 그대로 거절한다 */
 function launch(file: string, args: string[], options: SpawnOptions): Running {
   const release = leaseFor(file);
   let child!: ChildProcess;
@@ -136,7 +136,7 @@ function launch(file: string, args: string[], options: SpawnOptions): Running {
       reject(Object.assign(logTextError(L.ytdlp.processExited({ exitCode: String(child.exitCode), signal: String(child.signalCode), command })), { command, exitCode: child.exitCode, signalCode: child.signalCode, pid: child.pid, spawnfile: child.spawnfile, ...out }));
     });
   });
-  // 띄운 때의 필드를 복사하므로 exitCode, signalCode는 null로 남아 레지스트리가 release 전까지 살아 있는 것으로 본다(지금 값을 읽으면 stdout을 물려받은 손자가 남았을 때 그룹 종료를 건너뛴다)
+  // 띄운 때의 필드를 복사하므로 exitCode, signalCode는 null로 남아 레지스트리가 release 전까지 살아 있는 것으로 본다(현재 값을 읽으면 stdout을 물려받은 손자가 남았을 때 그룹 종료를 건너뛴다)
   const running = Object.assign(done, child) as unknown as Running & Record<string, unknown>;
   // spawn이 바로 예외를 던졌으면(인자가 틀렸다) 묶을 자식이 없다. done이 그 오류로 거절된다
   if (!child) return running;

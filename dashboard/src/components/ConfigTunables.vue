@@ -100,7 +100,7 @@ const GROUP_DOCS = computed<Partial<Record<TunableGroup, { file: string; label: 
 // 도구 카드가 버튼으로 고치는 값, 자기 카드가 그리는 그룹은 여기서 그리지 않는다
 const mine = computed(() => TUNABLES.filter((one) => !one.card && !OWN_CARD_GROUPS.has(one.group) && props.groups.includes(one.group)));
 const keys = computed(() => mine.value.map((one) => one.key));
-// 쓸 수 있는 언어(저장한 테스트 언어 스위치를 따른다). 하나뿐이면 언어 필드를 보이지 않는다
+// 쓸 수 있는 언어(저장한 테스트 언어 스위치를 따른다). 하나뿐이면 언어 필드를 표시하지 않는다
 const languageOptions = computed(() => availableLanguages().map((one) => ({ value: one.tag, label: one.name })));
 const pickLanguage = (one: Tunable, tag: string) => (draft.value[one.key] = tag === one.def ? "" : tag);
 const hidden = (one: Tunable) => one.kind === "language" && languageOptions.value.length <= 1 && !changed(one);
@@ -132,7 +132,7 @@ function cookieChoice(one: Tunable) {
   if (!value) return "";
   return COOKIE_OPTIONS.value.some((option) => option.value === value.toLowerCase()) ? value.toLowerCase() : COOKIE_OTHER;
 }
-// "기타"로 바꿀 때는 지금 값을 그대로 둔다(chrome을 chrome:Profile 1로 고쳐 입력하기 쉽게)
+// "기타"로 바꿀 때는 현재 값을 그대로 둔다(chrome을 chrome:Profile 1로 고쳐 입력하기 쉽게)
 function pickCookie(one: Tunable, value: string) {
   cookieOther.value = value === COOKIE_OTHER;
   if (!cookieOther.value) draft.value[one.key] = value;

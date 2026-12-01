@@ -8,7 +8,7 @@ import { commandMention } from "./command-mentions.ts";
 type HelpSection = "play" | "queue" | "mode" | "explore" | "channel" | "info";
 /** 누가 쓸 수 있나. dj-or-requester는 자기가 넣은 곡이면 누구나, dj-outside-bot-channel은 봇 전용 채널에서는 누구나 */
 type HelpTier = "everyone" | "dj" | "dj-or-requester" | "dj-outside-bot-channel" | "server-manager" | "owner";
-/** 명령 모듈이 적는 도움말 항목. null이면 도움말에 싣지 않는다(/help 자신) */
+/** 명령 모듈이 적는 도움말 항목. null이면 도움말에 담지 않는다(/help 자신) */
 type HelpEntry = { section: HelpSection; tier: HelpTier };
 
 /** 명령 줄을 만들 때 읽는 명령의 이름과 설명. 옵션은 적지 않는다(입력할 때 디스코드 자동완성이 보인다) */
@@ -26,7 +26,7 @@ function lineOf(T: BotText, defined: Defined, tier: HelpTier, guildId: string | 
   return `${commandMention(defined.name, guildId)}: ${defined.description ?? ""}${marks ? ` ${marks}` : ""}`;
 }
 
-/** 도움말에 싣는 명령을 섹션 순서로 늘어놓는다(섹션 안은 실행 목록의 순서). help가 null인 명령은 뺀다 */
+/** 도움말에 담는 명령을 섹션 순서로 늘어놓는다(섹션 안은 실행 목록의 순서). help가 null인 명령은 뺀다 */
 function inHelpOrder<T extends { help: HelpEntry | null }>(commands: T[]) {
   return SECTIONS.flatMap((section) => commands.filter((one): one is T & { help: HelpEntry } => one.help?.section === section));
 }

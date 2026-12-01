@@ -97,7 +97,7 @@ export function useConfigFile({ tab, alsoUnsaved, payload, apply, read, write, r
       notifyDone(text.editor.saved, savedNote());
       return true;
     } catch (error) {
-      // 설정 검사에 걸린 문제(config-invalid)는 편집기의 문제 목록에, 그 밖의 실패는 알림으로 보인다
+      // 설정 검사에 걸린 문제(config-invalid)는 편집기의 문제 목록에, 그 밖의 실패는 알림으로 보여 준다
       const details = problemCodeOf(replyOf(error)) === "config-invalid" ? problemDetails(error) : [];
       if (details.length) serverProblems.value = details;
       else notifyProblem(error, text.editor.saveFailedSentence);

@@ -29,7 +29,7 @@ import { asText, isLogText, logTextError, type LogText } from "../infra/log/log-
 import { L } from "../infra/log/text.ts";
 
 type Splicer = InstanceType<typeof AudioSplicer>;
-// 바깥 경계에서 여기서 부르고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
+// 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
 // bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(나란히 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
@@ -69,14 +69,14 @@ type InputOptions<R> = {
   onStreamLost(splicer: Splicer): boolean;
   /** 처음 볼륨 게인(rules/volume-gain). 출력 스트림이 만들어지자마자 데이터가 흐르므로 처음부터 받는다 */
   gain: number;
-  /** 볼륨 정규화의 게인 탭을 연다(player/gain-control). 입력 방식이 정해진 뒤(출력 스트림을 만들 때) 부른다. 없으면 정규화하지 않는다 */
+  /** 볼륨 정규화의 게인 탭을 연다(player/gain-control). 입력 방식이 정해진 뒤(출력 스트림을 만들 때) 호출한다. 없으면 정규화하지 않는다 */
   openTap?: OpenTap | null;
   onProgress(): void;
   /** 라이브로 추가된 곡이다(직접 링크 HLS의 목록이 끝났으면 live-ended) */
   liveOnly?: boolean;
   /** 인터넷 라디오가 보낸 곡 제목. 리소스를 만들기 전에도 올 수 있다 */
   onTitle?: (title: StreamTitle) => void;
-  /** 주소를 새로 받는다. 호출부는 재사용한 주소(streamInfo.reused)일 때만 주고, 열리지 않으면 한 번 부른다 */
+  /** 주소를 새로 받는다. 호출부는 재사용한 주소(streamInfo.reused)일 때만 주고, 열리지 않으면 한 번 호출한다 */
   refresh?: (() => Promise<StreamInfo>) | null;
   label: string;
 };
@@ -194,7 +194,7 @@ async function openPipe<R>(o: InputOptions<R>, download: Download | null): Promi
   const direct = o.streamInfo?.platform === "direct";
   if (!direct) download?.start();
 
-  // 청크 스트림이 끊겼을 때 부를 훅. 스플라이서가 만들어진 뒤 채운다
+  // 청크 스트림이 끊겼을 때 호출할 훅. 스플라이서가 만들어진 뒤 채운다
   const hooks: Hooks = {
     interrupt: () => false,
     resumed: () => {

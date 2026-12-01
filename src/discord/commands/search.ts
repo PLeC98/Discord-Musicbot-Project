@@ -1,4 +1,4 @@
-// /search: 입력하는 동안 자동완성으로 곡 후보를 보이고, 선택하면 /play와 같은 길로 넣는다. 선택하지 않고 보내면 결과 화면(카드와 선택 메뉴)에서 선택한다.
+// /search: 입력하는 동안 자동완성으로 곡 후보를 보여 주고, 선택하면 /play와 같은 길로 넣는다. 선택하지 않고 보내면 결과 화면(카드와 선택 메뉴)에서 선택한다.
 // 결과는 유튜브와 스포티파이를 섞는다(rules/search-mix). 결과 화면의 선택은 discord/interactions/search-pick이 받는다
 
 import { SlashCommandBuilder, type AutocompleteInteraction, type ApplicationCommandOptionChoiceData, type ChatInputCommandInteraction, type GuildMember } from "discord.js";
@@ -144,7 +144,7 @@ function resultRows(T: BotText, found: Found): ResultRow[] {
   return [...youtube.slice(0, counts.youtube), ...spotify.slice(0, counts.spotify)];
 }
 
-/** 찾아서 결과 화면을 보인다. 결과가 없거나 유튜브가 연령 인증으로 막고 스포티파이도 없으면 그 안내 */
+/** 찾아서 결과 화면을 보여 준다. 결과가 없거나 유튜브가 연령 인증으로 막고 스포티파이도 없으면 그 안내 */
 async function showResults(interaction: ChatInputCommandInteraction<"cached">, query: string, deps: Required<SearchDeps>) {
   const T = privateText(interaction);
   // "검색 중"은 본인에게만 보인다. 처음부터 Components V2로 응답해야 결과 화면, 안내로 고칠 수 있다. 여기서부터 예외를 던지면 이 메시지를 오류로 바꾼다

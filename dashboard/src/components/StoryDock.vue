@@ -1,10 +1,10 @@
-<!-- 리캡 이야기 무대 오른쪽의 창. 넓은 화면(wide)은 대시보드 창(pane) 하나에 지금 나오는 곡(큰 그림), 위아래 넘김, 멈춤, 소리, 공유와 키 안내,
-     태블릿과 좁은 노트북은 같은 조작을 아이콘만 세로로 둔다. 표지에서는 부르는 쪽이 그리지 않는다. 닫기는 대시보드 위 막대의 돌아가기가 맡는다.
-     휴대폰은 무대 안 위쪽 조작을 쓰고 이것을 그리지 않는다 -->
+<!-- 리캡 이야기 스테이지 오른쪽의 창. 넓은 화면(wide)은 대시보드 창(pane) 하나에 지금 나오는 곡(큰 앨범아트), 위아래 넘김, 멈춤, 소리, 공유와 키 안내,
+     태블릿과 좁은 노트북은 같은 조작을 아이콘만 세로로 둔다. 표지에서는 호출하는 쪽이 그리지 않는다. 닫기는 대시보드 위 막대의 돌아가기가 맡는다.
+     휴대폰은 스테이지 안 위쪽 조작을 쓰고 이것을 그리지 않는다 -->
 <template>
   <aside v-if="wide" class="pane rounded-(--r-window) p-(--pad-window) flex-1 min-w-64 max-w-96 min-h-0 flex flex-col gap-4 text-on-surface">
     <p class="text-sm font-semibold text-on-surface-variant">{{ S.nowPlaying.title }}</p>
-    <!-- 그림과 곡 이름은 붙여 두고 남는 높이는 그 아래(조작 위)로 간다. 그림은 칸의 폭과 (높이 - 곡 이름 줄) 중 작은 쪽의 정사각형 -->
+    <!-- 앨범아트와 곡 이름은 붙여 두고 남는 높이는 그 아래(조작 위)로 간다. 앨범아트는 칸의 폭과 (높이 - 곡 이름 줄) 중 작은 쪽의 정사각형 -->
     <div class="flex-1 min-h-32 @container-size">
       <div class="flex flex-col gap-3">
         <div class="size-[min(100cqw,calc(100cqh-4rem))] rounded-(--r-inner) overflow-hidden bg-surface-container-highest flex items-center justify-center text-on-surface-variant">
@@ -48,14 +48,14 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
 /**
- * wide: 넓은 화면의 창(아니면 아이콘 줄), song: 지금 나오는 곡(hidden이면 맞히기 쪽이라 이름을 가린다, 없으면 소리가 없는 쪽),
- * canPrev, canNext: 넘길 쪽이 있다, paused: 멈춤, muted: 소리 꺼짐, canShare: 공유할 카드가 있다(열린 리캡)
+ * wide: 넓은 화면의 창(아니면 아이콘 줄), song: 지금 나오는 곡(hidden이면 맞히기 페이지라 이름을 가린다, 없으면 소리가 없는 페이지),
+ * canPrev, canNext: 넘길 페이지가 있다, paused: 멈춤, muted: 소리 꺼짐, canShare: 공유할 카드가 있다(열린 리캡)
  */
 const props = defineProps<{ wide: boolean; song: { title: string; artist: string | null; art: string | null; hidden: boolean } | null; canPrev: boolean; canNext: boolean; paused: boolean; muted: boolean; canShare: boolean }>();
 /** prev, next: 넘김, pause: 멈춤과 다시 재생, sound: 소리 켜고 끄기, share: 공유 창 */
 const emit = defineEmits<{ prev: []; next: []; pause: []; sound: []; share: [] }>();
 
-// 곡 그림은 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
+// 곡 앨범아트는 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
 const broken = ref<string | null>(null);
 const art = computed(() => (props.song && !props.song.hidden && props.song.art !== broken.value ? props.song.art : null));
 const shown = computed(() => bigArt(art.value, "large"));

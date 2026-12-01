@@ -3,7 +3,7 @@
 // 소스가 아니라 후처리 필터다. 곡 이름만 아는 소스(키워드, Last.fm)에서만 쓸 곳이 있고,
 // 주소를 직접 주는 소스(VocaDB, AnimeThemes, 재생목록)는 출처가 곧 정답이라 판정을 요청할 것이 없다.
 //
-// 없어도 되는 기능이다. 못 부르면 규칙이 선택한 것을 그대로 쓰고 재생은 멈추지 않는다.
+// 없어도 되는 기능이다. 호출하지 못하면 규칙이 선택한 것을 그대로 쓰고 재생은 멈추지 않는다.
 
 import * as aiConfig from "../../config/ai.ts";
 import * as links from "../../rules/links.ts";
@@ -47,12 +47,12 @@ type Draft = Partial<AiSettings> | null | undefined;
 type Verdict = { song: boolean; fits: boolean };
 /**
  * 자동재생 선택 하나. 선택은 출처마다 후보를 몇 번 판정하는데, 그중 하나가 재시도 끝에 실패하면
- * 나머지 판정은 한 번만 부른다. 미리 선택한 곡이 없으면 사용자가 소리 없이 기다리는 동안이다
+ * 나머지 판정은 한 번만 호출한다. 미리 선택한 곡이 없으면 사용자가 소리 없이 기다리는 동안이다
  */
 type AiPick = { failed: boolean };
 /** 판정에 딸려 오는 것 */
 type About = { genre?: string; confident?: boolean; pick?: AiPick };
-// 선택 안에서 이미 실패했으면 다시 부르지 않는다(0). 아니면 설정대로
+// 선택 안에서 이미 실패했으면 다시 호출하지 않는다(0). 아니면 설정대로
 const retriesIn = (about: About) => (about.pick?.failed ? 0 : undefined);
 const failedIn = (about: About) => {
   if (about.pick) about.pick.failed = true;
@@ -143,7 +143,7 @@ const DEFAULTS = {
 
 /**
  * 기본값 위에 설정을 순서대로 얹는다. 기본값이 있는 필드를 비워 두면(null, "") 앞의 값을 쓴다.
- * 그대로 얹으면 비운 timeoutMs가 Number(null) = 0이 되어 부르자마자 끊긴다
+ * 그대로 얹으면 비운 timeoutMs가 Number(null) = 0이 되어 호출하자마자 끊긴다
  */
 function withDefaults(...layers: Array<Partial<AiSettings> | null | undefined>): AiSettings {
   const out: Record<string, unknown> = { ...DEFAULTS };
@@ -477,7 +477,7 @@ async function countTokens(one: AiSettings, messages: Wire[]): Promise<TokenCoun
   }
 }
 
-/** 모델이 받는다고 적혀 있는 필드만 싣는다. 안 받는 필드를 보내면 400이므로 모델을 바꾸면 저절로 빠져야 한다. */
+/** 모델이 받는다고 적혀 있는 필드만 담는다. 안 받는 필드를 보내면 400이므로 모델을 바꾸면 저절로 빠져야 한다. */
 function withParams(body: Body, one: AiSettings): Body {
   const registry = specOf(one.provider)?.registry;
   if (!registry || !one.model) return body;
@@ -621,7 +621,7 @@ function skipped(error: unknown) {
   log.warn(L.autoplay.aiAssistFailed({ callsSuffix: calls, error: messageOf(error) }));
 }
 
-/** 판정 하나(재시도, 재요청까지 끝낸 것)의 실패. reason은 원인, detail은 저쪽 문구, calls는 부른 수 */
+/** 판정 하나(재시도, 재요청까지 끝낸 것)의 실패. reason은 원인, detail은 저쪽 문구, calls는 호출 수 */
 class AskFailure extends Error {
   readonly logText: LogText;
   reason: string | LogText;
@@ -637,10 +637,10 @@ class AskFailure extends Error {
   }
 }
 
-/** 부르기 한 번의 결과. 실패면 다시 해도 되는지와 저쪽이 기다리라고 한 시간 */
+/** 호출 한 번의 결과. 실패면 다시 해도 되는지와 저쪽이 기다리라고 한 시간 */
 type Attempt = { ok: true; verdicts: Array<Verdict | null> } | { ok: false; reason: string | LogText; detail: string | LogText; retry: boolean; adviceMs?: number | null; unreadable?: boolean };
 
-// 판정 하나의 상한(totalTimeoutMs)으로 끊었을 때의 원인. 부르기 한 번의 시간 초과와 구분한다
+// 판정 하나의 상한(totalTimeoutMs)으로 끊었을 때의 원인. 호출 한 번의 시간 초과와 구분한다
 const overTotal = () => ruleError(rule("ai-judge-total-limit"));
 
 /** 리퀘스트 로그에 적을 것: 응답의 토큰, 2xx인데 판정을 읽지 못한 원인 */
@@ -659,7 +659,7 @@ function judgeCall(one: AiSettings, size: number): Pick<Call, "provider" | "mode
   };
 }
 
-/** 부르기 한 번. calls: 판정 하나 안에서 몇 번째 부르기인가(리퀘스트 로그의 시도) */
+/** 호출 한 번. calls: 판정 하나 안에서 몇 번째 호출인가(리퀘스트 로그의 시도) */
 async function attempt(one: AiSettings, request: Awaited<ReturnType<typeof buildRequest>> & { size: number }, total: AbortSignal | null, { calls = 1, genre }: { calls?: number; genre?: string } = {}): Promise<Attempt> {
   const perCall = AbortSignal.timeout(Number(one.timeoutMs));
   const signal = total ? AbortSignal.any([perCall, total]) : perCall;
@@ -668,7 +668,7 @@ async function attempt(one: AiSettings, request: Awaited<ReturnType<typeof build
     const { res, text: raw } = await sendLogged(send, call, request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal });
 
     // 저쪽이 왜 거절했는지는 본문에만 있다(모델 이름 오타, 남은 토큰 없음, 사용량 초과 …).
-    // 그대로 싣되 키는 가린다. 거절 응답에 보낸 값을 되비추는 서비스가 있다.
+    // 그대로 담되 키는 가린다. 거절 응답에 보낸 값을 되비추는 서비스가 있다.
     if (!res.ok) {
       const text = mask(raw);
       const { key, detail } = retry.summaryOf(res.status, text);
@@ -702,8 +702,8 @@ function waitBefore(one: AiSettings, used: number, failed: Attempt & { ok: false
 }
 
 /**
- * 후보 배치 하나를 판정한다. 실패하면 설정대로 다시 부르고(retries, 대기), 끝내 실패하면 AskFailure.
- * 판정을 읽지 못한 응답은 재시도와 따로 한 번만 곧바로 재요청한다. retries를 0으로 주면 한 번만 부른다
+ * 후보 배치 하나를 판정한다. 실패하면 설정대로 다시 호출하고(retries, 대기), 끝내 실패하면 AskFailure.
+ * 판정을 읽지 못한 응답은 재시도와 따로 한 번만 곧바로 재요청한다. retries를 0으로 주면 한 번만 호출한다
  */
 async function askBatch(one: AiSettings, cands: Judged[], genre: string | undefined, { retries = Number(one.retries) }: { retries?: number } = {}) {
   const request = { ...(await buildRequest(one, cands, genre)), size: cands.length };
@@ -813,7 +813,7 @@ async function listModels(draft: Draft): Promise<ModelsCheck> {
   // 그래야 어느 버전을 쓰는 프로젝트든 목록이 표시된다. 404가 아니면 그 응답이 곧 사실이다.
   const urls = [first, ...(dialect.modelsUrlFallbacks?.(one) || [])];
   const started = Date.now();
-  let url = first; // 실패해도 어디를 불렀는지는 알려 줘야 한다(catch에서 쓴다)
+  let url = first; // 실패해도 어디를 호출했는지는 알려 줘야 한다(catch에서 쓴다)
 
   try {
     const asked = await askModels(urls, await dialect.headers(one), one, (tried) => (url = tried));
@@ -838,7 +838,7 @@ async function listModels(draft: Draft): Promise<ModelsCheck> {
   }
 }
 
-// 주소를 순서대로 조회한다. 404면 다음 주소로. at은 지금 조회하는 주소를 알린다(실패해도 어디를 불렀는지 남긴다)
+// 주소를 순서대로 조회한다. 404면 다음 주소로. at은 지금 조회하는 주소를 알린다(실패해도 어디를 호출했는지 남긴다)
 async function askModels(urls: string[], headers: Record<string, string>, one: AiSettings, at: (url: string) => void) {
   for (const [i, url] of urls.entries()) {
     at(url);
@@ -848,7 +848,7 @@ async function askModels(urls: string[], headers: Record<string, string>, one: A
     const text = mask(raw);
     if (last(res)) return { res, text };
   }
-  // 부르는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 응답은 그대로 돌려준다
+  // 호출하는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 응답은 그대로 돌려준다
   throw bug("요청할 주소가 없음");
 }
 

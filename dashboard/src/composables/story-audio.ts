@@ -1,6 +1,6 @@
-// 리캡 이야기 모드의 소리: 쪽마다 그 곡의 소리 구간(서버가 캐시에서 자른 30초)을 깔고, 쪽이 바뀌면 엇갈려 바꾼다.
+// 리캡 이야기 모드의 소리: 페이지마다 그 곡의 소리 구간(서버가 캐시에서 자른 30초)을 깔고, 페이지가 바뀌면 엇갈려 바꾼다.
 // Web Audio로 튼다: 구간마다 걸러 내기(로우패스) → 페이드 → 음소거 → 스피커. iOS 사파리는 미디어 요소의 음량을 JS로 바꾸지 못해 게인 노드로 한다.
-// 브라우저는 사용자 동작 안에서만 소리를 시작하게 하니, 처음 누르거나 미는 모든 길에서 unlock을 부른다. 받지 못하거나 풀지 못한 구간은 조용히 넘어간다
+// 브라우저는 사용자 동작 안에서만 소리를 시작하게 하니, 처음 누르거나 미는 모든 길에서 unlock을 호출한다. 받지 못하거나 풀지 못한 구간은 조용히 넘어간다
 
 import { ref } from "vue";
 import { readStored, writeStored } from "../utils/storage.ts";
@@ -29,7 +29,7 @@ export function useStoryAudio(startMuted: boolean) {
   let wanted: string | null = null;
   const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
-  /** 사용자 동작 안에서 부른다. 처음이면 만들고, 재워져 있으면 깨운다 */
+  /** 사용자 동작 안에서 호출한다. 처음이면 만들고, 재워져 있으면 깨운다 */
   function unlock() {
     if (!ctx) {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -54,7 +54,7 @@ export function useStoryAudio(startMuted: boolean) {
     return got;
   }
 
-  /** 다음 쪽의 구간을 미리 받아 둔다(소리 상자를 연 뒤에만, 디코딩에 상자가 든다) */
+  /** 다음 페이지의 구간을 미리 받아 둔다(소리 상자를 연 뒤에만, 디코딩에 상자가 든다) */
   function prefetch(url: string | null) {
     if (url && ctx) void load(url);
   }

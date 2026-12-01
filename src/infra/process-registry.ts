@@ -80,7 +80,7 @@ function save() {
 const recordNameOf = (owner: Identity) => `${owner.pid}-${owner.startedAt}.json`;
 
 /**
- * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 부른다(테스트, 스크립트는 켜지 않는다). 돌려주는 것은 이 실행의 기록 파일.
+ * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 호출한다(테스트, 스크립트는 켜지 않는다). 돌려주는 것은 이 실행의 기록 파일.
  * 끝날 때 자식을 내리고 자기 파일을 삭제하는 exit 훅도 여기서 건다(자식을 한 번도 띄우지 않은 실행도 파일을 남기지 않게)
  */
 function persistTo(dir: string): string {
@@ -93,7 +93,7 @@ function persistTo(dir: string): string {
 
 /**
  * exit 훅 설치. 첫 register 때 한 번만.
- * SIGINT/SIGTERM/SIGHUP은 app/shutdown의 종료 처리가 killAll을 직접 부르고, 여기는 그 밖의 길로 나갈 때의 안전망이다.
+ * SIGINT/SIGTERM/SIGHUP은 app/shutdown의 종료 처리가 killAll을 직접 호출하고, 여기는 그 밖의 길로 나갈 때의 안전망이다.
  */
 function install() {
   if (hooksInstalled) return;
@@ -111,7 +111,7 @@ function settlePriority(pid: number, label: string, low: boolean) {
   try {
     settleChild(pid, low);
   } catch (error) {
-    if (codeOf((error as { info?: unknown }).info) === "ESRCH") return; // 자식이 이미 끝났다(Node는 시스템 오류의 코드를 info에 싣는다)
+    if (codeOf((error as { info?: unknown }).info) === "ESRCH") return; // 자식이 이미 끝났다(Node는 시스템 오류의 코드를 info에 담는다)
     const line = L.proc.childPriorityFailed({ label, error: messageOf(error) });
     if (priorityWarned) return void log.debug(line);
     priorityWarned = true;
@@ -123,8 +123,8 @@ function settlePriority(pid: number, label: string, low: boolean) {
  * 자식 프로세스를 등록하고 등록 해제 함수를 돌려준다.
  * label은 로그용 이름, group=true면 detached로 실행해 자체 프로세스 그룹을 가진 경우.
  * 서버, 작업은 지금 문맥에서 읽는다. job을 주면 문맥보다 앞선다.
- * 띄운 바로 뒤에 부른다: 자식의 우선순위를 여기서 맞춘다(infra/process-priority). lowPriority는 봇에게 양보해야 하는 자식.
- * 프로세스가 정상 종료하면 등록 해제 함수를 반드시 불러야 한다
+ * 띄운 바로 뒤에 호출한다: 자식의 우선순위를 여기서 맞춘다(infra/process-priority). lowPriority는 봇에게 양보해야 하는 자식.
+ * 프로세스가 정상 종료하면 등록 해제 함수를 반드시 호출해야 한다
  */
 function register(child: Tracked | null | undefined, label = "child", { group = false, job, lowPriority = false }: { group?: boolean; job?: Job; lowPriority?: boolean } = {}): () => void {
   const pid = child?.pid;
@@ -184,7 +184,7 @@ function kill(child: Tracked): boolean {
 }
 
 /**
- * 등록된 모든 프로세스를 트리째 종료한다. 두 번 불러도 안전하다.
+ * 등록된 모든 프로세스를 트리째 종료한다. 두 번 호출해도 안전하다.
  * 돌려주는 것은 실제로 종료를 시도한 프로세스. 줄은 호출부가 남긴다(종료 처리는 info, 그 밖의 길로 나가면 warn)
  */
 function killAll(): Array<{ label: string; pid: number }> {

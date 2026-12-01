@@ -26,7 +26,7 @@ const keyed = (v: unknown): Record<string, unknown> => Object.fromEntries(Object
 // 표가 아니면 빈 표로(값이 없던 것과 같게 읽는다)
 const plain = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-// zod 메시지 → 규칙 문제. 코드로 적지 않은 메시지(zod가 스스로 낸 것)는 plain으로 싣는다
+// zod 메시지 → 규칙 문제. 코드로 적지 않은 메시지(zod가 스스로 낸 것)는 plain으로 담는다
 function readCoded(message: string): RuleProblem {
   if (isRuleCode(message)) return rule(message);
   if (message.startsWith("{")) {
@@ -34,13 +34,13 @@ function readCoded(message: string): RuleProblem {
       const found = JSON.parse(message) as RuleProblem;
       if (isRuleCode(found.code)) return found;
     } catch {
-      // 코드로 적은 메시지가 아니다. 아래에서 글 그대로 싣는다
+      // 코드로 적은 메시지가 아니다. 아래에서 글 그대로 담는다
     }
   }
   return asIs(message);
 }
 
-/** 검사 결과 → 문제 목록. 위치 값은 fill이 오류가 난 곳으로 채우고, 메시지가 실어 온 값이 우선한다 */
+/** 검사 결과 → 문제 목록. 위치 값은 fill이 오류가 난 곳으로 채우고, 메시지가 담아 온 값이 우선한다 */
 function problemsOf(schema: z.ZodType, data: unknown, fill: Fill = () => ({})): RuleProblem[] {
   const result = schema.safeParse(data);
   if (result.success) return [];

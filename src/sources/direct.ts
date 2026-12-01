@@ -15,12 +15,12 @@ import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 /**
- * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 돌려주기 전에, 아니면 나중에 부른다. 없으면 헤더만 보고 끊는다.
+ * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 돌려주기 전에, 아니면 나중에 호출한다. 없으면 헤더만 보고 끊는다.
  * net은 테스트가 가짜를 넘기는 곳
  */
 type InfoOptions = { tags?: (track: DirectTrack, tags: FileTags) => void; net?: StreamNet };
 
-/** 홉마다의 응답 대기. 재생을 시작하는 길(지정한 음원이 라디오인지)도 부르므로 HEAD와 같다 */
+/** 홉마다의 응답 대기. 재생을 시작하는 길(지정한 음원이 라디오인지)도 호출하므로 HEAD와 같다 */
 const INFO_ACCEPT: SafeUrl.Accept = { ...OPEN_ACCEPT, timeoutMs: SafeUrl.HEAD_TIMEOUT_MS };
 /** 곡 추가 응답이 태그를 기다리는 시간(ms, 요청을 보낸 때부터). 넘으면 파일 이름으로 추가하고 태그는 마저 읽는다 */
 const TAG_WAIT_MS = 1500;

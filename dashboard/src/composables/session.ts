@@ -1,4 +1,4 @@
-// 로그인 세션과 서버 연결의 상태. 요청 모듈이 적고, 화면은 대화상자, 띠를 보이며 SSE 연결, 주기 읽기를 멈춘다
+// 로그인 세션과 서버 연결의 상태. 요청 모듈이 적고, 화면은 대화상자, 띠를 표시하며 SSE 연결, 주기 읽기를 멈춘다
 // ended: 401을 받았다(세션이 끝났다). 다시 로그인할 때까지 SSE 연결을 닫는다. 편집 중인 화면은 그대로 둔다
 // reauth: 민감한 조작이 로그인한 지 오래되어 거절됐다. 세션은 살아 있고, 로그인 창에서 다시 로그인하면 거절된 요청을 다시 보낸다
 // offline: 마지막 요청이 서버에 닿지 못했다(봇이 꺼졌거나 네트워크). 로그아웃이 아니다
@@ -33,7 +33,7 @@ export function useLoginCheck(check: () => Promise<boolean>): void {
 /** 요청에서 받은 401을 처리한다. 로그인 창을 기다리는 동안이면 모아 두었다가 로그인이 끝나면 확인한다(utils/login-wait) */
 export const loginWindow = loginWait({ end: () => (session.ended = true), check: () => loginCheck() });
 
-/** 로그인 창을 연다. 사용자가 누른 때에만 부른다(아니면 브라우저가 막는다) */
+/** 로그인 창을 연다. 사용자가 누른 때에만 호출한다(아니면 브라우저가 막는다) */
 export function openLoginWindow(): void {
   loginWindow.opened();
   const width = 520;
@@ -43,14 +43,14 @@ export function openLoginWindow(): void {
   window.open("/auth/login?popup=1", "musicbot-login", `popup,width=${width},height=${height},left=${left},top=${top}`);
 }
 
-/** 로그인 창이 부른다: 로그인을 마쳤다 */
+/** 로그인 창이 호출한다: 로그인을 마쳤다 */
 export function announceSignedIn(): void {
   const channel = new BroadcastChannel(CHANNEL);
   channel.postMessage("signed-in");
   channel.close();
 }
 
-/** 다른 창에서 로그인을 마치면 부른다. 떼는 함수를 돌려준다 */
+/** 다른 창에서 로그인을 마치면 호출한다. 떼는 함수를 돌려준다 */
 export function onSignedIn(listener: () => void): () => void {
   const channel = new BroadcastChannel(CHANNEL);
   channel.onmessage = (event: MessageEvent) => {
@@ -77,7 +77,7 @@ export function endReauth(signedIn: boolean): void {
 }
 
 /**
- * 최근 로그인이 필요한 조작의 확인 창을 열기 전에 부른다. 로그인한 지 오래됐으면 로그인 창을 먼저 연다(공통 요청 모듈의 재로그인 흐름).
+ * 최근 로그인이 필요한 조작의 확인 창을 열기 전에 호출한다. 로그인한 지 오래됐으면 로그인 창을 먼저 연다(공통 요청 모듈의 재로그인 흐름).
  * within: 그 조작이 허용하는 로그인 뒤 경과 시간. 계속해도 되면 true, 아니면 false다(다시 로그인 거절이 아닌 실패는 알린다)
  */
 export async function ensureRecentLogin(within?: number): Promise<boolean> {

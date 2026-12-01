@@ -1,5 +1,5 @@
 <template>
-  <!-- 봇 운영자. 현재 운영자와 그 출처(앱 정보, OWNER_ID)를 보이고, 팀 앱이면 운영자로 볼 팀원의 범위를 고른다(팀 소유자만) -->
+  <!-- 봇 운영자. 현재 운영자와 그 출처(앱 정보, OWNER_ID)를 표시하고, 팀 앱이면 운영자로 볼 팀원의 범위를 고른다(팀 소유자만) -->
   <BaseCard :icon="TG.icon" :title="TG.title">
     <template v-if="view?.teamId" #actions
       ><BaseButton variant="secondary" size="sm" :href="teamPage(view.teamId)" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.teamInfo }}</BaseButton></template

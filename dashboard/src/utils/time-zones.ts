@@ -1,4 +1,4 @@
-// 시간대 고르기: 브라우저가 지원하는 IANA 시간대를 지역 이름과 시차로 묶어 화면 언어의 이름으로 보인다(Windows의 시간대 목록처럼 시차 순).
+// 시간대 고르기: 브라우저가 지원하는 IANA 시간대를 지역 이름과 시차로 묶어 표시 언어의 이름으로 보여 준다(Windows의 시간대 목록처럼 시차 순).
 // 같은 이름(영어 기준)이고 1월과 7월의 시차가 같은 시간대는 지금 같은 시각이라 한 줄로 묶는다. 묶인 시간대의 IANA 이름, 도시 이름, 나라 이름(utils/locale의 timeZoneRegions)으로도 검색된다
 
 import { compareText, perLocale, timeZoneNameOf, timeZoneRegions, utcOffsetOf } from "./locale.ts";
@@ -57,12 +57,12 @@ function groupOf(zone: string): Group | null {
   }
 }
 
-/** 시간대 메뉴의 선택지. 값은 묶음의 대표 시간대이고, prefer(지금 값, 이 기기의 시간대)가 묶음에 있으면 그 시간대를 대표로 쓴다 */
+/** 시간대 메뉴의 선택지. 값은 묶음의 대표 시간대이고, prefer(현재 값, 이 기기의 시간대)가 묶음에 있으면 그 시간대를 대표로 쓴다 */
 function zoneOptions(prefer: Array<string | null>): Array<Option & { keywords: string }> {
   return groups().map((g) => ({ value: prefer.find((zone): zone is string => zone !== null && g.zones.includes(zone)) ?? (g.zones[0] as string), label: g.label, keywords: g.keywords }));
 }
 
-/** 화면에 보일 시간대 이름("한국 표준시"). 모르는 이름은 그대로 */
+/** 화면에 표시할 시간대 이름("한국 표준시"). 모르는 이름은 그대로 */
 function zoneName(zone: string): string {
   try {
     return regionName(zone);

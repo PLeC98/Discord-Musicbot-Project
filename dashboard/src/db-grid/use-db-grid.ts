@@ -1,5 +1,5 @@
 // 운영자 패널 DB 브라우저 격자의 상태와 동작(DB Browser for SQLite의 데이터 보기를 본떴다). 캐시 DB와 청취 기록이 함께 쓴다.
-// 무엇을 편집하고 어떻게 저장하는지는 부르는 쪽이 hooks로 넘긴다
+// 무엇을 편집하고 어떻게 저장하는지는 호출하는 쪽이 hooks로 넘긴다
 
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Ref } from "vue";
 import { useElementSize, useMediaQuery, useWindowSize } from "@vueuse/core";
@@ -62,7 +62,7 @@ type GridSource<Tb extends string, R> = {
   loadFailed: () => string;
 };
 
-/** 부르는 쪽이 맡는 편집과 저장 */
+/** 호출하는 쪽이 맡는 편집과 저장 */
 type GridHooks<R> = {
   editable: (column: string) => boolean;
   isDeleted: (r: number) => boolean;
@@ -234,7 +234,7 @@ function useRows<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridHoo
   // 다시 읽을 때마다 새 세대를 열어, 늦게 끝난 이전 세대가 새 세대의 행과 로딩 표시를 건드리지 않게 한다
   const gens = createLoadGenerations();
   const readOf = (offset: number, limit: number): GridRead<Tb> => ({ table: query.table.value, filters: query.filtersNow(), q: query.q.value.trim(), sort: query.sort.value, offset, limit });
-  // 필터 식은 화면에서 먼저 읽어 입력란에 문제를 보인다(서버도 같은 규칙으로 다시 본다)
+  // 필터 식은 화면에서 먼저 읽어 입력란에 문제를 보여 준다(서버도 같은 규칙으로 다시 본다)
   function checkFilters(): boolean {
     for (const key of Object.keys(problems)) delete problems[key];
     const kinds = source.kinds(query.table.value);
@@ -295,7 +295,7 @@ function useRows<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridHoo
   return { rows, matched, total, loading, loadedRevision, botChanged, problems, gens, loadBlock, loadAll, reload };
 }
 
-// ── 보이는 구간, 쪽 넘기기, 상태 줄 안내 ──
+// ── 보이는 구간, 페이지 넘기기, 상태 줄 안내 ──
 
 function useViewport(matched: Ref<number>, loadBlock: (block: number) => Promise<void>, has: (r: number) => boolean) {
   const scroller = ref<HTMLElement | null>(null);
@@ -375,7 +375,7 @@ function useSelection<R>(ctx: SelectionContext<R>) {
     return r >= r0 && r <= r1 && i >= i0 && i <= i1;
   };
   const isSelected = (r: number, i: number) => rowSel.has(r) || inRange(r, i) || extra.has(`${r}:${i}`);
-  /** 선택한 셀을 옮긴다(옮기기 전후에 부르는 쪽의 편집 창을 맞춘다) */
+  /** 선택한 셀을 옮긴다(옮기기 전후에 호출하는 쪽의 편집 창을 맞춘다) */
   function moveFocus(next: Pos, extend: boolean) {
     ctx.hooks.beforeMove?.(next);
     focus.value = next;
@@ -666,7 +666,7 @@ function useMenus<Tb extends string, R>(parts: Parts<Tb, R>, clip: ReturnType<ty
     const exprOf = (insert: string) => (insert === "~" ? `${now()}~` : insert === "//" ? `/${now()}/` : `${insert}${bare()}`);
     place(event, [...FILTER_OPS.map((one): MenuItem => ({ label: G.filterMenu[one.id], hint: one.hint, run: () => query.setFilter(c, exprOf(one.insert)) })), "-", { label: G.filterHelp }], false);
   }
-  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 돌려준다. 부르는 쪽이 항목을 더해 place로 연다 */
+  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 돌려준다. 호출하는 쪽이 항목을 더해 place로 연다 */
   function cellMenuBase(r: number, i: number): MenuItem[] | null {
     if (!sel.isSelected(r, i)) {
       sel.rowSel.clear();
@@ -702,7 +702,7 @@ function useMenus<Tb extends string, R>(parts: Parts<Tb, R>, clip: ReturnType<ty
 }
 
 function useDbGrid<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridHooks<R>) {
-  // 서로 부르는 조각을 이어 둔다(reload는 행 읽기가, 행 읽기는 보이는 구간과 선택을 부른다)
+  // 서로 호출하는 조각을 이어 둔다(reload는 행 읽기가, 행 읽기는 보이는 구간과 선택을 호출한다)
   const query = useQuery(source, () => data.reload());
   const layout = useLayout(source, query.table);
   const split = useSplit(source.storageKey);
@@ -765,7 +765,7 @@ function useDbGrid<Tb extends string, R>(source: GridSource<Tb, R>, hooks: GridH
   };
 }
 
-/** 격자 하나(부르는 쪽이 hooks 안에서 격자를 부르므로 타입을 적어 둔다) */
+/** 격자 하나(호출하는 쪽이 hooks 안에서 격자를 호출하므로 타입을 적어 둔다) */
 type DbGridOf<Tb extends string, R> = ReturnType<typeof useDbGrid<Tb, R>>;
 
 export { useDbGrid, ROW_H };

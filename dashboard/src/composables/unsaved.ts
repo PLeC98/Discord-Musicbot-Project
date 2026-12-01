@@ -8,7 +8,7 @@ export const unsaved = reactive(new Set<string>());
 /** 그 탭에 저장하지 않은 편집이 있는가 */
 export const unsavedIn = (tab: string) => [...unsaved].some((name) => name === tab || name.startsWith(`${tab}:`));
 
-/** 편집기가 부른다. dirty가 참인 동안 name이 목록에 있다. 편집기가 사라지면 뺀다 */
+/** 편집기가 호출한다. dirty가 참인 동안 name이 목록에 있다. 편집기가 사라지면 뺀다 */
 export function trackUnsaved(name: string, dirty: WatchSource<boolean>): void {
   const stop = watch(dirty, (on) => (on ? unsaved.add(name) : unsaved.delete(name)), { immediate: true });
   onUnmounted(() => {

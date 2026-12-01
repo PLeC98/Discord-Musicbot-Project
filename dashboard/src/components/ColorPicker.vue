@@ -83,7 +83,7 @@ const shown = computed(() => {
   const value = props.modelValue.trim();
   return isHex(value) ? value.toUpperCase() : props.fallback.toUpperCase();
 });
-// 값을 비우면 기본 색이다. 이미 비었으면 기본 색으로 버튼을 보이지 않는다
+// 값을 비우면 기본 색이다. 이미 비었으면 기본 색으로 버튼을 표시하지 않는다
 const clearable = computed(() => props.modelValue.trim() !== "");
 
 const hsv = ref<Hsv>(hexToHsv(shown.value));
@@ -170,7 +170,7 @@ function typeChannel(event: Event, one: Channel) {
   input.value = String(setChannel(one, Number(digits)));
 }
 
-// 비운 채 떠나면 지금 값으로
+// 비운 채 떠나면 현재 값으로
 function settleChannel(event: Event, one: Channel) {
   const input = event.target as HTMLInputElement;
   if (!input.value) input.value = String(channels.value.find((now) => now.key === one.key)?.value ?? one.value);

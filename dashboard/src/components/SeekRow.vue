@@ -1,6 +1,6 @@
 <template>
   <!-- 서버 화면의 진행 줄. stacked(휴대폰)면 막대 아래 양 끝에 시간을 둔다.
-       드래그 위치는 부른 쪽이 막대 요소로 계산한다: 누르면 그 요소를 grab으로 넘긴다 -->
+       드래그 위치는 호출한 쪽이 막대 요소로 계산한다: 누르면 그 요소를 grab으로 넘긴다 -->
   <div v-if="!stacked" class="flex items-center gap-3">
     <span :class="timeBox">{{ time }}</span>
     <div class="flex-1 min-w-0 py-2 touch-none" :class="grabbable && 'cursor-pointer'" @pointerdown.prevent="emit('grab', $event)">

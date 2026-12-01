@@ -99,7 +99,7 @@ const MoreCount = z.number().int().min(1).max(MAX_COUNT);
 
 /**
  * 서버 설정 저장(PATCH)의 본문. 바꾸는 필드만 담고, 필드마다 화면이 읽은 값(from)과 바꿀 값(to)을 넣는다.
- * from은 타입만 본다(범위 밖이 된 저장값도 받는다. 값은 경로가 지금 값과 비교한다). 순서는 문제를 알리는 순서다.
+ * from은 타입만 본다(범위 밖이 된 저장값도 받는다. 값은 경로가 현재 값과 비교한다). 순서는 문제를 알리는 순서다.
  * 전용 채널, 재생목록 곡 수, 서버 언어의 to가 null이면 기본값으로 되돌린다. SponsorBlock 구간의 from이 null이면 운영자의 기본 구간을 따르던 것이다
  */
 function settingsPatch({ min, max }: { min: number; max: number }) {
@@ -144,7 +144,7 @@ const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(K
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
 const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
-/** 리캡에서 뺄 키 바꾸기(PUT .../listening/recap/excluded) { add, remove }. 키 형식은 유스케이스가 검사한다 */
+/** 리캡에서 제외할 키 바꾸기(PUT .../listening/recap/excluded) { add, remove }. 키 형식은 유스케이스가 검사한다 */
 const RecapExcludeBody = z.object(
   {
     add: z

@@ -1,4 +1,4 @@
-// bgutil(POToken 공급자)의 설치 상태(대시보드 공유 타입). Node를 부르지 않는다
+// bgutil(POToken 공급자)의 설치 상태(대시보드 공유 타입). Node를 import하지 않는다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 

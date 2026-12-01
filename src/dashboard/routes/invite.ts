@@ -17,7 +17,7 @@ import { L } from "../../infra/log/text.ts";
 
 const statusOf = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status;
 
-/** http: 디스코드를 부르는 HTTP 클라이언트. 생략하면 진짜(fetch) */
+/** http: 디스코드를 호출하는 HTTP 클라이언트. 생략하면 진짜(fetch) */
 function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
 
@@ -35,7 +35,7 @@ function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {})
 
     try {
       const managed = await managedGuilds(req.sessionID, token, { fresh: req.query.fresh === "1", http });
-      // 봇이 든 서버는 지금 값으로 뺀다(초대해 봇이 들면 바로 빠진다)
+      // 봇이 든 서버는 현재 값으로 뺀다(초대해 봇이 들면 바로 빠진다)
       const guilds = managed.filter((g) => !client.guilds.cache.has(g.id)).map((g) => ({ id: g.id, name: g.name, icon: guildIconUrl(g.id, g.icon), inviteUrl: inviteUrl(appIdOf(), g.id) }));
       res.json({ state: "ready", guilds } satisfies InviteList);
     } catch (error) {

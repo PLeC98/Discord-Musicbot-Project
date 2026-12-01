@@ -1,5 +1,5 @@
-// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시), 리캡에서 뺄 것 바꾸기, 내 리캡의 서버 고르기.
-// 이야기 모드(RecapStory)의 표지가 고르고 쪽이 읽는다
+// 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시), 리캡에서 제외할 것 바꾸기, 내 리캡의 서버 고르기.
+// 이야기 모드(RecapStory)의 표지가 고르고 페이지가 읽는다
 
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";
@@ -87,7 +87,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
   watch([periodKey, guildFilter], () => void load());
   onMounted(() => void load());
 
-  /** 뺄 키를 바꾸고 리캡을 다시 계산한다 */
+  /** 제외할 키를 바꾸고 리캡을 다시 계산한다 */
   async function change(body: { add?: string[]; remove?: string[] }) {
     const url = scope === "me" ? "/api/me/listening/recap/excluded" : `/api/guilds/${guildId ?? ""}/listening/recap/excluded`;
     try {
