@@ -86,13 +86,14 @@ type Block = { text: string; thumbnail?: string | null };
 /** 카드 글을 만드는 재료: 문구(근거 문장은 대시보드와 같은 recapCards), 패널 상태 */
 type Ctx = { T: BotText; d: DetailText; C: BotText["recapCards"]["cards"]; view: RecapView };
 
+// 글의 단계: 장 이름(##) > 카드 제목(굵게, 모든 카드가 같은 모양) > 주인공 값(###, 1위 곡, 성향 등) > 보통 글. 카드 제목을 작은 글씨로 두면 앞 카드의 덧말처럼 붙어 보인다
 const bold = (title: string) => `**${title}**`;
-// 순위 목록: 굵은 제목 아래 한 줄에 하나
+// 순위 목록: 제목 아래 한 줄에 하나
 const listBlock = (title: string, rows: string[]): Block => ({ text: [bold(title), ...rows].join("\n") });
-// 짧은 목록: 굵은 제목 뒤에 쉼표로 이어 한 줄(디스코드가 줄을 바꾼다)
-const inlineBlock = (title: string, items: string[], lead?: string): Block => ({ text: `${bold(title)} ${[lead, items.join(", ")].filter(Boolean).join(": ")}` });
-// 주인공 카드: 작은 제목, 큰 이름, 근거 한 줄(빈 것은 빼고 쉼표로 잇는다)
-const heroBlock = (title: string, name: string, facts: Array<string | null>, thumbnail?: string | null): Block => ({ text: [`-# ${title}`, `### ${name}`, facts.filter(Boolean).join(", ")].filter(Boolean).join("\n"), thumbnail });
+// 짧은 목록: 제목(뒤에 개수 같은 덧말) 아래 한 줄에 쉼표로 잇는다(디스코드가 줄을 바꾼다)
+const inlineBlock = (title: string, items: string[], lead?: string): Block => ({ text: `${bold(title)}${lead ? ` ${lead}` : ""}\n${items.join(", ")}` });
+// 주인공 카드: 제목, 큰 값, 근거 한 줄(빈 것은 빼고 쉼표로 잇는다)
+const heroBlock = (title: string, name: string, facts: Array<string | null>, thumbnail?: string | null): Block => ({ text: [bold(title), `### ${name}`, facts.filter(Boolean).join(", ")].filter(Boolean).join("\n"), thumbnail });
 
 type CardOfKind<K extends RecapCard["kind"]> = RecapCard & { kind: K };
 type BlockMaker = { [K in RecapCard["kind"]]: (c: Ctx, card: CardOfKind<K>) => Block | null };
@@ -124,7 +125,7 @@ const count = (n: number) => n.toLocaleString("en-US");
 // 카드 종류별 글(장이 상세 보기에서 쓰지 않는 요약 카드는 null). 순위 목록 말고는 짧게 한두 줄로
 const BLOCKS: BlockMaker = {
   total: (c, card) => ({
-    text: [`## ${c.d.heard(card.heardMs)}`, c.d.totals(card.plays, card.days, card.longestStreak), [compareLine(c, card.heardMs, card.before?.heardMs), card.first ? c.C.total.firstOf(nameOf(c.T, c.d, card.first.entry, "song"), c.d.date(card.first.at, c.view.timeZone)) : null].filter(Boolean).join(". ")].filter(Boolean).join("\n"),
+    text: [`### ${c.d.heard(card.heardMs)}`, c.d.totals(card.plays, card.days, card.longestStreak), [compareLine(c, card.heardMs, card.before?.heardMs), card.first ? c.C.total.firstOf(nameOf(c.T, c.d, card.first.entry, "song"), c.d.date(card.first.at, c.view.timeZone)) : null].filter(Boolean).join(". ")].filter(Boolean).join("\n"),
     thumbnail: card.first?.entry.thumbnail ?? null,
   }),
   topSong: (c, card) => heroBlock(c.C.topSong.title, nameOf(c.T, c.d, card.entry, "song"), [c.d.times(card.entry.plays), c.d.share(percent(card.share)), card.bestDay ? c.d.bestDay(c.d.date(card.bestDay.day * DAY_MS, "UTC"), card.bestDay.plays) : null], card.entry.thumbnail),
@@ -223,15 +224,15 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 장 이름, 첫 블록(앨범아트가 있으면 옆에), 나머지 블록, 맨 아래 작은 한 줄(누구의 리캡과 기간, 페이지 번호, 덧말)
+// 상세 보기의 본문: 장 이름과 첫 블록(앨범아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(누구의 리캡과 기간, 페이지 번호. 집계 안내는 첫 페이지만)
 function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapter; at: number; total: number; note: string | null }): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();
   const name = c.d.chapters[chapter.kind] ?? chapter.kind;
   // 장 이름과 같은 카드 제목은 되풀이하지 않는다(함께 들은 시간 장의 함께 들은 시간 카드)
-  const same = `-# ${name}\n`;
+  const same = `${bold(name)}\n`;
   const [first, ...rest] = blocksOf(c, chapter).map((b, i) => (i === 0 && b.text.startsWith(same) ? { ...b, text: b.text.slice(same.length) } : b));
-  const head = `### ${name}`;
+  const head = `## ${name}`;
   if (first) {
     const art = discordArt.urlOf(first.thumbnail ?? null);
     const text = new TextDisplayBuilder().setContent(`${head}\n${first.text}`);
@@ -241,9 +242,12 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
   // 글 한도를 넘으면 뒤 카드를 덜어 낸다(이름 길이 상한으로 보통은 넘지 않는다)
   let room = PAGE_TEXT - head.length - (first?.text.length ?? 0);
   const kept = rest.filter((b) => (room -= b.text.length + 2) >= 0);
-  if (kept.length) box.addTextDisplayComponents(new TextDisplayBuilder().setContent(kept.map((b) => b.text).join("\n\n")));
-  const small = [`${whoOf(t, c.view)}, ${whenOf(t, c.view)}`, c.d.page(at + 1, total), note].filter((part): part is string => Boolean(part)).join(" | ");
-  box.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${small}`));
+  if (kept.length) {
+    box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+    box.addTextDisplayComponents(new TextDisplayBuilder().setContent(kept.map((b) => b.text).join("\n\n")));
+  }
+  const small = [`${whoOf(t, c.view)}, ${whenOf(t, c.view)} | ${c.d.page(at + 1, total)}`, at === 0 ? note : null].filter((line): line is string => Boolean(line)).map((line) => `-# ${line}`);
+  box.addTextDisplayComponents(new TextDisplayBuilder().setContent(small.join("\n")));
   return box;
 }
 
