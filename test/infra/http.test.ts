@@ -4,6 +4,7 @@ import { logRuleLine } from "../../src/rules/text/index.ts";
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { httpFor } from "../../src/infra/http.ts";
+import { rule } from "../../src/rules/rule-problem.ts";
 import { _reset, linkStatus, RECENT } from "../../src/infra/link-status.ts";
 
 beforeEach(_reset);
@@ -25,9 +26,9 @@ test("응답을 받으면 성공(4xx 포함), 5xx, 429, 401, 403은 실패. 마�
   assert.deepEqual(outcomes(), [
     [true, null],
     [true, null],
-    [false, "HTTP 503"],
-    [false, "HTTP 429"],
-    [false, "HTTP 401"],
+    [false, "서버 오류(HTTP 503)"],
+    [false, "요청 제한(HTTP 429)"],
+    [false, "인증 실패(HTTP 401)"],
   ]);
   const { recent, lastOkAt } = linkStatus("lastfm")!;
   assert.equal(lastOkAt, recent[1].at);
@@ -44,8 +45,8 @@ test("연결 실패, 시간 초과는 원인을 남기고 예외를 던진다. �
     await assert.rejects(http.fetch("https://example.test/"), error);
   }
   assert.deepEqual(outcomes(), [
-    [false, "ECONNREFUSED"],
-    [false, "timeout"],
+    [false, "연결 거부(ECONNREFUSED)"],
+    [false, "시간 초과"],
   ]);
   assert.equal(linkStatus("lastfm")!.lastOkAt, null);
 });
@@ -60,7 +61,7 @@ test("서비스마다 따로, 최근 몇 번만 둔다", async () => {
   assert.equal(linkStatus("lastfm")!.recent.length, RECENT);
   assert.deepEqual(
     linkStatus("vocadb")!.recent.map((one) => one.error && logRuleLine(one.error)),
-    ["HTTP 500"],
+    ["서버 오류(HTTP 500)"],
   );
 });
 
@@ -68,7 +69,7 @@ test("read는 응답을 읽어 판정한 대로 한 번만 남긴다: 판정, �
   const http = httpFor("lastfm");
   const judge = async (res: Response) => {
     const body = (await res.json()) as { ok?: boolean };
-    return { value: body, error: body.ok ? null : "답이 아님" };
+    return { value: body, error: body.ok ? null : rule("link-bad-body") };
   };
   http.useFetch(async () => new Response('{"ok":true}', { status: 404 }));
   assert.deepEqual(await http.read("https://example.test/", undefined, judge), { ok: true }, "판정한 값을 돌려준다");
@@ -82,8 +83,8 @@ test("read는 응답을 읽어 판정한 대로 한 번만 남긴다: 판정, �
   await assert.rejects(http.read("https://example.test/", undefined, judge));
   assert.deepEqual(outcomes(), [
     [true, null],
-    [false, "답이 아님"],
-    [false, "SyntaxError"],
-    [false, "timeout"],
+    [false, "응답을 읽지 못함"],
+    [false, "응답을 읽지 못함"],
+    [false, "시간 초과"],
   ]);
 });

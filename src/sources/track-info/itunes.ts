@@ -2,7 +2,8 @@
 // lang=en_us면 장르가 영어로 온다. 한국 스토어(kr)는 음악 검색에 결과를 주지 않는다. 403과 429는 요청이 너무 많다는 응답이라 busy(속도 제한)로 본다
 
 import config from "../../config/index.ts";
-import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
+import { httpFor, httpProblem, reasonOf, type Judged } from "../../infra/http.ts";
+import { rule } from "../../rules/rule-problem.ts";
 import type { Fetched, ItunesSong } from "../../rules/lookup-data.ts";
 
 const TIMEOUT_MS = 15_000;
@@ -24,12 +25,12 @@ function songOf(v: unknown): ItunesSong[] {
 
 async function judge(res: Response): Promise<Judged<Fetched<ItunesSong[]>>> {
   if (res.status === 403 || res.status === 429) return { value: { kind: "busy", retryAfterMs: null }, error: null };
-  if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: `HTTP ${res.status}` };
+  if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: httpProblem(res.status) };
   let body: unknown;
   try {
     body = await res.json();
   } catch {
-    return { value: { kind: "failed", reason: "bad json" }, error: "bad json" };
+    return { value: { kind: "failed", reason: "bad json" }, error: rule("link-bad-body") };
   }
   const songs = (Array.isArray(obj(body).results) ? (obj(body).results as unknown[]) : []).flatMap(songOf);
   return { value: songs.length ? { kind: "found", value: songs } : { kind: "none" }, error: null };

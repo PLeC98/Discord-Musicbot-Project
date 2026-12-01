@@ -130,7 +130,7 @@ type ProcessRow = { pid: number; label: string; ageMs: number; memMb: number | n
 type LinkState = "ok" | "slow" | "fail" | "idle" | "off";
 /**
  * group: play(소리를 내는 데 쓴다), youtube, autoplay(다음 곡 선택), listening(청취 기록의 곡 정보 외부 조회). play, youtube가 실패하면 문제, autoplay, listening은 주의.
- * error: 마지막 실패의 짧은 원인("timeout", "HTTP 503" 등). note: 행에 보이는 설명, hint: 이름에 올리면 보이는 설명(그 서비스를 다루는 방식처럼 늘 같은 것)
+ * error: 마지막 실패의 원인(시간 초과, HTTP 상태, 연결 오류 등). note: 행에 보이는 설명, hint: 이름에 올리면 보이는 설명(그 서비스를 다루는 방식처럼 늘 같은 것)
  */
 /** 연결 하나. 이름은 화면이 id로 찾는다. note, error, hint는 규칙 문제(데이터는 plain) */
 type LinkRow = { id: string; group: "play" | "youtube" | "autoplay" | "listening"; state: LinkState; latencyMs: number | null; lastOkAt: number | null; error: RuleProblem | null; note: RuleProblem | null; hint?: RuleProblem | null };

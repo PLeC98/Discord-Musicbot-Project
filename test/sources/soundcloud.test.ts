@@ -232,7 +232,7 @@ test("연결 기록: 응답을 받았으면 성공(없는 곡, 포맷 없음 포
     [
       [true, null],
       [true, null],
-      [false, "rate-limited"],
+      [false, "요청 제한"],
     ],
   );
 });

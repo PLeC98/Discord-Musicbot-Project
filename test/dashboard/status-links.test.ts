@@ -12,6 +12,7 @@ useDocument("genres", { defaults: { prefetchCount: 1 }, genres: { 락: { sources
 const config = (await import("../../src/config/index.ts")).default;
 const { linkRows } = await import("../../src/dashboard/status/links.ts");
 const { logRuleLine } = await import("../../src/rules/text/index.ts");
+const { rule } = await import("../../src/rules/rule-problem.ts");
 type RuleProblem = import("../../src/rules/rule-problem.ts").RuleProblem;
 const { _reset, record } = await import("../../src/infra/link-status.ts");
 const { _internals: spotify } = await import("../../src/sources/spotify.ts");
@@ -51,13 +52,13 @@ test("호출한 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸
   record("lastfm", { ok: true, ms: 340 });
   assert.deepEqual([rowOf("lastfm").state, rowOf("lastfm").latencyMs], ["ok", 340]);
 
-  record("vocadb", { ok: false, ms: 120, error: "HTTP 503" });
-  assert.deepEqual([rowOf("vocadb").state, rowOf("vocadb").error, rowOf("vocadb").lastOkAt], ["fail", "HTTP 503", null]);
+  record("vocadb", { ok: false, ms: 120, error: rule("link-http", { status: 503 }) });
+  assert.deepEqual([rowOf("vocadb").state, rowOf("vocadb").error, rowOf("vocadb").lastOkAt], ["fail", "서버 오류(HTTP 503)", null]);
 
   record("spotify", { ok: true, ms: 4200 });
   assert.equal(rowOf("spotify").state, "slow", "3초를 넘었다");
 
-  for (let i = 0; i < 3; i++) record("soundcloud", { ok: false, ms: 50, error: "rate-limited" });
+  for (let i = 0; i < 3; i++) record("soundcloud", { ok: false, ms: 50, error: rule("link-rate-limited") });
   record("soundcloud", { ok: true, ms: 400 });
   assert.deepEqual([rowOf("soundcloud").state, rowOf("soundcloud").note], ["slow", "최근 4번 중 3번 실패"]);
 });

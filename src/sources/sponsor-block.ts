@@ -15,7 +15,7 @@ import config from "../config/index.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import * as externalCaches from "../store/external-caches.ts";
 import { SKIP_CATEGORIES } from "../rules/sponsor-categories.ts";
-import { httpFor, reasonOf, type Judged } from "../infra/http.ts";
+import { httpFor, httpProblem, reasonOf, type Judged } from "../infra/http.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
 import logger from "../infra/log/logger.ts";
@@ -116,7 +116,7 @@ function parsed(text: string): unknown {
  */
 async function judgeSegments(res: Response): Promise<Judged<Answer>> {
   const status = `HTTP ${res.status}`;
-  if (res.status !== 200 && res.status !== 404) return { value: { failed: status, notApi: false }, error: status };
+  if (res.status !== 200 && res.status !== 404) return { value: { failed: status, notApi: false }, error: httpProblem(res.status) };
   const body = parsed(await res.text());
   const json = res.headers.get("content-type")?.includes("application/json") ?? false;
   if (res.status === 200 && Array.isArray(body) && body.every(isVideo)) return { value: { videos: body }, error: null };

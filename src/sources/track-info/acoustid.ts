@@ -2,7 +2,8 @@
 // 데이터 조건: 비상업 용도만 무료, CC BY-SA 3.0. 초당 3번을 넘지 않는다
 
 import config from "../../config/index.ts";
-import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
+import { httpFor, httpProblem, reasonOf, type Judged } from "../../infra/http.ts";
+import { rule } from "../../rules/rule-problem.ts";
 import type { AcoustidResult, Fetched } from "../../rules/lookup-data.ts";
 import type { KeyCheck } from "../../rules/service-keys.ts";
 
@@ -40,6 +41,9 @@ function resultsOf(body: unknown): AcoustidResult[] {
   }));
 }
 
+// 본문이 JSON이 아니다. 200이면 응답을 읽지 못한 것, 그 밖은 상태가 원인
+const unreadable = (status: number): Judged<AcoustidFetched> => ({ value: { kind: "failed", reason: `HTTP ${status}` }, error: status === 200 ? rule("link-bad-body") : httpProblem(status) });
+
 /** 오류는 HTTP 400에 본문의 번호로 온다: 3 지문, 4 앱 키, 6 user key가 잘못됨, 21 user key가 필요함(2027-01-01부터) */
 async function judge(res: Response): Promise<Judged<AcoustidFetched>> {
   if (res.status === 429 || res.status === 503) return { value: { kind: "busy", retryAfterMs: null }, error: null };
@@ -47,14 +51,14 @@ async function judge(res: Response): Promise<Judged<AcoustidFetched>> {
   try {
     body = await res.json();
   } catch {
-    return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: `HTTP ${res.status}` };
+    return unreadable(res.status);
   }
   const code = num(obj(obj(body).error).code);
-  if (res.status === 400 && (code === 6 || code === 21)) return { value: { kind: "rejected", by: "user" }, error: "user key rejected" };
-  if (res.status === 400 && code === 4) return { value: { kind: "rejected", by: "app" }, error: "app key rejected" };
+  if (res.status === 400 && (code === 6 || code === 21)) return { value: { kind: "rejected", by: "user" }, error: rule("link-key-rejected") };
+  if (res.status === 400 && code === 4) return { value: { kind: "rejected", by: "app" }, error: rule("link-app-key-rejected") };
   // 그 소리의 문제라 결과 없음으로 본다
   if (res.status === 400 && code === 3) return { value: { kind: "none" }, error: null };
-  if (res.status !== 200 || obj(body).status !== "ok") return { value: { kind: "failed", reason: code === null ? `HTTP ${res.status}` : `error ${code}` }, error: `HTTP ${res.status}` };
+  if (res.status !== 200 || obj(body).status !== "ok") return { value: { kind: "failed", reason: code === null ? `HTTP ${res.status}` : `error ${code}` }, error: httpProblem(res.status) };
   const results = resultsOf(body);
   return { value: results.some((r) => r.recordings.length) ? { kind: "found", value: results } : { kind: "none" }, error: null };
 }

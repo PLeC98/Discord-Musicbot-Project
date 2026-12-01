@@ -6,7 +6,8 @@
 // yt-dlp는 ytdlp-spawn으로만 띄운다. 바로 띄우면 그 yt-dlp(와 그 자식 ffmpeg)를 추적하지 못해 좀비가 남는다.
 import ytdlp from "../ytdlp-spawn.ts";
 import { baseOptions } from "../ytdlp-options.ts";
-import { codedError, codeOf } from "../../rules/error-kind.ts";
+import { codedError, codeOf, isNetworkCode } from "../../rules/error-kind.ts";
+import { rule, type RuleProblem } from "../../rules/rule-problem.ts";
 import { saidOf } from "../youtube/errors.ts";
 import type { RunYtDlp, YtDlpFlags } from "../ytdlp-spawn.ts";
 import logger from "../../infra/log/logger.ts";
@@ -77,6 +78,14 @@ function flagsFor(formats: Formats, extra: YtDlpFlags = {}): YtDlpFlags {
 // 곡 쪽의 원인(없는 곡, 선택할 포맷 없음)은 사운드클라우드가 응답한 것이라 연결은 성공으로 친다
 const TRACK_SIDE = new Set(["unavailable-contents", "unavailable-playlist", "no-formats"]);
 
+// 실패 이름을 봇 상태 탭의 연결 원인으로
+function linkProblem(name: string | null): RuleProblem {
+  if (name === "rate-limited") return rule("link-rate-limited");
+  if (name === "network-error") return rule("link-net");
+  if (name && isNetworkCode(name)) return rule("link-net", { code: name });
+  return rule("link-ytdlp-failed", name ? { code: name } : undefined);
+}
+
 /**
  * yt-dlp를 한 번 실행한다. 실패는 사운드클라우드의 이름을 단 오류로 던진다(원래 오류는 cause).
  * 여러 곡에서 일부만 못 불러온 것은 실패가 아니다. 실행한 결과는 봇 상태의 연결(infra/link-status)에 남긴다(HTTP가 아니라 여기서)
@@ -95,7 +104,7 @@ async function call(url: string, formats: Formats, what: What, extra: YtDlpFlags
   } catch (error) {
     const partial = partialPlaylist(error);
     const name = partial ? null : nameOf(error, what);
-    record("soundcloud", { ok: Boolean(partial) || TRACK_SIDE.has(name ?? ""), ms: ms(), error: name ?? "error" });
+    record("soundcloud", { ok: Boolean(partial) || TRACK_SIDE.has(name ?? ""), ms: ms(), error: linkProblem(name) });
     if (partial) {
       // 곡마다의 원인(지역 제한, 포맷 없음 등). 사용자 안내는 개수만 알리므로 원인은 여기 로그로 남긴다
       const reasons = [

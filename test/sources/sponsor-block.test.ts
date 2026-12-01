@@ -348,10 +348,10 @@ test("400, 429, 5xx, 연결 오류는 실패: 저장하지 않고 연결 실패�
   };
   assert.equal((await ask("vidRefused"))?.source, "none");
   assert.deepEqual(outcomes(), [
-    [false, "HTTP 400"],
-    [false, "HTTP 429"],
-    [false, "HTTP 503"],
-    [false, "ECONNREFUSED"],
+    [false, "오류 응답(HTTP 400)"],
+    [false, "요청 제한(HTTP 429)"],
+    [false, "서버 오류(HTTP 503)"],
+    [false, "연결 거부(ECONNREFUSED)"],
   ]);
   assert.deepEqual(notices(from), []);
 });
@@ -391,7 +391,7 @@ test("시간 초과는 연결 실패 timeout으로 남는다", async (t) => {
       signal.addEventListener("abort", () => reject(signal.reason as Error));
     });
   assert.equal((await ask("vidSlow"))?.source, "none");
-  assert.deepEqual(outcomes(), [[false, "timeout"]]);
+  assert.deepEqual(outcomes(), [[false, "시간 초과"]]);
 });
 
 // ── 서버별 유효 설정 해석 ─────────────────────────────────────────────────────

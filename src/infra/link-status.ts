@@ -7,11 +7,8 @@ import type { RuleProblem } from "../rules/rule-problem.ts";
 const SERVICES = ["youtube", "spotify", "soundcloud", "sponsorblock", "potoken", "ai", "lastfm", "listenbrainz", "animethemes", "anisongdb", "anilist", "vocadb", "utaitedb", "touhoudb", "musicbrainz", "itunes", "acoustid", "github", "modelsdev", "discord", "dbip"] as const;
 type Service = (typeof SERVICES)[number];
 
-/** 한 번 호출한 결과. error는 원인을 짧게("timeout", "HTTP 503", 연결 오류 코드는 plain, 자체 문장은 규칙 문제) */
+/** 한 번 호출한 결과. error는 실패의 원인(link-로 시작하는 규칙 문제, 화면이 그 언어로 그린다) */
 type Outcome = { at: number; ok: boolean; ms: number; error: RuleProblem | null };
-
-// 기반 층이라 rules의 plain()을 호출하지 않고 같은 형태로 직접 만든다
-const asProblem = (error: string | RuleProblem): RuleProblem => (typeof error === "string" ? { code: "plain", params: { text: error } } : error);
 
 /** 서비스마다 최근 몇 번을 둔다(느림, 잦은 실패를 본다) */
 const RECENT = 10;
@@ -21,10 +18,10 @@ const book = new Map<Service, { recent: Outcome[]; lastOkAt: number | null }>();
 const today = new Map<Service, { day: number; count: number }>();
 const dayOf = (at: number) => Math.floor(at / 86_400_000);
 
-function record(service: Service, { ok, ms, error = null }: { ok: boolean; ms: number; error?: string | RuleProblem | null }) {
+function record(service: Service, { ok, ms, error = null }: { ok: boolean; ms: number; error?: RuleProblem | null }) {
   const at = Date.now();
   const entry = book.get(service) ?? { recent: [], lastOkAt: null };
-  entry.recent.push({ at, ok, ms, error: ok || error === null ? null : asProblem(error) });
+  entry.recent.push({ at, ok, ms, error: ok ? null : error });
   if (entry.recent.length > RECENT) entry.recent.shift();
   if (ok) entry.lastOkAt = at;
   book.set(service, entry);

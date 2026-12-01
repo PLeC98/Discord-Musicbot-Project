@@ -2,7 +2,8 @@
 // 데이터는 CC BY 4.0. 허락 없이 하루 수천 건을 보내면 차단될 수 있다
 
 import config from "../../config/index.ts";
-import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
+import { httpFor, httpProblem, reasonOf, type Judged } from "../../infra/http.ts";
+import { rule } from "../../rules/rule-problem.ts";
 import type { Fetched, VocaSong } from "../../rules/lookup-data.ts";
 
 const TIMEOUT_MS = 15_000;
@@ -34,13 +35,13 @@ function songOf(v: unknown): VocaSong | null {
 async function judge(res: Response): Promise<Judged<Fetched<VocaSong>>> {
   if (res.status === 429 || res.status === 503) return { value: { kind: "busy", retryAfterMs: null }, error: null };
   if (res.status === 404 || res.status === 204) return { value: { kind: "none" }, error: null };
-  if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: `HTTP ${res.status}` };
+  if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: httpProblem(res.status) };
   const text = await res.text();
   let body: unknown;
   try {
     body = text.trim() ? JSON.parse(text) : null;
   } catch {
-    return { value: { kind: "failed", reason: "bad json" }, error: "bad json" };
+    return { value: { kind: "failed", reason: "bad json" }, error: rule("link-bad-body") };
   }
   const song = songOf(body);
   return { value: song ? { kind: "found", value: song } : { kind: "none" }, error: null };

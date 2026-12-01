@@ -3,7 +3,8 @@
 // 데이터 조건: 핵심 데이터는 CC0, 나머지는 CC BY-NC-SA 3.0. User-Agent에 앱 이름, 버전, 연락처
 
 import config from "../../config/index.ts";
-import { httpFor, reasonOf, type Judged } from "../../infra/http.ts";
+import { httpFor, httpProblem, reasonOf, type Judged } from "../../infra/http.ts";
+import { rule } from "../../rules/rule-problem.ts";
 import type { Fetched, GenreVote, MbAlias, MbArtist, MbCredit, MbRecording } from "../../rules/lookup-data.ts";
 
 const BASE = "https://musicbrainz.org/ws/2/";
@@ -76,12 +77,12 @@ function judgeWith<T>(read: (body: unknown) => T | null) {
   return async (res: Response): Promise<Judged<Fetched<T>>> => {
     if (res.status === 503) return { value: { kind: "busy", retryAfterMs: retryAfter(res) }, error: null };
     if (res.status === 404) return { value: { kind: "none" }, error: null };
-    if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: `HTTP ${res.status}` };
+    if (res.status !== 200) return { value: { kind: "failed", reason: `HTTP ${res.status}` }, error: httpProblem(res.status) };
     let body: unknown;
     try {
       body = await res.json();
     } catch {
-      return { value: { kind: "failed", reason: "bad json" }, error: "bad json" };
+      return { value: { kind: "failed", reason: "bad json" }, error: rule("link-bad-body") };
     }
     const value = read(body);
     return { value: value === null ? { kind: "none" } : { kind: "found", value }, error: null };

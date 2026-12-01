@@ -714,10 +714,13 @@ function discordDetail() {
   if (retryAttempt !== null) return T.retrying(retryAttempt);
   return reconnects > 0 ? T.reconnected(reconnects) : "";
 }
+// 응답 셀은 걸린 시간만. 실패 원인은 설명 셀의 앞에 둔다(실패는 아이콘과 색이 알린다)
 function measuredLinkLine(c: LinkRow): LinkLine {
-  const value = c.state === "fail" ? (c.error ? ruleLine(c.error) : T.failed) : c.latencyMs === null ? "" : timeText(c.latencyMs);
+  const value = c.latencyMs === null ? "" : timeText(c.latencyMs);
+  const cause = c.error ? ruleLine(c.error) : c.state === "fail" && !c.note ? T.failed : "";
+  const detail = [cause, c.note ? ruleLine(c.note) : ""].filter(Boolean).join(", ");
   const when = c.lastOkAt ? sinceText(c.lastOkAt) : null;
-  return { name: linkName(c.id), state: c.state, detail: c.note ? ruleLine(c.note) : "", when: when?.short ?? "", whenFull: when?.full, value, hint: c.hint ? ruleLine(c.hint) : null };
+  return { name: linkName(c.id), state: c.state, detail, when: when?.short ?? "", whenFull: when?.full, value, hint: c.hint ? ruleLine(c.hint) : null };
 }
 const linkGroups = computed(() => {
   const { links, youtube } = props.status;

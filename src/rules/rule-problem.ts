@@ -197,6 +197,13 @@ const RULE_CODES = [
   "link-pot-down",
   "link-lb-hint",
   "link-not-segment-api",
+  // 연결이 실패한 원인(infra/link-status에 남는 것)
+  "link-timeout",
+  "link-http",
+  "link-net",
+  "link-bad-body",
+  "link-rate-limited",
+  "link-ytdlp-failed",
   // 슬래시 명령 배포 실패 원인 안내(app/command-loader). guildId: .env의 GUILD_ID(없으면 생략)
   "deploy-guild-missing",
   // yt-dlp 다운로드와 설치(sources/ytdlp-release, sources/ytdlp-binary)
