@@ -62,7 +62,7 @@ export function useRecapAnnounce(scope: Scope, guildId: string | null, { toast =
         toasted.add(id);
         const T = text.listeningRecap.announce;
         const path = scope === "me" ? "/me/recap" : `/servers/${guildId ?? ""}/recap`;
-        notify({ severity: "info", title: scope === "me" ? T.me(periodName(period)) : T.guild(periodName(period)), actions: [{ label: T.open, icon: "auto_awesome", to: `${path}?period=${encodeURIComponent(key)}` }] });
+        notify({ severity: "info", title: scope === "me" ? T.me(periodName(period)) : T.guild(periodName(period)), actions: [{ label: T.open, icon: "web_stories", to: `${path}?period=${encodeURIComponent(key)}` }] });
       },
       { immediate: true },
     );

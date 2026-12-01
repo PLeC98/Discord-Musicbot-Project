@@ -186,6 +186,7 @@ const ICONS = {
   wallpaper: 0xe1bc,
   warning: 0xf083,
   waving_hand: 0xe766,
+  web_stories: 0xe595,
   wifi: 0xe63e,
   wifi_off: 0xe648,
 } as const;
