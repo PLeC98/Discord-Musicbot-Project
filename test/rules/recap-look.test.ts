@@ -1,10 +1,10 @@
-// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardColors: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 쪽은 장면도 색 짜임도 다르다.
+// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 쪽은 장면도 색 짜임도 다르다.
 // 쪽 색은 대시보드 모드를 따라 어두운 모드는 어두운 면, 밝은 모드는 밝은 면이고, 쪽과 카드의 색은 어떤 색조, 채도, 체계 변형에서도 글자 대비 4.5 이상이다(바탕 장식 위에서도)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCardStyle, lookKey, pageLooks, SCENES, storyScheme } from "../../src/rules/recap-look.ts";
-import { STORY_POLARITIES, STORY_SCHEMES, cardColors, storyColors } from "../../src/rules/palette.ts";
+import { STORY_POLARITIES, STORY_SCHEMES, cardPaint, storyColors } from "../../src/rules/palette.ts";
 import { Hct } from "@material/material-color-utilities";
 
 const KINDS = ["total", "quiz", "reveal", "ranks", "ranks", "collection", "artist", "bars", "personality", "day", "milestones", "together", "awards", "summary"];
@@ -47,7 +47,7 @@ const contrast = (a: string, b: string) => {
 };
 
 // 쪽(두 모드)과 카드(세 바탕)의 모든 짜임
-const looksOf = (seed: number, scheme: (typeof STORY_SCHEMES)[number]) => [...STORY_POLARITIES.flatMap((p) => [true, false].map((dark) => ({ at: `${p} ${dark ? "dark" : "light"}`, c: storyColors(seed, p, dark, scheme) }))), ...(["vivid", "dark", "light"] as const).map((tone) => ({ at: `card ${tone}`, c: cardColors(seed, tone, scheme) }))];
+const looksOf = (seed: number, scheme: (typeof STORY_SCHEMES)[number]) => [...STORY_POLARITIES.flatMap((p) => [true, false].map((dark) => ({ at: `${p} ${dark ? "dark" : "light"}`, c: storyColors(seed, p, dark, scheme) })))];
 
 test("어두운 모드의 쪽 바탕은 어둡고 밝은 모드는 밝다(모드와 상관없이 쨍한 면이 깔리지 않는다)", () => {
   for (const scheme of STORY_SCHEMES) {
@@ -73,6 +73,27 @@ test("색 짜임의 글자와 강조색은 어떤 그림에서도 바탕 대비 
           assert.ok(contrast(c.scene as string, c.on_primary_container as string) >= 4.5, `장식 위 글자 ${at}`);
           assert.ok(contrast(c.scene_alt as string, c.on_primary_container as string) >= 4.5, `장식 위 글자 ${at}`);
           assert.ok(contrast(c.scene_muted as string, c.on_primary_container as string) >= 4.5, `무늬 위 글자 ${at}`);
+        }
+      }
+    }
+  }
+});
+
+test("카드 색: 어떤 그림에서도 글자는 깔리는 면 모두(바탕, 번지는 색, 숫자 칸) 위에서 대비 4.5 이상, 거대한 글자는 대비 3 이상이고, 바탕은 고른 밝기를 따른다", () => {
+  for (const scheme of STORY_SCHEMES) {
+    for (let hue = 0; hue < 360; hue += 15) {
+      for (const chroma of [0, 8, 30, 70, 110]) {
+        const seed = chroma === 0 ? 0 : Hct.from(hue, chroma, 50).toInt();
+        for (const tone of ["vivid", "dark", "light"] as const) {
+          const c = cardPaint(seed, tone, scheme);
+          const at = `${tone} ${scheme} ${hue} ${chroma}`;
+          for (const under of [c.field, ...c.blobs, c.paper]) assert.ok(contrast(under, c.ink) >= 4.5, `바탕 위 글자 ${at} ${under}`);
+          for (const under of [c.field, ...c.blobs]) assert.ok(contrast(under, c.display) >= 3, `거대한 글자 ${at} ${under}`);
+          assert.ok(contrast(c.hot, c.onHot) >= 4.5, `강조 면 위 글자 ${at}`);
+          assert.ok(contrast(c.panel, c.onPanel) >= 4.5, `블록 안 이름 ${at}`);
+          assert.ok(contrast(c.panel, c.panelSoft) >= 4.5, `블록 안 머리글 ${at}`);
+          if (tone === "dark") assert.ok(luminance(c.field) < 0.05, `어두운 바탕 ${at}`);
+          if (tone === "light") assert.ok(luminance(c.field) > 0.7, `밝은 바탕 ${at}`);
         }
       }
     }

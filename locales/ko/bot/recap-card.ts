@@ -5,10 +5,10 @@ import type { GenreGroup } from "../../../src/rules/genre-groups.ts";
 
 /** 카드 위의 이름. name은 서버 이름, owner는 채널에 올린 개인 리캡의 주인 이름 */
 const title = (scope: "guild" | "me", name: string | null, owner: string | null) => (owner ? `${owner}님의 리캡` : scope === "guild" ? `${name ?? "서버"} 리캡` : "내 리캡");
-/** 기간(큰 글자 한 줄) */
-const month = (y: number, m: number) => ({ long: `${y}년 ${m}월` });
-const quarter = (y: number, q: number) => ({ long: `${y}년 ${q}분기` });
-const year = (y: number) => ({ long: `${y}년` });
+/** 기간. long은 한 줄(화면 낭독기가 읽는 글), short는 거대한 글자, kicker는 그 위의 작은 연도(연간 리캡에는 없음) */
+const month = (y: number, m: number) => ({ long: `${y}년 ${m}월`, short: `${m}월`, kicker: `${y}년` });
+const quarter = (y: number, q: number) => ({ long: `${y}년 ${q}분기`, short: `${q}분기`, kicker: `${y}년` });
+const year = (y: number) => ({ long: `${y}년`, short: String(y), kicker: null });
 const ongoing = "지금까지";
 
 const heard = "들은 시간";

@@ -91,6 +91,7 @@
               :card-url="cardUrl"
               :file-name="fileName"
               :wide="layout === 'wide'"
+              :active="revealed"
               @details="leave('details')"
               @replay="replay"
               @edit="editing = true"

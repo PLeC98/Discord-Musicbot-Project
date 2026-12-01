@@ -7,7 +7,7 @@
 
 import { reactive } from "vue";
 import { seedOf } from "../theme/art.ts";
-import { DEFAULT_SEED, cardColors, storyColors, type CardTone, type StoryPolarity, type StoryScheme } from "../../../src/rules/palette.ts";
+import { DEFAULT_SEED, cardPaint, storyColors, type CardPaint, type CardTone, type StoryPolarity, type StoryScheme } from "../../../src/rules/palette.ts";
 import { dark, prefs } from "../theme/theme.ts";
 
 const kebab = (name: string) => name.replaceAll("_", "-");
@@ -27,15 +27,16 @@ function varsOfSeed(seed: number, polarity: StoryPolarity, scheme: StoryScheme):
 }
 
 // 리캡 카드의 색(봇이 그리는 카드 그림과 같은 계산). 카드는 고른 바탕이 밝기를 정하므로 대시보드의 모드를 따르지 않는다
-function cardVarsOfSeed(seed: number, tone: CardTone, scheme: StoryScheme): Record<string, string> {
-  const key = `card:${seed}:${tone}:${scheme}`;
-  let vars = made.get(key);
-  if (!vars) {
-    vars = Object.fromEntries(Object.entries(cardColors(seed, tone, scheme)).map(([name, hex]) => [`--md-${kebab(name)}`, hex]));
-    made.set(key, vars);
-    if (made.size > KEEP) made.delete(made.keys().next().value as string);
+const paints = new Map<string, CardPaint>();
+function cardPaintOfSeed(seed: number, tone: CardTone, scheme: StoryScheme): CardPaint {
+  const key = `${seed}:${tone}:${scheme}`;
+  let paint = paints.get(key);
+  if (!paint) {
+    paint = cardPaint(seed, tone, scheme);
+    paints.set(key, paint);
+    if (paints.size > KEEP) paints.delete(paints.keys().next().value as string);
   }
-  return vars;
+  return paint;
 }
 
 export function useStoryPalette(fallback: () => number = () => DEFAULT_SEED) {
@@ -63,8 +64,8 @@ export function useStoryPalette(fallback: () => number = () => DEFAULT_SEED) {
     return seeds.get(url) ?? fallback();
   }
 
-  /** 리캡 카드의 색. 공유 그림과 같은 색이어야 하므로 앨범아트 색 설정과 상관없이 그림에서 뽑는다 */
-  const cardVarsOf = (url: string | null | undefined, tone: CardTone, scheme: StoryScheme) => cardVarsOfSeed(seedFor(url), tone, scheme);
+  /** 리캡 카드의 색 역할. 공유 그림과 같은 색이어야 하므로 앨범아트 색 설정과 상관없이 그림에서 뽑는다 */
+  const cardPaintOf = (url: string | null | undefined, tone: CardTone, scheme: StoryScheme) => cardPaintOfSeed(seedFor(url), tone, scheme);
 
-  return { want, varsOf, seedFor, cardVarsOf };
+  return { want, varsOf, seedFor, cardPaintOf };
 }

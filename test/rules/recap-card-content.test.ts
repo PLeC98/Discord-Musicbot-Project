@@ -60,8 +60,8 @@ test("다른 그림: 첫 칸은 1위 방송, 이어 곡 그림과 겹치지 않�
   assert.ok(!c.extraArts.slice(1).some((a) => a === "art:s2"), "곡 그림은 다시 싣지 않는다");
 });
 
-test("큰 칸은 1위 곡 그림(곡이 없으면 1위 방송), 주변은 나머지 곡 그림에 다른 그림을 이어 셋까지", () => {
-  assert.deepEqual(cardArts(["a", null, "c", "d", "e"], ["b", "x"], true), { hero: "a", around: ["c", "d", "e"] });
+test("큰 칸은 1위 곡 그림(곡이 없으면 1위 방송), 주변은 나머지 곡 그림에 다른 그림을 이어 붙여 둘까지", () => {
+  assert.deepEqual(cardArts(["a", null, "c", "d", "e"], ["b", "x"], true), { hero: "a", around: ["c", "d"] });
   assert.deepEqual(cardArts(["a", null], ["b", "x", "y"], true), { hero: "a", around: ["x", "y"] });
   assert.deepEqual(cardArts([], ["b", "x"], false), { hero: "b", around: ["x"] });
   assert.equal(seedArtOf([null, "b"], ["c"]), "b");

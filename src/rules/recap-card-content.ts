@@ -6,7 +6,7 @@ import type { Recap, RecapCard, RecapEntry } from "./listening-recap.ts";
 /** 목록 한 열의 줄 수 */
 const CARD_LIST = 5;
 /** 주변 그림의 상한 */
-const ORBIT_MAX = 3;
+const ORBIT_MAX = 2;
 
 // 종류 여럿이 한 모양을 함께 쓰는 카드(songs | artists 등)도 좁혀지게 Extract 가 아니라 교차로
 type CardOf<K extends RecapCard["kind"]> = RecapCard & { kind: K };

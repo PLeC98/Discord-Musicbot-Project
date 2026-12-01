@@ -6,7 +6,7 @@
   <div class="absolute inset-0 flex flex-col gap-3 px-4 pb-4 @sm/stage:px-6" :class="wide ? 'pt-12' : 'pt-20 [@media(max-height:44rem)]:pt-16'">
     <h2 class="summary-tease pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
     <div class="min-h-0 flex-1 [container-type:size] flex items-center justify-center">
-      <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="cardStyle" :scheme="scheme" :brand="brand" />
+      <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="cardStyle" :scheme="scheme" :brand="brand" :play="active" />
     </div>
     <div class="story-rise flex flex-col gap-2" style="--i: 21" data-story-controls>
       <!-- 넓은 무대는 오른쪽 창의 공유 버튼(공유 창)이 같은 일을 하므로 카드를 키우려고 빼 둔다 -->
@@ -56,9 +56,9 @@ const T = S.shareSheet;
 /**
  * recap: 리캡, scope, name: 서버 리캡인지와 서버 이름, period: 짧은 기간 이름(머리 문장), recapPeriod: 기간, ongoing: 아직 끝나지 않은 기간,
  * scheme: 리캡의 색 체계 변형, brand: 카드의 서명(봇 이름), last: 마지막 쪽(끝을 겸한다), canEdit: 리캡에서 뺄 항목을 바꿀 수 있다,
- * cardUrl: 리캡 카드 이미지 주소, fileName: 저장할 파일 이름, wide: 넓은 무대(위 막대 아래 머리 줄이 없다)
+ * cardUrl: 리캡 카드 이미지 주소, fileName: 저장할 파일 이름, wide: 넓은 무대(위 막대 아래 머리 줄이 없다), active: 이 쪽이 화면에 보인다(카드가 모인다)
  */
-const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; last: boolean; canEdit: boolean; cardUrl: string; fileName: string; wide: boolean }>();
+const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; last: boolean; canEdit: boolean; cardUrl: string; fileName: string; wide: boolean; active: boolean }>();
 /** details: 같은 기간의 통계로, replay: 처음부터 다시, edit: 리캡에서 뺄 항목 창 */
 const emit = defineEmits<{ details: []; replay: []; edit: [] }>();
 /** 고른 바탕. 넓은 화면의 공유 창과 같이 쓴다 */
@@ -92,7 +92,7 @@ const seedArt = computed(() => {
       )
     : null;
 });
-const swatch = (one: CardStyle) => palette.cardVarsOf(seedArt.value, TONE_OF_STYLE[one], props.scheme)["--md-primary-container"];
+const swatch = (one: CardStyle) => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[one], props.scheme).field;
 </script>
 
 <style scoped>
