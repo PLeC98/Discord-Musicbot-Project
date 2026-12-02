@@ -29,7 +29,6 @@ test("켜기: 봇이 있는 채널을 자리로 적고 퇴장 판정을 다시 �
   const { bot, seen } = seated({ id: "vc1", name: "음성", type: ChannelType.GuildVoice });
   assert.deepEqual(await stay.turnOn(bot, { guild, member: member() }), { ok: true, kind: "on", channelId: "vc1", already: false });
   assert.equal(staySeats.seatOf("g1")?.channelId, "vc1");
-  assert.equal(staySeats.seatOf("g1")?.setBy, "u1");
   assert.deepEqual(await stay.turnOn(bot, { guild, member: member() }), { ok: true, kind: "on", channelId: "vc1", already: true });
   assert.equal(seen.reconsider, 2);
 });
@@ -65,7 +64,7 @@ test("켜기 거절: 스테이지 채널이면 거절한다", async () => {
 
 test("끄기: 상주 설정을 삭제하고 퇴장 여부를 다시 판단한다. 켜져 있지 않았으면 already", async () => {
   const { bot, seen } = seated({ id: "vc1", name: "음성", type: ChannelType.GuildVoice });
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   assert.deepEqual(await stay.turnOff(bot, { guild, member: member() }), { ok: true, kind: "off", already: false });
   assert.equal(staySeats.seatOf("g1"), null);
   assert.equal(seen.reconsider, 1);

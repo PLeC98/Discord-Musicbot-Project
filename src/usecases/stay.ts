@@ -60,7 +60,7 @@ async function turnOn(bot: Bot, { guild, member, textChannel = null }: { guild: 
 
   const already = seatChannelOf(guild.id) === channel.id;
   if (!already) {
-    staySeats.set(guild.id, channel.id, member.id);
+    staySeats.set(guild.id, channel.id);
     log.info(L.player.stayOn({ channel: channel.name, guild: guild.name, tag: member.user.tag }));
   }
   player.idle.reconsider();

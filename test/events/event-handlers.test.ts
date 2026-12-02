@@ -325,7 +325,7 @@ test("전용 채널 설정을 비우지 못해도 이벤트는 예외를 던지�
 
 test("서버에서 나가면 그 서버의 플레이어를 내리고 저장된 대기열, 패널 위치, 24/7 자리를 삭제한다. 서버 설정은 남긴다", async () => {
   await settings.setBotChannel("g-left", "bot-channel");
-  staySeats.set("g-left", "vc1", "u1");
+  staySeats.set("g-left", "vc1");
   await panelRecords.setPanel("g-left", "bot-channel", "m1");
   sessions().append("g-left", [{ title: "a", pageUrl: "https://y/a", requestKey: "https://y/a" }]);
   const disposed: Array<{ reason: string; event: string; session: string }> = [];

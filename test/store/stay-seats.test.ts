@@ -8,12 +8,11 @@ import * as seats from "../../src/store/stay-seats.ts";
 const store = openTempStore("stay-seats-");
 after(() => store.close());
 
-test("적으면 메모리와 DB에 함께, 옮기면 켠 사람은 그대로, 지우면 둘 다에서 빠지고 다시 읽어도 같다", () => {
-  seats.set("g1", "vc1", "u1");
-  seats.set("g2", "vc9", "u2");
+test("적으면 메모리와 DB에 함께, 옮기면 채널이 바뀌고, 지우면 둘 다에서 빠지고 다시 읽어도 같다", () => {
+  seats.set("g1", "vc1");
+  seats.set("g2", "vc9");
   seats.set("g1", "vc2");
   assert.equal(seats.seatOf("g1")?.channelId, "vc2");
-  assert.equal(seats.seatOf("g1")?.setBy, "u1", "따라 옮겨도 켠 사람은 남는다");
 
   assert.equal(seats.clear("g2"), true);
   assert.equal(seats.clear("g2"), false, "없으면 false");

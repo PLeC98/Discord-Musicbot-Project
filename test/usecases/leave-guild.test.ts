@@ -23,7 +23,7 @@ function setup() {
 
 test("상주 자리를 지우고, 플레이어를 정리하고(세션도 지운다) 나간다", async () => {
   const { order, guild, players } = setup();
-  staySeats.set("g1", "v1", "u1");
+  staySeats.set("g1", "v1");
   await leaveGuild(players, guild, { reason: testText("시험"), end: "dashboard-leave" });
   assert.deepEqual(order, ["dispose:dashboard-leave:remove", "leave"]);
   assert.equal(staySeats.seatOf("g1"), null);

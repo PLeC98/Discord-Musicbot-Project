@@ -87,7 +87,7 @@ test("자리에 있던 봇이 옮겨지면 24/7 자리도 따라가고 퇴장 �
     [ChannelType.GuildStageVoice, "vc0"],
   ] as const) {
     const { client, calls, player, state, players, guild } = setup();
-    staySeats.set("g1", "vc0", "u1");
+    staySeats.set("g1", "vc0");
     Object.assign(player, { idle: { reconsider: () => calls.push("reconsider") } });
     const vc2 = fake<VoiceBasedChannel>({ id: "vc2", type, members: new Map(), isVoiceBased: () => true });
     guild.channels.cache.set("vc2", vc2);

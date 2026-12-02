@@ -175,7 +175,7 @@ test("24/7 자리에 있으면 두 타이머를 걸지 않고 나갈 시각도 �
     Object.assign(p, { queue: [], pause: { holds: new Set(["alone"]) } });
     const idle = new IdleLeave(p);
     const told = watch(idle);
-    staySeats.set("g", "v", "u1");
+    staySeats.set("g", "v");
     try {
       idle.scheduleEmpty();
       idle.onAlone(true);
@@ -188,12 +188,12 @@ test("24/7 자리에 있으면 두 타이머를 걸지 않고 나갈 시각도 �
       assert.ok(idle.emptyTimer && idle.aloneTimer, "끄면 지금부터 두 타이머");
       assert.ok(near(told.at(-1) ?? null, Date.now() + ALONE_MS));
 
-      staySeats.set("g", "v", "u1");
+      staySeats.set("g", "v");
       idle.reconsider();
       assert.equal(idle.emptyTimer, null, "다시 켜면 지운다");
       assert.equal(told.at(-1), null);
 
-      staySeats.set("g", "other", "u1");
+      staySeats.set("g", "other");
       assert.equal(idle.seated(), false, "자리가 아닌 채널이면 보통대로");
     } finally {
       staySeats.clear("g");

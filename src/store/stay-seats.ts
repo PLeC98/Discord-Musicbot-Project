@@ -3,7 +3,7 @@
 
 import { stateDb } from "./state-db.ts";
 
-type Seat = { channelId: string; setBy: string | null; setAt: number };
+type Seat = { channelId: string; setAt: number };
 
 const seats = new Map<string, Seat>();
 
@@ -13,8 +13,8 @@ const conn = () => stateDb.get();
 /** DB의 자리를 메모리로 읽는다. 기동 때 DB를 연 뒤 한 번 */
 function load() {
   seats.clear();
-  const rows = conn().prepare("SELECT guild_id, channel_id, set_by, set_at FROM stay_seats").all() as Array<{ guild_id: string; channel_id: string; set_by: string | null; set_at: number }>;
-  for (const r of rows) seats.set(r.guild_id, { channelId: r.channel_id, setBy: r.set_by, setAt: r.set_at });
+  const rows = conn().prepare("SELECT guild_id, channel_id, set_at FROM stay_seats").all() as Array<{ guild_id: string; channel_id: string; set_at: number }>;
+  for (const r of rows) seats.set(r.guild_id, { channelId: r.channel_id, setAt: r.set_at });
 }
 
 const seatOf = (guildId: string): Seat | null => seats.get(guildId) ?? null;
@@ -22,14 +22,14 @@ const seatOf = (guildId: string): Seat | null => seats.get(guildId) ?? null;
 const all = (): Array<[string, Seat]> => [...seats.entries()];
 
 /** 자리를 적는다(켜기, 옮겨짐을 따라감). DB가 열려 있지 않으면 예외를 던진다 */
-function set(guildId: string, channelId: string, setBy: string | null = null) {
-  const seat = { channelId, setBy: setBy ?? seats.get(guildId)?.setBy ?? null, setAt: Date.now() };
+function set(guildId: string, channelId: string) {
+  const seat = { channelId, setAt: Date.now() };
   conn()
     .prepare(
-      `INSERT INTO stay_seats (guild_id, channel_id, set_by, set_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT(guild_id) DO UPDATE SET channel_id = excluded.channel_id, set_by = excluded.set_by, set_at = excluded.set_at`,
+      `INSERT INTO stay_seats (guild_id, channel_id, set_at) VALUES (?, ?, ?)
+       ON CONFLICT(guild_id) DO UPDATE SET channel_id = excluded.channel_id, set_at = excluded.set_at`,
     )
-    .run(guildId, seat.channelId, seat.setBy, seat.setAt);
+    .run(guildId, seat.channelId, seat.setAt);
   seats.set(guildId, seat);
 }
 

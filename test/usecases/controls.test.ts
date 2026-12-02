@@ -533,7 +533,7 @@ test("안내: 코드와 값의 안내", () => {
 });
 
 test("상주 모드: 정지는 대기열만 비우고 채널에 남는다(재생 준비 중이면 거절). 나가기는 DJ 조작이라 상주 모드까지 끄고(켜고 끄는 권한과 같다), 거절하면 상주 모드는 유지된다", async () => {
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   try {
     const p = fakePlayer({ voiceChannel: { id: "vc1" }, stopStaying: async () => void p.calls.push("stop-staying") });
     assert.deepEqual(await controls.stop(p, DJ), { ok: true, track: p.currentTrack, cleared: 2, stayed: true });
@@ -557,7 +557,7 @@ test("상주 모드: 플레이어도 없고 봇이 음성 채널에도 없으면
   const away = fake<Guild>({ id: "g1", name: "서버", members: { me: { voice: { channel: null } } } });
   const someone = fake<GuildMember>({ id: "u1", user: { tag: "사람" }, guild: away, permissions: { has: () => false }, voice: { channel: null }, roles: { cache: new Map() } });
   const players = new Map<string, Player>();
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   try {
     assert.deepEqual(await controls.leave(away, { member: someone }, players), { ok: true, left: "seat-only", stayOff: true });
     assert.equal(staySeats.seatOf("g1"), null);
@@ -688,7 +688,7 @@ test("정지, 나가기: 정리를 시작한 뒤 onAccepted로 응답하고 정�
 });
 
 test("상주 모드 정지: 대기열 비우기를 시작한 뒤 응답하고, 끝난 패널을 기다리는 사이 끝난 패널 그리기가 실패해도 처리되지 않은 거부 없이 warn으로 남긴다", async () => {
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   const rejected: unknown[] = [];
   const onRejection = (error: unknown) => void rejected.push(error);
   process.on("unhandledRejection", onRejection);

@@ -8,7 +8,7 @@ import { L } from "../infra/log/text.ts";
 const stateDb = new DbFile({
   label: L.core.stateDbLabel(),
   fileName: "state.db",
-  version: 4,
+  version: 5,
   synchronous: "NORMAL",
   // 잠금을 기다리지 않는다. 기다리면 그동안 재생이 멎고, 재시작용 사본이라 실패해도 다음 쓰기가 메운다
   busyTimeoutMs: 0,
@@ -93,7 +93,6 @@ function createTables(db: Db) {
     CREATE TABLE IF NOT EXISTS stay_seats (
       guild_id    TEXT    PRIMARY KEY,
       channel_id  TEXT    NOT NULL,
-      set_by      TEXT,
       set_at      INTEGER NOT NULL
     );
 
