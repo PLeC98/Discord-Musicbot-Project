@@ -25,6 +25,13 @@ test("둘째는 쥐지 못하고 쥔 실행의 pid를 받는다. 놓으면 다�
   if (third.ok) await third.release();
 });
 
+test("쥐는 동안 폴더에 잠금 파일 두 개 말고는 생기지 않는다(봇 전체 초기화와 정리가 남겨 두는 이름)", async () => {
+  const where = dir();
+  const held = await acquireInstanceLock(where);
+  assert.deepEqual(fs.readdirSync(where).sort(), [...LOCK_FILES].sort());
+  if (held.ok) await held.release();
+});
+
 test("폴더가 다르면 따로 쥔다", async () => {
   const a = await acquireInstanceLock(dir());
   const b = await acquireInstanceLock(dir());

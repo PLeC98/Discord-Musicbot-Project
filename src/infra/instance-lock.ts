@@ -52,6 +52,8 @@ async function acquireInstanceLock(dir: string): Promise<Held> {
   fs.mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(path.join(dir, LOCK_FILE), { timeout: 0 });
   try {
+    // 이 파일에는 아무것도 쓰지 않으므로 저널은 메모리에 둔다. 디스크 저널을 쓰면 쥐는 동안 곁 파일(-journal)이 남는다
+    db.prepare("PRAGMA journal_mode = MEMORY").get();
     db.exec("BEGIN EXCLUSIVE");
   } catch (error) {
     db.close();
