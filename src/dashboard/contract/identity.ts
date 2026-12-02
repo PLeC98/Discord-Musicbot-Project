@@ -63,18 +63,22 @@ type LoginDevice = { id: string; current: boolean; known: boolean; browser: stri
 type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 /** 로그아웃시킨 세션 수 */
 type SignedOut = { count: number };
+/** POST /api/me/account/export의 응답: 한 번 쓰는 다운로드 주소(1분 안에, 이 세션에서만) */
+type AccountExport = { url: string };
+/** POST /api/me/account/erase의 응답. at: 삭제 시각, counts: 지운 개수(개인 청취 기록, 저장된 리캡, 넣은 사람을 지운 대기열 곡, 끝낸 로그인 세션) */
+type AccountErased = { at: number; counts: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number } };
 
 /**
  * GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태와 내 통계의 시간대.
- * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
+ * timeZone: 정한 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대, ageConfirmed: 켜기 전 만 14세 이상 확인을 지난 적이 있다
  */
-type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string; retention: number | null };
+type MyListening = { state: PersonalState; timeZone: string | null; defaultTimeZone: string; retention: number | null; ageConfirmed: boolean };
 /** PUT /api/me/listening/retention, POST .../settings/listening/retention의 본문. months: 보관 기간(13, 25개월, null이면 무기한) */
 type RetentionBody = { months: number | null };
 /** PUT /api/me/listening/time-zone의 본문. timeZone: IANA 이름, null이면 봇 시스템의 시간대를 쓴다. 응답은 MyListening */
 type TimeZoneBody = { timeZone: string | null };
-/** PUT /api/me/listening의 본문. on: 켜기(비공개 세션도 끝낸다), pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제 */
-type MyListeningBody = { action: "on" | "pause" | "delete" };
+/** PUT /api/me/listening의 본문. on: 켜기(비공개 세션도 끝낸다), pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 기록을 모두 삭제. agreed: 켜기 전 만 14세 이상 확인을 지났다(확인한 적이 없으면 없이는 켜지 않는다) */
+type MyListeningBody = { action: "on" | "pause" | "delete"; agreed?: boolean };
 /** PUT /api/me/listening/incognito의 본문. minutes: 비공개 세션의 길이(분, rules/listening의 INCOGNITO_MINUTES), null이면 끈다. 응답은 MyListening */
 type IncognitoBody = { minutes: number | null };
 /**
@@ -118,4 +122,4 @@ type MyRecap = GuildRecap;
  */
 type RecapBannerReply = { period: string | null; me: boolean; guilds: string[] };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

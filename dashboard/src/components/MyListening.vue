@@ -8,7 +8,7 @@
         <span class="block text-label text-on-surface-variant">{{ T.desc }}</span>
       </span>
       <template v-if="state">
-        <BaseButton v-if="state.kind === 'off'" variant="primary" size="sm" :disabled="busy" @click="saveListening('on')">{{ T.turnOn }}</BaseButton>
+        <BaseButton v-if="state.kind === 'off'" variant="primary" size="sm" :disabled="busy" @click="turnOn">{{ T.turnOn }}</BaseButton>
         <MoreMenu v-else :items="menu" :label="T.menuLabel" :disabled="busy" :button-class="[PILL, state.kind === 'paused' ? 'bg-surface-container-highest text-on-surface' : 'bg-secondary-container text-on-secondary-container']"> <Icon :name="state.kind === 'paused' ? 'pause_circle' : 'check_circle'" :size="18" fill />{{ state.kind === "paused" ? T.paused : T.on }}<Icon name="expand_more" :size="18" /> </MoreMenu>
       </template>
     </div>
@@ -20,6 +20,7 @@
     <TimeZoneSelect v-if="mine" class="mt-3" :model-value="mine.timeZone" :default-zone="mine.defaultTimeZone" :disabled="busy" @update:model-value="saveZone" />
     <RetentionSelect v-if="mine" class="mt-3" :model-value="mine.retention" :disabled="busy" @update:model-value="pickRetention" />
     <ConfirmDialog :model-value="shrinkTo !== null" icon="delete" :title="R.confirmTitle" :body="R.confirmBody(shrinkTo ?? 0)" :confirm-label="R.confirmOk" :busy="busy" @update:model-value="(open) => !open && (shrinkTo = null)" @confirm="saveRetention(shrinkTo)" />
+    <ConfirmDialog v-model="agreeing" icon="person" tone="primary" :title="T.ageTitle" :body="A.onConfirm" :confirm-label="A.onAgree" :busy="busy" @confirm="agree" />
     <ConfirmDialog v-model="asking" icon="delete" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.confirmDelete" :busy="busy" @confirm="remove" />
   </div>
 </template>
@@ -41,6 +42,8 @@ import { shortens } from "../../../src/rules/listening.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.listening;
 const R = text.settings.retention;
+// 만 14세 확인의 설명과 버튼(디스코드와 같은 문장). 읽을 때 꺼낸다(언어를 바꾸면 함수가 바뀐다)
+const A = computed(() => text.bot.privacy.account());
 
 // 상태 버튼(구글 활동 기록의 "사용" 버튼): 알약 모양, 아이콘 + 상태 + 펼침
 const PILL = "state-layer inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full text-label font-semibold cursor-pointer disabled:opacity-38";
@@ -54,7 +57,7 @@ const asking = ref(false);
 const menu = computed(() =>
   state.value?.kind === "paused"
     ? [
-        { label: T.resume, sub: T.resumeSub, icon: "play_circle" as const, select: (): void => void saveListening("on") },
+        { label: T.resume, sub: T.resumeSub, icon: "play_circle" as const, select: (): void => void turnOn() },
         { label: T.delete, sub: T.deleteSub, icon: "delete" as const, danger: true, select: (): void => void (asking.value = true) },
       ]
     : [
@@ -62,6 +65,16 @@ const menu = computed(() =>
         { label: T.pauseAndDelete, sub: T.pauseAndDeleteSub, icon: "delete" as const, danger: true, select: (): void => void (asking.value = true) },
       ],
 );
+
+// 켜기(다시 사용 포함). 만 14세 이상을 확인한 적이 없으면 확인 창을 먼저 연다
+const agreeing = ref(false);
+function turnOn() {
+  if (mine.value?.ageConfirmed) void saveListening("on");
+  else agreeing.value = true;
+}
+async function agree() {
+  if (await saveListening("on", true)) agreeing.value = false;
+}
 
 async function remove() {
   if (await saveListening("delete")) asking.value = false;

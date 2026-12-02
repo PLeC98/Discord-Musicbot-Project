@@ -80,6 +80,19 @@ test("사용 중지는 지난 기록을 둔다. 다시 켜면 켜짐이다", asy
   assert.deepEqual(settings.setPersonalListening("u-pause", "on", 6 * HOUR, { agreed: true }), { ok: true, setting: { on: true, deletedAt: null }, already: true });
 });
 
+test("만 14세 확인 없이는 처음 켜지 않는다. 확인 시각은 사용 중지, 비공개 세션, 기록 삭제를 거쳐도 남아 다시 켤 때 묻지 않는다", () => {
+  assert.deepEqual(settings.setPersonalListening("u-age", "on", 1 * HOUR), { ok: false, code: "age-confirm-required" });
+  assert.equal(userSettings.listeningOf("u-age"), null, "거절하면 저장하지 않는다");
+  assert.ok(settings.setPersonalListening("u-age", "on", 2 * HOUR, { agreed: true }).ok);
+  assert.equal(userSettings.agreedAtOf("u-age"), 2 * HOUR);
+  assert.ok(settings.setIncognito("u-age", 60).ok);
+  settings.setPersonalListening("u-age", "pause", 3 * HOUR);
+  settings.setPersonalListening("u-age", "delete", 4 * HOUR);
+  assert.equal(userSettings.agreedAtOf("u-age"), 2 * HOUR);
+  assert.ok(settings.setPersonalListening("u-age", "on", 5 * HOUR).ok, "확인한 적이 있으면 다시 묻지 않는다");
+  assert.equal(userSettings.agreedAtOf("u-age"), 2 * HOUR);
+});
+
 test("켜거나 끈 적이 없는 사람의 사용 중지와 삭제는 설정을 만들지 않는다", () => {
   assert.deepEqual(settings.setPersonalListening("u-never", "pause", 1 * HOUR), { ok: true, setting: null, already: true });
   assert.deepEqual(settings.setPersonalListening("u-never", "delete", 1 * HOUR), { ok: true, setting: null, already: true });

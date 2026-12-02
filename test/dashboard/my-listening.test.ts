@@ -49,9 +49,15 @@ test("로그인 전에는 401", async () => {
 });
 
 test("켜기, 사용 중지, 삭제를 그 사람의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
-  assert.deepEqual((await call("GET", "/api/me/listening")).json.state, { kind: "off" });
+  const first = await call("GET", "/api/me/listening");
+  assert.deepEqual(first.json.state, { kind: "off" });
+  assert.equal(first.json.ageConfirmed, false);
+  const refused = await call("PUT", "/api/me/listening", { action: "on" });
+  assert.equal(refused.status, 409, "만 14세 확인 없이는 켜지 않는다");
+  assert.equal(refused.json.code, "age-confirm-required");
   const on = await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   assert.equal((on.json.state as { kind: string }).kind, "on");
+  assert.equal(on.json.ageConfirmed, true);
   put("u1", "p1", Date.now());
   assert.deepEqual((await call("PUT", "/api/me/listening", { action: "pause" })).json.state, { kind: "paused" });
   assert.deepEqual((await call("PUT", "/api/me/listening", { action: "delete" })).json.state, { kind: "off" });

@@ -1,4 +1,4 @@
-// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기
+// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기, 내 데이터
 
 const title = "설정";
 const groupTheme = "테마";
@@ -29,6 +29,8 @@ const listening = {
   confirmDelete: "삭제",
   loadFailed: "청취 기록 설정을 불러오지 못했어요.",
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
+  /** 처음 켤 때의 확인 창 제목. 설명과 버튼은 디스코드와 같은 문장(bot.privacy) */
+  ageTitle: "만 14세 이상인가요?",
 };
 
 /** 기록 보관 기간 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록) */
@@ -70,4 +72,19 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices };
+/** 내 데이터 받기와 계정 삭제. 삭제 확인과 결과의 설명은 디스코드와 같은 문장(bot.privacy) */
+const account = {
+  title: "내 데이터",
+  exportLabel: "내 데이터 받기",
+  exportDesc: "봇에 저장된 내 데이터와 로그인한 기기 기록을 파일로 받아요.",
+  exportButton: "받기",
+  exportFailed: "내 데이터를 받지 못했어요.",
+  eraseLabel: "계정 삭제",
+  eraseDesc: "봇에 저장된 내 데이터를 모두 삭제하고 모든 기기에서 로그아웃해요.",
+  eraseButton: "삭제",
+  confirmTitle: "계정을 삭제할까요?",
+  eraseFailed: "계정을 삭제하지 못했어요.",
+  done: "확인",
+};
+
+export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };

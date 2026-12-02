@@ -26,7 +26,7 @@ import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contra
 
 const myListeningRouter = express.Router();
 
-const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId) });
+const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId), ageConfirmed: userSettings.agreedAtOf(userId) !== null });
 
 myListeningRouter.get("/", requireAuth, (req, res) => {
   res.json(mine(req.session.user!.id));
