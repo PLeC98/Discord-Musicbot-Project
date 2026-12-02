@@ -35,7 +35,7 @@ async function change(run: () => Promise<{ data: MyListening }>, failed: string)
   }
 }
 
-/** 켜기, 사용 중지, 삭제. agreed: 켜기 전 만 14세 이상 확인을 지났다(확인한 적이 없으면 서버가 없이는 켜지 않는다) */
+/** 켜기, 사용 중지, 삭제. agreed: 켜기 전 만 14세 이상 확인을 거쳤다(확인한 적이 없으면 서버가 이 값 없이는 켜지 않는다) */
 const saveListening = (action: MyListeningBody["action"], agreed?: boolean) => change(() => axios.put<MyListening>("/api/me/listening", { action, ...(agreed ? { agreed } : {}) } satisfies MyListeningBody), text.settings.listening.saveFailed);
 
 /** 비공개 세션을 minutes분 동안 켜거나(지금부터 다시 센다) 끈다(null) */

@@ -7,7 +7,7 @@ import { textFor } from "../../src/ui/text/index.ts";
 const { noticeFor } = textFor("ko").errors;
 
 const codes = Object.keys(PROBLEMS) as Code[];
-const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, received: 1024 };
+const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, minutes: 3, received: 1024 };
 /** 그 코드의 목록에 적은 값만 견본으로 채운다 */
 const paramsFor = (code: Code) => {
   const spec = PROBLEMS[code];

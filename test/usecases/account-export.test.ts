@@ -1,4 +1,5 @@
-// src/usecases/account-export.ts: 내 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 옛 형식의 리캡, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 입구가 넘길 때만
+// src/usecases/account-export.ts, src/store/personal-export-rows.ts: 내 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 옛 형식의 리캡, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 입구가 넘길 때만.
+// 받기 간격은 받기 시작할 때 세고, 실패하거나 지우면 되돌린다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -6,12 +7,16 @@ import { openTempStore } from "../helpers/temp-store.ts";
 import * as userSettings from "../../src/store/user-settings.ts";
 import * as playerSessions from "../../src/store/player-sessions.ts";
 import { listeningDb } from "../../src/store/listening-db.ts";
-import { exportAccount } from "../../src/usecases/account-export.ts";
+import { exportAccount, exportWait, forgetExport, EXPORT_EVERY_MS } from "../../src/usecases/account-export.ts";
+import { closeStatsWorker } from "../../src/store/listening-query.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 
 const store = openTempStore("account-export-");
 const readme = (generatedAt: string, dashboard: boolean) => `README ${generatedAt} ${dashboard}`;
-after(() => store.close());
+after(async () => {
+  await closeStatsWorker();
+  store.close();
+});
 
 const ME = "u-export";
 const live = () => listeningDb.get();
@@ -20,7 +25,7 @@ const putPersonal = (id: string, at: number) =>
     .prepare("INSERT INTO personal_plays (user_id, play_id, guild_id, item_key, kind, started_at, ended_at, recorded_from) VALUES (?, ?, 'g1', ?, 'track', ?, ?, ?)")
     .run(ME, id, `yt:${id}`, at, at + 1000, at);
 
-test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록은 넘길 때만", () => {
+test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록은 넘길 때만", async () => {
   userSettings.setListening(ME, { on: true, deletedAt: null });
   userSettings.setLanguage(ME, "ko");
   putPersonal("a", 1_000);
@@ -32,7 +37,7 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
   const mine: QueuedTrack = { title: "내가 넣은 곡", duration: 0, platform: "youtube", pageUrl: "https://y/1", requestKey: "https://y/1", requestedBy: { id: ME } };
   sessions.replaceTracks("g1", { queue: [mine] });
 
-  const files = exportAccount(ME, { readme, now: Date.UTC(2026, 11, 3) });
+  const files = await exportAccount(ME, { readme, now: Date.UTC(2026, 11, 3) });
   assert.deepEqual(
     files.map((one) => one.name),
     ["data.json", "personal-plays.csv", "README.txt"],
@@ -56,6 +61,33 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
     .split("\r\n");
   assert.equal(csv.length, 1 + 3, "머리줄과 재생 셋(쉼표가 든 값은 따옴표로)");
 
-  const withDevices = exportAccount(ME, { readme, devices: [{ signedInAt: 1, seenAt: 2, browser: "Firefox", ip: "203.0.113.7" }] });
+  const withDevices = await exportAccount(ME, { readme, devices: [{ signedInAt: 1, seenAt: 2, browser: "Firefox", ip: "203.0.113.7" }] });
   assert.equal((JSON.parse(withDevices[0].data.toString("utf8")) as { sessions: unknown[] }).sessions.length, 1);
+});
+
+test("받기 간격: 받기 시작하면 10분을 세고, 묶음을 만들다 실패하면 되돌리고, 지우면 버린다", async () => {
+  const now = Date.now();
+  forgetExport(ME);
+  assert.equal(exportWait(ME, now), 0);
+  await exportAccount(ME, { readme, now });
+  assert.equal(exportWait(ME, now), EXPORT_EVERY_MS);
+  assert.equal(exportWait(ME, now + EXPORT_EVERY_MS), 0, "10분이 지나면 다시 받는다");
+  forgetExport(ME);
+  assert.equal(exportWait(ME, now), 0);
+
+  live().exec("ALTER TABLE personal_plays RENAME TO personal_plays_away");
+  try {
+    await assert.rejects(exportAccount(ME, { readme, now }));
+  } finally {
+    live().exec("ALTER TABLE personal_plays_away RENAME TO personal_plays");
+  }
+  assert.equal(exportWait(ME, now), 0, "실패한 받기는 세지 않는다");
+});
+
+test("data.json 의 개인 기록 자리는 사용자 값과 겹치지 않는다(제목에 같은 글자가 있어도 그대로)", async () => {
+  forgetExport(ME);
+  live().prepare("INSERT INTO items (key, platform, title, kind, first_seen, last_seen) VALUES ('yt:a', 'youtube', ?, 'track', 0, 0)").run('"personalPlays": "\u0000plays\u0000"');
+  const files = await exportAccount(ME, { readme });
+  const data = JSON.parse(files[0].data.toString("utf8")) as { personalPlays: Array<{ playId: string; title: string | null }> };
+  assert.equal(data.personalPlays.find((one) => one.playId === "a")?.title, '"personalPlays": "\u0000plays\u0000"');
 });

@@ -1,4 +1,4 @@
-// 청취 기록 통계와 청취 기록 표(운영자 패널 DB 브라우저)의 조회 워커. 1년 치 재생을 읽고 묶는 일을 음성 프레임 타이머가 도는 메인 스레드에서 하지 않는다.
+// 청취 기록 통계, 청취 기록 표(운영자 패널 DB 브라우저), 내 데이터 받기에 넣을 개인 기록을 만드는 조회 워커. 1년 치 재생을 읽고 묶는 일을 음성 프레임 타이머가 도는 메인 스레드에서 하지 않는다.
 // 받은 경로로 읽기 전용 연결을 조회마다 열고 닫는다(열어 두면 Windows에서 그 파일을 지우거나 바꿀 수 없다). 필터링에 필요한 값은 조회에 담겨 온다
 
 import { parentPort } from "node:worker_threads";
@@ -10,7 +10,8 @@ import { clockOf } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import { trackGenreGroup } from "../rules/genre-groups.ts";
-import type { GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
+import type { ExportJob, GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
+import { exportPlaysText, type ExportPlaysReply } from "./personal-export-rows.ts";
 import { newSongsSince, previousOf, recapOf, type Previous } from "../rules/listening-recap.ts";
 import { nameKey } from "../rules/track-info.ts";
 import { gridRead } from "../rules/grid-query.ts";
@@ -309,7 +310,16 @@ async function runGrid(job: GridJob): Promise<GridReply> {
   return slice(gridCache);
 }
 
-type Message = { id: number; job: StatsJob } | { id: number; recap: RecapJob } | { id: number; grid: GridJob } | { close: true };
+function runExport(job: ExportJob): ExportPlaysReply {
+  const conn = new Database(job.file, { readonly: true, fileMustExist: true });
+  try {
+    return exportPlaysText(conn, job.userId);
+  } finally {
+    conn.close();
+  }
+}
+
+type Message = { id: number; job: StatsJob } | { id: number; recap: RecapJob } | { id: number; grid: GridJob } | { id: number; exportPlays: ExportJob } | { close: true };
 
 parentPort?.on("message", (message: Message) => {
   if ("close" in message) {
@@ -324,7 +334,7 @@ parentPort?.on("message", (message: Message) => {
     return;
   }
   try {
-    parentPort?.postMessage({ id: message.id, reply: "recap" in message ? runRecap(message.recap) : run(message.job) });
+    parentPort?.postMessage({ id: message.id, reply: "exportPlays" in message ? runExport(message.exportPlays) : "recap" in message ? runRecap(message.recap) : run(message.job) });
   } catch (error) {
     parentPort?.postMessage({ id: message.id, error: messageOf(error) });
   }

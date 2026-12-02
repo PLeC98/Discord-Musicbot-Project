@@ -4,7 +4,7 @@
 // 410 그 사이 사라짐, 422 받을 수 없는 내용, 500 봇 안쪽 실패, 502 외부(플랫폼, 디스코드) 실패, 503 운영자 설정, 잠시 못 함
 
 /** 문장에 드는 값. 이름은 RFC 9457 확장 필드 규칙(글자로 시작, 글자, 숫자, _, 3자 이상)을 따른다 */
-type Params = { max?: number; min?: number; queueCap?: number | null; size?: number; received?: number; skipped?: number; durationMs?: number; genre?: string; keys?: string; channelId?: string; length?: number; left?: number };
+type Params = { max?: number; min?: number; queueCap?: number | null; size?: number; received?: number; skipped?: number; durationMs?: number; genre?: string; keys?: string; channelId?: string; length?: number; left?: number; minutes?: number };
 type Param = keyof Params;
 type ProblemSpec = { status: number; title: string; params?: readonly Param[] };
 
@@ -120,6 +120,8 @@ const SHARED = {
   "settings-save-failed": { status: 500, title: "Could not save settings" },
   "account-erase-failed": { status: 500, title: "Could not erase the account" },
   "age-confirm-required": { status: 409, title: "Age confirmation required" },
+  // 내 데이터 받기의 간격(사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
+  "export-too-soon": { status: 429, title: "Export requested too soon", params: ["minutes"] },
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
   "stats-failed": { status: 500, title: "Could not load statistics" },

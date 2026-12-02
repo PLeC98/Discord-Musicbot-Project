@@ -11,7 +11,7 @@ import { erasedReply, exportReply, incognitoReply } from "../../ui/privacy-panel
 import { privateText } from "../../ui/language.ts";
 import { reply as selfReply } from "../../ui/frame.ts";
 import { toSelf } from "../../ui/delivery.ts";
-import { exportZip } from "../../usecases/account-export.ts";
+import { exportWait, exportZip } from "../../usecases/account-export.ts";
 import { eraseAccount } from "../../usecases/account-erase.ts";
 import { setIncognito, setPersonalListening, type PersonalAction } from "../../usecases/listening-settings.ts";
 import { INCOGNITO_DEFAULT_MINUTES } from "../../rules/listening.ts";
@@ -59,9 +59,11 @@ async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteracti
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다
+// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 대시보드와 함께 센다
 async function exportData(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const T = privateText(interaction);
+  const wait = exportWait(interaction.user.id);
+  if (wait) return noticeSelf(interaction, T.errors.notice("export-too-soon", { minutes: Math.ceil(wait / 60_000) }));
   const zip = await exportZip(interaction.user.id, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
   if (zip.length > ATTACHMENT_MAX) return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
   // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로 고치면 사라진다)

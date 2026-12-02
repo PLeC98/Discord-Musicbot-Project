@@ -13,7 +13,7 @@ import { release } from "../session-requests.ts";
 import { tokenStoreOf } from "../session-store.ts";
 import { openRecord } from "../login-devices.ts";
 import { sinkOf, writeZip } from "../../infra/zip.ts";
-import { exportAccount, type ExportDevice } from "../../usecases/account-export.ts";
+import { exportAccount, exportWait, forgetExport, type ExportDevice } from "../../usecases/account-export.ts";
 import { eraseAccount } from "../../usecases/account-erase.ts";
 import { viewerLanguage } from "../../ui/language.ts";
 import { textFor } from "../../ui/text/index.ts";
@@ -22,8 +22,6 @@ import type { AccountErased, AccountExport } from "../contract/identity.ts";
 import type { Request } from "express";
 import { L } from "../../infra/log/text.ts";
 
-/** 내 데이터 받기의 간격(밀리초). 사용자마다 받은 뒤 이만큼 지나야 다시 받을 수 있다(받을 때마다 모든 기록을 읽는다) */
-const EXPORT_EVERY_MS = 10 * 60_000;
 const TICKET_MS = 60_000;
 const TICKET = /^[0-9a-f]{32}$/;
 const CLIENT_CLOSED = new Set<unknown>(["ERR_STREAM_PREMATURE_CLOSE", "EPIPE", "ECONNRESET"]);
@@ -43,49 +41,50 @@ function createMyAccountRouter() {
   const router = express.Router();
   /** 일회용 다운로드 티켓: 티켓 → 발급한 사용자, 발급한 세션, 만료 시각 */
   const tickets = new Map<string, { userId: string; sid: string; until: number }>();
-  /** 사용자마다 마지막으로 받기 시작한 때 */
-  const lastExport = new Map<string, number>();
-
-  // 다시 받을 수 있을 때까지 남은 밀리초(0이면 지금 받을 수 있다)
-  const waitOf = (userId: string, now: number) => Math.max(0, (lastExport.get(userId) ?? -Infinity) + EXPORT_EVERY_MS - now);
 
   // 한 번 쓰는 다운로드 주소를 준다. 받을 수 없으면 여기서 거절한다(다운로드 주소는 브라우저가 바로 열어 화면이 알릴 수 없다)
   router.post("/export", requireRecentLogin, (req, res) => {
     const userId = signedIn(req).id;
     const now = Date.now();
-    const wait = waitOf(userId, now);
+    const wait = exportWait(userId, now);
     if (wait) {
       res.set("Retry-After", String(Math.ceil(wait / 1000)));
-      return sendProblem(res, "too-many-requests");
+      return sendProblem(res, "export-too-soon", { minutes: Math.ceil(wait / 60_000) });
     }
     for (const [key, one] of tickets) if (one.until < now) tickets.delete(key);
-    for (const [key, at] of lastExport) if (at + EXPORT_EVERY_MS <= now) lastExport.delete(key);
     const ticket = crypto.randomBytes(16).toString("hex");
     tickets.set(ticket, { userId, sid: req.sessionID, until: now + TICKET_MS });
     res.json({ url: `${req.baseUrl}/export/${ticket}` } satisfies AccountExport);
   });
 
-  // 다운로드(티켓은 한 번만, 발급한 세션만). 간격은 실제로 받기 시작할 때 센다(쓰지 않은 티켓은 세지 않는다)
+  // 다운로드(티켓은 한 번만, 발급한 세션만). 간격은 실제로 받기 시작할 때 센다(쓰지 않은 티켓은 세지 않는다).
+  // 봇 쪽 실패는 간격을 되돌린다(받던 쪽이 끊은 것은 센다. 묶음을 만들다 실패한 것은 유스케이스가 되돌린다)
   router.get("/export/:ticket", async (req, res) => {
     const found = TICKET.test(req.params.ticket) ? tickets.get(req.params.ticket) : undefined;
     const ticket = found?.sid === req.sessionID && found.userId === req.session?.user?.id ? found : undefined;
     if (ticket) tickets.delete(req.params.ticket);
     const now = Date.now();
     // 없거나 지난 티켓: 브라우저가 바로 연 주소라 화면 안내 없이 404
-    if (!ticket || ticket.until < now || waitOf(ticket.userId, now)) return sendProblem(res, "route-not-found");
-    lastExport.set(ticket.userId, now);
-    const T = textFor(viewerLanguage({ userId: ticket.userId, acceptLanguage: req.get("accept-language") }));
-    const entries = exportAccount(ticket.userId, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }), devices: devicesOf(req, ticket.userId) });
-    res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", `attachment; filename="${EXPORT_NAME}"`);
-    // 받은 사용자만 보는 파일이다(같은 기기에서 다음에 로그인한 사용자에게 남지 않게)
-    res.setHeader("Cache-Control", "no-store");
+    if (!ticket || ticket.until < now || exportWait(ticket.userId, now)) return sendProblem(res, "route-not-found");
     try {
+      const T = textFor(viewerLanguage({ userId: ticket.userId, acceptLanguage: req.get("accept-language") }));
+      const entries = await exportAccount(ticket.userId, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }), devices: devicesOf(req, ticket.userId) });
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", `attachment; filename="${EXPORT_NAME}"`);
+      // 받은 사용자만 보는 파일이다(같은 기기에서 다음에 로그인한 사용자에게 남지 않게)
+      res.setHeader("Cache-Control", "no-store");
       await writeZip(entries, sinkOf(res));
       res.end();
     } catch (error) {
-      if (res.destroyed || CLIENT_CLOSED.has(codeOf(error))) log.debug(L.user.accountExportAborted({ error: messageOf(error) }));
-      else log.error(L.user.accountExportFailed({ error: messageOf(error) }));
+      if (res.destroyed || CLIENT_CLOSED.has(codeOf(error))) {
+        log.debug(L.user.accountExportAborted({ error: messageOf(error) }));
+        res.destroy();
+        return;
+      }
+      forgetExport(ticket.userId);
+      log.error(L.user.accountExportFailed({ error: messageOf(error) }));
+      // 묶음을 만들기 전에 실패했으면 오류로 답하고, 보내던 중이면 응답을 끊는다
+      if (!res.headersSent) return sendProblem(res, "unknown-error");
       res.destroy();
     }
   });
@@ -98,6 +97,8 @@ function createMyAccountRouter() {
     release(req);
     const result = await eraseAccount(userId, "dashboard", { players: () => bot.players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
     if (!result.ok) return sendProblem(res, result.code);
+    // 이 경로가 메모리에 둔 그 사람의 id(티켓)도 지운다. 받기 간격은 유스케이스가 지운다
+    for (const [key, one] of tickets) if (one.userId === userId) tickets.delete(key);
     clearSessionCookie(req, res);
     // 지운 세션을 응답 끝에 다시 저장하지 않게 요청에서 세션을 뗀다
     (req as { session: unknown }).session = null;
@@ -107,4 +108,4 @@ function createMyAccountRouter() {
   return router;
 }
 
-export { createMyAccountRouter, EXPORT_EVERY_MS };
+export { createMyAccountRouter };

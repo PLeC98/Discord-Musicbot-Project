@@ -11,6 +11,7 @@ import type { Recap, Totals } from "../rules/listening-recap.ts";
 import type { RecapPeriod } from "../rules/local-clock.ts";
 import type { GridQuery, GridRefusal } from "../rules/grid-query.ts";
 import type { ListeningRow, ListeningTable } from "../rules/listening-grid.ts";
+import type { ExportPlaysReply } from "./personal-export-rows.ts";
 import { L } from "../infra/log/text.ts";
 
 const log = logger.child({ category: "player", sub: "listening" });
@@ -53,6 +54,8 @@ type RecapReply = { recap: Recap };
 type GridJob = { file: string; table: ListeningTable; query: GridQuery; locale: string };
 /** 청취 기록 표의 답. total: 그 표의 전부, matched: 필터에 맞는 것. 필터 식이 틀렸거나 오래 걸리면 거절 */
 type GridReply = { ok: true; rows: ListeningRow[]; matched: number; total: number } | GridRefusal;
+/** 내 데이터 받기에 넣을 개인 기록 */
+type ExportJob = { file: string; userId: string };
 
 type Waiting = { resolve: (reply: never) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
 let thread: Worker | null = null;
@@ -151,6 +154,11 @@ function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limi
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
 }
 
+/** 그 사람의 개인 기록을 내 데이터 받기에 넣을 문자열로 워커에서 만든다. 예외는 queryStats와 같다 */
+function queryExportPlays(userId: string, limits: Limits = {}): Promise<ExportPlaysReply> {
+  return send<ExportPlaysReply>((file) => ({ exportPlays: { file, userId } satisfies ExportJob }), limits);
+}
+
 /** 워커를 끝낸다(기다리던 조회는 실패). DB 파일을 닫기 전에 호출한다 */
 async function closeStatsWorker() {
   const one = thread;
@@ -162,5 +170,5 @@ async function closeStatsWorker() {
 /** 지금 워커가 떠 있는지(테스트용) */
 const _running = () => thread !== null;
 
-export { queryStats, queryRecap, queryGrid, closeStatsWorker, _running, MAX_WAITING };
-export type { StatsQuery, StatsJob, StatsReply, RecapQuery, RecapJob, RecapReply, GridJob, GridReply };
+export { queryStats, queryRecap, queryGrid, queryExportPlays, closeStatsWorker, _running, MAX_WAITING };
+export type { StatsQuery, StatsJob, StatsReply, RecapQuery, RecapJob, RecapReply, GridJob, GridReply, ExportJob };

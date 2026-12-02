@@ -1,5 +1,5 @@
 // src/dashboard/routes/my-account.ts: 대시보드의 내 데이터 받기와 계정 삭제.
-// 최근 로그인만, 티켓은 한 번만 그 세션에서, 받기는 10분에 한 번, 묶음에는 이 사람의 기기 기록까지. 삭제는 이 기기를 포함한 모든 세션을 끝내고 쿠키를 지운다.
+// 최근 로그인만, 티켓은 한 번만 그 세션에서, 받기는 10분에 한 번(봇 쪽 실패는 세지 않는다), 묶음에는 이 사람의 기기 기록까지. 삭제는 이 기기를 포함한 모든 세션을 끝내고 쿠키를 지우고, 디스코드 입구와 같은 개수를 지운다.
 // 진짜 OAuth 경로(가짜 디스코드)로 로그인시킨다. 세션은 임시 SQLite
 
 import { test, after, before } from "node:test";
@@ -19,6 +19,10 @@ import * as secrets from "../../src/store/secrets.ts";
 import * as userSettings from "../../src/store/user-settings.ts";
 import { newSecretsKey } from "../../src/rules/secrets-key.ts";
 import { unzip } from "../../src/infra/zip.ts";
+import * as listening from "../../src/store/listening.ts";
+import { listeningDb } from "../../src/store/listening-db.ts";
+import * as playerSessions from "../../src/store/player-sessions.ts";
+import { eraseAccount } from "../../src/usecases/account-erase.ts";
 import type { AccountErased, AccountExport } from "../../src/dashboard/contract/identity.ts";
 import type { BotContext } from "../../src/app/bot-context.ts";
 import { fake } from "../helpers/fake.ts";
@@ -129,6 +133,7 @@ test("받기: 티켓은 그 세션에서 한 번만, 묶음에는 이 사람의 
   assert.equal((await pc.go(again)).status, 404, "티켓은 한 번만");
   const soon = await pc.go("/api/me/account/export", post);
   assert.equal(soon.status, 429);
+  assert.equal(((await soon.json()) as { code: string; minutes: number }).code, "export-too-soon");
   assert.ok(Number(soon.headers.get("retry-after")) > 500);
   assert.equal((await phone.go("/api/me/account/export", post)).status, 429, "간격은 사람마다");
   assert.equal((await other.go("/api/me/account/export", post)).status, 200, "다른 사람은 따로");
@@ -170,4 +175,50 @@ test("삭제: 이 기기를 포함한 그 사람의 모든 세션을 끝내고 �
   assert.equal((await phone.go("/api/me/devices")).status, 401);
   assert.equal(store.sessionsOf("z1").length, 0, "지운 세션을 응답 끝에 다시 저장하지 않는다");
   assert.equal((await other.go("/api/me/devices")).status, 200);
+});
+
+test("받기가 봇 쪽에서 실패하면 오류로 답하고 간격에 세지 않는다", async () => {
+  const pc = device();
+  await pc.login("w1");
+  const { url } = (await (await pc.go("/api/me/account/export", post)).json()) as AccountExport;
+  // 개인 기록 표를 잠깐 치워 묶음 만들기를 실패시킨다
+  listeningDb.get().exec("ALTER TABLE personal_plays RENAME TO personal_plays_away");
+  try {
+    assert.equal((await pc.go(url)).status, 500);
+  } finally {
+    listeningDb.get().exec("ALTER TABLE personal_plays_away RENAME TO personal_plays");
+  }
+  const again = await pc.go("/api/me/account/export", post);
+  assert.equal(again.status, 200, "실패한 받기는 10분 간격에 들지 않는다");
+});
+
+test("같은 데이터를 대시보드와 디스코드 입구로 지우면 지운 개수가 같다(세션 수만 입구마다 다르다)", async () => {
+  const seed = (userId: string, guildId: string) => {
+    // 개인 기록은 켠 사람의 것만 쓴다
+    userSettings.setListening(userId, { on: true, deletedAt: null });
+    const at = Date.now() - 3_600_000;
+    for (const playId of ["a", "b"]) {
+      listening.write({
+        items: [{ key: `yt:${userId}${playId}`, platform: "youtube", title: playId, uploader: null, uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: 0 }],
+        personal: [{ userId, playId: `${userId}-${playId}`, guildId, itemKey: `yt:${userId}${playId}`, requestKey: null, kind: "track", startedAt: at, endedAt: at + 1000, recordedFrom: at, playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: 200_000, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: true, extra: {} }],
+      });
+    }
+    listeningDb.get().prepare("INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES ('user', ?, 2025, '{}', 1, ?)").run(userId, at);
+    const sessions = playerSessions.sessions();
+    sessions.saveSession(guildId, { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "off", autoplay: null, userPaused: false, positionMs: 0 });
+    sessions.replaceTracks(guildId, { current: { title: "now", duration: 0, platform: "youtube", pageUrl: "https://y/now", requestKey: "https://y/now", audioUrl: "https://www.youtube.com/watch?v=now", requestedBy: { id: userId } } });
+  };
+  seed("v-dash", "g-dash");
+  seed("v-disc", "g-disc");
+  const pc = device();
+  await pc.login("v-dash");
+  const dashboard = (await (await pc.go("/api/me/account/erase", post)).json()) as AccountErased;
+  const discord = await eraseAccount("v-disc", "discord", { players: () => [], endSessions: () => () => 0 });
+  assert.ok(discord.ok);
+  const { sessions: dashSessions, ...dashCounts } = dashboard.counts;
+  const { sessions: discSessions, ...discCounts } = discord.counts;
+  assert.deepEqual(dashCounts, { personalPlays: 2, savedRecaps: 1, queueRows: 1 });
+  assert.deepEqual(discCounts, dashCounts);
+  assert.equal(dashSessions, 1);
+  assert.equal(discSessions, 0);
 });

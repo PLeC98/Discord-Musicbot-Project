@@ -41,7 +41,7 @@ test("공유 문구가 import하는 모듈(타입 포함)에는 discord.js, Node
 });
 
 test("공유 문장에는 디스코드에서만 읽히는 형식(멘션, 헤더, 작은 글씨, 링크, 가림, 취소선)이 없다", () => {
-  const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, received: 1024 };
+  const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, minutes: 3, received: 1024 };
   for (const [code, spec] of Object.entries(PROBLEMS) as Array<[Code, (typeof PROBLEMS)[Code]]>) {
     const params = Object.fromEntries(("params" in spec ? spec.params : []).map((name) => [name, SAMPLE[name]]));
     const { title, body = "" } = noticeFor(code, params);

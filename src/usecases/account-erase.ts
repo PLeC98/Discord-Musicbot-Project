@@ -11,6 +11,7 @@ import * as listeningPersonal from "../store/listening-personal.ts";
 import * as listening from "../store/listening.ts";
 import { savedYears } from "../store/listening-recaps.ts";
 import { purge } from "./listening-settings.ts";
+import { forgetExport } from "./account-export.ts";
 import * as playerSessions from "../store/player-sessions.ts";
 import * as snapshots from "../store/snapshots.ts";
 import { messageOf } from "../rules/error-kind.ts";
@@ -100,6 +101,7 @@ async function eraseAccount(userId: string, via: accountErasures.PendingErasure[
     return { ok: false, code: "account-erase-failed" };
   }
   await advance(entry, deps);
+  forgetExport(userId);
   snapshots.eraseSoon(0);
   const now = accountErasures.pending(accountErasures.liveDir()).find((one) => one.userId === userId) ?? entry;
   const counts: ErasedCounts = { personalPlays: now.counts.personalPlays ?? 0, savedRecaps: now.counts.savedRecaps ?? 0, queueRows: now.counts.queueRows ?? 0, sessions: now.counts.sessions ?? 0 };

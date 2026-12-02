@@ -4,6 +4,7 @@ import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ButtonInteraction } from "discord.js";
 import { openTempStore } from "../helpers/temp-store.ts";
+import { closeStatsWorker } from "../../src/store/listening-query.ts";
 import { interactionKind } from "../helpers/interaction-kind.ts";
 import { textOf } from "../helpers/cv2.ts";
 import { command, run } from "../helpers/commands.ts";
@@ -17,7 +18,10 @@ const secrets = await import("../../src/store/secrets.ts");
 const interactionCreate = (await import("../../src/discord/events/interaction-create.ts")).default;
 const privacy = await command("privacy");
 
-after(() => temp.close());
+after(async () => {
+  await closeStatsWorker();
+  temp.close();
+});
 beforeEach(() => {
   userSettings.removeAll();
   listeningDb.get().exec("DELETE FROM personal_plays; DELETE FROM items;");
@@ -188,13 +192,16 @@ test("확인한 적이 있으면 다시 켤 때는 묻지 않는다", async () =
   assert.deepEqual(actionsOf(resumed), ["incognito", "pause", "delete"]);
 });
 
-test("내 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨부한다", async () => {
+test("내 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨부하고, 10분 안에 다시 누르면 남은 시간을 알린다", async () => {
   await clicked("privacy:on-ok");
   const ix = press("privacy:export");
   await interactionCreate.execute(fakeBot(), ix);
   const sent = ix.repliedWith as unknown as { files?: Array<{ name: string; attachment: Buffer }> };
   assert.equal(sent.files?.[0].name, "my-data.zip");
   assert.ok((sent.files?.[0].attachment.length ?? 0) > 0);
+  const again = press("privacy:export");
+  await interactionCreate.execute(fakeBot(), again);
+  assert.match(textOf(again.repliedWith!), /10분에 한 번만 받을 수 있어요. 10분 뒤에/);
 });
 
 test("계정 삭제는 확인 화면을 거치고, 확인하면 내 설정이 없어지고 결과를 그린다", async () => {
