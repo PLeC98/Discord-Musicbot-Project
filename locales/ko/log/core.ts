@@ -85,7 +85,9 @@ const core = {
   /** 복원만 하는 명령(pnpm run restore-db)을 --yes로 실행했다 */
   dbRestoreByFlag: () => `--yes 옵션으로 확인 없이 복원`,
   /** 터미널에 묻는 줄(끝의 [y/N]까지) */
-  dbRestoreQuestion: () => `위 스냅샷으로 복원할까요? [y/N] `,
+  dbRestoreQuestion: () => `위 스냅샷으로 복원한 뒤 기동할까요? [y/N] `,
+  /** 복원만 하는 명령의 확인 질문 */
+  dbRestoreOnlyQuestion: () => `위 스냅샷으로 복원할까요? [y/N] `,
   dbRestoreDeclined: () => `복원하지 않음. 다시 실행하면 다시 물음. 직접 복원하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 봇을 시작`,
   /** 복원만 하는 명령이 끝날 때 남기는 줄 */
   dbNothingBroken: () => `깨진 DB 없음`,

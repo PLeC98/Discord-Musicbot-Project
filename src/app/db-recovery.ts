@@ -14,11 +14,11 @@ import { applyStagedListening } from "../store/listening-restore.ts";
 import { moveBroken } from "../store/snapshot-files.ts";
 import { SNAPSHOT_DBS, type SnapshotDb } from "../rules/snapshots.ts";
 import { askYesNo, isTerminal, type TerminalProc } from "./terminal.ts";
-import { asText } from "../infra/log/log-text.ts";
+import { asText, type LogText } from "../infra/log/log-text.ts";
 import { L } from "../infra/log/text.ts";
 
-/** 바깥 경계. 시험은 가짜 터미널과 시계를 넘긴다. yes: 묻지 않고 복원한다(복원만 하는 명령의 --yes) */
-type RecoveryIo = { terminal: TerminalProc; now: () => number; yes?: boolean };
+/** 바깥 경계. 시험은 가짜 터미널과 시계를 넘긴다. yes: 묻지 않고 복원한다(복원만 하는 명령의 --yes), question: 터미널에 묻는 줄(없으면 기동의 질문) */
+type RecoveryIo = { terminal: TerminalProc; now: () => number; yes?: boolean; question?: LogText };
 const REAL: RecoveryIo = { terminal: process, now: Date.now };
 
 /** ok: 기동을 잇는다, stop: 기동을 멈춘다(설정 오류), interrupt: 묻는 동안 Ctrl+C를 눌렀다(끄기) */
@@ -73,6 +73,22 @@ function restore(dir: string, plans: Plan[]): boolean {
   return true;
 }
 
+// 복원해도 되는지 정한다. yes면 묻지 않고, 대화형 터미널이 아니면 멈춘다
+async function confirm(io: RecoveryIo): Promise<"yes" | "stop" | "interrupt"> {
+  if (io.yes) {
+    log.warn(L.core.dbRestoreByFlag());
+    return "yes";
+  }
+  if (!isTerminal(io.terminal)) {
+    log.error(L.core.dbRestoreNoTerminal());
+    return "stop";
+  }
+  const answer = await askYesNo(io.terminal, asText(io.question ?? L.core.dbRestoreQuestion()));
+  if (answer !== "no") return answer;
+  log.error(L.core.dbRestoreDeclined());
+  return "stop";
+}
+
 /** dir: DB 폴더. 깨진 파일이 없으면 남은 깨진 파일 사본만 알리고 ok */
 async function recoverDatabases(dir: string, io: RecoveryIo = REAL): Promise<Recovery> {
   const checked = stores.inspect(dir);
@@ -94,20 +110,8 @@ async function recoverDatabases(dir: string, io: RecoveryIo = REAL): Promise<Rec
     log.error(L.core.dbRestoreImpossible());
     return "stop";
   }
-  if (io.yes) {
-    log.warn(L.core.dbRestoreByFlag());
-    return restore(dir, plans) ? "ok" : "stop";
-  }
-  if (!isTerminal(io.terminal)) {
-    log.error(L.core.dbRestoreNoTerminal());
-    return "stop";
-  }
-  const answer = await askYesNo(io.terminal, asText(L.core.dbRestoreQuestion()));
-  if (answer === "interrupt") return "interrupt";
-  if (answer === "no") {
-    log.error(L.core.dbRestoreDeclined());
-    return "stop";
-  }
+  const go = await confirm(io);
+  if (go !== "yes") return go;
   return restore(dir, plans) ? "ok" : "stop";
 }
 
