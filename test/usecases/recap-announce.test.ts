@@ -68,7 +68,7 @@ put("quiet", 0);
 
 test("새 분기의 첫 주에 지난 분기 리캡이 열렸으면 알리고, 그때가 지나면 지운다", async () => {
   await refreshAnnounces([guildOf("busy")] as never, Date.UTC(2026, 9, 3));
-  assert.deepEqual(guildAnnounceOf("busy").panel, { kind: "ready", period: { kind: "quarter", y: 2026, q: 3 } });
+  assert.deepEqual(guildAnnounceOf("busy").panel, { kind: "quarter", y: 2026, q: 3 });
   assert.deepEqual(guildAnnounceOf("busy").month, { kind: "month", y: 2026, m: 9 }, "지난달(9월)도 열렸다");
   await refreshAnnounces([guildOf("busy")] as never, Date.UTC(2026, 9, 20));
   assert.deepEqual(guildAnnounceOf("busy"), { panel: null, month: null });

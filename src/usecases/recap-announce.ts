@@ -10,7 +10,6 @@ import { guildRecap, userRecap } from "./listening-recap.ts";
 import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { guildAnnounceOf, setGuildAnnounce, type GuildAnnounce } from "../ui/recap-announce.ts";
-import type { Announce } from "../rules/recap-announce.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -39,8 +38,7 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
 
 async function refreshGuild(guild: Guild, now: number) {
   const w = announceWindow(guildTimeZone(guild.id), now);
-  const target = w.panel?.kind === "ready" ? w.panel.period : w.panel ? ({ kind: "year", y: w.panel.year } as const) : null;
-  const panel = w.panel && target && (await openedOf(guild, target, now)) ? w.panel : null;
+  const panel = w.panel && (await openedOf(guild, w.panel, now)) ? w.panel : null;
   const month = w.month && (await openedOf(guild, w.month, now)) ? w.month : null;
   setGuildAnnounce(guild.id, { panel, month });
 }
@@ -57,8 +55,8 @@ async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now()) {
   for (const [key, one] of checked) if (now - one.at >= RECHECK_MS) checked.delete(key);
 }
 
-// 알림을 대시보드에 주는 모양: ready, month는 기간 키, teaser는 해
-const replyOf = ({ panel, month }: GuildAnnounce) => ({ ready: panel?.kind === "ready" ? recapKey(panel.period) : null, teaser: panel?.kind === "teaser" ? panel.year : null, month: month ? recapKey(month) : null });
+// 알림을 대시보드에 주는 모양(기간 키)
+const replyOf = ({ panel, month }: GuildAnnounce) => ({ ready: panel ? recapKey(panel) : null, month: month ? recapKey(month) : null });
 
 /** 그 서버에 지금 알릴 새 리캡(계산해 둔 것을 읽기만 한다) */
 const guildAnnounceReply = (guildId: string) => replyOf(guildAnnounceOf(guildId));
@@ -77,8 +75,7 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
 /** 나에게 지금 알릴 새 리캡(대시보드가 물을 때 계산한다). 날짜는 내 시간대로 센다 */
 async function myAnnounceReply(userId: string, now = Date.now()) {
   const w = announceWindow(userTimeZone(userId), now);
-  const target: RecapPeriod | null = w.panel?.kind === "ready" ? w.panel.period : w.panel ? { kind: "year", y: w.panel.year } : null;
-  const panel: Announce | null = w.panel && target && (await myOpened(userId, target, now)) ? w.panel : null;
+  const panel = w.panel && (await myOpened(userId, w.panel, now)) ? w.panel : null;
   const month = w.month && (await myOpened(userId, w.month, now)) ? w.month : null;
   return replyOf({ panel, month });
 }

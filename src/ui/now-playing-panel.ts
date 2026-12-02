@@ -135,7 +135,7 @@ function addFooter(T: BotText, container: ContainerBuilder, platform: string, gu
   const link = dashboardLink(T);
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platform}`));
   const announce = announceLine(T, guildId);
-  if (announce) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(announce));
+  if (announce) container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(announce));
 }
 
 // 진행 바를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다

@@ -122,8 +122,8 @@ type RecapClip = { token: string; title: string | null; artist: string | null; t
 
 /**
  * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 모양). 열린 리캡만 담는다.
- * ready: 새로 열린 분기나 연간 리캡의 기간 키, teaser: 곧 열릴 연간 리캡의 해(12월 끝 무렵), month: 새로 열린 월간 리캡의 기간 키(점만)
+ * ready: 새로 열린 분기나 연간 리캡의 기간 키, month: 새로 열린 월간 리캡의 기간 키(점만)
  */
-type RecapAnnounceReply = { ready: string | null; teaser: number | null; month: string | null };
+type RecapAnnounceReply = { ready: string | null; month: string | null };
 
 export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply };
