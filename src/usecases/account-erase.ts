@@ -54,7 +54,7 @@ async function runStep(step: Step, entry: accountErasures.PendingErasure, deps: 
   }
   if (step === "settings") {
     // 문서가 비면 행을 지운다. 변경 알림이 기록기와 정리를 부른다(store/user-settings, usecases/listening-settings)
-    userSettings.update(userId, { language: null, listening: null, timeZone: null, listeningRetention: null });
+    userSettings.removeUser(userId);
     userSettings.forgetWarnings(userId);
     // 설정이 없는 사람의 개인 기록과 리캡을 지금 지운다(변경 알림이 건 정리와 같은 것. 끝까지 기다려 결과에 담는 개수와 맞춘다)
     await purge();

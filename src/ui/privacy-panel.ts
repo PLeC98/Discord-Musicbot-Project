@@ -1,8 +1,8 @@
-// /privacy 패널: 내 청취 기록(개인 기록) 켜기, 비공개 세션, 사용 중지, 삭제. /incognito의 답도 그린다.
+// /privacy 패널: 내 청취 기록(개인 기록) 켜기, 비공개 세션, 사용 중지, 삭제, 내 데이터 받기, 계정 삭제. /incognito의 답도 그린다.
 // 설정 바꾸기는 선택 메뉴 하나(항목마다 무엇이 되는지 한 줄), 꺼져 있으면 사용 설정 버튼 하나다.
-// 삭제는 바로 하지 않고 이 자리에 확인 버튼 둘을 그린다(되돌릴 수 없다). T는 보는 사람의 문구표(본인에게만 보이는 패널)
+// 기록 삭제, 계정 삭제, 처음 켜기(만 14세 확인)는 바로 하지 않고 이 자리에 확인과 취소 버튼을 그린다. T는 보는 사람의 문구표(본인에게만 보이는 패널)
 
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, FileBuilder, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
 import { frame } from "./frame.ts";
 import { PRIVACY, customId } from "./custom-ids.ts";
 import { buttonEmoji } from "./icons.ts";
@@ -10,11 +10,13 @@ import { commandMention } from "./command-mentions.ts";
 import type { BotText } from "./text/index.ts";
 import { RETENTIONS, type PersonalState, type Retention } from "../rules/listening.ts";
 
+/** 확인 중인 할 일. delete: 기록 삭제, on: 처음 켜기(만 14세 확인), erase: 계정 삭제 */
+type PrivacyConfirm = "delete" | "on" | "erase";
 /**
- * 그릴 것. state: 지금 상태, confirming: 삭제 확인 중, retention: 내 기록의 보관 기간(개월, 무기한이면 null), shrinkTo: 보관 기간 줄이기를 확인하는 중이면 고른 기간,
+ * 그릴 것. state: 지금 상태, confirm: 확인 중인 할 일(없으면 null), retention: 내 기록의 보관 기간(개월, 무기한이면 null), shrinkTo: 보관 기간 줄이기를 확인하는 중이면 고른 기간,
  * guildId: 패널을 보여 주는 서버(DM이면 null, 안내의 명령 멘션)
  */
-type PrivacyPanel = { state: PersonalState; confirming: boolean; retention: Retention | null; shrinkTo?: Retention | null; guildId?: string | null };
+type PrivacyPanel = { state: PersonalState; confirm?: PrivacyConfirm | null; retention: Retention | null; shrinkTo?: Retention | null; guildId?: string | null };
 
 const button = (action: string, label: string, style: ButtonStyle) => new ButtonBuilder().setCustomId(customId(PRIVACY, action)).setLabel(label).setStyle(style);
 
@@ -37,14 +39,20 @@ const retentionMenu = (t: ReturnType<BotText["privacy"]["panel"]>, now: Retentio
     .setPlaceholder(t.retentionPlaceholder)
     .addOptions([null, ...RETENTIONS].map((months) => ({ label: t.retention(months), value: months === null ? "forever" : String(months), default: months === now })));
 
-function privacyPanel(T: BotText, { state, confirming, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
+// 확인 화면: 글 한 줄과 확인, 취소 버튼
+function confirmRow(container: ReturnType<typeof frame>, text: string, ok: ButtonBuilder, cancel: string) {
+  container.addTextDisplayComponents(new TextDisplayBuilder().setContent(text));
+  container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(ok, button("cancel", cancel, ButtonStyle.Secondary)));
+  return container;
+}
+
+function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
   const t = T.privacy.panel();
+  const a = T.privacy.account();
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
-  if (confirming) {
-    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(t.confirm));
-    container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button("delete-ok", t.confirmDelete, ButtonStyle.Danger), button("cancel", t.cancel, ButtonStyle.Secondary)));
-    return container;
-  }
+  if (confirm === "delete") return confirmRow(container, t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
+  if (confirm === "on") return confirmRow(container, a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel);
+  if (confirm === "erase") return confirmRow(container, a.eraseConfirm, button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   if (state.kind === "on") container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.incognitoNote(commandMention("incognito", guildId))}`));
   if (state.kind === "off") container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button("on", t.turnOn, ButtonStyle.Success)));
   else container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actionMenu(t, state)));
@@ -56,7 +64,23 @@ function privacyPanel(T: BotText, { state, confirming, retention, shrinkTo = nul
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.retentionNote}`));
     container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(retentionMenu(t, retention)));
   }
+  // 보관 기간 줄이기를 확인하는 중에는 그 확인 버튼만 둔다
+  if (shrinkTo === null) container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button("export", a.export, ButtonStyle.Secondary), button("erase", a.erase, ButtonStyle.Secondary)));
   return container;
+}
+
+/** 내 데이터 받기의 응답. name: 첨부한 묶음 파일 이름(attachment://로 연결한다) */
+function exportReply(T: BotText, name: string) {
+  const a = T.privacy.account();
+  const container = frame({ icon: "stats", title: a.exportTitle, body: a.exportBody });
+  container.addFileComponents(new FileBuilder().setURL(`attachment://${name}`));
+  return container;
+}
+
+/** 계정 삭제의 응답 */
+function erasedReply(T: BotText) {
+  const a = T.privacy.account();
+  return frame({ icon: "stats", title: a.erasedTitle, body: a.erased });
 }
 
 /** /incognito의 답. state가 비공개 세션이면 끝나는 때와 끄기 버튼, 아니면 껐다는 한 줄 */
@@ -73,5 +97,5 @@ function incognitoReply(T: BotText, state: PersonalState) {
   return container;
 }
 
-export { privacyPanel, incognitoReply };
-export type { PrivacyPanel };
+export { privacyPanel, incognitoReply, exportReply, erasedReply };
+export type { PrivacyPanel, PrivacyConfirm };

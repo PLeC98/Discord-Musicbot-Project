@@ -13,6 +13,7 @@ const userSettings = await import("../../src/store/user-settings.ts");
 const listening = await import("../../src/store/listening.ts");
 const { listeningDb } = await import("../../src/store/listening-db.ts");
 const { fakeWith, fakeBot } = await import("../helpers/fake.ts");
+const secrets = await import("../../src/store/secrets.ts");
 const interactionCreate = (await import("../../src/discord/events/interaction-create.ts")).default;
 const privacy = await command("privacy");
 
@@ -113,16 +114,20 @@ test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다",
   for (const inGuild of [true, false]) {
     const ix = slash({ inGuild });
     await run(privacy, ix);
-    assert.deepEqual(buttonsOf(ix.repliedWith!), ["privacy:on"]);
+    assert.deepEqual(buttonsOf(ix.repliedWith!), ["privacy:on", "privacy:export", "privacy:erase"]);
     assert.match(textOf(ix.repliedWith!), /현재 설정: \*\*꺼짐\*\*/);
   }
 });
 
-test("켜면 저장하고 설정 메뉴에 비공개 세션, 사용 중지, 사용 중지 및 기록 삭제를 둔다. 메뉴로 사용 중지하면 지난 기록이 있을 때 다시 사용과 기록 삭제", async () => {
-  const on = await clicked("privacy:on");
+test("처음 켜면 만 14세 확인을 거쳐 저장하고(확인 시각), 설정 메뉴에 비공개 세션, 사용 중지, 사용 중지 및 기록 삭제를 둔다. 메뉴로 사용 중지하면 지난 기록이 있을 때 다시 사용과 기록 삭제", async () => {
+  const ask = await clicked("privacy:on");
+  assert.deepEqual(buttonsOf(ask), ["privacy:on-ok", "privacy:cancel"]);
+  assert.equal(userSettings.listeningOf("u1"), null, "확인 화면은 저장하지 않는다");
+  const on = await clicked("privacy:on-ok");
   assert.equal(userSettings.listeningOf("u1")?.on, true);
+  assert.ok(userSettings.agreedAtOf("u1"), "만 14세 확인 시각");
   assert.deepEqual(actionsOf(on), ["incognito", "pause", "delete"]);
-  assert.deepEqual(buttonsOf(on), [], "켜져 있으면 버튼 대신 메뉴");
+  assert.deepEqual(buttonsOf(on), ["privacy:export", "privacy:erase"], "켜져 있으면 켜기 버튼 대신 메뉴, 아래에 내 데이터 버튼");
   assert.match(textOf(on), /현재 설정: \*\*사용 중\*\*/);
 
   const incognito = await clicked("privacy:action", { values: ["incognito"] });
@@ -139,7 +144,7 @@ test("켜면 저장하고 설정 메뉴에 비공개 세션, 사용 중지, 사�
 });
 
 test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인하면 삭제 시각을 남기고 꺼짐으로 보인다", async () => {
-  await clicked("privacy:on");
+  await clicked("privacy:on-ok");
   recorded("u1");
   const confirm = await clicked("privacy:action", { values: ["delete"] });
   assert.deepEqual(buttonsOf(confirm), ["privacy:delete-ok", "privacy:cancel"]);
@@ -153,11 +158,11 @@ test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인
   const setting = userSettings.listeningOf("u1");
   assert.equal(setting?.on, false);
   assert.ok(setting?.deletedAt);
-  assert.deepEqual(buttonsOf(deleted), ["privacy:on"], "남은 기록이 없으면 꺼짐");
+  assert.deepEqual(buttonsOf(deleted), ["privacy:on", "privacy:export", "privacy:erase"], "남은 기록이 없으면 꺼짐");
 });
 
 test("보관 기간을 줄이면 확인 버튼을 거치고(무기한에서 정하는 것도), 늘리면 바로 저장한다. 취소하면 그대로다", async () => {
-  await clicked("privacy:on");
+  await clicked("privacy:on-ok");
   const confirm = await clicked("privacy:retention", { values: ["13"] });
   assert.equal(userSettings.retentionOf("u1"), null, "확인 화면은 저장하지 않는다");
   assert.deepEqual(buttonsOf(confirm), ["privacy:retention-ok:13", "privacy:cancel"]);
@@ -172,4 +177,38 @@ test("보관 기간을 줄이면 확인 버튼을 거치고(무기한에서 정�
   assert.equal(userSettings.retentionOf("u1"), 25, "늘리기는 바로 저장한다");
   await clicked("privacy:retention", { values: ["forever"] });
   assert.equal(userSettings.retentionOf("u1"), null, "무기한은 늘리기라 바로 저장한다");
+});
+
+test("확인한 적이 있으면 다시 켤 때는 묻지 않는다", async () => {
+  await clicked("privacy:on-ok");
+  recorded("u1");
+  await clicked("privacy:action", { values: ["pause"] });
+  const resumed = await clicked("privacy:action", { values: ["on"] });
+  assert.equal(userSettings.listeningOf("u1")?.on, true);
+  assert.deepEqual(actionsOf(resumed), ["incognito", "pause", "delete"]);
+});
+
+test("내 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨부한다", async () => {
+  await clicked("privacy:on-ok");
+  const ix = press("privacy:export");
+  await interactionCreate.execute(fakeBot(), ix);
+  const sent = ix.repliedWith as unknown as { files?: Array<{ name: string; attachment: Buffer }> };
+  assert.equal(sent.files?.[0].name, "my-data.zip");
+  assert.ok((sent.files?.[0].attachment.length ?? 0) > 0);
+});
+
+test("계정 삭제는 확인 화면을 거치고, 확인하면 내 설정이 없어지고 결과를 그린다", async () => {
+  secrets._useKey(Buffer.alloc(32, 3).toString("base64"));
+  try {
+    await clicked("privacy:on-ok");
+    const confirm = await clicked("privacy:erase");
+    assert.deepEqual(buttonsOf(confirm), ["privacy:erase-ok", "privacy:cancel"]);
+    assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 지우지 않는다");
+    const done = await clicked("privacy:erase-ok");
+    assert.equal(userSettings.listeningOf("u1"), null);
+    assert.equal(userSettings.agreedAtOf("u1"), null);
+    assert.match(textOf(done), /계정을 삭제했어요/);
+  } finally {
+    secrets._useKey();
+  }
 });

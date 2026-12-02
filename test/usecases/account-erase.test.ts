@@ -46,7 +46,7 @@ beforeEach(() => {
   fs.rmSync(backups, { recursive: true, force: true });
   fs.rmSync(path.join(store.dir, accountErasures.ERASURES_FILE), { force: true });
   live().exec("DELETE FROM personal_plays; DELETE FROM saved_recaps;");
-  for (const id of [ME, OTHER]) userSettings.update(id, { language: null, listening: null, timeZone: null, listeningRetention: null });
+  for (const id of [ME, OTHER]) userSettings.removeUser(id);
 });
 
 // 지울 사람과 남길 사람의 데이터를 만들고 사본을 뜬다
@@ -115,7 +115,7 @@ test("삭제 뒤 다시 켜면 삭제 전에 시작한 기록은 남지 않는�
   await seed();
   const result = await eraseAccount(ME, "dashboard", deps([], []));
   assert.ok(result.ok);
-  const on = setPersonalListening(ME, "on");
+  const on = setPersonalListening(ME, "on", Date.now(), { agreed: true });
   assert.ok(on.ok);
   assert.equal(userSettings.listeningOf(ME)?.deletedAt, result.at);
 });

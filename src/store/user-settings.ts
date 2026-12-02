@@ -23,15 +23,17 @@ type UserLanguage = Language | "auto";
  */
 type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: number };
 
-// timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한).
-// 둘 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
+// timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
+// listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증).
+// 셋 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
   listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable(), incognitoUntil: z.number().optional() }),
   timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
   listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
+  listeningAgreedAt: z.number(),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -85,7 +87,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -188,6 +190,11 @@ function retentionOf(userId: string): Retention | null {
   return docOf(userId).listeningRetention ?? null;
 }
 
+/** 개인 기록을 켜며 만 14세 이상임을 확인한 시각. 확인한 적 없으면 null */
+function agreedAtOf(userId: string): number | null {
+  return docOf(userId).listeningAgreedAt ?? null;
+}
+
 /** 청취 기록 설정이 있는 사람과 그 설정. 캐시를 거치지 않고 표를 읽는다 */
 function listeningUsers(): Map<string, UserListening> {
   const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
@@ -226,10 +233,15 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-/** 그 사람의 잘못된 설정 경고 기록을 잊는다(계정 삭제. 문서는 update로 지운다) */
+/** 그 사람의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 돌려준다 */
+function removeUser(userId: string): UserField[] {
+  return update(userId, Object.fromEntries(USER_FIELDS.map((field) => [field, null])) as UserPatch);
+}
+
+/** 그 사람의 잘못된 설정 경고 기록을 지운다(계정 삭제. 문서는 removeUser로 지운다) */
 function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { forgetWarnings, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

@@ -10,6 +10,7 @@ import { exportAccount } from "../../src/usecases/account-export.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 
 const store = openTempStore("account-export-");
+const readme = (generatedAt: string, dashboard: boolean) => `README ${generatedAt} ${dashboard}`;
 after(() => store.close());
 
 const ME = "u-export";
@@ -31,7 +32,7 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
   const mine: QueuedTrack = { title: "내가 넣은 곡", duration: 0, platform: "youtube", pageUrl: "https://y/1", requestKey: "https://y/1", requestedBy: { id: ME } };
   sessions.replaceTracks("g1", { queue: [mine] });
 
-  const files = exportAccount(ME, { language: "ko", now: Date.UTC(2026, 11, 3) });
+  const files = exportAccount(ME, { readme, now: Date.UTC(2026, 11, 3) });
   assert.deepEqual(
     files.map((one) => one.name),
     ["data.json", "personal-plays.csv", "README.txt"],
@@ -48,9 +49,13 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
     ["내가 넣은 곡"],
   );
   assert.equal("sessions" in data, false, "디스코드 판에는 기기 기록이 없다");
-  const csv = files[1].data.toString("utf8").replace(/^\uFEFF/, "").trimEnd().split("\r\n");
+  const csv = files[1].data
+    .toString("utf8")
+    .replace(/^\uFEFF/, "")
+    .trimEnd()
+    .split("\r\n");
   assert.equal(csv.length, 1 + 3, "머리줄과 재생 셋(쉼표가 든 값은 따옴표로)");
 
-  const withDevices = exportAccount(ME, { language: "ko", devices: [{ signedInAt: 1, seenAt: 2, browser: "Firefox", ip: "203.0.113.7" }] });
+  const withDevices = exportAccount(ME, { readme, devices: [{ signedInAt: 1, seenAt: 2, browser: "Firefox", ip: "203.0.113.7" }] });
   assert.equal((JSON.parse(withDevices[0].data.toString("utf8")) as { sessions: unknown[] }).sessions.length, 1);
 });

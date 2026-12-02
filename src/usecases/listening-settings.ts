@@ -57,7 +57,7 @@ function setListening({ guild, member, players }: { guild: Pick<Guild, "id" | "n
 /** 개인 기록에 할 일. on: 켜기, pause: 사용 중지(지난 기록은 둔다), delete: 사용 중지하고 지금까지의 개인 기록을 모두 삭제 */
 type PersonalAction = "on" | "pause" | "delete";
 /** setting: 바꾼 뒤의 설정(켜거나 끈 적이 없으면 null), already: 이미 그 상태였다 */
-type PersonalResult = { ok: true; setting: UserListening | null; already: boolean } | { ok: false; code: Extract<Code, "settings-save-failed"> };
+type PersonalResult = { ok: true; setting: UserListening | null; already: boolean } | { ok: false; code: Extract<Code, "settings-save-failed" | "age-confirm-required"> };
 
 // 할 일을 적용한 설정. 삭제 시각은 삭제할 때만 바꾼다
 function nextPersonal(now: UserListening | null, action: PersonalAction, at: number, erasedAt: number | null = null): UserListening | null {
@@ -70,8 +70,12 @@ function nextPersonal(now: UserListening | null, action: PersonalAction, at: num
   return { on: false, deletedAt: at };
 }
 
-/** 그 사람의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다 */
-function setPersonalListening(userId: string, action: PersonalAction, at = Date.now()): PersonalResult {
+/**
+ * 그 사람의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다.
+ * agreed: 켜는 입구에서 만 14세 이상 확인을 받았다(그 시각을 남긴다). 확인한 적이 없는데 agreed 없이 켜려 하면 age-confirm-required
+ */
+function setPersonalListening(userId: string, action: PersonalAction, at = Date.now(), { agreed = false }: { agreed?: boolean } = {}): PersonalResult {
+  if (action === "on" && !agreed && userSettings.agreedAtOf(userId) === null) return { ok: false, code: "age-confirm-required" };
   let before: UserListening | null;
   let next: UserListening | null;
   let changed: boolean;
@@ -79,6 +83,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
     before = userSettings.listeningOf(userId);
     next = nextPersonal(before, action, at, action === "on" ? accountErasures.erasedAtNow(userId) : null);
     changed = next !== null && userSettings.setListening(userId, next).length > 0;
+    if (action === "on" && agreed) userSettings.update(userId, { listeningAgreedAt: at });
   } catch (error) {
     log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));
     return { ok: false, code: "settings-save-failed" };

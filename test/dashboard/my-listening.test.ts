@@ -42,7 +42,7 @@ test("로그인 전에는 401", async () => {
   user = null;
   try {
     assert.equal((await call("GET", "/api/me/listening")).status, 401);
-    assert.equal((await call("PUT", "/api/me/listening", { action: "on" })).status, 401);
+    assert.equal((await call("PUT", "/api/me/listening", { action: "on", agreed: true })).status, 401);
   } finally {
     user = { id: "u1", username: "사용자" };
   }
@@ -50,7 +50,7 @@ test("로그인 전에는 401", async () => {
 
 test("켜기, 사용 중지, 삭제를 그 사람의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
   assert.deepEqual((await call("GET", "/api/me/listening")).json.state, { kind: "off" });
-  const on = await call("PUT", "/api/me/listening", { action: "on" });
+  const on = await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   assert.equal((on.json.state as { kind: string }).kind, "on");
   put("u1", "p1", Date.now());
   assert.deepEqual((await call("PUT", "/api/me/listening", { action: "pause" })).json.state, { kind: "paused" });
@@ -66,14 +66,14 @@ test("내 통계의 시간대는 런타임의 표기로 저장하고 사용 중�
   assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: "Mars/Olympus" })).status, 400);
   assert.equal((await call("PUT", "/api/me/listening/time-zone", {})).status, 400);
   assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: "asia/seoul" })).json.timeZone, "Asia/Seoul");
-  await call("PUT", "/api/me/listening", { action: "on" });
+  await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   await call("PUT", "/api/me/listening", { action: "delete" });
   assert.equal(userSettings.timeZoneSetOf("u1"), "Asia/Seoul", "청취 기록 설정을 바꿔도 그대로");
   assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: null })).json.timeZone, null);
 });
 
 test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {
-  await call("PUT", "/api/me/listening", { action: "on" });
+  await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   const base = Date.now() + 10_000;
   for (let i = 0; i < 32; i++) put("u1", `r${i}`, base + i * 1000, i === 31 ? "gone" : "g1");
   userSettings.setListening("u-else", { on: true, deletedAt: null });

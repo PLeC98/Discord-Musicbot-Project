@@ -36,7 +36,7 @@ myListeningRouter.put("/", requireAuth, (req, res) => {
   const body = parse(MyListeningBody, req.body);
   if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
   const userId = req.session.user!.id;
-  const result = setPersonalListening(userId, body.value.action);
+  const result = setPersonalListening(userId, body.value.action, Date.now(), { agreed: body.value.agreed === true });
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
 });

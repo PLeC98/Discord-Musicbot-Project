@@ -54,14 +54,14 @@ const purgeAll = async () => {
 test("설정이 없는 사람의 개인 기록은 쓰지 않는다. 켠 사람의 것은 쓰고 정시 행도 함께 쓴다", () => {
   put("nobody", "a", 1 * HOUR);
   assert.equal(count("personal_plays"), 0);
-  settings.setPersonalListening("u-write", "on", 1 * HOUR);
+  settings.setPersonalListening("u-write", "on", 1 * HOUR, { agreed: true });
   put("u-write", "b", 2 * HOUR);
   assert.deepEqual(ids("u-write"), ["b"]);
   assert.equal(count("personal_hours"), 1);
 });
 
 test("같은 행을 다시 쓸 때 기록 시작(recorded_from)은 처음 쓴 값을 지킨다", () => {
-  settings.setPersonalListening("u-upsert", "on", 0);
+  settings.setPersonalListening("u-upsert", "on", 0, { agreed: true });
   put("u-upsert", "a", 1 * HOUR);
   put("u-upsert", "a", 5 * HOUR, { heardMs: 9000 });
   const [row] = personal.recentPersonal("u-upsert");
@@ -69,15 +69,15 @@ test("같은 행을 다시 쓸 때 기록 시작(recorded_from)은 처음 쓴 �
 });
 
 test("사용 중지는 지난 기록을 둔다. 다시 켜면 켜짐이다", async () => {
-  settings.setPersonalListening("u-pause", "on", 1 * HOUR);
+  settings.setPersonalListening("u-pause", "on", 1 * HOUR, { agreed: true });
   put("u-pause", "a", 2 * HOUR);
   const paused = settings.setPersonalListening("u-pause", "pause", 3 * HOUR);
   assert.deepEqual(paused, { ok: true, setting: { on: false, deletedAt: null }, already: false });
   await purgeAll();
   assert.deepEqual(ids("u-pause"), ["a"]);
   assert.deepEqual(settings.setPersonalListening("u-pause", "pause", 4 * HOUR), { ok: true, setting: { on: false, deletedAt: null }, already: true });
-  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 5 * HOUR), { ok: true, setting: { on: true, deletedAt: null }, already: false });
-  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 6 * HOUR), { ok: true, setting: { on: true, deletedAt: null }, already: true });
+  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 5 * HOUR, { agreed: true }), { ok: true, setting: { on: true, deletedAt: null }, already: false });
+  assert.deepEqual(settings.setPersonalListening("u-pause", "on", 6 * HOUR, { agreed: true }), { ok: true, setting: { on: true, deletedAt: null }, already: true });
 });
 
 test("켜거나 끈 적이 없는 사람의 사용 중지와 삭제는 설정을 만들지 않는다", () => {
@@ -87,7 +87,7 @@ test("켜거나 끈 적이 없는 사람의 사용 중지와 삭제는 설정을
 });
 
 test("삭제하면 그때까지 시작한 개인 기록을 모두 지우고, 삭제 뒤에 늦게 온 옛 행도 쓰지 않는다. 사용 중지한 뒤에도 삭제할 수 있다", async () => {
-  settings.setPersonalListening("u-del", "on", 0);
+  settings.setPersonalListening("u-del", "on", 0, { agreed: true });
   put("u-del", "a", 1 * HOUR);
   put("u-del", "b", 2 * HOUR);
   settings.setPersonalListening("u-del", "pause", 3 * HOUR);
@@ -102,7 +102,7 @@ test("삭제하면 그때까지 시작한 개인 기록을 모두 지우고, 삭
 });
 
 test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행을 마저 지운다", async () => {
-  settings.setPersonalListening("u-half", "on", 0);
+  settings.setPersonalListening("u-half", "on", 0, { agreed: true });
   for (const id of ["h1", "h2", "h3"]) put("u-half", id, 1 * HOUR);
   settings.setPersonalListening("u-half", "delete", 2 * HOUR);
   assert.deepEqual(personal.purgePersonalStep(userSettings.listeningUsers(), { after: "" }, { limit: 2 }), { removed: 2, done: false });
@@ -112,7 +112,7 @@ test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행�
 });
 
 test("사용자 데이터 초기화(설정이 없어짐)는 그 사람들의 개인 기록을 모두 지운다", async () => {
-  settings.setPersonalListening("u-reset", "on", 0);
+  settings.setPersonalListening("u-reset", "on", 0, { agreed: true });
   put("u-reset", "a", 1 * HOUR);
   userSettings.removeAll();
   await purgeAll();
@@ -122,7 +122,7 @@ test("사용자 데이터 초기화(설정이 없어짐)는 그 사람들의 개
 test("설정이 바뀌면 정리가 돈다(watchPersonal)", async () => {
   const stop = settings.watchPersonal();
   try {
-    settings.setPersonalListening("u-watch", "on", 0);
+    settings.setPersonalListening("u-watch", "on", 0, { agreed: true });
     put("u-watch", "a", 1 * HOUR);
     settings.setPersonalListening("u-watch", "delete", 2 * HOUR);
     await settings.purge();
@@ -133,7 +133,7 @@ test("설정이 바뀌면 정리가 돈다(watchPersonal)", async () => {
 });
 
 test("개인 기록이 쓰는 재생 항목은 서버 기록을 지워도 남는다", async () => {
-  settings.setPersonalListening("u-item", "on", 0);
+  settings.setPersonalListening("u-item", "on", 0, { agreed: true });
   put("u-item", "shared", 1 * HOUR);
   guilds.setEnabled("g-item", false, 2 * HOUR);
   await purgeAll();
@@ -141,7 +141,7 @@ test("개인 기록이 쓰는 재생 항목은 서버 기록을 지워도 남는
 });
 
 test("열린 채 남은 개인 기록을 기동할 때 닫는다", () => {
-  settings.setPersonalListening("u-open", "on", 0);
+  settings.setPersonalListening("u-open", "on", 0, { agreed: true });
   put("u-open", "a", 1 * HOUR, { endedAt: null, endReason: null });
   assert.equal(personal.closeOpenPersonal(2 * HOUR), 1);
   const [row] = personal.recentPersonal("u-open");
@@ -169,7 +169,7 @@ function openPlay(userId: string, videoId: string) {
 }
 
 test("재생 도중에 기록을 삭제하거나 사용자 데이터를 초기화하면 기록기가 알림을 받아 그 사람의 누적을 버린다", () => {
-  settings.setPersonalListening("u-live-del", "on", 0);
+  settings.setPersonalListening("u-live-del", "on", 0, { agreed: true });
   const deleting = openPlay("u-live-del", "livedel0001");
   deleting.play(5000);
   settings.setPersonalListening("u-live-del", "delete");
@@ -177,7 +177,7 @@ test("재생 도중에 기록을 삭제하거나 사용자 데이터를 초기�
   deleting.recorder.end("idle");
   assert.deepEqual(deleting.personal(), []);
 
-  settings.setPersonalListening("u-live-reset", "on", 0);
+  settings.setPersonalListening("u-live-reset", "on", 0, { agreed: true });
   const resetting = openPlay("u-live-reset", "livereset01");
   resetting.play(5000);
   userSettings.removeAll();
@@ -187,7 +187,7 @@ test("재생 도중에 기록을 삭제하거나 사용자 데이터를 초기�
 });
 
 test("재생 도중에 사용 중지하면 기록기가 알림을 받아 그때까지를 써 둔다", () => {
-  settings.setPersonalListening("u-live-pause", "on", 0);
+  settings.setPersonalListening("u-live-pause", "on", 0, { agreed: true });
   const pausing = openPlay("u-live-pause", "livepause01");
   pausing.play(5000);
   settings.setPersonalListening("u-live-pause", "pause");

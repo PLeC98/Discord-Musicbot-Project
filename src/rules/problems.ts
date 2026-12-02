@@ -118,6 +118,8 @@ const SHARED = {
   "refresh-failed": { status: 500, title: "Could not refresh" },
   "channel-set-failed": { status: 500, title: "Could not set the bot channel" },
   "settings-save-failed": { status: 500, title: "Could not save settings" },
+  "account-erase-failed": { status: 500, title: "Could not erase the account" },
+  "age-confirm-required": { status: 409, title: "Age confirmation required" },
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
   "stats-failed": { status: 500, title: "Could not load statistics" },
