@@ -157,7 +157,8 @@ const contentEl = ref<HTMLElement | null>(null);
 const measureEl = ref<HTMLElement | null>(null);
 const { width: contentWidth } = useElementSize(contentEl);
 const inline = ref(false);
-const count = ref(Infinity);
+// 처음 그릴 때는 상한까지만 깐다(재기 전에 서버를 다 깔면 펼치는 넘김이 그 높이를 목표로 자란다)
+const count = ref(MAX_GUILDS + 1);
 const tight = ref(false);
 const shown = computed(() => items.value.slice(0, count.value));
 const hidden = computed(() => Math.max(0, items.value.length - count.value));

@@ -79,6 +79,7 @@ import Icon from "../components/BaseIcon.vue";
 import GuildAvatar from "../components/GuildAvatar.vue";
 import TrackArt from "../components/TrackArt.vue";
 import RecapBanner from "../components/RecapBanner.vue";
+import { recapBannerSettled } from "../composables/recap-announce.ts";
 import { text } from "../text/index.ts";
 import { openLoginWindow } from "../composables/session.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
@@ -88,7 +89,10 @@ const T = text.servers;
 const store = useGuildsStore();
 const user = useUserStore();
 const guilds = computed(() => store.guilds);
-const loading = computed(() => store.loading);
+/** 목록이 새 리캡 배너의 답을 기다리는 상한(ms). 답이 목록보다 늦으면 목록을 밀어내 같이 띄운다 */
+const BANNER_WAIT_MS = 1500;
+const bannerSettled = recapBannerSettled(BANNER_WAIT_MS);
+const loading = computed(() => store.loading || !bannerSettled.value);
 const relogin = computed(() => store.relogin);
 // 내가 듣는 서버를 맨 앞에
 const ordered = computed(() => [...store.guilds].sort((a, b) => Number(b.listening) - Number(a.listening)));
