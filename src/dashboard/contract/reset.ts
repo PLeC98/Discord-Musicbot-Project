@@ -17,8 +17,8 @@ const isResetKind = (value: unknown): value is ResetKind => RESET_KINDS.includes
 /** 초기화 요청(POST /api/admin/reset). parts가 비면 nothing-to-save. all은 봇 이름(ResetOverview.botName)을 그대로 입력해야 받는다 */
 type ResetRequest = { kind: "audio-cache"; parts: AudioCachePart[] } | { kind: "bot-settings" | "guild-settings" | "user-data" | "listening" | "display" } | { kind: "all"; confirmName: string };
 
-/** 예약한 복원: DB 스냅샷 묶음 이름(없으면 null), 명령 전체 백업의 오디오 캐시 */
-type StagedRestore = { snapshot: string | null; audioCache: boolean };
+/** 예약한 복원: DB 스냅샷 묶음 이름(없으면 null) */
+type StagedRestore = { snapshot: string | null };
 
 /**
  * 카드가 줄마다 표시하는 지금 양(GET /api/admin/reset). 확인 창이 "무엇이 삭제되는지"를 숫자로 보여 준다.

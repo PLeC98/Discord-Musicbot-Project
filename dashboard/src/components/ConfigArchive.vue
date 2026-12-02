@@ -3,10 +3,7 @@
        오디오 캐시는 합친다(나눔을 행마다). 내보내기, 불러오기는 최근 로그인을 요구한다 -->
   <div class="flex flex-col gap-(--gap-in)">
     <BaseCard icon="download" :title="T.exportTitle">
-      <p class="mb-3 text-sm text-on-surface-variant">
-        {{ T.exportDescBefore }}<code class="px-1.5 rounded bg-on-surface/10 text-on-surface font-mono">{{ T.backupCommand }}</code
-        >{{ T.exportDescAfter }}
-      </p>
+      <p class="mb-3 text-sm text-on-surface-variant">{{ T.exportDesc }}</p>
       <div class="grid grid-cols-1 @2xl/card:grid-cols-2 gap-3">
         <section v-for="kind in ARCHIVE_KINDS" :key="kind" class="flex flex-col rounded-(--r-inner) bg-surface-container-high p-4">
           <h3 class="mb-1 flex items-center gap-1 text-title font-semibold text-on-surface">{{ T.exports[kind].title }}<Icon v-if="T.tips[kind]" name="info" :size="16" class="cursor-help text-on-surface-variant" v-tooltip="T.tips[kind]" /></h3>
@@ -19,8 +16,7 @@
       </div>
     </BaseCard>
     <BaseCard icon="upload" :title="T.importTitle">
-      <p class="mb-1 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
-      <p class="mb-3 text-sm text-on-surface-variant">{{ T.importFullBackup }}</p>
+      <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
       <div class="flex flex-wrap items-center gap-3">
         <BaseButton variant="secondary" :disabled="busy" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
         <span v-if="progress !== null" class="text-sm text-on-surface-variant tabular-nums">{{ T.uploading(Math.floor(progress * 100)) }}</span>

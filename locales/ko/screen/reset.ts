@@ -12,7 +12,7 @@ const rows = {
   "user-data": { title: "사용자 데이터 초기화", desc: "사용자 데이터(언어 설정, 개인 청취 기록)를 모두 삭제해요." },
   listening: { title: "청취 기록 초기화", desc: "모든 서버의 청취 기록을 삭제해요. 서버마다 켜고 끈 설정은 남아요." },
   display: { title: "디스플레이 설정 초기화", desc: "파비콘과 로그인 배경을 삭제해요." },
-  all: { title: "봇 전체 초기화", desc: ".env, 설정 스냅샷, 전체 백업, 로그를 제외한 모든 데이터를 삭제해요." },
+  all: { title: "봇 전체 초기화", desc: ".env, 스냅샷, 로그를 제외한 모든 데이터를 삭제해요." },
 } as const;
 const run = "초기화";
 const running = "초기화 중…";

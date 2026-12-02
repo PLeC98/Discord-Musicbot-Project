@@ -12,7 +12,6 @@ const scopeName = (value: unknown) => ({ admin: "팀 소유자, Admin", develope
 const background = (p: RuleParams) => `"${p.name}"`;
 
 const archive = {
-  "archive-full-backup": () => "전체 백업은 불러올 수 없음. 봇을 종료한 채 봇 폴더에 풀어 덮어쓰세요(다음 기동 시 설정 DB를 교체하고 오디오 캐시를 합침)",
   "archive-no-json": (p) => `${p.name}이 없음. 이 봇의 설정 내보내기 파일이 아님`,
   "archive-json-big": (p) => `${p.name}이 너무 큼`,
   "archive-json-bad": (p) => `${p.name}이 JSON이 아님`,

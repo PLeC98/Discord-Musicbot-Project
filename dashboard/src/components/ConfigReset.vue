@@ -107,7 +107,7 @@ function bodyOf(kind: ResetKind | null): string {
   if (kind === "user-data") return c["user-data"].body(view.value.userData);
   if (kind === "listening") return c.listening.body(view.value.listening.plays);
   if (kind === "display") return c.display.body(view.value.display);
-  const restore = view.value.restore.snapshot || view.value.restore.audioCache ? `\n${c.all.restore}` : "";
+  const restore = view.value.restore.snapshot ? `\n${c.all.restore}` : "";
   return `${c.all.body(view.value.launcher)}${restore}`;
 }
 const chosenParts = computed(() => AUDIO_CACHE_PARTS.filter((part) => parts[part]));

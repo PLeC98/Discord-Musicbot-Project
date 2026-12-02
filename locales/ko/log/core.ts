@@ -89,13 +89,11 @@ const core = {
   /** names: 남은 깨진 파일 사본(쉼표로 이음) */
   brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 database/backups에 남아 있음(7일 뒤 지움): ${names}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
-  backupAudioCacheMergeFailed: ({ error }: { error: string }) => `전체 백업의 오디오 캐시 병합 실패: ${error}`,
-  /** 전체 백업의 오디오 캐시를 합쳤다. items: 종류마다 불러온 수(쉼표로 이음, 불러온 것이 없으면 null) */
-  backupAudioCacheMerged: ({ items }: { items: string | null }) => `전체 백업의 오디오 캐시 병합 완료: ${items ?? "새로 불러온 것 없음"}`,
   /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
   aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,
   /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
   legacyConfigFilesLeft: ({ files }: { files: string }) => `config/의 ${files}${josa(files, "은")} 이제 읽지 않음. 운영자 패널(자동재생, 상태 문구, AI 보조 탭)에서 다시 입력하고 이 파일들은 삭제하세요`,
+  legacyFullBackupsLeft: ({ dir }: { dir: string }) => `${dir}에 이전 백업 명령(pnpm run backup)으로 만든 전체 백업이 남아 있음. 평문 .env가 들어 있으니 필요 없으면 삭제 바람`,
   logFilePath: ({ file }: { file: string }) => `로그 파일 저장 경로: ${file}`,
   fatalReportDirFailed: ({ dir, error }: { dir: string; error: string }) => `치명적 오류 진단 보고서 폴더(${dir})를 만들지 못해 보고서를 남기지 않음: ${error}`,
   commandDeployStarted: () => `슬래시 명령어 배포 시작`,

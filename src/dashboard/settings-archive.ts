@@ -6,8 +6,6 @@
 import { rule, type RuleCode, type RuleProblem } from "../rules/rule-problem.ts";
 import { logRuleLine, ruleLogText } from "../rules/text/index.ts";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { openZip, type ZipInput } from "../infra/zip.ts";
 import { BOT_VERSION } from "../infra/version.ts";
 import { codedError } from "../rules/error-kind.ts";
@@ -31,8 +29,6 @@ import { asText, type LogText } from "../infra/log/log-text.ts";
 const FORMAT = 1;
 const JSON_NAME = "settings.json";
 const FAVICON_DIR = "favicon/";
-// 명령 전체 백업(app/full-backup)에만 있는 항목
-const FULL_BACKUP_MARK = "database/settings.restore.db";
 // settings.json 하나의 상한(설정 문서는 크지 않다)
 const JSON_MAX_BYTES = 4 * 1024 * 1024;
 // 파비콘 파일을 모두 합친 상한(슬롯 일곱 × 기록 여섯 × png 두 장 남짓)
@@ -104,8 +100,6 @@ function parse(file: string): Parsed {
   const zipped = openZip(file);
   try {
     const entry = zipped.entries.find((one) => one.name === JSON_NAME);
-    // 명령 전체 백업(pnpm run backup)은 봇 폴더에 풀어 덮어쓰는 것이라 여기서 불러오지 않는다
-    if (!entry && zipped.entries.some((one) => one.name === FULL_BACKUP_MARK)) throw badArchive(rule("archive-full-backup"));
     if (!entry) throw badArchive(rule("archive-no-json", { name: JSON_NAME }));
     if (entry.size > JSON_MAX_BYTES) throw badArchive(rule("archive-json-big", { name: JSON_NAME }));
     let json: unknown;
@@ -359,30 +353,6 @@ function importedOf(items: ArchiveItem[], cookiesBefore: string): ArchiveImporte
   return { imported: items, restart: items.includes("tunables") && after.pending.length > 0, cookiesSource: cookies && cookies !== cookiesBefore ? cookies : null };
 }
 
-/** 명령 전체 백업이 풀어 둔 오디오 캐시 번들의 이름(DB 폴더 안). 다음 기동이 합친 뒤 삭제한다 */
-const STAGED_AUDIO = "audio-cache.restore.zip";
-
-/**
- * 기동 시(설정을 올린 뒤, 봇을 켜기 전)에 호출한다. 명령 전체 백업의 오디오 캐시 번들이 있으면 대시보드 불러오기와 같은 합치기로 파일에 있는 항목을 모두 불러오고 삭제한다.
- * 번들이 없으면 null. 읽을 수 없는 번들(ZIP이 깨졌거나 오디오 캐시가 아님)은 삭제하고 예외를 던진다(매번 다시 하지 않게). 그 밖의 실패는 번들을 남기고 예외를 던진다(다음 기동이 다시 한다)
- */
-async function applyStagedAudio(dir: string): Promise<ArchiveImported | null> {
-  const file = path.join(dir, STAGED_AUDIO);
-  if (!fs.existsSync(file)) return null;
-  try {
-    const shown = await preview(file);
-    if (shown.kind !== "audio-cache") throw badArchive(rule("archive-not-audio"));
-    const items = shown.rows.filter((row) => row.inFile).map((row) => row.item);
-    const done = items.length ? await apply(file, items) : { imported: [], restart: false, cookiesSource: null };
-    fs.rmSync(file, { force: true });
-    return done;
-  } catch (error) {
-    const code = (error as { code?: unknown }).code;
-    if (code === "BAD_ZIP" || code === "BAD_ARCHIVE") fs.rmSync(file, { force: true });
-    throw error;
-  }
-}
-
-export { build, parse, preview, apply, applyStagedAudio, fileName, STAGED_AUDIO, ITEM_LABELS };
+export { build, parse, preview, apply, fileName, ITEM_LABELS };
 export { exportProblem } from "./audio-cache-archive.ts";
 export type { ArchiveJson };

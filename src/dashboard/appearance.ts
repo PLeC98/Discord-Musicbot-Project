@@ -281,10 +281,7 @@ function faviconSlots(hasAvatar: boolean): FaviconSlots {
 
 const faviconVersion = () => version;
 
-// 내보내기, 불러오기, 전체 백업
-
-/** 이 폴더에서 봇이 쓰는 파일인지(전체 백업이 담을 것) */
-const isFaviconFile = (name: string) => FILE.test(name);
+// 내보내기, 불러오기
 
 /** 저장한 파일들: index.json과 이미지마다 슬롯 크기 png, 보관본 png(이름은 저장된 그대로) */
 function faviconFiles(): Array<{ name: string; data: Buffer }> {
@@ -363,5 +360,5 @@ function _useDir(folder: string) {
   changed();
 }
 
-export { addFavicon, useFavicon, clearFavicon, removeFavicon, faviconPng, previewPng, faviconSlots, faviconVersion, isFaviconFile, faviconFiles, checkFavicons, replaceFavicons, faviconCount, clearFavicons, _useDir };
+export { addFavicon, useFavicon, clearFavicon, removeFavicon, faviconPng, previewPng, faviconSlots, faviconVersion, faviconFiles, checkFavicons, replaceFavicons, faviconCount, clearFavicons, _useDir };
 export type { Added, FaviconFault, Prepared };

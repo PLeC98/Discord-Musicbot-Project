@@ -128,7 +128,6 @@ const RULE_CODES = [
   "format-unknown-name",
   "format-no-arg",
   // 설정 불러오기(dashboard/settings-archive, login-background/archive, audio-cache-archive)
-  "archive-full-backup",
   "archive-no-json",
   "archive-json-big",
   "archive-json-bad",

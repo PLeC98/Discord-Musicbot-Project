@@ -1,5 +1,5 @@
 // 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 호출한다.
-// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 전체 백업의 오디오 캐시 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
+// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
 import logSink from "../infra/log/sink.ts";
@@ -13,8 +13,6 @@ import { applyStagedUsers } from "../store/users-db.ts";
 import { recoverDatabases, type Recovery } from "./db-recovery.ts";
 import { applyStagedListening } from "../store/listening-restore.ts";
 import * as fullReset from "../store/full-reset.ts";
-import * as archive from "../dashboard/settings-archive.ts";
-import type { ArchiveItem } from "../dashboard/contract/settings-archive.ts";
 import * as serviceKeys from "../store/service-keys.ts";
 import { uploadedIds, keepUploaded, addUploaded } from "../store/app-emoji-records.ts";
 import * as tunables from "../store/tunables.ts";
@@ -99,7 +97,7 @@ import { AppEmojis, apiOf } from "./app-emojis.ts";
 import { missingText } from "../ui/text/index.ts";
 import { errorText, missingRuleText } from "../rules/text/index.ts";
 import { missingLogText } from "../infra/log/text.ts";
-import { asText, type LogText } from "../infra/log/log-text.ts";
+import type { LogText } from "../infra/log/log-text.ts";
 import { BASE_LANGUAGE } from "../rules/languages.ts";
 import { L } from "../infra/log/text.ts";
 
@@ -153,7 +151,6 @@ function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotS
       // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
       return (
         Promise.all([potServer.waitReady(), prepareStartup()])
-          .then(() => restoreAudioCache())
           // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 것에 기대는 기능만 끈다)
           .then(() => startBot({ potServer, logFile, shutdown, skipRestore, intents: choosePrivilegedIntents(app) }))
       );
@@ -230,7 +227,7 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
   // 예전 기본값 그대로인 AI 줄 형식, 프롬프트는 지금 기본값(영어)으로 바꿔 둔다(config/ai-upgrade)
   const upgraded = documents.attach(settingsDocs);
   if (upgraded.length) log.info(L.core.aiDefaultsUpgraded({ lineFormat: upgraded.includes("ai"), prompt: upgraded.includes("ai-prompt") }));
-  // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(전체 백업은 모델 정보를 담지 않는다)
+  // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(스냅샷은 모델 정보를 담지 않는다)
   if (restored) fetchIfMissing();
   warnLegacyConfigFiles();
   serviceKeys.load();
@@ -242,20 +239,13 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
   return true;
 }
 
-// 전체 백업(pnpm run backup)의 오디오 캐시 번들을 합친다(캐시 상한이 운영 값으로 올라온 뒤, 정기 퇴거, 기동 정리, 대시보드보다 먼저). 실패해도 기동은 이어 간다
-async function restoreAudioCache() {
-  try {
-    const done = await archive.applyStagedAudio(PROJECT.database);
-    if (done) log.info(L.core.backupAudioCacheMerged({ items: (Object.entries(done.added ?? {}) as Array<[ArchiveItem, number]>).map(([item, n]) => `${asText(archive.ITEM_LABELS[item])} ${n}`).join(", ") || null }));
-  } catch (error) {
-    log.warn(L.core.backupAudioCacheMergeFailed({ error: messageOf(error) }));
-  }
-}
-
 // 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 알린다. 보며 옮길 수 있게 읽지도 삭제하지도 않는다
 function warnLegacyConfigFiles() {
   const left = ["genres.yaml", "status.yaml", "ai.yaml", "ai-prompt.chatml"].filter((name) => fs.existsSync(path.join(PROJECT.config, name)));
   if (left.length) log.warn(L.core.legacyConfigFilesLeft({ files: left.join(", ") }));
+  // 이전 백업 명령(pnpm run backup)이 남긴 ZIP에는 .env가 평문으로 들어 있다. 읽거나 지우지 않고 알리기만 한다(봇 전체 초기화 때는 지운다)
+  const fullBackups = path.join(PROJECT.database, "full-backups");
+  if (fs.existsSync(fullBackups) && fs.readdirSync(fullBackups).length) log.warn(L.core.legacyFullBackupsLeft({ dir: fullBackups }));
 }
 
 // 로그 레벨과 파일. 이보다 앞선 레코드(config 경고 등)는 sink가 모아뒀다가 파일에 재생한다.

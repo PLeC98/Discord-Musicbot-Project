@@ -520,4 +520,4 @@ function applyStaged(dir: string): string | null {
   return from;
 }
 
-export { list, sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, dropWal, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };
+export { list, sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };

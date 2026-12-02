@@ -150,7 +150,7 @@ function isStored(value: unknown): value is Stored {
   return known && numbers && stages && isProblem(one.problem) && isPosition(one.position) && Array.isArray(one.media?.stills);
 }
 
-/** 저장 위치의 index.json을 읽기만 한다(쓸 만한 형식, 폴더가 있는 기록만). 다른 프로세스(전체 백업 명령)도 이것으로 읽는다 */
+// 저장 위치의 index.json을 읽기만 한다(쓸 만한 형식, 폴더가 있는 기록만)
 function readIndex(folder = dir): Index {
   let raw: Partial<Index> | null = null;
   try {
@@ -374,5 +374,5 @@ function _useDir(folder: string) {
   index = null;
 }
 
-export { readIndex, loaded, save, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
+export { loaded, save, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
 export type { Stored, Estimate, Media, Index };

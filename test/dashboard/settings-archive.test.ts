@@ -240,20 +240,6 @@ test("파일에 없는 항목, 모르는 항목, 빈 목록은 거절한다", as
   assert.equal((await send("import", file)).status, 400);
 });
 
-test("명령 전체 백업을 올리면 bad-archive로 봇 폴더에 풀라고 알린다", async () => {
-  const full = await zipped([
-    { name: ".env", data: Buffer.from("DISCORD_TOKEN=x") },
-    { name: "database/settings.restore.db", data: Buffer.from("db") },
-  ]);
-  const { status, json } = await preview(full);
-  assert.deepEqual([status, json.code], [400, "bad-archive"]);
-  assert.deepEqual(
-    json.errors?.map((one) => one.rule),
-    [{ code: "archive-full-backup" }],
-    "화면이 그 언어로 그릴 이유",
-  );
-});
-
 test("ZIP이 아니거나 settings.json이 없거나 모르는 형식이면 bad-archive", async () => {
   const cases = [Buffer.from("그냥 글"), await zipped([{ name: "other.json", data: Buffer.from("{}") }]), await rewrite(await exported(), (json) => (json.format = 2))];
   for (const file of cases) {

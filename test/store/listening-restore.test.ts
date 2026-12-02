@@ -1,4 +1,4 @@
-// src/store/listening-restore.ts: 전체 백업의 청취 기록 DB로 교체할 때 현재 파일의 켜짐 여부와 마지막 삭제 시각을 지킨다(백업 뒤에 끈 기록이 되살아나지 않는다)
+// src/store/listening-restore.ts: 예약한 청취 기록 DB로 교체할 때 현재 파일의 켜짐 여부와 마지막 삭제 시각을 지킨다(스냅샷 뒤에 끈 기록이 되살아나지 않는다)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

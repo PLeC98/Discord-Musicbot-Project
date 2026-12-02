@@ -296,7 +296,7 @@ test("일일 스냅샷: 뜨다 죽어 남은 .part가 있어도 그날 스냅샷
   assert.equal(await snapshots.take("daily", new Date(2026, 9, 10)), "settings-daily-2026-10-10.db");
 });
 
-test("새 PC에 전체 백업을 풀었을 때(settings.db, backups 없이 예약만): 교체하고 기동을 멈추지 않는다", async () => {
+test("새 PC에 손으로 옮겼을 때(settings.db, backups 없이 예약만): 교체하고 기동을 멈추지 않는다", async () => {
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
   const fresh = fs.mkdtempSync(path.join(path.dirname(store.dir), "fresh-"));
   fs.copyFileSync(path.join(backups, name), path.join(fresh, "settings.restore.db"));

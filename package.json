@@ -7,7 +7,6 @@
   "scripts": {
     "preinstall": "node scripts/check-bot-stopped.ts",
     "start": "node scripts/launch.ts",
-    "backup": "node scripts/backup.ts",
     "dev": "node scripts/dev.ts",
     "commands": "node scripts/deploy-commands.ts",
     "install:bgutil": "node scripts/install-bgutil.ts",

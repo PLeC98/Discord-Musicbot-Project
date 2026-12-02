@@ -91,13 +91,13 @@ test("서버 언어: 봇 기본 언어와 같아도 남기고, null이면 봇 �
   assert.equal(guildSettings.resolveLanguage("g1"), null);
 });
 
-test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 열기 전에 교체한다. 구조 버전이 다르면 교체하지 않고 멈춘다", async () => {
+test("예약한 사용자 데이터 DB(users.restore.db)를 열기 전에 교체한다. 구조 버전이 다르면 교체하지 않고 멈춘다", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
   userSettings.setLanguage("moved", "ko");
   const dir = path.join(store.dir, "moved");
   fs.mkdirSync(dir);
-  assert.equal(applyStagedUsers(dir), null, "풀어 둔 것이 없으면 그대로");
+  assert.equal(applyStagedUsers(dir), null, "예약한 것이 없으면 그대로");
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
   fs.writeFileSync(path.join(dir, "users.db-wal"), "옛 기록");
   assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: false });
@@ -144,7 +144,7 @@ test("사용자 데이터 DB를 교체하기 전의 현재 파일은 backups에 
   assert.match(kept[0], /^users-before-restore-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
 });
 
-test("전체 백업으로 교체할 때 개인 청취 기록 설정은 현재 값을 지키고 삭제 시각은 늦은 쪽을 쓴다", async () => {
+test("스냅샷으로 교체할 때 개인 청취 기록 설정은 현재 값을 지키고 삭제 시각은 늦은 쪽을 쓴다", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
   const dir = path.join(store.dir, "consent");

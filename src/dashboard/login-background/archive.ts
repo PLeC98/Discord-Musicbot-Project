@@ -50,7 +50,7 @@ function exportedCurrent(current: string | null, ready: store.Stored[]): string 
 
 /**
  * 내보낼 항목: index.json(다 만든 배경만), 그 배경들의 내는 파일(파일째 스트리밍으로 담는다). 만드는 중인 배경은 쓰는 중인 파일이라 담지 않는다.
- * state, folderOf는 기록과 배경 폴더(전체 백업 명령은 봇 밖에서 readIndex로 읽은 것), prefix는 ZIP 안 이름 앞
+ * state, folderOf는 기록과 배경 폴더, prefix는 ZIP 안 이름 앞
  */
 function exportInputs({ state = store.loaded(), folderOf = store.folderOf, prefix = "" }: { state?: store.Index; folderOf?: (id: string) => string; prefix?: string } = {}): ZipInput[] {
   const ready = state.items.filter(store.isReady);
