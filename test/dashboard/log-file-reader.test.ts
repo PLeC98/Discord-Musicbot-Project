@@ -158,7 +158,7 @@ test("실제 파일 로거가 크기를 넘겨 파일을 분리해도, 보던 �
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logread-rotate-"));
   dirs.push(dir);
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 64 * 1024, keep: 5 });
+  const dest = createFileDestination({ file, maxBytes: 64 * 1024, maxAgeDays: 0, totalBytes: 0 });
   const write = (from: number, to: number) => {
     for (let i = from; i < to; i++) dest.write(record(i));
   };

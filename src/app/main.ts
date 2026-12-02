@@ -69,6 +69,7 @@ import { ALLOWED_MENTIONS } from "../ui/mentions.ts";
 import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
 import { createFileDestination } from "../infra/log/file.ts";
+import { startAudit } from "../infra/log/audit.ts";
 import { startDashboard } from "../dashboard/index.ts";
 import { prepareStartup } from "./startup-prepare.ts";
 import { watchGateway } from "../dashboard/status/gateway.ts";
@@ -260,6 +261,8 @@ function setUpLogging() {
     logSink.addDestination(logFile.write);
     log.info({ tags: ["startup"] }, L.core.logFilePath({ file: logFile.path }));
   }
+  // 운영자 감사 기록은 진단 로그와 따로, 파일 로그를 꺼도 남긴다(infra/log/audit)
+  startAudit({ dir: path.join(path.dirname(config.logging.file), "audit"), days: config.logging.auditDays });
   // 치명적 오류로 죽을 때의 진단 보고서는 로그 파일과 같은 폴더에 남긴다
   const reportDir = path.dirname(config.logging.file);
   const reportFailure = enableFatalReport(reportDir);

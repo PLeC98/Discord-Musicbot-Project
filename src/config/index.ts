@@ -512,9 +512,14 @@ function serviceConfig({ env, launcherOnly, envInt, envUrl, envOrigin, envAddres
       // 기본은 켬. 원하지 않으면 false
       fileEnabled: env("LOG_FILE_ENABLED", "true") === "true",
       file: resolveFromRoot(env("LOG_FILE", "logs/bot.log")),
-      // 두 값 모두 0 = "그 축에는 제한 없음". 크기 0이면 회전하지 않고, 개수 0이면 삭제하지 않는다.
+      // 셋 다 0이면 그 제한이 없다. 크기가 0이면 크기로는 떼지 않는다(날짜가 바뀌면 뗀다)
       maxBytes: envInt("LOG_FILE_MAX_MB", 20, { min: 0, max: 10240 }) * 1024 * 1024,
-      keep: envInt("LOG_FILE_KEEP", 5, { min: 0, max: 1000 }),
+      // 떼어 낸 파일의 보관 일수. 사용자 이름, id가 찍힌 진단 로그라 30일(개인정보 보관 기준)
+      maxAgeDays: envInt("LOG_FILE_DAYS", 30, { min: 0, max: 3650 }),
+      // 현재 파일과 떼어 낸 파일을 합친 상한(MB, 디스크 보호)
+      totalBytes: envInt("LOG_FILE_TOTAL_MB", 500, { min: 0, max: 102400 }) * 1024 * 1024,
+      // 운영자 감사 기록(logs/audit)의 보관 일수. 운영자 접속기록은 1년 이상이라 365 아래는 365. 파일 로그를 꺼도 남긴다
+      auditDays: envInt("AUDIT_LOG_DAYS", 365, { min: 365, max: 3650 }),
     },
   };
 }

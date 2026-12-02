@@ -27,8 +27,8 @@ function stamp(d: Date = new Date()): string {
 
 // logs/bot.log → logs/bot-2026-09-10T14-23-05.123.log (확장자가 없으면 뒤에 붙인다)
 //
-// 번호(bot.1.log)가 아니라 분리한 시각을 붙인다: 회전할 때 rename이 한 번이고, 이름순이 곧 시간순이다.
-// 기록을 시작한 시각은 다시 시작해 이어 쓰면 알 수 없지만 분리한 시각은 그 순간 확실하다.
+// 번호(bot.1.log)가 아니라 그 파일에 마지막으로 쓴 시각을 붙인다. 회전할 때 이름 바꾸기가 한 번이고, 이름순이 곧 시간순이며,
+// 보관 기간(그 파일의 가장 최근 줄의 시각)을 이름만 보고 정한다. 기록을 시작한 시각은 다시 시작해 이어 쓰면 알 수 없다.
 function backupPath(file: string, at: Date | string = new Date()): string {
   const ext = path.extname(file);
   const tag = typeof at === "string" ? at : stamp(at);
@@ -106,20 +106,83 @@ function lineOf(rec: LogRecord): string {
 
 // 멈춘 파일 로그를 다시 열어 보는 간격
 const RETRY_MS = 30_000;
+// 날짜가 바뀌었나, 오래된 파일이 있나 살피는 간격(쓰는 줄이 없어도)
+const TIDY_MS = 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
-/**
- * 파일 destination. file: 기록할 파일 경로(절대). maxBytes, keep은 서로 다른 축이고 각각의 0은 "그 축에 제한 없음"이다.
- *
- *   maxBytes = 0  → 회전하지 않는다. 한 파일에 계속 쓴다(keep은 뜻이 없다)
- *   keep     = 0  → 회전은 하되 오래된 것을 삭제하지 않는다. 파일이 계속 쌓인다
- *   둘 다 >0      → maxBytes에서 회전하고, 분리된 파일이 keep개를 넘으면 오래된 것부터 삭제한다
- *
- * notice: 파일 로그가 멈추고 풀릴 때 한 줄 알리는 곳(기본은 표준 오류). 로거로 알리면 이 destination으로 되돌아온다.
- * retryMs, now: 다시 열어 보는 간격과 시계(테스트가 넘긴다)
- */
-function createFileDestination({ file, maxBytes, keep, notice = (line: string) => process.stderr.write(line), retryMs = RETRY_MS, now = Date.now }: { file: string; maxBytes: number; keep: number; notice?: (line: string) => unknown; retryMs?: number; now?: () => number }): { write: (rec: LogRecord) => void; close: () => void; path: string } {
+// 로컬 날짜(날짜가 바뀌면 파일을 뗀다)
+const dayOf = (ms: number) => {
+  const at = new Date(ms);
+  return `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+};
+const STAMP_RE = /-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})\.(\d{3})[^-]*$/;
+/** 떼어 낸 파일 이름의 시각(그 파일에 마지막으로 쓴 시각, 로컬 시각 ms). 이름 형식이 맞지 않으면 null */
+function stampOf(name: string): number | null {
+  const m = STAMP_RE.exec(name);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, sec, ms] = m.map(Number);
+  return new Date(y, mo - 1, d, h, mi, sec, ms).getTime();
+}
+
+// 떼어 낸 파일 하나를 지운다. 삭제하지 못해도 기록은 계속하고 다음 정리에서 다시 시도한다. 지웠으면 true
+function removeRotated(file: string, name: string, notice: (line: string) => unknown): boolean {
+  try {
+    fs.unlinkSync(path.join(path.dirname(file), name));
+    return true;
+  } catch (err) {
+    if (codeOf(err) !== "ENOENT")
+      notice(`[logFile] ${renderLogText(L.log.oldFileDeleteFailed({ name, error: messageOf(err) }))}
+`);
+    return false;
+  }
+}
+
+// 떼어 낸 파일을 경과 기간(이름의 시각)으로, 그다음 현재 파일(size)까지 합친 크기로 지운다(오래된 것부터)
+function pruneRotated({ file, size, maxAgeDays, totalBytes, now, notice }: { file: string; size: number; maxAgeDays: number; totalBytes: number; now: number; notice: (line: string) => unknown }) {
+  if (maxAgeDays <= 0 && totalBytes <= 0) return;
+  let old = rotatedFilesOf(file, {
+    caller: L.log.pruneLabel(),
+    line: (text) =>
+      notice(`[logFile] ${renderLogText(text)}
+`),
+  });
+  if (maxAgeDays > 0) {
+    const cutoff = now - maxAgeDays * DAY_MS;
+    old = old.filter((name) => !((stampOf(name) ?? Infinity) < cutoff && removeRotated(file, name, notice)));
+  }
+  if (totalBytes <= 0) return;
+  const sizes = old.map((name) => fs.statSync(path.join(path.dirname(file), name), { throwIfNoEntry: false })?.size ?? 0);
+  let total = size + sizes.reduce((sum, one) => sum + one, 0);
+  for (const [i, name] of old.entries()) {
+    if (total <= totalBytes) break;
+    if (removeRotated(file, name, notice)) total -= sizes[i];
+  }
+}
+
+/** 파일 destination의 설정. 값마다 0이면 그 제한이 없다 */
+type FileOptions = {
+  /** 기록할 파일 경로(절대) */
+  file: string;
+  /** 이 크기(바이트)가 차면 뗀다. 날짜가 바뀌어도 뗀다 */
+  maxBytes: number;
+  /** 떼어 낸 파일의 보관 일수(마지막으로 쓴 때부터). 사용자 이름, id가 든 줄을 이보다 오래 두지 않는다 */
+  maxAgeDays: number;
+  /** 현재 파일과 떼어 낸 파일을 합친 상한(바이트). 넘으면 오래된 떼어 낸 파일부터 지운다(디스크 보호) */
+  totalBytes: number;
+  /** 파일 로그가 중단되거나 재개될 때 한 줄 알리는 곳(기본은 표준 오류). 로거로 알리면 이 destination으로 다시 들어온다 */
+  notice?: (line: string) => unknown;
+  /** 다시 열어 보는 간격, 현재 시각 함수, 정리 간격(시험이 넘긴다) */
+  retryMs?: number;
+  now?: () => number;
+  tidyMs?: number;
+};
+
+/** 파일 destination. 크기가 차거나 로컬 날짜가 바뀌면 현재 파일을 떼고, 떼어 낸 파일은 경과 기간과 전체 크기를 기준으로 지운다 */
+function createFileDestination({ file, maxBytes, maxAgeDays, totalBytes, notice = (line: string) => process.stderr.write(line), retryMs = RETRY_MS, now = Date.now, tidyMs = TIDY_MS }: FileOptions): { write: (rec: LogRecord) => void; close: () => void; path: string } {
   let fd: number | null = null;
   let size = 0;
+  // 현재 파일에 마지막으로 쓴 시각(떼어 낸 파일의 이름이 된다)
+  let lastWrite = now();
   let closed = false;
   // 멈춘 때, 마지막으로 열어 본 때, 그동안 남기지 못한 줄 수. 멈추지 않았으면 down이 null
   let down: number | null = null;
@@ -146,8 +209,18 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
   function open() {
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      size = fs.existsSync(file) ? fs.statSync(file).size : 0;
+      const stat = fs.statSync(file, { throwIfNoEntry: false });
+      size = stat?.size ?? 0;
+      lastWrite = size > 0 && stat ? stat.mtimeMs : now();
+      // 며칠 꺼져 있다 켰으면 이전 날짜의 파일을 먼저 뗀다(쓸 때만 떼므로 열 때도 확인한다)
+      if (size > 0 && dayOf(lastWrite) !== dayOf(now())) {
+        fs.renameSync(file, nextBackupPath(file, fs.existsSync, new Date(lastWrite)));
+        size = 0;
+        lastWrite = now();
+        prune();
+      }
       fd = fs.openSync(file, "a");
+      prune();
       return true;
     } catch (err) {
       fail(L.log.openFailed(), err);
@@ -170,25 +243,14 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
     return fd !== null;
   }
 
-  function prune() {
-    if (keep <= 0) return;
-    const old = rotatedFilesOf(file, { caller: L.log.pruneLabel(), line: (text) => notice(`[logFile] ${renderLogText(text)}\n`) });
-    for (const name of old.slice(0, Math.max(0, old.length - keep))) {
-      try {
-        fs.unlinkSync(path.join(path.dirname(file), name));
-      } catch (err) {
-        // 삭제하지 못해도 기록은 계속한다. 다음 회전에서 다시 시도한다
-        if (codeOf(err) !== "ENOENT") notice(`[logFile] ${renderLogText(L.log.oldFileDeleteFailed({ name, error: messageOf(err) }))}\n`);
-      }
-    }
-  }
+  const prune = () => pruneRotated({ file, size, maxAgeDays, totalBytes, now: now(), notice });
 
   // 회전: fd를 먼저 닫는다. Windows는 열려 있는 파일을 rename하지 못한다.
   function rotate() {
     try {
       fs.closeSync(fd as number); // 기록 중에만 회전한다. 그때는 열려 있다
       fd = null;
-      fs.renameSync(file, nextBackupPath(file));
+      fs.renameSync(file, nextBackupPath(file, fs.existsSync, new Date(lastWrite)));
     } catch (err) {
       return fail(L.log.rotateFailed(), err);
     }
@@ -198,12 +260,18 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
 
   // 한 줄 쓴다. 실패하면 멈춘다
   function writeLine(line: string) {
+    // 날짜가 바뀌었으면 어제까지 쓴 파일을 먼저 뗀다
+    if (size > 0 && dayOf(now()) !== dayOf(lastWrite)) {
+      rotate();
+      if (fd === null) return;
+    }
     try {
       fs.writeSync(fd as number, line);
     } catch (err) {
       return fail(L.log.writeFailed(), err);
     }
     size += Buffer.byteLength(line);
+    lastWrite = now();
     if (maxBytes > 0 && size >= maxBytes) rotate();
   }
 
@@ -215,7 +283,15 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
     writeLine(lineOf(rec));
   }
 
+  // 쓰는 줄이 없어도 날짜가 바뀌면 떼고 오래된 파일을 지운다
+  const tidy = setInterval(() => {
+    if (fd !== null && size > 0 && dayOf(now()) !== dayOf(lastWrite)) rotate();
+    else prune();
+  }, tidyMs);
+  tidy.unref();
+
   function close() {
+    clearInterval(tidy);
     closed = true;
     if (fd === null) return;
     try {
@@ -230,4 +306,5 @@ function createFileDestination({ file, maxBytes, keep, notice = (line: string) =
   return { write, close, path: file };
 }
 
-export { createFileDestination, backupPath, nextBackupPath, rotatedFilesOf, stripAnsi, stamp, LINE_MAX };
+export { createFileDestination, backupPath, nextBackupPath, rotatedFilesOf, stampOf, stripAnsi, stamp, LINE_MAX };
+export type { FileOptions };

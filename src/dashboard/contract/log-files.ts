@@ -51,4 +51,7 @@ function matchesLog(line: Pick<WireFields, "level" | "text" | "category" | "sub"
 }
 
 export { FILE_PAGE_LINES, FILE_PAGE_MAX, AT_AFTER_LINES, LOG_SEARCH_MAX, matchesLog };
-export type { LogFile, LogFileList, FileLine, FilePage, LogFilter };
+/** 운영자 감사 기록 파일 목록(최신순). 감사 기록(audit-날짜)과 파기 기록(erasures-월) 파일 */
+type AuditFileList = { files: Array<{ name: string; bytes: number }> };
+
+export type { LogFile, LogFileList, FileLine, FilePage, LogFilter, AuditFileList };

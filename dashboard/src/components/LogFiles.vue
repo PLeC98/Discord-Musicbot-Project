@@ -9,6 +9,10 @@
         <span v-if="current" class="text-xs nums text-on-surface shrink-0">{{ L.lines(current.lines) }}</span>
       </template>
       <template #actions>
+        <!-- 좁으면 아이콘만 보인다(제목이 들어갈 자리를 남긴다) -->
+        <BaseButton variant="ghost" size="sm" :aria-label="T.audit.button" v-tooltip="T.audit.button" @click="auditOpen = true"
+          ><Icon name="fact_check" :size="18" /><span class="hidden @min-[40rem]/card:inline">{{ T.audit.button }}</span></BaseButton
+        >
         <BaseButton v-if="current" variant="ghost" size="sm" :href="downloadUrl" download v-tooltip="T.downloadTip"><Icon name="download" :size="18" />{{ T.download }}</BaseButton>
       </template>
     </PaneHeader>
@@ -67,6 +71,7 @@
         <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
       </template>
     </div>
+    <AuditFilesDialog :open="auditOpen" @close="auditOpen = false" />
   </section>
 </template>
 
@@ -82,6 +87,7 @@ import BaseButton from "./BaseButton.vue";
 import SingleSelect from "./SingleSelect.vue";
 import SearchInput from "./SearchInput.vue";
 import LogLine from "./LogLine.vue";
+import AuditFilesDialog from "./AuditFilesDialog.vue";
 import Icon from "./BaseIcon.vue";
 import { PHONE_QUERY } from "../utils/breakpoints.ts";
 import { rem } from "../utils/rem.ts";
@@ -98,6 +104,8 @@ import { text } from "../text/index.ts";
 const L = text.logs;
 const T = text.logs.files;
 const BASE = "/api/admin/logs";
+// 운영자 감사 기록 창
+const auditOpen = ref(false);
 
 /** initialAt: 이 시각으로 연다(실시간 로그의 "밀려났어요" 줄에서 왔을 때). 그 시각이 든 파일을 선택한다 */
 const props = defineProps<{ initialAt?: number }>();

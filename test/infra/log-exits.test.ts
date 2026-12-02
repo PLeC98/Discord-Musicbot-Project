@@ -39,7 +39,7 @@ async function throughExits(write: (log: ReturnType<typeof createLogger>, record
   const file = path.join(dir, "bot.log");
   const terminal: LogRecord[] = [];
   const lm = new LogSink({ intercept: false, terminal: (rec) => terminal.push(rec) });
-  const dest = createFileDestination({ file, maxBytes: 0, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0 });
   lm.destinations.push(dest.write);
   const stream = fakeStream();
   lm.addClient(stream.res, "operator", { maxPerUser: 1, heartbeatMs: 60_000 });

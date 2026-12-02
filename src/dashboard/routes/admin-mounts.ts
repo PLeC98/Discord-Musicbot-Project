@@ -6,6 +6,7 @@ import { adminRouter } from "./admin.ts";
 import { aiLogRouter } from "./ai-log.ts";
 import { appearanceRouter } from "./appearance.ts";
 import { logFilesRouter } from "./log-files.ts";
+import { auditFilesRouter } from "./audit-files.ts";
 import { operatorsRouter } from "./operators.ts";
 import { loginBackgroundRouter } from "./login-background.ts";
 import { resetRouter } from "./reset.ts";
@@ -31,6 +32,7 @@ const ADMIN_MOUNTS: ReadonlyArray<readonly [string, Router]> = [
   ["/api/admin/reset", resetRouter],
   ["/api/admin/ai", aiLogRouter],
   ["/api/admin/logs", logFilesRouter],
+  ["/api/admin/audit", auditFilesRouter],
   ["/api/admin/uploads", uploadsRouter],
   ["/api/admin/vendor", vendorRouter],
   ["/api/admin/operators", operatorsRouter],
