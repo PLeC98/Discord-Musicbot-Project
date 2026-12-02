@@ -17,7 +17,7 @@ const isResetKind = (value: unknown): value is ResetKind => RESET_KINDS.includes
 /** 초기화 요청(POST /api/admin/reset). parts가 비면 nothing-to-save. all은 봇 이름(ResetOverview.botName)을 그대로 입력해야 받는다 */
 type ResetRequest = { kind: "audio-cache"; parts: AudioCachePart[] } | { kind: "bot-settings" | "guild-settings" | "user-data" | "listening" | "display" } | { kind: "all"; confirmName: string };
 
-/** 예약한 복원: 설정 스냅샷 이름(없으면 null), 명령 전체 백업의 오디오 캐시 */
+/** 예약한 복원: DB 스냅샷 묶음 이름(없으면 null), 명령 전체 백업의 오디오 캐시 */
 type StagedRestore = { snapshot: string | null; audioCache: boolean };
 
 /**

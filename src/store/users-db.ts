@@ -1,8 +1,7 @@
-// 사용자 데이터 DB(users.db). 그 사람 본인이 정한 값(개인 언어)을 담는다. 설정 DB와 따로 두는 이유는 되돌리기와 지우기다:
-// 설정 스냅샷을 복원해도 사람들의 선택이 되돌아가면 안 되고, 지우기 요청은 스냅샷에 남지 않게 한 번에 지운다.
+// 사용자 데이터 DB(users.db). 사용자 본인이 정한 값(개인 언어, 개인 청취 기록 설정)을 담는다. 설정 DB와 따로 두어 설정만 복원해도 사람들의 선택이 되돌아가지 않는다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
-// 명령 전체 백업은 이 파일의 사본을 users.restore.db로 담고, 다음 기동이 열기 전에 교체한다(풀어서 users.db를 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
-// 백업 뒤에 끄거나 삭제한 것이 복원으로 되살아나지 않게 현재 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽이다
+// 스냅샷 복원은 사본을 users.restore.db로 예약하고 다음 기동이 열기 전에 교체한다(users.db를 바로 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
+// 스냅샷 뒤에 끄거나 삭제한 것이 되살아나지 않게 현재 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽이다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +9,7 @@ import Database from "better-sqlite3";
 import { codedError } from "../rules/error-kind.ts";
 import { DbFile } from "./sqlite.ts";
 import type { Db } from "./sqlite.ts";
-import { keepCurrent } from "./snapshot-files.ts";
+import { keepCurrent, stagedName } from "./snapshot-files.ts";
 import { L } from "../infra/log/text.ts";
 
 const VERSION = 1;
@@ -36,8 +35,8 @@ function createTables(db: Db) {
   `);
 }
 
-/** 명령 전체 백업이 담는 이름. 다음 기동이 users.db로 교체한다 */
-const STAGED_USERS = "users.restore.db";
+/** 예약한 복원의 이름. 다음 기동이 users.db로 교체한다 */
+const STAGED_USERS = stagedName("users");
 
 type Listening = { on: boolean; deletedAt: number | null; incognitoUntil?: unknown };
 type Doc = Record<string, unknown> & { listening?: Listening };
@@ -98,9 +97,27 @@ function keepListening(staged: string, current: Map<string, Kept>) {
   }
 }
 
+// 현재 파일을 읽지 못해 스냅샷 이후 끈 사람을 알 수 없으면 모두 사용 중지로 둔다(기존 기록은 지우지 않고 새로 쌓지 않는다. 다시 켜는 것은 본인이 한다)
+function pauseAll(staged: string) {
+  const db = new Database(staged, { fileMustExist: true });
+  try {
+    db.transaction(() => {
+      const write = db.prepare("UPDATE user_settings SET data_json = ? WHERE user_id = ?");
+      for (const row of db.prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>) {
+        const doc = docOf(row.data_json);
+        if (!doc.listening || typeof doc.listening !== "object") continue;
+        doc.listening = { on: false, deletedAt: typeof doc.listening.deletedAt === "number" ? doc.listening.deletedAt : null };
+        write.run(JSON.stringify(doc), row.user_id);
+      }
+    })();
+  } finally {
+    db.close();
+  }
+}
+
 /**
- * 풀어 둔 전체 백업의 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
- * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못했다 }, 사본이 없으면 null.
+ * 예약한 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
+ * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다 }, 사본이 없으면 null.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(현재 파일을 지우지 않는다, 사본은 남는다)
  */
 function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | null {
@@ -118,7 +135,8 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | 
   const current = path.join(dir, "users.db");
   const listening = currentListening(current);
   try {
-    if (listening?.size) keepListening(staged, listening);
+    if (listening === null) pauseAll(staged);
+    else if (listening.size) keepListening(staged, listening);
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
@@ -126,7 +144,8 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | 
     if (fs.existsSync(current)) keepCurrent(dir, "users", current);
     for (const leftover of [current, `${current}-wal`, `${current}-shm`]) fs.rmSync(leftover, { force: true });
     fs.renameSync(staged, current);
-    for (const leftover of [`${staged}-wal`, `${staged}-shm`]) fs.rmSync(leftover, { force: true });
+    // 예약 설명(store/snapshots)과 구조를 보느라 열었을 때 남았을 수 있는 곁 파일
+    for (const leftover of [`${staged}.json`, `${staged}-wal`, `${staged}-shm`]) fs.rmSync(leftover, { force: true });
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }

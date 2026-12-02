@@ -8,22 +8,21 @@ import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "core" });
 import { ownerOnly } from "../infra/owner-only.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
-import type { SnapshotKind } from "../rules/snapshots.ts";
+import { SNAPSHOT_DBS, type SnapshotDb, type SnapshotKind } from "../rules/snapshots.ts";
 import { L } from "../infra/log/text.ts";
-
-/** 스냅샷에 담는 DB(파일 이름에서 .db를 뺀 것). 뜨고 정리하는 차례다 */
-const SNAPSHOT_DBS = ["settings", "users", "listening"] as const;
-type SnapshotDb = (typeof SNAPSHOT_DBS)[number];
 
 const NAME = /^(settings|users|listening)-(daily|before-import|before-restore|before-reset)-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2})(\d{2}))?(?:-(\d+))?\.db$/;
 
-/** 스냅샷 파일 이름을 푼다. at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
-function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; at: number } | null {
+/** 스냅샷 파일 이름을 푼다. key: 묶음 이름(DB를 뺀 종류와 시각), at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
+function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; key: string; at: number } | null {
   const m = NAME.exec(name);
   if (!m) return null;
   const [, db, kind, y, mo, d, h = "0", mi = "0", s = "0"] = m;
-  return { db: db as SnapshotDb, kind: kind as SnapshotKind, at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
+  return { db: db as SnapshotDb, kind: kind as SnapshotKind, key: name.slice(db.length + 1, -".db".length), at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
 }
+
+/** 예약한 복원이 놓이는 이름(DB 폴더 안). 다음 기동이 열기 전에 교체한다 */
+const stagedName = (db: SnapshotDb) => `${db}.restore.db`;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const day = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
@@ -116,5 +115,5 @@ function keepCurrent(dir: string, db: SnapshotDb, current: string, at = new Date
   return name;
 }
 
-export { SNAPSHOT_DBS, parseName, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
+export { SNAPSHOT_DBS, parseName, stagedName, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
 export type { SnapshotDb };

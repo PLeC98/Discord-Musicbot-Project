@@ -13,18 +13,18 @@ import Database from "better-sqlite3";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "core" });
 import { codeOf, codedError, messageOf } from "../rules/error-kind.ts";
-import { settingsDb, VERSION } from "./settings-db.ts";
+import { settingsDb } from "./settings-db.ts";
 import { usersDb } from "./users-db.ts";
 import { listeningDb } from "./listening-db.ts";
 import { fileBytes, type DbFile } from "./sqlite.ts";
 import * as userSettings from "./user-settings.ts";
 import { ownerOnly } from "../infra/owner-only.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
-import type { Snapshot, SnapshotKind } from "../rules/snapshots.ts";
+import { SNAPSHOT_DBS, type Snapshot, type SnapshotDb, type SnapshotKind, type SnapshotSet, type StagedSnapshot } from "../rules/snapshots.ts";
 import { L } from "../infra/log/text.ts";
 import { rule } from "../rules/rule-problem.ts";
 import { ruleError } from "../rules/text/index.ts";
-import { SNAPSHOT_DBS, backupsOf, claimSet, day, dropWal, keepCurrent, parseName, stamp, syncFile, type SnapshotDb } from "./snapshot-files.ts";
+import { backupsOf, claimSet, day, dropWal, keepCurrent, parseName, stagedName, stamp, syncFile } from "./snapshot-files.ts";
 import type { CheckResult, EraseResult, SnapshotJob } from "./snapshot-worker.ts";
 
 const KEEP_DAILY = 7;
@@ -38,7 +38,7 @@ const STALE_PART_MS = 60 * 60_000;
 const JOB_TIMEOUT_MS = 10 * 60_000;
 /** 지금 DB에서 지운 뒤 사본에 반영하기까지 기다리는 시간(ms). 잇따른 삭제를 한 번에 묶는다 */
 const ERASE_DELAY_MS = 5_000;
-const STAGED = "settings.restore.db";
+const STAGED = stagedName("settings");
 
 const SOURCES: Record<SnapshotDb, DbFile> = { settings: settingsDb, users: usersDb, listening: listeningDb };
 
@@ -61,7 +61,7 @@ function serial<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-type Found = Snapshot & { db: SnapshotDb };
+type Found = Snapshot & { db: SnapshotDb; key: string };
 
 // 폴더의 스냅샷 전부(새것부터). 폴더가 없으면 아직 뜬 것이 없다
 function listAll(dir: string): Found[] {
@@ -78,7 +78,7 @@ function listAll(dir: string): Found[] {
   for (const name of names) {
     const parsed = parseName(name);
     if (!parsed) continue;
-    found.push({ name, db: parsed.db, kind: parsed.kind, at: parsed.at, bytes: fs.statSync(path.join(folder, name)).size });
+    found.push({ name, db: parsed.db, key: parsed.key, kind: parsed.kind, at: parsed.at, bytes: fs.statSync(path.join(folder, name)).size });
   }
   return found.sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
 }
@@ -88,6 +88,17 @@ function list(dir = dbDir()): Snapshot[] {
   return listAll(dir)
     .filter((one) => one.db === "settings")
     .map(({ name, kind, at, bytes }) => ({ name, kind, at, bytes }));
+}
+
+/** 묶음 목록(새것부터, 백업 탭) */
+function sets(dir = dbDir()): SnapshotSet[] {
+  const byKey = new Map<string, SnapshotSet>();
+  for (const one of listAll(dir)) {
+    const set = byKey.get(one.key) ?? { key: one.key, kind: one.kind, at: one.at, bytes: {} };
+    set.bytes[one.db] = one.bytes;
+    byKey.set(one.key, set);
+  }
+  return [...byKey.values()];
 }
 
 // 삭제하지 못하면(Windows에서 다른 프로그램이 열어 둠) 남기고 알린다. 다음 정리가 다시 삭제한다
@@ -290,40 +301,68 @@ function eraseSoon(delayMs = ERASE_DELAY_MS) {
   eraseTimer.unref();
 }
 
-// 스냅샷 파일이 이 봇의 settings.db 형식인지(구조 버전, 표). 아니면 예외를 던진다
-function checkSnapshot(file: string) {
-  const db = new Database(file, { readonly: true, fileMustExist: true });
+// 스냅샷 파일이 이 봇의 그 DB 형식인지(구조 버전, 표). 아니면 SNAPSHOT_MISMATCH 예외를 던진다
+function checkVersion(db: SnapshotDb, file: string) {
+  const conn = new Database(file, { readonly: true, fileMustExist: true });
   try {
-    const found = db.pragma("user_version", { simple: true }) as number;
-    if (found !== VERSION) throw ruleError(rule("snapshot-version", { version: found, botVersion: VERSION }), { code: "SNAPSHOT_MISMATCH" });
-    db.prepare("SELECT COUNT(*) FROM documents").get();
+    const found = conn.pragma("user_version", { simple: true }) as number;
+    const version = SOURCES[db].spec.version;
+    if (found !== version) throw ruleError(rule("snapshot-version", { version: found, botVersion: version }), { code: "SNAPSHOT_MISMATCH" });
+    if (db === "settings") conn.prepare("SELECT COUNT(*) FROM documents").get();
   } finally {
-    db.close();
+    conn.close();
   }
 }
 
-/**
- * 선택한 스냅샷을 복원으로 예약한다(다음 기동에 교체한다). 없는 이름이면 SNAPSHOT_NOT_FOUND.
- * keepScope: 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게)
- */
-function stage(name: string, { keepScope = false }: { keepScope?: boolean } = {}) {
-  const dir = dbDir();
-  const found = parseName(name)?.db === "settings" ? list(dir).find((one) => one.name === name) : undefined;
-  if (!found) throw codedError("SNAPSHOT_NOT_FOUND", L.core.snapshotNotFound({ name }));
-  const from = path.join(backupsOf(dir), found.name);
-  checkSnapshot(from);
-  const to = path.join(dir, STAGED);
-  fs.copyFileSync(from, `${to}.tmp`);
-  fs.renameSync(`${to}.tmp`, to);
-  fs.writeFileSync(path.join(dir, `${STAGED}.json`), JSON.stringify({ from: found.name, ...(keepScope ? { keepScope: true } : {}) }));
-  ownerOnly(to);
-}
+const stagedFile = (dir: string, db: SnapshotDb) => path.join(dir, stagedName(db));
+const peopleNow = () => [...userSettings.listeningUsers()].map(([userId, setting]): [string, number | null] => [userId, setting.deletedAt]);
 
-/** 복원 예약을 취소한다 */
+/** 예약한 복원을 모두 취소한다 */
 function unstage() {
   const dir = dbDir();
-  fs.rmSync(path.join(dir, STAGED), { force: true });
-  fs.rmSync(path.join(dir, `${STAGED}.json`), { force: true });
+  for (const db of SNAPSHOT_DBS) for (const file of [stagedFile(dir, db), `${stagedFile(dir, db)}.json`, `${stagedFile(dir, db)}.tmp`]) fs.rmSync(file, { force: true });
+}
+
+type StageOptions = {
+  /** 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게) */
+  keepScope?: boolean;
+  /** 사본 검사(시험이 바꿔 끼운다) */
+  check?: (files: string[]) => Promise<CheckResult[]>;
+};
+
+/**
+ * 묶음(key)에서 고른 DB를 복원으로 예약한다(다음 기동에 교체한다). 앞서 예약한 것은 취소한다.
+ * 묶음에 없는 DB면 SNAPSHOT_NOT_FOUND, 구조 버전이 다르면 SNAPSHOT_MISMATCH, 사본이 검사를 통과하지 못하면 SNAPSHOT_DAMAGED 예외(그때는 아무것도 예약하지 않는다).
+ * 청취 기록은 스냅샷 이후 지운 것을 빼고 예약한다
+ */
+function stage(key: string, dbs: readonly SnapshotDb[], { keepScope = false, check = checkFiles }: StageOptions = {}): Promise<void> {
+  return serial(async () => {
+    const dir = dbDir();
+    const have = new Map(listAll(dir).map((one) => [one.name, one]));
+    const names = dbs.map((db) => `${db}-${key}.db`);
+    if (!dbs.length || names.some((name, i) => have.get(name)?.db !== dbs[i])) throw codedError("SNAPSHOT_NOT_FOUND", L.core.snapshotNotFound({ name: key }));
+    const files = names.map((name) => path.join(backupsOf(dir), name));
+    for (const [i, db] of dbs.entries()) checkVersion(db, files[i]);
+    const results = await check(files);
+    const bad = files.findIndex((_file, i) => results[i]?.ok !== true);
+    if (bad >= 0) throw ruleError(rule("snapshot-damaged", { name: names[bad] }), { code: "SNAPSHOT_DAMAGED" });
+
+    unstage();
+    try {
+      for (const [i, db] of dbs.entries()) {
+        const to = stagedFile(dir, db);
+        fs.copyFileSync(files[i], `${to}.tmp`);
+        if (db === "listening") await runJob<EraseResult>({ erase: { live: listeningDb.get().name, people: peopleNow(), files: [`${to}.tmp`] } });
+        fs.renameSync(`${to}.tmp`, to);
+        ownerOnly(to);
+        fs.writeFileSync(`${to}.json`, JSON.stringify({ from: names[i], ...(db === "settings" && keepScope ? { keepScope: true } : {}) }));
+      }
+    } catch (error) {
+      // 일부만 예약된 채로 두지 않는다
+      unstage();
+      throw error;
+    }
+  });
 }
 
 // 봇 운영자 범위(운영 설정값 OPERATOR_SCOPE). 앱 소유자만 바꾸므로 앱 소유자가 예약하지 않은 복원은 현재 값을 옮겨 둔다
@@ -364,16 +403,22 @@ function carryScope(current: string, staged: string) {
   }
 }
 
-/** 예약한 스냅샷 이름(없으면 null) */
-function staged(dir = dbDir()): string | null {
-  if (!fs.existsSync(path.join(dir, STAGED))) return null;
+// 예약 설명의 원래 사본 이름(설명이 없거나 손으로 놓은 예약이면 예약한 파일 이름)
+function stagedFrom(dir: string, db: SnapshotDb): string {
   try {
-    return (JSON.parse(fs.readFileSync(path.join(dir, `${STAGED}.json`), "utf8")) as { from?: string }).from ?? STAGED;
+    return (JSON.parse(fs.readFileSync(`${stagedFile(dir, db)}.json`, "utf8")) as { from?: string }).from ?? stagedName(db);
   } catch (error) {
-    // 설명 파일이 없으면 예약한 파일 이름으로 부른다
-    if (codeOf(error) !== "ENOENT") log.warn(L.core.stagedSettingsDbNoteReadFailed({ error: messageOf(error) }));
-    return STAGED;
+    if (codeOf(error) !== "ENOENT") log.warn(L.core.stagedDbNoteReadFailed({ file: stagedName(db), error: messageOf(error) }));
+    return stagedName(db);
   }
+}
+
+/** 예약한 복원: 묶음 이름과 DB(없으면 null). 묶음 이름은 예약 설명이 없으면 예약한 파일 이름이다 */
+function staged(dir = dbDir()): StagedSnapshot | null {
+  const dbs = SNAPSHOT_DBS.filter((db) => fs.existsSync(stagedFile(dir, db)));
+  if (!dbs.length) return null;
+  const from = stagedFrom(dir, dbs[0]);
+  return { key: parseName(from)?.key ?? from, dbs };
 }
 
 /**
@@ -381,12 +426,12 @@ function staged(dir = dbDir()): string | null {
  * 교체한 스냅샷 이름(없었으면 null)
  */
 function applyStaged(dir: string): string | null {
-  const from = staged(dir);
-  if (!from) return null;
+  if (!fs.existsSync(stagedFile(dir, "settings"))) return null;
+  const from = stagedFrom(dir, "settings");
   const current = path.join(dir, "settings.db");
   // 다른 버전의 봇이 만든 설정 DB면 교체하지 않는다(교체하면 구조가 맞지 않아 어차피 열지 못한다). 예약은 남는다
   try {
-    checkSnapshot(path.join(dir, STAGED));
+    checkVersion("settings", path.join(dir, STAGED));
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedSettingsDbSkipped({ source: from, error: messageOf(error), stagedFile: STAGED })), { dbFile: "settings.db" });
   }
@@ -406,4 +451,4 @@ function applyStaged(dir: string): string | null {
   return from;
 }
 
-export { list, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, dropWal, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, STALE_PART_MS };
+export { list, sets, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, dropWal, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, STALE_PART_MS };

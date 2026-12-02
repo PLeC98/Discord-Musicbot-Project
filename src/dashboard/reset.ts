@@ -117,8 +117,8 @@ function resetDisplay(by: string) {
 
 // 명령 전체 백업이 풀어 둔 오디오 캐시 번들(열린 설정 DB의 폴더 안)
 const stagedAudioFile = () => path.join(path.dirname(settingsDb.get().name), STAGED_AUDIO);
-// 예약한 복원: 설정 스냅샷, 명령 전체 백업의 오디오 캐시
-const stagedRestore = (): StagedRestore => ({ snapshot: snapshots.staged(), audioCache: fs.existsSync(stagedAudioFile()) });
+// 예약한 복원: DB 스냅샷 묶음, 명령 전체 백업의 오디오 캐시
+const stagedRestore = (): StagedRestore => ({ snapshot: snapshots.staged()?.key ?? null, audioCache: fs.existsSync(stagedAudioFile()) });
 
 /**
  * 카드가 줄마다 표시하는 지금 양

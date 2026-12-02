@@ -116,6 +116,20 @@ test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 �
   assert.ok(fs.existsSync(path.join(dir, "users.db")), "현재 파일을 지우지 않는다");
 });
 
+test("지금 파일을 읽지 못하면 사본 뒤에 끈 사람을 알 수 없어 모든 사람의 개인 기록을 사용 중지로 둔다(기록 시각은 그대로)", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  userSettings.setListening("was-on", { on: true, deletedAt: 5 });
+  const dir = path.join(store.dir, "unreadable");
+  fs.mkdirSync(dir);
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  fs.writeFileSync(path.join(dir, "users.db"), "깨진 파일");
+  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: true });
+  const replaced = new Database(path.join(dir, "users.db"), { readonly: true });
+  assert.deepEqual(JSON.parse(replaced.prepare("SELECT data_json FROM user_settings WHERE user_id = 'was-on'").pluck().get() as string).listening, { on: false, deletedAt: 5 });
+  replaced.close();
+});
+
 test("사용자 데이터 DB를 교체하기 전의 현재 파일은 backups에 before-restore 사본으로 남긴다", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");

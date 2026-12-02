@@ -180,6 +180,8 @@ const RULE_CODES = [
   "doc-revision-conflict",
   // 복원할 스냅샷의 구조 버전이 이 봇과 다르다(store/snapshots). version: 스냅샷의 것, botVersion: 봇의 것
   "snapshot-version",
+  // 복원할 스냅샷 사본이 검사를 통과하지 못했다(store/snapshots). name: 사본 파일 이름
+  "snapshot-damaged",
   // 봇 상태 탭의 연결(dashboard/status/links)
   "link-off",
   "link-no-key",

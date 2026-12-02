@@ -169,9 +169,10 @@ const dashboard = {
   exportAborted: ({ error }: { error: string }) => `설정 내보내기 전송 중단: ${error}`,
   exportStreamFailed: ({ kind, error }: { kind: string; error: string }) => `ZIP 스트리밍 전송 실패(다운로드된 파일 불완전): 종류=${kind} | ${error}`,
   importFailed: ({ error }: { error: string }) => `설정 불러오기 실패: ${error}`,
-  restoreScheduleFailed: ({ error }: { error: string }) => `설정 DB 복원 예약 실패: ${error}`,
-  restoreScheduled: ({ name, by }: { name: string; by: string }) => `대시보드에서 설정 DB 복원 예약: ${name}(다음 기동에 교체). 실행 ${by}`,
-  restoreCancelled: ({ was, by }: { was: string; by: string }) => `대시보드에서 설정 DB 복원 예약 취소: ${was}. 실행 ${by}`,
+  restoreScheduleFailed: ({ error }: { error: string }) => `DB 스냅샷 복원 예약 실패: ${error}`,
+  /** name: 묶음 이름, dbs: 고른 DB(쉼표로 이음) */
+  restoreScheduled: ({ name, dbs, by }: { name: string; dbs: string; by: string }) => `대시보드에서 DB 스냅샷 복원 예약: ${name} (${dbs}, 다음 기동에 교체). 실행 ${by}`,
+  restoreCancelled: ({ was, by }: { was: string; by: string }) => `대시보드에서 DB 스냅샷 복원 예약 취소: ${was}. 실행 ${by}`,
   trackCacheSaveFailed: ({ error }: { error: string }) => `캐시 DB 저장 실패: ${error}`,
   listeningEditsSaveFailed: ({ error }: { error: string }) => `청취 기록 수정 저장 실패: ${error}`,
   tunablesSaveFailed: ({ error }: { error: string }) => `운영 설정값 저장 실패: ${error}`,

@@ -233,11 +233,12 @@ const WEB = {
   "archive-too-many-files": { status: 422, title: "Too many cache files for one archive", params: ["max"] },
   // 미리 보기 때 올린 파일이 없다(1시간이 지났거나 봇이 다시 시작됐다)
   "upload-gone": { status: 410, title: "Uploaded file is gone" },
-  // 설정 DB 스냅샷 복원: 없는 이름, 이 봇과 구조가 다른 스냅샷
+  // DB 스냅샷 복원: 없는 이름, 이 봇과 구조가 다른 스냅샷, 검사를 통과하지 못한 사본
   "snapshot-not-found": { status: 404, title: "Snapshot not found" },
   // 로그인한 기기 목록의 그 세션이 그사이 끝났다(로그아웃, 기한)
   "device-not-found": { status: 404, title: "Signed-in device not found" },
   "snapshot-mismatch": { status: 409, title: "Snapshot does not match this bot" },
+  "snapshot-damaged": { status: 409, title: "Snapshot is damaged" },
   // AI 리퀘스트 로그: 없는 행(저장 용량을 넘어 삭제됐거나 모두 삭제했다)
   "ai-log-not-found": { status: 404, title: "Request log entry not found" },
   // 로그 파일 보기: 보관 개수를 넘어 삭제됐거나 파일 로그를 껐다

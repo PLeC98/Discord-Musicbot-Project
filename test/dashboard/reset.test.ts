@@ -132,11 +132,11 @@ test("봇 설정, 서버별 설정: 스냅샷을 뜨는 사이 중단되면(go�
 });
 
 test("봇 전체 초기화: 스냅샷을 뜨는 사이 중단되면 예약한 복원을 취소하지 않고 초기화도 예약하지 않는다", async () => {
-  const kept = await snapshots.take("before-reset");
-  snapshots.stage(kept);
+  const kept = (await snapshots.take("before-reset")).replace(/^settings-/, "").replace(/\.db$/, "");
+  await snapshots.stage(kept, ["settings"]);
   const fullReset = await import("../../src/store/full-reset.ts");
   await assert.rejects(reset.stageFullReset("tester", false, ended), /세션이 끝났다/);
-  assert.equal(snapshots.staged(), kept, "예약한 복원이 남는다");
+  assert.equal(snapshots.staged()?.key, kept, "예약한 복원이 남는다");
   assert.equal(fullReset.requested(), false, "초기화를 예약하지 않는다");
   snapshots.unstage();
 });

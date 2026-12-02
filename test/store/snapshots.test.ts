@@ -15,14 +15,8 @@ import { Worker } from "node:worker_threads";
 const store = openTempStore("snapshots-");
 const backups = path.join(store.dir, "backups");
 const read = (name: string) => settingsDocs.read(name).data;
-const failsWith = (code: string, fn: () => unknown) => {
-  try {
-    fn();
-  } catch (error) {
-    return codeOf(error) === code;
-  }
-  return false;
-};
+// 설정 DB 사본 이름에서 묶음 이름
+const keyOf = (name: string) => name.replace(/^settings-/, "").replace(/\.db$/, "");
 
 beforeEach(() => {
   fs.rmSync(backups, { recursive: true, force: true });
@@ -90,6 +84,36 @@ test("불러오기, 복원, 초기화 전 사본은 30일이 지나면 지운다
   );
 });
 
+test("묶음 목록: 같은 종류와 시각의 사본을 한 줄로, DB마다 크기", async () => {
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const [row] = snapshots.sets();
+  assert.equal(row.key, "before-import-2026-10-11-070000");
+  assert.equal(row.kind, "before-import");
+  assert.deepEqual(Object.keys(row.bytes).sort(), ["listening", "settings", "users"]);
+});
+
+test("복원 예약: 고른 DB만 예약하고, 다시 예약하면 앞의 것을 바꾼다. 취소하면 모두 지운다", async () => {
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const key = "before-import-2026-10-11-070000";
+  await snapshots.stage(key, ["users", "listening"]);
+  assert.deepEqual(snapshots.staged(), { key, dbs: ["users", "listening"] });
+  assert.ok(fs.existsSync(path.join(store.dir, "listening.restore.db")));
+  await snapshots.stage(key, ["settings"]);
+  assert.deepEqual(snapshots.staged(), { key, dbs: ["settings"] }, "앞의 예약은 남지 않는다");
+  snapshots.unstage();
+  assert.deepEqual(
+    fs.readdirSync(store.dir).filter((name) => name.includes(".restore.db")),
+    [],
+  );
+});
+
+test("복원 예약: 사본이 검사에 걸리면 아무것도 예약하지 않는다", async () => {
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const damaged = async (files: string[]) => files.map((file) => ({ file, ok: !file.includes("users-"), detail: "깨짐" }));
+  await assert.rejects(snapshots.stage("before-import-2026-10-11-070000", ["settings", "users"], { check: damaged }), (error) => codeOf(error) === "SNAPSHOT_DAMAGED");
+  assert.equal(snapshots.staged(), null);
+});
+
 test("검사 워커는 깨진 파일을 통과시키지 않는다", async () => {
   const name = await snapshots.take("before-import", new Date(2026, 9, 12));
   const file = path.join(store.dir, "broken-copy.db");
@@ -135,8 +159,8 @@ test("복원: 예약하면 다음 기동이 열기 전에 교체하고, 바꾸�
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
   settingsDocs.write("status", { messages: ["지금 것"] }, 1);
 
-  snapshots.stage(name);
-  assert.equal(snapshots.staged(), name);
+  await snapshots.stage(keyOf(name), ["settings"]);
+  assert.deepEqual(snapshots.staged(), { key: keyOf(name), dbs: ["settings"] });
   assert.deepEqual(read("status"), { messages: ["지금 것"] }, "예약만 한다");
 
   stores.close();
@@ -159,14 +183,14 @@ test("복원: 앱 소유자가 아닌 사람이 예약했으면 봇 운영자 �
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
   settingsDocs.write("tunables", { QUEUE_MAX_TRACKS: "77" }, settingsDocs.read("tunables").revision);
 
-  snapshots.stage(name, { keepScope: true });
+  await snapshots.stage(keyOf(name), ["settings"], { keepScope: true });
   stores.close();
   snapshots.applyStaged(store.dir);
   stores.open(store.dir);
   assert.deepEqual(read("tunables"), { QUEUE_MAX_TRACKS: "300" }, "범위는 현재 값(없음)");
 
   settingsDocs.write("tunables", { OPERATOR_SCOPE: "admin" }, settingsDocs.read("tunables").revision);
-  snapshots.stage(name);
+  await snapshots.stage(keyOf(name), ["settings"]);
   stores.close();
   snapshots.applyStaged(store.dir);
   stores.open(store.dir);
@@ -175,7 +199,7 @@ test("복원: 앱 소유자가 아닌 사람이 예약했으면 봇 운영자 �
 
 test("예약을 취소하면 교체하지 않는다", async () => {
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
-  snapshots.stage(name);
+  await snapshots.stage(keyOf(name), ["settings"]);
   snapshots.unstage();
   assert.equal(snapshots.staged(), null);
   stores.close();
@@ -184,14 +208,14 @@ test("예약을 취소하면 교체하지 않는다", async () => {
 });
 
 test("없는 이름, 폴더 밖 이름, 구조 버전이 다른 스냅샷은 예약하지 않는다", async () => {
-  assert.ok(failsWith("SNAPSHOT_NOT_FOUND", () => snapshots.stage("settings-daily-1999-01-01.db")));
-  assert.ok(failsWith("SNAPSHOT_NOT_FOUND", () => snapshots.stage("../settings.db")));
+  await assert.rejects(snapshots.stage("daily-1999-01-01", ["settings"]), (error) => codeOf(error) === "SNAPSHOT_NOT_FOUND");
+  await assert.rejects(snapshots.stage("../settings", ["settings"]), (error) => codeOf(error) === "SNAPSHOT_NOT_FOUND");
 
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
   const db = new Database(path.join(backups, name));
   db.pragma("user_version = 99");
   db.close();
-  assert.ok(failsWith("SNAPSHOT_MISMATCH", () => snapshots.stage(name)));
+  await assert.rejects(snapshots.stage(keyOf(name), ["settings"]), (error) => codeOf(error) === "SNAPSHOT_MISMATCH");
   assert.equal(snapshots.staged(), null);
 });
 
@@ -208,8 +232,8 @@ test("같은 초에 두 번 떠도 앞선 스냅샷을 덮어쓰지 않고(-2 �
     [],
     "뜨던 파일(.part)이 남지 않는다",
   );
-  snapshots.stage(second);
-  assert.equal(snapshots.staged(), second);
+  await snapshots.stage(keyOf(second), ["settings"]);
+  assert.deepEqual(snapshots.staged(), { key: keyOf(second), dbs: ["settings"] });
 });
 
 test("뜨다 멈춰 남은 .part는 한 시간이 지나면 삭제하고, 뜨는 중일 수 있는 새 파일은 둔다", async () => {
@@ -227,7 +251,7 @@ test("뜨다 멈춰 남은 .part는 한 시간이 지나면 삭제하고, 뜨는
 
 test("뜬 스냅샷은 읽기 전용으로 열어도(복원 예약 시 스키마 확인, 외부 뷰어 열람) 보조 파일(-wal, -shm)이 생기지 않는다", async () => {
   const name = await snapshots.take("daily", new Date(2026, 9, 10));
-  snapshots.stage(name);
+  await snapshots.stage(keyOf(name), ["settings"]);
   const viewer = new Database(path.join(backups, name), { readonly: true });
   viewer.prepare("SELECT COUNT(*) FROM documents").get();
   viewer.close();
@@ -298,7 +322,7 @@ test("손으로 복원(기동 실패 안내대로 스냅샷을 settings.restore.
 // 다른 프로그램이 이전 시점을 읽고 있으면 -wal을 본 파일에 다 반영하지 못한다(Windows는 열린 파일을 삭제하지 못해 교체가 RESTORE_FAILED로 멈추므로 거기까지 가지 않는다)
 test("복원 전 사본: 다른 연결이 읽는 중이라 -wal을 반영하지 못해도 -wal에만 있는 내용까지 남긴다", { skip: process.platform === "win32" ? "Windows는 열린 settings.db를 삭제하지 못한다" : false }, async () => {
   const name = await snapshots.take("daily", new Date(2026, 9, 12));
-  snapshots.stage(name);
+  await snapshots.stage(keyOf(name), ["settings"]);
   stores.close();
   const file = path.join(store.dir, "settings.db");
   const reader = new Database(file);

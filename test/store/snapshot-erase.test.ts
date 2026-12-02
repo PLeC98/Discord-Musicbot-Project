@@ -82,3 +82,19 @@ test("스냅샷이 없어도 장부는 비운다(쌓이지 않는다)", async ()
   assert.equal(await snapshots.eraseNow(), 0);
   assert.equal(live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get(), 0);
 });
+
+test("복원으로 예약한 청취 기록 사본에서도 그 뒤에 지운 것은 빠진다", async () => {
+  userSettings.setListening("u1", { on: true, deletedAt: null });
+  putPersonal("u1", "keep", 1 * HOUR);
+  putPersonal("u1", "gone", 2 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 12, 7, 0, 0));
+  personal.deletePersonalPlays("u1", ["gone"]);
+  await snapshots.stage("before-import-2026-10-12-070000", ["listening"]);
+  const staged = new Database(path.join(store.dir, "listening.restore.db"), { readonly: true });
+  try {
+    assert.deepEqual(staged.prepare("SELECT play_id FROM personal_plays").pluck().all(), ["keep"]);
+  } finally {
+    staged.close();
+    snapshots.unstage();
+  }
+});
