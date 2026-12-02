@@ -34,7 +34,7 @@ const guild = {
 };
 const players = new Map<string, Player>();
 const announced: unknown[] = [];
-const panels = { panelChannel: async () => ({ isSendable: () => true, send: async (view: unknown) => (announced.push(view), { delete: async () => {} }) }), updatePlaying: async () => {} };
+const panels = { noticeChannel: async () => ({ isSendable: () => true, send: async (view: unknown) => (announced.push(view), { delete: async () => {} }) }), updatePlaying: async () => {} };
 
 // 곡을 틀고 있는 플레이어. 자동재생 장르만 들고 있다
 function playingPlayer() {
@@ -74,7 +74,7 @@ test("장르 목록: 설정 파일의 순서로 이름, 이모지(디스코드 �
   );
 });
 
-test("켜기, 바꾸기, 끄기: 지금 장르가 상태에 실리고, 켠 결과는 패널 채널에도 알린다", async () => {
+test("켜기, 바꾸기, 끄기: 지금 장르가 상태에 실리고, 켠 결과는 알림 채널에도 알린다", async () => {
   const player = playingPlayer();
   players.set(GUILD_ID, player);
   const [first, second] = Object.keys(genreConfig.genres().genres);

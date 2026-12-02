@@ -56,9 +56,7 @@ import * as cookieJar from "../../store/cookie-jar.ts";
 import * as documents from "../../config/documents.ts";
 import { ageContent, setAgeContent } from "../../config/age-content.ts";
 import * as geoip from "../geoip.ts";
-import type { Guild, GuildBasedChannel } from "discord.js";
 import { announceEmbed } from "../discord-notice.ts";
-import * as guildSettings from "../../store/guild-settings.ts";
 import * as youtubeSource from "../../sources/youtube/index.ts";
 import * as autoplaySources from "../../autoplay/sources/index.ts";
 import * as assist from "../../autoplay/assist/index.ts";
@@ -109,20 +107,6 @@ adminRouter.post("/restart", (req, res) => {
   res.status(202).json({ restarting: true } satisfies RestartReply);
 });
 
-// 공지를 보낼 채널: 전용 채널 → 시스템 채널 → 보낼 수 있는 첫 텍스트 채널
-async function announceChannel(guild: Guild) {
-  const me = guild.members.me;
-  const writable = (c: GuildBasedChannel | null | undefined) => (c && c.isTextBased() && !c.isThread() && me && c.permissionsFor(me)?.has("SendMessages") ? c : null);
-
-  const botChannelId = await guildSettings.getBotChannel(guild.id);
-  const preferred = writable(botChannelId ? guild.channels.cache.get(botChannelId) : null) ?? writable(guild.systemChannel);
-  if (preferred) return preferred;
-  return [...guild.channels.cache.values()]
-    .map(writable)
-    .filter((c) => c !== null)
-    .sort((a, b) => a.position - b.position)[0];
-}
-
 adminRouter.post("/broadcast", async (req, res) => {
   const { message, type = "maintenance" } = req.body ?? {};
 
@@ -133,13 +117,13 @@ adminRouter.post("/broadcast", async (req, res) => {
   if (body.length > ANNOUNCE_MAX) return sendProblem(res, "announce-too-long", { max: ANNOUNCE_MAX, length: body.length });
   if (!isAnnounceKind(type)) return sendProblem(res, "bad-announce-type");
 
-  const { client } = req.app.locals.bot;
+  const { client, panels, players } = req.app.locals.bot;
   if (!client.isReady()) return sendProblem(res, "bot-not-ready");
 
   // 서버마다 따로 보낸다. 한 서버가 늦어도 다른 서버는 기다리지 않는다
   const results = await Promise.allSettled(
     [...client.guilds.cache.values()].map(async (guild) => {
-      const ch = await announceChannel(guild);
+      const ch = await panels.noticeChannel(guild, players.get(guild.id));
       if (!ch) throw logTextError(L.dashboard.announceNoChannel());
       // 채널을 찾는 사이 세션이 끝났으면 이 서버에는 보내지 않는다
       sessionRequests.assertSignedIn(req);

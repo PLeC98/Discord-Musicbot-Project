@@ -107,7 +107,7 @@ const client = {
   guilds: { cache: new Map([["g1", guild]]) },
 };
 const players = new Map<string, Player>();
-const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, panelChannel: async () => null } });
+const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, noticeChannel: async () => null } });
 
 // 한 셀을 세운다. 호출한 메서드를 모을 곳을 돌려준다
 function arrange(state: string) {

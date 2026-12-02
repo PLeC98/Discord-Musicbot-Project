@@ -61,7 +61,7 @@ const client = {
   guilds: { cache: new Map([[GUILD_ID, guild]]) },
 };
 const players = new Map<string, Player>();
-const panels = { updatePlaying: async () => {}, panelChannel: async () => null };
+const panels = { updatePlaying: async () => {}, noticeChannel: async () => null };
 
 let server: Server;
 let base: string;

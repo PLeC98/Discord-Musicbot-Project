@@ -91,7 +91,7 @@ const marker = (_req: Request, _res: Response, next: NextFunction) => {
 };
 
 const real = await realSessionApp("session-check-admin-", (app) => {
-  app.locals.bot = Object.assign(fakeBot({ client: { isReady: () => true, user: { username: "테스트 봇" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } } }), { appEmojis });
+  app.locals.bot = Object.assign(fakeBot({ client: { isReady: () => true, user: { username: "테스트 봇" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, panels: { noticeChannel: async (g: typeof guild) => g.channels.cache.get(BOT_CHANNEL) } }), { appEmojis });
   app.locals.restart = null;
   app.use(bodyLimit());
   app.use("/api/admin/track-cache", marker, trackCacheRouter);

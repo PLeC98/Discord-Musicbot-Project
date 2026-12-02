@@ -1,4 +1,4 @@
-// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 바, 새 리캡 알림 줄
+// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 바, 새 리캡 알림 줄, 알림 채널
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";
 import { test, after } from "node:test";
@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { NowPlayingPanel } from "../../src/ui/now-playing-panel.ts";
 import { COMPONENTS_BYTES_MAX, componentsBytes } from "../../src/ui/message-size.ts";
 import { displayWidth } from "../../src/rules/clip-text.ts";
-import { Collection, MessageFlags, WebhookClient, type Client, type GuildTextBasedChannel } from "discord.js";
+import { Collection, MessageFlags, WebhookClient, type Client, type Guild, type GuildTextBasedChannel } from "discord.js";
+import type { PanelRecord } from "../../src/store/panel-records.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 import { fake, fakePlayer } from "../helpers/fake.ts";
 import * as tempStore from "../helpers/temp-store.ts";
@@ -676,4 +677,27 @@ test("재생 패널 그리기: 그리는 사이 같은 서버의 새 플레이�
   gate.release();
   await Promise.all([old, fresh]);
   assert.deepEqual(drawn, ["옛", "새"]);
+});
+
+// ── 알림 채널 ──
+
+test("알림 채널: 전용 채널, 재생 중인 채널, 마지막 패널 채널, 시스템 채널 차례로 봇이 메시지를 보낼 수 있는 첫 채널. 없으면 null", async () => {
+  const writable = (id: string, ok = true) => fake<GuildTextBasedChannel>({ id, send: async () => ({}), isTextBased: () => true, isThread: () => false, viewable: ok, guild: { members: { me: { isCommunicationDisabled: () => false } } }, permissionsFor: () => ({ has: () => true }) });
+  const [bot, locked, playing, last, system] = [writable("bot"), writable("locked", false), writable("playing"), writable("last"), writable("system")];
+  const guild = { id: "g-notice", systemChannel: system as GuildTextBasedChannel | null, channels: { cache: new Collection([bot, locked, playing, last, system].map((c) => [c.id, c])) } };
+  let record: PanelRecord | null = { channelId: "last", messageId: "m1" };
+  const panels = new NowPlayingPanel(fake<Client>({}), new Map(), { panelStore: { getPanel: async () => record, setPanel: async () => {} } });
+  const player = fakePlayer({ guild, textChannel: playing });
+  const noticeAt = async (p: typeof player | null) => (await panels.noticeChannel(fake<Guild>(guild), p))?.id ?? null;
+
+  tempStore.setGuild("g-notice", { botChannel: "bot" });
+  assert.equal(await noticeAt(player), "bot");
+  tempStore.setGuild("g-notice", { botChannel: "locked" });
+  assert.equal(await noticeAt(player), "playing", "메시지를 보낼 수 없는 전용 채널은 건너뛴다");
+  tempStore.setGuild("g-notice", { botChannel: null });
+  assert.equal(await noticeAt(null), "last", "재생 중이 아니면 마지막 패널 채널");
+  record = null;
+  assert.equal(await noticeAt(null), "system");
+  guild.systemChannel = null;
+  assert.equal(await noticeAt(null), null, "목록의 아무 채널에나 보내지 않는다");
 });

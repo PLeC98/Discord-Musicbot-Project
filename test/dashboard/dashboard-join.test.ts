@@ -43,7 +43,7 @@ const client = { isReady: () => true, user: { id: "bot" }, guilds: { cache: new 
 Object.assign(guild, { client });
 const players = new PlayerRegistry();
 players.followDisposals();
-const bot = fakeBot({ client, players, panels: { panelChannel: async () => null, updatePlaying: async () => {}, drawEndedPanel: async () => {}, postPlaying: async () => {}, deleteWebhookCache: () => {} } });
+const bot = fakeBot({ client, players, panels: { noticeChannel: async () => null, updatePlaying: async () => {}, drawEndedPanel: async () => {}, postPlaying: async () => {}, deleteWebhookCache: () => {} } });
 
 let server: Server;
 let base: string;

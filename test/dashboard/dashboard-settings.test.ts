@@ -177,7 +177,7 @@ before(async () => {
     if (currentViewAs) Object.assign(req.session, { viewAs: currentViewAs });
     next();
   });
-  app.locals.bot = fakeBot({ client, players, panels: { onBotChannelChanged: async () => {}, panelChannel: async () => null } });
+  app.locals.bot = fakeBot({ client, players, panels: { onBotChannelChanged: async () => {}, noticeChannel: async () => null } });
   app.use("/api/guilds", createGuildsRouter({ stream: createPlayerStream() }));
   app.use(errorHandler);
   server = await listenForFetch(app);

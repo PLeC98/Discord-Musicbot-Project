@@ -121,7 +121,7 @@ const client = {
   guilds: { cache: new Map([[GUILD_ID, guild]]) },
 };
 const panels = {
-  panelChannel: async (): Promise<unknown> => null,
+  noticeChannel: async (): Promise<unknown> => null,
   updatePlaying: async () => {},
 };
 const bot = fakeBot({ client, players: new Map<string, Player>(), panels });
@@ -243,10 +243,10 @@ test("순번으로 빼기, 옮기기 경로는 없다(대기열 ID 경로만)", 
   assert.equal(player.calls.length, 0);
 });
 
-test("받아들인 조작은 디스코드의 패널 채널에도 같은 화면으로 알린다. 누가 했나는 (대시보드)", async () => {
+test("받아들인 조작은 디스코드의 알림 채널에도 같은 화면으로 알린다. 누가 했나는 (대시보드)", async () => {
   freshPlayer();
   const sent: string[] = [];
-  bot.panels = fake<BotContext["panels"]>({ ...panels, panelChannel: async () => ({ send: async (p: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(p).join("\n")), { id: "m1", delete: async () => {} }) }) });
+  bot.panels = fake<BotContext["panels"]>({ ...panels, noticeChannel: async () => ({ send: async (p: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(p).join("\n")), { id: "m1", delete: async () => {} }) }) });
   try {
     const r = await req("POST", `/api/guilds/${GUILD_ID}/player/queue/move-entry`, { entry: 1, before: null });
     assert.equal(r.status, 200);
@@ -264,11 +264,11 @@ test("받아들인 조작은 디스코드의 패널 채널에도 같은 화면�
   }
 });
 
-test("하이라이트: 디스코드 /highlight와 같은 조작이고, 패널 채널에도 하이라이트로 건너뛰었다고 알린다(위치를 옮겼다가 아니라)", async () => {
+test("하이라이트: 디스코드 /highlight와 같은 조작이고, 알림 채널에도 하이라이트로 건너뛰었다고 알린다(위치를 옮겼다가 아니라)", async () => {
   const p = freshPlayer();
   Object.assign(p, { sponsor: { highlightAt: 42 } });
   const sent: string[] = [];
-  bot.panels = fake<BotContext["panels"]>({ ...panels, panelChannel: async () => ({ send: async (m: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(m).join("\n")), { id: "m1", delete: async () => {} }) }) });
+  bot.panels = fake<BotContext["panels"]>({ ...panels, noticeChannel: async () => ({ send: async (m: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(m).join("\n")), { id: "m1", delete: async () => {} }) }) });
   try {
     const r = await req("POST", `/api/guilds/${GUILD_ID}/player/highlight`);
     assert.equal(r.status, 200);

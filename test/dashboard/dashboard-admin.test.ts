@@ -16,7 +16,7 @@ import type { Server } from "node:http";
 import type { Player } from "../../src/player/player.ts";
 import { asText, type LogText } from "../../src/infra/log/log-text.ts";
 import type { PutCommands } from "../../src/app/command-loader.ts";
-import type { AdminGuilds, AdminStatus } from "../../src/dashboard/contract/admin.ts";
+import type { AdminGuilds, AdminStatus, BroadcastReply } from "../../src/dashboard/contract/admin.ts";
 import type { PlayerStream } from "../../src/dashboard/player-stream.ts";
 import { fake, fakeBot } from "../helpers/fake.ts";
 import { signedInAs, requestJson, detailsOf, type ProblemReply } from "../helpers/dashboard.ts";
@@ -45,7 +45,7 @@ const HASH_PATH = path.join(os.tmpdir(), `musicbot-cmd-hash-${process.pid}.json`
 after(() => fs.rmSync(HASH_PATH, { force: true }));
 
 // 서버 설정은 진짜를 임시 DB로(공지 발송이 봇 채널을 읽는다)
-const { openTempStore, setGuild } = await import("../helpers/temp-store.ts");
+const { openTempStore } = await import("../helpers/temp-store.ts");
 const store = openTempStore("dashboard-admin-");
 after(() => store.close());
 // 모델이 받는 필드는 모델 프로필이 안다(테스트용 레지스트리 사본)
@@ -123,6 +123,10 @@ const client = {
 const players = new Map([[g1.id, fake<Player>(playerG1)]]);
 const panels = {
   endedPlayers: [] as unknown[],
+  // 전용 채널이 있는 서버만 알림 채널이 있다(고르는 차례는 test/ui/now-playing-panel.test.ts가 본다)
+  async noticeChannel(guild: ReturnType<typeof makeGuild>) {
+    return guild.id === "300" ? null : guild.botChannel;
+  },
   async drawEndedPanel(player: unknown) {
     this.endedPlayers.push(player);
   },
@@ -362,17 +366,13 @@ test("POST broadcast: 한 곳도 못 보내면 성공으로 돌려주지 않는�
   }
 });
 
-test("POST broadcast: 봇 채널 우선 발송 + 집계", async () => {
-  setGuild("100", { botChannel: "bc-100" });
-  setGuild("200", { botChannel: "bc-200" });
-  setGuild("300", { botChannel: null });
+test("POST broadcast: 서버마다 알림 채널에 보내고, 채널이 없는 서버는 실패로 센다", async () => {
   for (const g of [g1, g2, gStuck]) g.botChannel.sent.length = 0;
 
-  const r = await req<{ success: boolean; sent: number; total: number }>("POST", "/api/admin/broadcast", { message: "점검 안내", type: "maintenance" });
+  const r = await req<BroadcastReply>("POST", "/api/admin/broadcast", { message: "점검 안내", type: "maintenance" });
   assert.equal(r.status, 200);
-  assert.equal(r.json.success, true);
-  assert.equal(r.json.total, 3);
-  assert.equal(r.json.sent, 3, "봇 채널 2 + 폴백 채널 1");
+  assert.deepEqual([r.json.success, r.json.sent, r.json.failed, r.json.total, r.json.partial], [true, 2, 1, 3, true]);
+  assert.equal(gStuck.botChannel.sent.length, 0);
   assert.equal(g1.botChannel.sent.length, 1);
   assert.equal(g1.botChannel.sent[0].embeds.length, 1);
   // 공지 색은 ANNOUNCE_STYLE: 점검은 경고(노랑)

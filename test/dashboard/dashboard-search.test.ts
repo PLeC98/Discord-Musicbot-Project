@@ -39,7 +39,7 @@ const guild = {
   },
 };
 const client = { isReady: () => true, guilds: { cache: new Map([[GUILD_ID, guild]]) } };
-const bot = fakeBot({ client, players: new Map<string, Player>(), panels: { panelChannel: async (): Promise<unknown> => null } });
+const bot = fakeBot({ client, players: new Map<string, Player>(), panels: { noticeChannel: async (): Promise<unknown> => null } });
 
 function makePlayer(queue: object[] = []) {
   return fakePlayer({ currentTrack: null, queue, previousTracks: [], volume: 50, loop: false, pause: { userPaused: false, heldBy: null }, audioPlayer: { state: { status: "idle" } }, getCurrentTime: () => 0 });

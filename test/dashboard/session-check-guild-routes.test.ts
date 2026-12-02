@@ -97,7 +97,7 @@ function stalePlayer() {
 }
 
 const players = new Map<string, Player>();
-const bot = fakeBot({ client: { isReady: () => true, user: { id: "bot" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, players, panels: { panelChannel: async () => null, updatePlaying: async () => {} } });
+const bot = fakeBot({ client: { isReady: () => true, user: { id: "bot" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, players, panels: { noticeChannel: async () => null, updatePlaying: async () => {} } });
 fakeAdder(bot, async () => {
   changes.push("add");
   return { success: true, placed: { count: 1, position: 1, collection: null, total: null, skipped: 0, first: track("추가곡") } };

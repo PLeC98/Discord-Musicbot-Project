@@ -837,7 +837,7 @@ test("/dashboard: 전용 채널이 있으면 그 채널에서만(권한 무관),
 });
 
 // 봇이 패널을 올릴 수 있는 채널(보기, 보내기, 첨부). allowed가 거짓이면 그 권한이 없다
-const postable = (it: { channel: object }, allowed = true) => Object.assign(it.channel, { viewable: true, isThread: () => false, permissionsFor: () => ({ has: () => allowed }), guild: { members: { me: { isCommunicationDisabled: () => false } } } });
+const postable = (it: { channel: object }, allowed = true) => Object.assign(it.channel, { viewable: true, isTextBased: () => true, isThread: () => false, permissionsFor: () => ({ has: () => allowed }), guild: { members: { me: { isCommunicationDisabled: () => false } } } });
 
 test("/dashboard(곡 있음): 패널을 올리기 전에 본인 표시로 미뤄 두고 올린 뒤 지운다. 패널을 올릴 수 없는 채널이면 옮기지 않고, 올리다 권한 오류가 나도 같은 안내", async () => {
   const busy = world();

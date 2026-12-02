@@ -31,7 +31,7 @@ import { hasTracks, sessions } from "../store/player-sessions.ts";
 import * as trackState from "../player/track-state.ts";
 import { codeOf, errorKind, messageOf } from "../rules/error-kind.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
-import { canSend } from "./channels.ts";
+import { canSend, canWrite } from "./channels.ts";
 import type { Client, Guild, GuildBasedChannel, GuildTextBasedChannel, StringSelectMenuOptionBuilder, Webhook, WebhookType } from "discord.js";
 import type { Player, PanelMessage } from "../player/player.ts";
 import type { PlayerSeats } from "../player/registry.ts";
@@ -329,6 +329,13 @@ class NowPlayingPanel {
   /** 패널을 둘 채널. 전용 채널이 있으면 늘 거기, 없으면 요청한 채널 */
   async panelChannel(player: Player) {
     return (await this._dedicatedChannel(player.guild, player.textChannel)) ?? player.textChannel;
+  }
+
+  /** 봇이 서버에 보내는 알림(운영자 공지, 다시 시작 안내, 대시보드 조작)의 채널. 전용 채널, 재생 중인 채널, 마지막 패널 채널, 시스템 채널 차례로 봇이 메시지를 보낼 수 있는 첫 채널. 없으면 null */
+  async noticeChannel(guild: Guild, player?: Player | null): Promise<GuildTextBasedChannel | null> {
+    const last = (await this.location.store.getPanel(guild.id))?.channelId;
+    const candidates = [await this._dedicatedChannel(guild, player?.textChannel), player?.textChannel, last ? guild.channels.cache.get(last) : null, guild.systemChannel];
+    return candidates.find(canWrite) ?? null;
   }
 
   // 전용 채널 맨 아래에 끝난 패널이 있으면 재생 화면으로 고친다. 고쳤으면 { message, webhook }
