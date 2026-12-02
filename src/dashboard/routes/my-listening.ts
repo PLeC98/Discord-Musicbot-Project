@@ -15,12 +15,13 @@ import { recapKey } from "../../rules/local-clock.ts";
 import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
 import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
-import { myAnnounceReply } from "../../usecases/recap-announce.ts";
+import { myAnnounceReply, myRecapBanner } from "../../usecases/recap-announce.ts";
+import { memberOf } from "../guild-access.ts";
 import { limiter } from "../rate-limits.ts";
 import config from "../../config/index.ts";
 import { beforeOf, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
-import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats } from "../contract/identity.ts";
+import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats, RecapBannerReply } from "../contract/identity.ts";
 import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contract/guilds.ts";
 
 const myListeningRouter = express.Router();
@@ -138,6 +139,17 @@ myListeningRouter.get("/recap", requireAuth, async (req, res) => {
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)
 myListeningRouter.get("/recap/announce", requireAuth, async (req, res) => {
   res.json((await myAnnounceReply(req.session.user!.id)) satisfies RecapAnnounceReply);
+});
+
+// 서버 목록 위 새 리캡 배너. 봇이 있고 내가 지금 멤버인 서버만
+myListeningRouter.get("/recap/banner", requireAuth, async (req, res) => {
+  const userId = req.session.user!.id;
+  const guilds = req.app.locals.bot.client.guilds.cache;
+  const isMember = async (guildId: string) => {
+    const guild = guilds.get(guildId);
+    return Boolean(guild && (await memberOf(guild, userId)));
+  };
+  res.json((await myRecapBanner(userId, isMember)) satisfies RecapBannerReply);
 });
 
 // 내 리캡 카드(JPEG, 공유용). 리캡과 같은 기간

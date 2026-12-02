@@ -385,7 +385,7 @@ const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
 // 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연간 리캡은 한 번 알림으로
-const { dot: recapDot } = useRecapAnnounce("guild", guildId, { toast: true });
+const { dot: recapDot } = useRecapAnnounce("guild", guildId);
 const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);
 const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 없음")를 진짜처럼 보이지 않게 원인과 다시 시도를 표시한다

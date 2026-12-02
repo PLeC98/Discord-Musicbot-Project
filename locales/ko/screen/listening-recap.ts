@@ -135,7 +135,17 @@ const states = {
 
 // 지난 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
 
-/** 새 리캡 알림. name은 기간 이름, dot은 리캡 버튼의 점(화면 읽기) */
-const announce = { guild: (name: string) => `${name} 서버 리캡이 준비됐어요`, me: (name: string) => `${name} 내 리캡이 준비됐어요`, open: "보기", dot: "새 리캡" };
+/**
+ * 새 리캡 알림. dot은 리캡 버튼의 점(화면 읽기). 서버 목록 위 배너: title은 제목(name은 기간 이름), me는 내 리캡 버튼, guild는 서버 버튼의 이름(화면 읽기),
+ * more는 들어가지 못한 서버를 모은 버튼(n은 서버 수), moreLabel은 그 버튼의 이름(화면 읽기)
+ */
+const announce = {
+  dot: "새 리캡",
+  title: (name: string) => `${name} 리캡이 준비됐어요`,
+  me: "내 리캡",
+  guild: (name: string) => `${name} 서버 리캡`,
+  more: (n: number) => `외 ${n}곳`,
+  moreLabel: (n: number) => `다른 서버 리캡 ${n}곳`,
+};
 
 export { head, story, periods, states, announce };

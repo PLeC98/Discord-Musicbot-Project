@@ -5,22 +5,20 @@ import { commandMention } from "./command-mentions.ts";
 import type { BotText } from "./text/index.ts";
 import type { RecapPeriod } from "../rules/local-clock.ts";
 
-/** 서버마다: panel은 재생 중 패널과 대시보드 알림, month는 대시보드 점만. 리캡이 열린 것만 담는다 */
-type GuildAnnounce = { panel: RecapPeriod | null; month: RecapPeriod | null };
+// 서버마다 알리는 리캡의 기간. 리캡이 열린 것만 담는다
+const announces = new Map<string, RecapPeriod>();
 
-const announces = new Map<string, GuildAnnounce>();
-
-function setGuildAnnounce(guildId: string, value: GuildAnnounce) {
-  if (value.panel || value.month) announces.set(guildId, value);
+function setGuildAnnounce(guildId: string, period: RecapPeriod | null) {
+  if (period) announces.set(guildId, period);
   else announces.delete(guildId);
 }
 
-/** 그 서버에 지금 알릴 것(없으면 둘 다 null) */
-const guildAnnounceOf = (guildId: string): GuildAnnounce => announces.get(guildId) ?? { panel: null, month: null };
+/** 그 서버에 지금 알리는 리캡의 기간(없으면 null) */
+const guildAnnounceOf = (guildId: string): RecapPeriod | null => announces.get(guildId) ?? null;
 
 /** 재생 중 패널의 맨 아래 작은 줄(없으면 null) */
 function announceLine(T: BotText, guildId: string): string | null {
-  const p = announces.get(guildId)?.panel;
+  const p = announces.get(guildId);
   if (!p) return null;
   const t = T.recap.panel();
   const name = p.kind === "month" ? t.month(p.y, p.m) : p.kind === "quarter" ? t.quarter(p.y, p.q) : t.year(p.y);
@@ -28,4 +26,3 @@ function announceLine(T: BotText, guildId: string): string | null {
 }
 
 export { setGuildAnnounce, guildAnnounceOf, announceLine };
-export type { GuildAnnounce };

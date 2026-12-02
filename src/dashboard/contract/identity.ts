@@ -112,4 +112,10 @@ type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }>
 /** 내 리캡(GET /api/me/listening/recap?period=, 모든 서버). 형식은 서버 리캡과 같다 */
 type MyRecap = GuildRecap;
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap };
+/**
+ * 서버 목록 위 새 리캡 배너(GET /api/me/listening/recap/banner). period: 알릴 분기나 연간 리캡의 기간 키(알릴 것이 없으면 null), me: 내 리캡이 열렸다,
+ * guilds: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버의 id(내가 들은 시간이 많은 차례)
+ */
+type RecapBannerReply = { period: string | null; me: boolean; guilds: string[] };
+
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

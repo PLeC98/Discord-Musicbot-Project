@@ -27,6 +27,9 @@
         <button type="button" class="tap state-layer h-9 px-4 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="openLoginWindow">{{ T.relogin.action }}</button>
       </div>
 
+      <!-- 새 리캡 배너. 목록을 받은 뒤에 이름과 아이콘을 찾는다 -->
+      <RecapBanner v-if="!loading && guilds.length" :guilds="guilds" />
+
       <div v-if="loading" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
         <div v-for="n in 3" :key="n" class="h-38 rounded-(--r-window) bg-surface-container animate-pulse"></div>
       </div>
@@ -75,6 +78,7 @@ import { useUserStore } from "../stores/user.ts";
 import Icon from "../components/BaseIcon.vue";
 import GuildAvatar from "../components/GuildAvatar.vue";
 import TrackArt from "../components/TrackArt.vue";
+import RecapBanner from "../components/RecapBanner.vue";
 import { text } from "../text/index.ts";
 import { openLoginWindow } from "../composables/session.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);

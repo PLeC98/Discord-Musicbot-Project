@@ -3,13 +3,14 @@
 // 같은 서버, 같은 기간은 RECHECK_MS 동안 다시 계산하지 않는다(기동 때와 한 시간마다 호출한다)
 
 import type { Guild } from "discord.js";
-import { announceWindow } from "../rules/recap-announce.ts";
-import { recapKey, type RecapPeriod } from "../rules/local-clock.ts";
+import { announcePeriod } from "../rules/recap-announce.ts";
+import { clockOf, recapKey, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { guildRecap, userRecap } from "./listening-recap.ts";
 import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
-import { guildAnnounceOf, setGuildAnnounce, type GuildAnnounce } from "../ui/recap-announce.ts";
+import { guildAnnounceOf, setGuildAnnounce } from "../ui/recap-announce.ts";
+import { personalHeardByGuild } from "../store/listening-personal.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -37,10 +38,8 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
 }
 
 async function refreshGuild(guild: Guild, now: number) {
-  const w = announceWindow(guildTimeZone(guild.id), now);
-  const panel = w.panel && (await openedOf(guild, w.panel, now)) ? w.panel : null;
-  const month = w.month && (await openedOf(guild, w.month, now)) ? w.month : null;
-  setGuildAnnounce(guild.id, { panel, month });
+  const period = announcePeriod(guildTimeZone(guild.id), now);
+  setGuildAnnounce(guild.id, period && (await openedOf(guild, period, now)) ? period : null);
 }
 
 /** 서버들의 알림을 다시 계산한다. 한 서버가 실패해도 나머지는 계속한다 */
@@ -55,11 +54,11 @@ async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now()) {
   for (const [key, one] of checked) if (now - one.at >= RECHECK_MS) checked.delete(key);
 }
 
-// 알림을 대시보드에 주는 모양(기간 키)
-const replyOf = ({ panel, month }: GuildAnnounce) => ({ ready: panel ? recapKey(panel) : null, month: month ? recapKey(month) : null });
-
-/** 그 서버에 지금 알릴 새 리캡(계산해 둔 것을 읽기만 한다) */
-const guildAnnounceReply = (guildId: string) => replyOf(guildAnnounceOf(guildId));
+/** 그 서버에 지금 알릴 새 리캡의 기간 키(계산해 둔 것을 읽기만 한다) */
+const guildAnnounceReply = (guildId: string) => {
+  const period = guildAnnounceOf(guildId);
+  return { ready: period ? recapKey(period) : null };
+};
 
 // 그 기간의 내 리캡이 열렸는지(같은 사람, 같은 기간은 RECHECK_MS 동안 기억한다)
 async function myOpened(userId: string, period: RecapPeriod, now: number): Promise<boolean> {
@@ -72,12 +71,30 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
   return opened;
 }
 
-/** 나에게 지금 알릴 새 리캡(대시보드가 물을 때 계산한다). 날짜는 내 시간대로 센다 */
+/** 나에게 지금 알릴 새 리캡의 기간 키(대시보드가 물을 때 계산한다). 날짜는 내 시간대로 센다 */
 async function myAnnounceReply(userId: string, now = Date.now()) {
-  const w = announceWindow(userTimeZone(userId), now);
-  const panel = w.panel && (await myOpened(userId, w.panel, now)) ? w.panel : null;
-  const month = w.month && (await myOpened(userId, w.month, now)) ? w.month : null;
-  return replyOf({ panel, month });
+  const period = announcePeriod(userTimeZone(userId), now);
+  return { ready: period && (await myOpened(userId, period, now)) ? recapKey(period) : null };
+}
+
+/**
+ * 서버 목록 위 배너에 올릴 것: 지금 알릴 기간(내 시간대), 내 리캡이 열렸나, 그 기간의 서버 리캡이 열렸고 내가 들은 서버(들은 시간이 많은 차례).
+ * isMember: 지금 그 서버의 멤버인가(나간 서버는 빼고 알린다). 알릴 것이 없으면 period가 null
+ */
+async function myRecapBanner(userId: string, isMember: (guildId: string) => Promise<boolean>, now = Date.now()) {
+  const timeZone = userTimeZone(userId);
+  const period = announcePeriod(timeZone, now);
+  if (!period) return { period: null, me: false, guilds: [] };
+  const key = recapKey(period);
+  const [from, to] = recapRange(period, clockOf(timeZone));
+  const heard = [...personalHeardByGuild(userId, from, to)].sort((a, b) => b[1] - a[1]);
+  const guilds: string[] = [];
+  for (const [guildId] of heard) {
+    const opened = guildAnnounceOf(guildId);
+    if (opened && recapKey(opened) === key && (await isMember(guildId))) guilds.push(guildId);
+  }
+  const me = await myOpened(userId, period, now);
+  return me || guilds.length ? { period: key, me, guilds } : { period: null, me: false, guilds: [] };
 }
 
 let timer: NodeJS.Timeout | null = null;
@@ -89,4 +106,4 @@ function startAnnounces(guilds: () => Iterable<Guild>) {
   timer.unref();
 }
 
-export { refreshAnnounces, startAnnounces, guildAnnounceReply, myAnnounceReply };
+export { refreshAnnounces, startAnnounces, guildAnnounceReply, myAnnounceReply, myRecapBanner };

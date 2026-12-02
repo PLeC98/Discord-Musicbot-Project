@@ -1,4 +1,5 @@
-// src/usecases/recap-announce.ts: 알릴 때 그 기간의 서버 리캡이 열렸으면 알림을 표시하고(재생 중 패널의 한 줄, 대시보드의 점), 알릴 때가 지나거나 열리지 않았거나 봇 멤버를 모르면 표시하지 않는다
+// src/usecases/recap-announce.ts: 알릴 때 그 기간의 서버 리캡이 열렸으면 알림을 표시하고(재생 중 패널의 한 줄, 대시보드의 점), 알릴 때가 지나거나 열리지 않았거나 봇 멤버를 모르면 표시하지 않는다.
+// 서버 목록 배너는 그 기간에 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버를 내가 들은 시간 순으로
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -12,9 +13,11 @@ after(async () => {
 });
 const listening = await import("../../src/store/listening.ts");
 const guilds = await import("../../src/store/listening-guilds.ts");
-const { refreshAnnounces } = await import("../../src/usecases/recap-announce.ts");
+const { refreshAnnounces, myRecapBanner } = await import("../../src/usecases/recap-announce.ts");
+const userSettings = await import("../../src/store/user-settings.ts");
 const { guildAnnounceOf } = await import("../../src/ui/recap-announce.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
+import type { PersonalRecord } from "../../src/store/listening-personal.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -68,14 +71,40 @@ put("quiet", 0);
 
 test("새 분기의 첫 주에 지난 분기 리캡이 열렸으면 알리고, 그때가 지나면 지운다", async () => {
   await refreshAnnounces([guildOf("busy")] as never, Date.UTC(2026, 9, 3));
-  assert.deepEqual(guildAnnounceOf("busy").panel, { kind: "quarter", y: 2026, q: 3 });
-  assert.deepEqual(guildAnnounceOf("busy").month, { kind: "month", y: 2026, m: 9 }, "지난달(9월)도 열렸다");
+  assert.deepEqual(guildAnnounceOf("busy"), { kind: "quarter", y: 2026, q: 3 });
   await refreshAnnounces([guildOf("busy")] as never, Date.UTC(2026, 9, 20));
-  assert.deepEqual(guildAnnounceOf("busy"), { panel: null, month: null });
+  assert.equal(guildAnnounceOf("busy"), null);
 });
 
 test("리캡이 열리지 않았거나 봇 멤버를 모르면 알리지 않는다", async () => {
   await refreshAnnounces([guildOf("quiet"), guildOf("busy", false)] as never, Date.UTC(2026, 9, 3) + DAY);
-  assert.deepEqual(guildAnnounceOf("quiet"), { panel: null, month: null });
-  assert.equal(guildAnnounceOf("busy").panel, null);
+  assert.equal(guildAnnounceOf("quiet"), null);
+  assert.equal(guildAnnounceOf("busy"), null);
+});
+
+// 그 사람이 그 서버에서 9월에 count번 들은 개인 기록(한 번에 200초)
+function hear(userId: string, guildId: string, count: number) {
+  userSettings.setListening(userId, { on: true, deletedAt: null });
+  const personal: PersonalRecord[] = [];
+  for (let n = 0; n < count; n++) {
+    const at = SEP + n * DAY + 20 * HOUR;
+    personal.push({ userId, playId: `${userId}-${guildId}-${n}`, guildId, itemKey: `yt:${guildId}0`, requestKey: null, kind: "track", startedAt: at, endedAt: at + 200_000, recordedFrom: at, playedMs: 200_000, heardMs: 200_000, togetherMs: 0, audioLengthMs: 200_000, displayLengthMs: null, endPositionMs: 200_000, endReason: "finished", addedVia: null, mine: false, extra: {} });
+  }
+  listening.write({ items: [], personal, personalHours: personal.map((p) => ({ userId, playId: p.playId, hour: Math.floor(p.startedAt / HOUR) * HOUR, guildId, heardMs: p.heardMs, togetherMs: 0 })) });
+}
+
+test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버만, 내가 들은 시간이 많은 차례", async () => {
+  put("loud", 8);
+  put("left", 8);
+  const at = Date.UTC(2026, 9, 3);
+  await refreshAnnounces(["busy", "loud", "left", "quiet"].map((id) => guildOf(id)) as never, at);
+  userSettings.setTimeZone("u1", "UTC");
+  hear("u1", "busy", 2);
+  hear("u1", "loud", 5);
+  hear("u1", "left", 9);
+  hear("u1", "quiet", 9);
+  const banner = await myRecapBanner("u1", async (guildId) => guildId !== "left", at);
+  assert.equal(banner.period, "quarter:2026-3");
+  assert.deepEqual(banner.guilds, ["loud", "busy"], "나간 서버(left), 리캡이 열리지 않은 서버(quiet)는 빠진다");
+  assert.deepEqual(await myRecapBanner("u1", async () => true, Date.UTC(2026, 9, 20)), { period: null, me: false, guilds: [] }, "알릴 때가 지났다");
 });

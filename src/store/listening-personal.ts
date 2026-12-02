@@ -183,6 +183,12 @@ function personalGuilds(userId: string): string[] {
   return conn().prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ?").pluck().all(userId) as string[];
 }
 
+/** 그 사람이 [from, to) 동안 서버마다 들은 시간(ms). 들은 기록이 있는 서버만 */
+function personalHeardByGuild(userId: string, from: number, to: number): Map<string, number> {
+  const rows = conn().prepare("SELECT guild_id AS guildId, SUM(heard_ms) AS ms FROM personal_plays WHERE user_id = ? AND started_at >= ? AND started_at < ? GROUP BY guild_id").all(userId, from, to) as Array<{ guildId: string; ms: number }>;
+  return new Map(rows.filter((r) => r.ms > 0).map((r) => [r.guildId, Number(r.ms)]));
+}
+
 /** 개인 기록 행 수. userId를 주면 그 사람의 것만 */
 function personalCount(userId?: string): number {
   return (userId ? conn().prepare("SELECT COUNT(*) FROM personal_plays WHERE user_id = ?").pluck().get(userId) : conn().prepare("SELECT COUNT(*) FROM personal_plays").pluck().get()) as number;
@@ -215,5 +221,5 @@ function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: P
   return { removed, done: false };
 }
 
-export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
+export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalHeardByGuild, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
 export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass };

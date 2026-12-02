@@ -138,9 +138,9 @@ test("now-playing 컨테이너: 새 리캡이 열린 서버는 맨 아래에 작
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g-announce" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
   const track: QueuedTrack = { title: "곡", duration: 90, platform: "youtube", pageUrl: "https://youtu.be/x", requestKey: "k" };
-  setGuildAnnounce("g-announce", { panel: { kind: "quarter", y: 2026, q: 3 }, month: null });
+  setGuildAnnounce("g-announce", { kind: "quarter", y: 2026, q: 3 });
   assert.ok(JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("2026년 3분기 리캡이 준비됐어요"));
-  setGuildAnnounce("g-announce", { panel: null, month: null });
+  setGuildAnnounce("g-announce", null);
   assert.ok(!JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("리캡이 준비됐어요"));
 });
 
