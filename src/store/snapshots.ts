@@ -264,7 +264,7 @@ async function ensureDaily(at = new Date()) {
   const today = listAll(dbDir()).filter((one) => one.kind === "daily" && one.name.startsWith(`${one.db}-daily-${day(at)}`));
   if (SNAPSHOT_DBS.every((db) => today.some((one) => one.db === db))) return null;
   const name = await take("daily", at);
-  log.info(L.core.snapshotSaved({ set: `daily-${day(at)}` }));
+  log.info(L.core.snapshotSaved({ set: parseName(name)?.key ?? name }));
   return name;
 }
 
