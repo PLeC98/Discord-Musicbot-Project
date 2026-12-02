@@ -9,6 +9,7 @@ import { styleText } from "node:util";
 import { LEVELS, KEPT_LINES, levelNameOf, wireFields, type LevelName, type LogGap, type WireEntry } from "./levels.ts";
 import { repeatingFailure } from "../repeating-failure.ts";
 import { asText, renderLogText } from "./log-text.ts";
+import { lineTime } from "./line-time.ts";
 import { messageOf } from "../error-text.ts";
 import { L } from "./text.ts";
 
@@ -287,7 +288,8 @@ class LogSink {
     // 호출부가 이미 색을 넣었으면 덧칠하지 않는다(ANSI가 겹치면 리셋 위치가 어긋난다).
     const msg = HAS_ANSI.test(raw) ? raw : paint(TEXT_COLOR[name], raw);
 
-    (rec.level >= LEVELS.error ? REAL.error : REAL.log)(`${tag}${cat}${tags} ${msg}`);
+    const time = paint(style("gray"), lineTime(rec.time));
+    (rec.level >= LEVELS.error ? REAL.error : REAL.log)(`${time} ${tag}${cat}${tags} ${msg}`);
   }
 
   _toWire(rec: LogRecord): WireEntry {

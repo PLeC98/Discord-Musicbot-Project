@@ -22,32 +22,41 @@ function printed(run: () => void): { out: string[]; err: string[] } {
   return seen;
 }
 
-test("앞머리는 수준과 분류, info는 표준 출력, warn과 error는 표준 오류", () => {
-  const say = scriptLine("ffmpeg");
+// 시험용 고정 시각과 그 시각의 줄 앞머리(로컬 시간대)
+const AT = () => new Date(2026, 11, 3, 4, 29, 1).getTime();
+const STAMP = "2026-12-03 04:29:01";
+
+test("앞머리는 시각, 수준, 분류. info는 표준 출력, warn과 error는 표준 오류", () => {
+  const say = scriptLine("ffmpeg", AT);
   const seen = printed(() => {
     say("info", testText("하나"));
     say("warn", testText("둘"));
     say("error", testText("셋"));
   });
-  assert.deepEqual(seen, { out: ["INFO  [ffmpeg] 하나"], err: ["WARN  [ffmpeg] 둘", "ERROR [ffmpeg] 셋"] });
+  assert.deepEqual(seen, { out: [`${STAMP} INFO  [ffmpeg] 하나`], err: [`${STAMP} WARN  [ffmpeg] 둘`, `${STAMP} ERROR [ffmpeg] 셋`] });
 });
 
 test("로그 문구 서술자는 로그 언어로 그려 찍고, 봇은 앞머리만 떼어 옮겨 적는다", () => {
   const text = L.config.tunablesApplyFailed({ error: "디스크가 가득 찼습니다" });
-  const seen = printed(() => scriptLine("setup")("warn", text));
-  assert.deepEqual(seen.err, [`WARN  [setup] ${renderLogText(text)}`]);
+  const seen = printed(() => scriptLine("setup", AT)("warn", text));
+  assert.deepEqual(seen.err, [`${STAMP} WARN  [setup] ${renderLogText(text)}`]);
   assert.equal(stripScriptPrefix(seen.err[0]), renderLogText(text));
 });
 
 test("로그 테스트 언어에서는 글만 바뀌고 앞머리는 그대로다", () => {
   useTestLogLanguage(true);
   try {
-    const seen = printed(() => scriptLine("install")("error", L.install.botRunning({ holder: 1234 })));
+    const seen = printed(() => scriptLine("install", AT)("error", L.install.botRunning({ holder: 1234 })));
     assert.equal(seen.err.length, 1);
-    assert.ok(seen.err[0].startsWith("ERROR [install] "), seen.err[0]);
+    assert.ok(seen.err[0].startsWith(`${STAMP} ERROR [install] `), seen.err[0]);
     assert.doesNotMatch(seen.err[0], /[가-힣]/);
     assert.match(seen.err[0], /PID 1234/);
   } finally {
     useTestLogLanguage(false);
   }
+});
+
+test("봇은 시각이 없는 기존 줄에서도 앞머리를 뗀다", () => {
+  assert.equal(stripScriptPrefix("INFO  [ffmpeg] 하나"), "하나");
+  assert.equal(stripScriptPrefix(`${STAMP} INFO  [ffmpeg] 하나`), "하나");
 });
