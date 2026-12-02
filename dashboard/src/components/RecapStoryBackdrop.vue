@@ -19,12 +19,12 @@
 
     <!-- 점 격자: 화면을 덮는 점 무늬, 몇몇 점은 강조색의 M3E 모양 -->
     <template v-else-if="scene === 'grid'">
-      <div class="scene-pan absolute -inset-[10%]" :style="dots"></div>
+      <div class="scene-pan absolute inset-[-10%]" :style="dots"></div>
       <svg v-for="(s, i) in quiet ? [] : stamps" :key="i" class="scene-pop absolute aspect-square overflow-visible" :style="s.style" viewBox="0 0 100 100"><path :d="s.d" :fill="s.fill" /></svg>
     </template>
 
     <!-- 큰 글자: 기간 글자가 윤곽선으로 화면을 가로지른다 -->
-    <div v-else-if="scene === 'bigtype'" class="absolute inset-x-0 flex flex-col gap-2" :class="variant < 0.5 ? 'bottom-[2%]' : '-bottom-[6%]'">
+    <div v-else-if="scene === 'bigtype'" class="absolute inset-x-0 flex flex-col gap-2" :class="variant < 0.5 ? 'bottom-[2%]' : 'bottom-[-6%]'">
       <p v-for="row in 2" :key="row" class="scene-marquee font-round font-semibold leading-none whitespace-nowrap text-[34cqh]" :class="row === 2 && 'scene-marquee-back'" :style="{ color: 'transparent', WebkitTextStroke: '2px color-mix(in oklab, var(--md-scene) 90%, transparent)' }">{{ `${label} ${label} ${label} ${label}` }}</p>
     </div>
 
@@ -43,7 +43,7 @@
     </div>
 
     <!-- 줄무늬: 굵기가 다른 빗금이 천천히 흐른다 -->
-    <div v-else-if="scene === 'stripes'" class="absolute -inset-[30%]" :style="{ transform: `rotate(${variant < 0.5 ? -24 : 24}deg)` }">
+    <div v-else-if="scene === 'stripes'" class="absolute inset-[-30%]" :style="{ transform: `rotate(${variant < 0.5 ? -24 : 24}deg)` }">
       <div class="scene-pan size-full" :style="stripes"></div>
     </div>
   </div>

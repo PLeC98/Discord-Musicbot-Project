@@ -4,7 +4,7 @@
      주변 이미지가 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 이미지가 천천히 움직이고
      이야기가 모두 멈추면(스테이지의 data-paused: 누르고 있거나 창이 열렸다) 함께 멈춘다 -->
 <template>
-  <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums [container-type:inline-size] select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
+  <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums @container select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
     <div class="absolute inset-0" aria-hidden="true">
       <!-- 바탕: 바탕색 위에 꾸밈 모양(가장자리에 걸쳐 잘린다. 돌면서 커지며 들어오고, 보는 동안 천천히 돈다) -->
       <div v-for="(one, i) in CARD_DECOR" :key="`d${i}`" class="face-spin absolute" :style="{ ...box({ x: one.cx - one.size / 2, y: one.cy - one.size / 2, w: one.size, h: one.size }), '--i': i }">
@@ -43,7 +43,7 @@
       <!-- 성향 배지(1위 이미지 아래 끝에 걸친다) -->
       <div v-if="layout.badge && personality" class="absolute flex justify-center" :style="{ left: u(layout.badge.cx), top: u(layout.badge.y), width: 0 }">
         <p class="face-pop flex shrink-0 items-center gap-[calc(var(--card-u)*12)] rounded-full font-round font-semibold whitespace-nowrap" :style="{ height: u(layout.badge.h), maxWidth: u(layout.badge.maxW), fontSize: u(layout.badge.size), padding: `0 ${u(36)}`, background: 'var(--p-ink)', color: 'var(--p-field)', '--i': 8 }">
-          <span class="flex [&>.symbol]:[font-size:1.1em]!"><Icon name="headphones" /></span><span class="truncate">{{ personality }}</span>
+          <span class="flex [&>.symbol]:text-[1.1em]!"><Icon name="headphones" /></span><span class="truncate">{{ personality }}</span>
         </p>
       </div>
       <!-- 1위 곡: 라벨 띠, 이름, 가수(가운데 정렬) -->

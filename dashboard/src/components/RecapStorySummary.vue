@@ -5,7 +5,7 @@
   <!-- 넓은 스테이지에는 위 막대 아래 머리 줄이 없어 위 여백이 좁다 -->
   <div class="absolute inset-0 flex flex-col gap-3 px-4 pb-4 @sm/stage:px-6" :class="wide ? 'pt-12' : 'pt-20 [@media(max-height:44rem)]:pt-16'">
     <h2 class="summary-tease pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-4xl font-round font-semibold leading-tight" data-tease><StoryWords :text="S.summary(period)" /></h2>
-    <div class="min-h-0 flex-1 [container-type:size] flex items-center justify-center">
+    <div class="min-h-0 flex-1 @container-size flex items-center justify-center">
       <RecapCardFace class="summary-card w-[min(100cqw,calc(100cqh*9/16))] shadow-xl" :recap="recap" :scope="scope" :name="name" :period="recapPeriod" :ongoing="ongoing" :style="cardStyle" :scheme="scheme" :brand="brand" :brand-art="brandArt" :play="active" />
     </div>
     <div class="story-rise flex flex-col gap-2" style="--i: 21" data-story-controls>
