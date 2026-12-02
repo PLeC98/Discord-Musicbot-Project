@@ -515,6 +515,16 @@ function clearRequester(userId: string): number {
   return stateDb.get().prepare("UPDATE session_tracks SET requester_id = NULL WHERE requester_id = ?").run(userId).changes;
 }
 
+/** 내보내기: 저장된 대기열에서 그 사람이 넣은 곡(서버, 자리, 제목, 링크) */
+function requestedTracks(userId: string): Array<{ guildId: string; slot: string; title: string | null; pageUrl: string | null }> {
+  return (stateDb.get().prepare("SELECT guild_id, slot, title, page_url FROM session_tracks WHERE requester_id = ? ORDER BY guild_id, slot, seq").all(userId) as Array<{ guild_id: string; slot: string; title: string | null; page_url: string | null }>).map((r) => ({
+    guildId: r.guild_id,
+    slot: r.slot,
+    title: r.title,
+    pageUrl: r.page_url,
+  }));
+}
+
 /** 그 사람이 넣은 저장된 곡 수 */
 function requestedBy(userId: string): number {
   return stateDb.get().prepare("SELECT COUNT(*) FROM session_tracks WHERE requester_id = ?").pluck().get(userId) as number;
@@ -523,7 +533,7 @@ function requestedBy(userId: string): number {
 /** 되살릴 곡(지금 곡이나 대기열)이 있는 세션인가 */
 const hasTracks = (saved: RestoredSession | null): saved is RestoredSession => Boolean(saved && (saved.current || saved.queue.length > 0));
 
-export { PlayerSessionStore, sessions, hasTracks, clearRequester, requestedBy, GAP, SEQ_LIMIT };
+export { PlayerSessionStore, sessions, hasTracks, clearRequester, requestedBy, requestedTracks, GAP, SEQ_LIMIT };
 
 type RestoredSession = NonNullable<ReturnType<PlayerSessionStore["load"]>>;
 export type { TrackIn, SessionState, RestoredTrack, RestoredSession, LoopMode };

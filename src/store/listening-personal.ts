@@ -162,6 +162,52 @@ function recentPersonal(userId: string, { limit = 30, before = null, filter = NO
   return rows.map((r) => ({ ...withShown(personalOf(r), { title: str(r.i_title), uploader: str(r.i_uploader), thumbnail: str(r.i_thumbnail) }), platform: str(r.i_platform) }));
 }
 
+/** 내보내기의 개인 기록 한 행. 시각은 밀리초, 곡은 재생 항목의 것(없으면 null) */
+type ExportPlay = {
+  playId: string;
+  guildId: string;
+  startedAt: number;
+  endedAt: number | null;
+  playedMs: number;
+  heardMs: number;
+  togetherMs: number;
+  endReason: string | null;
+  addedVia: string | null;
+  itemKey: string;
+  requestKey: string | null;
+  title: string | null;
+  uploader: string | null;
+  platform: string | null;
+};
+
+/** 내보내기: 그 사람의 개인 기록 전부(설정과 상관없이 봇이 가진 것, 오래된 것부터) */
+function personalForExport(userId: string): ExportPlay[] {
+  const rows = conn()
+    .prepare(
+      `SELECT p.play_id, p.guild_id, p.started_at, p.ended_at, p.played_ms, p.heard_ms, p.together_ms, p.end_reason, p.added_via, p.item_key, p.request_key,
+              i.title, i.uploader, i.platform
+       FROM personal_plays p LEFT JOIN items i ON i.key = p.item_key
+       WHERE p.user_id = ? ORDER BY p.started_at, p.play_id`,
+    )
+    .all(userId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    playId: String(r.play_id),
+    guildId: String(r.guild_id),
+    startedAt: Number(r.started_at),
+    endedAt: r.ended_at === null ? null : Number(r.ended_at),
+    playedMs: Number(r.played_ms),
+    heardMs: Number(r.heard_ms),
+    togetherMs: Number(r.together_ms),
+    endReason: str(r.end_reason),
+    addedVia: str(r.added_via),
+    itemKey: String(r.item_key),
+    requestKey: str(r.request_key),
+    title: str(r.title),
+    uploader: str(r.uploader),
+    platform: str(r.platform),
+  }));
+}
+
 /** 그 사람의 개인 기록 중 ids(재생 id)에 든 것의 재생 항목과 시작 시각. open이 아니면 끝난 것만 */
 function personalByIds(userId: string, ids: readonly string[], { open = false }: { open?: boolean } = {}): Array<{ playId: string; itemKey: string; startedAt: number }> {
   const one = conn().prepare(`SELECT play_id, item_key, started_at FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
@@ -234,5 +280,5 @@ function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: P
   return { removed, done: false };
 }
 
-export { mayKeepPersonal, noteAllPersonalErased, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalHeardByGuild, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
-export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass };
+export { mayKeepPersonal, noteAllPersonalErased, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalHeardByGuild, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep, personalForExport };
+export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass, ExportPlay };

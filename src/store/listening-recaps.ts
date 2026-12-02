@@ -34,6 +34,20 @@ function savedRecap(scope: RecapScope, owner: string, year: number): Recap | nul
 }
 
 /** 저장된 해(오름차순) */
+/** 내보내기: 저장된 리캡 원문(형식 판과 상관없이). recap은 저장한 JSON을 파싱한 값(파싱하지 못하면 원래 문자열) */
+function savedRecapsRaw(scope: RecapScope, owner: string): Array<{ year: number; version: number; createdAt: number; recap: unknown }> {
+  const rows = conn().prepare("SELECT year, version, created_at, recap FROM saved_recaps WHERE scope = ? AND owner = ? ORDER BY year").all(scope, owner) as Array<{ year: number; version: number; created_at: number; recap: string }>;
+  return rows.map((r) => {
+    let recap: unknown = r.recap;
+    try {
+      recap = JSON.parse(r.recap);
+    } catch {
+      // 풀지 못하는 원문은 글 그대로 준다
+    }
+    return { year: r.year, version: r.version, createdAt: r.created_at, recap };
+  });
+}
+
 function savedYears(scope: RecapScope, owner: string): number[] {
   return conn().prepare("SELECT year FROM saved_recaps WHERE scope = ? AND owner = ? ORDER BY year").pluck().all(scope, owner) as number[];
 }
@@ -93,5 +107,5 @@ function dropBefore(scope: RecapScope, owner: string, before: number, limit: num
   })();
 }
 
-export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, dropBefore };
+export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, dropBefore, savedRecapsRaw };
 export type { RecapScope };

@@ -51,4 +51,29 @@ const incognito = () => ({
   turnOff: "비공개 세션 끄기",
 });
 
-export { panel, incognito };
+/** 계정: 내 데이터 받기(내보내기)와 계정 삭제 */
+const account = () => ({
+  /** 내보내기 묶음의 README.txt. generatedAt: 만든 때(ISO), dashboard: 대시보드에서 받았나(기기 기록이 들어 있다) */
+  readme: ({ generatedAt, dashboard }: { generatedAt: string; dashboard: boolean }) =>
+    [
+      "내 데이터",
+      `만든 때: ${generatedAt}`,
+      "",
+      "파일",
+      "- data.json: 봇이 가진 내 데이터 전부예요. 이 파일이 정본이에요.",
+      "- personal-plays.csv: 내 청취 기록이에요. data.json의 personalPlays와 같은 내용을 표로 정리했어요.",
+      "",
+      "data.json 의 항목",
+      "- account: 언어, 내 통계 시간대, 기록 보관 기간(개월, 없으면 무기한), 개인 청취 기록 설정(사용 여부, 마지막 삭제 시각, 만 14세 이상 확인 시각)",
+      "- personalPlays: 내 청취 기록. 서버 ID, 시작과 끝 시각, 재생 시간, 들은 시간, 함께 들은 시간(밀리초), 종료 사유, 곡을 넣은 방법, 곡(제목, 올린 사람, 플랫폼, 곡 식별 키, 요청 링크)",
+      "- savedRecaps: 저장해 둔 연간 리캡(보관 기간이 지나 원본이 지워지기 전에 남긴 것)",
+      "- queue: 서버 대기열에 저장돼 있는 곡 중 내가 넣은 곡",
+      dashboard ? "- sessions: 대시보드 로그인 세션과 기기(브라우저, IP, 로그인 시각, 마지막 활동 시각)" : "- 대시보드 로그인 기기 기록은 디스코드로 받는 파일에 넣지 않아요. 대시보드의 내 데이터 받기에서 받을 수 있어요.",
+      "",
+      "시각은 모두 UTC 기준(ISO 8601)이에요.",
+      "청취 기록은 내 통계와 연간 리캡을 보여 주려고 보관해요. 보관 기간과 그 밖의 궁금한 점은 봇 운영자에게 문의해 주세요.",
+      "",
+    ].join("\n"),
+});
+
+export { panel, incognito, account };
