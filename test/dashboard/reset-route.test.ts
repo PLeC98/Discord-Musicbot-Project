@@ -70,7 +70,7 @@ test("오디오 캐시: 선택이 비면 400, 선택한 것만 지운다", async
 });
 
 test("봇 전체: 이름이 다르면 거절, 맞으면 예약한 복원을 취소하고 스냅샷을 남겨 예약한다(실행기 없이 켰으면 다시 시작하지 않는다)", async () => {
-  const staged = "daily-2026-10-01";
+  const staged = "daily-2026-10-01-000000";
   await snapshots.take("daily", new Date(2026, 9, 1));
   await snapshots.stage(staged, ["settings"]);
   assert.deepEqual((await call("GET")).json.restore, { snapshot: staged });

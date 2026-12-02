@@ -89,6 +89,8 @@ async function resetGuildSettings(by: string, go?: () => void) {
 function resetUserData(by: string) {
   const users = userSettings.userCount();
   userSettings.removeAll();
+  // 스냅샷 사본은 설정이 없는 사람을 지우지 않으므로 초기화를 장부에 적어 사본에서도 지우게 한다
+  listeningPersonal.noteAllPersonalErased();
   // 설정이 삭제된 사용자의 개인 청취 기록을 나눠서 지운다
   void listeningSettings.purge();
   log.warn({ sub: "admin" }, L.dashboard.userDataReset({ users, by }));

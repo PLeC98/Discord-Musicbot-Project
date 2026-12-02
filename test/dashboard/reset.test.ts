@@ -14,6 +14,7 @@ const secrets = await import("../../src/store/secrets.ts");
 secrets._useKey(Buffer.alloc(32, 7).toString("base64"));
 const reset = await import("../../src/dashboard/reset.ts");
 const snapshots = await import("../../src/store/snapshots.ts");
+const { settingsSnapshots } = await import("../helpers/settings-snapshots.ts");
 const settingsDocs = await import("../../src/store/settings-docs.ts");
 const tunables = await import("../../src/store/tunables.ts");
 const serviceKeys = await import("../../src/store/service-keys.ts");
@@ -43,7 +44,7 @@ test("봇 설정: 설정 문서와 비밀값을 지우고 다시 읽는다. 기�
   const done = await reset.resetBotSettings("tester");
 
   assert.match(done.snapshot, /^settings-before-reset-/);
-  assert.ok(snapshots.list().some((one) => one.name === done.snapshot && one.kind === "before-reset"));
+  assert.ok(settingsSnapshots().some((one) => one.name === done.snapshot && one.kind === "before-reset"));
   assert.equal(done.restart, true, "기동 시 true 였던 BGUTIL_ENABLED가 기본값(false)이 된다");
   assert.deepEqual(settingsDocs.names(), [], "기본값을 써 넣지 않는다");
   assert.equal(secrets.count(), 0);
@@ -109,7 +110,7 @@ test("디스플레이: 파비콘 이미지와 로그인 배경(기록, 화면 �
 const ended = () => {
   throw Object.assign(new Error("로그인 세션이 끝났다"), { name: "SessionEndedError" });
 };
-const names = () => snapshots.list().map((one) => one.name);
+const names = () => settingsSnapshots().map((one) => one.name);
 
 test("봇 설정, 서버별 설정: 스냅샷을 뜨는 사이 중단되면(go가 예외를 던짐) 설정을 삭제하지 않고 이전 스냅샷도 삭제하지 않는다", async () => {
   for (let i = 0; i < snapshots.KEEP_OTHERS; i++) await snapshots.take("before-reset");

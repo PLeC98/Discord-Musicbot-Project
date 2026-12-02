@@ -1,4 +1,5 @@
-// src/store/snapshots.ts, src/store/snapshot-worker.ts: 지운 청취 기록은 스냅샷 사본에서도 지운다(서버의 삭제 시각과 끄기, 사람의 삭제 시각과 설정 없음, 골라 지운 재생, 보관 기간). 적용한 장부는 지운다
+// src/store/snapshots.ts, src/store/snapshot-worker.ts: 지운 청취 기록은 스냅샷 사본에서도 지운다(서버의 삭제 시각과 끄기, 사람의 삭제 시각, 골라 지운 재생, 보관 기간, 사용자 데이터 초기화).
+// 기록된 삭제만 따른다: 설정이 없어 보이는 사람(users.db를 잃었을 때)의 기록은 사본에 남는다. 적용한 장부는 지운다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -68,9 +69,9 @@ test("뜬 뒤에 지운 것만 사본에서 지우고, 지우지 않은 것은 �
   assert.equal(dropBefore("user", "u3", 2 * HOUR, 100), 1);
   assert.equal((live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get() as number) > 0, true, "표시가 남지 않는 삭제는 장부에 적는다");
 
-  assert.equal(await snapshots.eraseNow(), 7);
+  assert.equal(await snapshots.eraseNow(), 6);
   assert.deepEqual(inSnapshot(name, "SELECT id FROM plays ORDER BY id"), ["p2", "r2"], "서버의 삭제 시각 앞(p1), 끈 서버(q1), 골라 지운 것(r1)");
-  assert.deepEqual(inSnapshot(name, "SELECT play_id FROM personal_plays ORDER BY play_id"), ["b2"], "사람의 삭제 시각 앞(a), 골라 지운 것(b), 보관 기간(c), 설정 없는 사람(d)");
+  assert.deepEqual(inSnapshot(name, "SELECT play_id FROM personal_plays ORDER BY play_id"), ["b2", "d"], "사람의 삭제 시각 앞(a), 골라 지운 것(b), 보관 기간(c). 설정이 없는 사람(d)은 남긴다");
   assert.equal(live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get(), 0, "적용한 장부는 지운다");
   assert.deepEqual(inSnapshot(name, "PRAGMA integrity_check"), ["ok"]);
   assert.equal(await snapshots.eraseNow(), 0, "다시 해도 지울 것이 없다");
@@ -90,6 +91,36 @@ test("복원으로 예약한 청취 기록 사본에서도 그 뒤에 지운 것
   await snapshots.take("before-import", new Date(2026, 9, 12, 7, 0, 0));
   personal.deletePersonalPlays("u1", ["gone"]);
   await snapshots.stage("before-import-2026-10-12-070000", ["listening"]);
+  const staged = new Database(path.join(store.dir, "listening.restore.db"), { readonly: true });
+  try {
+    assert.deepEqual(staged.prepare("SELECT play_id FROM personal_plays").pluck().all(), ["keep"]);
+  } finally {
+    staged.close();
+    snapshots.unstage();
+  }
+});
+
+test("설정이 모두 없어 보여도(users.db를 잃어 새로 만들었다) 사본의 개인 기록은 남는다. 사용자 데이터 초기화는 장부로 지운다", async () => {
+  putPersonal("u1", "a", 1 * HOUR);
+  putPersonal("u2", "b", 1 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 13, 7, 0, 0));
+  const name = "listening-before-import-2026-10-13-070000.db";
+  userSettings.removeAll();
+  assert.equal(await snapshots.eraseNow(), 0, "users.db가 비었다는 것만으로는 지우지 않는다");
+  assert.deepEqual(inSnapshot(name, "SELECT play_id FROM personal_plays ORDER BY play_id"), ["a", "b"]);
+  personal.noteAllPersonalErased(2 * HOUR);
+  assert.equal(await snapshots.eraseNow(), 2, "초기화로 기록된 삭제는 모두 지운다");
+  assert.deepEqual(inSnapshot(name, "SELECT play_id FROM personal_plays"), []);
+});
+
+test("복원을 예약한 뒤에 지운 것도 예약한 사본에서 지운다", async () => {
+  userSettings.setListening("u1", { on: true, deletedAt: null });
+  putPersonal("u1", "keep", 1 * HOUR);
+  putPersonal("u1", "later", 2 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 14, 7, 0, 0));
+  await snapshots.stage("before-import-2026-10-14-070000", ["listening"]);
+  personal.deletePersonalPlays("u1", ["later"]);
+  await snapshots.eraseNow();
   const staged = new Database(path.join(store.dir, "listening.restore.db"), { readonly: true });
   try {
     assert.deepEqual(staged.prepare("SELECT play_id FROM personal_plays").pluck().all(), ["keep"]);

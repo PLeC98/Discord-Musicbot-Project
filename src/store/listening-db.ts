@@ -277,7 +277,7 @@ function createRecapTable(db: Db) {
 function createErasureTable(db: Db) {
   db.exec(`
     -- 스냅샷 삭제 장부: 삭제 시각 같은 표시가 남지 않는 삭제. 스냅샷 사본에도 적용한 뒤 지운다(store/snapshots).
-    -- scope: guild(서버 기록), user(개인 기록), owner: 서버나 사용자 id. play_id: 골라 지운 재생, before: 보관 기간으로 지운 기준 시각(이보다 앞서 시작한 재생)
+    -- scope: guild(서버 기록), user(개인 기록), owner: 서버나 사용자 id(*는 모든 사람). play_id: 골라 지운 재생, before: 이보다 앞서 시작한 재생을 지웠다(보관 기간, 사용자 데이터 초기화)
     CREATE TABLE IF NOT EXISTS snapshot_erasures (
       id        INTEGER PRIMARY KEY,
       scope     TEXT    NOT NULL,

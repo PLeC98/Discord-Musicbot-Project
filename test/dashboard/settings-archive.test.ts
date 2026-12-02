@@ -25,7 +25,7 @@ const settingsDocs = await import("../../src/store/settings-docs.ts");
 const tunables = await import("../../src/store/tunables.ts");
 const guildSettings = await import("../../src/store/guild-settings.ts");
 const appearance = await import("../../src/dashboard/appearance.ts");
-const snapshots = await import("../../src/store/snapshots.ts");
+const { settingsSnapshots } = await import("../helpers/settings-snapshots.ts");
 const { RECENT_LOGIN_MS } = await import("../../src/dashboard/middleware/recent-login.ts");
 const uploads = await import("../../src/dashboard/archive-uploads.ts");
 const { settingsArchiveRouter } = await import("../../src/dashboard/routes/settings-archive.ts");
@@ -184,7 +184,7 @@ test("선택한 항목만 덮어쓰고 메모리(설정 객체, 문서)까지 �
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { imported: ["tunables"], restart: false, cookiesSource: null });
   assert.ok(
-    snapshots.list().some((one) => one.kind === "before-import"),
+    settingsSnapshots().some((one) => one.kind === "before-import"),
     "쓰기 전에 스냅샷을 남긴다",
   );
 
@@ -263,9 +263,9 @@ test("파비콘: 내보낸 슬롯, 기록으로 통째 되돌린다. 비어 있�
   const row = rowsOf((await preview(file)).json).favicon;
   assert.deepEqual([row.same, row.count], [false, 2], "이미지 수는 기록의 수");
 
-  const snapshotCount = snapshots.list().length;
+  const snapshotCount = settingsSnapshots().length;
   assert.equal((await send("import?items=favicon", file)).status, 200);
-  assert.equal(snapshots.list().length, snapshotCount, "설정 DB 항목이 없으면 스냅샷을 뜨지 않는다");
+  assert.equal(settingsSnapshots().length, snapshotCount, "설정 DB 항목이 없으면 스냅샷을 뜨지 않는다");
   assert.deepEqual(currents(), [32]);
   assert.equal(appearance.faviconSlots(false).slots.find((one) => one.size === 32)!.history.length, 2);
   assert.equal(rowsOf((await preview(file)).json).favicon.same, true, "불러온 뒤에는 같다");

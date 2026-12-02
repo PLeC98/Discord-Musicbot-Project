@@ -74,8 +74,8 @@ const core = {
   /** 기동 전 DB 검사. db: DB 라벨, detail: 까닭 한 줄 */
   dbHealthUnknown: ({ db, detail }: { db: string; detail: string }) => `${db} 손상 여부 확인 못 함(그대로 열어 봄): ${detail}`,
   dbCorrupt: ({ db, detail }: { db: string; detail: string }) => `${db} 손상: ${detail}`,
-  /** kept: database/backups에 옮긴 깨진 파일 이름, lost: 새로 만들어 사라진 것 */
-  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 database/backups/${kept}로 옮기고 새로 만듦(사라진 것: ${lost})`,
+  /** kept: database/backups에 옮긴 깨진 파일 이름, lost: 새로 만들어 잃는 것(DB 정의의 문장) */
+  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 database/backups/${kept}로 옮기고 새로 만듦. ${lost}`,
   /** name: 복원할 스냅샷 사본, hours: 뜬 지 지난 시간 */
   dbRestoreCandidate: ({ db, name, hours }: { db: string; name: string; hours: number }) => `${db} 복원 후보: ${name}(${hours}시간 전, 이후 변경 사항은 사라짐)`,
   dbNoSnapshot: ({ db }: { db: string }) => `${db}: 검사를 통과한 스냅샷 없음`,

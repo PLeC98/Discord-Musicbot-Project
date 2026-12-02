@@ -7,7 +7,7 @@ import { messageOf } from "../rules/error-kind.ts";
 
 /** 검사 하나의 결과. detail: 실패면 검사 결과 첫 줄이나 여는 오류 */
 type CheckResult = { file: string; ok: boolean; detail: string | null };
-/** 사람별 개인 기록 설정: [사용자 id, 마지막 삭제 시각(없으면 null)]. 목록에 없는 사람의 개인 기록은 지운다 */
+/** 사람별 개인 기록 설정: [사용자 id, 마지막 삭제 시각(없으면 null)] */
 type PersonEntry = [string, number | null];
 /**
  * 일. check: 파일마다 검사(full이면 integrity_check, 아니면 quick_check).
@@ -34,15 +34,16 @@ function check(file: string, full: boolean): CheckResult {
 type GuildRow = { guild_id: string; enabled: number; deleted_at: number | null };
 type JournalRow = { id: number; scope: string; owner: string; play_id: string | null; before: number | null };
 
-// 규칙은 메인의 정리(listening-guilds의 purgeStep, listening-personal의 purgePersonalStep, listening-recaps의 purgeSavedRecaps)와 같다. 보관 기간의 기준 시각과 골라 지운 재생은 장부로 받는다
+// 메인의 정리(purgeStep, purgePersonalStep, purgeSavedRecaps)처럼 지우되, 기록된 삭제만 따른다: 서버의 끄기와 삭제 시각, 사람의 삭제 시각, 장부(골라 지운 재생, 보관 기간의 기준 시각, 모든 사람 초기화 owner "*").
+// 메인과 달리 "설정이 없는 사람"을 지우지 않는다. users.db를 잃어 새로 만들면 모두가 설정이 없어 보이고, 사본은 그때 남은 마지막 사본이다
 const ERASE = [
   `DELETE FROM plays WHERE id IN (SELECT p.id FROM plays p JOIN temp.g g ON g.guild_id = p.guild_id WHERE g.enabled = 0 OR (g.deleted_at IS NOT NULL AND p.recorded_from < g.deleted_at))`,
   `DELETE FROM plays WHERE id IN (SELECT p.id FROM plays p JOIN temp.j j ON j.scope = 'guild' AND j.owner = p.guild_id WHERE j.play_id = p.id OR p.started_at < j.before)`,
-  `DELETE FROM personal_plays WHERE user_id NOT IN (SELECT user_id FROM temp.u)`,
   `DELETE FROM personal_plays WHERE rowid IN (SELECT pp.rowid FROM personal_plays pp JOIN temp.u u ON u.user_id = pp.user_id WHERE pp.recorded_from < u.deleted_at)`,
-  `DELETE FROM personal_plays WHERE rowid IN (SELECT pp.rowid FROM personal_plays pp JOIN temp.j j ON j.scope = 'user' AND j.owner = pp.user_id WHERE j.play_id = pp.play_id OR pp.started_at < j.before)`,
+  `DELETE FROM personal_plays WHERE rowid IN (SELECT pp.rowid FROM personal_plays pp JOIN temp.j j ON j.scope = 'user' AND (j.owner = pp.user_id OR j.owner = '*') WHERE j.play_id = pp.play_id OR pp.started_at < j.before)`,
   `DELETE FROM saved_recaps WHERE scope = 'guild' AND owner IN (SELECT guild_id FROM temp.g g WHERE g.enabled = 0 OR g.deleted_at > saved_recaps.created_at)`,
-  `DELETE FROM saved_recaps WHERE scope = 'user' AND (owner NOT IN (SELECT user_id FROM temp.u) OR created_at < (SELECT deleted_at FROM temp.u u WHERE u.user_id = saved_recaps.owner))`,
+  // 저장된 리캡은 보관 기간이 원본을 지우기 전에 남긴 것이라 보관 기간 장부로는 지우지 않는다
+  `DELETE FROM saved_recaps WHERE scope = 'user' AND (created_at < (SELECT deleted_at FROM temp.u u WHERE u.user_id = saved_recaps.owner) OR EXISTS (SELECT 1 FROM temp.j j WHERE j.scope = 'user' AND j.owner = '*' AND saved_recaps.created_at < j.before))`,
 ];
 
 // 사본 하나에서 지운다. 지웠으면 VACUUM으로 빈 페이지에 남은 내용까지 없앤다. 지운 행 수를 돌려준다

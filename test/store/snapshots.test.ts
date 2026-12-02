@@ -11,6 +11,7 @@ import * as snapshots from "../../src/store/snapshots.ts";
 import * as settingsDocs from "../../src/store/settings-docs.ts";
 import { codeOf } from "../../src/rules/error-kind.ts";
 import { Worker } from "node:worker_threads";
+import { settingsSnapshots } from "../helpers/settings-snapshots.ts";
 
 const store = openTempStore("snapshots-");
 const backups = path.join(store.dir, "backups");
@@ -46,7 +47,7 @@ test("세 DB를 같은 이름의 묶음으로 뜨고, 사본은 소유자만 읽
   await snapshots.take("before-reset", new Date(2026, 9, 11, 7, 30, 5));
   assert.deepEqual(fs.readdirSync(backups).sort(), ["listening-before-reset-2026-10-11-073005.db", "settings-before-reset-2026-10-11-073005.db", "users-before-reset-2026-10-11-073005.db"]);
   assert.deepEqual(
-    snapshots.list().map((one) => one.name),
+    settingsSnapshots().map((one) => one.name),
     ["settings-before-reset-2026-10-11-073005.db"],
     "목록(백업 탭)은 설정 DB 사본",
   );
@@ -79,8 +80,8 @@ test("불러오기, 복원, 초기화 전 사본은 30일이 지나면 지운다
   await snapshots.take("daily", new Date(2026, 8, 1));
   await snapshots.take("before-reset", new Date(2026, 9, 15));
   assert.deepEqual(
-    snapshots.list().map((one) => one.name),
-    ["settings-before-reset-2026-10-15-000000.db", "settings-daily-2026-09-01.db"],
+    settingsSnapshots().map((one) => one.name),
+    ["settings-before-reset-2026-10-15-000000.db", "settings-daily-2026-09-01-000000.db"],
   );
 });
 
@@ -143,15 +144,15 @@ test("매일 것은 하루에 하나, 7개, 불러오기, 복원, 초기화 전 
   for (let day = 1; day <= 9; day++) await snapshots.take("daily", new Date(2026, 9, day));
   for (let n = 0; n < 4; n++) await snapshots.take("before-import", new Date(2026, 9, 11, 8, 0, n));
   for (let n = 4; n < 7; n++) await snapshots.take("before-reset", new Date(2026, 9, 11, 8, 0, n));
-  const rows = snapshots.list();
+  const rows = settingsSnapshots();
   assert.equal(rows.filter((one) => one.kind === "before-reset").length, 3, "초기화 전 것도 목록에 든다");
   assert.equal(rows.filter((one) => one.kind === "daily").length, snapshots.KEEP_DAILY);
   assert.equal(rows.filter((one) => one.kind !== "daily").length, snapshots.KEEP_OTHERS);
-  assert.ok(!rows.some((one) => one.name === "settings-daily-2026-10-01.db"), "오래된 것부터 지운다");
+  assert.ok(!rows.some((one) => one.name === "settings-daily-2026-10-01-000000.db"), "오래된 것부터 지운다");
 
-  const before = snapshots.list().length;
+  const before = settingsSnapshots().length;
   assert.equal(await snapshots.ensureDaily(new Date(2026, 9, 9, 23)), null, "오늘 것이 있으면 뜨지 않는다");
-  assert.equal(snapshots.list().length, before);
+  assert.equal(settingsSnapshots().length, before);
 });
 
 test("복원: 예약하면 다음 기동이 열기 전에 교체하고, 바꾸기 전 것은 스냅샷으로 남긴다", async () => {
@@ -168,7 +169,7 @@ test("복원: 예약하면 다음 기동이 열기 전에 교체하고, 바꾸�
   assert.equal(snapshots.applyStaged(store.dir), null, "한 번만");
   stores.open(store.dir);
   assert.deepEqual(read("status"), { messages: ["복원할 것"] });
-  const kept = snapshots.list().find((one) => one.kind === "before-restore");
+  const kept = settingsSnapshots().find((one) => one.kind === "before-restore");
   assert.ok(kept, "바꾸기 전 것");
   const db = new Database(path.join(backups, kept.name), { readonly: true });
   try {
@@ -226,7 +227,7 @@ test("같은 초에 두 번 떠도 앞선 스냅샷을 덮어쓰지 않고(-2 �
   settingsDocs.write("status", { messages: ["둘째"] }, 1);
   const [second, third] = await Promise.all([snapshots.take("before-import", at), snapshots.take("before-reset", at)]);
   assert.deepEqual([first, second, third], ["settings-before-import-2026-10-11-090000.db", "settings-before-import-2026-10-11-090000-2.db", "settings-before-reset-2026-10-11-090000.db"]);
-  assert.equal(snapshots.list().length, 3);
+  assert.equal(settingsSnapshots().length, 3);
   assert.deepEqual(
     fs.readdirSync(backups).filter((name) => !name.endsWith(".db")),
     [],
@@ -287,13 +288,13 @@ test("오래된 스냅샷을 삭제하지 못해도(다른 프로그램이 열�
   fs.utimesSync(stuck, old, old);
   for (let d = 2; d <= 9; d++) await snapshots.take("daily", new Date(2026, 9, d));
   assert.ok(fs.existsSync(stuck), "삭제하지 못했다");
-  assert.equal(snapshots.list().filter((one) => one.kind === "daily" && one.name !== "settings-daily-2026-01-01.db").length, 7);
+  assert.equal(settingsSnapshots().filter((one) => one.kind === "daily" && one.name !== "settings-daily-2026-01-01.db").length, 7);
 });
 
 test("일일 스냅샷: 뜨다 죽어 남은 .part가 있어도 그날 스냅샷을 뜬다", async () => {
   fs.mkdirSync(backups, { recursive: true });
   fs.writeFileSync(path.join(backups, "settings-daily-2026-10-10.db.part"), "반쯤 뜬 것");
-  assert.equal(await snapshots.take("daily", new Date(2026, 9, 10)), "settings-daily-2026-10-10.db");
+  assert.equal(await snapshots.take("daily", new Date(2026, 9, 10, 0, 12, 5)), "settings-daily-2026-10-10-001205.db", "이름에 뜬 시각까지");
 });
 
 test("새 PC에 손으로 옮겼을 때(settings.db, backups 없이 예약만): 교체하고 기동을 멈추지 않는다", async () => {
@@ -339,7 +340,7 @@ test("복원 전 사본: 다른 연결이 읽는 중이라 -wal을 반영하지 
     reader.close();
     stores.open(store.dir);
   }
-  const kept = snapshots.list().find((one) => one.kind === "before-restore")!;
+  const kept = settingsSnapshots().find((one) => one.kind === "before-restore")!;
   const db = new Database(path.join(backups, kept.name), { readonly: true });
   try {
     assert.ok(db.prepare("SELECT 1 FROM documents WHERE name = 'wal-only'").get(), "-wal에만 있던 행");

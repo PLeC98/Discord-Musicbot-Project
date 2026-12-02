@@ -1,10 +1,10 @@
 // DB 스냅샷. 설정(settings.db), 사용자 데이터(users.db), 청취 기록(listening.db)을 DB 폴더의 backups/ 에 SQLite 백업으로 뜬다(쓰는 중에도 한 시점의 사본).
 // 셋은 같은 종류와 시각으로 한 묶음이다. 비밀값은 암호문 그대로라 같은 SECRETS_KEY가 있어야 복호화된다.
-//   daily           하루 한 번(기동 시 오늘 것이 없으면 + 한 시간마다 살핀다). DB마다 7개
+//   daily           하루 한 번(기동 시 오늘 것이 없으면 + 한 시간마다 살핀다). DB마다 7개. 이름에 뜬 시각까지 담는다(목록, 후보 고르기가 이름의 시각을 본다)
 //   before-import   설정을 불러오기 전, before-restore 복원으로 교체하기 전, before-reset 초기화하기 전. 셋 합쳐 DB마다 5개, 30일
 // 뜬 사본은 워커에서 검사하고 통과한 것만 남긴다. 검사에 걸리면 원본이 깨졌을 수 있어 그 회차는 옛 사본을 정리하지 않는다.
-// 지운 청취 기록(서버, 개인의 삭제 시각과 끄기, 보관 기간, 골라 지운 재생)은 사본에서도 지운다(eraseSoon).
-// 복원: 선택한 스냅샷을 settings.restore.db로 예약하면, 다음 기동이 settings.db를 열기 전에 현재 파일을 스냅샷으로 남기고 교체한다(열린 DB를 교체하지 않는다).
+// 지운 청취 기록(서버, 개인의 삭제 시각과 끄기, 보관 기간, 골라 지운 재생, 초기화)은 사본과 예약한 복원에서도 지운다(eraseSoon).
+// 복원: 묶음에서 고른 DB를 <DB>.restore.db로 예약하면, 다음 기동이 열기 전에 현재 파일을 스냅샷으로 남기고 교체한다(열린 DB를 교체하지 않는다).
 
 import fs from "fs";
 import path from "path";
@@ -83,13 +83,6 @@ function listAll(dir: string): Found[] {
     found.push({ name, db: parsed.db, key: parsed.key, kind: parsed.kind, at: parsed.at, bytes: fs.statSync(path.join(folder, name)).size });
   }
   return found.sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
-}
-
-/** 설정 DB 스냅샷 목록(새것부터). dir을 주면 그 DB 폴더의 것(열기 전에 호출할 때) */
-function list(dir = dbDir()): Snapshot[] {
-  return listAll(dir)
-    .filter((one) => one.db === "settings")
-    .map(({ name, kind, at, bytes }) => ({ name, kind, at, bytes }));
 }
 
 /** 남아 있는 깨진 파일 사본의 이름(새것부터) */
@@ -233,15 +226,10 @@ function take(kind: SnapshotKind, at = new Date(), { tidy: tidyAfter = true, che
     const free = freeBytes(folder);
     if (free !== null && free < need) throw codedError("SNAPSHOT_NO_SPACE", L.core.snapshotNoSpace({ needMb: Math.ceil(need / 1024 / 1024), freeMb: Math.floor(free / 1024 / 1024) }));
 
-    const names = kind === "daily" ? SNAPSHOT_DBS.map((db) => `${db}-daily-${day(at)}.db`) : claimSet(folder, (db) => `${db}-${kind}-${stamp(at)}`);
+    const names = claimSet(folder, (db) => `${db}-${kind}-${stamp(at)}`);
     const parts = names.map((name) => path.join(folder, `${name}.part`));
     try {
       for (const [i, db] of SNAPSHOT_DBS.entries()) {
-        // 매일 것은 이름을 잡지 않으니 .part를 여기서 소유자만 읽게 만든다. 뜨다 죽어 남은 것은 비운다(wx면 그것에 막혀 매일 뜨기가 멈춘다)
-        if (kind === "daily") {
-          fs.closeSync(fs.openSync(parts[i], "w", 0o600));
-          ownerOnly(parts[i]);
-        }
         // 봇이 쓰는 연결로 뜬다(다른 연결이 쓰기를 하면 백업이 처음부터 다시 돈다)
         await SOURCES[db].get().backup(parts[i]);
         dropWal(parts[i]);
@@ -273,8 +261,8 @@ function tidy() {
 
 /** 오늘 묶음이 다 있지 않으면 뜬다. 뜬 설정 DB 사본의 이름(떴으면) */
 async function ensureDaily(at = new Date()) {
-  const have = new Set(listAll(dbDir()).map((one) => one.name));
-  if (SNAPSHOT_DBS.every((db) => have.has(`${db}-daily-${day(at)}.db`))) return null;
+  const today = listAll(dbDir()).filter((one) => one.kind === "daily" && one.name.startsWith(`${one.db}-daily-${day(at)}`));
+  if (SNAPSHOT_DBS.every((db) => today.some((one) => one.db === db))) return null;
   const name = await take("daily", at);
   log.info(L.core.snapshotSaved({ set: `daily-${day(at)}` }));
   return name;
@@ -320,6 +308,8 @@ function eraseNow(): Promise<number> {
     const files = listAll(dir)
       .filter((one) => one.db === "listening")
       .map((one) => path.join(backupsOf(dir), one.name));
+    // 예약한 복원도 다음 기동에 들어올 사본이다
+    if (fs.existsSync(stagedFile(dir, "listening"))) files.push(stagedFile(dir, "listening"));
     const people = [...userSettings.listeningUsers()].map(([userId, setting]): [string, number | null] => [userId, setting.deletedAt]);
     const done = await runJob<EraseResult>({ erase: { live: listeningDb.get().name, people, files } });
     if (done.journalMax) listeningDb.get().prepare("DELETE FROM snapshot_erasures WHERE id <= ?").run(done.journalMax);
@@ -520,4 +510,4 @@ function applyStaged(dir: string): string | null {
   return from;
 }
 
-export { list, sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };
+export { sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };

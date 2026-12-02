@@ -119,6 +119,23 @@ function syncFile(file: string) {
   }
 }
 
+// SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓴다. 읽지 못하면 알리고 false
+function serializeTo(current: string, temp: string): boolean {
+  try {
+    const conn = new Database(current, { fileMustExist: true });
+    try {
+      fs.writeFileSync(temp, conn.serialize());
+    } finally {
+      conn.close();
+    }
+    dropWal(temp);
+    return true;
+  } catch (error) {
+    log.warn(L.core.replacedDbReadFailed({ file: path.basename(current), error: messageOf(error) }));
+    return false;
+  }
+}
+
 /**
  * 교체하기 전의 DB 파일을 before-restore 스냅샷으로 남기고 그 이름을 돌려준다. 연결이 모두 닫혔을 때 부른다.
  * SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓰고, 깨져서 읽지 못하면(복원이 가장 필요한 때) 있는 그대로 복사한다.
@@ -128,18 +145,8 @@ function keepCurrent(dir: string, db: SnapshotDb, current: string, at = new Date
   const folder = backupsOf(dir);
   fs.mkdirSync(folder, { recursive: true });
   const temp = path.join(folder, `${db}-keeping-${stamp(at)}-${process.pid}.db.part`);
-  try {
-    const conn = new Database(current, { fileMustExist: true });
-    try {
-      fs.writeFileSync(temp, conn.serialize());
-    } finally {
-      conn.close();
-    }
-    dropWal(temp);
-  } catch (error) {
-    log.warn(L.core.replacedDbReadFailed({ file: path.basename(current), error: messageOf(error) }));
-    fs.copyFileSync(current, temp);
-  }
+  // 깨진 파일은 읽지 않고 그대로 복사한다(읽으면 SQLite가 엉뚱한 오류를 낸다)
+  if (damaged(current) || !serializeTo(current, temp)) fs.copyFileSync(current, temp);
   syncFile(temp);
   const [name] = claimNames(folder, [damaged(temp) ? `${db}-broken-${stamp(at)}` : `${db}-before-restore-${stamp(at)}`]);
   fs.renameSync(temp, path.join(folder, name));

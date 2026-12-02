@@ -186,6 +186,11 @@ function deletePersonalPlays(userId: string, playIds: readonly string[], { open 
   )();
 }
 
+/** 모든 사람의 개인 기록을 지웠다고 스냅샷 삭제 장부에 적는다(사용자 데이터 초기화. 행은 정리가 지운다) */
+function noteAllPersonalErased(at = Date.now()) {
+  conn().prepare("INSERT INTO snapshot_erasures (scope, owner, before, at) VALUES ('user', '*', ?, ?)").run(at, at);
+}
+
 /** 그 사람의 개인 기록이 있는 서버(청취 기록의 서버 거르기) */
 function personalGuilds(userId: string): string[] {
   return conn().prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ?").pluck().all(userId) as string[];
@@ -229,5 +234,5 @@ function purgePersonalStep(settings: ReadonlyMap<string, UserListening>, pass: P
   return { removed, done: false };
 }
 
-export { mayKeepPersonal, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalHeardByGuild, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
+export { mayKeepPersonal, noteAllPersonalErased, writePersonal, personalOfPlay, closeOpenPersonal, recentPersonal, personalGuilds, personalHeardByGuild, personalByIds, deletePersonalPlays, personalCount, purgePersonalStep };
 export type { PersonalRecord, PersonalHourRecord, PersonalExtra, RecentPersonal, PurgePass };
