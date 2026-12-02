@@ -107,4 +107,17 @@ test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 �
   assert.equal(banner.period, "quarter:2026-3");
   assert.deepEqual(banner.guilds, ["loud", "busy"], "나간 서버(left), 리캡이 열리지 않은 서버(quiet)는 빠진다");
   assert.deepEqual(await myRecapBanner("u1", async () => true, Date.UTC(2026, 9, 20)), { period: null, me: false, guilds: [] }, "알릴 때가 지났다");
+  userSettings.setListening("u1", { on: true, deletedAt: SEP + 3 * DAY });
+  assert.deepEqual((await myRecapBanner("u1", async (guildId) => guildId !== "left", at)).guilds, ["loud"], "지운 뒤의 기록만 센다(busy 는 9월 1, 2일에만 들었다)");
+});
+
+test("알림 계산이 연간 리캡 공지를 부른다: 열린 연간 리캡은 두 번 계산해도 한 번, 분기 리캡과 열리지 않은 서버는 보내지 않는다", async () => {
+  const sent: string[] = [];
+  const channelOf = async (guild: { id: string }) => ({ id: "c1", send: async () => void sent.push(guild.id) }) as never;
+  const january = Date.UTC(2027, 0, 2);
+  await refreshAnnounces([guildOf("busy"), guildOf("quiet")] as never, january, channelOf);
+  await refreshAnnounces([guildOf("busy"), guildOf("quiet")] as never, january + HOUR, channelOf);
+  assert.deepEqual(sent, ["busy"]);
+  await refreshAnnounces([guildOf("loud")] as never, Date.UTC(2026, 9, 3), channelOf);
+  assert.deepEqual(sent, ["busy"], "분기 리캡은 공지하지 않는다");
 });

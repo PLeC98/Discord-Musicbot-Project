@@ -11,6 +11,7 @@ import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { guildAnnounceOf, setGuildAnnounce } from "../ui/recap-announce.ts";
 import { personalHeardByGuild } from "../store/listening-personal.ts";
+import * as userSettings from "../store/user-settings.ts";
 import { sendRecapNotice, type NoticeChannelOf } from "./recap-notice.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
@@ -90,7 +91,9 @@ async function myRecapBanner(userId: string, isMember: (guildId: string) => Prom
   if (!period) return { period: null, me: false, guilds: [] };
   const key = recapKey(period);
   const [from, to] = recapRange(period, clockOf(timeZone));
-  const heard = [...personalHeardByGuild(userId, from, to)].sort((a, b) => b[1] - a[1]);
+  // 내 리캡과 같은 기록만: 기록 설정이 없으면 없고, 지운 뒤의 것만(지운 기록은 정리가 돌기 전까지 남아 있다)
+  const setting = userSettings.listeningOf(userId);
+  const heard = setting ? [...personalHeardByGuild(userId, Math.max(from, setting.deletedAt ?? 0), to)].sort((a, b) => b[1] - a[1]) : [];
   const guilds: string[] = [];
   for (const [guildId] of heard) {
     const opened = guildAnnounceOf(guildId);
