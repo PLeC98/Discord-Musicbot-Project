@@ -17,8 +17,8 @@ import { askYesNo, isTerminal, type TerminalProc } from "./terminal.ts";
 import { asText } from "../infra/log/log-text.ts";
 import { L } from "../infra/log/text.ts";
 
-/** 바깥 경계. 시험은 가짜 터미널과 시계를 넘긴다 */
-type RecoveryIo = { terminal: TerminalProc; now: () => number };
+/** 바깥 경계. 시험은 가짜 터미널과 시계를 넘긴다. yes: 묻지 않고 복원한다(복원만 하는 명령의 --yes) */
+type RecoveryIo = { terminal: TerminalProc; now: () => number; yes?: boolean };
 const REAL: RecoveryIo = { terminal: process, now: Date.now };
 
 /** ok: 기동을 잇는다, stop: 기동을 멈춘다(설정 오류), interrupt: 묻는 동안 Ctrl+C를 눌렀다(끄기) */
@@ -93,6 +93,10 @@ async function recoverDatabases(dir: string, io: RecoveryIo = REAL): Promise<Rec
   if (!announce(plans, io.now())) {
     log.error(L.core.dbRestoreImpossible());
     return "stop";
+  }
+  if (io.yes) {
+    log.warn(L.core.dbRestoreByFlag());
+    return restore(dir, plans) ? "ok" : "stop";
   }
   if (!isTerminal(io.terminal)) {
     log.error(L.core.dbRestoreNoTerminal());

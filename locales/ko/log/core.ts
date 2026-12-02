@@ -80,11 +80,16 @@ const core = {
   /** name: 복원할 스냅샷 사본, hours: 뜬 지 지난 시간 */
   dbRestoreCandidate: ({ db, name, hours }: { db: string; name: string; hours: number }) => `${db} 복원 후보: ${name}(${hours}시간 전, 이후 변경 사항은 사라짐)`,
   dbNoSnapshot: ({ db }: { db: string }) => `${db}: 검사를 통과한 스냅샷 없음`,
-  dbRestoreImpossible: () => `복원할 스냅샷이 없는 DB가 있어 기동 취소. 깨진 파일은 SQLite의 .recover로 살릴 수 있음`,
-  dbRestoreNoTerminal: () => `터미널이 아니라 복원 여부를 물을 수 없어 기동 취소. 터미널에서 pnpm start로 켜서 답하거나, database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 다시 시작`,
+  dbRestoreImpossible: () => `복원할 스냅샷이 없는 DB가 있어 복원하지 않음. 깨진 파일은 SQLite의 .recover로 살릴 수 있음`,
+  dbRestoreNoTerminal: () => `대화형 터미널이 아니어서 복원 여부를 물을 수 없음. 터미널에서 다시 실행해 답하거나, 봇을 멈춘 뒤 pnpm run restore-db --yes로 복원`,
+  /** 복원만 하는 명령(pnpm run restore-db)을 --yes로 실행했다 */
+  dbRestoreByFlag: () => `--yes 옵션으로 확인 없이 복원`,
   /** 터미널에 묻는 줄(끝의 [y/N]까지) */
-  dbRestoreQuestion: () => `위 스냅샷으로 복원한 뒤 기동할까요? [y/N] `,
-  dbRestoreDeclined: () => `복원하지 않아 기동 취소. 다시 시작하면 또 물음. 직접 하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 다시 시작`,
+  dbRestoreQuestion: () => `위 스냅샷으로 복원할까요? [y/N] `,
+  dbRestoreDeclined: () => `복원하지 않음. 다시 실행하면 다시 물음. 직접 복원하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 봇을 시작`,
+  /** 복원만 하는 명령이 끝날 때 남기는 줄 */
+  dbNothingBroken: () => `깨진 DB 없음`,
+  dbUnchecked: () => `검사하지 못한 DB가 있어 복원을 완료하지 못함. 다른 프로그램이 DB를 사용 중인지 확인한 뒤 다시 실행`,
   dbStillBroken: ({ db, detail }: { db: string; detail: string }) => `${db} 복원 후에도 검사 실패: ${detail}`,
   dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 database/backups에 broken을 붙여 남김)`,
   /** names: 남은 깨진 파일 사본(쉼표로 이음) */

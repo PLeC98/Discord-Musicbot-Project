@@ -102,3 +102,11 @@ test("검사를 통과한 스냅샷이 없으면 묻지 않고 멈춘다", async
   assert.equal(await recoverDatabases(store.dir, t.io), "stop");
   assert.equal(t.asked(), 0);
 });
+
+test("yes(복원만 하는 명령의 --yes)면 대화형 터미널이 아니어도 묻지 않고 복원한다", async () => {
+  breakHeader(file("users.db"));
+  const t = terminal(null);
+  assert.equal(await recoverDatabases(store.dir, { ...t.io, yes: true }), "ok");
+  assert.equal(t.asked(), 0);
+  assert.ok(stores.inspect(store.dir).every((one) => one.health.state === "ok"));
+});
