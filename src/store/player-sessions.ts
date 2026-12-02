@@ -510,10 +510,20 @@ function sessions(): PlayerSessionStore {
   return bound;
 }
 
+/** 저장된 대기열(지금 곡, 대기열, 최근 곡)에서 그 사람이 넣은 곡에서 넣은 사람 칸을 비운다(계정 삭제. 곡은 남긴다). 비운 곡 수 */
+function clearRequester(userId: string): number {
+  return stateDb.get().prepare("UPDATE session_tracks SET requester_id = NULL WHERE requester_id = ?").run(userId).changes;
+}
+
+/** 그 사람이 넣은 저장된 곡 수 */
+function requestedBy(userId: string): number {
+  return stateDb.get().prepare("SELECT COUNT(*) FROM session_tracks WHERE requester_id = ?").pluck().get(userId) as number;
+}
+
 /** 되살릴 곡(지금 곡이나 대기열)이 있는 세션인가 */
 const hasTracks = (saved: RestoredSession | null): saved is RestoredSession => Boolean(saved && (saved.current || saved.queue.length > 0));
 
-export { PlayerSessionStore, sessions, hasTracks, GAP, SEQ_LIMIT };
+export { PlayerSessionStore, sessions, hasTracks, clearRequester, requestedBy, GAP, SEQ_LIMIT };
 
 type RestoredSession = NonNullable<ReturnType<PlayerSessionStore["load"]>>;
 export type { TrackIn, SessionState, RestoredTrack, RestoredSession, LoopMode };

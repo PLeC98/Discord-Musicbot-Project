@@ -12,13 +12,16 @@ type CheckResult = { file: string; ok: boolean; detail: string | null };
 type PersonEntry = [string, number | null];
 type GuildRow = { guild_id: string; enabled: number; deleted_at: number | null };
 type JournalRow = { id: number; scope: string; owner: string; play_id: string | null; before: number | null };
-/** 사본에서 지울 근거. 메인이 지금 listening.db와 users.db에서 한 번 읽어 사본마다 같은 것을 넘긴다 */
-type EraseSpec = { guilds: GuildRow[]; people: PersonEntry[]; journal: JournalRow[] };
+/** 지운 계정: [사용자 id, 삭제 요청 시각]. 그 시각 전에 기록을 시작한 개인 기록과 만든 개인 리캡을 지운다 */
+type AccountEntry = [string, number];
+/** 사본에서 지울 근거. 메인이 지금 listening.db, users.db, 계정 삭제 큐에서 한 번 읽어 사본마다 같은 것을 넘긴다 */
+type EraseSpec = { guilds: GuildRow[]; people: PersonEntry[]; journal: JournalRow[]; accounts: AccountEntry[] };
 /**
  * 일. check: 파일마다 검사(full이면 integrity_check, 아니면 quick_check).
- * erase: 청취 기록 사본 file에서 spec대로 지운 결과를 작업 파일 out에 쓴다. 원본은 읽기만 한다
+ * erase: 청취 기록 사본 file에서 spec대로 지운 결과를 작업 파일 out에 쓴다. 원본은 읽기만 한다.
+ * eraseUsers: 사용자 데이터 사본 file에서 users(지운 계정의 사용자 id)의 행을 지운 결과를 out에 쓴다
  */
-type SnapshotJob = { check: { files: string[]; full: boolean } } | { erase: { file: string; out: string; spec: EraseSpec } };
+type SnapshotJob = { check: { files: string[]; full: boolean } } | { erase: { file: string; out: string; spec: EraseSpec } } | { eraseUsers: { file: string; out: string; users: string[] } };
 /** erase가 돌려주는 값. removed: 지운 행 수(0이면 out을 만들지 않았다), problem: 검사나 대조에 걸렸으면 그 까닭(out은 지웠다) */
 type EraseResult = { removed: number; problem: string | null };
 
@@ -50,24 +53,28 @@ const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
     table: "saved_recaps",
     rows: `SELECT r.rowid FROM saved_recaps r WHERE r.scope = 'user' AND (r.created_at < (SELECT deleted_at FROM temp.u u WHERE u.user_id = r.owner) OR EXISTS (SELECT 1 FROM temp.j j WHERE j.scope = 'user' AND j.owner = '*' AND r.created_at < j.before))`,
   },
+  // 지운 계정: 삭제 요청 전에 기록을 시작한 개인 기록과 만든 개인 리캡(재가입 뒤의 것은 남긴다)
+  { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.a a ON a.user_id = pp.user_id WHERE pp.recorded_from < a.before` },
+  { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.a a ON a.user_id = r.owner WHERE r.scope = 'user' AND r.created_at < a.before` },
 ];
 
 // 행이 줄어든 주인을 표마다 찾는다(orig는 원본, main은 작업 파일). 행이 줄 수 있는 주인은 기록된 삭제가 가리킨 주인뿐이다
 const SHRUNK: ReadonlyArray<{ table: string; owner: string; allowed: string }> = [
   { table: "plays", owner: "guild_id", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'guild'" },
-  { table: "personal_plays", owner: "user_id", allowed: "SELECT user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'user'" },
+  { table: "personal_plays", owner: "user_id", allowed: "SELECT user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'user' UNION SELECT user_id FROM temp.a" },
   {
     table: "saved_recaps",
     owner: "scope || ':' || owner",
-    allowed: "SELECT 'guild:' || guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT 'user:' || user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT 'user:' || owner FROM temp.j WHERE scope = 'user'",
+    allowed: "SELECT 'guild:' || guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT 'user:' || user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT 'user:' || owner FROM temp.j WHERE scope = 'user' UNION SELECT 'user:' || user_id FROM temp.a",
   },
 ];
 
 // 지울 근거를 임시 표에 싣는다(원본을 읽기 전용으로 연 연결에서도 임시 표는 만들 수 있다)
-function loadSpec(db: Database.Database, { guilds, people, journal }: EraseSpec) {
+function loadSpec(db: Database.Database, { guilds, people, journal, accounts }: EraseSpec) {
   db.exec(`CREATE TEMP TABLE g (guild_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, deleted_at INTEGER);
            CREATE TEMP TABLE u (user_id TEXT PRIMARY KEY, deleted_at INTEGER);
-           CREATE TEMP TABLE j (scope TEXT NOT NULL, owner TEXT NOT NULL, play_id TEXT, before INTEGER)`);
+           CREATE TEMP TABLE j (scope TEXT NOT NULL, owner TEXT NOT NULL, play_id TEXT, before INTEGER);
+           CREATE TEMP TABLE a (user_id TEXT PRIMARY KEY, before INTEGER NOT NULL)`);
   db.transaction(() => {
     const putGuild = db.prepare("INSERT INTO temp.g VALUES (?, ?, ?)");
     for (const g of guilds) putGuild.run(g.guild_id, g.enabled, g.deleted_at);
@@ -75,6 +82,8 @@ function loadSpec(db: Database.Database, { guilds, people, journal }: EraseSpec)
     for (const [userId, deletedAt] of people) putPerson.run(userId, deletedAt);
     const putJournal = db.prepare("INSERT INTO temp.j VALUES (?, ?, ?, ?)");
     for (const j of journal) putJournal.run(j.scope, j.owner, j.play_id, j.before);
+    const putAccount = db.prepare("INSERT INTO temp.a VALUES (?, ?)");
+    for (const [userId, before] of accounts) putAccount.run(userId, before);
   })();
 }
 
@@ -182,9 +191,60 @@ function erase(file: string, out: string, spec: EraseSpec): EraseResult {
   }
 }
 
+// 사용자 데이터 사본에서 지운 계정의 행을 지운다. 원본에서 세고, 작업 파일에서 지우고 검사한 뒤 대상 밖의 행 수를 원본과 대조한다
+function eraseUsers(file: string, out: string, users: string[]): EraseResult {
+  const load = (db: Database.Database) => {
+    db.exec("CREATE TEMP TABLE x (user_id TEXT PRIMARY KEY)");
+    const put = db.prepare("INSERT OR IGNORE INTO temp.x VALUES (?)");
+    for (const id of users) put.run(id);
+  };
+  const source = new Database(file, { readonly: true, fileMustExist: true });
+  let targets: number;
+  try {
+    load(source);
+    targets = hasTable(source, "user_settings") ? (source.prepare("SELECT COUNT(*) FROM user_settings WHERE user_id IN (SELECT user_id FROM temp.x)").pluck().get() as number) : 0;
+  } finally {
+    source.close();
+  }
+  if (!targets) return { removed: 0, problem: null };
+  fs.rmSync(out, { force: true });
+  try {
+    fs.copyFileSync(file, out);
+    const db = new Database(out, { fileMustExist: true });
+    let removed: number;
+    let problem: string | null = null;
+    try {
+      load(db);
+      removed = db.prepare("DELETE FROM user_settings WHERE user_id IN (SELECT user_id FROM temp.x)").run().changes;
+      db.exec("VACUUM");
+      const first = db.pragma("integrity_check(1)", { simple: true });
+      db.prepare("ATTACH DATABASE ? AS orig").run(file);
+      const others = (from: string) => db.prepare(`SELECT COUNT(*) FROM ${from}.user_settings WHERE user_id NOT IN (SELECT user_id FROM temp.x)`).pluck().get() as number;
+      if (first !== "ok") problem = String(first);
+      else if (others("main") !== others("orig")) problem = "stray: user_settings";
+    } finally {
+      db.close();
+    }
+    if (problem) {
+      fs.rmSync(out, { force: true });
+      return { removed: 0, problem };
+    }
+    const fd = fs.openSync(out, "r+");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return { removed, problem: null };
+  } catch (error) {
+    fs.rmSync(out, { force: true });
+    throw error;
+  }
+}
+
 parentPort?.on("message", (job: SnapshotJob) => {
   try {
-    const reply = "check" in job ? job.check.files.map((file) => check(file, job.check.full)) : erase(job.erase.file, job.erase.out, job.erase.spec);
+    const reply = "check" in job ? job.check.files.map((file) => check(file, job.check.full)) : "erase" in job ? erase(job.erase.file, job.erase.out, job.erase.spec) : eraseUsers(job.eraseUsers.file, job.eraseUsers.out, job.eraseUsers.users);
     parentPort?.postMessage({ reply });
   } catch (error) {
     parentPort?.postMessage({ error: messageOf(error) });
@@ -192,4 +252,4 @@ parentPort?.on("message", (job: SnapshotJob) => {
 });
 
 export { strays };
-export type { SnapshotJob, CheckResult, EraseResult, EraseSpec, PersonEntry, GuildRow, JournalRow };
+export type { SnapshotJob, CheckResult, EraseResult, EraseSpec, PersonEntry, GuildRow, JournalRow, AccountEntry };

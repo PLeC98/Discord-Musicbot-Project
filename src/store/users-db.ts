@@ -3,6 +3,7 @@
 // 스냅샷 복원은 사본을 users.restore.db로 예약하고 다음 기동이 열기 전에 교체한다(users.db를 바로 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
 // 스냅샷 뒤에 끄거나 삭제한 것이 되살아나지 않게 현재 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽이다
 
+import * as accountErasures from "./account-erasures.ts";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -77,6 +78,25 @@ function currentListening(file: string): Map<string, Kept> | null {
 }
 
 // 현재 파일의 기록 설정을 사본에 옮긴다. 현재 파일에 기록 설정이 없는 사람은 사본에서 켜져 있어도 사용 중지로 바꾼다(사본의 동의가 되살아나지 않게). 그렇게 중지한 사람 수
+// 사본에서 계정을 지운 사람의 행을 지운다(사본이 담은 때가 삭제 요청보다 앞일 때만). 지운 수
+function dropErased(staged: string, erasedAt: (userId: string) => number | null, copyAt: number): number {
+  const db = new Database(staged, { fileMustExist: true });
+  try {
+    const ids = db.prepare("SELECT user_id FROM user_settings").pluck().all() as string[];
+    const doomed = ids.filter((id) => {
+      const at = erasedAt(id);
+      return at !== null && copyAt < at;
+    });
+    const drop = db.prepare("DELETE FROM user_settings WHERE user_id = ?");
+    db.transaction(() => {
+      for (const id of doomed) drop.run(id);
+    })();
+    return doomed.length;
+  } finally {
+    db.close();
+  }
+}
+
 function keepListening(staged: string, current: Map<string, Kept>): number {
   const db = new Database(staged, { fileMustExist: true });
   try {
@@ -128,10 +148,11 @@ function pauseAll(staged: string) {
 
 /**
  * 예약한 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
- * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다, paused: 현재 파일에 기록 설정이 없어 사용 중지로 넣은 사람 수 }, 사본이 없으면 null.
+ * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다, paused: 현재 파일에 기록 설정이 없어 사용 중지로 넣은 사람 수, erased: 계정을 지운 사람이라 사본에서 뺀 수 }, 사본이 없으면 null.
+ * 계정 삭제 기록을 읽지 못하거나 지금 SECRETS_KEY로 맞출 수 없는 묘비가 있으면 교체하지 않고 멈춘다.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(현재 파일을 지우지 않는다, 사본은 남는다)
  */
-function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; paused: number } | null {
+function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; paused: number; erased: number } | null {
   const staged = path.join(dir, STAGED_USERS);
   if (!fs.existsSync(staged)) return null;
   const db = new Database(staged, { readonly: true, fileMustExist: true });
@@ -144,9 +165,13 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; pau
   })();
   if (found !== VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbSkipped({ version: found, botVersion: VERSION, stagedFile: STAGED_USERS })), { dbFile: "users.db" });
   const current = path.join(dir, "users.db");
+  // 계정을 지운 사람의 행은 사본에서도 뺀다(그 사람이 삭제한 뒤에 뜬 사본의 행은 재가입한 것이라 둔다)
+  const erasedAt = accountErasures.restoreMatcher(dir, "users.db");
+  let erased: number;
   let paused = 0;
   const listening = currentListening(current);
   try {
+    erased = dropErased(staged, erasedAt, accountErasures.stagedCopyAt(staged));
     if (listening === null) pauseAll(staged);
     else paused = keepListening(staged, listening);
   } catch (error) {
@@ -161,7 +186,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; pau
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
-  return { kept: listening?.size ?? 0, unreadable: listening === null, paused };
+  return { kept: listening?.size ?? 0, unreadable: listening === null, paused, erased };
 }
 
 export { usersDb, applyStagedUsers, STAGED_USERS };

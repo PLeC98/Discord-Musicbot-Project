@@ -174,11 +174,18 @@ const core = {
   snapshotWorkerExited: ({ code }: { code: number }) => `스냅샷 워커가 응답 없이 종료됨(종료 코드 ${code})`,
   /** rows: 스냅샷 사본에서 지운 행 수, files: 지운 것이 있던 사본 수 */
   snapshotsErased: ({ rows, files }: { rows: number; files: number }) => `삭제한 청취 기록을 스냅샷에서도 삭제: ${rows}행, 사본 ${files}개`,
+  /** file: 계정 삭제의 작업 큐와 묘비 파일(database/erasures.json) */
+  /** count: 계정을 지운 사람이라 복원할 사본에서 뺀 사람 수 */
+  restoreErasedDropped: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 계정을 지운 ${count}명은 사본에서도 뺌`,
+  restoreErasureKeyMismatch: () => `다른 SECRETS_KEY로 남긴 계정 삭제 기록이 있어 복원하지 않음(지운 사람이 되살아날 수 있음). .env의 SECRETS_KEY를 그때 값으로 맞추거나 30일 뒤에 복원`,
+  erasuresUnreadable: ({ file }: { file: string }) => `계정 삭제 기록을 읽지 못함(${file}). 복원과 사본 지우기를 멈춤. 파일을 확인하거나 지운 뒤 다시 시작`,
   snapshotEraseFailed: ({ error }: { error: string }) => `스냅샷에 청취 기록 삭제 반영 실패(한 시간 뒤 재시도): ${error}`,
   /** 사본 하나를 고치는 데 필요한 빈 공간(작업 파일과 VACUUM)이 모자라다 */
   snapshotEraseNoSpace: ({ name, needMb, freeMb }: { name: string; needMb: number; freeMb: number }) => `${name}: 빈 공간 부족(필요 ${needMb}MB, 남은 ${freeMb}MB), 사본은 그대로 둠`,
   /** problem: 작업 파일의 검사나 원본과의 대조에 걸린 까닭(영문 그대로) */
   snapshotEraseRefused: ({ name, problem }: { name: string; problem: string }) => `${name}: 삭제 결과가 검사를 통과하지 못해 교체 안 함(${problem})`,
+  /** 계정 삭제를 요청하고 7일이 지나도 고치지 못해 사본째 지웠다 */
+  snapshotCopyDropped: ({ name, error }: { name: string; error: string }) => `${name}: 지운 계정의 데이터를 7일 안에 빼지 못해 사본을 지움(${error})`,
   snapshotEraseSwapFailed: ({ name }: { name: string }) => `${name}: 고친 사본으로 바꾸지 못함(파일 사용 중), 사본은 그대로 둠`,
   snapshotNotFound: ({ name }: { name: string }) => `없는 스냅샷: ${name}`,
   stagedDbNoteReadFailed: ({ file, error }: { file: string; error: string }) => `예약한 복원(${file})의 설명 읽기 실패: ${error}`,

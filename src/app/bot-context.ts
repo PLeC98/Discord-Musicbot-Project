@@ -19,6 +19,8 @@ type BotContext = {
   stay: StayKeeper;
   /** 앱 이모지 동기화와 운영자 패널의 조작. 디스코드 클라이언트가 준비된 뒤(onReady)에 채운다 */
   appEmojis?: AppEmojis;
+  /** 계정 삭제가 쓰는 대시보드 훅. endSessions: 그 사람의 모든 로그인 세션을 끝내고 끝낸 수. 대시보드를 띄운 뒤에 채운다 */
+  accounts?: { endSessions: (userId: string) => number };
 };
 
 export type { BotContext };

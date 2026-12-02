@@ -190,7 +190,8 @@ test("대조: 기록된 삭제가 가리키지 않은 주인의 행이 줄면 �
   try {
     db.exec(`CREATE TEMP TABLE g (guild_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, deleted_at INTEGER);
              CREATE TEMP TABLE u (user_id TEXT PRIMARY KEY, deleted_at INTEGER);
-             CREATE TEMP TABLE j (scope TEXT NOT NULL, owner TEXT NOT NULL, play_id TEXT, before INTEGER)`);
+             CREATE TEMP TABLE j (scope TEXT NOT NULL, owner TEXT NOT NULL, play_id TEXT, before INTEGER);
+             CREATE TEMP TABLE a (user_id TEXT PRIMARY KEY, before INTEGER NOT NULL)`);
     db.prepare("INSERT INTO temp.g VALUES ('g1', 0, NULL)").run();
     db.prepare("ATTACH DATABASE ? AS orig").run(path.join(dir, "orig.db"));
     assert.deepEqual(strays(db), ["plays:g2"], "끈 서버 g1 은 줄어도 되고 g2 는 아니다");

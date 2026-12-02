@@ -100,7 +100,7 @@ test("예약한 사용자 데이터 DB(users.restore.db)를 열기 전에 교체
   assert.equal(applyStagedUsers(dir), null, "예약한 것이 없으면 그대로");
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
   fs.writeFileSync(path.join(dir, "users.db-wal"), "옛 기록");
-  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: false, paused: 0 });
+  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: false, paused: 0, erased: 0 });
   assert.deepEqual(fs.readdirSync(dir).sort(), ["users.db"], "남은 -wal을 지우고 교체한다");
   const moved = new Database(path.join(dir, "users.db"), { readonly: true });
   assert.equal(moved.prepare("SELECT data_json FROM user_settings WHERE user_id = 'moved'").pluck().get(), '{"language":"ko"}');
@@ -124,7 +124,7 @@ test("지금 파일을 읽지 못하면 사본 뒤에 끈 사람을 알 수 없�
   fs.mkdirSync(dir);
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
   fs.writeFileSync(path.join(dir, "users.db"), "깨진 파일");
-  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: true, paused: 0 });
+  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: true, paused: 0, erased: 0 });
   const replaced = new Database(path.join(dir, "users.db"), { readonly: true });
   assert.deepEqual(JSON.parse(replaced.prepare("SELECT data_json FROM user_settings WHERE user_id = 'was-on'").pluck().get() as string).listening, { on: false, deletedAt: 5 });
   replaced.close();
@@ -167,7 +167,7 @@ test("스냅샷으로 교체할 때 개인 청취 기록 설정은 현재 값을
   put.run("new-on", JSON.stringify({ language: "en", listening: { on: true, deletedAt: 3 } }));
   now.close();
 
-  assert.deepEqual(applyStagedUsers(dir), { kept: 3, unreadable: false, paused: absentOn });
+  assert.deepEqual(applyStagedUsers(dir), { kept: 3, unreadable: false, paused: absentOn, erased: 0 });
   const db = new Database(path.join(dir, "users.db"), { readonly: true });
   const docOf = (id: string) => JSON.parse(String(db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck().get(id) ?? "null")) as Record<string, unknown> | null;
   assert.deepEqual(docOf("kept-on")?.listening, { on: false, deletedAt: null }, "백업 뒤에 사용 중지한 것을 되살리지 않는다");

@@ -70,6 +70,7 @@ import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
 import { createFileDestination } from "../infra/log/file.ts";
 import { startAudit } from "../infra/log/audit.ts";
+import { startAccountErasures } from "../usecases/account-erase.ts";
 import { startDashboard } from "../dashboard/index.ts";
 import { prepareStartup } from "./startup-prepare.ts";
 import { watchGateway } from "../dashboard/status/gateway.ts";
@@ -171,6 +172,7 @@ function applyStagedRestores(): string | null {
   const users = applyStagedUsers(PROJECT.database);
   if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
   if (users?.paused) log.warn(L.core.usersDbPausedAbsent({ count: users.paused }));
+  if (users?.erased) log.warn(L.core.restoreErasedDropped({ count: users.erased }));
   if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
   const listening = applyStagedListening(PROJECT.database);
   if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
@@ -312,7 +314,10 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   client.on(Events.ShardDisconnect, (event) => {
     if (event.code === GatewayCloseCodes.DisallowedIntents) onRefusedWhileRunning(restart);
   });
-  startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
+  const dashboard = startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
+  bot.accounts = { endSessions: dashboard.endSessions };
+  // 계정 삭제: 지난 실행에서 남은 단계를 잇고 한 시간마다 본다(스냅샷 차례 줄과 대시보드 세션 저장소가 준비된 뒤)
+  startAccountErasures({ players: () => players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
   listenToPlayers(panels, stream, players);
   followLanguages(panels);
   playerEvents.on("disposed", (player, _reason, end) => stay.onDisposed(player, end));

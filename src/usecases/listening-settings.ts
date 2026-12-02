@@ -1,6 +1,7 @@
 // 서버 기록과 개인 기록의 켜기, 끄기, 삭제와 청취 기록의 정리. 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
 // 봇이 나간 서버는 LEFT_KEEP_MS가 지나면 같은 방식으로 삭제하고(그 안에 돌아오면 그대로 둔다), 봇이 꺼진 동안 나간 서버는 기동할 때 찾는다
 
+import * as accountErasures from "../store/account-erasures.ts";
 import type { Guild, GuildMember } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -59,9 +60,10 @@ type PersonalAction = "on" | "pause" | "delete";
 type PersonalResult = { ok: true; setting: UserListening | null; already: boolean } | { ok: false; code: Extract<Code, "settings-save-failed"> };
 
 // 할 일을 적용한 설정. 삭제 시각은 삭제할 때만 바꾼다
-function nextPersonal(now: UserListening | null, action: PersonalAction, at: number): UserListening | null {
+function nextPersonal(now: UserListening | null, action: PersonalAction, at: number, erasedAt: number | null = null): UserListening | null {
   const deletedAt = now?.deletedAt ?? null;
-  if (action === "on") return { on: true, deletedAt };
+  // 계정을 지운 뒤 다시 켜면 삭제 전에 시작한 기록(기록기에 남은 것 포함)을 들이지 않는다
+  if (action === "on") return { on: true, deletedAt: erasedAt !== null && (deletedAt === null || deletedAt < erasedAt) ? erasedAt : deletedAt };
   // 켜거나 끈 적이 없으면 지울 것도 없다. 설정을 만들지 않는다(사용자 id를 남기지 않게)
   if (!now) return null;
   if (action === "pause") return { on: false, deletedAt };
@@ -75,7 +77,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   let changed: boolean;
   try {
     before = userSettings.listeningOf(userId);
-    next = nextPersonal(before, action, at);
+    next = nextPersonal(before, action, at, action === "on" ? accountErasures.erasedAtNow(userId) : null);
     changed = next !== null && userSettings.setListening(userId, next).length > 0;
   } catch (error) {
     log.error(L.player.personalListeningSaveFailed({ userId, error: messageOf(error) }));

@@ -8,6 +8,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { codedError } from "../rules/error-kind.ts";
 import { createTables, LISTENING_VERSION } from "./listening-db.ts";
+import * as accountErasures from "./account-erasures.ts";
 import { keepCurrent, stagedName } from "./snapshot-files.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
@@ -37,6 +38,19 @@ function currentStates(file: string): StateRow[] | null {
  * 예약한 사본이 있으면 현재 파일의 서버 상태를 옮긴 뒤 교체한다. 기동 때 listening.db를 열기 전에 호출한다. 교체했으면 { kept: 옮긴 서버 수, unreadable: 현재 파일을 읽지 못했다 }, 사본이 없으면 null.
  * 구조 버전이 맞지 않으면 교체하지 않고 예외를 던진다(현재 파일과 사본은 그대로 남는다)
  */
+// 사본에서 계정을 지운 사람의 개인 기록(삭제 요청 전에 시작한 것)과 개인 리캡(그 전에 만든 것)을 지운다
+function dropErased(db: Database.Database, erasedAt: (userId: string) => number | null) {
+  const people = db.prepare("SELECT user_id FROM personal_plays UNION SELECT owner FROM saved_recaps WHERE scope = 'user'").pluck().all() as string[];
+  const plays = db.prepare("DELETE FROM personal_plays WHERE user_id = ? AND recorded_from < ?");
+  const recaps = db.prepare("DELETE FROM saved_recaps WHERE scope = 'user' AND owner = ? AND created_at < ?");
+  for (const id of people) {
+    const at = erasedAt(id);
+    if (at === null) continue;
+    plays.run(id, at);
+    recaps.run(id, at);
+  }
+}
+
 function applyStagedListening(dir: string): { kept: number; unreadable: boolean } | null {
   const staged = path.join(dir, STAGED_LISTENING);
   if (!fs.existsSync(staged)) return null;
@@ -44,8 +58,12 @@ function applyStagedListening(dir: string): { kept: number; unreadable: boolean 
   const fail = (message: LogText, cause: unknown) => Object.assign(codedError("RESTORE_FAILED", message, { cause }), { dbFile: "listening.db" });
 
   const states = currentStates(current);
+  // 계정을 지운 사람의 개인 기록과 리캡은 사본에서도 뺀다(삭제 요청 전에 시작한 것만)
+  const erasedAt = accountErasures.restoreMatcher(dir, "listening.db");
   try {
     const db = new Database(staged, { fileMustExist: true });
+    // 개인 기록을 지우면 시간별 행도 함께 지워지게 한다
+    db.pragma("foreign_keys = ON");
     try {
       const found = db.pragma("user_version", { simple: true }) as number;
       if (found !== LISTENING_VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedListeningDbSkipped({ version: found, botVersion: LISTENING_VERSION, stagedFile: STAGED_LISTENING })), { dbFile: "listening.db" });
@@ -58,6 +76,7 @@ function applyStagedListening(dir: string): { kept: number; unreadable: boolean 
         );
         const at = Date.now();
         for (const s of states ?? []) keep.run({ ...s, at });
+        dropErased(db, erasedAt);
       })();
     } finally {
       db.close();

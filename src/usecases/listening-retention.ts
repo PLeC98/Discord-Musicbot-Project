@@ -97,6 +97,8 @@ async function expireOne(scope: RecapScope, owner: string, months: number, timeZ
   for (let y = clock.local(oldest).y; y <= clock.local(cutoff - 1).y; y++) {
     if (saved.has(y)) continue;
     const recap = await yearRecap(scope, owner, y, timeZone);
+    // 계산하는 사이 그 사람이 기록 설정을 지웠으면(계정 삭제 등) 저장하지 않는다
+    if (scope === "user" && !userSettings.listeningOf(owner)) return 0;
     if (recap) saveRecap(scope, owner, y, recap);
   }
   let removed = 0;

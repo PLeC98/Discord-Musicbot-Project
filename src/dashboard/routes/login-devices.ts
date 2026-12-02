@@ -26,23 +26,36 @@ import { L } from "../../infra/log/text.ts";
 /** IP 위치(dashboard/geoip). load: 목록을 그리기 전에 올린다(쓸 수 있으면 true, 화면이 출처 링크를 단다). locate: 공인 주소만 조회한다(이름은 해당 언어로) */
 type Places = { load(): Promise<boolean>; locate: (ip: string, language: Language) => DevicePlace };
 
+// 세션들을 끊는다. 끝까지 해 본다(토큰 폐기는 기다리지 않는다. 토큰을 읽지 못해도 세션은 끊는다). 세션마다 행을 삭제했으면 true
+function signOut(store: SqliteSessionStore, http: DiscordHttp, sids: string[], userId: string) {
+  for (const sid of sids) {
+    try {
+      const token = store.readDiscordToken(sid);
+      if (token) bestEffort(log, revokeToken(http, token), L.dashboard.otherDeviceTokenRevoke(), "warn");
+    } catch (error) {
+      log.warn(L.dashboard.otherDeviceTokenReadFailed({ error: messageOf(error) }));
+    }
+    forgetGuilds(sid);
+  }
+  return store.endAll(sids, userId);
+}
+
+/** 그 사람의 모든 세션(요청한 탭 포함, 지난번에 삭제하지 못한 것까지)을 끊는다. 계정 삭제가 쓴다. 이번에 끊은 세션 수 */
+function endAllSessions(store: SqliteSessionStore, userId: string, http: DiscordHttp = discordHttp): number {
+  const retried = store.unsavedOf(userId);
+  const results = signOut(
+    store,
+    http,
+    store.sessionsOf(userId).map(({ sid }) => sid),
+    userId,
+  );
+  store.endAll(retried, userId);
+  return results.filter(Boolean).length;
+}
+
 /** http: 디스코드(토큰 폐기) */
 function createLoginDevicesRouter({ places, http = discordHttp }: { places: Places; http?: DiscordHttp }) {
   const router = express.Router();
-
-  // 세션들을 끊는다. 끝까지 해 본다(토큰 폐기는 기다리지 않는다. 토큰을 읽지 못해도 세션은 끊는다). 세션마다 행을 삭제했으면 true
-  function signOut(store: SqliteSessionStore, sids: string[], userId: string) {
-    for (const sid of sids) {
-      try {
-        const token = store.readDiscordToken(sid);
-        if (token) bestEffort(log, revokeToken(http, token), L.dashboard.otherDeviceTokenRevoke(), "warn");
-      } catch (error) {
-        log.warn(L.dashboard.otherDeviceTokenReadFailed({ error: messageOf(error) }));
-      }
-      forgetGuilds(sid);
-    }
-    return store.endAll(sids, userId);
-  }
 
   // 끊은 결과로 응답한다(count는 이번에 끊은 기기). 하나라도 삭제하지 못했으면(지난번 것을 다시 삭제하기 포함) 성공으로 응답하지 않는다
   function answer(res: express.Response, results: boolean[], retried: boolean[] = []) {
@@ -73,7 +86,7 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
     const user = signedIn(req);
     const target = store.sessionsOf(user.id).find(({ sid }) => sid !== req.sessionID && handleOf(sid) === req.params.id);
     if (!target) return sendProblem(res, "device-not-found");
-    const results = signOut(store, [target.sid], user.id);
+    const results = signOut(store, http, [target.sid], user.id);
     log.info(L.dashboard.otherDeviceSignedOut({ by: user.username || user.id }));
     answer(res, results);
   });
@@ -98,6 +111,7 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
     const others = store.sessionsOf(user.id).filter(({ sid }) => sid !== req.sessionID);
     const results = signOut(
       store,
+      http,
       others.map(({ sid }) => sid),
       user.id,
     );
@@ -115,4 +129,4 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
   return router;
 }
 
-export { createLoginDevicesRouter };
+export { createLoginDevicesRouter, endAllSessions };

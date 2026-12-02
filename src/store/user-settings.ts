@@ -226,5 +226,10 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+/** 그 사람의 잘못된 설정 경고 기록을 잊는다(계정 삭제. 문서는 update로 지운다) */
+function forgetWarnings(userId: string) {
+  for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
+}
+
+export { forgetWarnings, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

@@ -36,7 +36,7 @@ import { onTunablesChanged } from "../config/tunables-changed.ts";
 import { createGuildsRouter } from "./routes/guilds.ts";
 import { identityRouter } from "./routes/identity.ts";
 import { appEmojisRouter } from "./routes/app-emojis.ts";
-import { createLoginDevicesRouter } from "./routes/login-devices.ts";
+import { createLoginDevicesRouter, endAllSessions } from "./routes/login-devices.ts";
 import { noteDevice } from "./login-devices.ts";
 import * as geoip from "./geoip.ts";
 import { publicAppearanceRouter } from "./routes/appearance.ts";
@@ -383,8 +383,10 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
   if (config.dashboard.devOrigin) log.warn(L.dashboard.devOriginAllowed());
 }
 
+/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 돌려준다. endSessions: 그 사람의 모든 로그인 세션을 끝내고 끝낸 수 */
 function startDashboard(bot: BotContext, { stream, deployCommands, restart }: AppDeps) {
-  const app = createApp(bot, { stream, deployCommands, restart });
+  const sessionStore = new SqliteSessionStore();
+  const app = createApp(bot, { stream, deployCommands, restart, sessionMiddleware: createSessionMiddleware({ store: sessionStore }) });
   // 봇 상태 탭의 측정, 최근 15분, 게이트웨이 재연결은 화면을 열기 전부터 모은다
   startStatus(bot);
   // 로그인 배경: 쓸 수 있는 인코더를 뒤에서 테스트하고, 봇이 꺼질 때 하던 단계, 남은 단계를 이어서 한다
@@ -409,7 +411,7 @@ function startDashboard(bot: BotContext, { stream, deployCommands, restart }: Ap
   void startClientSecretCheck();
   openDashboard(app).catch((error: unknown) => log.error(L.dashboard.startFailed({ error: messageOf(error) })));
 
-  return app;
+  return { app, endSessions: (userId: string) => endAllSessions(sessionStore, userId) };
 }
 
 export { startDashboard, openDashboard, createApp, createSessionMiddleware };

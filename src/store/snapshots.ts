@@ -27,6 +27,7 @@ import { ruleError } from "../rules/text/index.ts";
 import { backupsOf, claimSet, day, dropWal, keepCurrent, parseBroken, parseName, stagedName, stamp, syncDir, syncFile } from "./snapshot-files.ts";
 import type { CheckResult, EraseResult, EraseSpec, GuildRow, JournalRow, SnapshotJob } from "./snapshot-worker.ts";
 import { renameRetry } from "../infra/version-folders.ts";
+import * as accountErasures from "./account-erasures.ts";
 
 const KEEP_DAILY = 7;
 const KEEP_OTHERS = 5;
@@ -317,7 +318,8 @@ function eraseSpec(): EraseSpec & { journalMax: number } {
   const db = listeningDb.get();
   const guilds = db.prepare("SELECT guild_id, enabled, deleted_at FROM guild_state").all() as GuildRow[];
   const journal = db.prepare("SELECT id, scope, owner, play_id, before FROM snapshot_erasures ORDER BY id").all() as JournalRow[];
-  return { guilds, journal, people: peopleNow(), journalMax: journal.at(-1)?.id ?? 0 };
+  const accounts = accountErasures.pending(dbDir()).map((one): [string, number] => [one.userId, one.requestedAt]);
+  return { guilds, journal, people: peopleNow(), accounts, journalMax: journal.at(-1)?.id ?? 0 };
 }
 
 // 사본 하나에서 지운다(워커가 작업 파일에 쓰고 검사, 대조한 뒤 여기서 바꿔 끼운다). 지운 행 수. 못 하면 SNAPSHOT_ERASE_FAILED 예외(원본은 그대로)
@@ -340,38 +342,99 @@ async function eraseCopy(file: string, spec: EraseSpec, io: EraseIo): Promise<nu
   return done.removed;
 }
 
+// 사용자 데이터 사본 하나에서 지운 계정의 행을 지운다(청취 기록 사본과 같은 길: 작업 파일, 검사, 바꿔 끼우기). 지운 행 수
+async function eraseUsersCopy(file: string, users: string[], io: EraseIo): Promise<number> {
+  const name = path.basename(file);
+  const size = fs.statSync(file).size;
+  const free = io.freeBytes(path.dirname(file));
+  if (free !== null && free < size * 2) throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseNoSpace({ name, needMb: Math.ceil((size * 2) / 1048576), freeMb: Math.floor(free / 1048576) }));
+  const out = `${file}.erase`;
+  const done = await runJob<EraseResult>({ eraseUsers: { file, out, users } });
+  if (done.problem) throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseRefused({ name, problem: done.problem }));
+  if (!done.removed) return 0;
+  if (!(await renameRetry(out, file, io.rename))) {
+    fs.rmSync(out, { force: true });
+    throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseSwapFailed({ name }));
+  }
+  ownerOnly(file);
+  syncDir(path.dirname(file));
+  return done.removed;
+}
+
+// 사본(또는 예약한 복원)이 담은 때. 사용자 데이터 사본은 이보다 뒤에 삭제를 요청한 계정의 행만 지운다(그 뒤에 뜬 사본의 행은 재가입한 것이다). 모르면 가장 오래된 시각으로 본다
+function copiedAt(dir: string, file: string): number {
+  const found = parseName(path.basename(file));
+  if (found) return found.at;
+  try {
+    const from = (JSON.parse(fs.readFileSync(`${file}.json`, "utf8")) as { from?: string }).from;
+    return (from ? parseName(from)?.at : undefined) ?? Number.NEGATIVE_INFINITY;
+  } catch {
+    return Number.NEGATIVE_INFINITY;
+  }
+}
+
+// 계정 삭제를 요청하고 이만큼 지나도 고치지 못한 사본은 사본째 지운다(표준지침 32조 10일 안, 깨진 사본과 같은 7일)
+const ACCOUNT_COPY_LIMIT_MS = 7 * 24 * 60 * 60_000;
+const erasedListeners = new Set<(included: readonly string[]) => void>();
+
+/** 사본 지우기가 모든 사본에서 끝날 때마다 부른다(included: 그 회차에 담긴 지운 계정의 사용자 id. 계정 삭제가 마무리를 건다). 해제 함수를 돌려준다 */
+function onErased(fn: (included: readonly string[]) => void): () => void {
+  erasedListeners.add(fn);
+  return () => erasedListeners.delete(fn);
+}
+
 /**
- * 지운 청취 기록을 모든 청취 기록 사본과 예약한 복원에서도 지운다. 규칙은 지금 파일의 서버 상태와 사람별 기록 설정, 표시가 남지 않는 삭제는 장부(snapshot_erasures).
- * 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
- * 모두 되면 적용한 장부를 지운다. 지운 행 수를 돌려준다
+ * 지운 데이터를 모든 사본과 예약한 복원에서도 지운다. 청취 기록은 지금 파일의 서버 상태와 사람별 기록 설정, 장부(snapshot_erasures), 계정 삭제 큐로,
+ * 사용자 데이터는 계정 삭제 큐로. 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
+ * 계정 삭제를 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지우고 잇는다. 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지운 행 수를 돌려준다
  */
 function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
   return serial(async () => {
     const dir = dbDir();
     // 목록은 차례 줄 안에서 만든다(앞선 작업이 새 사본을 떴을 수 있다)
-    const files = listAll(dir)
-      .filter((one) => one.db === "listening")
-      .map((one) => path.join(backupsOf(dir), one.name));
-    // 예약한 복원도 다음 기동에 들어올 사본이다
-    if (fs.existsSync(stagedFile(dir, "listening"))) files.push(stagedFile(dir, "listening"));
+    const copies = (db: SnapshotDb) => {
+      const files = listAll(dir)
+        .filter((one) => one.db === db)
+        .map((one) => path.join(backupsOf(dir), one.name));
+      // 예약한 복원도 다음 기동에 들어올 사본이다
+      if (fs.existsSync(stagedFile(dir, db))) files.push(stagedFile(dir, db));
+      return files;
+    };
     const { journalMax, ...spec } = eraseSpec();
+    const pending = accountErasures.pending(dir);
+    const overdue = pending.some((one) => Date.now() - one.requestedAt > ACCOUNT_COPY_LIMIT_MS);
+    const jobs: Array<{ file: string; run: () => Promise<number> }> = [
+      ...copies("listening").map((file) => ({ file, run: () => eraseCopy(file, spec, io) })),
+      ...copies("users").map((file) => {
+        const at = copiedAt(dir, file);
+        const users = pending.filter((one) => at < one.requestedAt).map((one) => one.userId);
+        return { file, run: () => (users.length ? eraseUsersCopy(file, users, io) : Promise.resolve(0)) };
+      }),
+    ];
     let rows = 0;
     let changed = 0;
-    for (const [i, file] of files.entries()) {
+    for (const [i, job] of jobs.entries()) {
       try {
-        const removed = await eraseCopy(file, spec, io);
+        const removed = await job.run();
         rows += removed;
         if (removed) changed++;
       } catch (error) {
-        for (const left of files.slice(i)) uncleaned.add(path.basename(left));
-        eraseOwed = true;
-        throw error;
+        if (!overdue) {
+          for (const left of jobs.slice(i)) uncleaned.add(path.basename(left.file));
+          eraseOwed = true;
+          throw error;
+        }
+        // 지운 계정의 데이터를 기한 안에 없애려고 고치지 못한 사본을 지운다(다른 사람의 복원 지점 하나가 사라진다)
+        for (const side of ["", "-journal", ".erase", ".json"]) fs.rmSync(`${job.file}${side}`, { force: true });
+        log.warn(L.core.snapshotCopyDropped({ name: path.basename(job.file), error: messageOf(error) }));
       }
     }
     uncleaned.clear();
     eraseOwed = false;
     if (journalMax) listeningDb.get().prepare("DELETE FROM snapshot_erasures WHERE id <= ?").run(journalMax);
     if (rows) log.info(L.core.snapshotsErased({ rows, files: changed }));
+    const included = spec.accounts.map(([userId]) => userId);
+    for (const fn of erasedListeners) fn(included);
     return rows;
   });
 }
@@ -471,6 +534,14 @@ function stage(key: string, dbs: readonly SnapshotDb[], { keepScope = false, che
         const to = stagedFile(dir, db);
         fs.copyFileSync(files[i], `${to}.tmp`);
         if (db === "listening") await eraseCopy(`${to}.tmp`, eraseSpec(), REAL_ERASE_IO);
+        if (db === "users") {
+          const at = parseName(names[i])?.at ?? Number.NEGATIVE_INFINITY;
+          const users = accountErasures
+            .pending(dir)
+            .filter((one) => at < one.requestedAt)
+            .map((one) => one.userId);
+          if (users.length) await eraseUsersCopy(`${to}.tmp`, users, REAL_ERASE_IO);
+        }
         fs.renameSync(`${to}.tmp`, to);
         ownerOnly(to);
         fs.writeFileSync(`${to}.json`, JSON.stringify({ from: names[i], ...(db === "settings" && keepScope ? { keepScope: true } : {}) }));
@@ -569,4 +640,4 @@ function applyStaged(dir: string): string | null {
   return from;
 }
 
-export { sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };
+export { onErased, sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };

@@ -34,6 +34,7 @@ function applyRestore(dir: string, db: SnapshotDb) {
     const users = applyStagedUsers(dir);
     if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
     if (users?.paused) log.warn(L.core.usersDbPausedAbsent({ count: users.paused }));
+    if (users?.erased) log.warn(L.core.restoreErasedDropped({ count: users.erased }));
   } else if (applyStagedListening(dir)?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
 }
 
