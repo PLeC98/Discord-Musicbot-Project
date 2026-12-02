@@ -5,6 +5,7 @@ import type { Guild, GuildMember } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
 import * as listeningGuilds from "../store/listening-guilds.ts";
+import * as snapshots from "../store/snapshots.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import { purgeSavedRecaps } from "../store/listening-recaps.ts";
 import { expireOld } from "./listening-retention.ts";
@@ -177,6 +178,8 @@ function purge(): Promise<void> {
       again = false;
     }
     if (total) log.info(L.player.listeningPurged({ rows: total }));
+    // 지금 DB에서 지운 것을 스냅샷 사본에서도 지운다
+    snapshots.eraseSoon();
   })();
   return purging;
 }

@@ -116,6 +116,20 @@ test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 �
   assert.ok(fs.existsSync(path.join(dir, "users.db")), "현재 파일을 지우지 않는다");
 });
 
+test("사용자 데이터 DB를 교체하기 전의 현재 파일은 backups에 before-restore 사본으로 남긴다", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  userSettings.setLanguage("kept", "ko");
+  const dir = path.join(store.dir, "kept");
+  fs.mkdirSync(dir);
+  await usersDb.get().backup(path.join(dir, "users.db"));
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  applyStagedUsers(dir);
+  const kept = fs.readdirSync(path.join(dir, "backups"));
+  assert.equal(kept.length, 1);
+  assert.match(kept[0], /^users-before-restore-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+});
+
 test("전체 백업으로 교체할 때 개인 청취 기록 설정은 현재 값을 지키고 삭제 시각은 늦은 쪽을 쓴다", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");

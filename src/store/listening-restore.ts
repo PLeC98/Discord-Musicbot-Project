@@ -7,6 +7,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { codedError } from "../rules/error-kind.ts";
 import { createTables, LISTENING_VERSION } from "./listening-db.ts";
+import { keepCurrent } from "./snapshot-files.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
@@ -66,6 +67,7 @@ function applyStagedListening(dir: string): { kept: number; unreadable: boolean 
   }
 
   try {
+    if (fs.existsSync(current)) keepCurrent(dir, "listening", current);
     for (const leftover of [current, `${current}-wal`, `${current}-shm`]) fs.rmSync(leftover, { force: true });
     fs.renameSync(staged, current);
     for (const leftover of [`${staged}-wal`, `${staged}-shm`]) fs.rmSync(leftover, { force: true });

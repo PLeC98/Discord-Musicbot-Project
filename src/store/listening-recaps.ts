@@ -84,7 +84,13 @@ function heardItem(scope: RecapScope, owner: string, itemKey: string, from: numb
 /** before 전에 시작한 재생을 limit개까지 지운다(시간 행은 함께 지워진다). 지운 수 */
 function dropBefore(scope: RecapScope, owner: string, before: number, limit: number): number {
   const sql = scope === "guild" ? "DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays WHERE guild_id = ? AND started_at < ? LIMIT ?)" : "DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND started_at < ? LIMIT ?)";
-  return conn().prepare(sql).run(owner, before, limit).changes;
+  const db = conn();
+  return db.transaction(() => {
+    const gone = db.prepare(sql).run(owner, before, limit).changes;
+    // 스냅샷 사본에서도 같은 기준으로 지우게 삭제 장부에 적는다(store/snapshots)
+    if (gone) db.prepare("INSERT INTO snapshot_erasures (scope, owner, before, at) VALUES (?, ?, ?, ?)").run(scope, owner, before, Date.now());
+    return gone;
+  })();
 }
 
 export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, dropBefore };

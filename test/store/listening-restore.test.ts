@@ -57,6 +57,17 @@ test("교체하며 켜짐은 현재 값, 마지막 삭제 시각은 늦은 쪽, 
   });
 });
 
+test("교체하기 전의 현재 파일은 backups에 before-restore 사본으로 남긴다", () => {
+  const dir = tempDir();
+  fileWith(path.join(dir, "listening.db"), [{ guild: "now", enabled: 1, deletedAt: null }]);
+  fileWith(path.join(dir, STAGED_LISTENING), [{ guild: "backup", enabled: 1, deletedAt: null }]);
+  applyStagedListening(dir);
+  const kept = fs.readdirSync(path.join(dir, "backups"));
+  assert.equal(kept.length, 1);
+  assert.match(kept[0], /^listening-before-restore-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+  assert.deepEqual(Object.keys(stateIn(path.join(dir, "backups", kept[0]))), ["now"]);
+});
+
 test("사본이 없으면 교체하지 않고, 구조 버전이 다르면 교체하지 않고 멈춘다(현재 파일과 사본을 남긴다)", () => {
   const dir = tempDir();
   assert.equal(applyStagedListening(dir), null);

@@ -10,6 +10,7 @@ import Database from "better-sqlite3";
 import { codedError } from "../rules/error-kind.ts";
 import { DbFile } from "./sqlite.ts";
 import type { Db } from "./sqlite.ts";
+import { keepCurrent } from "./snapshot-files.ts";
 import { L } from "../infra/log/text.ts";
 
 const VERSION = 1;
@@ -122,6 +123,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | 
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
   try {
+    if (fs.existsSync(current)) keepCurrent(dir, "users", current);
     for (const leftover of [current, `${current}-wal`, `${current}-shm`]) fs.rmSync(leftover, { force: true });
     fs.renameSync(staged, current);
     for (const leftover of [`${staged}-wal`, `${staged}-shm`]) fs.rmSync(leftover, { force: true });

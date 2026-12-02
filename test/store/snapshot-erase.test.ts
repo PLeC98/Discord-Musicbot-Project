@@ -1,0 +1,84 @@
+// src/store/snapshots.ts, src/store/snapshot-worker.ts: 지운 청취 기록은 스냅샷 사본에서도 지운다(서버의 삭제 시각과 끄기, 사람의 삭제 시각과 설정 없음, 골라 지운 재생, 보관 기간). 적용한 장부는 지운다
+
+import fs from "node:fs";
+import path from "node:path";
+import { test, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import Database from "better-sqlite3";
+import { openTempStore } from "../helpers/temp-store.ts";
+import * as snapshots from "../../src/store/snapshots.ts";
+import * as listening from "../../src/store/listening.ts";
+import * as personal from "../../src/store/listening-personal.ts";
+import * as guilds from "../../src/store/listening-guilds.ts";
+import * as userSettings from "../../src/store/user-settings.ts";
+import { dropBefore } from "../../src/store/listening-recaps.ts";
+import { listeningDb } from "../../src/store/listening-db.ts";
+
+const store = openTempStore("snapshot-erase-");
+const backups = path.join(store.dir, "backups");
+after(() => store.close());
+beforeEach(() => {
+  fs.rmSync(backups, { recursive: true, force: true });
+  listeningDb.get().exec("DELETE FROM personal_plays; DELETE FROM plays; DELETE FROM guild_state; DELETE FROM snapshot_erasures;");
+});
+
+const HOUR = 3_600_000;
+const live = () => listeningDb.get();
+
+// 끝난 재생 하나를 표에 바로 쓴다(기록 규칙을 거치지 않는다)
+const putPlay = (guildId: string, id: string, at: number) =>
+  live()
+    .prepare("INSERT INTO plays (id, guild_id, item_key, kind, started_at, ended_at, recorded_from) VALUES (?, ?, ?, 'track', ?, ?, ?)")
+    .run(id, guildId, `yt:${id}`, at, at + 1000, at);
+const putPersonal = (userId: string, id: string, at: number) =>
+  live()
+    .prepare("INSERT INTO personal_plays (user_id, play_id, guild_id, item_key, kind, started_at, ended_at, recorded_from) VALUES (?, ?, 'g1', ?, 'track', ?, ?, ?)")
+    .run(userId, id, `yt:${id}`, at, at + 1000, at);
+
+function inSnapshot(name: string, sql: string): string[] {
+  const db = new Database(path.join(backups, name), { readonly: true });
+  try {
+    return db.prepare(sql).pluck().all() as string[];
+  } finally {
+    db.close();
+  }
+}
+
+test("뜬 뒤에 지운 것만 사본에서 지우고, 지우지 않은 것은 남긴다. 적용한 장부는 비운다", async () => {
+  for (const userId of ["u1", "u2", "u3"]) userSettings.setListening(userId, { on: true, deletedAt: null });
+  putPlay("g1", "p1", 1 * HOUR);
+  putPlay("g1", "p2", 2 * HOUR);
+  putPlay("g2", "q1", 1 * HOUR);
+  putPlay("g3", "r1", 1 * HOUR);
+  putPlay("g3", "r2", 5 * HOUR);
+  putPersonal("u1", "a", 1 * HOUR);
+  putPersonal("u2", "b", 1 * HOUR);
+  putPersonal("u2", "b2", 3 * HOUR);
+  putPersonal("u3", "c", 1 * HOUR);
+  putPersonal("u4", "d", 1 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const name = "listening-before-import-2026-10-11-070000.db";
+  assert.equal(inSnapshot(name, "SELECT id FROM plays").length, 5, "뜬 때의 것");
+
+  guilds.markDeleted("g1", 1.5 * HOUR);
+  guilds.setEnabled("g2", false, 3 * HOUR);
+  assert.equal(listening.deletePlays("g3", ["r1"]), 1);
+  userSettings.setListening("u1", { on: true, deletedAt: 2 * HOUR });
+  assert.equal(personal.deletePersonalPlays("u2", ["b"]), 1);
+  assert.equal(dropBefore("user", "u3", 2 * HOUR, 100), 1);
+  assert.equal((live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get() as number) > 0, true, "표시가 남지 않는 삭제는 장부에 적는다");
+
+  assert.equal(await snapshots.eraseNow(), 7);
+  assert.deepEqual(inSnapshot(name, "SELECT id FROM plays ORDER BY id"), ["p2", "r2"], "서버의 삭제 시각 앞(p1), 끈 서버(q1), 골라 지운 것(r1)");
+  assert.deepEqual(inSnapshot(name, "SELECT play_id FROM personal_plays ORDER BY play_id"), ["b2"], "사람의 삭제 시각 앞(a), 골라 지운 것(b), 보관 기간(c), 설정 없는 사람(d)");
+  assert.equal(live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get(), 0, "적용한 장부는 지운다");
+  assert.deepEqual(inSnapshot(name, "PRAGMA integrity_check"), ["ok"]);
+  assert.equal(await snapshots.eraseNow(), 0, "다시 해도 지울 것이 없다");
+});
+
+test("스냅샷이 없어도 장부는 비운다(쌓이지 않는다)", async () => {
+  putPlay("g1", "p1", 1 * HOUR);
+  listening.deletePlays("g1", ["p1"]);
+  assert.equal(await snapshots.eraseNow(), 0);
+  assert.equal(live().prepare("SELECT COUNT(*) FROM snapshot_erasures").pluck().get(), 0);
+});

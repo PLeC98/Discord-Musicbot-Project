@@ -175,7 +175,15 @@ function personalByIds(userId: string, ids: readonly string[], { open = false }:
 function deletePersonalPlays(userId: string, playIds: readonly string[], { open = false }: { open?: boolean } = {}): number {
   const db = conn();
   const drop = db.prepare(`DELETE FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
-  return db.transaction(() => playIds.reduce((n, id) => n + drop.run(userId, id).changes, 0))();
+  const note = db.prepare("INSERT INTO snapshot_erasures (scope, owner, play_id, at) VALUES ('user', ?, ?, ?)");
+  const at = Date.now();
+  return db.transaction(() =>
+    playIds.reduce((n, id) => {
+      const gone = drop.run(userId, id).changes;
+      if (gone) note.run(userId, id, at);
+      return n + gone;
+    }, 0),
+  )();
 }
 
 /** 그 사람의 개인 기록이 있는 서버(청취 기록의 서버 거르기) */

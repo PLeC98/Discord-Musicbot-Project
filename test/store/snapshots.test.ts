@@ -1,4 +1,4 @@
-// src/store/snapshots.ts: settings.db 스냅샷. 하루 한 번, 불러오기, 복원 전에 뜨고, 선택한 것을 다음 기동에 교체한다
+// src/store/snapshots.ts: DB 스냅샷(설정, 사용자 데이터, 청취 기록 묶음). 하루 한 번, 불러오기, 복원, 초기화 전에 뜨고, 검사를 통과한 것만 남기고, 선택한 설정 스냅샷을 다음 기동에 교체한다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -10,6 +10,7 @@ import * as stores from "../../src/store/stores.ts";
 import * as snapshots from "../../src/store/snapshots.ts";
 import * as settingsDocs from "../../src/store/settings-docs.ts";
 import { codeOf } from "../../src/rules/error-kind.ts";
+import { Worker } from "node:worker_threads";
 
 const store = openTempStore("snapshots-");
 const backups = path.join(store.dir, "backups");
@@ -44,6 +45,73 @@ test("뜬 스냅샷은 그때의 settings.db 다(뒤에 바꾼 것은 들어가�
     assert.deepEqual(JSON.parse((db.prepare("SELECT data_json FROM documents WHERE name = 'status'").get() as { data_json: string }).data_json), { messages: ["그때"] });
   } finally {
     db.close();
+  }
+});
+
+test("세 DB를 같은 이름의 묶음으로 뜨고, 사본은 소유자만 읽는 한 파일이다", async () => {
+  await snapshots.take("before-reset", new Date(2026, 9, 11, 7, 30, 5));
+  assert.deepEqual(fs.readdirSync(backups).sort(), ["listening-before-reset-2026-10-11-073005.db", "settings-before-reset-2026-10-11-073005.db", "users-before-reset-2026-10-11-073005.db"]);
+  assert.deepEqual(
+    snapshots.list().map((one) => one.name),
+    ["settings-before-reset-2026-10-11-073005.db"],
+    "목록(백업 탭)은 설정 DB 사본",
+  );
+  assert.deepEqual(
+    snapshots.checks().map((one) => [one.db, one.ok]),
+    [
+      ["settings", true],
+      ["users", true],
+      ["listening", true],
+    ],
+  );
+});
+
+test("사본이 검사에 걸리면 묶음을 남기지 않고, 그 회차에는 옛 스냅샷을 정리하지 않는다", async () => {
+  for (let day = 1; day <= 7; day++) await snapshots.take("daily", new Date(2026, 9, day));
+  const before = fs.readdirSync(backups).sort();
+  const broken = async (files: string[]) => files.map((file) => ({ file, ok: !file.includes("listening-"), detail: file.includes("listening-") ? "*** in database main ***" : null }));
+  await assert.rejects(snapshots.take("daily", new Date(2026, 9, 8), { check: broken }), (error) => codeOf(error) === "SNAPSHOT_CHECK_FAILED");
+  assert.deepEqual(fs.readdirSync(backups).sort(), before, "새 사본도 .part도 남지 않고, 7일치 옛 사본은 그대로");
+  assert.deepEqual(snapshots.checks().find((one) => one.db === "listening")?.ok, false);
+});
+
+test("남은 공간이 세 DB 합의 두 배보다 적으면 뜨지 않는다", async () => {
+  await assert.rejects(snapshots.take("before-import", new Date(2026, 9, 11), { freeBytes: () => 0 }), (error) => codeOf(error) === "SNAPSHOT_NO_SPACE");
+  assert.equal(fs.existsSync(backups) ? fs.readdirSync(backups).length : 0, 0);
+});
+
+test("불러오기, 복원, 초기화 전 사본은 30일이 지나면 지운다(매일 것은 개수로)", async () => {
+  await snapshots.take("before-import", new Date(2026, 8, 1));
+  await snapshots.take("daily", new Date(2026, 8, 1));
+  await snapshots.take("before-reset", new Date(2026, 9, 15));
+  assert.deepEqual(
+    snapshots.list().map((one) => one.name),
+    ["settings-before-reset-2026-10-15-000000.db", "settings-daily-2026-09-01.db"],
+  );
+});
+
+test("검사 워커는 깨진 파일을 통과시키지 않는다", async () => {
+  const name = await snapshots.take("before-import", new Date(2026, 9, 12));
+  const file = path.join(store.dir, "broken-copy.db");
+  fs.copyFileSync(path.join(backups, name), file);
+  // 첫 페이지 뒤를 덮어 표의 페이지를 망친다
+  const fd = fs.openSync(file, "r+");
+  fs.writeSync(fd, Buffer.alloc(4096, 0xab), 0, 4096, 4096);
+  fs.closeSync(fd);
+  const worker = new Worker(new URL("../../src/store/snapshot-worker.ts", import.meta.url));
+  try {
+    const answer = await new Promise<{ reply: Array<{ ok: boolean; detail: string | null }> }>((resolve) => {
+      worker.once("message", resolve);
+      worker.postMessage({ check: { files: [file, path.join(backups, name)], full: true } });
+    });
+    assert.deepEqual(
+      answer.reply.map((one) => one.ok),
+      [false, true],
+    );
+    assert.ok(answer.reply[0].detail);
+  } finally {
+    await worker.terminate();
+    fs.rmSync(file, { force: true });
   }
 });
 

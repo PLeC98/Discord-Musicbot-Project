@@ -5,6 +5,7 @@ import type { Guild, GuildMember } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "player", sub: "listening" });
 import * as listeningGuilds from "../store/listening-guilds.ts";
+import * as snapshots from "../store/snapshots.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { isRetention, type Retention } from "../rules/listening.ts";
 import { messageOf } from "../rules/error-kind.ts";
@@ -122,7 +123,10 @@ function expireOld(now = Date.now()): Promise<number> {
         log.warn(L.player.retentionFailed({ scope, owner, error: messageOf(error) }));
       }
     }
-    if (removed) log.info(L.player.retentionExpired({ rows: removed }));
+    if (removed) {
+      log.info(L.player.retentionExpired({ rows: removed }));
+      snapshots.eraseSoon();
+    }
     return removed;
   })().finally(() => (expiring = null));
   return expiring;

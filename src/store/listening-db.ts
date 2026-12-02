@@ -255,6 +255,7 @@ function createTables(db: Db) {
   createTrackInfoTable(db);
   createSegmentTables(db);
   createRecapTable(db);
+  createErasureTable(db);
 }
 
 function createRecapTable(db: Db) {
@@ -269,6 +270,21 @@ function createRecapTable(db: Db) {
       version     INTEGER NOT NULL,
       created_at  INTEGER NOT NULL,
       PRIMARY KEY (scope, owner, year)
+    );
+  `);
+}
+
+function createErasureTable(db: Db) {
+  db.exec(`
+    -- 스냅샷 삭제 장부: 삭제 시각 같은 표시가 남지 않는 삭제. 스냅샷 사본에도 적용한 뒤 지운다(store/snapshots).
+    -- scope: guild(서버 기록), user(개인 기록), owner: 서버나 사용자 id. play_id: 골라 지운 재생, before: 보관 기간으로 지운 기준 시각(이보다 앞서 시작한 재생)
+    CREATE TABLE IF NOT EXISTS snapshot_erasures (
+      id        INTEGER PRIMARY KEY,
+      scope     TEXT    NOT NULL,
+      owner     TEXT    NOT NULL,
+      play_id   TEXT,
+      before    INTEGER,
+      at        INTEGER NOT NULL
     );
   `);
 }

@@ -1,0 +1,120 @@
+// 스냅샷 폴더(DB 폴더의 backups/)의 이름 규칙과 파일 다루기. 스냅샷(store/snapshots)과 예약한 복원의 교체(applyStaged*)가 함께 쓴다.
+// 이름: <DB>-<종류>-<시각>.db. 같은 종류와 시각의 settings, users, listening 셋이 한 묶음이다. 같은 초에 또 뜨면 시각 뒤에 -2, -3을 붙인다
+
+import fs from "fs";
+import path from "path";
+import Database from "better-sqlite3";
+import logger from "../infra/log/logger.ts";
+const log = logger.child({ category: "core" });
+import { ownerOnly } from "../infra/owner-only.ts";
+import { codeOf, messageOf } from "../rules/error-kind.ts";
+import type { SnapshotKind } from "../rules/snapshots.ts";
+import { L } from "../infra/log/text.ts";
+
+/** 스냅샷에 담는 DB(파일 이름에서 .db를 뺀 것). 뜨고 정리하는 차례다 */
+const SNAPSHOT_DBS = ["settings", "users", "listening"] as const;
+type SnapshotDb = (typeof SNAPSHOT_DBS)[number];
+
+const NAME = /^(settings|users|listening)-(daily|before-import|before-restore|before-reset)-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2})(\d{2}))?(?:-(\d+))?\.db$/;
+
+/** 스냅샷 파일 이름을 푼다. at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
+function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; at: number } | null {
+  const m = NAME.exec(name);
+  if (!m) return null;
+  const [, db, kind, y, mo, d, h = "0", mi = "0", s = "0"] = m;
+  return { db: db as SnapshotDb, kind: kind as SnapshotKind, at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const day = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+const stamp = (at: Date) => `${day(at)}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}`;
+
+const backupsOf = (dir: string) => path.join(dir, "backups");
+
+// 이름 묶음의 .part를 모두 새로 만든다. 하나라도 이미 있으면(겹쳐 뜨는 중이거나 다 뜬 같은 이름) 만든 것을 지우고 false를 돌려준다
+function tryClaim(folder: string, names: string[]): boolean {
+  const made: string[] = [];
+  const release = () => {
+    for (const one of made) fs.rmSync(path.join(folder, `${one}.part`), { force: true });
+  };
+  for (const name of names) {
+    try {
+      fs.closeSync(fs.openSync(path.join(folder, `${name}.part`), "wx", 0o600));
+    } catch (error) {
+      release();
+      if (codeOf(error) === "EEXIST") return false;
+      throw error;
+    }
+    made.push(name);
+    if (fs.existsSync(path.join(folder, name))) {
+      release();
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * backups/에 같은 시각의 새 이름 묶음을 잡는다(같은 초면 셋 모두 -2, -3 꼬리). 이름마다 <이름>.part를 빈 파일로 만들어 겹쳐 뜨는 것끼리도 구분한다.
+ * 다 뜨면 호출부가 .part를 그 이름으로 바꾼다. 돌려주는 순서는 dbs의 순서
+ */
+function claimSet(folder: string, base: (db: SnapshotDb) => string, dbs: readonly SnapshotDb[] = SNAPSHOT_DBS): string[] {
+  for (let n = 1; ; n++) {
+    const names = dbs.map((db) => `${base(db)}${n > 1 ? `-${n}` : ""}.db`);
+    if (tryClaim(folder, names)) return names;
+  }
+}
+
+/** 뜬 파일의 WAL 모드를 끈다(그대로면 읽기 전용으로 열 때마다 -wal, -shm이 생겨 남는다). 연결을 닫고 돌아오므로 호출부는 그 뒤에 이름을 바꾼다. 실패해도 사본은 온전하다 */
+function dropWal(file: string) {
+  try {
+    const db = new Database(file, { fileMustExist: true });
+    try {
+      db.pragma("journal_mode = DELETE");
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    log.warn(L.core.dbCopyJournalFailed({ file: path.basename(file), error: messageOf(error) }));
+  }
+}
+
+/** 파일 내용을 디스크까지 내린다(fsync). 이름을 바꾸기 전에 불러, 전원이 꺼져도 이름만 있고 빈 사본이 남지 않게 한다 */
+function syncFile(file: string) {
+  const fd = fs.openSync(file, "r+");
+  try {
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * 교체하기 전의 DB 파일을 before-restore 스냅샷으로 남기고 그 이름을 돌려준다. 연결이 모두 닫혔을 때 부른다.
+ * SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓰고, 깨져서 읽지 못하면(복원이 가장 필요한 때) 있는 그대로 복사한다
+ */
+function keepCurrent(dir: string, db: SnapshotDb, current: string, at = new Date()): string {
+  const folder = backupsOf(dir);
+  fs.mkdirSync(folder, { recursive: true });
+  const [name] = claimSet(folder, (one) => `${one}-before-restore-${stamp(at)}`, [db]);
+  const kept = path.join(folder, name);
+  try {
+    const conn = new Database(current, { fileMustExist: true });
+    try {
+      fs.writeFileSync(`${kept}.part`, conn.serialize());
+    } finally {
+      conn.close();
+    }
+    dropWal(`${kept}.part`);
+  } catch (error) {
+    log.warn(L.core.replacedDbReadFailed({ file: path.basename(current), error: messageOf(error) }));
+    fs.copyFileSync(current, `${kept}.part`);
+  }
+  syncFile(`${kept}.part`);
+  fs.renameSync(`${kept}.part`, kept);
+  ownerOnly(kept);
+  return name;
+}
+
+export { SNAPSHOT_DBS, parseName, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
+export type { SnapshotDb };

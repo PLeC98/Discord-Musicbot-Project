@@ -384,7 +384,15 @@ function playsByIds(guildId: string, ids: readonly string[]): Array<{ id: string
 function deletePlays(guildId: string, ids: readonly string[]): number {
   const db = conn();
   const drop = db.prepare("DELETE FROM plays WHERE id = ? AND guild_id = ? AND ended_at IS NOT NULL");
-  return db.transaction(() => ids.reduce((n, id) => n + drop.run(id, guildId).changes, 0))();
+  const note = db.prepare("INSERT INTO snapshot_erasures (scope, owner, play_id, at) VALUES ('guild', ?, ?, ?)");
+  const at = Date.now();
+  return db.transaction(() =>
+    ids.reduce((n, id) => {
+      const gone = drop.run(id, guildId).changes;
+      if (gone) note.run(guildId, id, at);
+      return n + gone;
+    }, 0),
+  )();
 }
 
 type DeletedListener = () => void;
