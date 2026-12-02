@@ -56,9 +56,10 @@
             <button type="button" :class="TOPBAR_BTN" class="md:hidden" :aria-label="T.openMenu" :aria-expanded="drawerOpen" @click="drawerOpen = true"><Icon name="menu" :size="24" /></button>
             <div id="topbar-start" class="flex items-center gap-1 min-w-0"></div>
           </div>
-          <!-- 운영자 패널은 가운데 제목이 짧아 저장 바가 제목 옆까지 차지한다 -->
-          <div class="absolute right-3 inset-y-0 flex items-center gap-3 max-w-[26%]" :class="route.path === '/admin' ? 'md:max-w-[calc(50%-5rem)]' : 'md:max-w-[35%]'">
-            <div id="topbar-end" class="flex items-center gap-3 min-w-0"></div>
+          <!-- 운영자 패널은 가운데 제목이 짧아 저장 바가 제목 옆까지 차지한다.
+               휴대폰은 왼쪽과 같은 가장자리, 사이(4)로 아이콘이 바탕화면 글과 같은 12 안쪽에 선다. 넓으면 글이 섞여(음성 상태, 저장 표시) 12씩 띄운다 -->
+          <div class="absolute right-1 md:right-3 inset-y-0 flex items-center gap-1 md:gap-3 max-w-[26%]" :class="route.path === '/admin' ? 'md:max-w-[calc(50%-5rem)]' : 'md:max-w-[35%]'">
+            <div id="topbar-end" class="flex items-center gap-1 md:gap-3 min-w-0"></div>
             <NotificationInbox />
           </div>
         </header>
