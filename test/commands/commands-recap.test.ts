@@ -51,6 +51,7 @@ test("패널이 단 custom_id를 처리기가 같은 범위, 보기, 기간, 장
   assert.deepEqual(_internals.stateOf(middle.find((id) => id.startsWith("recap:prev:")) as string, undefined), { scope: "guild", mode: "detail", period: quarter, chapter: "intro" });
   assert.deepEqual(_internals.stateOf(middle.find((id) => id.startsWith("recap:next:")) as string, undefined), { scope: "guild", mode: "detail", period: quarter, chapter: "together" });
   assert.deepEqual(_internals.stateOf(middle.find((id) => id.startsWith("recap:chapter:")) as string, "together"), { scope: "guild", mode: "detail", period: quarter, chapter: "together" });
+  assert.deepEqual(_internals.stateOf("recap:open:guild:year:2026", undefined), { scope: "guild", mode: "image", period: { kind: "year", y: 2026 } }, "연간 리캡 공지의 리캡 보기");
   const mine = ids(view({ scope: "me" }));
   assert.deepEqual(_internals.stateOf(mine.find((id) => id.startsWith("recap:share:")) as string, undefined), { scope: "me", mode: "image", period: quarter, shared: true }, "내 리캡도 올린다");
   assert.equal(_internals.stateOf("recap:what:guild", undefined), null);

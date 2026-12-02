@@ -226,7 +226,7 @@ const core = {
   /** DB를 열기 전에 호출했다. db: DB 라벨 */
   dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 호출했다(store/stores.open을 먼저)`,
   stateDbLabel: () => `실행 상태 DB`,
-  stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널이 사라짐`,
+  stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널, 연간 리캡 공지를 올린 기록이 사라짐`,
   listeningDbLabel: () => `청취 기록 DB`,
   listeningDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `청취 기록 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 다시 만들 수 없는 기록이라 새로 만들지 않음. 이 파일(같은 이름의 -wal, -shm 포함)을 다른 곳으로 옮긴 뒤 다시 시작하면 빈 기록으로 시작함`,
   usersDbLabel: () => `사용자 데이터 DB`,

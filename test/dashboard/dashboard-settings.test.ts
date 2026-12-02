@@ -45,6 +45,7 @@ const { createGuildsRouter } = await import("../../src/dashboard/routes/guilds.t
 const { createPlayerStream } = await import("../../src/dashboard/player-stream.ts");
 const temp = openTempStore("dashboard-settings-");
 const settings = await import("../../src/store/guild-settings.ts");
+const listeningGuilds = await import("../../src/store/listening-guilds.ts");
 const config = (await import("../../src/config/index.ts")).default;
 const documents = await import("../../src/config/documents.ts");
 const { shownValues } = await import("../../src/dashboard/settings-values.ts");
@@ -699,6 +700,31 @@ test("POST settings/listening/time-zone: 서버 관리자만 정하고 런타임
   } finally {
     const reset = await timeZoneReq({ timeZone: null });
     assert.deepEqual([reset.status, reset.json.timeZone], [200, null]);
+  }
+});
+
+// ── POST /settings/listening/recap-notice(연간 리캡 공지) ───────────────────────────
+
+const setListeningOn = (on: boolean) => listeningGuilds.setEnabled(GUILD_ID, on);
+const recapNoticeReq = (body: unknown) => requestJson<ListeningReply & { recapNotice?: boolean }>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/recap-notice`, body);
+
+test("POST settings/listening/recap-notice: 서버 관리자만 켜고 끄고 청취 기록 카드로 답한다. 잘못된 본문은 400, 청취 기록이 꺼져 있으면 409", async () => {
+  currentMember = plainMember();
+  assert.equal((await withDjRole(() => recapNoticeReq({ on: false }))).status, 403);
+
+  currentMember = modMember();
+  for (const body of [{ on: "no" }, {}, null]) assert.equal((await recapNoticeReq(body)).status, 400, JSON.stringify(body));
+  try {
+    const off = await recapNoticeReq({ on: false });
+    assert.deepEqual([off.status, off.json.recapNotice], [200, false]);
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.equal((read.json as { listening?: { recapNotice?: boolean } }).listening?.recapNotice, false, "설정 읽기도 같은 카드");
+    setListeningOn(false);
+    const refused = await recapNoticeReq({ on: true });
+    assert.deepEqual([refused.status, refused.json.code], [409, "guild-listening-off"]);
+  } finally {
+    setListeningOn(true);
+    await settings.setRecapNotice(GUILD_ID, true);
   }
 });
 

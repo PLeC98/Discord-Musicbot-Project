@@ -54,6 +54,8 @@ const panel = {
   retentionConfirmOk: "줄이기",
   /** 서버 기록 보관 기간 메뉴의 항목(개월, null이면 무기한) */
   retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
+  recapNotice: (on: boolean) => `${icon("recap_notice")} **연간 리캡 공지**\n새해 첫날 연간 리캡이 준비되면 채널에 알려요.\n현재 설정: **${onOff(on)}**`,
+  recapNoticeToggle: (on: boolean) => (on ? "끄기" : "켜기"),
   close: "닫기",
   ageAllWarning: "-# 이 서버의 모든 음성 채널에서 연령 제한이 걸린 곡을 재생할 수 있어요. 봇은 청취자의 연령을 확인하지 않아요.",
 };

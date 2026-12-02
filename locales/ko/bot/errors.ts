@@ -168,6 +168,7 @@ const TEXT: ErrorTable = {
   "stats-busy": () => warning("state", "통계를 계산 중인 요청이 많아요!", "잠시 뒤에 다시 시도해 주세요."),
   "stats-failed": () => error("failed", "통계를 불러오지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   "personal-listening-off": () => warning("state", "내 청취 기록이 켜져 있지 않아요.", "비공개 세션은 기록이 켜져 있을 때 쓸 수 있어요."),
+  "guild-listening-off": () => warning("state", "서버 청취 기록이 꺼져 있어요.", "청취 기록을 켠 뒤에 바꿀 수 있어요."),
   "incognito-time-invalid": () => warning("input", "시간을 읽지 못했어요.", "1분부터 24시간까지, 90분이나 1시간 30분처럼 적어 주세요."),
   "history-delete-failed": () => error("failed", "청취 기록을 삭제하지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   "dj-role-save-failed": () => error("failed", "저장하지 못했어요", "DJ 역할 저장 중에 오류가 발생했어요. 잠시 후 다시 시도해 주세요."),

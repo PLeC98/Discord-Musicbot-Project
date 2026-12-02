@@ -29,9 +29,9 @@ function channelSet(T: BotText, channel: string) {
 
 /**
  * /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다).
- * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null)
+ * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null), 연간 리캡 공지를 올리나
  */
-type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null; shrinkTo: Retention | null } };
+type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null; shrinkTo: Retention | null; recapNotice: boolean } };
 
 /**
  * /setting 한 화면. 박스 하나를 부분마다 구분선으로 나눈다.
@@ -101,6 +101,16 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
         .addOptions([null, ...RETENTIONS].map((months) => ({ label: t.retention(months), value: months === null ? "forever" : String(months), default: months === listening.retention })));
       container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
     }
+  }
+
+  // 연간 리캡 공지는 청취 기록이 켜져 있을 때만(꺼져 있으면 보낼 리캡이 없다). 청취 기록 끄기를 확인하는 동안은 그 확인만 보인다
+  if (listening.on && !listening.confirming && listening.shrinkTo === null) {
+    divide();
+    const toggle = new ButtonBuilder()
+      .setCustomId("setting:recap-notice")
+      .setLabel(t.recapNoticeToggle(listening.recapNotice))
+      .setStyle(listening.recapNotice ? ButtonStyle.Secondary : ButtonStyle.Success);
+    container.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(t.recapNotice(listening.recapNotice))).setButtonAccessory(toggle));
   }
 
   divide();

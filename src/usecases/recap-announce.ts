@@ -11,6 +11,7 @@ import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { guildAnnounceOf, setGuildAnnounce } from "../ui/recap-announce.ts";
 import { personalHeardByGuild } from "../store/listening-personal.ts";
+import { sendRecapNotice, type NoticeChannelOf } from "./recap-notice.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "player", sub: "listening" });
@@ -37,16 +38,18 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
   return opened;
 }
 
-async function refreshGuild(guild: Guild, now: number) {
+async function refreshGuild(guild: Guild, now: number, channelOf: NoticeChannelOf | null) {
   const period = announcePeriod(guildTimeZone(guild.id), now);
-  setGuildAnnounce(guild.id, period && (await openedOf(guild, period, now)) ? period : null);
+  const opened = period && (await openedOf(guild, period, now)) ? period : null;
+  setGuildAnnounce(guild.id, opened);
+  if (opened && channelOf) await sendRecapNotice(guild, opened, channelOf);
 }
 
-/** 서버들의 알림을 다시 계산한다. 한 서버가 실패해도 나머지는 계속한다 */
-async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now()) {
+/** 서버들의 알림을 다시 계산한다. channelOf를 주면 연간 리캡 공지도 보낸다. 한 서버가 실패해도 나머지는 계속한다 */
+async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now(), channelOf: NoticeChannelOf | null = null) {
   for (const guild of guilds) {
     try {
-      await refreshGuild(guild, now);
+      await refreshGuild(guild, now, channelOf);
     } catch (error) {
       log.debug(L.player.recapAnnounceFailed({ guildId: guild.id, error: messageOf(error) }));
     }
@@ -98,11 +101,23 @@ async function myRecapBanner(userId: string, isMember: (guildId: string) => Prom
 }
 
 let timer: NodeJS.Timeout | null = null;
-/** 기동: 한 번 계산하고 한 시간마다 다시 한다 */
-function startAnnounces(guilds: () => Iterable<Guild>) {
-  void refreshAnnounces(guilds());
+// 계산 중이면 다음 차례를 건너뛴다(서버가 많아 한 시간을 넘겨도 공지 계산이 겹치지 않게)
+let refreshing = false;
+async function refreshOnce(guilds: Iterable<Guild>, channelOf: NoticeChannelOf) {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    await refreshAnnounces(guilds, Date.now(), channelOf);
+  } finally {
+    refreshing = false;
+  }
+}
+
+/** 기동: 한 번 계산하고 한 시간마다 다시 한다. channelOf: 연간 리캡 공지를 올릴 그 서버의 알림 채널 */
+function startAnnounces(guilds: () => Iterable<Guild>, channelOf: NoticeChannelOf) {
+  void refreshOnce(guilds(), channelOf);
   if (timer) return;
-  timer = setInterval(() => void refreshAnnounces(guilds()), REFRESH_MS);
+  timer = setInterval(() => void refreshOnce(guilds(), channelOf), REFRESH_MS);
   timer.unref();
 }
 

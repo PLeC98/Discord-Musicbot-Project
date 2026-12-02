@@ -158,7 +158,7 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   return reply;
 }
 
-const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone(), retention: guildRetention(guildId) });
+const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone(), retention: guildRetention(guildId), recapNotice: guildSettings.resolveRecapNotice(guildId) });
 
 // 서버 청취 기록 카드: 켜기와 끄기, 통계의 시간대, 기록 보관 기간
 function listeningRoutes(router: express.Router) {
@@ -204,6 +204,25 @@ function listeningRoutes(router: express.Router) {
 
     const r = setGuildRetention({ guild, member }, body.value.months);
     if (!r.ok) return sendProblem(res, r.code);
+    res.json(listeningCardOf(guild.id));
+  });
+
+  // 연간 리캡 공지 { on }(디스코드 /setting과 같은 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
+  router.post("/:guildId/settings/listening/recap-notice", requireAuth, async (req, res) => {
+    const ctx = await openGuild(req, res, req.params.guildId);
+    if (!ctx) return;
+    const { guild, member } = ctx;
+
+    if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
+    const body = parse(ToggleBody, req.body ?? {});
+    if (!body.ok) return sendProblem(res, body.code);
+    if (!listeningSettings.listeningOn(guild.id)) return sendProblem(res, "guild-listening-off");
+
+    try {
+      await guildSettings.setRecapNotice(guild.id, body.value.on);
+    } catch {
+      return sendProblem(res, "settings-save-failed");
+    }
     res.json(listeningCardOf(guild.id));
   });
 }

@@ -110,7 +110,7 @@ const run = async (ix: ReturnType<typeof fakeInteraction>) => {
 };
 const render = async () => ({ components: [await panel(KO, guild)] });
 
-test("한 화면에 네 부분. 컴포넌트 40, 글자 4000 한도 안", async () => {
+test("한 화면에 다섯 부분(DJ, SponsorBlock, 연령 제한, 청취 기록, 연간 리캡 공지). 컴포넌트 40, 글자 4000 한도 안", async () => {
   const shown = await render();
   const text = textOf(shown);
   assert.match(text, /### .*서버 설정/);
@@ -119,7 +119,7 @@ test("한 화면에 네 부분. 컴포넌트 40, 글자 4000 한도 안", async 
   assert.match(text, /연령 제한 콘텐츠/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:listen-toggle", "setting:close"],
+    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:listen-toggle", "setting:recap-notice", "setting:close"],
   );
   assert.ok(countOf(shown) <= 40, `컴포넌트 ${countOf(shown)}`);
   assert.ok([...text].length <= 4000);
@@ -132,7 +132,7 @@ test("봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐으면 그 �
   assert.doesNotMatch(textOf(shown), /SponsorBlock|연령 제한/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:listen-toggle", "setting:close"],
+    ["setting:listen-toggle", "setting:recap-notice", "setting:close"],
   );
   assert.equal(screenOf(shown).rows, 3, "역할 메뉴 줄, 서버 기록 보관 기간 메뉴 줄, 닫기 줄");
 });
@@ -217,6 +217,18 @@ test("청취 기록: 끄기는 확인 버튼을 그리고, 확인을 눌러야 �
   assert.match(textOf(off.updatedWith ?? { components: [] }), /청취 기록\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
   await run(fakeInteraction("button", "setting:listen-toggle"));
   assert.equal(listeningOn(guild.id), true, "켜기는 확인 없이");
+});
+
+test("연간 리캡 공지: 누르면 바로 켜고 끄고 현재 설정을 다시 그린다. 청취 기록을 끄면 그 부분이 없다", async () => {
+  assert.equal(settings.resolveRecapNotice(guild.id), true, "기본은 켬");
+  const off = await run(fakeInteraction("button", "setting:recap-notice"));
+  assert.equal(settings.resolveRecapNotice(guild.id), false);
+  assert.match(textOf(off.updatedWith ?? { components: [] }), /연간 리캡 공지\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
+  await run(fakeInteraction("button", "setting:recap-notice"));
+  assert.equal(settings.resolveRecapNotice(guild.id), true);
+  await run(fakeInteraction("button", "setting:listen-off"));
+  assert.doesNotMatch(textOf(await render()), /연간 리캡 공지/);
+  await run(fakeInteraction("button", "setting:listen-toggle"));
 });
 
 test("기록 보관 기간: 줄이면 확인 버튼을 거치고(무기한에서 정하는 것도), 늘리면 바로 저장한다. 취소하면 그대로다", async () => {

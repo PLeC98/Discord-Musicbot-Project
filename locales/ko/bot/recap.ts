@@ -70,4 +70,12 @@ const detail = () => ({
   span: (ms: number) => span(ms / 1000),
 });
 
-export { panel, detail };
+/** 연간 리캡 공지(새해 첫날 서버에 한 번). year는 지난해, command는 /setting 명령 멘션 */
+const notice = () => ({
+  title: (year: number) => `${year}년 리캡이 준비됐어요`,
+  body: "당신의 1년을 물들인 곡, 아티스트, 장르는 뭘까요?\n이 서버에서 한 해 동안 어떤 곡들을 들었을까요?\n지금 바로 확인해 보세요.",
+  open: "리캡 보기",
+  footer: (command: string) => `매년 전송되는 공지예요. ${command}에서 끌 수 있어요.`,
+});
+
+export { panel, detail, notice };

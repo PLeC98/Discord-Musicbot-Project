@@ -3,9 +3,9 @@
 // 같은 채널에 같은 리캡을 잇달아 올리거나, 한 사람이나 한 채널에 잇달아 올리지 못하게 간격을 둔다(봇이 켜져 있는 동안만 기억한다).
 // 올린 뒤에만 기억한다(실패한 올리기가 다른 사람의 올리기를 막지 않게). 올리는 중인 같은 리캡은 다시 받지 않는다
 
-import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
+import { MessageFlags, type ButtonInteraction, type StringSelectMenuInteraction } from "discord.js";
 import { RECAP, customId, partsOf } from "../../ui/custom-ids.ts";
-import { LIFETIME, keepSelf, noticeSelf, postNew } from "../../ui/delivery.ts";
+import { LIFETIME, expireSelf, keepSelf, noticeSelf, postNew } from "../../ui/delivery.ts";
 import { post } from "../../ui/frame.ts";
 import { privateText } from "../../ui/language.ts";
 import type { RecapMode, RecapScope } from "../../ui/recap-panel.ts";
@@ -96,6 +96,10 @@ const PARSE: Record<string, Parse> = {
     const period = key(1);
     return period ? { scope: scopeOf(rest[0]), mode: "image", period, shared: true } : null;
   },
+  open: (rest, key) => {
+    const period = key(1);
+    return period ? { scope: scopeOf(rest[0]), mode: "image", period } : null;
+  },
 };
 // 장 넘기기: 범위, 이동할 장, 기간
 function page(rest: string[], key: (at: number) => RecapPeriod | null): RecapState | null {
@@ -115,10 +119,20 @@ function stateOf(id: string, picked: string | undefined): RecapState | null {
   return parse ? parse(rest, (at) => parseRecap(rest.slice(at).join(":")), picked) : null;
 }
 
+// 공지에서 열기: 채널에 남은 공지는 그대로 두고 누른 사람에게만 새로 연다(몇 달 뒤에 눌러도 그 해의 리캡)
+async function open(interaction: Pressed, state: RecapState) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const view = await recapView(interaction, state);
+  if (!view.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(view.code));
+  await interaction.editReply(post(view.panel.view, view.panel.files));
+  expireSelf(interaction, LIFETIME.screen);
+}
+
 async function change(interaction: StringSelectMenuInteraction | ButtonInteraction) {
   const state = stateOf(interaction.customId, interaction.isStringSelectMenu() ? interaction.values[0] : undefined);
   if (!state) return noticeSelf(interaction, privateText(interaction).errors.notice("unknown-interaction"));
   if (state.shared) return share(interaction, state);
+  if (partsOf(interaction.customId).action === "open") return open(interaction, state);
   await interaction.deferUpdate();
   const view = await recapView(interaction, state);
   if (!view.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(view.code));

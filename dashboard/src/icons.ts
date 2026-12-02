@@ -22,6 +22,7 @@ const ICONS = {
   calendar_month: 0xebcc,
   campaign: 0xef49,
   cancel: 0xe888,
+  celebration: 0xea65,
   chat: 0xe0c9,
   check: 0xe668,
   check_circle: 0xf0be,

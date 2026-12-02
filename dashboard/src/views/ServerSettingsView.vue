@@ -67,6 +67,19 @@
           <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
+        <!-- 연간 리캡 공지(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
+        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapNotice.title" class="mb-(--gap-in)">
+          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapNotice.desc }}</p>
+          <label v-if="listeningShown" class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
+            <span>{{ recapNoticeShown ? T.recapNotice.enabled : T.recapNotice.enable }}</span>
+            <BaseSwitch :model-value="recapNoticeShown" :disabled="recapNoticeBusy || listeningBusy" @update:model-value="setRecapNotice" />
+          </label>
+          <NoticeBox v-else variant="gate" icon="bar_chart" icon-class="text-on-surface-variant" class="min-h-0! py-2!">
+            <span class="flex-1 min-w-0">{{ T.recapNotice.needsListening }}</span>
+            <BaseSwitch :model-value="false" disabled />
+          </NoticeBox>
+        </BaseCard>
+
         <!-- 봇 전용 채널 -->
         <BaseCard v-if="s.channel" icon="keep" :title="T.channel.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ user.readsMessages ? T.channel.desc : T.channel.descUnread }}</p>
@@ -408,6 +421,27 @@ function setListening(on: boolean) {
       listeningWant.value = null;
       listeningBusy.value = false;
       listeningAsking.value = false;
+    }
+  });
+}
+
+// ── 연간 리캡 공지 ──
+const recapNoticeBusy = ref(false);
+const recapNoticeWant = ref<boolean | null>(null);
+const recapNoticeShown = computed(() => recapNoticeWant.value ?? Boolean(s.value.listening?.recapNotice));
+
+function setRecapNotice(on: boolean) {
+  if (recapNoticeBusy.value) return;
+  recapNoticeBusy.value = true;
+  recapNoticeWant.value = on;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-notice`, { on })).data };
+    } catch (e) {
+      notifyProblem(e, T.recapNotice.failed);
+    } finally {
+      recapNoticeWant.value = null;
+      recapNoticeBusy.value = false;
     }
   });
 }

@@ -42,6 +42,16 @@ const listening = {
   failed: "청취 기록 설정을 바꾸지 못했어요.",
 };
 
+/** 연간 리캡 공지(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 스위치 자리의 막힘 */
+const recapNotice = {
+  title: "연간 리캡 공지",
+  desc: "새해 첫날 연간 리캡이 준비되면 채널에 알려요.",
+  enable: "연간 리캡 공지 켜기",
+  enabled: "연간 리캡 공지 켜짐",
+  needsListening: "청취 기록이 꺼져 있어요",
+  failed: "연간 리캡 공지 설정을 바꾸지 못했어요.",
+};
+
 /** 봇 전용 채널 */
 // descUnread: 봇이 메시지 내용을 읽지 못할 때(Message Content Intent 꺼짐)
 const channel = { title: "봇 전용 채널", desc: "명령어 없이 링크나 검색어만 입력해도 재생돼요. 컨트롤 패널과 공지도 이 채널을 우선 사용해요.", descUnread: "봇이 채팅 내용을 읽을 수 없게 설정돼 있어 `/play`로 곡을 넣어야 해요. 컨트롤 패널과 공지는 이 채널을 우선 사용해요.", none: "지정 안 함" };
@@ -112,4 +122,4 @@ const leave = {
   failed: "봇을 내보내지 못했어요.",
 };
 
-export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, channel, dj, sponsor, playlistAdd, agePlace, language, leave };
+export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapNotice, channel, dj, sponsor, playlistAdd, agePlace, language, leave };

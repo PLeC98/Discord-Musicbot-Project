@@ -128,6 +128,8 @@ const ICONS = {
   recap_day: { glyph: "event", unicode: "📅" },
   recap_milestone: { glyph: "flag", unicode: "🚩" },
   recap_award: { glyph: "military_tech", unicode: "🏅" },
+  // 새해 첫날의 연간 리캡 공지 제목
+  recap_notice: { glyph: "celebration", unicode: "🎉" },
 
   // 운영자 공지(대시보드에서 보내는 임베드의 제목)
   announce_maintenance: { glyph: "build", unicode: "🔧", tints: ["warning"] },

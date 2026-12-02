@@ -43,7 +43,7 @@ async function panelView(guild: Guild, { confirmingListening = false, shrinkTo =
   const djRoleIds = (await guildSettings.getDjRoles(guild.id)).filter((id) => isDjRoleCandidate(guild, id));
   const sb = guildSettings.resolveSponsorBlock(guild.id);
   const sponsor = config.sponsorblock.enabled ? { enabled: sb.enabled, chosen: sb.categories } : null;
-  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id), shrinkTo };
+  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id), shrinkTo, recapNotice: guildSettings.resolveRecapNotice(guild.id) };
   return { djRoleIds, sponsor, agePlace: ageContentOn() ? guildSettings.resolveAgePlace(guild.id) : null, listening };
 }
 
@@ -73,7 +73,7 @@ async function saveSponsorCategories(interaction: StringSelectMenuInteraction<"c
 const RETENTION_OK = "setting:listen-retention-ok:";
 const AGE_BUTTONS: Record<string, AgePlace> = { "setting:age-channel": "channel", "setting:age-all": "all" };
 
-// 버튼: SponsorBlock 켜기, 끄기(setting:sb-toggle), 연령 제한 콘텐츠를 틀 곳(setting:age-*), 닫기(setting:close)
+// 버튼: SponsorBlock 켜기, 끄기(setting:sb-toggle), 연령 제한 콘텐츠를 틀 곳(setting:age-*), 연간 리캡 공지 켜기, 끄기(setting:recap-notice), 닫기(setting:close)
 async function pressButton(interaction: ButtonInteraction<"cached">) {
   const guild = interaction.guild;
   // 닫기: 본인에게만 표시된 화면을 바로 지운다
@@ -84,6 +84,10 @@ async function pressButton(interaction: ButtonInteraction<"cached">) {
   if (interaction.customId === "setting:sb-toggle" && config.sponsorblock.enabled) {
     const enabled = !guildSettings.resolveSponsorBlock(guild.id).enabled;
     if (!(await saved(guild, "sponsorBlock", () => guildSettings.setSponsorBlock(guild.id, { enabled })))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
+  }
+  if (interaction.customId === "setting:recap-notice") {
+    const on = !guildSettings.resolveRecapNotice(guild.id);
+    if (!(await saved(guild, "recapNotice", () => guildSettings.setRecapNotice(guild.id, on)))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
   }
   const place = AGE_BUTTONS[interaction.customId];
   if (place && ageContentOn() && !(await saved(guild, "agePlace", () => guildSettings.setAgePlace(guild.id, place)))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
