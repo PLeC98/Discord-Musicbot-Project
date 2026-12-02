@@ -348,3 +348,12 @@ test("복원 전 사본: 다른 연결이 읽는 중이라 -wal을 반영하지 
     db.close();
   }
 });
+
+test("깨진 파일 사본의 만료 처리는 스냅샷을 뜨지 않아도 기동 확인에서 한다", () => {
+  fs.mkdirSync(backups, { recursive: true });
+  const old = path.join(backups, "sessions-broken-2026-01-01-000000.db");
+  fs.writeFileSync(old, "깨진 파일");
+  // 파일 이름의 시각이 만료를 정한다(7일보다 오래)
+  snapshots.tidy();
+  assert.equal(fs.existsSync(old), false);
+});

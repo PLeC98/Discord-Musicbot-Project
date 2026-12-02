@@ -67,6 +67,8 @@ const core = {
   fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 database/backups에 보관)`,
   settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 database/backups에 백업)`,
   usersDbReplaced: ({ kept }: { kept: number }) => `예약한 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 현재 값 유지)`,
+  /** count: 현재 파일에 기록 설정이 없어 사본에서 켜져 있던 개인 기록을 사용 중지로 바꾼 사람 수 */
+  usersDbPausedAbsent: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 현재 파일에 개인 청취 기록 설정이 없는 ${count}명은 사본에서 켜져 있었어도 사용 중지로 둠(다시 켜야 기록함)`,
   usersDbCurrentUnreadable: () => `사용자 데이터 DB 교체: 현재 파일을 읽지 못해 스냅샷 이후 바뀐 개인 청취 기록 설정을 알 수 없음. 모든 사람의 개인 기록을 사용 중지로 둠(기존 기록은 유지, 본인이 다시 켜야 함)`,
   /** kept: 지금 파일에서 켜짐 여부와 마지막 삭제 시각을 옮긴 서버 수 */
   listeningDbReplaced: ({ kept }: { kept: number }) => `예약한 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 현재 값 유지)`,

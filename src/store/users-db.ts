@@ -76,10 +76,11 @@ function currentListening(file: string): Map<string, Kept> | null {
   }
 }
 
-function keepListening(staged: string, current: Map<string, Kept>) {
+// 현재 파일의 기록 설정을 사본에 옮긴다. 현재 파일에 기록 설정이 없는 사람은 사본에서 켜져 있어도 사용 중지로 바꾼다(사본의 동의가 되살아나지 않게). 그렇게 중지한 사람 수
+function keepListening(staged: string, current: Map<string, Kept>): number {
   const db = new Database(staged, { fileMustExist: true });
   try {
-    db.transaction(() => {
+    return db.transaction(() => {
       const read = db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck();
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
       for (const [userId, { listening: now, retention }] of current) {
@@ -91,6 +92,16 @@ function keepListening(staged: string, current: Map<string, Kept>) {
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt), ...(typeof now.incognitoUntil === "number" ? { incognitoUntil: now.incognitoUntil } : {}) };
         write.run(userId, JSON.stringify(doc));
       }
+      let paused = 0;
+      for (const row of db.prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>) {
+        if (current.has(row.user_id)) continue;
+        const doc = docOf(row.data_json);
+        if (!doc.listening || typeof doc.listening !== "object" || doc.listening.on !== true) continue;
+        doc.listening = { on: false, deletedAt: typeof doc.listening.deletedAt === "number" ? doc.listening.deletedAt : null };
+        write.run(row.user_id, JSON.stringify(doc));
+        paused++;
+      }
+      return paused;
     })();
   } finally {
     db.close();
@@ -117,10 +128,10 @@ function pauseAll(staged: string) {
 
 /**
  * 예약한 사본(users.restore.db)이 있으면 현재 파일의 개인 청취 기록 설정과 보관 기간을 옮긴 뒤 교체한다(나머지는 사본의 것). 기동 때 users.db를 열기 전에 호출한다.
- * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다 }, 사본이 없으면 null.
+ * 교체했으면 { kept: 설정을 옮긴 사람 수, unreadable: 현재 파일을 읽지 못해 모든 사람의 개인 기록을 사용 중지로 두었다, paused: 현재 파일에 기록 설정이 없어 사용 중지로 넣은 사람 수 }, 사본이 없으면 null.
  * 구조 버전이 맞지 않으면 교체하지 않고 멈춘다(현재 파일을 지우지 않는다, 사본은 남는다)
  */
-function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | null {
+function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; paused: number } | null {
   const staged = path.join(dir, STAGED_USERS);
   if (!fs.existsSync(staged)) return null;
   const db = new Database(staged, { readonly: true, fileMustExist: true });
@@ -133,10 +144,11 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | 
   })();
   if (found !== VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbSkipped({ version: found, botVersion: VERSION, stagedFile: STAGED_USERS })), { dbFile: "users.db" });
   const current = path.join(dir, "users.db");
+  let paused = 0;
   const listening = currentListening(current);
   try {
     if (listening === null) pauseAll(staged);
-    else if (listening.size) keepListening(staged, listening);
+    else paused = keepListening(staged, listening);
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
@@ -149,7 +161,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean } | 
   } catch (error) {
     throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbApplyFailed({ error: (error as Error).message }), { cause: error }), { dbFile: "users.db" });
   }
-  return { kept: listening?.size ?? 0, unreadable: listening === null };
+  return { kept: listening?.size ?? 0, unreadable: listening === null, paused };
 }
 
 export { usersDb, applyStagedUsers, STAGED_USERS };

@@ -31,7 +31,9 @@ const snapshotDbOf = (fileName: string) => SNAPSHOT_DBS.find((db) => `${db}.db` 
 function applyRestore(dir: string, db: SnapshotDb) {
   if (db === "settings") snapshots.applyStaged(dir);
   else if (db === "users") {
-    if (applyStagedUsers(dir)?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
+    const users = applyStagedUsers(dir);
+    if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
+    if (users?.paused) log.warn(L.core.usersDbPausedAbsent({ count: users.paused }));
   } else if (applyStagedListening(dir)?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
 }
 

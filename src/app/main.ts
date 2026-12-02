@@ -169,6 +169,7 @@ function applyStagedRestores(): string | null {
   if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
   const users = applyStagedUsers(PROJECT.database);
   if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
+  if (users?.paused) log.warn(L.core.usersDbPausedAbsent({ count: users.paused }));
   if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
   const listening = applyStagedListening(PROJECT.database);
   if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));

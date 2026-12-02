@@ -273,9 +273,11 @@ async function ensureDaily(at = new Date()) {
   return name;
 }
 
-/** 기동 시. 오늘 것을 뜨고 한 시간마다 살핀다(자정을 넘겨 돌아도 하루 한 번). 남은 삭제 장부도 사본에 적용한다 */
+/** 기동 시. 오늘 것을 뜨고 한 시간마다 살핀다(자정을 넘겨 돌아도 하루 한 번). 그때마다 오래된 사본과 깨진 파일 사본을 정리하고, 남은 삭제 장부도 사본에 적용한다 */
 function startDaily() {
   const check = () => {
+    // 깨진 파일 사본의 만료 처리는 스냅샷을 뜨지 않는 날에도 한다(오래 꺼져 있다가 켠 기동 포함)
+    tidy();
     // 실패한 사본 지우기는 다음 확인에서 다시 한다
     if (eraseOwed) eraseSoon(0);
     return ensureDaily().catch((error: unknown) => {
