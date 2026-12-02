@@ -9,6 +9,7 @@ import path from "node:path";
 import { readState, writeState, type FfmpegState } from "../../src/media/ffmpeg/state.ts";
 import { cleanupFfmpeg, previewFfmpegCleanup } from "../../src/media/ffmpeg/cleanup.ts";
 import { acquireInstanceLock } from "../../src/infra/instance-lock.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "ffmpeg-cleanup-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -47,7 +48,7 @@ const stateOf = (dir: string) => {
   assert.equal(read.kind, "ok");
   return (read as { state: FfmpegState }).state;
 };
-const names = (dir: string) => fs.readdirSync(dir).sort();
+const names = folderNames;
 
 test("기동 정리: 가리키지 않는 버전 폴더, 끝난 프로세스의 임시 폴더, 휴지통만 지운다", async () => {
   const dir = fresh();

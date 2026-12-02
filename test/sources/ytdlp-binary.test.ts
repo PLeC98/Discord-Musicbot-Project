@@ -11,13 +11,14 @@ import { YtdlpBinary, describe, updateText, lockFolder, type YtdlpBinaryIo, type
 import { plain, rule } from "../../src/rules/rule-problem.ts";
 import { logRuleLine } from "../../src/rules/text/index.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 const saved = { ...config.ytdlp };
 let root = "";
 const dirOf = () => path.join(root, "bin", "yt-dlp");
-const names = () => fs.readdirSync(dirOf()).sort();
+const names = () => folderNames(dirOf());
 // 다운로드 중에 쓰는 폴더가 남았나
 const staged = () => names().filter((name) => name.startsWith(".staging"));
 

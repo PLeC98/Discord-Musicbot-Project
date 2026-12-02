@@ -11,6 +11,7 @@ import { _resetJobs } from "../../src/infra/script-job.ts";
 import { TARGETS } from "../../src/media/ffmpeg/release.ts";
 import { withConfig } from "../helpers/config.ts";
 import logSink from "../../src/infra/log/sink.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "startup-prepare-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -92,7 +93,7 @@ console.log("✅ [ffmpeg] 설치");`,
   );
   await alignFfmpegAtStartup(dir, script);
   assert.deepEqual(JSON.parse(fs.readFileSync(seen, "utf8")), []);
-  assert.deepEqual(fs.readdirSync(dir).sort(), [`${release}-2`, "state.json"]);
+  assert.deepEqual(folderNames(dir), [`${release}-2`, "state.json"]);
 });
 
 /** 기록이 folder를 가리키게 쓰고 line을 찍는 가짜 받기 스크립트 */

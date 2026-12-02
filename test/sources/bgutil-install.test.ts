@@ -14,6 +14,7 @@ import { trialRun } from "../../src/sources/bgutil/trial.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
 import { acquireInstanceLock } from "../../src/infra/instance-lock.ts";
 import { testText } from "../helpers/log-text.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "bgutil-install-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -42,7 +43,7 @@ const stateOf = (dir: string): BgutilState => {
   assert.equal(read.kind, "ok");
   return (read as { state: BgutilState }).state;
 };
-const names = (dir: string) => fs.readdirSync(dir).sort();
+const names = folderNames;
 
 /**
  * 가짜 입출력. version: 가짜 체크아웃의 서버 버전, scripts: 서버 package.json의 scripts, trialOk: 실행 테스트 결과.
