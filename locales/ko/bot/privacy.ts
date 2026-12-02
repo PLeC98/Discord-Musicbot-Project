@@ -56,7 +56,7 @@ const account = () => ({
   export: "내 데이터 받기",
   erase: "계정 삭제",
   exportTitle: "내 데이터",
-  exportBody: "봇에 저장된 내 데이터를 파일로 준비했어요.",
+  exportBody: "봇에 저장된 데이터 사본이 준비됐어요.",
   exportTooLarge: "파일이 커서 여기로 보낼 수 없어요. 대시보드 설정의 계정에서 받아 주세요.",
   eraseConfirm: "봇에 저장된 내 데이터를 모두 삭제해요. 개인 청취 기록, 저장된 리캡, 내 설정, 대기열에 남은 내 이름, 대시보드 로그인 정보가 삭제되고 되돌릴 수 없어요.",
   erasedTitle: "계정을 삭제했어요",
