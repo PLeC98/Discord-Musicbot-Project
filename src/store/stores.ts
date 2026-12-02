@@ -12,7 +12,8 @@ import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "core" });
 import { PROJECT } from "../infra/project-paths.ts";
 import { fileBytes } from "./sqlite.ts";
-import type { DbFile } from "./sqlite.ts";
+import type { DbFile, Health } from "./sqlite.ts";
+import type { LogText } from "../infra/log/log-text.ts";
 import { settingsDb } from "./settings-db.ts";
 import { usersDb } from "./users-db.ts";
 import { stateDb } from "./state-db.ts";
@@ -45,6 +46,14 @@ function openOne(file: DbFile, dir: string) {
   }
 }
 
+/**
+ * 기동 시 열기 전에 파일마다 깨졌는지 본다(store/sqlite의 health). fileName: 파일 이름, label: 로그 이름,
+ * lost: 지우고 새로 만들 수 있는 파일이면 잃는 것(다시 만들 수 없는 파일은 없다)
+ */
+function inspect(dir = PROJECT.database): Array<{ fileName: string; label: LogText; lost: LogText | null; health: Health }> {
+  return FILES.map((file) => ({ fileName: file.spec.fileName, label: file.spec.label, lost: "lost" in file.spec.onMismatch ? file.spec.onMismatch.lost : null, health: file.health(path.join(dir, file.spec.fileName)) }));
+}
+
 function close() {
   for (const file of FILES) file.close();
 }
@@ -63,4 +72,4 @@ function dbStats() {
   };
 }
 
-export { open, close, dbStats };
+export { open, close, inspect, dbStats };

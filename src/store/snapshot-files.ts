@@ -21,6 +21,17 @@ function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; key: str
   return { db: db as SnapshotDb, kind: kind as SnapshotKind, key: name.slice(db.length + 1, -".db".length), at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
 }
 
+// 깨진 DB 파일의 사본: <파일 이름에서 .db를 뺀 것>-broken-<시각>.db. 스냅샷에 담지 않는 DB도 있다
+const BROKEN = /^([a-z]+(?:-[a-z]+)*)-broken-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d+))?\.db$/;
+
+/** 깨진 파일 사본의 이름을 푼다. base: DB 파일 이름에서 .db를 뺀 것, at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
+function parseBroken(name: string): { base: string; at: number } | null {
+  const m = BROKEN.exec(name);
+  if (!m) return null;
+  const [, base, y, mo, d, h, mi, s] = m;
+  return { base, at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
+}
+
 /** 예약한 복원이 놓이는 이름(DB 폴더 안). 다음 기동이 열기 전에 교체한다 */
 const stagedName = (db: SnapshotDb) => `${db}.restore.db`;
 
@@ -58,9 +69,29 @@ function tryClaim(folder: string, names: string[]): boolean {
  * 다 뜨면 호출부가 .part를 그 이름으로 바꾼다. 돌려주는 순서는 dbs의 순서
  */
 function claimSet(folder: string, base: (db: SnapshotDb) => string, dbs: readonly SnapshotDb[] = SNAPSHOT_DBS): string[] {
+  return claimNames(folder, dbs.map(base));
+}
+
+// 이름 앞부분(bases)마다 같은 꼬리의 새 이름을 잡는다
+function claimNames(folder: string, bases: readonly string[]): string[] {
   for (let n = 1; ; n++) {
-    const names = dbs.map((db) => `${base(db)}${n > 1 ? `-${n}` : ""}.db`);
+    const names = bases.map((base) => `${base}${n > 1 ? `-${n}` : ""}.db`);
     if (tryClaim(folder, names)) return names;
+  }
+}
+
+// 읽어 보아 깨졌는가(quick_check가 ok가 아니거나 열지 못한다)
+function damaged(file: string): boolean {
+  try {
+    const db = new Database(file, { readonly: true, fileMustExist: true });
+    try {
+      return db.pragma("quick_check(1)", { simple: true }) !== "ok";
+    } finally {
+      db.close();
+    }
+  } catch {
+    // 열지 못하는 파일은 깨진 것으로 본다(멀쩡한 복원점으로 남기지 않는다)
+    return true;
   }
 }
 
@@ -90,30 +121,47 @@ function syncFile(file: string) {
 
 /**
  * 교체하기 전의 DB 파일을 before-restore 스냅샷으로 남기고 그 이름을 돌려준다. 연결이 모두 닫혔을 때 부른다.
- * SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓰고, 깨져서 읽지 못하면(복원이 가장 필요한 때) 있는 그대로 복사한다
+ * SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓰고, 깨져서 읽지 못하면(복원이 가장 필요한 때) 있는 그대로 복사한다.
+ * 남긴 사본이 검사를 통과하지 못하면 before-restore가 아니라 깨진 파일 사본(<DB>-broken-<시각>.db)으로 남긴다(멀쩡한 복원점을 밀어내지 않게)
  */
 function keepCurrent(dir: string, db: SnapshotDb, current: string, at = new Date()): string {
   const folder = backupsOf(dir);
   fs.mkdirSync(folder, { recursive: true });
-  const [name] = claimSet(folder, (one) => `${one}-before-restore-${stamp(at)}`, [db]);
-  const kept = path.join(folder, name);
+  const temp = path.join(folder, `${db}-keeping-${stamp(at)}-${process.pid}.db.part`);
   try {
     const conn = new Database(current, { fileMustExist: true });
     try {
-      fs.writeFileSync(`${kept}.part`, conn.serialize());
+      fs.writeFileSync(temp, conn.serialize());
     } finally {
       conn.close();
     }
-    dropWal(`${kept}.part`);
+    dropWal(temp);
   } catch (error) {
     log.warn(L.core.replacedDbReadFailed({ file: path.basename(current), error: messageOf(error) }));
-    fs.copyFileSync(current, `${kept}.part`);
+    fs.copyFileSync(current, temp);
   }
-  syncFile(`${kept}.part`);
-  fs.renameSync(`${kept}.part`, kept);
-  ownerOnly(kept);
+  syncFile(temp);
+  const [name] = claimNames(folder, [damaged(temp) ? `${db}-broken-${stamp(at)}` : `${db}-before-restore-${stamp(at)}`]);
+  fs.renameSync(temp, path.join(folder, name));
+  fs.rmSync(path.join(folder, `${name}.part`), { force: true });
+  ownerOnly(path.join(folder, name));
   return name;
 }
 
-export { SNAPSHOT_DBS, parseName, stagedName, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
+/**
+ * 깨진 DB 파일을 곁 파일(-wal, -shm)과 함께 깨진 파일 사본 자리로 옮기고 그 이름을 돌려준다(다시 만들 수 있는 DB, 연결이 없을 때).
+ * file: DB 폴더 안의 파일 경로
+ */
+function moveBroken(dir: string, file: string, at = new Date()): string {
+  const folder = backupsOf(dir);
+  fs.mkdirSync(folder, { recursive: true });
+  const [name] = claimNames(folder, [`${path.basename(file, ".db")}-broken-${stamp(at)}`]);
+  for (const side of ["-wal", "-shm"]) if (fs.existsSync(file + side)) fs.renameSync(file + side, path.join(folder, name + side));
+  fs.renameSync(file, path.join(folder, name));
+  fs.rmSync(path.join(folder, `${name}.part`), { force: true });
+  ownerOnly(path.join(folder, name));
+  return name;
+}
+
+export { SNAPSHOT_DBS, parseName, parseBroken, stagedName, moveBroken, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
 export type { SnapshotDb };

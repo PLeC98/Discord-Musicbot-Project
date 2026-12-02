@@ -18,7 +18,7 @@ import { L } from "../../infra/log/text.ts";
 const snapshotsRouter = express.Router();
 snapshotsRouter.use(requireOwner);
 
-const view = (): SnapshotsView => ({ rows: snapshots.sets(), staged: snapshots.staged(), checks: snapshots.checks() });
+const view = (): SnapshotsView => ({ rows: snapshots.sets(), staged: snapshots.staged(), checks: snapshots.checks(), broken: snapshots.brokenCopies() });
 
 snapshotsRouter.get("/", (_req, res) => res.json(view()));
 

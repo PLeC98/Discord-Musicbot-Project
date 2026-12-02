@@ -23,6 +23,17 @@ const AUTO_VACUUM = { INCREMENTAL: 2 } as const;
  */
 type OnMismatch = { lost: LogText } | { hint: (found: number, file: string) => LogText };
 
+/**
+ * 기동 전 검사의 결과. corrupt: 파일이 깨졌다(헤더가 SQLite가 아니거나, SQLITE_CORRUPT, SQLITE_NOTADB, quick_check 실패).
+ * unreadable: 깨졌다고 단정할 수 없는 실패(I/O, 잠김, 권한, 공간). 한 번 더 시도한 뒤에도 실패한 것이다. detail: 그 까닭 한 줄
+ */
+type Health = { state: "ok" } | { state: "corrupt" | "unreadable"; detail: string };
+
+// SQLite 파일의 첫 16바이트
+const HEADER = "SQLite format 3\0";
+/** 깨짐이 아닌 실패를 다시 시도하기 전에 기다리는 시간(ms). 다른 프로그램이 잠깐 잡고 있거나 드라이브가 막 연결된 때 */
+const RETRY_MS = 500;
+
 type DbSpec = {
   /** 로그, 오류에 쓰는 이름 */
   label: LogText;
@@ -106,6 +117,47 @@ class DbFile {
     throw codedError("SCHEMA_MISMATCH", message);
   }
 
+  /**
+   * 열기 전에 파일이 깨졌는지 본다(열려 있으면 부르지 않는다). 파일이 없거나 비었으면 ok(새로 만든다).
+   * 언마운트된 볼륨은 멀쩡한 파일에도 SQLITE_CORRUPT를 내므로 헤더를 직접 읽지 못하면 깨짐이 아니라 unreadable이다
+   */
+  health(file: string): Health {
+    const once = (): Health => {
+      let head: Buffer;
+      try {
+        if (!fs.existsSync(file)) return { state: "ok" };
+        const fd = fs.openSync(file, "r");
+        try {
+          head = Buffer.alloc(16);
+          head = head.subarray(0, fs.readSync(fd, head, 0, 16, 0));
+        } finally {
+          fs.closeSync(fd);
+        }
+      } catch (error) {
+        return { state: "unreadable", detail: messageOf(error) };
+      }
+      if (!head.length) return { state: "ok" };
+      if (head.toString("latin1") !== HEADER) return { state: "corrupt", detail: "file is not a database" };
+      try {
+        // 열면서 남은 -wal을 반영한다(기동 때 어차피 여는 파일이다)
+        const db = new Database(file, { fileMustExist: true });
+        try {
+          const first = db.pragma("quick_check(1)", { simple: true });
+          return first === "ok" ? { state: "ok" } : { state: "corrupt", detail: String(first) };
+        } finally {
+          db.close();
+        }
+      } catch (error) {
+        const code = String((error as { code?: unknown }).code ?? "");
+        return { state: code.startsWith("SQLITE_CORRUPT") || code === "SQLITE_NOTADB" ? "corrupt" : "unreadable", detail: messageOf(error) };
+      }
+    };
+    const first = once();
+    if (first.state !== "unreadable") return first;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RETRY_MS);
+    return once();
+  }
+
   get(): Db {
     if (!this.conn) throw codedError("DB_NOT_OPEN", L.core.dbNotOpen({ db: this.spec.label }));
     return this.conn;
@@ -129,4 +181,4 @@ function fileBytes(file: string) {
 }
 
 export { DbFile, fileBytes };
-export type { Db, DbSpec };
+export type { Db, DbSpec, Health };

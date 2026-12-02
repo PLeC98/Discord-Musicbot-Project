@@ -24,13 +24,15 @@ import { SNAPSHOT_DBS, type Snapshot, type SnapshotDb, type SnapshotKind, type S
 import { L } from "../infra/log/text.ts";
 import { rule } from "../rules/rule-problem.ts";
 import { ruleError } from "../rules/text/index.ts";
-import { backupsOf, claimSet, day, dropWal, keepCurrent, parseName, stagedName, stamp, syncFile } from "./snapshot-files.ts";
+import { backupsOf, claimSet, day, dropWal, keepCurrent, parseBroken, parseName, stagedName, stamp, syncFile } from "./snapshot-files.ts";
 import type { CheckResult, EraseResult, SnapshotJob } from "./snapshot-worker.ts";
 
 const KEEP_DAILY = 7;
 const KEEP_OTHERS = 5;
 /** daily가 아닌 것(before-*)을 남기는 기간(ms). 되돌릴 수 있는 기간이자 지운 데이터가 사본에 남는 최대 기간이다 */
 const OTHERS_MAX_AGE_MS = 30 * 24 * 60 * 60_000;
+/** 깨진 파일 사본을 남기는 기간(ms). 사본은 열 수 없어 지운 데이터를 사본에서 지우지 못하므로 삭제 요청의 처리 기한(10일)보다 짧게 둔다 */
+const BROKEN_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 const CHECK_MS = 60 * 60_000;
 // 뜨다 멈춰 남은 .part를 이만큼 지나면 삭제한다(뜨는 중인 것은 건드리지 않게)
 const STALE_PART_MS = 60 * 60_000;
@@ -90,6 +92,24 @@ function list(dir = dbDir()): Snapshot[] {
     .map(({ name, kind, at, bytes }) => ({ name, kind, at, bytes }));
 }
 
+/** 남아 있는 깨진 파일 사본의 이름(새것부터) */
+function brokenCopies(dir = dbDir()): string[] {
+  try {
+    return fs
+      .readdirSync(backupsOf(dir))
+      .flatMap((name) => {
+        const parsed = parseBroken(name);
+        return parsed ? [{ name, at: parsed.at }] : [];
+      })
+      .sort((a, b) => b.at - a.at)
+      .map((one) => one.name);
+  } catch (error) {
+    // 폴더가 없으면 사본도 없다
+    if (codeOf(error) === "ENOENT") return [];
+    throw error;
+  }
+}
+
 /** 묶음 목록(새것부터, 백업 탭) */
 function sets(dir = dbDir()): SnapshotSet[] {
   const byKey = new Map<string, SnapshotSet>();
@@ -110,6 +130,24 @@ function removeQuietly(file: string) {
   }
 }
 
+// 깨진 파일 사본 가운데 지울 것: DB마다 가장 새것 하나를 기간 동안만 남긴다
+function staleBroken(folder: string, now: number): string[] {
+  const broken = fs
+    .readdirSync(folder)
+    .flatMap((name) => {
+      const parsed = parseBroken(name);
+      return parsed ? [{ name, ...parsed }] : [];
+    })
+    .sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
+  const seen = new Set<string>();
+  const stale: string[] = [];
+  for (const one of broken) {
+    if (seen.has(one.base) || now - one.at > BROKEN_MAX_AGE_MS) stale.push(one.name);
+    seen.add(one.base);
+  }
+  return stale;
+}
+
 // 오래된 것을 삭제한다(DB마다, 매일 것과 그 밖의 것 따로). 보조 파일(-wal, -shm), 뜨다 멈춰 남은 .part도 삭제한다.
 // 이미 끝낸 일(뜨기, 교체) 뒤에 호출하므로 예외를 던지지 않는다. backups/가 없으면(새 PC에 옮긴 폴더) 할 일이 없다
 function prune(dir: string, now = Date.now()) {
@@ -124,7 +162,8 @@ function prune(dir: string, now = Date.now()) {
       const others = mine.filter((one) => one.kind !== "daily");
       extra.push(...others.filter((one, i) => i >= KEEP_OTHERS || now - one.at > OTHERS_MAX_AGE_MS));
     }
-    for (const one of extra) for (const side of ["", "-wal", "-shm"]) removeQuietly(path.join(folder, one.name + side));
+    const doomed = [...extra.map((one) => one.name), ...staleBroken(folder, now)];
+    for (const name of doomed) for (const side of ["", "-wal", "-shm"]) removeQuietly(path.join(folder, name + side));
     for (const name of fs.readdirSync(folder)) {
       const file = path.join(folder, name);
       // 본 파일이 없는 보조 파일(보조 파일을 남기고 삭제했던 것, 뜨다 멈춘 .part의 것)
@@ -315,6 +354,36 @@ function checkVersion(db: SnapshotDb, file: string) {
 }
 
 const stagedFile = (dir: string, db: SnapshotDb) => path.join(dir, stagedName(db));
+
+/**
+ * 기동 시(DB를 열기 전) 그 DB의 스냅샷 사본 가운데 쓸 수 있는 가장 새것. 구조 버전이 봇과 같고 표가 있고 quick_check를 통과해야 한다.
+ * 없으면 null. dir: DB 폴더
+ */
+function newestHealthy(dir: string, db: SnapshotDb): { name: string; at: number } | null {
+  for (const one of listAll(dir).filter((found) => found.db === db)) {
+    try {
+      const conn = new Database(path.join(backupsOf(dir), one.name), { readonly: true, fileMustExist: true });
+      try {
+        const tables = conn.prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").pluck().get() as number;
+        if (conn.pragma("user_version", { simple: true }) === SOURCES[db].spec.version && tables > 0 && conn.pragma("quick_check(1)", { simple: true }) === "ok") return { name: one.name, at: one.at };
+      } finally {
+        conn.close();
+      }
+    } catch {
+      // 열지 못하는 사본은 건너뛰고 더 옛것을 본다
+    }
+  }
+  return null;
+}
+
+/** 기동 시 고른 사본(name)을 그 DB의 복원으로 예약한다(검사는 newestHealthy가 했다). 다음의 applyStaged*가 교체한다 */
+function stageForStartup(dir: string, db: SnapshotDb, name: string) {
+  const to = stagedFile(dir, db);
+  fs.copyFileSync(path.join(backupsOf(dir), name), `${to}.tmp`);
+  fs.renameSync(`${to}.tmp`, to);
+  ownerOnly(to);
+  fs.writeFileSync(`${to}.json`, JSON.stringify({ from: name }));
+}
 const peopleNow = () => [...userSettings.listeningUsers()].map(([userId, setting]): [string, number | null] => [userId, setting.deletedAt]);
 
 /** 예약한 복원을 모두 취소한다 */
@@ -451,4 +520,4 @@ function applyStaged(dir: string): string | null {
   return from;
 }
 
-export { list, sets, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, dropWal, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, STALE_PART_MS };
+export { list, sets, brokenCopies, newestHealthy, stageForStartup, take, tidy, ensureDaily, startDaily, stopDaily, checks, eraseNow, eraseSoon, stage, unstage, staged, applyStaged, dropWal, KEEP_DAILY, KEEP_OTHERS, OTHERS_MAX_AGE_MS, BROKEN_MAX_AGE_MS, STALE_PART_MS };

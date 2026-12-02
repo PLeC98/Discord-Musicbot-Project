@@ -10,6 +10,7 @@ import * as audioCache from "../store/audio-cache.ts";
 import * as stores from "../store/stores.ts";
 import * as snapshots from "../store/snapshots.ts";
 import { applyStagedUsers } from "../store/users-db.ts";
+import { recoverDatabases, type Recovery } from "./db-recovery.ts";
 import { applyStagedListening } from "../store/listening-restore.ts";
 import * as fullReset from "../store/full-reset.ts";
 import * as archive from "../dashboard/settings-archive.ts";
@@ -134,8 +135,14 @@ function main() {
   const potServer = createPotServer();
   // 종료 핸들러는 POToken 서버를 기다리는 동안에도 받는다. 기다리다 끈 것이 기록 없이 끊김으로 세어지지 않게
   const shutdown = installShutdown({ potServer, logFile });
-  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다
-  if (!openSettings({ potServer, logFile })) return;
+  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
+  void openSettings({ potServer, logFile, shutdown }).then((opened) => {
+    if (opened) launch({ potServer, logFile, shutdown, skipRestore: previous.skipRestore });
+  });
+}
+
+// 앱 설정을 읽고 명령을 배포하고 봇을 켠다(DB를 연 뒤)
+function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean }) {
   // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
   loadApp(() => readApp(config.discord.token))
     .then((app) => {
@@ -148,7 +155,7 @@ function main() {
         Promise.all([potServer.waitReady(), prepareStartup()])
           .then(() => restoreAudioCache())
           // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 것에 기대는 기능만 끈다)
-          .then(() => startBot({ potServer, logFile, shutdown, skipRestore: previous.skipRestore, intents: choosePrivilegedIntents(app) }))
+          .then(() => startBot({ potServer, logFile, shutdown, skipRestore, intents: choosePrivilegedIntents(app) }))
       );
     })
     .catch((error: unknown) => {
@@ -159,30 +166,58 @@ function main() {
     });
 }
 
+// 대시보드에서 예약한 스냅샷 복원이 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다). 설정을 복원했으면 그 사본 이름
+function applyStagedRestores(): string | null {
+  const restored = snapshots.applyStaged(PROJECT.database);
+  if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
+  const users = applyStagedUsers(PROJECT.database);
+  if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
+  if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
+  const listening = applyStagedListening(PROJECT.database);
+  if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
+  if (listening?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
+  return restored;
+}
+
 /**
  * DB를 열고 설정을 설정 객체에 올린다. 어느 DB든 구조가 맞지 않거나 못 열면 멈춘다(무엇을 하면 되는지 안내한다).
- * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다
+ * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다.
+ * 깨진 DB는 열기 전에 app/db-recovery가 처리한다. 열지 못하고 멈추면 false
  */
-function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: LogFile | null }) {
-  let restored: string | null;
-  try {
-    // 대시보드에서 봇 전체 초기화를 예약했으면 열기 전에 지운다(스냅샷, .env, 로그, 이번 실행의 기록은 남는다)
-    if (fullReset.applyRequested()) log.warn(L.core.fullResetDone());
-    // 대시보드에서 선택한 스냅샷, 풀어 둔 전체 백업이 예약되어 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다)
-    restored = snapshots.applyStaged(PROJECT.database);
-    if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
-    const users = applyStagedUsers(PROJECT.database);
-    if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
-    if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
-    const listening = applyStagedListening(PROJECT.database);
-    if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
-    if (listening?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
-    stores.open();
-  } catch (error) {
+async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown }): Promise<boolean> {
+  // 열기 전후의 실패: 무엇을 하면 되는지 알리고 멈춘다
+  const failed = (error: unknown) => {
     log.error(L.core.startupAborted({ error: messageOf(error) }));
     if ((error as { dbFile?: string }).dbFile === "settings.db") log.error(L.core.settingsDbRestoreHowTo());
     stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
     return false;
+  };
+  let restored: string | null;
+  try {
+    // 대시보드에서 봇 전체 초기화를 예약했으면 열기 전에 지운다(스냅샷, .env, 로그, 이번 실행의 기록은 남는다)
+    if (fullReset.applyRequested()) log.warn(L.core.fullResetDone());
+    restored = applyStagedRestores();
+  } catch (error) {
+    return failed(error);
+  }
+  let recovery: Recovery;
+  try {
+    recovery = await recoverDatabases(PROJECT.database);
+  } catch (error) {
+    return failed(error);
+  }
+  if (recovery === "interrupt") {
+    shutdown.interrupt("SIGINT");
+    return false;
+  }
+  if (recovery === "stop") {
+    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    return false;
+  }
+  try {
+    stores.open();
+  } catch (error) {
+    return failed(error);
   }
   snapshots.startDaily();
   tunables.load();

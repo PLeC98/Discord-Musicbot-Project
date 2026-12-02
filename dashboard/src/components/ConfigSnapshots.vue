@@ -6,6 +6,9 @@
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.desc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.descTip" /></p>
       <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
       <NoticeBox v-if="failedChecks" variant="note" tone="error" icon="error" class="mt-0! mb-3">{{ T.checkFailed(failedChecks) }}</NoticeBox>
+      <NoticeBox v-if="view?.broken.length" variant="note" tone="notice" icon="info" class="mt-0! mb-3"
+        ><span class="break-all">{{ T.brokenLeft(view.broken.join(", ")) }}</span></NoticeBox
+      >
       <NoticeBox v-if="view?.staged" variant="note" tone="info" icon="history" class="mt-0! mb-3">
         <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
           ><span class="flex-1 min-w-0 break-all">{{ T.staged(namesOf(view.staged.dbs), view.staged.key) }}</span

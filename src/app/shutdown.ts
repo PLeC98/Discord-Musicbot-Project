@@ -3,7 +3,6 @@
 // 핸들러는 기동 맨 앞(POToken 서버를 실행하기 전)에 걸고, 봇은 만든 뒤에 붙인다. 붙이기 전에 끄면 실행한 것만 내리고 깨끗이 끝났다고 적는다.
 // 기동이 실패했을 때도 실행한 것을 내리고 나간다.
 
-import readline from "readline";
 import { getVoiceConnections } from "@discordjs/voice";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "core" });
@@ -16,6 +15,7 @@ import type { PotStop } from "../sources/youtube/pot-server.ts";
 import { finishSessions } from "../dashboard/session-store.ts";
 import { beginShutdown } from "../infra/shutdown-state.ts";
 import { stopJob } from "../infra/script-job.ts";
+import { onTerminalInterrupt } from "./terminal.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
@@ -104,10 +104,8 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
   proc.on("SIGTERM", () => onSignal("SIGTERM"));
   proc.on("SIGHUP", () => onSignal("SIGHUP")); // 터미널 닫힘, SSH 끊김
 
-  // Windows 콘솔의 Ctrl+C는 프로세스 신호로 안 오는 때가 있어 입력 쪽에서도 받는다
-  if (proc.platform === "win32" && proc.stdin.isTTY) {
-    readline.createInterface({ input: proc.stdin, output: proc.stdout }).on("SIGINT", () => onSignal("SIGINT"));
-  }
+  // Windows 콘솔의 Ctrl+C는 프로세스 신호로 안 오는 때가 있어 입력 쪽에서도 받는다(기동의 질문과 같은 입력을 쓴다)
+  if (proc.platform === "win32" && proc.stdin.isTTY) onTerminalInterrupt(proc, () => onSignal("SIGINT"));
 
   return {
     /** 봇(클라이언트, 플레이어)을 붙인다. 이제부터 끄면 세션을 저장하고 연결, 봇까지 정리한다 */
@@ -117,6 +115,10 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
     /** 정리하고 다시 시작 코드로 나간다. 실행기가 다시 실행한다. by: 누가(로그). announce: 재생 중인 서버에 다시 시작한다고 알린다 */
     restart(by: string | LogText, { announce = false }: { announce?: boolean } = {}) {
       stop(by, true, announce);
+    },
+    /** 받은 종료 신호처럼 정리하고 끝낸다(기동 질문 중 Ctrl+C). 이미 끄는 중이면 아무것도 하지 않는다 */
+    interrupt(signal: string) {
+      onSignal(signal);
     },
   };
 }

@@ -14,8 +14,8 @@ type SnapshotSet = { key: string; kind: SnapshotKind; at: number; bytes: Partial
 type SnapshotCheck = { db: SnapshotDb; at: number; ok: boolean };
 /** 다음 기동에 복원하려고 예약한 묶음과 DB */
 type StagedSnapshot = { key: string; dbs: SnapshotDb[] };
-/** 백업 탭의 목록. staged: 예약한 복원(없으면 null), checks: 이번 실행에서 뜬 사본의 검사 결과(뜬 적이 없는 DB는 빠진다) */
-type SnapshotsView = { rows: SnapshotSet[]; staged: StagedSnapshot | null; checks: SnapshotCheck[] };
+/** 백업 탭의 목록. staged: 예약한 복원(없으면 null), checks: 이번 실행에서 뜬 사본의 검사 결과(뜬 적이 없는 DB는 빠진다), broken: 남아 있는 깨진 DB 파일 사본의 이름 */
+type SnapshotsView = { rows: SnapshotSet[]; staged: StagedSnapshot | null; checks: SnapshotCheck[]; broken: string[] };
 
 export { SNAPSHOT_DBS };
 export type { SnapshotDb, SnapshotKind, Snapshot, SnapshotSet, SnapshotCheck, StagedSnapshot, SnapshotsView };

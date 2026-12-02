@@ -18,6 +18,8 @@ const dbs: Record<SnapshotDb, { label: string; desc: string }> = {
 const settingsOnly = "설정만";
 /** 마지막으로 뜬 사본이 검사를 통과하지 못했다. names: DB 이름(쉼표로 이음) */
 const checkFailed = (names: string) => `${names} 스냅샷이 검사를 통과하지 못했어요. 원본이 깨졌을 수 있으니 봇 로그를 확인해 주세요.`;
+/** 기동 때 깨져서 옮겨 둔 DB 파일 사본. names: 파일 이름(쉼표로 이음) */
+const brokenLeft = (names: string) => `깨진 DB 파일 사본이 남아 있어요: ${names}. 7일이 지나면 지워져요.`;
 const restore = "복원";
 const confirmTitle = "이 스냅샷으로 복원할까요?";
 /** 복원 확인 창의 본문. restartNow: 실행기로 켠 봇이라 다시 시작할 때 바뀐다 */
@@ -31,4 +33,4 @@ const stagedDoneBody = "봇을 다시 시작하면 복원돼요.";
 const failed = "복원하지 못했어요.";
 const loadFailed = "스냅샷 목록을 불러오지 못했어요.";
 
-export { title, desc, descTip, empty, kinds, dbs, settingsOnly, checkFailed, restore, confirmTitle, confirmBody, confirm, staged, unstage, stagedDone, stagedDoneBody, failed, loadFailed };
+export { title, desc, descTip, empty, kinds, dbs, settingsOnly, checkFailed, brokenLeft, restore, confirmTitle, confirmBody, confirm, staged, unstage, stagedDone, stagedDoneBody, failed, loadFailed };

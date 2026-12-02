@@ -71,6 +71,23 @@ const core = {
   listeningDbReplaced: ({ kept }: { kept: number }) => `예약한 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 현재 값 유지)`,
   listeningDbCurrentUnreadable: () => `청취 기록 DB 교체: 현재 파일을 읽지 못해 서버 기록을 끈 설정과 삭제 시각 없이 스냅샷대로 복원함. 스냅샷 이후 끈 서버의 기록이 되살아났을 수 있음(서버 관리자 확인 필요)`,
   startupAborted: ({ error }: { error: string }) => `기동 중단: ${error}`,
+  /** 기동 전 DB 검사. db: DB 라벨, detail: 까닭 한 줄 */
+  dbHealthUnknown: ({ db, detail }: { db: string; detail: string }) => `${db} 손상 여부 확인 못 함(그대로 열어 봄): ${detail}`,
+  dbCorrupt: ({ db, detail }: { db: string; detail: string }) => `${db} 손상: ${detail}`,
+  /** kept: database/backups에 옮긴 깨진 파일 이름, lost: 새로 만들어 사라진 것 */
+  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 database/backups/${kept}로 옮기고 새로 만듦(사라진 것: ${lost})`,
+  /** name: 복원할 스냅샷 사본, hours: 뜬 지 지난 시간 */
+  dbRestoreCandidate: ({ db, name, hours }: { db: string; name: string; hours: number }) => `${db} 복원 후보: ${name}(${hours}시간 전, 이후 변경 사항은 사라짐)`,
+  dbNoSnapshot: ({ db }: { db: string }) => `${db}: 검사를 통과한 스냅샷 없음`,
+  dbRestoreImpossible: () => `복원할 스냅샷이 없는 DB가 있어 기동 취소. 깨진 파일은 SQLite의 .recover로 살릴 수 있음`,
+  dbRestoreNoTerminal: () => `터미널이 아니라 복원 여부를 물을 수 없어 기동 취소. 터미널에서 pnpm start로 켜서 답하거나, database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 다시 시작`,
+  /** 터미널에 묻는 줄(끝의 [y/N]까지) */
+  dbRestoreQuestion: () => `위 스냅샷으로 복원한 뒤 기동할까요? [y/N] `,
+  dbRestoreDeclined: () => `복원하지 않아 기동 취소. 다시 시작하면 또 물음. 직접 하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 다시 시작`,
+  dbStillBroken: ({ db, detail }: { db: string; detail: string }) => `${db} 복원 후에도 검사 실패: ${detail}`,
+  dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 database/backups에 broken을 붙여 남김)`,
+  /** names: 남은 깨진 파일 사본(쉼표로 이음) */
+  brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 database/backups에 남아 있음(7일 뒤 지움): ${names}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
   backupAudioCacheMergeFailed: ({ error }: { error: string }) => `전체 백업의 오디오 캐시 병합 실패: ${error}`,
   /** 전체 백업의 오디오 캐시를 합쳤다. items: 종류마다 불러온 수(쉼표로 이음, 불러온 것이 없으면 null) */
