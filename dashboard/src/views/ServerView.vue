@@ -183,14 +183,11 @@
             <!-- 이전, 다음 버튼도 앨범아트를 밀어 넘긴다(artSwipe.go) -->
             <PlayerControls spread class="shrink-0" :class="short ? 'mt-1' : 'mt-3'" :play-size="short ? 'size-14' : 'size-16'" :player="player" :busy="isBusy" @shuffle="shuffle" @previous="artSwipe.go(false)" @pause="togglePause" @skip="artSwipe.go(true)" @loop="cycleLoop" />
 
-            <!-- 아래 줄: 음성 상태, 볼륨 | 하이라이트, 정지.
-                 볼륨: 줄이 넓으면(400px 이상, 가로 화면) 음성 상태 오른쪽에 막대를 늘 둔다. 좁으면 🔊 를 누를 때 음성 상태가 빠지고 그 위치로 막대가 🔊 쪽에서 펼쳐진다
+            <!-- 아래 줄: 볼륨 | 하이라이트, 정지. 음성 상태는 두지 않는다(같은 채널이 아니면 덮는 경고가, 봇이 없으면 곡 추가 칸이 말한다)
+                 볼륨: 줄이 넓으면(400px 이상, 가로 화면) 막대를 늘 둔다. 좁으면 🔊 를 누를 때 왼쪽 빈 자리로 막대가 🔊 쪽에서 펼쳐진다
                  숫자는 핸들을 잡는 동안 말풍선으로 보인다 -->
             <div ref="volRowEl" class="shrink-0 flex items-center gap-2" :class="short ? 'mt-1' : 'mt-5'">
               <div class="relative flex-1 min-w-0 h-10 flex items-center gap-3">
-                <span class="min-w-0 flex items-center gap-1.5 text-xs transition-opacity effects" :class="[player.sameVoice ? 'text-primary' : 'text-on-surface-variant', volumeExpand && !volumeInline && 'opacity-0 pointer-events-none']"
-                  ><Icon :name="voiceLine.icon" :size="16" :fill="player.sameVoice" class="shrink-0" /><span class="truncate">{{ voiceLine.text }}</span></span
-                >
                 <div class="flex items-center [transition:clip-path_390ms_var(--ease-spring-fast),opacity_250ms_var(--ease-effects)]" :class="volumeInline ? 'ml-auto w-28 shrink-0' : ['absolute inset-y-0 left-1 right-0', volumeExpand ? '[clip-path:inset(-3rem_-1rem_-1rem_-1rem)]' : '[clip-path:inset(-3rem_-1rem_-1rem_100%)] opacity-0 pointer-events-none']">
                   <VolumeSlider
                     class="w-full"
