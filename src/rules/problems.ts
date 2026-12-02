@@ -239,6 +239,7 @@ const WEB = {
   "device-not-found": { status: 404, title: "Signed-in device not found" },
   "snapshot-mismatch": { status: 409, title: "Snapshot does not match this bot" },
   "snapshot-damaged": { status: 409, title: "Snapshot is damaged" },
+  "snapshot-erasing": { status: 409, title: "Snapshot is still being cleaned" },
   // AI 리퀘스트 로그: 없는 행(저장 용량을 넘어 삭제됐거나 모두 삭제했다)
   "ai-log-not-found": { status: 404, title: "Request log entry not found" },
   // 로그 파일 보기: 보관 개수를 넘어 삭제됐거나 파일 로그를 껐다

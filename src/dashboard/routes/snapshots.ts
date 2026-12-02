@@ -41,6 +41,7 @@ snapshotsRouter.post("/restore", requireRecentLogin, async (req, res) => {
     if (codeOf(error) === "SNAPSHOT_NOT_FOUND") return sendProblem(res, "snapshot-not-found");
     if (codeOf(error) === "SNAPSHOT_MISMATCH") return sendProblem(res, "snapshot-mismatch", {}, { errors: [{ code: "snapshot-mismatch", rule: errorProblem(error) }] });
     if (codeOf(error) === "SNAPSHOT_DAMAGED") return sendProblem(res, "snapshot-damaged", {}, { errors: [{ code: "snapshot-damaged", rule: errorProblem(error) }] });
+    if (codeOf(error) === "SNAPSHOT_ERASING") return sendProblem(res, "snapshot-erasing", {}, { errors: [{ code: "snapshot-erasing", rule: errorProblem(error) }] });
     log.error({ sub: "admin" }, L.dashboard.restoreScheduleFailed({ error: messageOf(error) }));
     // 실패 상세는 규칙 문제로 보낸다(화면이 보는 사람의 언어로 그린다. 바깥 글이면 그 글 그대로)
     return sendProblem(res, "config-save-failed", {}, { errors: [{ code: "config-save-failed", rule: errorProblem(error) }] });

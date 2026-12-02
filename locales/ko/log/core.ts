@@ -172,7 +172,12 @@ const core = {
   snapshotWorkerExited: ({ code }: { code: number }) => `스냅샷 워커가 응답 없이 종료됨(종료 코드 ${code})`,
   /** rows: 스냅샷 사본에서 지운 행 수, files: 지운 것이 있던 사본 수 */
   snapshotsErased: ({ rows, files }: { rows: number; files: number }) => `삭제한 청취 기록을 스냅샷에서도 삭제: ${rows}행, 사본 ${files}개`,
-  snapshotEraseFailed: ({ error }: { error: string }) => `스냅샷에 청취 기록 삭제 반영 실패(다음 정리 때 재시도): ${error}`,
+  snapshotEraseFailed: ({ error }: { error: string }) => `스냅샷에 청취 기록 삭제 반영 실패(한 시간 뒤 재시도): ${error}`,
+  /** 사본 하나를 고치는 데 필요한 빈 공간(작업 파일과 VACUUM)이 모자라다 */
+  snapshotEraseNoSpace: ({ name, needMb, freeMb }: { name: string; needMb: number; freeMb: number }) => `${name}: 빈 공간 부족(필요 ${needMb}MB, 남은 ${freeMb}MB), 사본은 그대로 둠`,
+  /** problem: 작업 파일의 검사나 원본과의 대조에 걸린 까닭(영문 그대로) */
+  snapshotEraseRefused: ({ name, problem }: { name: string; problem: string }) => `${name}: 삭제 결과가 검사를 통과하지 못해 교체 안 함(${problem})`,
+  snapshotEraseSwapFailed: ({ name }: { name: string }) => `${name}: 고친 사본으로 바꾸지 못함(파일 사용 중), 사본은 그대로 둠`,
   snapshotNotFound: ({ name }: { name: string }) => `없는 스냅샷: ${name}`,
   stagedDbNoteReadFailed: ({ file, error }: { file: string; error: string }) => `예약한 복원(${file})의 설명 읽기 실패: ${error}`,
   replacedDbReadFailed: ({ file, error }: { file: string; error: string }) => `교체할 ${file} 읽기 실패(파일을 그대로 복사해 남김): ${error}`,

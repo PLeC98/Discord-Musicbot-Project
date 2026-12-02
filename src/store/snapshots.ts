@@ -24,8 +24,9 @@ import { SNAPSHOT_DBS, type Snapshot, type SnapshotDb, type SnapshotKind, type S
 import { L } from "../infra/log/text.ts";
 import { rule } from "../rules/rule-problem.ts";
 import { ruleError } from "../rules/text/index.ts";
-import { backupsOf, claimSet, day, dropWal, keepCurrent, parseBroken, parseName, stagedName, stamp, syncFile } from "./snapshot-files.ts";
-import type { CheckResult, EraseResult, SnapshotJob } from "./snapshot-worker.ts";
+import { backupsOf, claimSet, day, dropWal, keepCurrent, parseBroken, parseName, stagedName, stamp, syncDir, syncFile } from "./snapshot-files.ts";
+import type { CheckResult, EraseResult, EraseSpec, GuildRow, JournalRow, SnapshotJob } from "./snapshot-worker.ts";
+import { renameRetry } from "../infra/version-folders.ts";
 
 const KEEP_DAILY = 7;
 const KEEP_OTHERS = 5;
@@ -51,6 +52,10 @@ let armed = false;
 const listFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.core.snapshotDirRead());
 /** DB마다 마지막 검사(시각 ms, 통과했나) */
 const lastChecks = new Map<SnapshotDb, { at: number; ok: boolean }>();
+// 지운 데이터를 아직 빼지 못한 사본(이름). 복원 후보에서 뺀다. 사본에서 지우기가 모두 끝나면 비운다
+const uncleaned = new Set<string>();
+// 사본 지우기가 실패해 다음 확인(한 시간마다)에서 다시 할 것이 있다
+let eraseOwed = false;
 
 /** DB 폴더(settings.db가 있는 곳). 열기 전이면 예외를 던진다 */
 const dbDir = () => path.dirname(settingsDb.get().name);
@@ -159,10 +164,10 @@ function prune(dir: string, now = Date.now()) {
     for (const name of doomed) for (const side of ["", "-wal", "-shm"]) removeQuietly(path.join(folder, name + side));
     for (const name of fs.readdirSync(folder)) {
       const file = path.join(folder, name);
-      // 본 파일이 없는 보조 파일(보조 파일을 남기고 삭제했던 것, 뜨다 멈춘 .part의 것)
-      const main = /^(.+\.db(?:\.part)?)-(?:wal|shm|journal)$/.exec(name)?.[1];
+      // 본 파일이 없는 보조 파일(보조 파일을 남기고 삭제했던 것, 뜨다 멈춘 .part, 지우다 멈춘 .erase의 것)
+      const main = /^(.+\.db(?:\.part|\.erase)?)-(?:wal|shm|journal)$/.exec(name)?.[1];
       if (main && !fs.existsSync(path.join(folder, main))) removeQuietly(file);
-      if (!name.endsWith(".db.part")) continue;
+      if (!/\.db\.(?:part|erase)$/.test(name)) continue;
       const stat = fs.statSync(file, { throwIfNoEntry: false });
       if (stat && Date.now() - stat.mtimeMs > STALE_PART_MS) removeQuietly(file);
     }
@@ -270,11 +275,14 @@ async function ensureDaily(at = new Date()) {
 
 /** 기동 시. 오늘 것을 뜨고 한 시간마다 살핀다(자정을 넘겨 돌아도 하루 한 번). 남은 삭제 장부도 사본에 적용한다 */
 function startDaily() {
-  const check = () =>
-    ensureDaily().catch((error: unknown) => {
+  const check = () => {
+    // 실패한 사본 지우기는 다음 확인에서 다시 한다
+    if (eraseOwed) eraseSoon(0);
+    return ensureDaily().catch((error: unknown) => {
       if (codeOf(error) === "SNAPSHOT_CHECK_FAILED") log.error(L.core.snapshotSaveFailed({ error: messageOf(error) }));
       else log.warn(L.core.snapshotSaveFailed({ error: messageOf(error) }));
     });
+  };
   armed = true;
   void check();
   eraseSoon();
@@ -298,23 +306,70 @@ function checks(): Array<{ db: SnapshotDb; at: number; ok: boolean }> {
   });
 }
 
+/** 사본 바꿔 끼우기의 바깥 경계(시험이 실패를 넣는다). rename: 이름 바꾸기, freeBytes: 드라이브의 남은 바이트(모르면 null) */
+type EraseIo = { rename: (from: string, to: string) => Promise<void>; freeBytes: (dir: string) => number | null };
+const REAL_ERASE_IO: EraseIo = { rename: (from, to) => fs.promises.rename(from, to), freeBytes: freeBytesOf };
+
+// 사본에서 지울 근거를 지금 파일에서 한 번 읽는다(사본마다 같은 근거를 쓰고, 다 적용한 장부만 지우게)
+function eraseSpec(): EraseSpec & { journalMax: number } {
+  const db = listeningDb.get();
+  const guilds = db.prepare("SELECT guild_id, enabled, deleted_at FROM guild_state").all() as GuildRow[];
+  const journal = db.prepare("SELECT id, scope, owner, play_id, before FROM snapshot_erasures ORDER BY id").all() as JournalRow[];
+  return { guilds, journal, people: peopleNow(), journalMax: journal.at(-1)?.id ?? 0 };
+}
+
+// 사본 하나에서 지운다(워커가 작업 파일에 쓰고 검사, 대조한 뒤 여기서 바꿔 끼운다). 지운 행 수. 못 하면 SNAPSHOT_ERASE_FAILED 예외(원본은 그대로)
+async function eraseCopy(file: string, spec: EraseSpec, io: EraseIo): Promise<number> {
+  const name = path.basename(file);
+  const size = fs.statSync(file).size;
+  const free = io.freeBytes(path.dirname(file));
+  // 작업 파일과 VACUUM의 임시 공간
+  if (free !== null && free < size * 2) throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseNoSpace({ name, needMb: Math.ceil((size * 2) / 1048576), freeMb: Math.floor(free / 1048576) }));
+  const out = `${file}.erase`;
+  const done = await runJob<EraseResult>({ erase: { file, out, spec } });
+  if (done.problem) throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseRefused({ name, problem: done.problem }));
+  if (!done.removed) return 0;
+  if (!(await renameRetry(out, file, io.rename))) {
+    fs.rmSync(out, { force: true });
+    throw codedError("SNAPSHOT_ERASE_FAILED", L.core.snapshotEraseSwapFailed({ name }));
+  }
+  ownerOnly(file);
+  syncDir(path.dirname(file));
+  return done.removed;
+}
+
 /**
- * 지운 청취 기록을 모든 청취 기록 사본에서도 지운다(워커). 규칙은 지금 파일의 서버 상태와 사람별 기록 설정, 표시가 남지 않는 삭제는 장부(snapshot_erasures).
- * 적용한 장부는 지운다. 지운 행 수를 돌려준다
+ * 지운 청취 기록을 모든 청취 기록 사본과 예약한 복원에서도 지운다. 규칙은 지금 파일의 서버 상태와 사람별 기록 설정, 표시가 남지 않는 삭제는 장부(snapshot_erasures).
+ * 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
+ * 모두 되면 적용한 장부를 지운다. 지운 행 수를 돌려준다
  */
-function eraseNow(): Promise<number> {
+function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
   return serial(async () => {
     const dir = dbDir();
+    // 목록은 차례 줄 안에서 만든다(앞선 작업이 새 사본을 떴을 수 있다)
     const files = listAll(dir)
       .filter((one) => one.db === "listening")
       .map((one) => path.join(backupsOf(dir), one.name));
     // 예약한 복원도 다음 기동에 들어올 사본이다
     if (fs.existsSync(stagedFile(dir, "listening"))) files.push(stagedFile(dir, "listening"));
-    const people = [...userSettings.listeningUsers()].map(([userId, setting]): [string, number | null] => [userId, setting.deletedAt]);
-    const done = await runJob<EraseResult>({ erase: { live: listeningDb.get().name, people, files } });
-    if (done.journalMax) listeningDb.get().prepare("DELETE FROM snapshot_erasures WHERE id <= ?").run(done.journalMax);
-    const rows = done.removed.reduce((sum, n) => sum + n, 0);
-    if (rows) log.info(L.core.snapshotsErased({ rows, files: done.removed.filter((n) => n > 0).length }));
+    const { journalMax, ...spec } = eraseSpec();
+    let rows = 0;
+    let changed = 0;
+    for (const [i, file] of files.entries()) {
+      try {
+        const removed = await eraseCopy(file, spec, io);
+        rows += removed;
+        if (removed) changed++;
+      } catch (error) {
+        for (const left of files.slice(i)) uncleaned.add(path.basename(left));
+        eraseOwed = true;
+        throw error;
+      }
+    }
+    uncleaned.clear();
+    eraseOwed = false;
+    if (journalMax) listeningDb.get().prepare("DELETE FROM snapshot_erasures WHERE id <= ?").run(journalMax);
+    if (rows) log.info(L.core.snapshotsErased({ rows, files: changed }));
     return rows;
   });
 }
@@ -350,7 +405,7 @@ const stagedFile = (dir: string, db: SnapshotDb) => path.join(dir, stagedName(db
  * 없으면 null. dir: DB 폴더
  */
 function newestHealthy(dir: string, db: SnapshotDb): { name: string; at: number } | null {
-  for (const one of listAll(dir).filter((found) => found.db === db)) {
+  for (const one of listAll(dir).filter((found) => found.db === db && !uncleaned.has(found.name))) {
     try {
       const conn = new Database(path.join(backupsOf(dir), one.name), { readonly: true, fileMustExist: true });
       try {
@@ -379,7 +434,7 @@ const peopleNow = () => [...userSettings.listeningUsers()].map(([userId, setting
 /** 예약한 복원을 모두 취소한다 */
 function unstage() {
   const dir = dbDir();
-  for (const db of SNAPSHOT_DBS) for (const file of [stagedFile(dir, db), `${stagedFile(dir, db)}.json`, `${stagedFile(dir, db)}.tmp`]) fs.rmSync(file, { force: true });
+  for (const db of SNAPSHOT_DBS) for (const file of [stagedFile(dir, db), `${stagedFile(dir, db)}.json`, `${stagedFile(dir, db)}.tmp`, `${stagedFile(dir, db)}.tmp.erase`]) fs.rmSync(file, { force: true });
 }
 
 type StageOptions = {
@@ -400,6 +455,8 @@ function stage(key: string, dbs: readonly SnapshotDb[], { keepScope = false, che
     const have = new Map(listAll(dir).map((one) => [one.name, one]));
     const names = dbs.map((db) => `${db}-${key}.db`);
     if (!dbs.length || names.some((name, i) => have.get(name)?.db !== dbs[i])) throw codedError("SNAPSHOT_NOT_FOUND", L.core.snapshotNotFound({ name: key }));
+    const erasing = names.find((name) => uncleaned.has(name));
+    if (erasing) throw ruleError(rule("snapshot-erasing", { name: erasing }), { code: "SNAPSHOT_ERASING" });
     const files = names.map((name) => path.join(backupsOf(dir), name));
     for (const [i, db] of dbs.entries()) checkVersion(db, files[i]);
     const results = await check(files);
@@ -411,7 +468,7 @@ function stage(key: string, dbs: readonly SnapshotDb[], { keepScope = false, che
       for (const [i, db] of dbs.entries()) {
         const to = stagedFile(dir, db);
         fs.copyFileSync(files[i], `${to}.tmp`);
-        if (db === "listening") await runJob<EraseResult>({ erase: { live: listeningDb.get().name, people: peopleNow(), files: [`${to}.tmp`] } });
+        if (db === "listening") await eraseCopy(`${to}.tmp`, eraseSpec(), REAL_ERASE_IO);
         fs.renameSync(`${to}.tmp`, to);
         ownerOnly(to);
         fs.writeFileSync(`${to}.json`, JSON.stringify({ from: names[i], ...(db === "settings" && keepScope ? { keepScope: true } : {}) }));

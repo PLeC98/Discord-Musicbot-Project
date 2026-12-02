@@ -110,6 +110,17 @@ function dropWal(file: string) {
 }
 
 /** 파일 내용을 디스크까지 내린다(fsync). 이름을 바꾸기 전에 불러, 전원이 꺼져도 이름만 있고 빈 사본이 남지 않게 한다 */
+// 폴더 안에서 이름을 바꾼 결과를 디스크에 반영한다. Windows는 폴더를 열 수 없고 NTFS가 저널로 메타데이터를 보호한다
+function syncDir(dir: string) {
+  if (process.platform === "win32") return;
+  const fd = fs.openSync(dir, "r");
+  try {
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function syncFile(file: string) {
   const fd = fs.openSync(file, "r+");
   try {
@@ -170,5 +181,5 @@ function moveBroken(dir: string, file: string, at = new Date()): string {
   return name;
 }
 
-export { SNAPSHOT_DBS, parseName, parseBroken, stagedName, moveBroken, day, stamp, backupsOf, claimSet, dropWal, syncFile, keepCurrent };
+export { SNAPSHOT_DBS, parseName, parseBroken, stagedName, moveBroken, day, stamp, backupsOf, claimSet, dropWal, syncDir, syncFile, keepCurrent };
 export type { SnapshotDb };

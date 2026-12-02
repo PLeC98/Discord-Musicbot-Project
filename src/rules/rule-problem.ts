@@ -181,6 +181,8 @@ const RULE_CODES = [
   "snapshot-version",
   // 복원할 스냅샷 사본이 검사를 통과하지 못했다(store/snapshots). name: 사본 파일 이름
   "snapshot-damaged",
+  // 복원할 스냅샷 사본에서 지운 데이터를 아직 빼지 못했다(store/snapshots). name: 사본 파일 이름
+  "snapshot-erasing",
   // 봇 상태 탭의 연결(dashboard/status/links)
   "link-off",
   "link-no-key",

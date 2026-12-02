@@ -1,5 +1,6 @@
 // src/store/snapshots.ts, src/store/snapshot-worker.ts: 지운 청취 기록은 스냅샷 사본에서도 지운다(서버의 삭제 시각과 끄기, 사람의 삭제 시각, 골라 지운 재생, 보관 기간, 사용자 데이터 초기화).
-// 기록된 삭제만 따른다: 설정이 없어 보이는 사람(users.db를 잃었을 때)의 기록은 사본에 남는다. 적용한 장부는 지운다
+// 기록된 삭제만 따른다: 설정이 없어 보이는 사람(users.db를 잃었을 때)의 기록은 사본에 남는다. 적용한 장부는 지운다.
+// 사본은 작업 파일에서 고쳐 바꿔 끼운다: 못 하면 원본은 그대로이고 그 사본은 복원 후보에서 빠진다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ import * as guilds from "../../src/store/listening-guilds.ts";
 import * as userSettings from "../../src/store/user-settings.ts";
 import { dropBefore } from "../../src/store/listening-recaps.ts";
 import { listeningDb } from "../../src/store/listening-db.ts";
+import { strays } from "../../src/store/snapshot-worker.ts";
 
 const store = openTempStore("snapshot-erase-");
 const backups = path.join(store.dir, "backups");
@@ -127,5 +129,73 @@ test("복원을 예약한 뒤에 지운 것도 예약한 사본에서 지운다"
   } finally {
     staged.close();
     snapshots.unstage();
+  }
+});
+
+// 사본 하나에 지울 것을 만든다: 뜬 뒤 서버 g1 을 지운다. 사본 이름과 원본의 바이트
+async function oneToErase() {
+  userSettings.setListening("u1", { on: true, deletedAt: null });
+  putPlay("g1", "p1", 1 * HOUR);
+  putPlay("g2", "q1", 1 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const name = "listening-before-import-2026-10-11-070000.db";
+  guilds.markDeleted("g1", 2 * HOUR);
+  return { name, bytes: fs.readFileSync(path.join(backups, name)) };
+}
+
+test("바꿔 끼우지 못하면 사본은 그대로, 작업 파일은 남지 않고, 그 묶음은 복원할 수 없다. 다음에 되면 풀린다", async () => {
+  const { name, bytes } = await oneToErase();
+  const busy = () => Promise.reject(Object.assign(new Error("busy"), { code: "EPERM" }));
+  await assert.rejects(snapshots.eraseNow({ rename: busy, freeBytes: () => null }), (error: Error & { code?: string }) => error.code === "SNAPSHOT_ERASE_FAILED");
+  assert.deepEqual(fs.readFileSync(path.join(backups, name)), bytes, "원본은 한 바이트도 바뀌지 않는다");
+  assert.deepEqual(
+    fs.readdirSync(backups).filter((one) => one.endsWith(".erase")),
+    [],
+  );
+  await assert.rejects(snapshots.stage("before-import-2026-10-11-070000", ["listening"]), (error: Error & { code?: string }) => error.code === "SNAPSHOT_ERASING");
+  assert.equal(await snapshots.eraseNow(), 1);
+  assert.deepEqual(inSnapshot(name, "SELECT id FROM plays"), ["q1"]);
+  await snapshots.stage("before-import-2026-10-11-070000", ["listening"]);
+  snapshots.unstage();
+});
+
+test("빈 공간이 사본 크기의 두 배보다 적으면 고치지 않는다", async () => {
+  const { name, bytes } = await oneToErase();
+  await assert.rejects(snapshots.eraseNow({ rename: (from, to) => fs.promises.rename(from, to), freeBytes: () => 1024 }), (error: Error & { code?: string }) => error.code === "SNAPSHOT_ERASE_FAILED");
+  assert.deepEqual(fs.readFileSync(path.join(backups, name)), bytes);
+  assert.equal(await snapshots.eraseNow(), 1);
+});
+
+test("지울 것이 없으면 사본을 다시 쓰지 않는다", async () => {
+  userSettings.setListening("u1", { on: true, deletedAt: null });
+  putPlay("g1", "p1", 1 * HOUR);
+  await snapshots.take("before-import", new Date(2026, 9, 11, 7, 0, 0));
+  const file = path.join(backups, "listening-before-import-2026-10-11-070000.db");
+  const before = fs.statSync(file).mtimeMs;
+  assert.equal(await snapshots.eraseNow(), 0);
+  assert.equal(fs.statSync(file).mtimeMs, before);
+});
+
+test("대조: 기록된 삭제가 가리키지 않은 주인의 행이 줄면 찾아낸다", () => {
+  const dir = fs.mkdtempSync(path.join(store.dir, "strays-"));
+  const make = (file: string, guildsIn: string[]) => {
+    const db = new Database(file);
+    db.exec("CREATE TABLE plays (guild_id TEXT); CREATE TABLE personal_plays (user_id TEXT); CREATE TABLE saved_recaps (scope TEXT, owner TEXT)");
+    for (const g of guildsIn) db.prepare("INSERT INTO plays VALUES (?)").run(g);
+    db.close();
+  };
+  make(path.join(dir, "orig.db"), ["g1", "g2"]);
+  make(path.join(dir, "work.db"), []);
+  const db = new Database(path.join(dir, "work.db"));
+  try {
+    db.exec(`CREATE TEMP TABLE g (guild_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, deleted_at INTEGER);
+             CREATE TEMP TABLE u (user_id TEXT PRIMARY KEY, deleted_at INTEGER);
+             CREATE TEMP TABLE j (scope TEXT NOT NULL, owner TEXT NOT NULL, play_id TEXT, before INTEGER)`);
+    db.prepare("INSERT INTO temp.g VALUES ('g1', 0, NULL)").run();
+    db.prepare("ATTACH DATABASE ? AS orig").run(path.join(dir, "orig.db"));
+    assert.deepEqual(strays(db), ["plays:g2"], "끈 서버 g1 은 줄어도 되고 g2 는 아니다");
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
