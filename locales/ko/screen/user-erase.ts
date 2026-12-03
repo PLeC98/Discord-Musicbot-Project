@@ -21,7 +21,7 @@ const copy = "복사";
 /** 봇 이름을 모를 때 템플릿에 넣는 이름 */
 const botFallback = "봇";
 const copied = "복사했어요";
-/** 거절 답장(요청자에게 보내는 글이라 격식체). bot: 봇 이름, dashboard: 대시보드 주소 */
+/** 거절 답장(운영자의 법적 대응이라 격식체). bot: 봇 이름, dashboard: 대시보드 주소 */
 const refuseTemplate = {
   title: "거절 답장 템플릿",
   body: ({ bot, dashboard }: { bot: string; dashboard: string }) =>
@@ -73,7 +73,7 @@ const done = "사용자 데이터를 삭제했어요";
 const doneBody = (n: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number }) => `개인 청취 기록 ${n.personalPlays}개, 저장된 리캡 ${n.savedRecaps}개, 대시보드 로그인 세션 ${n.sessions}개를 삭제하고, 대기열에 넣은 곡 ${n.queueRows}개에서 넣은 사람 이름을 지웠어요.`;
 const eraseFailed = "사용자 데이터를 삭제하지 못했어요";
 /**
- * 삭제 통보 답장(요청자에게 보내는 글이라 격식체). date: 삭제한 날, removed: 삭제한 것(비면 지금 DB에 남은 데이터가 없었다), retention: 남는 기록의 보관(봇 설정값).
+ * 삭제 통보 답장(운영자의 법적 대응이라 격식체). date: 삭제한 날, removed: 삭제한 것(비면 지금 DB에 남은 데이터가 없었다), retention: 남는 기록의 보관(봇 설정값).
  * 사본 정리 기한(7일)은 지금 동작 그대로 적는다
  */
 const noticeTemplate = {
