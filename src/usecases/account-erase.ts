@@ -30,6 +30,8 @@ type AccountDeps = { players: () => Iterable<TrackHolder>; endSessions: (() => (
 /** 지운 개수. sessions 는 끝낸 로그인 세션 수 */
 type ErasedCounts = { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number };
 type EraseAccountResult = { ok: true; at: number; counts: ErasedCounts } | { ok: false; code: "account-erase-failed" };
+/** 삭제 전에 남은 데이터. settings: 설정 행이 있는지, pending: 그 사람의 삭제가 처리 중인지(스냅샷 사본 정리가 남았다) */
+type AccountSummary = { settings: boolean; personalPlays: number; savedRecaps: number; queueRows: number; pending: boolean };
 
 // 단계 이름(작업 큐에 적는다). 사본은 snapshots.onErased 가 마무리한다
 const STEPS = ["count", "settings", "requester", "sessions"] as const;
@@ -112,6 +114,17 @@ async function eraseAccount(userId: string, via: accountErasures.PendingErasure[
   return { ok: true, at: entry.requestedAt, counts };
 }
 
+/** 그 사람이 지금 DB 에 남긴 데이터(운영자 대행 삭제의 미리 보기). 삭제의 count 단계와 같은 항목을 센다. 스냅샷 사본은 세지 않는다 */
+function accountSummary(userId: string): AccountSummary {
+  return {
+    settings: userSettings.hasSettings(userId),
+    personalPlays: listeningPersonal.personalCount(userId),
+    savedRecaps: savedYears("user", userId).length,
+    queueRows: playerSessions.requestedBy(userId),
+    pending: accountErasures.isPending(accountErasures.liveDir(), userId),
+  };
+}
+
 // 사본 지우기가 끝난 계정(그 회차에 담긴 것)을 마무리한다: 모든 단계를 끝냈으면 파기 기록을 남기고 큐에서 뺀다(기록을 먼저 남긴다)
 function finishCopied(included: readonly string[]) {
   const dir = accountErasures.liveDir();
@@ -145,5 +158,5 @@ function startAccountErasures(deps: AccountDeps, everyMs = 60 * 60_000): () => v
   };
 }
 
-export { eraseAccount, startAccountErasures, finishCopied };
-export type { AccountDeps, ErasedCounts, EraseAccountResult, TrackHolder };
+export { eraseAccount, accountSummary, startAccountErasures, finishCopied };
+export type { AccountDeps, AccountSummary, ErasedCounts, EraseAccountResult, TrackHolder };

@@ -148,6 +148,7 @@
         <div class="admin-page" v-show="tab === 'backup'">
           <ConfigArchive v-if="opened.has('backup')" />
           <ConfigSnapshots v-if="opened.has('backup')" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
+          <ConfigUserErase v-if="opened.has('backup')" class="mt-(--gap-in)" />
           <ConfigReset v-if="opened.has('backup')" class="mt-(--gap-in)" />
         </div>
 
@@ -574,6 +575,7 @@ const ConfigPresence = defineAsyncComponent(() => import("../components/ConfigPr
 const ConfigAI = defineAsyncComponent(() => import("../components/ConfigAI.vue"));
 const ConfigArchive = defineAsyncComponent(() => import("../components/ConfigArchive.vue"));
 const ConfigSnapshots = defineAsyncComponent(() => import("../components/ConfigSnapshots.vue"));
+const ConfigUserErase = defineAsyncComponent(() => import("../components/ConfigUserErase.vue"));
 const ConfigReset = defineAsyncComponent(() => import("../components/ConfigReset.vue"));
 const ConfigCommands = defineAsyncComponent(() => import("../components/ConfigCommands.vue"));
 const ConfigVisibility = defineAsyncComponent(() => import("../components/ConfigVisibility.vue"));

@@ -143,6 +143,8 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 
 /** 개인 언어 저장(PUT /api/me/language)의 본문 { language }. 언어 태그이거나 "auto". 쓸 수 있는 언어인지는 라우트에서 검사한다 */
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 운영자의 대행 삭제(POST /api/admin/users/lookup, /erase) { userId }. 디스코드 사용자 id(17 ~ 20자리 숫자 글자) */
+const UserEraseBody = z.object({ userId: z.string({ error: "user-id-invalid" satisfies Code }).regex(/^\d{17,20}$/, { error: "user-id-invalid" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 내 청취 기록 바꾸기(PUT /api/me/listening) { action, agreed? }. agreed: 켤 때 만 14세 이상을 확인했다 */
 const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }), agreed: z.boolean().optional() }, { error: "bad-request" satisfies Code });
 /** 비공개 세션(PUT /api/me/listening/incognito) { minutes }. 고를 수 있는 길이(분)이거나 null(끄기) */
@@ -311,6 +313,7 @@ export {
   TrackCacheProbeBody,
   ListeningWriteBody,
   ResetBody,
+  UserEraseBody,
   MyLanguageBody,
   MyListeningBody,
   TimeZoneBody,

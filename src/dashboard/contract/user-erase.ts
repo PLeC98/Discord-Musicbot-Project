@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 운영자의 대행 삭제(운영자 패널 백업 탭)의 응답 모양. 화면이 import 한다
+
+/** 요청 본문. userId 는 디스코드 사용자 id(숫자 글자. 큰 수라 문자열로 오간다) */
+type UserEraseBody = { userId: string };
+
+/**
+ * 대상 카드. lookup 은 디스코드 이름 조회의 결과(found 찾음, missing 디스코드에 없음, failed 조회하지 못함). 이름 조회는 삭제의 조건이 아니다.
+ * 나머지는 지금 DB 에 남은 것이다(스냅샷 사본은 세지 않는다). sessions 는 대시보드 로그인 세션 수, pending 은 그 사람의 삭제가 이미 처리 중인지
+ */
+type UserEraseTarget = {
+  userId: string;
+  name: string | null;
+  avatar: string | null;
+  lookup: "found" | "missing" | "failed";
+  settings: boolean;
+  personalPlays: number;
+  savedRecaps: number;
+  queueRows: number;
+  sessions: number;
+  pending: boolean;
+};
+
+export type { UserEraseBody, UserEraseTarget };

@@ -23,7 +23,7 @@ const TOMBSTONE_MS = 30 * 24 * 60 * 60_000;
  * 처리 중인 삭제. requestedAt: 모든 판단의 기준 시각(이보다 앞서 기록을 시작한 것만 지운다), via: 입구,
  * done: 끝낸 단계, counts: 지운 개수(다시 돌아도 두 번 세지 않게 처음에 센다)
  */
-type PendingErasure = { userId: string; requestedAt: number; via: "discord" | "dashboard"; done: string[]; counts: Record<string, number> };
+type PendingErasure = { userId: string; requestedAt: number; via: "discord" | "dashboard" | "operator"; done: string[]; counts: Record<string, number> };
 /** 묘비. key: HMAC-SHA256(사용자 id) hex, keyId: 만든 키 판, erasedAt: 삭제 요청 시각 */
 type Tombstone = { key: string; keyId: string; erasedAt: number };
 type Erasures = { pending: PendingErasure[]; tombstones: Tombstone[] };

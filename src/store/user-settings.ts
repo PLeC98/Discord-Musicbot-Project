@@ -220,6 +220,11 @@ function retentionUsers(): Map<string, Retention> {
   return out;
 }
 
+/** 그 사람의 설정 행이 있는지. 운영자가 아무 id 나 조회하니 캐시에 넣지 않는다 */
+function hasSettings(userId: string): boolean {
+  return conn().prepare("SELECT 1 FROM user_settings WHERE user_id = ?").get(userId) !== undefined;
+}
+
 /** 설정이 있는 사람 수 */
 function userCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM user_settings").pluck().get() as number;
@@ -246,5 +251,5 @@ function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { removeUser, forgetWarnings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

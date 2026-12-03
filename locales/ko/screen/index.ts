@@ -45,6 +45,7 @@ export * as settings from "./settings.ts";
 export * as shell from "./shell.ts";
 export * as reset from "./reset.ts";
 export * as toolVersions from "./tool-versions.ts";
+export * as userErase from "./user-erase.ts";
 export * as snapshots from "./snapshots.ts";
 export * as status from "./status.ts";
 export * as tunables from "./tunables.ts";
