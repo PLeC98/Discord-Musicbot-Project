@@ -22,6 +22,7 @@ const items = {
   modelRegistry: "PocketRisu 모델 레지스트리",
   modelRegistryNote: "AI 모델 정보",
   cmudictNote: "영어 끝소리, 조사 선택",
+  emojibaseNote: "이모지 선택기의 이모지 이름과 검색어",
   gemmaTokenizer: "Gemma 4 토크나이저",
   gemmaTokenizerNote: "토큰 수 세기",
   unihanNote: "한자 읽기, 조사 선택",
