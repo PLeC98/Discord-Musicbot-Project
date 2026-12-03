@@ -36,7 +36,7 @@ const confirmTitle = "이 사용자의 데이터를 삭제할까요?";
 /** 확인 창 첫 줄: 대상(이름을 모르면 ID만) */
 const target = (id: string, name: string | null) => (name ? `대상: ${name} (${id})` : `대상: ${id}`);
 const done = "사용자 데이터를 삭제했어요";
-const doneBody = (n: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number }) => `개인 청취 기록 ${n.personalPlays}개, 저장된 리캡 ${n.savedRecaps}개, 대시보드 로그인 세션 ${n.sessions}개를 삭제하고 대기열 곡 ${n.queueRows}개에서 이름을 지웠어요.`;
+const doneBody = (n: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number }) => `개인 청취 기록 ${n.personalPlays}개, 저장된 리캡 ${n.savedRecaps}개, 대시보드 로그인 세션 ${n.sessions}개를 삭제하고, 대기열에 넣은 곡 ${n.queueRows}개에서 넣은 사람 이름을 지웠어요.`;
 const eraseFailed = "사용자 데이터를 삭제하지 못했어요";
 
 export { title, desc, idLabel, idPlaceholder, lookup, looking, lookupFailed, missing, failed, retry, items, has, count, empty, pending, erase, confirmTitle, target, done, doneBody, eraseFailed };

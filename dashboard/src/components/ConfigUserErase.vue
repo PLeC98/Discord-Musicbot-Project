@@ -126,15 +126,18 @@ async function erase() {
   const t = target.value;
   if (!t) return;
   busy.value = true;
+  let erased = false;
   try {
     const { data } = await axios.post<AccountErased>(`${API}/erase`, { userId: t.userId } satisfies UserEraseBody);
     notifyDone(T.done, T.doneBody(data.counts));
     asking.value = false;
-    await lookup();
+    erased = true;
   } catch (e) {
     notifyProblem(e, T.eraseFailed);
   } finally {
     busy.value = false;
   }
+  // 지운 뒤 남은 데이터와 처리 중 표시를 다시 받는다(lookup 은 busy 면 바로 반환하므로 busy 를 내린 뒤에 부른다)
+  if (erased) await lookup();
 }
 </script>
