@@ -108,7 +108,8 @@ function playingView(player: Player, track: QueuedTrack): PlayingView {
     url: track.pageUrl,
     platform: track.platform,
     isLive: Boolean(player.isLive),
-    currentTime: Math.floor((player.getCurrentTime?.() || 0) / 1000),
+    // 밀리초까지 담는다. 1초 미만을 버리면 화면이 다시 읽을 때마다 진행 바가 최대 1초 뒤로 튄다
+    currentTime: Math.round(player.getCurrentTime?.() || 0) / 1000,
     requestedBy: track.requestedBy ? { id: track.requestedBy.id } : null,
     // SponsorBlock 자동 스킵 구간(초, 카테고리 포함) + 하이라이트 지점. 대시보드 진행바 마커용
     sponsorSegments: (player.sponsor?.skipSegments || []).map((s) => ({ start: s.start, end: s.end, categories: s.categories || [] })),

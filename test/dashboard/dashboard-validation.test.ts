@@ -336,6 +336,13 @@ test("조작은 모두 같은 재생 상태로 응답하고 만든 순서가 오
   assert.equal(seen.at(-1)?.currentTrack, null, "정지 뒤에는 플레이어가 없다");
 });
 
+test("지금 위치는 밀리초까지 보낸다(1초 미만을 버리면 화면이 다시 읽을 때마다 진행 바가 뒤로 튄다)", async () => {
+  const p = freshPlayer();
+  Object.assign(p, { getCurrentTime: () => 12_345.6 });
+  const state = await requestJson<{ currentTrack: { currentTime: number } | null }>(base, "GET", `/api/guilds/${GUILD_ID}/player`, undefined, { timeoutMs: 3000 });
+  assert.equal(state.json.currentTrack?.currentTime, 12.346);
+});
+
 // 대기열 ID를 단 곡(track-state가 들어올 때 찍는 열거되지 않는 필드와 같게)
 type Rows = { currentTrack: { entry: number | null } | null; queue: { title: string; entry: number | null }[] };
 const rowsReq = (method: string, urlPath: string, body?: unknown) => requestJson<Rows & { code?: string }>(base, method, urlPath, body, { timeoutMs: 3000 });

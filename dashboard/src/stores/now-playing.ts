@@ -7,7 +7,7 @@ import axios from "axios";
 import { useGuildsStore, onGuildNudge } from "./guilds.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { useBusy } from "../composables/busy.ts";
-import { accepts, canSkip as skipAllowed, clockOf, onTrackOf, positionAt, retime, withReadFields, type PlayerSeen } from "../utils/playback.ts";
+import { accepts, canSkip as skipAllowed, clockOf, onTrackOf, positionAt, resync, retime, withReadFields, type PlayerSeen } from "../utils/playback.ts";
 import { type PlayerRead, type PlayerState } from "../../../src/dashboard/contract/player.ts";
 import { nextLoopMode } from "../../../src/rules/loop-cycle.ts";
 import { text } from "../text/index.ts";
@@ -55,7 +55,8 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
   function apply(next: PlayerState) {
     if (!accepts(data.value, next)) return;
     data.value = withReadFields(data.value, next);
-    clock.value = clockOf(next, Date.now());
+    const at = Date.now();
+    clock.value = resync(clock.value, clockOf(next, at), at);
   }
 
   async function refresh() {
@@ -70,7 +71,8 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
       if (guildId.value !== id) return;
       if (accepts(data.value, res.data)) {
         data.value = res.data;
-        clock.value = clockOf(res.data, Date.now());
+        const at = Date.now();
+        clock.value = resync(clock.value, clockOf(res.data, at), at);
       }
     } catch (e) {
       // 권한을 잃었거나 봇이 나갔다(응답이 왔다). 바를 접는다. 응답이 없거나 늦으면 지금 바를 둔다

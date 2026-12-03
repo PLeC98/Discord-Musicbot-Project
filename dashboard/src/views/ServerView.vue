@@ -324,7 +324,7 @@ import { useGuildsStore, onGuildNudge } from "../stores/guilds.ts";
 import { notify, notifyProblem } from "../composables/toasts.ts";
 import { problemCodeOf, replyOf } from "../utils/request.ts";
 import { useScrollFade } from "../composables/scroll-fade.ts";
-import { accepts, canRemove as removeAllowed, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, retime, skipEnabled } from "../utils/playback.ts";
+import { accepts, canRemove as removeAllowed, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, resync, retime, skipEnabled } from "../utils/playback.ts";
 import { reordered } from "../utils/reorder.ts";
 import { withReadFields, type PlayerSeen } from "../utils/playback.ts";
 import { useSeekBar } from "../composables/seek-bar.ts";
@@ -434,7 +434,8 @@ function applyState(data: PlayerState | PlayerRead) {
     next = { ...next, queue: player.value.queue, queueTotal: player.value.queueTotal };
   } else next = keepTail(next, player.value.queue);
   player.value = next;
-  clock.value = clockOf(next, Date.now());
+  const at = Date.now();
+  clock.value = resync(clock.value, clockOf(next, at), at);
   syncLoaded();
 }
 

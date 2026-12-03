@@ -14,8 +14,8 @@ type StateSeen = Partial<Pick<PlayerRead, "boot" | "seq" | "playing" | "paused" 
   queue?: TrackSeen[];
   currentTrack?: TrackSeen | null;
 };
-/** 진행 시계: 받은 위치(초), 받은 때(ms), 흐르는 중인지, 길이(초) */
-type Clock = { at: number; since: number; running: boolean; duration: number };
+/** 진행 시계: 받은 위치(초), 받은 시각(ms), 흐르는 중인지, 길이(초), 곡의 항목 번호(모르면 null) */
+type Clock = { at: number; since: number; running: boolean; duration: number; entry: number | null };
 
 /** 상태 읽기(GET)만 담는 필드: 음성 채널, 사용자가 할 수 있는 것. 조작 응답(PlayerState)에는 없다 */
 type ReadFields = Omit<PlayerRead, keyof PlayerState>;
@@ -44,16 +44,28 @@ export function accepts(current: StateSeen | null | undefined, next: StateSeen |
   return typeof next.seq === "number" && typeof current.seq === "number" && next.seq >= current.seq;
 }
 
-/** 진행 시계의 기준: 받은 위치, 받은 때, 흐르는 중인지, 길이 */
+/** 진행 시계의 기준: 받은 위치, 받은 시각, 흐르는 중인지, 길이, 항목 번호 */
 export function clockOf(s: StateSeen | null | undefined, now: number): Clock {
   const track = s?.currentTrack;
-  return { at: track?.currentTime ?? 0, since: now, running: Boolean(track && s.playing && !s.paused), duration: track?.duration ?? 0 };
+  return { at: track?.currentTime ?? 0, since: now, running: Boolean(track && s.playing && !s.paused), duration: track?.duration ?? 0, entry: track?.entry ?? null };
 }
 
 /** 지금 진행 위치(초) = 받은 위치 + 받은 뒤 지난 시간(흐르는 중일 때만). 길이를 알면 넘지 않는다(라이브는 길이 0) */
 export function positionAt(clock: Clock, now: number): number {
   const t = clock.at + (clock.running ? Math.max(0, now - clock.since) / 1000 : 0);
   return clock.duration > 0 ? Math.min(t, clock.duration) : t;
+}
+
+/** 받은 위치와 보이는 위치의 차이가 이 값(초) 이내면 보이는 시계를 그대로 쓴다. 응답 지연보다 넉넉하고, 짧은 곡에서도 눈에 띄지 않는 폭 */
+const DRIFT_S = 0.5;
+
+/**
+ * 다시 받은 시계(next)를 보이는 시계(shown)에 반영한다. 같은 곡이 둘 다 재생 중이고 위치 차이가 DRIFT_S 이내면 shown을 그대로 둔다.
+ * 받은 위치는 응답 지연만큼 늦어서, 그대로 바꾸면 다시 읽을 때마다 진행 바가 뒤로 튄다. 곡, 멈춤, 길이가 바뀌었거나 더 벌어졌으면 next를 쓴다
+ */
+export function resync(shown: Clock, next: Clock, now: number): Clock {
+  const same = shown.entry !== null && shown.entry === next.entry && shown.running && next.running && shown.duration === next.duration;
+  return same && Math.abs(positionAt(shown, now) - positionAt(next, now)) < DRIFT_S ? shown : next;
 }
 
 /** 시계를 지금 위치에서 다시 잰다. 옮긴 위치(at), 흐르는지(running)를 바꿀 수 있다(응답을 기다리는 동안 얹어 보여 준다) */

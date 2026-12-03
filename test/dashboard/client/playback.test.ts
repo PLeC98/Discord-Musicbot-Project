@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accepts, canRemove, canSkip, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, retime, seekPosition, skipEnabled } from "../../../dashboard/src/utils/playback.ts";
+import { accepts, canRemove, canSkip, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, resync, retime, seekPosition, skipEnabled } from "../../../dashboard/src/utils/playback.ts";
 import { reordered } from "../../../dashboard/src/utils/reorder.ts";
 
 test("받기: 같은 기동이면 순서가 지금 이상일 때만, 기동 표가 크면 받고 작으면 버린다", () => {
@@ -38,6 +38,23 @@ test("다시 재기: 멈추면 그 위치에 서고, 옮기면 옮긴 위치부�
   assert.equal(positionAt(held, 20_000), 35);
   const moved = retime(clock, 6000, { at: 80 });
   assert.equal(positionAt(moved, 8000), 82);
+});
+
+test("다시 받기: 같은 곡이 재생 중이고 차이가 0.5초 이내면 보이는 시계를 그대로 쓰고, 곡, 멈춤, 길이가 바뀌었거나 더 벌어지면 받은 시계로", () => {
+  const playing = (currentTime: number, more: object = {}) => ({ playing: true, paused: false, currentTrack: { entry: 7, currentTime, duration: 30, ...more } });
+  const shown = clockOf(playing(10), 0);
+  // 5초 뒤 다시 읽었다. 보이는 위치는 15초, 받은 위치는 응답 지연만큼 늦다
+  assert.equal(resync(shown, clockOf(playing(14.8), 5000), 5000), shown, "응답 지연만큼 뒤로 튀지 않는다");
+  assert.equal(resync(shown, clockOf(playing(15.3), 5000), 5000), shown);
+  const behind = clockOf(playing(14), 5000);
+  assert.equal(resync(shown, behind, 5000), behind, "1초 벌어졌다(소리가 밀렸다)");
+  const other = clockOf(playing(15, { entry: 8 }), 5000);
+  assert.equal(resync(shown, other, 5000), other, "다음 곡");
+  const paused = clockOf({ ...playing(15), paused: true }, 5000);
+  assert.equal(resync(shown, paused, 5000), paused, "멈췄다");
+  assert.equal(resync(retime(shown, 3000, { running: false }), clockOf(playing(13), 5000), 5000).running, true, "다시 흐른다");
+  const unknown = clockOf(playing(14.9, { entry: null }), 5000);
+  assert.equal(resync(clockOf(playing(10, { entry: null }), 0), unknown, 5000), unknown, "항목 번호를 모르면 같은 곡인지 알 수 없다");
 });
 
 test("건너뛰기 가능: 권한(조작 또는 지금 곡을 넣은 사람)과 넘길 곳(대기열, 한곡 반복, 자동재생)", () => {
