@@ -63,7 +63,10 @@ async function main() {
     blocks.push(`@font-face {\n  font-family: "Google Sans Flex Variable";\n  font-style: ${face.style};\n  font-display: swap;\n  font-weight: 1 1000;\n  src: url("./assets/google-sans-flex/${name}") format("woff2-variations");\n  unicode-range: ${face.range};\n}`);
   }
 
-  const body = `/* Google Sans Flex ${version}(Google, SIL OFL 1.1, assets/google-sans-flex/OFL.txt). 대시보드의 본문 글꼴(style.css의 --font-sans).
+  const body = `/* SPDX-FileCopyrightText: 2026 PLeC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Google Sans Flex ${version}(Google, SIL OFL 1.1, assets/google-sans-flex/OFL.txt). 대시보드의 본문 글꼴(style.css의 --font-sans).
    scripts/build-sans-font.ts가 만든다: 폭과 획 두께 축을 기본값에 고정하고 글자는 모두 남긴 버전. 손으로 고치지 않는다 */
 ${blocks.join("\n\n")}
 `;

@@ -161,6 +161,11 @@ async function writeList(language: TextLanguage, picker: ReturnType<typeof readP
 
   // 저장소의 서식 검사를 지나도록 prettier 설정대로 맞춰 쓴다
   const source = [
+    // 이름과 검색어는 emojibase-data(MIT)의 것이라 그 저작권과 라이선스를 함께 적는다
+    "// SPDX-FileCopyrightText: 2026 PLeC",
+    "// SPDX-FileCopyrightText: 2017-2019 Miles Johnson (emojibase-data)",
+    "// SPDX-License-Identifier: AGPL-3.0-or-later AND MIT",
+    "",
     "// 자동 생성물. 손으로 고치지 않는다. scripts/build-emoji-list.ts를 고치고 다시 만든다.",
     "// 분류, 순서는 디스코드 선택기 그대로(분류 이름은 화면 문구표에서 id로 찾는다).",
     `// 이름, 검색어: emojibase-data@${EMOJIBASE} (MIT, ${locale}) + 디스코드 단축명`,
