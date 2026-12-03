@@ -14,7 +14,6 @@ const COMPLETE_SHARE = 0.9;
 const COMPLETED_MIN_PLAYS = 5;
 /** 목록 하나에 담는 줄 수 */
 const LIST_MAX = 100;
-/** 사람이 넘기거나 멈춰 끝난 재생(중간에 건너뛴 곡으로 집계한다) */
 /** 장르, 연대 분포를 표시하는 기준: 값이 있는 비율의 하한(넘어야 보인다) */
 const SHARES_MIN = 0.5;
 /** 방송, 믹스 줄 하나에 담는 들은 곡 수의 상한 */
