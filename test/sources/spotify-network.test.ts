@@ -155,19 +155,20 @@ test("키가 틀려 토큰을 못 받으면(401) 운영자 로그에 남기고 �
   assert.deepEqual(await spotifySource.getCollection("https://open.spotify.com/track/gone", undefined, { query: anonQuery(seen) }), { tracks: [], total: null, nextOffset: null });
 });
 
-test("가수 인기곡: 공식 API가 실패하면 익명 GraphQL로 넘어간다", async () => {
+test("가수 인기곡: 키가 있어도 공식 API를 호출하지 않고 익명 GraphQL로 받는다", async () => {
   // GraphQL 쿼리는 가짜로 넘긴다(익명 토큰, 상태는 아래 테스트들이 본다)
   const query = async (op: string, _hash: string, vars: Record<string, unknown>) => {
     assert.equal(op, "queryArtistOverview");
     assert.equal(vars.uri, "spotify:artist:ar1");
     return { artistUnion: { discography: { topTracks: { items: [{ track: { uri: "spotify:track:g1", name: "인기곡", artists: { items: [{ profile: { name: "가수" } }] }, duration: { totalMilliseconds: 90000 } } }] } } } };
   };
-  routes = [tokenRoute, () => reply({}, { status: 503 })];
+  routes = [tokenRoute, () => reply({}, { status: 404 })];
   const list = await spotifySource.getCollection("https://open.spotify.com/artist/ar1", undefined, { query });
   assert.deepEqual(
     list.tracks.map((t) => [t.title, t.pageUrl, t.duration]),
     [["인기곡", "https://open.spotify.com/track/g1", 90]],
   );
+  assert.equal(requests.filter((r) => r.url.startsWith("https://api.spotify.com/")).length, 0);
 });
 
 // 모든 경로가 실패하면 빈 결과 대신 예외를 던진다(빈 결과면 원인 없이 "결과 없음"으로만 보임)

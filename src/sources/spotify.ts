@@ -293,13 +293,6 @@ const official = {
     };
   },
 
-  async artist(id: string, over: Partial<Net> = {}) {
-    const a = (await net(over).get(`/artists/${id}/top-tracks`)) as { tracks?: ApiTrack[] }; // market은 생략해도 된다
-    return (a.tracks || [])
-      .slice(0, 10)
-      .map((t) => normApiTrack(t))
-      .filter(isTrack);
-  },
 };
 
 // 검색 화면 청크의 searchTracks 해시. 청크 주소는 기본 번들의 청크 이름 표({번호:"xpui-routes-search"})와 해시 표({번호:"<8자>"})로 찾는다. 못 찾으면 예외를 던진다
@@ -584,10 +577,10 @@ function sliceWhole(tracks: SpotifyTrack[], { offset = 0, limit = PLAYLIST_ADD_D
 type Route = (id: string, o: Range, over: Partial<Net>) => Promise<Part>;
 // 공식 API는 운영자가 키를 넣었을 때만 앞에 선다. 키가 없으면 호출하지 않는다(실패로 남기지 않는다)
 const hasKeys = () => Boolean(config.spotify.clientId && config.spotify.clientSecret);
+// 가수 인기곡은 공식 API로 받지 않는다. Spotify가 새로 만든 개발 모드 앱에서 이 엔드포인트를 없앴고, 그때 404가 오면 "없는 가수"로 읽혀 익명 경로로 넘어가지 않는다
 const OFFICIAL: Record<string, Route> = {
   track: async (id, _o, over) => ({ tracks: await official.track(id, over), total: null, nextOffset: null }),
   album: (id, o, over) => official.album(id, o, over),
-  artist: async (id, o, over) => sliceWhole(await official.artist(id, over), o),
 };
 const ANONYMOUS: Record<string, Route> = {
   track: async (id, _o, over) => ({ tracks: await graphql.track(id, over), total: null, nextOffset: null }),
