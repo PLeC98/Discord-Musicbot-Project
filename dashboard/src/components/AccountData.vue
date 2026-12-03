@@ -17,7 +17,7 @@
       </span>
       <BaseButton variant="danger" size="sm" :disabled="busy" @click="askErase">{{ T.eraseButton }}</BaseButton>
     </div>
-    <ConfirmDialog v-model="asking" icon="person_off" :title="T.confirmTitle" :body="A.eraseConfirm" :confirm-label="T.eraseLabel" :busy="busy" @confirm="erase" />
+    <ConfirmDialog v-model="asking" icon="person_off" :title="A.eraseTitle" :body="A.eraseConfirm" :confirm-label="T.eraseLabel" :busy="busy" @confirm="erase" />
     <!-- 결과. 모든 세션이 끝났으니 닫으면 첫 화면으로 간다 -->
     <BaseDialog :open="erased" width="md" layer="session" class="text-center" :aria-labelledby="doneId" @close="leave">
       <span class="size-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mx-auto mb-4"><Icon name="check_circle" :size="24" /></span>

@@ -82,7 +82,6 @@ const account = {
   eraseLabel: "계정 삭제",
   eraseDesc: "봇에 저장된 내 데이터를 모두 삭제하고 모든 기기에서 로그아웃해요.",
   eraseButton: "삭제",
-  confirmTitle: "계정을 삭제할까요?",
   eraseFailed: "계정을 삭제하지 못했어요.",
   done: "확인",
 };

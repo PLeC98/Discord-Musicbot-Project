@@ -204,12 +204,14 @@ test("내 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨
   assert.match(textOf(again.repliedWith!), /10분에 한 번만 받을 수 있어요. 10분 뒤에/);
 });
 
-test("계정 삭제는 확인 화면을 거치고, 확인하면 내 설정이 없어지고 결과를 그린다", async () => {
+test("계정 삭제는 따로 그린 확인 화면을 거치고, 확인하면 내 설정이 없어지고 결과를 그린다", async () => {
   secrets._useKey(Buffer.alloc(32, 3).toString("base64"));
   try {
     await clicked("privacy:on-ok");
     const confirm = await clicked("privacy:erase");
     assert.deepEqual(buttonsOf(confirm), ["privacy:erase-ok", "privacy:cancel"]);
+    assert.match(textOf(confirm), /계정을 삭제할까요\?/);
+    assert.doesNotMatch(textOf(confirm), /현재 설정|내 청취 기록/, "청취 기록 패널의 머리말 없이 따로 묻는다");
     assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 지우지 않는다");
     const done = await clicked("privacy:erase-ok");
     assert.equal(userSettings.listeningOf("u1"), null);

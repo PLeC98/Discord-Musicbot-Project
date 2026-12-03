@@ -49,10 +49,11 @@ function confirmRow(container: ReturnType<typeof frame>, text: string, ok: Butto
 function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
   const t = T.privacy.panel();
   const a = T.privacy.account();
+  // 계정 삭제는 청취 기록 설정이 아니라 계정 전체의 일이라 패널 머리말 없이 따로 묻는다
+  if (confirm === "erase") return confirmRow(frame({ icon: "person", title: a.eraseTitle }), a.eraseConfirm, button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
   if (confirm === "delete") return confirmRow(container, t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
   if (confirm === "on") return confirmRow(container, a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel);
-  if (confirm === "erase") return confirmRow(container, a.eraseConfirm, button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   if (state.kind === "on") container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.incognitoNote(commandMention("incognito", guildId))}`));
   if (state.kind === "off") container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button("on", t.turnOn, ButtonStyle.Success)));
   else container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actionMenu(t, state)));
@@ -80,7 +81,7 @@ function exportReply(T: BotText, name: string) {
 /** 계정 삭제의 응답 */
 function erasedReply(T: BotText) {
   const a = T.privacy.account();
-  return frame({ icon: "stats", title: a.erasedTitle, body: a.erased });
+  return frame({ icon: "person", title: a.erasedTitle, body: a.erased });
 }
 
 /** /incognito의 답. state가 비공개 세션이면 끝나는 때와 끄기 버튼, 아니면 껐다는 한 줄 */
