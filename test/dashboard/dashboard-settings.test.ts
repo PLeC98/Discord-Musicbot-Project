@@ -110,7 +110,8 @@ let voiceVisible = true;
 const channels = new Map([
   ["c1", { id: "c1", name: "general", type: ChannelType.GuildText, rawPosition: 0 }],
   ["c2", { id: "c2", name: "music", type: ChannelType.GuildText, rawPosition: 1 }],
-  ["v1", { id: "v1", name: "voice", type: ChannelType.GuildVoice, rawPosition: 2, permissionsFor: () => ({ has: () => voiceVisible }) }],
+  // discord.js의 permissionsFor처럼 서버 소유자가 아니면 멤버의 역할 목록을 읽는다(역할 목록이 없는 대역 멤버면 예외를 던진다)
+  ["v1", { id: "v1", name: "voice", type: ChannelType.GuildVoice, rawPosition: 2, permissionsFor: (m: { id: string; roles: { cache: Map<string, unknown> } }) => (m.id !== guild.ownerId && [...m.roles.cache.values()], { has: () => voiceVisible }) }],
 ]);
 
 let currentMember: object | null; // 테스트마다 교체 (null = 비멤버)
@@ -579,6 +580,26 @@ test("GET player, settings: 설정 버튼과 카드는 권한 수준 오버라�
 });
 
 // ── POST /settings/stay(상주 모드) ───────────────────────────
+
+test("상주 모드 카드: 권한 수준 오버라이드(DJ로 보기) 중에도 머무는 채널은 실제 멤버의 권한으로 판정하고, 켜고 끄기 응답에도 카드를 그린다", async () => {
+  players.set(GUILD_ID, fakePlayer({ voice: { isAlive: () => true }, voiceChannel: channels.get("v1"), idle: { reconsider() {} } }));
+  currentMember = modMember();
+  try {
+    assert.equal((await stayReq({ on: true })).status, 200);
+    // 오버라이드는 진짜 운영자 세션에서만 걸린다
+    currentUser = { id: "owner", username: "운영자" };
+    currentViewAs = "dj";
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.deepEqual([read.status, read.json.stay?.channel], [200, { id: "v1", name: "voice" }]);
+    const off = await stayReq({ on: false });
+    assert.deepEqual([off.status, off.json.on], [200, false]);
+  } finally {
+    currentViewAs = undefined;
+    currentUser = { id: "u1", username: "tester" };
+    await stayReq({ on: false });
+    players.delete(GUILD_ID);
+  }
+});
 
 type StayReply = ProblemReply & { on?: boolean; channel?: { id: string; name: string } | null; refusal?: string | null };
 const stayReq = (body: unknown) => requestJson<StayReply>(base, "POST", `/api/guilds/${GUILD_ID}/settings/stay`, body);

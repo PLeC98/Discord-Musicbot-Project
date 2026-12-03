@@ -109,11 +109,12 @@ function planLanguage(change: SettingsBody["language"], patch: guildSettings.Gui
 
 const fieldNames = (fields: guildSettings.GuildField[]) => fields.map((field) => asText(guildSettings.FIELD_LABEL[field])).join(", ");
 
-// 상주 모드 카드: 켜졌는지, 머무는 채널(보는 사람이 볼 수 있는 채널만. 비공개 채널의 이름을 알리지 않는다), 지금 바꿀 수 없는 이유(켜고 끄기와 같은 확인, usecases/stay)
-async function stayCardOf(bot: BotContext, guild: Guild, member: GuildMember): Promise<StayCard> {
+// 상주 모드 카드: 켜졌는지, 머무는 채널(보는 사람이 볼 수 있는 채널만. 비공개 채널의 이름을 알리지 않는다), 지금 바꿀 수 없는 이유(켜고 끄기와 같은 확인, usecases/stay).
+// viewer는 실제 멤버다. 권한 수준 오버라이드의 대역 멤버는 역할 목록이 없어 discord.js의 permissionsFor가 예외를 던진다
+async function stayCardOf(bot: BotContext, guild: Guild, member: GuildMember, viewer: GuildMember): Promise<StayCard> {
   const seat = stay.seatChannelOf(guild.id);
   const found = seat ? guild.channels.cache.get(seat) : undefined;
-  const visible = found?.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel) ?? false;
+  const visible = found?.permissionsFor(viewer)?.has(PermissionFlagsBits.ViewChannel) ?? false;
   return { on: seat !== null, channel: found && visible ? { id: found.id, name: found.name } : null, refusal: await stay.stayRefusal(bot, member) };
 }
 
@@ -238,13 +239,13 @@ function createGuildSettingsRouter() {
   router.get("/:guildId/settings", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
-    const { guild, member, bot } = ctx;
+    const { guild, member, realMember, bot } = ctx;
 
     const cards = shownCards(await viewerOf(req, member));
     if (!cards.length) return sendProblem(res, noCardRefusal());
     const reply: GuildSettings = { guildName: guild.name, cards };
 
-    if (cards.includes("stay")) reply.stay = await stayCardOf(bot, guild, member);
+    if (cards.includes("stay")) reply.stay = await stayCardOf(bot, guild, member, realMember);
     if (cards.includes("normalize")) reply.normalize = await normalizeCardOf(guild, member);
     if (cards.includes("listening")) reply.listening = listeningCardOf(guild.id);
 
@@ -302,7 +303,7 @@ function createGuildSettingsRouter() {
   router.post("/:guildId/settings/stay", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
-    const { guild, member, bot } = ctx;
+    const { guild, member, realMember, bot } = ctx;
 
     if (!shownCards(await viewerOf(req, member)).includes("stay")) return sendProblem(res, cardRefusal("stay"));
     const body = parse(ToggleBody, req.body ?? {});
@@ -315,7 +316,7 @@ function createGuildSettingsRouter() {
       const view = r.kind === "on" ? replies.stayOn(T, r.channelId, false, dashboardActor(req, publicText(req.params.guildId))) : replies.stayOff(T, false, dashboardActor(req, publicText(req.params.guildId)));
       announcer(bot, bot.players.get(guild.id))(view);
     }
-    res.json(await stayCardOf(bot, guild, member));
+    res.json(await stayCardOf(bot, guild, member, realMember));
   });
 
   // 볼륨 정규화 켜기, 끄기 { on }. 디스코드 /normalize와 같은 처리(usecases/normalize). 바뀐 결과는 디스코드의 패널 채널에도 알린다. 응답은 바뀐 뒤의 카드다
