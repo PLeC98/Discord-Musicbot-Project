@@ -77,11 +77,11 @@ async function exportData(interaction: ButtonInteraction | StringSelectMenuInter
     throw error;
   }
   if (zip.length > ATTACHMENT_MAX) {
-    // 대시보드에서 곧바로 받을 수 있게 이번 받기는 간격에 세지 않는다
+    // 대시보드에서 곧바로 받을 수 있게 이번 받기는 간격에 포함하지 않는다
     forgetExport(interaction.user.id);
     return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
   }
-  // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로 고치면 사라진다). 보내지 못했으면 받기 간격에 세지 않는다
+  // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로고침하면 사라진다). 보내지 못했으면 받기 간격에 포함하지 않는다
   try {
     await toSelf(interaction, selfReply(exportReply(T, EXPORT_NAME), [{ attachment: zip, name: EXPORT_NAME }]), null);
   } catch (error) {

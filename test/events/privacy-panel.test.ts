@@ -95,7 +95,7 @@ function press(customId: string, { inGuild = false, values }: { inGuild?: boolea
     async reply(payload: Payload) {
       ix.repliedWith = payload;
     },
-    // 먼저 받아 둔 버튼(오래 걸리는 받기, 계정 삭제)은 응답을 고치고 답은 후속 메시지로
+    // 먼저 받아 둔 버튼(오래 걸리는 받기, 계정 삭제)은 응답을 고치고 답은 후속 메시지로 보낸다
     async deferUpdate() {
       ix.deferred = true;
     },

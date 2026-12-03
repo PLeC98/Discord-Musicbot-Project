@@ -17,7 +17,7 @@
       </span>
       <BaseButton variant="danger" size="sm" :disabled="busy" @click="askErase">{{ T.eraseButton }}</BaseButton>
     </div>
-    <!-- 설명, 삭제되는 데이터, 주의를 단락으로(디스코드 확인 화면과 같은 짜임) -->
+    <!-- 설명, 삭제되는 데이터, 주의를 단락으로 나눈다(디스코드 확인 화면과 같은 구성) -->
     <ConfirmDialog v-model="asking" icon="person_off" :title="A.eraseTitle" :confirm-label="T.eraseLabel" :busy="busy" @confirm="erase"
       >{{ A.eraseBody }}{{ NL }}{{ NL }}<strong class="font-semibold text-on-surface">{{ A.eraseItems.label }}</strong
       >: {{ A.eraseItems.list }}{{ NL }}{{ NL }}<strong class="font-semibold text-error">{{ A.eraseWarningLabel }}</strong
@@ -54,7 +54,7 @@ const T = text.settings.account;
 // 삭제 확인과 결과의 설명(디스코드와 같은 문장). 읽을 때 꺼낸다(언어를 바꾸면 함수가 바뀐다)
 const A = computed(() => text.bot.privacy.account());
 const NL = "\n";
-// 주의 문장을 굵게 그릴 조각으로 나눈다(홀수 번째가 굵게)
+// 주의 문장을 굵게 그릴 조각으로 나눈다(홀수 번째를 굵게)
 const MARK = "\u0000";
 const warning = computed(() => A.value.eraseWarning((part) => `${MARK}${part}${MARK}`).split(MARK));
 

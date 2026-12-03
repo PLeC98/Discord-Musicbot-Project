@@ -59,7 +59,7 @@ const account = () => ({
   exportBody: "봇에 저장된 데이터 사본이 준비됐어요.",
   exportTooLarge: "파일이 커서 여기로 보낼 수 없어요. 대시보드 설정의 계정에서 받아 주세요.",
   eraseTitle: "계정을 삭제할까요?",
-  /** 계정 삭제 확인의 설명, 삭제되는 데이터(label: 머리말, list: 목록), 주의(strong: 입구가 굵게 그리는 함수) */
+  /** 계정 삭제 확인 문구의 설명, 삭제되는 데이터(label: 머리말, list: 목록), 주의(strong: 입구가 굵게 그리는 함수) */
   eraseBody: "봇에 저장된 개인 데이터를 전부 삭제해요.",
   eraseItems: { label: "삭제되는 데이터", list: "개인 청취 기록, 사용자 설정, 저장된 리캡, 대기열에 남은 사용자 이름, 대시보드 로그인 정보" },
   eraseWarningLabel: "주의",

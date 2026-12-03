@@ -92,7 +92,7 @@ function keepSelf(interaction: OnMessage, ms: number) {
   expireMessage(interaction.message.id, () => interaction.deleteReply(), ms, L.events.selfReplyDelete());
 }
 
-/** 본인에게만 표시된 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf). 먼저 받아 둔(deferUpdate) 버튼이면 응답을 고친다 */
+/** 본인에게만 표시된 화면을 고치고 삭제 타이머를 ms 뒤로 다시 맞춘다(keepSelf). 먼저 받아 둔(deferUpdate) 버튼이면 응답을 고친다 */
 async function updateSelf(interaction: OnMessage, payload: InteractionUpdateOptions, ms: number) {
   if (interaction.deferred) await interaction.editReply(payload as InteractionEditReplyOptions);
   else await interaction.update(payload);

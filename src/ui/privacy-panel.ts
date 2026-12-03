@@ -46,7 +46,7 @@ function confirmRow(container: ReturnType<typeof frame>, text: string, ok: Butto
   return container;
 }
 
-// 계정 삭제 확인의 글: 설명, 삭제되는 데이터, 주의(되돌릴 수 없음을 굵게). 단락마다 빈 줄을 둬 한눈에 보이게 한다
+// 계정 삭제 확인 문구: 설명, 삭제되는 데이터, 주의(되돌릴 수 없음을 굵게). 단락마다 빈 줄을 둬 한눈에 보이게 한다
 const strong = (text: string) => `**${text}**`;
 function eraseText(a: ReturnType<BotText["privacy"]["account"]>) {
   return [a.eraseBody, `${strong(a.eraseItems.label)}: ${a.eraseItems.list}`, `${icon("state", "warning")} ${strong(a.eraseWarningLabel)}: ${a.eraseWarning(strong)}`].join("\n\n");

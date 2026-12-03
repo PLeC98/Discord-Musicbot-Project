@@ -37,7 +37,7 @@ function devicesOf(req: Request, userId: string): ExportDevice[] {
   });
 }
 
-// 받기가 끝나지 못했다. 받던 쪽이 끊었으면 간격에 세고, 봇 쪽 실패면 되돌린다.
+// 받기가 끝나지 못했다. 받던 쪽이 끊었으면 간격에 포함하고, 봇 쪽 실패면 되돌린다.
 // 묶음을 만들기 전에 실패했으면 오류로 답하고, 보내던 중이면 응답을 끊는다
 function failed(res: Response, userId: string, error: unknown) {
   if (res.destroyed || CLIENT_CLOSED.has(codeOf(error))) {
@@ -72,7 +72,7 @@ function createMyAccountRouter() {
   });
 
   // 다운로드(티켓은 한 번만, 발급한 세션만). 간격은 실제로 받기 시작할 때 센다(쓰지 않은 티켓은 세지 않는다).
-  // 실패는 failed 가 다룬다(묶음을 만들다 실패한 것은 유스케이스도 되돌린다)
+  // 실패는 failed가 다룬다(묶음을 만들다 실패한 것은 유스케이스도 되돌린다)
   router.get("/export/:ticket", async (req, res) => {
     const found = TICKET.test(req.params.ticket) ? tickets.get(req.params.ticket) : undefined;
     const ticket = found?.sid === req.sessionID && found.userId === req.session?.user?.id ? found : undefined;
