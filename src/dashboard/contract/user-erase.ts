@@ -21,8 +21,13 @@ type UserEraseTarget = {
   queueRows: number;
   sessions: number;
   pending: boolean;
-  /** 지운 뒤에도 남는 기록의 보관(삭제 통보에 적는다). logFile: 진단 로그 파일을 쓰는지, logDays: 그 보관 일수(null 은 날짜 제한 없음), auditDays: 감사 기록 보관 일수 */
-  retention: { logFile: boolean; logDays: number | null; auditDays: number };
+  retention: UserEraseRetention;
 };
 
-export type { UserEraseBody, UserEraseTarget };
+/**
+ * 지운 뒤에도 남는 기록의 보관(삭제 통보에 적는다). logFile: 진단 로그 파일을 쓰는지, logDays: 그 보관 일수(null 은 날짜 제한 없음),
+ * auditDays: 감사 기록 보관 일수, copyDays: 백업 사본에서 빼는 기한, tombstoneDays: 복원 방지 값 보관 일수, erasureMonths: 파기 기록 보관 개월 수
+ */
+type UserEraseRetention = { logFile: boolean; logDays: number | null; auditDays: number; copyDays: number; tombstoneDays: number; erasureMonths: number };
+
+export type { UserEraseBody, UserEraseTarget, UserEraseRetention };

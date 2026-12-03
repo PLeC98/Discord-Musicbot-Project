@@ -6,31 +6,61 @@
        입력을 바꾸면 대상 카드를 지운다(확인하지 않은 ID를 지우지 않게). 지우기 전에 최근 로그인을 확인한다 -->
   <div>
     <BaseCard icon="person_off" :title="T.title">
-      <p class="text-sm text-on-surface-variant">{{ T.desc }}</p>
+      <p class="text-sm text-on-surface-variant">
+        <template v-for="(part, i) in intro" :key="i"
+          ><strong v-if="i % 2" class="font-semibold text-on-surface">{{ part }}</strong
+          ><template v-else>{{ part }}</template></template
+        >
+      </p>
+      <NoticeBox variant="note" tone="error" icon="warning" class="mt-3"
+        ><span
+          ><template v-for="(part, i) in caution" :key="i"
+            ><strong v-if="i % 2" class="font-semibold">{{ part }}</strong
+            ><template v-else>{{ part }}</template></template
+          ></span
+        ></NoticeBox
+      >
       <section class="mt-4">
         <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="check_circle" :size="18" class="text-primary" />{{ T.useWhen.title }}</h4>
         <ol class="mt-1 list-decimal pl-6 text-sm text-on-surface-variant flex flex-col gap-1">
           <li v-for="item in T.useWhen.items" :key="item">{{ item }}</li>
         </ol>
-        <p class="mt-2 text-sm text-on-surface-variant">{{ T.useWhen.discord }}</p>
       </section>
       <section class="mt-4">
-        <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="block" :size="18" class="text-error" />{{ T.refuseWhen.title }}</h4>
+        <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="info" :size="18" class="text-on-surface-variant" />{{ T.verifyFirst.title }}</h4>
         <ul class="mt-1 list-disc pl-6 text-sm text-on-surface-variant flex flex-col gap-1">
-          <li v-for="item in T.refuseWhen.items" :key="item">{{ item }}</li>
+          <li v-for="item in T.verifyFirst.items" :key="item">{{ item }}</li>
         </ul>
+        <p class="mt-2 text-sm text-on-surface-variant">{{ T.verifyFirst.then }}</p>
       </section>
+      <p class="mt-4 flex gap-2 text-sm text-on-surface-variant"><Icon name="schedule" :size="18" class="shrink-0 mt-0.5" />{{ T.deadline }}</p>
 
       <div class="mt-4 border-t border-outline-variant/40 pt-2">
         <button type="button" :class="foldRow" :aria-expanded="refuseOpen" @click="refuseOpen = !refuseOpen">
-          <span class="flex-1 text-body font-medium text-on-surface">{{ T.refuseTemplate.title }}</span>
+          <span class="flex-1 text-body font-medium text-on-surface">{{ T.refuse.title }}</span>
           <Icon name="expand_more" :size="20" class="text-on-surface-variant transition-transform spring-fast" :class="refuseOpen && 'rotate-180'" />
         </button>
         <CollapseTransition>
-          <div v-if="refuseOpen" class="pb-2">
+          <div v-if="refuseOpen" class="flex flex-col gap-3 pb-2">
+            <div class="flex flex-wrap gap-2">
+              <label class="flex-1 min-w-40">
+                <span :class="FIELD_LABEL">{{ T.receivedOn }}</span>
+                <input v-model="received" type="date" :class="[FIELD, 'w-full']" />
+              </label>
+              <label class="flex-1 min-w-40">
+                <span :class="FIELD_LABEL">{{ T.refuse.channel }}</span>
+                <input v-model.trim="channel" type="text" :class="[FIELD, 'w-full']" :placeholder="T.refuse.channelPlaceholder" />
+              </label>
+            </div>
+            <label>
+              <span :class="FIELD_LABEL">{{ T.refuse.unverified }}</span>
+              <textarea v-model="unverified" rows="3" :class="AREA"></textarea>
+            </label>
             <div :class="templateBox">
+              <p class="mb-2 text-label text-on-surface-variant">{{ T.subject }}: {{ T.refuse.subject }}</p>
               <pre :class="templateText">{{ refuseText }}</pre>
-              <div class="mt-2 flex justify-end">
+              <div class="mt-2 flex flex-wrap justify-end gap-2">
+                <BaseButton variant="ghost" size="sm" @click="download"><Icon name="download" :size="18" />{{ T.refuse.download }}</BaseButton>
                 <BaseButton variant="ghost" size="sm" @click="copy(refuseText)"><Icon name="content_copy" :size="18" />{{ T.copy }}</BaseButton>
               </div>
             </div>
@@ -50,6 +80,10 @@
         <CollapseTransition>
           <div v-if="confirmedOpen" class="pt-2">
             <form class="flex flex-wrap items-end gap-2" @submit.prevent="lookup">
+              <label class="min-w-40">
+                <span :class="FIELD_LABEL">{{ T.receivedOn }}</span>
+                <input v-model="received" type="date" :class="[FIELD, 'w-full']" />
+              </label>
               <label class="flex-1 min-w-48">
                 <span :class="FIELD_LABEL">{{ T.idLabel }}</span>
                 <input v-model.trim="typed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :class="[FIELD, 'w-full font-mono']" :placeholder="T.idPlaceholder" />
@@ -82,8 +116,9 @@
 
             <!-- 지운 뒤: 요청한 사람에게 보낼 통보. 입력을 바꾸면 사라진다 -->
             <div v-if="notice" class="mt-4">
-              <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="check_circle" :size="18" class="text-primary" />{{ T.noticeTemplate.title }}</h4>
+              <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="check_circle" :size="18" class="text-primary" />{{ T.notice.title }}</h4>
               <div :class="templateBox" class="mt-2">
+                <p class="mb-2 text-label text-on-surface-variant">{{ T.subject }}: {{ T.notice.subject }}</p>
                 <pre :class="templateText">{{ notice }}</pre>
                 <div class="mt-2 flex justify-end">
                   <BaseButton variant="ghost" size="sm" @click="copy(notice)"><Icon name="content_copy" :size="18" />{{ T.copy }}</BaseButton>
@@ -122,7 +157,8 @@ import Icon from "./BaseIcon.vue";
 import { text } from "../text/index.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { ensureRecentLogin } from "../composables/session.ts";
-import { FIELD, FIELD_LABEL } from "../utils/field.ts";
+import NoticeBox from "./NoticeBox.vue";
+import { AREA, FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { shell } from "../shell/shell-state.ts";
 import type { AccountErased } from "../../../src/dashboard/contract/identity.ts";
 import type { UserEraseBody, UserEraseTarget } from "../../../src/dashboard/contract/user-erase.ts";
@@ -130,9 +166,12 @@ const T = text.userErase;
 // 삭제 확인의 설명(계정 삭제와 같은 문장). 읽을 때 꺼낸다(언어를 바꾸면 함수가 바뀐다)
 const A = computed(() => text.bot.privacy.account());
 const NL = "\n";
-// 주의 문장을 굵게 그릴 조각으로 나눈다(홀수 번째를 굵게)
+// 굵게 표시할 부분이 있는 문장을 조각으로 나눈다(홀수 번째를 굵게)
 const MARK = "\u0000";
-const warning = computed(() => A.value.eraseWarning((part) => `${MARK}${part}${MARK}`).split(MARK));
+const pieces = (write: (strong: (part: string) => string) => string) => write((part) => `${MARK}${part}${MARK}`).split(MARK);
+const warning = computed(() => pieces(A.value.eraseWarning));
+const intro = computed(() => pieces(T.intro));
+const caution = computed(() => pieces(T.caution));
 
 const API = "/api/admin/users";
 const foldRow = "flex items-center gap-3 min-h-12 -mx-2 px-2 w-[calc(100%+1rem)] rounded-(--r-row) text-left state-layer";
@@ -154,8 +193,27 @@ watch(typed, () => {
   notice.value = null;
 });
 
+// 요청을 받은 날(date 입력의 YYYY-MM-DD, 처음은 오늘). 답장과 통지서의 날짜는 그날의 한국어 표기
+const isoDay = (at: Date) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+const received = ref(isoDay(new Date()));
+const channel = ref("");
+// 고치기 전에는 기본 문장(언어를 바꾸면 그 언어의 기본 문장)
+const unverifiedEdit = ref<string | null>(null);
+const unverified = computed({ get: () => unverifiedEdit.value ?? T.refuse.unverifiedDefault, set: (value: string) => void (unverifiedEdit.value = value) });
+const dayOf = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return T.dateOf(y && m && d ? new Date(y, m - 1, d) : new Date());
+};
+
 const botName = computed(() => shell.botName ?? T.botFallback);
-const refuseText = computed(() => T.refuseTemplate.body({ bot: botName.value, dashboard: location.origin }));
+const refuseText = computed(() => T.refuse.body({ bot: botName.value, received: dayOf(received.value), date: T.dateOf(new Date()) }));
+// 통지서는 txt 로 내려받아 답장에 붙인다
+function download() {
+  const body = T.refuse.notice({ bot: botName.value, received: dayOf(received.value), channel: channel.value, unverified: unverified.value.trim() || T.refuse.unverifiedDefault, date: T.dateOf(new Date()), dashboard: location.origin });
+  const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+  Object.assign(document.createElement("a"), { href: url, download: T.refuse.fileName }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 // 안전하지 않은 출처처럼 못 쓰는 환경이면 복사만 안 될 뿐이다
 function copy(value: string) {
@@ -169,10 +227,10 @@ function copy(value: string) {
 
 // 지운 것(지우기 전의 설정 행 유무와 삭제 결과의 개수)으로 통보를 만든다. 0개인 것은 적지 않는다
 function noticeOf(before: UserEraseTarget, done: AccountErased): string {
-  const R = T.noticeTemplate.removed;
+  const R = T.notice.removed;
   const c = done.counts;
   const removed = [before.settings ? R.settings : null, c.personalPlays ? R.personalPlays(c.personalPlays) : null, c.savedRecaps ? R.savedRecaps(c.savedRecaps) : null, c.sessions ? R.sessions(c.sessions) : null, c.queueRows ? R.queueRows(c.queueRows) : null].filter((one): one is string => one !== null);
-  return T.noticeTemplate.body({ bot: botName.value, date: T.noticeTemplate.date(new Date(done.at)), id: before.userId, removed, retention: before.retention });
+  return T.notice.body({ bot: botName.value, received: dayOf(received.value), date: T.dateOf(new Date(done.at)), id: before.userId, removed, retention: before.retention });
 }
 
 const rows = computed(() => {
