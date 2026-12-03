@@ -144,7 +144,8 @@ const player = {
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
   incognitoEndFailed: ({ error }: { error: string }) => `비공개 세션 종료 실패(다음 설정 변경이나 기동 때 다시 함): ${error}`,
   /** 사람이 대시보드에서 고른 청취 기록을 삭제했다. scope: 서버 기록이면 서버 이름, 개인 기록이면 null */
-  historyDeleted: ({ guild, rows, tag }: { guild: string | null; rows: number; tag: string }) => `청취 기록 삭제: ${guild === null ? "개인 기록" : `서버 ${guild}`} | 재생 ${rows}개 | 실행 ${tag}`,
+  historyDeleted: ({ guild, rows, tag }: { guild: string; rows: number; tag: string }) => `청취 기록 삭제: 서버 ${guild} | 재생 ${rows}개 | 실행 ${tag}`,
+  personalHistoryDeleted: ({ rows }: { rows: number }) => `청취 기록 삭제: 개인 기록 | 재생 ${rows}개`,
   historyDeleteFailed: ({ guild, error }: { guild: string | null; error: string }) => `청취 기록 삭제 실패: ${guild === null ? "개인 기록" : `서버 ${guild}`} | ${error}`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
   recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
@@ -290,7 +291,7 @@ const player = {
     const missed = [youtubeMissed ? `유튜브 ${youtubeMissed === "late" ? "마감 넘김" : "실패"}` : "", spotifyMissed ? `스포티파이 ${spotifyMissed === "late" ? "마감 넘김" : "실패"}` : ""].filter(Boolean);
     return `자동완성: "${query}" → ${shown}${missed.length ? `(${missed.join(", ")})` : ""} | ${ms}ms`;
   },
-  searchResults: ({ who, query, youtube, spotify, gated }: { who: string; query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: /search | ${who} | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
+  searchResults: ({ query, youtube, spotify, gated }: { query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: /search | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
   hqThumbnailCheckFailed: ({ videoId }: { videoId: string }) => `고해상도 썸네일 확인 실패(hqdefault 사용): ${videoId}`,
   webhookFetchFailed: ({ error }: { error: string }) => `웹훅 조회/생성 실패: ${error}`,
   playlistAddNoticeFailed: () => `재생목록 추가 안내 전송 실패:`,
@@ -314,9 +315,9 @@ const player = {
   transientDeleteRetry: ({ seconds, error }: { seconds: number; error: string }) => `잠깐 보이는 메시지를 네트워크 오류로 삭제하지 못해 ${seconds}초 뒤 다시 삭제: ${error}`,
   botChannelReadFailed: ({ guildId, error }: { guildId: string; error: string }) => `전용 채널 설정 읽기 실패(안내 채널 없이 진행) (${guildId}): ${error}`,
   /** 곡 요청 줄(조작 하나에 한 줄). source: 진입점, who: 요청자, query: 입력 */
-  requestRefused: ({ source, who, query, cause }: { source: string; who: string; query: string | null; cause: string }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
+  requestRefused: ({ source, query, cause }: { source: string; query: string | null; cause: string }) => `곡 요청: ${source}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
   /** what: 찾은 것(requestedCollection, requestedTrack), first: 맨 앞에 넣음, skipped: 재생할 수 없어 뺀 곡 수 */
-  requested: ({ source, who, query, what, first, skipped, queueLimited }: { source: string; who: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,
+  requested: ({ source, query, what, first, skipped, queueLimited }: { source: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,
   requestedCollection: ({ collection, count, title }: { collection: string; count: number; title: string }) => `${collection} ${count}곡 (첫 곡 "${title}")`,
   /** url: 주소로 요청하지 않았을 때 고른 곡의 주소 */
   requestedTrack: ({ title, url }: { title: string; url: string | null }) => `"${title}"${url !== null ? ` (${url})` : ""}`,

@@ -114,7 +114,7 @@ myListeningRouter.post("/recent/delete", requireAuth, async (req, res) => {
   if (!body.ok) return sendProblem(res, body.code);
   const user = req.session.user!;
   const target = "ids" in body.value ? body.value : { query: body.value.query, guildId: body.value.guild ?? null };
-  const r = await deleteMyHistory(user.id, user.username, target);
+  const r = await deleteMyHistory(user.id, target);
   if (!r.ok) return sendProblem(res, r.code);
   res.json({ deleted: r.deleted } satisfies HistoryDeleted);
 });

@@ -368,7 +368,7 @@ test("/search: 처음부터 Components V2로 검색 중으로 응답하고, 그 
       .slice(from)
       .filter((e) => e.text.startsWith("곡 검색"))
       .map((e) => `${e.level} ${e.text}`),
-    ['info 곡 검색: /search | 사용자 | "노래" → 유튜브 7, 스포티파이 3'],
+    ['info 곡 검색: /search | "노래" → 유튜브 7, 스포티파이 3'],
   );
   const menu = selectOf(lastSent(log) as never);
   assert.equal(menu?.custom_id, `search:pick:${USER}`);
@@ -443,13 +443,13 @@ test("/search: 권한, 결과 없음, 오류", async () => {
   const from = sink.buffer.length;
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(none.it), none.bot, { ...noSpotify, search: async () => ({ tracks: [], gated: false }) });
   assert.deepEqual(none.log.at(-1), ["editReply", post(noticeFrame(errors.notice("no-search-results")))], "검색 중 자리를 안내로 고친다");
-  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "x" → 결과 없음'));
+  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | "x" → 결과 없음'));
 
   // 유튜브가 연령 인증 안내만 주고 스포티파이도 없으면 결과 없음이 아니라 그렇다고 알린다
   const gated = interaction(world(), { options: { query: "y" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(gated.it), gated.bot, { ...noSpotify, search: async () => ({ tracks: [], gated: true }) });
   assert.deepEqual(gated.log.at(-1), ["editReply", post(noticeFrame(errors.notice("search-age-gated")))]);
-  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "y" → 결과 없음(유튜브 연령 인증 안내)'));
+  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | "y" → 결과 없음(유튜브 연령 인증 안내)'));
 
   // 스포티파이 곡이 있으면 그것만으로 결과 화면을 그리고 카드 푸터에 이유를 적는다
   const filled = interaction(world(), { options: { query: "z" } });

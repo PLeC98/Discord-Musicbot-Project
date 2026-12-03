@@ -357,7 +357,7 @@ function searchRoute(router: Router) {
       const queued = queuedUrls(player);
       const tracks = found.songs.map((song) => searchTrack(guildId, song, queued));
       const spotify = tracks.filter((t) => t.platform === "spotify").length;
-      log.debug({ sub: "search" }, L.dashboard.searchResults({ who: requester.username, query: q, youtube: tracks.length - spotify, spotify, gated: found.gated }));
+      log.debug({ sub: "search" }, L.dashboard.searchResults({ query: q, youtube: tracks.length - spotify, spotify, gated: found.gated }));
       res.json({ tracks, gated: found.gated } satisfies SearchReply);
     } catch (e) {
       searchFailed(guildId, q, e);

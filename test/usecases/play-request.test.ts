@@ -509,7 +509,7 @@ test("responder를 주지 않으면 무동작 어댑터가 간다 (대시보드)
   await responder.notifyQueued(() => frame({ body: "x" })); // 무동작이므로 예외를 던지지 않는다
 });
 
-// ── 로그: 누가 무엇을 찾아 무엇이 선택됐나 ─────────────────────
+// ── 로그: 검색어와 고른 곡(요청한 사람은 적지 않는다) ─────────────────────
 
 // 곡 요청 줄들. 곡 추가(queueTracks)를 호출한 때의 로그 길이도 적는다
 async function requestLines(args: Partial<PlaybackRequest>, outcome: object = { success: true }) {
@@ -526,19 +526,20 @@ async function requestLines(args: Partial<PlaybackRequest>, outcome: object = { 
 test("로그: 검색어와 선택한 곡을 틀거나 넣기 전에 info 한 줄로 남긴다. 검색어로 찾았으면 선택한 곡의 주소를 붙인다", async () => {
   mockResolve = () => ok("곡A");
   const { lines, requestBeforeHandling } = await requestLines({ query: "rick rolling" });
-  assert.deepEqual(lines, ['info 곡 요청: /play | carl | "rick rolling" → "곡A" (https://x/곡A)']);
+  assert.deepEqual(lines, ['info 곡 요청: /play | "rick rolling" → "곡A" (https://x/곡A)']);
   assert.ok(requestBeforeHandling, "곧바로 튼 곡의 재생 줄보다 앞선다");
+  assert.ok(!lines.some((line) => line.includes("carl") || line.includes("u1")), "요청한 사람의 이름과 id 는 로그에 없다");
 
-  assert.deepEqual((await requestLines({ query: "https://x/곡A" })).lines, ['info 곡 요청: /play | carl | "https://x/곡A" → "곡A"'], "주소로 요청했으면 주소를 다시 붙이지 않는다");
+  assert.deepEqual((await requestLines({ query: "https://x/곡A" })).lines, ['info 곡 요청: /play | "https://x/곡A" → "곡A"'], "주소로 요청했으면 주소를 다시 붙이지 않는다");
 
   mockResolve = () => ok("A", "B");
   const listed = await requestLines({ query: "https://x/list", insertFirst: true });
-  assert.match(listed.lines[0], /^info 곡 요청: \/play \| carl \| "https:\/\/x\/list" → .*2곡 \(첫 곡 "A"\) \| 맨 앞$/);
+  assert.match(listed.lines[0], /^info 곡 요청: \/play \| "https:\/\/x\/list" → .*2곡 \(첫 곡 "A"\) \| 맨 앞$/);
 });
 
 test("로그: 이미 찾은 곡(더 넣기)은 검색어 없이 선택한 곡과 주소를 담는다", async () => {
   const { lines } = await requestLines({ source: "more", tracks: [track("곡B")] });
-  assert.deepEqual(lines, ['info 곡 요청: 더 넣기 | carl → "곡B" (https://x/곡B)']);
+  assert.deepEqual(lines, ['info 곡 요청: 더 넣기 → "곡B" (https://x/곡B)']);
 });
 
 // 로그는 운영자가 원인을 찾는 곳이라 사용자에게 표시한 문장 대신 오류 코드를 담는다
@@ -547,9 +548,9 @@ test("로그: 못 넣은 원인은 코드로. 곡 찾기가 오류를 반환했�
     mockResolve = typeof answer === "function" ? answer : () => answer;
     return (await requestLines({ query: "q" })).lines;
   };
-  assert.deepEqual(await refused({ success: false, code: "no-song-result" }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: no-song-result']);
-  assert.deepEqual(await refused({ success: false, code: "lookup-failed", error: networkError() }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: lookup-failed(network-error)']);
-  assert.deepEqual(await refused({ success: false, code: "unsupported-link" }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: unsupported-link']);
+  assert.deepEqual(await refused({ success: false, code: "no-song-result" }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: no-song-result']);
+  assert.deepEqual(await refused({ success: false, code: "lookup-failed", error: networkError() }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: lookup-failed(network-error)']);
+  assert.deepEqual(await refused({ success: false, code: "unsupported-link" }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: unsupported-link']);
 });
 
 test("로그: 추가하지 못했으면 그 원인을 한 줄 더(info). 추가했으면 debug로, 상한으로 뺀 곡 수와 대기열 곡 수", async () => {
@@ -658,7 +659,7 @@ test("대기열이 가득 차 있으면 곡을 찾기 전에 queue-full로 거�
       .filter((e) => e.text.startsWith("곡 요청:") || e.text.startsWith("곡 추가 실패:"))
       .map((e) => `${e.level} ${e.text}`);
     assert.equal(lines.length, 1, lines.join("\n"));
-    assert.match(lines[0], /^info 곡 요청: .* \| carl \| "목록" → 대기열 추가 불가: queue-full$/);
+    assert.match(lines[0], /^info 곡 요청: [^|]* \| "목록" → 대기열 추가 불가: queue-full$/);
     // 곡 찾기가 실패할 조회여도 가득 찬 것을 먼저 알린다
     const failing = await requestWith({ playing: true, queued: 31, resolve: () => ({ success: false, code: "no-song-result" }) });
     assert.equal((failing.result as { code?: string }).code, "queue-full");

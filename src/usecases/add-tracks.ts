@@ -192,7 +192,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
   // 곡을 찾은 뒤에 플레이어를 만든다. 먼저 만들면 못 찾았을 때 연결도 곡도 없는 플레이어가 레지스트리에 남는다
   const checked = await findTracks(bot, request, batch);
   const who = toRequester(request.requester);
-  logRequest(request, who, isRefused(checked) ? checked : trimmed(checked, request.single));
+  logRequest(request, isRefused(checked) ? checked : trimmed(checked, request.single));
   if (isRefused(checked)) return { success: false, ...checked };
   // 기동 복원이 아직 이 서버에 오지 않았으면 먼저 복원한다(곧 되살아날 세션을 새 플레이어가 지우지 않게). 복원한 플레이어에 넣는다
   await waitForRestore(guild.id);
@@ -295,10 +295,11 @@ function placement({ insertFirst = false, insertAfterId = null }: PlaybackReques
   return { ...(insertFirst ? { insertFirst: true } : {}), ...(insertAfterId ? { insertAfterId } : {}) };
 }
 
-// 조작 하나에 info 한 줄: 누가 무엇을 찾아 무엇이 선택됐나. 틀거나 넣기 전에 남겨, 곧바로 튼 곡의 "재생" 줄보다 앞선다
-function logRequest({ source = "/play", query, insertFirst = false }: PlaybackRequest, who: Requester | null, found: Found | Refused) {
+// 조작 하나에 info 한 줄: 검색어와 고른 곡. 틀거나 넣기 전에 남겨, 곧바로 튼 곡의 "재생" 줄보다 앞선다.
+// 요청한 사람은 적지 않는다(진단에 필요 없고, 개인 기록을 켜지 않은 사람의 청취 내역이 로그에 남는다)
+function logRequest({ source = "/play", query, insertFirst = false }: PlaybackRequest, found: Found | Refused) {
   const asked = query ?? null;
-  const head = { source: entranceLabel(source), who: nameOf(who), query: asked };
+  const head = { source: entranceLabel(source), query: asked };
   if (isRefused(found)) {
     log.info({ sub: "play" }, L.player.requestRefused({ ...head, cause: causeOf(found) }));
     return;
@@ -322,10 +323,6 @@ function logOutcome(result: AddResult, player: Player) {
   if (result.success === false) log.info({ sub: "play" }, L.player.addFailed({ cause: causeOf(result) }));
   else log.debug({ sub: "play" }, L.player.addDone({ dropped: result.dropped ?? 0, queued: player.queue.length }));
 }
-
-const nameOf = (who: Requester | null) => who?.tag ?? who?.username ?? who?.id ?? "?";
-/** 로그에 적을 요청자 이름. 곡 요청 줄과 같게 */
-const requesterName = (source: RequesterSource) => nameOf(toRequester(source));
 
 const MORE_BATCH = 100;
 
@@ -653,6 +650,6 @@ async function queueOnly(panel: Panel, player: Player, responder: Responder, { q
   return { success: true, dropped: notice.dropped, queueLimited: notice.queueLimited };
 }
 
-export { requestPlayback, continueCollection, queueTracks, toRequester, requesterName, ensurePlayer, resolveFallbackTextChannel, useLookup, useAdder };
+export { requestPlayback, continueCollection, queueTracks, toRequester, ensurePlayer, resolveFallbackTextChannel, useLookup, useAdder };
 export const _internals = { resolveFallbackTextChannel };
 export type { PlaybackRequest, RequesterSource, Entrance, Lookup, CollectionResult, TrackData, AddResult, Placed };

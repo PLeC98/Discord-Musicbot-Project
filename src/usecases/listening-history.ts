@@ -163,13 +163,13 @@ async function deleteGuildHistory({ guild, member, viewer }: { guild: Pick<Guild
   }
 }
 
-/** 내 개인 기록에서 끝난 재생을 지운다. tag: 로그에 남길 사람 이름 */
-async function deleteMyHistory(userId: string, tag: string, target: HistoryTarget, now = Date.now()): Promise<DeleteResult> {
+/** 내 개인 기록에서 끝난 재생을 지운다 */
+async function deleteMyHistory(userId: string, target: HistoryTarget, now = Date.now()): Promise<DeleteResult> {
   if (!userSettings.listeningOf(userId)) return { ok: true, deleted: 0 };
   try {
     const rows = "ids" in target ? listeningPersonal.personalByIds(userId, target.ids).map((r) => ({ id: r.playId, itemKey: r.itemKey, startedAt: r.startedAt })) : await myMatches(userId, filterOf(target.query, userTimeZone(userId), now), target.guildId ?? null);
     const deleted = await remove("user", userId, rows, (ids) => listeningPersonal.deletePersonalPlays(userId, ids));
-    log.info(L.player.historyDeleted({ guild: null, rows: deleted, tag }));
+    log.info(L.player.personalHistoryDeleted({ rows: deleted }));
     return { ok: true, deleted };
   } catch (error) {
     log.error(L.player.historyDeleteFailed({ guild: null, error: messageOf(error) }));

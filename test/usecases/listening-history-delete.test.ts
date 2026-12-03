@@ -108,14 +108,14 @@ test("내 기록 지우기: 고른 것, 찾기 결과(서버 거르기 포함)�
   mine("u2", "m1", "Lemon", NOW - 2 * HOUR, "g1");
   mine("u2", "m2", "Lemon", NOW - 3 * HOUR, "g2");
   mine("u2", "m3", "Flamingo", NOW - 4 * HOUR, "g1");
-  assert.deepEqual(await deleteMyHistory("u2", "u2", { ids: ["m3"] }, NOW), { ok: true, deleted: 1 });
+  assert.deepEqual(await deleteMyHistory("u2", { ids: ["m3"] }, NOW), { ok: true, deleted: 1 });
   assert.equal(await countMyHistory("u2", { q: "lemon", range: null }, "g2", NOW), 1);
-  assert.deepEqual(await deleteMyHistory("u2", "u2", { query: { q: "lemon", range: null }, guildId: "g2" }, NOW), { ok: true, deleted: 1 });
+  assert.deepEqual(await deleteMyHistory("u2", { query: { q: "lemon", range: null }, guildId: "g2" }, NOW), { ok: true, deleted: 1 });
   assert.deepEqual(
     myPlaysFor("u2", { now: NOW }).plays.map((p) => p.playId),
     ["m1"],
   );
-  assert.deepEqual(await deleteMyHistory("nobody", "x", { query: ALL }, NOW), { ok: true, deleted: 0 }, "설정이 없으면 지울 것이 없다");
+  assert.deepEqual(await deleteMyHistory("nobody", { query: ALL }, NOW), { ok: true, deleted: 0 }, "설정이 없으면 지울 것이 없다");
 });
 
 test("지운 재생 항목이 그 해에 남지 않으면 저장된 연간 리캡의 줄에서도 빠진다(남으면 둔다)", async () => {
@@ -142,7 +142,7 @@ test("지운 재생 항목이 그 해에 남지 않으면 저장된 연간 리�
     ],
   } as unknown as Recap;
   saveRecap("user", "u3", y, recap);
-  await deleteMyHistory("u3", "u3", { ids: ["r2", "r3"] }, NOW);
+  await deleteMyHistory("u3", { ids: ["r2", "r3"] }, NOW);
   const saved = savedRecap("user", "u3", y);
   const cards = saved?.chapters[0]?.cards ?? [];
   assert.equal(

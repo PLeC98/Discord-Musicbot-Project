@@ -8,7 +8,6 @@ import { SlashCommandBuilder, type AutocompleteInteraction, type ApplicationComm
 import * as youtubeSource from "../../sources/youtube/index.ts";
 import * as spotifySource from "../../sources/spotify.ts";
 import { checkAdd, checkSummon } from "../../usecases/permissions.ts";
-import { requesterName } from "../../usecases/add-tracks.ts";
 import type { GuildCommand } from "../../app/command-loader.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 import { isHttpLink, isKnownSiteHost, withSiteScheme } from "../../rules/links.ts";
@@ -157,7 +156,7 @@ async function showResults(interaction: ChatInputCommandInteraction<"cached">, q
   const found = await findForResults(query, deps);
   const rows = resultRows(T, found);
   const spotifyCount = rows.filter((row) => row.platform === "spotify").length;
-  log.info({ sub: "play" }, L.player.searchResults({ who: requesterName(interaction.member), query, youtube: rows.length - spotifyCount, spotify: spotifyCount, gated: Boolean(found.youtube?.gated) }));
+  log.info({ sub: "play" }, L.player.searchResults({ query, youtube: rows.length - spotifyCount, spotify: spotifyCount, gated: Boolean(found.youtube?.gated) }));
 
   if (rows.length === 0) {
     const notice = T.errors.notice(found.youtube?.gated ? "search-age-gated" : "no-search-results");
