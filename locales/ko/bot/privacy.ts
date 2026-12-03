@@ -69,7 +69,8 @@ const account = () => ({
   eraseWarningLabel: "주의",
   eraseWarning: (strong: (text: string) => string) => `이 동작은 파괴적인 동작이며 ${strong("되돌릴 수 없어요")}.`,
   erasedTitle: "계정을 삭제했어요",
-  erased: "봇에 저장된 개인 데이터를 삭제했어요. 접속기록은 관련 법령 및 개인정보 처리방침에 따라 1년 동안 보존해요.",
+  /** 삭제 결과. 7일은 스냅샷 사본에서 지운 계정을 빼는 기한(store/snapshots 의 ACCOUNT_COPY_LIMIT_MS), 30일은 복원 방지 값의 보관 기간(store/account-erasures 의 TOMBSTONE_MS) */
+  erased: "봇에 저장된 개인 데이터를 삭제했어요. 백업 사본에 남은 데이터는 7일 안에 지워지고, 옛 백업에서 되살아나지 않도록 막아 두는 기록은 30일 뒤에 지워져요. 로그에 남은 일부 기록은 정해진 보관 기간이 지나면 지워져요.",
   onConfirm: "만 14세 이상만 켤 수 있어요. 만 14세 미만이면 법정대리인의 동의가 있어야 해요.",
   onTitle: "만 14세 이상인가요?",
   onAgree: "만 14세 이상이에요",

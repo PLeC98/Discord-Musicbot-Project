@@ -30,4 +30,9 @@ type UserEraseTarget = {
  */
 type UserEraseRetention = { logFile: boolean; logDays: number | null; auditDays: number; copyDays: number; tombstoneDays: number; erasureMonths: number };
 
-export type { UserEraseBody, UserEraseTarget, UserEraseRetention };
+/** 운영자가 고르는 거절 사유(화면이 답장과 통지서를 만든다). identity: 본인 확인, agency: 대리권 확인, scope: 삭제 범위 확인 */
+type RefuseReason = "identity" | "agency" | "scope";
+const REFUSE_REASONS: readonly RefuseReason[] = ["identity", "agency", "scope"];
+
+export { REFUSE_REASONS };
+export type { UserEraseBody, UserEraseTarget, UserEraseRetention, RefuseReason };

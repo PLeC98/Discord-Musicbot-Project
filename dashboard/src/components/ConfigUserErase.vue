@@ -44,6 +44,12 @@
           <div v-if="refuseOpen" class="flex flex-col gap-3 pb-2">
             <div class="flex flex-wrap gap-2">
               <label class="flex-1 min-w-40">
+                <span :class="FIELD_LABEL">{{ T.refuse.reason }}</span>
+                <select v-model="reason" :class="[FIELD, 'w-full']">
+                  <option v-for="one in REFUSE_REASONS" :key="one" :value="one">{{ T.refuse.reasons[one] }}</option>
+                </select>
+              </label>
+              <label class="flex-1 min-w-40">
                 <span :class="FIELD_LABEL">{{ T.receivedOn }}</span>
                 <input v-model="received" type="date" :class="[FIELD, 'w-full']" />
               </label>
@@ -161,7 +167,7 @@ import NoticeBox from "./NoticeBox.vue";
 import { AREA, FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { shell } from "../shell/shell-state.ts";
 import type { AccountErased } from "../../../src/dashboard/contract/identity.ts";
-import type { UserEraseBody, UserEraseTarget } from "../../../src/dashboard/contract/user-erase.ts";
+import { REFUSE_REASONS, type RefuseReason, type UserEraseBody, type UserEraseTarget } from "../../../src/dashboard/contract/user-erase.ts";
 const T = text.userErase;
 // 삭제 확인의 설명(계정 삭제와 같은 문장). 읽을 때 꺼낸다(언어를 바꾸면 함수가 바뀐다)
 const A = computed(() => text.bot.privacy.account());
@@ -197,19 +203,21 @@ watch(typed, () => {
 const isoDay = (at: Date) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 const received = ref(isoDay(new Date()));
 const channel = ref("");
-// 고치기 전에는 기본 문장(언어를 바꾸면 그 언어의 기본 문장)
+const reason = ref<RefuseReason>("identity");
+// 고치기 전에는 사유의 기본 문장(언어를 바꾸면 그 언어의 기본 문장). 사유를 바꾸면 고친 것을 버린다
 const unverifiedEdit = ref<string | null>(null);
-const unverified = computed({ get: () => unverifiedEdit.value ?? T.refuse.unverifiedDefault, set: (value: string) => void (unverifiedEdit.value = value) });
+const unverified = computed({ get: () => unverifiedEdit.value ?? T.refuse.unverifiedDefault[reason.value], set: (value: string) => void (unverifiedEdit.value = value) });
+watch(reason, () => (unverifiedEdit.value = null));
 const dayOf = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
   return T.dateOf(y && m && d ? new Date(y, m - 1, d) : new Date());
 };
 
 const botName = computed(() => shell.botName ?? T.botFallback);
-const refuseText = computed(() => T.refuse.body({ bot: botName.value, received: dayOf(received.value), date: T.dateOf(new Date()) }));
+const refuseText = computed(() => T.refuse.body({ bot: botName.value, received: dayOf(received.value), date: T.dateOf(new Date()), reason: reason.value }));
 // 통지서는 txt 로 내려받아 답장에 붙인다
 function download() {
-  const body = T.refuse.notice({ bot: botName.value, received: dayOf(received.value), channel: channel.value, unverified: unverified.value.trim() || T.refuse.unverifiedDefault, date: T.dateOf(new Date()), dashboard: location.origin });
+  const body = T.refuse.notice({ bot: botName.value, received: dayOf(received.value), channel: channel.value, reason: reason.value, unverified: unverified.value.trim() || T.refuse.unverifiedDefault[reason.value], date: T.dateOf(new Date()), dashboard: location.origin });
   const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
   Object.assign(document.createElement("a"), { href: url, download: T.refuse.fileName }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
