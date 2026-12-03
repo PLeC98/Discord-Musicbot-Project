@@ -17,7 +17,7 @@ const links = (sourceRepo: string) => [...JSON.stringify(licenseView(KO, { sourc
 test("봇의 라이선스(AGPL-3.0)와 저작권 고지, 서드파티 고지가 있는 파일을 보여 준다", () => {
   const text = textOf({ components: [licenseView(KO, { sourceRepo: PROJECT, projectRepo: PROJECT })] });
   assert.ok(text.includes("**이 봇** `AGPL-3.0-or-later`\n-# Copyright (C) 2026 PLeC"), text);
-  assert.ok(text.includes("NOTICE.md, data/NOTICE"));
+  assert.ok(text.includes("REUSE.toml과 data/THIRD_PARTY_NOTICES.md"));
 });
 
 test("SOURCE_REPO_URL 이 본 저장소면 운영 소스 코드 하나, 고친 버전이면 그 주소와 원본 프로젝트. 끝에 AGPL-3.0 전문", () => {
