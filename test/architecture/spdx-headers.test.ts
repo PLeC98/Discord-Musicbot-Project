@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 소스 파일 머리: 저장소의 코드 파일은 맨 위(셔뱅이 있으면 그 다음)에 SPDX 두 줄(저작권, 라이선스)을 단다.
-// 남의 데이터를 담은 생성 파일만 정해 둔 다른 라이선스 식을 쓴다. 새 파일이 머리 없이 들어오지 않게 본다
+// 소스 파일 머리: 저장소의 코드 파일은 맨 위(셔뱅이 있으면 그다음)에 SPDX 두 줄(저작권, 라이선스)을 단다.
+// 다른 프로젝트의 데이터를 담은 생성 파일만 정해 둔 다른 라이선스 식을 쓴다. 새 파일이 머리 없이 들어오지 않도록 검사한다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const COPY = "SPDX-FileCopyrightText: 2026 PLeC";
 const LICENSE = "AGPL-3.0-or-later";
 const CODE = /\.(ts|vue|css|js|mjs|cjs)$/;
-// 훑지 않는 폴더(바이트를 대조하는 시험 입력, 받은 것, 만든 것)
+// 훑지 않는 폴더(바이트를 대조하는 시험 입력, 내려받은 패키지, 생성된 결과물)
 const SKIP_DIRS = new Set(["node_modules", "dist", ".vite", "fixtures", "coverage"]);
 const ROOTS = ["src", "dashboard", "test", "scripts", "locales"];
 // emojibase-data(MIT)의 이름과 검색어를 담는다(scripts/build-emoji-list)
@@ -31,7 +31,7 @@ function codeFiles(dir: string): string[] {
   });
 }
 
-// 머리 줄들을 주석 기호를 벗겨 꺼낸다
+// 주석 기호를 벗겨 머리 줄을 꺼낸다
 function headOf(file: string): string[] {
   const lines = fs.readFileSync(file, "utf8").split("\n");
   const from = lines[0]?.startsWith("#!") ? 1 : 0;
