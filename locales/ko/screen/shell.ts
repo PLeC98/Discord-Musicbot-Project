@@ -34,14 +34,10 @@ const licenses = "라이선스";
 /** 계정 메뉴의 더 알아보기(소스 코드, 라이선스). sourceCode: 저장소가 GitHub, GitLab이 아닐 때의 이름 */
 const learnMore = "더 알아보기";
 const sourceCode = "소스 코드";
-/**
- * 비공개 세션(계정 메뉴와 그 창). until은 끝나는 때(시각, 오늘이 아니면 날짜도), minutes는 길이(분).
- * unavailable: 내 청취 기록이 꺼져 있거나 사용 중지일 때 메뉴 항목의 설명
- */
+/** 비공개 세션(계정 메뉴와 그 창). until은 끝나는 때(시각, 오늘이 아니면 날짜도), minutes는 길이(분) */
 const incognito = {
   label: "비공개 세션",
   activeUntil: (until: string) => `${until}까지 기록하지 않아요`,
-  unavailable: "청취 기록이 켜져 있을 때 쓸 수 있어요",
   title: "비공개 세션",
   body: "고른 시간 동안 내 청취 기록을 남기지 않아요. 지금 듣는 곡부터 적용되고, 서버 통계에는 그대로 들어가요.",
   activeBody: (until: string) => `${until}까지 내 청취 기록을 남기지 않아요. 끝내면 지금부터 다시 기록해요.`,

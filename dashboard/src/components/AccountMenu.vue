@@ -62,12 +62,12 @@
               <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openLicense"><Icon name="license" :size="20" />{{ T.licenses }}</button>
             </div>
             <div v-else key="main">
-              <button type="button" role="menuitem" :class="[item, 'w-full h-auto! min-h-9 py-1', incognitoUntil !== null && 'bg-tertiary-container text-on-tertiary-container']" :disabled="!incognitoReady" @click="openIncognito">
+              <!-- 켜져 있으면 둘째 줄에 끝나는 시각을 적어 그만큼 높이를 늘린다 -->
+              <button v-if="incognitoReady" type="button" role="menuitem" :class="[item, 'w-full', incognitoUntil !== null && 'h-auto! py-1 bg-tertiary-container text-on-tertiary-container']" @click="openIncognito">
                 <Icon name="domino_mask" :size="20" />
                 <span class="min-w-0 text-left">
                   <span class="block">{{ T.incognito.label }}</span>
                   <span v-if="incognitoUntil !== null" class="block text-label font-normal">{{ T.incognito.activeUntil(untilText(incognitoUntil)) }}</span>
-                  <span v-else-if="!incognitoReady && mine" class="block text-label font-normal text-on-surface-variant">{{ T.incognito.unavailable }}</span>
                 </span>
               </button>
               <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="music_history" :size="20" />{{ T.myRecap }}<span v-if="recapDot" class="ml-auto size-2.5 rounded-full bg-error" :aria-label="text.listeningRecap.announce.dot" role="img"></span></router-link>
@@ -184,7 +184,7 @@ function onOver(e: PointerEvent) {
 }
 const repo = computed(() => (open.value ? repoLink() : null));
 
-// 비공개 세션: 프로필 이미지의 표시와 메뉴 항목. 개인 기록이 켜져 있을 때만 시작할 수 있다. 메뉴를 열 때 다시 읽는다(디스코드에서 바꿨을 수 있다)
+// 비공개 세션: 프로필 이미지의 표시와 메뉴 항목. 개인 기록이 켜져 있을 때만 항목을 보여 준다. 메뉴를 열 때 다시 읽는다(디스코드에서 바꿨을 수 있다)
 const { mine, loadMine, untilText } = useMyListening();
 const incognitoUntil = computed(() => (mine.value?.state.kind === "incognito" ? mine.value.state.until : null));
 const incognitoReady = computed(() => mine.value?.state.kind === "on" || mine.value?.state.kind === "incognito");
