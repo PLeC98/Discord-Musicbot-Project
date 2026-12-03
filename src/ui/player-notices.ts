@@ -8,6 +8,7 @@ import { errorMessage } from "./error-messages.ts";
 import { formatDuration } from "./format.ts";
 import { LIFETIME, noticeMs } from "./delivery.ts";
 import { frame, noticeFrame, post } from "./frame.ts";
+import { commandMention } from "./command-mentions.ts";
 import { publicText } from "./language.ts";
 import type { BotText } from "./text/index.ts";
 import { labelOf } from "../config/genres.ts";
@@ -32,8 +33,8 @@ ${line}`
       }
     : notice;
 
-// 코드 → 화면과 수명. T는 그 서버의 언어(채널에 보내는 공개 메시지)
-const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C]) => Shown } = {
+// 코드 → 화면과 수명. T는 그 서버의 언어(채널에 보내는 공개 메시지), guildId는 그 서버
+const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C], guildId: string) => Shown } = {
   // 장르 목록이 바뀌기 전에 저장된 세션 등
   "autoplay-unknown-genre": (T, { genre }) => shown(T.notices.autoplayUnknownGenre(genre)),
   // 저장된 세션의 장르가 그 사이 쓸 소스를 잃었다(키를 삭제했다 등)
@@ -47,7 +48,7 @@ const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C]) => Shown } = {
   // 그 곡에서 일시정지해 뒀다(player.park). 재생 버튼으로 다시 연다
   parked: (T, why) => shown(why.kind === "environment" ? withLine(errorMessage(T, why.error), T.notices.parkedLine()) : why.kind === "failures" ? T.notices.parkedFailures(why.count) : T.notices.parkedDropped()),
   // /join 없이 새로 틀어 앞 플레이어가 남긴 세션을 지웠다
-  "saved-session-replaced": (T, { count }) => shown(T.notices.savedSessionReplaced(count)),
+  "saved-session-replaced": (T, { count }, guildId) => shown(T.notices.savedSessionReplaced(count, commandMention("join", guildId))),
   // 스테이지에 청중으로 들어왔다(player/voice-link)
   "stage-requested": (T) => shown(T.notices.stageRequested()),
   "stage-cannot-speak": (T) => shown(T.notices.stageCannotSpeak()),
@@ -59,7 +60,8 @@ const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C]) => Shown } = {
 
 async function sendNotice<C extends NoticeCode>(player: Pick<Player, "textChannel">, code: C, detail: Notices[C]) {
   if (typeof player.textChannel?.send !== "function") return;
-  const notice = VIEW[code]?.(publicText(player.textChannel.guildId), detail);
+  const guildId = player.textChannel.guildId;
+  const notice = VIEW[code]?.(publicText(guildId), detail, guildId);
   if (!notice) return;
   const sent = await player.textChannel.send(post(notice.view));
   scheduleDelete(sent, notice.ms);

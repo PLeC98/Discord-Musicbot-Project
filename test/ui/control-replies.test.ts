@@ -10,6 +10,7 @@ import { post } from "../../src/ui/frame.ts";
 import { useUploaded } from "../../src/ui/icons.ts";
 import { separatorsOf, textsOf, thumbnailOf } from "../helpers/cv2.ts";
 import { textFor } from "../../src/ui/text/index.ts";
+import { rememberCommandIds } from "../../src/ui/command-mentions.ts";
 const KO = textFor("ko");
 
 const by = "<@1>";
@@ -87,8 +88,21 @@ test("볼륨: 바뀌면 이전 → 지금, 같으면 그대로", () => {
 });
 
 test("나가기: 곡이 있었으면 저장한 곡, 위치, 대기열과 복원하는 법, 없으면 헤더 줄만", () => {
-  assert.deepEqual(shown(replies.left(KO, { track, positionSec: 75, queue: 2 }, by)), ["### 👋 음성 채널에서 나갔어요\n재생 중이던 곡: **[곡](https://u.test)**\n⏱️ 저장한 위치 `1:15` · 📋 저장한 대기열 2곡\n`/join`으로 이어 들을 수 있어요.", BY]);
-  assert.deepEqual(shown(replies.left(KO, null, by)), ["### 👋 음성 채널에서 나갔어요", BY]);
+  assert.deepEqual(shown(replies.left(KO, "g1", { track, positionSec: 75, queue: 2 }, by)), ["### 👋 음성 채널에서 나갔어요\n재생 중이던 곡: **[곡](https://u.test)**\n⏱️ 저장한 위치 `1:15` · 📋 저장한 대기열 2곡\n`/join`으로 이어 들을 수 있어요.", BY]);
+  assert.deepEqual(shown(replies.left(KO, "g1", null, by)), ["### 👋 음성 채널에서 나갔어요", BY]);
+});
+
+test("나가기, 복원 결과: 등록된 명령은 누를 수 있는 멘션으로", () => {
+  rememberCommandIds([
+    { name: "join", id: "21" },
+    { name: "play", id: "22" },
+  ]);
+  try {
+    assert.match(shown(replies.left(KO, "g1", { track, positionSec: 75, queue: 2 }, by))[0] ?? "", /<\/join:21>으로 이어 들을 수 있어요/);
+    assert.match(shown(replies.restoreResult(KO, "g1", null, false, false))[0] ?? "", /<\/play:22>로 곡을 넣어 주세요/);
+  } finally {
+    rememberCommandIds([]);
+  }
 });
 
 test("들어오기: 들어왔다, 이미 있다", () => {

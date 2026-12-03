@@ -53,6 +53,6 @@ test("공유 문장에는 디스코드에서만 읽히는 형식(멘션, 헤더,
 });
 
 test("디스코드는 채널을 멘션으로 그린다", () => {
-  assert.match(notice("only-in-bot-channel", { channelId: "42" }, discordLook(textFor("ko"))).body ?? "", /<#42> 채널에서만/);
+  assert.match(notice("only-in-bot-channel", { channelId: "42" }, discordLook(textFor("ko"), "g1")).body ?? "", /<#42> 채널에서만/);
   assert.match(notice("only-in-bot-channel", { channelId: "42" }).body ?? "", /#42 채널에서만/);
 });

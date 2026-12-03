@@ -19,6 +19,7 @@ import config from "../../src/config/index.ts";
 import { _internals as discordArt } from "../../src/ui/discord-art.ts";
 import { remember } from "../helpers/tagged-audio.ts";
 import { textFor } from "../../src/ui/text/index.ts";
+import { rememberCommandIds } from "../../src/ui/command-mentions.ts";
 import { setGuildAnnounce } from "../../src/ui/recap-announce.ts";
 const KO = textFor("ko");
 
@@ -205,7 +206,7 @@ test("종료 모양: 재생 화면과 구성이 같고, 자동재생만 눌리�
   const player = panelPlayer();
   const { playing, components, files } = await withDashboardUrl("https://music.example.com", async () => ({
     playing: jsonOf(await panels.createNowPlayingContainer(player, { title: "곡", pageUrl: "https://example.org/a", requestKey: "https://example.org/a", duration: 100, platform: "youtube", thumbnail: "https://example.org/t.jpg" })),
-    ...(await panels.createIdleContainer(KO, { reason: "stop" })),
+    ...(await panels.createIdleContainer(KO, "g1", { reason: "stop" })),
   }));
   const idle = jsonOf(components[0]);
 
@@ -230,7 +231,7 @@ test("대시보드 링크는 DASHBOARD_URL이 공개 주소이고 서버 화면�
   const draw = (url: string) =>
     withDashboardUrl(url, async () => ({
       playing: JSON.stringify((await panels.createNowPlayingContainer(panelPlayer(), track)).toJSON()),
-      idle: JSON.stringify((await panels.createIdleContainer(KO, { reason: "stop" })).components[0].toJSON()),
+      idle: JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "stop" })).components[0].toJSON()),
     }));
 
   const shown = await draw("https://music.example.com");
@@ -255,9 +256,23 @@ test("대시보드 링크는 DASHBOARD_URL이 공개 주소이고 서버 화면�
   }
 });
 
+test("종료 모양의 명령 안내는 등록된 명령이면 누를 수 있는 멘션", async () => {
+  rememberCommandIds([
+    { name: "join", id: "21" },
+    { name: "play", id: "22" },
+  ]);
+  try {
+    const text = async (reason: string) => JSON.stringify((await newPanels().createIdleContainer(KO, "g1", { reason })).components[0].toJSON());
+    assert.match(await text("leave"), /<\/join:21>으로 이어 들을 수 있어요/);
+    assert.match(await text("disconnected"), /<\/play:22>로 부르면 다시 올게요/);
+  } finally {
+    rememberCommandIds([]);
+  }
+});
+
 test("종료 모양의 문구는 사유를 따른다", async () => {
   const panels = newPanels();
-  const text = async (opts: Parameters<NowPlayingPanel["createIdleContainer"]>[1]) => JSON.stringify((await panels.createIdleContainer(KO, opts)).components[0].toJSON());
+  const text = async (opts: Parameters<NowPlayingPanel["createIdleContainer"]>[2]) => JSON.stringify((await panels.createIdleContainer(KO, "g1", opts)).components[0].toJSON());
 
   const waiting = await text({ reason: "queue-end", leavesAt: 1_600_000 });
   assert.match(waiting, /재생 대기 중/);
@@ -395,14 +410,14 @@ test("패널 내용은 웹훅으로 보내는지를 받는다: 새로 올릴 때
 
 test("24/7 자리에서 기다리는 끝난 패널은 나갈 시각 대신 자리에서 기다린다고 적는다", async () => {
   const panels = newPanels();
-  const json = JSON.stringify((await panels.createIdleContainer(KO, { reason: "queue-end", leavesAt: null, staying: true })).components[0].toJSON());
+  const json = JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "queue-end", leavesAt: null, staying: true })).components[0].toJSON());
   assert.match(json, /상주 모드라 나가지 않고 다음 곡을 기다려요/);
   assert.doesNotMatch(json, /쉬러 갈게요/);
 });
 
 test("/join만 했을 때: 곡을 기다리는 문구와 퇴장 시각", async () => {
   const panels = newPanels();
-  const json = JSON.stringify((await panels.createIdleContainer(KO, { reason: "joined", leavesAt: 1_600_000 })).components[0].toJSON());
+  const json = JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "joined", leavesAt: 1_600_000 })).components[0].toJSON());
   assert.match(json, /곡을 기다리고 있어요/);
   assert.match(json, /<t:1600:R> 쉬러 갈게요/);
 });

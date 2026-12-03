@@ -29,6 +29,7 @@ import { addedView, type AdditionNotice } from "./added-notice.ts";
 import { announceLine } from "./recap-announce.ts";
 import { frame, post } from "./frame.ts";
 import { ALLOWED_MENTIONS, escapeMd, linkLabel } from "./mentions.ts";
+import { commandMention } from "./command-mentions.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import { hasTracks, sessions } from "../store/player-sessions.ts";
 import * as trackState from "../player/track-state.ts";
@@ -583,12 +584,13 @@ class NowPlayingPanel {
   /**
    * 끝난 패널. 재생 화면과 같은 구조에 버튼만 끈다. 썸네일 슬롯은 투명 이미지로 채워 줄 구성을 맞춘다.
    * 곡 정보는 쓰지 않는다. 호출하는 곳이 현재 곡을 먼저 비운다.
-   * reason: queue-end(음성에 잠시 남음) | stop, disconnected(나감) | leave(세션 저장됨) | restore-skipped(세션 저장됨, 기동이 이어 틀지 않음) | joined(/join만 함)
+   * reason: queue-end(음성에 잠시 남음) | stop, disconnected(나감) | leave(세션 저장됨) | restore-skipped(세션 저장됨, 기동이 이어 틀지 않음) | joined(/join만 함).
+   * guildId는 패널의 서버
    */
-  async createIdleContainer(T: BotText, { reason = "stop", dedicated = false, leavesAt = null, staying = false }: IdleView & { dedicated?: boolean } = { reason: "stop" }) {
+  async createIdleContainer(T: BotText, guildId: string | null | undefined, { reason = "stop", dedicated = false, leavesAt = null, staying = false }: IdleView & { dedicated?: boolean } = { reason: "stop" }) {
     // 메시지 내용을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 곡 이름만 적어서는 곡을 요청할 수 없다
     const typed = dedicated && readsMessageContent();
-    const heading = new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(T.panel.idle({ reason, leavesAt, staying, dedicated: typed }))).setThumbnailAccessory(new ThumbnailBuilder().setURL(blankThumbnail.url));
+    const heading = new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(T.panel.idle({ reason, leavesAt, staying, dedicated: typed, join: commandMention("join", guildId), play: commandMention("play", guildId) }))).setThumbnailAccessory(new ThumbnailBuilder().setURL(blankThumbnail.url));
 
     const container = new ContainerBuilder()
       .setAccentColor(resolveColor(colorOf("brand")))
@@ -624,7 +626,8 @@ class NowPlayingPanel {
     // 전용 채널 밖의 패널은 대화에 밀려 어디까지 올라갔을지 모른다. 다 틀었거나 끊겼으면 따로 알린다.
     // 사람이 멈추거나 내보낸 것(/stop, /leave)은 명령 응답이, 연달아 실패는 채널 알림이 이미 말한다
     const T = textOfPanel(player);
-    const ended = reason === "queue-end" ? T.panel.ended() : cause ? T.panel.cutOff(cause) : null;
+    const mention = (name: string) => commandMention(name, guild?.id);
+    const ended = reason === "queue-end" ? T.panel.ended(mention("play")) : cause ? T.panel.cutOff(cause, { join: mention("join"), play: mention("play") }) : null;
     if (ended && live && !dedicated && canSend(textChannel)) await bestEffort(log, textChannel.send(post(frame({ icon: ended.icon, title: ended.title, body: ended.body }))), L.player.endNoticeSend(), "warn");
 
     this._releaseEnded(player, before, live);
@@ -654,7 +657,7 @@ class NowPlayingPanel {
   // 패널을 종료 모양으로 바꾼다. 살아 있는 패널이 없으면 기록된 패널을 고친다
   async _showIdle(player: Player, live: PanelMessage | null, look: IdleView & { dedicated: boolean }) {
     try {
-      const payload: Payload = { ...(await this.createIdleContainer(textOfPanel(player), look)), flags: MessageFlags.IsComponentsV2 };
+      const payload: Payload = { ...(await this.createIdleContainer(textOfPanel(player), player.guild?.id, look)), flags: MessageFlags.IsComponentsV2 };
       if (live && player.nowPlayingWebhook) await player.nowPlayingWebhook.editMessage(live.id, payload);
       else if (live && "edit" in live) await live.edit(payload);
       else if (player.guild?.id) await this.location.edit(player.guild, payload);
@@ -713,7 +716,7 @@ class NowPlayingPanel {
   // 끝난 패널을 이 채널 맨 아래에 올리고 이 서버의 패널로 삼는다
   async _postIdle(guild: Guild, channel: GuildTextBasedChannel, { dedicated = true } = {}) {
     const view = this._idleView(guild);
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...view, dedicated })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...view, dedicated })), flags: MessageFlags.IsComponentsV2 };
     const { message, webhook } = await this._sendPanel(channel, payload);
     await this.location.commit(guild, channel, message, webhook);
   }
@@ -756,7 +759,7 @@ class NowPlayingPanel {
     const record = await this.location.store.getPanel(guild.id);
     if (!record) return;
     const dedicated = record.channelId === (await guildSettings.getBotChannel(guild.id));
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...this._idleView(guild), dedicated })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...this._idleView(guild), dedicated })), flags: MessageFlags.IsComponentsV2 };
     await this.location.edit(guild, payload);
   }
 
@@ -813,7 +816,7 @@ class NowPlayingPanel {
     const record = await this.location.store.getPanel(guild.id);
     if (!record) return false;
     if (channel && (record.channelId !== channel.id || this._buriedAt(channel, record.messageId))) return false;
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...this._idleView(guild), dedicated: Boolean(channel) })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...this._idleView(guild), dedicated: Boolean(channel) })), flags: MessageFlags.IsComponentsV2 };
     return Boolean(await this.location.edit(guild, payload));
   }
 
@@ -829,7 +832,7 @@ class NowPlayingPanel {
     const textChannelId = saved.session.textChannelId;
     const target = textChannelId ? guild.channels?.cache?.get(textChannelId) : null;
     if (!canSend(target)) return void log.info(L.player.skipNoticeNoChannel({ guild: guild.name ?? guild.id }));
-    const notice = publicText(guild.id).panel.restoreSkipped();
+    const notice = publicText(guild.id).panel.restoreSkipped(commandMention("join", guild.id));
     await bestEffort(log, target.send(post(frame({ title: notice.title, body: notice.body }))), L.player.skipNoticeSend(), "warn");
   }
 

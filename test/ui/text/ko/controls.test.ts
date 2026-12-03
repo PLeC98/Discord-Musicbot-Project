@@ -43,7 +43,7 @@ test("모든 문장", () => {
       controls.volumeSet(30, 60),
       controls.volumeSet(60, 60),
       controls.volumeModal(80),
-      controls.left({ track: { title: "곡", pageUrl: "https://example.com/v" }, at: "1:15", queue: 2 }),
+      controls.left({ track: { title: "곡", pageUrl: "https://example.com/v" }, at: "1:15", queue: 2, join: "`/join`" }),
       controls.left(null),
       controls.joined(),
       controls.alreadyJoined(),

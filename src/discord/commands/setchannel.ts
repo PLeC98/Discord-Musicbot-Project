@@ -60,7 +60,7 @@ const exported: GuildCommand = {
 
     // 안내 뒤에 올려야 패널이 맨 아래에 온다
     try {
-      await interaction.reply(post(screens.channelSet(publicText(guildId), channel.toString())));
+      await interaction.reply(post(screens.channelSet(publicText(guildId), guildId, channel.toString())));
     } finally {
       await movePanel(interaction, bot);
     }

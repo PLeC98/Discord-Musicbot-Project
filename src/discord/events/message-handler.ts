@@ -19,6 +19,7 @@ import { isShuttingDown } from "../../infra/shutdown-state.ts";
 import { readsMessageContent } from "../../infra/gateway-intents.ts";
 import { MessageType, type Message } from "discord.js";
 import { publicText } from "../../ui/language.ts";
+import { discordLook } from "../../ui/mentions.ts";
 import { L } from "../../infra/log/text.ts";
 
 const USER_MESSAGE_DELETE_MS = 1500; // 곡 요청 메시지를 삭제하기까지
@@ -44,7 +45,8 @@ async function answerUnreadable(message: Message<true>) {
   if (now - (toldUnreadable.get(key) ?? -Infinity) < UNREADABLE_REPEAT_MS) return;
   toldUnreadable.set(key, now);
   for (const [k, at] of toldUnreadable) if (now - at >= UNREADABLE_REPEAT_MS) toldUnreadable.delete(k);
-  const notice = publicText(message.guild.id).errors.notice("text-entry-off");
+  const T = publicText(message.guild.id);
+  const notice = T.errors.notice("text-entry-off", {}, discordLook(T, message.guild.id));
   const reply = await message.reply(post(noticeFrame(notice)));
   scheduleDelete(reply, noticeMs(notice));
 }

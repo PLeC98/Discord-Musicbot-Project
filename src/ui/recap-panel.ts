@@ -12,6 +12,7 @@ import { colorOf } from "./colors.ts";
 import * as discordArt from "./discord-art.ts";
 import { RECAP, customId } from "./custom-ids.ts";
 import { escapeMd } from "./mentions.ts";
+import { commandMention } from "./command-mentions.ts";
 import { dashboardPageButton } from "./dashboard-link.ts";
 import { buttonEmoji, icon, type IconKey } from "./icons.ts";
 import type { BotText } from "./text/index.ts";
@@ -326,7 +327,7 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   const detail = opened && view.mode === "detail" && pages.length ? { pages, at } : null;
   const c: Ctx = { T, d: T.recap.detail(), C: T.recapCards.cards, view };
   let box: ContainerBuilder;
-  if (!opened) box = frame({ icon: "stats", title: `${whoOf(t, view)} ${whenOf(t, view)}`, body: view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff : t.meOff });
+  if (!opened) box = frame({ icon: "stats", title: `${whoOf(t, view)} ${whenOf(t, view)}`, body: view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId)) });
   else if (detail) box = detailBody(c, { chapter: pages[at] as RecapChapter, at, total: pages.length, note });
   else box = imageBody(t, view, files, note);
   if (view.shared) return { view: box, files };

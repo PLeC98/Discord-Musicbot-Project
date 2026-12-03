@@ -7,6 +7,7 @@
 import { readsMessageContent } from "../infra/gateway-intents.ts";
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, RoleSelectMenuBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
 import { frame } from "./frame.ts";
+import { commandMention } from "./command-mentions.ts";
 import type { IconKey } from "./icons.ts";
 import type { BotText } from "./text/index.ts";
 import { DJ_ROLE_MAX } from "../rules/limits.ts";
@@ -22,11 +23,11 @@ const saved = ({ icon, title, description }: Card) => frame({ icon, title, body:
 /** 설정 화면을 닫았다, 현재 값을 표시한다 */
 const shown = ({ icon, title, description }: Card) => frame({ icon, title, body: description });
 
-/** 전용 채널을 정했다. T는 그 서버의 문구표(채널에 보이는 결과), channel은 채널 멘션 */
-function channelSet(T: BotText, channel: string) {
+/** 전용 채널을 정했다. T는 그 서버의 문구표(채널에 보이는 결과), guildId는 그 서버, channel은 채널 멘션 */
+function channelSet(T: BotText, guildId: string, channel: string) {
   // 메시지 내용을 읽지 못하면(Message Content Intent 꺼짐) 입력할 수 있는 것을 표시하지 않는다
   const typed = readsMessageContent();
-  const t = T.settings.channelSet(channel, typed);
+  const t = T.settings.channelSet(channel, typed, commandMention("play", guildId));
   return saved({ icon: t.icon, title: t.title, description: typed ? `${t.description}\n\n**${t.inputs}**\n${t.inputsValue}` : t.description });
 }
 

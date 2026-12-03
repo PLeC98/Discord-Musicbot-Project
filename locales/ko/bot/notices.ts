@@ -31,8 +31,8 @@ const parkedDropped = () => noticeOf("error", "failed", "재생이 중간에 끊
 const copiesRemoved = (count: number) => `대기열에 같은 곡이 ${count}번 더 있어서 함께 뺐어요.`;
 /** 재생할 수 없어 넘긴 곡 중 하나씩 알리지 않은 것 */
 const skippedMore = (count: number) => noticeOf("error", "failed", `재생할 수 없는 ${count}곡을 더 넘겼어요.`);
-/** /join 없이 새로 틀어 저장해 둔 대기열을 지웠다. count는 사람이 넣은 곡 수 */
-const savedSessionReplaced = (count: number) => noticeOf("warning", "state", `저장해 둔 대기열 ${count}곡을 지우고 새로 시작했어요.`, "다음부터 이어 들으려면 곡을 넣기 전에 `/join`을 먼저 써 주세요.");
+/** /join 없이 새로 틀어 저장해 둔 대기열을 지웠다. count는 사람이 넣은 곡 수, join은 명령 멘션 */
+const savedSessionReplaced = (count: number, join: string) => noticeOf("warning", "state", `저장해 둔 대기열 ${count}곡을 지우고 새로 시작했어요.`, `다음부터 이어 들으려면 곡을 넣기 전에 ${join}을 먼저 써 주세요.`);
 /** 봇을 다시 시작해 저장한 세션을 복원했다 { icon, title, body }(icon은 헤더 줄 아이콘의 키). at은 이어 튼 위치를 말로 적은 것 */
 const restored = (title: string | null | undefined, at: string, paused: boolean) => {
   const line = `• **${escapeMd(labels.songTitle(title))}** (${at})`;

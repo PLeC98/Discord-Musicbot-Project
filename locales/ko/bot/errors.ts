@@ -23,7 +23,7 @@ const error = (topic: Topic, title: string, body?: string) => noticeOf("error", 
 const warning = (topic: Topic, title: string, body?: string) => noticeOf("warning", topic, title, body);
 
 /** 꾸밈 없는 형식(대시보드) */
-const PLAIN: LinkLook = { channel: (id) => `#${id}`, developer: () => "봇 개발자" };
+const PLAIN: LinkLook = { channel: (id) => `#${id}`, developer: () => "봇 개발자", command: (name) => `\`/${name}\`` };
 
 // 대시보드 화면은 보낼 수 없는 값(화면이 선택할 수 있는 것만 보낸다). 옛 화면이 바뀐 봇에 보냈을 수도 있다
 const stalePage = (look: LinkLook) => `페이지를 새로고침한 뒤 다시 시도해 보고, 계속되면 ${look.developer()}에게 보고해 주세요.`;
@@ -60,7 +60,7 @@ const TEXT: ErrorTable = {
   "permission-other": () => error("permission", "제게 권한이 없어요.", "봇이 그 행동을 하는 데에 필요한 권한이 없어요. 서버 관리자에게 봇의 권한 설정을 확인해 달라고 해 주세요."),
   // 지금 상태로는 못 함
   // 전용 채널에 채팅으로 곡을 넣었는데 봇이 메시지 내용을 읽지 못한다(개발자 포털의 Message Content Intent 꺼짐)
-  "text-entry-off": () => warning("input", "채팅으로는 곡을 넣을 수 없어요!", "이 봇은 채팅 내용을 읽을 수 없게 설정돼 있어요. `/play`로 곡을 넣어 주세요."),
+  "text-entry-off": (_, look) => warning("input", "채팅으로는 곡을 넣을 수 없어요!", `이 봇은 채팅 내용을 읽을 수 없게 설정돼 있어요. ${look.command("play")}로 곡을 넣어 주세요.`),
   // 봇을 부른 음성 채널의 제한 인원이 다 찼고 봇에게 멤버 이동 권한이 없다
   "voice-full": () => warning("voice", "음성 채널이 꽉 찼어요!", "인원 제한 때문에 들어갈 수 없어요. 제게 멤버 이동 권한이 있으면 인원 제한과 상관없이 들어갈 수 있어요."),
   // 지금 곡이 없다(플레이어가 없거나 곡이 비었다)
@@ -179,10 +179,10 @@ const TEXT: ErrorTable = {
   "history-delete-failed": () => error("failed", "청취 기록을 삭제하지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   "dj-role-save-failed": () => error("failed", "저장하지 못했어요", "DJ 역할 저장 중에 오류가 발생했어요. 잠시 후 다시 시도해 주세요."),
   // /join이 저장한 세션을 복원하지 못했다. 다시 틀다 실패하고 남은 곡이 없다, 연달아 실패해 멈췄다, 복원하다가 오류
-  "restore-nothing-left": () => error("failed", "이어 들을 곡을 틀지 못했어요", "저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. `/play`로 곡을 넣어 주세요."),
+  "restore-nothing-left": (_, look) => error("failed", "이어 들을 곡을 틀지 못했어요", `저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. ${look.command("play")}로 곡을 넣어 주세요.`),
   "restore-parked": () => error("failed", "대기열을 불러왔지만 곡이 재생되지 않아 일시정지했어요", "재생 버튼을 누르면 다시 시도해요."),
   // 디스코드 /join과 대시보드 참가 버튼이 같이 쓴다
-  "restore-failed": () => error("failed", "오류가 발생했어요!", "이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 `/join`이나 대시보드의 참가 버튼으로 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요."),
+  "restore-failed": () => error("failed", "오류가 발생했어요!", "이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요."),
 
   // 대시보드: 웹 오류 화면처럼 무엇이 안 됐는지, 왜, 어떻게 하면 되는지(코드는 화면이 끝 줄에 붙인다). 접속, 권한
   "login-required": () => warning("permission", "로그인이 필요해요!", "로그인하지 않았거나 로그인이 만료됐어요. 다시 로그인한 뒤에 시도해 주세요."),

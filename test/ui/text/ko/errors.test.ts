@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { textFor } from "../../../../src/ui/text/index.ts";
 import { shown } from "../../../helpers/notice.ts";
 import { discordLook } from "../../../../src/ui/mentions.ts";
+import { rememberCommandIds } from "../../../../src/ui/command-mentions.ts";
 import config from "../../../../src/config/index.ts";
 const { notice } = textFor("ko").errors;
 
@@ -243,7 +244,7 @@ test("모든 문장", () => {
       "dj-role-save-failed": "error ❌ 저장하지 못했어요\nDJ 역할 저장 중에 오류가 발생했어요. 잠시 후 다시 시도해 주세요.",
       "restore-nothing-left": "error ❌ 이어 들을 곡을 틀지 못했어요\n저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. `/play`로 곡을 넣어 주세요.",
       "restore-parked": "error ❌ 대기열을 불러왔지만 곡이 재생되지 않아 일시정지했어요\n재생 버튼을 누르면 다시 시도해요.",
-      "restore-failed": "error ❌ 오류가 발생했어요!\n이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 `/join`이나 대시보드의 참가 버튼으로 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요.",
+      "restore-failed": "error ❌ 오류가 발생했어요!\n이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요.",
       "login-required": "warning 🚫 로그인이 필요해요!\n로그인하지 않았거나 로그인이 만료됐어요. 다시 로그인한 뒤에 시도해 주세요.",
       "reauth-required": "warning 🚫 다시 로그인해 주세요!\n보안을 위해 이 조작은 로그인한 지 얼마 안 됐을 때만 할 수 있어요. 새 창에서 다시 로그인한 뒤 다시 시도해 주세요.",
       "bad-csrf-token": "warning ⌛ 요청을 확인하지 못했어요!\n보안 토큰이 맞지 않아 요청을 받지 않았어요. 페이지를 새로고침한 뒤 다시 시도해 보고, 계속되면 봇 개발자에게 보고해 주세요.",
@@ -312,6 +313,16 @@ test("모든 문장", () => {
 
 test("봇 개발자는 그리는 쪽이 적는다: 대시보드는 글자, 디스코드는 소스 저장소 링크", () => {
   assert.equal(notice("bad-loop-mode").body, "일반적으로는 발생할 수 없는 오류이니, 봇 개발자에게 보고해 주세요.");
-  assert.equal(notice("bad-loop-mode", {}, discordLook(textFor("ko"))).body, `일반적으로는 발생할 수 없는 오류이니, [봇 개발자](${config.bot.sourceRepo})에게 보고해 주세요.`);
-  assert.match(notice("bad-tier", {}, discordLook(textFor("ko"))).body ?? "", /계속되면 \[봇 개발자\]\(/);
+  assert.equal(notice("bad-loop-mode", {}, discordLook(textFor("ko"), "g1")).body, `일반적으로는 발생할 수 없는 오류이니, [봇 개발자](${config.bot.sourceRepo})에게 보고해 주세요.`);
+  assert.match(notice("bad-tier", {}, discordLook(textFor("ko"), "g1")).body ?? "", /계속되면 \[봇 개발자\]\(/);
+});
+
+test("명령은 그리는 쪽이 적는다: 대시보드는 글자, 디스코드는 등록된 명령의 멘션", () => {
+  rememberCommandIds([{ name: "play", id: "11" }]);
+  try {
+    assert.match(notice("text-entry-off").body ?? "", /`\/play`로 곡을/);
+    assert.match(notice("restore-nothing-left", {}, discordLook(textFor("ko"), "g1")).body ?? "", /<\/play:11>로 곡을/);
+  } finally {
+    rememberCommandIds([]);
+  }
 });

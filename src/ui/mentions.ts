@@ -5,6 +5,7 @@ import { escapeMarkdown } from "discord.js";
 import type { LinkLook } from "./text/notice.ts";
 import type { SharedText } from "./text/shared.ts";
 import config from "../config/index.ts";
+import { commandMention } from "./command-mentions.ts";
 
 // 곡 제목, 파일 이름은 외부에서 오는데 그대로 메시지에 담긴다. 멘션과 마스크드 링크를 막는다.
 
@@ -45,7 +46,10 @@ function linkLabel(text: string, { emojiLinks = false } = {}) {
 
 const channelMention = (id: string) => `<#${id}>`;
 
-/** 오류, 거절 안내의 값을 디스코드 형식으로: 채널은 멘션, 봇 개발자는 소스 저장소 링크(.env의 SOURCE_REPO_URL, 없으면 원본). T는 그 안내의 문구표 */
-const discordLook = (T: SharedText): LinkLook => ({ channel: channelMention, developer: () => `[${T.errors.PLAIN.developer()}](${config.bot.sourceRepo})` });
+/**
+ * 오류, 거절 안내의 값을 디스코드 형식으로: 채널, 명령은 멘션, 봇 개발자는 소스 저장소 링크(.env의 SOURCE_REPO_URL, 없으면 원본).
+ * T는 그 안내의 문구표, guildId는 안내를 보여 주는 서버
+ */
+const discordLook = (T: SharedText, guildId: string | null): LinkLook => ({ channel: channelMention, developer: () => `[${T.errors.PLAIN.developer()}](${config.bot.sourceRepo})`, command: (name) => commandMention(name, guildId) });
 
 export { ALLOWED_MENTIONS, escapeMd, linkLabel, channelMention, discordLook };

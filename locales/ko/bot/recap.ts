@@ -17,8 +17,9 @@ const panel = () => ({
   kinds: { month: "월간", quarter: "분기", year: "연간" },
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",
   need: (ms: number) => `${span(ms / 1000)} 더 들으면 열려요.`,
-  guildOff: "이 서버는 청취 기록이 꺼져 있어요. 서버 관리자가 `/setting`에서 켤 수 있어요.",
-  meOff: "내 청취 기록이 꺼져 있어요. `/privacy`에서 켜면 그때부터 기록돼요.",
+  /** setting, privacy는 명령 멘션 */
+  guildOff: (setting: string) => `이 서버는 청취 기록이 꺼져 있어요. 서버 관리자가 ${setting}에서 켤 수 있어요.`,
+  meOff: (privacy: string) => `내 청취 기록이 꺼져 있어요. ${privacy}에서 켜면 그때부터 기록돼요.`,
   visibleOnly: "볼 수 있는 음성 채널에서 들은 것만 집계해요.",
   sharedOnly: "이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요.",
   periodPlaceholder: "기간",

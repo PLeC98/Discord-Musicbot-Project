@@ -32,7 +32,7 @@ const exported: GuildCommand = {
     const botChannelId = await guildSettings.getBotChannel(guild.id);
     if (botChannelId && guild.channels.cache.has(botChannelId)) {
       if (channel.id !== botChannelId) {
-        return noticeSelf(interaction, privateText(interaction).errors.notice("only-in-bot-channel", { channelId: botChannelId }, discordLook(privateText(interaction))));
+        return noticeSelf(interaction, privateText(interaction).errors.notice("only-in-bot-channel", { channelId: botChannelId }, discordLook(privateText(interaction), interaction.guildId)));
       }
     } else {
       const permErr = await checkControl(member);
