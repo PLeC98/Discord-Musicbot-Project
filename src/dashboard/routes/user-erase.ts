@@ -15,6 +15,7 @@ import { parse, UserEraseBody } from "../request-schemas.ts";
 import { tokenStoreOf } from "../session-store.ts";
 import { accountSummary, eraseAccount } from "../../usecases/account-erase.ts";
 import { codeOf } from "../../rules/error-kind.ts";
+import config from "../../config/index.ts";
 import type { AccountErased } from "../contract/identity.ts";
 import type { UserEraseTarget } from "../contract/user-erase.ts";
 
@@ -38,7 +39,9 @@ userEraseRouter.post("/lookup", async (req, res) => {
   const { userId } = body.value;
   auditSubjects(res, [userId]);
   const sessions = tokenStoreOf(req)?.sessionsOf(userId).length ?? 0;
-  res.json({ userId, ...(await lookupUser(req, userId)), ...accountSummary(userId), sessions } satisfies UserEraseTarget);
+  const { fileEnabled, maxAgeDays, auditDays } = config.logging;
+  const retention = { logFile: fileEnabled, logDays: maxAgeDays > 0 ? maxAgeDays : null, auditDays };
+  res.json({ userId, ...(await lookupUser(req, userId)), ...accountSummary(userId), sessions, retention } satisfies UserEraseTarget);
 });
 
 userEraseRouter.post("/erase", requireRecentLogin, async (req, res) => {

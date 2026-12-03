@@ -6,36 +6,92 @@
        입력을 바꾸면 대상 카드를 지운다(확인하지 않은 ID를 지우지 않게). 지우기 전에 최근 로그인을 확인한다 -->
   <div>
     <BaseCard icon="person_off" :title="T.title">
-      <p class="text-sm text-on-surface-variant mb-3">{{ T.desc }}</p>
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="lookup">
-        <label class="flex-1 min-w-48">
-          <span :class="FIELD_LABEL">{{ T.idLabel }}</span>
-          <input v-model.trim="typed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :class="[FIELD, 'w-full font-mono']" :placeholder="T.idPlaceholder" />
-        </label>
-        <BaseButton type="submit" variant="secondary" :disabled="busy || !typed">{{ looking ? T.looking : T.lookup }}</BaseButton>
-      </form>
+      <p class="text-sm text-on-surface-variant">{{ T.desc }}</p>
+      <section class="mt-4">
+        <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="check_circle" :size="18" class="text-primary" />{{ T.useWhen.title }}</h4>
+        <ol class="mt-1 list-decimal pl-6 text-sm text-on-surface-variant flex flex-col gap-1">
+          <li v-for="item in T.useWhen.items" :key="item">{{ item }}</li>
+        </ol>
+        <p class="mt-2 text-sm text-on-surface-variant">{{ T.useWhen.discord }}</p>
+      </section>
+      <section class="mt-4">
+        <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="block" :size="18" class="text-error" />{{ T.refuseWhen.title }}</h4>
+        <ul class="mt-1 list-disc pl-6 text-sm text-on-surface-variant flex flex-col gap-1">
+          <li v-for="item in T.refuseWhen.items" :key="item">{{ item }}</li>
+        </ul>
+      </section>
 
-      <div v-if="target" class="mt-4 rounded-(--r-inner) bg-surface-container p-4">
-        <div class="flex items-center gap-3">
-          <img v-if="target.avatar" :src="target.avatar" alt="" class="size-10 rounded-full shrink-0" />
-          <span v-else class="size-10 rounded-full shrink-0 flex items-center justify-center bg-surface-container-highest text-on-surface-variant"><Icon name="person" :size="20" /></span>
+      <div class="mt-4 border-t border-outline-variant/40 pt-2">
+        <button type="button" :class="foldRow" :aria-expanded="refuseOpen" @click="refuseOpen = !refuseOpen">
+          <span class="flex-1 text-body font-medium text-on-surface">{{ T.refuseTemplate.title }}</span>
+          <Icon name="expand_more" :size="20" class="text-on-surface-variant transition-transform spring-fast" :class="refuseOpen && 'rotate-180'" />
+        </button>
+        <CollapseTransition>
+          <div v-if="refuseOpen" class="pb-2">
+            <div :class="templateBox">
+              <pre :class="templateText">{{ refuseText }}</pre>
+              <div class="mt-2 flex justify-end">
+                <BaseButton variant="ghost" size="sm" @click="copy(refuseText)"><Icon name="content_copy" :size="18" />{{ T.copy }}</BaseButton>
+              </div>
+            </div>
+          </div>
+        </CollapseTransition>
+      </div>
+
+      <!-- 펼쳐야 ID 입력란이 나온다(조건을 읽지 않고 지우지 않게) -->
+      <div class="border-t border-outline-variant/40 pt-2">
+        <button type="button" :class="foldRow" :aria-expanded="confirmedOpen" @click="confirmedOpen = !confirmedOpen">
           <span class="flex-1 min-w-0">
-            <span class="block text-body font-medium truncate" :class="target.name ? 'text-on-surface' : 'text-on-surface-variant'">{{ target.name ?? (target.lookup === "missing" ? T.missing : T.failed) }}</span>
-            <span class="block text-label text-on-surface-variant font-mono">{{ target.userId }}</span>
+            <span class="block text-body font-medium text-on-surface">{{ T.confirmed }}</span>
+            <span class="block text-label text-on-surface-variant">{{ T.confirmedDesc }}</span>
           </span>
-          <BaseButton v-if="target.lookup === 'failed'" variant="ghost" size="sm" :disabled="busy" @click="lookup">{{ T.retry }}</BaseButton>
-        </div>
-        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <template v-for="row in rows" :key="row.label">
-            <dt class="text-on-surface-variant">{{ row.label }}</dt>
-            <dd class="text-on-surface tabular-nums">{{ row.value }}</dd>
-          </template>
-        </dl>
-        <p v-if="target.pending" class="mt-3 text-sm text-on-surface-variant">{{ T.pending }}</p>
-        <p v-else-if="nothingLeft" class="mt-3 text-sm text-on-surface-variant">{{ T.empty }}</p>
-        <div class="mt-3 flex justify-end">
-          <BaseButton variant="danger" :disabled="busy" @click="void ask()">{{ T.erase }}</BaseButton>
-        </div>
+          <Icon name="expand_more" :size="20" class="text-on-surface-variant transition-transform spring-fast" :class="confirmedOpen && 'rotate-180'" />
+        </button>
+        <CollapseTransition>
+          <div v-if="confirmedOpen" class="pt-2">
+            <form class="flex flex-wrap items-end gap-2" @submit.prevent="lookup">
+              <label class="flex-1 min-w-48">
+                <span :class="FIELD_LABEL">{{ T.idLabel }}</span>
+                <input v-model.trim="typed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :class="[FIELD, 'w-full font-mono']" :placeholder="T.idPlaceholder" />
+              </label>
+              <BaseButton type="submit" variant="secondary" :disabled="busy || !typed">{{ looking ? T.looking : T.lookup }}</BaseButton>
+            </form>
+
+            <div v-if="target" class="mt-4 rounded-(--r-inner) bg-surface-container p-4">
+              <div class="flex items-center gap-3">
+                <img v-if="target.avatar" :src="target.avatar" alt="" class="size-10 rounded-full shrink-0" />
+                <span v-else class="size-10 rounded-full shrink-0 flex items-center justify-center bg-surface-container-highest text-on-surface-variant"><Icon name="person" :size="20" /></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-body font-medium truncate" :class="target.name ? 'text-on-surface' : 'text-on-surface-variant'">{{ target.name ?? (target.lookup === "missing" ? T.missing : T.failed) }}</span>
+                  <span class="block text-label text-on-surface-variant font-mono">{{ target.userId }}</span>
+                </span>
+                <BaseButton v-if="target.lookup === 'failed'" variant="ghost" size="sm" :disabled="busy" @click="lookup">{{ T.retry }}</BaseButton>
+              </div>
+              <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <template v-for="row in rows" :key="row.label">
+                  <dt class="text-on-surface-variant">{{ row.label }}</dt>
+                  <dd class="text-on-surface tabular-nums">{{ row.value }}</dd>
+                </template>
+              </dl>
+              <p v-if="target.pending" class="mt-3 text-sm text-on-surface-variant">{{ T.pending }}</p>
+              <p v-else-if="nothingLeft" class="mt-3 text-sm text-on-surface-variant">{{ T.empty }}</p>
+              <div class="mt-3 flex justify-end">
+                <BaseButton variant="danger" :disabled="busy" @click="void ask()">{{ T.erase }}</BaseButton>
+              </div>
+            </div>
+
+            <!-- 지운 뒤: 요청한 사람에게 보낼 통보. 입력을 바꾸면 사라진다 -->
+            <div v-if="notice" class="mt-4">
+              <h4 class="flex items-center gap-2 text-sm font-semibold text-on-surface"><Icon name="check_circle" :size="18" class="text-primary" />{{ T.noticeTemplate.title }}</h4>
+              <div :class="templateBox" class="mt-2">
+                <pre :class="templateText">{{ notice }}</pre>
+                <div class="mt-2 flex justify-end">
+                  <BaseButton variant="ghost" size="sm" @click="copy(notice)"><Icon name="content_copy" :size="18" />{{ T.copy }}</BaseButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CollapseTransition>
       </div>
     </BaseCard>
 
@@ -61,11 +117,13 @@ import axios from "axios";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import CollapseTransition from "./CollapseTransition.vue";
 import Icon from "./BaseIcon.vue";
 import { text } from "../text/index.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { ensureRecentLogin } from "../composables/session.ts";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
+import { shell } from "../shell/shell-state.ts";
 import type { AccountErased } from "../../../src/dashboard/contract/identity.ts";
 import type { UserEraseBody, UserEraseTarget } from "../../../src/dashboard/contract/user-erase.ts";
 const T = text.userErase;
@@ -77,15 +135,45 @@ const MARK = "\u0000";
 const warning = computed(() => A.value.eraseWarning((part) => `${MARK}${part}${MARK}`).split(MARK));
 
 const API = "/api/admin/users";
+const foldRow = "flex items-center gap-3 min-h-12 -mx-2 px-2 w-[calc(100%+1rem)] rounded-(--r-row) text-left state-layer";
+const templateBox = "rounded-(--r-inner) bg-surface-container-highest p-3";
+const templateText = "whitespace-pre-wrap break-words font-[inherit] font-normal text-sm text-on-surface";
+
+const refuseOpen = ref(false);
+const confirmedOpen = ref(false);
 const typed = ref("");
 const target = ref<UserEraseTarget | null>(null);
 const busy = ref(false);
 const looking = ref(false);
 const asking = ref(false);
+/** 지운 뒤 요청한 사람에게 보낼 통보 */
+const notice = ref<string | null>(null);
 watch(typed, () => {
   target.value = null;
   asking.value = false;
+  notice.value = null;
 });
+
+const botName = computed(() => shell.botName ?? T.botFallback);
+const refuseText = computed(() => T.refuseTemplate.body({ bot: botName.value, dashboard: location.origin }));
+
+// 안전하지 않은 출처처럼 못 쓰는 환경이면 복사만 안 될 뿐이다
+function copy(value: string) {
+  navigator.clipboard
+    ?.writeText(value)
+    .then(() => notifyDone(T.copied))
+    .catch(() => {
+      /* 복사만 안 된다 */
+    });
+}
+
+// 지운 것(지우기 전의 설정 행 유무와 삭제 결과의 개수)으로 통보를 만든다. 0개인 것은 적지 않는다
+function noticeOf(before: UserEraseTarget, done: AccountErased): string {
+  const R = T.noticeTemplate.removed;
+  const c = done.counts;
+  const removed = [before.settings ? R.settings : null, c.personalPlays ? R.personalPlays(c.personalPlays) : null, c.savedRecaps ? R.savedRecaps(c.savedRecaps) : null, c.sessions ? R.sessions(c.sessions) : null, c.queueRows ? R.queueRows(c.queueRows) : null].filter((one): one is string => one !== null);
+  return T.noticeTemplate.body({ bot: botName.value, date: T.noticeTemplate.date(new Date(done.at)), id: before.userId, removed, retention: before.retention });
+}
 
 const rows = computed(() => {
   const t = target.value;
@@ -130,6 +218,7 @@ async function erase() {
   try {
     const { data } = await axios.post<AccountErased>(`${API}/erase`, { userId: t.userId } satisfies UserEraseBody);
     notifyDone(T.done, T.doneBody(data.counts));
+    notice.value = noticeOf(t, data);
     asking.value = false;
     erased = true;
   } catch (e) {

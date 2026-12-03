@@ -101,7 +101,9 @@ test("미리 보기: 이름 조회의 세 경우와 지금 DB 에 남은 것(언
   putPersonal(FOUND, "a");
   putPersonal(FOUND, "b");
   const found = await post("lookup", { userId: FOUND });
-  assert.deepEqual(found.json, { userId: FOUND, name: "찾은사람", avatar: "https://cdn.discordapp.com/avatars/x.png", lookup: "found", settings: true, personalPlays: 2, savedRecaps: 0, queueRows: 0, pending: false, sessions: 0 });
+  const { retention, ...rest } = found.json;
+  assert.deepEqual(rest, { userId: FOUND, name: "찾은사람", avatar: "https://cdn.discordapp.com/avatars/x.png", lookup: "found", settings: true, personalPlays: 2, savedRecaps: 0, queueRows: 0, pending: false, sessions: 0 });
+  assert.deepEqual(Object.keys(retention as object).sort(), ["auditDays", "logDays", "logFile"], "삭제 통보에 적을 보관 기간");
   assert.ok(fetched.includes(`${FOUND}:true:false`));
   const missing = await post("lookup", { userId: MISSING });
   assert.deepEqual([missing.json.lookup, missing.json.name, missing.json.settings, missing.json.personalPlays], ["missing", null, false, 0]);
