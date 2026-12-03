@@ -3,7 +3,7 @@
 //   모두: 공개 응답, 채널 메시지. transientMessages.scheduleDelete로 삭제해 패널이 묻혔는지 셀 때 빠진다
 // "하는 중"(플레이스홀더, 메뉴, 설정 화면)은 본인에게, 결과는 모두에게 보인다. 본인 플레이스홀더 뒤의 결과는 플레이스홀더를 삭제하고 채널에 새로 보낸다
 
-import { MessageFlags, RESTJSONErrorCodes, type ContainerBuilder, type InteractionReplyOptions, type InteractionUpdateOptions, type MessageComponentInteraction, type ModalMessageModalSubmitInteraction, type RepliableInteraction } from "discord.js";
+import { MessageFlags, RESTJSONErrorCodes, type ContainerBuilder, type InteractionEditReplyOptions, type InteractionReplyOptions, type InteractionUpdateOptions, type MessageComponentInteraction, type ModalMessageModalSubmitInteraction, type RepliableInteraction } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "events" });
 import { codeOf, describeError } from "../rules/error-kind.ts";
@@ -92,9 +92,10 @@ function keepSelf(interaction: OnMessage, ms: number) {
   expireMessage(interaction.message.id, () => interaction.deleteReply(), ms, L.events.selfReplyDelete());
 }
 
-/** 본인에게만 표시된 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf) */
+/** 본인에게만 표시된 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf). 먼저 받아 둔(deferUpdate) 버튼이면 응답을 고친다 */
 async function updateSelf(interaction: OnMessage, payload: InteractionUpdateOptions, ms: number) {
-  await interaction.update(payload);
+  if (interaction.deferred) await interaction.editReply(payload as InteractionEditReplyOptions);
+  else await interaction.update(payload);
   keepSelf(interaction, ms);
 }
 

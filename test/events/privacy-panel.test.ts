@@ -95,6 +95,17 @@ function press(customId: string, { inGuild = false, values }: { inGuild?: boolea
     async reply(payload: Payload) {
       ix.repliedWith = payload;
     },
+    // 먼저 받아 둔 버튼(오래 걸리는 받기, 계정 삭제)은 응답을 고치고 답은 후속 메시지로
+    async deferUpdate() {
+      ix.deferred = true;
+    },
+    async editReply(payload: Payload) {
+      ix.updatedWith = payload;
+    },
+    async followUp(payload: Payload) {
+      ix.repliedWith = payload;
+      return { id: "f1" };
+    },
     async deleteReply() {},
   });
   return ix;

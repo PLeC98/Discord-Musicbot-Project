@@ -60,11 +60,13 @@ async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteracti
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 대시보드와 함께 센다
+// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 대시보드와 함께 센다.
+// 기록이 많으면 묶는 데 3초를 넘을 수 있어 버튼을 먼저 받아 두고 답은 후속 메시지로 보낸다
 async function exportData(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const T = privateText(interaction);
   const wait = exportWait(interaction.user.id);
   if (wait) return noticeSelf(interaction, T.errors.notice("export-too-soon", { minutes: Math.ceil(wait / 60_000) }));
+  await interaction.deferUpdate();
   let zip: Buffer;
   try {
     zip = await exportZip(interaction.user.id, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
@@ -79,12 +81,18 @@ async function exportData(interaction: ButtonInteraction | StringSelectMenuInter
     forgetExport(interaction.user.id);
     return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
   }
-  // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로 고치면 사라진다)
-  await toSelf(interaction, selfReply(exportReply(T, EXPORT_NAME), [{ attachment: zip, name: EXPORT_NAME }]), null);
+  // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로 고치면 사라진다). 보내지 못했으면 받기 간격에 세지 않는다
+  try {
+    await toSelf(interaction, selfReply(exportReply(T, EXPORT_NAME), [{ attachment: zip, name: EXPORT_NAME }]), null);
+  } catch (error) {
+    forgetExport(interaction.user.id);
+    throw error;
+  }
 }
 
-// 계정 삭제. 결과를 패널 자리에 그린다
+// 계정 삭제. 결과를 패널 자리에 그린다(지울 기록이 많으면 3초를 넘을 수 있어 버튼을 먼저 받아 둔다)
 async function erase(interaction: ButtonInteraction | StringSelectMenuInteraction, bot: BotContext) {
+  await interaction.deferUpdate();
   const result = await eraseAccount(interaction.user.id, "discord", { players: () => bot.players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
   if (!result.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(result.code));
   await updateSelf(interaction, post(erasedReply(privateText(interaction))), LIFETIME.screen);
