@@ -54,6 +54,7 @@ const RULE_CODES = [
   "genres-too-many",
   "genre-id-empty",
   "genre-id-numeric",
+  "genre-id-reserved",
   "genre-id-long",
   "defaults-prefetch",
   "defaults-min-duration",

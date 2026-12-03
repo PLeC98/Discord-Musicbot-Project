@@ -54,7 +54,7 @@ function rng(seed: number) {
 
 test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순서가 같다", () => {
   const { store } = open();
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   // 이전곡은 사본 위치를 trackState가 알려 준다. 그 알림만 받아 저장소로 옮긴다
   const onRewind = (track: TrackIn, copy: number, current: TrackIn | null) => store.rewind(G, track, { copy, current });
@@ -102,7 +102,7 @@ test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순�
       store.removeAt(G, i);
     },
     () => {
-      p.loop = pick(2) === 0 ? "queue" : false;
+      p.loop = pick(2) === 0 ? "queue" : "off";
       trackState.rewind(p);
     },
     () => {
@@ -139,7 +139,7 @@ test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순�
 
 test("같은 위치에 계속 끼우면 간격이 닳는다. 재번호 후에도 순서가 맞다", () => {
   const { store } = open();
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   const ts = [t("A"), t("B"), t("C")];
   trackState.enqueue(p, ts);

@@ -22,7 +22,8 @@ import { leaveLingeringVoice, LEFT_BY } from "../player/voice-leave.ts";
 import type { Player } from "../player/player.ts";
 import type { QueuedTrack } from "../player/track.ts";
 import type { PlayerRegistry } from "../player/registry.ts";
-import type { Loop } from "../rules/loop-cycle.ts";
+import { isLoop } from "../rules/loop-cycle.ts";
+import { autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
 import type { PermissionDenied } from "./permissions.ts";
 import type { Code, NeedsParams, ParamsOf, Problem } from "../rules/problems.ts";
 import { clearSeat } from "./stay.ts";
@@ -243,16 +244,14 @@ function settleVolume(player: Player, before: number, settled: Settled | undefin
   settling.set(player, s);
 }
 
-const isLoop = (mode: unknown): mode is Loop => mode === false || mode === "track" || mode === "queue";
-
-/** 반복 모드. mode: false(끔), "track", "queue". 진입점이 받은 값 그대로 온다 */
+/** 반복 모드. mode: "off", "track", "queue". 진입점이 받은 값 그대로 온다 */
 async function loop(player: MaybePlayer, actor: Actor, mode: unknown) {
   if (!player) return fail("no-song");
   const { blocked, track } = await permittedTrack(player, actor);
   if (!track) return blocked;
   if (!isLoop(mode)) return fail("bad-loop-mode");
   // 끝이 없는 것은 반복할 수 없다. 끄는 것은 언제나 통한다
-  if (mode && player.hasLiveTrack()) return fail("live-no-loop");
+  if (mode !== "off" && player.hasLiveTrack()) return fail("live-no-loop");
   player.setLoop(mode);
   void refresh(player);
   return done({ mode, track });
@@ -371,8 +370,8 @@ async function autoplayBlocked(actor: Actor) {
 }
 
 // 켤 장르를 쓸 수 없으면 거절 결과를 반환한다(없는 장르, 키가 빠진 장르). 끄기는 null이다
-function genreRefusal(genre: string | false) {
-  if (genre === false) return null;
+function genreRefusal(genre: Autoplay) {
+  if (!autoplayGenre(genre)) return null;
   if (!genreConfig.genres().genres[genre]) return fail("unknown-genre", { genre });
   const missing = genreConfig.unusableGenre(genre);
   return missing ? fail("genre-unusable", { genre: genreConfig.labelOf(genre), keys: missing.join(", ") }) : null;
@@ -399,17 +398,18 @@ async function joinIdle(target: Player) {
 }
 
 /**
- * 자동재생. genre로 켜고 false로 끈다. 플레이어는 켤 때만 만든다(장르를 선택한 뒤에: 메뉴만 닫으면 아무것도 남지 않게).
+ * 자동재생. genre로 켜고 AUTOPLAY_OFF로 끈다. 플레이어는 켤 때만 만든다(장르를 선택한 뒤에: 메뉴만 닫으면 아무것도 남지 않게).
  * 켰는데 틀고 있지 않으면 그 자리에서 첫 곡을 선택해 튼다(started). 틀고 있으면 지금 곡이 끝난 뒤에 이어진다
  */
-async function autoplay(player: MaybePlayer, actor: Actor, genre: string | false, { create, onAccepted, go }: AutoplayOptions = {}) {
+async function autoplay(player: MaybePlayer, actor: Actor, genre: Autoplay, { create, onAccepted, go }: AutoplayOptions = {}) {
   const blocked = (await autoplayBlocked(actor)) ?? genreRefusal(genre);
   if (blocked) return blocked;
   go?.();
-  const target = player ?? (genre === false ? null : await create?.());
+  const on = autoplayGenre(genre) !== null;
+  const target = player ?? (on ? await create?.() : null);
   if (!target) return fail("no-song");
   // 켰는데 틀고 있지 않으면 그 자리에서 첫 곡을 튼다
-  const starts = genre !== false && !target.currentTrack;
+  const starts = on && !target.currentTrack;
   const refused = starts ? await joinIdle(target) : null;
   if (refused) return fail(refused);
   target.setAutoplay(genre);

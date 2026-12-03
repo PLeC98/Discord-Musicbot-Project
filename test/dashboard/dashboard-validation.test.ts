@@ -71,7 +71,7 @@ function makePlayer() {
       queue: [entered("q0", 1), entered("q1", 2), entered("q2", 3)],
       previousTracks: [],
       volume: 50,
-      loop: false,
+      loop: "off",
       pause: { userPaused: false, heldBy: null },
       audioPlayer: { state: { status: "playing" } },
       getCurrentTime: () => 0,

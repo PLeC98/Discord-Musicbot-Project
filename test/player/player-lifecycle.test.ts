@@ -615,7 +615,7 @@ test("모르는 자동재생 장르는 끄고 채널에 알린 뒤 대기열 소
   await p.onTrackEnd("idle");
   h.dispose(p);
 
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
   assert.equal(sent.length, 1);
   assert.match(textOf(sent[0]), /없는-장르/);
   assert.equal(p.currentTrack, null);
@@ -1462,7 +1462,7 @@ test("자동재생이 고른 곡은 갈래와 상관없이 따로 세어 셋이�
   await p.play(0);
   h.dispose(p);
 
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
   assert.ok(picks <= 3, `고른 횟수 ${picks}`);
 });
 
@@ -1678,8 +1678,8 @@ test("반복: 라이브가 있으면 켜지 않고, 라이브가 들어오면 �
   assert.equal(p.setLoop("queue"), "queue");
   p.queue = [yt("d1ddddddddd", { isLive: true })];
   assert.equal(p.releaseLoopForLive(), true);
-  assert.equal(p.loop, false);
-  assert.equal(p.setLoop("track"), false);
+  assert.equal(p.loop, "off");
+  assert.equal(p.setLoop("track"), "off");
   assert.equal(p.releaseLoopForLive(), false);
   h.dispose(p);
 });
@@ -1764,7 +1764,7 @@ test("자동재생: 모르는 장르면 setAutoplay로 끈다(로그, 미리 선
   p.autoplay = "지금은 없는 장르";
   assert.equal(await p._continueAutoplay("지금은 없는 장르"), false);
   h.dispose(p);
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
 });
 
 test("상태 요약과 재생 여부(화면 쪽 요약이 플레이어 상태를 읽는다)", () => {
@@ -1773,13 +1773,13 @@ test("상태 요약과 재생 여부(화면 쪽 요약이 플레이어 상태를
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Buffering };
   assert.equal(soundAttached(p), true);
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Playing };
-  assert.deepEqual(playbackStatus(p), { playing: true, paused: false, volume: p.volume, loop: false });
+  assert.deepEqual(playbackStatus(p), { playing: true, paused: false, volume: p.volume, loop: "off" });
   // 멈춤은 오디오 상태가 아니라 플레이어 값(사람의 뜻, 억제 사유)이다. 곡을 여는 중에도 멈춰 있어야 하면 멈춘 상태다
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Buffering };
   p.pause.setUser(true);
   const s = playbackStatus(p);
   h.dispose(p);
-  assert.deepEqual(s, { playing: false, paused: true, volume: p.volume, loop: false });
+  assert.deepEqual(s, { playing: false, paused: true, volume: p.volume, loop: "off" });
 });
 
 // ── 음성 채널 상태 문구 ────────────────────────────────────────────────

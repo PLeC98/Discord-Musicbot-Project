@@ -38,6 +38,7 @@ import { announcer, dashboardActor, dashboardResponder } from "../discord-notice
 import { assertSignedIn, sessionEnded } from "../session-requests.ts";
 import { publicText } from "../../ui/language.ts";
 import { L } from "../../infra/log/text.ts";
+import { AUTOPLAY_OFF } from "../../rules/autoplay-mode.ts";
 
 // ── 재생 조작 ──
 // 전제 조건과 권한은 usecases/controls가 본다. 경로는 입력 모양만 확정하고 거절을 HTTP로 옮긴다.
@@ -385,7 +386,7 @@ function autoplayRoutes(router: Router) {
     // 기동 복원을 기다린 뒤 세션이 끝났으면 만들지 않는다
     const go = () => assertSignedIn(req);
     const create = async () => (await waitForRestore(guild.id), go(), ensurePlayer(bot, { guild, textChannel, voiceChannel: member.voice?.channel ?? null }));
-    const r = await controls.autoplay(ctx.player, ctx.actor, genre ?? false, { create, go });
+    const r = await controls.autoplay(ctx.player, ctx.actor, genre ?? AUTOPLAY_OFF, { create, go });
     if (!r.ok) return refuse(res, r);
     if (genre) announcer(bot, bot.players.get(guild.id))(autoplayOn(publicText(guild.id), genre, dashboardActor(req, publicText(req.params.guildId))));
     res.json(stateAfter(req));

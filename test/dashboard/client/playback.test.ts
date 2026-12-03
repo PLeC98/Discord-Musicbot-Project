@@ -38,7 +38,7 @@ test("다시 재기: 멈추면 그 위치에 서고, 옮기면 옮긴 위치부�
 });
 
 test("건너뛰기 가능: 권한(조작 또는 지금 곡을 넣은 사람)과 넘길 곳(대기열, 한곡 반복, 자동재생)", () => {
-  const base = { canControl: true, currentTrack: { requestedBy: { id: "u1" } }, userId: "u1", queueTotal: 0, loop: false as const, autoplay: false };
+  const base = { canControl: true, currentTrack: { requestedBy: { id: "u1" } }, userId: "u1", queueTotal: 0, loop: "off" as const, autoplay: false };
   assert.equal(skipEnabled(base), false, "넘길 곳이 없다");
   assert.equal(skipEnabled({ ...base, queueTotal: 3 }), true);
   assert.equal(skipEnabled({ ...base, loop: "track" }), true);
@@ -51,7 +51,7 @@ test("건너뛰기 가능: 권한(조작 또는 지금 곡을 넣은 사람)과 
 });
 
 test("이전 곡 가능: 조작 권한과 기록, 반복 중이면(한 곡, 대기열) 기록 없이도", () => {
-  const base = { canControl: true, currentTrack: {}, hasPrevious: false, loop: false as const };
+  const base = { canControl: true, currentTrack: {}, hasPrevious: false, loop: "off" as const };
   assert.equal(previousEnabled(base), false);
   assert.equal(previousEnabled({ ...base, hasPrevious: true }), true);
   assert.equal(previousEnabled({ ...base, loop: "track" }), true);

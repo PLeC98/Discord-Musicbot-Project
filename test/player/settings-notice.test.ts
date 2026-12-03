@@ -16,7 +16,7 @@ const voice = { id: "voice2", name: "voice2" } as unknown as VoiceBasedChannel;
 const changes: Array<[string, (p: Player) => unknown]> = [
   ["볼륨", (p) => p.setVolume(40)],
   ["반복", (p) => p.setLoop("queue")],
-  ["자동재생", (p) => p.setAutoplay(false)],
+  ["자동재생", (p) => p.setAutoplay("off")],
   ["멈춤", (p) => p.pause.setUser(true)],
   [
     "멈춤 풀기",

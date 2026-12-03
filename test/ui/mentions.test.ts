@@ -109,7 +109,7 @@ test("링크 라벨: 웹훅, 임베드(emojiLinks)는 이모지를 그대로 두
 test("now-playing 제목은 라벨에 들어가고, 라벨을 닫는 ](만 끊긴다", async () => {
   const panels = new NowPlayingPanel(fake<Client>({}), new Map());
   const track: QueuedTrack = { title: "게임 실황 [Official] my_song_name", pageUrl: "https://ok.example", requestKey: "https://ok.example", duration: 100, platform: "youtube", thumbnail: null, artist: "아티스트" };
-  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
 
   const container = await panels.createNowPlayingContainer(player, track);
   const json = JSON.stringify(container.toJSON());
@@ -125,7 +125,7 @@ test("now-playing 제목은 라벨에 들어가고, 라벨을 닫는 ](만 끊�
 
 test("/nowplaying 곡 정보: 지금 곡과 다음 곡의 제목이 라벨을 닫지 못한다", () => {
   const song = (n: number): QueuedTrack => ({ title: EVIL_LABEL, pageUrl: `https://ok.example/${n}`, requestKey: `https://ok.example/${n}`, duration: 100, platform: "youtube", thumbnail: null });
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [song(2)], previousTracks: [], loop: false, paused: false, autoplay: null, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ getCurrentTime: () => 0, queue: [song(2)], previousTracks: [], loop: "off", paused: false, autoplay: null, pause: { heldBy: null, userPaused: false } });
   const json = JSON.stringify(nowPlayingView(KO, player, song(1)).toJSON());
   assert.ok(!escapesLabel(json), json);
 });

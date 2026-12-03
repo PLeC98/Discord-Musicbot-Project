@@ -39,15 +39,15 @@ const panels = { noticeChannel: async () => ({ isSendable: () => true, send: asy
 // 곡을 틀고 있는 플레이어. 자동재생 장르만 들고 있다
 function playingPlayer() {
   return fakePlayer({
-    autoplay: false as string | false,
-    setAutoplay(genre: string | false) {
+    autoplay: "off" as string,
+    setAutoplay(genre: string) {
       this.autoplay = genre;
     },
     currentTrack: { title: "곡", artist: "가수", duration: 200, thumbnail: null, pageUrl: "u", platform: "youtube", requestedBy: null },
     queue: [],
     previousTracks: [],
     volume: 50,
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "playing" } },
     getCurrentTime: () => 0,

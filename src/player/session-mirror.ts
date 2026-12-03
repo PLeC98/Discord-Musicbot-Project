@@ -14,6 +14,8 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import * as audioCache from "../store/audio-cache.ts";
 import { audioKeyOf } from "../rules/audio-key-of.ts";
 import { itemKeyOf } from "../rules/listening-keys.ts";
+import { isLoop } from "../rules/loop-cycle.ts";
+import { AUTOPLAY_OFF, autoplayGenre } from "../rules/autoplay-mode.ts";
 import { L } from "../infra/log/text.ts";
 
 const POSITION_SAVE_MS = 5000;
@@ -185,8 +187,8 @@ class SessionPersistence {
       voiceChannelId: p.voiceChannel?.id || null,
       textChannelId: p.textChannel?.id || null,
       volume: p.volume,
-      loopMode: p.loop === "track" || p.loop === "queue" ? p.loop : ("off" as const),
-      autoplay: p.autoplay || null,
+      loopMode: p.loop,
+      autoplay: autoplayGenre(p.autoplay),
       // 저장하는 건 사람의 뜻뿐이다(억제로 소리가 이미 멈춰 있어도). 억제 사유는 복원한 뒤 지금 음성 상태에서 다시 계산한다
       userPaused: p.pause.userPaused,
       // 곡 안의 절대 위치(시작 위치를 더한 값)라 복원할 때 이것만 본다
@@ -318,8 +320,8 @@ class SessionPersistence {
     this.stopPeriodicSave();
     player.restoreSettings({
       volume: session.volume,
-      loop: session.loopMode === "track" || session.loopMode === "queue" ? session.loopMode : false,
-      autoplay: session.autoplay || false,
+      loop: isLoop(session.loopMode) ? session.loopMode : "off",
+      autoplay: autoplayGenre(session.autoplay) ?? AUTOPLAY_OFF,
       userPaused: Boolean(session.userPaused),
     });
 
@@ -381,7 +383,7 @@ class SessionPersistence {
     const finished = player.currentTrack;
     if (!finished || player.loop === "track") return;
     trackState.retire(player, finished, { requeue: player.loop === "queue" });
-    if (player.queue.length === 0 && player.autoplay) {
+    if (player.queue.length === 0 && autoplayGenre(player.autoplay)) {
       // pickAutoplayTrack이 실패를 error로 남기고 null을 돌려준다. 여기서는 예외를 던지지 않게만 한다
       const picked = await player.pickAutoplayTrack().catch(() => null);
       if (picked) trackState.enqueue(player, [picked]);

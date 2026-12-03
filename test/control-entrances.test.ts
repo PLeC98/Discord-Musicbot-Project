@@ -54,7 +54,7 @@ function makePlayer(state: string, acts: string[]) {
       { ...track("q2"), entry: 2 },
     ],
     previousTracks: [track("p1")],
-    loop: false as string | false,
+    loop: "off" as string,
     paused: false,
     volume: 50,
     isPlayStarting: false,

@@ -13,6 +13,13 @@ import { playingLengthSec } from "../player/current-playback.ts";
 // 라벨은 재생 패널과 같은 표에서 나온다. 화면이 따로 들지 않게 서버가 담아 보낸다
 import * as genreConfig from "../config/genres.ts";
 import { playbackStatus, soundAttached } from "../ui/player-status.ts";
+import { autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
+
+// 켜 둔 장르의 보여 줄 이름(꺼져 있으면 null)
+const autoplayLabel = (autoplay: Autoplay) => {
+  const genre = autoplayGenre(autoplay);
+  return genre ? genreConfig.labelOf(genre) : null;
+};
 
 /**
  * 화면에 거는 앨범아트. 앨범아트 주소가 있으면 그것, 직접 링크 곡이면 찾아 둔 파일 태그의 이미지(이 봇의 경로, 해시가 이미지 내용을 가리킨다). 모르면 null(아이콘).
@@ -140,9 +147,9 @@ function playerState(player: Player | null | undefined, queueLimit = QUEUE_PAGE)
     hasPrevious: (player.previousTracks?.length ?? 0) > 0,
     previousThumbnail: previousArt(player),
     // 대기열이 비어도 자동재생이 켜져 있으면 넘기기가 된다
-    autoplay: Boolean(player.autoplay),
-    autoplayGenre: player.autoplay || null,
-    autoplayGenreLabel: player.autoplay ? genreConfig.labelOf(player.autoplay) : null,
+    autoplay: autoplayGenre(player.autoplay) !== null,
+    autoplayGenre: autoplayGenre(player.autoplay),
+    autoplayGenreLabel: autoplayLabel(player.autoplay),
     // 반복 버튼을 비활성화할지 정한다. 대기열 창 밖의 곡도 봐야 해서 클라이언트가 목록으로 셀 수 없다.
     hasLive: player.hasLiveTrack?.() ?? false,
     queue: (player.queue || []).slice(0, queueLimit).map((t, i) => queueTrack(player.guild?.id, t, i)),

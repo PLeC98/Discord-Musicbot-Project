@@ -61,8 +61,8 @@ function makePlayer({ position = 0, ...overrides }: { [K in keyof Player]?: unkn
       voiceChannel: { id: "v1" },
       textChannel: null,
       volume: 100,
-      loop: false,
-      autoplay: false,
+      loop: "off",
+      autoplay: "off",
       // 멈춤은 진짜 상태 모듈을 쓰고, 오디오는 쓰지 않으니 아무것도 하지 않는 가짜를 넘긴다
       pause: new PauseState(
         () => ({ state: { status: "idle" }, pause: () => false, unpause: () => false }) as never,
@@ -137,7 +137,7 @@ test("trackState의 모든 변경이 DB에 그대로 옮겨진다. 무작위 150
     () => trackState.shiftNext(p),
     () => p.currentTrack && trackState.retire(p, p.currentTrack, { requeue: pick(2) === 0 }),
     () => {
-      p.loop = pick(2) === 0 ? "queue" : false;
+      p.loop = pick(2) === 0 ? "queue" : "off";
       trackState.rewind(p);
     },
     () => trackState.rewindRing(p),
@@ -450,7 +450,7 @@ test("복원: 재생 중이던 세션은 그대로 재생하고 설정을 복원
   assert.deepEqual(p.calls, [["play", 30_000, false]]);
   assert.equal(p.paused, false);
   assert.equal(p.volume, 80);
-  assert.equal(p.loop, false, "DB의 off는 메모리에서 false다(대시보드가 참/거짓으로 읽는다)");
+  assert.equal(p.loop, "off", "DB 와 메모리가 같은 값을 쓴다");
   assert.equal(p.autoplay, "rock");
 });
 

@@ -6,7 +6,7 @@ import { queueTiming } from "../../src/rules/queue-timing.ts";
 
 const NOW = 1_000_000;
 const song = (duration: number, isLive = false) => ({ duration, isLive });
-const playing = (over: Partial<Parameters<typeof queueTiming>[0]> = {}) => ({ track: song(200), positionSec: 50, paused: false, loop: false as const, ...over });
+const playing = (over: Partial<Parameters<typeof queueTiming>[0]> = {}) => ({ track: song(200), positionSec: 50, paused: false, loop: "off" as const, ...over });
 
 test("지금 곡의 남은 시간부터 앞 곡들의 길이를 더한다. 끝나는 시각은 마지막 곡의 끝", () => {
   const t = queueTiming(playing(), [song(100), song(60), song(30)], NOW);

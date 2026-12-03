@@ -36,7 +36,7 @@ test("모든 문장", () => {
       controls.moved({ title: "곡", pageUrl: "https://example.com/v" }, 2, 7),
       controls.loopSet("track"),
       controls.loopSet("queue"),
-      controls.loopSet(false),
+      controls.loopSet("off"),
       controls.volumeSet(30, 60),
       controls.volumeSet(60, 60),
       controls.volumeModal(80),

@@ -6,6 +6,7 @@ import { z, ALWAYS, coded, present, keyed, plain, problemsOf } from "./problems.
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import { SELECT_MAX } from "../../rules/limits.ts";
 import { sourceUrl } from "../../rules/source-url.ts";
+import { AUTOPLAY_OFF } from "../../rules/autoplay-mode.ts";
 
 // 이모지 한 글자인가. \p{RGI_Emoji}는 국기, 키캡처럼 코드포인트가 여럿인 것도 하나로 센다.
 // g 플래그가 없어 test()에 상태가 남지 않는다.
@@ -82,6 +83,8 @@ const genres = z.preprocess(
       // 키가 식별자다(주소, 버튼 id, AI의 {{genre}}). 화면처럼 앞뒤 공백을 뺀 이름으로 본다
       if (!id.trim()) ctx.addIssue({ code: "custom", message: "genre-id-empty" });
       if (NUMERIC_NAME.test(id)) ctx.addIssue({ code: "custom", message: coded("genre-id-numeric", { id }) });
+      // 플레이어는 자동재생이 꺼진 상태를 이 값으로 나타낸다
+      if (id.trim() === AUTOPLAY_OFF) ctx.addIssue({ code: "custom", message: coded("genre-id-reserved", { id }) });
       // 디스코드 선택지 값(식별자)은 100자까지
       if (id.length > 100) ctx.addIssue({ code: "custom", message: coded("genre-id-long", { head: id.slice(0, 20) }) });
     }

@@ -27,7 +27,7 @@ type Options = {
   warm?: WarmerDeps["warm"];
 };
 
-function makeWarmer({ queue = [], currentTrack = null, loop = false, cached = new Set(), busy = new Set(), fail = new Set(), guildId = "g1", warm }: Options = {}) {
+function makeWarmer({ queue = [], currentTrack = null, loop = "off", cached = new Set(), busy = new Set(), fail = new Set(), guildId = "g1", warm }: Options = {}) {
   const warmed: Array<string | undefined> = [];
   const protection: Array<{ gid: string; keys: string[] }> = [];
   const player: WarmerHost = { queue, currentTrack, loop, guild: { id: guildId } };
@@ -192,7 +192,7 @@ test("루프 도중 대기열이 바뀌면 멈추고, 다음 안정된 틱이 �
   const warmed: Array<string | undefined> = [];
   let release = () => {};
 
-  const player: WarmerHost = { queue, currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue, currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 0,
@@ -382,7 +382,7 @@ test("키가 정해지면 다음 틱에 다시 다운로드하지 않는다", as
   const cached = new Set<string | undefined>();
   const warmed: string[] = [];
 
-  const player: WarmerHost = { queue: [spotify], currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue: [spotify], currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 0,
@@ -455,7 +455,7 @@ test("사용자가 넣은 곡은 빼지 않는다. 없어졌다는 것을 알아
 test("곡 사이에 쉬는 도중 멈추면 루프가 끝나고, 다시 시작하면 이어 다운로드한다", async () => {
   const warmed: Array<string | undefined> = [];
   const cached = new Set<string | undefined>();
-  const player: WarmerHost = { queue: [track("a"), track("b")], currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue: [track("a"), track("b")], currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 60_000, // 곡 사이 쉬기. 멈추지 않으면 테스트 동안 깨지 않는다

@@ -191,7 +191,7 @@ test("ensurePlayer: textChannel을 null로 덮어쓰지 않는다 (대시보드�
 
 // 이 서버에 붙어 있는 플레이어
 function seedPlayer(bot: TestBot) {
-  bot.players.set(GUILD_ID, fakePlayer({ bindChannels: Player.prototype.bindChannels, movePanel: Player.prototype.movePanel, restoreSettings: Player.prototype.restoreSettings, textChannel: makeChannel("t"), voiceChannel: null, queue: [], loop: false, releaseLoopForLive: () => true, hasLiveTrack: () => false }));
+  bot.players.set(GUILD_ID, fakePlayer({ bindChannels: Player.prototype.bindChannels, movePanel: Player.prototype.movePanel, restoreSettings: Player.prototype.restoreSettings, textChannel: makeChannel("t"), voiceChannel: null, queue: [], loop: "off", releaseLoopForLive: () => true, hasLiveTrack: () => false }));
 }
 
 // 검색어나 찾은 곡 가운데 하나와 나머지 선택
@@ -335,14 +335,14 @@ test("라이브가 대기열에 들어오면 반복을 푼다", async () => {
   player.loop = "queue";
   player.releaseLoopForLive = () => {
     released++;
-    player.loop = false;
+    player.loop = "off";
     return true;
   };
 
   await requestPlayback(bot, args);
 
   assert.equal(released, 1);
-  assert.equal(player.loop, false);
+  assert.equal(player.loop, "off");
 });
 
 test("query 경로: 해석 결과를 코어에 그대로 넘긴다", async () => {

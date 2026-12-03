@@ -93,7 +93,7 @@ function makeSetup(state: State = {}) {
     sessionId: "s1",
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     pause: { heldBy: null, userPaused: false },
     volume: 100,

@@ -16,6 +16,7 @@ import type { BotText } from "./text/index.ts";
 import type { Player } from "../player/player.ts";
 import type { QueuedTrack } from "../player/track.ts";
 import type { DiscordArt } from "./discord-art.ts";
+import { autoplayGenre } from "../rules/autoplay-mode.ts";
 
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
@@ -44,7 +45,7 @@ function aboutTrack(T: BotText, player: Player, track: QueuedTrack) {
 function nextValue(T: BotText, player: Player) {
   const N = T.info.nowPlaying();
   const next = player.queue?.[0];
-  if (!next) return player.autoplay ? N.nextByAutoplay : N.nextNone;
+  if (!next) return autoplayGenre(player.autoplay) ? N.nextByAutoplay : N.nextNone;
   return `[${linkLabel(T.labels.songTitle(next.title))}](${next.pageUrl})${next.artist ? ` · ${escapeMd(next.artist)}` : ""}`;
 }
 

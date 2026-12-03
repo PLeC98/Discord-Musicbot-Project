@@ -77,7 +77,7 @@ function fakePlayer({ user = false, holds = [] as Hold[], ...over }: { user?: bo
     currentTrack: track("지금"),
     queue: [track("a"), track("b")],
     previousTracks: [track("전")],
-    loop: false,
+    loop: "off",
     pause,
     get paused() {
       return pause.silent;
@@ -275,7 +275,7 @@ test("반복: 모드 확인, 라이브가 있으면 켜기만 거절", async () 
   assert.equal(codeOf(await controls.loop(fakePlayer(), DJ, "all")), "bad-loop-mode");
   const live = fakePlayer({ hasLiveTrack: () => true });
   assert.equal(codeOf(await controls.loop(live, DJ, "track")), "live-no-loop");
-  assert.equal((await controls.loop(live, DJ, false)).ok, true, "끄는 것은 언제나 통한다");
+  assert.equal((await controls.loop(live, DJ, "off")).ok, true, "끄는 것은 언제나 통한다");
 });
 
 test("섞기, 비우기: 곡 수가 모자라면 거절", async () => {
@@ -479,12 +479,12 @@ test("자동재생: 권한부터. DJ 계층이고 봇이 쉬면 소환할 수 �
 
 test("자동재생 끄기: 플레이어가 없으면 거절. 끄고 응답한 뒤 패널에 알린다", async () => {
   const seen = panel();
-  assert.deepEqual(await controls.autoplay(null, DJ, false, { create: () => assert.fail("끌 때는 만들지 않는다") }), { ok: false, code: "no-song" });
+  assert.deepEqual(await controls.autoplay(null, DJ, "off", { create: () => assert.fail("끌 때는 만들지 않는다") }), { ok: false, code: "no-song" });
 
   const order: string[] = [];
   const p = fakePlayer({ autoplay: "가요", setAutoplay: (g: unknown) => order.push(`set:${g}`) });
-  assert.deepEqual(await controls.autoplay(p, DJ, false, { onAccepted: () => order.push("answer") }), { ok: true, genre: false, started: false });
-  assert.deepEqual(order, ["set:false", "answer"]);
+  assert.deepEqual(await controls.autoplay(p, DJ, "off", { onAccepted: () => order.push("answer") }), { ok: true, genre: "off", started: false });
+  assert.deepEqual(order, ["set:off", "answer"]);
   assert.deepEqual(seen, ["refresh"]);
 });
 
@@ -581,7 +581,7 @@ test("자동재생: 권한 판정 뒤 중단되면(go가 예외를 던짐, 대�
   };
   const [genre] = Object.keys(genreConfig.genres().genres);
   const p = fakePlayer({ setAutoplay: () => assert.fail("바꾸지 않는다") });
-  await assert.rejects(controls.autoplay(p, DJ, false, { go: ended }), /세션이 끝났다/);
+  await assert.rejects(controls.autoplay(p, DJ, "off", { go: ended }), /세션이 끝났다/);
   await assert.rejects(controls.autoplay(null, DJ, genre, { create: () => assert.fail("만들지 않는다"), go: ended }), /세션이 끝났다/);
 });
 
@@ -615,7 +615,7 @@ test("조작은 패널 갱신을 기다리지 않고 돌아온다(응답이 패�
       ["대기열 ID로 빼기", () => controls.removeEntries(fakePlayer({ queue: [entered("a", 1)] }), DJ, [1])],
       ["대기열 ID로 옮기기", () => controls.moveEntry(fakePlayer({ queue: [entered("a", 1), entered("b", 2)] }), DJ, 1, null)],
       ["비우기", () => controls.clear(fakePlayer(), DJ)],
-      ["자동재생 끄기", () => controls.autoplay(fakePlayer({ autoplay: "kpop", setAutoplay: () => {} }), DJ, false)],
+      ["자동재생 끄기", () => controls.autoplay(fakePlayer({ autoplay: "kpop", setAutoplay: () => {} }), DJ, "off")],
     ];
     for (const [name, run] of runs) {
       const r = await raced(run());

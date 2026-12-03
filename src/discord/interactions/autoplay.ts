@@ -17,6 +17,7 @@ import { LIFETIME, noticeSelf, toAll, toSelf, unlessGone } from "../../ui/delive
 import logger from "../../infra/log/logger.ts";
 import { privateText, publicText } from "../../ui/language.ts";
 import { L } from "../../infra/log/text.ts";
+import { AUTOPLAY_OFF, autoplayGenre } from "../../rules/autoplay-mode.ts";
 
 const log = logger.child({ category: "events" });
 
@@ -47,8 +48,8 @@ async function sendMenu(interaction: RepliableInteraction, build: () => Menu, em
  */
 async function answerAutoplay(interaction: RepliableInteraction<"cached">, player: Player | undefined, emojis: AppEmojis | undefined) {
   const actor = { member: interaction.member };
-  if (player?.autoplay) {
-    const r = await controls.autoplay(player, actor, false, { onAccepted: () => sendMenu(interaction, () => buildAutoplayOffMenu(privateText(interaction)), emojis) });
+  if (autoplayGenre(player?.autoplay)) {
+    const r = await controls.autoplay(player, actor, AUTOPLAY_OFF, { onAccepted: () => sendMenu(interaction, () => buildAutoplayOffMenu(privateText(interaction)), emojis) });
     if (!r.ok) return noticeSelf(interaction, controlMessage(privateText(interaction), r));
     return;
   }

@@ -18,7 +18,7 @@ function makeTrack(title: string, duration = 100) {
 }
 
 // 대기열 소진 처리까지 도는 하네스. playback-loop 테스트의 것은 반복 전이용이라 여기까지 오지 않는다.
-function makePlayer({ autoplay = false, current = makeTrack("A"), picked = false }: { autoplay?: string | false; current?: ReturnType<typeof makeTrack> | null; picked?: boolean } = {}) {
+function makePlayer({ autoplay = "off", current = makeTrack("A"), picked = false }: { autoplay?: string; current?: ReturnType<typeof makeTrack> | null; picked?: boolean } = {}) {
   const calls = { idleLeave: 0, playbackEnd: [] as string[], autoplay: 0, voiceStatus: 0 };
   return fakePlayer(
     {
@@ -39,7 +39,7 @@ function makePlayer({ autoplay = false, current = makeTrack("A"), picked = false
       _endWaiters: new Set(),
       _resetFailures: Player.prototype._resetFailures,
       previousTracks: [],
-      loop: false,
+      loop: "off",
       queue: [],
       autoplay,
       _endReason: null,
@@ -105,7 +105,7 @@ test("자동재생이 곡을 선택하면 종료 흐름을 타지 않는다", as
 });
 
 test("자동재생이 꺼져 있으면 종전대로 대기열 소진", async () => {
-  const p = makePlayer({ autoplay: false });
+  const p = makePlayer({ autoplay: "off" });
 
   await onTrackEnd.call(p, "idle");
 

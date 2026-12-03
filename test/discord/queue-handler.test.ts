@@ -34,7 +34,7 @@ function player(entries: number[]) {
     currentTrack: song(1),
     queue: entries.map(song),
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     isLive: false,
     isPlayStarting: false,

@@ -42,7 +42,7 @@ const client = { isReady: () => true, guilds: { cache: new Map([[GUILD_ID, guild
 const bot = fakeBot({ client, players: new Map<string, Player>(), panels: { noticeChannel: async (): Promise<unknown> => null } });
 
 function makePlayer(queue: object[] = []) {
-  return fakePlayer({ currentTrack: null, queue, previousTracks: [], volume: 50, loop: false, pause: { userPaused: false, heldBy: null }, audioPlayer: { state: { status: "idle" } }, getCurrentTime: () => 0 });
+  return fakePlayer({ currentTrack: null, queue, previousTracks: [], volume: 50, loop: "off", pause: { userPaused: false, heldBy: null }, audioPlayer: { state: { status: "idle" } }, getCurrentTime: () => 0 });
 }
 
 // 가짜 검색: 받은 검색어를 적고 정해 둔 답(또는 던질 것)을 준다

@@ -31,6 +31,7 @@ const genres = {
   "genres-too-many": (p) => `장르가 ${p.count}개예요. 디스코드 선택 메뉴는 ${p.max}개까지만 보여 줘요`,
   "genre-id-empty": () => "장르 식별자가 비어 있어요",
   "genre-id-numeric": (p) => `"${p.id}": 숫자만으로 된 식별자는 순서가 어긋나요. "${p.id}s"처럼 글자를 붙여 주세요`,
+  "genre-id-reserved": (p) => `"${p.id}": 자동재생을 끈 상태를 나타내는 값이라 장르 식별자로 쓸 수 없어요. 다른 이름을 붙여 주세요`,
   "genre-id-long": (p) => `"${p.head}…": 식별자는 100자까지 쓸 수 있어요`,
   "defaults-prefetch": () => "prefetchCount는 1 이상이어야 해요",
   "defaults-min-duration": () => "minDurationSec은 0 이상이어야 해요",

@@ -12,7 +12,7 @@ const t = (title: string, extra: Partial<QueuedTrack> = {}): QueuedTrack => ({ t
 const titles = (arr: QueuedTrack[]) => arr.map((x) => x.title);
 
 function make({ current = null, queue = [], history = [] }: { current?: QueuedTrack | null; queue?: QueuedTrack[]; history?: QueuedTrack[] } = {}) {
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   trackState.restore(p, { current, queue: [...queue], history: [...history] });
   return p;
@@ -213,7 +213,7 @@ test("rewind: 대기열 반복에서 이전 곡(고리)을 누른 뒤 반복을 
   next("skip"); // 지금 C, 기록 A, B
   trackState.rewindRing(p);
   next("previous"); // 지금 B(고리로 되돌림), 기록은 그대로 A, B
-  p.loop = false;
+  p.loop = "off";
   assert.equal(trackState.rewind(p), A, "기록 끝의 B는 지금 곡이라 건너뛰고 A");
   next("previous");
   assert.equal(p.currentTrack, A);

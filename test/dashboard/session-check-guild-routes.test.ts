@@ -52,8 +52,8 @@ const track = (title: string, id = title) => ({ id, title, artist: "가수", dur
 // 곡을 틀고 있는 플레이어. 텍스트 채널을 정하지 않았다
 function playingPlayer() {
   return fakePlayer({
-    autoplay: false as string | false,
-    setAutoplay(genre: string | false) {
+    autoplay: "off" as string,
+    setAutoplay(genre: string) {
       changes.push(`autoplay ${genre}`);
       this.autoplay = genre;
     },
@@ -66,7 +66,7 @@ function playingPlayer() {
     currentTrack: track("곡"),
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "playing" } },
     getCurrentTime: () => 0,
@@ -88,7 +88,7 @@ function stalePlayer() {
     queue: [],
     previousTracks: [],
     volume: 50,
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "idle" } },
     getCurrentTime: () => 0,
@@ -174,7 +174,7 @@ test("자동재생: 전용 채널을 찾는 사이 세션이 끝나면 401이고
   const r = await who.call("POST", `/api/guilds/${GUILD_ID}/player/autoplay`, { genre });
   assert.ok(at.channel.fired, "채널 찾기에서 세션을 끝냈다");
   assert.deepEqual(outcome(r), ENDED);
-  assert.equal(player.autoplay, false);
+  assert.equal(player.autoplay, "off");
 });
 
 test("곡 추가: 곡을 찾는 사이 세션이 끝나면 401이고 곡을 넣지 않는다", async () => {

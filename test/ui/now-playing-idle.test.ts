@@ -110,7 +110,7 @@ function makePlayer(guild: Guild, textChannel: GuildTextBasedChannel, over: obje
     sessionId: "s1",
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     pause: { heldBy: null, userPaused: false },
     getCurrentTime: () => 0,

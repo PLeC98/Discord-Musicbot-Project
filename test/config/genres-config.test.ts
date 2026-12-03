@@ -40,6 +40,12 @@ test("true, false, null도 장르 식별자로 쓸 수 있고, 비었거나 공�
   for (const id of ["", "  "]) assert.deepEqual(one(id), ["장르 식별자가 비어 있어요"], JSON.stringify(id));
 });
 
+test("off 는 꺼진 자동재생을 나타내는 값이라 장르 식별자로 쓸 수 없다", () => {
+  const one = (id: string) => validateGenres({ genres: { [id]: { sources: [{ type: "keyword", keywords: ["a"] }] } } });
+  for (const id of ["off", " off "]) assert.match(one(id).join(" "), /자동재생을 끈 상태를 나타내는 값/, JSON.stringify(id));
+  assert.deepEqual(one("offline"), [], "off 로 시작할 뿐이면 괜찮다");
+});
+
 test("숫자만으로 된 장르 이름은 쓸 수 없다", () => {
   // JavaScript 객체가 정수처럼 생긴 키를 앞으로 당겨서, 드래그해서 옮긴 순서가 조용히 어긋난다.
   write("genres", { defaults: {}, genres: { 80: { sources: [{ type: "keyword", keywords: ["pop"] }] } } });

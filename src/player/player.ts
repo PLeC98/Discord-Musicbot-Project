@@ -20,6 +20,7 @@ import { ChannelType, PermissionFlagsBits, type Guild, type GuildTextBasedChanne
 import type { AudioPlayer, AudioPlayerState, VoiceConnection } from "@discordjs/voice";
 import type { QueuedTrack } from "./track.ts";
 import type { Loop } from "../rules/loop-cycle.ts";
+import { AUTOPLAY_OFF, autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
 import type { WarmerDeps } from "./queue-warmer.ts";
 import type { AudioSplicer } from "../media/audio-splicer.ts";
 import type { Deps as AutoplayDeps } from "../autoplay/route.ts";
@@ -298,7 +299,7 @@ class Player {
   volume: number;
   loop: Loop;
   /** 끄면 false, 켜면 장르 이름 */
-  autoplay: string | false;
+  autoplay: Autoplay;
   // 화면(ui)이 채우는 패널
   nowPlayingMessage: PanelMessage | null;
   nowPlayingWebhook?: PanelHook | null;
@@ -378,8 +379,8 @@ class Player {
     trackState.init(this);
     // 사람이 바꾸는 재생 설정. 세션에 저장되어 다시 시작할 때 돌아온다
     this.volume = guildSettings.resolveVolume(guild.id); // 이 서버에서 마지막으로 정한 볼륨
-    this.loop = false;
-    this.autoplay = false;
+    this.loop = "off";
+    this.autoplay = AUTOPLAY_OFF;
 
     this.nowPlayingMessage = null; // 이 재생의 패널 메시지
 
@@ -1162,7 +1163,7 @@ class Player {
   previous() {
     // 틀고 있는 곡이 없으면 멈출 것도 없다. 멈춤이 곡 끝을 부르지 않아 되감은 곡이 대기열에 걸린 채 남는다
     if (!this.currentTrack) return false;
-    clog.info(L.control.previousTrackPlayed({ track: this._trackLabel(), history: this.previousTracks?.length ?? 0, loop: this.loop || "off" }));
+    clog.info(L.control.previousTrackPlayed({ track: this._trackLabel(), history: this.previousTracks?.length ?? 0, loop: this.loop }));
     // 한 곡 반복 중이거나 고리에 지금 곡뿐이면 지금 곡을 처음부터 다시 튼다. 대기열, 기록은 그대로다
     if (this._restartsOnPrevious()) {
       this.watch.stopOverflow();
@@ -1214,32 +1215,33 @@ class Player {
 
   /** 라이브가 대기열에 들어왔을 때 걸려 있던 반복을 푼다. 풀었으면 true. */
   releaseLoopForLive() {
-    if (!this.loop) return false;
+    if (this.loop === "off") return false;
     clog.info(L.control.loopReleasedForLive({ mode: this.loop }));
-    this.setLoop(false);
+    this.setLoop("off");
     return true;
   }
 
   setLoop(mode: Loop) {
     // 끝이 없는 것은 반복할 수 없다. 켜려는 요청만 막고 끄는 것은 언제나 통한다.
-    if (mode && this.hasLiveTrack()) {
+    if (mode !== "off" && this.hasLiveTrack()) {
       clog.info(L.control.loopRejectedLive({ mode }));
       return this.loop;
     }
-    if (this.loop !== mode) clog.info(L.control.loopChanged({ from: this.loop || "off", to: mode || "off" }));
+    if (this.loop !== mode) clog.info(L.control.loopChanged({ from: this.loop, to: mode }));
     this.loop = mode;
     this.settingsSink?.onSettingsChanged();
     return this.loop;
   }
 
   /**
-   * 자동재생 장르 설정(false면 끔). 진입점은 `player.autoplay`에 직접 대입하지 않고 여기를 지난다.
+   * 자동재생 장르 설정(AUTOPLAY_OFF 나 빈 값이면 끔). 진입점은 `player.autoplay`에 직접 대입하지 않고 여기를 지난다.
    * 그래야 대기열이 저절로 늘어난 이유(누가 켰나)가 로그에 남는다.
    */
-  setAutoplay(genre: string | false | null | undefined) {
-    const next = genre || false;
+  setAutoplay(genre: Autoplay | null | undefined) {
+    const on = autoplayGenre(genre);
+    const next = on ?? AUTOPLAY_OFF;
     const changed = this.autoplay !== next;
-    if (changed) clog.info(L.control.autoplayChanged({ from: this.autoplay || "off", to: next || "off" }));
+    if (changed) clog.info(L.control.autoplayChanged({ from: this.autoplay, to: next }));
     this.autoplay = next;
 
     // 미리 선택해 둔 곡은 껐으면 남을 이유가 없고, 장르를 바꿨으면 이전 장르의 곡이다.
@@ -1247,7 +1249,7 @@ class Player {
     if (changed) {
       const dropped = trackState.dropAutoplay(this);
       if (dropped > 0) clog.info(L.control.autoplayPrefetchDropped({ count: dropped }));
-      if (next) this.ensureAutoplayNext().catch((error: unknown) => log.warn(L.player.autoplayGenreChangePrefetchFailed({ guild: guildLabel(this), genre: next, error: messageOf(error) })));
+      if (on) this.ensureAutoplayNext().catch((error: unknown) => log.warn(L.player.autoplayGenreChangePrefetchFailed({ guild: guildLabel(this), genre: on, error: messageOf(error) })));
     }
     this.settingsSink?.onSettingsChanged();
     return this.autoplay;
@@ -1277,7 +1279,7 @@ class Player {
 
   // 사용자가 곡을 빼서 자동재생 곡이 정해 둔 수(prefetchCount)보다 적어졌으면 다음 곡이 시작하기 전에 다시 채운다(기다리지 않는다). after: 로그에 쓰는 앞선 동작
   _refillAutoplay(after: LogText) {
-    this.ensureAutoplayNext().catch((error: unknown) => log.warn(L.player.autoplayRefillFailed({ action: after, guild: guildLabel(this), genre: this.autoplay || "off", error: messageOf(error) })));
+    this.ensureAutoplayNext().catch((error: unknown) => log.warn(L.player.autoplayRefillFailed({ action: after, guild: guildLabel(this), genre: this.autoplay, error: messageOf(error) })));
   }
 
   moveInQueue(from: number, to: number) {
@@ -1490,7 +1492,8 @@ class Player {
       playerEvents.refresh(this).catch((error) => log.warn(L.player.nextPanelRefreshFailed({ error: messageOf(error) })));
       return true;
     }
-    return this.autoplay ? this._continueAutoplay(this.autoplay) : false;
+    const genre = autoplayGenre(this.autoplay);
+    return genre ? this._continueAutoplay(genre) : false;
   }
 
   // 대기열이 비어 자동재생으로 잇는다. 틀었으면 true
@@ -1500,14 +1503,14 @@ class Player {
       // 알 수 없는 장르(장르 목록 변경 전에 저장된 세션 등). 끄고 알린 뒤 일반 대기열 종료 흐름으로
       log.warn(L.player.autoplayUnknownGenre({ genre }));
       if (!this.quietFailures) playerEvents.notice(this, "autoplay-unknown-genre", { genre }).catch(noticeFailed(this, "autoplay-unknown-genre"));
-      this.setAutoplay(false);
+      this.setAutoplay(AUTOPLAY_OFF);
       return false;
     }
     const missing = genreConfig.unusableGenre(genre);
     if (missing) {
       log.warn(L.player.autoplayGenreUnusable({ genre, sources: missing.map(logSourceLabel).join(", ") }));
       if (!this.quietFailures) playerEvents.notice(this, "autoplay-genre-unusable", { genre, keys: missing.join(", ") }).catch(noticeFailed(this, "autoplay-genre-unusable"));
-      this.setAutoplay(false);
+      this.setAutoplay(AUTOPLAY_OFF);
       return false;
     }
     this.retry = FRESH;
@@ -1557,7 +1560,8 @@ class Player {
    * job: 실행한 yt-dlp의 작업(미리 선택은 prefetch라 yt-dlp의 백그라운드 큐에 선다)
    */
   async pickAutoplayTrack(job: Job | null = null) {
-    if (!this.autoplay || typeof this.autoplay !== "string") return null;
+    const genre = autoplayGenre(this.autoplay);
+    if (!genre) return null;
 
     try {
       // 장르 정의와 기준값은 장르 설정 한 곳에서 관리. 장르가 기준값을 덮어쓴다.
@@ -1570,19 +1574,19 @@ class Player {
 
       const picked = await inGuild(this.guild.id, () => this.io.pickAutoplay(cfg, recent, this.autoplayDeps), job);
       if (!picked) {
-        log.warn(L.player.autoplayNoPick({ genre: this.autoplay }));
+        log.warn(L.player.autoplayNoPick({ genre }));
         return null;
       }
 
       picked.requestedBy = this.guild.members.me?.user;
       picked.autoplay = true; // 대기열 표시, 정리에서 사용자 곡과 구분한다
-      if (this.autoplay) picked.autoplayGenre = this.autoplay;
+      picked.autoplayGenre = autoplayGenre(this.autoplay) ?? genre;
 
       // 어디서 어떻게 왔는지 한 줄. "이 곡이 왜 나왔지"를 로그로 되짚는 근거다.
       // platform으로는 구분하지 못한다. 음원을 직접 트는 곡도 platform은 출처 이름(anisongdb 등)이다.
       // 소리가 어디서 오는지는 음원 주소가 구분한다.
       const how = picked.audioFoundBy === "pinned" ? L.control.autoplayFromPinned({ url: picked.audioUrl }) : L.control.autoplayAudioFrom({ kind: inputKind(picked.audioUrl), url: picked.audioUrl, ledger: picked.audioFoundBy === "ledger" });
-      clog.info(L.control.autoplayPicked({ title: logTitle(picked.title), artist: picked.artist || "?", genre: this.autoplay, source: picked.pickedFrom || "?", how }));
+      clog.info(L.control.autoplayPicked({ title: logTitle(picked.title), artist: picked.artist || "?", genre: picked.autoplayGenre, source: picked.pickedFrom || "?", how }));
       return picked;
     } catch (error) {
       log.error(L.player.autoplayError({ error: messageOf(error) }));
@@ -1597,11 +1601,11 @@ class Player {
    * 여기까지 왔다는 것은 한 번 삐끗한 것이 아니라 정말로 낼 것이 없다는 뜻이다.
    */
   _giveUpAutoplay() {
-    if (!this.autoplay) return;
-    const genre = this.autoplay;
+    const genre = autoplayGenre(this.autoplay);
+    if (!genre) return;
     log.warn(L.player.autoplayGaveUp({ genre }));
     playerEvents.notice(this, "autoplay-gave-up", { genre }).catch(noticeFailed(this, "autoplay-gave-up"));
-    this.setAutoplay(false);
+    this.setAutoplay(AUTOPLAY_OFF);
   }
 
   /** 지금 선택해서 바로 튼다. 곡이 끝났을 때와, 아무것도 안 틀고 있을 때 켠 경우. 틀었으면 true. */
@@ -1675,7 +1679,7 @@ class Player {
   // 지금 장르의 자동재생 설정. 기준값 위에 장르 설정을 얹는다. 모르는 장르면 null.
   _autoplayConfig() {
     const { defaults, genres } = genreConfig.genres();
-    const name = this.autoplay;
+    const name = autoplayGenre(this.autoplay);
     const genre = name ? genres[name] : undefined;
     // 이름도 같이 넘긴다. AI 보조가 "이 장르가 맞나"를 판정할 때 쓴다(autoplay/assist).
     // 제외 키워드는 전역 하나다(장르마다 두지 않는다. 키워드 출처 필드가 덮어쓴다, autoplay/route)
@@ -1684,7 +1688,7 @@ class Player {
 
   // 미리 선택해 둘 수 있는 상태인가. 선택하기 전과 넣기 직전에 같은 것을 본다.
   _canPrefetchAutoplay() {
-    if (!this.autoplay || typeof this.autoplay !== "string") return false;
+    if (!autoplayGenre(this.autoplay)) return false;
     if (this.lifecycle.released) return false; // 일시정지해 뒀거나 휴면 중인 동안(망이 끊겼을 수 있다, 듣는 사람이 없다) 더 고르지 않는다
     if (!this.currentTrack) return false; // 틀고 있는 게 없으면 미리 둘 이유가 없다
     if (this.loop === "track") return false; // 한 곡 반복이면 다음 곡으로 넘어가지 않는다
@@ -1740,7 +1744,7 @@ class Player {
     this.heldPositionMs = 0;
 
     // 대기열이 비었어도 자동재생 중이면 멈추지 않는다. 그대로 두면 봇이 얼어붙는다.
-    if (this.queue.length === 0 && this.autoplay) {
+    if (this.queue.length === 0 && autoplayGenre(this.autoplay)) {
       trackState.setCurrent(this, null);
       if (await this.playAutoplayNow()) return;
     }
@@ -1915,7 +1919,7 @@ class Player {
   }
 
   /** 저장된 설정을 복원한다(세션 복원). 억제 사유는 건드리지 않는다(지금 음성 상태에서 계산하므로 syncHolds가 맞춘다) */
-  restoreSettings({ volume, loop, autoplay, userPaused }: { volume?: number | null; loop: Loop; autoplay: string | false; userPaused: boolean }) {
+  restoreSettings({ volume, loop, autoplay, userPaused }: { volume?: number | null; loop: Loop; autoplay: Autoplay; userPaused: boolean }) {
     this.pause.setUser(userPaused);
     if (typeof volume === "number") this.volume = Math.max(0, Math.min(VOLUME_MAX, volume));
     this.loop = loop;

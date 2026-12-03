@@ -263,7 +263,7 @@ async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source
 // 새로 트는 곡이 인트로 끝에서 시작하면 그 앞을 건너뛴 구간으로 적는다(prepareStart)
 function recordHanded(player: Player, pb: CurrentPlayback, { continued, liveReopen }: { continued: boolean; liveReopen: boolean }) {
   player._observeListeners();
-  player.recorder.handed({ track: pb.track, startOffsetMs: pb.startOffsetMs, resource: pb.resource, lengthMs: pb.lengthMs, title: pb.streamTitle }, { continued, liveReopen, loop: player.loop || "off" });
+  player.recorder.handed({ track: pb.track, startOffsetMs: pb.startOffsetMs, resource: pb.resource, lengthMs: pb.lengthMs, title: pb.streamTitle }, { continued, liveReopen, loop: player.loop });
   const intro = continued || liveReopen ? 0 : introOffsetMs(pb.sponsor);
   if (intro > 0 && intro === pb.startOffsetMs) player.recorder.skipped(0, intro);
 }

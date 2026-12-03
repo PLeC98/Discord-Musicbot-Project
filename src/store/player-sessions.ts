@@ -10,6 +10,7 @@ import type { SessionTrackRow as TrackRow } from "./rows.ts";
 import { isAudioFoundBy } from "../rules/audio-found-by.ts";
 import { L } from "../infra/log/text.ts";
 import type { RequestMeta } from "../rules/listening.ts";
+import type { Loop } from "../rules/loop-cycle.ts";
 
 // 끼워넣을 때 양옆의 중간값을 쓰므로 간격이 클수록 재번호 없이 오래 버틴다
 const GAP = 1_000_000_000;
@@ -19,7 +20,6 @@ const SEQ_LIMIT = Number.MAX_SAFE_INTEGER - GAP;
 const TRACK_COLUMNS = ["track_id", "page_url", "request_key", "audio_url", "title", "artist", "album", "duration_sec", "thumbnail", "platform", "is_live", "requester_id", "entry", "audio_found_by"] as const;
 
 type Slot = "current" | "queue" | "history";
-type LoopMode = "off" | "track" | "queue";
 
 /** 저장할 곡(여기서 읽는 필드만 적는다). 대기열의 곡에 되읽은 곡의 필드(requesterId)가 섞여 온다 */
 type TrackIn = {
@@ -53,7 +53,7 @@ type SessionRow = {
   voice_channel_id: string | null;
   text_channel_id: string | null;
   volume: number;
-  loop_mode: LoopMode;
+  loop_mode: Loop;
   autoplay: string | null;
   user_paused: number;
   position_ms: number;
@@ -65,7 +65,7 @@ type SessionState = {
   voiceChannelId?: string | null;
   textChannelId?: string | null;
   volume?: number;
-  loopMode?: LoopMode;
+  loopMode?: Loop;
   autoplay?: string | null;
   userPaused?: boolean;
   positionMs?: number;
@@ -536,4 +536,4 @@ const hasTracks = (saved: RestoredSession | null): saved is RestoredSession => B
 export { PlayerSessionStore, sessions, hasTracks, clearRequester, requestedBy, requestedTracks, GAP, SEQ_LIMIT };
 
 type RestoredSession = NonNullable<ReturnType<PlayerSessionStore["load"]>>;
-export type { TrackIn, SessionState, RestoredTrack, RestoredSession, LoopMode };
+export type { TrackIn, SessionState, RestoredTrack, RestoredSession };

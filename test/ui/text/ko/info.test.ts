@@ -13,7 +13,7 @@ test("모든 문장", () => {
       info.license(),
       info.nowPlaying().title,
       info.nowPlaying().line("stats", info.nowPlaying().status, "값"),
-      info.nowPlayingStatus({ playing: true, paused: false, volume: 80, loop: false }),
+      info.nowPlayingStatus({ playing: true, paused: false, volume: 80, loop: "off" }),
       info.nowPlayingStatus({ playing: false, paused: true, volume: 50, loop: "track" }),
       info.nowPlayingStatus({ playing: false, paused: false, volume: 50, loop: "queue" }),
       info.nowPlaying().queued(12, "43:10", false),

@@ -112,7 +112,7 @@ function interaction({ player = null, options = {}, userId = "u1", guildRoles = 
 
 // ── /nowplaying ───────────────────────────────────────────────────────
 
-type Status = { playing: boolean; paused: boolean; volume: number; loop: string | false };
+type Status = { playing: boolean; paused: boolean; volume: number; loop: string };
 
 function nowPlayer(track: object | null, status: Status = { playing: true, paused: false, volume: 70, loop: "track" }) {
   const audio = status.playing ? "playing" : status.paused ? "paused" : "idle";
@@ -219,7 +219,7 @@ test("/nowplaying: 멈춤, 준비 중, 대기열 반복, 길이를 모르면 진
   assert.ok(lines.includes("-# ⏭️ **다음** 없음"));
   assert.ok(!lines.some((line) => line.includes("**자동재생**")), "자동재생이 꺼져 있으면 줄이 없다");
 
-  const stopped = interaction({ player: nowPlayer({ title: "곡", url: "u" }, { playing: false, paused: false, volume: 1, loop: false }) });
+  const stopped = interaction({ player: nowPlayer({ title: "곡", url: "u" }, { playing: false, paused: false, volume: 1, loop: "off" }) });
   await run(await command("nowplaying"), stopped.it, stopped.bot);
   assert.ok(nowLines(stopped.log[0][1]).includes("-# 📊 **상태** ⏳ 준비 중 • 🔊 1%"));
 
@@ -237,7 +237,7 @@ test("/nowplaying: 멈춤, 준비 중, 대기열 반복, 길이를 모르면 진
 
 // ── /queue ────────────────────────────────────────────────────────────
 
-const queuePlayer = (current: object | null, queue: object[]) => ({ currentTrack: current, queue, isLive: false, paused: false, loop: false, autoplay: false, sessionId: "S", getCurrentTime: () => 0 });
+const queuePlayer = (current: object | null, queue: object[]) => ({ currentTrack: current, queue, isLive: false, paused: false, loop: "off", autoplay: "off", sessionId: "S", getCurrentTime: () => 0 });
 // 대기열 화면은 보는 사람의 역할로 버튼을 고른다. 서버 관리자는 DJ다
 const queueViewer = { id: "u1", permissions: { has: () => true }, roles: { cache: new Map() }, guild: { id: "g1", roles: { cache: new Map() } } };
 const viewing = <T extends { it: object }>(one: T) => (Object.assign(one.it, { member: queueViewer }), one);

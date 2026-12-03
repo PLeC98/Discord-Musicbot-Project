@@ -89,10 +89,11 @@ import { COMPONENTS_BYTES_MAX, componentsBytes } from "./message-size.ts";
 import { canGoBack, canGoNext } from "../rules/controls.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
+import { AUTOPLAY_OFF, autoplayGenre } from "../rules/autoplay-mode.ts";
 
 // 끝난 패널의 버튼. 플레이어가 없어도 같은 모양을 그린다.
 // 자동재생만 살아 있고, 그 버튼은 쉬는 중의 표식(idle)을 세션 필드에 달고 나간다.
-const IDLE_CONTROLS: Controls = { sessionId: IDLE_SESSION, previousTracks: [], queue: [], loop: false, pause: { userPaused: false }, autoplay: false };
+const IDLE_CONTROLS: Controls = { sessionId: IDLE_SESSION, previousTracks: [], queue: [], loop: "off", pause: { userPaused: false }, autoplay: AUTOPLAY_OFF };
 
 // 반복 버튼의 모양. 아이콘은 표의 키(그릴 때 앱 이모지로), 색 버튼 위는 흰 기호
 const LOOP_LOOKS = {
@@ -107,7 +108,7 @@ const AUTOPLAY_LOOKS = {
 
 // 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙)
 const canBack = (p: Controls) => canGoBack({ history: p.previousTracks.length, loop: p.loop });
-const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: p.autoplay });
+const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: autoplayGenre(p.autoplay) !== null });
 // 대기열 화면은 다음 곡만 표시한다. 다음 곡이 없으면 대기열 버튼을 끈다
 const queueOff = (p: Controls, disabled: boolean) => disabled || p.queue.length === 0;
 
@@ -861,18 +862,13 @@ class NowPlayingPanel {
     const shuffleButton = new ButtonBuilder().setCustomId(id("shuffle")).setStyle(ButtonStyle.Secondary).setEmoji(buttonEmoji("shuffle")).setDisabled(disabled);
 
     // 반복 버튼은 끔 → 한 곡 반복 → 대기열 반복 차례로 돈다
-    const loopLook = LOOP_LOOKS[player.loop || "off"];
-    const loopButton = new ButtonBuilder()
-      .setCustomId(id("loop"))
-      .setLabel(T.panel.loopLabel(player.loop || "off"))
-      .setStyle(loopLook.style)
-      .setEmoji(buttonEmoji(loopLook.icon))
-      .setDisabled(disabled);
+    const loopLook = LOOP_LOOKS[player.loop];
+    const loopButton = new ButtonBuilder().setCustomId(id("loop")).setLabel(T.panel.loopLabel(player.loop)).setStyle(loopLook.style).setEmoji(buttonEmoji(loopLook.icon)).setDisabled(disabled);
 
     const labels = T.panel.buttons();
     const queueButton = new ButtonBuilder().setCustomId(id("queue")).setLabel(labels.queue).setStyle(ButtonStyle.Primary).setEmoji(buttonEmoji("queue_button")).setDisabled(queueOff(player, disabled));
 
-    const autoplayLook = AUTOPLAY_LOOKS[player.autoplay ? "on" : "off"];
+    const autoplayLook = AUTOPLAY_LOOKS[autoplayGenre(player.autoplay) ? "on" : "off"];
     const autoplayButton = new ButtonBuilder()
       .setCustomId(id("autoplay"))
       .setLabel(labels.autoplay)

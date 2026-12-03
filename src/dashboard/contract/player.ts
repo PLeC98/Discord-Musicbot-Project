@@ -1,17 +1,12 @@
 // 서버와 화면이 주고받는 모양: 재생(/api/guilds/:id/player 아래). 서버는 dashboard/player-view, routes/player가 만든다
 
-import type { Loop } from "../../rules/loop-cycle.ts";
+import { isLoop, type Loop } from "../../rules/loop-cycle.ts";
 import type { Hold } from "../../rules/holds.ts";
 import type { More, MoreOutcome } from "../../rules/more-choices.ts";
 import type { TrackInfo } from "../../player/track.ts";
 
-/** 반복 요청의 값(본문 { mode }). 끈 것은 "off"로 보낸다 */
-const LOOP_MODES = { off: false, track: "track", queue: "queue" } as const satisfies Record<string, Loop>;
-type LoopMode = keyof typeof LOOP_MODES;
-/** 받은 반복 요청 값을 반복 모드로. 모르는 값이면 undefined */
-const loopOf = (mode: unknown): Loop | undefined => (typeof mode === "string" && Object.hasOwn(LOOP_MODES, mode) ? LOOP_MODES[mode as LoopMode] : undefined);
-/** 반복 모드를 보낼 값으로 */
-const modeOf = (loop: Loop): LoopMode => (loop === false ? "off" : loop);
+/** 받은 반복 요청 값(본문 { mode })을 반복 모드로. 모르는 값이면 undefined */
+const loopOf = (mode: unknown): Loop | undefined => (isLoop(mode) ? mode : undefined);
 
 /** 대기열은 앞에서부터 이만큼만 담아 보낸다. 화면이 더 필요하면 ?queue=n으로 늘려 요청하거나 /player/queue로 다음 구간을 받는다(한 번에 QUEUE_WINDOW_MAX까지) */
 const QUEUE_PAGE = 100;
@@ -114,5 +109,5 @@ type AddReply = PlayerState & { dropped: number; queueLimited: boolean; skipped:
 /** 이어 넣기의 응답. result는 이어 넣은 결과(화면이 디스코드 더 넣기 결과와 같은 글로 그린다) */
 type MoreReply = PlayerState & { added: number; dropped: number; result: MoreOutcome; more: MoreView | null; queueMax: number };
 
-export { QUEUE_PAGE, QUEUE_WINDOW_MAX, LOOP_MODES, loopOf, modeOf };
-export type { LoopMode, RequesterRef, QueueTrackView, SponsorSegmentView, PlayingView, PlayerState, AutoplayGenres, VoiceFlags, PlayerRead, QueuePage, MoreView, AddReply, MoreReply, SearchTrack, SearchReply, AddedSummary };
+export { QUEUE_PAGE, QUEUE_WINDOW_MAX, loopOf };
+export type { RequesterRef, QueueTrackView, SponsorSegmentView, PlayingView, PlayerState, AutoplayGenres, VoiceFlags, PlayerRead, QueuePage, MoreView, AddReply, MoreReply, SearchTrack, SearchReply, AddedSummary };

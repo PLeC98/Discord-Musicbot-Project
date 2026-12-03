@@ -14,6 +14,7 @@ import { COMPONENTS_BYTES_MAX, componentsBytes } from "./message-size.ts";
 import { EDIT_SEPARATOR, editParts, entryLines, menuEntries, type Listed } from "./queue-display.ts";
 import { fitMenu } from "./menu-fit.ts";
 import type { BotText } from "./text/index.ts";
+import { autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
 
 /** 한 페이지에 보이는 곡 수 */
 const PAGE_SIZE = 10;
@@ -54,7 +55,7 @@ type PlayerLike = {
   isLive: boolean;
   paused: boolean;
   loop: Loop;
-  autoplay: string | false;
+  autoplay: Autoplay;
   sessionId?: string | null;
   getCurrentTime(): number;
 };
@@ -67,7 +68,7 @@ function queueInfoOf(player: PlayerLike, { without = null, viewer = NOBODY }: { 
   const track = player.currentTrack ? { duration: player.currentTrack.duration, isLive: player.isLive } : null;
   return {
     queue: player.queue.filter((one) => without === null || one.entry !== without),
-    now: { track, positionSec: player.getCurrentTime() / 1000, paused: player.paused, loop: player.loop, autoplay: Boolean(player.autoplay) },
+    now: { track, positionSec: player.getCurrentTime() / 1000, paused: player.paused, loop: player.loop, autoplay: autoplayGenre(player.autoplay) !== null },
     sessionId: player.sessionId ?? null,
     viewer,
   };

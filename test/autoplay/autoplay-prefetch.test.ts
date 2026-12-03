@@ -37,9 +37,9 @@ const titles = (arr: QueuedTrack[]) => arr.map((t) => t.title);
 // 가짜 플레이어에 플레이어의 메서드를 빌려 호출한다
 const asPlayer = fakePlayer;
 
-type Options = { autoplay?: string | false; current?: QueuedTrack | null; queue?: QueuedTrack[]; loop?: Loop; pick?: (this: { queue: QueuedTrack[] }) => Promise<QueuedTrack | null>; prefetch?: number };
+type Options = { autoplay?: string; current?: QueuedTrack | null; queue?: QueuedTrack[]; loop?: Loop; pick?: (this: { queue: QueuedTrack[] }) => Promise<QueuedTrack | null>; prefetch?: number };
 
-function makePlayer({ autoplay = "팝", current = user("현재곡"), queue = [], loop = false, pick, prefetch = 1 }: Options = {}) {
+function makePlayer({ autoplay = "팝", current = user("현재곡"), queue = [], loop = "off", pick, prefetch = 1 }: Options = {}) {
   const calls = { picks: 0, slept: [] as number[] };
   return asPlayer(
     {
@@ -98,7 +98,7 @@ test("곡이 돌고 대기열이 비어 있으면 한 곡을 미리 넣는다", 
 });
 
 test("미리 뽑지 않는 경우: 대기열이 차 있음, 현재곡 없음, 한곡 반복, 자동재생 꺼짐", async () => {
-  const cases = [makePlayer({ queue: [user("대기중")] }), makePlayer({ current: null }), makePlayer({ loop: "track" }), makePlayer({ autoplay: false })];
+  const cases = [makePlayer({ queue: [user("대기중")] }), makePlayer({ current: null }), makePlayer({ loop: "track" }), makePlayer({ autoplay: "off" })];
 
   for (const p of cases) {
     assert.equal(await ensureAutoplayNext.call(p), false);
@@ -145,7 +145,7 @@ test("사용자가 곡을 빼거나 대기열을 비우면 다음 곡을 기다�
 });
 
 test("자동재생이 꺼져 있으면 곡을 빼도 채우지 않는다", async () => {
-  const p = makePlayer({ autoplay: false, prefetch: 2, queue: [user("내 곡")] });
+  const p = makePlayer({ autoplay: "off", prefetch: 2, queue: [user("내 곡")] });
   Object.assign(p, { ensureAutoplayNext, _refillAutoplay: Player.prototype._refillAutoplay });
   Player.prototype.removeFromQueue.call(p, [p.queue[0]]);
   await new Promise((done) => setImmediate(done));
@@ -248,7 +248,7 @@ test("고를 곡이 없으면 끄고 알린다. 아무거나 틀지 않는다", 
   assert.equal(await playAutoplayNow.call(p), false);
   assert.deepEqual(p.panel, []);
 
-  assert.equal(p.autoplay, false, "자동재생이 꺼져야 한다");
+  assert.equal(p.autoplay, "off", "자동재생이 꺼져야 한다");
   assert.equal(p.calls.sent.length, 1);
   assert.match(p.calls.sent[0], /팝/, "어느 장르에서 못 찾았는지 알려야 한다");
 });
@@ -259,9 +259,9 @@ test("자동재생을 끄면 미리 뽑아 둔 곡만 빠진다", () => {
   const p = makePlayer({ queue: [user("내곡"), auto("자동")] });
   p.ensureAutoplayNext = async () => true;
 
-  setAutoplay.call(p, false);
+  setAutoplay.call(p, "off");
 
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
   assert.deepEqual(titles(p.queue), ["내곡"]);
 });
 

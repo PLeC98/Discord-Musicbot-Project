@@ -5,7 +5,7 @@ import { useGuildsStore, onGuildNudge } from "./guilds.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { useBusy } from "../composables/busy.ts";
 import { accepts, canSkip as skipAllowed, clockOf, onTrackOf, positionAt, retime, withReadFields, type PlayerSeen } from "../utils/playback.ts";
-import { modeOf, type PlayerRead, type PlayerState } from "../../../src/dashboard/contract/player.ts";
+import { type PlayerRead, type PlayerState } from "../../../src/dashboard/contract/player.ts";
 import { nextLoopMode } from "../../../src/rules/loop-cycle.ts";
 import { text } from "../text/index.ts";
 
@@ -107,9 +107,9 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
   // 반복도 먼저 바꿔 보여 준다(디스코드 반복 버튼과 같은 순환)
   function cycleLoop() {
     if (!data.value || isBusy("loop")) return;
-    const mode = nextLoopMode(data.value.loop ?? false);
+    const mode = nextLoopMode(data.value.loop ?? "off");
     data.value = { ...data.value, loop: mode };
-    return send("loop", { mode: modeOf(mode) }, text.player.failed.loop);
+    return send("loop", { mode }, text.player.failed.loop);
   }
 
   async function setVolume(volume: number) {

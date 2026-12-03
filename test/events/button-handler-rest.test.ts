@@ -88,13 +88,13 @@ function world({ botVoice = "v1", userVoice = "v1", player = true, handle = asyn
     queue: [] as FakeTrack[],
     previousTracks: [] as FakeTrack[],
     currentTrack: null as FakeTrack | null,
-    autoplay: false as string | false,
+    autoplay: "off" as string,
     paused: false,
     isLive: false,
     getCurrentTime: () => 0,
-    loop: false as string | false,
+    loop: "off" as string,
     releaseLoopForLive() {},
-    setAutoplay(v: string | false) {
+    setAutoplay(v: string) {
       seen.push(`autoplay:${v}`);
       p.autoplay = v;
     },
@@ -214,7 +214,7 @@ test("조작 버튼: 성공하면 곡 썸네일을 담아 응답하고 패널을
   const again = press(w, "panel:skip:S1");
   await interactionCreate.execute(again.bot, again.it);
   assert.deepEqual(again.log, [["reply", "### 🔂 곡을 되감았어요!"]]);
-  w.player.loop = false;
+  w.player.loop = "off";
   const loop = press(w, "panel:loop:S1");
   await interactionCreate.execute(loop.bot, loop.it);
   assert.equal(w.player.loop, "track");
@@ -381,7 +381,7 @@ test("자동재생 버튼: 플레이어가 없어도 받는다. 켜져 있으면
   on.player.autoplay = "가요";
   const a = press(on, "panel:autoplay:S1");
   await interactionCreate.execute(a.bot, a.it);
-  assert.deepEqual(on.seen, ["autoplay:false", "update"]);
+  assert.deepEqual(on.seen, ["autoplay:off", "update"]);
   assert.equal(a.log[0][0], "reply");
   assert.deepEqual(lifetimesOf(a.it), [LIFETIME.menu], "다시 고르기 메뉴는 메뉴 수명 뒤 지운다");
 
@@ -424,7 +424,7 @@ test("자동재생 버튼: 끝난 패널의 버튼은 플레이어가 있어도 
   on.player.autoplay = "가요";
   const b = press(on, "panel:autoplay:idle");
   await interactionCreate.execute(b.bot, b.it);
-  assert.deepEqual(on.seen, ["autoplay:false", "update"]);
+  assert.deepEqual(on.seen, ["autoplay:off", "update"]);
   assert.deepEqual(lifetimesOf(b.it), [LIFETIME.menu]);
 });
 

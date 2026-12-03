@@ -139,7 +139,7 @@ const fakePlayer = (overrides = {}) => {
   Object.assign(player, {
     currentTrack: null,
     queue: [],
-    loop: false,
+    loop: "off",
     heldPositionMs: 0,
     _trackLabel: () => '"x" (youtube)',
     // 볼륨 정규화의 게인 조절기. 곡이 끝날 때 호출한다
@@ -153,20 +153,20 @@ const fakePlayer = (overrides = {}) => {
 };
 
 test("반복: 라이브가 있으면 켤 수 없고, 끄는 것은 언제나 통한다", () => {
-  const playing = fakePlayer({ currentTrack: { isLive: true }, loop: false });
+  const playing = fakePlayer({ currentTrack: { isLive: true }, loop: "off" });
   assert.equal(playing.hasLiveTrack(), true);
   playing.setLoop("track");
-  assert.equal(playing.loop, false, "끝이 없는 것을 반복할 수는 없다");
+  assert.equal(playing.loop, "off", "끝이 없는 것을 반복할 수는 없다");
 
   const queued = fakePlayer({ currentTrack: { isLive: false }, queue: [{ isLive: false }, { isLive: true }] });
   assert.equal(queued.hasLiveTrack(), true, "대기열에 있어도 마찬가지다");
   queued.setLoop("queue");
-  assert.equal(queued.loop, false);
+  assert.equal(queued.loop, "off");
 
   // 이미 걸려 있던 반복은 풀 수 있어야 한다. 못 끄면 갇힌다
   const stuck = fakePlayer({ currentTrack: { isLive: true }, loop: "queue" });
-  stuck.setLoop(false);
-  assert.equal(stuck.loop, false);
+  stuck.setLoop("off");
+  assert.equal(stuck.loop, "off");
 });
 
 test("반복: 라이브가 없으면 평소대로 켜진다", () => {
@@ -179,7 +179,7 @@ test("반복: 라이브가 없으면 평소대로 켜진다", () => {
 test("반복: 라이브가 들어오면 걸려 있던 반복을 푼다", () => {
   const player = fakePlayer({ currentTrack: { isLive: true }, loop: "queue" });
   assert.equal(player.releaseLoopForLive(), true);
-  assert.equal(player.loop, false);
+  assert.equal(player.loop, "off");
   assert.equal(player.releaseLoopForLive(), false, "이미 꺼져 있으면 할 일이 없다");
 });
 
@@ -217,7 +217,7 @@ const endingPlayer = (overrides = {}) => {
     _endWaiters: new Set(),
     sponsorSkipper: { stop() {} },
     previousTracks: [],
-    autoplay: false,
+    autoplay: "off",
     playback: { resource: { playbackDuration: 30_000 } },
     releaseAudioProtection() {},
     play: async (ms: number) => {

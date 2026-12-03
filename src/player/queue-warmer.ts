@@ -11,9 +11,10 @@ import { logTitle } from "../infra/log/title.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { failureScope, servedDirectly } from "./failure-scope.ts";
 import { L } from "../infra/log/text.ts";
+import type { Autoplay } from "../rules/autoplay-mode.ts";
 
 /** 예열이 읽는 플레이어 필드. 뺀 슬롯을 메울 때 자동재생을 호출한다 */
-type WarmerHost = Pick<Tracks, "queue" | "currentTrack" | "loop" | "trackSink"> & { guild?: { id: string; name?: string } | null; autoplay?: string | false; ensureAutoplayNext?(): Promise<unknown> };
+type WarmerHost = Pick<Tracks, "queue" | "currentTrack" | "loop" | "trackSink"> & { guild?: { id: string; name?: string } | null; autoplay?: Autoplay; ensureAutoplayNext?(): Promise<unknown> };
 /** 협력자. 간격 셋은 생략하면 설정값 */
 type WarmerDeps = {
   intervalMs?: number;

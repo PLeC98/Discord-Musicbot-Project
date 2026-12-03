@@ -368,7 +368,7 @@ import { useVolumeControl } from "../composables/volume-control.ts";
 import { formatDuration } from "../../../src/ui/format.ts";
 import { knownTotal } from "../../../src/rules/duration-shown.ts";
 import { isSkipCategory, type SkipCategory } from "../../../src/rules/sponsor-categories.ts";
-import { QUEUE_PAGE, QUEUE_WINDOW_MAX, modeOf, type AutoplayGenres, type PlayerRead, type PlayerState, type QueuePage, type QueueTrackView } from "../../../src/dashboard/contract/player.ts";
+import { QUEUE_PAGE, QUEUE_WINDOW_MAX, type AutoplayGenres, type PlayerRead, type PlayerState, type QueuePage, type QueueTrackView } from "../../../src/dashboard/contract/player.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
@@ -390,7 +390,7 @@ const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 
 const loadGone = ref(false);
 const GONE = ["guild-not-found", "no-guild-access"];
 // 처음 읽기 전의 모양. 봇이 없는 서버와 같다
-const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: false, hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
+const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: "off", hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
 
 // 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 담는다.
 const loadedCount = ref(QUEUE_PAGE);
@@ -564,9 +564,9 @@ function togglePause() {
 // 반복도 먼저 바꿔 보여 준다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
 function cycleLoop() {
   if (isBusy("loop")) return;
-  const mode = nextLoopMode(player.value.loop ?? false);
+  const mode = nextLoopMode(player.value.loop ?? "off");
   player.value = { ...player.value, loop: mode };
-  void send("loop", "loop", { mode: modeOf(mode) }, P.failed.loop);
+  void send("loop", "loop", { mode }, P.failed.loop);
 }
 
 // 드래그하는 동안 바로 틀고 드래그 중인 값을 보여 준다(composables/volume-control)

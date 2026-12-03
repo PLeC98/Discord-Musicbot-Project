@@ -23,7 +23,7 @@ function makeTrack(title: string, duration = 100): QueuedTrack {
 
 type Options = { loop?: Loop; current?: QueuedTrack | null; queue?: QueuedTrack[]; history?: QueuedTrack[] };
 
-function makePlayer({ loop = false, current = null, queue = [], history = [] }: Options = {}) {
+function makePlayer({ loop = "off", current = null, queue = [], history = [] }: Options = {}) {
   // 튼 곡. 가짜 메서드가 this로 읽지 않게 바깥에 둔다
   const played: Array<{ title: string | null | undefined; ms: number }> = [];
   return fakePlayer(
@@ -49,7 +49,7 @@ function makePlayer({ loop = false, current = null, queue = [], history = [] }: 
       previousTracks: history,
       loop,
       queue,
-      autoplay: false,
+      autoplay: "off",
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
       _clearSilentStop: Player.prototype._clearSilentStop,

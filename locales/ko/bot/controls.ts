@@ -92,13 +92,13 @@ const moved = (track: Linked, from: number, to: number): Head & { by: string } =
 });
 
 // 반복 모드마다 [아이콘, 문장]
-const LOOP: Record<`${Loop}`, [icon: IconKey, message: string]> = {
+const LOOP: Record<Loop, [icon: IconKey, message: string]> = {
   track: ["repeat_one", "**한 곡 반복** 모드로 설정했어요."],
   queue: ["repeat", "**대기열 반복** 모드로 설정했어요."],
-  false: ["repeat_off", "반복 모드를 **해제**했어요."],
+  off: ["repeat_off", "반복 모드를 **해제**했어요."],
 };
-const loopSet = (mode: string | false): Head => {
-  const [key, message] = LOOP[`${mode}` as `${Loop}`];
+const loopSet = (mode: Loop): Head => {
+  const [key, message] = LOOP[mode];
   return { icon: key, title: "반복 모드를 바꿨어요!", body: message };
 };
 

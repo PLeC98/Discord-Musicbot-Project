@@ -131,10 +131,10 @@ function world({ botVoice = "v1", userVoice = "v1", roles = [], canJoin = true, 
     queue: [],
     previousTracks: [],
     currentTrack: null,
-    autoplay: false as string | false,
+    autoplay: "off" as string,
     textChannel: null,
     releaseLoopForLive: () => true,
-    setAutoplay(v: string | false) {
+    setAutoplay(v: string) {
       seen.push(`autoplay:${v}`);
       this.autoplay = v;
     },
@@ -716,7 +716,7 @@ test("/autoplay: 켜져 있으면 끄고 다시 선택 메뉴를, 꺼져 있으�
   on.player.autoplay = "가요";
   const a = interaction(on);
   await runCommand(await command("autoplay"), a.it, on.bot);
-  assert.deepEqual(on.seen, ["autoplay:false", "update"]);
+  assert.deepEqual(on.seen, ["autoplay:off", "update"]);
   assert.match(JSON.stringify(a.log[0][1]), /autoplay:genre/);
 
   const off = world();
