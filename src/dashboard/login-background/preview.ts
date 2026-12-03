@@ -34,7 +34,7 @@ const SET_TIME = { full: 20, fhd: 7 };
 const H264_BYTES_PER_SECOND = 2_500_000 / 8;
 /** 영상 썸네일 세트의 추산(품질 95 WebP의 화소당 크기) */
 const STILL_BYTES_PER_PIXEL = 0.12;
-/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 방식, VP9는 빠르게) */
+/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 비트레이트, VP9는 빠르게). 편집 창의 <video>가 MP4 파일 하나만 재생해 hls.js의 B 프레임 문제가 없으므로, 인코딩과 달리 B 프레임을 쓴다 */
 const PREVIEW_OPTIONS: Record<string, string[]> = {
   h264_nvenc: ["-preset", "p7", "-tune", "hq", "-rc", "vbr", "-b:v", "2200k", "-maxrate", "2200k", "-bufsize", "2200k", "-bf", "2"],
   libopenh264: ["-rc_mode", "bitrate", "-b:v", "2500k", "-qmin", "1", "-qmax", "51"],
