@@ -157,7 +157,10 @@ test("삭제 뒤 다시 켜면 삭제 전에 시작한 기록은 남지 않는�
   assert.equal(userSettings.listeningOf(ME)?.deletedAt, result.at);
 });
 
-test("복원: 예약한 사본과 손으로 넣은 사본에서 지운 사람을 뺀다", async () => {
+test("복원: 예약한 사본과 손으로 넣은 사본에서 지운 사람을 빼고, 수정 내역의 그 사람 id 는 표식으로 바꾼다", async () => {
+  const edit = live().prepare("INSERT INTO track_edits (op, target, value, by, at, undone_at, undone_by) VALUES ('set', ?, '{}', ?, ?, ?, ?)");
+  edit.run("yt:a", ME, 1 * HOUR, null, null);
+  edit.run("yt:c", OTHER, 1 * HOUR, 2 * HOUR, ME);
   await seed();
   // 삭제 전의 사본을 손으로 넣은 것처럼 둔다(사본 지우기가 고치기 전의 것)
   fs.copyFileSync(path.join(backups, "users-before-import-2026-10-11-070000.db"), path.join(store.dir, "old-users.db"));
@@ -177,6 +180,10 @@ test("복원: 예약한 사본과 손으로 넣은 사본에서 지운 사람을
     assert.deepEqual(personalOf(copy, ME), []);
     assert.equal(copy.prepare("SELECT COUNT(*) FROM personal_hours WHERE user_id = ?").pluck().get(ME), 0);
     assert.deepEqual(personalOf(copy, OTHER), ["c"]);
+    assert.deepEqual(copy.prepare("SELECT target, by, undone_by FROM track_edits ORDER BY target").raw().all(), [
+      ["yt:a", "deleted", null],
+      ["yt:c", OTHER, "deleted"],
+    ]);
   } finally {
     users.close();
     copy.close();
