@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
+import { ERASED_EDITOR } from "../rules/listening.ts";
 
 /** 검사 하나의 결과. detail: 실패면 검사 결과 첫 줄이나 여는 오류 */
 type CheckResult = { file: string; ok: boolean; detail: string | null };
@@ -61,6 +62,13 @@ const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
   { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.a a ON a.user_id = r.owner WHERE r.scope = 'user' AND r.created_at < a.before` },
 ];
 
+// 지운 계정이 고치거나 되돌린 곡 정보 수정: 행은 남기고 사용자 id 를 ERASED_EDITOR 로 바꾼다(삭제 요청 전의 것만). 사용자 id 칸과 그 시각 칸
+const EDITORS: ReadonlyArray<{ column: string; at: string }> = [
+  { column: "by", at: "at" },
+  { column: "undone_by", at: "undone_at" },
+];
+const editorOf = ({ column, at }: { column: string; at: string }) => `EXISTS (SELECT 1 FROM temp.a a WHERE a.user_id = track_edits.${column} AND track_edits.${at} < a.before)`;
+
 // 행이 줄어든 주인을 표마다 찾는다(orig는 원본, main은 작업 파일). 행이 줄 수 있는 주인은 기록된 삭제가 가리킨 주인뿐이다
 const SHRUNK: ReadonlyArray<{ table: string; owner: string; allowed: string }> = [
   { table: "plays", owner: "guild_id", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'guild'" },
@@ -102,6 +110,12 @@ function countTargets(db: Database.Database): number {
       .pluck()
       .get() as number;
   }
+  if (hasTable(db, "track_edits"))
+    for (const editor of EDITORS)
+      total += db
+        .prepare(`SELECT COUNT(*) FROM track_edits WHERE ${editorOf(editor)}`)
+        .pluck()
+        .get() as number;
   return total;
 }
 
@@ -130,6 +144,7 @@ function eraseInto(out: string, spec: EraseSpec): number {
     let removed = 0;
     db.transaction(() => {
       for (const rule of ERASE) removed += db.prepare(`DELETE FROM ${rule.table} WHERE rowid IN (${rule.rows})`).run().changes;
+      if (hasTable(db, "track_edits")) for (const editor of EDITORS) removed += db.prepare(`UPDATE track_edits SET ${editor.column} = ? WHERE ${editorOf(editor)}`).run(ERASED_EDITOR).changes;
       // 사본 속 장부는 쓸 데가 없다(장부는 지금 파일의 것만 본다)
       if (hasTable(db, "snapshot_erasures")) db.prepare("DELETE FROM snapshot_erasures").run();
     })();

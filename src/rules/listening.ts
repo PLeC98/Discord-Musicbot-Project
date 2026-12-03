@@ -106,5 +106,8 @@ function withShown<T extends { extra: { request?: RequestMeta } }>(row: T, item:
   return { ...row, title: names.title, uploader: names.artist ?? item.uploader, thumbnail: row.extra.request?.art ?? item.thumbnail };
 }
 
-export { requestNames, withShown };
+/** 계정을 지운 사람이 고치거나 되돌린 곡 정보 수정(track_edits)의 by, undone_by 에 사용자 id 대신 남기는 값 */
+const ERASED_EDITOR = "deleted";
+
+export { requestNames, withShown, ERASED_EDITOR };
 export type { EndKind, PlayKind, RequestMeta, PersonalState, Retention };

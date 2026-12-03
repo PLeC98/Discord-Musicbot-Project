@@ -101,6 +101,7 @@ const core = {
   dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 database/backups에 broken을 붙여 남김)`,
   /** names: 남은 깨진 파일 사본(쉼표로 이음) */
   brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 database/backups에 남아 있음(7일 뒤 지움): ${names}`,
+  brokenCopiesDropped: ({ names }: { names: string }) => `계정 삭제 처리 중이라 깨진 DB 파일 사본을 지움: ${names}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
   /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
   aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,

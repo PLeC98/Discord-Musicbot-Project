@@ -364,6 +364,13 @@ async function eraseUsersCopy(file: string, users: string[], io: EraseIo): Promi
   return done.removed;
 }
 
+// 깨진 파일 사본을 모두 지운다. 열 수 없어 지운 계정의 행만 뺄 수 없으므로 계정 삭제가 처리 중이면 기간을 기다리지 않는다
+function dropBroken(dir: string) {
+  const names = brokenCopies(dir);
+  for (const name of names) for (const side of ["", "-wal", "-shm"]) removeQuietly(path.join(backupsOf(dir), name + side));
+  if (names.length) log.info(L.core.brokenCopiesDropped({ names: names.join(", ") }));
+}
+
 // 사본(또는 예약한 복원)이 담은 때. 사용자 데이터 사본은 이보다 뒤에 삭제를 요청한 계정의 행만 지운다(그 뒤에 뜬 사본의 행은 재가입한 것이다). 모르면 가장 오래된 시각으로 본다
 function copiedAt(dir: string, file: string): number {
   const found = parseName(path.basename(file));
@@ -389,7 +396,8 @@ function onErased(fn: (included: readonly string[]) => void): () => void {
 /**
  * 지운 데이터를 모든 사본과 예약한 복원에서도 지운다. 청취 기록은 지금 파일의 서버 상태와 사람별 기록 설정, 장부(snapshot_erasures), 계정 삭제 큐로,
  * 사용자 데이터는 계정 삭제 큐로. 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
- * 계정 삭제를 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지우고 잇는다. 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지운 행 수를 돌려준다
+ * 계정 삭제가 처리 중이면 깨진 파일 사본을 먼저 지우고, 지운 계정이 고친 곡 정보 수정의 id 를 바꾼다. 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지우고 넘어간다.
+ * 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지우거나 바꾼 행 수를 돌려준다
  */
 function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
   return serial(async () => {
@@ -405,6 +413,7 @@ function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
     };
     const { journalMax, ...spec } = eraseSpec();
     const pending = accountErasures.pending(dir);
+    if (pending.length) dropBroken(dir);
     const overdue = pending.some((one) => Date.now() - one.requestedAt > ACCOUNT_COPY_LIMIT_MS);
     const jobs: Array<{ file: string; run: () => Promise<number> }> = [
       ...copies("listening").map((file) => ({ file, run: () => eraseCopy(file, spec, io) })),

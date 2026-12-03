@@ -12,6 +12,7 @@ import * as accountErasures from "../store/account-erasures.ts";
 import * as userSettings from "../store/user-settings.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import * as listening from "../store/listening.ts";
+import * as trackEdits from "../store/track-edits.ts";
 import { savedYears } from "../store/listening-recaps.ts";
 import { purge } from "./listening-settings.ts";
 import { forgetExport } from "./account-export.ts";
@@ -34,7 +35,7 @@ type EraseAccountResult = { ok: true; at: number; counts: ErasedCounts } | { ok:
 type AccountSummary = { settings: boolean; personalPlays: number; savedRecaps: number; queueRows: number; pending: boolean };
 
 // 단계 이름(작업 큐에 적는다). 사본은 snapshots.onErased 가 마무리한다
-const STEPS = ["count", "settings", "requester", "sessions"] as const;
+const STEPS = ["count", "settings", "requester", "edits", "sessions"] as const;
 type Step = (typeof STEPS)[number];
 
 // 그 사람이 넣은 곡에서 넣은 사람 칸을 메모리에서 비운다(다음 저장이 되살리지 않게 저장된 대기열보다 먼저). 다시 읽어 온 곡은 requesterId 로 가져온다
@@ -69,6 +70,9 @@ async function runStep(step: Step, entry: accountErasures.PendingErasure, deps: 
   } else if (step === "requester") {
     clearHeld(deps.players(), userId);
     playerSessions.clearRequester(userId);
+  } else if (step === "edits") {
+    // 곡 정보를 고친 사람(운영자)이면 수정 내역의 id 를 표식 값으로 바꾼다
+    trackEdits.forgetEditor(userId);
   } else {
     const end = deps.endSessions?.();
     if (!end) return false;

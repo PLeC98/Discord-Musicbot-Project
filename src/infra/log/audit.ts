@@ -53,11 +53,14 @@ function record(entry: AuditEntry) {
   append(`audit-${localDay(new Date(state.now()))}.ndjson`, entry);
 }
 
-/** 파기 기록 한 줄을 덧붙인다. fields 에 사용자 id 나 사용자를 식별할 수 있는 값을 넣지 않는다 */
-function recordErasure(fields: Record<string, unknown>) {
+/**
+ * 파기 기록 한 줄을 덧붙인다. fields 에 사용자 id 나 사용자를 식별할 수 있는 값을 넣지 않는다.
+ * 적은 날(at)과 삭제 요청 시각(requestedAt 을 requestedOn 으로)은 날짜만 남긴다. 정확한 시각을 남기면 대상 id 가 든 감사 기록과 대조해 누구의 기록인지 특정할 수 있다
+ */
+function recordErasure({ requestedAt, ...fields }: { requestedAt: number } & Record<string, unknown>) {
   if (!state) return;
   const at = new Date(state.now());
-  append(`erasures-${at.getFullYear()}-${pad(at.getMonth() + 1)}.ndjson`, fields);
+  append(`erasures-${at.getFullYear()}-${pad(at.getMonth() + 1)}.ndjson`, { ...fields, at: localDay(at), requestedOn: localDay(new Date(requestedAt)) });
 }
 
 /** 보관 기간이 지난 파일을 지운다(감사는 일별 파일의 날짜, 파기 기록은 월별 파일의 월 기준). 지우지 못한 것은 다음에 다시 시도한다 */

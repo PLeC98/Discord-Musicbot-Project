@@ -40,9 +40,11 @@ test("감사 줄은 로컬 날짜 파일에 덧붙이고 시각에 오프셋을 
   assert.deepEqual(lines[0].subjects, ["reset:user-data", "users:3"]);
 });
 
-test("파기 기록은 달 파일에 따로", () => {
-  audit.recordErasure({ via: "discord", counts: { personalPlays: 4 }, result: "done" });
+test("파기 기록은 월별 파일에 따로, 적은 날과 요청한 날은 날짜만", () => {
+  audit.recordErasure({ via: "discord", requestedAt: at - 60_000, counts: { personalPlays: 4 }, result: "done" });
   assert.deepEqual(fs.readdirSync(dir), ["erasures-2026-12.ndjson"]);
+  const [line] = linesOf("erasures-2026-12.ndjson");
+  assert.deepEqual([line.at, line.requestedOn, "requestedAt" in line], ["2026-12-03", "2026-12-03", false]);
 });
 
 test("정리: 감사는 365일, 파기 기록은 24개월이 지난 파일만 지운다. 365 아래로 정해도 365", () => {

@@ -6,6 +6,7 @@
 
 import { listeningDb } from "./listening-db.ts";
 import type { TrackEdit, TrackEditFields } from "../rules/track-info.ts";
+import { ERASED_EDITOR } from "../rules/listening.ts";
 
 const conn = () => listeningDb.get();
 
@@ -125,5 +126,11 @@ function purgeNameEditsStep(state: NamePurge | null, limit: number): { state: Na
   return { state: null, removed: gone.length };
 }
 
-export { addEdit, editOf, undoEdit, currentEditOf, activePairOf, editsFor, purgeNameEditsStep };
+/** 계정 삭제: 그 사람이 고치거나 되돌린 수정의 사용자 id 를 ERASED_EDITOR 로 바꾼다(수정 내역은 남는다). 바꾼 칸 수 */
+function forgetEditor(userId: string): number {
+  const db = conn();
+  return db.transaction(() => db.prepare("UPDATE track_edits SET by = ? WHERE by = ?").run(ERASED_EDITOR, userId).changes + db.prepare("UPDATE track_edits SET undone_by = ? WHERE undone_by = ?").run(ERASED_EDITOR, userId).changes)();
+}
+
+export { forgetEditor, addEdit, editOf, undoEdit, currentEditOf, activePairOf, editsFor, purgeNameEditsStep };
 export type { EditOp, EditRow, NewEdit, NamePurge };

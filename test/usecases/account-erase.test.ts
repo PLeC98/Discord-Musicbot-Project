@@ -48,7 +48,7 @@ const track = (title: string, requester: string): QueuedTrack => ({ title, durat
 beforeEach(() => {
   fs.rmSync(backups, { recursive: true, force: true });
   fs.rmSync(path.join(store.dir, accountErasures.ERASURES_FILE), { force: true });
-  live().exec("DELETE FROM personal_plays; DELETE FROM saved_recaps;");
+  live().exec("DELETE FROM personal_plays; DELETE FROM saved_recaps; DELETE FROM track_edits;");
   for (const id of [ME, OTHER]) userSettings.removeUser(id);
 });
 
@@ -114,6 +114,40 @@ test("지우는 것은 모두 지우고 남길 사람은 그대로, 결과에 �
   assert.doesNotMatch(fs.readFileSync(path.join(auditDir, record), "utf8"), new RegExp(ME), "파기 기록에 사용자 id 가 없다");
 });
 
+test("곡 정보를 고친 사람: 수정 내역은 남고 id 만 표식으로 바뀐다(지금 DB 와 사본). 처리 중이면 깨진 사본은 기간을 기다리지 않고 지운다", async () => {
+  const edit = live().prepare("INSERT INTO track_edits (op, target, value, by, at, undone_at, undone_by) VALUES ('set', ?, '{}', ?, ?, ?, ?)");
+  edit.run("yt:a", ME, 1 * HOUR, 2 * HOUR, OTHER);
+  edit.run("yt:c", OTHER, 1 * HOUR, 2 * HOUR, ME);
+  edit.run("yt:d", OTHER, 1 * HOUR, null, null);
+  await seed();
+  fs.writeFileSync(path.join(backups, "listening-broken-2026-10-10-000000.db"), "broken");
+  const editors = (db: Database.Database) => db.prepare("SELECT target, by, undone_by FROM track_edits ORDER BY target").raw().all();
+  const expected = [
+    ["yt:a", "deleted", OTHER],
+    ["yt:c", OTHER, "deleted"],
+    ["yt:d", OTHER, null],
+  ];
+
+  const result = await eraseAccount(ME, "operator", deps([], []));
+  assert.ok(result.ok);
+  assert.deepEqual(editors(live()), expected);
+  await snapshots.eraseNow();
+  const copy = new Database(path.join(backups, "listening-before-import-2026-10-11-070000.db"), { readonly: true });
+  try {
+    assert.deepEqual(editors(copy), expected, "사본도 같은 표식");
+  } finally {
+    copy.close();
+  }
+  assert.deepEqual(snapshots.brokenCopies(store.dir), [], "깨진 사본");
+});
+
+test("처리 중인 계정 삭제가 없으면 깨진 사본은 기간 동안 남는다", async () => {
+  await seed();
+  fs.writeFileSync(path.join(backups, "listening-broken-2026-10-10-000000.db"), "broken");
+  await snapshots.eraseNow();
+  assert.deepEqual(snapshots.brokenCopies(store.dir), ["listening-broken-2026-10-10-000000.db"]);
+});
+
 test("삭제 뒤 다시 켜면 삭제 전에 시작한 기록은 남지 않는다(삭제 시각이 기준선)", async () => {
   await seed();
   const result = await eraseAccount(ME, "dashboard", deps([], []));
@@ -177,7 +211,7 @@ test("꺼졌다 켜지면 남은 단계부터 잇는다(이미 끝낸 단계의 
   assert.ok(result.ok);
   assert.equal(result.counts.personalPlays, 2, "처음 센 개수");
   assert.equal(userSettings.languageOf(ME), null);
-  assert.deepEqual(accountErasures.pending(store.dir)[0].done.sort(), ["count", "requester", "sessions", "settings"]);
+  assert.deepEqual(accountErasures.pending(store.dir)[0].done.sort(), ["count", "edits", "requester", "sessions", "settings"]);
 });
 
 test("계정 삭제를 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지운다", async () => {
