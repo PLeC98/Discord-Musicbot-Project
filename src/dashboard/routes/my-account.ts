@@ -45,7 +45,7 @@ function failed(res: Response, userId: string, error: unknown) {
     res.destroy();
     return;
   }
-  forgetExport(userId);
+  forgetExport(userId, "dashboard");
   log.error(L.user.accountExportFailed({ error: messageOf(error) }));
   if (!res.headersSent) return void sendProblem(res, codeOf(error) === "STATS_BUSY" ? "stats-busy" : "unknown-error");
   res.destroy();
@@ -60,7 +60,7 @@ function createMyAccountRouter() {
   router.post("/export", requireRecentLogin, (req, res) => {
     const userId = signedIn(req).id;
     const now = Date.now();
-    const wait = exportWait(userId, now);
+    const wait = exportWait(userId, "dashboard", now);
     if (wait) {
       res.set("Retry-After", String(Math.ceil(wait / 1000)));
       return sendProblem(res, "export-too-soon", { minutes: Math.ceil(wait / 60_000) });
@@ -79,10 +79,10 @@ function createMyAccountRouter() {
     if (ticket) tickets.delete(req.params.ticket);
     const now = Date.now();
     // 없거나 지난 티켓: 브라우저가 바로 연 주소라 화면 안내 없이 404
-    if (!ticket || ticket.until < now || exportWait(ticket.userId, now)) return sendProblem(res, "route-not-found");
+    if (!ticket || ticket.until < now || exportWait(ticket.userId, "dashboard", now)) return sendProblem(res, "route-not-found");
     try {
       const T = textFor(viewerLanguage({ userId: ticket.userId, acceptLanguage: req.get("accept-language") }));
-      const entries = await exportAccount(ticket.userId, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }), devices: devicesOf(req, ticket.userId) });
+      const entries = await exportAccount(ticket.userId, { via: "dashboard", readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }), devices: devicesOf(req, ticket.userId) });
       res.setHeader("Content-Type", "application/zip");
       res.setHeader("Content-Disposition", `attachment; filename="${EXPORT_NAME}"`);
       // 받은 사용자만 보는 파일이다(같은 기기에서 다음에 로그인한 사용자에게 남지 않게)

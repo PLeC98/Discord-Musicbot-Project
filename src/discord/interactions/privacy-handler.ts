@@ -60,16 +60,16 @@ async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteracti
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 대시보드와 함께 센다.
+// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 디스코드 몫을 따로 센다.
 // 기록이 많으면 묶는 데 3초를 넘을 수 있어 버튼을 먼저 받아 두고 답은 후속 메시지로 보낸다
 async function exportData(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const T = privateText(interaction);
-  const wait = exportWait(interaction.user.id);
+  const wait = exportWait(interaction.user.id, "discord");
   if (wait) return noticeSelf(interaction, T.errors.notice("export-too-soon", { minutes: Math.ceil(wait / 60_000) }));
   await interaction.deferUpdate();
   let zip: Buffer;
   try {
-    zip = await exportZip(interaction.user.id, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
+    zip = await exportZip(interaction.user.id, { via: "discord", readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
   } catch (error) {
     // 개인 기록을 묶는 통계 워커가 바쁘거나 실패했다(받기 간격은 유스케이스가 되돌렸다)
     const code = codeOf(error);
@@ -78,14 +78,14 @@ async function exportData(interaction: ButtonInteraction | StringSelectMenuInter
   }
   if (zip.length > ATTACHMENT_MAX) {
     // 대시보드에서 곧바로 받을 수 있게 이번 받기는 간격에 포함하지 않는다
-    forgetExport(interaction.user.id);
+    forgetExport(interaction.user.id, "discord");
     return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
   }
   // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로고침하면 사라진다). 보내지 못했으면 받기 간격에 포함하지 않는다
   try {
     await toSelf(interaction, selfReply(exportReply(T, EXPORT_NAME), [{ attachment: zip, name: EXPORT_NAME }]), null);
   } catch (error) {
-    forgetExport(interaction.user.id);
+    forgetExport(interaction.user.id, "discord");
     throw error;
   }
 }

@@ -1,6 +1,6 @@
 // 내 데이터 받기(내보내기). 입구(디스코드 /privacy, 대시보드)가 같은 묶음을 만든다: data.json(정본), personal-plays.csv, README.txt.
 // 대시보드 로그인 기기 기록은 대시보드 입구가 복호화해 넘길 때만 넣는다(디스코드로 보낸 파일은 디스코드 CDN에 올라가기 때문).
-// 개인 기록 부분은 조회 워커가 문자열로 만든다. 받기 간격은 두 입구가 함께 센다
+// 개인 기록 부분은 조회 워커가 문자열로 만든다. 받기 간격은 입구마다 따로 센다(대시보드 파일에만 기기 기록이 들어 있어 디스코드에서 받았어도 대시보드는 막지 않는다)
 
 import * as userSettings from "../store/user-settings.ts";
 import { queryExportPlays } from "../store/listening-query.ts";
@@ -10,37 +10,40 @@ import { writeZip, type ZipEntry } from "../infra/zip.ts";
 
 /** README.txt 의 글. 입구가 보는 사람의 언어로 만든다. generatedAt: 만든 시각(ISO), dashboard: 기기 기록을 넣었나 */
 type ExportReadme = (generatedAt: string, dashboard: boolean) => string;
+/** 받는 입구 */
+type ExportVia = "discord" | "dashboard";
 /** 대시보드 로그인 기기 하나(대시보드 입구가 푼 것) */
 type ExportDevice = { signedInAt: number | null; seenAt: number | null; browser: string | null; ip: string | null };
 
-/** 받기 간격(밀리초). 사용자마다 받기 시작한 뒤 이만큼 지나야 다시 받을 수 있다(받을 때마다 모든 기록을 읽고 묶는다) */
+/** 받기 간격(밀리초). 입구와 사용자마다 받기 시작한 뒤 이만큼 지나야 다시 받을 수 있다(받을 때마다 모든 기록을 읽고 묶는다) */
 const EXPORT_EVERY_MS = 10 * 60_000;
-// 사용자마다 마지막으로 받기 시작한 때
+// 입구와 사용자마다 마지막으로 받기 시작한 때(키는 "입구:사용자 id")
 const lastExport = new Map<string, number>();
+const keyOf = (via: ExportVia, userId: string) => `${via}:${userId}`;
 // data.json에서 워커가 만든 personalPlays 문자열로 바꿔 넣을 자리. JSON에서는 \u0000으로 적혀 사용자 값과 겹치지 않는다
 const PLAYS_SLOT = "\u0000plays\u0000";
 const SLOT_TEXT = `"personalPlays": ${JSON.stringify(PLAYS_SLOT)}`;
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 
-/** 다시 받을 수 있을 때까지 남은 밀리초(0이면 지금 받을 수 있다) */
-function exportWait(userId: string, now = Date.now()): number {
+/** 그 입구에서 다시 받을 수 있을 때까지 남은 시간(밀리초, 0이면 지금 받을 수 있다) */
+function exportWait(userId: string, via: ExportVia, now = Date.now()): number {
   for (const [key, at] of lastExport) if (at + EXPORT_EVERY_MS <= now) lastExport.delete(key);
-  return Math.max(0, (lastExport.get(userId) ?? -Infinity) + EXPORT_EVERY_MS - now);
+  return Math.max(0, (lastExport.get(keyOf(via, userId)) ?? -Infinity) + EXPORT_EVERY_MS - now);
 }
 
-/** 그 사람의 받기 간격을 지운다. 봇 쪽 실패로 받지 못했을 때, 계정을 지울 때 */
-function forgetExport(userId: string) {
-  lastExport.delete(userId);
+/** 그 사람의 받기 간격을 지운다. via 가 있으면 그 입구만(봇 쪽 실패로 받지 못했을 때), 없으면 모두(계정을 지울 때) */
+function forgetExport(userId: string, via?: ExportVia) {
+  for (const one of via ? [via] : (["discord", "dashboard"] as const)) lastExport.delete(keyOf(one, userId));
 }
 
 /**
- * 그 사람의 데이터를 묶을 항목. readme: README 의 글(입구가 만든다), devices: 대시보드 로그인 기기(대시보드 입구만, 없으면 넣지 않는다), now: 만든 시각.
+ * 그 사람의 데이터를 묶을 항목. via: 받는 입구(이 입구 기준으로 간격을 센다), readme: README 의 글(입구가 만든다), devices: 대시보드 로그인 기기(대시보드 입구만, 없으면 넣지 않는다), now: 만든 시각.
  * 봇이 가진 것을 그대로 담는다(설정과 상관없이 남아 있는 개인 기록까지). 호출하면 받기 간격을 센다(실패하면 되돌린다).
  * 워커가 바쁘거나 실패하면 STATS_BUSY, STATS_FAILED 예외
  */
-async function exportAccount(userId: string, { readme, devices = null, now = Date.now() }: { readme: ExportReadme; devices?: ExportDevice[] | null; now?: number }): Promise<ZipEntry[]> {
-  lastExport.set(userId, now);
+async function exportAccount(userId: string, { via, readme, devices = null, now = Date.now() }: { via: ExportVia; readme: ExportReadme; devices?: ExportDevice[] | null; now?: number }): Promise<ZipEntry[]> {
+  lastExport.set(keyOf(via, userId), now);
   try {
     const plays = await queryExportPlays(userId);
     const listening = userSettings.listeningOf(userId);
@@ -66,7 +69,7 @@ async function exportAccount(userId: string, { readme, devices = null, now = Dat
       { name: "README.txt", data: Buffer.from(readme(iso(now) ?? "", devices !== null), "utf8") },
     ];
   } catch (error) {
-    forgetExport(userId);
+    forgetExport(userId, via);
     throw error;
   }
 }
@@ -81,4 +84,4 @@ async function exportZip(...args: Parameters<typeof exportAccount>): Promise<Buf
 }
 
 export { exportAccount, exportZip, exportWait, forgetExport, EXPORT_EVERY_MS };
-export type { ExportDevice, ExportReadme };
+export type { ExportDevice, ExportReadme, ExportVia };
