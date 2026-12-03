@@ -22,6 +22,7 @@ import { rangeOf } from "./unicode-range.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
+import { spdxHeader } from "./spdx-header.ts";
 
 const DASHBOARD = path.join(PROJECT.root, "dashboard");
 const TWEMOJI_DIR = path.join(DASHBOARD, "node_modules", "@discordapp", "twemoji");
@@ -159,10 +160,7 @@ async function main() {
   );
   fs.writeFileSync(path.join(OUT_DIR, "build.json"), `${JSON.stringify({ twemoji: TWEMOJI, emoji: EMOJI, tools: TOOLS, metrics: METRICS }, null, 2)}\n`);
 
-  const body = `/* SPDX-FileCopyrightText: 2026 PLeC */
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
-
-/* ${FAMILY}: Twemoji ${TWEMOJI} 그림(CC BY 4.0, assets/twemoji/NOTICE.txt)을 컬러 글꼴로 바꾼 수정본. style.css의 --font-sans, --font-discord 맨 앞에 둔다.
+  const body = `${spdxHeader("block")}/* ${FAMILY}: Twemoji ${TWEMOJI} 그림(CC BY 4.0, assets/twemoji/NOTICE.txt)을 컬러 글꼴로 바꾼 수정본. style.css의 --font-sans, --font-discord 맨 앞에 둔다.
    손으로 고치지 않는다: node scripts/build-twemoji-font.ts가 만든다. 범위는 글꼴에 든 문자(이모지와 그 순서열 부속 문자)뿐이라 보통 글은 이 글꼴을 기다리지 않는다.
    iOS, iPadOS(-webkit-touch-callout은 그 WebKit에만 있다)에서는 정의하지 않아 기기 이모지로 그리고 글꼴을 다운로드하지 않는다.
    block: 글꼴이 오기 전 이모지 자리만 비워 둔다(OS 이모지가 보였다가 바뀌지 않게) */

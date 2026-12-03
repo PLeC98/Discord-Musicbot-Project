@@ -24,6 +24,7 @@ import { codepointsOf, rangeOf } from "./unicode-range.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
+import { spdxHeader } from "./spdx-header.ts";
 
 const DASHBOARD = path.join(PROJECT.root, "dashboard");
 const OUT_DIR = path.join(DASHBOARD, "src", "assets", "mono");
@@ -96,10 +97,7 @@ async function main() {
     console.log(asText(L.build.monoSubsets({ weight, count: chunks.length })));
   }
 
-  const body = `/* SPDX-FileCopyrightText: 2026 PLeC */
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
-
-/* ${FAMILY}: D2Coding ${version}(NAVER, SIL OFL 1.1, assets/mono/OFL.txt)의 서브셋 수정본, 예약된 글꼴 이름이라 이름을 바꿨다. 대시보드의 고정폭 글꼴(style.css의 --font-mono).
+  const body = `${spdxHeader("block")}/* ${FAMILY}: D2Coding ${version}(NAVER, SIL OFL 1.1, assets/mono/OFL.txt)의 서브셋 수정본, 예약된 글꼴 이름이라 이름을 바꿨다. 대시보드의 고정폭 글꼴(style.css의 --font-mono).
    손으로 고치지 않는다: node scripts/build-mono-font.ts가 공식 릴리스를 서브셋으로 나눠 만든다. 화면에 나온 글자의 서브셋만 다운로드한다 */
 ${faces.join("\n")}
 `;
