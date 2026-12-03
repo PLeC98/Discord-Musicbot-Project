@@ -19,7 +19,7 @@ import { viewerLanguage } from "../../ui/language.ts";
 import { textFor } from "../../ui/text/index.ts";
 import { codeOf, messageOf } from "../../rules/error-kind.ts";
 import type { AccountErased, AccountExport } from "../contract/identity.ts";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { L } from "../../infra/log/text.ts";
 
 const TICKET_MS = 60_000;
@@ -35,6 +35,20 @@ function devicesOf(req: Request, userId: string): ExportDevice[] {
     const record = openRecord(sid, device);
     return record ? { signedInAt: record.signedInAt, seenAt: record.seenAt, browser: record.ua, ip: record.ip } : { signedInAt: session.loginAt ?? null, seenAt: null, browser: null, ip: null };
   });
+}
+
+// 받기가 끝나지 못했다. 받던 쪽이 끊었으면 간격에 세고, 봇 쪽 실패면 되돌린다.
+// 묶음을 만들기 전에 실패했으면 오류로 답하고, 보내던 중이면 응답을 끊는다
+function failed(res: Response, userId: string, error: unknown) {
+  if (res.destroyed || CLIENT_CLOSED.has(codeOf(error))) {
+    log.debug(L.user.accountExportAborted({ error: messageOf(error) }));
+    res.destroy();
+    return;
+  }
+  forgetExport(userId);
+  log.error(L.user.accountExportFailed({ error: messageOf(error) }));
+  if (!res.headersSent) return void sendProblem(res, codeOf(error) === "STATS_BUSY" ? "stats-busy" : "unknown-error");
+  res.destroy();
 }
 
 function createMyAccountRouter() {
@@ -58,7 +72,7 @@ function createMyAccountRouter() {
   });
 
   // 다운로드(티켓은 한 번만, 발급한 세션만). 간격은 실제로 받기 시작할 때 센다(쓰지 않은 티켓은 세지 않는다).
-  // 봇 쪽 실패는 간격을 되돌린다(받던 쪽이 끊은 것은 센다. 묶음을 만들다 실패한 것은 유스케이스가 되돌린다)
+  // 실패는 failed 가 다룬다(묶음을 만들다 실패한 것은 유스케이스도 되돌린다)
   router.get("/export/:ticket", async (req, res) => {
     const found = TICKET.test(req.params.ticket) ? tickets.get(req.params.ticket) : undefined;
     const ticket = found?.sid === req.sessionID && found.userId === req.session?.user?.id ? found : undefined;
@@ -76,16 +90,7 @@ function createMyAccountRouter() {
       await writeZip(entries, sinkOf(res));
       res.end();
     } catch (error) {
-      if (res.destroyed || CLIENT_CLOSED.has(codeOf(error))) {
-        log.debug(L.user.accountExportAborted({ error: messageOf(error) }));
-        res.destroy();
-        return;
-      }
-      forgetExport(ticket.userId);
-      log.error(L.user.accountExportFailed({ error: messageOf(error) }));
-      // 묶음을 만들기 전에 실패했으면 오류로 답하고, 보내던 중이면 응답을 끊는다
-      if (!res.headersSent) return sendProblem(res, "unknown-error");
-      res.destroy();
+      failed(res, ticket.userId, error);
     }
   });
 

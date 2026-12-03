@@ -11,7 +11,8 @@ import { erasedReply, exportReply, incognitoReply } from "../../ui/privacy-panel
 import { privateText } from "../../ui/language.ts";
 import { reply as selfReply } from "../../ui/frame.ts";
 import { toSelf } from "../../ui/delivery.ts";
-import { exportWait, exportZip } from "../../usecases/account-export.ts";
+import { exportWait, exportZip, forgetExport } from "../../usecases/account-export.ts";
+import { codeOf } from "../../rules/error-kind.ts";
 import { eraseAccount } from "../../usecases/account-erase.ts";
 import { setIncognito, setPersonalListening, type PersonalAction } from "../../usecases/listening-settings.ts";
 import { INCOGNITO_DEFAULT_MINUTES } from "../../rules/listening.ts";
@@ -64,8 +65,20 @@ async function exportData(interaction: ButtonInteraction | StringSelectMenuInter
   const T = privateText(interaction);
   const wait = exportWait(interaction.user.id);
   if (wait) return noticeSelf(interaction, T.errors.notice("export-too-soon", { minutes: Math.ceil(wait / 60_000) }));
-  const zip = await exportZip(interaction.user.id, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
-  if (zip.length > ATTACHMENT_MAX) return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
+  let zip: Buffer;
+  try {
+    zip = await exportZip(interaction.user.id, { readme: (generatedAt, dashboard) => T.privacy.account().readme({ generatedAt, dashboard }) });
+  } catch (error) {
+    // 개인 기록을 묶는 통계 워커가 바쁘거나 실패했다(받기 간격은 유스케이스가 되돌렸다)
+    const code = codeOf(error);
+    if (code === "STATS_BUSY" || code === "STATS_FAILED") return noticeSelf(interaction, T.errors.notice(code === "STATS_BUSY" ? "stats-busy" : "stats-failed"));
+    throw error;
+  }
+  if (zip.length > ATTACHMENT_MAX) {
+    // 대시보드에서 곧바로 받을 수 있게 이번 받기는 간격에 세지 않는다
+    forgetExport(interaction.user.id);
+    return toSelf(interaction, selfReply(frame({ icon: "stats", title: T.privacy.account().exportTitle, body: T.privacy.account().exportTooLarge })), LIFETIME.screen);
+  }
   // 받을 시간을 주려고 지우지 않는다(본인에게만 보이는 답이라 새로 고치면 사라진다)
   await toSelf(interaction, selfReply(exportReply(T, EXPORT_NAME), [{ attachment: zip, name: EXPORT_NAME }]), null);
 }
