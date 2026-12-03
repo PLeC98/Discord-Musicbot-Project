@@ -212,6 +212,8 @@ test("계정 삭제는 따로 그린 확인 화면을 거치고, 확인하면 �
     assert.deepEqual(buttonsOf(confirm), ["privacy:erase-ok", "privacy:cancel"]);
     assert.match(textOf(confirm), /계정을 삭제할까요\?/);
     assert.doesNotMatch(textOf(confirm), /현재 설정|내 청취 기록/, "청취 기록 패널의 머리말 없이 따로 묻는다");
+    assert.match(textOf(confirm), /[*][*]삭제되는 데이터[*][*]: 개인 청취 기록/);
+    assert.match(textOf(confirm), /[*][*]주의[*][*]: 이 동작은 파괴적인 동작이며 [*][*]되돌릴 수 없어요[*][*][.]/);
     assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 지우지 않는다");
     const done = await clicked("privacy:erase-ok");
     assert.equal(userSettings.listeningOf("u1"), null);

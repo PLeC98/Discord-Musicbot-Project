@@ -5,7 +5,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, FileBuilder, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
 import { frame } from "./frame.ts";
 import { PRIVACY, customId } from "./custom-ids.ts";
-import { buttonEmoji } from "./icons.ts";
+import { buttonEmoji, icon } from "./icons.ts";
 import { commandMention } from "./command-mentions.ts";
 import type { BotText } from "./text/index.ts";
 import { RETENTIONS, type PersonalState, type Retention } from "../rules/listening.ts";
@@ -46,11 +46,17 @@ function confirmRow(container: ReturnType<typeof frame>, text: string, ok: Butto
   return container;
 }
 
+// 계정 삭제 확인의 글: 설명, 삭제되는 데이터, 주의(되돌릴 수 없음을 굵게). 단락마다 빈 줄을 둬 한눈에 보이게 한다
+const strong = (text: string) => `**${text}**`;
+function eraseText(a: ReturnType<BotText["privacy"]["account"]>) {
+  return [a.eraseBody, `${strong(a.eraseItems.label)}: ${a.eraseItems.list}`, `${icon("state", "warning")} ${strong(a.eraseWarningLabel)}: ${a.eraseWarning(strong)}`].join("\n\n");
+}
+
 function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
   const t = T.privacy.panel();
   const a = T.privacy.account();
   // 계정 삭제는 청취 기록 설정이 아니라 계정 전체의 일이라 패널 머리말 없이 따로 묻는다
-  if (confirm === "erase") return confirmRow(frame({ icon: "person", title: a.eraseTitle }), a.eraseConfirm, button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
+  if (confirm === "erase") return confirmRow(frame({ icon: "person", title: a.eraseTitle }), eraseText(a), button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
   if (confirm === "delete") return confirmRow(container, t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
   if (confirm === "on") return confirmRow(container, a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel);

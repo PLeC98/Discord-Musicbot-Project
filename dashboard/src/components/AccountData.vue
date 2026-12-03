@@ -17,7 +17,16 @@
       </span>
       <BaseButton variant="danger" size="sm" :disabled="busy" @click="askErase">{{ T.eraseButton }}</BaseButton>
     </div>
-    <ConfirmDialog v-model="asking" icon="person_off" :title="A.eraseTitle" :body="A.eraseConfirm" :confirm-label="T.eraseLabel" :busy="busy" @confirm="erase" />
+    <!-- 설명, 삭제되는 데이터, 주의를 단락으로(디스코드 확인 화면과 같은 짜임) -->
+    <ConfirmDialog v-model="asking" icon="person_off" :title="A.eraseTitle" :confirm-label="T.eraseLabel" :busy="busy" @confirm="erase"
+      >{{ A.eraseBody }}{{ NL }}{{ NL }}<strong class="font-semibold text-on-surface">{{ A.eraseItems.label }}</strong
+      >: {{ A.eraseItems.list }}{{ NL }}{{ NL }}<strong class="font-semibold text-error">{{ A.eraseWarningLabel }}</strong
+      >:
+      <template v-for="(part, i) in warning" :key="i"
+        ><strong v-if="i % 2" class="font-semibold text-error">{{ part }}</strong
+        ><template v-else>{{ part }}</template></template
+      >
+    </ConfirmDialog>
     <!-- 결과. 모든 세션이 끝났으니 닫으면 첫 화면으로 간다 -->
     <BaseDialog :open="erased" width="md" layer="session" class="text-center" :aria-labelledby="doneId" @close="leave">
       <span class="size-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mx-auto mb-4"><Icon name="check_circle" :size="24" /></span>
@@ -44,6 +53,10 @@ import { text } from "../text/index.ts";
 const T = text.settings.account;
 // 삭제 확인과 결과의 설명(디스코드와 같은 문장). 읽을 때 꺼낸다(언어를 바꾸면 함수가 바뀐다)
 const A = computed(() => text.bot.privacy.account());
+const NL = "\n";
+// 주의 문장을 굵게 그릴 조각으로 나눈다(홀수 번째가 굵게)
+const MARK = "\u0000";
+const warning = computed(() => A.value.eraseWarning((part) => `${MARK}${part}${MARK}`).split(MARK));
 
 const busy = ref(false);
 const asking = ref(false);
