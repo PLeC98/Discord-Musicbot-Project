@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널의 "고급 설정 보기". 켜면 고급 항목이 제자리에 보이고, 끄면 빠진다.
 // 어느 기기로 열어도 같게 서버(settings.db의 panel 문서)에 둔다. 읽기 전에는 꺼진 채로 그린다
 

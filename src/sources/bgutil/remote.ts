@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // bgutil 저장소 조회: 최신 릴리스 태그와 태그가 가리키는 커밋.
 // 둘 다 메모리에만 둔다. 커밋은 확인한 것을 기억해 두고, 고정은 그 커밋으로만 한다(화면이 보낸 커밋을 그대로 믿지 않는다).
 // git은 infra/tool-run을 쓰지 않는다(스크립트용이라 처음 실행할 때 종료 신호에 process.exit를 건다). 자격 증명을 묻지 않게 하고 상한을 둔다

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 앱 이모지 추가 창. 원본 파일과 편집 값을 그대로 보내고 봇이 원본에서 만든다(움직이는 GIF, WebP가 움직임을 잃지 않게) -->
   <!-- 보는 창 폭을 재기 전의 추산(ImageCropper의 room)이 editor 여백(20px)에 기댄다 -->

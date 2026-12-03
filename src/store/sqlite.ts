@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // SQLite 파일 하나를 여는 래퍼. DB 파일마다(설정, 실행 상태, 캐시, AI 리퀘스트 로그, 로그인 세션) 이것으로 자기 파일을 정한다.
 // 불러와도 열리지 않는다. 열기 전에 get()을 호출하면 예외를 던진다(테스트, 스크립트가 실제 DB를 건드리지 않게).
 

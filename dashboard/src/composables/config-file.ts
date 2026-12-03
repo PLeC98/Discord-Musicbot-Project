@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 파일 편집기 하나의 주고받기: 읽기, 저장, 되돌리기, 저장하지 않은 편집, 서버가 가리킨 문제.
 // 화면에 그릴 형태(apply)와 보낼 형태(payload)는 편집기가 정한다
 

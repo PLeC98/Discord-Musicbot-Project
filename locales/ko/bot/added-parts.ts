@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 추가 안내의 본문 문장. 디스코드 추가 안내(queue.added)와 대시보드 곡 추가 입력란이 같이 쓴다.
 // Node, discord.js에 기대지 않는다(브라우저에서도 호출한다). 꾸밈은 호출부가 씌운다
 

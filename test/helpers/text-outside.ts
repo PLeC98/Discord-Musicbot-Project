@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 코드(src/, scripts/)에 적힌 한글 문자열을 파일별, 종류별로 센다(문구표가 있는 언어 폴더 locales/<언어>/는 훑지 않는다). 데이터는 세지 않는다.
 // 종류: 로그 계열(log. 로그, 예외 메시지, 터미널 출력), 일어날 수 없는 일의 예외(bug. infra/bug), 그 밖(outside. 화면, 디스코드로 가거나 호출 밖에서 만든 글).
 // 로그 계열은 가장 가까운 호출로 판별한다: 로거(log.warn 등, 같은 파일에서 logger.child로 만든 로거 포함), 로그 라벨을 받는 함수, repeatingFailure가 반환한 객체의 fail,

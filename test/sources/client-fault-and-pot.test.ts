@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube: 쿠키가 붙어 클라이언트 집합이 바뀌는 경계. yt-dlp가 건너뛴 클라이언트는 실패로 세지 않는다(세면 연령 제한 몇 편에 주력 경로가 빠진다).
 // POToken을 요구한 클라이언트는 지정한 값이 아니라 경고 본문에서 읽는다(연령 제한 영상에는 yt-dlp가 web_creator를 끼워 넣는다)
 

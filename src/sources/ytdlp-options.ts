@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp의 공통 옵션. 어느 출처에나 붙는 것만 둔다. 출처 전용(유튜브의 JS 런타임, POToken 플러그인, 쿠키)은 그 출처가 얹는다.
 
 import type { YtDlpFlags as Flags } from "./ytdlp-spawn.ts";

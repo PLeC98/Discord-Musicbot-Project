@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 이벤트 핸들러의 경계. 인자에서 서버를 찾아 그 문맥에서 호출하고(infra/guild-context),
 // 새어 나온 예외, 거부를 받는 곳(onFault)에 넘긴다. 핸들러는 모두 여기로 걸린다(app/main).
 

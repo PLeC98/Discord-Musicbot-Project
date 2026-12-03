@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-release.ts: 환경마다 onedir 에셋을 정하고, 한 태그의 체크섬 목록, 서명, zip을 받아 서명과 SHA-256을 맞춘다. 전송은 가짜다
 import { rule } from "../../src/rules/rule-problem.ts";
 import { test, after, afterEach } from "node:test";

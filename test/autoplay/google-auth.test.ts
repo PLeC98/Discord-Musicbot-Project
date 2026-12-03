@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/google-auth.ts: 서비스 계정 JSON → 액세스 토큰.
 //
 // 이 파일이 다루는 private_key는 이 기능에서 가장 값비싼 비밀이다.

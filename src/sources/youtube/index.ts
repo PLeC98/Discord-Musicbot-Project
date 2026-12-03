@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 인증, 실행, 오류, API를 한 이름으로 모은다. URL 해석은 rules/links에 있다.
 
 import * as auth from "./auth.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/index.ts의 createSessionMiddleware, cookies.ts: 세션 쿠키 이름은 요청마다 정한다. HTTPS(신뢰하는 프록시가 알림)면 __Host- 이름에 Secure를 붙이고,
 // 평문이면 일반 이름을 쓴다(기존 배포 환경을 로그인 불가로 바꾸지 않는다). 두 이름이 같은 저장소의 세션을 쓴다. 임시 DB를 쓴다
 

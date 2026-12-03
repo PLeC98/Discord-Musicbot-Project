@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/vite.config.ts 빌드(파일은 쓰지 않는다): 봇과 같이 쓰는 안내가 브라우저 번들에 들어가고, 조사 헬퍼는 발음 사전 전체가 아니라 작은 표(data/english-finals.json)를
 // 담는지 본다. 공유 모듈을 고치면 봇 테스트가 다 지나도 화면 번들이 깨질 수 있어 여기서 잡는다
 

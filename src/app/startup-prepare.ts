@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 기동 준비: 봇 업데이트 뒤에 할 작업(화면 빌드, ffmpeg 맞추기, bgutil 옛 폴더 정리)을 기동할 때 한다.
 // pnpm은 의존성이 그대로면 postinstall을 건너뛰어, 업데이트로 바뀐 화면 소스와 ffmpeg 기본값이 반영되지 않은 채 남는다.
 // POToken 서버를 기다리는 동안 병렬로 돌고, 실패해도 기동을 멈추지 않는다

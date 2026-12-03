@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/login.ts: 로그인 전에 게이트웨이 정보를 조회하고, 디스코드 5xx, 네트워크면 간격을 두고 재요청한다. 로그인은 한 번만 한다.
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 인터넷 라디오 본문에서 곡 제목을 읽는다(rules/stream-title). ICY 블록은 떼고 소리만 넘기며, Ogg 주석은 바이트를 바꾸지 않고 읽는다
 
 import { Transform, type Readable } from "node:stream";

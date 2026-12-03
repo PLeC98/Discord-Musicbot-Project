@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 다시 시작. 대시보드에서 누르는 다시 시작은 모두 확인 창(BotRestartDialog)에서 묻는다.
 // asking: 묻는 중, starting: 보내는 중(다시 로그인을 기다릴 수 있다), waiting: 다시 뜨기를 기다리는 중(새 프로세스가 응답하면 새로고침한다).
 // bgutil 설치 후 다시 시작은 예약해 두고 창을 닫은 채 가볍게 확인하다가, 설치가 끝나 봇이 내려가면 waiting으로 간다

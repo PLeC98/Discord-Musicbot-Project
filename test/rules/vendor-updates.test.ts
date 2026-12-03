@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/vendor-updates.ts: 외부 도구(ffmpeg, bgutil)의 새 버전 판정과 기본값 고치기(scripts/check-vendor-updates.ts가 쓴다)
 
 import test from "node:test";

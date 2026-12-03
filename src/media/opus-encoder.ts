@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 송출용 Opus 인코더. libopus-wasm은 이 파일에서만 import한다.
 //
 // 설정은 libopus 기본값(AUDIO, complexity 9, VBR)에 비트레이트 128k다.

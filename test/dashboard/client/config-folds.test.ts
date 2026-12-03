@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/config-folds.ts: 접어 둔 출처, 프롬프트 섹션과 펼친 출처 상세 기억. 장르, 출처를 삭제하거나 순서를 바꾸면 기억이 그 카드를 따라간다
 
 import { test } from "node:test";

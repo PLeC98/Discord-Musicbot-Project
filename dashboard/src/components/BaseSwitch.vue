@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- M3 스위치(아이콘 없는 모양). 글과 함께 쓰려면 <label> 안에 둔다(글을 눌러도 바뀐다).
        하나를 켜고 끄는 항목에 쓰고, 여럿 중 선택하는 목록은 체크박스로 둔다. 치수는 아래 <style>.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // bgutil 설치에 필요한 것이 갖춰졌는지: git(저장소 체크아웃), npm(의존성 설치), vendor/bgutil에 쓸 수 있는지.
 // 도구는 --version을 실행해 PATH에서 찾는다(설치 스크립트가 쓰는 것과 같은 이름). Windows의 npm은 .cmd라 셸로 실행한다
 

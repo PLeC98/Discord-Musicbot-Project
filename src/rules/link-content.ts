@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 직접 링크의 응답이 무엇인가. 보는 것은 응답 헤더(Content-Type)와 본문 앞부분뿐이다(통신 없음). 화면은 import하지 않는다(file-type).
 //   audio  음원(파일, 인터넷 라디오)
 //   hls    HLS 재생목록(#EXTM3U에 #EXT-X- 줄)

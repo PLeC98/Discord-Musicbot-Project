@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 격자(캐시 DB, 청취 기록 표)의 읽기 규칙: URL 쿼리를 읽기로 바꾸고, 행을 필터와 아무 열 검색으로 필터링하고, 정렬해 한 구간을 자른다.
 // 정규식은 별도 스레드에서 검사한다(백트래킹이 길어져도 호출한 스레드는 막히지 않는다)
 

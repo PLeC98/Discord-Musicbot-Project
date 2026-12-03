@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/leave-guild.ts: 봇을 서버에서 내보내는 순서(상주 자리 지우기, 플레이어 정리, 나가기). 나가기 직전의 확인(go)이 예외를 던지면 나가지 않는다
 
 import { test, after } from "node:test";

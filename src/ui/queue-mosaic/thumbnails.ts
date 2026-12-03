@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /queue 모자이크의 칸 이미지와 리캡 카드 판의 정사각형 이미지. 곡의 썸네일이나 파일 태그 이미지를 그 크기의 JPEG으로 다시 인코딩해 기억해 둔다.
 // 외부 이미지는 ART_HOSTS에서 https로만 다운로드하고(리다이렉트 포함), 첫 바이트가 JPEG, PNG, WebP일 때만 픽셀 상한을 걸고 디코딩한다. 워커의 캔버스는 이렇게 만든 JPEG만 디코딩한다.
 

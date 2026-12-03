@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/launcher.ts: 실행기. 다시 시작 코드일 때만 다시 실행하고, 신호는 넘기고 기다린다(바깥 감시 pm2, systemd, 도커와 겹쳐도 어긋나지 않게).
 
 import { test } from "node:test";

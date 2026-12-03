@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 기록. 배경마다 폴더(database/dashboard/login-background/<id>/)에 파일을 두고, 무엇이 있는지, 지금 배경, 화면에서 거는 값, 한도는 같은 위치의 index.json에 둔다
 // (파일과 한 위치라 백업, 이사, 불러오기에서 함께 움직인다). 단계 실행은 runner.ts가 하고, 여기는 기록과 그 규칙만 둔다.
 // 규칙: 새 배경은 썸네일이 생기면 로그인 화면에 걸린다(그 전에는 쓰던 배경 그대로). 이전 배경은 걸었던 것 중 지금 배경을 빼고 마지막으로 쓴 것이다.

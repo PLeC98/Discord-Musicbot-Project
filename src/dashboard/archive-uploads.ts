@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 백업 불러오기에 올린 파일. 미리 보기 전에 올려 database/tmp/archive-<토큰>.zip에 두고, 불러오기는 그 토큰으로 한다(수백 MB를 두 번 올리지 않는다).
 // 토큰은 업로드 id다. 불러오거나 닫을 때, 1시간이 지났을 때, 봇이 켜질 때 지운다. 되풀이해 올려 디스크를 채우지 않게 세션마다 하나만 둔다.
 

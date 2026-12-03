@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연간 리캡 공지: 새해 첫날 서버의 알림 채널에 한 번 올리는 메시지(보내는 것은 usecases/recap-notice). 공지는 그 서버의 언어로 그린다.
 // 리캡 보기는 누구나 누를 수 있고, 누른 사람에게만 그 해의 서버 리캡을 연다(discord/interactions/recap-handler 의 open)
 

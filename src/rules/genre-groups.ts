@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 데이터가 준 장르를 통계 분포의 장르 그룹으로 옮긴다. 장르 그룹은 애플의 장르를 바탕으로 국내 음원 앱처럼 묶는다(록과 메탈은 한 그룹, J-rock은 J-POP).
 // 맞는 것이 없으면 기타다(억지로 가까운 장르 그룹에 넣지 않는다)
 

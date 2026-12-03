@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그 수준 둘(LOG_LEVEL, LOG_CONSOLE_LEVEL)의 설정 창. 운영 설정값의 고치는 중인 값을 바꾸므로 위 저장 바에도 그대로 오른다.
        창 아래 저장 버튼은 이 둘만 저장하고 닫는다(다시 시작 없이 바로 적용) -->

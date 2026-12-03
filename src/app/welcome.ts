@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 새 서버에 들어왔을 때 올리는 안내 메시지 하나. 운영 설정값 WELCOME_MESSAGE_ENABLED로 끈다.
 // 공개로 올려 지울 수 없으니, 들어온 지 얼마 안 된 서버에만 올린다(이벤트가 이미 있던 서버로 와도 올리지 않게)
 

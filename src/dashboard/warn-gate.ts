@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 요청이 일으키는 경고 로그의 상한. 같은 키는 구간마다 한 번, 서로 다른 키는 구간마다 상한까지 남긴다. 상한에 닿으면 그 구간에 한 번 알린다(요청을 막는 일은 그대로 한다)
 
 /** 구간 길이와 구간마다의 상한 */

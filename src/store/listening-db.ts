@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 DB(listening.db). 다시 만들 수 없는 기록이라 구조 버전이 맞지 않으면 열지 않고 멈추고, 삭제가 아니라 옮기라고 안내한다.
 // 열을 바꾸면 구조 버전을 올려야 하므로 뒤에 쓸 열까지 처음부터 두고, 늘어날 데이터는 JSON 열(extra, raw)에 둔다.
 

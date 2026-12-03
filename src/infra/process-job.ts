@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자식 프로세스의 작업. Node를 import하지 않아 화면(대시보드 공유 타입)도 이 타입을 쓴다
 
 /**

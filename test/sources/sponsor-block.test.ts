@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/sponsor-block.ts: 정규화와 병합, forTrack(기억, DB 캐시, 라이브, 백그라운드 재조회), 응답 구분.
 // 네트워크는 가짜 fetch(useFetch), 캐시는 임시 SQLite에 실제로 쓰고 읽는다
 

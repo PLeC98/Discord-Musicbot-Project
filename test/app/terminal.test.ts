@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/terminal.ts: [y/N] 묻기. 빈 입력은 아니오, 엉뚱한 입력은 다시 묻고, 입력이 닫히면 아니오, Ctrl+C면 interrupt. 터미널 판정은 입력과 출력 둘 다
 
 import { test } from "node:test";

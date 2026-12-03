@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 내보내기, 불러오기(운영자 패널 백업, 초기화 탭).
 // 내보내기 카드의 설명은 담기는 것 목록만 짧게 두고, 주의는 제목 옆 툴팁에 둔다
 

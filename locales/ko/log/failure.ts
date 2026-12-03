@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 실패를 남기는 도우미의 로그 줄. 잇단 실패를 한 번으로 묶는 것(infra/repeating-failure), 실패해도 흐름을 멈추지 않는 작업(infra/best-effort). what: 작업 이름, reason: 원인
 
 const failure = {

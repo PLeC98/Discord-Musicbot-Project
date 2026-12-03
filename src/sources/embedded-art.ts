@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 링크 곡의 파일 태그(제목, 가수, 앨범, 앨범아트)를 찾아 기억한다.
 //
 //   얻는 곳   캐시 파일의 태그(통신 없음) → 원본 링크의 헤더(SafeUrl, 곡 추가 때 읽은 것 포함). 캐시를 만들 때 넣은 것은 다운로드가 바로 알린다

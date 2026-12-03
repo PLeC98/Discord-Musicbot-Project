@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 스크립트보다 먼저 도는 테마 준비(index.html 머리). 화면 스크립트를 내려받아 실행하기 전까지 브라우저 기본 흰 바탕이 보이지 않게,
 // 밝기 모드와 지난번에 칠한 바탕색을 먼저 깐다. CSP가 인라인 스크립트를 막아 같은 출처(origin)의 파일로 둔다.
 // 저장 키와 값은 src/theme/theme.ts가 쓰는 것과 같다(theme:mode, theme:surface). 기억이 없으면 style.css의 기본 바탕색

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 청취 기록 칸(서버 통계의 재생 기록, 내 통계의 들은 기록). 구글 내 활동처럼 찾고 기간, 서버로 거른 뒤 하나씩 또는 결과를 모두 지운다.
        서버 기록은 서버 관리자만 지운다. 재생 중인 줄은 끝난 뒤에 지울 수 있다 -->

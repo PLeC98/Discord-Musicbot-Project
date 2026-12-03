@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 페이지는 장면도 색 짜임도 다르다.
 // 페이지 색은 대시보드 모드를 따라 어두운 모드는 어두운 면, 밝은 모드는 밝은 면이고, 페이지와 카드의 색은 어떤 색조, 채도, 체계 변형에서도 글자 대비 4.5 이상이다(바탕 장식 위에서도)
 

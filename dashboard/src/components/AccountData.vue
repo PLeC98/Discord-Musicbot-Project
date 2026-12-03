@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 설정 창의 내 데이터: 받기(묶음 파일)와 계정 삭제. 삭제는 최근 로그인과 확인 창을 거치고, 끝나면 결과를 보여 준 뒤 첫 화면으로 간다 -->
   <div class="flex flex-col">

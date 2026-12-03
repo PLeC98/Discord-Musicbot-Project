@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 "더 넣기"의 위치와 선택지. 디스코드 메뉴(usecases/playlist-more)와 대시보드가 같이 쓴다
 
 /** 이어 받을 수 있는 출처: 유튜브 재생목록, 스포티파이 재생목록, 스포티파이 앨범, 사운드클라우드 세트, 사운드클라우드 믹스 */

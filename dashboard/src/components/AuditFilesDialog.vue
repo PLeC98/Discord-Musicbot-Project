@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 운영자 감사 기록 목록(로그 파일 보기 헤더의 "감사 기록"). 날짜 파일과 파기 기록 파일을 내려받기만 한다(화면에서 고치지 않는다). 열 때마다 목록을 다시 받는다 -->
   <BaseDialog :open="open" width="md" :aria-labelledby="titleId" @close="emit('close')">

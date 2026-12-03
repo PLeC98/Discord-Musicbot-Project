@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/exit.ts: 종료 코드 해독(Windows의 부호 없는 32비트를 AVERROR로)과, 봇이 직접 닫아 생긴 종료만 정리로 보는 판정(다른 코드면 그 전의 실패)
 
 import { test } from "node:test";

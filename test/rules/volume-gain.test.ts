@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/volume-gain.ts: 볼륨(0 ~ 125)을 PCM 볼륨 게인으로 바꾼다(1당 0.4 dB, 100이 0 dB)
 
 import { test } from "node:test";

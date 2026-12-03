@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- M3 대화상자의 막과 판. 바깥, Esc, 기기의 뒤로 가기를 누르면 close를 내고 닫을지는 부모 컴포넌트가 정한다. class, aria-label 같은 속성은 판에 붙는다 -->
   <Teleport to="body">

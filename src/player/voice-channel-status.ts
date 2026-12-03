@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 음성 채널 상태의 현재 값과 그게 우리가 쓴 것인지를 추적한다.
  *

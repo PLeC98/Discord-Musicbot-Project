@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 스냅샷 폴더(DB 폴더의 backups/)의 이름 규칙과 파일 다루기. 스냅샷(store/snapshots)과 예약한 복원의 교체(applyStaged*)가 함께 쓴다.
 // 이름: <DB>-<종류>-<시각>.db. 같은 종류와 시각의 settings, users, listening 셋이 한 묶음이다. 같은 초에 또 뜨면 시각 뒤에 -2, -3을 붙인다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/query-memo.ts: 검색 결과 기억. 보관 시간, 개수 상한, 같은 키 함께 기다리기, 실패는 기억하지 않음
 
 import { test } from "node:test";

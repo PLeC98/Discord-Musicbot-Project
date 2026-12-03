@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Host 확인: 공개 주소의 호스트, 로컬, IP, 점 없는 이름, 사설망 도메인으로 온 요청만 처리해 DNS 리바인딩을 막는다.
 // 바로 앞 홉을 신뢰하면 X-Forwarded-Host도 모든 값을 검사한다(내부 주소의 브라우저도 신뢰하는 홉이라 리바인딩 페이지가 이 헤더로 Host를 덮어쓰지 못하게 한다). 절대 형식 요청 대상의 호스트도 검사한다.
 // Host를 IP로 바꾸고 원래 이름을 넘기지 않는 프록시 뒤에서는 이 검사가 원래 이름을 보지 못한다(프록시가 Host나 X-Forwarded-Host를 넘겨야 한다)

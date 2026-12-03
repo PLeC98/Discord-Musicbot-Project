@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { HelpEntry } from "../ui/help-lines.ts";
 import { rule, type RuleProblem } from "../rules/rule-problem.ts";
 import { ruleLogText } from "../rules/text/index.ts";

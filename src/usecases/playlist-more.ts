@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 "더 넣기". 이어 불러올 위치(상태), 선택지, 메시지 수명. 여기서는 메뉴와 결과의 형식(데이터)만 내고 화면은 ui/playlist-more-menu가 그린다.
 // 상태는 메뉴의 custom_id에만 둔다(메모리 없음). 재시작해도 메뉴가 그대로 동작한다. 만료는 누를 때 메시지 나이로 다시 본다.
 

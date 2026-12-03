@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 누구인가. 지금 로그인한 사용자(/api/me)와, 로그인 전 화면이 쓰는 봇의 공개 정보(/api/bot)
 
 import express from "express";

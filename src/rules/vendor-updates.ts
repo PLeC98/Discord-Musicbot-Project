@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 따로 다운로드하는 도구(bgutil, ffmpeg)의 새 버전 판정
 
 import { L } from "../infra/log/text.ts";

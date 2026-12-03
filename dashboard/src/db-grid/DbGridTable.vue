@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- DB 브라우저 격자의 화면. 표마다의 편집은 호출하는 쪽이 슬롯으로 그린다 -->
   <section class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-2 min-w-0" @click="grid.closePopups()" @keydown.capture="grid.onCardKey">

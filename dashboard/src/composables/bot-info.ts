@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 정보(/api/bot) 읽기. 봇이 디스코드에 로그인하기 전(기동 직후, 다시 시작 중)이면 이름과 프로필 이미지가 비어 와, 이름이 올 때까지 다시 읽는다.
 // 프로필 이미지가 없는 봇도 있어 준비 여부는 이름으로 본다
 

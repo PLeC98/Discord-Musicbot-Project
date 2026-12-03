@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 일반 탭 "로그인 기기 접속 지역" 카드의 버전, 확인, 업데이트
 
 const version = (v: string, mb: number | null) => `현재 버전: ${v}${mb === null ? "" : ` · ${mb}MB`}`;

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 통계의 작은 순위 카드(끝까지 들은 곡, 건너뛴 곡, 내가 넣은 곡). 상위 다섯 줄만 그린다 -->
 <template>
   <BaseCard :icon="icon" :title="title">

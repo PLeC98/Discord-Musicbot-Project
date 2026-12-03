@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실제로 쓰는 이름 짝을 읽는 SQL. 판정이 남긴 자동 짝에서 사람이 끊은 짝을 빼고, 사람이 이은 짝(target은 "edit:수정 번호")을 더한다.
 // 봇 스레드와 통계 조회 워커가 같은 SQL을 써야 두 곳의 이름 그룹이 같다. 워커에서도 불러오므로 다른 모듈을 불러오지 않는다
 

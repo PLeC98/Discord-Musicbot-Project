@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 출처와 종류의 청취 시간 비율. 색만으로 구분하지 않게 막대 아래에 이름, 비율, 시간을 적는다 -->
 <template>
   <BaseCard icon="insights" :title="T.title">

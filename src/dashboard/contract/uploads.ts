@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 큰 파일 업로드(운영자 패널). /api/admin/uploads. 시작 { purpose, size } → UploadStarted, 청크 PUT ?offset= → UploadProgress, 상태 GET → UploadStatus.
 // 다 올리면 용도별 기능 경로가 업로드 id로 가져간다(백업 미리 보기, 로그인 배경 올리기)
 

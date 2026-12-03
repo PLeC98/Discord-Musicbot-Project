@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/listening-history.ts, src/usecases/listening-settings.ts: 청취 기록 찾기, 지우기(권한, 볼 수 있는 채널, 끝난 재생, 서버와 개인은 따로, 저장된 리캡)와 비공개 세션
 
 import { test, after } from "node:test";

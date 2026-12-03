@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/filter.ts: 자동재생 후보를 필터링하는 규칙.
 //
 // 여기서는 값이 아니라 깨지면 안 되는 성질을 본다.

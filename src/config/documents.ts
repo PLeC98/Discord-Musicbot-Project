@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 문서(장르, 상태 문구, AI 설정, 프롬프트, 운영자 패널의 보기 설정, 연령 제한 콘텐츠). 사람이 고치는 파일이 아니라 settings.db의 documents에 둔다.
 //
 // 설정 계층은 DB(store)를 import할 수 없다. 그래서 여기는 메모리에 문서를 들고 있고, 기동 시 앱 조립이 저장소를 붙인다(attach).

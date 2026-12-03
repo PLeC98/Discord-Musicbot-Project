@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 바이너리(onedir 빌드)를 버전마다 vendor/yt-dlp/<버전>/에 두고, 지금 버전은 state.json이 가리킨다. 다운로드한 릴리스는 --version이 목표와 같을 때만 교체한다.
 // 교체는 가리키는 경로만 바꾸므로 돌고 있는 yt-dlp는 옛 버전으로 끝까지 돈다. 봇과 update:ytdlp(다른 프로세스)가 겹칠 수 있어 기록과 버전 폴더는 OS가 쥐는 잠금 안에서 바꾼다(자식 프로세스, 네트워크는 잠금 밖).
 // 목표 버전은 고정(YTDLP_VERSION)이 있으면 그 버전, 없으면 채널(YTDLP_CHANNEL)의 최신이다. 설치된 것이 없으면 모드와 상관없이 설치한다.

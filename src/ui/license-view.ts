@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /license 화면: 봇의 라이선스와 저작권 고지, 서드파티 고지가 있는 파일, 링크 버튼(운영 소스 코드, 고친 버전이면 원본 프로젝트, AGPL-3.0 전문)
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder, resolveColor } from "discord.js";

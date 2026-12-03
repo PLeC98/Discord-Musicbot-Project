@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/audio-cache.ts: 임시 DB로 실 SQLite 경로 검증 (파일 경로, 퇴거 스코어링, 고아 정리, 초기화, 오디오 길이)
 // 임시 폴더에 DB를 연다(stores.open). 운영 DB(database/)는 건드리지 않는다.
 

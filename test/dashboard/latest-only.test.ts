@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/latest-only.ts: 사람마다 한 번에 하나, 마지막 것만
 
 import { test } from "node:test";

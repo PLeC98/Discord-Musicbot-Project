@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/duration-shown.ts: 곡 길이 표시는 처음 표시한 값을 흔들지 않는다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 구조 게이트. import 방향, 순환, 지연 import, config 꺼내 두기, 모듈과 메서드 교체, 첫 테스트 뒤 기다리기를 기준선과 맞춘다.
 //
 // 기준선(baseline.json)은 줄이기만 한다. 새 위반은 실패한다. 위반을 없앴으면 기준선에서도 지운다.

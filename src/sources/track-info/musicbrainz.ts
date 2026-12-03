@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // MusicBrainz 웹 서비스(ws/2) 요청. 한 번 조회하고 응답을 저장할 형식으로 바꾼다.
 // 503은 한도 초과와 서버 과부하를 구분할 수 없어 busy로 반환한다.
 // 데이터 조건: 핵심 데이터는 CC0, 나머지는 CC BY-NC-SA 3.0. User-Agent에 앱 이름, 버전, 연락처

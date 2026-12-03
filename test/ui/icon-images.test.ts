@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/icon-images.ts: 앱 이모지 이미지(타일, 기호, 움직이는 GIF). 같은 입력이면 같은 바이트
 
 import { test } from "node:test";

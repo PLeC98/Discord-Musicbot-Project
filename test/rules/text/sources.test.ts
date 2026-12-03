@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 소스 종류의 글(locales/<언어>/rules/sources): 규격(config/schema/genre-sources)의 모든 종류, 입력란, 이름 그룹을 쓰는 선택지에 글이 있다
 
 import { test } from "node:test";

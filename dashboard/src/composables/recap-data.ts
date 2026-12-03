@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 화면의 데이터: 기간 종류와 기간 고르기, 불러오기(기간을 바꾸면 다시).
 // 이야기 모드(RecapStory)의 표지가 고르고 페이지가 읽는다
 

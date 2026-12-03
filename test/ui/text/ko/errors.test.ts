@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/errors.ts: 오류, 거절 안내를 코드마다 적어 둔다(경고 수준, 이모지, 헤더 줄, 본문은 다음 줄). 문장을 고치면 여기도 같이 고친다
 
 import { test } from "node:test";

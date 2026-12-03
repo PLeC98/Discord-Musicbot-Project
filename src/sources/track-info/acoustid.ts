@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AcoustID 웹 서비스(v2) 요청. 앱 키는 이 봇의 것이라 코드에 두고(AcoustID가 앱과 함께 배포하라고 한다), user key는 운영자의 것이라 비밀 표에 둔다.
 // 데이터 조건: 비상업 용도만 무료, CC BY-SA 3.0. 초당 3번을 넘지 않는다
 

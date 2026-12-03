@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/state.ts, cli-args.ts: ffmpeg 기록 읽기(형식이 올바르지 않으면 깨진 것), install:ffmpeg의 인자
 
 import { test, after } from "node:test";

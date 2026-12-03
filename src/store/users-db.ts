@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사용자 데이터 DB(users.db). 사용자 본인이 정한 값(개인 언어, 개인 청취 기록 설정)을 담는다. 설정 DB와 따로 두어 설정만 복원해도 사람들의 선택이 되돌아가지 않는다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
 // 스냅샷 복원은 사본을 users.restore.db로 예약하고 다음 기동이 열기 전에 교체한다(users.db를 바로 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).

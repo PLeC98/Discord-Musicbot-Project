@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 그 사람, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 담는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
 // 한 사람이 자르기 줄을 붙잡지 못한다
 

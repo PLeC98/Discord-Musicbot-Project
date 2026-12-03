@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/time-zones.ts: 시간대 메뉴는 같은 지역 이름, 같은 시차의 시간대를 한 줄로 묶어 시차 순으로 표시하고, 묶인 도시로도 찾는다
 
 import { test } from "node:test";

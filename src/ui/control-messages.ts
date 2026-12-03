@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작(usecases/controls)이 거절한 문제(코드와 값)를 디스코드 안내로. 대시보드는 문제 응답(src/dashboard/problem)으로 받는다
 
 import logger from "../infra/log/logger.ts";

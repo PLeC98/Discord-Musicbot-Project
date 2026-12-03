@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/snapshots.ts: 백업 탭의 스냅샷 묶음 목록, 고른 DB의 복원 예약, 예약 취소
 
 process.env.OWNER_ID = "owner";

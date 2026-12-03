@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실시간 로그 화면의 한 줄. 받은 줄이거나, 받지 못한 줄, 봇 재시작을 알리는 표시 줄이다
 
 import type { WireEntry } from "../../../src/infra/log/levels.ts";

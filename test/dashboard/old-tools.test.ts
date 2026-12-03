@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/old-tools.ts: 업데이트 탭의 외부 프로그램 이전 버전 카드(삭제할 이전 버전과 크기, 삭제). 도구마다 따로 하고 하나가 실패해도 나머지는 한다.
 // yt-dlp는 가짜(이전 버전 삭제 자체는 ytdlp-binary.test), ffmpeg와 예전 설치 위치(vendor/bin)는 임시 폴더
 

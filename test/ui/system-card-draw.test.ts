@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/system-card: /system 이미지 둘을 그린다(draw), 워커에서 그린다(render)
 
 import { test } from "node:test";

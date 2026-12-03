@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/client-ip.ts, index.ts의 신뢰하는 프록시: 내부 주소(loopback, 사설망, 링크 로컬, 100.64/10, 이 기기의 주소와 on-link IPv6 프리픽스)는
 // 자동으로 신뢰하고, 공인 IP의 원격 프록시만 DASHBOARD_TRUST_PROXY로 추가한다. 모든 주소를 신뢰하는 값은 받지 않는다. Cloudflare 대역의 홉이면 CF-Connecting-IP를 쓴다
 

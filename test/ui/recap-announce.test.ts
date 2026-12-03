@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/recap-announce.ts: 재생 중 패널 맨 아래의 새 리캡 줄. 새로 열린 분기, 연간 리캡만 줄이 되고, 알릴 것이 없으면 줄이 없다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/net-defaults.ts: 불러오면 한 주소의 연결을 기다리는 시간이 Node 기본값(250ms)보다 길어진다
 import { test } from "node:test";
 import assert from "node:assert/strict";

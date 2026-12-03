@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 문서 스키마가 같이 쓰는 헬퍼. 스키마는 문제 목록(규칙 문제, rules/rule-problem)만 낸다. 예외를 던질지 경고할지는 호출부가 정한다.
 
 import { z } from "zod";

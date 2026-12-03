@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이모지 선택 목록(dashboard/src/emoji-list, 언어별 목록 파일 locales/<언어>/screen/emoji.ts)이 지켜야 할 규칙.
 //
 // 목록은 scripts/data/discord-emoji-picker.md를 원본으로 scripts/build-emoji-list.ts가 만든다.

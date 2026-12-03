@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/event-link.ts: 탭의 SSE 연결: 끊기면 브라우저가 재연결하고, 닫히면 늘려 가는 간격으로 화면이 다시 연다
 
 import { test } from "node:test";

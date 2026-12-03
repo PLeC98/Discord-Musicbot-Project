@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 응답 템플릿. 헤더 줄, 본문, 작은 글씨의 푸터를 한 화면(Components V2)으로 그리고, 곡에 썸네일이 있으면 헤더 옆에 붙인다.
 // 헤더 줄의 아이콘은 그 화면의 색으로 칠한 것을 쓴다. 오류, 경고 안내(Notice)는 무엇에 관한 것인지(topic)로 아이콘을, 얼마나 심각한지(severity)로 색을 정한다
 

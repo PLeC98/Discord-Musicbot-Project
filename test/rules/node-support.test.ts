@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/node-support.ts: 지금 Node가 지원 범위(package.json의 engines.node) 안인가, 밖이면 기동 경고 문장.
 
 import { test } from "node:test";

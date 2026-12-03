@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 초기화(운영자 패널 백업, 초기화 탭의 초기화 카드). /api/admin/reset. 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 초기화는 무엇을 삭제하는지로 줄을 나눈다. 여러 항목을 되돌릴 수 없이 한꺼번에 삭제하므로 삭제하는 요청(POST, DELETE)은 최근 로그인을 본다.
 // 설정이 바뀌는 줄(봇 설정, 서버별 설정, 봇 전체)은 바꾸기 전에 설정 스냅샷(before-reset)을 남긴다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 찾기. 링크나 검색어 → 곡 정보(메타데이터). 여러 곡 출처는 구간만 불러온다.
 
 import * as youtubeSource from "./youtube/index.ts";

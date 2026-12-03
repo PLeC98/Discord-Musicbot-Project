@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앱 이모지(/api/app-emojis): 목록, 이미지, 입력란용 이미지 글꼴. 서버 화면의 장르 이모지도 그리므로 로그인한 사용자 누구나 읽는다.
 // 이미지와 글꼴은 선택기를 열면 한꺼번에 불려 일반 API 한도와 따로 센다(rate-limits의 UNLIMITED).
 // 올리기, 이름 바꾸기, 지우기는 운영자만 한다(운영자 패널). 조작과 동기화는 한 번에 하나씩 돈다(app/app-emojis)

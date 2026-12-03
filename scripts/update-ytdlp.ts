@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * yt-dlp를 업데이트 탭에서 정한 채널과 고정(설정 DB가 없으면 기본값)에 맞춘다.
  * 대시보드를 쓸 수 없을 때(봇이 켜지지 않음, 새 버전 때문에 추출이 깨짐)를 위한 길이다. 처음 설치는 봇이 기동할 때 한다.

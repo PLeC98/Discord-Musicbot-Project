@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앱 이모지 기록(settings.db). app_emojis는 대시보드에서 올린 id, app_emoji_chars는 대시보드 입력란이 앱 이모지를 그릴 때 쓰는 문자다.
 import { settingsDb } from "./settings-db.ts";
 

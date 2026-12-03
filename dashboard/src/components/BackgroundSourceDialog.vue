@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 배경의 변경 팝업(파비콘의 크기별 팝업과 같은 형태). 기록의 행을 누르면 그 배경으로 바꾼다(인코딩이 끝난 것만, 다시 만들지 않는다) -->
   <BaseDialog :open="open && state != null" width="md" scroll class="flex flex-col gap-4" :aria-label="S.title" @close="open = false"

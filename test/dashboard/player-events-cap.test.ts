@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player-events.ts와 player-stream의 슬롯 잡기: 연결 상한 슬롯은 멤버 확인(디스코드 조회) 전에 잡고 조회가 끝날 때까지 유지한다.
 // 한꺼번에 열거나 열고 끊기를 되풀이해도 끝나지 않은 조회가 상한을 넘지 않는다. 진짜 PlayerStream과 조회를 막아 둔 가짜 서버를 쓴다
 

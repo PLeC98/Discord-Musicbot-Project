@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 설정을 어디까지 보일지. 저장 바와 상관없이 곧바로 바뀌고 서버에 남는다(어느 기기로 열어도 같게) -->
   <BaseCard icon="visibility" :title="T.title">

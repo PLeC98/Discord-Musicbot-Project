@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드가 내려주는 디스코드 이미지 주소. 목록에 작게 그리는 것은 같은 크기로. 움직이는 이미지는 gif 그대로 둔다
 
 import { CDN } from "discord.js";

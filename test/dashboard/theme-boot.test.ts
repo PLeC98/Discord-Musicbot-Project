@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/public/theme-boot.js: 화면 스크립트보다 먼저 밝기 모드와 지난번 바탕색을 깐다. 기억이 없으면 style.css의 기본 바탕색이 보인다.
 // 지키는 것: 저장 키가 theme.ts와 같다, CSS 기본값이 기본값 기준 색상의 바탕색과 같다, 망가진 값이나 막힌 저장소에서도 어둡게로 시작한다
 

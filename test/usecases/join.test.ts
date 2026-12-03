@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/join.ts: 봇 부르기. 기다리는 작업(기동 복원, 채널 조회) 뒤 중단되면(대시보드 세션 종료) 아무것도 바꾸지 않는다
 
 import { test, after } from "node:test";

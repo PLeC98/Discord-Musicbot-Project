@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/index.ts, precompressed.ts: 화면(빌드한 dashboard/dist)을 내주는 법. 빌드가 있는지는 요청 때 본다.
 // 봇을 켠 뒤에 화면을 빌드해도 다시 시작하지 않고 보인다.
 

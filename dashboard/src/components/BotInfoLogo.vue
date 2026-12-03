@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 프로필 이미지를 옥탄트 블록 그림처럼 칸(1ch × 한 줄)마다 2 × 4 조각, 두 색으로 그린다. 프로필이 없거나 이미지를 읽지 못하면 음표 -->
   <div ref="rootEl">

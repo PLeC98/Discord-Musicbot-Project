@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 주소가 바깥에서 닿는 공개 주소인가. 외부 링크 가드(infra/safe-url)와 패널의 대시보드 링크가 같은 판정을 쓴다.
 
 import ipaddr from "ipaddr.js";

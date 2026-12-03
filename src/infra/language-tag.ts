@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 언어 태그 맞추기: 원하는 태그 목록(앞이 먼저)에서 가진 언어 가운데 가장 가까운 것을 고른다.
 // 화면 번들과 로그 언어 고르기(설정, 로거보다 먼저 돈다)도 import하므로 Intl과 데이터 파일만 쓴다.
 //

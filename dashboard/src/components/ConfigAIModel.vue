@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   AI 보조, 모델: 어디로(프로바이더, 주소, 키), 무엇을(모델) 호출할지, 연결 테스트, 모델 파라미터.
 -->

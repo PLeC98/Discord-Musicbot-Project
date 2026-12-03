@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-view.ts: /queue의 보기, 편집 화면(Components V2)과 그 custom_id
 
 import { test } from "node:test";

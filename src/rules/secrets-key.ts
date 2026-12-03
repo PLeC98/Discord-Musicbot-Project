@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // .env의 SECRETS_KEY(비밀값 암호화 키) 형식과 만들기.
 
 import crypto from "crypto";

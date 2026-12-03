@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/vendor.ts: 업데이트 탭 bgutil 카드의 버전 조작(최신 확인, 태그의 커밋 확인, 고정과 해제).
 // 실 라우터에 저장소 조회와 설치 작업은 가짜를 넘긴다. 설정값은 임시 설정 DB
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 모델 프로필. 어느 모델이 어떤 필드를 받고 그 값이 본문 어디로 가는지.
  *

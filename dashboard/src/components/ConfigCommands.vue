@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 디스코드 명령. 누르면 곧바로 하는 일이라 저장 바와 상관없다 -->
   <BaseCard icon="terminal" :title="T.title">

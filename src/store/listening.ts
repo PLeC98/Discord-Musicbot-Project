@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록의 읽기, 쓰기(listening.db). 쓰기는 기록기(player/listening-recorder)가 모아 한 트랜잭션으로 한다.
 // 재생과 재생 시간의 값은 누적값이라 같은 행을 다시 써도 결과가 같다.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /queue 편집 화면의 곡 옮기기 판정. Node를 import하지 않는다.
 // 화면을 그린 뒤 대기열이 바뀌었을 수 있어 번호가 아니라 대기열 ID로 찾는다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 비밀값(외부 서비스 키, AI 키, 서비스 계정, 쿠키). settings.db의 secrets 표에 값마다 암호화해 둔다.
 // SECRETS_KEY(.env, base64 32바이트)에서 HKDF로 용도별 키를 파생해 AES-256-GCM으로 잠그고, 행마다 키 지문(key_id)을 적어 다른 키로 잠근 행을 구분한다.
 // 인증 데이터(AAD)에 이름, 제공자, 주소(origin), 형식 버전을 넣고 복호화할 때는 호출부가 기대하는 값으로 만들어, 암호문을 다른 행으로 옮기거나 묶인 주소 열만 바꾸면 복호화되지 않는다.

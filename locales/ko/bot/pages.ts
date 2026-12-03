@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 서버가 화면 앱 없이 직접 그리는 페이지(dashboard/html-page)의 문구. 페이지에 그대로 넣는 HTML 조각이라 태그를 포함한다.
 // 넣는 값(host, id)은 호출하는 쪽이 이스케이프한다
 

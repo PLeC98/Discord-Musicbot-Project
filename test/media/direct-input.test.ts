@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/direct-input.ts: 직접 링크를 재생, 다운로드 입력으로. 파일은 본문, HLS는 세그먼트 스트림. 끝이 없는가(live), 끝과 크기를 아는가(bounded)
 
 import crypto from "node:crypto";

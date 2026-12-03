@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 운영자 패널 DB 브라우저의 청취 기록. 고친 것은 모아 두었다가 저장 바에서 쓴다 -->
   <DbGridTable :grid="grid" :table-names="T.tables" :database="database" :column-tips="T.columnTips" :cell-class="cellClass" :row-head-class="rowHeadClass" :tip-of="tipOf" @update:database="emit('update:database', $event)" @cell-menu="openCellMenu">

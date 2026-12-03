@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts와 청취 기록기의 연결: 실제 play(), seek(), 곡 끝, 버림이 재생 행을 어떻게 남기나
 
 import { test, beforeEach } from "node:test";

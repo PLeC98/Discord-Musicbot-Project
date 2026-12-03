@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/josa.ts: 앞말의 끝소리를 보고 조사를 선택한다. 모르면 괄호 형태
 
 import { test } from "node:test";

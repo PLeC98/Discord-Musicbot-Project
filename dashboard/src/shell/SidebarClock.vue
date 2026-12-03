@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 세로 막대의 시계. 접으면 시 위에 분(세로), 펼치면 "시:분" 한 줄이 두 배로 커져 같은 높이(36px)를 채우고 남는 폭에 날짜.
        시는 아이콘 영역 가운데를 중심으로 제자리에서 커지고, 분은 아래에서 오른쪽으로 미끄러진다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 아이콘 버튼: 동그라미, 터치 영역 48px(tap)
 const SHAPE = "tap state-layer shrink-0 rounded-full flex items-center justify-center cursor-pointer disabled:cursor-not-allowed";
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 색 역할을 한 박자로 옮긴다. 모든 --md-* 를 같은 시계로, OKLab에서 사이 값을 만들어 매 프레임 깐다.
 // (CSS로 역할마다 번지게 하면 등록한 것, 안 한 것의 박자가 어긋나고, 화면 통째로 겹쳐 넘기면 끝에서 튄다)
 

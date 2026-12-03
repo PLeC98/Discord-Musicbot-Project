@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 DB 브라우저 격자(캐시 DB, 청취 기록)가 함께 쓰는 문구. 표마다의 열 이름, 조작, 결과는 cache-db, listening-db에 둔다.
 // 단어는 DB 도구, 엑셀에서 흔히 쓰는 말을 그대로 쓴다(테이블, 행, 열, 셀, 필터, 헤더, 정렬)
 

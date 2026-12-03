@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 한 곡을 선택한다. 소스에서 후보를 불러와 틀 수 있는 트랙으로 바꾸는 데까지가 여기 몫이다.
 //
 // 소스가 무엇을 주느냐에 따라 길이 셋으로 분기한다. 후보에 어느 필드가 찼는지가 그것을 정한다.

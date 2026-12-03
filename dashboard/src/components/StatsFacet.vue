@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 장르나 연대의 청취 시간 비율. 받은 차례대로 한 가지 색의 가로 막대를 그리고, 행마다 이름, 비율, 시간을 적는다. 값이 없는 곡은 끝에 알 수 없음 줄로 -->
 <template>
   <BaseCard :icon="icon" :title="title">

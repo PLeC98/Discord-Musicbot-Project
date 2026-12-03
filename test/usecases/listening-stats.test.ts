@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/listening-stats.ts, src/store/listening-query.ts: 서버 통계와 내 통계가 볼 수 있는 기록만, 맞는 시간대로 집계한다
 
 import { test, after } from "node:test";

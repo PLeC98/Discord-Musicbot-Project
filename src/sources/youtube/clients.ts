@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp의 YouTube player_client 순서와 죽은 것 같은 클라이언트 판정
 //
 // yt-dlp에 클라이언트를 여러 개 넘기면 전부 호출해서 포맷을 병합한다. 폴백하지 않는다.

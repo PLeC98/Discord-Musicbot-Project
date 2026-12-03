@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 빌드해 둔 화면이 지금 소스보다 옛것인가. 화면 빌드(dashboard/vite.config.ts)가 화면이 import한 소스 목록과 빌드 시각을
 // dist/.build-inputs.json에 남긴다. 그 뒤에 고쳐지거나 사라진 파일이 있으면 옛 빌드다(git은 바꾼 파일의 수정 시각을 그때로 둔다).
 // 화면과 무관한 봇 코드만 바뀌면 조용하다. 점으로 시작하는 이름이라 정적 서빙(express.static)이 내주지 않는다

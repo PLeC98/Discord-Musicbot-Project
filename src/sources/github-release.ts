@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // GitHub의 최신 릴리스 태그(공유 HTTP 클라이언트).
 // REST API(releases/latest)는 인증 없이 IP마다 시간당 60회라 IP를 함께 쓰는 곳(CI 러너)에서 막힌다. 대신 GitHub이 문서로 내는
 // 최신 릴리스 링크(github.com/<저장소>/releases/latest)가 /releases/tag/<태그> 로 넘겨주는 주소에서 태그를 읽는다

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-cli-args.ts: pnpm run update:ytdlp의 인자(--pin, --unpin, --channel, --skip-signature)
 
 import { test } from "node:test";

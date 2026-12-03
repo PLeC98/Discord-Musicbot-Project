@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/tool-run.ts: 외부 도구를 실행해 결과를 반환하고, 시간 상한을 넘으면 손자 프로세스까지 트리 전체를 강제 종료하고 실패한다
 
 import { test, after } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/genres.ts: 장르 설정을 읽을 때 필터링하는 이름, 이모지와 저장 전 검사.
 
 import { logRuleLine } from "../../src/rules/text/index.ts";

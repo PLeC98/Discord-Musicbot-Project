@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/error-messages.ts: 오류 종류와 사용자 문장
 
 import { test } from "node:test";

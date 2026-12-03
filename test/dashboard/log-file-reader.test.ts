@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/log-file-reader.ts: 로그 파일 읽기(끝에서부터 페이지, 뒤로 이어 읽기, 시각으로 가기, 필터, 떼어진 파일 따라가기, 덜 된 줄)
 
 import { test, after } from "node:test";

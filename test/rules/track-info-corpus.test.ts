@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/track-info.ts: 표본(test/fixtures/track-info/genre-sample.json)에 직접 적은 정답과 맞는다. 규칙으로 풀 수 없는 항목은 KNOWN에 이유와 함께 둔다
 
 import { test } from "node:test";

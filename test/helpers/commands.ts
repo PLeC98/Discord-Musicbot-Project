@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 명령을 테스트에서 호출한다. 명령은 봇과 같은 목록(src/discord/commands/index)에서 이름으로 찾고(처음 호출할 때 한 번 불러온다),
 // 가짜 상호작용, 봇 문맥은 명령이 읽는 필드만 채운 것을 진짜 타입으로 본다.
 

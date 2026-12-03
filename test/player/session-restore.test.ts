@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/session-restore.ts: 기동 시 저장 세션의 길드 확보와 복원.
 //
 // 지키는 것 1: 길드 조회가 계속 실패해도 정해진 횟수 뒤 끝낸다(실패를 삼키면 1초 간격 무한 루프로 기동이 멈춘다).

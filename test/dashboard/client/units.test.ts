@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/units.ts: 크기에 맞는 단위 고르기와 그래프 세로축의 상한
 
 import { test } from "node:test";

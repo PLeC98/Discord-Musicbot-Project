@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp JSON 경계. 쓰는 필드만 읽고, 형식이 바뀐 필드는 곡을 통째로 버리지 않고 그 필드만 버린 뒤 한 번 알린다.
 
 import { z } from "zod";

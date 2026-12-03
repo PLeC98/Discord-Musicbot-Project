@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // scripts/check-bot-stopped.ts: pnpm install의 첫 단계로 걸려 있고, 첫 설치(node_modules가 없음)에도 돌게 Node 기본 모듈만 불러온다
 
 import { test } from "node:test";

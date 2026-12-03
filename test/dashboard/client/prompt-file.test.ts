@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/prompt-file.ts: AI 판정 프롬프트 한 벌 내보내기, 불러오기. 파일 형식, 다른 파일 거부, 망가진 섹션
 
 import { test } from "node:test";

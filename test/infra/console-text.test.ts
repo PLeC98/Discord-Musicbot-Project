@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/console-text.ts: 바깥 프로그램의 출력. UTF-8이 아니면 콘솔 코드 페이지로 읽는다
 
 import { test } from "node:test";

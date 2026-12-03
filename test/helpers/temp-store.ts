@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 저장소를 임시 폴더의 DB 들로 연다. 운영 DB와 audio_cache, 받은 AI 모델 정보를 건드리지 않는다.
 //
 //   const store = openTempStore("guild-");

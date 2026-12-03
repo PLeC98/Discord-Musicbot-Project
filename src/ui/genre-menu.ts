@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 장르 선택 화면. 자동재생 버튼과 `/autoplay`가 같은 것을 표시한다.
 // 진입점마다 따로 만들면 한쪽만 고쳐져 어긋난다.
 

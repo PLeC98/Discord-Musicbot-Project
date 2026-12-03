@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스로 나가는 HTTP 요청은 모두 이 클라이언트를 지난다. 서비스마다 호출한 결과를 infra/link-status에 남긴다.
 // fetch는 응답을 받으면 성공(4xx는 요청의 문제라 성공으로 친다). 5xx, 429, 401, 403(키, 권한이 막혀 쓸 수 없다), 연결 실패, 시간 초과는 실패.
 // 상태 코드만으로 판정할 수 없는 서비스는 read로 호출하고 응답을 읽어 판정한다.

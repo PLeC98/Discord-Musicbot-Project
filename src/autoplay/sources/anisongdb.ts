@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AnisongDB 소스. 표지는 AniList에서 받는다.
 
 import logger from "../../infra/log/logger.ts";

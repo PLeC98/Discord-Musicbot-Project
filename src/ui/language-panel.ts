@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /language 패널: 내 언어(누구나)와 서버 언어(서버 관리자에게만). 선택하면 바로 저장하고 새 개인 언어로 다시 그린다.
 // 언어 이름은 그 언어로 쓴 이름이다. T는 보는 사람의 문구표(본인에게만 보이는 패널)
 

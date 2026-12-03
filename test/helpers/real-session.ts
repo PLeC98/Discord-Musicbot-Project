@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실제 로그인 세션(임시 폴더 sessions.db의 SqliteSessionStore, express-session, 세션 묶기)을 거치는 경로 테스트 앱. 진행 중인 요청의 세션을 다른 기기에서 끝낼 수 있다.
 // 가짜 세션(signedInAs)은 저장소가 없어 변경 직전의 확인이 늘 통과하므로 그 확인은 이 앱으로 본다. 저장소는 파일마다 하나이고 close가 닫는다. 실제 database/는 열지 않는다
 //

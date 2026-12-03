@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영 설정값(rules/tunables)을 settings.db의 "tunables" 문서에서 꺼내 설정 객체에 올린다.
 // 기동 시 한 번, 저장할 때마다 올린다. 계산은 .env와 같은 loadConfig가 한다(검사, 단위, 다듬기가 하나). 저장하면 설정 객체를 고치고 알린다(config/tunables-changed).
 // 다시 시작해야 적용되는 값(restart)은 저장해도 기동 시 값으로 돈다. 저장하자마자 반쯤 적용되는 일(실행하지 않은 POToken 서버를 찾는 따위)이 없게.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 지정한 음원(pinned_sources). 운영자가 캐시 DB에서 "이 요청은 이 음원으로 튼다"고 정한 것. 곡을 찾을 때 링크 데이터보다 먼저 본다.
 // 메모리에 따로 올리지 않고 표를 바로 읽는다(키 하나 조회라 가볍고, 같은 값을 두 벌 두지 않는다).
 

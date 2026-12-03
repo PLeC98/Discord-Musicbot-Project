@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/ai-prices.ts: AI 가격표. 모델 가격, 요청 비용 계산, 다운로드한 값표의 선택과 갱신
 
 import test from "node:test";

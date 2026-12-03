@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/progress-bar.ts: 재생 패널의 진행 바(위치, 막대, 길이)
 
 import { test } from "node:test";

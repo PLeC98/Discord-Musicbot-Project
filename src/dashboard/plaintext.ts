@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 인터넷 평문 막기. 인터넷을 평문으로 지나는 길로 보이면 대시보드를 열지 않거나 모든 응답을 안내(403)로 바꾼다. DASHBOARD_ALLOW_PLAINTEXT로만 푼다.
 // 흔한 설정 실수에서 세션이 인터넷 평문으로 만들어지지 않게 하는 장치이지 기밀성의 보장이 아니다(놓치는 것: 출발지 IP를 바꾸는 SNAT, 기동 뒤의 DNS 변경, 신뢰하는 프록시 뒤의 다른 평문 구간).
 // - 홉 검사: 소켓이 평문이고 소켓 상대가 내부 주소가 아니다(봇 포트에 인터넷에서 바로, Cloudflare Flexible, 원격 프록시가 인터넷으로)

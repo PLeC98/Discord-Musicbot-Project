@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 등록된 슬래시 명령의 id(이름 → id). 화면이 누르면 입력창에 채워지는 명령 멘션(</이름:id>)을 만든다.
 // 명령을 등록할 때 채운다. 모르는 명령은 `/이름` 글자로 적는다
 

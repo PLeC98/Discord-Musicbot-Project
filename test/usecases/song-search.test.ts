@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/song-search.ts의 findSongs(대시보드 곡 추가 입력란의 검색): 섞기, 예정 영상, 연령 인증, 스포티파이 준비와 마감, 유튜브 실패
 
 import { test } from "node:test";

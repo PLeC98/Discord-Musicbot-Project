@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이 호스트의 네트워크 송신 누계(인터페이스마다 바이트). 봇 상태 탭의 시스템 업로드.
 // Linux는 /sys/class/net/<이름>/statistics/tx_bytes를 읽는다(프로그램을 실행하지 않는다). 장치가 있는 인터페이스만 센다
 // (docker 브리지, veth, VPN은 같은 바이트가 실제 카드에서 한 번 더 세진다). 장치가 하나도 없으면(컨테이너 안) 루프백만 뺀다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/startup-prepare.ts: 화면 빌드가 없거나 오래됐으면 기동할 때 빌드하고, ffmpeg를 목표에 맞춘다. 최신 상태이거나 개발 모드이거나 빌드 도구가 없으면 건너뛰고, 실패해도 기동을 막지 않는다.
 // 진짜 Vite 대신 빌드 정보를 남기는 가짜 vite.js를 임시 저장소에 둔다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/status-levels.ts: 봇 상태 판정(기준과 단계, 주의 항목의 종류와 순서, 전체 단계와 개수). 대시보드와 /system이 같은 기준으로 판정하는 근거
 import { test } from "node:test";
 import assert from "node:assert/strict";

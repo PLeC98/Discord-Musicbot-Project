@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 버튼, 메뉴, 모달 핸들러 하나의 라우트. 상호작용 종류와 custom_id 접두사로 선택한다(src/discord/events/interaction-create).
 
 import type { BotContext } from "../../app/bot-context.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/stream-url.ts: 재생용 스트림을 어디서 가져올지 선택하는 곳. 곡이 어디서 왔는지(platform)가 아니라 음원 주소가 정한다.
 //
 // platform은 youtube/spotify/soundcloud/direct 말고도 자동재생 소스 이름(vocadb, lastfm, lbradio, touhoudb 등)이 온다.

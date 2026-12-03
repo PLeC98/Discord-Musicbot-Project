@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 이야기 모드의 문장: 낱말마다 나눠 --i 차례로 올라온다(style.css의 story-word). start: 첫 낱말의 차례 -->
 <template>
   <span

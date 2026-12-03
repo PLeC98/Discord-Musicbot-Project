@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/http.ts, link-status.ts: 바깥 서비스로 나가는 요청은 한 클라이언트를 지나고, 서비스마다 호출한 결과를 남긴다
 
 import { logRuleLine } from "../../src/rules/text/index.ts";

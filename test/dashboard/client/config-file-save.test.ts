@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/config-file.ts의 저장 실패: 설정 검사에 걸린 문제(config-invalid)만 편집기의 문제 목록에 표시하고, 저장 실패의 원인(errors[].rule)은 알림의 상세에 표시한다
 
 import { test, afterEach } from "node:test";

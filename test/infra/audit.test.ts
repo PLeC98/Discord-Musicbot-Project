@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log/audit.ts: 운영자 감사 기록. 날짜 파일에 덧붙이고(오프셋을 단 시각), 파기 기록은 달 파일, 감사는 365일 아래로 줄일 수 없고 파기 기록은 24개월 남긴다. 목록 밖의 이름은 열지 않는다
 
 import { test, after, beforeEach } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/zip.ts: 설정 내보내기, 불러오기, 백업의 ZIP. 묶은 것을 그대로 풀고(메모리, 파일, ZIP64 포함), 믿을 수 없는 파일은 거절한다
 
 import { test, after } from "node:test";

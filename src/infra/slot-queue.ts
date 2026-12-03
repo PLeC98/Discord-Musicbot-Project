@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 동시에 도는 수를 묶는 줄. 슬롯이 비면 기다리던 것에 순서대로(rank가 작은 것부터, 같으면 온 순서) 슬롯을 준다.
 // 크기는 슬롯을 줄 때마다 다시 읽는다(설정값을 바꾸면 다음 슬롯부터 따른다). 줄이면 도는 것이 끝나기를 기다린다
 

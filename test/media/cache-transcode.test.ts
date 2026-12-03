@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/cache-download.ts: 캐시 변환 옵션. `postprocessorArgs`에 코덱을 넣으면 ExtractAudio가 고른 `-acodec copy`를 덮어써 유튜브 251(Opus)까지 다시 인코딩한다.
 // 플래그를 인자로 바꿀 때 객체 값은 조용히 버려지므로 yt-dlp가 받는 인자로 본다
 

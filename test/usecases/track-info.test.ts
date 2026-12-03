@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/track-info.ts, src/store/track-info.ts: 쓰인 항목의 판정, 기동할 때의 훑기, 재생 항목 정리와 함께 지우는 곡 정보
 
 import { test, after } from "node:test";

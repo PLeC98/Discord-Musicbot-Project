@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 방송, 라디오, 믹스 줄을 펼치면 보이는 그 안에서 들은 곡(많이 들은 순) -->
 <template>
   <ol class="flex flex-col gap-1 py-1">

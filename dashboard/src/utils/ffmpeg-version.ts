@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ffmpeg 버전 표기(봇 정보 탭의 ffmpeg 줄, 업데이트 탭의 외부 프로그램 이전 버전 카드가 함께 쓴다)
 
 /** BtbN 릴리스 태그(autobuild-2026-10-31-12-59)의 날짜 */

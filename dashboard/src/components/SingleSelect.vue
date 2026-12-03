@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <SelectPanel v-model:open="open" v-model:term="term" :summary="summary" :summary-color="pickedColor" :muted="!picked" :count="options.length" :searchable="searchable" :empty="!shown.length" :disabled="disabled" :small="small" :trigger-class="triggerClass" :label="label" :panel-width="panelWidth" :panel-min-width="panelMinWidth">
     <template v-if="$slots.trigger" #trigger><slot name="trigger" /></template>

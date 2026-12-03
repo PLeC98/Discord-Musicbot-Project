@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 지금 곡의 작은 배지. 배지의 inline-flex가 hidden을 이겨서 감출 때는 ! 로 준다(mineClass) -->
   <span :class="CHIP"><span class="size-2 rounded-full" :style="{ backgroundColor: platformColor(track.platform) }"></span>{{ text.bot.labels.platform(track.platform) }}</span>

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 연결: 바깥 서비스마다 봇이 실제로 호출한 결과(infra/link-status)와 설정으로 매긴다(상태를 보려고 따로 호출하지 않는다).
 // 디스코드는 게이트웨이 연결, POToken은 서버 프로세스로 본다(봇 안에서 도는 것이라 호출한 결과가 없다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { text as screenText } from "../text/index.ts";
 const LINK_TEXT = screenText.fields.linkText;
 // 공지 입력란의 서식 도구: 선택한 글을 감싸거나(굵게 등) 선택한 줄 앞에 기호를 붙인다(제목, 목록 등). 이미 있으면 뗀다(켜고 끄기)

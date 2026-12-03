@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /invite: 봇 초대 링크와 웹사이트(운영자가 적었으면). 운영 설정값 INVITE_COMMAND_ENABLED로 끄면 등록에서 빠진다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, SlashCommandBuilder } from "discord.js";

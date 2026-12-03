@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-background/stills.ts, tones.ts, rules/art-seed.ts: 썸네일, 정지 이미지(폭별 WebP, sRGB, 편집의 회전과 반전), 대표색, 장면 바뀜과 장면 색.
 // 실제 ffmpeg로 샘플을 만든다(ffmpeg, 그 형식을 만들고 읽지 못하면 건너뛴다)
 

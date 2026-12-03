@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { join, type JoinResult } from "../../usecases/join.ts";
 import { noticeFrame, post, reply } from "../../ui/frame.ts";

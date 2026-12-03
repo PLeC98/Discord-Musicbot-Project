@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/convert.ts: 다운로드한 오디오(직접 링크 포함)를 캐시 규격(.opus)으로 만들 때의 판단.
 // 다시 인코딩할지의 상한(Opus 소스만)과 변환 목표는 다른 숫자다. mp3 128k와 Opus 128k는 같은 값이 아니라 코덱을 넘어 비교하지 않는다
 

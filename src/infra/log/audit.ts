@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 감사 기록: 운영자가 운영자 전용 기능에 들어온 것, 남의 데이터를 본 것과 바꾼 것. 진단 로그(sink, file.ts)와 따로 둔다.
 // 보관 기간이 다르고(1년 이상, 크기로 지우지 않는다) 계정 삭제 요청에도 지우지 않는 기록이라서다(안전성 확보조치 기준 8조).
 // 날짜별 NDJSON(audit-YYYY-MM-DD.ndjson, 로컬 날짜)에 덧붙이기로만 쓰고 파일은 소유자만 읽는다. 쓰기는 동기다(남기지 못한 채 꺼지지 않게).

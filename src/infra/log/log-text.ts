@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구 서술자: 로그, 예외 메시지의 글 대신 넘기는 것. 언어와 상관없는 문구 코드(event)와 값(args)을 갖고, 글은 쓰는 쪽이 필요할 때 그린다(renderLogText).
 // 그리기는 절대 던지지 않는다: 문구 함수가 던지면 표식(FAILED_MARK)과 코드, 값을 적은 대체 글을 낸다. catch 블록 안에서 로그를 찍다 원래 오류가 묻히지 않게 하려는 것이다.
 // 아무 모듈도 import하지 않는다(화면 번들에 들어가는 모듈도 서술자를 알아본다)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /privacy 패널의 문구(내 청취 기록 켜기, 비공개 세션, 사용 중지, 삭제)와 /incognito의 답
 
 import type { PersonalState } from "../../../src/rules/listening.ts";

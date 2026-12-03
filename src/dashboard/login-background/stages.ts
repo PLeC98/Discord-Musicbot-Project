@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 단계 실행기를 runner에 단다(봇이 켜질 때 한 번).
 import { useExecutors, useRecounter } from "./runner.ts";
 import { receive } from "./source.ts";

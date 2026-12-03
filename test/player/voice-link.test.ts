@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-link.ts: 음성 연결 상태 기계. 전이 표의 행마다 테스트 하나.
 // 음성 라이브러리의 joinVoiceChannel, entersState는 가짜로 넘기고, 연결의 전이는 가짜 연결에 stateChange를 쏘아 흉내 낸다.
 

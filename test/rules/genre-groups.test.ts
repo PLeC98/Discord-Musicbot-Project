@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/genre-groups.ts: 출처마다 다른 장르 이름을 통계 분포의 장르 그룹으로 옮기고, 곡 하나의 장르 그룹을 선택한다
 import { test } from "node:test";
 import assert from "node:assert/strict";

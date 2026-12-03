@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 능동 조절. 값은 기기 측정으로 정했다.
 // 재기: 4초 창마다 영상이 화면에 낸 장면(requestVideoFrameCallback의 presentedFrames), 버린 장면을 잰다. 화면 주사율은 보지 않는다(크롬은 영상만 바뀌는 화면이면 주사율을 영상에 맞춰 내린다).
 //      성능은 최근 세 창(약 12초)을 합쳐 본다: 낸 장면이 초당 장면 수의 85% 아래거나 버린 장면이 2% 넘으면 나쁨. 한 창에서 버린 장면이 10% 넘으면 바로 내린다.

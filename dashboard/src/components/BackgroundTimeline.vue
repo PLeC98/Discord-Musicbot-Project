@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 배경 편집 창의 시간 막대. 영상은 편집 창이 쥐고, 이 컴포넌트는 시각, 구간, 정지 화면을 표시하고 바꿀 값을 emit으로 알린다.
        장면은 장면 띠(격자 WebP 한 장)를 셀마다 잘라 깐다 -->

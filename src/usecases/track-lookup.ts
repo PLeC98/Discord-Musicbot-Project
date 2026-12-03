@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보 외부 조회의 큐. 서비스마다 간격을 두고 하나씩 조회하고, 결과를 저장한 뒤 그 조회를 쓰는 항목을 다시 판정한다.
 // 실행하지 못한 조회(속도 제한이나 과부하, 실패)는 버리지 않고 큐에 남긴다
 

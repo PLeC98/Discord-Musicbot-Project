@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/script-line.ts: 터미널 스크립트의 한 줄(봇 로그와 같은 형식). 글이나 로그 문구 서술자를 받고, 봇이 옮겨 적을 때 앞머리를 뗀다
 
 import { test } from "node:test";

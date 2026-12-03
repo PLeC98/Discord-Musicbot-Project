@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/pinned-checkout.ts: 태그에 고정한 커밋으로 깨끗하게 체크아웃하고, 태그가 옮겨졌거나 받지 못하면 멈추는지 실제 git으로 본다
 
 import { test, after } from "node:test";

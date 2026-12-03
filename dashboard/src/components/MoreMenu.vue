@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- ⋯ 버튼과 그 메뉴. 메뉴는 카드의 overflow에 잘리지 않게 body로 빼고 좌표로 붙인다. 기본 슬롯을 주면 기호 대신 그것을 버튼 안에 그린다(글이 있는 버튼, 툴팁 없음).
        keepFocus: 입력란이 포커스를 잃으면 닫히는 것이 있어 버튼, 메뉴를 누르는 동안 포커스를 옮기지 않는다 -->

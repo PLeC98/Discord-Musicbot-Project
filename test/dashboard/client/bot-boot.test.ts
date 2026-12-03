@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/bot-boot.ts, utils/request.ts: 응답의 기동 표시가 처음 본 것과 달라지면(봇이 다시 켜짐) 새로고침한다.
 // 저장하지 않은 편집이 있으면 새로고침하지 않고 버튼이 달린 알림을 한 번만 표시한다
 

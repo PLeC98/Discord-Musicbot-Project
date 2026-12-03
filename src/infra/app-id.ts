@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 토큰의 앱 ID. .env에 두지 않고 기동과 pnpm commands가 앱 설정(GET /applications/@me)을 읽어 넣는다(app/app-info).
 // 설정 객체(config)에 두지 않는다: 대시보드에서 설정을 저장하면 설정을 다시 계산해 덮어쓴다(store/tunables)
 

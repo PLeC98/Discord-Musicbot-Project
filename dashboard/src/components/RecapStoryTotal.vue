@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 이야기의 "청취 시간" 페이지: 낱말이 하나씩 올라오는 앞 문장(뜸), 튀어 들어와 자리마다 굴러가다 멈추는 큰 숫자, 뒤 문장, 지난 같은 기간과 비교, 재생 수와 들은 날 수, 첫 곡.
      숫자가 다 멈추면 한 번 커졌다 돌아온다 -->
 <template>

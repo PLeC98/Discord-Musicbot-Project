@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 다운로드한 음원의 버전(audio_version). 같은 주소에서 음원이 바뀐 것을 나중에 알아볼 값이다.
 // 다운로드할 때 같은 응답에서 공짜로 나오고, 캐시의 다시 확인(media/source-recheck)이 원본의 현재 값과 비교한다.
 //

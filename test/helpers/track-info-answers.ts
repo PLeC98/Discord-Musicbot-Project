@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보 판정 표본(test/fixtures/track-info/*.json)을 읽고, 판정을 손으로 적은 정답과 맞춰 어긋난 점을 낸다
 
 import fs from "node:fs";

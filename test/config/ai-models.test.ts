@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/ai-models.ts: AI 모델 프로필. base-provider 상속, 본문으로 가는 필드, 레지스트리 카탈로그를 받는 갱신과 형식 검사
 
 import test from "node:test";

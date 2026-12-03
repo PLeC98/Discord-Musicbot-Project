@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/animethemes.ts: AnimeThemes 소스(GraphQL API).
 //
 // 지키려는 계약:

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /recap 패널. 이미지 보기는 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
 // 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
 // 기간 종류는 버튼, 그 종류의 기간은 메뉴로 고른다. 서버 리캡과 내 리캡, 이미지와 상세는 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 조작 없이 그린다.

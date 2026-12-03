@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: 정보만 읽는 호출의 시간 한도. 멈춘 yt-dlp가 곡 추가를 끝없이 붙잡지 않게 한도에서 트리째 내린다.
 // 다운로드(output이 있는 호출)는 곡 길이만큼 걸리므로 한도를 걸지 않는다.
 // yt-dlp 대신 말이 없는 진짜 자식 프로세스를 실행한다(내리는 길이 진짜여야 한다).

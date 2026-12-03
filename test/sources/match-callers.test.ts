@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/equivalent.ts, src/autoplay/route.ts: 같은 곡 매칭을 호출하는 두 곳의 검색 방식. 유튜브 매칭(스포티파이 곡 → 유튜브)과 자동재생(후보 → 유튜브)이
 // 같은 곡을 찾을 때 어떤 검색어를 몇 개씩 요청하는지 적어 둔다.
 // 둘은 match.searchCandidates의 이름 붙은 방식(exact, cheap)을 쓴다

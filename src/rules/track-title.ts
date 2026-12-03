@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 읽고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
 // 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
 

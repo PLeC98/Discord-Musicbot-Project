@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/process-snapshot.ts: OS의 프로세스 목록. Linux의 /proc/<pid>/stat 한 줄을 읽는 규칙과 이 OS의 실제 목록
 
 import { test } from "node:test";

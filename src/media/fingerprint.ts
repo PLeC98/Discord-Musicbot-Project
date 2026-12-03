@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 파일 앞부분의 소리 지문(Chromaprint). 만드는 동안 그 파일을 지우지 않게 막고, 낮은 우선순위로 돈다. 지문은 저장하지 않는다.
 // CPU 선호도는 설정하지 않는다: 1초도 안 걸려서 Windows에서 이를 설정하는 PowerShell이 붙기 전에 끝난다
 

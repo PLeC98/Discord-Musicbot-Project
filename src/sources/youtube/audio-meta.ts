@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록의 음원 메타데이터(유튜브). 추출할 때만 받을 수 있는 것을 받은 즉시 재생 항목 표에 쓴다(곡 정보 판정의 재료).
 // 대기열의 곡 객체에는 담지 않는다. 줄여서 기억해 두기(recent-info의 remember)가 설명란, 태그, 챕터를 버리기 전의 정보를 받는다
 

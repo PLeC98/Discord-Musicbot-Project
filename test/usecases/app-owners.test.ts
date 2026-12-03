@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/app-owners.ts: 앱 정보 보관, 덮어쓰기(OWNER_ID), 다시 받기
 
 import { test, afterEach } from "node:test";

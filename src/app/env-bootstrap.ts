@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 진입 파일의 첫 줄. 설정을 읽기 전에 .env가 없으면 만들고, process.env에 올린 뒤 로그 언어를 고른다(LOG_LANGUAGE가 .env에 있다).
 // 설정에 닿는 진입 파일(기동, scripts)이 다른 무엇보다 먼저 불러온다(test/architecture가 지킨다).
 // 만든 .env는 필수 값이 비어 있어 바로 뒤의 설정 검사가 무엇을 채울지 알리며 멈춘다

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 통계, 리캡 요청의 기간 값. 모르는 값이면 null(400으로 거절한다)
 
 import { isHistoryRange, isPeriod, parseRecap, type HistoryRange, type Period, type RecapPeriod } from "../rules/local-clock.ts";

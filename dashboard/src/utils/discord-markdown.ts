@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { formatDate, formatTime, relativeTime } from "./locale.ts";
 import { text } from "../text/index.ts";
 import { appEmojiImage, appEmojiOf } from "../composables/app-emojis.ts";

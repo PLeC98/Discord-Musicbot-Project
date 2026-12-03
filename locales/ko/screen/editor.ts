@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 설정 편집기의 저장(저장 바, 저장 표시, 설정 문서 읽고 쓰기)
 
 const unsaved = "저장하지 않은 변경";

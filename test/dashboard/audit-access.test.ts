@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/audit-access.ts: 운영자 전용 요청의 감사 기록. 바꾸는 요청은 결과 코드와 대상까지 한 번(게이트가 겹쳐 돌아도), 읽기는 남의 데이터가 보이는 경로만 열 때, 상태 조회는 남기지 않는다
 
 import fs from "node:fs";

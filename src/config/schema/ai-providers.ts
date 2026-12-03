@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 설정의 제공자 규격. 설정 검증과 AI 보조와 대시보드가 같이 본다.
 
 /**

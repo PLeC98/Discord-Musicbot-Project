@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 새 리캡을 알리는 때. 분기 리캡은 새 분기의 첫 ANNOUNCE_DAYS.quarter일, 연간 리캡은 새해의 첫 ANNOUNCE_DAYS.year일 동안 알린다(1월에는 연이 분기를 대신한다).
 // 날짜는 그 서버(사람)의 시간대로 센다. 리캡이 열렸는지는 호출하는 쪽이 본다
 

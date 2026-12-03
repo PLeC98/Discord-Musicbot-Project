@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 아이콘 글꼴을 화면이 쓰는 기호만 남겨 만든다. 직접 실행한다. postinstall이나 빌드에 걸려 있지 않다.
 //   node scripts/build-icon-font.ts            dashboard/src/icons.ts의 이름으로 다시 만든다
 //   node scripts/build-icon-font.ts 이름 …     그 기호를 더해 만든다(빼려면 icons.ts에서 그 줄을 삭제하고 다시 만든다)

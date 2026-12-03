@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 불러오기(dashboard/settings-archive, login-background/archive, audio-cache-archive)의 거절 이유, 미리 보기의 문제와 경고
 
 import type { RuleParams, RuleSentences } from "../../../src/rules/rule-problem.ts";

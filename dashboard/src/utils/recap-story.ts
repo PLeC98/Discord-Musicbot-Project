@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 이야기 모드의 페이지 목록. 받은 장과 카드(rules/listening-recap)를 한 페이지에 하나씩 펼치고, 페이지마다 머무는 길이, 화면 색을 뽑을 이미지, 깔 곡을 정한다.
 // 장은 차례만 정하고 화면에는 나오지 않는다. 1위 곡은 공개 전에는 앨범아트, 소리 어디에도 나오지 않는다(1위 곡 페이지의 맞히기 동안만 먹먹하게 깐다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이야기 페이지마다의 색: 페이지 이미지의 색으로 대시보드의 지금 모드(어두움, 밝음) 체계를 만들고, 그 페이지 바탕의 층(면 역할. rules/palette의 storyColors)을 골라 페이지 상자의 --md-*로 깐다.
 // 모드를 바꾸면 다시 만든다.
 // 체계 변형(Tonal Spot, Vibrant, Expressive)은 리캡마다 하나다. 나가는 페이지와 들어오는 페이지의 색이 달라 넘김이 보인다.

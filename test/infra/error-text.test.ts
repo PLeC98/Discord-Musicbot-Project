@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/error-text.ts: 예외로 던져진 값의 이름(code), 메시지, 시간 초과 오류
 
 import { test } from "node:test";

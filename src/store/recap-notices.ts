@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연간 리캡 공지를 맡은 서버와 해(state.db 의 recap_notices). 공지는 한 서버에 한 해 한 번:
 // 보내기 전에 claim 으로 먼저 적고, 적었을 때만 보낸다. 보내지 못하면 release 로 지워 다음 계산 때 다시 보낸다
 

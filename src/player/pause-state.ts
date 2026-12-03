@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 멈춤 상태. 사람의 뜻(userPaused)과 지금 음성 상태에서 계산한 억제 사유(holds)를 따로 들고, 소리는 둘 중 하나라도 있으면 멈춘다.
 // 오디오를 멈추고 푸는 곳은 여기(apply) 하나다. 값이 바뀌면 플레이어가 준 콜백 하나로 알린다.
 

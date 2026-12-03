@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 상호작용 응답을 누구에게 보여 주고 얼마 뒤 삭제할지. 수명은 LIFETIME 한 곳에서 정한다.
 //   본인(ephemeral): 상호작용 토큰으로 삭제한다. 토큰이 15분이라 그보다 긴 수명은 두지 않는다(사용자가 닫거나 디스코드를 다시 시작하면 사라진다)
 //   모두: 공개 응답, 채널 메시지. transientMessages.scheduleDelete로 삭제해 패널이 묻혔는지 셀 때 빠진다

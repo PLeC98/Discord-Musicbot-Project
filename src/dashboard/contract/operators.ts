@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 설정 탭의 봇 운영자 카드(/api/admin/operators)가 주고받는 형식
 
 import type { OperatorScope } from "../../rules/app-owners.ts";

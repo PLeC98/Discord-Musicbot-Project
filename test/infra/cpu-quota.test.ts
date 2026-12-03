@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/cpu-quota.ts: cgroup v2의 CPU 상한을 이 프로세스의 cgroup에서 루트까지 올라가며 읽고, 가장 작은 값을 선택한다.
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드가 붙이는 쿠키(로그인 세션, OAuth 로그인)의 이름과 속성. 한 곳에서 정해 붙이는 쪽과 삭제하는 쪽이 같은 이름, 같은 속성을 쓴다.
 // 요청이 HTTPS면(req.secure) __Host- 접두사와 Secure 속성을 붙인다: 다른 하위 도메인이 같은 이름으로 쿠키를 심거나 더 긴 경로로 가리지 못한다(RFC 6265bis 4.1.3.2).
 // 평문 HTTP에서는 __Host- 접두사를 쓸 수 없으므로 일반 이름을 쓴다.

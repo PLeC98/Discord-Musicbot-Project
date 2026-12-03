@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/license-view.ts, src/rules/project-source.ts: /license 화면과 운영 소스 코드가 고친 버전인지의 판정
 
 import { test } from "node:test";

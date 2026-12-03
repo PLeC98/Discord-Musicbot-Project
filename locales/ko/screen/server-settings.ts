@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면(카드마다 볼 수 있는 계층은 서버의 dashboard/settings-cards)
 
 const backToPlayer = "재생 화면으로";

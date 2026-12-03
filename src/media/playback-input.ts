@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 소리를 여는 곳. 캐시 파일, HLS 주소, 스트림 파이프 셋 중 하나로 ffmpeg를 실행하고, 그 PCM에 출력 스트림(media/opus-output)을 붙여 오디오 리소스를 만든다.
 // 어느 분기로 갈지는 transportOf가 정했다. 스트림 파이프가 열리지 않으면 나란히 다운로드하던 캐시 파일로 연다.
 

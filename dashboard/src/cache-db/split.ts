@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB 화면의 격자와 편집 창 사이 경계. 넓은 화면은 편집 창 폭, 좁은 화면은 격자 높이를 끌어 바꾼다(px)
 
 /** 편집 창 폭. min: 제목과 편집 버튼이 줄을 바꿔 들어가는 폭 */

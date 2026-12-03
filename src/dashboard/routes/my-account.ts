@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /api/me/account 아래. 지금 로그인한 사용자의 개인 데이터 받기와 계정 삭제(디스코드 /privacy와 같은 유스케이스).
 // 둘 다 최근 로그인이어야 한다(훔친 로그인 쿠키로 데이터를 빼가거나 계정을 지우지 못하게)
 

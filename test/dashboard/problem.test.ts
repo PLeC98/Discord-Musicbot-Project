@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/problem.ts: 대시보드 HTTP 오류 응답(RFC 9457). 본문의 형식, 상태, 값 필드, 요청 제한의 Retry-After, 코드 설명 주소
 
 import { test, after } from "node:test";

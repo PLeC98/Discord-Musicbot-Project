@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 위 막대의 버튼(메뉴, 뒤로, 알림, 화면이 넣는 도구). 크기는 막대 높이에 맞춘다.
 // 아이콘 크기는 BaseIcon이 글자 크기를 직접 적으므로 여기서 !로 덮는다
 

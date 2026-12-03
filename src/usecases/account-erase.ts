@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 계정 삭제. 입구(디스코드 /privacy, 대시보드)가 같은 길로 부른다. 지금의 "내 기록 삭제" 길을 그대로 탄다:
 // 설정을 지우면 변경 알림이 기록기(열린 재생과 쓰지 못한 행에서 그 사람을 버린다)와 정리(설정이 없는 사람의 개인 기록, 리캡)를 부른다.
 // 단계마다 작업 큐(store/account-erasures)에 적어 꺼졌다 켜져도 남은 단계부터 잇는다. 모든 시각 경계는 삭제 요청 시각 하나다.

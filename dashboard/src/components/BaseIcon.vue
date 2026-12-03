@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 글꼴 기호가 아닌 것(DrawnIcon)은 그리는 컴포넌트가 맡는다. 칸, 크기, 색은 같다 -->
   <SponsorBlockIcon v-if="name === 'sponsorblock'" :size="size" />

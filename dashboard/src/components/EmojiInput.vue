@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   이모지 한 글자만 담는 입력란 (장르 아이콘). 봇의 앱 이모지도 고를 수 있다(값은 토큰 <:이름:id>, 디스코드가 선택 메뉴에 그린다).
 

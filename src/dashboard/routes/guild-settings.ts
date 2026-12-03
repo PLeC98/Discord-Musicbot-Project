@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정(DJ 역할, 전용 채널, SponsorBlock, 재생목록 곡 수, 연령 제한 콘텐츠 재생 위치, 서버 언어). 카드마다 볼 수 있는 계층은 dashboard/settings-cards의 표(봇 운영자도 해당 서버의 권한을 따른다)
 
 import express from "express";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 설치 스크립트를 자식 프로세스로 실행하는 작업(외부 도구 다운로드). 한 번에 하나만 돌고, 종료가 시작된 뒤에는 새 작업을 받지 않는다.
 // 스크립트는 셸 없이 봇과 같은 Node 실행 파일로 실행하고 stdin을 닫는다. 스크립트, 인자, 시간 상한, 성공 판정은 호출부가 넘긴다.
 // 봇 종료도 취소와 같은 절차(POSIX는 SIGTERM부터)로 멈춘다. POSIX에서 SIGKILL만 보내면 스크립트가 별도 프로세스 그룹으로 띄운 도구(npm, tsc)가 남는다

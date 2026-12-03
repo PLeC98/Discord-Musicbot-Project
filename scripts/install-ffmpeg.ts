@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * ffmpeg를 목표 릴리스에 맞춘다. BtbN/FFmpeg-Builds의 빌드를 vendor/ffmpeg/의 버전 폴더에 받는다.
  * 봇이 기동 때 인자 없이 자식 프로세스로 실행한다. 직접 실행은 버전을 고정하거나 풀 때, 다시 받을 때다.

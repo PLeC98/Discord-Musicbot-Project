@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /api/guilds/:guildId/listening 아래. 서버의 청취 기록. 그 서버의 멤버면 보되, 볼 수 없는 음성 채널의 재생은 빠진다(usecases/listening-history)
 
 import express from "express";

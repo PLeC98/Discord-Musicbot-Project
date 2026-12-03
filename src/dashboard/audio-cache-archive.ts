@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오디오 캐시 백업(설정 내보내기의 audio-cache 종류). ZIP의 audio-cache/ 아래에 캐시 파일(files/<캐시 파일 이름>)과 마지막 항목으로 행 목록(rows.json)을 담는다.
 // 행 목록: 담은 캐시 파일의 행, 링크 데이터 전부, 직접 지정한 음원, 연령 제한, SponsorBlock 구간. 불러오기에서 종류를 고른다.
 // 스포티파이 익명 상태, 재생 테스트 결과는 담지 않는다. 곡 파일 없이 내보내면(files=0) 캐시 파일 행도 담지 않는다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/app-emojis.ts: 앱 이모지 동기화(가짜 디스코드 API)
 
 import { test, afterEach } from "node:test";

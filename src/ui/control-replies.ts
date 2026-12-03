@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작의 응답 화면(응답 템플릿 ui/frame). 명령과 패널 버튼이 같은 조작을 하면 이 화면 하나를 쓴다.
 // 함수마다 첫 인자 T는 보낼 곳의 독자에 맞는 문구표다(결과는 서버 언어, 진행 안내는 본인 언어)
 

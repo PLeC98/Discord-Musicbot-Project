@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면에 보내는 플레이어 모양(contract/player)
 
 import type { Request } from "express";

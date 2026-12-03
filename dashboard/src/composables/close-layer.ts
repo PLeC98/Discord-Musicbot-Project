@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 열린 판(드롭다운, 팝업, 대화상자, 바텀 시트, 서랍)을 Esc와 기기의 뒤로 가기(안드로이드)로 맨 위 것부터 하나씩 닫는다.
 // 브라우저의 뒤로 가기는 판과 상관없이 이전 화면으로 간다. 둘을 구분하는 것은 CloseWatcher이고, 없는 브라우저(사파리)는 여기서 판을 쌓아 Esc만 받는다.
 // 판 안에서 Esc를 먼저 쓸 곳은 그 keydown의 preventDefault를 호출한다. close가 닫지 않으면 그 판이 맨 위에 남는다.

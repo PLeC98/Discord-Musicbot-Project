@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/status.ts, src/ui/bot-presence.ts: 상태 문구 설정(settings.db의 "status" 문서)과 그것을 읽는 BotPresence.
 //
 // 이 문서도 주인이 둘이라(손으로 고치는 운영자, 대시보드) 조용히 틀리는 것을 막는 게 핵심이다.

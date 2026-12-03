@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { CorsOptions } from "cors";
 import logger from "../infra/log/logger.ts";
 import { BOOT_HEADER } from "./contract/boot.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/reset.ts: 봇 설정, 서버별 설정, 디스플레이 초기화. 설정이 바뀌는 줄은 바꾸기 전에 before-reset 스냅샷을 남기고,
 // 삭제한 뒤 메모리(설정 객체, 서버별 설정의 캐시, 외부 서비스 키)를 DB에 맞춘다. 기본값을 써 넣지 않고 행을 삭제한다.
 

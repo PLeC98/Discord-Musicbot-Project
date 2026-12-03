@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // bgutil POToken 서버를 띄우는 방법과 준비 확인.
 // 로거를 불러오지 않는다: 설치 스크립트도 이 모듈을 쓰는데, 로거를 불러오면 console.*를 가로챈다
 

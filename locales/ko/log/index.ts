@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 한국어 로그 문구 번들 전부(로그 문구 진입점 infra/log/text만 import한다). 네임스페이스는 로그 분류(category)를 따른다
 
 export { config } from "./config.ts";

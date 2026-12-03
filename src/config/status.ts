@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 활동 문구 설정(settings.db의 "status" 문서, config/documents).
 //
 // 틀린 문서는 쓰지 않는다. 문제를 전부 알리고 직전에 맞던 설정으로, 그것도 없으면(기동 시점부터 틀림) 빈 설정(활동 문구 없음)으로 돈다.

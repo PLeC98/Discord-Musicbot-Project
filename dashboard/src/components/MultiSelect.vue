@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <SelectPanel v-model:open="open" v-model:term="term" :summary="summary" :muted="!picked.length" :count="options.length" :searchable="searchable" :empty="!shown.length">
     <button v-for="opt in shown" :key="String(opt.value)" type="button" :class="[rowCls, picked.includes(opt.value) ? rowOn : '']" @click="toggle(opt.value)">

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 자동재생 전역 값(장르 설정의 defaults). 장르 편집기 목록의 "전역 설정"을 선택하면 상세 영역에 그린다 -->
   <div class="flex flex-col gap-3">

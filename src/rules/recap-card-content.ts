@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 카드(요약 한 장)에 무엇이 들어가는가: 많이 들은 곡과 가수 다섯씩, 1위 장르, 숫자 칸, 큰 이미지와 주변 이미지를 어느 이미지로 채우는가.
 // 봇이 그리는 카드 이미지(ui/recap-card)와 대시보드 이야기의 끝 페이지가 같은 값을 쓴다. 대시보드가 import하므로 집계 모듈을 끌어오지 않게 리캡의 타입만 읽는다
 

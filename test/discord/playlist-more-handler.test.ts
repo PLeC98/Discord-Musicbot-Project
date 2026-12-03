@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/playlist-more-handler.ts: 곡을 넣은 뒤 더 넣기 메뉴 표시(슬래시 명령은 본인에게만 보이는 자리표시자를 메뉴로 고치고, 전용 채널은 공개 메시지로 보낸다)
 
 import { test } from "node:test";

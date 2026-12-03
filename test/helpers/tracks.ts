@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트용 트랙. 소스가 만드는 형식 그대로 링크 필드 셋(pageUrl, requestKey, audioUrl)을 채운다.
 // 스포티파이는 영상을 찾기 전이라 audioUrl이 없다.
 

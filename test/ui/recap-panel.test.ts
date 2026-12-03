@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/recap-panel.ts: /recap 패널. 이미지 보기는 가로 리캡 이미지만(글 없이), 상세 보기는 장마다 한 페이지 글과 장 넘기기, 기간 종류 버튼과 그 종류의 기간 메뉴,
 // 열리지 않은 리캡과 기록이 꺼져 있을 때의 안내, 채널에 올린 리캡(조작 없이). 가장 빽빽한 장도 디스코드의 한도(컴포넌트 40개, 글 4000자, custom_id 100자) 안이다
 

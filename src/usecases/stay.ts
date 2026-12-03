@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 상주 모드(24/7) 켜기, 끄기의 판정과 처리(디스코드 /247). 켜고 끄기는 재생 조작과 같은 DJ 조작이다.
 // 상주 채널은 봇이 지금 있는 채널이고, 없으면 요청자의 채널에 접속한 뒤 그 채널로 한다(봇을 옮기지 않는다).
 

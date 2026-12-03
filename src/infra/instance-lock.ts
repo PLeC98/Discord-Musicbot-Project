@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 폴더마다 프로세스 하나. 같은 폴더에서 봇이 둘 뜨면 DB, 토큰, 자식 프로세스 기록을 동시에 써서 서로 덮어쓰고 같은 명령에 두 번 응답한다.
 // 그 폴더의 잠금 파일(.instance.lock, SQLite)에 배타적 트랜잭션을 쥔 채 연결을 열어 둔다. SQLite 잠금은 OS 파일 잠금(fcntl, LockFileEx)이라
 // 프로세스가 어떻게 끝나든 커널이 놓고, 아이노드에 걸리므로 같은 볼륨을 보는 다른 컨테이너의 프로세스도 막는다(네트워크 네임스페이스와 상관없다).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 카드의 제목과 문장, 지난 같은 기간의 이름, 순위 오르내림. 대시보드 리캡과 디스코드 /recap 의 상세 보기가 같이 쓴다(bot/shared)
 
 import { josa } from "../../../src/infra/josa.ts";

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 화면: Hyprland의 잠금 화면(hyprlock) 스타일.
        위에 waybar 섬 셋, 가운데 큰 시계, 고리 두른 봇 프로필 이미지, 입력란 모양의 로그인 버튼,

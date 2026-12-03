@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 명령의 문구: 명령 설명, 옵션 이름과 설명, 선택지 이름. 명령 이름, 옵션의 코드 이름, 선택지 값은 언어마다 같아 여기 없다(discord/commands).
 // 옵션 이름은 디스코드 규칙을 따른다(소문자, 32자 이내, 띄어쓰기 없음). 설명과 선택지 이름은 100자 이내. /help 분류의 선택지 이름은 도움말의 분류 이름이다
 

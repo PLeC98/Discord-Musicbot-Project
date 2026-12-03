@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/keyed-serial.ts: 키마다 차례로 돌리기. 셋 이상이 와도 하나씩, 앞 작업 실패의 격리, 자기 것만 정리, 줄마다 따로
 
 import { test } from "node:test";

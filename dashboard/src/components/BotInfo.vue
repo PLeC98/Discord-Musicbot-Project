@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 정보 탭: 터미널에서 fastfetch를 실행한 모습이다(이 탭만 M3E가 아니라 터미널 스타일). 간격은 글자 셀 격자(가로 1ch, 세로 --term-line)에 맞춘다.
        내용이 길어 스크롤되면 마지막 줄이 재생 바 위에서 창 여백만큼 떨어지게 안쪽 아래 여백에 (재생 바 - 바깥 틈)을 더한다.

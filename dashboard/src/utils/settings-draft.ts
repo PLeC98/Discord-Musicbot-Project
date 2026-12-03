@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면의 저장 순서와 값 합치기. 화면은 요청 함수와, 고치는 값을 키마다 읽고 쓰는 함수만 넘긴다.
 // 기준값(base)은 서버가 준 값, 고치는 값(draft)은 화면의 입력이다. 두 값이 다른 키가 고친 키다.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/language.ts: 누가 보는가로 언어를 고른다. 공개는 서버 언어 → 봇 기본 언어, 본인 응답은 개인 언어 → 앱 언어 → 서버 언어 → 봇 기본 언어,
 // 기존 메시지를 수정하면 그 메시지의 독자 기준이다. 저장한 언어를 지금 쓸 수 없으면 다음 순서로 넘어간다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/tokens.ts: AI 요청의 토큰 개수. 실제 API가 센 수와 맞는가, 세는 동안 이벤트 루프를 막지 않는가
 import test from "node:test";
 import assert from "node:assert";

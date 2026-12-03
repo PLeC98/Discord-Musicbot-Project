@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 생명주기. 두 축이다.
 //   단계(phase)   idle → starting → playing, 버리면 disposed(이 플레이어를 더 안 쓴다. stop, leave, 정리)
 //                 parked: 실패로 그 곡에서 일시정지해 둠. 지금 곡은 있고 열린 소리는 없다. ▶(starting), 끝 처리(idle), 버리기로 나온다

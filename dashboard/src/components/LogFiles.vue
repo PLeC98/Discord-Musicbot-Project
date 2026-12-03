@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그 파일 보기. 실시간 로그 창과 같은 틀(헤더, 필터, 줄 영역).
        배치는 카드 안쪽 폭(px)으로 바꾼다. 좁아질수록 레벨, 카테고리, 태그(934 이하), 날짜, 시간(804 이하), 파일(524 이하) 순서로 필터 창에 들어가고,

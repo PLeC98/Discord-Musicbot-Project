@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 정지 이미지: 썸네일 단계(가장 작은 폭 하나와 대표색, 로그인 화면이 이것부터 건다)와 정지 이미지 단계(나머지 폭). WebP 품질 95.
 // 이미지는 원본을 EXIF 방향대로 돌려 자르고, 영상은 운영자가 선택한 썸네일 장면(없으면 구간 시작)을 떠서 자른다.
 // 색은 sRGB로 적는다: ICC 프로필은 sharp가 바꾸고, PNG의 gAMA(sRGB, ICC 표시 없이 감마만 적힌 것)는 브라우저처럼 그 감마를 풀어 sRGB로 다시 적는다(sharp는 gAMA를 보지 않는다).

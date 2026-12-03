@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/cookie-jar.ts, sources/youtube: 유튜브 쿠키. 비밀 표에 암호화해 두고 yt-dlp를 돌릴 때만 그 실행의 파일로 복호화한다.
 //
 // 계약:

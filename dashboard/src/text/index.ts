@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 문구표. 고른 언어의 번들(locales/<언어>/screen/index.ts)로 같은 문구표 객체(text) 안의 값을 갈아 끼운다.
 // 기준 언어 번들은 늘 싣고(처음 그리는 글자이고, 빠진 문구를 채운다), 다른 언어는 고를 때 받는다.
 // 객체마다 같은 그릇을 지켜 `const T = text.shell`처럼 객체를 가리켜 둔 곳은 함께 바뀐다. 문자열, 함수, 배열을 꺼내 둔 곳은 바뀌지 않아 읽을 때 꺼낸다.

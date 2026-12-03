@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/listening-guilds.ts, src/usecases/listening-settings.ts: 서버 기록 끄기(쓰기와 조회 막기, 나눠 지우기), 다시 켜기, 나간 서버의 30일 뒤 삭제
 
 import { test, after, beforeEach } from "node:test";

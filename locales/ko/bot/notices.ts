@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 플레이어가 알린 일(player/events의 notice)을 텍스트 채널에 보낼 안내. 세부(detail)는 알린 쪽이 준 것
 
 import { noticeOf } from "../../../src/ui/text/notice.ts";

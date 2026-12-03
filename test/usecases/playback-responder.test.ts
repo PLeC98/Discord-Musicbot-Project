@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/responders.ts: 곡 추가 결과를 알리는 매체별 어댑터.
 //
 // 코어의 출력은 상호작용 응답, 텍스트 채널, 대시보드(silentResponder) 셋이다. 대시보드도 별도 경로 없이 같은 어댑터를 쓴다.

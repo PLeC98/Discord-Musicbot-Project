@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import "./style.css";
 import { startDashboard } from "./start.ts";
 import symbolsFont from "./assets/material-symbols.woff2?url";

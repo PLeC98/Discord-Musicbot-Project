@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 카드 공유 창(이야기 도중 넓은 화면의 공유 버튼). 봇이 그린 카드(ui/recap-card, 디스코드 /recap과 같은 이미지)를 그대로 미리 보여 주고
      바탕 고르기, 저장, 이미지 복사, 다른 앱으로(RecapCardActions). 데스크톱의 OS 공유 창에는 저장이 없고 복사도 이미지를 담지 못해 OS 공유를 먼저 열지 않는다.
      미리보기 아래에 바탕 고르기와 조작이 이어진다 -->

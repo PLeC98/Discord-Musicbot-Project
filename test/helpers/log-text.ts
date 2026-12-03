@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트가 로그 문구 자리(라벨, 원인, 예외 메시지)에 넘기는 글: 그 글 그대로 그리는 서술자
 
 import { logText, type LogText } from "../../src/infra/log/log-text.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/cli-args.ts: install:bgutil의 인자(설정대로, 고정, 고정 해제, 봇이 넘기는 짝)
 
 import { test } from "node:test";

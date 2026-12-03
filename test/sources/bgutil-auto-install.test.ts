@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/auto-install.ts: POToken 서버 사용을 켰는데 bgutil이 없으면 알아서 설치한다. 저장된 켜기, 설치 여부, 작업 실행기, 필요한 도구는 가짜다
 
 import { rule } from "../../src/rules/rule-problem.ts";

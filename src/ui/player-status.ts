@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 보이는 재생 상태 요약. 명령(/nowplaying)과 대시보드가 같이 쓴다. 플레이어는 상태만 들고, 요약은 화면 쪽이 만든다
 
 import { AudioPlayerStatus } from "@discordjs/voice";

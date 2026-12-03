@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 고정폭 글꼴(D2Coding의 서브셋 수정본)을 만든다. 손으로 실행하고 결과물은 저장소에 넣는다.
 //   node scripts/build-mono-font.ts               공식 저장소(naver/d2-coding-font)의 최신 릴리스를 다운로드해 만든다
 //   node scripts/build-mono-font.ts <릴리스 zip>  다운로드해 둔 공식 릴리스 zip으로 만든다

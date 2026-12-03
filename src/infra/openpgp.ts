@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // OpenPGP 분리 서명 확인(yt-dlp의 SHA2-256SUMS.sig). 키 하나를 지문으로 고정하고 그 키의 서명만 받는다. Node의 crypto만 쓴다.
 // 받는 것: v4 공개 키(RSA), v4 서명(바이너리 문서, RSA, SHA-256/384/512), 서명의 해시 부분에 서명한 키의 지문(issuer fingerprint)이 있을 것.
 // 그 밖(다른 알고리즘, 부분 길이 패킷, 모르는 중요 하위 패킷)은 거절한다. 형식은 RFC 4880

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/link-content.ts: 직접 링크의 응답이 무엇인가(음원, HLS, 단순 목록, 웹 페이지, 그 밖)와 단순 목록의 첫 주소
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/queue-timing.ts: 대기열 곡마다 시작까지의 시간, 아는 길이의 합, 다 끝나는 시각
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 닫기. 둘레의 고리가 남은 시간만큼 줄어들고 다 줄면 저절로 닫힌다. 고리는 남은 시간이라 움직임 줄이기에도 돈다(data-keep-motion) -->
   <button type="button" :class="iconButton(32, 'plain')" :disabled="paused" v-tooltip="paused && pausedTip ? pausedTip : text.common.closeIn(secondsLeft)" :aria-label="text.common.close" @click="emit('close')">

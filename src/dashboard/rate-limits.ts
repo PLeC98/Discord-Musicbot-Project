@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 요청 제한(express-rate-limit). 일반 API, 로그인, 볼륨, 곡 넣기가 같은 모양을 쓰고 한도만 다르다
 
 import type { Request, RequestHandler } from "express";

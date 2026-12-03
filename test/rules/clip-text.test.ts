@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/clip-text.ts: 디스코드 글자 상한과 화면 폭에 맞춰 자른다. 글자 클러스터를 나누지 않고 UTF-16 길이, 화면 폭 상한을 넘지 않는다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 요청 본문: 받기 시작(100-continue), JSON 크기 상한, 다 받지 않은 채 하는 응답.
  * 크기: 대부분은 설정 몇 줄과 공지문뿐이라 32kb, 판정 프롬프트(로어북을 붙이면 넘는다)와 캐시 DB 쓰기(조작 200개까지)만 1mb다.

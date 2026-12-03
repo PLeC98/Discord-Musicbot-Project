@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/opus-output.ts: PCM을 20ms 프레임으로 모아 인코딩 세션에 보내고 Opus 패킷을 내주는 출력 스트림
 // 20ms 프레임(f32le 7680바이트) 하나가 패킷 하나, 큐 깊이까지만 미리 만들기, 볼륨은 큐 깊이 + 2 패킷 안에 반영, 세션 해제 한 번, 오류 전달, voice 리소스와의 맞물림
 

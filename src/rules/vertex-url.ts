@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 버텍스 AI 주소. 주소 필드가 없어 리전, 프로젝트, 모델로 조립한다.
 // 봇이 호출할 주소(autoplay/assist)와 대시보드가 보여 주는 주소(프로젝트를 가린 것)가 같은 규칙을 쓴다
 

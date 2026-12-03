@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // bgutil-ytdlp-pot-provider(POToken 공급자) 설치. pnpm run install:bgutil, update:bgutil.
 //   설치할 때마다 새 폴더에 빌드하므로 돌고 있는 POToken 서버와 부딪치지 않아 봇이 켜져 있어도 된다. 켜진 봇은 다시 시작하면 새 것을 쓴다.
 //

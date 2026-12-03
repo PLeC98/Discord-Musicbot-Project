@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // bgutil(POToken 공급자)의 설치 상태(대시보드 공유 타입). Node를 import하지 않는다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";

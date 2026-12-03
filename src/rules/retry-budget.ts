@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 끊긴 곡을 다시 열지 넘길지. 곡마다 따로 센다.
 //
 // 예산은 다시 연 횟수다. 한 재생이 정상으로 60초를 가다 끊겼으면 드문 사고로 보고 예산을 다시 채운다.

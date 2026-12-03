@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/auth.ts: 디스코드 OAuth 로그인, 콜백, 로그아웃. 로그인 요청(state, 팝업 여부)은 세션이 아니라 암호화된 쿠키 하나에 담는다.
 // 디스코드 HTTP는 가짜, 세션은 express-session의 메모리 저장소다(진짜 저장소가 필요한 것은 임시 SQLite)
 

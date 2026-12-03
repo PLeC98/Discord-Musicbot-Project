@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사람별 설정(users.db의 user_settings). 사람마다 JSON 문서 하나, 디스코드의 모든 서버, DM, 대시보드가 같이 쓴다.
 // 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다
 

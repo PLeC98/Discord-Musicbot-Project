@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 테스트: 음원 주소 하나를 실제로 열어 본다(캐시 DB 화면). 곡 재생의 스트림 경로(stream-url)는 거치지 않는다:
 // 그 경로는 링크 데이터를 고치거나 다시 찾을 수 있고, 직접 링크는 열지 않는다.
 //   유튜브, 사운드클라우드  각 출처의 getStream(yt-dlp). 유튜브는 캐시된 영상 정보를 쓰지 않고 새로 조회한다

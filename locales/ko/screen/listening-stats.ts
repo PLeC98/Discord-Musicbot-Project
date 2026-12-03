@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 통계 보드(서버 통계, 내 통계 화면이 같이 쓴다)
 
 /** 기간(rules/local-clock의 Period) */

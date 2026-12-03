@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AnimeThemes 소스. GraphQL API(https://rs.animethemes.moe/graphql)를 호출한다.
 //
 // 무작위(기본)는 themeShuffle 한 번, 인기순(sort: popular)은 사용자 재생목록에 많이 담긴 판본 상위 POPULAR_DEPTH개를 받는다.

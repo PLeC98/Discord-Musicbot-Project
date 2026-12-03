@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 입력란 아래에 붙여 표시하는 패널의 위치를 잡는다. 드롭다운 목록이 쓴다.
 //
 // 그냥 absolute로 두면 카드, 스크롤되는 영역 안에 갇히고, 아래 고정 재생바에도 깔린다.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   AI 보조, 후보 목록: 요청 하나에 맡길 곡 수, 줄 형식(문법 안내, 문제 구간, 미리보기).
 -->

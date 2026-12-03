@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-background/preview.ts: 편집 창의 미리보기와 세트 크기 추산. 실제 ffmpeg로 돌린다(ffmpeg, 그 인코더가 없으면 건너뛴다).
 // 영상(보통, 투명이 있는 GIF, HDR)은 480p 안쪽 H.264 미리보기와 초마다의 추산, 이미지는 WebP 미리보기와 정지 이미지 세트의 추산. 크롭을 정하면 그 구간만 다시 센다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 브라우저처럼 응답의 Set-Cookie를 이름별로 보관한다. 한 응답이 쿠키를 여럿 붙이거나(로그인 콜백: 로그인 쿠키 삭제와 세션 쿠키) 삭제한다.
 // 삭제된 쿠키(빈 값, 과거 만료일, Max-Age=0)는 뺀다. 경로, 도메인, Secure는 보지 않는다(테스트는 한 호스트의 평문)
 

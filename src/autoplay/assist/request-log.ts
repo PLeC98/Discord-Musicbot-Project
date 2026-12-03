@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조가 모델에 보내는 요청을 AI 리퀘스트 로그에 남기며 보낸다. 본문을 다 읽어 { res, text }를 돌려주므로 호출한 쪽은 text를 쓴다.
 // 기록은 키를 가려 저장한다. 기록이 꺼져 있거나 DB가 열려 있지 않으면(스크립트, 테스트) 남기지 않고, 기록이 실패해도 요청은 그대로 간다.
 

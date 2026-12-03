@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 문서 검사(장르, 활동 문구, AI, 프롬프트, 줄 형식)의 문장. 운영자가 고칠 것까지 적는다.
 // 위치 값: 장르는 id(장르 식별자)와 source(몇 번째 소스), 활동 문구는 name(특별 문구 이름. 없으면 평소 문구), AI는 model, 프롬프트는 section(몇 번째 섹션), 줄 형식은 at(몇 번째 글자)
 

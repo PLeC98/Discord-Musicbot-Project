@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/listening-db.ts: 청취 기록 표의 읽기와 쓰기(수정 번호 대조, 고친 항목의 다시 판정, 이름 짝 표의 행 모으기)
 
 import { test, after } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/safe-url.ts: SSRF 방어(IP 고정 접속, 홉마다 다시 검사)가 공격에 버티는지 본다. CodeQL의 js/request-forgery 지적이 이 방어를 놓친 것인지 확인한다.
 // 요청 함수와 DNS 해석은 가짜로 넘기고, 요청 함수 자체(고정 접속, 리다이렉트, 시간 제한, 프록시)는 맨 아래에서 로컬 서버로 본다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/duration-input.ts: 사람이 적은 길이를 분으로 읽는다(비공개 세션의 직접 입력)
 
 import { test } from "node:test";

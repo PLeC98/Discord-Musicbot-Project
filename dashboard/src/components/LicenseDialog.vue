@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 라이선스: 이 봇(AGPL, 소스 코드 링크), 화면이 내보내는 글꼴, 이미지, 라이브러리, 봇이 함께 배포하는 데이터(data/), 통계의 곡 정보를 조회하는 서비스.
        이 봇의 소스는 운영자가 고친 소스(SOURCE_REPO_URL)가 원본 프로젝트와 다르면 둘 다, 같으면 하나다. 주소를 못 불러오면 링크 없이 알린다 -->

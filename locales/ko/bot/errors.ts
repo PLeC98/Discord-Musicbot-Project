@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오류, 거절 안내. 코드(rules/problems)마다 문장 하나. 호출부는 코드와 값만 넘긴다.
 // 안내는 무엇에 관한 것인지(topic), 심각한 정도(severity), 헤더 줄, 본문이다. 헤더 줄의 이모지와 색은 넣지 않는다(ui/frame)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/loop-cycle.ts, src/rules/autoplay-mode.ts: 반복 버튼의 순환과 반복 값 검사, 자동재생의 켜짐 판단
 
 import { test } from "node:test";

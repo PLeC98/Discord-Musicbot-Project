@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그 한 줄(실시간 로그, 로그 파일 보기). 좁으면(로그 영역 42rem 아래) 글을 아랫줄로 보낸다.
        문구로 찍은 줄은 글의 툴팁으로 문구 코드(언어와 상관없이 찾는 이름)를 표시한다.

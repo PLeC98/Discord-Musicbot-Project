@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 시청 페이지의 음악 카드. yt-dlp가 추출할 때 이미 받는 시청 페이지를 --write-pages로 남기게 해서 읽는다(유튜브 요청을 늘리지 않는다).
 // 남는 파일 이름에 서명된 주소와 IP가 들어가므로 봇만 쓰는 임시 폴더에 남기고, 읽은 뒤 폴더째 바로 지운다.
 // 같은 영상도 요청에 따라 카드가 빠지는 일이 있다(있으면 쓰는 근거다)

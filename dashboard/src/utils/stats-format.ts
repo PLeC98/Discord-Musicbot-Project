@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 통계의 숫자 표기: 청취 시간, 큰 숫자 카드의 값과 단위, 비율
 
 import { formatNumber } from "./locale.ts";

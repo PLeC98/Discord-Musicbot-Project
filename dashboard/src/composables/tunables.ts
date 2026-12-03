@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영 설정값(/api/admin/tunables). 카드가 여러 탭에 나뉘어 있어도 저장된 값, 고치는 중인 값, 저장 번호는 하나를 같이 쓴다.
 // 저장은 통째로 바꾸는 요청이라, 한 탭에서 저장할 때 다른 탭의 항목은 저장된 값으로 보내고 그 탭에서 고치는 중인 값은 그대로 둔다.
 // 저장 번호를 같이 쓰므로 한 탭에서 저장한 뒤 다른 탭에서 저장해도 바뀌었다고(config-changed) 거절되지 않는다.

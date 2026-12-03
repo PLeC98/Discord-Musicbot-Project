@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 터미널 로그 한 줄 앞의 시각. 며칠씩 도는 봇이라 날짜까지 넣는다. 봇의 터미널 렌더(sink)와 터미널 스크립트(script-line)가 함께 쓴다.
 // 로컬 시간대 기준으로 초 단위까지 표시한다. 전체 시각은 파일과 대시보드에 있다. script-line이 node_modules 없이 쓰므로 아무것도 import하지 않는다
 

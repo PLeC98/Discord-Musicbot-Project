@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 디스플레이 탭의 로그인 배경 카드, 변경 팝업, 편집 창, 시간 막대
 
 import type { LoginBackgroundCodec, LoginBackgroundItem, LoginBackgroundStage } from "../../../src/dashboard/contract/login-background.ts";

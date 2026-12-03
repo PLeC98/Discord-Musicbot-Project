@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 감사 기록 보기(/api/admin/audit/files, /file/download). 운영자만 쓴다. 파일은 infra/log/audit 가 쓰고 이 경로는 목록과 내려받기만 한다(고치지 않는다).
 // 파일 이름은 목록의 이름만 받는다(경로를 받지 않는다). 보는 것도 감사 기록에 남는다(audit-access)
 

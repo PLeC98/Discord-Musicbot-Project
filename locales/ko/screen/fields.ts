@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 입력 컴포넌트(단일 선택, 다중 선택, 칩, 태그, 구간, 이모지, 마크다운 편집)의 글
 
 import type { EmojiGroupId } from "../../../dashboard/src/emoji-list/index.ts";

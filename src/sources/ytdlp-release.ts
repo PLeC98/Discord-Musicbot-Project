@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 릴리스의 onedir 빌드(실행 파일과 _internal 폴더를 담은 zip) 다운로드. 이 환경의 에셋을 정하고, 한 태그의 주소에서 체크섬 목록, 그 서명, zip을 다운로드해
 // 서명(yt-dlp의 키를 지문으로 고정)과 SHA-256을 맞춘다. 자체 업데이트(--update-to)는 onedir을 다운로드하지 않고, Windows 빌드는 onefile로 덮어쓰므로 쓰지 않는다.
 

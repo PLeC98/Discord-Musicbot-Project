@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/owner-only.ts: 비밀(암호문), 로그인이 든 파일은 봇을 돌리는 사용자만(POSIX 0600). Windows는 권한이 적용되지 않아 건너뛴다
 
 import fs from "node:fs";

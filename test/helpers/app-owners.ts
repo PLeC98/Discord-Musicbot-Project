@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트가 넣는 디스코드 앱 정보(GET /applications/@me 응답 형식): 운영자, 초대 권한을 정하는 필드만
 
 type Flags = { botPublic?: boolean; codeGrant?: boolean };

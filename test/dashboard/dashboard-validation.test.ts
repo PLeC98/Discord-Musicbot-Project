@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 플레이어 조작 API의 입력 검증
 // 비문자열 query(TypeError면 async 핸들러라 응답 없는 unhandled rejection이 된다), "Infinity", "50junk" 같은 느슨한 숫자,
 // 로그, yt-dlp로 흘러갈 제어문자를 막는다.

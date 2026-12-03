@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/candidate-kind.ts, live-block-reason.ts, transport-of.ts: 흐름 앞의 판정 셋. 입력과 결과만 적는다.
 // 오류는 code와 글을 읽는 것만 본다(변환 계획과 errorKind의 표는 audio-convert, error-classification 테스트에 있다)
 

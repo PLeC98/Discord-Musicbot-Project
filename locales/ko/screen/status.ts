@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 봇 상태 탭과 그 그래프
 
 import { josa } from "../../../src/infra/josa.ts";

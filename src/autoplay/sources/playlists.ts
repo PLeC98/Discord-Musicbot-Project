@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 소스(스포티파이, 유튜브).
 
 import { rand } from "./http.ts";

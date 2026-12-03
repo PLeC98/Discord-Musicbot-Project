@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 알림함 목록(알림 서랍 안). 지운 항목은 제자리에서 오른쪽으로 빠진 뒤 그 공간을 접는다.
        다 지우면 목록이 "알림 없음" 높이(h-32)에서 멈추고 그 자리에 "알림 없음"이 나타난다(목록이 접혔다가 다시 늘어나지 않게) -->

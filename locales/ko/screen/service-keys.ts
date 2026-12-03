@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: API 키 탭의 바깥 서비스 키(Spotify, Last.fm, ListenBrainz, AcoustID)
 
 /** 서비스마다: 제목, 용도, 툴팁, 입력란 이름(키 발급 주소는 components/ConfigServiceKeys) */

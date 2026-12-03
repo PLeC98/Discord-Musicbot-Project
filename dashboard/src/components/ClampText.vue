@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 접으면 첫 줄만(끝에 말줄임), 펴면 전체가 보이는 글.
        높이는 잰 두 값(한 줄, 전체) 사이를 스프링으로 오간다. grid 0fr ↔ 1fr은 한 줄을 남길 수 없고, minmax(1lh, …)는 펼 때 늦게 시작한다.

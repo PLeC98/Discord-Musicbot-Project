@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스 키를 비밀 표에서 꺼내 설정 객체에 올린다(기동 시 load, 바꿀 때마다 save, remove). 값은 메모리에만 있고 응답, 로그로 나가지 않는다.
 
 import logger from "../infra/log/logger.ts";

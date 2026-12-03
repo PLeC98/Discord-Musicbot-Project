@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/settings-cards.ts: 서버 설정 카드마다 누가 보고 고치는가. 카드의 조건(계층, 봇 추방), 보이는 카드, 막힌 필드가 하나라도 있으면 거절, 카드가 없을 때의 거절
 
 import { withTestLanguage } from "../helpers/test-language.ts";

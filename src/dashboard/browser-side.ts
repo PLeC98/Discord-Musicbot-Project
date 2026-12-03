@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 브라우저 쪽에서 본 요청: 브라우저와 첫 홉 사이가 HTTPS인지, 어느 호스트로 왔는지. 쿠키 이름과 Secure, HSTS, 평문 접속 판정에 쓴다.
 // X-Forwarded-* 헤더는 바로 앞 홉을 신뢰할 때만 읽는다(dashboard/client-ip의 trust proxy와 같은 기준)
 

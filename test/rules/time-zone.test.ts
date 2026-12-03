@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/time-zone.ts: 통계의 시간대 이름. 런타임이 아는 IANA 이름만 받고 대소문자를 맞춘다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // sRGB ↔ OKLab. 색 역할 옮기기(blend), 배경 이미지의 밝기 띠(art)가 같이 쓴다. sRGB는 0~1, L은 0~1
 
 type Lab = [number, number, number];

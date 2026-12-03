@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // DB 파일들을 함께 열고 닫는다. 구조 버전이 맞지 않으면 어느 파일이든 열지 않고 멈춘다(store/sqlite). 무엇을 어느 파일에 두나:
 //   settings.db  사람이 정한 값(서버별 설정, 설정 문서, 비밀값). 삭제하지 않는다. 멈출 때 그 DB를 만든 버전의 봇으로 실행하라고 안내한다
 //   users.db     그 사람 본인이 정한 값(개인 언어). 설정 스냅샷과 따로 둔다(복원해도 되돌아가지 않게). 멈출 때 settings.db처럼 그 DB를 만든 버전의 봇으로 실행하라고 안내한다

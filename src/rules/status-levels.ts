@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태의 판정: 값별 기준과 단계, 주의 항목, 전체 단계. 화면도 쓰므로 Node 모듈을 import하지 않는다
 // 항목 순서는 화면의 칩 순서와 같다
 

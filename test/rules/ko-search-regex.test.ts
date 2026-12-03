@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/ko-search.ts: 정규식 구현이 자모로 풀어 찾는 기준 구현(test/helpers/ko-search-reference)과 같은 판정, 같은 위치를 내고,
 // 검색어의 메타 문자는 글자 그대로 찾고, 악성 입력에서도 오래 걸리지 않는다
 import test from "node:test";

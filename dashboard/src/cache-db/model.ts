@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB 격자의 표시 규칙: 셀 값의 글, 쓰기 전의 바뀐 것, 바뀐 것에서 만드는 조작 목록
 
 import type { TrackCacheOp, TrackCacheRow, TrackCacheTable, TrackFileRow, TrackRequestRow, TrackAgeRow } from "../../../src/dashboard/contract/track-cache.ts";

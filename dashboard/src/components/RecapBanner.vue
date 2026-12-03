@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 새 리캡 배너: 서버 목록 위. 그 기간의 내 리캡과 내가 들은 서버 리캡으로 가는 버튼, 닫으면 그 기간에는 다시 띄우지 않는다.
        제목과 버튼이 한 줄에 들면 제목 옆에, 안 들면(좁은 화면, 긴 문장의 언어) 제목 아래에 버튼을 둔다.

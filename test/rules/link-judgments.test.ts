@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/input-kind.ts, canonical-url.ts, audio-key-of.ts: 링크 판정 셋. 순수 함수라 입력과 결과만 적는다.
 
 import { test } from "node:test";

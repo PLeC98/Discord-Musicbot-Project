@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영 설정값 문제(rules/rule-problem의 tune-value): 화면은 이름 대신 라벨을 붙여 "라벨 [넣은 값]: 원인"으로 그리고(utils/rule-line), tabsOf는 틀린 값이 든 탭을 찾는다.
 // 로그와 터미널은 같은 문제를 로그 언어로 그린다(rules/text)
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /system 메시지. 운영자 패널의 봇 상태 탭으로 가는 링크는 대시보드 주소가 이 기기에서만 열리면 없다.
 // 이미지는 첨부 파일(attachment://)로 단다. 그리는 동안과 그리지 못했을 때는 이미지 자리에 한 줄을 둔다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/bot-info.ts: 봇이 준비 전(이름이 비어 옴)이면 이름이 올 때까지 다시 읽어 그때마다 넘긴다. 첫 읽기의 실패만 호출부에 알린다
 
 import { test } from "node:test";

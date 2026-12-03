@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/process.ts probeDurationSec: 다운로드한 파일에서 실제 재생 길이를 읽는다.
 import os from "node:os";
 import path from "node:path";

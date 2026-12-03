@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 개인 청취 기록(personal_plays, personal_hours). 지킬 규칙: 청취 기록 설정이 있는 사람(켜짐이나 사용 중지)의 것만 있고, 그 사람의 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 것은 없다.
 // 설정은 users.db, 기록은 listening.db라 한 트랜잭션이 아니므로, 쓸 때 다시 보고 어긋난 행은 정리(purgePersonalStep)가 지운다
 

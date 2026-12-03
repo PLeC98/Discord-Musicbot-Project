@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 0에서 값까지 올라가는 숫자. run이 참이 되면 시작한다. 끝부분이 천천히 내려앉고(넘치지 않는다) 다 오르면 done.
      움직임 줄이기면 바로 끝 값. 자릿수가 바뀌어도 폭이 흔들리지 않게 고정폭 숫자(nums)를 쓴다 -->
 <template>

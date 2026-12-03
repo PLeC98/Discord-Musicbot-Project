@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/restore-db.ts: 복원만 하는 명령의 종료 코드. 깨진 DB 없음과 복원은 0, 봇 실행 중, 물을 수 없음, 거절은 78, 묻는 동안 Ctrl+C는 130
 
 import fs from "node:fs";

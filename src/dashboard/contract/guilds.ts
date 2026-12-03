@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 백엔드와 화면이 주고받는 모양: 서버 목록, 실시간 알림, 서버 설정(/api/guilds 아래)
 
 import type { AgePlace } from "../../rules/age-place.ts";

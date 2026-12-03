@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: 실제 yt-dlp 바이너리를 실행하는 계약(--version과 모르는 플래그만). 판별이 읽는 error.stderr, message 형식과 레지스트리 추적을 지킨다.
 // 검사용 인자는 flags로 넘긴다(url은 -- 뒤라 글자 그대로의 URL이 된다). 바이너리가 없으면 로컬은 건너뛰고 CI는 실패한다
 

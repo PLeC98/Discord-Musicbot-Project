@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/discord-art.ts: 디스코드에 거는 큰 앨범아트
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앱 이모지 경로(/api/app-emojis)의 공유 타입과 한도
 
 /** 디스코드 앱 하나의 앱 이모지 한도 */

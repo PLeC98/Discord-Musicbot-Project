@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 이미지에서 쓸 영역을 선택하는 편집 면. 틀은 aspect(가로 ÷ 세로)를 지킨다.
        영역은 원본을 돌리고 그다음 뒤집은 이미지의 px로 다룬다(봇이 원본에 같은 차례로 적용한다).

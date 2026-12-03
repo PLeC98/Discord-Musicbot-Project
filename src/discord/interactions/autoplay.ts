@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 진입점: /autoplay와 패널의 자동재생 버튼이 같은 절차(answerAutoplay)를 쓰고, 장르 메뉴에서 선택한 것을 받는다.
 // 켜기, 끄기, 권한, 플레이어 만들기는 usecases/controls의 autoplay가 한다
 

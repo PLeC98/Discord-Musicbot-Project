@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/app-emoji-font.ts: 앱 이모지 이미지 글꼴(sbix, SVG). 테이블 구조는 fontkit으로 다시 읽어 본다.
 
 import { test } from "node:test";

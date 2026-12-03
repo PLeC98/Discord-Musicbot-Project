@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 지정한 음원이 죽었을 때. 그 재생은 지정을 건너뛰고 다시 찾는다. 지정은 사람이 해제할 때까지 그대로 두고,
 // 실패는 그 음원의 재생 테스트 결과로 남긴다. 일시 오류는 건너뛰지 않는다(dead-source).
 //

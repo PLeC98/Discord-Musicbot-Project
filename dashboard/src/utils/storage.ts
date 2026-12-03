@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 브라우저 저장소(localStorage, 탭을 닫으면 비는 sessionStorage). 사생활 보호 창, 막아 둔 브라우저에서는 읽기, 쓰기가 예외를 던진다.
 // 기억하지 못해도 화면은 돌아야 하므로 실패는 삼키고 기본값을 쓴다
 

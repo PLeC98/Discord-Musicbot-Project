@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/playlist-more.ts: 재생목록 이어 넣기의 상태(custom_id), 메뉴, 누를 때 판정. 메뉴는 ui/playlist-more-menu로 그려 본다
 
 import { test } from "node:test";

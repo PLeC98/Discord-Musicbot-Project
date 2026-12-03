@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/system.ts의 cardDataOf: 대시보드와 같은 상태 값에서 /system 이미지에 그릴 값
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드에 내는 이미지의 아이콘 윤곽을 추출한다. 손으로 실행하고, 결과물은 저장소에 넣는다.
 //   node scripts/build-discord-icons.ts      data/discord-icons의 두 파일을 다시 만든다
 //     glyphs.json        앱 이모지(src/ui/icons.ts 표의 기호)

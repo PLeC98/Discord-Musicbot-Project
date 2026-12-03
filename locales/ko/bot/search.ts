@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 검색(/search, /play, 전용 채널 입력)의 문구
 
 import { clipText } from "../../../src/rules/clip-text.ts";

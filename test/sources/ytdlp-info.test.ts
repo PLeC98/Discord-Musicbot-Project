@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-info.ts: yt-dlp JSON 경계. 쓰는 필드만 뽑고, 모양이 바뀐 필드만 버린다.
 
 import { test } from "node:test";

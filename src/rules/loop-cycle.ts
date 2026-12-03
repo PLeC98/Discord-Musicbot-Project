@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 반복 모드와 반복 버튼의 순환. 디스코드 반복 버튼, 값 없는 /loop, 대시보드 반복 버튼이 같이 쓴다
 
 /** 반복 모드. 대시보드 요청, 저장된 세션도 이 값을 그대로 쓴다 */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 구조 게이트가 보는 것을 typescript 파서로 한 번 훑어 모은다.
 //
 //   node test/architecture/scan.ts    지금 숫자와 목록을 찍는다

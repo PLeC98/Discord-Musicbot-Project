@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널의 경로(/api/admin 하위)를 등록하는 목록이다. createApp이 이 순서로 마운트하고(긴 경로가 먼저, adminRouter가 마지막), 테스트에서 모든 경로를 검사한다.
 // 라우터마다 맨 위에서 requireOwner를 거치고(어디에 붙이든 지킨다), 앱은 /api/admin 앞에서 한 번 더 검사한다(검사 없이 추가된 라우터를 막는다)
 

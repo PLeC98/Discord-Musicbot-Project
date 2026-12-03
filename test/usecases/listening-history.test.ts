@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/listening-history.ts: 보는 사람이 볼 수 있는 음성 채널의 재생만, 모자라면 더 읽어 한 페이지를 채운다
 
 import { test, after } from "node:test";

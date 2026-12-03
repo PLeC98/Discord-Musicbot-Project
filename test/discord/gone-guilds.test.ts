@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/gone-guilds.ts: 게이트웨이 새 세션의 READY에 없는 그 샤드의 서버(끊긴 동안 봇이 나간 서버)만 GuildDelete 핸들러에 보내고 캐시(서버, 그 서버의 채널)에서 뺀다.
 // 사용 불가(unavailable) 서버(READY에 있다), 다른 샤드의 서버, READY가 아닌 패킷은 그대로 두고, 빼는 서버는 info로 남긴다
 

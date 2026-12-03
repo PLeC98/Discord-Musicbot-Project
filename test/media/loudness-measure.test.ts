@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/loudness-measure.ts: 캐시 파일의 볼륨 측정과 측정 큐
 // ebur128 출력 읽기(피크는 -70 LUFS 게이트를 넘은 프레임만), 실패 구분(환경 탓은 기록 안 함, 파일 탓은 file-failed), 큐에 넣는 조건과 밀어내기, 이 PC의 ffmpeg로 잰 값
 

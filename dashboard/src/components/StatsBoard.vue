@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 청취 통계 보드(서버 통계, 내 통계). 기간은 지금에서 거슬러 센 것(이번 주 등)이나 리캡과 같은 월, 분기, 연(기간 고르기 창).
      기간이나 서버를 바꾸면 다시 불러오고, 그동안 이전 값을 흐리게 둔다 -->
 <template>

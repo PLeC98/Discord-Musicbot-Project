@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { playCommand } from "./play.ts";
 import { checkAddFirst } from "../../usecases/permissions.ts";
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 리퀘스트 로그의 SSE 연결(/api/admin/ai/logs/stream). 새 기록을 열린 연결 모두에 보낸다.
 // 줄마다 기록 id를 달아, 재연결(Last-Event-ID)이나 화면을 다시 열 때(?after=) 그 뒤의 줄부터 보낸다. 사용자당 연결 수는 다른 스트림과 따로 센다.
 

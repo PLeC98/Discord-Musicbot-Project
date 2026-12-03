@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts `_planCacheSwitch`: 스트림이 죽었을 때 캐시로 갭리스 전환을 예약하는 판정
 // 핵심은 예약하지 않아야 하는 경우다(잘못 예약하면 엉뚱한 곡, 위치로 갈아타거나 끝난 재생을 건드린다. 그때는 Idle → play(위치)가 받는다).
 // 가짜 플레이어로 판정만 보고, 캐시 파일은 곡의 키 경로(임시 폴더)에 진짜로 둔다

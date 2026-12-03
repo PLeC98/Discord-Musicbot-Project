@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // VocaDB 계열(VocaDB, UtaiteDB, TouhouDB) 소스.
 
 import logger from "../../infra/log/logger.ts";

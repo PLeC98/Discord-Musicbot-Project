@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder, MessageFlags } from "discord.js";
 import * as stay from "../../usecases/stay.ts";
 import * as replies from "../../ui/control-replies.ts";

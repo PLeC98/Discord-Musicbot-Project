@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 격자의 셀 글, 저장 전 고친 것, 고친 것에서 만드는 조작 목록
 
 import { EDITABLE_KINDS, type EditableKind, type ListeningEditRow, type ListeningFields, type ListeningLinkRow, type ListeningOp, type ListeningRow, type ListeningTable, type ListeningTrackRow } from "../../../src/dashboard/contract/listening-db.ts";

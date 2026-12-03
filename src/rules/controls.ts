@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작의 판정 중 디스코드, 대시보드가 같이 쓰는 것. 서버의 판정(usecases)과 디스코드 패널, 대시보드 버튼이 이 규칙을 호출한다
 
 import type { Loop } from "./loop-cycle.ts";

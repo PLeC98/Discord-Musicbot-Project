@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/process-registry.ts, guild-context.ts, process-memory.ts: 자식 프로세스가 어느 서버의 무슨 일인지(실행한 문맥에서), 메모리
 
 import { test, afterEach } from "node:test";

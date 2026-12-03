@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder, PermissionFlagsBits, ChannelType } from "discord.js";
 import * as guildSettings from "../../store/guild-settings.ts";
 import logger from "../../infra/log/logger.ts";

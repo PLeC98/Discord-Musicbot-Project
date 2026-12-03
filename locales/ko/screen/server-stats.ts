@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 통계 화면(그 서버의 멤버면 본다. 볼 수 없는 음성 채널의 재생은 빠진다)
 
 const back = "돌아가기";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대기열 줄 만들기. /queue 화면, 대기열 버튼, 곡을 고르는 메뉴가 같은 규칙(요청자 표기)을 쓰게 한 곳에 둔다.
 // T는 그 화면의 독자에 맞는 문구표
 

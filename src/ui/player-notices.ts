@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 플레이어가 알린 일(notice)을 그 서버의 텍스트 채널에 응답 템플릿(ui/frame)으로 보낸다. 플레이어는 무슨 일인지 코드로만 알린다.
 
 import type { ContainerBuilder } from "discord.js";

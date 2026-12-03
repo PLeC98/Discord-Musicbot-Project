@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 저장된 연간 리캡(saved_recaps). 보관 기간 때문에 어떤 해의 원본을 처음 지우기 전에 그 해의 연간 리캡을 계산해 둔 것이다.
 // 리캡 화면은 원본이 지워진 해에 이것을 읽고, 다음 해의 작년 비교도 읽는다. 개인 기록을 삭제하거나 서버 기록을 끄면 함께 지운다
 

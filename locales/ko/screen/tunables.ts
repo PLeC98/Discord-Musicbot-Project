@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 일반, 유튜브, 연령 제한, 디스플레이 탭(과 AI 보조 탭의 리퀘스트 로그)의 운영 설정값(필드 목록은 src/rules/tunables.ts)
 
 /** 그룹마다 제목, 아이콘, 설명 */

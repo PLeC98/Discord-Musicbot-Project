@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/local-clock.ts: 통계의 현지 시각과 기간의 시작, 리캡 기간. 시간대는 인자로만 받는다(서머타임, 30분 차이 시간대)
 
 import { test } from "node:test";

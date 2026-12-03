@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 REST(사용자 토큰으로 호출하는 것: OAuth 로그인, 초대 화면의 서버 목록). 봇 토큰으로 호출하는 것은 discord.js가 한다
 
 import { L } from "../infra/log/text.ts";

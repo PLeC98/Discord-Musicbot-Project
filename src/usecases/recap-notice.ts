@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연간 리캡 공지를 보낸다. 새해의 알리는 기간에 지난해 서버 리캡이 열렸고 서버 설정이 켜져 있으면 알림 채널에 한 번(recap-announce 의 계산이 매시간 부른다).
 // 한 번만: 채널을 찾은 뒤 맡기(store/recap-notices)를 먼저 적고, 적었을 때만 보낸다. 보내지 못하면 맡기를 풀어 다음 계산 때 다시 보낸다.
 // 맡기를 쓰지 못하면 보내지 않는다(보내고 나서 적지 못하면 매시간 다시 올라간다)

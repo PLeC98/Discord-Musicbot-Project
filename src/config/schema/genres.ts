@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 장르 설정("genres" 문서)의 스키마. 문제는 규칙 코드로 낸다.
 
 import { SPEC, TYPES } from "./genre-sources.ts";

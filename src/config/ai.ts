@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조 설정과 프롬프트(settings.db의 "ai", "ai-prompt" 문서, config/documents). 키는 비밀 표에 있다(store/ai-keys).
 
 import { logRuleLine } from "../rules/text/index.ts";

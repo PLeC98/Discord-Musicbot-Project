@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/dev-options.ts: 봇 정보 탭의 Version을 누를 때마다의 결과(안드로이드의 빌드 번호처럼 처음 두 번은 조용히, 그 뒤로 남은 횟수, 다 누르면 켜짐)
 
 import { test } from "node:test";

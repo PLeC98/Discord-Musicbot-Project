@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 던져진 값에서 이름(code)과 메시지를 꺼낸다. 오류가 아닌 값도 받는다. 화면도 rules를 거쳐 import하므로 Node 타입을 쓰지 않는다
 
 import { logTextError, type LogText } from "./log/log-text.ts";

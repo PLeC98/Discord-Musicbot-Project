@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 잠시 표시됐다가 자동으로 삭제될 봇 메시지. 현재 재생 메시지가 "묻혔는지" 셀 때 빼기 위해 기억한다.
 // 삭제하기로 한 시각이 지나면 잊는다(삭제가 실패해 남았다면 그때부터는 보통 메시지로 센다).
 

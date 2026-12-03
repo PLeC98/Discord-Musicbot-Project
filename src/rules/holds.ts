@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 지금 음성 상태에서 소리를 멈춰야 할 이유(억제 사유). 사람이 건 멈춤은 여기 없다(player/pause-state의 userPaused).
 // 바뀜을 받아 넣고 빼지 않고, 호출할 때마다 지금 상태에서 다시 계산한다. 이벤트 하나를 놓쳐도 다음 계산이 바로잡는다.
 //

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/events/interaction-create.ts: 봇이 만드는 모든 custom_id, 모달, 선택 메뉴가 정해진 핸들러 하나로 가고,
 // 정확히 한 번 응답하는지 본다. 두 번 응답하면 늦은 쪽이 40060으로 터지고, 아무도 응답하지 않으면 사용자는 "상호작용 실패"를 본다.
 

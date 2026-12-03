@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/http.ts remembered: 화면을 위해 저쪽에서 받아 기억하는 값.
 // 저쪽이 죽어 있어도(AnimeThemes 522) 요청마다 시간 초과까지 기다리지 않고 기억해 둔 값을 반환한다.
 // 기다리면 그동안 자동재생 설정 화면이 모든 소스를 "모르는 종류"로 그린다.

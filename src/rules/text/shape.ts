@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 규칙 문구 번들의 모양(타입만, Node 없는 모듈. 화면도 타입을 가져온다). 언어 모듈은 이 모양을 맞춘다
 
 import type { RuleSentences } from "../rule-problem.ts";

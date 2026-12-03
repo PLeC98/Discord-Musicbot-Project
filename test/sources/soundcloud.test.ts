@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/soundcloud.ts: 사운드클라우드 출처. yt-dlp는 실행하는 exec만 가짜로 둔다(응답, 오류 모양 맞추기는 진짜가 돈다).
 // 응답 모양은 실제 응답(곡, 세트, 미리듣기, 지역 제한)을 따른다.
 

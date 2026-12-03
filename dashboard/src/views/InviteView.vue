@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 초대. 서버 목록과 같은 틀(헤더, 카드 격자)에, 카드는 서버 관리 권한이 있고 봇이 없는 서버. 카드 아래 줄이 지금 곡 대신 초대 버튼이다 -->
   <div class="min-h-full px-(--gap-out) pt-2 md:pt-0 pb-[calc(var(--gap-out)+var(--player))]">

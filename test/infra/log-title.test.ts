@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log/title.ts: 로그에 적는 곡 제목
 
 import { test } from "node:test";

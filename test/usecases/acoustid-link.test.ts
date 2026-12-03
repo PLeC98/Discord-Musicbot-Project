@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/acoustid-link.ts, src/sources/track-info/acoustid.ts: 연결 요청의 링크와 코드를 보여 주고, 승인되면 키를 서비스 키로 저장한다. 네트워크는 가짜
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";

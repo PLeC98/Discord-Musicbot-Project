@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/assets/twemoji, twemoji.css: 이모지 글꼴(Musicbot Twemoji, scripts/build-twemoji-font.ts가 만든다)이 지켜야 할 것들.
 // 글꼴은 파이썬으로 10분 넘게 만들어 CI가 만들 수 없다. Twemoji를 올리고 다시 만들지 않았거나, 뒤처리가 어긋나면 여기서 걸린다
 

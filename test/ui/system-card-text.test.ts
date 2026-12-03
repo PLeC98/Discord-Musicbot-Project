@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/card-render/fonts.ts, icons.ts: /system 이미지의 글자와 아이콘이 그리는 데 쓰는 글꼴과 윤곽 파일에 다 있는지. 이미지는 등록한 글꼴로만 글자를 그려서 빠진 글자는 네모로 나온다.
 // 모든 언어(테스트 언어 포함)를 검사한다. 다른 문자를 쓰는 언어를 추가했을 때 여기서 걸리면 글꼴 목록(FONTS)에 해당 글꼴을 추가한다
 

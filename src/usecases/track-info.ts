@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보 판정을 재생과 떼어 봇 스레드의 빈틈에서 조금씩 돌린다.
 // 판정에는 이미 확인된 곡의 인덱스와 저장된 외부 조회 결과를 붙이고, 결과가 없는 조회는 조회 대기열에 넣는다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 청취 기록의 재생 종류, 끝난 원인, 시간 단위. 화면도 타입을 읽으므로 Node 모듈을 import하지 않는다
 
 /** 재생의 종류. 라이브와 라디오는 길이가 없어 끝까지 들었는지 판정하지 않는다 */

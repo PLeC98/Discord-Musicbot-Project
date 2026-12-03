@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 토크나이저로 글 하나를 센다. 바깥 API를 호출하지 않고 직접 센다.
  * 무엇으로 셀지와 요청 하나를 세는 것은 tokens.ts

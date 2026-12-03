@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 쓰는 bgutil 빌드의 태그와 설정한 태그(고정하지 않았으면 코드의 기본값). 새 릴리스는 조회하지 않는다
 
 import config from "../../config/index.ts";

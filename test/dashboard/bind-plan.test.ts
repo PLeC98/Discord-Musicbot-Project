@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/bind-plan.ts: 열 주소를 정하는 순서(DASHBOARD_HOST, 컨테이너, 이 기기 주소, 인증서 파일, https, http)와 기동 진단
 
 import { test } from "node:test";

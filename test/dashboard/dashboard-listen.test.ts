@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/binding.ts: 열 주소마다 서버를 연다. ::를 못 열면 0.0.0.0으로, ::1을 못 열면 빼고, 포트가 겹치면 아무것도 열지 않는다
 
 import { test } from "node:test";

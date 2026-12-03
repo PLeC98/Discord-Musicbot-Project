@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts releaseAudioProtection, src/store/audio-cache.ts protect: 재생 중인 곡의 캐시 보호
 // 보호는 서버마다 따로라 currentTrack을 먼저 비우는 종료(강제 퇴장, 비활성 종료)에서도 풀리고, 다른 서버의 같은 곡 보호는 남는다. DB는 건드리지 않는다
 

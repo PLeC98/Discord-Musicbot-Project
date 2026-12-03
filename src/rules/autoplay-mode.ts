@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 상태. 플레이어, 디스코드 패널, 대시보드가 같이 쓴다
 
 /** 자동재생. 켜 둔 장르의 식별자, 끄면 AUTOPLAY_OFF. 장르 식별자에는 AUTOPLAY_OFF 를 쓸 수 없다(장르 설정 검사가 막는다) */

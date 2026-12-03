@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 칸(서버 통계의 재생 기록, 내 통계의 들은 기록): 찾기, 기간과 서버로 거르기, 삭제
 
 /** 칸 제목. guild: 서버 통계, me: 내 통계 */

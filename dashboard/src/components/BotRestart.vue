@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 다시 시작 버튼(봇 상태 탭 헤더). 확인 창은 운영자 패널에 하나(BotRestartDialog) -->
   <span class="shrink-0" v-tooltip="available ? null : T.unavailable">

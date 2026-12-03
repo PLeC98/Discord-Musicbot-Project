@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇의 앱 이모지 목록과, 입력란 경계에서 저장 값의 토큰(<:이름:id>)과 이모지마다 정한 문자(보조 사용자 정의 영역)를 서로 바꾸는 함수.
 // 그 문자는 Musicbot App Emoji 글꼴이 이미지로 그린다. 안드로이드가 글자가 아닌 인라인 요소를 선택하지 못해 편집기 대신 이렇게 한다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-card-content.ts: 리캡 카드에는 1위 곡을 맨 앞에 둔 곡 다섯, 가수 다섯, 1위 장르와 그 재생 수가 들어가고, 큰 칸과 주변 이미지, 숫자 칸, 색을 뽑을 이미지를 카드 이미지와 화면이 같은 차례로 고른다
 
 import { test } from "node:test";

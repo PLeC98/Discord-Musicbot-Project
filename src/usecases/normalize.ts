@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 볼륨 정규화 켜기, 끄기의 판정과 처리(디스코드 /normalize, 대시보드 서버 설정).
 // 볼륨처럼 듣는 소리를 바꾸는 DJ 조작이지만 봇이 음성 채널에 없어도 바꿀 수 있다. 재생이 프레임마다 설정을 읽어 바꾸면 지금 곡부터 따라간다.
 

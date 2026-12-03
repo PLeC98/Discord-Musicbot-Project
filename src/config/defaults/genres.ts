@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 장르 기본값. settings.db에 "genres" 문서가 없을 때(새로 설치, 삭제) 이것으로 시작한다(config/documents).
 // 검사는 config/schema/genres(테스트가 이 값이 검사를 지나는지 본다)
 // 스포티파이는 공식 재생목록(37i9dQZ…)을 쓴다. EDM의 예전 히트만 공식 목록이 없어 사용자 목록이다.

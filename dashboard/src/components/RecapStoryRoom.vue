@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 이야기의 함께 들은 시간 페이지: 빛이 하나씩 켜지고 가까운 빛끼리 선으로 이어져 별자리가 된 뒤, 함께 들은 시간이 굴러가다 멈춘다.
      빛 하나는 함께 들은 한 시간이다(STARS_MAX에서 멈춘다). 사람을 나타내지 않는다 -->
 <template>

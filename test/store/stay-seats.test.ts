@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/stay-seats.ts: 24/7 자리. 메모리가 정본이고 DB는 다시 시작할 때 읽는 사본이다
 
 import { test, after } from "node:test";

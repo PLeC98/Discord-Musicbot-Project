@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 도구(yt-dlp, ffmpeg, POToken 서버, 설치 스크립트가 실행하는 git, npm, tar, tsc)에 넘기는 환경 변수. 받아 온 코드가 봇의 비밀값을 읽지 못하게 비밀값만 뺀다.
 // .env의 변수를 통째로 빼지 않는다: 운영자가 설정한 프록시, 인증서, PATH는 외부 도구에도 필요하다
 

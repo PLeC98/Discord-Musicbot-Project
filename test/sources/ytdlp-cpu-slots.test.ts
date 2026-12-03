@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: CPU 상한이 걸려 있으면 두 줄을 합쳐 동시에 도는 yt-dlp 수를 상한에 맞춰 제한한다.
 
 import { test, afterEach } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/index.ts: YouTube의 검색, 정보, 스트림, 재생목록이 yt-dlp 응답을 무엇으로 바꾸는지 고정한다.
 // yt-dlp를 실행하는 exec 하나만 가짜로 넘겨(useExec) ytdlp-spawn.ts의 응답, 오류 형식 맞추기까지 진짜로 돈다. 클라이언트 목록(.env)은 테스트마다 비운다
 

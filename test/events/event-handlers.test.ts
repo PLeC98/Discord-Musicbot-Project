@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/events, src/discord/interactions의 이벤트 핸들러: 지금 동작을 고정한다.
 // 전용 채널 메시지(message-handler), 채널, 서버 삭제(channel-delete, guild-delete), 끝난 패널 올리기(panel-pin), 재생목록 더 넣기(playlist-more-handler), 재생 패널의 곡 건너뛰기 메뉴와 볼륨 모달(panel-inputs, 자동재생 장르는 src/discord/interactions/autoplay).
 //

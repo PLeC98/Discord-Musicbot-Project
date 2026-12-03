@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import crypto from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import { sendProblem } from "../problem.ts";

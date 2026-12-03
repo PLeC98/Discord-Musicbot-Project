@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts: 반복 모드 × 트랙 전이(자연 종료/스킵/이전곡) 계약
 // 지키는 것:
 //  1. 한 곡 반복 중 스킵은 현재 곡을 다시 틀고 대기열은 그대로다

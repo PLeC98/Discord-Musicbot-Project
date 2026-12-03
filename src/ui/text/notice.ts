@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 안내 하나의 모양. 디스코드(ui/frame)와 대시보드가 같이 그린다. 이모지, 색은 그리는 쪽이 topic, severity로 선택한다
 
 import { PROBLEMS, type Code, type NeedsParams, type Params, type ParamsOf } from "../../rules/problems.ts";

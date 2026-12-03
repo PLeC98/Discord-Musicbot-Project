@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡이 멈췄을 때 끝난 것인가 끊긴 것인가. 길이가 아니라 입력 쪽 사실로 구분한다. 길이는 되감기를 막는 데만 쓴다.
 //
 // 위에서부터 먼저 걸리는 것:

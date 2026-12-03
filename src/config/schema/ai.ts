@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조 설정(settings.db의 "ai" 문서)의 스키마. 프롬프트("ai-prompt" 문서)는 schema/ai-prompt가 본다.
 
 import { PROVIDERS } from "./ai-providers.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트가 읽는 필드만 채운 가짜를, 받는 쪽이 바라는 타입으로 본다.
 // 가짜는 만드는 곳에서 한 번 이것을 거친다. 형 변환이 테스트 곳곳에 흩어지지 않게.
 //

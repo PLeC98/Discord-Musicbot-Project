@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 언어 고르기: LOG_LANGUAGE(.env, 셸 환경) → OS 언어 → 기준 언어. 진입 파일이 첫 줄에서 호출한다(.env를 읽는 진입은 app/env-bootstrap이 읽은 바로 뒤, 나머지는 choose-at-start).
 // 설정, 로거보다 먼저 돌아 language와 태그 맞추기(infra/language-tag) 말고는 아무 모듈도 import하지 않는다. 전역 process.env와 Intl만 읽는다.
 // OS 언어는 Node에 내장된 ICU의 기본 로케일이다. Windows는 표시 언어가 아니라 지역 형식, Linux, macOS는 LC_ALL, LC_MESSAGES, LANG 차례(C는 en-US)

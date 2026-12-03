@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/session-store.ts: SQLite 세션 스토어
 // 다시 시작해도 세션이 남는다(MemoryStore는 잃는다). 임시 DB를 쓰고 운영 sessions.db는 건드리지 않는다.
 

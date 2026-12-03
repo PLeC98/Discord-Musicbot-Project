@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이미 확인된 곡의 인덱스. 곡 정보 판정이 후보를 이미 확인된 곡과 대조할 때 쓴다.
 // 자기 근거로 확인된 곡과 가수만 인덱스에 넣는다(대조로 확인한 항목은 넣지 않아, 판정 순서와 상관없이 같은 결과가 된다)
 

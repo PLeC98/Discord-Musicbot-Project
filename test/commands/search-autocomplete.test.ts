@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/search.ts의 자동완성: 맨 위 줄과 곡 후보, 스포티파이 섞기, 연령 인증 안내, 마감과 실패, 100자 상한, 고친 선택지 이름, 다음 입력 기다리기
 
 import { test, beforeEach, after } from "node:test";

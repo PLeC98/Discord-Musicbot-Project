@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 실시간 로그 탭, 로그 파일 보기
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

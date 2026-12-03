@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <div ref="root" class="relative">
     <!-- 쓰는 쪽이 버튼 모양을 넣으면(trigger, 위 막대의 아이콘 버튼) 그 모양에 이름과 툴팁을 단다 -->

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 맨 위 스위치(끄면 탭이 숨는다)와 권한 적용해서 보기(서버 판정까지 같이 낮아진다) -->
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-(--gap-in) items-start">

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사용자가 든 서버(로그인 때 받은 토큰으로 디스코드의 /users/@me/guilds). 초대 화면(관리하는 서버)과,
 // 서버 목록, SSE 연결, 봇 상태 탭이 쓴다. 이 목록은 낡을 수 있어 보고 조작하는 권한 판정에는 쓰지 않는다
 

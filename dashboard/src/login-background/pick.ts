@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 영상을 무엇으로 틀지.
 // 코덱은 우리가, 해상도는 hls.js가(화면 크기 × 배율, 통신) 선택한다. 우리는 어느 목록(코덱)을 열지와 해상도 상한만 정한다.
 // 선택: powerEfficient ○인 단계 중 꽉 채웠을 때 필요한 세로 이상의 가장 낮은 해상도(없으면 가장 높은 것)를 먼저 정하고, 그 해상도에서 AV1, VP9, H.264 순서로 코덱을 고른다.

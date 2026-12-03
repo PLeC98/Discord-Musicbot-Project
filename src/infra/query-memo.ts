@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 검색 결과를 잠시 기억하고, 같은 검색어로 동시에 온 요청은 검색 하나를 함께 기다리게 한다. 실패는 기억하지 않는다.
 // 키는 호출부가 다듬어 넘긴다. 오래된 것부터 삭제해 max 개를 넘지 않는다
 

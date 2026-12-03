@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/watch-page.ts, audio-meta.ts, soundcloud/audio-meta.ts: 시청 페이지의 음악 카드 읽기, 음원 메타데이터 쓰기(빈 필드만), 남긴 파일 지우기
 
 import { test, after } from "node:test";

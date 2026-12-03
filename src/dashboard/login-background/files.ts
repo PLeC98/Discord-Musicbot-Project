@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 다 만든 배경의 폴더에 남는 파일의 형식: 정지 이미지(still-<폭>.webp), 코덱마다 목록(<코덱>/index.m3u8), 단계마다 목록, init, 세그먼트(<코덱>/<짧은 변>/…).
 // 공개 경로가 내는 파일이고, 백업이 담고 받는 파일이다(받은 문자열을 경로로 그대로 쓰지 않게 이 형식만)
 

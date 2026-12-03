@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면에 쓰는 길이, 크기 표기. 값이 없을 때의 문구처럼 위치마다 다른 것은 호출부가 넘기고, 말로 쓰는 표기(길이를 말로, 예정된 라이브)는 문구표(labels)에 있다
 
 import type { SharedText } from "./text/shared.ts";

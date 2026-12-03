@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 바와 서버 화면이 같이 쓰는 재생 규칙(순수 함수). 상태는 두 곳이 따로 든다(재생 바는 듣고 있는 서버, 서버 화면은 주소의 서버)
 // 규칙은 읽는 필드만 받는다. 화면은 받은 재생 상태(contract/player의 PlayerRead)를 그대로 넘긴다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 내보내기, 불러오기(운영자 패널 백업, 초기화 탭). /api/admin/settings-archive
 // 내보내기는 ZIP 하나: settings.json(사람이 읽는 목록, 설정) + 종류에 따라 favicon/(파비콘 폴더: index.json, 이미지), login-background/(배경 기록 index.json, 배경마다의 파일),
 // audio-cache/(캐시 파일, 마지막 항목의 행 목록 rows.json). .env, 세션, 서버별 설정, 키, 쿠키는 어느 쪽에도 없다.

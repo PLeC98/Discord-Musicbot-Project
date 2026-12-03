@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/limiter.ts: 인코딩 워커의 게인 램프와 룩어헤드 리미터
 // 켜면(press) 까다로운 신호의 true peak가 -1.5 dBTP 이하, 끄면 지연된 입력의 ±1 클립과 같다. 프레임 크기, 깨진 샘플, 램프, 켜고 끄기에도 출력이 이어진다
 

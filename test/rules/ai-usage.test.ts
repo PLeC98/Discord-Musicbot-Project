@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/ai-usage.ts: AI 리퀘스트 사용량 통계(날짜 계산, 버킷, 날마다, 모델별)
 
 import test from "node:test";

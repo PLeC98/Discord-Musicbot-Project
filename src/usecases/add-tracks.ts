@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Player } from "../player/player.ts";
 import * as songLookup from "../sources/lookup.ts";
 import * as guildSettings from "../store/guild-settings.ts";

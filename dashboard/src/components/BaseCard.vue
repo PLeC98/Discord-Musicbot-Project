@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <section class="@container/card pane relative rounded-(--r-window) p-(--pad-window)">
     <PaneHeader v-if="title || icon || $slots.actions" :title="title" :icon="icon" class="mb-3">

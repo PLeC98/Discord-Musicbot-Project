@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 송출 직전의 게인과 리미터(인코딩 워커가 스트림마다 하나). 깨진 샘플 필터링, 프레임 안 게인 램프, 룩어헤드 리미터, 클립을 루프 한 번에 처리한다.
 // 지연 버퍼는 리미터를 끈(press가 아닌) 동안에도 늘 돈다. 리미터를 켜고 꺼도 지연이 같아 소리가 튀지 않는다.
 // 워커에서 돌므로 다른 모듈을 import하지 않는다(logger를 import하면 워커에 sink가 따로 생긴다).

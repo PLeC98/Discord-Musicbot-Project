@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 환경(봇 정보 탭이 그린다)과 지난 1시간 경고, 오류
 
 import { version as discordJs } from "discord.js";

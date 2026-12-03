@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/ai-log.ts, ai-log-stream.ts: AI 리퀘스트 로그 목록, 한 건, 삭제, 사용량 통계, SSE 연결
 
 process.env.OWNER_ID = "owner";

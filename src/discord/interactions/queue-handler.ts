@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /queue 화면(ui/queue-view)의 버튼, 메뉴, 모달. 모두 누른 때의 대기열로 다시 그린다.
 // 같은 메시지를 잇달아 누르면 나중에 누른 것만 화면에 남긴다. 화면이 가리키는 곡은 대기열 ID로 다시 찾는다
 

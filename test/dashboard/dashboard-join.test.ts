@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 봇 부르기. 디스코드 /join과 같은 판정과 처리(usecases/join)을 HTTP로 옮기는지.
 // 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 import한다. 결과마다의 처리는 /join 테스트(commands-add)가 본다.
 

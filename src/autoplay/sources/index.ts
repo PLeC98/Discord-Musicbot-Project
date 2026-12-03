@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 소스. 설정 한 줄을 곡 목록으로 바꾼다. 소스마다 호출하는 곳은 달라도 내는 모양은 하나다(sources/candidate).
 //
 // 뒤의 처리는 어느 필드가 찼는지가 정한다. 유형을 따로 적어 두지 않는다.

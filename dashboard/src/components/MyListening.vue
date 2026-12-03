@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 설정 창의 내 청취 기록(디스코드 /privacy와 같은 값). 구글 활동 기록처럼 오른쪽의 상태 버튼이 메뉴를 열고, 삭제는 확인 창을 거친다 -->
   <div class="flex flex-col mb-4">

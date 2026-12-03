@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts: Player의 곡 종료, 정지, 정리, 오류 처리, 조작의 지금 동작을 고정한다(player-play.test.ts와 같은 하네스)
 
 import { recordPanel } from "../helpers/panel-events.ts";

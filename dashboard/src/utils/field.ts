@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ICON_BTN } from "./icon-button.ts";
 import { SELECT_ROW } from "./select-row.ts";
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/, scripts/: 예외 메시지를 글자 그대로 적지 않는다. 로그로만 가면 로그 문구(logTextError), 화면까지 가면 규칙 문제(ruleError, problemError), 일어날 수 없는 일이면 bug(…).
 // 내장 오류(Error, TypeError 등)를 만들 때 메시지 자리가 문자열, 템플릿이거나 그것을 이어 붙인 식이면 막는다. 한글이 없는 글(HTTP 401 등)도 막는다(문구표 밖 한글 지도는 한글만 센다)
 

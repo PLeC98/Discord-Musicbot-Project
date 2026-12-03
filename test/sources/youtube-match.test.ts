@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/match.ts: 후보 채점의 순수 로직 계약.
 // 네트워크와 외부 데이터 없이 코드의 계약만 본다(유튜브 검색의 지금 순위는 CI가 매번 확인할 것이 아니다)
 

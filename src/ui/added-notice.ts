@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡을 추가한 안내(응답 템플릿). 일부만 추가했으면(받을 수 없는 곡을 뺐거나 대기열이 찼다) 헤더 줄을 바꾸고 이유를 본문에 이어 적으며 경고 색을 쓴다.
 
 import config from "../config/index.ts";

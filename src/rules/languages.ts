@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 지원 언어 목록과 언어 맞추기. 봇과 대시보드(브라우저)가 같이 쓴다(Node 없는 모듈).
 // 언어 이름은 BCP 47 태그다. 기준 언어(BASE_LANGUAGE)는 문구 계약의 기준이고, 다른 언어 번들에서 빠진 문구를 채우는 원본이다(ui/text).
 // 운영자가 고르는 봇 기본 언어와는 다르다(ui/language). 로그 언어는 infra/log/language가 들고 여기서 다시 내보낸다

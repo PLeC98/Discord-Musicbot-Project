@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 썸네일 슬롯을 채우는 투명 PNG. CV2 섹션은 액세서리가 있어야 하고, 없으면 레이아웃이 달라진다.
 // 메시지에 첨부하고 attachment://로 가리킨다. 파일로 두지 않고 처음 쓸 때 만든다.
 

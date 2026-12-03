@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 배경 편집 창. 자른 결과가 아니라 영역(원본 기준 0 ~ 1), 회전, 반전, 구간(초), 정지 화면 장면(초)을 넘기고 봇이 원본에서 다시 만든다.
        틀은 돌리고 뒤집은 화면 위에서 다루고 넘길 때 원본 기준으로 되돌린다.

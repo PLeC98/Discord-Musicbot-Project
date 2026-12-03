@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/bgutil-install.ts: bgutil 설치가 받을 태그와 커밋, 태그가 가리키는 커밋, lockfile에서 설치 스크립트를 돌릴 실행 의존성, 루트의 설치 스크립트
 
 import test from "node:test";

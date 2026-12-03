@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 서버 화면의 진행 줄. stacked(휴대폰)면 막대 아래 양 끝에 시간을 둔다.
        드래그 위치는 호출한 쪽이 막대 요소로 계산한다: 누르면 그 요소를 grab으로 넘긴다 -->

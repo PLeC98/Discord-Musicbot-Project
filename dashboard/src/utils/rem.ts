@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // rem을 px로 바꾼다. 재서 얻은 px(요소 크기, 화면 위치)와 비교할 때 쓴다.
 // 브라우저 기본 글자 크기를 키우면 rem이 커지므로, 기준도 rem으로 적고 쓸 때 바꾼다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/lbradio.ts: ListenBrainz Radio 소스.
 //
 // 지키려는 계약:

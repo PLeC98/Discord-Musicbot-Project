@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 인코딩 워커 풀. 출력 스트림(media/opus-output)마다 세션을 열어 주고, 세션이 보낸 PCM 프레임을 워커(media/encode-worker)가 Opus 패킷으로 돌려준다.
 //
 // 세션이 인코더 자리를 든다. 워커가 죽거나 멈추면 세션을 다른 워커의 새 인코더에 옮겨 붙인다. 출력 스트림은 모른다.

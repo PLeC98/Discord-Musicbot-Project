@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 디스플레이 탭의 파비콘 카드: 크기마다 올린다. 크기와 다른 이미지는 봇이 그 크기로 다시 만들고, 정사각형이 아니면 이미지 편집 대화상자로 잘라 올린다.
        추가하기, 변경은 크기별 팝업을 연다. 기록(최근 FAVICON_HISTORY 개)으로 다시 올리지 않고 교체한다.

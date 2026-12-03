@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB(운영자 패널 "캐시 DB" 탭)의 읽기, 쓰기, 값 검사. 모양은 contract/track-cache.
 // 화면의 표 셋은 cache.db의 표를 메모리에서 이은 것이다(음원 키는 audioKeyOf로 계산해야 해서 SQL로 잇지 못한다). 읽기는 쓰는 함수를 호출하지 않는다.
 // 쓰기는 모두 검사한 뒤 DB 몫(동기라 그사이 봇이 끼어들지 않는다)을 먼저, 캐시 파일 삭제를 그 뒤에 하나씩. 조작마다 결과를 낸다.

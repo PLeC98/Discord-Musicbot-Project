@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 설정 준비. .env가 없으면 .env.example을 복사하고 무작위로 만든 비밀 키(SECRETS_KEY)를 채운다(config/env-file).
  * 이미 있으면 손대지 않는다. 기동도 같은 것을 호출한다(pnpm은 의존성이 그대로면 이 단계를 건너뛴다).

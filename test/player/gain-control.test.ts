@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/gain-control.ts: 볼륨 정규화의 게인 조절기(재생 상태와 파이프라인별 게인 탭)
 // 고정 게인 규칙, 켜고 끌 때의 리미터와 램프, 탭 넘기기, 측정 요청, 재생 중 측정의 시작값과 추종, 측정값 저장 조건
 

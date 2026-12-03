@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /api/me/listening 아래. 지금 로그인한 사람의 청취 기록(개인 기록)만 다룬다(디스코드 /privacy와 같은 처리)
 
 import express from "express";

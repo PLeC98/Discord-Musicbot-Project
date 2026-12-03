@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-channel-status.ts: 음성 채널 상태를 우리가 써도 되는가. 사람이 적어 둔 것은 건드리지 않는다.
 //
 // REST 채널 객체에는 status가 담겨 오지 않는다. 그것을 믿으면 언제나 빈 문자열이라 "아무도 안 쓴 것"으로 보고 사람이 적어 둔 상태를 덮어쓴다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇을 서버에서 내보낸다(운영자 패널의 서버 나가기, 대시보드 서버 설정의 봇 내보내기).
 // guild.leave() 뒤에는 서버 이벤트가 오지 않을 수 있어 사후 정리에 기대지 않고 나가기 전에 정리한다
 

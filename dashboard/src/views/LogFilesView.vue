@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그 파일 보기 페이지(실시간 로그 헤더의 "파일 보기"가 같은 창에서 연다). 바탕화면을 창 하나로 채운다.
        위 막대 왼쪽에 실시간 로그로 돌아가는 ←(서버 설정 화면의 돌아가기와 같은 규격: PC는 글이 붙고 휴대폰은 아이콘만).

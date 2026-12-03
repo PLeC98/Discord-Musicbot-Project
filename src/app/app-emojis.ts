@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 앱 이모지 동기화. 아이콘(ui/icons)의 이미지가 봇의 앱에 올라가 있게 하고 이름 → id를 표에 담는다.
 // 앱의 이모지 전부는 설정의 앱 이모지 토큰을 찾을 때 쓰게 store/app-emoji-book에 담는다.
 // 건드리는 것은 봇이 올린 관리 이름(아이콘 이름, 옛 이름, 임시 이름)뿐이다. 운영자가 올린 것은 이름이 같아도 지우지 않고 그 아이콘을 유니코드로 둔다.

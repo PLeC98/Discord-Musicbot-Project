@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 틀: 위 막대, 세로 막대, 계정 메뉴, 알림함, 세션, 시계, 없는 주소
 
 const notFoundTitle = "페이지 없음";

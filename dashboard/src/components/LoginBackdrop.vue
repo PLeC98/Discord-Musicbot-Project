@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 배경 하나를 틀(부모 크기)에 그린다. 로그인 화면과 운영자 패널의 미리보기 화면이 같이 쓴다.
        파일은 봇이 크롭, 구간을 적용해 인코딩한 것이라 꽉 채우고(object-fit cover) 보일 위치만 정한다.

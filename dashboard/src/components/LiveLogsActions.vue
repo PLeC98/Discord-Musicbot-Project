@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 실시간 로그 탭의 설정, 파일 보기 버튼 -->
   <BaseButton variant="secondary" size="sm" @click="emit('settings')"><Icon name="settings" :size="18" class="-ml-1" />{{ T.settings }}</BaseButton>

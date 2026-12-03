@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/service-keys.ts, store/service-keys.ts: 바깥 서비스 키(운영자 패널의 API 키 탭).
 // 운영자만, 넣기, 삭제는 최근 로그인만. 값은 응답으로 나가지 않고 설정 객체에만 올라간다
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 접고 펴는 내용(v-if, v-show 요소 하나를 감싼다). 넘김을 인라인으로 걸어 움직임 줄이기의 전역 규칙이 그대로 막는다 -->
   <Transition @enter="grow" @after-enter="clear" @enter-cancelled="clear" @leave="shrink" @after-leave="clear" @leave-cancelled="clear">

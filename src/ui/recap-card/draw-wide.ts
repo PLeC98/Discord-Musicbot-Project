@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 /recap의 가로 리캡 이미지 두 장(위 2:1, 아래 3:1)을 그린다. 값, 색, 그리는 조각은 세로 카드(draw.ts)와 같고 배치만 rules/recap-wide-layout이다.
 // @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
 

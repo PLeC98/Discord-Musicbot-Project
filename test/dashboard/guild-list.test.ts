@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/guild-list.ts: 서버 목록. 지금 멤버인 서버만, 서버마다 상태와 지금 곡.
 // 사용자가 든 서버(사용자의 서버 목록)만 멤버 판정을 하고, 목록을 받지 못하면 이미 확인한 서버만 보이며 재로그인 안내를 담는다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 링크를 어떤 모양으로 적나. 오디오 링크 데이터의 키가 된다. 같은 곡을 가리키는 공유 링크 여럿이 한 모양으로 모인다.
 //
 //   유튜브        영상 ID로 모은다(list=, index=, si=, t=, 호스트 차이를 버린다). 재생목록 주소는 그대로

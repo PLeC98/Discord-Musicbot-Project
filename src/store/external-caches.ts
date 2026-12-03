@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스의 응답을 담아 두는 표. SponsorBlock 구간, 연령 제한 영상, 스포티파이 익명 상태
 
 import logger from "../infra/log/logger.ts";

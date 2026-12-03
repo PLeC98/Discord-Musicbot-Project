@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 내보내기, 불러오기. ZIP 하나에 settings.json(사람이 읽는 JSON)과 종류에 따라 favicon/(파비콘 폴더 그대로), 로그인 배경, 오디오 캐시를 담는다.
 // 봇 설정에는 서버별 설정, 키, 쿠키가 없고 .env는 어느 종류에도 없다. 대시보드는 비밀을 읽어 내지도, .env를 쓰지도 않는다.
 // 불러오기는 선택한 항목을 모두 저장과 같은 검사로 먼저 보고, DB는 한 트랜잭션으로 쓴다(하나라도 틀리면 아무것도 바꾸지 않는다).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스 키(Spotify, Last.fm, ListenBrainz, AcoustID). 대시보드 API 키 탭에서 입력하고 비밀값 테이블(store/secrets)에 암호화해 둔다.
 // 서비스마다 필드 이름. 화면과 봇이 같은 목록을 본다(화면도 import하므로 Node 없는 모듈이다)
 

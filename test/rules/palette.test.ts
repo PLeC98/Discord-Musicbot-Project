@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/palette.ts: 바탕색에서 색 역할 전부. 화면과 봇 이미지가 같이 쓴다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 소리 입력 하나(소스)가 온전히 끝났는지. 곡 끝 판정이 본다.
 // 소스마다 하나다. 캐시로 갈아타면 재생이 가리키는 것이 새 소스의 것으로 바뀌고, 버린 소스에 늦게 온 종료, 깨짐은 새 소스에 섞이지 않는다.
 

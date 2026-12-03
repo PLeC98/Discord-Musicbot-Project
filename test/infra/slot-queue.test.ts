@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/slot-queue.ts: 동시에 도는 수를 묶는 줄. 상한까지만 자리를 주고 차례(rank, 온 차례)로, 끊기, 닫기
 
 import { test } from "node:test";

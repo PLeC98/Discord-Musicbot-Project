@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: AI 보조 탭(모델, 파라미터, 연결 테스트, 프롬프트, 판정 테스트, 고급 설정)
 
 import type { ProviderGroup } from "../../../src/config/schema/ai-providers.ts";

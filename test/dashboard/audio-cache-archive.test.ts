@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/audio-cache-archive.ts: 오디오 캐시 내보내기, 불러오기. 내보낸 것을 비운 캐시에 합쳐 되돌리고, 있는 것은 이 봇의 것을 두며(직접 지정한 음원은 덮는다),
 // 캐시 상한 안에서 퇴거 점수가 낮은 것부터 불러온다. 내보내는 동안 담을 파일은 지킨다. 받은 이름이 아니라 키로 이 봇의 자리에 둔다.
 

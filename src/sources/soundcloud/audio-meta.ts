@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록의 음원 메타데이터(사운드클라우드). yt-dlp가 곡 정보와 함께 주는 가수, 곡, 장르, 태그, 발매일을 재생 항목 표에 쓴다(빈 필드만 채운다)
 
 import { saveAudioMeta } from "../audio-meta.ts";

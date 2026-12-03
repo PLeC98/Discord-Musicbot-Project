@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실행기. 봇을 자식 프로세스로 실행하고, 봇이 다시 시작 코드(EXIT.restart)로 끝나면 다시 실행한다. 대시보드의 다시 시작 버튼이 이 길을 쓴다.
 //
 // 감시를 겹쳐 쓰는 경우(pm2, systemd, 도커)를 위해 지킬 것:

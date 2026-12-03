@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 구글 서비스 계정 → 액세스 토큰.
 //
 // 버텍스 AI는 API 키를 안 받는다. 서비스 계정 JSON으로 JWT를 만들어 서명하고,

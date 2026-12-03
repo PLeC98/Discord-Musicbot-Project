@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts: 자동재생이 곡을 선택하지 못한 뒤의 상태.
 // 후보가 0이어도(키워드 검색이 한 시간짜리 믹스만 줄 때) 대기열 소진 처리를 건너뛰지 않는다. 건너뛰면 끝난 곡이 currentTrack에 남아 패널이 멈춘다
 

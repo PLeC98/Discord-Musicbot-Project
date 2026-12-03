@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 청취 기록의 재생 항목 키와 요청 키. 디스코드 첨부 파일은 링크를 받을 때마다 바뀌는 서명을 떼고 집계한다.
 // 직접 링크는 주소에 토큰이 들어 있을 수 있어 요청 키에도 주소 대신 해시를 남긴다
 

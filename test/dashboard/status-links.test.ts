@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/status/links.ts: 봇 상태 탭의 연결: 호출한 결과와 설정으로 매긴다(쉼, 실패, 느림, 정상, 쓰지 않음)
 
 import { test, beforeEach } from "node:test";

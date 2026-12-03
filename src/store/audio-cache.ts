@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오디오 캐시. 캐시 파일, 보호, 퇴거, 캐시 파일 기록(audio_cache), 기동 정리, 통계
 
 import logger from "../infra/log/logger.ts";

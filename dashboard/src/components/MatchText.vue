@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 글에서 검색어와 일치한 부분을 칠한다. 맞추는 규칙은 검색과 같다(조합 중인 글자, 초성도).
        span 하나로 내보낸다: flex 줄 안에서 조각마다 간격이 끼지 않게 -->

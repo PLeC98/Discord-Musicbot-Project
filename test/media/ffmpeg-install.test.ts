@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/install.ts: 목표 릴리스 맞추기(같은 버전, 이전 빌드, 물린 릴리스, 실행되지 않는 빌드, 없는 릴리스, 고정의 갱신).
 // 다운로드, 압축 풀기, 실행 확인은 가짜다. 압축 파일의 내용이 곧 실행 파일이고, 내용이 "good"이면 실행된다
 

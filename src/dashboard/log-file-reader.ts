@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 파일 읽기(대시보드의 로그 파일 보기). 기록(infra/log/file.ts)이 남긴 NDJSON을 실시간 로그와 같은 필드로 읽는다.
 //
 // 페이지는 파일 안의 바이트 위치로 넘긴다(before, after, 시각 부근 at). 줄은 0x0A로만 자른다(UTF-8의 여러 바이트 글자 안에는 0x0A가 없다).

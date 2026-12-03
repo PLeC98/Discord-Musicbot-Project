@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 커맨드를 Discord에 수동 (재)배포하는 독립 스크립트. `pnpm commands`.
 // 등록 대상을 바꾼 뒤 남은 옛 명령을 비우려면 `pnpm commands --clear-global`(전역), `pnpm commands --clear-guild <서버 ID>`(그 서버). 비우기만 하고 배포하지 않는다
 // 게이트웨이, 음성과 무관한 REST PUT이라 봇이 돌아가는 중에 실행해도 되고, 봇 재시작 없이 커맨드 정의가 갱신된다.

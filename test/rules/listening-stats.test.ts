@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/listening-stats.ts: 통계의 집계. 시간은 재생 시간 행의 날에, 횟수는 시작한 날에 집계한다. 유효 재생, 재생 완료, 목록 넷, 분포, 내 통계의 필드
 
 import { test } from "node:test";

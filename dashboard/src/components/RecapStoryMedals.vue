@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 이야기의 마일스톤 페이지: 넘은 기준값마다 메달 하나. 메달이 돌며 튀어 들어오고 그 아래 무엇을 언제 넘었는지 -->
 <template>
   <div class="flex flex-col gap-8">

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 이미지에서 쓸 영역을 선택하는 대화상자(파비콘의 이미지 편집하기). 틀은 aspect(가로 ÷ 세로)를 지킨다.
        "적용하기"를 누르면 선택한 영역을 원본 해상도로(긴 변 maxSide까지) 잘라 png로 넘긴다 -->

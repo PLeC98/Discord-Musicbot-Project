@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조 편집기의 상태와 주고받기. 편집기(ConfigAI)가 하나 만들어 내려 주고(provideAiEditor), 카드들이 같이 쓴다(useAiEditor).
 // 모델, 프롬프트, 판정 테스트, 고급 설정이 한 설정 문서("ai", "ai-prompt")를 함께 고치므로 상태는 하나(editorState)이고, 그 위의 계산, 동작을 그룹마다 나눠 둔다.
 

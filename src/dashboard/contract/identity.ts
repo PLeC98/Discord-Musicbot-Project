@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 누구인가(/api/me, /api/bot)와 권한 수준 오버라이드.
 // 브라우저도 읽으므로 Node를 import하지 않는다
 

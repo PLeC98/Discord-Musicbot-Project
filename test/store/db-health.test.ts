@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/sqlite.ts: 열기 전 깨짐 판정(health). 없는 파일, 빈 파일은 ok(새로 만든다), 머리가 SQLite가 아니거나 페이지가 깨졌으면 corrupt
 
 import fs from "node:fs";

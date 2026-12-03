@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 소리의 캐시 키는. 보는 것은 음원 주소 하나뿐이다. 모르면 null.
 //   유튜브        yt:<영상 ID>
 //   사운드클라우드 sc:<다듬은 경로>(soundcloud.com/ 뒤. 다른 호스트면 호스트부터)

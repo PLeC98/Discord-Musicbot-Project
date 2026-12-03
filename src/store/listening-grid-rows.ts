@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 표(운영자 패널 DB 브라우저)의 행과 읽기 모양. 조회 워커가 자기 읽기 전용 연결로 호출한다.
 // 화면 번들이 정규식 스레드 모듈에 닿지 않게 rules/listening-grid가 아니라 여기에 둔다
 

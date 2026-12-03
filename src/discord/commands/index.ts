@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 명령 전부. 새 명령은 여기에 더한다(등록, 배포가 이 목록을 쓴다). 폴더의 파일과 같은지는 테스트가 본다
 
 import stay from "./247.ts";

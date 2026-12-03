@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 재생 항목의 곡 정보(누구의 무엇으로 셀지). 재료는 재생 항목의 음원 메타데이터와 그 항목을 재생한 요청의 메타데이터뿐이고 외부 요청은 하지 않는다.
 // 출처가 준 이름을 먼저 쓰고, 없으면 제목과 카드로 읽는다. 규칙이나 목록이 바뀌면 RULE_VERSION을 올린다
 

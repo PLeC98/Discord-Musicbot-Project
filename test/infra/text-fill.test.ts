@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/text-fill.ts: 언어 번들에서 빠졌거나 종류가 다른 문구만 기준 언어의 것으로 채우고 그 경로를 알린다
 
 import { test } from "node:test";

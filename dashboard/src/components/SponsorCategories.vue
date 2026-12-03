@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   SponsorBlock에서 건너뛸 구간 선택: 라벨(정보 버튼을 누르면 구간마다 설명 창)과 체크박스 목록.
   서버 설정의 SponsorBlock 카드와 운영 설정값의 "기본으로 건너뛸 구간"이 같이 쓴다.

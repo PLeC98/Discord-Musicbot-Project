@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // IP 위치 DB(DB-IP City Lite, MMDB, CC BY 4.0, 위치를 표시하는 화면에 출처 링크를 단다). 로그인한 기기 목록이 공인 주소의 도시, 지역, 나라를 조회한다(login-devices).
 // 실행 파일이 아니라 숫자 표라 버전을 고정하지 않고 봇이 다운로드한다: database/geoip/dbip-city-lite-YYYY-MM.mmdb(버전은 파일 이름).
 //   자동(GEOIP_AUTO_UPDATE): 가진 버전이 이번 달이 아니면 하루에 한 번 이번 달 버전에 HEAD 요청만 보내고, 있으면 다운로드한다.

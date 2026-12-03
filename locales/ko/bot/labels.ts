@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 라벨 문장. 다른 문장 안에 끼워 쓰는 짧은 말
 
 import { platformName } from "../../../src/rules/platforms.ts";

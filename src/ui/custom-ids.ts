@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // custom_id의 형식: 접두사:동작[:나머지]. 접두사와 동작이 핸들러를 선택한다.
 // 세션을 담는 것은 마지막 필드가 세션이다(지난 재생의 버튼, 메뉴를 구분한다).
 // 재생목록 더 넣기(plm, plmm)는 이어 불러올 상태를 나머지 필드에 담는다. 한도(100자)가 빠듯해 접두사를 늘리지 않는다

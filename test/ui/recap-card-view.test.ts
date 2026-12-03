@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/recap-card/view.ts, src/ui/queue-mosaic/thumbnails.ts의 squareImagesOf, heroImageOf: 봇의 리캡 카드 경로. 곡 앨범아트는 4:3 썸네일을 받아 검은 띠를 걷고 272px 정사각형으로,
 // 큰 칸(1위 곡)은 큰 썸네일을 720px 정사각형으로 만들고, 같은 값의 카드는 한 번만 그려 기억한다(이미지도 다시 받지 않는다). 바탕이 다르면 다른 카드다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 웹 대시보드로 가는 링크 버튼(/help, 첫 안내, /system, /recap)
 
 import { ButtonBuilder, ButtonStyle } from "discord.js";

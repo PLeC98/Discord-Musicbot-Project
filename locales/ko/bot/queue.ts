@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대기열에 추가한 안내와 대기열 화면의 문구
 
 import * as parts from "./added-parts.ts";

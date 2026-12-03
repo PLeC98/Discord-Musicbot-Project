@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 파비콘. 운영자가 패널에서 크기 슬롯마다 올린 이미지를 봇의 실행 상태 폴더(database/dashboard/favicon)에 두고 낸다.
 // 올린 파일은 sharp로 다시 만든다: 슬롯 크기의 png와 보관본 png. svg도 그린 png로만 둔다(꾸민 svg, 메타데이터가 그대로 나가지 않게).
 // 슬롯마다 기록을 FAVICON_HISTORY 개까지 남겨 다시 올리지 않고 교체한다. 목록(index.json)은 이미지와 한 폴더라 백업, 불러오기에서 함께 움직인다.

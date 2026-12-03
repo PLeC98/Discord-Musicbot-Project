@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 검색 응답의 가짜. youtubei.js가 읽는 필드만 남겼다(실제 응답은 수백 KB이고 IP, 방문자 값이 들어 있다)
 
 // sw.js_data: 세션을 만들 때 받는 기기 정보. youtubei.js는 [0][2][0][0] 배열의 인덱스로 읽는다(0 언어, 1 지역, 13 방문자, 16 클라이언트 버전)

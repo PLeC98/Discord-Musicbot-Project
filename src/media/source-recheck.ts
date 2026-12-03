@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시해 둔 음원의 원본이 지금 어떤가: 같은가, 바뀌었는가, 비교할 수 없는가, 사라졌는가, 모르는가. 캐시의 다시 확인이 호출한다.
 // 원본을 한 번 조회하고, 다운로드할 때 적어 둔 버전(media/audio-version)과 비교한다. 무엇을 할지(알리기, 다시 다운로드)는 호출부가 정한다.
 //

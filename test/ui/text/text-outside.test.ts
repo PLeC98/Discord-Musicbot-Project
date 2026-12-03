@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/, scripts/: 언어 폴더(locales/<언어>/) 밖 한글 문자열(데이터 제외)을 파일, 종류(그 밖, 로그 계열, bug)마다 세어 기준표(text-outside.json)와 비교한다
 // 그 밖은 화면, 디스코드 문구표로, 로그 계열은 로그 문구표로 옮긴다
 

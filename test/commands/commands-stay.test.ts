@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/247.ts: 켜기는 음성 채널에 접속하느라 몇 초 걸려 응답을 보류(defer)하는데, 거절 안내가 채널에 보이지 않게 본인에게만 보이도록 보류한다
 
 import { test, after } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 import * as guildSettings from "../store/guild-settings.ts";
 import type { Code } from "../rules/problems.ts";

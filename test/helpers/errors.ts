@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실제와 같은 모양의 오류. 종류는 글이 아니라 이름(code)으로 구분하므로 가짜도 이름을 단다.
 
 import * as youtubeSource from "../../src/sources/youtube/index.ts";

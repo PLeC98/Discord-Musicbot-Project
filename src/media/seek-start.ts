@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 위치를 옮길 때 받기 시작할 위치를 구한다: 파일 앞부분(헤더, 인덱스)을 받아 목표 앞의 키프레임 바이트를 찾는다(rules/container-index).
 // 청크 스트림으로 받는 유튜브의 webm, m4a가 쓴다. 결과가 없으면(가까운 위치, 인덱스 없음, 받지 못함) 호출부는 파일 처음부터 받는다.
 // 여기서는 로그를 남기지 않고 이유를 돌려준다(여는 쪽이 한 번 남긴다).

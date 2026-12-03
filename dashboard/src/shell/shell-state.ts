@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 틀의 상태: 세로 막대를 펼쳤는지와 펼친 폭(이 브라우저에만 기억한다), 위 막대 제목 뒤에 붙일 말(휴대폰에서 지금 보는 탭 등)
 
 import { reactive } from "vue";

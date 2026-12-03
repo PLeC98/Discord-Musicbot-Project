@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin.ts: 봇 운영자 API 통합 테스트(상태, 서버 목록, 나가기, 재배포, 공지, 설정 문서, AI 보조, 다시 시작, 실시간 로그).
 // 실 라우터와 가짜 클라이언트. 서버 설정은 임시 DB, 명령 등록 요청과 배포 해시 경로는 배포 함수에 넘긴다(실 배포, 운영 DB 없음).
 

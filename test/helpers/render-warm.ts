@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 그리기 워커 예열. 그린 결과를 확인하는 테스트가 워커를 처음 띄우는 시간까지 재지 않게 한다
 
 import { renderQueueMosaic } from "../../src/ui/card-render/render.ts";

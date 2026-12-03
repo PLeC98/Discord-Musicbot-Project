@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/permissions.ts: 권한 3계층(서버 관리자/DJ/일반) 판정.
 // 서버 설정은 진짜를 임시 DB로 쓴다.
 

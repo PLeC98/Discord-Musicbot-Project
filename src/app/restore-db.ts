@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 복원만 하는 명령(scripts/restore-db, pnpm run restore-db)의 구현. 봇은 켜지 않는다. 검사, 후보 고르기, 교체는 기동 때와 같다(app/db-recovery).
 // 대화형 터미널이면 묻고, 아니면(도커, pm2, systemd) yes가 있어야 교체한다. 봇이 돌고 있으면(실행 잠금) 복원하지 않는다
 

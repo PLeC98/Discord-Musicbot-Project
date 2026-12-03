@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/embedded-art.ts: 직접 링크 곡의 파일 태그, 앨범아트를 찾아 기억한다.
 // 원본을 여는 곳은 가짜(useOpen), 캐시 파일, DB는 임시 저장소. 픽스처는 ffmpeg로 만든다(없으면 건너뛴다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/typed-url.ts: 곡 추가 입력란의 글이 주소인가(주소면 검색하지 않는다). 애매하면 검색이다
 
 import { test } from "node:test";

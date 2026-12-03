@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 사람이 적은 길이를 분으로 읽는다(비공개 세션의 직접 입력). 디스코드 명령과 대시보드가 같이 쓴다
 
 // 단위와 그 분 수. 한국어와 영어 표기

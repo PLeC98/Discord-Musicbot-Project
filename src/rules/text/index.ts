@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 규칙 문제(rules/rule-problem)를 문장으로 그리는 진입점. 언어 폴더(locales/<언어>/rules/)를 밖에서 직접 import하지 않는다.
 // 여기서는 로그 언어로만 그린다. 화면은 이 진입점을 import하지 않는다
 

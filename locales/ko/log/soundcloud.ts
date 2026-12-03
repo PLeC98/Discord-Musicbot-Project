@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 사운드클라우드. 곡 찾기와 재생 양쪽의 줄에 값으로 들어간다
 
 const soundcloud = {

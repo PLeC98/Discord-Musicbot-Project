@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /search 결과 화면의 선택 메뉴. custom_id는 search:pick:검색한 사람. 선택한 곡은 /play와 같은 길로 넣는다(discord/commands/play의 playOnReply).
 // 결과 메시지를 "추가하는 중"으로 고쳐 쓰므로 그 메시지에 예약한 삭제를 먼저 멈춘다(실패 안내가 곧바로 삭제되지 않게)
 

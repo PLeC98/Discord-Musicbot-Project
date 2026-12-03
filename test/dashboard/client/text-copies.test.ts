@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src: 스크립트 맨 위(들여쓰기 0)의 const로 문구의 값을 꺼내 두거나 문구로 값을 만들어 두면(배열, 표, withDefaults의 기본값) 언어를 바꿔도 처음 언어로 남는다.
 // 객체를 가리키는 별칭(const T = text.shell)은 text/index의 그릇이라 되고, 함수, computed 안에서 읽는 것도 된다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/settings-draft.ts: 서버 설정 화면의 저장 차례와 값 합치기. 저장 중에 고치거나 되돌린 것, 저장 중에 온 넛지,
 // 응답이 보낸 키만 바꾸는 것, 충돌과 실패의 경우, 숫자 입력 중인 카드, 운영자 기본 구간을 따르는 구간을 지킨다
 

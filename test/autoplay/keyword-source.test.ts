@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/keyword.ts: 유튜브 검색 결과를 자동재생 후보로
 
 import { test } from "node:test";

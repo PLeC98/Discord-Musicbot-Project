@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/mentions.ts: 외부에서 받은 문자열이 디스코드 메시지에 안전하게 담기는지.
 //
 // 트랙 제목, 직접 링크 파일명은 남이 정할 수 있다. 제목의 @everyone이 봇 명의의 대규모 멘션으로 나가거나

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 패널(지금 곡, 끝난 패널)의 문구
 
 import { icon, type IconKey } from "../../../src/ui/icons.ts";

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 전(잠금 화면)은 세션 틀 없이. 틀 없이 여는 화면(meta.bare)도 -->
   <router-view v-if="!user.isLoggedIn || route.meta.bare" />

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 통계의 현지 시각. 시간대 하나로 UTC 밀리초를 현지 날짜, 요일, 시로 바꾸고 기간의 시작을 낸다. 주는 월요일에 시작한다
 
 import { HOUR_MS } from "./listening.ts";

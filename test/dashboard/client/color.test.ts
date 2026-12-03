@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/color.ts: 색 선택의 #RRGGBB ↔ RGB ↔ HSV
 
 import { test } from "node:test";

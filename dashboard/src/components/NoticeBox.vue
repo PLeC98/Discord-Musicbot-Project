@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 안내 상자. gate: 할 수 없는 이유(곡 추가 입력란 자리에 서고 입력란과 같은 높이라 바뀌어도 아래가 튀지 않는다), note: 해 본 결과 -->
   <div :class="variant === 'gate' ? GATE : [NOTE, TONE[tone]]">

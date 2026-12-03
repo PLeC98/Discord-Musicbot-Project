@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드가 쓰는 앱 이모지: 목록(입력란 문자를 붙여서), 이미지, 입력란용 이미지 글꼴.
 // 이미지는 database/dashboard/app-emojis/<id>.<png|gif>에 캐시한다. 아무 id로나 받아 저장하지 않게 지금 앱 목록에 있는 id만 CDN에서 한 번 받는다(디스코드에서 이미지가 바뀌지 않는다). 캐시라 백업하지 않는다.
 // 글꼴은 목록이 바뀌면 다시 만들어 메모리에 둔다(이모지마다 64px PNG, 움직이는 것은 첫 프레임)

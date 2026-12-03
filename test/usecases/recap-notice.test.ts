@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/recap-notice.ts, src/store/recap-notices.ts: 연간 리캡 공지는 한 서버에 한 해 한 번. 기록을 먼저 적고 적었을 때만 보내며,
 // 보내지 못하면 기록을 풀어 다음에 다시 보낸다. 채널이 없거나 설정이 꺼져 있거나 분기 리캡이면 보내지 않는다
 

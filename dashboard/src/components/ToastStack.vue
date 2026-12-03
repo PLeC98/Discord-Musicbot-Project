@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 떠 있는 알림. 위치는 알림 서랍이 잡는다(라우터 화면 밖이라 페이지를 옮겨도 남는다).
        밀어 치운 알림만 오른쪽으로 빠지고, 마우스를 올린 동안은 사라지는 시간을 멈춘다 -->

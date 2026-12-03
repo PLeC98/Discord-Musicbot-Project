@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설치 스크립트가 외부 도구(git, npm, tar, tsc)를 실행하는 함수. 명령마다 시간 상한을 두고, 넘으면 그 명령의 프로세스 트리를 강제 종료하고 실패한다.
 // 설치 스크립트 전용이다. 처음 실행할 때 종료 시그널(SIGINT, SIGTERM, SIGHUP)과 프로세스 exit에 도는 도구를 종료하는 핸들러를 건다.
 // POSIX는 도구를 별도 프로세스 그룹으로 실행한다. 스크립트를 실행한 쪽(터미널, 봇)의 시그널은 도구 그룹에 가지 않아 위의 핸들러가 전한다.

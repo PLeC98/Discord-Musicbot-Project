@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 플레이어: 플레이어가 있는 서버(재생, 일시정지, 곡 없이 대기). 상태별로 세고, 필터링하고, 쿼리의 구간만 행으로 낸다
 
 import { getVoiceConnections } from "@discordjs/voice";

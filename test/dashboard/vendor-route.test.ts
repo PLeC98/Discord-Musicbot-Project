@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/vendor.ts: 업데이트 탭 yt-dlp 카드의 API(상태, 확인, 업데이트, 채널과 모드, 버전 고정, 이전 버전으로 되돌리기).
 // 실 라우터와 실 yt-dlp 관리 객체에 가짜 입출력을 넘긴다(릴리스, GitHub은 가짜, 폴더는 임시). 설정값은 임시 설정 DB
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Node 지원 범위(package.json의 engines.node). 범위는 LTS 줄마다의 보안 하한이라, 보안 릴리스가 나오면 이 값만 올린다.
 // 읽는 형식은 "^a.b.c"(같은 메이저에서 그 버전 이상)와 ">=a.b.c"(그 버전 이상)를 "||"로 이은 것뿐이다. 그 밖의 형식이면 판단하지 않는다
 

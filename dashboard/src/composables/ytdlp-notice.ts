@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 새 버전 알림(자동 업데이트가 알림 모드일 때). 운영자가 대시보드를 열 때 확인한 최신 버전이 설치된 버전과 다르면 한 번 띄운다.
 // 같은 버전은 이 탭에서 다시 띄우지 않고(sessionStorage), 버전을 고정했거나 상태를 못 읽으면 띄우지 않는다
 

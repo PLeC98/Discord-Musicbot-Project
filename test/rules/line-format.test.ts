@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/line-format.ts: 후보 줄 형식, 프롬프트의 자리표시자. 봇과 대시보드가 같은 해석기로 줄을 만든다
 
 import { logRuleLine } from "../../src/rules/text/index.ts";

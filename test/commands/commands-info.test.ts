@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands의 표시, 설정 명령(/nowplaying, /queue, /help, /system, /ping, /license, /setchannel, /setting): 지금 동작을 고정한다.
 //
 // 문구 전부가 아니라 "무엇을 선택해 담았나, 무엇을 저장했나"를 본다.

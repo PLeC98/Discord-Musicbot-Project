@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/client-secret-check.ts: 기동할 때 CLIENT_SECRET을 토큰 폐기(가짜 토큰)로 확인한다. 디스코드에는 보내지 않는다(가짜 HTTP, 가짜 타이머)
 
 import { test } from "node:test";

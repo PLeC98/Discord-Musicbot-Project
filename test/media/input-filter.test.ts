@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/input-filter.ts: 남이 준 바이트를 읽는 ffmpeg의 입력 필터(형식, 프로토콜).
 // 직접 링크가 음원 대신 concat, HLS 목록을 주면 캐시 변환이 캐시 폴더의 다른 파일을 읽어 캐시로 만드는 것을 막는다. 주소 입력(HLS)에는 붙이지 않는다
 

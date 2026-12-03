@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면의 모든 axios 요청이 거치는 인터셉터: CSRF 토큰(거절되면 한 번 다시 보냄), 세션 끝, 다시 로그인, 시간 한도, 이 탭의 사용자 ID(X-Dashboard-User).
 // 시간 한도(LIMIT)는 기본 10초, 오래 걸리는 작업 120초다. 바깥 AI를 호출하는 테스트는 서버 설정이 한도를 정해 화면은 걸지 않는다(0)
 

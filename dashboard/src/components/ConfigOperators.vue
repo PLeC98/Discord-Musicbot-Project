@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 운영자. 현재 운영자와 그 출처(앱 정보, OWNER_ID)를 표시하고, 팀 앱이면 운영자로 볼 팀원의 범위를 고른다(팀 소유자만) -->
   <BaseCard :icon="TG.icon" :title="TG.title">

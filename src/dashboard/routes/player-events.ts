@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 상태가 바뀌었다는 알림(SSE). 받은 화면이 GET으로 다시 읽는다
 
 import { tracksMembers } from "../../infra/gateway-intents.ts";

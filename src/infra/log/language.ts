@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 언어: 로그, 터미널 출력, 예외 메시지에 쓰는 언어. 진입 파일이 기동 때 한 번 정하고(infra/log/choose-language) 그 뒤로는 바꾸지 않는다.
 // 아무 모듈도 import하지 않는다. 화면 코드도 import하는 rules/languages가 이것을 다시 내보내고, 진입 파일이 .env를 읽기 전에 평가되므로 설정, 로거를 끌어오면 안 된다
 

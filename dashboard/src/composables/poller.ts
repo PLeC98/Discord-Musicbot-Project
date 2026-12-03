@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 끝날 때까지 서버에 주기적으로 조회한다(캐시 DB의 재생 테스트 확인 결과). tick이 true를 돌려주면 간격 뒤 다시 조회하고, false면 멈춘다.
 // 요청이 실패하면 간격을 두 배씩 늘려(상한 maxIntervalMs) 재시도하고, 성공하면 처음 간격으로 돌아간다
 

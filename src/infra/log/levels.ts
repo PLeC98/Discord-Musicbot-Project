@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 레벨과 대시보드로 보내는 로그 한 줄. 로거, 로그 저장(sink), 설정 검사, 대시보드 로그 화면이 같이 쓴다
 
 /** 레벨 이름. 낮은 것부터(pino와 같은 체계) */

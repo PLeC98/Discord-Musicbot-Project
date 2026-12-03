@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // pnpm run update:ytdlp의 인자(scripts/update-ytdlp).
 //   --pin <태그>(--pin=<태그>도): 그 버전을 다운로드하고 고정한다. --unpin: 고정을 풀고 채널의 최신 버전을 다운로드한다. 둘 다 없으면 지금 설정대로 맞춘다.
 //   --channel <채널>(--channel=<채널>도): 채널을 바꾼다(stable, nightly, master). --pin, --unpin과 함께 쓸 수 있다

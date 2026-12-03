@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/source-url.ts: 자동재생 출처 주소를 저장할 모양. 목록을 가리키는 부분만 남는지
 
 import { test } from "node:test";

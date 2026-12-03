@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 정보 탭의 ffmpeg 줄에 보내는 상태(대시보드 공유 타입). Node를 import하지 않는다
 
 /**

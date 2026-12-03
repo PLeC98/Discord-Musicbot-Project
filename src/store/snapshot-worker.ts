@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 스냅샷 파일 작업 워커. 사본을 검사하고, 지운 데이터를 사본에서도 지운다. better-sqlite3는 동기라 메인 스레드에서 돌리면 그동안 음성 프레임 타이머가 멈춘다.
 // 메시지 하나에 일 하나를 하고 답한다. 오류는 메시지 글로 돌려준다(로그 문구는 메인이 그린다)
 

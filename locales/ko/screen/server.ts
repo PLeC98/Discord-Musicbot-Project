@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 화면(재생, 대기열, 곡 넣기)
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

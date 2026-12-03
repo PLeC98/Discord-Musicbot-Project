@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 디스플레이 탭의 파비콘 카드, 이미지 편집, 크기별 팝업(업로드, 링크, 기록)
 
 import { josa } from "../../../src/infra/josa.ts";

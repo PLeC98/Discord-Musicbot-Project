@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/listening.ts: 청취 기록의 쓰기(누적값을 다시 써도 같다, 한 트랜잭션)와 읽기(최근 재생, 열린 재생)
 
 import { test, after } from "node:test";

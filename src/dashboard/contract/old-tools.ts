@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 업데이트 탭의 "외부 프로그램 이전 버전" 카드: 외부 프로그램마다 삭제할 수 있는 이전 버전과 크기. /api/admin/vendor/old-versions.
 // 지금 쓰는 버전은 다루지 않는다(yt-dlp 카드, 봇 정보 탭에 있다). 봇과 화면이 같이 읽으므로 Node를 import하지 않는다
 

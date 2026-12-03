@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 AI 보조. 유튜브에서 찾아온 후보의 판정을 모델에 한 번 더 요청한다.
 //
 // 소스가 아니라 후처리 필터다. 곡 이름만 아는 소스(키워드, Last.fm)에서만 쓸 곳이 있고,

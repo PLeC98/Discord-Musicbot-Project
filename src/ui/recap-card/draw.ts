@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 카드 한 장(세로 9:16)을 그린다. 디스코드 /recap, 채널에 올린 리캡, 대시보드 이야기의 공유가 같은 이미지를 쓴다.
 // 배치는 rules/recap-card-layout, 무엇을 넣을지는 rules/recap-card-content로, 대시보드 이야기의 끝 페이지(RecapCardFace)와 같다.
 // 색은 앨범아트로 만든 머티리얼 체계의 색조 팔레트에서 고른 역할(rules/palette의 cardPaint)이고 체계 변형은 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다

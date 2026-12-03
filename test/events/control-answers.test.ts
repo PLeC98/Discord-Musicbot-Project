@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/control-answers.ts: 볼륨은 명령과 입력 창이 한 절차. 시간이 걸리는 조작(처음부터, 위치 이동)은 받아들이면 "하는 중"을 Components V2로 먼저 보내고 결과로 고친다.
 // 거절은 본인에게만 안내. 받아들인 뒤에 예외를 던지면 그 메시지를 안내로 바꾼다
 

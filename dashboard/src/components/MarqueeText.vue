@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 영역보다 긴 글은 천천히 스크롤해 보여 준다. 기본은 좌우로 오가고, loop면 한 방향으로 흐르며 같은 글 사본이 간격(3em)을 두고 뒤따른다.
        짧으면 그대로, 움직임 줄이기를 켰으면 "…"로 자른다.

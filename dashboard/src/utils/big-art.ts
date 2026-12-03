@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 큰 칸에 그릴 곡 앨범아트. 곡의 앨범아트 주소는 작은 칸용(유튜브 320×180, rules/track-art)이라 큰 칸에 그대로 쓰면 늘려 그린다.
 // 출처가 더 큰 이미지를 주면 그것을 쓴다(large: 유튜브 1280×720, standard: 480×360). 유튜브는 큰 이미지가 없는 영상(옛 영상)에
 // 120×90 대체 이미지를 주므로, 받아 보고 그렇거나 못 불러오면 그 주소를 기억해 두고 standard, 지금 주소 차례로 돌아간다.

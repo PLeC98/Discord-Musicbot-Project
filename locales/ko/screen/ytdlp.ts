@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 업데이트 탭: yt-dlp 카드(설치된 버전, 채널, 자동 업데이트, 확인과 업데이트, 버전 고정)
 
 const title = "yt-dlp";

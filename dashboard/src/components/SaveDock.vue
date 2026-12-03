@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   저장, 취소(운영자 패널에 하나). 어느 탭의 편집기든 변경 사항이 생기면 나타나고, 탭을 옮겨도 유지된다.
 

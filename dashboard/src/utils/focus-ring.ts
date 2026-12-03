@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면의 한 항목으로 가서 M3 포커스 표시기(Material Web md-focus-ring)를 잠깐 보여 준다. 스크롤이 멎은 뒤 시작해 잠깐 두고 지운다.
 // 사라질 때는 규격에 없어, 두께는 그대로 두고 흐려지기만 한다(두께를 줄이면 outline이 px 단위로 끊겨 버벅여 보인다)
 

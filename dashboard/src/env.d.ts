@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Vite가 처리하는 가져오기(CSS 등)의 타입
 /// <reference types="vite/client" />
 

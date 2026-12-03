@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/fingerprint.ts: 결과를 판별하고, 만드는 동안 그 파일을 지우지 않게 막는다. ffmpeg는 가짜
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

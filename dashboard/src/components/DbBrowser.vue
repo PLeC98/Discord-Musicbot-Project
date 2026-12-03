@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 운영자 패널의 DB 브라우저(캐시 DB, 청취 기록). DB를 바꿔도 저장 전 변경이 남게 고르지 않은 격자는 숨기기만 한다 -->
   <CacheDb v-show="database === 'cache'" ref="cacheEl" :database="database" @update:database="pick" />

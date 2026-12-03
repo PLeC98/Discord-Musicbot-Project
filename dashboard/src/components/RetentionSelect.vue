@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 기록 보관 기간(13, 25개월, 무기한). 줄이면 다음 정리 때 보관 기간이 지난 기록이 지워진다는 것을 아래에 적는다 -->
   <div class="flex flex-col gap-2">

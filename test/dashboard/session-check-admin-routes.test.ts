@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin.ts, app-emojis.ts, track-cache.ts, reset.ts: 운영자 경로가 상태를 바꾸기 직전에 로그인 세션을 확인하는 연결.
 // 확인 바로 앞에서 도는 가짜(공지 채널 찾기, 앱 이모지 조작)나 정리 잠금을 기다리는 사이에 세션을 다른 기기에서 끝내면 401 login-required로 응답하고 아무것도 바꾸지 않는다
 

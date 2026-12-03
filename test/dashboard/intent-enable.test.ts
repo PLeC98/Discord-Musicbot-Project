@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/intent-enable.ts: 운영자 패널에서 포털 스위치(_LIMITED)를 켠다. 보낼 값은 여기서 계산하고 켜기만 한다
 
 import { test } from "node:test";

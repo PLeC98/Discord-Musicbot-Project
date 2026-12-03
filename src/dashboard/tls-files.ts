@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 인증서 파일로 봇이 직접 HTTPS를 연다(발급, 갱신은 하지 않는다).
 // 찾는 곳: .env의 DASHBOARD_TLS_CERT, DASHBOARD_TLS_KEY(.env가 있는 폴더 기준), 없으면 certs/cert.pem과 certs/key.pem.
 // 파일을 바꾸면 봇을 다시 시작한다(다시 시작 없이 교체하지 않는다)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // vendor/ffmpeg 정리. 규칙은 infra/version-folders와 같고, 버전 폴더 이름(<릴리스>-<받은 시각>)과 기록(media/ffmpeg/state)만 넘긴다
 
 import { readState, writeState, type FfmpegState } from "./state.ts";

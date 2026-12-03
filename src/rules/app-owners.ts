@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앱 정보(GET /applications/@me)에서 봇 운영자와 봇을 초대할 수 있는 사람을 정한다.
 // 팀 앱의 owner 는 사람이 아니라 팀을 나타내는 가짜 사용자라 쓰지 않는다. 팀 소유자는 role 필드에 없어 team.owner_user_id 로 알아낸다
 

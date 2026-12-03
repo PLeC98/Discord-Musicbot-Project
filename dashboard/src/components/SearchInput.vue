@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 검색, 필터 입력란. 비울 때는 Esc를 막아 바깥 패널이 닫히지 않게 한다(비어 있으면 패널이 닫힌다). class는 감싼 틀에, 그 밖의 속성, 이벤트는 입력란에 붙는다.
        v-model을 쓰지 않는다: 한글처럼 조합하는 글자를 다 짤 때까지 값을 넘기지 않아 검색이 늦다.

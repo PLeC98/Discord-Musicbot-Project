@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/commands.ts, src/ui/command-localizations.ts: 어떤 언어에서 빠진 명령 문구는 그 언어의 로케일 키로 담지 않는다.
 // 한국어 문구표에서 일부를 뺀 사본을 다른 언어로 보고 확인한다
 

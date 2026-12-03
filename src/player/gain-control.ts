@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 볼륨 정규화의 게인 조절기. 플레이어마다 하나. 곡을 한 번 트는 동안의 재생 상태(근거, 목표 게인, 보낸 게인, 추종, 재생 중 측정값)와
 // 파이프라인별 게인 탭(media/gain-tap)을 가진다. 출력 스트림이 프레임마다 탭에서 게인을 읽고, 측정 단계가 블록마다 탭에 순간 볼륨을 넘긴다.
 //

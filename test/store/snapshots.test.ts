@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/snapshots.ts: DB 스냅샷(설정, 사용자 데이터, 청취 기록 묶음). 하루 한 번, 불러오기, 복원, 초기화 전에 뜨고, 검사를 통과한 것만 남기고, 선택한 설정 스냅샷을 다음 기동에 교체한다
 
 import fs from "node:fs";

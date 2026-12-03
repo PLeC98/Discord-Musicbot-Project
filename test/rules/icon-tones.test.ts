@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/icon-tones.ts: 앱 이모지 타일, 기호의 톤. 바탕색의 색상만 가져와 같은 밝기로 정한다
 
 import test from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡의 타입. 곡은 흐르면서 필드가 늘어나므로 단계마다 타입을 둔다. 값은 없고 타입만 있다.
 //
 // 링크 필드 셋은 하는 일이 다르다.

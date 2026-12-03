@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 표(운영자 패널 DB 브라우저)의 모양. /api/admin/listening-db. 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 쓰기는 정해진 조작(ListeningOp) 목록이라 서버는 열 이름을 받지 않는다.
 // 곡 정보는 판정마다 바뀌어 리비전으로 변경을 알리지 않고, 그사이의 변경은 조작마다 화면이 본 수정 번호(expect)로 막는다

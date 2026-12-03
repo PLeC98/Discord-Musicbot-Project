@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 외부 프로그램 이전 버전(업데이트 탭). 지금 쓰는 버전은 남긴다. 공간만 비우는 조작이라 버튼과 확인 창은 오류 색이 아니고 최근 로그인은 보지 않는다.
        폴더 크기를 세느라 폴링하지 않고 탭을 열 때와 삭제한 뒤에 읽는다 -->

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원이 사라졌는가(일시 오류가 아니라). 직접 지정한 음원이 죽었을 때 지정을 건너뛰고 다시 찾을지를 이것으로 정한다.
 // 일시 오류(네트워크, 5xx, 요청 제한)로 지정을 버리지 않게 사라졌다고 확실한 답만 본다:
 //   유튜브        영상이 내려갔다, 비공개(isVideoUnavailableError, 연령 제한은 뺀다)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/loudness-meter.ts: 재생 중 측정 단계(BS.1770 순간 볼륨과 100ms 샘플 피크)
 // EBU Tech 3341 기준 신호가 -23.0 LUFS, 블록은 400ms 뒤부터 100ms마다, 청크 크기와 깨진 샘플에 상관없이 같은 블록, 탭이 측정하라고 할 때만 잰다
 

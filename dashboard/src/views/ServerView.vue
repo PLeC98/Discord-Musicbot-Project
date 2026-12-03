@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 서버 화면. 위에 "지금 재생" 띠를 두고, 아래에서 대기열이 남는 높이를 다 쓴다(태블릿, PC는 대기열만 스크롤된다).
        대기열이 1열 목록이라 넓어도 행만 길어지므로 폭을 제한해 가운데에 둔다 -->

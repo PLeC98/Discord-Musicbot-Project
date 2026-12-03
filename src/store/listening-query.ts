@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 통계와 청취 기록 표의 읽기를 조회 워커에 맡긴다. 워커는 조회할 때 띄우고, 한동안 요청이 없으면 끝낸다.
 // 조회 하나가 상한을 넘기면 워커를 끝낸다(읽기가 길게 이어지면 WAL 파일이 줄지 못한다)
 

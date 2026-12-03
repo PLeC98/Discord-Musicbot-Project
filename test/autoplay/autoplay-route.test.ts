@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/route.ts: 소스가 준 후보를 재생할 수 있는 트랙으로 바꾸고, 소스를 훑어 한 곡을 고른다.
 //
 // 여기서 지키려는 것은 어느 필드가 찼는지가 길을 정한다는 규칙이다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 핸들을 눌러 드래그해서 목록의 순서를 바꾼다(마우스, 터치, 펜 모두, 포인터 이벤트).
 // 브라우저 기본 드래그 앤 드롭(HTML5 drag and drop)은 터치에서 기기마다 되기도 안 되기도 하고(크롬 모바일 시뮬레이션은 아예 시작되지 않는다),
 // 핸들로만 시작하게 하려면 mousedown으로 켜 둬야 하는데 터치는 그 신호가 손을 뗀 뒤에 온다. 그래서 포인터 이벤트로 직접 계산한다.

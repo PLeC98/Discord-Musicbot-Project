@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-card-layout.ts: 리캡 카드의 배치는 어떤 내용이든 모든 칸이 카드 안에 들어가고, 위에서부터 머리 띠, 기간, 1위 이미지, 1위 곡 이름, 목록 패널, 숫자 칸, 서명 순서로 겹치지 않고 떨어져 있으며, 짧은 내용에서도 아래가 비지 않는다
 
 import { test } from "node:test";

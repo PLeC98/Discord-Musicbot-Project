@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // SponsorBlock 하이라이트 방패(data/discord-icons/skipIcon.svg)를 그리는 쪽이 쓸 모양으로. 디스코드 앱 이모지(ui/icon-images)와 대시보드가 같이 쓴다.
 // 원본 글을 받아 경로만 꺼낸다(편집기 속성, 정의, 색은 버린다). 아무것도 import하지 않는다(대시보드 화면 빌드)
 

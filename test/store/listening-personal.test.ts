@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/listening-personal.ts, src/usecases/listening-settings.ts: 개인 기록의 남김(설정, 마지막 삭제 뒤), 사용 중지, 삭제, 초기화를 지킨다
 
 import { test, after, beforeEach } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 업로드: 봇(음성, 대시보드)과 호스트 전체. 15초 구간마다 누계의 차이로 잰다(다운로드처럼 지난 15초 평균).
 // 시스템 누계는 Windows에서 PowerShell을 실행해 받으므로 구간을 닫을 때 기다린다
 

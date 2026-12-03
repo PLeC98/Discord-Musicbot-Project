@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/add-tracks.ts: 곡 추가 경로의 단일 코어.
 //
 // 슬래시 명령, 전용 채널, 검색 선택, 대시보드가 같은 곡 추가 코어를 지난다(나뉘면 같은 버그를 두 번 고치고 요청자 형식도 달라진다).

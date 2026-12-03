@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/water-level.ts: 긴 것들만 같은 수위까지 줄여 정한 양을 덜어 내는 계산
 
 import { test } from "node:test";

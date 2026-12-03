@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 자식 프로세스(ffmpeg, yt-dlp, 헬퍼): 어느 서버의 무슨 일인지와 메모리. 정렬하고 쿼리의 구간만 행으로 낸다.
 // 메모리는 프로그램을 실행해 읽으므로 15초 구간마다 한 번 재 둔다
 

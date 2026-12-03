@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: bgutil(POToken 서버) 설치(bgutil 분류)
 
 import { josa } from "../../../src/infra/josa.ts";

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 배경화면. 지금 곡의 앨범아트를 크게 블러 처리해 깐다. 곡이 없거나 배경을 끄면 색 역할로 만든 그라데이션, 맨 위에 아주 옅은 그레인.
        이미지가 바뀌거나 켜고 끌 때 색 전환과 같은 시간(700ms) 동안 레이어가 크로스페이드된다.

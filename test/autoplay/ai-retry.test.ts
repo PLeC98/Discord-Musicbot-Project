@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/retry.ts: AI 요청 거절의 요약, 한도 소진 구분, 기다리라는 시간, 백오프
 import test from "node:test";
 import assert from "node:assert";

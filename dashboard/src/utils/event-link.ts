@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // SSE 연결(EventSource) 하나를 들고 있다.
 // 200으로 연 뒤 끊기면 브라우저가 마지막 id를 담아 다시 연결한다. 200이 아닌 응답(상한, 준비 전, 세션 끝)이면 닫혀 재연결하지 않으므로,
 // 간격을 늘려 가며 check로 로그인이 유효한지 확인한 뒤 다시 연다.

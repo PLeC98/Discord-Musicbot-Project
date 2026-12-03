@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/session-requests.ts: 스트림(SSE)을 연 로그인 세션에 묶고 세션이 끝나면 끊는다(스트림 밖의 요청은 session-requests-inflight).
 // 훔친 쿠키를 가진 쪽의 입장에서 검증한다: 열어 둔 스트림, 읽지 않는 연결, 세션을 바꾼 채 연 스트림을 실제 express-session, 저장소, 소켓으로 테스트한다.
 

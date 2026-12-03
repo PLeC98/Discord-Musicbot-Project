@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   색 선택. 값은 #RRGGBB(대문자)로 올린다. 브라우저의 색 선택(input type=color)은 브라우저, 운영체제마다 모양이 달라 쓰지 않는다.
 

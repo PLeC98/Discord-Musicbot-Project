@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/loudness.ts: 음원의 볼륨 값(볼륨 정규화가 게인을 정할 때 쓴다)
 // 값마다의 교체 조건(file, heard-full, heard-part), file-failed 표시, 중앙값, 오래된 행 정리, 재는 동안의 삭제 막기
 

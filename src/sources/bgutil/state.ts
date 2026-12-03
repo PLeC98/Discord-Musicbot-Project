@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // vendor/bgutil의 기록(state.json): 지금 쓰는 빌드와 이전 빌드. 빌드 하나는 vendor/bgutil/<태그>-<받은 시각>/ 폴더(저장소 체크아웃, server/node_modules, server/build)다.
 // 고치는 곳은 모두 폴더 잠금(infra/folder-lock) 안에서 새로 읽고 고쳐 쓴다
 

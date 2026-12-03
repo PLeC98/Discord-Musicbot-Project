@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 예전에 함께 담던 AI 기본값(줄 형식, 판정 기준). 저장된 문서가 이것과 글자까지 같으면 운영자가 고친 적이 없는 것이라
 // 기동 시 지금 기본값으로 바꾼다(config/ai-upgrade). 고친 것은 건드리지 않는다. 비교에만 쓰므로 글자를 고치지 않는다.
 //

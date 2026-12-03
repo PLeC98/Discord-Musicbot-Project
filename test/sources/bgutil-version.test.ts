@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/version.ts: 봇이 쓰는 bgutil 빌드와 설정한 버전을 비교해 기동 때 알리기만 한다
 
 import { test } from "node:test";

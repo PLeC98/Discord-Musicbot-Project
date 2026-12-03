@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트: 로그인 때 받은 디스코드 토큰과 그 사용자의 서버 목록(/users/@me/guilds).
 // 토큰은 진짜 세션 저장소(임시 DB)의 세션 행에 두고, 디스코드는 가짜 HTTP로 응답한다. 사용자마다 세션 하나(sid-<사용자 ID>)
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 이야기의 끝 페이지: 끝까지 봤다는 표시와 다음 할 일(다시 보기, 같은 기간의 통계, 닫기) -->
 <template>
   <div class="flex flex-col items-center text-center gap-6">

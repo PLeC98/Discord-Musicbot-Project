@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 앨범아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
   <Teleport to="body">

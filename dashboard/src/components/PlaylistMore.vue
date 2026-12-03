@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <div class="mt-3 rounded-3xl bg-primary-container/45 text-on-primary-container px-4 py-4">
     <div class="flex items-start gap-3">

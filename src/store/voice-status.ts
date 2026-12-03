@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 음성 채널 상태에 마지막으로 쓴 값. 재시작 뒤 채널에 올라와 있는 상태가 우리 것인지 알아볼 때 쓴다
 
 import { stateDb } from "./state-db.ts";

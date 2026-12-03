@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/language.ts, interactions/language-handler.ts: /language 패널. 내 언어는 누구나(DM 포함), 서버 언어는 서버 관리자만 바꾼다.
 // 선택하면 바로 저장하고 새 개인 언어로 다시 그린다. 언어가 하나뿐이면 명령이 꺼진다. 저장은 임시 DB
 

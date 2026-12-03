@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원 하나를 원본에서 재생할 수 있는지의 마지막 결과(source_checks). 재생 테스트, 캐시의 다시 확인과, 직접 지정한 음원이 재생에 실패한 것이 남긴다. 키는 audioKeyOf(음원 주소).
 
 import { cacheDb } from "./cache-db.ts";

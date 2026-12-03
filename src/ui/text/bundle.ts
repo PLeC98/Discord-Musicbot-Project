@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 문구 번들을 만든다(ui/text/index, ui/text/shared가 같이 쓴다, Node 없는 모듈).
 // 만드는 일은 infra/text-bundle에 기대고, 여기서는 봇 문구만의 것을 넘긴다
 

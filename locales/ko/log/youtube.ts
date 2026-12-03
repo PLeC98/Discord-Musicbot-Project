@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 유튜브(youtube 분류)
 
 import { josa } from "../../../src/infra/josa.ts";

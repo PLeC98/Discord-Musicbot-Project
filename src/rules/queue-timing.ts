@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대기열의 시간: 곡마다 시작까지의 초, 아는 길이의 합, 대기열이 끝나는 시각. Node를 import하지 않는다.
 // 지금 곡의 남은 시간을 모르거나(곡이 없음, 라이브, 길이 모름) 멈춰 있거나 한 곡 반복이면 모두 모르고, 길이를 모르는 곡(라이브, 길이 0) 뒤로도 모른다.
 

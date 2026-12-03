@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /help의 명령 줄. 명령 이름과 보는 사람의 언어로 된 설명(명령 문구표), 명령 모듈의 help(섹션, 권한)로 만든다.
 // 손으로 적은 목록을 두지 않는다. 명령을 더하거나 권한을 바꾸면 도움말이 같이 바뀐다
 

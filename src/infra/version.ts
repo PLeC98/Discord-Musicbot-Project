@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 돌고 있는 봇의 버전: package.json의 version과, git 체크아웃이면 지금 커밋(짧은 해시).
 // git을 실행하지 않고 .git의 파일을 읽는다(git이 없는 곳에서도 같다). 기동 시 한 번 읽는다
 

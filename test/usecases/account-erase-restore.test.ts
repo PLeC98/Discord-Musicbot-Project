@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/account-erase.ts, src/store/snapshots.ts, src/store/users-db.ts, src/store/listening-restore.ts: 계정 삭제 뒤 대시보드에서 삭제 전 스냅샷의 복원을 예약하고
 // 다시 시작했을 때(기동과 같은 차례로 교체한 뒤 다시 연다) 지운 사람은 돌아오지 않고, 다른 사람은 스냅샷 시점으로 돌아가며, 지운 사람이 다시 켜면 새 기록만 쌓인다
 

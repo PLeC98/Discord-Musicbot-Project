@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보의 수정(track_edits) 읽기와 쓰기. 수정은 지우지 않고 쌓는다(되돌리면 되돌린 시각을 적는다).
 // 항목을 대상으로 한 수정은 그 항목과 함께, 이름에 건 수정(link, cut)은 그 이름을 쓰는 곳이 없어지면 정리된다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원 파일의 태그(제목, 가수, 앨범, 앨범아트, 그리고 청취 기록에 남기는 연도, 장르, ISRC)를 읽는다(music-metadata). 외부에서 온 바이트라 바이트, 시간 상한을 먼저 건다.
 // 파일은 라이브러리가 위치를 옮겨 가며 읽으므로(MP4의 끝 moov도) 그대로 넘긴다. 스트림은 태그가 있는 헤더까지만 읽고 끊는다.
 // MP4는 스트림으로 주면 라이브러리가 mdat을 끝까지 읽어서, 맨 위 박스를 직접 훑어 ftyp + moov만 버퍼로 넘긴다(moov가 끝에 있으면 그 위치부터 따로 받는다)

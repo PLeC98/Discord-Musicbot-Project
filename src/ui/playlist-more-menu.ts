@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 "더 넣기" 화면: 헤더 줄 아래 곡 수 메뉴, 곡 수를 입력하는 모달, 가져오는 동안의 화면.
 // 선택지와 결과는 usecases/playlist-more가 데이터로 정하고 여기서는 그린다. T는 그 메시지의 독자에 맞는 문구표
 

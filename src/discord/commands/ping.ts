@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /ping: 잴 수 있는 지연을 본인에게만 보여 준다. 응답 시간은 명령과 응답 메시지의 디스코드 시각 차라 봇 PC의 시계와 상관없다.
 // 음성의 UDP 왕복은 @discordjs/voice가 재지 않아 없다
 

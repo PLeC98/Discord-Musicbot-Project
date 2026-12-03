@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사이트 지식. 어느 호스트가 어느 사이트인가, id는 어디 있나. 판정이 아니다(판정은 inputKind, canonicalUrl, audioKeyOf).
 // 순수 함수만 둔다. 사이트를 더하면 이 파일과 그 판정들만 고친다.
 

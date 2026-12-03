@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/track-lookup.ts와 src/usecases/track-info.ts: 기다리는 조회를 실행하고 결과로 다시 판정한다(속도 제한이나 과부하, 실패, 정리 포함). 네트워크는 가짜, 이름은 지어낸 것
 
 import { test, after } from "node:test";

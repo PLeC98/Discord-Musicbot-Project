@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/middleware/same-account.ts: 탭이 알고 있는 사용자와 세션의 사용자가 다르면 409 account-changed를 반환한다. CSRF 검사보다 먼저 실행한다
 
 import { test, after } from "node:test";

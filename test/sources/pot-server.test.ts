@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/pot-server.ts: bgutil POToken 서버를 실행하고 지키기.
 // 프로세스 실행, 설치 확인, HTTP, 빈 포트는 가짜를 넘긴다.
 

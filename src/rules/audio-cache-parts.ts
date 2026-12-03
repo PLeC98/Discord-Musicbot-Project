@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오디오 캐시 초기화에서 선택하는 것. 봇(store/cache-db의 테이블 구분)과 화면(contract/reset)이 같이 쓴다. Node를 import하지 않는다.
 //   files     캐시 파일(오디오 파일과 그 행)
 //   ledger    곡 찾기 기록(링크 데이터, 재생 테스트 결과)

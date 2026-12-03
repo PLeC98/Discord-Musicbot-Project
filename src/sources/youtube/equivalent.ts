@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 스포티파이 곡의 유튜브 동등물 찾기. 찾은 영상을 곡의 음원 주소로 적는다.
 
 import * as youtubeSource from "./index.ts";

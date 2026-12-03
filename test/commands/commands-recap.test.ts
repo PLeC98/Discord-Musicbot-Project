@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/recap.ts, src/discord/interactions/recap-handler.ts: /recap 의 선택 항목(대상, 보기)과 버튼 경로. 패널이 단 custom_id를 처리기가 같은 상태로 되읽고,
 // 기간 종류 버튼은 그 종류의 가장 최근에 끝난 기간으로 가며, 화면을 바꿀 때 이전 이미지 첨부를 비운다
 

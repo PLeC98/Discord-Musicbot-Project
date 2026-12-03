@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 앱을 만들기만 한다. 마운트는 호출하는 쪽이 한다
 
 import { createApp } from "vue";

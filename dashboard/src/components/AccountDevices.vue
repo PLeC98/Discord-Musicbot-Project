@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 설정 창의 로그인한 기기 목록. 접속 지역을 IP 지역 DB로 표시했으면 맨 아래 줄 왼쪽에 출처 링크(DB-IP 라이선스가 요구한다) -->
   <div class="flex flex-col">

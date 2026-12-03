@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 전체 초기화(휴대폰의 기기 전체 초기화). DB 연결이 열려 있어 켜진 채 삭제하지 않는다: 대시보드가 마커(database/reset.request)를 걸고 다시 시작하면,
 // 다음 기동이 DB를 열기 전(스냅샷 복원보다 앞)에 마커를 보고 삭제한다. 사람이 누른 것만이고 구조 버전 멈춤과 무관하다.
 // 남기는 것: .env, vendor/, logs/(DB 폴더 밖), DB 스냅샷(database/backups),

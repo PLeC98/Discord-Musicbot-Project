@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   AI 보조 설정(운영자 패널)의 목록, 상세 레이아웃과 대화상자.
 

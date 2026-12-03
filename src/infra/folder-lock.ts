@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 받아 두는 외부 프로그램 폴더(vendor/ffmpeg, vendor/bgutil)의 프로세스 사이 잠금. 기록(state.json)을 고치는 곳은 모두 이 안에서 새로 읽고 고쳐 쓴다.
 // 잠금은 인스턴스 잠금과 같은 방식(infra/instance-lock)을 그 폴더에 쓴다
 

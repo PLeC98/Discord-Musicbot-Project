@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 영상 정보, 스트림, 재생목록(yt-dlp). 글자 검색은 text-search.
 
 import logger from "../../infra/log/logger.ts";

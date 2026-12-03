@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp를 띄우는 가장 아래층. 플래그를 명령줄 인자로 바꾸고 띄워서 stdout, stderr를 모은다.
 // 띄운 실행 파일의 폴더에 사용권을 잡고 프로세스가 끝날 때 놓는다. onedir 빌드는 돌면서 _internal의 파일을 읽으므로 버전 정리는 사용권이 있는 폴더를 삭제하지 않는다.
 

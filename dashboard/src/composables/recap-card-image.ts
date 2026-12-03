@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 카드 이미지(봇이 그린 JPEG) 받기. 이야기 끝 페이지(이미지를 그대로 보여 준다)와 공유 창이 같은 것을 나눠 쓴다(같은 주소는 한 번만 받는다).
 // 받자마자 클립보드용 PNG도 만들어 둔다(클립보드는 누른 그 순간에 써야 하고 JPEG를 받지 않는다). 실패한 것은 다시 호출하면 새로 받는다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/log-files.ts: 로그 파일 목록, 한 페이지, 다운로드(운영자만, 목록의 이름만, 파일 로그를 끄면 없음)
 
 import fs from "fs";

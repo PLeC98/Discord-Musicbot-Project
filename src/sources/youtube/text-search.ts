@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 글자 검색. yt-dlp를 띄우지 않고 유튜브 내부 API를 youtubei.js로 호출한다(자동완성 제한 시간 안에 들게).
 // 세션 하나를 다시 쓰고, 같은 검색어는 잠시 기억하며 동시에 오면 한 번만 조회한다.
 // 언어는 en, 지역은 비워 유튜브가 IP로 정한 값을 쓴다(yt-dlp 검색과 같은 순위, 제목). 영어 제목을 달아 둔 영상은 yt-dlp가 읽는 제목(원래 언어)과 다를 수 있다.

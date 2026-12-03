@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이어 붙은 버튼 그룹(M3E connected button group).
 // 모서리는 높이의 절반을 직접 적는다(rounded-full을 섞으면 반대쪽 작은 모서리가 0이 되고, 절반보다 큰 단계는 바뀌는 앞부분이 보이지 않는다)
 

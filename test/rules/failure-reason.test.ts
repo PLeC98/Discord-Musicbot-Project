@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/failure-reason.ts: 재생 실패를 로그 한 줄로. 같은 실패를 두 줄씩, yt-dlp 원문 그대로 찍지 않는다.
 
 import { test } from "node:test";

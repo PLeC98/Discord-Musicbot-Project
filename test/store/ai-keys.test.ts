@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/ai-keys.ts: AI 키는 비밀 표에 주소와 함께 묶인다. 옛 키 파일은 읽지 않고 남아 있으면 알린다
 
 import { test, after } from "node:test";

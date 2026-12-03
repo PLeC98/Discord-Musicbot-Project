@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/db-recovery.ts: 기동 때 깨진 DB. 다시 만들 수 있는 DB는 묻지 않고 옮긴 뒤 새로, 설정, 사용자 데이터, 청취 기록은
 // 검사를 통과한 가장 새 스냅샷을 터미널에서 묻고 예일 때만 복원한다. 아니오, 터미널 아님, 후보 없음이면 멈춘다. 깨진 파일은 지우지 않는다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버마다의 청취 기록 설정과 상태(guild_state), 그리고 서버 기록 삭제. 지킬 규칙: 재생은 기록이 켜진 서버의 것만 있고, 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 재생은 없다.
 // 설정을 바꾸는 쓰기는 체크포인트까지 기다린다. 파일이 synchronous = NORMAL이라 정전에 마지막 쓰기가 되돌아갈 수 있는데, 끈 것이 되돌아가면 안 된다
 

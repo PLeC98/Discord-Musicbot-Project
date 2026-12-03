@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/recap-story.ts: 이야기의 페이지 차례(장 제목 페이지 없이 카드마다 한 페이지, 1위 곡은 맞히기와 공개가 한 페이지), 맞히기를 넣는 조건, 공개 전에는 1위 곡의 앨범아트와 소리가 나오지 않는 것, 잇는 값
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 도구의 상태와 조작. 운영자 패널 업데이트 탭의 yt-dlp, bgutil 카드와 외부 프로그램 이전 버전 카드가 호출한다. /api/admin/vendor
 // 버전 고정은 저장 바가 아니라 여기서 바로 저장한다(store/tunables의 saveCard). yt-dlp의 채널, 모드는 저장 바에서 저장한다(routes/tunables).
 // 저장하면 새 설정대로 yt-dlp 버전을 맞추고(sources/ytdlp-binary), bgutil은 설치를 시작한다(sources/bgutil/auto-install).

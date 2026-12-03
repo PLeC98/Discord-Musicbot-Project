@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/index.ts, rate-limits.ts, body-limit.ts, binding.ts: 요청이 비싼 작업(본문 파싱, 라우트 핸들러)에 닿기 전에 요청 수를 세고,
 // 검사를 다 통과한 요청만 본문을 받는다. 본문을 다 받지 않은 채 응답하면 연결을 닫고, 100-continue는 검사를 통과한 뒤에만 보낸다
 

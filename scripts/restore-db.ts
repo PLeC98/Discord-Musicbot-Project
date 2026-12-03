@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 깨진 DB를 스냅샷으로 복원만 하고 끝난다(app/restore-db). `pnpm run restore-db`, 터미널이 없으면 `pnpm run restore-db --yes`.
 // 봇 모듈을 import하면 로거가 콘솔을 가로채므로 콘솔이 아니라 로거로 남긴다(봇과 같은 모양)
 

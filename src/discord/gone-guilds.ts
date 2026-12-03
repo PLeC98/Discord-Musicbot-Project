@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 새 게이트웨이 세션(identify)의 READY 서버 목록에 없는 서버(끊긴 동안 봇이 나갔다)를 GuildDelete와 같은 길로 정리하고 캐시에서 뺀다.
 // discord.js는 READY에서 서버를 지우지 않아 옛 멤버와 함께 캐시에 남는다. READY를 처리하기 전에 오는 원본 패킷으로 본다(늦추면 그동안 옛 캐시를 믿는다)
 

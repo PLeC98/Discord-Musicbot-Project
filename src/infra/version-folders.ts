@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 받아 두는 외부 프로그램의 버전 폴더 정리(vendor/ffmpeg, vendor/bgutil). 기록(state.json)의 active, previous가 가리키는 폴더를 남긴다.
 // 삭제하는 것: 기록이 가리키지 않는 버전 폴더, 만든 프로세스가 끝난 다운로드 임시 폴더(.staging-<pid>-<시각>), 삭제하다 남은 휴지통(.trash-*).
 // 봇이 지금 쓰는 실행 파일이 든 폴더와 PATH의 폴더가 든 폴더는 기록과 상관없이 남긴다. 봇은 기동 시 정한 것을 꺼질 때까지 쓰는데, 터미널의 설치 명령이 그사이 기록을 바꿀 수 있다.

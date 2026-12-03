@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/login-background.ts, login-background/store.ts, runner.ts: 로그인 배경의 상태 기계.
 // 단계 실행기는 테스트가 끝을 정하는 가짜다(단계마다 step으로 끝낸다). 썸네일 먼저, 인코딩 순서, 이전 배경, 한도, 막는 전이, 실패, 이어 하기를 본다
 

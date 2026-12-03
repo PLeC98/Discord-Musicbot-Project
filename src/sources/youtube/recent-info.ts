@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시된 유튜브 영상 정보. 곡 정보, 재생 주소가 추출한 것을 재생 주소, 다운로드가 다시 쓴다(같은 영상을 짧은 사이에 다시 추출하지 않게).
 // 봇 전체에 하나. 줄인 JSON 문자열로 두고 꺼낼 때마다 새로 파싱한 사본을 준다. 곡을 다 다운로드하기 전에 주소가 만료될 것은 꺼내지 않는다(rules/stream-reuse).
 // 그 곡의 다운로드가 끝나면 지운다(youtube/ytdlp-run의 downloadAudio). 크기 합이 상한을 넘으면 만료된 것 → 가장 오래 남은 것을 밀어낸다.

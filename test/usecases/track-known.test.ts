@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/track-info.ts, src/usecases/track-known.ts: 확인된 곡과 대조한 판정은 판정 순서, 다시 판정과 상관없이 같고, 근거가 사라지면 후보로 돌아간다
 
 import { test, after } from "node:test";

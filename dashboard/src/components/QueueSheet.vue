@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 휴대폰 서버 화면의 대기열 바텀 시트. 접힘, 반, 끝까지 세 단계이고 높이는 바탕화면 높이(--desk-h)에서 잰다.
        끝까지 펼치기 전에는 내용을 드래그해도 시트가 움직이고 안의 목록은 스크롤되지 않는다(반만 보일 때는 목록 아래가 화면 밖이다).

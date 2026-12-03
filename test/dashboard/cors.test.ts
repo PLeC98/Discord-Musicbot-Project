@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/cors.ts: 대시보드 CORS 허용 출처(대시보드 주소 하나, 개발 서버는 명시적으로 켰을 때만)와 DASHBOARD_URL 검사
 
 import test from "node:test";

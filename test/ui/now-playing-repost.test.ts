@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/now-playing-panel.ts: 재생 패널의 자가 복구. 지워졌으면 다시 올리고, 전용 채널에서는 맨 아래에 둔다.
 // 사용자가 임베드를 지워도 5초 갱신마다 10008(Unknown Message)을 error로 찍지 않는다.
 

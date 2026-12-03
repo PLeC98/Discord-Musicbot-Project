@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/guild-settings.ts: 서버 설정 표 위의 메모리 캐시. 설정마다 읽기, 쓰기, 지우기와 DB가 실패할 때 돌려주는 값을 고정한다(진짜 표를 임시 DB에 만들어 쓴다)
 
 import fs from "node:fs";

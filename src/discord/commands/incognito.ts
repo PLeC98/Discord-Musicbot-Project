@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /incognito: 비공개 세션. 적은 시간(비우면 6시간) 동안 내 청취 기록(개인 기록)을 남기지 않는다. 답은 본인에게만 보이고 DM에서도 쓴다.
 // 시간은 직접 적고(90분, 1시간 30분), 자동완성이 읽은 길이와 자주 쓰는 길이를 보여 준다
 

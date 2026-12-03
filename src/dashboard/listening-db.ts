@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 표(운영자 패널 DB 브라우저)의 읽기와 쓰기. 읽기는 봇 스레드가 막히지 않게 조회 워커에서 한다.
 // 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다
 

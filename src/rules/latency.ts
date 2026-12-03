@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 지연 판정과 기록 평균. /ping과 대시보드 봇 상태 탭이 같은 계산식을 쓴다
 
 import { LIMITS, levelOf, type Level } from "./status-levels.ts";

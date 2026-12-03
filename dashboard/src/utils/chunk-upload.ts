@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 큰 파일을 청크로 올린다(봇의 /api/admin/uploads, src/dashboard/routes/uploads.ts). 다 올리면 업로드 id를 돌려주고, 기능 경로가 그 id로 가져간다.
 // 연결이 끊기거나 시간 한도, 요청 제한(429), 봇 쪽 오류(5xx), 위치 어긋남이면 기다렸다 봇이 받은 위치부터 이어 올린다.
 // 받은 위치가 오르지 않은 채 6번 재시도하고도 실패하면 중단한다. 중단하거나 취소하면 봇의 업로드를 지운다

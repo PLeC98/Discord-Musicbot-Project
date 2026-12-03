@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/listening-recorder.ts: 넘긴 리소스의 playbackDuration을 따라 재생 하나의 시간, 듣는 사람, 정시 행, 끝을 적는다
 
 import { test } from "node:test";

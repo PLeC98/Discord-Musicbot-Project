@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 여러 화면이 같은 뜻으로 쓰는 버튼, 짧은 말
 
 const cancel = "취소";

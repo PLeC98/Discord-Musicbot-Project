@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 장면 띠 단계(영상만): 편집 창 시간 막대에 깔 작은 장면들. 미리보기 영상에서 0.5초 간격(최대 160장)으로 높이 128px 장면을 떠
 // 10열 격자 한 장으로 만든다(한 줄로 붙이면 WebP 폭 상한 16383을 넘는다). ffmpeg는 PNG를 내고 WebP는 sharp가 만든다(ffmpeg 빌드에 WebP 인코더가 없어도 된다)
 

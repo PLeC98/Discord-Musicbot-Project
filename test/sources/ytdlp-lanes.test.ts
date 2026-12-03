@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: yt-dlp의 줄(곡 찾기, 다운로드, 미리 받기), 영상 정보 추출 세기, 멎은 다운로드 내리기.
 // 가짜 실행기(pid 없음)로 줄을 보고, 내리는 길은 말이 없는 진짜 자식 프로세스로 본다
 

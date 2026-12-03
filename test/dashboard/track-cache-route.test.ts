@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/track-cache.ts: 캐시 DB 경로. 운영자만, 문제는 RFC 9457 형식(필드는 pointer), 응답은 공유 타입의 형식.
 
 process.env.OWNER_ID = "owner";

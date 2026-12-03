@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 글꼴, 아이콘, 이모지 목록, 조사 표를 만드는 빌드 도구(scripts/build-*, font-names)의 터미널 출력과 예외
 
 const build = {

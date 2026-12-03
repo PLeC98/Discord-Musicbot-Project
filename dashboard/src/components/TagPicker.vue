@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   정해진 목록에서 여럿 선택한다. 선택한 것은 칩으로 남고, 입력하면 후보가 뜬다.
 

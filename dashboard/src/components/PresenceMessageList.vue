@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   상태 문구 행 목록. 기본 문구와 기간, 시간대 문구가 같은 모양이라 함께 쓴다.
 

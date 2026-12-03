@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";

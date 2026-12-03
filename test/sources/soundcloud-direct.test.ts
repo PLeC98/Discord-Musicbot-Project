@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/lookup.ts, direct.ts: 사운드클라우드와 직접 링크를 곡 찾기(바깥 계약)로 본다.
 // yt-dlp는 실행하는 exec만(useExec), 직접 링크는 SafeUrl의 getStream만 가짜로 둔다.
 

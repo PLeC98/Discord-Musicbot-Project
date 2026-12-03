@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 목록. 봇이 든 서버 중 지금 멤버인 것(운영자도 같다)
 
 import express from "express";

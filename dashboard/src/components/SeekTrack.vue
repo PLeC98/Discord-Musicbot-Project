@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 진행 바. 핸들은 마우스를 올리거나 드래그하는 동안 보이고, 손가락으로 쓰는 기기에서는 늘 보인다. 위치 계산, 드래그는 부모가 한다 -->
   <div ref="root" class="group/seek relative flex items-center w-full @container" :style="{ height: `${height}px` }">

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 초대(/api/invite). 로그인 때 받은 토큰으로 디스코드에서 서버 목록을 받아, 서버 관리 권한이 있고 지금 봇이 없는 서버를 준다
 
 import express from "express";

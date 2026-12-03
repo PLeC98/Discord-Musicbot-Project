@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/chunk-upload.ts → src/dashboard/routes/uploads.ts: 화면의 업로드 함수로 실제 앱에 끝까지 올린다.
 // 여러 청크, 보내는 도중 연결이 끊겨도 받은 위치부터 이어 올리기, 두 업로드 동시에, 같은 세션이 다시 시작하면 옛 업로드를 지우기
 

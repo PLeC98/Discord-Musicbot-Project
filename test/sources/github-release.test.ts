@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/github-release.ts: 저장소의 최신 릴리스 태그를 최신 릴리스 링크가 넘겨주는 주소에서 읽는다(REST API 한도를 쓰지 않는다). 전송은 가짜다
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";

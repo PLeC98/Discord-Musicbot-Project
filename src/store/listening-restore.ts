@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 예약한 청취 기록 DB(listening.restore.db)로 listening.db를 교체한다. 스냅샷 뒤에 서버 기록을 끈 것이 복원으로 되살아나지 않게 현재 파일의 서버 상태를 사본에 옮긴다:
 // 켜짐 여부, 봇이 나간 때, 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽, 시간대 같은 나머지와 현재 파일에 행이 없는 서버는 사본 것.
 // 보관 기간을 현재 값으로 두면 사본에서 되살아난 오래된 기록은 다음 정리가 다시 지운다.

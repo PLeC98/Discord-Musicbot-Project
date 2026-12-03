@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/pool.ts: 소스에서 받아 온 곡을 쥐고 한 곡씩 내주는 풀.
 //
 // 여기서 지키려는 성질은 다섯이다: 같은 곡을 두 번 안 낸다, 다 쓰면 다시 채운다,

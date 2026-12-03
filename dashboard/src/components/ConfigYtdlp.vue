@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- yt-dlp 카드(업데이트 탭). 채널, 자동 업데이트는 저장 바에서 저장하고, 버전 고정, 되돌리기, 업데이트는 누르면 바로 다운로드를 시작한다.
        다운로드는 서버가 뒤에서 하고 카드는 상태를 다시 읽어 진행을 본다. 다시 시도할 실패는 칸 아래에 남긴다 -->

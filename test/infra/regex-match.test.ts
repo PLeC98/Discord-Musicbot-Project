@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/regex-match.ts: 격자 필터의 정규식을 별도 스레드에서 매칭한다. 실패 시 해당 작업만 실패하고 다음 작업은 이어서 매칭한다
 
 import { test } from "node:test";

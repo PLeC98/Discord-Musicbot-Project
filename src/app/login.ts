@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 로그인. 먼저 게이트웨이 정보(GET /gateway/bot)를 조회하고, 디스코드 5xx, 네트워크 오류면 간격을 두고 재시도한다.
 // 기동 때의 5xx는 대개 이 조회에서 나고, 이 조회는 클라이언트 상태를 건드리지 않아 몇 번이든 재시도해도 된다.
 //

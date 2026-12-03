@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 실행. 플레이어 클라이언트를 바꿔 가며 재시도하고, 쿠키로 한 번 더 시도한다.
 
 import logger from "../../infra/log/logger.ts";

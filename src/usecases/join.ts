@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 부르기의 판정과 처리. 디스코드 /join과 대시보드 "봇 부르기"가 같이 쓴다
 
 import type { Guild, GuildMember, GuildTextBasedChannel, VoiceBasedChannel } from "discord.js";

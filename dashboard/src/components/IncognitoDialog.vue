@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 비공개 세션(계정 메뉴): 고른 시간 동안 내 청취 기록을 남기지 않는다. 켜져 있으면 끝나는 때와 끝내기, 아니면 길이(기본 6시간)를 골라 시작 -->
   <BaseDialog :open="open" :aria-labelledby="titleId" @close="close">

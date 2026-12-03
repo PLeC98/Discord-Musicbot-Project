@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/normalize.ts: 볼륨 정규화 켜기, 끄기(usecases/normalize). 그냥 실행하면 켜거나 끄고, 상태 보기는 현재 상태를 본인에게만 보여 준다(누구나).
 // 바꾸는 것은 DJ 조작이다(봇이 음성 채널에 있으면 같은 채널). 봇이 음성 채널에 없어도 바꿀 수 있고, 바꾼 결과는 모두에게 보인다
 

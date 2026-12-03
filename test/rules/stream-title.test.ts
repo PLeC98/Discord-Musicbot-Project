@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/stream-title.ts: ICY 블록을 떼어 소리만 남기고 제목을 읽는다, Ogg 주석 헤더에서 곡마다 제목을 읽는다
 
 import { test } from "node:test";

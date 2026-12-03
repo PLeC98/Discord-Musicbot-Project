@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/http.ts: 자동재생 출처의 요청은 공유 HTTP 클라이언트를 지나고, 호출한 결과가 서비스마다 남는다
 
 import { rule } from "../../src/rules/rule-problem.ts";

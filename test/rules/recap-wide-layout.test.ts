@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-wide-layout.ts: 디스코드 /recap의 가로 리캡 이미지 배치. 위는 2:1, 아래는 3:1이고 모든 칸이 이미지 안에 들며 겹치지 않는다.
 // 숫자 칸은 아래 이미지의 목록 옆에 두고, 목록이 짧아 아래 이미지가 없으면 위 이미지에 둔다
 

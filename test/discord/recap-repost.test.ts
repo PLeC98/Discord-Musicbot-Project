@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/recap-handler.ts: 리캡을 채널에 올리는 간격. 같은 채널, 같은 리캡은 10분, 한 사람은 1분, 한 채널은 15초 안에 다시 올리지 못하고,
 // 올린 뒤에만 기억한다(못 올린 시도는 남지 않는다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ffmpeg를 목표 릴리스에 맞춘다(설치 스크립트 scripts/install-ffmpeg가 호출한다).
 // 받은 빌드는 vendor/ffmpeg/<릴리스>-<받은 시각>/에 두고 state.json의 가리킴만 바꾼다. 실행 확인을 통과한 것만 적용하고, 쓰던 것은 이전 빌드로 남긴다.
 // 다운로드, 압축 풀기, 실행 확인은 호출부가 넘긴다(테스트가 실제 vendor를 건드리거나 100MB를 받지 않게)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/convert.ts: 캐시 변환을 작업 실행기로 돌린다. 진행이 오는 동안은 오래 걸려도 두고, 실패는 표준 오류의 끝을 담아 예외를 던진다
 
 import path from "node:path";

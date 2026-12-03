@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB(cache.db). 음원 데이터를 담는다: 캐시 파일 기록, 오디오 링크 데이터, 직접 지정한 음원, 재생 테스트 결과, 외부 서비스의 응답.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(삭제하고 다시 시작하라고 안내한다). 삭제한 뒤 기록을 잃은 캐시 파일은 기동 정리(audioCache.onStartup)가 삭제한다.
 // 오디오 캐시 초기화는 선택한 것(rules/audio-cache-parts)의 표만 비운다(TABLES_OF_PART, audioCache.resetCache). 직접 지정한 음원은 사람이 정한 값이지만

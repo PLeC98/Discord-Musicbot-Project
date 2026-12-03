@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 파비콘. 바깥에 내는 파비콘, 웹 앱 매니페스트(로그인 없이, 화면 셸보다 앞)와 운영자 패널의 크기 슬롯마다 올리기, 교체, 삭제(/api/admin/appearance/favicon)
 
 import express, { type Request, type Response } from "express";

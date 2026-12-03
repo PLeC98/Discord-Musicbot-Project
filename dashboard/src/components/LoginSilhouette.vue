@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 화면의 실루엣(운영자 패널의 미리보기 화면). 실제 LoginView의 배치를 그 기기의 CSS 크기(vw × vh)로 그린 뒤 틀에 맞춰 줄인다.
        크기는 LoginView의 클래스 값을 따른다. 낮은 화면(높이 512px 이하)의 모양은 그리지 않는다 -->

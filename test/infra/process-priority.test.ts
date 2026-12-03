@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/process-priority.ts: 기동 때 봇 우선순위를 한 단계 올리고(올랐는지는 다시 읽은 값으로 판단한다), 자식은 올리기 전의 우선순위로 돌린다.
 
 import { test, afterEach } from "node:test";

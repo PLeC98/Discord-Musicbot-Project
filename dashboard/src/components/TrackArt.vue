@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 앨범아트. 이미지가 없거나 불러오지 못하면(곡이 빠진 뒤 늦게 불린 썸네일 등) 아이콘으로 대체.
        크기, 모서리는 부모가 완성된 클래스 문자열로 넘긴다(Tailwind는 조립된 클래스명을 못 본다). -->

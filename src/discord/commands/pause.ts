@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder } from "discord.js";
 import { answerPause } from "../interactions/control-answers.ts";
 import type { GuildCommand } from "../../app/command-loader.ts";

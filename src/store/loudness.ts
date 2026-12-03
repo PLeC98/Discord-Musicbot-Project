@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원의 볼륨 값(loudness 표). 볼륨 정규화가 게인을 정할 때 쓴다. 키는 (오디오 키, 종류).
 // 종류: file(캐시 파일 전체를 잰 값), heard-full(처음부터 끝까지 들으며 잰 값), heard-part(일부만 들으며 잰 값, 라이브와 라디오에서 이전에 잰 값),
 // file-failed(측정에 실패한 캐시 파일. 게인에 쓰지 않고 다시 재지 않기 위한 표시).

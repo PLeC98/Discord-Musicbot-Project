@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널의 저장 바 하나가 저장하거나 되돌리는 편집기들. 편집기가 자기를 올려 두면(사라지면 내린다)
 // 운영자 패널이 저장 바 하나로 고친 편집기를 모두 저장하거나 되돌린다.
 

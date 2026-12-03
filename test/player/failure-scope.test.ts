@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/failure-scope.ts: 곡을 못 틀었을 때 그 원인이 이 곡만인가(track), 다음 곡도인가(environment), 모르는가(unknown).
 // 넘길지, 셀지, 그 곡에서 멈출지가 이것으로 정해지므로, 망이 끊긴 것을 곡 탓으로 보면 대기열을 태우고, 죽은 곡을 환경 탓으로 보면 곡마다 멈춘다.
 import { test } from "node:test";

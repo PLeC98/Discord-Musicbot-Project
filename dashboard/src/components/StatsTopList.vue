@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 많이 들은 것의 순위(곡, 가수, 채널, 방송, 작품). 가수가 확인되지 않은 곡은 영상 제목과 올린 사람이 그대로 보인다 -->
 <template>
   <BaseCard icon="emoji_events" :title="T.title">

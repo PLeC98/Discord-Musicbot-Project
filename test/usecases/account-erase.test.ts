@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/account-erase.ts, src/store/account-erasures.ts: 계정 삭제. 설정, 개인 기록, 리캡, 대기열의 넣은 사람, 로그인 세션을 지우고 스냅샷 사본에서도 지운다.
 // 복원(예약, 손으로 넣은 사본)으로 되살아나지 않고, 다시 켜면 삭제 뒤의 기록만 쌓이고, 다른 키로 남긴 묘비가 있으면 복원을 멈춘다. 사본까지 끝나면 사람을 알 수 없는 파기 기록을 남긴다
 

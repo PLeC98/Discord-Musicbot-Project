@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/panel-location.ts: 서버당 패널 하나. 새로 올리면 기록된 옛 패널을 지운다(재시작해도).
 
 import { test } from "node:test";

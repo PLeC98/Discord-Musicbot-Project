@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 작은 흐름 그래프. 세로축은 0부터 max까지, 가로축은 minutes 분 전부터 지금까지. 숫자의 단위는 값마다 scale로 정한다.
        기준(warn)이 있으면 점선으로 긋고 오른쪽 끝에 그 값을 적는다 -->

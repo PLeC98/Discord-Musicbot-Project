@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/big-art.ts: 크게 그릴 앨범아트 주소. 출처의 큰 이미지부터 쓰고, 대체 이미지이거나 못 불러온 것은 기억해 다음 크기로 넘어간다
 
 import { test } from "node:test";

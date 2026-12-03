@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 이야기의 상 페이지. 첫 상은 스테이지 가운데에 크게: 가장 많은 사람이 함께 들은 곡이면 앨범아트 둘레에 그때 함께 들은 사람 수만큼 빛이 하나씩 켜진다(가장 꽉 찬 방).
      나머지 상은 그 아래 한 줄씩 -->
 <template>

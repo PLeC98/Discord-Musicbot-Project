@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 수위 맞추기: 여러 길이를 같은 수위까지 줄여 정한 양을 덜어 낸다. 수위보다 긴 것만 수위까지 줄이고 짧은 것은 그대로라,
 // 가장 긴 하나만 줄지도, 모두가 같은 비율로 줄지도 않는다. Node를 import하지 않는다
 

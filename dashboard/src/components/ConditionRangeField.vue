@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 상태 문구 조건(양력, 음력, 시간대)의 범위. 누르면 창이 열려 시작, 끝을 휠로 고른다(휴대폰이나 자리가 모자라면 가운데 팝업).
        값은 저장 형식 그대로("MM-DD ~ MM-DD", "HH:MM ~ HH:MM", 없으면 "") -->

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 로그인 배경. 운영자가 디스플레이 탭에서 이미지, 영상을 올려 다듬고, 봇이 단계(폭별 이미지, 코덱별 HLS)를 인코딩해 로그인 화면이 받는다
 // 브라우저도 읽으므로 Node를 import하지 않는다
 // 파일은 봇이 사람이 건드리지 않는 저장 위치(database/dashboard/login-background)에 배경마다 따로 둔다. 원본은 단계를 다 인코딩하면 삭제한다

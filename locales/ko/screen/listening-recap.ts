@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 화면(서버 리캡, 내 리캡). 장과 카드의 값은 rules/listening-recap이 내고 문장은 여기서 붙인다
 
 import { josa } from "../../../src/infra/josa.ts";

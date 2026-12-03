@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버별 설정(settings.db의 guild_settings). 서버마다 JSON 문서 하나. 쓰기는 update 한 곳에서 한 트랜잭션으로 한다. 읽은 값은 메모리에 담아 두고, 설정이 바뀌면 리스너에 알린다.
 
 import logger from "../infra/log/logger.ts";

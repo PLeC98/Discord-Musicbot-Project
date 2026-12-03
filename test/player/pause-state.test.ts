@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/pause-state.ts: 사람의 뜻과 억제 사유를 따로 들고, 오디오를 한 곳에서 맞춘다
 
 import { test } from "node:test";

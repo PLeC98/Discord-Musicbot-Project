@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/plaintext.ts: 인터넷 평문 막기. 요청마다 홉 검사와 브라우저 쪽 검사, 기동 시 공개 주소 검사(DNS)
 
 process.env.OWNER_ID = "owner";

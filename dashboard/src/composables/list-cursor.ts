@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 후보 목록을 방향키로 오르내리는 기능. 칩 입력(ChipInput)과 태그 선택(TagPicker)이 같이 쓴다.
 // 방향키로 내려간 항목이 잘려 있으면 선택할 수가 없어 눈에 들어오게 밀어 준다
 

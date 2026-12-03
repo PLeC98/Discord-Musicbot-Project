@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // v-tooltip="text". 네이티브 title 대신 커스텀 디자인 툴팁.
 // 단일 DOM 노드를 body에 붙여 재사용, 대상 위(공간 없으면 아래) 4px 떨어진 위치에 중앙 정렬로 표시(M3 일반 툴팁, 꼬리 없음).
 // 대상 안에 data-tooltip-anchor를 단 요소가 있으면 그 요소에 맞춘다(줄 가운데가 아이콘과 어긋나는 넓은 줄 안의 아이콘).

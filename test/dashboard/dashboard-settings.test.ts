@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/guild-settings.ts, player.ts, guild-list.ts(guilds.ts로 묶는다): 서버 설정 GET/PATCH, /player 플래그, 서버 목록 통합 테스트.
 // 실 라우터와 가짜 디스코드 클라이언트. 서버 설정은 진짜 표를 임시 DB에 만들어 쓴다.
 

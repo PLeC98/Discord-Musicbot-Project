@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 프로세스의 터미널 입력. readline 인터페이스는 하나만 연다(둘을 열면 입력한 글자가 두 번 찍힌다). 종료 처리(Windows Ctrl+C)와 기동 질문에서 함께 쓴다.
 // 실행기(app/launcher)는 표준 입력을 봇에 그대로 넘기므로 pnpm start로 켜도 봇이 묻고 답을 받는다
 

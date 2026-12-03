@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 카드(요약 한 장)를 화면에 그린 것. 봇이 그리는 카드 이미지(ui/recap-card)와 같은 배치(rules/recap-card-layout), 같은 내용(rules/recap-card-content),
      같은 색(rules/palette의 cardPaint)이라 멈춘 모습이 공유한 이미지와 같다. 좌표는 카드 이미지의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
      play가 참이 되면 모인다: 바탕 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 이미지가 가운데에서 열리고,

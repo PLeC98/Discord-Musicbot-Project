@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이모지 선택 목록. 분류와 순서는 언어와 무관하게 같고(디스코드 선택기 그대로), 이름과 검색어만 언어별로 다르다.
 // 언어별 데이터 파일(locales/<언어>/screen/emoji.ts, scripts/build-emoji-list.ts가 만든다)은 필요할 때 불러온다. 분류는 id로 구분한다
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 요일(월요일부터)과 시마다 청취 시간. 요일과 시는 통계의 시간대(서버 통계는 서버, 내 통계는 본인)로 나눈 것이다 -->
 <template>
   <BaseCard icon="schedule" :title="T.title">

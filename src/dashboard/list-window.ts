@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 화면의 긴 목록(상태 탭의 플레이어, 자식 프로세스, 서버 관리 탭의 서버)을 보이는 구간만 준다: 쿼리 읽기와 자르기.
 // Node를 import하지 않아 더미 대시보드의 가짜 서버도 쓴다.
 // 쿼리는 화면이 보내는 값이라 잘못된 값은 막지 않고 없는 것으로 본다(같은 이름이 여럿이면 Express가 배열로 준다)

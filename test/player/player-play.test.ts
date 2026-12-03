@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts, src/player/start-playback.ts: Player.play()의 지금 동작을 분기마다 고정한다(실행한 ffmpeg와 입력, 오디오 캐시에 쓴 것, 끝난 뒤 상태).
 // 옳고 그름이 아니라 바뀐 것을 드러내는 테스트라, 동작을 고칠 때 이 테스트도 같이 고친다
 

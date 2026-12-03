@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 출력 스트림. PCM(f32le 48kHz 스테레오)을 20ms 프레임으로 모아 인코딩 세션(media/encode-pool)에 보내고, 돌아온 Opus 패킷을 내준다.
 // @discordjs/voice에는 StreamType.Opus로 넘긴다. inlineVolume을 같이 넘기면 voice가 prism의 디코더, 볼륨, 인코더를 다시 끼운다.
 //

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 알림 카드 하나. 떠 있는 알림(ToastStack)과 알림함이 같이 쓴다. 카드를 누르면(버튼 말고 아무 데나) 펼치고 접고, 마우스 가운데 버튼으로 누르면 바로 닫는다 -->
   <article class="relative overflow-hidden rounded-2xl p-3 text-body bg-surface-container/80 cursor-pointer" @pointerenter="emit('hold', true)" @pointerleave="emit('hold', false)" @auxclick.middle="emit('close')" @click="onCardClick">

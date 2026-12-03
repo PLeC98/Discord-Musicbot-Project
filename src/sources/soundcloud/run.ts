@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사운드클라우드를 yt-dlp로 읽는다. 공통 옵션만 쓰고(유튜브 전용 없음), 요청하는 포맷을 줄여 API 요청 수를 줄인다.
 //
 // SoundCloud는 요청이 몰리면 IP를 몇 분 막는다(403). 곡 하나에 드는 API 요청은

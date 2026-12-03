@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/grid-filter.ts: 운영자 패널 격자의 필터 식(DB Browser for SQLite 문법)을 읽고 비교한다
 import test from "node:test";
 import assert from "node:assert";

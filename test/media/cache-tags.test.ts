@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/cover.ts, src/rules/flac-picture.ts, src/media/convert.ts: 캐시 파일의 태그. 다운로드한 파일의 태그는 버리고 우리가 읽은 제목, 가수, 앨범, 앨범아트만 써서 다시 읽으면 같은 것이 나온다
 
 import path from "node:path";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 조회의 키, 키와 요청의 대응, 다시 조회할 시점.
 // 키는 실제로 보내는 글자로 만든다(판정 규칙이 바뀌어도 같은 질문이면 저장한 결과를 쓴다). AcoustID는 지문을 저장하지 않아 재생 항목 키로 만든다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음성 상태 이벤트 해석. 봇 자신의 상태(빠짐, 이동)는 음성 연결(voiceLink)에 넘기고, 봇 채널에 관한 이벤트면 억제 사유를 지금 상태로 맞춘다(player.syncHolds).
 
 import * as playerEvents from "./events.ts";

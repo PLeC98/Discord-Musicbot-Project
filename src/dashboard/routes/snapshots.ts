@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // DB 스냅샷(운영자 패널 백업 탭). /api/admin/snapshots
 // 복원은 고른 DB를 예약하기만 한다. 교체는 다음 기동(화면이 곧바로 다시 시작한다. 실행기 없이 켰으면 다음에 켤 때)
 

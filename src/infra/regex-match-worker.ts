@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 격자 필터의 정규식을 검사하는 워커 스레드(infra/regex-match가 띄운다).
  * 입력은 { id, sources, rows }, 출력은 { id, hits }, { id, tooLarge } 또는 { id, error }이다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 막 받은 실행 파일을 워커 스레드에서 한 번 띄워 둔다(Windows만).
 // Windows는 처음 보는 실행 파일을 백신(Defender)이 검사할 때까지 프로세스를 만드는 호출을 붙잡고, Node의 spawn은 그 호출을 메인 스레드에서 해 이벤트 루프가 멈춘다(재생 중이면 소리가 끊긴다).
 // 워커 스레드에서 띄우면 그 스레드만 멈추고, 검사가 끝난 파일은 다음부터 메인 스레드에서도 바로 뜬다. 다른 OS는 띄울 때 검사로 멈추지 않아 띄워 두지 않는다

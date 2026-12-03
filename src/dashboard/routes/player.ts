@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생. 상태 읽기, 음성 참가, 재생 조작(usecases/controls), 곡 추가(usecases/add-tracks)
 
 import express, { type Request, type Response, type Router } from "express";

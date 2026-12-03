@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 삭제하기 전에 "실행 중인 프로그램이 이 안에 있나"를 판단하고, 폴더 크기를 센다(vendor의 외부 프로그램 정리가 쓴다).
 // 경로는 실제 경로로 풀어 비교한다(링크, 정션, 상대 경로). Windows는 path.relative가 대소문자를 가리지 않는다
 

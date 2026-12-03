@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 배경 카드(디스플레이 탭). 상태 하나를 읽고, 바꾸는 요청들도 그 상태로 응답한다.
        미리보기 화면은 로그인 화면과 같은 LoginBackdrop에 옵션 영역의 값을 저장 전에도 바로 그린다. 정지 화면 전 새 배경은 아직 미리보기 화면에 없다(로그인 화면도 그렇다).

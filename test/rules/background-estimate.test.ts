@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/background-estimate.ts: 로그인 배경 편집의 예상 저장 공간(편집 창, 편집 적용이 같이 쓴다)
 
 import { test } from "node:test";

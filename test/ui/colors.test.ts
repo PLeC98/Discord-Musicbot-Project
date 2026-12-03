@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/palette.ts, colors.ts: 화면의 색은 경고 수준마다 하나. 색 값은 palette 표에만 적는다
 
 import fs from "node:fs";

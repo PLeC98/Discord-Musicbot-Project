@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 운영자 카드(운영자 패널 설정 탭). 지금 운영자와 정한 곳을 보여 주고, 팀 앱에서 운영자를 넓히는 범위를 바꾼다. /api/admin/operators
 // 범위는 앱 소유자(팀 소유자)만 바꾼다. Admin 운영자가 스스로 범위를 넓히지 못하게 한다(usecases/app-owners의 isAppOwner)
 

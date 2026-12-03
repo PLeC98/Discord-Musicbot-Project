@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 공통
 
 /** 권한 수준 오버라이드의 계층 라벨과 설명 */

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   이모지 목록 영역. 무엇을 눌러 여는지와, 선택한 것을 어디에 넣는지는 부모 컴포넌트가 정한다.
   (장르 아이콘은 값을 교체하고, 상태 문구는 커서 위치에 끼워 넣는다.)

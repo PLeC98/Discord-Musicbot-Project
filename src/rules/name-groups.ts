@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 같은 가수, 같은 곡의 다른 표기를 이름 짝(name_links)으로 묶고, 그룹마다 대표 키와 표시 이름을 정한다.
 // 그룹은 기간과 상관없이 표 전체로 만든다(기간에 따라 같은 가수의 표시 이름이 달라지지 않는다)
 

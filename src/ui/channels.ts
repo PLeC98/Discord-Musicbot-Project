@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 채널 판정. 디스코드 채널 종류 가운데 글을 보낼 수 있는 것만 필터링한다.
 
 import { PermissionFlagsBits, type GuildBasedChannel, type GuildTextBasedChannel } from "discord.js";

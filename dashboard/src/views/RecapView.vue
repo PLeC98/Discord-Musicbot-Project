@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 화면. /servers/:guildId/recap은 서버 리캡, /me/recap은 내 리캡. 리캡은 곧 이야기다: 열면 표지부터 보이고, 닫으면 연 화면(서버 화면, 서버 목록)으로 돌아간다.
      `?period=기간 키`로 열면 그 기간부터(새 리캡 알림의 보기) -->
 <template>

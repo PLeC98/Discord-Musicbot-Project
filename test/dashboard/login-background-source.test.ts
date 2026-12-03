@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-background/source.ts: 로그인 배경 원본을 읽어 보고(정지 이미지는 sharp, 움직이는 것은 ffmpeg), 링크에서 다운로드한다.
 // 샘플은 실제 ffmpeg로 만든다(ffmpeg, 그 형식을 만들고 읽지 못하면 건너뛴다). 다른 파일을 읽는 형식(HLS 목록)은 막히고, 터무니없는 크기는 거절한다
 

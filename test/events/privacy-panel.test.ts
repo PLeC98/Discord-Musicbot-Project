@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands/privacy.ts, interactions/privacy-handler.ts: /privacy 패널의 상태별 설정 메뉴와 버튼, 바로 저장, 삭제 확인을 서버와 DM에서 지킨다
 
 import { test, after, beforeEach } from "node:test";

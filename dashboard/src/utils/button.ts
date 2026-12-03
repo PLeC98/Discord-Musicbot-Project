@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 공용 버튼(M3 Expressive)의 모양. 알약 모양이고 누르는 동안 모서리가 줄어든다(모양 바뀜).
 // 모서리는 높이의 절반을 rem으로 적는다. 그보다 큰 단계는 브라우저가 절반으로 줄여 그려 누르는 순간의 변화가 늦게 보인다.
 // warning은 셋째 색(대가가 따르는 일), text는 바탕 없이 강조색 글자만 있는 버튼이다.

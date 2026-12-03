@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // iTunes Search API 요청(키 없음, 분당 약 20번). 글자 정보만 쓴다(애플은 미리듣기와 앨범아트를 스토어 홍보에만 쓰게 한다).
 // lang=en_us면 장르가 영어로 온다. 한국 스토어(kr)는 음악 검색에 결과를 주지 않는다. 403과 429는 요청이 너무 많다는 응답이라 busy(속도 제한)로 본다
 

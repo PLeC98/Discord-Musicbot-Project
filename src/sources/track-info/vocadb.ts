@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // VocaDB 영상으로 곡 찾기(songs/byPv). 등록되지 않은 영상은 200에 빈 본문(null)이 온다.
 // 데이터는 CC BY 4.0. 허락 없이 하루 수천 건을 보내면 차단될 수 있다
 

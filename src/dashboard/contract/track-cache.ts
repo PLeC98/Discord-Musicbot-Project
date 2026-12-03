@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB(운영자 패널 "캐시 DB" 탭)의 모양. /api/admin/track-cache. 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 겉은 DB Browser for SQLite의 데이터 보기를 본뜨지만 원본 표가 아니다: 표 셋(요청, 캐시 파일, 연령 제한)은 이 화면의 표이고(cache.db의 표를 봇이 이어 붙인다),
 // 셀 편집은 정해진 조작(TrackCacheOp)으로 바꿔 보낸다. 서버는 열 이름을 받지 않는다.

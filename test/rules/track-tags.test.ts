@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/track-tags.ts: 파일 태그를 곡 정보로 쓰는 곡과 바뀌는 필드
 
 import { test } from "node:test";

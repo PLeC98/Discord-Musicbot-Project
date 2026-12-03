@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이야기 모드의 페이지 시계: 한 페이지에 머문 시간(elapsed, 페이지 안의 박자가 쓴다)과 넘김까지의 진행(progress)을 잰다. 페이지 길이가 다 되면 onEnd를 한 번 호출한다.
 // frozen(누르고 있음, 창이 열림)이거나 탭이 가려지면 둘 다 멈춘다. paused(멈춤 버튼, 화면 누르기)면 진행만 멈추고 박자는 돈다.
 // 탭이 숨으면 requestAnimationFrame이 멎지만 돌아온 첫 프레임의 간격이 크니 한 프레임에 더하는 시간에 상한을 둔다

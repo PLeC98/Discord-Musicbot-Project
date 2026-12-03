@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- BaseIcon과 같은 칸(글꼴 칸 1em)에 방패를 가운데로. 색은 글자 색 -->
   <span class="inline-flex shrink-0 items-center justify-center size-[1em] align-[-0.18em]" :style="{ fontSize: `${Number(size) / 16}rem` }" aria-hidden="true">

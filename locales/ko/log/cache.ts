@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 오디오 캐시와 바깥 서비스 캐시(cache 분류)
 
 const cache = {

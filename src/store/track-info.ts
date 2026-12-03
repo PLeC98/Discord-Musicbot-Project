@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 정보(track_info)와 그 이름 짝의 읽기와 쓰기
 
 import { listeningDb } from "./listening-db.ts";

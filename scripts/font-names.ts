@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 글꼴(TrueType, OpenType 한 개, sfnt)의 name 테이블을 고친다. 서브셋으로 나누기 전의 원본에 부른다.
 // 바꾸는 번호의 기록은 모든 플랫폼, 언어에서 지우고 Windows 영어(3, 1, 0x409) 하나로 다시 쓴다. 빈 글은 그 번호를 지운다.
 // 다른 테이블은 그대로 옮기고 테이블, 글꼴 체크섬을 다시 계산한다. 전자 서명(DSIG)은 고치면 맞지 않으므로 뺀다

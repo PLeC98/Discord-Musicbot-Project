@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/recap-card/draw.ts: 리캡 카드 한 장을 9:16 JPEG로 그린다(앨범아트가 있든 없든, 긴 이름도, 어떤 무늬든). 바탕의 색조는 1위 곡 앨범아트(없으면 다른 이미지, 그것도 없으면 운영자 색)에서, 밝기는 고른 바탕에서 온다. 1위 곡이 없으면 1위 방송이 큰 칸에 온다. 워커에서도 같은 이미지가 나온다
 
 import { test } from "node:test";

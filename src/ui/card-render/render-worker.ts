@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 그리는 이미지의 워커 스레드. @napi-rs/canvas의 모듈 불러오기, 글꼴 등록, 그리기가 동기라
 // 메인 스레드(음성 프레임 타이머가 도는 곳)에서 돌리지 않는다. 받는 것은 작업(kind와 값), 반환하는 것은 이미지들.
 // close를 받으면 글꼴을 지우고 끝난다(지우지 않고 종료하면 글꼴 메모리가 프로세스에 남는다)

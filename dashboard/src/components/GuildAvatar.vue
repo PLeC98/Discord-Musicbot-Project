@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 서버 아이콘. 선택한 서버는 동그라미에서 둥근 네모로 모양이 바뀐다(Hyprland 작업 공간 알약처럼). 봇이 음성 채널에 있으면 오른쪽 아래에 상태 표시.
        재생 중의 막대는 이미지(18×16px, 2배 해상도)를 마스크(mask)로 써 색은 상태 색을 따른다. 요소로 그리면 1.5px 간격이 화면 배율에 따라 들쭉날쭉해진다.

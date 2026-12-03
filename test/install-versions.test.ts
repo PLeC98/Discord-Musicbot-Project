@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // scripts/install-ffmpeg.ts(src/media/ffmpeg/release), install-bgutil.ts: 다운로드할 버전. 움직이는 태그(latest) 대신 고정한 빌드를 다운로드하고(BtbN은 월말 빌드만 2년 보관한다),
 // .env.example의 `FFMPEG_PATH=   # 설명`처럼 주석만 있는 줄은 빈 값으로 읽는다(값으로 읽으면 다운로드를 영영 건너뛴다)
 

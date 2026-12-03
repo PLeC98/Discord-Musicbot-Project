@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경(운영자 패널). /api/admin/appearance/login-background. 상태 하나(LoginBackgroundState)를 읽고, 바꾸는 요청들도 그것으로 응답한다.
 // 올리기는 청크로 다 올린 업로드(routes/uploads)를 가져온다(고정 상한 없이 남은 저장 공간으로만 막는다). 단계는 login-background/runner가 돌린다
 

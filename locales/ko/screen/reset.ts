@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 백업, 초기화 탭의 초기화 카드.
 // 항목은 이름과 양만, 설명은 그 자리에서만 알 수 있는 것(복원할 곳, 다시 시작)만 짧게 적는다
 

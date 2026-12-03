@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/track-lookup.ts, src/rules/track-lookup-plan.ts: 조회 키, 다시 조회할 시각, 저장한 결과로 붙이는 것과 기다리는 조회. 이름은 지어낸 것
 import { test } from "node:test";
 import assert from "node:assert/strict";

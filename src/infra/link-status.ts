@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스마다 봇이 실제로 호출한 결과(성공, 실패, 걸린 시간). 봇 상태 탭의 "연결"이 이것으로 매긴다(상태를 보려고 따로 호출하지 않는다).
 // HTTP는 infra/http가 남기고, HTTP가 아닌 것(yt-dlp로 호출하는 SoundCloud)은 호출한 쪽이 record로 남긴다
 

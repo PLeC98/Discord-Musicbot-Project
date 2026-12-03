@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 상태 문구 설정("status" 문서) ↔ 편집 행. 편집 중에는 배열로 다룬다. 맵으로 두면 이름을 고치는 순간 키가 바뀌어 입력이 튄다.
 // 문구는 그냥 한 줄로 적은 것(글만)과 풀어 적은 것({ text, type })이 섞여 있을 수 있다
 

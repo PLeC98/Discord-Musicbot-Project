@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 표(운영자 패널 DB 브라우저)의 경로. /api/admin/listening-db
 
 import express, { type Request, type Response } from "express";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src: 화면 문구는 언어 폴더(locales/<언어>/screen) 한곳에 둔다(다국어를 추가할 때 그곳만 옮긴다).
 // 화면 파일의 글(템플릿의 글, 속성 값, 식, 스크립트의 문자열)에 한글이 있으면 걸린다. 주석은 보지 않는다
 

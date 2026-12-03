@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 시간대 고르기: 브라우저가 지원하는 IANA 시간대를 지역 이름과 시차로 묶어 표시 언어의 이름으로 보여 준다(Windows의 시간대 목록처럼 시차 순).
 // 같은 이름(영어 기준)이고 1월과 7월의 시차가 같은 시간대는 지금 같은 시각이라 한 줄로 묶는다. 묶인 시간대의 IANA 이름, 도시 이름, 나라 이름(utils/locale의 timeZoneRegions)으로도 검색된다
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <svg :width="size" :height="Math.round((size * 55) / 71)" viewBox="0 0 71 55" fill="none" aria-hidden="true">
     <path

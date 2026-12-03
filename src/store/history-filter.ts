@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록(서버 재생, 개인 기록) 찾기의 조건과 그 SQL 조각
 
 /** 청취 기록 찾기의 조건. q: 제목, 올린 사람, 요청 측 곡 이름(Spotify)에 든 글(영문 대소문자 무시), from, to: 시작 시각의 [from, to). null이면 거르지 않는다 */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면(/setting, /setchannel, /setplaylistlimit)의 문구. icon은 헤더 줄 아이콘의 키
 
 import { icon } from "../../../src/ui/icons.ts";

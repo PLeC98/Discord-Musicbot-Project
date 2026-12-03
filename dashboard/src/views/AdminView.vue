@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 태블릿, PC: 왼쪽 끝에 탭 레일, 오른쪽에 내용. 휴대폰: 탭을 선택하지 않았으면 탭 선택 화면, 선택하면 그 페이지.
        선택한 탭은 주소 ?tab= 에 두고 옮길 때마다 방문 기록을 쌓는다(뒤로가기 = 앞의 탭, 휴대폰은 선택 화면) -->

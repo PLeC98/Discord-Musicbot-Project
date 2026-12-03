@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 설정(M3 대화상자). 밝기, 테마, 화면은 이 브라우저에만 기억하고, 내 청취 기록과 로그인한 기기는 서버의 값이라 창을 열 때 읽는다. 맨 아래는 내 데이터 받기와 계정 삭제 -->
   <BaseDialog :open="open" width="md" scroll aria-labelledby="settings-title" @close="close">

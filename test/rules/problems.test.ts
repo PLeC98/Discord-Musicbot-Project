@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/problems.ts: 문제 코드 목록. 코드 형식, HTTP 상태, 값 이름의 규칙과, 목록의 코드마다 안내가 그려지는지
 
 import { test } from "node:test";

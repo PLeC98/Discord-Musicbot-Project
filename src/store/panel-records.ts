@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버당 하나뿐인 현재 재생 패널의 위치(state.db). 사용자 설정이 아니라 옛 패널을 치우는 기준이다(ui/panel-location).
 
 import logger from "../infra/log/logger.ts";

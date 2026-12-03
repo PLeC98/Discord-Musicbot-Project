@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/settings-screens.ts: 서버 설정 화면. 저장한 결과는 완료 색, 화면, 취소, 현재 값은 기본 색
 
 import { test } from "node:test";

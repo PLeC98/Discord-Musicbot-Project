@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src와 화면 문구(locales/<언어>/screen): 화면의 숫자, 시각, 날짜, 상대 시각, 정렬은 언어를 한 곳(utils/locale)에서 선택한다(다국어를 추가할 때 그곳만 바꾼다)
 
 import { test } from "node:test";

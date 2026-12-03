@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log/choose-language.ts, language.ts: 로그 언어를 LOG_LANGUAGE, OS 언어, 기준 언어 순서로 선택하고, 적은 값을 쓸 수 없으면 알린다(app/config-check가 찍는다)
 
 import { test, afterEach } from "node:test";

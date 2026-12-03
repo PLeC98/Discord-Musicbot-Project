@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/login-background/pick.ts, adapt.ts: 로그인 배경 영상을 무엇으로 재생할지(코덱, 해상도 상한, 내려갈 순서)와 화질 조절이 잘 되는지의 판정
 
 import { test } from "node:test";

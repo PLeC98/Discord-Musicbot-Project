@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 링크를 연다: GET 하나(SSRF 가드)의 응답 헤더와 본문 앞부분으로 무엇인지 판정하고(rules/link-content), 읽은 앞부분은 되돌려 넣는다.
 // 직접 링크를 여는 길이 모두 이것을 지나므로 판정 결과를 곡, DB에 적지 않는다.
 //   file  본문 Readable(앞부분 포함), 헤더, 크기, 인터넷 라디오(icy-*)인가

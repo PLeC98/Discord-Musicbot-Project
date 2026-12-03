@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 통계 목록의 썸네일. 썸네일이 없거나 불러오지 못하면 종류 아이콘을 그린다 -->
 <template>
   <div class="shrink-0 overflow-hidden bg-surface-container-highest flex items-center justify-center" :class="round ? 'rounded-[50%]' : 'rounded-sm'">

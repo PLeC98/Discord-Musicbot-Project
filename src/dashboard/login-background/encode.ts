@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 인코딩: H.264 단계(720p 하나, 먼저 따로), 인코딩 단계(AV1, VP9의 1080p, 4K), 마무리 단계(원본 삭제).
 // 코덱, 단계마다 폴더(<코덱>/<짧은 변>/index.m3u8)에 HLS(fMP4)로 인코딩하고, 코덱마다 목록(<코덱>/index.m3u8)을 둔다.
 // 구간은 다시 인코딩하므로 원본에서 정확히 잘린다(ladder의 seekArgs, sourceFilter).

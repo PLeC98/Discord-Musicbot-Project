@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/source-recheck.ts: 캐시한 음원의 원본이 지금 어떤가(같음, 바뀜, 사라짐, 모름). 잰 값으로(비공개 테스트 영상)
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 DB 브라우저 격자의 상태와 동작(DB Browser for SQLite의 데이터 보기를 본떴다). 캐시 DB와 청취 기록이 함께 쓴다.
 // 무엇을 편집하고 어떻게 저장하는지는 호출하는 쪽이 hooks로 넘긴다
 

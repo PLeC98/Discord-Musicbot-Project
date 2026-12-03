@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { escapeMarkdown } from "discord.js";
 import type { LinkLook } from "./text/notice.ts";
 import type { SharedText } from "./text/shared.ts";

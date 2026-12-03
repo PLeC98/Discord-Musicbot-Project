@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/encode-pool.ts: 출력 스트림마다 세션을 열어 프레임을 워커에서 인코딩하고, 워커가 죽거나 멈추면 다른 워커로 옮겨 붙이는 풀
 // 패킷 순서와 drain, 해제한 세션, 워커 고장 때 빠짐과 겹침 없는 이어 붙이기, 연속 크래시의 격리, 큐 깊이와 워커 늘리기(decideDepth), PC CPU(cpuBetween)
 

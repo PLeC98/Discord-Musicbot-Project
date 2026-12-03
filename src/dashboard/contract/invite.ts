@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 봇 초대(/api/invite)
 
 /** 초대할 수 있는 서버 하나. icon은 백엔드가 만든 서버 아이콘 주소(없으면 null), inviteUrl은 그 서버를 미리 고른 초대 링크 */

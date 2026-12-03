@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드에서 한 조작의 결과를 서버의 알림 채널(패널의 noticeChannel)에 디스코드에서 조작했을 때와 같은 모양으로 보낸다. 푸터는 "요청한 사람 @사람 (대시보드)".
 // 알리지 못해도 조작의 HTTP 응답은 그대로다(남기기만 한다). 다시 시작 공지(restartNotices)는 종료 절차가 기다린다
 

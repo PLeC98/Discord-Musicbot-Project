@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // DB 스냅샷(운영자 패널 백업 탭)
 
 import type { SnapshotDb, SnapshotKind } from "../../../src/rules/snapshots.ts";

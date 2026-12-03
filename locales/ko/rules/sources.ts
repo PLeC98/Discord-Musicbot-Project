@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 장르의 소스 종류(config/schema/genre-sources)의 이름과 입력란 글. 소스 편집기, 설정 검사 문장, 디스코드 안내가 같이 쓴다.
 // 종류마다 이름(label)과 설명(hint), 입력란마다 이름, 설명, 빈 값 이름(emptyLabel)을 둔다. 선택지 이름은 options의 그룹에서 API 값으로 찾는다(없는 값은 API 값 그대로)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/script-job.ts: 설치 스크립트를 자식 프로세스로 실행하는 작업. 한 번에 하나만 실행, 성공 판정의 네 조건, id로 하는 취소, 시간 상한, 출력 상한, 종료 중 거절
 
 import { test, after, afterEach } from "node:test";

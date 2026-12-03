@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 기기 접속 지역 카드 안의 DB 버전, 업데이트 확인, 다운로드 진행. 누르면 바로 하는 일이라 저장 바와 상관없다 -->
   <div class="flex flex-col gap-2">

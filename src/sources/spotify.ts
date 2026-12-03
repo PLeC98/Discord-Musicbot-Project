@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Spotify 소스. 링크 타입별로 두 경로를 쓴다.
 //   track/album/artist → 운영자가 키를 넣었으면 공식 Web API(공유 HTTP 클라이언트, client credentials), 실패하거나 키가 없으면 익명 GraphQL
 //   playlist           → 익명 GraphQL 전용(공식은 100곡 상한이라 사실상 불가)

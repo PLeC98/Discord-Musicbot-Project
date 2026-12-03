@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/stats-format.ts: 청취 시간 문구와 큰 숫자 카드가 같은 시간 수를 표시한다
 
 import { test } from "node:test";

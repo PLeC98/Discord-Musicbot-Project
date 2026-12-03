@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설치의 실행 테스트: 다운로드해 빌드한 bgutil 서버를 빈 포트에 띄워 /ping이 기대한 버전으로 응답하는지 보고 내린다.
 // 봇의 POToken 서버와 같은 주소(127.0.0.1)와 같은 환경(비밀값을 뺀 toolEnv)으로 띄운다. 로거를 불러오지 않는다(설치 스크립트가 쓴다).
 // 끝난 것을 확인하고 돌아간다: Windows에서는 돌고 있는 서버가 canvas.node를 쥐고 있어 폴더 이름을 바꾸지 못한다

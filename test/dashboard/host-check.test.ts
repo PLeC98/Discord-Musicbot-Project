@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/host-check.ts: 허용하는 호스트로 온 요청만 처리한다(DNS 리바인딩). Host 헤더, 절대 형식 요청 대상의 호스트, 신뢰하는 홉이면 X-Forwarded-Host의 모든 값을 검사한다
 
 process.env.OWNER_ID = "owner";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 본문 글꼴(Google Sans Flex)을 화면이 움직이지 않는 축만 고정해 만든다. 직접 실행하고 결과물은 저장소에 넣는다.
 //   node scripts/build-sans-font.ts
 //

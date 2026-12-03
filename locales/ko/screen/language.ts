@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 표시 언어 고르기: 설정 창의 언어 줄, 로그인 화면의 지구본 버튼, 로그인 화면에서 고른 언어를 로그인한 뒤 계정에 옮겼을 때의 알림
 
 /** 설정 창의 그룹 이름 */

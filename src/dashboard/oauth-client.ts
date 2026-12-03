@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 로그인의 앱 자격(클라이언트 ID, CLIENT_SECRET)을 디스코드에 보내는 곳. 로그아웃 때의 토큰 폐기와 기동 때의 시크릿 확인(client-secret-check)이 같은 요청을 쓴다.
 // 자격은 로그인 콜백의 토큰 교환과 같은 본문 방식(client_secret_post)으로 보낸다. 시크릿은 요청 본문에만 담고 로그에 남기지 않는다
 

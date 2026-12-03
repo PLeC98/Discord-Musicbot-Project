@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/cleanup.ts: vendor/ffmpeg 정리. 기동 정리(가리키지 않는 버전 폴더, 끝난 임시 폴더, 휴지통)와
 // 초기화 카드의 이전 설치본 지우기(봇이 쓰는 ffmpeg가 든 폴더, PATH의 폴더가 든 폴더, 하나뿐인 빌드는 남긴다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /recap 패널의 문구(서버 리캡, 내 리캡). 카드의 값은 rules/listening-recap이 내고, 상세 보기의 카드 제목과 근거 문장은 recap-cards(대시보드와 같이 쓴다)
 
 import { span } from "./labels.ts";

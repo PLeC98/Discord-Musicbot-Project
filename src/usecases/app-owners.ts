@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 운영자와 초대 권한의 근거인 앱 정보를 보관하고 REFRESH_MS마다, 대시보드 로그인 때 다시 불러온다. 불러오는 함수는 기동이 넘긴다(이 층은 디스코드 REST를 직접 호출하지 않는다).
 // 덮어쓰기(OWNER_ID)는 여기에 굳히지 않고 판정할 때마다 설정 객체에서 읽는다
 

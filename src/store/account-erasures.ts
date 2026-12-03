@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 계정 삭제의 작업 큐와 묘비(database/erasures.json). 스냅샷에 담지 않고(SQLite가 아니다), 복원은 읽기만 하고, 봇 전체 초기화 때도 지우지 않는다.
 // 그래서 진행 중인 삭제와 묘비가 복원이나 초기화로 사라지지 않고, 작업 큐의 평문 사용자 id가 사본에 들어가지 않는다.
 // 쓰기는 임시 파일에 쓰고 fsync한 뒤 이름을 바꾼다. 읽지 못하면(깨짐) ERASURES_UNREADABLE 예외(복원과 사본 지우기를 멈춘다)

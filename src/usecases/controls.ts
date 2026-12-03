@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작 코어. 진입점(명령, 버튼, 대시보드)은 이 모듈을 호출하고 결과의 code를 자기 매체의 말로 옮긴다.
 // 전제 조건(플레이어, 권한, 곡, 대기열)은 여기서 한 번, 같은 순서로 본다. 조작 뒤 패널 고치기도 여기서 알린다.
 //

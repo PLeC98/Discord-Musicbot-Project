@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 파비콘 크기 하나의 팝업: 이미지 업로드, 링크로 추가(봇이 대신 다운로드한다), 기록(최근 FAVICON_HISTORY 개, 새것부터) -->
   <BaseDialog :open="open && entry != null" width="md" scroll class="flex flex-col gap-4" :aria-label="entry ? D.title(entry.size) : undefined" @close="open = false"

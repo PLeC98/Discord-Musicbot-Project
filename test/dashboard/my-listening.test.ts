@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/my-listening.ts: 내 청취 기록의 상태, 켜기, 사용 중지, 삭제와 최근 들은 기록. 로그인한 사람의 것만 다룬다
 
 import { test, after } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 앱 이모지 탭의 카드와 추가 창
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

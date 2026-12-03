@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 글자 검색: 유튜브와 스포티파이를 함께 찾아 섞는다. /search(자동완성, 결과 화면)와 대시보드 곡 추가 입력란이 같이 쓴다.
 // 몫, 마감, 섞는 규칙을 한곳에 둔다. 디스코드(discord.js)에 기대지 않는다
 

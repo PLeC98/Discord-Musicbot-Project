@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/chunk-upload.ts: 청크로 올리기, 끊기면 받은 위치부터 이어 올리기, 위치 맞추기, 재시도 상한, 그만두면 봇의 업로드 지우기
 
 import { test } from "node:test";

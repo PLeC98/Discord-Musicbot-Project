@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/log-file-reader.ts: 기록기의 상한(LINE_MAX) 이상인 줄은 모으지 않고 건너뛴다. 앞으로 읽기, 뒤로 읽기, 시각으로 가기, 검색, 다운로드, 목록이
 // 같은 줄을 건너뛰고 앞뒤 줄은 위치까지 그대로이며, 건너뛰는 동안 이벤트 루프를 양보한다
 

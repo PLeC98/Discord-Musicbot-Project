@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/repeating-failure.ts: 연속된 같은 실패는 처음 한 번만 error, 풀리면 한 줄. 로그가 사건 수와 맞는다.
 
 import { test } from "node:test";

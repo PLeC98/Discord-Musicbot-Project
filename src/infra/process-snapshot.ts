@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // OS의 프로세스 목록을 한 번에 읽는다.
 // Windows는 CIM, Linux는 /proc을 직접(셸 없이, BusyBox, slim 이미지에도 있다), 그 밖은 ps.
 // 읽지 못하면 null이다. 빈 목록("조회했는데 없다")과 구분하는 것이 이 모듈이 하는 일이다

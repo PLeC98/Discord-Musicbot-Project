@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/encode-worker.ts: 메인이 보낸 PCM 프레임(f32le)에 볼륨 게인을 곱해 Opus 패킷으로 돌려주는 인코딩 스레드
 // 프레임마다 순서대로 응답(인코더 생성 중 포함), 깨진 샘플은 0, ±1 클립, 틀린 프레임은 그 프레임만 오류, 기동 알림과 1초 보고
 

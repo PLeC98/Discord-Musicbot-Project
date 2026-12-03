@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버마다 지금 알릴 새 리캡(정리 작업 usecases/recap-announce가 한 시간마다 계산해 둔다)과 재생 중 패널에 붙이는 한 줄.
 // 패널을 그릴 때 계산하지 않고 여기서 읽기만 한다. 봇이 켜져 있는 동안만 기억한다(기동 직후 첫 계산 전에는 줄이 없다)
 

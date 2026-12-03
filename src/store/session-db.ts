@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 세션 DB(sessions.db). 대시보드 로그인 세션과 그 세션의 디스코드 접근 토큰, 기기 기록(암호문).
 // 다른 DB와 함께 연다. 구조 버전이 맞지 않으면 열지 않고 멈춘다(삭제하고 다시 시작하라고 안내한다. 잃는 것은 로그인뿐이다).
 

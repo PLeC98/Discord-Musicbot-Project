@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 조회가 저장하는 결과의 형식. 응답 원문이 아니라 판정이 쓸 필드를 넉넉히 뽑는다(규칙을 바꿔도 다시 조회하지 않게)
 
 /** MusicBrainz 가수 별칭. primary: 그 locale의 대표 표기, type: Artist name, Legal name, Search hint 등 */

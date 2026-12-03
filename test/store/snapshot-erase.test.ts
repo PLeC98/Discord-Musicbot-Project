@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/snapshots.ts, src/store/snapshot-worker.ts: 지운 청취 기록은 스냅샷 사본에서도 지운다(서버의 삭제 시각과 끄기, 사람의 삭제 시각, 골라 지운 재생, 보관 기간, 사용자 데이터 초기화).
 // 기록된 삭제만 따른다: 설정이 없어 보이는 사람(users.db를 잃었을 때)의 기록은 사본에 남는다. 적용한 장부는 지운다.
 // 사본은 작업 파일에서 고쳐 바꿔 끼운다: 못 하면 원본은 그대로이고 그 사본은 복원 후보에서 빠진다

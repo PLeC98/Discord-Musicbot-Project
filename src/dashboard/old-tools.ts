@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 프로그램 이전 버전 삭제(업데이트 탭의 "외부 프로그램 이전 버전" 카드). 공유 타입은 contract/old-tools.
 // 도구마다 따로 하고, 하나가 실패하거나 건너뛰어도 나머지는 한다. 지금 쓰는 것을 삭제하지 않는 판단은 그 도구의 모듈이 한다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /language: 내 언어(누구나)와 서버 언어(서버 관리자에게만)를 고르는 패널을 본인에게만 보여 준다. DM에서도 쓴다(내 언어만).
 // 쓸 수 있는 언어가 둘 이상일 때만 켠다. 고르는 것은 discord/interactions/language-handler가 받는다
 

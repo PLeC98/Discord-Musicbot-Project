@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영 소스 코드가 본 저장소와 다른가(SOURCE_REPO_URL로 고친 버전을 지정했나). /license와 대시보드(라이선스 창, 로그인 화면)가 같이 쓴다.
 // 브라우저도 쓴다. Node에 기대는 것이 없다
 

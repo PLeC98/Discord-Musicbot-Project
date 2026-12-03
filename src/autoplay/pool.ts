@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 후보 풀. 소스에서 불러온 곡 목록을 쥐고 있다가 한 곡씩 내준다.
 //
 // 소스를 한 번 호출하면 곡이 무더기로 오는데 선택은 한 곡씩이라

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 경로 테스트 헬퍼. 로그인한 사용자를 세션에 꽂고, 경로에 JSON으로 요청한다.
 
 import type { NextFunction, Request, Response } from "express";

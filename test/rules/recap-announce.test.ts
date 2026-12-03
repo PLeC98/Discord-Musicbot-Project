@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-announce.ts: 새 리캡을 알리는 때. 분기는 첫 7일, 연은 첫 14일(1월은 연이 분기를 대신), 월간과 12월 예고는 없다. 날짜는 시간대로 센다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/available-memory.ts: 쓸 수 있는 메모리. macOS는 vm_stat의 free + inactive(os.freemem은 캐시로 쥔 페이지가 빠져 작다), 그 밖은 os.freemem
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";

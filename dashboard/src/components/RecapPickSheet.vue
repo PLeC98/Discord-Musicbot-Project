@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!-- 리캡 스테이지 안 아래에서 내용만큼 올라오는 기간 고르기 판. 표지의 고르기 버튼과 이야기 위쪽의 기간 버튼이 같이 쓴다.
      판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 바깥 막을 누르거나 닫기로 닫는다 -->
 <template>

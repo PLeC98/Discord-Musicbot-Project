@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 모델 정보(모델 프로필 config/ai-models, 가격표 config/ai-prices)를 받는 길 하나. 정기적으로는 받지 않는다.
 // 가격표를 받지 못해도 모델 프로필은 쓴다(가진 가격표로 센다). 실패는 여기서 warn으로 남기고, 모델 프로필 쪽 실패만 던진다
 

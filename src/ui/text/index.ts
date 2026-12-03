@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 문구의 진입점. 언어를 받아 그 언어의 번들을 준다. 언어 폴더(locales/<언어>/bot/)를 밖에서 직접 import하지 않는다
 
 import * as ko from "../../../locales/ko/bot/index.ts";

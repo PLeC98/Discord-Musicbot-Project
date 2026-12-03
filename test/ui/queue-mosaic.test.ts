@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-mosaic: /queue 썸네일 모자이크의 칸 이미지(thumbnails)와 워커에서 그린 한 장(card-render/render)
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 개인 데이터 받기(내보내기). 입구(디스코드 /privacy, 대시보드)가 같은 묶음을 만든다: data.json(정본), personal-plays.csv, README.txt.
 // 대시보드 로그인 기기 기록은 대시보드 입구가 복호화해 넘길 때만 넣는다(디스코드로 보낸 파일은 디스코드 CDN에 올라가기 때문).
 // 개인 기록 부분은 조회 워커가 문자열로 만든다. 받기 간격은 입구마다 따로 센다(대시보드 파일에만 기기 기록이 들어 있어 디스코드에서 받았어도 대시보드는 막지 않는다)

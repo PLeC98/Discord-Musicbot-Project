@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 서버 화면의 조작 한 줄. spread면 양끝까지 펼친다.
        한 곡 반복 중에는 이전 곡, 다음 곡이 지금 곡 다시 시작이라 기록, 대기열이 없어도 쓸 수 있다 -->

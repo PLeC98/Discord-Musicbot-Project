@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // scripts/download.ts: 응답 헤더나 다음 청크가 정한 시간 동안 오지 않으면 끊고, 느리지만 꾸준한 큰 파일은 끝까지 다운로드하며, 2xx가 아니면 상태 코드와 주소를 담아 예외를 던진다
 
 import { test, after } from "node:test";

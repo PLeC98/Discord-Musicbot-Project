@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사운드클라우드 곡, 세트, 스트림. 모두 yt-dlp가 읽는다(run.ts).
 
 import { answerShape, readInfo } from "../ytdlp-info.ts";

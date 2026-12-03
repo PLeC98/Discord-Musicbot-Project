@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/view-as.ts: 권한 수준 오버라이드.
 //
 // 판정 로직(src/usecases/permissions.ts)은 그대로 두고 입력(권한, 역할)만 교체하므로 UI와 서버 강제가 함께 따라온다. 진짜 운영자의 세션에서, 그 서버의 실제 계층보다 낮을 때만 바꾼다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * AI 보조가 실패한 요청을 다시 할지, 얼마나 기다릴지 정한다. 요청은 하지 않는다.
  */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 DB 브라우저의 청취 기록 문구. 격자가 함께 쓰는 문구는 db-grid에 있다.
 // 곡 정보는 봇이 영상 제목, 음악 카드, 채널로 판정한 것이고, 여기서 고친 것은 판정보다 앞서 모든 서버의 통계에 반영된다
 

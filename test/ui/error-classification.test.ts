@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube, src/rules/error-kind.ts: yt-dlp 문장에 붙는 이름(codeOf)과 종류(errorKind), 재시도, 폴백 판별(is*Error)이 같은 문장을 같은 뜻으로 구분하는지 한 표로 본다.
 // "순서"라고 적은 행은 봇 감지 규칙과 겹쳐 그보다 먼저 봐야 하는 문장이다
 

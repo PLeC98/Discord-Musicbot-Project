@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 날짜, 시각 선택. 날짜는 헤더에서 연도, 월 목록으로 갈 수 있고 달력은 좌우로 드래그해 넘긴다. 시간은 휠(가운데를 누르면 직접 입력).
        로그가 없는 날, 월은 막고 연도 목록과 달 넘기기에서는 뺀다 -->

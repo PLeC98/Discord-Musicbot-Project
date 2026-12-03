@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 소스가 같이 쓰는 요청 헬퍼. 요청은 서비스마다 공유 HTTP 클라이언트(infra/http)를 지나므로 호출 결과가 남는다
 
 import { setTimeout as sleep } from "node:timers/promises";

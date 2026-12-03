@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/user-settings.ts, users-db.ts: 사람별 설정(개인 언어). 셋 중 하나(정한 적 없음, 직접 고른 자동, 언어), 필드가 모두 비면 행을 지운다,
 // 틀린 값은 정하지 않은 것으로 읽는다, 구조 버전이 맞지 않으면 열지 않는다. 서버 언어는 봇 기본 언어와 같아도 남는다
 

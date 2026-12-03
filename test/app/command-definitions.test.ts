@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands, src/ui/command-localizations.ts: 명령 정의의 기본값은 고정한 정의와 같고, 언어별 문구는 그 언어에 맞는 디스코드 로케일 키로 담긴다
 
 import { withTestLanguage } from "../helpers/test-language.ts";

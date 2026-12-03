@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 모델 프로필(config/ai-models)에서 대시보드로 나가는 형식. 화면도 읽으므로 Node에 기대지 않는 이 파일에 둔다
 
 // showIf: 다른 필드(key)가 이 값(equals)일 때만 보인다

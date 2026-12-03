@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드를 연다. 열 주소마다 HTTP 서버 하나(같은 앱). 연 주소나 못 연 원인을 남긴다.
 // ::(모든 주소)를 열지 못하면(IPv6가 꺼진 기기) 0.0.0.0으로, ::1을 열지 못하면 그 주소만 빼고 연다. 포트가 겹치면 아무것도 열지 않는다
 

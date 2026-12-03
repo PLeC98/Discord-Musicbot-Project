@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/args.ts, src/sources/youtube, src/player/player.ts: 라이브(HLS) 재생 경로의 불변식.
 // HLS만 ffmpeg에 주소를 넘긴다(다른 스트림이 이 길로 새면 httpHeaders와 폴백이 빠진다). 라이브는 길이가 없어 탐색, 반복도 따로 다룬다
 

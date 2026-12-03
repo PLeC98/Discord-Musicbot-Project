@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 드롭다운의 선택지와 필터링. 단일 선택, 다중 선택이 같이 쓴다
 import { koMatch } from "../../../src/rules/ko-search.ts";
 

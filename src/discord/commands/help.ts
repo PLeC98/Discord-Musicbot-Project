@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /help: 첫 화면(분류마다의 설명), 분류 메뉴, 한 분류의 명령 줄. 메뉴와 뒤로 버튼은 discord/interactions/help가 받는다.
 // 본인에게만 보이는 화면이라 줄마다 보는 사람이 그 명령을 쓸 수 있는지 자물쇠로 표시한다
 

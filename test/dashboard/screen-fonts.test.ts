@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/assets의 화면 글꼴(Google Sans Flex, Pretendard, Twemoji): 언어마다 화면이 그리는 글자가 글꼴의 unicode-range 안에 있는지 검사한다. 걸리면 그 문자의 글꼴(서브셋)을 추가한다.
 // 화면 문구 파일은 Vue를 import하는 모듈이라 import하지 않고 TypeScript 파서로 문자열만 추출한다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 한국어 봇 문구 번들 전부(화면도 쓰는 것은 shared)
 
 export * from "./shared.ts";

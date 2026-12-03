@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경 백업(설정 내보내기의 login-background 종류). ZIP의 login-background/ 아래에 index.json(다 만든 배경, 지금 배경, 화면 값, 한도)과
 // 배경마다 내는 파일(files.ts의 형식)을 저장 위치 그대로 담는다. 만드는 중, 실패한 배경은 담지 않는다.
 // 불러오기는 통째로 바꾼다: 파일의 배경을 새 id로 저장 위치에 먼저 풀고(기록에 없는 폴더라 아직 보이지 않고, 도중에 꺼지면 다음에 켤 때 치운다),

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 상호작용 진입점 하나. 슬래시 명령과 그 자동완성은 이름으로 명령 모듈을, 버튼, 메뉴, 모달은 종류와 custom_id 접두사로 핸들러를 선택한다(discord/interactions/).
 // 처리가 예외를 던지면 여기서 한 번 남기고 알린다(명령, 핸들러는 제 catch를 두지 않는다).
 

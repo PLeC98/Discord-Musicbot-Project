@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/search-results.ts: /search 결과 화면. 카드(헤더 줄, 결과 줄, 연령 인증 푸터)와 카드 밖의 선택 메뉴
 
 import { test, afterEach } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // DB 스냅샷의 형식. 화면도 import하므로 Node 없는 모듈이다.
 
 /** 스냅샷에 담는 DB(파일 이름에서 .db를 뺀 것). 뜨고 정리하는 차례다 */

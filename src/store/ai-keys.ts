@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조의 키(프로바이더마다 하나. 버텍스는 서비스 계정 JSON). 비밀 표(store/secrets)에 암호화해 둔다.
 // 키는 저장할 때의 주소(binding: 그 프로바이더가 요청을 보내는 곳)에 묶인다. 주소가 바뀌면 키를 내주지 않는다(다시 입력해야 한다).
 

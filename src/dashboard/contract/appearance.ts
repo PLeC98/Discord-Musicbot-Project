@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 파비콘. 운영자 패널에서 크기 슬롯마다 올리고 교체하고 삭제한다. 이미지는 봇이 사람이 건드리지 않는 저장 위치에 둔다(dashboard/appearance)
 // 브라우저도 읽으므로 Node를 import하지 않는다
 // 슬롯 크기와 다른 정사각형 이미지는 봇이 그 크기로 다시 만든다. 정사각형이 아니면 화면이 이미지 편집 대화상자로 잘라 올린다(봇은 래스터는 정사각형만 받는다)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/ai-requests.ts: AI 리퀘스트 로그, 사용량 통계 저장. 쓰기, 필터, 페이지 넘기기, 저장 용량 맞추기, 삭제, 필드 자르기
 
 import { plain, rule } from "../../src/rules/rule-problem.ts";

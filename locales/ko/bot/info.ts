@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 정보 화면(/ping, /license, /nowplaying)의 문구. 값은 호출부가 말로 적어 넘긴다.
 // 핑의 🏓 는 유니코드 그대로
 

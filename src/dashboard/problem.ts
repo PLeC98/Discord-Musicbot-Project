@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 HTTP 오류 응답(RFC 9457 problem details)을 보낸다. 본문의 모양은 contract/problem이 만든다.
 // GET /problems/<코드> 는 그 코드의 설명이다(RFC 9457: 열 수 있는 type은 사람이 읽을 설명을 준다)
 

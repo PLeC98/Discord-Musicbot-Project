@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/text/shared.ts: 봇과 대시보드(브라우저), 그리기 워커가 같이 쓰는 봇 문구의 진입점.
 // import하는 모듈을 타입 import까지 따라가며 discord.js, Node 내장 모듈, 바깥 패키지가 없는지, 오류 안내 문장에 디스코드에서만 읽히는 형식이 없는지 본다
 // (공유 문장의 꾸밈은 굵게, 코드 두 가지)

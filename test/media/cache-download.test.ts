@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/cache-download.ts: 캐시 다운로드의 분기마다 다운로드한 경로, 캐시 DB에 쓴 것, 트랙에서 고친 것을 고정한다. 저장소는 임시 DB, 외부 도구와 소스는 가짜
 
 import fs from "node:fs";

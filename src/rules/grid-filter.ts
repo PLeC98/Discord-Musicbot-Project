@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 격자(캐시 DB, 청취 기록 표)의 필터 식(DB Browser for SQLite의 열 필터 문법)을 읽고 비교한다. 봇과 화면(입력란 미리보기)이 같이 쓰므로 Node를 import하지 않는다.
 // 정규식의 시간 상한은 백엔드가 둔다. 여기의 길이 상한과 겹친 반복 거절은 입력란에서 먼저 알리려는 것이다
 

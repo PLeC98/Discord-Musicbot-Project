@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 시작: 계정과 봇 정보를 먼저 요청하고, 표시 언어를 정해 문구를 채운 뒤 앱을 만들어 마운트한다(처음 그리는 글자부터 고른 언어로 그린다)
 
 import type { RouteRecordRaw } from "vue-router";

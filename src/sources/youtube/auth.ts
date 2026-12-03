@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브에 어떻게 붙는가. POToken 플러그인, 쿠키, 유튜브용 yt-dlp 옵션, 인증 상태 로그.
 
 import path from "path";

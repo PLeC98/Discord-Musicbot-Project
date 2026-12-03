@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 반복 전환 효과: 효과 선택과 길이(없음이면 꺼짐) 한 줄 -->
   <div class="flex flex-col gap-2 text-sm">

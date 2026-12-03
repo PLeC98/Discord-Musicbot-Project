@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // DB 스냅샷. 설정(settings.db), 사용자 데이터(users.db), 청취 기록(listening.db)을 DB 폴더의 backups/ 에 SQLite 백업으로 뜬다(쓰는 중에도 한 시점의 사본).
 // 셋은 같은 종류와 시각으로 한 묶음이다. 비밀값은 암호문 그대로라 같은 SECRETS_KEY가 있어야 복호화된다.
 //   daily           하루 한 번(기동 시 오늘 것이 없으면 + 한 시간마다 살핀다). DB마다 7개. 이름에 뜬 시각까지 담는다(목록, 후보 고르기가 이름의 시각을 본다)

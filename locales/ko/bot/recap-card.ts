@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 리캡 카드 이미지(디스코드 /recap, 채널에 올린 리캡, 대시보드 공유)의 문구. 값은 rules/listening-recap이 낸다.
 // 이미지는 등록한 글꼴과 CJK 대체 글꼴(ui/card-render/fonts)로 그리므로 그 글꼴에 있는 글자만 쓴다
 

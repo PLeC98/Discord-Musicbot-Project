@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // NDJSON 파일 destination. LogSink.destinations에 얹히는 소비자 하나.
 //
 // 파일 쓰기는 facade(logger.ts)가 아니라 destination에 둔다. pino transport와 같은 자리라 로거를 바꿔도 호출부는 그대로다.

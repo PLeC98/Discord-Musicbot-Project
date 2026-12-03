@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 도구와 외부 값을 확인한다: bgutil, ffmpeg의 새 버전, 고정한 bgutil 태그의 커밋과 lockfile 취약점, Cloudflare IP 대역, yt-dlp 서명 키.
 // 매주 vendor-updates 워크플로가 실행하고, 로컬에서도 돌릴 수 있다.
 //

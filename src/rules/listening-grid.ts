@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 청취 기록 표(운영자 패널 DB 브라우저)의 표, 열, 행 형식과 행을 만드는 규칙. 화면도 읽으므로 Node에 기대지 않는다
 
 import type { ColumnKind } from "./grid-filter.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 쓰는 bgutil 빌드 하나. 기동 시 기록(vendor/bgutil/state.json)의 active를 한 번 읽어 둔다.
 // 서버와 yt-dlp 플러그인이 다른 설치에서 짝지어지지 않게, 기록이 그 뒤에 바뀌어도 다시 시작할 때까지 처음 읽은 것을 쓴다
 

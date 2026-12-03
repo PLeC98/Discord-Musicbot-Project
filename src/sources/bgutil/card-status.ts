@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 bgutil 카드의 설치 상태. 기록은 호출할 때마다 새로 읽는다(터미널의 install:bgutil이 바꿀 수 있다)
 
 import config from "../../config/index.ts";

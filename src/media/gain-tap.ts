@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 게인 탭: 파이프라인(ffmpeg, 측정 단계, 출력 스트림) 하나가 볼륨 정규화의 게인을 묻고 측정값을 넘기는 곳.
 // 만드는 것은 플레이어의 게인 조절기(player/gain-control)이고, media는 player를 import할 수 없어 타입만 여기 둔다.
 

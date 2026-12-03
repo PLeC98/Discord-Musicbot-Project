@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /system: 봇 운영자에게만 봇 상태를 이미지 두 장으로 보여 준다(ui/system-card). 값과 판정은 대시보드 봇 상태 탭과 같다(dashboard/status의 statusCore, rules/status-levels).
 // 이미지는 워커 스레드에서 그려 몇백 ms 걸릴 수 있다. 미뤄 둔 응답은 Components V2로 바꿀 수 없어 V2 자리표시자를 먼저 보내고 이미지를 첨부해 고친다
 

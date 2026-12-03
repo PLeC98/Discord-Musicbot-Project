@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 운영자 공지(서버 관리의 공지 보내기, 다시 시작 공지)의 디스코드 임베드 문구. 모양(아이콘, 색)은 공유 타입의 ANNOUNCE_STYLE.
 // 대시보드의 미리보기도 이 문구를 쓴다(봇이 보낼 때와 같게)
 

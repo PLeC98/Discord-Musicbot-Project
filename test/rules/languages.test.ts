@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/languages.ts: 언어 맞추기. 브라우저 언어와 Accept-Language는 언어 부분까지 맞추고, 디스코드 로케일은 적힌 것과 정확히 같은 것만 받는다
 
 import { withTestLanguage } from "../helpers/test-language.ts";

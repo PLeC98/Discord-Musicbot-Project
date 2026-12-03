@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts, src/usecases/controls.ts: 곡이 끝나는 길마다 무엇이 남나("트랙 종료" 줄, 레지스트리, 세션 저장).
 // 진짜 오디오 플레이어는 stop() 안에서 곧바로 Idle을 내보낸다. 하네스의 가짜는 내보내지 않으므로 여기서 그렇게 만든다.
 

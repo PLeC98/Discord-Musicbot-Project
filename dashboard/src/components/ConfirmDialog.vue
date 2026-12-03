@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 되돌리기 어려운 일을 하기 전에 묻는 M3 대화상자. 바깥을 누르면 취소한다.
        설명에 문단, 굵은 글이 섞이면 body 대신 기본 슬롯을 쓴다(같은 글자 모양 안에 그린다) -->

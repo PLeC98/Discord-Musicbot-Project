@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 연령 제한 콘텐츠(운영자 단위). 켤 때는 무엇이 열리는지 알리고 확인을 받고, 끄기는 바로 한다. 저장 바와 상관없이 곧바로 서버에 쓴다 -->
   <BaseCard icon="no_adult_content" :title="T.title">

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연령 제한 콘텐츠를 틀어도 되는가.
 //   운영자가 꺼 두었으면(config/age-content) age-content-off
 //   서버가 연령 제한 채널에서만(store/guild-settings의 agePlace, 기본)인데 봇이 든 음성 채널이 연령 제한 채널이 아니면 age-channel-only

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 서버 설정 화면이 주고받는 서버별 설정 값의 타입과 비교 함수. 화면(dashboard/src)과 봇이 같이 쓴다(Node를 import하지 않는다).
 
 import type { AgePlace } from "./age-place.ts";

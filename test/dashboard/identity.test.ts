@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/identity.ts: 지금 로그인한 사용자(/api/me)와 로그인 전 화면이 쓰는 봇 정보(/api/bot)
 
 process.env.OWNER_ID = "owner";

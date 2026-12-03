@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/app-emoji-image.ts: 올린 이미지로 앱 이모지 만들기(돌리고, 뒤집고, 정사각형으로 자르고, 128px).
 // 방향은 귀퉁이 색으로 본다: 원본은 왼쪽 위 40×40만 빨갛고 나머지는 파랗다
 

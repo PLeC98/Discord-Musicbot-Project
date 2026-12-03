@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 자동재생 출처(재생목록)의 주소를 어떤 모양으로 저장하나. 목록을 가리키는 부분만 남긴다.
 //
 //   스포티파이  종류와 id만(si= 같은 공유 추적 쿼리, 지역 경로 intl-xx/, spotify: URI 모양을 버린다)

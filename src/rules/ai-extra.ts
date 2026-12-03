@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 설정의 추가 파라미터(extra) 파서. 요청을 만드는 쪽, 설정 검사, 화면이 같은 파서를 쓴다. Node를 import하지 않는다
 
 import { rule, type RuleProblem } from "./rule-problem.ts";

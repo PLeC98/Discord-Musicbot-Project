@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/vertex-url.ts: 버텍스 AI 주소. 리전, 프로젝트, 모델 필드가 요청을 다른 호스트로 보내지 못하는지
 
 import { logRuleLine } from "../../src/rules/text/index.ts";

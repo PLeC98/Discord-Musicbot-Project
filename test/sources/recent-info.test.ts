@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/recent-info.ts: 받아 둔 유튜브 영상 정보. 줄이기, 캐시하지 않는 것, 꺼내기(만료, 사본), 상한과 밀어내기, 개수
 
 import { test, beforeEach } from "node:test";

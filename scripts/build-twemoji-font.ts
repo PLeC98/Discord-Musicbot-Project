@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 이모지 글꼴(Twemoji 이미지를 컬러 글꼴로 바꾼 수정본)을 만든다. 손으로 실행하고 결과물은 저장소에 넣는다.
 //   node scripts/build-twemoji-font.ts                    emoji-test.txt를 unicode.org에서 다운로드한다
 //   node scripts/build-twemoji-font.ts <emoji-test.txt>   다운로드해 둔 파일로 만든다

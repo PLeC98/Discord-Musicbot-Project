@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 재생에 어떻게 공급하나. 답: { via: "url" | "pipe" | "file", live, cacheable, list? }.
 //   url   ffmpeg에 주소를 준다. 받아서 파이프로 넘길 수 없는 것 전부다. HLS 재생목록과 DASH 세그먼트 목록은 안이
 //         상대 경로라 ffmpeg가 기준 위치를 알아야 하고, 세그먼트도 직접 받아 와야 한다. list가 어느 목록인지 적는다

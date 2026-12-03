@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/instance-lock.ts: 같은 폴더에서는 프로세스 하나만 잠금을 쥔다. 다른 프로세스도 막고, 쥔 프로세스가 강제로 죽으면 OS가 놓는다
 
 import { test, after } from "node:test";

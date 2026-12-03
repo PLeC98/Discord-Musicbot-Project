@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 필터 창. 휴대폰은 바텀 시트, 그 밖은 가운데 팝업이다. 안의 필터는 선택하는 대로 바로 반영된다(적용 버튼이 없다).
        시트 드래그: 핸들, 헤더는 늘, 내용은 맨 위에서 아래로 드래그할 때(대기열 시트와 같은 손짓) -->

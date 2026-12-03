@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- bgutil 설치에 없는 것의 안내. 프로그램은 설치 주소를 덧붙이고, 폴더는 권한을 안내한다 -->
   <span class="block">{{ T.missingTitle }}</span>

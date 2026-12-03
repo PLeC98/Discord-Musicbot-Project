@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin-mounts.ts, src/dashboard/index.ts: 운영자 패널의 모든 경로(/api/admin 아래)와 밖의 운영자 전용 경로가
 // 로그인하지 않으면 401, 운영자가 아니면 403을 반환한다. 라우터를 따로 붙여도(개별 라우터의 검사), 실제 앱에서도(/api/admin 가드 미들웨어) 같다.
 // 경로는 라우터의 경로 목록에서 꺼내므로 새로 추가한 경로도 자동으로 포함된다

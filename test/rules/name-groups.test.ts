@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/name-groups.ts: 이름 짝으로 같은 가수, 같은 곡을 묶고, 대표 키와 표시 이름을 정한다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 곡 추가(대기열 창 맨 위). 넣을 수 없으면 이유(봇과 같은 문장), 봇이 음성 채널 밖이면 부르기를 표시한다.
        입력란은 type="search"다(안드로이드 키보드 위 자동 채우기 바가 뜨지 않는다). 주소로 보이는 글은 검색하지 않는다.

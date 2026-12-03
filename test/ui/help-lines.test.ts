@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/help-lines.ts: /help의 명령 줄을 명령 정의와 명령 모듈의 help(섹션, 권한)에서 만든다.
 // 실제 명령 목록으로 만든 줄을 적어 둔다(명령, 설명, 옵션 이름, 권한을 바꾸면 여기도 바뀐다)
 

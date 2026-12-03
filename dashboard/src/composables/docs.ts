@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 저장소로 가는 주소(첫 화면, 설명서 docs/). 저장소는 봇이 알려 준 소스 주소(SOURCE_REPO_URL, 없으면 원본 프로젝트)이고 기본 브랜치(HEAD)를 본다.
 // 설명서는 주소 형식을 아는 곳(GitHub, GitLab)만 잇는다. 모르면 링크를 두지 않는다(틀린 주소로 보내느니 없는 편이 낫다)
 

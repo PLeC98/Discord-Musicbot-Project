@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 라이선스 대화상자(계정 메뉴)
 
 const title = "라이선스";

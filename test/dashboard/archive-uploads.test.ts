@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/archive-uploads.ts: 백업 불러오기에 올린 파일은 세션마다 하나만 둔다. 새로 올리면 앞의 것을, 세션이 끝나면 그 세션의 것을 삭제한다
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

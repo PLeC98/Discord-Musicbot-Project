@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 지금 어느 서버의 작업인가(와 무슨 작업인가). 서버 작업의 진입점(디스코드 이벤트 핸들러, 대시보드 서버 경로, 라이브러리 리스너)이 문맥을 붙이면
 // 그 뒤의 타이머, Promise, await가 문맥을 잇는다. 새어 나온 오류를 그 서버로 돌릴 때(app/resilience),
 // 실행한 자식 프로세스가 어느 서버의 무슨 일인지 적을 때(infra/process-registry) 읽는다.

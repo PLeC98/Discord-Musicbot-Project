@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 명령 정의(배포 JSON)에 번역이 있는 언어마다 그 언어로 받는 디스코드 로케일 키로 *_localizations를 단다.
 // 기본 언어도 담는다(담지 않으면 en-US 사용자가 en-GB 값을 보는 식으로 디스코드가 다른 로케일로 폴백한다). 그 언어에 빠진 문구는 담지 않아 디스코드가 기본값을 보여 준다
 

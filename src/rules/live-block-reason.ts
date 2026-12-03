@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 곡을 대기열에 넣어도 되나. 넣을 수 없으면 이유 코드("live-no-ffmpeg"), 넣을 수 있으면 null.
 // 시작 전 라이브(예정된 방송, 최초 공개)는 막지 않는다. 틀 차례에 아직 시작 전이면 그때 알리고 넘긴다(live-upcoming)
 //   live-no-ffmpeg  라이브를 틀 ffmpeg 능력(https, HLS)이 없다. ffmpeg에 주소를 주는 라이브(유튜브)만 확인한다.

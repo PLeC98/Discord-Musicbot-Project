@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-display.ts: 대기열을 보여 주는 곳들의 공통 생김새.
 //
 // `/queue`와 대기열 버튼이 같은 줄을 쓰고, 재생 패널과 /queue 편집이 같은 메뉴 항목을 쓴다(각자 만들면 한쪽만 고쳐 표시가 달라진다).

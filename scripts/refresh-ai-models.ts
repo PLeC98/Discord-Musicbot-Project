@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 모델 프로필, 가격표 다운로드. pnpm run update:models (--force면 해시가 같아도 모델 프로필을 받는다)
  *

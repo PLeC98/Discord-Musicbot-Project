@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts의 _stopWith: 재생 중이면 무음 프레임 다섯을 보낸 뒤 멈추고(stop()), 그 밖이면 바로 멈춘다(stop(true)).
 // 무음을 내보내는 동안은 멈추는 중이고, 상한이 지나도 Idle이 아니면 바로 멈춘다. 대시보드는 그동안도 곡이 바뀌기를 기다린다.
 

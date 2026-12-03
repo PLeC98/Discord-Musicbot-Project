@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 리퀘스트 로그 DB(ai-requests.db). AI 보조가 모델과 주고받은 것(requests)과 그 가벼운 통계(usage)를 둔다.
 // requests는 원문까지 담아 무거워 저장 용량(AI_LOG_MAX_MB)을 넘으면 오래된 것부터 삭제한다. usage는 가벼워 삭제하지 않는다(로그를 삭제해도 통계는 남는다).
 // 설정이 아니므로 백업, 내보내기에는 담지 않는다.

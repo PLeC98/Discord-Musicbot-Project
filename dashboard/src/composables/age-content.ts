@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연령 제한 콘텐츠(운영자 단위, 봇의 config/age-content). 켜면 연령 제한 탭이 생기고, 끄면 연령 관련 설정은 어디에도 보이지 않는다.
 // 저장 바와 상관없이 곧바로 서버에 쓴다. 읽기 전에는 꺼진 채로 그린다
 

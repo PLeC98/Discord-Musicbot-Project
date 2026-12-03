@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/app-emojis.ts, app-emoji-glyphs.ts: 앱 이모지 목록(입력란 문자), 이미지, 이미지 글꼴.
 // 이미지는 캐시 폴더에 미리 둬 CDN에 가지 않는다
 

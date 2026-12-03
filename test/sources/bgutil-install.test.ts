@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/: 버전 폴더에 다운로드(install), 기록(state), 봇이 읽는 번들(bundle), 기동 정리(cleanup), 실행 테스트(trial).
 // 다운로드의 체크아웃, npm, tsc는 가짜이고(가짜 tsc가 build/main.js를 쓴다), 실행 테스트 자체는 /ping에 응답하는 작은 가짜 서버를 실제로 띄운다
 

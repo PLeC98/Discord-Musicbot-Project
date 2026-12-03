@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 문구 번들의 계약(타입만, Node 없는 모듈. 화면도 타입을 가져온다).
 // 언어 모듈은 기준 언어(한국어) 모듈과 같은 모양이어야 한다. 문구 문자열은 언어마다 다르니 string으로 넓히고, 뜻이 있는 값(아이콘 키, 주제, 경고 수준, 문제 코드)은 그대로 둔다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AcoustID 계정 연결. 연결 요청의 링크와 코드를 보여 주고, 운영자가 AcoustID에서 승인하면 그 키를 서비스 키로 저장한다.
 // 한 번에 하나만 두고 메모리에만 둔다(봇이 다시 뜨면 운영자가 연결을 다시 시작한다)
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 바, 새 리캡 알림 줄, 알림 채널
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";

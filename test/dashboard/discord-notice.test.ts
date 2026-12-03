@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/discord-notice.ts: 대시보드에서 한 조작을 디스코드의 알림 채널에 알린다
 
 import { test } from "node:test";

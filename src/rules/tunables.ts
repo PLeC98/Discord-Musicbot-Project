@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영 설정값. 대시보드에서 고치고 settings.db의 "tunables" 문서에 둔다.
 // 이름, 값은 .env 값과 같은 모양(대문자 이름, 글자 값)이다. 읽는 길(config의 envReaders)이 하나라 검사, 단위 바꾸기, 다듬기가 .env 값과 같다.
 // 화면도 import하므로 Node 없는 모듈이다. 라벨, 설명은 화면 문구표(locales/ko/screen/tunables.ts)에 있다.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/identity.ts의 /api/me/recent-login: 최근 로그인인지 확인한다(204, 오래됐으면 reauth-required). 로그인 여부만 본다(운영자가 아니어도 됨).
 // within은 해당 조작의 허용 시간이고 기본(10분)보다 길게는 받지 않는다
 

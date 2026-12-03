@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/stores.ts, sqlite.ts: DB 파일마다 구조 버전이 맞지 않을 때의 방침. 저절로 새로 만들거나 그 자리에서 올리지 않는다.
 // 어느 파일이든 열지 않고 멈춘다. 캐시, 실행 상태는 삭제하고 다시 시작하라고 안내하고, 설정은 그 DB를 만든 봇으로 실행하라고 안내한다.
 

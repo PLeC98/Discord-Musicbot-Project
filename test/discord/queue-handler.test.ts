@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/queue-handler.ts: /queue 화면의 버튼, 메뉴. 누른 때의 대기열로 하고 다시 그리며, 곡 버튼의 결과는 모두에게 알린다.
 // 플레이어는 대기열만 진짜처럼 바뀌는 가짜, 권한 검사는 실제 판정 함수에 가짜 멤버를 넘긴다(서버 관리자는 통과, 봇과 다른 채널에 있으면 거절)
 

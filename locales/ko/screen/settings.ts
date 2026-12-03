@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기, 내 데이터
 
 const title = "설정";

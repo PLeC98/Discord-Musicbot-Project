@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { codedError, codeOf, messageOf } from "../../rules/error-kind.ts";
 import path from "path";
 import { spawnSync } from "child_process";

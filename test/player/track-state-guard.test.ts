@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/track-state.ts: 현재곡, 대기열, 기록은 이 파일만 바꾼다(src 전체를 훑는다). 다른 곳에서 직접 바꾸면 저장이 그 변화를 모른다.
 
 import { test } from "node:test";

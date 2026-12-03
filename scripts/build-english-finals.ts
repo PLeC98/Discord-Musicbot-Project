@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 조사 헬퍼(infra/josa)가 쓰는 영어 끝소리 표(data/english-finals.json)를 만든다. 손으로 실행한다.
 //   node scripts/build-english-finals.ts
 //

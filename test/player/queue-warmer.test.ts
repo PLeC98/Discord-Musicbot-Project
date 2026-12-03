@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/queue-warmer.ts: 대기열 앞부분을 캐시에 올려 두는 계약. 핵심은 조작 중에 움직이지 않는 것이다(움직이면 곧 쓸모없어질 곡을 계속 다운로드한다).
 // 협력자는 전부 주입해 실 파일, 네트워크 없이 판정만 본다
 

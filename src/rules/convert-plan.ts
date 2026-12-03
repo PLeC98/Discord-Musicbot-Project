@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 다운로드한 오디오를 캐시 규격(`.opus`)으로 어떻게 만드나. probe 결과 하나로 copy인지 transcode인지만 반환한다.
 // 상한(REMUX_MAX_KBPS)은 Opus를 Opus로 다시 인코딩할지에만 걸린다. 코덱이 다르면 비트레이트를 비교할 수 없다(mp3 128k와 Opus 128k는 다르다).
 // 변환 목표는 소스 비트레이트와 무관하다. 송출이 128k라 그 위는 버려진다.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 유튜브 쿠키 입력. 카드가 아니라 연령 제한 탭 유튜브 카드의 입력란 아래에 들어간다(ConfigTunables의 in- 슬롯) -->
   <div class="flex flex-col gap-2">

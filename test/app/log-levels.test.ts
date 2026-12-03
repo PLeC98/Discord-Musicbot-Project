@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/log-levels.ts: 운영 설정값의 로그 수준을 로거와 터미널에 넣는다. 실시간 로그 탭의 설정 창에서 바꾸면 바로 반영된다
 
 import { test, after } from "node:test";

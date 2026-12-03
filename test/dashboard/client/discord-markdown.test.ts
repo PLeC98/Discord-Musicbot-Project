@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/discord-markdown.ts: 공지 미리보기의 마크다운. 화면은 CSP로 style 속성을 막으므로 스타일은 클래스로만 지정한다
 
 import { test } from "node:test";

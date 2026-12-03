@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/search-pick.ts, src/rules/autocomplete-budget.ts: 검색에서 선택한 곡의 값(유튜브, 스포티파이)과 자동완성이 검색을 기다릴 시간
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /queue: 다음 곡들을 본인에게만 보여 준다(ui/queue-view). 재생 패널의 대기열 버튼도 같은 화면을 연다(openQueue).
 // 보기 화면의 썸네일 모자이크는 WAIT까지만 기다리고, 늦으면 이미지 없이 보내고 나중에 붙이지 않는다.
 // 첫 응답은 미루면 Components V2로 바꿀 수 없어 기다린 뒤 바로 응답한다

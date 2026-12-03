@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 요소에서 값을 읽는 헬퍼
 
 /** 입력 이벤트가 난 입력란의 값(input, textarea, select) */

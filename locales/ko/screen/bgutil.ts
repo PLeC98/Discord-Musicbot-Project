@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 업데이트 탭의 bgutil(POToken 공급자) 카드와, 다시 시작 창의 bgutil 설치 물음
 
 import type { BgutilNeed } from "../../../src/sources/bgutil/status-types.ts";

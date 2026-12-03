@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/model-name.ts: AI 모델 이름 앞의 서비스 이름은 떼고 모델 ID에 있는 이름은 둔다
 
 import { test } from "node:test";

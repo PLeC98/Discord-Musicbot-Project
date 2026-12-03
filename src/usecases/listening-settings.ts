@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 기록과 개인 기록의 켜기, 끄기, 삭제와 청취 기록의 정리. 설정을 먼저 바꾸고(이때부터 쓰기와 조회가 막힌다) 행은 나눠서 삭제한다.
 // 봇이 나간 서버는 LEFT_KEEP_MS가 지나면 같은 방식으로 삭제하고(그 안에 돌아오면 그대로 둔다), 봇이 꺼진 동안 나간 서버는 기동할 때 찾는다
 

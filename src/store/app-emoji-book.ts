@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇의 앱 이모지 전부를 메모리에 두고, 설정에 적힌 토큰을 찾을 때 쓴다.
 // 아이콘의 옛 이름과 유니코드는 app이 넣는다(이 층은 ui를 import할 수 없다).
 import type { AppEmoji, EmojiBook } from "../rules/app-emoji-token.ts";

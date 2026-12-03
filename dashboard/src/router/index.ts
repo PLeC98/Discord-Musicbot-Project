@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 import { useUserStore } from "../stores/user.ts";
 import { session } from "../composables/session.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /system 이미지의 문구. 용어는 대시보드 봇 상태 탭과 같다.
 // 이미지는 등록한 글꼴(ui/card-render/fonts)로만 그리므로 그 글꼴에 있는 글자만 쓴다
 

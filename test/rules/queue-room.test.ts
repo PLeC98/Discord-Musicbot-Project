@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/queue-room.ts: 대기열에 더 넣을 수 있는 곡 수
 
 import { test } from "node:test";

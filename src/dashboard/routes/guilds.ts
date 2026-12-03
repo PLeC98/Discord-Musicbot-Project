@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /api/guilds 아래. 호출하는 유스케이스마다 라우터를 나눈다
 
 import express from "express";

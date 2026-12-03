@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /language 패널의 메뉴. 내 언어(language:me)는 누구나 DM에서도 고르고, 서버 언어(language:guild)는 서버 관리자만 고른다(고를 때 다시 확인한다).
 // 고르면 바로 저장하고 패널을 새 개인 언어로 다시 그린다. 서버 언어를 바꾸면 그 서버의 재생 패널은 변경 알림을 받은 쪽이 다시 그린다
 

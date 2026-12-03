@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 세그먼트로만 주는 소리를 차례로 받아 내보내는 읽기 스트림.
 //
 // 무엇을 받을지는 출처(FragmentSource)가 정하고, 여기는 받아 내보내는 일만 한다: 다음 세그먼트를 미리 받아 두고, 멈추거나 5xx, 네트워크 오류면

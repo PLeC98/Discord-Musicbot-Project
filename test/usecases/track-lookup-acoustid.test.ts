@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/track-lookup.ts의 AcoustID 조회: 지문을 만들어 조회하고, 키 거절, 캐시 파일 없음, 끔을 다룬다. 네트워크와 ffmpeg는 가짜, 이름은 지어낸 것
 
 import { test, after } from "node:test";

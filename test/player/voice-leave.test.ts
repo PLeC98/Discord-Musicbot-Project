@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-leave.ts: 플레이어 없이 음성 채널에만 남은 봇을 뺀다.
 // 가짜 서버(helpers/lingering-guild)로 무엇을 어떤 차례로 보냈는지 본다
 

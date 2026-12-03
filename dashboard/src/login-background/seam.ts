@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 반복 전환 효과: 끝에 닿기 전에 걸고(멈춘 장면 겹치기, 오버레이 색, 검게, 블러), 처음으로 돌아간 때에 해제한다.
 // 레이어는 호출부가 그 틀에 맞춰 그린다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/save-targets.ts: 운영자 패널의 저장 바 하나가 고친 편집기를 탭 순서로 저장, 되돌린다
 
 import { test } from "node:test";

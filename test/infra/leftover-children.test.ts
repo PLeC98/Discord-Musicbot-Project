@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/leftover-children.ts: 이전 실행이 남긴 자식 프로세스를 기동 시 내린다.
 // 실행마다 파일 하나. 기록을 남긴 봇이 끝났을 때만, 이름, 시작 시각이 맞는 자식과 그 손자를 내린다. 목록을 읽지 못하면 아무것도 내리지 않고 기록을 둔다.
 // 진짜 프로세스, 파일은 건드리지 않는다

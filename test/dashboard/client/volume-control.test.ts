@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/volume-control.ts: 볼륨 슬라이더가 언제 보내는지. 서버가 받아들인 값, 보내는 중인 값으로 구분한다
 
 import { test } from "node:test";

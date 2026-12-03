@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log 전체: 문구(서술자)로 찍은 한 줄이 한 프로세스 안에서 터미널, 실시간 로그(SSE), 로그 파일, 로그 파일 보기까지 같은 글과 문구 코드로 간다.
 // 로그 테스트 언어로 찍으면 네 출구 모두 바꾼 글이다(옮긴 줄이 문구표를 거치는지 보는 기준)
 

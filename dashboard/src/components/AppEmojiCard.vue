@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 앱 이모지 탭의 카드: 운영자가 더한 이모지(이름 고치기, 삭제)와 봇 내장 아이콘(보기만), 남은 슬롯 -->
   <BaseCard icon="add_reaction" :title="T.title">

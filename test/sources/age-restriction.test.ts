@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/external-caches.ts, src/sources/youtube: 연령 제한 폴백. externalCaches 레지스트리 라운드트립 + youtubeSource.isAgeRestrictedError 판별, 운영자, 서버 단위의 연령 제한 콘텐츠 설정.
 
 import os from "node:os";

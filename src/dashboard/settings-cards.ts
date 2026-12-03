@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면의 카드마다 누가 보고 고치는가. 화면에 보내는 것(GET), 받는 것(PATCH), 카드의 경로, 서버 화면의 설정 버튼(hasSettings)이 이 표 하나를 본다.
 // 보는 사람(Viewer): 권한 수준 오버라이드를 반영한 계층(view-as의 tierOf)과 봇을 추방할 수 있는지(오버라이드 중이면 늘 아니다)
 

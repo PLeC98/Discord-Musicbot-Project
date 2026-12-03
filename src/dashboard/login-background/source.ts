@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 원본: 링크에서 다운로드하고(직접 링크는 infra/safe-url), 무엇인지 읽어 본다(다운로드 단계). 올린 파일의 Content-Type은 믿지 않는다.
 // 정지 이미지는 sharp로 읽고(픽셀 수 상한), 움직이는 것(영상, 움짤)은 ffmpeg로 읽는다. ffmpeg에는 늘 READ_ARGS를 붙인다:
 // 재생 목록, 이어 붙이기 목록처럼 다른 파일, 주소를 읽는 형식을 막고(형식 필터링) 파일 말고는 열지 않는다(프로토콜 필터링).

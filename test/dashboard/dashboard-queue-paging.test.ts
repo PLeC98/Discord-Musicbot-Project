@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 대기열을 구간으로 나눠 담는 경로.
 // 큐 전체를 매 응답에 담지 않는다. 조작 응답도 상태를 통째로 돌려주므로,
 // 화면이 펼쳐 둔 창(?queue=n)을 그대로 지켜주지 않으면 목록이 접힌다.

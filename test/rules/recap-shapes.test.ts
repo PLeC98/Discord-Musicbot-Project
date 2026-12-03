@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/recap-shapes.ts: 모양의 반지름, 모양 사이 보간, 경로, M3 Expressive 스프링의 넘침과 멎는 시간
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면(/setting, /setchannel, /setplaylistlimit)과 그 결과. 응답 템플릿(ui/frame)으로 그린다.
 // 서버 설정을 바꿔 저장한 결과는 완료 색, 설정 화면, 취소, 현재 값은 기본 색
 

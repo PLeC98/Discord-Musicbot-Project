@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 옮기기 커밋이 정말 옮기기만 했는지 본다.
 //
 //   node scripts/verify-move.ts            마지막 커밋

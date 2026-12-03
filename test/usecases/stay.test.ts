@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/stay.ts: 24/7 켜기, 끄기. 자리는 봇이 있는 채널(없으면 부른 사람의 채널에 붙은 뒤), 스테이지는 받지 않는다
 
 import { test, after, afterEach } from "node:test";

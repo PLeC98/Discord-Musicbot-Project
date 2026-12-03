@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/guild-context.ts: 서버 문맥이 타이머, 약속, await를 따라가고, 묶은 리스너는 쏜 쪽과 상관없이 그 서버로 돈다.
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 인터넷 라디오가 스트림에 담아 보내는 곡 제목을 읽는다.
 //   ICY     요청에 Icy-MetaData: 1을 붙이면 응답의 icy-metaint 바이트마다 길이 바이트 하나(16바이트 단위)와 메타데이터 블록이 끼어 온다.
 //           소리로 넘기기 전에 떼어 내야 한다(코덱과 상관없다. Ogg FLAC 방송도 보낸다)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 게이트웨이 연결: 끊김, 재연결, 재연결하지 않음을 로그로 남기고, 봇이 켜진 뒤 재연결한 횟수와 지금 몇 번째 시도인지를 센다.
 // discord.js는 연결이 닫힐 때마다 shardReconnecting을, 재연결되면 shardResume(세션 재개), shardReady(새 세션)를,
 // 재연결해도 같은 닫힘 코드면(토큰, 인텐트) shardDisconnect를 낸다. 연결 오류는 shardError로 온다.

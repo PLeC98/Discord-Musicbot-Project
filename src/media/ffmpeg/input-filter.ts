@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ffmpeg가 남이 준 바이트를 읽을 때 `-i` 앞에 붙이는 입력 필터.
 // 재생 목록, 이어 붙이기 목록처럼 다른 파일, 주소를 읽는 형식(hls, concat, image2 등)을 막고(형식 필터링) 그 입력 말고는 열지 않는다(프로토콜 필터링).
 // 형식은 디먹서 이름이다(확장자가 아니다: mov가 mp4, m4a, matroska가 webm, aac가 ADTS). 목록에 없는 디먹서로 판별되면 열기가 실패한다

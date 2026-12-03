@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 줄의 레벨 칩, 색(실시간 로그와 로그 파일 보기가 같이 쓴다)
 
 import type { LevelName } from "../../../src/infra/log/levels.ts";

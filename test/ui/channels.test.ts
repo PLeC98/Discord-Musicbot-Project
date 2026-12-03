@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/channels.ts: 글을 보낼 수 있는 채널, 봇이 메시지를 보낼 수 있는 채널, 재생 패널을 올릴 수 있는 채널
 
 import { test } from "node:test";
