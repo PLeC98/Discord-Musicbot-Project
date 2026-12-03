@@ -137,6 +137,8 @@ test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다",
 test("처음 켜면 만 14세 확인을 거쳐 저장하고(확인 시각), 설정 메뉴에 비공개 세션, 사용 중지, 사용 중지 및 기록 삭제를 둔다. 메뉴로 사용 중지하면 지난 기록이 있을 때 다시 사용과 기록 삭제", async () => {
   const ask = await clicked("privacy:on");
   assert.deepEqual(buttonsOf(ask), ["privacy:on-ok", "privacy:cancel"]);
+  assert.match(textOf(ask), /만 14세 이상인가요[?]/);
+  assert.doesNotMatch(textOf(ask), /현재 설정/, "청취 기록 패널의 머리말 없이 따로 묻는다");
   assert.equal(userSettings.listeningOf("u1"), null, "확인 화면은 저장하지 않는다");
   const on = await clicked("privacy:on-ok");
   assert.equal(userSettings.listeningOf("u1")?.on, true);

@@ -67,6 +67,7 @@ const account = () => ({
   erasedTitle: "계정을 삭제했어요",
   erased: "봇에 저장된 개인 데이터를 삭제했어요. 접속기록은 관련 법령 및 개인정보 처리방침에 따라 1년 동안 보존해요.",
   onConfirm: "만 14세 이상만 켤 수 있어요. 만 14세 미만이면 법정대리인의 동의가 있어야 해요.",
+  onTitle: "만 14세 이상인가요?",
   onAgree: "만 14세 이상이에요",
   /** 내보내기 묶음의 README.txt. generatedAt: 만든 때(ISO), dashboard: 대시보드에서 받았나(기기 기록이 들어 있다) */
   readme: ({ generatedAt, dashboard }: { generatedAt: string; dashboard: boolean }) =>

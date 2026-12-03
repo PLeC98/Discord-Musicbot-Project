@@ -29,8 +29,6 @@ const listening = {
   confirmDelete: "삭제",
   loadFailed: "청취 기록 설정을 불러오지 못했어요.",
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
-  /** 처음 켤 때의 확인 창 제목. 설명과 버튼은 디스코드와 같은 문장(bot.privacy) */
-  ageTitle: "만 14세 이상인가요?",
 };
 
 /** 기록 보관 기간 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록) */
