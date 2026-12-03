@@ -11,8 +11,8 @@ const user = {
   /** step: 단계 이름(count, settings, requester, sessions) */
   accountEraseStepFailed: ({ step, error }: { step: string; error: string }) => `계정 삭제 단계 ${step} 실패(한 시간 뒤 다시 함): ${error}`,
   accountEraseResumeFailed: ({ error }: { error: string }) => `남은 계정 삭제 이어 가기 실패(한 시간 뒤 다시 함): ${error}`,
-  accountExportAborted: ({ error }: { error: string }) => `내 데이터 ZIP 전송 중단: ${error}`,
-  accountExportFailed: ({ error }: { error: string }) => `내 데이터 받기 실패(이번 받기는 간격에 세지 않음): ${error}`,
+  accountExportAborted: ({ error }: { error: string }) => `개인 데이터 ZIP 전송 중단: ${error}`,
+  accountExportFailed: ({ error }: { error: string }) => `개인 데이터 받기 실패(이번 받기는 간격에 세지 않음): ${error}`,
 };
 
 export { user };

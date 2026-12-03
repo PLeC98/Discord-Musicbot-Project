@@ -164,9 +164,9 @@ const TEXT: ErrorTable = {
   // 새로고침 버튼이 화면(/help, /system)을 다시 그리다 실패했다
   "refresh-failed": () => error("failed", "정보를 새로고침하지 못했어요.", "명령어를 다시 입력하여 새 패널로 조회해 주세요."),
   "channel-set-failed": () => error("failed", "채널 지정에 실패했어요.", "채널을 조회하지 못했거나 저장에 실패했어요. 권한 설정을 확인해보고, 잠시 후 시도해도 오류가 발생한다면 봇 운영자에게 알려주세요."),
-  "age-confirm-required": () => warning("state", "먼저 나이를 확인해 주세요!", "내 청취 기록은 만 14세 이상만 켤 수 있어요."),
+  "age-confirm-required": () => warning("state", "먼저 나이를 확인해 주세요!", "청취 기록 기능은 만 14세 이상만 켤 수 있어요."),
   "account-erase-failed": () => error("failed", "계정을 삭제하지 못했어요.", "아무것도 삭제하지 않았어요. 잠시 뒤에 다시 시도해 주세요."),
-  "export-too-soon": ({ minutes }) => warning("waiting", "조금 뒤에 다시 받을 수 있어요!", `내 데이터는 10분에 한 번만 받을 수 있어요. ${minutes}분 뒤에 다시 시도해 주세요.`),
+  "export-too-soon": ({ minutes }) => warning("waiting", "조금 뒤에 다시 받을 수 있어요!", `개인 데이터는 10분에 한 번만 받을 수 있어요. ${minutes}분 뒤에 다시 시도해 주세요.`),
   "settings-save-failed": () => error("failed", "설정을 저장하지 못했어요.", "데이터베이스나 저장소에 문제가 있어요. 봇 운영자에게 알려주세요."),
   "stats-busy": () => warning("state", "통계를 계산 중인 요청이 많아요!", "잠시 뒤에 다시 시도해 주세요."),
   "stats-failed": () => error("failed", "통계를 불러오지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),

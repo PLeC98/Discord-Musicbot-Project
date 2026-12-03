@@ -55,7 +55,7 @@ identityRouter.put("/me/language", requireAuth, (req, res) => {
 // 내 청취 기록(개인 기록)의 상태, 바꾸기, 최근 들은 기록
 identityRouter.use("/me/listening", myListeningRouter);
 
-// 내 데이터 받기와 계정 삭제
+// 개인 데이터 받기와 계정 삭제
 identityRouter.use("/me/account", createMyAccountRouter());
 
 // 최근 로그인인지 확인한다(204). 화면이 위험한 작업의 확인 창을 열기 전에 요청하고, 오래됐으면 reauth-required로 응답한다.

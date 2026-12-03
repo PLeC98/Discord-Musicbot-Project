@@ -1,4 +1,4 @@
-// /privacy 패널: 내 청취 기록(개인 기록) 켜기, 비공개 세션, 사용 중지, 삭제, 내 데이터 받기, 계정 삭제. /incognito의 답도 그린다.
+// /privacy 패널: 내 청취 기록(개인 기록) 켜기, 비공개 세션, 사용 중지, 삭제, 개인 데이터 받기, 계정 삭제. /incognito의 답도 그린다.
 // 설정 바꾸기는 선택 메뉴 하나(항목마다 무엇이 되는지 한 줄), 꺼져 있으면 사용 설정 버튼 하나다.
 // 기록 삭제, 계정 삭제, 처음 켜기(만 14세 확인)는 바로 하지 않고 이 자리에 확인과 취소 버튼을 그린다. T는 보는 사람의 문구표(본인에게만 보이는 패널)
 
@@ -76,7 +76,7 @@ function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo =
   return container;
 }
 
-/** 내 데이터 받기의 응답. name: 첨부한 묶음 파일 이름(attachment://로 연결한다) */
+/** 개인 데이터 받기의 응답. name: 첨부한 묶음 파일 이름(attachment://로 연결한다) */
 function exportReply(T: BotText, name: string) {
   const a = T.privacy.account();
   const container = frame({ icon: "stats", title: a.exportTitle, body: a.exportBody });

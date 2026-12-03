@@ -142,7 +142,7 @@ test("처음 켜면 만 14세 확인을 거쳐 저장하고(확인 시각), 설�
   assert.equal(userSettings.listeningOf("u1")?.on, true);
   assert.ok(userSettings.agreedAtOf("u1"), "만 14세 확인 시각");
   assert.deepEqual(actionsOf(on), ["incognito", "pause", "delete"]);
-  assert.deepEqual(buttonsOf(on), ["privacy:export", "privacy:erase"], "켜져 있으면 켜기 버튼 대신 메뉴, 아래에 내 데이터 버튼");
+  assert.deepEqual(buttonsOf(on), ["privacy:export", "privacy:erase"], "켜져 있으면 켜기 버튼 대신 메뉴, 아래에 개인 데이터 버튼");
   assert.match(textOf(on), /현재 설정: \*\*사용 중\*\*/);
 
   const incognito = await clicked("privacy:action", { values: ["incognito"] });
@@ -203,7 +203,7 @@ test("확인한 적이 있으면 다시 켤 때는 묻지 않는다", async () =
   assert.deepEqual(actionsOf(resumed), ["incognito", "pause", "delete"]);
 });
 
-test("내 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨부하고, 10분 안에 다시 누르면 남은 시간을 알린다", async () => {
+test("개인 데이터 받기는 본인에게만 보이는 새 답에 묶음을 첨부하고, 10분 안에 다시 누르면 남은 시간을 알린다", async () => {
   await clicked("privacy:on-ok");
   const ix = press("privacy:export");
   await interactionCreate.execute(fakeBot(), ix);

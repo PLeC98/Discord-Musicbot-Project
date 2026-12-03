@@ -1,4 +1,4 @@
-// src/usecases/account-export.ts, src/store/personal-export-rows.ts: 내 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 옛 형식의 리캡, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 입구가 넘길 때만.
+// src/usecases/account-export.ts, src/store/personal-export-rows.ts: 개인 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 옛 형식의 리캡, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 입구가 넘길 때만.
 // 받기 간격은 입구마다 받기 시작할 때 세고, 실패하거나 지우면 되돌린다
 
 import { test, after } from "node:test";

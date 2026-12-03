@@ -1,4 +1,4 @@
-// 내 데이터 받기에 넣을 개인 청취 기록: 읽기와 CSV, data.json의 personalPlays 문자열. 조회 워커가 자기 읽기 전용 연결로 호출한다
+// 개인 데이터 받기에 넣을 개인 청취 기록: 읽기와 CSV, data.json의 personalPlays 문자열. 조회 워커가 자기 읽기 전용 연결로 호출한다
 // (수만 줄을 읽고 문자열로 만드는 일을 음성 프레임 타이머가 도는 메인 스레드에서 하지 않는다)
 
 import type Database from "better-sqlite3";

@@ -1,4 +1,4 @@
-// /privacy 패널의 버튼과 메뉴(설정 바꾸기, 보관 기간, 내 데이터), /incognito 답의 끄기 버튼. 누구나 누를 수 있고 DM에서도 동작한다.
+// /privacy 패널의 버튼과 메뉴(설정 바꾸기, 보관 기간, 개인 데이터), /incognito 답의 끄기 버튼. 누구나 누를 수 있고 DM에서도 동작한다.
 // 비공개 세션, 사용 중지, 보관 기간은 바로 저장하고, 기록 삭제와 계정 삭제는 확인 화면을, 처음 켜기는 만 14세 확인을 거친다.
 // 열린 재생의 누적 정리는 사용자 설정이 바뀌었다는 알림에 맡긴다
 
@@ -24,7 +24,7 @@ import { route, type Route } from "./route.ts";
 
 // 저장할 일. delete, erase는 확인 화면만 그린다(저장하지 않는다)
 const SAVES: Record<string, PersonalAction> = { pause: "pause", "delete-ok": "delete" };
-// 디스코드 첨부로 보내는 내 데이터 묶음의 상한(바이트). 디스코드의 첨부 상한(서버 부스트에 따라 다르다)보다 낮게 잡는다. 넘으면 대시보드로 안내한다
+// 디스코드 첨부로 보내는 개인 데이터 묶음의 상한(바이트). 디스코드의 첨부 상한(서버 부스트에 따라 다르다)보다 낮게 잡는다. 넘으면 대시보드로 안내한다
 const ATTACHMENT_MAX = 8 * 1024 * 1024;
 const EXPORT_NAME = "my-data.zip";
 
@@ -60,7 +60,7 @@ async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteracti
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-// 내 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 디스코드 몫을 따로 센다.
+// 개인 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 디스코드 몫을 따로 센다.
 // 기록이 많으면 묶는 데 3초를 넘을 수 있어 버튼을 먼저 받아 두고 답은 후속 메시지로 보낸다
 async function exportData(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const T = privateText(interaction);

@@ -54,7 +54,7 @@ type RecapReply = { recap: Recap };
 type GridJob = { file: string; table: ListeningTable; query: GridQuery; locale: string };
 /** 청취 기록 표의 답. total: 그 표의 전부, matched: 필터에 맞는 것. 필터 식이 틀렸거나 오래 걸리면 거절 */
 type GridReply = { ok: true; rows: ListeningRow[]; matched: number; total: number } | GridRefusal;
-/** 내 데이터 받기에 넣을 개인 기록 */
+/** 개인 데이터 받기에 넣을 개인 기록 */
 type ExportJob = { file: string; userId: string };
 
 type Waiting = { resolve: (reply: never) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
@@ -154,7 +154,7 @@ function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limi
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
 }
 
-/** 그 사람의 개인 기록을 내 데이터 받기에 넣을 문자열로 워커에서 만든다. 예외는 queryStats와 같다 */
+/** 그 사람의 개인 기록을 개인 데이터 받기에 넣을 문자열로 워커에서 만든다. 예외는 queryStats와 같다 */
 function queryExportPlays(userId: string, limits: Limits = {}): Promise<ExportPlaysReply> {
   return send<ExportPlaysReply>((file) => ({ exportPlays: { file, userId } satisfies ExportJob }), limits);
 }

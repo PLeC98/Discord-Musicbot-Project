@@ -1,4 +1,4 @@
-// /privacy: 내 청취 기록(개인 기록)을 켜고, 사용 중지하고, 삭제하고, 내 데이터를 받고, 계정을 삭제하는 패널을 본인에게만 보여 준다. DM에서도 쓴다.
+// /privacy: 내 청취 기록(개인 기록)을 켜고, 사용 중지하고, 삭제하고, 개인 데이터를 받고, 계정을 삭제하는 패널을 본인에게만 보여 준다. DM에서도 쓴다.
 
 import { SlashCommandBuilder, type ButtonInteraction, type ChatInputCommandInteraction, type StringSelectMenuInteraction } from "discord.js";
 import type { AnywhereCommand } from "../../app/command-loader.ts";

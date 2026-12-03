@@ -120,7 +120,7 @@ const SHARED = {
   "settings-save-failed": { status: 500, title: "Could not save settings" },
   "account-erase-failed": { status: 500, title: "Could not erase the account" },
   "age-confirm-required": { status: 409, title: "Age confirmation required" },
-  // 내 데이터 받기의 간격(사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
+  // 개인 데이터 받기의 간격(입구, 사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
   "export-too-soon": { status: 429, title: "Export requested too soon", params: ["minutes"] },
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
