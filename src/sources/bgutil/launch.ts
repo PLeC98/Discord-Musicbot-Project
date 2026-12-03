@@ -14,8 +14,12 @@ const ENTRY = path.join("build", "main.js");
 // 서버보다 먼저 싣는 코드: 띄운 쪽이 열어 둔 표준 입력이 닫히면(어떻게 끝나든 OS가 닫는다) 서버도 끝난다. bgutil은 고치지 않는다
 const EXIT_WITH_PARENT = "data:text/javascript,process.stdin.on('end',()=>process.exit(0));process.stdin.on('error',()=>process.exit(0));process.stdin.resume();";
 
+// Node 의 전역 navigator 를 끈다. 있으면 bgutil 이 jsdom 의 navigator 를 넣지 않아 BotGuard 가 Node 를 보고, 그 무결성 토큰으로 만든 POT 는 유튜브가 403 으로 거절한다(bgutil #287).
+// 플래그를 모르는 Node 에서는 넣지 않는다(모르는 플래그면 서버가 뜨지 않는다)
+const NO_GLOBAL_NAVIGATOR = process.allowedNodeEnvironmentFlags.has("--no-experimental-global-navigator") ? ["--no-experimental-global-navigator"] : [];
+
 /** node에 넘길 인자(cwd는 server 폴더) */
-const serverArgs = (port: number) => ["--import", EXIT_WITH_PARENT, "build/main.js", "-p", String(port), "-H", HOST];
+const serverArgs = (port: number) => [...NO_GLOBAL_NAVIGATOR, "--import", EXIT_WITH_PARENT, "build/main.js", "-p", String(port), "-H", HOST];
 
 /** OS가 준 빈 포트. 열었다 곧바로 닫으므로 서버가 열기 전에 남이 잡을 수 있다(그때 서버는 곧 끝난다) */
 function pickFreePort(): Promise<number> {

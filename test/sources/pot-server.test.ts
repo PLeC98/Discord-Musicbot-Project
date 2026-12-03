@@ -72,7 +72,9 @@ test("켜져 있고 설치돼 있으면 서버 폴더에서 빈 포트, 127.0.0.
   await withConfig({ bgutil: { enabled: true } }, async () => {
     await server.start();
     assert.equal(spawned.length, 1);
-    const [flag, preload, ...rest] = spawned[0].args;
+    // 앞의 node 플래그(전역 navigator 끄기)는 launch 시험이 본다
+    const args = spawned[0].args;
+    const [flag, preload, ...rest] = args.slice(args.indexOf("--import"));
     assert.equal(flag, "--import");
     assert.match(preload, /^data:text\/javascript,.*process\.stdin/, "봇이 끝나면(표준 입력이 닫히면) 서버도 끝나는 코드를 먼저 싣는다");
     assert.deepEqual(rest, ["build/main.js", "-p", "45001", "-H", "127.0.0.1"]);
