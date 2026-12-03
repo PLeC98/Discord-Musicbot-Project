@@ -292,7 +292,6 @@ const official = {
       nextOffset: offset + part.length,
     };
   },
-
 };
 
 // 검색 화면 청크의 searchTracks 해시. 청크 주소는 기본 번들의 청크 이름 표({번호:"xpui-routes-search"})와 해시 표({번호:"<8자>"})로 찾는다. 못 찾으면 예외를 던진다
