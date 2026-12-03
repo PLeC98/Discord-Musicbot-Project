@@ -55,11 +55,11 @@ function eraseText(a: ReturnType<BotText["privacy"]["account"]>) {
 function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
   const t = T.privacy.panel();
   const a = T.privacy.account();
-  // 계정 삭제와 처음 켤 때의 만 14세 확인은 지금 설정을 보여 줄 일이 아니라 패널 머리말 없이 따로 묻는다
+  // 확인(기록 삭제, 처음 켤 때의 만 14세 확인, 계정 삭제)은 지금 설정을 보여 줄 일이 아니라 패널 머리말 없이 따로 묻는다
+  if (confirm === "delete") return confirmRow(frame({ icon: "stats", title: t.confirmTitle }), t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
   if (confirm === "on") return confirmRow(frame({ icon: "person", title: a.onTitle }), a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel);
   if (confirm === "erase") return confirmRow(frame({ icon: "person", title: a.eraseTitle }), eraseText(a), button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
-  if (confirm === "delete") return confirmRow(container, t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
   if (state.kind === "on") container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.incognitoNote(commandMention("incognito", guildId))}`));
   if (state.kind === "off") container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(button("on", t.turnOn, ButtonStyle.Success)));
   else container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(actionMenu(t, state)));

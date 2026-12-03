@@ -165,6 +165,8 @@ test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인
   recorded("u1");
   const confirm = await clicked("privacy:action", { values: ["delete"] });
   assert.deepEqual(buttonsOf(confirm), ["privacy:delete-ok", "privacy:cancel"]);
+  assert.match(textOf(confirm), /개인 청취 기록을 삭제할까요[?]/);
+  assert.doesNotMatch(textOf(confirm), /현재 설정/, "청취 기록 패널의 머리말 없이 따로 묻는다");
   assert.deepEqual(actionsOf(confirm), [], "확인 화면에는 메뉴가 없다");
   assert.equal(userSettings.listeningOf("u1")?.on, true, "확인 화면은 저장하지 않는다");
 
