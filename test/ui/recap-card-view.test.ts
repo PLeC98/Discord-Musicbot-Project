@@ -59,19 +59,33 @@ test("같은 리캡의 카드는 한 번만 그리고 기억한다", async () =>
   const input = { recap, scope: "guild" as const, name: "서버", owner: null, ownerId: "1", period: { kind: "month" as const, y: 2026, m: 10 }, ongoing: false, language: "ko" as const };
   const before = asked.length;
   assert.equal(keptRecapCard(input), null, "그리기 전에는 기억한 카드가 없다");
-  const [first, second] = await Promise.all([recapCardImage(input), recapCardImage(input)]);
+  const [first, second] = await Promise.all([recapCardImage(input, "u1"), recapCardImage(input, "u1")]);
   assert.ok(first && first === second, "동시에 호출하면 하나로 묶는다");
-  assert.equal(await recapCardImage(input), first, "다시 호출하면 기억한 것");
+  assert.equal(await recapCardImage(input, "u1"), first, "다시 호출하면 기억한 것");
   assert.equal(keptRecapCard(input), first, "그린 뒤에는 그리지 않고 꺼낼 수 있다");
   assert.equal(asked.length - before, 2, "이미지는 한 번만 받는다(판 이미지와 큰 칸 이미지)");
   assert.ok(
     asked.some((url) => url.endsWith("/bbbbbbbbbbb/maxresdefault.jpg")),
     "1위 곡은 큰 썸네일",
   );
-  assert.equal(await recapCardImage({ ...input, recap: { ...recap, opened: false } }), null, "열리지 않은 리캡은 카드가 없다");
-  const dark = await recapCardImage({ ...input, style: "dark" });
+  assert.equal(await recapCardImage({ ...input, recap: { ...recap, opened: false } }, "u1"), null, "열리지 않은 리캡은 카드가 없다");
+  const dark = await recapCardImage({ ...input, style: "dark" }, "u1");
   assert.ok(dark && dark !== first, "바탕이 다르면 다른 카드");
   assert.equal(asked.length - before, 2, "바탕을 바꿔도 이미지는 다시 받지 않는다");
+});
+
+test("새로 그리는 것은 모두 합쳐 넷, 한 사람은 하나씩만 기다린다(같은 카드를 기다리는 것은 세지 않는다)", async () => {
+  const top = entry("ddddddddddd");
+  const recap = { version: 2, opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "outro", cards: [{ kind: "summary", heardMs: 1, plays: 1, days: 1, topSong: top, topArtist: null, topBroadcast: null, personality: null }] }] } as unknown as Recap;
+  const input = (m: number) => ({ recap, scope: "guild" as const, name: "서버", owner: null, ownerId: "9", period: { kind: "month" as const, y: 2025, m }, ongoing: false, language: "ko" as const });
+  const first = recapCardImage(input(1), "a");
+  assert.equal(await recapCardImage(input(2), "a"), "busy", "같은 사람의 두 번째 새 그리기");
+  const others = [recapCardImage(input(1), "b"), recapCardImage(input(3), "c"), recapCardImage(input(4), "d"), recapCardImage(input(5), "e"), recapCardImage(input(6), "f")];
+  const done = await Promise.all([first, ...others]);
+  assert.ok(Buffer.isBuffer(done[1]), "같은 카드를 기다리는 사람은 줄을 잡지 않는다");
+  assert.ok(Buffer.isBuffer(done[2]) && Buffer.isBuffer(done[3]) && Buffer.isBuffer(done[4]));
+  assert.equal(done[5], "busy", "다섯 번째 새 그리기");
+  assert.ok(Buffer.isBuffer(await recapCardImage(input(6), "f")), "줄이 비면 다시 그린다");
 });
 
 test("큰 칸 이미지는 큰 썸네일(maxresdefault)을 받아 큰 정사각형으로 굽는다", async () => {

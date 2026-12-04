@@ -14,6 +14,7 @@ import { sharedTextFor } from "../text/shared.ts";
 import { infoOf, type Language } from "../../rules/languages.ts";
 import { ensureFonts } from "../card-render/canvas-fonts.ts";
 import { FACES, FAMILIES, type Face } from "../card-render/fonts.ts";
+import { ellipsized } from "../card-render/fit-text.ts";
 import { drawIcon } from "../card-render/icon-paths.ts";
 import type { CardIcon, StatusIcon } from "../card-render/icons.ts";
 
@@ -84,12 +85,7 @@ function pen(g: SKRSContext2D, c: Colors) {
     return g.measureText(s).width;
   };
   /** maxWidth를 넘으면 뒤를 잘라 말줄임표를 붙인다 */
-  const fit = (s: string, { face, size }: Pick<TextStyle, "face" | "size">, maxWidth: number) => {
-    if (width(s, face, size) <= maxWidth) return s;
-    const chars = [...s];
-    while (chars.length && width(`${chars.join("").trimEnd()}…`, face, size) > maxWidth) chars.pop();
-    return chars.length ? `${chars.join("").trimEnd()}…` : "";
-  };
+  const fit = (s: string, { face, size }: Pick<TextStyle, "face" | "size">, maxWidth: number) => ellipsized(s, maxWidth, (t) => width(t, face, size));
   /** x, y는 기준선. end면 x가 오른쪽 끝. maxWidth를 주면 넘을 때 말줄임표를 붙인다 */
   const text = (s: string, x: number, y: number, style: TextStyle & { maxWidth?: number }) => {
     const shown = style.maxWidth === undefined ? s : fit(s, style, style.maxWidth);

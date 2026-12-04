@@ -66,8 +66,11 @@ async function recapOf(interaction: Opener, scope: RecapScope, period: RecapPeri
   return r;
 }
 
-// 가로 리캡 이미지. 그리지 못하면 null(실패는 그리기 워커가 로그에 남긴다)
-const imagesOf = (input: RecapCardInput): Promise<Buffer[] | null> => recapWideImages(input).catch(() => null);
+// 가로 리캡 이미지. 그리기 대기열이 차 있거나 그리지 못하면 null(이미지 없이 보낸다. 그리기 실패는 그리기 워커가 로그에 남긴다)
+const imagesOf = (input: RecapCardInput, by: string): Promise<Buffer[] | null> =>
+  recapWideImages(input, by)
+    .then((images) => (images === "busy" ? null : images))
+    .catch(() => null);
 
 // 이미지의 이름과 언어: 채널에 올리면 서버 언어와 올린 사람의 서버 표시 이름(개인 리캡), 아니면 보는 사람의 언어
 function cardWhoOf(interaction: Opener, scope: RecapScope, shared: boolean): Pick<RecapCardInput, "scope" | "name" | "owner" | "ownerId" | "language" | "brand" | "brandArt"> {
@@ -101,7 +104,7 @@ async function recapView(interaction: Opener, state: RecapState) {
   const who = cardWhoOf(interaction, scope, shared);
   // 채널에 올리는 리캡은 늘 이미지
   const mode: RecapMode = shared ? "image" : state.mode;
-  const images = mode === "image" && r.recording && r.recap.opened ? await imagesOf({ ...who, recap: r.recap, period: r.period, ongoing: r.ongoing }) : null;
+  const images = mode === "image" && r.recording && r.recap.opened ? await imagesOf({ ...who, recap: r.recap, period: r.period, ongoing: r.ongoing }, interaction.user.id) : null;
   const panel = recapPanel(T, {
     scope,
     mode,

@@ -18,6 +18,7 @@ import type { Language } from "../../rules/languages.ts";
 import { sharedTextFor } from "../text/shared.ts";
 import { ensureFonts } from "../card-render/canvas-fonts.ts";
 import { CJK_FAMILIES, FACES, type Face } from "../card-render/fonts.ts";
+import { ellipsized } from "../card-render/fit-text.ts";
 import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
@@ -74,10 +75,7 @@ const UNSHOWN = /[\u0000-\u001f\u007f‪-‮⁦-⁩]/g;
 function fitted(g: SKRSContext2D, raw: string, face: Face, size: number, maxWidth?: number): string {
   const s = [...raw.replace(UNSHOWN, "")].slice(0, TEXT_MAX).join("");
   setFace(g, face, size);
-  if (maxWidth === undefined || g.measureText(s).width <= maxWidth) return s;
-  const chars = [...s];
-  while (chars.length && g.measureText(`${chars.join("").trimEnd()}…`).width > maxWidth) chars.pop();
-  return chars.length ? `${chars.join("").trimEnd()}…` : "";
+  return maxWidth === undefined ? s : ellipsized(s, maxWidth, (t) => g.measureText(t).width);
 }
 /** x는 왼쪽(center면 가운데), y는 기준선 */
 function text(g: SKRSContext2D, raw: string, x: number, y: number, style: { face: Face; size: number; color: string; maxWidth?: number; center?: boolean }) {
