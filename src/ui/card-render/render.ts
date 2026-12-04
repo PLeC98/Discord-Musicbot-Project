@@ -33,8 +33,8 @@ const CLOSE_GRACE_MS = 5_000;
 type Options = { timeoutMs?: number; idleMs?: number };
 type Entry = { id: number; job: Job; timeoutMs: number; idleMs: number; resolve: (images: Buffer[]) => void; reject: (error: Error) => void };
 let thread: Worker | null = null;
-// 워커에 넘긴 그리기(current, 하나)와 기다리는 그리기(queue)
-const queue: Entry[] = [];
+// 워커에 넘긴 그리기(current, 하나)와 기다리는 그리기(waiting)
+const waiting: Entry[] = [];
 let current: { entry: Entry; timer: NodeJS.Timeout } | null = null;
 let lastId = 0;
 let idle: NodeJS.Timeout | null = null;
@@ -73,7 +73,7 @@ function stop(one: Worker, error: Error) {
   if (thread !== one) return;
   thread = null;
   clearIdle();
-  const all = [...(current ? [current.entry] : []), ...queue.splice(0)];
+  const all = [...(current ? [current.entry] : []), ...waiting.splice(0)];
   if (current) clearTimeout(current.timer);
   current = null;
   for (const entry of all) entry.reject(error);
@@ -88,7 +88,7 @@ function clearIdle() {
 // 기다리는 작업을 워커에 넘긴다. 없으면 idleMs 뒤에 워커가 글꼴을 지우고 자체적으로 끝나게 한다. 새 그리기는 새 워커가 맡는다
 function next(idleMs: number) {
   if (current) return;
-  const entry = queue.shift();
+  const entry = waiting.shift();
   if (!entry) return closeWhenIdle(idleMs);
   clearIdle();
   const worker = (thread ??= spawn());
@@ -108,11 +108,11 @@ function next(idleMs: number) {
 
 function closeWhenIdle(idleMs: number) {
   clearIdle();
-  if (current || queue.length || !thread) return;
+  if (current || waiting.length || !thread) return;
   const one = thread;
   idle = setTimeout(() => {
     idle = null;
-    if (thread !== one || current || queue.length) return;
+    if (thread !== one || current || waiting.length) return;
     thread = null;
     one.postMessage({ close: true });
     setTimeout(() => void one.terminate(), CLOSE_GRACE_MS).unref();
@@ -123,7 +123,7 @@ function closeWhenIdle(idleMs: number) {
 /** 작업 하나를 대기열에 넣고 이미지들을 작업마다 정한 순서로 돌려준다. 시간 상한(워커에 넘긴 때부터)을 넘기거나 워커가 죽으면 예외를 던진다 */
 function render(job: Job, { timeoutMs = RENDER_TIMEOUT_MS, idleMs = IDLE_MS }: Options = {}): Promise<Buffer[]> {
   return new Promise<Buffer[]>((resolve, reject) => {
-    queue.push({ id: ++lastId, job, timeoutMs, idleMs, resolve, reject });
+    waiting.push({ id: ++lastId, job, timeoutMs, idleMs, resolve, reject });
     next(idleMs);
   });
 }
