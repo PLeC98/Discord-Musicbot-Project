@@ -54,11 +54,11 @@
             </div>
             <NoticeBox v-if="globalProblems.length" variant="note" tone="error" icon="error" class="mt-0!">{{ globalProblems.join("\n") }}</NoticeBox>
             <p class="text-sm text-on-surface-variant">{{ T.defaultsDesc }}</p>
-            <label class="block w-full @lg/card:w-60">
+            <label class="block w-full @lg/card:w-60" data-search="presence-interval">
               <span :class="FIELD_LABEL">{{ T.interval }}</span>
               <NumberInput v-model="draft.interval" :placeholder="T.ifEmpty(INTERVAL_DEFAULT)" :class="[FIELD, 'w-full']" />
             </label>
-            <section class="flex flex-col gap-2">
+            <section class="flex flex-col gap-2" data-search="presence-messages">
               <h3 class="text-sm font-semibold text-on-surface">{{ T.messages }}</h3>
               <PresenceMessageList v-model="messages" @add="messages.push(newMessage())" />
             </section>

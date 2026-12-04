@@ -8,7 +8,7 @@
   <BaseCard icon="model_training" :title="TM.title">
     <div class="flex flex-col gap-4">
       <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
-        <label class="block">
+        <label class="block" data-search="ai-provider">
           <span :class="FIELD_LABEL">{{ TM.provider }}</span>
           <SingleSelect :model-value="on ? draft.provider : ''" :options="providerOptions" :placeholder="text.fields.pick" @update:model-value="pickProvider" />
         </label>

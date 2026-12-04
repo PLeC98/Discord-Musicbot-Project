@@ -221,6 +221,7 @@ import type DbBrowserPanel from "../components/DbBrowser.vue";
 import BotRestartDialog from "../components/BotRestartDialog.vue";
 import AdminSearchDialog from "../components/AdminSearchDialog.vue";
 import { searchEntries, type SearchEntry } from "../composables/admin-search.ts";
+import { DETAIL_PARAM } from "../utils/admin-search-marks.ts";
 import { devOptions } from "../composables/dev-options.ts";
 import { SHOWN_LINES, type LogGap, type WireEntry } from "../../../src/infra/log/levels.ts";
 import type { LogRow } from "../utils/log-rows.ts";
@@ -309,7 +310,12 @@ const potokenHint = computed(() => Boolean(tunableSaved.value.COOKIES_SOURCE) &&
 // 패널 검색: 팝업이 열려 있는 동안만 목록을 만든다(보이는 탭, 운영 설정값의 표시 조건을 따른다). 고르면 그 탭으로 가서 항목을 표시한다
 const searchList = computed(() => (searchOpen.value ? searchEntries(TABS.value) : []));
 function goSearch(entry: SearchEntry) {
-  setTab(entry.tab);
+  const param = TAB_PARAM[entry.tab];
+  // 상세 화면 안의 항목: 다른 탭의 상세 표식은 지우고 그 탭과 상세를 함께 연다
+  if (entry.open && param) {
+    const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => !Object.values(TAB_PARAM).includes(k)));
+    void pushDown(router, route, { query: { ...query, tab: entry.tab, [param]: entry.open } });
+  } else setTab(entry.tab);
   // 운영 설정값의 행은 안쪽 여백이 없어 표시기를 넓게 띄운다
   if (entry.target) ringWhenShown(entry.target, { offset: entry.target.startsWith("[data-tunable") ? 8 : 2 });
 }
@@ -320,7 +326,7 @@ function goPotoken() {
 const TAB_KEY = "admin:tab";
 const savedTab = readStored(TAB_KEY);
 // 목록, 상세 편집기의 탭은 선택한 항목을 주소에 둔다(composables/list-detail). 주소에 그 표식이 있으면 그 탭으로 연다
-const TAB_PARAM: Record<string, string> = { autoplay: "genre", presence: "presence", ai: "ai" };
+const TAB_PARAM = DETAIL_PARAM;
 const route = useRoute();
 const router = useRouter();
 // 휴대폰(md 아래)은 탭을 선택하지 않았으면 탭 선택 화면

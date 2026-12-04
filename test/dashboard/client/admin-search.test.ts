@@ -28,6 +28,20 @@ test("보이는 탭과 그 탭의 운영 설정값, 카드만 넣는다. 운영 
   assert.ok(!entries.some((e) => e.tab === "appearance"), "숨은 탭의 항목은 없다");
 });
 
+test("상세 화면 안의 항목은 그 상세를 열고, 카드가 하나뿐인 탭은 카드 이름과 탭 이름이 같으면 탭 항목 하나로 둔다. 이름과 있는 곳이 모두 같은 항목은 없다", () => {
+  const tabs = [...TABS, { id: "ai", label: "AI 보조", icon: "campaign" }, { id: "presence", label: "상태 문구", icon: "headphones" }, { id: "autoplay", label: "자동재생", icon: "music_note" }] as const;
+  const entries = searchEntries(tabs);
+  const provider = entries.find((e) => e.id === "card:ai-provider");
+  assert.deepEqual([provider?.open, provider?.target], ["model", '[data-search="ai-provider"]']);
+  assert.equal(entries.find((e) => e.id === "card:genre-blocked")?.open, "@defaults");
+  assert.ok(!entries.some((e) => e.id === "card:presence" || e.id === "card:ai"), "탭 이름과 같은 카드는 탭 항목으로");
+  const keys = entries.map((e) => `${e.label}|${e.where.join(">")}`);
+  assert.deepEqual(
+    keys.filter((k, i) => keys.indexOf(k) !== i),
+    [],
+  );
+});
+
 test("고급 항목은 고급 설정 보기를 켰을 때만 찾는다(화면에 보이는 것과 같다)", () => {
   const advanced = TUNABLES.find((one) => one.advanced && one.group === "dashboard");
   assert.ok(advanced);
@@ -39,7 +53,7 @@ test("고급 항목은 고급 설정 보기를 켰을 때만 찾는다(화면에
 });
 
 test("순서: 이름이 검색어로 시작하는 것, 이름에 든 것, 있는 곳에 든 것. 초성으로도 찾는다", () => {
-  const entry = (label: string, where: string[] = []): SearchEntry => ({ id: label, label, where, tab: "settings", icon: "tune", target: null });
+  const entry = (label: string, where: string[] = []): SearchEntry => ({ id: label, label, where, tab: "settings", icon: "tune", open: null, target: null });
   const list = [entry("캐시 크기", ["일반"]), entry("오디오 캐시"), entry("음량", ["캐시"]), entry("언어")];
   assert.deepEqual(
     searchAmong(list, "캐시").map((e) => e.label),

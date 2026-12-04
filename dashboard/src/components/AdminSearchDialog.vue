@@ -4,7 +4,7 @@
 <template>
   <!-- 운영자 패널 검색 팝업. 판은 반투명에 뒤를 흐린다(판 크기만큼만 흐려 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
        열면 검색칸에 바로 입력한다. 결과는 위아래 화살표로 고르고 Enter로 연다(검색칸에 포커스를 둔 채 고른 줄을 aria-activedescendant로 알린다) -->
-  <BaseDialog :open="open" width="lg" padding="none" place="top" :aria-label="T.title" class="flex flex-col max-h-[76dvh] rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
+  <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="T.title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
     <!-- 알약 검색칸: 반투명 판 위에 따로 그린다. 판 모서리 36 = 알약(48의 절반 24) + 간격 12라 같은 중심이다(36은 단계표 밖이다) -->
     <SearchInput ref="input" v-model="term" :placeholder="T.label" :aria-label="T.title" role="combobox" aria-autocomplete="list" :aria-expanded="results.length > 0" :aria-controls="LIST_ID" :aria-activedescendant="results.length ? optionId(active) : undefined" :input-class="[SEARCH_FIELD, 'w-full h-12! pl-12! rounded-[1.5rem]! bg-surface-container-highest/40! backdrop-contrast-80 text-body']" class="m-3 shrink-0" @keydown="onKey">
       <template #leading><Icon name="search" :size="24" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" /></template>
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import BaseDialog from "./BaseDialog.vue";
 import SearchInput from "./SearchInput.vue";
 import Icon from "./BaseIcon.vue";
@@ -44,6 +44,27 @@ const optionId = (i: number) => `${LIST_ID}-${i}`;
 const term = ref("");
 const input = ref<InstanceType<typeof SearchInput> | null>(null);
 const listEl = ref<HTMLElement | null>(null);
+const dialog = ref<InstanceType<typeof BaseDialog> | null>(null);
+
+// 판의 최대 높이: 판 위 끝부터 보이는 화면의 바닥까지(휴대폰 키보드가 올라오면 그 위까지, QueueAddBox와 같다).
+// 판은 열릴 때 커지며 나타나 처음 잰 위치가 어긋나므로 다 나타난 뒤 한 번 더 잰다
+const room = ref(10_000);
+function measure() {
+  const panel = dialog.value?.panel;
+  if (!panel) return;
+  const view = window.visualViewport;
+  const bottom = view ? view.offsetTop + view.height : window.innerHeight;
+  room.value = Math.max(160, Math.floor(bottom - panel.getBoundingClientRect().top - 16));
+}
+let settle: ReturnType<typeof setTimeout> | undefined;
+function watchViewport(on: boolean) {
+  const view = window.visualViewport;
+  for (const type of ["resize", "scroll"] as const) (on ? view?.addEventListener : view?.removeEventListener)?.call(view, type, measure);
+}
+onBeforeUnmount(() => {
+  watchViewport(false);
+  clearTimeout(settle);
+});
 const results = computed(() => searchAmong(props.entries, term.value));
 // 고른 줄(키보드, 마우스). 검색어가 바뀌면 첫 줄부터
 const active = ref(0);
@@ -51,10 +72,14 @@ watch(results, () => (active.value = 0));
 
 // 열 때마다 빈 검색칸에서 시작한다
 watch(open, async (now) => {
+  watchViewport(now);
+  clearTimeout(settle);
   if (!now) return;
   term.value = "";
   await nextTick();
   input.value?.focus();
+  measure();
+  settle = setTimeout(measure, 400);
 });
 
 function close() {

@@ -7,8 +7,15 @@
 import type { text } from "../text/index.ts";
 
 type Text = typeof text;
-/** id: 화면의 data-search 값, tab: 운영자 패널 탭, label: 찾을 이름 */
-export type SearchMark = { id: string; tab: string; label: (t: Text) => string };
+/**
+ * id: 화면의 data-search 값, tab: 운영자 패널 탭, label: 찾을 이름.
+ * open: 상세 화면 안에 있으면 그 상세를 여는 주소 값(이름은 DETAIL_PARAM), advanced: "고급 설정 보기"를 켰을 때만 보이는 화면에 있다
+ */
+export type SearchMark = { id: string; tab: string; label: (t: Text) => string; open?: string; advanced?: boolean };
+
+/** 목록과 상세로 된 탭에서 고른 상세를 두는 주소 값의 이름. 전역 설정은 "@defaults"(composables/list-detail) */
+export const DETAIL_PARAM: Readonly<Record<string, string>> = { autoplay: "genre", presence: "presence", ai: "ai" };
+const GLOBAL = "@defaults";
 
 export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "operators", tab: "settings", label: (t) => t.tunables.groups.operators.title },
@@ -19,6 +26,20 @@ export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "app-emojis", tab: "emojis", label: (t) => t.appEmojis.title },
   { id: "presence", tab: "presence", label: (t) => t.presence.title },
   { id: "ai", tab: "ai", label: (t) => t.ai.title },
+  { id: "ai-provider", tab: "ai", open: "model", label: (t) => t.ai.model.provider },
+  { id: "ai-timeout", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.timeout },
+  { id: "ai-retries", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.retries },
+  { id: "ai-total", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.total },
+  { id: "ai-delay", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.delay },
+  { id: "ai-delay-max", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.delayMax },
+  { id: "ai-retry-timeouts", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.retryTimeouts },
+  { id: "ai-retry-status", tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.advanced.retryStatus },
+  { id: "genre-prefetch", tab: "autoplay", open: GLOBAL, label: (t) => t.genres.defaults.prefetch },
+  { id: "genre-min-duration", tab: "autoplay", open: GLOBAL, label: (t) => t.genres.minDuration },
+  { id: "genre-max-duration", tab: "autoplay", open: GLOBAL, label: (t) => t.genres.maxDuration },
+  { id: "genre-blocked", tab: "autoplay", open: GLOBAL, label: (t) => t.genres.defaults.blocked },
+  { id: "presence-interval", tab: "presence", open: GLOBAL, label: (t) => t.presence.interval },
+  { id: "presence-messages", tab: "presence", open: GLOBAL, label: (t) => t.presence.messages },
   { id: "announce", tab: "guilds", label: (t) => t.manage.announce.title },
   { id: "log-settings", tab: "logs", label: (t) => t.logs.settingsDialog.title },
   { id: "archive-export", tab: "backup", label: (t) => t.archive.exportTitle },
@@ -35,3 +56,14 @@ export const SEARCH_MARKS: readonly SearchMark[] = [
 
 /** 반복되는 행의 표식: "접두어:종류"(서비스 키 카드, 초기화 행, 내보내기 칸). 종류는 각 화면이 반복하는 목록 그대로다 */
 export const SEARCH_MARK_PREFIXES = ["service-key", "reset", "archive"] as const;
+
+/** 표식 없이 상세 화면을 여는 항목(목록의 고정 항목): 그 상세를 연다 */
+export const SEARCH_DETAILS: ReadonlyArray<Omit<SearchMark, "id" | "open"> & { open: string }> = [
+  { tab: "ai", open: "model", label: (t) => t.ai.items.model },
+  { tab: "ai", open: "prompt", label: (t) => t.ai.items.prompt },
+  { tab: "ai", open: "advanced", advanced: true, label: (t) => t.ai.items.advanced },
+  { tab: "ai", open: "log", label: (t) => t.ai.items.log },
+  { tab: "ai", open: "usage", label: (t) => t.ai.items.usage },
+  { tab: "autoplay", open: GLOBAL, label: (t) => t.genres.global },
+  { tab: "presence", open: GLOBAL, label: (t) => t.presence.defaults },
+];
