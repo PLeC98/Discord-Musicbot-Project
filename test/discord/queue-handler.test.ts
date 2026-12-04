@@ -26,7 +26,7 @@ after(() => store.close());
 afterEach(() => playerEvents._reset());
 
 const guild = fake<Guild>({ id: "g1", name: "서버", members: { me: { voice: { channel: { id: "vc1" } } } }, roles: { cache: new Map() } });
-const member = ({ mod = true, inVoice = true } = {}) => fake<GuildMember>({ id: "u1", user: { id: "u1", tag: "사람" }, guild, permissions: { has: () => mod }, voice: { channel: inVoice ? { id: "vc1" } : null }, roles: { cache: new Map() } });
+const member = ({ mod = true, inVoice = true, channel = "vc1" } = {}) => fake<GuildMember>({ id: "u1", user: { id: "u1", tag: "사람" }, guild, permissions: { has: () => mod }, voice: { channel: inVoice ? { id: channel } : null }, roles: { cache: new Map() } });
 
 const song = (entry: number): QueuedTrack => Object.defineProperty({ title: `곡${entry}`, pageUrl: `https://y/${entry}`, requestKey: `k${entry}`, platform: "youtube", duration: 60, thumbnail: null }, "entry", { value: entry, enumerable: false });
 
@@ -159,7 +159,7 @@ test("지금 재생: 그 곡을 맨 앞에 두고 넘긴다. 곡 끝 처리가 �
   );
 });
 
-test("거절: 지난 세션, 권한 없음은 화면을 그대로 두고 본인에게. 그 곡이 이미 빠졌으면 다시 그리고 알린다", async () => {
+test("거절: 지난 세션, 권한 없음(음성 채널 밖, 봇과 다른 음성 채널)은 화면을 그대로 두고 본인에게. 그 곡이 이미 빠졌으면 다시 그리고 알린다", async () => {
   const p = player([11, 12]);
   const stale = press("button", "queue:do:remove:11:1:OLD", p);
   await stale.run;
@@ -167,6 +167,9 @@ test("거절: 지난 세션, 권한 없음은 화면을 그대로 두고 본인�
   const outsider = press("button", "queue:do:up:12:1:S", p, { who: member({ mod: false, inVoice: false }) });
   await outsider.run;
   assert.deepEqual([outsider.calls, order(p)], [["reply"], [11, 12]]);
+  const elsewhere = press("button", "queue:do:up:12:1:S", p, { who: member({ mod: false, channel: "vc2" }) });
+  await elsewhere.run;
+  assert.deepEqual([elsewhere.calls, order(p)], [["reply"], [11, 12]], "봇과 다른 음성 채널에서 누르면 거절");
   const gone = press("button", "queue:do:down:99:1:S", p);
   await gone.run;
   assert.deepEqual(gone.calls, ["update", "followUp"]);
