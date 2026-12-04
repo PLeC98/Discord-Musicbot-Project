@@ -582,8 +582,8 @@ class SqliteSessionStore extends Store {
   }
 }
 
-/** 세션 행에 둔 디스코드 토큰. expiresAt: 접근 토큰이 만료되는 때(ms, 모르면 null) */
-type DiscordTokens = { access: string; refresh: string | null; expiresAt: number | null };
+/** 세션 행에 둔 디스코드 토큰. expiresAt: 접근 토큰이 만료되는 때(ms, 모르면 null), rejected: 디스코드가 접근 토큰을 거절했다(갱신하거나 다시 로그인할 때까지 그 토큰으로 묻지 않는다) */
+type DiscordTokens = { access: string; refresh: string | null; expiresAt: number | null; rejected?: boolean };
 
 function tokensFrom(json: string): DiscordTokens | null {
   let raw: Partial<DiscordTokens> | null;
@@ -594,7 +594,7 @@ function tokensFrom(json: string): DiscordTokens | null {
     return null;
   }
   if (typeof raw?.access !== "string" || !raw.access) return null;
-  return { access: raw.access, refresh: typeof raw.refresh === "string" ? raw.refresh : null, expiresAt: typeof raw.expiresAt === "number" ? raw.expiresAt : null };
+  return { access: raw.access, refresh: typeof raw.refresh === "string" ? raw.refresh : null, expiresAt: typeof raw.expiresAt === "number" ? raw.expiresAt : null, ...(raw.rejected === true ? { rejected: true } : {}) };
 }
 
 // 비밀값과 다른 키로 암호화한다(store/secrets의 용도)

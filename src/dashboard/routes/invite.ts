@@ -9,7 +9,7 @@ const log = logger.child({ category: "dashboard" });
 import { requireAuth, signedIn } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
 import { unavailableOf } from "../user-guilds.ts";
-import { discordTokenOf, tokenRejected } from "../discord-tokens.ts";
+import { tokenRejected, withDiscordToken } from "../discord-tokens.ts";
 import { canInvite, managedGuilds } from "../invite.ts";
 import { guildIconUrl } from "../images.ts";
 import { inviteUrl } from "../../rules/invite-url.ts";
@@ -34,9 +34,9 @@ function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {})
 
     try {
       // 토큰이 없다: 토큰을 두기 전의 세션이거나 SECRETS_KEY를 바꿨다
-      const token = await discordTokenOf(req, { http });
-      if (!token) return res.json({ state: "relogin", unavailable: { reason: "no-token", status: null } } satisfies InviteList);
-      const managed = await managedGuilds({ key: req.sessionID, userId: user.id, token }, { fresh: req.query.fresh === "1", http });
+      const got = await withDiscordToken(req, { userId: user.id, http }, (token) => managedGuilds({ key: req.sessionID, userId: user.id, token }, { fresh: req.query.fresh === "1", http }));
+      if (!got) return res.json({ state: "relogin", unavailable: { reason: "no-token", status: null } } satisfies InviteList);
+      const managed = got.value;
       // 봇이 든 서버는 현재 값으로 뺀다(초대해 봇이 들면 바로 빠진다)
       const guilds = managed.filter((g) => !client.guilds.cache.has(g.id)).map((g) => ({ id: g.id, name: g.name, icon: guildIconUrl(g.id, g.icon), inviteUrl: inviteUrl(appIdOf(), g.id) }));
       res.json({ state: "ready", guilds } satisfies InviteList);

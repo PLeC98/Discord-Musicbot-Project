@@ -236,10 +236,11 @@ const dashboard = {
   userLookupFailed: ({ code, status }: { code: string; status: number | null }) => `사용자 데이터 삭제: 디스코드 사용자 조회 실패(코드 ${code}, HTTP ${status ?? "응답 없음"})`,
   /** scope: HTTP 상태와 한도 범위, ms: 디스코드가 기다리라고 한 시간(모르면 null) */
   userGuildsLimited: ({ scope, ms }: { scope: string; ms: number | null }) => `사용자 서버 목록 조회가 요청 한도에 걸림: ${scope}, 대기 ${ms === null ? "시간 모름" : `${ms}ms`}`,
-  userGuildsRejected: () => `디스코드가 사용자 서버 목록 조회를 거절함(HTTP 401, 토큰 만료나 폐기): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
   discordTokenRefresh: () => `로그인 세션의 디스코드 토큰 갱신`,
   discordTokenSaveFailed: ({ error }: { error: string }) => `갱신한 디스코드 토큰 저장 실패(만료되면 해당 세션은 다시 로그인해야 함): ${error}`,
   discordTokenExpired: () => `로그인 세션의 디스코드 토큰이 만료됨(갱신 토큰 없음): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
+  discordTokenRefreshed: () => `로그인 세션의 디스코드 토큰을 갱신함`,
+  discordTokenRejected: () => `디스코드가 로그인 세션의 토큰을 거절함(HTTP 401, 폐기됨): 다른 기기의 토큰이나 갱신한 토큰으로 이어가지 못하면 다시 로그인해야 서버 목록을 모두 볼 수 있음`,
   discordTokenRefreshRefused: () => `디스코드가 토큰 갱신을 거절함(갱신 토큰이 폐기됐거나 이미 쓰임): 접근 토큰이 만료되면 해당 세션은 다시 로그인해야 함`,
   /** status: HTTP 상태(응답이 없으면 null), badClient: 디스코드가 앱 자격을 거절함 */
   discordTokenRefreshFailed: ({ status, badClient }: { status: number | null; badClient: boolean }) => `${status === null ? "응답 없음" : `HTTP ${status}`}${badClient ? ", CLIENT_SECRET 확인 필요" : ""}`,
