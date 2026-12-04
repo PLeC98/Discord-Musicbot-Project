@@ -5,9 +5,9 @@
 // 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
 
 /** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다 */
-const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠/i;
-/** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름뿐이면 가수가 아니라 보컬 합성 음원이다 */
-const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower)$/i;
+const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|ナースロボ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠/i;
+/** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름들뿐이면(、, &로 여럿) 가수가 아니라 보컬 합성 음원이다. 뒤의 SV, AI, V4X 같은 판 표시는 떼고 본다 */
+const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower|ナースロボ[_＿]?タイプ[TＴ])(?:\s*(?:SV|AI|NT|V\d+X?))?$/i;
 
 // 커버 표시(제목). 설명란에서는 원곡 줄을 따로 본다
 const COVER = /\bcover(?:ed)?\b|커버|歌ってみた|불러\s?(?:보았|봤)|カバー|翻唱|弾き語り/i;
@@ -36,6 +36,8 @@ const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|anim
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
 const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
+// 맨 앞 괄호의 이 말은 작품이 아니라 영상의 설명이다
+const TAG_NOT_WORK = /노래|\bsongs?\b|曲|歌|公式|\bofficial\b|오리지널|オリジナル/i;
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
 // 제목 조각 하나가 영상 종류 표시뿐인 것("｜Official Music Video")
@@ -382,13 +384,20 @@ const shapeQuote = (t: string): Split | null => {
   const m = /^(.+?)\s*['‘’“"]\s*(.+?)\s*['‘’”"]/.exec(t);
   return m && trim(m[1]).length > 1 ? { artist: m[1] as string, title: m[2] as string, shape: "quote" } : null;
 };
-// 일본식 "곡 / 가수". 뒤쪽이 보컬 합성 음원이면 가수가 아니고, 뒤쪽만 로마자면 원제와 영제의 쌍이다
+// "이름、이름", "이름&이름"이 모두 보컬 합성 음원 이름인가
+const synthOnly = (side: string) =>
+  side
+    .split(/\s*[、,&＆・]\s*/)
+    .map((part) => trim(part.replace(/\s*[(（[【].*$/, "")))
+    .every((part) => VOCAL_SYNTH_NAME.test(part));
+// 일본식 "곡 / 가수". 뒤쪽이 보컬 합성 음원이면 가수가 아니고, 뒤쪽만 로마자면 원제와 영제의 쌍이다.
+// 슬래시는 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 나눈다(AC/DC, 1/3 처럼 양쪽이 라틴 문자나 숫자에 붙은 것은 이름의 일부다)
 const shapeSlash = (t: string, c: ReadContext): Split | null => {
-  const m = /^(.+?)\s+\/\s+(.+)$/.exec(t);
+  const m = /^(.+?)(?:\s+\/\s*|\s*\/\s+|(?<=[^\x00-\x7F])\/|\/(?=[^\x00-\x7F]))(.+)$/.exec(t);
   if (!m) return null;
   const title = m[1] as string;
   const side = splitFeat(m[2] as string).main;
-  if (!c.cover && VOCAL_SYNTH_NAME.test(trim(side.replace(/\s*[(（[【].*$/, "")))) return { artist: null, title, shape: "slash", vocalSynth: true };
+  if (!c.cover && synthOnly(side)) return { artist: null, title, shape: "slash", vocalSynth: true };
   const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
   return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
 };
@@ -440,6 +449,14 @@ function swapIfReversed(out: TitleRead, channel: string | null) {
   out.artistAliases = [];
 }
 
+// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡, 돌려준다). 아니면 작품이고, 설명 말([추억의 노래], 【公式】)과 보컬 합성 음원은 작품도 아니다
+function leadTag(tag: string | null, channel: string | null, out: TitleRead): string | null {
+  if (!tag || VOCAL_SYNTH.test(tag)) return null;
+  if (variants(tag).some((v) => channelForms(channel).includes(v))) return tag;
+  if (!out.work && !TAG_NOT_WORK.test(tag)) out.work = tag;
+  return null;
+}
+
 /** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 조각이 부른 사람이다) */
 function readTitle(rawTitle: string, channel: string | null, { cover = false, tags = [] as string[] } = {}): TitleRead {
   const out: TitleRead = { artists: [], artistAliases: [], featured: [], title: null, titleAliases: [], work: null, original: null, vocalSynth: false, shape: "none" };
@@ -451,7 +468,7 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   if (split.work) out.work = split.work;
   if (split.titleAlias) out.titleAliases.push(split.titleAlias);
   if (split.vocalSynth) out.vocalSynth = true;
-  if (cleaned.workTag && !out.work && !VOCAL_SYNTH.test(cleaned.workTag)) out.work = cleaned.workTag;
+  const artist = split.artist ?? leadTag(cleaned.workTag, channel, out);
 
   // 곡 제목: feat. 떼기, 괄호의 다른 표기는 별칭(버전 표기는 제목에 남긴다)
   const tf = splitFeat(split.title ?? "");
@@ -460,8 +477,8 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   const tn = nameAndAliases(tf.main.replace(/^["“”'‘’]+|["“”'‘’]+$/g, ""), { scripts: false });
   out.title = trim(tn.name) || trim(tf.main) || null;
   out.titleAliases.push(...tn.aliases);
-  if (split.artist) {
-    const af = splitFeat(split.artist);
+  if (artist) {
+    const af = splitFeat(artist);
     out.featured.push(...af.feat);
     const names = splitArtists(af.main).map((a) => nameAndAliases(a));
     out.artists = names.map((a) => a.name).filter(Boolean);

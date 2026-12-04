@@ -128,6 +128,18 @@ test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드
   assert.deepEqual([mix.kind, mix.evidenceSource], ["unknown", null]);
 });
 
+test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가수와도 채널과도 다르고 영상 제목에 없으면, 다른 가수의 녹음이 잘못 이어진 것으로 보고 쓰지 않는다", () => {
+  const other = { artists: ["Someone Else"], title: "Thunder Road", lengthMs: 200_000 };
+  const kept = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", other));
+  assert.deepEqual([kept.evidence, kept.artists], ["candidate", ["Star Band"]]);
+  const named = judgeTrack(heardInput("Star Band - Thunder Road (sung by Someone Else)", "Game Studio", other));
+  assert.equal(named.evidenceSource, "acoustid", "녹음의 가수가 영상 제목에 있다");
+  const script = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, artists: ["星野凛"] }));
+  assert.equal(script.evidenceSource, "acoustid", "글자 체계가 달라 비교할 수 없으면 녹음을 쓴다");
+  const misread = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, title: "Night Drive" }));
+  assert.equal(misread.evidenceSource, "acoustid", "곡 제목이 다르면 제목을 잘못 읽었을 수 있다");
+});
+
 test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름을 확인된 것으로, 찾은 영상은 소리로 찾은 녹음이 후보와 어긋나지 않을 때만 녹음으로 확인한다", () => {
   const ask = (autoplay: Record<string, unknown>, over: Partial<TrackInput> = {}) => judgeTrack(input({ requests: [{ autoplay }], ...over }));
   const file = ask({ source: "anisongdb", artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta" }, { key: "dl:1", kind: "file" });

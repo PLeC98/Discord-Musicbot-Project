@@ -621,12 +621,20 @@ function usableRecording(input: TrackInput): Heard | null {
 // 영상에 쓸 수 있는 녹음: 모음이 아니다(모음은 앞부분이 첫 곡과 맞는다)
 const usableHeard = (c: Ctx): Heard | null => (c.marks.compilation || c.songCards.length >= 3 ? null : usableRecording(c.r.input));
 
+// 녹음이 다른 사람의 녹음이다: 곡 제목은 맞는데 가수가 제목의 가수와도 채널과도 다르고(같은 글자 체계로 비교했을 때) 영상 제목에 없다.
+// AcoustID 의 녹음에 다른 가수의 커버가 잘못 이어진 경우다. 곡 제목이 다르면 제목을 잘못 읽은 것일 수 있어 녹음을 쓴다
+function otherSinger(c: Ctx, heard: Heard): boolean {
+  const singers = c.T.filter((n) => !VOCAL_SYNTH.test(n));
+  if (!singers.length || samePerson(heard.artists, singers) !== false || sameTitle(heard.title, c.songTitle) === false) return false;
+  return !heard.artists.some((a) => same(variants(a), c.Uforms) || (norm(a).length >= 2 && norm(c.r.title).includes(norm(a))));
+}
+
 // 소리로 찾은 녹음: 카드보다 뒤, 제목 읽기보다 앞이다. 커버, 파생이면 원곡 필드에만 쓰고, 음악 아님은 건드리지 않는다
 function withHeard(c: Ctx, info: TrackInfo): TrackInfo {
   const heard = usableHeard(c);
   if (!heard) return info;
   if (info.kind === "cover" || info.kind === "derivative") return info.original ? info : { ...info, original: heard.artists.join(", ") };
-  if (info.kind === "not-music" || info.kind === "broadcast" || (info.evidence === "confirmed" && ABOVE_HEARD.has(info.evidenceSource))) return info;
+  if (info.kind === "not-music" || info.kind === "broadcast" || (info.evidence === "confirmed" && ABOVE_HEARD.has(info.evidenceSource)) || otherSinger(c, heard)) return info;
   return confirmed(c.base, { kind: info.kind === "soundtrack" ? "soundtrack" : "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work: info.work, featured: heard.featured ?? [] } });
 }
 
