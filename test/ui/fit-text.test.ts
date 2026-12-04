@@ -26,7 +26,7 @@ test("들어가면 그대로, 넘으면 뒤를 자르고 끝 공백을 떼어 �
 });
 
 test("여러 글, 여러 폭에서 글자를 하나씩 빼던 결과와 같다", () => {
-  const texts = ["夜に駆ける 群青 アイドル", "abc   def   ghi   jkl", "👨‍👩‍👧‍👦 가족 🎵🎵", "e\u0301e\u0301e\u0301 cafe\u0301", "가 나 다 라 마 바 사 아 자 차", "x".repeat(120)];
+  const texts = ["夜明けの歌 星の海 ひかり", "abc   def   ghi   jkl", "👨‍👩‍👧‍👦 가족 🎵🎵", "e\u0301e\u0301e\u0301 cafe\u0301", "가 나 다 라 마 바 사 아 자 차", "x".repeat(120)];
   for (const s of texts) for (let maxWidth = 0; maxWidth <= widthOf(s) + 2; maxWidth++) assert.equal(ellipsized(s, maxWidth, widthOf), popping(s, maxWidth, widthOf), `${s} @ ${maxWidth}`);
 });
 

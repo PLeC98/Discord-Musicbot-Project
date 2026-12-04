@@ -56,7 +56,9 @@ async function imagesOf(shape: Shape, input: RecapCardInput, by: string): Promis
     // 큰 칸(1위 곡, 곡이 없으면 1위 방송)은 큰 썸네일로 바꿔 끼운다(작은 정사각형을 500px 넘게 늘리면 흐려진다)
     const heroAt = values.songs.length ? 0 : arts.length;
     const heroUrl = [...arts, ...extraArts][heroAt] ?? null;
-    job = Promise.all([squareImagesOf([...arts, ...extraArts, ...artistArts].map((thumbnail) => ({ thumbnail }))), heroUrl ? heroImageOf(heroUrl) : null, avatarImageOf(brandArt)])
+    // 이미지 받기가 바로 던져도 아래 finally가 자리를 돌려주게 Promise 안에서 시작한다
+    job = Promise.resolve()
+      .then(() => Promise.all([squareImagesOf([...arts, ...extraArts, ...artistArts].map((thumbnail) => ({ thumbnail }))), heroUrl ? heroImageOf(heroUrl) : null, avatarImageOf(brandArt)]))
       .then(([images, hero, avatar]) => {
         if (hero) images[heroAt] = hero;
         return RENDER[shape]({ ...values, arts: images.slice(0, arts.length), extraArts: images.slice(arts.length, arts.length + extraArts.length), artistArts: images.slice(arts.length + extraArts.length), brandArt: avatar });
