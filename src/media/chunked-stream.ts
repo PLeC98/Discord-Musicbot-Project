@@ -53,6 +53,7 @@ type ChunkedOptions = {
   fetchImpl?: RangeFetch;
   retryDelaysMs?: number[];
   stallMs?: number;
+  now?: () => number;
 };
 type StreamStats = {
   requests: number;
@@ -90,7 +91,7 @@ const isSeekMismatch = (err: unknown) => (err as { seekMismatch?: boolean } | nu
  *  - chunkSize: 요청 하나의 크기 = 미리 받아 두는 양의 단위
  *  - onInterrupt: 재생이 시작된 뒤 끊겼을 때 한 번 호출한다. true면 호출부가 넘겨받은 것. 이어받지 않고 받아 둔 데까지 내보낸 뒤 끝낸다.
  *  - onResumed: 끊긴 뒤 다시 받기 시작했을 때. starvedMs는 그동안 내보낼 것이 없어 소비자가 기다린 시간이다.
- *  - fetchImpl: 테스트가 넘긴다. 기본은 전역 fetch
+ *  - fetchImpl, now: 테스트가 넘긴다. 기본은 전역 fetch, Date.now
  */
 function createChunkedStream(options: ChunkedOptions): ChunkedStream {
   const { totalBytes, chunkSize, startByte = 0 } = options;
@@ -170,8 +171,8 @@ class ChunkedReader {
   openedAt = 0;
   lastReadAt = 0;
 
-  constructor({ url, headers = {}, totalBytes, chunkSize, onInterrupt = null, onResumed = null, first = null, ifRange = null, startByte = 0, prefix = null, expectStart = null, fetchImpl = fetch, retryDelaysMs = RETRY_DELAYS_MS, stallMs = STALL_MS }: ChunkedOptions) {
-    this.o = { url, headers, totalBytes, chunkSize, onInterrupt, onResumed, ifRange, startByte, expectStart, fetchImpl, retryDelaysMs, stallMs };
+  constructor({ url, headers = {}, totalBytes, chunkSize, onInterrupt = null, onResumed = null, first = null, ifRange = null, startByte = 0, prefix = null, expectStart = null, fetchImpl = fetch, retryDelaysMs = RETRY_DELAYS_MS, stallMs = STALL_MS, now = Date.now }: ChunkedOptions) {
+    this.o = { url, headers, totalBytes, chunkSize, onInterrupt, onResumed, ifRange, startByte, expectStart, fetchImpl, retryDelaysMs, stallMs, now };
     this.first = first;
     this.verifying = expectStart !== null;
     this.pos = startByte;
@@ -207,7 +208,7 @@ class ChunkedReader {
       this.stream.push(null);
       return;
     }
-    if (this.wanting && this.chunks.length === 0 && this.interruptedAt && !this.starvedSince) this.starvedSince = Date.now();
+    if (this.wanting && this.chunks.length === 0 && this.interruptedAt && !this.starvedSince) this.starvedSince = this.o.now();
     if (!this.fetching && !this.handedOff && this.pos < this.o.totalBytes && this.queued < this.lowWater) this._fillOrFail();
   }
 
@@ -232,7 +233,7 @@ class ChunkedReader {
   }
 
   resumed(attempts: number) {
-    const now = Date.now();
+    const now = this.o.now();
     const info = { attempts, downtimeMs: now - this.interruptedAt, starvedMs: this.starvedSince ? now - this.starvedSince : 0 };
     this.interruptedAt = 0;
     this.starvedSince = 0;
@@ -285,7 +286,7 @@ class ChunkedReader {
     this.aborter = new AbortController();
     this.requests++;
     this.chunkStart = this.pos;
-    this.openedAt = this.lastReadAt = Date.now();
+    this.openedAt = this.lastReadAt = this.o.now();
     this.armStall();
     this.probe = [];
     try {
@@ -328,7 +329,7 @@ class ChunkedReader {
     const bytes = value.length > room ? value.subarray(0, Math.max(0, room)) : value;
     if (!this.verifying) return this.take(bytes);
     this.probe.push(Buffer.from(bytes));
-    this.lastReadAt = Date.now();
+    this.lastReadAt = this.o.now();
     this.armStall();
     if (held + bytes.length >= Math.min(this.o.expectStart?.bytes ?? 0, this.target - this.pos)) this.verifyFirst();
   }
@@ -349,7 +350,7 @@ class ChunkedReader {
     this.chunks.push(Buffer.from(value));
     this.queued += value.length;
     this.pos += value.length;
-    this.lastReadAt = Date.now();
+    this.lastReadAt = this.o.now();
     this.armStall();
     if (this.interruptedAt) this.resumed(this.failures);
     this.failures = 0;
@@ -359,7 +360,7 @@ class ChunkedReader {
   // 한 번 실패했다. 계속 받을지(true), 호출부가 넘겨받아 끝낼지(false). 다시 받아도 안 될 실패면 예외를 던진다
   async retryAfter(err: unknown) {
     if (this.primed && !this.interruptedAt) {
-      this.interruptedAt = Date.now();
+      this.interruptedAt = this.o.now();
       if (this.o.onInterrupt?.(err)) {
         this.handedOff = true;
         return false;
@@ -415,7 +416,7 @@ class ChunkedReader {
   }
 
   stats(): StreamStats {
-    const now = Date.now();
+    const now = this.o.now();
     return {
       requests: this.requests,
       received: this.pos,

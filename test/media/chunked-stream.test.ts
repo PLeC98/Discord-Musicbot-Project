@@ -128,7 +128,8 @@ test("요청 구간이 이어진다. 겹치거나 빠지는 바이트가 없다"
 test("소비자가 멈춰 있어도 현재 청크는 끝까지 받아 둔다", async () => {
   const body = makeBody(100_000);
   const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 32_000, fetchImpl: fakeFetch(body, { sliceBytes: 1024 }) });
-  await new Promise((r) => setTimeout(r, 30));
+  for (let turn = 0; turn < 1000 && s.stats().received < 32_000; turn++) await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
   const st = s.stats();
   assert.equal(st.received, 32_000, "첫 청크 전부");
   assert.equal(st.requests, 1, "아무도 안 읽으니 다음 청크는 받지 않는다");
@@ -621,18 +622,20 @@ test("오류 설명은 cause 사슬을 따라가 진짜 사유를 드러낸다",
   assert.equal(describeStreamError(Object.assign(new Error("x"), { cause: "문자열 사유" })), "x ← 문자열 사유");
 });
 
-test("stats: 마지막 수신 이후 시간이 흐른다", async () => {
-  const body = makeBody(200_000);
-  const s = createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 1 << 20, fetchImpl: fakeFetch(body, { sliceBytes: 512 }) });
-  s.on("data", () => {});
-  await new Promise((r) => s.once("data", r));
-  s.pause();
-  await new Promise((r) => setTimeout(r, 80));
-  const { idleMs, sinceOpenMs } = s.stats();
-  assert.ok(idleMs !== null && sinceOpenMs !== null, "요청을 연 적이 있다");
-  assert.ok(idleMs >= 60, `idleMs=${idleMs}`);
-  assert.ok(sinceOpenMs >= idleMs);
-  s.destroy();
+test("stats: idleMs는 마지막 수신부터, sinceOpenMs는 요청을 연 때부터 잰다", async () => {
+  const body = makeBody(20_000);
+  let t = 1000;
+  const base = fakeFetch(body, { sliceBytes: 512 });
+  const fetchImpl: RangeFetch = async (url, init) => {
+    const res = await base(url, init);
+    t += 30; // 응답이 오기까지 30ms
+    return res;
+  };
+  const s = createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 1 << 20, fetchImpl, now: () => t });
+  assert.equal(s.stats().idleMs, null, "요청을 열기 전");
+  await collect(s);
+  t += 80;
+  assert.deepEqual([s.stats().idleMs, s.stats().sinceOpenMs], [80, 110]);
 });
 
 test("stats: 현재 청크의 시작 위치와 받은 양", async () => {
