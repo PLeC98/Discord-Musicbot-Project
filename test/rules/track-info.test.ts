@@ -115,7 +115,7 @@ test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름
   assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
 });
 
-test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버 후보다. 소리가 원곡이거나(쇼츠가 더 짧아도), 쇼츠가 아니거나, 제목에 카드의 가수나 피처링 표기가 있거나 카드의 곡 제목이 없거나, 제목과 겹치는 채널 이름이 흔한 말뿐이면 커버가 아니다", () => {
+test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버 후보다. 소리가 원곡이거나(쇼츠가 더 짧아도), 쇼츠가 아니거나, 제목에 카드의 가수나 피처링 표기가 있거나 카드의 곡 제목이 없거나, 제목과 겹치는 채널 이름이 흔한 말뿐이거나 로마자 단어의 일부일 뿐이면 커버가 아니다", () => {
   const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
   const shorts = judgeTrack(heardInput("오늘의 하나 #밤하늘 #shorts", "별빛 하나 Hana", null, card));
   assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.title, shorts.original], ["cover", "candidate", ["별빛 하나"], "밤하늘", "원곡 가수"]);
@@ -125,6 +125,8 @@ test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버
     ["오늘의 shorts 연습 #밤하늘 #shorts", "하나 Shorts"],
     ["Music 하는 날 #밤하늘 #shorts", "별빛 Music"],
     ["오늘 #하나 #밤하늘 #shorts", "별빛 하나"],
+    ["Another 밤하늘 challenge #shorts", "The Hana Crew"],
+    ["Another 밤하늘 challenge #shorts", "Jo An"],
   ]) {
     assert.deepEqual(judgeTrack(heardInput(title as string, channel as string, null, card)).kind, "song", `${title} / ${channel}`);
   }

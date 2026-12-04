@@ -566,6 +566,7 @@ function songCard(c: Ctx): TrackInfo | null {
 
 const SHORTS = /#shorts?\b/i;
 const FEAT_MARK = /\b(?:feat|ft)\b\.?/i;
+const LATIN_WORD = /^[\p{Script=Latin}\p{N}]+$/u;
 /** 채널 이름에 흔히 붙어 사람 이름으로 보지 않는 말 */
 const CHANNEL_WORD = /^(?:music|official|tv|ch|channel|shorts?|clips?|vtuber|covers?|songs?|records?|entertainment|studio|채널|공식|클립|노래|음악|커버|쇼츠)$/i;
 
@@ -578,14 +579,18 @@ function shortsCover(c: Ctx): boolean {
   const full = norm(c.r.title);
   const song = norm(stripVersion(c.card.title));
   if (song.length < 2 || !full.includes(song) || c.Cforms.some((f) => f.length >= 2 && full.includes(f))) return false;
-  const title = norm(c.r.title.replace(/#\S+/g, " "));
+  const bare = c.r.title.replace(/#\S+/g, " ");
+  const title = norm(bare);
+  const tokens = new Set(bare.split(/[^\p{L}\p{N}]+/u).map(norm));
   const words = channelParts(c.r.channel).flatMap((p) =>
     p
       .split(/\s+/)
       .filter((w) => !CHANNEL_WORD.test(w))
       .map(norm),
   );
-  if (!words.some((w) => w.length >= 2 && !song.includes(w) && title.includes(w))) return false;
+  // 로마자 단어는 제목의 단어와 통째로 같아야 한다("an"이 "another"에 포함되지 않게). 한글, 가나, 한자 이름은 조사가 붙은 형태(예: "하나가")로 들어 있기만 하면 된다
+  const named = (w: string) => (LATIN_WORD.test(w) ? tokens.has(w) : title.includes(w));
+  if (!words.some((w) => w.length >= 2 && !song.includes(w) && named(w))) return false;
   const heard = c.r.input.heard?.artists.filter((n) => !VOCAL_SYNTH.test(n)) ?? [];
   return !heard.length || samePerson(heard, c.C) === false;
 }
