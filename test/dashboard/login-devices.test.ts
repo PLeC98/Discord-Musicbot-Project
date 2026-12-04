@@ -179,7 +179,7 @@ test("하나 끊기, 모두 끊기: 최근 로그인만, 끊는 세션의 디스
   const all = await pc.go("/api/me/devices/sign-out-others", { method: "POST" });
   assert.deepEqual(await all.json(), { count: 1 });
   await new Promise((done) => setImmediate(done));
-  assert.equal(revoked.length, 1, "끊은 세션마다 토큰 폐기");
+  assert.equal(revoked.length, 0, "이 기기의 세션이 남아 디스코드 토큰을 폐기하지 않는다(폐기는 승인 단위라 이 기기의 토큰까지 죽는다)");
   assert.equal((await pc.list()).devices.length, 1);
   for (const gone of [phone, tablet]) assert.equal((await gone.go("/api/me/devices")).status, 401, "끊긴 기기는 로그아웃됐다");
   assert.equal((await other.list()).devices.length, 1, "다른 사용자는 그대로");

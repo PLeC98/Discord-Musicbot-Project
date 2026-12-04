@@ -171,7 +171,7 @@ test("삭제: 이 기기를 포함한 그 사람의 모든 세션을 끝내고 �
   assert.equal(body.counts.sessions, 2);
   assert.equal(typeof body.at, "number");
   assert.match(res.headers.get("set-cookie") ?? "", new RegExp(`${sessionCookieName(false)}=;`), "이 브라우저의 쿠키를 지운다");
-  assert.equal(revoked.length, 2, "두 기기의 디스코드 토큰");
+  assert.equal(revoked.length, 1, "모든 세션을 끝냈으니 디스코드 토큰을 폐기한다(승인 단위라 한 번으로 두 기기 모두 폐기)");
   assert.equal(userSettings.languageOf("z1"), null);
 
   assert.equal((await pc.go("/api/me/devices")).status, 401);

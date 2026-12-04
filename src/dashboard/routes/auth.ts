@@ -240,25 +240,30 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
     }
   });
 
-  // 로그아웃은 상태를 바꾸므로 전역 CSRF 미들웨어가 지킨다. 디스코드 토큰은 세션 행과 함께 삭제되고, 디스코드에도 폐기를 요청한다.
+  // 로그아웃은 상태를 바꾸므로 전역 CSRF 미들웨어가 지킨다. 디스코드 토큰은 세션 행과 함께 삭제된다.
+  // 디스코드 토큰 폐기는 그 사람의 세션이 하나도 남지 않을 때만 요청한다(폐기는 사람과 앱 사이의 승인 단위라 다른 기기의 토큰까지 죽는다).
   // 결과와 상관없이 이 브라우저의 쿠키를 삭제한다(세션 행을 삭제하지 못한 채 다시 시작해도 이 브라우저의 세션은 되살아나지 않는다). 삭제하지 못했으면 성공으로 응답하지 않는다
   router.post("/logout", (req, res) => {
     clearSessionCookie(req, res);
     if (!req.session?.user) return res.status(204).end();
+    const store = tokenStoreOf(req);
+    let token: string | null = null;
     try {
-      const token = tokenStoreOf(req)?.readDiscordToken(req.sessionID) ?? null;
-      if (token) bestEffort(log, revokeToken(http, token), L.dashboard.discordTokenRevoke(), "warn");
+      token = store?.readDiscordToken(req.sessionID) ?? null;
     } catch (error) {
       log.warn(L.dashboard.discordTokenReadFailed({ error: messageOf(error) }));
     }
     forgetGuilds(req.sessionID);
     release(req);
-    const done = (error?: unknown) => (error ? sendProblem(res, "sign-out-unsaved") : res.status(204).end());
-    const store = tokenStoreOf(req);
+    const userId = req.session.user.id;
+    const done = (error?: unknown) => {
+      if (token && store && store.sessionsOf(userId).length === 0) bestEffort(log, revokeToken(http, token), L.dashboard.discordTokenRevoke(), "warn");
+      if (error) sendProblem(res, "sign-out-unsaved");
+      else res.status(204).end();
+    };
     if (!store) return req.session.destroy(done);
     // 저장소에 사용자 ID를 함께 넘긴다(삭제하지 못하면 같은 사용자의 다른 기기 로그아웃 때 함께 삭제한다). express-session의 destroy와 같게 요청에서 세션을 뗀다
     const { sessionID: sid } = req;
-    const userId = req.session.user.id;
     (req as { session: unknown }).session = null;
     store.destroy(sid, done, userId);
   });

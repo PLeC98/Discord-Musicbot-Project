@@ -316,6 +316,26 @@ test("토큰: 콜백이 세션 행에 암호문으로 저장하고, 로그아웃
     assert.equal(store.readDiscordToken(sid), null);
   }));
 
+test("로그아웃: 같은 사람의 다른 기기 세션이 남아 있으면 디스코드 토큰을 폐기하지 않고(폐기는 사람과 앱 사이의 승인 단위라 남은 기기의 토큰까지 죽는다), 마지막 기기에서 폐기한다", () =>
+  withStore(async (store) => {
+    const discord = fakeDiscord();
+    const pc = await start(discord, { store });
+    await pc.go(`/auth/callback?code=abc&state=${stateOf(await pc.go("/auth/login"))}`);
+    const phone = await start(discord, { store });
+    await phone.go(`/auth/callback?code=abc&state=${stateOf(await phone.go("/auth/login"))}`);
+    const revokes = () => discord.calls.filter((call) => call.url.endsWith("/revoke")).length;
+    discord.calls.length = 0;
+
+    assert.equal((await phone.go("/auth/logout", { method: "POST" })).status, 204);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(revokes(), 0, "PC 세션이 남아 있다");
+    assert.equal(store.db.prepare("SELECT COUNT(*) FROM sessions").pluck().get(), 1);
+
+    assert.equal((await pc.go("/auth/logout", { method: "POST" })).status, 204);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(revokes(), 1, "마지막 기기");
+  }));
+
 test("로그인 전에는 세션 행이 생기지 않는다. 로그인한 세션이 다시 로그인하러 와도(팝업) 기존 세션은 그대로 유지된다", () =>
   withStore(async (store) => {
     const WEEK = 7 * 24 * 60 * 60_000;

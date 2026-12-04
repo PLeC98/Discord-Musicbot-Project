@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 로그인한 기기(설정 창 "계정"). 지금 사용자의 세션만 보여 주고 끊는다(세션 표에는 모든 사용자의 세션이 함께 있다).
-// 끊기는 최근 로그인이어야 하고, 로그아웃과 같게 그 세션의 디스코드 토큰 폐기를 요청하고 서버 목록 캐시와 세션 행을 삭제한다.
-// 디스코드 토큰은 로그인마다 따로라 다른 기기의 것을 폐기해도 지금 기기의 토큰은 그대로다.
+// 최근 로그인한 상태에서만 끊을 수 있고, 서버 목록 캐시와 세션 행을 삭제한다. 디스코드 토큰 폐기는 그 사람의 세션이 하나도 남지 않을 때만 한다
+// (폐기는 기기별이 아니라 사람과 앱 사이의 승인 단위라, 남은 기기의 토큰까지 함께 죽는다).
 // "다른 기기 모두"는 이 기기도 새 세션 id로 옮긴다: 이 기기의 쿠키를 복사해 간 쪽은 이 기기와 같은 세션 id라 목록에 따로 보이지 않는다
 
 import express from "express";
@@ -29,18 +29,21 @@ import { L } from "../../infra/log/text.ts";
 /** IP 위치(dashboard/geoip). load: 목록을 그리기 전에 올린다(쓸 수 있으면 true, 화면이 출처 링크를 단다). locate: 공인 주소만 조회한다(이름은 해당 언어로) */
 type Places = { load(): Promise<boolean>; locate: (ip: string, language: Language) => DevicePlace };
 
-// 세션들을 끊는다. 끝까지 해 본다(토큰 폐기는 기다리지 않는다. 토큰을 읽지 못해도 세션은 끊는다). 세션마다 행을 삭제했으면 true
+// 세션들을 끊는다. 일부가 실패해도 끝까지 진행한다(토큰 폐기는 기다리지 않는다. 토큰을 읽지 못해도 세션은 끊는다). 각 세션의 행을 삭제했으면 true.
+// 그 사람의 세션이 남지 않았을 때만 디스코드 토큰을 폐기한다(승인 단위라 토큰 하나만 폐기해도 모두 폐기된다)
 function signOut(store: SqliteSessionStore, http: DiscordHttp, sids: string[], userId: string) {
+  let token: string | null = null;
   for (const sid of sids) {
     try {
-      const token = store.readDiscordToken(sid);
-      if (token) bestEffort(log, revokeToken(http, token), L.dashboard.otherDeviceTokenRevoke(), "warn");
+      token ??= store.readDiscordToken(sid);
     } catch (error) {
       log.warn(L.dashboard.otherDeviceTokenReadFailed({ error: messageOf(error) }));
     }
     forgetGuilds(sid);
   }
-  return store.endAll(sids, userId);
+  const results = store.endAll(sids, userId);
+  if (token && store.sessionsOf(userId).length === 0) bestEffort(log, revokeToken(http, token), L.dashboard.otherDeviceTokenRevoke(), "warn");
+  return results;
 }
 
 /** 그 사람의 모든 세션(요청한 탭 포함, 지난번에 삭제하지 못한 것까지)을 끊는다. 계정 삭제가 쓴다. 이번에 끊은 세션 수 */
