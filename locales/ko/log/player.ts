@@ -128,6 +128,7 @@ const player = {
   trackLookupLabel: ({ service }: { service: string }) => `곡 정보 외부 조회(${service})`,
   /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 호출한 것까지 센다 */
   trackLookupDailyCap: ({ service, cap }: { service: string; cap: number }) => `곡 정보 외부 조회: ${service}의 오늘 요청이 상한(${cap}번)에 닿아 내일(UTC) 이어서 조회함`,
+  acoustidLink: () => `AcoustID 계정 연결 요청`,
   acoustidNoAppKey: () => `곡 정보 외부 조회: 코드에 AcoustID 앱 키가 없어 사용자 API 키가 있어도 소리 지문으로 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
   acoustidNoChromaprint: () => `곡 정보 외부 조회: 이 ffmpeg 빌드에 chromaprint 출력이 없어 AcoustID로 조회하지 않음. \`pnpm run install:ffmpeg\`로 다운로드한 빌드를 쓰거나 FFMPEG_PATH를 확인하세요`,
   acoustidKeyRejected: () => `곡 정보 외부 조회: AcoustID가 사용자 API 키를 거절해 조회를 멈춤. 운영자 패널의 API 키 탭에서 키를 다시 넣으세요`,
@@ -148,6 +149,7 @@ const player = {
   personalHistoryDeleted: ({ rows }: { rows: number }) => `청취 기록 삭제: 개인 기록 | 재생 ${rows}개`,
   historyDeleteFailed: ({ guild, error }: { guild: string | null; error: string }) => `청취 기록 삭제 실패: ${guild === null ? "개인 기록" : `서버 ${guild}`} | ${error}`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
+  recapAudienceFailed: ({ guildId, error }: { guildId: string; error: string }) => `채널에 올리는 리캡: 멤버 목록을 가져오지 못해 집계하지 않음: 서버 ${guildId}: ${error}`,
   recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
   recapNoticeSent: ({ guild, channel, year }: { guild: string; channel: string; year: number }) => `연간 리캡 공지 전송: 서버 ${guild} | 채널 ${channel} | ${year}년`,
   recapNoticeFailed: ({ guild, error }: { guild: string; error: string }) => `연간 리캡 공지 전송 실패(다음 계산에 다시 보냄): 서버 ${guild}: ${error}`,

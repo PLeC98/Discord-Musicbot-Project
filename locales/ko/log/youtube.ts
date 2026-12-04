@@ -32,6 +32,7 @@ const youtube = {
   clientsExhaustedDefault: () => `지정한 클라이언트를 모두 시도함(yt-dlp 기본값으로 마지막 시도)`,
   defaultClientFailed: ({ error }: { error: string }) => `yt-dlp 기본값 시도도 실패: ${error}`,
   potRequiredKnown: ({ who }: { who: string }) => `${who}: POToken 요구(알려진 특성)`,
+  potMissing: ({ who }: { who: string }) => `${who}: POToken 서버를 쓰고 있지만 토큰을 받지 못해 일부 포맷을 건너뜀(POToken 서버 상태 확인 필요)`,
   potRequiredUnexpected: ({ who }: { who: string }) => `${who}: POToken 요구(유튜브 정책이 바뀐 것으로 보임)`,
   ytdlpWarning: ({ clientSuffix, line }: { clientSuffix: string; line: string }) => `yt-dlp 경고${clientSuffix}: ${line}`,
   infoFieldTypeMismatch: ({ field, type }: { field: string; type: string }) => `yt-dlp 응답의 ${field} 필드 형식이 예상과 다름(받은 타입: ${type}). 이 필드를 제외하고 계속`,

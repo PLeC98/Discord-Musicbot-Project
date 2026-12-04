@@ -9,13 +9,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { codedError } from "../rules/error-kind.ts";
+import { codedError, messageOf } from "../rules/error-kind.ts";
 import { ERASED_EDITOR } from "../rules/listening.ts";
 import { createTables, LISTENING_VERSION } from "./listening-db.ts";
 import * as accountErasures from "./account-erasures.ts";
 import { keepCurrent, stagedName } from "./snapshot-files.ts";
+import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
+const log = logger.child({ category: "core" });
 
 /** 예약한 복원의 이름. 다음 기동이 listening.db로 교체한다 */
 const STAGED_LISTENING = stagedName("listening");
@@ -33,7 +35,8 @@ function currentStates(file: string): StateRow[] | null {
     } finally {
       db.close();
     }
-  } catch {
+  } catch (error) {
+    log.warn(L.core.currentDbReadFailed({ db: "listening.db", error: messageOf(error) }));
     return null;
   }
 }

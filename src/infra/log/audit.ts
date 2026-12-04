@@ -9,6 +9,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ownerOnly } from "../owner-only.ts";
+import { codeOf, messageWithCode } from "../error-text.ts";
+import { repeatingFailure } from "../repeating-failure.ts";
+import logger from "./logger.ts";
+import { L } from "./text.ts";
+const log = logger.child({ category: "core" });
 
 /** 감사 줄 하나. actor: 운영자, ip: 들어온 주소(디스코드면 null), via: 입구, action: 한 일(대시보드는 메서드와 경로), subjects: 다룬 대상, result: 결과 */
 type AuditEntry = { actor: { id: string; name: string | null }; ip: string | null; via: "dashboard" | "discord"; action: string; subjects?: string[]; result: string };
@@ -25,6 +30,9 @@ const AUDIT_FILE = /^audit-(\d{4})-(\d{2})-(\d{2})\.ndjson$/;
 const ERASURE_FILE = /^erasures-(\d{4})-(\d{2})\.ndjson$/;
 
 let state: { dir: string; days: number; now: () => number; timer: NodeJS.Timeout } | null = null;
+
+// 보관 기간이 지난 기록을 지우지 못하면 보관 기간을 지키지 못하게 된다. 같은 원인은 처음 한 번만 남긴다
+const pruneFailure = repeatingFailure(log, L.log.auditPrune());
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
@@ -63,16 +71,18 @@ function recordErasure({ requestedAt, ...fields }: { requestedAt: number } & Rec
   append(`erasures-${at.getFullYear()}-${pad(at.getMonth() + 1)}.ndjson`, { ...fields, at: localDay(at), requestedOn: localDay(new Date(requestedAt)) });
 }
 
-/** 보관 기간이 지난 파일을 지운다(감사는 일별 파일의 날짜, 파기 기록은 월별 파일의 월 기준). 지우지 못한 것은 다음에 다시 시도한다 */
+/** 보관 기간이 지난 파일을 지운다(감사는 일별 파일의 날짜, 파기 기록은 월별 파일의 월 기준). 지우지 못한 것은 남기고(로그에 한 번) 다음에 다시 시도한다 */
 function prune() {
   if (!state) return;
   let names: string[];
   try {
     names = fs.readdirSync(state.dir);
-  } catch {
-    // 아직 쓴 적이 없다
+  } catch (error) {
+    // 아직 쓴 적이 없으면 폴더가 없다
+    if (codeOf(error) !== "ENOENT") pruneFailure.fail(messageWithCode(error));
     return;
   }
+  let failed: unknown = null;
   const now = new Date(state.now());
   const auditCutoff = state.now() - state.days * DAY_MS;
   const erasureCutoff = new Date(now.getFullYear(), now.getMonth() - ERASURE_MONTHS, 1).getTime();
@@ -84,10 +94,13 @@ function prune() {
     if (until === null || until > (day ? auditCutoff : erasureCutoff)) continue;
     try {
       fs.unlinkSync(path.join(state.dir, name));
-    } catch {
+    } catch (error) {
       // 다음 정리에서 다시 한다(쓰기와 상관없다)
+      failed = error;
     }
   }
+  if (failed) pruneFailure.fail(messageWithCode(failed));
+  else pruneFailure.ok();
 }
 
 /** 감사 기록 파일 목록(새것부터). 이름과 크기 */

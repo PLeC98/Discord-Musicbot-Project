@@ -10,11 +10,13 @@ import * as accountErasures from "./account-erasures.ts";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { codedError } from "../rules/error-kind.ts";
+import { codedError, messageOf } from "../rules/error-kind.ts";
 import { DbFile } from "./sqlite.ts";
 import type { Db } from "./sqlite.ts";
 import { keepCurrent, stagedName } from "./snapshot-files.ts";
+import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
+const log = logger.child({ category: "core" });
 
 const VERSION = 1;
 
@@ -75,7 +77,8 @@ function currentListening(file: string): Map<string, Kept> | null {
     } finally {
       db.close();
     }
-  } catch {
+  } catch (error) {
+    log.warn(L.core.currentDbReadFailed({ db: "users.db", error: messageOf(error) }));
     return null;
   }
 }

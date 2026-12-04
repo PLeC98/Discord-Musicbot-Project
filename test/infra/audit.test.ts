@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as audit from "../../src/infra/log/audit.ts";
+import sink, { type LogRecord } from "../../src/infra/log/sink.ts";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "audit-"));
 after(() => {
@@ -65,4 +66,26 @@ test("목록은 새것부터, 목록 밖의 이름은 열지 않는다", () => {
   );
   assert.equal(audit.fileOf("../users.db"), null);
   assert.equal(audit.fileOf("audit-2026-12-03.ndjson"), path.join(dir, "audit-2026-12-03.ndjson"));
+});
+
+test("보관 기간이 지난 기록을 지우지 못하면 같은 원인은 한 번만 남기고, 지우게 되면 풀렸다고 남긴다", () => {
+  const records: LogRecord[] = [];
+  const listen = (r: LogRecord) => void records.push(r);
+  sink.destinations.push(listen);
+  // 폴더라서 파일로 지울 수 없다
+  const stuck = path.join(dir, "audit-2020-01-01.ndjson");
+  fs.mkdirSync(stuck, { recursive: true });
+  try {
+    audit.prune();
+    audit.prune();
+    fs.rmdirSync(stuck);
+    audit.prune();
+  } finally {
+    sink.destinations.splice(sink.destinations.indexOf(listen), 1);
+  }
+  assert.deepEqual(
+    records.map((r) => r.event),
+    ["failure.started", "failure.recovered"],
+  );
+  assert.equal(records[0].level, 50);
 });

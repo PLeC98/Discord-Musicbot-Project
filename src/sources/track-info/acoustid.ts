@@ -9,6 +9,11 @@ import { httpFor, httpProblem, reasonOf, type Judged } from "../../infra/http.ts
 import { rule } from "../../rules/rule-problem.ts";
 import type { AcoustidResult, Fetched } from "../../rules/lookup-data.ts";
 import type { KeyCheck } from "../../rules/service-keys.ts";
+import { messageOf } from "../../rules/error-kind.ts";
+import { repeatingFailure } from "../../infra/repeating-failure.ts";
+import logger from "../../infra/log/logger.ts";
+import { L } from "../../infra/log/text.ts";
+const log = logger.child({ category: "player" });
 
 const LOOKUP_URL = "https://api.acoustid.org/v2/lookup";
 /** AcoustID 앱 키(acoustid.org/new-application). 비어 있으면 AcoustID 조회를 끔 */
@@ -99,11 +104,21 @@ type LinkRequest = { userKey: string; url: string; code: string; expiresAt: numb
 type LinkState = "pending" | "approved" | "declined" | "expired" | "revoked" | "unknown";
 const LINK_STATES: readonly string[] = ["pending", "approved", "declined", "expired", "revoked", "unknown"];
 
+// 연결 상태는 기다리는 동안 되풀이해 조회한다. 같은 원인은 처음 한 번만 남긴다
+const linkFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.player.acoustidLink());
+
 async function form(url: string, fields: Record<string, string>): Promise<unknown> {
   try {
     const res = await http.fetch(url, { method: "POST", body: new URLSearchParams({ format: "json", client: appKey, ...fields }), headers: { "User-Agent": config.userAgents.bot }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return res.ok ? await res.json() : null;
-  } catch {
+    if (!res.ok) {
+      linkFailure.fail(L.net.httpStatus({ status: res.status }));
+      return null;
+    }
+    const body: unknown = await res.json();
+    linkFailure.ok();
+    return body;
+  } catch (error) {
+    linkFailure.fail(messageOf(error));
     return null;
   }
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/recap-announce.ts: 알릴 때 그 기간의 서버 리캡이 열렸으면 알림을 표시하고(재생 중 패널의 한 줄, 대시보드의 점), 알릴 때가 지나거나 열리지 않았거나 봇 멤버를 모르면 표시하지 않는다.
+// src/usecases/recap-announce.ts: 알릴 때 그 기간의 서버 리캡이 열렸으면 알림을 표시하고(재생 중 패널의 한 줄, 대시보드의 점), 알릴 때가 지나거나 열리지 않았거나 봇 멤버를 모르면 표시하지 않는다. 계산하지 못한 것은 기억하지 않는다.
 // 서버 목록 배너는 그 기간에 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버를 내가 들은 시간 순으로
 
 import { test, after } from "node:test";
@@ -83,6 +83,16 @@ test("리캡이 열리지 않았거나 봇 멤버를 모르면 알리지 않는�
   await refreshAnnounces([guildOf("quiet"), guildOf("busy", false)] as never, Date.UTC(2026, 9, 3) + DAY);
   assert.equal(guildAnnounceOf("quiet"), null);
   assert.equal(guildAnnounceOf("busy"), null);
+});
+
+test("계산하지 못한 것은 기억하지 않고 다음 차례에 다시 계산한다", async () => {
+  put("retry", 8);
+  const at = Date.UTC(2026, 9, 3);
+  const broken = { ...guildOf("retry"), members: { me: { permissionsIn: () => ({ has: () => assert.fail("권한을 읽지 못한다") }) } } };
+  await refreshAnnounces([broken] as never, at);
+  assert.equal(guildAnnounceOf("retry"), null);
+  await refreshAnnounces([guildOf("retry")] as never, at + HOUR);
+  assert.deepEqual(guildAnnounceOf("retry"), { kind: "quarter", y: 2026, q: 3 });
 });
 
 // 그 사람이 그 서버에서 9월에 count번 들은 개인 기록(한 번에 200초)

@@ -4,7 +4,7 @@
 import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 import * as guildSettings from "../store/guild-settings.ts";
 import type { Code } from "../rules/problems.ts";
-import type { Collection, Guild, GuildBasedChannel, GuildMember, VoiceBasedChannel } from "discord.js";
+import type { Guild, GuildBasedChannel, GuildMember, VoiceBasedChannel } from "discord.js";
 import type { QueuedTrack } from "../player/track.ts";
 import { ownTrackDenied } from "../rules/controls.ts";
 import { operators } from "./app-owners.ts";
@@ -159,17 +159,12 @@ function canKickBot(member: GuildMember) {
 
 /**
  * 그 채널(올리는 곳)을 볼 수 있는 사람이 모두 볼 수 있는 음성 채널. 채널에 올리는 서버 리캡이 이 채널들의 재생만 집계한다(지금 권한 기준).
- * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 빈 목록(아무것도 집계하지 않는다)
+ * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 예외를 던진다(호출한 쪽이 실패로 답한다. 빈 목록을 돌려주면 기록이 부족한 것으로 처리된다)
  */
 async function audienceVoiceChannels(guild: Guild, target: GuildBasedChannel): Promise<string[]> {
   const where = target.isThread() ? target.parent : target;
   if (!where) return [];
-  let members: Collection<string, GuildMember>;
-  try {
-    members = await guild.members.fetch();
-  } catch {
-    return [];
-  }
+  const members = await guild.members.fetch();
   const View = PermissionFlagsBits.ViewChannel;
   const voice = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
   // 멤버별 권한 덮어쓰기가 걸린 사람과 서버 소유자는 역할 조합이 같아도 권한이 달라 따로 확인한다

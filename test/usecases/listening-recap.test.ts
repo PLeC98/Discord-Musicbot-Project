@@ -140,7 +140,7 @@ test("채널에 올리는 리캡은 올리는 채널을 보는 사람이 모두 
   assert.equal(await posted(staffOnly, "tx-staff"), 200, "운영진 채널에 올리면 운영진이 보는 세 채널을 모두 집계한다");
 });
 
-test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 음성 채널은 빼고, 멤버 목록을 받지 못하면 아무것도 집계하지 않는다", async () => {
+test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 음성 채널은 빼고, 멤버 목록을 받지 못하면 빈 리캡이 아니라 실패로 답한다", async () => {
   const people: Who[] = [
     { id: "a", roles: ["g1", "r-member"] },
     { id: "muted", roles: ["g1", "r-member"] },
@@ -150,7 +150,8 @@ test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 �
   const boosters = gatedGuild([{ id: "x", roles: ["g1", "r-booster"] }], { ...ROLES, "tx-boost": ["r-booster"] });
   assert.equal(await posted(boosters, "tx-boost"), 80, "부스터 전용 채널은 부스터가 보는 vc-pub만");
   const failed = gatedGuild(people, { ...ROLES, "tx-members": ["r-member"] }, { fetchFails: true });
-  assert.equal(await posted(failed, "tx-members"), 0);
+  const reply = await guildRecap(failed.guild as never, everyone as never, { kind: "month", y: 2026, m: 10 }, { postTo: failed.text("tx-members") as never, now: NOW });
+  assert.deepEqual(reply, { ok: false, code: "stats-failed" });
 });
 
 test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 날까지와 견주며, 연간 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {

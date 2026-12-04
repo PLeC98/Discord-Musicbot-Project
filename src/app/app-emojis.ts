@@ -22,6 +22,7 @@ import { appEmojis, useAppEmojis, useIconFallbacks } from "../store/app-emoji-bo
 import { imageOf } from "../ui/icon-images.ts";
 import { APP_EMOJI_LIMIT as EMOJI_LIMIT } from "../dashboard/contract/app-emojis.ts";
 import { L } from "../infra/log/text.ts";
+import { logTextError } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "core", sub: "emoji" });
 
 // 찾지 못한 아이콘 토큰(동기화 전, 옛 이름)을 대신할 유니코드. store 층은 ui를 import하지 못해 여기서 넣는다
@@ -33,7 +34,7 @@ type Remote = { id: string; name: string; animated: boolean; mine: boolean };
 /** 디스코드 쪽. 테스트가 가짜를 넘긴다 */
 type Api = {
   list(): Promise<Remote[]>;
-  /** CDN의 이미지(PNG는 .png, 움직이는 것은 .gif). 못 받으면 null */
+  /** CDN의 이미지(PNG는 .png, 움직이는 것은 .gif). 거절되면 예외를 던진다 */
   download(remote: Remote): Promise<Buffer | null>;
   create(name: string, data: Buffer): Promise<Remote>;
   rename(id: string, name: string): Promise<void>;
@@ -68,7 +69,8 @@ function apiOf(client: Client<true>): Api {
     download: async (remote) => {
       const url = `https://cdn.discordapp.com/emojis/${remote.id}.${remote.animated ? "gif" : "png"}`;
       const res = await cdn.fetch(url, { signal: AbortSignal.timeout(CDN_TIMEOUT_MS) });
-      return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+      if (!res.ok) throw logTextError(L.net.httpStatus({ status: res.status }));
+      return Buffer.from(await res.arrayBuffer());
     },
     create: async (name, data) => remoteOf(await emojis().create({ attachment: data, name })),
     rename: async (id, name) => void (await emojis().edit(id, { name })),

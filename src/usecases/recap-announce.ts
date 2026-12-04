@@ -37,7 +37,9 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
   const me = guild.members.me;
   if (!me) return false;
   const r = await guildRecap(guild, me, period, { now });
-  const opened = r.ok && r.recording && r.recap.opened;
+  // 계산하지 못한 것은 기억하지 않는다(다음 차례에 다시 계산한다)
+  if (!r.ok) return false;
+  const opened = r.recording && r.recap.opened;
   checked.set(key, { at: now, opened });
   return opened;
 }
@@ -55,7 +57,7 @@ async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now(), chann
     try {
       await refreshGuild(guild, now, channelOf);
     } catch (error) {
-      log.debug(L.player.recapAnnounceFailed({ guildId: guild.id, error: messageOf(error) }));
+      log.warn(L.player.recapAnnounceFailed({ guildId: guild.id, error: messageOf(error) }));
     }
   }
   for (const [key, one] of checked) if (now - one.at >= RECHECK_MS) checked.delete(key);
@@ -73,7 +75,8 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
   const known = checked.get(key);
   if (known && now - known.at < RECHECK_MS) return known.opened;
   const r = await userRecap(userId, period, now);
-  const opened = r.ok && r.recording && r.recap.opened;
+  if (!r.ok) return false;
+  const opened = r.recording && r.recap.opened;
   checked.set(key, { at: now, opened });
   return opened;
 }

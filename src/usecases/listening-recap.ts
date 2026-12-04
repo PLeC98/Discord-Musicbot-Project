@@ -17,6 +17,10 @@ import { codeOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { personalState } from "./listening-settings.ts";
+import { messageWithCode } from "../infra/error-text.ts";
+import logger from "../infra/log/logger.ts";
+import { L } from "../infra/log/text.ts";
+const log = logger.child({ category: "player", sub: "listening" });
 
 /**
  * 조회 결과. from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 기록이 켜져 있다.
@@ -68,6 +72,16 @@ const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recap
 
 const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
+// 올릴 채널을 보는 사람이 모두 볼 수 있는 음성 채널. 멤버 목록을 가져오지 못한 까닭은 여기서 남긴다(조회 워커의 실패는 조회 쪽이 남긴다)
+async function audienceOf(guild: Guild, postTo: GuildBasedChannel): Promise<string[]> {
+  try {
+    return await audienceVoiceChannels(guild, postTo);
+  } catch (error) {
+    log.warn(L.player.recapAudienceFailed({ guildId: guild.id, error: messageWithCode(error) }));
+    throw error;
+  }
+}
+
 /** 서버 리캡. postTo: 이 채널에 올리는 리캡(보는 사람의 권한이 아니라 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널로 거른다) */
 async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | null, { postTo = null, now = Date.now() }: { postTo?: GuildBasedChannel | null; now?: number } = {}): Promise<RecapResult> {
   const timeZone = guildTimeZone(guild.id);
@@ -81,7 +95,7 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   if (saved) return { ok: true, ...base, recording: true, recap: saved };
   const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
   try {
-    const visible = postTo ? await audienceVoiceChannels(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
+    const visible = postTo ? await audienceOf(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
     const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible, existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, channels: postTo ? "audience" : "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("guild", guild.id, r.period.y - 1) : null });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
