@@ -11,14 +11,17 @@ import { openTempStore } from "../helpers/temp-store.ts";
 import * as secrets from "../../src/store/secrets.ts";
 import * as audioCache from "../../src/store/audio-cache.ts";
 import { newSecretsKey } from "../../src/rules/secrets-key.ts";
-import { clipOf, clipTokens, readToken, tokenOf, CLIP_SEC } from "../../src/dashboard/recap-clips.ts";
+import { _cutWith, clipOf, clipTokens, readToken, tokenOf, CLIP_SEC } from "../../src/dashboard/recap-clips.ts";
 import { runFfmpeg } from "../../src/media/ffmpeg/job.ts";
 import { ffmpegPath } from "../../src/media/ffmpeg/path.ts";
 import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
 const store = openTempStore("recap-clips-");
 secrets._useKey(newSecretsKey());
+// 시험이 보는 것은 자른 결과다. 전체 시험 실행 중에는 시스템이 몇 초씩 멈춰 봇의 상한(15초)을 넘길 때가 있어 상한을 넉넉히 둔다
+_cutWith({ lowPriority: false, timeoutMs: 120_000 });
 after(() => {
+  _cutWith(null);
   secrets._useKey();
   store.close();
 });
@@ -114,8 +117,7 @@ test("캐시 파일이 있는 곡에만 표를 붙이고, 30초를 잘라 AAC �
   const key = readToken(tokens["song:a"]!.token, "u1");
   assert.equal(key, "yt:cached1", "그 줄에서 캐시 파일이 있는 키");
 
-  // 자르기는 낮은 우선순위라 전체 시험 부하에서 시간 제한(15초)을 넘겨 null 일 수 있어 한 번 더 자른다(실패는 저장하지 않는다)
-  const clip = (await clipOf("yt:cached1", "u1")) ?? (await clipOf("yt:cached1", "u1"));
+  const clip = await clipOf("yt:cached1", "u1");
   assert.ok(clip instanceof Buffer && clip.length > 1000, `자르기 결과: ${shapeOf(clip)}`);
   assert.equal((clip[0] as number) & 0xff, 0xff, "ADTS 동기 바이트로 시작한다");
   // 8kHz 모노 16비트로 풀어 길이를 잰다
@@ -133,7 +135,7 @@ test("한 사람이 동시에 기다리는 자르기는 둘까지, 셋째는 bus
   assert.equal(await clipOf("yt:busy3", "u9"), "busy");
   const other = clipOf("yt:busy3", "u8");
   assert.equal(first, again, "같은 곡은 같은 자르기를 기다린다");
-  // 줄 세기만 본다. 자르기가 시간 안에 끝나는지는 부하에 달려 있다(낮은 우선순위 자르기는 전체 시험 부하에서 15초 제한을 넘겨 null 일 수 있다)
+  // 기다리는 자르기 수의 제한만 본다(자른 결과는 앞 시험이 본다)
   const done = await Promise.all([first, second, other]);
   assert.ok(
     done.every((c) => c !== "busy"),

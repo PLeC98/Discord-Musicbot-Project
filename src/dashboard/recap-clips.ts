@@ -33,6 +33,8 @@ const KEEP = 40;
 const KEYS_TRIED = 10;
 /** 자르기 한 번의 시간 상한(ms) */
 const CUT_TIMEOUT_MS = 15_000;
+// 자르기는 봇에게 양보하는 낮은 우선순위로 돈다. 시험만 바꾼다(전체 시험 실행 중에는 시스템이 몇 초씩 멈춰 자르기가 15초를 넘길 때가 있다)
+let cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS };
 
 const sign = (body: string) => crypto.createHmac("sha256", clipSecret()).update(body).digest("base64url");
 
@@ -153,9 +155,9 @@ async function cut(itemKey: string, signal?: AbortSignal): Promise<Buffer | null
     if (row?.status !== "cached" || !row.file_path) return null;
     release = audioCache.holdForExport([itemKey]);
     const started = Date.now();
-    const result = await runFfmpeg(argsOf(row.file_path, row.duration_sec ?? 0, gainOf(itemKey)), { timeoutMs: CUT_TIMEOUT_MS, label: "recap-clip", lowPriority: true });
+    const result = await runFfmpeg(argsOf(row.file_path, row.duration_sec ?? 0, gainOf(itemKey)), { ...cutOptions, label: "recap-clip" });
     if (result.code === 0 && result.output.length) return result.output;
-    if (result.timedOut) warnOnce(itemKey, L.dashboard.recapClipTimedOut({ key: itemKey, seconds: CUT_TIMEOUT_MS / 1000, ms: Date.now() - started }));
+    if (result.timedOut) warnOnce(itemKey, L.dashboard.recapClipTimedOut({ key: itemKey, seconds: cutOptions.timeoutMs / 1000, ms: Date.now() - started }));
     else warnOnce(itemKey, L.dashboard.recapClipFailed({ key: itemKey, error: result.stderr.trim().split("\n").at(-1) || `code ${String(result.code)}` }));
     return null;
   } catch (error) {
@@ -203,4 +205,7 @@ function clipOf(itemKey: string, userId: string, signal?: AbortSignal): Promise<
   return done;
 }
 
-export { clipTokens, readToken, clipOf, tokenOf, CLIP_SEC };
+/** 시험용: 자르기의 우선순위와 시간 상한을 바꾼다. null이면 되돌린다 */
+const _cutWith = (options: Partial<typeof cutOptions> | null) => (cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS, ...options });
+
+export { clipTokens, readToken, clipOf, tokenOf, CLIP_SEC, _cutWith };
