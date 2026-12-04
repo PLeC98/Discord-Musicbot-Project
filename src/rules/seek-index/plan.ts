@@ -6,7 +6,7 @@
 // 시작 시각을 정확히 아는 형식만 이 경로를 탄다. 직접 링크는 나란히 받은 캐시로 "시작 위치 + 내보낸 시간"에서 갈아타므로 시각이 틀리면 그만큼 되풀이되거나 빠진다.
 
 import { L } from "../../infra/log/text.ts";
-import { fail, near, startTarget, type Plan, type PlanContext } from "./common.ts";
+import { fail, near, startTarget, type Layout, type Plan, type PlanContext } from "./common.ts";
 import { planWav } from "./wav.ts";
 import { planFlac } from "./flac.ts";
 import { planOgg } from "./ogg.ts";
@@ -35,8 +35,16 @@ function* planDirectSeek(head: Buffer, ctx: PlanContext): Plan {
   if (!format) return fail(L.player.seekFormatUnknown());
   if (startTarget(ctx) === null) return near();
   const outcome = yield* format(head, ctx);
-  if (outcome.ok && outcome.layout.startByte < 2 * ctx.chunkBytes) return near();
+  if (!outcome.ok) return outcome;
+  if (!sane(outcome.layout, ctx)) return fail(L.player.seekLayoutBad());
+  if (outcome.layout.startByte < 2 * ctx.chunkBytes) return near();
   return outcome;
+}
+
+/** 형식이 낸 결과가 쓸 수 있는 값인가(조작한 파일의 계산이 넘치거나 뒤집혀도 ffmpeg에 엉뚱한 것을 보내지 않게): 파일 안의 정수 구간, 목표보다 앞인 유한한 시각 */
+function sane(l: Layout, ctx: PlanContext): boolean {
+  const ints = [l.startByte, l.endByte, l.zeros].every((n) => Number.isSafeInteger(n) && n >= 0);
+  return ints && l.startByte < l.endByte && l.endByte <= ctx.totalBytes && l.zeros + l.head.length <= ctx.totalBytes && Number.isFinite(l.startedAtMs) && l.startedAtMs >= 0 && l.startedAtMs < ctx.targetMs && Number.isFinite(l.durationMs);
 }
 
 export { planDirectSeek };

@@ -19,6 +19,8 @@ const MIN_PROBE_BYTES = 64 * 1024;
 const MAX_PROBE_BYTES = 1024 * 1024;
 /** 구간 하나에서 이어지지 않은 헤더 후보를 이만큼 확인하면 중단한다(조작한 파일이 헤더 패턴을 심어 시간을 끄는 것을 막는다) */
 const MAX_CANDIDATES = 64;
+/** 계획 하나가 프레임을 찾는 데 쓰는 일의 상한(헤더를 보는 위치 수 + CRC-16을 계산하는 바이트 수). 넘으면 처음부터 받는다 */
+const MAX_WORK = 64 * 1024 * 1024;
 /** 다음 프레임 하나를 찾을 때 CRC-16을 계산해 보는 횟수 */
 const MAX_CRC_TRIES = 4;
 
@@ -105,11 +107,14 @@ function headerAt(b: Buffer, i: number, info: Info): { number: number; length: n
 const frameLimit = (info: Info) => Math.min(MAX_PROBE_BYTES, info.maxFrame || info.block * info.channels * 4 + 64);
 
 /** from부터 프레임 번호가 number + 1이고 at부터 그 앞까지 CRC-16이 맞는 다음 프레임 */
-function nextFrame(b: Buffer, at: number, from: number, number: number, info: Info) {
+function nextFrame(b: Buffer, at: number, from: number, number: number, ctx: { info: Info; work: { left: number } }) {
+  const { info, work } = ctx;
   let tries = 0;
-  for (let j = from; j < Math.min(b.length, at + frameLimit(info) + 16) && tries < MAX_CRC_TRIES; j++) {
+  for (let j = from; j < Math.min(b.length, at + frameLimit(info) + 16) && tries < MAX_CRC_TRIES && work.left > 0; j++) {
+    work.left--;
     const head = headerAt(b, j, info);
     if (!head || head.number !== number + 1) continue;
+    work.left -= j - at;
     if (crc16(b, at, j - 2) === b.readUInt16BE(j - 2)) return { at: j, head };
     tries++;
   }
@@ -117,15 +122,17 @@ function nextFrame(b: Buffer, at: number, from: number, number: number, info: In
 }
 
 /** 구간 안의 프레임들. 다음 프레임 헤더(번호 + 1)와 그 사이의 CRC-16이 맞는 것만, 앞에서부터 이어지는 데까지 */
-function framesIn(b: Buffer, base: number, info: Info): Frame[] {
+function framesIn(b: Buffer, base: number, ctx: { info: Info; work: { left: number } }): Frame[] {
+  const { info, work } = ctx;
   let candidates = 0;
-  for (let i = 0; i < b.length && candidates < MAX_CANDIDATES; i++) {
+  for (let i = 0; i < b.length && candidates < MAX_CANDIDATES && work.left > 0; i++) {
+    work.left--;
     const out: Frame[] = [];
     let at = i;
     let head = headerAt(b, at, info);
     if (head) candidates++;
     while (head) {
-      const next = nextFrame(b, at, at + head.length + 2, head.number, info);
+      const next = nextFrame(b, at, at + head.length + 2, head.number, ctx);
       if (!next) break;
       out.push({ byte: base + at, sample: head.number * info.block, header: Buffer.from(b.subarray(at, at + head.length)) });
       ({ at, head } = next);
@@ -137,18 +144,21 @@ function framesIn(b: Buffer, base: number, info: Info): Frame[] {
 
 /** 메타데이터 블록을 건너뛰어 첫 프레임 위치를 찾는다. 먼 블록(앨범 아트 등)은 헤더 4바이트만 읽는다 */
 function* audioStartOf(head: Buffer, totalBytes: number): Generator<Need, number | null, Buffer> {
+  // 앞부분 밖은 4KB씩 읽어 이어지는 작은 블록의 헤더를 한 요청으로 본다
+  let window = { from: 0, bytes: head };
   let at = 4;
   for (let n = 0; n < MAX_BLOCKS && at + 4 <= totalBytes; n++) {
-    const h = at + 4 <= head.length ? head.subarray(at, at + 4) : yield { from: at, to: at + 4 };
+    if (at + 4 > window.from + window.bytes.length) window = { from: at, bytes: yield { from: at, to: Math.min(at + 4096, totalBytes) } };
+    const h = window.bytes.subarray(at - window.from, at - window.from + 4);
     at += 4 + h.readUIntBE(1, 3);
-    if (h[0] & 0x80) return at;
+    if (h[0] & 0x80) return at < totalBytes ? at : null;
   }
   return null;
 }
 
 function* planFlac(head: Buffer, ctx: PlanContext): Plan {
   // 첫 블록은 STREAMINFO다
-  if (head.length < 4 + 4 + 34 || (head[4] & 0x7f) !== 0) return fail(L.player.flacStreamInfoBad());
+  if (head.length < 4 + 4 + 34 || (head[4] & 0x7f) !== 0 || head.readUIntBE(5, 3) !== 34) return fail(L.player.flacStreamInfoBad());
   const info = streamInfo(head, 4);
   if (!info) return fail(L.player.flacNotFixedBlock());
   const audioStart = yield* audioStartOf(head, ctx.totalBytes);
@@ -156,16 +166,17 @@ function* planFlac(head: Buffer, ctx: PlanContext): Plan {
   const durationMs = (info.total / info.rate) * 1000;
   if (pastEnd(ctx, durationMs)) return fail(L.player.seekPastEnd());
   if (nearByEstimate(ctx, durationMs, audioStart, ctx.totalBytes)) return near();
+  const work = { left: MAX_WORK };
   const found = yield* interpolate({
     lo: { byte: audioStart, at: 0 },
     hi: { byte: ctx.totalBytes, at: info.total },
     want: Math.floor(((startTarget(ctx) ?? 0) / 1000) * info.rate),
     window: Math.floor((WINDOW_MS / 1000) * info.rate),
-    probeBytes: Math.min(MAX_PROBE_BYTES, Math.max(MIN_PROBE_BYTES, 2 * info.maxFrame + 64)),
+    probeBytes: Math.min(MAX_PROBE_BYTES, Math.max(MIN_PROBE_BYTES, 2 * frameLimit(info) + 64)),
     totalBytes: ctx.totalBytes,
     maxProbes: MAX_PROBES,
     read: (bytes, base) => {
-      const frames = framesIn(bytes, base, info).map((f) => ({ byte: f.byte, at: f.sample, head: f.header }));
+      const frames = framesIn(bytes, base, { info, work }).map((f) => ({ byte: f.byte, at: f.sample, head: f.header }));
       return { starts: frames, marks: frames };
     },
     empty: L.player.flacNoFrame(),

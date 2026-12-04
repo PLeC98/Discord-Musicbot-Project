@@ -9,7 +9,7 @@
 
 import { L } from "../../infra/log/text.ts";
 import type { LogText } from "../../infra/log/log-text.ts";
-import { fail, near, headTo, pastEnd, startTarget, type Need, type Outcome, type Plan, type PlanContext } from "./common.ts";
+import { fail, near, headTo, nearByEstimate, pastEnd, startTarget, type Need, type Outcome, type Plan, type PlanContext } from "./common.ts";
 import { planIndexed } from "./indexed.ts";
 
 /** 최상위 상자 수의 상한 */
@@ -78,7 +78,9 @@ function mediaStartOf(b: Buffer, trak: Box): number | null {
   const t = table(elst, b, wide ? 20 : 12);
   if (!t || t.count !== 1) return null;
   const start = wide ? Number(b.readBigInt64BE(t.at + 8)) : b.readInt32BE(t.at + 4);
-  return start >= 0 ? start : null;
+  // 재생 속도는 1(정수 1, 소수 0)이어야 한다
+  const rate = b.readUInt32BE(t.at + (wide ? 16 : 8));
+  return Number.isSafeInteger(start) && start >= 0 && rate === 0x00010000 ? start : null;
 }
 
 /** 샘플 크기 테이블. 모든 샘플이 같은 크기면 fixed에 그 크기(항목 없음) */
@@ -136,6 +138,7 @@ function sampleAtTime(b: Buffer, stts: Table, want: number): { sample: number; t
     }
     sample += count;
     time += count * delta;
+    if (!Number.isSafeInteger(time)) return null;
   }
   return null;
 }
@@ -168,6 +171,8 @@ function byteOf(b: Buffer, t: Track, n: number): number | null {
   const where = chunkOf(b, t.stsc!, stco.count, n);
   if (!where || where.chunk >= stco.count) return null;
   let at = offsetOf(b, stco, where.chunk);
+  // 모든 샘플이 같은 크기면 곱으로(조작한 표의 샘플 수가 수십억이어도 돌지 않는다). 아니면 표 항목 수가 상자 크기로 묶여 있다
+  if (stsz.fixed) return at + (n - where.first) * stsz.fixed;
   for (let k = where.first; k < n; k++) at += sizeOf(b, stsz, k);
   return at;
 }
@@ -175,10 +180,14 @@ function byteOf(b: Buffer, t: Track, n: number): number | null {
 /** 최상위 상자들. 앞부분 밖의 상자는 헤더만 읽는다. fMP4면 "fragmented" */
 function* topBoxes(first: Buffer, totalBytes: number): Generator<Need, Box[] | "fragmented" | null, Buffer> {
   const top: Box[] = [];
+  // 앞부분 밖은 4KB씩 읽어 이어지는 작은 상자(free 뒤의 mdat 등)의 헤더를 한 요청으로 본다
+  let window = { from: 0, bytes: first };
   // 끝에 남은, 상자 헤더 크기도 안 되는 바이트는 무시한다
   for (let at = 0; totalBytes - at >= 8;) {
     if (top.length >= MAX_TOP_BOXES) return null;
-    const bytes = at + 16 <= first.length ? first.subarray(at, at + 16) : yield { from: at, to: Math.min(at + 16, totalBytes) };
+    const want = Math.min(at + 16, totalBytes);
+    if (at < window.from || want > window.from + window.bytes.length) window = { from: at, bytes: yield { from: at, to: Math.min(at + 4096, totalBytes) } };
+    const bytes = window.bytes.subarray(at - window.from, want - window.from);
     const box = boxAt(bytes, 0, totalBytes - at);
     if (!box || (at === 0 && box.type !== "ftyp")) return null;
     if (box.type === "moof" || box.type === "sidx") return "fragmented";
@@ -186,6 +195,13 @@ function* topBoxes(first: Buffer, totalBytes: number): Generator<Need, Box[] | "
     at += box.end - box.start;
   }
   return top;
+}
+
+/** 샘플 k의 ROLL개 앞 샘플(디코더 예열)의 바이트. 샘플 k가 그보다 뒤에 있어야 0으로 채운 구간에 들지 않는다. 아니면 null */
+function rollByteOf(moov: Buffer, audio: Ready, k: number): number | null {
+  const at = byteOf(moov, audio, Math.max(0, k - ROLL));
+  const target = byteOf(moov, audio, k);
+  return at !== null && target !== null && target >= at ? at : null;
 }
 
 type Start = { sampleAt: number; keepEnd: number; startedAtMs: number; durationMs: number };
@@ -197,9 +213,11 @@ function startOf(moov: Buffer, audio: Ready, mdat: Box, ctx: PlanContext): Start
   const { mediaStart } = audio;
   const durationMs = (audio.duration / audio.scale) * 1000;
   if (pastEnd(ctx, durationMs)) return fail(L.player.seekPastEnd());
+  if (nearByEstimate(ctx, durationMs, mdat.data, mdat.end)) return near();
   const found = sampleAtTime(moov, audio.stts, ((startTarget(ctx) ?? 0) / 1000) * audio.scale + mediaStart);
   if (!found || found.sample >= audio.stsz.count) return fail(L.player.seekPastEnd());
-  const sampleAt = byteOf(moov, audio, Math.max(0, found.sample - ROLL));
+  if (found.time < mediaStart) return near();
+  const sampleAt = rollByteOf(moov, audio, found.sample);
   const firstChunk = offsetOf(moov, audio.stco, 0);
   let keepEnd = firstChunk;
   for (let n = 0; keepEnd - firstChunk < KEEP_BYTES && n < audio.stsz.count; n++) keepEnd += sizeOf(moov, audio.stsz, n);
@@ -210,7 +228,7 @@ function startOf(moov: Buffer, audio: Ready, mdat: Box, ctx: PlanContext): Start
 }
 
 /** moov를 앞으로 옮긴 만큼(delta) 모든 트랙의 청크 위치에 더한다(moov를 고쳐 쓴다). 못 하면 이유 */
-function relocate(moov: Buffer, tracks: Array<{ box: Box; track: Track | null }>, delta: number): LogText | null {
+function relocate(moov: Buffer, tracks: Array<{ box: Box; track: Track | null }>, delta: number, totalBytes: number): LogText | null {
   for (const { box, track } of tracks) {
     if (!track?.stco) {
       if (kid(moov, box, "mdia")) return L.player.mp4TableBroken();
@@ -218,7 +236,9 @@ function relocate(moov: Buffer, tracks: Array<{ box: Box; track: Track | null }>
     }
     const { stco } = track;
     for (let c = 0; c < stco.count; c++) {
-      const moved = offsetOf(moov, stco, c) + delta;
+      const offset = offsetOf(moov, stco, c);
+      if (offset > totalBytes) return L.player.mp4TableBroken();
+      const moved = offset + delta;
       if (moved < 0 || (!stco.wide && moved > 0xffffffff)) return L.player.mp4OffsetTooLarge();
       if (stco.wide) moov.writeBigUInt64BE(BigInt(moved), stco.at + c * 8);
       else moov.writeUInt32BE(moved, stco.at + c * 4);
@@ -227,9 +247,11 @@ function relocate(moov: Buffer, tracks: Array<{ box: Box; track: Track | null }>
   return null;
 }
 
-/** 첫 오디오 트랙. 열 수 없으면 이유 */
+/** 오디오 트랙. 둘 이상이면 열지 않는다(ffmpeg 는 채널이 많은 쪽을 골라 이 표의 트랙과 다를 수 있다). 열 수 없으면 이유 */
 function audioOf(tracks: Array<{ track: Track | null }>): Ready | LogText {
-  const audio = tracks.find((x) => x.track?.audio)?.track;
+  const audios = tracks.filter((x) => x.track?.audio);
+  if (audios.length > 1) return L.player.mp4ManyAudioTracks();
+  const audio = audios[0]?.track;
   if (!audio || audio.locked) return L.player.mp4NoAudioTrack();
   const { mediaStart, stts, stsc, stsz, stco } = audio;
   if (mediaStart === null) return L.player.mp4EditList();
@@ -246,7 +268,7 @@ function* headOf(first: Buffer, ctx: PlanContext, at: { ftyp: Box; moovBox: Box;
   }
   if (ftyp.end > first.length) return L.player.mp4BoxBroken();
   const lead = yield { from: mdat.start, to: keepEnd };
-  const moved = relocate(moov, tracks, ftyp.end - ftyp.start + moov.length - mdat.start);
+  const moved = relocate(moov, tracks, ftyp.end - ftyp.start + moov.length - mdat.start, ctx.totalBytes);
   return moved ?? Buffer.concat([first.subarray(ftyp.start, ftyp.end), moov, lead]);
 }
 

@@ -245,3 +245,27 @@ test("mp3: 패딩이 한쪽에 몰린 CBR 은 반올림한 프레임 번호가 �
     }
   }
 });
+
+test("mp4: 모든 샘플이 같은 크기라며 샘플 수를 수십억으로 적은 테이블도 곱으로 계산해 바로 끝난다", (t) => {
+  const file = files["front.m4a"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const evil = Buffer.from(file);
+  const stsz = boxAtType(evil, "stsz");
+  evil.writeUInt32BE(1, stsz + 12); // 고정 크기 1
+  evil.writeUInt32BE(0xffffffff, stsz + 16); // 샘플 수
+  const stsc = boxAtType(evil, "stsc");
+  evil.writeUInt32BE(1, stsc + 12); // 항목 하나
+  evil.writeUInt32BE(1, stsc + 16); // 첫 청크 1
+  evil.writeUInt32BE(0xffffffff, stsc + 20); // 청크당 샘플 수
+  const started = Date.now();
+  run(evil);
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started}ms`);
+});
+
+test("flac: STREAMINFO 길이가 34가 아니면 열지 않는다", (t) => {
+  const file = files["a.flac"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const broken = Buffer.from(file);
+  broken.writeUIntBE(16, 5, 3);
+  assert.match(why(run(broken).outcome), /메타데이터가 깨짐/);
+});

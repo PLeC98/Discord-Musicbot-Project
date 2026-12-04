@@ -11,13 +11,17 @@ const MAX_HEADER_BYTES = 1024 * 1024;
 const PCM = 1;
 const FLOAT = 3;
 const EXTENSIBLE = 0xfffe;
+const GUID_TAIL = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71]);
 
 type Format = { rate: number; align: number };
 
 /** fmt 청크(at은 청크 헤더). PCM, float(확장 형식의 하위 형식 포함)이고 블록 정렬이 채널 × 비트 / 8일 때만 */
 function formatOf(head: Buffer, at: number, size: number): Format | null {
+  if (size < 16) return null;
   const tag = head.readUInt16LE(at + 8);
-  const sub = tag === EXTENSIBLE && size >= 26 ? head.readUInt16LE(at + 8 + 24) : tag;
+  // 확장 형식은 하위 형식 GUID 전체가 PCM, IEEE float의 표준 GUID여야 한다(앞 2바이트 뒤가 00000000-0010-8000-00AA00389B71)
+  if (tag === EXTENSIBLE && (size < 40 || head.length < at + 8 + 40 || !head.subarray(at + 8 + 26, at + 8 + 40).equals(GUID_TAIL))) return null;
+  const sub = tag === EXTENSIBLE ? head.readUInt16LE(at + 8 + 24) : tag;
   const channels = head.readUInt16LE(at + 10);
   const rate = head.readUInt32LE(at + 12);
   const align = head.readUInt16LE(at + 20);
@@ -30,8 +34,8 @@ function* planWav(first: Buffer, ctx: PlanContext): Plan {
   let head = first;
   let fmt: Format | null = null;
   for (let at = 12; ;) {
-    // 청크 헤더, fmt는 확장 형식의 하위 형식까지(26바이트)
-    const want = at + 8 + (head.toString("latin1", at, at + 4) === "fmt " ? 26 : 0);
+    // 청크 헤더, fmt는 확장 형식의 하위 형식 GUID까지(40바이트)
+    const want = at + 8 + (head.toString("latin1", at, at + 4) === "fmt " ? 40 : 0);
     if (want > head.length) {
       const more = yield* headTo(head, Math.max(want, head.length * 2), ctx.totalBytes, MAX_HEADER_BYTES);
       if (!more) return fail(L.player.wavNoData());

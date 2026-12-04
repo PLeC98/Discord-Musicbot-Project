@@ -35,6 +35,7 @@ function ffmpeg(args: string[]): Promise<boolean> {
 }
 
 // 주파수가 바뀌는 소리(어긋나면 소리가 달라진다), 2분
+const VIDEO = ["-f", "lavfi", "-i", "testsrc=s=160x120:r=10:d=120"];
 const tone = (rate: number) => ["-f", "lavfi", "-i", `aevalsrc=0.4*sin(2*PI*(200+3*t)*t)|0.3*sin(2*PI*(300+2*t)*t):s=${rate}:d=120`];
 const MAKE: Record<string, string[]> = {
   "a.wav": [...tone(44100), "-c:a", "pcm_s16le"],
@@ -48,6 +49,11 @@ const MAKE: Record<string, string[]> = {
   "lsf.mp3": [...tone(22050), "-ac", "1", "-c:a", "libmp3lame", "-b:a", "32k"],
   "vbr.mp3": [...tone(44100), "-c:a", "libmp3lame", "-q:a", "2"],
   "a.webm": [...tone(48000), "-c:a", "libopus", "-b:a", "64k", "-f", "webm", "-cues_to_front", "1", "-cluster_time_limit", "2000"],
+  // 영상이 든 mp4(디스코드 첨부 영상처럼). 키프레임 10초
+  "video-front.mp4": [...tone(44100), ...VIDEO, "-map", "1:v", "-map", "0:a", "-c:v", "mpeg4", "-g", "100", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart"],
+  "video-back.mp4": [...tone(44100), ...VIDEO, "-map", "1:v", "-map", "0:a", "-c:v", "mpeg4", "-g", "100", "-c:a", "aac", "-b:a", "128k", "-shortest"],
+  // 오디오 트랙 둘(모노, 스테레오)
+  "two-audio.m4a": [...tone(44100), "-map", "0:a", "-map", "0:a", "-ac:a:0", "1", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"],
 };
 const files: Record<string, Buffer | null> = {};
 before(async () => {
@@ -80,7 +86,7 @@ const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRe
 /**
  * 스트림을 ffmpeg에 넣어 PCM 2초(48 kHz 스테레오 f32)를 돌려준다. 입력 쪽은 재생과 같은 인자다.
  * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim): 출력 쪽 -ss는 48 kHz로 리샘플링한 뒤의 샘플 경계에서 잘라
- * 처음부터 받은 경로도 원래 샘플레이트로 자른 기준값과 2ms까지 어긋난다. 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
+ * 처음부터 받은 경로도 원래 샘플레이트로 자른 기준값과 어긋난다(잰 곳에서 1.8ms까지, B-304). 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
  */
 function pcmOf(stream: Readable | string, seekMs: number, inputSeekMs = 0): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -144,6 +150,8 @@ const SOUND: Array<[string, string]> = [
   ["cbr.mp3", "mp3"],
   ["lsf.mp3", "mp3"],
   ["a.webm", "webm"],
+  ["video-front.mp4", "mp4"],
+  ["video-back.mp4", "mp4"],
 ];
 
 for (const [name, format] of SOUND) {
@@ -211,4 +219,53 @@ test("한도: 요청이 끝나지 않으면 시간 초과(slow)", async (t) => {
   const hang: RangeFetch = (_url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
   const answer = await seekDirect(request(file, hang), { timeoutMs: 50 });
   assert.ok(!answer.ok && answer.slow === true, JSON.stringify(answer));
+});
+
+test("오디오 트랙이 둘인 mp4는 열지 않는다(ffmpeg가 고르는 트랙이 테이블의 트랙과 다를 수 있다)", async (t) => {
+  const file = files["two-audio.m4a"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const answer = await seekDirect(request(file, fileFetch(file).fetchImpl));
+  assert.ok(!answer.ok && /오디오 트랙이 둘 이상/.test(asText(answer.why)), JSON.stringify(answer));
+});
+
+/** 재생과 같은 인자로 끝까지 푼다. 종료 코드, 풀린 바이트 수, stderr */
+function decodeAll(input: Readable | string, seekMs: number, inputSeekMs = 0): Promise<{ code: number | null; bytes: number; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const args = buildFfmpegArgs({ seekMs, inputSeekMs });
+    if (typeof input === "string") {
+      for (const flag of ["-protocol_whitelist", "-format_whitelist"]) args.splice(args.indexOf(flag), 2);
+      args[args.indexOf("pipe:0")] = input;
+    }
+    const child = spawnFfmpeg(args, "probe", { killOnStdoutClose: false });
+    let bytes = 0;
+    let stderr = "";
+    child.stdout.on("data", (chunk: Buffer) => (bytes += chunk.length));
+    child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
+    child.stdin.on("error", () => {});
+    child.on("error", reject);
+    child.on("exit", (code) => resolve({ code, bytes, stderr }));
+    if (typeof input === "string") child.stdin.end();
+    else input.pipe(child.stdin);
+  });
+}
+
+test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 오류 없음, 길이는 처음부터 받은 것과 같다", async (t) => {
+  for (const [name] of SOUND) {
+    const file = files[name];
+    if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+    const startMs = 90_500;
+    const answer = await seekDirect(request(file, fileFetch(file).fetchImpl, { startMs }));
+    assert.ok(answer.ok, name);
+    const { layout } = answer;
+    const opened = await openChunkedStream({ url: "https://files.test/a", totalBytes: file.length, chunkSize: 64 * 1024, fetchImpl: fileFetch(file).fetchImpl, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
+    const indexed = await decodeAll(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, layout.inputSeek ? layout.startedAtMs : 0);
+    const whole = await decodeAll(path.join(DIR, name), startMs);
+    assert.equal(indexed.code, 0, `${name}: ${indexed.stderr}`);
+    // 영상이 든 mp4는 앞선 영상 키프레임부터 읽어 0으로 채운 오디오 패킷의 디코딩 오류를 남긴다(종료 코드는 0)
+    if (!name.startsWith("video-")) assert.equal(indexed.stderr.trim(), "", name);
+    // 48 kHz 스테레오 f32(8바이트). mp3는 끝 인코더 패딩을 버리지 않아 조금 길다. webm은 클러스터 시각이 ms 단위라 1ms(48샘플)까지
+    const diff = (indexed.bytes - whole.bytes) / 8;
+    const ok = name.endsWith(".mp3") ? diff >= 0 && diff < 48 * 30 : Math.abs(diff) <= (name.endsWith(".webm") ? 48 : 2);
+    assert.ok(ok, `${name}: 샘플 차이 ${diff}`);
+  }
 });

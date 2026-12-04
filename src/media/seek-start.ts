@@ -36,6 +36,8 @@ const MORE_HEAD_TRIES = 3;
 const HEAD_TIMEOUT_MS = 3000;
 /** 직접 링크 한 번 열기의 요청 수 상한(앞부분, 끝부분, 탐색 요청을 합쳐) */
 const DIRECT_MAX_REQUESTS = 15;
+/** 직접 링크 계획 한 번이 내는 구간 수의 상한(앞부분에서 바로 주는 것까지) */
+const DIRECT_MAX_STEPS = 256;
 /** 직접 링크 계획이 받는 바이트 합의 상한(mp4 moov 16MB와 그 앞뒤, 탐색 구간) */
 const DIRECT_MAX_BYTES = 24 * 1024 * 1024;
 
@@ -87,7 +89,20 @@ async function seekStart(request: SeekRequest, { fetchImpl = fetch as unknown as
 /** [from, to)를 Range로 받는다. 206, 그 구간, 전체 크기, 본문 길이가 맞지 않으면 예외를 던진다 */
 async function rangeOf(file: Pick<DirectSeekRequest, "url" | "totalBytes" | "ifRange" | "fetchImpl">, from: number, to: number, signal: AbortSignal): Promise<Buffer> {
   const { url, totalBytes, ifRange, fetchImpl } = file;
-  const res = await fetchImpl(url, { headers: { Range: `bytes=${from}-${to - 1}`, "If-Range": ifRange }, signal });
+  // 다 읽으면 이 요청의 응답만 닫는다(전체 신호는 계획이 끝날 때 닫는다)
+  const one = new AbortController();
+  const stop = () => one.abort(signal.reason);
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    return await readRange(await fetchImpl(url, { headers: { Range: `bytes=${from}-${to - 1}`, "If-Range": ifRange }, signal: one.signal }), from, to, totalBytes);
+  } finally {
+    signal.removeEventListener("abort", stop);
+    one.abort();
+  }
+}
+
+/** 받은 응답이 요청한 구간이면 그 바이트 */
+async function readRange(res: Awaited<ReturnType<RangeFetch>>, from: number, to: number, totalBytes: number): Promise<Buffer> {
   const contentRange = res.headers.get?.("content-range") ?? "";
   const [, start, end, total] = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(contentRange) ?? [];
   const bad = () => logTextError(L.player.seekRangeBad({ status: res.status, contentRange, bytes: 0 }));
@@ -117,9 +132,11 @@ async function seekDirect(request: DirectSeekRequest, { timeoutMs = HEAD_TIMEOUT
   let head = request.head.subarray(0, totalBytes);
   let requests = 0;
   let bytes = 0;
-  const fetchNeed = async ({ from, to }: Need): Promise<Buffer | string | LogText> => {
-    to = Math.min(to, totalBytes);
-    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || to <= from) return L.player.seekRangeBad({ status: 0, contentRange: `${from}-${to}`, bytes: 0 });
+  let steps = 0;
+  const fetchNeed = async ({ from, to: asked }: Need): Promise<Buffer | string | LogText> => {
+    if (++steps > DIRECT_MAX_STEPS) return L.player.seekRequestsExceeded({ limit: DIRECT_MAX_STEPS });
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(asked) || from < 0 || asked <= from || from >= totalBytes) return L.player.seekRangeBad({ status: 0, contentRange: `${from}-${asked}`, bytes: 0 });
+    const to = Math.min(asked, totalBytes);
     if (to <= head.length) return head.subarray(from, to);
     // 앞부분에 이어지면 모자란 만큼만 받아 앞부분을 늘린다
     const start = from <= head.length ? head.length : from;

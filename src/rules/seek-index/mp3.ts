@@ -86,7 +86,8 @@ function boundaryNear(window: Buffer, from: number, estimate: number, cbr: { fir
   for (let i = 0; i < window.length; i++) {
     const k = Math.round((from + i - firstAudio) / avg);
     if (Math.abs(from + i - (firstAudio + k * avg)) >= 1 || !chained(window, i, k, { firstAudio, from, one, avg })) continue;
-    if (!best || Math.abs(from + i - estimate) < Math.abs(best.at - estimate)) best = { at: from + i, k };
+    // 추정한 위치보다 뒤는 선택하지 않는다(목표를 지나칠 수 있다)
+    if (from + i <= estimate && (!best || from + i > best.at)) best = { at: from + i, k };
   }
   return best;
 }
@@ -103,15 +104,16 @@ function* planMp3(head: Buffer, ctx: PlanContext): Plan {
   if (!one || (one.key & 0xff0c) !== (tag.key & 0xff0c) || !frames) return fail(L.player.mp3NoInfo());
   // 평균 프레임 크기는 첫 오디오 프레임의 비트레이트로(Info 프레임은 태그를 넣으려고 다른 비트레이트로 쓰일 수 있다)
   const avg = (one.spf * 125 * one.bitrate) / one.rate;
-  if (Math.abs(bytes - (tag.size + frames * avg)) > avg) return fail(L.player.mp3InfoMismatch());
+  // 바이트 수가 프레임 수와 맞고 파일 안이어야 한다(잘린 파일은 길이를 믿을 수 없다)
+  if (Math.abs(bytes - (tag.size + frames * avg)) > avg || audioStart + bytes > ctx.totalBytes) return fail(L.player.mp3InfoMismatch());
   const firstAudio = audioStart + tag.size;
-  const audioEnd = Math.min(ctx.totalBytes, audioStart + bytes);
+  const audioEnd = audioStart + bytes;
   const durationMs = ((frames * one.spf - drop) / one.rate) * 1000;
   if (pastEnd(ctx, durationMs)) return fail(L.player.seekPastEnd());
   if (nearByEstimate(ctx, durationMs, firstAudio, audioEnd)) return near();
 
-  // 목표 앞, bit reservoir를 덮는 프레임 수만큼 더 앞의 프레임
-  const back = Math.max(2, Math.ceil(one.reservoir / Math.floor(avg)));
+  // 목표 앞, bit reservoir를 덮는 프레임 수만큼 더 앞의 프레임(프레임마다 헤더와 side info를 뺀 main data만 reservoir를 채운다)
+  const back = Math.max(2, Math.ceil(one.reservoir / Math.max(1, Math.floor(avg) - 4 - one.side)));
   const index = Math.floor((((startTarget(ctx) ?? 0) / 1000) * one.rate + drop) / one.spf) - back;
   if (index <= 0) return near();
   const estimate = firstAudio + index * avg;

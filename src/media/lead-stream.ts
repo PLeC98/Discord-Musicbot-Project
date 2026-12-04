@@ -27,6 +27,9 @@ function withLead<S extends Readable & { stats?(): unknown }>(stream: S, head: B
   // 제너레이터가 청크 스트림을 읽기 전(헤더를 내보내는 중)에도 부수기와 오류가 오간다
   out.once("close", () => stream.destroy());
   stream.once("error", (error) => out.destroy(error));
+  out.on("error", () => {
+    /* 호출부가 자기 error 리스너를 붙이기 전에 난 오류가 uncaughtException이 되는 것만 막는다(스트림은 부서져 끝 판정이 본다) */
+  });
   return Object.assign(out, stream.stats ? { stats: stream.stats.bind(stream) } : {}) as Readable & Pick<S, "stats">;
 }
 

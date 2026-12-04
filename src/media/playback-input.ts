@@ -374,7 +374,8 @@ async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Pro
   const base: ChunkedOptions = { url: fileUrl, totalBytes, chunkSize: config.stream.chunkBytes, ifRange: validator, fetchImpl: fetch, onInterrupt: (err) => hooks.interrupt(err), onResumed: (info) => hooks.resumed(info) };
   const extra = { headers: input.headers, bounded: input.bounded };
   let first: Readable = input;
-  if (o.startMs > 0) {
+  // 파일 전체가 첫 두 청크 안이면 처음부터 받아도 같다(앞부분을 읽지 않는다)
+  if (o.startMs > 0 && totalBytes >= 2 * base.chunkSize) {
     const tried = await seekIntoDirect(o, input, base);
     if ("stream" in tried) return Object.assign(tried.stream, extra);
     first = tried.first;

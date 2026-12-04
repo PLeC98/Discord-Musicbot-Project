@@ -16,7 +16,8 @@ const MAX_PAGE = 65_307;
 const MAX_HEADER_BYTES = 16 * 1024 * 1024;
 const MAX_PROBES = 12;
 const WINDOW_MS = 10_000;
-const PROBE_BYTES = 64 * 1024;
+/** 탐색 구간 하나의 크기. 가장 큰 페이지 둘이 들어간다(시작 시각은 앞 페이지의 granule이다) */
+const PROBE_BYTES = 2 * MAX_PAGE + 1024;
 /** 구간 하나에서 CRC가 맞지 않은 페이지 후보를 이만큼 확인하면 중단한다(조작한 파일이 페이지 헤더 패턴을 심어 시간을 끄는 것을 막는다) */
 const MAX_CANDIDATES = 64;
 
@@ -51,7 +52,8 @@ function pageAt(b: Buffer, i: number, base: number, budget?: { left: number }): 
     return null;
   }
   const granule = b.readBigInt64LE(i + 6);
-  return { byte: base + i, size, granule: granule < 0n ? -1 : Number(granule), serial: b.readUInt32LE(i + 14), continued: (b[i + 5] & 1) === 1, bos: (b[i + 5] & 2) === 2, header: Buffer.from(b.subarray(i, i + 27)) };
+  // 안전한 정수를 넘는 granule은 끝나는 패킷이 없는 것(-1)처럼 다룬다(시각 계산에 쓰지 않는다)
+  return { byte: base + i, size, granule: granule < 0n || granule > BigInt(Number.MAX_SAFE_INTEGER) ? -1 : Number(granule), serial: b.readUInt32LE(i + 14), continued: (b[i + 5] & 1) === 1, bos: (b[i + 5] & 2) === 2, header: Buffer.from(b.subarray(i, i + 27)) };
 }
 
 /** i의 페이지를 다 읽으려면 b가 어디까지 있어야 하나. 페이지 헤더가 아니면 null */
@@ -87,8 +89,12 @@ type Codec = { rate: number; preSkip: number; serial: number };
 function codecOf(head: Buffer, page: Page): Codec | null {
   const body = 27 + head[26];
   if (!page.bos) return null;
-  if (head.toString("latin1", body, body + 8) === "OpusHead") return { rate: 48_000, preSkip: head.readUInt16LE(body + 10), serial: page.serial };
-  if (head[body] === 1 && head.toString("latin1", body + 1, body + 7) === "vorbis") return { rate: head.readUInt32LE(body + 12), preSkip: 0, serial: page.serial };
+  // 식별 헤더가 첫 페이지 안에 다 있어야 한다
+  if (body + 19 <= page.size && head.toString("latin1", body, body + 8) === "OpusHead") return { rate: 48_000, preSkip: head.readUInt16LE(body + 10), serial: page.serial };
+  if (body + 30 <= page.size && head[body] === 1 && head.toString("latin1", body + 1, body + 7) === "vorbis") {
+    const rate = head.readUInt32LE(body + 12);
+    return rate > 0 && rate <= 768_000 ? { rate, preSkip: 0, serial: page.serial } : null;
+  }
   return null;
 }
 
@@ -96,6 +102,7 @@ function codecOf(head: Buffer, page: Page): Codec | null {
 function* headerOf(first: Buffer, ctx: PlanContext): Generator<Need, { codec: Codec; audioStart: number; header: Buffer } | LogText, Buffer> {
   let head = first;
   let codec: Codec | null = null;
+  let pages = 0;
   for (let at = 0; ;) {
     const end = pageEnd(head, at);
     if (end === null) return L.player.oggHeaderBroken();
@@ -110,8 +117,13 @@ function* headerOf(first: Buffer, ctx: PlanContext): Generator<Need, { codec: Co
     if (at === 0) codec = codecOf(head, page);
     if (!codec) return L.player.oggCodecUnknown();
     if (page.serial !== codec.serial || (at > 0 && page.bos)) return L.player.oggNotSingleStream();
-    if (page.granule > 0) return { codec, audioStart: at, header: Buffer.from(head.subarray(0, at)) };
+    if (page.granule > 0) {
+      // 헤더 패킷(Opus는 OpusHead, OpusTags, Vorbis는 셋)이 첫 페이지 하나에 다 들 수는 없다
+      if (pages < 2) return L.player.oggHeaderBroken();
+      return { codec, audioStart: at, header: Buffer.from(head.subarray(0, at)) };
+    }
     at += page.size;
+    pages++;
   }
 }
 

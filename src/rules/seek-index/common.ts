@@ -58,27 +58,32 @@ type Mark = { byte: number; at: number };
 type Probe = { starts: Array<Mark & { head: Buffer }>; marks: Mark[] };
 type Search = { lo: Mark; hi: Mark; want: number; window: number; probeBytes: number; totalBytes: number; maxProbes: number; read(bytes: Buffer, base: number): Probe; empty: LogText };
 
+/** 구간에서 읽은 위치로 범위를 좁힌다. 좁히기만 한다(구간이 hi 너머까지 읽었거나 시각이 줄어드는 조작한 파일이라도) */
+function narrowed(probe: Probe, o: { lo: Mark; hi: Mark; want: number; guess: number }): { lo: Mark; hi: Mark } {
+  const below = probe.marks.filter((m) => m.at <= o.want).at(-1);
+  const above = probe.marks.find((m) => m.at > o.want);
+  const lo = below && below.byte > o.lo.byte && below.byte < o.hi.byte ? below : o.lo;
+  // 구간의 첫 위치가 이미 목표 뒤면 그 앞 바이트(guess)까지가 목표 쪽이다
+  const hiByte = above ? (above === probe.marks[0] ? o.guess : above.byte) : o.hi.byte;
+  return { lo, hi: above && hiByte < o.hi.byte && hiByte > lo.byte ? { byte: hiByte, at: above.at } : o.hi };
+}
+
 /**
  * 보간 탐색: 시각이 want 이하이고 want - window 안인 시작 위치를 찾는다. lo, hi 사이를 시각 비례로 추정해 구간을 읽고 범위를 좁힌다.
  * 구간에 읽을 것이 없으면 empty, 범위가 좁혀지지 않거나 maxProbes를 넘으면 중단한다(이유를 돌려준다)
  */
 function* interpolate(o: Search): Generator<Need, (Mark & { head: Buffer }) | LogText, Buffer> {
   let { lo, hi } = o;
-  for (let n = 0; n < o.maxProbes; n++) {
+  for (let n = 0; n < o.maxProbes && hi.at > lo.at && hi.byte > lo.byte; n++) {
     const aim = o.want - o.window / 2;
     const guess = Math.max(lo.byte, Math.min(hi.byte - 1, Math.floor(lo.byte + ((aim - lo.at) / (hi.at - lo.at)) * (hi.byte - lo.byte))));
     const probe = o.read(yield { from: guess, to: Math.min(o.totalBytes, guess + o.probeBytes) }, guess);
     if (!probe.marks.length) return o.empty;
     const start = probe.starts.filter((s) => s.at <= o.want).at(-1);
     if (start && start.at >= o.want - o.window) return start;
-    const below = probe.marks.filter((m) => m.at <= o.want).at(-1);
-    const above = probe.marks.find((m) => m.at > o.want);
-    const nextLo = below ?? lo;
-    // 구간의 첫 위치가 이미 목표 뒤면 그 앞 바이트(guess)까지가 목표 쪽이다
-    const nextHi = above ? { byte: above === probe.marks[0] ? guess : above.byte, at: above.at } : hi;
-    if (nextLo.byte === lo.byte && nextHi.byte === hi.byte) break;
-    lo = nextLo;
-    hi = nextHi;
+    const next = narrowed(probe, { lo, hi, want: o.want, guess });
+    if (next.lo.byte === lo.byte && next.hi.byte === hi.byte) break;
+    ({ lo, hi } = next);
   }
   return L.player.seekSearchStuck();
 }
