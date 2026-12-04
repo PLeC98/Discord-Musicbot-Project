@@ -1,0 +1,214 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/media/seek-start.ts(seekDirect): 직접 링크 파일의 먼 위치를 형식의 인덱스로 선택하고, 그 경로(헤더와 0 + 선택한 위치부터 받기 + ffmpeg -ss)의 오디오가 처음부터 받은 경로과 같다.
+// 형식마다 ffmpeg로 만든 테스트 파일을 가짜 Range 서버로 주고, 실제 청크 스트림, lead-stream, ffmpeg로 PCM을 비교한다. 요청 한도와 응답 확인도 본다
+
+import path from "node:path";
+import os from "node:os";
+import fs from "node:fs";
+import type { Readable } from "node:stream";
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { seekDirect, type DirectSeekRequest } from "../../src/media/seek-start.ts";
+import { openChunkedStream, type RangeFetch } from "../../src/media/chunked-stream.ts";
+import { withLead } from "../../src/media/lead-stream.ts";
+import { buildFfmpegArgs } from "../../src/media/ffmpeg/args.ts";
+import { spawnFfmpeg } from "../../src/media/ffmpeg/process.ts";
+import { asText } from "../../src/infra/log/log-text.ts";
+
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-direct-seek-"));
+after(() => fs.rmSync(DIR, { recursive: true, force: true }));
+
+function ffmpeg(args: string[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawnFfmpeg(["-hide_banner", "-loglevel", "error", ...args], "probe", { killOnStdoutClose: false });
+    } catch {
+      return resolve(false);
+    }
+    child.stdout.resume();
+    child.on("error", () => resolve(false));
+    child.on("exit", (code) => resolve(code === 0));
+  });
+}
+
+// 주파수가 바뀌는 소리(어긋나면 소리가 달라진다), 2분
+const tone = (rate: number) => ["-f", "lavfi", "-i", `aevalsrc=0.4*sin(2*PI*(200+3*t)*t)|0.3*sin(2*PI*(300+2*t)*t):s=${rate}:d=120`];
+const MAKE: Record<string, string[]> = {
+  "a.wav": [...tone(44100), "-c:a", "pcm_s16le"],
+  "a.flac": [...tone(44100), "-c:a", "flac"],
+  "opus.ogg": [...tone(48000), "-c:a", "libopus", "-b:a", "96k", "-f", "ogg"],
+  "vorbis.ogg": [...tone(44100), "-c:a", "libvorbis", "-q:a", "4", "-f", "ogg"],
+  "front.m4a": [...tone(44100), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"],
+  "back.m4a": [...tone(44100), "-c:a", "aac", "-b:a", "128k"],
+  "alac.m4a": [...tone(44100), "-c:a", "alac"],
+  "cbr.mp3": [...tone(44100), "-c:a", "libmp3lame", "-b:a", "128k"],
+  "lsf.mp3": [...tone(22050), "-ac", "1", "-c:a", "libmp3lame", "-b:a", "32k"],
+  "vbr.mp3": [...tone(44100), "-c:a", "libmp3lame", "-q:a", "2"],
+  "a.webm": [...tone(48000), "-c:a", "libopus", "-b:a", "64k", "-f", "webm", "-cues_to_front", "1", "-cluster_time_limit", "2000"],
+};
+const files: Record<string, Buffer | null> = {};
+before(async () => {
+  for (const [name, args] of Object.entries(MAKE)) files[name] = (await ffmpeg([...args, "-y", path.join(DIR, name)])) ? fs.readFileSync(path.join(DIR, name)) : null;
+});
+
+/** 파일 바이트를 Range로 주는 가짜(검증값이 같을 때만 구간, 다르면 200으로 전체). status를 주면 그 상태 */
+function fileFetch(file: Buffer, { status = 206, etag = '"v1"' } = {}) {
+  const asked: Array<{ range: string; ifRange?: string }> = [];
+  const fetchImpl: RangeFetch = async (_url, { headers }) => {
+    asked.push({ range: headers.Range, ifRange: headers["If-Range"] });
+    const [, from, to] = /bytes=(\d+)-(\d*)/.exec(headers.Range) ?? [];
+    const start = Number(from);
+    const end = to ? Math.min(Number(to), file.length - 1) : file.length - 1;
+    const whole = status === 200 || (headers["If-Range"] !== undefined && headers["If-Range"] !== etag);
+    const body = whole ? file : file.subarray(start, end + 1);
+    let sent = false;
+    return {
+      status: whole ? 200 : status,
+      headers: { get: (k: string) => (k.toLowerCase() === "content-range" && !whole ? `bytes ${start}-${end}/${file.length}` : null) },
+      body: { getReader: () => ({ read: async () => (sent ? { done: true as const } : ((sent = true), { done: false as const, value: new Uint8Array(body) })) }) },
+    };
+  };
+  return { fetchImpl, asked };
+}
+
+const HEAD = 64 * 1024;
+const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRequest> = {}): DirectSeekRequest => ({ url: "https://files.test/a", head: file.subarray(0, HEAD), totalBytes: file.length, startMs: 90_500, chunkBytes: 16 * 1024, ifRange: '"v1"', fetchImpl, ...over });
+
+/**
+ * 스트림을 ffmpeg에 넣어 PCM 2초(48 kHz 스테레오 f32)를 돌려준다. 입력 쪽은 재생과 같은 인자다.
+ * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim): 출력 쪽 -ss는 48 kHz로 리샘플링한 뒤의 샘플 경계에서 잘라
+ * 처음부터 받은 경로도 원래 샘플레이트로 자른 기준값과 2ms까지 어긋난다. 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
+ */
+function pcmOf(stream: Readable | string, seekMs: number, inputSeekMs = 0): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const args = buildFfmpegArgs({ inputSeekMs });
+    // 기준은 파일 경로로 연다(moov가 뒤인 mp4는 파이프로 읽히지 않는다)
+    if (typeof stream === "string") {
+      for (const flag of ["-protocol_whitelist", "-format_whitelist"]) args.splice(args.indexOf(flag), 2);
+      args[args.indexOf("pipe:0")] = stream;
+    }
+    args.splice(args.indexOf("-f", args.indexOf("-i") + 2), 0, "-af", `atrim=start=${(seekMs / 1000).toFixed(6)},asetpts=PTS-STARTPTS`);
+    const child = spawnFfmpeg(args, "probe", { killOnStdoutClose: false });
+    const chunks: Buffer[] = [];
+    let got = 0;
+    const want = 48000 * 8 * 2;
+    child.stdout.on("data", (chunk: Buffer) => {
+      chunks.push(chunk);
+      got += chunk.length;
+      if (got >= want) child.kill("SIGKILL");
+    });
+    child.stdin.on("error", () => {});
+    if (typeof stream !== "string") stream.on("error", () => {});
+    child.on("error", reject);
+    child.on("exit", () => {
+      if (typeof stream !== "string") stream.destroy();
+      resolve(Buffer.concat(chunks).subarray(0, want));
+    });
+    if (typeof stream === "string") child.stdin.end();
+    else stream.pipe(child.stdin);
+  });
+}
+
+/** 왼쪽 채널로 b를 a에 대어 ±5ms 안의 가장 잘 맞는 어긋남(ms)과 상관계수 */
+function bestLag(a: Buffer, b: Buffer) {
+  const at = (buf: Buffer, i: number) => buf.readFloatLE(i * 8);
+  let best = { lagMs: 0, corr: -1 };
+  for (let lag = -240; lag <= 240; lag++) {
+    let xy = 0;
+    let xx = 0;
+    let yy = 0;
+    for (let i = 4800; i < 4800 + 24000; i += 3) {
+      const x = at(a, i);
+      const y = at(b, i + lag);
+      xy += x * y;
+      xx += x * x;
+      yy += y * y;
+    }
+    const corr = xy / Math.sqrt(xx * yy || 1);
+    if (corr > best.corr) best = { lagMs: lag / 48, corr };
+  }
+  return best;
+}
+
+const SOUND: Array<[string, string]> = [
+  ["a.wav", "wav"],
+  ["a.flac", "flac"],
+  ["opus.ogg", "ogg"],
+  ["vorbis.ogg", "ogg"],
+  ["front.m4a", "mp4"],
+  ["back.m4a", "mp4"],
+  ["alac.m4a", "mp4"],
+  ["cbr.mp3", "mp3"],
+  ["lsf.mp3", "mp3"],
+  ["a.webm", "webm"],
+];
+
+for (const [name, format] of SOUND) {
+  test(`${name}: 인덱스 경로(헤더와 0, 선택한 위치부터, 시작 시각)의 오디오가 처음부터 받은 경로와 샘플까지 같다`, async (t) => {
+    const file = files[name];
+    if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+    for (const startMs of [30_250, 90_500]) {
+      const { fetchImpl, asked } = fileFetch(file);
+      const answer = await seekDirect(request(file, fetchImpl, { startMs }));
+      assert.ok(answer.ok, JSON.stringify(answer.ok ? null : { ...answer, why: asText(answer.why) }));
+      const { layout } = answer;
+      assert.equal(layout.format, format);
+      assert.ok(layout.startedAtMs <= startMs - 1000 && layout.startedAtMs > startMs - 12_000, `${name} 시작 ${layout.startedAtMs}`);
+      assert.ok(Math.abs(layout.durationMs - 120_000) < 200, `${name} 길이 ${layout.durationMs}`);
+      assert.ok(
+        asked.every((a) => a.ifRange === '"v1"'),
+        "모든 요청에 If-Range",
+      );
+      assert.ok(asked.length <= 6, `${name} 요청 ${asked.length}`);
+      const base = { url: "https://files.test/a", totalBytes: file.length, chunkSize: 64 * 1024, fetchImpl: fileFetch(file).fetchImpl };
+      const opened = await openChunkedStream({ ...base, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
+      const indexed = await pcmOf(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, layout.inputSeek ? layout.startedAtMs : 0);
+      const whole = await pcmOf(path.join(DIR, name), startMs);
+      const { lagMs, corr } = bestLag(whole, indexed);
+      // webm은 클러스터 시각이 ms 단위라 1ms까지(유튜브 경로와 같다)
+      const tolerance = format === "webm" ? 1.05 : 0.05;
+      assert.ok(Math.abs(lagMs) <= tolerance && corr > 0.9999, `${name} ${startMs}ms: 어긋남 ${lagMs}ms, 상관계수 ${corr.toFixed(5)}`);
+    }
+  });
+}
+
+test("mp3 VBR(Xing)은 이 경로로 열지 않는다(TOC는 추정값뿐)", async (t) => {
+  const file = files["vbr.mp3"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const answer = await seekDirect(request(file, fileFetch(file).fetchImpl));
+  assert.ok(!answer.ok && /VBR/.test(asText(answer.why)), JSON.stringify(answer));
+});
+
+test("가까운 위치는 요청하지 않는다(첫 두 청크 안)", async (t) => {
+  const file = files["a.flac"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const { fetchImpl, asked } = fileFetch(file);
+  const answer = await seekDirect(request(file, fetchImpl, { startMs: 1500, chunkBytes: 4 * 1024 * 1024 }));
+  assert.ok(!answer.ok && answer.near === true, JSON.stringify(answer));
+  assert.equal(asked.length, 0);
+});
+
+test("Range를 따르지 않거나(200), 파일이 바뀌었거나(If-Range가 맞지 않아 200), 받지 못하면 실패(failed)", async (t) => {
+  const file = files["opus.ogg"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  for (const fetchImpl of [fileFetch(file, { status: 200 }).fetchImpl, fileFetch(file, { etag: '"v2"' }).fetchImpl]) {
+    const answer = await seekDirect(request(file, fetchImpl));
+    assert.ok(!answer.ok && answer.failed === true && /Range 응답/.test(asText(answer.why)), JSON.stringify(answer));
+  }
+  const down: RangeFetch = async () => {
+    throw new Error("ECONNRESET");
+  };
+  const answer = await seekDirect(request(file, down));
+  assert.ok(!answer.ok && answer.failed === true && /ECONNRESET/.test(asText(answer.why)));
+});
+
+test("한도: 요청이 끝나지 않으면 시간 초과(slow)", async (t) => {
+  const file = files["opus.ogg"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const hang: RangeFetch = (_url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+  const answer = await seekDirect(request(file, hang), { timeoutMs: 50 });
+  assert.ok(!answer.ok && answer.slow === true, JSON.stringify(answer));
+});

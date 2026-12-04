@@ -543,25 +543,35 @@ test("첫 Range 요청(유튜브)의 전체 크기는 어림값이라 보지 않
   assert.deepEqual(await collect(s), body);
 });
 
-// ── 위치를 옮긴 첫 요청(키프레임 바이트부터, 헤더 먼저) ─────────────
+// ── 위치를 옮긴 첫 요청(키프레임 바이트부터) ─────────────
 
-const HEAD = Buffer.from("MEDIA-HEADER");
 /** 키프레임 자리의 앞 4바이트를 확인한다 */
 const expectAt = (body: Buffer, at: number) => ({ bytes: 4, check: (head: Buffer) => Buffer.compare(head.subarray(0, 4), body.subarray(at, at + 4)) === 0 });
 
-test("startByte, prefix: 헤더를 먼저 내보내고 그 바이트부터 받는다. 받은 양은 절대 위치라 끝까지 받으면 전체 크기와 같다", async () => {
+test("startByte: 그 바이트부터 받는다. 받은 양은 절대 위치라 끝까지 받으면 전체 크기와 같다", async () => {
   const body = makeBody(50_000);
   const seen: Array<{ start: number }> = [];
-  const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 30_000, prefix: HEAD, fetchImpl: fakeFetch(body, { onRequest: (r) => seen.push(r) }) });
-  assert.deepEqual(await collect(s), Buffer.concat([HEAD, body.subarray(30_000)]));
+  const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 30_000, fetchImpl: fakeFetch(body, { onRequest: (r) => seen.push(r) }) });
+  assert.deepEqual(await collect(s), body.subarray(30_000));
   assert.equal(seen[0].start, 30_000);
-  assert.deepEqual([s.stats().received, s.stats().totalBytes, s.stats().startByte], [body.length, body.length, 30_000]);
+  assert.deepEqual([s.stats().received, s.stats().totalBytes, s.stats().startByte, s.stats().endByte], [body.length, body.length, 30_000, body.length]);
+});
+
+test("endByte: 그 위치에서 받기를 멈춘다(마지막 요청도 그 앞까지). 응답 확인의 전체 크기는 파일 크기 그대로다", async () => {
+  const body = makeBody(50_000);
+  const seen: Array<{ start: number; end: number }> = [];
+  const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 30_000, endByte: 41_000, fetchImpl: fakeFetch(body, { onRequest: (r) => seen.push(r) }) });
+  assert.deepEqual(await collect(s), body.subarray(30_000, 41_000));
+  assert.equal(seen.at(-1)!.end, 40_999);
+  assert.deepEqual([s.stats().received, s.stats().endByte], [41_000, 41_000]);
+  assert.throws(() => createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, endByte: body.length + 1 }), TypeError);
+  assert.throws(() => createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 41_000, endByte: 41_000 }), TypeError);
 });
 
 test("expectStart: 받은 첫 바이트를 확인한 뒤에 열린다(청크가 잘게 나뉘어 와도 모아서). 맞으면 그 바이트도 그대로 내보낸다", async () => {
   const body = makeBody(40_000);
-  const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 20_000, prefix: HEAD, expectStart: expectAt(body, 20_000), fetchImpl: fakeFetch(body, { sliceBytes: 3 }) });
-  assert.deepEqual(await collect(s), Buffer.concat([HEAD, body.subarray(20_000)]));
+  const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 20_000, expectStart: expectAt(body, 20_000), fetchImpl: fakeFetch(body, { sliceBytes: 3 }) });
+  assert.deepEqual(await collect(s), body.subarray(20_000));
 });
 
 test("expectStart: 응답이 확인할 양보다 짧게 끝나도 받은 만큼으로 확인한다(파일 끝 바로 앞의 자리)", async () => {
@@ -577,7 +587,7 @@ test("expectStart: 첫 바이트가 어긋나면 스트림 오류가 아니라 p
     requests++;
     return fakeFetch(body)(url, opts);
   };
-  const stream = createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 20_000, prefix: HEAD, expectStart: expectAt(body, 19_000), fetchImpl, ...FAST });
+  const stream = createChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, startByte: 20_000, expectStart: expectAt(body, 19_000), fetchImpl, ...FAST });
   const errors: unknown[] = [];
   stream.on("error", (e) => errors.push(e));
   await assert.rejects(stream.prime(), (e: unknown) => isSeekMismatch(e));

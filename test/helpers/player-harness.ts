@@ -30,7 +30,7 @@ import type { Boundary } from "../../src/player/player.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 import type { DownloadTrack } from "../../src/media/cache-download.ts";
 import type { ChunkedOptions } from "../../src/media/chunked-stream.ts";
-import type { SeekRequest, SeekAnswer } from "../../src/media/seek-start.ts";
+import type { SeekRequest, SeekAnswer, DirectSeekRequest, DirectSeekAnswer } from "../../src/media/seek-start.ts";
 import { startOf, type FragmentOptions } from "../../src/media/fragment-stream.ts";
 import type { StreamInfo } from "../../src/sources/stream-url.ts";
 import type { Segments } from "../../src/sources/sponsor-block.ts";
@@ -59,6 +59,7 @@ const calls = {
   resources: [] as FakeResource[],
   chunked: [] as ChunkedOptions[],
   seeks: [] as SeekRequest[], // 인덱스로 받기 시작할 위치를 조회한 요청
+  directSeeks: [] as DirectSeekRequest[], // 직접 링크 파일의 색인을 조회한 요청
   chunkedStreams: [] as Array<PassThrough & { received: number; resuming: boolean }>, // 청크 스트림 가짜. 받은 양, 이어받는 중인가는 테스트가 정한다
   fragments: [] as FragmentOptions[], // 세그먼트 스트림을 연 요청
   fetches: [] as Array<{ url: string; init: FetchInit }>,
@@ -204,6 +205,10 @@ async function openChunkedStream(opts: ChunkedOptions) {
 }
 
 // 인덱스 조회 가짜. 기본은 없음이라 청크 스트림은 처음부터 받는다
+async function seekDirect(request: DirectSeekRequest): Promise<DirectSeekAnswer> {
+  calls.directSeeks.push(request);
+  return behavior.seekDirect ? behavior.seekDirect(request) : { ok: false, why: "테스트", near: true };
+}
 async function seekStart(request: SeekRequest): Promise<SeekAnswer> {
   calls.seeks.push(request);
   return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "시험", near: true };
@@ -346,6 +351,7 @@ type Behavior = {
   fetch: ((url: string, init: FetchInit) => unknown) | null;
   chunked: ((opts: ChunkedOptions) => unknown) | null;
   seekStart: ((request: SeekRequest) => SeekAnswer | Promise<SeekAnswer>) | null;
+  seekDirect: ((request: DirectSeekRequest) => DirectSeekAnswer | Promise<DirectSeekAnswer>) | null;
   directStream: ((url: string, opts?: { startMs?: number; liveOnly?: boolean; onResumed?: (info: { attempts: number; downtimeMs: number; starvedMs: number }) => void }) => Readable | Promise<Readable>) | null;
   restore: ((this: Player, record: RestoredSession | null | undefined, options?: { announce?: boolean }) => unknown) | null;
   autoplay: (() => QueuedTrack | null) | null;
@@ -360,6 +366,7 @@ const behavior: Behavior = {
   fetch: null, // (url, init) → Response 비슷한 것
   chunked: null, // (opts) → 예외를 던지면 청크 스트림의 첫 요청 실패
   seekStart: null, // (request) → 인덱스의 답. 기본은 없음(처음부터 받는다)
+  seekDirect: null, // (request) → 직접 링크 색인의 답. 기본은 없음
   directStream: null, // (url) → Readable
   restore: null, // function (record), this는 플레이어. 세션 복원(명령, 곡 추가의 분기)
   autoplay: null, // () → 자동재생이 선택할 곡. 기본은 못 찾음
@@ -421,6 +428,7 @@ const fakes: Partial<Boundary> = {
   ffmpegCapabilities: () => caps,
   openChunkedStream: openChunkedStream as unknown as Boundary["openChunkedStream"],
   seekStart,
+  seekDirect,
   openFragmentStream: openFragmentStream as unknown as Boundary["openFragmentStream"],
   getStream: async (track, options) => {
     if (!behavior.stream) throw new Error("테스트가 스트림을 정하지 않았다");

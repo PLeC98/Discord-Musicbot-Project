@@ -13,7 +13,8 @@ import type { LogText } from "../infra/log/log-text.ts";
 type Kind = "webm" | "mp4";
 /** 키프레임 하나: 곡 안의 시각(ms)과 파일 안의 바이트. raw는 webm 클러스터의 Timestamp와 비교할 원래 값 */
 type Point = { ms: number; byte: number; raw: number };
-type ContainerIndex = { kind: Kind; headerEnd: number; points: Point[]; segment: { at: number; width: number } | null };
+/** durationMs: 파일이 적은 곡 길이(webm Info의 Duration, mp4는 sidx의 끝). 없으면 null */
+type ContainerIndex = { kind: Kind; headerEnd: number; points: Point[]; segment: { at: number; width: number } | null; durationMs: number | null };
 /** 인덱스를 읽은 결과: 인덱스, 더 받아야 함(앞에서부터 need 바이트), 인덱스 없음(why에 원인) */
 type Read = { ok: true; index: ContainerIndex } | { ok: false; need: number } | { ok: false; why: string | LogText };
 type StartPoint = { byte: number; startedAtMs: number; expectStart(bytes: Buffer): boolean };
@@ -35,7 +36,7 @@ const more = (buf: Buffer, end: number) => Math.max(end + 4096, buf.length * 2);
 
 // ── EBML(webm) ──
 
-const ID = { EBML: 0x1a45dfa3, Segment: 0x18538067, Info: 0x1549a966, TimecodeScale: 0x2ad7b1, Tracks: 0x1654ae6b, TrackEntry: 0xae, TrackNumber: 0xd7, TrackType: 0x83, Cues: 0x1c53bb6b, CuePoint: 0xbb, CueTime: 0xb3, CueTrackPositions: 0xb7, CueTrack: 0xf7, CueClusterPosition: 0xf1, Cluster: 0x1f43b675, Timestamp: 0xe7 };
+const ID = { EBML: 0x1a45dfa3, Segment: 0x18538067, Info: 0x1549a966, TimecodeScale: 0x2ad7b1, Duration: 0x4489, Tracks: 0x1654ae6b, TrackEntry: 0xae, TrackNumber: 0xd7, TrackType: 0x83, Cues: 0x1c53bb6b, CuePoint: 0xbb, CueTime: 0xb3, CueTrackPositions: 0xb7, CueTrack: 0xf7, CueClusterPosition: 0xf1, Cluster: 0x1f43b675, Timestamp: 0xe7 };
 
 /** 가변 길이 정수. keepMarker면 길이 표시 비트를 남긴다(ID). 모든 비트가 1이면 크기 모름(Infinity). 버퍼가 모자라면 null */
 function vint(buf: Buffer, at: number, keepMarker: boolean): { value: number; width: number } | null {
@@ -85,6 +86,16 @@ function childUint(buf: Buffer, parent: Element, id: number): number | null {
   return null;
 }
 
+/** 자식 하나의 실수 값(4, 8바이트). 없으면 null */
+function childFloat(buf: Buffer, parent: Element, id: number): number | null {
+  for (const el of childrenOf(buf, parent)) {
+    if (el.id !== id) continue;
+    if (el.size === 4) return buf.readFloatBE(el.data);
+    if (el.size === 8) return buf.readDoubleBE(el.data);
+  }
+  return null;
+}
+
 /** 오디오 트랙 번호(Tracks의 TrackType 2). 모르면 null */
 function audioTrackOf(buf: Buffer, tracks: Element): number | null {
   for (const entry of childrenOf(buf, tracks)) {
@@ -107,7 +118,7 @@ function cueOf(buf: Buffer, point: Element, audioTrack: number | null): { time: 
   return time === null || position === null ? null : { time, position };
 }
 
-type WebmParts = { segment: Element; scale: number; audioTrack: number | null; cues: Element | null; firstCluster: number };
+type WebmParts = { segment: Element; scale: number; duration: number | null; audioTrack: number | null; cues: Element | null; firstCluster: number };
 
 /** Segment의 자식을 첫 클러스터까지 훑는다. 앞부분이 모자라면 더 받아야 할 양 */
 function webmParts(buf: Buffer): WebmParts | Read {
@@ -116,15 +127,19 @@ function webmParts(buf: Buffer): WebmParts | Read {
   const segment = elementAt(buf, ebml.end);
   if (!segment || segment.id !== ID.Segment) return none(L.player.noSegment());
   let scale = 1_000_000;
+  let duration: number | null = null;
   let audioTrack: number | null = null;
   let cues: Element | null = null;
   for (let at = segment.data; ;) {
     const el = elementAt(buf, at);
     if (!el) return need(more(buf, at));
-    if (el.id === ID.Cluster) return { segment, scale, audioTrack, cues, firstCluster: el.start };
+    if (el.id === ID.Cluster) return { segment, scale, duration, audioTrack, cues, firstCluster: el.start };
     if (!Number.isFinite(el.size)) return none(L.player.unsizedBeforeCluster());
     if (el.end > buf.length) return need(more(buf, el.end));
-    if (el.id === ID.Info) scale = childUint(buf, el, ID.TimecodeScale) ?? scale;
+    if (el.id === ID.Info) {
+      scale = childUint(buf, el, ID.TimecodeScale) ?? scale;
+      duration = childFloat(buf, el, ID.Duration);
+    }
     if (el.id === ID.Tracks) audioTrack = audioTrackOf(buf, el);
     if (el.id === ID.Cues) cues = el;
     at = el.end;
@@ -134,16 +149,20 @@ function webmParts(buf: Buffer): WebmParts | Read {
 function readWebm(buf: Buffer, totalBytes: number): Read {
   const parts = webmParts(buf);
   if ("ok" in parts) return parts;
-  const { segment, scale, audioTrack, cues, firstCluster } = parts;
+  const { segment, scale, duration, audioTrack, cues, firstCluster } = parts;
   if (!cues) return none(L.player.noCuesBeforeCluster());
   if (!(scale > 0)) return none(L.player.zeroTimecodeScale());
   const points: Point[] = [];
+  const seen = new Set<number>();
   for (const el of childrenOf(buf, cues)) {
     const cue = el.id === ID.CuePoint ? cueOf(buf, el, audioTrack) : null;
     // 같은 클러스터 자리가 겹치면 앞의 것
-    if (cue && !points.some((p) => p.byte === segment.data + cue.position)) points.push({ ms: (cue.time * scale) / 1e6, byte: segment.data + cue.position, raw: cue.time });
+    if (!cue || seen.has(segment.data + cue.position)) continue;
+    seen.add(segment.data + cue.position);
+    points.push({ ms: (cue.time * scale) / 1e6, byte: segment.data + cue.position, raw: cue.time });
   }
-  return checked({ kind: "webm", headerEnd: firstCluster, points, segment: { at: segment.start, width: segment.sizeWidth } }, totalBytes);
+  const durationMs = duration !== null && duration > 0 && Number.isFinite(duration) ? (duration * scale) / 1e6 : null;
+  return checked({ kind: "webm", headerEnd: firstCluster, points, segment: { at: segment.start, width: segment.sizeWidth }, durationMs }, totalBytes);
 }
 
 // ── ISO BMFF(mp4) ──
@@ -206,7 +225,7 @@ function readMp4(buf: Buffer, totalBytes: number): Read {
       if (!Array.isArray(points)) return none(points);
       const end = points.pop()!;
       if (end.byte > totalBytes) return none(L.player.sidxPastFile());
-      return checked({ kind: "mp4", headerEnd: moovEnd, points, segment: null }, totalBytes);
+      return checked({ kind: "mp4", headerEnd: moovEnd, points, segment: null, durationMs: end.ms }, totalBytes);
     }
     at = box.end;
   }
@@ -275,5 +294,5 @@ function worthIndexing({ startMs, durationMs, totalBytes, chunkBytes }: { startM
   return (startMs / durationMs) * totalBytes >= 2 * chunkBytes;
 }
 
-export { readIndex, headerOf, startPoint, worthIndexing, FIRST_BYTES, PREROLL_MS };
+export { readIndex, headerOf, startPoint, worthIndexing, FIRST_BYTES, PREROLL_MS, MAX_HEAD_BYTES };
 export type { ContainerIndex, Point, Read, StartPoint, Kind };

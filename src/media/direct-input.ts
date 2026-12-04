@@ -26,8 +26,8 @@ import { L } from "../infra/log/text.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "link" });
 
-/** 이어받을 재료: 전체 크기, 처음 응답의 검증값(If-Range), 가드를 지나는 Range 요청 */
-type Resumable = { totalBytes: number; validator: string | null; fetch: RangeFetch };
+/** 이어받을 정보: 파일의 최종 주소(리다이렉트, 재생 목록을 따라간 뒤), 전체 크기, 처음 응답의 검증값(If-Range), 가드를 거치는 Range 요청 */
+type Resumable = { url: string; totalBytes: number; validator: string | null; fetch: RangeFetch };
 type DirectInput = Readable & {
   headers?: Record<string, unknown>;
   live: boolean;
@@ -90,7 +90,7 @@ async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bod
     const { body, radio, length } = opened;
     const bounded = !radio && length !== null;
     // 상한을 넘는 파일은 잇지 않는다(첫 응답이 상한에서 끊는다)
-    const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
+    const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { url: body.url ?? url, totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
     return Object.assign(body, { live: radio, bounded, ...(resumable ? { resumable } : {}) });
   }
   const { hls } = opened;

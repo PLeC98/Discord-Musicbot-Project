@@ -281,7 +281,7 @@ test("헤더: Segment 크기를 같은 너비의 크기 모름으로(4바이트 
 
 // ── 시작점, 조회 전 판정 ──
 
-const synthetic = (points: Array<[number, number]>): ContainerIndex => ({ kind: "mp4", headerEnd: 100, segment: null, points: points.map(([ms, byte]) => ({ ms, byte, raw: ms })) });
+const synthetic = (points: Array<[number, number]>): ContainerIndex => ({ kind: "mp4", headerEnd: 100, segment: null, durationMs: null, points: points.map(([ms, byte]) => ({ ms, byte, raw: ms })) });
 
 test("시작점: 목표보다 1초 넘게 앞선 마지막 키프레임. 첫 청크 안, 앞에 없음, 마지막이 곡 길이와 크게 다르면 없음", () => {
   const index = synthetic([

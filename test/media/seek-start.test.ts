@@ -12,6 +12,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { seekStart, type SeekRequest } from "../../src/media/seek-start.ts";
 import { openChunkedStream, type RangeFetch } from "../../src/media/chunked-stream.ts";
+import { withLead } from "../../src/media/lead-stream.ts";
 import { buildFfmpegArgs } from "../../src/media/ffmpeg/args.ts";
 import { spawnFfmpeg } from "../../src/media/ffmpeg/process.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
@@ -179,7 +180,7 @@ for (const kind of ["webm", "m4a"] as const) {
     const answer = await seekStart(request(file, { startMs }), { fetchImpl });
     assert.ok(answer.ok, JSON.stringify(answer));
     const { header, startByte, startedAtMs, expectStart } = answer.start;
-    const indexed = await pcmOf(await openChunkedStream({ ...base, startByte, prefix: header, expectStart }), startMs - startedAtMs);
+    const indexed = await pcmOf(withLead(await openChunkedStream({ ...base, startByte, expectStart }), header, 0), startMs - startedAtMs);
     const whole = await pcmOf(await openChunkedStream(base), startMs);
     const { lagMs, corr } = bestLag(whole, indexed);
     assert.ok(Math.abs(lagMs) <= 2 && corr > 0.999, `어긋남 ${lagMs}ms · 상관 ${corr.toFixed(5)}`);

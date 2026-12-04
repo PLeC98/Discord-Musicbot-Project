@@ -54,7 +54,18 @@ test("스트리밍: 입력은 pipe:0. 부르지 않은 곳에 URL이 새지 않�
 test("스트리밍 + 오프셋: -ss는 -i 뒤(출력측). pipe에서 입력측은 출력이 잘린다", () => {
   const args = build({ seekMs: 30000 });
   assert.ok(idx(args, "-ss") > idx(args, "-i"), `-ss가 -i보다 뒤여야 함: ${args.join(" ")}`);
-  assert.equal(args[idx(args, "-ss") + 1], "30.000");
+  assert.equal(args[idx(args, "-ss") + 1], "30.000000");
+  // 소수 ms 시작점(직접 링크 인덱스)은 µs까지
+  assert.equal(build({ seekMs: 4144.988662 })[idx(build({ seekMs: 4144.988662 }), "-ss") + 1], "4.144989");
+});
+
+test("파이프 + 입력 쪽 건너뛰기(직접 링크 mp4): -i 앞에 선택한 샘플 시각(µs 내림), 남은 차이는 -i 뒤", () => {
+  const args = build({ inputSeekMs: 86355.0113378, seekMs: 4144.9886622 });
+  const at = args.indexOf("-ss");
+  assert.ok(at < idx(args, "-i") && args.lastIndexOf("-ss") > idx(args, "-i"), args.join(" "));
+  assert.equal(args[at + 1], "86.355011");
+  assert.equal(args[args.lastIndexOf("-ss") + 1], "4.144989");
+  assert.equal(args.indexOf("-ss", at + 1), args.lastIndexOf("-ss"), "-ss는 둘");
 });
 
 test("파일 + 오프셋: -ss는 -i 앞(입력측). 파일은 seek 가능해 이쪽이 빠르다", () => {

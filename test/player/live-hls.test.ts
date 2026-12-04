@@ -121,7 +121,7 @@ test("URL 입력: -seg_max_retry는 빌드가 아는 경우에만 붙인다", ()
 test("URL 입력 + 오프셋: -ss는 -i 앞(입력측). 재생목록은 탐색 가능하다", () => {
   const args = buildFfmpegArgs({ url: "https://x/index.m3u8", seekMs: 30000 });
   assert.ok(idx(args, "-ss") < idx(args, "-i"), args.join(" "));
-  assert.equal(args[idx(args, "-ss") + 1], "30.000");
+  assert.equal(args[idx(args, "-ss") + 1], "30.000000");
 });
 
 test("URL을 주지 않으면 분기가 바뀌지 않는다. 파이프가 기본이다", () => {

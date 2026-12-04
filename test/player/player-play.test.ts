@@ -260,9 +260,13 @@ test("위치 이동: 색인이 있으면 청크 스트림을 헤더, 키프레�
     [[LONG, 120_000_000, 4_500_000, 6_000_000]],
   );
   const [opts] = calls.chunked;
-  assert.deepEqual([opts.startByte, opts.prefix?.toString(), typeof opts.expectStart?.check], [90_000_000, "HEAD", "function"]);
+  assert.deepEqual([opts.startByte, typeof opts.expectStart?.check], [90_000_000, "function"]);
   const args = calls.spawns[0].args;
-  assert.equal(args[args.indexOf("-ss") + 1], "10.000");
+  assert.equal(args[args.indexOf("-ss") + 1], "10.000000");
+  // 헤더는 받은 바이트 앞에 붙어 ffmpeg로 먼저 간다
+  calls.chunkedStreams[0].write("BODY");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(Buffer.concat(calls.spawns[0].written).toString(), "HEADBODY");
 });
 
 test("위치 이동: 색인 탓으로 열리지 않으면 처음부터 다시 연다. 주소, 네트워크 탓이면 다시 열지 않는다", async () => {
@@ -562,20 +566,96 @@ test("직접 링크는 끝이 있고 크기, 길이를 알 때만 나란히 다�
   }
 });
 
-test("이을 수 있는 직접 링크 파일은 연 응답을 첫 청크로 청크 스트림에 넘긴다(검증값, 받는 함수 그대로). 나란히 다운로드도 한다", async () => {
+test("이을 수 있는 직접 링크 파일은 연 응답을 첫 청크로 청크 스트림에 넘긴다(검증값, 받는 함수 그대로, 주소는 첫 응답의 최종 주소). 나란히 다운로드도 한다", async () => {
   const p = h.makePlayer();
   p.currentTrack = tracks.direct("https://files.test/big.mp3");
   behavior.stream = () => ({ url: "https://files.test/big.mp3", platform: "direct" });
   const fetch = async () => ({ status: 206, headers: {}, body: null });
-  const body = Object.assign(new PassThrough(), { live: false, bounded: true, resumable: { totalBytes: 9_000_000, validator: '"v1"', fetch } });
+  // 재생 목록, 리다이렉트를 따라간 뒤의 주소. 이어받기 Range는 처음 주소(목록)가 아니라 이 주소로 간다
+  const body = Object.assign(new PassThrough(), { live: false, bounded: true, resumable: { url: "https://cdn.test/real.mp3", totalBytes: 9_000_000, validator: '"v1"', fetch } });
   behavior.directStream = () => body;
 
   const r = await playOnce(p);
 
   assert.equal(r.ok, true);
   const [opts] = calls.chunked;
-  assert.deepEqual([opts.url, opts.totalBytes, opts.first === body, opts.ifRange, opts.fetchImpl === fetch], ["https://files.test/big.mp3", 9_000_000, true, '"v1"', true]);
+  assert.deepEqual([opts.url, opts.totalBytes, opts.first === body, opts.ifRange, opts.fetchImpl === fetch], ["https://cdn.test/real.mp3", 9_000_000, true, '"v1"', true]);
   assert.equal(calls.downloads.length, 1, "청크 스트림으로 감싸도 끝이 있는 입력이다");
+});
+
+// ── 직접 링크 파일의 먼 위치: 형식의 인덱스로 그 앞 위치부터(media/seek-start의 seekDirect) ──
+
+const FILE_BYTES = 9_000_000;
+/** 첫 응답(앞부분 70KB를 이미 받은 것). 위치를 옮기면 앞 64KB를 읽어 형식을 본다 */
+function directBody(validator: string | null = '"v1"') {
+  const fetch = async () => ({ status: 206, headers: {}, body: null });
+  const body = Object.assign(new PassThrough(), { live: false, bounded: true, resumable: { url: "https://cdn.test/real.m4a", totalBytes: FILE_BYTES, validator, fetch } });
+  body.write(Buffer.alloc(70_000, 7));
+  return body;
+}
+const directLayout = (over = {}) => ({ format: "mp4", head: Buffer.from("HEAD"), zeros: 3, startByte: 6_000_000, endByte: 8_900_000, startedAtMs: 299_500.25, inputSeek: true, expectStart: null, durationMs: 600_000, ...over });
+
+test("직접 링크 파일의 먼 위치: 첫 응답 앞부분으로 인덱스를 조회하고, 그 위치부터 받아 헤더와 0을 앞에 붙인다. mp4는 입력 앞 -ss로 고른 샘플까지", async () => {
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.pls");
+  behavior.stream = () => ({ url: "https://files.test/a.pls", platform: "direct" });
+  const body = directBody();
+  behavior.directStream = () => body;
+  behavior.seekDirect = () => ({ ok: true, layout: directLayout() });
+
+  const r = await playOnce(p, 300_000);
+
+  assert.equal(r.ok, true);
+  const [asked] = calls.directSeeks;
+  assert.deepEqual([asked.url, asked.head.length >= 64 * 1024, asked.totalBytes, asked.startMs, asked.ifRange], ["https://cdn.test/real.m4a", true, FILE_BYTES, 300_000, '"v1"']);
+  assert.equal(body.destroyed, true, "첫 응답은 닫는다");
+  const [opts] = calls.chunked;
+  assert.deepEqual([opts.url, opts.startByte, opts.endByte, opts.first], ["https://cdn.test/real.m4a", 6_000_000, 8_900_000, undefined]);
+  const args = calls.spawns[0].args;
+  assert.ok(args.indexOf("-ss") < args.indexOf("-i") && args.lastIndexOf("-ss") > args.indexOf("-i"), args.join(" "));
+  assert.deepEqual([args[args.indexOf("-ss") + 1], args[args.lastIndexOf("-ss") + 1]], ["299.500250", "0.499750"]);
+  calls.chunkedStreams[0].write("BODY");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(Buffer.concat(calls.spawns[0].written).toString(), "HEAD\0\0\0BODY");
+});
+
+test("직접 링크 파일의 먼 위치: 인덱스로 못 열면 첫 응답을 그대로 처음부터 쓴다(읽은 앞부분은 되돌려 넣는다). 검증값이 없으면 묻지 않는다", async () => {
+  for (const validator of ['"v1"', null]) {
+    h.reset();
+    const p = h.makePlayer();
+    p.currentTrack = tracks.direct("https://files.test/a.mp3");
+    behavior.stream = () => ({ url: "https://files.test/a.mp3", platform: "direct" });
+    const body = directBody(validator);
+    behavior.directStream = () => body;
+    behavior.seekDirect = () => ({ ok: false, why: "mp3가 VBR" });
+
+    assert.equal((await playOnce(p, 300_000)).ok, true);
+    assert.equal(calls.directSeeks.length, validator ? 1 : 0, String(validator));
+    const [opts] = calls.chunked;
+    assert.equal(opts.first, body);
+    assert.equal(opts.startByte, undefined);
+    assert.equal((body.read(70_000) as Buffer).length, 70_000, "앞부분이 그대로 남아 있다");
+    const args = calls.spawns[0].args;
+    assert.equal(args[args.indexOf("-ss") + 1], "300.000000");
+  }
+});
+
+test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다", async () => {
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.flac");
+  behavior.stream = () => ({ url: "https://files.test/a.flac", platform: "direct" });
+  behavior.directStream = () => directBody();
+  behavior.seekDirect = () => ({ ok: true, layout: directLayout({ format: "flac", inputSeek: false, zeros: 0 }) });
+  behavior.chunked = (opts) => {
+    if (opts.startByte) throw Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true });
+  };
+
+  assert.equal((await playOnce(p, 300_000)).ok, true);
+  assert.equal(calls.chunked.length, 2);
+  assert.deepEqual([calls.chunked[1].startByte, calls.chunked[1].first, calls.chunked[1].url], [undefined, undefined, "https://cdn.test/real.m4a"]);
+  const args = calls.spawns[0].args;
+  assert.equal(args.indexOf("-ss"), args.lastIndexOf("-ss"), "입력 앞 -ss는 없다");
+  assert.equal(args[args.indexOf("-ss") + 1], "300.000000");
 });
 
 test("직접 링크가 열리지 않으면 그때 다운로드를 시작해 기다린다", async () => {
@@ -1289,7 +1369,7 @@ test("직접 링크 HLS VOD의 위치 이동: 그 위치를 여는 쪽에 넘기
 
   assert.equal(asked[0]?.startMs, 95_500);
   const args = calls.spawns[0].args;
-  assert.equal(args[args.indexOf("-ss") + 1], "5.500");
+  assert.equal(args[args.indexOf("-ss") + 1], "5.500000");
 });
 
 test("새로 트는 곡의 첫 SponsorBlock 구간이 인트로면 그 끝에서 시작한다", async () => {
@@ -1303,7 +1383,7 @@ test("새로 트는 곡의 첫 SponsorBlock 구간이 인트로면 그 끝에서
 
   assert.equal(p.playback?.startOffsetMs, 12500);
   const args = calls.spawns[0].args;
-  assert.equal(args[args.indexOf("-ss") + 1], "12.500");
+  assert.equal(args[args.indexOf("-ss") + 1], "12.500000");
 });
 
 test("유튜브 곡은 스트림 응답의 제목으로 고치고 링크 데이터에 확인됨으로 적는다", async () => {

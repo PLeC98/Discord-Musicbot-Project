@@ -23,7 +23,8 @@ import type { StreamTitle } from "../rules/stream-title.ts";
 import type { ChunkedOptions } from "./chunked-stream.ts";
 import type { FragmentOptions } from "./fragment-stream.ts";
 import type { DirectInputOptions, Resumable } from "./direct-input.ts";
-import type { SeekRequest, SeekAnswer } from "./seek-start.ts";
+import { HEAD_BYTES, HEAD_TIMEOUT_MS, type SeekRequest, type SeekAnswer, type DirectSeekRequest, type DirectSeekAnswer } from "./seek-start.ts";
+import { withLead } from "./lead-stream.ts";
 import type { StreamInfo } from "../sources/stream-url.ts";
 import { transportOf, type Transport } from "../rules/transport-of.ts";
 import { sec } from "../infra/log/seconds.ts";
@@ -35,14 +36,16 @@ type Splicer = InstanceType<typeof AudioSplicer>;
 // 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
+// inputSeek: 흐름이 곡의 원래 시각을 그대로 갖는다(직접 링크 mp4). ffmpeg가 입력 앞 -ss로 startedAtMs까지 건너뛴다.
 // bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(나란히 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
 type OpenedStream = Readable & {
   headers?: Record<string, unknown>;
   bounded?: boolean;
   live?: boolean;
   resumable?: Resumable;
-  stats?(): { requests: number; received: number; totalBytes: number; idleMs: number | null; expiresInS: number | null; resuming?: boolean; startByte?: number };
+  stats?(): { requests: number; received: number; totalBytes: number; idleMs: number | null; expiresInS: number | null; resuming?: boolean; startByte?: number; endByte?: number };
   startedAtMs?: number;
+  inputSeek?: boolean;
   describe?(): LogText;
 };
 type InputIo<R> = {
@@ -54,6 +57,7 @@ type InputIo<R> = {
   ffmpegCapabilities(): Capabilities;
   openChunkedStream(opts: ChunkedOptions): Promise<OpenedStream>;
   seekStart(request: SeekRequest): Promise<SeekAnswer>;
+  seekDirect(request: DirectSeekRequest): Promise<DirectSeekAnswer>;
   openFragmentStream(opts: FragmentOptions): Promise<OpenedStream>;
   fetch(url: string, init: { headers: Record<string, string>; signal: AbortSignal }): Promise<{ ok: boolean; status: number; body: WebStream<Uint8Array> | Readable | null }>;
   directStream(url: string, opts: DirectInputOptions): Promise<OpenedStream>;
@@ -336,16 +340,14 @@ async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, du
   if (!seek.ok) {
     // 주소가 막혔다. 처음부터 받아도 똑같이 막히므로 오류를 던진다(앞 광고 시간이면 openStream이 기다렸다 다시 연다)
     if (seek.refused) throw Object.assign(isLogText(seek.why) ? logTextError(seek.why) : new Error(seek.why), { status: seek.refused, permanent: true });
-    if (seek.slow) log.warn(L.player.seekIndexTooSlow({ track: o.label, reason: asText(seek.why) }));
-    else if (seek.failed) log.warn(L.player.seekIndexFailed({ startSeconds: sec(o.startMs), track: o.label, reason: asText(seek.why) }));
-    else if (!seek.near) log.debug(L.player.seekIndexUnused({ track: o.label, reason: asText(seek.why) }));
+    logSeekUnused(o, seek);
     return o.io.openChunkedStream(base);
   }
   const { header, startByte, startedAtMs, expectStart } = seek.start;
   try {
-    const stream = await o.io.openChunkedStream({ ...base, startByte, prefix: header, expectStart });
+    const stream = await o.io.openChunkedStream({ ...base, startByte, expectStart });
     log.debug(L.player.seekFromKeyframe({ track: o.label, keyframeSeconds: sec(startedAtMs), offsetBytes: startByte, discardSeconds: sec(o.startMs - startedAtMs) }));
-    return Object.assign(stream, { startedAtMs });
+    return Object.assign(withLead(stream, header, 0), { startedAtMs });
   } catch (error) {
     if (!isSeekMismatch(error)) throw error;
     log.warn(L.player.seekIndexOpenFailed({ track: o.label, error: describeStreamError(error) }));
@@ -353,25 +355,93 @@ async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, du
   }
 }
 
+// 인덱스로 열지 못한 이유를 남긴다. 늦음, 받지 못함은 처음부터 받느라 그만큼 늦어지므로 warn
+function logSeekUnused<R>(o: InputOptions<R>, seek: { why: string | LogText; near?: boolean; slow?: boolean; failed?: boolean }) {
+  if (seek.slow) log.warn(L.player.seekIndexTooSlow({ track: o.label, reason: asText(seek.why) }));
+  else if (seek.failed) log.warn(L.player.seekIndexFailed({ startSeconds: sec(o.startMs), track: o.label, reason: asText(seek.why) }));
+  else if (!seek.near) log.debug(L.player.seekIndexUnused({ track: o.label, reason: asText(seek.why) }));
+}
+
 /**
  * 직접 링크는 SSRF 가드(SafeUrl)를 통과해 연다. HLS VOD는 위치가 든 세그먼트부터 받는다.
- * 이을 수 있는 파일은 청크 스트림으로: 연 응답을 끝까지 내보내고, 끊기면 캐시 전환을 먼저 묻고 받은 위치부터 Range로 잇는다
+ * 이을 수 있는 파일은 청크 스트림으로: 연 응답을 끝까지 내보내고, 끊기면 캐시 전환을 먼저 묻고 받은 위치부터 Range로 잇는다.
+ * Range는 첫 응답의 최종 주소(리다이렉트, 재생 목록을 따라간 뒤)로 보낸다. 먼 위치면 형식의 인덱스로 그 앞 위치부터 받는다(seekIntoDirect)
  */
 async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Promise<OpenedStream> {
   const input = await o.io.directStream(url, { startMs: o.startMs, liveOnly: o.liveOnly, onResumed: (info) => hooks.resumed(info), onTitle: o.onTitle });
   if (!input.resumable) return input;
-  const { totalBytes, validator, fetch } = input.resumable;
-  const chunked = await o.io.openChunkedStream({
-    url,
-    totalBytes,
-    chunkSize: config.stream.chunkBytes,
-    first: input,
-    ifRange: validator,
-    fetchImpl: fetch,
-    onInterrupt: (err) => hooks.interrupt(err),
-    onResumed: (info) => hooks.resumed(info),
+  const { url: fileUrl, totalBytes, validator, fetch } = input.resumable;
+  const base: ChunkedOptions = { url: fileUrl, totalBytes, chunkSize: config.stream.chunkBytes, ifRange: validator, fetchImpl: fetch, onInterrupt: (err) => hooks.interrupt(err), onResumed: (info) => hooks.resumed(info) };
+  const extra = { headers: input.headers, bounded: input.bounded };
+  let first: Readable = input;
+  if (o.startMs > 0) {
+    const tried = await seekIntoDirect(o, input, base);
+    if ("stream" in tried) return Object.assign(tried.stream, extra);
+    first = tried.first;
+  }
+  return Object.assign(await o.io.openChunkedStream({ ...base, first }), extra);
+}
+
+/**
+ * 먼 위치: 첫 응답의 앞부분으로 형식을 보고(media/seek-start의 seekDirect) 목표 앞 위치부터 Range로 받는다. 헤더(mp4는 0 포함)를 앞에 붙인다.
+ * 이 경로로 못 열면 처음부터 받을 본문(first: 읽은 앞부분을 되돌린 첫 응답)을 돌려준다. 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다
+ */
+async function seekIntoDirect<R>(o: InputOptions<R>, input: Readable, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
+  if (!base.ifRange) {
+    logSeekUnused(o, { why: L.player.seekNoValidator() });
+    return { first: input };
+  }
+  input.on("error", () => {
+    /* 앞부분을 읽고 인덱스를 찾는 동안 첫 응답에 오류를 받을 곳이 없다. 오류는 청크 스트림이 읽을 때 다시 받는다 */
   });
-  return Object.assign(chunked, { headers: input.headers, bounded: input.bounded });
+  const { head, first } = await peekHead(input, HEAD_BYTES, HEAD_TIMEOUT_MS);
+  const seek = await o.io.seekDirect({ url: base.url, head, totalBytes: base.totalBytes, startMs: o.startMs, chunkBytes: base.chunkSize, ifRange: base.ifRange, fetchImpl: base.fetchImpl! });
+  if (!seek.ok) {
+    logSeekUnused(o, seek);
+    return { first };
+  }
+  const { layout } = seek;
+  first.destroy();
+  try {
+    const stream = await o.io.openChunkedStream({ ...base, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
+    log.debug(L.player.seekFromIndexDirect({ track: o.label, format: layout.format, startSeconds: sec(layout.startedAtMs), offsetBytes: layout.startByte, discardSeconds: sec(o.startMs - layout.startedAtMs) }));
+    return { stream: Object.assign(withLead(stream, layout.head, layout.zeros), { startedAtMs: layout.startedAtMs, inputSeek: layout.inputSeek }) };
+  } catch (error) {
+    if (!isSeekMismatch(error)) throw error;
+    log.warn(L.player.seekIndexOpenFailed({ track: o.label, error: describeStreamError(error) }));
+    return { stream: await o.io.openChunkedStream(base) };
+  }
+}
+
+/**
+ * 본문 앞 bytes 바이트를 읽고 되돌려 넣는다(본문은 그대로 이어 읽을 수 있다). ms 안에 다 오지 않으면 온 만큼.
+ * 본문이 그 안에서 끝났으면 되돌릴 수 없어 읽은 것을 담은 새 본문을 돌려준다
+ */
+async function peekHead(body: Readable, bytes: number, ms: number): Promise<{ head: Buffer; first: Readable }> {
+  const parts: Buffer[] = [];
+  let length = 0;
+  const deadline = Date.now() + ms;
+  while (length < bytes && !body.readableEnded && !body.destroyed && Date.now() < deadline) {
+    const chunk = body.read() as Buffer | null;
+    if (chunk) {
+      parts.push(chunk);
+      length += chunk.length;
+      continue;
+    }
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        for (const event of ["readable", "end", "error", "close"]) body.off(event, done);
+        resolve();
+      };
+      const timer = setTimeout(done, deadline - Date.now());
+      for (const event of ["readable", "end", "error", "close"]) body.once(event, done);
+    });
+  }
+  const head = Buffer.concat(parts);
+  if (body.readableEnded) return { head, first: Readable.from([head], { objectMode: false }) };
+  if (head.length && !body.destroyed) body.unshift(head);
+  return { head, first: body };
 }
 
 // 스트림이 열리지 않았다. 나란히 다운로드하던 캐시가 다운로드가 끝났거나 다운로드 중이면 그것을 쓴다. 없으면 원래 오류
@@ -391,7 +461,7 @@ async function cacheFallback(download: Download, streamError: unknown): Promise<
 
 function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream: OpenedStream, hooks: Hooks): Opened<R> {
   // 스트림이 곡 중간부터 내보내면(세그먼트 스트림) 그 앞은 이미 건너뛰었다
-  const ffmpeg = o.io.spawnFfmpeg(buildFfmpegArgs({ seekMs: o.startMs - (audioStream.startedAtMs ?? 0) }), "stream");
+  const ffmpeg = o.io.spawnFfmpeg(buildFfmpegArgs({ seekMs: o.startMs - (audioStream.startedAtMs ?? 0), inputSeekMs: audioStream.inputSeek ? audioStream.startedAtMs : 0 }), "stream");
   // 입력을 닫아 ffmpeg가 0으로 끝나도 스트림이 깨졌으면 끝이 아니다. 오류와 덜 받은 채 끝남을 따로 적는다
   const kind = streamInfo.fragments ? L.player.inputSegments() : audioStream.stats ? L.player.inputChunked() : streamInfo.platform === "direct" ? L.player.inputDirect() : L.player.inputSingleGet();
   const health = new InputHealth(kind).watch(ffmpeg);
@@ -430,7 +500,7 @@ function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream
   // 캐시로 넘겨주기로 한 청크 스트림은 받은 데까지만 내보내고 끝난다. 전체 크기를 아는 스트림만 구분할 수 있다
   audioStream.once("end", () => {
     const st = audioStream.stats?.();
-    if (st && st.received < st.totalBytes) health.mark(L.player.inputEndedShort({ receivedBytes: st.received, totalBytes: st.totalBytes }));
+    if (st && st.received < (st.endByte ?? st.totalBytes)) health.mark(L.player.inputEndedShort({ receivedBytes: st.received, totalBytes: st.endByte ?? st.totalBytes }));
   });
   // pipe 뒤에 붙인다. 먼저 붙이면 흐르기 시작한 데이터가 목적지 없이 버려진다
   audioStream.on("data", () => o.onProgress());
