@@ -40,8 +40,14 @@ type BotInfo = { name: string | null; avatarUrl: string | null; sourceRepo: stri
  * 화면의 로그아웃: 로그아웃은 됐지만 세션 저장소에 반영하지 못했다(sign-out-unsaved)
  */
 type LoginError = "denied" | "no_code" | "bad_client" | "auth_failed" | "sign_out_unsaved";
+/**
+ * 로그인 콜백이 실패한 단계(?reason=). 고정 어휘만 담는다(토큰, state, 디스코드의 응답 본문은 담지 않는다).
+ * no_cookie: 로그인 쿠키가 없거나 둘 이상, bad_cookie: 쿠키를 풀지 못함, state_mismatch: state가 다름, state_expired: 쿠키 수명이 지남, state_reused: 이미 쓴 state,
+ * discord_<RFC 6749 4.1.2.1의 오류>: 디스코드가 승인 화면에서 낸 오류, discord_http_<상태>: 디스코드 API의 거절, discord_timeout, discord_unreachable: 디스코드가 응답하지 않음, session: 세션을 저장하지 못함
+ */
+type LoginReason = "no_cookie" | "bad_cookie" | "state_mismatch" | "state_expired" | "state_reused" | "discord_timeout" | "discord_unreachable" | "session" | `discord_${string}`;
 /** 로그인 실패로 돌려보낼 주소 */
-const loginFailed = (why: LoginError) => `/?error=${why}`;
+const loginFailed = (why: LoginError, reason?: LoginReason) => `/?error=${why}${reason ? `&reason=${reason}` : ""}`;
 
 /** /api/admin/view-as의 응답 */
 type ViewAsReply = { viewAs: Tier | null };
@@ -125,4 +131,4 @@ type MyRecap = GuildRecap;
  */
 type RecapBannerReply = { period: string | null; me: boolean; guilds: string[] };
 
-export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };
+export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, LoginReason, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

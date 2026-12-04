@@ -17,11 +17,14 @@ import { accountSummary, eraseAccount } from "../../usecases/account-erase.ts";
 import { codeOf } from "../../rules/error-kind.ts";
 import config from "../../config/index.ts";
 import { TOMBSTONE_MS } from "../../store/account-erasures.ts";
+import logger from "../../infra/log/logger.ts";
+import { L } from "../../infra/log/text.ts";
 import { ACCOUNT_COPY_LIMIT_MS } from "../../store/snapshots.ts";
 import { ERASURE_MONTHS } from "../../infra/log/audit.ts";
 import type { AccountErased } from "../contract/identity.ts";
 import type { UserEraseTarget } from "../contract/user-erase.ts";
 
+const log = logger.child({ category: "dashboard" });
 const DAY_MS = 24 * 60 * 60_000;
 const userEraseRouter = express.Router();
 userEraseRouter.use(requireOwner);
@@ -33,7 +36,11 @@ async function lookupUser(req: Request, userId: string): Promise<Pick<UserEraseT
     const user = await req.app.locals.bot.client.users.fetch(userId, { force: true, cache: false });
     return { name: user.username, avatar: user.displayAvatarURL({ size: 64 }), lookup: "found" };
   } catch (error) {
-    return { name: null, avatar: null, lookup: codeOf(error) === RESTJSONErrorCodes.UnknownUser ? "missing" : "failed" };
+    if (codeOf(error) === RESTJSONErrorCodes.UnknownUser) return { name: null, avatar: null, lookup: "missing" };
+    // 대상 id 는 남기지 않는다(오류 메시지에도 들어갈 수 있어 코드와 상태만 남긴다)
+    const status = (error as { status?: unknown }).status;
+    log.warn(L.dashboard.userLookupFailed({ code: String(codeOf(error) ?? (error as Error).name), status: typeof status === "number" ? status : null }));
+    return { name: null, avatar: null, lookup: "failed" };
   }
 }
 

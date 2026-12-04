@@ -32,10 +32,14 @@ const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" heig
 
 let user: object | null = { id: "owner", username: "운영자" };
 let avatarServed = 0;
+// 디스코드 CDN이 거절하는 동안
+let avatarDown = false;
+let avatarKey = "";
 const app = express();
 // 디스코드 CDN 대신 봇 프로필 이미지를 내주는 곳
 app.get("/avatar.png", async (_req, res) => {
   avatarServed++;
+  if (avatarDown) return void res.status(503).end();
   res.type("png").send(await square(512));
 });
 app.use(publicAppearanceRouter);
@@ -45,7 +49,7 @@ app.use("/api/admin/appearance", appearanceRouter);
 const server = await listenForFetch(app);
 after(() => server.close());
 const base = baseUrl(server);
-app.locals.bot = fakeBot({ client: { user: { username: "봇", displayAvatarURL: () => `${base}/avatar.png` } } });
+app.locals.bot = fakeBot({ client: { user: { username: "봇", displayAvatarURL: () => `${base}/avatar.png${avatarKey}` } } });
 
 const A = `${base}/api/admin/appearance/favicon`;
 const put = (size: number, body: Buffer, type = "image/png") => fetch(`${A}/${size}`, { method: "PUT", headers: { "content-type": type }, body });
@@ -89,6 +93,19 @@ test("올린 이미지가 없으면 봇 아바타를 줄여 낸다. 매니페스
     ["/favicon/192", "/favicon/256", "/favicon/512"],
   );
   assert.equal((await fetch(`${base}/favicon/64`)).status, 404, "쓰지 않는 크기");
+});
+
+test("디스코드가 봇 아바타를 거절하면 잠시 다시 받지 않다가, 그 뒤에는 다시 받는다", async (t) => {
+  avatarKey = "?again";
+  avatarDown = true;
+  const served = avatarServed;
+  assert.equal((await fetch(`${base}/favicon/32`)).status, 404);
+  await fetch(`${base}/favicon/32`);
+  assert.equal(avatarServed, served + 1, "거절을 잠시 기억한다");
+  avatarDown = false;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 10 * 60_000 + 1 });
+  assert.deepEqual(await iconSize(32), ["png", 32, 32]);
+  avatarKey = "";
 });
 
 test("올리기: 그 슬롯 크기로 다시 만들고, 빈 슬롯은 배율로 가장 가까운 슬롯의 보관본을 줄이거나 늘려 쓴다", async () => {

@@ -15,9 +15,12 @@ import { bgutilBundle } from "../sources/bgutil/bundle.ts";
 import { ytdlpBinary } from "../sources/ytdlp-binary.ts";
 import { isYtdlpTag } from "../rules/ytdlp-tag.ts";
 import { codeOf } from "../rules/error-kind.ts";
+import { messageWithCode } from "../infra/error-text.ts";
+import logger from "../infra/log/logger.ts";
 import { OLD_TOOLS, type OldTool, type OldToolDone, type OldToolKept, type OldToolView } from "./contract/old-tools.ts";
 import { L } from "../infra/log/text.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
+const log = logger.child({ category: "dashboard" });
 
 /** 테스트가 교체하는 것: yt-dlp, 폴더들, 봇이 정해 둔 ffmpeg 경로(정하지 않았으면 null), 봇이 쓰는 bgutil 서버 실행 파일(설치돼 있지 않았으면 null), PATH */
 type Deps = {
@@ -88,6 +91,7 @@ async function removeYtdlp(d: Deps, go?: () => void): Promise<OldToolDone> {
   } catch (error) {
     if (stopped()) throw error;
     const code = codeOf(error);
+    if (code !== "folder-busy") log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT.ytdlp, error: messageWithCode(error) }));
     return { ...view("ytdlp", { kept: [code === "folder-busy" ? "busy" : code === "state-broken" ? "broken" : "failed"] }), deferred: false };
   }
   // 정리가 미룬 폴더(돌고 있는 yt-dlp가 쓰는 중)는 남아 있다. 삭제한 크기는 사라진 폴더만 센다
@@ -129,6 +133,7 @@ async function removeVersioned(d: Deps, v: Versioned, go?: () => void): Promise<
   } catch (error) {
     // 기록 쓰기 실패 등이다. 옮긴 폴더는 제자리로 돌아왔다(infra/version-folders)
     if (stopped()) throw error;
+    log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT[v.tool], error: messageWithCode(error) }));
     return { ...view(v.tool, { kept: ["failed"] }), deferred: false };
   }
   if (done.kind === "busy") return { ...view(v.tool, { kept: ["busy"] }), deferred: false };
@@ -195,7 +200,8 @@ async function removeLegacy(d: Deps, go?: () => void): Promise<OldToolDone> {
       const size = await treeSize(trash);
       await fs.promises.rm(trash, { recursive: true, force: true, maxRetries: 2 });
       bytes += size;
-    } catch {
+    } catch (error) {
+      log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT.legacy, error: messageWithCode(error) }));
       kept.push("failed");
     }
   }

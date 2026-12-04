@@ -8,7 +8,7 @@ import crypto from "crypto";
 import config from "../../config/index.ts";
 import { appIdOf } from "../../infra/app-id.ts";
 import type { SessionUser } from "../express-slots.d.ts";
-import { loginFailed, type LoginError, type Tier } from "../contract/identity.ts";
+import { loginFailed, type LoginReason, type Tier } from "../contract/identity.ts";
 import { tokenStoreOf, type SqliteSessionStore } from "../session-store.ts";
 import { DISCORD_API, discordHttp, type DiscordHttp } from "../discord-api.ts";
 import { bestEffort } from "../../infra/best-effort.ts";
@@ -33,18 +33,26 @@ type UserReply = { id: string; username: string; global_name: string | null; ava
 type Failure = { response?: { status?: number; data?: unknown }; name?: string; message?: string; cause?: { code?: string } };
 const failureOf = (error: unknown): Failure => (typeof error === "object" && error !== null ? error : {});
 
-/** 콜백에서 디스코드 호출이 실패했을 때. 원인을 로그에 남기고 로그인 화면에 보일 원인 코드(LoginError)를 반환한다 */
-function callbackFailure(error: unknown, redirectUri: string): LoginError {
+// 디스코드 호출이 실패한 종류. 본문은 보지 않는다
+function reasonOf(error: unknown): LoginReason | undefined {
+  const { response, name, cause } = failureOf(error);
+  if (response?.status) return `discord_http_${response.status}`;
+  if (name === "TimeoutError") return "discord_timeout";
+  return cause?.code ? "discord_unreachable" : undefined;
+}
+
+/** 콜백에서 디스코드 호출이 실패했을 때. 원인을 로그에 남기고 로그인 화면으로 돌려보낼 주소를 반환한다 */
+function callbackFailure(error: unknown, redirectUri: string): string {
   const { response, name, message, cause } = failureOf(error);
   // 디스코드가 봇의 앱 자격을 거절했다(RFC 6749 5.2 invalid_client): 사용자가 다시 해도 안 되고 운영자가 고칠 일이다
   if (isBadClient(response)) {
     log.error({ status: response?.status }, L.dashboard.oauthSecretMismatch());
-    return "bad_client";
+    return loginFailed("bad_client", reasonOf(error));
   }
   // 응답 없는 실패(시간 초과, 연결 실패)는 이름이나 문장을 원인으로 적는다
   const what = response ? L.dashboard.oauthStatusCode({ status: response.status ?? null }) : name === "TimeoutError" ? L.dashboard.oauthResponseTimedOut() : cause?.code || message;
   log.error({ status: response?.status, body: JSON.stringify(response?.data), redirectUri }, L.dashboard.oauthCallbackError({ what: what ?? L.dashboard.oauthNoCause() }));
-  return "auth_failed";
+  return loginFailed("auth_failed", reasonOf(error));
 }
 
 /** 디스코드 개발자 포털 OAuth2 Redirects에 등록할 콜백 주소 */
@@ -96,6 +104,18 @@ function sameText(a: string, b: string) {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+/** 승인 화면이 돌려보낸 오류(RFC 6749 4.1.2.1). 주소에 실려 오는 값이라 정해진 것만 받고 그 밖은 null */
+const AUTHORIZE_ERRORS = new Set(["invalid_request", "unauthorized_client", "unsupported_response_type", "invalid_scope", "server_error", "temporarily_unavailable"]);
+const authorizeError = (value: unknown) => (typeof value === "string" && AUTHORIZE_ERRORS.has(value) ? value : null);
+
+/** 로그인 요청과 콜백의 state 대조. 통과하면 null이고 그 state를 사용한 것으로 기록한다(firstUse) */
+function loginRefusal(login: LoginRequest | null, hadCookie: boolean, state: unknown, now: number, firstUse: (state: string, now: number) => boolean): LoginReason | null {
+  if (!login) return hadCookie ? "bad_cookie" : "no_cookie";
+  if (typeof state !== "string" || !sameText(state, login.state)) return "state_mismatch";
+  if (now - login.at > LOGIN_COOKIE_MS) return "state_expired";
+  return firstUse(login.state, now) ? null : "state_reused";
 }
 
 /** 사용한 state를 기록해 두는 최대 개수다(넘으면 오래된 것부터 비우며, 비워진 것도 쿠키 수명이 지나면 생성 시각 검사에서 거절된다) */
@@ -189,16 +209,24 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
 
   // OAuth2 콜백이다. 로그인 쿠키는 모든 분기에서 삭제한다
   router.get("/callback", async (req, res) => {
-    const login = openLogin(takeLoginCookie(req, res));
+    const cookie = takeLoginCookie(req, res);
+    const login = openLogin(cookie);
     const { code, state } = req.query;
     // 디스코드 승인 화면에서 취소했다(RFC 6749 4.1.2.1)
     if (req.query.error === "access_denied") return res.redirect(loginFailed("denied"));
-    if (typeof code !== "string" || !code) return res.redirect(loginFailed("no_code"));
+    if (typeof code !== "string" || !code) {
+      const reason = authorizeError(req.query.error);
+      // 디스코드의 오류 없이 온 요청은 콜백 주소를 직접 연 것이라 조용히 남긴다
+      log[reason ? "warn" : "info"](L.dashboard.oauthNoCode({ error: reason ?? L.dashboard.oauthNoCause() }));
+      return res.redirect(loginFailed("no_code", reason ? `discord_${reason}` : undefined));
+    }
 
     // 로그인 CSRF를 막으려고 state를 이 브라우저의 쿠키와 대조한다(RFC 6749 10.12). 쿠키의 수명 안에서 한 번만 허용한다
     const now = Date.now();
-    if (!login || typeof state !== "string" || !sameText(state, login.state) || now - login.at > LOGIN_COOKIE_MS || !firstUse(login.state, now)) {
-      return res.redirect(loginFailed("auth_failed"));
+    const refused = loginRefusal(login, cookie !== null, state, now, firstUse);
+    if (refused || !login) {
+      log.info(L.dashboard.oauthStateRefused({ reason: refused ?? "bad_cookie" }));
+      return res.redirect(loginFailed("auth_failed", refused ?? "bad_cookie"));
     }
 
     try {
@@ -231,12 +259,12 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
       };
 
       // 로그인 성공 시 세션 ID를 재발급한다(session fixation 방어). 이 브라우저의 기존 세션(재로그인이면 이전 로그인 세션)은 종료된다
-      if (!(await signIn(req, sessionUser, access_token))) return res.redirect(loginFailed("auth_failed"));
+      if (!(await signIn(req, sessionUser, access_token))) return res.redirect(loginFailed("auth_failed", "session"));
       // 방금 팀에 들어오거나 범위가 넓어진 운영자가 다시 받기를 기다리지 않게 앱 정보를 다시 받는다(조금만 기다린다)
       await refreshOnLogin();
       res.redirect(login.popup ? "/login-done" : "/dashboard");
     } catch (error) {
-      res.redirect(loginFailed(callbackFailure(error, REDIRECT_URI)));
+      res.redirect(callbackFailure(error, REDIRECT_URI));
     }
   });
 

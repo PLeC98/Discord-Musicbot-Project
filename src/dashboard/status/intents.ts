@@ -9,6 +9,7 @@ import logger from "../../infra/log/logger.ts";
 import { messageOf } from "../../rules/error-kind.ts";
 import { loggedInIntents, needsApproval, switchesOf, type AppFlags, type Privileged, type Switches } from "../../infra/gateway-intents.ts";
 import type { AdminStatus } from "../contract/admin.ts";
+import { repeatingFailure } from "../../infra/repeating-failure.ts";
 import { L } from "../../infra/log/text.ts";
 
 const log = logger.child({ category: "dashboard" });
@@ -19,6 +20,8 @@ const APP_FRESH_MS = 60_000;
 type Known = { switches: Switches | null; approval: boolean; at: number };
 let known: Known | null = null;
 let reading: Promise<void> | null = null;
+// 상태는 몇 초마다 만든다. 같은 원인은 처음 한 번만 warn으로 남긴다
+const failure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.dashboard.intentsRead());
 
 // 캐시가 오래됐으면 백그라운드에서 다시 읽는다. 실패하면 이전 값을 두고 다음 간격에 재시도한다. 이 조회가 어떻게 실패해도 상태는 만든다
 function refresh(client: Client, now: number) {
@@ -27,9 +30,10 @@ function refresh(client: Client, now: number) {
     .then(() => client.rest.get(Routes.currentApplication()) as Promise<AppFlags>)
     .then((app) => {
       known = { switches: switchesOf(app), approval: needsApproval(app), at: now };
+      failure.ok();
     })
     .catch((error: unknown) => {
-      log.debug(L.dashboard.intentsReadFailed({ error: messageOf(error) }));
+      failure.fail(messageOf(error));
       if (known) known = { ...known, at: now };
     })
     .finally(() => {

@@ -16,6 +16,7 @@ const log = logger.child({ category: "dashboard" });
 import { requireOwner } from "../middleware/require-owner.ts";
 import { signedIn } from "../middleware/require-auth.ts";
 import { codeOf, errorProblem, messageOf } from "../../rules/error-kind.ts";
+import { messageWithCode } from "../../infra/error-text.ts";
 import { sendProblem } from "../problem.ts";
 import logSink from "../../infra/log/sink.ts";
 import { getViewAs } from "../view-as.ts";
@@ -110,6 +111,17 @@ adminRouter.post("/restart", (req, res) => {
   res.status(202).json({ restarting: true } satisfies RestartReply);
 });
 
+// 공지를 받지 못한 서버의 원인과 원인마다 서버 수(로그에만 남긴다)
+function causesOf(results: PromiseSettledResult<unknown>[]): string {
+  const causes = new Map<string, number>();
+  for (const r of results) {
+    if (r.status !== "rejected") continue;
+    const cause = messageWithCode(r.reason);
+    causes.set(cause, (causes.get(cause) ?? 0) + 1);
+  }
+  return [...causes].map(([cause, n]) => `${cause} ×${n}`).join(", ");
+}
+
 adminRouter.post("/broadcast", async (req, res) => {
   const { message, type = "maintenance" } = req.body ?? {};
 
@@ -137,6 +149,7 @@ adminRouter.post("/broadcast", async (req, res) => {
   const sent = results.filter((r) => r.status === "fulfilled").length;
   if (sent === 0 && results.some((r) => r.status === "rejected" && r.reason instanceof sessionRequests.SessionEndedError)) throw new sessionRequests.SessionEndedError();
   const failed = results.length - sent;
+  if (failed) log.warn({ sub: "admin" }, L.dashboard.announceSendFailed({ failed, total: results.length, causes: causesOf(results) }));
 
   // 한 곳도 못 보낸 것을 성공으로 돌려주면 운영자가 보냈다고 믿는다. 일부 실패도 구분해 알린다.
   const total = client.guilds.cache.size;

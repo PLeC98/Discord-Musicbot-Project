@@ -165,6 +165,8 @@ async function check(): Promise<GeoipCheck> {
       const size = await sizeOf(version);
       if (size !== null) return { current: current(), latest: version, size };
     }
+    // 이번 달 것은 아직 없을 수 있지만 지난달 것까지 없으면 배포 주소가 바뀐 것일 수 있다
+    log.warn(L.dashboard.geoipNoVersion({ versions: monthsNow().join(", ") }));
     return { current: current(), latest: null, size: null };
   } finally {
     if (mine) job = "idle";

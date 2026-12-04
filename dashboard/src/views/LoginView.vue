@@ -74,7 +74,7 @@
         <div v-if="!short" ref="belowEl" class="absolute top-full inset-x-0 flex flex-col items-center" :class="!fit.belowFits && 'invisible'">
           <p v-if="error" class="mt-3 max-w-72 pane rounded-2xl px-4 py-3 text-body text-error whitespace-pre-line">
             <strong class="font-semibold">{{ errorText.title }}</strong
-            >{{ NL }}{{ errorText.body }}{{ NL }}<span class="font-mono text-xs">{{ error }}</span>
+            >{{ NL }}{{ errorText.body }}{{ NL }}<span class="font-mono text-xs">{{ codeText }}</span>
           </p>
           <!-- Enter 안내는 키보드가 있는 기기에만 둔다. 배경 이미지 위에서도 읽히게 작은 섬에 얹는다 -->
           <p v-else class="mt-3 pane rounded-full h-7 px-3 flex items-center gap-1 font-mono text-xs text-on-surface-variant pointer-coarse:hidden">press <kbd class="px-1.5 rounded bg-on-surface/10 text-on-surface">Enter</kbd> to login</p>
@@ -83,7 +83,7 @@
     </main>
 
     <!-- 낮은 화면의 실패: 공용 확인 대화상자. 닫으면 이번에는 다시 열지 않는다 -->
-    <ConfirmDialog :model-value="(short || !fit.belowFits) && Boolean(error) && !errorClosed" icon="error" :title="errorText.title" :body="`${errorText.body}\n${text.errors.codeLine(error)}`" :confirm-label="T.loginAgain" tone="primary" @update:model-value="(v) => !v && (errorClosed = true)" @confirm="login" />
+    <ConfirmDialog :model-value="(short || !fit.belowFits) && Boolean(error) && !errorClosed" icon="error" :title="errorText.title" :body="`${errorText.body}\n${text.errors.codeLine(codeText)}`" :confirm-label="T.loginAgain" tone="primary" @update:model-value="(v) => !v && (errorClosed = true)" @confirm="login" />
 
     <!-- 소스 링크(AGPL 13조 고지): waybar와 같은 섬 -->
     <footer ref="footerEl" class="relative z-20 mt-auto flex justify-center px-3 pb-3">
@@ -147,6 +147,9 @@ const online = ref(true);
 // 로그인 콜백이 돌려보낸 이유
 const LOGIN_ERRORS: Record<LoginError, { title: string; body: string }> = T.errors;
 const error = computed(() => (typeof route.query.error === "string" ? route.query.error : ""));
+// 실패한 단계(서버의 LoginReason). 주소에 실린 값이라 정해진 형식만 받는다
+const reason = computed(() => (typeof route.query.reason === "string" && /^[a-z0-9_]{1,40}$/.test(route.query.reason) ? route.query.reason : ""));
+const codeText = computed(() => (reason.value ? `${error.value} (${reason.value})` : error.value));
 const errorText = computed(() => LOGIN_ERRORS[error.value as LoginError] ?? T.unknownError);
 
 // 시계: 분이 바뀔 때만 다시 그린다

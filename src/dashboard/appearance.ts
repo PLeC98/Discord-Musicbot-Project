@@ -42,7 +42,7 @@ let slots: Map<number, Slot> | null = null;
 /** 바뀔 때마다 오른다. 화면이 파비콘 주소에 붙여 열린 탭의 아이콘을 교체한다 */
 let version = Date.now();
 const renders = new Map<string, Buffer>();
-let avatar: { url: string; input: Buffer | null } | null = null;
+let avatar: { url: string; input: Buffer | null; at: number } | null = null;
 const avatarFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.dashboard.faviconAvatarDownload());
 
 const refused = (code: Code, params?: Params): Refused => ({ ok: false, code, params });
@@ -228,23 +228,27 @@ async function cached(key: string, make: () => Promise<Buffer>): Promise<Buffer>
 
 const resized = (input: Buffer, size: number) => sharp(input).resize(size, size, { fit: "cover" }).png().toBuffer();
 
-/** 봇 프로필 이미지(다운로드한 것을 기억한다, 주소가 바뀌면 다시 다운로드한다). 없거나 다운로드하지 못하면 null */
+/** 디스코드가 봇 프로필 이미지를 거절했을 때 다시 다운로드하기까지의 대기 시간(ms) */
+const AVATAR_RETRY_MS = 10 * 60_000;
+
+/** 봇 프로필 이미지(다운로드한 것을 기억한다, 주소가 바뀌었거나 거절된 지 AVATAR_RETRY_MS가 지났으면 다시 다운로드한다). 없거나 다운로드하지 못하면 null */
 async function avatarInput(url: string | null): Promise<Buffer | null> {
   if (!url) return null;
-  if (avatar?.url === url) return avatar.input;
+  if (avatar?.url === url && (avatar.input || Date.now() - avatar.at < AVATAR_RETRY_MS)) return avatar.input;
   let input: Buffer | null = null;
   const timeoutMs = 10_000;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (res.ok) input = Buffer.from(await res.arrayBuffer());
-    else log.warn(L.dashboard.avatarDownloadHttpFailed({ status: res.status }));
-    avatarFailure.ok();
+    if (res.ok) {
+      input = Buffer.from(await res.arrayBuffer());
+      avatarFailure.ok();
+    } else avatarFailure.fail(L.net.httpStatus({ status: res.status }));
   } catch (error) {
     // 디스코드에 닿지 못했다: 기억하지 않고 다음 요청에서 다시 다운로드한다
     avatarFailure.fail(L.dashboard.avatarDownloadFailure({ url, timeoutMs, error: messageOf(error) }));
     return null;
   }
-  avatar = { url, input };
+  avatar = { url, input, at: Date.now() };
   return input;
 }
 

@@ -224,7 +224,8 @@ function listeningRoutes(router: express.Router) {
 
     try {
       await guildSettings.setRecapNotice(guild.id, body.value.on);
-    } catch {
+    } catch (error) {
+      log.error(L.dashboard.guildSettingsSaveFailed({ guild: guild.name, id: guild.id, fields: "recapNotice", error: messageOf(error) }));
       return sendProblem(res, "settings-save-failed");
     }
     res.json(listeningCardOf(guild.id));
