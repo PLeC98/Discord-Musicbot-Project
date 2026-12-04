@@ -97,6 +97,17 @@ function setLeftAt(guildId: string, at: number | null) {
   save({ ...now, leftAt: at }, at ?? Date.now());
 }
 
+/** 보관 기간 정리가 그 앞을 지운 경계(이때부터의 서버 기록은 온전하다). 지운 적 없으면 null */
+function keptSince(guildId: string): number | null {
+  const at = listeningDb.get().prepare("SELECT at FROM guild_kept_since WHERE guild_id = ?").pluck().get(guildId);
+  return typeof at === "number" ? at : null;
+}
+
+/** 보관 기간 정리가 at 앞을 지운다. 경계는 늦어지기만 한다 */
+function raiseKeptSince(guildId: string, at: number) {
+  listeningDb.get().prepare("INSERT INTO guild_kept_since (guild_id, at) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET at = MAX(at, excluded.at)").run(guildId, at);
+}
+
 /** 보관 기간을 정한 서버(기록이 켜진 것만) */
 function retentionGuilds(): GuildState[] {
   return [...states().values()].filter((s) => s.enabled && s.retentionMonths !== null);
@@ -217,5 +228,5 @@ function purgeStep(limit = 500, cached: (key: string) => boolean = cachedAudio):
   return { removed: 0, done: false };
 }
 
-export { guildState, mayKeep, setEnabled, setTimeZone, setRetention, retentionGuilds, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
+export { guildState, mayKeep, setEnabled, setTimeZone, setRetention, keptSince, raiseKeptSince, retentionGuilds, markDeleted, markAllDeleted, playCount, setLeftAt, leftBefore, recordedGuilds, purgeStep };
 export type { GuildState };

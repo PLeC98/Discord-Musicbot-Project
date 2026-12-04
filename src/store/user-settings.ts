@@ -27,16 +27,18 @@ type UserLanguage = Language | "auto";
 type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: number };
 
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
-// listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증).
-// 셋 다 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
+// listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
+// listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다).
+// 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
   listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable(), incognitoUntil: z.number().optional() }),
   timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
   listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
   listeningAgreedAt: z.number(),
+  listeningKeptSince: z.number(),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -90,7 +92,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null; listeningKeptSince?: number | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -193,6 +195,16 @@ function retentionOf(userId: string): Retention | null {
   return docOf(userId).listeningRetention ?? null;
 }
 
+/** 보관 기간 정리가 그 앞을 지운 경계(이때부터의 개인 기록은 온전하다). 지운 적 없으면 null */
+function keptSinceOf(userId: string): number | null {
+  return docOf(userId).listeningKeptSince ?? null;
+}
+
+/** 보관 기간 정리가 at 앞을 지운다. 경계는 늦어지기만 한다 */
+function raiseKeptSince(userId: string, at: number) {
+  if ((keptSinceOf(userId) ?? -Infinity) < at) update(userId, { listeningKeptSince: at });
+}
+
 /** 개인 기록을 켜며 만 14세 이상임을 확인한 시각. 확인한 적 없으면 null */
 function agreedAtOf(userId: string): number | null {
   return docOf(userId).listeningAgreedAt ?? null;
@@ -251,5 +263,5 @@ function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { removeUser, forgetWarnings, hasSettings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

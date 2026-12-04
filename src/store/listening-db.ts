@@ -265,6 +265,11 @@ function createRecapTable(db: Db) {
   db.exec(`
     -- 저장된 연간 리캡: 보관 기간 때문에 그 해의 원본을 처음 지우기 전에 계산해 둔 것. scope: guild(서버 리캡, 기록 당시 공개 채널만), user(내 리캡).
     -- recap: JSON(rules/listening-recap의 Recap), version: 그 형식의 버전, created_at: 만든 시각(이보다 뒤에 기록을 삭제했으면 정리 작업이 지운다)
+    -- 서버 기록의 보관 기간 정리가 그 앞의 기록을 지운 경계(at부터의 기록은 온전하며, 작년 비교 판정에 쓴다). 경계는 늦어지기만 한다. 마지막 삭제가 경계보다 늦으면 이 경계를 쓰지 않는다
+    CREATE TABLE IF NOT EXISTS guild_kept_since (
+      guild_id  TEXT    PRIMARY KEY,
+      at        INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS saved_recaps (
       scope       TEXT    NOT NULL,
       owner       TEXT    NOT NULL,

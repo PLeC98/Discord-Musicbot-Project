@@ -42,14 +42,16 @@ type StatsReply = { stats: Stats; guilds: string[] };
 /**
  * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간,
  * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
- * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다)
+ * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다),
+ * keptSince: 보관 기간 정리가 그 앞을 지운 경계(이때부터의 기록은 온전하다, 없으면 남은 기록으로만 판정한다),
+ * previousMonths: 작년에 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교에서 원본이 지워진 달에 쓴다), withMonths: 연간 리캡에 달별 합계를 넣는다(저장할 때)
  */
 /**
  * 서버 리캡이 집계하는 채널. viewer: 조회하는 사람이 볼 수 있는 채널(삭제된 채널은 기록 당시 @everyone이 볼 수 있었으면 집계한다), audience: visibleChannels만(채널에 올리는 리캡, 삭제된 채널은 집계하지 않는다),
  * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연간 리캡). 내 리캡에는 쓰지 않는다
  */
 type RecapChannels = "viewer" | "audience" | "public";
-type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null };
+type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null; keptSince?: number | null; previousMonths?: Totals[] | null; withMonths?: boolean };
 type RecapJob = { file: string; query: RecapQuery };
 /** 리캡 조회의 응답 */
 type RecapReply = { recap: Recap };

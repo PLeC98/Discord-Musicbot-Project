@@ -5,9 +5,9 @@
 // 서버 리캡은 보는 사람이 볼 수 있는 채널의 재생만(채널에 올리는 리캡은 그 채널을 보는 사람이 모두 볼 수 있는 음성 채널의 재생만) 집계한다
 
 import { PermissionFlagsBits, type Guild, type GuildBasedChannel, type GuildMember } from "discord.js";
-import { guildState } from "../store/listening-guilds.ts";
+import { guildState, keptSince } from "../store/listening-guilds.ts";
 import { heardIn, oldestBefore, savedRecap, savedYears } from "../store/listening-recaps.ts";
-import { savedTotals } from "./listening-retention.ts";
+import { savedMonths, savedTotals } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { queryRecap } from "../store/listening-query.ts";
 import { recapOf, type Recap } from "../rules/listening-recap.ts";
@@ -58,6 +58,16 @@ function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, si
 
 // 기간을 정하지 않았으면 처음 열 월(가장 최근에 끝난 월, 기록이 없으면 기록이 있는 가장 최근 월). 지난 같은 기간(지난달, 지난 분기, 작년)의 범위도 구한다.
 // 끝나지 않은 기간은 지난 기간도 같은 길이(이맘때)까지만 비교한다. 다 끝난 기간과 비교하면 늘 줄어 보인다
+// 작년 원본이 지워졌을 때 쓰는 것: 끝난 해는 저장본의 합계, 진행 중인 해는 저장본의 달별 합계, 그리고 보관 기간 정리가 그 앞을 지운 경계
+function lastYearOf(scope: "guild" | "user", owner: string, r: { period: RecapPeriod; ongoing: boolean }) {
+  const last = r.period.kind === "year" ? r.period.y - 1 : null;
+  return {
+    previousSaved: last !== null && !r.ongoing ? savedTotals(scope, owner, last) : null,
+    previousMonths: last !== null && r.ongoing ? savedMonths(scope, owner, last) : null,
+    keptSince: scope === "guild" ? keptSince(owner) : userSettings.keptSinceOf(owner),
+  };
+}
+
 function rangeOf(period: RecapPeriod | null, timeZone: string, now: number, available: ReadonlySet<string> = new Set()) {
   const clock = clockOf(timeZone);
   const p = period ?? recapDefault("month", available, now, clock);
@@ -97,7 +107,20 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   try {
     const visible = postTo ? await audienceOf(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
     if (!visible) return { ok: false, code: "recap-audience-failed" };
-    const reply = await queryRecap({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: visible, existingChannels: existing.map((c) => c.id), timeZone, from: r.from, to: r.to, period: r.period, channels: postTo ? "audience" : "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("guild", guild.id, r.period.y - 1) : null });
+    const reply = await queryRecap({
+      kind: "guild",
+      guildId: guild.id,
+      deletedAt: state.deletedAt,
+      visibleChannels: visible,
+      existingChannels: existing.map((c) => c.id),
+      timeZone,
+      from: r.from,
+      to: r.to,
+      period: r.period,
+      channels: postTo ? "audience" : "viewer",
+      previous: r.previous,
+      ...lastYearOf("guild", guild.id, r),
+    });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);
@@ -115,7 +138,7 @@ async function userRecap(userId: string, period: RecapPeriod | null, now = Date.
   const saved = r.period.kind === "year" ? savedRecap("user", userId, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved };
   try {
-    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId: null, timeZone, from: r.from, to: r.to, period: r.period, channels: "viewer", previous: r.previous, previousSaved: r.period.kind === "year" && !r.ongoing ? savedTotals("user", userId, r.period.y - 1) : null });
+    const reply = await queryRecap({ kind: "user", userId, deletedAt: setting.deletedAt, guildId: null, timeZone, from: r.from, to: r.to, period: r.period, channels: "viewer", previous: r.previous, ...lastYearOf("user", userId, r) });
     return { ok: true, ...base, recording: true, recap: reply.recap };
   } catch (error) {
     return refusal(error);

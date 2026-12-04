@@ -7,15 +7,15 @@
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
-import { aggregate, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment } from "../rules/listening-stats.ts";
+import { aggregate, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type StatsInput } from "../rules/listening-stats.ts";
 import { segmentKeyOf } from "../rules/listening-keys.ts";
-import { clockOf } from "../rules/local-clock.ts";
+import { clockOf, recapRange, type Clock } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import { trackGenreGroup } from "../rules/genre-groups.ts";
 import type { ExportJob, GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
 import { exportPlaysText, type ExportPlaysReply } from "./personal-export-rows.ts";
-import { newSongsSince, previousOf, recapOf, type Previous } from "../rules/listening-recap.ts";
+import { newSongsSince, previousOf, recapOf, type Previous, type Totals } from "../rules/listening-recap.ts";
 import { nameKey } from "../rules/track-info.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
@@ -211,8 +211,12 @@ function run(job: StatsJob): StatsReply {
   }
 }
 
-// 그 사람(서버)의 기록이 그 시각 전부터 온전하면 true: 남은 기록이 그 시각 전에 시작했다(마지막 삭제가 그 이후면 남은 기록도 그 이후에 시작한다)
+// 그 사람(서버)의 기록이 그 시각 전부터 온전하면 true: 남은 기록이 그 시각 전에 시작했거나, 보관 기간 정리가 그 앞을 지운 경계가 그 시각 전이다.
+// 마지막 삭제가 그 이후면 남은 기록도 그 이후에 시작하고, 경계보다 늦은 삭제는 경계를 무효로 만든다.
+// 정리는 매달 1일 0시 앞을 지우지만 남은 첫 기록은 그날 처음 튼 시각이라, 경계가 없으면 아무것도 지우지 않은 달에도 온전하지 않다고 본다
 function completeSince(conn: Database.Database, q: RecapJob["query"], at: number): boolean {
+  const kept = q.keptSince ?? null;
+  if (kept !== null && kept >= (q.deletedAt ?? 0) && kept <= at) return true;
   const first =
     q.kind === "guild"
       ? conn
@@ -256,6 +260,29 @@ function artistsBeforeOf(conn: Database.Database, keys: Set<string>, groups: Nam
   return out;
 }
 
+// 원본이 지워진 작년의 이맘때까지 합계: 지워진 달은 저장된 연간 리캡의 달별 합계, 정리 경계부터는 원본. 합계만 비교하고 순위 비교는 없다.
+// 경계가 작년 기간 안의, 그 시간대로 매달 1일 0시일 때만 쓴다(정리 뒤에 시간대를 바꿨으면 달이 맞지 않아 비교하지 않는다)
+function splicedPrevious(conn: Database.Database, q: RecapJob["query"], groups: NameGroups): Previous | null {
+  const kept = q.keptSince ?? null;
+  if (!q.previous || !q.previousMonths || kept === null || kept < (q.deletedAt ?? 0) || kept <= q.previous[0] || kept >= q.previous[1]) return null;
+  const local = clockOf(q.timeZone).local(kept);
+  const start = clockOf(q.timeZone).local(q.previous[0]);
+  if (local.d !== 1 || local.hour !== 0 || local.y !== start.y || q.previousMonths.length !== 12) return null;
+  const raw = previousStatsOf(conn, q, [kept, q.previous[1]], groups).totals;
+  const gone = q.previousMonths.slice(0, local.m - 1);
+  const add = (key: keyof Totals) => gone.reduce((sum, one) => sum + one[key], raw[key]);
+  return { totals: { heardMs: add("heardMs"), plays: add("plays"), days: add("days") }, songs: null, artists: null, artistShares: null };
+}
+
+// 연간 리캡의 달별 합계(저장해 두면 원본을 지운 뒤에도 달 단위로 작년과 비교할 수 있다). 기간 합계와 같은 셈법(재생은 시작한 달, 시간과 날은 시간 행의 달)
+function monthTotals(read: { plays: StatPlay[]; hours: StatsInput["hours"]; items: Map<string, StatItem>; segments: Map<string, StatInfo> }, y: number, clock: Clock, personal: boolean): Totals[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const [from, to] = recapRange({ kind: "month", y, m: i + 1 }, clock);
+    const { summary } = aggregate({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from, to, clock, personal });
+    return { heardMs: summary.heardMs, plays: summary.plays, days: summary.days };
+  });
+}
+
 function runRecap(job: RecapJob): RecapReply {
   const conn = new Database(job.file, { readonly: true, fileMustExist: true });
   try {
@@ -268,10 +295,12 @@ function runRecap(job: RecapJob): RecapReply {
       // 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
       const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
       const heardBefore = completeSince(conn, q, newSongsSince(q.period, clockOf(q.timeZone))) ? itemsBefore(conn, q) : null;
-      const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistShares: null } : null;
+      const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistShares: null } : !complete ? splicedPrevious(conn, q, groups) : null;
       return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore, artistsBefore: heardBefore ? artistsBeforeOf(conn, heardBefore, groups) : null, previous: complete && q.previous ? previousStatsOf(conn, q, q.previous, groups) : saved };
     })();
-    const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock: clockOf(q.timeZone), personal: q.kind === "user", period: q.period, heardBefore: read.heardBefore, artistsBefore: read.artistsBefore, previous: read.previous });
+    const clock = clockOf(q.timeZone);
+    const months = q.withMonths && q.period.kind === "year" ? monthTotals(read, q.period.y, clock, q.kind === "user") : null;
+    const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, heardBefore: read.heardBefore, artistsBefore: read.artistsBefore, previous: read.previous, months });
     return { recap };
   } finally {
     conn.close();

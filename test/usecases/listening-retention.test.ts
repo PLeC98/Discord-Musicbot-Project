@@ -103,7 +103,7 @@ test("보관 기간이 지난 원본은 지우기 전에 그 해의 연간 리�
   assert.equal(cardOf(saved.recap, "total")?.plays, 240, "지워진 해는 저장본");
   const thisYear = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2026 }, { now });
   assert.ok(thisYear.ok);
-  assert.equal(cardOf(thisYear.recap, "total")?.before, null, "끝나지 않은 해는 저장본(작년 한 해 전체)과 견주지 않는다");
+  assert.equal(cardOf(thisYear.recap, "total")?.before?.plays, 240, "끝나지 않은 해는 원본이 지워진 달을 저장본의 달별 합계로 채워 작년 이맘때까지와 견준다(작년 한 해 전체가 아니다)");
   const ended = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2026 }, { now: Date.UTC(2027, 0, 5) });
   assert.ok(ended.ok);
   assert.equal(cardOf(ended.recap, "total")?.before?.plays, 240, "작년 원본이 지워졌으면 끝난 해는 저장본의 합계로 비교한다");

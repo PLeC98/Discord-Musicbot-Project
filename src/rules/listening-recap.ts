@@ -75,7 +75,7 @@ type Milestone = { what: keyof typeof MILESTONES; value: number; at: number };
 type Award = { kind: "crowd" | "dawn" | "finished"; entry: RecapEntry; value: number };
 
 type RecapCard =
-  | { kind: "total"; heardMs: number; plays: number; days: number; longestStreak: number; before: Totals | null; first: RecapMoment | null }
+  | { kind: "total"; heardMs: number; plays: number; days: number; longestStreak: number; before: Totals | null; first: RecapMoment | null; months?: Totals[] }
   | { kind: "topSong"; entry: RecapEntry; share: number; bestDay: { day: number; plays: number } | null }
   | { kind: "topArtist"; entry: RecapEntry; share: number; topMonths: number | null; calendar: number[] | null }
   | { kind: "songs" | "artists"; entries: RankedEntry[] }
@@ -113,7 +113,7 @@ type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; art
  * heardBefore: 기간 전에 들은 적이 있는 재생 항목, artistsBefore: 그 항목의 가수 키(artist:이름 키). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 가수 카드를 내지 않는다),
  * previous: 지난 같은 기간(그 기록이 온전할 때만)
  */
-type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null };
+type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null; months?: Totals[] | null };
 
 const entryOf = (e: StatEntry, channel = false): RecapEntry => {
   const { songs: _songs, itemKeys, ...rest } = e;
@@ -206,7 +206,7 @@ const present = <T>(card: T | null | undefined): card is T => card !== null && c
 function totalCard({ input, stats, valid }: At): RecapCard {
   const first = valid.map((p) => ({ p, entry: songOf(p, input.items.get(p.itemKey), stats) })).find((one) => one.entry);
   const { heardMs, plays, days, longestStreak } = stats.summary;
-  return { kind: "total", heardMs, plays, days, longestStreak, before: input.previous?.totals ?? null, first: first?.entry ? { at: first.p.startedAt, entry: entryOf(first.entry) } : null };
+  return { kind: "total", heardMs, plays, days, longestStreak, before: input.previous?.totals ?? null, first: first?.entry ? { at: first.p.startedAt, entry: entryOf(first.entry) } : null, ...(input.months ? { months: input.months } : {}) };
 }
 
 // 곡 장: 1위 곡 카드, 상위 5곡(순위 변동), 새로 들은 곡, 딱 한 번 나온 곡(서버), 자동재생으로 만난 곡, 내가 넣은 곡(개인)

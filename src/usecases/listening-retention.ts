@@ -66,6 +66,12 @@ const guildRetention = (guildId: string): Retention | null => {
 /** 한 번에 지우는 재생 수(봇 스레드를 오래 막지 않게 나눠 지운다) */
 const DROP_LIMIT = 500;
 
+/** 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교). 달별 합계가 없는 저장본이면 null */
+function savedMonths(scope: RecapScope, owner: string, year: number): Totals[] | null {
+  const saved = savedRecap(scope, owner, year);
+  return (saved ? cardOf(saved, "total")?.months : undefined) ?? null;
+}
+
 /** 저장된 연간 리캡의 합계(작년 비교). 없으면 null */
 function savedTotals(scope: RecapScope, owner: string, year: number): Totals | null {
   const saved = savedRecap(scope, owner, year);
@@ -78,7 +84,7 @@ async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: 
   const clock = clockOf(timeZone);
   const period: RecapPeriod = { kind: "year", y };
   const [from, to] = recapRange(period, clock);
-  const range = { timeZone, from, to, period, previous: recapRange({ kind: "year", y: y - 1 }, clock), previousSaved: savedTotals(scope, owner, y - 1) };
+  const range = { timeZone, from, to, period, previous: recapRange({ kind: "year", y: y - 1 }, clock), previousSaved: savedTotals(scope, owner, y - 1), keptSince: scope === "guild" ? listeningGuilds.keptSince(owner) : userSettings.keptSinceOf(owner), withMonths: true };
   if (scope === "guild") {
     const state = listeningGuilds.guildState(owner);
     return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], channels: "public", ...range })).recap;
@@ -104,6 +110,9 @@ async function expireOne(scope: RecapScope, owner: string, months: number, timeZ
     if (scope === "user" && !userSettings.listeningOf(owner)) return 0;
     if (recap) saveRecap(scope, owner, y, recap);
   }
+  // 그 앞에 기록이 있었으니 경계부터는 온전하다. 지우기 전에 적는다(지우는 도중에 리캡을 열어도 비교가 빠지지 않게)
+  if (scope === "guild") listeningGuilds.raiseKeptSince(owner, cutoff);
+  else userSettings.raiseKeptSince(owner, cutoff);
   let removed = 0;
   for (;;) {
     const n = dropBefore(scope, owner, cutoff, DROP_LIMIT);
@@ -137,5 +146,5 @@ function expireOld(now = Date.now()): Promise<number> {
   return expiring;
 }
 
-export { setGuildRetention, setMyRetention, guildRetention, expireOld, savedTotals, DROP_LIMIT };
+export { setGuildRetention, setMyRetention, guildRetention, expireOld, savedTotals, savedMonths, DROP_LIMIT };
 export type { RetentionResult };
