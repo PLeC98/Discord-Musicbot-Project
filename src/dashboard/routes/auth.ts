@@ -110,6 +110,23 @@ function sameText(a: string, b: string) {
 const AUTHORIZE_ERRORS = new Set(["invalid_request", "unauthorized_client", "unsupported_response_type", "invalid_scope", "server_error", "temporarily_unavailable"]);
 const authorizeError = (value: unknown) => (typeof value === "string" && AUTHORIZE_ERRORS.has(value) ? value : null);
 
+// 콜백은 로그인하지 않은 누구나 열 수 있어 같은 원인은 TOLD_MS마다 한 번만 warn, 그 사이는 debug로 남긴다(로그를 채우지 못하게)
+const TOLD_MS = 60 * 60_000;
+const told = new Map<string, number>();
+function tellRefused(reason: string, line: LogText) {
+  const now = Date.now();
+  if (now - (told.get(reason) ?? -Infinity) < TOLD_MS) return void log.debug(line);
+  told.set(reason, now);
+  log.warn(line);
+}
+
+/** 콜백에 인증 코드가 없을 때. 원인을 로그에 남기고 로그인 화면으로 돌려보낼 주소를 반환한다 */
+function noCodeFailure(value: unknown): string {
+  const reason = authorizeError(value);
+  tellRefused(reason ?? "no_code", L.dashboard.oauthNoCode({ error: reason ?? L.dashboard.oauthNoCause() }));
+  return loginFailed("no_code", reason ? `discord_${reason}` : undefined);
+}
+
 /** 로그인 요청과 콜백의 state 대조. 통과하면 null이고 그 state를 사용한 것으로 기록한다(firstUse) */
 function loginRefusal(login: LoginRequest | null, hadCookie: boolean, state: unknown, now: number, firstUse: (state: string, now: number) => boolean): LoginReason | null {
   if (!login) return hadCookie ? "bad_cookie" : "no_cookie";
@@ -214,18 +231,13 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
     const { code, state } = req.query;
     // 디스코드 승인 화면에서 취소했다(RFC 6749 4.1.2.1)
     if (req.query.error === "access_denied") return res.redirect(loginFailed("denied"));
-    if (typeof code !== "string" || !code) {
-      const reason = authorizeError(req.query.error);
-      // 디스코드의 오류 없이 온 요청은 콜백 주소를 직접 연 것이라 조용히 남긴다
-      log[reason ? "warn" : "info"](L.dashboard.oauthNoCode({ error: reason ?? L.dashboard.oauthNoCause() }));
-      return res.redirect(loginFailed("no_code", reason ? `discord_${reason}` : undefined));
-    }
+    if (typeof code !== "string" || !code) return res.redirect(noCodeFailure(req.query.error));
 
     // 로그인 CSRF를 막으려고 state를 이 브라우저의 쿠키와 대조한다(RFC 6749 10.12). 쿠키의 수명 안에서 한 번만 허용한다
     const now = Date.now();
     const refused = loginRefusal(login, cookie !== null, state, now, firstUse);
     if (refused || !login) {
-      log.info(L.dashboard.oauthStateRefused({ reason: refused ?? "bad_cookie" }));
+      tellRefused(refused ?? "bad_cookie", L.dashboard.oauthStateRefused({ reason: refused ?? "bad_cookie" }));
       return res.redirect(loginFailed("auth_failed", refused ?? "bad_cookie"));
     }
 

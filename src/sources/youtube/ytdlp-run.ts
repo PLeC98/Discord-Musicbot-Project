@@ -187,8 +187,7 @@ async function _runOnce(url: string, options: Flags, client: string | null, exec
 // POToken을 쓰는데도 토큰을 받지 못한 클라이언트와 마지막으로 알린 시각(곡마다 되풀이되지 않게 클라이언트마다 POT_TOLD_MS에 한 번만 알린다)
 const potTold = new Map<string, number>();
 const POT_TOLD_MS = 60 * 60_000;
-function potMissing(client: string) {
-  const now = Date.now();
+function potMissing(client: string, now: number) {
   if (now - (potTold.get(client) ?? -Infinity) < POT_TOLD_MS) return;
   potTold.set(client, now);
   log.warn(L.youtube.potMissing({ who: client }));
@@ -198,7 +197,7 @@ function potMissing(client: string) {
  * 성공했어도 경고는 볼 값어치가 있다. 특히 "POToken이 필요하다"는, 안 쓰던 클라이언트가
  * 쓰기 시작했다는 신호다. 유튜브 정책 변경을 가장 먼저 알 수 있는 지점이다.
  */
-function _inspectWarnings(stderr: unknown, client: string | null) {
+function _inspectWarnings(stderr: unknown, client: string | null, { pot = auth.potEnabled(), now = Date.now() } = {}) {
   if (!stderr) return;
   for (const line of String(stderr).split("\n")) {
     if (!/^WARNING/i.test(line)) continue;
@@ -216,9 +215,10 @@ function _inspectWarnings(stderr: unknown, client: string | null) {
       const named = line.match(/\b([a-z][\w-]*) client\b/i);
       const asked = named ? named[1] : client;
       const who = asked || L.youtube.defaultClient();
-      if (asked && NEEDS_POT.includes(asked) && auth.potEnabled()) potMissing(asked);
-      else if (asked && NEEDS_POT.includes(asked)) log.debug(L.youtube.potRequiredKnown({ who }));
-      else log.warn({ tags: ["youtube-change"] }, L.youtube.potRequiredUnexpected({ who }));
+      const known = NEEDS_POT.includes(asked ?? "");
+      if (!known) log.warn({ tags: ["youtube-change"] }, L.youtube.potRequiredUnexpected({ who }));
+      else if (pot) potMissing(asked!, now);
+      else log.debug(L.youtube.potRequiredKnown({ who }));
       continue;
     }
     log.debug(L.youtube.ytdlpWarning({ clientSuffix: client ? ` (${client})` : "", line: line.replace(/^WARNING:\s*/i, "").trim() }));

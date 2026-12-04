@@ -8,7 +8,6 @@ const log = {
   lineReduced: ({ bytes, names, extra }: { bytes: number; names: string; extra: number }) => `로그 줄이 상한을 넘어(${bytes}바이트) 뺀 필드: ${names}${extra > 0 ? ` 외 ${extra}개` : ""}`,
   /** 파일 기록이 멈췄다가 재개됐다. lost: 그동안 남기지 못한 줄 수 */
   fileResumed: ({ seconds, lost }: { seconds: number; lost: number }) => `파일 로그가 ${seconds}초 동안 멈췄다가 재개됨. 그동안 ${lost}줄을 남기지 못함`,
-  auditPrune: () => `감사, 파기 기록의 보관 기간 정리`,
   fileLog: ({ file }: { file: string }) => `파일 로그(${file})`,
   destinationWrite: () => `로그 출력 대상 기록`,
   rotatedListFailed: ({ dir, caller, error, code }: { dir: string; caller: string; error: string; code: string }) => `로그 폴더 읽기 실패(로테이션된 로그 파일 없음으로 처리): ${dir} | 작업=${caller} | ${error} (${code})`,

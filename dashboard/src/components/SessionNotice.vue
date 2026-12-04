@@ -72,7 +72,7 @@ const switchedNotice = noticeText("account-changed");
 const notice = computed(() => (session.ended ? loginNotice : noticeText("reauth-required")));
 
 const user = useUserStore();
-// 봇이나 앞단(프록시)이 낸 HTTP 상태. 세션 만료는 대화상자가 적는다
+// 봇이나 앞단(프록시)이 반환한 HTTP 상태. 세션 만료의 코드는 대화상자가 표시한다
 const statusLine = computed(() => {
   const status = session.ended ? null : session.offline ? session.gateway : session.meStatus;
   return status === null ? "" : `HTTP ${status}`;

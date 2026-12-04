@@ -131,6 +131,7 @@ const SHARED = {
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
   "stats-failed": { status: 500, title: "Could not load statistics" },
+  "recap-audience-failed": { status: 503, title: "Could not load the server members" },
   // 비공개 세션: 개인 기록이 켜져 있지 않다(사용 중지, 꺼짐)
   "personal-listening-off": { status: 409, title: "Personal listening history is off" },
   // 연간 리캡 공지: 서버 청취 기록이 꺼져 있어 보낼 리캡이 없다

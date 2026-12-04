@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ownerOnly } from "../owner-only.ts";
-import { codeOf, messageWithCode } from "../error-text.ts";
+import { codeOf, messageOf } from "../error-text.ts";
 import { repeatingFailure } from "../repeating-failure.ts";
 import logger from "./logger.ts";
 import { L } from "./text.ts";
@@ -32,7 +32,10 @@ const ERASURE_FILE = /^erasures-(\d{4})-(\d{2})\.ndjson$/;
 let state: { dir: string; days: number; now: () => number; timer: NodeJS.Timeout } | null = null;
 
 // 보관 기간이 지난 기록을 지우지 못하면 보관 기간을 지키지 못하게 된다. 같은 원인은 처음 한 번만 남긴다
-const pruneFailure = repeatingFailure(log, L.log.auditPrune());
+const pruneFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.core.auditPrune());
+
+// 같은 장애를 한 사건으로 묶도록 파일 이름이 든 메시지 대신 코드를 쓴다
+const causeOf = (error: unknown) => String(codeOf(error) ?? messageOf(error));
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
@@ -79,7 +82,7 @@ function prune() {
     names = fs.readdirSync(state.dir);
   } catch (error) {
     // 아직 쓴 적이 없으면 폴더가 없다
-    if (codeOf(error) !== "ENOENT") pruneFailure.fail(messageWithCode(error));
+    if (codeOf(error) !== "ENOENT") pruneFailure.fail(causeOf(error));
     return;
   }
   let failed: unknown = null;
@@ -99,7 +102,7 @@ function prune() {
       failed = error;
     }
   }
-  if (failed) pruneFailure.fail(messageWithCode(failed));
+  if (failed) pruneFailure.fail(causeOf(failed));
   else pruneFailure.ok();
 }
 

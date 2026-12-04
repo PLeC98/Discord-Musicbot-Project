@@ -16,6 +16,7 @@ after(async () => {
 const listening = await import("../../src/store/listening.ts");
 const guilds = await import("../../src/store/listening-guilds.ts");
 const { guildRecap } = await import("../../src/usecases/listening-recap.ts");
+const { useLoggedIn, _resetIntents } = await import("../../src/infra/gateway-intents.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
 import { cardOf } from "../../src/rules/listening-recap.ts";
 
@@ -151,7 +152,14 @@ test("채널에 올리는 리캡: 그 채널을 보는 누군가가 못 보는 �
   assert.equal(await posted(boosters, "tx-boost"), 80, "부스터 전용 채널은 부스터가 보는 vc-pub만");
   const failed = gatedGuild(people, { ...ROLES, "tx-members": ["r-member"] }, { fetchFails: true });
   const reply = await guildRecap(failed.guild as never, everyone as never, { kind: "month", y: 2026, m: 10 }, { postTo: failed.text("tx-members") as never, now: NOW });
-  assert.deepEqual(reply, { ok: false, code: "stats-failed" });
+  assert.deepEqual(reply, { ok: false, code: "recap-audience-failed" });
+  useLoggedIn({ messageContent: true, guildMembers: false });
+  try {
+    const off = gatedGuild(people, { ...ROLES, "tx-members": ["r-member"] });
+    assert.equal((await guildRecap(off.guild as never, everyone as never, { kind: "month", y: 2026, m: 10 }, { postTo: off.text("tx-members") as never, now: NOW })).ok, false, "Server Members Intent가 꺼져 있다");
+  } finally {
+    _resetIntents();
+  }
 });
 
 test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 날까지와 견주며, 연간 리캡의 작년 비교는 작년 1월 1일부터 기록이 있을 때만 낸다", async () => {

@@ -8,6 +8,9 @@ import type { Guild, GuildBasedChannel, GuildMember, VoiceBasedChannel } from "d
 import type { QueuedTrack } from "../player/track.ts";
 import { ownTrackDenied } from "../rules/controls.ts";
 import { operators } from "./app-owners.ts";
+import { tracksMembers } from "../infra/gateway-intents.ts";
+import { logTextError } from "../infra/log/log-text.ts";
+import { L } from "../infra/log/text.ts";
 
 type PermissionDenied = Extract<Code, "must-be-in-voice" | "must-be-in-same-voice" | "must-dj" | VoiceEntryDenied>;
 type VoiceEntryDenied = Extract<Code, "permission-voice" | "bot-timed-out" | "voice-full">;
@@ -164,6 +167,7 @@ function canKickBot(member: GuildMember) {
 async function audienceVoiceChannels(guild: Guild, target: GuildBasedChannel): Promise<string[]> {
   const where = target.isThread() ? target.parent : target;
   if (!where) return [];
+  if (!tracksMembers()) throw logTextError(L.player.membersIntentOff());
   const members = await guild.members.fetch();
   const View = PermissionFlagsBits.ViewChannel;
   const voice = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());

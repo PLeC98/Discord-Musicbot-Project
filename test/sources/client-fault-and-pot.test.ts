@@ -24,12 +24,12 @@ const POT_LINE = "WARNING: [youtube] hc0ZDaAZQT0: web_creator client https forma
 const err = (stderr: string) => Object.assign(new Error(stderr), { stderr });
 
 /** _inspectWarnings가 남긴 레코드를 받아 온다(로그 리스너에 잠깐 붙는다) */
-function capture(line: string, client: string | null) {
+function capture(line: string, client: string | null, options?: { pot: boolean; now: number }) {
   const records: LogRecord[] = [];
   const listen = (r: LogRecord) => records.push(r);
   sink.destinations.push(listen);
   try {
-    youtubeSource._inspectWarnings(line, client);
+    youtubeSource._inspectWarnings(line, client, options);
   } finally {
     sink.destinations.splice(sink.destinations.indexOf(listen), 1);
   }
@@ -74,6 +74,18 @@ test("POToken을 요구한 클라이언트 이름은 경고 본문에서 읽는�
       `지정=${asked}: 지정값이 아니라 web_creator가 찍혀야 한다`,
     );
   }
+});
+
+test("POToken을 쓰는데도 받지 못하면 클라이언트마다 1시간에 한 번 경고한다", () => {
+  const at = Date.now();
+  const warned = (now: number, pot = true) =>
+    capture(POT_LINE, null, { pot, now })
+      .filter((r) => r.level >= 40)
+      .map((r) => r.event);
+  assert.deepEqual(warned(at, false), [], "쓰지 않으면 조용하다");
+  assert.deepEqual(warned(at), ["youtube.potMissing"]);
+  assert.deepEqual(warned(at + 60 * 60_000 - 1), []);
+  assert.deepEqual(warned(at + 60 * 60_000), ["youtube.potMissing"]);
 });
 
 test("web_creator는 POToken이 필요한 것으로 알려져 있다", () => {

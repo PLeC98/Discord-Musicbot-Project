@@ -87,5 +87,5 @@ test("보관 기간이 지난 기록을 지우지 못하면 같은 원인은 한
     records.map((r) => r.event),
     ["failure.started", "failure.recovered"],
   );
-  assert.equal(records[0].level, 50);
+  assert.equal(records[0].level, 40);
 });

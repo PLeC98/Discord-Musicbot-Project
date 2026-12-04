@@ -38,7 +38,10 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
   if (!me) return false;
   const r = await guildRecap(guild, me, period, { now });
   // 계산하지 못한 것은 기억하지 않는다(다음 차례에 다시 계산한다)
-  if (!r.ok) return false;
+  if (!r.ok) {
+    log.warn(L.player.recapAnnounceFailed({ guildId: guild.id, error: r.code }));
+    return false;
+  }
   const opened = r.recording && r.recap.opened;
   checked.set(key, { at: now, opened });
   return opened;

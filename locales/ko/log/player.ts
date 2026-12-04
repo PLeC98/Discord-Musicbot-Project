@@ -149,6 +149,7 @@ const player = {
   personalHistoryDeleted: ({ rows }: { rows: number }) => `청취 기록 삭제: 개인 기록 | 재생 ${rows}개`,
   historyDeleteFailed: ({ guild, error }: { guild: string | null; error: string }) => `청취 기록 삭제 실패: ${guild === null ? "개인 기록" : `서버 ${guild}`} | ${error}`,
   listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
+  membersIntentOff: () => `Server Members Intent 꺼짐`,
   recapAudienceFailed: ({ guildId, error }: { guildId: string; error: string }) => `채널에 올리는 리캡: 멤버 목록을 가져오지 못해 집계하지 않음: 서버 ${guildId}: ${error}`,
   recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
   recapNoticeSent: ({ guild, channel, year }: { guild: string; channel: string; year: number }) => `연간 리캡 공지 전송: 서버 ${guild} | 채널 ${channel} | ${year}년`,
