@@ -12,12 +12,12 @@ const read = (title: string, channel: string | null = "아무 채널", cover = f
   return { artists: t.artists, title: t.title, work: t.work, vocalSynth: t.vocalSynth };
 };
 
-test("맨 앞의 [이름]: 채널 이름이면 가수, 설명 문구면 가수도 작품도 아니고, 그 밖에는 작품이다", () => {
+test("맨 앞의 [이름]: 채널 이름이면 가수이고, 그 밖에는 가수도 작품도 아니다(다른 가수나 설명 문구인 경우가 많다)", () => {
   assert.deepEqual(read("【하늘빛】새벽 노래", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
   assert.deepEqual(read("[추억의 노래] 바람개비", "모음 채널"), { artists: [], title: "바람개비", work: null, vocalSynth: false });
   assert.equal(read("【公式】새벽 노래", "하늘빛").work, null);
-  assert.equal(read("【별의 전설】새벽 노래", "하늘빛").work, "별의 전설");
-  assert.deepEqual([read("【별의 전설】하늘빛 - 새벽 노래").work, read("【별의 전설】하늘빛 - 새벽 노래").artists], ["별의 전설", ["하늘빛"]], "제목에 가수가 따로 있어도 작품은 남는다");
+  assert.deepEqual(read("【별빛 소녀】새벽 노래", "팬 채널"), { artists: [], title: "새벽 노래", work: null, vocalSynth: false }, "남의 채널에서 맨 앞의 가수 이름을 작품으로 읽지 않는다");
+  assert.deepEqual([read("【작업용 BGM】하늘빛 - 새벽 노래").work, read("【작업용 BGM】하늘빛 - 새벽 노래").artists], [null, ["하늘빛"]], "제목에 가수가 따로 있으면 그 가수를 쓴다");
 });
 
 test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {

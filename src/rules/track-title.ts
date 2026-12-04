@@ -36,8 +36,6 @@ const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|anim
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
 const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
-// 맨 앞 괄호의 이 말은 작품이 아니라 영상의 설명 문구다
-const TAG_NOT_WORK = /노래|\bsongs?\b|曲|歌|公式|\bofficial\b|오리지널|オリジナル/i;
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
 // 제목 조각 하나가 영상 종류 표시뿐인 것("｜Official Music Video")
@@ -301,8 +299,8 @@ type ReadContext = { raw: string; channel: string | null; cover: boolean; tags: 
 /** 제목 모양 하나가 나눈 것. artist가 null이면 그 모양에 가수가 없다 */
 type Split = { artist: string | null; title: string | null; shape: string; work?: string | null; titleAlias?: string; vocalSynth?: boolean };
 
-// 원곡 표시, 괄호(잡음, 보컬 합성 표시, 커버의 [곡 / 원작자], 맨 앞의 [작품]), 끝에 붙은 MV 표시, 맨 앞의 순번을 정리한다
-function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: string; workTag: string | null } {
+// 원곡 표시, 괄호(잡음, 보컬 합성 표시, 커버의 [곡 / 원작자], 맨 앞의 [이름]), 끝에 붙은 MV 표시, 맨 앞의 순번을 정리한다
+function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: string; lead: string | null } {
   let t = String(rawTitle)
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "")
@@ -313,18 +311,18 @@ function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: stri
     out.original = trim(ori[1]);
     t = t.slice(0, ori.index) + t.slice(ori.index + ori[0].length);
   }
-  let workTag: string | null = null;
+  let lead: string | null = null;
   for (const bracket of [SQUARE, ROUND])
     t = t.replace(bracket, (whole, inner: string, at: number) => {
       const kept = bracketOf(whole, inner, at, cover, out);
-      if (kept.workTag) workTag = kept.workTag;
+      if (kept.lead) lead = kept.lead;
       return kept.text;
     });
   // 끝에 붙은 해시태그("#shorts #vtuber")는 곡 제목이 아니다. 구분자 바로 뒤의 것("가수 - #곡")은 곡 제목이라 그대로 둔다
   t = t.replace(/(?<=[\p{L}\p{N})\]】」』!?.])(?:\s+#\p{L}[^\s#]*)+\s*$/u, "");
   if (VOCAL_SYNTH.test(t)) out.vocalSynth = true;
   t = trim(t.replace(/\s*[-–—]?\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*[-–—]?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
-  return { t, workTag };
+  return { t, lead };
 }
 
 /** 외부 조회가 준 녹음 제목의 괄호 속 영상 종류 표시와 보컬 합성 음원 표시를 뗀다. 버전 표기는 남긴다 */
@@ -335,7 +333,7 @@ const cleanRecordingTitle = (title: string) =>
     .trim() || title;
 
 // 괄호 하나를 어떻게 할지: 남기는 글과 작품
-function bracketOf(whole: string, inner: string, at: number, cover: boolean, out: TitleRead): { text: string; workTag?: string } {
+function bracketOf(whole: string, inner: string, at: number, cover: boolean, out: TitleRead): { text: string; lead?: string } {
   if (VOCAL_SYNTH.test(inner) && !/^\s*(?:original|オリジナル)/i.test(inner)) {
     out.vocalSynth = true;
     return { text: " " };
@@ -349,7 +347,7 @@ function bracketOf(whole: string, inner: string, at: number, cover: boolean, out
   if (NOISE_IN.test(inner)) return { text: " " };
   // "(TVアニメ『작품』OPテーマソング)" 같은 작품 안내는 곡 제목이 아니다
   if ((whole[0] === "(" || whole[0] === "（") && WORK_NOTE.test(inner)) return { text: " " };
-  if (whole[0] === "[" || whole[0] === "【") return at === 0 && !/^\s*(?:mv|official)/i.test(inner) ? { text: " ", workTag: trim(inner) } : { text: " " };
+  if (whole[0] === "[" || whole[0] === "【") return at === 0 && !/^\s*(?:mv|official)/i.test(inner) ? { text: " ", lead: trim(inner) } : { text: " " };
   return { text: whole };
 }
 
@@ -372,15 +370,18 @@ const shapeBy = (t: string): Split | null => {
   const m = /^[“"']?(.+?)[”"']?\s+by\s+(.+?)(?:\s+from\s+.*)?$/i.exec(t);
   return m ? { title: m[1] as string, artist: m[2] as string, shape: "by" } : null;
 };
-const KAGI_NOISE = /^(?:\s|\||ミュージックビデオ|music\s*video|official|\bmv\b|m\/v|video)+/i;
+const KAGI_NOISE = /^(?:\s|\||ミュージックビデオ|music\s*video|official|\bmv\b|m\/v|\bpv\b|video)+/i;
 // 「곡」이 있으면 그것이 곡이고(『』는 작품에 많이 쓴다), 바로 앞의 이름이 가수다. 앞에 아무것도 없으면 뒤의 첫 이름
 const shapeKagi = (t: string): Split | null => {
   // 중국어 제목은 《곡》이고 「」는 영화 이름에 쓰는 일이 많아 《》를 먼저 본다
   const m = /^(.*?)\s*《\s*(.+?)\s*》/.exec(t) ?? /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
   if (!m) return null;
   const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
-  // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다
-  const rest = t.slice(m.index + m[0].length).replace(KAGI_NOISE, "");
+  // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자, 버전 표기("-full ver.-")를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다
+  const rest = t
+    .slice(m.index + m[0].length)
+    .replace(KAGI_NOISE, "")
+    .replace(VERSION, "");
   const after = trim((rest.split(/[\s"'“”]/).find((w) => w.trim()) ?? "").replace(/\s*[(（].*$/, ""));
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };
@@ -458,12 +459,10 @@ function swapIfReversed(out: TitleRead, channel: string | null) {
   out.artistAliases = [];
 }
 
-// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡, 그 이름을 돌려준다). 아니면 작품이고, 설명 문구([추억의 노래], 【公式】)와 보컬 합성 음원은 작품도 아니다
-function leadTag(tag: string | null, channel: string | null, out: TitleRead): string | null {
+// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡 꼴이면 그 이름을 돌려준다). 작품으로는 읽지 않는다(가수, 보컬 합성 음원, 作業用BGM 같은 설명 문구가 대부분이다)
+function leadTag(tag: string | null, channel: string | null): string | null {
   if (!tag || VOCAL_SYNTH.test(tag)) return null;
-  if (variants(tag).some((v) => channelForms(channel).includes(v))) return tag;
-  if (!out.work && !TAG_NOT_WORK.test(tag)) out.work = tag;
-  return null;
+  return variants(tag).some((v) => channelForms(channel).includes(v)) ? tag : null;
 }
 
 /** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 조각이 부른 사람이다) */
@@ -477,7 +476,7 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   if (split.work) out.work = split.work;
   if (split.titleAlias) out.titleAliases.push(split.titleAlias);
   if (split.vocalSynth) out.vocalSynth = true;
-  const tagArtist = leadTag(cleaned.workTag, channel, out);
+  const tagArtist = leadTag(cleaned.lead, channel);
   const artist = split.artist ?? tagArtist;
 
   // 곡 제목: feat. 떼기, 괄호의 다른 표기는 별칭(버전 표기는 제목에 남긴다)

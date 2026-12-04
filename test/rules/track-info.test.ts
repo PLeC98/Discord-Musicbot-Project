@@ -142,12 +142,18 @@ test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가
   assert.equal(misread.evidenceSource, "acoustid", "곡 제목이 다르면 제목을 잘못 읽었을 수 있다");
 });
 
+test("AI 곡 표시: 올린 사람의 파생 곡으로 보고, 제목의 원곡 가수는 작품이 아니라 원곡 칸에 둔다", () => {
+  const ai = judgeTrack(input({ raw: { v: 1, title: "하늘빛 - 새벽 노래 (Suno)", channel: "목소리 공방", category: "Music" } }));
+  assert.deepEqual([ai.kind, ai.evidenceSource, ai.artists, ai.work, ai.original, ai.workKey], ["derivative", "derived-mark", ["목소리 공방"], null, "하늘빛", null]);
+});
+
 test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름을 확인된 것으로, 찾은 영상은 소리로 찾은 녹음이 후보와 어긋나지 않을 때만 녹음으로 확인한다", () => {
   const ask = (autoplay: Record<string, unknown>, over: Partial<TrackInput> = {}) => judgeTrack(input({ requests: [{ autoplay }], ...over }));
   const file = ask({ source: "anisongdb", artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta" }, { key: "dl:1", kind: "file" });
   assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 후보의 곡으로 확인한다");
   const work = ask({ artistIs: "work", artist: "작품", title: "곡" }, { key: "dl:2", kind: "file" });
   assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["soundtrack", "none", "작품", []]);
+  assert.ok(work.workKey, "후보에서 얻은 작품도 작품 키로 같은 곡과 합친다");
   const medium = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "medium" };
   const heard = ask(medium, { heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } });
   assert.deepEqual([heard.evidenceSource, heard.artists, heard.title], ["acoustid", ["星野りん"], "君の歌"], "글자 체계가 달라 비교할 수 없으면 녹음(원문 표기)");
