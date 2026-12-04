@@ -57,8 +57,8 @@ const docOf = (json: unknown): Doc => {
 };
 const later = (a: number | null | undefined, b: number | null | undefined) => (typeof a !== "number" ? (b ?? null) : typeof b !== "number" ? a : Math.max(a, b));
 
-/** 현재 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다) */
-type Kept = { listening: Listening; retention?: unknown; agreedAt?: unknown };
+/** 현재 파일에서 사본으로 옮길 것: 개인 청취 기록 설정과 기록 보관 기간(정하지 않았으면 없다), 보관 기간 정리가 그 앞을 지운 경계 */
+type Kept = { listening: Listening; retention?: unknown; agreedAt?: unknown; keptSince?: unknown };
 
 // 현재 파일의 개인 청취 기록 설정과 보관 기간. 파일이 없으면 빈 목록, 읽을 수 없으면 null
 function currentListening(file: string): Map<string, Kept> | null {
@@ -71,7 +71,7 @@ function currentListening(file: string): Map<string, Kept> | null {
       const out = new Map<string, Kept>();
       for (const row of rows) {
         const doc = docOf(row.data_json);
-        if (doc.listening && typeof doc.listening === "object") out.set(row.user_id, { listening: doc.listening, retention: doc.listeningRetention, agreedAt: doc.listeningAgreedAt });
+        if (doc.listening && typeof doc.listening === "object") out.set(row.user_id, { listening: doc.listening, retention: doc.listeningRetention, agreedAt: doc.listeningAgreedAt, keptSince: doc.listeningKeptSince });
       }
       return out;
     } finally {
@@ -109,7 +109,7 @@ function keepListening(staged: string, current: Map<string, Kept>): number {
     return db.transaction(() => {
       const read = db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck();
       const write = db.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json");
-      for (const [userId, { listening: now, retention, agreedAt }] of current) {
+      for (const [userId, { listening: now, retention, agreedAt, keptSince }] of current) {
         const doc = docOf(read.get(userId));
         // 만 14세 확인도 현재 값을 쓴다(동의는 현재 파일이 정본이다)
         if (agreedAt === undefined) delete doc.listeningAgreedAt;
@@ -117,6 +117,10 @@ function keepListening(staged: string, current: Map<string, Kept>): number {
         // 보관 기간은 현재 값(백업의 더 긴 기간 때문에 되살아난 오래된 기록이 남지 않게)
         if (retention === undefined) delete doc.listeningRetention;
         else doc.listeningRetention = retention;
+        // 정리 경계는 늦은 쪽(listening.db는 현재 경계까지 이미 지웠다. 백업의 이른 경계를 쓰면 작년 비교가 빠진다)
+        const kept = later(typeof keptSince === "number" ? keptSince : null, typeof doc.listeningKeptSince === "number" ? doc.listeningKeptSince : null);
+        if (kept === null) delete doc.listeningKeptSince;
+        else doc.listeningKeptSince = kept;
         // 비공개 세션도 지금 값(백업의 것이 되살아나 기록이 빠지지 않게)
         doc.listening = { on: now.on, deletedAt: later(now.deletedAt, doc.listening?.deletedAt), ...(typeof now.incognitoUntil === "number" ? { incognitoUntil: now.incognitoUntil } : {}) };
         write.run(userId, JSON.stringify(doc));

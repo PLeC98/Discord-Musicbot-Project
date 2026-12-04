@@ -141,3 +141,16 @@ test("라디오의 곡 구간 제목은 그 제목이 나온 항목이 모두 �
   assert.deepEqual(db.prepare("SELECT item_key FROM segment_items").pluck().all(), ["yt:r3"]);
   assert.equal(count("track_info"), 0, "지운 제목의 곡 정보도 지운다");
 });
+
+test("보관 정리 경계: 늦어지기만 하고, 그 표가 없는 옛 파일(같은 구조 버전)도 다시 열면 표가 생겨 쓸 수 있다", async () => {
+  const stores = await import("../../src/store/stores.ts");
+  guilds.raiseKeptSince("gk", 200);
+  guilds.raiseKeptSince("gk", 100);
+  assert.equal(guilds.keptSince("gk"), 200);
+  listeningDb.get().exec("DROP TABLE guild_kept_since");
+  stores.close();
+  stores.open(store.dir);
+  assert.equal(guilds.keptSince("gk"), null);
+  guilds.raiseKeptSince("gk", 300);
+  assert.equal(guilds.keptSince("gk"), 300);
+});
