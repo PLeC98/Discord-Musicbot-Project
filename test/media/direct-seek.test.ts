@@ -86,8 +86,8 @@ const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRe
 
 /**
  * 스트림을 ffmpeg에 넣어 PCM 2초(48 kHz 스테레오 f32)를 돌려준다. 입력 쪽은 재생과 같은 인자다.
- * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim): 출력 쪽 -ss는 48 kHz로 리샘플링한 뒤의 샘플 경계에서 잘라
- * 처음부터 받은 경로도 원래 샘플레이트로 자른 기준값과 어긋난다(잰 곳에서 1.8ms까지, B-304). 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
+ * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim). 출력 쪽 -ss도 샘플 하나 안으로 맞지만 리샘플 위상이 달라 파형이 조금 다르고,
+ * 사인 스윕은 짧은 구간에서 거의 주기적이라 상관계수가 이웃 주기(수 ms)에서 가장 커질 수 있다. 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
  */
 function pcmOf(stream: Readable | string, seekMs: number, inputSeekMs = 0): Promise<Buffer> {
   return new Promise((resolve, reject) => {
