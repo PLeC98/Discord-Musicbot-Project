@@ -153,7 +153,7 @@ test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름�
   assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 후보의 곡으로 확인한다");
   const work = ask({ artistIs: "work", artist: "작품", title: "곡" }, { key: "dl:2", kind: "file" });
   assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["soundtrack", "none", "작품", []]);
-  assert.ok(work.workKey, "후보에서 얻은 작품도 작품 키로 같은 곡과 합친다");
+  assert.equal(work.workKey, null, "후보에서 얻은 작품은 확인하지 않은 이름이라 작품 키로 곡에 세지 않는다");
   const medium = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "medium" };
   const heard = ask(medium, { heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } });
   assert.deepEqual([heard.evidenceSource, heard.artists, heard.title], ["acoustid", ["星野りん"], "君の歌"], "글자 체계가 달라 비교할 수 없으면 녹음(원문 표기)");

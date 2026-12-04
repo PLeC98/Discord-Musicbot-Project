@@ -20,6 +20,12 @@ test("맨 앞의 [이름]: 채널 이름이면 가수이고, 그 밖에는 가�
   assert.deepEqual([read("【작업용 BGM】하늘빛 - 새벽 노래").work, read("【작업용 BGM】하늘빛 - 새벽 노래").artists], [null, ["하늘빛"]], "제목에 가수가 따로 있으면 그 가수를 쓴다");
 });
 
+test("「곡」 뒤의 이름: PV 표시와 통째로 붙은 버전 표기는 이름이 아니고, 이름 안의 하이픈은 이름의 일부다", () => {
+  assert.deepEqual(read("【별빛 소녀】「새벽 노래」PV -full ver.-").artists, []);
+  assert.deepEqual(read("「새벽 노래」 STAR-BAND (Live ver.)").artists, ["STAR-BAND"]);
+  assert.deepEqual(read("「새벽 노래」 MV 하늘빛").artists, ["하늘빛"]);
+});
+
 test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {
   assert.deepEqual(read("夜明けの歌 /星野りん").artists, ["星野りん"]);
   assert.deepEqual(read("夜明けの歌/ 星野りん").artists, ["星野りん"]);

@@ -598,7 +598,7 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     if (info) break;
   }
   info = withConfirm(c, splitKnownPairs(withKnown(c, withHeard(c, info ?? unconfirmed(c)), ctx), ctx));
-  return { ...info, links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
+  return { ...info, workKey: workKeyOf(info), links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
 }
 
 const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);
@@ -667,7 +667,7 @@ function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
   const raw = input.raw ?? {};
   const links = evidence === "confirmed" ? uploaderLinks(input.key, artists, str(raw.channel) ?? str(input.uploader), str(raw.channelId)) : [];
   const next = { ...info, kind, artists, featured: set.artists ? [] : info.featured, title, work, version: keptVersionOf(title), evidence, evidenceSource, songKey: songKeyOf(kind, artists, title) } satisfies TrackInfo;
-  return { ...next, links };
+  return { ...next, workKey: workKeyOf(next), links };
 }
 
 // 이미 확인된 곡과 대조: 후보의 가수와 곡이 별칭까지 포함해 확인된 곡과 같고 길이가 비슷하면 그 곡이다.
@@ -809,9 +809,7 @@ function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
 
 /** 재생 항목 하나의 곡 정보. 사람의 수정이 있으면 판정 결과를 덮어쓴다 */
 function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): TrackInfo {
-  const info = withEdit(input, judgeOf(input, ctx));
-  // 작품 키는 여기서 모든 길(제목, 자동재생 후보, 사람의 수정)에 붙인다
-  return { ...info, workKey: workKeyOf(info) };
+  return withEdit(input, judgeOf(input, ctx));
 }
 
 // 라디오가 보낸 제목은 첫 " - "로 가수와 곡을 나눈다(제목 판정의 따옴표, 괄호 규칙은 영상 제목에 맞춘 것이라 쓰지 않는다).

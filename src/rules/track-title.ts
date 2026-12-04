@@ -377,11 +377,10 @@ const shapeKagi = (t: string): Split | null => {
   const m = /^(.*?)\s*《\s*(.+?)\s*》/.exec(t) ?? /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
   if (!m) return null;
   const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
-  // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자, 버전 표기("-full ver.-")를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다
-  const rest = t
-    .slice(m.index + m[0].length)
-    .replace(KAGI_NOISE, "")
-    .replace(VERSION, "");
+  // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다.
+  // 남은 것이 통째로 버전 표기("-full ver.-")면 이름이 없다(안에서 떼면 "BAND-MAID (Live ver.)"가 "BAND"가 된다)
+  const tail = t.slice(m.index + m[0].length).replace(KAGI_NOISE, "");
+  const rest = trim(tail.replace(VERSION, "")) ? tail : "";
   const after = trim((rest.split(/[\s"'“”]/).find((w) => w.trim()) ?? "").replace(/\s*[(（].*$/, ""));
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };
