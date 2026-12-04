@@ -35,13 +35,13 @@
       </section>
       <p class="mt-4 flex gap-2 text-sm text-on-surface-variant"><Icon name="schedule" :size="18" class="shrink-0 mt-0.5" />{{ T.deadline }}</p>
 
-      <div class="mt-4 border-t border-outline-variant/40 pt-2">
+      <div class="mt-4 border-t border-outline-variant/40 py-2">
         <button type="button" :class="foldRow" :aria-expanded="refuseOpen" @click="refuseOpen = !refuseOpen">
           <span class="flex-1 text-body font-medium text-on-surface">{{ T.refuse.title }}</span>
           <Icon name="expand_more" :size="20" class="text-on-surface-variant transition-transform spring-fast" :class="refuseOpen && 'rotate-180'" />
         </button>
         <CollapseTransition>
-          <div v-if="refuseOpen" class="flex flex-col gap-3 pb-2">
+          <div v-if="refuseOpen" class="flex flex-col gap-3 py-2">
             <div class="flex flex-wrap gap-2">
               <label class="flex-1 min-w-40">
                 <span :class="FIELD_LABEL">{{ T.refuse.reason }}</span>
@@ -60,7 +60,7 @@
             </div>
             <label>
               <span :class="FIELD_LABEL">{{ T.refuse.unverified }}</span>
-              <textarea v-model="unverified" rows="3" :class="AREA"></textarea>
+              <textarea v-model="unverified" rows="3" class="block" :class="AREA"></textarea>
             </label>
             <div :class="templateBox">
               <p class="mb-2 text-label text-on-surface-variant">{{ T.subject }}: {{ T.refuse.subject }}</p>
