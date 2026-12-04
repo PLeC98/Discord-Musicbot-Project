@@ -19,9 +19,9 @@ const TAGS = 40;
 // 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄)
 const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$/gim;
 
-/** 유튜브 음원 메타데이터. 필드 이름이나 구조가 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다) */
+/** 유튜브 음원 메타데이터. 필드 이름이나 구조, 뜻이 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다). v3부터 chapters는 업로더가 설명란에 적은 챕터뿐이다 */
 type YoutubeMeta = {
-  v: 2;
+  v: 3;
   title: string | null;
   channel: string | null;
   channelId: string | null;
@@ -43,14 +43,27 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 // yt-dlp의 챕터(시작, 끝 초와 제목). 시각이 없는 것은 뺀다
-const chaptersOf = (list: unknown) => (Array.isArray(list) ? (list as Info[]).flatMap((c) => (num(c.start_time) !== null && num(c.end_time) !== null ? [{ start: num(c.start_time) as number, end: num(c.end_time) as number, title: str(c.title) ?? "" }] : [])) : []);
+const chaptersOf = (list: unknown): YoutubeMeta["chapters"] => (Array.isArray(list) ? (list as Info[]).flatMap((c) => (num(c.start_time) !== null && num(c.end_time) !== null ? [{ start: num(c.start_time) as number, end: num(c.end_time) as number, title: str(c.title) ?? "" }] : [])) : []);
+
+// 설명란의 시각(1:02, 1:02:03)을 초로
+const STAMP = /(?<![\d:])(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?![\d:])/g;
+const stampsOf = (description: string) => new Set([...description.matchAll(STAMP)].map((m) => Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3])));
+
+// 업로더가 설명란에 적은 챕터만 남긴다. yt-dlp는 유튜브가 자동으로 만든 챕터(key moments)도 같은 칸에 주고 출처를 알리지 않아,
+// 모든 챕터의 시작이 설명란의 시각과 맞을 때만 업로더의 것으로 본다(하나라도 안 맞으면 섞였거나 자동이라 모두 버린다)
+function uploaderChapters(list: unknown, description: string): YoutubeMeta["chapters"] {
+  const chapters = chaptersOf(list);
+  if (!chapters.length) return [];
+  const stamps = stampsOf(description);
+  return chapters.every((c) => stamps.has(Math.round(c.start))) ? chapters : [];
+}
 
 /** yt-dlp 정보와 시청 페이지에서 남길 것. 영상 하나의 정보가 아니면 null */
 function youtubeMetaOf(info: Info, page: PageFacts | null): YoutubeMeta | null {
   if (info._type === "playlist" || typeof info.id !== "string") return null;
   const description = typeof info.description === "string" ? info.description : "";
   return {
-    v: 2,
+    v: 3,
     title: str(info.fulltitle) ?? str(info.title),
     channel: str(info.channel) ?? str(info.uploader),
     channelId: str(info.channel_id),
@@ -58,7 +71,7 @@ function youtubeMetaOf(info: Info, page: PageFacts | null): YoutubeMeta | null {
     tags: Array.isArray(info.tags) ? (info.tags as unknown[]).flatMap((t) => (str(t) ? [str(t) as string] : [])).slice(0, TAGS) : [],
     descriptionHead: description ? description.slice(0, DESCRIPTION_HEAD) : null,
     credits: (description.match(CREDIT) ?? []).map((line) => line.trim()).slice(0, CREDIT_LINES),
-    chapters: chaptersOf(info.chapters),
+    chapters: uploaderChapters(info.chapters, description),
     music: { artist: str(info.artist) ?? str(info.creator), track: str(info.track), album: str(info.album), releaseYear: num(info.release_year) },
     liveStatus: str(info.live_status),
     uploadDate: str(info.upload_date),

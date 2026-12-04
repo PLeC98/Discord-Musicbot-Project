@@ -41,7 +41,7 @@ const info = (over: Record<string, unknown> = {}) => ({
   duration: 200,
   categories: ["Music"],
   tags: ["가수", "곡"],
-  description: `${"앞부분 ".repeat(300)}\n作詞：누구\nVocal: 가수\nReleased on: 2026-01-02`,
+  description: `${"앞부분 ".repeat(300)}\n作詞：누구\nVocal: 가수\nReleased on: 2026-01-02\n0:00 도입`,
   chapters: [{ start_time: 0, end_time: 60, title: "도입" }],
   live_status: "not_live",
   ...over,
@@ -70,6 +70,17 @@ test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남�
   assert.equal(raw.channelId, "UCxxxx");
   assert.equal(raw.cards[0]?.subtitle, "가수");
   assert.equal(youtubeMetaOf({ _type: "playlist", id: "x" }, null), null);
+});
+
+test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 남긴다(유튜브가 자동으로 만든 챕터는 설명란에 없다)", () => {
+  const chapters = [
+    { start_time: 0, end_time: 200, title: "첫 곡" },
+    { start_time: 200, end_time: 3725, title: "둘째 곡" },
+  ];
+  const kept = youtubeMetaOf(info({ chapters, description: "트랙 목록\n0:00 첫 곡\n3:20 둘째 곡\n1:02:05 셋째 곡" }), null);
+  assert.equal(kept?.chapters.length, 2);
+  assert.deepEqual(youtubeMetaOf(info({ chapters, description: "0:00 첫 곡만 적었다" }), null)?.chapters, [], "설명란에 없는 시작이 하나라도 있으면 버린다");
+  assert.deepEqual(youtubeMetaOf(info({ chapters, description: "" }), null)?.chapters, []);
 });
 
 test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-pages로 그 폴더에서 돌고, 끝나면 폴더를 지운다", async () => {
