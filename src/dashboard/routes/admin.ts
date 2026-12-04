@@ -93,7 +93,7 @@ adminRouter.use(requireOwner);
 // 플레이어 행의 멤버 표시는 사용자의 서버 목록으로(3초마다 디스코드를 기다리지 않게 stale 목록을 쓰고 새로 받기는 뒤에서). 행을 받지 않으면 조회하지 않는다
 adminRouter.get("/status", async (req, res) => {
   const query = statusQueryOf(req.query);
-  const { ids } = query.players.count ? await memberGuildIds(req, { stale: true }) : { ids: null };
+  const { ids } = query.players.count ? await memberGuildIds(req, signedIn(req).id, { stale: true }) : { ids: null };
   res.json(adminStatus(req.app.locals.bot, query, { id: signedIn(req).id, memberIds: ids }, req.app.locals.stream, Boolean(req.app.locals.restart)));
 });
 

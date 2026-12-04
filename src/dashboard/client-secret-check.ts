@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
-import { discordHttp, type DiscordHttp } from "./discord-api.ts";
+import { discordHttp, retryAfterMs, type DiscordHttp } from "./discord-api.ts";
 import { isBadClient, revokeToken } from "./oauth-client.ts";
 
 const log = logger.child({ category: "dashboard" });
@@ -25,12 +25,6 @@ type Failure = { response?: { status?: number; data?: unknown }; name?: string; 
 
 /** 디스코드 응답 본문의 error 값(문자열일 때만) */
 const errorOf = (data: unknown) => (typeof data === "object" && data !== null && typeof (data as { error?: unknown }).error === "string" ? (data as { error: string }).error : null);
-
-/** 429 본문의 retry_after(초)를 ms로 바꾼다. 없으면 null */
-function retryAfterMs(data: unknown) {
-  const after = (data as { retry_after?: unknown } | undefined)?.retry_after;
-  return typeof after === "number" && after > 0 ? Math.ceil(after * 1000) : null;
-}
 
 /** 응답 없는 실패(시간 초과, 연결 실패)는 다시 시도한다 */
 function noAnswer({ name, message }: Failure): Verdict {

@@ -19,7 +19,7 @@ const sessionDb = new DbFile({
 
 function createTables(db: Db) {
   db.exec(`
-    -- data: express-session의 세션(JSON). discord_token: 로그인 때 받은 디스코드 접근 토큰(store/secrets의 sealBlob, 세션 ID에 묶음). 세션 행과 함께 지워진다
+    -- data: express-session의 세션(JSON). discord_token: 로그인 때 받은 디스코드 접근, 갱신 토큰(JSON, store/secrets의 sealBlob, 세션 ID에 묶음). 세션 행과 함께 지워진다
     CREATE TABLE IF NOT EXISTS sessions (
       sid           TEXT    PRIMARY KEY,
       data          TEXT    NOT NULL,

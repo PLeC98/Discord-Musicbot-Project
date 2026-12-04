@@ -44,7 +44,7 @@ function userGuildsFixture() {
     const sid = `sid-${userId}`;
     // 진짜 로그인 세션처럼 사용자와 로그인 시각을 둔다(스트림을 열 때 저장소에서 세션이 살아 있는지 본다)
     store.set(sid, fake<SessionData>({ cookie: { expires: new Date(Date.now() + 60_000).toISOString() }, user: { id: userId }, loginAt: Date.now() }));
-    if (token) store.saveDiscordToken(sid, `tok-${userId}`);
+    if (token) store.saveDiscordToken(sid, { access: `tok-${userId}`, refresh: null, expiresAt: null });
   };
   /** 요청에 그 사용자의 세션, 세션 저장소를 붙이고 그 세션에 묶는다(대시보드의 세션 미들웨어 뒤와 같다) */
   const middleware = (user: () => { id: string } | null) => (req: Request, res: Response, next: NextFunction) => {

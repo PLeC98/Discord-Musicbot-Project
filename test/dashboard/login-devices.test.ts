@@ -331,14 +331,14 @@ test("끊을 세션의 디스코드 토큰을 읽지 못해도(DB 오류) 세션
   const phone = device(IPHONE);
   await pc.login("token-throws");
   await phone.login("token-throws");
-  const real = store.readDiscordToken;
-  store.readDiscordToken = () => {
+  const real = store.readDiscordTokens;
+  store.readDiscordTokens = () => {
     throw new Error("database is locked");
   };
   try {
     assert.equal(((await (await pc.go("/api/me/devices/sign-out-others", { method: "POST" })).json()) as SignedOut).count, 1);
   } finally {
-    store.readDiscordToken = real;
+    store.readDiscordTokens = real;
   }
   assert.equal((await phone.go("/api/me/devices")).status, 401);
 });
@@ -371,7 +371,7 @@ test("로그인 뒤 2분 안에 복사한 쿠키도 다른 기기 로그아웃 �
   await pc.go("/view-as", { method: "POST", headers: { "x-change": "old-token" } });
   const [before] = store.sessionsOf("rotate");
   const oldSid = before!.sid;
-  const was = { data: rowData(oldSid), token: store.readDiscordToken(oldSid), record: openRecord(oldSid, store.readDevice(oldSid)) };
+  const was = { data: rowData(oldSid), token: store.readDiscordTokens(oldSid), record: openRecord(oldSid, store.readDevice(oldSid)) };
   const thief = copied(pc.cookie());
   assert.equal((await thief("/api/me/devices")).status, 200, "복사한 쿠키는 이 기기와 같은 세션이다");
 
@@ -387,7 +387,7 @@ test("로그인 뒤 2분 안에 복사한 쿠키도 다른 기기 로그아웃 �
   assert.deepEqual([now.loginAt, now.viewAs], [was.data.loginAt, "user"], "로그인 시각(절대 기한이 늘지 않게)과 view-as는 그대로");
   assert.equal(was.data.csrfToken, "old-token");
   assert.equal(now.csrfToken, undefined, "CSRF 토큰은 옮기지 않는다(다음 요청이 새로 받는다)");
-  assert.equal(store.readDiscordToken(after.sid), was.token);
+  assert.deepEqual(store.readDiscordTokens(after.sid), was.token);
   assert.equal(openRecord(after.sid, store.readDevice(after.sid))?.signedInAt, was.record?.signedInAt, "기기 기록의 로그인 시각도 그대로");
   assert.equal((await pc.go("/api/me/devices")).status, 200, "이 기기는 새 쿠키로 이어진다");
 });

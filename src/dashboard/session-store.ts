@@ -546,24 +546,25 @@ class SqliteSessionStore extends Store {
     this._own?.close();
   }
 
-  // ── 디스코드 접근 토큰 ──
-  // 로그인 때 받은 토큰을 세션 행에 암호문으로 둔다(세션 JSON 밖, 세션 ID에 묶음). 세션 행과 함께 삭제된다.
+  // ── 디스코드 토큰 ──
+  // 로그인 때 받은 접근, 갱신 토큰을 세션 행에 암호문으로 둔다(세션 JSON 밖, 세션 ID에 묶음). 세션 행과 함께 삭제된다.
   // 세션을 저장(set)해도 이 열은 그대로다
 
   /** 그 세션 행에 토큰을 적는다. 행이 없으면(아직 저장 전) false */
-  saveDiscordToken(sid: string, token: string) {
-    return this.db.prepare("UPDATE sessions SET discord_token = ? WHERE sid = ?").run(secrets.sealBlob(TOKEN_PURPOSE, token, sid), sid).changes > 0;
+  saveDiscordToken(sid: string, tokens: DiscordTokens) {
+    return this.db.prepare("UPDATE sessions SET discord_token = ? WHERE sid = ?").run(secrets.sealBlob(TOKEN_PURPOSE, JSON.stringify(tokens), sid), sid).changes > 0;
   }
 
-  /** 해당 세션 행에 토큰 칸이 있는지(복호화와 상관없이). readDiscordToken 이 null 일 때 토큰이 없는 경우와 풀지 못한 경우를 가른다 */
+  /** 해당 세션 행에 토큰 칸이 있는지(복호화와 상관없이). readDiscordTokens 가 null 일 때 토큰이 없는 경우와 풀지 못한 경우를 가른다 */
   hasDiscordToken(sid: string) {
     return this.db.prepare("SELECT discord_token IS NOT NULL FROM sessions WHERE sid = ? AND expires_at > ?").pluck().get(sid, Date.now()) === 1;
   }
 
-  /** 토큰. 없거나 복호화되지 않으면(다른 SECRETS_KEY, 다른 행에서 옮김) null */
-  readDiscordToken(sid: string) {
+  /** 토큰. 없거나 복호화되지 않거나(다른 SECRETS_KEY, 다른 행에서 옮김) 형식이 다르면 null */
+  readDiscordTokens(sid: string): DiscordTokens | null {
     const blob = this.db.prepare("SELECT discord_token FROM sessions WHERE sid = ? AND expires_at > ?").pluck().get(sid, Date.now()) as Buffer | null | undefined;
-    return blob ? secrets.openBlob(TOKEN_PURPOSE, blob, sid) : null;
+    const json = blob ? secrets.openBlob(TOKEN_PURPOSE, blob, sid) : null;
+    return json ? tokensFrom(json) : null;
   }
 
   // ── 기기 기록 ──
@@ -579,6 +580,21 @@ class SqliteSessionStore extends Store {
   readDevice(sid: string) {
     return (this.db.prepare("SELECT device FROM session_devices WHERE sid = ?").pluck().get(sid) as Buffer | undefined) ?? null;
   }
+}
+
+/** 세션 행에 둔 디스코드 토큰. expiresAt: 접근 토큰이 만료되는 때(ms, 모르면 null) */
+type DiscordTokens = { access: string; refresh: string | null; expiresAt: number | null };
+
+function tokensFrom(json: string): DiscordTokens | null {
+  let raw: Partial<DiscordTokens> | null;
+  try {
+    raw = JSON.parse(json) as Partial<DiscordTokens> | null;
+  } catch {
+    // 형식이 다르다. 호출한 쪽이 읽지 못한 것으로 알린다
+    return null;
+  }
+  if (typeof raw?.access !== "string" || !raw.access) return null;
+  return { access: raw.access, refresh: typeof raw.refresh === "string" ? raw.refresh : null, expiresAt: typeof raw.expiresAt === "number" ? raw.expiresAt : null };
 }
 
 // 비밀값과 다른 키로 암호화한다(store/secrets의 용도)
@@ -644,3 +660,4 @@ function tokenStoreOf(req: { sessionStore?: unknown }): SqliteSessionStore | nul
 }
 
 export { tokenStoreOf };
+export type { DiscordTokens };

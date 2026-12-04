@@ -8,7 +8,8 @@ import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "dashboard" });
 import { requireAuth, signedIn } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { discordTokenOf, unavailableOf } from "../user-guilds.ts";
+import { unavailableOf } from "../user-guilds.ts";
+import { discordTokenOf, tokenRejected } from "../discord-tokens.ts";
 import { canInvite, managedGuilds } from "../invite.ts";
 import { guildIconUrl } from "../images.ts";
 import { inviteUrl } from "../../rules/invite-url.ts";
@@ -31,19 +32,18 @@ function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {})
     const user = signedIn(req);
     if (!canInvite(user.id)) return sendProblem(res, "invite-unavailable");
 
-    // 토큰이 없다: 토큰을 두기 전의 세션이거나 SECRETS_KEY를 바꿨다
-    const token = discordTokenOf(req);
-    if (!token) return res.json({ state: "relogin", unavailable: { reason: "no-token", status: null } } satisfies InviteList);
-
     try {
-      const managed = await managedGuilds(req.sessionID, token, { fresh: req.query.fresh === "1", http });
+      // 토큰이 없다: 토큰을 두기 전의 세션이거나 SECRETS_KEY를 바꿨다
+      const token = await discordTokenOf(req, { http });
+      if (!token) return res.json({ state: "relogin", unavailable: { reason: "no-token", status: null } } satisfies InviteList);
+      const managed = await managedGuilds({ key: req.sessionID, userId: user.id, token }, { fresh: req.query.fresh === "1", http });
       // 봇이 든 서버는 현재 값으로 뺀다(초대해 봇이 들면 바로 빠진다)
       const guilds = managed.filter((g) => !client.guilds.cache.has(g.id)).map((g) => ({ id: g.id, name: g.name, icon: guildIconUrl(g.id, g.icon), inviteUrl: inviteUrl(appIdOf(), g.id) }));
       res.json({ state: "ready", guilds } satisfies InviteList);
     } catch (error) {
       const status = statusOf(error);
       // 토큰이 만료됐거나 사용자가 디스코드에서 승인을 취소했다
-      if (status === 401) return res.json({ state: "relogin", unavailable: unavailableOf(error) } satisfies InviteList);
+      if (tokenRejected(error)) return res.json({ state: "relogin", unavailable: unavailableOf(error) } satisfies InviteList);
       if (status === 429) return sendProblem(res, "rate-limited");
       log.warn(L.dashboard.inviteGuildsFailed({ status: status ?? null, error: messageOf(error) }));
       sendProblem(res, "unknown-error");

@@ -169,6 +169,23 @@ test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 
   assert.equal(discord.calls.length, 0);
 });
 
+test("콜백: 이미 로그인한 브라우저에서 같은 콜백이 다시 열리면 세션을 바꾸지 않고 화면으로(팝업이면 창을 닫는 화면으로) 보낸다. 시작하지 않은 로그인이나 state가 다른 콜백은 실패로 돌려보낸다", async () => {
+  const discord = fakeDiscord();
+  const { go } = await start(discord);
+  const state = stateOf(await go("/auth/login"));
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`)), "/dashboard");
+  const asked = discord.calls.length;
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`)), "/dashboard");
+  assert.equal(location(await go("/auth/callback?code=attacker&state=attacker")), "/?error=auth_failed&reason=no_cookie", "시작하지 않은 로그인");
+  assert.equal(discord.calls.length, asked, "남의 코드를 교환하지 않는다");
+  assert.deepEqual(await (await go("/me")).json(), { id: "u1", username: "user", globalName: "user", avatar: "av" });
+  const popup = stateOf(await go("/auth/login?popup=1"));
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${popup}`)), "/login-done");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${popup}`)), "/login-done");
+  await go("/auth/login");
+  assert.equal(location(await go("/auth/callback?code=attacker&state=attacker")), "/?error=auth_failed&reason=state_mismatch");
+});
+
 test("콜백: 디스코드가 승인 화면에서 낸 오류는 정해진 것만 원인으로 싣고, 주소에 실린 다른 값은 싣지 않는다", async () => {
   const { go } = await start(fakeDiscord());
   assert.equal(location(await go("/auth/callback?error=temporarily_unavailable&state=x")), "/?error=no_code&reason=discord_temporarily_unavailable");
@@ -322,7 +339,7 @@ test("토큰: 콜백이 세션 행에 암호문으로 저장하고, 로그아웃
     const { go } = await start(discord, { store });
     await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`);
     const sid = store.db.prepare("SELECT sid FROM sessions").pluck().get() as string;
-    assert.equal(store.readDiscordToken(sid), "tok");
+    assert.equal(store.readDiscordTokens(sid)?.access, "tok");
 
     discord.calls.length = 0;
     assert.equal((await go("/auth/logout", { method: "POST" })).status, 204);
@@ -331,7 +348,7 @@ test("토큰: 콜백이 세션 행에 암호문으로 저장하고, 로그아웃
       discord.calls.map((c) => [c.url, c.body?.token, c.body?.token_type_hint]),
       [["https://discord.com/api/v10/oauth2/token/revoke", "tok", "access_token"]],
     );
-    assert.equal(store.readDiscordToken(sid), null);
+    assert.equal(store.readDiscordTokens(sid), null);
   }));
 
 test("로그아웃: 같은 사람의 다른 기기 세션이 남아 있으면 디스코드 토큰을 폐기하지 않고(폐기는 사람과 앱 사이의 승인 단위라 남은 기기의 토큰까지 죽는다), 마지막 기기에서 폐기한다", () =>

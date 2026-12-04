@@ -71,7 +71,7 @@ after(() => {
 
 const signIn = (id: string, token: string | null) => {
   store.set(id, fake<SessionData>({ cookie: { expires: new Date(Date.now() + 60_000).toISOString() } }));
-  if (token) store.saveDiscordToken(id, token);
+  if (token) store.saveDiscordToken(id, { access: token, refresh: null, expiresAt: null });
 };
 
 beforeEach(() => {
@@ -114,14 +114,14 @@ test("캐시된 목록의 기한: 30초가 지나면 다시 묻고, 갱신 버�
     },
   });
   const t0 = 1_000_000_000;
-  await managedGuilds("k", "tok", { http: counted, now: t0 });
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS - 1, fresh: true });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS - 1, fresh: true });
   assert.equal(calls, 1);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS, fresh: true });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS, fresh: true });
   assert.equal(calls, 2);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS - 1 });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS - 1 });
   assert.equal(calls, 2);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS });
   assert.equal(calls, 3);
 });
 

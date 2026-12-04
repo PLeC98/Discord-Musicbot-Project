@@ -12,11 +12,13 @@ const log = logger.child({ category: "dashboard" });
 import { requireAuth, signedIn } from "../middleware/require-auth.ts";
 import { recentLogin } from "../middleware/recent-login.ts";
 import { SIGN_OUT_LOGIN_MS } from "../contract/identity.ts";
-import { tokenStoreOf, type SqliteSessionStore } from "../session-store.ts";
+import { tokenStoreOf, type DiscordTokens, type SqliteSessionStore } from "../session-store.ts";
 import { describe, handleOf, type Locate } from "../login-devices.ts";
 import { startSession } from "./auth.ts";
-import { revokeToken } from "../oauth-client.ts";
+import { revokeTokens } from "../oauth-client.ts";
 import { forgetGuilds } from "../user-guilds.ts";
+import { settleRefresh } from "../discord-tokens.ts";
+import { assertSignedIn } from "../session-requests.ts";
 import { discordHttp, type DiscordHttp } from "../discord-api.ts";
 import { bestEffort } from "../../infra/best-effort.ts";
 import { sendProblem } from "../problem.ts";
@@ -32,17 +34,19 @@ type Places = { load(): Promise<boolean>; locate: (ip: string, language: Languag
 // 세션들을 끊는다. 일부가 실패해도 끝까지 진행한다(토큰 폐기는 기다리지 않는다. 토큰을 읽지 못해도 세션은 끊는다). 각 세션의 행을 삭제했으면 true.
 // 그 사람의 세션이 남지 않았을 때만 디스코드 토큰을 폐기한다(승인 단위라 토큰 하나만 폐기해도 모두 폐기된다)
 function signOut(store: SqliteSessionStore, http: DiscordHttp, sids: string[], userId: string) {
-  let token: string | null = null;
+  let tokens: DiscordTokens | null = null;
   for (const sid of sids) {
     try {
-      token ??= store.readDiscordToken(sid);
+      const found = store.readDiscordTokens(sid);
+      // 접근 토큰은 만료됐을 수 있어 갱신 토큰이 있는 것을 먼저 고른다
+      if (found && !tokens?.refresh) tokens = found.refresh || !tokens ? found : tokens;
     } catch (error) {
       log.warn(L.dashboard.otherDeviceTokenReadFailed({ error: messageOf(error) }));
     }
     forgetGuilds(sid);
   }
   const results = store.endAll(sids, userId);
-  if (token && store.sessionsOf(userId).length === 0) bestEffort(log, revokeToken(http, token), L.dashboard.otherDeviceTokenRevoke(), "warn");
+  if (tokens && store.sessionsOf(userId).length === 0) bestEffort(log, revokeTokens(http, tokens), L.dashboard.otherDeviceTokenRevoke(), "warn");
   return results;
 }
 
@@ -98,9 +102,9 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
   });
 
   // 이 기기의 디스코드 토큰. 이전 세션 행이 지워지기 전에 읽어 새 세션 id로 옮긴다. 읽지 못하면 옮기지 않는다(서버 목록이 다시 로그인을 안내한다)
-  function tokenOf(store: SqliteSessionStore, sid: string) {
+  function tokensIn(store: SqliteSessionStore, sid: string) {
     try {
-      return store.readDiscordToken(sid);
+      return store.readDiscordTokens(sid);
     } catch (error) {
       log.warn(L.dashboard.requestingDeviceTokenReadFailed({ error: messageOf(error) }));
       return null;
@@ -112,6 +116,9 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
     const store = tokenStoreOf(req);
     if (!store) return sendProblem(res, "unknown-error");
     const user = signedIn(req);
+    // 갱신 중인 토큰은 새 세션 행으로 옮길 수 없다(갱신이 끝나면 옮기려던 갱신 토큰은 이미 쓰였다)
+    await settleRefresh(req.sessionID);
+    assertSignedIn(req);
     // 지난번에 삭제하지 못한 것(이 실행에서는 이미 끊겨 목록에 없고 토큰 폐기도 했다). 이번에 끊는 것보다 먼저 구해 둔다(이번 실패를 두 번 세지 않게)
     const retried = store.unsavedOf(user.id).filter((sid) => sid !== req.sessionID);
     const others = store.sessionsOf(user.id).filter(({ sid }) => sid !== req.sessionID);
@@ -126,7 +133,7 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
     const oldSid = req.sessionID;
     // 최근 로그인 확인을 지났으니 있다. 없으면 0(새 세션은 절대 기한이 지나 곧바로 끝난다). 기기 기록의 로그인 시각도 이것이다
     const loginAt = req.session.loginAt ?? 0;
-    const moved = await startSession(req, { user, loginAt, viewAs: req.session.viewAs, token: tokenOf(store, oldSid), signedInAt: loginAt, failure: L.dashboard.requestingDeviceSessionSaveFailed() });
+    const moved = await startSession(req, { user, loginAt, viewAs: req.session.viewAs, tokens: tokensIn(store, oldSid), signedInAt: loginAt, failure: L.dashboard.requestingDeviceSessionSaveFailed() });
     // 이전 세션 행을 삭제하지 못했으면 다른 기기와 같게 성공으로 응답하지 않는다. 새 세션을 저장하지 못했으면 이 기기도 로그아웃이다
     if (!moved) return store.isUnsaved(oldSid) ? answer(res, results, [...retriedResults, false]) : sendProblem(res, "login-required");
     answer(res, results, retriedResults);

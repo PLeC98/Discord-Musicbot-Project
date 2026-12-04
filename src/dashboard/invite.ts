@@ -5,7 +5,7 @@
 // 봇을 서버에 넣으려면 그 서버의 서버 관리 권한이 있어야 한다. 디스코드 승인 화면이 그 권한을 다시 본다
 
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
-import { userGuilds, type UserGuild } from "./user-guilds.ts";
+import { userGuilds, type Holder, type UserGuild } from "./user-guilds.ts";
 import { appOwners } from "../usecases/app-owners.ts";
 import { canInviteBy } from "../rules/app-owners.ts";
 
@@ -20,8 +20,8 @@ type ManagedGuild = { id: string; name: string; icon: string | null };
 const manages = (g: UserGuild) => g.owner || new PermissionsBitField(BigInt(g.permissions)).has(PermissionFlagsBits.ManageGuild);
 
 /** 사용자가 관리하는 서버. 받기, 캐시, 거절은 user-guilds의 userGuilds와 같다 */
-async function managedGuilds(key: string, token: string, options: Parameters<typeof userGuilds>[2] = {}) {
-  const guilds = await userGuilds(key, token, options);
+async function managedGuilds(holder: Holder, options: Parameters<typeof userGuilds>[1] = {}) {
+  const guilds = await userGuilds(holder, options);
   return guilds.filter(manages).map(({ id, name, icon }) => ({ id, name, icon }));
 }
 
