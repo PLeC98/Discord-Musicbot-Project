@@ -152,6 +152,26 @@ test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버
   assert.deepEqual([deleted.recording, deleted.stats.summary.plays], [false, 0], "삭제 시각보다 앞서 기록을 시작한 행은 삭제 대기 중에도 집계하지 않고, /privacy처럼 꺼짐 상태다");
 });
 
+test("내 통계: 곡 도중 기록을 사용 중지했다가 다시 켜 둘로 나뉜 개인 기록은 한 번 들은 것으로 세고 들은 시간은 더한다", async () => {
+  userSettings.setListening("u-split", { on: true, deletedAt: null });
+  const piece = (playId: string, recordedFrom: number, heardMs: number, endReason: PersonalRecord["endReason"], heard: Array<[number, number]>) => personalOf("u-split", playId, "g1", { itemKey: "yt:split", recordedFrom, playedMs: 200_000, heardMs, endReason, extra: { heard } });
+  listening.write({
+    items: [itemOf("yt:split")],
+    personal: [piece("split-a", START, 60_000, "paused", [[0, 60_000]]), piece("split-b", START + 90_000, 110_000, "finished", [[90_000, 200_000]])],
+    personalHours: [
+      { userId: "u-split", playId: "split-a", hour: START, guildId: "g1", heardMs: 60_000, togetherMs: 0 },
+      { userId: "u-split", playId: "split-b", hour: START, guildId: "g1", heardMs: 110_000, togetherMs: 0 },
+    ],
+  });
+  const r = await userStats("u-split", "all", null, NOW);
+  assert.ok(r.ok);
+  assert.deepEqual([r.stats.summary.plays, r.stats.summary.heardMs], [1, 170_000]);
+  assert.deepEqual(
+    r.stats.songs.map((s) => [s.key, s.plays]),
+    [["item:yt:split", 1]],
+  );
+});
+
 test("조회 워커가 곡 정보의 장르와 발매 연도를 읽어 분포를 낸다(확인된 곡의 절반 넘게 값이 있을 때)", async () => {
   const { listeningDb } = await import("../../src/store/listening-db.ts");
   const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, genres, release_year, rule_version, judged_at) VALUES (?, 'song', ?, ?, 'confirmed', 'card', ?, ?, ?, 6, 0)");

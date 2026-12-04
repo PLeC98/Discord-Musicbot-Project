@@ -181,12 +181,44 @@ function guildRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind
 }
 
 // 내 통계. guildId가 있으면 그 서버에서 들은 것만
+// 곡 도중 사용 중지, 비공개 세션, 이어 틀기로 한 재생의 개인 기록이 조각으로 나뉘면(시작 시각과 재생 항목이 같으면) 한 재생으로 합친다.
+// 조각마다 세면 한 번 들은 곡이 두 번이 된다. 들은 시간과 위치 구간은 더하고, 끝난 원인은 나중 조각의 것을 쓰며, 시간 행은 앞 조각의 id로 옮긴다
+function joinPieces(rows: Row[], hours: StatHour[]): { plays: StatPlay[]; hours: StatHour[] } {
+  const heads = new Map<string, { play: StatPlay; from: number; last: number }>();
+  const moved = new Map<string, string>();
+  const plays: StatPlay[] = [];
+  for (const r of rows) {
+    const one = playOf(r, true);
+    const from = Number(r.recorded_from);
+    const key = `${one.startedAt}|${one.itemKey}`;
+    const head = heads.get(key);
+    if (!head) {
+      heads.set(key, { play: one, from, last: from });
+      plays.push(one);
+      continue;
+    }
+    const p = head.play;
+    moved.set(one.id, p.id);
+    p.heardMs += one.heardMs;
+    p.playedMs = Math.max(p.playedMs, one.playedMs);
+    p.heard = [...p.heard, ...one.heard];
+    p.skipped = [...p.skipped, ...one.skipped];
+    p.mine ||= one.mine;
+    if (one.segments?.length) p.segments = [...(p.segments ?? []), ...one.segments];
+    if (from >= head.last) {
+      head.last = from;
+      p.endReason = one.endReason;
+    }
+  }
+  return { plays, hours: hours.map((h) => ({ ...h, playId: moved.get(h.playId) ?? h.playId })) };
+}
+
 function userRows(conn: Database.Database, q: Extract<StatsJob["query"], { kind: "user" }> & Range) {
   const params = { owner: q.userId, guild: q.guildId, from: q.from, to: q.to ?? null, deleted: q.deletedAt ?? 0 };
   const found = rowsInPeriod(conn, { plays: "personal_plays", hours: "personal_hours", id: "play_id", own: "user_id = @owner AND (@guild IS NULL OR guild_id = @guild)" }, params, "play_id, hour, heard_ms, together_ms");
-  const plays = found.plays.map((r) => playOf(r, true));
-  const ids = new Set(plays.map((p) => p.id));
-  const hours: StatHour[] = found.hours.filter((h) => ids.has(String(h.play_id))).map((h) => ({ playId: String(h.play_id), hour: Number(h.hour), heardMs: Number(h.heard_ms), listenerMs: 0, togetherMs: Number(h.together_ms) }));
+  const ids = new Set(found.plays.map((r) => String(r.play_id)));
+  const read: StatHour[] = found.hours.filter((h) => ids.has(String(h.play_id))).map((h) => ({ playId: String(h.play_id), hour: Number(h.hour), heardMs: Number(h.heard_ms), listenerMs: 0, togetherMs: Number(h.together_ms) }));
+  const { plays, hours } = joinPieces(found.plays, read);
   const guilds = conn
     .prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ? AND recorded_from >= ?")
     .pluck()
