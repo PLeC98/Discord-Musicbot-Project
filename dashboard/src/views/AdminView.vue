@@ -316,8 +316,8 @@ function goSearch(entry: SearchEntry) {
     const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => !Object.values(TAB_PARAM).includes(k)));
     void pushDown(router, route, { query: { ...query, tab: entry.tab, [param]: entry.open } });
   } else setTab(entry.tab);
-  // 운영 설정값의 행은 안쪽 여백이 없어 표시기를 넓게 띄운다
-  if (entry.target) ringWhenShown(entry.target, { offset: entry.target.startsWith("[data-tunable") ? 8 : 2 });
+  // 안쪽 여백이 없는 행(설정 항목)은 표시기를 넓게 띄운다
+  if (entry.target) ringWhenShown(entry.target, { offset: "auto" });
 }
 function goPotoken() {
   setTab("youtube");

@@ -13,11 +13,13 @@ const APPEAR_MS = 5000;
 let ringAnimation: Animation | null = null;
 let cancelPendingRing: (() => void) | null = null;
 
-/** 표시기와 항목 사이의 간격(px). 안쪽 여백이 없는 항목(설정 항목)은 넓혀 글자에 붙지 않게 한다 */
-type RingOptions = { offset?: number };
+/** 표시기와 항목 사이의 간격(px). 안쪽 여백이 없는 항목(설정 항목)은 넓혀 글자에 붙지 않게 한다. auto: 항목에 안쪽 여백이 없으면 넓힌다 */
+type RingOptions = { offset?: number | "auto" };
+const WIDE_OFFSET = 8;
 
 /** el로 스크롤하고, 스크롤이 멎으면(이미 보이는 위치라 스크롤되지 않으면 바로) 표시기를 보여 준다. 앞의 것은 지운다 */
-function ringAt(el: HTMLElement, { offset = RING.offset }: RingOptions = {}) {
+function ringAt(el: HTMLElement, options: RingOptions = {}) {
+  const offset = options.offset === "auto" ? (parseFloat(getComputedStyle(el).paddingTop) ? RING.offset : WIDE_OFFSET) : (options.offset ?? RING.offset);
   ringAnimation?.cancel();
   cancelPendingRing?.();
   const scroller = el.closest<HTMLElement>(".overflow-y-auto");
@@ -39,8 +41,11 @@ function ringAt(el: HTMLElement, { offset = RING.offset }: RingOptions = {}) {
 }
 
 function playRing(el: HTMLElement, offset: number) {
-  const color = getComputedStyle(el).getPropertyValue("--md-secondary").trim();
-  const ringFrame = (width: number, c = color) => ({ outline: `${width}px solid ${c}`, outlineOffset: `${offset}px` });
+  const style = getComputedStyle(el);
+  const color = style.getPropertyValue("--md-secondary").trim();
+  // 표시기는 항목의 모서리를 따른다. 모서리가 없는 항목(카드 안의 행)은 표시기가 있는 동안만 창 안의 면과 같은 모서리(--r-inner)를 준다
+  const corner = style.borderTopLeftRadius === "0px" ? { borderRadius: style.getPropertyValue("--r-inner").trim() } : {};
+  const ringFrame = (width: number, c = color) => ({ outline: `${width}px solid ${c}`, outlineOffset: `${offset}px`, ...corner });
   const total = RING.durationMs + RING.holdMs + RING.exitMs;
   const thickenMs = RING.durationMs * 0.25;
   // 움직임 줄이기를 켰으면 두꺼워졌다 줄어드는 움직임 없이 링만 보인다(Material Web도 같다)
