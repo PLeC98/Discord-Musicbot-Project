@@ -79,7 +79,7 @@ function createTrackInfoTable(db: Db) {
     -- kind: song, cover, derivative, soundtrack, broadcast, not-music, unknown. artists, featured, genres, original: JSON 배열이나 객체.
     -- artist_uploader: 가수와 같다고 확인된 올린 사람(플랫폼:id). work, work_kind: 작품이나 밈 주제와 그 종류(work, meme).
     -- evidence: confirmed(근거가 있는 가수), candidate(제목에서 읽은 것뿐), none. evidence_source: 확인한 근거.
-    -- song_key, work_key: 같은 곡을 합치는 정규화한 키(가수와 곡, 작품과 곡). lookup: 쓰지 않는다(외부 조회는 lookups, track_lookups 표). judged_at: 판정한 때
+    -- song_key, work_key: 같은 곡을 합치는 정규화한 키(가수와 곡, 작품과 곡). lookup: 녹음을 정한 방식(isrc면 ISRC로 정해 AcoustID에 묻지 않는다. 외부 조회 결과는 lookups, track_lookups 표). judged_at: 판정한 때
     CREATE TABLE IF NOT EXISTS track_info (
       target           TEXT    PRIMARY KEY,
       kind             TEXT    NOT NULL,

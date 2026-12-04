@@ -16,7 +16,7 @@ type StoredLookup = { status: "found" | "none"; value: unknown; retryAt: number 
 type LookupGet = (key: string) => StoredLookup | null;
 
 /** keys: 읽은 조회 모두(결과가 없는 것 포함), wants: 조회해야 할 것 */
-type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; recordingId: string | null; itunesTrackId: number | null };
+type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; recordingId: string | null; itunesTrackId: number | null; byIsrc: boolean };
 
 /** 곡을 찾아볼 가수 수. 점수로 필터링하지 않는다(같은 이름의 다른 가수가 점수가 더 높은 일이 흔하다) */
 const ARTIST_CANDIDATES = 3;
@@ -74,8 +74,8 @@ class Reading {
 }
 
 /** linked: 녹음의 가수가 이 곡의 첫 가수와 맞는다(이름 짝을 남긴다). waiting: AcoustID 응답을 기다리며 저장된 이름 찾기 결과로 정했다 */
-/** sound: 소리로 찾은 녹음(AcoustID)이라 곡 제목을 맞춰 보지 않았다 */
-type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean; sound?: boolean };
+/** sound: 소리로 찾은 녹음(AcoustID)이라 곡 제목을 맞춰 보지 않았다. isrc: ISRC로 정한 녹음 */
+type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean; sound?: boolean; isrc?: boolean };
 
 const creditForms = (r: MbRecording) => formsOf(r.credits.flatMap((c) => [c.name, c.artistName]));
 const artistForms = (a: MbArtist) => formsOf([a.name, a.sortName, ...a.aliases.flatMap((x) => [x.name, x.sortName])]);
@@ -260,7 +260,8 @@ type Subject = { ours: Set<string>; first: Set<string>; artist: string; title: s
 /** AcoustID 응답을 기다리는 동안 이름 찾기는 저장된 결과만 쓴다(찾아 둔 장르와 이름 짝이 빠지지 않게) */
 function recordingOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolean): Resolved | "wait" | null {
   const isrc = fromIsrc(c, isrcsOf(input), s.ours, s.first);
-  if (isrc !== null) return isrc;
+  if (isrc === "wait") return isrc;
+  if (isrc) return { ...isrc, isrc: true };
   const heard = acoustid ? fromAcoustid(c, input.key, s.ours, s.first) : null;
   if (heard === "wait") {
     const stored = c.stored(() => fromSearch(c, s.artist, s.title, s.first, s.lengthMs));
@@ -356,6 +357,7 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
     links: linksOf(info, input.key, mb.linkArtist, mb.rec, voca.voca),
     recordingId: mb.rec?.rec.id ?? null,
     itunesTrackId: song?.trackId ?? null,
+    byIsrc: Boolean(mb.rec?.isrc),
   };
 }
 

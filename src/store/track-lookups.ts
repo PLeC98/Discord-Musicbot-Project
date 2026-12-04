@@ -80,12 +80,12 @@ function purgeLookupsStep(after: string, limit: number): { removed: number; next
   return { removed, next: keys.length < limit ? null : (keys.at(-1) ?? null) };
 }
 
-/** AcoustID로 조회하는 종류인데 AcoustID 키를 아직 쓰지 않은 대상. after, next는 dueKeys와 같다 */
+/** AcoustID로 조회하는 종류인데 AcoustID 키를 아직 쓰지 않은 대상(ISRC로 녹음을 정한 곡은 AcoustID를 조회하지 않으니 뺀다). after, next는 dueKeys와 같다 */
 function missingAcoustid(after: string, limit: number): { targets: string[]; next: string | null } {
-  const rows = conn().prepare("SELECT target, kind FROM track_info WHERE target > ? ORDER BY target LIMIT ?").all(after, limit) as Array<{ target: string; kind: string }>;
+  const rows = conn().prepare("SELECT target, kind, lookup FROM track_info WHERE target > ? ORDER BY target LIMIT ?").all(after, limit) as Array<{ target: string; kind: string; lookup: string | null }>;
   const has = conn().prepare("SELECT 1 FROM track_lookups WHERE target = ? AND key = ?");
   // 곡 구간의 제목은 소리 파일이 없어 AcoustID로 조회하지 않는다
-  const targets = rows.filter((r) => ACOUSTID_KINDS.includes(r.kind) && !r.target.startsWith(SEGMENT_PREFIX) && !has.get(r.target, ACOUSTID + r.target)).map((r) => r.target);
+  const targets = rows.filter((r) => ACOUSTID_KINDS.includes(r.kind) && r.lookup !== "isrc" && !r.target.startsWith(SEGMENT_PREFIX) && !has.get(r.target, ACOUSTID + r.target)).map((r) => r.target);
   return { targets, next: rows.length < limit ? null : (rows.at(-1)?.target ?? null) };
 }
 

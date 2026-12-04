@@ -58,16 +58,16 @@ function inputsOf(keys: string[]): TrackInput[] {
   });
 }
 
-const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, version, work, original, evidence, evidence_source, album, genres, release_year, song_key, work_key, rule_version, judged_at)
-  VALUES (@target, @kind, @artists, @featured, @title, @version, @work, @original, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @work_key, @rule_version, @judged_at)
+const UPSERT = `INSERT INTO track_info (target, kind, artists, featured, title, version, work, original, evidence, evidence_source, album, genres, release_year, song_key, work_key, rule_version, lookup, judged_at)
+  VALUES (@target, @kind, @artists, @featured, @title, @version, @work, @original, @evidence, @evidence_source, @album, @genres, @release_year, @song_key, @work_key, @rule_version, @lookup, @judged_at)
   ON CONFLICT(target) DO UPDATE SET kind = excluded.kind, artists = excluded.artists, featured = excluded.featured, title = excluded.title,
     version = excluded.version, work = excluded.work, original = excluded.original, evidence = excluded.evidence, evidence_source = excluded.evidence_source, album = excluded.album,
-    genres = excluded.genres, release_year = excluded.release_year, song_key = excluded.song_key, work_key = excluded.work_key, rule_version = excluded.rule_version, judged_at = excluded.judged_at`;
+    genres = excluded.genres, release_year = excluded.release_year, song_key = excluded.song_key, work_key = excluded.work_key, rule_version = excluded.rule_version, lookup = excluded.lookup, judged_at = excluded.judged_at`;
 
 const list = (values: string[]) => (values.length ? JSON.stringify(values) : null);
 
-/** 판정한 곡 정보와 그 이름 짝, 쓰는 조회 키를 한 트랜잭션으로 쓴다(이름 짝과 조회 키는 덮어쓴다). at: 판정한 때 */
-function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, at: number) {
+/** 판정한 곡 정보와 그 이름 짝, 쓰는 조회 키를 한 트랜잭션으로 쓴다(이름 짝과 조회 키는 덮어쓴다). recordingBy: 녹음을 정한 방식(isrc). at: 판정한 때 */
+function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[]; recordingBy?: "isrc" | null }>, at: number) {
   const db = conn();
   const put = db.prepare(UPSERT);
   const dropLinks = db.prepare("DELETE FROM name_links WHERE target = ?");
@@ -97,6 +97,7 @@ function putTrackInfo(rows: Array<TrackInfo & { lookups?: readonly string[] }>, 
         song_key: r.songKey,
         work_key: r.workKey,
         rule_version: RULE_VERSION,
+        lookup: r.recordingBy ?? null,
         judged_at: at,
       });
     }

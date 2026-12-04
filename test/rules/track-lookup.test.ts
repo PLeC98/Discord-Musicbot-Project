@@ -151,6 +151,7 @@ test("ISRC: 녹음의 가수가 맞으면 곡 제목이 달라도 그 녹음이�
     ],
   );
   assert.ok(!done.keys.includes(FIND_ARTIST), "ISRC로 정했으면 이름으로 찾지 않는다");
+  assert.equal(done.byIsrc, true, "ISRC로 정했다고 남긴다(AcoustID 훑기에서 뺀다)");
 });
 
 test("별칭은 이름 짝으로 묶기만 하고 표시 이름 후보로 넣지 않는다(가수 이름 종류, ja ko en만)", () => {
@@ -275,6 +276,7 @@ test("AcoustID를 쓰면 이름 찾기보다 먼저 조회하고, 응답의 녹�
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]) }), NOW, on).wants, [REC]);
   const done = planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() }), NOW, on);
   assert.deepEqual([done.wants, done.recordingId, done.genres.map((g) => g.name)], [[], "r1", ["ballad"]]);
+  assert.equal(done.byIsrc, false);
   assert.ok(!done.keys.includes(FIND_ARTIST), "이름 찾기 키를 쓰지 않는다");
   // 끄면 조회하지 않는다
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW).wants, [FIND_ARTIST]);

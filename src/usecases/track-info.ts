@@ -108,7 +108,7 @@ function buildStep() {
 function withLookups(input: TrackInput, info: TrackInfo, { read, now, wants, acoustid }: { read: ReturnType<typeof lookupReader>; now: number; wants: { fresh: string[]; later: string[] }; acoustid: boolean }) {
   const plan = planLookups(input, info, read, now, { acoustid });
   (fresh.has(input.key) ? wants.fresh : wants.later).push(...plan.wants);
-  return { ...info, genres: plan.genres, releaseYear: plan.releaseYear, links: [...info.links, ...plan.links], lookups: plan.keys };
+  return { ...info, genres: plan.genres, releaseYear: plan.releaseYear, links: [...info.links, ...plan.links], lookups: plan.keys, recordingBy: plan.byIsrc ? ("isrc" as const) : null };
 }
 
 function schedule(delayMs = 0) {

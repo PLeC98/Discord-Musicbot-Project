@@ -187,6 +187,34 @@ test("연결하면 AcoustID 키를 아직 쓰지 않은 항목을 훑어 조회�
   });
 });
 
+test("ISRC로 녹음을 정한 곡은 지문을 만들지 않고 재기동해도 다시 판정하지 않는다. ISRC로 못 찾은 곡은 AcoustID로 조회한다", async () => {
+  config.listening.acoustidUserKey = "user-key";
+  const tagged = (key: string, isrc: string) => listening.putAudioMeta({ key, platform: "direct", title: `${key}.mp3`, uploader: null, uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "file", seenAt: AT }, { v: 1, title: "꽃잎", artist: "가수 A", album: null, year: null, genre: null, isrc }, "file-tags", AT);
+  tagged("dl:isrc", "KRXX01234567");
+  tagged("dl:isrc-miss", "KRXX07654321");
+  cache("dl:isrc");
+  cache("dl:isrc-miss");
+  answer = (url) => {
+    if (url.includes("isrc/KRXX01234567")) return json({ recordings: [{ id: "r1", title: "꽃잎", length: 200_000, "first-release-date": "2016-04-01", "artist-credit": credit }] });
+    if (url.includes("isrc/")) return json({ recordings: [] });
+    return server(url);
+  };
+  runs.length = 0;
+  try {
+    await running(settled);
+    assert.equal(madeFor("dl:isrc"), 0, "ISRC로 정했으면 지문을 만들지 않는다");
+    assert.equal(madeFor("dl:isrc-miss"), 1, "ISRC로 못 찾으면 AcoustID로 조회한다");
+    assert.equal(trackInfoOf("dl:isrc")?.releaseYear, 2016);
+    const judgedAt = () => listeningDb.get().prepare("SELECT judged_at FROM track_info WHERE target = ?").pluck().get("dl:isrc");
+    const before = judgedAt();
+    await wait(5);
+    await running(settled);
+    assert.equal(judgedAt(), before, "재기동해도 AcoustID 훑기가 판정 대상에 다시 넣지 않는다");
+  } finally {
+    answer = server;
+  }
+});
+
 test("한 항목의 지문을 만드는 ffmpeg가 세 번 이어서 실패하면 그 항목은 결과 없음으로 쓰고 다른 항목은 이어서 조회한다", async () => {
   config.listening.acoustidUserKey = "user-key";
   song("dl:broken");
