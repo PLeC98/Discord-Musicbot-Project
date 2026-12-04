@@ -47,12 +47,15 @@ const chaptersOf = (list: unknown): YoutubeMeta["chapters"] => (Array.isArray(li
 
 // 설명란의 시각(1:02, 1:02:03)을 초로
 const STAMP = /(?<![\d:])(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?![\d:])/g;
+// yt-dlp가 제목 없는 챕터에 붙이는 이름(YoutubeDL의 chapters 정리)
+const UNTITLED = /^<Untitled Chapter \d+>$/;
 const stampsOf = (description: string) => new Set([...description.matchAll(STAMP)].map((m) => Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3])));
 
 // 업로더가 설명란에 적은 챕터만 남긴다. yt-dlp는 유튜브가 자동으로 만든 챕터(key moments)도 같은 칸에 주고 출처를 알리지 않아,
-// 모든 챕터의 시작이 설명란의 시각과 맞을 때만 업로더의 것으로 본다(하나라도 안 맞으면 섞였거나 자동이라 모두 버린다)
+// 모든 챕터의 시작이 설명란의 시각과 맞을 때만 업로더의 것으로 본다(하나라도 안 맞으면 섞였거나 자동이라 모두 버린다).
+// yt-dlp가 채워 넣은 제목 없는 챕터("<Untitled Chapter 1>", 첫 챕터가 0초에서 시작하지 않으면 0초에 끼운다)는 먼저 뺀다
 function uploaderChapters(list: unknown, description: string): YoutubeMeta["chapters"] {
-  const chapters = chaptersOf(list);
+  const chapters = chaptersOf(list).filter((c) => !UNTITLED.test(c.title));
   if (!chapters.length) return [];
   const stamps = stampsOf(description);
   return chapters.every((c) => stamps.has(Math.round(c.start))) ? chapters : [];

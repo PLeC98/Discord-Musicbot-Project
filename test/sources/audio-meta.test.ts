@@ -81,6 +81,12 @@ test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 �
   assert.equal(kept?.chapters.length, 2);
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "0:00 첫 곡만 적었다" }), null)?.chapters, [], "설명란에 없는 시작이 하나라도 있으면 버린다");
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "" }), null)?.chapters, []);
+  // 설명란이 1:00부터 적으면 yt-dlp가 0초에 제목 없는 챕터를 끼운다(실제 영상에서 본 모양)
+  const filled = [
+    { start_time: 0, end_time: 60, title: "<Untitled Chapter 1>" },
+    { start_time: 60, end_time: 200, title: "Drop" },
+  ];
+  assert.deepEqual(youtubeMetaOf(info({ chapters: filled, description: "1:00 Drop" }), null)?.chapters, [{ start: 60, end: 200, title: "Drop" }], "yt-dlp가 채운 챕터는 빼고 업로더의 것은 남긴다");
 });
 
 test("시청 페이지를 남기라는 문맥에서만 정보 추출이 --write-pages로 그 폴더에서 돌고, 끝나면 폴더를 지운다", async () => {
