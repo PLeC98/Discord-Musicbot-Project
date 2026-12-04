@@ -25,6 +25,7 @@ import type { FragmentOptions } from "./fragment-stream.ts";
 import type { DirectInputOptions, Resumable } from "./direct-input.ts";
 import { HEAD_BYTES, HEAD_TIMEOUT_MS, type SeekRequest, type SeekAnswer, type DirectSeekRequest, type DirectSeekAnswer } from "./seek-start.ts";
 import { withLead } from "./lead-stream.ts";
+import { moovAtEnd, faststartHead } from "../rules/seek-index/mp4.ts";
 import type { StreamInfo } from "../sources/stream-url.ts";
 import { transportOf, type Transport } from "../rules/transport-of.ts";
 import { sec } from "../infra/log/seconds.ts";
@@ -92,6 +93,8 @@ type Opened<R> = { resource: R | null; output?: OpusOutput; tap?: GainTap | null
 type Hooks = { interrupt(err: unknown): boolean; resumed(info: { attempts: number; downtimeMs: number; starvedMs: number }): void };
 
 const SWITCH_FADE_MS = 40; // 캐시로 갈아탈 때 등출력 크로스페이드 길이
+/** Range 없이 moov를 찾으려고 받는 moov 크기의 상한(rules/seek-index/mp4의 moov 상한과 같다) */
+const MAX_MOOV_SCAN_BYTES = 16 * 1024 * 1024;
 
 /**
  * @param o.io  바깥 경계(spawnFfmpeg, createAudioResource, openEncoder, ffmpegCapabilities, openChunkedStream, fetch, directStream)
@@ -373,29 +376,33 @@ async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Pro
   const { url: fileUrl, totalBytes, validator, fetch } = input.resumable;
   const base: ChunkedOptions = { url: fileUrl, totalBytes, chunkSize: config.stream.chunkBytes, ifRange: validator, fetchImpl: fetch, onInterrupt: (err) => hooks.interrupt(err), onResumed: (info) => hooks.resumed(info) };
   const extra = { headers: input.headers, bounded: input.bounded };
-  let first: Readable = input;
-  // 파일 전체가 첫 두 청크 안이면 처음부터 받아도 같다(앞부분을 읽지 않는다)
-  if (o.startMs > 0 && totalBytes >= 2 * base.chunkSize) {
-    const tried = await seekIntoDirect(o, input, base);
+  input.on("error", () => {
+    /* 앞부분을 읽고 인덱스를 찾는 동안 첫 응답에 오류를 받을 곳이 없다. 오류는 청크 스트림이 읽을 때 다시 받는다 */
+  });
+  // mp4인지 알 만큼만 먼저 읽는다. 먼 위치이거나 mp4면 인덱스를 볼 앞부분까지
+  let { head, first } = await peekHead(input, 16, HEAD_TIMEOUT_MS);
+  // 파일 전체가 첫 두 청크 안이면 처음부터 받아도 같다(인덱스를 보지 않는다)
+  const far = o.startMs > 0 && totalBytes >= 2 * base.chunkSize;
+  if (far || head.toString("latin1", 4, 8) === "ftyp") ({ head, first } = await peekHead(first, HEAD_BYTES, HEAD_TIMEOUT_MS));
+  if (far) {
+    const tried = await seekIntoDirect(o, { first, head }, base);
     if ("stream" in tried) return Object.assign(tried.stream, extra);
-    first = tried.first;
   }
+  const moov = moovAtEnd(head, totalBytes);
+  if (moov) return Object.assign(await openFaststart(o, { first, head, url }, base, moov), extra);
   return Object.assign(await o.io.openChunkedStream({ ...base, first }), extra);
 }
 
 /**
  * 먼 위치: 첫 응답의 앞부분으로 형식을 보고(media/seek-start의 seekDirect) 목표 앞 위치부터 Range로 받는다. 헤더(mp4는 0 포함)를 앞에 붙인다.
- * 이 경로로 못 열면 처음부터 받을 본문(first: 읽은 앞부분을 되돌린 첫 응답)을 돌려준다. 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다
+ * 이 경로로 못 열면 첫 응답을 돌려준다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다
  */
-async function seekIntoDirect<R>(o: InputOptions<R>, input: Readable, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
+async function seekIntoDirect<R>(o: InputOptions<R>, read: { first: Readable; head: Buffer }, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
+  const { first, head } = read;
   if (!base.ifRange) {
     logSeekUnused(o, { why: L.player.seekNoValidator() });
-    return { first: input };
+    return { first };
   }
-  input.on("error", () => {
-    /* 앞부분을 읽고 인덱스를 찾는 동안 첫 응답에 오류를 받을 곳이 없다. 오류는 청크 스트림이 읽을 때 다시 받는다 */
-  });
-  const { head, first } = await peekHead(input, HEAD_BYTES, HEAD_TIMEOUT_MS);
   const seek = await o.io.seekDirect({ url: base.url, head, totalBytes: base.totalBytes, startMs: o.startMs, chunkBytes: base.chunkSize, ifRange: base.ifRange, fetchImpl: base.fetchImpl! });
   if (!seek.ok) {
     logSeekUnused(o, seek);
@@ -412,6 +419,97 @@ async function seekIntoDirect<R>(o: InputOptions<R>, input: Readable, base: Chun
     log.warn(L.player.seekIndexOpenFailed({ track: o.label, error: describeStreamError(error) }));
     return { stream: await o.io.openChunkedStream(base) };
   }
+}
+
+/**
+ * moov가 mdat 뒤에 있는 mp4. 파이프로는 moov를 찾은 뒤 mdat으로 돌아갈 수 없어 ffmpeg가 소리 없이 0으로 끝나므로, moov를 앞으로 옮긴 스트림을 만든다.
+ * Range가 되면(검증값) moov를 따로 받아 mdat 내용을 청크 스트림으로 받는다. 안 되면 캐시하는 곡은 캐시를 기다리고(열기 실패로 던진다),
+ * 캐시하지 않는 곡은 파일을 한 번 끝까지 받아 moov를 얻고 처음부터 다시 받는다(Media3가 Range 없는 서버에서 하는 것과 같다)
+ */
+async function openFaststart<R>(o: InputOptions<R>, read: { first: Readable; head: Buffer; url: string }, base: ChunkedOptions, at: { ftyp: { start: number; end: number }; mdat: { start: number; data: number; end: number } }): Promise<OpenedStream> {
+  const { first, head } = read;
+  if (base.ifRange) {
+    const seek = await o.io.seekDirect({ url: base.url, head, totalBytes: base.totalBytes, startMs: o.startMs, chunkBytes: base.chunkSize, ifRange: base.ifRange, fetchImpl: base.fetchImpl!, fromStart: true });
+    if (seek.ok) {
+      first.destroy();
+      const stream = await o.io.openChunkedStream({ ...base, startByte: seek.layout.startByte, endByte: seek.layout.endByte });
+      log.debug(L.player.moovAtEndRelocated({ track: o.label }));
+      return Object.assign(withLead(stream, seek.layout.head, 0), { startedAtMs: 0 });
+    }
+    log.debug(L.player.moovAtEndRangeUnused({ track: o.label, reason: asText(seek.why) }));
+  }
+  first.destroy();
+  if (o.download) throw codedError("stream-failed", L.player.moovAtEndNeedsCache());
+  log.warn(L.player.moovAtEndReread({ track: o.label }));
+  return rereadFaststart(o, read.url, base.totalBytes, at);
+}
+
+/** 상자 헤더의 크기(64비트 크기 포함). 헤더를 다 받기 전이면 null */
+function moovSizeOf(b: Buffer): number | null {
+  if (b.length < 8) return null;
+  const size = b.readUInt32BE(0);
+  if (size !== 1) return size;
+  return b.length >= 16 ? Number(b.readBigUInt64BE(8)) : null;
+}
+
+/** 상한(moov 16MB)까지 처음부터 받아 [ftyp], [mdat 헤더], [moov]를 모은다. mdat 내용은 읽고 버린다 */
+async function scanMoov(body: Readable, at: { ftyp: { start: number; end: number }; mdat: { start: number; data: number; end: number } }): Promise<{ ftyp: Buffer; mdatHead: Buffer; moov: Buffer } | null> {
+  const want = [
+    { from: at.ftyp.start, to: at.ftyp.end },
+    { from: at.mdat.start, to: at.mdat.data },
+  ];
+  const parts: Buffer[][] = [[], [], []];
+  let moovEnd = Infinity;
+  let pos = 0;
+  try {
+    for await (const chunk of body as AsyncIterable<Buffer>) {
+      for (const [i, range] of want.entries()) if (pos < range.to && pos + chunk.length > range.from) parts[i].push(chunk.subarray(Math.max(0, range.from - pos), range.to - pos));
+      if (pos + chunk.length > at.mdat.end) parts[2].push(chunk.subarray(Math.max(0, at.mdat.end - pos)));
+      pos += chunk.length;
+      if (moovEnd === Infinity) moovEnd = at.mdat.end + (moovSizeOf(Buffer.concat(parts[2])) ?? Infinity);
+      if (moovEnd - at.mdat.end > MAX_MOOV_SCAN_BYTES) return null;
+      if (pos >= moovEnd) break;
+    }
+  } finally {
+    body.destroy();
+  }
+  const moov = Buffer.concat(parts[2]).subarray(0, moovEnd - at.mdat.end);
+  return pos >= moovEnd ? { ftyp: Buffer.concat(parts[0]), mdatHead: Buffer.concat(parts[1]), moov } : null;
+}
+
+/** 범위 [from, to)만 내보낸다(앞은 읽고 버리고 뒤는 받지 않는다) */
+function sliceOf(body: Readable, from: number, to: number): Readable {
+  async function* parts() {
+    let pos = 0;
+    try {
+      for await (const chunk of body as AsyncIterable<Buffer>) {
+        const piece = chunk.subarray(Math.max(0, from - pos), Math.max(0, to - pos));
+        pos += chunk.length;
+        if (piece.length) yield piece;
+        if (pos >= to) return;
+      }
+    } finally {
+      body.destroy();
+    }
+  }
+  return Readable.from(parts(), { objectMode: false });
+}
+
+/** Range 없이: 처음부터 끝까지 받아 moov를 얻고, 다시 처음부터 받아 moov를 앞으로 옮긴 헤더 뒤에 mdat 내용을 잇는다 */
+async function rereadFaststart<R>(o: InputOptions<R>, url: string, totalBytes: number, at: { ftyp: { start: number; end: number }; mdat: { start: number; data: number; end: number } }): Promise<OpenedStream> {
+  const open = () => o.io.directStream(url, { startMs: 0, liveOnly: o.liveOnly });
+  const scanned = await scanMoov(await open(), at);
+  if (!scanned) throw codedError("stream-failed", L.player.moovAtEndNotFound());
+  const head = faststartHead(scanned.ftyp, scanned.moov, scanned.mdatHead, at.mdat.start, totalBytes);
+  if (!Buffer.isBuffer(head)) throw codedError("stream-failed", head);
+  const body = await open();
+  // 두 응답이 같은 파일이라는 보장은 크기뿐이다(검증값이 없다)
+  if (body.resumable?.totalBytes !== totalBytes) {
+    body.destroy();
+    throw codedError("stream-failed", L.player.moovAtEndChanged());
+  }
+  const payload: Readable & { stats?: undefined } = sliceOf(body, at.mdat.data, at.mdat.end);
+  return Object.assign(withLead(payload, head, 0), { startedAtMs: 0 });
 }
 
 /**

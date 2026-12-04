@@ -10,7 +10,7 @@ import { fail, near, startTarget, type Layout, type Plan, type PlanContext } fro
 import { planWav } from "./wav.ts";
 import { planFlac } from "./flac.ts";
 import { planOgg } from "./ogg.ts";
-import { planMp4 } from "./mp4.ts";
+import { planMp4, planFaststart } from "./mp4.ts";
 import { planMp3 } from "./mp3.ts";
 import { planIndexed } from "./indexed.ts";
 
@@ -47,5 +47,15 @@ function sane(l: Layout, ctx: PlanContext): boolean {
   return ints && l.startByte < l.endByte && l.endByte <= ctx.totalBytes && l.zeros + l.head.length <= ctx.totalBytes && Number.isFinite(l.startedAtMs) && l.startedAtMs >= 0 && l.startedAtMs < ctx.targetMs && Number.isFinite(l.durationMs);
 }
 
-export { planDirectSeek };
+/** moov가 뒤에 있는 mp4를 처음부터 틀 스트림(moov를 앞으로 옮긴 헤더 + 원본 mdat 내용). mp4가 아니거나 그 배치가 아니면 이유 */
+function* planFromStart(head: Buffer, ctx: PlanContext): Plan {
+  if (head.length < 12 || head.toString("latin1", 4, 8) !== "ftyp") return fail(L.player.mp4Layout());
+  const outcome = yield* planFaststart(head, ctx);
+  if (!outcome.ok) return outcome;
+  const l = outcome.layout;
+  const ok = [l.startByte, l.endByte].every((n) => Number.isSafeInteger(n) && n >= 0) && l.startByte < l.endByte && l.endByte <= ctx.totalBytes;
+  return ok ? outcome : fail(L.player.seekLayoutBad());
+}
+
+export { planDirectSeek, planFromStart };
 export type { Need, Expect, Layout, Outcome, Plan, PlanContext } from "./common.ts";

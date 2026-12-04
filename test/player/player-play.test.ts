@@ -5,6 +5,7 @@
 // 옳고 그름이 아니라 바뀐 것을 드러내는 테스트라, 동작을 고칠 때 이 테스트도 같이 고친다
 
 import * as h from "../helpers/player-harness.ts";
+import config from "../../src/config/index.ts";
 import sink from "../../src/infra/log/sink.ts";
 import logger from "../../src/infra/log/logger.ts";
 import * as audioCache from "../../src/store/audio-cache.ts";
@@ -656,6 +657,89 @@ test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 탓으�
   const args = calls.spawns[0].args;
   assert.equal(args.indexOf("-ss"), args.lastIndexOf("-ss"), "입력 앞 -ss는 없다");
   assert.equal(args[args.indexOf("-ss") + 1], "300.000000");
+});
+
+// ── moov가 뒤에 있는 mp4: 파이프로는 처음부터도 열리지 않아 moov를 앞으로 옮긴다 ──
+
+const box = (type: string, ...parts: Buffer[]) => {
+  const body = Buffer.concat(parts);
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(8 + body.length, 0);
+  head.write(type, 4, "latin1");
+  return Buffer.concat([head, body]);
+};
+/** ftyp + mdat(payload) + moov(오디오 트랙 하나, 청크 하나). stco는 mdat 내용의 시작을 가리킨다 */
+function moovAtEndFile(payload = Buffer.alloc(300_000, 9)) {
+  const ftyp = box("ftyp", Buffer.from("M4A \0\0\0\0M4A ", "latin1"));
+  const mdat = box("mdat", payload);
+  const mdhd = Buffer.alloc(24);
+  mdhd.writeUInt32BE(44100, 12);
+  mdhd.writeUInt32BE(44100 * 60, 16);
+  const hdlr = Buffer.alloc(25);
+  hdlr.write("soun", 8, "latin1");
+  const stco = Buffer.alloc(12);
+  stco.writeUInt32BE(1, 4);
+  stco.writeUInt32BE(ftyp.length + 8, 8);
+  const moov = box("moov", box("trak", box("mdia", box("mdhd", mdhd), box("hdlr", hdlr), box("minf", box("stbl", box("stco", stco))))));
+  return { file: Buffer.concat([ftyp, mdat, moov]), ftyp, payload, mdatStart: ftyp.length, moovLength: moov.length };
+}
+function bodyOf(file: Buffer, validator: string | null) {
+  const fetch = async () => ({ status: 206, headers: {}, body: null });
+  const body = Object.assign(new PassThrough(), { live: false, bounded: true, resumable: { url: "https://cdn.test/a.m4a", totalBytes: file.length, validator, fetch } });
+  body.end(file);
+  return body;
+}
+
+test("moov가 뒤에 있는 mp4를 처음부터: 검증값이 있으면 moov를 앞으로 옮기는 스트림을 조회하고 mdat 내용부터 Range로 받는다", async () => {
+  const { file, mdatStart } = moovAtEndFile();
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.m4a");
+  behavior.stream = () => ({ url: "https://files.test/a.m4a", platform: "direct" });
+  behavior.directStream = () => bodyOf(file, '"v1"');
+  behavior.seekDirect = (q) => ({ ok: true, layout: { format: "mp4", head: Buffer.from("MOVED"), zeros: 0, startByte: q.fromStart ? mdatStart + 8 : -1, endByte: mdatStart + 8 + 300_000, startedAtMs: 0, inputSeek: false, expectStart: null, durationMs: 0 } });
+
+  assert.equal((await playOnce(p)).ok, true);
+  assert.equal(calls.directSeeks[0].fromStart, true);
+  assert.deepEqual([calls.chunked[0].startByte, calls.chunked[0].first], [mdatStart + 8, undefined]);
+});
+
+test("moov가 뒤에 있는 mp4를 처음부터: Range로 못 옮기면 캐시하는 곡은 캐시를 기다려 그것으로 튼다", async () => {
+  const { file } = moovAtEndFile();
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.m4a");
+  behavior.stream = () => ({ url: "https://files.test/a.m4a", platform: "direct" });
+  behavior.directStream = () => bodyOf(file, null);
+  behavior.download = () => "/cache/a.opus";
+
+  assert.equal((await playOnce(p)).ok, true);
+  assert.equal(calls.directSeeks.length, 0, "검증값이 없으면 묻지 않는다");
+  assert.equal(calls.chunked.length, 0, "원본을 파이프로 넣지 않는다");
+  assert.ok(calls.spawns[0].args.includes("/cache/a.opus"), calls.spawns[0].args.join(" "));
+});
+
+test("moov가 뒤에 있는 mp4를 처음부터: 캐시하지 않는 곡은 끝까지 받아 moov를 얻고 다시 받아 옮긴 moov 뒤에 mdat 내용을 잇는다", async () => {
+  const { file, ftyp, payload, moovLength } = moovAtEndFile();
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.m4a");
+  behavior.stream = () => ({ url: "https://files.test/a.m4a", platform: "direct", duration: 7200 });
+  config.cache.maxTrackSec = 60;
+  let opens = 0;
+  behavior.directStream = () => (opens++, bodyOf(file, null));
+
+  assert.equal((await playOnce(p)).ok, true);
+  assert.equal(opens, 3, "처음 연 것, moov를 찾느라 끝까지 받은 것, 다시 받은 것");
+  assert.equal(calls.downloads.length, 0);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const written = Buffer.concat(calls.spawns[0].written);
+  // ftyp, moov(앞으로 옮김), mdat 헤더, mdat 내용
+  assert.equal(written.length, file.length);
+  assert.ok(written.subarray(0, ftyp.length).equals(ftyp));
+  assert.equal(written.toString("latin1", ftyp.length + 4, ftyp.length + 8), "moov");
+  const mdatData = ftyp.length + moovLength + 8;
+  assert.equal(written.toString("latin1", mdatData - 4, mdatData), "mdat");
+  assert.ok(written.subarray(mdatData).equals(payload));
+  const stco = written.indexOf("stco", 0, "latin1");
+  assert.equal(written.readUInt32BE(stco + 12), mdatData, "청크 위치를 옮긴 만큼 더했다");
 });
 
 test("직접 링크가 열리지 않으면 그때 다운로드를 시작해 기다린다", async () => {

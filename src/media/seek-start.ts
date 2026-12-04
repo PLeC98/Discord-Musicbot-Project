@@ -8,7 +8,7 @@
 // 여기서는 로그를 남기지 않고 이유를 돌려준다(여는 쪽이 한 번 남긴다).
 
 import { readIndex, headerOf, startPoint, worthIndexing, FIRST_BYTES } from "../rules/container-index.ts";
-import { planDirectSeek, type Layout, type Need } from "../rules/seek-index/plan.ts";
+import { planDirectSeek, planFromStart, type Layout, type Need } from "../rules/seek-index/plan.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { refusedStatus } from "./input-health.ts";
 import type { RangeFetch } from "./chunked-stream.ts";
@@ -24,8 +24,11 @@ type SeekStart = { header: Buffer; startByte: number; startedAtMs: number; expec
  */
 type SeekAnswer = { ok: true; start: SeekStart } | { ok: false; why: string | LogText; near?: boolean; slow?: boolean; failed?: boolean; refused?: number };
 type SeekOptions = { fetchImpl?: RangeFetch; timeoutMs?: number; headBytes?: number };
-/** 직접 링크: head는 첫 응답에서 읽은 파일 앞부분, ifRange는 첫 응답의 검증값, fetchImpl은 가드를 거치는 Range 요청 */
-type DirectSeekRequest = { url: string; head: Buffer; totalBytes: number; startMs: number; chunkBytes: number; ifRange: string; fetchImpl: RangeFetch };
+/**
+ * 직접 링크: head는 첫 응답에서 읽은 파일 앞부분, ifRange는 첫 응답의 검증값, fetchImpl은 가드를 거치는 Range 요청.
+ * fromStart: 위치를 선택하지 않고 moov가 뒤에 있는 mp4를 처음부터 틀 스트림을 만든다(rules/seek-index의 planFromStart)
+ */
+type DirectSeekRequest = { url: string; head: Buffer; totalBytes: number; startMs: number; chunkBytes: number; ifRange: string; fetchImpl: RangeFetch; fromStart?: boolean };
 type DirectSeekAnswer = { ok: true; layout: Layout } | { ok: false; why: string | LogText; near?: boolean; slow?: boolean; failed?: boolean };
 
 /** 헤더, 인덱스를 처음 받는 양. 아주 긴 곡도 대개 이 안에 든다(넘으면 아래 횟수만큼 더 받는다) */
@@ -149,7 +152,8 @@ async function seekDirect(request: DirectSeekRequest, { timeoutMs = HEAD_TIMEOUT
     return head.subarray(from, to);
   };
   try {
-    const plan = planDirectSeek(head, { totalBytes, targetMs: startMs, chunkBytes });
+    const ctx = { totalBytes, targetMs: startMs, chunkBytes };
+    const plan = request.fromStart ? planFromStart(head, ctx) : planDirectSeek(head, ctx);
     for (let step = plan.next(); ;) {
       if (step.done) return step.value.ok ? { ok: true, layout: step.value.layout } : { ok: false, why: step.value.why, near: step.value.near };
       const got = await fetchNeed(step.value);

@@ -7,12 +7,13 @@
 import path from "node:path";
 import os from "node:os";
 import fs from "node:fs";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { seekDirect, type DirectSeekRequest } from "../../src/media/seek-start.ts";
 import { openChunkedStream, type RangeFetch } from "../../src/media/chunked-stream.ts";
 import { withLead } from "../../src/media/lead-stream.ts";
+import { moovAtEnd } from "../../src/rules/seek-index/mp4.ts";
 import { buildFfmpegArgs } from "../../src/media/ffmpeg/args.ts";
 import { spawnFfmpeg } from "../../src/media/ffmpeg/process.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
@@ -91,7 +92,7 @@ const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRe
 function pcmOf(stream: Readable | string, seekMs: number, inputSeekMs = 0): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const args = buildFfmpegArgs({ inputSeekMs });
-    // 기준은 파일 경로로 연다(moov가 뒤인 mp4는 파이프로 읽히지 않는다)
+    // 기준은 파일 경로로 연다(moov가 뒤에 있는 mp4는 파이프로 읽히지 않는다)
     if (typeof stream === "string") {
       for (const flag of ["-protocol_whitelist", "-format_whitelist"]) args.splice(args.indexOf(flag), 2);
       args[args.indexOf("pipe:0")] = stream;
@@ -267,5 +268,31 @@ test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 오
     const diff = (indexed.bytes - whole.bytes) / 8;
     const ok = name.endsWith(".mp3") ? diff >= 0 && diff < 48 * 30 : Math.abs(diff) <= (name.endsWith(".webm") ? 48 : 2);
     assert.ok(ok, `${name}: 샘플 차이 ${diff}`);
+  }
+});
+
+test("moov가 뒤에 있는 mp4를 처음부터: moov를 앞으로 옮긴 스트림이 파일과 샘플까지 같고 끝까지 디코딩된다(파이프로 원본을 넣으면 소리가 없다)", async (t) => {
+  for (const name of ["back.m4a", "alac.m4a", "video-back.mp4"]) {
+    const file = files[name];
+    if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+    assert.ok(moovAtEnd(file.subarray(0, HEAD), file.length), `${name}: moov가 뒤`);
+    assert.equal(moovAtEnd(files["front.m4a"]!.subarray(0, HEAD), files["front.m4a"]!.length), null, "moov가 앞이면 null");
+    const { fetchImpl, asked } = fileFetch(file);
+    const answer = await seekDirect(request(file, fetchImpl, { startMs: 0, fromStart: true }));
+    assert.ok(answer.ok, JSON.stringify(answer.ok ? null : { ...answer, why: asText(answer.why) }));
+    const { layout } = answer;
+    assert.equal(layout.startedAtMs, 0);
+    assert.ok(asked.length <= 3, `${name}: 요청 ${asked.length}`);
+    const relocated = () => openChunkedStream({ url: "https://files.test/a", totalBytes: file.length, chunkSize: 64 * 1024, fetchImpl: fileFetch(file).fetchImpl, startByte: layout.startByte, endByte: layout.endByte }).then((s) => withLead(s, layout.head, 0));
+    for (const startMs of [0, 61_234]) {
+      const { lagMs, corr } = bestLag(await pcmOf(path.join(DIR, name), startMs + 100), await pcmOf(await relocated(), startMs + 100));
+      assert.ok(Math.abs(lagMs) <= 0.05 && corr > 0.9999, `${name} ${startMs}ms: 어긋남 ${lagMs}ms, 상관계수 ${corr.toFixed(5)}`);
+    }
+    const all = await decodeAll(await relocated(), 0);
+    const whole = await decodeAll(path.join(DIR, name), 0);
+    assert.equal(all.code, 0, all.stderr);
+    assert.ok(Math.abs(all.bytes - whole.bytes) <= 16, `${name}: ${all.bytes} / ${whole.bytes}`);
+    const raw = await decodeAll(Readable.from([file], { objectMode: false }), 0);
+    assert.ok(raw.bytes === 0, `${name}: 원본을 파이프로 넣으면 소리가 없다(${raw.bytes}B)`);
   }
 });

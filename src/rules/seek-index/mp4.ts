@@ -6,6 +6,7 @@
 // ffmpeg가 입력 앞 -ss(선택한 샘플의 시각)로 그 샘플까지 읽어 건너뛴다. 목표 그대로 주면 AAC는 프레임 경계로 붙어 0 ~ 23ms 어긋난다(ffmpeg 실측).
 // moov가 뒤에 있으면 파이프로 읽히지 않아 moov를 앞으로 옮기고 모든 트랙의 청크 위치에 옮긴 만큼 더한다(qt-faststart와 같은 일).
 // fMP4(sidx, moof)는 인덱스 경로(seek-index/indexed)로 넘긴다.
+// moov가 뒤에 있는 파일은 처음부터 틀 때도 moov 옮기기가 필요하다(planFaststart, faststartHead): 파이프로는 moov를 찾은 뒤 mdat으로 돌아갈 수 없다.
 
 import { L } from "../../infra/log/text.ts";
 import type { LogText } from "../../infra/log/log-text.ts";
@@ -292,4 +293,51 @@ function* planMp4(first: Buffer, ctx: PlanContext): Plan {
   return { ok: true, layout: { format: "mp4", head, zeros: start.sampleAt - start.keepEnd, startByte: start.sampleAt, endByte: mdat.end, startedAtMs: start.startedAtMs, inputSeek: true, expectStart: null, durationMs: start.durationMs } };
 }
 
-export { planMp4 };
+/** 앞부분만 보고 moov가 mdat 뒤에 있는 mp4인가. ftyp으로 시작하고 moov보다 mdat을 먼저 만나면 그 ftyp과 mdat. 아니거나 앞부분으로 알 수 없으면 null */
+function moovAtEnd(head: Buffer, totalBytes: number): { ftyp: Box; mdat: Box } | null {
+  let ftyp: Box | null = null;
+  for (let at = 0, n = 0; at + 16 <= head.length && n < MAX_TOP_BOXES; n++) {
+    const box = boxAt(head.subarray(at, at + 16), 0, totalBytes - at);
+    if (!box || (at === 0 && box.type !== "ftyp")) return null;
+    const placed = { type: box.type, start: at, data: at + (box.data - box.start), end: at + (box.end - box.start) };
+    if (box.type === "ftyp") ftyp = placed;
+    if (box.type === "moov" || box.type === "moof" || box.type === "sidx") return null;
+    // mdat이 파일 끝까지면(크기 0) 뒤에 moov가 없다
+    if (box.type === "mdat") return ftyp && placed.end < totalBytes ? { ftyp, mdat: placed } : null;
+    at = placed.end;
+  }
+  return null;
+}
+
+/**
+ * moov가 뒤에 있는 mp4를 처음부터 틀 헤더: ftyp + moov(앞으로 옮겨 모든 트랙의 청크 위치에 옮긴 만큼 더함) + mdat 헤더.
+ * 그 뒤에 원본의 mdat 내용을 그대로 이으면 된다. 못 하면 이유
+ */
+function faststartHead(ftyp: Buffer, moovBytes: Buffer, mdatHead: Buffer, mdatStart: number, totalBytes: number): Buffer | LogText {
+  const moov = Buffer.from(moovBytes);
+  const box = boxAt(moov, 0, moov.length);
+  if (!box || box.type !== "moov" || box.end !== moov.length) return L.player.mp4BoxBroken();
+  const tracks = [...kids(moov, { type: "moov", start: 0, data: box.data, end: moov.length })].filter((x) => x.type === "trak").map((trak) => ({ box: trak, track: trackOf(moov, trak) }));
+  if (!tracks.some((x) => x.track?.audio)) return L.player.mp4NoAudioTrack();
+  const moved = relocate(moov, tracks, ftyp.length + moov.length - mdatStart, totalBytes);
+  return moved ?? Buffer.concat([ftyp, moov, mdatHead]);
+}
+
+/** moov가 뒤에 있는 mp4를 처음부터: moov를 Range로 받아 앞으로 옮긴 헤더와 원본 mdat 내용. 시작 시각은 0(나머지는 출력 쪽 -ss) */
+function* planFaststart(first: Buffer, ctx: PlanContext): Plan {
+  const top = yield* topBoxes(first, ctx.totalBytes);
+  if (top === "fragmented" || !top) return fail(L.player.mp4BoxBroken());
+  const moovBox = top.find((x) => x.type === "moov");
+  const mdats = top.filter((x) => x.type === "mdat");
+  if (!moovBox || mdats.length !== 1 || moovBox.start < mdats[0].start) return fail(L.player.mp4Layout());
+  if (moovBox.end - moovBox.start > MAX_MOOV_BYTES) return fail(L.player.mp4MoovTooLarge());
+  const [ftyp, mdat] = [top[0], mdats[0]];
+  if (ftyp.end > first.length) return fail(L.player.mp4BoxBroken());
+  const moov = yield { from: moovBox.start, to: moovBox.end };
+  const mdatHead = yield { from: mdat.start, to: mdat.data };
+  const head = faststartHead(first.subarray(ftyp.start, ftyp.end), moov, mdatHead, mdat.start, ctx.totalBytes);
+  if (!Buffer.isBuffer(head)) return fail(head);
+  return { ok: true, layout: { format: "mp4", head, zeros: 0, startByte: mdat.data, endByte: mdat.end, startedAtMs: 0, inputSeek: false, expectStart: null, durationMs: 0 } };
+}
+
+export { planMp4, planFaststart, moovAtEnd, faststartHead };
