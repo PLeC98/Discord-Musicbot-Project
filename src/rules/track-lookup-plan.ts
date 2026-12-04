@@ -6,7 +6,7 @@
 
 import type { NameLink } from "./name-groups.ts";
 import type { Heard, TrackInfo, TrackInput } from "./track-info.ts";
-import { songNode } from "./track-info.ts";
+import { sameTitle, songNode } from "./track-info.ts";
 import { mergeTitle, nameKey, stripVersion, variants } from "./track-title.ts";
 import type { AcoustidResult, ItunesSong, MbArtist, MbRecording, TrackGenre, VocaSong } from "./lookup-data.ts";
 import { ACOUSTID_KINDS, keyOf, queryText } from "./track-lookup.ts";
@@ -74,7 +74,8 @@ class Reading {
 }
 
 /** linked: 녹음의 가수가 이 곡의 첫 가수와 맞는다(이름 짝을 남긴다). waiting: AcoustID 응답을 기다리며 저장된 이름 찾기 결과로 정했다 */
-type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean };
+/** sound: 소리로 찾은 녹음(AcoustID)이라 곡 제목을 맞춰 보지 않았다 */
+type Resolved = { rec: MbRecording; artistId: string; linked: boolean; earliest: string | null; waiting?: boolean; sound?: boolean };
 
 const creditForms = (r: MbRecording) => formsOf(r.credits.flatMap((c) => [c.name, c.artistName]));
 const artistForms = (a: MbArtist) => formsOf([a.name, a.sortName, ...a.aliases.flatMap((x) => [x.name, x.sortName])]);
@@ -215,7 +216,7 @@ const votes = (genres: Array<{ name: string; count: number | null }>, source: Tr
     .map((g) => ({ name: g.name, count: g.count, source }));
 
 /** 판정의 이름 짝처럼 자기 근거로 확인된 곡만. 별칭은 묶기만 한다(원문 표기 우선 규칙이 별칭을 표시 이름으로 고르지 않게) */
-function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | undefined, rec: MbRecording | null, voca: VocaSong | null | undefined): NameLink[] {
+function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | undefined, rec: Resolved | null, voca: VocaSong | null | undefined): NameLink[] {
   const out: NameLink[] = [];
   if (info.evidence !== "confirmed" || info.evidenceSource === "known-song" || info.evidenceSource === "known-artist") return out;
   const ours = info.artists[0] ?? "";
@@ -231,6 +232,13 @@ function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | unde
     add(artist.name, true);
     for (const alias of artist.aliases) if (alias.type === "Artist name" && alias.locale && ALIAS_LOCALES.has(alias.locale)) add(alias.name, false);
   }
+  return [...out, ...songLinks(info, target, rec, voca)];
+}
+
+// 곡 제목의 다른 표기. 소리로 찾은 녹음의 곡 제목이 같은 글자 체계로 다르면 다른 곡의 녹음이 이어진 것이라 잇지 않는다(ISRC 로 정한 녹음은 번역 제목일 수 있어 잇는다).
+// VocaDB 별칭은 기호를 떼고 두 글자 이상만
+function songLinks(info: TrackInfo, target: string, rec: Resolved | null, voca: VocaSong | null | undefined): NameLink[] {
+  const out: NameLink[] = [];
   const title = info.title ?? "";
   const titles = new Set([nameKey(mergeTitle(title))]);
   const addSong = (other: string, source: NameLink["source"]) => {
@@ -239,8 +247,8 @@ function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | unde
     titles.add(key);
     out.push({ kind: "song", a: songNode(info.artists, title), b: songNode(info.artists, other), aName: title, bName: other, source, target });
   };
-  if (rec) addSong(rec.title, "musicbrainz");
-  for (const name of voca?.names ?? []) addSong(name.value, "vocadb");
+  if (rec && !(rec.sound && sameTitle(rec.rec.title, title) === false)) addSong(rec.rec.title, "musicbrainz");
+  for (const name of voca?.names ?? []) if (nameKey(name.value).length >= 2) addSong(name.value, "vocadb");
   return out;
 }
 
@@ -258,7 +266,7 @@ function recordingOf(c: Reading, input: TrackInput, s: Subject, acoustid: boolea
     const stored = c.stored(() => fromSearch(c, s.artist, s.title, s.first, s.lengthMs));
     return stored && stored !== "wait" ? { ...stored, waiting: true } : "wait";
   }
-  return heard ?? fromSearch(c, s.artist, s.title, s.first, s.lengthMs);
+  return heard ? { ...heard, sound: true } : fromSearch(c, s.artist, s.title, s.first, s.lengthMs);
 }
 
 /** linkArtist: 이름 짝을 남길 가수, done: 더 기다릴 것이 없다 */
@@ -345,7 +353,7 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
     wants: [...c.wants],
     genres: [info.genres, voca.genres, mb.genres, fromItunes].find((g) => g.length) ?? [],
     releaseYear: releaseYearOf([info.releaseYear, yearOf(mb.rec?.earliest, now), yearOf(song?.releaseDate, now)]),
-    links: linksOf(info, input.key, mb.linkArtist, mb.rec?.rec ?? null, voca.voca),
+    links: linksOf(info, input.key, mb.linkArtist, mb.rec, voca.voca),
     recordingId: mb.rec?.rec.id ?? null,
     itunesTrackId: song?.trackId ?? null,
   };

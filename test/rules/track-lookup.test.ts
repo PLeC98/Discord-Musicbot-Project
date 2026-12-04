@@ -293,6 +293,33 @@ test("AcoustID 녹음은 제목 있는 녹음이 있는 결과 중 점수가 가
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other, [ARTIST7]: artist({ id: "a7", name: "올린 사람", aliases: [] }) }), NOW, on).wants, [FIND_ARTIST]);
 });
 
+test("이름 짝: 소리로 찾은 녹음의 곡 제목이 같은 글자 체계로 다르면 다른 곡의 녹음이라 곡 짝을 잇지 않고, VocaDB 별칭은 기호를 떼고 두 글자 이상만 잇는다", () => {
+  const on = { acoustid: true };
+  const songs = (title: string) =>
+    planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec({ title })]), [REC]: rec({ title }), [ARTIST]: artist() }), NOW, on)
+      .links.filter((l) => l.kind === "song")
+      .map((l) => l.bName);
+  assert.deepEqual(songs("다른 노래"), []);
+  assert.deepEqual(songs("Kkotip"), ["Kkotip"], "글자 체계가 다르면 비교할 수 없어 잇는다");
+  const VOCA = k({ service: "vocadb", op: "youtube", videoId: "vid00000001" });
+  const voca: VocaSong = {
+    id: 1,
+    name: "꽃잎",
+    songType: "Original",
+    publishDate: null,
+    names: [
+      { value: "z__", language: "English" },
+      { value: "Hanabira", language: "Romaji" },
+    ],
+    tags: [],
+  };
+  const plan = planLookups(input(), info({ vocalSynth: true }), storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec(), [ARTIST]: artist(), [VOCA]: voca }), NOW);
+  assert.deepEqual(
+    plan.links.filter((l) => l.source === "vocadb").map((l) => l.bName),
+    ["Hanabira"],
+  );
+});
+
 test("AcoustID 응답을 기다리는 동안 이름 찾기는 새로 조회하지 않고, 저장된 결과는 그대로 쓴다(장르가 빠지지 않는다)", () => {
   const on = { acoustid: true };
   const stored = storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() });

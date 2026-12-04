@@ -178,7 +178,7 @@ function samePerson(a: readonly string[], b: readonly string[]): boolean | null 
   if (a.some((x) => b.some((y) => same(variants(x), variants(y))))) return true;
   return a.some((x) => b.some((y) => latin(x) === latin(y))) ? false : null;
 }
-// 두 곡 제목이 같은가(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 비교할 수 없으면 null
+/** 두 곡 제목이 같은가(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 글자 체계가 달라 비교할 수 없으면 null */
 const sameTitle = (a: string, b: string): boolean | null => (overlaps(a, b) ? true : latin(a) === latin(b) ? false : null);
 
 // 자동재생 후보가 준 이름: 곡 제목, 가수(가수 자리가 실제 가수일 때), 작품(가수 자리가 작품일 때)
@@ -849,5 +849,5 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   return r ? judgeByTitle(r, base, ctx) : requested(input, base);
 }
 
-export { judgeTrack, nameKey, songNode, chapterTitles, RULE_VERSION, EMPTY_CONTEXT };
+export { judgeTrack, nameKey, songNode, chapterTitles, RULE_VERSION, EMPTY_CONTEXT, sameTitle };
 export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields, Heard };
