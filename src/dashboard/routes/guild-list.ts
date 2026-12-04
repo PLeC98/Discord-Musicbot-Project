@@ -36,7 +36,7 @@ function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
 
     const user = signedIn(req);
     // 사용자가 든 서버만 멤버 판정을 한다(봇이 든 서버마다 조회하지 않는다). 목록을 받지 못하면 이미 확인한 서버(멤버 캐시)만
-    const { ids, relogin } = await memberGuildIds(req, { http });
+    const { ids, unavailable } = await memberGuildIds(req, { http });
     const candidates = [...client.guilds.cache.values()].filter((guild) => (ids ? ids.has(guild.id) : seesGuild(guild, user.id)));
     const rows = await Promise.all(
       candidates.map(async (guild): Promise<GuildRow | null> => {
@@ -61,7 +61,7 @@ function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
     );
     // 디스코드가 로그인 때 주던 순서(서버 ID 순서)
     const guilds = rows.filter((row) => row !== null).sort((x, y) => (BigInt(x.id) < BigInt(y.id) ? -1 : 1));
-    res.json({ guilds, ...(relogin ? { relogin: true as const } : {}) } satisfies GuildList);
+    res.json({ guilds, ...(unavailable ? { unavailable } : {}) } satisfies GuildList);
   });
 
   return router;

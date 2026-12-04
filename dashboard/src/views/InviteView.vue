@@ -26,6 +26,7 @@
       <span class="size-20 rounded-[30%] bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="login" :size="40" /></span>
       <p class="text-xl font-round font-semibold">{{ T.relogin.title }}</p>
       <p class="text-sm text-on-surface-variant max-w-sm">{{ T.relogin.body }}</p>
+      <p class="text-label text-on-surface-variant/70">{{ text.servers.upstream(list.unavailable.status) }}</p>
       <button type="button" class="tap state-layer h-10 px-5 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="openLoginWindow">{{ T.relogin.action }}</button>
     </div>
 

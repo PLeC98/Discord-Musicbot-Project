@@ -218,6 +218,8 @@ const dashboard = {
   fileWriteZero: () => `파일에 쓰지 못함(0바이트)`,
   userGuildsRefresh: () => `사용자 서버 목록 백그라운드 갱신`,
   userGuildsList: () => `사용자 서버 목록 조회`,
+  userGuildsRejected: () => `디스코드가 사용자 서버 목록 조회를 거절함(HTTP 401, 토큰 만료나 폐기): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
+  discordTokenUnreadable: () => `로그인 세션의 디스코드 토큰을 풀지 못함(SECRETS_KEY 가 바뀌었을 수 있음): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
   aiLogStreamWrite: () => `쓰기`,
   aiLogStreamHeartbeatWrite: () => `하트비트 쓰기`,
   avatarDownloadFailure: ({ url, timeoutMs, error }: { url: string; timeoutMs: number; error: string }) => `${url}, 타임아웃=${timeoutMs}ms | ${error}`,

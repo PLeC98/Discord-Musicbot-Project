@@ -8,7 +8,12 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { fake } from "../helpers/fake.ts";
-import { userGuilds, forgetGuilds, _resetUserGuilds, KEEP_MS, IDLE_MS } from "../../src/dashboard/user-guilds.ts";
+import { userGuilds, memberGuildIds, forgetGuilds, _resetUserGuilds, KEEP_MS, IDLE_MS } from "../../src/dashboard/user-guilds.ts";
+import type { Request } from "express";
+import sink from "../../src/infra/log/sink.ts";
+import { userGuildsFixture } from "../helpers/user-guilds.ts";
+import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import * as secrets from "../../src/store/secrets.ts";
 import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 
 const row = (id: string) => ({ id, name: id, icon: null, owner: false, permissions: "0" });
@@ -66,4 +71,33 @@ test("401을 받은 세션은 다시 로그인할 때까지(캐시 항목을 지
   await assert.rejects(userGuilds("s", "tok", { http, now: 0 }), /429/);
   answer = async () => ({ data: [row("a")] });
   assert.deepEqual(ids(await userGuilds("s", "tok", { http, now: 1 })), ["a"], "429 뒤에는 다시 묻는다");
+});
+
+test("토큰 칸은 있는데 풀지 못하면(SECRETS_KEY 가 바뀐 경우) 세션마다 한 번 warn 을 남기고 no-token 으로 답한다. 토큰이 거절되면(401) 처음 한 번 info 를 남긴다", async () => {
+  const tokens = userGuildsFixture();
+  try {
+    tokens.signIn("u1");
+    const req = (id: string) => fake<Pick<Request, "sessionID" | "sessionStore">>({ sessionID: `sid-${id}`, sessionStore: tokens.store });
+    const texts = (from: number, level: string) =>
+      sink.buffer
+        .slice(from)
+        .filter((e) => e.level === level)
+        .map((e) => e.text);
+
+    let from = sink.buffer.length;
+    secrets._useKey(newSecretsKey());
+    for (let i = 0; i < 3; i++) assert.deepEqual(await memberGuildIds(req("u1"), { http: tokens.http }), { ids: null, unavailable: { reason: "no-token", status: null } });
+    assert.equal(texts(from, "warn").filter((line) => line.includes("디스코드 토큰을 풀지 못함")).length, 1);
+    assert.equal(tokens.state.asked.length, 0, "디스코드에 묻지 않는다");
+
+    from = sink.buffer.length;
+    secrets._useKey(newSecretsKey());
+    tokens.signIn("u2");
+    tokens.state.failWith = 401;
+    for (let i = 0; i < 3; i++) assert.deepEqual(await memberGuildIds(req("u2"), { http: tokens.http }), { ids: null, unavailable: { reason: "rejected", status: 401 } });
+    assert.equal(texts(from, "info").filter((line) => line.includes("거절함(HTTP 401")).length, 1);
+    assert.equal(tokens.state.asked.length, 1, "401을 받은 세션은 다시 로그인할 때까지 묻지 않는다");
+  } finally {
+    tokens.close();
+  }
 });

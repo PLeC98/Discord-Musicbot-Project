@@ -20,8 +20,14 @@ type GuildTrack = { title: string | null; artist: string | null; thumbnail: stri
 
 /** 서버 목록의 한 항목. listening은 사용자가 봇과 같은 음성 채널에 있는지(전역 재생 바가 선택하는 기준), nowPlaying은 그 서버에서 재생 중인 곡. 설정 화면을 열 수 있는지는 GET /player의 hasSettings */
 type GuildRow = { id: string; name: string; icon: string | null; hasPlayer: boolean; state: ListState; memberCount: number; listening: boolean; nowPlaying: GuildTrack | null };
-/** relogin: 디스코드에서 사용자의 서버 목록을 받지 못해(토큰이 없거나 거절됨) 이미 확인한 서버만 보인다. 다시 로그인하면 모두 보인다 */
-type GuildList = { guilds: GuildRow[]; relogin?: true };
+/**
+ * 디스코드에서 사용자의 서버 목록을 받지 못한 까닭. 고정 어휘와 HTTP 상태만 싣는다(토큰, 디스코드의 응답 본문은 싣지 않는다).
+ * no-token: 이 세션에 쓸 수 있는 토큰이 없다, rejected: 디스코드가 토큰을 거절했다(401, 만료나 승인 취소), limited: 요청 한도(429), failed: 그 밖(5xx, 네트워크 오류. 응답이 없으면 status 는 null).
+ * no-token 과 rejected 는 다시 로그인하면 해결된다
+ */
+type GuildsUnavailable = { reason: "no-token" | "rejected" | "limited" | "failed"; status: number | null };
+/** unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다 */
+type GuildList = { guilds: GuildRow[]; unavailable?: GuildsUnavailable };
 
 /** 실시간 알림(/api/guilds/events)의 한 건. 받은 화면이 그 서버의 상태를 다시 읽는다 */
 type GuildEvent = { t: "changed"; g: string };
@@ -130,4 +136,4 @@ type RecapClip = { token: string; title: string | null; artist: string | null; t
  */
 type RecapAnnounceReply = { ready: string | null };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildsUnavailable, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply };

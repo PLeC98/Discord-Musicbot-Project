@@ -8,7 +8,7 @@ import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "dashboard" });
 import { requireAuth, signedIn } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { tokenStoreOf } from "../session-store.ts";
+import { discordTokenOf, unavailableOf } from "../user-guilds.ts";
 import { canInvite, managedGuilds } from "../invite.ts";
 import { guildIconUrl } from "../images.ts";
 import { inviteUrl } from "../../rules/invite-url.ts";
@@ -31,10 +31,9 @@ function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {})
     const user = signedIn(req);
     if (!canInvite(user.id)) return sendProblem(res, "invite-unavailable");
 
-    const relogin: InviteList = { state: "relogin" };
     // 토큰이 없다: 토큰을 두기 전의 세션이거나 SECRETS_KEY를 바꿨다
-    const token = tokenStoreOf(req)?.readDiscordToken(req.sessionID);
-    if (!token) return res.json(relogin);
+    const token = discordTokenOf(req);
+    if (!token) return res.json({ state: "relogin", unavailable: { reason: "no-token", status: null } } satisfies InviteList);
 
     try {
       const managed = await managedGuilds(req.sessionID, token, { fresh: req.query.fresh === "1", http });
@@ -44,7 +43,7 @@ function createInviteRouter({ http = discordHttp }: { http?: DiscordHttp } = {})
     } catch (error) {
       const status = statusOf(error);
       // 토큰이 만료됐거나 사용자가 디스코드에서 승인을 취소했다
-      if (status === 401) return res.json(relogin);
+      if (status === 401) return res.json({ state: "relogin", unavailable: unavailableOf(error) } satisfies InviteList);
       if (status === 429) return sendProblem(res, "rate-limited");
       log.warn(L.dashboard.inviteGuildsFailed({ status: status ?? null, error: messageOf(error) }));
       sendProblem(res, "unknown-error");

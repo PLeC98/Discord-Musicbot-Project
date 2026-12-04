@@ -555,6 +555,11 @@ class SqliteSessionStore extends Store {
     return this.db.prepare("UPDATE sessions SET discord_token = ? WHERE sid = ?").run(secrets.sealBlob(TOKEN_PURPOSE, token, sid), sid).changes > 0;
   }
 
+  /** 해당 세션 행에 토큰 칸이 있는지(복호화와 상관없이). readDiscordToken 이 null 일 때 토큰이 없는 경우와 풀지 못한 경우를 가른다 */
+  hasDiscordToken(sid: string) {
+    return this.db.prepare("SELECT discord_token IS NOT NULL FROM sessions WHERE sid = ? AND expires_at > ?").pluck().get(sid, Date.now()) === 1;
+  }
+
   /** 토큰. 없거나 복호화되지 않으면(다른 SECRETS_KEY, 다른 행에서 옮김) null */
   readDiscordToken(sid: string) {
     const blob = this.db.prepare("SELECT discord_token FROM sessions WHERE sid = ? AND expires_at > ?").pluck().get(sid, Date.now()) as Buffer | null | undefined;

@@ -24,10 +24,14 @@
       </template>
     </div>
     <template v-else>
-      <div v-if="!loading && relogin" class="mb-(--gap-in) rounded-(--r-window) bg-surface-container flex flex-wrap items-center gap-3 px-4 py-3">
-        <Icon name="login" :size="20" class="text-on-surface-variant shrink-0" />
-        <p class="text-sm text-on-surface-variant flex-1 min-w-48">{{ T.relogin.body }}</p>
-        <button type="button" class="tap state-layer h-9 px-4 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="openLoginWindow">{{ T.relogin.action }}</button>
+      <!-- 디스코드에서 목록을 받지 못했다. 다시 로그인하면 해결되는 경우와 디스코드 쪽 문제(요청 한도, 장애)를 가른다 -->
+      <div v-if="!loading && store.unavailable" class="mb-(--gap-in) rounded-(--r-window) bg-surface-container flex flex-wrap items-center gap-3 px-4 py-3">
+        <Icon :name="relogin ? 'login' : 'error'" :size="20" class="text-on-surface-variant shrink-0" />
+        <div class="flex-1 min-w-48">
+          <p class="text-sm text-on-surface-variant">{{ relogin ? T.relogin.body : T.unavailable.body }}</p>
+          <p class="text-label text-on-surface-variant/70">{{ T.upstream(store.unavailable.status) }}</p>
+        </div>
+        <button v-if="relogin" type="button" class="tap state-layer h-9 px-4 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="openLoginWindow">{{ T.relogin.action }}</button>
       </div>
 
       <!-- 새 리캡 배너. 목록을 받은 뒤에 이름과 아이콘을 찾는다 -->
@@ -35,6 +39,14 @@
 
       <div v-if="loading" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
         <div v-for="n in 3" :key="n" class="h-38 rounded-(--r-window) bg-surface-container animate-pulse"></div>
+      </div>
+
+      <!-- 목록 요청이 실패했다(받은 것도 없다). 빈 목록과 다르다 -->
+      <div v-else-if="store.failed && guilds.length === 0" class="rounded-(--r-window) bg-surface-container flex flex-col items-center text-center gap-3 px-6 py-16">
+        <span class="size-20 rounded-[30%] bg-error-container text-on-error-container flex items-center justify-center"><Icon name="error" :size="40" /></span>
+        <p class="text-xl font-round font-semibold">{{ T.loadFailed.title }}</p>
+        <p class="text-sm text-on-surface-variant max-w-sm">{{ T.loadFailed.body }}</p>
+        <button type="button" class="tap state-layer h-10 px-5 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="void store.refresh()">{{ T.loadFailed.retry }}</button>
       </div>
 
       <div v-else-if="guilds.length === 0" class="rounded-(--r-window) bg-surface-container flex flex-col items-center text-center gap-3 px-6 py-16">
@@ -96,7 +108,8 @@ const guilds = computed(() => store.guilds);
 const BANNER_WAIT_MS = 1500;
 const bannerSettled = recapBannerSettled(BANNER_WAIT_MS);
 const loading = computed(() => store.loading || !bannerSettled.value);
-const relogin = computed(() => store.relogin);
+// 다시 로그인하면 해결되는 경우(토큰이 없거나 거절됨)
+const relogin = computed(() => store.unavailable?.reason === "no-token" || store.unavailable?.reason === "rejected");
 // 내가 듣는 서버를 맨 앞에
 const ordered = computed(() => [...store.guilds].sort((a, b) => Number(b.listening) - Number(a.listening)));
 

@@ -127,13 +127,15 @@ test("캐시된 목록의 기한: 30초가 지나면 다시 묻고, 갱신 버�
 
 test("토큰이 없거나 디스코드가 토큰을 거절하면(401) 다시 로그인 안내", async () => {
   signIn(sid, null);
-  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin" });
+  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin", unavailable: { reason: "no-token", status: null } });
   assert.equal(asked.length, 0);
 
   sid = `sid-${Math.random()}`;
   signIn(sid, "expired");
-  reply = () => Promise.reject(Object.assign(new Error("HTTP 401"), { response: { status: 401 } }));
-  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin" });
+  reply = () => Promise.reject(Object.assign(new Error("HTTP 401"), { response: { status: 401, data: { message: "본문" } }, config: { headers: { Authorization: "Bearer expired" } } }));
+  const rejected = (await requestJson<InviteList>(base, "GET", "/api/invite")).json;
+  assert.deepEqual(rejected, { state: "relogin", unavailable: { reason: "rejected", status: 401 } });
+  assert.ok(!JSON.stringify(rejected).includes("expired"), "토큰을 응답에 담지 않는다");
 });
 
 test("디스코드가 요청을 막으면(429) rate-limited, 초대할 수 없는 사람은 invite-unavailable", async () => {

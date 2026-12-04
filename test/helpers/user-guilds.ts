@@ -17,7 +17,12 @@ import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 import * as secrets from "../../src/store/secrets.ts";
 import { newSecretsKey } from "../../src/rules/secrets-key.ts";
 
-/** guilds: 사용자 ID → 그 사용자가 든 서버 ID(디스코드의 응답). failWith: 디스코드가 이 상태 코드로 거절한다(0이면 응답한다) */
+/**
+ * guilds: 사용자 ID → 그 사용자가 든 서버 ID(디스코드의 응답). failWith: 디스코드가 이 상태 코드로 거절한다(0이면 응답, 음수면 응답 없는 네트워크 실패).
+ * 거절 오류에는 진짜 오류처럼 응답 본문과 요청 헤더(토큰)를 담는다(응답으로 새 나가지 않는지 본다)
+ */
+const LEAKED_BODY = "디스코드 응답 본문";
+
 function userGuildsFixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-user-guilds-"));
   secrets._useKey(newSecretsKey());
@@ -27,7 +32,9 @@ function userGuildsFixture() {
     get: async (_url: string, init: { headers: { Authorization: string } }) => {
       const token = init.headers.Authorization.replace(/^Bearer /, "");
       state.asked.push(token);
-      if (state.failWith) throw Object.assign(new Error(`HTTP ${state.failWith}`), { response: { status: state.failWith } });
+      const config = { headers: init.headers };
+      if (state.failWith < 0) throw Object.assign(new Error("fetch failed"), { code: "ECONNRESET", config });
+      if (state.failWith) throw Object.assign(new Error(`HTTP ${state.failWith}`), { response: { status: state.failWith, data: { message: LEAKED_BODY } }, config });
       const ids = state.guilds.get(token.replace(/^tok-/, "")) ?? [];
       return { data: ids.map((id) => ({ id, name: `서버 ${id}`, icon: null, owner: false, permissions: "0" })) };
     },
@@ -60,4 +67,4 @@ function userGuildsFixture() {
   return { http, store, state, signIn, middleware, reset, close };
 }
 
-export { userGuildsFixture };
+export { userGuildsFixture, LEAKED_BODY };

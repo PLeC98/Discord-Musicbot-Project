@@ -7,7 +7,9 @@ import { watch } from "vue";
 import { session, live, blocked } from "../composables/session.ts";
 import { eventLink } from "../utils/event-link.ts";
 import { checkSession, useUserStore, withUid } from "./user.ts";
-import type { GuildEvent, GuildList, GuildRow } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildEvent, GuildList, GuildRow, GuildsUnavailable } from "../../../src/dashboard/contract/guilds.ts";
+import { notifyProblem } from "../composables/toasts.ts";
+import { text } from "../text/index.ts";
 
 // 탭 하나에 SSE 연결 하나. 이 연결이 사용자가 볼 수 있는 모든 서버의 "바뀜" 신호를 담고,
 // 서버 목록, 사이드바, 재생 바, 서버 화면이 같이 쓴다(연결 상한이 사용자당이라 화면마다 열면 넘친다).
@@ -47,17 +49,22 @@ export const useGuildsStore = defineStore("guilds", {
   state: () => ({
     guilds: [] as GuildRow[],
     loading: true,
-    /** 디스코드에서 서버 목록을 받지 못해 이미 확인한 서버만 보인다(다시 로그인하면 모두) */
-    relogin: false,
+    /** 디스코드에서 서버 목록을 받지 못해 이미 확인한 서버만 보이는 까닭(없으면 모두 받았다) */
+    unavailable: null as GuildsUnavailable | null,
+    /** 봇의 서버 목록 요청이 실패해 있다(다음에 성공하면 풀린다) */
+    failed: false,
   }),
   actions: {
     async refresh() {
       try {
         const res = await axios.get<GuildList>("/api/guilds");
         this.guilds = res.data.guilds;
-        this.relogin = res.data.relogin === true;
-      } catch {
-        // 지금 목록을 그대로 둔다. 원인은 띠(연결 안 됨, 세션 끝)가 알리고, 다음 신호나 주기 읽기에서 회복한다
+        this.unavailable = res.data.unavailable ?? null;
+        this.failed = false;
+      } catch (error) {
+        // 지금 목록을 그대로 두고, 실패가 이어지는 동안 처음 한 번만 알린다(세션 만료와 연결 끊김은 notifyProblem 이 세션 대화상자와 띠에 맡긴다). 다음 신호나 주기적 갱신에서 복구된다
+        if (!this.failed) notifyProblem(error, text.servers.loadFailed.title);
+        this.failed = true;
       } finally {
         this.loading = false;
       }

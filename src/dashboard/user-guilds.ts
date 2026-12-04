@@ -13,6 +13,7 @@ import { DISCORD_API, discordHttp, type DiscordHttp } from "./discord-api.ts";
 import { tokenStoreOf } from "./session-store.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
+import type { GuildsUnavailable } from "./contract/guilds.ts";
 
 /** 디스코드가 주는 서버 목록에서 읽는 필드. permissions는 서버 단위 권한 비트 */
 type UserGuild = { id: string; name: string; icon: string | null; owner: boolean; permissions: string };
@@ -46,8 +47,12 @@ const failuresOf = (key: string) => {
   return one;
 };
 
+// 토큰을 풀지 못했다고 알린 세션과 그때(세션마다 한 번. IDLE_MS 넘게 쓰지 않거나 세션이 끝나면 잊는다)
+const unreadableTold = new Map<string, number>();
+
 function sweep(now: number) {
   for (const [key, entry] of kept) if (now - entry.usedAt >= IDLE_MS) kept.delete(key);
+  for (const [key, at] of unreadableTold) if (now - at >= IDLE_MS) unreadableTold.delete(key);
 }
 
 function load(key: string, token: string, http: DiscordHttp, now: number) {
@@ -64,7 +69,11 @@ function load(key: string, token: string, http: DiscordHttp, now: number) {
       return res.data;
     })
     .catch((error: unknown) => {
-      if (statusOf(error) === 401) kept.set(key, { at: now, usedAt: now, guilds: null });
+      // 거절된 토큰은 다시 로그인할 때까지 그대로다(디스코드 토큰은 7일이라 오래 쓰는 세션에서는 만료로도 거절된다). 세션마다 처음 한 번만 로그를 남기고 그 뒤로는 디스코드에 묻지 않는다
+      if (statusOf(error) === 401) {
+        kept.set(key, { at: now, usedAt: now, guilds: null });
+        log.info(L.dashboard.userGuildsRejected());
+      }
       throw error;
     })
     .finally(() => loading.delete(key));
@@ -97,37 +106,56 @@ async function userGuilds(key: string, token: string, options: ListOptions = {})
   if (!hit?.guilds || !stale || fresh) return next;
   next.catch((error: unknown) => {
     // 뒤에서 받다 실패하면 다음 요청이 다시 받는다
-    const status = statusOf(error);
-    if (status !== 401 && status !== 429) failuresOf(key).refresh.fail(L.dashboard.userGuildsRefreshFailure({ error: failureOf(error) }));
+    if (statusOf(error) !== 401) failuresOf(key).refresh.fail(L.dashboard.userGuildsRefreshFailure({ error: failureOf(error) }));
   });
   return hit.guilds;
 }
 
+/** 이 요청 세션의 디스코드 토큰. 칸은 있는데 풀지 못하면(SECRETS_KEY 가 바뀐 경우) 세션마다 한 번 warn 을 남기고 null 을 돌려준다 */
+function discordTokenOf(req: Pick<Request, "sessionID" | "sessionStore">, now = Date.now()): string | null {
+  const store = tokenStoreOf(req);
+  const token = store?.readDiscordToken(req.sessionID) ?? null;
+  if (!token && !unreadableTold.has(req.sessionID) && store?.hasDiscordToken(req.sessionID)) {
+    unreadableTold.set(req.sessionID, now);
+    log.warn(L.dashboard.discordTokenUnreadable());
+  }
+  return token;
+}
+
+/** 서버 목록을 받지 못한 까닭(브라우저에 보낸다). 오류에서 HTTP 상태만 읽는다 */
+function unavailableOf(error: unknown): GuildsUnavailable {
+  const status = statusOf(error) ?? null;
+  return { reason: status === 401 ? "rejected" : status === 429 ? "limited" : "failed", status };
+}
+
 /**
  * 이 요청의 사용자가 든 서버 ID. 받지 못하면 ids가 null이고 호출부는 멤버 캐시만 본다(서버마다 REST로 돌아가지 않는다).
- * relogin: 토큰이 없거나(토큰을 두기 전의 세션, SECRETS_KEY를 바꿈) 거절됐다(만료, 승인 철회). 다시 로그인하면 받는다
+ * unavailable: 받지 못한 까닭. 토큰이 없거나(토큰을 두기 전의 세션, SECRETS_KEY를 바꿈) 거절됐으면(만료, 다른 기기의 폐기) 다시 로그인하면 받는다
  */
-async function memberGuildIds(req: Pick<Request, "sessionID" | "sessionStore">, { stale = false, http = discordHttp }: { stale?: boolean; http?: DiscordHttp } = {}) {
-  const token = tokenStoreOf(req)?.readDiscordToken(req.sessionID);
-  if (!token) return { ids: null, relogin: true };
+async function memberGuildIds(req: Pick<Request, "sessionID" | "sessionStore">, { stale = false, http = discordHttp }: { stale?: boolean; http?: DiscordHttp } = {}): Promise<{ ids: Set<string> | null; unavailable: GuildsUnavailable | null }> {
+  const token = discordTokenOf(req);
+  if (!token) return { ids: null, unavailable: { reason: "no-token", status: null } };
   try {
     const guilds = await userGuilds(req.sessionID, token, { stale, http });
-    return { ids: new Set(guilds.map((g) => g.id)), relogin: false };
+    return { ids: new Set(guilds.map((g) => g.id)), unavailable: null };
   } catch (error) {
-    const status = statusOf(error);
-    if (status !== 401 && status !== 429) failuresOf(req.sessionID).list.fail(L.dashboard.userGuildsListFailure({ error: failureOf(error) }));
-    return { ids: null, relogin: status === 401 };
+    if (statusOf(error) !== 401) failuresOf(req.sessionID).list.fail(L.dashboard.userGuildsListFailure({ error: failureOf(error) }));
+    return { ids: null, unavailable: unavailableOf(error) };
   }
 }
 
 /** 세션이 끝났다(로그아웃, 기기 해제). 캐시된 목록을 버린다 */
-const forgetGuilds = (key: string) => kept.delete(key);
+const forgetGuilds = (key: string) => {
+  kept.delete(key);
+  unreadableTold.delete(key);
+};
 
 /** 테스트: 캐시를 비운다 */
 function _resetUserGuilds() {
   kept.clear();
   loading.clear();
+  unreadableTold.clear();
 }
 
-export { userGuilds, memberGuildIds, forgetGuilds, _resetUserGuilds, KEEP_MS, FRESH_GAP_MS, IDLE_MS };
+export { userGuilds, memberGuildIds, discordTokenOf, unavailableOf, forgetGuilds, _resetUserGuilds, KEEP_MS, FRESH_GAP_MS, IDLE_MS };
 export type { UserGuild };
