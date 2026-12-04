@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기, 내 데이터
+// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기, 개인 데이터
 
 const title = "설정";
 const groupTheme = "테마";
@@ -27,8 +27,8 @@ const listening = {
   pauseAndDeleteSub: "새로 기록하지 않고 지금까지의 기록을 모두 삭제해요",
   delete: "기록 삭제",
   deleteSub: "남아 있는 기록을 모두 삭제해요",
-  confirmTitle: "내 청취 기록을 삭제할까요?",
-  confirmBody: "지금까지의 내 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
+  confirmTitle: "개인 청취 기록을 삭제할까요?",
+  confirmBody: "지금까지 기록된 개인 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
   confirmDelete: "삭제",
   loadFailed: "청취 기록 설정을 불러오지 못했어요.",
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
@@ -73,15 +73,15 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-/** 내 데이터 받기와 계정 삭제. 삭제 확인과 결과의 설명은 디스코드와 같은 문장(bot.privacy) */
+/** 개인 데이터 받기와 계정 삭제. 이름과 삭제 확인, 결과의 설명은 디스코드(/privacy)와 같은 문장(bot.privacy) */
 const account = {
-  title: "내 데이터",
-  exportLabel: "내 데이터 받기",
-  exportDesc: "봇에 저장된 내 데이터와 로그인한 기기 기록을 파일로 받아요.",
+  title: "개인 데이터",
+  exportLabel: "개인 데이터 받기",
+  exportDesc: "봇에 저장된 개인 데이터와 로그인한 기기 기록을 파일로 받아요.",
   exportButton: "받기",
-  exportFailed: "내 데이터를 받지 못했어요.",
+  exportFailed: "개인 데이터를 받지 못했어요.",
   eraseLabel: "계정 삭제",
-  eraseDesc: "봇에 저장된 내 데이터를 모두 삭제하고 모든 기기에서 로그아웃해요.",
+  eraseDesc: "봇에 저장된 개인 데이터를 전부 삭제하고 모든 기기에서 로그아웃해요.",
   eraseButton: "삭제",
   eraseFailed: "계정을 삭제하지 못했어요.",
   done: "확인",
