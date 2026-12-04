@@ -13,8 +13,8 @@ const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡�
 const COVER = /\bcover(?:ed)?\b|커버|歌ってみた|불러\s?(?:보았|봤)|カバー|翻唱|弾き語り/i;
 // 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
 const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
-// 제목의 원곡 표시: "(원곡:김건모)"
-const ORIGINAL_IN_TITLE = /(?:원곡|原曲|original)\s*[:：]\s*/i;
+// 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
+const ORIGINAL_IN_TITLE = /(?:원곡|원작|原曲|original)\s*[:：]\s*/i;
 // 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed). 리믹스는 곡 카드가 없을 때만 파생이다
 const DERIVED = /패러디|팬영상|팬메이드|fan[- ]?made|parody|\bbootleg\b|\bmash-?up\b|マッシュアップ|매시업|音MAD|\bytpmv\b|nightcore|sped\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?|\b(?:metal|rock|punk|8-?bit|chiptune|music\s?box|epic|trap|dubstep|phonk)\s+(?:version|edition|ver\b|remix|cover|arrangement)/i;
 const REMIX = /\bremix\b|리믹스|リミックス/i;
@@ -43,6 +43,9 @@ const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP
 // 제목 조각 하나가 영상 종류 표시뿐인 것("｜Official Music Video")
 const NOISE_SEGMENT = /^(?:official\s+)?(?:music\s+video|mv|m\/v|video|audio|lyric\s+video|visualizer)$/i;
 const BRACKET = /[[【(（]([^\]】)）]*)[\]】)）]/g;
+// 대괄호를 먼저 본다. 대괄호 안의 소괄호("【初音ミク(40㍍)】")를 따로 떼면 대괄호 조각이 남는다
+const SQUARE = /[[【]([^\]】]*)[\]】]/g;
+const ROUND = /[(（]([^)）]*)[)）]/g;
 // 괄호 안이 버전 표기면 곡 제목에 남긴다(별칭이 아니다)
 const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|inst|acoustic|tv\s?size|remaster(?:ed)?|full|short|karaoke|off\s?vocal|nightcore)\b/i;
 
@@ -311,11 +314,14 @@ function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: stri
     t = t.slice(0, ori.index) + t.slice(ori.index + ori[0].length);
   }
   let workTag: string | null = null;
-  t = t.replace(BRACKET, (whole, inner: string, at: number) => {
-    const kept = bracketOf(whole, inner, at, cover, out);
-    if (kept.workTag) workTag = kept.workTag;
-    return kept.text;
-  });
+  for (const bracket of [SQUARE, ROUND])
+    t = t.replace(bracket, (whole, inner: string, at: number) => {
+      const kept = bracketOf(whole, inner, at, cover, out);
+      if (kept.workTag) workTag = kept.workTag;
+      return kept.text;
+    });
+  // 끝에 붙은 해시태그("#shorts #vtuber")는 곡 제목이 아니다
+  t = t.replace(/(?:\s+#\p{L}[^\s#]*)+\s*$/u, "");
   if (VOCAL_SYNTH.test(t)) out.vocalSynth = true;
   t = trim(t.replace(/\s*[-–—]?\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*[-–—]?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
   return { t, workTag };
@@ -366,18 +372,16 @@ const shapeBy = (t: string): Split | null => {
   const m = /^[“"']?(.+?)[”"']?\s+by\s+(.+?)(?:\s+from\s+.*)?$/i.exec(t);
   return m ? { title: m[1] as string, artist: m[2] as string, shape: "by" } : null;
 };
+const KAGI_NOISE = /^(?:\s|\||ミュージックビデオ|music\s*video|official|\bmv\b|m\/v|video)+/i;
 // 「곡」이 있으면 그것이 곡이고(『』는 작품에 많이 쓴다), 바로 앞의 이름이 가수다. 앞에 아무것도 없으면 뒤의 첫 이름
 const shapeKagi = (t: string): Split | null => {
   // 중국어 제목은 《곡》이고 「」는 영화 이름에 쓰는 일이 많아 《》를 먼저 본다
   const m = /^(.*?)\s*《\s*(.+?)\s*》/.exec(t) ?? /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
   if (!m) return null;
   const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
-  const after = trim(
-    t
-      .slice(m.index + m[0].length)
-      .split(/[\s"'“”]/)
-      .find((w) => w.trim()) ?? "",
-  );
+  // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다
+  const rest = t.slice(m.index + m[0].length).replace(KAGI_NOISE, "");
+  const after = trim((rest.split(/[\s"'“”]/).find((w) => w.trim()) ?? "").replace(/\s*[(（].*$/, ""));
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };
 const shapeQuote = (t: string): Split | null => {
@@ -424,7 +428,12 @@ const shapeDash = (t: string, c: ReadContext): Split | null => {
   const at = parts.findIndex((p) => same(variants(p), ch) || c.tags.some((tag) => norm(tag).length >= 2 && norm(p) === norm(tag)));
   return at >= 0 ? { artist: parts[at] as string, title: parts.find((_, i) => i !== at) ?? null, shape: "many-named" } : { artist: null, title: t, shape: "many" };
 };
-const SHAPES = [shapeMv, shapeBy, shapeKagi, shapeQuote, shapeSlash, shapeColon, shapeDash];
+// "채널이름-곡": 채널 이름 뒤에 띄어 쓰지 않은 대시
+const shapeChannelDash = (t: string, c: ReadContext): Split | null => {
+  const m = /^(.+?)\s*[-–]\s*(.+)$/.exec(t);
+  return m && variants(m[1] as string).some((v) => channelForms(c.channel).includes(v)) ? { artist: m[1] as string, title: m[2] as string, shape: "dash" } : null;
+};
+const SHAPES = [shapeMv, shapeBy, shapeKagi, shapeQuote, shapeSlash, shapeColon, shapeDash, shapeChannelDash];
 
 // 제목 모양으로 나눈다. "가수 - 곡 / 영제"는 영제를 뗀 앞쪽을 다시 나눈다
 function splitOf(t: string, context: ReadContext): Split {
@@ -490,7 +499,7 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
 }
 
 // 음악이 아닌 영상(게임 시네마틱, 예고편, YTP). 음악을 가리키는 말이 함께 있으면 영상으로 보지 않는다(트레일러 음악, 시네마틱 배경음악)
-const VIDEO_ONLY = /\bcinematic\b|\btrailer\b|\bteaser\b|\bytp\b|youtube\s*poop|시네마틱|예고편|트레일러|ティザー|予告/i;
+const VIDEO_ONLY = /\bcinematic\b|\btrailer\b|\bteaser\b|\bytp\b|youtube\s*poop|시네마틱|예고편|트레일러|ティザー|トレーラー|紹介動画|予告/i;
 const MUSIC_WORD = /\bmusic\b|\bsongs?\b|\btheme\b|\bo\.?s\.?t\b|\bbgm\b|sound\s?track|노래|음악|主題歌|挿入歌|楽曲/i;
 // 악기로 연주한 영상(리코더, 피아노, 계산기). 커버 표시가 없어도 연주한 사람의 커버다
 const PLAYED = /(?:리코더|피아노|기타|계산기|오카리나|칼림바|하모니카|recorder|piano|calculator|ocarina|kalimba|harmonica)\s*(?:로|으로)?\s*(?:연주|쳐\s?(?:보았|봤)|불어\s?(?:보았|봤)|커버|버전|cover\b|ver(?:sion)?\b)|연주해\s?(?:보았|봤)|演奏してみた|弾いてみた|吹いてみた|\bplayed\s+on\s+(?:a\s+)?(?:\w+\s+)?(?:recorder|piano|calculator|ocarina|kalimba)\b/i;

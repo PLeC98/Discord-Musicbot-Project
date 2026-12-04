@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, cleanRecordingTitle } from "../../src/rules/track-title.ts";
+import { readTitle, cleanRecordingTitle, marksOf } from "../../src/rules/track-title.ts";
 
 const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
   const t = readTitle(title, channel, { cover });
@@ -34,6 +34,26 @@ test("보컬 합성 음원 이름: 슬래시 뒤가 이 이름들뿐이면(여�
     assert.deepEqual([t.artists, t.title, t.vocalSynth], [[], "夜明けの歌", true], side);
   }
   assert.deepEqual(read("夜明けの歌 / 星野りん、初音ミク").artists, ["星野りん", "初音ミク"], "사람 이름이 섞이면 가수다");
+});
+
+test("원곡 표시 (원작: 곡)은 원곡으로 떼고, 대괄호 안의 소괄호와 끝의 해시태그도 곡 제목에 남기지 않는다", () => {
+  const parody = readTitle("하늘빛 - 새 노래 (원작: 옛 노래)", "다른 채널");
+  assert.deepEqual([parody.artists, parody.title, parody.original], [["하늘빛"], "새 노래", "옛 노래"]);
+  assert.deepEqual(read("【初音ミク(40㍍)】 夜明けの歌【オリジナル】"), { artists: [], title: "夜明けの歌", work: null, vocalSynth: true });
+  assert.equal(read("하늘빛 - 새벽 노래 #shorts #하늘빛").title, "새벽 노래");
+  assert.equal(read("Symphony #5").title, "Symphony #5", "숫자로 시작하면 해시태그가 아니다");
+});
+
+test("채널 이름 뒤에 붙여 쓴 대시로 가수와 곡을 나누고, 「곡」 뒤의 가수는 영상 종류 표시를 건너뛰고 괄호 속 구성원을 뗀다", () => {
+  assert.deepEqual(read("하늘빛-새벽 노래", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
+  assert.deepEqual(read("하늘빛-새벽 노래", "다른 채널").artists, [], "채널 이름이 아니면 이름의 일부일 수 있다");
+  assert.deepEqual(read("TVアニメ『作品』「夜明けの歌」ミュージックビデオ｜星空バンド(星野りん、月野ゆき)").artists, ["星空バンド"]);
+});
+
+test("음악이 아닌 영상 표시: 트레일러와 소개 영상(음악을 가리키는 말이 없을 때)", () => {
+  assert.equal(marksOf("『作品』セカンドトレーラー", "").video, true);
+  assert.equal(marksOf("『作品』紹介動画", "").video, true);
+  assert.equal(marksOf("『作品』トレーラー 主題歌", "").video, false);
 });
 
 test("녹음 제목: 괄호 속 영상 종류 표시와 보컬 합성 음원 표시는 떼고, 버전 표기와 끝의 기호는 남긴다", () => {
