@@ -76,7 +76,7 @@ class PlayerStream {
    */
   reserve(userKey: string): Slot | null {
     const count = this.perKey.get(userKey) || 0;
-    if (count >= this.options.maxPerUser) return null;
+    if (!this.hasRoom(userKey)) return null;
     this.perKey.set(userKey, count + 1);
     let held = true;
     return {
@@ -87,6 +87,11 @@ class PlayerStream {
         this._releaseKey(userKey);
       },
     };
+  }
+
+  /** 이 사용자가 연결을 더 열 수 있나 */
+  hasRoom(userKey: string): boolean {
+    return (this.perKey.get(userKey) || 0) < this.options.maxPerUser;
   }
 
   _releaseKey(userKey: string) {

@@ -8,10 +8,28 @@ import express, { type Request, type Response } from "express";
 import type { RateLimitInfo } from "express-rate-limit";
 import { PROBLEMS, isCode, type Code, type LooseProblem, type Params } from "../rules/problems.ts";
 import { PROBLEM_PATH, problemBody, type Extra } from "./contract/problem.ts";
+import { warnGate } from "./warn-gate.ts";
+import logger from "../infra/log/logger.ts";
+import { L } from "../infra/log/text.ts";
+const log = logger.child({ category: "dashboard" });
 
-/** 문제로 응답한다. 상태는 목록의 것 */
+// 권한 거절은 warn(코드와 경로마다 warnGate의 구간에 한 번), 그 밖의 거절은 debug. 경로는 라우트의 형식만 남긴다(사용자, 서버 id, 쿼리는 남기지 않는다)
+const DENIED: ReadonlySet<Code> = new Set<Code>(["must-owner", "no-guild-access"]);
+const denied = warnGate();
+function logProblem(res: Response, code: Code, status: number) {
+  // 테스트의 가짜 응답에는 req가 없다
+  const req = (res as { req?: Request }).req;
+  if (!req) return;
+  const matched = (req.route as { path?: unknown } | undefined)?.path;
+  const route = `${req.baseUrl ?? ""}${typeof matched === "string" ? matched : ""}`.replace(/\d{17,20}/g, ":id");
+  const level = DENIED.has(code) && denied(`${code} ${route.toLowerCase()}`) === "warn" ? "warn" : "debug";
+  log[level](L.dashboard.problemSent({ method: req.method, route, code, status }));
+}
+
+/** 문제로 응답한다. 상태는 목록의 것. 어디서 무엇으로 거절했는지 로그에 남긴다 */
 function sendProblem(res: Response, code: Code, params?: Params, extra?: Extra) {
   const body = problemBody(code, params, extra);
+  logProblem(res, code, body.status);
   return res.status(body.status).type("application/problem+json").json(body);
 }
 

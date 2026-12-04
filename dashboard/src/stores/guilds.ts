@@ -9,6 +9,8 @@ import { eventLink } from "../utils/event-link.ts";
 import { checkSession, useUserStore, withUid } from "./user.ts";
 import type { GuildEvent, GuildList, GuildRow, GuildsUnavailable } from "../../../src/dashboard/contract/guilds.ts";
 import { notifyProblem } from "../composables/toasts.ts";
+import { codeLineOf } from "../utils/problem.ts";
+import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
 import { text } from "../text/index.ts";
 
 // 탭 하나에 SSE 연결 하나. 이 연결이 사용자가 볼 수 있는 모든 서버의 "바뀜" 신호를 담고,
@@ -30,6 +32,20 @@ function changedGuild(data: unknown): string | null {
     return typeof event?.g === "string" ? event.g : null;
   } catch {
     return null;
+  }
+}
+
+/** 서버가 SSE 연결을 받아 줄지 묻는다. 거절이면 그 원인을 띠에 적고 열지 않는다. 묻지 못했으면 열어 본다 */
+async function mayOpen(): Promise<boolean> {
+  try {
+    await axios.get("/api/guilds/events/check", { quietSession: true });
+    session.streamRefused = "";
+    return true;
+  } catch (error) {
+    const status = statusOf(error);
+    const code = problemCodeOf(replyOf(error));
+    session.streamRefused = status === undefined ? "" : code ? codeLineOf(code, status) : `HTTP ${status}`;
+    return status === undefined;
   }
 }
 
@@ -94,7 +110,7 @@ export const useGuildsStore = defineStore("guilds", {
       const opened = eventLink({
         url: () => withUid("/api/guilds/events"),
         open: (url) => new EventSource(url, { withCredentials: true }),
-        check: (quiet) => checkSession(quiet),
+        check: async (quiet) => (await checkSession(quiet)) && mayOpen(),
         events: {
           message: (e) => {
             nudgeAll(changedGuild(e.data));
@@ -104,6 +120,7 @@ export const useGuildsStore = defineStore("guilds", {
         },
         onState: (state) => {
           session.streamDown = state !== "open";
+          if (state === "open") session.streamRefused = "";
           if (state !== "open") {
             missed = true;
             startFallback();
@@ -129,6 +146,7 @@ export const useGuildsStore = defineStore("guilds", {
         stopFallback();
         clearTimeout(nudgeTimer);
         session.streamDown = false;
+        session.streamRefused = "";
         missed = true;
       };
       visHandler = onVisibility;
@@ -150,6 +168,7 @@ export const useGuildsStore = defineStore("guilds", {
       fallbackTimer = undefined;
       clearTimeout(nudgeTimer);
       session.streamDown = false;
+      session.streamRefused = "";
       this.loading = true; // 다음 첫 구독 때 로딩 표시부터 시작
     },
   },

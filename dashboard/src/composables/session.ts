@@ -9,6 +9,7 @@
 // meStatus: 그 확인이 401이 아닌 상태로 거절됐다(요청 한도, 서버 오류). 응답이 없었으면 null
 // gateway: 앞단(프록시)이 봇에 연결하지 못해 반환한 상태(502, 503, 504). 응답이 아예 없었으면 null
 // streamDown: 탭의 SSE 연결(stores/guilds)이 열려 있지 않다. 재연결하는 동안은 30초마다 전부 다시 읽는다
+// streamRefused: 서버가 그 연결을 거절한 원인(오류 코드와 HTTP 상태 한 줄). 거절이 아니면 빈 글
 // switched: 다른 탭에서 다른 계정으로 로그인했다. 새로고침할 때까지 요청과 SSE 연결을 막는다.
 //   고치던 내용을 옮겨 적을 수 있게 자동으로 새로고침하지 않는다
 
@@ -19,7 +20,7 @@ import { problemCodeOf, replyOf } from "../utils/request.ts";
 import { notifyProblem } from "./toasts.ts";
 import { text } from "../text/index.ts";
 
-export const session = reactive({ ended: false, reauth: false, offline: false, unverified: false, meStatus: null as number | null, gateway: null as number | null, streamDown: false, switched: false });
+export const session = reactive({ ended: false, reauth: false, offline: false, unverified: false, meStatus: null as number | null, gateway: null as number | null, streamDown: false, streamRefused: "", switched: false });
 
 /** SSE 연결과 주기적 조회를 멈춰야 하는지 반환한다(세션 만료, 계정 변경). 연결을 여닫는 쪽에서 이 상태를 감시한다 */
 export const blocked = (): boolean => session.ended || session.switched;

@@ -75,11 +75,15 @@ test("한꺼번에 열어도, 열고 끊기를 되풀이해도 끝나지 않은 
   const again = Array.from({ length: MAX }, connect);
   assert.deepEqual(await Promise.all(again.map((one) => one.status)), Array(MAX).fill(429));
   assert.equal(g1.fetched, MAX, "끊고 다시 열어도 조회가 늘지 않는다");
+  const refused = await fetch(`${base}/api/guilds/events/check`);
+  assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [429, "too-many-streams"], "화면이 거절된 원인을 묻는다");
 
   // 조회를 풀면 끊긴 연결은 열지 않고 슬롯을 푼다
   open();
   await settle(200);
   assert.equal(stream.perKey.get("u1"), undefined, "슬롯이 모두 풀렸다");
+  assert.equal((await fetch(`${base}/api/guilds/events/check`)).status, 204);
+  assert.equal(stream.perKey.get("u1"), undefined, "묻기는 슬롯을 잡지 않는다");
   gate = new Promise<void>((done) => (open = done));
   open();
   const fresh = connect();
