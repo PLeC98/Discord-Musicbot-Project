@@ -20,6 +20,8 @@ const SHARES_MIN = 0.5;
 const INNER_MAX = 50;
 /** 곡 구간을 곡으로 집계하는 종류 */
 const SEGMENT_KINDS = new Set(["song", "cover", "derivative", "soundtrack"]);
+/** 종류 분포에서 음악으로 묶는 곡 정보의 종류 */
+const MUSIC_KINDS = SEGMENT_KINDS;
 
 type Span = [number, number];
 
@@ -216,11 +218,15 @@ const listOf = (map: Map<string, Tally>, order: (a: StatEntry, b: StatEntry) => 
     .slice(0, limit);
 
 // 출처: Spotify 링크로 넣어 다른 곳에서 재생한 것과 라디오는 따로 집계한다
-/** 종류 분포의 키: 곡 정보의 종류(song, cover, derivative, soundtrack, mix, broadcast, not-music, unknown). 라이브와 라디오는 broadcast, 판정 전은 unknown */
+/**
+ * 종류 분포의 키: music(곡, 커버, 파생, 사운드트랙, 믹스), broadcast(라이브, 라디오), not-music, unknown(판정 전, 모름).
+ * 곡 정보의 세부 종류로 나누지 않는다. 곡과 사운드트랙은 들어온 경로(자동재생 후보의 작품 이름)에 따라 갈리고, 커버, 파생은 곡에 섞여 들어가는 것이 있다
+ */
 function contentKindOf(play: StatPlay, item: StatItem | undefined): string {
-  if (item?.info?.kind === "mix") return "mix";
+  if (item?.info?.kind === "mix") return "music";
   if (isBroadcast(play, item)) return "broadcast";
-  return item?.info?.kind ?? "unknown";
+  const kind = item?.info?.kind;
+  return kind && MUSIC_KINDS.has(kind) ? "music" : (kind ?? "unknown");
 }
 
 function sourceOf(play: StatPlay, item: StatItem | undefined): string {

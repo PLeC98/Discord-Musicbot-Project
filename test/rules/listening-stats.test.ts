@@ -293,13 +293,15 @@ test("곡 줄의 앨범아트는 재생 중 패널에 표시된 앨범아트(요
   assert.deepEqual([loose.songs[0]?.title, loose.songs[0]?.uploader, loose.songs[0]?.thumbnail], ["Spotify 곡", "가수", "https://i.scdn.co/u"]);
 });
 
-test("종류 분포는 곡 정보의 종류: 판정 전은 모름, 라이브와 라디오는 방송, 믹스는 믹스", () => {
-  const items = [item("yt:s", { info: song(["가수"], "곡") }), item("yt:v", { info: { kind: "not-music", artists: [], title: null, songKey: null, confirmed: false } }), item("yt:m", { info: { kind: "mix", artists: [], title: null, songKey: null, confirmed: false } }), item("yt:u")];
-  const plays = [play("s", { itemKey: "yt:s" }), play("v", { itemKey: "yt:v" }), play("m", { itemKey: "yt:m" }), play("u", { itemKey: "yt:u" }), play("l", { itemKey: "yt:u", kind: "live" })];
+test("종류 분포는 음악(곡, 커버, 파생, 사운드트랙, 믹스), 방송(라이브, 라디오), 영상, 알 수 없음(판정 전)", () => {
+  const info = (kind: string) => ({ info: { kind, artists: [], title: null, songKey: null, confirmed: false } });
+  const items = [item("yt:s", { info: song(["가수"], "곡") }), item("yt:c", info("cover")), item("yt:o", info("soundtrack")), item("yt:v", info("not-music")), item("yt:m", info("mix")), item("yt:u")];
+  const plays = [play("s", { itemKey: "yt:s" }), play("c", { itemKey: "yt:c" }), play("o", { itemKey: "yt:o" }), play("v", { itemKey: "yt:v" }), play("m", { itemKey: "yt:m" }), play("u", { itemKey: "yt:u" }), play("l", { itemKey: "yt:u", kind: "live" })];
   const s = run(
     plays,
     plays.map((p) => hour(p.id)),
     items,
   );
-  assert.deepEqual(s.kinds.map((k) => k.key).sort(), ["broadcast", "mix", "not-music", "song", "unknown"]);
+  assert.deepEqual(s.kinds.map((k) => k.key).sort(), ["broadcast", "music", "not-music", "unknown"]);
+  assert.equal(s.kinds.find((k) => k.key === "music")?.plays, 4);
 });

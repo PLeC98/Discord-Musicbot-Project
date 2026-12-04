@@ -48,7 +48,7 @@ function sourceColor(key: string) {
   return platformColor(key);
 }
 // 종류의 색: 로그 카테고리와 같은 검증된 범주 색을 정해진 순서대로. 알 수 없음은 범주가 아니라 회색
-const KIND_COLORS: Record<string, string> = { song: "var(--log-cat-1)", cover: "var(--log-cat-2)", derivative: "var(--log-cat-3)", soundtrack: "var(--log-cat-4)", mix: "var(--log-cat-5)", broadcast: "var(--log-cat-6)", "not-music": "var(--log-cat-7)" };
+const KIND_COLORS: Record<string, string> = { music: "var(--log-cat-1)", broadcast: "var(--log-cat-2)", "not-music": "var(--log-cat-3)" };
 
 const rowsOf = (list: Share[], label: (key: string) => string, color: (key: string) => string) => {
   const total = list.reduce((n, one) => n + one.heardMs, 0) || 1;

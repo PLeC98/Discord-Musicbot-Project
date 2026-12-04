@@ -87,7 +87,7 @@ const shares = {
   sourcesTitle: "출처",
   kindsTitle: "종류",
   sources: { radio: "인터넷 라디오", unknown: "알 수 없음" } as Record<string, string>,
-  kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", mix: "믹스", broadcast: "방송", "not-music": "영상", unknown: "알 수 없음" } as Record<string, string>,
+  kinds: { music: "음악", broadcast: "방송", "not-music": "영상", unknown: "알 수 없음" } as Record<string, string>,
   autoplay: "자동재생 청취 시간",
   share: (percent: string, time: string) => `${percent} · ${time}`,
 };
