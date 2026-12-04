@@ -13,7 +13,8 @@ import sharp from "sharp";
 import logger from "../infra/log/logger.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
-import { codeOf, messageOf } from "../rules/error-kind.ts";
+import { codedError, codeOf, messageOf } from "../rules/error-kind.ts";
+import { dropOrphans, keepLost, removeLost } from "./lost-files.ts";
 import { FAVICON_HISTORY, FAVICON_MIN_SIDE, FAVICON_RESERVE_SIDE, FAVICON_SIZES, type FaviconImage, type FaviconSlot, type FaviconSlots } from "./contract/appearance.ts";
 import type { Code, Params } from "../rules/problems.ts";
 import { L } from "../infra/log/text.ts";
@@ -81,31 +82,82 @@ function slotsFrom(raw: unknown, has: (id: string) => boolean): Map<number, Slot
 
 const indexOf = (map: Map<number, Slot>): Index => ({ slots: Object.fromEntries([...map].map(([size, slot]) => [String(size), slot])) });
 
-/** 슬롯들. 처음 호출할 때 폴더에서 읽고(목록에 없는 파일은 삭제한다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
+// index.json을 마지막으로 읽을 때 파일을 읽지 못했다
+let unread = false;
+
+/** 슬롯들. 처음 호출할 때 폴더에서 읽고(목록에 없는 파일은 치운다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
 function loaded(): Map<number, Slot> {
   if (slots) return slots;
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(dir);
-  } catch (error) {
-    // 아직 하나도 올리지 않았다
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.faviconPathReadFailed({ error: messageOf(error) }));
-  }
-  let raw: unknown = null;
-  try {
-    raw = JSON.parse(fs.readFileSync(path.join(dir, INDEX), "utf8"));
-  } catch (error) {
-    // 목록이 없거나 망가졌다: 빈 슬롯으로
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.faviconListReadFailed({ file: INDEX, error: messageOf(error) }));
-  }
-  const present = new Set(names);
-  slots = slotsFrom(raw, (id) => present.has(`${id}.png`) && present.has(`${id}.reserve.png`));
-  const kept = new Set([INDEX, ...[...slots.values()].flatMap((slot) => slot.history.flatMap((one) => [`${one.id}.png`, `${one.id}.reserve.png`]))]);
-  for (const name of names) if (FILE.test(name) && !kept.has(name)) fs.rmSync(path.join(dir, name), { force: true });
+  const names = namesIn();
+  const { state, raw } = names ? readRaw() : { state: "unread" as const, raw: null };
+  const present = new Set(names ?? []);
+  const read = slotsFrom(raw, (id) => present.has(`${id}.png`) && present.has(`${id}.reserve.png`));
+  // 파일을 읽지 못했으면 기억하지 않는다(다음 호출에 다시 읽고, 그동안 저장은 예외를 던진다)
+  unread = state === "unread";
+  if (state === "unread" || !names) return read;
+  slots = read;
+  tidy(state, raw, names);
   return slots;
 }
 
+// 폴더의 파일 이름. 폴더를 읽지 못하면 null(빈 폴더로 보면 목록의 기록이 모두 빠진 채 저장된다)
+function namesIn(): string[] | null {
+  try {
+    return fs.readdirSync(dir);
+  } catch (error) {
+    // 아직 하나도 올리지 않았다
+    if (codeOf(error) === "ENOENT") return [];
+    log.warn(L.dashboard.faviconPathReadFailed({ error: messageOf(error) }));
+    return null;
+  }
+}
+
+// 슬롯마다 기록(history)이 배열인가
+const isTable = (slots: unknown) => typeof slots === "object" && slots !== null && !Array.isArray(slots) && Object.values(slots).every((one: Partial<Slot> | null) => Array.isArray(one?.history));
+
+// index.json. ok(읽음), none(없음), broken(형식이 깨짐), unread(파일을 읽지 못함)
+function readRaw(): { state: "ok" | "none" | "broken" | "unread"; raw: unknown } {
+  let text: string;
+  try {
+    text = fs.readFileSync(path.join(dir, INDEX), "utf8");
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return { state: "none", raw: null };
+    log.warn(L.dashboard.faviconListUnread({ file: INDEX, error: messageOf(error) }));
+    return { state: "unread", raw: null };
+  }
+  try {
+    const raw = JSON.parse(text) as Partial<Index> | null;
+    if (isTable(raw?.slots)) return { state: "ok", raw };
+    log.warn(L.dashboard.faviconListBroken({ file: INDEX, error: "slots" }));
+    return { state: "broken", raw: null };
+  } catch (error) {
+    log.warn(L.dashboard.faviconListBroken({ file: INDEX, error: messageOf(error) }));
+    return { state: "broken", raw: null };
+  }
+}
+
+// 목록에 없는 파일을 치운다. 목록을 믿을 수 있고 목록에 이름도 없는 것만 삭제하고, 그 밖은 lost/로 옮긴다
+function tidy(state: "ok" | "none" | "broken", raw: unknown, names: string[]) {
+  const kept = new Set([INDEX, ...[...slots!.values()].flatMap((slot) => slot.history.flatMap((one) => [`${one.id}.png`, `${one.id}.reserve.png`]))]);
+  const orphans = names.filter((name) => FILE.test(name) && !kept.has(name));
+  const named = namedIn(raw);
+  const lost = orphans.filter((name) => state !== "ok" || named.has(name.split(".")[0]));
+  keepLost({ dir, index: INDEX, state, lost });
+  dropOrphans(
+    dir,
+    orphans.filter((name) => !lost.includes(name)),
+  );
+}
+
+// 목록에 이름이 나오는 이미지의 id(형식 검사에서 떨어진 기록, 모르는 크기의 기록까지)
+function namedIn(raw: unknown): Set<string> {
+  const table = (raw as Partial<Index> | null)?.slots ?? {};
+  const rows = Object.values(table).flatMap((one: Partial<Slot> | null) => (Array.isArray(one?.history) ? (one.history as unknown[]) : []));
+  return new Set(rows.map((row) => String((row as { id?: unknown } | null)?.id)));
+}
+
 function save(map: Map<number, Slot>) {
+  if (unread) throw codedError("EBUSY", L.dashboard.faviconListUnsaved());
   fs.mkdirSync(dir, { recursive: true });
   writeAtomic(path.join(dir, INDEX), `${JSON.stringify(indexOf(map), null, 2)}\n`);
 }
@@ -355,6 +407,8 @@ function faviconCount(): number {
 /** 파비콘을 모두 비운다(디스플레이 설정 초기화). 삭제한 이미지 수 */
 function clearFavicons(): number {
   const removed = faviconCount();
+  removeLost(dir);
+  unread = false;
   replaceFavicons({ slots: slotsFrom(null, () => false), files: new Map() });
   return removed;
 }
@@ -363,6 +417,7 @@ function clearFavicons(): number {
 function _useDir(folder: string) {
   dir = folder;
   slots = null;
+  unread = false;
   avatar = null;
   changed();
 }

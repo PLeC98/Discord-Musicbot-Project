@@ -14,7 +14,8 @@ import { PROJECT } from "../../infra/project-paths.ts";
 import { freeBytesOf, roomIn } from "../../infra/disk.ts";
 import logger from "../../infra/log/logger.ts";
 import { bestEffort } from "../../infra/best-effort.ts";
-import { codeOf, messageOf } from "../../rules/error-kind.ts";
+import { codedError, codeOf, messageOf } from "../../rules/error-kind.ts";
+import { dropOrphans, keepLost, removeLost } from "../lost-files.ts";
 import { isCode, type Code } from "../../rules/problems.ts";
 import {
   LOGIN_BG_BEFORE_EDIT,
@@ -153,26 +154,35 @@ function isStored(value: unknown): value is Stored {
   return known && numbers && stages && isProblem(one.problem) && isPosition(one.position) && Array.isArray(one.media?.stills);
 }
 
-// 저장 위치의 index.json을 읽기만 한다(쓸 만한 형식, 폴더가 있는 기록만)
-function readIndex(folder = dir): Index {
-  let raw: Partial<Index> | null = null;
+// 저장 위치의 index.json. state: ok(읽음), none(없음), broken(형식이 깨짐), unread(파일을 읽지 못함)
+function readRaw(): { state: "ok" | "none" | "broken" | "unread"; raw: Partial<Index> | null } {
+  let text: string;
   try {
-    raw = JSON.parse(fs.readFileSync(path.join(folder, INDEX), "utf8")) as Partial<Index>;
+    text = fs.readFileSync(path.join(dir, INDEX), "utf8");
   } catch (error) {
-    // 아직 없거나 망가졌다: 빈 기록으로
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.backgroundIndexReadFailed({ file: INDEX, error: messageOf(error) }));
+    if (codeOf(error) === "ENOENT") return { state: "none", raw: null };
+    log.warn(L.dashboard.backgroundIndexUnread({ file: INDEX, error: messageOf(error) }));
+    return { state: "unread", raw: null };
   }
-  const items = (Array.isArray(raw?.items) ? raw.items : []).filter(isStored).filter((one) => fs.existsSync(path.join(folder, one.id)));
+  try {
+    const raw = JSON.parse(text) as Partial<Index> | null;
+    if (Array.isArray(raw?.items)) return { state: "ok", raw };
+    log.warn(L.dashboard.backgroundIndexBroken({ file: INDEX, error: "items" }));
+  } catch (error) {
+    log.warn(L.dashboard.backgroundIndexBroken({ file: INDEX, error: messageOf(error) }));
+  }
+  return { state: "broken", raw: null };
+}
+
+// 쓸 만한 형식, 폴더가 있는 기록만
+function indexFrom(raw: Partial<Index> | null): Index {
+  const items = (raw?.items ?? []).filter(isStored).filter((one) => fs.existsSync(path.join(dir, one.id)));
   const current = items.some((one) => one.id === raw?.current) ? (raw!.current as string) : null;
   return { current, items, options: optionsFrom(raw?.options), limits: limitsFrom(raw?.limits) };
 }
 
-/** 기록. 처음 호출할 때 index.json을 읽고(하던 단계가 있으면 이어서 할 것으로 적고, 목록에 없는 폴더는 삭제한다), 그 뒤로는 바꿀 때 같이 고친다 */
-function loaded(): Index {
-  if (index) return index;
-  index = readIndex();
-  for (const one of index.items) if (one.stage) one.resumed = true;
-  const { items } = index;
+// 목록에 없는 폴더를 치운다. 목록을 믿을 수 있고 목록에 이름도 없는 것(올리다 끊긴 것)만 삭제하고, 그 밖은 lost/로 옮긴다
+function tidy(state: "ok" | "none" | "broken", raw: Partial<Index> | null, kept: Index) {
   let names: string[] = [];
   try {
     names = fs.readdirSync(dir);
@@ -180,15 +190,42 @@ function loaded(): Index {
     // 아직 하나도 올리지 않았다
     if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.backgroundPathReadFailed({ error: messageOf(error) }));
   }
-  const kept = new Set(items.map((one) => one.id));
-  for (const name of names) if (LOGIN_BG_ID.test(name) && !kept.has(name)) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+  const listed = new Set(kept.items.map((one) => one.id));
+  const orphans = names.filter((name) => LOGIN_BG_ID.test(name) && !listed.has(name));
+  // 형식 검사에서 떨어진 기록의 폴더
+  const named = new Set((raw?.items ?? []).map((one: Partial<Stored> | null) => one?.id));
+  const lost = orphans.filter((name) => state !== "ok" || named.has(name));
+  keepLost({ dir, index: INDEX, state, lost });
+  dropOrphans(
+    dir,
+    orphans.filter((name) => !lost.includes(name)),
+  );
+}
+
+/**
+ * 기록. 처음 호출할 때 index.json을 읽고(하던 단계가 있으면 이어서 하도록 표시하고, 목록에 없는 폴더를 치운다), 그 뒤로는 바꿀 때 같이 고친다.
+ * 파일을 읽지 못하면 빈 기록을 주되 기억하지 않는다(다음 호출에 다시 읽고, 그동안 저장은 예외를 던진다)
+ */
+function loaded(): Index {
+  if (index) return index;
+  const { state, raw } = readRaw();
+  const read = indexFrom(raw);
+  if (state === "unread") return read;
+  index = read;
+  for (const one of index.items) if (one.stage) one.resumed = true;
+  tidy(state, raw, index);
   return index;
 }
 
 function save() {
+  // 여기서 다시 읽지 않는다(읽지 못한 동안 고친 것이 빠진 채 저장된다)
+  if (!index) throw codedError("EBUSY", L.dashboard.backgroundIndexUnsaved());
   fs.mkdirSync(dir, { recursive: true });
-  writeAtomic(path.join(dir, INDEX), `${JSON.stringify(loaded(), null, 2)}\n`);
+  writeAtomic(path.join(dir, INDEX), `${JSON.stringify(index, null, 2)}\n`);
 }
+
+/** lost/로 옮겨 둔 것을 삭제한다(디스플레이 설정 초기화) */
+const clearLost = () => removeLost(dir);
 
 const items = () => loaded().items;
 const find = (id: string) => (LOGIN_BG_ID.test(id) ? (items().find((one) => one.id === id) ?? null) : null);
@@ -377,5 +414,5 @@ function _useDir(folder: string) {
   index = null;
 }
 
-export { loaded, save, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
+export { loaded, save, clearLost, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
 export type { Stored, Estimate, Media, Index };

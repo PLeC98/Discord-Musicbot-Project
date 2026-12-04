@@ -186,6 +186,47 @@ test("다시 시작해도(폴더를 다시 읽어도) 남아 있고, 목록에 �
   assert.ok(!fs.existsSync(path.join(DIR, "zzzzzzzzzz.png")));
 });
 
+test("목록이 깨졌거나 형식 검사에서 떨어진 기록의 이미지는 삭제하지 않고 lost 폴더로 옮긴다. 초기화하면 함께 삭제한다", async () => {
+  await put(48, await square(48));
+  const id = (await slot(48)).current!;
+  const lost = () =>
+    fs.existsSync(path.join(DIR, "lost"))
+      ? fs
+          .readdirSync(path.join(DIR, "lost"))
+          .map((name) => name.replace(/^[0-9]+-/, ""))
+          .sort()
+      : [];
+  fs.writeFileSync(path.join(DIR, "index.json"), "{ 깨짐");
+  store._useDir(DIR);
+  assert.equal((await slot(48)).current, null);
+  assert.deepEqual(lost(), [`${id}.png`, `${id}.reserve.png`, "index.json"].sort());
+  store.clearFavicons();
+  assert.deepEqual(lost(), []);
+
+  await put(48, await square(48));
+  const other = (await slot(48)).current!;
+  const text = fs.readFileSync(path.join(DIR, "index.json"), "utf8");
+  fs.writeFileSync(path.join(DIR, "index.json"), text.replace(/"bytes": [0-9]+/, '"bytes": "모르는 형식"'));
+  store._useDir(DIR);
+  assert.equal((await slot(48)).current, null);
+  assert.deepEqual(lost(), [`${other}.png`, `${other}.reserve.png`, "index.json.bak"].sort());
+});
+
+test("목록 파일을 읽지 못하면(잠김 등) 아무것도 치우지 않고, 저장하지 않고, 다음에 다시 읽는다", async () => {
+  await put(48, await square(48));
+  const index = path.join(DIR, "index.json");
+  const aside = `${index}.aside`;
+  fs.renameSync(index, aside);
+  // 폴더라서 파일로 읽을 수 없다
+  fs.mkdirSync(index);
+  store._useDir(DIR);
+  assert.equal((await slot(48)).current, null);
+  assert.equal((await put(32, await square(32))).status >= 500, true, "저장하지 않는다");
+  fs.rmdirSync(index);
+  fs.renameSync(aside, index);
+  assert.notEqual((await slot(48)).current, null);
+});
+
 test("거절: 쓰지 않는 크기, 이미지가 아니거나 형식 밖, 정사각형 아님, 너무 작음", async () => {
   assert.deepEqual(await codeOf(await put(64, await square(64))), [404, "route-not-found"]);
   assert.deepEqual(await codeOf(await put(32, Buffer.from("not an image"))), [400, "bad-image"]);

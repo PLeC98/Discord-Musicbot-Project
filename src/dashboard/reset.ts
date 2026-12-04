@@ -112,6 +112,7 @@ function resetDisplay(by: string) {
   const favicons = appearance.clearFavicons();
   const backgrounds = backgroundStore.items().length;
   backgroundRunner.stopAll();
+  backgroundStore.clearLost();
   backgroundStore.replace({ current: null, items: [], options: LOGIN_BG_OPTIONS_DEFAULT, limits: LOGIN_BG_LIMITS_DEFAULT });
   log.warn({ sub: "admin" }, L.dashboard.displayReset({ favicons, backgrounds, by }));
   return { favicons, backgrounds };

@@ -265,6 +265,46 @@ test("봇이 다시 시작하면 하던 단계부터 이어서 한다", async ()
   assert.equal((await item(b)).resumed, false);
 });
 
+test("기록 파일이 깨졌거나 형식 검사에서 떨어진 배경의 폴더는 삭제하지 않고 lost 폴더로 옮긴다. 목록을 믿을 수 있고 이름도 없는 폴더만 삭제한다", async () => {
+  const id = await upload();
+  await stepUntil(id, (one) => one.phase === "editing");
+  runner._reset();
+  useFakeExecutors();
+  const lost = () =>
+    fs.existsSync(path.join(DIR, "lost"))
+      ? fs
+          .readdirSync(path.join(DIR, "lost"))
+          .map((name) => name.replace(/^[0-9]+-/, ""))
+          .sort()
+      : [];
+  const index = path.join(DIR, "index.json");
+  const text = fs.readFileSync(index, "utf8");
+  const stray = "z".repeat(24);
+  fs.mkdirSync(path.join(DIR, stray));
+  store._useDir(DIR);
+  assert.deepEqual([store.items().length, fs.existsSync(path.join(DIR, stray)), lost()], [1, false, []]);
+
+  fs.writeFileSync(index, text.replace(/"fps": [0-9.]+/, '"fps": "모르는 형식"'));
+  store._useDir(DIR);
+  assert.deepEqual([store.items().length, fs.existsSync(path.join(DIR, id))], [0, false]);
+  assert.deepEqual(lost(), [id, "index.json.bak"].sort());
+
+  store.clearLost();
+  fs.mkdirSync(path.join(DIR, id));
+  fs.writeFileSync(index, "{ 깨짐");
+  store._useDir(DIR);
+  store.loaded();
+  assert.deepEqual(lost(), [id, "index.json"].sort());
+
+  // 파일을 읽지 못하면 치우지도 저장하지도 않는다
+  fs.mkdirSync(path.join(DIR, stray));
+  fs.mkdirSync(index);
+  store._useDir(DIR);
+  assert.equal(store.items().length, 0);
+  assert.throws(() => store.save());
+  assert.equal(fs.existsSync(path.join(DIR, stray)), true);
+});
+
 test("요청 검사: 크롭, 구간, 썸네일 장면, 영상 길이, 한도, 화면 값", async () => {
   const id = await upload();
   await stepUntil(id, (one) => one.phase === "editing");
