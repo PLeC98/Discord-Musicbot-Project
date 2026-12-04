@@ -215,12 +215,12 @@ test("조회 워커가 앨범 통째 영상의 챕터를 영상의 열쇠로 찾
     hours: [hourOf("album", "vc-pub"), hourOf("dawn", "vc-pub")],
   });
   listening.putAudioMeta({ ...itemOf("yt:album"), title: "하늘빛 - 새벽 (Full Album)" }, { v: 3, title: "하늘빛 - 새벽 (Full Album)", chapters }, "yt-dlp", START);
-  const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, rule_version, judged_at) VALUES (?, ?, ?, ?, ?, ?, ?, 7, 0)");
+  const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, album, rule_version, judged_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 7, 0)");
   const targets = ["yt:album", "yt:dawn", "seg:album:yt:album:새벽", "seg:album:yt:album:바람"];
-  put.run("yt:album", "mix", JSON.stringify(["하늘빛"]), null, "none", null, null);
-  put.run("yt:dawn", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "title-channel", "하늘빛\u0000새벽");
-  put.run("seg:album:yt:album:새벽", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "album", "하늘빛\u0000새벽");
-  put.run("seg:album:yt:album:바람", "song", JSON.stringify(["하늘빛"]), "바람", "confirmed", "album", "하늘빛\u0000바람");
+  put.run("yt:album", "mix", JSON.stringify(["하늘빛"]), null, "none", null, null, "새벽");
+  put.run("yt:dawn", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "title-channel", "하늘빛\u0000새벽", null);
+  put.run("seg:album:yt:album:새벽", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "album", "하늘빛\u0000새벽", null);
+  put.run("seg:album:yt:album:바람", "song", JSON.stringify(["하늘빛"]), "바람", "confirmed", "album", "하늘빛\u0000바람", null);
   try {
     const r = await guildStats(guild as never, viewer as never, "all", NOW);
     assert.ok(r.ok);

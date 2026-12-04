@@ -210,6 +210,9 @@ test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(�
   assert.equal(video({}, 40, ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"]).kind, "mix", "챕터에 저마다 가수가 있으면 보통 믹스");
   const photo = judgeTrack(input({ raw: { v: 3, title: "하늘빛 - Photo Album", channel: "하늘빛", category: "Music" }, lengthMs: 200_000 }));
   assert.deepEqual([photo.kind, photo.title], ["song", "Photo Album"], "곡 이름의 album 낱말은 앨범 표시가 아니다");
+  const edited = judgeTrack(input({ raw: { v: 3, title: "여름 노래 믹스", channel: "모음 채널", category: "Music", chapters: ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"].map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title })) }, lengthMs: 40 * 60_000, edit: { set: { artists: ["하늘빛"] } } }));
+  assert.deepEqual([edited.kind, edited.album], ["mix", null], "보통 믹스의 가수를 고쳐도 앨범 이름이 없어 앨범 챕터로 쓰지 않는다");
+  assert.equal(album.album, "새벽", "앨범 이름이 앨범 통째 영상의 표시");
 });
 
 test("앨범 표시 없는 긴 챕터 영상(클래식의 악장)은 앨범 판정이 가로채지 않고 작곡가 카드로 판정한다", () => {

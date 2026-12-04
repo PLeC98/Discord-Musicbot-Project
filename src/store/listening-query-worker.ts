@@ -88,7 +88,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
 function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): Map<string, StatItem> {
   const get = conn.prepare(
     `SELECT i.key, i.platform, i.title, i.uploader, i.uploader_id, i.thumbnail, t.kind AS t_kind, t.artists AS t_artists, t.title AS t_title, t.song_key AS t_song_key, t.work_key AS t_work_key, t.evidence AS t_evidence,
-            t.genres AS t_genres, t.release_year AS t_release_year, CASE WHEN t.kind = 'mix' THEN i.raw END AS mix_raw
+            t.genres AS t_genres, t.release_year AS t_release_year, t.album AS t_album, CASE WHEN t.kind = 'mix' THEN i.raw END AS mix_raw
      FROM items i LEFT JOIN track_info t ON t.target = i.key WHERE i.key = ?`,
   );
   const out = new Map<string, StatItem>();
@@ -96,8 +96,8 @@ function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): M
     const r = get.get(key) as Row | undefined;
     if (!r) continue;
     const info = groupedInfo(r, groups);
-    // 가수가 있는 믹스는 앨범 통째 영상이라 챕터마다 영상의 열쇠로 판정을 찾는다
-    const album = r.mix_raw && ARRAY(r.t_artists).length > 0;
+    // 앨범 이름과 가수가 있는 믹스는 앨범 통째 영상이라 챕터마다 영상의 열쇠로 판정을 찾는다
+    const album = r.mix_raw && str(r.t_album) !== null && ARRAY(r.t_artists).length > 0;
     const chapters = r.mix_raw ? chaptersOf(json(r.mix_raw).chapters).map((c) => (album ? { ...c, key: albumSegmentKeyOf(key, c.title) } : c)) : [];
     out.set(key, { key, platform: str(r.platform), title: str(r.title), uploader: str(r.uploader), uploaderId: str(r.uploader_id), thumbnail: str(r.thumbnail), info, ...(chapters.length ? { chapters } : {}) });
   }

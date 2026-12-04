@@ -456,7 +456,8 @@ function album(c: Ctx): TrackInfo | null {
   const artist = c.T.length === 1 ? c.T[0] : undefined;
   if (!artist || !c.TisU || LABELS.test(r.channel) || TOPIC.test(r.channel)) return null;
   const name = trim((c.t.title ?? "").replace(ALBUM, "").replace(/[\s\-–~(（[【)）\]】]+$/, ""));
-  return { ...c.base, kind: "mix", artists: [artist], album: name || null };
+  // 앨범 이름(album 칸)이 앨범 통째 영상의 표시다. 사람의 수정은 이 칸을 바꾸지 않아 보통 믹스가 앨범으로 뒤집히지 않는다
+  return { ...c.base, kind: "mix", artists: [artist], album: name || r.title };
 }
 
 // 앨범 표시가 있는 20분 넘는 음악 영상(모음, 음악 아님, 여러 가수 표시는 뺀다)

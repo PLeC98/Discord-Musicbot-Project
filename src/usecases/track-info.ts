@@ -174,9 +174,9 @@ function judgeSome(keys: string[]) {
 }
 
 // 믹스로 판정한 영상의 챕터 제목을 곡 구간의 제목으로 쓴다(쓰면 판정 대기열에 들어간다).
-// 앨범 통째 영상(가수가 있는 믹스)은 영상마다 따로인 열쇠에 "가수 - 곡" 글로 쓴다
+// 앨범 통째 영상(앨범 이름과 가수가 있는 믹스)은 영상마다 따로인 열쇠에 "가수 - 곡" 글로 쓴다
 function putChapters(inputs: TrackInput[], rows: TrackInfo[], at: number) {
-  const mixes = new Map(rows.filter((r) => r.kind === "mix").map((r) => [r.target, r.artists[0] ?? null]));
+  const mixes = new Map(rows.filter((r) => r.kind === "mix").map((r) => [r.target, r.album !== null ? (r.artists[0] ?? null) : null]));
   const titles = inputs.flatMap((input) => {
     if (!mixes.has(input.key)) return [];
     const artist = mixes.get(input.key);
