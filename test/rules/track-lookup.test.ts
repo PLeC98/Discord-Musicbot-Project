@@ -293,7 +293,7 @@ test("AcoustID 녹음은 제목 있는 녹음이 있는 결과 중 점수가 가
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: other, [ARTIST7]: artist({ id: "a7", name: "올린 사람", aliases: [] }) }), NOW, on).wants, [FIND_ARTIST]);
 });
 
-test("이름 짝: 소리로 찾은 녹음의 곡 제목이 같은 글자 체계로 다르면 다른 곡의 녹음이라 곡 짝을 잇지 않고, VocaDB 별칭은 기호를 떼고 두 글자 이상만 잇는다", () => {
+test("이름 짝: 소리로 찾은 녹음의 곡 제목이 같은 글자 체계인데도 다르면 다른 곡의 녹음이라 곡 짝을 잇지 않고, VocaDB 별칭은 기호를 떼고 두 글자 이상만 잇는다", () => {
   const on = { acoustid: true };
   const songs = (title: string) =>
     planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec({ title })]), [REC]: rec({ title }), [ARTIST]: artist() }), NOW, on)

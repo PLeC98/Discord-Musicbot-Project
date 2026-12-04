@@ -39,7 +39,7 @@ test("요청 측의 이름: Spotify 링크, 확신도 high이고 가수 이름�
   assert.deepEqual([viaSpotify.artists, viaSpotify.title, viaSpotify.releaseYear, viaSpotify.evidenceSource], [["米津玄師"], "Lemon", 2018, "spotify"], "Spotify가 자동재생 후보보다 먼저");
   const autoplay = judgeTrack(input({ requests: [{ autoplay: { confidence: "high", artistIs: "artist", artist: "가수", title: "곡" } }] }));
   assert.deepEqual([autoplay.artists, autoplay.evidenceSource], [["가수"], "autoplay"]);
-  // 확인하지 않는 후보: 확신도 medium은 후보의 이름, 가수 자리가 작품이면 가수 없는 작품의 곡, 채널 이름이면 이름 없음
+  // 확인하지 않는 후보: 확신도 medium은 후보의 이름, 가수 자리가 작품이면 가수 없는 작품의 곡, 채널 이름이면 이름을 쓰지 않는다
   const weak = (over: Record<string, unknown>) => judgeTrack(input({ requests: [{ autoplay: { artist: "가수", title: "곡", ...over } }] }));
   const medium = weak({ confidence: "medium", artistIs: "artist" });
   assert.deepEqual([medium.evidence, medium.artists, medium.title], ["candidate", ["가수"], "곡"]);
@@ -143,7 +143,7 @@ test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가
 test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름을 확인된 것으로, 찾은 영상은 소리로 찾은 녹음이 후보와 어긋나지 않을 때만 녹음으로 확인한다", () => {
   const ask = (autoplay: Record<string, unknown>, over: Partial<TrackInput> = {}) => judgeTrack(input({ requests: [{ autoplay }], ...over }));
   const file = ask({ source: "anisongdb", artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta" }, { key: "dl:1", kind: "file" });
-  assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 그 곡이다");
+  assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 후보의 곡으로 확인한다");
   const work = ask({ artistIs: "work", artist: "작품", title: "곡" }, { key: "dl:2", kind: "file" });
   assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["soundtrack", "none", "작품", []]);
   const medium = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "medium" };
@@ -156,7 +156,7 @@ test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름�
   assert.deepEqual(judgeTrack(input({ heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } })).artists, ["星野りん"], "후보가 없으면 녹음만으로");
 });
 
-test("자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 것으로 쓰고, 녹음 제목의 영상 종류와 보컬 합성 표시는 뗀다(버전은 남긴다)", () => {
+test("자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 이름으로 쓰고, 녹음 제목의 영상 종류와 보컬 합성 표시는 뗀다(버전은 남긴다)", () => {
   const high = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "high" };
   const named = judgeTrack(input({ requests: [{ autoplay: high }], heard: { artists: ["星野りん"], title: "君の歌 (Official Music Video)", lengthMs: null } }));
   assert.deepEqual([named.evidenceSource, named.artists, named.title], ["acoustid", ["星野りん"], "君の歌"]);

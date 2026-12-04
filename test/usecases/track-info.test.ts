@@ -111,7 +111,7 @@ test("곡 구간: 라디오 제목은 쓰면 바로 판정하고, 믹스로 판�
   }
 });
 
-test("판정의 재료: 다른 플랫폼에서 요청한 곡의 영상처럼 항목에 길이가 없으면 재생이 쓴 음원 길이를 쓴다", () => {
+test("판정의 재료: 다른 플랫폼에서 요청한 곡의 영상처럼 항목에 길이가 없으면 재생 기록의 음원 길이를 쓴다", () => {
   listening.write({ items: [{ ...itemOf("yt:asked"), title: null, uploader: null, lengthMs: null }], plays: [playOf("p-asked", "yt:asked", "g3")] });
   assert.equal(inputsOf(["yt:asked"])[0]?.lengthMs, 200_000);
 });

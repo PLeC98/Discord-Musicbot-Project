@@ -145,7 +145,7 @@ function fromSpotify(request: RequestMeta): Named | null {
   return { artists, featured: [], title, album: str(spotify?.album), releaseYear: yearOf(spotify?.releaseDate), genres: [], source: "spotify" };
 }
 
-// 자동재생 후보. 가수 이름이 실제 가수이고, 유튜브에서 확신도 high로 찾았거나 출처가 준 음원 파일(file)을 그대로 튼 것일 때만
+// 자동재생 후보. 가수 이름이 실제 가수이고, 유튜브에서 확신도 high로 찾았거나 출처가 준 음원 파일(file)을 그대로 튼 것일 때만 쓴다
 function fromAutoplay(request: RequestMeta, file: boolean): Named | null {
   const a = request.autoplay;
   if (!a || a.artistIs !== "artist" || !(a.confidence === "high" || file)) return null;
@@ -171,14 +171,14 @@ function namedOf(input: TrackInput): Named | null {
   return null;
 }
 
-// 글자 체계가 라틴 문자인가(로마자로 적은 이름과 원문 표기는 비교할 수 없다)
+// 글자 체계가 라틴 문자인지 본다(로마자로 적은 이름과 원문 표기는 비교할 수 없다)
 const latin = (s: string) => !/[぀-ヿ一-鿿가-힣Ѐ-ӿ]/.test(s);
-// 두 이름 목록이 같은 사람인가: 하나라도 같으면 true, 글자 체계가 모두 달라 비교할 수 없으면 null, 아니면 false
+// 두 이름 목록이 같은 사람인지 본다: 하나라도 같으면 true, 글자 체계가 모두 달라 비교할 수 없으면 null, 아니면 false
 function samePerson(a: readonly string[], b: readonly string[]): boolean | null {
   if (a.some((x) => b.some((y) => same(variants(x), variants(y))))) return true;
   return a.some((x) => b.some((y) => latin(x) === latin(y))) ? false : null;
 }
-/** 두 곡 제목이 같은가(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 글자 체계가 달라 비교할 수 없으면 null */
+/** 두 곡 제목이 같은지 본다(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 글자 체계가 달라 비교할 수 없으면 null */
 const sameTitle = (a: string, b: string): boolean | null => (overlaps(a, b) ? true : latin(a) === latin(b) ? false : null);
 
 // 자동재생 후보가 준 이름: 곡 제목, 가수(가수 자리가 실제 가수일 때), 작품(가수 자리가 작품일 때)
@@ -191,17 +191,17 @@ function autoplayNames(input: TrackInput): Given | null {
   return { title, names: a.artistIs === "artist" && artist ? withFeatured(artist) : null, work: a.artistIs === "work" ? (str(a.work) ?? artist) : null };
 }
 
-// 녹음이 후보의 곡 제목, 가수와 어긋나지 않는가(찾은 영상이 커버일 수 있다)
+// 녹음이 후보의 곡 제목, 가수와 어긋나지 않는지 본다(찾은 영상이 커버일 수 있다)
 const fitsGiven = (heard: Heard, given: Given | null) => !given || (sameTitle(heard.title, given.title) !== false && (!given.names || samePerson(heard.artists, given.names.artists) !== false));
 
-// 자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 것으로 쓴다(후보는 로마자 표기가 많고 녹음은 원문 표기라 같은 곡의 다른 영상과 합쳐진다)
+// 자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 이름으로 쓴다(후보는 로마자 표기가 많고 녹음은 원문 표기라 같은 곡의 다른 영상과 합쳐진다)
 function heardOverAutoplay(input: TrackInput, named: Named | null): Named | null {
   if (named?.source !== "autoplay") return named;
   const heard = usableRecording(input);
   return heard && fitsGiven(heard, autoplayNames(input)) ? { artists: heard.artists, featured: heard.featured ?? [], title: heard.title, album: null, releaseYear: null, genres: [], source: "acoustid" } : named;
 }
 
-// 제목이 없는 항목(다른 플랫폼에서 요청한 곡의 영상, 출처가 준 음원 파일): 소리로 찾은 녹음, 없거나 어긋나면 자동재생 후보의 이름(확인하지 않는다)
+// 제목이 없는 항목(다른 플랫폼에서 요청한 곡의 영상, 출처가 준 음원 파일): 소리로 찾은 녹음을 쓰고, 없거나 어긋나면 자동재생 후보의 이름을 쓴다(후보는 확인하지 않는다)
 function requested(input: TrackInput, base: TrackInfo): TrackInfo {
   const given = autoplayNames(input);
   const heard = usableRecording(input);
@@ -622,7 +622,7 @@ function usableRecording(input: TrackInput): Heard | null {
 const usableHeard = (c: Ctx): Heard | null => (c.marks.compilation || c.songCards.length >= 3 ? null : usableRecording(c.r.input));
 
 // 녹음이 다른 사람의 녹음이다: 곡 제목은 맞는데 가수가 제목의 가수와도 채널과도 다르고(같은 글자 체계로 비교했을 때) 영상 제목에 없다.
-// AcoustID 의 녹음에 다른 가수의 커버가 잘못 이어진 경우다. 곡 제목이 다르면 제목을 잘못 읽은 것일 수 있어 녹음을 쓴다
+// AcoustID의 녹음에 다른 가수의 커버가 잘못 이어진 경우다. 곡 제목이 다르면 영상 제목을 잘못 읽은 것일 수 있어 녹음을 쓴다
 function otherSinger(c: Ctx, heard: Heard): boolean {
   const singers = c.T.filter((n) => !VOCAL_SYNTH.test(n));
   if (!singers.length || samePerson(heard.artists, singers) !== false || sameTitle(heard.title, c.songTitle) === false) return false;

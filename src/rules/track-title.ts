@@ -6,7 +6,7 @@
 
 /** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다 */
 const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|ナースロボ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠/i;
-/** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름들뿐이면(、, &로 여럿) 가수가 아니라 보컬 합성 음원이다. 뒤의 SV, AI, V4X 같은 판 표시는 떼고 본다 */
+/** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름들뿐이면(、나 &로 여럿을 이어도) 가수가 아니라 보컬 합성 음원이다. 뒤의 SV, AI, V4X 같은 버전 표시는 떼고 본다 */
 const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower|ナースロボ[_＿]?タイプ[TＴ])(?:\s*(?:SV|AI|NT|V\d+X?))?$/i;
 
 // 커버 표시(제목). 설명란에서는 원곡 줄을 따로 본다
@@ -36,7 +36,7 @@ const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|anim
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
 const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
-// 맨 앞 괄호의 이 말은 작품이 아니라 영상의 설명이다
+// 맨 앞 괄호의 이 말은 작품이 아니라 영상의 설명 문구다
 const TAG_NOT_WORK = /노래|\bsongs?\b|曲|歌|公式|\bofficial\b|오리지널|オリジナル/i;
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
@@ -388,14 +388,14 @@ const shapeQuote = (t: string): Split | null => {
   const m = /^(.+?)\s*['‘’“"]\s*(.+?)\s*['‘’”"]/.exec(t);
   return m && trim(m[1]).length > 1 ? { artist: m[1] as string, title: m[2] as string, shape: "quote" } : null;
 };
-// "이름、이름", "이름&이름"이 모두 보컬 합성 음원 이름인가
+// "이름、이름", "이름&이름"이 모두 보컬 합성 음원 이름인지 본다
 const synthOnly = (side: string) =>
   side
     .split(/\s*[、,&＆・]\s*/)
     .map((part) => trim(part.replace(/\s*[(（[【].*$/, "")))
     .every((part) => VOCAL_SYNTH_NAME.test(part));
 // 일본식 "곡 / 가수". 뒤쪽이 보컬 합성 음원이면 가수가 아니고, 뒤쪽만 로마자면 원제와 영제의 쌍이다.
-// 슬래시는 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 나눈다(AC/DC, 1/3 처럼 양쪽이 라틴 문자나 숫자에 붙은 것은 이름의 일부다)
+// 슬래시는 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 나눈다(AC/DC, 1/3처럼 양쪽이 라틴 문자나 숫자에 붙은 것은 이름의 일부다)
 const shapeSlash = (t: string, c: ReadContext): Split | null => {
   const m = /^(.+?)(?:\s+\/\s*|\s*\/\s+|(?<=[^\x00-\x7F])\/|\/(?=[^\x00-\x7F]))(.+)$/.exec(t);
   if (!m) return null;
@@ -458,7 +458,7 @@ function swapIfReversed(out: TitleRead, channel: string | null) {
   out.artistAliases = [];
 }
 
-// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡, 돌려준다). 아니면 작품이고, 설명 말([추억의 노래], 【公式】)과 보컬 합성 음원은 작품도 아니다
+// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡, 그 이름을 돌려준다). 아니면 작품이고, 설명 문구([추억의 노래], 【公式】)와 보컬 합성 음원은 작품도 아니다
 function leadTag(tag: string | null, channel: string | null, out: TitleRead): string | null {
   if (!tag || VOCAL_SYNTH.test(tag)) return null;
   if (variants(tag).some((v) => channelForms(channel).includes(v))) return tag;

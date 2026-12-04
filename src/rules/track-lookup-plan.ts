@@ -235,8 +235,8 @@ function linksOf(info: TrackInfo, target: string, artist: MbArtist | null | unde
   return [...out, ...songLinks(info, target, rec, voca)];
 }
 
-// 곡 제목의 다른 표기. 소리로 찾은 녹음의 곡 제목이 같은 글자 체계로 다르면 다른 곡의 녹음이 이어진 것이라 잇지 않는다(ISRC 로 정한 녹음은 번역 제목일 수 있어 잇는다).
-// VocaDB 별칭은 기호를 떼고 두 글자 이상만
+// 곡 제목의 다른 표기. 소리로 찾은 녹음의 곡 제목이 같은 글자 체계인데도 다르면 다른 곡의 녹음이 이어진 것이라 잇지 않는다(ISRC로 정한 녹음은 번역 제목일 수 있어 잇는다).
+// VocaDB 별칭은 기호를 떼고 두 글자 이상만 잇는다
 function songLinks(info: TrackInfo, target: string, rec: Resolved | null, voca: VocaSong | null | undefined): NameLink[] {
   const out: NameLink[] = [];
   const title = info.title ?? "";
