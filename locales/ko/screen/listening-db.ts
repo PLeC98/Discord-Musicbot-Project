@@ -67,6 +67,7 @@ const values = {
     "known-artist": "확인된 가수와 같음",
     acoustid: "AcoustID",
     "radio-title": "라디오 제목",
+    album: "앨범 영상",
     "file-tags": "파일 태그",
     "youtube-music": "자동 생성 음원",
     "soundcloud-label": "사운드클라우드",

@@ -12,7 +12,7 @@ import { inputsOf, knownRows, linksPage, putTrackInfo, staleKeys } from "../stor
 import type { NameLink } from "../rules/name-groups.ts";
 import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
 import { EMPTY_CONTEXT, chapterTitles, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
-import { segmentKeyOf } from "../rules/listening-keys.ts";
+import { albumSegmentKeyOf, chapterSongOf, segmentKeyOf } from "../rules/listening-keys.ts";
 import { heardOf, planLookups } from "../rules/track-lookup-plan.ts";
 import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
@@ -173,10 +173,15 @@ function judgeSome(keys: string[]) {
   if (building) building.changed = true;
 }
 
-// 믹스로 판정한 영상의 챕터 제목을 곡 구간의 제목으로 쓴다(쓰면 판정 대기열에 들어간다)
+// 믹스로 판정한 영상의 챕터 제목을 곡 구간의 제목으로 쓴다(쓰면 판정 대기열에 들어간다).
+// 앨범 통째 영상(가수가 있는 믹스)은 영상마다 따로인 열쇠에 "가수 - 곡" 글로 쓴다
 function putChapters(inputs: TrackInput[], rows: TrackInfo[], at: number) {
-  const mixes = new Set(rows.filter((r) => r.kind === "mix").map((r) => r.target));
-  const titles = inputs.flatMap((input) => (mixes.has(input.key) ? chapterTitles(input.raw ?? {}).map((text) => ({ target: segmentKeyOf(text), text, source: "chapter" as const, itemKey: input.key, seenAt: at })) : []));
+  const mixes = new Map(rows.filter((r) => r.kind === "mix").map((r) => [r.target, r.artists[0] ?? null]));
+  const titles = inputs.flatMap((input) => {
+    if (!mixes.has(input.key)) return [];
+    const artist = mixes.get(input.key);
+    return chapterTitles(input.raw ?? {}).map((text) => (artist ? { target: albumSegmentKeyOf(input.key, text), text: `${artist} - ${chapterSongOf(text)}`, source: "album" as const, itemKey: input.key, seenAt: at } : { target: segmentKeyOf(text), text, source: "chapter" as const, itemKey: input.key, seenAt: at }));
+  });
   if (titles.length) listening.write({ titles });
 }
 

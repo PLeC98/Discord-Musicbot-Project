@@ -194,6 +194,35 @@ test("믹스: 20분 넘고 챕터 다섯 이상에 챕터 제목의 과반이 �
   assert.notEqual(video(songs, 10).kind, "mix", "20분이 안 되면 믹스가 아니다");
 });
 
+test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(챕터마다 그 가수의 곡), 하나라도 못 넘으면 영상 하나", () => {
+  const songs = ["01. 새벽", "02. 바람", "03. 편지", "04. 골목", "05. 여름밤", "06. 끝"];
+  const video = (over: Record<string, unknown> = {}, minutes = 40, titles = songs) => judgeTrack(input({ raw: { v: 3, title: "하늘빛 - 새벽 (Full Album)", channel: "하늘빛", category: "Music", chapters: titles.map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title })), ...over }, lengthMs: minutes * 60_000 }));
+  const album = video();
+  assert.deepEqual([album.kind, album.artists, album.album, album.songKey], ["mix", ["하늘빛"], "새벽", null], "타이틀곡 새벽과 합쳐지지 않는다");
+  const unknown = (info: ReturnType<typeof judgeTrack>, why: string) => assert.deepEqual([info.kind, info.songKey], ["unknown", null], why);
+  unknown(video({ channel: "음악 저장소" }), "가수 본인 채널이 아니다");
+  unknown(video({ channel: "하늘빛 - Topic" }), "Topic 채널");
+  unknown(video({ title: "SMTOWN - 새벽 (Full Album)", channel: "SMTOWN" }), "레이블 채널");
+  unknown(video({ title: "하늘빛 - 새벽 OST (Full Album)" }), "여러 가수 모음");
+  unknown(video({ v: 2 }), "v2의 챕터는 유튜브 자동 챕터가 섞였을 수 있다");
+  unknown(video({}, 40, songs.slice(0, 4)), "챕터가 넷");
+  unknown(video({}, 15), "20분이 안 되는 EP");
+  assert.equal(video({}, 40, ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"]).kind, "mix", "챕터에 저마다 가수가 있으면 보통 믹스");
+  const photo = judgeTrack(input({ raw: { v: 3, title: "하늘빛 - Photo Album", channel: "하늘빛", category: "Music" }, lengthMs: 200_000 }));
+  assert.deepEqual([photo.kind, photo.title], ["song", "Photo Album"], "곡 이름의 album 낱말은 앨범 표시가 아니다");
+});
+
+test("앨범 표시 없는 긴 챕터 영상(클래식의 악장)은 앨범 판정이 가로채지 않고 작곡가 카드로 판정한다", () => {
+  const movements = ["I. Allegro", "II. Adagio", "III. Scherzo", "IV. Presto", "V. Finale"].map((title, i) => ({ start: i * 600, end: (i + 1) * 600, title }));
+  const symphony = judgeTrack(input({ raw: { v: 3, title: "Beethoven - Symphony No. 7", channel: "오케스트라", category: "Music", chapters: movements, cards: [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }] }, lengthMs: 50 * 60_000 }));
+  assert.deepEqual([symphony.evidenceSource, symphony.artists], ["composer-card", ["Ludwig van Beethoven"]]);
+});
+
+test('앨범 통째 영상의 챕터: "영상 가수 - 곡" 글을 그 가수의 곡으로 확인한다', () => {
+  const chapter = judgeTrack(input({ key: "seg:album:yt:aaa:새벽", title: "하늘빛 - 새벽", raw: null, segment: "album" }));
+  assert.deepEqual([chapter.kind, chapter.evidence, chapter.evidenceSource, chapter.artists, chapter.title], ["song", "confirmed", "album", ["하늘빛"], "새벽"]);
+});
+
 test("챕터 제목: 믹스 영상의 곡 카드 중 그 챕터에 든 것 하나만 근거로 쓴다(카드가 여럿이어도 모음으로 읽지 않는다)", () => {
   const cards = [
     { title: "アイドル", subtitle: "YOASOBI", secondary: "アイドル", kind: "song" },

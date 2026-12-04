@@ -111,6 +111,27 @@ test("곡 구간: 라디오 제목은 쓰면 바로 판정하고, 믹스로 판�
   }
 });
 
+test('곡 구간: 앨범 통째 영상의 챕터는 영상마다 따로인 열쇠에 "영상 가수 - 곡"으로 쓰이고 그 가수의 곡으로 확인된다', async () => {
+  const stop = watchTrackInfo();
+  try {
+    const album = (key: string, title: string, songs: string[]) => {
+      const item = { ...itemOf(key), title, uploader: "하늘빛", lengthMs: 40 * 60_000 };
+      listening.write({ items: [item], plays: [playOf(`p-${key}`, key, "g2")] });
+      listening.putAudioMeta(item, { v: 3, title, channel: "하늘빛", category: "Music", chapters: songs.map((t, i) => ({ start: i * 300, end: (i + 1) * 300, title: t })) }, "yt-dlp", 2 * HOUR);
+    };
+    album("yt:alb1", "하늘빛 - 새벽 (Full Album)", ["01. Intro", "02. 새벽", "03. 바람", "04. 편지", "05. 골목"]);
+    album("yt:alb2", "하늘빛 - 여름 (Full Album)", ["01. Intro", "02. 여름밤", "03. 파도", "04. 노을", "05. 끝"]);
+    await settled();
+    assert.deepEqual([trackInfoOf("yt:alb1")?.kind, trackInfoOf("yt:alb1")?.artists], ["mix", ["하늘빛"]]);
+    const dawn = trackInfoOf("seg:album:yt:alb1:새벽");
+    assert.deepEqual([dawn?.evidence, dawn?.evidenceSource, dawn?.artists, dawn?.title], ["confirmed", "album", ["하늘빛"], "새벽"]);
+    assert.ok(trackInfoOf("seg:album:yt:alb1:intro") && trackInfoOf("seg:album:yt:alb2:intro"), "두 앨범의 Intro는 따로 판정한다");
+    assert.equal(listeningDb.get().prepare("SELECT text FROM segment_titles WHERE target = 'seg:album:yt:alb1:새벽'").pluck().get(), "하늘빛 - 새벽");
+  } finally {
+    stop();
+  }
+});
+
 test("판정의 재료: 다른 플랫폼에서 요청한 곡의 영상처럼 항목에 길이가 없으면 재생 기록의 음원 길이를 쓴다", () => {
   listening.write({ items: [{ ...itemOf("yt:asked"), title: null, uploader: null, lengthMs: null }], plays: [playOf("p-asked", "yt:asked", "g3")] });
   assert.equal(inputsOf(["yt:asked"])[0]?.lengthMs, 200_000);

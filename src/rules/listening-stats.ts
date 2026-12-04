@@ -24,7 +24,7 @@ const SEGMENT_KINDS = new Set(["song", "cover", "derivative", "soundtrack"]);
 type Span = [number, number];
 
 /** 곡 구간 하나(라디오가 보낸 제목, 믹스의 챕터). at: 처음 들은 시각, heardMs: 청취 시간 */
-type StatSegment = { title: string; at: number; heardMs: number };
+type StatSegment = { title: string; at: number; heardMs: number; key?: string };
 
 /** 재생 하나. heardMs: 서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간. heard: 들은 위치 구간(내 통계는 내가 들은 것). mine: 내가 넣은 곡 */
 type StatPlay = {
@@ -63,7 +63,7 @@ type StatItem = {
   uploaderId: string | null;
   thumbnail: string | null;
   info: StatInfo | null;
-  chapters?: Array<{ start: number; end: number; title: string }>;
+  chapters?: Array<{ start: number; end: number; title: string; key?: string }>;
 };
 
 /** 목록의 한 줄. confirmed: 가수가 확인된 곡(아니면 영상 제목과 올린 사람 그대로), days: 들은 날 수 */
@@ -309,7 +309,7 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
   if (play.segments?.length) return play.segments;
   if (item?.info?.kind !== "mix" || !item.chapters?.length) return [];
   const heard = union(play.heard);
-  return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0) }));
+  return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0), ...(c.key ? { key: c.key } : {}) }));
 }
 
 // 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 방송 줄 안의 곡
@@ -343,7 +343,7 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
 function songOfSegment(s: StatSegment, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): StatInfo | null {
   if (s.heardMs <= COUNTED_MS || !within(s.at, input)) return null;
   if (item?.title && nameKey(s.title) === nameKey(item.title)) return null;
-  const info = input.segments?.get(s.title);
+  const info = input.segments?.get(s.key ?? s.title);
   if (!info?.title || !SEGMENT_KINDS.has(info.kind) || (!info.confirmed && !info.artists.length)) return null;
   return info;
 }

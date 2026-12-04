@@ -43,4 +43,18 @@ function segmentKeyOf(text: string): string {
   return `${SEGMENT_PREFIX}${text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()}`;
 }
 
-export { itemKeyOf, requestKeyOf, segmentKeyOf, SEGMENT_PREFIX };
+// 앨범 챕터 제목 앞의 곡 번호("01. ", "1) ", "03 - "). 구두점이 없는 숫자("7 Rings")는 곡 이름이라 두고, 숫자로만 된 제목도 둔다
+const TRACK_NO = /^\s*\d{1,3}\s*[.)\]:-]\s*(?=\S)/;
+
+/** 앨범 통째 영상의 챕터 제목에서 앞의 곡 번호를 뗀 곡 이름 */
+const chapterSongOf = (title: string) => title.replace(TRACK_NO, "").trim();
+
+/**
+ * 앨범 통째 영상의 챕터 하나를 판정하는 열쇠. 영상마다 따로라 다른 앨범의 같은 제목(Intro)이 판정과 수정을 나눠 쓰지 않는다.
+ * 같은 곡끼리는 집계 때 가수와 곡 제목으로 합친다
+ */
+function albumSegmentKeyOf(itemKey: string, chapter: string): string {
+  return `${SEGMENT_PREFIX}album:${itemKey}:${chapterSongOf(chapter).normalize("NFKC").toLowerCase().replace(/\s+/g, " ")}`;
+}
+
+export { itemKeyOf, requestKeyOf, segmentKeyOf, albumSegmentKeyOf, chapterSongOf, SEGMENT_PREFIX };

@@ -203,6 +203,39 @@ test("조회 워커가 라디오 재생의 곡 구간과 그 제목의 곡 정�
   }
 });
 
+test("조회 워커가 앨범 통째 영상의 챕터를 영상의 열쇠로 찾아 그 가수의 곡으로 넣고, 같은 곡의 다른 영상과 합친다", async () => {
+  const { listeningDb } = await import("../../src/store/listening-db.ts");
+  const chapters = [
+    { start: 0, end: 100, title: "01. 새벽" },
+    { start: 100, end: 200, title: "02. 바람" },
+  ];
+  listening.write({
+    items: [{ ...itemOf("yt:album"), title: "하늘빛 - 새벽 (Full Album)", lengthMs: 200_000 }, itemOf("yt:dawn")],
+    plays: [playOf("album", { itemKey: "yt:album" }), playOf("dawn", { itemKey: "yt:dawn" })],
+    hours: [hourOf("album", "vc-pub"), hourOf("dawn", "vc-pub")],
+  });
+  listening.putAudioMeta({ ...itemOf("yt:album"), title: "하늘빛 - 새벽 (Full Album)" }, { v: 3, title: "하늘빛 - 새벽 (Full Album)", chapters }, "yt-dlp", START);
+  const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, rule_version, judged_at) VALUES (?, ?, ?, ?, ?, ?, ?, 7, 0)");
+  const targets = ["yt:album", "yt:dawn", "seg:album:yt:album:새벽", "seg:album:yt:album:바람"];
+  put.run("yt:album", "mix", JSON.stringify(["하늘빛"]), null, "none", null, null);
+  put.run("yt:dawn", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "title-channel", "하늘빛\u0000새벽");
+  put.run("seg:album:yt:album:새벽", "song", JSON.stringify(["하늘빛"]), "새벽", "confirmed", "album", "하늘빛\u0000새벽");
+  put.run("seg:album:yt:album:바람", "song", JSON.stringify(["하늘빛"]), "바람", "confirmed", "album", "하늘빛\u0000바람");
+  try {
+    const r = await guildStats(guild as never, viewer as never, "all", NOW);
+    assert.ok(r.ok);
+    const song = (title: string) => r.stats.songs.find((s) => s.title === title && s.artists.includes("하늘빛"));
+    assert.equal(song("새벽")?.plays, 2, "앨범의 챕터와 따로 올린 같은 곡이 한 줄로 합쳐진다");
+    assert.equal(song("바람")?.plays, 1);
+    assert.ok(
+      r.stats.broadcasts.some((b) => b.title === "하늘빛 - 새벽 (Full Album)"),
+      "앨범 영상 자체는 방송 목록",
+    );
+  } finally {
+    for (const target of targets) listeningDb.get().prepare("DELETE FROM track_info WHERE target = ?").run(target);
+  }
+});
+
 test("정해진 월의 통계: 그 달의 재생만 집계하고, 끝나지 않은 달은 지금까지(to 없음), 기록이 있는 기간을 알려 준다", async () => {
   const november = await guildStats(guild as never, viewer as never, { kind: "month", y: 2026, m: 11 }, NOW);
   assert.ok(november.ok);

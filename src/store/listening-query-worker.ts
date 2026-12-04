@@ -8,7 +8,7 @@ import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
 import { aggregate, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type StatsInput } from "../rules/listening-stats.ts";
-import { segmentKeyOf } from "../rules/listening-keys.ts";
+import { albumSegmentKeyOf, segmentKeyOf, SEGMENT_PREFIX } from "../rules/listening-keys.ts";
 import { clockOf, recapRange, type Clock } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
@@ -96,7 +96,9 @@ function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): M
     const r = get.get(key) as Row | undefined;
     if (!r) continue;
     const info = groupedInfo(r, groups);
-    const chapters = r.mix_raw ? chaptersOf(json(r.mix_raw).chapters) : [];
+    // 가수가 있는 믹스는 앨범 통째 영상이라 챕터마다 영상의 열쇠로 판정을 찾는다
+    const album = r.mix_raw && ARRAY(r.t_artists).length > 0;
+    const chapters = r.mix_raw ? chaptersOf(json(r.mix_raw).chapters).map((c) => (album ? { ...c, key: albumSegmentKeyOf(key, c.title) } : c)) : [];
     out.set(key, { key, platform: str(r.platform), title: str(r.title), uploader: str(r.uploader), uploaderId: str(r.uploader_id), thumbnail: str(r.thumbnail), info, ...(chapters.length ? { chapters } : {}) });
   }
   return out;
@@ -105,16 +107,16 @@ function itemsOf(conn: Database.Database, keys: string[], groups: NameGroups): M
 // 음원 메타데이터의 챕터(초)를 영상 안의 위치(ms)로
 const chaptersOf = (v: unknown) => (Array.isArray(v) ? v.flatMap((c) => (typeof c?.start === "number" && typeof c.end === "number" && typeof c.title === "string" && c.title.trim() ? [{ start: c.start * 1000, end: c.end * 1000, title: c.title.trim() }] : [])) : []);
 
-// 곡 구간 제목(받은 문자열 그대로)의 곡 정보. 라디오 구간과 믹스의 챕터에 나온 제목만 읽는다
+// 곡 구간의 곡 정보. 라디오 구간과 믹스의 챕터는 제목(받은 문자열 그대로)으로, 앨범 통째 영상의 챕터는 그 열쇠로 찾는다
 function segmentInfos(conn: Database.Database, plays: StatPlay[], items: Map<string, StatItem>, groups: NameGroups): Map<string, StatInfo> {
-  const titles = new Set([...plays.flatMap((p) => (p.segments ?? []).map((s) => s.title)), ...[...items.values()].flatMap((i) => (i.chapters ?? []).map((c) => c.title))]);
+  const titles = new Set([...plays.flatMap((p) => (p.segments ?? []).map((s) => s.title)), ...[...items.values()].flatMap((i) => (i.chapters ?? []).map((c) => c.key ?? c.title))]);
   const get = conn.prepare(
     `SELECT kind AS t_kind, artists AS t_artists, title AS t_title, song_key AS t_song_key, work_key AS t_work_key, evidence AS t_evidence, genres AS t_genres, release_year AS t_release_year
      FROM track_info WHERE target = ?`,
   );
   const out = new Map<string, StatInfo>();
   for (const title of titles) {
-    const r = get.get(segmentKeyOf(title)) as Row | undefined;
+    const r = get.get(title.startsWith(SEGMENT_PREFIX) ? title : segmentKeyOf(title)) as Row | undefined;
     const info = r ? groupedInfo(r, groups) : null;
     if (info) out.set(title, info);
   }

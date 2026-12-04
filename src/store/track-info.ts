@@ -43,7 +43,7 @@ function inputsOf(keys: string[]): TrackInput[] {
   const edits = editsFor(keys);
   return keys.flatMap((key): TrackInput[] => {
     if (key.startsWith(SEGMENT_PREFIX)) {
-      const seg = title.get(key) as { text: string; source: "radio" | "chapter" } | undefined;
+      const seg = title.get(key) as { text: string; source: "radio" | "chapter" | "album" } | undefined;
       if (!seg) return [];
       const cards = seg.source === "chapter" ? parse(parent.get(key))?.cards : undefined;
       return [{ key, kind: "track", raw: cards ? { cards } : null, rawSource: null, requests: [], lengthMs: null, title: seg.text, uploader: null, edit: edits.get(key) ?? null, segment: seg.source }];

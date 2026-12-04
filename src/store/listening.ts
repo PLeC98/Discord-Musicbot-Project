@@ -20,7 +20,7 @@ type Segment = { title: string; raw?: string; at: number; heardMs: number };
 type PlayExtra = { skipped?: Span[]; heard?: Span[]; request?: RequestMeta; segments?: Segment[] };
 
 /** 곡 구간의 제목과 그 제목이 나온 재생 항목. target: 곡 정보의 대상(seg:), source: radio, chapter */
-type TitleRecord = { target: string; text: string; source: "radio" | "chapter"; itemKey: string; seenAt: number };
+type TitleRecord = { target: string; text: string; source: "radio" | "chapter" | "album"; itemKey: string; seenAt: number };
 
 type Listeners = { start: number; end: number; over30s: number; max: number; joins: number; leaves: number; undetermined: number };
 
