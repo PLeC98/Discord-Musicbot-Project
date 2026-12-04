@@ -29,7 +29,8 @@ const parse = (text: unknown): Record<string, unknown> | null => {
 /** 판정의 재료(사람의 수정 포함). 없는 항목은 빠진다 */
 function inputsOf(keys: string[]): TrackInput[] {
   const db = conn();
-  const item = db.prepare("SELECT key, kind, raw, raw_source, length_ms, title, uploader FROM items WHERE key = ?");
+  // 다른 플랫폼에서 요청한 곡의 영상은 항목에 길이가 없어 재생이 쓴 음원 길이로 채운다
+  const item = db.prepare("SELECT key, kind, raw, raw_source, COALESCE(length_ms, (SELECT max(audio_length_ms) FROM plays WHERE item_key = items.key)) AS length_ms, title, uploader FROM items WHERE key = ?");
   const requests = db.prepare(
     `SELECT extra FROM (
        SELECT extra, started_at FROM plays WHERE item_key = @key AND extra LIKE '%"request"%'

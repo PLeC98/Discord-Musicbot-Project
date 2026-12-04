@@ -12,7 +12,7 @@ const store = openTempStore("track-info-");
 after(() => store.close());
 const listening = await import("../../src/store/listening.ts");
 const guilds = await import("../../src/store/listening-guilds.ts");
-const { trackInfoOf, staleKeys } = await import("../../src/store/track-info.ts");
+const { trackInfoOf, staleKeys, inputsOf } = await import("../../src/store/track-info.ts");
 const { listeningDb } = await import("../../src/store/listening-db.ts");
 const { watchTrackInfo, _idle } = await import("../../src/usecases/track-info.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
@@ -109,4 +109,9 @@ test("곡 구간: 라디오 제목은 쓰면 바로 판정하고, 믹스로 판�
   } finally {
     stop();
   }
+});
+
+test("판정의 재료: 다른 플랫폼에서 요청한 곡의 영상처럼 항목에 길이가 없으면 재생이 쓴 음원 길이를 쓴다", () => {
+  listening.write({ items: [{ ...itemOf("yt:asked"), title: null, uploader: null, lengthMs: null }], plays: [playOf("p-asked", "yt:asked", "g3")] });
+  assert.equal(inputsOf(["yt:asked"])[0]?.lengthMs, 200_000);
 });

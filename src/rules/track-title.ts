@@ -319,6 +319,13 @@ function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: stri
   return { t, workTag };
 }
 
+/** 외부 조회가 준 녹음 제목의 괄호 속 영상 종류 표시와 보컬 합성 음원 표시를 뗀다. 버전 표기는 남긴다 */
+const cleanRecordingTitle = (title: string) =>
+  title
+    .replace(BRACKET, (whole, inner: string) => (!VERSION_WORD.test(inner) && (NOISE_IN.test(inner) || VOCAL_SYNTH.test(inner)) ? " " : whole))
+    .replace(/\s+/g, " ")
+    .trim() || title;
+
 // 괄호 하나를 어떻게 할지: 남기는 글과 작품
 function bracketOf(whole: string, inner: string, at: number, cover: boolean, out: TitleRead): { text: string; workTag?: string } {
   if (VOCAL_SYNTH.test(inner) && !/^\s*(?:original|オリジナル)/i.test(inner)) {
@@ -496,5 +503,5 @@ function marksOf(title: string, description: string): Marks {
   };
 }
 
-export { nameKey, readTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
+export { nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

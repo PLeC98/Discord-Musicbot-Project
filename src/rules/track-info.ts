@@ -8,10 +8,10 @@ import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
 import { genreGroupOf } from "./genre-groups.ts";
 import type { TrackGenre } from "./lookup-data.ts";
-import { nameKey, nameAndAliases, readTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 11;
+const RULE_VERSION = 12;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
@@ -145,10 +145,10 @@ function fromSpotify(request: RequestMeta): Named | null {
   return { artists, featured: [], title, album: str(spotify?.album), releaseYear: yearOf(spotify?.releaseDate), genres: [], source: "spotify" };
 }
 
-// 자동재생 후보. 유튜브에서 확신도 high로 찾았고 가수 이름이 실제 가수일 때만
-function fromAutoplay(request: RequestMeta): Named | null {
+// 자동재생 후보. 가수 이름이 실제 가수이고, 유튜브에서 확신도 high로 찾았거나 출처가 준 음원 파일(file)을 그대로 튼 것일 때만
+function fromAutoplay(request: RequestMeta, file: boolean): Named | null {
   const a = request.autoplay;
-  if (!a || a.confidence !== "high" || a.artistIs !== "artist") return null;
+  if (!a || a.artistIs !== "artist" || !(a.confidence === "high" || file)) return null;
   const artist = str(a.artist);
   const title = str(a.title);
   if (!artist || !title) return null;
@@ -165,10 +165,51 @@ function namedOf(input: TrackInput): Named | null {
     if (given) return given;
   }
   for (const request of input.requests) {
-    const given = fromAutoplay(request);
+    const given = fromAutoplay(request, input.kind === "file");
     if (given) return given;
   }
   return null;
+}
+
+// 글자 체계가 라틴 문자인가(로마자로 적은 이름과 원문 표기는 비교할 수 없다)
+const latin = (s: string) => !/[぀-ヿ一-鿿가-힣Ѐ-ӿ]/.test(s);
+// 두 이름 목록이 같은 사람인가: 하나라도 같으면 true, 글자 체계가 모두 달라 비교할 수 없으면 null, 아니면 false
+function samePerson(a: readonly string[], b: readonly string[]): boolean | null {
+  if (a.some((x) => b.some((y) => same(variants(x), variants(y))))) return true;
+  return a.some((x) => b.some((y) => latin(x) === latin(y))) ? false : null;
+}
+// 두 곡 제목이 같은가(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 비교할 수 없으면 null
+const sameTitle = (a: string, b: string): boolean | null => (overlaps(a, b) ? true : latin(a) === latin(b) ? false : null);
+
+// 자동재생 후보가 준 이름: 곡 제목, 가수(가수 자리가 실제 가수일 때), 작품(가수 자리가 작품일 때)
+type Given = { title: string; names: { artists: string[]; featured: string[] } | null; work: string | null };
+function autoplayNames(input: TrackInput): Given | null {
+  const a = input.requests.map((r) => r.autoplay).find((x) => x && str(x.title));
+  const title = str(a?.title);
+  if (!a || !title) return null;
+  const artist = str(a.artist);
+  return { title, names: a.artistIs === "artist" && artist ? withFeatured(artist) : null, work: a.artistIs === "work" ? (str(a.work) ?? artist) : null };
+}
+
+// 녹음이 후보의 곡 제목, 가수와 어긋나지 않는가(찾은 영상이 커버일 수 있다)
+const fitsGiven = (heard: Heard, given: Given | null) => !given || (sameTitle(heard.title, given.title) !== false && (!given.names || samePerson(heard.artists, given.names.artists) !== false));
+
+// 자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 것으로 쓴다(후보는 로마자 표기가 많고 녹음은 원문 표기라 같은 곡의 다른 영상과 합쳐진다)
+function heardOverAutoplay(input: TrackInput, named: Named | null): Named | null {
+  if (named?.source !== "autoplay") return named;
+  const heard = usableRecording(input);
+  return heard && fitsGiven(heard, autoplayNames(input)) ? { artists: heard.artists, featured: heard.featured ?? [], title: heard.title, album: null, releaseYear: null, genres: [], source: "acoustid" } : named;
+}
+
+// 제목이 없는 항목(다른 플랫폼에서 요청한 곡의 영상, 출처가 준 음원 파일): 소리로 찾은 녹음, 없거나 어긋나면 자동재생 후보의 이름(확인하지 않는다)
+function requested(input: TrackInput, base: TrackInfo): TrackInfo {
+  const given = autoplayNames(input);
+  const heard = usableRecording(input);
+  const work = given?.work ?? null;
+  if (heard && fitsGiven(heard, given)) return confirmed(base, { kind: work ? "soundtrack" : "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work, featured: heard.featured ?? [] } });
+  if (!given) return base;
+  if (work) return candidate(base, { kind: "soundtrack", artists: [], title: given.title, extra: { work } });
+  return candidate(base, { kind: "song", artists: given.names?.artists ?? [], title: given.title, extra: { featured: given.names?.featured ?? [] } });
 }
 
 // 제목과 카드로 읽기(유튜브처럼 출처가 이름을 주지 않는 항목)
@@ -568,15 +609,17 @@ const HEARD_LENGTH_MS = 15_000;
 // 이 근거로 확인된 것은 소리로 찾은 녹음보다 앞선다(카드)
 const ABOVE_HEARD = new Set<EvidenceSource | null>(["card", "composer-card", "person-card"]);
 
-// 쓸 수 있는 녹음: 길이가 맞고 모음이 아니다(모음은 앞부분이 첫 곡과 맞는다). 보컬 합성 음원 이름은 가수로 세지 않는다(카드와 같다)
-function usableHeard(c: Ctx): Heard | null {
-  const heard = c.r.input.heard;
-  const length = c.r.lengthMs;
+// 쓸 수 있는 녹음: 길이가 맞는다(항목의 길이를 모르면 보지 않는다). 보컬 합성 음원 이름은 가수로 세지 않는다(카드와 같다). 제목의 영상 종류 표시는 뗀다
+function usableRecording(input: TrackInput): Heard | null {
+  const heard = input.heard;
+  const length = input.lengthMs ?? null;
   if (!heard || (heard.lengthMs !== null && length !== null && Math.abs(heard.lengthMs - length) > HEARD_LENGTH_MS)) return null;
-  if (c.marks.compilation || c.songCards.length >= 3) return null;
   const artists = heard.artists.filter((n) => !VOCAL_SYNTH.test(n));
-  return artists.length ? { ...heard, artists, featured: (heard.featured ?? []).filter((n) => !VOCAL_SYNTH.test(n)) } : null;
+  return artists.length ? { ...heard, artists, title: cleanRecordingTitle(heard.title), featured: (heard.featured ?? []).filter((n) => !VOCAL_SYNTH.test(n)) } : null;
 }
+
+// 영상에 쓸 수 있는 녹음: 모음이 아니다(모음은 앞부분이 첫 곡과 맞는다)
+const usableHeard = (c: Ctx): Heard | null => (c.marks.compilation || c.songCards.length >= 3 ? null : usableRecording(c.r.input));
 
 // 소리로 찾은 녹음: 카드보다 뒤, 제목 읽기보다 앞이다. 커버, 파생이면 원곡 필드에만 쓰고, 음악 아님은 건드리지 않는다
 function withHeard(c: Ctx, info: TrackInfo): TrackInfo {
@@ -787,7 +830,7 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
   if (input.kind === "live" || input.kind === "radio") return { ...base, kind: "broadcast" };
   if (input.segment === "radio") return radioTitle(input, base);
   if (input.segment === "chapter") input = { ...input, raw: { cards: chapterCards(input.raw, str(input.title) ?? "") } };
-  const named = namedOf(input);
+  const named = heardOverAutoplay(input, namedOf(input));
   if (named) {
     const { source, ...rest } = named;
     const raw = input.raw ?? {};
@@ -795,7 +838,7 @@ function judgeOf(input: TrackInput, ctx: JudgeContext): TrackInfo {
     return { ...base, ...rest, kind: "song", version: keptVersionOf(named.title), evidence: "confirmed", evidenceSource: source, songKey: songKeyOf("song", named.artists, named.title), links };
   }
   const r = readOf(input);
-  return r ? judgeByTitle(r, base, ctx) : base;
+  return r ? judgeByTitle(r, base, ctx) : requested(input, base);
 }
 
 export { judgeTrack, nameKey, songNode, chapterTitles, RULE_VERSION, EMPTY_CONTEXT };
