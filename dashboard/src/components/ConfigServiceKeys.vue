@@ -5,7 +5,7 @@
   <div class="flex flex-col gap-(--gap-in)">
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
 
-    <BaseCard v-for="id in SERVICE_IDS" :key="id" icon="key" :title="T.services[id].title">
+    <BaseCard v-for="id in SERVICE_IDS" :key="id" icon="key" :title="T.services[id].title" :data-search="`service-key:${id}`">
       <template #actions>
         <a :href="KEY_PAGES[id]" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-primary hover:underline">{{ T.linkLabel }}<Icon name="open_in_new" :size="14" /></a>
       </template>

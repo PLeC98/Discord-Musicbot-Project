@@ -3,7 +3,7 @@
 
 <template>
   <!-- 앱 이모지 탭의 카드: 운영자가 더한 이모지(이름 고치기, 삭제)와 봇 내장 아이콘(보기만), 남은 슬롯 -->
-  <BaseCard icon="add_reaction" :title="T.title">
+  <BaseCard icon="add_reaction" :title="T.title" data-search="app-emojis">
     <template #actions>
       <BaseButton size="sm" variant="ghost" :disabled="busy" @click="fileInput?.click()"><Icon name="upload" :size="16" />{{ T.add }}</BaseButton>
     </template>

@@ -20,7 +20,7 @@
 
     <div ref="paneEl" :class="paneClass">
       <!-- 목록. 프로바이더를 고르지 않았으면 프롬프트만 막는다 -->
-      <BaseCard v-if="showList" icon="campaign" :title="T.title" :class="listCardClass">
+      <BaseCard v-if="showList" icon="campaign" :title="T.title" data-search="ai" :class="listCardClass">
         <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" /></template>
         <!-- 무엇을 하는지 한 줄, 자세한 것은 툴팁 -->
         <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.desc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.descTip" /></p>

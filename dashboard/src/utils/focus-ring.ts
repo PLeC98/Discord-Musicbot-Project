@@ -60,12 +60,12 @@ function playRing(el: HTMLElement, offset: number) {
   );
 }
 
-/** selector의 항목이 화면에 생기고 보이면(다른 탭으로 막 바꿨을 때) ringAt. APPEAR_MS 안에 생기지 않으면 하지 않는다 */
+/** selector의 항목이 화면에 생기고 보이면(다른 탭으로 막 바꿨을 때) ringAt. 폭에 따라 둘 중 하나만 보이는 항목은 보이는 쪽. APPEAR_MS 안에 생기지 않으면 하지 않는다 */
 function ringWhenShown(selector: string, options: RingOptions = {}) {
   const until = Date.now() + APPEAR_MS;
   const look = () => {
-    const el = document.querySelector<HTMLElement>(selector);
-    if (el && el.offsetParent !== null) return ringAt(el, options);
+    const el = [...document.querySelectorAll<HTMLElement>(selector)].find((one) => one.offsetParent !== null);
+    if (el) return ringAt(el, options);
     if (Date.now() < until) requestAnimationFrame(look);
   };
   requestAnimationFrame(look);

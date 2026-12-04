@@ -15,7 +15,7 @@
     <!-- 항목 하나의 입력란. 카드 그리드와 박스 안에서 같이 쓴다(VueUse createReusableTemplate). short: 박스 안이라 짧은 이름 -->
     <DefineField v-slot="{ one, short }">
       <!-- 구간 선택은 체크박스 목록이라 label로 감싸지 않는다(라벨을 누르면 첫 체크박스가 바뀐다) -->
-      <SponsorCategories v-if="one.kind === 'categories'" class="min-w-0 @md/card:col-span-2" :label="labelOf(one.key)" :selected="categoriesOf(one)" :dimmed="!boolOf(tunable('SPONSORBLOCK_ENABLED'))" @toggle="toggleCategory(one, $event)" />
+      <SponsorCategories v-if="one.kind === 'categories'" :data-tunable="one.key" class="min-w-0 @md/card:col-span-2" :label="labelOf(one.key)" :selected="categoriesOf(one)" :dimmed="!boolOf(tunable('SPONSORBLOCK_ENABLED'))" @toggle="toggleCategory(one, $event)" />
       <!-- 쿠키 출처는 두 칸을 쓴다. data-tunable: 다른 탭에서 이 입력란으로 데려올 때 찾는 표식 -->
       <label v-else class="block min-w-0 rounded-(--r-inner)" :class="one.kind === 'cookies' && '@md/card:col-span-2'" :data-tunable="one.key">
         <span :class="FIELD_LABEL" class="flex items-center gap-1 flex-wrap"
@@ -83,8 +83,7 @@ import { FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { valueOf } from "../utils/dom.ts";
 import { problemText } from "../utils/problem.ts";
 import { trackUnsaved } from "../composables/unsaved.ts";
-import { attach, draft, labelOf, namesOf, pending, saved } from "../composables/tunables.ts";
-import { showAdvanced } from "../composables/advanced-settings.ts";
+import { attach, draft, labelOf, namesOf, pending, saved, tunableShown } from "../composables/tunables.ts";
 import { OWN_CARD_GROUPS, TUNABLES, tunable, tunableValue, type Tunable, type TunableBox, type TunableGroup } from "../../../src/rules/tunables.ts";
 import { NO_CATEGORIES, SKIP_CATEGORIES } from "../../../src/rules/sponsor-categories.ts";
 import { availableLanguages } from "../../../src/rules/languages.ts";
@@ -106,10 +105,7 @@ const keys = computed(() => mine.value.map((one) => one.key));
 // 쓸 수 있는 언어(저장한 테스트 언어 스위치를 따른다). 하나뿐이면 언어 필드를 표시하지 않는다
 const languageOptions = computed(() => availableLanguages().map((one) => ({ value: one.tag, label: one.name })));
 const pickLanguage = (one: Tunable, tag: string) => (draft.value[one.key] = tag === one.def ? "" : tag);
-const hidden = (one: Tunable) => one.kind === "language" && languageOptions.value.length <= 1 && !changed(one);
-// 고급 항목은 "고급 설정 보기"를 켰을 때만 보이되, 수정 중이거나 다시 시작을 기다리는 항목은 늘 보인다(저장 바, 다시 시작 안내가 가리키는 입력란이 숨지 않게)
-const shown = (one: Tunable) => !hidden(one) && (!one.advanced || showAdvanced.value || changed(one) || pending.value.includes(one.key));
-const byGroup = (group: TunableGroup) => mine.value.filter((one) => one.group === group && shown(one));
+const byGroup = (group: TunableGroup) => mine.value.filter((one) => one.group === group && tunableShown(one));
 // 박스 밖의 항목, 이 카드에 보이는 박스, 박스 안의 항목
 const looseOf = (group: TunableGroup) => byGroup(group).filter((one) => !one.box);
 const boxesOf = (group: TunableGroup) => [...new Set(byGroup(group).flatMap((one) => (one.box ? [one.box] : [])))];

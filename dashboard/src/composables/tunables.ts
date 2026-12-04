@@ -10,7 +10,9 @@ import { computed, ref } from "vue";
 import axios from "axios";
 import { addSaveTarget } from "./save-targets.ts";
 import { notifyDone, notifyProblem } from "./toasts.ts";
-import { GROUP_TAB, RESTART_KEYS, TUNABLES, TUNABLE_KEYS, tunable, tunableValue } from "../../../src/rules/tunables.ts";
+import { GROUP_TAB, RESTART_KEYS, TUNABLES, TUNABLE_KEYS, tunable, tunableValue, type Tunable } from "../../../src/rules/tunables.ts";
+import { availableLanguages } from "../../../src/rules/languages.ts";
+import { showAdvanced } from "./advanced-settings.ts";
 import { tuneKeyOf } from "../../../src/rules/rule-problem.ts";
 import { problemRules } from "../utils/problem.ts";
 import type { TunablesView } from "../../../src/dashboard/contract/admin.ts";
@@ -42,6 +44,16 @@ export const namesOf = (keys: string[]) => keys.map(labelOf).join(", ");
 // 저장 바가 다루는 항목(도구 카드의 값은 뺀다)
 const ALL_KEYS = TUNABLES.filter((one) => !one.card).map((one) => one.key);
 const changedKey = (key: string) => tunableValue(key, draft.value[key] ?? "") !== (saved.value[key] ?? "");
+
+/**
+ * 운영 설정값 카드에 보이는 항목인가(운영자 패널 검색도 같은 조건으로 찾는다). 언어 필드는 쓸 수 있는 언어가 둘 이상일 때만.
+ * 고급 항목은 "고급 설정 보기"를 켰을 때만 보이되, 수정 중이거나 다시 시작을 기다리는 항목은 늘 보인다(저장 바, 다시 시작 안내가 가리키는 입력란이 숨지 않게)
+ */
+export function tunableShown(one: Tunable): boolean {
+  const changed = changedKey(one.key);
+  if (one.kind === "language" && availableLanguages().length <= 1 && !changed) return false;
+  return !one.advanced || showAdvanced.value || changed || pending.value.includes(one.key);
+}
 const saving = ref(false);
 // 마지막 저장 거절에서 틀린 값이 든 탭. 이름을 모르는 실패(충돌, 연결)면 비어 있다
 let failedTabs: string[] = [];

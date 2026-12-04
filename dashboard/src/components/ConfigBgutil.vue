@@ -4,7 +4,7 @@
 <template>
   <!-- bgutil(POToken 공급자) 카드(업데이트 탭). POToken 서버 사용을 켜는 값은 유튜브 탭에 있어 여기서는 보이기만 한다.
        버전 고정은 태그를 적으면 봇이 그 태그의 커밋을 확인해 보여 주고, 확인하면 그 짝을 고정하고 설치한다 -->
-  <BaseCard icon="key" :title="T.title">
+  <BaseCard icon="key" :title="T.title" data-search="bgutil">
     <template #actions
       ><BaseButton variant="secondary" size="sm" :href="TAGS_URL" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
     >

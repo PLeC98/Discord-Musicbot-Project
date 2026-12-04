@@ -6,14 +6,14 @@
        모두 최근 로그인을 본다. 봇 전체는 실행기로 켠 봇이면 다시 시작을 기다려 화면을 새로고침한다 -->
   <!-- 루트 하나(받은 class가 카드 쪽에 붙게) -->
   <div>
-    <BaseCard icon="delete_sweep" :title="T.title">
+    <BaseCard icon="delete_sweep" :title="T.title" data-search="reset">
       <NoticeBox v-if="view?.staged" variant="note" tone="notice" icon="info" class="mt-0! mb-3">
         <span class="flex flex-wrap items-center gap-2"
           >{{ T.staged }}<BaseButton variant="ghost" size="sm" class="ml-auto" :disabled="busy" @click="unstage">{{ T.unstage }}</BaseButton></span
         >
       </NoticeBox>
       <div class="flex flex-col">
-        <div v-for="kind in RESET_KINDS" :key="kind" :class="actionRow" class="border-t border-outline-variant/40 first:border-t-0">
+        <div v-for="kind in RESET_KINDS" :key="kind" :data-search="`reset:${kind}`" :class="actionRow" class="border-t border-outline-variant/40 first:border-t-0">
           <div class="min-w-0 flex-1 basis-56">
             <p class="text-sm font-semibold" :class="kind === 'all' ? 'text-error' : 'text-on-surface'">{{ T.rows[kind].title }}</p>
             <p class="text-xs text-on-surface-variant">{{ T.rows[kind].desc }}</p>

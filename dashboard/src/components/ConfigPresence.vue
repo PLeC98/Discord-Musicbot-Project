@@ -11,7 +11,7 @@
        선택한 것은 주소 ?presence=이름(기본 문구는 @defaults) -->
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
-      <BaseCard v-if="showList" icon="headphones" :title="T.title" :class="listCardClass">
+      <BaseCard v-if="showList" icon="headphones" :title="T.title" data-search="presence" :class="listCardClass">
         <template #actions>
           <button type="button" :class="[ICON_BTN, 'size-8']" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
         </template>

@@ -5,7 +5,7 @@
   <!-- 사용자 데이터 삭제(운영자 패널 백업 탭). ID로 조회해 대상 카드(디스코드 계정, 지금 DB에 남은 데이터)를 확인한 뒤 지운다.
        입력을 바꾸면 대상 카드를 지운다(확인하지 않은 ID를 지우지 않게). 지우기 전에 최근 로그인을 확인한다 -->
   <div>
-    <BaseCard icon="person_off" :title="T.title">
+    <BaseCard icon="person_off" :title="T.title" data-search="user-erase">
       <p class="text-sm text-on-surface-variant">
         <template v-for="(part, i) in intro" :key="i"
           ><strong v-if="i % 2" class="font-semibold text-on-surface">{{ part }}</strong

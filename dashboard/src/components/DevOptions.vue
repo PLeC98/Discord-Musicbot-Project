@@ -4,7 +4,7 @@
 <template>
   <!-- 맨 위 스위치(끄면 탭이 숨는다)와 권한 적용해서 보기(서버 판정까지 같이 낮아진다) -->
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-(--gap-in) items-start">
-    <BaseCard class="xl:col-span-2">
+    <BaseCard class="xl:col-span-2" data-search="dev-toggle">
       <label class="flex items-start gap-3 cursor-pointer">
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-semibold text-on-surface">{{ T.toggle.title }}</span>
@@ -13,7 +13,7 @@
         <BaseSwitch :model-value="devOptions" :disabled="switchingTier" class="mt-0.5" @update:model-value="(on) => !on && turnOff()" />
       </label>
     </BaseCard>
-    <BaseCard icon="visibility" :title="T.viewAs.title">
+    <BaseCard icon="visibility" :title="T.viewAs.title" data-search="view-as">
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.viewAs.desc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.viewAs.tip" /></p>
       <div role="radiogroup" :aria-label="T.viewAs.label" class="flex flex-col gap-1">
         <button v-for="t in TIER_ROWS" :key="t.id ?? 'none'" type="button" role="radio" :aria-checked="user.viewAs === t.id" :class="[tierRow, user.viewAs === t.id && SELECT_ROW_ON]" :disabled="switchingTier" @click="pickTier(t.id)">

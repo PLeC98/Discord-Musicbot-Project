@@ -6,7 +6,7 @@
        폴더 크기를 세느라 폴링하지 않고 탭을 열 때와 삭제한 뒤에 읽는다 -->
   <!-- 루트 하나(받은 class가 카드 쪽에 붙게) -->
   <div>
-    <BaseCard icon="folder" :title="T.title">
+    <BaseCard icon="folder" :title="T.title" data-search="tool-versions">
       <template #actions
         ><BaseButton variant="secondary" size="sm" :disabled="!deletable || busy" @click="asking = 'all'"><Icon name="delete_sweep" :size="16" />{{ T.removeAll }}</BaseButton></template
       >

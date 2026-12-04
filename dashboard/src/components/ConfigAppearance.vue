@@ -8,7 +8,7 @@
   <div class="flex flex-col gap-(--gap-in)">
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
 
-    <BaseCard icon="tab" :title="T.favicon">
+    <BaseCard icon="tab" :title="T.favicon" data-search="favicon">
       <template #actions><DocLink file="docs/favicon.md" /></template>
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.faviconDesc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.faviconTip" /></p>
 

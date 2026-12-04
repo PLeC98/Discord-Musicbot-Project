@@ -5,7 +5,7 @@
   <!-- M3 대화상자의 막과 판. 바깥, Esc, 기기의 뒤로 가기를 누르면 close를 내고 닫을지는 부모 컴포넌트가 정한다. class, aria-label 같은 속성은 판에 붙는다 -->
   <Teleport to="body">
     <DialogTransition>
-      <div v-if="open" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4" :class="layer === 'session' ? 'z-400' : 'z-300'" @click.self="outside && emit('close')">
+      <div v-if="open" class="fixed inset-0 bg-black/50 flex justify-center p-4" :class="[layer === 'session' ? 'z-400' : 'z-300', place === 'top' ? 'items-start pt-[12dvh]' : 'items-center']" @click.self="outside && emit('close')">
         <div ref="panel" v-bind="$attrs" :role="role" aria-modal="true" class="dialog-panel rounded-2xl bg-surface-container-high" :class="[WIDTHS[width], scroll && SCROLL, padClass]">
           <slot />
         </div>
@@ -27,9 +27,10 @@ type Width = "sm" | "md" | "lg" | "xl" | "3xl" | "4xl" | "fit";
 /**
  * width: 판의 최대 폭(fit은 26rem ~ 48rem 안의 내용 폭). scroll: 판이 화면보다 길면 판 안에서 스크롤한다.
  * padding: editor는 보는 창을 넓게 쓰는 편집 창의 여백(20px)으로, 그 창의 폭 추산이 이 값에 기댄다. none은 여백을 안쪽 내용이 알아서 둔다.
- * outside: 바깥을 누르면 닫는가. layer: session이면 세션 띠 층(z 400)에 뜬다
+ * outside: 바깥을 누르면 닫는가. layer: session이면 세션 띠 층(z 400)에 뜬다.
+ * place: top이면 판을 화면 위쪽에 붙인다(내용이 늘고 줄어도 판 윗부분이 움직이지 않는다. 검색 팝업)
  */
-const props = withDefaults(defineProps<{ open: boolean; width?: Width; role?: "dialog" | "alertdialog"; scroll?: boolean; padding?: "dialog" | "editor" | "none"; outside?: boolean; layer?: "dialog" | "session" }>(), { width: "sm", role: "dialog", scroll: false, padding: "dialog", outside: true, layer: "dialog" });
+const props = withDefaults(defineProps<{ open: boolean; width?: Width; role?: "dialog" | "alertdialog"; scroll?: boolean; padding?: "dialog" | "editor" | "none"; outside?: boolean; layer?: "dialog" | "session"; place?: "center" | "top" }>(), { width: "sm", role: "dialog", scroll: false, padding: "dialog", outside: true, layer: "dialog", place: "center" });
 const emit = defineEmits<{ close: [] }>();
 
 const WIDTHS: Record<Width, string> = {

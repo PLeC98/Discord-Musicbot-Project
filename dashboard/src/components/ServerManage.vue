@@ -5,7 +5,7 @@
   <!-- 서버 관리 탭. 서버 목록은 탭이 3초마다 다시 읽어 넘겨준다 -->
   <div class="grid grid-cols-1 @4xl/content:grid-cols-2 items-start gap-(--gap-in)">
     <!-- 카드 안 간격: 블록 사이 12px, 입력란 → 글자 수 4px, 라벨 → 미리보기 8px -->
-    <BaseCard icon="campaign" :title="T.announce.title">
+    <BaseCard icon="campaign" :title="T.announce.title" data-search="announce">
       <div class="flex flex-col gap-3">
         <p class="text-sm text-on-surface-variant">{{ T.announce.desc }}</p>
         <!-- 공지 종류: 이어 붙은 버튼 그룹(하나 선택). 종류마다 아이콘, 선택하면 체크(M3). 좁은 카드(384px 미만)는 버튼 안 여백을 줄이고, 아주 좁으면(320px 미만) 선택하지 않은 버튼의 아이콘을 뺀다 -->

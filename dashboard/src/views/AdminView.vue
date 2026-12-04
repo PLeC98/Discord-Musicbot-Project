@@ -11,6 +11,8 @@
 
     <!-- 휴대폰: 탭 선택 화면 -->
     <div v-if="isPhone && !tab && !loading" class="flex flex-col gap-(--gap-in)">
+      <!-- 검색: 누르면 검색 팝업을 연다(입력은 팝업에서) -->
+      <button type="button" class="tap state-layer pane w-full h-14 flex items-center gap-4 px-5 rounded-full cursor-pointer text-left text-body text-on-surface-variant" @click="searchOpen = true"><Icon name="search" :size="24" />{{ T.search.label }}</button>
       <section v-for="(group, gi) in TAB_GROUPS" :key="gi" class="pane rounded-(--r-window) p-2">
         <template v-for="(t, ti) in group" :key="t.id">
           <!-- 구분선: 아이콘 영역(안쪽 여백 12px + 아이콘 40px + 틈 16px)을 비우고 글자 시작부터 -->
@@ -30,6 +32,11 @@
     <nav v-if="!loading" class="pane hidden md:flex sticky top-(--gap-out) shrink-0 w-(--rail) flex-col overflow-hidden rounded-(--r-window) h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" :aria-label="T.tabsLabel">
       <div ref="railEl" class="relative min-h-0 flex flex-col items-stretch gap-1 py-3 overflow-y-auto overscroll-contain scrollbar-none" :style="railFade">
         <span aria-hidden="true" class="absolute top-0 left-1/2 w-14 h-8 rounded-2xl bg-secondary-container" :class="railReady && 'transition-transform spring'" :style="{ transform: `translate(-50%, ${pillY}px)` }"></span>
+        <button type="button" class="group relative shrink-0 flex flex-col items-center gap-1 py-1 cursor-pointer" aria-haspopup="dialog" @click="searchOpen = true">
+          <span class="w-14 h-8 rounded-2xl flex items-center justify-center text-on-surface-variant transition-colors effects group-hover:bg-on-surface/8"><Icon name="search" :size="24" /></span>
+          <span class="px-1 text-2xs leading-4 text-center font-medium text-on-surface-variant">{{ T.search.label }}</span>
+        </button>
+        <span aria-hidden="true" class="shrink-0 h-px mx-5 my-1 bg-outline-variant"></span>
         <template v-for="(group, gi) in TAB_GROUPS" :key="gi">
           <span v-if="gi > 0" aria-hidden="true" class="shrink-0 h-px mx-5 my-1 bg-outline-variant"></span>
           <button v-for="t in group" :key="t.id" :ref="(el) => railItem(t.id, el)" type="button" class="group relative shrink-0 flex flex-col items-center gap-1 py-1 cursor-pointer" :aria-current="tab === t.id ? 'page' : undefined" @click="setTab(t.id)">
@@ -162,6 +169,7 @@
 
     <!-- 봇 다시 시작 창(패널에 하나) -->
     <BotRestartDialog />
+    <AdminSearchDialog v-model="searchOpen" :entries="searchList" @pick="goSearch" />
     <ConfirmDialog :model-value="leaveOpen" icon="edit_off" :title="T.leaveConfirm.title" :body="T.leaveConfirm.body" :confirm-label="T.leaveConfirm.confirm" @update:model-value="(v) => !v && answerLeave(false)" @confirm="answerLeave(true)" />
   </div>
 </template>
@@ -211,6 +219,8 @@ import { ageContent, loadAgeContent } from "../composables/age-content.ts";
 import { loadPanelPrefs } from "../composables/advanced-settings.ts";
 import type DbBrowserPanel from "../components/DbBrowser.vue";
 import BotRestartDialog from "../components/BotRestartDialog.vue";
+import AdminSearchDialog from "../components/AdminSearchDialog.vue";
+import { searchEntries, type SearchEntry } from "../composables/admin-search.ts";
 import { devOptions } from "../composables/dev-options.ts";
 import { SHOWN_LINES, type LogGap, type WireEntry } from "../../../src/infra/log/levels.ts";
 import type { LogRow } from "../utils/log-rows.ts";
@@ -296,6 +306,13 @@ async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | nul
 const cookieFile = computed(() => (tunableDraft.value.COOKIES_SOURCE ?? "").trim().toLowerCase() === "file");
 // 쿠키로 연 연령 제한 영상은 POToken이 없으면 저화질 영상 포맷 하나만 나온다(오디오 전용 포맷이 없다). 저장된 값으로 판단한다
 const potokenHint = computed(() => Boolean(tunableSaved.value.COOKIES_SOURCE) && tunableSaved.value.BGUTIL_ENABLED !== "true");
+// 패널 검색: 팝업이 열려 있는 동안만 목록을 만든다(보이는 탭, 운영 설정값의 표시 조건을 따른다). 고르면 그 탭으로 가서 항목을 표시한다
+const searchList = computed(() => (searchOpen.value ? searchEntries(TABS.value) : []));
+function goSearch(entry: SearchEntry) {
+  setTab(entry.tab);
+  // 운영 설정값의 행은 안쪽 여백이 없어 표시기를 넓게 띄운다
+  if (entry.target) ringWhenShown(entry.target, { offset: entry.target.startsWith("[data-tunable") ? 8 : 2 });
+}
 function goPotoken() {
   setTab("youtube");
   ringWhenShown('[data-tunable="BGUTIL_ENABLED"]', { offset: 8 });
@@ -308,6 +325,7 @@ const route = useRoute();
 const router = useRouter();
 // 휴대폰(md 아래)은 탭을 선택하지 않았으면 탭 선택 화면
 const isPhone = useMediaQuery(PHONE_QUERY);
+const searchOpen = ref(false);
 const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;

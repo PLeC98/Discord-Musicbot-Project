@@ -5,10 +5,10 @@
   <!-- 설정 내보내기, 불러오기. 불러오기는 파일을 한 번 올려 항목마다 지금과 같은지, 문제, 바깥으로 나가는 값의 변화를 보고 선택한 것만 불러온다.
        오디오 캐시는 합친다(나눔을 행마다). 내보내기, 불러오기는 최근 로그인을 요구한다 -->
   <div class="flex flex-col gap-(--gap-in)">
-    <BaseCard icon="download" :title="T.exportTitle">
+    <BaseCard icon="download" :title="T.exportTitle" data-search="archive-export">
       <p class="mb-3 text-sm text-on-surface-variant">{{ T.exportDesc }}</p>
       <div class="grid grid-cols-1 @2xl/card:grid-cols-2 gap-3">
-        <section v-for="kind in ARCHIVE_KINDS" :key="kind" class="flex flex-col rounded-(--r-inner) bg-surface-container-high p-4">
+        <section v-for="kind in ARCHIVE_KINDS" :key="kind" :data-search="`archive:${kind}`" class="flex flex-col rounded-(--r-inner) bg-surface-container-high p-4">
           <h3 class="mb-1 flex items-center gap-1 text-title font-semibold text-on-surface">{{ T.exports[kind].title }}<Icon v-if="T.tips[kind]" name="info" :size="16" class="cursor-help text-on-surface-variant" v-tooltip="T.tips[kind]" /></h3>
           <p class="mb-3 text-sm text-on-surface-variant">{{ T.exports[kind].desc }}</p>
           <div class="mt-auto flex flex-wrap items-center gap-3">
@@ -18,7 +18,7 @@
         </section>
       </div>
     </BaseCard>
-    <BaseCard icon="upload" :title="T.importTitle">
+    <BaseCard icon="upload" :title="T.importTitle" data-search="archive-import">
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
       <div class="flex flex-wrap items-center gap-3">
         <BaseButton variant="secondary" :disabled="busy" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
