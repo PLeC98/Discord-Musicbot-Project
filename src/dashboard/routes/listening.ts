@@ -17,7 +17,7 @@ import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
 import { viewerLanguage } from "../../ui/language.ts";
 import { guildAnnounceReply } from "../../usecases/recap-announce.ts";
 import { sendProblem } from "../problem.ts";
-import { beforeOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
+import { beforeOf, cursorText, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import type { RecentPlay } from "../../store/listening.ts";
 import type { GuildRecap, GuildStats, RecapAnnounceReply, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted } from "../contract/guilds.ts";
 
@@ -40,14 +40,14 @@ const rowOf = (p: RecentPlay): RecentPlayRow => ({
 function createListeningRouter() {
   const router = express.Router();
 
-  // 최근 재생 기록. before: 이 시작 시각보다 앞의 것(더 보기), q, range: 찾기
+  // 최근 재생 기록. before: 앞 응답의 next(더 보기), q, range: 찾기
   router.get("/:guildId/listening/recent", requireAuth, async (req, res) => {
     const query = historyQueryOf(req.query);
     if (!query) return sendProblem(res, "bad-request");
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
     const { plays, more, next } = recentPlaysFor(ctx.guild, ctx.realMember, { before: beforeOf(req.query.before), query });
-    res.json({ plays: plays.map(rowOf), more, next, canDelete: isServerManager(ctx.member) } satisfies RecentPlays);
+    res.json({ plays: plays.map(rowOf), more, next: cursorText(next), canDelete: isServerManager(ctx.member) } satisfies RecentPlays);
   });
 
   // 찾기 결과 중 지울 수 있는 재생 수(지우기 확인 창). 서버 관리자만

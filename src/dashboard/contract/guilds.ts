@@ -94,7 +94,7 @@ type RecentPlayRow = {
  * 최근 재생 기록(GET .../listening/recent?before=&q=&range=). more: 더 앞의 재생이 남았다, next: 더 볼 때 넘길 before,
  * canDelete: 보는 사람이 서버 기록에서 재생을 지울 수 있다(서버 관리자)
  */
-type RecentPlays = { plays: RecentPlayRow[]; more: boolean; next: number | null; canDelete: boolean };
+type RecentPlays = { plays: RecentPlayRow[]; more: boolean; next: string | null; canDelete: boolean };
 /** 청취 기록 찾기 결과 중 지울 수 있는 재생 수(GET .../listening/recent/count?q=&range=, 내 기록은 &guild=도) */
 type HistoryCount = { count: number };
 /** 청취 기록 지우기(POST .../listening/recent/delete)의 응답. deleted: 지운 재생 수 */

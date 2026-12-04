@@ -22,7 +22,7 @@ import { myAnnounceReply, myRecapBanner } from "../../usecases/recap-announce.ts
 import { memberOf } from "../guild-access.ts";
 import { limiter } from "../rate-limits.ts";
 import config from "../../config/index.ts";
-import { beforeOf, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
+import { beforeOf, cursorText, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats, RecapBannerReply } from "../contract/identity.ts";
 import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contract/guilds.ts";
@@ -74,7 +74,7 @@ myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   res.json(mine(userId));
 });
 
-// 최근 들은 기록. before: 이 시작 시각보다 이전의 것(더 보기), q, range: 찾기, guild: 그 서버에서 들은 것만
+// 최근 들은 기록. before: 앞 응답의 next(더 보기), q, range: 찾기, guild: 그 서버에서 들은 것만
 myListeningRouter.get("/recent", requireAuth, (req, res) => {
   const query = historyQueryOf(req.query);
   const guildId = guildOf(req.query.guild);
@@ -97,7 +97,7 @@ myListeningRouter.get("/recent", requireAuth, (req, res) => {
     mine: p.mine,
   });
   const { plays, more, next } = myPlaysFor(req.session.user!.id, { before: beforeOf(req.query.before), query, guildId });
-  res.json({ plays: plays.map(rowOf), more, next, guilds: myGuildsOf(req.session.user!.id).map((id) => ({ id, name: guilds.get(id)?.name ?? null })) } satisfies MyPlays);
+  res.json({ plays: plays.map(rowOf), more, next: cursorText(next), guilds: myGuildsOf(req.session.user!.id).map((id) => ({ id, name: guilds.get(id)?.name ?? null })) } satisfies MyPlays);
 });
 
 // 찾기 결과 중 지울 수 있는 재생 수(지우기 확인 창)

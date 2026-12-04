@@ -12,7 +12,7 @@ import * as listeningPersonal from "../store/listening-personal.ts";
 import type { RecentPersonal } from "../store/listening-personal.ts";
 import { guildState, mayKeep } from "../store/listening-guilds.ts";
 import { heardItem, saveRecap, savedRecap, savedYears, type RecapScope } from "../store/listening-recaps.ts";
-import type { HistoryFilter } from "../store/history-filter.ts";
+import type { HistoryCursor, HistoryFilter } from "../store/history-filter.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { forgetDeleted } from "../player/listening-recorder.ts";
 import { withoutItems } from "../rules/listening-recap.ts";
@@ -54,10 +54,10 @@ const tick = () => new Promise((done) => setImmediate(done));
 const visible = (guild: Pick<Guild, "channels">, viewer: Viewer, row: Pick<RecentPlay, "guildId" | "recordedFrom" | "channels">) => mayKeep(row.guildId, row.recordedFrom) && row.channels.length > 0 && row.channels.every((c) => seesChannel(guild, viewer, c));
 
 /**
- * 그 서버의 최근 재생 중 보는 사람이 볼 수 있는 것(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기), query: 찾기 요청.
+ * 그 서버의 최근 재생 중 보는 사람이 볼 수 있는 것(최근에 시작한 것부터). before: 이 자리 뒤의 것만(더 보기), query: 찾기 요청.
  * more: 뒤에 더 읽을 재생이 남았다. next: 더 볼 때 넘길 before
  */
-function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, { before = null, limit = PAGE, query = ALL, now = Date.now() }: { before?: number | null; limit?: number; query?: HistoryQuery; now?: number } = {}) {
+function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, { before = null, limit = PAGE, query = ALL, now = Date.now() }: { before?: HistoryCursor | null; limit?: number; query?: HistoryQuery; now?: number } = {}) {
   // 서버 기록을 끄면 삭제가 끝나기 전에도 보이지 않는다
   if (!guildState(guild.id).enabled) return { plays: [], more: false, next: null };
   const filter = filterOf(query, guildTimeZone(guild.id), now);
@@ -73,7 +73,7 @@ function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, {
     let read = 0;
     for (const row of rows) {
       read++;
-      cursor = row.startedAt;
+      cursor = { at: row.startedAt, id: row.id };
       if (visible(guild, viewer, row)) shown.push(row);
       if (shown.length === limit) break;
     }
@@ -83,10 +83,11 @@ function recentPlaysFor(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, {
 }
 
 /** 내 개인 기록(최근에 시작한 것부터). guildId: 그 서버에서 들은 것만. more, next는 recentPlaysFor와 같다 */
-function myPlaysFor(userId: string, { before = null, limit = PAGE, query = ALL, guildId = null, now = Date.now() }: { before?: number | null; limit?: number; query?: HistoryQuery; guildId?: string | null; now?: number } = {}) {
+function myPlaysFor(userId: string, { before = null, limit = PAGE, query = ALL, guildId = null, now = Date.now() }: { before?: HistoryCursor | null; limit?: number; query?: HistoryQuery; guildId?: string | null; now?: number } = {}) {
   const rows = listeningPersonal.recentPersonal(userId, { limit: limit + 1, before, guildId, filter: filterOf(query, userTimeZone(userId), now) });
   const plays: RecentPersonal[] = rows.slice(0, limit);
-  return { plays, more: rows.length > limit, next: plays.at(-1)?.startedAt ?? null };
+  const last = plays.at(-1);
+  return { plays, more: rows.length > limit, next: last ? { at: last.startedAt, id: last.playId } : null };
 }
 
 /** 내 기록이 있는 서버(청취 기록의 서버 거르기) */
@@ -100,22 +101,24 @@ type DeleteResult = { ok: true; deleted: number } | { ok: false; code: Extract<C
 // 찾기 요청에 맞는 끝난 서버 재생 중 보는 사람이 볼 수 있는 것 모두
 async function guildMatches(guild: Pick<Guild, "id" | "channels">, viewer: Viewer, filter: HistoryFilter): Promise<Deleted[]> {
   const out: Deleted[] = [];
-  for (let before: number | null = null; ; await tick()) {
+  for (let before: HistoryCursor | null = null; ; await tick()) {
     const rows = listening.recent(guild.id, { limit: STEP, before, filter });
     for (const row of rows) if (row.endedAt !== null && visible(guild, viewer, row)) out.push({ id: row.id, itemKey: row.itemKey, startedAt: row.startedAt });
     if (rows.length < STEP) return out;
-    before = rows[rows.length - 1].startedAt;
+    const last = rows[rows.length - 1];
+    before = { at: last.startedAt, id: last.id };
   }
 }
 
 // 찾기 요청에 맞는 끝난 개인 기록 모두
 async function myMatches(userId: string, filter: HistoryFilter, guildId: string | null): Promise<Deleted[]> {
   const out: Deleted[] = [];
-  for (let before: number | null = null; ; await tick()) {
+  for (let before: HistoryCursor | null = null; ; await tick()) {
     const rows = listeningPersonal.recentPersonal(userId, { limit: STEP, before, filter, guildId });
     for (const row of rows) if (row.endedAt !== null) out.push({ id: row.playId, itemKey: row.itemKey, startedAt: row.startedAt });
     if (rows.length < STEP) return out;
-    before = rows[rows.length - 1].startedAt;
+    const last = rows[rows.length - 1];
+    before = { at: last.startedAt, id: last.playId };
   }
 }
 

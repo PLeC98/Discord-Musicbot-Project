@@ -104,7 +104,7 @@ const rangeOptions = computed(() => HISTORY_RANGES.map((one) => ({ value: one, l
 // 내 기록이 있는 서버(봇이 없는 서버는 이름 대신 알림)
 const myGuilds = ref<MyPlays["guilds"]>([]);
 const guildOptions = computed(() => myGuilds.value.map((g) => ({ value: g.id, label: g.name ?? T.row.unknownServer })));
-const params = (before: number | null) => ({ ...(before !== null ? { before } : {}), ...(query.value ? { q: query.value } : {}), ...(rangeOf() ? { range: rangeOf() } : {}), ...(guildOf() ? { guild: guildOf() } : {}) });
+const params = (before: string | null) => ({ ...(before !== null ? { before } : {}), ...(query.value ? { q: query.value } : {}), ...(rangeOf() ? { range: rangeOf() } : {}), ...(guildOf() ? { guild: guildOf() } : {}) });
 
 // 화면의 줄(서버 재생과 내 기록을 같은 모양으로)
 type Row = { id: string; title: string | null; thumbnail: string | null; startedAt: number; meta: string; detail: string; badge: string; ended: boolean };
@@ -135,7 +135,7 @@ const myRow = (p: MyPlayRow): Row => ({
 
 const rows = ref<Row[]>([]);
 const more = ref(false);
-const next = ref<number | null>(null);
+const next = ref<string | null>(null);
 const loading = ref(true);
 const loadError = ref<string | null>(null);
 // 처음 읽기가 서버가 없거나 멤버가 아니어서 실패했다(다시 해도 같다)
@@ -162,7 +162,7 @@ const days = computed(() => {
   return out;
 });
 
-async function fetchPage(before: number | null) {
+async function fetchPage(before: string | null) {
   if (props.scope === "me") {
     const page = (await axios.get<MyPlays>(base.value, { params: params(before) })).data;
     myGuilds.value = page.guilds;
@@ -173,7 +173,7 @@ async function fetchPage(before: number | null) {
 }
 
 // 처음부터(before 없음) 또는 이어서 읽는다. 늦게 온 옛 답은 버린다
-async function load(before: number | null) {
+async function load(before: string | null) {
   const turn = ++asked;
   loading.value = true;
   try {

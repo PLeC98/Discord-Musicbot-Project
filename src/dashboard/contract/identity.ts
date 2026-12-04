@@ -114,7 +114,7 @@ type MyPlayRow = {
  * 내 최근 들은 기록(GET /api/me/listening/recent?before=&q=&range=&guild=). more: 이전 기록이 더 있다, next: 더 볼 때 넘길 before,
  * guilds: 내 기록이 있는 서버(서버 거르기, 봇이 없는 서버면 name이 null). 지우기는 서버 기록과 같은 경로(/api/me/listening/recent/count, /delete)
  */
-type MyPlays = { plays: MyPlayRow[]; more: boolean; next: number | null; guilds: Array<{ id: string; name: string | null }> };
+type MyPlays = { plays: MyPlayRow[]; more: boolean; next: string | null; guilds: Array<{ id: string; name: string | null }> };
 
 /**
  * 내 통계(GET /api/me/listening/stats?period=&guild=). guild가 있으면 그 서버에서 들은 것만. 형식은 서버 통계와 같고, recording은 청취 기록 설정이 있는지(켜짐이나 사용 중지).

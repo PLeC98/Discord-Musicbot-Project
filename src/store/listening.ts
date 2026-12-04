@@ -7,7 +7,7 @@
 import { listeningDb } from "./listening-db.ts";
 import { mayKeep } from "./listening-guilds.ts";
 import { writePersonal, type PersonalRecord, type PersonalHourRecord } from "./listening-personal.ts";
-import { HISTORY_MATCH, NO_FILTER, type HistoryFilter } from "./history-filter.ts";
+import { HISTORY_MATCH, NO_FILTER, type HistoryCursor, type HistoryFilter } from "./history-filter.ts";
 import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 /** 위치 구간 [시작, 끝](영상 안의 밀리초) */
@@ -352,17 +352,17 @@ type RecentPlay = PlayRecord & {
   channels: Array<{ id: string; public: boolean }>;
 };
 
-/** 그 서버의 최근 재생(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기), filter: 찾기 조건 */
-function recent(guildId: string, { limit = 50, before = null, filter = NO_FILTER }: { limit?: number; before?: number | null; filter?: HistoryFilter } = {}): RecentPlay[] {
+/** 그 서버의 최근 재생(최근에 시작한 것부터, 같으면 재생 id 역순). before: 이 자리 뒤의 것만(더 보기), filter: 찾기 조건 */
+function recent(guildId: string, { limit = 50, before = null, filter = NO_FILTER }: { limit?: number; before?: HistoryCursor | null; filter?: HistoryFilter } = {}): RecentPlay[] {
   const db = conn();
   const rows = db
     .prepare(
       `SELECT p.*, i.title AS i_title, i.uploader AS i_uploader, i.thumbnail AS i_thumbnail, i.platform AS i_platform
        FROM plays p LEFT JOIN items i ON i.key = p.item_key
-       WHERE p.guild_id = @guildId AND (@before IS NULL OR p.started_at < @before) AND ${HISTORY_MATCH}
-       ORDER BY p.started_at DESC LIMIT @limit`,
+       WHERE p.guild_id = @guildId AND (@at IS NULL OR p.started_at < @at OR (p.started_at = @at AND p.id < @id)) AND ${HISTORY_MATCH}
+       ORDER BY p.started_at DESC, p.id DESC LIMIT @limit`,
     )
-    .all({ guildId, before, limit, ...filter }) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
+    .all({ guildId, at: before?.at ?? null, id: before?.id ?? null, limit, ...filter }) as Array<PlayRow & { i_title: string | null; i_uploader: string | null; i_thumbnail: string | null; i_platform: string | null }>;
   const channels = db.prepare("SELECT DISTINCT channel_id, channel_public FROM play_hours WHERE play_id = ?");
   return rows.map((r) => ({
     ...withShown(playOf(r), { title: r.i_title, uploader: r.i_uploader, thumbnail: r.i_thumbnail }),

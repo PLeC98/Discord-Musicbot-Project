@@ -8,7 +8,7 @@ import { listeningDb } from "./listening-db.ts";
 import * as userSettings from "./user-settings.ts";
 import type { UserListening } from "./user-settings.ts";
 import type { Segment, Span } from "./listening.ts";
-import { HISTORY_MATCH, NO_FILTER, type HistoryFilter } from "./history-filter.ts";
+import { HISTORY_MATCH, NO_FILTER, type HistoryCursor, type HistoryFilter } from "./history-filter.ts";
 import { withShown, type EndKind, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 
 type PersonalExtra = { heard?: Span[]; skipped?: Span[]; segments?: Segment[]; request?: RequestMeta; loopMode?: string | null; autoplayGenre?: string | null; autoplaySource?: string | null; replayed?: boolean };
@@ -148,20 +148,20 @@ function closeOpenPersonal(at: number): number {
 type RecentPersonal = PersonalRecord & { title: string | null; uploader: string | null; thumbnail: string | null; platform: string | null };
 
 /**
- * 그 사람의 최근 개인 기록(최근에 시작한 것부터). before: 이 시작 시각보다 앞의 것만(더 보기), filter: 찾기 조건, guildId: 그 서버에서 들은 것만.
+ * 그 사람의 최근 개인 기록(최근에 시작한 것부터, 같으면 재생 id 역순). before: 이 자리 뒤의 것만(더 보기), filter: 찾기 조건, guildId: 그 서버에서 들은 것만.
  * 설정이 없거나 삭제 시각보다 앞선 것은 없다
  */
-function recentPersonal(userId: string, { limit = 30, before = null, filter = NO_FILTER, guildId = null }: { limit?: number; before?: number | null; filter?: HistoryFilter; guildId?: string | null } = {}): RecentPersonal[] {
+function recentPersonal(userId: string, { limit = 30, before = null, filter = NO_FILTER, guildId = null }: { limit?: number; before?: HistoryCursor | null; filter?: HistoryFilter; guildId?: string | null } = {}): RecentPersonal[] {
   const setting = userSettings.listeningOf(userId);
   if (!setting) return [];
   const rows = conn()
     .prepare(
       `SELECT p.*, i.title AS i_title, i.uploader AS i_uploader, i.thumbnail AS i_thumbnail, i.platform AS i_platform
        FROM personal_plays p LEFT JOIN items i ON i.key = p.item_key
-       WHERE p.user_id = @userId AND p.recorded_from >= @since AND (@before IS NULL OR p.started_at < @before) AND (@guildId IS NULL OR p.guild_id = @guildId) AND ${HISTORY_MATCH}
-       ORDER BY p.started_at DESC LIMIT @limit`,
+       WHERE p.user_id = @userId AND p.recorded_from >= @since AND (@at IS NULL OR p.started_at < @at OR (p.started_at = @at AND p.play_id < @id)) AND (@guildId IS NULL OR p.guild_id = @guildId) AND ${HISTORY_MATCH}
+       ORDER BY p.started_at DESC, p.play_id DESC LIMIT @limit`,
     )
-    .all({ userId, since: setting.deletedAt ?? 0, before, guildId, limit, ...filter }) as Row[];
+    .all({ userId, since: setting.deletedAt ?? 0, at: before?.at ?? null, id: before?.id ?? null, guildId, limit, ...filter }) as Row[];
   return rows.map((r) => ({ ...withShown(personalOf(r), { title: str(r.i_title), uploader: str(r.i_uploader), thumbnail: str(r.i_thumbnail) }), platform: str(r.i_platform) }));
 }
 

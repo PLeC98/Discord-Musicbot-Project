@@ -66,7 +66,7 @@ test("누적값을 다시 쓰면 바뀐 값으로 덮고, 처음 정한 열(서�
 test("항목은 새로 받은 표시 값만 바꾸고 처음과 마지막으로 재생한 때를 맞춘다", () => {
   listening.write({ items: [itemOf({ key: "yt:bbb", seenAt: 5 * HOUR }), itemOf({ key: "yt:bbb", title: null, thumbnail: "t.jpg", seenAt: 7 * HOUR })] });
   listening.write({ items: [itemOf({ key: "yt:bbb", seenAt: 3 * HOUR })], plays: [playOf({ id: "pb", itemKey: "yt:bbb", startedAt: 3 * HOUR, recordedFrom: 3 * HOUR })] });
-  const [row] = listening.recent("g1", { before: 4 * HOUR });
+  const [row] = listening.recent("g1", { before: { at: 4 * HOUR, id: "" } });
   assert.equal(row?.title, "곡", "새 값이 없으면 옛 제목을 둔다");
   assert.equal(row?.thumbnail, "t.jpg");
 });
@@ -84,7 +84,7 @@ test("최근 재생은 최근에 시작한 것부터, 재생마다 소리를 낸
   ]);
   assert.equal(listening.recent("g2").length, 0, "다른 서버의 것은 없다");
   assert.deepEqual(
-    listening.recent("g1", { limit: 1, before: 12 * HOUR }).map((r) => r.id),
+    listening.recent("g1", { limit: 1, before: { at: 12 * HOUR, id: "p2" } }).map((r) => r.id),
     ["p1"],
   );
 });
