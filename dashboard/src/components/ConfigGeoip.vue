@@ -35,6 +35,10 @@ const state = ref<GeoipStatus | null>(null);
 const found = ref<GeoipCheck | null>(null);
 const checking = ref(false);
 let timer = 0;
+// 읽기가 잇달아 실패하면 처음 한 번만 알린다
+let failing = false;
+/** 다운로드 중 읽기가 실패했을 때 다시 읽는 간격(ms) */
+const RETRY_MS = 5000;
 
 const mb = (bytes: number | null) => (bytes === null ? null : Math.round(bytes / 1e6));
 const percent = computed(() => (state.value?.total ? Math.min(100, Math.round(((state.value.received ?? 0) / state.value.total) * 100)) : 0));
@@ -45,9 +49,14 @@ async function refresh() {
   try {
     state.value = (await axios.get<GeoipStatus>("/api/admin/geoip")).data;
   } catch (e) {
-    notifyProblem(e, T.loadFailed);
+    if (!failing) notifyProblem(e, T.loadFailed);
+    failing = true;
+    // 받는 중이었으면 진행 표시가 멈추지 않게 다시 읽는다
+    clearTimeout(timer);
+    if (before && before.job !== "idle") timer = window.setTimeout(() => void refresh(), RETRY_MS);
     return;
   }
+  failing = false;
   const now = state.value;
   if (before && before.job !== "idle" && now.job === "idle" && now.version !== before.version && now.version) {
     notifyDone(T.updated, now.version);

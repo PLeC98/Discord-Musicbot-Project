@@ -12,12 +12,13 @@ import { text } from "../text/index.ts";
 
 export const showAdvanced = ref(false);
 
-/** 운영자 패널을 열 때 한 번 읽는다. 못 읽으면 꺼진 채로 둔다(보기 설정이라 막을 일은 아니다) */
+/** 운영자 패널을 열 때 한 번 읽는다. 못 읽으면 꺼진 채로 두고 알린다 */
 export async function loadPanelPrefs() {
   try {
     showAdvanced.value = (await axios.get<PanelPrefs>("/api/admin/panel")).data.advanced;
-  } catch {
-    // 다음에 열 때 다시 읽는다
+  } catch (e) {
+    // 고급 항목이 빠진 까닭을 알린다. 다음에 열 때 다시 읽는다
+    notifyProblem(e, text.tunables.visibility.loadFailed);
   }
 }
 

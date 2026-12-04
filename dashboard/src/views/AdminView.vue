@@ -279,14 +279,15 @@ async function saveEverythingAndRestart() {
 }
 
 // 저장한 뒤의 물음. POToken 서버 사용이 켜져 있는데 bgutil이 없으면 설치를 시작(재시도)해 두고 bgutil 물음을,
-// 아니면(상태를 읽지 못했을 때 포함) 보통의 저장 물음을 고른다
+// 아니면 보통의 저장 물음을 고른다. 상태를 읽거나 설치를 시작하지 못했으면 알리고 저장 물음으로 둔다
 async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | null]> {
   try {
     const now = (await axios.get<VendorReply>("/api/admin/vendor")).data.status.bgutil;
     if (!now.enabled || now.installed) return ["save", null];
     const after = now.job ? now : (await axios.post<VendorReply>("/api/admin/vendor/bgutil/install")).data.status.bgutil;
     return ["bgutil", after];
-  } catch {
+  } catch (e) {
+    notifyProblem(e, T.failed.bgutil);
     return ["save", null];
   }
 }

@@ -56,6 +56,7 @@ import { iconButton } from "../utils/icon-button.ts";
 import type { InviteList } from "../../../src/dashboard/contract/invite.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
+import { notifyProblem } from "../composables/toasts.ts";
 import { onSignedIn, openLoginWindow } from "../composables/session.ts";
 import Icon from "../components/BaseIcon.vue";
 import GuildAvatar from "../components/GuildAvatar.vue";
@@ -71,8 +72,9 @@ async function load(fresh = false) {
   try {
     const res = await axios.get<InviteList>("/api/invite", { params: fresh ? { fresh: 1 } : undefined });
     list.value = res.data;
-  } catch {
-    // 지금 목록을 둔다. 처음이면 실패 문구
+  } catch (error) {
+    // 지금 목록을 둔다. 처음이면 실패 문구가 남는다
+    notifyProblem(error, text.servers.loadFailed.title);
   } finally {
     loading.value = false;
   }

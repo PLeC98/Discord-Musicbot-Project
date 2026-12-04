@@ -18,5 +18,6 @@ const confirm = {
   run: "이해했으며, 켜기를 원해요",
 };
 const saveFailed = "연령 제한 콘텐츠를 바꾸지 못했어요.";
+const loadFailed = "연령 제한 콘텐츠 설정을 불러오지 못했어요.";
 
-export { title, allow, allowDesc, confirm, saveFailed };
+export { title, allow, allowDesc, confirm, saveFailed, loadFailed };

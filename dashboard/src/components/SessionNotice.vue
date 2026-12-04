@@ -11,9 +11,11 @@
       <span class="flex-1 min-w-0 text-on-surface font-medium">{{ switchedNotice.title }}</span>
       <BaseButton variant="primary" size="sm" @click="reload">{{ T.reload }}</BaseButton>
     </div>
-    <div v-else-if="session.ended || session.offline" role="alert" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-2 py-2 text-body pane-menu">
+    <div v-else-if="session.ended || session.offline || session.unverified" role="alert" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-2 py-2 text-body pane-menu">
       <span class="size-9 shrink-0 rounded-full bg-error-container text-on-error-container flex items-center justify-center"><Icon name="cloud_off" :size="20" /></span>
-      <span class="flex-1 min-w-0 text-on-surface font-medium">{{ session.ended ? loginNotice.title : unansweredTitle("offline") }}</span>
+      <span class="flex-1 min-w-0 text-on-surface font-medium"
+        >{{ session.ended ? loginNotice.title : session.offline ? unansweredTitle("offline") : T.checkFailed }}<span v-if="statusLine" class="block text-label font-normal text-on-surface-variant">{{ statusLine }}</span></span
+      >
       <BaseButton v-if="session.ended" variant="primary" size="sm" @click="showDialog = true">{{ T.loginAgain }}</BaseButton>
       <BaseButton v-else variant="ghost" size="sm" :disabled="checking" @click="retry">{{ T.retry }}</BaseButton>
     </div>
@@ -70,6 +72,11 @@ const switchedNotice = noticeText("account-changed");
 const notice = computed(() => (session.ended ? loginNotice : noticeText("reauth-required")));
 
 const user = useUserStore();
+// 봇이나 앞단(프록시)이 낸 HTTP 상태. 세션 만료는 대화상자가 적는다
+const statusLine = computed(() => {
+  const status = session.ended ? null : session.offline ? session.gateway : session.meStatus;
+  return status === null ? "" : `HTTP ${status}`;
+});
 const router = useRouter();
 const showDialog = ref(false);
 const checking = ref(false);
@@ -126,7 +133,8 @@ async function signedIn() {
 
 async function check() {
   checking.value = true;
-  note.value = (await user.resumeSession()) ? "" : T.notLoggedInYet;
+  const ok = await user.resumeSession();
+  note.value = ok ? "" : session.meStatus === null ? T.notLoggedInYet : `${T.checkFailed} (HTTP ${session.meStatus})`;
   checking.value = false;
 }
 
@@ -137,8 +145,6 @@ async function retry() {
     if (!user.fetched) {
       await user.fetchMe();
       if (user.fetched) await router.replace(window.location.pathname + window.location.search + window.location.hash);
-      // 서버 오류(5xx)면 응답은 왔지만 여전히 로그인했는지 모른다. 띠를 남겨 다시 시도할 수 있게 한다
-      else session.offline = true;
     } else
       await axios.get("/api/me").catch(() => {
         /* 닿았는지만 본다. 닿으면 요청 한 곳이 띠를 제거한다 */

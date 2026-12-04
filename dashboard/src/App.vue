@@ -3,7 +3,11 @@
 
 <template>
   <!-- 로그인 전(잠금 화면)은 세션 틀 없이. 틀 없이 여는 화면(meta.bare)도 -->
-  <router-view v-if="!user.isLoggedIn || route.meta.bare" />
+  <!-- 로그인했는지 알 수 없으면 라우터가 화면을 열지 않는다. 빈 화면 대신 원인과 다시 시도를 표시한다 -->
+  <div v-if="session.unverified" class="min-h-dvh flex items-center justify-center p-4">
+    <div class="w-full max-w-md"><SessionNotice /></div>
+  </div>
+  <router-view v-else-if="!user.isLoggedIn || route.meta.bare" />
 
   <!-- 틀(frame)은 막대가 있는 쪽에만 있고 바탕화면(desk)만 스크롤된다. 배경화면은 화면 전체에 깔고, 틀은 바탕화면 바깥을 덮는 반투명한 막이다.
        --player: 떠 있는 재생 바가 차지하는 높이(화면 아래 여백) -->
@@ -98,6 +102,8 @@ import { useDrawerSwipe } from "./composables/drawer-swipe.ts";
 import { PHONE_QUERY } from "./utils/breakpoints.ts";
 import { useRoute, useRouter } from "vue-router";
 import Icon from "./components/BaseIcon.vue";
+import SessionNotice from "./components/SessionNotice.vue";
+import { session } from "./composables/session.ts";
 import NoticeDrawer from "./shell/NoticeDrawer.vue";
 import AppWallpaper from "./components/AppWallpaper.vue";
 import NowPlayingDock from "./shell/NowPlayingDock.vue";

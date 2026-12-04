@@ -111,9 +111,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const user = useUserStore();
   if (!user.fetched) await user.fetchMe();
-  // 로그인했는지 모른다(봇에 닿지 않았다). 로그인 화면으로 보내지 않고 머문다. 다시 시도는 SessionNotice
+  // 로그인했는지 모른다(봇에 닿지 않았거나 확인이 거절됐다). 로그인 화면으로 보내지 않고 머문다. 다시 시도는 SessionNotice
   if (!user.fetched) {
-    session.offline = true;
+    session.unverified = true;
     return false;
   }
   // 세션이 끝났으면 옮기기 전에 다시 로그인했는지 본다. 아직이면 머문다(대화상자가 떠 있다)

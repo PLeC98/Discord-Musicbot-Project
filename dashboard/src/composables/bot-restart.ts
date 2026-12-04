@@ -13,6 +13,7 @@ import type { BgutilCardStatus } from "../../../src/sources/bgutil/status-types.
 import type { Job } from "../../../src/infra/process-job.ts";
 import { text } from "../text/index.ts";
 import { ruleLine } from "../utils/rule-line.ts";
+import { failureKind } from "../utils/request.ts";
 const T = text.restart;
 
 // 다시 뜨기를 기다리는 상한과 확인 간격. 기동은 보통 몇 초, POToken 서버가 늦으면 30초 남짓
@@ -99,8 +100,9 @@ async function followReserved(before: number) {
     let now: BgutilCardStatus;
     try {
       now = await vendorNow();
-    } catch {
-      // 봇이 내려갔다(설치가 끝나 다시 시작하는 중)
+    } catch (err) {
+      // 응답이 오지 않는다: 봇이 내려갔다(설치가 끝나 다시 시작하는 중). 봇이 거절한 경우(요청 한도, 서버 오류)는 살아 있으므로 계속 확인한다
+      if (failureKind(err) === null) continue;
       return void (await waitFor(before));
     }
     if (now.restartReserved) continue;

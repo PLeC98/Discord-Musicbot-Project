@@ -52,11 +52,13 @@ test("심각한 정도는 안내의 것", () => {
 test("응답 없이 실패한 요청은 화면만의 문장과 코드", () => {
   assert.deepEqual(problemNotice({ code: "ETIMEDOUT" }, "실패"), { severity: "warning", ...text.errors.timeout, detail: "", codeLine: text.errors.codeLine("request-timeout"), reportUrl: "" });
   assert.equal(problemNotice({ code: "ERR_NETWORK" }, "실패").codeLine, text.errors.codeLine("no-connection"));
+  assert.equal(problemNotice({ response: { status: 504 } }, "실패").codeLine, text.errors.codeLine("no-connection", 504), "프록시가 낸 상태");
   assert.ok(problemText({ code: "ETIMEDOUT" }, "실패").endsWith(`\n${text.errors.codeLine("request-timeout")}`));
 });
 
-test("문제 응답이 아니거나 모르는 코드면 화면이 준 글(코드 줄 없음)", () => {
-  for (const error of [undefined, null, { response: {} }, failed("<html>"), failed({ error: "옛 형식" }), failed({ code: "no-such-code" }), failed({ code: "toString" }), { code: "ECONNABORTED" }]) assert.equal(problemText(error, "실패"), "실패");
+test("문제 응답이 아니거나 모르는 코드면 화면이 준 글이고, 응답이 왔으면 HTTP 상태를 적는다(본문은 적지 않는다)", () => {
+  for (const error of [undefined, null, { response: {} }, { code: "ECONNABORTED" }]) assert.equal(problemText(error, "실패"), "실패");
+  for (const data of ["<html>", { error: "옛 형식" }, { code: "no-such-code" }, { code: "toString" }]) assert.equal(problemText({ response: { status: 409, data } }, "실패"), "실패\nHTTP 409");
 });
 
 test("필드별 원문 목록", () => {

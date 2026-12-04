@@ -65,6 +65,8 @@ const link = {
   cancel: "취소",
   done: "AcoustID 계정을 연결했어요",
   startFailed: "AcoustID 연결을 시작하지 못했어요.",
+  pollFailed: "AcoustID 연결 상태를 불러오지 못했어요.",
+  cancelFailed: "AcoustID 연결을 취소하지 못했어요.",
   ended: {
     declined: "AcoustID에서 연결을 거절했어요.",
     expired: "승인 기한이 지났어요. 다시 연결해 주세요.",

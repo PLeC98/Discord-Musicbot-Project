@@ -168,16 +168,26 @@ async function showLink(next: AcoustidLinkView) {
   if (linkTimer) clearTimeout(linkTimer);
   linkTimer = next.state === "pending" ? setTimeout(() => void pollLink(), LINK_POLL_MS) : null;
   if (next.state !== "approved" || was !== "pending") return;
-  view.value = (await axios.get<ServiceKeysView>("/api/admin/service-keys")).data;
   checked.acoustid = null;
   notifyDone(T.link.done);
+  try {
+    view.value = (await axios.get<ServiceKeysView>("/api/admin/service-keys")).data;
+  } catch (err) {
+    notifyProblem(err, T.loadFailed);
+  }
 }
 
+// 조회가 잇달아 실패하면 처음 한 번만 알린다
+let linkPollFailing = false;
 async function pollLink() {
   try {
-    await showLink((await axios.get<AcoustidLinkView>(LINK_URL)).data);
-  } catch {
+    const next = (await axios.get<AcoustidLinkView>(LINK_URL)).data;
+    linkPollFailing = false;
+    await showLink(next);
+  } catch (err) {
     // 잠깐 끊긴 것이면 다음 간격에 다시 조회한다
+    if (!linkPollFailing) notifyProblem(err, T.link.pollFailed);
+    linkPollFailing = true;
     linkTimer = setTimeout(() => void pollLink(), LINK_POLL_MS);
   }
 }
@@ -196,7 +206,13 @@ async function startLink() {
 async function cancelLink() {
   if (linkTimer) clearTimeout(linkTimer);
   linkTimer = null;
-  link.value = (await axios.delete<AcoustidLinkView>(LINK_URL).catch(() => null))?.data ?? { state: "idle", url: null, code: null, expiresAt: null };
+  try {
+    link.value = (await axios.delete<AcoustidLinkView>(LINK_URL)).data;
+  } catch (err) {
+    // 서버에서는 아직 진행 중이다. 화면도 그대로 두고 다시 조회한다
+    notifyProblem(err, T.link.cancelFailed);
+    linkTimer = setTimeout(() => void pollLink(), LINK_POLL_MS);
+  }
 }
 
 onUnmounted(() => {

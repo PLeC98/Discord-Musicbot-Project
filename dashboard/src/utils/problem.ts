@@ -45,10 +45,10 @@ export const unansweredCode = (kind: FailureKind) => UNANSWERED[kind]?.code;
 /** 응답 없이 실패한 요청의 제목 줄 */
 export const unansweredTitle = (kind: FailureKind) => UNANSWERED[kind]?.words().title ?? "";
 
-/** 응답 없이 실패한 요청의 알림 전체(알림에 표시하는 형태) */
-export function unansweredNotice(kind: "timeout" | "offline"): ProblemNotice {
+/** 봇에게서 응답을 받지 못한 요청의 알림 전체(알림에 표시하는 형태). status: 앞단(프록시)이 반환한 상태 */
+export function unansweredNotice(kind: "timeout" | "offline", status?: number): ProblemNotice {
   const { code, severity, words } = UNANSWERED[kind]!;
-  return { ...words(), severity, detail: "", codeLine: codeLineOf(code), reportUrl: "" };
+  return { ...words(), severity, detail: "", codeLine: codeLineOf(code, status), reportUrl: "" };
 }
 
 /** 요청 오류의 문제 응답 본문. 문제 응답이 아니면 undefined */
@@ -60,7 +60,7 @@ function problemOf(error: unknown): Partial<ProblemBody> | undefined {
 /**
  * 요청 오류(axios)의 안내: 제목 줄, 본문, 운영자용 원문(detail), 끝 줄(codeLine, 웹 쪽 오류와 응답 없는 실패만), 심각한 정도.
  * detail이 없고 필드별 문제(errors)가 있으면 그 원문을 줄마다 detailLine으로 바꿔 detail로 잇는다.
- * 문제 응답도 응답 없는 실패도 아니면 fallback을 제목 줄로 쓴다
+ * 문제 응답도 응답 없는 실패도 아니면 fallback을 제목 줄로 쓰고, 응답이 왔으면 끝 줄에 HTTP 상태를 적는다
  */
 export function problemNotice(error: unknown, fallback: string, detailLine: (line: string) => string = (line) => line): ProblemNotice {
   const data = problemOf(error);
@@ -76,8 +76,9 @@ export function problemNotice(error: unknown, fallback: string, detailLine: (lin
     return { title: plain(title), body: body ? plain(body) : "", detail, codeLine, severity, reportUrl: asked ? reportTo : "" };
   }
   const kind = failureKind(error);
-  if (kind === "timeout" || kind === "offline") return unansweredNotice(kind);
-  return { title: fallback, body: "", detail: "", codeLine: "", severity: "error", reportUrl: "" };
+  if (kind === "timeout" || kind === "offline") return unansweredNotice(kind, statusOf(error));
+  const status = statusOf(error);
+  return { title: fallback, body: "", detail: "", codeLine: status === undefined ? "" : `HTTP ${status}`, severity: "error", reportUrl: "" };
 }
 
 /** problemNotice를 줄로 이은 글 */

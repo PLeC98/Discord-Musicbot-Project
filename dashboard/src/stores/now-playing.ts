@@ -10,7 +10,11 @@ import { useBusy } from "../composables/busy.ts";
 import { accepts, canSkip as skipAllowed, clockOf, onTrackOf, positionAt, resync, retime, withReadFields, type PlayerSeen } from "../utils/playback.ts";
 import { type PlayerRead, type PlayerState } from "../../../src/dashboard/contract/player.ts";
 import { nextLoopMode } from "../../../src/rules/loop-cycle.ts";
+import { statusOf } from "../utils/request.ts";
 import { text } from "../text/index.ts";
+
+// 그 서버의 재생을 더는 볼 수 없다는 응답(세션 만료, 권한 없음, 서버 없음, 서버 화면을 쓸 수 없음)
+const GONE = new Set([401, 403, 404, 409]);
 
 // 전역 재생 바. "내가 들어가 있는 음성 채널에 봇이 있고, 뭔가 재생 중일 때"만 의미를 갖는다.
 //
@@ -75,8 +79,8 @@ export const useNowPlayingStore = defineStore("nowPlaying", () => {
         clock.value = resync(clock.value, clockOf(res.data, at), at);
       }
     } catch (e) {
-      // 권한을 잃었거나 봇이 나갔다(응답이 왔다). 바를 접는다. 응답이 없거나 늦으면 지금 바를 둔다
-      if (axios.isAxiosError(e) && e.response) data.value = null;
+      // 권한을 잃었거나 봇이 나갔다: 바를 접는다. 그 밖의 실패(응답 없음, 요청 한도, 서버 오류)는 재생이 끝난 것이 아니므로 지금 바를 유지한다
+      if (GONE.has(statusOf(e) ?? 0)) data.value = null;
     }
   }
 

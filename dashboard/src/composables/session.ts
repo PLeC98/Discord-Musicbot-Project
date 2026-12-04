@@ -5,6 +5,9 @@
 // ended: 401을 받았다(세션이 끝났다). 다시 로그인할 때까지 SSE 연결을 닫는다. 편집 중인 화면은 그대로 둔다
 // reauth: 민감한 조작이 로그인한 지 오래되어 거절됐다. 세션은 살아 있고, 로그인 창에서 다시 로그인하면 거절된 요청을 다시 보낸다
 // offline: 마지막 요청이 서버에 닿지 못했다(봇이 꺼졌거나 네트워크). 로그아웃이 아니다
+// unverified: 화면을 열 때 로그인 확인(/api/me)을 마치지 못했다. 로그인했는지 알 수 없어 화면 대신 안내를 표시한다
+// meStatus: 그 확인이 401이 아닌 상태로 거절됐다(요청 한도, 서버 오류). 응답이 없었으면 null
+// gateway: 앞단(프록시)이 봇에 연결하지 못해 반환한 상태(502, 503, 504). 응답이 아예 없었으면 null
 // streamDown: 탭의 SSE 연결(stores/guilds)이 열려 있지 않다. 재연결하는 동안은 30초마다 전부 다시 읽는다
 // switched: 다른 탭에서 다른 계정으로 로그인했다. 새로고침할 때까지 요청과 SSE 연결을 막는다.
 //   고치던 내용을 옮겨 적을 수 있게 자동으로 새로고침하지 않는다
@@ -16,7 +19,7 @@ import { problemCodeOf, replyOf } from "../utils/request.ts";
 import { notifyProblem } from "./toasts.ts";
 import { text } from "../text/index.ts";
 
-export const session = reactive({ ended: false, reauth: false, offline: false, streamDown: false, switched: false });
+export const session = reactive({ ended: false, reauth: false, offline: false, unverified: false, meStatus: null as number | null, gateway: null as number | null, streamDown: false, switched: false });
 
 /** SSE 연결과 주기적 조회를 멈춰야 하는지 반환한다(세션 만료, 계정 변경). 연결을 여닫는 쪽에서 이 상태를 감시한다 */
 export const blocked = (): boolean => session.ended || session.switched;

@@ -4,7 +4,7 @@
 import { defineStore } from "pinia";
 import axios from "axios";
 import { session } from "../composables/session.ts";
-import { statusOf } from "../utils/request.ts";
+import { failureKind, statusOf } from "../utils/request.ts";
 import { TIERS, type Me, type Tier, type ViewAsReply } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 
@@ -12,6 +12,12 @@ import { text } from "../text/index.ts";
 const TIER_TEXT: Record<Tier, { label: string; desc: string }> = text.admin.tiers;
 // null(해제)은 목록에 넣지 않는다. 선택지가 아니라 "오버라이드 없음"(운영자 그대로) 상태다
 export const viewAsTiers = () => TIERS.map((id) => ({ id, ...TIER_TEXT[id] }));
+
+// 봇이 로그인 확인을 거절한 상태(401은 로그인하지 않은 것이라 뺀다). 봇이 응답하지 않았으면 null
+function refusedStatus(error: unknown): number | null {
+  const status = statusOf(error);
+  return status === undefined || status === 401 || failureKind(error) !== null ? null : status;
+}
 
 export const useUserStore = defineStore("user", {
   state: () => ({
@@ -43,10 +49,14 @@ export const useUserStore = defineStore("user", {
         const res = await axios.get<Me>("/api/me", { quietSession: true });
         this.data = res.data;
         this.fetched = true;
+        session.unverified = false;
+        session.meStatus = null;
       } catch (error) {
+        session.meStatus = refusedStatus(error);
         if (statusOf(error) !== 401) return;
         this.data = null;
         this.fetched = true;
+        session.unverified = false;
       }
     },
 
@@ -61,8 +71,10 @@ export const useUserStore = defineStore("user", {
         }
         this.data = res.data;
         session.ended = false;
+        session.meStatus = null;
         return true;
-      } catch {
+      } catch (error) {
+        session.meStatus = refusedStatus(error);
         return false;
       }
     },

@@ -109,6 +109,7 @@ const visibility = {
   /** 꺼 두었을 때 기본값과 다르게 저장된 고급 항목 수 */
   changed: (n: number) => `기본값과 다른 고급 설정 ${n}개`,
   saveFailed: "고급 설정 보기를 바꾸지 못했어요.",
+  loadFailed: "고급 설정 보기를 불러오지 못했어요.",
 };
 const on = "켬";
 const off = "끔";

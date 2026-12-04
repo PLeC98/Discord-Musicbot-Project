@@ -28,7 +28,10 @@ function createDashboard({ extraRoutes = [] }: { extraRoutes?: RouteRecordRaw[] 
   installRequests(axios, {
     onSessionEnd: () => loginWindow.sessionEnded(),
     onReauth: waitForReauth,
-    onReach: (ok) => (session.offline = !ok),
+    onReach: (ok, status) => {
+      session.offline = !ok;
+      session.gateway = ok ? null : (status ?? null);
+    },
     onBoot: (id) => noteBoot(id),
     onNotOwner: () => void leaveIfNotOwner(),
     user: () => useUserStore().data?.id ?? null,

@@ -36,6 +36,6 @@ const tabs = {
   info: "봇 정보",
   dev: "개발자 옵션",
 };
-const failed = { status: "봇 상태를 불러오지 못했어요.", guilds: "서버 목록을 불러오지 못했어요." };
+const failed = { status: "봇 상태를 불러오지 못했어요.", guilds: "서버 목록을 불러오지 못했어요.", bgutil: "bgutil 설치 상태를 확인하지 못했어요." };
 
 export { tiers, back, tabsLabel, unsavedTab, dbNotYet, leaveConfirm, tabs, failed };
