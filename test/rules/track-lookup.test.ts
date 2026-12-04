@@ -275,7 +275,7 @@ test("AcoustID를 쓰면 이름 찾기보다 먼저 조회하고, 응답의 녹�
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW, on).wants, [HEARD]);
   assert.deepEqual(planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]) }), NOW, on).wants, [REC]);
   const done = planLookups(input(), info(), storeOf({ [HEARD]: heard([heardRec()]), [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() }), NOW, on);
-  assert.deepEqual([done.wants, done.recordingId, done.genres.map((g) => g.name)], [[], "r1", ["ballad"]]);
+  assert.deepEqual([done.wants, done.genres.map((g) => g.name)], [[], ["ballad"]]);
   assert.equal(done.byIsrc, false);
   assert.ok(!done.keys.includes(FIND_ARTIST), "이름 찾기 키를 쓰지 않는다");
   // 끄면 조회하지 않는다
@@ -326,7 +326,7 @@ test("AcoustID 응답을 기다리는 동안 이름 찾기는 새로 조회하�
   const on = { acoustid: true };
   const stored = storeOf({ [FIND_ARTIST]: [artist()], [FIND_REC]: [rec()], [REC]: rec({ genres: [{ name: "ballad", count: 1 }] }), [ARTIST]: artist() });
   const plan = planLookups(input(), info(), stored, NOW, on);
-  assert.deepEqual([plan.wants, plan.recordingId, plan.genres.map((g) => g.name)], [[HEARD], "r1", ["ballad"]]);
+  assert.deepEqual([plan.wants, plan.genres.map((g) => g.name)], [[HEARD], ["ballad"]]);
   // 저장된 이름 찾기 결과가 없으면 기다리기만 한다
   assert.deepEqual(planLookups(input(), info(), storeOf({}), NOW, on).wants, [HEARD]);
   // 기다리는 동안 iTunes도 저장된 것만 읽는다

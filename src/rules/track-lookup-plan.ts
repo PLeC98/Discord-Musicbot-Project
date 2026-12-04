@@ -16,7 +16,7 @@ type StoredLookup = { status: "found" | "none"; value: unknown; retryAt: number 
 type LookupGet = (key: string) => StoredLookup | null;
 
 /** keys: 읽은 조회 모두(결과가 없는 것 포함), wants: 조회해야 할 것 */
-type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; recordingId: string | null; itunesTrackId: number | null; byIsrc: boolean };
+type LookupPlan = { keys: string[]; wants: string[]; genres: TrackGenre[]; releaseYear: number | null; links: NameLink[]; byIsrc: boolean };
 
 /** 곡을 찾아볼 가수 수. 점수로 필터링하지 않는다(같은 이름의 다른 가수가 점수가 더 높은 일이 흔하다) */
 const ARTIST_CANDIDATES = 3;
@@ -355,8 +355,6 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
     genres: [info.genres, voca.genres, mb.genres, fromItunes].find((g) => g.length) ?? [],
     releaseYear: releaseYearOf([info.releaseYear, yearOf(mb.rec?.earliest, now), yearOf(song?.releaseDate, now)]),
     links: linksOf(info, input.key, mb.linkArtist, mb.rec, voca.voca),
-    recordingId: mb.rec?.rec.id ?? null,
-    itunesTrackId: song?.trackId ?? null,
     byIsrc: Boolean(mb.rec?.isrc),
   };
 }
