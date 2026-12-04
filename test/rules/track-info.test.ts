@@ -136,6 +136,8 @@ test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가
   assert.equal(named.evidenceSource, "acoustid", "녹음의 가수가 영상 제목에 있다");
   const script = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, artists: ["星野凛"] }));
   assert.equal(script.evidenceSource, "acoustid", "글자 체계가 달라 비교할 수 없으면 녹음을 쓴다");
+  const korean = judgeTrack(heardInput("호시노 린 - Thunder Road", "번역 채널", { ...other, artists: ["星野凛"] }));
+  assert.deepEqual([korean.evidenceSource, korean.artists], ["acoustid", ["星野凛"]], "한국어 음역과 원문도 비교할 수 없다(번역 가사 영상은 원곡 가수의 곡)");
   const misread = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, title: "Night Drive" }));
   assert.equal(misread.evidenceSource, "acoustid", "곡 제목이 다르면 제목을 잘못 읽었을 수 있다");
 });

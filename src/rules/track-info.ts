@@ -171,15 +171,15 @@ function namedOf(input: TrackInput): Named | null {
   return null;
 }
 
-// 글자 체계가 라틴 문자인지 본다(로마자로 적은 이름과 원문 표기는 비교할 수 없다)
-const latin = (s: string) => !/[぀-ヿ一-鿿가-힣Ѐ-ӿ]/.test(s);
+// 글자 체계(한글, 한자와 가나, 키릴 문자, 나머지는 라틴 문자). 체계가 다른 두 이름은 글자로 비교할 수 없다(로마자 표기와 원문 표기, 한국어 음역과 원문)
+const scriptClass = (s: string) => (/[가-힣]/.test(s) ? "ko" : /[぀-ヿ一-鿿]/.test(s) ? "cjk" : /[Ѐ-ӿ]/.test(s) ? "cyr" : "latin");
 // 두 이름 목록이 같은 사람인지 본다: 하나라도 같으면 true, 글자 체계가 모두 달라 비교할 수 없으면 null, 아니면 false
 function samePerson(a: readonly string[], b: readonly string[]): boolean | null {
   if (a.some((x) => b.some((y) => same(variants(x), variants(y))))) return true;
-  return a.some((x) => b.some((y) => latin(x) === latin(y))) ? false : null;
+  return a.some((x) => b.some((y) => scriptClass(x) === scriptClass(y))) ? false : null;
 }
 /** 두 곡 제목이 같은지 본다(버전 표기를 떼고 한쪽이 다른 쪽을 포함한다). 글자 체계가 달라 비교할 수 없으면 null */
-const sameTitle = (a: string, b: string): boolean | null => (overlaps(a, b) ? true : latin(a) === latin(b) ? false : null);
+const sameTitle = (a: string, b: string): boolean | null => (overlaps(a, b) ? true : scriptClass(a) === scriptClass(b) ? false : null);
 
 // 자동재생 후보가 준 이름: 곡 제목, 가수(가수 자리가 실제 가수일 때), 작품(가수 자리가 작품일 때)
 type Given = { title: string; names: { artists: string[]; featured: string[] } | null; work: string | null };

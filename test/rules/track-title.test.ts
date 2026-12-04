@@ -17,6 +17,7 @@ test("맨 앞의 [이름]: 채널 이름이면 가수, 설명 문구면 가수�
   assert.deepEqual(read("[추억의 노래] 바람개비", "모음 채널"), { artists: [], title: "바람개비", work: null, vocalSynth: false });
   assert.equal(read("【公式】새벽 노래", "하늘빛").work, null);
   assert.equal(read("【별의 전설】새벽 노래", "하늘빛").work, "별의 전설");
+  assert.deepEqual([read("【별의 전설】하늘빛 - 새벽 노래").work, read("【별의 전설】하늘빛 - 새벽 노래").artists], ["별의 전설", ["하늘빛"]], "제목에 가수가 따로 있어도 작품은 남는다");
 });
 
 test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {
@@ -25,6 +26,8 @@ test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은
   assert.deepEqual([read("夜明けの歌/星野りん").title, read("夜明けの歌/星野りん").artists], ["夜明けの歌", ["星野りん"]]);
   assert.deepEqual(read("AB/CD - Thunder Road"), { artists: ["AB/CD"], title: "Thunder Road", work: null, vocalSynth: false });
   assert.deepEqual(read("rollback/Q").artists, []);
+  assert.deepEqual(read("Beyoncé/JAY-Z").artists, [], "악센트가 붙은 라틴 문자도 라틴 문자다");
+  assert.deepEqual([read("Star Band - Thunder Road w/ Friend").artists, read("Star Band - Thunder Road w/ Friend").title], [["Star Band"], "Thunder Road w/ Friend"], "w/는 함께한 사람이다");
   assert.deepEqual(read("1/3の夢").artists, []);
 });
 
@@ -39,9 +42,10 @@ test("보컬 합성 음원 이름: 슬래시 뒤가 이 이름들뿐이면(여�
 test("원곡 표시 (원작: 곡)은 원곡 정보로 떼고, 대괄호 안의 소괄호와 끝의 해시태그도 곡 제목에 남기지 않는다", () => {
   const parody = readTitle("하늘빛 - 새 노래 (원작: 옛 노래)", "다른 채널");
   assert.deepEqual([parody.artists, parody.title, parody.original], [["하늘빛"], "새 노래", "옛 노래"]);
-  assert.deepEqual(read("【初音ミク(40㍍)】 夜明けの歌【オリジナル】"), { artists: [], title: "夜明けの歌", work: null, vocalSynth: true });
+  assert.deepEqual(read("【初音ミク(V4X)】 夜明けの歌【オリジナル】"), { artists: [], title: "夜明けの歌", work: null, vocalSynth: true });
   assert.equal(read("하늘빛 - 새벽 노래 #shorts #하늘빛").title, "새벽 노래");
   assert.equal(read("Symphony #5").title, "Symphony #5", "숫자로 시작하면 해시태그가 아니다");
+  assert.equal(read("Star Band - #SELFIE").title, "#SELFIE", "구분자 바로 뒤의 해시태그는 곡 제목이다");
 });
 
 test("채널 이름 뒤에 붙여 쓴 대시로 가수와 곡을 나누고, 「곡」 뒤의 가수는 영상 종류 표시를 건너뛰고 괄호 속 구성원을 뗀다", () => {

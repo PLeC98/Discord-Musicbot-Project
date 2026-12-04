@@ -43,7 +43,7 @@ const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP
 // 제목 조각 하나가 영상 종류 표시뿐인 것("｜Official Music Video")
 const NOISE_SEGMENT = /^(?:official\s+)?(?:music\s+video|mv|m\/v|video|audio|lyric\s+video|visualizer)$/i;
 const BRACKET = /[[【(（]([^\]】)）]*)[\]】)）]/g;
-// 대괄호를 먼저 본다. 대괄호 안의 소괄호("【初音ミク(40㍍)】")를 따로 떼면 대괄호 조각이 남는다
+// 대괄호를 먼저 뗀다. 대괄호 안의 소괄호("【初音ミク(V4X)】")를 따로 떼어 내면 대괄호 일부만 남는다
 const SQUARE = /[[【]([^\]】]*)[\]】]/g;
 const ROUND = /[(（]([^)）]*)[)）]/g;
 // 괄호 안이 버전 표기면 곡 제목에 남긴다(별칭이 아니다)
@@ -320,8 +320,8 @@ function cleanTitle(rawTitle: string, cover: boolean, out: TitleRead): { t: stri
       if (kept.workTag) workTag = kept.workTag;
       return kept.text;
     });
-  // 끝에 붙은 해시태그("#shorts #vtuber")는 곡 제목이 아니다
-  t = t.replace(/(?:\s+#\p{L}[^\s#]*)+\s*$/u, "");
+  // 끝에 붙은 해시태그("#shorts #vtuber")는 곡 제목이 아니다. 구분자 바로 뒤의 것("가수 - #곡")은 곡 제목이라 그대로 둔다
+  t = t.replace(/(?<=[\p{L}\p{N})\]】」』!?.])(?:\s+#\p{L}[^\s#]*)+\s*$/u, "");
   if (VOCAL_SYNTH.test(t)) out.vocalSynth = true;
   t = trim(t.replace(/\s*[-–—]?\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|\(full\)|\bcover(?:ed)?\b|커버)\s*[-–—]?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
   return { t, workTag };
@@ -395,9 +395,9 @@ const synthOnly = (side: string) =>
     .map((part) => trim(part.replace(/\s*[(（[【].*$/, "")))
     .every((part) => VOCAL_SYNTH_NAME.test(part));
 // 일본식 "곡 / 가수". 뒤쪽이 보컬 합성 음원이면 가수가 아니고, 뒤쪽만 로마자면 원제와 영제의 쌍이다.
-// 슬래시는 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 나눈다(AC/DC, 1/3처럼 양쪽이 라틴 문자나 숫자에 붙은 것은 이름의 일부다)
+// 슬래시 앞뒤 중 한쪽만 띄웠거나 한글, 한자, 가나에 붙은 것도 나눈다(AC/DC, Beyoncé/JAY-Z, 1/3처럼 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부이고, "w/ 이름"은 함께한 사람이다)
 const shapeSlash = (t: string, c: ReadContext): Split | null => {
-  const m = /^(.+?)(?:\s+\/\s*|\s*\/\s+|(?<=[^\x00-\x7F])\/|\/(?=[^\x00-\x7F]))(.+)$/.exec(t);
+  const m = /^(.+?)(?:\s+\/\s*|(?<!\bw)\s*\/\s+|(?<=[぀-ヿ一-鿿가-힣])\/|\/(?=[぀-ヿ一-鿿가-힣]))(.+)$/i.exec(t);
   if (!m) return null;
   const title = m[1] as string;
   const side = splitFeat(m[2] as string).main;
@@ -477,7 +477,8 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   if (split.work) out.work = split.work;
   if (split.titleAlias) out.titleAliases.push(split.titleAlias);
   if (split.vocalSynth) out.vocalSynth = true;
-  const artist = split.artist ?? leadTag(cleaned.workTag, channel, out);
+  const tagArtist = leadTag(cleaned.workTag, channel, out);
+  const artist = split.artist ?? tagArtist;
 
   // 곡 제목: feat. 떼기, 괄호의 다른 표기는 별칭(버전 표기는 제목에 남긴다)
   const tf = splitFeat(split.title ?? "");
