@@ -19,7 +19,7 @@ const SHARES_MIN = 0.5;
 /** 방송, 믹스 줄 하나에 담는 들은 곡 수의 상한 */
 const INNER_MAX = 50;
 /** 곡 구간을 곡으로 집계하는 종류 */
-const SEGMENT_KINDS = new Set(["song", "cover", "derivative", "soundtrack"]);
+const SEGMENT_KINDS = new Set(["song", "cover", "derivative"]);
 /** 종류 분포에서 음악으로 묶는 곡 정보의 종류 */
 const MUSIC_KINDS = SEGMENT_KINDS;
 
@@ -341,7 +341,7 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
       t.entry.heardMs += s.heardMs;
       t.days.add(day);
     }
-    if (info.confirmed && (info.kind === "song" || info.kind === "soundtrack")) countSegmentFacets(acc, info, s.heardMs);
+    if (info.confirmed && info.kind === "song") countSegmentFacets(acc, info, s.heardMs);
   }
 }
 
@@ -375,7 +375,7 @@ type Facets = { eligible: boolean; genre: string | null; decade: string | null }
 
 function facetsOf(play: StatPlay, item: StatItem | undefined): Facets {
   const info = item?.info;
-  if (!info?.confirmed || (info.kind !== "song" && info.kind !== "soundtrack") || isBroadcast(play, item)) return { eligible: false, genre: null, decade: null };
+  if (!info?.confirmed || info.kind !== "song" || isBroadcast(play, item)) return { eligible: false, genre: null, decade: null };
   return { eligible: true, genre: info.genre ?? null, decade: info.year ? String(Math.floor(info.year / 10) * 10) : null };
 }
 

@@ -15,7 +15,7 @@ const LISTENING_TEXT_MAX = 300;
 const LISTENING_ARTISTS_MAX = 20;
 
 /** 사람이 고를 수 있는 종류(방송은 재생의 종류에서 정해져 고치지 않는다) */
-const EDITABLE_KINDS = ["song", "cover", "derivative", "soundtrack", "not-music", "unknown"] as const;
+const EDITABLE_KINDS = ["song", "cover", "derivative", "not-music", "unknown"] as const;
 type EditableKind = (typeof EDITABLE_KINDS)[number];
 
 // ── 읽기(GET /api/admin/listening-db) ──

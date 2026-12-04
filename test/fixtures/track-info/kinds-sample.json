@@ -1242,7 +1242,7 @@
         "cardHeaders": []
       },
       "answer": {
-        "k": "soundtrack",
+        "k": "song",
         "a": ["Max Ehmett"],
         "t": ["Empty Shell Credit Theme"],
         "e": "c|p",
@@ -1319,7 +1319,7 @@
         "cardHeaders": []
       },
       "answer": {
-        "k": "soundtrack|song",
+        "k": "song",
         "a": ["Sushin Shyam", "Sean Roldan"],
         "t": ["Kaathu Veesum Desam"],
         "e": "c",
@@ -1461,7 +1461,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["Karan Aujla", "Vishal Dadlani", "Shashwat Sachdev"],
         "t": ["Movie Scene"],
         "e": "c",
@@ -1626,7 +1626,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["AYEJAY"],
         "t": ["Game For Two"],
         "e": "c",
@@ -1778,7 +1778,7 @@
         "cardHeaders": []
       },
       "answer": {
-        "k": "soundtrack|song",
+        "k": "song",
         "a": ["AIGE", "Aige 09"],
         "t": ["ENTRE PINTURAS"],
         "e": "c|p",
@@ -1939,7 +1939,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["九堂りんね with ガールズリミックス", "Rinne Kudo with GIRLS REMIX"],
         "t": ["Go As ONE"],
         "e": "c",
@@ -2444,7 +2444,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["Sushin Shyam", "Gaana Bala"],
         "t": ["Aeroplane"],
         "e": "c",
@@ -2806,7 +2806,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["Karan Aujla", "Vishal Dadlani", "Shashwat Sachdev", "Aryan Khan"],
         "t": ["Movie Scene"],
         "e": "c",
@@ -2851,7 +2851,7 @@
         "cardHeaders": ["Music"]
       },
       "answer": {
-        "k": "song|soundtrack",
+        "k": "song",
         "a": ["League of Legends"],
         "t": ["As We Fall"],
         "e": "c",

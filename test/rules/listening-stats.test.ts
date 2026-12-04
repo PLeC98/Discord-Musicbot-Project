@@ -179,7 +179,7 @@ test("내 통계: 들은 날 수, 가장 길게 연속으로 들은 날, 내가 
   );
 });
 
-test("장르, 연대 분포: 가수가 확인된 곡과 사운드트랙의 청취 시간 중 값이 있는 것이 절반을 넘을 때만 보이고, 장르는 크기순(기타는 끝), 연대는 시간순이다", () => {
+test("장르, 연대 분포: 가수가 확인된 곡의 청취 시간 중 값이 있는 것이 절반을 넘을 때만 보이고, 장르는 크기순(기타는 끝), 연대는 시간순이다", () => {
   const tagged = (key: string, genre: string | null, year: number | null) => item(key, { info: { ...song([key], key), genre, year } });
   const plays = [play("a"), play("b"), play("c"), play("d"), play("e")];
   const hours = [hour("a", { heardMs: 300_000 }), hour("b"), hour("c"), hour("d"), hour("e", { heardMs: 100_000 })];
@@ -293,9 +293,9 @@ test("곡 줄의 앨범아트는 재생 중 패널에 표시된 앨범아트(요
   assert.deepEqual([loose.songs[0]?.title, loose.songs[0]?.uploader, loose.songs[0]?.thumbnail], ["Spotify 곡", "가수", "https://i.scdn.co/u"]);
 });
 
-test("종류 분포는 음악(곡, 커버, 파생, 사운드트랙, 믹스), 방송(라이브, 라디오), 영상, 알 수 없음(판정 전)", () => {
+test("종류 분포는 음악(곡, 커버, 파생, 믹스), 방송(라이브, 라디오), 영상, 알 수 없음(판정 전)", () => {
   const info = (kind: string) => ({ info: { kind, artists: [], title: null, songKey: null, confirmed: false } });
-  const items = [item("yt:s", { info: song(["가수"], "곡") }), item("yt:c", info("cover")), item("yt:o", info("soundtrack")), item("yt:v", info("not-music")), item("yt:m", info("mix")), item("yt:u")];
+  const items = [item("yt:s", { info: song(["가수"], "곡") }), item("yt:c", info("cover")), item("yt:o", info("derivative")), item("yt:v", info("not-music")), item("yt:m", info("mix")), item("yt:u")];
   const plays = [play("s", { itemKey: "yt:s" }), play("c", { itemKey: "yt:c" }), play("o", { itemKey: "yt:o" }), play("v", { itemKey: "yt:v" }), play("m", { itemKey: "yt:m" }), play("u", { itemKey: "yt:u" }), play("l", { itemKey: "yt:u", kind: "live" })];
   const s = run(
     plays,

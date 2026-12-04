@@ -18,7 +18,7 @@ const SEP = "\u0000";
 /** AcoustID 키의 앞머리(뒤는 재생 항목 키) */
 const ACOUSTID = "acoustid:";
 /** AcoustID로 조회하는 곡 정보의 종류(방송과 음악 아님은 조회하지 않는다) */
-const ACOUSTID_KINDS: readonly string[] = ["song", "cover", "derivative", "soundtrack", "unknown"];
+const ACOUSTID_KINDS: readonly string[] = ["song", "cover", "derivative", "unknown"];
 
 function keyOf(r: LookupRequest): string {
   switch (r.op) {

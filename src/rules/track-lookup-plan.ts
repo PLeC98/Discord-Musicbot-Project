@@ -323,7 +323,7 @@ function releaseYearOf(dates: Array<number | null>): number | null {
 
 /** confirmed: 가수와 곡 제목이 확인된 곡(이름으로 조회한다) */
 function eligibilityOf(info: TrackInfo) {
-  const music = info.kind === "song" || info.kind === "soundtrack";
+  const music = info.kind === "song";
   return { music, confirmed: music && info.evidence === "confirmed" && info.artists.length > 0 && !!info.title };
 }
 

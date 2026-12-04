@@ -76,7 +76,7 @@ function createTrackInfoTable(db: Db) {
   db.exec(`
     -- 곡 정보: 대상 하나(재생 항목, 또는 곡 구간의 제목 문자열)를 누구의 무엇으로 셀지. 원본(재생 항목의 음원 메타데이터, 요청 메타데이터)에서 계산해 두는 값이라
     -- 규칙 버전(rule_version)이 바뀌면 다시 계산한다. target: 재생 항목 키, 곡 구간의 제목은 seg:와 정규화한 제목.
-    -- kind: song, cover, derivative, soundtrack, broadcast, not-music, unknown. artists, featured, genres, original: JSON 배열이나 객체.
+    -- kind: song, cover, derivative, broadcast, mix, not-music, unknown. artists, featured, genres, original: JSON 배열이나 객체.
     -- artist_uploader: 가수와 같다고 확인된 올린 사람(플랫폼:id). work, work_kind: 작품이나 밈 주제와 그 종류(work, meme).
     -- evidence: confirmed(근거가 있는 가수), candidate(제목에서 읽은 것뿐), none. evidence_source: 확인한 근거.
     -- song_key, work_key: 같은 곡을 합치는 정규화한 키(가수와 곡, 작품과 곡). lookup: 녹음을 정한 방식(isrc면 ISRC로 정해 AcoustID에 묻지 않는다. 외부 조회 결과는 lookups, track_lookups 표). judged_at: 판정한 때

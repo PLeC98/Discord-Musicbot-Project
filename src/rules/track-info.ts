@@ -11,20 +11,20 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, mergeTitle, keptVersionOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 14;
+const RULE_VERSION = 15;
 
 /**
- * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡), soundtrack: 작품의 곡,
+ * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
  * broadcast: 라이브와 라디오(곡으로 집계하지 않는다), mix: 챕터마다 곡이 든 긴 영상(챕터의 곡을 집계한다), not-music: 음악이 아니거나 곡으로 집계할 수 없는 영상, unknown: 모름(모음 포함)
  */
-type TrackKind = "song" | "cover" | "derivative" | "soundtrack" | "broadcast" | "mix" | "not-music" | "unknown";
+type TrackKind = "song" | "cover" | "derivative" | "broadcast" | "mix" | "not-music" | "unknown";
 /** confirmed: 근거가 있는 가수, candidate: 제목에서 읽은 것뿐, none: 읽은 것이 없다 */
 type Evidence = "confirmed" | "candidate" | "none";
 /** 가수를 확인한 근거 */
 type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "acoustid" | "radio-title" | "album" | "edit";
 
 /**
- * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(사운드트랙), original: 원곡 정보(커버, 파생).
+ * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(애니, 게임, 영화의 곡이면 그 작품. 종류는 곡이다), original: 원곡 정보(커버, 파생).
  * 확인되지 않은 행의 artists, title은 제목에서 읽은 후보다
  */
 type TrackInfo = {
@@ -44,7 +44,7 @@ type TrackInfo = {
   original: string | null;
   /** 따로 두는 버전 표기(Remix, Instrumental 등). 합치는 버전(Live, Remaster 등)은 남기지 않는다 */
   version: string | null;
-  /** 사운드트랙을 가수 없이 합치는 키(작품과 곡 제목) */
+  /** 작품의 곡을 가수 없이 합치는 키(작품과 곡 제목) */
   workKey: string | null;
   /** 보컬 합성 곡으로 보이는지. 판정 틱 안에서만 쓰고 저장하지 않는다 */
   vocalSynth?: boolean;
@@ -206,9 +206,9 @@ function requested(input: TrackInput, base: TrackInfo): TrackInfo {
   const given = autoplayNames(input);
   const heard = usableRecording(input);
   const work = given?.work ?? null;
-  if (heard && fitsGiven(heard, given)) return confirmed(base, { kind: work ? "soundtrack" : "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work, featured: heard.featured ?? [] } });
+  if (heard && fitsGiven(heard, given)) return confirmed(base, { kind: "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work, featured: heard.featured ?? [] } });
   if (!given) return base;
-  if (work) return candidate(base, { kind: "soundtrack", artists: [], title: given.title, extra: { work } });
+  if (work) return candidate(base, { kind: "song", artists: [], title: given.title, extra: { work } });
   return candidate(base, { kind: "song", artists: given.names?.artists ?? [], title: given.title, extra: { featured: given.names?.featured ?? [] } });
 }
 
@@ -278,8 +278,8 @@ function cardArtists(card: Card): string[] {
     .filter((n) => n && !/^[―─—\-–_.\s]+$/.test(n) && !VOCAL_SYNTH.test(n));
 }
 
-/** 합치는 키: 종류(곡, 사운드트랙이 아니면 붙인다), 가수, 버전을 정리한 곡 제목. 다른 표기는 여기서 잇지 않는다 */
-const songKeyOf = (kind: TrackKind, artists: string[], title: string | null) => (artists.length && title ? `${kind === "song" || kind === "soundtrack" ? "" : `${kind}:`}${artists.map(nameKey).join("|")}\u0000${nameKey(mergeTitle(title))}` : null);
+/** 합치는 키: 종류(곡이 아니면 붙인다), 가수, 버전을 정리한 곡 제목. 다른 표기는 여기서 잇지 않는다 */
+const songKeyOf = (kind: TrackKind, artists: string[], title: string | null) => (artists.length && title ? `${kind === "song" ? "" : `${kind}:`}${artists.map(nameKey).join("|")}\u0000${nameKey(mergeTitle(title))}` : null);
 
 type Read = { input: TrackInput; raw: Record<string, unknown>; title: string; channel: string; head: string; credits: string[]; category: string; tags: string[]; lengthMs: number | null; chapters: number };
 
@@ -559,7 +559,24 @@ function songCard(c: Ctx): TrackInfo | null {
   if (c.TisU && !CisU && !TisC) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "title-channel", extra: { original: c.C.join(", ") } });
   // 제목의 가수를 사람 카드가 확인하는데 곡 카드의 가수는 다르면: 곡 카드는 다른 녹음이다
   if (c.T.length && !TisC && personConfirms(c)) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "person-card" });
-  return confirmed(c.base, { kind: "song", artists: c.C, title: cardSongTitle(c.card, c.t, c.r, CisU || c.TisU), source: "card" });
+  const title = cardSongTitle(c.card, c.t, c.r, CisU || c.TisU);
+  if (shortsCover(c)) return candidate(c.base, { kind: "cover", artists: [c.U], title, extra: { original: c.C.join(", ") } });
+  return confirmed(c.base, { kind: "song", artists: c.C, title, source: "card" });
+}
+
+const SHORTS = /#shorts?\b/i;
+
+// 올린 사람이 카드의 곡을 부른 쇼츠: 올린 사람이 카드의 가수가 아니고, 제목에서 읽은 가수도 카드의 가수도 없고 올린 사람 이름 중 한 단어가 있다. 소리로 찾은 녹음의 가수가 카드의 가수면 원곡을 쓴 쇼츠다.
+// 쇼츠만 보는 이유: 긴 영상은 AMV처럼 편집한 사람이 제목에 이름을 넣는 일이 많다
+function shortsCover(c: Ctx): boolean {
+  if (c.T.length || !SHORTS.test(c.r.title) || !c.card || same(c.Cforms, c.Uforms)) return false;
+  const title = norm(c.r.title);
+  if (c.Cforms.some((f) => f.length >= 2 && title.includes(f))) return false;
+  const song = norm(c.card.title);
+  const words = channelParts(c.r.channel).flatMap((p) => p.split(/\s+/).map(norm));
+  if (!words.some((w) => w.length >= 2 && !song.includes(w) && title.includes(w))) return false;
+  const heard = usableHeard(c);
+  return !heard || samePerson(heard.artists, c.C) === false;
 }
 
 const personConfirms = (c: Ctx) => c.persons.some((e) => same(nameForms(trim(e.title)), c.Tforms));
@@ -581,7 +598,7 @@ function ownEvidence(c: Ctx): TrackInfo | null {
     // "곡 - 게임 이름": 채널 이름(게임)이 든 쪽이 작품이고 반대쪽이 곡이다
     const gameSide = c.T.length > 0 && c.Uforms.some((f) => f.length >= 4 && norm(c.songTitle).includes(f)) && !c.Uforms.some((f) => f.length >= 4 && norm(c.T.join(" ")).includes(f));
     const title = gameSide ? c.T.join(", ") : c.songTitle;
-    return confirmed(c.base, { kind: "soundtrack", artists: composers, title, source: "credits", extra: { work: gameSide ? c.songTitle : c.t.work } });
+    return confirmed(c.base, { kind: "song", artists: composers, title, source: "credits", extra: { work: gameSide ? c.songTitle : c.t.work } });
   }
   const credited = creditArtist(r, c.t.title);
   return credited.length ? confirmed(c.base, { kind: "song", artists: credited, title: c.songTitle, source: "credits" }) : null;
@@ -598,7 +615,7 @@ function channelEvidence(c: Ctx): TrackInfo | null {
   return null;
 }
 
-// 확인되지 않은 것: 편곡한 사람, 사운드트랙(작품을 뜻하는 말, 카드도 가수도 없는 영화와 애니 영상), 제목의 가수, 올린 사람
+// 확인되지 않은 것: 편곡한 사람, 작품의 곡(작품을 뜻하는 말, 카드도 가수도 없는 영화와 애니 영상), 제목의 가수, 올린 사람
 function unconfirmed(c: Ctx): TrackInfo {
   const { r } = c;
   const arranger = ARRANGER.exec(r.title);
@@ -608,7 +625,7 @@ function unconfirmed(c: Ctx): TrackInfo {
   if (c.t.work || WORK_WORD.test(r.title) || ((FILM.test(r.category) || /gaming/i.test(r.category)) && !c.T.length)) {
     // "|" 뒤를 작품으로 읽는 것은 작품 표시(OST, Soundtrack 등)가 있을 때만. 아니면 배우, 게임 이름, 채널 이름일 때가 많다
     const work = c.t.work ?? (WORK_WORD.test(r.title) ? r.title.split(" | ").slice(1).map(trim).find(Boolean) || null : null);
-    return candidate(c.base, { kind: "soundtrack", artists: [], title: c.songTitle, extra: { work } });
+    return candidate(c.base, { kind: "song", artists: [], title: c.songTitle, extra: { work } });
   }
   // 제목에 가수가 없으면 올린 사람이 후보(원곡 소리에 영상만 붙인 것은 올린 사람이 가수가 아니라 후보로도 두지 않는다)
   const fallback = c.marks.soundOnly ? [] : [c.U];
@@ -629,7 +646,7 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
   return { ...info, workKey: workKeyOf(info), links: linksOf(c, info), vocalSynth: c.marks.vocalSynth || c.t.vocalSynth };
 }
 
-const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "soundtrack" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);
+const workKeyOf = (info: Pick<TrackInfo, "kind" | "work" | "title">) => (info.kind === "song" && info.work && info.title ? `${nameKey(info.work)}\u0000${nameKey(mergeTitle(info.title))}` : null);
 const sameNames = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((name, i) => nameKey(name) === nameKey(b[i] as string));
 
 /** 소리로 찾은 녹음과 길이 차가 이것을 넘으면 쓰지 않는다(ms). 인트로가 붙은 재업로드, 앞부분이 맞는 모음 영상 */
@@ -663,7 +680,7 @@ function withHeard(c: Ctx, info: TrackInfo): TrackInfo {
   if (!heard) return info;
   if (info.kind === "cover" || info.kind === "derivative") return info.original ? info : { ...info, original: heard.artists.join(", ") };
   if (info.kind === "not-music" || info.kind === "broadcast" || (info.evidence === "confirmed" && ABOVE_HEARD.has(info.evidenceSource)) || otherSinger(c, heard)) return info;
-  return confirmed(c.base, { kind: info.kind === "soundtrack" ? "soundtrack" : "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work: info.work, featured: heard.featured ?? [] } });
+  return confirmed(c.base, { kind: "song", artists: heard.artists, title: heard.title, source: "acoustid", extra: { work: info.work, featured: heard.featured ?? [] } });
 }
 
 // 사람이 후보를 맞다고 확인했다: 그때 본 가수와 곡 제목이 지금 판정 결과와 같으면 확인된 것으로 바꾼다(달라졌으면 다시 봐야 하므로 후보로 둔다)

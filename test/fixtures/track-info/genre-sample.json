@@ -376,7 +376,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|unknown", "a": [], "t": ["Ride of the Valkyries"], "e": "p|n", "w": "Hearts of Iron IV", "no": ["Richard Wagner"], "note": "게임용 편곡" },
+      "answer": { "k": "song|unknown", "a": [], "t": ["Ride of the Valkyries"], "e": "p|n", "w": "Hearts of Iron IV", "no": ["Richard Wagner"], "note": "게임용 편곡" },
       "holdout": true
     },
     {
@@ -841,7 +841,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "derivative|soundtrack|unknown", "a": ["VNIGHT"], "t": [], "e": "p|n", "no": ["Alan Silvestri"], "note": "팬이 만든 트레일러 음악" },
+      "answer": { "k": "derivative|song|unknown", "a": ["VNIGHT"], "t": [], "e": "p|n", "no": ["Alan Silvestri"], "note": "팬이 만든 트레일러 음악" },
       "holdout": false
     },
     {
@@ -973,7 +973,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["Pory"], "t": ["welcome to the space"], "e": "c|p", "w": "DJMAX RESPECT V", "note": "설명란 Composed by" },
+      "answer": { "k": "song", "a": ["Pory"], "t": ["welcome to the space"], "e": "c|p", "w": "DJMAX RESPECT V", "note": "설명란 Composed by" },
       "holdout": false
     },
     {
@@ -1394,7 +1394,7 @@
         ],
         "cardHeaders": ["Music"]
       },
-      "answer": { "k": "soundtrack|song", "a": ["Sachin-Jigar", "Arijit Singh"], "t": ["Tu Mil Jaaye"], "e": "c", "no": ["Siddharth Anand", "Shah Rukh Khan", "Deepika Padukone"], "w": "KING" },
+      "answer": { "k": "song", "a": ["Sachin-Jigar", "Arijit Singh"], "t": ["Tu Mil Jaaye"], "e": "c", "no": ["Siddharth Anand", "Shah Rukh Khan", "Deepika Padukone"], "w": "KING" },
       "holdout": false
     },
     {
@@ -1770,7 +1770,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "not-music|soundtrack|unknown", "a": [], "t": [], "e": "p|n", "no": ["Claude Debussy"], "note": "영화 장면" },
+      "answer": { "k": "not-music|song|unknown", "a": [], "t": [], "e": "p|n", "no": ["Claude Debussy"], "note": "영화 장면" },
       "holdout": true
     },
     {
@@ -2519,7 +2519,7 @@
         "cards": [{ "title": "osu!", "subtitle": "2007", "secondary": null, "video": null, "kind": "entity" }],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|unknown", "a": ["nekodex"], "t": ["Ranked Lobby Music"], "e": "p|n", "w": "osu!", "no": ["Gumballer92", "osu!"], "note": "게임 로비 음악" },
+      "answer": { "k": "song|unknown", "a": ["nekodex"], "t": ["Ranked Lobby Music"], "e": "p|n", "w": "osu!", "no": ["Gumballer92", "osu!"], "note": "게임 로비 음악" },
       "holdout": true
     },
     {
@@ -2699,7 +2699,7 @@
         "cards": [{ "title": "Beatmania", "subtitle": "1997", "secondary": null, "video": null, "kind": "entity" }],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["NAOKI"], "t": ["B4U"], "e": "p|n", "w": "beatmania IIDX", "no": ["Beatmania"], "note": "게임 BGA" },
+      "answer": { "k": "song", "a": ["NAOKI"], "t": ["B4U"], "e": "p|n", "w": "beatmania IIDX", "no": ["Beatmania"], "note": "게임 BGA" },
       "holdout": false
     },
     {
@@ -3595,7 +3595,7 @@
         ],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": [], "t": ["What It Sounds Like"], "e": "p|n", "w": "KPop Demon Hunters", "no": ["American entertainer (born 1985)", "Arden Cho", "Ahn Hyo-seop", "Liza Koshy", "May Hong"], "note": "영화 곡 클립, 사람 카드만" },
+      "answer": { "k": "song", "a": [], "t": ["What It Sounds Like"], "e": "p|n", "w": "KPop Demon Hunters", "no": ["American entertainer (born 1985)", "Arden Cho", "Ahn Hyo-seop", "Liza Koshy", "May Hong"], "note": "영화 곡 클립, 사람 카드만" },
       "holdout": false
     },
     {
@@ -3778,7 +3778,7 @@
         ],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["Pure 100%"], "t": ["Final Hour"], "e": "c|p", "w": "DJMAX RESPECT V", "no": ["DJMax Respect", "DJMAX ARCHIVE"], "note": "설명란 Artist: 줄, 사람 카드" },
+      "answer": { "k": "song", "a": ["Pure 100%"], "t": ["Final Hour"], "e": "c|p", "w": "DJMAX RESPECT V", "no": ["DJMax Respect", "DJMAX ARCHIVE"], "note": "설명란 Artist: 줄, 사람 카드" },
       "holdout": false
     },
     {
@@ -3851,7 +3851,7 @@
         "cards": [{ "title": "Robert Duvall", "subtitle": "American actor and filmmaker (1931–2026)", "secondary": null, "video": null, "kind": "entity" }],
         "cardHeaders": []
       },
-      "answer": { "k": "not-music|soundtrack|unknown", "a": [], "t": [], "e": "p|n", "no": ["Robert Duvall", "Richard Wagner"], "note": "영화 장면" },
+      "answer": { "k": "not-music|song|unknown", "a": [], "t": [], "e": "p|n", "no": ["Robert Duvall", "Richard Wagner"], "note": "영화 장면" },
       "holdout": false
     },
     {
@@ -4414,7 +4414,7 @@
         "cards": [{ "title": "ak+q", "subtitle": null, "secondary": null, "video": null, "kind": "entity" }],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["ak+q"], "t": ["Axium Divergence"], "e": "c|p", "w": "Arcaea", "no": ["lowiro"], "note": "게임사 채널, 사람 카드" },
+      "answer": { "k": "song", "a": ["ak+q"], "t": ["Axium Divergence"], "e": "c|p", "w": "Arcaea", "no": ["lowiro"], "note": "게임사 채널, 사람 카드" },
       "holdout": false
     },
     {
@@ -5526,7 +5526,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["seibin"], "t": ["ALiCE"], "e": "c|p", "w": "DJMAX RESPECT", "no": ["DJMAX Music Cafe"], "note": "설명란 Composed by" },
+      "answer": { "k": "song", "a": ["seibin"], "t": ["ALiCE"], "e": "c|p", "w": "DJMAX RESPECT", "no": ["DJMAX Music Cafe"], "note": "설명란 Composed by" },
       "holdout": false
     },
     {
@@ -5788,7 +5788,7 @@
         ],
         "cardHeaders": []
       },
-      "answer": { "k": "soundtrack|song", "a": ["Akon", "Hamsika Iyer"], "t": ["Chammak Challo"], "e": "p|n", "w": "Ra.One", "no": ["T-Series", "Shahana Goswami", "Tom Wu"], "note": "영화 곡 가사 영상, 사람 카드뿐" },
+      "answer": { "k": "song", "a": ["Akon", "Hamsika Iyer"], "t": ["Chammak Challo"], "e": "p|n", "w": "Ra.One", "no": ["T-Series", "Shahana Goswami", "Tom Wu"], "note": "영화 곡 가사 영상, 사람 카드뿐" },
       "holdout": false
     },
     {
@@ -6134,7 +6134,7 @@
         "cards": [{ "title": "Alan Silvestri", "subtitle": "American composer and conductor (born 1950)", "secondary": null, "video": null, "kind": "entity" }],
         "cardHeaders": []
       },
-      "answer": { "k": "derivative|soundtrack|cover", "a": ["Jeremy Brauns", "Jeremy Brauns Music"], "t": [], "e": "p|c|n", "no": ["Alan Silvestri"], "note": "트레일러 음악의 관현악 커버" },
+      "answer": { "k": "derivative|song|cover", "a": ["Jeremy Brauns", "Jeremy Brauns Music"], "t": [], "e": "p|c|n", "no": ["Alan Silvestri"], "note": "트레일러 음악의 관현악 커버" },
       "holdout": true
     },
     {
@@ -6242,7 +6242,7 @@
         "cards": [{ "title": "Yellowstone Theme-16374", "subtitle": "Brian Tyler|Breton Vivian", "secondary": "Yellowstone (Original Television Series Soundtrack)", "video": null, "kind": "song" }],
         "cardHeaders": ["Music"]
       },
-      "answer": { "k": "soundtrack|song", "a": ["Brian Tyler"], "t": ["Yellowstone Theme"], "e": "c", "w": "Yellowstone", "note": "작곡가 본인의 라이브" },
+      "answer": { "k": "song", "a": ["Brian Tyler"], "t": ["Yellowstone Theme"], "e": "c", "w": "Yellowstone", "note": "작곡가 본인의 라이브" },
       "holdout": false
     },
     {
@@ -6906,7 +6906,7 @@
         "cards": [],
         "cardHeaders": []
       },
-      "answer": { "k": "not-music|soundtrack|unknown", "a": [], "t": [], "e": "p|n", "no": ["Claude Debussy", "Carter Burwell"], "note": "영화 장면 두 곡" },
+      "answer": { "k": "not-music|song|unknown", "a": [], "t": [], "e": "p|n", "no": ["Claude Debussy", "Carter Burwell"], "note": "영화 장면 두 곡" },
       "holdout": false
     },
     {

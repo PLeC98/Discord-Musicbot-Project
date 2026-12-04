@@ -71,7 +71,7 @@ function genreOf(v: unknown): string | null {
   }
 }
 
-// 곡 정보를 이름 그룹으로 바꾼다: 가수는 그룹의 표시 이름, 곡 키는 그룹의 대표 키. 작품 키가 있는 사운드트랙은 가수 없이 작품과 곡 제목으로 합친다
+// 곡 정보를 이름 그룹으로 바꾼다: 가수는 그룹의 표시 이름, 곡 키는 그룹의 대표 키. 작품 키가 있는 확인되지 않은 곡은 가수 없이 작품과 곡 제목으로 합친다
 function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
   if (r.t_kind === null || r.t_kind === undefined) return null;
   const kind = String(r.t_kind);
@@ -80,7 +80,7 @@ function groupedInfo(r: Row, groups: NameGroups): StatInfo | null {
   const confirmed = r.t_evidence === "confirmed";
   const workKey = str(r.t_work_key);
   const facets = { genre: genreOf(r.t_genres), year: num(r.t_release_year) };
-  if (!confirmed && kind === "soundtrack" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true, ...facets };
+  if (!confirmed && kind === "song" && workKey) return { kind, artists: [], title, songKey: `work:${workKey}`, confirmed: true, ...facets };
   return { kind, artists: confirmed ? artists.map((a) => groups.artistName(a)) : artists, title, songKey: confirmed ? groups.songKey(kind, artists, title) : str(r.t_song_key), confirmed, ...facets };
 }
 

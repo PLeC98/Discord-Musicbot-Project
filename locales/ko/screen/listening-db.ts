@@ -48,7 +48,7 @@ const columnTips: Record<string, string> = {
 };
 
 const values = {
-  kinds: { song: "곡", cover: "커버", derivative: "파생", soundtrack: "사운드트랙", broadcast: "방송", mix: "믹스", "not-music": "음악 아님", unknown: "모름", artist: "가수" } as Record<string, string>,
+  kinds: { song: "곡", cover: "커버", derivative: "파생", broadcast: "방송", mix: "믹스", "not-music": "음악 아님", unknown: "모름", artist: "가수" } as Record<string, string>,
   evidence: { confirmed: "확인됨", candidate: "후보", none: "없음" } as Record<string, string>,
   sources: {
     edit: "수정",

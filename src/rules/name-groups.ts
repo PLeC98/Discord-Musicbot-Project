@@ -133,13 +133,13 @@ class NameGroups {
       .map((k) => this.#artists.find(k));
   }
 
-  /** 합치는 키: 종류(곡, 사운드트랙이 아니면 붙인다), 가수의 대표 키(글자 순), 곡 제목의 대표 키. 가수나 제목이 없으면 null */
+  /** 합치는 키: 종류(곡이 아니면 붙인다), 가수의 대표 키(글자 순), 곡 제목의 대표 키. 가수나 제목이 없으면 null */
   songKey(kind: string, artists: readonly string[], title: string | null): string | null {
     if (!artists.length || !title) return null;
     const reps = this.#reps(artists.map(nameKey));
     const node = this.#songs.find(`${reps.join("|")}\u0000${nameKey(mergeTitle(title))}`);
     const titleRep = node.split("\u0000")[1] ?? "";
-    return `${kind === "song" || kind === "soundtrack" ? "" : `${kind}:`}${reps.join("|")}\u0000${titleRep}`;
+    return `${kind === "song" ? "" : `${kind}:`}${reps.join("|")}\u0000${titleRep}`;
   }
 }
 

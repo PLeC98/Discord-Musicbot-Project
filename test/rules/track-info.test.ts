@@ -44,7 +44,7 @@ test("요청 측의 이름: Spotify 링크, 확신도 high이고 가수 이름�
   const medium = weak({ confidence: "medium", artistIs: "artist" });
   assert.deepEqual([medium.evidence, medium.artists, medium.title], ["candidate", ["가수"], "곡"]);
   const work = weak({ confidence: "high", artistIs: "work" });
-  assert.deepEqual([work.kind, work.evidence, work.artists, work.work], ["soundtrack", "none", [], "가수"]);
+  assert.deepEqual([work.kind, work.evidence, work.artists, work.work], ["song", "none", [], "가수"]);
   assert.equal(weak({ confidence: "high", artistIs: "channel" }).evidence, "none");
   const own = judgeTrack(input({ raw: music("Aimer", "残響散歌", ["Provided to YouTube by Sony"]), rawSource: "yt-dlp", requests: [spotify] }));
   assert.equal(own.evidenceSource, "youtube-music");
@@ -115,6 +115,18 @@ test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름
   assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
 });
 
+test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버 후보다. 소리가 원곡이거나 쇼츠가 아니거나 제목에 카드의 가수가 있으면 카드의 곡이다", () => {
+  const card = [{ title: "곡", subtitle: "원곡 가수", secondary: "", kind: "song" }];
+  const shorts = judgeTrack(heardInput("오늘의 하나 #곡 #shorts", "별빛 하나 Hana", null, card));
+  assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.title, shorts.original], ["cover", "candidate", ["별빛 하나"], "곡", "원곡 가수"]);
+  const original = judgeTrack(heardInput("오늘의 하나 #곡 #shorts", "별빛 하나 Hana", { artists: ["원곡 가수"], title: "곡", lengthMs: 200_000 }, card));
+  assert.deepEqual([original.kind, original.evidence, original.artists], ["song", "confirmed", ["원곡 가수"]]);
+  const long = judgeTrack(heardInput("오늘의 하나 #곡", "별빛 하나 Hana", null, card));
+  assert.deepEqual([long.kind, long.artists], ["song", ["원곡 가수"]]);
+  const named = judgeTrack(heardInput("원곡 가수 곡 하나 버전 #shorts", "별빛 하나 Hana", null, card));
+  assert.deepEqual([named.kind, named.artists], ["song", ["원곡 가수"]]);
+});
+
 test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드에만 쓰고, 길이가 15초 넘게 다르거나 음악 아님, 모음이면 쓰지 않는다", () => {
   const card = judgeTrack(heardInput("영상", "아무 채널", HEARD, [{ title: "다른 곡", subtitle: "다른 가수", secondary: "앨범", kind: "song" }]));
   assert.deepEqual([card.artists, card.title, card.evidenceSource], [["다른 가수"], "다른 곡", "card"]);
@@ -152,7 +164,7 @@ test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름�
   const file = ask({ source: "anisongdb", artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta" }, { key: "dl:1", kind: "file" });
   assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 후보의 곡으로 확인한다");
   const work = ask({ artistIs: "work", artist: "작품", title: "곡" }, { key: "dl:2", kind: "file" });
-  assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["soundtrack", "none", "작품", []]);
+  assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["song", "none", "작품", []]);
   assert.equal(work.workKey, null, "후보에서 얻은 작품은 확인하지 않은 이름이라 작품 키로 곡에 세지 않는다");
   const medium = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "medium" };
   const heard = ask(medium, { heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } });
