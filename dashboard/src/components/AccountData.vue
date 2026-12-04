@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 설정 창의 개인 데이터: 받기(묶음 파일)와 계정 삭제. 삭제는 최근 로그인과 확인 창을 거치고, 끝나면 결과를 보여 준 뒤 첫 화면으로 간다 -->
+  <!-- 설정 페이지의 개인 데이터: 받기(묶음 파일)와 계정 삭제. 삭제는 최근 로그인과 확인 창을 거치고, 끝나면 결과를 보여 준 뒤 첫 화면으로 간다 -->
   <div class="flex flex-col">
     <div class="-mx-3 px-3 py-2 min-h-14 flex items-center gap-4">
       <Icon name="download" :size="20" class="text-on-surface-variant" />

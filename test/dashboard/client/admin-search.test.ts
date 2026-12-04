@@ -5,7 +5,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchAmong, searchEntries, type SearchEntry } from "../../../dashboard/src/composables/admin-search.ts";
+import { searchEntries } from "../../../dashboard/src/composables/admin-search.ts";
+import { searchAmong, type SearchEntry } from "../../../dashboard/src/composables/panel-search.ts";
 import { showAdvanced } from "../../../dashboard/src/composables/advanced-settings.ts";
 import { TUNABLES } from "../../../src/rules/tunables.ts";
 

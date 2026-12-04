@@ -36,8 +36,8 @@ const tabs = {
   info: "봇 정보",
   dev: "개발자 옵션",
 };
-/** 패널 검색(레일 맨 위, 휴대폰 탭 선택 화면 맨 위). title: 팝업의 이름, results: 결과 목록의 이름(둘 다 화면에는 보이지 않고 화면 읽기 프로그램이 읽어 준다) */
-const search = { label: "검색", title: "운영자 패널 검색", results: "검색 결과", empty: "일치하는 항목이 없어요" };
+/** 검색 팝업의 이름(화면에는 보이지 않고 화면 읽기 프로그램이 읽어 준다) */
+const searchTitle = "운영자 패널 검색";
 const failed = { status: "봇 상태를 불러오지 못했어요.", guilds: "서버 목록을 불러오지 못했어요.", bgutil: "bgutil 설치 상태를 확인하지 못했어요." };
 
-export { tiers, back, tabsLabel, unsavedTab, dbNotYet, leaveConfirm, tabs, search, failed };
+export { tiers, back, tabsLabel, unsavedTab, dbNotYet, leaveConfirm, tabs, searchTitle, failed };

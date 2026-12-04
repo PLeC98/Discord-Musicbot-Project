@@ -64,7 +64,7 @@ export { TIERS, isTier, TIER_RANK, loginFailed, RECENT_LOGIN_MS, SIGN_OUT_LOGIN_
 /** 로그인한 기기가 있는 곳. private: 내부망(집, 같은 망), geo: IP 위치(모르는 필드는 null), null: 모름(위치 DB를 껐거나 없다) */
 type DevicePlace = { kind: "private" } | { kind: "geo"; city: string | null; region: string | null; country: string | null } | null;
 /**
- * 설정 창 "계정"의 로그인한 기기 하나. id는 세션을 가리키는 핸들(세션 id가 아니다). current: 지금 이 기기.
+ * 설정 페이지의 로그인한 기기 하나. id는 세션을 가리키는 핸들(세션 id가 아니다). current: 지금 이 기기.
  * known: 기기 기록이 있다(없으면 이 기능 전에 로그인하고 그 뒤로 쓰지 않은 세션). kind: desktop, mobile, tablet, 모르면 null
  */
 type LoginDevice = { id: string; current: boolean; known: boolean; browser: string | null; os: string | null; kind: "desktop" | "mobile" | "tablet" | null; signedInAt: number | null; seenAt: number | null; place: DevicePlace };

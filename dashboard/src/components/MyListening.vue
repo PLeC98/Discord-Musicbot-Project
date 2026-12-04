@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 설정 창의 내 청취 기록(디스코드 /privacy와 같은 값). 구글 활동 기록처럼 오른쪽의 상태 버튼이 메뉴를 열고, 삭제는 확인 창을 거친다 -->
+  <!-- 설정 페이지의 내 청취 기록(디스코드 /privacy와 같은 값). 구글 활동 기록처럼 오른쪽의 상태 버튼이 메뉴를 열고, 삭제는 확인 창을 거친다 -->
   <div class="flex flex-col mb-4">
     <div class="-mx-3 px-3 py-2 min-h-14 flex items-center gap-4">
       <Icon name="headphones" :size="20" class="text-on-surface-variant" />

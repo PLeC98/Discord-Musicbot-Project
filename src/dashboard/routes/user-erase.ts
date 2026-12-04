@@ -60,7 +60,7 @@ userEraseRouter.post("/erase", requireRecentLogin, async (req, res) => {
   if (!body.ok) return sendProblem(res, body.code);
   const { userId } = body.value;
   auditSubjects(res, [userId]);
-  // 본인 삭제는 요청한 세션을 먼저 끝내고 쿠키를 지우는 별도 경로가 있다(설정 창)
+  // 본인 삭제는 요청한 세션을 먼저 끝내고 쿠키를 지우는 별도 경로가 있다(설정 페이지)
   if (userId === signedIn(req).id) return sendProblem(res, "user-erase-self");
   const { bot } = req.app.locals;
   const result = await eraseAccount(userId, "operator", { players: () => bot.players.values(), endSessions: () => bot.accounts?.endSessions ?? null });

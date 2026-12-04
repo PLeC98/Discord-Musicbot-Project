@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 운영자 패널 검색이 데려갈 카드의 표식. 화면의 카드에 data-search="id"를 달고 여기에 같은 id를 적는다(test/dashboard/client의 시험이 양쪽을 맞춘다).
+// 탭 페이지(운영자 패널, 설정)의 검색이 데려갈 카드와 행의 표식. 화면에 data-search="id"를 달고 여기에 같은 id를 적는다(test/dashboard/client의 시험이 양쪽을 맞춘다).
 // 이름은 부를 때 문구표에서 읽는다(고른 언어를 따른다). 운영 설정값의 행은 data-tunable로 찾아 여기에 없다
 
 import type { text } from "../text/index.ts";
 
 type Text = typeof text;
 /**
- * id: 화면의 data-search 값, tab: 운영자 패널 탭, label: 찾을 이름.
+ * id: 화면의 data-search 값, tab: 그 페이지의 탭, label: 찾을 이름.
  * open: 상세 화면 안에 있으면 그 상세를 여는 주소 값(이름은 DETAIL_PARAM), advanced: "고급 설정 보기"를 켰을 때만 보이는 화면에 있다
  */
 export type SearchMark = { id: string; tab: string; label: (t: Text) => string; open?: string; advanced?: boolean };
@@ -54,8 +54,17 @@ export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "view-as", tab: "dev", label: (t) => t.dev.viewAs.title },
 ];
 
-/** 반복되는 행의 표식: "접두어:종류"(서비스 키 카드, 초기화 행, 내보내기 칸). 종류는 각 화면이 반복하는 목록 그대로다 */
-export const SEARCH_MARK_PREFIXES = ["service-key", "reset", "archive"] as const;
+/** 설정 페이지의 표식. 화면 설정의 줄은 반복되는 행("pref:이름")이다 */
+export const SETTINGS_MARKS: readonly SearchMark[] = [
+  { id: "brightness", tab: "display", label: (t) => t.shell.brightness },
+  { id: "language", tab: "language", label: (t) => t.language.mine },
+  { id: "listening", tab: "privacy", label: (t) => t.settings.listening.title },
+  { id: "devices", tab: "privacy", label: (t) => t.settings.devices.title },
+  { id: "account", tab: "privacy", label: (t) => t.settings.account.title },
+];
+
+/** 반복되는 행의 표식: "접두어:종류"(서비스 키 카드, 초기화 행, 내보내기 칸, 설정의 화면 설정 줄). 종류는 각 화면이 반복하는 목록 그대로다 */
+export const SEARCH_MARK_PREFIXES = ["service-key", "reset", "archive", "pref"] as const;
 
 /** 표식 없이 상세 화면을 여는 항목(목록의 고정 항목): 그 상세를 연다 */
 export const SEARCH_DETAILS: ReadonlyArray<Omit<SearchMark, "id" | "open"> & { open: string }> = [

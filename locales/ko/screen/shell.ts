@@ -28,6 +28,8 @@ const allServers = "모든 서버";
 // 계정 메뉴
 const brightness = "화면 밝기";
 const settings = "설정";
+/** 탭 페이지(운영자 패널, 설정)의 검색: label 레일과 검색칸의 이름, results 결과 목록의 이름(읽어 준다), empty 결과 없음 */
+const panelSearch = { label: "검색", results: "검색 결과", empty: "일치하는 항목이 없어요" };
 const myStats = "내 통계";
 const myRecap = "내 리캡";
 const licenses = "라이선스";
@@ -118,6 +120,7 @@ export {
   allServers,
   brightness,
   settings,
+  panelSearch,
   myStats,
   myRecap,
   licenses,

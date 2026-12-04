@@ -2,11 +2,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 운영자 패널 검색 팝업. 판은 반투명에 뒤를 흐린다(판 크기만큼만 흐려 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
+  <!-- 탭 페이지(운영자 패널, 설정)의 검색 팝업. 판은 반투명에 뒤를 흐린다(판 크기만큼만 흐려 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
        열면 검색칸에 바로 입력한다. 결과는 위아래 화살표로 고르고 Enter로 연다(검색칸에 포커스를 둔 채 고른 줄을 aria-activedescendant로 알린다) -->
-  <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="T.title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
+  <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
     <!-- 알약 검색칸: 반투명 판 위에 따로 그린다. 판 모서리 36 = 알약(48의 절반 24) + 간격 12라 같은 중심이다(36은 단계표 밖이다) -->
-    <SearchInput ref="input" v-model="term" :placeholder="T.label" :aria-label="T.title" role="combobox" aria-autocomplete="list" :aria-expanded="results.length > 0" :aria-controls="LIST_ID" :aria-activedescendant="results.length ? optionId(active) : undefined" :input-class="[SEARCH_FIELD, 'w-full h-12! pl-12! rounded-[1.5rem]! bg-surface-container-highest/40! backdrop-contrast-80 text-body']" class="m-3 shrink-0" @keydown="onKey">
+    <SearchInput ref="input" v-model="term" :placeholder="T.label" :aria-label="title" role="combobox" aria-autocomplete="list" :aria-expanded="results.length > 0" :aria-controls="LIST_ID" :aria-activedescendant="results.length ? optionId(active) : undefined" :input-class="[SEARCH_FIELD, 'w-full h-12! pl-12! rounded-[1.5rem]! bg-surface-container-highest/40! backdrop-contrast-80 text-body']" class="m-3 shrink-0" @keydown="onKey">
       <template #leading><Icon name="search" :size="24" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" /></template>
     </SearchInput>
     <!-- 결과 줄: 모서리 24는 판의 아래 모서리(36)와 간격 12의 같은 중심이다 -->
@@ -30,16 +30,16 @@ import SearchInput from "./SearchInput.vue";
 import Icon from "./BaseIcon.vue";
 import { SEARCH_FIELD } from "../utils/field.ts";
 import { composing } from "../utils/dom.ts";
-import { searchAmong, type SearchEntry } from "../composables/admin-search.ts";
+import { searchAmong, type SearchEntry } from "../composables/panel-search.ts";
 import { text } from "../text/index.ts";
-const T = text.admin.search;
+const T = text.shell.panelSearch;
 
-/** entries: 찾을 항목(composables/admin-search). pick: 고른 항목(팝업은 닫힌다) */
-const props = defineProps<{ entries: readonly SearchEntry[] }>();
+/** title: 팝업의 이름(읽어 준다), entries: 찾을 항목(composables/admin-search, settings-search). pick: 고른 항목(팝업은 닫힌다) */
+const props = defineProps<{ title: string; entries: readonly SearchEntry[] }>();
 const emit = defineEmits<{ pick: [entry: SearchEntry] }>();
 const open = defineModel<boolean>({ required: true });
 
-const LIST_ID = "admin-search-results";
+const LIST_ID = "panel-search-results";
 const optionId = (i: number) => `${LIST_ID}-${i}`;
 const term = ref("");
 const input = ref<InstanceType<typeof SearchInput> | null>(null);

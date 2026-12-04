@@ -71,7 +71,7 @@
                 </span>
               </button>
               <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="music_history" :size="20" />{{ T.myRecap }}<span v-if="recapDot" class="ml-auto size-2.5 rounded-full bg-error" :aria-label="text.listeningRecap.announce.dot" role="img"></span></router-link>
-              <button type="button" role="menuitem" :class="[item, 'w-full']" @click="openSettings"><Icon name="settings" :size="20" />{{ T.settings }}</button>
+              <router-link to="/setting" role="menuitem" :class="item" @click="open = false"><Icon name="settings" :size="20" />{{ T.settings }}</router-link>
               <!-- 권한 보기(오버라이드) 중에도 그대로 둔다(디스코드의 "역할 적용해서 서버 보기"도 서버 설정 메뉴는 그대로다. 오버라이드 중이라는 것은 위 띠가 알린다) -->
               <router-link v-if="user.isRealOwner" to="/admin" role="menuitem" :class="item" @click="open = false"><Icon name="admin_panel_settings" :size="20" />{{ T.adminPanel }}</router-link>
               <button type="button" role="menuitem" data-more aria-haspopup="menu" :aria-expanded="flyout !== null" :class="[item, 'w-full', flyout && 'bg-on-surface/8']" @click="openMore($event.currentTarget as HTMLElement)">
@@ -95,7 +95,6 @@
       </div>
     </Transition>
   </Teleport>
-  <SettingsDialog v-model="settingsOpen" />
   <IncognitoDialog v-model="incognitoOpen" />
   <LicenseDialog v-model="licenseOpen" />
 </template>
@@ -110,7 +109,6 @@ import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { loginFailed } from "../../../src/dashboard/contract/identity.ts";
 import Icon from "./BaseIcon.vue";
-import SettingsDialog from "./SettingsDialog.vue";
 import IncognitoDialog from "./IncognitoDialog.vue";
 import { useMyListening } from "../composables/my-listening.ts";
 import { repoLink } from "../composables/docs.ts";
@@ -131,7 +129,6 @@ const open = ref(false);
 useCloseLayer(open, () => (open.value = false));
 const pos = ref<Record<string, string>>({});
 const placeAbove = ref(true);
-const settingsOpen = ref(false);
 const licenseOpen = ref(false);
 const MENU_WIDTH_REM = 17.5; // w-70
 
@@ -217,11 +214,6 @@ function toggle() {
   const left = Math.round(Math.max(8, Math.min(props.compact && !props.labeled ? r.right - rem(MENU_WIDTH_REM) : r.left, window.innerWidth - rem(MENU_WIDTH_REM) - 8)));
   pos.value = placeAbove.value ? { left: `${left}px`, bottom: `${Math.round(window.innerHeight - r.top + 8)}px` } : { left: `${left}px`, top: `${Math.round(r.bottom + 8)}px` };
   open.value = true;
-}
-
-function openSettings() {
-  open.value = false;
-  settingsOpen.value = true;
 }
 
 function openLicense() {

@@ -5,6 +5,8 @@
 
 const cancel = "취소";
 const close = "닫기";
+/** 위 막대의 뒤로(상위 화면으로) */
+const back = "뒤로";
 /** 저절로 닫히는 닫기 버튼의 툴팁 */
 const closeIn = (seconds: number) => `닫기(${seconds}초 뒤 자동으로 닫혀요)`;
 const remove = "삭제";
@@ -23,4 +25,4 @@ const clearValue = "비우기";
 const docs = "설명서";
 const docsTip = "봇 저장소의 설명서를 새 탭에서 열어요.";
 
-export { cancel, close, closeIn, remove, reset, all, noMatch, toServerList, reportToDeveloper, add, expand, collapse, clearValue, docs, docsTip };
+export { cancel, close, back, closeIn, remove, reset, all, noMatch, toServerList, reportToDeveloper, add, expand, collapse, clearValue, docs, docsTip };

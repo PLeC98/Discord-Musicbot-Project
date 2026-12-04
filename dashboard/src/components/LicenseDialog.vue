@@ -93,6 +93,6 @@ watch(open, async (isOpen) => {
   }
 });
 
-// 설정 대화상자의 항목과 같은 모양(높이 56px 이상, 누르면 새 창)
+// 설정 페이지의 항목과 같은 모양(높이 56px 이상, 누르면 새 창)
 const row = "state-layer -mx-3 px-3 py-2 min-h-14 rounded-2xl flex items-center gap-4 no-underline text-on-surface";
 </script>

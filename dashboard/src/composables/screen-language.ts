@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 표시 언어. 시작할 때 정하고, 설정 창과 로그인 화면에서 바꾼다. 브라우저는 마지막으로 쓴 값을 기억한다.
+// 표시 언어. 시작할 때 정하고, 설정 페이지와 로그인 화면에서 바꾼다. 브라우저는 마지막으로 쓴 값을 기억한다.
 // 로그인하면 계정 값이 앞선다. 정한 적 없는 계정에는 이번 로그인 화면에서 고른 언어만 옮긴다(공용 PC에서 앞사람의 선택이 다음 사람의 계정에 들어가지 않게)
 
 import { computed, shallowRef } from "vue";

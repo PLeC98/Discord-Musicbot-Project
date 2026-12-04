@@ -122,7 +122,7 @@ const SHARED = {
   "channel-set-failed": { status: 500, title: "Could not set the bot channel" },
   "settings-save-failed": { status: 500, title: "Could not save settings" },
   "account-erase-failed": { status: 500, title: "Could not erase the account" },
-  // 운영자 대행 삭제의 거절: 디스코드 사용자 id 형식이 아니다, 운영자 자신의 id 다(설정 창의 계정 삭제로)
+  // 운영자 대행 삭제의 거절: 디스코드 사용자 id 형식이 아니다, 운영자 자신의 id 다(설정 페이지의 계정 삭제로)
   "user-id-invalid": { status: 400, title: "Invalid Discord user id format" },
   "user-erase-self": { status: 409, title: "Use the account settings to erase your own account" },
   "age-confirm-required": { status: 409, title: "Age confirmation required" },

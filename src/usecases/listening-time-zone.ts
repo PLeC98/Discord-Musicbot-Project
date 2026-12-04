@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 통계의 시간대. 서버 통계는 서버 관리자가(대시보드 서버 설정), 내 통계는 본인이(대시보드 설정 창) 정하고, 정하지 않으면 봇이 도는 시스템의 시간대다.
+// 통계의 시간대. 서버 통계는 서버 관리자가(대시보드 서버 설정), 내 통계는 본인이(대시보드 설정 페이지) 정하고, 정하지 않으면 봇이 도는 시스템의 시간대다.
 // 디스코드는 봇에게 사용자의 시간대를 주지 않아 디스코드에서는 정하지 않는다
 
 import type { Guild, GuildMember } from "discord.js";

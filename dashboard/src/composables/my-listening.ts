@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 내 청취 기록(개인 기록)의 지금 상태. 계정 메뉴(비공개 세션)와 설정 창(사용, 사용 중지, 삭제, 시간대, 보관 기간)이 같은 값을 보고 바꾼다
+// 내 청취 기록(개인 기록)의 지금 상태. 계정 메뉴(비공개 세션)와 설정 페이지(사용, 사용 중지, 삭제, 시간대, 보관 기간)가 같은 값을 보고 바꾼다
 
 import { ref } from "vue";
 import axios from "axios";

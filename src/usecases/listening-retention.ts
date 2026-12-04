@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 기록 보관 기간. 서버 기록은 서버 관리자가(대시보드 서버 설정, /setting), 내 기록은 본인이(대시보드 설정 창, /privacy) 정하고, 정하지 않으면 무기한이다.
+// 기록 보관 기간. 서버 기록은 서버 관리자가(대시보드 서버 설정, /setting), 내 기록은 본인이(대시보드 설정 페이지, /privacy) 정하고, 정하지 않으면 무기한이다.
 // 줄이면 다음 정리 때 보관 기간이 지난 기록이 지워진다
 
 import type { Guild, GuildMember } from "discord.js";

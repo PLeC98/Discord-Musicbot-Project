@@ -67,10 +67,16 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, workspace: true, title: () => text.listeningRecap.head.mine },
   },
   {
-    // 내 통계(내 청취 기록). 계정 메뉴나 설정 창에서 연다
+    // 내 통계(내 청취 기록). 계정 메뉴나 설정 페이지에서 연다
     path: "/me/stats",
     component: () => import("../views/MyStatsView.vue"),
     meta: { requiresAuth: true, title: () => text.shell.myStats },
+  },
+  {
+    // 설정: 화면, 언어, 개인정보보호(내 청취 기록, 로그인한 기기, 개인 데이터). 계정 메뉴의 설정이 연다
+    path: "/setting",
+    component: () => import("../views/SettingsView.vue"),
+    meta: { requiresAuth: true, title: () => text.settings.title },
   },
   {
     // 봇 초대: 서버 관리 권한이 있고 봇이 없는 서버. 사이드바의 ⊕ 가 연다

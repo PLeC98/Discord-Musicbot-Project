@@ -9,16 +9,12 @@ import { GROUP_TAB, OWN_CARD_GROUPS, TUNABLES, type Tunable } from "../../../src
 import { SERVICE_IDS } from "../../../src/rules/service-keys.ts";
 import { RESET_KINDS } from "../../../src/dashboard/contract/reset.ts";
 import { ARCHIVE_KINDS } from "../../../src/dashboard/contract/settings-archive.ts";
-import { koMatch, koStarts } from "../../../src/rules/ko-search.ts";
-import { SEARCH_DETAILS, SEARCH_MARKS } from "../utils/admin-search-marks.ts";
+import { SEARCH_DETAILS, SEARCH_MARKS } from "../utils/search-marks.ts";
+import type { SearchEntry } from "./panel-search.ts";
 import { labelOf, tunableShown } from "./tunables.ts";
 import { showAdvanced } from "./advanced-settings.ts";
 import { text } from "../text/index.ts";
-import type { IconName } from "../icons.ts";
-
-/** 검색 결과 하나. where: 있는 곳(탭, 카드), open: 열 상세(주소 값), target: 데려가 표시할 항목의 선택자(없으면 탭이나 상세만 연다) */
-export type SearchEntry = { id: string; label: string; where: string[]; tab: string; icon: IconName; open: string | null; target: string | null };
-type Tab = { id: string; label: string; icon: IconName };
+import type { PanelTab } from "../utils/panel-tabs.ts";
 
 // 운영 설정값 카드(ConfigTunables)를 그리는 탭. 상세 화면 안에서 그리는 그룹은 그 상세를 연다
 const TUNABLE_TABS = new Set(["settings", "appearance", "youtube", "age"]);
@@ -41,7 +37,7 @@ function tunablePlace(one: Tunable): { target: string; card?: string; open?: str
 }
 
 /** tabs: 지금 보이는 탭(순서대로) */
-export function searchEntries(tabs: readonly Tab[]): SearchEntry[] {
+export function searchEntries(tabs: readonly PanelTab[]): SearchEntry[] {
   const byId = new Map(tabs.map((t) => [t.id, t]));
   const out: SearchEntry[] = tabs.map((t) => ({ id: `tab:${t.id}`, label: t.label, where: [], tab: t.id, icon: t.icon, open: null, target: null }));
   const add = (id: string, tabId: string, label: string, target: string | null, { card, open = null }: { card?: string; open?: string | null } = {}) => {
@@ -63,16 +59,4 @@ export function searchEntries(tabs: readonly Tab[]): SearchEntry[] {
   for (const kind of RESET_KINDS) add(`reset:${kind}`, "backup", text.reset.rows[kind].title, mark(`reset:${kind}`), { card: text.reset.title });
   for (const kind of ARCHIVE_KINDS) add(`archive:${kind}`, "backup", text.archive.exports[kind].title, mark(`archive:${kind}`), { card: text.archive.exportTitle });
   return out;
-}
-
-/** 검색어에 맞는 항목. 이름이 검색어로 시작하는 것, 이름에 든 것, 있는 곳(탭, 카드)에 든 것 차례. 같은 차례 안에서는 목록 순서 그대로 */
-export function searchAmong(entries: readonly SearchEntry[], term: string): SearchEntry[] {
-  const q = term.trim();
-  if (!q) return [];
-  const rank = (e: SearchEntry) => (koStarts(e.label, q) ? 0 : koMatch(e.label, q) ? 1 : e.where.some((w) => koMatch(w, q)) ? 2 : 3);
-  return entries
-    .map((entry) => ({ entry, rank: rank(entry) }))
-    .filter((one) => one.rank < 3)
-    .sort((a, b) => a.rank - b.rank)
-    .map((one) => one.entry);
 }

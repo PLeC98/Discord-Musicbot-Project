@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 내 청취 기록, 로그인한 기기, 개인 데이터
+// 설정 페이지(/setting, 계정 메뉴의 설정): 화면(이 브라우저의 화면 설정), 언어, 개인정보보호(내 청취 기록, 로그인한 기기, 개인 데이터)
 
 const title = "설정";
+/** 탭 이름(레일, 휴대폰 탭 목록, 검색 결과의 위치), 탭 레일의 이름과 검색 팝업의 이름(읽어 준다) */
+const tabs = { display: "화면", privacy: "개인정보보호" };
+const tabsLabel = "설정 탭";
+const searchTitle = "설정 검색";
 const groupTheme = "테마";
 const artColor = { label: "앨범아트 색 사용", desc: "재생 중인 곡의 앨범아트로 테마 색을 만들어요." };
 const artWallpaper = { label: "앨범아트 배경", desc: "재생 중인 곡의 앨범아트를 배경에 흐리게 표시해요." };
@@ -34,7 +38,7 @@ const listening = {
   saveFailed: "청취 기록 설정을 저장하지 못했어요.",
 };
 
-/** 기록 보관 기간 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록) */
+/** 기록 보관 기간 고르기(설정 페이지의 내 청취 기록, 서버 설정의 청취 기록) */
 const retention = {
   label: "기록 보관 기간",
   forever: "무기한",
@@ -46,7 +50,7 @@ const retention = {
   confirmOk: "줄이기",
 };
 
-/** 통계의 시간대 고르기(설정 창의 내 청취 기록, 서버 설정의 청취 기록). auto: 정하지 않으면 쓰는 봇 시스템의 시간대, suggest: 이 브라우저의 시간대로 바꾸는 버튼 */
+/** 통계의 시간대 고르기(설정 페이지의 내 청취 기록, 서버 설정의 청취 기록). auto: 정하지 않으면 쓰는 봇 시스템의 시간대, suggest: 이 브라우저의 시간대로 바꾸는 버튼 */
 const timeZone = {
   label: "통계 시간대",
   auto: (zone: string) => `봇 시스템 시간대 (${zone})`,
@@ -87,4 +91,4 @@ const account = {
   done: "확인",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };
+export { title, tabs, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };

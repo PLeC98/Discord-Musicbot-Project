@@ -892,7 +892,7 @@ body {
   transition: opacity 150ms var(--ease-smooth);
 }
 
-/* 운영자 패널 탭을 옮기면 내용이 레일 순서 방향에서 미끄러져 들어온다. 끝난 뒤에는 transform을 남기지 않는다(남기면 안의 fixed가 갇힌다) */
+/* 탭 페이지(운영자 패널, 설정)의 탭을 옮기면 내용이 레일 순서 방향에서 미끄러져 들어온다. 끝난 뒤에는 transform을 남기지 않는다(남기면 안의 fixed가 갇힌다) */
 [data-dir="down"] > .admin-page {
   animation: page-in-down 460ms var(--ease-spring) backwards;
 }
