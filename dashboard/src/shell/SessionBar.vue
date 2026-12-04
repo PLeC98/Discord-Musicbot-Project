@@ -86,7 +86,8 @@ const open = computed(() => props.drawer || shell.sidebarOpen);
 const onToggle = () => (props.drawer ? emit("close") : toggleSidebar());
 
 const listEl = ref<HTMLElement | null>(null);
-const listFade = useScrollFade(listEl, () => props.vertical);
+// 페이드 48px: 서버 아이콘(44px)보다 짧으면 끝에 걸린 아이콘이 반원으로 잘려 보인다
+const listFade = useScrollFade(listEl, () => props.vertical, 48);
 // 스크롤바는 마우스를 올렸을 때와, 스크롤하는 동안, 멈춘 뒤 잠깐 보인다(터치는 스크롤할 때만)
 const listHovered = ref(false);
 const listScrolling = ref(false);
