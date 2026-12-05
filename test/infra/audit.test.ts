@@ -65,6 +65,8 @@ test("목록은 새것부터, 목록 밖의 이름은 열지 않는다", () => {
     ["audit-2026-12-04.ndjson", "audit-2026-12-03.ndjson"],
   );
   assert.equal(audit.fileOf("../users.db"), null);
+  assert.equal(audit.fileOf("../audit-2026-12-03.ndjson"), null);
+  assert.equal(audit.fileOf("audit-2026-12-05.ndjson"), null, "형식은 맞아도 폴더에 없으면 열지 않는다");
   assert.equal(audit.fileOf("audit-2026-12-03.ndjson"), path.join(dir, "audit-2026-12-03.ndjson"));
 });
 

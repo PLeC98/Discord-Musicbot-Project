@@ -121,11 +121,11 @@ function files(): Array<{ name: string; bytes: number }> {
   }
 }
 
-/** 이름이 감사 기록 파일이면 그 경로, 아니면 null(폴더 밖으로 벗어나는 이름은 거부한다) */
+/** 목록(files)에 있는 이름이면 그 경로, 아니면 null. 경로는 받은 이름이 아니라 폴더에서 읽은 이름으로 만든다 */
 function fileOf(name: string): string | null {
-  if (!state || !(AUDIT_FILE.test(name) || ERASURE_FILE.test(name))) return null;
-  const file = path.join(state.dir, name);
-  return fs.existsSync(file) ? file : null;
+  if (!state) return null;
+  const found = files().find((one) => one.name === name);
+  return found ? path.join(state.dir, found.name) : null;
 }
 
 /** 감사 기록을 시작한다(조립이 한 번). dir: 폴더, days: 감사 보관 일수(365 아래면 365), now: 시계(시험이 넘긴다) */
