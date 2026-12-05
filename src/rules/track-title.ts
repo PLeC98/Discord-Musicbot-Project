@@ -272,11 +272,18 @@ const mergeTitle = (s: string | null | undefined) => {
   return kept && !KEPT_VERSION.test(base) ? `${base} ${kept}` : base;
 };
 
+// 버전 표기를 찾는 끝부분의 길이. VERSION은 시작 위치마다 끝까지 훑어 긴 글(파일 태그 제목)에서 길이의 제곱 이상으로 느려지므로 끝에서만 찾는다
+const VERSION_SCAN = 200;
+const dropVersion = (s: string) => {
+  const cut = Math.max(0, s.length - VERSION_SCAN);
+  return s.slice(0, cut) + s.slice(cut).replace(VERSION, "");
+};
+
 /** 버전 표기를 뗀 곡 제목 */
 const stripVersion = (s: string | null | undefined) => {
   let out = String(s ?? "").trim();
   for (let i = 0; i < 3; i++) {
-    const next = out.replace(VERSION, "").trim();
+    const next = dropVersion(out).trim();
     if (next === out || !next) break;
     out = next;
   }
@@ -382,7 +389,7 @@ const shapeKagi = (t: string): Split | null => {
   // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다.
   // 남은 것이 통째로 버전 표기("-full ver.-")면 이름이 없다(안에서 떼면 "BAND-MAID (Live ver.)"가 "BAND"가 된다)
   const tail = t.slice(m.index + m[0].length).replace(KAGI_NOISE, "");
-  const rest = trim(tail.replace(VERSION, "")) ? tail : "";
+  const rest = trim(dropVersion(tail)) ? tail : "";
   const after = trim((rest.split(/[\s"'“”]/).find((w) => w.trim()) ?? "").replace(/\s*[(（].*$/, ""));
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };

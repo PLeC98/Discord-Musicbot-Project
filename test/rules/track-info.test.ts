@@ -81,6 +81,17 @@ test("카드: 사람 카드는 곡 카드로 읽지 않고, 작곡가 카드가 
   assert.notEqual(jazz.evidenceSource, "composer-card");
 });
 
+test('작곡가 카드의 작품 제목: 덧붙인 문구 조각("the original and best version", "Ver.")은 빼고, "ver."이 이어진 조각도 곧바로 판정한다', () => {
+  const composer = [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }];
+  const judge = (title: string) => judgeTrack(input({ raw: { v: 1, title, channel: "채널", tags: [], descriptionHead: "", credits: [], cards: composer, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.equal(judge("Beethoven - Für Elise - the original and best version").title, "Für Elise");
+  assert.equal(judge("Beethoven - Für Elise - Ver.").title, "Für Elise");
+  const started = performance.now();
+  const piled = judge(`Beethoven - Für Elise - ${"ver.".repeat(28)}x`);
+  assert.ok(performance.now() - started < 500, "덧붙인 문구 검사가 길이에 따라 지수로 느려지지 않는다");
+  assert.equal(piled.evidenceSource, "composer-card");
+});
+
 test("모음과 곡이 아닌 영상: 순위, 작업용, 긴 영상은 곡 카드가 있어도 곡으로 세지 않는다", () => {
   const card = [{ title: "Dream Girls", subtitle: "I.O.I", secondary: "", kind: "song" }];
   const top = judgeTrack(input({ raw: { v: 1, title: "[TOP 10] Best Debut Songs", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 300_000 }));

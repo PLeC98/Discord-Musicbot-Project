@@ -771,7 +771,8 @@ function stripTitleNames(title: string, names: string[]): string {
 }
 
 // 클래식 영상 제목에서 작품 제목: 사람 이름을 떼고 " - " 조각 중 빈 조각과 덧붙인 문구("the original and best version")를 뺀다
-const FILLER = /^(?:the\s+)?(?:original|best|official|full|hd|4k|live|version|and|ver\.?|[\s.,!])+$/i;
+// 점은 [\s.,!]만 받는다(ver\.?로 두면 "ver.ver.…x" 같은 조각에서 나누는 방법이 겹쳐 시간이 지수로 는다)
+const FILLER = /^(?:the\s+)?(?:original|best|official|full|hd|4k|live|version|and|ver|[\s.,!])+$/i;
 function workTitleOf(title: string, names: string[]): string {
   // "|"로 나뉜 조각 중 작곡가(names의 첫 이름) 성이 든 조각. 없으면 첫 조각
   const surname = norm(names[0]?.split(/\s+/).at(-1));

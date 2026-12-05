@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, cleanRecordingTitle, marksOf } from "../../src/rules/track-title.ts";
+import { readTitle, cleanRecordingTitle, marksOf, stripVersion } from "../../src/rules/track-title.ts";
 
 const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
   const t = readTitle(title, channel, { cover });
@@ -24,6 +24,17 @@ test("「곡」 뒤의 이름: PV 표시와 통째로 붙은 버전 표기는 �
   assert.deepEqual(read("【별빛 소녀】「새벽 노래」PV -full ver.-").artists, []);
   assert.deepEqual(read("「새벽 노래」 STAR-BAND (Live ver.)").artists, ["STAR-BAND"]);
   assert.deepEqual(read("「새벽 노래」 MV 하늘빛").artists, ["하늘빛"]);
+});
+
+test("버전 표기 떼기: 끝의 버전 표기만 떼고, 아주 긴 제목(파일 태그)도 곧바로 끝난다", () => {
+  assert.equal(stripVersion("새벽 노래 (Live ver.)"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Remix"), "새벽 노래");
+  assert.equal(stripVersion(`${"가".repeat(500)} (Remix)`), "가".repeat(500), "긴 제목도 끝의 표기는 뗀다");
+  const started = performance.now();
+  const piled = `${"(mix".repeat(1000)})x`;
+  assert.equal(stripVersion(piled), piled);
+  read(`「새벽 노래」 ${"(mix".repeat(1000)}`);
+  assert.ok(performance.now() - started < 500, "버전 표기 검사가 제목 길이의 제곱으로 느려지지 않는다");
 });
 
 test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {
