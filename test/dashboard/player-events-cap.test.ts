@@ -54,6 +54,14 @@ after(() => {
 });
 
 const settle = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// 조건이 될 때까지 기다린다(고정 시간은 느린 러너에서 모자란다). 상한을 넘으면 실패
+async function until(ok: () => boolean, what: string, limitMs = 5000) {
+  const end = Date.now() + limitMs;
+  while (!ok()) {
+    if (Date.now() > end) assert.fail(`${what}: ${limitMs}ms 안에 되지 않았다`);
+    await settle(5);
+  }
+}
 // 연결을 열고 응답 상태 코드(429는 곧바로 온다)와 연결 끊기 함수를 돌려준다
 function connect() {
   const controller = new AbortController();
@@ -66,12 +74,16 @@ function connect() {
 
 test("한꺼번에 열어도, 열고 끊기를 되풀이해도 끝나지 않은 멤버 조회는 상한까지만. 조회가 끝나면 슬롯이 한 번씩 풀린다", async () => {
   const first = Array.from({ length: 2 * MAX }, connect);
-  await settle(200);
+  // 요청이 서버에 닿는 차례는 연 차례와 다를 수 있어, 먼저 답이 온 쪽을 센다
+  const answered: number[] = [];
+  for (const one of first) void one.status.then((status) => answered.push(status));
+  await until(() => answered.length >= MAX && g1.fetched >= MAX, "상한만큼 조회가 나가고 나머지는 거절된다");
+  await settle(50);
+  assert.deepEqual(answered, Array(MAX).fill(429), "나머지는 곧바로 거절");
   assert.equal(g1.fetched, MAX, "상한만큼만 조회가 나갔다");
-  assert.equal((await Promise.all(first.slice(MAX).map((one) => one.status))).filter((s) => s === 429).length, MAX, "나머지는 곧바로 거절");
 
   // 기다리는 연결을 끊고 다시 연다: 조회가 끝나지 않았으니 슬롯은 그대로 쥐고 있다
-  for (const one of first.slice(0, MAX)) one.abort();
+  for (const one of first) one.abort();
   const again = Array.from({ length: MAX }, connect);
   assert.deepEqual(await Promise.all(again.map((one) => one.status)), Array(MAX).fill(429));
   assert.equal(g1.fetched, MAX, "끊고 다시 열어도 조회가 늘지 않는다");
@@ -80,15 +92,14 @@ test("한꺼번에 열어도, 열고 끊기를 되풀이해도 끝나지 않은 
 
   // 조회를 풀면 끊긴 연결은 열지 않고 슬롯을 푼다
   open();
-  await settle(200);
-  assert.equal(stream.perKey.get("u1"), undefined, "슬롯이 모두 풀렸다");
+  await until(() => stream.perKey.get("u1") === undefined, "슬롯이 모두 풀린다");
   assert.equal((await fetch(`${base}/api/guilds/events/check`)).status, 204);
   assert.equal(stream.perKey.get("u1"), undefined, "묻기는 슬롯을 잡지 않는다");
   gate = new Promise<void>((done) => (open = done));
   open();
   const fresh = connect();
-  await settle(200);
-  assert.equal(stream.perKey.get("u1"), 1, "다시 열 수 있다");
+  assert.equal(await fresh.status, 200, "다시 열 수 있다");
+  assert.equal(stream.perKey.get("u1"), 1, "연 연결이 슬롯 하나를 쥔다");
   fresh.abort();
 });
 
