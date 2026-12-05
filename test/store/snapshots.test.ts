@@ -15,6 +15,7 @@ import * as settingsDocs from "../../src/store/settings-docs.ts";
 import { codeOf } from "../../src/rules/error-kind.ts";
 import { Worker } from "node:worker_threads";
 import { settingsSnapshots } from "../helpers/settings-snapshots.ts";
+import { stamp } from "../../src/store/snapshot-files.ts";
 
 const store = openTempStore("snapshots-");
 const backups = path.join(store.dir, "backups");
@@ -238,6 +239,34 @@ test("같은 초에 두 번 떠도 앞선 스냅샷을 덮어쓰지 않고(-2 �
   );
   await snapshots.stage(keyOf(second), ["settings"]);
   assert.deepEqual(snapshots.staged(), { key: keyOf(second), dbs: ["settings"] });
+});
+
+test("같은 초에 정리 개수보다 많이 떠도 방금 뜬 것이 남고 예약할 수 있다. 꼬리는 비어 있는 번호를 다시 쓰지 않고, -10은 -9보다 새것", async () => {
+  const at = new Date(2026, 9, 11, 9, 0, 0);
+  const ok = async (files: string[]) => files.map((file) => ({ file, ok: true, detail: null }));
+  const taken: string[] = [];
+  for (let i = 0; i < snapshots.KEEP_OTHERS * 2; i++) {
+    const name = await snapshots.take("before-reset", at, { check: ok });
+    taken.push(name);
+    assert.ok(fs.existsSync(path.join(backups, name)), `${i + 1}번째로 뜬 ${name}이 정리에 지워지지 않는다`);
+  }
+  assert.equal(taken.at(-1), "settings-before-reset-2026-10-11-090000-10.db", "앞 것이 정리돼도 꼬리는 늘기만 한다");
+  assert.deepEqual(
+    settingsSnapshots().map((one) => one.name),
+    taken.slice(-snapshots.KEEP_OTHERS).reverse(),
+    "남는 것은 나중에 뜬 다섯",
+  );
+  await snapshots.stage(keyOf(taken.at(-1)!), ["settings"], { check: ok });
+  assert.equal(snapshots.staged()?.key, keyOf(taken.at(-1)!));
+});
+
+test("깨진 파일 사본도 같은 초면 꼬리 순서로 새것을 남긴다", () => {
+  fs.mkdirSync(backups, { recursive: true });
+  const base = `sessions-broken-${stamp(new Date())}`;
+  for (const tail of ["", "-2", "-9", "-10"]) fs.writeFileSync(path.join(backups, `${base}${tail}.db`), "깨진 파일");
+  assert.deepEqual(snapshots.brokenCopies(store.dir), [`${base}-10.db`, `${base}-9.db`, `${base}-2.db`, `${base}.db`]);
+  snapshots.tidy();
+  assert.deepEqual(snapshots.brokenCopies(store.dir), [`${base}-10.db`], "DB마다 가장 새것 하나");
 });
 
 test("뜨다 멈춰 남은 .part는 한 시간이 지나면 삭제하고, 뜨는 중일 수 있는 새 파일은 둔다", async () => {

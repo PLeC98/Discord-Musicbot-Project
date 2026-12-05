@@ -27,7 +27,7 @@ import { SNAPSHOT_DBS, type Snapshot, type SnapshotDb, type SnapshotKind, type S
 import { L } from "../infra/log/text.ts";
 import { rule } from "../rules/rule-problem.ts";
 import { ruleError } from "../rules/text/index.ts";
-import { backupsOf, claimSet, day, dropWal, keepCurrent, parseBroken, parseName, stagedName, stamp, syncDir, syncFile } from "./snapshot-files.ts";
+import { backupsOf, claimSet, day, dropWal, keepCurrent, newestFirst, parseBroken, parseName, stagedName, stamp, syncDir, syncFile } from "./snapshot-files.ts";
 import type { CheckResult, EraseResult, EraseSpec, GuildRow, JournalRow, SnapshotJob } from "./snapshot-worker.ts";
 import { renameRetry } from "../infra/version-folders.ts";
 import * as accountErasures from "./account-erasures.ts";
@@ -72,7 +72,7 @@ function serial<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-type Found = Snapshot & { db: SnapshotDb; key: string };
+type Found = Snapshot & { db: SnapshotDb; key: string; seq: number };
 
 // 폴더의 스냅샷 전부(새것부터). 폴더가 없으면 아직 뜬 것이 없다
 function listAll(dir: string): Found[] {
@@ -89,9 +89,9 @@ function listAll(dir: string): Found[] {
   for (const name of names) {
     const parsed = parseName(name);
     if (!parsed) continue;
-    found.push({ name, db: parsed.db, key: parsed.key, kind: parsed.kind, at: parsed.at, bytes: fs.statSync(path.join(folder, name)).size });
+    found.push({ name, db: parsed.db, key: parsed.key, kind: parsed.kind, at: parsed.at, seq: parsed.seq, bytes: fs.statSync(path.join(folder, name)).size });
   }
-  return found.sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
+  return found.sort((a, b) => newestFirst(a, b) || b.name.localeCompare(a.name));
 }
 
 /** 남아 있는 깨진 파일 사본의 이름(새것부터) */
@@ -101,9 +101,9 @@ function brokenCopies(dir = dbDir()): string[] {
       .readdirSync(backupsOf(dir))
       .flatMap((name) => {
         const parsed = parseBroken(name);
-        return parsed ? [{ name, at: parsed.at }] : [];
+        return parsed ? [{ name, at: parsed.at, seq: parsed.seq }] : [];
       })
-      .sort((a, b) => b.at - a.at)
+      .sort(newestFirst)
       .map((one) => one.name);
   } catch (error) {
     // 폴더가 없으면 사본도 없다
@@ -140,7 +140,7 @@ function staleBroken(folder: string, now: number): string[] {
       const parsed = parseBroken(name);
       return parsed ? [{ name, ...parsed }] : [];
     })
-    .sort((a, b) => b.at - a.at || b.name.localeCompare(a.name));
+    .sort((a, b) => newestFirst(a, b) || b.name.localeCompare(a.name));
   const seen = new Set<string>();
   const stale: string[] = [];
   for (const one of broken) {

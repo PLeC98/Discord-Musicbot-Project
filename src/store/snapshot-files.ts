@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 스냅샷 폴더(DB 폴더의 backups/)의 이름 규칙과 파일 다루기. 스냅샷(store/snapshots)과 예약한 복원의 교체(applyStaged*)가 함께 쓴다.
-// 이름: <DB>-<종류>-<시각>.db. 같은 종류와 시각의 settings, users, listening 셋이 한 묶음이다. 같은 초에 또 뜨면 시각 뒤에 -2, -3을 붙인다
+// 이름: <DB>-<종류>-<시각>.db. 같은 종류와 시각의 settings, users, listening 셋이 한 묶음이다. 같은 초에 또 뜨면 시각 뒤에 -2, -3을 붙인다(꼬리가 클수록 나중에 뜬 것)
 
 import fs from "fs";
 import path from "path";
@@ -16,24 +16,30 @@ import { L } from "../infra/log/text.ts";
 
 const NAME = /^(settings|users|listening)-(daily|before-import|before-restore|before-reset)-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2})(\d{2}))?(?:-(\d+))?\.db$/;
 
-/** 스냅샷 파일 이름을 푼다. key: 묶음 이름(DB를 뺀 종류와 시각), at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
-function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; key: string; at: number } | null {
+/**
+ * 스냅샷 파일 이름을 푼다. key: 묶음 이름(DB를 뺀 종류와 시각), at: 이름의 시각(로컬 시각, ms), seq: 같은 초의 순번(꼬리가 없으면 1).
+ * 형식에 맞지 않으면 null
+ */
+function parseName(name: string): { db: SnapshotDb; kind: SnapshotKind; key: string; at: number; seq: number } | null {
   const m = NAME.exec(name);
   if (!m) return null;
-  const [, db, kind, y, mo, d, h = "0", mi = "0", s = "0"] = m;
-  return { db: db as SnapshotDb, kind: kind as SnapshotKind, key: name.slice(db.length + 1, -".db".length), at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
+  const [, db, kind, y, mo, d, h = "0", mi = "0", s = "0", n = "1"] = m;
+  return { db: db as SnapshotDb, kind: kind as SnapshotKind, key: name.slice(db.length + 1, -".db".length), at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime(), seq: Number(n) };
 }
 
 // 깨진 DB 파일의 사본: <파일 이름에서 .db를 뺀 것>-broken-<시각>.db. 스냅샷에 담지 않는 DB도 있다
 const BROKEN = /^([a-z]+(?:-[a-z]+)*)-broken-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})(?:-(\d+))?\.db$/;
 
-/** 깨진 파일 사본의 이름을 푼다. base: DB 파일 이름에서 .db를 뺀 것, at: 이름의 시각(로컬 시각, ms). 형식에 맞지 않으면 null */
-function parseBroken(name: string): { base: string; at: number } | null {
+/** 깨진 파일 사본의 이름을 푼다. base: DB 파일 이름에서 .db를 뺀 것, at: 이름의 시각(로컬 시각, ms), seq: 같은 초의 순번. 형식에 맞지 않으면 null */
+function parseBroken(name: string): { base: string; at: number; seq: number } | null {
   const m = BROKEN.exec(name);
   if (!m) return null;
-  const [, base, y, mo, d, h, mi, s] = m;
-  return { base, at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime() };
+  const [, base, y, mo, d, h, mi, s, n = "1"] = m;
+  return { base, at: new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime(), seq: Number(n) };
 }
+
+/** 새것부터 늘어놓는 비교(시각, 같은 초면 순번). 이름 글자로 견주면 -10이 -2보다 앞서지 않는다 */
+const newestFirst = (a: { at: number; seq: number }, b: { at: number; seq: number }) => b.at - a.at || b.seq - a.seq;
 
 /** 예약한 복원이 놓이는 이름(DB 폴더 안). 다음 기동이 열기 전에 교체한다 */
 const stagedName = (db: SnapshotDb) => `${db}.restore.db`;
@@ -75,12 +81,25 @@ function claimSet(folder: string, base: (db: SnapshotDb) => string, dbs: readonl
   return claimNames(folder, dbs.map(base));
 }
 
-// 이름 앞부분(bases)마다 같은 꼬리의 새 이름을 잡는다
+// 이름 앞부분(bases)마다 같은 꼬리의 새 이름을 잡는다. 꼬리는 폴더에 있는 같은 앞부분의 가장 큰 꼬리 다음부터(정리로 빈 번호를 다시 쓰면 새 사본이 옛것으로 정렬된다)
 function claimNames(folder: string, bases: readonly string[]): string[] {
-  for (let n = 1; ; n++) {
+  for (let n = nextSeq(folder, bases); ; n++) {
     const names = bases.map((base) => `${base}${n > 1 ? `-${n}` : ""}.db`);
     if (tryClaim(folder, names)) return names;
   }
+}
+
+// bases 가운데 어느 것이든 폴더에 쓰인(.part 포함) 가장 큰 꼬리 + 1. 없으면 1
+function nextSeq(folder: string, bases: readonly string[]): number {
+  let max = 0;
+  for (const name of fs.readdirSync(folder)) {
+    for (const base of bases) {
+      if (!name.startsWith(base)) continue;
+      const m = /^(?:-(\d+))?\.db(?:\.part)?$/.exec(name.slice(base.length));
+      if (m) max = Math.max(max, Number(m[1] ?? 1));
+    }
+  }
+  return max + 1;
 }
 
 // 읽어 보아 깨졌는가(quick_check가 ok가 아니거나 열지 못한다)
@@ -184,5 +203,5 @@ function moveBroken(dir: string, file: string, at = new Date()): string {
   return name;
 }
 
-export { SNAPSHOT_DBS, parseName, parseBroken, stagedName, moveBroken, day, stamp, backupsOf, claimSet, dropWal, syncDir, syncFile, keepCurrent };
+export { SNAPSHOT_DBS, parseName, parseBroken, newestFirst, stagedName, moveBroken, day, stamp, backupsOf, claimSet, dropWal, syncDir, syncFile, keepCurrent };
 export type { SnapshotDb };
