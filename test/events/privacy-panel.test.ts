@@ -122,10 +122,11 @@ const clicked = async (customId: string, opts?: { inGuild?: boolean; values?: st
 };
 
 // 그 사람의 개인 기록 하나(사용 중지 뒤에도 남은 기록이 있는 상태를 만든다)
-const recorded = (userId: string) =>
+// 1초 전에 끝난 재생. 지금 시각으로 쓰면 바로 이어 누른 삭제와 같은 밀리초가 되어 삭제 뒤의 기록으로 남는다
+const recorded = (userId: string, at = Date.now() - 1000) =>
   listening.write({
     items: [{ key: "yt:aaaaaaaaaaa", platform: "youtube", title: "곡", uploader: null, uploaderId: null, thumbnail: null, lengthMs: null, kind: "track", seenAt: 0 }],
-    personal: [{ userId, playId: "p1", guildId: "g1", itemKey: "yt:aaaaaaaaaaa", requestKey: null, kind: "track", startedAt: Date.now(), endedAt: Date.now(), recordedFrom: Date.now(), playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: null, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: false, extra: {} }],
+    personal: [{ userId, playId: "p1", guildId: "g1", itemKey: "yt:aaaaaaaaaaa", requestKey: null, kind: "track", startedAt: at, endedAt: at, recordedFrom: at, playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: null, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: false, extra: {} }],
   });
 
 test("켠 적이 없으면 꺼짐과 켜기 버튼. 서버와 DM 모두 같다", async () => {
