@@ -3,6 +3,13 @@
 
 # Discord Musicbot Project
 
+> [!WARNING]
+> 아직 정식으로 릴리즈 되지 않았습니다.<br>
+> 현 버전도 사용에는 지장이 없으며, 개발이 거의 마무리 되어 안정화 되어있습니다.<br>
+> 다만, 버전간 DB 호환은 1.0 이후에 추가 될 예정이며, 그 전까지는 업데이트간 DB 호환을 지원하지 않을 예정입니다.<br>
+> 다국어 지원 또한 번역된 스트링이 없어, 기반만 마련된 상태입니다.<br>
+> 이 점 참고하여 이용 바랍니다.
+
 <!--
 <strong>한국어</strong> | <a href="docs/i18n/README/README_en.md">English</a> | <a href="docs/i18n/README/README_ja.md">日本語</a> | <a href="docs/i18n/README/README_zh.md">简体中文</a> | <a href="docs/i18n/README/README_zh-hant.md">繁體中文</a>-->
 
@@ -183,7 +190,7 @@ Copyright (C) 2026 PLeC - [GNU AGPL-3.0-or-later](LICENSE)
 > (`/license` 명령어, 대시보드의 로그인 화면과 라이선스 메뉴에 표시됩니다.)
 >
 > 수정 사항이 없을 경우, 이 저장소가 소스 코드이므로 신경쓰지 않아도 됩니다.<br>
-> **수정 사항이 있을 경우**에는 아래의 [포크](#포크) 안내를 참고하십시오.
+> **수정 사항이 있을 경우**, 아래의 [포크](#포크) 안내를 참고하십시오.
 
 ### 서드파티 라이선스
 
