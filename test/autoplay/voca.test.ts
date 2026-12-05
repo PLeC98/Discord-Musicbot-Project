@@ -1,9 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/voca.ts: VocaDB 계열(VocaDB, UtaiteDB, TouhouDB) 소스.
 //
 // 지키려는 계약:
 // - 내려간 영상(disabled)은 고르지 않는다. 원곡(Original) 영상을 먼저, 없으면 다른 유튜브 영상
 // - 만든 사람과 부른 쪽만 이름으로 쓴다("제작 feat. 가수"). 애니메이터, 일러스트레이터까지 붙은 artistString은 마지막 수단
-// - 가사 언어는 언어마다 따로 묻고 합친다. 같은 곡은 한 번. 한 언어가 실패해도 나머지는 살린다. 다 실패하면 예외를 던진다
+// - 가사 언어는 언어마다 따로 조회하고 합친다. 같은 곡은 한 번. 한 언어가 실패해도 나머지는 살린다. 다 실패하면 예외를 던진다
 // - 설정 필드가 저쪽 파라미터로 바뀐다(BPM은 천 배, 연도는 날짜, 가수를 걸면 하위 보이스뱅크까지)
 // - 이름으로 입력하는 필드(태그, 제외 태그, 가수)는 id로 풀어 건다. 못 풀면 예외를 던진다(없는 태그를 이름으로 걸면 저쪽이 0곡을 조용히 준다)
 
@@ -25,7 +28,7 @@ type Lookup = { tags?: Record<string, number>; artists?: Artist[] };
 
 const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
 
-// 곡 목록을 주는 가짜. 전체 개수를 묻는 요청(maxResults=1)과 목록 요청을 구분하고, 언어별로 다른 곡을 줄 수 있다
+// 곡 목록을 주는 가짜. 전체 개수를 조회하는 요청(maxResults=1)과 목록 요청을 구분하고, 언어별로 다른 곡을 줄 수 있다
 function serve(songsFor: (lang: string | null) => Song[] | Error, lookup: Lookup = {}) {
   const urls: URL[] = [];
   useFetch(
@@ -168,7 +171,7 @@ test("태그, 제외 태그, 가수는 id로 풀어 건다. 가수는 필드가 
 });
 
 test("같은 이름이 여럿 오면 대표 이름, 별칭, 대소문자만 다른 것 순으로 고른다", async () => {
-  // 저쪽은 곡 많은 순으로 준다. Exact로 물어도 별칭, 대소문자 다른 것이 섞여 온다
+  // VocaDB는 곡 많은 순으로 준다. Exact로 조회해도 별칭, 대소문자 다른 것이 섞여 온다
   const found = [
     { id: 136671, name: "ユニちゃん", names: [{ value: "UNI" }] },
     { id: 193691, name: "Urchin", names: [{ value: "Uni" }] },
@@ -248,7 +251,7 @@ test("가수 분류는 advancedFilters로, 가사 언어 뒤에 번호를 이어
   await assert.rejects(vocaFamily(source({ type: "touhoudb", artistTypes: ["Vocaloid"] })), /touhoudb에는 가수 분류가 없음/);
 });
 
-test("VocaDB 계열이 아닌 종류로 부르면 예외를 던진다", async () => {
+test("VocaDB 계열이 아닌 종류로 호출하면 예외를 던진다", async () => {
   await assert.rejects(vocaFamily(source({ type: "lastfm" })), /VocaDB 계열이 아님/);
 });
 

@@ -1,8 +1,11 @@
-// AnimeThemes 소스. 새 GraphQL API(https://rs.animethemes.moe/graphql)를 부른다. 옛 JSON:API(api.animethemes.moe)는 폐기됐고 2026-11-08부터 503을 돌려준다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// AnimeThemes 소스. GraphQL API(https://rs.animethemes.moe/graphql)를 호출한다.
 //
 // 무작위(기본)는 themeShuffle 한 번, 인기순(sort: popular)은 사용자 재생목록에 많이 담긴 판본 상위 POPULAR_DEPTH개를 받는다.
-// 서버가 거르는 조건은 종류, 매체(하나일 때), 연도 구간뿐이다(무작위만 해당하고 인기순은 서버 조건이 없다). 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 거른다.
-// NSFW, 스포일러는 영상 장면에 대한 표시라 거르지 않는다(소리만 쓴다).
+// 서버가 필터링하는 조건은 종류, 매체(하나일 때), 연도 구간뿐이다(무작위만 해당하고 인기순은 서버 조건이 없다). 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 필터링한다.
+// NSFW, 스포일러는 영상 장면에 대한 표시라 필터링하지 않는다(소리만 쓴다).
 
 import { postGraphql } from "./http.ts";
 import type { GenreSource } from "../../config/genres.ts";
@@ -23,7 +26,7 @@ const POPULAR = `query($after: String) { mostPopularEntries(pagination: { first:
 
 /** 무작위 한 번에 받는 수(API 상한) */
 const SHUFFLE_SIZE = 100;
-/** 받은 뒤 거르고 이보다 적게 남으면 MORE_SHUFFLES번까지 더 뽑는다 */
+/** 받은 뒤 필터링하고 이보다 적게 남으면 MORE_SHUFFLES번까지 더 받는다 */
 const ENOUGH = 20;
 const MORE_SHUFFLES = 2;
 /** 인기순은 늘 이 상위 개수 안에서 고른다. 조건이 좁아도 더 내려가지 않는다(편집기 안내에 적힌 수) */
@@ -34,7 +37,7 @@ const SEASON_ENUM: Record<string, string> = { Winter: "WINTER", Spring: "SPRING"
 const FORMAT_ENUM: Record<string, string> = { TV: "TV", "TV Short": "TV_SHORT", Movie: "MOVIE", OVA: "OVA", ONA: "ONA", Special: "SPECIAL" };
 const SEASON_ORDER: Record<string, number> = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 };
 
-// 받은 TV 사이즈 음원(.ogg)을 준다. 가수+제목도 같이 실어 호출부가 유튜브에서 풀버전을 먼저 찾고, 못 찾으면 이 음원을 쓴다.
+// 받은 TV 사이즈 음원(.ogg)을 준다. 가수+제목도 같이 담아 호출부가 유튜브에서 풀버전을 먼저 찾고, 못 찾으면 이 음원을 쓴다.
 async function animethemes(source: GenreSource): Promise<Candidate[]> {
   const out: Candidate[] = [];
   const seen = new Set<number>();
@@ -57,7 +60,7 @@ async function animethemes(source: GenreSource): Promise<Candidate[]> {
   return out;
 }
 
-/** 서버에 넘길 무작위 조건. 매체는 하나일 때만(여럿이면 받은 뒤 거른다) */
+/** 서버에 넘길 무작위 조건. 매체는 하나일 때만 넘기고, 여럿이면 받은 뒤 필터링한다 */
 function shuffleInput(source: GenreSource) {
   const formats = (source.mediaFormat || []).map((one) => FORMAT_ENUM[one]).filter(Boolean);
   return {
@@ -82,23 +85,20 @@ async function popularThemes(): Promise<Theme[]> {
   return themes.slice(0, POPULAR_DEPTH);
 }
 
-/** 설정의 조건에 맞는 주제가인지 본다(종류, 순번, 매체, 연도, 시즌, 양끝 시즌). 무작위에서는 일부를 서버가 이미 걸렀다 */
+/** 설정의 조건에 맞는 주제가인지 본다(종류, 순번, 매체, 연도, 시즌, 양끝 시즌). 무작위에서는 일부를 서버가 이미 필터링했다 */
 const wanted = (theme: Theme, source: GenreSource) => typeOk(theme, source) && animeOk(theme.anime, source) && inSeasonRange(theme.anime, source);
 
-// 종류(고르지 않았으면 OP, ED)와 순번
 function typeOk(theme: Theme, source: GenreSource) {
   const types = source.themeType ? [source.themeType] : ["OP", "ED"];
   return types.includes(String(theme.type)) && (!source.sequence || theme.sequence === source.sequence);
 }
 
-// 매체(여럿), 시즌(여럿)
 function animeOk(anime: Anime | undefined, source: GenreSource) {
   const formats = (source.mediaFormat || []).map((one) => FORMAT_ENUM[one]).filter(Boolean);
   const seasons = (source.season || []).map((one) => SEASON_ENUM[one]).filter(Boolean);
   return (!formats.length || formats.includes(String(anime?.format))) && (!seasons.length || seasons.includes(String(anime?.season)));
 }
 
-// 연도와 양끝 시즌 사이
 function inSeasonRange(anime: Anime | undefined, source: GenreSource) {
   const { from, to } = seasonRange(source);
   if (from === -Infinity && to === Infinity) return true;
@@ -106,7 +106,7 @@ function inSeasonRange(anime: Anime | undefined, source: GenreSource) {
   return at >= from && at <= to;
 }
 
-// 방영 시기를 분기 수로. 양끝 시즌을 안 적었으면 그해 처음, 끝
+// 방영 시기를 분기 수로 센다. 양끝 시즌을 안 적었으면 그해 처음, 끝이다
 function seasonRange(source: GenreSource) {
   const from = source.yearFrom ? Number(source.yearFrom) * 4 + (SEASON_ORDER[SEASON_ENUM[source.seasonFrom ?? ""] ?? ""] ?? 0) : -Infinity;
   const to = source.yearTo ? Number(source.yearTo) * 4 + (SEASON_ORDER[SEASON_ENUM[source.seasonTo ?? ""] ?? ""] ?? 3) : Infinity;
@@ -132,8 +132,11 @@ function candidateOf(theme: Theme): { id: number; candidate: Candidate } | null 
   const audio = audioOf(theme);
   if (audio === null) return null;
   const anime = theme.anime;
+  const singers = singersOf(song);
   const candidate: Candidate = {
-    artist: singersOf(song) || anime?.title?.romaji || "",
+    artist: singers || anime?.title?.romaji || "",
+    artistIs: singers ? "artist" : "work",
+    meta: metaOf(theme),
     title,
     thumbnail: coverOf(anime),
     sourceUrl: pageOf(anime),
@@ -144,7 +147,10 @@ function candidateOf(theme: Theme): { id: number; candidate: Candidate } | null 
   return { id: song.id, candidate: audio ? { ...candidate, audioUrl: audio } : { ...candidate, strict: true } };
 }
 
-// 가수는 공연자(Performance)만 relevance 순서로. 작곡, 편곡, 작사가도 같은 명단에 있다
+// 청취 기록에만 남기는 작품, 방영 연도와 시즌, OP/ED 순번(OP1, ED2)
+const metaOf = ({ anime, type, sequence }: Theme) => ({ work: anime?.title?.romaji ?? null, year: anime?.year ?? null, season: anime?.season ?? null, slot: type ? `${type}${sequence ?? ""}` : null });
+
+// 가수는 공연자(Performance)만 relevance 순서로 잇는다. 작곡, 편곡, 작사가도 같은 명단에 있다
 function singersOf(song: Song) {
   return (song.staff || [])
     .filter((one) => one.role === "Performance")
@@ -154,10 +160,9 @@ function singersOf(song: Song) {
     .join(", ");
 }
 
-// 작품의 큰 표지. 없으면 null
 const coverOf = (anime: Anime | undefined) => (anime?.imagesV2 || []).find((image) => image.facet === "LARGE_COVER")?.link || null;
 
-// 작품 페이지. 저쪽이 주는 주소, 없으면 slug로
+// 작품 페이지. 저쪽이 주는 주소가 없으면 slug로 만든다
 const pageOf = (anime: Anime | undefined) => anime?.siteUrl || (anime?.slug ? `https://animethemes.moe/anime/${anime.slug}` : undefined);
 
 export { animethemes, POPULAR_DEPTH };

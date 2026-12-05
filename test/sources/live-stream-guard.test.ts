@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube: 라이브 스트림 차단. 라이브는 duration이 0이라 길이 신호가 죽어 유튜브 매칭으로 선택될 수 있고(제목이 기호뿐인 곡 등),
 // 캐시 다운로드가 시작되면 yt-dlp가 외부 다운로더로 띄운 ffmpeg가 끝나지 않는 방송을 받아 파일이 끝없이 커진다.
 //
@@ -62,7 +65,7 @@ test("findYouTubeEquivalent: 라이브가 섞여 있으면 비라이브 후보�
   assert.equal(result, "https://www.youtube.com/watch?v=VVVVVVVVVVV");
 });
 
-test("다운로드 옵션에 --match-filter !is_live가 실린다 (yt-dlp 자체 2차 방어선)", () => {
+test("다운로드 옵션에 --match-filter !is_live가 담긴다 (yt-dlp 자체 2차 방어선)", () => {
   const args = argsOf(youtubeSource.getYtDlpOptions({ matchFilter: "!is_live" }));
   const i = args.indexOf("--match-filter");
   assert.ok(i >= 0, "--match-filter 플래그가 생성되어야 함");

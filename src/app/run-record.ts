@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 실행 기록(database/run-state.json). 봇이 어떻게 끝났는지 다음 기동이 알게 한다.
 //
 // 기동이 begin()으로 {시작 시각}을 적고, 돌아 있는 동안 "마지막으로 살아 있던 시각"을 갱신한다. 끝낼 때 end()가 끝난 방식을 적는다.
@@ -78,7 +81,7 @@ class RunRecord {
       const cut = !previous.ended || previous.ended.how === "global-flood";
       if (cut && uptime < SHORT_RUN_MS) shortStreak = previous.shortStreak + 1;
       const how = previous.ended ? ENDINGS[previous.ended.how] : L.core.runEndedUnrecorded();
-      // 한 번은 앞 칸(끝난 방식, 가동)이 이미 말한다
+      // 한 번은 앞 항목(끝난 방식, 가동)이 이미 말한다
       line = L.core.previousRun({ how, uptime: span(uptime), ended: Boolean(previous.ended), crashStreak: shortStreak >= 2 ? shortStreak : null });
     }
     this.run = { startedAt: at, aliveAt: at, ended: null, shortStreak };

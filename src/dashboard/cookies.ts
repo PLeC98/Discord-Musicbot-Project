@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드가 붙이는 쿠키(로그인 세션, OAuth 로그인)의 이름과 속성. 한 곳에서 정해 붙이는 쪽과 삭제하는 쪽이 같은 이름, 같은 속성을 쓴다.
-// 요청이 HTTPS면(신뢰하는 프록시가 알린 경우 포함, req.secure) __Host- 접두사와 Secure 속성을 붙인다: 다른 하위 도메인이 같은 이름으로 쿠키를 심거나
-// 더 긴 경로로 가리지 못한다(RFC 6265bis 4.1.3.2). 평문 HTTP에서는 __Host- 접두사를 쓸 수 없으므로 일반 이름을 쓴다(기존 HTTP 환경에서 로그인이 막히지 않게 한다).
+// 요청이 HTTPS면(req.secure) __Host- 접두사와 Secure 속성을 붙인다: 다른 하위 도메인이 같은 이름으로 쿠키를 심거나 더 긴 경로로 가리지 못한다(RFC 6265bis 4.1.3.2).
+// 평문 HTTP에서는 __Host- 접두사를 쓸 수 없으므로 일반 이름을 쓴다.
 // 같은 호스트에서 포트만 다른 봇끼리 겹치지 않게 클라이언트 ID를 붙인다. 쿠키는 포트를 구분하지 않는다.
-// 같은 이름의 쿠키가 둘 이상 오면 없는 것으로 본다: 평문에서는 같은 상위 도메인의 다른 사이트가 Domain, Path를 달리해 같은 이름으로 심을 수 있고, 어느 것이 우리 것인지 가를 수 없다
+// 같은 이름의 쿠키가 둘 이상 오면 없는 것으로 본다: 평문에서는 같은 상위 도메인의 다른 사이트가 Domain, Path를 달리해 같은 이름으로 심을 수 있고, 어느 것이 우리 것인지 판별할 수 없다
 
 import type { Request, Response } from "express";
 import { appIdOf } from "../infra/app-id.ts";
@@ -19,7 +22,7 @@ function clearSessionCookie(req: Request, res: Response) {
 const LOGIN_COOKIE_MS = 10 * 60_000;
 
 const loginCookieName = (secure: boolean) => `${secure ? "__Host-" : ""}musicbot-login-${appIdOf()}`;
-// SameSite=Lax: 디스코드에서 돌아오는 최상위 GET에 실린다
+// SameSite=Lax: 디스코드에서 돌아오는 최상위 GET에 담긴다
 const loginCookieOptions = (secure: boolean) => ({ path: "/", httpOnly: true, sameSite: "lax" as const, secure });
 
 /** OAuth 로그인 쿠키를 붙인다 */

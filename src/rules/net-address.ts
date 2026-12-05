@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // IP 주소 분류와 IP, CIDR 목록 파싱. 대시보드가 사용자 IP 확인, 신뢰하는 프록시 설정, 평문 접속 판정에 쓴다.
 // 내부 주소는 사설망 등의 주소라는 뜻일 뿐 신뢰할 수 있는 사용자라는 뜻도, 암호화된 연결이라는 뜻도 아니다. 인증과 권한에는 쓰지 않는다
 

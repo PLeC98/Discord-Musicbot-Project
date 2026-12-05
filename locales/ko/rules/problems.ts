@@ -1,4 +1,7 @@
-// 규칙 문제(rules/rule-problem)의 문장. 기동 로그, 터미널, 화면이 같은 문장을 쓴다. 설정 문서 검사의 문장은 settings. 이름, 값은 코드가 넘긴 그대로(화면은 이름 대신 라벨을 붙여 그린다)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 규칙 문제(rules/rule-problem)의 문장. 기동 로그, 터미널, 화면이 같은 문장을 쓴다. 설정 문서 검사의 문장은 settings. 이름, 값은 코드가 넘긴 그대로 쓴다
 
 import { josa } from "../../../src/infra/josa.ts";
 import type { RuleSentences } from "../../../src/rules/rule-problem.ts";
@@ -6,6 +9,24 @@ import { ai, format, genres, prompt, status } from "./settings.ts";
 import { archive } from "./archive.ts";
 import { tools } from "./tools.ts";
 import { assist } from "./assist.ts";
+
+/** 실패로 치는 HTTP 상태(429, 401, 403, 5xx)의 뜻. 그 밖은 서비스가 정상이 아니라고 판정한 응답 */
+const httpWord = (status: number) => (status === 429 ? "요청 제한" : status === 401 ? "인증 실패" : status === 403 ? "접근 거부" : status >= 500 ? "서버 오류" : "오류 응답");
+/** 연결 오류 코드(Node, undici)의 뜻. 모르는 코드는 "연결 오류" */
+const NET_WORD: Record<string, string> = {
+  ECONNREFUSED: "연결 거부",
+  ECONNRESET: "연결 끊김",
+  ECONNABORTED: "연결 끊김",
+  UND_ERR_SOCKET: "연결 끊김",
+  ETIMEDOUT: "연결 시간 초과",
+  UND_ERR_CONNECT_TIMEOUT: "연결 시간 초과",
+  UND_ERR_HEADERS_TIMEOUT: "응답 시간 초과",
+  UND_ERR_BODY_TIMEOUT: "응답 시간 초과",
+  ENOTFOUND: "주소를 찾지 못함",
+  EAI_AGAIN: "주소를 찾지 못함",
+  ENETUNREACH: "네트워크 연결 불가",
+  EHOSTUNREACH: "네트워크 연결 불가",
+};
 
 const problems = {
   "tune-value": (p, cause) => `${p.key} 값이 잘못됨(${p.value}): ${cause}`,
@@ -40,9 +61,15 @@ const problems = {
   "error-no-message": (p) => `메시지 없는 ${p.name || "오류"}${p.at ? ` (${p.at})` : ""}`,
   "doc-revision-conflict": (p) => `${p.name} 문서가 그사이 바뀜(읽은 번호 ${p.read}, 지금 ${p.now})`,
   "snapshot-version": (p) => `구조 버전이 다른 스냅샷(v${p.version}, 봇 v${p.botVersion})`,
+  "snapshot-damaged": (p) => `검사를 통과하지 못한 스냅샷(${p.name})`,
+  "snapshot-erasing": (p) => `지운 데이터를 아직 빼지 못한 스냅샷(${p.name})`,
   "link-off": () => "꺼 둠",
   "link-no-key": () => "키 없음",
   "link-no-token": () => "토큰 없음",
+  "link-no-app-key": () => "앱 키 없음",
+  "link-no-chromaprint": () => "ffmpeg에 chromaprint 없음",
+  "link-key-rejected": () => "키가 거절됨",
+  "link-app-key-rejected": () => "앱 키가 거절됨",
   "link-genres-broken": () => "장르 설정을 읽지 못함",
   "link-unused": () => "이 출처를 쓰는 장르가 없음",
   "link-anon-token": (p) => `익명 토큰 ${p.min}분 남음`,
@@ -52,6 +79,12 @@ const problems = {
   "link-pot-down": () => "서버가 떠 있지 않음",
   "link-lb-hint": (p) => `LB Radio · ${p.sec}초 넘으면 실패`,
   "link-not-segment-api": () => "구간 API 응답이 아님",
+  "link-timeout": () => "시간 초과",
+  "link-http": (p) => `${httpWord(Number(p.status))}(HTTP ${p.status})`,
+  "link-net": (p) => (p.code ? `${NET_WORD[p.code] ?? "연결 오류"}(${p.code})` : "연결 오류"),
+  "link-bad-body": () => "응답을 읽지 못함",
+  "link-rate-limited": () => "요청 제한",
+  "link-ytdlp-failed": (p) => (p.code ? `yt-dlp 실패(${p.code})` : "yt-dlp 실패"),
   "deploy-guild-missing": (p) => `GUILD_ID 서버(${p.guildId ?? "없음"})에 봇이 없음. .env의 GUILD_ID가 맞는지, 봇이 서버에서 나가지 않았는지 확인하세요`,
   ...tools,
   ...assist,

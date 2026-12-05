@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면 크기 구분(JS 쪽). style.css의 md, max-md와 같은 기준이다: 휴대폰 = 폭 720px 미만이거나 높이 512px 이하(휴대폰 가로)
 
 /** 휴대폰(틀은 위 막대 + 사이드 드로어, 배치는 휴대폰 것) */

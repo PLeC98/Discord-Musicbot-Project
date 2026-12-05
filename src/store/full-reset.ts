@@ -1,19 +1,24 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 전체 초기화(휴대폰의 기기 전체 초기화). DB 연결이 열려 있어 켜진 채 삭제하지 않는다: 대시보드가 마커(database/reset.request)를 걸고 다시 시작하면,
-// 다음 기동이 DB를 열기 전(main의 openSettings 첫머리, 스냅샷 복원보다 앞)에 마커를 보고 삭제한다. 사람이 누른 것만이고 구조 버전 멈춤과 무관하다.
-// 남기는 것: .env, vendor/, logs/(DB 폴더 밖), 설정 스냅샷(database/backups), 명령 전체 백업(database/full-backups, 봇이 읽지 않는 사람의 백업),
-// 이번 실행이 이미 쓰는 실행 기록(run-state.json, child-processes/).
+// 다음 기동이 DB를 열기 전(스냅샷 복원보다 앞)에 마커를 보고 삭제한다. 사람이 누른 것만이고 구조 버전 멈춤과 무관하다.
+// 남기는 것: .env, vendor/, logs/(DB 폴더 밖), DB 스냅샷(database/backups),
+// 이번 실행이 이미 쓰는 실행 기록(run-state.json, child-processes/)과 실행 잠금 파일, 계정 삭제의 작업 큐와 묘비(erasures.json. 초기화가 지운 사람을 되살리는 길이 되지 않게).
 // 그 밖의 DB 폴더 안과 캐시 폴더 안은 모두 삭제한다(새로 생기는 파일도 따로 적지 않아도 삭제된다). 마커는 맨 마지막에 삭제한다(막히면 다음 기동이 이어서 삭제한다).
 
 import fs from "fs";
 import path from "path";
 import { PROJECT } from "../infra/project-paths.ts";
+import { LOCK_FILES } from "../infra/instance-lock.ts";
+import { ERASURES_FILE } from "./account-erasures.ts";
 import { codedError, messageOf } from "../rules/error-kind.ts";
 import { settingsDb } from "./settings-db.ts";
 import { L } from "../infra/log/text.ts";
 
 const MARKER = "reset.request";
 /** DB 폴더에서 남기는 것 */
-const KEEP = new Set(["backups", "full-backups", "run-state.json", "child-processes", MARKER]);
+const KEEP = new Set(["backups", "run-state.json", "child-processes", ...LOCK_FILES, ERASURES_FILE, MARKER]);
 
 type Dirs = { database: string; audioCache: string };
 const REAL: Dirs = { database: PROJECT.database, audioCache: PROJECT.audioCache };
@@ -46,7 +51,7 @@ function emptyDir(dir: string, remove: Remove, keep: ReadonlySet<string> = new S
 }
 
 /**
- * 기동 시 DB를 열기 전에. 예약되어 있으면 삭제하고 true. 삭제하다 막히면(Windows 잠금) RESET_FAILED 예외를 던진다(마커가 남아 다음 기동이 이어서 삭제한다)
+ * 기동 시 DB를 열기 전에 호출한다. 예약되어 있으면 삭제하고 true. 삭제하다 막히면(Windows 잠금) RESET_FAILED 예외를 던진다(마커가 남아 다음 기동이 이어서 삭제한다)
  * @param remove  하나를 삭제하는 함수(테스트가 막힌 파일을 흉내 낸다)
  */
 function applyRequested(dirs: Dirs = REAL, remove: Remove = removeTree): boolean {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src 전체: 외부 호출에 마감이 붙어 있는지 호출부 단위로 확인한다.
 // 값 자체(10초 등)가 아니라 "마감 없는 호출이 새로 들어오는 것"을 막는 게 목적이다.
 
@@ -27,8 +30,8 @@ function callSites(src: string, name: string) {
 
 test("Spotify의 모든 요청에 중단 신호가 붙어 있다", () => {
   const src = read("src/sources/spotify.ts");
-  // 요청은 모두 바깥 경계(send)로 나간다. fetch를 바로 부르면 테스트가 넘긴 가짜도 마감 검사도 비껴간다
-  assert.deepEqual(callSites(src, "fetch"), [], "fetch를 바로 부르는 곳");
+  // 요청은 모두 바깥 경계(send)로 나간다. fetch를 바로 호출하면 테스트가 넘긴 가짜도 마감 검사도 비껴간다
+  assert.deepEqual(callSites(src, "fetch"), [], "fetch를 바로 호출하는 곳");
   const calls = callSites(src, "send");
   assert.ok(calls.length >= 8, `호출부를 찾지 못했다 (${calls.length}개)`);
   for (const call of calls) {

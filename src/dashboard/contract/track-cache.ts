@@ -1,10 +1,13 @@
-// 캐시 DB(운영자 패널 "캐시 DB" 탭)의 모양. /api/admin/track-cache. 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 캐시 DB(운영자 패널 "캐시 DB" 탭)의 모양. /api/admin/track-cache. 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 겉은 DB Browser for SQLite의 데이터 보기를 본뜨지만 원본 표가 아니다: 표 셋(요청, 캐시 파일, 연령 제한)은 이 화면의 표이고(cache.db의 표를 봇이 이어 붙인다),
 // 셀 편집은 정해진 조작(TrackCacheOp)으로 바꿔 보낸다. 서버는 열 이름을 받지 않는다.
-// 읽기는 표 하나의 구간(필터, 정렬은 서버가), 쓰기는 조작 목록을 한 번에(모두 검사한 뒤 조작마다 결과), 재생 확인은 바로 하는 일이라 따로 큐에 넣는다.
+// 읽기는 표 하나의 구간(필터, 정렬은 서버가 한다), 쓰기는 조작 목록을 한 번에 보낸다(모두 검사한 뒤 조작마다 결과). 재생 확인은 바로 하는 일이라 따로 큐에 넣는다.
 
 import type { Code } from "../../rules/problems.ts";
-import { FILTER_MAX, REGEX_MAX, type ColumnKind } from "../../rules/track-cache-filter.ts";
+import { FILTER_MAX, REGEX_MAX, type ColumnKind } from "../../rules/grid-filter.ts";
 
 const TRACK_CACHE_TABLES = ["requests", "files", "age"] as const;
 type TrackCacheTable = (typeof TRACK_CACHE_TABLES)[number];
@@ -28,11 +31,10 @@ const TRACK_CACHE_COLUMN_KINDS: { readonly [T in TrackCacheTable]: Record<TrackC
   files: { audioKey: "text", audioUrl: "text", title: "text", channel: "text", status: "text", size: "bytes", duration: "seconds", plays: "count", lastPlayedAt: "time", downloadedAt: "time", requests: "count", source: "text" },
   age: { videoId: "text", markedAt: "time" },
 };
-const isTrackCacheColumn = <T extends TrackCacheTable>(table: T, value: unknown): value is TrackCacheColumn<T> => (TRACK_CACHE_COLUMNS[table] as readonly unknown[]).includes(value);
 
-/** 한 번에 읽는 행 수, 확인 결과를 한 번에 묻는 음원 키 수 상한 */
+/** 한 번에 읽는 행 수, 확인 결과를 한 번에 조회하는 음원 키 수 상한 */
 const TRACK_CACHE_PAGE_MAX = 200;
-/** 열 하나의 필터 식, 아무 열에서나 필터, 그 안의 정규식 길이 상한(식을 읽는 rules/track-cache-filter의 것) */
+/** 필터 식(열 하나, 아무 열)과 그 안의 정규식 글자 수 상한(rules/grid-filter의 값) */
 const TRACK_CACHE_FILTER_MAX = FILTER_MAX;
 const TRACK_CACHE_REGEX_MAX = REGEX_MAX;
 /** 한 번에 쓰는 조작, 그중 파일 삭제 상한 */
@@ -95,7 +97,7 @@ type TrackRequestRow = {
 type TrackFileRow = {
   audioKey: string;
   /**
-   * 음원 주소. 유튜브는 영상 id로, 사운드클라우드는 키(첫 부분에 점이 있으면 호스트부터, 없으면 soundcloud.com의 경로)로 다시 만든다.
+   * 음원 주소. 유튜브는 영상 ID로, 사운드클라우드는 키(첫 부분에 점이 있으면 호스트부터, 없으면 soundcloud.com의 경로)로 다시 만든다.
    * 직접 링크(dl:)는 md5라 되돌릴 수 없어 그 키를 가리키는 링크 데이터 행, 직접 지정한 음원에서 온다(없으면 null)
    */
   audioUrl: string | null;
@@ -171,14 +173,14 @@ type TrackCacheOpName = TrackCacheOp["op"];
 type TrackCacheWrite = { ops: TrackCacheOp[] };
 
 /** 파일이 쓰이는 곳: 재생 중, 대기열 앞(미리 다운로드하는 곡), 저장된 세션 앞, 내보내는 중, 볼륨을 재는 중 */
-type TrackFileUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring";
+type TrackFileUse = "playing" | "queued" | "saved-session" | "exporting" | "measuring" | "fingerprinting";
 
-/** 바뀐 지금 값(조작의 expect와 같은 형식) */
+/** 바뀐 현재 값(조작의 expect와 같은 형식) */
 type TrackCacheCurrent = string | number | null | { ledgerAudioUrl: string | null; pinned: string | null };
 
 /**
  * 조작 하나의 결과. 모두 되거나 모두 안 됨으로 묶지 않는다(조작끼리 서로 기대지 않고, 삭제한 파일은 되돌릴 수 없다).
- * changed: 화면이 본 값과 지금 값이 다르다, gone: 가리킨 행이 없다, in-use: 쓰는 중이라 삭제하지 않았다, downloading: 다운로드 중이다,
+ * changed: 화면이 본 값과 현재 값이 다르다, gone: 가리킨 행이 없다, in-use: 쓰는 중이라 삭제하지 않았다, downloading: 다운로드 중이다,
  * failed: 파일을 삭제하지 못했다(Windows 잠금, 시간 초과, 그 밖. 행은 남는다)
  */
 type TrackCacheOpResult = { ok: true } | { ok: false; code: "changed"; current: TrackCacheCurrent } | { ok: false; code: "gone" } | { ok: false; code: "in-use"; where: TrackFileUse } | { ok: false; code: "downloading" } | { ok: false; code: "failed" };
@@ -188,7 +190,7 @@ type TrackCacheWritten = { results: TrackCacheOpResult[]; revision: number };
 
 /**
  * 값 검사 미리 보기(POST /api/admin/track-cache/inspect). 셀 편집 창의 정보 줄: 어떤 주소인지, 음원 키, 막힌 이유.
- * 음원 키 계산(audioKeyOf)이 Node를 불러 화면이 직접 하지 못한다. 주소만 보고 통신하지 않는다(재생되는지는 재생 확인)
+ * 음원 키 계산(audioKeyOf)이 Node를 import해 화면이 직접 하지 못한다. 주소만 보고 통신하지 않는다(재생되는지는 재생 확인)
  */
 type TrackCacheInspect = { requestKey?: string; audioUrl?: string };
 /** ok면 저장될 형식(canonicalUrl), 종류(platform, kind), 음원 키(audioKey). 아니면 막힌 이유의 문제 코드(code) */
@@ -213,5 +215,5 @@ type TrackCacheRevision = { revision: number; checkRevision: number; checking: s
  */
 type TrackCacheChecks = { checks: Record<string, TrackCheck>; sources: Record<string, TrackSource>; checkRevision: number };
 
-export { TRACK_CACHE_TABLES, TRACK_CACHE_COLUMNS, TRACK_CACHE_COLUMN_KINDS, TRACK_CACHE_DEFAULT_SORT, TRACK_CACHE_PAGE_MAX, TRACK_CACHE_FILTER_MAX, TRACK_CACHE_REGEX_MAX, TRACK_CACHE_OPS_MAX, TRACK_CACHE_FILE_DELETES_MAX, TRACK_CACHE_PROBE_MAX, isTrackCacheTable, isTrackCacheColumn, trackCacheSearch };
+export { TRACK_CACHE_TABLES, TRACK_CACHE_COLUMNS, TRACK_CACHE_COLUMN_KINDS, TRACK_CACHE_DEFAULT_SORT, TRACK_CACHE_PAGE_MAX, TRACK_CACHE_FILTER_MAX, TRACK_CACHE_REGEX_MAX, TRACK_CACHE_OPS_MAX, TRACK_CACHE_FILE_DELETES_MAX, TRACK_CACHE_PROBE_MAX, isTrackCacheTable, trackCacheSearch };
 export type { TrackCacheTable, TrackCacheColumn, TrackFileStatus, TrackCheck, TrackSource, TrackRequestRow, TrackFileRow, TrackAgeRow, TrackCacheRow, TrackCacheSort, TrackCacheQuery, TrackCachePage, TrackCacheOp, TrackCacheOpName, TrackCacheWrite, TrackFileUse, TrackCacheCurrent, TrackCacheOpResult, TrackCacheWritten, TrackCacheInspect, TrackCacheInspected, TrackCacheProbe, TrackCacheProbeQueued, TrackCacheRevision, TrackCacheChecks };

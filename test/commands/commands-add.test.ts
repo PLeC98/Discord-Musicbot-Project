@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/commands의 곡 추가 명령(/play, /playfirst, /search, /join, /autoplay, /dashboard): 지금 동작을 고정한다.
 //
-// 입력, 권한, 결과마다 무엇을 불렀는지 적어 둔다(곡 추가 코어는 usecases/add-tracks).
-// /join과 플레이어가 없을 때의 /autoplay는 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 부른다.
+// 입력, 권한, 결과마다 무엇을 호출했는지 적어 둔다.
+// /join과 플레이어가 없을 때의 /autoplay는 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 import한다.
 // 권한 판정, 서버 설정, 곡 추가 코어는 진짜, 화면 관리자와 트랙 조회만 가짜다.
 
 import { inGuild, currentVoiceTarget } from "../../src/infra/guild-context.ts";
@@ -66,7 +69,7 @@ beforeEach(() => {
   stateDb.get().exec("DELETE FROM player_sessions;");
   resolved.length = 0;
   resolveReply = () => ({ success: true, isPlaylist: false, tracks: [tracks.youtube("aaaaaaaaaaa", { title: "곡" })] });
-  // 곡 찾기는 가짜. 진입점을 거쳐 곡 추가 코어가 부른다
+  // 곡 찾기는 가짜. 진입점을 거쳐 곡 추가 코어가 호출한다
   addTracks.useLookup({
     ...lookup,
     resolveQuery: async (query: string, context?: string | null, range?: Range) => {
@@ -100,7 +103,7 @@ function world({ botVoice = "v1", userVoice = "v1", roles = [], canJoin = true, 
     roles: { cache: { has: (r: string) => roles.includes(r) } },
     toString: () => `<@${USER}>`,
   };
-  // 패널 관리자가 받은 것. 곡 추가는 handled에 따로
+  // 패널 관리자가 받은 것. 곡 추가는 handled에 따로 모은다
   const seen: unknown[] = [];
   const handled: Array<{ handle: TrackData; who: Requester | null }> = [];
   const embeds = {
@@ -131,10 +134,10 @@ function world({ botVoice = "v1", userVoice = "v1", roles = [], canJoin = true, 
     queue: [],
     previousTracks: [],
     currentTrack: null,
-    autoplay: false as string | false,
+    autoplay: "off" as string,
     textChannel: null,
     releaseLoopForLive: () => true,
-    setAutoplay(v: string | false) {
+    setAutoplay(v: string) {
       seen.push(`autoplay:${v}`);
       this.autoplay = v;
     },
@@ -228,7 +231,7 @@ test("/play: 검색 중 자리표시자를 본인에게 CV2로 먼저 응답하�
   assert.equal(w.handled[0].who?.username, "사용자");
 });
 
-test("/play: 곡을 찾는 동안 문맥에 봇이 붙을 음성 채널(요청한 사람의 채널)을 싣는다(연령 제한 판정이 본다)", async () => {
+test("/play: 곡을 찾는 동안 문맥에 봇이 붙을 음성 채널(요청한 사람의 채널)을 담는다(연령 제한 판정이 본다)", async () => {
   const seen: Array<string | null> = [];
   resolveReply = () => {
     seen.push(currentVoiceTarget());
@@ -365,7 +368,7 @@ test("/search: 처음부터 Components V2로 검색 중으로 응답하고, 그 
       .slice(from)
       .filter((e) => e.text.startsWith("곡 검색"))
       .map((e) => `${e.level} ${e.text}`),
-    ['info 곡 검색: /search | 사용자 | "노래" → 유튜브 7, 스포티파이 3'],
+    ['info 곡 검색: /search | "노래" → 유튜브 7, 스포티파이 3'],
   );
   const menu = selectOf(lastSent(log) as never);
   assert.equal(menu?.custom_id, `search:pick:${USER}`);
@@ -400,7 +403,7 @@ test("/search: 링크는 검색하지 않고 /play처럼 바로 넣는다(글자
   }
 });
 
-test("/search: 자동완성에서 선택한 곡(yt:<영상 id>)은 그 영상을 바로 넣는다. 모양이 틀린 값은 검색어다", async () => {
+test("/search: 자동완성에서 선택한 곡(yt:<영상 ID>)은 그 영상을 바로 넣는다. 모양이 틀린 값은 검색어다", async () => {
   const w = world();
   const { it, log } = interaction(w, { options: { query: "yt:abcdefghijk" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(it), w.bot, { search: async () => assert.fail("선택한 곡은 검색하지 않는다") });
@@ -410,7 +413,7 @@ test("/search: 자동완성에서 선택한 곡(yt:<영상 id>)은 그 영상을
     [["https://www.youtube.com/watch?v=abcdefghijk", "search-autocomplete.resolveQuery"]],
   );
 
-  // 스포티파이 곡(sp:<곡 id>)은 그 곡 링크로. 곡 넣기가 유튜브 영상을 맞춘다
+  // 스포티파이 곡(sp:<곡 id>)은 그 곡 링크로 추가한다. 곡 추가가 유튜브 영상을 맞춘다
   resolved.length = 0;
   const spotify = interaction(world(), { options: { query: "sp:1SwZVVH9BnXtLRLi2cbFhw" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(spotify.it), spotify.bot, { search: async () => assert.fail("선택한 곡은 검색하지 않는다") });
@@ -440,15 +443,15 @@ test("/search: 권한, 결과 없음, 오류", async () => {
   const from = sink.buffer.length;
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(none.it), none.bot, { ...noSpotify, search: async () => ({ tracks: [], gated: false }) });
   assert.deepEqual(none.log.at(-1), ["editReply", post(noticeFrame(errors.notice("no-search-results")))], "검색 중 자리를 안내로 고친다");
-  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "x" → 결과 없음'));
+  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | "x" → 결과 없음'));
 
-  // 유튜브가 연령 인증 안내만 주고 스포티파이도 없으면 결과 없음이 아니라 그렇다고
+  // 유튜브가 연령 인증 안내만 주고 스포티파이도 없으면 결과 없음이 아니라 그렇다고 알린다
   const gated = interaction(world(), { options: { query: "y" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(gated.it), gated.bot, { ...noSpotify, search: async () => ({ tracks: [], gated: true }) });
   assert.deepEqual(gated.log.at(-1), ["editReply", post(noticeFrame(errors.notice("search-age-gated")))]);
-  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | 사용자 | "y" → 결과 없음(유튜브 연령 인증 안내)'));
+  assert.ok(sink.buffer.slice(from).some((e) => e.text === '곡 검색: /search | "y" → 결과 없음(유튜브 연령 인증 안내)'));
 
-  // 스포티파이 곡이 있으면 그것만으로 결과 화면, 카드 푸터에 이유
+  // 스포티파이 곡이 있으면 그것만으로 결과 화면을 그리고 카드 푸터에 이유를 적는다
   const filled = interaction(world(), { options: { query: "z" } });
   await searchCommand.execute(fake<ChatInputCommandInteraction<"cached">>(filled.it), filled.bot, { search: async () => ({ tracks: [], gated: true }), searchSpotify: async () => spotifyTracks(10) });
   assert.equal(selectOf(lastSent(filled.log) as never)?.options?.length, 10);
@@ -503,7 +506,7 @@ test("/search 결과 선택: 예약한 삭제를 멈추고 메시지를 추가�
   assert.deepEqual(log.at(-1), ["deleteReply"]);
 });
 
-test("/search 결과 선택: 결과 메시지가 그 사이 삭제됐으면(삭제 예약이 막 돌았다) 새 본인 메시지로 추가하는 중을 보이고 선택한 곡은 넣는다", async () => {
+test("/search 결과 선택: 결과 메시지가 그 사이 삭제됐으면(삭제 예약이 막 돌았다) 새 본인 메시지로 추가하는 중을 표시하고 선택한 곡은 넣는다", async () => {
   const w = world();
   const { it, log } = pickIn(w, `2:sp:${SP_ID}`);
   Object.assign(it, {
@@ -716,7 +719,7 @@ test("/autoplay: 켜져 있으면 끄고 다시 선택 메뉴를, 꺼져 있으�
   on.player.autoplay = "가요";
   const a = interaction(on);
   await runCommand(await command("autoplay"), a.it, on.bot);
-  assert.deepEqual(on.seen, ["autoplay:false", "update"]);
+  assert.deepEqual(on.seen, ["autoplay:off", "update"]);
   assert.match(JSON.stringify(a.log[0][1]), /autoplay:genre/);
 
   const off = world();
@@ -823,7 +826,7 @@ test("/dashboard: 전용 채널이 있으면 그 채널에서만(권한 무관),
   const w = world();
   const elsewhere = interaction(w, { channelId: "c1" });
   await runCommand(await command("dashboard"), elsewhere.it, w.bot);
-  assert.deepEqual(elsewhere.log, [["reply", noticeReply(errors.notice("only-in-bot-channel", { channelId: "panel-channel" }, discordLook(textFor("ko"))))]]);
+  assert.deepEqual(elsewhere.log, [["reply", noticeReply(errors.notice("only-in-bot-channel", { channelId: "panel-channel" }, discordLook(textFor("ko"), "g1")))]]);
 
   const inPanel = interaction(w, { channelId: "panel-channel" });
   await runCommand(await command("dashboard"), inPanel.it, w.bot);
@@ -837,7 +840,7 @@ test("/dashboard: 전용 채널이 있으면 그 채널에서만(권한 무관),
 });
 
 // 봇이 패널을 올릴 수 있는 채널(보기, 보내기, 첨부). allowed가 거짓이면 그 권한이 없다
-const postable = (it: { channel: object }, allowed = true) => Object.assign(it.channel, { viewable: true, isThread: () => false, permissionsFor: () => ({ has: () => allowed }), guild: { members: { me: { isCommunicationDisabled: () => false } } } });
+const postable = (it: { channel: object }, allowed = true) => Object.assign(it.channel, { viewable: true, isTextBased: () => true, isThread: () => false, permissionsFor: () => ({ has: () => allowed }), guild: { members: { me: { isCommunicationDisabled: () => false } } } });
 
 test("/dashboard(곡 있음): 패널을 올리기 전에 본인 표시로 미뤄 두고 올린 뒤 지운다. 패널을 올릴 수 없는 채널이면 옮기지 않고, 올리다 권한 오류가 나도 같은 안내", async () => {
   const busy = world();

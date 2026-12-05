@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/latest-only.ts: 사람마다 한 번에 하나, 마지막 것만
 
 import { test } from "node:test";
@@ -38,7 +41,7 @@ test("도는 작업이 없으면 곧바로 시작하고, 사람마다 따로 줄
   assert.deepEqual(await Promise.all([a, b]), [1, 1]);
 });
 
-test("앞 작업이 실패해도 다음 작업은 한다. 실패는 그 작업을 부른 쪽이 받는다", async () => {
+test("앞 작업이 실패해도 다음 작업은 한다. 실패는 그 작업을 호출한 쪽이 받는다", async () => {
   const run = latestOnly();
   const failed = run("u1", async () => {
     throw new Error("x");

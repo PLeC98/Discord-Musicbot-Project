@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 중 측정 단계. PCM(f32le 48kHz 스테레오)과 출력 스트림 사이에 두는 Transform. 지나가는 소리로 BS.1770 순간 볼륨(400ms 블록, 100ms 간격)과
 // 그 100ms의 샘플 피크를 재서 게인 탭(media/gain-tap)에 넘긴다. 청크는 손대지 않고 그대로 넘긴다.
 // 탭이 측정하라고 할 때만 재고, 측정하지 않을 때도 지나간 위치(채널당 샘플 수)는 센다. 측정을 다시 켜면 필터와 채우던 블록은 새로 시작한다.

@@ -1,4 +1,7 @@
-// SponsorBlock에서 건너뛸 수 있는 구간 종류. 설정 검사(src/config/index.ts), 조회(sources/sponsor-block), 설정 화면이 같이 본다. 이름과 설명은 문구표(locales/<언어>/bot/sponsor)에 있다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// SponsorBlock에서 건너뛸 수 있는 구간 종류. 이름과 설명은 문구표(locales/<언어>/bot/sponsor)에 있다.
 
 const CATEGORIES = ["sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "hook", "filler", "music_offtopic"] as const;
 type SkipCategory = (typeof CATEGORIES)[number];

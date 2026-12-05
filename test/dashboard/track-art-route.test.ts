@@ -1,4 +1,7 @@
-// src/dashboard/routes/player.ts, player-view.ts: 대시보드의 직접 링크 곡 앨범아트. 상태(player-view)에 이 봇의 이미지 주소를 싣고, 그 경로가 다시 인코딩한 JPEG을 준다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/routes/player.ts, player-view.ts: 대시보드의 직접 링크 곡 앨범아트. 상태(player-view)에 이 봇의 이미지 주소를 담고, 그 경로가 다시 인코딩한 JPEG을 준다.
 // 그 서버의 지금 곡, 대기열에서 찾은 이미지만, 통신 없이(메모리, 캐시 파일). 픽스처는 ffmpeg로 만든다(없으면 건너뛴다)
 
 process.env.OWNER_ID = "owner";
@@ -69,7 +72,7 @@ before(async () => {
   }
   const app = express();
   app.use(signedInAs(() => ({ id: "owner", username: "owner" })));
-  app.locals.bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, panelChannel: async () => null } });
+  app.locals.bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, noticeChannel: async () => null } });
   app.use("/api/guilds", createGuildsRouter({ stream: createPlayerStream() }));
   server = await listenForFetch(app);
   base = baseUrl(server);
@@ -77,7 +80,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test("상태: 직접 링크 곡은 이 봇의 그림 주소, 곡 그림이 있는 곡은 그 주소", async (t) => {
+test("상태: 직접 링크 곡은 이 봇의 앨범아트 주소, 곡 앨범아트가 있는 곡은 그 주소", async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const { json } = await requestJson<PlayerRead>(base, "GET", `/api/guilds/${GUILD_ID}/player`, undefined, { timeoutMs: 3000 });
   const fingerprint = embeddedArt.artFor(fileTrack(FILE))!.fingerprint;
@@ -85,7 +88,7 @@ test("상태: 직접 링크 곡은 이 봇의 그림 주소, 곡 그림이 있�
   assert.equal(json.queue[0].thumbnail, YT_ART);
 });
 
-test("그림 경로: 그 서버 곡의 그림만 JPEG 으로(오래 기억), 아니면 404", async (t) => {
+test("앨범아트 경로: 그 서버 곡의 앨범아트만 JPEG 으로(오래 기억), 아니면 404", async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const fingerprint = embeddedArt.artFor(fileTrack(FILE))!.fingerprint;
   const got = await fetch(`${base}/api/guilds/${GUILD_ID}/art/${fingerprint}.jpg`, { signal: AbortSignal.timeout(3000) });
@@ -98,7 +101,7 @@ test("그림 경로: 그 서버 곡의 그림만 JPEG 으로(오래 기억), 아
   embeddedArt.clear();
   await embeddedArt.readFromBody(audioKeyOf(OTHER)!, OTHER, Readable.from([fs.readFileSync(path.join(store.dir, "a.mp3"))]));
   const notHere = await fetch(`${base}/api/guilds/${GUILD_ID}/art/${fingerprint}.jpg`, { signal: AbortSignal.timeout(3000) });
-  assert.equal(notHere.status, 404, "그 서버의 곡에서 찾은 그림이 아니다");
+  assert.equal(notHere.status, 404, "그 서버의 곡에서 찾은 앨범아트가 아니다");
   for (const file of ["nope.jpg", `${fingerprint}.png`, "../x"]) {
     const bad = await fetch(`${base}/api/guilds/${GUILD_ID}/art/${file}`, { signal: AbortSignal.timeout(3000) });
     assert.equal(bad.status, 404, file);

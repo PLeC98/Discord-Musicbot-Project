@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, SectionBuilder, TextDisplayBuilder, SeparatorBuilder, ThumbnailBuilder, MessageFlags, SeparatorSpacingSize, resolveColor, StringSelectMenuBuilder, WebhookClient, RESTJSONErrorCodes, SnowflakeUtil } from "discord.js";
 import { readsMessageContent, tracksMembers } from "../infra/gateway-intents.ts";
 import logger from "../infra/log/logger.ts";
@@ -6,12 +9,12 @@ import config from "../config/index.ts";
 import { progressBar, emptyProgressBar } from "./progress-bar.ts";
 import { playingLengthSec } from "../player/current-playback.ts";
 
-/** 담은 안내를 그리는 함수. 문구표는 알리는 매체가 자기 자리의 독자에 맞게 넣는다(채널에 보이는 안내라 서버 언어) */
+/** 추가 안내를 그리는 함수. 문구표는 알리는 매체가 넣는다(채널에 보이는 안내라 서버 언어) */
 type DrawAdded = (T: BotText) => ContainerBuilder;
 /** 곡을 추가한 결과를 알리는 매체(usecases/responders) */
 type Responder = { notifyQueued(draw: DrawAdded): Promise<unknown>; dismissPlaceholder(): Promise<unknown> };
 
-// 알릴 곳이 없는 매체. 결과를 알리는 매체는 호출부(usecases/responders)가 넘긴다
+// 알릴 곳이 없는 매체. 호출부가 매체를 넘기지 않았을 때 쓴다
 const NO_RESPONDER: Responder = {
   async notifyQueued() {
     // 알릴 곳이 없다
@@ -23,14 +26,16 @@ const NO_RESPONDER: Responder = {
 import * as playerEvents from "../player/events.ts";
 import { buttonEmoji, icon, type IconKey } from "./icons.ts";
 import { addedView, type AdditionNotice } from "./added-notice.ts";
+import { announceLine } from "./recap-announce.ts";
 import { frame, post } from "./frame.ts";
 import { ALLOWED_MENTIONS, escapeMd, linkLabel } from "./mentions.ts";
+import { commandMention } from "./command-mentions.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import { hasTracks, sessions } from "../store/player-sessions.ts";
 import * as trackState from "../player/track-state.ts";
 import { codeOf, errorKind, messageOf } from "../rules/error-kind.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
-import { canSend } from "./channels.ts";
+import { canSend, canWrite } from "./channels.ts";
 import type { Client, Guild, GuildBasedChannel, GuildTextBasedChannel, StringSelectMenuOptionBuilder, Webhook, WebhookType } from "discord.js";
 import type { Player, PanelMessage } from "../player/player.ts";
 import type { PlayerSeats } from "../player/registry.ts";
@@ -65,8 +70,7 @@ type IdleView = { reason: string; leavesAt?: number | null; staying?: boolean };
 /** 조작 버튼을 그릴 때 읽는 필드. 끝난 패널은 플레이어 없이 그린다 */
 type Controls = Pick<Player, "sessionId" | "previousTracks" | "queue" | "loop" | "autoplay"> & { pause: Pick<Player["pause"], "userPaused"> } & Partial<Pick<Player, "sponsor">>;
 
-// 전용 채널에서 재생 패널이 "묻혔다"고 보기까지 기다리는 시간. 자동으로 지워질 봇 메시지는 따로 거르고(isTransient),
-// 사람이 금방 지운 메시지 때문에 패널을 다시 올리지 않게, 다른 메시지가 이만큼 남아 있어야 묻힌 것으로 본다.
+// 전용 채널에서 패널 아래의 다른 메시지가 이만큼(ms) 남아 있어야 묻힌 것으로 본다. 사람이 금방 지운 메시지로는 패널을 다시 올리지 않는다
 const PIN_SETTLE_MS = 12000;
 /** 패널에 붙여 둔 썸네일이 음표(앨범아트 없는 곡)라는 표시. 그 밖은 파일 태그 이미지의 fingerprint */
 const NO_ART = "no-art";
@@ -89,10 +93,11 @@ import { COMPONENTS_BYTES_MAX, componentsBytes } from "./message-size.ts";
 import { canGoBack, canGoNext } from "../rules/controls.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
+import { AUTOPLAY_OFF, autoplayGenre } from "../rules/autoplay-mode.ts";
 
 // 끝난 패널의 버튼. 플레이어가 없어도 같은 모양을 그린다.
 // 자동재생만 살아 있고, 그 버튼은 쉬는 중의 표식(idle)을 세션 필드에 달고 나간다.
-const IDLE_CONTROLS: Controls = { sessionId: IDLE_SESSION, previousTracks: [], queue: [], loop: false, pause: { userPaused: false }, autoplay: false };
+const IDLE_CONTROLS: Controls = { sessionId: IDLE_SESSION, previousTracks: [], queue: [], loop: "off", pause: { userPaused: false }, autoplay: AUTOPLAY_OFF };
 
 // 반복 버튼의 모양. 아이콘은 표의 키(그릴 때 앱 이모지로), 색 버튼 위는 흰 기호
 const LOOP_LOOKS = {
@@ -100,25 +105,24 @@ const LOOP_LOOKS = {
   queue: { icon: "repeat_on", style: ButtonStyle.Success },
   off: { icon: "repeat_off", style: ButtonStyle.Secondary },
 } as const satisfies Record<string, { icon: IconKey; style: ButtonStyle }>;
-// 자동재생 버튼의 모양(켜짐, 꺼짐)
 const AUTOPLAY_LOOKS = {
   on: { icon: "autoplay_on", style: ButtonStyle.Success },
   off: { icon: "autoplay", style: ButtonStyle.Secondary },
 } as const satisfies Record<string, { icon: IconKey; style: ButtonStyle }>;
 
-// 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙, rules/controls)
+// 이전, 다음 곡 버튼을 켤지(대시보드와 같은 규칙)
 const canBack = (p: Controls) => canGoBack({ history: p.previousTracks.length, loop: p.loop });
-const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: p.autoplay });
-// 대기열 화면은 다음 곡만 보인다. 다음 곡이 없으면 대기열 버튼을 끈다
+const canSkip = (p: Controls) => canGoNext({ queue: p.queue.length, loop: p.loop, autoplay: autoplayGenre(p.autoplay) !== null });
+// 대기열 화면은 다음 곡만 표시한다. 다음 곡이 없으면 대기열 버튼을 끈다
 const queueOff = (p: Controls, disabled: boolean) => disabled || p.queue.length === 0;
 
-// 상태 줄: 일시정지, 대기열 수, 상주 모드, 건너뛸 구간. 라이브 표식은 진행 막대의 경과 시간 자리에 있어(ui/progress-bar) 여기서 또 내지 않는다.
-/** 패널(채널에 남는 공개 메시지)의 문구표: 그 서버의 언어 */
+/** 패널의 문구표. 채널에 남는 공개 메시지라 그 서버의 언어 */
 const textOfPanel = (player: { guild?: { id: string } | null }) => publicText(player.guild?.id);
 
+// 상태 줄에는 라이브 표식을 내지 않는다. 진행 바의 경과 시간 자리에 있다
 function statusOf(T: BotText, player: Player) {
   const parts: string[] = [];
-  // 억제 사유가 있으면 그것을, 사람만 일시정지했으면 일시정지를 붙인다. 억제 중에 사람이 일시정지했으면(사유가 풀려도 멈춘 채) 그것도 붙인다
+  // 억제 중에 사람도 일시정지했으면 표식을 더 붙인다(사유가 풀려도 멈춘 채다)
   const held = player.pause.heldBy;
   if (held) parts.push(T.panel.pausedStatus(held));
   if (player.pause.userPaused) parts.push(held ? T.panel.userPausedMark() : T.panel.pausedStatus("other"));
@@ -128,31 +132,39 @@ function statusOf(T: BotText, player: Player) {
   return parts;
 }
 
-// 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소일 때만(기본값 localhost나 사설 주소는 다른 사람이 열 수 없다). Server Members Intent가 꺼져 서버 화면을 쓸 수 없으면 달지 않는다
+// 패널 아래의 대시보드 링크. DASHBOARD_URL이 공개 주소이고(localhost, 사설 주소는 다른 사람이 열 수 없다) Server Members Intent가 켜져 있을 때만 단다
 const dashboardLink = (T: BotText) => (isPublicUrl(config.dashboard.url) && tracksMembers() ? T.panel.dashboardLink(config.dashboard.url) : null);
 
-// 진행 막대를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
+// 재생 중 패널의 맨 아래: 구분선 뒤에 대시보드 링크와 플랫폼, 그 아래 새 리캡 알림(분기, 연간 리캡이 열린 동안과 12월 끝 무렵의 연간 리캡 예고, ui/recap-announce)
+function addFooter(T: BotText, container: ContainerBuilder, platform: string, guildId: string) {
+  const link = dashboardLink(T);
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platform}`));
+  const announce = announceLine(T, guildId);
+  if (announce) container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(announce));
+}
+
+// 진행 바를 고치는 간격. 앞 갱신이 끝난 뒤부터 잰다
 const PROGRESS_MS = 5000;
 
 // 끝난 패널 가운데 음성에 남아 기다리는 모양. 나갈 시각을 붙인다
 const WAITING = new Set(["queue-end", "joined", "stay-stop"]);
 
-// 끝난 패널의 문구. 음성에 잠시 남을 때만 나갈 시각을 붙인다(언제 나가는지는 플레이어의 idle이 정한다)
+// 끝난 패널의 문구. 음성에 잠시 남을 때만 나갈 시각을 붙인다
 function idleViewOf(reason: string, player: { idle?: Pick<Player["idle"], "upcomingLeave" | "seated"> }): IdleView {
   if (!WAITING.has(reason)) return { reason, leavesAt: null };
   return { reason, leavesAt: player.idle?.upcomingLeave() ?? null, staying: Boolean(player.idle?.seated()) };
 }
 
-/** 곡으로 건너뛰기 메뉴의 항목 수 */
+/** 곡으로 건너뛰기 메뉴의 항목 수 상한 */
 const JUMP_MAX = 20;
-/** 지금 곡 제목, 아티스트의 화면 폭(rules/clip-text). 넘으면 잘라 …를 붙인다. PC 화면에서 정한 줄 수 안에 보이는 폭이다 */
+/** 지금 곡 제목, 아티스트의 화면 폭 상한(rules/clip-text). PC 화면에서 정한 줄 수 안에 보이는 폭이다 */
 const TITLE_WIDTH = 136;
 const ARTIST_WIDTH = 78;
 /** 지금 곡 제목에 거는 주소의 상한(글자). 넘는 주소는 메시지 크기만 차지해 링크를 빼고 제목만 쓴다 */
 const LINK_MAX = 2047;
 
-// 지금 곡 제목. 보여 줄 링크(pageUrl)를 건다. 음원을 직접 트는 곡도 음원 파일이 아니라 출처 페이지다.
-// 링크 라벨은 escapeMd가 아니라 linkLabel(mentions.ts), byWebhook은 linkLabel의 emojiLinks
+// 지금 곡 제목. 링크는 음원을 직접 트는 곡도 음원 파일이 아니라 출처 페이지(pageUrl)다.
+// 링크 라벨은 escapeMd가 아니라 linkLabel로 이스케이프한다
 function titleOf(T: BotText, track: Pick<QueuedTrack, "title" | "pageUrl">, byWebhook: boolean) {
   const title = clipWidth(T.labels.songTitle(track.title), TITLE_WIDTH);
   return track.pageUrl && track.pageUrl.length <= LINK_MAX ? `[${linkLabel(title, { emojiLinks: byWebhook })}](${track.pageUrl})` : escapeMd(title);
@@ -161,8 +173,8 @@ function titleOf(T: BotText, track: Pick<QueuedTrack, "title" | "pageUrl">, byWe
 class NowPlayingPanel {
   client: Client;
   players: Pick<PlayerSeats, "get">; // 서버마다의 플레이어. 패널이 지금 재생 중인지 본다
-  progressTimers = new Map<string, NodeJS.Timeout>(); // guildId -> 다음 진행 막대 갱신
-  heldProgress = new Set<string>(); // 멈춰 있어 진행 막대 갱신을 쉬는 서버. 소리가 다시 나면 updatePlaying이 다시 건다
+  progressTimers = new Map<string, NodeJS.Timeout>(); // guildId -> 다음 진행 바 갱신
+  heldProgress = new Set<string>(); // 멈춰 있어 진행 바 갱신을 쉬는 서버. 소리가 다시 나면 updatePlaying이 다시 건다
   webhookCache = new Map<string, WebhookClient>(); // channelId -> 그 채널에 패널을 올리는 웹훅
   reposting = new Set<string>(); // 현재 재생 메시지를 다시 올리는 중인 guildId
   location: PanelLocation;
@@ -214,7 +226,7 @@ class NowPlayingPanel {
     }
   }
 
-  /** 여러 곡을 넣어 첫 곡이 시작된 뒤 남은 곡을 대기열에 추가했다고 알린다. 잠깐 보이고 삭제한다 */
+  /** 여러 곡을 넣어 첫 곡이 시작된 뒤 남은 곡을 대기열에 추가했다고 알린다. 잠깐 표시하고 삭제한다 */
   async postAddedNotice(player: Player, queued: QueuedTrack[], collection: string | null, insertFirst = false, notice: AdditionNotice = {}) {
     const view = addedView(textOfPanel(player), { tracks: queued, collection, insertFirst, notice });
 
@@ -259,14 +271,14 @@ class NowPlayingPanel {
    * 현재 재생 메시지를 채널에 보낸다. 참조 갱신은 호출부 몫.
    *
    * 상호작용이 있어도 늘 채널 웹훅(없으면 일반 채널 메시지)으로 보낸다. 상호작용 응답(@original)으로 보내면 이후 편집이
-   * 상호작용 토큰을 쓰는데, 토큰은 15분 뒤 만료되어 긴 세션의 진행 막대, 곡 갱신이 50027(Invalid Webhook Token)로 실패한다.
+   * 상호작용 토큰을 쓰는데, 토큰은 15분 뒤 만료되어 긴 세션의 진행 바, 곡 갱신이 50027(Invalid Webhook Token)로 실패한다.
    * 웹훅, 봇 토큰은 만료되지 않는다.
    */
   async _sendNowPlaying(player: Player, track: QueuedTrack, channel: GuildTextBasedChannel) {
     return this._sendPanel(channel, (byWebhook) => this._playingPayload(player, track, true, byWebhook));
   }
 
-  // 캐시해 둔 웹훅이 디스코드에서 삭제됐으면(10015: 봇이 서버를 나갔다 들어왔거나 누가 삭제했다) 캐시에서 지우고 새로 만들어 한 번 더 보낸다.
+  // 캐시해 둔 웹훅이 디스코드에서 삭제됐으면(10015) 캐시에서 지우고 새로 만들어 한 번 더 보낸다.
   // content가 함수면 웹훅으로 보내는지(byWebhook)를 넘겨 내용을 받는다
   async _sendPanel(channel: GuildTextBasedChannel, content: Payload | ((byWebhook: boolean) => Promise<Payload>), retried = false): Promise<{ message: PanelMessage; webhook: WebhookClient | null }> {
     const webhook = await this.getOrCreateWebhook(channel);
@@ -289,8 +301,7 @@ class NowPlayingPanel {
   }
 
   /**
-   * 재생 중 패널 내용. 첨부하는 썸네일(앨범아트가 없는 곡의 음표, 직접 링크 곡의 파일 태그 이미지)은 바뀔 때만 올린다(5초 갱신마다 다시 올리지 않는다):
-   * 새로 올리는 패널(fresh), 붙어 있는 것과 다르면 올리고, 썸네일을 주소로 거는 곡으로 바뀌면 뗀다.
+   * 재생 중 패널 내용. 첨부 썸네일(음표, 파일 태그 이미지)은 새 패널(fresh)이거나 붙어 있는 것과 다를 때만 올리고, 주소로 거는 곡으로 바뀌면 뗀다.
    * byWebhook: 웹훅으로 보내거나 고치는 패널. 아니면(채널 메시지) 디스코드가 라벨 안의 이모지를 받지 않아 제목의 이모지를 글자 모양으로 바꾼다
    */
   async _playingPayload(player: Player, track: QueuedTrack, fresh = false, byWebhook?: boolean): Promise<Payload> {
@@ -323,6 +334,13 @@ class NowPlayingPanel {
   /** 패널을 둘 채널. 전용 채널이 있으면 늘 거기, 없으면 요청한 채널 */
   async panelChannel(player: Player) {
     return (await this._dedicatedChannel(player.guild, player.textChannel)) ?? player.textChannel;
+  }
+
+  /** 봇이 서버에 보내는 알림(운영자 공지, 다시 시작 안내, 대시보드 조작)의 채널. 전용 채널, 재생 중인 채널, 마지막 패널 채널, 시스템 채널 차례로 봇이 메시지를 보낼 수 있는 첫 채널. 없으면 null */
+  async noticeChannel(guild: Guild, player?: Player | null): Promise<GuildTextBasedChannel | null> {
+    const last = (await this.location.store.getPanel(guild.id))?.channelId;
+    const candidates = [await this._dedicatedChannel(guild, player?.textChannel), player?.textChannel, last ? guild.channels.cache.get(last) : null, guild.systemChannel];
+    return candidates.find(canWrite) ?? null;
   }
 
   // 전용 채널 맨 아래에 끝난 패널이 있으면 재생 화면으로 고친다. 고쳤으면 { message, webhook }
@@ -408,8 +426,8 @@ class NowPlayingPanel {
     return channel.messages.cache.some((m) => m.createdTimestamp <= cutoff && BigInt(m.id) > BigInt(messageId) && !isTransient(m.id, now));
   }
 
-  // 이번 실행 전에 올라온 메시지(꺼지기 직전의 다시 시작 공지, 꺼져 있던 동안 올라온 글)는 채널 캐시에 없다.
-  // 기동할 때 디스코드에서 받은 채널의 마지막 메시지 ID가 패널보다 뒤이고 이번 실행 전에 만들어진 것이면 묻힌 것으로 본다. 그 메시지가 지워졌어도 ID는 남아 패널을 한 번 더 올릴 수 있다
+  // 이번 실행 전에 올라온 메시지는 채널 캐시에 없어, 기동할 때 받은 채널의 마지막 메시지 ID가 패널보다 뒤이고 이번 실행 전 것이면 묻힌 것으로 본다.
+  // 그 메시지가 지워졌어도 ID는 남아 패널을 한 번 더 올릴 수 있다
   _buriedBeforeStart(channel: GuildBasedChannel, messageId: string) {
     const last = "lastMessageId" in channel ? channel.lastMessageId : null;
     if (!last) return false;
@@ -454,9 +472,7 @@ class NowPlayingPanel {
       container.addActionRowComponents(row);
     }
 
-    // 구분선 + 대시보드 링크(공개 주소일 때만), 플랫폼
-    const link = dashboardLink(T);
-    container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link ? `${link}  |  ` : ""}${icon("system")} ${platformValue}`));
+    addFooter(T, container, platformValue, player.guild.id);
 
     return container;
   }
@@ -510,7 +526,7 @@ class NowPlayingPanel {
       else if ("edit" in panel) await panel.edit(payload);
       this.editFailures.get(player.guild.id)?.ok();
     } catch (error) {
-      // 첨부가 실렸는지 모르니 다음에 다시 올린다
+      // 첨부가 담겼는지 모르니 다음에 다시 올린다
       this.attachedArt.delete(player.guild.id);
       await this._onEditFailed(player, error);
     }
@@ -567,13 +583,14 @@ class NowPlayingPanel {
 
   /**
    * 끝난 패널. 재생 화면과 같은 구조에 버튼만 끈다. 썸네일 슬롯은 투명 이미지로 채워 줄 구성을 맞춘다.
-   * 곡 정보는 쓰지 않는다. 부르는 곳이 현재 곡을 먼저 비운다.
-   * reason: queue-end(음성에 잠시 남음) | stop, disconnected(나감) | leave(세션 저장됨) | restore-skipped(세션 저장됨, 기동이 이어 틀지 않음) | joined(/join만 함)
+   * 곡 정보는 쓰지 않는다. 호출하는 곳이 현재 곡을 먼저 비운다.
+   * reason: queue-end(음성에 잠시 남음) | stop, disconnected(나감) | leave(세션 저장됨) | restore-skipped(세션 저장됨, 기동이 이어 틀지 않음) | joined(/join만 함).
+   * guildId는 패널의 서버
    */
-  async createIdleContainer(T: BotText, { reason = "stop", dedicated = false, leavesAt = null, staying = false }: IdleView & { dedicated?: boolean } = { reason: "stop" }) {
+  async createIdleContainer(T: BotText, guildId: string | null | undefined, { reason = "stop", dedicated = false, leavesAt = null, staying = false }: IdleView & { dedicated?: boolean } = { reason: "stop" }) {
     // 메시지 내용을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 곡 이름만 적어서는 곡을 요청할 수 없다
     const typed = dedicated && readsMessageContent();
-    const heading = new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(T.panel.idle({ reason, leavesAt, staying, dedicated: typed }))).setThumbnailAccessory(new ThumbnailBuilder().setURL(blankThumbnail.url));
+    const heading = new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(T.panel.idle({ reason, leavesAt, staying, dedicated: typed, join: commandMention("join", guildId), play: commandMention("play", guildId) }))).setThumbnailAccessory(new ThumbnailBuilder().setURL(blankThumbnail.url));
 
     const container = new ContainerBuilder()
       .setAccentColor(resolveColor(colorOf("brand")))
@@ -609,7 +626,8 @@ class NowPlayingPanel {
     // 전용 채널 밖의 패널은 대화에 밀려 어디까지 올라갔을지 모른다. 다 틀었거나 끊겼으면 따로 알린다.
     // 사람이 멈추거나 내보낸 것(/stop, /leave)은 명령 응답이, 연달아 실패는 채널 알림이 이미 말한다
     const T = textOfPanel(player);
-    const ended = reason === "queue-end" ? T.panel.ended() : cause ? T.panel.cutOff(cause) : null;
+    const mention = (name: string) => commandMention(name, guild?.id);
+    const ended = reason === "queue-end" ? T.panel.ended(mention("play")) : cause ? T.panel.cutOff(cause, { join: mention("join"), play: mention("play") }) : null;
     if (ended && live && !dedicated && canSend(textChannel)) await bestEffort(log, textChannel.send(post(frame({ icon: ended.icon, title: ended.title, body: ended.body }))), L.player.endNoticeSend(), "warn");
 
     this._releaseEnded(player, before, live);
@@ -639,7 +657,7 @@ class NowPlayingPanel {
   // 패널을 종료 모양으로 바꾼다. 살아 있는 패널이 없으면 기록된 패널을 고친다
   async _showIdle(player: Player, live: PanelMessage | null, look: IdleView & { dedicated: boolean }) {
     try {
-      const payload: Payload = { ...(await this.createIdleContainer(textOfPanel(player), look)), flags: MessageFlags.IsComponentsV2 };
+      const payload: Payload = { ...(await this.createIdleContainer(textOfPanel(player), player.guild?.id, look)), flags: MessageFlags.IsComponentsV2 };
       if (live && player.nowPlayingWebhook) await player.nowPlayingWebhook.editMessage(live.id, payload);
       else if (live && "edit" in live) await live.edit(payload);
       else if (player.guild?.id) await this.location.edit(player.guild, payload);
@@ -698,7 +716,7 @@ class NowPlayingPanel {
   // 끝난 패널을 이 채널 맨 아래에 올리고 이 서버의 패널로 삼는다
   async _postIdle(guild: Guild, channel: GuildTextBasedChannel, { dedicated = true } = {}) {
     const view = this._idleView(guild);
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...view, dedicated })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...view, dedicated })), flags: MessageFlags.IsComponentsV2 };
     const { message, webhook } = await this._sendPanel(channel, payload);
     await this.location.commit(guild, channel, message, webhook);
   }
@@ -736,12 +754,12 @@ class NowPlayingPanel {
     }
   }
 
-  // 기록된 끝난 패널을 같은 모양으로 그 자리에서 고친다(새로 올리지 않는다). 기록이 없으면 그대로
+  // 기록된 끝난 패널을 같은 모양으로 그 자리에서 고친다(새로 올리지 않는다). 기록이 없으면 그대로 둔다
   async _redrawIdle(guild: Guild) {
     const record = await this.location.store.getPanel(guild.id);
     if (!record) return;
     const dedicated = record.channelId === (await guildSettings.getBotChannel(guild.id));
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...this._idleView(guild), dedicated })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...this._idleView(guild), dedicated })), flags: MessageFlags.IsComponentsV2 };
     await this.location.edit(guild, payload);
   }
 
@@ -781,7 +799,7 @@ class NowPlayingPanel {
   async _restorePanel(guild: Guild, { skip = false }: { skip?: boolean } = {}) {
     const player = this.players.get(guild.id);
     if (player?.nowPlayingMessage) return;
-    // 음성에 붙어 곡을 기다리는 서버(24/7 자리, 이어받기)는 기다리는 모양으로. 이번 실행에서 이미 그렸으면 그대로 둔다(음성 밖 모양으로 덮지 않게)
+    // 음성에 붙어 곡을 기다리는 서버(24/7 자리, 이어받기)는 기다리는 모양으로 그린다. 이번 실행에서 이미 그렸으면 그대로 둔다(음성 밖 모양으로 덮지 않게)
     if (player?.voice.isAlive()) {
       if (!this.idleViews.has(guild.id)) await this.drawEndedPanel(player, { reason: "joined" });
       return;
@@ -798,14 +816,13 @@ class NowPlayingPanel {
     const record = await this.location.store.getPanel(guild.id);
     if (!record) return false;
     if (channel && (record.channelId !== channel.id || this._buriedAt(channel, record.messageId))) return false;
-    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), { ...this._idleView(guild), dedicated: Boolean(channel) })), flags: MessageFlags.IsComponentsV2 };
+    const payload: Payload = { ...(await this.createIdleContainer(publicText(guild.id), guild.id, { ...this._idleView(guild), dedicated: Boolean(channel) })), flags: MessageFlags.IsComponentsV2 };
     return Boolean(await this.location.edit(guild, payload));
   }
 
   /**
-   * 복원을 건너뛰어 이어 틀지 않은 서버(곡이 든 세션이 있다). 사람들은 봇이 왜 멈췄는지 모른다.
-   * 패널에 이유를 적고, 전용 채널 밖이면 패널이 묻혀 있을 수 있어 세션을 시작한 글 채널에 따로 알린다.
-   * 끝 안내(drawEndedPanel)와 달리 살아 있는 패널이 없어도 알린다. 이 기동 말고는 알릴 곳이 없다. 글 채널이 없으면(대시보드로 시작, 채널 삭제) 보내지 않는다
+   * 복원을 건너뛰어 이어 틀지 않은 서버(곡이 든 세션이 있다)에 이유를 알린다. 패널에 적고, 전용 채널 밖이면 패널이 묻혀 있을 수 있어 세션을 시작한 글 채널에도 보낸다.
+   * 살아 있는 패널이 없어도 알린다(이 기동 말고는 알릴 곳이 없다). 글 채널이 없으면 보내지 않는다
    */
   async _explainRestoreSkipped(guild: Guild, dedicated: boolean) {
     const saved = sessions().load(guild.id);
@@ -815,7 +832,7 @@ class NowPlayingPanel {
     const textChannelId = saved.session.textChannelId;
     const target = textChannelId ? guild.channels?.cache?.get(textChannelId) : null;
     if (!canSend(target)) return void log.info(L.player.skipNoticeNoChannel({ guild: guild.name ?? guild.id }));
-    const notice = publicText(guild.id).panel.restoreSkipped();
+    const notice = publicText(guild.id).panel.restoreSkipped(commandMention("join", guild.id));
     await bestEffort(log, target.send(post(frame({ title: notice.title, body: notice.body }))), L.player.skipNoticeSend(), "warn");
   }
 
@@ -833,7 +850,7 @@ class NowPlayingPanel {
     const pauseButton = new ButtonBuilder()
       .setCustomId(id("pause"))
       .setStyle(ButtonStyle.Secondary)
-      // 버튼은 사람의 일시정지를 뒤집는다. 억제로 소리가 멈춰 있어도 사람이 일시정지하지 않았으면 일시정지 버튼(누르면 일시정지한다)
+      // 버튼은 사람의 일시정지만 본다. 억제로 소리가 멈춰 있어도 사람이 일시정지하지 않았으면 일시정지 버튼이다
       .setEmoji(buttonEmoji(player.pause.userPaused ? "play" : "pause"))
       .setDisabled(disabled);
 
@@ -851,18 +868,13 @@ class NowPlayingPanel {
     const shuffleButton = new ButtonBuilder().setCustomId(id("shuffle")).setStyle(ButtonStyle.Secondary).setEmoji(buttonEmoji("shuffle")).setDisabled(disabled);
 
     // 반복 버튼은 끔 → 한 곡 반복 → 대기열 반복 차례로 돈다
-    const loopLook = LOOP_LOOKS[player.loop || "off"];
-    const loopButton = new ButtonBuilder()
-      .setCustomId(id("loop"))
-      .setLabel(T.panel.loopLabel(player.loop || "off"))
-      .setStyle(loopLook.style)
-      .setEmoji(buttonEmoji(loopLook.icon))
-      .setDisabled(disabled);
+    const loopLook = LOOP_LOOKS[player.loop];
+    const loopButton = new ButtonBuilder().setCustomId(id("loop")).setLabel(T.panel.loopLabel(player.loop)).setStyle(loopLook.style).setEmoji(buttonEmoji(loopLook.icon)).setDisabled(disabled);
 
     const labels = T.panel.buttons();
     const queueButton = new ButtonBuilder().setCustomId(id("queue")).setLabel(labels.queue).setStyle(ButtonStyle.Primary).setEmoji(buttonEmoji("queue_button")).setDisabled(queueOff(player, disabled));
 
-    const autoplayLook = AUTOPLAY_LOOKS[player.autoplay ? "on" : "off"];
+    const autoplayLook = AUTOPLAY_LOOKS[autoplayGenre(player.autoplay) ? "on" : "off"];
     const autoplayButton = new ButtonBuilder()
       .setCustomId(id("autoplay"))
       .setLabel(labels.autoplay)
@@ -870,7 +882,7 @@ class NowPlayingPanel {
       .setEmoji(buttonEmoji(autoplayLook.icon))
       .setDisabled(disabled && !keepAutoplay);
 
-    // SponsorBlock 하이라이트로 건너뛰기. 지점이 없으면 끈다(건너뛰기 버튼과 같다). 섞기 왼쪽에 두고, 봇 전체에서 SponsorBlock을 껐으면 두지 않는다
+    // SponsorBlock 하이라이트로 건너뛰기. 지점이 없으면 끄고, 봇 전체에서 SponsorBlock을 껐으면 두지 않는다
     const highlightAt = player.sponsor?.highlightAt;
     const hasHighlight = highlightAt !== null && highlightAt !== undefined;
     const highlightButton = new ButtonBuilder()
@@ -887,8 +899,8 @@ class NowPlayingPanel {
 
   /**
    * 곡으로 건너뛰기 메뉴 줄. 디스코드가 컨테이너 안의 선택 메뉴 줄을 무시해서 컨테이너 밖 맨 위 줄로 둔다.
-   * 항목은 queue-display의 menuEntries(값은 대기열 ID, ID가 없거나 겹치는 곡은 뺀다). 대기열이 비었거나 세션 id가 없으면 null.
-   * budget: 메뉴 줄이 쓸 수 있는 컴포넌트 바이트(ui/message-size). 넘으면 설명, 그다음 항목 수를 줄이고(ui/menu-fit), 그래도 넘으면 null(메뉴 없이 패널을 올린다)
+   * 항목의 값은 대기열 ID다. 대기열이 비었거나 세션 id가 없으면 null.
+   * budget: 메뉴 줄이 쓸 수 있는 컴포넌트 바이트. 넘으면 설명, 그다음 항목 수를 줄이고, 그래도 넘으면 null(메뉴 없이 패널을 올린다)
    */
   async createJumpToRow(T: BotText, player: Pick<Player, "sessionId" | "queue">, budget = COMPONENTS_BYTES_MAX) {
     const sessionId = player.sessionId;
@@ -900,7 +912,7 @@ class NowPlayingPanel {
     return fitMenu(entries, { separator: JUMP_SEPARATOR, budget, least: 1, build });
   }
 
-  /** 진행 막대를 PROGRESS_MS마다 다시 그리기 시작한다 */
+  /** 진행 바를 PROGRESS_MS마다 다시 그리기 시작한다 */
   startProgressUpdate(player: Player) {
     const guildId = player.guild.id;
     this.stopProgressUpdate(guildId);
@@ -912,7 +924,7 @@ class NowPlayingPanel {
     schedule();
   }
 
-  // 진행 막대 갱신 한 번과 다음 예약. 예외를 던지지 않는다
+  // 진행 바 갱신 한 번과 다음 예약. 예외를 던지지 않는다
   async _progressTick(player: Player, timer: NodeJS.Timeout, schedule: () => void) {
     const guildId = player.guild.id;
     if (!player.currentTrack || !player.nowPlayingMessage) {
@@ -937,13 +949,13 @@ class NowPlayingPanel {
     if (this.progressTimers.get(guildId) === timer) schedule();
   }
 
-  // 진행 막대 한 번. 전용 채널에서 묻혔으면 맨 아래로 다시 올린다
+  // 진행 바 한 번. 전용 채널에서 묻혔으면 맨 아래로 다시 올린다
   async _tickProgress(player: Player) {
     if (await this._isBuried(player)) await this._repostNowPlaying(player, L.player.repostBuried());
     else await this.updatePlaying(player);
   }
 
-  /** 그 서버의 진행 막대 다시 그리기를 멈춘다 */
+  /** 그 서버의 진행 바 다시 그리기를 멈춘다 */
   stopProgressUpdate(guildId: string | undefined) {
     if (!guildId) return;
     const timer = this.progressTimers.get(guildId);

@@ -1,4 +1,7 @@
-// src/ui/menu-fit.ts: 곡을 고르는 메뉴를 메시지 크기 상한 안에 맞춘다. 넘칠 때만 긴 설명 칸들을 고르게 줄이고, 길이와 이름은 지킨다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/ui/menu-fit.ts: 곡을 고르는 메뉴를 메시지 크기 상한 안에 맞춘다. 넘칠 때만 긴 설명 필드들을 고르게 줄이고, 길이와 이름은 지킨다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +63,7 @@ test("설명을 다 줄여도 넘치면 뒤 항목부터 빼고(least까지), �
   assert.equal(fitMenu(entries, { separator: " | ", budget: 50, build, least: 1 }), null);
 });
 
-test("바이트 자르기: 글자 묶음을 가르지 않고 …까지 상한 안, 자리가 없으면 빈 문자열", () => {
+test("바이트 자르기: 글자 묶음을 나누지 않고 …까지 상한 안, 자리가 없으면 빈 문자열", () => {
   assert.equal(clipBytes("가나다", 9), "가나다");
   assert.equal(clipBytes("가나다라", 9), "가나…");
   assert.equal(clipBytes("🇰🇷🇰🇷", 11), "🇰🇷…");

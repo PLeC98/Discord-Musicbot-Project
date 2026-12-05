@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/problems.ts: 문제 코드 목록. 코드 형식, HTTP 상태, 값 이름의 규칙과, 목록의 코드마다 안내가 그려지는지
 
 import { test } from "node:test";
@@ -7,7 +10,7 @@ import { textFor } from "../../src/ui/text/index.ts";
 const { noticeFor } = textFor("ko").errors;
 
 const codes = Object.keys(PROBLEMS) as Code[];
-const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, received: 1024 };
+const SAMPLE: Required<Params> = { max: 100, min: 1, queueCap: 50, size: 3, skipped: 7, durationMs: 185000, genre: "가요", keys: "Last.fm", channelId: "42", length: 2100, left: 2, minutes: 3, received: 1024 };
 /** 그 코드의 목록에 적은 값만 견본으로 채운다 */
 const paramsFor = (code: Code) => {
   const spec = PROBLEMS[code];

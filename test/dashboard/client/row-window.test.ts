@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/row-window.ts, utils/reply-order.ts, pointer-reorder의 높이 계산: 긴 목록을 보이는 만큼만 받고 그리는 가상 스크롤, 응답 순서 처리, 드래그 거리
 
 import { test } from "node:test";

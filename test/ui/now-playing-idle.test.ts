@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/now-playing-panel.ts: 전용 채널의 패널. 끝난 패널을 재생 화면으로 고쳐 쓰고, 묻히면 맨 아래로, 음성에서 나가면 문구를 고친다.
 // 전용 채널이 있으면 패널은 늘 그 채널에 둔다.
 
@@ -110,7 +113,7 @@ function makePlayer(guild: Guild, textChannel: GuildTextBasedChannel, over: obje
     sessionId: "s1",
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     pause: { heldBy: null, userPaused: false },
     getCurrentTime: () => 0,
@@ -482,7 +485,7 @@ test("다음 곡 버튼: 대기열이 비면 끄되, 자동재생이 켜져 있�
   assert.equal(await skipDisabled({ autoplay: "pop" }), false);
 });
 
-test("대기열 버튼: 다음 곡이 없으면 끈다(대기열 화면은 다음 곡만 보인다)", async () => {
+test("대기열 버튼: 다음 곡이 없으면 끈다(대기열 화면은 다음 곡만 보여 준다)", async () => {
   const { panels, guild, text } = setup({});
   const queueDisabled = async (over: object) => {
     const rows = await panels.controlRows(KO, makePlayer(guild, text(BOT), over));

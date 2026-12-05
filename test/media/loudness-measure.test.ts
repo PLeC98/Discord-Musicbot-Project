@@ -1,10 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/loudness-measure.ts: 캐시 파일의 볼륨 측정과 측정 큐
-//
-// 지키는 것: 진행 줄이 섞여도 ebur128의 100ms 줄과 요약을 읽고, 피크 상위 1%는 게이트(-70 LUFS)를 넘은 프레임에서만 구한다.
-// 실패 분류: 진행 멈춤, 0이 아닌 종료 코드, 줄이나 요약을 못 읽은 것은 환경 탓(기록하지 않는다), 줄 수가 길이와 안 맞거나 너무 조용하거나 게이트를 넘은 프레임이 없는 것은 파일 탓(file-failed).
-// 큐: 캐시 파일이 있고 맞는 값도 file-failed도 없을 때만 넣고, 같은 키를 두 번 넣지 않는다. 지금 곡은 미리 받는 곡의 측정을 밀어내고(밀린 것은 다시 잰다),
-// 다른 지금 곡은 밀어내지 않는다. 재는 동안 파일 삭제를 막는다. 서버 문맥 밖에서 돈다. 자체 테스트가 실패하면 측정만 끈다. 종료 중에는 ffmpeg를 실행하지 않는다.
-// 이 PC의 ffmpeg로 자체 테스트를 통과하고 실제 측정값이 맞다(ffmpeg가 없으면 건너뛴다).
+// ebur128 출력 읽기(피크는 -70 LUFS 게이트를 넘은 프레임만), 실패 구분(환경 탓은 기록 안 함, 파일 탓은 file-failed), 큐에 넣는 조건과 밀어내기, 이 PC의 ffmpeg로 잰 값
 
 import fs from "node:fs";
 import path from "node:path";

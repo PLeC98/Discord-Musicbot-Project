@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/command-mentions.ts: 명령 멘션. 전역 등록은 어느 서버에서나, 한 서버 등록(GUILD_ID)은 그 서버에서만 id를 쓰고, 나머지는 글자
 
 import { test } from "node:test";

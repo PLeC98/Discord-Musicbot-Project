@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/job.ts: 긴 작업의 시간 상한이 setTimeout의 32비트 한계를 넘어도 곧바로 끊지 않는다(4시간 영상의 로그인 배경 상한이 약 51일이다).
 // 리눅스에서는 작업 ffmpeg에 glibc 아레나를 하나로 제한하는 환경 변수를 넘긴다
 

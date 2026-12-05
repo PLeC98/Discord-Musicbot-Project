@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/tls-files.ts: 인증서 파일 찾기(.env 경로가 우선이고 certs/로 폴백하지 않는다), 기동 시 확인, TLS 설정, 인증서로 연 HTTPS.
 // 인증서와 키는 test/fixtures/tls의 테스트용(gen 스크립트로 만든 10년짜리. 기한은 인증서에서 읽어 시각을 맞춘다)
 

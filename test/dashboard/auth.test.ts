@@ -1,6 +1,8 @@
-// src/dashboard/routes/auth.ts: 디스코드 OAuth 로그인, 콜백, 로그아웃.
-// 디스코드를 부르는 HTTP 클라이언트는 가짜를 넘긴다. 세션은 express-session의 메모리 저장소를 쓴다(진짜 저장소가 필요한 것은 임시 SQLite).
-// 로그인 요청(state, 팝업 여부)은 세션이 아니라 암호화된 쿠키 하나에 담는다. 비밀 키는 테스트 키다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/routes/auth.ts: 디스코드 OAuth 로그인, 콜백, 로그아웃. 로그인 요청(state, 팝업 여부)은 세션이 아니라 암호화된 쿠키 하나에 담는다.
+// 디스코드 HTTP는 가짜, 세션은 express-session의 메모리 저장소다(진짜 저장소가 필요한 것은 임시 SQLite)
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +26,7 @@ import { cookieJar } from "../helpers/cookie-jar.ts";
 import { sessionCookieName } from "../../src/dashboard/cookies.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 const { listenForFetch } = listen;
 
 const servers: Server[] = [];
@@ -36,7 +38,7 @@ after(() => {
   secrets._useKey();
 });
 
-// 가짜 디스코드. 부른 것을 적고, 정한 응답을 준다
+// 가짜 디스코드. 호출한 것을 적고, 정한 응답을 준다
 type Call = { method: string; url: string; body?: Record<string, string>; auth?: string };
 
 // hold: 토큰 교환을 풀어 줄 때까지 멈춘다(디스코드를 기다리는 사이)
@@ -143,10 +145,10 @@ test("로그인: HTTPS로 들어오면(신뢰하는 프록시가 알림) 쿠키�
   assert.doesNotMatch(cookie, /Domain=/i);
 });
 
-test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 위조한 쿠키면 디스코드를 부르지 않고 실패로 돌려보낸다. 쿠키는 모든 경우에서 삭제한다", async () => {
+test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 위조한 쿠키면 디스코드를 호출하지 않고 실패로 돌려보낸다. 쿠키는 모든 경우에서 삭제한다", async () => {
   const discord = fakeDiscord();
   const { go, jar } = await start(discord);
-  assert.equal(location(await go("/auth/callback?code=c&state=x")), "/?error=auth_failed", "쿠키 없음");
+  assert.equal(location(await go("/auth/callback?code=c&state=x")), "/?error=auth_failed&reason=no_cookie", "쿠키 없음");
 
   await go("/auth/login");
   const noCode = await go("/auth/callback");
@@ -158,13 +160,48 @@ test("콜백: 코드가 없거나, 쿠키가 없거나, state가 안 맞거나, 
   assert.deepEqual(jar.names(), [], "취소해도 삭제한다");
 
   await go("/auth/login");
-  assert.equal(location(await go("/auth/callback?code=c&state=wrong")), "/?error=auth_failed");
+  assert.equal(location(await go("/auth/callback?code=c&state=wrong")), "/?error=auth_failed&reason=state_mismatch");
 
   const forged = await start(discord);
   await forged.go("/auth/login");
   const name = forged.jar.names()[0];
-  assert.equal(location(await forged.go("/auth/callback?code=c&state=x", { headers: { cookie: `${name}=${Buffer.from("가짜").toString("base64url")}` } })), "/?error=auth_failed", "위조");
+  assert.equal(location(await forged.go("/auth/callback?code=c&state=x", { headers: { cookie: `${name}=${Buffer.from("가짜").toString("base64url")}` } })), "/?error=auth_failed&reason=bad_cookie", "위조");
   assert.equal(discord.calls.length, 0);
+});
+
+test("콜백: 이미 로그인한 브라우저에서 같은 콜백이 다시 열리면 세션을 바꾸지 않고 화면으로(팝업이면 창을 닫는 화면으로) 보낸다. 시작하지 않은 로그인이나 state가 다른 콜백은 실패로 돌려보낸다", async () => {
+  const discord = fakeDiscord();
+  const { go } = await start(discord);
+  const state = stateOf(await go("/auth/login"));
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`)), "/dashboard");
+  const asked = discord.calls.length;
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`)), "/dashboard");
+  assert.equal(location(await go("/auth/callback?code=attacker&state=attacker")), "/?error=auth_failed&reason=no_cookie", "시작하지 않은 로그인");
+  assert.equal(discord.calls.length, asked, "남의 코드를 교환하지 않는다");
+  assert.deepEqual(await (await go("/me")).json(), { id: "u1", username: "user", globalName: "user", avatar: "av" });
+  const popup = stateOf(await go("/auth/login?popup=1"));
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${popup}`)), "/login-done");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${popup}`)), "/login-done");
+  await go("/auth/login");
+  assert.equal(location(await go("/auth/callback?code=attacker&state=attacker")), "/?error=auth_failed&reason=state_mismatch");
+});
+
+test("콜백: 디스코드가 승인 화면에서 낸 오류는 정해진 것만 원인으로 싣고, 주소에 실린 다른 값은 싣지 않는다", async () => {
+  const { go } = await start(fakeDiscord());
+  assert.equal(location(await go("/auth/callback?error=temporarily_unavailable&state=x")), "/?error=no_code&reason=discord_temporarily_unavailable");
+  for (const value of ["made_up", "%0d%0aSet-Cookie:x=1", "server_error&error=server_error"]) assert.equal(location(await go(`/auth/callback?error=${value}&state=x`)), "/?error=no_code", value);
+});
+
+test("콜백: 디스코드에 닿지 못하면 시간 초과와 연결 실패를 구분한다(오류 글은 싣지 않는다)", async () => {
+  const cases: Array<[Error, string]> = [
+    [Object.assign(new Error("secret-url"), { name: "TimeoutError" }), "&reason=discord_timeout"],
+    [Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }), "&reason=discord_unreachable"],
+    [new Error("secret-url"), ""],
+  ];
+  for (const [fail, reason] of cases) {
+    const { go } = await start(fakeDiscord({ fail }));
+    assert.equal(location(await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`)), `/?error=auth_failed${reason}`);
+  }
 });
 
 test("콜백: 같은 이름의 로그인 쿠키가 둘이면(다른 사이트가 심은 것) 어느 것도 받지 않는다", async () => {
@@ -176,8 +213,8 @@ test("콜백: 같은 이름의 로그인 쿠키가 둘이면(다른 사이트가
   const attacker = await start(discord);
   const state = stateOf(await attacker.go("/auth/login"));
   const planted = attacker.jar.header();
-  assert.equal(location(await victim.go(`/auth/callback?code=c&state=${state}`, { headers: { cookie: `${planted}; ${mine}` } })), "/?error=auth_failed");
-  assert.equal(discord.calls.length, 0, "디스코드를 부르지 않는다");
+  assert.equal(location(await victim.go(`/auth/callback?code=c&state=${state}`, { headers: { cookie: `${planted}; ${mine}` } })), "/?error=auth_failed&reason=no_cookie");
+  assert.equal(discord.calls.length, 0, "디스코드를 호출하지 않는다");
 });
 
 test("콜백: 이미 사용한 state는 다시 받지 않으며(쿠키 삭제를 따르지 않는 클라이언트), 10분이 지난 쿠키도 받지 않는다", async (t) => {
@@ -186,11 +223,11 @@ test("콜백: 이미 사용한 state는 다시 받지 않으며(쿠키 삭제를
   const state = stateOf(await go("/auth/login"));
   const kept = jar.header();
   assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`)), "/dashboard");
-  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`, { headers: { cookie: kept } })), "/?error=auth_failed", "같은 쿠키, 같은 state를 다시");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${state}`, { headers: { cookie: kept } })), "/?error=auth_failed&reason=state_reused", "같은 쿠키, 같은 state를 다시");
 
   const late = stateOf(await go("/auth/login"));
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 10 * 60_000 + 1 });
-  assert.equal(location(await go(`/auth/callback?code=abc&state=${late}`)), "/?error=auth_failed");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${late}`)), "/?error=auth_failed&reason=state_expired");
   assert.equal(discord.calls.length, 2, "처음 한 번의 토큰 교환과 사용자 조회만");
 });
 
@@ -266,14 +303,14 @@ test("위험한 조작: 로그인한 지 10분 안이면 받고, 지났으면 re
 test("콜백: 디스코드가 실패하면 실패로 돌려보낸다", async () => {
   const fail = Object.assign(new Error("bad"), { response: { status: 400, data: { error: "invalid_grant" } } });
   const { go } = await start(fakeDiscord({ fail }));
-  assert.equal(location(await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`)), "/?error=auth_failed");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`)), "/?error=auth_failed&reason=discord_http_400", "응답 본문은 싣지 않는다");
   assert.equal(await (await go("/me")).json(), null);
 });
 
 test("콜백: 디스코드가 봇의 앱 자격(시크릿)을 거절하면 이유를 들어 돌려보낸다", async () => {
   const fail = Object.assign(new Error("bad"), { response: { status: 401, data: { error: "invalid_client" } } });
   const { go } = await start(fakeDiscord({ fail }));
-  assert.equal(location(await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`)), "/?error=bad_client");
+  assert.equal(location(await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`)), "/?error=bad_client&reason=discord_http_401");
   assert.equal(await (await go("/me")).json(), null);
 });
 
@@ -302,7 +339,7 @@ test("토큰: 콜백이 세션 행에 암호문으로 저장하고, 로그아웃
     const { go } = await start(discord, { store });
     await go(`/auth/callback?code=abc&state=${stateOf(await go("/auth/login"))}`);
     const sid = store.db.prepare("SELECT sid FROM sessions").pluck().get() as string;
-    assert.equal(store.readDiscordToken(sid), "tok");
+    assert.equal(store.readDiscordTokens(sid)?.access, "tok");
 
     discord.calls.length = 0;
     assert.equal((await go("/auth/logout", { method: "POST" })).status, 204);
@@ -311,7 +348,27 @@ test("토큰: 콜백이 세션 행에 암호문으로 저장하고, 로그아웃
       discord.calls.map((c) => [c.url, c.body?.token, c.body?.token_type_hint]),
       [["https://discord.com/api/v10/oauth2/token/revoke", "tok", "access_token"]],
     );
-    assert.equal(store.readDiscordToken(sid), null);
+    assert.equal(store.readDiscordTokens(sid), null);
+  }));
+
+test("로그아웃: 같은 사람의 다른 기기 세션이 남아 있으면 디스코드 토큰을 폐기하지 않고(폐기는 사람과 앱 사이의 승인 단위라 남은 기기의 토큰까지 죽는다), 마지막 기기에서 폐기한다", () =>
+  withStore(async (store) => {
+    const discord = fakeDiscord();
+    const pc = await start(discord, { store });
+    await pc.go(`/auth/callback?code=abc&state=${stateOf(await pc.go("/auth/login"))}`);
+    const phone = await start(discord, { store });
+    await phone.go(`/auth/callback?code=abc&state=${stateOf(await phone.go("/auth/login"))}`);
+    const revokes = () => discord.calls.filter((call) => call.url.endsWith("/revoke")).length;
+    discord.calls.length = 0;
+
+    assert.equal((await phone.go("/auth/logout", { method: "POST" })).status, 204);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(revokes(), 0, "PC 세션이 남아 있다");
+    assert.equal(store.db.prepare("SELECT COUNT(*) FROM sessions").pluck().get(), 1);
+
+    assert.equal((await pc.go("/auth/logout", { method: "POST" })).status, 204);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(revokes(), 1, "마지막 기기");
   }));
 
 test("로그인 전에는 세션 행이 생기지 않는다. 로그인한 세션이 다시 로그인하러 와도(팝업) 기존 세션은 그대로 유지된다", () =>
@@ -346,7 +403,7 @@ test("콜백: 세션을 저장하지 못하면 로그인 실패로 돌려보내�
     } finally {
       store._setStmt = real;
     }
-    assert.equal(location(res), "/?error=auth_failed");
+    assert.equal(location(res), "/?error=auth_failed&reason=session");
     assert.deepEqual(jar.names(), [], "세션 쿠키가 없다");
     assert.deepEqual(store.db.prepare("SELECT sid FROM sessions").all(), []);
     assert.equal(await (await go("/me")).json(), null);

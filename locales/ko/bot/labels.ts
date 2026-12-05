@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 라벨 문장. 다른 문장 안에 끼워 쓰는 짧은 말
 
 import { platformName } from "../../../src/rules/platforms.ts";
@@ -26,7 +29,7 @@ function span(seconds: number) {
 /** 시작 전 라이브(예정된 방송, 최초 공개)의 길이 자리 */
 const upcomingLive = () => "예정된 라이브";
 
-/** 곡이 온 곳(rules/platforms)의 이름. 서비스 이름은 그 표기 그대로, 직접 링크만 말로 */
+/** 곡이 온 곳(rules/platforms)의 이름. 서비스 이름은 그 표기 그대로 두고, 직접 링크만 말로 적는다 */
 const platform = (id: string | null | undefined) => (id === "direct" ? "직접 링크" : platformName(id));
 
 export { collection, songTitle, trackCount, span, upcomingLive, platform };

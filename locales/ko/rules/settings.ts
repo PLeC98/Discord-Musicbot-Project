@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 문서 검사(장르, 활동 문구, AI, 프롬프트, 줄 형식)의 문장. 운영자가 고칠 것까지 적는다.
 // 위치 값: 장르는 id(장르 식별자)와 source(몇 번째 소스), 활동 문구는 name(특별 문구 이름. 없으면 평소 문구), AI는 model, 프롬프트는 section(몇 번째 섹션), 줄 형식은 at(몇 번째 글자)
 
@@ -31,6 +34,7 @@ const genres = {
   "genres-too-many": (p) => `장르가 ${p.count}개예요. 디스코드 선택 메뉴는 ${p.max}개까지만 보여 줘요`,
   "genre-id-empty": () => "장르 식별자가 비어 있어요",
   "genre-id-numeric": (p) => `"${p.id}": 숫자만으로 된 식별자는 순서가 어긋나요. "${p.id}s"처럼 글자를 붙여 주세요`,
+  "genre-id-reserved": (p) => `"${p.id}": 자동재생을 끈 상태를 나타내는 값이라 장르 식별자로 쓸 수 없어요. 다른 이름을 붙여 주세요`,
   "genre-id-long": (p) => `"${p.head}…": 식별자는 100자까지 쓸 수 있어요`,
   "defaults-prefetch": () => "prefetchCount는 1 이상이어야 해요",
   "defaults-min-duration": () => "minDurationSec은 0 이상이어야 해요",

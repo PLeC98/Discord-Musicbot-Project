@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/uploads.ts, body-limit.ts, rate-limits.ts: 청크 업로드가 앱 전체(요청 제한, CSRF, 운영자, 본문 읽기)를 지나 동작하고,
 // 청크를 읽기 전에 거절해도 로그인한 요청이면 그 이유가 연결 리셋 없이 닿는다
 

@@ -1,4 +1,7 @@
-// src/usecases/song-search.ts의 findSongs(대시보드 곡 추가 칸의 검색): 섞기, 예정 영상, 연령 인증, 스포티파이 준비와 마감, 유튜브 실패
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/usecases/song-search.ts의 findSongs(대시보드 곡 추가 입력란의 검색): 섞기, 예정 영상, 연령 인증, 스포티파이 준비와 마감, 유튜브 실패
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -32,7 +35,7 @@ test("유튜브 7곡에 스포티파이 3곡을 섞는다(/search와 같은 몫)
   assert.equal(r.gated, false);
 });
 
-test("스포티파이가 준비되지 않았으면 부르지 않고 유튜브만", async () => {
+test("스포티파이가 준비되지 않았으면 호출하지 않고 유튜브만", async () => {
   const d = deps({ ready: false });
   const r = await findSongs("아이유", d);
   assert.equal(d.spotifyCalls, 0, "준비를 시작시키지 않는다");

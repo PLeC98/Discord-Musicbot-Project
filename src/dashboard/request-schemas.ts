@@ -1,20 +1,25 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 요청의 모양. 경로가 직접 400을 내는 값만 여기서 본다. 오류 메시지에는 문장 대신 문제 코드(rules/problems)를 적는다.
-// 재생 조작의 값(볼륨, 반복 모드, 대기열 위치)은 규칙과 문장을 usecases/controls가 쥐고 있어 정수로만 바꿔 넘긴다(toInt).
-// 서버에 그 역할, 채널이 있나처럼 서버를 봐야 아는 것은 경로가 본다.
+// 재생 조작의 값(볼륨, 반복 모드, 대기열 위치)은 usecases/controls가, 서버에 그 역할, 채널이 있나처럼 서버를 봐야 아는 것은 경로가 본다.
 
 import { AGE_PLACES } from "../rules/age-place.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
 import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
+import { RETENTIONS, isIncognitoMinutes } from "../rules/listening.ts";
+import { HISTORY_RANGES } from "../rules/local-clock.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
-import { SEARCH_MAX_LEN } from "../rules/limits.ts";
+import { HISTORY_PICK_MAX, HISTORY_QUERY_MAX, SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
 import { AUDIO_CACHE_PARTS } from "../rules/audio-cache-parts.ts";
 import type { FieldProblem } from "./contract/problem.ts";
 import { UPLOAD_PURPOSES } from "./contract/uploads.ts";
+import { EDITABLE_KINDS } from "./contract/listening-db.ts";
 import { LOGIN_BG_BLUR_MAX, LOGIN_BG_COVER_MAX, LOGIN_BG_HISTORY_MAX, LOGIN_BG_ID, SEAM_KINDS, SEAM_SECONDS } from "./contract/login-background.ts";
 
-// 필드의 위치를 JSON Pointer로(빈 위치는 본문 전체)
+// 필드의 위치를 JSON Pointer로 적는다(빈 위치는 본문 전체)
 const pointerOf = (path: PropertyKey[]) => path.map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
 
 /** 검사 → { ok: true, value } | { ok: false, code: 첫 문제의 코드, errors: 필드별 문제 }. 코드를 적지 않은 검사에 걸리면 bad-request */
@@ -30,17 +35,17 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): { ok: true; valu
 // 대기열 ID(track-state가 찍는다). 화면은 받은 그대로 돌려보낸다
 const BAD_ENTRY = { error: "bad-request" satisfies Code };
 const Entry = z.number(BAD_ENTRY).int(BAD_ENTRY).positive(BAD_ENTRY);
-// 지금 곡이 이 줄일 때만(넘기기, 이전, 하이라이트). 없으면 확인하지 않는다
+// onTrack: 지금 곡이 이 항목일 때만 조작한다(넘기기, 이전, 하이라이트). 없으면 확인하지 않는다
 const OnTrackBody = z.object({ onTrack: Entry.optional() }, BAD_ENTRY);
 
-// 구간 이동 { position: 초, onTrack? }. "Infinity"(라이브 duration 0에서 클램프를 뚫는다)와 비숫자 문자열은 거부
+// 구간 이동 { position: 초, onTrack? }. "Infinity"(라이브 duration 0에서 클램프를 뚫는다)와 비숫자 문자열은 거부한다
 const BAD_POSITION = { error: "bad-time" satisfies Code };
 const SeekBody = z.object({ position: z.coerce.number(BAD_POSITION).min(0, BAD_POSITION), onTrack: Entry.optional() }, BAD_POSITION);
 
-// 대기열 ID로 옮기기 { entry, before }. before 곡 앞으로, null이면 맨 끝
+// 대기열 ID로 옮기기 { entry, before }. before 곡 앞으로 옮기고, null이면 맨 끝으로 옮긴다
 const MoveEntryBody = z.object({ entry: Entry, before: Entry.nullable() }, BAD_ENTRY);
 
-// 대기열 ID로 여러 곡 빼기 { entries }. 한 요청에 QUEUE_WINDOW_MAX 곡까지(화면은 그보다 많으면 나눠 보낸다)
+// 대기열 ID로 여러 곡 빼기 { entries }
 const RemoveEntriesBody = z.object({ entries: z.array(Entry, BAD_ENTRY).min(1, BAD_ENTRY).max(QUEUE_WINDOW_MAX, BAD_ENTRY) }, BAD_ENTRY);
 
 // 자동재생 { genre }. 장르 이름이면 켜고(바꾸고) null이면 끈다. 모르는 장르는 코어가 거절한다(unknown-genre)
@@ -55,7 +60,7 @@ const QueueWindowQuery = z.object({
   limit: z.coerce.number(BAD_LIMIT).int(BAD_LIMIT).positive(BAD_LIMIT).max(QUEUE_WINDOW_MAX, BAD_LIMIT),
 });
 
-// 곡 추가 { query, single }. 제어문자(CR/LF/NUL 등)는 공백으로. 로그 위조, 외부 도구 인자 오염을 막는다
+// 곡 추가 { query, single }. 제어 문자(CR/LF/NUL 등)는 공백으로 바꿔 로그 위조, 외부 도구 인자 오염을 막는다
 const QUERY_MAX_LEN = 500;
 const BAD_QUERY = { error: "bad-query" satisfies Code };
 const AddBody = z.object(
@@ -69,7 +74,7 @@ const AddBody = z.object(
       .unknown()
       .optional()
       .transform((v) => v === true),
-    // 대기열 맨 앞에(/playfirst). 참일 때만 켜진다
+    // 대기열 맨 앞에 넣는다(/playfirst)
     first: z
       .unknown()
       .optional()
@@ -78,7 +83,7 @@ const AddBody = z.object(
   BAD_QUERY,
 );
 
-// 곡 추가 칸의 검색 ?q=. 곡 추가와 같이 다듬고, 길이 상한은 /search와 같다(SEARCH_MAX_LEN, 화면도 같은 값을 본다)
+// 곡 추가 입력란의 검색 ?q=. 곡 추가와 같이 다듬고, 길이 상한은 /search와 같다
 const SearchQuery = z.object(
   {
     q: z
@@ -90,14 +95,14 @@ const SearchQuery = z.object(
   BAD_QUERY,
 );
 
-// 재생목록 더 넣기의 곡 수. 목록 상태(validState)는 디스코드 쪽과 같이 쓰는 usecases/playlist-more가 본다
+// 재생목록 더 넣기의 곡 수(목록 상태는 usecases/playlist-more가 본다)
 const MoreCount = z.number().int().min(1).max(MAX_COUNT);
 
 // ── 서버 설정 ──
 
 /**
  * 서버 설정 저장(PATCH)의 본문. 바꾸는 필드만 담고, 필드마다 화면이 읽은 값(from)과 바꿀 값(to)을 넣는다.
- * from은 타입만 본다(범위 밖이 된 저장값도 받는다. 값은 경로가 지금 값과 비교한다). 순서는 문제를 알리는 순서다.
+ * from은 타입만 본다(범위 밖이 된 저장값도 받는다. 값은 경로가 현재 값과 비교한다). 순서는 문제를 알리는 순서다.
  * 전용 채널, 재생목록 곡 수, 서버 언어의 to가 null이면 기본값으로 되돌린다. SponsorBlock 구간의 from이 null이면 운영자의 기본 구간을 따르던 것이다
  */
 function settingsPatch({ min, max }: { min: number; max: number }) {
@@ -138,6 +143,40 @@ const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Cod
 
 /** 개인 언어 저장(PUT /api/me/language)의 본문 { language }. 언어 태그이거나 "auto". 쓸 수 있는 언어인지는 라우트에서 검사한다 */
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 운영자의 대행 삭제(POST /api/admin/users/lookup, /erase) { userId }. 디스코드 사용자 id(17 ~ 20자리 숫자 글자) */
+const UserEraseBody = z.object({ userId: z.string({ error: "user-id-invalid" satisfies Code }).regex(/^\d{17,20}$/, { error: "user-id-invalid" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 내 청취 기록 바꾸기(PUT /api/me/listening) { action, agreed? }. agreed: 켤 때 만 14세 이상을 확인했다 */
+const MyListeningBody = z.object({ action: z.enum(["on", "pause", "delete"], { error: "bad-request" satisfies Code }), agreed: z.boolean().optional() }, { error: "bad-request" satisfies Code });
+/** 비공개 세션(PUT /api/me/listening/incognito) { minutes }. 고를 수 있는 길이(분)이거나 null(끄기) */
+const IncognitoBody = z.object({ minutes: z.union([z.number().refine(isIncognitoMinutes), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 청취 기록 찾기 요청. q: 찾을 글(없으면 null), range: 기간(없으면 전체) */
+const HistoryQuerySchema = z.object({ q: z.string().max(HISTORY_QUERY_MAX).nullable(), range: z.enum(HISTORY_RANGES).nullable() }, { error: "bad-request" satisfies Code });
+/** 청취 기록 지우기(POST .../listening/recent/delete). ids: 고른 재생, 아니면 query에 맞는 것 모두(guild: 내 기록을 그 서버의 것만) */
+const HistoryDeleteBody = z.union(
+  [
+    z.object({ ids: z.array(z.string().min(1).max(64)).min(1).max(HISTORY_PICK_MAX) }),
+    z.object({
+      query: HistoryQuerySchema,
+      guild: z
+        .string()
+        .regex(/^\d{1,20}$/)
+        .optional(),
+    }),
+  ],
+  { error: "bad-request" satisfies Code },
+);
+/** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
+const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
+/** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
+const TimeZoneBody = z.object(
+  {
+    timeZone: z
+      .string({ error: "bad-request" satisfies Code })
+      .max(64, { error: "bad-request" satisfies Code })
+      .nullable(),
+  },
+  { error: "bad-request" satisfies Code },
+);
 
 /** 서버 설정 저장(PATCH)의 본문(화면이 보내는 모양) */
 type SettingsPatch = z.input<ReturnType<typeof settingsPatch>>;
@@ -158,7 +197,7 @@ const bgNumber = (min: number, max: number) => z.number(BAD_BACKGROUND).min(min,
 const BackgroundCrop = z.object({ x: bgNumber(0, 1), y: bgNumber(0, 1), w: bgNumber(0, 1).positive(BAD_BACKGROUND), h: bgNumber(0, 1).positive(BAD_BACKGROUND) }, BAD_BACKGROUND).refine((crop) => crop.x + crop.w <= 1 + 1e-6 && crop.y + crop.h <= 1 + 1e-6, BAD_BACKGROUND);
 // 쓸 구간(초). 1초 이상(영상 길이 안인지는 경로가 본다)
 const BackgroundRange = z.tuple([bgNumber(0, Number.MAX_SAFE_INTEGER), bgNumber(0, Number.MAX_SAFE_INTEGER)], BAD_BACKGROUND).refine(([from, to]) => to - from >= 1, BAD_BACKGROUND);
-// 편집 적용 { crop, range, thumbAt, rotate, flip }. 썸네일 장면은 구간 안. 회전, 반전이 없던 때의 편집(백업)은 그대로로
+// 편집 적용 { crop, range, thumbAt, rotate, flip }. 썸네일 장면은 구간 안이어야 한다. rotate, flip이 없는 편집(백업)은 회전, 반전 없음으로 읽는다
 const BackgroundEditBody = z.object({ crop: BackgroundCrop, range: BackgroundRange.nullable(), thumbAt: bgNumber(0, Number.MAX_SAFE_INTEGER).nullable(), rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)], BAD_BACKGROUND).default(0), flip: z.boolean(BAD_BACKGROUND).default(false) }, BAD_BACKGROUND).refine((edit) => edit.thumbAt === null || edit.range === null || (edit.thumbAt >= edit.range[0] && edit.thumbAt <= edit.range[1]), BAD_BACKGROUND);
 // 크기 추산 다시 세기 { crop, range }
 const BackgroundEstimateBody = z.object({ crop: BackgroundCrop, range: BackgroundRange.nullable() }, BAD_BACKGROUND);
@@ -209,6 +248,22 @@ const TrackCacheWriteBody = z.object({ ops: z.array(TrackCacheOpBody, BAD_TRACK_
 const TrackCacheInspectBody = z.object({ requestKey: tcUrl.optional(), audioUrl: tcUrl.optional() }, BAD_TRACK_CACHE);
 const TrackCacheProbeBody = z.object({ audioUrls: z.array(tcUrl, BAD_TRACK_CACHE) }, BAD_TRACK_CACHE);
 
+// ── 청취 기록 표 ──
+
+// 조작의 모양만 본다. 값 검사는 dashboard/listening-db가 조작 번호와 함께 본다
+const BAD_LISTENING = { error: "bad-request" satisfies Code };
+const lsText = z.string(BAD_LISTENING).min(1, BAD_LISTENING).max(2048, BAD_LISTENING);
+const lsNames = z.array(lsText, BAD_LISTENING).max(100, BAD_LISTENING);
+const lsExpect = z.number(BAD_LISTENING).int(BAD_LISTENING).min(1, BAD_LISTENING).nullable();
+const lsKind = z.enum(["artist", "song"], BAD_LISTENING);
+const lsOp = <O extends string, T extends z.ZodRawShape>(op: O, shape: T) => z.object({ op: z.literal(op, BAD_LISTENING), ...shape }, BAD_LISTENING);
+const ListeningFieldsBody = z.object({ kind: z.enum(EDITABLE_KINDS, BAD_LISTENING).optional(), artists: lsNames.optional(), title: lsText.nullable().optional(), work: lsText.nullable().optional() }, BAD_LISTENING);
+const ListeningOpBody = z.union(
+  [lsOp("set", { target: lsText, fields: ListeningFieldsBody, expect: lsExpect }), lsOp("confirm", { target: lsText, artists: lsNames, title: lsText, expect: lsExpect }), lsOp("link", { kind: z.literal("artist", BAD_LISTENING), a: lsText, b: lsText }), lsOp("link", { kind: z.literal("song", BAD_LISTENING), artists: lsNames, a: lsText, b: lsText }), lsOp("cut", { kind: lsKind, aKey: lsText, bKey: lsText }), lsOp("undo", { id: z.number(BAD_LISTENING).int(BAD_LISTENING).min(1, BAD_LISTENING) })],
+  BAD_LISTENING,
+);
+const ListeningWriteBody = z.object({ ops: z.array(ListeningOpBody, BAD_LISTENING) }, BAD_LISTENING);
+
 // ── 초기화 ──
 
 const BAD_RESET = { error: "bad-request" satisfies Code };
@@ -219,6 +274,7 @@ const ResetBody = z.discriminatedUnion(
     z.object({ kind: z.literal("bot-settings", BAD_RESET) }, BAD_RESET),
     z.object({ kind: z.literal("guild-settings", BAD_RESET) }, BAD_RESET),
     z.object({ kind: z.literal("user-data", BAD_RESET) }, BAD_RESET),
+    z.object({ kind: z.literal("listening", BAD_RESET) }, BAD_RESET),
     z.object({ kind: z.literal("display", BAD_RESET) }, BAD_RESET),
     z.object({ kind: z.literal("all", BAD_RESET), confirmName: z.string(BAD_RESET).max(200, BAD_RESET) }, BAD_RESET),
   ],
@@ -227,6 +283,9 @@ const ResetBody = z.discriminatedUnion(
 
 export {
   parse,
+  RetentionBody,
+  IncognitoBody,
+  HistoryDeleteBody,
   OnTrackBody,
   SeekBody,
   MoveEntryBody,
@@ -252,8 +311,12 @@ export {
   TrackCacheWriteBody,
   TrackCacheInspectBody,
   TrackCacheProbeBody,
+  ListeningWriteBody,
   ResetBody,
+  UserEraseBody,
   MyLanguageBody,
+  MyListeningBody,
+  TimeZoneBody,
   QUERY_MAX_LEN,
   SearchQuery,
 };

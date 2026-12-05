@@ -1,4 +1,7 @@
-// 로그 문구: 자동재생(autoplay 분류). 소스에서 후보 받기, AI 보조 판정, 토큰 세기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 자동재생(autoplay 분류)
 
 const autoplay = {
   tokenCountFailed: ({ provider, model, error }: { provider: string; model: string; error: string }) => `토큰 세기 실패(${provider}, ${model}): ${error}`,
@@ -37,7 +40,7 @@ const autoplay = {
   vocaTagNotFound: ({ site, name }: { site: string; name: string }) => `${site}에 없는 태그: ${name}`,
   vocaArtistNotFound: ({ site, name }: { site: string; name: string }) => `${site}에서 찾지 못한 이름: ${name}`,
   vocaWindowPicked: ({ type, total, depth }: { type: string; total: string; depth: string }) => `${type}: 조건에 맞는 ${total}곡 중 상위 ${depth}곡에서 선택`,
-  aiAssistCallsFailed: ({ calls }: { calls: number }) => `(${calls}번 불러 모두 실패)`,
+  aiAssistCallsFailed: ({ calls }: { calls: number }) => `(${calls}번 호출해 모두 실패)`,
   verdictUnreadable: () => `판정을 읽지 못함`,
   verdictAnswerPreview: ({ length, preview }: { length: number; preview: string }) => `답 ${length}자: ${preview}`,
   judgeTotalTimedOut: () => `판정 상한 초과`,

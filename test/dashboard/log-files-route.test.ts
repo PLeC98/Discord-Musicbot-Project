@@ -1,4 +1,7 @@
-// src/dashboard/routes/log-files.ts: 로그 파일 목록, 한 쪽, 다운로드(운영자만, 목록의 이름만, 파일 로그를 끄면 없음)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/routes/log-files.ts: 로그 파일 목록, 한 페이지, 다운로드(운영자만, 목록의 이름만, 파일 로그를 끄면 없음)
 
 import fs from "fs";
 import os from "os";
@@ -36,7 +39,7 @@ after(() => {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
-test("목록과 한 쪽: 운영자는 파일 목록, 필터링한 줄을 받는다", async () => {
+test("목록과 한 페이지: 운영자는 파일 목록, 필터링한 줄을 받는다", async () => {
   const list = (await (await fetch(`${base}/files`)).json()) as LogFileList;
   assert.equal(list.enabled, true);
   assert.deepEqual(

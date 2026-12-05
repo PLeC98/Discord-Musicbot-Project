@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 키워드 소스.
 
 import { pick } from "./http.ts";
@@ -15,9 +18,9 @@ async function keyword(source: GenreSource, { search = (query, limit) => youtube
   if (!word) return [];
   const results = (await search(word, 15)) || [];
   // fromSearch: 검색 결과라 제목을 못 믿는다는 표시다. AI 보조가 이것만 판정한다(autoplay/assist)
-  // 주소를 직접 주는 소스는 출처가 곧 정답이라 물을 것이 없다.
-  // 제목 없는 곡은 후보로 삼지 않는다(후보의 제목으로 선택하고 겹침을 구분한다). 가수 자리는 채널명(사용자가 넣은 유튜브 곡과 같다)
-  return results.flatMap((r) => (r.audioUrl && r.title && !r.isLive ? [{ title: r.title, artist: r.artist || undefined, durationSec: r.duration, youtubeUrl: r.audioUrl, thumbnail: r.thumbnail, fromSearch: true, sourceKey: r.id != null ? `yt:${r.id}` : r.audioUrl }] : []));
+  // 주소를 직접 주는 소스는 출처가 곧 정답이라 판정을 요청할 것이 없다.
+  // 제목 없는 곡은 후보로 삼지 않는다(후보의 제목으로 선택하고 겹침을 구분한다). 가수 자리에는 채널명을 넣는다(사용자가 넣은 유튜브 곡과 같다)
+  return results.flatMap((r) => (r.audioUrl && r.title && !r.isLive ? [{ title: r.title, artist: r.artist || undefined, durationSec: r.duration, youtubeUrl: r.audioUrl, thumbnail: r.thumbnail, fromSearch: true, artistIs: "channel" as const, sourceKey: r.id != null ? `yt:${r.id}` : r.audioUrl }] : []));
 }
 
 export { keyword };

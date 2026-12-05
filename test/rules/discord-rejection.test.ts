@@ -1,4 +1,7 @@
-// src/rules/discord-rejection.ts: 디스코드가 요청을 거절한 오류(숫자 코드)를 부류로 나누고, 로그 줄에 요청을 싣되 경로 안의 상호작용 토큰은 가린다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/discord-rejection.ts: 디스코드가 요청을 거절한 오류(숫자 코드)를 부류로 나누고, 로그 줄에 요청을 담되 경로 안의 상호작용 토큰은 가린다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

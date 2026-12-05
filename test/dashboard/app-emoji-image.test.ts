@@ -1,4 +1,7 @@
-// src/dashboard/app-emoji-image.ts: 올린 그림으로 앱 이모지 만들기(돌리고, 뒤집고, 정사각형으로 자르고, 128px).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/app-emoji-image.ts: 올린 이미지로 앱 이모지 만들기(돌리고, 뒤집고, 정사각형으로 자르고, 128px).
 // 방향은 귀퉁이 색으로 본다: 원본은 왼쪽 위 40×40만 빨갛고 나머지는 파랗다
 
 import { test } from "node:test";
@@ -100,7 +103,7 @@ test("자를 영역이 돌린 이미지 밖이면 거절", async () => {
   await assert.rejects(makeEmojiImage(await marked(200, 100), edit({ rotate: 90, left: 150 })), { code: "EMOJI_EDIT" });
 });
 
-test("움직이는 그림: 프레임마다 같은 편집, 프레임 수와 지연, 반복이 그대로", async () => {
+test("움직이는 이미지: 프레임마다 같은 편집, 프레임 수와 지연, 반복이 그대로", async () => {
   const colors = [RED, [0, 255, 0], BLUE];
   const frames = await Promise.all(
     colors.map(([r, g, b]) =>
@@ -136,7 +139,7 @@ test("디스코드 한도(256KiB)를 넘으면 거절한다", async () => {
 
 test("프레임이 너무 많으면 만들기 전에 거절한다", async () => {
   const count = MAX_FRAMES + 1;
-  // 비슷한 프레임은 GIF 인코더가 합치므로 프레임마다 흰 점 하나를 다른 자리에(검은 20×20)
+  // 비슷한 프레임은 GIF 인코더가 합치므로 프레임마다 흰 점 하나를 다른 자리에 찍는다(검은 20×20)
   const side = 20;
   const frames = Buffer.alloc(side * side * 4 * count);
   for (let i = 0; i < count; i++) {

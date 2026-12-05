@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/resuming-body.ts: 크기를 모르는 본문이 끊기면 받은 위치부터 이어 받는다. 206은 Content-Range 시작과 전체 크기를, 구간을 무시한 200은 검증값을 확인하고 받은 만큼 버린다.
 // 바뀐 본문, 어긋난 구간, 416, 짧은 응답, 버릴 앞부분 상한 초과는 재시도하지 않는 실패. 취소하면 요청과 본문을 닫고, 읽는 쪽이 멈추면 본문을 멈춘다
 

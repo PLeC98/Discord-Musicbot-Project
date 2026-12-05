@@ -1,4 +1,7 @@
-// dashboard/src/composables/screen-language: 시작할 때 따를 값(계정, 브라우저 기억, 이번 로그인 화면에서 고른 것)과 고른 값으로 화면 언어를 정하는 순서
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// dashboard/src/composables/screen-language: 시작할 때 따를 값(계정, 브라우저 기억, 이번 로그인 화면에서 선택한 것)과 선택한 값으로 표시 언어를 정하는 순서
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +27,7 @@ test("정한 적 없는 계정: 이번 로그인 화면에서 고른 언어만 �
   assert.deepEqual(startChoice({ account: null, stored: "auto", picked: true }), { choice: "auto", toAccount: null });
 });
 
-test("화면 언어: 고른 언어가 목록에 있으면 그 언어, 없으면 자동(브라우저 언어 → 봇 기본 언어 → 기준 언어)", () => {
+test("표시 언어: 고른 언어가 목록에 있으면 그 언어, 없으면 자동(브라우저 언어 → 봇 기본 언어 → 기준 언어)", () => {
   const both = [KO, PSEUDO];
   assert.equal(resolve(TEST_LANGUAGE, ["en-US"], both, "ko"), TEST_LANGUAGE);
   assert.equal(resolve(TEST_LANGUAGE, ["en-US"], [KO], "ko"), "ko", "테스트 언어를 끈 뒤");

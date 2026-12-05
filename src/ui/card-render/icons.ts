@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 그리는 이미지(/system 카드, /queue 썸네일)의 아이콘(Material Symbols Rounded). 윤곽은 scripts/build-discord-icons.ts가 data/discord-icons/card-icons.json에 뽑는다
 
 /** 카드 제목, 현황 줄, 썸네일이 없는 칸의 아이콘. 채우지 않은 모양 */

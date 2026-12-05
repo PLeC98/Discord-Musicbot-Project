@@ -1,4 +1,7 @@
-// 한국어 로그 문구 번들 전부(로그 문구 진입점 infra/log/text만 부른다). 네임스페이스는 로그 분류(category)를 따른다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 한국어 로그 문구 번들 전부(로그 문구 진입점 infra/log/text만 import한다). 네임스페이스는 로그 분류(category)를 따른다
 
 export { config } from "./config.ts";
 export { failure } from "./failure.ts";
@@ -33,7 +36,6 @@ export { soundcloud } from "./soundcloud.ts";
 export { commands } from "./commands.ts";
 export { events } from "./events.ts";
 export { dashboard } from "./dashboard.ts";
-export { backup } from "./backup.ts";
 export { build } from "./build.ts";
 export { move } from "./move.ts";
 export { install } from "./install.ts";

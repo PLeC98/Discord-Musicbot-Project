@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/stay.ts: 24/7 켜기, 끄기. 자리는 봇이 있는 채널(없으면 부른 사람의 채널에 붙은 뒤), 스테이지는 받지 않는다
 
 import { test, after, afterEach } from "node:test";
@@ -17,7 +20,7 @@ afterEach(() => staySeats.clear("g1"));
 const guild = fake<Guild>({ id: "g1", name: "서버" });
 const member = (mod = true) => fake<GuildMember>({ id: "u1", user: { tag: "사람" }, guild, permissions: { has: () => mod }, voice: { channel: null } });
 
-// 음성에 붙어 있는 플레이어. reconsider를 부른 횟수를 센다
+// 음성에 붙어 있는 플레이어. reconsider를 호출한 횟수를 센다
 function seated(channel: { id: string; name: string; type?: ChannelType }) {
   const seen = { reconsider: 0 };
   const player = { voice: { isAlive: () => true }, voiceChannel: channel, idle: { reconsider: () => void seen.reconsider++ } };
@@ -29,7 +32,6 @@ test("켜기: 봇이 있는 채널을 자리로 적고 퇴장 판정을 다시 �
   const { bot, seen } = seated({ id: "vc1", name: "음성", type: ChannelType.GuildVoice });
   assert.deepEqual(await stay.turnOn(bot, { guild, member: member() }), { ok: true, kind: "on", channelId: "vc1", already: false });
   assert.equal(staySeats.seatOf("g1")?.channelId, "vc1");
-  assert.equal(staySeats.seatOf("g1")?.setBy, "u1");
   assert.deepEqual(await stay.turnOn(bot, { guild, member: member() }), { ok: true, kind: "on", channelId: "vc1", already: true });
   assert.equal(seen.reconsider, 2);
 });
@@ -65,14 +67,14 @@ test("켜기 거절: 스테이지 채널이면 거절한다", async () => {
 
 test("끄기: 상주 설정을 삭제하고 퇴장 여부를 다시 판단한다. 켜져 있지 않았으면 already", async () => {
   const { bot, seen } = seated({ id: "vc1", name: "음성", type: ChannelType.GuildVoice });
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   assert.deepEqual(await stay.turnOff(bot, { guild, member: member() }), { ok: true, kind: "off", already: false });
   assert.equal(staySeats.seatOf("g1"), null);
   assert.equal(seen.reconsider, 1);
   assert.deepEqual(await stay.turnOff(bot, { guild, member: member() }), { ok: true, kind: "off", already: true });
 });
 
-test("켜기: 저장 직전에 확인(go, 대시보드의 로그인 세션)을 다시 부르고, 예외를 던지면 자리를 적지 않는다", async () => {
+test("켜기: 저장 직전에 확인(go, 대시보드의 로그인 세션)을 다시 호출하고, 예외를 던지면 자리를 적지 않는다", async () => {
   const { bot } = seated({ id: "vc1", name: "음성", type: ChannelType.GuildVoice });
   const ended = new Error("세션 끝남");
   await assert.rejects(

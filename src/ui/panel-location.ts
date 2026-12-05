@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버당 하나뿐인 현재 재생 패널의 위치. 어느 채널의 어느 메시지인지 DB에 남긴다.
 // 메모리 참조(player.nowPlayingMessage)는 재생이 끝나거나 재시작하면 없어지므로, 옛 패널을 치우는 기준은 이 기록이다.
 
@@ -14,7 +17,7 @@ import { L } from "../infra/log/text.ts";
 
 const { UnknownChannel: UNKNOWN_CHANNEL, UnknownMessage: UNKNOWN_MESSAGE, UnknownWebhook: UNKNOWN_WEBHOOK } = RESTJSONErrorCodes;
 
-/** 채널의 웹훅을 찾는 쪽(NowPlayingPanel). deleteWebhookCache는 디스코드에서 삭제된 웹훅을 캐시에서 지운다 */
+/** 채널의 웹훅을 찾는 쪽(NowPlayingPanel) */
 type Embeds = { getOrCreateWebhook(channel: GuildBasedChannel): Promise<Hook | null>; deleteWebhookCache(channelId: string): void };
 /** 기록 저장소. 테스트는 가짜를 준다 */
 type Store = Pick<typeof panelRecords, "getPanel" | "setPanel">;
@@ -24,7 +27,7 @@ type Payload = Parameters<WebhookClient["editMessage"]>[1];
 class PanelLocation {
   embeds: Embeds;
   store: Store;
-  /** 서버마다 차례(infra/keyed-serial). 기록을 읽고 바꾸는 사이에 다른 게시가 끼지 않게 */
+  /** 서버마다 차례(infra/keyed-serial). 기록을 읽고 바꾸는 사이에 다른 게시가 끼지 않게 한다 */
   serial = keyedSerial();
 
   constructor(embeds: Embeds, store: Store = panelRecords) {

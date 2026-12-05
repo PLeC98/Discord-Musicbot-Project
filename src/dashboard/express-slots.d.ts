@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 서버가 세션과 앱(app.locals)에 매단 것
 
 import type { BotContext } from "../app/bot-context.ts";

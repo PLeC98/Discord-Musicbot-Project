@@ -1,0 +1,8 @@
+Spotify brand asset
+
+The Spotify icon from the Spotify for Developers design guidelines
+(https://developer.spotify.com/documentation/design), redistributed unmodified.
+Spotify and the Spotify logo are trademarks of Spotify AB. This file is not
+covered by the license of this project. It is used only as the guidelines permit:
+to show that content comes from Spotify and to link to it.
+This project is not affiliated with or endorsed by Spotify.

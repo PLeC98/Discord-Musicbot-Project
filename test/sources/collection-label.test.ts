@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/lookup.ts, src/ui/added-notice.ts: 여러 곡을 담은 출처(재생목록, 앨범, 아티스트)를 구분해 대기열 추가를 안내한다
 
 import { test } from "node:test";
@@ -12,12 +15,12 @@ import { post } from "../../src/ui/frame.ts";
 import { textsOf } from "../helpers/cv2.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
-// 추가 안내가 보인 글자(ui/added-notice)
+// 추가 안내가 표시한 글자(ui/added-notice)
 const addedText = (tracks: Array<{ title?: string | null }>, collection: string | null, insertFirst = false, notice = {}) => textsOf(post(addedView(KO, { tracks, collection, insertFirst, notice })))[0];
 
 const songs = (n: number) => Array.from({ length: n }, (_, i) => tracks.youtube(`v${i}`, { title: `곡${i}` }));
 
-test("스포티파이 링크의 종류가 collection으로 실린다", async () => {
+test("스포티파이 링크의 종류가 collection으로 담긴다", async () => {
   const sources = { spotify: { ...spotifySource, getCollection: async () => ({ tracks: songs(3), total: 3, nextOffset: 3 }) } };
   for (const [url, expected] of [
     ["https://open.spotify.com/album/1IugbCvkbYTkcCcD0WbQHe", "album"],
@@ -39,7 +42,7 @@ test("유튜브 재생목록은 playlist", async () => {
   assert.equal(r.collection, "playlist");
 });
 
-test("유튜브 재생목록에서 뺀 곡(삭제, 비공개 영상)을 싣고, 구간이 모두 빠졌으면 nothing-playable", async () => {
+test("유튜브 재생목록에서 뺀 곡(삭제, 비공개 영상)을 담고, 구간이 모두 빠졌으면 nothing-playable", async () => {
   const some = { youtube: { ...youtubeSource, getPlaylist: async () => ({ tracks: songs(2), skipped: 3 }) } };
   const r = await lookup.findTracks("https://www.youtube.com/playlist?list=PL123", undefined, undefined, some);
   assert.deepEqual([r.success, r.tracks?.length, r.skipped], [true, 2, 3]);

@@ -1,4 +1,7 @@
-// 봇 정보 탭의 ffmpeg 줄에 보내는 상태(대시보드 공유 타입). Node를 부르지 않는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇 정보 탭의 ffmpeg 줄에 보내는 상태(대시보드 공유 타입). Node를 import하지 않는다
 
 /**
  * version: 쓰는 ffmpeg의 버전. source: 찾은 곳(env: FFMPEG_PATH, installed: vendor/ffmpeg의 설치본, previous: 이전 설치본, path: PATH).

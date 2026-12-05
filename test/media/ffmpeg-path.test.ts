@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/path.ts: ffmpeg 경로 해석의 단일 출처.
 //
 // 재생과 캐시 변환은 같은 ffmpeg를 쓴다. 다르면 어느 바이너리가 도는지 알 수 없어 플랫폼별 빌드 결함을 진단할 수 없다.
@@ -82,7 +85,7 @@ test("설치본이 실행되지 않으면 이전 설치본으로 뜨고, 기동 
   if (read.kind === "ok") assert.deepEqual([read.state.active?.folder, read.state.previous, read.state.rejected], [good.folder, null, [broken.release]]);
 });
 
-test("ffmpegInfo: 지금 쓰는 ffmpeg와 기록의 고정, 물린 릴리스, 기본 릴리스를 반환하고, 부를 때마다 기록을 새로 읽는다", (t) => {
+test("ffmpegInfo: 지금 쓰는 ffmpeg와 기록의 고정, 물린 릴리스, 기본 릴리스를 반환하고, 호출할 때마다 기록을 새로 읽는다", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ffmpeg-info-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
   const pin = "autobuild-2026-09-30-12-59";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder } from "discord.js";
 import { nextLoopMode } from "../../rules/loop-cycle.ts";
 import { answerLoop } from "../interactions/control-answers.ts";
@@ -16,7 +19,7 @@ const exported: GuildCommand = {
     const player = bot.players.get(interaction.guild.id);
     const option = interaction.options.getString("mode");
     // 모드를 선택하지 않으면 반복 버튼처럼 다음 모드로
-    const mode = option ? (option === "off" ? false : option) : nextLoopMode(player?.loop ?? false);
+    const mode = option ?? nextLoopMode(player?.loop ?? "off");
     await answerLoop(interaction, player, mode);
   },
 };

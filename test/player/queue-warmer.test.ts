@@ -1,9 +1,8 @@
-// src/player/queue-warmer.ts: 대기열 앞부분을 캐시에 올린 상태로 유지하는 계약
-//
-// 핵심은 "언제 움직이지 않는가"다. 조작이 진행 중일 때 다운로드를 시작하면 곧 쓸모없어질 곡을
-// 계속 다운로드하게 된다(곡 하나가 틱 하나로 끝나지도 않는다).
-//
-// 협력자는 전부 주입해 실 파일, 네트워크 없이 판정만 검증한다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/player/queue-warmer.ts: 대기열 앞부분을 캐시에 올려 두는 계약. 핵심은 조작 중에 움직이지 않는 것이다(움직이면 곧 쓸모없어질 곡을 계속 다운로드한다).
+// 협력자는 전부 주입해 실 파일, 네트워크 없이 판정만 본다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -31,7 +30,7 @@ type Options = {
   warm?: WarmerDeps["warm"];
 };
 
-function makeWarmer({ queue = [], currentTrack = null, loop = false, cached = new Set(), busy = new Set(), fail = new Set(), guildId = "g1", warm }: Options = {}) {
+function makeWarmer({ queue = [], currentTrack = null, loop = "off", cached = new Set(), busy = new Set(), fail = new Set(), guildId = "g1", warm }: Options = {}) {
   const warmed: Array<string | undefined> = [];
   const protection: Array<{ gid: string; keys: string[] }> = [];
   const player: WarmerHost = { queue, currentTrack, loop, guild: { id: guildId } };
@@ -196,7 +195,7 @@ test("루프 도중 대기열이 바뀌면 멈추고, 다음 안정된 틱이 �
   const warmed: Array<string | undefined> = [];
   let release = () => {};
 
-  const player: WarmerHost = { queue, currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue, currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 0,
@@ -246,7 +245,7 @@ test("실패한 곡을 무한히 재시도하지 않는다", async () => {
 
   assert.equal(warmed.filter((k) => k === "yt:bad").length, 1, "이번 서명에서는 한 번만 시도한다");
   assert.ok(warmed.includes("yt:ok"), "실패가 나머지를 막지 않는다");
-  // 원인은 다운로드가 error로 남긴다. 여기서는 결과만 debug로(두 줄이 되지 않게)
+  // 원인은 다운로드가 error로 남기므로 여기서는 결과만 debug로 남긴다(두 줄이 되지 않게)
   const lines = sink.buffer.filter((e) => e.text.includes("사전 캐싱 실패"));
   assert.ok(lines.length > 0 && lines.every((e) => e.level === "debug"), JSON.stringify(lines.map((e) => e.level)));
 });
@@ -311,7 +310,7 @@ test("보호 집합을 통째로 교체한다. 큐에서 빠진 키는 사라진
   warmer.tick();
   await settle();
 
-  assert.deepEqual(protection.at(-1)?.keys, ["yt:b"], "해제를 따로 부르지 않아도 빠진다");
+  assert.deepEqual(protection.at(-1)?.keys, ["yt:b"], "해제를 따로 호출하지 않아도 빠진다");
 });
 
 test("아직 캐시되지 않은 키도 보호한다 (예열이 끝나기 전에 퇴거가 돌 수 있다)", async () => {
@@ -386,7 +385,7 @@ test("키가 정해지면 다음 틱에 다시 다운로드하지 않는다", as
   const cached = new Set<string | undefined>();
   const warmed: string[] = [];
 
-  const player: WarmerHost = { queue: [spotify], currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue: [spotify], currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 0,
@@ -459,7 +458,7 @@ test("사용자가 넣은 곡은 빼지 않는다. 없어졌다는 것을 알아
 test("곡 사이에 쉬는 도중 멈추면 루프가 끝나고, 다시 시작하면 이어 다운로드한다", async () => {
   const warmed: Array<string | undefined> = [];
   const cached = new Set<string | undefined>();
-  const player: WarmerHost = { queue: [track("a"), track("b")], currentTrack: null, loop: false, guild: { id: "g1" } };
+  const player: WarmerHost = { queue: [track("a"), track("b")], currentTrack: null, loop: "off", guild: { id: "g1" } };
   const warmer = new QueueWarmer(player, {
     ahead: 5,
     gapMs: 60_000, // 곡 사이 쉬기. 멈추지 않으면 테스트 동안 깨지 않는다

@@ -1,5 +1,7 @@
-// vendor/ffmpeg 정리. 규칙은 infra/version-folders와 같고, 버전 폴더 이름(<릴리스>-<받은 시각>)과 기록(media/ffmpeg/state)만 넘긴다.
-// 봇이 기동 시 맞추기 뒤에(경로를 정하기 전) 부르고, 업데이트 탭의 외부 프로그램 이전 버전 카드가 이전 설치본까지 삭제하도록 부른다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// vendor/ffmpeg 정리. 규칙은 infra/version-folders와 같고, 버전 폴더 이름(<릴리스>-<받은 시각>)과 기록(media/ffmpeg/state)만 넘긴다
 
 import { readState, writeState, type FfmpegState } from "./state.ts";
 import { cleanupVersions, previewVersionsCleanup, type CleanupOptions, type VersionStore } from "../../infra/version-folders.ts";

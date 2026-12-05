@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/uploads.ts: 큰 파일 업로드의 공간 예약, 청크 위치, 받는 중 잠금, 실패 되돌리기, 가져가기, 정리
 
 import { test, after, afterEach } from "node:test";
@@ -11,7 +14,7 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "uploads-"));
 after(() => fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 5 }));
 afterEach(() => uploads._reset());
 
-/** 남은 공간을 정해 둔 위치. discarded: 지운 위치들 */
+/** 남은 공간을 정해 둔 위치. discarded: 삭제한 위치들 */
 const discarded: string[] = [];
 let room = 1000;
 const targetOf = (id: string): uploads.Target => {

@@ -1,4 +1,7 @@
-// 로그인 배경 편집의 예상 저장 공간(만드는 단계 전부의 크기 하나). 편집 창(보이기, 최대 용량 알림)과 편집 적용(남은 공간 검사)이 같이 쓴다. Node를 부르지 않는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그인 배경 편집의 예상 저장 공간(만드는 단계 전부를 합한 크기). 편집 창과 편집 적용이 같이 쓴다. Node를 import하지 않는다.
 // 영상은 원본을 다운로드할 때 센 초마다의 크기에서 선택한 구간만큼 더하고, 이미지는 정지 이미지 세트의 추산 그대로다.
 
 import type { LoginBackgroundCrop, LoginBackgroundEstimate } from "../dashboard/contract/login-background.ts";

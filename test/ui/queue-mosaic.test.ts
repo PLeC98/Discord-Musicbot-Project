@@ -1,9 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-mosaic: /queue 썸네일 모자이크의 칸 이미지(thumbnails)와 워커에서 그린 한 장(card-render/render)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { cellImagesOf, isArtHost, SIZE, _internals } from "../../src/ui/queue-mosaic/thumbnails.ts";
+import { avatarImageOf, cellImagesOf, isArtHost, SIZE, _internals } from "../../src/ui/queue-mosaic/thumbnails.ts";
 import { sizeOf, PER_ROW } from "../../src/ui/queue-mosaic/layout.ts";
 import { renderQueueMosaic } from "../../src/ui/card-render/render.ts";
 import { remember } from "../helpers/tagged-audio.ts";
@@ -116,7 +119,7 @@ test("워커에서 그린 모자이크: 칸 수에 맞는 크기의 투명한 We
 
 test("로그: 4xx(썸네일 없음)는 warn 을 남기지 않고, 그 밖의 실패는 원인마다 처음 한 번 warn, 다시 만들면 복구 한 줄", async () => {
   // 곡마다 남기는 debug 줄은 빼고 본다
-  const lines = () => sink.buffer.slice(from).flatMap((e) => (e.text.includes("/queue 썸네일 처리") && e.level !== "debug" ? [`${e.level} ${e.text}`] : []));
+  const lines = () => sink.buffer.slice(from).flatMap((e) => (e.text.includes("썸네일 처리(/queue, 리캡 카드)") && e.level !== "debug" ? [`${e.level} ${e.text}`] : []));
   _internals.useFetch(async () => image(320, 180));
   await cellImagesOf([{ thumbnail: yt("logreset000") }]);
   const from = sink.buffer.length;
@@ -128,5 +131,19 @@ test("로그: 4xx(썸네일 없음)는 warn 을 남기지 않고, 그 밖의 실
   await cellImagesOf([{ thumbnail: yt("missing0000") }]);
   await cellImagesOf([{ thumbnail: yt("netfail0001") }, { thumbnail: yt("netfail0002") }]);
   await cellImagesOf([{ thumbnail: yt("recovered00") }]);
-  assert.deepEqual(lines(), ["warn /queue 썸네일 처리 실패: 응답이 5000ms 동안 없음", "info /queue 썸네일 처리 복구(실패 2회)"]);
+  assert.deepEqual(lines(), ["warn 썸네일 처리(/queue, 리캡 카드) 실패: 응답이 5000ms 동안 없음", "info 썸네일 처리(/queue, 리캡 카드) 복구(실패 2회)"]);
+});
+
+test("리캡 카드 서명의 봇 아바타는 디스코드 CDN의 아바타 주소만 받고, 그 밖의 주소는 받지 않는다", async () => {
+  const asked: string[] = [];
+  _internals.useFetch(async (url) => {
+    asked.push(url);
+    return image(128, 128, "png");
+  });
+  const avatar = await avatarImageOf("https://cdn.discordapp.com/avatars/1/abc.png?size=128");
+  assert.ok(avatar && (await sharp(avatar).metadata()).format === "jpeg");
+  assert.equal(await avatarImageOf("https://cdn.discordapp.com/attachments/1/2/x.png"), null, "아바타가 아닌 디스코드 파일");
+  assert.equal(await avatarImageOf("https://example.com/avatars/x.png"), null, "다른 서버");
+  assert.equal(await avatarImageOf(null), null);
+  assert.deepEqual(asked, ["https://cdn.discordapp.com/avatars/1/abc.png?size=128"]);
 });

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 도구의 git 저장소를 태그에 고정한 커밋으로 깨끗하게 체크아웃한다(설치 스크립트용).
 // 태그는 옮길 수 있어 커밋을 함께 고정하고, 원격 저장소의 태그를 늘 다시 fetch해 대조한다. 맞지 않으면 아무것도 풀지 않고 실패한다.
 // 막는 것은 원격 저장소 쪽(옮겨진 태그, 바뀐 저장소)이다. 이 PC에서 체크아웃의 .git(replace 참조, 훅)이나 폴더를 고칠 수 있는 쪽은 막지 않는다: 그 쪽은 봇이 실행하는 빌드 결과를 바로 고칠 수 있다
@@ -56,7 +59,7 @@ async function checkoutPinned({ dir, repo, tag, commit, git, log }: { dir: strin
 
   log?.(`git checkout --force --detach ${commit}`);
   await git(["checkout", "--force", "--detach", commit], dir);
-  // 이전 설치가 남긴 것(스테이징된 변경은 checkout --force가, 추적하지 않는 파일과 무시 파일은 clean이 지운다)이 빌드에 섞이지 않게
+  // 이전 설치가 남긴 것(스테이징된 변경은 checkout --force가, 추적하지 않는 파일과 무시 파일은 clean이 지운다)이 빌드에 섞이지 않게 한다
   await git(["clean", "-ffdx"], dir);
   const head = (await git(["rev-parse", "HEAD"], dir)).trim();
   const dirty = (await git(["status", "--porcelain", "--ignored"], dir)).trim();

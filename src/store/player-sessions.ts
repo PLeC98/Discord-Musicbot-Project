@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 플레이어 세션 저장소. 서버당 세션 한 행 + 현재곡, 대기열, 기록 트랙 행.
 // DB는 재시작 복원용 사본이다. 재생 중의 원본은 메모리 배열이고, 슬롯 안의 행 순서는 그 배열 순서와 같다.
 // 그래서 i번째 곡은 seq를 들고 다니지 않고 `ORDER BY seq LIMIT 1 OFFSET i`로 찾는다.
@@ -9,6 +12,8 @@ import { SessionTrackRow, checked } from "./rows.ts";
 import type { SessionTrackRow as TrackRow } from "./rows.ts";
 import { isAudioFoundBy } from "../rules/audio-found-by.ts";
 import { L } from "../infra/log/text.ts";
+import type { RequestMeta } from "../rules/listening.ts";
+import type { Loop } from "../rules/loop-cycle.ts";
 
 // 끼워넣을 때 양옆의 중간값을 쓰므로 간격이 클수록 재번호 없이 오래 버틴다
 const GAP = 1_000_000_000;
@@ -18,9 +23,8 @@ const SEQ_LIMIT = Number.MAX_SAFE_INTEGER - GAP;
 const TRACK_COLUMNS = ["track_id", "page_url", "request_key", "audio_url", "title", "artist", "album", "duration_sec", "thumbnail", "platform", "is_live", "requester_id", "entry", "audio_found_by"] as const;
 
 type Slot = "current" | "queue" | "history";
-type LoopMode = "off" | "track" | "queue";
 
-/** 저장할 곡. 대기열의 곡에 되읽은 곡의 필드(requesterId)가 섞여 온다. 여기서 읽는 필드만 */
+/** 저장할 곡(여기서 읽는 필드만 적는다). 대기열의 곡에 되읽은 곡의 필드(requesterId)가 섞여 온다 */
 type TrackIn = {
   id?: string | null;
   pageUrl?: string | null;
@@ -36,6 +40,12 @@ type TrackIn = {
   requestedBy?: { id?: string | null } | null;
   requesterId?: string | null;
   audioFoundBy?: string | null;
+  /** 청취 기록이 남기는 것(session_track_marks) */
+  addedVia?: string | null;
+  autoplay?: boolean;
+  autoplayGenre?: string | null;
+  pickedFrom?: string | null;
+  requestMeta?: Record<string, unknown> | null;
   /** 대기열 항목 번호(열거되지 않는 필드라 펼쳐 넘기면 빠진다. 곡 객체를 그대로 넘긴다) */
   readonly entry?: number;
 };
@@ -46,7 +56,7 @@ type SessionRow = {
   voice_channel_id: string | null;
   text_channel_id: string | null;
   volume: number;
-  loop_mode: LoopMode;
+  loop_mode: Loop;
   autoplay: string | null;
   user_paused: number;
   position_ms: number;
@@ -58,19 +68,42 @@ type SessionState = {
   voiceChannelId?: string | null;
   textChannelId?: string | null;
   volume?: number;
-  loopMode?: LoopMode;
+  loopMode?: Loop;
   autoplay?: string | null;
   userPaused?: boolean;
   positionMs?: number;
   /** 명령 없이 붙는 길(기동 복원, 24/7 자리 지킴이)도 이어 틀어도 되는가. false면 /join으로만 이어 듣는다. 저장할 때 빠지면 true */
   autoResume?: boolean;
+  /** 지금 곡의 청취 기록 재생 id(session_listening) */
+  playId?: string | null;
 };
 
-// 되읽은 트랙 행. 모양을 보기 전이라 열은 모른다(슬롯은 표의 CHECK가 지킨다)
+/** 곡마다 청취 기록이 남기는 것. 항목 번호로 곡 행에 붙인다 */
+type Marks = { addedVia?: "link" | "search" | "playlist"; autoplay?: boolean; autoplayGenre?: string; pickedFrom?: string; requestMeta?: RequestMeta };
+type MarkRow = { entry: number; added_via: string | null; autoplay: number; autoplay_genre: string | null; picked_from: string | null };
+const ADDED_VIA = new Set(["link", "search", "playlist"]);
+
+function withRequestMeta(marks: Map<number, Marks>, entry: number, json: string) {
+  try {
+    marks.set(entry, { ...marks.get(entry), requestMeta: JSON.parse(json) as RequestMeta });
+  } catch {
+    // 못 읽는 요청 메타데이터는 버린다(청취 기록에만 쓰는 값이다)
+  }
+}
+
+function marksOf(row: MarkRow): Marks {
+  const marks: Marks = {};
+  if (row.added_via && ADDED_VIA.has(row.added_via)) marks.addedVia = row.added_via as Marks["addedVia"];
+  if (row.autoplay) marks.autoplay = true;
+  if (row.autoplay_genre) marks.autoplayGenre = row.autoplay_genre;
+  if (row.picked_from) marks.pickedFrom = row.picked_from;
+  return marks;
+}
+
+// 되읽은 트랙 행. 형식을 검사하기 전이라 열의 타입은 모른다(슬롯은 표의 CHECK가 지킨다)
 type RawTrackRow = { guild_id: string; slot: Slot; seq: number; [column: string]: unknown };
 type TrackParams = ReturnType<typeof toRow>;
 
-// 빈 값(undefined, null, "")은 NULL로
 const orNull = <T>(value: T | null | undefined) => value || null;
 
 function toRow(track: TrackIn) {
@@ -112,8 +145,9 @@ function fromRow(row: TrackRow) {
   };
 }
 
-function sessionFromRow(row: SessionRow) {
+function sessionFromRow(row: SessionRow, playId: string | null = null) {
   return {
+    playId,
     voiceChannelId: row.voice_channel_id,
     textChannelId: row.text_channel_id,
     volume: row.volume,
@@ -160,6 +194,20 @@ function queries(conn: Db) {
     allSessions: conn.prepare<[], SessionRow>("SELECT * FROM player_sessions"),
     guildTracks: conn.prepare<[string], RawTrackRow>("SELECT * FROM session_tracks WHERE guild_id = ? ORDER BY slot, seq"),
     allTracks: conn.prepare<[], RawTrackRow>("SELECT * FROM session_tracks ORDER BY guild_id, slot, seq"),
+    putPlayId: conn.prepare<[string, string]>("INSERT INTO session_listening (guild_id, play_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET play_id = excluded.play_id"),
+    dropPlayId: conn.prepare<[string]>("DELETE FROM session_listening WHERE guild_id = ?"),
+    playIdOf: conn.prepare<[string], { play_id: string }>("SELECT play_id FROM session_listening WHERE guild_id = ?"),
+    allPlayIds: conn.prepare<[], { guild_id: string; play_id: string }>("SELECT guild_id, play_id FROM session_listening"),
+    putMarks: conn.prepare<{ guild_id: string; entry: number; added_via: string | null; autoplay: number; autoplay_genre: string | null; picked_from: string | null }>("INSERT OR REPLACE INTO session_track_marks (guild_id, entry, added_via, autoplay, autoplay_genre, picked_from) VALUES (@guild_id, @entry, @added_via, @autoplay, @autoplay_genre, @picked_from)"),
+    guildMarks: conn.prepare<[string], MarkRow>("SELECT entry, added_via, autoplay, autoplay_genre, picked_from FROM session_track_marks WHERE guild_id = ?"),
+    allMarks: conn.prepare<[], MarkRow & { guild_id: string }>("SELECT guild_id, entry, added_via, autoplay, autoplay_genre, picked_from FROM session_track_marks"),
+    dropMarks: conn.prepare<[string]>("DELETE FROM session_track_marks WHERE guild_id = ?"),
+    putFacts: conn.prepare<[string, number, string]>("INSERT OR REPLACE INTO session_track_facts (guild_id, entry, facts) VALUES (?, ?, ?)"),
+    guildFacts: conn.prepare<[string], { entry: number; facts: string }>("SELECT entry, facts FROM session_track_facts WHERE guild_id = ?"),
+    allFacts: conn.prepare<[], { guild_id: string; entry: number; facts: string }>("SELECT guild_id, entry, facts FROM session_track_facts"),
+    dropFacts: conn.prepare<[string]>("DELETE FROM session_track_facts WHERE guild_id = ?"),
+    pruneFacts: conn.prepare<[string, string]>("DELETE FROM session_track_facts WHERE guild_id = ? AND entry NOT IN (SELECT entry FROM session_tracks WHERE guild_id = ? AND entry IS NOT NULL)"),
+    pruneMarks: conn.prepare<[string, string]>("DELETE FROM session_track_marks WHERE guild_id = ? AND entry NOT IN (SELECT entry FROM session_tracks WHERE guild_id = ? AND entry IS NOT NULL)"),
     liveRefs: conn.prepare<[], { audio_url: string }>("SELECT audio_url FROM session_tracks WHERE slot IN ('current', 'queue') AND audio_url IS NOT NULL"),
     frontRefs: conn.prepare<[number], { audio_url: string }>("SELECT audio_url FROM (SELECT audio_url, slot, ROW_NUMBER() OVER (PARTITION BY guild_id, slot ORDER BY seq) AS n FROM session_tracks WHERE slot IN ('current', 'queue')) WHERE audio_url IS NOT NULL AND (slot = 'current' OR n <= ?)"),
   };
@@ -183,7 +231,12 @@ class PlayerSessionStore {
   }
 
   _insert(guildId: string, slot: Slot, seq: number, track: TrackIn) {
-    this.q.insert.run({ guild_id: guildId, slot, seq, ...toRow(track) });
+    const row = toRow(track);
+    this.q.insert.run({ guild_id: guildId, slot, seq, ...row });
+    if (row.entry && (track.addedVia || track.autoplay || track.autoplayGenre || track.pickedFrom)) {
+      this.q.putMarks.run({ guild_id: guildId, entry: row.entry, added_via: orNull(track.addedVia), autoplay: track.autoplay ? 1 : 0, autoplay_genre: orNull(track.autoplayGenre), picked_from: orNull(track.pickedFrom) });
+    }
+    if (row.entry && track.requestMeta) this.q.putFacts.run(guildId, row.entry, JSON.stringify(track.requestMeta));
   }
 
   // 슬롯을 0, GAP, 2, GAP…로 다시 매긴다. 행 id가 바뀌므로 호출한 쪽은 위치를 다시 읽어야 한다.
@@ -231,6 +284,8 @@ class PlayerSessionStore {
       position_ms: Math.max(0, Math.round(s.positionMs ?? 0)),
       auto_resume: s.autoResume === false ? 0 : 1,
     });
+    if (s.playId) this.q.putPlayId.run(guildId, s.playId);
+    else this.q.dropPlayId.run(guildId);
   }
 
   /** /join으로 이어 틀었으니 명령 없이 붙는 길도 이어 틀 수 있는 세션으로 바꾼다. 행의 다른 열은 그대로 둔다 */
@@ -247,6 +302,9 @@ class PlayerSessionStore {
 
   removeSession(guildId: string) {
     this._tx(() => {
+      this.q.dropMarks.run(guildId);
+      this.q.dropFacts.run(guildId);
+      this.q.dropPlayId.run(guildId);
       this.q.deleteGuildTracks.run(guildId);
       this.q.deleteSession.run(guildId);
     });
@@ -254,7 +312,7 @@ class PlayerSessionStore {
 
   // ── 트랙 행 (한 곡씩) ──
 
-  // 지금 곡이 바뀌면 위치도 0으로. 새 곡의 재생이 위치를 쓰기 전에 꺼지면 앞 곡의 위치로 열게 된다
+  // 지금 곡이 바뀌면 위치도 0으로 돌린다. 새 곡의 재생이 위치를 쓰기 전에 꺼지면 앞 곡의 위치로 열게 된다
   setCurrent(guildId: string, track: TrackIn | null | undefined) {
     this._tx(() => {
       this.q.deleteSlot.run(guildId, "current");
@@ -277,7 +335,7 @@ class PlayerSessionStore {
     });
   }
 
-  // 대기열 index번째를 현재곡으로. 있던 현재곡 행은 버린다(기록은 retire가 따로 남긴다). 위치는 setCurrent와 같이 0
+  // 대기열 index번째를 현재곡으로 올린다. 있던 현재곡 행은 버리고(기록은 retire가 따로 남긴다) 위치는 setCurrent와 같이 0으로 돌린다
   take(guildId: string, index: number): boolean {
     return this._tx(() => {
       const row = this.q.rowidAt.get(guildId, "queue", index);
@@ -299,6 +357,9 @@ class PlayerSessionStore {
         this.q.deleteRow.run(oldest.rowid);
       }
       if (requeue) this._insert(guildId, "queue", this._seqAfterLast(guildId, "queue"), track);
+      // 곡이 끝날 때마다 사라진 곡의 것을 치운다(대기열에서 뺀 곡, 기록에서 밀려난 곡)
+      this.q.pruneMarks.run(guildId, guildId);
+      this.q.pruneFacts.run(guildId, guildId);
     });
   }
 
@@ -371,6 +432,8 @@ class PlayerSessionStore {
     this._tx(() => {
       this._ensure(guildId);
       this.q.deleteGuildTracks.run(guildId);
+      this.q.dropMarks.run(guildId);
+      this.q.dropFacts.run(guildId);
       if (current) this._insert(guildId, "current", 0, current);
       queue.forEach((track, i) => this._insert(guildId, "queue", i * GAP, track));
       history.slice(-HISTORY_MAX).forEach((track, i) => this._insert(guildId, "history", i * GAP, track));
@@ -382,11 +445,13 @@ class PlayerSessionStore {
   load(guildId: string) {
     const session = this.q.oneSession.get(guildId);
     if (!session) return null;
-    return { guildId, session: sessionFromRow(session), ...this._group(this.q.guildTracks.all(guildId)) };
+    const marks = new Map(this.q.guildMarks.all(guildId).map((m) => [m.entry, marksOf(m)]));
+    for (const f of this.q.guildFacts.all(guildId)) withRequestMeta(marks, f.entry, f.facts);
+    return { guildId, session: sessionFromRow(session, this.q.playIdOf.get(guildId)?.play_id ?? null), ...this._group(this.q.guildTracks.all(guildId), marks) };
   }
 
-  _group(rows: RawTrackRow[]) {
-    return groupTracks(rows, (row) => this.q.deleteAt.run(row.guild_id, row.slot, row.seq));
+  _group(rows: RawTrackRow[], marks: ReadonlyMap<number, Marks>) {
+    return groupTracks(rows, marks, (row) => this.q.deleteAt.run(row.guild_id, row.slot, row.seq));
   }
 
   loadAll() {
@@ -396,7 +461,19 @@ class PlayerSessionStore {
       if (list) list.push(row);
       else byGuild.set(row.guild_id, [row]);
     }
-    return this.q.allSessions.all().map((s) => ({ guildId: s.guild_id, session: sessionFromRow(s), ...this._group(byGuild.get(s.guild_id) || []) }));
+    const playIds = new Map(this.q.allPlayIds.all().map((r) => [r.guild_id, r.play_id]));
+    const marksByGuild = new Map<string, Map<number, Marks>>();
+    for (const m of this.q.allMarks.all()) {
+      let marks = marksByGuild.get(m.guild_id);
+      if (!marks) marksByGuild.set(m.guild_id, (marks = new Map()));
+      marks.set(m.entry, marksOf(m));
+    }
+    for (const f of this.q.allFacts.all()) {
+      let marks = marksByGuild.get(f.guild_id);
+      if (!marks) marksByGuild.set(f.guild_id, (marks = new Map()));
+      withRequestMeta(marks, f.entry, f.facts);
+    }
+    return this.q.allSessions.all().map((s) => ({ guildId: s.guild_id, session: sessionFromRow(s, playIds.get(s.guild_id) ?? null), ...this._group(byGuild.get(s.guild_id) || [], marksByGuild.get(s.guild_id) ?? new Map()) }));
   }
 
   // 기동 시 고아 파일 정리가 지켜야 할 곡의 음원 주소. 현재곡과 대기열(기록은 다시 다운로드하면 된다)
@@ -410,10 +487,10 @@ class PlayerSessionStore {
   }
 }
 
-type RestoredTrack = ReturnType<typeof fromRow>;
+type RestoredTrack = ReturnType<typeof fromRow> & Marks;
 
-// 모양이 틀린 행은 버리고 DB에서도 삭제한다. 남겨 두면 메모리의 i번째와 DB의 i번째 행이 어긋난다
-function groupTracks(rows: RawTrackRow[], drop: (row: RawTrackRow) => void) {
+// 형식이 틀린 행은 버리고 DB에서도 삭제한다. 남겨 두면 메모리의 i번째와 DB의 i번째 행이 어긋난다
+function groupTracks(rows: RawTrackRow[], marks: ReadonlyMap<number, Marks>, drop: (row: RawTrackRow) => void) {
   const out: { current: RestoredTrack | null; queue: RestoredTrack[]; history: RestoredTrack[] } = { current: null, queue: [], history: [] };
   for (const raw of rows) {
     const row = checked(SessionTrackRow, raw, L.cache.sessionTrackRow());
@@ -421,14 +498,14 @@ function groupTracks(rows: RawTrackRow[], drop: (row: RawTrackRow) => void) {
       drop(raw);
       continue;
     }
-    const track = fromRow(row);
+    const track: RestoredTrack = { ...fromRow(row), ...(row.entry ? marks.get(row.entry) : undefined) };
     if (row.slot === "current") out.current = track;
     else out[row.slot].push(track);
   }
   return out;
 }
 
-// 열린 실행 상태 DB에 붙은 저장소 하나. 다시 열면(테스트의 임시 DB 등) 새로 붙는다. 열기 전에 부르면 예외를 던진다
+// 열린 실행 상태 DB에 붙은 저장소 하나. 다시 열면(테스트의 임시 DB 등) 새로 붙는다. 열기 전에 호출하면 예외를 던진다
 let bound: PlayerSessionStore | null = null;
 function sessions(): PlayerSessionStore {
   const conn = stateDb.get();
@@ -436,10 +513,30 @@ function sessions(): PlayerSessionStore {
   return bound;
 }
 
+/** 저장된 대기열(지금 곡, 대기열, 최근 곡)에서 그 사람이 넣은 곡에서 넣은 사람 칸을 비운다(계정 삭제. 곡은 남긴다). 비운 곡 수 */
+function clearRequester(userId: string): number {
+  return stateDb.get().prepare("UPDATE session_tracks SET requester_id = NULL WHERE requester_id = ?").run(userId).changes;
+}
+
+/** 내보내기: 저장된 대기열에서 그 사람이 넣은 곡(서버, 자리, 제목, 링크) */
+function requestedTracks(userId: string): Array<{ guildId: string; slot: string; title: string | null; pageUrl: string | null }> {
+  return (stateDb.get().prepare("SELECT guild_id, slot, title, page_url FROM session_tracks WHERE requester_id = ? ORDER BY guild_id, slot, seq").all(userId) as Array<{ guild_id: string; slot: string; title: string | null; page_url: string | null }>).map((r) => ({
+    guildId: r.guild_id,
+    slot: r.slot,
+    title: r.title,
+    pageUrl: r.page_url,
+  }));
+}
+
+/** 그 사람이 넣은 저장된 곡 수 */
+function requestedBy(userId: string): number {
+  return stateDb.get().prepare("SELECT COUNT(*) FROM session_tracks WHERE requester_id = ?").pluck().get(userId) as number;
+}
+
 /** 되살릴 곡(지금 곡이나 대기열)이 있는 세션인가 */
 const hasTracks = (saved: RestoredSession | null): saved is RestoredSession => Boolean(saved && (saved.current || saved.queue.length > 0));
 
-export { PlayerSessionStore, sessions, hasTracks, GAP, SEQ_LIMIT };
+export { PlayerSessionStore, sessions, hasTracks, clearRequester, requestedBy, requestedTracks, GAP, SEQ_LIMIT };
 
 type RestoredSession = NonNullable<ReturnType<PlayerSessionStore["load"]>>;
-export type { TrackIn, SessionState, RestoredTrack, RestoredSession, LoopMode };
+export type { TrackIn, SessionState, RestoredTrack, RestoredSession };

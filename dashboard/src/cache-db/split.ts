@@ -1,4 +1,7 @@
-// 캐시 DB 화면의 격자와 편집 창 사이 경계. 넓은 화면(나란히)은 편집 창 폭, 좁은 화면(위아래로 쌓임)은 격자 높이를 끌어 바꾼다(px)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 캐시 DB 화면의 격자와 편집 창 사이 경계. 넓은 화면은 편집 창 폭, 좁은 화면은 격자 높이를 끌어 바꾼다(px)
 
 /** 편집 창 폭. min: 제목과 편집 버튼이 줄을 바꿔 들어가는 폭 */
 const PANE_WIDTH = { initial: 320, min: 240 };
@@ -13,10 +16,7 @@ const KEY_STEP = 16;
 
 const within = (value: number, min: number, max: number) => Math.round(Math.min(Math.max(value, min), Math.max(min, max)));
 
-/**
- * 편집 창 폭. 줄 폭(rowWidth)에서 격자 최소 폭과 손잡이를 남긴다. 줄이 좁아 둘 다 지킬 수 없으면 편집 창 최소 폭이 먼저다.
- * 줄 폭을 아직 재지 못했으면(0) 최소 폭만 지킨다(처음 그릴 때 최소 폭으로 줄었다 돌아오지 않게)
- */
+/** 편집 창 폭. 줄이 좁으면 격자 최소 폭보다 편집 창 최소 폭이 먼저이고, 줄 폭을 아직 못 쟀으면(0) 최소 폭만 지킨다 */
 function paneWidth(want: number, rowWidth: number): number {
   return within(want, PANE_WIDTH.min, rowWidth > 0 ? rowWidth - GRID_MIN_WIDTH - HANDLE : Infinity);
 }

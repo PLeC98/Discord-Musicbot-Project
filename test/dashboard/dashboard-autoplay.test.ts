@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 대시보드의 자동재생: 장르 목록, 켜기, 바꾸기, 끄기(판정과 처리는 디스코드의 장르 메뉴와 같다)
 
 import { test, after } from "node:test";
@@ -34,20 +37,20 @@ const guild = {
 };
 const players = new Map<string, Player>();
 const announced: unknown[] = [];
-const panels = { panelChannel: async () => ({ isSendable: () => true, send: async (view: unknown) => (announced.push(view), { delete: async () => {} }) }), updatePlaying: async () => {} };
+const panels = { noticeChannel: async () => ({ isSendable: () => true, send: async (view: unknown) => (announced.push(view), { delete: async () => {} }) }), updatePlaying: async () => {} };
 
 // 곡을 틀고 있는 플레이어. 자동재생 장르만 들고 있다
 function playingPlayer() {
   return fakePlayer({
-    autoplay: false as string | false,
-    setAutoplay(genre: string | false) {
+    autoplay: "off" as string,
+    setAutoplay(genre: string) {
       this.autoplay = genre;
     },
     currentTrack: { title: "곡", artist: "가수", duration: 200, thumbnail: null, pageUrl: "u", platform: "youtube", requestedBy: null },
     queue: [],
     previousTracks: [],
     volume: 50,
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "playing" } },
     getCurrentTime: () => 0,
@@ -74,7 +77,7 @@ test("장르 목록: 설정 파일의 순서로 이름, 이모지(디스코드 �
   );
 });
 
-test("켜기, 바꾸기, 끄기: 지금 장르가 상태에 실리고, 켠 결과는 패널 채널에도 알린다", async () => {
+test("켜기, 바꾸기, 끄기: 지금 장르가 상태에 실리고, 켠 결과는 알림 채널에도 알린다", async () => {
   const player = playingPlayer();
   players.set(GUILD_ID, player);
   const [first, second] = Object.keys(genreConfig.genres().genres);

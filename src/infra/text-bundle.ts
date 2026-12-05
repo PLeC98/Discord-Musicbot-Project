@@ -1,6 +1,9 @@
-// 언어 모듈에서 언어마다 쓸 문구 번들을 만든다(봇 문구 ui/text, 규칙 문구 rules/text가 같이 쓴다, Node 없는 모듈).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 언어 모듈에서 언어마다 쓸 문구 번들을 만든다(Node 없는 모듈).
 // 언어마다 한 번 만들어 둔다: 빠진 문구를 기준 언어로 채우고(text-fill), 테스트 언어는 기준 언어를 바꿔 만들고(pseudo-text), 표를 찾는 함수를 묶는다.
-// 가장 아래층이라 언어 목록을 모른다. 기준 언어와 테스트 언어의 태그는 부르는 쪽이 넘긴다
+// 가장 아래층이라 언어 목록을 모른다. 기준 언어와 테스트 언어의 태그는 호출하는 쪽이 넘긴다
 
 import { fillFrom } from "./text-fill.ts";
 import { pseudoText } from "./pseudo-text.ts";

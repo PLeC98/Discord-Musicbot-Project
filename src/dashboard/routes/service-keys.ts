@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 바깥 서비스 키(운영자 패널의 API 키 탭). /api/admin/service-keys
 // 값은 쓰기만 한다. 어느 응답으로도 내려가지 않고 상태(저장 여부, 끝 네 글자, 바꾼 때)만 간다.
-// 입력, 삭제는 로그인한 지 10분 안이어야 한다(middleware/recent-login). 연결 테스트는 저장된 키를 그 서비스에만 보내므로 최근 로그인을 보지 않는다
+// 입력, 삭제는 최근 로그인이어야 한다(middleware/recent-login). 연결 테스트는 저장된 키를 그 서비스에만 보내므로 최근 로그인을 보지 않는다
 
 import express from "express";
 import logger from "../../infra/log/logger.ts";
@@ -15,14 +18,24 @@ import * as serviceKeys from "../../store/service-keys.ts";
 import { checkCredentials as checkSpotify } from "../../sources/spotify.ts";
 import { checkLastfmKey } from "../../autoplay/sources/lastfm.ts";
 import { checkListenbrainzToken } from "../../autoplay/sources/lbradio.ts";
+import { checkAcoustidKey } from "../../sources/track-info/acoustid.ts";
+import { cancelAcoustidLink, linkView, startAcoustidLink } from "../../usecases/acoustid-link.ts";
 import { L } from "../../infra/log/text.ts";
 
-const CHECKS: Record<ServiceId, () => Promise<KeyCheck>> = { spotify: checkSpotify, lastfm: checkLastfmKey, listenbrainz: checkListenbrainzToken };
+const CHECKS: Record<ServiceId, () => Promise<KeyCheck>> = { spotify: checkSpotify, lastfm: checkLastfmKey, listenbrainz: checkListenbrainzToken, acoustid: checkAcoustidKey };
 
 const serviceKeysRouter = express.Router();
 serviceKeysRouter.use(requireOwner);
 
 serviceKeysRouter.get("/", (_req, res) => res.json(serviceKeys.view()));
+
+// AcoustID 계정 연결: 시작하면 링크와 코드를 돌려주고, 화면은 승인될 때까지 진행을 조회한다. 시작은 키를 저장하게 되므로 최근 로그인이어야 한다
+serviceKeysRouter.get("/acoustid/link", (_req, res) => res.json(linkView()));
+serviceKeysRouter.post("/acoustid/link", requireRecentLogin, async (req, res) => res.json(await startAcoustidLink(ranBy(req))));
+serviceKeysRouter.delete("/acoustid/link", (_req, res) => {
+  cancelAcoustidLink();
+  res.json(linkView());
+});
 
 serviceKeysRouter.put("/:service", requireRecentLogin, (req, res) => {
   const { service } = req.params;

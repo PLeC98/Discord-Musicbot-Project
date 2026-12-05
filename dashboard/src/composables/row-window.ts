@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 가상 스크롤: 긴 목록을 보이는 만큼만 받고 그린다(행 높이가 정해진 목록). 서버가 필터링한 수(total)와 받은 구간(have)을 주면,
 // 스크롤 위치로 보이는 행을 계산해 위아래 한 화면씩 오버스캔으로 그리고, 나머지는 위, 아래 스페이서로 높이만 채운다.
 // 보이는 행이 받은 구간을 벗어나면 100ms 쉬었다 그 둘레를 받는다(request). 아직 받지 못한 자리는 화면이 스켈레톤 행으로 그린다
@@ -26,7 +29,7 @@ export function covers(have: Span, { first, last }: Rows) {
   return have.from <= first && last <= have.from + have.count;
 }
 
-/** 그릴 구간 [from, to): 보이는 행 위아래 한 화면씩, keep(드래그 중인 행)이 밖이면 거기까지 이어서. 숨었으면(vis가 null) 비운다(at에서 스페이서만) */
+/** 그릴 구간 [from, to): 보이는 행 위아래 한 화면씩, keep(드래그 중인 행)이 밖이면 거기까지 잇는다. 숨었으면(vis가 null) 비운다(at에서 스페이서만 남는다) */
 export function drawnRows(vis: Rows | null, total: number, keep: number | null, at: number) {
   if (!vis) return { from: Math.min(at, total), to: Math.min(at, total) };
   const around = aroundRows(vis, total);

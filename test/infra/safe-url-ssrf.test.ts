@@ -1,11 +1,8 @@
-// src/infra/safe-url.ts: SSRF 방어가 실제로 버티는지 공격해 본다.
-//
-// CodeQL이 이 파일을 js/request-forgery(critical)로 지적한다. "URL이 사용자 입력에 의존한다"는
-// 사실이지만 그게 이 모듈의 존재 이유다. 실제 방어(IP 핀 접속, 홉별 재검증)를 CodeQL이 추적하지
-// 못하는 것인지, 아니면 진짜 구멍이 있는지 확인한다.
-//
-// 요청 함수와 DNS 해석을 가짜로 넘겨 네트워크 없이 검증한다. 요청 함수 자체(고정 접속, 리다이렉트, 시간 제한, 프록시)는
-// 맨 아래에서 로컬 서버로 진짜 소켓을 연다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/infra/safe-url.ts: SSRF 방어(IP 고정 접속, 홉마다 다시 검사)가 공격에 버티는지 본다. CodeQL의 js/request-forgery 지적이 이 방어를 놓친 것인지 확인한다.
+// 요청 함수와 DNS 해석은 가짜로 넘기고, 요청 함수 자체(고정 접속, 리다이렉트, 시간 제한, 프록시)는 맨 아래에서 로컬 서버로 본다
 
 import dns from "dns";
 const dnsPromises = dns.promises;
@@ -47,7 +44,7 @@ beforeEach(() => {
 
 // 세 번째 인자는 실패했을 때 어느 입력이었는지 읽으려고 붙인 라벨이다
 const rejects = (p: Promise<unknown>, re?: RegExp | null, _label?: string) => assert.rejects(p, (e) => e instanceof SsrfError && (!re || re.test(e.message)));
-// 최대 크기를 넘었다(부르는 쪽은 메시지가 아니라 코드로 구분한다)
+// 최대 크기를 넘었다(호출하는 쪽은 메시지가 아니라 코드로 구분한다)
 const rejectsTooLarge = (p: Promise<unknown>) => assert.rejects(p, (e) => e instanceof SsrfError && (e as { code?: string }).code === TOO_LARGE);
 
 // ── 1. IP 우회 표기 ──────────────────────────────────────────────────────────
@@ -109,7 +106,7 @@ test("DNS 리바인딩: 소켓이 검증된 IP 밖으로 나가지 못한다", a
 
   // 핀 에이전트의 lookup이 실제 소켓 연결에 쓰인다. 재해석 결과가 아니라 검증된 IP여야 한다.
   const agent = calls[0].agent as unknown as { options: { lookup: (host: string, options: object, cb: (err: Error | null, address: unknown) => void) => void } };
-  assert.ok(agent, "핀 에이전트가 실려야 한다");
+  assert.ok(agent, "핀 에이전트가 담겨야 한다");
 
   const pinned = await new Promise((resolve, reject) => {
     agent.options.lookup("rebind.example", {}, (err: Error | null, address: unknown) => (err ? reject(err) : resolve(address)));
@@ -222,18 +219,18 @@ test("servedFrom: 206은 Content-Range의 시작, 그 밖은 처음부터, 깨�
   assert.equal(safeUrl.servedFrom({ status: 206, headers: { "content-range": "items 1-2/3" } }), null);
 });
 
-// getBuffer: 작은 파일을 끝까지 다운로드한다(파비콘 링크로 추가). 다운로드할 것의 조건은 호출부가 정한다
+// getBuffer: 작은 파일을 끝까지 다운로드한다
 const IMAGE: Accept = { contentType: /^image\/png/i, maxBytes: 8, timeoutMs: 1000 };
 const getBuffer = (url: string) => safeUrl.getBuffer(url, IMAGE, deps);
 const body = (status: number, headers: Record<string, string>, chunks: Buffer[]): Reply => ({ status, headers, body: Readable.from(chunks) });
 
-test("getBuffer: 조건에 맞으면 본문을 다 받고, 홉마다의 대기는 부른 쪽의 시간 한도를 쓴다", async () => {
+test("getBuffer: 조건에 맞으면 본문을 다 받고, 홉마다의 대기는 호출한 쪽의 시간 한도를 쓴다", async () => {
   responder = () => body(200, { "content-type": "image/png" }, [Buffer.from("abc"), Buffer.from("def")]);
   assert.equal((await getBuffer("https://1.1.1.1/a.png")).toString(), "abcdef");
   assert.equal(calls[0].timeoutMs, 1000);
 });
 
-test("getBuffer: 같은 방어를 지나고(내부 주소, 리다이렉트로 내부), 부른 쪽의 Content-Type, 크기 상한을 지킨다", async () => {
+test("getBuffer: 같은 방어를 지나고(내부 주소, 리다이렉트로 내부), 호출한 쪽의 Content-Type, 크기 상한을 지킨다", async () => {
   await rejects(getBuffer("http://127.0.0.1/a.png"));
   responder = redirectTo("http://10.0.0.1/a.png");
   await rejects(getBuffer("https://1.1.1.1/a.png"), /차단된 IP/);
@@ -258,7 +255,7 @@ test("차단 사유에 내부 주소가 담기지만 SsrfError 예외만 던진�
   });
 });
 
-test("2xx가 아닌 응답은 실패로 끊는다. 받는 쪽이 가르게 상태를 단다", async () => {
+test("2xx가 아닌 응답은 실패로 끊는다. 받는 쪽이 판별하게 상태를 단다", async () => {
   responder = () => reply(404, AUDIO);
   await assert.rejects(head("https://1.1.1.1/x.mp3"), /HTTP 404/);
   responder = () => reply(416, AUDIO);
@@ -279,7 +276,7 @@ test("getStream 구간: 끝이 있는 구간, 끝없는 구간, If-Range는 구�
 });
 
 // ── 7. 요청 함수: 진짜 소켓 ──────────────────────────────────────────────────
-// 풀리지 않는 호스트(pinned.invalid)로 보낸다. 응답이 오면 고정 IP로 접속한 것이다.
+// 이름이 해석되지 않는 호스트(pinned.invalid)로 보낸다. 응답이 오면 고정 IP로 접속한 것이다.
 
 const { send, createPinnedAgent } = safeUrl._internals;
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 DB(cache.db). 음원 데이터를 담는다: 캐시 파일 기록, 오디오 링크 데이터, 직접 지정한 음원, 재생 테스트 결과, 외부 서비스의 응답.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(삭제하고 다시 시작하라고 안내한다). 삭제한 뒤 기록을 잃은 캐시 파일은 기동 정리(audioCache.onStartup)가 삭제한다.
 // 오디오 캐시 초기화는 선택한 것(rules/audio-cache-parts)의 표만 비운다(TABLES_OF_PART, audioCache.resetCache). 직접 지정한 음원은 사람이 정한 값이지만
@@ -121,9 +124,9 @@ function createTables(db: Db) {
   createRevisionTriggers(db);
 }
 
-// 바뀜 번호: 캐시 DB 화면의 표를 이루는 표마다 쓰면 오른다. rows는 링크 데이터, 직접 지정한 음원, 캐시 파일, 연령 제한, checks는 재생 테스트 결과
+// 바뀜 번호: 캐시 DB 화면이 읽는 DB 표마다 쓰면 오른다. checks는 재생 테스트 결과
 // (운영자가 누른 재생 테스트가 "새 변경 사항이 있어요" 알약을 표시하지 않게 따로). 쓰는 곳마다 올리지 않고 트리거가 센다(새로 쓰는 곳이 빠지지 않게).
-// 연결마다의 임시 표, 임시 트리거라 파일에 남지 않고(구조 버전과 무관) 프로세스를 다시 시작하면 1부터다. 캐시 초기화는 sqlite_master의 표만 비워 바뀜 번호는 남는다
+// 연결마다 만드는 임시 표, 임시 트리거라 파일에 남지 않고 프로세스를 다시 시작하면 1부터 센다. 캐시 초기화는 sqlite_master의 표만 비워 바뀜 번호는 남는다
 const REVISION_OF: Record<string, "rows" | "checks"> = { track_lookup: "rows", pinned_sources: "rows", audio_cache: "rows", age_restricted: "rows", source_checks: "checks" };
 
 function createRevisionTriggers(db: Db) {

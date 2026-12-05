@@ -1,4 +1,7 @@
-// 로그 문구: SponsorBlock(sponsor 분류). 구간 조회와 건너뛰기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: SponsorBlock(sponsor 분류)
 
 const sponsor = {
   segmentSkipCheck: ({ guildId }: { guildId: string }) => `SponsorBlock 구간 건너뛰기 확인(서버=${guildId})`,

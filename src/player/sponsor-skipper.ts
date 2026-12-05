@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { AudioPlayerStatus } from "@discordjs/voice";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "sponsor" });
@@ -8,8 +11,8 @@ import { messageOf } from "../rules/error-kind.ts";
 import { logTitle } from "../infra/log/title.ts";
 import { L } from "../infra/log/text.ts";
 
-/** 구간을 넘기며 읽고 부르는 플레이어 필드 */
-type SkipHost = Pick<Player, "audioPlayer" | "currentTrack" | "getCurrentTime" | "isPlayStarting" | "isStopping" | "paused" | "play" | "skip" | "sponsor" | "playback"> & { guild?: Pick<Player["guild"], "id"> };
+/** 구간을 넘기며 읽고 호출하는 플레이어 필드 */
+type SkipHost = Pick<Player, "audioPlayer" | "currentTrack" | "getCurrentTime" | "isPlayStarting" | "isStopping" | "paused" | "play" | "skip" | "sponsor" | "playback"> & { guild?: Pick<Player["guild"], "id">; recorder?: Pick<Player["recorder"], "skipped"> };
 type Decision = { action: "seek"; toSec: number; prevSec: number } | { action: "end" | null; toSec?: undefined; prevSec: number };
 
 // 재생 중 SponsorBlock 구간을 자동으로 건너뛴다.
@@ -20,8 +23,8 @@ type Decision = { action: "seek"; toSec: number; prevSec: number } | { action: "
 // (따로 상태를 두지 않고 경계를 넘었는지만 본다).
 //
 // 구간 처리:
-//  - 인트로, 중간: 위치 이동(play(end*1000))으로 구간 끝으로.
-//  - 아웃트로, 끝(seg.end ≈ 곡 길이): 스킵과 같이 다음 곡으로(skip).
+//  - 인트로, 중간: 구간 끝으로 위치를 옮긴다(play(end*1000)).
+//  - 아웃트로, 끝(seg.end ≈ 곡 길이): 스킵처럼 다음 곡으로 넘긴다(skip).
 
 const TICK_MS = 500; // 확인 간격. 인트로가 이만큼까지 들릴 수 있다
 const END_EPSILON_SEC = 1.5; // seg.end가 곡 끝에서 이 이내면 아웃트로로 본다
@@ -64,7 +67,7 @@ class SponsorSkipper {
     return { action: null, prevSec: curSec };
   }
 
-  /** 재생을 시작하거나 위치를 옮길 때 부른다. 이번 재생의 구간, 기준점을 정하고 구간이 있으면 확인을 켠다 */
+  /** 재생을 시작하거나 위치를 옮길 때 호출한다. 이번 재생의 구간, 기준점을 정하고 구간이 있으면 확인을 켠다 */
   onPlayStart(seekMs = 0) {
     const segs = this.player.sponsor?.skipSegments;
     this.segments = Array.isArray(segs) ? segs : [];
@@ -110,13 +113,14 @@ class SponsorSkipper {
     this._prevSec = d.prevSec;
 
     if (d.action === "end") {
-      // 스킵과 트랙 종료 줄이 원인=sponsorblock을 달고 따라나온다. 세 줄이 한 사건이다.
+      // 이 뒤의 스킵, 곡 끝 줄이 원인 sponsorblock을 달고 따라 나온다. 세 줄이 한 사건이다.
       log.debug(L.sponsor.endSegmentReached({ title: logTitle(p.currentTrack?.title) }));
       p.skip("sponsorblock"); // 스킵 버튼과 같다(다음 곡, 반복을 따른다)
     } else if (d.action === "seek") {
       log.info(L.sponsor.segmentSkipped({ title: logTitle(p.currentTrack?.title), toSeconds: Math.round(d.toSec) }));
       // play()가 onPlayStart를 다시 호출해 prevSec를 seek 지점으로 재설정한다.
       const title = logTitle(p.currentTrack?.title);
+      p.recorder?.skipped(curSec * 1000, d.toSec * 1000);
       Promise.resolve(p.play(Math.round(d.toSec * 1000), { continued: true })).catch((error: unknown) => log.error(L.sponsor.segmentSkipFailed({ title, toSeconds: Math.round(d.toSec), error: messageOf(error) })));
     }
   }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/operators.ts: 봇 운영자 카드(지금 운영자, 정한 곳, 팀 앱에서 넓히는 범위). 범위는 팀 소유자만 바꾼다.
 // 실 라우터에 임시 설정 DB, 앱 정보는 테스트가 넣는다
 

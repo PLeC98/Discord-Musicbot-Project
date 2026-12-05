@@ -1,0 +1,6 @@
+YouTube data kept as test input
+
+Excerpts of public YouTube video metadata (titles, channel names, descriptions)
+and of responses from the YouTube website, kept as test inputs that check how
+the project reads them. The metadata belongs to its uploaders and to Google LLC.
+This repository grants no license to it; it is not part of the distributed bot.

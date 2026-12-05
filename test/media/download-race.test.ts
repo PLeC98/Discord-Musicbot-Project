@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/cache-download.ts: 같은 곡을 두 서버가 동시에 다운로드하는 경쟁
 //
 // 진행 중 다운로드는 봇 전체에서 하나로 본다. Player마다 따로면 서버가 다를 때 같은 캐시 경로에 둘이 쓰고,
@@ -82,7 +85,7 @@ test("다운로드가 실패해도 기다리던 쪽까지 같은 오류를 받�
   assert.equal(inFlight.size, 0);
 });
 
-test("임시 경로: 같은 폴더, .opus, 부를 때마다 다르다", () => {
+test("임시 경로: 같은 폴더, .opus, 호출할 때마다 다르다", () => {
   const a = tempPathFor(finalPath);
   const b = tempPathFor(finalPath);
   assert.notEqual(a, b);

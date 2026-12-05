@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 영어 단어의 끝소리. 발음(ARPAbet)의 마지막 소리에 외래어 표기법을 따르는 법, 사전에 없는 말을 철자로 추정하는 법, 대문자 약어를 글자 이름으로 읽는 법.
 // 조사 헬퍼(infra/josa)와 그 표를 만드는 스크립트(scripts/build-english-finals.ts)가 같이 쓴다
 
@@ -32,13 +35,13 @@ function spellingFinal(word: string): Final {
 /** 대문자 약어를 글자 이름으로 읽은 끝(BTS의 S는 에스) */
 const letterFinal = (word: string): Final => LETTER[word.at(-1)?.toUpperCase() ?? ""] ?? "none";
 
-/** 표: 끝소리마다 단어를 띄어 쓴 줄. source는 원본 표기(data/NOTICE의 출처 줄과 맞춘다) */
+/** 표: 끝소리마다 단어를 띄어 쓴 줄. source는 원본 표기(data/THIRD_PARTY_NOTICES.md 의 출처 줄과 맞춘다) */
 type EnglishFinals = { source: string; final: string; rieul: string; none: string };
 
 /**
  * 발음 사전(소문자 단어 → ARPAbet)에서 표를 만든다. 조사 헬퍼가 사전에서 찾는 말은 영문자로만 된 단어다.
- * 넣는 것: 철자 추정과 답이 다른 단어, 그리고 다섯 글자 이하에 모음이 있는 단어 가운데 글자 이름으로 읽은 끝과 답이 다른 것
- * (사전에 있는 대문자 약어는 단어로 읽는다. 표에 없으면 글자 이름과 답이 같다)
+ * 넣는 것: 철자 추정과 사전 발음이 다른 단어, 그리고 다섯 글자 이하에 모음이 있는 단어 가운데 글자 이름으로 읽은 끝소리와 사전 발음이 다른 것
+ * (사전에 있는 대문자 약어는 단어로 읽는다. 표에 없으면 글자 이름과 사전 발음이 같다)
  */
 function tableOf(dictionary: Record<string, string>, source: string): EnglishFinals {
   const words: Record<"final" | "rieul" | "none", string[]> = { final: [], rieul: [], none: [] };

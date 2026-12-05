@@ -1,9 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/match.ts: 후보 채점의 순수 로직 계약.
-//
-// 유튜브 검색 결과로 실제 선택을 검증하는 테스트는 두지 않는다.
-// 외부 서비스의 지금 순위에 기대는 데이터라 CI가 매번 확인할 성질이 아니다.
-//
-// 네트워크도 외부 데이터도 타지 않는, 코드 자체의 계약만 본다.
+// 네트워크와 외부 데이터 없이 코드의 계약만 본다(유튜브 검색의 지금 순위는 CI가 매번 확인할 것이 아니다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -158,7 +157,7 @@ test("검색어: 단어 앞의 대시는 떼고(유튜브의 빼기), 단어 가
 
 const ZWNJ = "‌"; // 보이지 않는 문자뿐인 채널 이름(실제 사례)
 
-test("길이 4초 안은 1초마다 덜 준다(같은 채널의 1초 차, 3초 차를 가른다)", () => {
+test("길이 4초 안은 1초마다 덜 준다(같은 채널의 1초 차, 3초 차를 구분한다)", () => {
   assert.equal(I.durationScore(200, 200).score, W.durNear);
   assert.equal(I.durationScore(203, 200).score, W.durNear - 3 * W.durNearPerSec);
   assert.ok(I.durationScore(201, 200).score > I.durationScore(203, 200).score);
@@ -209,7 +208,7 @@ test("아티스트 채널의 영상이 5 ~ 60초 길면 MV 인트로로 보고 �
   assert.equal(scoreCandidate(cand({ channel: ZWNJ, durationSec: 240 }), { ...target, artistChannels: [ZWNJ] }).breakdown.duration, W.durClose, "알아본 채널도");
 });
 
-test("제목이 기호뿐인 곡은 아티스트 채널 후보끼리 순위를 같게 두어 길이로 가른다. 글자가 있는 곡은 순위 그대로", () => {
+test("제목이 기호뿐인 곡은 아티스트 채널 후보끼리 순위를 같게 두어 길이로 구분한다. 글자가 있는 곡은 순위 그대로", () => {
   const symbol = { title: "......", artist: "x0o0x_", durationSec: 147, artistChannels: [ZWNJ] };
   const near = cand({ id: "near", title: ZWNJ, channel: ZWNJ, durationSec: 149, rank: 3 });
   const far = cand({ id: "far", title: ZWNJ, channel: ZWNJ, durationSec: 134, rank: 0 });

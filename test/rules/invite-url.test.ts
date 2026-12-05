@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/invite-url.ts: 봇 초대 링크(/help, 대시보드 초대 화면이 같은 바탕)
 
 import { test } from "node:test";

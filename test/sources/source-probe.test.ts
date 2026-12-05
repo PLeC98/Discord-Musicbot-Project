@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/source-probe.ts: 재생 테스트 한 건. 출처마다 실제로 열어 보고, 라이브(인터넷 라디오 포함)는 실패(live), 오류는 문제 코드로. 예외를 던지지 않는다.
 
 import { test } from "node:test";

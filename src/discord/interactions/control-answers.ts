@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작의 진입점: 슬래시 명령과 재생 패널 버튼이 같은 절차(조작 → 응답)를 쓴다.
-// 권한, 동일 음성 채널, 계층 검사와 조작은 usecases/controls, 응답 화면은 ui/control-replies가 한다
+// 검사와 조작은 usecases/controls, 응답 화면은 ui/control-replies에 기댄다
 
 import type { ContainerBuilder, RepliableInteraction } from "discord.js";
 import * as controls from "../../usecases/controls.ts";
@@ -86,7 +89,7 @@ async function answerReplay(interaction: Asked, player: MaybePlayer) {
   return toAll(interaction, replies.replayed(publicText(interaction.guildId), r.track, interaction.member, art), LIFETIME.result, art?.file && [art.file]);
 }
 
-/** 곡 안의 위치로. ms는 옮길 위치 */
+/** 곡 안의 위치로 옮긴다. ms는 옮길 위치 */
 async function answerSeek(interaction: Asked, player: MaybePlayer, ms: number) {
   const r = await controls.seek(player, { member: interaction.member }, ms, { reason: "seek", onAccepted: acceptWith(interaction, replies.seeking(privateText(interaction))) });
   if (!r.ok) return refuse(interaction, r);

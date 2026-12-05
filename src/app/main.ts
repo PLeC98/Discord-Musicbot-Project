@@ -1,5 +1,8 @@
-// 봇 조립. src/index.ts가 설정 문제를 본 뒤 main()을 부른다(설정 검사가 구조적으로 먼저 돈다).
-// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 슬래시 명령 배포 → POToken 서버 → 전체 백업의 오디오 캐시 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 호출한다.
+// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
 import logSink from "../infra/log/sink.ts";
@@ -10,9 +13,9 @@ import * as audioCache from "../store/audio-cache.ts";
 import * as stores from "../store/stores.ts";
 import * as snapshots from "../store/snapshots.ts";
 import { applyStagedUsers } from "../store/users-db.ts";
+import { recoverDatabases, type Recovery } from "./db-recovery.ts";
+import { applyStagedListening } from "../store/listening-restore.ts";
 import * as fullReset from "../store/full-reset.ts";
-import * as archive from "../dashboard/settings-archive.ts";
-import type { ArchiveItem } from "../dashboard/contract/settings-archive.ts";
 import * as serviceKeys from "../store/service-keys.ts";
 import { uploadedIds, keepUploaded, addUploaded } from "../store/app-emoji-records.ts";
 import * as tunables from "../store/tunables.ts";
@@ -29,6 +32,11 @@ import { measureQueue } from "../media/loudness-measure.ts";
 import { encodePool } from "../media/encode-pool.ts";
 import { Player } from "../player/player.ts";
 import { restoreSessions, restoreGuild } from "../player/session-restore.ts";
+import { closeLeftovers } from "../player/listening-recorder.ts";
+import { watchTrackInfo, judgeAgain } from "../usecases/track-info.ts";
+import { watchTrackLookups } from "../usecases/track-lookup.ts";
+import * as listeningSettings from "../usecases/listening-settings.ts";
+import * as recapAnnounce from "../usecases/recap-announce.ts";
 import * as ageGate from "../sources/age-gate.ts";
 import { adoptLingeringVoice } from "../player/voice-adopt.ts";
 import * as voiceChannelStatus from "../player/voice-channel-status.ts";
@@ -64,6 +72,8 @@ import { ALLOWED_MENTIONS } from "../ui/mentions.ts";
 import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
 import { createFileDestination } from "../infra/log/file.ts";
+import { startAudit } from "../infra/log/audit.ts";
+import { startAccountErasures } from "../usecases/account-erase.ts";
 import { startDashboard } from "../dashboard/index.ts";
 import { prepareStartup } from "./startup-prepare.ts";
 import { watchGateway } from "../dashboard/status/gateway.ts";
@@ -92,7 +102,7 @@ import { AppEmojis, apiOf } from "./app-emojis.ts";
 import { missingText } from "../ui/text/index.ts";
 import { errorText, missingRuleText } from "../rules/text/index.ts";
 import { missingLogText } from "../infra/log/text.ts";
-import { asText, type LogText } from "../infra/log/log-text.ts";
+import type { LogText } from "../infra/log/log-text.ts";
 import { BASE_LANGUAGE } from "../rules/languages.ts";
 import { L } from "../infra/log/text.ts";
 
@@ -103,7 +113,7 @@ type LogFile = ReturnType<typeof createFileDestination>;
 type Shutdown = ReturnType<typeof installShutdown>;
 // 레지스트리가 적는 자식 프로세스 기록(실행마다 파일 하나). 다음 기동이 남은 것을 정리한다
 const CHILDREN_DIR = path.join(PROJECT.database, "child-processes");
-/** 이벤트 모듈을 쓸 때의 형식. 이름의 이벤트 인자로 부른다 */
+/** 이벤트 모듈을 쓸 때의 형식. 이름의 이벤트 인자로 호출한다 */
 type ClientEvent<K extends keyof ClientEvents> = { name: K; once?: boolean; execute(bot: BotContext, ...args: ClientEvents[K]): unknown };
 /** 이벤트 목록(src/discord/events/index)의 한 항목. 이벤트마다 인자가 다르다 */
 type AnyClientEvent = { [K in keyof ClientEvents]: ClientEvent<K> }[keyof ClientEvents];
@@ -117,10 +127,10 @@ function main() {
   const logFile = setUpLogging();
   // 자식 프로세스, 워커를 띄우기 전에 봇 우선순위를 올린다
   for (const { level, text } of processPriority.describe(processPriority.raiseSelf())) log[level]({ tags: ["startup"] }, text);
-  // 이전 실행이 어떻게 끝났나. 짧게 끊긴 실행이 이어졌으면 이번에는 세션을 복원하지 않는다
+  // 짧게 끊긴 실행이 이어졌으면 이번에는 세션을 복원하지 않는다
   const previous = runRecord.begin();
   log.info({ tags: ["startup"] }, previous.line);
-  // 이전 실행이 남긴 자식(POToken 서버, ffmpeg, yt-dlp)을 내리고 이번 실행의 자식을 적기 시작한다. 남은 POToken 서버가 포트를 쥐지 않게 서버를 실행하기 전에
+  // 이전 실행이 남긴 자식(POToken 서버, ffmpeg, yt-dlp)을 내리고 이번 실행의 자식을 적기 시작한다. 남은 POToken 서버가 포트를 쥐지 않게 서버를 실행하기 전에 한다
   sweepLeftoverChildren(CHILDREN_DIR);
   procRegistry.persistTo(CHILDREN_DIR);
 
@@ -128,21 +138,26 @@ function main() {
   const potServer = createPotServer();
   // 종료 핸들러는 POToken 서버를 기다리는 동안에도 받는다. 기다리다 끈 것이 기록 없이 끊김으로 세어지지 않게
   const shutdown = installShutdown({ potServer, logFile });
-  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다
-  if (!openSettings({ potServer, logFile })) return;
+  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
+  void openSettings({ potServer, logFile, shutdown }).then((opened) => {
+    if (opened) launch({ potServer, logFile, shutdown, skipRestore: previous.skipRestore });
+  });
+}
+
+// 앱 설정을 읽고 명령을 배포하고 봇을 켠다(DB를 연 뒤)
+function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean }) {
   // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
   loadApp(() => readApp(config.discord.token))
     .then((app) => {
-      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 받는다
+      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
       startAppOwners(app, () => readApp(config.discord.token));
       deploySlashCommands();
       void potServer.start();
       // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
       return (
         Promise.all([potServer.waitReady(), prepareStartup()])
-          .then(() => restoreAudioCache())
           // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 것에 기대는 기능만 끈다)
-          .then(() => startBot({ potServer, logFile, shutdown, skipRestore: previous.skipRestore, intents: choosePrivilegedIntents(app) }))
+          .then(() => startBot({ potServer, logFile, shutdown, skipRestore, intents: choosePrivilegedIntents(app) }))
       );
     })
     .catch((error: unknown) => {
@@ -153,38 +168,73 @@ function main() {
     });
 }
 
+// 대시보드에서 예약한 스냅샷 복원이 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다). 설정을 복원했으면 그 사본 이름
+function applyStagedRestores(): string | null {
+  const restored = snapshots.applyStaged(PROJECT.database);
+  if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
+  const users = applyStagedUsers(PROJECT.database);
+  if (users) log.warn(L.core.usersDbReplaced({ kept: users.kept }));
+  if (users?.paused) log.warn(L.core.usersDbPausedAbsent({ count: users.paused }));
+  if (users?.erased) log.warn(L.core.restoreErasedDropped({ count: users.erased }));
+  if (users?.unreadable) log.warn(L.core.usersDbCurrentUnreadable());
+  const listening = applyStagedListening(PROJECT.database);
+  if (listening) log.warn(L.core.listeningDbReplaced({ kept: listening.kept }));
+  if (listening?.unreadable) log.warn(L.core.listeningDbCurrentUnreadable());
+  return restored;
+}
+
 /**
  * DB를 열고 설정을 설정 객체에 올린다. 어느 DB든 구조가 맞지 않거나 못 열면 멈춘다(무엇을 하면 되는지 안내한다).
- * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다
+ * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다.
+ * 깨진 DB는 열기 전에 app/db-recovery가 처리한다. 열지 못하고 멈추면 false
  */
-function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: LogFile | null }) {
-  let restored: string | null;
-  try {
-    // 대시보드에서 봇 전체 초기화를 예약했으면 열기 전에 지운다(스냅샷, .env, 로그, 이번 실행의 기록은 남는다)
-    if (fullReset.applyRequested()) log.warn(L.core.fullResetDone());
-    // 대시보드에서 선택한 스냅샷, 풀어 둔 전체 백업이 예약되어 있으면 열기 전에 교체한다(지금 것은 backups에 남는다)
-    restored = snapshots.applyStaged(PROJECT.database);
-    if (restored) log.warn(L.core.settingsDbRestored({ source: restored }));
-    if (applyStagedUsers(PROJECT.database)) log.warn(L.core.usersDbReplaced());
-    stores.open();
-  } catch (error) {
+async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown }): Promise<boolean> {
+  // 열기 전후의 실패: 무엇을 하면 되는지 알리고 멈춘다
+  const failed = (error: unknown) => {
     log.error(L.core.startupAborted({ error: messageOf(error) }));
     if ((error as { dbFile?: string }).dbFile === "settings.db") log.error(L.core.settingsDbRestoreHowTo());
     stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
     return false;
+  };
+  let restored: string | null;
+  try {
+    // 대시보드에서 봇 전체 초기화를 예약했으면 열기 전에 지운다(스냅샷, .env, 로그, 이번 실행의 기록은 남는다)
+    if (fullReset.applyRequested()) log.warn(L.core.fullResetDone());
+    restored = applyStagedRestores();
+  } catch (error) {
+    return failed(error);
+  }
+  let recovery: Recovery;
+  try {
+    recovery = await recoverDatabases(PROJECT.database);
+  } catch (error) {
+    return failed(error);
+  }
+  if (recovery === "interrupt") {
+    shutdown.interrupt("SIGINT");
+    return false;
+  }
+  if (recovery === "stop") {
+    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    return false;
+  }
+  try {
+    stores.open();
+  } catch (error) {
+    return failed(error);
   }
   snapshots.startDaily();
   tunables.load();
-  // 로그 수준: 올린 운영 설정값으로, 그 뒤 바뀔 때마다(실시간 로그 탭의 설정 창)
+  // 로그 수준을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
   applyLogLevels();
   onTunablesChanged(applyLogLevels);
-  // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 부른다)
+  // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 호출한다)
   onTunablesChanged(() => logSink.syncHeartbeat(config.dashboard.sse.heartbeatMs));
   // 장르, 상태 문구, AI 설정, 프롬프트. 설정 계층이 메모리에 들고, 저장할 때 settings.db에 쓴다
   // 예전 기본값 그대로인 AI 줄 형식, 프롬프트는 지금 기본값(영어)으로 바꿔 둔다(config/ai-upgrade)
   const upgraded = documents.attach(settingsDocs);
   if (upgraded.length) log.info(L.core.aiDefaultsUpgraded({ lineFormat: upgraded.includes("ai"), prompt: upgraded.includes("ai-prompt") }));
-  // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(전체 백업은 모델 정보를 담지 않는다)
+  // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(스냅샷은 모델 정보를 담지 않는다)
   if (restored) fetchIfMissing();
   warnLegacyConfigFiles();
   serviceKeys.load();
@@ -196,20 +246,13 @@ function openSettings({ potServer, logFile }: { potServer: PotServer; logFile: L
   return true;
 }
 
-// 전체 백업(pnpm run backup)의 오디오 캐시 번들을 합친다(캐시 상한이 운영 값으로 올라온 뒤, 정기 퇴거, 기동 정리, 대시보드보다 먼저). 실패해도 기동은 이어 간다
-async function restoreAudioCache() {
-  try {
-    const done = await archive.applyStagedAudio(PROJECT.database);
-    if (done) log.info(L.core.backupAudioCacheMerged({ items: (Object.entries(done.added ?? {}) as Array<[ArchiveItem, number]>).map(([item, n]) => `${asText(archive.ITEM_LABELS[item])} ${n}`).join(", ") || null }));
-  } catch (error) {
-    log.warn(L.core.backupAudioCacheMergeFailed({ error: messageOf(error) }));
-  }
-}
-
-// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 한 줄. 읽지도 삭제하지도 않는다(보며 옮길 수 있게)
+// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 알린다. 보며 옮길 수 있게 읽지도 삭제하지도 않는다
 function warnLegacyConfigFiles() {
   const left = ["genres.yaml", "status.yaml", "ai.yaml", "ai-prompt.chatml"].filter((name) => fs.existsSync(path.join(PROJECT.config, name)));
   if (left.length) log.warn(L.core.legacyConfigFilesLeft({ files: left.join(", ") }));
+  // 이전 백업 명령(pnpm run backup)이 남긴 ZIP에는 .env가 평문으로 들어 있다. 읽거나 지우지 않고 알리기만 한다(봇 전체 초기화 때는 지운다)
+  const fullBackups = path.join(PROJECT.database, "full-backups");
+  if (fs.existsSync(fullBackups) && fs.readdirSync(fullBackups).length) log.warn(L.core.legacyFullBackupsLeft({ dir: fullBackups }));
 }
 
 // 로그 레벨과 파일. 이보다 앞선 레코드(config 경고 등)는 sink가 모아뒀다가 파일에 재생한다.
@@ -223,6 +266,8 @@ function setUpLogging() {
     logSink.addDestination(logFile.write);
     log.info({ tags: ["startup"] }, L.core.logFilePath({ file: logFile.path }));
   }
+  // 운영자 감사 기록은 진단 로그와 따로, 파일 로그를 꺼도 남긴다(infra/log/audit)
+  startAudit({ dir: path.join(path.dirname(config.logging.file), "audit"), days: config.logging.auditDays });
   // 치명적 오류로 죽을 때의 진단 보고서는 로그 파일과 같은 폴더에 남긴다
   const reportDir = path.dirname(config.logging.file);
   const reportFailure = enableFatalReport(reportDir);
@@ -244,16 +289,16 @@ function deploySlashCommands() {
 
 function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFile | null; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
   const client = new Client({
-    // 특권 둘은 개발자 포털에서 켜진 것만(app/privileged-intents). GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
+    // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
     intents,
-    // 외부에서 온 곡 제목, 파일명이 content에 실려도 멘션이 발동하지 않게 (src/ui/mentions.ts)
+    // 외부에서 온 곡 제목, 파일명이 content에 담겨도 멘션이 발동하지 않게 한다
     allowedMentions: ALLOWED_MENTIONS,
     // 거절된 요청이 이만큼 쌓일 때마다 알린다(listenToLibrary)
     rest: { invalidRequestWarningInterval: 500 },
   });
-  const players = new PlayerRegistry(); // 등록, 해제를 로그로 남기는 Collection
-  players.followDisposals(); // 버려진 플레이어는 레지스트리가 자동으로 뺀다
+  const players = new PlayerRegistry();
+  players.followDisposals();
   const panels = new NowPlayingPanel(client, players);
   // 명령은 기동 확인 뒤 init이 채운다
   const commands = new Map<string, SlashCommand>();
@@ -272,7 +317,10 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   client.on(Events.ShardDisconnect, (event) => {
     if (event.code === GatewayCloseCodes.DisallowedIntents) onRefusedWhileRunning(restart);
   });
-  startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
+  const dashboard = startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
+  bot.accounts = { endSessions: dashboard.endSessions };
+  // 계정 삭제: 지난 실행에서 남은 단계를 잇고 한 시간마다 본다(스냅샷 차례 줄과 대시보드 세션 저장소가 준비된 뒤)
+  startAccountErasures({ players: () => players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
   listenToPlayers(panels, stream, players);
   followLanguages(panels);
   playerEvents.on("disposed", (player, _reason, end) => stay.onDisposed(player, end));
@@ -285,6 +333,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   nudgeOnSettingsChange(guildSettings.onChanged, playerEvents.touched);
   // 봇이 새 서버에 들면 대시보드 서버 목록 연결을 연 사람들이 그 서버의 신호도 받게 한다
   client.on(Events.GuildCreate, (guild) => {
+    listeningSettings.joined(guild.id); // 나갔다 돌아왔으면 청취 기록을 삭제하지 않는다
     bestEffort(log, botJoinedGuild(stream, guild), L.core.newGuildSubscribersFetch(), "warn");
     bestEffort(log, welcomeGuild(guild), L.core.newGuildWelcome({ guildId: guild.id }), "warn");
   });
@@ -316,7 +365,16 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
     Events.VoiceStateUpdate,
     guarded(L.core.voiceStateEvent(), (oldState: VoiceState, newState: VoiceState) => onVoiceStateUpdate(client, players, oldState, newState), onFault),
   );
-  // 새어 나온 오류, 거부, 예외를 구분해 표적 복구하거나 안전 종료한다
+  // 게이트웨이가 끊긴 사이의 음성 상태 변화는 이벤트로 오지 않을 수 있다. 다시 붙으면 서버마다 듣는 사람과 멈춤 사유를 지금 상태로 맞춘다
+  const resyncHolds = guarded(
+    L.core.gatewayResyncEvent(),
+    () => {
+      for (const player of players.values()) player.syncHolds();
+    },
+    onFault,
+  );
+  client.on(Events.ShardResume, resyncHolds);
+  client.on(Events.ShardReady, resyncHolds);
   installErrorHandlers(client, { players, fault });
   listenToLibrary(client);
 
@@ -324,7 +382,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   bestEffort(log, init(bot, { commands, potServer, logFile, shutdown, onFault }), L.core.startupInit(), "error");
 }
 
-// 라이브러리(discord.js, REST)가 알리는 경고, 진행. 게이트웨이의 끊김, 연결 오류는 dashboard/status/gateway가 끊김 하나에 한 줄로 남긴다
+// 라이브러리(discord.js, REST)가 알리는 경고와 진행을 로그에 남긴다
 function listenToLibrary(client: Client) {
   const dlog = logger.child({ category: "discord" });
   watchGateway(client);
@@ -344,7 +402,7 @@ function listenToLibrary(client: Client) {
   client.rest.on(RESTEvents.Debug, (message) => dlog.trace(L.discord.restDebug({ text: message })));
 }
 
-// 서버 언어가 바뀌면 재생 패널을 다시 그린다. 서버가 고른 언어는 그 서버만, 봇 기본 언어나 쓸 수 있는 언어(테스트 언어 스위치)가 바뀌면 모든 서버
+// 서버 언어가 바뀌면 그 서버의 재생 패널을, 봇 기본 언어나 쓸 수 있는 언어가 바뀌면 모든 서버의 재생 패널을 다시 그린다
 function followLanguages(panels: NowPlayingPanel) {
   guildSettings.onChanged((guildId, fields) => {
     if (fields.includes("language")) void bestEffort(log, panels.redrawLanguage([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
@@ -359,7 +417,7 @@ function followLanguages(panels: NowPlayingPanel) {
   });
 }
 
-// 플레이어의 알림을 화면과 대시보드에 잇는다. 감사 로그 사유는 그 서버의 언어로. 직접 링크 곡의 파일 태그를 찾으면 그 곡을 가진 플레이어마다 반영한다
+// 플레이어의 알림을 화면과 대시보드에 잇는다. 감사 로그 사유는 그 서버의 언어로 쓴다. 직접 링크 곡의 파일 태그를 찾으면 그 곡을 가진 플레이어마다 반영한다
 function listenToPlayers(panels: NowPlayingPanel, stream: ReturnType<typeof createPlayerStream>, players: PlayerRegistry) {
   embeddedArt.onFound((audioKey, found) => {
     for (const player of players.values()) player.takeFileTags(audioKey, found);
@@ -382,8 +440,7 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   // 스포티파이 익명 상태와 토큰(첫 자동완성이 스포티파이를 쓰게). 저장해 둔 것이 쓸 만하면 요청하지 않는다
   void spotifySource.prepareAnonymous();
 
-  // 앱 이모지(아이콘): 목록 하나로 이름 → id를 패널을 그리는 무엇보다 먼저 싣는다(세션 복원도 재생 패널을 올린다).
-  // 늦으면 패널이 유니코드로 올라갔다가 다음 갱신에 앱 이모지로 바뀐다. 실패하면 경고만 남기고 유니코드로 간다
+  // 앱 이모지: 패널을 그리는 어느 코드보다 먼저 목록 하나로 이름 → id를 담는다(세션 복원도 재생 패널을 올린다). 실패하면 유니코드로 간다
   // 아이콘 id가 바뀌면(운영자 색) 대기 패널과 음성 채널 상태를 다시 그린다. 옛 것을 지우기 전이라 옛 id를 가리키는 것이 남지 않는다
   const redrawEmojis = async () => {
     for (const player of players.values()) player.refreshVoiceStatus();
@@ -392,18 +449,31 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   const appEmojis = new AppEmojis(apiOf(client), { onChanged: redrawEmojis, protectedIds: uploadedIds, forget: keepUploaded, remember: addUploaded });
   bot.appEmojis = appEmojis;
   await appEmojis.loadKnown();
-  // 캐시 정리는 복원 앞에. 정리는 이전 실행이 남긴 것(다운로드하다 만 행, 고아 파일)을 다루는데, 복원이 곡을 틀기 시작한 뒤에 돌면
+  // 캐시 정리는 복원 앞에 한다. 정리는 이전 실행이 남긴 것(다운로드하다 만 행, 고아 파일)을 다루는데, 복원이 곡을 틀기 시작한 뒤에 돌면
   // 이번 실행이 다운로드하기 시작한 행까지 다운로드하다 만 것으로 되돌린다. 복원될 곡은 퇴거, 고아 청소 모두 저장된 세션을 보고 지킨다
   await cleanupAudioCache();
+  // 지난 실행이 열어 둔 청취 기록 재생을 닫는다. 복원이 이어 트는 재생은 복원이 다시 연다
+  closeLeftovers();
+  // 청취 기록 정리(지우다 만 기록, 나간 서버)를 지금 한 번, 그 뒤로 한 시간마다 돌린다. 개인 기록 설정이 바뀌면 지울 기록을 지운다
+  listeningSettings.startUpkeep((guildId) => client.guilds.cache.has(guildId));
+  // 새 리캡 알림(재생 중 패널의 줄, 대시보드의 점과 배너, 연간 리캡 공지)도 지금 한 번, 그 뒤로 한 시간마다 계산한다
+  recapAnnounce.startAnnounces(
+    () => client.guilds.cache.values(),
+    (guild) => panels.noticeChannel(guild, players.get(guild.id)),
+  );
+  listeningSettings.watchPersonal();
+  // 곡 정보 판정과 그 외부 조회
+  watchTrackInfo();
+  watchTrackLookups(judgeAgain, { chromaprint: ffmpegCapabilities().chromaprint });
   log.debug(L.core.sessionRestoreStarted());
   const touched = await restoreSessions(client, players, Player, { skip: skipRestore });
   // 세션 없이 음성 채널에 남아 있던 봇(곡 없이 끔)을 이어받는다. 복원이 손댄 서버는 건드리지 않는다
   await adoptLingeringVoice(client, players, Player, { touched });
-  // 24/7 자리에 붙어 있지 않은 서버를 하나씩. 패널 복원보다 먼저(자리에서 기다리는 끝난 패널을 정지 모양으로 덮지 않게)
+  // 24/7 자리에 붙어 있지 않은 서버를 하나씩 붙인다. 자리에서 기다리는 끝난 패널을 정지 모양으로 덮지 않게 패널 복원보다 먼저 한다
   await stay.boot({ skip: skipRestore });
   // 기록된 패널을 지금 상태로. 세션을 복원한 서버는 이미 새로 올렸다
   await panels.restorePanels({ skip: skipRestore });
-  // 이미지 비교, 업로드, 삭제는 백그라운드에서(운영자 색이 바뀌면 다시)
+  // 이미지 비교, 업로드, 삭제는 백그라운드에서 하고, 운영자 색이 바뀌면 다시 한다
   appEmojis.start();
   log.info({ tags: ["startup"] }, L.core.sessionRestoreDone());
 }
@@ -417,8 +487,8 @@ async function cleanupAudioCache() {
   }
 }
 
-// 언어 모듈에서 빠졌거나 형식이 맞지 않아 기준 언어로 채운 문구(봇 ui/text, 규칙 rules/text, 로그 infra/log/text). 저장소의 언어는 타입 검사가 막아 비어 있다.
-// 로그 문구 진입점은 로그를 부르지 않으므로(빠진 문구를 알리면 그 글이 다시 진입점을 부른다) 기동 때 여기서 알린다
+// 언어 모듈에서 빠졌거나 형식이 맞지 않아 기준 언어로 채운 문구(봇, 규칙, 로그). 저장소의 언어는 타입 검사가 막아 비어 있다.
+// 로그 문구 진입점은 로그를 호출하지 않으므로(빠진 문구를 알리면 그 글이 다시 진입점을 호출한다) 기동 때 여기서 알린다
 function warnMissingText() {
   [missingText(), missingRuleText(), missingLogText()].forEach((missing, kind) => {
     for (const [language, keys] of missing) {
@@ -454,7 +524,7 @@ function checkBeforeLogin() {
   stopIfThrows(() => logResolvedFfmpeg());
   // 지금 설치본이 실행되지 않아 이전 설치본으로 떴으면 기록을 되돌린다(다음 기동 때 같은 빌드를 다시 받지 않게)
   void bestEffort(log, settleRejectedFfmpeg(), L.core.ffmpegRecordRevert(), "warn");
-  // 능력 확인(spawnSync 셋)도 여기서 해 둔다. 처음 곡을 틀 때 부르면 그동안 이벤트 루프가 멈춰 다른 서버의 음성이 밀린다
+  // 능력 확인(spawnSync 셋)도 여기서 해 둔다. 처음 곡을 틀 때 호출하면 그동안 이벤트 루프가 멈춰 다른 서버의 음성이 밀린다
   ffmpegCapabilities();
   // yt-dlp도 재생과 같은 ffmpeg를 쓴다
   ytdlpOptions.useFfmpeg(ffmpegPath);

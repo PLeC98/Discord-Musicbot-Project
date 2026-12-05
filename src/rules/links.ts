@@ -1,19 +1,22 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사이트 지식. 어느 호스트가 어느 사이트인가, id는 어디 있나. 판정이 아니다(판정은 inputKind, canonicalUrl, audioKeyOf).
 // 순수 함수만 둔다. 사이트를 더하면 이 파일과 그 판정들만 고친다.
 
 // ── 주소 읽기 ──
 
-/** 읽은 사이트 주소. host는 받은 호스트(소문자, 끝 점 뗌), site는 그 사이트의 정본 호스트, parts는 경로 칸 */
+/** 읽은 사이트 주소. host는 받은 호스트(소문자, 끝 점 뗌), site는 그 사이트의 정본 호스트, parts는 경로 세그먼트 */
 type SiteUrl = { host: string; site: string; parts: string[]; params: URLSearchParams; url: URL };
 
 // 어디에 있든 거절한다. new URL은 소리 없이 지우고 읽는다(open.spo<줄바꿈>tify.com이 받아진다)
 const STRIPPED = /[\t\n\r]/;
-// 첫 ?, # 앞(스킴, 호스트, 경로)에 있으면 거절한다. 보이지 않는 글자가 판정과 키를 어긋나게 한다. 쿼리, 조각 안의 공백은 둔다
+// 첫 ?, # 앞(스킴, 호스트, 경로)에 있으면 거절한다. 보이지 않는 글자가 판정과 키를 어긋나게 한다. 쿼리, 프래그먼트 안의 공백은 둔다
 const HIDDEN = /[\s\p{Cf}]/u;
 
 /**
  * 사이트 주소를 읽는다. hosts는 받는 호스트 → 정본 호스트. http, https만, 사용자 이름, 비밀번호, 기본이 아닌 포트는 받지 않는다.
- * 경로 칸은 맨 앞의 빈 칸과 맨 뒤의 빈 칸 하나를 버린다(뒤 / 는 같은 주소다). 안쪽의 빈 칸은 남겨 사이트가 거절한다
+ * 경로 세그먼트는 맨 앞의 빈 세그먼트와 맨 뒤의 빈 세그먼트 하나를 버린다(뒤 /는 같은 주소다). 안쪽의 빈 세그먼트는 남겨 사이트가 거절한다
  */
 function readSiteUrl(value: unknown, hosts: Readonly<Record<string, string>>): SiteUrl | null {
   if (typeof value !== "string") return null;
@@ -42,7 +45,7 @@ const youtubeIdOf = (value: string | null | undefined) => (value && YOUTUBE_ID.t
 
 /**
  * 유튜브 주소가 가리키는 영상과 재생목록. 둘 다 없으면 null(유튜브 주소가 아니거나 다루지 않는 모양).
- * /live/ID는 라이브였던 영상의 링크일 뿐 다른 모양과 같은 영상 id다. 지금 라이브인지는 주소가 아니라 정보(is_live)가 정한다
+ * /live/ID는 라이브였던 영상의 링크일 뿐 다른 모양과 같은 영상 ID다. 지금 라이브인지는 주소가 아니라 정보(is_live)가 정한다
  */
 function parseYouTube(value: unknown): { videoId: string | null; listId: string | null } | null {
   const link = readSiteUrl(value, YOUTUBE_HOSTS);
@@ -60,7 +63,7 @@ function parseYouTube(value: unknown): { videoId: string | null; listId: string 
   } else if (parts.length === 1 && parts[0] === "playlist") {
     listId = list;
   } else if (["embed", "v", "shorts", "live"].includes(parts[0]) && parts.length >= 2) {
-    // embed/videoseries는 재생목록을 싣는 틀, embed/live_stream은 채널의 지금 방송이다(yt-dlp도 영상 id로 보지 않는다)
+    // embed/videoseries는 재생목록을 담는 틀, embed/live_stream은 채널의 지금 방송이다(yt-dlp도 영상 ID로 보지 않는다)
     if (parts[0] === "embed" && parts[1] === "videoseries") listId = list;
     else if (parts[1] !== "live_stream") videoId = youtubeIdOf(parts[1]);
   }
@@ -84,25 +87,25 @@ const isYouTubePlaylist = (value: unknown): boolean => Boolean(parseYouTube(valu
 const extractVideoId = (value: unknown): string | null => parseYouTube(value)?.videoId ?? null;
 const extractPlaylistId = (value: unknown): string | null => parseYouTube(value)?.listId ?? null;
 
-/** 유튜브 주소에 실린 재생목록 id(list 값). 주소 모양은 보지 않는다(장르 출처를 목록 주소로 다듬는 곳이 쓴다) */
+/** 유튜브 주소에 담긴 재생목록 id(list 값). 주소 모양은 보지 않는다(장르 출처를 목록 주소로 다듬는 곳이 쓴다) */
 function youtubeListOf(value: unknown): string | null {
   const link = readSiteUrl(value, YOUTUBE_HOSTS);
   return link ? youtubeIdOf(link.params.get("list")) : null;
 }
 
-/** 영상 id의 보는 주소(한 모양으로 적는다) */
+/** 영상 ID의 보는 주소(한 모양으로 적는다) */
 const youtubeWatchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
 
 // ── 스포티파이 ──
 
 type SpotifyLink = { type: "track" | "album" | "playlist" | "artist"; id: string };
 const SPOTIFY_TYPES: ReadonlySet<string> = new Set(["track", "album", "playlist", "artist"]);
-// 공유 링크의 지역 칸(intl-ko, intl-pt-BR). 같은 곡이다
+// 공유 링크의 지역 세그먼트(intl-ko, intl-pt-BR). 같은 곡이다
 const SPOTIFY_REGION = /^intl-[a-z]+(?:-[a-z]+)*$/i;
 
 const spotifyOf = (type: string | undefined, id: string | undefined): SpotifyLink | null => (type && SPOTIFY_TYPES.has(type) && id && /^[A-Za-z0-9]+$/.test(id) ? { type: type as SpotifyLink["type"], id } : null);
 
-/** 스포티파이 주소(open.spotify.com)나 URI(spotify:종류:id)가 가리키는 것. 종류 뒤의 칸은 보지 않는다. 아니면 null */
+/** 스포티파이 주소(open.spotify.com)나 URI(spotify:종류:id)가 가리키는 것. 종류 뒤의 부분은 보지 않는다. 아니면 null */
 function parseSpotify(value: unknown): SpotifyLink | null {
   if (typeof value !== "string") return null;
   const text = value.trim();
@@ -127,7 +130,7 @@ const SOUNDCLOUD_HOSTS = {
   "m.soundcloud.com": "soundcloud.com",
   // 모바일 앱이 공유하는 짧은 링크. yt-dlp가 리다이렉트를 따라간다
   "on.soundcloud.com": "on.soundcloud.com",
-  // 곡, 세트의 숫자 id 주소. 세트를 이어 받을 때 이것으로 부른다. yt-dlp가 그대로 받는다
+  // 곡, 세트의 숫자 id 주소. 세트를 이어 받을 때 이것으로 호출한다. yt-dlp가 그대로 받는다
   "api.soundcloud.com": "api.soundcloud.com",
   "api-v2.soundcloud.com": "api-v2.soundcloud.com",
 };
@@ -140,7 +143,7 @@ type SoundCloudLink = { kind: "track" | "set" | "short" | "other"; url: string; 
 const secretOrNone = (part: string | undefined) => part === undefined || /^s-[\w-]+$/.test(part);
 const mixOf = (parts: string[]) => (parts[0] === "discover" && parts.length === 3 && /^[\w:-]+$/.test(parts[2]) ? parts[2] : null);
 
-// soundcloud.com의 경로. 첫 칸(사용자 이름)은 통째로, 둘째 칸은 첫 글자만 본다(soundcloud.com/사용자/곡.mp3도 사운드클라우드다). 안쪽의 빈 칸은 받지 않는다
+// soundcloud.com의 경로. 첫 세그먼트(사용자 이름)는 통째로, 둘째 세그먼트는 첫 글자만 본다(soundcloud.com/사용자/곡.mp3도 사운드클라우드다). 안쪽의 빈 세그먼트는 받지 않는다
 function soundCloudPage(parts: string[]): Omit<SoundCloudLink, "url"> | null {
   if (parts.includes("") || !/^[\w-]+$/.test(parts[0] ?? "") || (parts.length >= 2 && !/^[\w-]/.test(parts[1]))) return null;
   if (parts[1] === "sets" && parts.length >= 3 && parts.length <= 4 && secretOrNone(parts[3])) return { kind: "set", secret: parts[3] !== undefined, mix: mixOf(parts) };
@@ -148,7 +151,7 @@ function soundCloudPage(parts: string[]): Omit<SoundCloudLink, "url"> | null {
   return { kind: "other", secret: false, mix: null };
 }
 
-// 짧은 링크와 숫자 id 주소. id 칸은 통째로 본다
+// 짧은 링크와 숫자 id 주소. id 세그먼트는 통째로 본다
 function soundCloudShortcut(site: string, parts: string[]): SoundCloudLink["kind"] | null {
   if (site === "on.soundcloud.com") return /^[\w-]+$/.test(parts[0] ?? "") ? "short" : null;
   if (!/^\d+$/.test(parts[1] ?? "")) return null;

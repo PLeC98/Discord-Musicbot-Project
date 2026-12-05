@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/spotify.ts: 네트워크 없이 도는 순수 함수(URL 파싱, TOTP, 정규화, secret 추출).
 
 import { test } from "node:test";

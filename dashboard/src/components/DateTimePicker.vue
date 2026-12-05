@@ -1,7 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 날짜, 시각 선택. 누르는 입력란은 드롭다운과 같은 모양, 펼친 창(304px)에 달력, 시, 분, "초기화", "적용". PC, 태블릿, 휴대폰 모두 같은 컴포넌트.
-       날짜: 헤더의 "2026년 10월 ▾" → 연도 목록 → 월 목록 → 달력(M3 날짜 선택기처럼). 달력은 좌우로 드래그하면 따라오고 충분히 밀면 이전, 다음 달로.
-       시간: 위아래로 돌리는 휠(WheelPicker, 가운데를 누르면 직접 입력한다). 로그가 없는 날, 월은 막고, 연도 목록과 달 넘기기에서는 뺀다 -->
+  <!-- 날짜, 시각 선택. 날짜는 헤더에서 연도, 월 목록으로 갈 수 있고 달력은 좌우로 드래그해 넘긴다. 시간은 휠(가운데를 누르면 직접 입력).
+       로그가 없는 날, 월은 막고 연도 목록과 달 넘기기에서는 뺀다 -->
   <div ref="root" class="relative">
     <button ref="anchor" type="button" :class="boxCls" :aria-expanded="open" @click="toggle">
       <span class="min-w-0 flex items-center gap-2" :class="modelValue == null ? 'text-on-surface-variant' : 'text-on-surface'">
@@ -12,10 +14,8 @@
     </button>
 
     <Teleport to="body">
-      <!-- 보통은 입력란 아래에 붙인다. 창 폭은 입력란이 아니라 달력이 정한다(입력란 왼쪽에, 안 들어가면 입력란 오른쪽 끝에 맞춘다).
-           휴대폰이거나 세로가 좁거나(755px 미만), 열 때 입력란 위아래 어느 쪽에도 창이 다 들어가지 않으면(필터 창 안처럼) 가운데 팝업으로 연다(대화상자와 같은 넘김, 아래에 붙일 때는 메뉴의 넘김). 뒤 누르기, 기기의 뒤로, Esc로 닫는다.
-           휴대폰 가로처럼 낮은 화면(세로 512px 이하)은 위아래로 쌓으면 시, 분부터 잘리므로 왼쪽에 헤더, 달력, 오른쪽에 시, 분, 버튼을 둔다.
-           드래그해서 넘기므로 글자는 선택되지 않게 -->
+      <!-- 보통은 입력란 아래에 붙이고 창 폭은 달력이 정한다. 휴대폰이거나 세로가 좁거나(755px 미만), 열 때 입력란 위아래 어느 쪽에도 창이 다 들어가지 않으면 가운데 팝업으로 연다.
+           낮은 화면(세로 512px 이하)은 위아래로 쌓으면 시, 분부터 잘리므로 왼쪽에 달력, 오른쪽에 시, 분, 버튼을 둔다. 드래그해서 넘기므로 글자는 선택되지 않게 한다 -->
       <Transition :name="asDialog ? 'dialog' : 'menu'" :duration="asDialog ? DIALOG_MS : undefined">
         <div v-if="open" :class="asDialog ? 'fixed inset-0 z-300 flex items-center justify-center p-4' : 'contents'">
           <!-- 뒤를 누르면 바깥 누름(useAnchoredPanel)으로 닫힌다 -->
@@ -32,7 +32,7 @@
                 <span v-else class="size-8"></span>
               </div>
 
-              <!-- 보기 바꾸기(달력 ↔ 연도 ↔ 월): 옛 보기가 사라진 뒤 새 보기가 나타난다(fade). 높이는 세 보기가 같다 -->
+              <!-- 보기 바꾸기(달력 ↔ 연도 ↔ 월). 높이는 세 보기가 같다 -->
               <div class="relative h-63 shrink-0">
                 <Transition name="fade" mode="out-in">
                   <!-- 연도 목록: 로그가 있는 연도만(해가 바뀌어 로그가 쌓이면 그 연도가 저절로 생긴다), 지금 연도가 가운데로 -->
@@ -45,7 +45,7 @@
                     <button v-for="m in 12" :key="m" type="button" class="tap h-10 rounded-full text-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-38" :class="pickYear === cursor.year && m - 1 === cursor.month ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" :disabled="!monthHasLogs(pickYear, m - 1)" @click="chooseMonth(m - 1)">{{ T.monthName(m) }}</button>
                   </div>
 
-                  <!-- 달력: 요일 줄은 그대로, 날짜는 이전, 지금, 다음 달 세 장을 나란히 두고 함께 움직인다(드래그하는 동안 옆 달이 바로 붙어 보인다). 옆 달은 로그가 있는 가장 가까운 달 -->
+                  <!-- 달력: 날짜는 이전, 지금, 다음 달 세 장을 나란히 두고 함께 움직인다(드래그하는 동안 옆 달이 바로 붙어 보인다). 옆 달은 로그가 있는 가장 가까운 달 -->
                   <div v-else key="days" class="absolute inset-0 flex flex-col touch-pan-y" @pointerdown="swipeDown" @pointermove="swipeMove" @pointerup="swipeUp" @pointercancel="swipeUp">
                     <div class="grid grid-cols-7 text-center">
                       <span v-for="day in WEEK" :key="day" class="h-6 flex items-center justify-center text-2xs font-medium" :class="day === 0 ? 'text-(--log-error)' : 'text-on-surface-variant'">{{ T.weekdays[day] }}</span>
@@ -73,9 +73,9 @@
               </div>
             </div>
 
-            <!-- 오른쪽(낮은 화면만): 구분선 뒤에 시, 분(큰 휠, 세로 가운데)과 버튼(맨 아래, 시, 분 자리를 밀지 않는다) -->
+            <!-- 오른쪽(낮은 화면만): 시, 분과 버튼 -->
             <div :class="side ? 'relative flex flex-col justify-center pl-4 border-l border-outline-variant/50' : 'contents'">
-              <!-- 시, 분: 돌리는 휠. 마우스 휠 한 번에 1. 콜론이 달력 가운데(수요일 열) 아래에 오게 시계 아이콘은 자리를 차지하지 않고 시 휠 왼쪽에 붙인다 -->
+              <!-- 시, 분 휠. 콜론이 달력 가운데(수요일 열) 아래에 오게 시계 아이콘은 자리를 차지하지 않는다 -->
               <div class="flex justify-center" :class="side ? 'pl-6' : '-mt-1 pt-1 border-t border-outline-variant/50'">
                 <div class="relative flex items-center gap-2">
                   <Icon name="schedule" :size="18" class="absolute right-full top-1/2 -translate-y-1/2 mr-2 text-on-surface-variant" />
@@ -124,7 +124,7 @@ const props = withDefaults(defineProps<{ modelValue: number | null; ranges?: Arr
 const emit = defineEmits<{ "update:modelValue": [value: number | null]; go: [value: number | null] }>();
 
 const T = text.fields.datePicker;
-// 달력 머리의 요일 차례(Date.getDay, 일요일부터). 날짜 칸도 일요일부터 놓는다. 일요일은 빨간 글자
+// 요일 순서(Date.getDay, 일요일부터). 날짜 칸도 일요일부터 놓는다
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
 const boxCls = "w-full h-10 pl-4 pr-3 text-sm flex items-center justify-between gap-2 bg-surface-container-highest border border-transparent rounded-(--r-inner) text-on-surface text-left cursor-pointer outline-none transition-[border-color] effects-fast focus-visible:border-primary";
@@ -169,7 +169,7 @@ function toggle() {
   if (!open.value) cramped.value = noRoom();
   open.value = !open.value;
   if (!open.value) return;
-  // 선택한 것이 없으면 로그의 끝(마지막 줄) 날, 시각에서 시작한다. 시각만 고쳐 바로 갈 수 있게
+  // 선택한 것이 없으면 로그의 끝(마지막 줄) 날짜, 시각에서 시작한다. 시각만 고쳐 바로 갈 수 있게 한다
   const d = new Date(props.modelValue ?? lastAt());
   cursor.value = { year: d.getFullYear(), month: d.getMonth() };
   day.value = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -224,7 +224,7 @@ const pages = computed(() => {
 });
 const pickDay = (d: Date) => (day.value = d);
 
-// ── 연, 월 선택 ──
+// 연, 월 선택
 const years = computed(() => {
   const from = firstYear();
   const to = new Date(lastAt()).getFullYear();
@@ -247,7 +247,7 @@ function chooseMonth(m: number) {
   view.value = "days";
 }
 
-// ── 달 넘기기: 드래그, ‹ › ──
+// 달 넘기기: 드래그, ‹ ›
 // 세 장이 붙은 띠를 옮긴다. 드래그하는 동안 손을 따라오고(옆 달이 없으면 버티듯 덜), 놓을 때 4분의 1 넘게 밀었거나 빠르게 튕겼으면 옆 장으로 미끄러진 뒤
 // 그 달을 지금 달로 삼고 띠를 가운데로 되돌린다(같은 화면이라 티가 나지 않는다). ‹ › 는 같은 미끄러짐
 const TURN_MS = 220;

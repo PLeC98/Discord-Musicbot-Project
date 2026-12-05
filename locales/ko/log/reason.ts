@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 재생, 곡 찾기 실패의 이유(rules/failure-reason, rules/operator-hints). 플레이어와 곡 찾기의 실패 줄에 값으로 들어간다
 
 const reason = {

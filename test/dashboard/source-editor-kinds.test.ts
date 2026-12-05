@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/index.ts의 SPEC, dashboard/src/components/SourceEditor.vue: SPEC이 내는 필드 종류를 편집기가 다 그릴 수 있는가.
 //
 // 둘이 다른 파일에 있어서 한쪽만 고치면 그 필드가 조용히 일반 텍스트 입력으로 떨어진다.

@@ -1,7 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 봇 상태 탭. 괜찮은가(요약) → 무엇에 기대는가(연결, 높이가 거의 고정이라 위에) → 지금 어떤가(흐름) → 무엇을 하는가(플레이어, 프로세스, 흐름과 자주 같이 보고 서버 수만큼 길어져 아래에) → 어디에 쌓이는가(저장공간). 잘 안 바뀌는 환경, 버전은 봇 정보 탭(BotInfo).
-       상태는 색 + 모양(✓ 동그라미, ! 세모, ✕ 동그라미) + 단어로 알린다. 화면 글은 짧게, 이유는 점선 밑줄 글에 올리면 뜨는 툴팁으로 -->
-  <!-- 저장공간 카드는 폭에 따라 두 위치 중 하나에 놓인다. 한 번 정의해 두고 부른다(VueUse createReusableTemplate) -->
+  <!-- 봇 상태 탭. 괜찮은가(요약), 무엇에 기대는가(연결), 지금 어떤가(흐름), 무엇을 하는가(플레이어, 프로세스), 어디에 쌓이는가(저장공간) 순서다.
+       상태는 색, 모양, 단어로 함께 알리고 이유는 툴팁으로 표시한다 -->
+  <!-- 저장공간 카드는 폭에 따라 두 위치 중 하나에 놓인다. 한 번 정의해 두고 호출한다(VueUse createReusableTemplate) -->
   <DefineStorage>
     <BaseCard icon="hard_drive" :title="T.storage" data-at="storage">
       <!-- 카드 높이를 늘리지 않게 헤더 오른쪽에. 작은 색조 버튼(높이 32px, 헤더 줄 40px 안) -->
@@ -9,14 +12,13 @@
         ><BaseButton variant="secondary" size="sm" class="gap-0!" @click="emit('openDb')">{{ T.dbBrowser }}<Icon name="chevron_right" :size="18" class="-mr-1.5" /></BaseButton
       ></template>
       <div class="flex flex-col gap-3">
-        <!-- 막대는 늘 쓴 만큼. 캐시는 한도까지 채우고 오래 안 들은 곡부터 삭제하므로 차 있는 것이 정상(경고하지 않는다).
-             순서는 오디오 캐시, 캐시 파일 수, 구분선, 드라이브(오디오 캐시, 기타, 여유 공간, 최소 여유로 나눈다) -->
+        <!-- 막대는 늘 쓴 만큼. 캐시는 한도까지 채우고 오래 안 들은 곡부터 지우므로 차 있는 것이 정상이다(경고하지 않는다) -->
         <div v-for="bar in storageBars" :key="bar.key" :class="bar.key === 'drive' && 'pt-3 border-t border-outline-variant/40'">
           <div class="flex items-baseline gap-2 text-sm">
             <span>{{ bar.label }}</span>
             <span class="ml-auto text-xs nums" :class="LEVEL_TEXT[bar.level]">{{ bar.text }}</span>
           </div>
-          <!-- 나눈 막대: 오디오 캐시, 기타, 외부 프로그램, 여유 공간, 최소 여유(CACHE_MIN_FREE_DISK_MB, 반투명 빨강, 맨 뒤). 조각 사이 2px을 띄우고, 아래에 같은 색 점으로 이름, 크기 -->
+          <!-- 드라이브를 나눈 막대. 최소 여유(CACHE_MIN_FREE_DISK_MB)가 맨 뒤 -->
           <template v-if="bar.key === 'drive'">
             <div class="flex gap-0.5 h-2 mt-1">
               <div v-for="part in driveParts" :key="part.label" class="h-full rounded-full" :class="part.tone" :style="{ flexGrow: toGB(part.bytes), flexBasis: '0%', minWidth: '0.25rem' }" v-tooltip="part.tip"></div>
@@ -30,8 +32,7 @@
           <div v-else class="h-2 mt-1 rounded-full bg-(--store-free) overflow-hidden">
             <div class="h-full rounded-full" :class="bar.level === 'ok' ? 'bg-(--store-cache)' : LEVEL_BAR[bar.level]" :style="{ width: `${Math.max(2, bar.ratio * 100)}%` }"></div>
           </div>
-          <!-- 캐시 수: 오디오 캐시, 캐시 파일 수 아래, 드라이브 구분선 위에 -->
-          <!-- 이름, 수 행은 카드 아래 DB 표와 같은 모양. 표는 행마다 따로 폭을 잡는다(긴 값 하나가 모든 행의 이름 셀을 좁혀 이름이 접히지 않게, 이름은 접지 않고 값이 넘치면 자른다) -->
+          <!-- 캐시 수. 표는 행마다 따로 폭을 잡는다(긴 값 하나가 모든 행의 이름 셀을 좁혀 이름이 접히는 일이 없게) -->
           <div v-if="bar.key === 'files'" class="mt-3">
             <dl class="flex flex-col gap-1 text-sm">
               <div v-for="[k, v] in cacheCounts" :key="k" class="flex items-baseline justify-between gap-3">
@@ -53,15 +54,14 @@
   <div ref="root" class="flex flex-col gap-(--gap-in)">
     <!-- ① 요약 -->
     <section class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-3">
-      <!-- 좁으면(휴대폰) 마지막 갱신, 다시 시작이 아래 줄 오른쪽으로 내려간다. 한 줄에 두면 제목 영역이 몇 글자 폭으로 눌려 세로로 접히고 부제는 잘려 사라진다 -->
+      <!-- 좁으면 마지막 갱신, 다시 시작을 아래 줄로 내린다. 한 줄에 두면 제목 영역이 눌려 세로로 접히고 부제가 잘린다 -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span class="size-12 shrink-0 rounded-[30%] flex items-center justify-center" :class="LEVEL_BADGE[overallLevel]"><Icon :name="LEVEL_ICON[overallLevel]" :size="24" fill /></span>
         <div class="min-w-0 grow basis-44">
           <div class="font-round text-xl font-semibold">{{ overallLevel === "ok" ? T.allOk : T.needsAttention(attentionCount) }}</div>
           <!-- 좁으면 자르지 않고 접는다(잘리면 실행 시간, 서버 수가 보이지 않는다) -->
           <div class="text-sm text-on-surface-variant">
-            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template
-            >{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
+            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-4">
@@ -71,8 +71,8 @@
           <BotRestart :available="status.env.launcher" />
         </div>
       </div>
-      <!-- 특권 인텐트가 꺼져 그것에 기대는 기능을 껐다(또는 켜졌는데 다시 시작 전이다). 상자가 자식 요소 사이를 띄우므로 글은 한 블록으로 묶는다.
-           100 서버 미만이면 포털 스위치를 여기서 켤 수 있다(운영자의 앱 설정을 바꾼다. 다시 시작해야 적용된다). 버튼은 오른쪽 끝, 글 전체의 세로 가운데에 둔다 -->
+      <!-- 특권 인텐트가 꺼져 그것에 기대는 기능을 껐다(또는 켜졌는데 다시 시작 전이다). 서버 100개 미만이면 포털 스위치를 여기서 켤 수 있다.
+           상자가 자식 요소 사이를 띄우므로 글은 한 블록으로 묶는다 -->
       <NoticeBox v-for="n in intentNotes" :key="n.name" variant="note" :tone="n.pending ? 'info' : 'notice'" :icon="n.pending ? 'info' : 'warning'">
         <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
           ><span class="flex-1 min-w-0"
@@ -104,17 +104,15 @@
       </div>
     </section>
 
-    <!-- ② 연결: 봇이 실제로 부른 결과(따로 찔러 보지 않는다). 최근에 안 쓴 곳은 "대기 중", 쓰는 설정이 없는 곳은 "비활성" -->
+    <!-- ② 연결: 봇이 실제로 호출한 결과(따로 찔러 보지 않는다). 최근에 안 쓴 곳은 "대기 중", 쓰는 설정이 없는 곳은 "비활성" -->
     <!-- 내용 영역이 넓으면(STORAGE_BESIDE_REM 이상) 연결 카드 옆에 저장공간 카드를 붙인다(높이는 연결 카드에 맞춘다). 좁으면 저장공간은 아래쪽 왼쪽 열에.
          붙은 뒤로 더 넓어지면 둘이 임계값에서의 폭 비율대로 같이 늘어난다(flex 늘림 = 기준 폭) -->
     <div class="flex gap-(--gap-in) items-stretch">
       <BaseCard icon="hub" :title="T.links" data-at="links" class="flex-1 min-w-0" :style="storageBeside ? flexFromBase(LINK_CARD_REM) : undefined">
-        <!-- 왼쪽 열에 재생, 유튜브(소리를 내는 데 쓰는 것), 오른쪽 열에 자동재생 -->
         <div class="grid grid-cols-1 @3xl/card:grid-cols-2 gap-x-10 gap-y-4">
           <div v-for="(col, ci) in linkColumns" :key="ci" class="flex flex-col gap-4">
             <div v-for="group in col" :key="group.title">
-              <!-- 열: 이름, 무엇(설명, 모델, 방식), 마지막 성공, 응답(실패면 오류). 쓰지 않는 곳도 같은 열(설명에 그 사실, 숫자 열은 -).
-                   좁은 카드(448px 미만, 휴대폰)는 설명 열이 남지 않아 행마다 두 줄: 위에 이름, 마지막 성공, 응답, 아래에 설명(이름 글자 위치부터). 헤더, 행이 저마다 같은 세 열 격자 -->
+              <!-- 쓰지 않는 곳도 같은 열에 둔다(설명에 그 사실, 숫자 열은 -). 좁은 카드는 설명 열이 남지 않아 설명을 행 아래 줄에 둔다 -->
               <div :class="LINK_GRID" class="items-center text-sm">
                 <span class="contents text-xs text-on-surface-variant" :class="LINK_NARROW"
                   ><span class="@md/card:col-span-2 pb-1">{{ group.title }}</span
@@ -125,14 +123,14 @@
                   <span class="flex items-center gap-2 h-8 min-w-0"
                     ><Icon :name="LINK_ICON[line.state]" :size="20" :fill="LINK_ICON_FILLED[line.state]" :class="LINK_TEXT[line.state]" /><span class="truncate" :class="[line.state === 'off' && 'text-on-surface-variant', line.hint && 'underline decoration-dotted underline-offset-2 cursor-help']" v-tooltip="line.hint">{{ line.name }}</span></span
                   >
-                  <!-- 설명이 셀보다 길면 잘라 두지 않고 좌우로 스크롤해 보이고(마퀴), 그때만 툴팁으로 전체를 보여 준다 -->
+                  <!-- 설명이 셀보다 길면 좌우로 흐르고 그때만 툴팁으로 전체를 표시한다 -->
                   <MarqueeText class="min-w-0 text-xs text-on-surface-variant order-last col-span-full pl-7 -mt-1.5 pb-1 @md/card:order-0 @md/card:col-auto @md/card:p-0 @md/card:mt-0" :class="!line.detail && '@max-md/card:hidden'" :text="line.detail" tip />
                   <span class="text-xs nums text-right text-on-surface-variant whitespace-nowrap" :class="line.whenFull && 'underline decoration-dotted underline-offset-2 cursor-help'" v-tooltip="line.whenFull">{{ line.when || "-" }}</span>
                   <span class="text-xs nums text-right whitespace-nowrap" :class="LINK_TEXT[line.state]">{{ line.value || "-" }}</span>
                 </div>
               </div>
-              <!-- 유튜브 클라이언트(설정한 순서대로 시도): 유튜브의 하위라 테두리 상자로 묶는다. 제목, 열 헤더는 윗선 위에 걸치고(윗선을 조각으로 그어 반투명 바탕에서도 글자 밑으로 선이 지나지 않게),
-                   이름 열은 바깥 이름 열에서 상자 여백, 테두리만큼 줄여 막대가 바깥 설명 열과 같은 위치에서 시작한다 -->
+              <!-- 유튜브 클라이언트(설정한 순서대로 시도)는 유튜브의 하위라 테두리 상자로 묶는다.
+                   이름 열은 상자 여백, 테두리만큼 줄여 막대가 바깥 설명 열과 같은 위치에서 시작한다 -->
               <div v-if="group.youtube" class="mt-3">
                 <div class="flex items-center h-5 text-xs text-on-surface-variant">
                   <span :class="[CLIENT_BOX_EDGE, 'w-3 border-l rounded-tl-sm']"></span><span class="px-1">{{ T.clients }}</span
@@ -157,8 +155,8 @@
       <ReuseStorage v-if="storageBeside" class="min-w-0" :style="flexFromBase(STORAGE_CARD_REM)" />
     </div>
 
-    <!-- ③ 지금: 값 + 최근 15분 흐름. 지표 카드 여덟 개를 네 칸씩 두 줄(위: 재생, 응답, 아래: 자원). 2열이면 둘씩 짝이 맞는다.
-         네 칸은 카드가 13rem(보조 텍스트를 한 줄에 두는 폭) 이상일 때부터, 410px 이하는 1열(2열이면 큰 숫자 옆에 보조 텍스트가 들어가지 않는다) -->
+    <!-- ③ 지금: 값과 최근 15분 흐름. 네 칸은 카드가 13rem(보조 텍스트를 한 줄에 두는 폭) 이상일 때부터 쓰고,
+         410px 이하는 1열이다(2열이면 큰 숫자 옆에 보조 텍스트가 들어가지 않는다) -->
     <div class="grid grid-cols-1 min-[411px]:grid-cols-2 @4xl/content:grid-cols-4 gap-(--gap-in)">
       <section v-for="m in metrics" :key="m.title" :data-at="m.title" class="@container/metric pane rounded-(--r-window) px-4 py-3 flex flex-col gap-1">
         <div class="flex items-center gap-1 text-xs text-on-surface-variant">
@@ -178,9 +176,8 @@
           ><span v-if="m.unit" class="text-xs" :class="m.level === 'ok' && 'text-on-surface-variant'"
             ><span v-for="s in stepsOf(m.unit)" :key="s.cls" :class="s.cls">{{ s.text }}</span></span
           >
-          <!-- 보조 텍스트. subTop이 있으면 그 위에 한 줄 더. 줄은 마지막 글줄의 베이스라인(last baseline)으로 맞춰, 큰 숫자, 단위, 보조 텍스트 아래 줄이 같은 선에 선다.
-               둘째 선 표시(짧은 가로선)는 둘째 선의 값이 있는 줄에(markTop이면 위 줄). 글 안의 줄바꿈은 그대로 줄을 나눈다. 툴팁은 숫자에만.
-               늘 두 줄 높이(min-h-8)라 보조 텍스트가 한 줄인 카드도 두 줄인 옆 카드와 큰 숫자의 높이가 같다(큰 숫자가 작아지면 두 줄이 줄 높이를 정한다) -->
+          <!-- 보조 텍스트. 마지막 글줄의 베이스라인으로 맞춰 큰 숫자, 단위, 보조 텍스트 아래 줄이 같은 선에 선다.
+               늘 두 줄 높이(min-h-8)라 보조 텍스트가 한 줄인 카드도 옆 카드와 큰 숫자의 높이가 같다 -->
           <span class="ml-auto min-w-0 min-h-8 flex flex-col justify-end items-end text-right text-2xs @min-[10.14rem]/metric:text-xs text-on-surface-variant nums"
             ><span v-if="m.subTop" class="flex items-center gap-1 truncate"
               ><span v-if="m.second && m.markTop" class="w-3 h-0.5 rounded-full bg-current opacity-50"></span
@@ -199,11 +196,10 @@
       </section>
     </div>
 
-    <!-- ④ 작업, ⑤ 쌓이는 곳: 2열 격자. 첫 행에 활성 플레이어, 자식 프로세스(같은 행이라 높이가 같다), 둘째 행에 인코딩 워커, 저장공간(저장공간은 넓을 때 연결 카드 옆으로 간다).
-         1열이 되면 DOM 순서 그대로 -->
+    <!-- ④ 작업, ⑤ 쌓이는 곳: 2열 격자. 1열이 되면 DOM 순서 그대로 -->
     <div class="grid grid-cols-1 @4xl/content:grid-cols-2 gap-(--gap-in)">
       <BaseCard ref="playerCardEl" icon="graphic_eq" :title="T.playersTitle(status.players.voiceConnections)">
-        <!-- 상태 필터: M3 필터 칩(여럿 켜기). 오른쪽 끝에 검색. 연결된 서버 수는 카드 제목에, 청취자, 대기열 합계는 카드 맨 아래(자식 프로세스 합계와 같은 모양) -->
+        <!-- 상태 필터(여럿 켜기)와 검색 -->
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <button v-for="f in playerFilters" :key="f.key" type="button" :aria-pressed="f.on" :class="[FILTER_CHIP, f.on ? FILTER_CHIP_ON : FILTER_CHIP_OFF]" @click="f.toggle()">
             {{ f.label }}<span class="nums font-semibold">{{ f.count }}</span>
@@ -242,8 +238,7 @@
           <span class="ml-auto shrink-0 nums">{{ T.playersTotal(status.players.listeners, status.players.queued) }}</span>
         </div>
       </BaseCard>
-      <!-- 넓을 때(2열)는 옆 카드(활성 플레이어)의 높이를 따르고 제 높이로 행을 늘리지 않는다(h-0, min-h-full). 넘치는 행은 목록 영역 안에서 스크롤된다.
-           1열일 때는 카드 높이를 활성 플레이어 카드와 같게(잰 높이 --player-card-h). 열 헤더는 스크롤되지 않게 따로 두고, 행과 같은 고정 열 폭으로 맞춘다 -->
+      <!-- 넓을 때(2열)는 옆 카드(활성 플레이어)의 높이를 따르고 제 높이로 행을 늘리지 않는다(h-0, min-h-full). 1열이면 잰 높이(--player-card-h)를 쓴다 -->
       <BaseCard ref="processCardEl" icon="terminal" :title="T.processes" data-at="processes" class="flex flex-col h-(--player-card-h) @4xl/content:h-0 @4xl/content:min-h-full" :style="{ '--player-card-h': `${playerCardHeight}px` }">
         <template v-if="status.processes.total">
           <!-- 열 헤더를 누르면 그 열로 행을 정렬한다(다시 누르면 거꾸로). 정렬한 열은 글자를 진하게 하고 화살표를 붙인다(오른쪽 맞춤 열은 화살표가 앞) -->
@@ -264,12 +259,10 @@
                 <div v-else :class="PROCESS_GRID" class="h-12 content-center @md/card:h-8 text-sm">
                   <span class="hidden @md/card:block font-mono text-xs nums">{{ p.pid }}</span>
                   <span class="font-mono text-xs" :class="p.label === 'yt-dlp' && 'text-tertiary'">{{ p.label }}</span>
-                  <!-- 길면 옆으로 흐르고(마퀴) 툴팁으로 전체를(잔류 프로세스는 이유 툴팁) -->
                   <span class="min-w-0 flex items-center gap-1" :class="p.stray && LEVEL_TEXT.warn" v-tooltip="p.stray ? T.strayTip : null"><Icon v-if="p.stray" :name="LEVEL_ICON.warn" :size="14" fill class="shrink-0" /><MarqueeText class="min-w-0 flex-1" :text="processJob(p)" :tip="!p.stray" /></span>
                   <span class="hidden @md/card:block text-xs nums text-right" :class="p.stray && LEVEL_TEXT.warn">{{ formatDuration(p.ageMs / 1000, "0:00") }}</span>
                   <!-- 메모리는 서버가 15초마다 잰다. 막 뜬 프로세스는 아직 없다 -->
                   <span class="text-xs nums text-right">{{ p.memMb === null ? "—" : `${p.memMb} MB` }}</span>
-                  <!-- 좁은 카드: PID, 실행 시간을 아래 줄에 -->
                   <span class="@md/card:hidden col-span-full -mt-0.5 font-mono text-xs nums text-on-surface-variant" :class="p.stray && LEVEL_TEXT.warn">PID {{ p.pid }} · {{ formatDuration(p.ageMs / 1000, "0:00") }}</span>
                 </div>
               </template>
@@ -289,8 +282,8 @@
           /></span>
         </div>
       </BaseCard>
-      <!-- 인코딩 워커: 인코딩 응답 시간 카드가 "괜찮은가"면 여기는 "왜". 워커마다 맡은 재생, CPU(코어 하나 기준), 응답 시간 p99와 응답 한도(응답이 그 안에 와야 소리가 끊기지 않는 시간, (큐 깊이 − 1) × 20ms).
-           막대는 응답 시간이 응답 한도를 얼마나 쓰는지. 큐 깊이를 끝까지 올린 워커만 주의, 문제로 칠한다(덜 올렸으면 풀이 더 올린다) -->
+      <!-- 인코딩 워커: 응답 시간 카드가 "괜찮은가"면 여기는 "왜". 응답 한도는 응답이 그 안에 와야 소리가 끊기지 않는 시간((큐 깊이 − 1) × 20ms).
+           큐 깊이를 끝까지 올린 워커만 주의, 문제로 칠한다(덜 올렸으면 풀이 더 올린다) -->
       <BaseCard icon="memory" :title="T.workers.title(status.encoding.workers.length)" data-at="workers">
         <div class="flex flex-col gap-3">
           <div v-for="w in workerRows" :key="w.n">
@@ -356,8 +349,8 @@ import { ruleLine } from "../utils/rule-line.ts";
 const T = text.status;
 
 const props = defineProps<{ status: AdminStatus; updatedAt: number | null; stale: boolean }>();
-// 특권 인텐트 안내. 로그인한 것이 꺼졌으면 꺼짐, 그사이 앱 설정에서 켜졌으면 다시 시작하면 적용. knownOff: 앱 설정을 읽어 꺼진 것을 확인했다(켜기 버튼은 그때만).
-// text: 이름 뒤에 붙는 글. 꺼져 있으면 쓸 수 없는 기능과 켜는 법을 한 칸 띄워 잇는다
+// 특권 인텐트 안내. knownOff: 앱 설정을 읽어 꺼진 것을 확인했다(켜기 버튼은 그때만).
+// text: 이름 뒤에 붙는 글(꺼져 있으면 쓸 수 없는 기능과 켜는 법)
 const intentNotes = computed(() =>
   (["messageContent", "guildMembers"] as const)
     .filter((name) => !props.status.intents[name].loggedIn)
@@ -381,11 +374,11 @@ async function enableIntent(name: "messageContent" | "guildMembers") {
     enabling.value = null;
   }
 }
-// query: 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬. 바꾸면 운영자 패널이 바로 받는다
+// query: 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬
 const query = defineModel<StatusQuery>("query", { required: true });
 const emit = defineEmits<{ openLogs: []; openDb: [] }>();
 
-// ── 판정(기준, 단계는 rules/status-levels)과 표시 모양 ──
+// 판정 단계의 표시 모양
 const LEVEL_ICON: Record<Level, IconName> = { ok: "check_circle", warn: "warning", bad: "cancel" };
 const LEVEL_TEXT: Record<Level, string> = { ok: "", warn: "text-(--warn-ink)", bad: "text-error" };
 const LEVEL_GRAPH: Record<Level, string> = { ok: "text-primary", warn: "text-(--warn-ink)", bad: "text-error" };
@@ -408,7 +401,7 @@ const timeText = (ms: number) => {
 };
 const MB = 1024 ** 2;
 const toGB = (bytes: number) => bytes / 1024 ** 3;
-// 크기: 단위는 크기에 맞게(MB, GB, TB, src/ui/format의 byteUnit), 100 이상은 정수, 아래는 소수 한 자리(소수가 0이면 뗀다: 10.0 → 10)
+// 크기: 100 이상은 정수, 아래는 소수 한 자리(소수가 0이면 뗀다: 10.0 → 10)
 const sizeText = (bytes: number) => {
   const { value, unit } = scaledText(bytes, byteUnit, (n) => (n >= 100 ? 0 : 1));
   return `${value.replace(/\.0$/, "")} ${unit}`;
@@ -425,7 +418,7 @@ const sizePair = (part: number, whole: number, partDigits: number, wholeDigits =
 };
 const toMBps = (bps: number) => bps / 1024 ** 2;
 const downloadParts = (bps: number) => scaledText(toMBps(bps), byteRate, () => 1);
-// 업로드는 회선 속도처럼 비트로(kbps, Mbps, Gbps). kbps는 정수, 100 이상은 정수, 그 아래는 소수 한 자리
+// 업로드는 회선 속도처럼 비트로 보인다. kbps와 100 이상은 정수, 그 아래는 소수 한 자리
 const toMbps = (bps: number) => (bps * 8) / 1e6;
 const rateParts = (bps: number) => scaledText(toMbps(bps), bitRate, (n, unit) => (unit === "kbps" || n >= 100 ? 0 : 1));
 const rateText = (bps: number) => {
@@ -468,10 +461,10 @@ const countText = (n: number) => {
   const { value, unit } = countParts(n);
   return `${value}${unit}`;
 };
-/** 시간을 정수 ms로(초는 소수 한 자리 그대로) */
+/** 시간을 정수 ms로 쓴다(초는 소수 한 자리 그대로) */
 const timeWhole = (ms: number) => scaledText(ms, time, (_, unit) => (unit === "ms" ? 0 : 1));
 
-// 주의 칩을 누르면 그 항목으로 가서 포커스 표시기를 잠깐 보인다(utils/focus-ring)
+// 주의 칩을 누르면 그 항목으로 가서 포커스 표시기를 잠깐 보여 준다
 const root = ref<HTMLElement | null>(null);
 function jumpTo(at: string) {
   const el = root.value?.querySelector<HTMLElement>(`[data-at="${at}"]`);
@@ -529,7 +522,7 @@ const splitSteps = (parts: { value: string; unit: string }[], at: readonly strin
   return { value: { texts: parts.map((p) => p.value), at, tips: parts.map((p) => tipFor(text(p), full)) }, unit: { texts: parts.map((p) => p.unit), at } };
 };
 /**
- * stat: 큰 숫자가 어떤 값인지(p99 등). 제목 뒤에 붙인다(주의 칩에는 제목만). short: 좁은 카드(AT_SMALL)의 제목, 툴팁으로 제목을 보인다. markTop: 둘째 선 표시를 위 줄에.
+ * stat: 큰 숫자가 어떤 값인지(p99 등). 제목 뒤에 붙인다(주의 칩에는 제목만). short: 좁은 카드(AT_SMALL)의 제목, 툴팁으로 제목을 표시한다. markTop: 둘째 선 표시를 위 줄에.
  * subUp: 좁은 카드(안쪽 9.2rem 아래, 390px)에서 한 줄 보조 텍스트를 위 줄에. 아래 줄에 빈 줄을 두어 베이스라인 맞춤은 그대로
  */
 type Metric = { title: string; short?: string; subUp?: boolean; stat?: string; value: Text; unit: Text; sub: Text | Line; subTop?: Text | Line; markTop?: boolean; series: number[]; second?: number[]; max: number; warn?: number; scale: Scale; level: Level; word: string; why: string };
@@ -618,7 +611,7 @@ const metrics = computed<Metric[]>(() => {
 });
 
 // 인코딩 응답 시간: 가장 늦은 워커의 응답 시간 p99. 응답은 응답 한도((큐 깊이 − 1) × 20ms) 안에 와야 하고, 큐 깊이를 상한까지 올린 워커가 그 80%를 넘으면 주의, 한도를 넘기면 문제(누락 프레임).
-// 보조 텍스트는 최근 15분 누락 프레임 수(0이어도). 한도는 고정값이라 글로 쓰지 않는다(그래프의 최소 상한, 주의 선이 보인다). 워커마다의 값은 인코딩 워커 카드에
+// 보조 텍스트는 최근 15분 누락 프레임 수(0이어도). 한도는 고정값이라 글로 쓰지 않는다(그래프의 주의 선이 보인다)
 /** 그래프 세로축의 상한을 정할 최고값(15분) */
 const peak = (...series: Array<number[] | undefined>) => Math.max(0, ...series.flatMap((s) => s ?? []));
 function encodingMetric(e: AdminStatus["encoding"], series: number[], lateSeries: number[], level: Level): Metric {
@@ -642,9 +635,8 @@ function encodingMetric(e: AdminStatus["encoding"], series: number[], lateSeries
   };
 }
 
-// 인코딩 워커 카드: 워커 수는 제목에, 워커마다 한 줄, 아래에 워커 상한, 켜진 뒤 누계.
-// 세션 수는 싣지 않는다(워커마다의 재생 수를 더한 것, 새는 세션은 GC 안전망이 warn 로그로 알린다)
-// 응답 시간: 카드 안쪽이 320px(휴대폰 386px)보다 좁으면 재생, 코어와 함께 오른쪽에 두 줄로 쌓고, 320~336px(휴대폰 402px)에서만 한 줄에 넣으려고 ms를 정수로
+// 인코딩 워커 카드. 세션 수는 워커마다의 재생 수를 더한 것이라 담지 않는다.
+// 응답 시간: 카드 안쪽이 320px(휴대폰 386px)보다 좁으면 두 줄로 쌓고, 320 ~ 336px(휴대폰 402px)에서만 한 줄에 넣으려고 ms를 정수로 쓴다
 const AT_WORKER = ["hidden @min-[20rem]/card:inline @min-[21rem]/card:hidden", "@min-[20rem]/card:hidden @min-[21rem]/card:inline"] as const;
 const wholeText = (ms: number) => {
   const { value, unit } = timeWhole(ms);
@@ -685,10 +677,10 @@ const LINK_GRID = "grid grid-cols-1 @md/card:grid-cols-[8.5rem_minmax(0,1fr)_6.5
 // 좁은 카드: 헤더, 행마다 제 격자(이름 | 마지막 성공 | 응답, 설명은 아래 줄). 넓으면 contents로 바깥 네 열 격자에 그대로 든다
 const LINK_NARROW = "grid grid-cols-[minmax(0,1fr)_6.5rem_3.5rem] items-center gap-x-3 @md/card:contents";
 const COOKIE_WORD = T.cookieSources;
-/** whenFull: "마지막 성공"을 줄여 보였을 때(약 …)만 전체 길이 */
+/** whenFull: "마지막 성공"을 줄여 표시했을 때(약 …)만 전체 길이 */
 type LinkLine = { name: string; state: LinkState; detail: string; when: string; whenFull?: string | null; value: string; hint?: string | null };
 /**
- * 지난 때를 큰 단위 둘까지만 "2시간 8분 전" 형식으로(0인 단위는 뺀다). 그 아래 단위가 남으면 앞에 "약"을 붙이고 전체("2시간 8분 13초 전")는 full로.
+ * 경과 시간을 큰 단위 둘까지만 "2시간 8분 전" 형식으로 쓴다(0인 단위는 뺀다). 그 아래 단위가 남으면 앞에 "약"을 붙이고 전체("2시간 8분 13초 전")는 full로 준다.
  * 셀 너비가 "약 23시간 59분 전"까지만 받으면 되게 하려는 것
  */
 function sinceText(at: number): { short: string; full: string | null } {
@@ -724,20 +716,24 @@ function discordDetail() {
   if (retryAttempt !== null) return T.retrying(retryAttempt);
   return reconnects > 0 ? T.reconnected(reconnects) : "";
 }
+// 응답 셀은 걸린 시간만. 실패 원인은 설명 셀의 앞에 둔다(실패는 아이콘과 색이 알린다)
 function measuredLinkLine(c: LinkRow): LinkLine {
-  const value = c.state === "fail" ? (c.error ? ruleLine(c.error) : T.failed) : c.latencyMs === null ? "" : timeText(c.latencyMs);
+  const value = c.latencyMs === null ? "" : timeText(c.latencyMs);
+  const cause = c.error ? ruleLine(c.error) : c.state === "fail" && !c.note ? T.failed : "";
+  const detail = [cause, c.note ? ruleLine(c.note) : ""].filter(Boolean).join(", ");
   const when = c.lastOkAt ? sinceText(c.lastOkAt) : null;
-  return { name: linkName(c.id), state: c.state, detail: c.note ? ruleLine(c.note) : "", when: when?.short ?? "", whenFull: when?.full, value, hint: c.hint ? ruleLine(c.hint) : null };
+  return { name: linkName(c.id), state: c.state, detail, when: when?.short ?? "", whenFull: when?.full, value, hint: c.hint ? ruleLine(c.hint) : null };
 }
 const linkGroups = computed(() => {
   const { links, youtube } = props.status;
   const of = (group: LinkRow["group"]) => links.filter((c) => c.group === group).map(toLinkLine);
-  // 쿠키는 부르는 곳이 아니라 파일, 브라우저라 응답이 없다. 유효한지는 쓸 때만 알 수 있다
+  // 쿠키는 호출하는 곳이 아니라 파일, 브라우저라 응답이 없다. 유효한지는 쓸 때만 알 수 있다
   const cookie: LinkLine = youtube.cookies === "none" ? { name: T.cookies, state: "off", detail: T.noCookies, when: "", value: "" } : { name: T.cookies, state: "ok", detail: COOKIE_WORD[youtube.cookies], when: "", value: "" };
   return [
     { title: T.groups.play, items: of("play") },
     { title: T.groups.youtube, youtube: true, items: [...of("youtube"), cookie] },
     { title: T.groups.autoplay, items: of("autoplay") },
+    { title: T.groups.listening, items: of("listening") },
   ];
 });
 const linkColumns = computed(() => [linkGroups.value.slice(0, 2), linkGroups.value.slice(2)]);
@@ -777,12 +773,12 @@ const playerFade = useScrollFade(
   24,
   () => [playerTop.value, playerBottom.value],
 );
-// 필터, 검색어를 바꾸면 처음부터
+// 필터, 검색어를 바꾸면 처음 구간부터 다시 받는다
 function filterPlayers(patch: Partial<Pick<StatusQuery, "states" | "q">>) {
   query.value = { ...query.value, ...patch, players: { ...query.value.players, from: 0 } };
   playerToTop();
 }
-// 검색: 서버 이름, 곡, 가수(한국어 조합 중 글자, 초성도, rules/ko-search). 입력이 200ms 쉬면 보낸다
+// 검색: 서버 이름, 곡, 가수(조합 중인 한글, 초성도). 입력이 200ms 쉬면 보낸다
 const playerTerm = ref(query.value.q);
 watchDebounced(playerTerm, (q) => filterPlayers({ q: q.slice(0, Q_MAX) }), { debounce: 200 });
 function togglePlayerState(k: PlayerState) {
@@ -792,7 +788,7 @@ function togglePlayerState(k: PlayerState) {
 }
 const playerFilters = computed(() => PLAYER_STATES.map((k) => ({ key: k, label: PLAYER_STATE_WORD[k], count: props.status.players.counts[k], on: query.value.states.includes(k), toggle: () => togglePlayerState(k) })));
 // 작업: 봇 헬퍼는 이름, 서버의 작업은 서버 이름(다음 곡, 곡 찾기는 덧붙인다). 서버를 나갔으면 이름이 없다
-const HELPER_JOB = computed<Partial<Record<NonNullable<ProcessRow["job"]>, string>>>(() => ({ "pot-server": T.jobs.potServer, "ytdlp-update": T.jobs.ytdlpUpdate, "ffmpeg-install": T.jobs.ffmpegInstall, "bgutil-install": T.jobs.bgutilInstall, "dashboard-build": T.jobs.dashboardBuild, "login-background": T.jobs.loginBackground, "net-stats": T.jobs.netStats, loudness: T.jobs.loudness }));
+const HELPER_JOB = computed<Partial<Record<NonNullable<ProcessRow["job"]>, string>>>(() => ({ "pot-server": T.jobs.potServer, "ytdlp-update": T.jobs.ytdlpUpdate, "ffmpeg-install": T.jobs.ffmpegInstall, "bgutil-install": T.jobs.bgutilInstall, "dashboard-build": T.jobs.dashboardBuild, "login-background": T.jobs.loginBackground, "net-stats": T.jobs.netStats, loudness: T.jobs.loudness, fingerprint: T.jobs.fingerprint }));
 function processJob(p: ProcessRow) {
   const helper = p.job && HELPER_JOB.value[p.job];
   if (helper) return helper;
@@ -856,7 +852,7 @@ const storageBars = computed(() => {
     { key: "drive", label: T.drive(disk.drive), ratio: diskPct / 100, text: T.driveFree(sizeText(disk.totalBytes), sizeText(disk.totalBytes - disk.usedBytes)), level: diskLevel(disk) },
   ];
 });
-// 재생 중 캐시 보호: 지금 재생 중인 곡의 캐시 파일(삭제하지 않는다). 미재생 캐시 파일: 캐시에 다운로드해 뒀는데 재생 횟수가 0인 파일(미리 다운로드했다가 건너뛴 곡 등). 다운로드 실패한 캐시 파일: 다운로드 실패, 다운로드 멈춤, 파일이 사라진 캐시 행(다시 다운로드하면 풀린다)
+// 재생 중 캐시 보호: 지금 재생 중인 곡의 캐시 파일. 미재생: 받아 뒀는데 재생 횟수가 0인 파일. 다운로드 실패: 실패, 멈춤, 파일이 사라진 캐시 행
 const cacheCounts = computed<Array<[string, string]>>(() => {
   const { cache } = props.status.storage;
   return [
@@ -869,7 +865,7 @@ const cacheCounts = computed<Array<[string, string]>>(() => {
 const driveParts = computed(() => {
   const { cache, disk, db, vendor } = props.status.storage;
   const dbHere = db.drive === disk.drive;
-  // 외부 프로그램(vendor)은 같은 드라이브이고 크기를 센 뒤에만 기타에서 떼어 보인다
+  // 외부 프로그램(vendor)은 같은 드라이브이고 크기를 센 뒤에만 기타에서 떼어 표시한다
   const vendorBytes = vendor.drive === disk.drive ? (vendor.bytes ?? 0) : 0;
   const other = Math.max(0, disk.usedBytes - cache.bytes - (dbHere ? db.bytes : 0) - vendorBytes);
   const free = disk.totalBytes - disk.usedBytes;
@@ -889,12 +885,12 @@ const dbRows = computed<Array<[string, string]>>(() => {
     [T.db.sponsor, T.songCount(db.sponsorSegments)],
     // 재시작 때 복원할 세션(player_sessions). 나가며 남긴 것, 복원하지 않고 남긴 것도 세므로 "활성"을 붙이지 않는다
     [T.db.sessions, T.count(db.sessions)],
-    // 마지막으로 실제로 삭제한 정리: 언제, 삭제한 수, 비운 용량(정리는 시작, 정기 간격, 다운로드 뒤마다 돌고, 한도를 넘었을 때만 삭제한다)
+    // 파일을 실제로 삭제한 마지막 정리: 언제, 삭제한 수, 비운 용량(정리는 한도를 넘었을 때만 삭제한다)
     [T.db.lastCleanup, cache.lastCleanup ? T.cleanup(sinceText(cache.lastCleanup.at).short, cache.lastCleanup.files, sizeText(cache.lastCleanup.bytes)) : "-"],
   ];
 });
 
-// ── ① 요약: 주의, 문제 단계인 항목(판정은 rules/status-levels, 여기서는 이름과 누르면 갈 자리 at). 가장 심각한 단계가 전체 상태 ──
+// ① 요약: 주의, 문제 단계인 항목의 이름과 누르면 갈 자리(at). 가장 심각한 단계가 전체 상태다
 const METRIC_CHIP = computed<Record<LevelMetric, { name: string; word: string }>>(() => ({
   ping: { name: T.metrics.ping, word: T.attention.high },
   loop: { name: T.metrics.loop, word: T.attention.lagging },
@@ -914,7 +910,7 @@ function chipOf(a: Attention): { name: string; word: string; at: string } {
       return { name: T.drive(a.drive), word: T.attention.nearlyFull, at: "storage" };
     case "stray":
       return { name: `${a.label} ${a.pid}`, word: T.attention.stray, at: "processes" };
-    // 앞 몇 개만 칩으로 보이고 나머지는 개수 칩 하나로 묶는다(전체 개수는 모두 센다)
+    // 앞 몇 개만 칩으로 표시하고 나머지는 개수 칩 하나로 묶는다(전체 개수는 모두 센다)
     case "strayMore":
       return { name: T.strayMore(a.count ?? 0), word: T.attention.stray, at: "processes" };
     case "extractions":

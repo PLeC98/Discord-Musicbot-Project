@@ -1,4 +1,7 @@
-// 로그 문구: 플레이어 목록(registry 분류). 플레이어를 만들고 버리기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 플레이어 목록(registry 분류)
 
 const registry = {
   playerForgotten: ({ guild, reason }: { guild: string; reason: string }) => `해제: ${guild} | 원인=${reason}`,

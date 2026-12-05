@@ -1,0 +1,229 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 지난 같은 기간 비교, 마일스톤, 상
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cardOf, cardsOf, newSongsSince, previousOf, recapOf, OPEN_MS, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
+import { aggregate, type StatHour, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
+import { clockOf, recapRange, type RecapPeriod } from "../../src/rules/local-clock.ts";
+import { nameKey } from "../../src/rules/track-info.ts";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const UTC = clockOf("UTC");
+const NOV: RecapPeriod = { kind: "month", y: 2026, m: 11 };
+const [FROM, TO] = recapRange(NOV, UTC);
+
+const song = (artist: string, title: string): StatItem["info"] => ({ kind: "song", artists: [artist], title, songKey: `${artist}\u0000${title}`.toLowerCase(), confirmed: true });
+const item = (key: string, info: StatItem["info"], over: Partial<StatItem> = {}): StatItem => ({ key, platform: "youtube", title: `영상 ${key}`, uploader: `채널 ${key}`, uploaderId: `UC-${key}`, thumbnail: null, info, ...over });
+
+/** 재생 하나와 그 시간 행. at: 시작, ms: 청취 시간 */
+function played(id: string, itemKey: string, at: number, ms = 200_000, over: Partial<StatPlay> = {}): { play: StatPlay; hour: StatHour } {
+  const play: StatPlay = { id, itemKey, kind: "track", startedAt: at, playedMs: ms, heardMs: ms, lengthMs: ms, endReason: "finished", addedVia: "link", requestKey: null, mine: false, heard: [[0, ms]], skipped: [], request: null, ...over };
+  return { play, hour: { playId: id, hour: Math.floor(at / HOUR) * HOUR, heardMs: ms, listenerMs: ms * 2, togetherMs: ms } };
+}
+
+/** 곡 네 개(가수 네 명)를 days일 동안 하루 perDay번씩 돌려 듣는다. 첫 곡이 가장 많이 나오게 하루의 마지막 재생은 늘 곡 0이다 */
+function month({ days = 10, perDay = 8, start = FROM, prefix = "p", ms = 200_000 } = {}) {
+  const items = ["a", "b", "c", "d"].map((k, i) => item(`yt:${k}`, song(`가수 ${i}`, `곡 ${i}`)));
+  const rows = Array.from({ length: days * perDay }, (_, n) => {
+    const k = n % perDay === perDay - 1 ? 0 : n % items.length;
+    return played(`${prefix}${n}`, items[k]?.key ?? "", start + Math.floor(n / perDay) * DAY + (n % perDay) * 15 * 60_000 + 20 * HOUR, ms);
+  });
+  return { items, rows };
+}
+
+function input(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], over: Partial<RecapInput> = {}): RecapInput {
+  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, heardBefore: null, artistsBefore: null, previous: null, ...over };
+}
+
+// 지난 기간 재료를 지금 규칙의 집계로 만든다
+function previousFrom(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], [from, to]: [number, number]): Previous {
+  return previousOf(aggregate({ plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from, to, clock: UTC, personal: false }));
+}
+
+test("리캡은 기간의 청취 시간이 기준을 넘어야 열리고, 못 열리면 더 들어야 하는 시간을 준다", () => {
+  const { items, rows } = month({ days: 2, perDay: 10 });
+  const closed = recapOf(input(rows, items));
+  assert.deepEqual([closed.opened, closed.heardMs, closed.needMs, closed.chapters.length], [false, 20 * 200_000, OPEN_MS.month - 20 * 200_000, 0]);
+  const open = recapOf(input(month().rows, items));
+  assert.equal(open.opened, true);
+  const total = cardOf(open, "total");
+  assert.deepEqual([total?.heardMs, total?.plays, total?.days, total?.longestStreak, total?.before], [80 * 200_000, 80, 10, 10, null]);
+  assert.deepEqual([total?.first?.at, total?.first?.entry.title], [FROM + 20 * HOUR, "곡 0"], "기간의 첫 곡은 여는 카드의 한 줄");
+});
+
+test("장은 정해진 차례로 나오고 빈 장은 빠지며, 끝은 요약 카드다", () => {
+  const { items, rows } = month();
+  const r = recapOf(input(rows, items));
+  assert.deepEqual(
+    r.chapters.map((c) => c.kind),
+    ["intro", "songs", "artists", "habits", "together", "outro"],
+  );
+  const summary = cardOf(r, "summary");
+  assert.deepEqual([summary?.topSong?.title, summary?.topArtist?.title, summary?.personality], ["곡 0", "가수 0", "repeat"]);
+});
+
+test("기간 밖의 재생은 집계하지 않는다(다음 달에 시작한 재생, 다음 달의 시간 행)", () => {
+  const { items, rows } = month();
+  const later = played("late", "yt:a", TO + HOUR);
+  assert.equal(cardOf(recapOf(input([...rows, later], items)), "total")?.plays, 80);
+});
+
+test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘게 들은 항목이 셋 이상일 때, 가수 카드는 확인된 가수가 셋 이상일 때만", () => {
+  const { items, rows } = month();
+  const r = recapOf(input(rows, items));
+  const top = cardOf(r, "topSong");
+  assert.equal(top?.entry.title, "곡 0");
+  assert.equal(top?.bestDay?.plays, 3, "하루 8번 중 곡 0은 세 번");
+  assert.equal(cardOf(r, "songs")?.entries.length, 4);
+  assert.deepEqual(cardOf(r, "songs")?.entries[0]?.keys, ["yt:a"], "줄의 재생 항목 키");
+  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "지난 기간 순위를 모르면 null");
+  assert.equal(cardOf(r, "artists")?.entries.length, 4);
+  assert.equal(cardOf(r, "topArtist")?.entry.title, "가수 0");
+  const two = rows.filter((x) => x.play.itemKey === "yt:a" || x.play.itemKey === "yt:b");
+  const fewer = recapOf(input([...two, ...two.map((x, i) => played(`x${i}`, x.play.itemKey, x.play.startedAt + 60_000))], items));
+  assert.equal(cardOf(fewer, "songs"), undefined);
+  assert.equal(cardOf(fewer, "artists"), undefined);
+});
+
+test("지난 같은 기간과 견준다: 합계, 순위 오르내림과 새로 들어옴, 새로 만난 가수, 멀어진 가수", () => {
+  const { items, rows } = month();
+  const OCT = recapRange({ kind: "month", y: 2026, m: 10 }, UTC);
+  // 지난달: 가수 4가 1위, 가수 1이 2위. 이번 달에 가수 4는 한 번도 안 나온다
+  const gone = item("yt:z", song("가수 4", "곡 4"));
+  const before = [...Array.from({ length: 20 }, (_, i) => played(`o${i}`, "yt:z", OCT[0] + i * HOUR)), ...Array.from({ length: 10 }, (_, i) => played(`ob${i}`, "yt:b", OCT[0] + DAY + i * HOUR))];
+  const previous = previousFrom(before, [...items, gone], OCT);
+  const r = recapOf(input(rows, items, { previous, heardBefore: new Set(["yt:z", "yt:b"]), artistsBefore: new Set([`artist:${nameKey("가수 4")}`, `artist:${nameKey("가수 1")}`]) }));
+  assert.deepEqual(cardOf(r, "total")?.before, { heardMs: 30 * 200_000, plays: 30, days: 2 });
+  assert.deepEqual(
+    cardOf(r, "songs")?.entries.map((e) => [e.title, e.move]),
+    [
+      ["곡 0", "new"],
+      ["곡 1", 0],
+      ["곡 2", "new"],
+      ["곡 3", "new"],
+    ],
+  );
+  assert.deepEqual(
+    cardOf(r, "newArtists")?.entries.map((e) => e.title),
+    ["가수 0", "가수 2", "가수 3"],
+  );
+  assert.deepEqual(cardOf(r, "faded")?.entries, [{ title: "가수 4", rank: 1 }]);
+});
+
+test("성향은 들은 날이 기간마다 정한 수(월간 4일) 이상일 때, 기준 대비 가장 크게 넘은 재료로 정하고 그 값을 근거로 준다", () => {
+  const { items, rows } = month();
+  // 모두 20 ~ 22시에 들었다: 밤 비율 0, 상위 5곡이 전부(반복 1), 같이 들은 비율 1
+  const p = cardOf(recapOf(input(rows, items)), "personality");
+  assert.deepEqual([p?.type, p?.value, p?.metrics.night], ["repeat", 1, 0]);
+  assert.ok(cardOf(recapOf(input(month({ days: 4, perDay: 10 }).rows, items)), "personality"), "적게 듣는 사람도 한 달에 나흘이면");
+  assert.equal(cardOf(recapOf(input(month({ days: 3, perDay: 14 }).rows, items)), "personality"), undefined);
+});
+
+test("선곡(dj)은 함께 들은 시간 중 내가 넣은 곡의 비율이고, 혼자 들으면 재지 않는다. 혼자 들으면 내가 넣은 곡 카드도 없다", () => {
+  const { items, rows } = month({ days: 14 });
+  // 모두 내가 넣었고 혼자 들었다
+  const alone = rows.map((r) => ({ play: { ...r.play, mine: true }, hour: { ...r.hour, togetherMs: 0, listenerMs: r.hour.heardMs } }));
+  const solo = recapOf(input(alone, items, { personal: true }));
+  assert.equal(cardOf(solo, "personality")?.metrics.dj, undefined);
+  assert.equal(cardOf(solo, "mine"), undefined, "상위 곡 목록과 같다");
+  // 함께 들은 시간 중 4분의 3을 내가 넣었다
+  const shared = rows.map((r, i) => ({ play: { ...r.play, mine: i % 4 !== 0 }, hour: r.hour }));
+  assert.equal(cardOf(recapOf(input(shared, items, { personal: true })), "personality")?.metrics.dj, 0.75);
+});
+
+test("새로 들은 곡은 기록이 기간 앞 4달(분기는 2분기, 연간은 1년)부터 있을 때만 따진다", () => {
+  assert.equal(newSongsSince(NOV, UTC), Date.UTC(2026, 6, 1));
+  assert.equal(newSongsSince({ kind: "quarter", y: 2026, q: 4 }, UTC), Date.UTC(2026, 3, 1));
+  assert.equal(newSongsSince({ kind: "year", y: 2026 }, UTC), Date.UTC(2025, 0, 1));
+});
+
+test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 딱 떨어지는 기준값과 넘긴 때", () => {
+  // 10분짜리 112번: 100번째 재생, 60번째 재생에 10시간. 서로 다른 곡은 4개라 50에 못 미친다
+  const { items, rows } = month({ days: 14, ms: 600_000 });
+  const m = cardOf(recapOf(input(rows, items)), "milestones");
+  assert.deepEqual(m?.items, [
+    { what: "plays", value: 100, at: rows[99]?.play.startedAt },
+    { what: "hours", value: 10, at: rows[59]?.play.startedAt },
+  ]);
+});
+
+test("서버 카드: 가장 붐빈 날과 그날의 곡, 딱 한 번 나온 곡, 자동재생으로 처음 나온 뒤 직접 넣은 곡, 상", () => {
+  const { items, rows } = month();
+  const once = ["e", "f", "g"].map((k) => item(`yt:${k}`, song(`한 번 ${k}`, k)));
+  const extra = once.map((it, i) => played(`once${i}`, it.key, FROM + 3 * DAY + i * HOUR, 200_000, { maxListeners: 9 }));
+  extra[0]!.hour.listenerMs = 9 * 200_000 * 20;
+  const found = [played("auto", "yt:a", FROM + 1, 200_000, { addedVia: "autoplay" })];
+  const dawn = Array.from({ length: 3 }, (_, i) => played(`dawn${i}`, "yt:c", FROM + (4 + i) * DAY + 3 * HOUR));
+  const r = recapOf(input([...found, ...rows, ...extra, ...dawn], [...items, ...once]));
+  const busiest = cardOf(r, "busiest");
+  assert.deepEqual([busiest?.day, busiest?.song?.title], [Math.floor((FROM + 3 * DAY) / DAY), "e"]);
+  assert.equal(cardOf(r, "onlyOnce")?.count, 3);
+  assert.deepEqual(
+    cardOf(r, "autoplayFound")?.entries.map((e) => e.title),
+    ["곡 0"],
+  );
+  assert.deepEqual(
+    cardOf(r, "awards")?.awards.map((a) => [a.kind, a.entry.title, a.value]),
+    [
+      ["crowd", "e", 9],
+      ["dawn", "곡 2", 3],
+      ["finished", "곡 0", 31],
+    ],
+  );
+  assert.equal(cardOf(recapOf(input(rows, items, { personal: true })), "awards"), undefined, "내 리캡에는 상이 없다");
+});
+
+test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 1위 가수, 새로 들은 곡(앞 기록이 온전할 때만), 작년 합계", () => {
+  const YEAR: RecapPeriod = { kind: "year", y: 2026 };
+  const [yFrom, yTo] = recapRange(YEAR, UTC);
+  const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
+  const later = month({ days: 30, perDay: 8, start: yFrom + 60 * DAY, prefix: "q" }).rows;
+  const base = input([...rows, ...later], items, { period: YEAR, from: yFrom, to: yTo });
+  const r = recapOf({ ...base, heardBefore: new Set(["yt:a"]), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistShares: null } });
+  assert.deepEqual(
+    cardOf(r, "artistMonths")
+      ?.months.filter((m) => m.artist)
+      .map((m) => m.m),
+    [1, 3],
+  );
+  const top = cardOf(r, "topArtist");
+  assert.deepEqual([top?.topMonths, top?.calendar?.length], [2, 60]);
+  assert.deepEqual(
+    cardOf(r, "newSongs")?.entries.map((e) => e.title),
+    ["곡 1", "곡 2", "곡 3"],
+    "앞에 들은 적 있는 곡 0은 빠진다",
+  );
+  assert.deepEqual(cardOf(r, "total")?.before, { heardMs: HOUR, plays: 10, days: 3 });
+  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "저장된 작년 리캡에는 순위가 없다");
+  const unknown = recapOf(base);
+  assert.equal(cardOf(unknown, "newSongs"), undefined);
+  assert.equal(cardOf(unknown, "total")?.before, null);
+});
+
+test("방송 카드는 5시간 넘게 들은 방송이 있을 때 이틀 이상 들은 방송만 담고, 방송을 더 오래 들었으면 방송 장이 곡 장 앞에 온다", () => {
+  const { items, rows } = month();
+  const radio = item("dl:radio", { kind: "broadcast", artists: [], title: null, songKey: null, confirmed: false });
+  const long = [played("r1", "dl:radio", FROM + DAY, 3 * HOUR, { kind: "radio", lengthMs: null, heard: [] }), played("r2", "dl:radio", FROM + 2 * DAY, 3 * HOUR, { kind: "radio", lengthMs: null, heard: [] })];
+  const r = recapOf(input([...rows, ...long], [...items, radio]));
+  assert.deepEqual(
+    cardOf(r, "broadcasts")?.entries.map((e) => e.title),
+    ["영상 dl:radio"],
+  );
+  assert.deepEqual(r.chapters.map((c) => c.kind).slice(0, 3), ["intro", "broadcasts", "songs"]);
+  assert.equal(cardOf(recapOf(input([...rows, long[0]!], [...items, radio])), "broadcasts"), undefined);
+});
+
+test("곡이 많아도(통계 목록의 상한 100을 넘어) 한 번만 나온 곡과 첫 곡은 목록의 끝까지 본다", () => {
+  const { items, rows } = month();
+  const many = Array.from({ length: 150 }, (_, i) => item(`yt:x${i}`, song(`가수 x${i}`, `곡 x${i}`)));
+  // 첫 재생은 한 번만 나온 곡(상위 100곡 밖)
+  const extra = many.map((it, i) => played(`x${i}`, it.key, FROM + i * 60_000));
+  const r = recapOf(input([...extra, ...rows], [...items, ...many]));
+  assert.equal(cardOf(r, "onlyOnce")?.count, 150);
+  assert.equal(cardOf(r, "total")?.first?.entry.title, "곡 x0");
+  assert.ok(cardsOf(r).length > 5);
+});

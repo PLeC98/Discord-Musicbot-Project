@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/error-kind.ts, src/rules/text/index.ts: 오류를 규칙 문제(화면)와 로그 문구(로그)로. 화면까지 가는 예외(ruleError)와 로그로만 가는 예외(logTextError)
 
 import { test } from "node:test";

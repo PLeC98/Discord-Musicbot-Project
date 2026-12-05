@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 스크롤 영역의 가장자리를 페이드로 지운다. 더 볼 것이 있는 쪽만(맨 위면 위는 그대로, 맨 끝이면 끝은 그대로).
 // 바탕이 단색이 아니라(배경화면이 비치는 막) 곧은 선으로 잘리면 어색해 마스크로 투명하게 사라지게 한다
 

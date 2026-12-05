@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/gateway-intents.ts: 앱 설정의 flags로 켜진 특권 인텐트, 이 프로세스가 로그인한 인텐트
 
 import { test } from "node:test";

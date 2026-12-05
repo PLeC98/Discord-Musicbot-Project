@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -89,6 +92,8 @@ function precompress(): Plugin {
 
 export default defineConfig({
   plugins: [vue(), tailwindcss(), twemojiImages(), buildInputs(), precompress()],
+  // 글꼴은 작아도 data: 주소로 CSS에 넣지 않는다(대시보드의 보안 정책 font-src 'self'가 data: 글꼴을 막는다. 큰 글꼴의 작은 unicode-range 조각이 이 크기 아래로 내려온다)
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   server: {
     port: 5173,
     // 공유 모듈과 조사 도우미의 표(data/)가 저장소 뿌리에 있다

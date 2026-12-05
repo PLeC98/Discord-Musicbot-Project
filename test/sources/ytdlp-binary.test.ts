@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-binary.ts: yt-dlp를 버전별 폴더에 두고, 목표 버전(고정 버전, auto면 채널 최신 버전)으로 맞추며(notify는 확인만), 가리키는 경로만 교체한다. 처음에는 설정과 상관없이 설치한다.
 // 릴리스, GitHub은 가짜다. 가짜 릴리스는 staging/dir에 실행 파일을 쓰고(내용이 곧 버전), 가짜 실행은 그 내용을 --version으로 돌려준다. 잠금은 진짜(OS가 쥐는 것)를 쓴다.
 
@@ -11,13 +14,14 @@ import { YtdlpBinary, describe, updateText, lockFolder, type YtdlpBinaryIo, type
 import { plain, rule } from "../../src/rules/rule-problem.ts";
 import { logRuleLine } from "../../src/rules/text/index.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 const saved = { ...config.ytdlp };
 let root = "";
 const dirOf = () => path.join(root, "bin", "yt-dlp");
-const names = () => fs.readdirSync(dirOf()).sort();
+const names = () => folderNames(dirOf());
 // 다운로드 중에 쓰는 폴더가 남았나
 const staged = () => names().filter((name) => name.startsWith(".staging"));
 

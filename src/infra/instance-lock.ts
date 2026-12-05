@@ -1,75 +1,82 @@
-// 폴더(database)마다 실행 하나. 같은 폴더에서 봇이 둘 뜨면 DB, 토큰, 자식 기록을 함께 써 서로 덮어쓰고 같은 명령에 두 번 응답한다.
-// 로컬 소켓을 쥐어 막는다: Windows는 이름 있는 파이프, Linux는 추상 소켓, 그 밖은 임시 폴더의 유닉스 소켓.
-// 프로세스가 어떻게 끝나든 OS가 쥔 것을 놓는다(유닉스 소켓만 파일이 남아, 붙어 보고 아무도 받지 않으면 삭제하고 다시 쥔다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-import crypto from "node:crypto";
+// 폴더마다 프로세스 하나. 같은 폴더에서 봇이 둘 뜨면 DB, 토큰, 자식 프로세스 기록을 동시에 써서 서로 덮어쓰고 같은 명령에 두 번 응답한다.
+// 그 폴더의 잠금 파일(.instance.lock, SQLite)에 배타적 트랜잭션을 쥔 채 연결을 열어 둔다. SQLite 잠금은 OS 파일 잠금(fcntl, LockFileEx)이라
+// 프로세스가 어떻게 끝나든 커널이 놓고, 아이노드에 걸리므로 같은 볼륨을 보는 다른 컨테이너의 프로세스도 막는다(네트워크 네임스페이스와 상관없다).
+// 잠금 파일은 지우거나 교체하지 않는다. 같은 프로세스에서 다른 SQLite 라이브러리(better-sqlite3)로 열지 않는다(fcntl 잠금은 같은 프로세스의
+// 파일 디스크립터 중 하나만 닫혀도 풀린다). 설치 전 확인(scripts/check-bot-stopped)이 node_modules 없이 호출하므로 Node 기본 모듈만 쓴다
+
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-type Held = { ok: true; release(): Promise<void> } | { ok: false; holder: number | null };
+/** 잠금 파일과 쥔 프로세스 정보 파일의 이름. 폴더를 비우는 곳(봇 전체 초기화)도 이 둘은 지우지 않는다 */
+const LOCK_FILES = [".instance.lock", ".instance.json"] as const;
+const [LOCK_FILE, HOLDER_FILE] = LOCK_FILES;
 
-/** 이 폴더의 잠금 이름. 같은 폴더면 같은 이름이다(Windows는 대소문자를 가리지 않는다) */
-function lockNameFor(dir: string, platform: NodeJS.Platform = process.platform) {
-  const full = path.resolve(dir);
-  const hash = crypto
-    .createHash("sha256")
-    .update(platform === "win32" ? full.toLowerCase() : full)
-    .digest("hex")
-    .slice(0, 16);
-  if (platform === "win32") return `\\\\.\\pipe\\musicbot-${hash}`;
-  if (platform === "linux") return `\0musicbot-${hash}`;
-  return path.join(os.tmpdir(), `musicbot-${hash}.sock`);
+// SQLite 결과 코드 SQLITE_BUSY: 다른 연결이 잠금을 쥐고 있다
+const SQLITE_BUSY = 5;
+
+/**
+ * 쥐지 못했을 때 잠금을 쥔 프로세스. holder: 같은 호스트면 그 pid, elsewhere: 다른 호스트(컨테이너)면 호스트 이름.
+ * 정보 파일은 참고용이다(쥔 직후 적으므로 잠깐 이전 프로세스의 것일 수 있다). 읽지 못하면 둘 다 null
+ */
+type Held = { ok: true; release(): Promise<void> } | { ok: false; holder: number | null; elsewhere: string | null };
+
+// 잠금을 쥔 연결. 참조가 사라져 GC가 연결을 닫으면 잠금이 풀리므로 놓을 때까지 여기 둔다
+const open = new Set<DatabaseSync>();
+
+function holderOf(dir: string): { holder: number | null; elsewhere: string | null } {
+  try {
+    const { pid, host } = JSON.parse(fs.readFileSync(path.join(dir, HOLDER_FILE), "utf8")) as { pid?: unknown; host?: unknown };
+    if (!Number.isInteger(pid) || typeof host !== "string") return { holder: null, elsewhere: null };
+    return host === os.hostname() ? { holder: pid as number, elsewhere: null } : { holder: null, elsewhere: host };
+  } catch {
+    // 아직 적지 않았거나 다른 프로세스가 적는 중이다. 모름(null)으로 돌려준다
+    return { holder: null, elsewhere: null };
+  }
 }
 
-function listen(name: string): Promise<net.Server> {
-  return new Promise((resolve, reject) => {
-    // 붙는 쪽에 쥔 프로세스의 pid를 주고 닫는다. 그 밖의 일은 하지 않는다
-    const server = net.createServer((socket) => socket.end(String(process.pid)));
-    server.once("error", reject);
-    server.listen(name, () => {
-      server.removeListener("error", reject);
-      // 잠금 때문에 프로세스가 끝나지 않는 일이 없게
-      server.unref();
-      resolve(server);
-    });
-  });
-}
-
-/** 쥔 실행에 붙어 그 pid를 받아 온다. 아무도 받지 않으면 null */
-function holderOf(name: string): Promise<number | null> {
-  return new Promise((resolve) => {
-    let text = "";
-    const socket = net.connect(name);
-    socket.setTimeout(2000, () => socket.destroy());
-    socket.on("data", (chunk) => (text += String(chunk)));
-    // 연결하지 못하면 잡은 프로세스가 없다는 뜻이다. 남은 소켓 파일은 acquireInstanceLock이 삭제하고 다시 잡는다
-    socket.on("error", () => resolve(null));
-    socket.on("close", () => resolve(/^\d+$/.test(text) ? Number(text) : null));
-  });
+function noteHolder(dir: string) {
+  const file = path.join(dir, HOLDER_FILE);
+  // 잠금을 쥔 프로세스만 적으므로 파일 이름이 겹치지 않는다
+  const part = `${file}.part`;
+  fs.writeFileSync(part, JSON.stringify({ pid: process.pid, host: os.hostname(), startedAt: Date.now() }));
+  fs.renameSync(part, file);
 }
 
 /**
- * 이 폴더의 잠금을 쥔다. 다른 실행이 쥐고 있으면 ok: false와 그 pid(알 수 있으면).
- * 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다. release는 테스트, 정상 종료가 먼저 놓을 때
+ * 이 폴더의 잠금을 쥔다(폴더가 없으면 만든다). 다른 프로세스가 쥐고 있으면 기다리지 않고 ok: false를 돌려준다.
+ * 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다. release는 테스트, 정상 종료, 잠깐만 쥐는 곳이 먼저 놓을 때 쓴다
  */
 async function acquireInstanceLock(dir: string): Promise<Held> {
-  const name = lockNameFor(dir);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const server = await listen(name);
-      return { ok: true, release: () => new Promise((done) => server.close(() => done())) };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
-      const holder = await holderOf(name);
-      if (holder !== null) return { ok: false, holder };
-      // 유닉스 소켓 파일만 남았다(쥔 실행이 끝났다). 삭제하고 한 번 더
-      if (attempt === 0 && !name.startsWith("\\\\") && !name.startsWith("\0")) fs.rmSync(name, { force: true });
-      else return { ok: false, holder: null };
-    }
+  fs.mkdirSync(dir, { recursive: true });
+  const db = new DatabaseSync(path.join(dir, LOCK_FILE), { timeout: 0 });
+  try {
+    // 이 파일에는 아무것도 쓰지 않으므로 저널은 메모리에 둔다. 디스크 저널을 쓰면 쥐는 동안 곁 파일(-journal)이 남는다
+    db.prepare("PRAGMA journal_mode = MEMORY").get();
+    db.exec("BEGIN EXCLUSIVE");
+  } catch (error) {
+    db.close();
+    if ((error as { errcode?: number }).errcode === SQLITE_BUSY) return { ok: false, ...holderOf(dir) };
+    throw error;
   }
-  return { ok: false, holder: null };
+  open.add(db);
+  try {
+    noteHolder(dir);
+  } catch {
+    // 정보 파일은 거절 로그의 참고용일 뿐이다. 못 적어도 잠금은 쥔 상태다
+  }
+  return {
+    ok: true,
+    release: async () => {
+      if (!open.delete(db)) return;
+      db.close();
+    },
+  };
 }
 
-export { acquireInstanceLock, lockNameFor };
+export { acquireInstanceLock, LOCK_FILES };
+export type { Held };

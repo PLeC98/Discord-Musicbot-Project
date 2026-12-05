@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/settings-archive.ts, routes/settings-archive.ts: 설정 내보내기, 불러오기(ZIP).
 // 내보낸 것을 그대로 복원하고, 선택한 항목만 덮어쓰며, 하나라도 검사에 걸리면 아무것도 바꾸지 않는다. 파일은 미리 보기 때 한 번 올리고 불러오기는 그 티켓으로
 
@@ -25,7 +28,7 @@ const settingsDocs = await import("../../src/store/settings-docs.ts");
 const tunables = await import("../../src/store/tunables.ts");
 const guildSettings = await import("../../src/store/guild-settings.ts");
 const appearance = await import("../../src/dashboard/appearance.ts");
-const snapshots = await import("../../src/store/snapshots.ts");
+const { settingsSnapshots } = await import("../helpers/settings-snapshots.ts");
 const { RECENT_LOGIN_MS } = await import("../../src/dashboard/middleware/recent-login.ts");
 const uploads = await import("../../src/dashboard/archive-uploads.ts");
 const { settingsArchiveRouter } = await import("../../src/dashboard/routes/settings-archive.ts");
@@ -184,7 +187,7 @@ test("선택한 항목만 덮어쓰고 메모리(설정 객체, 문서)까지 �
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { imported: ["tunables"], restart: false, cookiesSource: null });
   assert.ok(
-    snapshots.list().some((one) => one.kind === "before-import"),
+    settingsSnapshots().some((one) => one.kind === "before-import"),
     "쓰기 전에 스냅샷을 남긴다",
   );
 
@@ -208,7 +211,7 @@ test("선택한 항목 하나라도 검사에 걸리면 400으로 원인을 모�
     json.tunables = { QUEUE_MAX_TRACKS: "abc" };
   });
   const rows = rowsOf((await preview(file)).json);
-  assert.ok(rows.status.problems.length && rows.tunables.problems.length, "미리 보기도 원인을 보인다");
+  assert.ok(rows.status.problems.length && rows.tunables.problems.length, "미리 보기도 원인을 보여 준다");
 
   tunables.save({ QUEUE_MAX_TRACKS: "77" }, 0);
   const genresRevision = documents.revisionOf("genres");
@@ -240,20 +243,6 @@ test("파일에 없는 항목, 모르는 항목, 빈 목록은 거절한다", as
   assert.equal((await send("import", file)).status, 400);
 });
 
-test("명령 전체 백업을 올리면 bad-archive로 봇 폴더에 풀라고 알린다", async () => {
-  const full = await zipped([
-    { name: ".env", data: Buffer.from("DISCORD_TOKEN=x") },
-    { name: "database/settings.restore.db", data: Buffer.from("db") },
-  ]);
-  const { status, json } = await preview(full);
-  assert.deepEqual([status, json.code], [400, "bad-archive"]);
-  assert.deepEqual(
-    json.errors?.map((one) => one.rule),
-    [{ code: "archive-full-backup" }],
-    "화면이 그 언어로 그릴 이유",
-  );
-});
-
 test("ZIP이 아니거나 settings.json이 없거나 모르는 형식이면 bad-archive", async () => {
   const cases = [Buffer.from("그냥 글"), await zipped([{ name: "other.json", data: Buffer.from("{}") }]), await rewrite(await exported(), (json) => (json.format = 2))];
   for (const file of cases) {
@@ -277,9 +266,9 @@ test("파비콘: 내보낸 슬롯, 기록으로 통째 되돌린다. 비어 있�
   const row = rowsOf((await preview(file)).json).favicon;
   assert.deepEqual([row.same, row.count], [false, 2], "이미지 수는 기록의 수");
 
-  const snapshotCount = snapshots.list().length;
+  const snapshotCount = settingsSnapshots().length;
   assert.equal((await send("import?items=favicon", file)).status, 200);
-  assert.equal(snapshots.list().length, snapshotCount, "설정 DB 항목이 없으면 스냅샷을 뜨지 않는다");
+  assert.equal(settingsSnapshots().length, snapshotCount, "설정 DB 항목이 없으면 스냅샷을 뜨지 않는다");
   assert.deepEqual(currents(), [32]);
   assert.equal(appearance.faviconSlots(false).slots.find((one) => one.size === 32)!.history.length, 2);
   assert.equal(rowsOf((await preview(file)).json).favicon.same, true, "불러온 뒤에는 같다");
@@ -427,13 +416,13 @@ test("불러오기: 스냅샷을 뜬 뒤 중단되면(go가 예외를 던짐, �
   fs.rmSync(file, { force: true });
 });
 
-test("봇 운영자 범위는 앱 소유자(팀 소유자)가 불러올 때만 바뀐다. 아니면 미리 보기가 알리고 지금 값을 그대로 둔다", async () => {
+test("봇 운영자 범위는 앱 소유자(팀 소유자)가 불러올 때만 바뀐다. 아니면 미리 보기가 알리고 현재 값을 그대로 둔다", async () => {
   tunables.saveCard({ OPERATOR_SCOPE: "developer" });
   const file = await exported();
   tunables.saveCard({ OPERATOR_SCOPE: null });
   try {
     _setAppOwners(teamApp("someone-else", [{ id: "owner", role: "admin" }]));
-    assert.deepEqual(rowsOf((await preview(file)).json).tunables.warnings, ["봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 지금 값을 그대로 둬요"]);
+    assert.deepEqual(rowsOf((await preview(file)).json).tunables.warnings, ["봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 현재 값을 그대로 둬요"]);
     assert.equal((await send("import?items=tunables", file)).status, 200);
     assert.equal(tunables.view().values.OPERATOR_SCOPE, undefined, "팀 소유자가 아니면 그대로");
 

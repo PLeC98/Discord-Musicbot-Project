@@ -1,4 +1,7 @@
-// 로그 문구: 재생 세션(session 분류). 세션 저장과 기동 때의 복원
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 재생 세션(session 분류)
 
 const session = {
   positionSave: () => `재생 위치 저장`,

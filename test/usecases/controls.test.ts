@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/controls.ts: 재생 조작 코어. 전제 조건을 같은 순서로 보고, 조작하고, 패널에 알린다.
-// 플레이어는 호출을 기록하는 가짜다. 권한 검사는 실제 판정 함수에 가짜 멤버를 넘긴다(서버 관리자는 통과, 봇과 다른 채널에 있으면 거절).
+// 권한 검사는 실제 판정 함수에 가짜 멤버를 넘긴다.
 
 import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -32,7 +35,7 @@ useDefaultDocuments();
 
 afterEach(() => playerEvents._reset());
 
-// 권한 판정이 서버 설정(DJ 역할)을 읽는다. 임시 DB로
+// 권한 판정이 읽는 서버 설정(DJ 역할)은 임시 DB에 둔다
 const store = openTempStore("controls-");
 after(() => store.close());
 
@@ -61,7 +64,7 @@ const OUTSIDER: Actor = { member: member({ mod: false, inVoice: false }) };
 
 const track = (title: string, extra: Partial<QueuedTrack> = {}): QueuedTrack => ({ title, pageUrl: "", requestKey: title, platform: "youtube", duration: 0, ...extra });
 
-// 부른 것을 적는 가짜 플레이어. 멈춤은 진짜 상태 모듈(오디오는 재생 중인 가짜). user, holds로 처음 상태를 준다
+// 호출한 것을 적는 가짜 플레이어. 멈춤만 진짜 상태 모듈을 쓰고, user, holds는 처음 멈춤 상태다
 function fakePlayer({ user = false, holds = [] as Hold[], ...over }: { user?: boolean; holds?: Hold[] } & { [K in keyof Player]?: unknown } = {}) {
   const calls: string[] = [];
   const audio = { state: { status: "playing" }, pause: () => true, unpause: () => true };
@@ -77,7 +80,7 @@ function fakePlayer({ user = false, holds = [] as Hold[], ...over }: { user?: bo
     currentTrack: track("지금"),
     queue: [track("a"), track("b")],
     previousTracks: [track("전")],
-    loop: false,
+    loop: "off",
     pause,
     get paused() {
       return pause.silent;
@@ -139,7 +142,7 @@ test("멈춤: 곡이 없으면 거절, 있으면 사람의 멈춤을 뒤집고 �
 });
 
 test("억제 사유(서버 음소거, 스테이지 청중, 혼자 남음)로 멈춰 있어도 사람의 멈춤만 뒤집는다. 거절하지 않는다", async () => {
-  // 억제로 멈춘 채 누르면 일시정지한다: 소리는 이미 멈춰 있고, 사유가 풀려도 멈춘 채로
+  // 억제로 멈춘 채 누르면 일시정지한다. 사유가 풀려도 멈춘 채다
   const muted = fakePlayer({ holds: ["mute"] });
   assert.deepEqual(await controls.pause(muted, DJ), { ok: true, userPaused: true, heldBy: "mute", track: muted.currentTrack });
   muted.pause.setHolds([]);
@@ -176,7 +179,7 @@ test("정지: 세션을 삭제하고 끝난 패널(stop)로 버린다. 레지스
   assert.deepEqual(p.calls, ["dispose:remove:stop"]);
 });
 
-test("이전 곡: 기록이 없거나 틀고 있는 곡이 없으면 거절(한곡 반복, 대기열 반복은 허용). 되돌아간 곡을 싣는다", async () => {
+test("이전 곡: 기록이 없거나 틀고 있는 곡이 없으면 거절(한곡 반복, 대기열 반복은 허용). 되돌아간 곡을 담는다", async () => {
   // 이전 곡으로 가면 그 곡이 대기열 맨 앞에 선다(trackState.rewind). 가짜는 그 위치를 미리 채워 둔다
   const now = track("지금");
   const back = track("전");
@@ -235,7 +238,7 @@ test("볼륨: 잇달아 바꾸면 소리는 바로, 로그 한 줄과 패널 고
   assert.deepEqual(lines, ["볼륨: 50% → 80%"]);
 });
 
-test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 부른다. 처음 값으로 돌아왔으면 부르지 않는다", async (t) => {
+test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 호출한다. 처음 값으로 돌아왔으면 호출하지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const shown: string[] = [];
   const settled = (from: number, to: number) => shown.push(`${from}→${to}`);
@@ -253,7 +256,7 @@ test("볼륨: 멈춘 뒤 settled를 처음 값 → 마지막 값으로 한 번 �
   await controls.volume(p, DJ, 90, { settled });
   await controls.volume(p, DJ, 80, { settled });
   t.mock.timers.tick(controls.VOLUME_SETTLE_MS);
-  assert.deepEqual(shown, ["50→80"], "제자리면 부르지 않는다");
+  assert.deepEqual(shown, ["50→80"], "제자리면 호출하지 않는다");
 });
 
 test("볼륨: 멈춘 뒤 서버 볼륨으로 저장해, 정지했다가 다시 틀 때 그 볼륨으로 시작한다", async (t) => {
@@ -275,7 +278,7 @@ test("반복: 모드 확인, 라이브가 있으면 켜기만 거절", async () 
   assert.equal(codeOf(await controls.loop(fakePlayer(), DJ, "all")), "bad-loop-mode");
   const live = fakePlayer({ hasLiveTrack: () => true });
   assert.equal(codeOf(await controls.loop(live, DJ, "track")), "live-no-loop");
-  assert.equal((await controls.loop(live, DJ, false)).ok, true, "끄는 것은 언제나 통한다");
+  assert.equal((await controls.loop(live, DJ, "off")).ok, true, "끄는 것은 언제나 통한다");
 });
 
 test("섞기, 비우기: 곡 수가 모자라면 거절", async () => {
@@ -330,7 +333,7 @@ test("옮기기: 두 곡 미만, 범위 밖, 같은 위치 거절", async () => 
   assert.deepEqual(p.calls, ["move:1->0"]);
 });
 
-// 대기열 ID를 단 곡(track-state가 들어올 때 찍는 열거되지 않는 필드와 같게)
+// 대기열 ID(entry)를 단 곡. track-state가 찍는 필드처럼 열거되지 않는다
 const entered = (title: string, entry: number, extra: Partial<QueuedTrack> = {}) => Object.defineProperty(track(title, extra), "entry", { value: entry, enumerable: false });
 
 test("지금 곡 확인(onTrack): 지금 곡이 그 줄이 아니면 건너뛰기, 이전, 이동, 처음부터, 하이라이트를 하지 않는다", async () => {
@@ -479,12 +482,12 @@ test("자동재생: 권한부터. DJ 계층이고 봇이 쉬면 소환할 수 �
 
 test("자동재생 끄기: 플레이어가 없으면 거절. 끄고 응답한 뒤 패널에 알린다", async () => {
   const seen = panel();
-  assert.deepEqual(await controls.autoplay(null, DJ, false, { create: () => assert.fail("끌 때는 만들지 않는다") }), { ok: false, code: "no-song" });
+  assert.deepEqual(await controls.autoplay(null, DJ, "off", { create: () => assert.fail("끌 때는 만들지 않는다") }), { ok: false, code: "no-song" });
 
   const order: string[] = [];
   const p = fakePlayer({ autoplay: "가요", setAutoplay: (g: unknown) => order.push(`set:${g}`) });
-  assert.deepEqual(await controls.autoplay(p, DJ, false, { onAccepted: () => order.push("answer") }), { ok: true, genre: false, started: false });
-  assert.deepEqual(order, ["set:false", "answer"]);
+  assert.deepEqual(await controls.autoplay(p, DJ, "off", { onAccepted: () => order.push("answer") }), { ok: true, genre: "off", started: false });
+  assert.deepEqual(order, ["set:off", "answer"]);
   assert.deepEqual(seen, ["refresh"]);
 });
 
@@ -494,7 +497,7 @@ test("자동재생 켜기: 모르는 장르는 거절. 플레이어가 없으면
   assert.deepEqual(await controls.autoplay(null, DJ, "없는장르", { create: () => assert.fail("거절하면 만들지 않는다") }), { ok: false, code: "unknown-genre", genre: "없는장르" });
   assert.equal(plainText(controlMessage(KO, { code: "unknown-genre", genre: "없는장르" })), "알 수 없는 장르예요!\n그 사이 장르 목록이 변경되어 `없는장르`는 없어졌어요. 장르를 다시 선택해 주세요.");
 
-  // 음성에 먼저 붙고 나서 켠다(첫 곡을 넣는 것은 DB에 쓴다. 붙지 못했을 때 앞 플레이어가 남긴 세션을 건드리지 않게)
+  // 음성에 먼저 붙고 나서 켠다. 첫 곡 추가는 DB에 쓰므로, 붙지 못했을 때 앞 플레이어가 남긴 세션을 건드리지 않는다
   const order: string[] = [];
   const made = fakePlayer({ currentTrack: null, connection: null, voice: { connect: async () => order.push("connect") }, setAutoplay: (g: unknown) => order.push(`set:${g}`), playAutoplayNow: async () => order.push("first") });
   const r = await controls.autoplay(null, DJ, genre, { create: () => (order.push("create"), made), onAccepted: () => order.push("answer") });
@@ -517,7 +520,6 @@ test("자동재생 켜기: 모르는 장르는 거절. 플레이어가 없으면
   });
   assert.deepEqual(await controls.autoplay(null, DJ, genre, { create: () => stranded }), { ok: false, code: "voice-failed" });
   assert.deepEqual(disposed, [{ reason: "음성 채널 접속 실패", event: "player.disposeVoiceConnectFailed", session: "keep", end: "connect-failed" }]);
-  // 종료 중이라 붙지 않았으면 bot-shutting-down으로 거절한다
   const stopping = fakePlayer({ currentTrack: null, connection: null, voice: { connect: async () => Promise.reject(codedError("bot-shutting-down", testText("종료 중"))) }, setAutoplay: () => assert.fail("켜지 않는다"), dispose: async (o: (typeof disposed)[number]) => void disposed.push(o) });
   assert.deepEqual(await controls.autoplay(null, DJ, genre, { create: () => stopping }), { ok: false, code: "bot-shutting-down" });
   assert.equal(disposed.length, 2);
@@ -534,7 +536,7 @@ test("안내: 코드와 값의 안내", () => {
 });
 
 test("상주 모드: 정지는 대기열만 비우고 채널에 남는다(재생 준비 중이면 거절). 나가기는 DJ 조작이라 상주 모드까지 끄고(켜고 끄는 권한과 같다), 거절하면 상주 모드는 유지된다", async () => {
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   try {
     const p = fakePlayer({ voiceChannel: { id: "vc1" }, stopStaying: async () => void p.calls.push("stop-staying") });
     assert.deepEqual(await controls.stop(p, DJ), { ok: true, track: p.currentTrack, cleared: 2, stayed: true });
@@ -558,7 +560,7 @@ test("상주 모드: 플레이어도 없고 봇이 음성 채널에도 없으면
   const away = fake<Guild>({ id: "g1", name: "서버", members: { me: { voice: { channel: null } } } });
   const someone = fake<GuildMember>({ id: "u1", user: { tag: "사람" }, guild: away, permissions: { has: () => false }, voice: { channel: null }, roles: { cache: new Map() } });
   const players = new Map<string, Player>();
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   try {
     assert.deepEqual(await controls.leave(away, { member: someone }, players), { ok: true, left: "seat-only", stayOff: true });
     assert.equal(staySeats.seatOf("g1"), null);
@@ -582,7 +584,7 @@ test("자동재생: 권한 판정 뒤 중단되면(go가 예외를 던짐, 대�
   };
   const [genre] = Object.keys(genreConfig.genres().genres);
   const p = fakePlayer({ setAutoplay: () => assert.fail("바꾸지 않는다") });
-  await assert.rejects(controls.autoplay(p, DJ, false, { go: ended }), /세션이 끝났다/);
+  await assert.rejects(controls.autoplay(p, DJ, "off", { go: ended }), /세션이 끝났다/);
   await assert.rejects(controls.autoplay(null, DJ, genre, { create: () => assert.fail("만들지 않는다"), go: ended }), /세션이 끝났다/);
 });
 
@@ -616,7 +618,7 @@ test("조작은 패널 갱신을 기다리지 않고 돌아온다(응답이 패�
       ["대기열 ID로 빼기", () => controls.removeEntries(fakePlayer({ queue: [entered("a", 1)] }), DJ, [1])],
       ["대기열 ID로 옮기기", () => controls.moveEntry(fakePlayer({ queue: [entered("a", 1), entered("b", 2)] }), DJ, 1, null)],
       ["비우기", () => controls.clear(fakePlayer(), DJ)],
-      ["자동재생 끄기", () => controls.autoplay(fakePlayer({ autoplay: "kpop", setAutoplay: () => {} }), DJ, false)],
+      ["자동재생 끄기", () => controls.autoplay(fakePlayer({ autoplay: "kpop", setAutoplay: () => {} }), DJ, "off")],
     ];
     for (const [name, run] of runs) {
       const r = await raced(run());
@@ -689,7 +691,7 @@ test("정지, 나가기: 정리를 시작한 뒤 onAccepted로 응답하고 정�
 });
 
 test("상주 모드 정지: 대기열 비우기를 시작한 뒤 응답하고, 끝난 패널을 기다리는 사이 끝난 패널 그리기가 실패해도 처리되지 않은 거부 없이 warn으로 남긴다", async () => {
-  staySeats.set("g1", "vc1", "u1");
+  staySeats.set("g1", "vc1");
   const rejected: unknown[] = [];
   const onRejection = (error: unknown) => void rejected.push(error);
   process.on("unhandledRejection", onRejection);
@@ -722,7 +724,7 @@ test("상주 모드 정지: 대기열 비우기를 시작한 뒤 응답하고, �
   }
 });
 
-test("멈춤(▶): 실패로 일시정지해 둔 곡이면 onAccepted로 먼저 응답한 뒤 다시 연다. 응답한 사이 곡이 바뀌면 track-changed, 정리되면 no-song. 보통 곡은 onAccepted를 부르지 않는다", async () => {
+test("멈춤(▶): 실패로 일시정지해 둔 곡이면 onAccepted로 먼저 응답한 뒤 다시 연다. 응답한 사이 곡이 바뀌면 track-changed, 정리되면 no-song. 보통 곡은 onAccepted를 호출하지 않는다", async () => {
   const order: string[] = [];
   const parked = (over: object = {}) => fakePlayer({ parked: true, retryParked: async () => void order.push("retry"), ...over });
 

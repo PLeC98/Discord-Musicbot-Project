@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앱 정보(GET /applications/@me)에서 봇 운영자와 봇을 초대할 수 있는 사람을 정한다.
 // 팀 앱의 owner 는 사람이 아니라 팀을 나타내는 가짜 사용자라 쓰지 않는다. 팀 소유자는 role 필드에 없어 team.owner_user_id 로 알아낸다
 
@@ -63,8 +66,8 @@ function nameOf(app: AppOwners, id: string) {
 }
 
 /**
- * 대시보드에서 봇을 초대할 수 있나. 공개 봇이면 누구나, 아니면 소유자(팀이면 팀 소유자와 수락한 팀원 전부. 디스코드가 Read-only 도 비공개 봇을 초대하게 한다).
- * code grant 를 요구하지 않는다고 확인될 때만이다(요구하면 초대 링크만으로는 들어오지 않는다). 앱 정보를 모르면 아무도
+ * 대시보드에서 봇을 초대할 수 있나. 공개 봇이면 누구나, 아니면 소유자(팀이면 팀 소유자와 수락한 팀원 전부. 디스코드가 Read-only도 비공개 봇을 초대하게 한다).
+ * code grant를 요구하지 않는다고 확인될 때만이다(요구하면 초대 링크만으로는 들어오지 않는다). 앱 정보를 모르면 아무도 못 한다
  */
 function canInviteBy(app: AppOwners | null, userId: string): boolean {
   if (!app || app.requireCodeGrant !== false) return false;

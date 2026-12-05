@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/index.ts getYtDlpOptions: 쿠키 미설정 환경의 옵션 구성 계약.
 // 쿠키가 없다고 player_client를 강제로 바꾸지 않는다
 // 쿠키 출처는 운영 설정값(settings.db)이라 .env와 상관없이 기본값(쓰지 않음)으로 시작한다.
@@ -23,7 +26,7 @@ test("기본 옵션 유지 + 추가 옵션 병합", () => {
   // noWarnings는 켜지 않는다. yt-dlp 경고에 "이 클라이언트는 POToken이 필요하다"가 섞여 온다
   assert.equal((opts as Record<string, unknown>).noWarnings, undefined);
   assert.match(String(opts.jsRuntimes), /^node:/, "JS 런타임은 자기 node 실행 파일 (deno 불필요)");
-  // User-Agent를 덮지 않는다. yt-dlp가 클라이언트마다 고른 값이 http_headers로 실려 와
+  // User-Agent를 덮지 않는다. yt-dlp가 클라이언트마다 고른 값이 http_headers로 담겨 와
   // 재생 요청 헤더가 되므로, 우리가 끼어들면 낡은 단일 값으로 뭉개진다.
   assert.equal((opts as Record<string, unknown>).addHeader, undefined);
 });
@@ -175,7 +178,7 @@ test("statusSnapshot은 쿠키를 어떻게 쓰는지 종류만 알린다", () =
   // 대시보드는 운영자 전용이지만, 쿠키의 경로, 값은 알려야 할 이유가 없다
   const snap = youtubeSource.statusSnapshot();
   assert.ok(["file", "browser", "none"].includes(snap.cookies));
-  assert.ok(!JSON.stringify(snap).includes("cookie-jar"), "실행 때 푸는 표식이 응답에 실리면 안 된다");
+  assert.ok(!JSON.stringify(snap).includes("cookie-jar"), "실행 때 푸는 표식이 응답에 담기면 안 된다");
 });
 
 // ── 미디어 주소가 어긋난 실패 ─────────────────────────────────────────────

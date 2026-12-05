@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/shutdown.ts: 종료 신호를 받으면 저장하고 정리한 뒤 나간다.
 
 import { test } from "node:test";

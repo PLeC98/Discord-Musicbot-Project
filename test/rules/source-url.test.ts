@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/source-url.ts: 자동재생 출처 주소를 저장할 모양. 목록을 가리키는 부분만 남는지
 
 import { test } from "node:test";
@@ -16,7 +19,7 @@ test("유튜브: pp=, start_radio=, 영상 v= 를 버리고 재생목록 주소�
   assert.equal(sourceUrl("youtube", "https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDCLAK5uy_mgu07-HoqLSU-WqjK2ldEQWLuPPm3CAy8&start_radio=1"), "https://www.youtube.com/playlist?list=RDCLAK5uy_mgu07-HoqLSU-WqjK2ldEQWLuPPm3CAy8");
 });
 
-test("유튜브: 어느 모양의 주소든 실린 list를 읽는다. 값은 통째로 id 글자여야 하고 퍼센트 인코딩은 푼다", () => {
+test("유튜브: 어느 모양의 주소든 담긴 list를 읽는다. 값은 통째로 id 글자여야 하고 퍼센트 인코딩은 푼다", () => {
   assert.equal(sourceUrl("youtube", "https://www.youtube.com/embed/abcdefghijk?list=PLabcdefghij"), "https://www.youtube.com/playlist?list=PLabcdefghij");
   assert.equal(sourceUrl("youtube", "https://www.youtube.com/channel/UCabc?list=PLabcdefghij"), "https://www.youtube.com/playlist?list=PLabcdefghij");
   assert.equal(sourceUrl("youtube", "https://www.youtube.com/watch?v=abcdefghijk&list=PL%2Dabc"), "https://www.youtube.com/playlist?list=PL-abc");

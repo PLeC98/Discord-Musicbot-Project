@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/system-card/view.ts: /system 메시지의 모양(제목 섹션, 이미지 둘 또는 한 줄, 구분선, 갱신, 새로고침)
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/controls.ts: 조작 응답 문장을 모두 적어 둔다. 문장을 고치면 여기도 같이 고친다
 
 import { test } from "node:test";
@@ -36,11 +39,11 @@ test("모든 문장", () => {
       controls.moved({ title: "곡", pageUrl: "https://example.com/v" }, 2, 7),
       controls.loopSet("track"),
       controls.loopSet("queue"),
-      controls.loopSet(false),
+      controls.loopSet("off"),
       controls.volumeSet(30, 60),
       controls.volumeSet(60, 60),
       controls.volumeModal(80),
-      controls.left({ track: { title: "곡", pageUrl: "https://example.com/v" }, at: "1:15", queue: 2 }),
+      controls.left({ track: { title: "곡", pageUrl: "https://example.com/v" }, at: "1:15", queue: 2, join: "`/join`" }),
       controls.left(null),
       controls.joined(),
       controls.alreadyJoined(),

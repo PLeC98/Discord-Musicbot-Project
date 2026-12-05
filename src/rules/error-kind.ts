@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 오류는 어떤 종류인가. 종류 이름을 낸다. 문장은 ui/error-messages가 만든다.
 // 오류를 만든 곳이 이름(code)을 붙인다(codedError). 여기서는 그 이름을 본다: 오류 자신부터 원인(cause) 사슬을 따라가며, 종류, 시스템, 디스코드 이름 순으로.
 // 글은 보지 않는다. 이름이 없으면 unknown-error다. 우리가 못 고치는 문장(yt-dlp 출력)은 그 출처(sources/youtube/errors)가 읽어 이름을 붙인다.
@@ -50,7 +53,7 @@ function factsProblem(facts: ErrorFacts): RuleProblem {
   }
 }
 
-/** 로그에 싣는 오류: 메시지와 코드(있으면) */
+/** 로그에 담는 오류: 메시지와 코드(있으면) */
 const describeError = messageWithCode;
 
 // 디스코드가 권한 없음으로 거절한 요청. 거절된 요청의 주소로 구분한다: 음성 채널 상태는 음성, 메시지, 고정, 웹훅은 글, 그 밖.

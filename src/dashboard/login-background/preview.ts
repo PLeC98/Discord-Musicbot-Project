@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 미리보기 단계: 편집 창이 표시할 미리보기와 세트 크기 추산.
-// 영상은 원본을 한 번 풀어 둘로 나눠 480p H.264 미리보기를 쓰고, 같은 장면을 1080p AV1 preset 12 crf 40으로 인코딩해 버리며 패킷 크기만 받는다(framecrc, 디스크를 쓰지 않는다).
+// 영상은 원본을 한 번 풀어 둘로 나눠 미리보기를 쓰고, 같은 장면을 AV1로 인코딩해 패킷 크기만 받고 버린다(framecrc, 디스크를 쓰지 않는다).
 // 초마다의 크기에 미리 잰 세트 비율을 곱해 둔다. 크롭을 정하면 그 크롭, 구간만 다시 센다(recount).
-// 그림은 긴 변 1280 WebP 미리보기와, 가장 작은 폭을 실제로 인코딩해 넓이 비율로 늘린 정지 그림 세트의 추산
+// 이미지는 긴 변 1280 WebP 미리보기와, 가장 작은 폭을 실제로 인코딩해 넓이 비율로 늘린 정지 이미지 세트의 추산
 
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +24,7 @@ import { L } from "../../infra/log/text.ts";
 /** 미리보기, 추산의 짧은 변 */
 const PREVIEW_SHORT = 480;
 const PROBE_SHORT = 1080;
-/** 그림 미리보기의 긴 변 */
+/** 이미지 미리보기의 긴 변 */
 const PREVIEW_LONG = 1280;
 /** 세트(AV1, VP9 단계)의 크기 / 추산의 크기. full은 4K까지, fhd는 1080p만. 영상마다 달라 어림값이다 */
 const SET_RATIO = { full: 9.5, fhd: 3.1 };
@@ -31,7 +34,7 @@ const SET_TIME = { full: 20, fhd: 7 };
 const H264_BYTES_PER_SECOND = 2_500_000 / 8;
 /** 영상 썸네일 세트의 추산(품질 95 WebP의 화소당 크기) */
 const STILL_BYTES_PER_PIXEL = 0.12;
-/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 방식). H.264가 없으면 VP9(WebM, 빠르게) */
+/** 미리보기의 인코더별 옵션(H.264는 인코딩의 720p와 같은 비트레이트, VP9는 빠르게). 편집 창의 <video>가 MP4 파일 하나만 재생해 hls.js의 B 프레임 문제가 없으므로, 인코딩과 달리 B 프레임을 쓴다 */
 const PREVIEW_OPTIONS: Record<string, string[]> = {
   h264_nvenc: ["-preset", "p7", "-tune", "hq", "-rc", "vbr", "-b:v", "2200k", "-maxrate", "2200k", "-bufsize", "2200k", "-bf", "2"],
   libopenh264: ["-rc_mode", "bitrate", "-b:v", "2500k", "-qmin", "1", "-qmax", "51"],
@@ -62,7 +65,7 @@ function perSecondOf(framecrc: string): number[] {
 /** 추산 크기 → 세트 크기(초마다). 4K 단계가 있을 크기면 4K 까지의 비율 */
 const toSet = (probe: number[], width: number, height: number) => probe.map((bytes) => Math.round(bytes * (Math.min(width, height) >= UHD ? SET_RATIO.full : SET_RATIO.fhd) + H264_BYTES_PER_SECOND));
 const setTime = (width: number, height: number) => (Math.min(width, height) >= UHD ? SET_TIME.full : SET_TIME.fhd);
-/** 정지 그림 세트(폭별)의 화소 수, 크기 추산 */
+/** 정지 이미지 세트(폭별)의 화소 수, 크기 추산 */
 const stillPixels = (width: number, height: number) => stillWidths(width).reduce((sum, w) => sum + w * Math.round((height * w) / width), 0);
 const stillBytesOf = (width: number, height: number, perPixel = STILL_BYTES_PER_PIXEL) => Math.round(stillPixels(width, height) * perPixel);
 
@@ -137,7 +140,7 @@ async function previewOfVideo(item: Readonly<Stored>, signal: AbortSignal, progr
   const seconds = (Date.now() - started) / 1000;
   const scale = upscale(item, probed, FULL);
   const estimate: Estimate = {
-    // 비율, 정지 그림은 인코딩할 원본의 크기로(유튜브는 480p로 재고 고해상도로 인코딩한다)
+    // 비율, 정지 이미지는 인코딩할 원본의 크기로 센다(유튜브는 480p로 재고 고해상도로 인코딩한다)
     perSecond: toSet(
       perSecondOf(run.stdout).map((bytes) => bytes * scale),
       item.width,
@@ -157,12 +160,12 @@ async function preview({ item, signal, progress }: StageJob): Promise<StageResul
   return item.kind === "image" ? previewOfImage(item) : previewOfVideo(item, signal, progress);
 }
 
-/** 크기 추산 다시 세기: 그 크롭, 구간만 인코딩해 그 초의 크기를 바꾼다(영상만, 그림은 넓이로 다시 계산) */
+/** 크기 추산 다시 세기: 그 크롭, 구간만 인코딩해 그 초의 크기를 바꾼다(영상만, 이미지는 넓이로 다시 계산) */
 const recount: Recounter = async ({ item, crop, range, signal }) => {
   const before = item.estimate;
   if (!before) throw codedError("background-failed", L.dashboard.backgroundNoEstimate());
   const size = cropped(item.width, item.height, crop);
-  // 그림은 잰 화소당 크기 그대로 넓이만 다시 센다
+  // 이미지는 잰 화소당 크기 그대로 넓이만 다시 센다
   if (item.kind === "image") return { ...before, crop, stillBytes: stillBytesOf(size.width, size.height, before.stillBytes / stillPixels(item.width, item.height)) };
   if (!canProbe()) return before;
   const source = store.sourceOf(item.id);

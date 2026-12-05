@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/status/: 봇 상태 탭이 모으는 것: 최근 15분(15초 구간마다 한 점, 60점까지), 게이트웨이 재연결, 자식 프로세스
 
 import { test, after } from "node:test";
@@ -204,7 +207,7 @@ test("자식 프로세스: 구간만 행으로, 잔류 의심 프로세스는 �
   }
 });
 
-// 정렬 테스트용 행: 이름, 작업, 나이만 다르게
+// 정렬 테스트용 행: 이름, 작업, 나이만 다르다
 const proc = (pid: number, ageMs: number, more: Partial<ProcessRow> = {}): ProcessRow => ({ pid, label: "ffmpeg", ageMs, memMb: null, guildId: null, guildName: null, job: null, stray: false, ...more });
 const pids = (rows: ProcessRow[]) => rows.map((p) => p.pid);
 

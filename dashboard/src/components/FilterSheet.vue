@@ -1,6 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 필터 창. 휴대폰은 바텀 시트(M3 모달 바텀 시트), 그 밖(태블릿, 좁은 PC 창)은 가운데 팝업(M3 대화상자). 안의 필터는 선택하는 대로 바로 반영된다(적용 버튼이 없다).
-       팝업은 드래그만 없고 나머지(헤더의 초기화, 뒤 누르기, 기기의 뒤로, Esc로 닫기)는 같다.
+  <!-- 필터 창. 휴대폰은 바텀 시트, 그 밖은 가운데 팝업이다. 안의 필터는 선택하는 대로 바로 반영된다(적용 버튼이 없다).
        시트 드래그: 핸들, 헤더는 늘, 내용은 맨 위에서 아래로 드래그할 때(대기열 시트와 같은 손짓) -->
   <Teleport to="body">
     <!-- 팝업: 뒤는 서서히 어두워지고 창은 가운데서 조금 커지며 나타난다 -->
@@ -14,7 +16,7 @@
         <slot />
       </div>
     </BaseDialog>
-    <!-- 바텀 시트: 뒤는 서서히 어두워지고 시트는 아래에서 미끄러져 올라온다(올라올 때 spring, 내려갈 때 가속 곡선 200ms) -->
+    <!-- 바텀 시트: 뒤는 서서히 어두워지고 시트는 아래에서 미끄러져 올라온다 -->
     <Transition v-else name="sheet" :duration="{ enter: 460, leave: 200 }">
       <div v-if="open" class="fixed inset-0 z-300">
         <div class="sheet-scrim absolute inset-0 bg-black/50" :style="{ opacity: scrimOpacity }" @click="emit('close')"></div>

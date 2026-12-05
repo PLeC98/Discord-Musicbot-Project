@@ -1,4 +1,7 @@
-// src/dashboard/login-background/stills.ts, tones.ts, rules/art-seed.ts: 썸네일, 정지 그림(폭별 WebP, sRGB, 편집의 회전과 반전), 대표색, 장면 바뀜과 장면 색.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/login-background/stills.ts, tones.ts, rules/art-seed.ts: 썸네일, 정지 이미지(폭별 WebP, sRGB, 편집의 회전과 반전), 대표색, 장면 바뀜과 장면 색.
 // 실제 ffmpeg로 샘플을 만든다(ffmpeg, 그 형식을 만들고 읽지 못하면 건너뛴다)
 
 import { test, before, after } from "node:test";
@@ -53,7 +56,7 @@ before(async () => {
     .toBuffer();
   fs.writeFileSync(sample("gamma.png"), withChunk(dark, "gAMA", gamma(45455)));
   fs.writeFileSync(sample("gamma-srgb.png"), withChunk(withChunk(dark, "gAMA", gamma(45455)), "sRGB", Buffer.from([0])));
-  // 방향 표시: 파랑 바탕, 왼쪽 위 빨강(그림 400 × 200, 영상 320 × 180)
+  // 방향 표시: 파랑 바탕, 왼쪽 위 빨강(이미지 400 × 200, 영상 320 × 180)
   const marked = await sharp({ create: { width: 400, height: 200, channels: 3, background: { r: 0, g: 0, b: 255 } } })
     .composite([{ input: { create: { width: 60, height: 60, channels: 3, background: { r: 255, g: 0, b: 0 } } }, left: 0, top: 0 }])
     .png()
@@ -65,7 +68,7 @@ before(async () => {
   const cuts = (size: string, rate: number) => [0xd02020, 0x081860, 0x40e060].flatMap((color) => ["-f", "lavfi", "-i", `color=c=0x${color.toString(16).padStart(6, "0")}:s=${size}:r=${rate}:d=2`]);
   const joined = ["-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1[v]", "-map", "[v]"];
   await runFfmpeg(["-v", "error", "-y", ...cuts("1920x1080", 30), ...joined, "-c:v", "mpeg4", "-q:v", "3", sample("cuts.mp4")]);
-  // 같은 장면의 움직이는 그림(장면을 앞 장면 위에 그리는 형식, 투명 채널이 있다)
+  // 같은 장면의 움직이는 이미지(장면을 앞 장면 위에 그리는 형식, 투명 채널이 있다)
   if (!animatedWebp.skip) await runFfmpeg(["-v", "error", "-y", ...cuts("320x180", 10), ...joined, "-c:v", "libwebp_anim", "-loop", "0", sample("cuts.webp")]);
   await runFfmpeg(["-v", "error", "-y", ...cuts("320x180", 10), ...joined, "-f", "apng", "-plays", "0", sample("cuts.png")]);
 });
@@ -80,13 +83,13 @@ async function applied(name: string, edit: store.Stored["edit"]) {
 const job = (one: store.Stored) => ({ item: one, folder: store.folderOf(one.id), signal, progress: () => {} });
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const pixel = async (file: string) => [...(await sharp(file).raw().toBuffer()).subarray(0, 3)];
-/** 그 점이 빨강인가(정지 그림은 WebP라 색이 조금 번진다) */
+/** 그 점이 빨강인가(정지 이미지는 WebP라 색이 조금 번진다) */
 async function redAt(file: string, x: number, y: number) {
   const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
   const at = (y * info.width + x) * info.channels;
   return data[at] > 150 && data[at + 2] < 100;
 }
-/** 정지 그림 하나의 크기 */
+/** 정지 이미지 하나의 크기 */
 const sizeOf = async (file: string) => {
   const meta = await sharp(file).metadata();
   return [meta.width, meta.height];
@@ -108,7 +111,7 @@ test("PNG의 gAMA: 감마만 적혔으면 그 값, sRGB 표시가 있으면 보�
   assert.ok(lut[20] < 15 && Math.abs(lut[128] - 128) <= 3, `${lut[20]} · ${lut[128]}`);
 });
 
-test("그림: 썸네일은 가장 작은 폭과 대표색, 정지 그림은 원본 폭까지 나머지 폭. 크롭을 따른다", async () => {
+test("이미지: 썸네일은 가장 작은 폭과 대표색, 정지 이미지는 원본 폭까지 나머지 폭. 크롭을 따른다", async () => {
   const one = await applied("photo.png", { crop: FULL, range: null, thumbAt: null });
   assert.equal(one.kind, "image");
   const first = await thumb(job(one));
@@ -124,8 +127,8 @@ test("그림: 썸네일은 가장 작은 폭과 대표색, 정지 그림은 원�
   assert.deepEqual((await thumb(job(half))).media!.stills, [1000]);
 });
 
-test("그림: 자른 뒤 시계 방향으로 돌리고 그다음 좌우로 뒤집는다(가로세로가 바뀐다)", async () => {
-  // 90도: 왼쪽 위 빨강이 오른쪽 위로. 돌린 뒤 뒤집으면 다시 왼쪽 위로
+test("이미지: 자른 뒤 시계 방향으로 돌리고 그다음 좌우로 뒤집는다(가로세로가 바뀐다)", async () => {
+  // 90도: 왼쪽 위 빨강이 오른쪽 위로 간다. 돌린 뒤 뒤집으면 다시 왼쪽 위다
   const turned = await applied("marked.png", { crop: FULL, range: null, thumbAt: null, rotate: 90 });
   const [width] = (await thumb(job(turned))).media!.stills;
   assert.deepEqual(await sizeOf(stillFile(turned.id, width)), [200, 400]);
@@ -154,7 +157,7 @@ test("영상: 썸네일 장면도 자른 뒤 돌리고 뒤집는다", opts, asyn
   assert.ok(!(await redAt(stillFile(flipped.id, width), 170, 10)));
 });
 
-test("그림: 감마만 적힌 PNG는 sRGB로 다시 적어 브라우저에서 보이던 만큼 어둡다", async () => {
+test("이미지: 감마만 적힌 PNG는 sRGB로 다시 적어 브라우저에서 보이던 만큼 어둡다", async () => {
   const one = await applied("gamma.png", { crop: FULL, range: null, thumbAt: null });
   await thumb(job(one));
   const [r] = await pixel(stillFile(one.id, 1280));

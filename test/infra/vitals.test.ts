@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/vitals.ts, version.ts: 봇 상태 탭의 측정. CPU 사용률, 이벤트 루프 지연(15초 구간), heap 한도, 돌고 있는 버전
 
 import { test, afterEach } from "node:test";
@@ -35,7 +38,7 @@ test("다섯 번 잴 때마다 15초 구간을 닫고 알린다: 그 구간의 C
   assert.ok(loop.p99 > 0 && loop.p99 <= loop.max);
   assert.ok(cpu.bot > 0 && cpu.bot <= 100, `봇 CPU ${cpu.bot}`);
   assert.ok(cpu.system >= 0 && cpu.system <= 100);
-  assert.deepEqual(vitals().loop, loop, "지금 값의 루프 지연은 닫은 구간");
+  assert.deepEqual(vitals().loop, loop, "현재 값의 루프 지연은 닫은 구간");
 });
 
 test("heap 한도는 MB, 측정을 켜기 전에는 0", () => {

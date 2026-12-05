@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/login-background/pick.ts, adapt.ts: 로그인 배경 영상을 무엇으로 재생할지(코덱, 해상도 상한, 내려갈 순서)와 화질 조절이 잘 되는지의 판정
 
 import { test } from "node:test";
@@ -40,7 +43,7 @@ test("단계는 코덱마다 목록의 판정 형식(MIME, 2초 최대)으로 �
   assert.deepEqual([rung("av1", 2160).type, rung("av1", 2160).bandwidth], ['video/mp4; codecs="av01.0.12M.10"', 22e6]);
 });
 
-test("필요한 세로 이상의 가장 낮은 ○ 해상도를 먼저, 그 해상도에서 AV1, VP9, H.264 순서로 코덱. 그 아래로 효과, 해상도, H.264, 정지 그림", () => {
+test("필요한 세로 이상의 가장 낮은 ○ 해상도를 먼저, 그 해상도에서 AV1, VP9, H.264 순서로 코덱. 그 아래로 효과, 해상도, H.264, 정지 이미지", () => {
   const all = verdicts({ "av1-1080": ok, "av1-2160": ok, "vp9-1080": ok, "vp9-2160": ok, "h264-720": ok });
   assert.deepEqual(ladderOf(RUNGS, all, 1080, plain), [
     { codec: "av1", cap: 1080, effect: "full" },
@@ -58,7 +61,7 @@ test("필요한 세로 이상의 가장 낮은 ○ 해상도를 먼저, 그 해�
   ]);
 });
 
-test("AV1이 ○ 가 아니면 VP9, AV1, VP9에 ○ 가 없으면 H.264 720p, 풀 수 있는 것이 없으면 정지 그림", () => {
+test("AV1이 ○ 가 아니면 VP9, AV1, VP9에 ○ 가 없으면 H.264 720p, 풀 수 있는 것이 없으면 정지 이미지", () => {
   assert.equal(ladderOf(RUNGS, verdicts({ "av1-1080": slow, "av1-2160": slow, "vp9-1080": ok, "vp9-2160": ok, "h264-720": ok }), 1080, plain)[0].codec, "vp9");
   assert.equal(ladderOf(RUNGS, verdicts({ "av1-1080": slow, "vp9-1080": slow, "h264-720": ok }), 1080, plain)[0].codec, "h264");
   assert.deepEqual(ladderOf(RUNGS, verdicts({}), 1080, plain), [{ codec: null, cap: null, effect: "fixed" }]);

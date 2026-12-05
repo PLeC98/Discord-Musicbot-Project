@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/genre-file.ts: 장르 하나 내보내기, 불러오기. 파일 형식, 다른 파일 거부, 겹치는 식별자
 
 import { test } from "node:test";

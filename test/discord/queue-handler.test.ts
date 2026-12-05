@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/queue-handler.ts: /queue 화면의 버튼, 메뉴. 누른 때의 대기열로 하고 다시 그리며, 곡 버튼의 결과는 모두에게 알린다.
 // 플레이어는 대기열만 진짜처럼 바뀌는 가짜, 권한 검사는 실제 판정 함수에 가짜 멤버를 넘긴다(서버 관리자는 통과, 봇과 다른 채널에 있으면 거절)
 
@@ -7,7 +10,7 @@ import sharp from "sharp";
 import { MessageFlags, type Guild, type GuildMember, type RepliableInteraction } from "discord.js";
 import { openQueue, WAIT } from "../../src/discord/commands/queue.ts";
 import * as thumbnails from "../../src/ui/queue-mosaic/thumbnails.ts";
-import { renderQueueMosaic } from "../../src/ui/card-render/render.ts";
+import { warmRenderWorker } from "../helpers/render-warm.ts";
 import { ROUTES } from "../../src/discord/interactions/index.ts";
 import { routeOf, type Kind } from "../../src/discord/interactions/route.ts";
 import * as playerEvents from "../../src/player/events.ts";
@@ -23,7 +26,7 @@ after(() => store.close());
 afterEach(() => playerEvents._reset());
 
 const guild = fake<Guild>({ id: "g1", name: "서버", members: { me: { voice: { channel: { id: "vc1" } } } }, roles: { cache: new Map() } });
-const member = ({ mod = true, inVoice = true } = {}) => fake<GuildMember>({ id: "u1", user: { id: "u1", tag: "사람" }, guild, permissions: { has: () => mod }, voice: { channel: inVoice ? { id: "vc1" } : null }, roles: { cache: new Map() } });
+const member = ({ mod = true, inVoice = true, channel = "vc1" } = {}) => fake<GuildMember>({ id: "u1", user: { id: "u1", tag: "사람" }, guild, permissions: { has: () => mod }, voice: { channel: inVoice ? { id: channel } : null }, roles: { cache: new Map() } });
 
 const song = (entry: number): QueuedTrack => Object.defineProperty({ title: `곡${entry}`, pageUrl: `https://y/${entry}`, requestKey: `k${entry}`, platform: "youtube", duration: 60, thumbnail: null }, "entry", { value: entry, enumerable: false });
 
@@ -34,7 +37,7 @@ function player(entries: number[]) {
     currentTrack: song(1),
     queue: entries.map(song),
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     isLive: false,
     isPlayStarting: false,
@@ -156,7 +159,7 @@ test("지금 재생: 그 곡을 맨 앞에 두고 넘긴다. 곡 끝 처리가 �
   );
 });
 
-test("거절: 지난 세션, 권한 없음은 화면을 그대로 두고 본인에게. 그 곡이 이미 빠졌으면 다시 그리고 알린다", async () => {
+test("거절: 지난 세션, 권한 없음(음성 채널 밖, 봇과 다른 음성 채널)은 화면을 그대로 두고 본인에게. 그 곡이 이미 빠졌으면 다시 그리고 알린다", async () => {
   const p = player([11, 12]);
   const stale = press("button", "queue:do:remove:11:1:OLD", p);
   await stale.run;
@@ -164,6 +167,9 @@ test("거절: 지난 세션, 권한 없음은 화면을 그대로 두고 본인�
   const outsider = press("button", "queue:do:up:12:1:S", p, { who: member({ mod: false, inVoice: false }) });
   await outsider.run;
   assert.deepEqual([outsider.calls, order(p)], [["reply"], [11, 12]]);
+  const elsewhere = press("button", "queue:do:up:12:1:S", p, { who: member({ mod: false, channel: "vc2" }) });
+  await elsewhere.run;
+  assert.deepEqual([elsewhere.calls, order(p)], [["reply"], [11, 12]], "봇과 다른 음성 채널에서 누르면 거절");
   const gone = press("button", "queue:do:down:99:1:S", p);
   await gone.run;
   assert.deepEqual(gone.calls, ["update", "followUp"]);
@@ -223,8 +229,8 @@ test("열기: 썸네일이 제때 오면 모자이크를 붙이고, 늦으면 �
   const replied: Array<{ files?: Array<{ name: string }>; flags?: unknown }> = [];
   const it = (calls: string[]) => fake<RepliableInteraction<"cached">>({ id: `o${calls.length}`, member: member(), replied: false, deferred: false, isChatInputCommand: () => true, reply: async (payload: (typeof replied)[number]) => (calls.push("reply"), replied.push(payload)) });
 
-  // 첫 그리기는 워커 띄우기와 글꼴 등록이 더해져 전체 테스트로 부하가 걸리면 1.2초를 넘는다. 여기서 확인하려는 것은 썸네일을 기다리는 시간이라 미리 한 번 그려 둔다
-  await renderQueueMosaic({ seed: null, cells: [{ number: 1, jpeg: null }] });
+  // 첫 그리기는 워커 띄우기와 글꼴 등록이 더해져 느리다. 여기서 확인하려는 것은 썸네일을 기다리는 시간이라 미리 한 번 그려 둔다
+  await warmRenderWorker();
   thumbnails._internals.useFetch(async () => jpeg);
   await openQueue(it([]), withArt([11, 12]));
   assert.deepEqual(

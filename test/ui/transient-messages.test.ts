@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/transient-messages.ts: 잠깐 보이는 메시지의 삭제 예약, 재시도, 기한
 
 import { test } from "node:test";

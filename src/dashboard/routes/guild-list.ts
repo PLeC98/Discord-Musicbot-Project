@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 목록. 봇이 든 서버 중 지금 멤버인 것(운영자도 같다)
 
 import express from "express";
@@ -15,16 +18,16 @@ import { guildIconUrl } from "../images.ts";
 
 function listState(botInVoice: boolean, player: Player | undefined): ListState {
   if (!botInVoice) return "idle";
-  // 곡을 여는 중이면 아직 곡이 없다(유령 재생을 보이지 않는 대시보드 규칙과 같다)
+  // 곡을 여는 중이면 아직 곡이 없다(유령 재생을 표시하지 않는 대시보드 규칙과 같다)
   const state = player ? playState(player) : "idle";
   return state === "idle" ? "waiting" : state;
 }
 
-/** http: 디스코드를 부르는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
+/** http: 디스코드를 호출하는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
 function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
 
-  // 봇이 든 서버 중 지금 멤버인 곳. 사용자의 서버 목록(세션마다 30초 캐시한다)으로 고르고 멤버인지는 memberOf로 본다. 나간 서버는 바로 빠지고, 막 든 서버는 목록을 다시 받을 때 보인다
+  // 봇이 든 서버 중 지금 멤버인 곳. 사용자의 서버 목록으로 고르고 멤버인지는 memberOf로 본다. 나간 서버는 바로 빠지고, 막 든 서버는 목록을 다시 받을 때 보인다
   router.get("/", requireAuth, async (req, res) => {
     const { client, players } = req.app.locals.bot;
     if (!client.isReady()) return sendProblem(res, "bot-not-ready");
@@ -33,7 +36,7 @@ function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
 
     const user = signedIn(req);
     // 사용자가 든 서버만 멤버 판정을 한다(봇이 든 서버마다 조회하지 않는다). 목록을 받지 못하면 이미 확인한 서버(멤버 캐시)만
-    const { ids, relogin } = await memberGuildIds(req, { http });
+    const { ids, unavailable } = await memberGuildIds(req, user.id, { http });
     const candidates = [...client.guilds.cache.values()].filter((guild) => (ids ? ids.has(guild.id) : seesGuild(guild, user.id)));
     const rows = await Promise.all(
       candidates.map(async (guild): Promise<GuildRow | null> => {
@@ -58,7 +61,7 @@ function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
     );
     // 디스코드가 로그인 때 주던 순서(서버 ID 순서)
     const guilds = rows.filter((row) => row !== null).sort((x, y) => (BigInt(x.id) < BigInt(y.id) ? -1 : 1));
-    res.json({ guilds, ...(relogin ? { relogin: true as const } : {}) } satisfies GuildList);
+    res.json({ guilds, ...(unavailable ? { unavailable } : {}) } satisfies GuildList);
   });
 
   return router;

@@ -1,4 +1,7 @@
-// 운영자 패널: 개발자 옵션 탭(켜고 끄기, 권한 적용해서 보기). 슬래시 커맨드 재배포는 설정 탭(locales/ko/screen/commands), 초기화는 백업, 초기화 탭(locales/ko/screen/reset)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 운영자 패널: 개발자 옵션 탭(켜고 끄기, 권한 적용해서 보기)
 
 /** 켜고 끄기. 봇 정보 탭의 Version을 7번 눌러 켜고(그동안의 알림), 이 탭 맨 위 스위치로 끈다 */
 const toggle = {

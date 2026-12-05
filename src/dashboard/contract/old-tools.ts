@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 업데이트 탭의 "외부 프로그램 이전 버전" 카드: 외부 프로그램마다 삭제할 수 있는 이전 버전과 크기. /api/admin/vendor/old-versions.
-// 지금 쓰는 버전은 다루지 않는다(yt-dlp 카드, 봇 정보 탭에 있다). 봇과 화면이 같이 읽으므로 Node를 부르지 않는다
+// 지금 쓰는 버전은 다루지 않는다(yt-dlp 카드, 봇 정보 탭에 있다). 봇과 화면이 같이 읽으므로 Node를 import하지 않는다
 
 /** 이전 버전을 남기는 외부 프로그램. legacy: 예전 설치 위치(vendor/bin의 옛 ffmpeg 실행 파일과 yt-dlp 폴더, 옛 bgutil 체크아웃 vendor/bgutil-ytdlp-pot-provider) */
 const OLD_TOOLS = ["ytdlp", "ffmpeg", "bgutil", "legacy"] as const;

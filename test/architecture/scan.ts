@@ -1,11 +1,14 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 구조 게이트가 보는 것을 typescript 파서로 한 번 훑어 모은다.
 //
 //   node test/architecture/scan.ts    지금 숫자와 목록을 찍는다
 //
-// 부름: import … from "…", export … from "…", import("…"), createRequire로 만든 require("…"), require.resolve("…"). 글자로 된 상대 경로만 따라간다.
-// import type, export type은 실행 때 지워지므로 부름이 아니다. 타입은 주인 모듈에서 어느 층이든 가져온다.
-// 지연 부름: 함수 안(ts.isFunctionLike)에 있는 프로젝트 모듈(상대 경로)의 require, import(). 맨 위의 if, try 안은 지연으로 치지 않는다.
-// 불러오는 비용 때문에 쓸 때 부르는 바깥 패키지(gpt-tokenizer 등)는 세지 않는다. 숨은 순환, 방향 위반은 프로젝트 모듈에서만 생긴다.
+// import: import … from "…", export … from "…", import("…"), createRequire로 만든 require("…"), require.resolve("…"). 글자로 된 상대 경로만 따라간다.
+// import type, export type은 실행 때 지워지므로 import가 아니다. 타입은 주인 모듈에서 어느 층이든 가져온다.
+// 지연 import: 함수 안(ts.isFunctionLike)에 있는 프로젝트 모듈(상대 경로)의 require, import(). 맨 위의 if, try 안은 지연으로 치지 않는다.
+// 불러오는 비용 때문에 쓸 때 import하는 바깥 패키지(gpt-tokenizer 등)는 세지 않는다. 숨은 순환, 방향 위반은 프로젝트 모듈에서만 생긴다.
 // 글자가 아닌 경로(명령, 이벤트 불러오기)는 따로 목록으로 둔다.
 // config 꺼내 두기: 루트 src/config/index.ts를 받은 이름에서 함수 밖에서 값을 읽는 곳. 클래스 필드의 초깃값은 만들 때 읽으므로 뺀다.
 // 메서드 교체: 테스트가 프로젝트 모듈에서 온 이름의 속성에 함수를 넣거나(x.m = …, x[k] = …, x.prototype.m = 무엇이든) mock.method로 덮거나,
@@ -18,7 +21,7 @@ import ts from "typescript";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
 
-// 왼쪽이 오른쪽을 부를 수 있다
+// 왼쪽이 오른쪽을 import할 수 있다
 const LAYERS = ["app", "진입점", "usecases", "ui", "player", "autoplay", "media", "sources", "store", "config", "rules", "infra"];
 
 const posix = (p: string) => p.split(path.sep).join("/");
@@ -45,7 +48,7 @@ const CHOOSE_AT_START = "src/infra/log/choose-at-start.ts";
 const CHOOSE_LANGUAGE = "src/infra/log/choose-language.ts";
 
 function layerOf(rel: string) {
-  // 언어 폴더(locales/<언어>/)는 자신을 부르는 진입점의 층을 따른다
+  // 언어 폴더(locales/<언어>/)는 자신을 import하는 진입점의 층을 따른다
   const locale = /^locales\/[^/]+\/(bot|rules|log)\//.exec(rel);
   if (locale) return locale[1] === "bot" ? "ui" : locale[1] === "rules" ? "rules" : "infra";
   if (isRootIndex(rel)) return "app";
@@ -82,7 +85,7 @@ function parse(rel: string) {
   return { sf, line };
 }
 
-// 봇 코드 한 파일: 부름, 지연 부름, 글자가 아닌 부름, config 꺼내 두기
+// 봇 코드 한 파일: import, 지연 import, 글자가 아닌 import, config 꺼내 두기
 function scanSource(rel: string) {
   const { sf, line } = parse(rel);
   const deps: { to: string; line: number; lazy: boolean }[] = [];
@@ -134,7 +137,7 @@ function scanSource(rel: string) {
 
     if (!inFn && configNames.size) {
       if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && configNames.has(n.expression.text)) captures.push(line(n));
-      // const { a } = config만. const { a } = config.x는 위의 속성 접근으로 이미 센다
+      // const { a } = config만 센다. const { a } = config.x는 위의 속성 접근으로 이미 센다
       if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) && n.initializer && ts.isIdentifier(n.initializer) && configNames.has(n.initializer.text)) captures.push(line(n));
     }
     ts.forEachChild(n, (c) => visit(c, inFn));
@@ -174,7 +177,7 @@ function scanTest(rel: string) {
     else if (ts.isObjectBindingPattern(name)) for (const el of name.elements) if (ts.isIdentifier(el.name)) add(el.name.text);
   };
 
-  // 이름부터 모은다(before() 안에서 받는 것까지). import로 받은 이름도
+  // 이름부터 모은다(before() 안에서 받는 것, import로 받은 이름까지)
   for (const st of sf.statements) {
     if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || !st.moduleSpecifier.text.startsWith(".")) continue;
     const clause = st.importClause;
@@ -219,7 +222,7 @@ function scanTest(rel: string) {
     const isFn = (e: ts.Node | undefined) => !!e && (ts.isArrowFunction(e) || ts.isFunctionExpression(e));
     const fixtureSlot = (left: ts.PropertyAccessExpression | ts.ElementAccessExpression) => ts.isIdentifier(left.expression) && fixtures.has(left.expression.text); // 헬퍼가 내준 이름의 필드에 바로 넣기
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && (ts.isPropertyAccessExpression(n.left) || ts.isElementAccessExpression(n.left)) && isFn(n.right) && project.has(rootName(n.left) ?? "") && !fixtureSlot(n.left)) swaps.push(line(n));
-    // prototype에 넣는 것은 무엇이든(변수에 담아 둔 함수로 교체하는 것까지)
+    // prototype에 넣는 것은 무엇이든 센다(변수에 담아 둔 함수로 교체하는 것까지)
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(n.left) && ts.isPropertyAccessExpression(n.left.expression) && n.left.expression.name.text === "prototype" && project.has(rootName(n.left) ?? "")) swaps.push(line(n));
     if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && swappers.has(n.expression.text) && n.arguments[0] && project.has(rootName(n.arguments[0]) ?? "") && !configs.has(rootName(n.arguments[0]) ?? "")) swaps.push(line(n));
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === "method" && /(^|\.)mock$/.test(n.expression.expression.getText(sf)) && project.has(rootName(n.arguments[0] ?? n) ?? "")) swaps.push(line(n));
@@ -231,7 +234,7 @@ function scanTest(rel: string) {
   // 뒤에 등록되는 테스트가 닫힌 서버, 저장소를 만난다(앞 테스트만 필터링해 돌리면 늘 그렇다)
   const lateAwaits: number[] = [];
   const awaits = (n: ts.Node): boolean => ts.isAwaitExpression(n) || (ts.isForOfStatement(n) && !!n.awaitModifier) || (!ts.isFunctionLike(n) && !!ts.forEachChild(n, (c) => awaits(c) || undefined));
-  // 줄 안 어디서든(for로 여럿 등록하는 것까지) test(…)를 부르면 등록한 것이다. 함수 안은 그 함수가 불릴 때라 보지 않는다
+  // 줄 안 어디서든(for로 여럿 등록하는 것까지) test(…)를 호출하면 등록한 것이다. 함수 안은 그 함수가 호출될 때라 보지 않는다
   const registersTest = (n: ts.Node): boolean => (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "test") || (!ts.isFunctionLike(n) && !!ts.forEachChild(n, (c) => registersTest(c) || undefined));
   let registered = false;
   for (const st of sf.statements) {
@@ -249,7 +252,7 @@ function cycleEdges(graph: Map<string, Set<string>>) {
   const stack: string[] = [];
   const onStack = new Set<string>();
   const comp = new Map<string, string>();
-  // 매긴 번호. 들른 점만 묻는다
+  // 매긴 번호. 들른 점만 조회한다
   const at = (m: Map<string, number>, k: string) => {
     const n = m.get(k);
     if (n === undefined) throw new Error(`번호 없는 점: ${k}`);
@@ -298,7 +301,7 @@ function scan() {
     graph.set(f.rel, targets);
   }
 
-  // 진입 파일(기동, scripts) 중 루트 설정까지 닿는 것. 프로젝트 모듈 중 첫 부름이 .env를 읽는 부트스트랩이어야 설정보다 먼저 돈다
+  // 진입 파일(기동, scripts) 중 루트 설정까지 닿는 것. 프로젝트 모듈 중 첫 import가 .env를 읽는 부트스트랩이어야 설정보다 먼저 돈다
   const scripts = walk("scripts")
     .filter((rel) => /^scripts\/[^/]+\.ts$/.test(rel))
     .map(scanSource);
@@ -318,12 +321,12 @@ function scan() {
   };
   const entries = [...sources.filter((f) => isRootIndex(f.rel)), ...scripts].filter((f) => reachesConfig(f.deps.map((d) => d.to)));
   const stripComments = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\/\/.*$/gm, "");
-  // 실행을 시작하는 파일: 기동과, 다른 파일이 정적으로 부르지 않는 scripts. 로그 언어를 다른 무엇보다 먼저 고른다
+  // 실행을 시작하는 파일: 기동과, 다른 파일이 정적으로 import하지 않는 scripts. 로그 언어를 다른 무엇보다 먼저 고른다
   // 정적 import 만 센다(dev 는 맨 위에서 import("./launch.ts") 로 launch 를 실행한다)
   const staticTargets = (rel: string) => [...stripComments(rel).matchAll(/^\s*(?:import|export)\s[^;]*?["'](\.[^"']+)["']/gm)].map((m) => path.posix.join(path.posix.dirname(rel), m[1]));
   const imported = new Set([...sources, ...scripts].flatMap((f) => staticTargets(f.rel)));
   const startFiles = [...sources.filter((f) => isRootIndex(f.rel)), ...scripts.filter((f) => !f.rel.endsWith(".d.ts") && !imported.has(f.rel))];
-  // 로그 언어 모듈이 직간접으로 부르는 것. 설정, 로거보다 먼저 돌므로 다른 프로젝트 모듈을 끌어오면 .env를 읽기 전에 설정이 돈다
+  // 로그 언어 모듈이 직간접으로 import하는 것. 설정, 로거보다 먼저 돌므로 다른 프로젝트 모듈을 끌어오면 .env를 읽기 전에 설정이 돈다
   const reachOf = (start: string) => {
     const seen = new Set<string>();
     for (const queue = [start]; queue.length;) {
@@ -377,9 +380,9 @@ export { scan, LAYERS, layerOf };
 if (import.meta.main) {
   const r = scan();
   const total = (o: Record<string, number>) => Object.values(o).reduce((s, n) => s + n, 0);
-  console.log(`파일 ${r.files} · 층 모름 ${r.unknownLayer.length} · 글자가 아닌 부름 ${r.unseen.length}`);
+  console.log(`파일 ${r.files} · 층 모름 ${r.unknownLayer.length} · 글자가 아닌 import ${r.unseen.length}`);
   console.log(`방향 위반 ${r.direction.length} · 순환 선 ${r.cycles.length}`);
-  console.log(`지연 부름 ${total(r.lazyImport)}(${Object.keys(r.lazyImport).length}개 파일) · config 꺼내 두기 ${total(r.configCapture)}(${Object.keys(r.configCapture).length}개 파일)`);
+  console.log(`지연 import ${total(r.lazyImport)}(${Object.keys(r.lazyImport).length}개 파일) · config 꺼내 두기 ${total(r.configCapture)}(${Object.keys(r.configCapture).length}개 파일)`);
   console.log(`메서드 교체 ${r.methodSwap.length}개 파일`);
   if (process.argv[2] === "--json") console.log(JSON.stringify(r, null, 2));
 }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/track-lookup.ts: 오디오 링크 데이터의 제목 출처와 음원 주소 갱신. 임시 DB로 진짜 SQL을 돈다.
 
 import { test, after } from "node:test";

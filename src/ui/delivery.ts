@@ -1,9 +1,12 @@
-// 상호작용 응답을 누구에게 보이고 얼마 뒤 삭제할지. 수명은 LIFETIME 한 곳에서 정한다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 상호작용 응답을 누구에게 보여 주고 얼마 뒤 삭제할지. 수명은 LIFETIME 한 곳에서 정한다.
 //   본인(ephemeral): 상호작용 토큰으로 삭제한다. 토큰이 15분이라 그보다 긴 수명은 두지 않는다(사용자가 닫거나 디스코드를 다시 시작하면 사라진다)
 //   모두: 공개 응답, 채널 메시지. transientMessages.scheduleDelete로 삭제해 패널이 묻혔는지 셀 때 빠진다
-// "하는 중"(플레이스홀더, 메뉴, 설정 화면)은 본인에게, 결과는 모두에게. 본인 플레이스홀더 뒤의 결과는 플레이스홀더를 삭제하고 채널에 새로 보낸다
+// "하는 중"(플레이스홀더, 메뉴, 설정 화면)은 본인에게, 결과는 모두에게 보인다. 본인 플레이스홀더 뒤의 결과는 플레이스홀더를 삭제하고 채널에 새로 보낸다
 
-import { MessageFlags, RESTJSONErrorCodes, type ContainerBuilder, type InteractionReplyOptions, type InteractionUpdateOptions, type MessageComponentInteraction, type ModalMessageModalSubmitInteraction, type RepliableInteraction } from "discord.js";
+import { MessageFlags, RESTJSONErrorCodes, type ContainerBuilder, type InteractionEditReplyOptions, type InteractionReplyOptions, type InteractionUpdateOptions, type MessageComponentInteraction, type ModalMessageModalSubmitInteraction, type RepliableInteraction } from "discord.js";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "events" });
 import { codeOf, describeError } from "../rules/error-kind.ts";
@@ -21,7 +24,7 @@ const LIFETIME = {
   error: 15_000, // 봇 쪽 문제. 운영자에게 알릴 수도 있어 조금 더 둔다
   result: 15_000, // 조작 결과
   farewell: 30_000, // 정지, 나가기
-  glance: 10_000, // 잠깐 보는 것(곡 추가 안내, 지금 값 보기, 취소, 이미 들어와 있음)
+  glance: 10_000, // 잠깐 보는 것(곡 추가 안내, 현재 값 보기, 취소, 이미 들어와 있음)
   menu: 60_000, // 선택 화면(더 넣기, 자동재생 장르)
   search: 120_000, // 검색 결과. 제목 링크를 눌러 들어 보고 돌아오는 시간
   screen: 600_000, // 읽는 화면, 설정 화면
@@ -39,8 +42,8 @@ const TOKEN_MS = 15 * 60_000;
 const GONE_CODES = new Set<unknown>([RESTJSONErrorCodes.UnknownMessage, RESTJSONErrorCodes.UnknownWebhook]);
 
 /**
- * 응답, 메시지를 지우거나 고친 실패를 받는 catch 핸들러. 누가 이미 지웠으면 넘기고, 그 밖은 부른 쪽 로거에 warn으로 남긴다.
- * 상호작용 오류도 남긴다: 10062는 3초 안에 응답하지 못함, 답하지 않은 응답, 같은 토큰의 다른 봇, 40060은 두 번 응답함, 50027은 응답 수명이 토큰(15분)을 넘김
+ * 응답, 메시지를 지우거나 고친 실패를 받는 catch 핸들러. 누가 이미 지웠으면 넘기고, 그 밖은 호출한 쪽 로거에 warn으로 남긴다.
+ * 상호작용 오류도 남긴다: 10062는 3초 안에 첫 응답을 못 했거나 같은 토큰으로 도는 다른 프로세스가 먼저 응답함, 40060은 두 번 응답함, 50027은 토큰 수명(15분)이 지난 뒤 응답함
  */
 function unlessGone(log: { warn(line: LogText): unknown }, what: LogText) {
   return (error: unknown) => {
@@ -67,7 +70,7 @@ function expireSelf(interaction: RepliableInteraction, ms: number | null, messag
 // 삭제 예약. 키는 메시지 ID, 첫 응답은 그 상호작용 ID
 const expiries = new Map<string, NodeJS.Timeout>();
 
-/** 메시지를 ms 뒤 remove로 삭제한다. 같은 메시지에 다시 부르면 새로 센다. stopExpiry로 멈춘다 */
+/** 메시지를 ms 뒤 remove로 삭제한다. 같은 메시지에 다시 호출하면 새로 센다. stopExpiry로 멈춘다 */
 function expireMessage(messageId: string, remove: () => unknown, ms: number, what: LogText = L.events.menuDelete()) {
   stopExpiry(messageId);
   const timer = setTimeout(() => {
@@ -82,7 +85,7 @@ function expireMessage(messageId: string, remove: () => unknown, ms: number, wha
 type OnMessage = MessageComponentInteraction | ModalMessageModalSubmitInteraction;
 
 /**
- * 본인에게만 보인 화면을 그 화면의 버튼, 메뉴로 고친 뒤 부른다. 첫 응답에 걸어 둔 삭제를 멈추고 ms 뒤로 다시 센다(읽는 동안 지워지지 않게).
+ * 본인에게만 표시된 화면을 그 화면의 버튼, 메뉴로 고친 뒤 호출한다. 첫 응답에 걸어 둔 삭제를 멈추고 ms 뒤로 다시 센다(읽는 동안 지워지지 않게).
  * 삭제는 이 버튼, 메뉴의 토큰으로 한다(첫 응답의 토큰은 15분 뒤 죽는다)
  */
 function keepSelf(interaction: OnMessage, ms: number) {
@@ -92,9 +95,10 @@ function keepSelf(interaction: OnMessage, ms: number) {
   expireMessage(interaction.message.id, () => interaction.deleteReply(), ms, L.events.selfReplyDelete());
 }
 
-/** 본인에게만 보인 화면을 고치고 삭제를 ms 뒤로 다시 센다(keepSelf) */
+/** 본인에게만 표시된 화면을 고치고 삭제 타이머를 ms 뒤로 다시 맞춘다(keepSelf). 먼저 받아 둔(deferUpdate) 버튼이면 응답을 고친다 */
 async function updateSelf(interaction: OnMessage, payload: InteractionUpdateOptions, ms: number) {
-  await interaction.update(payload);
+  if (interaction.deferred) await interaction.editReply(payload as InteractionEditReplyOptions);
+  else await interaction.update(payload);
   keepSelf(interaction, ms);
 }
 
@@ -109,7 +113,7 @@ const expiring = (messageId: string) => expiries.has(messageId);
 
 type SelfPayload = InteractionReplyOptions & { flags: unknown };
 
-/** 본인에게만. 아직 응답하지 않았으면 첫 응답(reply)으로, 응답했으면 후속 메시지로 보내고 ms 뒤 삭제한다. payload는 본인 표시(Ephemeral)를 단 것 */
+/** 본인에게만 보낸다. 아직 응답하지 않았으면 첫 응답(reply)으로, 응답했으면 후속 메시지로 보내고 ms 뒤 삭제한다. payload는 본인 표시(Ephemeral)를 단 것 */
 async function toSelf(interaction: RepliableInteraction, payload: SelfPayload, ms: number | null) {
   if (!interaction.replied && !interaction.deferred) {
     await interaction.reply(payload);
@@ -126,7 +130,7 @@ async function replaceSelf(interaction: RepliableInteraction, view: ContainerBui
 }
 
 /**
- * 답한 응답을 안내로 고칠 수 없을 때(미뤄 둔 응답, 임베드, 텍스트 메시지는 Components V2로 바꿀 수 없다) 그 응답을 삭제하고 본인에게만 새로 보낸다.
+ * 이미 보낸 응답을 안내로 고칠 수 없을 때(미뤄 둔 응답, 임베드, 텍스트 메시지는 Components V2로 바꿀 수 없다) 그 응답을 삭제하고 본인에게만 새로 보낸다.
  * 버튼, 메뉴가 아직 응답하지 않았으면 먼저 받아 두어 그 버튼이 달린 메시지를 삭제한다. 이미 삭제됐어도 안내는 보낸다
  */
 async function noticeInstead(interaction: RepliableInteraction, notice: Notice) {
@@ -136,14 +140,14 @@ async function noticeInstead(interaction: RepliableInteraction, notice: Notice) 
   expireSelf(interaction, noticeMs(notice), message.id);
 }
 
-/** 거절, 오류 안내를 본인에게. 미뤄 둔 명령은 그 응답을 삭제하고 새로 보낸다 */
+/** 거절, 오류 안내를 본인에게 보낸다. 미뤄 둔 명령은 그 응답을 삭제하고 새로 보낸다 */
 function noticeSelf(interaction: RepliableInteraction, notice: Notice) {
   if (interaction.isChatInputCommand() && interaction.deferred && !interaction.replied) return noticeInstead(interaction, notice);
   return toSelf(interaction, noticeReply(notice), noticeMs(notice));
 }
 
 /**
- * 모두에게. 아직 응답하지 않았으면 공개 응답으로, 본인 플레이스홀더를 표시했으면 그것을 삭제하고 채널에 새로 보낸다
+ * 모두에게 보낸다. 아직 응답하지 않았으면 공개 응답으로, 본인 플레이스홀더를 표시했으면 그것을 삭제하고 채널에 새로 보낸다
  * (채널에 쓸 수 없으면 공개 후속 메시지). ms 뒤 삭제한다. files: 화면이 attachment:// 로 건 첨부
  */
 async function toAll(interaction: RepliableInteraction, view: ContainerBuilder, ms: number | null, files?: Attachment[]) {

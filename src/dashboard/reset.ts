@@ -1,9 +1,10 @@
-// 초기화(운영자 패널 백업, 초기화 탭의 초기화 카드). 모양은 contract/reset. 줄마다 이미 있는 삭제 함수를 부르고 메모리를 DB에 맞춘다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 초기화(운영자 패널 백업, 초기화 탭의 초기화 카드). 모양은 contract/reset. 줄마다 이미 있는 삭제 함수를 호출하고 메모리를 DB에 맞춘다.
 // 설정이 바뀌는 줄(봇 설정, 서버별 설정)은 바꾸기 전에 설정 스냅샷(before-reset)을 남긴다.
 // 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다(백업의 settings-archive와 같다).
 
-import fs from "node:fs";
-import path from "node:path";
 import * as audioCache from "../store/audio-cache.ts";
 import * as loudness from "../store/loudness.ts";
 import * as embeddedArt from "../sources/embedded-art.ts";
@@ -22,13 +23,15 @@ import * as appearance from "./appearance.ts";
 import * as backgroundStore from "./login-background/store.ts";
 import * as backgroundRunner from "./login-background/runner.ts";
 import { LOGIN_BG_LIMITS_DEFAULT, LOGIN_BG_OPTIONS_DEFAULT } from "./contract/login-background.ts";
-import { STAGED_AUDIO } from "./settings-archive.ts";
 import type { ResetOverview, StagedRestore } from "./contract/reset.ts";
 import * as sponsorBlock from "../sources/sponsor-block.ts";
 import * as spotify from "../sources/spotify.ts";
 import type { AudioCachePart } from "../rules/audio-cache-parts.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
+import * as listeningSettings from "../usecases/listening-settings.ts";
+import * as listeningGuilds from "../store/listening-guilds.ts";
+import * as listeningPersonal from "../store/listening-personal.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "dashboard" });
 
@@ -89,8 +92,19 @@ async function resetGuildSettings(by: string, go?: () => void) {
 function resetUserData(by: string) {
   const users = userSettings.userCount();
   userSettings.removeAll();
+  // 스냅샷 사본은 설정이 없는 사람을 지우지 않으므로 초기화를 장부에 적어 사본에서도 지우게 한다
+  listeningPersonal.noteAllPersonalErased();
+  // 설정이 삭제된 사용자의 개인 청취 기록을 나눠서 지운다
+  void listeningSettings.purge();
   log.warn({ sub: "admin" }, L.dashboard.userDataReset({ users, by }));
   return { users };
+}
+
+/** 모든 서버의 청취 기록을 삭제한다. 켜짐 설정은 남고 설정 스냅샷과 무관하다 */
+function resetListening(by: string, players: Parameters<typeof listeningSettings.resetAll>[0]) {
+  const plays = listeningSettings.resetAll(players);
+  log.warn({ sub: "admin" }, L.dashboard.listeningReset({ plays, by }));
+  return { plays };
 }
 
 /** 파비콘, 로그인 배경(기록, 화면 값, 한도까지)을 비운다. 로그인 배경은 백업 불러오기와 같은 길(도는 단계를 멈추고 기록을 통째로 바꾼다) */
@@ -98,19 +112,18 @@ function resetDisplay(by: string) {
   const favicons = appearance.clearFavicons();
   const backgrounds = backgroundStore.items().length;
   backgroundRunner.stopAll();
+  backgroundStore.clearLost();
   backgroundStore.replace({ current: null, items: [], options: LOGIN_BG_OPTIONS_DEFAULT, limits: LOGIN_BG_LIMITS_DEFAULT });
   log.warn({ sub: "admin" }, L.dashboard.displayReset({ favicons, backgrounds, by }));
   return { favicons, backgrounds };
 }
 
-// 명령 전체 백업이 풀어 둔 오디오 캐시 번들(열린 설정 DB의 폴더 안)
-const stagedAudioFile = () => path.join(path.dirname(settingsDb.get().name), STAGED_AUDIO);
-// 예약한 복원: 설정 스냅샷, 명령 전체 백업의 오디오 캐시
-const stagedRestore = (): StagedRestore => ({ snapshot: snapshots.staged(), audioCache: fs.existsSync(stagedAudioFile()) });
+// 예약한 복원: DB 스냅샷 묶음
+const stagedRestore = (): StagedRestore => ({ snapshot: snapshots.staged()?.key ?? null });
 
 /**
- * 카드가 줄마다 보이는 지금 양
- * @param botName   봇 전체 초기화에서 입력할 이름(대시보드가 보이는 봇 이름)
+ * 카드가 줄마다 표시하는 지금 양
+ * @param botName   봇 전체 초기화에서 입력할 이름(대시보드가 표시하는 봇 이름)
  * @param launcher  실행기로 켰나(곧바로 다시 시작할 수 있나)
  */
 function overview(botName: string, launcher: boolean): ResetOverview {
@@ -120,7 +133,8 @@ function overview(botName: string, launcher: boolean): ResetOverview {
     audioCache: { files, bytes, ledger: rows.track_lookup, checks: rows.source_checks, sponsorSegments: rows.sponsorblock_cache, ageRestricted: rows.age_restricted, pins: rows.pinned_sources },
     botSettings: { tunables: Object.keys(tunables.view().values).length, documents: settingsDocs.names().filter((name) => name !== "tunables").length, secrets: secrets.count() },
     guildSettings: { guilds: guildSettings.guildCount() },
-    userData: { users: userSettings.userCount() },
+    userData: { users: userSettings.userCount(), personalPlays: listeningPersonal.personalCount() },
+    listening: { plays: listeningGuilds.playCount() },
     display: { favicons: appearance.faviconCount(), backgrounds: backgroundStore.items().length },
     botName,
     launcher,
@@ -131,7 +145,7 @@ function overview(botName: string, launcher: boolean): ResetOverview {
 
 /**
  * 봇 전체 초기화를 예약한다: 예약한 복원을 취소하고(남기면 초기화한 봇에 옛 설정이 들어온다) 스냅샷을 남긴 뒤 마커를 건다.
- * 삭제는 다음 기동(store/full-reset). 곧바로 다시 시작할지는 호출부(경로)가 정한다
+ * 삭제는 다음 기동에서 한다(store/full-reset). 곧바로 다시 시작할지는 호출부(경로)가 정한다
  */
 async function stageFullReset(by: string, restarting: boolean, go?: () => void) {
   // 스냅샷을 먼저 생성하고(이전 스냅샷 정리는 보류), 그사이 세션이 끝나 중단되지 않았으면 예약한 복원을 취소한다. 스냅샷 생성 중에 중단된 요청이 상태를 바꾸지 않게 한다
@@ -140,9 +154,8 @@ async function stageFullReset(by: string, restarting: boolean, go?: () => void) 
   snapshots.tidy();
   const unstaged = stagedRestore();
   snapshots.unstage();
-  fs.rmSync(stagedAudioFile(), { force: true });
   fullReset.request();
-  log.warn({ sub: "admin" }, L.dashboard.fullResetScheduled({ restarting, snapshot, restore: unstaged.snapshot, audioCache: unstaged.audioCache, by }));
+  log.warn({ sub: "admin" }, L.dashboard.fullResetScheduled({ restarting, snapshot, restore: unstaged.snapshot, by }));
   return { snapshot, unstaged };
 }
 
@@ -153,4 +166,4 @@ function cancelFullReset(by: string): boolean {
   return true;
 }
 
-export { resetAudioCache, resetBotSettings, resetGuildSettings, resetUserData, resetDisplay, overview, stageFullReset, cancelFullReset };
+export { resetAudioCache, resetBotSettings, resetGuildSettings, resetUserData, resetListening, resetDisplay, overview, stageFullReset, cancelFullReset };

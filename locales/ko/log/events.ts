@@ -1,4 +1,7 @@
-// 로그 문구: 디스코드 이벤트 처리(events 분류). 명령어, 버튼, 메뉴, 메시지 처리의 실패와 안내 전송 실패
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 디스코드 이벤트 처리(events 분류)
 
 const events = {
   handlingFailed: ({ what }: { what: string }) => `${what} 처리 실패:`,

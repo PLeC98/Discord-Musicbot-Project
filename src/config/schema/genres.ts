@@ -1,4 +1,7 @@
-// 장르 설정("genres" 문서)의 스키마. 문제는 규칙 코드로 내고 문장은 rules/text가 그린다(무엇을 고칠지까지 적는다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 장르 설정("genres" 문서)의 스키마. 문제는 규칙 코드로 낸다.
 
 import { SPEC, TYPES } from "./genre-sources.ts";
 import { ONE_TOKEN } from "../../rules/app-emoji-token.ts";
@@ -6,6 +9,7 @@ import { z, ALWAYS, coded, present, keyed, plain, problemsOf } from "./problems.
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import { SELECT_MAX } from "../../rules/limits.ts";
 import { sourceUrl } from "../../rules/source-url.ts";
+import { AUTOPLAY_OFF } from "../../rules/autoplay-mode.ts";
 
 // 이모지 한 글자인가. \p{RGI_Emoji}는 국기, 키캡처럼 코드포인트가 여럿인 것도 하나로 센다.
 // g 플래그가 없어 test()에 상태가 남지 않는다.
@@ -51,7 +55,7 @@ const source = z.discriminatedUnion("type", [firstSource, ...restSources], {
 const genre = z.preprocess(
   plain,
   z.object({
-    // 보여 줄 이름(디스코드 메뉴, 화면). 없으면 식별자를 그대로 보인다. 디스코드 선택지 이름은 100자까지
+    // 보여 줄 이름(디스코드 메뉴, 화면). 없으면 식별자를 그대로 표시한다. 디스코드 선택지 이름은 100자까지
     label: present((v) => typeof v === "string" && v.trim() !== "" && v.length <= 100, "genre-label"),
     emoji: present((v) => v === "" || ONE_EMOJI.test(String(v)) || ONE_TOKEN.test(String(v)), "genre-emoji"),
     // 맨 위 keywords: 는 읽지 않고 sources로 옮기라고 알린다(두 형식을 함께 받지 않는다)
@@ -60,7 +64,7 @@ const genre = z.preprocess(
       .refine((v) => v === undefined, { error: "genre-old-keywords" })
       .optional(),
     sources: z.array(source, { error: "genre-no-sources" }).min(1, { error: "genre-no-sources" }),
-    // 기본값의 길이는 장르마다 덮어쓸 수 있다. 실제 범위는 기본값 위에 얹어 아래 genresFile이 본다(제외 키워드는 키워드 출처 필드가 덮어쓴다)
+    // 기본값의 길이는 장르마다 덮어쓸 수 있다. 실제 범위는 기본값 위에 얹어 아래 genresFile이 본다
     minDurationSec: present((v) => Number(v) >= 0, "genre-min-duration"),
     maxDurationSec: present((v) => Number(v) > 0, "genre-max-duration"),
     // 미리 준비해 둘 곡 수는 기본값에만 둔다. 재생도 장르와 상관없이 기본값만 본다
@@ -82,13 +86,15 @@ const genres = z.preprocess(
       // 키가 식별자다(주소, 버튼 id, AI의 {{genre}}). 화면처럼 앞뒤 공백을 뺀 이름으로 본다
       if (!id.trim()) ctx.addIssue({ code: "custom", message: "genre-id-empty" });
       if (NUMERIC_NAME.test(id)) ctx.addIssue({ code: "custom", message: coded("genre-id-numeric", { id }) });
+      // 플레이어는 자동재생이 꺼진 상태를 이 값으로 나타낸다
+      if (id.trim() === AUTOPLAY_OFF) ctx.addIssue({ code: "custom", message: coded("genre-id-reserved", { id }) });
       // 디스코드 선택지 값(식별자)은 100자까지
       if (id.length > 100) ctx.addIssue({ code: "custom", message: coded("genre-id-long", { head: id.slice(0, 20) }) });
     }
   }, ALWAYS),
 );
 
-/** 문서의 defaults에 필드가 없을 때 봇이 쓰는 값. 길이 상한(maxDurationSec)은 비우면 없다. 대시보드도 비운 입력란에 이 값을 보인다 */
+/** 문서의 defaults에 필드가 없을 때 봇이 쓰는 값. 길이 상한(maxDurationSec)은 비우면 없다. 대시보드도 비운 입력란에 이 값을 표시한다 */
 const GENRE_DEFAULTS = { prefetchCount: 1, minDurationSec: 60, maxDurationSec: null } as const;
 
 const defaults = z.preprocess(

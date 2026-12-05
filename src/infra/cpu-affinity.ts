@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 무거운 작업(로그인 배경 인코딩)의 CPU 선호도. 논리 코어의 80%만 쓰게 하고 최소 2개는 비운다: 코어를 다 쓰면 이벤트 루프 지연이 튀어 소리가 잠깐 빈다.
 // 우선순위는 그대로 둔다(보통보다 낮추면 데스크톱에서 크게 느려진다). CPU 선호도는 위쪽 코어로 설정한다(아래쪽을 봇에게 남긴다).
 // 리눅스는 taskset이 있으면 taskset으로 실행하고, Windows는 실행한 뒤 PowerShell로 CPU 선호도를 설정한다. 그 밖(macOS)은 설정하지 않는다

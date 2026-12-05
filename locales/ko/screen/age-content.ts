@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 일반 탭의 연령 제한 콘텐츠 카드, 켜기 확인창
 
 const title = "연령 제한 콘텐츠";
@@ -15,5 +18,6 @@ const confirm = {
   run: "이해했으며, 켜기를 원해요",
 };
 const saveFailed = "연령 제한 콘텐츠를 바꾸지 못했어요.";
+const loadFailed = "연령 제한 콘텐츠 설정을 불러오지 못했어요.";
 
-export { title, allow, allowDesc, confirm, saveFailed };
+export { title, allow, allowDesc, confirm, saveFailed, loadFailed };

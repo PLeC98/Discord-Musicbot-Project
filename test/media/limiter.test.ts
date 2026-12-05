@@ -1,8 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/limiter.ts: 인코딩 워커의 게인 램프와 룩어헤드 리미터
-//
-// 지키는 것: 리미터를 켜면(press) 까다로운 신호(임펄스, 계단, 고역 사인, 잡음, 저역, 버스트, 사각파, 보간 계수의 부호에 맞춘 샘플)의 true peak가 상한(-1.5 dBTP)을 넘지 않는다.
-// 프레임 크기를 바꿔도 결과가 같다. 깨진 샘플은 무음이 된다. 리미터를 끄면 지연만큼 늦춘 입력을 ±1로 클립한 것과 같다.
-// 게인은 프레임 안에서 선형 램프해 이웃 샘플이 튀지 않고, 리미터를 켜고 꺼도 출력이 이어진다.
+// 켜면(press) 까다로운 신호의 true peak가 -1.5 dBTP 이하, 끄면 지연된 입력의 ±1 클립과 같다. 프레임 크기, 깨진 샘플, 램프, 켜고 끄기에도 출력이 이어진다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 봇 상태 탭과 그 그래프
 
 import { josa } from "../../../src/infra/josa.ts";
@@ -48,10 +51,10 @@ const metrics = {
   /** 보조 텍스트의 말(뒤에 수가 붙는다) */
   playingSub: "연결됨",
   ping: "디스코드 API 핑",
-  /** lines: 좁은 카드에서 두 줄로 */
+  /** lines: 좁은 카드에서 두 줄로 나눈다 */
   pingSub: (minutes: number, average: string, lines = false) => `${minutes}분 평균${lines ? "\n" : " "}${average}`,
   loop: "이벤트 루프 지연",
-  /** 좁은 카드의 제목(툴팁으로 loop를 보인다) */
+  /** 좁은 카드의 제목(툴팁으로 loop를 표시한다) */
   loopShort: "EL lag",
   loopSub: "최대",
   /** 큰 숫자가 p99인 카드의 제목 뒤 */
@@ -63,7 +66,7 @@ const metrics = {
   downloadActive: (count: number) => `활성 ${formatNumber(count)}개`,
   downloadToday: "오늘",
   encoding: "인코딩 응답 시간",
-  /** 최근 15분 동안의 합(핑의 "15분 평균"과 같은 앞말). 수는 아래 줄에 */
+  /** 최근 15분 동안의 합(핑의 "15분 평균"과 같은 앞말). 수는 아래 줄에 적는다 */
   encodingLate: "15분 누락 프레임",
   upload: "업로드",
   uploadSystem: "시스템",
@@ -76,7 +79,7 @@ const metrics = {
 const links = "연결";
 const lastOk = "마지막 성공";
 const response = "응답";
-const groups = { play: "재생", youtube: "유튜브", autoplay: "자동재생" };
+const groups = { play: "재생", youtube: "유튜브", autoplay: "자동재생", listening: "청취 기록" };
 const linkWords = { ok: "정상", slow: "느림", fail: "실패", idle: "대기 중", off: "비활성" };
 const failed = "실패";
 /** 연결 이름(연결 id로). 없는 id는 id 그대로 */
@@ -95,6 +98,9 @@ const linkNames: Partial<Record<string, string>> = {
   vocadb: "VocaDB",
   utaitedb: "UtaiteDB",
   touhoudb: "TouhouDB",
+  musicbrainz: "MusicBrainz",
+  itunes: "iTunes",
+  acoustid: "AcoustID",
 };
 const unused = "현재 사용되지 않는 출처";
 const retrying = (attempt: number) => `연결 재시도 중 (${attempt}회차)`;
@@ -106,7 +112,7 @@ const clients = "클라이언트 (설정 순서)";
 const clientsRate = "성공/시도";
 const clientSkipped = "건너뜀";
 const clientDetail = (order: number, tried: number, ok: number, excluded: boolean) => `${order}번째로 시도\n${tried}번 중 ${ok}번 성공${excluded ? "\n연속 실패로 한동안 건너뛰어요" : ""}`;
-/** 지난 때를 큰 단위 둘까지 "2시간 8분 전" 형식으로(0인 단위는 뺀다). cut이면 앞에 "약" */
+/** 지난 때("2시간 8분 전")를 적는 말. 잘라 적었으면 앞에 "약"(about)을 붙인다 */
 const justNow = "방금 전";
 const unitNames = { day: "일", hour: "시간", minute: "분", second: "초" };
 const ago = (span: string) => `${span} 전`;
@@ -131,7 +137,7 @@ const sortBy = (label: string) => `${label}${josa(label, "으로")} 정렬`;
 const strayMore = (count: number) => `외 ${formatNumber(count)}개`;
 const strayTip = "플레이어가 없는 서버의 재생 작업을 하는 프로세스예요.\n종료에 실패한 잔류 프로세스일 수 있어요.";
 /** 작업: 봇 헬퍼는 이름, 서버의 작업은 서버 이름(다음 곡, 자동 검색은 덧붙인다) */
-const jobs = { potServer: "POToken 서버", ytdlpUpdate: "yt-dlp 업데이트", ffmpegInstall: "ffmpeg 설치", bgutilInstall: "POToken 서버 설치", dashboardBuild: "대시보드 화면 빌드", loginBackground: "로그인 배경", netStats: "시스템 업로드 측정", loudness: "볼륨 측정", leftServer: "나간 서버", prefetch: "다음 곡", lookup: "자동 검색", none: "없음" };
+const jobs = { potServer: "POToken 서버", ytdlpUpdate: "yt-dlp 업데이트", ffmpegInstall: "ffmpeg 설치", bgutilInstall: "POToken 서버 설치", dashboardBuild: "대시보드 화면 빌드", loginBackground: "로그인 배경", netStats: "시스템 업로드 측정", loudness: "볼륨 측정", fingerprint: "소리 지문", leftServer: "나간 서버", prefetch: "다음 곡", lookup: "자동 검색", none: "없음" };
 const noProcesses = "실행 중인 자식 프로세스가 없어요";
 const processesTotal = (count: number, byLabel: string) => `합계 ${count}개 (${byLabel})`;
 /** yt-dlp 줄: 곡 찾기, 다운로드의 도는 수/크기와 기다리는 수 */

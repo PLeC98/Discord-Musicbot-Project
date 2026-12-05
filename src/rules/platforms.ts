@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 곡이 어디서 왔는지. 디스코드 화면과 대시보드(서버는 ID만 내려준다)가 같이 본다. 화면에 보이는 이름은 문구표(labels.platform)가 만든다(서비스 이름은 여기 표기 그대로, 직접 링크만 말로).
  *

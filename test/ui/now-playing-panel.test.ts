@@ -1,4 +1,7 @@
-// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 막대. 곡 추가의 순서는 test/usecases/queue-tracks-order.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/ui/now-playing-panel.ts: 재생 패널 그리기, 끝난 패널, 진행 바, 새 리캡 알림 줄, 알림 채널
 
 import { useLoggedIn, _resetIntents } from "../../src/infra/gateway-intents.ts";
 import { test, after } from "node:test";
@@ -6,7 +9,8 @@ import assert from "node:assert/strict";
 import { NowPlayingPanel } from "../../src/ui/now-playing-panel.ts";
 import { COMPONENTS_BYTES_MAX, componentsBytes } from "../../src/ui/message-size.ts";
 import { displayWidth } from "../../src/rules/clip-text.ts";
-import { Collection, MessageFlags, WebhookClient, type Client, type GuildTextBasedChannel } from "discord.js";
+import { Collection, MessageFlags, WebhookClient, type Client, type Guild, type GuildTextBasedChannel } from "discord.js";
+import type { PanelRecord } from "../../src/store/panel-records.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 import { fake, fakePlayer } from "../helpers/fake.ts";
 import * as tempStore from "../helpers/temp-store.ts";
@@ -15,6 +19,8 @@ import config from "../../src/config/index.ts";
 import { _internals as discordArt } from "../../src/ui/discord-art.ts";
 import { remember } from "../helpers/tagged-audio.ts";
 import { textFor } from "../../src/ui/text/index.ts";
+import { rememberCommandIds } from "../../src/ui/command-mentions.ts";
+import { setGuildAnnounce } from "../../src/ui/recap-announce.ts";
 const KO = textFor("ko");
 
 // 큰 썸네일 확인은 네트워크로 나가지 않게: 모든 영상에 큰 썸네일이 있다고 응답한다
@@ -68,10 +74,11 @@ test("점프 메뉴: 앞 20곡. 크기 상한을 넘으면 설명, 그다음 항
 test("now-playing 컨테이너: 썸네일 유무와 무관하게 전송 가능한 형태여야 한다", async () => {
   const panels = newPanels();
   const player = fakePlayer({
+    guild: { id: "g1" },
     getCurrentTime: () => 0,
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     pause: { heldBy: null, userPaused: false },
   });
@@ -85,9 +92,9 @@ test("now-playing 컨테이너: 썸네일 유무와 무관하게 전송 가능�
   }
 });
 
-test("그림이 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 그림이 있는 곡으로 바뀌면 뗀다", async () => {
+test("앨범아트가 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 앨범아트가 있는 곡으로 바뀌면 뗀다", async () => {
   const panels = newPanels();
-  const player = fakePlayer({ guild: { id: "g-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
   const bare: QueuedTrack = { title: "파일", pageUrl: "https://example.org/a.mp3", requestKey: "https://example.org/a.mp3", duration: 127, platform: "direct", thumbnail: null };
   const art: QueuedTrack = { ...bare, title: "영상", thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" };
   const shape = (payload: { files?: Array<{ name: string }>; attachments?: [] }) => [payload.files?.map((one) => one.name) ?? null, payload.attachments ?? null];
@@ -97,33 +104,33 @@ test("그림이 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 �
   assert.ok(JSON.stringify(sent.components[0].toJSON()).includes("attachment://no-art.png"));
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [null, null], "같은 패널의 갱신: 다시 올리지 않는다");
   const swapped = await panels._playingPayload(player, art);
-  assert.deepEqual(shape(swapped), [null, []], "그림이 있는 곡: 뗀다");
-  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "그림은 큰 것으로(ui/discord-art)");
-  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 그림 없는 곡: 올린다");
+  assert.deepEqual(shape(swapped), [null, []], "앨범아트가 있는 곡: 뗀다");
+  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "앨범아트는 큰 것으로(ui/discord-art)");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 앨범아트 없는 곡: 올린다");
 });
 
-test("직접 링크 곡의 파일 태그 그림: 첨부해 걸고 같은 그림이면 다시 올리지 않는다. 음표 → 그림 → 같은 그림 → 주소 그림 → 음표", async (t) => {
+test("직접 링크 곡의 파일 태그 앨범아트: 첨부해 걸고 같은 앨범아트면 다시 올리지 않는다. 음표 → 앨범아트 → 같은 앨범아트 → 주소 앨범아트 → 음표", async (t) => {
   const url = "https://files.test/panel-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const panels = newPanels();
-  const player = fakePlayer({ guild: { id: "g-file-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g-file-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
   const bare: QueuedTrack = { title: "파일", pageUrl: "https://files.test/none.mp3", requestKey: "https://files.test/none.mp3", audioUrl: "https://files.test/none.mp3", duration: 127, platform: "direct", thumbnail: null };
   const tagged: QueuedTrack = { ...bare, title: "태그", pageUrl: url, requestKey: url, audioUrl: url };
   const video: QueuedTrack = { ...bare, title: "영상", thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" };
   const shape = (payload: { files?: Array<{ name: string }>; attachments?: [] }) => [payload.files?.map((one) => one.name) ?? null, payload.attachments ?? null];
 
-  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "그림을 모르는 곡: 음표");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "앨범아트를 모르는 곡: 음표");
   const withArt = await panels._playingPayload(player, tagged);
-  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 그림으로 바꿔 올린다");
+  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 앨범아트로 바꿔 올린다");
   assert.ok(JSON.stringify(withArt.components[0].toJSON()).includes("attachment://art.jpg"));
-  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 그림: 다시 올리지 않는다");
-  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 그림: 뗀다");
+  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 앨범아트: 다시 올리지 않는다");
+  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 앨범아트: 뗀다");
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 음표");
 });
 
 test("now-playing 컨테이너: 제목 링크는 음원 파일이 아니라 보여 줄 링크(pageUrl)다", async () => {
   const panels = newPanels();
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
   const track: QueuedTrack = { title: "주제가", duration: 90, platform: "anisongdb", pageUrl: "https://anilist.co/anime/1", requestKey: "amq:1", audioUrl: "https://nawdist.animemusicquiz.com/a.mp3" };
 
   const json = JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON());
@@ -131,9 +138,19 @@ test("now-playing 컨테이너: 제목 링크는 음원 파일이 아니라 보�
   assert.ok(!json.includes("nawdist"));
 });
 
+test("now-playing 컨테이너: 새 리캡이 열린 서버는 맨 아래에 작은 알림 줄이 붙고, 알릴 것이 없으면 줄이 없다", async () => {
+  const panels = newPanels();
+  const player = fakePlayer({ guild: { id: "g-announce" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
+  const track: QueuedTrack = { title: "곡", duration: 90, platform: "youtube", pageUrl: "https://youtu.be/x", requestKey: "k" };
+  setGuildAnnounce("g-announce", { kind: "quarter", y: 2026, q: 3 });
+  assert.ok(JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("2026년 3분기 리캡이 준비됐어요"));
+  setGuildAnnounce("g-announce", null);
+  assert.ok(!JSON.stringify((await panels.createNowPlayingContainer(player, track)).toJSON()).includes("리캡이 준비됐어요"));
+});
+
 test("now-playing 컨테이너: 제목은 화면 폭 136, 아티스트는 78까지. 2,047자를 넘는 주소는 링크를 빼고 제목만", async () => {
   const panels = newPanels();
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
   const track: QueuedTrack = { title: "가".repeat(100), artist: "나".repeat(40), duration: 90, platform: "direct", pageUrl: `https://example.org/${"a".repeat(2027)}`, requestKey: "k" };
   assert.equal(track.pageUrl.length, 2047);
 
@@ -147,7 +164,7 @@ test("now-playing 컨테이너: 제목은 화면 폭 136, 아티스트는 78까�
 });
 
 // ── 끝난 패널 ──
-// 부르는 곳이 현재 곡을 먼저 비우므로, 버튼 끄기는 곡 정보 없이도 돌아야 한다.
+// 호출하는 곳이 현재 곡을 먼저 비우므로, 버튼 끄기는 곡 정보 없이도 돌아야 한다.
 
 // 전용 채널은 임시 DB에 둔다
 const store = tempStore.openTempStore("embed-manager-");
@@ -160,7 +177,7 @@ function panelPlayer(over: object = {}) {
     getCurrentTime: () => 0,
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     paused: false,
     pause: { heldBy: null, userPaused: false },
     currentTrack: null,
@@ -171,10 +188,9 @@ function panelPlayer(over: object = {}) {
 type Json = { components: Array<{ type: number; components?: Array<{ disabled?: boolean; custom_id?: string }>; accessory?: { media: { url: string } } }> };
 const shape = (json: Json) => json.components.map((c) => c.type);
 const buttonsOf = (json: Json) => json.components.filter((c) => c.type === 1).flatMap((row) => row.components ?? []);
-// 빌더를 JSON으로
 const jsonOf = (builder: { toJSON(): unknown }) => builder.toJSON() as Json;
 
-// 대시보드 주소를 정해 두고 부른다. 주소에 따라 링크가 달라지는 테스트는 값을 정해 설정 기본값에 기대지 않는다
+// 대시보드 주소를 정해 두고 호출한다. 주소에 따라 링크가 달라지는 테스트는 값을 정해 설정 기본값에 기대지 않는다
 async function withDashboardUrl<T>(url: string, run: () => Promise<T>) {
   const saved = config.dashboard.url;
   config.dashboard.url = url;
@@ -190,7 +206,7 @@ test("종료 모양: 재생 화면과 구성이 같고, 자동재생만 눌리�
   const player = panelPlayer();
   const { playing, components, files } = await withDashboardUrl("https://music.example.com", async () => ({
     playing: jsonOf(await panels.createNowPlayingContainer(player, { title: "곡", pageUrl: "https://example.org/a", requestKey: "https://example.org/a", duration: 100, platform: "youtube", thumbnail: "https://example.org/t.jpg" })),
-    ...(await panels.createIdleContainer(KO, { reason: "stop" })),
+    ...(await panels.createIdleContainer(KO, "g1", { reason: "stop" })),
   }));
   const idle = jsonOf(components[0]);
 
@@ -215,7 +231,7 @@ test("대시보드 링크는 DASHBOARD_URL이 공개 주소이고 서버 화면�
   const draw = (url: string) =>
     withDashboardUrl(url, async () => ({
       playing: JSON.stringify((await panels.createNowPlayingContainer(panelPlayer(), track)).toJSON()),
-      idle: JSON.stringify((await panels.createIdleContainer(KO, { reason: "stop" })).components[0].toJSON()),
+      idle: JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "stop" })).components[0].toJSON()),
     }));
 
   const shown = await draw("https://music.example.com");
@@ -240,9 +256,23 @@ test("대시보드 링크는 DASHBOARD_URL이 공개 주소이고 서버 화면�
   }
 });
 
+test("종료 모양의 명령 안내는 등록된 명령이면 누를 수 있는 멘션", async () => {
+  rememberCommandIds([
+    { name: "join", id: "21" },
+    { name: "play", id: "22" },
+  ]);
+  try {
+    const text = async (reason: string) => JSON.stringify((await newPanels().createIdleContainer(KO, "g1", { reason })).components[0].toJSON());
+    assert.match(await text("leave"), /<\/join:21>으로 이어 들을 수 있어요/);
+    assert.match(await text("disconnected"), /<\/play:22>로 부르면 다시 올게요/);
+  } finally {
+    rememberCommandIds([]);
+  }
+});
+
 test("종료 모양의 문구는 사유를 따른다", async () => {
   const panels = newPanels();
-  const text = async (opts: Parameters<NowPlayingPanel["createIdleContainer"]>[1]) => JSON.stringify((await panels.createIdleContainer(KO, opts)).components[0].toJSON());
+  const text = async (opts: Parameters<NowPlayingPanel["createIdleContainer"]>[2]) => JSON.stringify((await panels.createIdleContainer(KO, "g1", opts)).components[0].toJSON());
 
   const waiting = await text({ reason: "queue-end", leavesAt: 1_600_000 });
   assert.match(waiting, /재생 대기 중/);
@@ -251,7 +281,7 @@ test("종료 모양의 문구는 사유를 따른다", async () => {
   assert.match(await text({ reason: "leave" }), /듣고 있던 곡이 있어요.*\/join/);
   assert.match(await text({ reason: "stop", dedicated: true }), /쉬는 중이에요.*곡을 입력하면/);
   assert.match(await text({ reason: "disconnected" }), /쉬는 중이에요.*\/play/);
-  // 글을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 /play
+  // 글을 읽지 못하면(Message Content Intent 꺼짐) 전용 채널에서도 /play를 안내한다
   useLoggedIn({ messageContent: false, guildMembers: true });
   try {
     assert.match(await text({ reason: "stop", dedicated: true }), /쉬는 중이에요.*\/play/);
@@ -380,19 +410,19 @@ test("패널 내용은 웹훅으로 보내는지를 받는다: 새로 올릴 때
 
 test("24/7 자리에서 기다리는 끝난 패널은 나갈 시각 대신 자리에서 기다린다고 적는다", async () => {
   const panels = newPanels();
-  const json = JSON.stringify((await panels.createIdleContainer(KO, { reason: "queue-end", leavesAt: null, staying: true })).components[0].toJSON());
+  const json = JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "queue-end", leavesAt: null, staying: true })).components[0].toJSON());
   assert.match(json, /상주 모드라 나가지 않고 다음 곡을 기다려요/);
   assert.doesNotMatch(json, /쉬러 갈게요/);
 });
 
 test("/join만 했을 때: 곡을 기다리는 문구와 퇴장 시각", async () => {
   const panels = newPanels();
-  const json = JSON.stringify((await panels.createIdleContainer(KO, { reason: "joined", leavesAt: 1_600_000 })).components[0].toJSON());
+  const json = JSON.stringify((await panels.createIdleContainer(KO, "g1", { reason: "joined", leavesAt: 1_600_000 })).components[0].toJSON());
   assert.match(json, /곡을 기다리고 있어요/);
   assert.match(json, /<t:1600:R> 쉬러 갈게요/);
 });
 
-test("진행 막대: 한 번 갱신이 모르는 오류를 던지면 남기고 이 곡의 갱신을 멈춘다", async (t) => {
+test("진행 바: 한 번 갱신이 모르는 오류를 던지면 남기고 이 곡의 갱신을 멈춘다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g1", name: "서버" }, currentTrack: { title: "곡" }, nowPlayingMessage: { id: "m1" } });
@@ -407,14 +437,14 @@ test("진행 막대: 한 번 갱신이 모르는 오류를 던지면 남기고 �
   assert.deepEqual(
     sink.buffer
       .slice(from)
-      .filter((e) => e.text.startsWith("진행 막대"))
+      .filter((e) => e.text.startsWith("진행 바"))
       .map((e) => [e.level, e.text.split("\n")[0]]),
-    [["error", "진행 막대 갱신 중 예외가 발생해 현재 곡의 진행 막대 갱신 중단(서버): Error: boom"]],
+    [["error", "진행 바 갱신 중 예외가 발생해 현재 곡의 진행 바 갱신 중단(서버): Error: boom"]],
   );
 });
 
 // 디스코드가 5초 넘게 걸려도 두 갱신이 겹치지 않는다
-test("진행 막대: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 중에 멈추면 다시 걸지 않는다", async (t) => {
+test("진행 바: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 중에 멈추면 다시 걸지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g1", name: "서버" }, currentTrack: { title: "곡" }, nowPlayingMessage: { id: "m1" } });
@@ -466,7 +496,7 @@ test("진행 막대: 앞 갱신이 끝난 뒤 5초에 다음을 건다. 갱신 �
   assert.equal(panels.progressTimers.has("g1"), false);
 });
 
-test("진행 막대: 멈춰 있으면 고치지 않고 쉬다가 소리가 다시 나면 다시 건다. 오류로 멈춘 갱신은 되살리지 않는다", async (t) => {
+test("진행 바: 멈춰 있으면 고치지 않고 쉬다가 소리가 다시 나면 다시 건다. 오류로 멈춘 갱신은 되살리지 않는다", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const panels = newPanels();
   const edits: unknown[] = [];
@@ -665,4 +695,27 @@ test("재생 패널 그리기: 그리는 사이 같은 서버의 새 플레이�
   gate.release();
   await Promise.all([old, fresh]);
   assert.deepEqual(drawn, ["옛", "새"]);
+});
+
+// ── 알림 채널 ──
+
+test("알림 채널: 전용 채널, 재생 중인 채널, 마지막 패널 채널, 시스템 채널 차례로 봇이 메시지를 보낼 수 있는 첫 채널. 없으면 null", async () => {
+  const writable = (id: string, ok = true) => fake<GuildTextBasedChannel>({ id, send: async () => ({}), isTextBased: () => true, isThread: () => false, viewable: ok, guild: { members: { me: { isCommunicationDisabled: () => false } } }, permissionsFor: () => ({ has: () => true }) });
+  const [bot, locked, playing, last, system] = [writable("bot"), writable("locked", false), writable("playing"), writable("last"), writable("system")];
+  const guild = { id: "g-notice", systemChannel: system as GuildTextBasedChannel | null, channels: { cache: new Collection([bot, locked, playing, last, system].map((c) => [c.id, c])) } };
+  let record: PanelRecord | null = { channelId: "last", messageId: "m1" };
+  const panels = new NowPlayingPanel(fake<Client>({}), new Map(), { panelStore: { getPanel: async () => record, setPanel: async () => {} } });
+  const player = fakePlayer({ guild, textChannel: playing });
+  const noticeAt = async (p: typeof player | null) => (await panels.noticeChannel(fake<Guild>(guild), p))?.id ?? null;
+
+  tempStore.setGuild("g-notice", { botChannel: "bot" });
+  assert.equal(await noticeAt(player), "bot");
+  tempStore.setGuild("g-notice", { botChannel: "locked" });
+  assert.equal(await noticeAt(player), "playing", "메시지를 보낼 수 없는 전용 채널은 건너뛴다");
+  tempStore.setGuild("g-notice", { botChannel: null });
+  assert.equal(await noticeAt(null), "last", "재생 중이 아니면 마지막 패널 채널");
+  record = null;
+  assert.equal(await noticeAt(null), "system");
+  guild.systemChannel = null;
+  assert.equal(await noticeAt(null), null, "목록의 아무 채널에나 보내지 않는다");
 });

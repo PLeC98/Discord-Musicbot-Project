@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/anisongdb.ts: AnisongDB 소스. 설정 한 줄이 저쪽 filters로 어떻게 바뀌는가, 목록 캐시, 후보 모양.
 //
 // 지키려는 계약:
@@ -59,7 +62,7 @@ test("모르는 값은 버리고 기본값으로 돌아간다. 422로 소스가 
 
 // ── 난이도 ────────────────────────────────────────────────────────────────
 
-test("난이도는 양끝을 다 싣는다", () => {
+test("난이도는 양끝을 다 담는다", () => {
   assert.deepEqual(build({ difficultyFrom: 40, difficultyTo: 60 }).difficulty, { start: 40, end: 60 });
 });
 
@@ -93,7 +96,7 @@ test("분기만 입력하고 연도가 없으면 무시한다. 연도 없는 분
 
 // ── 장르, 태그 ─────────────────────────────────────────────────────────────
 
-test("장르와 태그는 require_any로 싣는다", () => {
+test("장르와 태그는 require_any로 담는다", () => {
   const f = build({ genres: ["Comedy", "Action"], tags: ["Idol", "School"] });
   assert.deepEqual(f.genres, { require_any: ["Comedy", "Action"] });
   assert.deepEqual(f.tags, { require_any: ["Idol", "School"] });
@@ -155,7 +158,7 @@ test("목록을 못 받아도 예외를 던지지 않는다. 입력란이 안 �
 
 // ── 후보 모양 ─────────────────────────────────────────────────────────────
 
-// 가짜 fetch. 주소로 AnisongDB와 AniList를 구분해 응답하고, 부른 것을 적는다.
+// 가짜 fetch. 주소로 AnisongDB와 AniList를 구분해 응답하고, 호출한 것을 적는다.
 function stub({ songs, covers = [], anilistFails = false }: { songs: unknown[]; covers?: unknown[]; anilistFails?: boolean }) {
   const calls: Array<{ url: string; body: { variables?: { ids?: unknown[] } } | null }> = [];
   // 가짜 응답은 여기서 읽는 필드만 준다
@@ -182,7 +185,7 @@ test("후보 모양: 음원 주소, 출처, 키", async () => {
     assert.equal(cand.audioUrl, "https://nawdist.animemusicquiz.com/abc.mp3");
     assert.equal(cand.sourceUrl, "https://anilist.co/anime/7");
     assert.equal(cand.thumbnail, "https://cover/7.jpg");
-    assert.equal(cand.durationSec, undefined, "songLength를 길이로 싣으면 매칭이 망가진다");
+    assert.equal(cand.durationSec, undefined, "songLength를 길이로 담으면 매칭이 망가진다");
     assert.ok(!("_anilist" in cand), "속 값이 새어 나가면 안 된다");
   } finally {
     s.restore();

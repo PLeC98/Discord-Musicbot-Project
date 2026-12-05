@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <svg :width="size" :height="size" viewBox="0 0 24 24" aria-hidden="true" class="volume-icon inline-block shrink-0">
     <path d="M3 9v6h4l5 5V4L7 9H3z" fill="currentColor" />

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/text/index.ts: 화면 문구를 그 자리에서 다른 언어로 바꾼다. 모듈을 가리켜 둔 곳(const T = text.shell)은 같은 그릇이라 바뀐 글자를 보고,
 // 화면도 쓰는 봇 문구(text.bot)와 그 오류 안내도 함께 바뀐다. 기준 언어로 돌아오면 처음 글자로 돌아온다
 

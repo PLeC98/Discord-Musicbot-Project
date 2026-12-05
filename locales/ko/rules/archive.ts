@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 불러오기(dashboard/settings-archive, login-background/archive, audio-cache-archive)의 거절 이유, 미리 보기의 문제와 경고
 
 import type { RuleParams, RuleSentences } from "../../../src/rules/rule-problem.ts";
@@ -12,7 +15,6 @@ const scopeName = (value: unknown) => ({ admin: "팀 소유자, Admin", develope
 const background = (p: RuleParams) => `"${p.name}"`;
 
 const archive = {
-  "archive-full-backup": () => "전체 백업은 불러올 수 없음. 봇을 종료한 채 봇 폴더에 풀어 덮어쓰세요(다음 기동 시 설정 DB를 교체하고 오디오 캐시를 합침)",
   "archive-no-json": (p) => `${p.name}이 없음. 이 봇의 설정 내보내기 파일이 아님`,
   "archive-json-big": (p) => `${p.name}이 너무 큼`,
   "archive-json-bad": (p) => `${p.name}이 JSON이 아님`,
@@ -29,7 +31,7 @@ const archive = {
   "archive-potoken": () => "POToken 사용이 바뀌어요(다시 시작해야 적용돼요)",
   "archive-ytdlp-pin": (p) => `yt-dlp 버전 고정이 바뀌어요: ${pinName(p.from)} → ${pinName(p.to)}(불러오면 바로 그 버전으로 맞춰요)`,
   "archive-operator-scope": (p) => `봇 운영자 범위가 바뀌어요: ${scopeName(p.from)} → ${scopeName(p.to)}`,
-  "archive-operator-scope-kept": () => "봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 지금 값을 그대로 둬요",
+  "archive-operator-scope-kept": () => "봇 운영자 범위는 디스코드 팀 소유자만 바꿀 수 있어서 현재 값을 그대로 둬요",
   "archive-bgutil-pin": (p) => `bgutil 버전 고정이 바뀌어요: ${pinName(p.from)} → ${pinName(p.to)}(업데이트 탭의 bgutil 카드에서 설치해요)`,
   "archive-ai-target": (p) => `AI 요청이 가는 곳이 바뀌어요: ${p.target}`,
   "archive-status-links": (p) => `활동 문구에 새 링크가 들어와요: ${p.links}`,

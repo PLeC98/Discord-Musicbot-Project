@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 그리기 워커가 쓰는 아이콘(Material Symbols Rounded 윤곽). 윤곽은 scripts/build-discord-icons.ts가 data/discord-icons/card-icons.json에 뽑는다.
 // 처음 쓸 때 읽어 두고 워커가 살아 있는 동안 유지한다
 

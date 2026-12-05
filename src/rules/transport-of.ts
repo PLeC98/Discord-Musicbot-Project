@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 재생에 어떻게 공급하나. 답: { via: "url" | "pipe" | "file", live, cacheable, list? }.
 //   url   ffmpeg에 주소를 준다. 받아서 파이프로 넘길 수 없는 것 전부다. HLS 재생목록과 DASH 세그먼트 목록은 안이
 //         상대 경로라 ffmpeg가 기준 위치를 알아야 하고, 세그먼트도 직접 받아 와야 한다. list가 어느 목록인지 적는다
 //   file  캐시 파일
-//   pipe  한 번의 응답이 곧 음원인 것(yt-dlp의 http, https, 방식을 모르는 직접 링크, 인터넷 라디오)과 세그먼트 주소의 모양을 아는 세그먼트 목록
+//   pipe  한 번의 응답이 곧 음원인 것(yt-dlp의 http, https, 방식을 모르는 직접 링크, 인터넷 라디오)과 세그먼트 주소의 형식을 아는 세그먼트 목록
 //         (유튜브 post_live의 DASH 세그먼트. media/fragment-stream). 우리가 받아서 파이프로 넣는다
 // 라이브는 끝이 없어 캐시하지 않는다. 다운로드를 시작하면 파일이 무한히 분다.
 

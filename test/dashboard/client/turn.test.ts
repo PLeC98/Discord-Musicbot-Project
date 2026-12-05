@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/turn.ts: 편집 창의 회전, 반전. 돌린 이미지 위 영역과 원본 위 영역을 오가는 계산
 
 import { test } from "node:test";

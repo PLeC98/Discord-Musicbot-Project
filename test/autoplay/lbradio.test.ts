@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/sources/lbradio.ts: ListenBrainz Radio 소스.
 //
 // 지키려는 계약:
@@ -69,8 +72,8 @@ test("길이는 밀리초를 초로. 모를 때 채우는 이름은 버리고 �
     ]);
     const got = await lbradio(source({ tags: ["rock"] }));
     assert.deepEqual(got, [
-      { artist: "가수", title: "곡", durationSec: 215, sourceUrl: "https://musicbrainz.org/recording/1", platform: "lbradio", sourceKey: "https://musicbrainz.org/recording/1" },
-      { artist: "[Alexandros]", title: "Starrrrrrr", durationSec: undefined, sourceUrl: "https://musicbrainz.org/recording/2", platform: "lbradio", sourceKey: "https://musicbrainz.org/recording/2" },
+      { artist: "가수", title: "곡", durationSec: 215, sourceUrl: "https://musicbrainz.org/recording/1", platform: "lbradio", artistIs: "artist", sourceKey: "https://musicbrainz.org/recording/1" },
+      { artist: "[Alexandros]", title: "Starrrrrrr", durationSec: undefined, sourceUrl: "https://musicbrainz.org/recording/2", platform: "lbradio", artistIs: "artist", sourceKey: "https://musicbrainz.org/recording/2" },
     ]);
   }));
 

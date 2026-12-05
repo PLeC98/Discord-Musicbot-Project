@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/assets/twemoji, twemoji.css: 이모지 글꼴(Musicbot Twemoji, scripts/build-twemoji-font.ts가 만든다)이 지켜야 할 것들.
 // 글꼴은 파이썬으로 10분 넘게 만들어 CI가 만들 수 없다. Twemoji를 올리고 다시 만들지 않았거나, 뒤처리가 어긋나면 여기서 걸린다
 
@@ -51,7 +54,7 @@ test("iOS에서는 글꼴을 정의하지 않는다", () => {
 });
 
 test("선택 목록의 이모지는 키캡 말고 모두 글리프 하나로 그린다(VS16이 든 형태, 뺀 형태 모두)", () => {
-  // 엔진마다 찾는 형태가 달라(받은 그대로, VS16을 뺀 형태) 둘 다 합자가 있어야 한 그림으로 보인다
+  // 엔진마다 찾는 형태가 달라(받은 그대로, VS16을 뺀 형태) 둘 다 합자가 있어야 한 이미지로 보인다
   const split: string[] = [];
   for (const { emoji } of EMOJI_GROUPS) {
     for (const { char } of emoji) {

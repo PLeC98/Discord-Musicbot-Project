@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <div class="md:pt-(--gap-out)">
     <!-- 돌아가기는 위 막대 왼쪽 끝으로(서버 이름 - 서버 설정은 위 막대 가운데). 휴대폰은 화살표만 -->
@@ -22,7 +25,7 @@
     <template v-else>
       <!-- 카드는 폭을 다 쓰고 바탕화면이 넓어질수록 열이 는다(카드 한 장 360px 쯤: 768px~ 2열, 1152px~ 3열). 높이를 맞춘 격자가 아니라 열마다 위에서부터 채운다(카드 높이가 제각각이라 빈칸이 생기지 않게) -->
       <div class="columns-1 @3xl/desk:columns-2 @6xl/desk:columns-3 gap-(--gap-in) *:break-inside-avoid">
-        <!-- 상주 모드(디스코드 /247, DJ부터). 바꿀 수 없으면 스위치 줄 자리에 같은 높이의 안내 상자: 이유(봇 문장표)와 잠근 스위치(지금 상태는 툴팁) -->
+        <!-- 상주 모드(디스코드 /247, DJ부터). 바꿀 수 없으면 스위치 줄 자리에 같은 높이의 안내 상자를 둔다 -->
         <BaseCard v-if="s.stay" icon="local_convenience_store" :title="T.stay.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ T.stay.desc }}</p>
           <label v-if="!s.stay.refusal" class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
@@ -55,6 +58,31 @@
           </NoticeBox>
         </BaseCard>
 
+        <!-- 서버 청취 기록(디스코드 /setting과 같은 값) -->
+        <BaseCard v-if="s.listening" icon="bar_chart" :title="T.listening.title" class="mb-(--gap-in)">
+          <p class="text-on-surface-variant text-sm mb-3">{{ T.listening.desc }}</p>
+          <label class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
+            <span>{{ listeningShown ? T.listening.enabled : T.listening.enable }}</span>
+            <BaseSwitch :model-value="listeningShown" :disabled="listeningBusy" @update:model-value="toggleListening" />
+          </label>
+          <TimeZoneSelect class="mt-2" :model-value="s.listening.timeZone" :default-zone="s.listening.defaultTimeZone" :disabled="listeningBusy" @update:model-value="setListeningZone" />
+          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :disabled="listeningBusy" @update:model-value="pickListeningRetention" />
+          <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
+        </BaseCard>
+
+        <!-- 연간 리캡 공지(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
+        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapNotice.title" class="mb-(--gap-in)">
+          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapNotice.desc }}</p>
+          <label v-if="listeningShown" class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
+            <span>{{ recapNoticeShown ? T.recapNotice.enabled : T.recapNotice.enable }}</span>
+            <BaseSwitch :model-value="recapNoticeShown" :disabled="recapNoticeBusy || listeningBusy" @update:model-value="setRecapNotice" />
+          </label>
+          <NoticeBox v-else variant="gate" icon="bar_chart" icon-class="text-on-surface-variant" class="min-h-0! py-2!">
+            <span class="flex-1 min-w-0">{{ T.recapNotice.needsListening }}</span>
+            <BaseSwitch :model-value="false" disabled />
+          </NoticeBox>
+        </BaseCard>
+
         <!-- 봇 전용 채널 -->
         <BaseCard v-if="s.channel" icon="keep" :title="T.channel.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ user.readsMessages ? T.channel.desc : T.channel.descUnread }}</p>
@@ -67,7 +95,7 @@
 
           <SearchInput v-model="roleFilter" :placeholder="text.fields.searchAmong(s.dj.roles.length)" :input-class="[FIELD, 'w-full disabled:opacity-38']" class="mb-2" />
 
-          <!-- 스크롤바 트랙은 테두리 안쪽 모서리(12px - 1px)에 맞춰 위아래 11 - 5 = 6px을 비우고, 넘치면 오른쪽 여백을 6 - 3 = 3px로(useOverflowing) -->
+          <!-- 스크롤바 트랙은 테두리 안쪽 둥근 모서리만큼 위아래를 비우고, 넘치면 오른쪽 여백을 줄인다 -->
           <div ref="roleListEl" class="h-66.5 overflow-y-auto rounded-(--r-inner) border border-outline-variant/50 flex flex-col [&::-webkit-scrollbar-track]:my-1.5" :class="roleListOverflowing ? 'py-1 pl-1 pr-px' : 'p-1'">
             <label v-for="r in filteredRoles" :key="r.id" class="state-layer cursor-pointer shrink-0 flex items-center gap-2 h-10 px-3 rounded-(--r-row) text-sm">
               <input type="checkbox" class="size-4 accent-primary shrink-0" :checked="selectedRoles.includes(r.id)" @change="toggleRole(r.id)" />
@@ -99,7 +127,7 @@
         <BaseCard v-if="s.playlistAdd" icon="queue_music" :title="T.playlistAdd.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ T.playlistAdd.desc }}</p>
 
-          <!-- 이어 붙은 버튼 그룹(M3E): 선택한 버튼은 완전히 둥글게, 체크. 카드가 좁으면(384px 미만, 작은 휴대폰) 버튼 안 여백, 체크 간격을 줄여 카드 안에 들게 -->
+          <!-- 이어 붙은 버튼 그룹(M3E). 카드가 좁으면 버튼 안 여백과 체크 간격을 줄여 카드 안에 들게 한다 -->
           <div class="flex gap-0.5 mb-3" role="radiogroup" :aria-label="T.playlistAdd.choose">
             <button type="button" role="radio" :aria-checked="paUseDefault" @click="paUseDefault = true" :class="[segment(paUseDefault, 0, paPresets.length + 1), SEG_TIGHT]">
               <Icon v-if="paUseDefault" name="check" :size="18" />{{ T.playlistAdd.songs(paClamp(s.playlistAdd.default)) }}<span class="hidden @[18rem]/card:inline">{{ T.playlistAdd.defaultMark }}</span>
@@ -143,8 +171,9 @@
         </BaseCard>
       </div>
     </template>
+    <ConfirmDialog v-model="listeningAsking" icon="delete" :title="T.listening.confirmTitle" :body="T.listening.confirmBody" :confirm-label="T.listening.confirmButton" :busy="listeningBusy" @confirm="setListening(false)" />
     <ConfirmDialog v-model="leaveAsking" icon="logout" :title="T.leave.confirmTitle(s.guildName ?? '')" :body="T.leave.confirmBody" :confirm-label="T.leave.button" :busy="leaving" @confirm="leaveGuild" />
-    <!-- 저장하지 못한 고친 값을 두고 떠날 때(운영자 패널과 같은 확인) -->
+    <!-- 저장하지 못한 고친 값을 두고 떠날 때의 확인 -->
     <ConfirmDialog :model-value="unsavedOpen" icon="edit_off" :title="text.admin.leaveConfirm.title" :body="text.admin.leaveConfirm.body" :confirm-label="text.admin.leaveConfirm.confirm" @update:model-value="(v) => !v && answerUnsaved(false)" @confirm="answerUnsaved(true)" />
   </div>
 </template>
@@ -168,6 +197,9 @@ import SingleSelect from "../components/SingleSelect.vue";
 import type { Option } from "../utils/options.ts";
 import SearchInput from "../components/SearchInput.vue";
 import BaseSwitch from "../components/BaseSwitch.vue";
+import TimeZoneSelect from "../components/TimeZoneSelect.vue";
+import RetentionSelect from "../components/RetentionSelect.vue";
+import { shortens } from "../../../src/rules/listening.ts";
 import SponsorCategories from "../components/SponsorCategories.vue";
 import { onGuildNudge, useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
@@ -180,7 +212,8 @@ import { useOverflowing } from "../composables/overflowing.ts";
 import { DJ_ROLE_MAX } from "../../../src/rules/limits.ts";
 import { AGE_PLACES, type AgePlace } from "../../../src/rules/age-place.ts";
 import type { Language } from "../../../src/rules/languages.ts";
-import type { GuildSettings, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import type { RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
 import type { Code } from "../../../src/rules/problems.ts";
 import type { IconName } from "../icons.ts";
 import { valueAt, type SettingsKey, type SettingsValues } from "../../../src/rules/guild-settings-values.ts";
@@ -192,7 +225,7 @@ const user = useUserStore();
 /** 불러오기 전에는 이름이 없고 카드도 없다. 카드의 값은 보이는 카드만 온다 */
 type SettingsSeen = Omit<GuildSettings, "guildName"> & { guildName: string | null };
 
-// 좁은 카드에서 곡 수 입력란을 촘촘하게(아니면 iPhone SE 375px에서 카드 밖으로 넘친다)
+// 좁은 카드에서 버튼 그룹을 촘촘하게 한다(아니면 작은 휴대폰에서 카드 밖으로 넘친다)
 const SEG_TIGHT = "@max-sm/card:px-2 @max-sm/card:gap-1";
 const route = useRoute();
 const router = useRouter();
@@ -283,10 +316,10 @@ function toggleRole(id: string) {
   else if (selectedRoles.value.length < DJ_ROLE_MAX) selectedRoles.value.push(id);
 }
 
-// ── 상주 모드 ──
+// 상주 모드
 // 켜고 끄기는 저장(PATCH)이 아니라 바로 보낸다(/247과 같은 처리). 보내는 동안은 바꾼 상태를 보여 주고, 실패하면 되돌린다. 요청은 저장과 같은 큐에 넣는다
 
-/** 바꿀 수 없는 이유의 아이콘(곡 추가 칸과 같은 짝). 그 밖은 막힘 */
+/** 바꿀 수 없는 이유의 아이콘. 그 밖은 block 아이콘 */
 const REFUSAL_ICON: Partial<Record<Code, IconName>> = { "must-be-in-voice": "headset_off", "must-be-in-same-voice": "headphones" };
 const stayBusy = ref(false);
 const stayWant = ref<boolean | null>(null);
@@ -308,7 +341,7 @@ function toggleStay(on: boolean) {
   });
 }
 
-// ── 볼륨 정규화 ──
+// 볼륨 정규화
 // 상주 모드처럼 저장(PATCH)이 아니라 바로 보낸다(/normalize와 같은 처리)
 const normalizeBusy = ref(false);
 const normalizeWant = ref<boolean | null>(null);
@@ -330,6 +363,92 @@ function toggleNormalize(on: boolean) {
   });
 }
 
+// ── 서버 청취 기록 ──
+// 바로 보낸다. 끄면 기록을 삭제하므로 확인 창을 거친다
+const listeningBusy = ref(false);
+const listeningWant = ref<boolean | null>(null);
+const listeningAsking = ref(false);
+const listeningShown = computed(() => listeningWant.value ?? Boolean(s.value.listening?.on));
+
+function toggleListening(on: boolean) {
+  if (on) setListening(true);
+  else listeningAsking.value = true;
+}
+
+function setListeningZone(timeZone: string | null) {
+  if (listeningBusy.value) return;
+  listeningBusy.value = true;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/time-zone`, { timeZone } satisfies TimeZoneBody)).data };
+    } catch (e) {
+      notifyProblem(e, text.settings.timeZone.failed);
+    } finally {
+      listeningBusy.value = false;
+    }
+  });
+}
+
+// 줄이면 확인을 먼저 받는다
+const retentionShrinkTo = ref<number | null>(null);
+function pickListeningRetention(months: number | null) {
+  if (months !== null && shortens(months, s.value.listening?.retention ?? null)) retentionShrinkTo.value = months;
+  else setListeningRetention(months);
+}
+
+function setListeningRetention(months: number | null) {
+  retentionShrinkTo.value = null;
+  if (listeningBusy.value) return;
+  listeningBusy.value = true;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/retention`, { months } satisfies RetentionBody)).data };
+    } catch (e) {
+      notifyProblem(e, text.settings.retention.failed);
+    } finally {
+      listeningBusy.value = false;
+    }
+  });
+}
+
+function setListening(on: boolean) {
+  if (listeningBusy.value) return;
+  listeningBusy.value = true;
+  listeningWant.value = on;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening`, { on })).data };
+    } catch (e) {
+      notifyProblem(e, T.listening.failed);
+    } finally {
+      listeningWant.value = null;
+      listeningBusy.value = false;
+      listeningAsking.value = false;
+    }
+  });
+}
+
+// ── 연간 리캡 공지 ──
+const recapNoticeBusy = ref(false);
+const recapNoticeWant = ref<boolean | null>(null);
+const recapNoticeShown = computed(() => recapNoticeWant.value ?? Boolean(s.value.listening?.recapNotice));
+
+function setRecapNotice(on: boolean) {
+  if (recapNoticeBusy.value) return;
+  recapNoticeBusy.value = true;
+  recapNoticeWant.value = on;
+  void saver.run(async () => {
+    try {
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-notice`, { on })).data };
+    } catch (e) {
+      notifyProblem(e, T.recapNotice.failed);
+    } finally {
+      recapNoticeWant.value = null;
+      recapNoticeBusy.value = false;
+    }
+  });
+}
+
 // 다른 곳(디스코드 명령, 다른 탭, 음성 채널 출입)에서 바뀌었다는 신호. 모아서 다시 읽는다(고치던 값은 둔다)
 let nudgeTimer = 0;
 const offNudge = onGuildNudge((changed) => {
@@ -338,7 +457,7 @@ const offNudge = onGuildNudge((changed) => {
   nudgeTimer = window.setTimeout(() => saver.nudged(), 600);
 });
 
-// ── 봇 내보내기 ──
+// 봇 내보내기
 // 나가면 이 서버의 설정, 재생 화면을 다시 읽을 수 없다(봇이 없다). 서버 목록으로 간다
 const leaveAsking = ref(false);
 const leaving = ref(false);
@@ -380,13 +499,13 @@ function retryLoad() {
 }
 
 // ── 자동 저장 ──
-// 고치면 0.4초 뒤 저장한다. 언제 무엇을 보낼지, 응답과 다시 읽은 값을 어떻게 반영할지는 utils/settings-draft의 저장 컨트롤러가 정한다.
+// 고치면 0.4초 뒤 저장한다(utils/settings-draft의 저장 컨트롤러).
 // 곡 수를 직접 입력하는 동안(typing)이나 값이 범위를 벗어난 동안에는 그 카드만 저장하지 않는다(입력란 아래 안내). 실패 표시는 다음에 저장될 때까지 둔다
 const typing = ref(false);
 const saveState = ref<SaveState>("idle");
 let doneTimer = 0;
 
-// 화면 입력의 지금 값(보이는 카드만)
+// 화면 입력의 현재 값(보이는 카드만)
 function readValues(): SettingsValues {
   const v = s.value;
   return {
@@ -421,7 +540,7 @@ const saver = createSettingsSaver({
   async send(patch) {
     const began = Date.now();
     const { data } = await axios.patch<SettingsSaved>(`/api/guilds/${guildId}/settings`, patch);
-    // 너무 빨리 끝나면 링이 깜빡이고 만다. 도는 모습을 0.6초는 보인다
+    // 너무 빨리 끝나면 링이 깜빡이고 만다. 도는 모습을 0.6초는 보여 준다
     await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - began))));
     return data;
   },
@@ -430,7 +549,7 @@ const saver = createSettingsSaver({
   write: writeValues,
   hold: () => (typing.value || paInvalid.value ? ["playlistAddMax"] : []),
   // 켜고 끄는 중인 카드는 바꾼 상태를 보여 주고 있으니 덮어쓰지 않는다
-  settings: (data) => (s.value = { ...data, stay: stayBusy.value ? s.value.stay : data.stay, normalize: normalizeBusy.value ? s.value.normalize : data.normalize }),
+  settings: (data) => (s.value = { ...data, stay: stayBusy.value ? s.value.stay : data.stay, normalize: normalizeBusy.value ? s.value.normalize : data.normalize, listening: listeningBusy.value ? s.value.listening : data.listening }),
   saving() {
     clearTimeout(doneTimer);
     saveState.value = "saving";
@@ -488,7 +607,7 @@ onUnmounted(() => {
   offNudge();
 });
 
-// 화면 색, 배경화면은 이 서버의 지금 곡에서(서버 화면과 같은 앨범아트라 재생 화면에서 들어오면 색이 그대로다).
+// 화면 색, 배경화면은 이 서버의 지금 곡에서 가져온다(서버 화면과 같은 앨범아트라 재생 화면에서 들어와도 색이 그대로다).
 // 서버 목록의 지금 곡이라 곡이 바뀌면 따라간다. 목록을 처음 불러오는 동안은 지금 색을 붙잡는다(주소로 바로 들어온 때)
 const guilds = useGuildsStore();
 const artOwner = Symbol("settings");

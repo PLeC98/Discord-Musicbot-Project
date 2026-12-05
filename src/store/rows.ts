@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 저장소에서 되읽는 행의 모양. 밖(디스크)에서 들어오는 값이라 트랙으로 바꾸기 전에 한 번 본다.
 // 모양이 틀린 행은 버리고 한 줄 남긴다. 한 행 때문에 대기열 전체를 복원하지 못하면 안 된다.
 

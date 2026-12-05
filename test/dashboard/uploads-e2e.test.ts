@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/chunk-upload.ts → src/dashboard/routes/uploads.ts: 화면의 업로드 함수로 실제 앱에 끝까지 올린다.
 // 여러 청크, 보내는 도중 연결이 끊겨도 받은 위치부터 이어 올리기, 두 업로드 동시에, 같은 세션이 다시 시작하면 옛 업로드를 지우기
 
@@ -56,7 +59,7 @@ const proxy = net.createServer((client) => {
 });
 await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
 const origin = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
-// 브라우저의 XHR처럼 Blob 크기를 Content-Length로 싣는 Node http 방식. fetch 방식은 진행률을 받으면 길이 없이 조각으로 보내 봇이 거절한다(청크는 길이를 명시해야 한다)
+// 브라우저의 XHR처럼 Blob 크기를 Content-Length로 담는 Node http 방식. fetch 방식은 진행률을 받으면 길이 없이 나눠 보내 봇이 거절한다(청크는 길이를 명시해야 한다)
 const http = axios.create({ adapter: "http", baseURL: origin, headers: { "x-csrf-token": TOKEN } });
 
 after(() => {

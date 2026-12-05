@@ -1,4 +1,7 @@
-// 검색에서 선택한 곡을 가리키는 값. 자동완성 선택지의 값이다(`yt:<영상 id>`, `sp:<곡 id>`, 자동재생 요청 키와 같은 모양).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 검색에서 선택한 곡을 가리키는 값. 자동완성 선택지의 값이다(`yt:<영상 ID>`, `sp:<곡 id>`, 자동재생 요청 키와 같은 모양).
 // 자동완성 값은 사용자가 직접 입력할 수도 있어 모양이 맞을 때만 곡으로 읽고, 아니면 검색어로 둔다
 
 import { youtubeWatchUrl } from "./links.ts";
@@ -21,7 +24,7 @@ function readPick(value: string): SearchPick | null {
   return spotify ? { platform: "spotify", id: spotify[1] } : null;
 }
 
-/** 곡 넣기 코어에 넘길 주소(스포티파이 곡은 곡 넣기가 유튜브 영상을 찾아 맞춘다) */
+/** 곡 넣기 코어에 넘길 주소 */
 function pickUrl(pick: SearchPick): string {
   return pick.platform === "spotify" ? `https://open.spotify.com/track/${pick.id}` : youtubeWatchUrl(pick.id);
 }

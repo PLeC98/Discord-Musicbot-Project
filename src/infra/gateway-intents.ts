@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이 프로세스가 로그인할 때 요청한 특권 인텐트(디스코드 개발자 포털의 Bot → Privileged Gateway Intents).
 // 기동할 때 앱 설정을 읽어 켜진 것만 요청하고(app/privileged-intents), 이 인텐트가 필요한 기능(전용 채널에 채팅으로 곡 넣기, 대시보드의 서버 화면)이 이 값을 본다.
 // 실행 중에 포털 스위치를 켜도 이 값은 바뀌지 않는다. 다시 시작해야 적용된다(멤버 캐시는 새 게이트웨이 세션에서 찬다)
@@ -51,7 +54,7 @@ const readsMessageContent = () => loggedIn.messageContent;
 /** 멤버 갱신, 탈퇴를 받는가(대시보드의 서버 화면이 멤버 캐시로 권한을 판정한다) */
 const tracksMembers = () => loggedIn.guildMembers;
 
-/** 테스트: 처음 상태(둘 다 켜짐)로 */
+/** 테스트: 처음 상태(둘 다 켜짐)로 되돌린다 */
 function _resetIntents() {
   loggedIn = { messageContent: true, guildMembers: true };
 }

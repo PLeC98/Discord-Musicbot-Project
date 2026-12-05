@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 아이콘 버튼: 동그라미, 터치 영역 48px(tap)
 const SHAPE = "tap state-layer shrink-0 rounded-full flex items-center justify-center cursor-pointer disabled:cursor-not-allowed";
 
@@ -10,7 +13,7 @@ const LOOKS = {
   standard: "text-on-surface-variant disabled:opacity-38",
   /** 글자색은 둘레를 따른다(색을 입힌 면 위) */
   plain: "disabled:opacity-38",
-  /** 쉴 때 outline 색으로 흐리게 두는 것(빼기). 올리면 밝히는 것은 쓰는 곳이 group-hover로 */
+  /** 평소에 outline 색으로 흐리게 두는 것(빼기). 마우스를 올리면 밝히는 것은 쓰는 곳이 group-hover로 단다 */
   quiet: "text-outline transition-colors disabled:opacity-38",
   filled: "bg-primary text-on-primary transition-[background-color,color] effects-fast disabled:bg-on-surface/12 disabled:text-on-surface/38",
   tonal: "bg-secondary-container text-on-secondary-container transition-[background-color,color] effects-fast disabled:bg-on-surface/12 disabled:text-on-surface/38",

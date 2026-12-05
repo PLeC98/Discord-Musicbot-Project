@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <SelectPanel v-model:open="open" v-model:term="term" :summary="summary" :muted="!picked.length" :count="options.length" :searchable="searchable" :empty="!shown.length">
     <button v-for="opt in shown" :key="String(opt.value)" type="button" :class="[rowCls, picked.includes(opt.value) ? rowOn : '']" @click="toggle(opt.value)">
@@ -27,7 +30,6 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: OptionValue[]] }>();
 
 const rowCls = `${SELECT_ROW} justify-between gap-2`;
-// 선택한 항목: M3E 세로 메뉴의 선택한 항목(모서리 12px, tertiary-container)
 const rowOn = SELECT_ROW_ON;
 
 const open = ref(false);

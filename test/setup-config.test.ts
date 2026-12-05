@@ -1,4 +1,7 @@
-// src/config/env-file.ts(설치, 진입 파일이 부른다): .env가 없으면 예시를 복사하고 무작위 비밀을 채운다. 있으면 손대지 않는다. 진입 파일은 그 뒤 읽는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/config/env-file.ts(설치, 진입 파일이 호출한다): .env가 없으면 예시를 복사하고 무작위 비밀을 채운다. 있으면 손대지 않는다. 진입 파일은 그 뒤 읽는다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -48,7 +51,7 @@ test("값을 넣어도 줄의 주석은 남는다. 값이 이미 있는 줄, 다
   assert.equal(fillLine(text, "FILLED", "new"), text);
 });
 
-// 진입 파일이 부트스트랩을 맨 먼저 부르는지는 test/architecture가 본다
+// 진입 파일이 부트스트랩을 맨 먼저 import하는지는 test/architecture가 본다
 test("읽기: 파일의 값을 process.env에 올리되 이미 있는 값(셸)은 덮지 않는다. 없으면 false", () => {
   const target = path.join(dir, "load.env");
   fs.writeFileSync(target, "B96_FROM_FILE=file\nB96_FROM_SHELL=file\n");
@@ -61,5 +64,22 @@ test("읽기: 파일의 값을 process.env에 올리되 이미 있는 값(셸)�
   } finally {
     delete process.env.B96_FROM_FILE;
     delete process.env.B96_FROM_SHELL;
+  }
+});
+
+test("읽기: 실행기만 넘기는 이름(LAUNCHER_ONLY)은 .env에 있어도 올리지 않고, 실행기가 넘긴 값은 그대로 둔다", () => {
+  const target = path.join(dir, "launcher.env");
+  fs.writeFileSync(target, "DASHBOARD_DEV_ORIGIN=true\n");
+  const before = process.env.DASHBOARD_DEV_ORIGIN;
+  try {
+    delete process.env.DASHBOARD_DEV_ORIGIN;
+    loadEnv(target);
+    assert.equal(process.env.DASHBOARD_DEV_ORIGIN, undefined, ".env의 값");
+    process.env.DASHBOARD_DEV_ORIGIN = "true";
+    loadEnv(target);
+    assert.equal(process.env.DASHBOARD_DEV_ORIGIN, "true", "실행기(scripts/dev)가 넘긴 값");
+  } finally {
+    if (before === undefined) delete process.env.DASHBOARD_DEV_ORIGIN;
+    else process.env.DASHBOARD_DEV_ORIGIN = before;
   }
 });

@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 봇 부르기. 디스코드 /join과 같은 판정과 처리(usecases/join)을 HTTP로 옮기는지.
-// 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 부른다. 결과마다의 처리는 /join 테스트(commands-add)가 본다.
+// 진짜 Player를 만들므로 재생 하네스(음성, ffmpeg 가짜, 임시 DB)를 먼저 import한다. 결과마다의 처리는 /join 테스트(commands-add)가 본다.
 
 import * as h from "../helpers/player-harness.ts";
 const { behavior } = h; // 하네스의 가짜 설정
@@ -43,7 +46,7 @@ const client = { isReady: () => true, user: { id: "bot" }, guilds: { cache: new 
 Object.assign(guild, { client });
 const players = new PlayerRegistry();
 players.followDisposals();
-const bot = fakeBot({ client, players, panels: { panelChannel: async () => null, updatePlaying: async () => {}, drawEndedPanel: async () => {}, postPlaying: async () => {}, deleteWebhookCache: () => {} } });
+const bot = fakeBot({ client, players, panels: { noticeChannel: async () => null, updatePlaying: async () => {}, drawEndedPanel: async () => {}, postPlaying: async () => {}, deleteWebhookCache: () => {} } });
 
 let server: Server;
 let base: string;
@@ -130,8 +133,8 @@ test("저장한 세션이 있으면 복원한다. 복원하다가 오류가 나�
   }
 });
 
-// 이전 곡 요청에는 곡이 바뀐 뒤 응답한다(옛 곡을 실으면 화면이 신호를 기다린다)
-test("이전 곡: 응답에 되돌아간 곡이 실린다", async () => {
+// 이전 곡 요청에는 곡이 바뀐 뒤 응답한다(옛 곡을 담으면 화면이 신호를 기다린다)
+test("이전 곡: 응답에 되돌아간 곡이 담긴다", async () => {
   await join();
   const player = players.get("g1")!;
   const before = tracks.youtube("iiiiiiiiiii", { title: "앞 곡" });

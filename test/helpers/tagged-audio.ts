@@ -1,4 +1,7 @@
-// 앨범아트, 태그가 붙은 MP3 픽스처(ffmpeg로 만든다). ffmpeg가 없으면 null이라 부르는 테스트가 건너뛴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 앨범아트, 태그가 붙은 MP3 픽스처(ffmpeg로 만든다). ffmpeg가 없으면 null이라 호출하는 테스트가 건너뛴다.
 // 파일 태그 앨범아트를 기억 모듈(sources/embedded-art)에 넣어 두는 것까지(remember)
 
 import fs from "node:fs";

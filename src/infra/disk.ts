@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 경로가 놓인 드라이브의 크기와 쓴 양, 남은 크기. 봇 상태 탭의 저장공간이 캐시 폴더, DB 파일의 드라이브를, 로그인 배경이 저장 위치를 본다.
 // 드라이브 이름은 Windows면 드라이브 문자("F:"), 그 밖은 마운트 지점(위 폴더로 올라가며 dev가 바뀌기 직전). 이름이 같으면 같은 드라이브다
 

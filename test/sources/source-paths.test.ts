@@ -1,8 +1,8 @@
-// src/sources/lookup.ts, youtube/equivalent.ts, stream-url.ts: 곡 찾기, 유튜브 매칭, 스트림의 분기를 고정한다
-// (링크 종류별 조회, 캐시 지름길, 키 만들기, 유튜브 매칭, 재검색, 스트림).
-//
-// 부르는 소스(YouTube, Spotify, SoundCloud, DirectLink)는 가짜를 넘기고, 링크 데이터는 진짜 저장소를 임시 DB로 쓴다.
-// 유튜브 검색 결과도 트랙 모양이다(음원 주소가 audioUrl).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/sources/lookup.ts, youtube/equivalent.ts, stream-url.ts: 곡 찾기(링크 종류별 조회, 캐시 지름길, 키), 유튜브 매칭, 재검색, 스트림의 분기를 고정한다.
+// 소스는 가짜(유튜브 검색 결과도 트랙 형태, 음원 주소는 audioUrl), 링크 데이터는 진짜 저장소를 임시 DB로 쓴다
 
 import fs from "node:fs";
 import os from "node:os";
@@ -52,7 +52,7 @@ after(() => {
 });
 
 const ytTrack = (id: string, extra: Partial<TrackInfo> = {}): TrackInfo => tracks.youtube(id, { duration: 200, ...extra });
-// 소스가 준 곡. 받은 인자를 곡 필드에 실어 그대로 넘어왔는지 본다
+// 소스가 준 곡. 받은 인자를 곡 필드에 담아 그대로 넘어왔는지 본다
 const found = (title: string, extra: Partial<TrackInfo> = {}): TrackInfo => ({ title, pageUrl: title, requestKey: title, platform: "test", duration: 0, ...extra });
 
 // ── 링크 종류 ─────────────────────────────────────────────────────────
@@ -163,18 +163,18 @@ test("조회: 사운드클라우드 세트는 모음(이어 받을 id와 뺀 곡
   assert.deepEqual(scAsked[0].range, { offset: 0, limit: 50, what: "set" }, "10곡으로 자르는 것은 출처다");
 
   const secret = await lookup.findTracks("https://soundcloud.com/a/sets/b/s-Tok3n", undefined, undefined, { soundcloud: soundcloud("set") });
-  assert.equal(secret.collectionId, null, "비밀 공유 세트는 숫자 id로 다시 부를 수 없다");
+  assert.equal(secret.collectionId, null, "비밀 공유 세트는 숫자 id로 다시 호출할 수 없다");
 
   const nothing = await lookup.findTracks("https://soundcloud.com/a/sets/b", undefined, undefined, { soundcloud: soundcloud("set", 10, 0) });
   assert.equal(nothing.success, false);
-  assert.deepEqual([nothing.code, nothing.skipped], ["nothing-playable", 10], "뺀 곡 수를 싣는다(안내가 몇 곡인지 말한다)");
+  assert.deepEqual([nothing.code, nothing.skipped], ["nothing-playable", 10], "뺀 곡 수를 담는다(안내가 몇 곡인지 말한다)");
 
   scAsked.length = 0;
   for (const url of ["https://soundcloud.com/artist", "https://soundcloud.com/artist/likes"]) {
     const r = await lookup.findTracks(url, undefined, undefined, { soundcloud: soundcloud("track") });
     assert.equal(r.code, "sc-unsupported", url);
   }
-  assert.equal(scAsked.length, 0, "모음은 부르지 않는다");
+  assert.equal(scAsked.length, 0, "모음은 호출하지 않는다");
 });
 
 test("조회: 결과가 없으면 no-song-result, 유튜브가 연령 인증 안내만 주면 search-age-gated, 예외를 던지면 lookup-failed와 그 오류. 문장은 호출부가 만든다", async () => {
@@ -234,7 +234,7 @@ test("조회: 유튜브가 검색어에 연령 인증 안내만 주면 스포티
   assert.deepEqual(failed, { success: false, code: "search-age-gated" }, "스포티파이 실패");
 });
 
-test("조회 실패 안내: 실패 코드의 안내문을 보이고, 조회 중 예외가 났으면 오류 종류의 안내문을 보인다", async () => {
+test("조회 실패 안내: 실패 코드의 안내문을 표시하고, 조회 중 예외가 났으면 오류 종류의 안내문을 표시한다", async () => {
   const { addFailureMessage } = await import("../../src/ui/error-messages.ts");
   assert.equal(plainText(addFailureMessage(KO, { code: "no-song-result" })), "곡을 찾지 못했어요.\n다른 검색어나 링크로 시도해 주세요.");
   assert.equal(plainText(addFailureMessage(KO, { code: "unsupported-link" })), "알 수 없는 링크예요!\n재생을 지원하지 않는 플랫폼이에요.");

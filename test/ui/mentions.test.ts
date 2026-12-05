@@ -1,4 +1,7 @@
-// src/ui/mentions.ts: 외부에서 받은 문자열이 디스코드 메시지에 안전하게 실리는지.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/ui/mentions.ts: 외부에서 받은 문자열이 디스코드 메시지에 안전하게 담기는지.
 //
 // 트랙 제목, 직접 링크 파일명은 남이 정할 수 있다. 제목의 @everyone이 봇 명의의 대규모 멘션으로 나가거나
 // `[클릭](https://evil.example)`이 안내 문구 안에서 진짜 링크로 렌더링되면 곡 하나로 피싱 링크를 심을 수 있다.
@@ -17,7 +20,7 @@ import { post } from "../../src/ui/frame.ts";
 import { textsOf } from "../helpers/cv2.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
-// 추가 안내가 보인 글자(ui/added-notice)
+// 추가 안내가 표시한 글자(ui/added-notice)
 const addedText = (tracks: Array<{ title?: string }>, collection: string | null, insertFirst = false, notice = {}) => textsOf(post(addedView(KO, { tracks, collection, insertFirst, notice })))[0];
 
 const EVIL_MENTION = "@everyone 눌러줘 <@1234567890>";
@@ -109,7 +112,7 @@ test("링크 라벨: 웹훅, 임베드(emojiLinks)는 이모지를 그대로 두
 test("now-playing 제목은 라벨에 들어가고, 라벨을 닫는 ](만 끊긴다", async () => {
   const panels = new NowPlayingPanel(fake<Client>({}), new Map());
   const track: QueuedTrack = { title: "게임 실황 [Official] my_song_name", pageUrl: "https://ok.example", requestKey: "https://ok.example", duration: 100, platform: "youtube", thumbnail: null, artist: "아티스트" };
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [], previousTracks: [], loop: false, paused: false, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ guild: { id: "g1" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
 
   const container = await panels.createNowPlayingContainer(player, track);
   const json = JSON.stringify(container.toJSON());
@@ -125,7 +128,7 @@ test("now-playing 제목은 라벨에 들어가고, 라벨을 닫는 ](만 끊�
 
 test("/nowplaying 곡 정보: 지금 곡과 다음 곡의 제목이 라벨을 닫지 못한다", () => {
   const song = (n: number): QueuedTrack => ({ title: EVIL_LABEL, pageUrl: `https://ok.example/${n}`, requestKey: `https://ok.example/${n}`, duration: 100, platform: "youtube", thumbnail: null });
-  const player = fakePlayer({ getCurrentTime: () => 0, queue: [song(2)], previousTracks: [], loop: false, paused: false, autoplay: null, pause: { heldBy: null, userPaused: false } });
+  const player = fakePlayer({ getCurrentTime: () => 0, queue: [song(2)], previousTracks: [], loop: "off", paused: false, autoplay: null, pause: { heldBy: null, userPaused: false } });
   const json = JSON.stringify(nowPlayingView(KO, player, song(1)).toJSON());
   assert.ok(!escapesLabel(json), json);
 });

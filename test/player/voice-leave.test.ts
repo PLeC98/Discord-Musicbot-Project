@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-leave.ts: 플레이어 없이 음성 채널에만 남은 봇을 뺀다.
 // 가짜 서버(helpers/lingering-guild)로 무엇을 어떤 차례로 보냈는지 본다
 
@@ -9,12 +12,12 @@ import type { Player } from "../../src/player/player.ts";
 
 const none = new Map<string, Player>();
 const FLAGS = { self_deaf: true, self_mute: false };
-const ASKED = "fetch:@me:true:false"; // 캐시를 거치지 않고 디스코드에 묻는다
+const ASKED = "fetch:@me:true:false"; // 캐시를 거치지 않고 디스코드에 조회한다
 
 const flush = async () => {
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
 };
-// 알림을 흘려보내고 1.5초씩 times 번 넘긴다
+// 대기 중인 알림을 처리하고 1.5초씩 times 번 넘긴다
 async function settle<T>(t: TestContext, work: Promise<T>, times: number) {
   for (let i = 0; i < times; i++) {
     await flush();
@@ -23,7 +26,7 @@ async function settle<T>(t: TestContext, work: Promise<T>, times: number) {
   return work;
 }
 
-test("디스코드에 지금 채널을 묻고, 그 채널 참가로 음성 상태를 넘겨받은 뒤 나간다(게이트웨이). REST는 부르지 않고 리스너를 뗀다", async () => {
+test("디스코드에 지금 채널을 묻고, 그 채널 참가로 음성 상태를 넘겨받은 뒤 나간다(게이트웨이). REST는 호출하지 않고 리스너를 뗀다", async () => {
   const { guild, client, sent, order, rests } = lingeringGuild();
   assert.equal(await leaveLingeringVoice(guild, none), "gateway");
   assert.deepEqual(order, [ASKED, "op4:vc1", "op4:null"]);

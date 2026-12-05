@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/queue-edit.ts: /queue 편집 화면의 곡 옮기기(대기열 ID로 누른 때의 자리에서 계산한다)
 
 import { test } from "node:test";

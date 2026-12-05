@@ -1,4 +1,7 @@
-// 로그 문구: ZIP 읽기(infra/zip). 설정 불러오기, yt-dlp 받기 등 여러 분류의 줄에 값으로 들어간다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: ZIP 읽기(infra/zip). 여러 분류의 줄에 값으로 들어간다
 
 const zip = {
   receiverClosed: () => `받는 쪽이 닫힘`,

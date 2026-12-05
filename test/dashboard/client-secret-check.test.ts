@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/client-secret-check.ts: 기동할 때 CLIENT_SECRET을 토큰 폐기(가짜 토큰)로 확인한다. 디스코드에는 보내지 않는다(가짜 HTTP, 가짜 타이머)
 
 import { test } from "node:test";
@@ -17,7 +20,7 @@ logSink.addDestination((rec: unknown) => logLines.push(JSON.stringify(rec)));
 
 const failed = (status: number, data: unknown) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data } });
 
-/** 차례대로 답하는 가짜 HTTP. 보낸 본문을 모은다 */
+/** 순서대로 응답하는 가짜 HTTP. 보낸 본문을 모은다 */
 function fakeHttp(answers: Array<"ok" | Error>) {
   const sent: Array<{ url: string; body: Record<string, string> }> = [];
   const http: DiscordHttp = {
@@ -31,7 +34,7 @@ function fakeHttp(answers: Array<"ok" | Error>) {
   return { http, sent };
 }
 
-/** 부르면 바로 돌리는 가짜 타이머. 기다린 시간을 모은다 */
+/** 호출하면 바로 돌리는 가짜 타이머. 기다린 시간을 모은다 */
 function fakeTimers() {
   const waits: number[] = [];
   return { waits, timers: { setTimeout: (run: () => void, ms: number) => (waits.push(ms), queueMicrotask(run), { unref: () => undefined }) } };

@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 재생 인코딩 스레드. 메인(media/encode-pool)이 보낸 20ms PCM 프레임(f32le)에 볼륨 게인과 리미터를 걸어(media/limiter) Opus 패킷으로 돌려준다.
  * 프레임마다 반드시 응답한다(패킷이든 오류든). 메인은 보낸 것과 받은 것으로 지연, 멈춤을 잰다.
- * 답은 이벤트 루프 한 바퀴에 처리한 것을 모아 메시지 하나로 보낸다. 밀릴수록 배치가 커져 메인의 메시지 비용이 준다.
- * media/opus-encoder, media/limiter와 Node 내장만 부른다. logger를 부르면 이 스레드에 파일 출력이 없는 sink가 따로 생긴다(로그는 메인이 남긴다).
+ * 응답은 이벤트 루프 한 바퀴에 처리한 것을 모아 메시지 하나로 보낸다. 밀릴수록 배치가 커져 메인의 메시지 비용이 준다.
+ * media/opus-encoder, media/limiter와 Node 내장만 import한다. logger를 import하면 이 스레드에 파일 출력이 없는 sink가 따로 생긴다(로그는 메인이 남긴다).
  *
  * 받는 것(parentPort): init, open, frame, close. 주는 것(init 때 받은 포트): ready, replies, load
  */
@@ -14,13 +17,13 @@ import { bug } from "../infra/bug.ts";
 
 type ToWorker = { type: "init"; port: MessagePort; calibrateFrames: number } | { type: "open"; id: number } | { type: "frame"; id: number; seq: number; gain: number; press: boolean; pcm: ArrayBuffer } | { type: "close"; id: number };
 // 프레임 하나의 답. packet이 없으면 error다.
-// doneAt: 답을 낸 때(timeOrigin + now, ms). 메인이 받기를 미룬 시간을 빼고 워커가 걸린 시간을 잰다.
+// doneAt: 응답을 낸 때(timeOrigin + now, ms). 메인이 받기를 미룬 시간을 빼고 워커에서 걸린 시간을 잰다.
 // startedAt, encodeMs: 인코딩을 시작한 때(timeOrigin + now)와 걸린 시간(ms). 메인이 응답 시간을 대기, 인코딩으로 나눠 본다. 인코딩 전에 난 오류에는 없다.
 // fatal: 이 스레드의 WASM 모듈이 망가졌다(abort). 메인이 스레드를 바꾼다
 type Reply = { id: number; seq: number; doneAt: number; startedAt?: number; encodeMs?: number; packet?: ArrayBuffer; error?: string; fatal?: boolean };
 type FromWorker =
   | { type: "ready"; libopusVersion: string; frameUs: number }
-  // 한 스트림의 답은 보낸 순서대로 들어 있다
+  // 한 스트림의 응답은 보낸 순서대로 들어 있다
   | { type: "replies"; items: Reply[] }
   // 지난 보고 뒤로 인코딩에 쓴 시간과 스레드 CPU 시간(µs), 살아 있는 인코더 수, 이 스레드의 GC 횟수와 멈춘 시간의 합, 최대(ms)
   | { type: "load"; busyUs: number; cpuUs: number; encoders: number; gcCount: number; gcMs: number; gcMaxMs: number };
@@ -61,7 +64,7 @@ function flush() {
   reply?.postMessage({ type: "replies", items } satisfies FromWorker, moved);
 }
 
-// 밀린 메시지를 한 바퀴에 다 처리하면 앞의 답이 그만큼 늦게 나간다. 배치는 이만큼까지만 붙잡는다
+// 밀린 메시지를 한 바퀴에 다 처리하면 앞의 응답이 그만큼 늦게 나간다. 배치는 이만큼까지만 붙잡는다
 const BATCH_MS = 0.25;
 const BATCH_MAX = 16;
 
@@ -185,7 +188,7 @@ function watchGc() {
   }).observe({ entryTypes: ["gc"] });
 }
 
-// 이 스레드가 실제로 CPU를 쓴 시간(µs). 실제 경과 시간(wall-clock)으로 재는 ELU는 코어를 다른 데 뺏긴 시간도 바쁨으로 센다
+// 이 스레드가 실제로 CPU를 쓴 시간(µs). 실제 경과 시간(wall-clock)으로 재는 ELU는 코어를 다른 데 뺏긴 시간도 사용 중으로 센다
 function cpuNow() {
   const used = process.threadCpuUsage();
   return used.user + used.system;

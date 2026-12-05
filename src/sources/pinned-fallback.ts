@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 지정한 음원이 죽었을 때. 그 재생은 지정을 건너뛰고 다시 찾는다. 지정은 사람이 해제할 때까지 그대로 두고,
-// 실패는 그 음원의 재생 테스트 결과로 남겨 캐시 DB에 빨갛게 보인다. 일시 오류는 건너뛰지 않는다(dead-source).
+// 실패는 그 음원의 재생 테스트 결과로 남긴다. 일시 오류는 건너뛰지 않는다(dead-source).
 //
 //   원래 요청이 유튜브, 사운드클라우드, 직접 링크   원래 링크로(직접 링크는 그 링크로 추가한 곡만. 자동재생 곡의 요청 키는 출처의 웹 페이지다)
 //   스포티파이                                       링크 데이터, 검색으로(지정은 붙이지 않는다. 아니면 죽은 것을 다시 붙인다)
@@ -20,7 +23,7 @@ import type { Seeking } from "./youtube/equivalent.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "track" });
 
-/** 스포티파이 곡을 다시 찾는 것. 여기서 부르는 것만 */
+/** 스포티파이 곡을 다시 찾는 것. 여기서 호출하는 것만 */
 type Refind = { findYouTubeEquivalent(track: Seeking, opts?: { skipPin?: boolean }): Promise<string | null> };
 
 /**

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/file-tags.ts: 음원 파일의 태그(제목, 가수, 앨범, 앨범아트). 파일은 그대로, 스트림은 헤더까지만 받고 끊는다.
 // 픽스처는 ffmpeg로 만든다(앨범아트가 붙은 MP3, FLAC, M4A(moov 앞, 끝), Ogg Vorbis). ffmpeg가 없으면 건너뛴다
 
@@ -77,16 +80,16 @@ function trickle(bytes: Buffer, { end = true, from = 0 } = {}) {
 const LIMITS: StreamLimits = { maxBytes: 8 * 1024 * 1024, timeoutMs: 10_000 };
 const sameCover = (data: Uint8Array | undefined) => Buffer.compare(Buffer.from(data ?? []), cover) === 0;
 
-test("파일: 형식마다 제목, 가수, 앨범과 그림(원본과 같은 바이트). MP4는 moov가 끝이어도", async (t) => {
+test("파일: 형식마다 제목, 가수, 앨범과 앨범아트(원본과 같은 바이트). MP4는 moov가 끝이어도", async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   for (const name of ["a.mp3", "a.flac", "end.m4a", "front.m4a"]) {
     const tags = await fromFile(at(name));
     assert.deepEqual([tags?.title, tags?.artist, tags?.album], ["노래 제목", "가수", "앨범"], name);
-    assert.ok(sameCover(tags?.picture?.data), `${name} 그림`);
+    assert.ok(sameCover(tags?.picture?.data), `${name} 앨범아트`);
     assert.equal(tags?.picture?.format, "image/jpeg");
   }
   const ogg = await fromFile(at("a.ogg"));
-  assert.deepEqual([ogg?.title, ogg?.picture], ["노래 제목", null], "그림이 없으면 null");
+  assert.deepEqual([ogg?.title, ogg?.picture], ["노래 제목", null], "앨범아트가 없으면 null");
   assert.equal(await fromFile(at("없음.mp3")), null, "파일이 없으면 null");
 });
 
@@ -101,9 +104,9 @@ test("스트림: 헤더까지만 받고 끊는다. 끝이 없는 응답이어도
     assert.ok(sent.destroyed, `${name}: 다 읽으면 스트림을 부순다`);
   }
   const mp3 = await fromStream(trickle(fs.readFileSync(at("a.mp3"))).stream, LIMITS);
-  assert.ok(sameCover(mp3?.picture?.data), "그림");
+  assert.ok(sameCover(mp3?.picture?.data), "앨범아트");
   const bare = await fromStream(trickle(fs.readFileSync(at("bare.mp3"))).stream, LIMITS);
-  assert.deepEqual(bare, { title: null, artist: null, album: null, picture: null }, "태그가 없으면 빈 태그");
+  assert.deepEqual(bare, { title: null, artist: null, album: null, year: null, genre: null, isrc: null, picture: null }, "태그가 없으면 빈 태그");
 });
 
 test("스트림 MP4: moov가 mdat 뒤면 그 자리를 따로 받고, 받을 길이 없으면 null", { timeout: 30_000 }, async (t) => {
@@ -117,7 +120,7 @@ test("스트림 MP4: moov가 mdat 뒤면 그 자리를 따로 받고, 받을 길
   };
   const tags = await fromStream(main.stream, { ...LIMITS, rangeFrom });
   assert.equal(tags?.album, "앨범");
-  assert.ok(sameCover(tags?.picture?.data), "그림");
+  assert.ok(sameCover(tags?.picture?.data), "앨범아트");
   assert.equal(asked.length, 1, "moov 자리를 한 번 받는다");
   assert.ok(main.sent.bytes < bytes.length / 2, `mdat을 다 받지 않는다(${main.sent.bytes} / ${bytes.length})`);
 
@@ -128,9 +131,9 @@ test("스트림 MP4: moov가 mdat 뒤면 그 자리를 따로 받고, 받을 길
 test("스트림 상한: 바이트를 넘으면 null(없음), 시간을 넘으면 예외를 던진다, 스트림 오류도 던진다", { timeout: 30_000 }, async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const mp3 = fs.readFileSync(at("a.mp3"));
-  assert.ok(cover.length > 25_000, `그림 ${cover.length}B`);
+  assert.ok(cover.length > 25_000, `앨범아트 ${cover.length}B`);
   assert.equal(await fromStream(trickle(mp3).stream, { ...LIMITS, maxBytes: 4096 }), null, "첫 청크부터 넘는다");
-  assert.equal(await fromStream(trickle(mp3).stream, { ...LIMITS, maxBytes: 20_000 }), null, "그림이 든 헤더가 20KB를 넘는다(이어 받는 동안)");
+  assert.equal(await fromStream(trickle(mp3).stream, { ...LIMITS, maxBytes: 20_000 }), null, "앨범아트가 든 헤더가 20KB를 넘는다(이어 받는 동안)");
 
   const stalled = new Readable({ read() {} });
   stalled.push(mp3.subarray(0, 100));
@@ -146,7 +149,7 @@ test("스트림 상한: 바이트를 넘으면 null(없음), 시간을 넘으면
   assert.equal(await fromStream(Readable.from([Buffer.from("<html>not audio</html>")]), LIMITS), null, "음원이 아니면 null");
 });
 
-// 태그에는 줄바꿈이 들어올 수 있다. 줄바꿈이 남으면 링크 라벨이 두 줄로 갈라진다
+// 태그에는 줄바꿈이 들어올 수 있다. 줄바꿈이 남으면 링크 라벨이 두 줄로 나뉜다
 test("태그의 줄바꿈, 이어진 공백은 한 칸으로", async (t) => {
   const made = await ffmpeg([...TONE, ...VORBIS, "-metadata", "title=첫 줄\n\n둘째\t 줄", "-metadata", "artist= 가수 \r\n이름 ", "-y", at("lines.ogg")]);
   if (!made) return t.skip("ffmpeg로 픽스처를 만들 수 없음");

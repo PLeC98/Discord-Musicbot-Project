@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 장르 하나를 파일로 주고받는 형식. 내보내기는 편집기에 보이는 장르(저장하지 않은 편집 포함)를, 불러오기는 그 파일을 새 행으로 만든다.
 // 파일은 { musicbotGenre: 형식 번호, id: 식별자, genre: 장르 문서의 한 항목 그대로 }. 그래서 불러온 뒤에는 편집기, 저장 검사(schema/genres)가 평소처럼 본다
 
@@ -9,7 +12,7 @@ const FORMAT = 1;
 function genreFile(row: GenreRow): { name: string; body: string } {
   const id = row.name.trim();
   const genre = toMap([row])[id];
-  // 파일 이름에 못 쓰는 글자, 공백은 - 로
+  // 파일 이름에 못 쓰는 글자, 공백은 - 로 바꾼다
   const safe = id.replace(/[\\/:*?"<>|\s]+/g, "-");
   return { name: `genre-${safe || "unnamed"}.json`, body: `${JSON.stringify({ musicbotGenre: FORMAT, id, genre }, null, 2)}\n` };
 }
@@ -36,7 +39,7 @@ function freeName(id: string, taken: Set<string>): string {
 
 /**
  * 이 봇이 모르는 종류의 출처(다른 버전에서 내보낸 파일 등)는 뺀다. 빼지 않으면 그 장르는 저장 검사에 걸려 저장 전체가 막힌다.
- * 아는 종류인데 값이 맞지 않는 것은 남긴다. 편집기가 문제를 보이고, 고치기 전에는 저장되지 않는다(봇 설정에 들어가지 않는다)
+ * 아는 종류인데 값이 맞지 않는 것은 남긴다. 편집기가 문제를 보여 주고, 고치기 전에는 저장되지 않는다(봇 설정에 들어가지 않는다)
  */
 function supportedOnly(genre: GenreData, known: ReadonlySet<string>): { genre: GenreData; dropped: string[] } {
   const list: unknown[] = Array.isArray(genre.sources) ? genre.sources : [];

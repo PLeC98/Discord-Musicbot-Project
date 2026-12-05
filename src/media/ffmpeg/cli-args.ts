@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // pnpm run install:ffmpeg의 인자(scripts/install-ffmpeg).
 //   --pin <릴리스>(--pin=<릴리스>도 된다): 그 릴리스로 맞추고 성공하면 고정한다. --unpin: 고정을 풀고 코드의 기본값으로 맞춘다. 둘 다 없으면 지금 고정(없으면 기본값)으로 맞춘다.
 //   --force: 그 릴리스가 이미 있어도, 실행되지 않아 물린 릴리스여도 새로 받는다(다른 인자와 함께 쓸 수 있다)

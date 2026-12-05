@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // BtbN/FFmpeg-Builds 릴리스에서 이 플랫폼이 받을 에셋. 설치(scripts/install-ffmpeg)가 쓴다
 
 import { L } from "../../infra/log/text.ts";

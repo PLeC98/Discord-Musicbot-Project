@@ -1,6 +1,8 @@
-// dashboard/src: 화면 문구는 언어를 바꾸면 그 자리에서 바뀐다(text/index의 그릇). 맨 위에서 문구의 값을 꺼내 두면 그 자리는 처음 언어로 남는다.
-// 스크립트 맨 위(들여쓰기 0)의 const를 본다. 객체를 가리키는 별칭(const T = text.shell, const D = text.settings.devices)은 그릇이라 된다.
-// 문자열, 함수, 배열을 꺼내 두는 것과 문구로 값을 만들어 두는 것(배열, 표, withDefaults의 기본값)은 안 된다. 함수, computed 안에서 읽는 것은 된다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// dashboard/src: 스크립트 맨 위(들여쓰기 0)의 const로 문구의 값을 꺼내 두거나 문구로 값을 만들어 두면(배열, 표, withDefaults의 기본값) 언어를 바꿔도 처음 언어로 남는다.
+// 객체를 가리키는 별칭(const T = text.shell)은 text/index의 그릇이라 되고, 함수, computed 안에서 읽는 것도 된다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -38,8 +40,8 @@ function topStatements(script: string) {
   return out;
 }
 
-// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것과 스토어의 getter
-const READS_LATER: ReadonlySet<string> = new Set(["views/ServerSettingsView.vue saver", "views/ServerView.vue seekBar", "stores/user.ts useUserStore"]);
+// 맨 위에서 만들지만 문구는 나중에 읽는 것(확인한 것만): 실패했을 때의 알림 문구를 콜백에서 읽는 것, 스토어의 getter와 action, 카드 공유의 결과 문장(호출할 때마다 읽는 함수로 넘긴다)
+const READS_LATER: ReadonlySet<string> = new Set(["views/ServerSettingsView.vue saver", "views/ServerView.vue seekBar", "stores/user.ts useUserStore", "stores/guilds.ts useGuildsStore", "components/RecapShareSheet.vue share", "components/RecapStorySummary.vue share"]);
 
 const isPlain = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);
 const valueAt = (keys: string[]) => keys.reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], text);
@@ -59,7 +61,7 @@ test("화면 코드의 맨 위에서 문구의 값을 꺼내 두지 않는다(�
         continue;
       }
       const names = [...aliases.keys()].join("|");
-      // 화살표 함수가 돌려주는 참조(() => text.x)는 부를 때 읽는다. 타입 자리(typeof T.x)는 값을 꺼내지 않는다
+      // 화살표 함수가 돌려주는 참조(() => text.x)는 호출할 때 읽는다. 타입 자리(typeof T.x)는 값을 꺼내지 않는다
       const body = statement.replace(new RegExp(String.raw`=>\s*\(?\s*(?:${names})(?:\.\w+)+(?:\([^)]*\))?`, "g"), "=> _").replace(new RegExp(String.raw`\btypeof\s+(?:${names})(?:\.\w+)+`, "g"), "typeof _");
       if (!new RegExp(String.raw`\b(?:${names})(?:\.\w+|\[)`).test(body)) continue;
       if (READS_LATER.has(`${rel} ${/^(?:export )?const (\w+)/.exec(statement)?.[1]}`)) continue;

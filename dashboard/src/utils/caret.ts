@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 글 가운데에 무언가를 끼워 넣는 규칙. 이모지 선택 판을 붙인 입력란들이 함께 쓴다.
 //
 // 판을 열면 입력란에서 포커스가 떠나므로, 호출부가 떠나기 전 커서 위치를 적어 두었다가 넘겨준다.

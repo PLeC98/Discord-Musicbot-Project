@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/settings-cards.ts: 서버 설정 카드마다 누가 보고 고치는가. 카드의 조건(계층, 봇 추방), 보이는 카드, 막힌 필드가 하나라도 있으면 거절, 카드가 없을 때의 거절
 
 import { withTestLanguage } from "../helpers/test-language.ts";
@@ -14,7 +17,7 @@ const DJ = as("dj");
 const USER = as("user");
 
 test("카드별 권한 조건: 상주 모드와 볼륨 정규화는 DJ(/247, /normalize와 같다), 봇 내보내기는 봇을 추방할 수 있는 사람, 나머지는 서버 관리자", () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(CARDS).map(([card, rule]) => [card, rule.gate])), { stay: "dj", normalize: "dj", channel: "server-manager", dj: "server-manager", sponsorblock: "server-manager", playlistAdd: "server-manager", agePlace: "server-manager", language: "server-manager", leave: "kick-bot" });
+  assert.deepEqual(Object.fromEntries(Object.entries(CARDS).map(([card, rule]) => [card, rule.gate])), { stay: "dj", normalize: "dj", listening: "server-manager", channel: "server-manager", dj: "server-manager", sponsorblock: "server-manager", playlistAdd: "server-manager", agePlace: "server-manager", language: "server-manager", leave: "kick-bot" });
   assert.deepEqual(shownCards(DJ), ["stay", "normalize"]);
   assert.deepEqual(shownCards(USER), []);
   assert.equal(noCardRefusal(), "must-dj");
@@ -40,7 +43,7 @@ test("상주 모드, 볼륨 정규화, 봇 내보내기는 저장 본문(PATCH)�
 test("연령 제한 카드는 운영자가 켰을 때만 보인다(고치는 것은 막지 않는다)", () => {
   try {
     useDocument("age-content", { enabled: false, changedAt: 1 });
-    assert.deepEqual(shownCards(MANAGER), ["stay", "normalize", "channel", "dj", "sponsorblock", "playlistAdd"]);
+    assert.deepEqual(shownCards(MANAGER), ["stay", "normalize", "listening", "channel", "dj", "sponsorblock", "playlistAdd"]);
     assert.equal(fieldRefusal(MANAGER, { agePlace: "all" }), null);
     useDocument("age-content", { enabled: true, changedAt: 2 });
     assert.ok(shownCards(MANAGER).includes("agePlace"));

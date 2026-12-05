@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-exec.ts: 플래그를 인자로 바꾸고 yt-dlp를 띄운다. 인자는 dargs 7의 규칙을 따른다(기대값은 경우마다 dargs로 뽑은 값).
-// 띄우기는 yt-dlp 대신 Node를 띄워 본다: 출력 다듬기, 오류 모양, 띄운 때의 필드, 버전 폴더 사용권
+// 띄우기는 yt-dlp 대신 Node를 띄워 본다: 출력 다듬기, 오류 형식, 띄운 때의 필드, 버전 폴더 사용권
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -67,7 +70,7 @@ test("성공: stdout, stderr를 UTF-8로 풀고 앞뒤 공백을 자른다", asy
   assert.deepEqual(out, { stdout: "한글 출력", stderr: "경고" });
 });
 
-test("실패: 종료 코드가 0이 아니면 exitCode, stdout, stderr를 실은 Error. 띄우기 실패는 그 오류 그대로", async () => {
+test("실패: 종료 코드가 0이 아니면 exitCode, stdout, stderr를 담은 Error. 띄우기 실패는 그 오류 그대로", async () => {
   const failed = await script('console.log("out"); console.error("ERROR: 없음"); process.exit(3)').then(
     () => null,
     (error: { exitCode?: number; stdout?: string; stderr?: string }) => error,

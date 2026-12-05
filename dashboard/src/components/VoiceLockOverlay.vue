@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇이 있는 채널 밖에서는 서버가 조작을 막는다(checkVoice). 버튼을 하나씩 비활성으로 두는 대신
        플레이어를 통째로 가리고(상위 컴포넌트에서 블러 처리한다) 이유를 한 번에 알린다. 서버 관리자는 면제라 여기 걸리지 않는다 -->

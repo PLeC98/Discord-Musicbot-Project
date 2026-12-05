@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/google-auth.ts: 서비스 계정 JSON → 액세스 토큰.
 //
 // 이 파일이 다루는 private_key는 이 기능에서 가장 값비싼 비밀이다.
@@ -26,7 +29,7 @@ const SA_JSON = JSON.stringify(ACCOUNT);
 const calls: Array<{ url: string; init?: RequestInit; body: string }> = [];
 // 가짜 응답은 여기서 읽는 필드(ok, status, text)만 준다
 type FakeReply = { ok: boolean; status: number; text: () => Promise<string> };
-// 토큰 요청을 받는 가짜. answers로 답을 정하고 accessToken에 넘긴다
+// 토큰 요청을 받는 가짜. answers로 응답을 정하고 accessToken에 넘긴다
 let net: typeof fetch = () => Promise.reject(new Error("테스트가 답을 정하지 않았다"));
 function answers(reply: object | (() => FakeReply)) {
   net = fake<typeof fetch>(async (url: string, init?: RequestInit) => {
@@ -47,7 +50,7 @@ test("JWT로 토큰을 받아 온다", async () => {
   // 보낸 것은 서명한 JWT다. private_key 자체는 절대 안 나간다.
   const sent = new URLSearchParams(calls[0].body);
   assert.equal(sent.get("grant_type"), "urn:ietf:params:oauth:grant-type:jwt-bearer");
-  assert.ok(!calls[0].body.includes("PRIVATE KEY"), "키가 그대로 실리면 안 된다");
+  assert.ok(!calls[0].body.includes("PRIVATE KEY"), "키가 그대로 담기면 안 된다");
 
   const [head, claims] = String(sent.get("assertion")).split(".");
   assert.equal(JSON.parse(Buffer.from(head, "base64url").toString()).alg, "RS256");
@@ -66,7 +69,7 @@ test("받아 둔 토큰을 다시 쓴다", async () => {
   await auth.accessToken(SA_JSON, { fetch: net });
   await auth.accessToken(SA_JSON, { fetch: net });
   await auth.accessToken(SA_JSON, { fetch: net });
-  assert.equal(calls.length, 1, "세 번 불러도 토큰은 한 번만 받는다");
+  assert.equal(calls.length, 1, "세 번 호출해도 토큰은 한 번만 받는다");
 });
 
 test("곧 만료될 토큰은 새로 받는다", async () => {
@@ -119,7 +122,7 @@ test("어떤 오류에도 private_key가 나오지 않는다", async () => {
     );
   }
 
-  // 저쪽이 401로 거절한 경우의 오류까지
+  // 저쪽이 401로 거절한 경우의 오류도 본다
   answers(() => ({ ok: false, status: 401, text: async () => "invalid_grant" }));
   await assert.rejects(
     () => auth.accessToken(SA_JSON, { fetch: net }),

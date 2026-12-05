@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/lookup.ts, spotify.ts, youtube: 여러 곡 출처는 필요한 구간만 받는다. 스포티파이 재생목록, 앨범, 인기곡, 유튜브 재생목록, 해석기 전달.
 // 다 받은 뒤 대기열에서 자르지 않는다(1만 곡 재생목록이면 1분 넘게 걸린다).
 
@@ -121,10 +124,19 @@ test("스포티파이 앨범: 중간부터는 그 위치의 곡 페이지를 바
 });
 
 test("스포티파이 인기곡: 통째로 받은 뒤 구간을 자른다", async () => {
-  // 공식 API 경로(키가 있을 때)로. 익명 경로도 같은 자르기를 지난다
-  const r = await withConfig({ spotify: { clientId: "cid", clientSecret: "cs" } }, () => spotifySource.getCollection("https://open.spotify.com/artist/X", { limit: 3 }, { get: async () => ({ tracks: apiItems(0, 10) }) }));
-  assert.equal(r.tracks.length, 3);
+  // 가수는 키가 있어도 익명 경로로만 받는다(공식 API 를 부르면 실패)
+  const items = Array.from({ length: 10 }, (_, i) => ({ track: { uri: `spotify:track:t${i}`, name: `곡${i}`, artists: { items: [{ profile: { name: "가수" } }] }, duration: { totalMilliseconds: 90_000 } } }));
+  const over = {
+    get: async () => assert.fail("공식 API 를 불렀다"),
+    query: async () => ({ artistUnion: { discography: { topTracks: { items } } } }),
+  };
+  const r = await withConfig({ spotify: { clientId: "cid", clientSecret: "cs" } }, () => spotifySource.getCollection("https://open.spotify.com/artist/X", { offset: 2, limit: 3 }, over));
+  assert.deepEqual(
+    r.tracks.map((t) => t.title),
+    ["곡2", "곡3", "곡4"],
+  );
   assert.equal(r.total, 10);
+  assert.equal(r.nextOffset, 5);
 });
 
 // ── 유튜브 재생목록 ──
@@ -181,7 +193,7 @@ test("유튜브 재생목록: 삭제, 비공개 영상(제목, 채널, 길이가
 
 // ── 해석기 ──
 
-test("해석기는 구간을 어댑터에 넘기고 총 곡 수, 다음 위치를 싣는다", async () => {
+test("해석기는 구간을 어댑터에 넘기고 총 곡 수, 다음 위치를 담는다", async () => {
   const seen: Array<Range | undefined> = [];
   const sources = {
     spotify: {

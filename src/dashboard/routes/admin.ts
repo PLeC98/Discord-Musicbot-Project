@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 운영자 전용 라우터. 모든 엔드포인트가 requireOwner를 지난다.
 // 경로가 /api/admin인 것은 대시보드 운영자 패널의 주소일 뿐, 디스코드 서버 쪽 권한과는 무관하다.
 
@@ -13,6 +16,7 @@ const log = logger.child({ category: "dashboard" });
 import { requireOwner } from "../middleware/require-owner.ts";
 import { signedIn } from "../middleware/require-auth.ts";
 import { codeOf, errorProblem, messageOf } from "../../rules/error-kind.ts";
+import { messageWithCode } from "../../infra/error-text.ts";
 import { sendProblem } from "../problem.ts";
 import logSink from "../../infra/log/sink.ts";
 import { getViewAs } from "../view-as.ts";
@@ -56,9 +60,7 @@ import * as cookieJar from "../../store/cookie-jar.ts";
 import * as documents from "../../config/documents.ts";
 import { ageContent, setAgeContent } from "../../config/age-content.ts";
 import * as geoip from "../geoip.ts";
-import type { Guild, GuildBasedChannel } from "discord.js";
 import { announceEmbed } from "../discord-notice.ts";
-import * as guildSettings from "../../store/guild-settings.ts";
 import * as youtubeSource from "../../sources/youtube/index.ts";
 import * as autoplaySources from "../../autoplay/sources/index.ts";
 import * as assist from "../../autoplay/assist/index.ts";
@@ -87,17 +89,17 @@ const adminRouter = express.Router();
 // 운영자 전용이다. 경로마다 따로 달지 않고 여기서 한 번에 건다(라우터를 어디에 붙이든 보호된다)
 adminRouter.use(requireOwner);
 
-// 봇, Node, 시스템 상태(봇 상태 탭). 목록은 쿼리의 구간만(list-window)
+// 봇, Node, 시스템 상태(봇 상태 탭). 목록은 쿼리의 구간만 돌려준다(list-window)
 // 플레이어 행의 멤버 표시는 사용자의 서버 목록으로(3초마다 디스코드를 기다리지 않게 stale 목록을 쓰고 새로 받기는 뒤에서). 행을 받지 않으면 조회하지 않는다
 adminRouter.get("/status", async (req, res) => {
   const query = statusQueryOf(req.query);
-  const { ids } = query.players.count ? await memberGuildIds(req, { stale: true }) : { ids: null };
+  const { ids } = query.players.count ? await memberGuildIds(req, signedIn(req).id, { stale: true }) : { ids: null };
   res.json(adminStatus(req.app.locals.bot, query, { id: signedIn(req).id, memberIds: ids }, req.app.locals.stream, Boolean(req.app.locals.restart)));
 });
 
 // 봇 다시 시작. 세션을 저장하고 나가면 실행기가 다시 실행한다(app/launcher). 실행기 없이 켰으면 다시 실행해 줄 쪽이 없어 거절한다.
 // 응답을 보낸 뒤에 내린다. 최근 로그인은 보지 않는다(비밀이 새는 일이 아니고, 운영자 세션으로 이미 더 큰 일을 할 수 있다. 실수는 확인 창이 막는다).
-// 본문의 announce가 true면 재생 중인 서버에 다시 시작한다고 알린다(그 밖의 값, 없으면 알리지 않는다)
+// 본문의 announce가 true면 재생 중인 서버에 다시 시작한다고 알린다
 adminRouter.post("/restart", (req, res) => {
   const restart = req.app.locals.restart;
   if (!restart) return sendProblem(res, "restart-unavailable");
@@ -109,18 +111,15 @@ adminRouter.post("/restart", (req, res) => {
   res.status(202).json({ restarting: true } satisfies RestartReply);
 });
 
-// 공지를 보낼 채널: 전용 채널 → 시스템 채널 → 보낼 수 있는 첫 텍스트 채널
-async function announceChannel(guild: Guild) {
-  const me = guild.members.me;
-  const writable = (c: GuildBasedChannel | null | undefined) => (c && c.isTextBased() && !c.isThread() && me && c.permissionsFor(me)?.has("SendMessages") ? c : null);
-
-  const botChannelId = await guildSettings.getBotChannel(guild.id);
-  const preferred = writable(botChannelId ? guild.channels.cache.get(botChannelId) : null) ?? writable(guild.systemChannel);
-  if (preferred) return preferred;
-  return [...guild.channels.cache.values()]
-    .map(writable)
-    .filter((c) => c !== null)
-    .sort((a, b) => a.position - b.position)[0];
+// 공지를 받지 못한 서버의 원인과 원인마다 서버 수(로그에만 남긴다)
+function causesOf(results: PromiseSettledResult<unknown>[]): string {
+  const causes = new Map<string, number>();
+  for (const r of results) {
+    if (r.status !== "rejected") continue;
+    const cause = messageWithCode(r.reason);
+    causes.set(cause, (causes.get(cause) ?? 0) + 1);
+  }
+  return [...causes].map(([cause, n]) => `${cause} ×${n}`).join(", ");
 }
 
 adminRouter.post("/broadcast", async (req, res) => {
@@ -133,13 +132,13 @@ adminRouter.post("/broadcast", async (req, res) => {
   if (body.length > ANNOUNCE_MAX) return sendProblem(res, "announce-too-long", { max: ANNOUNCE_MAX, length: body.length });
   if (!isAnnounceKind(type)) return sendProblem(res, "bad-announce-type");
 
-  const { client } = req.app.locals.bot;
+  const { client, panels, players } = req.app.locals.bot;
   if (!client.isReady()) return sendProblem(res, "bot-not-ready");
 
   // 서버마다 따로 보낸다. 한 서버가 늦어도 다른 서버는 기다리지 않는다
   const results = await Promise.allSettled(
     [...client.guilds.cache.values()].map(async (guild) => {
-      const ch = await announceChannel(guild);
+      const ch = await panels.noticeChannel(guild, players.get(guild.id));
       if (!ch) throw logTextError(L.dashboard.announceNoChannel());
       // 채널을 찾는 사이 세션이 끝났으면 이 서버에는 보내지 않는다
       sessionRequests.assertSignedIn(req);
@@ -150,6 +149,7 @@ adminRouter.post("/broadcast", async (req, res) => {
   const sent = results.filter((r) => r.status === "fulfilled").length;
   if (sent === 0 && results.some((r) => r.status === "rejected" && r.reason instanceof sessionRequests.SessionEndedError)) throw new sessionRequests.SessionEndedError();
   const failed = results.length - sent;
+  if (failed) log.warn({ sub: "admin" }, L.dashboard.announceSendFailed({ failed, total: results.length, causes: causesOf(results) }));
 
   // 한 곳도 못 보낸 것을 성공으로 돌려주면 운영자가 보냈다고 믿는다. 일부 실패도 구분해 알린다.
   const total = client.guilds.cache.size;
@@ -173,7 +173,7 @@ adminRouter.get("/guilds", (req, res) => {
   res.json(guildList(guilds, guildQueryOf(req.query), botCompare) satisfies AdminGuilds);
 });
 
-// 서버에서 나가기(운영자가 대시보드에서). 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다. 정리하고 나가는 순서는 usecases/leave-guild
+// 서버에서 나가기. 되돌릴 수 없어 로그인한 지 오래되면 다시 로그인하게 한다
 adminRouter.post("/guilds/:guildId/leave", requireRecentLogin, async (req, res) => {
   const { client, players } = req.app.locals.bot;
   if (!client.isReady()) return sendProblem(res, "bot-not-ready");
@@ -193,8 +193,7 @@ adminRouter.post("/guilds/:guildId/leave", requireRecentLogin, async (req, res) 
   }
 });
 
-// 특권 인텐트 켜기(운영자가 대시보드에서). 운영자의 디스코드 앱 설정(포털 스위치)을 바꾸므로 로그인한 지 오래되면 다시 로그인하게 한다.
-// 요청은 어느 인텐트인지만 담고 보낼 값은 dashboard/intent-enable이 계산한다. 다시 시작해야 적용된다
+// 특권 인텐트 켜기. 운영자의 디스코드 앱 설정(포털 스위치)을 바꾸므로 로그인한 지 오래되면 다시 로그인하게 한다. 다시 시작해야 적용된다
 adminRouter.post("/intents/:name/enable", requireRecentLogin, async (req, res) => {
   const { client } = req.app.locals.bot;
   if (!client.isReady()) return sendProblem(res, "bot-not-ready");
@@ -219,7 +218,7 @@ adminRouter.post("/intents/:name/enable", requireRecentLogin, async (req, res) =
 
 // 슬래시 명령을 디스코드에 다시 등록(운영자가 대시보드에서)
 // deployCommands는 게이트웨이/음성과 무관한 REST PUT이라 봇 실행 중에도 안전하며 샤드에 종속되지 않는다.
-// 조립(app/main)이 app.locals로 넘긴다. 대시보드가 app 층을 부르지 않는다
+// 조립(app/main)이 app.locals로 넘긴다. 대시보드가 app 층을 import하지 않는다
 adminRouter.post("/redeploy-commands", async (req, res) => {
   const r = await req.app.locals.deployCommands({ force: true }); // 대시보드 버튼은 명시적 재배포라 해시가 같아도 등록한다
   if (r.ok) {
@@ -239,7 +238,7 @@ adminRouter.post("/redeploy-commands", async (req, res) => {
 // 검사기가 있는 것만 고칠 수 있다. 새 설정을 열면서 검사를 빠뜨리는 일이 없게 한 벌로 묶는다
 const VALIDATORS: Record<string, (data: unknown) => RuleProblem[]> = { genres: genreConfig.validateGenres, status: statusConfig.validateStatus, ai: aiConfig.validateAi };
 const CONFIG_NAMES = Object.keys(VALIDATORS);
-// 저장할 모양으로 다듬기. 검사 전에 한 번(다듬은 값을 검사하고 저장한다). 응답이 저장한 문서를 돌려주므로 편집기에도 다듬은 값이 보인다
+// 저장할 형식으로 다듬기. 검사 전에 한 번(다듬은 값을 검사하고 저장한다). 응답이 저장한 문서를 돌려주므로 편집기에도 다듬은 값이 보인다
 const TIDIERS: Partial<Record<string, (data: unknown) => unknown>> = { genres: genreConfig.tidyGenres };
 
 // 자동재생 소스 편집기가 그릴 표. 어떤 종류가 있고, 무슨 필드를 받고, 지금 쓸 수 있는가.
@@ -247,7 +246,7 @@ const TIDIERS: Partial<Record<string, (data: unknown) => unknown>> = { genres: g
 // 한쪽만 고치게 된다.
 adminRouter.get("/source-types", async (req, res) => {
   // AnimeThemes 연도 범위를 그쪽에 조회해 채우므로 비동기다(하루에 한 번만 조회하고 캐시한다)
-  // 이름, 설명, 선택지 이름은 보는 사람의 언어로(화면은 언어를 바꾸면 다시 받는다)
+  // 이름, 설명, 선택지 이름은 보는 사람의 언어로 그린다
   const text = ruleTextFor(viewerLanguage({ userId: req.session?.user?.id, acceptLanguage: req.get("accept-language") }));
   res.json({ types: await autoplaySources.catalog(text) } satisfies SourceTypes);
 });
@@ -367,12 +366,12 @@ adminRouter.post("/ai/tokens", async (req, res) => {
   }
 });
 
-/** 모델 정보(모델 프로필, 가격표)를 받는다. 인덱스의 해시가 같으면 받지 않는다. AI 설정 화면을 열 때나 모델 목록을 새로고침할 때 부른다. 답의 수는 모델 프로필의 것 */
+/** 모델 정보(모델 프로필, 가격표)를 받는다. 인덱스의 해시가 같으면 받지 않는다 */
 adminRouter.post("/ai/models/refresh", async (req, res) => {
   try {
     res.json(await refreshModelInfo({ force: !!req.body?.force }));
   } catch (error) {
-    // 모델 정보 갱신 실패는 config/ai-model-info가 warn으로 남기고 다시 던진다
+    // 로그는 config/ai-model-info가 남긴다
     sendProblem(res, "model-refresh-failed", {}, { errors: [{ code: "model-refresh-failed", rule: errorProblem(error) }] });
   }
 });
@@ -385,7 +384,7 @@ adminRouter.post("/ai/judge/lookup", async (req, res) => {
   if (!urls.length) return sendProblem(res, "urls-empty");
   if (urls.length > 20) return sendProblem(res, "too-many-items", { max: 20 });
 
-  // 못 읽은 줄의 안내는 해당 오류 종류의 제목(디스코드 안내와 같은 문구, 사용자 언어로 그린 plain)
+  // 못 읽은 줄의 안내는 그 오류 종류의 제목이다(디스코드 안내와 같은 문구를 보는 사람의 언어로)
   res.json({ candidates: await assist.candidatesFromUrls(urls, { describe: (error) => plain(errorMessage(textFor(viewerLanguage({ userId: req.session.user?.id, acceptLanguage: req.get("accept-language") })), error).title) }) } satisfies CandidatesReply);
 });
 
@@ -401,7 +400,7 @@ adminRouter.post("/ai/judge/run", async (req, res) => {
   res.json(await assist.judgeTest(req.body?.data, cands, String(req.body?.genre || "rock")));
 });
 
-// 키를 입력하고 삭제한다. 쓰기 전용이고 로그인한 지 10분 안이어야 한다. 적어 보낸 프로바이더만 바꾸고(빈 글이면 삭제한다), 돌려주는 것은 상태다. 로그에는 프로바이더 이름만 남긴다.
+// 키를 입력하고 삭제한다. 쓰기 전용이고 최근 로그인이어야 한다. 적어 보낸 프로바이더만 바꾸고(빈 글이면 삭제한다), 돌려주는 것은 상태다. 로그에는 프로바이더 이름만 남긴다.
 // 키는 화면이 지금 적어 둔 설정(data: 주소, 리전)이 가리키는 곳에 묶는다. 그 설정을 저장해야 쓰인다
 adminRouter.put("/ai/keys", requireRecentLogin, (req, res) => {
   const keys: unknown = req.body?.keys;
@@ -425,7 +424,7 @@ adminRouter.put("/ai/keys", requireRecentLogin, (req, res) => {
   res.json(keysReply({ ...draft }) satisfies KeysReply);
 });
 
-// 입력할 수 없는 키면 원인. 키를 쓰는 프로바이더여야 하고, 묶을 주소가 있어야 하고, 서비스 계정은 JSON 내용이어야 한다
+// 입력할 수 없는 키면 그 사유를 반환한다. 키를 쓰는 프로바이더여야 하고, 묶을 주소가 있어야 하고, 서비스 계정은 JSON 내용이어야 한다
 function aiKeyProblem(provider: string, value: unknown, draft: Record<string, unknown>): RuleProblem | null {
   const spec = assist.PROVIDER_SPECS[provider];
   if (!spec?.key) return rule("ai-key-unused", { provider });
@@ -457,7 +456,7 @@ function keysReply(settings: Record<string, unknown>): KeysReply {
   return { hasKey: Object.fromEntries(Object.entries(keyState).map(([provider, state]) => [provider, state === "ok"])), keyState };
 }
 
-// 프롬프트는 설정과 딴 문서다("ai-prompt", 섹션 목록). 읽기는 여기서, 저장은 AI 설정과 함께 /ai/settings로.
+// 프롬프트는 설정과 딴 문서다("ai-prompt", 섹션 목록). 읽기는 여기서, 저장은 AI 설정과 함께 /ai/settings로 한다.
 adminRouter.get("/ai/prompt", (req, res) => {
   res.json({ sections: aiConfig.aiPrompt() } satisfies PromptReply);
 });
@@ -493,7 +492,7 @@ adminRouter.put("/ai/settings", (req, res) => {
 // 유튜브 쿠키. 연령 제한 영상에만 쓰이고, 유튜브가 브라우저 쪽에서 세션을 돌리면 만료 시각과
 // 무관하게 무효가 된다. 그때마다 여기서 덮어쓴다(비밀 표에 암호화, store/cookie-jar).
 //
-// 키와 같은 취급이다. 값은 어느 통로로도 돌아나가지 않고, 있는지 없는지만 알린다. 입력, 삭제는 최근 로그인만
+// 키와 같은 취급이다. 값은 어느 통로로도 돌아나가지 않고, 있는지 없는지만 알린다. 입력, 삭제는 최근 로그인이어야 한다
 function cookieState(): CookieState {
   return { source: youtubeSource.cookieSource(), hasFile: cookieJar.ready() };
 }
@@ -565,7 +564,7 @@ adminRouter.put("/age-content", (req, res) => {
   res.json(next satisfies AgeContent);
 });
 
-// IP 위치 DB(dashboard/geoip). 다운로드는 오래 걸려(약 60MB) 시작만 하고 지금 상태로 응답한다. 화면은 상태를 다시 읽어 진행을 본다
+// IP 위치 DB(dashboard/geoip). 다운로드는 오래 걸려 시작만 하고 지금 상태로 응답한다
 adminRouter.get("/geoip", (_req, res) => {
   res.json(geoip.status() satisfies GeoipStatus);
 });
@@ -589,7 +588,7 @@ adminRouter.get("/config/:name", (req, res) => {
   res.json({ name, data: documents.get(name) as Record<string, unknown>, revision: documents.revisionOf(name) } satisfies ConfigFile);
 });
 
-// 기본값. 저장하지 않는다(편집기가 불러와 보이고, 저장은 평소처럼 PUT으로)
+// 기본값을 돌려주기만 하고 저장하지 않는다
 adminRouter.get("/config/:name/default", (req, res) => {
   const { name } = req.params;
   if (!CONFIG_NAMES.includes(name) || !documents.isDocName(name)) return sendProblem(res, "config-not-found");
@@ -621,7 +620,7 @@ adminRouter.put("/config/:name", (req, res) => {
 });
 
 // 실시간 로그(SSE). 화면이 마지막으로 받은 줄 뒤부터 보낸다. 브라우저가 자동으로 재연결할 때는 Last-Event-ID를,
-// 화면이 닫았다 다시 열 때는 ?after= 를 싣는다
+// 화면이 닫았다 다시 열 때는 ?after= 를 담는다
 adminRouter.get("/logs/stream", (req, res) => {
   const after = String(req.get("Last-Event-ID") ?? req.query?.after ?? "");
   // 열자마자 쌓아 둔 줄을 보내므로 열기 바로 앞에서 세션을 본다. 연 뒤 세션에 묶는다(끝나면 끊긴다)

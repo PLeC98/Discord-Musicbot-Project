@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Range 요청으로 나눠 받는 읽기 스트림.
 //
 // googlevideo는 순차 GET을 재생 속도의 약 2배로 조이고(Range는 우회한다), 재생 속도 이하로 읽히는
@@ -5,8 +8,8 @@
 // 끊기면 onInterrupt에 먼저 묻고(호출부가 캐시로 넘겨받을 수 있다), 아니면 받은 위치부터 이어받는다.
 // 이미 열린 첫 응답(first, 직접 링크의 GET)을 받으면 그 본문을 끝까지 내보내고, 끊긴 뒤에만 Range로 잇는다.
 // 이을 때 처음 응답의 검증값(ifRange)을 보내 파일이 바뀌었으면(200), 구간이 어긋나면, 전체 크기가 다르면 이어받기를 그만둔다.
-// 위치를 옮길 때는 목표 앞의 키프레임 바이트(startByte)부터 받고 그 앞에 파일의 헤더(prefix)를 내보낸다(media/seek-start). 그때는 받은 첫 바이트가
-// 그 키프레임인지(expectStart) 확인한 뒤에야 열렸다고 알리고, 색인 탓의 실패(seekMismatch)를 따로 표시해 여는 쪽이 처음부터 다시 열게 한다.
+// 위치를 옮길 때는 목표 앞의 키프레임 바이트(startByte)부터 받는다(헤더는 여는 쪽이 앞에 붙인다, media/lead-stream). 그때는 받은 첫 바이트가
+// 그 키프레임인지(expectStart) 확인한 뒤에야 열렸다고 알리고, 인덱스 탓의 실패(seekMismatch)를 따로 표시해 여는 쪽이 처음부터 다시 열게 한다.
 
 import { Readable } from "stream";
 import { codeOf, codedError, timeoutError } from "../rules/error-kind.ts";
@@ -22,7 +25,7 @@ const RESPONSE_DONE = L.player.responseDone();
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// 요청 함수에서 여기서 부르고 읽는 필드만. 기본은 전역 fetch
+// 요청 함수에서 여기서 호출하고 읽는 필드만. 기본은 전역 fetch
 type RangeResponse = {
   status: number;
   headers: { get?(name: string): string | null };
@@ -43,13 +46,14 @@ type ChunkedOptions = {
   ifRange?: string | null;
   /** 첫 요청의 자리(파일 안의 바이트). 받은 양은 이 자리부터 센 절대 위치다 */
   startByte?: number;
-  /** 맨 앞에 내보낼 바이트(파일의 헤더). 받은 양에 세지 않는다 */
-  prefix?: Buffer | null;
+  /** 받기를 멈출 위치(미포함). 주지 않으면 파일 끝. 응답 확인의 전체 크기는 늘 totalBytes다 */
+  endByte?: number;
   /** 첫 요청에서 받은 앞 bytes 바이트를 확인한다. 줄 때만 열림(prime)을 그 확인 뒤로 미룬다 */
   expectStart?: { bytes: number; check(head: Buffer): boolean } | null;
   fetchImpl?: RangeFetch;
   retryDelaysMs?: number[];
   stallMs?: number;
+  now?: () => number;
 };
 type StreamStats = {
   requests: number;
@@ -63,6 +67,7 @@ type StreamStats = {
   expiresInS: number | null;
   resuming: boolean; // 끊겨서 이어받는 중인가
   startByte: number; // 첫 요청의 자리(0이면 파일 처음부터)
+  endByte: number; // 받기를 멈출 위치(보통 totalBytes)
 };
 type ChunkedStream = Readable & { prime(): Promise<void>; stats(): StreamStats };
 
@@ -76,7 +81,7 @@ function httpError(status: number): Error & { status: number } {
   return status >= 500 ? Object.assign(logTextError(message), { status }) : Object.assign(permanent(message), { status });
 }
 
-/** 중간 바이트에서 시작한 첫 요청이 색인 탓으로 실패했다(Range 무시, 416, 구간, 전체 크기가 다름, 첫 바이트가 키프레임이 아님). 여는 쪽이 처음부터 다시 연다 */
+/** 중간 바이트에서 시작한 첫 요청이 인덱스 탓으로 실패했다(Range 무시, 416, 구간, 전체 크기가 다름, 첫 바이트가 키프레임이 아님). 여는 쪽이 처음부터 다시 연다 */
 const seekMismatch = <E extends Error>(err: E) => Object.assign(err, { seekMismatch: true });
 const isSeekMismatch = (err: unknown) => (err as { seekMismatch?: boolean } | null)?.seekMismatch === true;
 
@@ -85,17 +90,18 @@ const isSeekMismatch = (err: unknown) => (err as { seekMismatch?: boolean } | nu
  *  - url: 받을 주소(서명된 미디어 URL), headers: yt-dlp가 준 요청 헤더
  *  - totalBytes: 전체 길이. googlevideo는 URL의 clen 파라미터로 준다
  *  - chunkSize: 요청 하나의 크기 = 미리 받아 두는 양의 단위
- *  - onInterrupt: 재생이 시작된 뒤 끊겼을 때 한 번 부른다. true면 호출부가 넘겨받은 것. 이어받지 않고 받아 둔 데까지 내보낸 뒤 끝낸다.
+ *  - onInterrupt: 재생이 시작된 뒤 끊겼을 때 한 번 호출한다. true면 호출부가 넘겨받은 것. 이어받지 않고 받아 둔 데까지 내보낸 뒤 끝낸다.
  *  - onResumed: 끊긴 뒤 다시 받기 시작했을 때. starvedMs는 그동안 내보낼 것이 없어 소비자가 기다린 시간이다.
- *  - fetchImpl: 테스트가 넘긴다. 기본은 전역 fetch
+ *  - fetchImpl, now: 테스트가 넘긴다. 기본은 전역 fetch, Date.now
  */
 function createChunkedStream(options: ChunkedOptions): ChunkedStream {
-  const { totalBytes, chunkSize, startByte = 0 } = options;
+  const { totalBytes, chunkSize, startByte = 0, endByte = totalBytes } = options;
   if (!Number.isFinite(totalBytes) || totalBytes <= 0) throw new TypeError(asText(L.player.chunkTotalBytesInvalid({ totalBytes })));
   if (!Number.isFinite(chunkSize) || chunkSize <= 0) throw new TypeError(asText(L.player.chunkSizeInvalid({ chunkSize })));
-  if (!Number.isInteger(startByte) || startByte < 0 || startByte >= totalBytes) throw new TypeError(asText(L.player.chunkStartByteInvalid({ startByte })));
-  // 이미 열린 첫 응답은 파일 처음부터다
-  if (startByte > 0 && options.first) throw new TypeError(asText(L.player.chunkStartWithFirst()));
+  if (!Number.isInteger(endByte) || endByte > totalBytes) throw new TypeError(asText(L.player.chunkEndByteInvalid({ endByte, totalBytes })));
+  if (!Number.isInteger(startByte) || startByte < 0 || startByte >= endByte) throw new TypeError(asText(L.player.chunkStartByteInvalid({ startByte })));
+  // 이미 열린 첫 응답은 파일 처음부터 끝까지다
+  if ((startByte > 0 || endByte < totalBytes) && options.first) throw new TypeError(asText(L.player.chunkStartWithFirst()));
   const reader = new ChunkedReader(options);
   return Object.assign(reader.stream, { prime: () => reader.prime(), stats: () => reader.stats() });
 }
@@ -133,7 +139,7 @@ function readerOf(stream: Readable) {
 // 스트림 하나의 상태. 청크를 받아 큐에 쌓고, 소비자가 원하는 만큼 내보낸다
 class ChunkedReader {
   readonly stream: Readable;
-  readonly o: Required<Omit<ChunkedOptions, "onInterrupt" | "onResumed" | "first" | "ifRange" | "prefix" | "expectStart">> & Pick<ChunkedOptions, "onInterrupt" | "onResumed" | "ifRange" | "expectStart">;
+  readonly o: Required<Omit<ChunkedOptions, "onInterrupt" | "onResumed" | "first" | "ifRange" | "expectStart">> & Pick<ChunkedOptions, "onInterrupt" | "onResumed" | "ifRange" | "expectStart">;
   // 남은 양이 이 아래로 떨어지면 다음 청크를 받는다
   readonly lowWater: number;
   readonly expire: number;
@@ -167,16 +173,11 @@ class ChunkedReader {
   openedAt = 0;
   lastReadAt = 0;
 
-  constructor({ url, headers = {}, totalBytes, chunkSize, onInterrupt = null, onResumed = null, first = null, ifRange = null, startByte = 0, prefix = null, expectStart = null, fetchImpl = fetch, retryDelaysMs = RETRY_DELAYS_MS, stallMs = STALL_MS }: ChunkedOptions) {
-    this.o = { url, headers, totalBytes, chunkSize, onInterrupt, onResumed, ifRange, startByte, expectStart, fetchImpl, retryDelaysMs, stallMs };
+  constructor({ url, headers = {}, totalBytes, chunkSize, onInterrupt = null, onResumed = null, first = null, ifRange = null, startByte = 0, endByte = totalBytes, expectStart = null, fetchImpl = fetch, retryDelaysMs = RETRY_DELAYS_MS, stallMs = STALL_MS, now = Date.now }: ChunkedOptions) {
+    this.o = { url, headers, totalBytes, chunkSize, onInterrupt, onResumed, ifRange, startByte, endByte, expectStart, fetchImpl, retryDelaysMs, stallMs, now };
     this.first = first;
     this.verifying = expectStart !== null;
     this.pos = startByte;
-    // 헤더는 받은 양에 세지 않고 줄에만 둔다(take는 받은 위치, 실패 횟수, 이어받기 알림을 건드린다)
-    if (prefix?.length) {
-      this.chunks.push(Buffer.from(prefix));
-      this.queued += prefix.length;
-    }
     this.lowWater = Math.max(1, Math.floor(chunkSize / 4));
     this.expire = Number(new URL(url, "http://_").searchParams.get("expire"));
     this.stream = new Readable({
@@ -199,13 +200,13 @@ class ChunkedReader {
   drain() {
     this.flush();
     if (this.stream.destroyed || this.ended) return;
-    if (this.chunks.length === 0 && !this.fetching && (this.handedOff || this.pos >= this.o.totalBytes)) {
+    if (this.chunks.length === 0 && !this.fetching && (this.handedOff || this.pos >= this.o.endByte)) {
       this.ended = true;
       this.stream.push(null);
       return;
     }
-    if (this.wanting && this.chunks.length === 0 && this.interruptedAt && !this.starvedSince) this.starvedSince = Date.now();
-    if (!this.fetching && !this.handedOff && this.pos < this.o.totalBytes && this.queued < this.lowWater) this._fillOrFail();
+    if (this.wanting && this.chunks.length === 0 && this.interruptedAt && !this.starvedSince) this.starvedSince = this.o.now();
+    if (!this.fetching && !this.handedOff && this.pos < this.o.endByte && this.queued < this.lowWater) this._fillOrFail();
   }
 
   flush() {
@@ -229,7 +230,7 @@ class ChunkedReader {
   }
 
   resumed(attempts: number) {
-    const now = Date.now();
+    const now = this.o.now();
     const info = { attempts, downtimeMs: now - this.interruptedAt, starvedMs: this.starvedSince ? now - this.starvedSince : 0 };
     this.interruptedAt = 0;
     this.starvedSince = 0;
@@ -238,18 +239,18 @@ class ChunkedReader {
 
   // 지금 청크를 요청한다(이미 열린 첫 응답이 있으면 그것을 끝까지). 응답이 맞지 않으면 예외를 던진다
   async open() {
-    const { url, headers, fetchImpl, totalBytes, ifRange } = this.o;
+    const { url, headers, fetchImpl, totalBytes, endByte, ifRange } = this.o;
     const signal = (this.aborter as AbortController).signal;
     if (this.first) {
       const body = (this.firstBody = this.first);
       this.first = null;
-      this.target = totalBytes;
+      this.target = endByte;
       signal.addEventListener("abort", () => body.destroy(signal.reason instanceof Error ? signal.reason : undefined), { once: true });
       return readerOf(body);
     }
     const range = { Range: `bytes=${this.pos}-${this.target - 1}`, ...(ifRange ? { "If-Range": ifRange } : {}) };
     const res = await fetchImpl(url, { headers: { ...headers, ...range }, signal });
-    // 위치를 옮긴 첫 요청이면 Range 무시(200), 416, 구간 어긋남은 색인 탓으로 본다(주소 탓의 403, 404는 아니다)
+    // 위치를 옮긴 첫 요청이면 Range 무시(200), 416, 구간 어긋남은 인덱스 탓으로 본다(주소 탓의 403, 404는 아니다)
     const mid = !this.primed && this.o.startByte > 0;
     if (res.status === 206) {
       try {
@@ -259,7 +260,7 @@ class ChunkedReader {
       }
     } else if (res.status === 200 && this.pos === 0) {
       // Range를 무시했다. 첫 요청이면 본문이 곧 전체 파일이다(조임은 못 피해도 재생은 된다)
-      this.target = totalBytes;
+      this.target = endByte;
     } else {
       const err = httpError(res.status);
       throw mid && (res.status === 200 || res.status === 416) ? seekMismatch(err) : err;
@@ -268,7 +269,7 @@ class ChunkedReader {
     return res.body.getReader();
   }
 
-  // 줄이 청크 하나와 여유분을 넘을 때 걸린다(Range를 무시한 200 응답, 헤더를 먼저 줄에 둔 첫 요청).
+  // 큐가 청크 하나와 여유분을 넘을 때 걸린다(Range를 무시한 200 응답).
   // 파일 전체를 메모리에 올리지 않도록 줄이 빌 때까지 기다린다. 기다리는 사이 스트림이 부서졌으면 false
   async waitForRoom() {
     clearTimeout(this.stallTimer);
@@ -282,7 +283,7 @@ class ChunkedReader {
     this.aborter = new AbortController();
     this.requests++;
     this.chunkStart = this.pos;
-    this.openedAt = this.lastReadAt = Date.now();
+    this.openedAt = this.lastReadAt = this.o.now();
     this.armStall();
     this.probe = [];
     try {
@@ -325,7 +326,7 @@ class ChunkedReader {
     const bytes = value.length > room ? value.subarray(0, Math.max(0, room)) : value;
     if (!this.verifying) return this.take(bytes);
     this.probe.push(Buffer.from(bytes));
-    this.lastReadAt = Date.now();
+    this.lastReadAt = this.o.now();
     this.armStall();
     if (held + bytes.length >= Math.min(this.o.expectStart?.bytes ?? 0, this.target - this.pos)) this.verifyFirst();
   }
@@ -346,7 +347,7 @@ class ChunkedReader {
     this.chunks.push(Buffer.from(value));
     this.queued += value.length;
     this.pos += value.length;
-    this.lastReadAt = Date.now();
+    this.lastReadAt = this.o.now();
     this.armStall();
     if (this.interruptedAt) this.resumed(this.failures);
     this.failures = 0;
@@ -356,7 +357,7 @@ class ChunkedReader {
   // 한 번 실패했다. 계속 받을지(true), 호출부가 넘겨받아 끝낼지(false). 다시 받아도 안 될 실패면 예외를 던진다
   async retryAfter(err: unknown) {
     if (this.primed && !this.interruptedAt) {
-      this.interruptedAt = Date.now();
+      this.interruptedAt = this.o.now();
       if (this.o.onInterrupt?.(err)) {
         this.handedOff = true;
         return false;
@@ -376,7 +377,7 @@ class ChunkedReader {
 
   async fill() {
     this.fetching = true;
-    this.target = Math.min(this.pos + this.o.chunkSize, this.o.totalBytes);
+    this.target = Math.min(this.pos + this.o.chunkSize, this.o.endByte);
     try {
       for (;;) {
         try {
@@ -412,7 +413,7 @@ class ChunkedReader {
   }
 
   stats(): StreamStats {
-    const now = Date.now();
+    const now = this.o.now();
     return {
       requests: this.requests,
       received: this.pos,
@@ -425,6 +426,7 @@ class ChunkedReader {
       expiresInS: this.expire > 0 ? this.expire - Math.floor(now / 1000) : null,
       resuming: this.interruptedAt > 0,
       startByte: this.o.startByte,
+      endByte: this.o.endByte,
     };
   }
 }

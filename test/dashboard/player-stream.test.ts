@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/player-stream.ts: SSE 연결 회계(연결 캡, idempotent cleanup), 넛지, 넛지 합치기, 운영 설정값 반영
 // 쓰기에 실패하면 구독과 함께 perKey(연결 캡)도 정리한다. close 이벤트에만 기대면 close가 안 오는 비정상 종료에서 캡이 영구 점유된다.
 
@@ -105,7 +108,7 @@ test("연결 캡: 초과분은 429, 정리 후 재접속 가능", () => {
 
 // 한 연결이 여러 서버를 받는다. 어느 서버의 변화인지 없으면 전부 다시 조회해야 하고,
 // 재생 바, 서버 화면이 자기 서버만 필터링할 수 없다.
-test("넛지 페이로드에 guildId가 실린다", () => {
+test("넛지 페이로드에 guildId가 담긴다", () => {
   const res = makeRes();
   DashboardEvents.addClient(res, sees("evG9", "evG8"), "evU9");
   res.writes.length = 0;
@@ -230,7 +233,7 @@ test("reserve: 상한의 슬롯 하나를 먼저 잡는다(멤버 확인 전에)
   for (const r of held.slice(1)) r.emit("close");
 });
 
-test("open: 잡은 슬롯으로 연다. 그사이 닫힌 연결은 열지 않고 슬롯은 부른 쪽이 푼다. drop은 닫힘을 기다리지 않고 뺀다", () => {
+test("open: 잡은 슬롯으로 연다. 그사이 닫힌 연결은 열지 않고 슬롯은 호출한 쪽이 푼다. drop은 닫힘을 기다리지 않고 뺀다", () => {
   const slot = DashboardEvents.reserve("evOpen")!;
   const closed = makeClosed();
   assert.equal(DashboardEvents.open(closed, slot, sees()), false);

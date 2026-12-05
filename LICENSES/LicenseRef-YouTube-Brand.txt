@@ -1,0 +1,7 @@
+YouTube brand asset
+
+The YouTube icon from the YouTube brand resources (https://brand.youtube/youtube-icon),
+redistributed unmodified. YouTube and the YouTube logo are trademarks of Google LLC.
+This file is not covered by the license of this project. It is used only as the
+brand resources permit: to show that content comes from YouTube and to link to it.
+This project is not affiliated with or endorsed by Google or YouTube.

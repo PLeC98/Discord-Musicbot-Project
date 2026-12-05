@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 자동재생 탭(장르 목록, 장르 편집, 출처 편집, 전역 설정)
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

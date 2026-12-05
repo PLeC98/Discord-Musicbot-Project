@@ -1,10 +1,14 @@
-// 외부 도구(bgutil, ffmpeg)의 새 버전, 고정한 bgutil 태그가 고정한 커밋을 그대로 가리키는지와 그 lockfile의 취약점, Cloudflare IP 대역(data/cloudflare-ips.json, 대시보드의 사용자 IP 확인용) 변경, yt-dlp 서명 키(data/yt-dlp-signing-key.asc)가 그대로인지를 확인한다. 매주 실행되는 vendor-updates 워크플로가 호출하고, 로컬에서도 실행할 수 있다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 외부 도구와 외부 값을 확인한다: bgutil, ffmpeg의 새 버전, 고정한 bgutil 태그의 커밋과 lockfile 취약점, Cloudflare IP 대역, yt-dlp 서명 키.
+// 매주 vendor-updates 워크플로가 실행하고, 로컬에서도 돌릴 수 있다.
 //
 //   node scripts/check-vendor-updates.ts           결과를 JSON으로 찍는다
-//   node scripts/check-vendor-updates.ts --write   새 버전이 있으면 src/config/vendor-versions.ts의 기본값(bgutil은 태그와 커밋)을, Cloudflare 대역이 바뀌었으면 data/cloudflare-ips.json을 갱신하고 결과를 출력한다
+//   node scripts/check-vendor-updates.ts --write   새 버전이면 src/config/vendor-versions.ts의 기본값을, Cloudflare 대역이 바뀌었으면 data/cloudflare-ips.json을 갱신한다
 //
 // 설정 모듈, .env를 부르지 않는다(워크플로 실행기에는 .env가 없다. 비교하는 것은 저장소의 기본값이다).
-// GITHUB_TOKEN이 있으면 GitHub API에 실어 보낸다(요청 한도). 잠금 파일은 package.json과 함께 받아 npm audit --package-lock-only로 본다(설치하지 않는다)
+// GITHUB_TOKEN이 있으면 GitHub API에 담아 보낸다(요청 한도). 잠금 파일은 package.json과 함께 받아 npm audit --package-lock-only로 본다(설치하지 않는다)
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import fs from "node:fs";
@@ -26,7 +30,7 @@ import { ruleLogText } from "../src/rules/text/index.ts";
 
 const BGUTIL_REPO = "Brainicism/bgutil-ytdlp-pot-provider";
 const FFMPEG_REPO = "BtbN/FFmpeg-Builds";
-// 봇이 받는 yt-dlp 채널 중 둘(master는 nightly와 같은 키로 서명한다)
+// 서명을 확인할 yt-dlp 채널. master는 nightly와 같은 키로 서명한다
 const YTDLP_REPOS = ["yt-dlp/yt-dlp", "yt-dlp/yt-dlp-nightly-builds"];
 const VERSIONS_FILE = path.join(PROJECT.root, "src", "config", "vendor-versions.ts");
 const CLOUDFLARE_FILE = path.join(PROJECT.root, "data", "cloudflare-ips.json");
@@ -59,7 +63,7 @@ async function auditBgutil(commit: string): Promise<AuditCounts> {
       fs.writeFileSync(path.join(dir, name), await res.text());
     }
     // 취약점이 있으면 1로 끝나므로 종료 코드가 아니라 출력을 읽는다
-    // 윈도우의 npm은 .cmd라 셸로 부른다. 인자는 고정 글자뿐이라 한 줄로 넘긴다
+    // 윈도우의 npm은 .cmd라 셸로 실행한다. 인자는 고정 글자뿐이라 한 줄로 넘긴다
     const ran = spawnSync("npm audit --package-lock-only --json", { cwd: dir, encoding: "utf8", shell: true, timeout: 120_000 });
     let parsed: unknown = null;
     try {
@@ -85,8 +89,8 @@ async function cloudflareList(family: "v4" | "v6") {
 }
 
 /**
- * yt-dlp 서명 키가 그대로인가. yt-dlp 저장소의 public.key가 고정한 지문의 키인지, stable, nightly 최신 릴리스의 SHA2-256SUMS 서명이 data/ 의 키로 맞는지.
- * 다르면 키를 사람이 바꿔야 한다(새 키는 yt-dlp의 공지와 대조한다. 자동으로 바꾸면 릴리스를 바꿔치기한 쪽의 키를 들이게 된다)
+ * yt-dlp 서명 키가 그대로인지 본다. 저장소의 public.key가 고정한 지문의 키인지, stable, nightly 최신 릴리스의 SHA2-256SUMS 서명이 data/의 키로 검증되는지 확인한다.
+ * 다르면 키를 사람이 바꿔야 한다(새 키는 yt-dlp의 공지와 대조한다. 자동으로 바꾸면 릴리스를 바꿔치기한 쪽의 키를 가져오게 된다)
  */
 async function ytdlpSigningKey() {
   const res = await fetch("https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/public.key", { signal: AbortSignal.timeout(TIMEOUT_MS) });

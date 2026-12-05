@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오류, 거절 안내. 코드(rules/problems)마다 문장 하나. 호출부는 코드와 값만 넘긴다.
-// 안내는 무엇에 관한 것인지(topic), 심각한 정도(severity), 헤더 줄, 본문이고, 헤더 줄의 이모지와 색은 그리는 쪽(ui/frame)이 붙인다
+// 안내는 무엇에 관한 것인지(topic), 심각한 정도(severity), 헤더 줄, 본문이다. 헤더 줄의 이모지와 색은 넣지 않는다(ui/frame)
 
 import { formatBytes, formatMs } from "../../../src/ui/format.ts";
 import { noticeOf, type ErrorTable, type LinkLook, type Topic } from "../../../src/ui/text/notice.ts";
@@ -7,7 +10,7 @@ import { josa } from "../../../src/infra/josa.ts";
 import { VOLUME_MAX } from "../../../src/rules/limits.ts";
 import { sources } from "../rules/sources.ts";
 
-// 소스 종류 id(", "로 이음)를 이름으로(genre-unusable의 keys)
+// 소스 종류 id(", "로 이음)를 이름으로 바꾼다(genre-unusable의 keys)
 const sourceNames = (keys: string) =>
   keys
     .split(", ")
@@ -20,7 +23,7 @@ const error = (topic: Topic, title: string, body?: string) => noticeOf("error", 
 const warning = (topic: Topic, title: string, body?: string) => noticeOf("warning", topic, title, body);
 
 /** 꾸밈 없는 형식(대시보드) */
-const PLAIN: LinkLook = { channel: (id) => `#${id}`, developer: () => "봇 개발자" };
+const PLAIN: LinkLook = { channel: (id) => `#${id}`, developer: () => "봇 개발자", command: (name) => `\`/${name}\`` };
 
 // 대시보드 화면은 보낼 수 없는 값(화면이 선택할 수 있는 것만 보낸다). 옛 화면이 바뀐 봇에 보냈을 수도 있다
 const stalePage = (look: LinkLook) => `페이지를 새로고침한 뒤 다시 시도해 보고, 계속되면 ${look.developer()}에게 보고해 주세요.`;
@@ -43,21 +46,21 @@ const TEXT: ErrorTable = {
   "must-owner": () => warning("permission", "이 조작을 할 권한이 없어요.", "이 조작은 봇 운영자 전용이에요."),
   // 검색 결과 버튼은 검색한 사람만 누른다
   "search-owner-only": () => warning("permission", "다른 사람의 패널이에요!", "검색한 사람만 선택할 수 있어요."),
-  // 전용 채널이 있으면 /dashboard는 그 채널에서만. channelId는 전용 채널
+  // 전용 채널이 있으면 /dashboard는 그 채널에서만 쓴다. channelId는 전용 채널
   "only-in-bot-channel": ({ channelId = "" }, look) => warning("permission", "전용 채널이 아니에요!", `이 명령어는 ${look.channel(channelId)} 채널에서만 사용할 수 있어요.`),
-  // DM에서 서버 명령을 불렀다
+  // DM에서 서버 명령을 실행했다
   "guild-only": () => warning("permission", "마음만 받을게요.", "아쉽게도 서버에서만 사용할 수 있는 명령어예요. 서버에서 사용해 주세요!"),
   // 봇에게 디스코드 권한이 없음
   // 봇이 그 음성 채널에 들어가거나 말할 권한이 없다. 디스코드가 음성 채널 상태를 권한 없음으로 거절해도 permission-voice다
   "permission-voice": () => error("permission", "제게 권한이 없어요.", "봇이 그 음성 채널에 접속하거나 말할 권한이 없어요."),
   // 봇이 서버에서 타임아웃돼 음성 채널에 들어갈 수 없다
   "bot-timed-out": () => warning("permission", "제가 타임아웃 상태예요.", "타임아웃이 풀릴 때까지 음성 채널에 들어갈 수 없어요."),
-  // 디스코드가 권한 없음으로 거절했다. 글(메시지, 고정, 웹훅), 그 밖(rules/error-kind가 거절된 요청의 주소로 구분한다)
+  // 디스코드가 권한 없음으로 거절했다. 글(메시지, 고정, 웹훅)인지 그 밖인지는 거절된 요청의 주소로 나눈다(rules/error-kind)
   "permission-text": () => error("permission", "제게 권한이 없어요.", "봇이 그 텍스트 채널에 메시지를 올릴 권한이 없어요. 서버 관리자에게 봇의 권한을 확인해 달라고 해 주세요."),
   "permission-other": () => error("permission", "제게 권한이 없어요.", "봇이 그 행동을 하는 데에 필요한 권한이 없어요. 서버 관리자에게 봇의 권한 설정을 확인해 달라고 해 주세요."),
   // 지금 상태로는 못 함
   // 전용 채널에 채팅으로 곡을 넣었는데 봇이 메시지 내용을 읽지 못한다(개발자 포털의 Message Content Intent 꺼짐)
-  "text-entry-off": () => warning("input", "채팅으로는 곡을 넣을 수 없어요!", "이 봇은 채팅 내용을 읽을 수 없게 설정돼 있어요. `/play`로 곡을 넣어 주세요."),
+  "text-entry-off": (_, look) => warning("input", "채팅으로는 곡을 넣을 수 없어요!", `이 봇은 채팅 내용을 읽을 수 없게 설정돼 있어요. ${look.command("play")}로 곡을 넣어 주세요.`),
   // 봇을 부른 음성 채널의 제한 인원이 다 찼고 봇에게 멤버 이동 권한이 없다
   "voice-full": () => warning("voice", "음성 채널이 꽉 찼어요!", "인원 제한 때문에 들어갈 수 없어요. 제게 멤버 이동 권한이 있으면 인원 제한과 상관없이 들어갈 수 있어요."),
   // 지금 곡이 없다(플레이어가 없거나 곡이 비었다)
@@ -118,7 +121,7 @@ const TEXT: ErrorTable = {
   "shoutcast-v1": () => warning("link", "열 수 없는 인터넷 라디오예요!", "옛 방식(SHOUTcast v1)으로 보내는 방송이라 틀 수 없어요. 방송사가 주는 다른 스트림 주소로 넣어 주세요."),
   "yt-unplayable": () => warning("link", "지원하지 않는 유튜브 링크예요!", "영상이나 재생목록의 주소를 넣어주세요."),
   "sc-unsupported": () => warning("link", "지원하지 않는 사운드클라우드 링크예요!", "곡이나 플레이리스트의 링크를 넣어 주세요."),
-  // 막힌 주소 같은 세부 내용은 운영자 로그에만(내부망 탐지 도구가 되지 않게)
+  // 막힌 주소 같은 세부 내용은 운영자 로그에만 남긴다(내부망 탐지 도구가 되지 않게)
   "direct-unavailable": () => warning("link", "재생할 수 없는 링크예요!", "해당 링크가 오디오나 영상이 맞는지, 용량이 너무 크지는 않은지, 접속이 정상적으로 가능한지 확인해주세요."),
   "unavailable-contents": () => warning("blocked", "접근할 수 없거나 존재하지 않는 영상이에요!", "비공개이거나 삭제된 콘텐츠는 틀 수 없어요."),
   "unavailable-playlist": () => warning("blocked", "접근할 수 없거나 존재하지 않는 재생 목록이에요!", "비공개이거나 삭제된 재생 목록은 재생할 수 없어요."),
@@ -133,7 +136,7 @@ const TEXT: ErrorTable = {
   "nothing-playable": ({ skipped }) => warning("blocked", `앞의 ${skipped}곡이 전부 재생할 수 없는 곡이에요.`, "삭제되거나 비공개인 영상, 미리듣기만 가능하거나 지역 제한이 걸린 곡들이에요."),
   "more-nothing-playable": ({ skipped }) => warning("blocked", "해당 구간에는 재생할 수 없는 곡뿐이에요.", `삭제되거나 비공개인 영상, 미리듣기만 가능하거나 지역 제한이 걸린 곡들이라 넣지 못했어요. (${skipped}곡)`),
   // 바깥 실패
-  // 고치는 법(bgutil, 쿠키)은 운영자 로그에(rules/operator-hints). 사용자는 설정을 만질 수 없다
+  // 고치는 법(bgutil, 쿠키)은 운영자 로그에 남긴다(rules/operator-hints). 사용자는 설정을 만질 수 없다
   "yt-bot-check": () => error("failed", "유튜브가 요청을 차단했어요!", "잠시 후에 재시도해 보고, 계속 동일한 문제가 발생하면 봇 운영자에게 알려주세요."),
   "network-error": () => error("failed", "연결 오류가 발생했어요!", "해당 플랫폼에 연결하지 못했어요. 보통은 일시적인 오류이니 잠시 뒤에 다시 시도해 보세요. 오류가 계속되면 봇 운영자에게 알려주세요."),
   "stream-failed": () => error("failed", "오디오를 받아오지 못했어요!", "링크에 성공적으로 접속했지만 정상적으로 재생 가능한 음원을 가져오지 못했어요. 다시 시도하거나 다른 버전을 넣어 주세요."),
@@ -146,10 +149,10 @@ const TEXT: ErrorTable = {
   "rate-limited": () => error("failed", "요청이 너무 많아요...!", "해당 플랫폼이 제 요청을 차단했어요. 몇 분 뒤에 재시도하고, 계속되거나 자주 발생하면 봇 운영자에게 알려주세요."),
   // 운영자가 쿠키를 다시 넣으면 풀린다
   "yt-age-cookies-invalid": () => error("blocked", "일시적으로 연령 제한 영상을 틀 수 없어요!", "오류가 계속되면 봇 운영자에게 알려주세요."),
-  // 설치된 ffmpeg가 라이브를 열 수 없다. 고치는 법은 운영자 로그에
+  // 설치된 ffmpeg가 라이브를 열 수 없다. 고치는 법은 운영자 로그에 남긴다
   "live-no-ffmpeg": () => error("live", "라이브 방송을 틀 수 없어요!", "의도된 동작이 아니니 봇 운영자에게 알려 주세요."),
   "still-starting": () => warning("waiting", "잠시만 기다려 주세요...!", "아직 재생을 준비하는 중이에요. 잠시 뒤에 다시 시도해 주세요."),
-  // 재생 인코딩 워커가 잇달아 죽어 잠시 새 워커를 띄우지 않는다. 경위는 운영자 로그에
+  // 재생 인코딩 워커가 잇달아 죽어 잠시 새 워커를 띄우지 않는다. 경위는 운영자 로그에 남긴다
   "encoder-unavailable": () => error("failed", "지금은 재생할 수 없어요!", "봇에서 오디오를 처리하는 부분에 문제가 생겼어요. 몇 분 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   // 봇 안쪽 실패
   "unknown-error": () => error("failed", "예상치 못한 오류예요!", "잠시 후 재시도해 보세요. 오류가 계속되면 봇 운영자에게 알려 주세요."),
@@ -164,13 +167,25 @@ const TEXT: ErrorTable = {
   // 새로고침 버튼이 화면(/help, /system)을 다시 그리다 실패했다
   "refresh-failed": () => error("failed", "정보를 새로고침하지 못했어요.", "명령어를 다시 입력하여 새 패널로 조회해 주세요."),
   "channel-set-failed": () => error("failed", "채널 지정에 실패했어요.", "채널을 조회하지 못했거나 저장에 실패했어요. 권한 설정을 확인해보고, 잠시 후 시도해도 오류가 발생한다면 봇 운영자에게 알려주세요."),
+  "age-confirm-required": () => warning("state", "먼저 나이를 확인해 주세요!", "청취 기록 기능은 만 14세 이상만 켤 수 있어요."),
+  "account-erase-failed": () => error("failed", "계정을 삭제하지 못했어요.", "아무것도 삭제하지 않았어요. 잠시 뒤에 다시 시도해 주세요."),
+  "user-id-invalid": () => warning("input", "디스코드 사용자 ID 형식이 아니에요!", "17~20자리 숫자로 된 사용자 ID를 입력해 주세요."),
+  "user-erase-self": () => warning("state", "본인 계정은 여기서 삭제할 수 없어요.", "설정의 개인정보보호에서 계정을 삭제해 주세요."),
+  "export-too-soon": ({ minutes }) => warning("waiting", "조금 뒤에 다시 받을 수 있어요!", `개인 데이터는 10분에 한 번만 받을 수 있어요. ${minutes}분 뒤에 다시 시도해 주세요.`),
   "settings-save-failed": () => error("failed", "설정을 저장하지 못했어요.", "데이터베이스나 저장소에 문제가 있어요. 봇 운영자에게 알려주세요."),
+  "stats-busy": () => warning("state", "통계를 계산 중인 요청이 많아요!", "잠시 뒤에 다시 시도해 주세요."),
+  "recap-audience-failed": () => error("failed", "리캡을 올리지 못했어요!", "이 채널을 볼 수 있는 멤버를 확인하지 못했어요. 잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
+  "stats-failed": () => error("failed", "통계를 불러오지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
+  "personal-listening-off": () => warning("state", "내 청취 기록이 켜져 있지 않아요.", "비공개 세션은 기록이 켜져 있을 때 쓸 수 있어요."),
+  "guild-listening-off": () => warning("state", "서버 청취 기록이 꺼져 있어요.", "청취 기록을 켠 뒤에 바꿀 수 있어요."),
+  "incognito-time-invalid": () => warning("input", "시간을 읽지 못했어요.", "1분부터 24시간까지, 90분이나 1시간 30분처럼 적어 주세요."),
+  "history-delete-failed": () => error("failed", "청취 기록을 삭제하지 못했어요!", "잠시 뒤에 다시 시도해 보고, 계속되면 봇 운영자에게 알려 주세요."),
   "dj-role-save-failed": () => error("failed", "저장하지 못했어요", "DJ 역할 저장 중에 오류가 발생했어요. 잠시 후 다시 시도해 주세요."),
   // /join이 저장한 세션을 복원하지 못했다. 다시 틀다 실패하고 남은 곡이 없다, 연달아 실패해 멈췄다, 복원하다가 오류
-  "restore-nothing-left": () => error("failed", "이어 들을 곡을 틀지 못했어요", "저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. `/play`로 곡을 넣어 주세요."),
+  "restore-nothing-left": (_, look) => error("failed", "이어 들을 곡을 틀지 못했어요", `저장된 곡을 다시 틀다 실패했고 남은 곡이 없어요. ${look.command("play")}로 곡을 넣어 주세요.`),
   "restore-parked": () => error("failed", "대기열을 불러왔지만 곡이 재생되지 않아 일시정지했어요", "재생 버튼을 누르면 다시 시도해요."),
   // 디스코드 /join과 대시보드 참가 버튼이 같이 쓴다
-  "restore-failed": () => error("failed", "오류가 발생했어요!", "이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 `/join`이나 대시보드의 참가 버튼으로 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요."),
+  "restore-failed": () => error("failed", "오류가 발생했어요!", "이전에 듣던 곡을 복구하던 중 오류가 발생했어요. 잠시 후에 다시 시도해 보세요. 여전히 문제가 있다면 봇 운영자에게 알려주세요."),
 
   // 대시보드: 웹 오류 화면처럼 무엇이 안 됐는지, 왜, 어떻게 하면 되는지(코드는 화면이 끝 줄에 붙인다). 접속, 권한
   "login-required": () => warning("permission", "로그인이 필요해요!", "로그인하지 않았거나 로그인이 만료됐어요. 다시 로그인한 뒤에 시도해 주세요."),
@@ -241,7 +256,7 @@ const TEXT: ErrorTable = {
   "config-not-found": (_, look) => warning("notFound", "없는 설정이에요!", stalePage(look)),
   "config-invalid": () => warning("input", "설정에 문제가 있어요!", "값을 고친 뒤 다시 시도해 주세요."),
   "config-changed": () => warning("stale", "설정이 그사이 바뀌었어요!", "다른 탭이나 다른 사람이 먼저 저장했어요. 새로 불러온 뒤 다시 고쳐 주세요."),
-  "settings-changed": () => warning("stale", "설정이 그사이 바뀌었어요!", "다른 곳에서 먼저 바뀐 설정은 덮어쓰지 않고 지금 값을 불러왔어요. 바뀐 값을 확인하고 그래도 바꾸려면 다시 고쳐 주세요."),
+  "settings-changed": () => warning("stale", "설정이 그사이 바뀌었어요!", "다른 곳에서 먼저 바뀐 설정은 덮어쓰지 않고 현재 값을 불러왔어요. 바뀐 값을 확인하고 그래도 바꾸려면 다시 고쳐 주세요."),
   "config-save-failed": () => error("failed", "설정을 저장하지 못했어요!", "설정 DB에 저장하다 실패했어요. 아래 오류 내용을 확인해 주세요."),
   "operator-scope-owner-only": () => warning("permission", "봇 운영자 범위를 바꿀 수 없어요!", "디스코드 팀 소유자만 바꿀 수 있어요."),
   "bad-archive": () => warning("input", "불러올 수 없는 파일이에요!", "이 봇의 설정 내보내기 ZIP이 아니거나 파일이 깨졌어요. 아래 오류 내용을 확인해 주세요."),
@@ -252,7 +267,9 @@ const TEXT: ErrorTable = {
   "device-not-found": (_, look) => warning("notFound", "이미 로그아웃된 기기예요!", stalePage(look)),
   "ai-log-not-found": (_, look) => warning("notFound", "없는 기록이에요!", `저장 용량을 넘어 지워졌거나 모두 지운 기록이에요. ${stalePage(look)}`),
   "log-file-not-found": () => warning("notFound", "없는 로그 파일이에요!", "보관 개수를 넘어 삭제됐거나 파일 로그를 껐어요. 페이지를 새로고침해 파일 목록을 다시 받아 주세요."),
-  "snapshot-mismatch": () => warning("state", "복원할 수 없는 스냅샷이에요!", "지금 봇과 설정 DB 구조가 다른 버전에서 만든 스냅샷이에요. 그 버전의 봇으로 복원해 주세요."),
+  "snapshot-mismatch": () => warning("state", "복원할 수 없는 스냅샷이에요!", "지금 봇과 DB 구조가 다른 버전에서 만든 스냅샷이에요. 그 버전의 봇으로 복원해 주세요."),
+  "snapshot-damaged": () => warning("state", "복원할 수 없는 스냅샷이에요!", "스냅샷 파일이 깨졌어요. 다른 시점의 스냅샷으로 복원해 주세요."),
+  "snapshot-erasing": () => warning("state", "지금은 복원할 수 없는 스냅샷이에요!", "지운 데이터를 이 스냅샷에서 빼는 중이에요. 잠시 뒤에 다시 하거나 다른 시점을 골라 주세요."),
   "storage-unavailable": () => error("failed", "저장소를 쓸 수 없어요!", "데이터베이스에 잠시 접근하지 못했어요. 잠시 뒤에 다시 시도해 주세요."),
   "sign-out-unsaved": () => error("failed", "로그인 기록을 삭제하지 못했어요!", "지금 실행 중인 봇에서는 로그아웃됐지만 저장소에서 로그인 기록을 삭제하지 못했어요. 봇이 계속 삭제를 재시도하고 있고, 삭제되기 전에 봇이 다시 시작되면 모든 기기에서 다시 로그인해야 해요. 드물게는 로그아웃한 기기의 로그인이 되살아날 수 있어요. 봇 운영자에게 저장 공간을 확인해 달라고 알려 주세요."),
   // 대시보드: 파비콘(업로드한 이미지, 링크로 다운로드하는 이미지)
@@ -296,6 +313,7 @@ const TEXT: ErrorTable = {
   "not-audio-source": () => warning("input", "재생할 수 없는 음원이에요!", "유튜브 영상, 사운드클라우드 곡, 오디오 파일 주소를 적어 주세요."),
   "nothing-to-clear": () => warning("state", "지울 자동 검색 결과가 없어요!", "이 요청은 요청 링크를 그대로 재생해요."),
   "track-cache-write-failed": () => error("failed", "변경 사항을 저장하지 못했어요!", "캐시 DB에 저장하다 실패했어요. 운영자 로그를 확인해 주세요."),
+  "listening-write-failed": () => error("failed", "변경 사항을 저장하지 못했어요!", "청취 기록에 저장하다 실패했어요. 운영자 로그를 확인해 주세요."),
   // 대시보드: 초기화
   "reset-name-mismatch": () => warning("input", "봇 이름이 맞지 않아요!", "확인 창에 적힌 봇 이름을 그대로 입력해 주세요."),
   "reset-already-staged": () => warning("state", "봇 전체 초기화가 이미 예약돼 있어요!", "봇을 다시 시작하면 삭제돼요. 취소하려면 초기화 카드에서 예약 취소를 눌러 주세요."),

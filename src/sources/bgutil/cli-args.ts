@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // pnpm run install:bgutil의 인자(scripts/install-bgutil).
 //   인자가 없으면 업데이트 탭의 bgutil 카드가 고정한 버전(없으면 코드의 기본값)으로 맞춘다.
 //   --pin <태그>(--pin=<태그>도): 그 태그를 설치하고 고정한다. --commit <커밋>을 함께 주면 태그가 그 커밋인지 본다(없으면 저장소에서 확인한다).

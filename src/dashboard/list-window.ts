@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 화면의 긴 목록(상태 탭의 플레이어, 자식 프로세스, 서버 관리 탭의 서버)을 보이는 구간만 준다: 쿼리 읽기와 자르기.
-// Node를 부르지 않아 더미 대시보드의 가짜 서버도 쓴다.
+// Node를 import하지 않아 더미 대시보드의 가짜 서버도 쓴다.
 // 쿼리는 화면이 보내는 값이라 잘못된 값은 막지 않고 없는 것으로 본다(같은 이름이 여럿이면 Express가 배열로 준다)
 
 import { koMatch } from "../rules/ko-search.ts";
@@ -34,7 +37,7 @@ function guildQueryOf(query: Record<string, unknown>): GuildQuery {
   return { guilds: spanOf(query.guilds, GUILD_QUERY.guilds), q: typeof q === "string" ? q.slice(0, Q_MAX) : GUILD_QUERY.q, playing: playing === "1", sort: oneOf(query.sort, GUILD_SORTS, GUILD_QUERY.sort) };
 }
 
-/** 이름 비교(부르는 쪽이 정한다. 봇은 봇 기본 언어의 형식 로케일, ui/language의 botCompare) */
+/** 이름 비교(호출하는 쪽이 정한다) */
 type Compare = (a: string, b: string) => number;
 
 const guildOrder = (compare: Compare): Record<GuildSort, (a: AdminGuild, b: AdminGuild) => number> => ({

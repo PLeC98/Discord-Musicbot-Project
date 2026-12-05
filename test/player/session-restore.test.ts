@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/session-restore.ts: 기동 시 저장 세션의 길드 확보와 복원.
 //
 // 지키는 것 1: 길드 조회가 계속 실패해도 정해진 횟수 뒤 끝낸다(실패를 삼키면 1초 간격 무한 루프로 기동이 멈춘다).
@@ -93,7 +96,7 @@ test("재시도 중 성공하면 그 길드를 돌려준다", async () => {
   assert.equal(client.calls.length, 3);
 });
 
-test("캐시에 있으면 REST를 부르지 않는다", async () => {
+test("캐시에 있으면 REST를 호출하지 않는다", async () => {
   const guild = { id: "g1" };
   const client = makeClient(
     () => {
@@ -127,7 +130,7 @@ function guildWith(id: string, chans = [channel("vc1", "voice"), channel("tc1", 
   return fake<Guild>({ id, name: `서버 ${id}`, channels: { cache, fetch: async () => null } });
 }
 
-// 플레이어 대신. 무엇으로 만들었고 무엇을 불렀는지 남긴다
+// 플레이어 대신. 무엇으로 만들었고 무엇을 호출했는지 남긴다
 // gate: 서버마다 복원을 붙잡아 둔다(동시에 몇 곳이 도는지 보려고)
 function fakePlayerClass({ restoreFails = false as boolean | Error, gate = null as ((guildId: string) => Promise<void>) | null } = {}) {
   const made: FakePlayer[] = [];
@@ -154,7 +157,7 @@ function fakePlayerClass({ restoreFails = false as boolean | Error, gate = null 
       this.calls.push(`dispose:${o.reason}:${o.session}`);
     }
   }
-  // 플레이어를 만드는 곳에 넘긴다. 복원이 부르는 것(persistence.restoreSession, dispose)만 갖췄다
+  // 플레이어를 만드는 곳에 넘긴다. 복원이 호출하는 것(persistence.restoreSession, dispose)만 갖췄다
   return { FakePlayer: fake<PlayerClass>(FakePlayer), made };
 }
 

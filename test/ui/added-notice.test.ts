@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/added-notice.ts: 곡 추가 안내. 다 추가했으면 기본 색, 일부만 추가했으면 경고 색
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/safe-url.ts: 네트워크, DNS를 거치지 않는 경로의 SSRF 방어 판정.
 // IPv6 리터럴은 대괄호를 떼고 본다(안 떼면 모든 IPv6 리터럴이 DNS 경로로 빠진다)
 

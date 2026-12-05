@@ -1,7 +1,7 @@
-// scripts/download.ts: 설치 스크립트의 파일 받기
-//
-// 지키는 것: 응답 헤더나 다음 조각이 정한 시간 동안 오지 않으면 끊는다(설치가 영영 멈추지 않는다).
-// 전체 시간은 묶지 않아 느리지만 꾸준히 오는 큰 파일은 끝까지 받는다. 2xx가 아니면 상태 코드와 주소를 담아 예외를 던진다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// scripts/download.ts: 응답 헤더나 다음 청크가 정한 시간 동안 오지 않으면 끊고, 느리지만 꾸준한 큰 파일은 끝까지 다운로드하며, 2xx가 아니면 상태 코드와 주소를 담아 예외를 던진다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
   if (req.url === "/missing") return void res.writeHead(404).end();
   res.writeHead(200);
   if (req.url === "/stall") return void res.write("앞부분"); // 본문을 보내다 멈춘다
-  // 정한 시간보다 짧은 간격으로 조각 여덟 개: 다 받는 데는 정한 시간보다 오래 걸린다
+  // 정한 시간보다 짧은 간격으로 청크 여덟 개: 다 받는 데는 정한 시간보다 오래 걸린다
   let n = 0;
   const timer = setInterval(() => {
     res.write(String(n));

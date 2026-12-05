@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/rate-limits.ts: 요청 제한. 일반 API 한도에서 빼는 경로와, 로그인한 사용자마다 세는지
 
 import { test, after } from "node:test";
@@ -23,7 +26,7 @@ test("로그인한 사용자의 SSE 연결, 볼륨, 곡 추가 입력란의 검�
 test("로그인하지 않은 요청, 다른 메서드는 그 경로여도 센다", () => {
   for (const url of ["/api/guilds/events", "/api/guilds/123/player/search?q=x", "/api/app-emojis/x.png", "/api/csrf-token"]) assert.equal(unlimited(ask(url, { user: null })), false, url);
   assert.equal(unlimited(ask("/api/guilds/123/player/volume", { user: null, method: "POST" })), false);
-  assert.equal(unlimited(ask("/api/guilds/123/player/search", { method: "POST" })), false, "검색 경로에 POST(본문을 실어)");
+  assert.equal(unlimited(ask("/api/guilds/123/player/search", { method: "POST" })), false, "검색 경로에 POST(본문을 담아)");
   assert.equal(unlimited(ask("/api/guilds/123/player/volume")), false, "볼륨 경로에 GET");
 });
 

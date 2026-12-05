@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 서버 관리 탭(전체 공지, 참가 서버 목록)
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 경로가 서버 하나를 여는 법. 봇 준비, 서버 있음, 실멤버십, 권한 수준 오버라이드.
 // 봇 운영자도 참가한 서버만 열고, 그 서버 안에서는 그 서버의 권한대로다
 
@@ -98,7 +101,8 @@ async function openGuild<P>(req: Request<P>, res: Response, guildId: string) {
   // checkControl/checkAdd/isServerManager가 전부 그 계층으로 판정된다.
   const member = await shadowMember(req, fetched);
   const actor: Actor = { member };
-  return { bot, guild, player: bot.players.get(guildId) ?? null, member, actor };
+  // realMember: 오버라이드와 상관없는 실제 멤버. 채널 보기 권한처럼 역할 목록이 필요한 판정에 쓴다(대역 멤버는 역할이 없다)
+  return { bot, guild, player: bot.players.get(guildId) ?? null, member, realMember: fetched, actor };
 }
 
 // 음성 채널 접속 상태. 채널 단위로 본다. "봇과 같은 채널인가"가 조작 가능 여부(checkVoice)의 기준이고,

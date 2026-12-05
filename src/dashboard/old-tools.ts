@@ -1,7 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 프로그램 이전 버전 삭제(업데이트 탭의 "외부 프로그램 이전 버전" 카드). 공유 타입은 contract/old-tools.
 // 도구마다 따로 하고, 하나가 실패하거나 건너뛰어도 나머지는 한다. 지금 쓰는 것을 삭제하지 않는 판단은 그 도구의 모듈이 한다
-// (yt-dlp: sources/ytdlp-binary의 폴더 사용권, ffmpeg: 봇이 정해 둔 경로와 PATH, bgutil: 봇이 기동 시 읽은 빌드. 둘은 infra/version-folders).
-// 예전 설치 위치는 vendor/bin에서 예전 설치가 둔 이름만 삭제하고(모르는 이름이 있으면 폴더를 남긴다), 예전 bgutil 체크아웃(vendor/bgutil-ytdlp-pot-provider)은 통째로 삭제한다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -14,9 +15,12 @@ import { bgutilBundle } from "../sources/bgutil/bundle.ts";
 import { ytdlpBinary } from "../sources/ytdlp-binary.ts";
 import { isYtdlpTag } from "../rules/ytdlp-tag.ts";
 import { codeOf } from "../rules/error-kind.ts";
+import { messageWithCode } from "../infra/error-text.ts";
+import logger from "../infra/log/logger.ts";
 import { OLD_TOOLS, type OldTool, type OldToolDone, type OldToolKept, type OldToolView } from "./contract/old-tools.ts";
 import { L } from "../infra/log/text.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
+const log = logger.child({ category: "dashboard" });
 
 /** 테스트가 교체하는 것: yt-dlp, 폴더들, 봇이 정해 둔 ffmpeg 경로(정하지 않았으면 null), 봇이 쓰는 bgutil 서버 실행 파일(설치돼 있지 않았으면 null), PATH */
 type Deps = {
@@ -87,6 +91,7 @@ async function removeYtdlp(d: Deps, go?: () => void): Promise<OldToolDone> {
   } catch (error) {
     if (stopped()) throw error;
     const code = codeOf(error);
+    if (code !== "folder-busy") log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT.ytdlp, error: messageWithCode(error) }));
     return { ...view("ytdlp", { kept: [code === "folder-busy" ? "busy" : code === "state-broken" ? "broken" : "failed"] }), deferred: false };
   }
   // 정리가 미룬 폴더(돌고 있는 yt-dlp가 쓰는 중)는 남아 있다. 삭제한 크기는 사라진 폴더만 센다
@@ -126,8 +131,9 @@ async function removeVersioned(d: Deps, v: Versioned, go?: () => void): Promise<
   try {
     done = await v.cleanup(v.dir, { inUse: used, dropPrevious: true, go: check, pathEnv: d.pathEnv });
   } catch (error) {
-    // 기록 쓰기 실패 등. 옮긴 폴더는 제자리로 돌아왔다(infra/version-folders)
+    // 기록 쓰기 실패 등이다. 옮긴 폴더는 제자리로 돌아왔다(infra/version-folders)
     if (stopped()) throw error;
+    log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT[v.tool], error: messageWithCode(error) }));
     return { ...view(v.tool, { kept: ["failed"] }), deferred: false };
   }
   if (done.kind === "busy") return { ...view(v.tool, { kept: ["busy"] }), deferred: false };
@@ -144,7 +150,7 @@ function legacyPlan(d: Deps, inUse: string): { paths: string[]; kept: OldToolKep
   const bin = lstatOf(d.legacyDir);
   const bgutil = lstatOf(d.legacyBgutilDir);
   if (!bin && !bgutil) return null;
-  // vendor/bin은 정해 둔 이름만, 옛 bgutil 체크아웃은 폴더째
+  // vendor/bin은 정해 둔 이름만, 옛 bgutil 체크아웃은 폴더째 삭제한다
   const candidates = [
     ...(bin?.isDirectory()
       ? fs
@@ -194,7 +200,8 @@ async function removeLegacy(d: Deps, go?: () => void): Promise<OldToolDone> {
       const size = await treeSize(trash);
       await fs.promises.rm(trash, { recursive: true, force: true, maxRetries: 2 });
       bytes += size;
-    } catch {
+    } catch (error) {
+      log.warn(L.dashboard.oldToolRemoveFailed({ tool: TOOL_TEXT.legacy, error: messageWithCode(error) }));
       kept.push("failed");
     }
   }
@@ -203,16 +210,16 @@ async function removeLegacy(d: Deps, go?: () => void): Promise<OldToolDone> {
   return { ...view("legacy", { bytes, kept: unique(kept) }), deferred: false };
 }
 
-// ── 묶음 ──
+// ── 전체 ──
 
-/** 카드가 보이는 것. 삭제할 것이나 남기는 사유가 있는 도구만 */
+/** 카드에 보이는 것. 삭제할 것이나 남기는 사유가 있는 도구만 담는다 */
 async function previewOldTools(d: Deps = REAL): Promise<OldToolView[]> {
   const v = versioned(d);
   return [await previewYtdlp(d), await previewVersioned(d, v.ffmpeg), await previewVersioned(d, v.bgutil), await previewLegacy(d)].filter(worth);
 }
 
 /**
- * 삭제한다. 도구마다 잠금 안에서 지금 상태로 다시 판단한다(화면이 보던 양이 아니라). 세션 확인(go)은 바꾸기 전에 부르고, 예외를 던지면 그 뒤의 도구도 하지 않는다
+ * 삭제한다. 도구마다 잠금 안에서 지금 상태로 다시 판단한다(화면이 보던 양이 아니라). 세션 확인(go)은 바꾸기 전에 호출하고, 예외를 던지면 그 뒤의 도구도 하지 않는다
  * @param only  그 도구만(카드의 줄마다 삭제). 없으면 모두(카드 헤더의 모두 삭제)
  * @returns 삭제한 것, 미룬 것, 남기는 사유가 있는 도구만
  */
@@ -228,7 +235,7 @@ const KEPT_TEXT: Record<OldToolKept, LogText> = { "in-use": L.dashboard.oldToolK
 const TOOL_TEXT: Record<OldTool, string | LogText> = { ytdlp: "yt-dlp", ffmpeg: "ffmpeg", bgutil: "bgutil", legacy: L.dashboard.oldToolLegacy() };
 const MB = (bytes: number) => Math.round(bytes / 1024 / 1024);
 
-/** 삭제 결과를 로그 한 줄로: 도구마다 삭제한 버전과 크기, 남긴 것과 그 사유 */
+/** 삭제 결과의 로그 한 줄: 도구마다 삭제한 버전과 크기, 남긴 것과 그 사유 */
 function doneLine(tools: OldToolDone[]): LogText {
   const removed = tools.filter((t) => t.bytes > 0 || t.versions.length > 0).map((t) => asText(L.dashboard.oldToolRemoved({ tool: TOOL_TEXT[t.tool], versions: t.versions.join(", "), mb: MB(t.bytes), deferred: t.deferred })));
   const kept = tools.filter((t) => t.kept.length > 0).map((t) => `${asText(TOOL_TEXT[t.tool])}(${t.kept.map((k) => asText(KEPT_TEXT[k])).join(", ")})`);

@@ -1,10 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 로그인 배경 하나를 틀(부모 크기)에 그린다. 로그인 화면과 운영자 패널의 미리보기 화면(로그인 화면으로 보기)이 같이 쓴다.
-       파일은 봇이 크롭, 구간을 적용해 인코딩한 것이라 꽉 채우고(object-fit cover) 보일 위치만 정한다. 정지 이미지는 폭별 이미지에서 틀 폭 × 배율에 맞는 것.
-       영상은 HLS(코덱마다 목록 하나). 선택 규칙, 내리기는 login-background/pick, 능동 조절은 adapt(adaptive일 때만, 로그인 화면).
-       블러는 오버레이(backdrop-filter, 틀 폭의 %), 오버레이는 화면 색을 진하기만큼. 장면 색은 장면이 바뀔 때만 1초 동안 넘어간다:
-       paintTheme이면 화면 색 시스템(theme.ts setPageSeed)을 칠하고(효과 full), 아니면, 효과 cover면 오버레이 색만 넘긴다.
-       반복은 브라우저에 맡기고(loop) 끝에 닿기 전, 처음으로 돌아간 때에 전환 효과(멈춘 장면 겹치기, 오버레이 색, 검게, 블러)를 적용하고 해제한다.
+  <!-- 로그인 배경 하나를 틀(부모 크기)에 그린다. 로그인 화면과 운영자 패널의 미리보기 화면이 같이 쓴다.
+       파일은 봇이 크롭, 구간을 적용해 인코딩한 것이라 꽉 채우고(object-fit cover) 보일 위치만 정한다.
+       반복은 브라우저에 맡기고(loop) 끝에 닿기 전, 처음으로 돌아간 때에 전환 효과를 걸고 푼다.
        영상이 보이고 재생 중이면 맨 위 1px 점의 불투명도를 늘 바꿔 주사율을 붙잡는다(안드로이드 크롬이 30, 60Hz를 오가며 장면을 버리지 않게) -->
   <!-- 틀, 블러 레이어는 부모의 둥근 모서리를 이어받는다(backdrop-filter는 부모의 둥근 자르기를 따르지 않고 네모로 블러 처리해 모서리 밖까지 번진다) -->
   <!-- 꾸밈 레이어다: 안의 효과 레이어(z-index)가 바깥(로그인 버튼 그룹) 위로 올라가지 않게 쌓임을 가두고(isolate), 누르기는 통과시킨다 -->
@@ -39,7 +39,7 @@ const props = withDefaults(defineProps<{ bg: Shown; look: LoginBackgroundLook; a
 /** stale: 파일을 못 불러왔다(배경이 바뀌었을 수 있다. 부모가 배경 정보를 다시 읽는다) */
 const emit = defineEmits<{ stale: [] }>();
 
-/** 장면 색이 넘어가는 시간, 처음 색 */
+/** 장면 색이 넘어가는 시간과 처음 색이 넘어가는 시간(ms) */
 const SCENE_MS = 1000;
 const FIRST_MS = 700;
 /** 기억한 단계(다음 방문의 시작점). 배경, 내려갈 순서가 같을 때만 쓴다 */
@@ -63,7 +63,7 @@ const still = computed(() => {
   return { src: stills[stills.length - 1].url, srcset: stills.map((one) => `${one.url} ${one.width}w`).join(", ") };
 });
 
-// ── 내려갈 순서, 지금 단계 ──
+// 내려갈 순서, 지금 단계
 
 const ladder = shallowRef<Step[]>([]);
 const index = ref(0);
@@ -136,7 +136,7 @@ watch(
   (cap) => player?.cap(cap ?? null),
 );
 
-// ── 장면 색, 효과 ──
+// 장면 색, 효과
 
 const OWNER = Symbol("login-backdrop");
 const sheets = reactive([0, 1].map(() => ({ color: "", on: false, top: false, ms: 0 })));
@@ -171,7 +171,7 @@ watch(effect, () => {
   paintScene(lastScene, FIRST_MS);
 });
 
-// ── 재생 위치를 장면마다 본다: 장면 바뀜, 반복 전환 효과 ──
+// 재생 위치를 장면마다 본다: 장면 바뀜, 반복 전환 효과
 
 const seam = useSeam({ video: videoEl, freeze: freezeEl, pulse: pulseEl, dip: dipEl }, () => props.look.seam);
 let watching = 0;
@@ -217,7 +217,7 @@ watch(
   () => seam.release(0),
 );
 
-// ── 주사율 붙잡기, 화면 숨김 ──
+// 주사율 붙잡기, 화면 숨김
 
 const visible = ref(!document.hidden);
 const holding = computed(() => started.value && Boolean(codec.value) && visible.value && inView.value && !reducedMotion.matches);
@@ -230,7 +230,7 @@ function onVisibility() {
     });
 }
 
-// ── 능동 조절, 멈춤 감시 ──
+// 능동 조절, 멈춤 감시
 
 let adapter: Adapter | null = null;
 function startAdapting() {
@@ -286,7 +286,7 @@ async function begin() {
   paintScene(-1, FIRST_MS);
   startAdapting();
 }
-// 다른 배경이 오거나 같은 배경의 목록이 늘면(정지 화면 → H.264 → AV1, VP9, 미리보기 화면) 순서를 처음부터 다시. 블러의 1080p 상한도 이때 본다(블러를 바꾸는 동안은 다시 정하지 않는다).
+// 다른 배경이 오거나 같은 배경의 목록이 늘면 순서를 처음부터 다시 정한다. 블러의 1080p 상한도 이때 본다(블러를 바꾸는 동안은 다시 정하지 않는다).
 // 로그인 화면은 같은 배경이면 불러온 그대로라(다음 방문부터) 여기에 오지 않는다
 watch(
   () => `${props.bg.id}|${props.bg.kind === "video" ? props.bg.streams.map((one) => one.codec).join(",") : ""}`,
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 주사율 붙잡기: 0이면 크롬이 건너뛰고, 가려지면 바뀐 것으로 치지 않을 수 있어 맨 위 1px 점을 1 ~ 2% 사이로 */
+/* 주사율 붙잡기: 0이면 크롬이 건너뛰고, 가려지면 바뀐 것으로 치지 않을 수 있어 맨 위 1px 점의 불투명도가 1 ~ 2% 사이를 오간다 */
 .hold-tick {
   background: #000;
   animation: hold-tick 1s linear infinite alternate;

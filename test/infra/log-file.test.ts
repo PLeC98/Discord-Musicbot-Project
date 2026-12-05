@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log/file.ts: NDJSON 파일 destination (원본 보존 / ANSI 제거 / 크기 회전 / 실패 시 조용히 중단)
 
 import { test, after } from "node:test";
@@ -26,7 +29,7 @@ const lines = (file: string) =>
 
 test("한 줄에 레코드 하나, 바인딩을 그대로 보존한다", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 1e9, keep: 3 });
+  const dest = createFileDestination({ file, maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0 });
   dest.write(rec("첫 줄", { category: "player", sub: "play", tags: ["retry"] }));
   dest.write(rec("둘째 줄", { category: "watchdog" }));
   dest.close();
@@ -39,7 +42,7 @@ test("한 줄에 레코드 하나, 바인딩을 그대로 보존한다", () => {
 
 test("ANSI만 벗긴다. 색이 남으면 grep이 깨진다", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 1e9, keep: 3 });
+  const dest = createFileDestination({ file, maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0 });
   dest.write(rec("\u001b[31m❌ 실패\u001b[39m"));
   dest.close();
 
@@ -48,11 +51,11 @@ test("ANSI만 벗긴다. 색이 남으면 grep이 깨진다", () => {
 
 test("이어 쓰기: 재시작해도 기존 내용을 덮지 않는다", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const first = createFileDestination({ file, maxBytes: 1e9, keep: 3 });
+  const first = createFileDestination({ file, maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0 });
   first.write(rec("이전 기동"));
   first.close();
 
-  const second = createFileDestination({ file, maxBytes: 1e9, keep: 3 });
+  const second = createFileDestination({ file, maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0 });
   second.write(rec("이번 기동"));
   second.close();
 
@@ -71,20 +74,21 @@ const rotated = (dir: string) =>
     .filter((n) => /^bot-\d{4}-\d{2}-\d{2}T/.test(n))
     .sort();
 
-test("크기를 넘으면 분리하고, keep 개수만 남긴다", () => {
+test("합친 크기가 상한을 넘으면 오래된 떼어 낸 파일부터 지운다", () => {
   const dir = tmpdir();
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 120, keep: 2 });
-  for (let i = 0; i < 5; i++) dest.write(rec(`줄 ${i} ${"x".repeat(100)}`));
+  const dest = createFileDestination({ file, maxBytes: 120, maxAgeDays: 0, totalBytes: 400 });
+  for (let i = 0; i < 8; i++) dest.write(rec(`줄 ${i} ${"x".repeat(100)}`));
   dest.close();
-
-  assert.equal(rotated(dir).length, 2, "keep을 넘는 것은 오래된 것부터 지운다");
+  const total = [file, ...rotated(dir).map((n) => path.join(dir, n))].reduce((sum, f) => sum + fs.statSync(f).size, 0);
+  assert.ok(total <= 400 + 200, `합계 ${total}`);
+  assert.ok(rotated(dir).length >= 1, "최근 것은 남긴다");
 });
 
 test("분리된 파일 이름은 시간순으로 정렬된다", () => {
   const dir = tmpdir();
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 120, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 120, maxAgeDays: 0, totalBytes: 0 });
   for (let i = 0; i < 4; i++) dest.write(rec(`줄 ${i} ${"x".repeat(100)}`));
   dest.close();
 
@@ -98,7 +102,7 @@ test("분리된 파일 이름은 시간순으로 정렬된다", () => {
 test("분리 후에도 최신 줄은 bot.log에 있다", () => {
   const dir = tmpdir();
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 200, keep: 2 });
+  const dest = createFileDestination({ file, maxBytes: 200, maxAgeDays: 0, totalBytes: 0 });
   dest.write(rec(`오래된 ${"x".repeat(150)}`)); // 여기서 분리
   dest.write(rec("최신"));
   dest.close();
@@ -109,7 +113,7 @@ test("분리 후에도 최신 줄은 bot.log에 있다", () => {
 test("maxBytes=0이면 분리하지 않고 한 파일에 계속 쓴다", () => {
   const dir = tmpdir();
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 0, keep: 5 });
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0 });
   for (let i = 0; i < 5; i++) dest.write(rec(`줄 ${i} ${"x".repeat(40)}`));
   dest.close();
 
@@ -117,19 +121,56 @@ test("maxBytes=0이면 분리하지 않고 한 파일에 계속 쓴다", () => {
   assert.equal(rotated(dir).length, 0, "분리본이 생기면 안 된다");
 });
 
-test("keep=0이면 분리는 하되 오래된 것을 삭제하지 않는다", () => {
+test("보관 일수와 합계 상한이 0이면 떼기는 하되 지우지 않는다", () => {
   const dir = tmpdir();
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 50, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 50, maxAgeDays: 0, totalBytes: 0 });
   for (let i = 0; i < 5; i++) dest.write(rec(`줄 ${i} ${"x".repeat(40)}`));
   dest.close();
 
   assert.ok(rotated(dir).length >= 4, "제한이 없으므로 계속 쌓인다");
 });
 
+test("로컬 날짜가 바뀌면 어제까지의 줄을 떼고, 떼어 낸 이름은 그 파일에 마지막으로 쓴 시각이다", () => {
+  const dir = tmpdir();
+  const file = path.join(dir, "bot.log");
+  let at = new Date(2026, 11, 3, 23, 59, 0).getTime();
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0, now: () => at });
+  dest.write(rec("어제"));
+  at = new Date(2026, 11, 4, 0, 0, 5).getTime();
+  dest.write(rec("오늘"));
+  dest.close();
+  assert.deepEqual(rotated(dir), ["bot-2026-12-03T23-59-00.000.log"]);
+  assert.deepEqual(
+    lines(file).map((line) => line.msg),
+    ["오늘"],
+  );
+});
+
+test("며칠 꺼져 있다 켜면 열 때 옛 날짜의 파일을 뗀다", () => {
+  const dir = tmpdir();
+  const file = path.join(dir, "bot.log");
+  fs.writeFileSync(file, `${JSON.stringify({ time: 0, level: 30, msg: "지난주" })}\n`);
+  const lastWeek = new Date(2026, 10, 26, 12, 0, 0);
+  fs.utimesSync(file, lastWeek, lastWeek);
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0, now: () => new Date(2026, 11, 3, 9, 0, 0).getTime() });
+  dest.close();
+  assert.deepEqual(rotated(dir), ["bot-2026-11-26T12-00-00.000.log"]);
+  assert.equal(fs.statSync(file).size, 0);
+});
+
+test("보관 일수가 지난 떼어 낸 파일은 열 때 지운다(이름의 시각 기준)", () => {
+  const dir = tmpdir();
+  const file = path.join(dir, "bot.log");
+  for (const name of ["bot-2026-10-01T10-00-00.000.log", "bot-2026-11-20T10-00-00.000.log"]) fs.writeFileSync(path.join(dir, name), "x\n");
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 30, totalBytes: 0, now: () => new Date(2026, 11, 3, 9, 0, 0).getTime() });
+  dest.close();
+  assert.deepEqual(rotated(dir), ["bot-2026-11-20T10-00-00.000.log"]);
+});
+
 test("직렬화 불가(순환 참조)여도 예외를 던지지 않고 메시지는 남긴다", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 1e9, keep: 3 });
+  const dest = createFileDestination({ file, maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0 });
   const circular: { self?: object } = {};
   circular.self = circular;
   dest.write(rec("순환 포함", { ctx: circular, category: "player", event: "player.demo" }));
@@ -140,7 +181,7 @@ test("직렬화 불가(순환 참조)여도 예외를 던지지 않고 메시지
 
 test("한 줄이 상한(LINE_MAX)을 넘으면 시각, 레벨, 카테고리, 글만 남기고 뺀 필드를 글 뒤에 적는다. 상한까지는 그대로", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 0, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0 });
   // 상한에 1바이트 모자란 줄(줄바꿈 포함)
   const base = JSON.stringify(rec("", { category: "youtube", body: "" })).length + 1;
   dest.write(rec("", { category: "youtube", body: "a".repeat(LINE_MAX - base) }));
@@ -163,7 +204,7 @@ test("한 줄이 상한(LINE_MAX)을 넘으면 시각, 레벨, 카테고리, 글
 
 test("필드가 아주 많아 상한을 넘어도 줄인 레코드는 뺀 필드 이름을 몇 개만 적어 상한 안이다", () => {
   const file = path.join(tmpdir(), "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 0, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0 });
   const many = Object.fromEntries(Array.from({ length: 20_000 }, (_, i) => [`${"k".repeat(60)}${i}`, i]));
   dest.write(rec("필드 많음", { ...many, event: "demo.many" }));
   dest.close();
@@ -178,7 +219,7 @@ test("파일을 못 열면 예외를 던지지 않고 조용히 중단한다 (�
   const blocker = path.join(tmpdir(), "blocked");
   fs.writeFileSync(blocker, "이건 파일이라 디렉터리로 못 만든다");
   const notices: string[] = []; // 안내 한 줄은 테스트 출력 대신 여기로
-  const dest = createFileDestination({ file: path.join(blocker, "bot.log"), maxBytes: 1e9, keep: 3, notice: (line) => notices.push(line) });
+  const dest = createFileDestination({ file: path.join(blocker, "bot.log"), maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0, notice: (line) => notices.push(line) });
   dest.write(rec("아무 데도 안 감"));
   dest.close();
   assert.equal(notices.length, 1, "멈춘다는 것을 한 번 알린다");
@@ -190,7 +231,7 @@ test("멈춘 파일 로그는 간격마다 다시 열어 보고, 열리면 한 �
   fs.writeFileSync(dir, "지금은 파일이라 디렉터리로 못 만든다");
   let clock = 1_000_000;
   const notices: string[] = [];
-  const dest = createFileDestination({ file: path.join(dir, "bot.log"), maxBytes: 1e9, keep: 3, notice: (line) => notices.push(line), retryMs: 30_000, now: () => clock });
+  const dest = createFileDestination({ file: path.join(dir, "bot.log"), maxBytes: 1e9, maxAgeDays: 0, totalBytes: 0, notice: (line) => notices.push(line), retryMs: 30_000, now: () => clock });
   dest.write(rec("못 남김 1"));
   clock += 10_000;
   dest.write(rec("못 남김 2")); // 아직 간격 전: 다시 열어 보지 않는다

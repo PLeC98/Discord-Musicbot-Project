@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버당 하나뿐인 현재 재생 패널의 위치(state.db). 사용자 설정이 아니라 옛 패널을 치우는 기준이다(ui/panel-location).
 
 import logger from "../infra/log/logger.ts";
@@ -9,7 +12,7 @@ import { L } from "../infra/log/text.ts";
 /** 현재 재생 패널의 위치 */
 type PanelRecord = { channelId: string | null; messageId: string };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => stateDb.get();
 
 // 서버마다 읽어 둔 위치. 없으면 null을 담는다

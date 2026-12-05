@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/background-estimate.ts: 로그인 배경 편집의 예상 저장 공간(편집 창, 편집 적용이 같이 쓴다)
 
 import { test } from "node:test";
@@ -7,7 +10,7 @@ import { cropKeyOf, estimatedBytes, inCounted } from "../../src/rules/background
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const estimate = { perSecond: [100, 200, 300, 400], stillBytes: 50, crop: FULL, counted: null };
 
-test("영상은 구간의 초마다 크기를 더한다(걸친 초는 걸친 만큼). 그림은 정지 그림 세트", () => {
+test("영상은 구간의 초마다 크기를 더한다(걸친 초는 걸친 만큼). 이미지는 정지 이미지 세트", () => {
   assert.equal(estimatedBytes(estimate, cropKeyOf(FULL), [0, 2]), 300);
   assert.equal(estimatedBytes(estimate, cropKeyOf(FULL), [0.5, 2.5]), 50 + 200 + 150);
   assert.equal(estimatedBytes(estimate, cropKeyOf(FULL), null), 50);

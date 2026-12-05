@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 토큰 세기를 도는 스레드. 긴 글을 세는 동안 봇의 이벤트 루프가 멈추지 않게 따로 돈다.
  * 받는 것 { id, texts, tokenizer } → 주는 것 { id, counted, problem? } 또는 { id, error }. problem은 젬마 파일을 읽지 못한 원인(처음 한 번)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/tool-run.ts: 외부 도구를 실행해 결과를 반환하고, 시간 상한을 넘으면 손자 프로세스까지 트리 전체를 강제 종료하고 실패한다
 
 import { test, after } from "node:test";
@@ -34,9 +37,8 @@ test("실행하지 못하면 거부된다", async () => {
 test("시간 상한을 넘기면 손자 프로세스까지 강제 종료하고 거부된다", async () => {
   const ready = path.join(dir, "grandchild-ready");
   const marker = path.join(dir, "grandchild-ran");
-  // 손자는 뜬 시각을 ready에 적고, 마커는 상한보다 늦게(12초 뒤) 쓴다. 마커가 없으면 손자도 강제 종료된 것이다.
-  // 상한(8초)은 손자가 뜬 뒤에 지나야 한다. 손자를 띄우는 순간과 강제 종료가 겹치면 taskkill /T의 하위 목록에서 손자가 빠진다.
-  // 부하가 크면 노드 프로세스 둘을 띄우는 데만 몇 초가 걸려 상한을 넉넉히 둔다
+  // 손자는 뜬 시각을 ready에 적고 상한보다 늦게(12초 뒤) 마커를 쓴다. 마커가 없으면 손자도 강제 종료된 것이다.
+  // 상한(8초)은 손자가 뜬 뒤에 지나야 한다(띄우는 순간과 겹치면 taskkill /T가 손자를 놓친다). 부하에서는 띄우는 데만 몇 초 걸려 넉넉히 둔다
   const grandchild = `const fs = require("fs"); fs.writeFileSync(process.env.GRANDCHILD_READY, String(Date.now())); setTimeout(() => fs.writeFileSync(process.env.GRANDCHILD_MARKER, "x"), 12_000)`;
   const [file, args] = node(`require("child_process").spawn(process.execPath, ["-e", process.env.GRANDCHILD_CODE], { stdio: "inherit" }); setTimeout(() => {}, 60_000)`);
   const env = { ...process.env, GRANDCHILD_CODE: grandchild, GRANDCHILD_READY: ready, GRANDCHILD_MARKER: marker };
@@ -50,7 +52,7 @@ test("시간 상한을 넘기면 손자 프로세스까지 강제 종료하고 �
   assert.equal(fs.existsSync(marker), false, "손자도 끝났다");
 });
 
-// 도구는 끝났는데 손자 프로세스가 출력 파이프를 물고 남은 경우. 손자 프로세스는 30초 뒤에 끝난다(그보다 한참 먼저 돌아오면 된다. 전체 테스트의 부하에서는 띄우는 데만 몇 초 걸린다)
+// 도구는 끝났는데 손자가 출력 파이프를 물고 30초 남는 경우. 그보다 한참 먼저 돌아오면 된다(부하에서는 띄우는 데만 몇 초 걸린다)
 const holdPipe = `require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "inherit", detached: true }).unref(); process.stdout.write("done")`;
 
 test("도구가 끝난 뒤 손자 프로세스가 출력 파이프를 물고 있어도 상한(3초)이 지나면 결과를 반환한다", async () => {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트 기준 구현: src/rules/ko-search.ts와 같은 규칙을 자모로 풀어 찾는 단순한 구현이다. 정규식 구현과 무작위 입력으로 비교한다
 
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";

@@ -1,10 +1,13 @@
-// 직접 링크 곡의 파일 태그(제목, 가수, 앨범, 앨범아트)를 찾아 기억한다. 디스코드 패널, 대시보드가 앨범아트를, 플레이어가 곡 정보를 여기서 받는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 직접 링크 곡의 파일 태그(제목, 가수, 앨범, 앨범아트)를 찾아 기억한다.
 //
 //   얻는 곳   캐시 파일의 태그(통신 없음) → 원본 링크의 헤더(SafeUrl, 곡 추가 때 읽은 것 포함). 캐시를 만들 때 넣은 것은 다운로드가 바로 알린다
 //   기억      결과는 음원 키마다(버전: 캐시 파일이면 "file:" + 다운로드 시각, 아니면 "source"). 앨범아트는 다시 인코딩한 JPEG을 바이트 상한 안에서 LRU.
 //             밀려나도 사라지지 않는다: 결과는 다시 찾고, 앨범아트는 캐시 파일에서 다시 꺼낸다(원본에서만 얻은 앨범아트는 다시 찾을 때까지 없다)
 //   찾기      한 번에 둘(지금 곡이 먼저), 같은 키는 한 번만. 통신 실패는 몇 분 뒤 다시, "없음"은 캐시 파일이 생길 때 다시
-//   알림      찾으면(태그나 앨범아트가 있으면) onFound로. 플레이어가 그 키의 곡에 반영하고 패널, 대시보드를 새로 그린다(app/main이 잇는다)
+//   알림      찾으면(태그나 앨범아트가 있으면) onFound로 알린다
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -28,13 +31,13 @@ const log = logger.child({ category: "track" });
 const TAG_LIMITS = { maxBytes: 8 * 1024 * 1024, timeoutMs: 10_000 };
 /** 홉마다의 응답 대기 */
 const ACCEPT: SafeUrl.Accept = { ...SafeUrl.DIRECT_LINK, timeoutMs: SafeUrl.HEAD_TIMEOUT_MS };
-/** 원본을 열어 판정할 때(웹 페이지, 재생목록도 받아 본다) */
+/** 원본을 열어 판정할 때 쓴다(웹 페이지, 재생목록도 받아 본다) */
 const OPEN: SafeUrl.Accept = { ...OPEN_ACCEPT, timeoutMs: SafeUrl.HEAD_TIMEOUT_MS };
 const PARALLEL = 2;
 const RETRY_MS = 5 * 60_000;
 /** 캐시 다운로드가 맡은 키를 다시 찾지 않는 시간(다운로드가 결과를 알리면 풀린다. 실패하면 이만큼 지나 풀린다) */
 const HOLD_MS = 10 * 60_000;
-/** 기억하는 결과 수, 앨범아트 바이트 */
+/** 기억하는 결과 수와 앨범아트 바이트의 상한 */
 const KEEP_RESULTS = 5000;
 const KEEP_IMAGE_BYTES = 32 * 1024 * 1024;
 /** 원본을 여는 곳(SafeUrl). 테스트가 가짜를 넘긴다 */
@@ -53,14 +56,14 @@ const images = new Map<string, { jpeg: Buffer; audioKey: string }>();
 let imageBytes = 0;
 const queue: Array<{ audioKey: string; url: string }> = [];
 const running = new Set<string>();
-/** 곡 추가 때 읽기, 원본 헤더 읽기를 끊는 함수(캐시 다운로드가 시작되면 부른다) */
+/** 곡 추가 때 읽기, 원본 헤더 읽기를 끊는 함수(캐시 다운로드가 시작되면 호출한다) */
 const sourceReads = new Map<string, () => void>();
 /** 캐시 다운로드가 맡은 키 → 풀리는 시각. 그동안 원본을 다시 찾지 않는다(같은 파일로 연결이 셋 열리지 않게) */
 const holding = new Map<string, number>();
 let listener: ((audioKey: string, found: Found) => void) | null = null;
 
 const EMPTY: TagInfo = { title: null, artist: null, album: null };
-const tagsOf = (tags: Tags | null): TagInfo => (tags ? { title: tags.title, artist: tags.artist, album: tags.album } : EMPTY);
+const tagsOf = (tags: Tags | null): TagInfo => (tags ? { title: tags.title, artist: tags.artist, album: tags.album, year: tags.year, genre: tags.genre, isrc: tags.isrc } : EMPTY);
 const fingerprintOf = (jpeg: Buffer) => crypto.createHash("sha1").update(jpeg).digest("hex").slice(0, 20);
 
 /** 이 키의 지금 버전. 캐시 파일이 있으면 그 다운로드 시각(비었으면 파일 크기, 수정 시각), 없으면 원본 */
@@ -96,7 +99,7 @@ function keepImage(audioKey: string, cover: Cover): Art {
   return { fingerprint, width: cover.width, height: cover.height };
 }
 
-/** 결과를 적고 알린다(태그나 그림이 있을 때만) */
+/** 결과를 적고 알린다(태그나 앨범아트가 있을 때만) */
 function settle(audioKey: string, version: string, tags: TagInfo, cover: Cover | null) {
   const art = cover ? keepImage(audioKey, cover) : null;
   keep(audioKey, { version, state: "found", tags, art });
@@ -138,7 +141,7 @@ function linkOrCancelled(error: unknown): boolean {
   return LINK_FAILURE_NAMES.has(String(name)) || typeof status === "number" || permanent === true;
 }
 
-/** 이어 받기(MP4의 끝 moov). 서버가 그 위치부터 주지 않으면 null */
+/** MP4의 끝 moov를 이어 받는다. 서버가 그 위치부터 주지 않으면 null */
 async function rangeFrom(url: string, start: number): Promise<Readable | null> {
   const part = await open(url, { accept: ACCEPT, from: start });
   if (SafeUrl.servedFrom({ status: part.status ?? 200, headers: part.headers ?? {} }) === start) return part;
@@ -202,10 +205,7 @@ function directKeyOf(track: Wanted): string | null {
   return audioKeyOf(track.audioUrl);
 }
 
-/**
- * 찾을 곡을 넘긴다(앞의 것이 먼저). first면 기다리는 것보다 앞에(지금 곡).
- * 이미 아는 곡, 찾는 중인 곡은 메모리에서 바로 건너뛴다(DB를 보지 않는다)
- */
+/** 찾을 곡을 넘긴다(앞의 것이 먼저). first면 기다리는 것보다 앞에 넣는다. 이미 아는 곡, 찾는 중인 곡은 DB를 보지 않고 건너뛴다 */
 function want(tracks: Iterable<Wanted | null | undefined>, { first = false } = {}) {
   const fresh: Array<{ audioKey: string; url: string }> = [];
   for (const track of tracks) {

@@ -1,4 +1,7 @@
-// /language 패널: 내 언어(누구나)와 서버 언어(서버 관리자에게만). 고르면 바로 저장하고 새 개인 언어로 다시 그린다(discord/interactions/language-handler).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// /language 패널: 내 언어(누구나)와 서버 언어(서버 관리자에게만). 선택하면 바로 저장하고 새 개인 언어로 다시 그린다.
 // 언어 이름은 그 언어로 쓴 이름이다. T는 보는 사람의 문구표(본인에게만 보이는 패널)
 
 import { ActionRowBuilder, StringSelectMenuBuilder, TextDisplayBuilder } from "discord.js";
@@ -21,7 +24,6 @@ type LanguagePanel = { mine: UserLanguage | null; auto: Language; languages: rea
 
 const menu = (id: string, placeholder: string, options: Array<{ label: string; value: string; default: boolean }>) => new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId(customId(LANGUAGE, id)).setPlaceholder(placeholder).addOptions(options));
 
-/** 패널 한 화면 */
 function languagePanel(T: BotText, { mine, auto, languages, guild }: LanguagePanel) {
   const t = T.language.panel();
   const container = frame({ icon: "web", title: t.title, body: `**${t.mine}**\n${t.mineAbout}` });

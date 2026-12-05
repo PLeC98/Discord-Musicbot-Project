@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 리퀘스트 로그 DB(ai-requests.db). AI 보조가 모델과 주고받은 것(requests)과 그 가벼운 통계(usage)를 둔다.
-// requests는 원문까지 담아 무겁다. 저장 용량(AI_LOG_MAX_MB)을 넘으면 오래된 것부터 삭제한다(store/ai-requests).
-// usage는 한 행 백 바이트 남짓이고 삭제하지 않는다(로그를 삭제해도 통계는 남는다). 백업, 내보내기에는 싣지 않는다(설정이 아니다).
+// requests는 원문까지 담아 무거워 저장 용량(AI_LOG_MAX_MB)을 넘으면 오래된 것부터 삭제한다. usage는 가벼워 삭제하지 않는다(로그를 삭제해도 통계는 남는다).
+// 설정이 아니므로 백업, 내보내기에는 담지 않는다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(삭제하고 다시 시작하라고 안내한다). 표를 더하기만 하면 버전을 올리지 않는다.
 
 import { DbFile } from "./sqlite.ts";
@@ -20,7 +23,7 @@ const aiLogDb = new DbFile({
 });
 
 function createTables(db: Db) {
-  // 목록 검색: 한국어 검색(조합 중인 글자, 초성)을 SQL에서 부른다(화면의 실시간 필터 aiLogMatches와 같은 규칙). 연결마다 단다
+  // 목록의 한국어 검색(조합 중인 글자, 초성). 화면의 실시간 필터와 같은 규칙이고, 연결마다 단다
   db.function("ko_match", { deterministic: true }, (text: unknown, q: unknown) => (koMatch(String(text ?? ""), String(q ?? "")) ? 1 : 0));
   db.exec(`
             -- 주고받은 것 하나. 키는 쓰기 전에 가렸다. 토큰 열이 NULL이면 못 읽었다. cost_usd가 NULL이면 가격 모름

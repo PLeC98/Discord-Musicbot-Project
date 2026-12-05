@@ -1,5 +1,8 @@
-// src/dashboard/routes/player.ts의 곡 추가 칸 검색(GET /player/search): 문(플레이어, 동일 음성 채널 규칙), 검색어 검사, 결과 모양, "대기열" 배지, 실패 코드.
-// 실 라우터 + 가짜 서버, 플레이어. 검색은 app.locals.findSongs로 가짜를 넘긴다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/routes/player.ts의 곡 추가 입력란 검색(GET /player/search): 문(플레이어, 동일 음성 채널 규칙), 검색어 검사, 결과 형식, "대기열" 배지, 실패 코드.
+// 실 라우터와 가짜 서버, 플레이어. 검색은 app.locals.findSongs로 가짜를 넘긴다
 
 process.env.OWNER_ID = "owner";
 
@@ -39,10 +42,10 @@ const guild = {
   },
 };
 const client = { isReady: () => true, guilds: { cache: new Map([[GUILD_ID, guild]]) } };
-const bot = fakeBot({ client, players: new Map<string, Player>(), panels: { panelChannel: async (): Promise<unknown> => null } });
+const bot = fakeBot({ client, players: new Map<string, Player>(), panels: { noticeChannel: async (): Promise<unknown> => null } });
 
 function makePlayer(queue: object[] = []) {
-  return fakePlayer({ currentTrack: null, queue, previousTracks: [], volume: 50, loop: false, pause: { userPaused: false, heldBy: null }, audioPlayer: { state: { status: "idle" } }, getCurrentTime: () => 0 });
+  return fakePlayer({ currentTrack: null, queue, previousTracks: [], volume: 50, loop: "off", pause: { userPaused: false, heldBy: null }, audioPlayer: { state: { status: "idle" } }, getCurrentTime: () => 0 });
 }
 
 // 가짜 검색: 받은 검색어를 적고 정해 둔 답(또는 던질 것)을 준다
@@ -98,7 +101,7 @@ test("검색: 검색어 검사. 빈 것, 100자 넘음, 여럿이면 400 bad-que
   assert.deepEqual(searched, ["아이 유"], "두 글자 미만은 검색 모듈까지 가지 않는다");
 });
 
-test("검색: 결과 모양. 정본 주소, 그림, 방송 중, 시작 전 방송, 스포티파이 곡. 지금 곡이나 대기열에 있는 곡은 inQueue(세 주소 중 무엇이든)", async () => {
+test("검색: 결과 모양. 정본 주소, 썸네일, 방송 중, 시작 전 방송, 스포티파이 곡. 지금 곡이나 대기열에 있는 곡은 inQueue(세 주소 중 무엇이든)", async () => {
   // 대기열: 고정한 곡(pageUrl이 입력 그대로, requestKey는 정본), 출처가 있는 자동재생 곡(유튜브 영상은 audioUrl에만)
   fresh([
     { title: "고정", pageUrl: "https://youtu.be/pinned?si=x", requestKey: "https://www.youtube.com/watch?v=pinned", audioUrl: null },

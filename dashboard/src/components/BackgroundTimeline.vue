@@ -1,7 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 배경 편집 창의 시간 막대(프리미어, 베가스 스타일). 영상은 편집 창이 쥐고, 이 컴포넌트는 시각, 구간, 정지 화면을 보이고 바꿀 값을 emit으로 알린다.
-       장면은 봇이 가져올 때 만든 장면 띠(GET …/:id/strip, 격자 WebP 한 장)를 셀마다 잘라 깐다. 띠가 아직 없으면 빈 띠 -->
-  <!-- 키로 다루려고 포커스를 받는다. 공통 포커스 테두리(3px) 대신 시간 막대 영역에 가는 1px 테두리로 포커스를 보인다 -->
+  <!-- 배경 편집 창의 시간 막대. 영상은 편집 창이 쥐고, 이 컴포넌트는 시각, 구간, 정지 화면을 표시하고 바꿀 값을 emit으로 알린다.
+       장면은 장면 띠(격자 WebP 한 장)를 셀마다 잘라 깐다 -->
+  <!-- 키로 다루려고 포커스를 받는다. 공통 포커스 테두리(3px) 대신 시간 막대 영역에 가는 1px 테두리로 포커스를 표시한다 -->
   <div class="group/tl flex flex-col gap-2 select-none outline-none focus-visible:outline-none" tabindex="0" @keydown="onKey">
     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <span class="flex items-center gap-2">
@@ -10,7 +13,7 @@
         <button type="button" :class="[ICON_BTN, 'size-9', loop && 'bg-secondary-container! text-on-secondary-container!']" :aria-pressed="loop" :aria-label="T.loop" v-tooltip="loop ? T.loopOn : T.loopOff" @click="emit('loop')"><Icon name="repeat" :size="20" /></button>
       </span>
       <div class="flex items-center gap-0.5">
-        <!-- 재생 위치를 구간 시작, 끝으로(편집기의 In, Out, 키 I, O) -->
+        <!-- 재생 위치를 구간 시작, 끝으로 삼는다(키 I, O) -->
         <BaseButton size="sm" variant="secondary" class="mr-1" v-tooltip="T.markInTip" @click="markIn">{{ T.markIn }}</BaseButton>
         <button type="button" :class="[ICON_BTN, 'size-9']" :aria-label="T.back10" v-tooltip="T.back10" @click="emit('seek', now - 10)"><Icon name="skip_previous" :size="20" /></button>
         <button type="button" :class="[ICON_BTN, 'size-9']" :aria-label="T.backFrame" v-tooltip="T.backFrame" @click="emit('seek', now - 1 / fps)"><Icon name="chevron_right" :size="22" class="rotate-180" /></button>
@@ -22,9 +25,9 @@
       <BaseButton size="sm" variant="secondary" class="justify-self-end" @click="emit('thumb')">{{ T.useAsThumb }}</BaseButton>
     </div>
 
-    <!-- 가로 스크롤 공간을 늘 비워 둔다(확대해서 스크롤바가 생겨도 창 높이가 그대로). 키보드 포커스는 감싼 요소 대신 이 띠에 기본 포커스 모양으로 -->
+    <!-- 가로 스크롤 공간을 늘 비워 둔다(확대해서 스크롤바가 생겨도 창 높이가 그대로) -->
     <div ref="scrollEl" class="overflow-x-scroll overflow-y-hidden rounded-lg bg-surface-container-highest outline-3 outline-offset-2 outline-transparent transition-[outline-color] effects-fast group-focus-visible/tl:outline-secondary" :style="SCROLLBAR" @scroll="scrollLeft = ($event.target as HTMLElement).scrollLeft">
-      <!-- 시간 0, 끝은 양옆 PAD 안쪽. 그 바깥은 구간 핸들, 마커 머리가 들어갈 빈 공간(넘치는 것은 잘라 스크롤이 생기지 않게) -->
+      <!-- 시간 0, 끝은 양옆 PAD 안쪽이다. 그 바깥은 구간 핸들, 마커 머리가 들어갈 빈 공간 -->
       <div ref="contentEl" class="relative overflow-hidden cursor-ew-resize touch-none" :style="{ width: `${contentWidth}px` }" @pointerdown="scrubStart">
         <!-- 시간 눈금 -->
         <div class="relative h-7 border-b border-outline-variant">
@@ -38,7 +41,7 @@
         </div>
         <!-- 띠: 장면, 구간 -->
         <div class="relative" :style="{ height: `${BAR_H}px` }">
-          <!-- 장면, 구간 밖 어둡게: 시간이 있는 곳(PAD 안쪽)만 -->
+          <!-- 장면, 구간 밖의 어둠은 시간이 있는 곳(PAD 안쪽)에만 깐다 -->
           <div class="absolute inset-y-0 overflow-hidden bg-black" :style="{ left: `${PAD}px`, right: `${PAD}px` }">
             <span v-for="tile in tiles" :key="tile.left" class="absolute top-0 h-full bg-no-repeat pointer-events-none" :style="tile.style"></span>
             <span class="absolute inset-y-0 left-0 bg-black/65 pointer-events-none" :style="{ width: `${x(range[0]) - PAD}px` }"></span>
@@ -54,7 +57,6 @@
       </div>
     </div>
 
-    <!-- 아래: 왼쪽 확대, 오른쪽 시작, 끝, 정지 화면 시각(누르면 그 위치로), 구간 길이 -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs nums">
       <label class="flex items-center gap-2">
         <span class="text-on-surface-variant">{{ T.zoom }}</span>
@@ -85,7 +87,7 @@ const props = defineProps<{ strip: { url: string; shape: LoginBackgroundStrip } 
 /** peek: 구간 핸들을 드래그하는 동안 그 장면만 보여 달라(재생 위치는 그대로), peekEnd: 놓았으니 재생 위치로 돌아가 달라 */
 const emit = defineEmits<{ seek: [t: number]; peek: [t: number]; peekEnd: []; toggle: []; range: [range: [number, number]]; thumb: []; loop: [] }>();
 
-/** 시간 막대의 가로 스크롤바는 다른 곳보다 굵게(드래그해서 옮기기 쉽게). thumb는 가장자리 3px을 비운 나머지(style.css) */
+/** 시간 막대의 가로 스크롤바는 드래그하기 쉽게 다른 곳보다 굵다 */
 const SCROLLBAR = { "--sb-size": "1rem", scrollbarWidth: "auto" as const };
 /** 구간 핸들의 폭(px) */
 const HANDLE_W = 12;
@@ -93,7 +95,7 @@ const HANDLE_W = 12;
 const PAD = HANDLE_W;
 /** 띠의 높이(px) */
 const BAR_H = 64;
-/** 눈금 간격 후보(초). 프레임 단위는 fps로 */
+/** 눈금 간격 후보(초). 프레임 단위는 fps로 정한다 */
 const STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 
 const scrollEl = ref<HTMLElement | null>(null);
@@ -103,7 +105,7 @@ const scrollLeft = ref(0);
 const zoomStep = ref(0);
 let observer: ResizeObserver | null = null;
 
-/** 확대: 0 ~ 100을 1 배 ~ (가장 크면 화면에 5초 남짓)배로, 지수로 */
+/** 확대 단계 0 ~ 100을 1배에서 최대 배율(화면에 5초 남짓)까지 지수로 매핑한다 */
 const maxZoom = computed(() => Math.min(64, Math.max(1, props.duration / 5)));
 const zoom = computed(() => Math.pow(maxZoom.value, zoomStep.value / 100));
 const contentWidth = computed(() => Math.max(1, Math.round(viewWidth.value * zoom.value)));
@@ -166,7 +168,7 @@ const tiles = computed(() => {
 
 const points = computed(() => [{ label: T.start, t: props.range[0], dot: "bg-primary" }, { label: T.end, t: props.range[1], dot: "bg-primary" }, ...(props.thumbAt !== null ? [{ label: T.thumbMark, t: props.thumbAt, dot: "bg-tertiary" }] : [])]);
 
-// ── 누르기, 드래그 ──
+// 누르기, 드래그
 
 /** 누른 위치의 시각(자르지 않음), 영상 안으로 자른 것 */
 const rawTimeAt = (clientX: number) => (clientX - contentEl.value!.getBoundingClientRect().left - PAD) / pxPerSec.value;
@@ -178,7 +180,7 @@ function scrubStart(e: PointerEvent) {
   el.onpointermove = (m) => emit("seek", timeAt(m.clientX));
   el.onpointerup = el.onpointercancel = () => (el.onpointermove = el.onpointerup = el.onpointercancel = null);
 }
-/** 구간 핸들: 서로 1초 안으로는 붙지 않는다. 드래그하는 동안 재생 위치는 그대로 두고 화면만 핸들 장면을 보이고, 놓으면 재생 위치로 돌아간다 */
+/** 구간 핸들: 서로 1초 안으로는 붙지 않는다. 드래그하는 동안 재생 위치는 그대로 두고 화면만 핸들 장면을 표시하고, 놓으면 재생 위치로 돌아간다 */
 function rangeStart(e: PointerEvent, side: 0 | 1) {
   const el = e.currentTarget as HTMLElement;
   el.setPointerCapture(e.pointerId);

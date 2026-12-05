@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: core 분류
 
 import { josa } from "../../../src/infra/josa.ts";
@@ -9,7 +12,7 @@ const core = {
   startupJobSkipped: ({ job, running }: { job: string; running: string }) => `${job} 건너뜀: 다른 작업(${running})이 도는 중`,
   screenBuildStarted: ({ why }: { why: string }) => `대시보드 화면 빌드 시작: ${why}`,
   screenBuildDone: ({ seconds }: { seconds: string }) => `대시보드 화면 빌드 완료: ${seconds}초`,
-  /** 화면 빌드 작업이 실패했다. reason: 끝난 사유 코드(모르면 null), exitCode: 종료 코드(없으면 null), output: 출력의 마지막 줄들 */
+  /** 화면 빌드 작업이 실패했다. reason: 끝난 사유 코드, output: 출력의 마지막 줄들 */
   screenBuildFailed: ({ reason, exitCode, output }: { reason: string | null; exitCode: number | null; output: string }) => `대시보드 화면 빌드 실패(${reason ?? "?"}${exitCode === null ? "" : `, 종료 코드 ${exitCode}`}): ${output}. 기존 화면 유지`,
   ffmpegAligned: ({ result }: { result: string }) => `ffmpeg 맞추기: ${result}`,
   /** ffmpeg 맞추기 작업이 실패했다. 값은 screenBuildFailed와 같다 */
@@ -28,13 +31,14 @@ const core = {
   rejectNoAccess: () => `접근 권한이 없음(채널이나 서버를 볼 수 없음)`,
   rejectNoPermission: () => `작업 권한이 없음`,
   rejectUnknown: () => `디스코드가 요청을 거절함`,
-  /** 디스코드가 거절한 요청 한 줄. what: 거절의 뜻, code: 디스코드 오류 번호, message: 디스코드가 준 글, request: 요청(모르면 null), guild: 서버(모르면 null), where: 어디서 새어 나왔나 */
+  /** 디스코드가 거절한 요청 한 줄. what: 거절의 뜻, code: 디스코드 오류 번호, message: 디스코드가 준 글, where: 어디서 새어 나왔나 */
   rejectionLine: ({ what, code, message, request, guild, where }: { what: string; code: number; message: string; request: string | null; guild: string | null; where: string }) => `${what} (${code}${message ? ` ${message}` : ""}) | ${request ?? "요청 모름"} | 서버 ${guild ?? "모름"} | ${where}`,
   diskSizeLookup: ({ target }: { target: string }) => `${target} 디스크 용량 statfs 조회`,
   diskFreeLookup: ({ target }: { target: string }) => `${target} 디스크 여유 공간 statfs 조회`,
   diskSizeUnknown: ({ error }: { error: string }) => `${error} (드라이브 카드에 알 수 없음으로 표시)`,
   diskFreeZero: ({ error }: { error: string }) => `${error} (여유 공간 0바이트로 처리)`,
-  alreadyRunning: ({ detail }: { detail: string }) => `이 폴더에서 봇이 이미 실행 중${detail}. 같은 폴더에서는 하나만 실행할 수 있음`,
+  /** pid: 같은 호스트에서 잠금을 쥔 프로세스, host: 다른 호스트(컨테이너)면 호스트 이름. 모르면 둘 다 null */
+  alreadyRunning: ({ pid, host }: { pid: number | null; host: string | null }) => `이 폴더에서 봇이 이미 실행 중${host ? `(다른 호스트 ${host})` : pid ? `(PID ${pid})` : ""}. 같은 폴더에서는 하나만 실행할 수 있음`,
   /** 본체 모듈을 불러오다 예외가 나서 기동을 멈췄다(오류는 err로) */
   mainLoadFailed: () => `메인 모듈 불러오기 실패(기동 중단)`,
   appEmojiImageDownloadFailed: ({ name, error }: { name: string; error: string }) => `앱 이모지 ${name} 이미지 다운로드 실패: ${error}`,
@@ -65,22 +69,53 @@ const core = {
   startupFailed: () => `봇 기동 실패:`,
   fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 database/backups에 보관)`,
   settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 database/backups에 백업)`,
-  usersDbReplaced: () => `풀어 둔 전체 백업의 사용자 데이터 DB로 교체 완료`,
+  usersDbReplaced: ({ kept }: { kept: number }) => `예약한 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 현재 값 유지)`,
+  /** count: 현재 파일에 기록 설정이 없어 사본에서 켜져 있던 개인 기록을 사용 중지로 바꾼 사람 수 */
+  usersDbPausedAbsent: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 현재 파일에 개인 청취 기록 설정이 없는 ${count}명은 사본에서 켜져 있었어도 사용 중지로 둠(다시 켜야 기록함)`,
+  auditPrune: () => `감사, 파기 기록의 보관 기간 정리`,
+  currentDbReadFailed: ({ db, error }: { db: string; error: string }) => `${db} 교체: 현재 파일 읽기 실패: ${error}`,
+  usersDbCurrentUnreadable: () => `사용자 데이터 DB 교체: 현재 파일을 읽지 못해 스냅샷 이후 바뀐 개인 청취 기록 설정을 알 수 없음. 모든 사람의 개인 기록을 사용 중지로 둠(기존 기록은 유지, 본인이 다시 켜야 함)`,
+  /** kept: 지금 파일에서 켜짐 여부와 마지막 삭제 시각을 옮긴 서버 수 */
+  listeningDbReplaced: ({ kept }: { kept: number }) => `예약한 청취 기록 DB로 교체 완료(서버 ${kept}개의 켜짐 설정과 삭제 시각은 현재 값 유지)`,
+  listeningDbCurrentUnreadable: () => `청취 기록 DB 교체: 현재 파일을 읽지 못해 서버 기록을 끈 설정과 삭제 시각 없이 스냅샷대로 복원함. 스냅샷 이후 끈 서버의 기록이 되살아났을 수 있음(서버 관리자 확인 필요)`,
   startupAborted: ({ error }: { error: string }) => `기동 중단: ${error}`,
+  /** 기동 전 DB 검사. db: DB 라벨, detail: 까닭 한 줄 */
+  dbHealthUnknown: ({ db, detail }: { db: string; detail: string }) => `${db} 손상 여부 확인 못 함(그대로 열어 봄): ${detail}`,
+  dbCorrupt: ({ db, detail }: { db: string; detail: string }) => `${db} 손상: ${detail}`,
+  /** kept: database/backups에 옮긴 깨진 파일 이름, lost: 새로 만들어 잃는 것(DB 정의의 문장) */
+  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 database/backups/${kept}로 옮기고 새로 만듦. ${lost}`,
+  /** name: 복원할 스냅샷 사본, hours: 뜬 지 지난 시간 */
+  dbRestoreCandidate: ({ db, name, hours }: { db: string; name: string; hours: number }) => `${db} 복원 후보: ${name}(${hours}시간 전, 이후 변경 사항은 사라짐)`,
+  dbNoSnapshot: ({ db }: { db: string }) => `${db}: 검사를 통과한 스냅샷 없음`,
+  dbRestoreImpossible: () => `복원할 스냅샷이 없는 DB가 있어 복원하지 않음. 깨진 파일은 SQLite의 .recover로 살릴 수 있음`,
+  dbRestoreNoTerminal: () => `대화형 터미널이 아니어서 복원 여부를 물을 수 없음. 터미널에서 다시 실행해 답하거나, 봇을 멈춘 뒤 pnpm run restore-db --yes로 복원`,
+  /** 복원만 하는 명령(pnpm run restore-db)을 --yes로 실행했다 */
+  dbRestoreByFlag: () => `--yes 옵션으로 확인 없이 복원`,
+  /** 터미널에 묻는 줄(끝의 [y/N]까지) */
+  dbRestoreQuestion: () => `위 스냅샷으로 복원한 뒤 기동할까요? [y/N] `,
+  /** 복원만 하는 명령의 확인 질문 */
+  dbRestoreOnlyQuestion: () => `위 스냅샷으로 복원할까요? [y/N] `,
+  dbRestoreDeclined: () => `복원하지 않음. 다시 실행하면 다시 물음. 직접 복원하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 봇을 시작`,
+  /** 복원만 하는 명령이 끝날 때 남기는 줄 */
+  dbNothingBroken: () => `깨진 DB 없음`,
+  dbUnchecked: () => `검사하지 못한 DB가 있어 복원을 완료하지 못함. 다른 프로그램이 DB를 사용 중인지 확인한 뒤 다시 실행`,
+  dbStillBroken: ({ db, detail }: { db: string; detail: string }) => `${db} 복원 후에도 검사 실패: ${detail}`,
+  dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 database/backups에 broken을 붙여 남김)`,
+  /** names: 남은 깨진 파일 사본(쉼표로 이음) */
+  brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 database/backups에 남아 있음(7일 뒤 지움): ${names}`,
+  brokenCopiesDropped: ({ names }: { names: string }) => `계정 삭제 처리 중이라 깨진 DB 파일 사본을 지움: ${names}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
-  backupAudioCacheMergeFailed: ({ error }: { error: string }) => `전체 백업의 오디오 캐시 병합 실패: ${error}`,
-  /** 전체 백업의 오디오 캐시를 합쳤다. items: 종류마다 불러온 수(쉼표로 이음, 불러온 것이 없으면 null) */
-  backupAudioCacheMerged: ({ items }: { items: string | null }) => `전체 백업의 오디오 캐시 병합 완료: ${items ?? "새로 불러온 것 없음"}`,
   /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
   aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,
   /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
   legacyConfigFilesLeft: ({ files }: { files: string }) => `config/의 ${files}${josa(files, "은")} 이제 읽지 않음. 운영자 패널(자동재생, 상태 문구, AI 보조 탭)에서 다시 입력하고 이 파일들은 삭제하세요`,
+  legacyFullBackupsLeft: ({ dir }: { dir: string }) => `${dir}에 이전 백업 명령(pnpm run backup)으로 만든 전체 백업이 남아 있음. 평문 .env가 들어 있으니 필요 없으면 삭제 바람`,
   logFilePath: ({ file }: { file: string }) => `로그 파일 저장 경로: ${file}`,
   fatalReportDirFailed: ({ dir, error }: { dir: string; error: string }) => `치명적 오류 진단 보고서 폴더(${dir})를 만들지 못해 보고서를 남기지 않음: ${error}`,
   commandDeployStarted: () => `슬래시 명령어 배포 시작`,
   commandDeploySkipped: ({ count }: { count: number }) => `슬래시 명령어 ${count}개 변경 없음, 배포 생략(강제 재배포: pnpm commands)`,
   commandDeployFailed: ({ error }: { error: string }) => `슬래시 명령어 배포 실패: ${error}`,
-  /** 슬래시 명령어를 배포했다. toGuild: 서버 하나에 배포했다(아니면 전역), guildId: 그 서버(모르면 null) */
+  /** 슬래시 명령어를 배포했다. toGuild: 서버 하나에 배포했다(아니면 전역) */
   commandsDeployed: ({ count, toGuild, guildId }: { count: number; toGuild: boolean; guildId: string | null }) => `슬래시 명령어 ${count}개를 ${toGuild ? `서버 ${guildId ?? "없음"}에` : "전역으로"} 배포 완료`,
   guildFaultHandleFailed: ({ guildId }: { guildId: string }) => `서버 ${guildId} 오류 처리 실패:`,
   handlerError: ({ where }: { where: string }) => `핸들러 오류 (${where}):`,
@@ -130,15 +165,37 @@ const core = {
   welcomeSkippedOld: ({ guildId }: { guildId: string }) => `서버 ${guildId}: 들어온 지 오래되어 안내 메시지를 올리지 않음`,
   welcomeNoChannel: ({ guild, guildId }: { guild: string; guildId: string }) => `새 서버 ${guild}(${guildId})에 안내 메시지를 올릴 채널이 없음(봇이 보고 쓸 수 있는 텍스트 채널 없음)`,
   fullResetFailed: ({ error }: { error: string }) => `봇 전체 초기화 실패: ${error}. 그 파일을 연 프로그램을 닫고 다시 시작하면 이어서 삭제함`,
-  snapshotDirRead: () => `설정 DB 스냅샷 폴더 읽기`,
+  snapshotDirRead: () => `DB 스냅샷 폴더 읽기`,
   oldSnapshotRemoveFailed: ({ file, error }: { file: string; error: string }) => `옛 스냅샷 삭제 실패(다음에 다시 삭제): ${file} | ${error}`,
   oldSnapshotsCleanFailed: ({ error }: { error: string }) => `옛 스냅샷 정리 실패(다음에 다시 정리): ${error}`,
   dbCopyJournalFailed: ({ file, error }: { file: string; error: string }) => `DB 사본의 저널 방식 변경 실패(읽기 전용으로 열면 -wal, -shm 파일이 생길 수 있음): ${file} | ${error}`,
-  snapshotSaved: ({ name }: { name: string }) => `설정 DB 스냅샷 기록: ${name}`,
-  snapshotSaveFailed: ({ error }: { error: string }) => `설정 DB 스냅샷 기록 실패: ${error}`,
+  /** set: 묶음 이름(종류와 날짜) */
+  snapshotSaved: ({ set }: { set: string }) => `DB 스냅샷 생성: ${set}`,
+  snapshotSaveFailed: ({ error }: { error: string }) => `DB 스냅샷 생성 실패: ${error}`,
+  /** db: 사본이 검사에 걸린 DB(settings, users, listening), detail: 검사 결과 첫 줄이나 여는 오류 */
+  snapshotCheckFailed: ({ db, detail }: { db: string; detail: string }) => `${db} 사본 검사 실패(원본 DB가 깨졌을 수 있음, 이번 사본은 버리고 기존 스냅샷은 그대로 둠): ${detail}`,
+  snapshotNoSpace: ({ needMb, freeMb }: { needMb: number; freeMb: number }) => `DB 스냅샷 건너뜀: 여유 공간 부족(필요 ${needMb}MB, 여유 ${freeMb}MB)`,
+  snapshotJobFailed: ({ error }: { error: string }) => `스냅샷 워커 작업 실패: ${error}`,
+  snapshotJobTimedOut: ({ minutes }: { minutes: number }) => `스냅샷 워커 작업 시간 초과(${minutes}분, 워커 종료)`,
+  snapshotWorkerExited: ({ code }: { code: number }) => `스냅샷 워커가 응답 없이 종료됨(종료 코드 ${code})`,
+  /** rows: 스냅샷 사본에서 지운 행 수, files: 지운 것이 있던 사본 수 */
+  snapshotsErased: ({ rows, files }: { rows: number; files: number }) => `삭제한 청취 기록을 스냅샷에서도 삭제: ${rows}행, 사본 ${files}개`,
+  /** file: 계정 삭제의 작업 큐와 묘비 파일(database/erasures.json) */
+  /** count: 계정을 지운 사람이라 복원할 사본에서 뺀 사람 수 */
+  restoreErasedDropped: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 계정을 지운 ${count}명은 사본에서도 뺌`,
+  restoreErasureKeyMismatch: () => `다른 SECRETS_KEY로 남긴 계정 삭제 기록이 있어 복원하지 않음(지운 사람이 되살아날 수 있음). .env의 SECRETS_KEY를 그때 값으로 맞추거나 30일 뒤에 복원`,
+  erasuresUnreadable: ({ file }: { file: string }) => `계정 삭제 기록을 읽지 못함(${file}). 복원과 사본 지우기를 멈춤. 파일을 확인하거나 지운 뒤 다시 시작`,
+  snapshotEraseFailed: ({ error }: { error: string }) => `스냅샷에 청취 기록 삭제 반영 실패(한 시간 뒤 재시도): ${error}`,
+  /** 사본 하나를 고치는 데 필요한 빈 공간(작업 파일과 VACUUM)이 모자라다 */
+  snapshotEraseNoSpace: ({ name, needMb, freeMb }: { name: string; needMb: number; freeMb: number }) => `${name}: 빈 공간 부족(필요 ${needMb}MB, 남은 ${freeMb}MB), 사본은 그대로 둠`,
+  /** problem: 작업 파일의 검사나 원본과의 대조에 걸린 까닭(영문 그대로) */
+  snapshotEraseRefused: ({ name, problem }: { name: string; problem: string }) => `${name}: 삭제 결과가 검사를 통과하지 못해 교체 안 함(${problem})`,
+  /** 계정 삭제를 요청하고 7일이 지나도 고치지 못해 사본째 지웠다 */
+  snapshotCopyDropped: ({ name, error }: { name: string; error: string }) => `${name}: 지운 계정의 데이터를 7일 안에 빼지 못해 사본을 지움(${error})`,
+  snapshotEraseSwapFailed: ({ name }: { name: string }) => `${name}: 고친 사본으로 바꾸지 못함(파일 사용 중), 사본은 그대로 둠`,
   snapshotNotFound: ({ name }: { name: string }) => `없는 스냅샷: ${name}`,
-  stagedSettingsDbNoteReadFailed: ({ error }: { error: string }) => `예약한 설정 DB의 설명 읽기 실패: ${error}`,
-  replacedSettingsDbReadFailed: ({ error }: { error: string }) => `교체할 설정 DB 읽기 실패(파일 그대로 남김): ${error}`,
+  stagedDbNoteReadFailed: ({ file, error }: { file: string; error: string }) => `예약한 복원(${file})의 설명 읽기 실패: ${error}`,
+  replacedDbReadFailed: ({ file, error }: { file: string; error: string }) => `교체할 ${file} 읽기 실패(파일을 그대로 복사해 남김): ${error}`,
   stagedSettingsDbSkipped: ({ source, error, stagedFile }: { source: string; error: string; stagedFile: string }) => `예약한 ${source} 교체 건너뜀: ${error}. 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
   stagedSettingsDbApplyFailed: ({ source, error }: { source: string; error: string }) => `예약한 ${source} 교체 실패: ${error}. settings.db를 연 프로그램을 닫고 다시 시작하세요`,
   dbVacuumStarted: ({ db, sizeMb }: { db: string; sizeMb: number }) => `${db}를 한 번 다시 씀(삭제한 공간을 돌려주는 설정, ${sizeMb}MB)`,
@@ -146,8 +203,10 @@ const core = {
   dbWalBusy: ({ db }: { db: string }) => `${db}의 -wal 줄이기 실패(다른 프로그램이 읽는 중). 봇이 쓰는 동안 차차 줄어듦`,
   dbWalTruncateFailed: ({ db, error }: { db: string; error: string }) => `${db}의 -wal 줄이기 실패: ${error}`,
   databasesOpened: () => `DB 준비 완료 (설정, 사용자 데이터, 실행 상태, 캐시, AI 리퀘스트 로그, 로그인 세션)`,
-  stagedUsersDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `풀어 둔 사용자 데이터 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
-  stagedUsersDbApplyFailed: ({ error }: { error: string }) => `풀어 둔 사용자 데이터 DB 교체 실패: ${error}. users.db를 연 프로그램을 닫고 다시 시작하세요`,
+  stagedUsersDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 사용자 데이터 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
+  stagedListeningDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 청취 기록 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
+  stagedListeningDbApplyFailed: ({ error }: { error: string }) => `예약한 청취 기록 DB 교체 실패: ${error}. listening.db를 연 프로그램을 닫고 다시 시작하세요`,
+  stagedUsersDbApplyFailed: ({ error }: { error: string }) => `예약한 사용자 데이터 DB 교체 실패: ${error}. users.db를 연 프로그램을 닫고 다시 시작하세요`,
   appSettingsFetch: () => `디스코드 앱 설정 불러오기`,
   commandDeployScopeFailed: ({ scope, error }: { scope: string; error: string }) => `명령어 배포 실패(${scope}): ${error}`,
   guildFaultStopped: () => `되풀이 오류로 멈춤`,
@@ -160,6 +219,7 @@ const core = {
   newGuildWelcome: ({ guildId }: { guildId: string }) => `새 서버 ${guildId}의 안내 메시지`,
   returnedGuildSubscribersFetch: () => `다시 쓸 수 있게 된 서버의 대시보드 구독자 가져오기`,
   voiceStateEvent: () => `음성 상태`,
+  gatewayResyncEvent: () => `게이트웨이 재연결 뒤 음성 상태 재동기화`,
   /** 디스코드 이벤트 핸들러(새어 나온 오류의 자리). name: 이벤트 이름 그대로 */
   eventHandler: ({ name }: { name: string }) => `${name}`,
   /** 서버를 모른 채 새어 나온 오류의 자리: 클라이언트 오류 이벤트, 처리되지 않은 거부, 잡히지 않은 예외 */
@@ -214,12 +274,14 @@ const core = {
   settingsDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `설정 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 설정을 지우지 않도록 새로 만들지 않음. 이 DB를 만든 버전의 봇으로 실행하세요`,
   snapshotDirListFailed: ({ dir, error }: { dir: string; error: number | string }) => `${dir} | ${error} (빈 목록으로 처리)`,
   dbSchemaMismatch: ({ db, dbVersion, botVersion, file, lost }: { db: string; dbVersion: number; botVersion: number; file: string; lost: string }) => `${db} 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 이 파일(같은 이름의 -wal, -shm 포함)을 삭제한 뒤 다시 시작하면 새로 만듦. 삭제하면 ${lost}`,
-  /** DB 파일을 열기 전에 썼다. db: DB 라벨 */
   /** kind: 저장한 곳(bot 봇 기본 언어, guild 서버 언어, user 개인 언어), id: 서버나 사용자 ID(봇 기본 언어면 빈 글) */
   savedLanguageUnavailable: ({ kind, id, tag }: { kind: "bot" | "guild" | "user"; id: string; tag: string }) => `${kind === "bot" ? "봇 기본 언어" : kind === "guild" ? `서버 ${id}의 서버 언어` : `사용자 ${id}의 개인 언어`} ${tag}는 지금 쓸 수 없는 언어라 건너뜀(다음 순서의 언어로 표시)`,
-  dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 불렀다(store/stores.open을 먼저)`,
+  /** DB를 열기 전에 호출했다. db: DB 라벨 */
+  dbNotOpen: ({ db }: { db: string }) => `${db}${josa(db, "을")} 열기 전에 호출했다(store/stores.open을 먼저)`,
   stateDbLabel: () => `실행 상태 DB`,
-  stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널이 사라짐`,
+  stateDbLost: () => `저장된 대기열, 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널, 연간 리캡 공지를 올린 기록이 사라짐`,
+  listeningDbLabel: () => `청취 기록 DB`,
+  listeningDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `청취 기록 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 다시 만들 수 없는 기록이라 새로 만들지 않음. 이 파일(같은 이름의 -wal, -shm 포함)을 다른 곳으로 옮긴 뒤 다시 시작하면 빈 기록으로 시작함`,
   usersDbLabel: () => `사용자 데이터 DB`,
   usersDbSchemaMismatch: ({ dbVersion, botVersion, file }: { dbVersion: number; botVersion: number; file: string }) => `사용자 데이터 DB 구조가 이 봇과 맞지 않음(DB v${dbVersion}, 봇 v${botVersion}): ${file}. 사람들의 선택을 지우지 않도록 새로 만들지 않음. 이 DB를 만든 버전의 봇으로 실행하세요`,
   bgutilAutoInstallCheckFailed: ({ error }: { error: string }) => `bgutil 자동 설치 판정 실패: ${error}`,

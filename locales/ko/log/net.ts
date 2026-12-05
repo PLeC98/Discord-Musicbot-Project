@@ -1,4 +1,7 @@
-// 로그 문구: 바깥 요청(infra/safe-url). 요청 실패, 응답과 본문의 시간 상한, 다운로드 크기 상한. 직접 링크, 썸네일, AI 등 여러 분류의 줄에 값으로 들어간다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 바깥 요청(infra/safe-url). 여러 분류의 줄에 값으로 들어간다
 
 const net = {
   requestCancelled: () => `요청이 취소됨`,
@@ -22,7 +25,7 @@ const net = {
   httpStatus: ({ status }: { status: number }) => `HTTP ${status}`,
   /** detail: 응답 본문 앞부분(바깥 글. 없으면 빈 글) */
   httpStatusFrom: ({ status, host, detail }: { status: number; host: string; detail: string }) => `HTTP ${status} (${host})${detail ? `: ${detail}` : ""}`,
-  /** GraphQL은 실패해도 200에 errors를 싣는다 */
+  /** GraphQL은 실패해도 200에 errors를 담는다 */
   graphqlErrors: ({ host, errors }: { host: string; errors: string }) => `GraphQL 오류 (${host}): ${errors}`,
 };
 

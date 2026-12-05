@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // test/helpers/config.ts: 테스트용 설정 덮어쓰기 창구가 바꾼 것을 빠짐없이 되돌리는지 본다.
 
 import { test } from "node:test";

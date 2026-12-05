@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Events } from "discord.js";
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "events" });
@@ -16,12 +19,13 @@ import { isShuttingDown } from "../../infra/shutdown-state.ts";
 import { readsMessageContent } from "../../infra/gateway-intents.ts";
 import { MessageType, type Message } from "discord.js";
 import { publicText } from "../../ui/language.ts";
+import { discordLook } from "../../ui/mentions.ts";
 import { L } from "../../infra/log/text.ts";
 
 const USER_MESSAGE_DELETE_MS = 1500; // 곡 요청 메시지를 삭제하기까지
-const UNREADABLE_REPEAT_MS = 60_000; // 메시지 내용을 읽지 못한다는 안내를 같은 사람에게 다시 하기까지
+const UNREADABLE_REPEAT_MS = 60_000; // 메시지 내용을 읽지 못한다는 안내를 같은 사람에게 다시 하기까지의 간격
 
-// 메시지 내용을 읽지 못한다고 안내한 때. 서버와 사람마다
+// 메시지 내용을 읽지 못한다고 안내한 때. 서버와 사람마다 둔다
 const toldUnreadable = new Map<string, number>();
 
 /** 검색어: 봇 멘션(<@id>, <@!id>)을 뺀 메시지 내용 */
@@ -41,7 +45,8 @@ async function answerUnreadable(message: Message<true>) {
   if (now - (toldUnreadable.get(key) ?? -Infinity) < UNREADABLE_REPEAT_MS) return;
   toldUnreadable.set(key, now);
   for (const [k, at] of toldUnreadable) if (now - at >= UNREADABLE_REPEAT_MS) toldUnreadable.delete(k);
-  const notice = publicText(message.guild.id).errors.notice("text-entry-off");
+  const T = publicText(message.guild.id);
+  const notice = T.errors.notice("text-entry-off", {}, discordLook(T, message.guild.id));
   const reply = await message.reply(post(noticeFrame(notice)));
   scheduleDelete(reply, noticeMs(notice));
 }
@@ -67,7 +72,7 @@ const exported: ClientEvent<Events.MessageCreate> = {
     if (!message.inGuild()) return;
     const content = await requestIn(message);
     if (!content) return;
-    // 전용 채널의 답은 채널에 보이므로 서버 언어
+    // 전용 채널의 응답은 채널에 보이므로 서버 언어로 쓴다
     const T = publicText(message.guild.id);
 
     const member = message.member;

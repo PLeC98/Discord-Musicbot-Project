@@ -1,4 +1,7 @@
-// 점 표기 경로(a.b.c)로 중첩 객체의 필드에 값을 넣고 뺀다. AI 요청 본문에 모델 필드와 추가 파라미터를 넣을 때 쓴다. 화면도 부르는 Node 없는 모듈
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 점 표기 경로(a.b.c)로 중첩 객체의 필드에 값을 넣고 뺀다. AI 요청 본문에 모델 필드와 추가 파라미터를 넣을 때 쓴다. 화면도 쓰므로 Node를 import하지 않는다
 
 type Body = Record<string, unknown>;
 

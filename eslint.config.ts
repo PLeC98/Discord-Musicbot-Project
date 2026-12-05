@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ESLint flat config. 목적은 버그 탐지(미사용 변수·미정의 참조·await 실수 등)
 // 코드 모양은 Prettier 담당 - eslint-config-prettier로 스타일 규칙을 전부 끔
 // ESLint 가 이 파일을 jiti 로 읽는다(타입은 뿌리 tsconfig 가 본다)

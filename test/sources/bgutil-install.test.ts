@@ -1,6 +1,8 @@
-// src/sources/bgutil/: 버전 폴더에 받기(install), 기록(state), 봇이 읽는 번들(bundle), 기동 정리(cleanup), 실행 테스트(trial).
-// 받기의 체크아웃, npm, tsc, 실행 테스트는 가짜다(가짜 체크아웃은 server/package.json과 lockfile을 쓰고, 가짜 tsc가 build/main.js를 쓴다).
-// 실행 테스트 자체는 /ping에 응답하는 작은 가짜 서버 파일을 실제로 띄운다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/sources/bgutil/: 버전 폴더에 다운로드(install), 기록(state), 봇이 읽는 번들(bundle), 기동 정리(cleanup), 실행 테스트(trial).
+// 다운로드의 체크아웃, npm, tsc는 가짜이고(가짜 tsc가 build/main.js를 쓴다), 실행 테스트 자체는 /ping에 응답하는 작은 가짜 서버를 실제로 띄운다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -15,6 +17,7 @@ import { trialRun } from "../../src/sources/bgutil/trial.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
 import { acquireInstanceLock } from "../../src/infra/instance-lock.ts";
 import { testText } from "../helpers/log-text.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "bgutil-install-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -43,11 +46,11 @@ const stateOf = (dir: string): BgutilState => {
   assert.equal(read.kind, "ok");
   return (read as { state: BgutilState }).state;
 };
-const names = (dir: string) => fs.readdirSync(dir).sort();
+const names = folderNames;
 
 /**
  * 가짜 입출력. version: 가짜 체크아웃의 서버 버전, scripts: 서버 package.json의 scripts, trialOk: 실행 테스트 결과.
- * during: 체크아웃한 뒤 할 일(다른 프로세스가 먼저 옮기는 것을 흉내 낸다). calls: 부른 순서
+ * during: 체크아웃한 뒤 할 일(다른 프로세스가 먼저 옮기는 것을 흉내 낸다). calls: 호출한 순서
  */
 function fakeIo(over: { version?: string; scripts?: Record<string, string>; trialOk?: boolean; during?: () => void; clock?: number } = {}) {
   const calls: string[] = [];
@@ -201,7 +204,7 @@ test("기동 정리: 기록에 없는 버전 폴더와 끝난 받기의 임시 �
 test("실행 테스트: /ping이 기대한 버전으로 답하면 ok, 다른 버전이면 실패. 어느 쪽이든 서버가 끝난 뒤에 돌아간다", { timeout: 60_000 }, async () => {
   const server = path.join(fresh(), "server");
   fs.mkdirSync(path.join(server, "build"), { recursive: true });
-  // bgutil 서버처럼 -p 포트, -H 주소로 열고 /ping에 버전을 답한다
+  // bgutil 서버처럼 -p 포트, -H 주소로 열고 /ping에 버전으로 응답한다
   fs.writeFileSync(
     path.join(server, "build", "main.js"),
     `const http = require("node:http");

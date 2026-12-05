@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/blank-thumbnail.ts: 투명 썸네일 PNG(서명, 크기, RGBA, 체크섬)
 
 import { test } from "node:test";

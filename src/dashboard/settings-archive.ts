@@ -1,20 +1,14 @@
-// 설정 내보내기, 불러오기. ZIP 하나: settings.json(사람이 읽는 JSON) + 파비콘이면 favicon/(파비콘 폴더 그대로: index.json, 이미지 png). 공유 타입은 contract/settings-archive.
-//   settings  봇 설정만: 운영 설정값(PC에 매인 쿠키 출처, POToken 쓰기도), 장르, 활동 문구, AI 설정, 프롬프트. 서버별 설정, 키, 쿠키는 없다(설정 스냅샷, 명령 전체 백업에 든다).
-//   favicon   파비콘: 슬롯, 기록(봇 설정 백업에는 들지 않는다. 봇 설정과 함께 파비콘을 담은 옛 형식 파일도 불러온다)
-//   login-background  로그인 배경: 다 만든 배경, 화면 값, 한도(login-background/archive). 불러오면 통째로 바꾼다
-//   audio-cache  오디오 캐시: 캐시 파일, 링크 데이터, 직접 지정한 음원, 연령 제한, SponsorBlock 구간(audio-cache-archive). 불러오면 지금 캐시에 합친다
-// 내보내기는 담을 항목을 넘기고 경로가 스트리밍으로 쓴다(writeZip). 불러오기는 올린 파일(archive-uploads)을 열어 중앙 디렉터리만 읽고 필요한 항목만 메모리로 읽는다
-// .env는 어느 쪽에도 없다. 대시보드는 비밀을 읽어 내지도, .env를 쓰지도 않는다(그건 봇 폴더의 몫: scripts/backup).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 설정 내보내기, 불러오기. ZIP 하나에 settings.json(사람이 읽는 JSON)과 종류에 따라 favicon/(파비콘 폴더 그대로), 로그인 배경, 오디오 캐시를 담는다.
+// 봇 설정에는 서버별 설정, 키, 쿠키가 없고 .env는 어느 종류에도 없다. 대시보드는 비밀을 읽어 내지도, .env를 쓰지도 않는다.
 // 불러오기는 선택한 항목을 모두 저장과 같은 검사로 먼저 보고, DB는 한 트랜잭션으로 쓴다(하나라도 틀리면 아무것도 바꾸지 않는다).
-// 로그인 배경은 DB 앞에 풀어 두고(실패하면 푼 것만 삭제한다), 파비콘, 로그인 배경은 DB 뒤에 교체한다.
 // 남이 준 파일일 수 있으니 바깥으로 나가는 값(AI 요청이 가는 곳, 봇 웹사이트 주소), PC에 매인 값(쿠키 출처, POToken)이 바뀌면 미리 보기가 표시해 준다.
-// 불러온 뒤 다시 시작해야 적용되는 값이 바뀌었거나 쿠키 출처가 바뀌었으면 응답이 알린다(화면이 다시 시작 창, 연령 제한 탭 안내를 연다).
 
 import { rule, type RuleCode, type RuleProblem } from "../rules/rule-problem.ts";
 import { logRuleLine, ruleLogText } from "../rules/text/index.ts";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { openZip, type ZipInput } from "../infra/zip.ts";
 import { BOT_VERSION } from "../infra/version.ts";
 import { codedError } from "../rules/error-kind.ts";
@@ -38,9 +32,7 @@ import { asText, type LogText } from "../infra/log/log-text.ts";
 const FORMAT = 1;
 const JSON_NAME = "settings.json";
 const FAVICON_DIR = "favicon/";
-// 명령 전체 백업(app/full-backup)에만 있는 항목
-const FULL_BACKUP_MARK = "database/settings.restore.db";
-// settings.json 하나의 상한. 설정 문서는 크지 않다(장르 수십 개, 프롬프트 몇 KB)
+// settings.json 하나의 상한(설정 문서는 크지 않다)
 const JSON_MAX_BYTES = 4 * 1024 * 1024;
 // 파비콘 파일을 모두 합친 상한(슬롯 일곱 × 기록 여섯 × png 두 장 남짓)
 const FAVICON_MAX_BYTES = 64 * 1024 * 1024;
@@ -66,7 +58,7 @@ type ArchiveJson = {
   /** settings만 */
   tunables?: Record<string, string>;
   documents?: Partial<Record<DocItem, unknown>>;
-  /** favicon만(옛 형식 파일은 settings에도). 함께 담은 파비콘 파일 이름(favicon/ 아래, index.json과 이미지 png). index.json이 없으면 파비콘이 없는 파일로 본다 */
+  /** favicon만(옛 형식 파일은 settings에도). 함께 담은 파비콘 파일 이름(favicon/ 아래). index.json이 없으면 파비콘이 없는 파일로 본다 */
   favicons?: string[];
 };
 
@@ -90,7 +82,7 @@ const jsonEntry = (json: ArchiveJson) => ({ name: JSON_NAME, data: Buffer.from(`
 const KEEP_NOTHING = () => undefined;
 
 /**
- * 지금 설정 중 그 종류를 ZIP에 담을 항목으로(경로가 스트리밍으로 쓴다). release는 다 보냈거나 끊겼을 때 부른다(오디오 캐시가 담을 파일을 지키는 것을 푼다)
+ * 지금 설정 중 그 종류를 ZIP에 담을 항목들을 만든다. release는 다 보냈거나 끊겼을 때 호출한다(오디오 캐시가 담을 파일을 지키는 것을 푼다)
  * @param withFiles  오디오 캐시: 캐시 파일까지(아니면 행 목록만)
  */
 function build(kind: ArchiveKind, { withFiles = true }: { withFiles?: boolean } = {}): { inputs: ZipInput[]; release: () => void } {
@@ -111,8 +103,6 @@ function parse(file: string): Parsed {
   const zipped = openZip(file);
   try {
     const entry = zipped.entries.find((one) => one.name === JSON_NAME);
-    // 명령 전체 백업(pnpm run backup)은 봇 폴더에 풀어 덮어쓰는 것이라 여기서 불러오지 않는다
-    if (!entry && zipped.entries.some((one) => one.name === FULL_BACKUP_MARK)) throw badArchive(rule("archive-full-backup"));
     if (!entry) throw badArchive(rule("archive-no-json", { name: JSON_NAME }));
     if (entry.size > JSON_MAX_BYTES) throw badArchive(rule("archive-json-big", { name: JSON_NAME }));
     let json: unknown;
@@ -157,7 +147,7 @@ function pinWarnings(value: Record<string, unknown>, now: Record<string, string>
   return [...(ytdlp[0] !== ytdlp[1] ? [rule("archive-ytdlp-pin", { from: ytdlp[1], to: ytdlp[0] })] : []), ...(bgutilMoved ? [rule("archive-bgutil-pin", { from: bgutil[1], to: bgutil[0] })] : [])];
 }
 
-/** keepScope: 불러오는 사람이 앱 소유자가 아니다. 봇 운영자 범위는 지금 값을 그대로 둔다(store/tunables 의 OPERATOR_SCOPE) */
+/** keepScope: 불러오는 사람이 앱 소유자가 아니다. 봇 운영자 범위는 현재 값을 그대로 둔다(store/tunables 의 OPERATOR_SCOPE) */
 function tunablesRow(json: Partial<ArchiveJson>, keepScope: boolean): ArchiveRow {
   if (!isTable(json.tunables)) return absent("tunables");
   const value = json.tunables;
@@ -216,7 +206,7 @@ function docRow(item: DocItem, json: Partial<ArchiveJson>, aiDoc: unknown): Arch
   return { item, inFile: true, same: stable(value) === stable(documents.get(item)), problems: docProblems(item, value, aiDoc), warnings: docWarnings(item, value), count: null };
 }
 
-// 파비콘 검사에 걸린 이유를 한 줄로
+// 파비콘 검사에 걸린 사유마다의 문제 코드
 const FAVICON_WHY: Record<appearance.FaviconFault, RuleCode> = { index: "archive-favicon-index", missing: "archive-favicon-missing", broken: "archive-favicon-broken" };
 
 /** 파일에 파비콘이 있는지: 목록(index.json)이 함께 담겼어야 한다 */
@@ -236,7 +226,7 @@ async function faviconRow(parsed: Parsed): Promise<ArchiveRow> {
   return { item: "favicon", inFile: true, same: stable(now) === stable(theirs), problems, warnings: [], count };
 }
 
-// 프롬프트를 따질 때 볼 AI 설정: 파일의 것을 함께 불러오면 그것, 아니면 지금 것
+// 프롬프트를 따질 때 볼 AI 설정: 파일의 것을 함께 불러오면 그것, 아니면 현재 값
 function aiDocFor(json: Partial<ArchiveJson>, takingAi: boolean) {
   const fromFile = isTable(json.documents) ? json.documents.ai : undefined;
   return takingAi && fromFile !== undefined ? fromFile : documents.get("ai");
@@ -262,8 +252,7 @@ function itemsOf(parsed: Parsed): ArchiveItem[] {
   return hasFavicons(parsed) ? [...items, "favicon"] : items;
 }
 
-/** 파일을 읽어 항목마다 지금과 같은지, 검사 문제, 바깥으로 나가는 값의 변화를 본다. 아무것도 바꾸지 않는다 */
-/** keepScope: 불러오는 사람이 앱 소유자가 아니다(봇 운영자 범위는 그대로 둔다) */
+/** 파일을 읽어 항목마다 지금과 같은지, 검사 문제, 바깥으로 나가는 값의 변화를 본다. 아무것도 바꾸지 않는다. keepScope: 불러오는 사람이 앱 소유자가 아니다 */
 async function preview(file: string, { keepScope = false }: { keepScope?: boolean } = {}): Promise<Omit<ArchivePreview, "token">> {
   const parsed = parse(file);
   const { json } = parsed;
@@ -289,7 +278,7 @@ const ITEM_LABELS: Record<ArchiveItem, LogText> = {
   "audio-sponsorblock": L.dashboard.archiveItemAudioSponsorblock(),
 };
 
-// 선택한 항목이 모두 파일에 있고 검사를 지나는지. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제, 메시지는 "항목: 원인" 줄). 지나면 저장할 파비콘, 불러올 로그인 배경(선택하지 않았으면 null)
+// 선택한 항목이 모두 파일에 있고 검사를 지나는지 본다. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제)를 던지고, 지나면 저장할 파비콘과 불러올 로그인 배경(선택하지 않았으면 null)을 돌려준다
 async function checkChosen(parsed: Parsed, items: ArchiveItem[], keepScope: boolean): Promise<{ favicons: appearance.Prepared | null; background: loginBackground.Plan | null }> {
   const aiDoc = aiDocFor(parsed.json, items.includes("ai"));
   const background = items.includes("login-background") ? await loginBackground.check(parsed.file) : null;
@@ -306,7 +295,7 @@ async function checkChosen(parsed: Parsed, items: ArchiveItem[], keepScope: bool
   return { favicons: checked?.ok ? checked.prepared : null, background: background?.plan ?? null };
 }
 
-// 앱 소유자가 아니면 봇 운영자 범위는 지금 값을 그대로 쓴다(파일의 값을 버린다)
+// 앱 소유자가 아니면 봇 운영자 범위는 현재 값을 그대로 쓴다(파일의 값을 버린다)
 function keptScope(value: Record<string, unknown>, keepScope: boolean): Record<string, unknown> {
   if (!keepScope) return value;
   const { [SCOPE_KEY]: _ignored, ...rest } = value;
@@ -332,12 +321,10 @@ async function beforeWrite(items: ArchiveItem[], before?: () => Promise<unknown>
 }
 
 /**
- * 선택한 항목을 불러온다. 파일에 없거나 검사에 걸린 항목이 있으면 CONFIG_INVALID(problems: "항목: 원인")로 아무것도 바꾸지 않는다.
- * before: 쓰기 직전(설정 DB 항목일 때만, 스냅샷). go: 쓰기 바로 앞의 확인(대시보드: 세션이 살아 있나. 예외를 던지면 풀어 둔 로그인 배경을 버리고 아무것도 쓰지 않는다).
- * 결과의 restart: 다시 시작해야 적용되는 값이 기동 시 값과 다르다, cookiesSource: 쿠키 출처가 바뀌었으면 새 값(꺼졌거나 그대로면 null).
- * 쓴 뒤의 오디오 캐시 합치기는 끝까지 한다
+ * 선택한 항목을 불러온다. 파일에 없거나 검사에 걸린 항목이 있으면 CONFIG_INVALID로 아무것도 바꾸지 않는다. 쓴 뒤의 오디오 캐시 합치기는 끝까지 한다.
+ * before: 쓰기 직전에 호출한다(설정 DB 항목일 때만, 스냅샷). go: 쓰기 바로 앞의 확인(예외를 던지면 풀어 둔 로그인 배경을 버리고 아무것도 쓰지 않는다). keepScope: 불러오는 사람이 앱 소유자가 아니다.
+ * 결과의 restart: 다시 시작해야 적용되는 값이 기동 시 값과 다르다, cookiesSource: 바뀐 쿠키 출처(꺼졌거나 그대로면 null)
  */
-/** keepScope: 불러오는 사람이 앱 소유자가 아니다(봇 운영자 범위는 그대로 둔다) */
 async function apply(file: string, items: ArchiveItem[], { before, go, keepScope = false }: { before?: () => Promise<unknown>; go?: () => void; keepScope?: boolean } = {}): Promise<ArchiveImported> {
   const parsed = parse(file);
   const { favicons, background } = await checkChosen(parsed, items, keepScope);
@@ -346,7 +333,6 @@ async function apply(file: string, items: ArchiveItem[], { before, go, keepScope
   const cookiesBefore = tunables.view().values[COOKIES_KEY] ?? "";
   let docItems: DocItem[];
   try {
-    // 스냅샷은 설정 DB의 것이라 DB 항목을 불러올 때만(파비콘, 로그인 배경만이면 뜨지 않는다. 불러오기 전 스냅샷은 몇 개만 남는다)
     await beforeWrite(items, before, go);
     docItems = writeChosen(parsed.json, items, keepScope);
   } catch (error) {
@@ -364,37 +350,12 @@ async function apply(file: string, items: ArchiveItem[], { before, go, keepScope
   return { ...importedOf(items, cookiesBefore), ...(added ? { added } : {}) };
 }
 
-// 불러온 뒤 알릴 것: 다시 시작해야 적용되는 값, 바뀐 쿠키 출처(꺼졌거나 그대로면 null)
 function importedOf(items: ArchiveItem[], cookiesBefore: string): ArchiveImported {
   const after = tunables.view();
   const cookies = after.values[COOKIES_KEY] ?? "";
   return { imported: items, restart: items.includes("tunables") && after.pending.length > 0, cookiesSource: cookies && cookies !== cookiesBefore ? cookies : null };
 }
 
-/** 명령 전체 백업이 풀어 둔 오디오 캐시 번들의 이름(DB 폴더 안). 다음 기동이 합친 뒤 삭제한다 */
-const STAGED_AUDIO = "audio-cache.restore.zip";
-
-/**
- * 기동 시(설정을 올린 뒤, 봇을 켜기 전). 명령 전체 백업의 오디오 캐시 번들이 있으면 대시보드 불러오기와 같은 합치기로 파일에 있는 항목을 모두 불러오고 삭제한다.
- * 번들이 없으면 null. 읽을 수 없는 번들(ZIP이 깨졌거나 오디오 캐시가 아님)은 삭제하고 예외를 던진다(매번 다시 하지 않게). 그 밖의 실패는 번들을 남기고 예외를 던진다(다음 기동이 다시 한다)
- */
-async function applyStagedAudio(dir: string): Promise<ArchiveImported | null> {
-  const file = path.join(dir, STAGED_AUDIO);
-  if (!fs.existsSync(file)) return null;
-  try {
-    const shown = await preview(file);
-    if (shown.kind !== "audio-cache") throw badArchive(rule("archive-not-audio"));
-    const items = shown.rows.filter((row) => row.inFile).map((row) => row.item);
-    const done = items.length ? await apply(file, items) : { imported: [], restart: false, cookiesSource: null };
-    fs.rmSync(file, { force: true });
-    return done;
-  } catch (error) {
-    const code = (error as { code?: unknown }).code;
-    if (code === "BAD_ZIP" || code === "BAD_ARCHIVE") fs.rmSync(file, { force: true });
-    throw error;
-  }
-}
-
-export { build, parse, preview, apply, applyStagedAudio, fileName, STAGED_AUDIO, ITEM_LABELS };
+export { build, parse, preview, apply, fileName, ITEM_LABELS };
 export { exportProblem } from "./audio-cache-archive.ts";
 export type { ArchiveJson };

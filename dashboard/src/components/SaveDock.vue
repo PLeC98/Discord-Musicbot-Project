@@ -1,15 +1,16 @@
-<!--
-  저장, 취소(운영자 패널에 하나). 어느 탭의 편집기든 변경 사항이 생기면 나타나고, 탭을 옮겨도 유지된다(composables/save-targets).
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-  태블릿, PC: 위 막대 오른쪽(알림 옆)에 "저장하지 않은 변경, 취소, 저장"을 둔다. 위 막대는 틀이라 내용을 가리지 않는다.
-    자리가 모자라면 줄을 바꾸지 않고 상태 문구를 점으로 바꾸고, 취소, 저장 후 다시 시작, 저장 순서로 아이콘만 남긴다.
+<!--
+  저장, 취소(운영자 패널에 하나). 어느 탭의 편집기든 변경 사항이 생기면 나타나고, 탭을 옮겨도 유지된다.
+
+  태블릿, PC: 위 막대 오른쪽(알림 옆)에 둔다. 자리가 모자라면 줄을 바꾸지 않고 상태 문구를 점으로, 버튼을 아이콘으로 차례로 접는다.
     저장을 누르면 서버 설정의 자동 저장과 같은 표시(SaveIndicator: 플로피가 돌다 동그라미 체크)로 바뀌었다 사라진다.
-  휴대폰: 위 막대 오른쪽에 공간이 없어 디스코드처럼 아래(미니 재생 바 위)에 저장 바를 표시하고, 떠 있는 동안 그 높이만큼 페이지 아래를 비운다(끝 내용까지 저장 바 위로 올려 볼 수 있게).
+  휴대폰: 위 막대에 공간이 없어 아래(미니 재생 바 위)에 띄우고, 떠 있는 동안 그 높이만큼 페이지 아래를 비운다(끝 내용까지 올려 볼 수 있게).
   blocked(검사에 걸린 값): 저장을 막고 "고칠 것이 남아 있어요"(blockedTip: 어느 탭인지).
-  restart: 다시 시작해야 적용되는 값을 고쳤다. 저장 옆에 "저장 후 다시 시작"을 더 둔다(공유기 설정 화면의 저장 및 재시작처럼)
+  restart: 다시 시작해야 적용되는 값을 고쳤다. 저장 옆에 "저장 후 다시 시작"을 더 둔다
 -->
 <template>
-  <!-- 휴대폰: 저장 바 높이만큼 아래를 비운다 -->
   <div v-if="phone && dirty" class="h-20" aria-hidden="true"></div>
 
   <Teleport to="#topbar-end" :disabled="phone" defer>
@@ -82,7 +83,7 @@ const dockEl = ref<HTMLElement | null>(null);
 // 상태 문구의 툴팁. 문구가 보이면 막힌 이유만, 점만 남았으면 상태 문구 전체를 표시한다
 const stateTip = computed(() => (fold.value === 0 ? (props.blocked && props.blockedTip) || null : props.blocked ? props.blockedTip || T.fixFirst : T.unsaved));
 
-// 위 막대 오른쪽 칸(#topbar-end)에 줄바꿈 없이 들어가는 가장 낮은 단계를 고른다. 칸은 위 막대 폭의 일부라 화면 폭이 아니라 칸 안 요소들의 폭으로 잰다.
+// 위 막대 오른쪽 영역(#topbar-end)에 줄바꿈 없이 들어가는 가장 낮은 단계를 고른다. 영역은 위 막대 폭의 일부라 화면 폭이 아니라 영역 안 요소들의 폭으로 잰다.
 // 단계를 바꾸고 다시 재는 동안은 렌더링 전(마이크로태스크)이라 중간 모양이 보이지 않는다. 폭은 등장 애니메이션의 이동과 크기 변화를 빼고 잰다(offsetWidth).
 let fitting = 0;
 function overflows(): boolean {
@@ -111,7 +112,7 @@ watch([() => props.dirty, () => props.saving, () => props.restart, () => props.b
 const indicator = ref<SaveState>("idle");
 let timer = 0;
 let began = 0;
-// 너무 빨리 끝나도 링이 도는 모습을 0.6초는 보인다(서버 설정의 자동 저장과 같다)
+// 너무 빨리 끝나도 링이 도는 모습을 0.6초는 보여 준다(서버 설정의 자동 저장과 같다)
 watch(
   () => props.saving,
   (now, before) => {

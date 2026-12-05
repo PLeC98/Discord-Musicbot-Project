@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/poller.ts: 끝날 때까지 주기적으로 조회한다. 실패하면 멈추지 않고 간격을 늘려 재시도하고, 성공하면 처음 간격으로 돌아간다. 멈추면 예약을 취소하고 늦게 온 응답을 버린다
 
 import { test } from "node:test";

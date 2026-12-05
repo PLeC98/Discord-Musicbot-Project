@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /help의 자물쇠: 보는 사람이 권한으로 그 등급의 명령을 쓸 수 있나. 음성 채널, 재생 상태는 보지 않는다(실행할 때 알린다)
 
 import type { GuildMember } from "discord.js";

@@ -1,4 +1,7 @@
-// 로그 문구: 재생 조작(control 분류). 일시정지, 볼륨, 건너뛰기 같은 조작의 결과
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 재생 조작(control 분류)
 
 const control = {
   seekRejectedLive: ({ track, reason }: { track: string; reason: string }) => `위치 이동 거부: ${track} | 라이브 | 원인=${reason}`,

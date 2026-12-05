@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/events, src/discord/interactions의 이벤트 핸들러: 지금 동작을 고정한다.
 // 전용 채널 메시지(message-handler), 채널, 서버 삭제(channel-delete, guild-delete), 끝난 패널 올리기(panel-pin), 재생목록 더 넣기(playlist-more-handler), 재생 패널의 곡 건너뛰기 메뉴와 볼륨 모달(panel-inputs, 자동재생 장르는 src/discord/interactions/autoplay).
 //
@@ -116,7 +119,7 @@ function world({ botVoice = "v1", userVoice = "v1", manager = false, roles = [] 
     queue: [] as { title: string }[],
     previousTracks: [] as { title: string }[],
     currentTrack: null as { title: string } | null,
-    connection: {}, // 붙어 있다(자동재생 켜기가 쉬던 플레이어를 먼저 붙이는 길은 usecases/controls 테스트가 본다)
+    connection: {}, // 붙어 있다
     volume: 50,
     textChannel: null,
     skipResult: true,
@@ -157,7 +160,7 @@ function world({ botVoice = "v1", userVoice = "v1", manager = false, roles = [] 
 // 채널 하나. 보낸 것과 삭제한 것을 모은다
 type Payload = { content?: string; components?: Array<{ searching?: string; toJSON?(): unknown }> };
 
-// 안내가 보인 글자(Components V2의 글자 컴포넌트들)
+// 안내가 표시한 글자(Components V2의 글자 컴포넌트들)
 const said = (notice: Notice) => textsOf(noticeReply(notice)).join("\n");
 const textOf = (payload: Payload) => textsOf(payload as { components: Array<{ toJSON(): unknown }> }).join("\n");
 type Sent = { id: string; payload: Payload; deleted: boolean; delete(): Promise<boolean> };
@@ -325,7 +328,7 @@ test("전용 채널 설정을 비우지 못해도 이벤트는 예외를 던지�
 
 test("서버에서 나가면 그 서버의 플레이어를 내리고 저장된 대기열, 패널 위치, 24/7 자리를 삭제한다. 서버 설정은 남긴다", async () => {
   await settings.setBotChannel("g-left", "bot-channel");
-  staySeats.set("g-left", "vc1", "u1");
+  staySeats.set("g-left", "vc1");
   await panelRecords.setPanel("g-left", "bot-channel", "m1");
   sessions().append("g-left", [{ title: "a", pageUrl: "https://y/a", requestKey: "https://y/a" }]);
   const disposed: Array<{ reason: string; event: string; session: string }> = [];
@@ -395,7 +398,7 @@ test("전용 채널: 봇이 쉬고 있으면 소환할 수 있는지 본다(사�
   }
 });
 
-test("전용 채널: 코어가 실패하면 자리표시자를 치우고 안내를 그 수준의 수명(경고 10초) 동안 보인다", async () => {
+test("전용 채널: 코어가 실패하면 자리표시자를 치우고 안내를 그 수준의 수명(경고 10초) 동안 표시한다", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
     const w = world();
@@ -465,7 +468,7 @@ const state = (extra: Partial<MoreState> = {}): MoreState => ({ kind: "ytp", lis
 type Entry = [string] | [string, string | undefined];
 type Menu = StringSelectMenuInteraction<"cached"> | ModalSubmitInteraction<"cached">;
 type Shown = { content?: string; embeds?: { data: { title?: string } }[]; components?: Array<{ toJSON(): unknown }> };
-// 응답이 보인 글자: 글자 메시지면 그 글자, Components V2면 글자 컴포넌트들, 임베드면 제목
+// 응답이 표시한 글자: 글자 메시지면 그 글자, Components V2면 글자 컴포넌트들, 임베드면 제목
 const shown = (p: Shown) => p.content ?? (p.components ? textsOf(p).join("\n") : p.embeds?.[0]?.data?.title);
 
 // 메뉴 메시지 id는 따로 돌려준다(모달 상호작용은 메시지가 없을 수 있다)

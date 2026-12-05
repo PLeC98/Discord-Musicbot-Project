@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 창(다시 로그인)의 끝. 원래 탭에 알리고 창을 닫는다. 브라우저가 닫기를 막으면(직접 연 탭 등) 닫아 달라고 적는다 -->
   <div class="min-h-dvh flex items-center justify-center p-6 text-center">

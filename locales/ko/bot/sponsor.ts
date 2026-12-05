@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // SponsorBlock 구간 종류(rules/sponsor-categories)의 이름과 설명. 디스코드 /setting, 대시보드 설정 화면과 재생 막대가 같이 쓴다
 
 import { isSkipCategory, type SkipCategory } from "../../../src/rules/sponsor-categories.ts";

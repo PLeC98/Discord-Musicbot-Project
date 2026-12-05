@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 리퀘스트 로그 화면의 상태: 필터, 페이지 넘기기(앞 페이지 마지막 id 뒤로), 펼친 줄의 원문, 실시간 새 기록, 전체 삭제.
 // SSE 연결은 화면이 보일 때만 연다(active). 새 기록은 맨 위를 보고 있고 펼친 줄이 없으면 바로 붙이고, 아니면 모아 두었다가 새 기록 칩을 누르면 붙인다(읽는 줄이 밀리지 않게).
 
@@ -134,7 +137,7 @@ function liveState(list: List, open: { value: Set<number> }) {
     // gap: 재연결할 때 놓친 줄을 다 받지 못했다(서버 상한 초과). 목록을 다시 읽어 빈 곳을 채운다
     events: {
       message: (event) => onPushed(JSON.parse(String(event.data)) as AiLogPushed),
-      // 놓친 줄의 마지막 번호가 실려 온다. 연결을 다시 열 때도 그 번호 뒤부터 받는다
+      // 놓친 줄의 마지막 번호가 담겨 온다. 연결을 다시 열 때도 그 번호 뒤부터 받는다
       gap: (event) => {
         lastId = Math.max(lastId, Number(event.lastEventId) || 0);
         onGap();
@@ -187,7 +190,6 @@ export function useAiLog(active: () => boolean) {
       searchTimer = setTimeout(() => void reload(), SEARCH_WAIT_MS);
     },
   );
-  // 연결을 여닫는 로직은 aiLogSync가 맡는다
   const opener = aiLogSync({ active, canStream, blocked, reload, loadFailed: () => Boolean(list.loadError.value), start: live.start, stop: live.stop });
   live.whenGap(() => void reload());
   watch([active, blocked], () => void opener.sync(), { immediate: true });

@@ -1,9 +1,8 @@
-// 대기열 화면(Components V2). /queue와 재생 패널의 대기열 버튼이 같은 화면을 쓴다. 다음 곡들만 보인다(지금 곡은 재생 패널이 보인다).
-// 보기: 제목, 그 페이지 곡들의 썸네일 모자이크(첨부, 그리지 못했으면 없다), 곡마다 두 줄, 구분선, 요약 줄, 넘기기 줄([◀] [페이지/페이지 수] [▶] [편집]).
-// 편집: 같은 목록(이미지 없음), 곡 고르기 메뉴, 고른 곡의 버튼 줄(지금 재생, 다음에 재생, 위로, 아래로, 삭제), 넘기기 줄([◀] [페이지] [▶] [완료]).
-// 버튼, 메뉴는 누른 때의 대기열로 다시 그린다. 곡은 대기열 ID로 가리키고, 고르기와 곡 버튼에는 세션을 실어 지난 재생의 화면을 가린다.
-// 본인에게만 보이는 화면이라 보는 사람의 역할로 버튼을 고른다: DJ는 모든 곡의 모든 버튼, 아니면 자기가 넣은 곡의 삭제만(편집할 곡이 없으면 편집 버튼도 없다).
-// 음성 채널은 들어오면 바로 풀리는 조건이라 버튼을 숨기지 않고 누를 때 거절한다(usecases/controls)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 대기열 화면(Components V2). /queue와 재생 패널의 대기열 버튼이 같이 쓰고, 다음 곡들만 표시한다. 본인에게만 보이는 화면이라 보는 사람의 역할로 버튼을 고른다.
+// 버튼, 메뉴는 누른 때의 대기열로 다시 그리고, 곡은 대기열 ID로 가리키고, 고르기와 곡 버튼에는 세션을 담아 지난 재생의 화면을 가린다. 음성 채널은 들어오면 바로 풀리는 조건이라 버튼을 숨기지 않고 누를 때 거절한다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, type MessageActionRowComponentBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, ModalBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, type StringSelectMenuOptionBuilder, TextDisplayBuilder, TextInputBuilder, TextInputStyle, resolveColor } from "discord.js";
 import { blockedAt, type EditAction } from "../rules/queue-edit.ts";
@@ -18,12 +17,13 @@ import { COMPONENTS_BYTES_MAX, componentsBytes } from "./message-size.ts";
 import { EDIT_SEPARATOR, editParts, entryLines, menuEntries, type Listed } from "./queue-display.ts";
 import { fitMenu } from "./menu-fit.ts";
 import type { BotText } from "./text/index.ts";
+import { autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
 
 /** 한 페이지에 보이는 곡 수 */
 const PAGE_SIZE = 10;
 /** 화면 글(텍스트 디스플레이) 전체의 상한은 4000자(메뉴 항목의 글은 세지 않는다). 목록 말고 제목, 요약 줄이 쓸 몫을 남긴다 */
 const LIST_MAX = 3600;
-/** 메뉴 설명을 줄여도(ui/menu-fit) 컴포넌트 크기(ui/message-size)가 상한을 넘으면 차례로 낮춰 보는 목록 글의 상한. 긴 주소의 링크부터 뗀다 */
+/** 메뉴 설명을 줄여도 컴포넌트 크기가 상한을 넘으면 차례로 낮춰 보는 목록 글의 상한. 긴 주소의 링크부터 뗀다 */
 const LIST_STEPS = [LIST_MAX, 2800, 2000, 1400];
 const MOSAIC_FILE = "queue.webp";
 
@@ -58,7 +58,7 @@ type PlayerLike = {
   isLive: boolean;
   paused: boolean;
   loop: Loop;
-  autoplay: string | false;
+  autoplay: Autoplay;
   sessionId?: string | null;
   getCurrentTime(): number;
 };
@@ -71,7 +71,7 @@ function queueInfoOf(player: PlayerLike, { without = null, viewer = NOBODY }: { 
   const track = player.currentTrack ? { duration: player.currentTrack.duration, isLive: player.isLive } : null;
   return {
     queue: player.queue.filter((one) => without === null || one.entry !== without),
-    now: { track, positionSec: player.getCurrentTime() / 1000, paused: player.paused, loop: player.loop, autoplay: Boolean(player.autoplay) },
+    now: { track, positionSec: player.getCurrentTime() / 1000, paused: player.paused, loop: player.loop, autoplay: autoplayGenre(player.autoplay) !== null },
     sessionId: player.sessionId ?? null,
     viewer,
   };
@@ -121,7 +121,7 @@ const ACTION_LOOK: Record<EditAction, { emoji: IconKey; style: ButtonStyle }> = 
   remove: { emoji: "remove", style: ButtonStyle.Danger },
 };
 
-/** 화면의 컨테이너와 첨부 파일, 실제로 그린 페이지. T는 보는 사람의 문구표(ui/language). 컴포넌트 크기가 상한을 넘으면 목록을 줄여 다시 만든다 */
+/** 화면의 컨테이너와 첨부 파일, 실제로 그린 페이지. T는 보는 사람의 문구표. 컴포넌트 크기가 상한을 넘으면 목록을 줄여 다시 만든다 */
 function queueView(T: BotText, info: QueueInfo, screen: Screen, nowMs = Date.now()): { view: ContainerBuilder; files: Attachment[]; page: number } {
   let built = compose(T, info, screen, nowMs, LIST_STEPS[0]);
   for (const listMax of LIST_STEPS.slice(1)) {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/track-cache.ts: 캐시 DB 화면의 읽기, 쓰기, 값 검사. 표 셋은 cache.db의 표를 음원 키로 이은 것이고,
 // 쓰기는 모두 검사한 뒤 조작마다 화면이 본 값(expect)과 대조해 결과를 낸다. 바뀜 번호는 cache-db의 트리거가 센다.
 
@@ -279,7 +282,7 @@ test("쓰기: 조작마다 본 값과 대조한다(됨, 바뀜, 없음), 새 행
   assert.equal(pinnedSources.getPin(SPOTIFY_PIN_ONLY)?.audioUrl, yt("eeeeeeeeeee"));
 });
 
-test("쓰기: 캐시 파일 삭제는 DB 몫 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 싣지 않는다)", async () => {
+test("쓰기: 캐시 파일 삭제는 DB 몫 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 담지 않는다)", async () => {
   const target = audioCache.getFilePath("yt:fffffffffff");
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   fs.writeFileSync(target, "x");
@@ -338,7 +341,7 @@ test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 돌려�
   assert.deepEqual(trackCache.inspect({}), {});
 });
 
-// 정규식은 따로 도는 스레드에서 실행한다(dashboard/regex-filter). 중첩 반복 거절을 빠져나간 패턴도 봇을 멈추지 않는다
+// 정규식은 따로 도는 스레드에서 실행한다(infra/regex-match). 중첩 반복 거절을 빠져나간 패턴도 봇을 멈추지 않는다
 test("정규식 필터: 다른 조건과 모두 맞는 행만 조회하고, 끝나지 않는 패턴은 시간 초과로 거절한 뒤에도 다시 동작한다", async () => {
   assert.deepEqual(
     (await requests(query("requests", { filters: { title: "/^(둘|셋)$/", platform: "=youtube" } }))).map((row) => row.title),

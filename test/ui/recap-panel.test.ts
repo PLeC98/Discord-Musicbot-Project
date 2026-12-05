@@ -1,0 +1,197 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/ui/recap-panel.ts: /recap 패널. 이미지 보기는 가로 리캡 이미지만(글 없이), 상세 보기는 장마다 한 페이지 글과 장 넘기기, 기간 종류 버튼과 그 종류의 기간 메뉴,
+// 열리지 않은 리캡과 기록이 꺼져 있을 때의 안내, 채널에 올린 리캡(조작 없이). 가장 빽빽한 장도 디스코드의 한도(컴포넌트 40개, 글 4000자, custom_id 100자) 안이다
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { textFor } from "../../src/ui/text/index.ts";
+import { recapPanel, type RecapView } from "../../src/ui/recap-panel.ts";
+import type { Recap, RecapEntry, RankedEntry } from "../../src/rules/listening-recap.ts";
+
+const KO = textFor("ko");
+const HOUR = 3_600_000;
+const entry = (title: string, artist: string, plays: number, thumbnail: string | null = null): RecapEntry => ({ key: `song:${title}`, title, artists: [artist], uploader: null, platform: null, thumbnail, confirmed: true, plays, heardMs: plays * 200_000, days: 3, keys: [`yt:${title}`] });
+const ranked = (e: RecapEntry, move: RankedEntry["move"] = null): RankedEntry => ({ ...e, move });
+const open: Recap = {
+  version: 2,
+  opened: true,
+  heardMs: 5 * HOUR,
+  needMs: 0,
+  chapters: [
+    { kind: "intro", cards: [{ kind: "total", heardMs: 5 * HOUR, plays: 90, days: 10, longestStreak: 4, before: { heardMs: 4 * HOUR, plays: 70, days: 8 }, first: null }] },
+    {
+      kind: "songs",
+      cards: [
+        { kind: "topSong", entry: entry("残響散歌", "Aimer", 30, "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg"), share: 0.25, bestDay: null },
+        { kind: "songs", entries: [ranked(entry("残響散歌", "Aimer", 30), 2), ranked(entry("アイドル", "YOASOBI", 20), "new"), ranked(entry("唱", "Ado", 10), -1)] },
+      ],
+    },
+    { kind: "habits", cards: [{ kind: "personality", type: "night", value: 0.5, metrics: { night: 0.5 } }] },
+    { kind: "outro", cards: [{ kind: "summary", heardMs: 5 * HOUR, plays: 90, days: 10, topSong: null, topArtist: null, topBroadcast: null, personality: "night" }] },
+  ],
+};
+const view = (over: Partial<RecapView> = {}): RecapView => ({
+  scope: "guild",
+  mode: "image",
+  period: { kind: "month", y: 2026, m: 10 },
+  choices: [
+    { kind: "month", y: 2026, m: 10 },
+    { kind: "month", y: 2026, m: 9 },
+  ],
+  chapter: null,
+  guildId: "g1",
+  owner: null,
+  canSwitch: true,
+  canShare: true,
+  shared: false,
+  recording: true,
+  ongoing: false,
+  timeZone: "Asia/Seoul",
+  recap: open,
+  images: [Buffer.from("top"), Buffer.from("list")],
+  ...over,
+});
+const panelOf = (v: RecapView) => recapPanel(KO, v);
+const textOf = (v: RecapView) => JSON.stringify(panelOf(v).view.toJSON());
+
+test("이미지 보기: 가로 이미지 둘만 싣고 요약 글을 붙이지 않는다. 기간 종류 버튼, 그 종류의 기간 메뉴, 보기와 범위 바꾸기, 채널에 올리기", () => {
+  const { files } = panelOf(view());
+  assert.deepEqual(
+    files.map((f) => f.name),
+    ["recap.jpg", "recap-list.jpg"],
+  );
+  const json = textOf(view());
+  for (const part of ["attachment://recap.jpg", "attachment://recap-list.jpg", "recap:kind:guild:image:quarter:month:2026-10", "recap:period:guild:image", "recap:mode:guild:detail:month:2026-10", "recap:scope:me:image:month:2026-10", "recap:share:guild:month:2026-10"]) assert.ok(json.includes(part), part);
+  for (const part of ["재생 **", "서버 리캡 2026년 10월", "볼 수 있는 음성 채널"]) assert.ok(!json.includes(part), `글 없음: ${part}`);
+});
+
+test("이미지 보기에서 이미지를 그리지 못하면 제목 한 줄만 남긴다", () => {
+  const { files } = panelOf(view({ images: null }));
+  assert.equal(files.length, 0);
+  assert.ok(textOf(view({ images: null })).includes("서버 리캡 2026년 10월"));
+});
+
+test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 청취 시간과 지난 기간 비교, 장 메뉴와 이전, 다음", () => {
+  const { files } = panelOf(view({ mode: "detail" }));
+  assert.equal(files.length, 0, "상세 보기에는 첨부가 없다");
+  const first = textOf(view({ mode: "detail" }));
+  for (const part of ["**5시간**", "재생 **90번**, 들은 날 **10일**, 최장 4일 연속", "지난달보다 25% 늘었어요", "1 / 3", "recap:chapter:guild:month:2026-10", "recap:next:guild:songs:month:2026-10", "recap:mode:guild:image:month:2026-10", "볼 수 있는 음성 채널에서 들은 것만 집계해요."]) assert.ok(first.includes(part), part);
+  assert.ok(!first.includes('"value":"outro"'), "요약 장은 이미지 보기가 맡는다");
+  const songs = textOf(view({ mode: "detail", chapter: "songs" }));
+  for (const part of ["**가장 많이 들은 곡** 残響散歌 - Aimer", "청취 시간의 25%", "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", "1. 残響散歌 - Aimer (30번) ↑2", "2. アイドル - YOASOBI (20번) 신규", "3. 唱 - Ado (10번) ↓1", "2 / 3", "recap:prev:guild:intro:month:2026-10", "recap:next:guild:habits:month:2026-10"]) assert.ok(songs.includes(part), part);
+  assert.ok(textOf(view({ mode: "detail", chapter: "habits" })).includes("밤에 듣는 편"));
+});
+
+test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 바꾸기와 채널에 올리기를 달지 않는다", () => {
+  const closed = textOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } }));
+  assert.ok(closed.includes("아직 리캡을 만들 만큼 듣지 않았어요."));
+  assert.ok(!closed.includes("recap:share") && !closed.includes("recap:mode"));
+  const off = textOf(view({ recording: false, recap: { version: 2, opened: false, heardMs: 0, needMs: HOUR, chapters: [] } }));
+  assert.ok(off.includes("이 서버는 청취 기록이 꺼져 있어요."));
+  assert.ok(!off.includes("recap:period"), "기록이 꺼져 있으면 기간을 고르지 않는다");
+});
+
+test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 내 리캡도 서버 안에서는 올릴 수 있고 DM에서는 달지 않는다", () => {
+  const shared = textOf(view({ shared: true }));
+  assert.ok(!shared.includes("recap:"), "조작 없음");
+  assert.ok(shared.includes("이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요."));
+  assert.ok(textOf(view({ scope: "me" })).includes("recap:share:me:month:2026-10"), "내 리캡");
+  assert.ok(!textOf(view({ scope: "me", canShare: false })).includes("recap:share"), "DM");
+  assert.ok(textOf(view({ scope: "me", shared: true, owner: "철수", images: null })).includes("철수님의 리캡 2026년 10월"));
+});
+
+// 메시지 안의 컴포넌트 수(컨테이너와 그 안의 것까지)
+function countComponents(node: unknown): number {
+  if (!node || typeof node !== "object") return 0;
+  const one = node as { type?: number; components?: unknown[]; accessory?: unknown };
+  return (one.type ? 1 : 0) + (one.components ?? []).reduce<number>((n, c) => n + countComponents(c), 0) + (one.accessory ? countComponents(one.accessory) : 0);
+}
+// 글 컴포넌트의 글자 수 합
+function textLength(node: unknown): number {
+  if (!node || typeof node !== "object") return 0;
+  const one = node as { type?: number; content?: string; components?: unknown[]; accessory?: unknown };
+  return (one.type === 10 ? (one.content ?? "").length : 0) + (one.components ?? []).reduce<number>((n, c) => n + textLength(c), 0);
+}
+function customIds(node: unknown, out: string[] = []): string[] {
+  if (!node || typeof node !== "object") return out;
+  const one = node as { custom_id?: string; components?: unknown[]; accessory?: unknown };
+  if (one.custom_id) out.push(one.custom_id);
+  for (const c of one.components ?? []) customIds(c, out);
+  return out;
+}
+
+test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯씩)도 컴포넌트 40개, 글 4000자, custom_id 100자 안이다", () => {
+  const long = (i: number) => entry(`${"아주 긴 곡 제목 ".repeat(20)}${i}`, `${"가수 이름 ".repeat(20)}${i}`, 50 - i, "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg");
+  const five = [1, 2, 3, 4, 5].map(long);
+  const dense: Recap = {
+    ...open,
+    chapters: [
+      { kind: "intro", cards: [{ kind: "total", heardMs: 500 * HOUR, plays: 99999, days: 365, longestStreak: 200, before: { heardMs: 400 * HOUR, plays: 1, days: 1 }, first: { at: Date.UTC(2026, 0, 1), entry: long(0) } }] },
+      {
+        kind: "songs",
+        cards: [
+          { kind: "topSong", entry: long(0), share: 0.2, bestDay: { day: 20000, plays: 30 } },
+          { kind: "songs", entries: five.map((e) => ranked(e, 3)) },
+          { kind: "newSongs", entries: five },
+          { kind: "onlyOnce", count: 1234, entries: five },
+          { kind: "autoplayFound", entries: five },
+          { kind: "mine", entries: five },
+        ],
+      },
+      {
+        kind: "artists",
+        cards: [
+          { kind: "topArtist", entry: long(0), share: 0.3, topMonths: 9, calendar: null },
+          { kind: "artists", entries: five.map((e) => ranked(e, "new")) },
+          { kind: "newArtists", entries: five },
+          { kind: "faded", entries: five.map((e, i) => ({ title: e.title ?? "", rank: i + 1 })) },
+          { kind: "artistMonths", months: Array.from({ length: 12 }, (_, i) => ({ m: i + 1, artist: `${"가수 ".repeat(30)}${i}`, plays: 10 })) },
+        ],
+      },
+      {
+        kind: "broadcasts",
+        cards: [
+          { kind: "broadcasts", entries: five },
+          { kind: "channels", entries: five },
+        ],
+      },
+      {
+        kind: "habits",
+        cards: [
+          { kind: "personality", type: "repeat", value: 0.6, metrics: { repeat: 0.6 } },
+          { kind: "busiest", day: 20000, dayListenerMs: HOUR, hour: 21, hourListenerMs: HOUR, song: long(0) },
+          {
+            kind: "milestones",
+            items: [
+              { what: "plays", value: 1000, at: Date.UTC(2026, 5, 1) },
+              { what: "hours", value: 100, at: Date.UTC(2026, 6, 1) },
+              { what: "songs", value: 500, at: Date.UTC(2026, 7, 1) },
+            ],
+          },
+        ],
+      },
+      {
+        kind: "together",
+        cards: [
+          { kind: "together", togetherMs: 40 * HOUR, share: 0.4 },
+          {
+            kind: "awards",
+            awards: [
+              { kind: "crowd", entry: long(0), value: 12 },
+              { kind: "dawn", entry: long(1), value: 9 },
+              { kind: "finished", entry: long(2), value: 7 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  for (const chapter of ["intro", "songs", "artists", "broadcasts", "habits", "together"] as const) {
+    const json = panelOf(view({ mode: "detail", chapter, recap: dense, ongoing: true })).view.toJSON();
+    assert.ok(countComponents(json) <= 40, `${chapter} 컴포넌트 ${countComponents(json)}`);
+    assert.ok(textLength(json) <= 4000, `${chapter} 글 ${textLength(json)}`);
+    for (const id of customIds(json)) assert.ok(id.length <= 100, id);
+  }
+});

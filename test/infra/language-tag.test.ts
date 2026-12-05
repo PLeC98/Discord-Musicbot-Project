@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/language-tag.ts: 원하는 태그 목록에서 가진 언어 가운데 가장 가까운 것. 정확히 같은 것, 그다음 문자 체계가 같은 가장 가까운 지역
 
 import { test } from "node:test";

@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/session-requests.ts: 세션이 끝나면 그 세션으로 진행 중인 요청(스트림 외)을 멈춘다.
-// 훔친 쿠키를 가진 쪽의 입장에서 본다: 대기 중인 읽기와 조작, 스트리밍 다운로드, 한 번에 쓰고 끝낸 큰 응답, 받는 중인 업로드를 확인한다.
-// 실제 express-session, 저장소, 소켓으로 테스트한다. 세션을 끊는 방식은 다른 기기 로그아웃(저장소에서 삭제)과 원시 SQL 직접 삭제(알림 없는 종료)다
+// 훔친 쿠키 쪽의 대기 중인 읽기와 조작, 스트리밍 다운로드, 한 번에 쓰고 끝낸 큰 응답, 받는 중인 업로드를 실제 express-session, 저장소, 소켓으로 보고,
+// 세션은 다른 기기 로그아웃(저장소에서 삭제)과 원시 SQL 직접 삭제(알림 없는 종료)로 끊는다
 
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -114,7 +117,7 @@ before(async () => {
     res.end();
     gate.enter();
   });
-  // 끝냈지만 다 나가지 않은 응답이다. 소켓 쓰기의 콜백을 부르지 않고 붙잡아, 운영체제와 상관없이 writableEnded이고 writableFinished는 아닌 상태로 둔다
+  // 끝냈지만 다 나가지 않은 응답이다. 소켓 쓰기의 콜백을 호출하지 않고 붙잡아, 운영체제와 상관없이 writableEnded이고 writableFinished는 아닌 상태로 둔다
   app.get("/held", requireAuth, (req, res) => {
     lastSocket = req.socket;
     lastRes = res;
@@ -166,7 +169,7 @@ before(async () => {
     sessionRequests.track(req, res, testText("운영자 스트림"));
     gate.enter();
   });
-  // 큰 파일 업로드(세션이 끝나면 그 세션의 업로드를 지운다)
+  // 큰 파일 업로드(세션이 끝나면 그 세션의 업로드를 삭제한다)
   app.use("/api/admin/uploads", express.json(), uploadsRouter);
   app.use(errorHandler);
   server = await listen.listenForFetch(app);
@@ -219,7 +222,7 @@ async function untilDestroyed(socket: Socket, limit = 3000) {
 const revoke = (who: ReturnType<typeof device>) => store.destroy(who.sid());
 
 for (const as of ["json", "redirect", "head"] as const) {
-  test(`대기 중인 읽기(${as})가 세션이 끝난 뒤 응답하면 그 응답 대신 401이고 쿠키를 싣지 않는다`, async () => {
+  test(`대기 중인 읽기(${as})가 세션이 끝난 뒤 응답하면 그 응답 대신 401이고 쿠키를 담지 않는다`, async () => {
     newGate();
     const thief = await signedIn(`read-${as}`);
     const pending = thief.go(`/hold-read?as=${as}`, { method: as === "head" ? "HEAD" : "GET" });
@@ -425,7 +428,7 @@ test("재확인(recheck)이 알림 없이 끝난 세션을 찾으면 그 세션�
   raw.destroy();
 });
 
-test("로그인하지 않은 세션은 바꿔도 저장하지 않고 쿠키도 싣지 않는다", async () => {
+test("로그인하지 않은 세션은 바꿔도 저장하지 않고 쿠키도 담지 않는다", async () => {
   const visitor = device();
   const before = store.db.prepare("SELECT COUNT(*) FROM sessions").pluck().get() as number;
   const res = await visitor.go("/anon");

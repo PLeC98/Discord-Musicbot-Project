@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/ping-view.ts: /ping 화면(값마다 한 줄과 작은 줄, 다시 재기 버튼)
 
 import { test } from "node:test";

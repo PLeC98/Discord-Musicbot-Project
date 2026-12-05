@@ -1,7 +1,7 @@
-// src/player/player.ts: Player의 곡 종료, 정지, 정리, 오류 처리, 조작의 지금 동작을 고정한다.
-//
-// player-play.test.ts와 같은 하네스로 진짜 플레이어를 세운다. 옳고 그름이 아니라 "지금 이렇게 한다"를 적는다.
-// 고칠 때 무엇이 바뀌었는지 드러나게 하려는 것이다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/player/player.ts: Player의 곡 종료, 정지, 정리, 오류 처리, 조작의 지금 동작을 고정한다(player-play.test.ts와 같은 하네스)
 
 import { recordPanel } from "../helpers/panel-events.ts";
 import * as playerEvents from "../../src/player/events.ts";
@@ -618,13 +618,13 @@ test("모르는 자동재생 장르는 끄고 채널에 알린 뒤 대기열 소
   await p.onTrackEnd("idle");
   h.dispose(p);
 
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
   assert.equal(sent.length, 1);
   assert.match(textOf(sent[0]), /없는-장르/);
   assert.equal(p.currentTrack, null);
 });
 
-test("넘어가는 중에 또 불리면 아무것도 안 한다", async () => {
+test("넘어가는 중에 또 호출되면 아무것도 안 한다", async () => {
   const p = h.makePlayer();
   const track = playing(p, yt("mmmmmmmmmmm"));
   p.lifecycle.ending = true;
@@ -704,7 +704,7 @@ test("오디오 오류는 음원 쪽이다: 음성 연결을 건드리지 않고
   h.dispose(p);
 
   assert.deepEqual(calls.recoveries, [], "음성 연결을 재연결하지 않는다");
-  assert.deepEqual(errors, [], "다음 곡으로 넘기는 오류 처리를 따로 부르지 않는다(곡 끝 처리와 겹친다)");
+  assert.deepEqual(errors, [], "다음 곡으로 넘기는 오류 처리를 따로 호출하지 않는다(곡 끝 처리와 겹친다)");
   assert.deepEqual(ends, ["stream-error"]);
 });
 
@@ -715,7 +715,7 @@ test("재생 스트림 오류의 글은 그 재생에 적어 두고, stream-erro
   p.playback = new (await import("../../src/player/current-playback.ts")).CurrentPlayback(track);
   p.audioPlayer.emit("error", new Error("ECONNRESET 소켓 끊김"));
   assert.equal(p._describeEnd(track, "stream-error").cause, "ECONNRESET 소켓 끊김");
-  assert.equal(p._describeEnd(track, "idle").cause, null, "다른 끝 원인이면 싣지 않는다");
+  assert.equal(p._describeEnd(track, "idle").cause, null, "다른 끝 원인이면 담지 않는다");
 
   const other = h.makePlayer();
   other.currentTrack = track;
@@ -883,7 +883,7 @@ test("버리면 타이머와 함께 대기열 미리 다운로드, 세션 동기
   assert.deepEqual(atDispose, ["sync", "warmer"]);
 });
 
-test("버리기는 한 번만 한다. 두 번째 부름은 아무것도 하지 않는다", async () => {
+test("버리기는 한 번만 한다. 두 번째 호출은 아무것도 하지 않는다", async () => {
   const p = h.makePlayer();
   const seen = embeds(p);
   p.currentTrack = yt("aaaaaaaaaaa");
@@ -989,7 +989,7 @@ test("음성 연결이 복구되면 끊긴 위치에서 다시 튼다. 못 틀�
 
 type Member = { user: { bot: boolean; id: string }; voice: { selfDeaf: boolean; serverDeaf: boolean } };
 
-// 음성 채널에 사람을 두고 봇을 그 채널에 붙여 둔다. 플레이어가 읽는 필드(members, 권한, 봇의 음성 상태)만
+// 음성 채널에 사람을 두고 봇을 그 채널에 붙여 둔다. 플레이어가 읽는 필드(members, 권한, 봇의 음성 상태)만 채운다
 function voiceChannelWith(player: Player, humans: string[]) {
   const all = new Map(humans.map((id): [string, Member] => [id, { user: { bot: false, id }, voice: { selfDeaf: false, serverDeaf: false } }]));
   const members = Object.assign(all, { filter: (fn: (m: Member) => boolean) => ({ size: [...all.values()].filter(fn).length }) });
@@ -1116,7 +1116,7 @@ test("handleError: 대기열이 있으면 알리고 다음 곡을 튼다", async
   assert.equal(p.previousTracks.length, 0, "실패한 곡은 기록에 넣지 않는다");
 });
 
-test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 부른 쪽 몫", async () => {
+test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽 몫", async () => {
   const p = h.makePlayer();
   const sent = calls.sent;
   p.currentTrack = yt("a0aaaaaaaaa");
@@ -1187,7 +1187,7 @@ test("곡을 못 열어 다음 곡으로 넘기면 앞 곡의 위치를 버린�
   const p = h.makePlayer();
   const [a, b] = [yt("p1fffffffff"), yt("p2fffffffff")];
   unplayable();
-  // 다음 곡을 새로 열 때(위치 0) 시작 위치를 정하려고 SponsorBlock을 묻는다. 그때의 위치가 주기 저장이 쓰는 값이다
+  // 다음 곡을 새로 열 때(위치 0) 시작 위치를 정하려고 SponsorBlock을 조회한다. 그때의 위치가 주기 저장이 쓰는 값이다
   const seen: number[] = [];
   behavior.sponsor = (track) => {
     if (track === b) seen.push(p.getCurrentTime());
@@ -1465,7 +1465,7 @@ test("자동재생이 고른 곡은 갈래와 상관없이 따로 세어 셋이�
   await p.play(0);
   h.dispose(p);
 
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
   assert.ok(picks <= 3, `고른 횟수 ${picks}`);
 });
 
@@ -1530,7 +1530,7 @@ test("▶ 는 일시정지해 둔 곡을 그 위치부터 다시 연다. 다시 
   h.dispose(p);
 });
 
-test("일시정지해 둔 곡: 음성이 다시 붙어도 저절로 열지 않는다. 대시보드는 곡을 멈춤으로 보인다", async () => {
+test("일시정지해 둔 곡: 음성이 다시 붙어도 저절로 열지 않는다. 대시보드는 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   networkDown();
   let opens = 0;
@@ -1681,8 +1681,8 @@ test("반복: 라이브가 있으면 켜지 않고, 라이브가 들어오면 �
   assert.equal(p.setLoop("queue"), "queue");
   p.queue = [yt("d1ddddddddd", { isLive: true })];
   assert.equal(p.releaseLoopForLive(), true);
-  assert.equal(p.loop, false);
-  assert.equal(p.setLoop("track"), false);
+  assert.equal(p.loop, "off");
+  assert.equal(p.setLoop("track"), "off");
   assert.equal(p.releaseLoopForLive(), false);
   h.dispose(p);
 });
@@ -1767,7 +1767,7 @@ test("자동재생: 모르는 장르면 setAutoplay로 끈다(로그, 미리 선
   p.autoplay = "지금은 없는 장르";
   assert.equal(await p._continueAutoplay("지금은 없는 장르"), false);
   h.dispose(p);
-  assert.equal(p.autoplay, false);
+  assert.equal(p.autoplay, "off");
 });
 
 test("상태 요약과 재생 여부(화면 쪽 요약이 플레이어 상태를 읽는다)", () => {
@@ -1776,13 +1776,13 @@ test("상태 요약과 재생 여부(화면 쪽 요약이 플레이어 상태를
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Buffering };
   assert.equal(soundAttached(p), true);
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Playing };
-  assert.deepEqual(playbackStatus(p), { playing: true, paused: false, volume: p.volume, loop: false });
-  // 멈춤은 오디오 상태가 아니라 플레이어 값(사람의 뜻, 억제 사유). 곡을 여는 중에도 멈춰 있어야 하면 멈춤
+  assert.deepEqual(playbackStatus(p), { playing: true, paused: false, volume: p.volume, loop: "off" });
+  // 멈춤은 오디오 상태가 아니라 플레이어 값(사람의 뜻, 억제 사유)이다. 곡을 여는 중에도 멈춰 있어야 하면 멈춘 상태다
   h.fakeAudioOf(p).state = { status: AudioPlayerStatus.Buffering };
   p.pause.setUser(true);
   const s = playbackStatus(p);
   h.dispose(p);
-  assert.deepEqual(s, { playing: false, paused: true, volume: p.volume, loop: false });
+  assert.deepEqual(s, { playing: false, paused: true, volume: p.volume, loop: "off" });
 });
 
 // ── 음성 채널 상태 문구 ────────────────────────────────────────────────
@@ -1889,7 +1889,7 @@ test("다운로드가 곡 정보를 고치면(지금 곡, 예열한 대기열 �
   }
 });
 
-test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 그림만 생겨도 새로 그린다", async () => {
+test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범아트만 생겨도 새로 그린다", async () => {
   const p = h.makePlayer();
   const refreshed: Player[] = [];
   const off = playerEvents.on("refresh", async (q) => void refreshed.push(q));
@@ -1914,7 +1914,7 @@ test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반
 
     p.takeFileTags(key, { tags, art: { fingerprint: "f", width: 1, height: 1 } });
     await settle();
-    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 그림이 생겼다");
+    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범아트가 생겼다");
   } finally {
     off();
     h.dispose(p);
@@ -1975,7 +1975,7 @@ test("버리기: stay면 음성 채널에 남긴 채 연결만 정리하고(서�
   assert.deepEqual(left.destroyed, ["leave"]);
 });
 
-// ── 멈춘 동안의 조작(스트림 휴면을 넣기 전에 지금 동작을 묶는다) ──
+// ── 멈춘 동안의 조작 ──
 
 // 연 곡을 끝 처리까지 보낸다. 가짜 오디오 플레이어는 멈춰도 Idle을 알리지 않아 테스트가 대신 쏜다
 async function endNow(p: Player) {
@@ -2105,7 +2105,7 @@ async function pausedAt(p: Player, track: QueuedTrack, at: number) {
   p.audioPlayer.state = { ...p.audioPlayer.state, status: AudioPlayerStatus.Paused } as never;
 }
 
-test("스트림 휴면: 스트림을 해제하되 곡, 위치, 재생 정보는 남긴다. 그때의 Idle은 곡 끝이 아니고, 화면은 곡을 멈춤으로 보인다", async () => {
+test("스트림 휴면: 스트림을 해제하되 곡, 위치, 재생 정보는 남긴다. 그때의 Idle은 곡 끝이 아니고, 화면은 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   const track = cached("ra1aaaaaaaa");
   await pausedAt(p, track, 30_000);
@@ -2144,7 +2144,7 @@ test("스트림 휴면: 멈춰야 하면 깨우지 않고, 풀리면 그 위치�
 
   await Promise.all([p.wake(), p.wake()]);
   h.dispose(p);
-  assert.equal(h.calls.resources.length, opened + 1, "두 번 불러도 한 번 연다");
+  assert.equal(h.calls.resources.length, opened + 1, "두 번 호출해도 한 번 연다");
   assert.equal(p.lifecycle.resting, false);
   assert.equal(p.getCurrentTime(), 45_000);
 });
@@ -2251,7 +2251,7 @@ test("스트림 휴면: 음성이 다시 붙을 때 억제 사유가 빠져 깨�
   assert.equal(h.calls.resources.length, opened + 1);
 });
 
-test("스트림 휴면: 소리를 낸 곡이면 휴면할 때 연달은 실패 수를 비운다. 다시 여는 동안 화면은 곡을 멈춤으로 보인다", async () => {
+test("스트림 휴면: 소리를 낸 곡이면 휴면할 때 연달은 실패 수를 비운다. 다시 여는 동안 화면은 곡을 멈춤으로 표시한다", async () => {
   const p = h.makePlayer();
   await pausedAt(p, cached("rw1aaaaaaaa"), 0);
   p.failedTracks = 2;

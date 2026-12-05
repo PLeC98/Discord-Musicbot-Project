@@ -1,8 +1,11 @@
-// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 locales/<언어>/rules/가 그린다(봇의 로그와 터미널은 로그 언어, 화면은 보는 사람의 언어).
-// 감싸는 문제(운영 설정값의 이름과 값, 불러오기 항목)는 이유를 cause에 담는다. 화면도 부르는 Node 없는 모듈
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 언어 모듈(locales/<언어>/rules/)이 그린다.
+// 화면도 import하므로 Node 없는 모듈이다
 
 const RULE_CODES = [
-  // 감싸는 문제. tune-value: 운영 설정값의 이름(key)과 넣은 값(value), archive-item: 불러오기 항목(item)
+  // 이유를 cause로 감싸는 문제. tune-value: 운영 설정값의 이름(key)과 넣은 값(value), archive-item: 불러오기 항목(item)
   "tune-value",
   "archive-item",
   // 운영 설정값 저장 검사(store/tunables)
@@ -54,6 +57,7 @@ const RULE_CODES = [
   "genres-too-many",
   "genre-id-empty",
   "genre-id-numeric",
+  "genre-id-reserved",
   "genre-id-long",
   "defaults-prefetch",
   "defaults-min-duration",
@@ -128,7 +132,6 @@ const RULE_CODES = [
   "format-unknown-name",
   "format-no-arg",
   // 설정 불러오기(dashboard/settings-archive, login-background/archive, audio-cache-archive)
-  "archive-full-backup",
   "archive-no-json",
   "archive-json-big",
   "archive-json-bad",
@@ -180,10 +183,18 @@ const RULE_CODES = [
   "doc-revision-conflict",
   // 복원할 스냅샷의 구조 버전이 이 봇과 다르다(store/snapshots). version: 스냅샷의 것, botVersion: 봇의 것
   "snapshot-version",
+  // 복원할 스냅샷 사본이 검사를 통과하지 못했다(store/snapshots). name: 사본 파일 이름
+  "snapshot-damaged",
+  // 복원할 스냅샷 사본에서 지운 데이터를 아직 빼지 못했다(store/snapshots). name: 사본 파일 이름
+  "snapshot-erasing",
   // 봇 상태 탭의 연결(dashboard/status/links)
   "link-off",
   "link-no-key",
   "link-no-token",
+  "link-no-app-key",
+  "link-no-chromaprint",
+  "link-key-rejected",
+  "link-app-key-rejected",
   "link-genres-broken",
   "link-unused",
   "link-anon-token",
@@ -193,6 +204,13 @@ const RULE_CODES = [
   "link-pot-down",
   "link-lb-hint",
   "link-not-segment-api",
+  // 연결이 실패한 원인(infra/link-status에 남는 것)
+  "link-timeout",
+  "link-http",
+  "link-net",
+  "link-bad-body",
+  "link-rate-limited",
+  "link-ytdlp-failed",
   // 슬래시 명령 배포 실패 원인 안내(app/command-loader). guildId: .env의 GUILD_ID(없으면 생략)
   "deploy-guild-missing",
   // yt-dlp 다운로드와 설치(sources/ytdlp-release, sources/ytdlp-binary)
@@ -300,16 +318,16 @@ const rule = (code: RuleCode, params?: RuleParams, cause?: RuleProblem): RulePro
 const CODES: ReadonlySet<string> = new Set(RULE_CODES);
 const isRuleCode = (value: unknown): value is RuleCode => typeof value === "string" && CODES.has(value);
 
-/** 데이터 글을 그대로 싣는다(번역하지 않는다) */
+/** 데이터 글을 그대로 담는다(번역하지 않는다) */
 const plain = (text: string): RuleProblem => rule("plain", { text });
 
-/** 운영 설정값 하나의 문제: 이름과 넣은 값, 이유 */
+/** 운영 설정값 하나의 문제. reason을 cause로 감싼다 */
 const tuneProblem = (key: string, value: string, reason: RuleProblem): RuleProblem => rule("tune-value", { key, value }, reason);
 
 /** 운영 설정값 문제의 이름. 다른 문제면 null */
 const tuneKeyOf = (problem: RuleProblem): string | null => (problem.code === "tune-value" || problem.code === "tune-unknown-key" || problem.code === "tune-not-text" ? String(problem.params?.key ?? "") : null);
 
-/** 문제 하나를 그 언어의 문장으로. causeLine: 이유를 그리는 함수(화면은 이름 대신 라벨을 붙여 그린다) */
+/** 문제 하나를 그 언어의 문장으로 그린다. causeLine: 이유를 그리는 함수 */
 function ruleLine(sentences: RuleSentences, problem: RuleProblem, causeLine: (cause: RuleProblem) => string = (cause) => ruleLine(sentences, cause)): string {
   return sentences[problem.code](problem.params ?? {}, problem.cause ? causeLine(problem.cause) : "");
 }

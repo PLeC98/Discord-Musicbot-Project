@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard의 운영자 경로, 설정 내보내기, 로그: 비밀값 누출 테스트. 가짜 비밀값을 모든 위치(서비스 키, AI 키, 버텍스 JSON, 쿠키)에 넣고,
-// 운영자가 부를 수 있는 읽기 경로, 내보내기 파일, 로그 어디에도 그 값이 나오지 않는지 본다. 끝 네 글자는 화면에 보이는 값이라 뺀 나머지로 본다.
-// 읽기 경로는 라우터에서 읽어 모두 부른다(경로가 늘어도 이 테스트에 저절로 들어온다)
+// 운영자가 호출할 수 있는 읽기 경로, 내보내기 파일, 로그 어디에도 그 값이 나오지 않는지 본다. 끝 네 글자는 화면에 보이는 값이라 뺀 나머지로 본다.
+// 읽기 경로는 라우터에서 읽어 모두 호출한다(경로가 늘어도 이 테스트에 저절로 들어온다)
 
 process.env.OWNER_ID = "owner";
 
@@ -40,7 +43,7 @@ const appearance = await import("../../src/dashboard/appearance.ts");
 const { ARCHIVE_KINDS } = await import("../../src/dashboard/contract/settings-archive.ts");
 
 const store = openTempStore("secret-leak-");
-// 로그인 배경 기록, 파비콘은 실제 저장 경로 대신 임시 폴더에서
+// 로그인 배경 기록, 파비콘은 실제 저장 경로 대신 임시 폴더에 둔다
 const BACKGROUNDS = fs.mkdtempSync(path.join(os.tmpdir(), "secret-leak-bg-"));
 loginBackground._useDir(BACKGROUNDS);
 after(() => fs.rmSync(BACKGROUNDS, { recursive: true, force: true, maxRetries: 5 }));
@@ -110,7 +113,7 @@ const MOUNTS: Array<[string, Router]> = [
   ["", publicLoginBackgroundRouter],
   ["/api", identityRouter],
 ];
-// 로그인 배경의 미리보기, 장면 띠, 공개 파일(정지 그림, HLS)은 그 배경의 파일이다(배경이 있어야 응답한다)
+// 로그인 배경의 미리보기, 장면 띠, 공개 파일(정지 이미지, HLS)은 그 배경의 파일이다(배경이 있어야 응답한다)
 // 내보내기 다운로드는 한 번 쓰는 티켓이 있어야 응답한다(아래 내보내기 테스트가 따로 본다)
 const SKIP = new Set(["/api/admin/settings-archive/download/:ticket", "/api/admin/logs/stream", "/api/admin/source-suggest", "/api/admin/appearance/login-background/svg/preview", "/api/admin/appearance/login-background/svg/strip", "/login-background/svg/:file", "/login-background/svg/:codec/index.m3u8", "/login-background/svg/:codec/:short/:file"]);
 const FILL: Record<string, string[]> = { ":name": ["genres", "status", "ai"], ":id": ["svg"], ":size": ["32"] };
@@ -148,7 +151,7 @@ test("서비스 키, AI 키 상태는 끝 네 글자까지만 보인다", async 
   leaksIn("서비스 키 상태", view);
 });
 
-// 나갈 요청을 미리 보여 주는 경로는 키 위치를 가린다. 보내는 경로(모델 목록, 테스트)도 응답에 키를 싣지 않는다
+// 나갈 요청을 미리 보여 주는 경로는 키 위치를 가린다. 보내는 경로(모델 목록, 테스트)도 응답에 키를 담지 않는다
 test("AI 미리보기, 모델 묻기, 테스트 응답에 키가 없다", async () => {
   assist.useFetch(fake<typeof fetch>(async () => ({ ok: false, status: 401, headers: new Headers(), text: async () => "unauthorized", json: async () => ({ error: "unauthorized" }) })));
   const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(body) });
@@ -158,7 +161,7 @@ test("AI 미리보기, 모델 묻기, 테스트 응답에 키가 없다", async 
   }
 });
 
-// 거절 응답에 보낸 키를 되비추는 서비스가 있다. 버텍스의 토큰 발급 실패는 응답 본문을 규칙 문제의 이유로 싣는다
+// 거절 응답에 보낸 키를 되비추는 서비스가 있다. 버텍스의 토큰 발급 실패는 응답 본문을 규칙 문제의 이유로 담는다
 test("거절 응답이 키를 되비춰도 AI 모델 묻기, 테스트 응답에 키가 없다", async () => {
   const echo = `echo ${Object.values(AI).join(" ")}`;
   assist.useFetch(fake<typeof fetch>(async () => ({ ok: false, status: 400, headers: new Headers(), text: async () => echo, json: async () => ({}) })));

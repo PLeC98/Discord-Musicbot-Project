@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { codedError, codeOf, messageOf } from "../../rules/error-kind.ts";
 import path from "path";
 import { spawnSync } from "child_process";
@@ -21,10 +24,10 @@ const log = logger.child({ category: "ffmpeg" });
  * FFMPEG_PATH가 유효하지 않으면 다음 후보로 넘어가지 않고 즉시 실패한다.
  */
 
-/** source: 찾은 곳(봇 정보 탭의 ffmpeg 줄과 같은 코드). release: 설치본이면 그 릴리스 */
+/** source: 찾은 곳. release: 설치본이면 그 릴리스 */
 type Source = FfmpegInfo["source"];
 type Resolved = { path: string; version: string; source: Source; release: string | null };
-type Capabilities = { https: boolean; hls: boolean; dash: boolean; segMaxRetry: boolean; ok: boolean };
+type Capabilities = { https: boolean; hls: boolean; dash: boolean; segMaxRetry: boolean; chromaprint: boolean; ok: boolean };
 /** 실행 확인의 결과. timeout: 시간 상한(10초)을 넘겼다(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있어 물리지 않는다) */
 type ProbeResult = { version: string } | { failed: "timeout" | "error" };
 
@@ -35,7 +38,7 @@ let caps: Capabilities | null = null;
 /** 지금 설치본이 실행되지 않아 이전 설치본으로 떴다. settleRejected가 물린 릴리스로 기록한다(기록이 기동 때 읽은 active, previous 그대로일 때만) */
 let toReject: { active: FfmpegBuild; previous: FfmpegBuild } | null = null;
 
-/** 로그에 적는 찾은 곳. 출처 없이 부른 후보 확인은 ? */
+/** 로그에 적는 찾은 곳. 출처 없이 호출한 후보 확인은 ? */
 const sourceLabel = (source: Source | undefined): string | LogText => (source === undefined ? "?" : { env: "FFMPEG_PATH", installed: L.ffmpeg.sourceInstalled(), previous: L.ffmpeg.sourcePrevious(), path: "PATH" }[source]);
 
 function probeResult(candidate: string, source?: Source): ProbeResult {
@@ -116,7 +119,7 @@ function resolve(dir = PROJECT.ffmpeg): Resolved {
 }
 
 /**
- * 기동 뒤 한 번 부른다. 지금 설치본이 실행되지 않아(시간 초과가 아닌 실패) 이전 설치본으로 떴으면 기록을 그쪽으로 되돌리고 물린 릴리스에 적는다.
+ * 기동 뒤 한 번 호출한다. 지금 설치본이 실행되지 않아(시간 초과가 아닌 실패) 이전 설치본으로 떴으면 기록을 그쪽으로 되돌리고 물린 릴리스에 적는다.
  * 그사이 다른 프로세스가 새 빌드를 적용했으면(기록이 기동 때 읽은 것과 다르면) 덮어쓰지 않는다. 다음 기동 때 물린 릴리스를 다시 받지 않게 한다
  */
 async function settleRejected(dir = PROJECT.ffmpeg): Promise<void> {
@@ -136,7 +139,7 @@ async function settleRejected(dir = PROJECT.ffmpeg): Promise<void> {
   if (held.ok && held.value) log.warn(L.ffmpeg.brokenReleaseRecorded({ activeRelease: seen.active.release, previousRelease: seen.previous.release }));
 }
 
-/** 지금 쓰는 ffmpeg와 vendor/ffmpeg의 기록(ffmpeg를 찾지 못했으면 null). 터미널에서 실행한 install:ffmpeg가 기록을 바꿀 수 있어 부를 때마다 새로 읽는다 */
+/** 지금 쓰는 ffmpeg와 vendor/ffmpeg의 기록(ffmpeg를 찾지 못했으면 null). 터미널에서 실행한 install:ffmpeg가 기록을 바꿀 수 있어 호출할 때마다 새로 읽는다 */
 function ffmpegInfo(dir = PROJECT.ffmpeg): FfmpegInfo | null {
   let info: Resolved;
   try {
@@ -161,10 +164,10 @@ function ffmpegPath(): string {
 }
 
 /**
- * HLS(라이브) 재생에 필요한 능력. 결과는 프로세스 단위로 캐시한다.
+ * HLS(라이브) 재생과 소리 지문(chromaprint muxer)에 필요한 능력. 결과는 프로세스 단위로 캐시한다.
  *
  * 우리가 깔아 주는 BtbN 빌드는 전부 갖췄지만 FFMPEG_PATH로 다른 빌드를 물릴 수 있다.
- * 네트워크 주소를 여는 경로는 그쪽 네트워크 스택에 통째로 의존하므로, 쓰기 전에 물어본다.
+ * 네트워크 주소를 여는 경로는 그쪽 네트워크 스택에 통째로 의존하므로, 쓰기 전에 지원 여부를 확인한다.
  * (파이프 경로는 이 결과와 무관하게 늘 동작한다. 못 갖춘 빌드는 라이브만 못 튼다.)
  *
  * `segMaxRetry`는 비교적 최근 옵션이라 따로 본다. ffmpeg는 모르는 옵션을 치명적 오류로 보므로
@@ -199,7 +202,10 @@ function capabilities(): Capabilities {
   const dash = /^\s*\S*D\S*\s+dash\s/m.test(demuxers);
   const segMaxRetry = /-seg_max_retry\b/.test(ask(["-hide_banner", "-h", "demuxer=hls"]));
 
-  caps = { https, hls, dash, segMaxRetry, ok: https && hls };
+  // 소리 지문. 없으면 AcoustID 조회만 끈다
+  const chromaprint = /^\s*\S*E\S*\s+chromaprint\s/m.test(ask(["-hide_banner", "-muxers"]));
+
+  caps = { https, hls, dash, segMaxRetry, chromaprint, ok: https && hls };
   if (!caps.ok) {
     log.warn(L.ffmpeg.liveUnsupported({ https, hls }));
   }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import fs from "node:fs";
 import path from "node:path";
 import logger from "./log/logger.ts";
@@ -30,7 +33,7 @@ const log = logger.child({ category: "proc" });
 
 // spawn 된 프로세스(ChildProcess)나 pid를 가진 래퍼. 살아 있는지 보는 필드와 실행한 실행 파일
 type Tracked = { pid?: number; exitCode?: number | null; signalCode?: string | null; spawnfile?: string };
-/** guildId, job: 실행한 문맥의 서버와 작업(infra/guild-context). 봇 상태 탭이 "어느 서버의 무슨 작업"으로 보인다 */
+/** guildId, job: 실행한 문맥의 서버와 작업(infra/guild-context) */
 type Entry = { pid: number; label: string; group: boolean; child: Tracked; startedAt: number; startKey: string | null; guildId: string | null; job: Job | null };
 /**
  * 기록 파일의 모양. owner: 적은 봇 프로세스, children: 그때 살아 있던 자식.
@@ -56,7 +59,7 @@ const imageOf = (file: string | undefined) =>
 // 이 프로세스(봇). 기록 파일 이름에도 쓴다
 const SELF: Identity = { pid: process.pid, image: imageOf(process.execPath), startedAt: Math.round(Date.now() - process.uptime() * 1000), startKey: startKeyOf(process.pid) };
 
-// 지금 목록을 기록 파일에. 읽다 만 파일이 남지 않게 옆에 쓰고 옮긴다(정리는 *.json만 읽는다). 실패해도 등록, 정리는 그대로 간다
+// 지금 목록을 기록 파일에 쓴다. 읽다 만 파일이 남지 않게 옆에 쓰고 옮긴다(정리는 *.json만 읽는다). 실패해도 등록, 정리는 그대로 간다
 function save() {
   if (!recordFile) return;
   const record: Record = {
@@ -80,7 +83,7 @@ function save() {
 const recordNameOf = (owner: Identity) => `${owner.pid}-${owner.startedAt}.json`;
 
 /**
- * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 부른다(테스트, 스크립트는 켜지 않는다). 돌려주는 것은 이 실행의 기록 파일.
+ * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 호출한다(테스트, 스크립트는 켜지 않는다). 돌려주는 것은 이 실행의 기록 파일.
  * 끝날 때 자식을 내리고 자기 파일을 삭제하는 exit 훅도 여기서 건다(자식을 한 번도 띄우지 않은 실행도 파일을 남기지 않게)
  */
 function persistTo(dir: string): string {
@@ -93,7 +96,7 @@ function persistTo(dir: string): string {
 
 /**
  * exit 훅 설치. 첫 register 때 한 번만.
- * SIGINT/SIGTERM/SIGHUP은 app/shutdown의 종료 처리가 killAll을 직접 부르고, 여기는 그 밖의 길로 나갈 때의 안전망이다.
+ * SIGINT/SIGTERM/SIGHUP은 app/shutdown의 종료 처리가 killAll을 직접 호출하고, 여기는 그 밖의 길로 나갈 때의 안전망이다.
  */
 function install() {
   if (hooksInstalled) return;
@@ -111,7 +114,7 @@ function settlePriority(pid: number, label: string, low: boolean) {
   try {
     settleChild(pid, low);
   } catch (error) {
-    if (codeOf((error as { info?: unknown }).info) === "ESRCH") return; // 자식이 이미 끝났다(Node는 시스템 오류의 코드를 info에 싣는다)
+    if (codeOf((error as { info?: unknown }).info) === "ESRCH") return; // 자식이 이미 끝났다(Node는 시스템 오류의 코드를 info에 담는다)
     const line = L.proc.childPriorityFailed({ label, error: messageOf(error) });
     if (priorityWarned) return void log.debug(line);
     priorityWarned = true;
@@ -123,8 +126,8 @@ function settlePriority(pid: number, label: string, low: boolean) {
  * 자식 프로세스를 등록하고 등록 해제 함수를 돌려준다.
  * label은 로그용 이름, group=true면 detached로 실행해 자체 프로세스 그룹을 가진 경우.
  * 서버, 작업은 지금 문맥에서 읽는다. job을 주면 문맥보다 앞선다.
- * 띄운 바로 뒤에 부른다: 자식의 우선순위를 여기서 맞춘다(infra/process-priority). lowPriority는 봇에게 양보해야 하는 자식.
- * 프로세스가 정상 종료하면 등록 해제 함수를 반드시 불러야 한다
+ * 띄운 바로 뒤에 호출한다: 자식의 우선순위를 여기서 맞춘다(infra/process-priority). lowPriority는 봇에게 양보해야 하는 자식.
+ * 프로세스가 정상 종료하면 등록 해제 함수를 반드시 호출해야 한다
  */
 function register(child: Tracked | null | undefined, label = "child", { group = false, job, lowPriority = false }: { group?: boolean; job?: Job; lowPriority?: boolean } = {}): () => void {
   const pid = child?.pid;
@@ -184,7 +187,7 @@ function kill(child: Tracked): boolean {
 }
 
 /**
- * 등록된 모든 프로세스를 트리째 종료한다. 두 번 불러도 안전하다.
+ * 등록된 모든 프로세스를 트리째 종료한다. 두 번 호출해도 안전하다.
  * 돌려주는 것은 실제로 종료를 시도한 프로세스. 줄은 호출부가 남긴다(종료 처리는 info, 그 밖의 길로 나가면 warn)
  */
 function killAll(): Array<{ label: string; pid: number }> {

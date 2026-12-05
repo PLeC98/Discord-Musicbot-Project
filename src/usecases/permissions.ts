@@ -1,26 +1,30 @@
-import { ChannelType, PermissionFlagsBits } from "discord.js";
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 import * as guildSettings from "../store/guild-settings.ts";
 import type { Code } from "../rules/problems.ts";
-import type { Guild, GuildMember, VoiceBasedChannel } from "discord.js";
+import type { Guild, GuildBasedChannel, GuildMember, VoiceBasedChannel } from "discord.js";
 import type { QueuedTrack } from "../player/track.ts";
 import { ownTrackDenied } from "../rules/controls.ts";
 import { operators } from "./app-owners.ts";
+import { tracksMembers } from "../infra/gateway-intents.ts";
+import { logTextError } from "../infra/log/log-text.ts";
+import { L } from "../infra/log/text.ts";
 
-/** 권한 판정이 막은 이유 */
 type PermissionDenied = Extract<Code, "must-be-in-voice" | "must-be-in-same-voice" | "must-dj" | VoiceEntryDenied>;
-/** 봇이 음성 채널에 들어갈 수 없는 이유 */
 type VoiceEntryDenied = Extract<Code, "permission-voice" | "bot-timed-out" | "voice-full">;
 
 /**
  * 서버 관리자(상위 계층)인가: 서버 관리 권한. 설정 화면 버튼, 대시보드 서버 설정, 재생 조작의 면제(늘 DJ, 동일 음성 채널 규칙 면제)가 이 판정을 본다.
- * 설정 명령은 같은 권한을 디스코드 기본 권한(default_member_permissions)으로 걸고, 서버 관리자가 연동 탭에서 다른 역할에 열어 줄 수 있으므로 명령 실행 진입점(events/interaction-create)에서 다시 확인한다.
- * 서버 소유자와 Administrator는 discord.js 권한 검사가 통과시킨다. 봇 운영자(아래 isBotOwner)와는 다르다.
+ * 설정 명령은 서버 관리자가 연동 탭에서 다른 역할에 열어 줄 수 있어 명령 실행 진입점에서 다시 확인한다.
+ * 서버 소유자와 Administrator도 통과한다. 봇 운영자(isBotOwner)와는 다르다.
  */
 function isServerManager(member: GuildMember) {
   return member.permissions.has(PermissionFlagsBits.ManageGuild);
 }
 
-/** 봇 운영자인지 확인한다. 디스코드 권한으로는 나타낼 수 없다. 운영자는 앱 소유자로 정하고 OWNER_ID 가 있으면 그것이 대신한다(usecases/app-owners) */
+/** 봇 운영자인지 확인한다. 디스코드 권한으로는 나타낼 수 없다. 운영자는 앱 소유자로 정하고 OWNER_ID가 있으면 그것이 대신한다 */
 function isBotOwner(userId: string) {
   return operators().includes(userId);
 }
@@ -96,7 +100,7 @@ function lacksVoicePermission(me: GuildMember | null | undefined, channel: Voice
 
 /**
  * 봇이 그 음성 채널에 들어갈 수 없는 이유. 들어갈 수 있으면 null. discord.js의 joinable과 같은 조건을 원인별로 구분한다.
- * 디스코드는 들어갈 수 없는 채널의 참가 요청에 응답하지 않아 연결 제한 시간을 다 기다리게 되므로 먼저 거른다
+ * 디스코드는 들어갈 수 없는 채널의 참가 요청에 응답하지 않아 연결 제한 시간을 다 기다리게 되므로 먼저 막는다
  */
 function voiceEntryRefusal(me: GuildMember | null | undefined, channel: VoiceBasedChannel): VoiceEntryDenied | null {
   if (!me || lacksVoicePermission(me, channel)) return "permission-voice";
@@ -156,5 +160,29 @@ function canKickBot(member: GuildMember) {
   return member.roles.highest.comparePositionTo(me.roles.highest) > 0;
 }
 
-export { isServerManager, isBotOwner, isDj, isDjRoleCandidate, canKickBot, checkVoice, checkControl, checkAdd, checkAddFirst, checkSummon, voiceEntryRefusal, lacksVoicePermission, checkSkip, checkRemoveTracks };
+/**
+ * 그 채널(올리는 곳)을 볼 수 있는 사람이 모두 볼 수 있는 음성 채널. 채널에 올리는 서버 리캡이 이 채널들의 재생만 집계한다(지금 권한 기준).
+ * 그 채널을 보는 사람(봇은 빼고)을 역할 조합마다 한 명씩 골라 실제 권한을 확인한다. 멤버 목록을 가져오지 못하면 예외를 던진다(호출한 쪽이 실패로 답한다. 빈 목록을 돌려주면 기록이 부족한 것으로 처리된다)
+ */
+async function audienceVoiceChannels(guild: Guild, target: GuildBasedChannel): Promise<string[]> {
+  const where = target.isThread() ? target.parent : target;
+  if (!where) return [];
+  if (!tracksMembers()) throw logTextError(L.player.membersIntentOff());
+  const members = await guild.members.fetch();
+  const View = PermissionFlagsBits.ViewChannel;
+  const voice = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
+  // 멤버별 권한 덮어쓰기가 걸린 사람과 서버 소유자는 역할 조합이 같아도 권한이 달라 따로 확인한다
+  const special = new Set([guild.ownerId]);
+  for (const channel of [where, ...voice]) for (const o of channel.permissionOverwrites.cache.values()) if (o.type === OverwriteType.Member) special.add(o.id);
+  const picked = new Map<string, GuildMember>();
+  for (const m of members.values()) {
+    if (m.user.bot || !where.permissionsFor(m).has(View)) continue;
+    const key = special.has(m.id) ? `member:${m.id}` : [...m.roles.cache.keys()].sort().join(",");
+    if (!picked.has(key)) picked.set(key, m);
+  }
+  const audience = [...picked.values()];
+  return voice.filter((v) => audience.every((m) => v.permissionsFor(m).has(View))).map((v) => v.id);
+}
+
+export { audienceVoiceChannels, isServerManager, isBotOwner, isDj, isDjRoleCandidate, canKickBot, checkVoice, checkControl, checkAdd, checkAddFirst, checkSummon, voiceEntryRefusal, lacksVoicePermission, checkSkip, checkRemoveTracks };
 export type { PermissionDenied, VoiceEntryDenied };

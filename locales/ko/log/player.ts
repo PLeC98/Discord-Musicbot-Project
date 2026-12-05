@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: player 분류
 
 import { josa } from "../../../src/infra/josa.ts";
@@ -26,6 +29,39 @@ const player = {
   lastKeyframeOff: ({ keyframeMs, durationMs }: { keyframeMs: number; durationMs: number }) => `마지막 키프레임(${keyframeMs}ms)이 곡 길이(${durationMs}ms)와 맞지 않음`,
   noKeyframeBefore: () => `목표 앞에 키프레임이 없음`,
   keyframeInFirstChunk: () => `키프레임이 첫 청크 안`,
+  seekFormatUnknown: () => `위치 이동을 지원하지 않는 형식`,
+  seekPastEnd: () => `목표 위치가 곡 길이를 넘음`,
+  seekNoLength: () => `파일에 곡 길이가 없음`,
+  seekLayoutBad: () => `형식이 낸 시작 위치나 시각이 올바르지 않음`,
+  seekSearchStuck: () => `탐색이 좁혀지지 않음`,
+  seekNoValidator: () => `검증값(강한 ETag, Last-Modified)이 없음`,
+  seekRequestsExceeded: ({ limit }: { limit: number }) => `요청 ${limit}번을 넘김`,
+  seekReadTooLarge: ({ bytes }: { bytes: number }) => `읽을 크기가 상한을 넘음(${bytes}B)`,
+  seekRangeBad: ({ status, contentRange, bytes }: { status: number; contentRange: string; bytes: number }) => `Range 응답이 요청과 다름(HTTP ${status}, Content-Range=${contentRange}, 본문 ${bytes}B)`,
+  wavNoData: () => `wav의 data가 헤더 상한 안에 없음`,
+  wavNoFormat: () => `wav의 fmt가 data 앞에 없음`,
+  wavNotPcm: () => `wav가 PCM이 아님`,
+  flacStreamInfoBad: () => `flac 메타데이터가 깨짐`,
+  flacNotFixedBlock: () => `flac이 고정 블록이 아니거나 총 샘플 수가 없음`,
+  flacNoFrame: () => `탐색 구간에 flac 프레임이 없음`,
+  oggHeaderBroken: () => `ogg 헤더 페이지가 깨짐`,
+  oggCodecUnknown: () => `ogg 코덱이 Opus, Vorbis가 아님`,
+  oggNotSingleStream: () => `ogg 논리 스트림이 둘 이상`,
+  oggNoLength: () => `ogg 마지막 페이지를 찾지 못함`,
+  oggNoPage: () => `탐색 구간에 ogg 페이지가 없음`,
+  mp4BoxBroken: () => `mp4 최상위 상자가 깨짐`,
+  mp4Layout: () => `mp4 배치가 moov 하나, mdat 하나가 아님`,
+  mp4MoovTooLarge: () => `mp4 moov가 상한을 넘음`,
+  mp4NoAudioTrack: () => `mp4에 열 수 있는 소리 트랙이 없음`,
+  mp4ManyAudioTracks: () => `mp4에 오디오 트랙이 둘 이상`,
+  mp4EditList: () => `mp4 편집 목록이 하나가 아님`,
+  mp4TableBroken: () => `mp4 테이블이 깨짐`,
+  mp4OffsetTooLarge: () => `moov를 옮기면 청크 위치가 32비트를 넘음`,
+  mp3NoInfo: () => `mp3에 Info 태그가 없음`,
+  mp3Vbr: () => `mp3가 VBR`,
+  mp3InfoMismatch: () => `mp3 Info의 바이트 수가 프레임 수와 맞지 않음`,
+  mp3EncoderUnknown: () => `mp3 인코더 지연을 모름(LAME, Lavf, Lavc가 아님)`,
+  mp3NoFrame: () => `탐색 구간에 이어지는 mp3 프레임이 없음`,
   stopStreamError: () => `재생 스트림 오류`,
   stopBufferingStall: () => `재생이 시작되지 않음`,
   stopResumeFailed: () => `재생 재개 실패`,
@@ -36,7 +72,7 @@ const player = {
   endAtEnd: ({ cause }: { cause: string }) => `${cause}. 끝에 닿아 다시 열지 않음`,
   retryExhausted: ({ limit }: { limit: number }) => `재시도 ${limit}회 소진`,
   retryStalled: ({ seconds, times }: { seconds: number; times: number }) => `${seconds}초도 못 가고 ${times}번 연달아 끊김`,
-  /** 라이브 입력의 ffmpeg가 정상으로 끝나지 않았다. code: 종료 코드(모르면 null) */
+  /** 라이브 입력의 ffmpeg가 정상으로 끝나지 않았다 */
   ffmpegExit: ({ code }: { code: number | null }) => `ffmpeg 종료 코드 ${code ?? "없음"}`,
   noDataReceived: ({ seconds }: { seconds: number }) => `${seconds}초 동안 받은 데이터가 없음`,
   responseEndedEarly: ({ receivedBytes, totalBytes }: { receivedBytes: number; totalBytes: number }) => `응답이 일찍 끝남 (${receivedBytes}/${totalBytes}B)`,
@@ -71,6 +107,13 @@ const player = {
   seekIndexFailed: ({ startSeconds, track, reason }: { startSeconds: string; track: string; reason: string }) => `탐색 인덱스 조회 실패(처음부터 스트리밍해 ${startSeconds}초 지점까지 디코딩): ${track} | ${reason}`,
   seekIndexUnused: ({ track, reason }: { track: string; reason: string }) => `인덱스를 사용하지 않고 처음부터 스트리밍: ${track} | ${reason}`,
   seekFromKeyframe: ({ track, keyframeSeconds, offsetBytes, discardSeconds }: { track: string; keyframeSeconds: string; offsetBytes: number; discardSeconds: string }) => `인덱스로 키프레임부터 스트리밍: ${track} | ${keyframeSeconds}초 지점(${offsetBytes}B)에서 ${discardSeconds}초 디코딩 후 버림`,
+  seekFromIndexDirect: ({ track, format, startSeconds, offsetBytes, discardSeconds }: { track: string; format: string; startSeconds: string; offsetBytes: number; discardSeconds: string }) => `인덱스로 중간부터 스트리밍: ${track} | ${format} ${startSeconds}초 지점(${offsetBytes}B)에서 ${discardSeconds}초 디코딩 후 버림`,
+  moovAtEndRelocated: ({ track }: { track: string }) => `moov가 끝에 있는 mp4라 moov를 앞으로 옮겨 처음부터 스트리밍: ${track}`,
+  moovAtEndRangeUnused: ({ track, reason }: { track: string; reason: string }) => `moov가 끝에 있는 mp4를 Range로 옮기지 못함: ${track} | ${reason}`,
+  moovAtEndNeedsCache: () => `moov가 끝에 있는 mp4라 Range 없이는 스트리밍할 수 없음`,
+  moovAtEndReread: ({ track }: { track: string }) => `moov가 끝에 있는 mp4를 Range 없이 열어 파일을 끝까지 받은 뒤 처음부터 다시 받음(첫 소리가 늦어짐): ${track}`,
+  moovAtEndNotFound: () => `moov가 끝에 있는 mp4에서 moov를 찾지 못함`,
+  moovAtEndChanged: () => `moov를 찾은 뒤 다시 연 응답의 크기가 다름`,
   seekIndexOpenFailed: ({ track, error }: { track: string; error: string }) => `인덱스가 가리킨 위치에서 열기 실패(처음부터 스트리밍): ${track} | ${error}`,
   streamInterrupted: ({ error, detail }: { error: string; detail: string }) => `스트림 중단: ${error} | ${detail}`,
   streamReconnectedStarved: ({ reconnect, starvedSeconds }: { reconnect: string; starvedSeconds: string }) => `${reconnect}. 그동안 패킷 공급이 ${starvedSeconds}초 끊김`,
@@ -92,6 +135,7 @@ const player = {
   playStreamError: ({ track, error }: { track: string; error: string }) => `재생 스트림 오류: ${track} | ${error}`,
   resumeFailed: () => `재생 재개 실패:`,
   audioResourceFailed: () => `오디오 리소스 만들기 실패`,
+  streamTitle: ({ track, title }: { track: string; title: string }) => `라디오 곡 제목: ${track} | ${title || "(제목 없음)"}`,
   deferredStopHandled: ({ reason, track }: { reason: string; track: string }) => `스트림 로딩 중 받은 정지 요청을 로딩 완료 후 처리(원인=${reason}): ${track}`,
   voiceConnectPlayFailed: ({ track, error }: { track: string; error: string }) => `음성 채널에 연결하지 못해 재생 실패: ${track} | ${error}`,
   liveEndedSkipped: ({ track }: { track: string }) => `종료된 라이브 방송이라 재생하지 않고 넘김: ${track} | 확인 결과 라이브 아님`,
@@ -111,6 +155,49 @@ const player = {
   disposeError: () => `정리 중 오류:`,
   endedPanelRefreshFailed: ({ error }: { error: string }) => `종료된 재생 패널 갱신 실패: ${error}`,
   trackEnded: ({ track, reason }: { track: string; reason: string }) => `트랙 종료: ${track} | 원인=${reason}`,
+  /** 청취 기록의 재생 하나가 닫혔다. 초 단위. over30s: 30초 넘게 들은 사람 수 */
+  listeningPlayClosed: ({ track, playedSeconds, heardSeconds, maxListeners, over30s, end }: { track: string; playedSeconds: number; heardSeconds: number; maxListeners: number; over30s: number; end: string }) => `청취 기록: ${track} | 재생 ${playedSeconds}초, 들은 시간 ${heardSeconds}초 | 최대 ${maxListeners}명, 30초 넘게 들은 사람 ${over30s}명 | 끝=${end}`,
+  /** rows: 서버 기록과 개인 기록의 재생 행 수 */
+  listeningWriteFailed: ({ rows, error }: { rows: number; error: string }) => `청취 기록 쓰기 실패(재생 행 ${rows}개, 다음 쓰기에 다시 씀): ${error}`,
+  listeningLeftoversClosed: ({ count }: { count: number }) => `청취 기록: 지난 실행이 열어 둔 재생 ${count}개를 닫음(이어 트는 재생은 복원할 때 다시 엶)`,
+  listeningLeftoversFailed: ({ error }: { error: string }) => `청취 기록: 지난 실행이 열어 둔 재생을 닫지 못함(다음 기동에 다시 함): ${error}`,
+  listeningChanged: ({ on, guild, tag }: { on: boolean; guild: string; tag: string }) => `서버 청취 기록 ${on ? "켬" : "끔(기록 삭제)"}: ${guild} | 실행 ${tag}`,
+  personalListeningSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 청취 기록 설정 저장 실패: 사용자 ${userId} | ${error}`,
+  listeningSaveFailed: ({ name, id, error }: { name: string; id: string; error: string }) => `서버 청취 기록 설정 저장 실패: ${name} (${id}) | ${error}`,
+  trackInfoLabel: () => `곡 정보 판정`,
+  trackLookupLabel: ({ service }: { service: string }) => `곡 정보 외부 조회(${service})`,
+  /** VocaDB처럼 하루 요청 수를 지켜야 하는 서비스. 자동재생에서 호출한 것까지 센다 */
+  trackLookupDailyCap: ({ service, cap }: { service: string; cap: number }) => `곡 정보 외부 조회: ${service}의 오늘 요청이 상한(${cap}번)에 닿아 내일(UTC) 이어서 조회함`,
+  acoustidLink: () => `AcoustID 계정 연결 요청`,
+  acoustidNoAppKey: () => `곡 정보 외부 조회: 코드에 AcoustID 앱 키가 없어 사용자 API 키가 있어도 소리 지문으로 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
+  acoustidNoChromaprint: () => `곡 정보 외부 조회: 이 ffmpeg 빌드에 chromaprint 출력이 없어 AcoustID로 조회하지 않음. \`pnpm run install:ffmpeg\`로 다운로드한 빌드를 쓰거나 FFMPEG_PATH를 확인하세요`,
+  acoustidKeyRejected: () => `곡 정보 외부 조회: AcoustID가 사용자 API 키를 거절해 조회를 멈춤. 운영자 패널의 API 키 탭에서 키를 다시 넣으세요`,
+  acoustidAppKeyRejected: () => `곡 정보 외부 조회: AcoustID가 이 봇의 앱 키를 거절해 이번 실행 동안 조회하지 않음(src/sources/track-info/acoustid.ts의 APP_KEY)`,
+  statsWorkerLabel: () => `청취 통계 조회 워커`,
+  statsQueryFailed: ({ error }: { error: string }) => `청취 통계 조회 실패: ${error}`,
+  statsWorkerExited: ({ code }: { code: number }) => `청취 통계 조회 워커가 종료됨(종료 코드=${code})`,
+  statsQueryTimedOut: ({ seconds }: { seconds: number }) => `청취 통계 조회 시간 초과(${seconds}초)`,
+  statsBusy: () => `대기 중인 청취 통계 조회가 많아 거절`,
+  retentionExpired: ({ rows }: { rows: number }) => `보관 기간이 지난 청취 기록 삭제: 재생 ${rows}개`,
+  retentionFailed: ({ scope, owner, error }: { scope: string; owner: string; error: string }) => `보관 기간이 지난 청취 기록 정리 실패(이번에는 지우지 않음): ${scope === "guild" ? "서버" : "사용자"} ${owner} | ${error}`,
+  retentionChanged: ({ guild, months, tag }: { guild: string; months: number | null; tag: string }) => `서버 기록 보관 기간 변경: ${guild} | ${months === null ? "무기한" : `${months}개월`} | 실행 ${tag}`,
+  statsTimeZoneChanged: ({ guild, timeZone, tag }: { guild: string; timeZone: string | null; tag: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${tag}`,
+  listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,
+  incognitoEndFailed: ({ error }: { error: string }) => `비공개 세션 종료 실패(다음 설정 변경이나 기동 때 다시 함): ${error}`,
+  /** 사람이 대시보드에서 고른 청취 기록을 삭제했다. scope: 서버 기록이면 서버 이름, 개인 기록이면 null */
+  historyDeleted: ({ guild, rows, tag }: { guild: string; rows: number; tag: string }) => `청취 기록 삭제: 서버 ${guild} | 재생 ${rows}개 | 실행 ${tag}`,
+  personalHistoryDeleted: ({ rows }: { rows: number }) => `청취 기록 삭제: 개인 기록 | 재생 ${rows}개`,
+  historyDeleteFailed: ({ guild, error }: { guild: string | null; error: string }) => `청취 기록 삭제 실패: ${guild === null ? "개인 기록" : `서버 ${guild}`} | ${error}`,
+  listeningPurgeFailed: ({ error }: { error: string }) => `청취 기록 정리 실패(다음 정리에 다시 함): ${error}`,
+  membersIntentOff: () => `Server Members Intent 꺼짐`,
+  recapAudienceFailed: ({ guildId, error }: { guildId: string; error: string }) => `채널에 올리는 리캡: 멤버 목록을 가져오지 못해 집계하지 않음: 서버 ${guildId}: ${error}`,
+  recapAnnounceFailed: ({ guildId, error }: { guildId: string; error: string }) => `새 리캡 알림 계산 실패(다음 계산에 다시 함): 서버 ${guildId}: ${error}`,
+  recapNoticeSent: ({ guild, channel, year }: { guild: string; channel: string; year: number }) => `연간 리캡 공지 전송: 서버 ${guild} | 채널 ${channel} | ${year}년`,
+  recapNoticeFailed: ({ guild, error }: { guild: string; error: string }) => `연간 리캡 공지 전송 실패(다음 계산에 다시 보냄): 서버 ${guild}: ${error}`,
+  recapNoticeClaimFailed: ({ guild, error }: { guild: string; error: string }) => `연간 리캡 공지 기록 실패(이번에는 보내지 않음): 서버 ${guild}: ${error}`,
+  recapNoticeReleaseFailed: ({ guild, error }: { guild: string; error: string }) => `연간 리캡 공지 기록 되돌리기 실패(올해는 다시 보내지 않음): 서버 ${guild}: ${error}`,
+  listeningLeftGuildsRemoved: ({ count }: { count: number }) => `청취 기록: 봇이 나간 지 30일 지난 서버 ${count}개의 기록 삭제`,
+  listeningRecordFailed: ({ guild, error }: { guild: string; error: string }) => `청취 기록 처리 실패(서버 ${guild}, 재생은 그대로): ${error}`,
   disposeOutputDestroyFailed: ({ track, end, input, error }: { track: string; end: string; input: string; error: string }) => `재생 종료 중 출력 스트림 해제 실패: ${track} | 종료 원인=${end}, 입력=${input} | ${error}`,
   autoplayGenreChangePrefetchFailed: ({ guild, genre, error }: { guild: string; genre: string; error: string }) => `자동재생 장르 변경 후 다음 곡 미리 추가 실패(곡 종료 시 재시도): 서버=${guild}, 장르=${genre} | ${error}`,
   autoplayRefillFailed: ({ action, guild, genre, error }: { action: string; guild: string; genre: string; error: string }) => `${action} 뒤 자동재생 다음 곡 미리 추가 실패(곡 종료 시 재시도): 서버=${guild}, 장르=${genre} | ${error}`,
@@ -150,7 +237,8 @@ const player = {
   chunkTotalBytesInvalid: ({ totalBytes }: { totalBytes: number }) => `totalBytes가 올바르지 않음: ${totalBytes}`,
   chunkSizeInvalid: ({ chunkSize }: { chunkSize: number }) => `chunkSize가 올바르지 않음: ${chunkSize}`,
   chunkStartByteInvalid: ({ startByte }: { startByte: number }) => `startByte가 올바르지 않음: ${startByte}`,
-  chunkStartWithFirst: () => `startByte와 first는 함께 줄 수 없음`,
+  chunkEndByteInvalid: ({ endByte, totalBytes }: { endByte: number; totalBytes: number }) => `endByte가 올바르지 않음: ${endByte}(전체 ${totalBytes})`,
+  chunkStartWithFirst: () => `startByte, endByte는 first와 함께 줄 수 없음`,
   rangeMismatch: ({ expected, contentRange }: { expected: number; contentRange: string }) => `Range 응답이 어긋남: 요청 ${expected}, 응답 ${contentRange}`,
   rangeTotalChanged: ({ totalBytes, contentRange }: { totalBytes: number; contentRange: string }) => `이어받은 파일의 전체 크기가 다름: 처음 ${totalBytes}B, 지금 ${contentRange}`,
   responseBodyMissing: () => `응답 본문 없음`,
@@ -217,31 +305,29 @@ const player = {
    */
   encodeWorkerDetail: ({ worker, active, streams, depth, limitMs, cpu, late, underrun, rttP99, maxMs, wait, encode, receive, gc, machineCpu }: { worker: number; active: number; streams: number; depth: number; limitMs: number; cpu: string; late: number; underrun: number; rttP99: string; maxMs: string; wait: string; encode: string; receive: string; gc: string; machineCpu: string }) =>
     `워커 ${worker}(활성 스트림 ${active}/${streams}, 큐 깊이 ${depth}, 응답 한도 ${limitMs}ms, CPU ${cpu}): 지연 프레임 ${late}개 · 입력 언더런 ${underrun}개 · 응답 시간 p99 ${rttP99}ms(최대 ${maxMs}ms; 대기 p99 ${wait} · 인코딩 p99 ${encode}) · 메인이 받기까지 p99 ${receive} · ${gc} · ${machineCpu}`,
-  /** pc, bot: PC 전체와 봇의 CPU(%). quota: 컨테이너의 CPU 할당(코어, 없으면 null). 할당이 있으면 PC 대신 호스트다 */
+  /** pc, bot: PC 전체와 봇의 CPU(%). quota: 컨테이너의 CPU 할당(코어). 할당이 있으면 PC 대신 호스트다 */
   machineCpu: ({ pc, bot, quota }: { pc: number; bot: number; quota: number | null }) => `${quota === null ? "PC" : "호스트"} CPU ${pc}%(봇 ${bot}%${quota === null ? "" : `, 할당 ${quota}코어`})`,
   /** position: 세그먼트 출처의 상태 한 줄. retries: 다시 받은 횟수 */
   fragmentProgress: ({ position, retries }: { position: string; retries: number }) => `${position}${retries ? ` · 다시 받음 ${retries}회` : ""}`,
-  /** protocol: yt-dlp가 알린 프로토콜(모르면 null) */
   streamUrlNotHttp: ({ protocol }: { protocol: string | null }) => `스트림 주소가 http(s)가 아님(${protocol ?? "프로토콜 모름"})`,
-  /** list: 스트림 목록 형식(HLS, DASH) 또는 그 밖이면 프로토콜(모르면 null) */
+  /** list: 스트림 목록 형식(HLS, DASH), 그 밖이면 프로토콜 */
   ffmpegCannotOpen: ({ list }: { list: string | null }) => `이 ffmpeg 빌드로는 ${list ?? "없음"} 스트림을 재생할 수 없음`,
-  /** 재생 분기. via: pipe, url, file */
   streamBranch: ({ via, live }: { via: string; live: boolean }) => `${via === "pipe" ? "파이프" : via === "url" ? "주소" : "파일"}${live ? "(라이브)" : ""}`,
-  /** 청크 스트림의 상태. idleSeconds: 마지막 수신 뒤 지난 초, expiresInSeconds: 주소가 만료될 때까지 남은 초(모르면 null), startByte: 첫 요청의 자리(0이면 처음부터) */
+  /** 청크 스트림의 상태. idleSeconds: 마지막 수신 뒤 지난 초, expiresInSeconds: 주소가 만료될 때까지 남은 초, startByte: 첫 요청의 자리(0이면 처음부터) */
   chunkStreamDetail: ({ requests, receivedBytes, totalBytes, idleSeconds, expiresInSeconds, startByte, resuming }: { requests: number; receivedBytes: number; totalBytes: number; idleSeconds: string; expiresInSeconds: number | null; startByte: number; resuming: boolean }) => `청크 #${requests} · ${receivedBytes}/${totalBytes}B · 마지막 수신 ${idleSeconds}초 전 · URL 만료 ${expiresInSeconds ?? "?"}초 후${startByte ? ` · 시작 ${startByte}B` : ""}${resuming ? " · 이어받는 중" : ""}`,
   inputCacheSwitch: () => `캐시 전환`,
-  /** 출력 쪽 상태. worker: 맡은 인코딩 워커(없으면 null), oldestSeconds: 가장 오래 기다린 응답의 초(없으면 null) */
+  /** 출력 쪽 상태. worker: 맡은 인코딩 워커, oldestSeconds: 가장 오래 기다린 응답의 대기 시간(초) */
   outputDetail: ({ worker, inflight, oldestSeconds, ready, depth }: { worker: number | null; inflight: number; oldestSeconds: string | null; ready: number; depth: number }) => `출력 워커 ${worker ?? "없음"} · 응답 대기 ${inflight}개${oldestSeconds === null ? "" : `(가장 오래 ${oldestSeconds}초)`} · 송출 대기 ${ready}개 · 큐 깊이 ${depth}`,
   /** parked: 잇따른 실패 한도에 닿아 그 곡에서 일시정지해 둔다(아니면 다음 곡으로). causeSuffix: " | 원인=…"(없으면 빈 글) */
   liveReopenGaveUp: ({ parked, track, reason, causeSuffix }: { parked: boolean; track: string; reason: string; causeSuffix: string }) => `라이브 다시 열기 실패(${parked ? "일시정지해 둠" : "다음 곡으로 넘김"}): ${track} | ${reason}${causeSuffix}`,
-  /** startSeconds: 시작 위치(초). lengthSeconds: 끝 판정이 쓰는 음원 길이(초, 모르면 null). cached: 캐시 파일로 연다. pausedBy: 일시정지한 채 열면 그 원인들(아니면 null) */
+  /** startSeconds: 시작 위치(초). lengthSeconds: 끝 판정이 쓰는 음원 길이(초). cached: 캐시 파일로 연다. pausedBy: 일시정지한 채 열면 그 원인들(아니면 null) */
   playbackStarted: ({ track, startSeconds, live, lengthSeconds, cached, pausedBy }: { track: string; startSeconds: number; live: boolean; lengthSeconds: number | null; cached: boolean; pausedBy: string | null }) => `재생: ${track} | 시작 ${startSeconds}초 / ${live ? "라이브" : lengthSeconds === null ? "길이 모름" : `길이 ${lengthSeconds}초`} | 출처=${cached ? "캐시" : "스트림"}${pausedBy === null ? "" : ` | 일시정지(${pausedBy})`}`,
   /** expiryUnknown: 주소의 만료 시각을 모른다(아니면 만료가 가깝다) */
   reusedStreamUrlExpiring: ({ expiryUnknown, title }: { expiryUnknown: boolean; title: string }) => `직전 스트림 주소는 ${expiryUnknown ? "만료 시각을 몰라" : "만료가 가까워"} 주소를 새로 받음: ${title}`,
-  /** channel: 음성 채널 이름이나 ID(없으면 null) */
+  /** channel: 음성 채널 이름이나 ID */
   aloneDetected: ({ guild, channel, seconds }: { guild: string; channel: string | null; seconds: number }) => `서버 ${guild}의 채널 ${channel ?? "없음"}에 사람이 없음. ${seconds}초 뒤 정리`,
   aloneCancelled: ({ guild, channel }: { guild: string; channel: string | null }) => `서버 ${guild}의 채널 ${channel ?? "없음"}에 사람이 돌아와 정리 취소`,
-  /** leavesAt: 퇴장 예정 시각(ISO, 없으면 null) */
+  /** leavesAt: 퇴장 예정 시각(ISO) */
   leaveTimeUpdateFailed: ({ guild, leavesAt, error }: { guild: string; leavesAt: string | null; error: string }) => `종료 패널 퇴장 예정 시각 갱신 실패: ${guild} | 퇴장 예정=${leavesAt ?? "없음"} | ${error}`,
   autocompleteSkippedNewInput: ({ query }: { query: string }) => `자동완성: "${query}" → 다음 입력이 와서 찾지 않음`,
   /** youtubeMissed, spotifyMissed: 그쪽이 마감을 넘겼으면 late, 실패했으면 failed */
@@ -249,7 +335,7 @@ const player = {
     const missed = [youtubeMissed ? `유튜브 ${youtubeMissed === "late" ? "마감 넘김" : "실패"}` : "", spotifyMissed ? `스포티파이 ${spotifyMissed === "late" ? "마감 넘김" : "실패"}` : ""].filter(Boolean);
     return `자동완성: "${query}" → ${shown}${missed.length ? `(${missed.join(", ")})` : ""} | ${ms}ms`;
   },
-  searchResults: ({ who, query, youtube, spotify, gated }: { who: string; query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: /search | ${who} | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
+  searchResults: ({ query, youtube, spotify, gated }: { query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: /search | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
   hqThumbnailCheckFailed: ({ videoId }: { videoId: string }) => `고해상도 썸네일 확인 실패(hqdefault 사용): ${videoId}`,
   webhookFetchFailed: ({ error }: { error: string }) => `웹훅 조회/생성 실패: ${error}`,
   playlistAddNoticeFailed: () => `재생목록 추가 안내 전송 실패:`,
@@ -266,16 +352,16 @@ const player = {
   panelRedrawAfterLanguageFailed: ({ guild, error }: { guild: string; error: string }) => `언어를 바꾼 뒤 재생 패널 다시 그리기 실패 (${guild}): ${error}`,
   panelCheckFailed: ({ guild, error }: { guild: string; error: string }) => `패널 확인 실패 (${guild}): ${error}`,
   skipNoticeNoChannel: ({ guild }: { guild: string }) => `복원을 건너뛴 안내를 보낼 글 채널 없음: ${guild}`,
-  progressUpdateStopped: ({ guild }: { guild: string }) => `진행 막대 갱신 중 예외가 발생해 현재 곡의 진행 막대 갱신 중단(${guild}):`,
+  progressUpdateStopped: ({ guild }: { guild: string }) => `진행 바 갱신 중 예외가 발생해 현재 곡의 진행 바 갱신 중단(${guild}):`,
   savedPanelEditFailed: ({ guildId, error }: { guildId: string; error: string }) => `기록된 재생 패널 갱신 실패 (${guildId}): ${error}`,
   panelChannelFetchFailed: ({ guildId, channelId, error }: { guildId: string; channelId: string; error: string }) => `패널 채널 조회 실패 (${guildId}, ${channelId}): ${error}`,
   transientDeleteFailed: ({ error }: { error: string }) => `잠깐 보이는 메시지를 삭제하지 못함: ${error}`,
   transientDeleteRetry: ({ seconds, error }: { seconds: number; error: string }) => `잠깐 보이는 메시지를 네트워크 오류로 삭제하지 못해 ${seconds}초 뒤 다시 삭제: ${error}`,
   botChannelReadFailed: ({ guildId, error }: { guildId: string; error: string }) => `전용 채널 설정 읽기 실패(안내 채널 없이 진행) (${guildId}): ${error}`,
-  /** 곡 요청 줄(조작 하나에 한 줄). source: 입구, who: 요청자, query: 입력(없으면 null) */
-  requestRefused: ({ source, who, query, cause }: { source: string; who: string; query: string | null; cause: string }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
+  /** 곡 요청 줄(조작 하나에 한 줄). source: 진입점, who: 요청자, query: 입력 */
+  requestRefused: ({ source, query, cause }: { source: string; query: string | null; cause: string }) => `곡 요청: ${source}${query ? ` | "${query}"` : ""} → 대기열 추가 불가: ${cause}`,
   /** what: 찾은 것(requestedCollection, requestedTrack), first: 맨 앞에 넣음, skipped: 재생할 수 없어 뺀 곡 수 */
-  requested: ({ source, who, query, what, first, skipped, queueLimited }: { source: string; who: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source} | ${who}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,
+  requested: ({ source, query, what, first, skipped, queueLimited }: { source: string; query: string | null; what: string; first: boolean; skipped: number; queueLimited: boolean }) => `곡 요청: ${source}${query ? ` | "${query}"` : ""} → ${what}${first ? " | 맨 앞" : ""}${skipped ? ` | 재생할 수 없어 ${skipped}곡 제외` : ""}${queueLimited ? " | 대기열 상한에 걸려 일부만 불러옴" : ""}`,
   requestedCollection: ({ collection, count, title }: { collection: string; count: number; title: string }) => `${collection} ${count}곡 (첫 곡 "${title}")`,
   /** url: 주소로 요청하지 않았을 때 고른 곡의 주소 */
   requestedTrack: ({ title, url }: { title: string; url: string | null }) => `"${title}"${url !== null ? ` (${url})` : ""}`,

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player-events.ts: 서버 목록의 재생 상태 알림(SSE)을 누가 어느 서버로 받는가.
 //
 // 지키려는 계약: 지금 멤버인 서버의 신호만 받는다. 로그인할 때 받은 서버 목록이나 연결을 연 때의 집합에 기대면,
@@ -99,7 +102,7 @@ beforeEach(() => {
 const visible = (canSee: (guildId: string) => boolean, ids: string[]) => ids.filter((id) => canSee(id));
 const open = () => requestJson(base, "GET", "/api/guilds/events");
 
-test("사용자가 든 서버만 가져와 보인다. 든 적 없는 서버, 봇이 없는 서버는 묻지도 않는다", async () => {
+test("사용자가 든 서버만 가져와 표시한다. 든 적 없는 서버, 봇이 없는 서버는 묻지도 않는다", async () => {
   const { status } = await open();
   assert.equal(status, 200);
   assert.equal(subscribed[0].userId, "u1");

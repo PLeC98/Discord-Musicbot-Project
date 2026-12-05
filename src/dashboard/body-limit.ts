@@ -1,7 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 요청 본문: 받기 시작(100-continue), JSON 크기 상한, 다 받지 않은 채 하는 응답.
- * 크기: 대부분은 설정 몇 줄과 공지문(4096자)뿐이라 32kb면 넉넉하다.
- * 판정 프롬프트(로어북을 붙이면 32kb를 넘는다)와 캐시 DB 쓰기(조작을 200개까지 싣는다)만 1mb다.
+ * 크기: 대부분은 설정 몇 줄과 공지문뿐이라 32kb, 판정 프롬프트(로어북을 붙이면 넘는다)와 캐시 DB 쓰기(조작 200개까지)만 1mb다.
  */
 import express, { type NextFunction, type Request, type Response } from "express";
 import { sendProblem } from "./problem.ts";
@@ -15,7 +17,7 @@ const API = /^\/api(?:\/|$)/i;
 const SMALL = 32 * 1024;
 const LARGE = 1024 * 1024;
 
-// 큰 본문을 싣는 경로. 프롬프트 저장은 AI 설정과 한 요청(/ai/settings)이다
+// 큰 본문을 담는 경로. 프롬프트 저장은 AI 설정과 한 요청(/ai/settings)이다
 const LARGE_PATHS = ["/api/admin/ai/settings", "/api/admin/ai/tokens", "/api/admin/ai/preview", "/api/admin/ai/judge/run", "/api/admin/track-cache"];
 
 /** 이 요청의 JSON 본문 상한(바이트). JSON 본문을 파싱하는 요청이 아니면 null(이미지, 백업 같은 업로드는 각 경로가 자체 상한으로 읽는다) */
@@ -64,10 +66,7 @@ function drainsChunk(req: Request, status: number) {
   return Number.isFinite(length) && length <= CHUNK_SIZE && CHUNK_PATH.test(req.originalUrl.split("?")[0]);
 }
 
-/**
- * 읽지 않은 본문이 남았을 때 연결을 닫을 요청인가: 요청 제한에 걸렸거나(마저 읽으면 제한에 걸린 뒤에도 본문을 끝까지 받는다), 본문을 읽지 않는 메서드이거나,
- * 명시된 길이가 DRAIN_MAX를 넘거나, 길이를 명시하지 않은(청크 전송) 요청이다
- */
+/** 읽지 않은 본문이 남았을 때 연결을 닫을 요청인가. 요청 제한에 걸린 요청은 마저 읽으면 제한 뒤에도 본문을 끝까지 받으므로 닫는다 */
 function closesOnUnread(req: Request, status: number) {
   if (req.complete || drainsChunk(req, status)) return false;
   if (status === 429 || SAFE_METHODS.has(req.method) || req.headers["transfer-encoding"] !== undefined) return true;
@@ -75,9 +74,8 @@ function closesOnUnread(req: Request, status: number) {
 }
 
 /**
- * 본문을 다 받지 않은 채 응답하면(본문을 읽기 전에 거절했거나, 본문을 읽지 않는 경로) 남은 것이 클 때 그 연결을 닫는다.
- * 닫지 않으면 Node가 다음 요청을 처리하려고 남은 본문을 끝까지 읽는다(크기 상한이 없다). 작으면 마저 읽어 비우게 둔다(닫으면 업로드 중인
- * 브라우저가 응답 대신 연결 끊김을 본다). 응답 헤더를 쓸 때 판단하므로 미들웨어 맨 앞에 둔다
+ * 본문을 다 받지 않은 채 응답하면 남은 것이 클 때 그 연결을 닫는다. 닫지 않으면 Node가 다음 요청을 처리하려고 남은 본문을 상한 없이 끝까지 읽는다.
+ * 작으면 마저 읽게 둔다(닫으면 업로드 중인 브라우저가 응답 대신 연결 끊김을 본다). 응답 헤더를 쓸 때 판단하므로 미들웨어 맨 앞에 둔다
  */
 function closeOnUnreadBody(req: Request, res: Response, next: NextFunction) {
   const writeHead = res.writeHead;

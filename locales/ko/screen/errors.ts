@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면만의 오류 문장: 응답 없이 실패한 요청과 알림의 끝 줄. 봇이 응답한 거절, 오류의 문장은 봇 문장표(locales/ko/bot/errors)
 
 const timeout = { title: "응답이 너무 늦어요!", body: "봇이 정해진 시간 안에 응답하지 않았어요. 요청이 처리됐을 수도 있으니 화면을 확인한 뒤 다시 시도해 주세요." };

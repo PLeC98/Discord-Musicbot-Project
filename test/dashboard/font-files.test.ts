@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // scripts/font-names.ts, dashboard/src/assets의 글꼴: 화면 글꼴의 라이선스 조건.
 // 셋 다 SIL OFL 1.1이다. 서브셋마다 라이선스(name 13, 14번)가 따라가야 하고, 예약된 글꼴 이름(RFN)이 걸린 D2Coding의 수정본은 그 이름을 쓸 수 없다
 

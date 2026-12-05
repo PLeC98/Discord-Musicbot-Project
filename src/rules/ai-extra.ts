@@ -1,4 +1,7 @@
-// AI 설정의 추가 파라미터(extra) 파서. 요청을 만드는 쪽(autoplay/assist)과 설정 검사(config/schema/ai)가 같은 파서를 쓴다. 화면도 부르는 Node 없는 모듈
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// AI 설정의 추가 파라미터(extra) 파서. 요청을 만드는 쪽, 설정 검사, 화면이 같은 파서를 쓴다. Node를 import하지 않는다
 
 import { rule, type RuleProblem } from "./rule-problem.ts";
 import { safeKeys, setPath } from "./dot-path.ts";
@@ -69,7 +72,7 @@ function readJson(text: string): { ok: true; value: unknown } | { ok: false } {
  *   key={{none}}         그 값을 아예 안 보낸다 (header::Name={{none}}이면 헤더를 뺀다)
  *   # 주석
  *
- * RisuAI와 같은 입력 형식이다. 파싱에 실패한 줄은 요청에 넣지 않고 skipped로 반환한다(설정 검사가 막지 않는 경고로 표시한다)
+ * RisuAI와 같은 입력 형식이다. 파싱에 실패한 줄은 요청에 넣지 않고 skipped로 반환한다
  */
 function readExtra(text: unknown): { extra: Extra; skipped: SkippedLine[] } {
   const extra: Extra = { body: {}, headers: {}, drop: [], dropHeaders: [] };

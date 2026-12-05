@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널의 특권 인텐트 켜기: 서버 100개 미만일 때 쓰는 포털 스위치(_LIMITED)를 PATCH /applications/@me로 켠다(디스코드 문서: _LIMITED만 API로 바꿀 수 있다).
 // 운영자의 디스코드 앱 설정을 바꾸는 일이라 운영자가 직접 눌렀을 때만 한다. 켜기만 하고, 보낼 값은 여기서 계산한다(요청에는 어느 인텐트인지만 담긴다).
-// 켜도 이 프로세스의 인텐트는 그대로다. 다시 시작해야 적용된다(infra/gateway-intents)
+// 켜도 이 프로세스의 인텐트는 그대로다. 다시 시작해야 적용된다
 
 import { Routes } from "discord.js";
 import { FLAGS, needsApproval, switchesOf, type AppFlags, type Privileged } from "../infra/gateway-intents.ts";
@@ -31,7 +34,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * 앱 설정을 읽고, 꺼져 있으면 그 스위치를 켠다. 디스코드가 둘 다 받지 않거나 다른 이유로 실패하면 예외를 던진다.
- * go: 읽은 뒤 바꾸기 직전에 부른다(요청한 세션이 끝났으면 예외를 던져 바꾸지 않는다)
+ * go: 읽은 뒤 바꾸기 직전에 호출한다(요청한 세션이 끝났으면 예외를 던져 바꾸지 않는다)
  */
 function enableIntent(rest: AppRest, name: Privileged, go?: () => void): Promise<EnableResult> {
   const run = queue.then(async (): Promise<EnableResult> => {

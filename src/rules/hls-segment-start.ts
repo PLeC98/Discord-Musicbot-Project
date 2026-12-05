@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // HLS 세그먼트가 RFC 8216이 허용하는 컨테이너로 시작하는지 판정한다. 복호화한 앞부분으로 AES-128 키가 맞는지 본다(media/direct-input).
 //   MPEG-TS        0, 188, 376바이트가 동기 바이트 0x47(틀린 키로 우연히 맞을 확률 1/1600만)
 //   Packed Audio   ID3 태그(버전 2 ~ 4, 크기 바이트의 최상위 비트 0)

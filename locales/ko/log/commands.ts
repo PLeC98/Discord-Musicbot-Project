@@ -1,4 +1,7 @@
-// 로그 문구: 명령어 처리(commands 분류). /queue 썸네일, /system 이미지 그리기, 명령어로 바꾼 서버 설정 저장, 슬래시 명령어 배포와 비우기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 명령어 처리(commands 분류)
 
 const commands = {
   queueThumbnailWaitTimedOut: ({ waitMs }: { waitMs: number }) => `/queue 썸네일 대기 시간 초과(이미지 없이 출력): ${waitMs}ms`,
@@ -7,14 +10,15 @@ const commands = {
   setplaylistlimitSaveFailed: ({ name, id, field, error }: { name: string; id: string; field: string; error: string }) => `서버 설정 저장 실패(/setplaylistlimit): ${name} (${id}) | ${field} | ${error}`,
   renderWorkerExited: ({ code }: { code: number }) => `그리기 워커가 종료됨(종료 코드=${code})`,
   renderTimedOut: ({ seconds }: { seconds: number }) => `이미지 그리기 시간 초과(${seconds}초)`,
-  queueThumbnailLabel: () => `/queue 썸네일 처리`,
+  thumbnailLabel: () => `썸네일 처리(/queue, 리캡 카드)`,
   notRasterImage: () => `JPEG, PNG, WebP 가 아님`,
-  queueThumbnailFailed: ({ key, error }: { key: string; error: string }) => `/queue 썸네일 처리 실패(대체 이미지로 출력): ${key} | ${error}`,
+  thumbnailFailed: ({ key, error }: { key: string; error: string }) => `썸네일 처리 실패(대체 이미지로 출력): ${key} | ${error}`,
   dashboardReplyDelete: () => `/dashboard 응답 삭제`,
   joinPlaceholderUpdate: () => `/join 자리표시자 갱신`,
   placeholderDelete: () => `자리표시자 삭제`,
   systemRenderLabel: () => `/system 이미지 그리기`,
   queueRenderLabel: () => `/queue 썸네일 그리기`,
+  recapRenderLabel: () => `리캡 카드 그리기`,
   renderWorkerLabel: () => `이미지 그리기 워커`,
   renderFailed: () => `그리기 실패`,
   renderCauseUnknown: () => `원인 불명`,

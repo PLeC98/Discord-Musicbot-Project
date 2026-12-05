@@ -1,5 +1,8 @@
-// src/dashboard/routes/guild-settings.ts, player.ts, guild-list.ts(guilds.ts로 묶는다): 서버 설정 GET/PATCH + /player 플래그 + 서버 목록 통합 테스트.
-// 실 라우터 + 가짜 디스코드 클라이언트. 서버 설정은 진짜를 임시 DB로 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/routes/guild-settings.ts, player.ts, guild-list.ts(guilds.ts로 묶는다): 서버 설정 GET/PATCH, /player 플래그, 서버 목록 통합 테스트.
+// 실 라우터와 가짜 디스코드 클라이언트. 서버 설정은 진짜 표를 임시 DB에 만들어 쓴다.
 
 // 봇 운영자 판정은 세션에 굳은 값이 아니라 요청마다 config.dashboard.ownerId와 대조한다.
 // dotenv는 이미 설정된 process.env를 덮지 않으므로 .env가 있어도 이 값이 이긴다.
@@ -45,6 +48,7 @@ const { createGuildsRouter } = await import("../../src/dashboard/routes/guilds.t
 const { createPlayerStream } = await import("../../src/dashboard/player-stream.ts");
 const temp = openTempStore("dashboard-settings-");
 const settings = await import("../../src/store/guild-settings.ts");
+const listeningGuilds = await import("../../src/store/listening-guilds.ts");
 const config = (await import("../../src/config/index.ts")).default;
 const documents = await import("../../src/config/documents.ts");
 const { shownValues } = await import("../../src/dashboard/settings-values.ts");
@@ -58,7 +62,7 @@ after(() => {
   temp.close();
 });
 
-// 저장된 값을 표에서 바로 읽고 쓴다(Map과 같은 모양)
+// 저장된 값을 표에서 바로 읽고 쓴다(Map과 같은 형식)
 const orUndefined = <T>(v: T) => (v === null || (Array.isArray(v) && v.length === 0) ? undefined : v);
 const store = {
   djRoles: {
@@ -106,7 +110,8 @@ let voiceVisible = true;
 const channels = new Map([
   ["c1", { id: "c1", name: "general", type: ChannelType.GuildText, rawPosition: 0 }],
   ["c2", { id: "c2", name: "music", type: ChannelType.GuildText, rawPosition: 1 }],
-  ["v1", { id: "v1", name: "voice", type: ChannelType.GuildVoice, rawPosition: 2, permissionsFor: () => ({ has: () => voiceVisible }) }],
+  // discord.js의 permissionsFor처럼 서버 소유자가 아니면 멤버의 역할 목록을 읽는다(역할 목록이 없는 대역 멤버면 예외를 던진다)
+  ["v1", { id: "v1", name: "voice", type: ChannelType.GuildVoice, rawPosition: 2, permissionsFor: (m: { id: string; roles: { cache: Map<string, unknown> } }) => (m.id !== guild.ownerId && [...m.roles.cache.values()], { has: () => voiceVisible }) }],
 ]);
 
 let currentMember: object | null; // 테스트마다 교체 (null = 비멤버)
@@ -177,7 +182,7 @@ before(async () => {
     if (currentViewAs) Object.assign(req.session, { viewAs: currentViewAs });
     next();
   });
-  app.locals.bot = fakeBot({ client, players, panels: { onBotChannelChanged: async () => {}, panelChannel: async () => null } });
+  app.locals.bot = fakeBot({ client, players, panels: { onBotChannelChanged: async () => {}, noticeChannel: async () => null } });
   app.use("/api/guilds", createGuildsRouter({ stream: createPlayerStream() }));
   app.use(errorHandler);
   server = await listenForFetch(app);
@@ -188,7 +193,7 @@ after(() => server.close());
 
 const req = (method: string, urlPath: string, body?: unknown) => requestJson<Reply>(base, method, urlPath, body);
 
-// 화면처럼 바꿀 필드만, 지금 보여 주는 값(from)과 함께 보낸다. sponsorblock은 준 하위 키만
+// 화면처럼 바꿀 필드만, 지금 보여 주는 값(from)과 함께 보낸다. sponsorblock은 준 하위 키만 보낸다
 function bodyOf(changes: Record<string, unknown>) {
   const now = shownValues(guild as unknown as Guild, settings.read(GUILD_ID)) as Record<string, unknown>;
   const out: Record<string, unknown> = {};
@@ -227,7 +232,7 @@ test("GET settings: 서버 관리자. 현황 + 드롭다운 목록", async () =>
   );
 });
 
-test("GET settings: 일반 사용자는 보이는 카드가 없어 403(가장 낮은 카드는 DJ), 카드의 값을 싣지 않는다", async () => {
+test("GET settings: 일반 사용자는 보이는 카드가 없어 403(가장 낮은 카드는 DJ), 카드의 값을 담지 않는다", async () => {
   currentMember = plainMember();
   const r = await withDjRole(() => req("GET", `/api/guilds/${GUILD_ID}/settings`));
   assert.deepEqual([r.status, r.json.code], [403, "must-dj"]);
@@ -315,7 +320,7 @@ test("PATCH settings: 정상 저장. 중복, 유령 역할 정리", async () => 
   assert.equal(store.botChannel.get(GUILD_ID), "c1");
 });
 
-test("PATCH settings: 쓰기가 실패하면 settings-save-failed(원래 오류 문장은 싣지 않는다)이고 아무것도 바뀌지 않는다", async () => {
+test("PATCH settings: 쓰기가 실패하면 settings-save-failed(원래 오류 문장은 담지 않는다)이고 아무것도 바뀌지 않는다", async () => {
   currentMember = modMember();
   store.botChannel.set(GUILD_ID, "c1");
   const rolesBefore = store.djRoles.get(GUILD_ID);
@@ -358,7 +363,7 @@ test("GET settings: SponsorBlock 켬 여부, 선택한 구간", async () => {
   assert.deepEqual(r.json.sponsorblock?.defaultCategories, config.sponsorblock.categories);
 });
 
-test("GET settings: SponsorBlock 구간을 정하지 않은 서버는 null(운영자 기본 구간을 따름), 전역 스위치가 꺼져도 서버의 설정을 보인다", async () => {
+test("GET settings: SponsorBlock 구간을 정하지 않은 서버는 null(운영자 기본 구간을 따름), 전역 스위치가 꺼져도 서버의 설정을 보여 준다", async () => {
   currentMember = modMember();
   settings.table.setGuildSponsorBlock(GUILD_ID, { enabled: false, categories: null });
   const saved = config.sponsorblock.enabled;
@@ -535,7 +540,7 @@ test("GET player: 음성 밖이면 sameVoice 거짓 / 서버 관리자는 그래
   assert.equal(r.json.sameVoice, false);
   assert.equal(r.json.canControl, false);
 
-  // 서버 관리자는 checkVoice 면제라 화면을 가리는 조건(sameVoice)과 조작 권한이 갈린다
+  // 서버 관리자는 checkVoice 면제라 화면을 가리는 조건(sameVoice)과 조작 권한이 다르다
   currentMember = modMember();
   r = await req("GET", `/api/guilds/${GUILD_ID}/player`);
   assert.equal(r.json.sameVoice, false);
@@ -557,7 +562,7 @@ test("GET player, settings: 설정 버튼과 카드는 권한 수준 오버라�
       for (const [member, viewAs, want] of [
         [modMember, "user", [false, 403, 403, undefined]],
         [modMember, "dj", [true, 200, 403, ["stay", "normalize"]]],
-        [modMember, "server-manager", [true, 200, 200, ["stay", "normalize", "channel", "dj", "sponsorblock", "playlistAdd"]]],
+        [modMember, "server-manager", [true, 200, 200, ["stay", "normalize", "listening", "channel", "dj", "sponsorblock", "playlistAdd"]]],
         [plainMember, "server-manager", [false, 403, 403, undefined]],
       ] as const) {
         currentMember = member();
@@ -575,6 +580,26 @@ test("GET player, settings: 설정 버튼과 카드는 권한 수준 오버라�
 });
 
 // ── POST /settings/stay(상주 모드) ───────────────────────────
+
+test("상주 모드 카드: 권한 수준 오버라이드(DJ로 보기) 중에도 머무는 채널은 실제 멤버의 권한으로 판정하고, 켜고 끄기 응답에도 카드를 그린다", async () => {
+  players.set(GUILD_ID, fakePlayer({ voice: { isAlive: () => true }, voiceChannel: channels.get("v1"), idle: { reconsider() {} } }));
+  currentMember = modMember();
+  try {
+    assert.equal((await stayReq({ on: true })).status, 200);
+    // 오버라이드는 진짜 운영자 세션에서만 걸린다
+    currentUser = { id: "owner", username: "운영자" };
+    currentViewAs = "dj";
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.deepEqual([read.status, read.json.stay?.channel], [200, { id: "v1", name: "voice" }]);
+    const off = await stayReq({ on: false });
+    assert.deepEqual([off.status, off.json.on], [200, false]);
+  } finally {
+    currentViewAs = undefined;
+    currentUser = { id: "u1", username: "tester" };
+    await stayReq({ on: false });
+    players.delete(GUILD_ID);
+  }
+});
 
 type StayReply = ProblemReply & { on?: boolean; channel?: { id: string; name: string } | null; refusal?: string | null };
 const stayReq = (body: unknown) => requestJson<StayReply>(base, "POST", `/api/guilds/${GUILD_ID}/settings/stay`, body);
@@ -674,6 +699,56 @@ test("POST settings/normalize: 봇이 음성 채널 밖이어도 DJ가 켜고 �
     assert.deepEqual([off.status, off.json.on], [200, false]);
   } finally {
     await settings.setNormalize(GUILD_ID, false);
+  }
+});
+
+// ── POST /settings/listening/time-zone(서버 통계의 시간대) ───────────────────────────
+
+type ListeningReply = ProblemReply & { on?: boolean; timeZone?: string | null; defaultTimeZone?: string };
+const timeZoneReq = (body: unknown) => requestJson<ListeningReply>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/time-zone`, body);
+
+test("POST settings/listening/time-zone: 서버 관리자만 정하고 런타임의 표기로 저장한다. 모르는 이름과 잘못된 본문은 400, null이면 시스템의 시간대로", async () => {
+  currentMember = plainMember();
+  const user = await withDjRole(() => timeZoneReq({ timeZone: "Asia/Seoul" }));
+  assert.equal(user.status, 403);
+
+  currentMember = modMember();
+  for (const body of [{ timeZone: "Mars/Olympus" }, { timeZone: 9 }, {}, null]) assert.equal((await timeZoneReq(body)).status, 400, JSON.stringify(body));
+  try {
+    const set = await timeZoneReq({ timeZone: "asia/seoul" });
+    assert.equal(set.status, 200);
+    assert.equal(set.json.timeZone, "Asia/Seoul");
+    assert.equal(typeof set.json.defaultTimeZone, "string");
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.equal((read.json as ListeningReply & { listening?: ListeningReply }).listening?.timeZone, "Asia/Seoul", "설정 읽기도 같은 카드");
+  } finally {
+    const reset = await timeZoneReq({ timeZone: null });
+    assert.deepEqual([reset.status, reset.json.timeZone], [200, null]);
+  }
+});
+
+// ── POST /settings/listening/recap-notice(연간 리캡 공지) ───────────────────────────
+
+const setListeningOn = (on: boolean) => listeningGuilds.setEnabled(GUILD_ID, on);
+const recapNoticeReq = (body: unknown) => requestJson<ListeningReply & { recapNotice?: boolean }>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/recap-notice`, body);
+
+test("POST settings/listening/recap-notice: 서버 관리자만 켜고 끄고 청취 기록 카드로 답한다. 잘못된 본문은 400, 청취 기록이 꺼져 있으면 409", async () => {
+  currentMember = plainMember();
+  assert.equal((await withDjRole(() => recapNoticeReq({ on: false }))).status, 403);
+
+  currentMember = modMember();
+  for (const body of [{ on: "no" }, {}, null]) assert.equal((await recapNoticeReq(body)).status, 400, JSON.stringify(body));
+  try {
+    const off = await recapNoticeReq({ on: false });
+    assert.deepEqual([off.status, off.json.recapNotice], [200, false]);
+    const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
+    assert.equal((read.json as { listening?: { recapNotice?: boolean } }).listening?.recapNotice, false, "설정 읽기도 같은 카드");
+    setListeningOn(false);
+    const refused = await recapNoticeReq({ on: true });
+    assert.deepEqual([refused.status, refused.json.code], [409, "guild-listening-off"]);
+  } finally {
+    setListeningOn(true);
+    await settings.setRecapNotice(GUILD_ID, true);
   }
 });
 
@@ -876,7 +951,7 @@ test("PATCH settings: 받은 필드만 바꾸고 보내지 않은 필드는 그�
   assert.equal(store.botChannel.get(GUILD_ID), "c2");
 });
 
-test("PATCH settings: 읽은 값(from)이 지금 값과 다르면 409와 부딪힌 키, 그 키의 지금 값만 싣고 아무것도 바꾸지 않는다. 이미 바꾸려는 값이면 성공", async () => {
+test("PATCH settings: 읽은 값(from)이 현재 값과 다르면 409와 부딪힌 키, 그 키의 현재 값만 담고 아무것도 바꾸지 않는다. 이미 바꾸려는 값이면 성공", async () => {
   currentMember = modMember();
   store.djRoles.set(GUILD_ID, ["r1"]);
   store.playlistAdd.delete(GUILD_ID);
@@ -889,7 +964,7 @@ test("PATCH settings: 읽은 값(from)이 지금 값과 다르면 409와 부딪�
 
   const same = bodyOf({ playlistAddMax: 90 });
   store.playlistAdd.delete(GUILD_ID);
-  settings.table.setPlaylistAddMax(GUILD_ID, 90); // 다른 곳이 이미 같은 값으로
+  settings.table.setPlaylistAddMax(GUILD_ID, 90); // 다른 곳이 이미 같은 값으로 바꿨다
   assert.equal((await req("PATCH", `/api/guilds/${GUILD_ID}/settings`, same)).status, 200);
 });
 

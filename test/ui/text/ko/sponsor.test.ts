@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/sponsor.ts, audit.ts: SponsorBlock 구간 이름과 설명, 감사 로그 사유를 모두 적어 둔다. 고치면 여기도 같이 고친다
 
 import { test } from "node:test";

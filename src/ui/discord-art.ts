@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드에 붙이는 곡 썸네일. 디스코드는 눌러서 크게 보여 주므로 큰 이미지를 붙인다.
 // 유튜브 maxresdefault는 옛 영상에 없어(404) 영상마다 한 번 HEAD로 확인한다. 없거나 확인하지 못하면 늘 있는 hqdefault(480×360).
 // 확인은 prepare가 하고(재생 패널을 그리기 전), 그리는 쪽은 urlOf로 아는 답만 쓴다(모르면 hqdefault).
@@ -16,7 +19,7 @@ const KEEP = 1000;
 type Head = (url: string) => Promise<{ ok: boolean; status: number }>;
 let head: Head = (url) => globalThis.fetch(url, { method: "HEAD", signal: AbortSignal.timeout(TIMEOUT_MS) });
 
-/** 영상 id → 큰 썸네일이 있나 */
+/** 영상 ID → 큰 썸네일이 있나 */
 const known = new Map<string, boolean>();
 const asking = new Map<string, Promise<void>>();
 

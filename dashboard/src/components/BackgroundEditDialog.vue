@@ -1,22 +1,21 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 로그인 배경 편집 창. 이미지나 영상에서 쓸 영역(비율 자유)과 90도 회전, 좌우 반전을, 영상이면 쓸 구간과 정지 화면 장면도 선택한다.
-       자른 결과가 아니라 영역(원본 기준 0 ~ 1), 회전, 반전, 구간(초), 정지 화면 장면(초)을 넘긴다: 봇이 원본에서 다시 만든다(자른 뒤 돌리고 뒤집는다).
-       틀은 돌리고 뒤집은 화면 위에서 다루고 넘길 때 원본 기준으로 되돌린다(utils/turn).
-       표시하는 것은 봇이 가져올 때 만든 미리보기(GET …/:id/preview, 영상은 480p), 시간 막대의 장면은 장면 띠(GET …/:id/strip).
-       예상 저장 공간: 원본을 가져올 때 센 초당 세트 크기를 선택한 구간만큼 더한다. 크롭을 정하거나 구간을 잰 범위 밖으로 넓히면 그것만 다시 센다.
-       최대 용량을 넘을 것 같으면(추산의 1.3배) 삭제될 오래된 기록 수를 알리기만 한다. 실제 크기는 인코딩 뒤 봇이 지킨다 -->
-  <!-- 편집 창이라 여백이 20px이다. 보는 창 폭을 재기 전의 추산(room)도 이 여백으로 계산한다 -->
+  <!-- 로그인 배경 편집 창. 자른 결과가 아니라 영역(원본 기준 0 ~ 1), 회전, 반전, 구간(초), 정지 화면 장면(초)을 넘기고 봇이 원본에서 다시 만든다.
+       틀은 돌리고 뒤집은 화면 위에서 다루고 넘길 때 원본 기준으로 되돌린다.
+       최대 용량을 넘을 것 같으면(추산의 1.3배) 지워질 기록 수를 알리기만 한다. 실제 크기는 인코딩 뒤 봇이 지킨다 -->
+  <!-- 보는 창 폭을 재기 전의 추산(room)이 editor 여백(20px)에 기댄다 -->
   <BaseDialog ref="dialog" :open="open && bg != null" width="3xl" padding="editor" :outside="false" class="max-h-[95dvh] overflow-y-auto flex flex-col gap-3" :aria-label="T.title" @close="open = false"
     ><template v-if="bg">
       <h3 class="text-xl font-round font-semibold">{{ T.title }}</h3>
 
-      <!-- 보는 창: 편집 창 폭 전체, 처음 맞춘 높이. 그 폭을 재서 이미지를 맞추고(틀을 그리는 배율이 실제 이미지 크기와 같아야 한다),
-               이미지가 창보다 작으면 가운데, 확대해서 넘치면 그 안에서 스크롤한다. 둘레의 틈에 이미지 가장자리의 핸들이 들어간다 -->
+      <!-- 보는 창의 폭을 재서 이미지를 맞춘다(틀을 그리는 배율이 실제 이미지 크기와 같아야 한다). 둘레의 틈에 이미지 가장자리의 핸들이 들어간다 -->
       <div ref="viewportEl" class="w-full shrink-0" :class="zoom > 1 ? 'overflow-auto' : 'overflow-hidden'" :style="{ height: `${view.height + EDGE * 2}px` }">
         <div class="flex min-w-full min-h-full w-max h-max" :class="zoom > 1 && 'cursor-grab'" :style="{ padding: `${EDGE}px` }" @pointerdown="panStart">
           <div class="relative m-auto shrink-0 select-none touch-none" :style="{ width: `${view.width * zoom}px`, height: `${view.height * zoom}px` }">
             <div class="absolute inset-0 overflow-hidden rounded-lg bg-black">
-              <!-- 영상(또는 그림)과 정지 화면 캔버스는 원본 크기 그대로 두고 함께 CSS로 돌린다. 전환 효과의 막은 보이는 상자 위에 -->
+              <!-- 영상(또는 이미지)과 정지 화면 캔버스는 원본 크기로 두고 함께 CSS로 돌린다 -->
               <div class="absolute max-w-none" :style="mediaStyle">
                 <video v-if="bg.kind === 'video'" ref="videoEl" :src="src" muted playsinline preload="auto" class="block size-full pointer-events-none" @loadedmetadata="onMeta" @timeupdate="onTime" @ended="onEnded"></video>
                 <img v-else :src="src" alt="" class="block size-full pointer-events-none" draggable="false" @load="onMeta" />
@@ -34,7 +33,7 @@
           </div>
         </div>
       </div>
-      <!-- 화면 확대: 작은 아이콘, 슬라이더, 큰 아이콘(디스코드의 이미지 편집과 같은 형태). 그 옆에 회전, 반전(앱 이모지 편집과 같다) -->
+      <!-- 화면 확대, 회전, 반전 -->
       <div class="flex items-center justify-center gap-3 text-on-surface-variant">
         <Icon name="image" :size="16" aria-hidden="true" />
         <input v-model.number="zoomStep" type="range" min="0" max="100" step="1" class="m3-slider m3-slider-thin w-48" :style="{ '--v': zoomStep / 100 }" :aria-label="T.zoom" :disabled="!natural.width" />
@@ -82,10 +81,10 @@ const T = text.loginBackground.edit;
 /** 회전, 반전 버튼의 이름은 앱 이모지 편집 면과 같다 */
 const C = text.appearance.crop;
 
-/** bg: 편집할 배경(편집을 기다리는 것). state: 한도, 쓰는 용량, 기록(예상 저장 공간과 비교한다). seam: 카드의 반복 전환 효과(편집 창에서 선택하는 효과의 처음 값) */
+/** bg: 편집할 배경. state: 한도, 쓰는 용량, 기록(예상 저장 공간과 비교한다). seam: 편집 창에서 고를 반복 전환 효과의 처음 값 */
 const props = defineProps<{ bg: LoginBackgroundItem | null; state: LoginBackgroundState | null; seam: LoginBackgroundOptions["seam"] }>();
 const open = defineModel<boolean>({ required: true });
-/** done: 편집과 선택한 반복 전환 효과. recount: 그 크롭, 구간으로 다시 세 달라(PUT …/:id/estimate) */
+/** done: 편집과 고른 반복 전환 효과. recount: 그 크롭, 구간으로 다시 세 달라는 요청 */
 const emit = defineEmits<{ done: [edit: LoginBackgroundEdit, seam: LoginBackgroundOptions["seam"]]; recount: [id: string, crop: LoginBackgroundCrop, range: [number, number] | null] }>();
 const API = "/api/admin/appearance/login-background";
 /** 구간을 바꾼 뒤 다시 세기를 요청하기까지(드래그하는 동안은 요청하지 않는다) */
@@ -136,12 +135,12 @@ const dialog = ref<InstanceType<typeof BaseDialog> | null>(null);
 /** 구간 반복 재생(끄면 구간 끝에서 멈춘다) */
 const loop = ref(true);
 const fps = computed(() => props.bg?.fps || 30);
-/** 화면 확대: 0 ~ 100을 1 배 ~ MAX_ZOOM 배로, 지수로 */
+/** 화면 확대 단계 0 ~ 100을 1배에서 MAX_ZOOM배까지 지수로 매핑한다 */
 const zoomStep = ref(0);
 const zoom = computed(() => Math.pow(MAX_ZOOM, zoomStep.value / 100));
 const scale = computed(() => (size.value.width ? (view.width * zoom.value) / size.value.width : 1));
 const mediaStyle = computed(() => (natural.width ? imageStyle(natural, scale.value, turning.value) : { inset: "0" }));
-/** 미리보기 픽셀 → 원본 픽셀(선택한 영역을 원본 해상도로 보인다) */
+/** 미리보기 픽셀 → 원본 픽셀(선택한 영역을 원본 해상도로 표시한다) */
 const originalScale = computed(() => (natural.width && props.bg?.width ? props.bg.width / natural.width : 1));
 const box = computed(() => ({ left: `${sel.x * scale.value}px`, top: `${sel.y * scale.value}px`, width: `${sel.w * scale.value}px`, height: `${sel.h * scale.value}px` }));
 
@@ -155,7 +154,7 @@ const encodeMinutes = computed(() => {
   if (props.bg?.kind !== "video" || !est) return null;
   return ((range.value[1] - range.value[0]) * est.encodeRatio) / 60;
 });
-/** 최대 용량을 넘을 것 같으면: 삭제할 수 있는 오래된 기록 수(지금 쓰는 것, 이 배경은 빼고, 마지막으로 쓴 지 오래된 것부터) */
+/** 최대 용량을 넘을 것 같으면 지울 수 있는 오래된 기록 수(지금 쓰는 것, 이 배경은 빼고) */
 const evictText = computed(() => {
   const st = props.state;
   const est = estimateBytes.value;
@@ -210,7 +209,7 @@ function placeFrame(saved: LoginBackgroundEdit | null | undefined) {
   if (size.value.width !== before) fit();
 }
 
-/** 틀, 회전, 반전, 구간, 정지 화면을 처음으로(편집한 적이 있으면 그것으로) */
+/** 틀, 회전, 반전, 구간, 정지 화면을 처음으로 되돌린다(편집한 적이 있으면 그것으로) */
 function reset(fromEdit = false) {
   const saved = fromEdit ? props.bg?.edit : null;
   placeFrame(saved);
@@ -243,10 +242,7 @@ function onMeta(event: Event) {
       .catch(() => (playing.value = false));
 }
 
-/**
- * 보는 창의 크기: 영역 폭 안, 남는 높이 안에서 이미지 비율대로. 남는 높이는 화면 높이(편집 창의 상한 95%)에서 편집 창의 나머지를 뺀 것.
- * first를 주면 그 높이를 상한으로(처음 그릴 때, 나머지를 재기 전)
- */
+/** 보는 창의 크기: 영역 폭과 남는 높이(화면 높이의 95%에서 편집 창의 나머지를 뺀 것) 안에서 이미지 비율대로. first: 나머지를 재기 전의 높이 상한 */
 function fit(first?: number) {
   if (!natural.width) return;
   const room = (viewportEl.value?.clientWidth ?? Math.min(728, innerWidth - 72)) - EDGE * 2;
@@ -258,7 +254,7 @@ function fit(first?: number) {
   view.height = Math.floor(size.value.height * k);
 }
 
-// 보이는 미리보기를 시계 방향으로 90도(틀도 같이, 가로세로가 바뀌어 보는 창을 다시 맞춘다), 좌우로 뒤집기. 원본 기준 영역은 그대로라 다시 세지 않는다
+// 보이는 미리보기를 시계 방향으로 90도 돌리기, 좌우로 뒤집기. 원본 기준 영역은 그대로라 다시 세지 않는다
 function turnRight() {
   const next = turnedRight(natural, turning.value, sel);
   turning.value = next.turn;
@@ -284,7 +280,7 @@ watch(open, (on) => {
   natural.width = natural.height = 0;
 });
 
-// ── 영상: 재생, 구간 ──
+// 영상: 재생, 구간
 
 /** 그 위치로(영상 안으로 자른다). 구간 밖으로도 갈 수 있다(재생은 구간 안에서 돈다) */
 function seek(t: number) {
@@ -293,7 +289,7 @@ function seek(t: number) {
   now.value = at;
   if (videoEl.value) videoEl.value.currentTime = at;
 }
-/** 재생 중에는 장면마다 시각을 받는다(timeupdate는 1초에 몇 번뿐이라 시각, 마커가 튄다). 구간 끝에 닿으면 처음으로 */
+/** 재생 중에는 장면마다 시각을 받는다(timeupdate는 1초에 몇 번뿐이라 시각, 마커가 튄다) */
 function follow() {
   const el = videoEl.value;
   if (!el || el.paused) return;
@@ -333,7 +329,7 @@ async function onEnded() {
   follow();
 }
 function onTime() {
-  // 멈춰 있을 때 찾아간 위치(재생 중은 follow가 맡는다). 구간 핸들 장면을 보이는 동안은 재생 위치가 아니다
+  // 멈춰 있을 때 찾아간 위치(재생 중은 follow가 맡는다). 구간 핸들 장면을 표시하는 동안은 재생 위치가 아니다
   if (videoEl.value?.paused && !peeking) now.value = videoEl.value.currentTime;
 }
 
@@ -379,7 +375,7 @@ async function togglePlay() {
 // ── 틀: 안을 드래그하면 옮기고, 모서리는 반대 모서리를 붙잡고 비율 자유로 ──
 
 let drag: { mode: "move" | Corner; px: number; py: number; from: { x: number; y: number; w: number; h: number } } | null = null;
-// 확대해도 보는 창의 가운데가 이미지의 같은 곳에 남게(스크롤할 수 있는 폭, 높이에 대한 비율로)
+// 확대해도 보는 창의 가운데가 이미지의 같은 곳에 남게 스크롤 비율을 지킨다
 watch(zoom, async () => {
   const el = viewportEl.value;
   if (!el) return;

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 오류를 구분한다(영상 없음, 연령 제한, 클라이언트 탓, 낡은 미디어 주소).
 
 import { L } from "../../infra/log/text.ts";
@@ -117,7 +120,7 @@ function isClientFault(error: unknown) {
  * 주소로 세 번 재시도해도(retries:3) 계속 403인데, 주소를 새로 받으면 풀린다. 주소 자체가
  * 처음부터 거절당한 것이지 통신이 끊긴 게 아니다.
  *
- * 유튜브 쪽 문제라 봇에서 고칠 것이 없다(yt-dlp #17395. 간헐적이고, OS, VPN, 쿠키와 무관하다).
+ * 유튜브 쪽 문제라 봇에서 고칠 것이 없다(yt-dlp #17395).
  * 그래서 여기서는 주소를 다시 받는 것만 한다.
  */
 function isStaleMediaError(error: unknown) {

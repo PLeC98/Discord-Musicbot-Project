@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-presence.ts: 음성 상태 이벤트를 무슨 일로 읽나(강제 퇴장, 채널 사라짐, 채널 이동, 억제 사유 맞추기).
-// 봇 자신의 상태는 진짜 음성 연결(voiceLink)이 구분한다. 억제 사유 계산은 플레이어(syncHolds)와 rules/holds 테스트가 본다. 여기서는 무엇을 불렀는지만 본다.
+// 봇 자신의 상태는 진짜 음성 연결(voiceLink)이 구분한다. 억제 사유 계산은 플레이어(syncHolds)와 rules/holds 테스트가 본다. 여기서는 무엇을 호출했는지만 본다.
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -87,7 +90,7 @@ test("자리에 있던 봇이 옮겨지면 24/7 자리도 따라가고 퇴장 �
     [ChannelType.GuildStageVoice, "vc0"],
   ] as const) {
     const { client, calls, player, state, players, guild } = setup();
-    staySeats.set("g1", "vc0", "u1");
+    staySeats.set("g1", "vc0");
     Object.assign(player, { idle: { reconsider: () => calls.push("reconsider") } });
     const vc2 = fake<VoiceBasedChannel>({ id: "vc2", type, members: new Map(), isVoiceBased: () => true });
     guild.channels.cache.set("vc2", vc2);

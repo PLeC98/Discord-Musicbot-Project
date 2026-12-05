@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/track-title.ts: 영상 제목 읽기. 맨 앞 괄호, 슬래시, 보컬 합성 음원 이름, 녹음 제목 정리
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readTitle, cleanRecordingTitle, marksOf, stripVersion } from "../../src/rules/track-title.ts";
+
+const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
+  const t = readTitle(title, channel, { cover });
+  return { artists: t.artists, title: t.title, work: t.work, vocalSynth: t.vocalSynth };
+};
+
+test("맨 앞의 [이름]: 채널 이름이면 가수이고, 그 밖에는 가수도 작품도 아니다(다른 가수나 설명 문구인 경우가 많다)", () => {
+  assert.deepEqual(read("【하늘빛】새벽 노래", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
+  assert.deepEqual(read("[추억의 노래] 바람개비", "모음 채널"), { artists: [], title: "바람개비", work: null, vocalSynth: false });
+  assert.equal(read("【公式】새벽 노래", "하늘빛").work, null);
+  assert.deepEqual(read("【별빛 소녀】새벽 노래", "팬 채널"), { artists: [], title: "새벽 노래", work: null, vocalSynth: false }, "남의 채널에서 맨 앞의 가수 이름을 작품으로 읽지 않는다");
+  assert.deepEqual([read("【작업용 BGM】하늘빛 - 새벽 노래").work, read("【작업용 BGM】하늘빛 - 새벽 노래").artists], [null, ["하늘빛"]], "제목에 가수가 따로 있으면 그 가수를 쓴다");
+});
+
+test("「곡」 뒤의 이름: PV 표시와 통째로 붙은 버전 표기는 이름이 아니고, 이름 안의 하이픈은 이름의 일부다", () => {
+  assert.deepEqual(read("【별빛 소녀】「새벽 노래」PV -full ver.-").artists, []);
+  assert.deepEqual(read("「새벽 노래」 STAR-BAND (Live ver.)").artists, ["STAR-BAND"]);
+  assert.deepEqual(read("「새벽 노래」 MV 하늘빛").artists, ["하늘빛"]);
+});
+
+test("버전 표기 떼기: 끝의 버전 표기만 떼고, 아주 긴 제목(파일 태그)도 곧바로 끝난다", () => {
+  assert.equal(stripVersion("새벽 노래 (Live ver.)"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Remix"), "새벽 노래");
+  assert.equal(stripVersion(`${"가".repeat(500)} (Remix)`), "가".repeat(500), "긴 제목도 끝의 표기는 뗀다");
+  const started = performance.now();
+  const piled = `${"(mix".repeat(1000)})x`;
+  assert.equal(stripVersion(piled), piled);
+  read(`「새벽 노래」 ${"(mix".repeat(1000)}`);
+  assert.ok(performance.now() - started < 500, "버전 표기 검사가 제목 길이의 제곱으로 느려지지 않는다");
+});
+
+test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {
+  assert.deepEqual(read("夜明けの歌 /星野りん").artists, ["星野りん"]);
+  assert.deepEqual(read("夜明けの歌/ 星野りん").artists, ["星野りん"]);
+  assert.deepEqual([read("夜明けの歌/星野りん").title, read("夜明けの歌/星野りん").artists], ["夜明けの歌", ["星野りん"]]);
+  assert.deepEqual(read("AB/CD - Thunder Road"), { artists: ["AB/CD"], title: "Thunder Road", work: null, vocalSynth: false });
+  assert.deepEqual(read("rollback/Q").artists, []);
+  assert.deepEqual(read("Beyoncé/JAY-Z").artists, [], "악센트가 붙은 라틴 문자도 라틴 문자다");
+  assert.deepEqual([read("Star Band - Thunder Road w/ Friend").artists, read("Star Band - Thunder Road w/ Friend").title], [["Star Band"], "Thunder Road w/ Friend"], "w/는 함께한 사람이다");
+  assert.deepEqual(read("1/3の夢").artists, []);
+});
+
+test("보컬 합성 음원 이름: 슬래시 뒤가 이 이름들뿐이면(여럿이거나 SV 같은 버전 표시가 붙어도) 가수가 아니다", () => {
+  for (const side of ["初音ミク", "歌愛ユキ、ナースロボ＿タイプＴ", "flower&歌愛ユキ", "重音テトSV"]) {
+    const t = read(`夜明けの歌 / ${side}`);
+    assert.deepEqual([t.artists, t.title, t.vocalSynth], [[], "夜明けの歌", true], side);
+  }
+  assert.deepEqual(read("夜明けの歌 / 星野りん、初音ミク").artists, ["星野りん", "初音ミク"], "사람 이름이 섞이면 가수다");
+});
+
+test("원곡 표시 (원작: 곡)은 원곡 정보로 떼고, 대괄호 안의 소괄호와 끝의 해시태그도 곡 제목에 남기지 않는다", () => {
+  const parody = readTitle("하늘빛 - 새 노래 (원작: 옛 노래)", "다른 채널");
+  assert.deepEqual([parody.artists, parody.title, parody.original], [["하늘빛"], "새 노래", "옛 노래"]);
+  assert.deepEqual(read("【初音ミク(V4X)】 夜明けの歌【オリジナル】"), { artists: [], title: "夜明けの歌", work: null, vocalSynth: true });
+  assert.equal(read("하늘빛 - 새벽 노래 #shorts #하늘빛").title, "새벽 노래");
+  assert.equal(read("Symphony #5").title, "Symphony #5", "숫자로 시작하면 해시태그가 아니다");
+  assert.equal(read("Star Band - #SELFIE").title, "#SELFIE", "구분자 바로 뒤의 해시태그는 곡 제목이다");
+});
+
+test("채널 이름 뒤에 붙여 쓴 대시로 가수와 곡을 나누고, 「곡」 뒤의 가수는 영상 종류 표시를 건너뛰고 괄호 속 구성원을 뗀다", () => {
+  assert.deepEqual(read("하늘빛-새벽 노래", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
+  assert.deepEqual(read("하늘빛-새벽 노래", "다른 채널").artists, [], "채널 이름이 아니면 이름의 일부일 수 있다");
+  assert.deepEqual(read("TVアニメ『作品』「夜明けの歌」ミュージックビデオ｜星空バンド(星野りん、月野ゆき)").artists, ["星空バンド"]);
+});
+
+test("음악이 아닌 영상 표시: 트레일러와 소개 영상(음악을 가리키는 말이 없을 때)", () => {
+  assert.equal(marksOf("『作品』セカンドトレーラー", "").video, true);
+  assert.equal(marksOf("『作品』紹介動画", "").video, true);
+  assert.equal(marksOf("『作品』トレーラー 主題歌", "").video, false);
+});
+
+test("녹음 제목: 괄호 속 영상 종류 표시와 보컬 합성 음원 표시는 떼고, 버전 표기와 끝의 기호는 남긴다", () => {
+  assert.equal(cleanRecordingTitle("夜明けの歌 (Official Music Video)"), "夜明けの歌");
+  assert.equal(cleanRecordingTitle("【初音ミク】夜明けの歌"), "夜明けの歌");
+  assert.equal(cleanRecordingTitle("夜明けの歌 (TV size)"), "夜明けの歌 (TV size)");
+  assert.equal(cleanRecordingTitle("LEVEL9 -starlight-"), "LEVEL9 -starlight-");
+});

@@ -1,13 +1,16 @@
-// 대시보드 고정폭 글꼴(D2Coding의 서브셋 수정본)을 만든다. 손으로 실행한다. postinstall이나 빌드에 걸려 있지 않다. 결과물은 저장소에 넣는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 대시보드 고정폭 글꼴(D2Coding의 서브셋 수정본)을 만든다. 손으로 실행하고 결과물은 저장소에 넣는다.
 //   node scripts/build-mono-font.ts               공식 저장소(naver/d2-coding-font)의 최신 릴리스를 다운로드해 만든다
 //   node scripts/build-mono-font.ts <릴리스 zip>  다운로드해 둔 공식 릴리스 zip으로 만든다
 //
-// 원본 TTF는 굵기마다 4MB 남짓이고 공식 릴리스에는 웹 글꼴이 없다. 화면에 나온 글자의 서브셋만 다운로드하도록 woff2 서브셋으로 나눈다.
-// 서브셋 경계: 한글, 라틴은 Pretendard의 dynamic subset 경계를 그대로 빌린다(자주 쓰는 글자끼리 묶여 있어 한 화면의 한글이 적은 서브셋으로 끝난다).
-// 그 밖의 글자(한자, 가나 일부 등)는 코드 순서로 묶는다. 결과: dashboard/src/assets/mono/(서브셋, OFL.txt), dashboard/src/mono.css(@font-face)
+// 공식 릴리스에는 웹 글꼴이 없고 원본 TTF가 커서, 화면에 나온 글자의 서브셋만 다운로드하도록 woff2 서브셋으로 나눈다.
+// 한글, 라틴은 Pretendard의 dynamic subset 경계를 빌린다(자주 쓰는 글자끼리 묶여 있어 한 화면에 필요한 서브셋이 적다).
+// 결과: dashboard/src/assets/mono/(서브셋, OFL.txt), dashboard/src/mono.css(@font-face)
 //
 // D2Coding은 예약된 글꼴 이름(Reserved Font Name) "D2Coding", "D2Coding-Bold"를 단 SIL OFL 1.1이라 서브셋 수정본은 그 이름을 쓸 수 없다(OFL 조건 3).
-// 그래서 글꼴 안 이름(name 테이블의 패밀리, 전체, PostScript, 고유 ID)과 CSS 이름을 FAMILY로 바꾼다. 저작권(0번), 라이선스(13, 14번)는 남긴다
+// 그래서 글꼴 안 이름과 CSS 이름을 FAMILY로 바꾸고, 저작권(0번), 라이선스(13, 14번)는 남긴다
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import fs from "node:fs";
@@ -21,6 +24,7 @@ import { codepointsOf, rangeOf } from "./unicode-range.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
+import { spdxHeader } from "./spdx-header.ts";
 
 const DASHBOARD = path.join(PROJECT.root, "dashboard");
 const OUT_DIR = path.join(DASHBOARD, "src", "assets", "mono");
@@ -36,7 +40,7 @@ const WEIGHTS = [
   { weight: 700, style: "Bold", file: /^D2Coding\/D2CodingBold-Ver[\d.]+-\d+\.ttf$/ },
 ] as const;
 
-/** 원본 이름을 FAMILY로. 1 패밀리, 3 고유 ID, 4 전체, 6 PostScript, 원본의 16, 17(선호 패밀리), 20(CID 이름)은 지운다 */
+/** 원본 이름을 FAMILY로 바꾼다. 1 패밀리, 3 고유 ID, 4 전체, 6 PostScript이고, 원본의 16, 17(선호 패밀리), 20(CID 이름)은 지운다 */
 const renamed = (style: string) => ({ 1: FAMILY, 3: `${FAMILY} ${style}`, 4: style === "Regular" ? FAMILY : `${FAMILY} ${style}`, 6: `${FAMILY.replace(/ /g, "")}-${style}`, 16: "", 17: "", 20: "" });
 
 async function releaseZip(): Promise<Buffer> {
@@ -49,7 +53,7 @@ async function releaseZip(): Promise<Buffer> {
   return Buffer.from(await (await fetch(asset.browser_download_url)).arrayBuffer());
 }
 
-/** 서브셋들: Pretendard의 서브셋 경계로 나누고, 남은 글자는 코드 순서로 REST_CHUNK 씩 */
+/** Pretendard의 서브셋 경계로 나누고, 남은 글자(한자, 가나 일부 등)는 코드 순서로 REST_CHUNK개씩 묶는다 */
 function chunksOf(charset: Set<number>): number[][] {
   const css = fs.readFileSync(PRETENDARD_CSS, "utf8");
   const taken = new Set<number>();
@@ -93,7 +97,7 @@ async function main() {
     console.log(asText(L.build.monoSubsets({ weight, count: chunks.length })));
   }
 
-  const body = `/* ${FAMILY}: D2Coding ${version}(NAVER, SIL OFL 1.1, assets/mono/OFL.txt)의 서브셋 수정본, 예약된 글꼴 이름이라 이름을 바꿨다. 대시보드의 고정폭 글꼴(style.css의 --font-mono).
+  const body = `${spdxHeader("block")}/* ${FAMILY}: D2Coding ${version}(NAVER, SIL OFL 1.1, assets/mono/OFL.txt)의 서브셋 수정본, 예약된 글꼴 이름이라 이름을 바꿨다. 대시보드의 고정폭 글꼴(style.css의 --font-mono).
    손으로 고치지 않는다: node scripts/build-mono-font.ts가 공식 릴리스를 서브셋으로 나눠 만든다. 화면에 나온 글자의 서브셋만 다운로드한다 */
 ${faces.join("\n")}
 `;

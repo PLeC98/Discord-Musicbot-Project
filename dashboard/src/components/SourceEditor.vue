@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   장르 하나의 곡 출처 목록 편집기.
 
@@ -35,8 +38,7 @@
           <p v-else-if="!spec(source.type)" class="text-xs text-error">{{ T.unknownType }}</p>
           <p v-else-if="!spec(source.type)?.usable" class="text-xs text-(--warn-ink)">{{ T.unusable(spec(source.type)?.label ?? String(source.type)) }}</p>
 
-          <!-- 입력란 너비는 서버가 정한다(width). 짧은 입력란이 한 줄을 다 먹을 이유가 없다.
-               자주 안 쓰는 필드(deep)도 서버가 정한 자리에 그대로 두고, 펼치고 접으면 그 자리에서 나타나고 사라진다 -->
+          <!-- 입력란 너비는 서버가 정한다(width). 자주 안 쓰는 필드(deep)도 서버가 정한 자리에 두고, 펼치고 접으면 그 자리에서 나타나고 사라진다 -->
           <TransitionGroup name="fade" tag="div" class="grid grid-cols-2 @xl/card:grid-cols-6 gap-3">
             <div v-for="field in shown(source, i)" :key="field.key" class="min-w-0" :class="widthCls(field)">
               <!-- 1/6 너비 입력란은 설명을 붙이면 줄이 터진다. 툴팁으로 돌린다 -->
@@ -214,7 +216,7 @@ function hasRange(source: SourceData, key: string) {
   return source[key] != null || (to !== undefined && source[to] != null);
 }
 
-// 자동완성 후보는 부모 컴포넌트(ConfigGenres)가 서버에 요청한다. 이 컴포넌트는 그리기만 한다
+// 자동완성 후보는 부모 컴포넌트가 서버에 요청한다
 function suggestOf(source: SourceData, field: Field) {
   const what = field.suggest;
   return what ? (term: string) => props.suggest(source.type ?? "", what, term) : null;

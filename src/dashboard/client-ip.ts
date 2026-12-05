@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 요청한 사용자의 IP와 신뢰하는 프록시. 요청 제한 키, 기기 목록, 로그, 평문 접속 판정에만 쓰고 인증과 권한에는 쓰지 않는다.
 //
 // 내부 주소(loopback, 사설망, 링크 로컬, 100.64/10, 이 기기의 주소, 이 기기 네트워크 인터페이스의 on-link IPv6 프리픽스)는 자동으로 신뢰한다.

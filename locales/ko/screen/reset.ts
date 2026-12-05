@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 백업, 초기화 탭의 초기화 카드.
-// 크롬의 "인터넷 사용 기록 삭제"처럼 짧게: 항목은 이름과 양, 설명은 그 위치에서만 알 수 있는 것(복원할 곳, 다시 시작)만
+// 항목은 이름과 양만, 설명은 그 자리에서만 알 수 있는 것(복원할 곳, 다시 시작)만 짧게 적는다
 
 import type { AudioCachePart } from "../../../src/dashboard/contract/reset.ts";
 
@@ -9,9 +12,10 @@ const rows = {
   "audio-cache": { title: "오디오 캐시 초기화", desc: "캐시 파일, 자동 검색 결과, 외부 서비스 데이터를 삭제해요." },
   "bot-settings": { title: "봇 설정 초기화", desc: "봇 설정을 기본값으로 되돌리고 API 키와 쿠키를 삭제해요." },
   "guild-settings": { title: "서버별 설정 초기화", desc: "모든 서버의 서버별 설정을 삭제해요." },
-  "user-data": { title: "사용자 데이터 초기화", desc: "사용자들의 개인 데이터(언어 설정)를 모두 삭제해요." },
+  "user-data": { title: "사용자 데이터 초기화", desc: "사용자 데이터(언어 설정, 개인 청취 기록)를 모두 삭제해요." },
+  listening: { title: "청취 기록 초기화", desc: "모든 서버의 청취 기록을 삭제해요. 서버마다 켜고 끈 설정은 남아요." },
   display: { title: "디스플레이 설정 초기화", desc: "파비콘과 로그인 배경을 삭제해요." },
-  all: { title: "봇 전체 초기화", desc: ".env, 설정 스냅샷, 전체 백업, 로그를 제외한 모든 데이터를 삭제해요." },
+  all: { title: "봇 전체 초기화", desc: ".env, 스냅샷, 로그를 제외한 모든 데이터를 삭제해요." },
 } as const;
 const run = "초기화";
 const running = "초기화 중…";
@@ -29,7 +33,8 @@ const confirm = {
   "audio-cache": { title: "오디오 캐시 초기화", button: "초기화" },
   "bot-settings": { title: "봇 설정을 초기화할까요?", body: (n: { changed: number; secrets: number }) => `변경한 설정 ${n.changed}개가 기본값으로 돌아가고 API 키와 쿠키 ${n.secrets}개가 삭제돼요.\n설정 스냅샷으로 복원할 수 있어요.`, button: "초기화" },
   "guild-settings": { title: "서버별 설정을 초기화할까요?", body: (n: number) => `서버 ${n}곳의 설정이 삭제돼요.\n설정 스냅샷으로 복원할 수 있어요.`, button: "초기화" },
-  "user-data": { title: "사용자 데이터를 초기화할까요?", body: (n: number) => `${n}명이 정한 값이 삭제돼요.\n설정 스냅샷으로 복원할 수 없어요.`, button: "초기화" },
+  "user-data": { title: "사용자 데이터를 초기화할까요?", body: (n: { users: number; personalPlays: number }) => `${n.users}명의 설정과 개인 청취 기록 ${n.personalPlays}개가 삭제돼요.\n설정 스냅샷으로 복원할 수 없어요.`, button: "초기화" },
+  listening: { title: "청취 기록을 초기화할까요?", body: (n: number) => `재생 기록 ${n}개가 삭제돼요.\n설정 스냅샷으로 복원할 수 없어요.`, button: "초기화" },
   display: { title: "디스플레이 설정을 초기화할까요?", body: (n: { favicons: number; backgrounds: number }) => `파비콘 ${n.favicons}개와 로그인 배경 ${n.backgrounds}개가 삭제돼요.`, button: "초기화" },
   all: {
     title: "봇 전체를 초기화할까요?",
@@ -50,6 +55,7 @@ const done = {
   "bot-settings": "봇 설정을 초기화했어요",
   "guild-settings": (n: number) => `서버 ${n}곳의 설정을 지웠어요`,
   "user-data": (n: number) => `${n}명의 데이터를 지웠어요`,
+  listening: (n: number) => `재생 기록 ${n}개를 지웠어요`,
   display: "디스플레이 설정을 초기화했어요",
   allStaged: "봇 전체 초기화를 예약했어요",
   allStagedBody: "봇을 다시 시작하면 삭제돼요.",

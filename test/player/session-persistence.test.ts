@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/session-mirror.ts, src/store/player-sessions.ts: 트랙 변경을 DB로 옮기는 미러, 세션 행, 복원.
 // 임시 DB로 열어 운영 DB(database/cache.db)는 건드리지 않는다.
 
@@ -50,7 +53,7 @@ after(() => {
 });
 
 let guildSerial = 0;
-// 가짜 플레이어. 테스트가 재생 위치(position)와 부른 것(calls)을 정하고 본다
+// 가짜 플레이어. 테스트가 재생 위치(position)와 호출한 것(calls)을 정하고 본다
 function makePlayer({ position = 0, ...overrides }: { [K in keyof Player]?: unknown } & { position?: number } = {}) {
   const p = fakePlayer(
     {
@@ -61,9 +64,9 @@ function makePlayer({ position = 0, ...overrides }: { [K in keyof Player]?: unkn
       voiceChannel: { id: "v1" },
       textChannel: null,
       volume: 100,
-      loop: false,
-      autoplay: false,
-      // 멈춤은 진짜 상태 모듈로. 오디오는 쓰지 않으니 아무것도 하지 않는 것
+      loop: "off",
+      autoplay: "off",
+      // 멈춤은 진짜 상태 모듈을 쓰고, 오디오는 쓰지 않으니 아무것도 하지 않는 가짜를 넘긴다
       pause: new PauseState(
         () => ({ state: { status: "idle" }, pause: () => false, unpause: () => false }) as never,
         () => {},
@@ -137,7 +140,7 @@ test("trackState의 모든 변경이 DB에 그대로 옮겨진다. 무작위 150
     () => trackState.shiftNext(p),
     () => p.currentTrack && trackState.retire(p, p.currentTrack, { requeue: pick(2) === 0 }),
     () => {
-      p.loop = pick(2) === 0 ? "queue" : false;
+      p.loop = pick(2) === 0 ? "queue" : "off";
       trackState.rewind(p);
     },
     () => trackState.rewindRing(p),
@@ -450,7 +453,7 @@ test("복원: 재생 중이던 세션은 그대로 재생하고 설정을 복원
   assert.deepEqual(p.calls, [["play", 30_000, false]]);
   assert.equal(p.paused, false);
   assert.equal(p.volume, 80);
-  assert.equal(p.loop, false, "DB의 off는 메모리에서 false다(대시보드가 참/거짓으로 읽는다)");
+  assert.equal(p.loop, "off", "DB 와 메모리가 같은 값을 쓴다");
   assert.equal(p.autoplay, "rock");
 });
 
@@ -822,4 +825,23 @@ test("복원: 종료 중이라 음성에 붙지 않았으면 error 줄 없이 �
     sink.buffer.filter((r) => r.id > start && r.level === "error").map((r) => r.text),
     [],
   );
+});
+
+// ── 청취 기록 ──
+
+test("청취 기록: 세션 저장이 지금 재생 id를 담고, 복원은 저장 위치에서 이어 틀 그 재생을 기록기에 알린다", async () => {
+  const hints: unknown[] = [];
+  const recorder = { playId: "play-1", expectResume: (hint: unknown) => hints.push(hint) };
+  const { p, sp } = makeRestorePlayer({ recorder });
+  trackState.setCurrent(p, { ...t("aaaaaaaaaaa"), addedVia: "search" });
+  await sp.save("leave");
+  sessions().savePositions([{ guildId: p.guild.id, positionMs: 30_000 }]);
+  const record = sessions().load(p.guild.id);
+  assert.equal(record?.session.playId, "play-1");
+  assert.equal(record?.current?.addedVia, "search");
+
+  const next = makeRestorePlayer({ guild: p.guild, recorder });
+  await next.sp.restoreSession(record);
+  assert.deepEqual(hints, [{ playId: "play-1", itemKey: "yt:aaaaaaaaaaa" }]);
+  assert.equal(next.p.currentTrack?.addedVia, "search", "넣은 경로가 복원한 곡에 돌아온다");
 });

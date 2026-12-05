@@ -1,4 +1,7 @@
-// src/app/stay-keeper.ts: 24/7 자리 지킴이. 붙어 있지 않은 자리에 다시 붙고, 끝의 종류로 자리를 끄거나 느리게 다시 해 본다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/app/stay-keeper.ts: 24/7 자리 지킴이. 붙어 있지 않은 자리에 다시 붙고, 끝의 종류로 자리를 끄거나 간격을 늘려 재시도한다
 
 import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +38,7 @@ function guildOf(id: string, { fetched = "voice" as "voice" | "gone" | "denied" 
   return fake<Guild>({ id, name: `서버 ${id}`, available: true, channels: { fetch }, members: { me: {} } });
 }
 
-// 지킴이와 지킴이가 부른 것. joined: 붙기의 결과
+// 지킴이와 지킴이가 호출한 것. joined: 붙기의 결과
 function world(guilds: Guild[], { joined = "joined" as JoinResult["kind"] | "refused-permission" | "refused-full" | "refused-timed-out" } = {}) {
   const calls: string[] = [];
   const alive = new Set<string>();

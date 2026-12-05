@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp 실행. 플레이어 클라이언트를 바꿔 가며 재시도하고, 쿠키로 한 번 더 시도한다.
 
 import logger from "../../infra/log/logger.ts";
@@ -29,12 +32,12 @@ const STALE_RETRY_MS = 700;
 
 /** 음원 포맷 선택. 오디오 전용이 없으면 영상이 섞인 것도 받는다. 시도마다 좁히고 넓히는 것은 formatFor가 한다 */
 const AUDIO_FORMAT = "bestaudio/best";
-// 영상이 섞인 것을 받을 때는 작은 것부터(360p 통합이 1080p HLS보다 다섯 배쯤 작고 소리는 같은 AAC다)
+// 영상이 섞인 포맷은 작은 것부터 선택한다(해상도가 달라도 소리는 같은 AAC다)
 const SMALL_VIDEO = ["res:360"] as unknown as Flags["formatSort"];
 
 /**
  * yt-dlp 호출을 연령 제한 폴백과 함께 실행.
- *  - 해당 videoId가 이미 연령 제한으로 알려져 있으면 처음부터 쿠키 사용(실패 시도 생략 → 영상당 실패 1회 보장). 쿠키가 없으면 부르지 않고 거절.
+ *  - 해당 videoId가 이미 연령 제한으로 알려져 있으면 처음부터 쿠키 사용(실패 시도 생략 → 영상당 실패 1회 보장). 쿠키가 없으면 호출하지 않고 거절.
  *  - 평상시(bgutil) 시도가 연령 제한으로 실패하면 videoId를 기록하고(쿠키, 판정과 상관없이) 쿠키로 1회 재시도.
  *  - 틀어도 되는 곳이 아니면(운영자가 껐거나 서버가 연령 제한 채널에서만인데 아닌 채널) 둘 다 하지 않고 거절한다(sources/age-gate).
  * exec: yt-dlp를 실행하는 함수. 생략하면 실제 구현(ytdlp-spawn)
@@ -181,11 +184,20 @@ async function _runOnce(url: string, options: Flags, client: string | null, exec
   }
 }
 
+// POToken을 쓰는데도 토큰을 받지 못한 클라이언트와 마지막으로 알린 시각(곡마다 되풀이되지 않게 클라이언트마다 POT_TOLD_MS에 한 번만 알린다)
+const potTold = new Map<string, number>();
+const POT_TOLD_MS = 60 * 60_000;
+function potMissing(client: string, now: number) {
+  if (now - (potTold.get(client) ?? -Infinity) < POT_TOLD_MS) return;
+  potTold.set(client, now);
+  log.warn(L.youtube.potMissing({ who: client }));
+}
+
 /**
  * 성공했어도 경고는 볼 값어치가 있다. 특히 "POToken이 필요하다"는, 안 쓰던 클라이언트가
  * 쓰기 시작했다는 신호다. 유튜브 정책 변경을 가장 먼저 알 수 있는 지점이다.
  */
-function _inspectWarnings(stderr: unknown, client: string | null) {
+function _inspectWarnings(stderr: unknown, client: string | null, { pot = auth.potEnabled(), now = Date.now() } = {}) {
   if (!stderr) return;
   for (const line of String(stderr).split("\n")) {
     if (!/^WARNING/i.test(line)) continue;
@@ -203,8 +215,10 @@ function _inspectWarnings(stderr: unknown, client: string | null) {
       const named = line.match(/\b([a-z][\w-]*) client\b/i);
       const asked = named ? named[1] : client;
       const who = asked || L.youtube.defaultClient();
-      if (asked && NEEDS_POT.includes(asked)) log.debug(L.youtube.potRequiredKnown({ who }));
-      else log.warn({ tags: ["youtube-change"] }, L.youtube.potRequiredUnexpected({ who }));
+      const known = NEEDS_POT.includes(asked ?? "");
+      if (!known) log.warn({ tags: ["youtube-change"] }, L.youtube.potRequiredUnexpected({ who }));
+      else if (pot) potMissing(asked!, now);
+      else log.debug(L.youtube.potRequiredKnown({ who }));
       continue;
     }
     log.debug(L.youtube.ytdlpWarning({ clientSuffix: client ? ` (${client})` : "", line: line.replace(/^WARNING:\s*/i, "").trim() }));

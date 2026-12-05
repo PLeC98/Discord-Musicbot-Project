@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 앱 이모지 이미지 만들기. 아이콘 표(ui/icons)의 한 항목 + 바탕색 → 128 × 128 PNG(도는 것은 GIF).
 // 타일: 둥근 사각형(모서리 28%)에 바탕색의 톤 40, 기호는 톤 98(rules/icon-tones). 흰 기호: 타일 없이 흰색(색 버튼 위).
 // 로고: 공식 흰 아이콘 파일을 고치지 않고 투명 여백만 잘라, 브랜드 색 타일 위에 같은 비율로 얹는다.
 // 머티리얼 기호는 글꼴 칸(960) 기준으로 모두 같은 배율이라 디자이너가 칸 안에서 맞춘 크기 보정이 살아 있다. 방패(SponsorBlock)는 자체 여백이 없어 경계 상자로 맞춘다.
-// 같은 입력이면 같은 바이트다(sharp, libvips 버전이 같을 때). 동기화(app/app-emojis)가 디스코드에 올라간 것과 바이트로 비교한다
+// 같은 입력이면 같은 바이트다(sharp, libvips 버전이 같을 때). 동기화가 디스코드에 올라간 것과 바이트로 비교한다
 
 import fs from "fs";
 import path from "path";

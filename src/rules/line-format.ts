@@ -1,4 +1,7 @@
-// 후보 줄 형식, 프롬프트의 플레이스홀더. RisuAI의 CBS 템플릿을 따르되 필요한 것만 둔다. 봇(autoplay/assist)과 대시보드(미리보기, 검사)가 같이 부른다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 후보 줄 형식, 프롬프트의 플레이스홀더. RisuAI의 CBS 템플릿을 따르되 필요한 것만 둔다. 봇(autoplay/assist)과 대시보드(미리보기, 검사)가 같이 import한다.
 //
 //   {{이름}}, {{이름::인자}}                       값으로 바뀐다. 모르는 이름은 그대로 둔다(오타를 조용히 지우면 왜 사라졌는지 모른다)
 //   {{#if-exist 값}} … {{:else}} … {{/}}          값이 비어 있지 않으면 앞, 비면 {{:else}} 뒤(없으면 아무것도). 닫기는 {{/if-exist}}도. 겹쳐 쓸 수 있다
@@ -92,7 +95,7 @@ function parseAt(text: string, names: Names, offset: number, problems: Problem[]
   for (const frame of stack) problems.push({ at: frame.node.at, end: frame.node.end, rule: rule("format-block-unclosed", { exist: EXIST }) });
   return root;
 
-  // 태그 하나. 블록 여닫기, 그 밖은 이름
+  // 태그 하나를 읽는다. 블록 여닫기가 아니면 이름이다
   function tag(inner: string, raw: string, at: number, innerStart: number) {
     const word = inner.trim();
     const end = at + raw.length;

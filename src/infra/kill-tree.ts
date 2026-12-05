@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 프로세스와 하위 프로세스를 강제 종료한다. Windows는 taskkill /T, POSIX는 detached로 실행한 프로세스 그룹(-pid)에 SIGKILL.
 // 로거를 불러오지 않는다: 설치 스크립트도 이 모듈을 쓰는데, 로거를 불러오면 console.*를 가로챈다. 실패는 호출부에 넘겨 호출부가 로그로 남긴다.
-// 이미 끝난 자식의 PID는 다른 프로세스가 다시 쓰고 있을 수 있어, 살아 있는지는 호출부가 걸러서 넘긴다
+// 이미 끝난 자식의 PID는 다른 프로세스가 다시 쓰고 있을 수 있어, 살아 있는지는 호출부가 필터링해서 넘긴다
 
 import { spawnSync } from "node:child_process";
 import { codeOf } from "./error-text.ts";

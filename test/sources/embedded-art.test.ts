@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/embedded-art.ts: 직접 링크 곡의 파일 태그, 앨범아트를 찾아 기억한다.
 // 원본을 여는 곳은 가짜(useOpen), 캐시 파일, DB는 임시 저장소. 픽스처는 ffmpeg로 만든다(없으면 건너뛴다)
 
@@ -65,7 +68,7 @@ async function settled() {
   for (let i = 0; i < 200 && embeddedArt._internals.running.size > 0; i++) await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
-test("원본에서 찾는다: 태그, 그림(다시 구운 JPEG)을 기억하고 알린다. 같은 키는 한 번만, 곡 그림이 있거나 직접 링크가 아니면 그림이 없다", async (t) => {
+test("원본에서 찾는다: 태그, 앨범아트(다시 구운 JPEG)를 기억하고 알린다. 같은 키는 한 번만, 곡 앨범아트가 있거나 직접 링크가 아니면 앨범아트가 없다", async (t) => {
   if (!mp3) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = direct("a");
   embeddedArt.want([track, track]);
@@ -81,7 +84,7 @@ test("원본에서 찾는다: 태그, 그림(다시 구운 JPEG)을 기억하고
   const jpeg = await embeddedArt.imageOf(art!.fingerprint);
   assert.equal((await sharp(jpeg!).metadata()).format, "jpeg");
 
-  assert.equal(embeddedArt.artFor({ ...track, thumbnail: "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg" }), null, "곡 그림이 있으면 쓰지 않는다");
+  assert.equal(embeddedArt.artFor({ ...track, thumbnail: "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg" }), null, "곡 앨범아트가 있으면 쓰지 않는다");
   embeddedArt.want([{ audioUrl: "https://www.youtube.com/watch?v=aaaaaaaaaaa", thumbnail: null }]);
   await settled();
   assert.equal(opened.length, 1, "직접 링크가 아니면 찾지 않는다");
@@ -138,7 +141,7 @@ test("통신 실패는 바로 다시 찾지 않는다(몇 분 뒤)", async (t) =
   assert.equal(embeddedArt.artFor(direct("down")), null);
 });
 
-test("캐시 파일이 있으면 그 태그에서 찾고 원본을 열지 않는다. 다운로드가 알린 결과도 쓰고, 밀려난 그림은 캐시 파일에서 다시 꺼낸다", async (t) => {
+test("캐시 파일이 있으면 그 태그에서 찾고 원본을 열지 않는다. 다운로드가 알린 결과도 쓰고, 밀려난 앨범아트는 캐시 파일에서 다시 꺼낸다", async (t) => {
   if (!mp3) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = direct("cached");
   const key = audioKeyOf(track.audioUrl)!;
@@ -153,11 +156,11 @@ test("캐시 파일이 있으면 그 태그에서 찾고 원본을 열지 않는
   assert.equal(opened.length, 0, "원본을 열지 않는다");
   assert.equal(embeddedArt.tagsFor(track)?.title, "캐시 제목");
   const art = embeddedArt.artFor(track)!;
-  assert.equal(Buffer.compare((await embeddedArt.imageOf(art.fingerprint))!, cover!.jpeg), 0, "캐시 파일에 넣은 그림 그대로");
+  assert.equal(Buffer.compare((await embeddedArt.imageOf(art.fingerprint))!, cover!.jpeg), 0, "캐시 파일에 넣은 앨범아트 그대로");
 
   // 앨범아트가 밀려나도 캐시 파일에서 다시 꺼낸다
   embeddedArt._internals.forgetImages();
-  assert.equal(Buffer.compare((await embeddedArt.imageOf(art.fingerprint))!, cover!.jpeg), 0, "밀려난 그림");
+  assert.equal(Buffer.compare((await embeddedArt.imageOf(art.fingerprint))!, cover!.jpeg), 0, "밀려난 앨범아트");
   assert.equal(await embeddedArt.imageOf("0".repeat(20)), null, "모르는 지문");
 
   // 다운로드가 알린 결과(그 캐시 파일에 넣은 것)로 바뀐다

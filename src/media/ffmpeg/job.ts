@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 끝까지 돌리는 ffmpeg 작업(테스트, 검사, 인코딩). 재생의 spawnFfmpeg와 달리 출력을 모아 끝난 코드와 함께 돌려준다.
 // signal로 멈추고, timeoutMs를 넘거나 진행(-progress)이 stallMs 동안 멈추면 끊는다. 표준 오류는 끝의 64KB만 둔다(긴 인코딩의 경고가 쌓이지 않게). 줄마다 받으려면 onStderrLine.
 // 실행한 것은 자식 프로세스 레지스트리에 올린다(봇이 갑자기 꺼져도 다음 기동에 치운다). bindCores면 CPU 선호도를 인코딩용 코어로 설정한다(infra/cpu-affinity)
@@ -33,6 +36,8 @@ type FfmpegJob = {
   job?: Job;
   /** CPU 선호도를 인코딩용 코어로 설정한다 */
   bindCores?: boolean;
+  /** 봇에게 양보한다(낮은 우선순위, infra/process-priority) */
+  lowPriority?: boolean;
 };
 /** 진행 감시: feed에 표준 오류 줄을 주면 out_time_us가 늘 때마다 다시 잰다. stallMs 동안 늘지 않으면 onStall */
 function progressWatch(stallMs: number, onStall: () => void) {
@@ -62,7 +67,7 @@ const jobEnv = (platform: NodeJS.Platform = process.platform, env: NodeJS.Proces
 /** setTimeout이 받는 가장 긴 지연(ms, 32비트 부호 정수, 약 24.8일). 넘기면 Node가 1ms로 바꿔 곧바로 끊는다(긴 영상의 작업 시간 상한이 넘는다) */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
-function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardStdout = false, onStderrLine, label = "job", job, bindCores = false }: FfmpegJob = {}): Promise<FfmpegResult> {
+function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardStdout = false, onStderrLine, label = "job", job, bindCores = false, lowPriority = false }: FfmpegJob = {}): Promise<FfmpegResult> {
   return new Promise((resolve) => {
     if (signal?.aborted) return resolve({ code: null, signal: null, stdout: "", output: Buffer.alloc(0), stderr: "", aborted: true, timedOut: false });
     let child;
@@ -74,7 +79,7 @@ function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardS
       return resolve({ code: null, signal: null, stdout: "", output: Buffer.alloc(0), stderr: String(error), aborted: false, timedOut: false });
     }
     if (bindCores) bindProcess(child.pid);
-    const release = procRegistry.register(child, `ffmpeg:${label}`, { job });
+    const release = procRegistry.register(child, `ffmpeg:${label}`, { job, lowPriority });
     const chunks: Buffer[] = [];
     let stderr = "";
     let partial = "";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Components V2 응답에서 글자, 썸네일, 메뉴를 꺼낸다. 컨테이너 안의 섹션, 텍스트 디스플레이, 줄을 순서대로 본다
 
 type Node = { type?: number; content?: string; components?: Node[]; accessory?: { media?: { url?: string } }; custom_id?: string; options?: Array<{ value: string; label: string; emoji?: { name?: string } }>; default_values?: Array<{ id: string }> };

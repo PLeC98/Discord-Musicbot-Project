@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/join.ts: 봇 부르기. 기다리는 작업(기동 복원, 채널 조회) 뒤 중단되면(대시보드 세션 종료) 아무것도 바꾸지 않는다
 
 import { test, after } from "node:test";
@@ -137,7 +140,7 @@ test("24/7 자리 지킴이(joinChannel)는 /join으로만 이어 듣게 남긴 
   sessions().removeSession("g-auto");
 });
 
-test("명령의 받아들임(accepted): 동기 거절이면 부르지 않는다. 응답한 사이 사람이 나갔거나 다른 채널로 옮겼으면 지금 채널로 다시 본다", async () => {
+test("명령의 받아들임(accepted): 동기 거절이면 호출하지 않는다. 응답한 사이 사람이 나갔거나 다른 채널로 옮겼으면 지금 채널로 다시 본다", async () => {
   const ok = { permissionsFor: () => ({ has: () => true }) };
   const guild = fake<Guild>({ id: "g-accept", members: { me: { voice: { channel: null } } }, channels: { cache: new Map() } });
   const players = new Map<string, Player>();

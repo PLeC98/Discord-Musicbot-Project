@@ -1,6 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 되돌리기 어려운 일을 하기 전에 묻는 M3 대화상자: 가운데 아이콘, 제목, 설명, 오른쪽 아래 취소, 하기. 바깥을 누르면 취소.
-       설명은 body 글, 문단, 굵은 글이 섞이면 기본 슬롯(같은 글자 모양 안에 그린다) -->
+  <!-- 되돌리기 어려운 일을 하기 전에 묻는 M3 대화상자. 바깥을 누르면 취소한다.
+       설명에 문단, 굵은 글이 섞이면 body 대신 기본 슬롯을 쓴다(같은 글자 모양 안에 그린다) -->
   <BaseDialog :open="open" role="alertdialog" :aria-labelledby="titleId" @close="cancel">
     <span class="size-12 rounded-full flex items-center justify-center mx-auto mb-4" :class="tone === 'danger' ? 'bg-error-container text-on-error-container' : 'bg-secondary-container text-on-secondary-container'"><Icon :name="icon" :size="24" /></span>
     <h3 :id="titleId" class="text-xl font-round font-semibold text-center mb-4">{{ title }}</h3>

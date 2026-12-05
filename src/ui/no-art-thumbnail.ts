@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 앨범아트가 없는 곡(직접 링크 등)의 썸네일: 패널 색을 연하게 깐 바탕에 같은 색 음표(대시보드의 앨범아트 없는 곡과 같은 모양).
 // 음표는 대시보드 아이콘 글꼴(Material Symbols Rounded, SIL OFL 1.1)의 music_note 윤곽이다(글꼴 단위 960, y 위로).
 // 메시지에 첨부하고 attachment://로 가리킨다. 패널 색마다 처음 쓸 때 만든다

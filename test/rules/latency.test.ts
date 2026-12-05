@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/latency.ts: 지연의 판정과 기록 평균(/ping, 대시보드 봇 상태 탭)
 
 import { test } from "node:test";

@@ -1,5 +1,10 @@
 # 대시보드 공개 설정 가이드
 
+<!--
+<p align="center">
+  <strong>한국어</strong> | <a href="docs/i18n/README/README_en.md">English</a> | <a href="docs/i18n/README/README_ja.md">日本語</a> | <a href="docs/i18n/README/README_zh.md">简体中文</a> | <a href="docs/i18n/README/README_zh-hant.md">繁體中文</a>
+</p>-->
+
 웹 대시보드는 디스코드 계정으로 로그인해서 쓰는 웹 화면입니다.<br>
 봇 설정을 바꾸고, 봇 상태를 보고, 재생을 조작할 수 있습니다.
 
@@ -17,14 +22,19 @@
 
 ## 목차
 
-1. [방법 선택](#1-방법-선택)
-2. [접속 주소 설정](#2-접속-주소-설정)
-3. [디스코드에 로그인 주소 등록](#3-디스코드에-로그인-주소-등록)
-4. [방법별 설정](#4-방법별-설정)
-5. [안 될 때](#5-안-될-때)
-6. [고급 설정](#6-고급-설정)
+- [방법 선택](#1-방법-선택)
+- [접속 주소 설정](#2-접속-주소-설정)
+- [디스코드에 로그인 주소 등록](#3-디스코드에-로그인-주소-등록)
+- [방법별 설정](#4-방법별-설정)
+  - [Caddy](#caddy)
+  - [nginx](#nginx)
+  - [인증서 파일](#인증서-파일)
+  - [Cloudflare](#cloudflare)
+  - [HTTPS 없이 같은 네트워크에서만](#https-없이-같은-네트워크에서만)
+- [문제 해결](#5-문제-해결)
+- [고급 설정](#6-고급-설정)
 
-## 1. 방법 선택
+## 방법 선택
 
 HTTPS, 프록시, 인증서, DDNS가 낯설다면 아래 표에서 내 상황에 맞는 방법을 선택하세요.<br>
 이미 쓰고 있는 방식이 있다면 그대로 써도 됩니다.
@@ -39,7 +49,7 @@ HTTPS, 프록시, 인증서, DDNS가 낯설다면 아래 표에서 내 상황에
 | 같은 네트워크(집, 사무실)에서만 씀                                                       | [HTTPS 없이 같은 네트워크에서](#https-없이-같은-네트워크에서)         |
 | 밖에서 나 혼자만 씀                                                                      | Tailscale(개발자가 테스트하지 않음)                                   |
 
-## 2. 접속 주소 설정
+## 접속 주소 설정
 
 `.env`의 `DASHBOARD_URL`에 브라우저에서 열 주소를 넣습니다.
 
@@ -50,7 +60,7 @@ DASHBOARD_URL=https://music.example.com
 - 주소 뒤의 경로(`/dashboard` 같은 부분)는 빼고 적습니다.
 - 포트가 기본값(`https://`는 443, `http://`는 80)이 아니면 포트도 적습니다. 예: `https://music.example.com:8443`
 
-## 3. 디스코드에 로그인 주소 등록
+## 디스코드에 로그인 주소 등록
 
 1. [디스코드 개발자 포털](https://discord.com/developers/applications)에서 봇에 쓰는 앱을 엽니다.
 2. **OAuth2 → 리디렉션**(Redirects)에 `DASHBOARD_URL` 주소 뒤에 `/auth/callback`을 붙인 주소를 추가하고 저장합니다.
@@ -58,7 +68,7 @@ DASHBOARD_URL=https://music.example.com
    - 봇을 켜면 등록할 주소가 로그에 나옵니다. 그대로 복사해 넣어도 됩니다.
 3. **봇 → Privileged Gateway Intents**에서 `Server Members Intent`가 켜져 있는지 확인합니다. 꺼져 있으면 운영자 패널만 쓸 수 있고 서버 화면은 쓸 수 없습니다.
 
-## 4. 방법별 설정
+## 방법별 설정
 
 ### Caddy
 
@@ -127,7 +137,7 @@ DASHBOARD_TLS_KEY=/etc/letsencrypt/live/music.example.com/privkey.pem
   3. `.env`의 `DASHBOARD_PORT`를 Cloudflare가 받는 포트(443, 2053, 2083, 2087, 2096, 8443) 가운데 하나로 바꾸거나, Origin Rules로 봇 포트에 연결합니다.
   - 이 인증서는 Cloudflare를 거칠 때만 통합니다. 집 안에서도 봇 컴퓨터로 바로 가지 말고 Cloudflare를 거쳐 접속해야 합니다.
 
-### HTTPS 없이 같은 네트워크에서
+### HTTPS 없이 같은 네트워크에서만
 
 `DASHBOARD_URL`에 봇 컴퓨터의 내부 IP와 포트를 적습니다. 예: `http://192.168.0.10:33333`
 
@@ -135,7 +145,7 @@ DASHBOARD_TLS_KEY=/etc/letsencrypt/live/music.example.com/privkey.pem
 
 로그인 정보가 암호화되지 않고 오가므로, 공용 Wi-Fi처럼 다른 사람과 함께 쓰는 네트워크라면 HTTPS를 사용하세요.
 
-## 5. 안 될 때
+## 문제 해결
 
 ### 대시보드가 아예 열리지 않아요
 
@@ -172,7 +182,7 @@ Cloudflare Tunnel은 이 문제가 없습니다.
 - Chrome, Edge: 주소창에 `chrome://net-internals/#hsts`(Edge는 `edge://net-internals/#hsts`)를 열고, **Delete domain security policies**에 도메인을 넣어 지웁니다.
 - Firefox: 방문 기록(Ctrl+Shift+H)에서 그 사이트를 오른쪽 클릭하고 **Forget About This Site**를 누릅니다.
 
-## 6. 고급 설정
+## 고급 설정
 
 보통은 넣지 않아도 됩니다.
 

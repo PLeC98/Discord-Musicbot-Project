@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/more-choices.ts: 더 넣기의 선택지와 적어 넣은 곡 수
 
 import { test } from "node:test";

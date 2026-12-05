@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설치 스크립트의 파일 받기. 전체 시간은 묶지 않고(느린 망에서 큰 압축 파일을 받는 중일 수 있다), 응답이나 다음 조각이 idleMs 동안 오지 않을 때만 끊는다
 
 import { L } from "../src/infra/log/text.ts";

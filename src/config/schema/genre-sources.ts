@@ -1,17 +1,20 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 장르 설정의 소스 줄 규격. 종류마다 필드, 값 목록, 필요한 키. 설정 검증과 대시보드 편집기와 자동재생이 같이 본다.
 // 이름, 설명, 선택지 이름은 규칙 문구(locales/<언어>/rules/sources)에 있다. 여기는 구조만 둔다
 
 import type { Window } from "../../rules/window-depth.ts";
 import type { OptionGroup, RuleSource } from "../../rules/text/shape.ts";
 
-// 곡 DB 셋. 같은 소프트웨어라 부르는 법이 같다
+// 곡 DB 셋. 같은 소프트웨어라 호출하는 법이 같다
 type Site = "vocadb" | "utaitedb" | "touhoudb";
 /** 선택할 값 하나. value는 API 값, label은 화면에 보일 말 */
 type Option = { value: string; label: string };
 /** 편집기가 그릴 입력란의 종류(아래 f의 설명) */
 type FieldKind = "list" | "text" | "url" | "number" | "range" | "enum" | "enumList" | "enumDrop" | "enumSearch";
 /**
- * 입력란 하나. options는 고를 API 값, optionText는 그 이름을 찾을 묶음(없으면 API 값을 그대로 보여 준다),
+ * 입력란 하나. options는 선택할 API 값, optionText는 그 이름을 찾을 그룹(없으면 API 값을 그대로 보여 준다),
  * hintDefaults가 있으면 설명은 "비웠을 때 받는 값"(rules/text의 songTypesHint)
  */
 type Field = {
@@ -39,7 +42,7 @@ type SourceSpec = { need: string[][]; enums?: Record<string, string[]>; env?: st
 type ViewField = Omit<Field, "options" | "optionText" | "hintDefaults"> & { label: string; hint?: string; emptyLabel?: string; options?: Option[] };
 
 /**
- * 편집기가 그릴 소스 한 종류(/api/admin/source-types). 규격에 그 언어의 글, 지금 쓸 수 있는지와 저쪽에 물어 채운 값을 더한다.
+ * 편집기가 그릴 소스 한 종류(/api/admin/source-types). 규격에 그 언어의 글, 지금 쓸 수 있는지와 소스 API에 조회해 채운 값을 더한다.
  * either는 "둘 중 하나는 적어야 하는" 필드 그룹, 필드의 histogram은 슬라이더 옆에 그릴 분포
  */
 type SourceTypeView = {
@@ -81,10 +84,10 @@ const MEDIA_FORMATS = ["TV", "TV Short", "Movie", "OVA", "ONA", "Special"];
 
 const LB_MODES = ["easy", "medium", "hard"];
 
-// AnimeThemes 고르는 방식(이름은 rules/text의 sort 묶음). 빈 값은 무작위
+// AnimeThemes 선택 방식(이름은 rules/text의 sort 그룹). 빈 값은 무작위
 const ANIMETHEMES_SORTS = ["popular"];
 
-// 정렬은 저쪽 코드 값(이름은 rules/text의 sort 묶음)
+// 정렬은 API 코드 값(이름은 rules/text의 sort 그룹)
 const SONG_SORTS = ["RatingScore", "FavoritedTimes", "PublishDate", "AdditionDate", "TagUsageCount", "SongType", "Name"];
 
 // 검사도 사이트별이어야 한다. vocadb에 Arrangement를 적으면 0곡이 온다
@@ -109,14 +112,14 @@ const f = (key: string, kind: FieldKind, extra: Omit<Field, "key" | "kind"> = {}
 const opts = (list: string[]): Option[] => list.map((value) => ({ value, label: value }));
 
 // 사이트마다 있는 것이 다르다. 돌려쓰면 없는 값을 선택하게 되고, 그걸 넣으면 0곡이 온다.
-// (유튜브 PV가 있는 곡이 한 곡이라도 있는 것만)
+// 유튜브 PV가 있는 곡이 하나라도 있는 종류만 둔다.
 const VOCA_SONG_TYPES: Record<Site, string[]> = {
   vocadb: ["Unspecified", "Original", "Remaster", "Remix", "Cover", "Instrumental", "Mashup", "MusicPV", "DramaPV", "Other"],
   utaitedb: ["Unspecified", "Original", "Remaster", "Remix", "Cover", "Instrumental", "Mashup", "MusicPV", "Live", "Other"],
   touhoudb: ["Unspecified", "Original", "Remaster", "Cover", "Arrangement", "Rearrangement", "ShortVersion", "Instrumental", "MusicPV", "DramaPV", "Other"],
 };
 
-// 보컬 종류(artistType). TouhouDB에는 아예 없다(0명). 동방은 사람이 부르는 어레인지라 그렇다.
+// 보컬 종류(artistType). TouhouDB에는 없다.
 // UtaiteDB는 우타이테와 그 밖뿐이고, 보컬 합성 라이브러리 목록은 VocaDB에만 있다.
 const VOCA_ARTIST_TYPES: Record<Site, string[] | null> = {
   vocadb: ["Vocaloid", "UTAU", "CeVIO", "SynthesizerV", "VOICEVOX", "Voiceroid", "NEUTRINO", "VoiSona", "ACEVirtualSinger", "AIVOICE", "OtherVoiceSynthesizer", "NewType", "OtherVocalist"],
@@ -180,10 +183,10 @@ const SPEC: Record<string, SourceSpec> = {
     enums: { themeType: ["OP", "ED"], season: SEASONS, seasonFrom: SEASONS, seasonTo: SEASONS, mediaFormat: MEDIA_FORMATS, sort: ANIMETHEMES_SORTS },
     fields: [
       f("themeType", "enum", { width: "halfWide", options: ["OP", "ED"] }),
-      // 고르는 방식. 비우면 무작위, popular는 사용자 재생목록에 많이 담긴 상위(autoplay/sources/animethemes의 POPULAR_DEPTH)
+      // 고르는 방식. 비우면 무작위, popular는 사용자 재생목록에 많이 담긴 상위에서 고른다
       f("sort", "enum", { width: "halfWide", options: ANIMETHEMES_SORTS, optionText: "sort" }),
       f("mediaFormat", "enumList", { width: "halfWide", options: MEDIA_FORMATS }),
-      // 두 점으로 잡는 구간. 선택할 수 있는 범위는 저쪽에 물어 채운다(catalog)
+      // 두 점으로 잡는 구간. 선택할 수 있는 범위는 소스 API에 조회해 채운다(catalog)
       f("yearFrom", "range", { to: "yearTo" }),
       // 분기는 연도를 자른 뒤에나 뜻이 있다. 연도가 전체면 아예 안 보인다
       f("seasonFrom", "enum", { width: "half", when: "yearFrom", options: SEASONS, optionText: "season" }),
@@ -206,7 +209,7 @@ const SPEC: Record<string, SourceSpec> = {
     },
     // 필드 순서와 너비가 편집기의 배치다. 상세(deep) 필드는 짝이 되는 기본 필드 옆이나 아래에 둔다
     fields: [
-      // 두 점으로 잡는 구간. 분포는 catalog가 저쪽에 물어 채운다
+      // 두 점으로 잡는 구간. 분포는 catalog가 소스 API에 조회해 채운다
       f("difficultyFrom", "range", { to: "difficultyTo", min: 1, max: 100 }),
       f("yearFrom", "range", { to: "yearTo" }),
       f("seasonFrom", "enum", { width: "half", when: "yearFrom", options: SEASONS, optionText: "season" }),

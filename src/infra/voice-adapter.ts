@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음성 라이브러리와 디스코드 게이트웨이 사이에 끼우는 어댑터.
 //
 // @discordjs/voice는 음성 서버 연결이 닫히면(닫힘 코드 4014 말고) 곧바로 그때의 설정으로 다시 참가한다.
@@ -24,12 +27,12 @@ type Hooks = { holdMs?: number; onRewrite?: (from: string, to: string) => void; 
 
 type SelfFlags = { selfDeaf: boolean; selfMute: boolean };
 
-/** 봇이 이 서버의 음성 채널에 참가하는(이미 있으면 음성 상태를 이 접속으로 넘겨받는) 게이트웨이 요청(op 4). 음소거 상태는 지금 값을 그대로 보낸다 */
+/** 봇이 이 서버의 음성 채널에 참가하는(이미 있으면 음성 상태를 이 접속으로 넘겨받는) 게이트웨이 요청(op 4). 음소거 상태는 현재 값을 그대로 보낸다 */
 function joinPayload(guildId: string, channelId: string, { selfDeaf, selfMute }: SelfFlags) {
   return { op: VOICE_STATE_UPDATE, d: { guild_id: guildId, channel_id: channelId, self_deaf: selfDeaf, self_mute: selfMute } };
 }
 
-/** 봇이 이 서버의 음성 채널에서 나가는 게이트웨이 요청(op 4, channel_id null). 음소거 상태는 지금 값을 그대로 보낸다 */
+/** 봇이 이 서버의 음성 채널에서 나가는 게이트웨이 요청(op 4, channel_id null). 음소거 상태는 현재 값을 그대로 보낸다 */
 function leavePayload(guildId: string, { selfDeaf, selfMute }: SelfFlags) {
   return { op: VOICE_STATE_UPDATE, d: { guild_id: guildId, channel_id: null, self_deaf: selfDeaf, self_mute: selfMute } };
 }

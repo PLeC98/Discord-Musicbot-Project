@@ -1,8 +1,10 @@
-// 화면 문구표. 언어마다 같은 형태의 번들(locales/<언어>/screen/index.ts)을 두고, 고른 언어의 번들로 같은 문구표 객체(text) 안의 값을 갈아 끼운다(새로고침하지 않고 그 자리에서 글자가 바뀐다).
-// 기준 언어 번들은 늘 싣는다(처음 그리는 글자이고, 다른 언어에서 빠진 문구를 채운다). 다른 언어는 고를 때 받는다. 테스트 언어는 기준 언어를 바꿔 만든다(infra/pseudo-text).
-// 모듈과 그 안의 객체마다 같은 그릇을 지킨다: `const T = text.shell`, `const D = text.settings.devices`처럼 객체를 가리켜 둔 곳은 함께 바뀌고,
-// 문자열, 함수, 배열을 꺼내 둔 곳은 바뀌지 않는다(읽을 때 꺼낸다. test/dashboard/client/text-copies로 검사한다).
-// 말투는 해요체, 버튼, 제목은 명사형, 툴팁은 짧게, 화면 읽기 이름(aria-label)은 무엇인지 드러나게.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 화면 문구표. 고른 언어의 번들(locales/<언어>/screen/index.ts)로 같은 문구표 객체(text) 안의 값을 갈아 끼운다.
+// 기준 언어 번들은 늘 싣고(처음 그리는 글자이고, 빠진 문구를 채운다), 다른 언어는 고를 때 받는다.
+// 객체마다 같은 그릇을 지켜 `const T = text.shell`처럼 객체를 가리켜 둔 곳은 함께 바뀐다. 문자열, 함수, 배열을 꺼내 둔 곳은 바뀌지 않아 읽을 때 꺼낸다.
+// 말투는 해요체, 버튼, 제목은 명사형, 툴팁은 짧게, 화면 읽기 이름(aria-label)은 무엇인지 드러나게 쓴다.
 // 봇과 같은 뜻의 문장(거절, 오류, 라벨)은 여기 두지 않고 봇 문구표에서 부른다(text.bot, 봇의 locales/<언어>/bot/shared)
 
 import { ref, shallowReactive } from "vue";
@@ -53,7 +55,6 @@ function fillInto(target: Record<string, unknown>, next: Record<string, unknown>
 
 const text = holder(build(base));
 
-/** 지금 화면 문구의 언어 */
 const textLanguage = ref<Language>(BASE_LANGUAGE);
 
 /** 화면 문구를 그 언어로 바꾼다. 번들을 받는 동안에는 지금 글자를 그대로 둔다 */

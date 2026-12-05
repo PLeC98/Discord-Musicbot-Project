@@ -1,23 +1,26 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   상태 문구 편집기 (운영자 패널).
 
-  설정은 settings.db의 "status" 문서다. 저장 번호로 두 탭이 서로 덮지 않게 한다(composables/config-file).
+  설정은 settings.db의 "status" 문서다. 저장 번호로 두 탭이 서로 덮지 않게 한다.
 -->
 <template>
-  <!-- 목록(첫 항목 "기본 문구", 그 아래 기간, 시간대 문구. 위에 있는 것이 먼저 맞는다), 선택한 것의 편집(M3 목록, 상세, composables/list-detail).
+  <!-- 목록(첫 항목 "기본 문구", 그 아래 기간, 시간대 문구. 위에 있는 것이 먼저 맞는다)과 선택한 것의 편집.
        선택한 것은 주소 ?presence=이름(기본 문구는 @defaults) -->
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
-      <BaseCard v-if="showList" icon="headphones" :title="T.title" :class="listCardClass">
+      <BaseCard v-if="showList" icon="headphones" :title="T.title" data-search="presence" :class="listCardClass">
         <template #actions>
           <button type="button" :class="[ICON_BTN, 'size-8']" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
         </template>
         <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
-        <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패. 항목마다의 문제는 그 항목의 오류 아이콘과 편집 영역 맨 위에 -->
+        <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패 -->
         <NoticeBox v-if="listProblems.length" variant="note" tone="error" icon="error" class="mt-0! mb-3">{{ listProblems.join("\n") }}</NoticeBox>
         <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0! mb-3">{{ loadError }}</NoticeBox>
         <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
-          <!-- 첫 항목: 기본 문구(변경 주기, 평소 문구). 핸들 공간은 비워 아래 항목과 아이콘을 맞춘다 -->
+          <!-- 첫 항목: 기본 문구. 핸들 공간은 비워 아래 항목과 아이콘을 맞춘다 -->
           <div role="button" tabindex="0" :class="[LIST_ROW, globalOn && SELECT_ROW_ON]" :aria-current="globalOn ? 'true' : undefined" @click="openGlobal" @keydown.enter="openGlobal">
             <span class="size-5 shrink-0" />
             <Icon name="chat" :size="24" class="shrink-0" :class="!globalOn && 'text-on-surface-variant'" />
@@ -51,11 +54,11 @@
             </div>
             <NoticeBox v-if="globalProblems.length" variant="note" tone="error" icon="error" class="mt-0!">{{ globalProblems.join("\n") }}</NoticeBox>
             <p class="text-sm text-on-surface-variant">{{ T.defaultsDesc }}</p>
-            <label class="block w-full @lg/card:w-60">
+            <label class="block w-full @lg/card:w-60" data-search="presence-interval">
               <span :class="FIELD_LABEL">{{ T.interval }}</span>
               <NumberInput v-model="draft.interval" :placeholder="T.ifEmpty(INTERVAL_DEFAULT)" :class="[FIELD, 'w-full']" />
             </label>
-            <section class="flex flex-col gap-2">
+            <section class="flex flex-col gap-2" data-search="presence-messages">
               <h3 class="text-sm font-semibold text-on-surface">{{ T.messages }}</h3>
               <PresenceMessageList v-model="messages" @add="messages.push(newMessage())" />
             </section>
@@ -126,7 +129,7 @@ const special = ref<SpecialRow[]>([]);
 const payload = computed(() => ({ interval: draft.value.interval, messages: fromMessages(messages.value), special: fromSpecial(special.value) }));
 
 function apply(data: Record<string, unknown>) {
-  // 파일에 없으면 봇이 쓰는 기본값을 보인다(손대지 않고 저장해도 동작이 바뀌지 않게)
+  // 파일에 없으면 봇이 쓰는 기본값을 표시한다(손대지 않고 저장해도 동작이 바뀌지 않게)
   draft.value = { interval: (data.interval as number | null | undefined) ?? INTERVAL_DEFAULT };
   messages.value = toMessages(data.messages as MessageData[] | undefined, messages.value);
   special.value = toSpecial(data.special as Record<string, SpecialData> | undefined, special.value);
@@ -136,10 +139,9 @@ const { loaded, dirty, saving, loadError, serverProblems, fetch, save, revert } 
 
 // 저장할 때 서버가 보는 검사 그대로(schema/status). 저장 버튼을 누르기 전에 알려 준다
 const problems = computed(() => (loaded.value ? [...statusProblems(payload.value).map(ruleLine), ...serverProblems.value] : []));
-// 운영자 패널의 저장 바에 올린다(검사에 걸린 값이 있으면 저장 바가 저장을 막는다)
 useSaveTarget({ tab: "presence", dirty, saving, blocked: computed(() => problems.value.length > 0), save: () => save(), revert });
 
-// ── 목록, 상세(composables/list-detail). 주소는 ?presence= ────────────────────
+// 목록, 상세. 주소는 ?presence=
 const paneEl = ref<HTMLElement | null>(null);
 const { listCardClass, paneClass, selectedIndex, selected, showGlobal, showList, isOn, globalOn, select, openGlobal, afterRemove } = useListDetail({ param: "presence", rows: special, paneEl });
 const listEl = ref<HTMLElement | null>(null);

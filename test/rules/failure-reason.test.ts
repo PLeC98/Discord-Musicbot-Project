@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/failure-reason.ts: 재생 실패를 로그 한 줄로. 같은 실패를 두 줄씩, yt-dlp 원문 그대로 찍지 않는다.
 
 import { test } from "node:test";
@@ -16,13 +19,13 @@ const HINT = " Use --cookies-from-browser or --cookies for the authentication. S
 const AGE = `ERROR: [youtube] hc0ZDaAZQT0: Sign in to confirm your age.${HINT}`;
 const COOKIE_WARN = "WARNING: [youtube] The provided YouTube account cookies are no longer valid. They have likely been rotated in the browser as a security measure.";
 
-// yt-dlp를 실행하는 곳이 붙이는 모양(message = stderr, code = 이름)
+// yt-dlp를 실행하는 곳이 붙이는 형식(message = stderr, code = 이름)
 const ytdlpError = ytDlpError;
 
 // 실패 이유는 로그 문구다. 글로 비교하려고 그린다
 const failureReason = (error: unknown, cookiesConfigured: boolean) => renderLogText(reasonText(error, cookiesConfigured));
 
-test("연령 제한은 쿠키가 없어서인지, 쿠키가 무효인지, 쿠키로도 안 되는지 구분한다. 영상 id를 붙인다", () => {
+test("연령 제한은 쿠키가 없어서인지, 쿠키가 무효인지, 쿠키로도 안 되는지 구분한다. 영상 ID를 붙인다", () => {
   assert.equal(failureReason(ytdlpError(AGE), false), "연령 제한, 쿠키 없음 (hc0ZDaAZQT0)");
   assert.equal(failureReason(ytdlpError(AGE), true), "연령 제한, 쿠키로도 재생 불가 (hc0ZDaAZQT0)");
   assert.equal(failureReason(ytdlpError(`${COOKIE_WARN}\n${AGE}`), true), "연령 제한, 쿠키가 유효하지 않음. 쿠키를 다시 입력해 주세요 (hc0ZDaAZQT0)");

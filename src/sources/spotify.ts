@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Spotify 소스. 링크 타입별로 두 경로를 쓴다.
 //   track/album/artist → 운영자가 키를 넣었으면 공식 Web API(공유 HTTP 클라이언트, client credentials), 실패하거나 키가 없으면 익명 GraphQL
 //   playlist           → 익명 GraphQL 전용(공식은 100곡 상한이라 사실상 불가)
@@ -20,29 +23,32 @@ import { repeatingFailure } from "../infra/repeating-failure.ts";
 import type { KeyCheck } from "../rules/service-keys.ts";
 import { PLAYLIST_ADD_DEFAULT } from "../rules/limits.ts";
 import { L } from "../infra/log/text.ts";
+import type { RequestMeta } from "../rules/listening.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
-// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
+// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로 보낸다(호출한 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 실제 fetch)
 const http = httpFor("spotify");
 const send = http.fetch;
 const useFetch = http.useFetch;
 
 // 응답의 형식. 여기서 읽는 필드만
 type ApiImage = { url?: string; height?: number | null };
-type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[] }; external_urls?: { spotify?: string } };
-type ApiAlbum = { name?: string; images?: ApiImage[]; tracks?: { items?: ApiTrack[]; next?: string | null; total?: number } };
+type ApiTrack = { id?: string; name?: string; duration_ms?: number; artists?: Array<{ name?: string }>; album?: { name?: string; images?: ApiImage[]; release_date?: string }; external_urls?: { spotify?: string }; external_ids?: { isrc?: string } };
+type ApiAlbum = { name?: string; images?: ApiImage[]; release_date?: string; tracks?: { items?: ApiTrack[]; next?: string | null; total?: number } };
 type ApiPage = { items?: ApiTrack[]; next?: string | null };
-type GqlTrack = { id?: string; uri?: string; name?: string; trackDuration?: { totalMilliseconds?: number }; duration?: { totalMilliseconds?: number }; artists?: { items?: Array<{ profile?: { name?: string } }> }; albumOfTrack?: { name?: string; coverArt?: { sources?: ApiImage[] } } };
+type GqlTrack = { id?: string; uri?: string; name?: string; trackDuration?: { totalMilliseconds?: number }; duration?: { totalMilliseconds?: number }; artists?: { items?: Array<{ profile?: { name?: string } }> }; albumOfTrack?: { name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate } };
+/** 발매일. isoString이 없고 연도만 오는 응답이 있다 */
+type GqlDate = { isoString?: string; year?: number };
 type GqlPlaylist = { playlistV2?: { __typename?: string; content?: { totalCount?: number; items?: Array<{ itemV2?: { __typename?: string; data?: GqlTrack & { __typename?: string } } }> } } };
 type GqlArtist = { artistUnion?: { discography?: { topTracks?: { items?: Array<{ track?: GqlTrack }> } } } };
 type GqlArtistList = { items?: Array<{ profile?: { name?: string } }> };
 /** getTrack의 곡. 가수는 firstArtist, otherArtists로 온다 */
 type GqlTrackUnion = { trackUnion?: GqlTrack & { __typename?: string; firstArtist?: GqlArtistList; otherArtists?: GqlArtistList } };
 type GqlSearch = { searchV2?: { tracksV2?: { items?: Array<{ item?: { data?: GqlTrack } }> } } };
-type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
+type GqlAlbum = { albumUnion?: { __typename?: string; name?: string; coverArt?: { sources?: ApiImage[] }; date?: GqlDate; tracksV2?: { totalCount?: number; items?: Array<{ track?: GqlTrack }> } } };
 
-/** 스포티파이 곡(두 경로 공통 출력) */
-type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string };
+/** 스포티파이 곡(두 경로 공통 출력). requestMeta는 청취 기록에만 남기는 요청 메타데이터(곡 id, 발매일, Spotify가 준 이름, ISRC) */
+type SpotifyTrack = { title: string; artist?: string; album: string | null; pageUrl: string; requestKey: string; duration: number; thumbnail: string | null; platform: "spotify"; id?: string; requestMeta?: RequestMeta };
 /** 여러 곡 출처의 한 구간. total은 모르면 null */
 type Part = { tracks: SpotifyTrack[]; total: number | null; nextOffset: number | null };
 type Range = { offset?: number; limit?: number };
@@ -55,7 +61,7 @@ const isTrack = (t: SpotifyTrack | null): t is SpotifyTrack => t !== null;
 
 /** 요청 함수. get은 공식 API, query는 익명 GraphQL. 테스트가 가짜를 넘기는 곳(넘기지 않은 것은 실제 요청) */
 type Net = { get: (path: string) => Promise<unknown>; query: (operationName: string, hashKey: string, variables: Record<string, unknown>) => Promise<unknown> };
-// 실제 요청 함수. 아래 두 프로바이더의 것을 부른다
+// 실제 요청 함수. 아래 두 프로바이더의 것을 호출한다
 const net = (over: Partial<Net> = {}): Net => ({ get: (p) => official._get(p), query: (op, hash, vars) => graphql._query(op, hash, vars), ...over });
 
 const ua = () => config.userAgents.browser;
@@ -78,7 +84,7 @@ const EXTRACT_RETRY_MS = 10 * 60 * 1000;
 const OPERATIONS = ["fetchPlaylist", "queryArtistOverview", "getTrack", "getAlbum"];
 // 곡 검색 연산은 기본 번들이 아니라 검색 화면 청크에 있다
 const SEARCH_CHUNK = "xpui-routes-search";
-/** 검색 한 번에 받는 곡 수. 후보 10개보다 넉넉히(같은 녹음이 싱글, 앨범, 모음집에 실려 이름이 겹치는 것을 빼고도 채우게) */
+/** 검색 한 번에 받는 곡 수. 후보 10개보다 넉넉히 받는다(같은 녹음이 싱글, 앨범, 모음집에 실려 이름이 겹치는 것을 빼고도 채우게) */
 const SEARCH_LIMIT = 20;
 /** 같은 검색어를 다시 쓰는 시간(ms)과 기억하는 검색어 수 */
 const SEARCH_MEMO_MS = 10 * 60_000;
@@ -95,7 +101,7 @@ function pickImageUrl(sources: ApiImage[] | null | undefined): string | null {
 }
 
 // 공식 API 곡 → SpotifyTrack. 앨범의 곡(SimplifiedTrack)은 album 필드가 없어 albumOverride로 앨범 정보를 넣는다.
-function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: string; images?: ApiImage[] }): SpotifyTrack | null {
+function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: string; images?: ApiImage[]; release_date?: string }): SpotifyTrack | null {
   if (!t || !t.name) return null;
   const album = albumOverride || t.album;
   const url = t.external_urls?.spotify || (t.id ? `https://open.spotify.com/track/${t.id}` : null);
@@ -115,14 +121,23 @@ function normApiTrack(t: ApiTrack | null | undefined, albumOverride?: { name?: s
     thumbnail: pickImageUrl(album?.images),
     platform: "spotify",
     id: t.id,
+    requestMeta: apiMeta(t, album),
   };
 }
 
+// 청취 기록에 남길 곡 id, 앨범 발매일(공식 API는 문자열, GraphQL은 날짜나 연도), 곡 이름, ISRC(공식 API의 곡 응답에만 온다)
+const spotifyMeta = (id: string | undefined, releaseDate: string | null | undefined, names: { title: string; artists: string[]; album: string | null }, isrc: string | null | undefined): RequestMeta => ({
+  spotify: { id: id ?? null, releaseDate: releaseDate || null, title: names.title, artists: names.artists, album: names.album, isrc: isrc?.trim() || null },
+});
+const apiMeta = (t: ApiTrack, album: { name?: string; release_date?: string } | undefined) => spotifyMeta(t.id, album?.release_date, { title: t.name ?? "", artists: (t.artists || []).flatMap((a) => (a.name ? [a.name] : [])), album: album?.name || null }, t.external_ids?.isrc);
+const gqlMeta = (id: string, d: GqlTrack) => spotifyMeta(id, gqlDate(d.albumOfTrack?.date), { title: d.name ?? "", artists: artistNames(d), album: d.albumOfTrack?.name || null }, null);
+const gqlDate = (date: GqlDate | undefined) => date?.isoString?.slice(0, 10) ?? (date?.year ? String(date.year) : null);
+
 // 가수 이름들. 없으면 비워 둔다(표시 문구는 그릴 때)
 function artistsOf(d: GqlTrack) {
-  const names = (d.artists?.items || []).map((a) => a.profile?.name).filter(Boolean);
-  return names.join(", ") || undefined;
+  return artistNames(d).join(", ") || undefined;
 }
+const artistNames = (d: GqlTrack) => (d.artists?.items || []).flatMap((a) => (a.profile?.name ? [a.profile.name] : []));
 
 // GraphQL 곡 data(playlist item.itemV2.data / artist topTracks item.track) → SpotifyTrack.
 function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
@@ -141,13 +156,14 @@ function normGqlTrack(d: GqlTrack | null | undefined): SpotifyTrack | null {
     thumbnail: pickImageUrl(d.albumOfTrack?.coverArt?.sources),
     platform: "spotify",
     id,
+    requestMeta: gqlMeta(id, d),
   };
 }
 
 /** 재생목록 한 페이지의 항목들 */
 type GqlItems = NonNullable<NonNullable<NonNullable<GqlPlaylist["playlistV2"]>["content"]>["items"]>;
 
-// 재생할 수 있는 곡만(지역 제한, 삭제된 곡은 NotFound로 온다)
+// 재생할 수 있는 곡만 남긴다(지역 제한, 삭제된 곡은 NotFound로 온다)
 function playable(items: GqlItems) {
   const out: SpotifyTrack[] = [];
   for (const it of items) {
@@ -162,7 +178,7 @@ async function albumPage(query: Net["query"], id: string, offset: number, limit:
   const a = ((await query("getAlbum", "getAlbum", { uri: `spotify:album:${id}`, locale: "", offset, limit })) as GqlAlbum | null)?.albumUnion;
   if (!a || a.__typename === "NotFound") throw codedError("not-found", L.spotify.albumNotFound({ id }));
   const items = a.tracksV2?.items ?? [];
-  const albumOfTrack = { name: a.name, coverArt: a.coverArt };
+  const albumOfTrack = { name: a.name, coverArt: a.coverArt, date: a.date };
   const tracks = items.map((it) => (it.track ? normGqlTrack({ ...it.track, albumOfTrack }) : null)).filter(isTrack);
   return { tracks, count: items.length, total: a.tracksV2?.totalCount ?? null };
 }
@@ -226,7 +242,7 @@ const official = {
   _token: null as Token | null,
 
   async _accessToken(): Promise<string> {
-    // 키가 없으면 라우팅이 부르지 않는다(routesOf). 직접 부른 것만 여기 닿는다
+    // 키가 없으면 라우팅이 호출하지 않는다(routesOf). 직접 호출한 것만 여기 닿는다
     if (!config.spotify.clientId || !config.spotify.clientSecret) throw codedError("spotify-failed", L.spotify.apiKeyMissing());
     const auth = Buffer.from(`${config.spotify.clientId}:${config.spotify.clientSecret}`).toString("base64");
     // 키를 바꿨으면 쥐고 있던 토큰을 버린다(옛 키로 받은 것이다)
@@ -237,7 +253,7 @@ const official = {
       body: "grant_type=client_credentials",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    // 400, 401은 자격증명이 틀린 것이다(운영자 설정). 라우팅이 익명 GraphQL로 넘기고 이 줄은 운영자 로그에 남는다
+    // 400, 401은 자격 증명이 틀린 것이다(운영자 설정). 라우팅이 익명 GraphQL로 넘기고 이 줄은 운영자 로그에 남는다
     if (!r.ok) throw codedError("spotify-failed", L.spotify.tokenIssueFailed({ status: r.status }));
     const j = (await r.json()) as { access_token: string; expires_in?: number };
     this._token = { value: j.access_token, expiresAt: Date.now() + (j.expires_in || 3600) * 1000, auth };
@@ -261,7 +277,7 @@ const official = {
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { get } = net(over);
     const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범아트는 여기에만 있다
-    const albumMeta = { name: a.name, images: a.images };
+    const albumMeta = { name: a.name, images: a.images, release_date: a.release_date };
     let items: ApiTrack[] = offset === 0 ? a.tracks?.items || [] : [];
     let next = offset === 0 ? a.tracks?.next : `/albums/${id}/tracks?offset=${offset}&limit=50`;
     while (next && items.length < limit) {
@@ -275,14 +291,6 @@ const official = {
       total: a.tracks?.total ?? null,
       nextOffset: offset + part.length,
     };
-  },
-
-  async artist(id: string, over: Partial<Net> = {}) {
-    const a = (await net(over).get(`/artists/${id}/top-tracks`)) as { tracks?: ApiTrack[] }; // market은 생략해도 된다
-    return (a.tracks || [])
-      .slice(0, 10)
-      .map((t) => normApiTrack(t))
-      .filter(isTrack);
   },
 };
 
@@ -322,7 +330,7 @@ const graphql = {
     // 자동완성은 추출을 기다리지 않아 그대로 두면 다음 추출(12시간)까지 검색을 못 쓴다
     const searchMissing = !usable.hashes.searchTracks && age >= EXTRACT_RETRY_MS;
     if (age < STATE_TTL_MS && !searchMissing) return usable;
-    // 방금 추출에 실패했으면 쉬는 동안은 저장값으로. 토큰, 해시 오류로 부른 강제 추출은 쉬지 않는다
+    // 방금 추출에 실패했으면 쉬는 동안은 저장값을 쓴다. 토큰, 해시 오류로 호출한 강제 추출은 쉬지 않는다
     return Date.now() - this._failedAt < EXTRACT_RETRY_MS ? usable : null;
   },
 
@@ -477,13 +485,13 @@ const graphql = {
         throw logTextError(L.spotify.graphqlParseFailed({ status: r.status }));
       }
       if (j.errors) {
-        // 저쪽 문구가 없으면 우리 문구로. 해시 만료는 저쪽 문구로만 알아본다
+        // 저쪽 문구가 없으면 우리 문구를 쓴다. 해시 만료는 저쪽 문구로만 알아본다
         const msg = j.errors[0]?.message || "";
         throw Object.assign(msg ? new Error(msg) : logTextError(L.spotify.graphqlError()), { retry: /persistedquery/i.test(msg) && /not.?found/i.test(msg) ? "hash" : null });
       }
       return j.data;
     };
-    // 한 번만 다시: 해시가 만료됐으면 다시 추출하고, 토큰이 거절됐으면(버렸다) 새로 받는다
+    // 한 번만 재시도한다. 해시가 만료됐으면 다시 추출하고, 토큰이 거절됐으면(이미 버렸다) 새로 받는다
     try {
       return await run();
     } catch (e) {
@@ -531,7 +539,7 @@ const graphql = {
     return n ? [n] : [];
   },
 
-  // 앨범의 offset부터 limit 곡. 스포티파이에서 지역 때문에 못 트는 곡(playability)도 넣는다. 소리는 유튜브에서 찾는다(공식 API도 market 없이 다 준다)
+  // 앨범의 offset부터 limit 곡을 불러온다. 스포티파이에서 지역 때문에 못 트는 곡(playability)도 넣는다. 소리는 유튜브에서 찾는다(공식 API도 market 없이 다 준다)
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { query } = net(over);
     const PAGE = 50;
@@ -566,12 +574,12 @@ function sliceWhole(tracks: SpotifyTrack[], { offset = 0, limit = PLAYLIST_ADD_D
 }
 
 type Route = (id: string, o: Range, over: Partial<Net>) => Promise<Part>;
-// 공식 API는 운영자가 키를 넣었을 때만 앞에 선다. 키가 없으면 부르지 않는다(실패로 남기지 않는다)
+// 공식 API는 운영자가 키를 넣었을 때만 앞에 선다. 키가 없으면 호출하지 않는다(실패로 남기지 않는다)
 const hasKeys = () => Boolean(config.spotify.clientId && config.spotify.clientSecret);
+// 가수 인기곡은 공식 API로 받지 않는다. Spotify가 새로 만든 개발 모드 앱에서 이 엔드포인트를 없앴고, 그때 404가 오면 "없는 가수"로 읽혀 익명 경로로 넘어가지 않는다
 const OFFICIAL: Record<string, Route> = {
   track: async (id, _o, over) => ({ tracks: await official.track(id, over), total: null, nextOffset: null }),
   album: (id, o, over) => official.album(id, o, over),
-  artist: async (id, o, over) => sliceWhole(await official.artist(id, over), o),
 };
 const ANONYMOUS: Record<string, Route> = {
   track: async (id, _o, over) => ({ tracks: await graphql.track(id, over), total: null, nextOffset: null }),
@@ -596,7 +604,7 @@ async function resolveType(type: string, id: string, options: Range, over: Parti
       if (result.tracks.length || last) return result;
       answered = true; // 빈 결과 + 폴백 남음 → 다음 시도
     } catch (e) {
-      // 없는 곡, 앨범, 가수다. 다른 경로도 같은 답이라 조회하지 않는다
+      // 없는 곡, 앨범, 가수다. 다른 경로도 같은 응답이라 조회하지 않는다
       if (codeOf(e) === "not-found") return empty;
       log.warn({ sub: type }, L.spotify.routeFailed({ primary: i === 0, error: messageOf(e), last }));
       failure = e;
@@ -606,7 +614,7 @@ async function resolveType(type: string, id: string, options: Range, over: Parti
   throw failure;
 }
 
-// ── 내보내는 것(sources/lookup이 쓴다) ──
+// ── 내보내는 것 ──
 
 // 여러 곡 출처는 필요한 구간만 불러온다. over: 요청 함수 가짜(테스트), 생략하면 실제 요청
 async function getCollection(url: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
@@ -650,7 +658,7 @@ async function prepareAnonymous() {
   }
 }
 
-/** 곡 검색. 같은 검색어는 잠시 기억하고 동시에 온 것은 한 번만 묻는다. 실패하면 예외를 던진다 */
+/** 곡 검색. 같은 검색어는 잠시 기억하고 동시에 온 것은 한 번만 조회한다. 실패하면 예외를 던진다 */
 function searchTracks(query: string): Promise<SpotifyTrack[]> {
   return searchMemo.run(searchKey(query), async () => {
     try {

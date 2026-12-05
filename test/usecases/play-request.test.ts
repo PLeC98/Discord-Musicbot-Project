@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/add-tracks.ts: 곡 추가 경로의 단일 코어.
 //
-// 슬래시 명령, 전용 채널, 검색 선택, 대시보드가 같은 곡 추가 코어를 지난다(둘로 나뉘면 같은 버그를 두 번 고치고 요청자 모양도 갈린다).
+// 슬래시 명령, 전용 채널, 검색 선택, 대시보드가 같은 곡 추가 코어를 지난다(나뉘면 같은 버그를 두 번 고치고 요청자 형식도 달라진다).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +38,7 @@ const store = openTempStore("play-request-");
 after(() => store.close());
 setGuild("g1", { playlistAddMax: 50 });
 
-// 테스트마다 정하는 조회, 모음 답
+// 테스트마다 정하는 조회, 모음 결과
 let mockResolve: (query: string) => LookupResult = () => assert.fail("테스트가 조회 답을 정하지 않았다");
 let mockCollection: (range: Range) => Collection = () => assert.fail("테스트가 모음 답을 정하지 않았다");
 const resolverCalls: Array<{ query: string; context?: string | null; range?: Range }> = [];
@@ -191,7 +194,7 @@ test("ensurePlayer: textChannel을 null로 덮어쓰지 않는다 (대시보드�
 
 // 이 서버에 붙어 있는 플레이어
 function seedPlayer(bot: TestBot) {
-  bot.players.set(GUILD_ID, fakePlayer({ bindChannels: Player.prototype.bindChannels, movePanel: Player.prototype.movePanel, restoreSettings: Player.prototype.restoreSettings, textChannel: makeChannel("t"), voiceChannel: null, queue: [], loop: false, releaseLoopForLive: () => true, hasLiveTrack: () => false }));
+  bot.players.set(GUILD_ID, fakePlayer({ bindChannels: Player.prototype.bindChannels, movePanel: Player.prototype.movePanel, restoreSettings: Player.prototype.restoreSettings, textChannel: makeChannel("t"), voiceChannel: null, queue: [], loop: "off", releaseLoopForLive: () => true, hasLiveTrack: () => false }));
 }
 
 // 검색어나 찾은 곡 가운데 하나와 나머지 선택
@@ -232,7 +235,7 @@ test("방송 중인 라이브는 통과시킨다", async () => {
   assert.equal(resolverCalls.at(-1)?.context, "play.resolveQuery");
 });
 
-test("곡 찾기 로그의 하위 이름은 입구 코드라 로그 언어를 바꿔도 같다", async (t) => {
+test("곡 찾기 로그의 하위 이름은 진입점 코드라 로그 언어를 바꿔도 같다", async (t) => {
   t.after(() => useTestLogLanguage(false));
   mockResolve = () => ok("곡");
   const contexts = async () => {
@@ -294,7 +297,7 @@ test("직접 지정한 음원이 있는 곡은 그 음원으로 담고, 원래 �
   pinnedSources.unpin("https://x/곧 시작하는 원곡", "https://soundcloud.com/pinned/upcoming");
 });
 
-// 시작 전 방송(예정된 방송, 최초 공개)도 넣는다. 시작에 맞춰 틀려는 사람이 있다. 틀 차례에 아직이면 그때 알리고 넘긴다(player)
+// 시작 전 방송(예정된 방송, 최초 공개)도 추가한다. 시작에 맞춰 틀려는 사람이 있다
 test("시작 전 방송도 넣는다", async () => {
   mockResolve = () => ({ success: true, isPlaylist: false, tracks: [track("곧 시작", { isLive: true, liveStatus: "is_upcoming" })] });
   const bot = makeBot();
@@ -308,7 +311,6 @@ test("시작 전 방송도 넣는다", async () => {
   );
 });
 
-// 재생목록에 시작 전 방송이 섞여 있어도 빼지 않는다
 test("재생목록의 시작 전 방송도 함께 넣는다", async () => {
   mockResolve = () => ({
     success: true,
@@ -336,14 +338,14 @@ test("라이브가 대기열에 들어오면 반복을 푼다", async () => {
   player.loop = "queue";
   player.releaseLoopForLive = () => {
     released++;
-    player.loop = false;
+    player.loop = "off";
     return true;
   };
 
   await requestPlayback(bot, args);
 
   assert.equal(released, 1);
-  assert.equal(player.loop, false);
+  assert.equal(player.loop, "off");
 });
 
 test("query 경로: 해석 결과를 코어에 그대로 넘긴다", async () => {
@@ -374,7 +376,7 @@ test("tracks 경로: 이미 해석된 트랙은 해석기를 거치지 않는다
   assert.equal(bot.embedCalls[0].trackData.tracks[0].title, "선택곡");
 });
 
-test("캐시 파일이 있는 곡은 추가할 때부터 그 음원을 잰 길이를 보인다(스포티파이는 링크 데이터가 기억하는 음원으로)", async () => {
+test("캐시 파일이 있는 곡은 추가할 때부터 그 음원을 잰 길이를 표시한다(스포티파이는 링크 데이터가 기억하는 음원으로)", async () => {
   const audioCache = await import("../../src/store/audio-cache.ts");
   const trackLookup = await import("../../src/store/track-lookup.ts");
   const yt = "https://www.youtube.com/watch?v=lenreq00001";
@@ -448,7 +450,7 @@ test("해석 실패는 렌더링 없이 안내문으로 전파된다", async () 
 
   assert.equal(result.success ? null : result.code, "no-song-result");
   assert.equal(result.success ? "" : plainText(addFailureMessage(KO, result)), plainText(errors.notice("no-song-result")));
-  assert.equal(bot.embedCalls.length, 0, "실패 시 코어를 부르지 않는다");
+  assert.equal(bot.embedCalls.length, 0, "실패 시 코어를 호출하지 않는다");
 });
 
 test("곡 찾기가 오류를 반환했으면 그 원인과 오류 종류를 넘긴다(진입점이 종류로 알린다)", async () => {
@@ -507,9 +509,9 @@ test("responder를 주지 않으면 무동작 어댑터가 간다 (대시보드)
   await responder.notifyQueued(() => frame({ body: "x" })); // 무동작이므로 예외를 던지지 않는다
 });
 
-// ── 로그: 누가 무엇을 찾아 무엇이 선택됐나 ─────────────────────
+// ── 로그: 검색어와 고른 곡(요청한 사람은 적지 않는다) ─────────────────────
 
-// 곡 요청 줄들. 곡 추가(queueTracks)를 부른 때의 로그 길이도 적는다
+// 곡 요청 줄들. 곡 추가(queueTracks)를 호출한 때의 로그 길이도 적는다
 async function requestLines(args: Partial<PlaybackRequest>, outcome: object = { success: true }) {
   const bot = makeBot();
   let handledAt = -1;
@@ -524,30 +526,31 @@ async function requestLines(args: Partial<PlaybackRequest>, outcome: object = { 
 test("로그: 검색어와 선택한 곡을 틀거나 넣기 전에 info 한 줄로 남긴다. 검색어로 찾았으면 선택한 곡의 주소를 붙인다", async () => {
   mockResolve = () => ok("곡A");
   const { lines, requestBeforeHandling } = await requestLines({ query: "rick rolling" });
-  assert.deepEqual(lines, ['info 곡 요청: /play | carl | "rick rolling" → "곡A" (https://x/곡A)']);
+  assert.deepEqual(lines, ['info 곡 요청: /play | "rick rolling" → "곡A" (https://x/곡A)']);
   assert.ok(requestBeforeHandling, "곧바로 튼 곡의 재생 줄보다 앞선다");
+  assert.ok(!lines.some((line) => line.includes("carl") || line.includes("u1")), "요청한 사람의 이름과 id 는 로그에 없다");
 
-  assert.deepEqual((await requestLines({ query: "https://x/곡A" })).lines, ['info 곡 요청: /play | carl | "https://x/곡A" → "곡A"'], "주소로 요청했으면 주소를 다시 붙이지 않는다");
+  assert.deepEqual((await requestLines({ query: "https://x/곡A" })).lines, ['info 곡 요청: /play | "https://x/곡A" → "곡A"'], "주소로 요청했으면 주소를 다시 붙이지 않는다");
 
   mockResolve = () => ok("A", "B");
   const listed = await requestLines({ query: "https://x/list", insertFirst: true });
-  assert.match(listed.lines[0], /^info 곡 요청: \/play \| carl \| "https:\/\/x\/list" → .*2곡 \(첫 곡 "A"\) \| 맨 앞$/);
+  assert.match(listed.lines[0], /^info 곡 요청: \/play \| "https:\/\/x\/list" → .*2곡 \(첫 곡 "A"\) \| 맨 앞$/);
 });
 
-test("로그: 이미 찾은 곡(더 넣기)은 검색어 없이 선택한 곡과 주소를 싣는다", async () => {
+test("로그: 이미 찾은 곡(더 넣기)은 검색어 없이 선택한 곡과 주소를 담는다", async () => {
   const { lines } = await requestLines({ source: "more", tracks: [track("곡B")] });
-  assert.deepEqual(lines, ['info 곡 요청: 더 넣기 | carl → "곡B" (https://x/곡B)']);
+  assert.deepEqual(lines, ['info 곡 요청: 더 넣기 → "곡B" (https://x/곡B)']);
 });
 
-// 로그는 운영자가 오류의 원인을 찾는 곳이다. 사용자에게 보인 문장이 아니라 오류 코드와, 오류를 반환한 것이면 그 오류의 종류를 싣는다
+// 로그는 운영자가 원인을 찾는 곳이라 사용자에게 표시한 문장 대신 오류 코드를 담는다
 test("로그: 못 넣은 원인은 코드로. 곡 찾기가 오류를 반환했으면 오류 종류를 붙인다", async () => {
   const refused = async (answer: LookupResult | (() => LookupResult)) => {
     mockResolve = typeof answer === "function" ? answer : () => answer;
     return (await requestLines({ query: "q" })).lines;
   };
-  assert.deepEqual(await refused({ success: false, code: "no-song-result" }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: no-song-result']);
-  assert.deepEqual(await refused({ success: false, code: "lookup-failed", error: networkError() }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: lookup-failed(network-error)']);
-  assert.deepEqual(await refused({ success: false, code: "unsupported-link" }), ['info 곡 요청: /play | carl | "q" → 대기열 추가 불가: unsupported-link']);
+  assert.deepEqual(await refused({ success: false, code: "no-song-result" }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: no-song-result']);
+  assert.deepEqual(await refused({ success: false, code: "lookup-failed", error: networkError() }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: lookup-failed(network-error)']);
+  assert.deepEqual(await refused({ success: false, code: "unsupported-link" }), ['info 곡 요청: /play | "q" → 대기열 추가 불가: unsupported-link']);
 });
 
 test("로그: 추가하지 못했으면 그 원인을 한 줄 더(info). 추가했으면 debug로, 상한으로 뺀 곡 수와 대기열 곡 수", async () => {
@@ -630,7 +633,7 @@ async function requestWith({ queued = 0, playing = false, single = false, resolv
   if (playing) player.currentTrack = track("now");
   const before = resolverCalls.length;
   const result = await requestPlayback(bot, args);
-  // 곡을 찾지 않았으면 limit이 없다(앞 테스트의 조회를 읽지 않게)
+  // 이번 요청이 곡을 찾지 않았으면 limit은 undefined다(앞 테스트가 남긴 조회를 읽지 않는다)
   return { result, limit: resolverCalls.length > before ? resolverCalls.at(-1)?.range?.limit : undefined, trackData: bot.embedCalls[0]?.trackData };
 }
 
@@ -656,8 +659,8 @@ test("대기열이 가득 차 있으면 곡을 찾기 전에 queue-full로 거�
       .filter((e) => e.text.startsWith("곡 요청:") || e.text.startsWith("곡 추가 실패:"))
       .map((e) => `${e.level} ${e.text}`);
     assert.equal(lines.length, 1, lines.join("\n"));
-    assert.match(lines[0], /^info 곡 요청: .* \| carl \| "목록" → 대기열 추가 불가: queue-full$/);
-    // 곡 찾기가 실패할 답이어도 가득 찬 것을 먼저 알린다(넣을 수 없는 상태다)
+    assert.match(lines[0], /^info 곡 요청: [^|]* \| "목록" → 대기열 추가 불가: queue-full$/);
+    // 곡 찾기가 실패할 조회여도 가득 찬 것을 먼저 알린다
     const failing = await requestWith({ playing: true, queued: 31, resolve: () => ({ success: false, code: "no-song-result" }) });
     assert.equal((failing.result as { code?: string }).code, "queue-full");
   }));
@@ -861,7 +864,7 @@ test("이어 넣기: 다시 읽은 앞 구간의 뺀 곡은 다시 세지 않고
     assert.equal(addedTitles(lost.added)[0], "s50", "앵커가 없으면 다시 읽은 앞 구간(뺀 곡 하나를 뺀 4곡)을 건너뛴다");
   }));
 
-test("재생목록을 넣으면 이어 불러올 상태를 결과에 싣는다", async () => {
+test("재생목록을 넣으면 이어 불러올 상태를 결과에 담는다", async () => {
   mockResolve = () => ({ ...ok("1", "2"), collection: "playlist", total: 120, nextOffset: 2, tracks: [track("1"), { ...track("2"), id: idOf(1) }] });
   const bot = makeBot();
   const result = await requestPlayback(bot, baseArgs(bot, makeGuild(), { query: `https://open.spotify.com/playlist/${SP}` }));

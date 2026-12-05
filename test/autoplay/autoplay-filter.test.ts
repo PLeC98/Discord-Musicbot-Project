@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/filter.ts: 자동재생 후보를 필터링하는 규칙.
 //
 // 여기서는 값이 아니라 깨지면 안 되는 성질을 본다.
@@ -122,7 +125,7 @@ test("괄호는 생김새로 보지 않는다(잡은 진짜 믹스가 없고 한
 
 test("이모지는 이모지처럼 보이는 글자 묶음을 하나로 세어 둘 이상이면 믹스 생김새", () => {
   const twoOrMore = [
-    "노래 ✨⭐", // 기본이 그림인 글자
+    "노래 ✨⭐", // 기본이 이미지인 글자
     "노래 ❓❗️",
     "노래 ©️ ™️", // VS16이 붙은 기호
     "노래 ♥️ ♥️",
@@ -133,7 +136,7 @@ test("이모지는 이모지처럼 보이는 글자 묶음을 하나로 세어 �
   ];
   for (const title of twoOrMore) assert.deepEqual(judge(title), { ok: false, reason: "믹스 생김새", detail: "이모지 둘 이상" }, title);
   const one = [
-    "Song © ™ ♥ ❤", // 그림 표시가 없는 기호
+    "Song © ™ ♥ ❤", // 이미지 표시가 없는 기호
     "노래 ⌚︎ ☀︎", // VS15(글자 모양)
     "노래 🇰🇷",
     "노래 🇰 x", // 짝 없는 지역 표시

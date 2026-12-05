@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { text as screenText } from "../text/index.ts";
 const LINK_TEXT = screenText.fields.linkText;
 // 공지 입력란의 서식 도구: 선택한 글을 감싸거나(굵게 등) 선택한 줄 앞에 기호를 붙인다(제목, 목록 등). 이미 있으면 뗀다(켜고 끄기)
@@ -22,7 +25,7 @@ export function wrap(text: string, start: number, end: number, left: string, rig
 // 줄 앞 기호 중 서로 바뀌는 것(제목, 작은 글씨는 하나만 붙는다)
 const HEADINGS = ["### ", "## ", "# ", "-# "];
 
-/** 선택한 줄(커서가 있는 줄)마다 앞에 prefix를 붙인다. 모든 줄에 이미 있으면 뗀다. numbered면 1. 2. 3. 으로 */
+/** 선택한 줄(커서가 있는 줄)마다 앞에 prefix를 붙인다. 모든 줄에 이미 있으면 뗀다. numbered면 1. 2. 3. 을 붙인다 */
 export function linePrefix(text: string, start: number, end: number, prefix: string, numbered = false): Edit {
   const from = text.lastIndexOf("\n", start - 1) + 1;
   const toNl = text.indexOf("\n", end > start && text[end - 1] === "\n" ? end - 1 : end);

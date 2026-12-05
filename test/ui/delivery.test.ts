@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/delivery.ts: 응답의 대상과 수명. 본인 응답, 후속 메시지, 공개 응답, 채널 메시지가 같은 수명표로 지워진다
 
 import { test } from "node:test";
@@ -143,5 +146,5 @@ test("모두: 화면이 attachment:// 로 건 첨부를 응답, 채널 메시지
   assert.deepEqual([a.files, b.files, c.files], [[["art.jpg"]], [["art.jpg"]], [["art.jpg"]]]);
   const none = asked();
   await toAll(none.real, view(), 15_000);
-  assert.deepEqual(none.files, [], "첨부가 없으면 files를 싣지 않는다");
+  assert.deepEqual(none.files, [], "첨부가 없으면 files를 담지 않는다");
 });

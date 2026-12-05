@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 import { useUserStore } from "../stores/user.ts";
 import { session } from "../composables/session.ts";
@@ -15,7 +18,7 @@ declare module "vue-router" {
     workspace?: boolean;
     /** 위 막대 가운데에 표시할 이름(서버 화면, 운영자 패널처럼 따로 그리는 화면 말고) */
     title?: () => string;
-    /** 로그인했어도 틀 없이 화면만. 이 앱의 라우트는 쓰지 않고, 미리 보기처럼 개발 도구가 더하는 라우트가 쓴다(app.ts의 createDashboard의 extraRoutes) */
+    /** 로그인했어도 틀 없이 화면만 그린다. 미리 보기처럼 개발 도구가 더하는 라우트(createDashboard의 extraRoutes)가 쓴다 */
     bare?: boolean;
   }
 }
@@ -44,6 +47,36 @@ const routes: RouteRecordRaw[] = [
     path: "/servers/:guildId/settings",
     component: () => import("../views/ServerSettingsView.vue"),
     meta: { requiresAuth: true },
+  },
+  {
+    // 서버 통계(최근 재생 기록). 그 서버의 멤버면 본다
+    path: "/servers/:guildId/stats",
+    component: () => import("../views/ServerStatsView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    // 서버 리캡. 서버 통계 화면의 리캡 버튼이 연다
+    path: "/servers/:guildId/recap",
+    component: () => import("../views/RecapView.vue"),
+    meta: { requiresAuth: true, workspace: true },
+  },
+  {
+    // 내 리캡. 내 통계 화면의 리캡 버튼이 연다
+    path: "/me/recap",
+    component: () => import("../views/RecapView.vue"),
+    meta: { requiresAuth: true, workspace: true, title: () => text.listeningRecap.head.mine },
+  },
+  {
+    // 내 통계(내 청취 기록). 계정 메뉴나 설정 페이지에서 연다
+    path: "/me/stats",
+    component: () => import("../views/MyStatsView.vue"),
+    meta: { requiresAuth: true, title: () => text.shell.myStats },
+  },
+  {
+    // 설정: 화면, 언어, 개인정보보호(내 청취 기록, 로그인한 기기, 개인 데이터). 계정 메뉴의 설정이 연다
+    path: "/setting",
+    component: () => import("../views/SettingsView.vue"),
+    meta: { requiresAuth: true, title: () => text.settings.title },
   },
   {
     // 봇 초대: 서버 관리 권한이 있고 봇이 없는 서버. 사이드바의 ⊕ 가 연다
@@ -84,9 +117,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const user = useUserStore();
   if (!user.fetched) await user.fetchMe();
-  // 로그인했는지 모른다(봇에 닿지 않았다). 로그인 화면으로 보내지 않고 머문다. 다시 시도는 SessionNotice
+  // 로그인했는지 모른다(봇에 닿지 않았거나 확인이 거절됐다). 로그인 화면으로 보내지 않고 머문다. 다시 시도는 SessionNotice
   if (!user.fetched) {
-    session.offline = true;
+    session.unverified = true;
     return false;
   }
   // 세션이 끝났으면 옮기기 전에 다시 로그인했는지 본다. 아직이면 머문다(대화상자가 떠 있다)

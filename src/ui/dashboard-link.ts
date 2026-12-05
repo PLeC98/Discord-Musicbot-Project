@@ -1,4 +1,7 @@
-// 웹 대시보드로 가는 링크 버튼(/help, 첫 안내, /system)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 웹 대시보드로 가는 링크 버튼(/help, 첫 안내, /system, /recap)
 
 import { ButtonBuilder, ButtonStyle } from "discord.js";
 import config from "../config/index.ts";
@@ -28,4 +31,11 @@ function adminStatusButton(label: string) {
   return url ? linkButton(label, url) : null;
 }
 
-export { dashboardButton, adminStatusButton, dashboardUrl };
+/** 대시보드의 한 화면(path). 서버 화면(servers/로 시작)은 Server Members Intent가 꺼져 있으면 열 수 없어 null */
+function dashboardPageButton(label: string, path: string) {
+  const url = dashboardUrl(path);
+  if (!url || (path.startsWith("servers/") && !tracksMembers())) return null;
+  return linkButton(label, url);
+}
+
+export { dashboardButton, dashboardPageButton, adminStatusButton, dashboardUrl };

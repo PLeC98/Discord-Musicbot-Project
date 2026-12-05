@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/search-mix.ts: 검색 결과 섞기. 스포티파이 몫, 한쪽이 모자랄 때 채우기, 같은 것 빼기
 
 import { test } from "node:test";

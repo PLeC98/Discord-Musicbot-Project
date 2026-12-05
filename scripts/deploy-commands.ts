@@ -1,11 +1,14 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 슬래시 커맨드를 Discord에 수동 (재)배포하는 독립 스크립트. `pnpm commands`.
 // 등록 대상을 바꾼 뒤 남은 옛 명령을 비우려면 `pnpm commands --clear-global`(전역), `pnpm commands --clear-guild <서버 ID>`(그 서버). 비우기만 하고 배포하지 않는다
 // 게이트웨이, 음성과 무관한 REST PUT이라 봇이 돌아가는 중에 실행해도 되고, 봇 재시작 없이 커맨드 정의가 갱신된다.
 
 import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
 import * as configCheck from "../src/app/config-check.ts";
-import * as loadedConfig from "../src/config/index.ts";
-import { L } from "../src/infra/log/text.ts"; // 설정 값과 함께 문제, 경고 목록
+import * as loadedConfig from "../src/config/index.ts"; // 설정 값과 함께 문제, 경고 목록
+import { L } from "../src/infra/log/text.ts";
 
 configCheck.stopOnConfigProblems(loadedConfig, console);
 
@@ -15,7 +18,7 @@ const { PROJECT } = await import("../src/infra/project-paths.ts");
 const path = await import("node:path");
 tunables.loadReadOnly(path.join(PROJECT.database, "settings.db"));
 
-// 명령 목록은 설정 검사를 지난 뒤에 불러온다(src/index.ts가 본체를 부르는 순서와 같다)
+// 명령 목록은 설정 검사를 지난 뒤에 불러온다(src/index.ts가 본체를 import하는 순서와 같다)
 const { deployCommands, clearCommands, definitions, deployErrorLines } = await import("../src/app/command-loader.ts");
 const { loadApp, readApp } = await import("../src/app/app-info.ts");
 const { messageOf } = await import("../src/rules/error-kind.ts");

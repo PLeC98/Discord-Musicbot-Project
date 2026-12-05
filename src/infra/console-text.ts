@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 바깥 프로그램(tasklist, taskkill, powershell, ps)의 출력 글. UTF-8이 아니면 Windows 콘솔 코드 페이지(OEMCP: 한국어 949, 일본어 932 등)로 읽는다.
 // 그 코드 페이지를 읽을 디코더가 없으면(437, 850 같은 영어권 OEM, 메시지는 대개 ASCII) latin1로 읽는다
 
@@ -31,7 +34,7 @@ function oemCodePage(): number | null {
   return oem;
 }
 
-/** 출력 바이트를 글로. codePage: UTF-8이 아닐 때 쓸 코드 페이지(기본은 이 Windows의 것) */
+/** 출력 바이트를 글로 바꾼다. codePage: UTF-8이 아닐 때 쓸 코드 페이지(기본은 이 Windows의 것) */
 function consoleText(bytes: Uint8Array, codePage = oemCodePage()): string {
   try {
     return strictUtf8.decode(bytes);

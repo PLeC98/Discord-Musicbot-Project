@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/plaintext.ts: 인터넷 평문 막기. 요청마다 홉 검사와 브라우저 쪽 검사, 기동 시 공개 주소 검사(DNS)
 
 process.env.OWNER_ID = "owner";
@@ -9,7 +12,7 @@ import type { NextFunction, Request, Response } from "express";
 import { fake, fakeBot } from "../helpers/fake.ts";
 import { baseUrl, listenForFetch } from "../helpers/listen.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 const { openTempStore } = await import("../helpers/temp-store.ts");
 const store = openTempStore("plaintext-");

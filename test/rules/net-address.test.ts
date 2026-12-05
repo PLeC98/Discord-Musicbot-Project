@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/net-address.ts: 주소를 정규화하고(IPv4 매핑 IPv6, 영역 ID, 대괄호), 종류를 구분하고, IP와 CIDR 목록을 파싱한다
 
 import { test } from "node:test";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/index.ts의 createSessionMiddleware, cookies.ts: 세션 쿠키 이름은 요청마다 정한다. HTTPS(신뢰하는 프록시가 알림)면 __Host- 이름에 Secure를 붙이고,
 // 평문이면 일반 이름을 쓴다(기존 배포 환경을 로그인 불가로 바꾸지 않는다). 두 이름이 같은 저장소의 세션을 쓴다. 임시 DB를 쓴다
 
@@ -15,7 +18,7 @@ import * as secrets from "../../src/store/secrets.ts";
 import { newSecretsKey } from "../../src/rules/secrets-key.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 secrets._useKey(newSecretsKey());
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-session-cookie-"));
@@ -154,7 +157,7 @@ test("HTTPS에서는 __Host- 쿠키 하나와 일반 이름 쿠키 하나가 함
   assert.equal(await meWith(`${plain}; ${secure}`, HTTPS), "u1");
 });
 
-test("남는 틈: 우리 쿠키가 없는 브라우저에 심은 세션 쿠키 하나는 가를 수 없어 받아들인다(평문 도메인 이름 배치의 기동 안내가 알린다)", async () => {
+test("남는 틈: 우리 쿠키가 없는 브라우저에 심은 세션 쿠키 하나는 판별할 수 없어 받아들인다(평문 도메인 이름 배치의 기동 안내가 알린다)", async () => {
   const planted = pairOf((await fetch(`${base}/relogin`, { method: "POST" })).headers.getSetCookie()[0]!);
   assert.equal(await meWith(planted), "u2", "심은 쪽의 계정으로 대시보드를 쓴다(화면에 그 계정 이름이 보인다)");
 });

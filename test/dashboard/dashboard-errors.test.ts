@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/index.ts, middleware/error-handler.ts: 오류 응답에서 내부 정보가 새지 않는지, 그리고 그것이 가능하도록
 // 미들웨어가 올바른 순서로 등록되는지.
 //
@@ -25,11 +28,11 @@ logSink.addDestination((rec: unknown) => logLines.push(JSON.stringify(rec)));
 
 // ── 로그인 세션: "언마운트로 스토어가 죽은" 상태. 실 SQLite를 건드리지 않는다 ──────────────
 let storeBroken = true;
-// 살아 있는 세션의 CSRF 토큰. 본문 파싱 단계까지 도달하도록 실어 보낸다
+// 살아 있는 세션의 CSRF 토큰. 본문 파싱 단계까지 도달하도록 담아 보낸다
 const TOKEN = "t".repeat(43);
 const brokenSession = (req: Request, _res: Response, next: NextFunction) => {
   if (storeBroken) {
-    // better-sqlite3가 언마운트된 볼륨에서 실제로 던지는 예외의 모양
+    // better-sqlite3가 언마운트된 볼륨에서 실제로 던지는 예외의 형식
     return next(Object.assign(new Error("database disk image is malformed"), { name: "SqliteError", code: "SQLITE_CORRUPT" }));
   }
   req.session = fake<Request["session"]>({ csrfToken: TOKEN });

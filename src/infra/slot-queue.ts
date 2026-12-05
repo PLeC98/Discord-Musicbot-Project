@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 동시에 도는 수를 묶는 줄. 슬롯이 비면 기다리던 것에 순서대로(rank가 작은 것부터, 같으면 온 순서) 슬롯을 준다.
 // 크기는 슬롯을 줄 때마다 다시 읽는다(설정값을 바꾸면 다음 슬롯부터 따른다). 줄이면 도는 것이 끝나기를 기다린다
 
@@ -16,8 +19,8 @@ class SlotQueue {
   }
 
   /**
-   * 슬롯을 잡는다. 돌려주는 것은 슬롯을 내놓는 함수(두 번 불러도 한 번만 센다).
-   * signal이 끊기면(abort) 대기 줄에서 빠지고 signal.reason으로 거절됨. 닫힌 줄은 곧바로 거절함(close에 준 error로)
+   * 슬롯을 잡는다. 돌려주는 것은 슬롯을 내놓는 함수(두 번 호출해도 한 번만 센다).
+   * signal이 끊기면(abort) 대기 줄에서 빠지고 signal.reason으로 거절된다. 닫힌 줄은 곧바로 close에 준 error로 거절한다
    */
   take({ rank = 1, signal }: { rank?: number; signal?: AbortSignal } = {}): Promise<() => void> {
     if (this.#closed) return Promise.reject(this.#closed);

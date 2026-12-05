@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/script-job.ts: 설치 스크립트를 자식 프로세스로 실행하는 작업. 한 번에 하나만 실행, 성공 판정의 네 조건, id로 하는 취소, 시간 상한, 출력 상한, 종료 중 거절
 
 import { test, after, afterEach } from "node:test";
@@ -42,7 +45,7 @@ test("종료 코드 0이고 성공 판정이 맞으면 성공. 두 출력의 줄
 });
 
 test("작업이 끝나면(성공, 실패 모두) 자리가 빈 것을 알리고, 알림 안에서 다음 작업을 시작할 수 있다", async () => {
-  // 앞 테스트의 작업이 끝나며 보낸 알림을 먼저 흘려보낸다
+  // 앞 테스트의 작업이 끝나며 보낸 알림을 먼저 처리한다
   await new Promise((done) => setImmediate(done));
   const heard: boolean[] = [];
   let next: Promise<ScriptJobInfo> | null = null;

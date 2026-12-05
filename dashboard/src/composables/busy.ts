@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 응답을 기다리는 조작. 그동안 그 버튼을 끄고 같은 조작을 겹쳐 보내지 않는다. 재생 바와 서버 화면이 같이 쓴다
 
 import { ref } from "vue";

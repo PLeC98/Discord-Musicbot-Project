@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/leave-guild.ts: 봇을 서버에서 내보내는 순서(상주 자리 지우기, 플레이어 정리, 나가기). 나가기 직전의 확인(go)이 예외를 던지면 나가지 않는다
 
 import { test, after } from "node:test";
@@ -23,7 +26,7 @@ function setup() {
 
 test("상주 자리를 지우고, 플레이어를 정리하고(세션도 지운다) 나간다", async () => {
   const { order, guild, players } = setup();
-  staySeats.set("g1", "v1", "u1");
+  staySeats.set("g1", "v1");
   await leaveGuild(players, guild, { reason: testText("시험"), end: "dashboard-leave" });
   assert.deepEqual(order, ["dispose:dashboard-leave:remove", "leave"]);
   assert.equal(staySeats.seatOf("g1"), null);

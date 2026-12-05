@@ -1,13 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인한 요청을 그 로그인 세션에 묶고, 세션이 끝나면(로그아웃, 다른 기기 로그아웃, 만료, 절대 수명, 다시 로그인) 그 세션으로 진행 중인 요청을 멈춘다.
 // 요청을 받을 때 한 번 확인하는 것만으로는 세션이 끝난 뒤에도 요청이 끝까지 간다(훔친 쿠키로 시작해 둔 불러오기, 다운로드, 열어 둔 실시간 로그).
-//   묶기(bind)            세션 미들웨어 뒤에서 로그인한 요청을 응답마다 묶는다. 끝 표시는 요청에 둔다(목록에서 빠져도 핸들러가 아직 돌면 끝난 것으로 본다)
-//   응답 감싸기           끝난 요청이거나 사용자가 없는 세션이면 응답을 쓰기 직전에 요청에서 세션을 뗀다: express-session이 저장하지도 쿠키를 싣지도 않는다
-//                        (끝낸 세션을 되살리지 않고, 다시 로그인한 브라우저의 새 쿠키를 옛 쿠키로 덮지 않는다). 끝난 GET은 응답 대신 401
-//   끊기                 저장소가 세션 종료를 알리면 곧바로 끊고, 알림이 없는 종료(SQL로 직접 삭제 등)는 RECHECK_MS마다 다시 확인한다.
-//                        스트림(SSE)은 끝 이벤트를 쓰고 끝낸 뒤 소켓을 강제로 닫는다(읽지 않는 클라이언트는 끝내도 닫히지 않는다. 그래서 SSE는 Connection: close로 연다).
-//                        스트리밍 응답과 수신 중인 본문은 소켓을 강제로 닫는다. 상태를 바꾸는 요청은 변경 직전의 확인(assertSignedIn)이 401로 멈춘다
-//   스트림 열기 앞(admit)  저장소에서 세션이 살아 있는지 본다. 실시간 로그, AI 로그는 열자마자 놓친 줄을 보내니 연 뒤에 보면 늦다
-//   운영자 전용          운영자 확인(requireOwner)을 통과한 요청은 운영자에서 빠지면 세션은 두고 스트림을 끊고, 변경 직전의 확인이 403 으로 멈춘다
+// 끝난 요청이거나 사용자가 없는 세션이면 응답을 쓰기 직전에 요청에서 세션을 떼어 express-session이 저장하지도 쿠키를 담지도 않게 한다(끝낸 세션을 되살리지 않고, 다시 로그인한 브라우저의 새 쿠키를 옛 쿠키로 덮지 않는다).
+// 스트림(SSE)은 끝 이벤트를 쓰고 소켓을 강제로 닫는다. 읽지 않는 클라이언트는 끝내도 닫히지 않아 SSE는 Connection: close로 연다.
+// 실시간 로그, AI 로그는 열자마자 놓친 줄을 보내니 세션 확인은 스트림을 열기 전에 한다(admit).
 
 import type { NextFunction, Request, Response } from "express";
 import type { Socket } from "node:net";
@@ -29,13 +27,13 @@ const RECHECK_MS = 30_000;
 const CLOSE_GRACE_MS = 1000;
 /** 송신 버퍼에 쌓인 양이 이보다 많으면 끝 이벤트 없이 곧바로 소켓을 닫는다(읽지 않는 클라이언트) */
 const LARGE_BACKLOG = 512 * 1024;
-/** 세션 재확인에서 저장소 읽기가 이 횟수만큼 연속 실패하면 확인하지 못한 요청을 끊는다(망가진 DB가 끝난 세션의 스트림을 살려 두지 않게 한다. DB 오류는 요청마다가 아니라 한꺼번에 온다) */
+/** 세션 재확인에서 저장소 읽기가 이 횟수만큼 연속 실패하면 확인하지 못한 요청을 끊는다(망가진 DB가 끝난 세션의 스트림을 살려 두지 않게 한다) */
 const FAILURES_TO_CLOSE = 3;
 
 /** 끝을 알리는 SSE 이벤트. 화면이 받으면 닫고, 조금 뒤 로그인이 살아 있는지 확인한다(다시 로그인한 브라우저는 새 쿠키로 다시 연다) */
 const ENDED_FRAME = "event: session-ended\ndata: {}\n\n";
 
-// 끝난 GET의 응답을 401로 바꿀 때 빼는 헤더(원래 응답의 표현 헤더를 싣지 않는다)
+// 끝난 GET의 응답을 401로 바꿀 때 빼는 헤더(원래 응답의 표현 헤더를 담지 않는다)
 const REPRESENTATION = ["Content-Length", "Content-Type", "ETag", "Last-Modified", "Location", "Content-Disposition", "Content-Encoding", "Content-Range", "Accept-Ranges"];
 const SAFE = new Set(["GET", "HEAD"]);
 
@@ -49,7 +47,7 @@ class SessionEndedError extends Error {
   }
 }
 
-/** 운영자 전용 요청의 변경 직전 확인: 그사이 운영자에서 빠졌다. 세션은 살아 있어 403(must-owner)으로 답한다 */
+/** 운영자 전용 요청의 변경 직전 확인: 그사이 운영자에서 빠졌다. 세션은 살아 있어 403(must-owner)으로 응답한다 */
 class OperatorRevokedError extends SessionEndedError {
   constructor() {
     super(L.dashboard.operatorRevokedError());
@@ -75,7 +73,7 @@ const sidsOf = new WeakMap<Socket, Set<string>>();
 const heard = new WeakSet<SqliteSessionStore>();
 let timer: NodeJS.Timeout | null = null;
 let failures = 0;
-// 다시 보기의 저장소 읽기 실패. 같은 원인이 이어지면 한 번만, 풀리면 한 줄
+// 다시 보기의 저장소 읽기 실패
 const readFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.dashboard.activeRequestSessionCheck());
 
 /** 모든 요청의 맨 앞(정적 파일보다 앞): 소켓의 마지막 요청을 적는다 */
@@ -197,7 +195,7 @@ function closeRevokedStreams() {
   for (const entry of [...entries.values()]) if (entry.operator && entry.stream && !isBotOwner(entry.userId)) closeStream(entry, L.dashboard.requestStopNotOperator());
 }
 
-/** 경로의 catch 맨 앞: 세션이 끝나 멈춘 것이면 401로(운영자에서 빠져 멈춘 것이면 403으로) 응답하고(헤더 전이면) true */
+/** 경로의 catch 맨 앞: 세션이 끝나 멈춘 것이면 401로(운영자에서 빠져 멈춘 것이면 403으로) 응답하고(헤더 전이면) true를 돌려준다 */
 function sessionEnded(res: Response, error: unknown): boolean {
   if (!(error instanceof SessionEndedError)) return false;
   const revoked = error instanceof OperatorRevokedError;
@@ -223,8 +221,8 @@ function admit(req: Request): boolean {
 }
 
 /**
- * 연 스트림을 그 요청의 항목에 스트림으로 적고 요청에서 세션을 뗀다. 헤더를 보낸 뒤에 부른다. kind: 로그에 적을 스트림 이름,
- * drop: 그 스트림 모듈의 정리(끊을 때 곧바로 부른다. 닫힘을 기다리면 그사이 하트비트가 끝낸 응답에 쓴다)
+ * 연 스트림을 그 요청의 항목에 스트림으로 적고 요청에서 세션을 뗀다. 헤더를 보낸 뒤에 호출한다. kind: 로그에 적을 스트림 이름,
+ * drop: 그 스트림 모듈의 정리(끊을 때 곧바로 호출한다. 닫힘을 기다리면 그사이 하트비트가 끝낸 응답에 쓴다)
  */
 function track(req: Request, res: Response, kind: LogText, drop?: () => void) {
   const store = tokenStoreOf(req);
@@ -262,13 +260,13 @@ function sweepSockets(sid: string, live: Set<Request>) {
   }
 }
 
-// 끝난 요청을 멈춘다. 스트림은 끝 이벤트와 함께 끊고, 헤더를 보냈는데 다 나가지 않은 응답(end를 불렀어도 버퍼에 남은 것 포함)과 받는 중인 본문은 소켓을 강제로 닫는다.
+// 끝난 요청을 멈춘다. 스트림은 끝 이벤트와 함께 끊고, 헤더를 보냈는데 다 나가지 않은 응답(end를 호출했어도 버퍼에 남은 것 포함)과 받는 중인 본문은 소켓을 강제로 닫는다.
 // 나머지는 표시만 한다(감싸기와 확인이 멈춘다)
 function stop(entry: Entry, why: LogText) {
   const { req, res } = entry;
   ended.add(req);
   if (entry.stream) return closeStream(entry, why);
-  // 다 나가지 않은 응답: 읽기는 end를 불렀어도(버퍼에 남은 다운로드), 상태를 바꾸는 요청은 아직 끝내지 않은 것만(이미 바꾸고 응답했으면 그 응답을 보낸다)
+  // 다 나가지 않은 응답: 읽기는 end를 호출했어도(버퍼에 남은 다운로드), 상태를 바꾸는 요청은 아직 끝내지 않은 것만(이미 바꾸고 응답했으면 그 응답을 보낸다)
   const unsent = res.headersSent && (SAFE.has(req.method) ? !res.writableFinished : !res.writableEnded);
   if (!receiving(req) && !unsent) return;
   if (entries.get(res) === entry) entries.delete(res);
@@ -283,7 +281,7 @@ function receiving(req: Request) {
   return !req.complete && (length > 0 || req.headers["transfer-encoding"] !== undefined);
 }
 
-// 스트림을 끊는다. 목록에서 곧바로 빼고 모듈 정리를 부른다
+// 스트림을 끊는다. 목록에서 곧바로 빼고 모듈 정리를 호출한다
 function closeStream(entry: Entry, why: LogText) {
   if (entries.get(entry.res) !== entry) return;
   entries.delete(entry.res);

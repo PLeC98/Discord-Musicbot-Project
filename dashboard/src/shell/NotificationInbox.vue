@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 알림함 종: 위 막대 오른쪽 끝. 안 읽은 알림이 있으면 수를 단 배지(M3 큰 배지). 누르면 알림 서랍(NoticeDrawer)이 알림함으로 늘어난다 -->
   <button type="button" aria-haspopup="dialog" :aria-expanded="inboxOpen" :aria-label="unread ? T.inboxUnread(unread) : T.inbox" v-tooltip="inboxOpen ? null : T.inbox" :class="[TOPBAR_BTN, inboxOpen && 'bg-on-surface/8']" class="relative" @click="inboxOpen ? closeInbox() : openInbox()">

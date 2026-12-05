@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/system-card: /system 이미지 둘을 그린다(draw), 워커에서 그린다(render)
 
 import { test } from "node:test";
@@ -66,6 +69,14 @@ test("워커에서 그린 결과도 같은 크기의 PNG", async () => {
 test("상한을 넘기면 실패 처리하고, 다음 그리기는 새 워커에서 실행된다", async () => {
   await assert.rejects(renderSystemCards(sample(), { timeoutMs: 1 }), /시간 초과/);
   const { top } = await renderSystemCards(sample());
+  assert.equal(sizeOf(top).width, TOP.width);
+});
+
+test("상한을 넘긴 그리기만 실패하고, 줄에서 기다리던 그리기는 새 워커가 그린다(상한은 기다린 시간을 세지 않는다)", async () => {
+  const stuck = renderSystemCards(sample(), { timeoutMs: 1 });
+  const behind = renderSystemCards(sample(), { timeoutMs: 60_000 });
+  await assert.rejects(stuck, /시간 초과/);
+  const { top } = await behind;
   assert.equal(sizeOf(top).width, TOP.width);
 });
 

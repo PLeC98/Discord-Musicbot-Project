@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // ffmpeg가 종료된 이유. ffmpeg는 실패하면 음수 AVERROR를 종료 코드로 돌려준다.
 // Windows는 종료 코드를 부호 없는 32비트로 주므로(-22 → 4294967274) 부호를 되돌려 이름을 붙인다.
 // 그 밖의 OS는 하위 8비트만 남아(-22 → 234) 되돌릴 수 없으니 숫자 그대로 둔다.

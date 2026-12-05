@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사운드클라우드 곡, 세트, 스트림. 모두 yt-dlp가 읽는다(run.ts).
 
 import { answerShape, readInfo } from "../ytdlp-info.ts";
@@ -6,6 +9,7 @@ import { canonicalUrl } from "../../rules/canonical-url.ts";
 import { codedError, codeOf } from "../../rules/error-kind.ts";
 import ytdlp from "../ytdlp-spawn.ts";
 import * as run from "./run.ts";
+import * as audioMeta from "./audio-meta.ts";
 import type { YtInfo } from "../ytdlp-info.ts";
 import type { RunYtDlp, YtDlpFlags } from "../ytdlp-spawn.ts";
 import { L } from "../../infra/log/text.ts";
@@ -38,7 +42,7 @@ function trackOf(item: YtInfo): ScTrack | null {
     title: item.title || item.fulltitle || null,
     artist: item.uploader || undefined,
     duration: item.duration || 0,
-    // thumbnail은 올린 원본(3000×3000까지), thumbnails[0]은 16×16. 500×500으로(rules/track-art)
+    // thumbnail은 올린 원본(3000×3000까지), thumbnails[0]은 16×16이라 artOf로 500×500 주소로 바꾼다
     thumbnail: artOf(item.thumbnail || item.thumbnails?.at(-1)?.url),
     platform: "soundcloud",
     id: idOf(item.id),
@@ -78,17 +82,18 @@ async function find(url: string, { offset = 0, limit = SET_BATCH, what = "track"
   const info = readInfo(raw);
   if (!info) throw logTextError(L.soundcloud.lookupNotJson({ shape: answerShape(raw) }));
   if (info._type === "playlist") return { kind: "set", ...setOf(info, offset) };
+  audioMeta.take(raw); // 청취 기록의 음원 메타데이터(readInfo가 버리는 필드까지)
   return { kind: "track", track: oneTrack(info) };
 }
 
-// 선택한 포맷의 정보. AAC가 없는 곡은 mp3까지 요청해 한 번 더
+// 선택한 포맷의 정보. AAC가 없는 곡은 mp3까지 요청해 한 번 더 조회한다
 async function streamInfo(url: string, canPlayHls: boolean, exec: RunYtDlp) {
   const ask = (formats: run.Formats) => run.read(url, formats, "track", { format: "bestaudio/best" }, exec);
   try {
     return await ask(canPlayHls ? "play" : "progressive");
   } catch (error) {
     if (codeOf(error) !== "no-formats") throw error;
-    // 범위: mp3가 있는 곡은 된다(player/failure-scope)
+    // 실패 범위는 이 곡이다(mp3가 있는 곡은 된다)
     if (!canPlayHls) throw Object.assign(codedError("stream-failed", L.soundcloud.hlsNoMp3(), { cause: error }), { scope: "track" });
     return ask("lookup");
   }
@@ -100,6 +105,7 @@ async function streamInfo(url: string, canPlayHls: boolean, exec: RunYtDlp) {
  */
 async function getStream(url: string, { canPlayHls = true }: { canPlayHls?: boolean } = {}, exec: RunYtDlp = ytdlp) {
   const raw = await streamInfo(url, canPlayHls, exec);
+  audioMeta.take(raw);
   const info = readInfo(raw);
   if (!info) throw codedError("stream-failed", L.soundcloud.streamNotJson({ shape: answerShape(raw) }));
   if (!info.url) throw codedError("stream-failed", L.soundcloud.streamNoUrl({ formatId: info.format_id ?? null }));

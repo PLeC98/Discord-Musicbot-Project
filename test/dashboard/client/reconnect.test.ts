@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/reconnect.ts: 닫힌 SSE 연결을 다시 열기까지의 간격
 
 import { test } from "node:test";

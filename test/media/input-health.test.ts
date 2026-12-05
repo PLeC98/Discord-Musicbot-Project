@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/input-health.ts: 오디오 입력 하나가 온전히 끝났는지 적는 것
 
 import { test } from "node:test";

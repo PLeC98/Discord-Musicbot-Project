@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 보조 연결 확인, 키 입력, 판정 테스트 후보, 구글 토큰 받기, 토큰 세기, 판정 상한의 실패 이유
 
 import type { RuleSentences } from "../../../src/rules/rule-problem.ts";

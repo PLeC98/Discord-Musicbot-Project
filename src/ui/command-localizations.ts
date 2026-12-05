@@ -1,13 +1,13 @@
-// 슬래시 명령 정의(배포 JSON)에 언어마다의 문구를 싣는다. 기본값(설명, 선택지 이름)은 명령 파일이 봇 기본 언어의 문구표로 만든다(discord/commands).
-// 여기서는 번역이 있는 언어마다 그 언어로 받는 디스코드 로케일 키로 *_localizations를 단다. 기본 언어도 그 언어의 로케일 키로 싣는다
-// (싣지 않으면 en-US 사용자가 en-GB 값을 보는 식으로 디스코드가 다른 로케일로 폴백한다).
-// 그 언어에 빠진 문구(기준 언어로 채운 것)는 싣지 않아 디스코드가 기본값(봇 기본 언어)을 보여 준다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 슬래시 명령 정의(배포 JSON)에 번역이 있는 언어마다 그 언어로 받는 디스코드 로케일 키로 *_localizations를 단다.
+// 기본 언어도 담는다(담지 않으면 en-US 사용자가 en-GB 값을 보는 식으로 디스코드가 다른 로케일로 폴백한다). 그 언어에 빠진 문구는 담지 않아 디스코드가 기본값을 보여 준다
 
 import type { RESTPostAPIApplicationCommandsJSONBody } from "discord.js";
 import { LANGUAGES, type TextLanguage } from "../rules/languages.ts";
 import { missingText, textFor, type BotText } from "./text/index.ts";
 
-/** 명령 문구표(locales/<언어>/bot/commands) */
 type CommandsText = BotText["commands"];
 /** 한 언어: 문구표, 그 언어로 받는 디스코드 로케일, 빠진(기준 언어로 채운) 문구의 경로 */
 type LocaleText = { commands: CommandsText; locales: readonly string[]; missing: readonly string[] };
@@ -21,11 +21,11 @@ function localeTexts(): LocaleText[] {
 // 정의에서 읽고 다는 필드
 type Choice = { name: string; value: string | number; name_localizations?: Record<string, string> | null };
 type Node = { name: string; description?: string; name_localizations?: Record<string, string> | null; description_localizations?: Record<string, string> | null; options?: Node[]; choices?: Choice[] };
-/** 문구표의 명령 하나, 옵션 하나(모양만) */
+/** 문구표의 명령 하나, 옵션 하나(형식만) */
 type CommandEntry = { description: string; options?: Record<string, OptionEntry> };
 type OptionEntry = { name: string; description: string; choices?: Record<string, string> };
 
-/** 경로(commands.이름.…)의 문구를 언어마다 로케일 키로. 그 언어에 빠졌거나 없으면 싣지 않는다 */
+/** 경로(commands.이름.…)의 문구를 언어마다 로케일 키로 묶는다. 그 언어에 빠졌거나 없으면 담지 않는다 */
 function localizationsOf(texts: readonly LocaleText[], path: string[], pick: (commands: CommandsText) => string | undefined) {
   const at = ["commands", ...path].join(".");
   const entries = texts.flatMap(({ commands, locales, missing }) => {

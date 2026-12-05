@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작 버튼의 모양(서버 화면, 재생 바가 같이 쓴다). 모양은 스포티파이를 따른다: 바탕 없는 글리프, 올리면 밝아지고 누르면 살짝 눌린다. 터치 영역 48px(tap)
 
 /** 바탕 */

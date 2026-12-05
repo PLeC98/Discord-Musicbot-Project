@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 소스가 같이 쓰는 요청 헬퍼. 요청은 서비스마다 공유 HTTP 클라이언트(infra/http)를 지나므로 호출 결과가 남는다
 
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,7 +16,7 @@ const userAgent = () => config.userAgents.bot;
 
 const TIMEOUT_MS = 15000;
 
-/** 자동재생 출처가 부르는 서비스. anilist는 AnisongDB 곡의 표지 이미지 */
+/** 자동재생 출처가 호출하는 서비스. anilist는 AnisongDB 곡의 표지 이미지 */
 const SOURCE_SERVICES = ["lastfm", "listenbrainz", "animethemes", "anisongdb", "anilist", "vocadb", "utaitedb", "touhoudb"] as const;
 type SourceService = (typeof SOURCE_SERVICES)[number];
 const clients = new Map<SourceService, HttpClient>(SOURCE_SERVICES.map((service) => [service, httpFor(service)]));
@@ -40,7 +43,7 @@ async function probe(service: SourceService, url: string, headers: Record<string
   try {
     return await send(service, url, { headers: { Accept: "application/json", "User-Agent": userAgent(), ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
-    // 주소에 키가 실려 있어(Last.fm) 주소는 싣지 않는다
+    // 주소에 키가 담겨 있어(Last.fm) 주소는 담지 않는다
     log.warn(L.autoplay.keyCheckRequestFailed({ service, error: messageOf(error) }));
     return null;
   }
@@ -65,8 +68,8 @@ async function postJson<T = unknown>(service: SourceService, url: string, body: 
 }
 
 /**
- * GraphQL 질의(AnimeThemes, AniList). 응답의 data를 돌려준다. GraphQL은 실패해도 200에 errors를 실어 보내므로
- * errors가 있으면 그 메시지로 예외를 던진다(200이라고 성공으로 보면 오류 없이 빈 결과가 된다). T: data에서 읽는 필드만
+ * GraphQL 질의(AnimeThemes, AniList). 응답의 data를 돌려준다. GraphQL은 실패해도 200에 errors를 담아 보내므로
+ * errors가 있으면 그 메시지로 예외를 던진다(200이라고 성공으로 보면 오류 없이 빈 결과가 된다). T는 data에서 읽는 필드만 적은 모양이다
  */
 async function postGraphql<T = unknown>(service: SourceService, url: string, query: string, variables: Record<string, unknown> = {}, timeoutMs = TIMEOUT_MS): Promise<T | null> {
   const body = await postJson<{ data?: T | null; errors?: Array<{ message?: string }> } | null>(service, url, { query, variables }, timeoutMs);
@@ -99,9 +102,9 @@ function query(params: Record<string, unknown>): string {
 /**
  * 저쪽에서 불러와 기억해 두는 값(화면의 입력란을 채우는 목록, 범위).
  *
- * load()는 값을 반환하거나, 못 불러왔으면 직접 원인을 남기고 null을 반환한다.
- * ttlMs 동안은 기억한 값을 쓴다. 지나면 새로 불러오되 waitMs 까지만 기다리고, 늦으면 기억한 값(없으면 null)을 먼저 반환한다.
- * 불러오기는 뒤에서 마저 한다. 못 불러왔으면 retryMs 동안 다시 부르지 않는다. 저쪽이 죽어 있을 때 부를 때마다 시간 초과를 기다리지 않게.
+ * load()는 값을 돌려주거나, 못 불러왔으면 직접 원인을 남기고 null을 돌려준다.
+ * ttlMs 동안은 기억한 값을 쓴다. 지나면 새로 불러오되 waitMs까지만 기다리고, 늦으면 기억한 값(없으면 null)을 먼저 돌려준다.
+ * 불러오기는 뒤에서 마저 한다. 못 불러왔으면 retryMs 동안 다시 호출하지 않는다. 저쪽이 죽어 있을 때 호출할 때마다 시간 초과를 기다리지 않게.
  */
 function remembered<T>(load: () => Promise<T | null>, { ttlMs, retryMs, waitMs }: { ttlMs: number; retryMs: number; waitMs: number }) {
   let value: T | null = null;
@@ -130,7 +133,7 @@ function remembered<T>(load: () => Promise<T | null>, { ttlMs, retryMs, waitMs }
       if (!fresh && !resting) await Promise.race([refresh(), sleep(waitMs, undefined, { ref: false })]);
       return value;
     },
-    /** 테스트가 바깥으로 나가지 않게 값을 채운다. null이면 처음 상태로 */
+    /** 테스트가 바깥으로 나가지 않게 값을 채운다. null이면 처음 상태로 되돌린다 */
     seed(next: T | null | undefined) {
       value = next ?? null;
       at = next ? Date.now() : 0;

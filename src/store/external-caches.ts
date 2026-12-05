@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 외부 서비스의 응답을 담아 두는 표. SponsorBlock 구간, 연령 제한 영상, 스포티파이 익명 상태
 
 import logger from "../infra/log/logger.ts";
@@ -8,14 +11,12 @@ import { L } from "../infra/log/text.ts";
 
 const log = logger.child({ category: "cache" });
 
-// JSON을 담아 둔 한 행
 type JsonRow = { data_json: string; fetched_at: number };
-// SponsorBlock 구간 한 행: 받은 주소를 함께 둔다
 type SponsorRow = JsonRow & { api_base: string | null };
-/** 오디오 캐시 내보내기 파일의 SponsorBlock 구간 한 행. data는 담아 둔 원시 JSON 문자열 그대로 */
+/** 오디오 캐시 내보내기 파일의 SponsorBlock 구간 한 행. data는 담아 둔 원시 JSON 문자열 그대로다 */
 type SponsorExport = { videoId: string; data: string; fetchedAt: number; apiBase: string | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 // ── SponsorBlock 구간 캐시 ──
@@ -48,7 +49,7 @@ function allSponsorSegments(): SponsorExport[] {
   return (conn().prepare("SELECT video_id, data_json, fetched_at, api_base FROM sponsorblock_cache").all() as Array<SponsorRow & { video_id: string }>).map((row) => ({ videoId: row.video_id, data: row.data_json, fetchedAt: row.fetched_at, apiBase: row.api_base }));
 }
 
-/** 오디오 캐시 불러오기: SponsorBlock 구간을 합친다(없으면 넣고, 있으면 더 새로 받은 쪽). 새로 넣은 수 */
+/** 불러온 SponsorBlock 구간을 합친다(이미 있으면 더 새로 가져온 쪽을 남긴다). 새로 넣은 수를 돌려준다 */
 function mergeSponsorSegments(rows: SponsorExport[]): number {
   const has = conn().prepare("SELECT 1 FROM sponsorblock_cache WHERE video_id = ?").pluck();
   const upsert = conn().prepare(
@@ -106,8 +107,7 @@ function mergeAgeRestricted(rows: Array<{ videoId: string; markedAt: number }>):
 }
 
 // ── 스포티파이 익명 웹 플레이어 상태 ──
-// secret, 해시, clientVersion. 오래됐거나 토큰, 해시 오류가 나면 sources/spotify가 다시 추출해 덮어쓴다.
-// 같은 행에 익명 토큰(token: { value, expiresAt })을 따로 둔다. 다시 시작해도 만료 전이면 그대로 쓴다. 상태를 덮어써도 토큰은 남긴다
+// secret, 해시, clientVersion. 같은 행에 익명 토큰(token: { value, expiresAt })을 따로 두어, 상태를 덮어써도 토큰은 남고 다시 시작해도 만료 전이면 그대로 쓴다
 
 type AnonToken = { value: string; expiresAt: number };
 
@@ -143,13 +143,13 @@ function setSpotifyAnonState(data: Record<string, unknown>) {
     .run(JSON.stringify(token ? { ...data, token } : data), Date.now());
 }
 
-/** 저장된 익명 토큰. 없거나 모양이 틀리면 null(만료는 호출부가 본다) */
+/** 저장된 익명 토큰. 없거나 형식이 틀리면 null(만료는 호출부가 본다) */
 function getSpotifyAnonToken(): AnonToken | null {
   const token = anonData(anonRow())?.token as Partial<AnonToken> | undefined;
   return typeof token?.value === "string" && typeof token.expiresAt === "number" ? { value: token.value, expiresAt: token.expiresAt } : null;
 }
 
-/** 익명 토큰을 저장한다. null이면 삭제한다. 상태 행이 없으면(토큰은 상태로 받는다) 저장하지 않는다. 상태를 추출한 시각은 그대로 */
+/** 익명 토큰을 저장한다. null이면 삭제한다. 상태 행이 없으면(토큰은 상태로 받는다) 저장하지 않는다. 상태를 추출한 시각은 그대로 둔다 */
 function setSpotifyAnonToken(token: AnonToken | null) {
   const data = anonData(anonRow());
   if (!data) return;

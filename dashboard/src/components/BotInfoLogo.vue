@@ -1,6 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 봇 정보 탭의 로고(fastfetch의 로고 자리). 봇 프로필 그림을 옥탄트 블록 그림처럼 그린다: 칸(1ch × 한 줄)을 2 × 4 조각으로 보고 칸마다 두 색만 쓴다.
-       움직이는 그림은 프레임마다 그린다. 프로필이 없거나 그림을 읽지 못하면 음표 -->
+  <!-- 봇 프로필 이미지를 옥탄트 블록 그림처럼 칸(1ch × 한 줄)마다 2 × 4 조각, 두 색으로 그린다. 프로필이 없거나 이미지를 읽지 못하면 음표 -->
   <div ref="rootEl">
     <canvas v-if="pictures.length" ref="canvasEl" :width="W" :height="H" class="block [image-rendering:pixelated]" :style="{ width: `${COLS}ch`, height: `calc(var(--term-line) * ${ROWS})` }"></canvas>
     <template v-else>
@@ -17,7 +19,7 @@ import { useDocumentVisibility, useElementVisibility, useMediaQuery } from "@vue
 
 const props = defineProps<{ src: string | null }>();
 
-// 크기: 20줄 높이에 가로는 정사각형에 가장 가까운 칸 수(한 줄 17px, 한 칸 7px이라 48칸). 그림은 칸마다 2 × 4 조각
+// 20줄 높이에 가로는 정사각형에 가장 가까운 칸 수(한 줄 17px, 한 칸 7px이라 48칸)
 const ROWS = 20;
 const COLS = 48;
 const W = COLS * 2;
@@ -57,7 +59,7 @@ function splitTwo(px: number[][]): number[][] {
   return side.map((k) => seeds[k]);
 }
 
-/** 칸마다 2 × 4 조각을 두 색으로 칠한 그림 */
+/** 칸마다 2 × 4 조각을 두 색으로 칠한 이미지 */
 function twoTone(d: Uint8ClampedArray): ImageData {
   const out = new ImageData(W, H);
   for (let cy = 0; cy < ROWS; cy++)
@@ -68,7 +70,7 @@ function twoTone(d: Uint8ClampedArray): ImageData {
   return out;
 }
 
-/** 한 장면을 W × H로 줄여 두 색 그림으로 */
+/** 한 장면을 W × H로 줄여 두 색 이미지로 만든다 */
 function pictureOf(source: CanvasImageSource) {
   const ctx = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = "high";
@@ -79,7 +81,7 @@ function pictureOf(source: CanvasImageSource) {
 // 브라우저처럼 GIF 지연 10ms 이하는 100ms로 보인다(옛 GIF 호환 규칙)
 const frameMs = (us: number | null) => (us === null || us <= 10_000 ? 100 : us / 1000);
 
-/** 프레임마다 두 색 그림. ImageDecoder가 없거나 이 형식을 못 풀면 첫 장면 하나 */
+/** 프레임마다 두 색 이미지. ImageDecoder가 없거나 이 형식을 못 풀면 첫 장면 하나 */
 async function picturesOf(src: string): Promise<Picture[]> {
   const blob = await (await fetch(src)).blob();
   if (!("ImageDecoder" in window) || !(await ImageDecoder.isTypeSupported(blob.type))) {
@@ -118,7 +120,7 @@ watch(
   { immediate: true },
 );
 
-// 재생: 보일 때만(탭, 창이 가려지면 멈춘다), 움직임 줄이기면 첫 장면에 둔다
+// 보일 때만 재생하고(탭, 창이 가려지면 멈춘다), 움직임 줄이기면 첫 장면에 둔다
 const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 const onScreen = useElementVisibility(rootEl);
 const pageVisible = useDocumentVisibility();

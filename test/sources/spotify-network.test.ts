@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/spotify.ts: Spotify의 공식 API 경로와 익명 GraphQL 경로가 네트워크와 무엇을 주고받는지 고정한다.
 //
 // fetch만 가짜로 두고 토큰 발급, 재사용, 상태 추출, 저장, 재시도를 적어 둔다. 익명 상태는 진짜 저장소(externalCaches, 임시 DB)에 남는다.
@@ -88,7 +91,7 @@ const tokenRoute: Route = (url) => (url === "https://accounts.spotify.com/api/to
 // ── 공식 API ──────────────────────────────────────────────────────────
 
 test("공식 API: 토큰을 한 번 받아 재사용하고, 곡을 표준 모양으로 바꾼다", async () => {
-  routes = [tokenRoute, (url) => (url.startsWith("https://api.spotify.com/v1/tracks/") ? reply(apiTrack(url.split("/").pop() ?? "", "곡")) : undefined)];
+  routes = [tokenRoute, (url) => (url.startsWith("https://api.spotify.com/v1/tracks/") ? reply({ ...apiTrack(url.split("/").pop() ?? "", "곡"), external_ids: { isrc: " KRA401900001 " } }) : undefined)];
 
   const [a] = (await spotifySource.getCollection("https://open.spotify.com/track/aaa111")).tracks;
   await spotifySource.getCollection("https://open.spotify.com/track/bbb222");
@@ -100,14 +103,14 @@ test("공식 API: 토큰을 한 번 받아 재사용하고, 곡을 표준 모양
   assert.equal(tokenCalls[0].init.body, "grant_type=client_credentials");
   const trackCall = requests.find((r) => r.url.endsWith("/tracks/aaa111"));
   assert.equal(trackCall?.init.headers?.Authorization, "Bearer T1");
-  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111" });
+  assert.deepEqual(a, { title: "곡", artist: "가수", album: "앨범", pageUrl: "https://open.spotify.com/track/aaa111", requestKey: "https://open.spotify.com/track/aaa111", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "aaa111", requestMeta: { spotify: { id: "aaa111", releaseDate: null, title: "곡", artists: ["가수"], album: "앨범", isrc: "KRA401900001" } } });
 });
 
 // 익명 GraphQL의 곡, 앨범(getTrack, getAlbum). 가짜 쿼리로 넘긴다(익명 토큰, 상태는 아래 테스트들이 본다)
 const gqlTrack = (id: string, name: string) => ({ uri: `spotify:track:${id}`, name, duration: { totalMilliseconds: 201500 }, artists: { items: [{ profile: { name: "가수" } }] } });
 const anonQuery = (seen: Array<[string, Record<string, unknown>]>) => async (op: string, _hash: string, vars: Record<string, unknown>) => {
   seen.push([op, vars]);
-  if (op === "getTrack") return String(vars.uri).endsWith(":gone") ? { trackUnion: { __typename: "NotFound" } } : { trackUnion: { ...gqlTrack(String(vars.uri).split(":").pop() ?? "", "익명 곡"), firstArtist: { items: [{ profile: { name: "가수" } }] }, otherArtists: { items: [{ profile: { name: "피처링" } }] }, albumOfTrack: { name: "앨범", coverArt: { sources: [{ url: "https://i.scdn.co/big", height: 640 }] } } } };
+  if (op === "getTrack") return String(vars.uri).endsWith(":gone") ? { trackUnion: { __typename: "NotFound" } } : { trackUnion: { ...gqlTrack(String(vars.uri).split(":").pop() ?? "", "익명 곡"), firstArtist: { items: [{ profile: { name: "가수" } }] }, otherArtists: { items: [{ profile: { name: "피처링" } }] }, albumOfTrack: { name: "앨범", coverArt: { sources: [{ url: "https://i.scdn.co/big", height: 640 }] }, date: { isoString: "2003-06-02T00:00:00Z" } } } };
   if (op === "getAlbum") {
     const all = Array.from({ length: 7 }, (_, i) => ({ track: gqlTrack(`t${i}`, `수록곡 ${i}`) }));
     const offset = Number(vars.offset);
@@ -116,11 +119,11 @@ const anonQuery = (seen: Array<[string, Record<string, unknown>]>) => async (op:
   throw new Error(`모르는 쿼리 ${op}`);
 };
 
-test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 부르지 않는다)", async () => {
+test("키가 없으면 곡, 앨범도 익명 GraphQL로 연다(공식 API는 호출하지 않는다)", async () => {
   Object.assign(config.spotify, { clientId: null, clientSecret: null });
   const seen: Array<[string, Record<string, unknown>]> = [];
   const [t] = (await spotifySource.getCollection("https://open.spotify.com/track/e1", undefined, { query: anonQuery(seen) })).tracks;
-  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1" });
+  assert.deepEqual(t, { title: "익명 곡", artist: "가수, 피처링", album: "앨범", pageUrl: "https://open.spotify.com/track/e1", requestKey: "https://open.spotify.com/track/e1", duration: 201, thumbnail: "https://i.scdn.co/big", platform: "spotify", id: "e1", requestMeta: { spotify: { id: "e1", releaseDate: "2003-06-02", title: "익명 곡", artists: ["가수", "피처링"], album: "앨범", isrc: null } } });
 
   const part = await spotifySource.getCollection("https://open.spotify.com/album/al1", { offset: 2, limit: 3 }, { query: anonQuery(seen) });
   assert.deepEqual(
@@ -152,22 +155,23 @@ test("키가 틀려 토큰을 못 받으면(401) 운영자 로그에 남기고 �
   assert.deepEqual(await spotifySource.getCollection("https://open.spotify.com/track/gone", undefined, { query: anonQuery(seen) }), { tracks: [], total: null, nextOffset: null });
 });
 
-test("가수 인기곡: 공식 API가 실패하면 익명 GraphQL로 넘어간다", async () => {
+test("가수 인기곡: 키가 있어도 공식 API를 호출하지 않고 익명 GraphQL로 받는다", async () => {
   // GraphQL 쿼리는 가짜로 넘긴다(익명 토큰, 상태는 아래 테스트들이 본다)
   const query = async (op: string, _hash: string, vars: Record<string, unknown>) => {
     assert.equal(op, "queryArtistOverview");
     assert.equal(vars.uri, "spotify:artist:ar1");
     return { artistUnion: { discography: { topTracks: { items: [{ track: { uri: "spotify:track:g1", name: "인기곡", artists: { items: [{ profile: { name: "가수" } }] }, duration: { totalMilliseconds: 90000 } } }] } } } };
   };
-  routes = [tokenRoute, () => reply({}, { status: 503 })];
+  routes = [tokenRoute, () => reply({}, { status: 404 })];
   const list = await spotifySource.getCollection("https://open.spotify.com/artist/ar1", undefined, { query });
   assert.deepEqual(
     list.tracks.map((t) => [t.title, t.pageUrl, t.duration]),
     [["인기곡", "https://open.spotify.com/track/g1", 90]],
   );
+  assert.equal(requests.filter((r) => r.url.startsWith("https://api.spotify.com/")).length, 0);
 });
 
-// 모든 경로가 실패하면 빈 결과 대신 오류를 던짐(빈 결과면 원인 없이 "결과 없음"으로만 보임)
+// 모든 경로가 실패하면 빈 결과 대신 예외를 던진다(빈 결과면 원인 없이 "결과 없음"으로만 보임)
 test("모든 경로가 실패하면 마지막 오류를 던진다. 없는 앨범(404)은 없음이다(익명 GraphQL로 다시 묻지 않는다)", async () => {
   routes = [tokenRoute, () => reply({}, { status: 503 })];
   const failing = async () => {
@@ -462,7 +466,7 @@ test("익명 토큰: 받은 토큰은 저장해 두고, 다시 시작해도 만�
   assert.equal(mints(), 1);
   await graphql._ensureState(true);
   assert.equal(externalCaches.getSpotifyAnonToken()?.value, "A1", "상태를 덮어써도 토큰은 남는다");
-  assert.equal(externalCaches.getSpotifyAnonState()?.token, undefined, "상태에는 토큰을 싣지 않는다");
+  assert.equal(externalCaches.getSpotifyAnonState()?.token, undefined, "상태에는 토큰을 담지 않는다");
 });
 
 test("익명 토큰: 만료 시각까지는 곧 만료여도 다시 받지 않고, 지나면 새로 받아 저장한다", async () => {

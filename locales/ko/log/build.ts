@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: 글꼴, 아이콘, 이모지 목록, 조사 표를 만드는 빌드 도구(scripts/build-*, font-names)의 터미널 출력과 예외
 
 const build = {
@@ -10,8 +13,8 @@ const build = {
   emojiNotRgi: ({ group, code }: { group: string; code: string }) => `${group}:${code} (RGI 아님)`,
   emojiListWritten: ({ language, total, kb, twemoji }: { language: string; total: number; kb: string; twemoji: string }) => `[${language}] 총 ${total}개, ${kb}KB, @discordapp/twemoji@${twemoji}`,
   emojiDropped: ({ language, count, items, more }: { language: string; count: number; items: string; more: string }) => `[${language}] 뺀 것 ${count}개: ${items}${more}`,
-  emojiNoAsset: ({ language, count, items }: { language: string; count: number; items: string }) => `[${language}] 그림 파일이 없는 것 ${count}개: ${items}`,
-  emojiAssetsComplete: ({ language }: { language: string }) => `[${language}] 그림 파일은 전부 있음`,
+  emojiNoAsset: ({ language, count, items }: { language: string; count: number; items: string }) => `[${language}] 이미지 파일이 없는 것 ${count}개: ${items}`,
+  emojiAssetsComplete: ({ language }: { language: string }) => `[${language}] 이미지 파일은 전부 있음`,
   englishFinalsWritten: ({ words, final, rieul, none, file }: { words: number; final: number; rieul: number; none: number; file: string }) => `사전 ${words}낱말 → 받침 ${final} · ㄹ ${rieul} · 받침 없음 ${none} → ${file}`,
   iconFontWritten: ({ count, kb, sourceKb }: { count: number; kb: string; sourceKb: string }) => `기호 ${count}개, 글꼴 ${kb}KB (원본 ${sourceKb}KB)`,
   kanjiZipEndMissing: () => `zip 끝 마커가 없다`,

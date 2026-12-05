@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-view.ts: /queue의 보기, 편집 화면(Components V2)과 그 custom_id
 
 import { test } from "node:test";
@@ -30,7 +33,7 @@ const menuOf = (view: { toJSON(): unknown }) => nodesOf(view).find((n) => n.type
 const song = (entry: number, over: Partial<Entry> = {}): Entry => Object.defineProperty({ title: `곡${entry}`, pageUrl: `https://y/${entry}`, artist: "가수", duration: 120, requestedBy: { id: "u1" }, ...over }, "entry", { value: entry, enumerable: false }) as Entry;
 const info = (count: number, over: Partial<QueueInfo> = {}): QueueInfo => ({
   queue: Array.from({ length: count }, (_, i) => song(100 + i)),
-  now: { track: { duration: 300 }, positionSec: 60, paused: false, loop: false, autoplay: false },
+  now: { track: { duration: 300 }, positionSec: 60, paused: false, loop: "off", autoplay: false },
   sessionId: "S",
   viewer: { id: "dj", dj: true },
   ...over,
@@ -71,7 +74,7 @@ test("보기 화면(여러 페이지): [◀] [페이지/페이지 수] [▶] [�
   );
 });
 
-test("편집 화면(고르기 전): 같은 목록, 그 페이지 곡의 메뉴(세션을 싣는다), 넘기기 줄의 끝은 완료. 곡 버튼 줄은 없다", () => {
+test("편집 화면(고르기 전): 같은 목록, 그 페이지 곡의 메뉴(세션을 담는다), 넘기기 줄의 끝은 완료. 곡 버튼 줄은 없다", () => {
   const { view, files } = queueView(KO, info(25), { mode: "edit", page: 2 }, 0);
   const text = textOf({ components: [view] });
   assert.ok(text.startsWith("### ✏️ 대기열 편집"), text);
@@ -111,7 +114,7 @@ test("편집 화면: 고른 곡이 그 페이지에 없으면 곡 버튼 줄이 
 });
 
 test("시작까지와 끝나는 시각은 셀 수 있을 때만: 멈춰 있으면 둘 다 없다", () => {
-  const text = textOf({ components: [queueView(KO, info(2, { now: { track: { duration: 300 }, positionSec: 0, paused: true, loop: false, autoplay: false } }), { mode: "browse", page: 1 }, 0).view] });
+  const text = textOf({ components: [queueView(KO, info(2, { now: { track: { duration: 300 }, positionSec: 0, paused: true, loop: "off", autoplay: false } }), { mode: "browse", page: 1 }, 0).view] });
   assert.ok(!text.includes("뒤") && !text.includes("재생 종료"), text);
   assert.ok(text.includes("-# 총 2곡 · 4분"), text);
 });
@@ -138,7 +141,7 @@ test("가장 긴 페이지도 글 4000자, 부품 40개, 부품 크기 상한 �
 });
 
 test("자동재생 중에는 끝나는 시각이 없다(곡이 이어진다). 시작까지는 그대로", () => {
-  const text = textOf({ components: [queueView(KO, info(2, { now: { track: { duration: 300 }, positionSec: 60, paused: false, loop: false, autoplay: true } }), { mode: "browse", page: 1 }, 0).view] });
+  const text = textOf({ components: [queueView(KO, info(2, { now: { track: { duration: 300 }, positionSec: 60, paused: false, loop: "off", autoplay: true } }), { mode: "browse", page: 1 }, 0).view] });
   assert.ok(!text.includes("재생 종료") && text.includes("약 4분 뒤"), text);
 });
 

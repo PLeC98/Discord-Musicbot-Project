@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작, 탐색, 볼륨, 곡 표. 서버 화면, 재생 바, 대기열 판이 같이 쓴다
 
 const shuffle = "셔플";

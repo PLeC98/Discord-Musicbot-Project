@@ -1,6 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin.ts, app-emojis.ts, track-cache.ts, reset.ts: 운영자 경로가 상태를 바꾸기 직전에 로그인 세션을 확인하는 연결.
-// 실제 세션 저장소를 거친다(test/helpers/real-session). 확인 바로 앞에서 도는 가짜(공지 채널 찾기, 앱 이모지 조작)나 정리 잠금을 기다리는 사이에
-// 그 세션을 다른 기기에서 끝내면 경로는 401 login-required로 응답하고 아무것도 바꾸지 않는다. 앱 이모지 조작 안의 실제 확인 자리는 app-emojis 테스트가 본다
+// 확인 바로 앞에서 도는 가짜(공지 채널 찾기, 앱 이모지 조작)나 정리 잠금을 기다리는 사이에 세션을 다른 기기에서 끝내면 401 login-required로 응답하고 아무것도 바꾸지 않는다
 
 process.env.OWNER_ID = "owner";
 
@@ -63,7 +65,7 @@ const guild = {
   },
 };
 
-// 앱 이모지 조작은 가짜(app/app-emojis의 AppEmojis 대신). 넘겨받은 확인을 부른 뒤에 바꾼다
+// 앱 이모지 조작은 가짜(app/app-emojis의 AppEmojis 대신). 넘겨받은 확인을 호출한 뒤에 바꾼다
 const appEmojis = {
   room: () => 7,
   async add(name: string, _image: Buffer, check?: () => void) {
@@ -84,7 +86,7 @@ const appEmojis = {
   },
 };
 
-// 요청이 라우터에 들어갔다(그 뒤 정리 잠금을 기다린다). 라우터를 부른 뒤에 알린다
+// 요청이 라우터에 들어갔다(그 뒤 정리 잠금을 기다린다). 라우터를 호출한 뒤에 알린다
 let arrived: () => void = () => {};
 const marker = (_req: Request, _res: Response, next: NextFunction) => {
   next();
@@ -92,7 +94,7 @@ const marker = (_req: Request, _res: Response, next: NextFunction) => {
 };
 
 const real = await realSessionApp("session-check-admin-", (app) => {
-  app.locals.bot = Object.assign(fakeBot({ client: { isReady: () => true, user: { username: "테스트 봇" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } } }), { appEmojis });
+  app.locals.bot = Object.assign(fakeBot({ client: { isReady: () => true, user: { username: "테스트 봇" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, panels: { noticeChannel: async (g: typeof guild) => g.channels.cache.get(BOT_CHANNEL) } }), { appEmojis });
   app.locals.restart = null;
   app.use(bodyLimit());
   app.use("/api/admin/track-cache", marker, trackCacheRouter);
@@ -127,7 +129,7 @@ test("전체 공지: 보낼 채널을 찾는 사이 세션이 끝나면 401이�
   assert.deepEqual(outcome(r.status, r.json), ENDED);
 });
 
-test("앱 이모지 올리기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 올리지 않는다", async () => {
+test("앱 이모지 올리기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 올리지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const image = await sharp({ create: { width: 200, height: 100, channels: 4, background: "#e8417a" } })
     .png()
@@ -137,14 +139,14 @@ test("앱 이모지 올리기: 조작이 확인을 부르기 전에 세션이 �
   assert.deepEqual(outcome(res.status, (await res.json()) as { code?: string }), ENDED);
 });
 
-test("앱 이모지 이름 바꾸기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 바꾸지 않는다", async () => {
+test("앱 이모지 이름 바꾸기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 바꾸지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const r = await who.call("PATCH", `/api/app-emojis/${PARTY.id}`, { name: "celebrate" });
   assert.ok(at.emoji.fired, "조작 안에서 세션을 끝냈다");
   assert.deepEqual(outcome(r.status, r.json), ENDED);
 });
 
-test("앱 이모지 지우기: 조작이 확인을 부르기 전에 세션이 끝나면 401이고 지우지 않는다", async () => {
+test("앱 이모지 지우기: 조작이 확인을 호출하기 전에 세션이 끝나면 401이고 지우지 않는다", async () => {
   const who = await endingAt(at.emoji);
   const r = await who.call("DELETE", `/api/app-emojis/${PARTY.id}`);
   assert.ok(at.emoji.fired, "조작 안에서 세션을 끝냈다");
@@ -165,7 +167,7 @@ function seedCached(key: string) {
 
 /**
  * 다른 삭제가 정리 잠금을 잡은 사이 요청을 보내고, 요청이 잠금을 기다리는 동안 세션을 끝낸 뒤 잠금을 푼다.
- * 지운 파일 이름 목록과 응답을 돌려준다
+ * 삭제한 파일 이름 목록과 응답을 돌려준다
  */
 async function whileLockHeld(send: (who: Device) => Promise<Reply<{ code?: string } | null>>) {
   const holderFile = seedCached("yt:hhhhhhhhhhh");
@@ -199,7 +201,7 @@ async function whileLockHeld(send: (who: Device) => Promise<Reply<{ code?: strin
   return { unlinked, reply };
 }
 
-// 응답과 그 파일, 행이 남았는지를 한데 본다(확인을 빼면 200과 지운 것이 함께 보인다)
+// 응답과 그 파일, 행이 남았는지를 한데 본다(확인을 빼면 200과 삭제한 것이 함께 보인다)
 const left = (reply: Reply<{ code?: string } | null>, unlinked: string[], file: string, key: string) => ({
   status: reply.status,
   code: reply.json?.code,

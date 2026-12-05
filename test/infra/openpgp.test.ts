@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/openpgp.ts: 고정한 키의 분리 서명만 받는다. 픽스처는 yt-dlp stable 2026.10.26의 SHA2-256SUMS와 그 서명, 키는 data/ 의 yt-dlp 서명 키
 import { test } from "node:test";
 import assert from "node:assert/strict";

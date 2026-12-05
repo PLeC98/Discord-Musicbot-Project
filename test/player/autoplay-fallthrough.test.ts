@@ -1,8 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts: 자동재생이 곡을 선택하지 못한 뒤의 상태.
-//
-// 후보를 하나도 못 찾아도 대기열 소진 처리(현재곡 비우기, 종료 패널, 퇴장 예약)를 건너뛰지 않는다.
-// 건너뛰면 currentTrack이 끝난 곡을 가리킨 채 남아 패널이 멈추고, 곡을 넣어도 대기열에만 쌓인다.
-// 키워드 검색이 한 시간짜리 믹스만 돌려주면 후보가 0이 된다.
+// 후보가 0이어도(키워드 검색이 한 시간짜리 믹스만 줄 때) 대기열 소진 처리를 건너뛰지 않는다. 건너뛰면 끝난 곡이 currentTrack에 남아 패널이 멈춘다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,7 +21,7 @@ function makeTrack(title: string, duration = 100) {
 }
 
 // 대기열 소진 처리까지 도는 하네스. playback-loop 테스트의 것은 반복 전이용이라 여기까지 오지 않는다.
-function makePlayer({ autoplay = false, current = makeTrack("A"), picked = false }: { autoplay?: string | false; current?: ReturnType<typeof makeTrack> | null; picked?: boolean } = {}) {
+function makePlayer({ autoplay = "off", current = makeTrack("A"), picked = false }: { autoplay?: string; current?: ReturnType<typeof makeTrack> | null; picked?: boolean } = {}) {
   const calls = { idleLeave: 0, playbackEnd: [] as string[], autoplay: 0, voiceStatus: 0 };
   return fakePlayer(
     {
@@ -42,7 +42,7 @@ function makePlayer({ autoplay = false, current = makeTrack("A"), picked = false
       _endWaiters: new Set(),
       _resetFailures: Player.prototype._resetFailures,
       previousTracks: [],
-      loop: false,
+      loop: "off",
       queue: [],
       autoplay,
       _endReason: null,
@@ -108,7 +108,7 @@ test("자동재생이 곡을 선택하면 종료 흐름을 타지 않는다", as
 });
 
 test("자동재생이 꺼져 있으면 종전대로 대기열 소진", async () => {
-  const p = makePlayer({ autoplay: false });
+  const p = makePlayer({ autoplay: "off" });
 
   await onTrackEnd.call(p, "idle");
 

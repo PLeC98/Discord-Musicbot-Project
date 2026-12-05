@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/session-requests.ts: 스트림(SSE)을 연 로그인 세션에 묶고 세션이 끝나면 끊는다(스트림 밖의 요청은 session-requests-inflight).
 // 훔친 쿠키를 가진 쪽의 입장에서 검증한다: 열어 둔 스트림, 읽지 않는 연결, 세션을 바꾼 채 연 스트림을 실제 express-session, 저장소, 소켓으로 테스트한다.
 
@@ -57,7 +60,7 @@ before(async () => {
       store.db.prepare("UPDATE sessions SET data = ? WHERE sid = ?").run(JSON.stringify({ ...JSON.parse(row), csrfToken: "다른 요청의 것" }), req.sessionID);
     }
     if (!req.session?.user || !sessionRequests.admit(req)) return res.status(401).end();
-    // plain: Connection: close 없이 응답한다(소켓 강제 종료만 테스트한다. 그 헤더가 있으면 이 PC에서는 응답 종료만으로도 닫힌다)
+    // plain: Connection: close 없이 응답한다(소켓 강제 종료만 테스트한다. 그 헤더가 있으면 응답 종료만으로도 닫힐 수 있다)
     res.writeHead(200, req.query.plain ? { "Content-Type": "text/event-stream" } : { "Content-Type": "text/event-stream", Connection: "close" });
     res.flushHeaders();
     res.write(": open\n\n");
@@ -228,7 +231,7 @@ test("읽지 않는 연결도 서버 쪽 소켓이 강제 종료된다(res.end�
   raw.destroy();
 });
 
-// Connection: close 없이 열면 소켓 강제 종료가 빠졌을 때 연결이 keep-alive로 남는다(위 테스트는 이 PC에서 그 헤더만으로도 닫혀 강제 종료 여부를 구분하지 못한다)
+// Connection: close 없이 열면 소켓 강제 종료가 빠졌을 때 연결이 keep-alive로 남는다(위 테스트는 그 헤더만으로도 닫히는 환경에서 강제 종료 여부를 구분하지 못한다)
 test("Connection: close 없이 연 스트림도 버퍼에 쌓인 데이터가 많으면 소켓을 곧바로 강제 종료한다", async () => {
   const thief = device();
   await thief.go("/login?u=s5b", { method: "POST" });

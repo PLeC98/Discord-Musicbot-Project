@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 구글 서비스 계정 → 액세스 토큰.
 //
 // 버텍스 AI는 API 키를 안 받는다. 서비스 계정 JSON으로 JWT를 만들어 서명하고,
@@ -5,7 +8,7 @@
 //
 // 이 파일이 다루는 것은 이 기능에서 가장 값비싼 비밀이다. private_key는 어떤 경로로도
 // 밖으로 나가면 안 된다. 오류 메시지에도, 로그에도, 화면에도.
-// 그래서 여기서 던지는 오류는 우리가 쓴 문구뿐이고, 저쪽 응답은 본문 앞부분만 싣는다.
+// 그래서 여기서 던지는 오류는 우리가 쓴 문구뿐이고, 구글 응답은 본문 앞부분만 담는다.
 
 import crypto from "crypto";
 import { plain, rule, type RuleCode } from "../../rules/rule-problem.ts";
@@ -22,13 +25,13 @@ type Account = { client_email: string; private_key: string; token_uri?: string; 
 
 const b64url = (input: string) => Buffer.from(input).toString("base64url");
 
+// 서비스 계정을 읽지 못하거나 토큰을 받지 못한 이유
+const accountError = (code: RuleCode) => ruleError(rule(code));
+
 /**
  * 서비스 계정 JSON을 읽는다. 내용을 통째로 받는다(비밀 표에 암호화해 둔 것).
  * 파일 경로는 받지 않는다. 경로만 감추면 private_key가 디스크에 그대로 남는다
  */
-// 서비스 계정을 읽지 못하거나 토큰을 받지 못한 이유. 메시지는 로그 언어 문장, problem은 화면이 사용자 언어로 그린다
-const accountError = (code: RuleCode) => ruleError(rule(code));
-
 function readAccount(where: unknown): Account {
   const raw = String(where || "").trim();
   if (!raw) throw accountError("ai-account-missing");
@@ -72,7 +75,7 @@ async function accessToken(where: unknown, { timeoutMs = 15000, fetch: send = fe
   try {
     signature = crypto.createSign("RSA-SHA256").update(signing).sign(account.private_key, "base64url");
   } catch {
-    // 오류에 키가 섞여 나올 수 있다. 저쪽 문구를 그대로 싣지 않는다
+    // 오류에 키가 섞여 나올 수 있다. 저쪽 문구를 그대로 담지 않는다
     throw accountError("ai-google-sign-failed");
   }
 
@@ -84,7 +87,7 @@ async function accessToken(where: unknown, { timeoutMs = 15000, fetch: send = fe
   });
 
   const text = await res.text();
-  // 응답 본문은 바깥 글이라 이유(plain)로 싣는다. 화면에 내보내는 쪽(assist/mask)이 바깥 글에서 키를 가린다
+  // 응답 본문은 바깥 글이라 이유(plain)로 담는다. 화면에 내보내는 쪽(assist/mask)이 바깥 글에서 키를 가린다
   if (!res.ok) throw ruleError(rule("ai-google-token-http", { status: res.status }, plain(text.slice(0, 200))));
 
   let token: { access_token?: string; expires_in?: unknown } | null;

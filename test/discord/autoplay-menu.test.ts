@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/autoplay.ts: 장르 메뉴를 디스코드가 거절하면(없는 앱 이모지) 앱 이모지 목록을 다시 읽어 메뉴가 달라졌을 때만 한 번 더 보낸다
 
 import { test, after, afterEach } from "node:test";

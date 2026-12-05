@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/locale: 형식 로케일을 바꾸면 숫자, 상대 시각, 정렬이 그 로케일을 따르고, 되돌리면 돌아온다(테스트 언어는 ko-KR이라 화면 훑기로는 보이지 않는다)
 
 import { test } from "node:test";

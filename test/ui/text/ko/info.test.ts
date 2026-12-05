@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/info.ts: 정보 화면의 글자를 모두 적어 둔다. 문장을 고치면 여기도 같이 고친다
 
 import { test } from "node:test";
@@ -13,7 +16,7 @@ test("모든 문장", () => {
       info.license(),
       info.nowPlaying().title,
       info.nowPlaying().line("stats", info.nowPlaying().status, "값"),
-      info.nowPlayingStatus({ playing: true, paused: false, volume: 80, loop: false }),
+      info.nowPlayingStatus({ playing: true, paused: false, volume: 80, loop: "off" }),
       info.nowPlayingStatus({ playing: false, paused: true, volume: 50, loop: "track" }),
       info.nowPlayingStatus({ playing: false, paused: false, volume: 50, loop: "queue" }),
       info.nowPlaying().queued(12, "43:10", false),
@@ -37,7 +40,7 @@ test("모든 문장", () => {
         title: "📜 라이선스",
         body: "이 봇은 오픈 소스예요. 이 봇을 쓰는 사람은 누구나 현재 사용 중인 봇의 소스 코드를 받을 수 있어요. (GNU AGPL-3.0)",
         thisBot: "이 봇",
-        thirdParty: "글꼴, 그림, 라이브러리, 데이터의 라이선스는 저장소의 NOTICE.md, data/NOTICE에 있어요",
+        thirdParty: "글꼴, 이미지, 데이터의 라이선스는 저장소의 REUSE.toml과 data/THIRD_PARTY_NOTICES.md에 있어요",
         runningSource: "운영 소스 코드",
         originalProject: "원본 프로젝트",
         fullText: "AGPL-3.0 전문",

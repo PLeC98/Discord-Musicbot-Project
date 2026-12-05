@@ -1,19 +1,17 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 재생(/api/guilds/:id/player 아래). 서버는 dashboard/player-view, routes/player가 만든다
 
-import type { Loop } from "../../rules/loop-cycle.ts";
+import { isLoop, type Loop } from "../../rules/loop-cycle.ts";
 import type { Hold } from "../../rules/holds.ts";
 import type { More, MoreOutcome } from "../../rules/more-choices.ts";
 import type { TrackInfo } from "../../player/track.ts";
 
-/** 반복 요청의 값(본문 { mode }). 끈 것은 "off"로 보낸다 */
-const LOOP_MODES = { off: false, track: "track", queue: "queue" } as const satisfies Record<string, Loop>;
-type LoopMode = keyof typeof LOOP_MODES;
-/** 받은 반복 요청 값을 반복 모드로. 모르는 값이면 undefined */
-const loopOf = (mode: unknown): Loop | undefined => (typeof mode === "string" && Object.hasOwn(LOOP_MODES, mode) ? LOOP_MODES[mode as LoopMode] : undefined);
-/** 반복 모드를 보낼 값으로 */
-const modeOf = (loop: Loop): LoopMode => (loop === false ? "off" : loop);
+/** 받은 반복 요청 값(본문 { mode })을 반복 모드로. 모르는 값이면 undefined */
+const loopOf = (mode: unknown): Loop | undefined => (isLoop(mode) ? mode : undefined);
 
-/** 대기열은 앞에서부터 이만큼만 실어 보낸다. 화면이 더 필요하면 ?queue=n으로 늘려 요청하거나 /player/queue로 다음 구간을 받는다(한 번에 QUEUE_WINDOW_MAX까지) */
+/** 대기열은 앞에서부터 이만큼만 담아 보낸다. 화면이 더 필요하면 ?queue=n으로 늘려 요청하거나 /player/queue로 다음 구간을 받는다(한 번에 QUEUE_WINDOW_MAX까지) */
 const QUEUE_PAGE = 100;
 const QUEUE_WINDOW_MAX = 1000;
 
@@ -35,10 +33,10 @@ type QueueTrackView = Pick<TrackInfo, "title" | "artist" | "duration" | "thumbna
 /** SponsorBlock 자동 스킵 구간(초) */
 type SponsorSegmentView = { start: number; end: number; categories: string[] };
 
-/** 지금 곡. currentTime은 초 */
+/** 지금 곡. currentTime은 초(소수, 밀리초까지) */
 type PlayingView = Pick<TrackInfo, "title" | "artist" | "duration" | "thumbnail" | "platform"> & {
   entry: number | null;
-  /** 진행 막대의 분모(지금 트는 음원의 길이, 초). 글자로 보이는 길이는 duration. 모르면 null(막대도 duration) */
+  /** 진행 바의 분모(지금 트는 음원의 길이, 초). 글자로 보이는 길이는 duration. 모르면 null(막대도 duration) */
   length: number | null;
   url: string;
   isLive: boolean;
@@ -49,7 +47,7 @@ type PlayingView = Pick<TrackInfo, "title" | "artist" | "duration" | "thumbnail"
 };
 
 /**
- * 재생 상태. 조작은 모두 이 모양으로 응답한다. boot, seq는 만든 순서(늦게 온 옛 응답이 새 상태를 덮지 않게).
+ * 재생 상태. 모든 조작에 이 형식으로 응답한다. boot, seq는 만든 순서(늦게 온 옛 응답이 새 상태를 덮지 않게).
  * 플레이어가 없으면 볼륨, 반복, 기록, 자동재생 필드가 없다
  */
 type PlayerState = {
@@ -91,20 +89,20 @@ type PlayerRead = PlayerState & VoiceFlags & { hasPlayer: boolean; canControl: b
 type QueuePage = { items: QueueTrackView[]; total: number };
 
 /**
- * 이어 넣기 상태. 넣은 사람은 싣지 않는다. batch는 한 번에 넣는 배치, collection은 출처의 종류(labels.collection으로 이름을 단다),
+ * 이어 넣기 상태. 넣은 사람은 담지 않는다. batch는 한 번에 넣는 배치, collection은 출처의 종류(labels.collection으로 이름을 단다),
  * lifetimeMs는 메뉴 수명, perClick은 출처가 한 번에 넣게 하는 곡 수 상한(없으면 null)
  */
 type MoreView = Omit<More, "requesterId" | "batch"> & { batch: number; collection: string; lifetimeMs: number; perClick: number | null };
 
-/** 곡 추가 칸의 검색 결과 한 곡. url은 정본 주소(넣을 때 보낸다), isLive는 라이브, upcoming은 그중 시작 전(예정된 방송, 최초 공개), inQueue는 지금 곡이나 대기열에 같은 곡이 있는지 */
+/** 곡 추가 입력란의 검색 결과 한 곡. url은 정본 주소(추가할 때 보낸다), isLive는 라이브, upcoming은 그중 시작 전(예정된 방송, 최초 공개), inQueue는 지금 곡이나 대기열에 같은 곡이 있는지 */
 type SearchTrack = { title: string | null; artist: string | null; duration: number; thumbnail: string | null; platform: string; url: string; isLive: boolean; upcoming: boolean; inQueue: boolean };
-/** 곡 추가 칸의 검색 응답. gated: 유튜브가 연령 인증 안내만 주었고 스포티파이 곡도 없다 */
+/** 곡 추가 입력란의 검색 응답. gated: 유튜브가 연령 인증 안내만 주었고 스포티파이 곡도 없다 */
 type SearchReply = { tracks: SearchTrack[]; gated: boolean };
 
 /**
  * 넣은 것(추가 안내 문장 added-parts에 넘긴다). count는 넣은 곡 수(곧바로 튼 곡도 센다), position은 넣은 첫 곡의 대기열 순번(곧바로 틀었으면 null),
  * collection은 여러 곡의 출처 종류(labels.collection으로 이름을 단다, 한 곡이면 null), total은 출처 전체 곡 수(일부만 불러왔을 때),
- * title, thumbnail은 넣은 첫 곡의 것(응답의 대기열은 펼쳐 둔 만큼만 실어 순번으로 찾을 수 없을 때가 있다)
+ * title, thumbnail은 넣은 첫 곡의 것(응답의 대기열은 펼쳐 둔 만큼만 담아 순번으로 찾을 수 없을 때가 있다)
  */
 type AddedSummary = { count: number; position: number | null; collection: string | null; total: number | null; title: string | null; thumbnail: string | null };
 /** 다 넣지 못한 이유의 경고(디스코드 추가 안내의 경고 줄과 같은 문장, added-parts): 제목과 줄들 */
@@ -114,5 +112,5 @@ type AddReply = PlayerState & { dropped: number; queueLimited: boolean; skipped:
 /** 이어 넣기의 응답. result는 이어 넣은 결과(화면이 디스코드 더 넣기 결과와 같은 글로 그린다) */
 type MoreReply = PlayerState & { added: number; dropped: number; result: MoreOutcome; more: MoreView | null; queueMax: number };
 
-export { QUEUE_PAGE, QUEUE_WINDOW_MAX, LOOP_MODES, loopOf, modeOf };
-export type { LoopMode, RequesterRef, QueueTrackView, SponsorSegmentView, PlayingView, PlayerState, AutoplayGenres, VoiceFlags, PlayerRead, QueuePage, MoreView, AddReply, MoreReply, SearchTrack, SearchReply, AddedSummary };
+export { QUEUE_PAGE, QUEUE_WINDOW_MAX, loopOf };
+export type { RequesterRef, QueueTrackView, SponsorSegmentView, PlayingView, PlayerState, AutoplayGenres, VoiceFlags, PlayerRead, QueuePage, MoreView, AddReply, MoreReply, SearchTrack, SearchReply, AddedSummary };

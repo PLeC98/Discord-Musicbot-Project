@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 싱크(LogSink). 모든 로그 레코드가 지나는 한 곳.
 // 입력 레코드(pino JSON 부분집합): { level:number, time:number, msg:string, ...bindings }
 //   - bindings 예: category, err(stack 문자열) 등
@@ -9,16 +12,17 @@ import { styleText } from "node:util";
 import { LEVELS, KEPT_LINES, levelNameOf, wireFields, type LevelName, type LogGap, type WireEntry } from "./levels.ts";
 import { repeatingFailure } from "../repeating-failure.ts";
 import { asText, renderLogText } from "./log-text.ts";
+import { lineTime } from "./line-time.ts";
 import { messageOf } from "../error-text.ts";
 import { L } from "./text.ts";
 
 // 터미널 출력은 늘 가로채기 전의 console로 한다. 가로챈 console로 찍으면 다시 여기로 들어온다.
 const REAL = { log: console.log.bind(console), error: console.error.bind(console) };
 
-// 호출부가 이미 색을 넣었는지 본다(색 지우기는 levels의 wireFields가 한다)
+// 호출부가 이미 색을 넣었는지 본다
 const HAS_ANSI = /\x1B\[/;
 
-/** 로그 레코드(pino JSON 부분집합). 바인딩(category, sub, tags, err …)이 같이 실린다 */
+/** 로그 레코드(pino JSON 부분집합). 바인딩(category, sub, tags, err …)이 같이 담긴다 */
 export type LogRecord = { level: number; time: number; msg?: unknown; category?: string; sub?: string; tags?: string[]; [field: string]: unknown };
 /** 레코드를 받는 곳(파일 등) */
 type Destination = (rec: LogRecord) => void;
@@ -34,14 +38,14 @@ type SseClient = {
   writeHead(code: number, headers: Record<string, string>): unknown;
   flushHeaders(): void;
 };
-/** 로그 스트림의 연결 상한(사용자마다)과 하트비트 간격(ms). 대시보드 SSE와 같은 설정이고 부르는 쪽(대시보드, 조립)이 넘긴다 */
+/** 로그 스트림의 연결 상한(사용자마다)과 하트비트 간격(ms). 대시보드 SSE와 같은 설정이고 호출하는 쪽(대시보드, 조립)이 넘긴다 */
 export type StreamLimits = { maxPerUser: number; heartbeatMs: number };
 
 // 브리지: console 메서드 → pino 레벨(숫자). log는 debug로 내린다. 여기 걸리는 건 전부 서드파티라
 // info 레벨을 채우면 우리 로그가 묻힌다. 대시보드도 DEBUG 알약에서 본다.
 const CONSOLE_LEVEL: Record<"log" | "info" | "warn" | "error", number> = { log: 20, info: 30, warn: 40, error: 50 };
 // 로그 스트림에 보내지 못하고 쌓인 양이 이만큼을 넘으면 읽지 않는 소비자로 보고 끊는다.
-// 붙을 때 쌓인 줄(KEPT_LINES, 2000줄 약 0.5MB)을 보내는 동안 write가 false를 돌려주는 것은 정상이라 그것만으로는 끊지 않는다
+// 붙을 때 쌓인 줄(KEPT_LINES)을 보내는 동안 write가 false를 돌려주는 것은 정상이라 그것만으로는 끊지 않는다
 const MAX_PENDING_BYTES = 1024 * 1024;
 
 // 색 입히기. 칠할지는 sink가 정하므로(useColor) 스트림을 보지 않는다
@@ -82,7 +86,7 @@ const REDACT_KEYS = new Set(["authorization", "cookie", "password", "secret", "c
 const MSG_PATTERNS = [
   { re: /(Bearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, repl: "$1[REDACTED]" },
   { re: /((?:access_?token|client_?secret|refresh_?token|api_?key)["'`\s:=]{1,4}["'`]?)[A-Za-z0-9._~+/=-]{6,}/gi, repl: "$1[REDACTED]" },
-  // JSON으로 실린 토큰, 암호 키(음성 연결의 진행 줄: 참가, 세션 설명, 상태 바뀜). 값은 글, 배열, 객체(Uint8Array)
+  // JSON으로 담긴 토큰, 암호 키(음성 연결의 진행 줄: 참가, 세션 설명, 상태 바뀜). 값은 글, 배열, 객체(Uint8Array)
   { re: /"(token|secret_?key)":("[^"]*"|\[[^\]]*\]|\{[^}]*\})/gi, repl: '"$1":"[REDACTED]"' },
 ];
 
@@ -93,7 +97,7 @@ function redactText(text: string): string {
 }
 
 // 글 값 하나의 상한(UTF-16 글자 수). 넘으면 앞 TEXT_HEAD 자와 뒤 나머지를 남기고 가운데를 줄인다.
-// 레코드가 터미널, 줄 버퍼, 대시보드, 파일에 그 길이만큼 실리고, 로그 파일 보기는 한 줄을 통째로 읽는다
+// 레코드가 터미널, 줄 버퍼, 대시보드, 파일에 그 길이만큼 담기고, 로그 파일 보기는 한 줄을 통째로 읽는다
 const TEXT_MAX = 16 * 1024;
 // 오류 stack은 앞(메시지, 위쪽 프레임)이, 외부 프로그램의 stderr는 뒤(마지막 오류 줄)가 중요하다
 const TEXT_HEAD = 12 * 1024;
@@ -116,7 +120,7 @@ function safeArgs(value: unknown): unknown {
   return value;
 }
 
-/** 지난 1시간 경고, 오류. fatal은 오류로 */
+/** 지난 1시간 경고, 오류. fatal은 오류로 센다 */
 type Problem = { ts: number; level: "warn" | "error"; text: string };
 const PROBLEM_WINDOW_MS = 60 * 60_000;
 const MAX_PROBLEMS = 2000;
@@ -173,7 +177,7 @@ class LogSink {
   }
 
   // console.* 가로채기: 우리 코드는 전부 logger.*를 쓰므로, 여기 걸리는 것은 서드파티, 의존성의 console.* 다.
-  // category "external"로 받아 터미널 형식을 맞추고 대시보드에도 싣는다.
+  // category "external"로 받아 터미널 형식을 맞추고 대시보드에도 담는다.
   _intercept() {
     for (const method of ["log", "info", "warn", "error"] as const) {
       console[method] = (...args: unknown[]) => {
@@ -187,7 +191,7 @@ class LogSink {
     }
   }
 
-  // facade와 브리지가 공통으로 부르는 진입점.
+  // facade와 브리지가 공통으로 호출하는 진입점.
   record(rec: LogRecord) {
     const safe = this._safe(rec);
     if (safe.level >= this.consoleLevel) this.terminal(safe);
@@ -220,7 +224,7 @@ class LogSink {
       let failed: unknown = null;
       for (const dest of this.destinations) {
         try {
-          dest(safe); // destination은 가리고 자르기만 한 레코드를 그대로 받는다(ANSI도 그대로)
+          dest(safe); // destination은 가리고 자르기만 한 레코드를 그대로 받는다(ANSI도 남아 있다)
         } catch (error) {
           // destination 오류가 로깅을 막지 않게 넘긴다. notice로만 알린다(로거로 알리면 여기로 되돌아온다)
           failed ??= error;
@@ -260,7 +264,7 @@ class LogSink {
         out[k] = "[REDACTED]";
         continue;
       }
-      // 메시지 패턴은 글 값 모두에 건다. Error는 stack이 msg와 err 둘에 실린다(logger.ts)
+      // 메시지 패턴은 글 값 모두에 건다. Error는 stack이 msg와 err 둘에 담긴다(logger.ts)
       out[k] = k === "args" ? safeArgs(v) : typeof v === "string" ? clipText(redactText(v)) : v;
     }
     return out as LogRecord;
@@ -279,7 +283,7 @@ class LogSink {
     // 카테고리 배지: sub 바인딩(하위 카테고리, pino child) 있으면 [category/sub]
     const catLabel = rec.category ? (rec.sub ? `${rec.category}/${rec.sub}` : rec.category) : rec.sub || "";
     const cat = catLabel ? paint(catColor(rec.category || rec.sub || ""), ` [${catLabel}]`) : "";
-    // 태그(카테고리와 따로 붙는 라벨)는 배지 뒤에 #tag로
+    // 태그(카테고리와 따로 붙는 라벨)는 배지 뒤에 #tag로 붙인다
     const tagsRaw = Array.isArray(rec.tags) && rec.tags.length ? " " + rec.tags.map((t) => `#${t}`).join(" ") : "";
     const tags = tagsRaw ? paint(style("gray"), tagsRaw) : "";
 
@@ -287,7 +291,8 @@ class LogSink {
     // 호출부가 이미 색을 넣었으면 덧칠하지 않는다(ANSI가 겹치면 리셋 위치가 어긋난다).
     const msg = HAS_ANSI.test(raw) ? raw : paint(TEXT_COLOR[name], raw);
 
-    (rec.level >= LEVELS.error ? REAL.error : REAL.log)(`${tag}${cat}${tags} ${msg}`);
+    const time = paint(style("gray"), lineTime(rec.time));
+    (rec.level >= LEVELS.error ? REAL.error : REAL.log)(`${time} ${tag}${cat}${tags} ${msg}`);
   }
 
   _toWire(rec: LogRecord): WireEntry {
@@ -307,12 +312,11 @@ class LogSink {
   }
 
   /**
-   * 관리자 로그 스트림 구독. limits는 대시보드 SSE와 같은 설정(`SSE_MAX_CONNECTIONS`, `SSE_HEARTBEAT_SEC`)이고,
-   * 상한은 대시보드 SSE처럼 사용자마다 센다(userKey: 디스코드 사용자 id).
+   * 관리자 로그 스트림 구독. limits는 대시보드 SSE와 같은 설정이고, 상한은 사용자마다 센다(userKey: 디스코드 사용자 id).
    * after: 화면이 마지막으로 받은 줄의 SSE id("기동시각.번호"). 이 실행의 것이면 그 뒤 줄만 보낸다. 다른 실행의 것이면(봇을 다시 시작함)
-   * reset을 먼저 보내고 전부. 없으면(처음 연결) 전부. 이어 받을 줄이 쌓아 둔 줄 밖으로 이미 밀려났으면 gap(받지 못한 줄 수)을 줄보다 먼저 보낸다.
+   * reset을 먼저 보내고 전부 보낸다. 없으면(처음 연결) 전부 보낸다. 이어 받을 줄이 쌓아 둔 줄 밖으로 이미 밀려났으면 gap(받지 못한 줄 수)을 줄보다 먼저 보낸다.
    *
-   * 상한을 넘으면 아무것도 쓰지 않고 false(부른 경로가 문제 응답을 보낸다). 느린 소비자는 record가 정리한다(쌓인 양을 본다).
+   * 상한을 넘으면 아무것도 쓰지 않고 false(호출한 경로가 문제 응답을 보낸다). 느린 소비자는 record가 정리한다(쌓인 양을 본다).
    */
   addClient(res: SseClient, userKey: string, limits: StreamLimits, after = "") {
     const { maxPerUser } = limits;
@@ -357,14 +361,14 @@ class LogSink {
     return true;
   }
 
-  // SSE 한 줄. id를 실어 브라우저가 재연결할 때 마지막 id(Last-Event-ID)를 보내게 한다
+  // SSE 한 줄. id를 담아 브라우저가 재연결할 때 마지막 id(Last-Event-ID)를 보내게 한다
   _frameOf(entry: WireEntry) {
     return `id: ${this.boot}.${entry.id}\ndata: ${JSON.stringify(entry)}\n\n`;
   }
 
   /**
    * 유휴 연결이 프록시 타임아웃에 끊기지 않게 주석 프레임을 보낸다(대시보드 SSE와 같은 방식).
-   * 간격이 바뀌었으면 다시 건다(운영 설정값을 저장하면 조립이 부른다). 아직 연결이 없었으면 걸지 않는다
+   * 간격이 바뀌었으면 다시 건다. 아직 연결이 없었으면 걸지 않는다
    */
   syncHeartbeat(ms: number) {
     if (!this.clients.size && !this._heartbeat) return;

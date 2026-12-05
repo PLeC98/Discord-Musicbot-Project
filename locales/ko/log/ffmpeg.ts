@@ -1,4 +1,7 @@
-// 로그 문구: ffmpeg(ffmpeg 분류). 받기와 설치, 실행 파일 찾기, 기능 확인, 프로세스, 음량 측정
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: ffmpeg(ffmpeg 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 
@@ -37,7 +40,7 @@ const ffmpeg = {
   stateBuildInvalid: () => `빌드 기록 형식이 올바르지 않음`,
   stateRejectedInvalid: () => `물린 릴리스 목록 형식이 올바르지 않음`,
   statePinInvalid: () => `고정 형식이 올바르지 않음`,
-  loudnessStalled: ({ seconds }: { seconds: number }) => `진행이 ${seconds}초 멈춤`,
+  jobStalled: ({ seconds }: { seconds: number }) => `진행이 ${seconds}초 멈춤`,
   loudnessUnreadable: () => `ebur128 줄이나 요약을 읽지 못함`,
   loudnessLinesMismatch: ({ lines, durationSec }: { lines: number; durationSec: number }) => `100ms 줄 ${lines}개, 길이 ${durationSec}초와 맞지 않음`,
   loudnessNoGatedFrames: () => `게이트를 넘은 프레임이 없음`,
@@ -46,14 +49,13 @@ const ffmpeg = {
   loudnessSelfTestMismatch: ({ lines, integrated, truePeak }: { lines: number; integrated: string; truePeak: string }) => `줄 ${lines}개, 통합 볼륨 ${integrated}, 피크 ${truePeak}`,
   /** closedByUs: 출력을 닫기 전에 이미 실패했다. detailSuffix: ": 표준 오류의 끝"(없으면 빈 글) */
   exitedFailed: ({ job, exit, closedByUs, detailSuffix }: { job: string; exit: string; closedByUs: boolean; detailSuffix: string }) => `ffmpeg(${job}) 종료 코드 ${exit}${closedByUs ? "(출력을 닫기 전에 이미 실패)" : ""}${detailSuffix}`,
-  /** exit: 종료 코드나 신호(둘 다 없으면 null) */
+  /** exit: 종료 코드나 신호 */
   candidateProbeExited: ({ path, source, exit }: { path: string; source: string; exit: number | string | null }) => `ffmpeg 후보 실행 확인(-version) 실패: ${path} | 출처=${source} | 원인=종료 코드 ${exit ?? "없음"}`,
   sourceInstalled: () => `설치본`,
   sourcePrevious: () => `이전 설치본`,
   ffmpegResolved: ({ version, source, path }: { version: string; source: string; path: string }) => `ffmpeg ${version} (${source}: ${path})`,
   /** https, hls: 이 빌드에 https 프로토콜, hls 디먹서가 있다 */
   liveUnsupported: ({ https, hls }: { https: boolean; hls: boolean }) => `이 ffmpeg 빌드는 라이브(HLS) 재생을 지원하지 않음(https:${https ? "있음" : "없음"}, hls:${hls ? "있음" : "없음"}). \`pnpm run install:ffmpeg\`로 다운로드한 빌드를 쓰거나 FFMPEG_PATH를 확인하세요`,
-  /** code: ffmpeg 종료 코드(모르면 null) */
   measureExited: ({ code }: { code: number | null }) => `ffmpeg 종료 코드 ${code ?? "없음"}`,
   selfTestExited: ({ code }: { code: number | null }) => `종료 코드 ${code ?? "없음"}`,
   downloadIdle: ({ seconds, url }: { seconds: number; url: string }) => `${seconds}초 동안 받은 것이 없어 끊음. ${url}`,

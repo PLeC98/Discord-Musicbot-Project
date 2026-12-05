@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-devices.ts, routes/login-devices.ts: 로그인한 기기 목록, 하나씩, 모두 로그아웃.
 // 진짜 OAuth 경로(가짜 디스코드)로 쿠키 셋을 로그인시킨다: 같은 사용자 둘, 다른 사용자 하나. 세션은 임시 SQLite.
 
@@ -25,7 +28,7 @@ import config from "../../src/config/index.ts";
 import { sessionCookieName } from "../../src/dashboard/cookies.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -176,7 +179,7 @@ test("하나 끊기, 모두 끊기: 최근 로그인만, 끊는 세션의 디스
   const all = await pc.go("/api/me/devices/sign-out-others", { method: "POST" });
   assert.deepEqual(await all.json(), { count: 1 });
   await new Promise((done) => setImmediate(done));
-  assert.equal(revoked.length, 1, "끊은 세션마다 토큰 폐기");
+  assert.equal(revoked.length, 0, "이 기기의 세션이 남아 디스코드 토큰을 폐기하지 않는다(폐기는 승인 단위라 이 기기의 토큰까지 죽는다)");
   assert.equal((await pc.list()).devices.length, 1);
   for (const gone of [phone, tablet]) assert.equal((await gone.go("/api/me/devices")).status, 401, "끊긴 기기는 로그아웃됐다");
   assert.equal((await other.list()).devices.length, 1, "다른 사용자는 그대로");
@@ -188,7 +191,7 @@ test("기록이 없으면 다음 요청 때 현재 요청 정보로 만들고, �
   const sid = (store.sessionsOf("u5")[0] ?? { sid: "" }).sid;
   store.db.prepare("DELETE FROM session_devices WHERE sid = ?").run(sid);
   const listed = (await pc.list()).devices[0];
-  assert.equal(listed.known, true, "목록을 부른 요청이 기록을 만들었다");
+  assert.equal(listed.known, true, "목록을 호출한 요청이 기록을 만들었다");
   const first = openRecord(sid, store.readDevice(sid));
   await pc.list();
   const again = openRecord(sid, store.readDevice(sid));
@@ -289,7 +292,7 @@ test("다른 기기 로그아웃의 삭제가 실패하면 성공으로 응답�
     assert.equal(res.status, 503);
     const body = (await res.json()) as Unsaved;
     assert.deepEqual([body.code, body.signedOutCount, body.unsavedCount], ["sign-out-unsaved", 0, 2], "다른 기기 하나와 이 기기의 이전 세션");
-    assert.deepEqual(res.headers.getSetCookie(), [], "새 세션 쿠키를 싣지 않는다");
+    assert.deepEqual(res.headers.getSetCookie(), [], "새 세션 쿠키를 담지 않는다");
     assert.equal((await phone.go("/api/me/devices")).status, 401, "끊은 쿠키는 이 실행에서 쓸 수 없다");
     assert.equal((await pc.go("/api/me/devices")).status, 401, "이 기기도 로그아웃됐다");
     assert.equal(store.unsavedOf("unsaved1").length, 2);
@@ -328,14 +331,14 @@ test("끊을 세션의 디스코드 토큰을 읽지 못해도(DB 오류) 세션
   const phone = device(IPHONE);
   await pc.login("token-throws");
   await phone.login("token-throws");
-  const real = store.readDiscordToken;
-  store.readDiscordToken = () => {
+  const real = store.readDiscordTokens;
+  store.readDiscordTokens = () => {
     throw new Error("database is locked");
   };
   try {
     assert.equal(((await (await pc.go("/api/me/devices/sign-out-others", { method: "POST" })).json()) as SignedOut).count, 1);
   } finally {
-    store.readDiscordToken = real;
+    store.readDiscordTokens = real;
   }
   assert.equal((await phone.go("/api/me/devices")).status, 401);
 });
@@ -368,7 +371,7 @@ test("로그인 뒤 2분 안에 복사한 쿠키도 다른 기기 로그아웃 �
   await pc.go("/view-as", { method: "POST", headers: { "x-change": "old-token" } });
   const [before] = store.sessionsOf("rotate");
   const oldSid = before!.sid;
-  const was = { data: rowData(oldSid), token: store.readDiscordToken(oldSid), record: openRecord(oldSid, store.readDevice(oldSid)) };
+  const was = { data: rowData(oldSid), token: store.readDiscordTokens(oldSid), record: openRecord(oldSid, store.readDevice(oldSid)) };
   const thief = copied(pc.cookie());
   assert.equal((await thief("/api/me/devices")).status, 200, "복사한 쿠키는 이 기기와 같은 세션이다");
 
@@ -384,7 +387,7 @@ test("로그인 뒤 2분 안에 복사한 쿠키도 다른 기기 로그아웃 �
   assert.deepEqual([now.loginAt, now.viewAs], [was.data.loginAt, "user"], "로그인 시각(절대 기한이 늘지 않게)과 view-as는 그대로");
   assert.equal(was.data.csrfToken, "old-token");
   assert.equal(now.csrfToken, undefined, "CSRF 토큰은 옮기지 않는다(다음 요청이 새로 받는다)");
-  assert.equal(store.readDiscordToken(after.sid), was.token);
+  assert.deepEqual(store.readDiscordTokens(after.sid), was.token);
   assert.equal(openRecord(after.sid, store.readDevice(after.sid))?.signedInAt, was.record?.signedInAt, "기기 기록의 로그인 시각도 그대로");
   assert.equal((await pc.go("/api/me/devices")).status, 200, "이 기기는 새 쿠키로 이어진다");
 });
@@ -396,11 +399,11 @@ test("같은 쿠키로 다른 기기 로그아웃을 동시에 두 번 누르면
   const [a, b] = await Promise.all([pc.go("/api/me/devices/sign-out-others", { method: "POST" }), twin("/api/me/devices/sign-out-others", { method: "POST" })]);
   assert.deepEqual([a.status, b.status].sort(), [200, 401]);
   const loser = a.status === 401 ? a : b;
-  assert.deepEqual(loser.headers.getSetCookie(), [], "진 쪽은 쿠키를 싣지 않는다");
+  assert.deepEqual(loser.headers.getSetCookie(), [], "진 쪽은 쿠키를 담지 않는다");
   assert.equal(store.sessionsOf("rotate-twice").length, 1);
 });
 
-test("이전 세션 id로 나가 있던 요청은 세션 id를 바꾼 뒤 끝나도 이전 쿠키를 싣지 않는다(새 쿠키를 덮지 않는다)", async () => {
+test("이전 세션 id로 나가 있던 요청은 세션 id를 바꾼 뒤 끝나도 이전 쿠키를 담지 않는다(새 쿠키를 덮지 않는다)", async () => {
   const pc = device(CHROME);
   await pc.login("rotate-inflight");
   let entered: () => void = () => {};

@@ -1,5 +1,7 @@
-// 응답 상태와 부른 순서를 흉내 내는 가짜 상호작용. src/ui/delivery는 replied, deferred로 분기하므로
-// reply, deferReply, deferUpdate가 그 값을 바꿔야 응답 분기 테스트가 헛되이 통과하지 않는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 응답 상태(replied, deferred)와 호출한 순서를 흉내 내는 가짜 상호작용. reply, deferReply, deferUpdate가 그 값을 바꿔야 src/ui/delivery의 분기 테스트가 헛되이 통과하지 않는다.
 // 보낸 것은 flags로 본인(self), 모두(all)를 구분해 calls에 적는다
 
 import { MessageFlags, type RepliableInteraction } from "discord.js";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/settings-nudge.ts: 서버 설정이 바뀌면 대시보드에 알린다. 볼륨만 바뀐 것은 알리지 않는다
 
 import { test, after } from "node:test";

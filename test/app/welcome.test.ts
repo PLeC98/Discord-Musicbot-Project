@@ -1,4 +1,7 @@
-// src/app/welcome.ts: 봇이 새 서버에 들어왔을 때의 안내 메시지. 올릴 채널 고르기, 끄기, 들어온 지 오래된 서버는 올리지 않기, 화면(수정본 저장소, 대시보드, 서버 이름).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/app/welcome.ts: 봇이 새 서버에 들어왔을 때의 안내 메시지. 올릴 채널 고르기, 끄기, 들어온 지 오래된 서버는 올리지 않기, 화면.
 // 서버 설정(전용 채널)은 진짜를 임시 DB로 쓴다
 
 import { withTestLanguage } from "../helpers/test-language.ts";

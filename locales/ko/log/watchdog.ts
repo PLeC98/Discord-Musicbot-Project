@@ -1,4 +1,7 @@
-// 로그 문구: 재생 감시(watchdog 분류). 멈춤, 끊김 판정과 트랙 종료
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 재생 감시(watchdog 분류)
 
 const watchdog = {
   phaseChanged: ({ from, to, detail }: { from: string; to: string; detail: string }) => `재생 단계: ${from} → ${to}${detail}`,

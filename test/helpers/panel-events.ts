@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 플레이어 알림(src/player/events)을 화면 가짜처럼 적는다. player를 주면 그 플레이어의 알림만 적는다. 끝나면 stop()으로 뗀다.
 //
 //   refresh → "update", ended → "end:<reason>", started → "create:<곡 제목>", released → "webhook:<채널 id>"

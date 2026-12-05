@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 문구: pnpm install의 첫 단계(install 분류). node_modules 없이 돈다
 
 const install = {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡을 못 틀었을 때 그 원인이 어디까지 닿는가. 넘길지, 셀지, 그 곡에서 멈출지를 이것으로 정한다(player의 실패 처리).
 //   track       이 곡만 안 된다. 다음 곡은 된다 → 넘기고 세지 않는다
 //   environment 봇, 망, 음원 서비스가 지금 안 된다. 다음 곡도 같이 안 된다 → 넘기지 않고 그 곡에서 멈춘다(넘기면 멀쩡한 대기열을 태운다)

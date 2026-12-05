@@ -1,5 +1,8 @@
-// 봇 문구 번들을 만든다(봇 진입점 ui/text/index, 화면도 쓰는 진입점 ui/text/shared가 같이 쓴다, Node 없는 모듈).
-// 만드는 일은 infra/text-bundle이 하고, 여기서는 봇 문구만의 것(통째로 채울 모듈, 바꾸지 않을 함수, 오류 안내의 표를 찾는 함수)을 넘긴다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇 문구 번들을 만든다(ui/text/index, ui/text/shared가 같이 쓴다, Node 없는 모듈).
+// 만드는 일은 infra/text-bundle에 기대고, 여기서는 봇 문구만의 것을 넘긴다
 
 import { BASE_LANGUAGE, TEST_LANGUAGE, type TextLanguage } from "../../rules/languages.ts";
 import { bundles as textBundles } from "../../infra/text-bundle.ts";

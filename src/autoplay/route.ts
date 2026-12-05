@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 자동재생 한 곡을 선택한다. 소스에서 후보를 불러와 틀 수 있는 트랙으로 바꾸는 데까지가 여기 몫이다.
 //
 // 소스가 무엇을 주느냐에 따라 길이 셋으로 분기한다. 후보에 어느 필드가 찼는지가 그것을 정한다.
@@ -44,7 +47,7 @@ type Played = { title?: string | null; artist?: string | null; audioUrl?: string
 type Rejectable = Pick<Candidate, "title" | "artist" | "youtubeUrl" | "audioUrl">;
 /** 장르 설정. 소스 목록과 필터 설정 */
 type PickConfig = FilterConfig & { sources?: GenreSource[]; genreName?: string };
-// AI 보조에서 부르는 필드만
+// AI 보조에서 호출하는 필드만
 type Assist = {
   filter<T extends Judged>(candidates: T[], about: { genre?: string; confident: boolean; pick?: AiPick }): Promise<T[]>;
   accepts(track: PickedTrack, about: { genre?: string; pick?: AiPick }): Promise<boolean>;
@@ -144,7 +147,7 @@ function requestKeyOf(cand: Partial<Candidate>): string {
   return `${cand.platform || "autoplay"}:${key || `${cand.artist ?? ""}|${cand.title ?? ""}`}`;
 }
 
-/** 트랙의 id는 영상 id다. 검색이 준 것이 없으면 주소에서 */
+/** 트랙의 id는 영상 ID다. 검색이 준 것이 없으면 주소에서 뽑는다 */
 const videoIdOf = (video: Video) => (typeof video.id === "string" && video.id) || links.extractVideoId(video.url) || undefined;
 
 /**
@@ -169,23 +172,23 @@ function fromYouTube(video: Video, cand: Candidate): PickedTrack {
     audioUrl: videoUrl,
     platform: sourced ? cand.platform || "youtube" : "youtube",
     duration: Number(video.durationSec || video.duration) || 0,
-    // 썸네일은 소리를 따라간다. 영상으로 트니 그 영상의 썸네일을 쓰고, 없을 때만 출처 것(포스터, 작은 PV 이미지)
+    // 썸네일은 소리를 따라간다. 영상으로 트니 그 영상의 썸네일을 쓰고, 없을 때만 출처 것(포스터, 작은 PV 이미지)을 쓴다
     thumbnail: artOfVideo(video) || cand.thumbnail || null,
     id: videoIdOf(video),
   };
 }
 
-/** 영상의 썸네일. 영상 id로 만들고, id를 모르면 받은 썸네일 */
+/** 영상의 썸네일. 영상 ID로 만들고, id를 모르면 받은 썸네일을 쓴다 */
 function artOfVideo(video: Video): string | null {
   const id = videoIdOf(video);
   return typeof id === "string" && /^[\w-]{11}$/.test(id) ? youtubeArt(id) : artOf(video.thumbnail);
 }
 
 /**
- * 소스가 준 음원 파일 하나(AnimeThemes, AnisongDB)를 재생 가능한 트랙으로.
+ * 소스가 준 음원 파일 하나(AnimeThemes, AnisongDB)로 재생 가능한 트랙을 만든다.
  *
  * `directSource.getInfo`를 거치지 않는다(요청 하나를 아낀다). 거쳐도 쓸 것이 없다: 제목은 파일 이름, 파일 태그, 아티스트, 이미지는 비어 있다.
- * 소스 API에서 불러온 이름과 표지를 그대로 싣는다.
+ * 소스 API에서 불러온 이름과 표지를 그대로 담는다.
  */
 const fromAudio = (cand: Candidate & { audioUrl: string }): PickedTrack => ({
   title: cand.title,
@@ -203,7 +206,7 @@ const fromAudio = (cand: Candidate & { audioUrl: string }): PickedTrack => ({
   id: cand.sourceKey,
 });
 
-// 바깥 경계. 테스트는 가짜 Deps를 넘겨 진짜 소스, 검색, 링크 데이터, AI 보조를 부르지 않는다
+// 바깥 경계. 테스트는 가짜 Deps를 넘겨 진짜 소스, 검색, 링크 데이터, AI 보조를 호출하지 않는다
 const REAL: Deps = {
   search: (query, limit) => youtubeSource.searchVideos(query, limit),
   pinned: (requestKey) => pinnedSources.getPin(requestKey),
@@ -221,7 +224,7 @@ const REAL: Deps = {
 // artist+title로 유튜브에서 그 곡을 찾는다. 길이를 아는 후보는 그 값을 넘겨 길이 신호를 켠다.
 async function findOnYouTube(cand: Candidate, genre: string | undefined, { search, assist }: Deps, pick: AiPick) {
   const target = { title: cand.title, artist: cand.artist, durationSec: Number(cand.durationSec) || 0 };
-  // searchCandidates는 thumbnail을 실어 와야 한다. Last.fm, LB Radio는 표지를 안 주므로 영상 썸네일이 유일한 이미지다.
+  // searchCandidates는 thumbnail을 담아 와야 한다. Last.fm, LB Radio는 표지를 안 주므로 영상 썸네일이 유일한 이미지다.
   // 빠지면 앨범아트 위치에 디스코드의 빈 이미지가, 대시보드에는 파일 아이콘이 표시된다.
   const { candidates } = await match.searchCandidates(target, search, "cheap");
   if (!candidates.length) return null;
@@ -229,7 +232,7 @@ async function findOnYouTube(cand: Candidate, genre: string | undefined, { searc
   let { best, confidence, ranked } = match.rankCandidates(candidates, target);
   if (!best) return null;
 
-  // 규칙이 선택한 뒤에 AI 보조에게 한 번 더 묻는다. 꺼져 있거나 못 부르면 같은 배열이 그대로 돌아온다.
+  // 규칙이 선택한 뒤에 AI 보조로 한 번 더 확인한다. 꺼져 있거나 호출하지 못하면 같은 배열이 그대로 돌아온다.
   const kept = await assist.filter(candidates, { genre, confident: confidence === "high", pick });
   if (kept !== candidates) {
     ({ best, confidence, ranked } = match.rankCandidates(kept, target));
@@ -239,7 +242,7 @@ async function findOnYouTube(cand: Candidate, genre: string | undefined, { searc
   if (!CONFIDENCE_OK.has(confidence)) return null;
   if (!upgradeWorthIt(cand, confidence, ranked[0])) return null;
   // 이름으로 찾아온 것도 이미 못 튼다고 표시된 영상일 수 있다
-  return isDead(best.url) ? null : best;
+  return isDead(best.url) ? null : { video: best, confidence };
 }
 
 /**
@@ -267,7 +270,7 @@ async function fromGivenVideo(cand: Candidate, limits: Limits, genre: string | u
     log.debug(L.autoplay.candidateFiltered({ reason: verdict.reason ?? "", detail: verdict.detail ?? "", source: cand.sourceKey, title: logTitle(track.title) }));
     return null;
   }
-  // 검색으로 얻은 것(키워드)만 AI 보조에게 한 번 더 묻는다. 주소를 직접 주는 소스는 출처가 곧 정답이다.
+  // 검색으로 얻은 것(키워드)만 AI 보조로 한 번 더 확인한다. 주소를 직접 주는 소스는 출처가 곧 정답이다.
   // AI 판정이 규칙보다 나은 것이 이 경로다.
   if (cand.fromSearch && !(await assist.accepts(track, { genre, pick }))) return null;
   return track;
@@ -277,9 +280,9 @@ async function fromGivenVideo(cand: Candidate, limits: Limits, genre: string | u
  * 후보 하나를 틀 수 있는 트랙으로 바꾼다. 못 바꾸면 null.
  * @param cand   소스가 준 후보
  * @param limits autoplayFilter.prepare의 결과
- * @param genre 장르 이름. AI 보조가 "이 장르가 맞나"를 물을 때만 쓴다
+ * @param genre 장르 이름. AI 보조가 "이 장르가 맞나"를 확인할 때만 쓴다
  * @param deps  바깥 경계(REAL). 생략하면 진짜
- * @param pick  선택 하나(AI 보조가 그 안에서 한 번 실패하면 나머지는 다시 부르지 않는다). 생략하면 이 후보 하나
+ * @param pick  선택 하나(AI 보조가 그 안에서 한 번 실패하면 나머지는 다시 호출하지 않는다). 생략하면 이 후보 하나
  */
 async function resolve(cand: Candidate, limits: Limits, genre?: string, deps: Deps = REAL, pick: AiPick = { failed: false }): Promise<PickedTrack | null> {
   const kind = candidateKind(cand);
@@ -296,9 +299,10 @@ async function resolve(cand: Candidate, limits: Limits, genre?: string, deps: De
   if (kind === "search") {
     const ledger = fromLedger(cand, deps.known(requestKeyOf(cand)));
     if (ledger) return ledger;
-    const best = await findOnYouTube(cand, genre, deps, pick);
-    if (best) {
-      const track = fromYouTube(best, cand);
+    const found = await findOnYouTube(cand, genre, deps, pick);
+    if (found) {
+      const track = fromYouTube(found.video, cand);
+      track.requestMeta = { autoplay: { confidence: found.confidence } };
       const verdict = autoplayFilter.judge(track, limits);
       // 길이를 넘긴 후보는 youtubeMatch가 이미 필터링했다. 모르는 후보만 여기서 한 번 더 본다.
       const needsFilter = !cand.durationSec;
@@ -366,6 +370,8 @@ async function pickTrack(cfg: PickConfig | null | undefined, recent: Array<Playe
       if (track) {
         // 어느 소스에서 어떻게 왔는지. 뭐가 이상할 때 이것부터 본다
         track.pickedFrom = source.type;
+        // 청취 기록이 남기는 후보의 가수와 곡, 가수가 무엇인지, 소스가 따로 준 값(작품 등), 유튜브에서 찾았으면 그 확신도
+        track.requestMeta = { ...track.requestMeta, autoplay: { source: source.type, artist: cand.artist || null, title: cand.title, artistIs: cand.artistIs ?? null, ...cand.meta, ...track.requestMeta?.autoplay } };
         return track;
       }
     }

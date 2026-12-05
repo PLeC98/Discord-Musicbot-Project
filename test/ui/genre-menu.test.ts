@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/genre-menu.ts: 자동재생 장르 선택 화면.
 //
 // 켜기(버튼)와 끄기, 명령이 한 빌더를 지나는지 잠가 둔다(각자 만들면 한쪽만 어긋난다). 선택한 값은 식별자(키), 보이는 것은 라벨(label, 없으면 식별자).

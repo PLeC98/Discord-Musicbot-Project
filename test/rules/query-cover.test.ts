@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/query-cover.ts: 연령 인증이 걸린 검색어를 스포티파이 1위 곡의 것으로 볼지
 
 import { test } from "node:test";

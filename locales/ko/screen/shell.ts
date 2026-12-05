@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 틀: 위 막대, 세로 막대, 계정 메뉴, 알림함, 세션, 시계, 없는 주소
 
 const notFoundTitle = "페이지 없음";
@@ -7,6 +10,7 @@ const notFound = "페이지를 찾을 수 없어요!\n주소가 잘못되었거�
 const topBar = "상단 바";
 const serverList = "서버 목록";
 const serverSettingsSuffix = "- 서버 설정";
+const serverStatsSuffix = "- 서버 통계";
 const adminPanel = "운영자 패널";
 const openMenu = "메뉴 열기";
 /** 권한 수준 오버라이드 중임을 알리는 줄. tier는 선택한 계층의 이름 */
@@ -24,7 +28,32 @@ const allServers = "모든 서버";
 // 계정 메뉴
 const brightness = "화면 밝기";
 const settings = "설정";
+/** 탭 페이지(운영자 패널, 설정)의 검색: label 레일과 검색칸의 이름, results 결과 목록의 이름(읽어 준다), empty 결과 없음 */
+const panelSearch = { label: "검색", results: "검색 결과", empty: "일치하는 항목이 없어요" };
+const myStats = "내 통계";
+const myRecap = "내 리캡";
 const licenses = "라이선스";
+/** 계정 메뉴의 더 알아보기(소스 코드, 라이선스). sourceCode: 저장소가 GitHub, GitLab이 아닐 때의 이름 */
+const learnMore = "더 알아보기";
+const sourceCode = "소스 코드";
+/** 비공개 세션(계정 메뉴와 그 창). until은 끝나는 때(시각, 오늘이 아니면 날짜도), minutes는 길이(분) */
+const incognito = {
+  label: "비공개 세션",
+  activeUntil: (until: string) => `${until}까지 기록하지 않아요`,
+  title: "비공개 세션",
+  body: "고른 시간 동안 내 청취 기록을 남기지 않아요. 지금 듣는 곡부터 적용되고, 서버 통계에는 그대로 들어가요.",
+  activeBody: (until: string) => `${until}까지 내 청취 기록을 남기지 않아요. 끝내면 지금부터 다시 기록해요.`,
+  length: "기록하지 않을 시간",
+  custom: "직접 입력",
+  hours: "시간",
+  mins: "분",
+  minutes: (m: number) => [Math.floor(m / 60) ? `${Math.floor(m / 60)}시간` : "", m % 60 ? `${m % 60}분` : ""].filter(Boolean).join(" "),
+  start: "시작",
+  end: "종료",
+  started: (until: string) => `비공개 세션을 시작했어요. ${until}까지 기록하지 않아요.`,
+  ended: "비공개 세션을 끝냈어요. 지금부터 다시 기록해요.",
+  failed: "비공개 세션 설정을 바꾸지 못했어요.",
+};
 const logout = "로그아웃";
 const logoutFailed = "로그아웃하지 못했어요.";
 /** 계정이 바뀐 탭의 버튼 */
@@ -55,7 +84,7 @@ const loginAgainBody = "로그인 창에서 다시 로그인하면 이 탭에서
 const later = "나중에";
 const loggedIn = "로그인했어요";
 const openLoginWindow = "로그인 창 열기";
-/** 로그인 창을 연 뒤 대화상자에 */
+/** 로그인 창을 연 뒤 대화상자에 보이는 말 */
 const loginWindowOpen = "로그인 창에서 로그인을 마치면 그 창은 자동으로 닫히고 여기서 이어서 할 수 있어요.";
 /** 로그인 창의 끝(/login-done) */
 const loginDoneTitle = "로그인했어요";
@@ -78,6 +107,7 @@ export {
   topBar,
   serverList,
   serverSettingsSuffix,
+  serverStatsSuffix,
   adminPanel,
   openMenu,
   viewingAs,
@@ -90,7 +120,13 @@ export {
   allServers,
   brightness,
   settings,
+  panelSearch,
+  myStats,
+  myRecap,
   licenses,
+  learnMore,
+  sourceCode,
+  incognito,
   logout,
   logoutFailed,
   reload,

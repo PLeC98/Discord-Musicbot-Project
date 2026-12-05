@@ -1,4 +1,7 @@
-// 로그 파일 보기의 모양(/api/admin/logs/files, /api/admin/logs/file, /api/admin/logs/file/download). 봇과 화면이 같이 읽으므로 Node를 부르지 않는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 파일 보기의 모양(/api/admin/logs/files, /api/admin/logs/file, /api/admin/logs/file/download). 봇과 화면이 같이 읽으므로 Node를 import하지 않는다.
 // 줄은 실시간 로그와 같은 필드이고(levels의 WireFields), 필터도 실시간 로그와 같다(matchesLog).
 // 페이지는 파일 안의 바이트 위치(offset)로 넘긴다. 지금 쓰는 파일은 꽉 차면 이름이 바뀌어 떼어지므로, 파일은 첫 줄의 시각(since)으로 알아본다
 
@@ -51,4 +54,7 @@ function matchesLog(line: Pick<WireFields, "level" | "text" | "category" | "sub"
 }
 
 export { FILE_PAGE_LINES, FILE_PAGE_MAX, AT_AFTER_LINES, LOG_SEARCH_MAX, matchesLog };
-export type { LogFile, LogFileList, FileLine, FilePage, LogFilter };
+/** 운영자 감사 기록 파일 목록(최신순). 감사 기록(audit-날짜)과 파기 기록(erasures-월) 파일 */
+type AuditFileList = { files: Array<{ name: string; bytes: number }> };
+
+export type { LogFile, LogFileList, FileLine, FilePage, LogFilter, AuditFileList };

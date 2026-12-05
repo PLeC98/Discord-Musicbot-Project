@@ -1,12 +1,19 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { defineStore } from "pinia";
 import axios from "axios";
 import { watch } from "vue";
 import { session, live, blocked } from "../composables/session.ts";
 import { eventLink } from "../utils/event-link.ts";
 import { checkSession, useUserStore, withUid } from "./user.ts";
-import type { GuildEvent, GuildList, GuildRow } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildEvent, GuildList, GuildRow, GuildsUnavailable } from "../../../src/dashboard/contract/guilds.ts";
+import { notifyProblem } from "../composables/toasts.ts";
+import { codeLineOf } from "../utils/problem.ts";
+import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
+import { text } from "../text/index.ts";
 
-// 탭 하나에 SSE 연결 하나. 이 연결이 사용자가 볼 수 있는 모든 서버의 "바뀜" 신호를 싣고,
+// 탭 하나에 SSE 연결 하나. 이 연결이 사용자가 볼 수 있는 모든 서버의 "바뀜" 신호를 담고,
 // 서버 목록, 사이드바, 재생 바, 서버 화면이 같이 쓴다(연결 상한이 사용자당이라 화면마다 열면 넘친다).
 // 받는 쪽은 바뀐 서버 ID를 받는다. null이면 어느 서버인지 모른다(끊긴 동안 놓쳤을 수 있다): 전부 다시 읽는다
 type NudgeHandler = (guildId: string | null) => void;
@@ -28,6 +35,20 @@ function changedGuild(data: unknown): string | null {
   }
 }
 
+/** 서버가 SSE 연결을 받아 줄지 묻는다. 거절이면 그 원인을 띠에 적고 열지 않는다. 묻지 못했으면 열어 본다 */
+async function mayOpen(): Promise<boolean> {
+  try {
+    await axios.get("/api/guilds/events/check", { quietSession: true });
+    session.streamRefused = "";
+    return true;
+  } catch (error) {
+    const status = statusOf(error);
+    const code = problemCodeOf(replyOf(error));
+    session.streamRefused = status === undefined ? "" : code ? codeLineOf(code, status) : `HTTP ${status}`;
+    return status === undefined;
+  }
+}
+
 // 연결, 타이머 핸들은 반응성이 필요 없으므로 모듈 스코프에 둔다
 let subscribers = 0;
 let link: ReturnType<typeof eventLink> | null = null;
@@ -44,17 +65,22 @@ export const useGuildsStore = defineStore("guilds", {
   state: () => ({
     guilds: [] as GuildRow[],
     loading: true,
-    /** 디스코드에서 서버 목록을 받지 못해 이미 확인한 서버만 보인다(다시 로그인하면 모두) */
-    relogin: false,
+    /** 디스코드에서 서버 목록을 받지 못해 이미 확인한 서버만 보이는 까닭(없으면 모두 받았다) */
+    unavailable: null as GuildsUnavailable | null,
+    /** 봇의 서버 목록 요청이 실패해 있다(다음에 성공하면 풀린다) */
+    failed: false,
   }),
   actions: {
     async refresh() {
       try {
         const res = await axios.get<GuildList>("/api/guilds");
         this.guilds = res.data.guilds;
-        this.relogin = res.data.relogin === true;
-      } catch {
-        // 지금 목록을 둔다. 원인은 띠(연결 안 됨, 세션 끝)가 알리고, 다음 신호, 주기 읽기에서 회복
+        this.unavailable = res.data.unavailable ?? null;
+        this.failed = false;
+      } catch (error) {
+        // 지금 목록을 그대로 두고, 실패가 이어지는 동안 처음 한 번만 알린다(세션 만료와 연결 끊김은 notifyProblem 이 세션 대화상자와 띠에 맡긴다). 다음 신호나 주기적 갱신에서 복구된다
+        if (!this.failed) notifyProblem(error, text.servers.loadFailed.title);
+        this.failed = true;
       } finally {
         this.loading = false;
       }
@@ -84,7 +110,7 @@ export const useGuildsStore = defineStore("guilds", {
       const opened = eventLink({
         url: () => withUid("/api/guilds/events"),
         open: (url) => new EventSource(url, { withCredentials: true }),
-        check: (quiet) => checkSession(quiet),
+        check: async (quiet) => (await checkSession(quiet)) && mayOpen(),
         events: {
           message: (e) => {
             nudgeAll(changedGuild(e.data));
@@ -94,6 +120,7 @@ export const useGuildsStore = defineStore("guilds", {
         },
         onState: (state) => {
           session.streamDown = state !== "open";
+          if (state === "open") session.streamRefused = "";
           if (state !== "open") {
             missed = true;
             startFallback();
@@ -119,6 +146,7 @@ export const useGuildsStore = defineStore("guilds", {
         stopFallback();
         clearTimeout(nudgeTimer);
         session.streamDown = false;
+        session.streamRefused = "";
         missed = true;
       };
       visHandler = onVisibility;
@@ -140,6 +168,7 @@ export const useGuildsStore = defineStore("guilds", {
       fallbackTimer = undefined;
       clearTimeout(nudgeTimer);
       session.streamDown = false;
+      session.streamRefused = "";
       this.loading = true; // 다음 첫 구독 때 로딩 표시부터 시작
     },
   },

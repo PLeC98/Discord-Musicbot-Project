@@ -1,6 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 디스코드 명령. 누르면 곧바로 하는 일이라 저장 바와 상관없다. 항목마다 이름, 설명, 오른쪽에 하기. 좁으면 버튼이 아래로 -->
-  <BaseCard icon="terminal" :title="T.title">
+  <!-- 디스코드 명령. 누르면 곧바로 하는 일이라 저장 바와 상관없다 -->
+  <BaseCard icon="terminal" :title="T.title" data-search="commands">
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div class="min-w-0 flex-1 basis-56">
         <p class="text-sm font-semibold text-on-surface">{{ T.redeploy.title }}</p>

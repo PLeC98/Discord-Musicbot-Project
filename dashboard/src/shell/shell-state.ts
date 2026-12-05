@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 틀의 상태: 세로 막대를 펼쳤는지와 펼친 폭(이 브라우저에만 기억한다), 위 막대 제목 뒤에 붙일 말(휴대폰에서 지금 보는 탭 등)
 
 import { reactive } from "vue";
@@ -17,15 +20,17 @@ const shell = reactive({
   sidebarWidth: Number.isFinite(storedWidth) && storedWidth > 0 ? clampWidth(storedWidth) : SIDEBAR_WIDTH.initial,
   /** 휴대폰 위 막대 제목 뒤에 " - 이것"(화면이 정한다, 없으면 빈 글) */
   subtitle: "",
-  /** 바탕화면 높이(px). App이 잰다. 화면 아래에 붙는 시트(휴대폰 대기열 바텀 시트)가 높이를 계산한다 */
+  /** 바탕화면 높이(px). 화면 아래에 붙는 시트(휴대폰 대기열 바텀 시트)가 높이를 계산하는 데 쓴다 */
   deskHeight: 0,
   /**
-   * 화면이 바탕화면 높이에 딱 맞고 스크롤하지 않는다(휴대폰 서버 화면. 화면이 정한다). 그동안 바탕화면은 스크롤바 자리를 비워 두지 않는다:
-   * 비워 두면 화면 폭이 그만큼 좁아져 가운데가 반 칸 왼쪽으로 가고, 오른쪽 끝에 그린 것(옆 곡 앨범아트)이 그 자리에서 잘린다
+   * 화면이 바탕화면 높이에 딱 맞고 스크롤하지 않는다(휴대폰 서버 화면). 이때 바탕화면은 스크롤바 자리를 비워 두지 않는다:
+   * 비워 두면 화면 폭이 그만큼 좁아져 오른쪽 끝에 그린 것(옆 곡 앨범아트)이 잘린다
    */
   fitsDesk: false,
-  /** 봇 프로필 그림(App이 /api/bot에서 불러온다). 없거나 못 불러오면 null, 모든 서버 아이콘이 기호로 */
+  /** 봇 아바타. 없거나 못 불러오면 null이고, 모든 서버 아이콘이 기호로 그려진다 */
   botAvatar: null as string | null,
+  /** 봇 이름(리캡 카드의 서명). 없으면 null */
+  botName: null as string | null,
 });
 
 function toggleSidebar() {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 후보 목록을 방향키로 오르내리는 기능. 칩 입력(ChipInput)과 태그 선택(TagPicker)이 같이 쓴다.
 // 방향키로 내려간 항목이 잘려 있으면 선택할 수가 없어 눈에 들어오게 밀어 준다
 
@@ -12,7 +15,7 @@ export function useListCursor(panel: Readonly<Ref<HTMLElement | null>>, count: (
 
   watch(at, () => nextTick(() => panel.value?.children[at.value]?.scrollIntoView({ block: "nearest" })));
 
-  /** 위(-1), 아래(+1)로. 끝에서는 돌아간다. 선택한 것이 없으면 위는 마지막 항목, 아래는 첫 항목이다 */
+  /** 위(-1), 아래(+1)로 옮긴다. 끝에서는 돌아간다. 선택한 것이 없으면 위는 마지막 항목, 아래는 첫 항목이다 */
   function move(by: number) {
     const n = count();
     if (!n) return;

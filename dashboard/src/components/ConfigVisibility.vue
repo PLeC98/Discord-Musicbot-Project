@@ -1,6 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 일반 탭: 설정을 어디까지 보일지. 저장 바와 상관없이 곧바로 바뀌고 서버에 남는다(어느 기기로 열어도 같게) -->
-  <BaseCard icon="visibility" :title="T.title">
+  <!-- 설정을 어디까지 보일지. 저장 바와 상관없이 곧바로 바뀌고 서버에 남는다(어느 기기로 열어도 같게) -->
+  <BaseCard icon="visibility" :title="T.title" data-search="visibility">
     <label class="flex items-start gap-3 cursor-pointer">
       <span class="min-w-0 flex-1">
         <span class="block text-sm font-semibold text-on-surface">{{ T.advanced }}</span>

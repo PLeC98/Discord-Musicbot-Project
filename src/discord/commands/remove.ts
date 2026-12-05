@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder } from "discord.js";
 import * as controls from "../../usecases/controls.ts";
 import { controlMessage } from "../../ui/control-messages.ts";
