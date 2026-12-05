@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/best-effort.ts: 실패해도 되는 일은 삼키되, 무엇이 왜 실패했는지 debug 한 줄(로그 문구)로 남긴다
 
 import { test } from "node:test";

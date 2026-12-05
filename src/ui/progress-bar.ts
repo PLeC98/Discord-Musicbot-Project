@@ -1,12 +1,15 @@
-// 재생 진행 막대. 재생 패널과 /nowplaying이 같은 모양을 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 재생 진행 바. 재생 패널과 /nowplaying이 같은 모양을 쓴다.
 
 import { LIVE_MARK, formatDuration } from "./format.ts";
 
 const BAR_LENGTH = 16;
 
 /**
- * `1:30` ▬▬▬●▬▬ `3:20`. 길이를 모르면 핸들을 맨 앞에, 라이브는 끝이 없어 표식만.
- * lengthSec: 채우는 칸의 분모(지금 트는 음원의 길이, player/current-playback의 playingLengthSec). 없으면 totalSec. 글자는 totalSec
+ * `1:30` ▬▬▬●▬▬ `3:20`. 길이를 모르면 핸들을 맨 앞에 두고, 라이브는 표식만 둔다.
+ * lengthSec: 채우는 칸의 분모(지금 트는 음원의 길이). 없으면 totalSec. 적는 길이는 totalSec이다
  */
 function progressBar(currentSec: number, totalSec: number, { live = false, lengthSec = null as number | null } = {}) {
   // 라이브에는 끝이 없어 위치도 길이도 찍지 않고, 경과 시간 자리에 표식을 둔다.

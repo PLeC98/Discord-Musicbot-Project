@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 안내 하나의 모양. 디스코드(ui/frame)와 대시보드가 같이 그린다. 이모지, 색은 그리는 쪽이 topic, severity로 선택한다
 
 import { PROBLEMS, type Code, type NeedsParams, type Params, type ParamsOf } from "../../rules/problems.ts";
@@ -10,11 +13,8 @@ type Notice = { code?: Code; topic: Topic; severity: "error" | "warning"; title:
 /** 안내 하나. 본문이 없으면 필드를 두지 않는다 */
 const noticeOf = (severity: Notice["severity"], topic: Topic, title: string, body?: string): Notice => (body ? { topic, severity, title, body } : { topic, severity, title });
 
-/**
- * 그리는 쪽마다 다른 값의 형식. 디스코드는 채널을 멘션으로, 봇 개발자를 저장소 링크로 적는다(ui/mentions의 discordLook).
- * 대시보드는 글자로 적고, 보고할 곳은 화면이 따로 붙인다(utils/problem)
- */
-type LinkLook = { channel: (id: string) => string; developer: () => string };
+/** 그리는 쪽마다 다른 값의 형식. 디스코드는 채널과 명령을 멘션으로, 봇 개발자를 저장소 링크로 적고, 대시보드는 글자로 적는다. command는 슬래시 명령의 이름 */
+type LinkLook = { channel: (id: string) => string; developer: () => string; command: (name: string) => string };
 
 /** 오류, 거절 안내의 문장표. 언어 모듈(locales/<언어>/bot/errors)이 코드마다 하나씩 둔다 */
 type ErrorTable = { [C in Code]: (p: ParamsOf<C>, look: LinkLook) => Notice };

@@ -1,8 +1,8 @@
-// src/sources/youtube, src/rules/error-kind.ts: yt-dlp 문장을 구분하는 두 쓰임을 한 표로 본다.
-//
-// yt-dlp를 실행하는 곳(ytdlpSpawn)이 실패에 이름을 붙이고(youtubeSource.codeOf), 사용자에게 보일 종류(errorKind)는 그 이름으로 정해진다.
-// 재시도, 폴백(youtubeSource.is*Error)은 같은 문장을 따로 구분한다. 두 쓰임이 같은 문장을 같은 뜻으로 구분하는지 이 표가 본다.
-// "순서"라고 적은 행은 봇 감지 규칙과 겹치는 문장이라 그보다 먼저 봐야 한다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/sources/youtube, src/rules/error-kind.ts: yt-dlp 문장에 붙는 이름(codeOf)과 종류(errorKind), 재시도, 폴백 판별(is*Error)이 같은 문장을 같은 뜻으로 구분하는지 한 표로 본다.
+// "순서"라고 적은 행은 봇 감지 규칙과 겹쳐 그보다 먼저 봐야 하는 문장이다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +60,7 @@ const TABLE: Row[] = [
   ["무언가 알 수 없는 일", "unknown-error", F, F, F, F, F],
 ];
 
-// ytdlpSpawn이 내는 모양: 글은 그대로, 이름은 codeOf
+// ytdlpSpawn이 내는 형식: 글은 그대로, 이름은 codeOf
 const shaped = ytDlpError;
 
 test("오류 분류 표: yt-dlp가 단 이름으로 구분한 종류와 판별 열", () => {
@@ -68,7 +68,7 @@ test("오류 분류 표: yt-dlp가 단 이름으로 구분한 종류와 판별 �
     const e = new Error(msg);
     return [msg, errorKind(shaped(msg)), youtubeSource.isVideoUnavailableError(e), youtubeSource.isAgeRestrictedError(e), youtubeSource.isClientFault(e), youtubeSource.isStaleMediaError(e), youtubeSource.isSkippedClientError(e)];
   });
-  assert.deepEqual(actual, TABLE); // 한 번에 비교해 어긋난 셀을 전부 보인다
+  assert.deepEqual(actual, TABLE); // 한 번에 비교해 어긋난 셀을 전부 보여 준다
 });
 
 test("분류는 stderr가 있으면 그것을 본다(YouTube 쪽). errorKind는 이름만 본다", () => {
@@ -151,7 +151,7 @@ test("errorKind는 이름(code)이 있으면 글보다 먼저 본다", () => {
   const e = Object.assign(new Error("exit 1"), { code: "unavailable-contents" });
   assert.equal(errorKind(e), "unavailable-contents");
   assert.equal(errorKind(Object.assign(new Error("Sign in to confirm you're not a bot"), { code: "yt-age-no-cookies" })), "yt-age-no-cookies");
-  assert.equal(errorKind(Object.assign(new Error("fetch failed"), { code: "ECONNRESET" })), "network-error", "모르는 이름이면 글로 가른다");
+  assert.equal(errorKind(Object.assign(new Error("fetch failed"), { code: "ECONNRESET" })), "network-error", "모르는 이름이면 글로 판별한다");
 });
 
 test("errorKind는 오류 자신 → 원인(cause) → 시스템, 디스코드 번호 순서로 이름을 본다", () => {

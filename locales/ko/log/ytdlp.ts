@@ -1,4 +1,7 @@
-// 로그 문구: yt-dlp(ytdlp 분류). 실행 파일 업데이트와 버전 폴더 정리, 실행 대기, 다운로드 감시, 터미널에서 버전 맞추기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: yt-dlp(ytdlp 분류)
 
 const ytdlp = {
   oldFolderRemoveFailed: ({ folder, error }: { folder: string; error: string }) => `yt-dlp 옛 폴더 삭제 실패(${folder}): ${error}`,
@@ -47,9 +50,8 @@ const ytdlp = {
   laneLookup: () => `곡 찾기`,
   laneBackground: () => `다운로드 및 미리 받기`,
   versionCheckProcess: () => `yt-dlp 버전 확인`,
-  /** pid: 잠금을 쥔 프로세스(모르면 null) */
   otherProcess: ({ pid }: { pid: number | null }) => `다른 프로세스${pid ? `(PID ${pid})` : ""}`,
-  /** 기동 줄. pin: 고정 버전(없으면 null), mode: 업데이트 방식, firstInstall: 이번 기동에 처음 설치했다 */
+  /** 기동 줄. pin: 고정 버전, mode: 업데이트 방식, firstInstall: 이번 기동에 처음 설치했다 */
   binaryReady: ({ version, channel, pin, mode, firstInstall }: { version: string | null; channel: string; pin: string | null; mode: string; firstInstall: boolean }) => `yt-dlp ${version ?? "없음"} | 채널=${channel}${pin ? ` | 고정=${pin}` : ""} | 업데이트=${mode}${firstInstall ? " | 처음 설치" : ""}`,
   updateAvailable: ({ from, to, channel }: { from: string | null; to: string; channel: string }) => `yt-dlp 업데이트 있음: ${from ?? "없음"} → ${to} (${channel}, 업데이트: 운영자 패널 업데이트 탭의 yt-dlp 카드)`,
   channelChangeWhilePinned: ({ pin }: { pin: string }) => `버전을 고정한 동안(${pin})에는 채널만 바꾸지 않습니다. --unpin이나 --pin <태그>를 함께 넣으세요`,

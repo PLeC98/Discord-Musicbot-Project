@@ -1,17 +1,19 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 늘 뜨는 재생 바. 내가 있는 음성 채널에 봇이 있고 재생 중일 때만, 그 서버 화면이 아닐 때 뜬다(그 화면이 전체화면 역할).
        바탕화면 아래 가장자리에서 틀 색으로 자라 올라온 노치이고(양옆이 오목하게 가장자리와 이어진다, 휴대폰은 아래 막대와 하나),
-       배치는 곡, [이전, 재생, 다음 / 진행], 볼륨. 내용은 노치 밑으로 지나간다.
-       태블릿, PC는 양옆을 바깥 틈 + 레일 + 창 사이 틈만큼 비운다. 오목 모서리(28px = 창 16px + 틈 12px)가 레일 아래 모서리(16px)와 같은 중심이 되어, 레일이 오목한 곳에 틈 12px로 끼워진다.
-       노치가 32rem보다 좁으면 안쪽을 줄인다(버튼 영역은 버튼 폭만, 시간 글자를 숨기고 아트를 줄인다). 그래도 24rem 밑으로는 줄이지 않는다.
+       내용은 노치 밑으로 지나간다. 태블릿, PC는 양옆을 바깥 틈 + 레일 + 창 사이 틈만큼 비워, 오목 모서리가 레일 아래 모서리와 같은 중심이 되게 끼운다.
+       노치가 32rem보다 좁으면 안쪽을 줄이고(시간 글자를 숨기고 아트를 줄인다), 24rem 밑으로는 줄이지 않는다.
        그보다 좁은 화면(사이드바를 펼친 좁은 창 등)에서는 노치가 레일 아래쪽에 겹친다 -->
   <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full" enter-active-class="transition-[translate] spring" leave-active-class="transition-[translate] duration-200 ease-accelerate">
     <div v-if="np.visible" class="absolute inset-x-0 bottom-0 z-30 flex justify-center pointer-events-none">
       <!-- 휴대폰 모양은 최대 폭 480px(가로로 눕힌 21:9 화면에서 길게 늘어나지 않게) -->
       <div data-dock class="pointer-events-auto relative w-[calc(100%-2*var(--cr))] max-w-120 md:max-w-none md:w-[max(min(24rem,calc(100%-2*var(--cr))),min(56rem,calc(100%-2*(var(--gap-out)+var(--rail)+var(--gap-in)))))] @container isolate rounded-t-(--r-window) [--cr:var(--r-desk)]">
-        <!-- 막, 뒤 블러: 양옆 오목한 모서리까지 한 장(style.css dock-film) -->
+        <!-- 막, 뒤 블러: 양옆 오목한 모서리까지 한 장이다 -->
         <span class="dock-film" aria-hidden="true"></span>
-        <!-- ── 태블릿, PC ── -->
+        <!-- 태블릿, PC -->
         <div class="hidden md:grid items-center gap-2 h-18 pl-2 pr-4 grid-cols-[minmax(0,1.2fr)_auto_minmax(0,0.6fr)] @lg:pr-5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,0.8fr)]">
           <button type="button" :class="metaBtn" v-tooltip="T.openServer" @click="openServer">
             <TrackArt :track="np.track" size-class="size-10 @lg:size-12 rounded-full" :icon-size="24" />
@@ -26,7 +28,7 @@
               <button :class="iconBtn" v-tooltip="T.previous" :disabled="!previousEnabled(np.data) || np.isBusy('previous')" @click="np.previous()"><Icon name="skip_previous" :size="24" fill /></button>
               <button :class="playBtn" v-tooltip="T.playPause(np.wantsPlay)" :disabled="!np.canControl || !np.track" @click="np.togglePause()"><Icon :name="np.wantsPlay ? 'pause' : 'play_arrow'" :size="24" fill /></button>
               <button :class="iconBtn" v-tooltip="T.next" :disabled="!skipEnabled(np.data) || np.isBusy('skip')" @click="np.skip()"><Icon name="skip_next" :size="24" fill /></button>
-              <button :class="[toggleBtn, np.data?.loop ? TOGGLE_ON : '']" v-tooltip.stay="loopTip(np.data)" :disabled="!loopEnabled(np.data) || np.isBusy('loop')" @click="np.cycleLoop()"><Icon :name="np.data?.loop === 'track' ? 'repeat_one' : 'repeat'" :size="20" /><span v-if="np.data?.loop" :class="TOGGLE_DOT"></span></button>
+              <button :class="[toggleBtn, (np.data?.loop ?? 'off') !== 'off' ? TOGGLE_ON : '']" v-tooltip.stay="loopTip(np.data)" :disabled="!loopEnabled(np.data) || np.isBusy('loop')" @click="np.cycleLoop()"><Icon :name="np.data?.loop === 'track' ? 'repeat_one' : 'repeat'" :size="20" /><span v-if="np.data?.loop" :class="TOGGLE_DOT"></span></button>
             </div>
             <div class="flex items-center gap-2 w-full">
               <!-- 라이브의 경과 시간은 곡 안의 위치가 아니라 붙어 있은 시간이다. 표식으로 대신한다 -->
@@ -52,7 +54,7 @@
               <MarqueeText class="text-xs text-on-surface-variant" :text="np.track?.artist || np.guild?.name || ''" />
             </span>
           </button>
-          <!-- 휴대폰 버튼은 한 단계 작게(36px, 아이콘 20px) -->
+          <!-- 휴대폰 버튼은 한 단계 작다 -->
           <button :class="[playBtn, 'size-9!']" :disabled="!np.canControl || !np.track" :aria-label="T.playPause(np.wantsPlay)" @click="np.togglePause()"><Icon :name="np.wantsPlay ? 'pause' : 'play_arrow'" :size="20" fill /></button>
           <button :class="[iconBtn, 'size-9!']" :disabled="!skipEnabled(np.data) || np.isBusy('skip')" :aria-label="T.next" @click="np.skip()"><Icon name="skip_next" :size="20" fill /></button>
         </div>
@@ -120,7 +122,7 @@ function openServer() {
   if (np.guildId) void router.push(`/servers/${np.guildId}`);
 }
 
-// 탐색은 태블릿, PC만. 휴대폰 진행은 표시 전용이다
+// 탐색은 태블릿, PC에서만 한다. 휴대폰의 진행 바는 표시 전용이다
 const seekable = computed(() => np.canControl && np.duration > 0 && !np.track?.isLive);
 const seekBar = useSeekBar({
   el: trackEl,
@@ -137,8 +139,7 @@ onMounted(() => np.start());
 onUnmounted(() => np.stop());
 
 const metaBtn = "state-layer flex items-center gap-3 min-w-0 rounded-full p-1 pr-3 cursor-pointer";
-// 이전, 재생, 다음은 셋 다 같은 40px(구글 Media3 미니 플레이어처럼 같은 크기, 크기는 그 아트 대비 비율 48/56에서), 아이콘 24px.
-// 셔플, 반복(태블릿, PC)도 40px, 아이콘은 한 단계 작은 20px에 흐린 색. 모양은 서버 화면과 같이 스포티파이를 따른다
+// 이전, 재생, 다음은 셋 다 같은 크기다(구글 Media3 미니 플레이어). 셔플, 반복은 아이콘이 한 단계 작고 흐리다
 const iconBtn = `${CTL_BTN} size-10 text-on-surface hover:not-disabled:scale-105`;
 const toggleBtn = `${CTL_BTN} ${TOGGLE_BTN}`;
 const playBtn = "tap size-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-primary text-on-primary motion-press hover:not-disabled:scale-105 active:not-disabled:scale-95 disabled:bg-on-surface/12 disabled:text-on-surface/38 disabled:cursor-not-allowed";

@@ -1,5 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 로그인 기기 접속 지역 카드 안(ConfigTunables의 in-geoip 슬롯): 현재 버전, 업데이트 확인(새 버전이 있으면 업데이트 버튼, 없으면 "이미 최신"), 다운로드 진행. 누르면 바로 하는 일이라 저장 바와 상관없다 -->
+  <!-- 로그인 기기 접속 지역 카드 안의 DB 버전, 업데이트 확인, 다운로드 진행. 누르면 바로 하는 일이라 저장 바와 상관없다 -->
   <div class="flex flex-col gap-2">
     <p class="text-sm text-on-surface-variant">{{ !state ? "" : !state.enabled ? T.off : state.version ? T.version(state.version, mb(state.bytes)) : T.noVersion }}</p>
     <div v-if="state?.job === 'downloading'" class="flex flex-col gap-1">
@@ -32,6 +35,10 @@ const state = ref<GeoipStatus | null>(null);
 const found = ref<GeoipCheck | null>(null);
 const checking = ref(false);
 let timer = 0;
+// 읽기가 잇달아 실패하면 처음 한 번만 알린다
+let failing = false;
+/** 다운로드 중 읽기가 실패했을 때 다시 읽는 간격(ms) */
+const RETRY_MS = 5000;
 
 const mb = (bytes: number | null) => (bytes === null ? null : Math.round(bytes / 1e6));
 const percent = computed(() => (state.value?.total ? Math.min(100, Math.round(((state.value.received ?? 0) / state.value.total) * 100)) : 0));
@@ -42,9 +49,14 @@ async function refresh() {
   try {
     state.value = (await axios.get<GeoipStatus>("/api/admin/geoip")).data;
   } catch (e) {
-    notifyProblem(e, T.loadFailed);
+    if (!failing) notifyProblem(e, T.loadFailed);
+    failing = true;
+    // 받는 중이었으면 진행 표시가 멈추지 않게 다시 읽는다
+    clearTimeout(timer);
+    if (before && before.job !== "idle") timer = window.setTimeout(() => void refresh(), RETRY_MS);
     return;
   }
+  failing = false;
   const now = state.value;
   if (before && before.job !== "idle" && now.job === "idle" && now.version !== before.version && now.version) {
     notifyDone(T.updated, now.version);

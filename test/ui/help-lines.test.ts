@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/help-lines.ts: /help의 명령 줄을 명령 정의와 명령 모듈의 help(섹션, 권한)에서 만든다.
 // 실제 명령 목록으로 만든 줄을 적어 둔다(명령, 설명, 옵션 이름, 권한을 바꾸면 여기도 바뀐다)
 
@@ -33,11 +36,21 @@ const EXPECTED = [
   },
   {
     key: "explore",
-    lines: ["`/search`: 곡을 검색해요", "`/nowplaying`: 재생 중인 곡의 정보를 보여줘요"],
+    lines: ["`/search`: 곡을 검색해요", "`/nowplaying`: 재생 중인 곡의 정보를 보여줘요", "`/recap`: 서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요"],
   },
   {
     key: "channel",
-    lines: ["`/join`: 봇을 음성 채널에 참가시켜요", "`/leave`: 대기열을 저장하고 음성 채널에서 나가요 💿", "`/247`: 상주 모드를 켜거나 꺼요. 켜면 음성 채널에서 나가지 않고 계속 머물러요 💿", "`/setchannel`: 제 전용 채널을 설정해요 (곡 요청 및 공지에 사용돼요) 🛡️", "`/setting`: 서버 설정을 열어요 🛡️", "`/setplaylistlimit`: 재생목록을 넣을 때 한 번에 넣을 곡 수를 정해요 🛡️", "`/dashboard`: 재생 패널을 이 채널의 맨 아래에 다시 표시해요 (봇 전용 채널에서는 누구나, 그 외에는 💿)"],
+    lines: [
+      "`/join`: 봇을 음성 채널에 참가시켜요",
+      "`/leave`: 대기열을 저장하고 음성 채널에서 나가요 💿",
+      "`/247`: 상주 모드를 켜거나 꺼요. 켜면 음성 채널에서 나가지 않고 계속 머물러요 💿",
+      "`/privacy`: 내 청취 기록을 켜거나 끄고, 지금까지의 기록을 삭제해요",
+      "`/incognito`: 지정한 시간 동안 내 청취 기록을 남기지 않아요 (비공개 세션)",
+      "`/setchannel`: 제 전용 채널을 설정해요 (곡 요청 및 공지에 사용돼요) 🛡️",
+      "`/setting`: 서버 설정을 열어요 🛡️",
+      "`/setplaylistlimit`: 재생목록을 넣을 때 한 번에 넣을 곡 수를 정해요 🛡️",
+      "`/dashboard`: 재생 패널을 이 채널의 맨 아래에 다시 표시해요 (봇 전용 채널에서는 누구나, 그 외에는 💿)",
+    ],
   },
   {
     key: "info",
@@ -63,7 +76,7 @@ test("꺼진 명령은 도움말에도 없다", () => {
   assert.ok(lines.some((line) => line.startsWith("`/play`")));
 });
 
-test("help를 적은 켜진 명령은 도움말에 한 번씩, /help 자신은 싣지 않는다", () => {
+test("help를 적은 켜진 명령은 도움말에 한 번씩, /help 자신은 담지 않는다", () => {
   const lines = withConfig({ sponsorblock: { enabled: true } }, sectionsNow).flatMap((section) => section.lines);
   for (const command of withConfig({ sponsorblock: { enabled: true } }, enabledCommands)) {
     const count = lines.filter((line) => line.startsWith(`\`/${command.name}\``)).length;
@@ -99,7 +112,7 @@ test("보는 사람이 못 쓰는 등급의 줄에는 자물쇠, 섹션에 자�
   assert.equal(helpSections(KO, [...commands])[0].locked, false, "판정을 주지 않으면 모두 열림");
 });
 
-test("앱 이모지와 19자리 명령 id를 실어도(줄마다 45자 안팎 길어진다) 화면마다 글자 합이 Components V2 상한(4000자) 안, 여유 500자", async () => {
+test("앱 이모지와 19자리 명령 id를 담아도(줄마다 45자 안팎 길어진다) 화면마다 글자 합이 Components V2 상한(4000자) 안, 여유 500자", async () => {
   const { homeView, sectionView } = await import("../../src/discord/commands/help.ts");
   const { rememberCommandIds } = await import("../../src/ui/command-mentions.ts");
   useUploaded(new Map(iconEntries().map((entry, i) => [entry.name, { id: String(1514244801397260398n + BigInt(i)), animated: entry.spec.shape === "spin" }])));

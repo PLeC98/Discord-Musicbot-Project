@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 프로세스의 CPU 우선순위. 기동 때 한 단계(Windows의 "높은 우선순위", 유닉스의 nice -7) 올린다. 보통이면 다른 프로그램이
 // CPU를 많이 쓸 때 같은 우선순위의 스레드와 CPU 시간을 나눠 쓰느라 재생이 끊긴다. 올릴 권한이 없으면(유닉스의 기본) 그대로 돈다.
 // 자식은 봇 우선순위를 올리기 전의 값으로 돌린다. Windows는 보통보다 낮은 클래스만 자식에게 물려주므로 올린 뒤에 띄운 자식이 보통으로 뜨고,
@@ -18,7 +21,7 @@ type Line = { level: "info" | "warn"; text: LogText };
 let state: Raise = { platform: process.platform, before: PRIORITY_NORMAL, after: PRIORITY_NORMAL, raised: false };
 
 /**
- * 기동 때 한 번, 자식 프로세스와 워커 스레드를 띄우기 전에 부른다(Linux는 스레드마다 값이 따로라 그 뒤에 만든 스레드만 올린 값을 받는다).
+ * 기동 때 한 번, 자식 프로세스와 워커 스레드를 띄우기 전에 호출한다(Linux는 스레드마다 값이 따로라 그 뒤에 만든 스레드만 올린 값을 받는다).
  * 우선순위를 올리기만 한다(더 높게 띄운 봇은 그대로 둔다).
  * Windows에서 우선순위를 제한한 Job Object 안에서는 호출이 성공해도 값이 바뀌지 않으므로 다시 읽은 값으로 판단한다
  */
@@ -29,7 +32,7 @@ function raiseSelf(platform: NodeJS.Platform = process.platform, sys: Os = os): 
     try {
       sys.setPriority(0, PRIORITY_ABOVE_NORMAL);
     } catch (thrown) {
-      // Node는 시스템 오류의 코드를 info에 싣는다
+      // Node는 시스템 오류의 코드를 info에 담는다
       const code = codeOf((thrown as { info?: unknown }).info) ?? codeOf(thrown);
       error = code === undefined ? messageOf(thrown) : String(code);
     }

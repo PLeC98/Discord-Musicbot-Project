@@ -1,4 +1,7 @@
-// 로그 문구: 디스코드 연결과 요청(discord 분류). 거절된 요청 누적 등
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 디스코드 연결과 요청(discord 분류)
 
 const discord = {
   /** 디스코드 요청 제한으로 기다린다. ms: 풀릴 때까지, global: 봇 전체에 걸린 제한 */

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/available-memory.ts: 쓸 수 있는 메모리. macOS는 vm_stat의 free + inactive(os.freemem은 캐시로 쥔 페이지가 빠져 작다), 그 밖은 os.freemem
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +9,7 @@ import { availableMemory, parseVmStat, _resetCache } from "../../src/infra/avail
 
 beforeEach(() => _resetCache());
 
-// macOS 26(arm64)의 vm_stat 출력 모양
+// macOS 26(arm64)의 vm_stat 출력 형식
 const VM_STAT = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                               12000.
 Pages active:                            150000.
@@ -24,7 +27,7 @@ test("vm_stat: free + inactive 페이지에 페이지 크기를 곱한다(purgea
   assert.equal(parseVmStat(VM_STAT.replace(/^Pages inactive:.*$/m, "")), null);
 });
 
-test("macOS가 아니면 os.freemem을 그대로 쓰고 vm_stat을 부르지 않는다", () => {
+test("macOS가 아니면 os.freemem을 그대로 쓰고 vm_stat을 실행하지 않는다", () => {
   let measured = 0;
   const bytes = availableMemory({ platform: "linux", measure: () => (measured++, 1) });
   assert.equal(typeof bytes, "number");

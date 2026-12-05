@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 색 선택(ColorPicker)의 계산. #RRGGBB ↔ RGB(0~255) ↔ HSV(색상 h 0~360, 채도 s 0~1, 밝기 v 0~1)
 
 export type Rgb = { r: number; g: number; b: number };

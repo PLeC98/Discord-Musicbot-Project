@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생을 끊지 않고 오디오 소스를 교체하는 스트림.
 //
 // ffmpeg와 createAudioResource 사이에 두면 AudioPlayer는 소스가 바뀐 줄 모르고 playbackDuration도 이어진다.
@@ -217,7 +220,7 @@ class AudioSplicer extends Readable {
     return out;
   }
 
-  // 페이드를 끝내고 b를 현재 소스로 삼는다. 여러 경로에서 불리므로 한 번만 동작해야 한다.
+  // 페이드를 끝내고 b를 현재 소스로 삼는다. 여러 경로에서 호출되므로 한 번만 동작해야 한다.
   _completeSwitch() {
     const next = this.b;
     if (this.switched || !next) return;

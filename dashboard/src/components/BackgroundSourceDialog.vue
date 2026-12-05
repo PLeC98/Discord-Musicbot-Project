@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 로그인 배경의 변경 팝업(파비콘의 크기별 팝업과 같은 형태). 기록의 행을 누르면 그 배경으로 바꾼다(인코딩이 끝난 것만, 다시 만들지 않는다) -->
   <BaseDialog :open="open && state != null" width="md" scroll class="flex flex-col gap-4" :aria-label="S.title" @close="open = false"
@@ -8,8 +11,7 @@
         <p v-if="imagesOnly" class="text-sm text-tertiary">{{ S.imagesOnly }}</p>
       </div>
 
-      <!-- 버튼 영역: 가져오는 중이면 같은 위치, 같은 높이에 진행(파일 이름, 진행 막대, 지금 하는 일 한 줄, %)을 겹쳐 그린다(팝업 높이가 그대로).
-               미리보기가 생기면 카드가 이 팝업을 닫고 편집 창을 연다 -->
+      <!-- 가져오는 중이면 버튼 영역 자리에 진행 표시를 겹쳐 그린다(팝업 높이가 그대로) -->
       <div class="grid grid-cols-[minmax(0,1fr)]">
         <section v-if="steps.length" class="[grid-area:1/1] min-w-0 flex flex-col justify-center gap-2 rounded-2xl bg-surface-container px-4" aria-live="polite">
           <span class="text-sm font-semibold truncate">{{ uploading?.name ?? pending?.name }}</span>
@@ -89,7 +91,7 @@ import { formatBytes } from "../../../src/ui/format.ts";
 const C = text.loginBackground.card;
 const S = text.loginBackground.source;
 
-/** pending: 가져오는 중인 배경(편집 전 단계를 보인다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
+/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
 const props = defineProps<{ state: LoginBackgroundState | null; busy: boolean; pending: LoginBackgroundItem | null; uploading: { name: string; progress: number } | null }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ upload: []; link: [url: string]; use: [id: string]; remove: [id: string] }>();

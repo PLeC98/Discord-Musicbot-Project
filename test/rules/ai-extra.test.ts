@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/ai-extra.ts: 추가 파라미터에서 파싱에 실패한 줄은 요청에서 빼고 줄 번호와 이유를 반환한다. 설정 검사(aiWarnings)와 화면이 같은 결과로 막지 않는 경고를 표시한다
 
 import { test } from "node:test";

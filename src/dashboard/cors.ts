@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { CorsOptions } from "cors";
 import logger from "../infra/log/logger.ts";
 import { BOOT_HEADER } from "./contract/boot.ts";
@@ -30,7 +33,7 @@ function createCorsOptions(dashboardUrl: string, { allowDevOrigin = false }: { a
 
   return {
     credentials: true,
-    // 개발 서버(다른 출처)의 화면도 기동 표시를 읽게
+    // 개발 서버(다른 출처)의 화면도 기동 표시를 읽게 한다
     exposedHeaders: [BOOT_HEADER],
     origin(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
       if (!origin) return callback(null, true);

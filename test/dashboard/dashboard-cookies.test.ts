@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin.ts: 유튜브 쿠키 경로.
 //
 // 키와 같은 규칙이다: 운영자만 들어오고, 값은 어느 통로로도 돌아나가지 않는다.
@@ -83,7 +86,7 @@ test("저장된 쿠키는 어느 응답으로도 돌아나가지 않는다", asy
   // 저장 응답과 조회 응답 양쪽을 본다. 저장한 직후가 제일 새기 쉽다
   for (const body of [saved.json, fetched.json]) {
     const raw = JSON.stringify(body);
-    for (const line of SAMPLE.split("\n")) assert.ok(!raw.includes(line), "응답에 쿠키 내용이 실렸다");
+    for (const line of SAMPLE.split("\n")) assert.ok(!raw.includes(line), "응답에 쿠키 내용이 담겼다");
   }
 });
 

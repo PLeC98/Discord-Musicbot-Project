@@ -1,11 +1,11 @@
-// POToken 서버 사용을 켰는데 bgutil이 설치돼 있지 않으면 봇이 알아서 설치한다(설치 스크립트를 작업 실행기로 돌린다. 기동을 막지 않는다).
-// 판정은 저장된 켜기 값으로 한다(BGUTIL_ENABLED는 다시 시작해야 적용되는 값이라 설정 객체는 기동 때 값에 머문다).
-// 기동, 설정이 바뀜(설정값 저장, 불러오기, 초기화), 작업 자리가 빔, 운영자의 설치 요청이 같은 판정 하나(ensure)를 부른다. 겹쳐 부르면 차례로 한 번씩 더 판정한다.
-// 혼자서 하는 설치는 목표마다 한 번이다: 실패했거나 중단했으면 "시도했음"으로 적어 두고 다시 하지 않는다(안 되는 빌드를 끝없이 되풀이하지 않게).
-// 다시 하는 것은 운영자가 설치를 요청할 때, 켜기나 목표가 바뀔 때, 다음 기동 때뿐이다.
-// 설치돼 있지만 목표와 다른 것(봇을 업데이트해 기본값이 올랐거나 고정을 바꿨다)은 혼자서 설치하지 않고 운영자의 설치 요청(고정 포함)으로만 설치한다. 꺼져 있어도 설치한다.
-// 끄면 켜기 때문에 시작한 설치를 중단한다(운영자가 시작한 것은 그대로 둔다).
-// 운영자가 "설치 후 다시 시작"을 고르면 다시 시작을 예약해 두고 설치가 끝나면 다시 시작한다. 실패, 중단, 끄기면 예약이 풀린다(닫은 화면이 남긴 예약이 나중에 몰래 실행되지 않게 취소도 받는다)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// POToken 서버 사용을 켰는데 bgutil이 설치돼 있지 않으면 설치 스크립트를 작업 실행기로 돌려 설치한다. 기동을 막지 않는다.
+// 판정은 저장된 켜기 값으로 한다(BGUTIL_ENABLED는 다시 시작해야 적용되는 값이라 설정 객체는 기동 시 값에 머문다).
+// 혼자서 하는 설치는 목표마다 한 번이다(안 되는 빌드를 끝없이 되풀이하지 않게). 다시 하는 것은 운영자의 설치 요청, 켜기나 목표의 변경, 다음 기동뿐이다.
+// 설치돼 있지만 목표와 다른 것은 운영자의 설치 요청으로만 설치한다(꺼져 있어도). 끄면 켜기 때문에 시작한 설치만 중단한다.
+// "설치 후 다시 시작" 예약은 설치 실패, 중단, 끄기로 풀린다(닫은 화면이 남긴 예약이 나중에 실행되지 않게)
 
 import path from "node:path";
 import fs from "node:fs";
@@ -26,12 +26,11 @@ import { L } from "../../infra/log/text.ts";
 import { asText, type LogText } from "../../infra/log/log-text.ts";
 const log = logger.child({ category: "core", sub: "bgutil" });
 
-/** 설치 스크립트의 시간 상한(ms). 체크아웃(11분)과 npm ci(10분), 다시 빌드(5분), tsc(3분)를 더한 것 */
+/** 설치 스크립트의 시간 상한(ms). 단계별 상한(체크아웃, npm ci, 다시 빌드, tsc)을 더한 것 */
 const INSTALL_MS = 30 * 60_000;
 /** 실패 사유에 붙이는 출력의 마지막 줄 수 */
 const TAIL_LINES = 5;
 
-/** 빌드 하나의 태그와 커밋 */
 type Build = { tag: string; commit: string };
 
 /** 테스트가 교체하는 것 */
@@ -65,12 +64,11 @@ const REAL: Deps = {
   now: () => Date.now(),
 };
 
-/** 같은 빌드인가(태그와 커밋) */
 const sameBuild = (a: Build | null, b: Build) => a !== null && a.tag === b.tag && a.commit === b.commit;
 
-/** 왜 부르나. manual: 운영자의 설치 요청(시도 기록을 무시하고, 목표와 다른 설치도 바꾼다) */
+/** 왜 호출하나. manual: 운영자의 설치 요청(시도 기록을 무시하고, 목표와 다른 설치도 바꾼다) */
 type Why = "startup" | "settings" | "idle" | "manual";
-// 겹쳐 불렸을 때 다음 판정에 넘길 이유(센 것이 이긴다)
+// 겹쳐 호출됐을 때 다음 판정에 넘길 이유(센 것이 이긴다)
 const RANK: Record<Why, number> = { idle: 0, settings: 1, startup: 1, manual: 2 };
 const stronger = (a: Why | null, b: Why) => (a !== null && RANK[a] >= RANK[b] ? a : b);
 
@@ -93,7 +91,7 @@ class BgutilAutoInstall {
   /** 도는 판정과 그 뒤에 할 판정의 이유 */
   checking: Promise<void> | null = null;
   pending: Why | null = null;
-  /** 설치가 끝나면 부를 다시 시작(운영자가 예약했다) */
+  /** 설치가 끝나면 호출할 다시 시작(운영자가 예약했다) */
   reserved: (() => void) | null = null;
 
   constructor(deps: Deps = REAL) {
@@ -159,7 +157,7 @@ class BgutilAutoInstall {
     this.wanted = false;
   }
 
-  // 꺼졌다: 켜기 때문에 혼자서 시작한(미룬) 설치를 그만둔다
+  // 꺼졌다: 켜기 때문에 혼자서 시작한(미룬) 설치를 중단한다
   async _stopAuto() {
     // 미뤄 두기만 한 설치는 작업이 끝나는 일이 없으니 여기서 예약을 푼다(도는 설치는 중단하면 끝에서 풀린다)
     if (this.queued && this.running === null && !this.wanted) {
@@ -214,7 +212,7 @@ class BgutilAutoInstall {
     else log.error(L.core.bgutilInstallFailed({ had, reason: ruleLogText(reason) }));
   }
 
-  /** 설치가 끝나면 restart를 부르도록 예약한다. 설치 작업이 돌거나 미뤄져 있지 않으면 예약하지 않는다 */
+  /** 설치가 끝나면 restart를 호출하도록 예약한다. 설치 작업이 돌거나 미뤄져 있지 않으면 예약하지 않는다 */
   reserve(restart: () => void): boolean {
     if (this.job() === null) return false;
     this.reserved = restart;

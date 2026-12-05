@@ -1,4 +1,7 @@
-// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 부르지 않는 여기에 둔다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import type { PromptSection } from "../../config/schema/ai-prompt.ts";
@@ -10,7 +13,7 @@ type ListFormat = { lineFormat?: string };
  * 수 필드는 글자일 수 있어 쓰는 곳에서 Number로 바꾼다
  */
 type AiSettings = {
-  /** 켜고 끄기. false면 부르지 않는다. 없으면 provider로 판단한다 */
+  /** 켜고 끄기. false면 호출하지 않는다. 없으면 provider로 판단한다 */
   enabled?: boolean;
   provider?: string;
   model?: string;
@@ -46,13 +49,13 @@ type ShownMessage = Wire & { at: number };
 type Body = Record<string, unknown>;
 /** 토큰. input은 캐시에서 읽은 입력(cached)을 품고, output은 사고(thoughts)를 품는다 */
 type Usage = { input: number; output: number | null; thoughts: number | null; cached: number | null };
-/** 센 토큰. each는 메시지마다(저쪽에 물어 셌으면 없다), body는 감싸는 몫을 뺀 본문 */
+/** 센 토큰. each는 메시지마다(프로바이더 API로 셌으면 없다), body는 감싸는 몫을 뺀 본문 */
 type TokenCount = { total: number; body: number; each?: number[]; by: string; exact: boolean };
 
 /** 나갈 것을 만들어만 본 것. 헤더의 키 값은 가려져 있다 */
 type Preview = { url: string; headers: Record<string, string>; body: Body; messages: ShownMessage[]; tokens: TokenCount | null };
 
-/** 판정 테스트의 답. 나간 것, 온 것, 곡별 판정. reason: 보내지 못했거나 응답을 받지 못한 원인(규칙 문제) */
+/** 판정 테스트의 결과. 나간 것, 온 것, 곡별 판정. reason: 보내지 못했거나 응답을 받지 못한 원인(규칙 문제) */
 type JudgeResult = Preview & {
   status: number | null;
   response: string;

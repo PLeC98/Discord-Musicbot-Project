@@ -1,4 +1,7 @@
-// dashboard/src/composables/queue-select.ts: 대기열 고르기의 행 클릭. 고르기가 쓴 클릭(길게 누른 뒤, Ctrl 클릭, 고르는 중)은 true라 썸네일 크게 보기를 열지 않는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// dashboard/src/composables/queue-select.ts: 대기열 선택의 행 클릭. 선택에 쓰인 클릭(길게 누른 뒤, Ctrl 클릭, 선택하는 중)은 true라 썸네일 크게 보기를 열지 않는다
 
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";

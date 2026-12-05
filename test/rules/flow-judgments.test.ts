@@ -1,5 +1,8 @@
-// src/rules/candidate-kind.ts, live-block-reason.ts, transport-of.ts: 흐름 앞의 판정 셋. 입력과 답만 적는다.
-// 변환 계획(planFor)과 errorKind는 media/audio-convert.test.ts, ui/error-classification.test.ts가 표로 고정한다. 여기서는 오류에서 code, 글을 읽는 것만 본다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/candidate-kind.ts, live-block-reason.ts, transport-of.ts: 흐름 앞의 판정 셋. 입력과 결과만 적는다.
+// 오류는 code와 글을 읽는 것만 본다(변환 계획과 errorKind의 표는 audio-convert, error-classification 테스트에 있다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -50,7 +53,7 @@ test("transportOf: 받아서 파이프로 넘길 수 없는 것만 url, 캐시 �
   assert.deepEqual(transportOf({ file: null, streamUrl: null, streamInfo: { stream: {}, ...hls } }), { via: "pipe", live: false, cacheable: true }, "주소가 없으면 url이 아니다");
   // DASH도 파이프에 안 담긴다. 세그먼트 목록이다
   assert.deepEqual(transportOf({ file: null, streamUrl: "https://x/a.mpd", streamInfo: { protocol: "http_dash_segments" } }), { via: "url", live: false, cacheable: true, list: "dash" });
-  // 세그먼트 주소의 모양을 알면 우리가 세그먼트를 받아 파이프로 넘긴다(유튜브 post_live)
+  // 세그먼트 주소의 형식을 알면 우리가 세그먼트를 받아 파이프로 넘긴다(유튜브 post_live)
   assert.deepEqual(transportOf({ file: null, streamUrl: "https://x/v?live=1", streamInfo: { protocol: "http_dash_segments", fragments: { base: "https://x/v?live=1", count: 9 } } }), { via: "pipe", live: false, cacheable: true });
   assert.equal(transportOf({ file: null, streamUrl: "https://x/a", streamInfo: { protocol: "ism" } }).list, "other", "모르는 방식도 받아서 파이프로 넘길 수는 없다");
   assert.equal(transportOf({ file: null, streamUrl: "https://x/a.mp3", streamInfo: { protocol: "http" } }).via, "pipe");
@@ -80,7 +83,7 @@ test("codeOf, messageOf: 무엇이 예외로 던져져도 읽는다", () => {
   // 글이 비면 무슨 오류인지 알 수 있는 다음 것으로
   assert.equal(messageOf(Object.assign(new Error(""), { name: "AbortError" })), "AbortError");
   assert.equal(messageOf(Object.assign(new Error(""), { code: "EPIPE" })), "EPIPE");
-  assert.equal(describeError(Object.assign(new Error(""), { code: "EPIPE" })), "EPIPE", "코드를 두 번 싣지 않는다");
+  assert.equal(describeError(Object.assign(new Error(""), { code: "EPIPE" })), "EPIPE", "코드를 두 번 담지 않는다");
   assert.match(messageOf(new Error("")), /^Error \(at .+\)$/, "예외를 던진 자리");
   assert.equal(messageOf({ status: 500, reason: "busy" }), '{"status":500,"reason":"busy"}');
   const circular: Record<string, unknown> = {};

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/add-tracks.ts: 대기열 상한. 곡 추가(queueTracks)가 넘치는 곡을 빼고 몇 곡을 뺐는지 알린다.
 
 import { test, afterEach } from "node:test";
@@ -53,7 +56,7 @@ function setup({ max, queued = 0, playing = true }: { max: number; queued?: numb
   return { player, add, notices };
 }
 
-test("넘치는 곡은 빼고, 몇 곡을 뺐는지 결과와 안내에 싣는다", async () => {
+test("넘치는 곡은 빼고, 몇 곡을 뺐는지 결과와 안내에 담는다", async () => {
   const { player, add, notices } = setup({ max: 30, queued: 25 });
   const result = await add(many("new", 10));
 

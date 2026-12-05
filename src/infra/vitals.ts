@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 프로세스와 시스템의 측정값: CPU 사용률, 이벤트 루프 지연, heap 한도.
 // 3초마다 CPU를 재고(지난 3초), 15초마다 한 구간을 닫는다(그 15초의 CPU 평균, 루프 지연 p99, 최대). 구간을 닫을 때 onWindow로 알린다.
-// 사용률은 쓴 CPU 시간의 차이로 잰다(운영체제와 상관없다. loadavg는 Windows에서 늘 0이다). 모든 코어를 합쳐 100
+// 사용률은 쓴 CPU 시간의 차이로 잰다(운영체제와 상관없다. loadavg는 Windows에서 늘 0이다). 모든 코어를 합쳐 100%다
 
 import os from "node:os";
 import v8 from "node:v8";
@@ -59,7 +62,7 @@ function tick() {
   for (const fn of listeners) fn(closed);
 }
 
-/** 재기 시작한다. 두 번 불러도 하나만 돈다. 봇이 내려가는 것을 막지 않는다 */
+/** 재기 시작한다. 두 번 호출해도 하나만 돈다. 봇이 내려가는 것을 막지 않는다 */
 function startVitals() {
   if (timer) return;
   histogram = monitorEventLoopDelay({ resolution: 10 });
@@ -84,7 +87,7 @@ function onWindow(fn: (window: Window) => void) {
   return () => listeners.delete(fn);
 }
 
-/** 지금 값. cpu는 지난 3초, loop는 지난 15초 구간(ms), heapLimit은 V8 heap 한도(MB) */
+/** 현재 값. cpu는 지난 3초, loop는 지난 15초 구간(ms), heapLimit은 V8 heap 한도(MB) */
 function vitals() {
   return { cpu: live, loop: closed.loop, heapLimit: Math.round(v8.getHeapStatistics().heap_size_limit / 1024 / 1024) };
 }

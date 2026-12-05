@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 알림 종류마다의 모양(떠 있는 알림, 알림함이 같이 쓴다): 됨은 primary 색, 안내는 secondary 색, 경고는 tertiary 색, 오류는 error 색
 import type { Severity } from "../composables/toasts.ts";
 import type { IconName } from "../icons.ts";

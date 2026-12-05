@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/start-playback.ts introOffsetMs: 처음부터 트는 곡이 인트로 끝에서 시작하는 위치.
 
 import { test } from "node:test";

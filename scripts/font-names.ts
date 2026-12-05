@@ -1,4 +1,7 @@
-// 글꼴(TrueType, OpenType 한 개, sfnt)의 name 테이블을 고친다. 글꼴을 만드는 스크립트(build-*-font)가 서브셋으로 나누기 전에 원본에 한 번 부른다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 글꼴(TrueType, OpenType 한 개, sfnt)의 name 테이블을 고친다. 서브셋으로 나누기 전의 원본에 부른다.
 // 바꾸는 번호의 기록은 모든 플랫폼, 언어에서 지우고 Windows 영어(3, 1, 0x409) 하나로 다시 쓴다. 빈 글은 그 번호를 지운다.
 // 다른 테이블은 그대로 옮기고 테이블, 글꼴 체크섬을 다시 계산한다. 전자 서명(DSIG)은 고치면 맞지 않으므로 뺀다
 
@@ -18,7 +21,7 @@ const WINDOWS = { platform: 3, encoding: 1, language: 0x409 };
 
 type NameRecord = { platform: number; encoding: number; language: number; id: number; bytes: Buffer };
 
-/** woff2면 풀어서 sfnt로, 아니면 그대로 */
+/** woff2면 풀어서, 아니면 그대로 sfnt를 돌려준다 */
 async function toSfnt(font: Buffer): Promise<Buffer> {
   return font.subarray(0, 4).toString("latin1") === "wOF2" ? Buffer.from(await decompress(font)) : font;
 }
@@ -67,7 +70,7 @@ function writeNames(records: NameRecord[]): Buffer {
 /** UTF-16BE(Windows 플랫폼의 글) */
 const utf16be = (text: string) => Buffer.from(text, "utf16le").swap16();
 
-/** name 테이블의 번호마다 글을 바꾼 새 글꼴. 빈 글("")은 그 번호를 지운다 */
+/** name 테이블의 번호마다 글을 바꾼 새 글꼴. 빈 글("")은 그 번호를 삭제한다 */
 function setNames(font: Buffer, names: Record<number, string>): Buffer {
   const tag = font.subarray(0, 4).toString("latin1");
   if (tag === "ttcf" || tag === "wOFF" || tag === "wOF2") throw logTextError(L.build.fontNotSfnt({ tag }));

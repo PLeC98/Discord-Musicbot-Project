@@ -1,6 +1,7 @@
-/* ── 디자인 토큰 ──
-   색은 theme/palette가 지금 곡의 앨범아트에서 만들어 :root의 --md-* 로 깐다(머티리얼 3, 2025 규격).
-   이 파일에 있는 것: 글꼴, 색 역할을 Tailwind 이름으로, 모양, 글자 크기, 움직임, 유리, 배경, 툴팁.
+/* SPDX-FileCopyrightText: 2026 PLeC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* 디자인 토큰: 글꼴, 색 역할의 Tailwind 이름, 모양, 글자 크기, 움직임, 배경, 툴팁. 색 역할(--md-*)은 theme/palette가 :root에 깐다.
    @import는 다른 규칙보다 먼저 와야 한다 */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
@@ -9,13 +10,15 @@
 /* 본문: Google Sans Flex의 쓰지 않는 축(폭, 획 두께)을 고정한 버전(scripts/build-sans-font.ts) */
 @import "./google-sans-flex.css";
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+/* 일본어, 중국어 한자(Pretendard에 없는 글자, 곡과 가수 이름에 나온다). 봇이 그리는 이미지(ui/card-render/fonts)와 같은 글꼴이다. 유니코드 범위별로 나뉜 파일이라 화면에 나온 범위만 내려받는다 */
+@import "@fontsource-variable/noto-sans-jp";
+@import "@fontsource-variable/noto-sans-sc";
 /* 고정폭: D2Coding을 서브셋으로 나눠 직접 서빙한다(scripts/build-mono-font.ts). 수정본은 예약된 글꼴 이름을 쓸 수 없어 Musicbot Mono다 */
 @import "./mono.css";
-/* 이모지: Twemoji 그림을 컬러 글꼴로 바꾼 수정본(scripts/build-twemoji-font.ts). 이모지 범위만 덮고, iOS에서는 정의하지 않아 기기 이모지로 그린다 */
+/* 이모지: Twemoji 이미지를 컬러 글꼴로 바꾼 수정본(scripts/build-twemoji-font.ts). 이모지 범위만 덮고, iOS에서는 정의하지 않아 기기 이모지로 그린다 */
 @import "./twemoji.css";
-/* 앱 이모지: 봇의 앱 이모지를 대시보드 입력란이 진짜 글자로 다루게, 이모지마다 정한 문자(보조 사용자 정의 영역)를 그 그림으로 그리는 글꼴(봇이 만든다,
-   src/dashboard/app-emoji-font.ts). 엔진마다 그리는 형식이 달라 두 벌이고 이 차례여야 한다: 크롬, 엣지, 안드로이드, 사파리는 sbix, 파이어폭스는 SVG
-   (사파리는 SVG도 안다고 하지만 그 안의 PNG를 그리지 못한다). 주소는 고정이고 목록이 바뀌면 ETag가 바뀐다(같은 탭에서 바뀌면 composables/app-emojis가 새로 건다) */
+/* 앱 이모지: 이모지마다 정한 문자(보조 사용자 정의 영역)를 그 이미지로 그리는 글꼴(봇이 만든다). 엔진마다 그리는 형식이 달라 두 벌이고
+   이 차례여야 한다: 크롬, 엣지, 사파리는 sbix, 파이어폭스는 SVG(사파리는 SVG 안의 PNG를 그리지 못한다) */
 @font-face {
   font-family: "Musicbot App Emoji";
   font-display: block;
@@ -25,8 +28,7 @@
   unicode-range: U+F0000-FFFFD;
 }
 
-/* 아이콘 글꼴: 화면이 쓰는 기호만 담은 부분 글꼴(icons.ts, scripts/build-icon-font.ts가 만든다). 기호는 코드포인트로 그린다.
-   다운로드 전에는 빈 네모가 보이므로 swap 대신 block으로 다운로드하는 동안 비워 둔다(main.ts가 미리 다운로드도 건다) */
+/* 아이콘 글꼴: 화면이 쓰는 기호만 담은 서브셋 글꼴(scripts/build-icon-font.ts가 만든다). 다운로드 전에는 빈 네모가 보여 swap 대신 block으로 비워 둔다 */
 @font-face {
   font-family: "Material Symbols Rounded Variable";
   font-style: normal;
@@ -35,13 +37,12 @@
   src: url("./assets/material-symbols.woff2") format("woff2-variations");
 }
 
-/* 화면 폭 구간은 Tailwind 기본 스케일을 쓰되 md만 720px로 내린다(웹사이트라 M3 창 크기 구간을 따르지 않는다. 대화상자는 M3 기본 대화상자처럼 모든 폭에서 가운데).
-   md(720) = 휴대폰과 태블릿 뼈대 전환(744 폭 기기: 아이패드 미니 6/7 세로와 폴드 펼침 세로를 태블릿으로), xl(1280) = 뼈대 치수 한 단계(아래 :root). lg(1024)는 위 막대 글처럼 화면 전체 폭에 놓이는 것만.
-   안쪽 배치(카드 열 수, 재생 화면 히어로, 카드 안 칸 나눔)는 화면 폭이 아니라 받은 폭으로 바꾼다(컨테이너 쿼리, Tailwind 컨테이너 스케일):
-   desk = 바탕화면(App), win = 재생 화면 창(AppWindow), card = 카드(BaseCard), content = 운영자 내용 칸.
-   M3 컴포넌트 규칙이 화면 폭 구간을 꼭 요구하는 컴포넌트가 생기면 이름 붙인 구간을 따로 만든다 */
+/* 화면 폭 구간은 Tailwind 기본 스케일에서 md만 720px로 내린다(웹사이트라 M3 창 크기 구간을 따르지 않는다).
+   md = 휴대폰과 태블릿 뼈대 전환(744px 폭 기기를 태블릿으로), xl = 뼈대 치수 한 단계, lg는 화면 전체 폭에 놓이는 것만.
+   안쪽 배치는 화면 폭이 아니라 받은 폭으로 바꾼다(컨테이너 쿼리):
+   desk = 바탕화면(App), win = 재생 화면 창(AppWindow), card = 카드(BaseCard), content = 운영자 내용 칸 */
 
-/* 색 역할 중 자주 쓰는 것의 처음 값(테마 모듈이 깔기 전 한순간). 바뀔 때는 theme/blend가 모든 역할을 한 박자로 옮긴다 */
+/* 색 역할 중 자주 쓰는 것의 처음 값(테마 모듈이 깔기 전 한순간) */
 
 @property --md-primary {
   syntax: "<color>";
@@ -165,14 +166,14 @@
 }
 
 /* 화면 크기 구분. 휴대폰 = 폭 720px 미만이거나 높이 512px 이하(휴대폰 가로). 폭만 보면 큰 휴대폰 가로(915×412)가 태블릿 틀을 받아
-   높이 412에 태블릿 배치가 끼여 망가진다. md 이상(태블릿, PC)은 폭과 함께 높이도 512를 넘어야 한다. lg, xl도 같은 높이 조건을 붙여 순서가 뒤집히지 않게.
-   JS 쪽 판정은 utils/breakpoints가 같은 기준을 쓴다. 틀 변수(아래 :root의 @media)도 같은 기준 */
-/* max-md는 md의 반대. 쉼표(또는)로 쓰면 Tailwind가 쉼표를 선택자 목록으로 쪼개 뒤 조건이 깨진다(높이 조건이 빠져 큰 휴대폰 가로에 안 걸린다). not 하나로 쓴다 */
+   높이 412에 태블릿 배치가 끼여 망가진다. md 이상은 높이도 512를 넘어야 하고, lg, xl도 같은 높이 조건을 붙여야 순서가 뒤집히지 않는다.
+   utils/breakpoints와 아래 :root의 @media도 같은 기준이어야 한다 */
+/* max-md는 md의 반대. 쉼표(또는)로 쓰면 Tailwind가 선택자 목록으로 쪼개 높이 조건이 빠지므로 not 하나로 쓴다 */
 @custom-variant max-md (@media not all and (width >= 45rem) and (height > 32rem));
 @custom-variant md (@media (width >= 45rem) and (height > 32rem));
 @custom-variant lg (@media (width >= 64rem) and (height > 32rem));
 @custom-variant xl (@media (width >= 80rem) and (height > 32rem));
-/* 높이가 넉넉한 넓은 화면(PC 전체 화면, 패드). 로그인 큰 시계처럼 화면 높이를 따라 키울 것만. md 뒤에 두어 둘 다 맞으면 이것이 이긴다 */
+/* 높이가 넉넉한 넓은 화면. 화면 높이를 따라 키울 것(로그인 큰 시계)에만 쓴다. md 뒤에 두어야 둘 다 맞을 때 이것이 이긴다 */
 @custom-variant tall (@media (width >= 45rem) and (height >= 56rem));
 
 /* 색 역할, 모양, 글자, 움직임을 Tailwind 이름으로. inline이라 값이 :root의 var(...)를 그대로 가리킨다 */
@@ -211,16 +212,16 @@
   --color-inverse-primary: var(--md-inverse-primary);
   --color-warning: var(--md-warning);
 
-  /* 이모지는 맨 앞의 Musicbot Twemoji가 그린다(디스코드와 같은 그림). 다른 글꼴에 있는 기호 이모지(↔, ☺ 등)보다 먼저 와야 한다 */
+  /* Musicbot Twemoji는 다른 글꼴의 기호 이모지(↔, ☺ 등)보다 먼저 와야 디스코드와 같은 이미지로 그려진다 */
   --font-sans: "Musicbot Twemoji", "Musicbot App Emoji", var(--font-plain);
-  /* 본문 글꼴에서 Musicbot Twemoji만 뺀 것. 디스코드가 이모지를 Twemoji로 바꾸지 않고 기기 글꼴로 그리는 글(봇 상태 문구)에 쓴다 */
-  --font-plain: "Google Sans Flex Variable", "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  /* 고정폭(숫자와 주소 칸, 실시간 로그, 코드). Musicbot Mono(D2Coding 서브셋, 직접 서빙)가 라틴, 한글, 가나, KS 한자를 고정폭으로 그린다.
-     없는 글자: 악센트 라틴과 키릴은 시스템 고정폭 → Pretendard, 드문 한자는 시스템 CJK 글꼴(Pretendard에는 한자가 없다).
-     Musicbot Twemoji는 넣지 않는다: 디스코드도 코드 블록 안의 이모지는 그림으로 바꾸지 않는다 */
+  /* 디스코드가 이모지를 기기 글꼴로 그리는 글(봇 상태 문구)용 */
+  /* 한자는 봇이 그리는 이미지와 같은 순서(Noto Sans JP, 그다음 간체자만 있는 글자는 SC). 시스템 글꼴로 넘어가면 한 이름 안에서도 글꼴이 섞인다(맑은 고딕과 MS PGothic) */
+  --font-plain: "Google Sans Flex Variable", "Pretendard Variable", Pretendard, "Noto Sans JP Variable", "Noto Sans SC Variable", system-ui, sans-serif;
+  /* 고정폭. Musicbot Mono에 없는 글자는 시스템 고정폭, Pretendard, 시스템 CJK 글꼴(드문 한자) 순서로 그린다.
+     Musicbot Twemoji는 넣지 않는다: 디스코드도 코드 블록 안의 이모지는 이미지로 바꾸지 않는다 */
   --font-mono: "Musicbot Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", monospace;
   --font-symbols: "Material Symbols Rounded Variable";
-  /* 디스코드 미리보기(공지 임베드)용: 디스코드가 한글을 그리는 시스템 글꼴(맥 Apple SD Gothic Neo, 윈도우 맑은 고딕)만 디스코드 순서에서 선택해 쓰고, 없으면 대시보드 글꼴로 */
+  /* 디스코드 미리보기(공지 임베드)용: 디스코드가 한글을 그리는 시스템 글꼴을 디스코드 순서로 쓰고, 없으면 대시보드 글꼴이다 */
   --font-discord: "Musicbot Twemoji", "Musicbot App Emoji", "Apple SD Gothic Neo", "Malgun Gothic", var(--font-sans);
 
   /* M3 Expressive 모양 단계 */
@@ -248,15 +249,15 @@
   --text-body-lg--line-height: 1.5;
   --text-body: 0.875rem;
   --text-body--line-height: 1.45;
-  /* 글자 크기는 Tailwind 이름(xs 12, sm 14, base 16, lg 18, xl 20, 2xl 24, 3xl 30, 7xl 72, 8xl 96, 9xl 128)으로 쓰고 text-[1.23rem] 같은 임의 값은 쓰지 않는다.
-     규격(M3)보다 한 단계 아래로 맞춘다(BodyLarge 16 → 14, LabelLarge 14 → 12). 2xs는 작은 표(11, M3 label-small) */
+  /* 글자 크기는 Tailwind 이름으로 쓰고 text-[1.23rem] 같은 임의 값은 쓰지 않는다. M3 규격보다 한 단계 아래로 맞춘다(BodyLarge 16px → 14px).
+     2xs는 작은 표(11px, M3 label-small) */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
   --text-label: 0.75rem;
   --text-label--line-height: 1.3;
   --text-label--letter-spacing: 0.02em;
 
-  /* M3 Expressive 스프링을 CSS linear()로(정지할 때까지의 곡선). 길이는 utilities의 spring-* 가 같이 건다 */
+  /* M3 Expressive 스프링을 CSS linear()로 옮긴 곡선. 길이는 spring-* 가 같이 건다 */
   --ease-spring-fast: linear(0, 0.093, 0.295, 0.526, 0.735, 0.894, 1.005, 1.067, 1.091, 1.09, 1.075, 1.054, 1.033, 1.016, 1.003, 0.996, 0.992, 0.991, 0.992, 0.994, 0.996, 0.998, 0.999, 1, 1);
   --ease-spring: linear(0, 0.061, 0.191, 0.345, 0.498, 0.634, 0.746, 0.834, 0.899, 0.947, 0.978, 0.997, 1.008, 1.013, 1.014, 1.014, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1.001, 1);
   --ease-effects: linear(0, 0.071, 0.212, 0.365, 0.506, 0.625, 0.72, 0.793, 0.849, 0.891, 0.922, 0.944, 0.959, 0.971, 0.98, 0.986, 0.99, 0.993, 0.995, 0.997, 0.998, 0.998, 0.999, 0.999, 1);
@@ -264,7 +265,7 @@
   /* M3 emphasized 가속(나가는 시트, 서랍), 감속 */
   --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
-  /* 길이, 곡선을 적지 않은 transition-* 는 effects와 같게 */
+  /* 길이, 곡선을 적지 않은 transition-* 는 effects와 같게 둔다 */
   --default-transition-duration: 250ms;
   --default-transition-timing-function: var(--ease-effects);
 }
@@ -280,7 +281,7 @@
   transition-timing-function: var(--ease-spring);
   transition-duration: 460ms;
 }
-/* effects는 감쇠비 1 스프링이라 강성(fast 3800, default 1600, slow 800)과 상관없이 곡선 모양이 같고 멎는 시간만 다르다 */
+/* effects는 감쇠비 1 스프링이라 강성과 상관없이 곡선이 같고 멎는 시간만 다르다 */
 @utility effects-fast {
   transition-timing-function: var(--ease-effects);
   transition-duration: 160ms;
@@ -292,6 +293,11 @@
 @utility effects-slow {
   transition-timing-function: var(--ease-effects);
   transition-duration: 350ms;
+}
+
+/* 리캡 이야기 페이지 안의 칸 바탕: 글자색을 N% 섞은 페이지 바탕색(불투명). bg-current/N과 같은 색인데 바탕 장식이 칸 안으로 비치지 않는다 */
+@utility story-fill-* {
+  background-color: color-mix(in srgb, currentColor calc(--value(integer) * 1%), var(--md-primary-container));
 }
 
 /* 속성마다 움직임 종류(공간, 효과)가 다른 넘김. 한 요소에 transition-* 와 같이 쓰지 않는다 */
@@ -326,16 +332,14 @@
     color 250ms var(--ease-effects);
 }
 
-/* 둥근 글자. Google Sans Flex의 ROND 축. 제목과 숫자에 */
+/* 둥근 글자(Google Sans Flex의 ROND 축). 제목과 숫자에 쓴다 */
 @utility font-round {
   font-variation-settings: "ROND" 100;
 }
 
-/* ── 면(pane) ── M3의 색조 면(tonal surface)과 그림자 높이(elevation). 반사광, 빛 테두리, 굴절은 두지 않는다.
-   pane: 창, 카드(높이 1, 글이 읽히게 탁하게) / pane-float: 떠 있는 것(저장 바, 높이 3) / pane-menu: 메뉴, 드롭다운 목록, 알림, 토스트(높이 2, 불투명).
-   대화상자 판은 pane-menu를 쓰지 않는다(surface-container-high, 그림자 없음)
-   pane은 뒤를 흐리지 않는다. 뒤가 이미 흐린 배경화면이라 다시 흐려도 보이는 차이가 없고(화면 평균 1/255 미만),
-   색이 옮겨 가는 동안 매 프레임 면마다 뒤를 다시 흐려 프레임을 놓친다. 내용 위에 뜨는 pane-float만 흐린다 */
+/* 면: M3의 색조 면(tonal surface)과 그림자 높이(elevation).
+   pane: 창, 카드(높이 1) / pane-float: 떠 있는 것(저장 바, 높이 3) / pane-menu: 메뉴, 드롭다운 목록, 알림(높이 2, 불투명).
+   pane은 뒤를 흐리지 않는다. 뒤가 이미 흐린 배경화면이라 보이는 차이가 없고, 색이 옮겨 가는 동안 매 프레임 다시 흐려 프레임을 놓친다 */
 @utility pane {
   background-color: color-mix(in oklab, var(--md-surface-container) 78%, transparent);
   box-shadow:
@@ -357,7 +361,7 @@
 }
 
 /* 상태 레이어(state layer). 누르거나 올리면 글자색으로 얇게 덮는다(M3) */
-/* 손가락 기기에서만 누를 자리를 48px로 넓힌다(M3 최소 터치 영역). 보이는 크기는 그대로. state-layer는 ::after를 쓰므로 ::before */
+/* 터치 기기에서만 누를 자리를 48px로 넓힌다(M3 최소 터치 영역). 보이는 크기는 그대로다. state-layer가 ::after를 써서 ::before에 둔다 */
 @utility tap {
   position: relative;
   @media (pointer: coarse) {
@@ -394,7 +398,7 @@
   }
 }
 
-/* 숫자는 고른 폭으로(시간, 곡 수) */
+/* 고른 폭 숫자(시간, 곡 수) */
 @utility nums {
   font-variant-numeric: tabular-nums;
 }
@@ -425,7 +429,7 @@
 }
 
 :root {
-  /* 색 역할은 theme/theme.ts가 깐다. 여기 남는 것은 색 바깥의 값과, 화면 스크립트가 돌기 전의 바탕색(기본 색 씨앗의 surface, public/theme-boot.js가 기억한 색으로 덮는다) */
+  /* 색 역할은 theme/theme.ts가 깐다. --md-surface는 화면 스크립트가 돌기 전의 바탕색(기본값 기준 색상의 surface)이다 */
   --md-surface: #0b0f11;
   color-scheme: dark;
   --md-warning: color-mix(in oklab, #ffcf6b 85%, var(--md-primary));
@@ -453,8 +457,8 @@
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
-  /* 글자 표시가 기본인 문자(♥, ❤, ☺, ↔ 등)는 VS16(FE0F)이 붙을 때만 이모지로. 없으면 맨 앞의 Musicbot Twemoji가 ♥ 까지 이모지로 그린다.
-     크롬, 엣지 131 이상, 파이어폭스 141 이상. 사파리는 지원하지 않는다(iOS는 기기 이모지라 상관없고, 맥은 ♥ 도 이모지로 보인다) */
+  /* 글자 표시가 기본인 문자(♥, ☺, ↔ 등)는 VS16(FE0F)이 붙을 때만 이모지로 그린다. 없으면 맨 앞의 Musicbot Twemoji가 ♥ 까지 이모지로 그린다.
+     사파리는 지원하지 않는다 */
   font-variant-emoji: unicode;
 }
 
@@ -480,8 +484,8 @@ body {
   background: color-mix(in oklab, var(--md-primary) 40%, transparent);
 }
 
-/* 줄바꿈은 화면 언어(<html lang>)마다. 한국어는 띄어쓰기에서만(글자 사이에서 끊지 않는다), 일본어는 문절 단위(지원하지 않는 브라우저는 기본),
-   영어처럼 띄어 쓰는 말은 기본으로 이미 단어 단위다. 끊을 데가 없는 문자열(긴 주소, 한국어 화면 속 일본어 곡 제목)는 칸을 넘칠 때만 아무 데서나 끊는다 */
+/* 줄바꿈은 표시 언어(<html lang>)마다. 한국어는 띄어쓰기에서만(글자 사이에서 끊지 않는다), 일본어는 문절 단위(지원하지 않는 브라우저는 기본),
+   끊을 데가 없는 문자열(긴 주소, 한국어 화면 속 일본어 곡 제목)은 칸을 넘칠 때만 아무 데서나 끊는다 */
 @layer base {
   :root {
     overflow-wrap: break-word;
@@ -495,8 +499,7 @@ body {
 }
 
 /* 입력란의 플레이스홀더: 적힌 값과 헷갈리지 않게 흐리게. 색이 아니라 투명도라 플레이스홀더 속 컬러 이모지(🎵 /play)도 같이 흐려진다.
-   글자색은 입력란마다 on-surface-variant(placeholder:text-on-surface-variant). 0.75면 바탕과 대비 3:1 남짓(흐리기 전에는 4.9라 적힌 값과 헷갈린다).
-   preflight의 opacity: 1을 덮는다 */
+   글자색은 입력란마다 on-surface-variant를 준다. 0.75면 바탕과 대비 3:1 남짓이다. preflight의 opacity: 1을 덮는다 */
 @layer base {
   ::placeholder {
     opacity: 0.75;
@@ -528,10 +531,10 @@ body {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-/* 핸들을 평소에는 숨기고 sb-show일 때(올렸을 때와 스크롤하는 동안, 붙이는 것은 그 화면)만 보인다. 자리는 늘 잡아 둬 나타날 때 글이 밀리지 않는다.
+/* 핸들을 평소에는 숨기고 sb-show일 때만 표시한다. 자리는 늘 잡아 둬 나타날 때 글이 밀리지 않는다.
    :hover로 하지 않는 이유: 크롬은 부모의 :hover만 바뀌면 스크롤바를 다시 그리지 않는다(클래스가 바뀌면 다시 그린다).
    위 꾸미기가 레이어 밖이라 이것도 레이어 밖에 둔다(utilities 레이어에 두면 위 규칙에 진다).
-   나타나고 사라질 때는 핸들 색의 비율(--sb-thumb-mix, 등록한 변수라 transition 된다)을 바꾼다. 스크롤바 의사 요소 자체에는 transition이 걸리지 않는다 */
+   스크롤바 의사 요소에는 transition이 걸리지 않아, 등록한 변수인 핸들 색의 비율(--sb-thumb-mix)을 바꾼다 */
 @property --sb-thumb-mix {
   syntax: "<percentage>";
   inherits: true;
@@ -548,7 +551,7 @@ body {
 .sb-auto-hide::-webkit-scrollbar-thumb {
   background-color: color-mix(in oklab, var(--md-on-surface) var(--sb-thumb-mix), transparent);
 }
-/* 사이드바 서버 목록: 칸을 줄여 막대 폭을 덜 늘린다. 핸들 4px, 여백은 왼쪽 1px, 오른쪽 3px(다른 스크롤바와 같다) */
+/* 사이드바 서버 목록: 스크롤바 폭을 줄여 막대 폭을 덜 늘린다. 핸들 4px, 여백은 왼쪽 1px, 오른쪽 3px(다른 스크롤바와 같다) */
 .rail-list::-webkit-scrollbar {
   width: 8px;
 }
@@ -572,7 +575,7 @@ body {
 }
 
 /* 움직임을 줄여 달라고 한 사람에게는 스프링, 물결, 매끄러운 스크롤을 멈춘다.
-   data-keep-motion은 남은 시간을 보이는 움직임(토스트 시간 띠, 저절로 닫히는 닫기 버튼의 고리)이다. 줄이면 남은 시간이 보이지 않아 그대로 둔다 */
+   data-keep-motion은 남은 시간을 보이는 움직임(토스트 시간 띠)이라 그대로 둔다 */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -583,6 +586,269 @@ body {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* 리캡 이야기 모드(RecapStory). 페이지 요소는 페이지에 data-in이 붙으면 --i 차례(80ms 간격)로 들어온다. 머리 문장(data-tease)은 그보다 먼저, 뜸(data-beat="0") 동안 혼자 들어온다.
+   위치, 크기는 공간 기본 스프링, 투명도는 효과. 낱말(story-word)은 한 글자씩이 아니라 한 낱말씩, 줄(story-slide)은 오른쪽에서,
+   막대(story-grow)는 왼쪽부터 자란다. 공개 한 방(story-pop)은 기울어 작게 있다가 빠른 스프링으로 튄다 */
+.story-rise,
+.story-pop,
+.story-word,
+.story-slide,
+.story-grow {
+  opacity: 0;
+  transition:
+    transform 460ms var(--ease-spring) calc(var(--i, 0) * 80ms),
+    opacity 250ms var(--ease-effects) calc(var(--i, 0) * 80ms);
+}
+.story-rise {
+  transform: translateY(1.5rem) scale(0.97);
+}
+.story-word {
+  display: inline-block;
+  transform: translateY(0.6em) rotate(3deg);
+}
+.story-slide {
+  transform: translateX(2.5rem);
+}
+.story-grow {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition-duration: 900ms, 250ms;
+}
+.story-pop {
+  transform: scale(0.6) rotate(-12deg);
+  transition-duration: 390ms, 160ms;
+  transition-timing-function: var(--ease-spring-fast), var(--ease-effects);
+}
+[data-in] .story-rise,
+[data-in] .story-pop,
+[data-in] .story-word,
+[data-in] .story-slide,
+[data-in] .story-grow,
+[data-tease-in] [data-tease] .story-word {
+  opacity: 1;
+  transform: none;
+}
+/* 뜸 동안은 머리 문장만 남아 스테이지 가운데에 자리 잡는다 */
+[data-beat="0"] [data-story-body] > * > :not([data-tease]) {
+  display: none;
+}
+
+/* 페이지 넘김(위아래). 페이지마다 색이 달라(composables/story-palette) 넘김이 보인다. 손가락으로 끄는 동안은 페이지가 --drag 만큼 따라 움직이고(data-dragging, 넘김 없이),
+   놓아서 넘기면 지금 페이지는 끈 자리(--drag-from)에서 위로 나가고 새 페이지는 그 바로 아래에서 올라와 한 줄로 이어진다(이전이면 거꾸로).
+   놓았지만 임계값을 넘지 못하면 제자리로 돌아온다. data-dir="0"은 새 페이지가 --ox, --oy에서 원으로 퍼지며 열리고 지금 페이지는 그대로 있다.
+   나감과 들어옴의 시간이 같아야 나가는 페이지가 끝까지 밑에 깔린다 */
+.story-page {
+  transform: translateY(var(--drag, 0px));
+  /* 페이지마다 따로 된 층으로 두어 넘기는 동안 다시 그리지 않고, 안쪽 바뀜이 밖의 배치를 다시 계산하게 하지 않는다 */
+  will-change: transform;
+  contain: layout paint style;
+  /* 페이지 안의 빈 이미지(ShapedArt)는 페이지 바탕색을 먼저 깐다(겹친 모양끼리 비치지 않게) */
+  --art-under: var(--md-primary-container);
+  transition: transform 380ms var(--ease-spring);
+}
+[data-dragging] .story-page {
+  transition: none;
+}
+.story-page-enter-active,
+.story-page-leave-active {
+  transition:
+    transform 520ms var(--ease-decelerate),
+    clip-path 700ms var(--ease-smooth);
+}
+[data-dir="0"] .story-page-leave-active {
+  transition-duration: 700ms;
+}
+[data-dir="1"] .story-page-leave-from,
+[data-dir="-1"] .story-page-leave-from {
+  transform: translateY(var(--drag-from, 0px));
+}
+[data-dir="1"] .story-page-enter-from {
+  transform: translateY(calc(100% + var(--drag-from, 0px)));
+}
+[data-dir="1"] .story-page-leave-to {
+  transform: translateY(-100%);
+}
+[data-dir="-1"] .story-page-enter-from {
+  transform: translateY(calc(-100% + var(--drag-from, 0px)));
+}
+[data-dir="-1"] .story-page-leave-to {
+  transform: translateY(100%);
+}
+[data-dir="0"] .story-page-enter-from {
+  clip-path: circle(0 at var(--ox) var(--oy));
+}
+[data-dir="0"] .story-page-enter-to {
+  clip-path: circle(150% at var(--ox) var(--oy));
+}
+
+/* 페이지에 머무는 동안의 움직임: 숨 쉬는 이미지(페이지 길이 --story-ms 안에서 끝난다), 표지의 앨범아트 벽은 20초 동안 위로 흐르고 멈춘다 */
+@keyframes story-breathe {
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes story-wall {
+  to {
+    transform: translateY(-30%);
+  }
+}
+.story-breathe {
+  animation: story-breathe var(--story-ms, 8000ms) ease-in-out forwards;
+}
+.story-wall {
+  animation: story-wall 20s linear forwards;
+}
+
+/* 바탕 장면(RecapStoryBackdrop)의 움직임. 모두 transform만 바꿔 컴포지터에서 돈다. 페이지를 보는 동안 반복하고, 모두 멈추면(data-paused: 누르고 있거나 창이 열렸다) 같이 서고,
+   움직임 줄이기면 전역 규칙이 세운다. 흐르는 것(물결, 큰 글자)은 한 주기가 이음매 없이 이어지는 거리만큼 옮긴다.
+   scene-grow는 뜸(beat 0)에서 조금 작았다가 공개 때 커진다(상자가 스테이지보다 큰 장면만. 스테이지 폭에 꼭 맞는 장면을 줄이면 양옆이 빈다),
+   scene-rise는 스테이지 폭에 맞춘 아래쪽 장면(스펙트럼, 물결)이 뜸 동안 아래로 내려가 있다가 공개 때 올라온다. scene-pop은 공개 때 차례로 튀어나오는 강조 모양.
+   scene-fade는 장면 전체를 스테이지 가장자리에서 옅어지게 한다(장식이 스테이지 끝에서 일직선으로 잘려 보이지 않게) */
+@keyframes scene-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes scene-eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes scene-pan {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-6%, -4%);
+  }
+}
+@keyframes scene-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-25%);
+  }
+}
+@keyframes scene-flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.scene-fade {
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+}
+/* 스테이지 아래에 붙지 않는 장면(격자, 줄무늬, 고리, 궤도)은 양옆에 더해 위아래 가장자리도 옅어진다 */
+.scene-fade[data-scene="grid"],
+.scene-fade[data-scene="stripes"],
+.scene-fade[data-scene="rings"],
+.scene-fade[data-scene="orbit"] {
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent), linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+  mask-composite: intersect;
+}
+.scene-spin {
+  animation: scene-spin 90s linear infinite;
+}
+.scene-orbit {
+  animation: scene-spin 20s linear infinite;
+}
+.scene-eq {
+  transform-origin: bottom;
+  animation: scene-eq 1s ease-in-out infinite alternate;
+}
+.scene-pan {
+  animation: scene-pan 24s ease-in-out infinite alternate;
+}
+.scene-marquee {
+  animation: scene-marquee 40s linear infinite;
+}
+.scene-marquee-back {
+  animation-direction: reverse;
+}
+.scene-flow {
+  animation: scene-flow 8s linear infinite;
+}
+.scene-grow {
+  transform: scale(0.82);
+  transition: transform 900ms var(--ease-spring);
+}
+[data-beat="1"] .scene-grow {
+  transform: none;
+}
+.scene-rise {
+  transform: translateY(45%);
+  transition: transform 900ms var(--ease-spring);
+}
+[data-beat="1"] .scene-rise {
+  transform: none;
+}
+.scene-pop {
+  opacity: 0;
+  transform: scale(0.4) rotate(-30deg);
+  transition:
+    transform 420ms var(--ease-spring-fast) calc(var(--i, 0) * 90ms),
+    opacity 200ms var(--ease-effects) calc(var(--i, 0) * 90ms);
+}
+[data-beat="1"] .scene-pop {
+  opacity: 1;
+  transform: none;
+}
+[data-paused] :is(.scene-spin, .scene-eq, .scene-pan, .scene-marquee, .scene-flow, .scene-orbit, .story-breathe) {
+  animation-play-state: paused;
+}
+/* 정답을 맞혔을 때 모양 조각이 가운데에서 퍼지며 사라진다(한 번). --a 는 조각마다의 각도 */
+@keyframes story-burst {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(-9rem) scale(1);
+    opacity: 0;
+  }
+}
+.story-burst {
+  animation: story-burst 900ms var(--ease-decelerate) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-rise,
+  .story-pop,
+  .story-word,
+  .story-slide,
+  .story-grow {
+    transition-delay: 0s !important;
+  }
+  .story-breathe,
+  .story-wall,
+  .story-burst,
+  .scene-spin,
+  .scene-eq,
+  .scene-pan,
+  .scene-marquee,
+  .scene-flow,
+  .scene-orbit {
+    animation: none;
+  }
+  .scene-grow,
+  .scene-rise,
+  .scene-pop {
+    transition: none;
+  }
+  [data-dir] .story-page-enter-from,
+  [data-dir] .story-page-leave-to {
+    transform: none;
+    clip-path: none;
+    opacity: 0;
+  }
+  .story-page-enter-active,
+  .story-page-leave-active {
+    transition: opacity 200ms var(--ease-effects);
   }
 }
 
@@ -608,7 +874,7 @@ body {
   transition: font-variation-settings 250ms var(--ease-smooth);
 }
 
-/* 툴팁 (v-tooltip 디렉티브). M3의 일반 툴팁(plain): 뒤집은 면 색, 모서리 4px, 여백 4px 8px, 글자 body-small(12/16), 그림자 없음 */
+/* 툴팁(v-tooltip 디렉티브). M3의 일반 툴팁(plain) */
 .app-tooltip {
   position: fixed;
   z-index: 2000;
@@ -626,7 +892,7 @@ body {
   transition: opacity 150ms var(--ease-smooth);
 }
 
-/* 운영자 패널 탭을 옮기면 내용이 레일 순서 방향에서 미끄러져 들어온다. 끝난 뒤에는 transform을 남기지 않는다(안의 fixed가 갇히지 않게) */
+/* 탭 페이지(운영자 패널, 설정)의 탭을 옮기면 내용이 레일 순서 방향에서 미끄러져 들어온다. 끝난 뒤에는 transform을 남기지 않는다(남기면 안의 fixed가 갇힌다) */
 [data-dir="down"] > .admin-page {
   animation: page-in-down 460ms var(--ease-spring) backwards;
 }
@@ -662,8 +928,8 @@ body {
     stroke-dashoffset: 1;
   }
 }
-/* 대화상자(DialogTransition, <Transition name="dialog">): 겉(막, 또는 막과 판을 담은 것)은 투명도로 나타나고(effects) 사라진다(effects-fast).
-   판(.dialog-panel, 겉의 바로 아래)은 들어올 때만 커진다(spring-fast). 판이 겉보다 늦게 끝나 길이는 DIALOG_MS로 준다 */
+/* 대화상자(<Transition name="dialog">): 겉은 투명도로 나타나고 사라지며, 판(.dialog-panel, 겉의 바로 아래)은 들어올 때만 커진다.
+   판이 겉보다 늦게 끝나 길이는 DIALOG_MS로 준다 */
 .dialog-enter-active {
   transition: opacity 250ms var(--ease-effects);
 }
@@ -681,8 +947,7 @@ body {
   scale: 0.85;
 }
 
-/* 메뉴, 드롭다운, 피커 판(<Transition name="menu">): 들어올 때 투명도(effects)와 크기 0.9 → 1(spring-fast), 나갈 때 투명도만(effects-fast).
-   커지는 기준점은 판의 origin-* 가 정한다. 겉이 display: contents면 바로 아래 .menu-panel이 움직인다 */
+/* 메뉴, 드롭다운, 피커 판(<Transition name="menu">). 커지는 기준점은 판의 origin-* 이고, 겉이 display: contents면 바로 아래 .menu-panel이 움직인다 */
 .menu-enter-active,
 .menu-enter-active > .menu-panel {
   transition:
@@ -703,7 +968,32 @@ body {
   opacity: 0;
 }
 
-/* 나타나고 사라짐, 같은 자리의 내용 바꾸기(<Transition name="fade">, 바꾸기는 mode="out-in"): 투명도만, 나타날 때 effects, 사라질 때 effects-fast */
+/* 메뉴 안에서 한 단계 들어가고 나오기(M3 공유 축 X, <Transition name="menu-forward|menu-back" mode="out-in">).
+   들어가면 새 쪽이 오른쪽에서, 나오면 왼쪽에서 미끄러져 온다(공간 스프링). 나가는 쪽은 투명도만. 판의 높이는 쓰는 곳이 맞춘다 */
+.menu-forward-enter-active,
+.menu-back-enter-active {
+  transition:
+    opacity 250ms var(--ease-effects),
+    translate 460ms var(--ease-spring);
+}
+.menu-forward-leave-active,
+.menu-back-leave-active {
+  transition: opacity 160ms var(--ease-effects);
+}
+.menu-forward-enter-from {
+  opacity: 0;
+  translate: 2rem 0;
+}
+.menu-back-enter-from {
+  opacity: 0;
+  translate: -2rem 0;
+}
+.menu-forward-leave-to,
+.menu-back-leave-to {
+  opacity: 0;
+}
+
+/* 나타나고 사라짐, 같은 자리의 내용 바꾸기(<Transition name="fade">, 바꾸기는 mode="out-in") */
 .fade-enter-active {
   transition: opacity 250ms var(--ease-effects);
 }
@@ -715,7 +1005,7 @@ body {
   opacity: 0;
 }
 
-/* 위에서 내려오고 오른쪽으로 빠지는 띠(<TransitionGroup name="toast">, 토스트, 세션 띠). 드래그하던 인라인 값보다 나가는 값이 이긴다 */
+/* 위에서 내려오고 오른쪽으로 빠지는 띠(<TransitionGroup name="toast">). 드래그하던 인라인 값보다 나가는 값이 이긴다 */
 .toast-enter-active {
   transition:
     opacity 250ms var(--ease-effects),
@@ -738,9 +1028,8 @@ body {
   transition: transform 390ms var(--ease-spring-fast);
 }
 
-/* 알림 카드(<TransitionGroup name="notice">, shell/NoticeDrawer): 서랍이 아래로 자라는 것과 같은 방향으로, 위 가장자리에서 펴지며 들어온다(공간 스프링, M3 Expressive).
-   서랍이 앞서고 내용이 따라오게 흐려짐은 조금 늦게 시작한다. 나갈 때는 위로 오므라들며 짧게 흐려진다(서랍은 그동안 접힌다).
-   밀어 치운 카드만 오른쪽으로 마저 빠진다(ToastStack이 인라인으로 준다). 남은 카드가 자리를 옮기는 것도 공간 스프링 */
+/* 알림 카드(<TransitionGroup name="notice">): 서랍이 자라는 방향과 같게 위 가장자리에서 펴지며 들어오고, 위로 오므라들며 나간다.
+   서랍이 앞서고 내용이 따라오게 흐려짐은 조금 늦게 시작한다 */
 .notice-enter-active {
   transform-origin: 50% 0;
   transition:
@@ -776,7 +1065,7 @@ body {
 }
 
 /* M3 Expressive 슬라이더(볼륨). 굵은 막대 두 토막과 세로 알약 핸들. 값은 --v(0~1).
-   핸들(폭 4px) 가운데는 2px + (폭 - 4px) × v에 선다(브라우저가 핸들을 막대 안쪽에 둔다). 두 토막은 그 가운데에서 --gap만큼 떨어져 끝나 양옆 틈이 값과 상관없이 같다 */
+   브라우저가 핸들(폭 4px)을 막대 안쪽에 두어 그 가운데는 2px + (폭 - 4px) × v다. 두 토막은 그 가운데에서 --gap만큼 떨어져 끝난다 */
 .m3-slider {
   appearance: none;
   height: var(--thumb-h);
@@ -786,14 +1075,13 @@ body {
   --gap: 0.375rem;
   --thumb-h: 2.75rem;
 }
-/* 얇은 슬라이더: 트랙 4px, 핸들 12px(볼륨 막대나 진행 막대와 같은 굵기). M3E의 가장 작은 규격(XS)보다 얇다 */
+/* 얇은 슬라이더: 진행 바와 같은 굵기로, M3E의 가장 작은 규격(XS)보다 얇다 */
 .m3-slider.m3-slider-thin {
   --track: 0.25rem;
   --thumb-h: 0.75rem;
   --gap: 0.25rem;
 }
-/* 작은 슬라이더: 트랙 12px, 핸들 높이 24px. 카드 안의 값 조절에 쓴다.
-   틈은 기본(트랙 16, 틈 6)과 얇은 것(트랙 4, 틈 4) 사이를 트랙 두께로 이은 값(5.3)을 정수 px로 */
+/* 작은 슬라이더(카드 안의 값 조절). 틈은 기본과 얇은 것 사이를 트랙 두께로 보간한 값의 정수 px다 */
 .m3-slider.m3-slider-compact {
   --track: 0.75rem;
   --thumb-h: 1.5rem;
@@ -840,7 +1128,7 @@ body {
   background: var(--md-primary);
 }
 
-/* ── 뼈대 치수(데스크톱 세션) ──
+/* 뼈대 치수(데스크톱 세션).
    틀(frame) 안에 둥글게 파인 바탕화면(desk)이 있고, 창(window)이 그 위에 간격을 두고 타일로 놓인다.
    둥근 정도는 맞물린다: 바탕화면 안쪽 = 창 + 바깥 간격. 창과 바탕화면 모두 M3 곡률 단계에 떨어지게 정한다
    (창 16px large + 간격 12px = 28px extra-large, 모든 폭 같다).
@@ -916,12 +1204,9 @@ body {
   mask-repeat: no-repeat;
 }
 
-/* 알림 서랍의 막(shell/NoticeDrawer): 위 막대에서 내려오는 틀 색 면. 안에 배경화면 사본과 틀 색 막을 깔고(위 막대와 같은 색, 뒤를 흐리지 않는다) 모양으로 자른다.
-   몸통 + 왼쪽 아래 볼록한 모서리 + 위 막대와 만나는 왼쪽 위, 바탕화면 오른쪽 끝과 만나는 오른쪽 아래의 오목한 모서리.
-   모서리는 타원이다. 세로(--ry)는 서랍 높이의 절반을 넘지 않고(부모가 크기 컨테이너, cqh) 서랍과 같이 자라고 준다.
-   오목한 모서리의 가로(--notice-cx)는 서랍과 따로 움직인다(NoticeDrawer의 data-phase):
-   열 때 0에서 작은 요소의 빠른 공간 스프링으로 자라고, 닫을 때 두 배로 넓어지며 서랍이 위 막대 속으로 녹아 붙는다(세로는 납작해지고 가로는 넓어진다).
-   가로는 세로의 3배를 넘지 않는다. 더 납작하면 윤곽이 계단처럼 깨진다. 같은 이유로 윤곽 번짐은 1.5px(가로 기준이라 납작한 윗변에서는 더 얇다).
+/* 알림 서랍의 막: 몸통, 왼쪽 아래 볼록한 모서리, 왼쪽 위와 오른쪽 아래의 오목한 모서리로 자른다.
+   모서리는 타원이다. 세로(--ry)는 서랍 높이의 절반을 넘지 않고(부모가 크기 컨테이너), 오목한 모서리의 가로(--notice-cx)는 서랍과 따로 움직인다(data-phase).
+   가로는 세로의 3배를 넘지 않는다. 더 납작하면 윤곽이 계단처럼 깨진다(윤곽 번짐 1.5px도 같은 이유다).
    막은 가장 넓은 오목한 모서리 자리(왼쪽 2M, 아래 M)만큼 늘 넓혀 둔다. 막 상자가 움직이면 안에 깐 배경화면 사본이 한 프레임 늦게 따라온다 */
 @property --notice-cx {
   syntax: "<length>";
@@ -953,7 +1238,7 @@ body {
     right 0 bottom calc(var(--M) - var(--ry));
   mask-repeat: no-repeat;
 }
-/* 휴대폰: 서랍이 위 막대 아래 폭 전체라 오목한 모서리가 없다. 아래 두 모서리만 볼록하게(세로는 위와 같이 높이를 따른다) */
+/* 휴대폰: 서랍이 위 막대 아래 폭 전체라 오목한 모서리가 없다. 아래 두 모서리만 볼록하다(세로는 위와 같이 높이를 따른다) */
 @media not all and (width >= 45rem) and (height > 32rem) {
   .notice-film {
     inset: 0;
@@ -979,7 +1264,7 @@ body {
   transition: --notice-cx 460ms var(--ease-spring);
 }
 
-/* 상태 색 중 글, 선, 아이콘, 막대로 바탕 위에 바로 쓰는 것(--warn-ink, --ok-ink). 바탕 대비 4.5:1 이상(WCAG AA 글자)이 되게 밝기마다 따로.
+/* 상태 색 중 바탕 위에 글, 선으로 바로 쓰는 것(--warn-ink, --ok-ink). 밝기마다 바탕 대비 4.5:1 이상(WCAG AA 글자)이다.
    밝은 모드의 --status-wait, --status-play(노랑, 초록)는 바탕 대비가 2:1 아래라 글이나 선에 쓰지 않는다 */
 @property --warn-ink {
   syntax: "<color>";
@@ -1012,10 +1297,9 @@ body {
   --status-wait: #eab308;
 }
 
-/* 저장공간 막대의 조각 색. 앨범아트 색과 상관없이 항목마다 고정(오디오 캐시, DB, 기타는 dataviz 검증기로 밝기마다 전 쌍 통과, 덜 쨍하게 누른 파랑, 주황, 청록).
-   외부 프로그램은 dataviz 기준 팔레트의 보라. 넷을 모두 비교하면 통과하는 색이 없어 이웃끼리만 검증했다(기타 뒤에 두고, DB가 빠진 순서도 통과. 조각 사이 틈과 라벨이 같이 구분한다).
+/* 저장공간 막대의 조각 색. 앨범아트 색과 상관없이 항목마다 고정한다. 이웃한 조각끼리 밝기마다 구분되는 색이다.
    여유 공간은 빈 길 색, 최소 여유는 반투명 빨강 */
-/* 밝기를 바꿀 때 색 역할(theme/blend, 0.7초, 끝이 천천히 내려앉는 ease-out cubic)과 같은 박자로 넘어가게 등록하고 :root에서 넘김을 건다. 움직임 줄이기면 바로 */
+/* 밝기를 바꿀 때 색 역할(theme/blend)과 같은 박자로 넘어가게 등록하고 :root에서 넘김을 건다 */
 @property --store-cache {
   syntax: "<color>";
   inherits: true;
@@ -1059,15 +1343,14 @@ body {
   --store-free: #3d3938;
   --store-reserve: rgb(208 59 59 / 0.5);
 }
-/* AI 사용량 막대의 계열 색. 테마 역할(primary, secondary, tertiary)은 앨범아트에 따라 서로 비슷해져 쌓은 막대를 구분하지 못한다.
-   저장공간 막대와 같은 검증된 세 색(입력, 캐시, 출력), 실패는 빨강. 범례와 툴팁이 이름을 같이 적는다 */
+/* AI 사용량 막대의 계열 색. 테마 역할 색은 앨범아트에 따라 서로 비슷해져 쌓은 막대가 구분되지 않아 저장공간 막대의 색을 쓴다 */
 :root {
   --usage-input: #4a86d4;
   --usage-cached: #d66a3a;
   --usage-output: #2aa37c;
   --usage-failed: #d03b3b;
 }
-/* 실시간 로그 레벨 색. 앨범아트 색과 상관없이 고정(밝기마다 따로, 로그 칸 바탕 대비 4.5:1 이상). trace는 debug보다 한 단계 덜 또렷하게, fatal은 error보다 짙게 */
+/* 실시간 로그 레벨 색. 앨범아트 색과 상관없이 고정하고 밝기마다 로그 영역 바탕 대비 4.5:1 이상이다 */
 @property --log-trace {
   syntax: "<color>";
   inherits: true;
@@ -1114,7 +1397,7 @@ body {
   --log-error: #b91c1c;
   --log-fatal: #991b1b;
 }
-/* 실시간 로그 칸 바탕: 선택 목록(surface-container-low)과 겹치지 않는 면. 어두우면 가장 낮은 면(짙게), 밝으면 가장 낮은 면이 흰색이라 한 단계 높은 면 */
+/* 실시간 로그 영역 바탕: 선택 목록(surface-container-low)과 겹치지 않는 면. 어두우면 가장 낮은 면(짙게), 밝으면 가장 낮은 면이 흰색이라 한 단계 높은 면 */
 :root {
   --log-pane: var(--md-surface-container-lowest);
 }
@@ -1204,7 +1487,7 @@ body {
   --frame-color: color-mix(in srgb, var(--frame-film) var(--frame-alpha), transparent);
 }
 
-/* 공지 미리보기의 디스코드 마크다운(utils/discord-markdown). 링크, 멘션, 스포일러 색은 디스코드 것을 밝기마다 따로 */
+/* 공지 미리보기의 디스코드 마크다운(utils/discord-markdown). 링크, 멘션, 스포일러 색은 디스코드 것이다 */
 :root {
   --dmd-link: #00a8fc;
   --dmd-mention-bg: rgb(88 101 242 / 0.3);
@@ -1243,7 +1526,7 @@ body {
   font-size: 0.75rem;
   color: var(--md-on-surface-variant);
 }
-/* 앱 이모지: 디스코드처럼 글자보다 조금 크게(1.375em), 바닥을 글자와 맞춘다 */
+/* 앱 이모지: 디스코드처럼 글자보다 조금 크게 그리고 바닥을 글자와 맞춘다 */
 .dmd img.dmd-emoji {
   display: inline-block;
   width: 1.375em;
@@ -1318,7 +1601,7 @@ body {
 .dmd .dmd-ol {
   list-style: decimal;
 }
-/* 중첩 목록(앞 공백 2칸마다 한 단계, 두 단계까지) */
+/* 중첩 목록(앞 공백 2칸마다 한 단계, 두 단계까지 있다) */
 .dmd .dmd-depth-1 {
   margin-left: 1.25rem;
 }

@@ -1,4 +1,7 @@
-// 슬래시 명령의 문구: 명령 설명, 옵션 이름과 설명, 선택지 이름. 명령 이름, 옵션의 코드 이름, 선택지 값은 discord/commands가 정한다(언어마다 같다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 슬래시 명령의 문구: 명령 설명, 옵션 이름과 설명, 선택지 이름. 명령 이름, 옵션의 코드 이름, 선택지 값은 언어마다 같아 여기 없다(discord/commands).
 // 옵션 이름은 디스코드 규칙을 따른다(소문자, 32자 이내, 띄어쓰기 없음). 설명과 선택지 이름은 100자 이내. /help 분류의 선택지 이름은 도움말의 분류 이름이다
 
 import * as help from "./help.ts";
@@ -27,12 +30,15 @@ const commands = {
   loop: { description: "반복 모드를 설정해요", options: { mode: { name: "모드", description: "반복 모드 (모드를 정하지 않으면 순서대로 순환해요: 끔 → 한 곡 반복 → 대기열 반복)", choices: { off: "끔", track: "한 곡 반복", queue: "대기열 반복" } } } },
   autoplay: { description: "자동재생을 켜거나 꺼요" },
   volume: { description: "볼륨을 설정해요", options: { level: { name: "볼륨", description: `설정할 볼륨 (0~${VOLUME_MAX})` } } },
-  normalize: { description: "볼륨 정규화를 켜거나 꺼요", options: { action: { name: "동작", description: "켜기 또는 끄기 (비우면 지금 상태 표시)", choices: { on: "켜기", off: "끄기" } } } },
+  normalize: { description: "볼륨 정규화를 켜거나 꺼요", options: { action: { name: "동작", description: "실행할 동작 (비우면 켜거나 꺼요)", choices: { status: "상태 보기" } } } },
   search: { description: "곡을 검색해요", options: { query: { name: "검색어", description: "검색할 키워드" } } },
   nowplaying: { description: "재생 중인 곡의 정보를 보여줘요" },
   join: { description: "봇을 음성 채널에 참가시켜요" },
   leave: { description: "대기열을 저장하고 음성 채널에서 나가요" },
   language: { description: "내 언어와 서버 언어를 정해요" },
+  privacy: { description: "내 청취 기록을 켜거나 끄고, 지금까지의 기록을 삭제해요" },
+  incognito: { description: "지정한 시간 동안 내 청취 기록을 남기지 않아요 (비공개 세션)", options: { time: { name: "시간", description: "기록하지 않을 시간. 90분, 1시간 30분처럼 (비우면 6시간)" } } },
+  recap: { description: "서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요", options: { target: { name: "대상", description: "서버 리캡이나 내 리캡 (비우면 서버, DM에서는 나)", choices: { guild: "서버", me: "나" } }, view: { name: "보기", description: "이미지 또는 자세한 글 (비우면 이미지)", choices: { image: "이미지", detail: "자세한 글" } } } },
   "247": { description: "상주 모드를 켜거나 꺼요. 켜면 음성 채널에서 나가지 않고 계속 머물러요" },
   setchannel: { description: "제 전용 채널을 설정해요 (곡 요청 및 공지에 사용돼요)", options: { channel: { name: "채널", description: "설정할 채널 (비우면 명령어를 입력한 채널)" }, action: { name: "동작", description: "설정 또는 해제", choices: { set: "설정", remove: "해제" } } } },
   setting: { description: "서버 설정을 열어요" },

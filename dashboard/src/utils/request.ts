@@ -1,7 +1,8 @@
-// 공통 요청 모듈이다. 화면의 모든 axios 요청이 이 인터셉터를 거친다: CSRF 토큰, 토큰 거절 시 1회 재전송, 세션 만료, 타임아웃,
-// 현재 탭의 사용자 ID(X-Dashboard-User. 다른 탭에서 다른 계정으로 로그인했으면 서버가 409 account-changed로 거절하고, 그 뒤로는 요청을 보내지 않는다)를 처리한다.
-// 시간 한도는 종류별이다. 기본은 조작, 읽기, 저장(10초), 부르기, 곡 추가, 더 넣기와 운영자의 오래 걸리는 작업은 120초,
-// 바깥 AI를 부르는 운영자 테스트는 서버의 AI 설정이 한도를 정하므로 화면은 걸지 않는다(0)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 화면의 모든 axios 요청이 거치는 인터셉터: CSRF 토큰(거절되면 한 번 다시 보냄), 세션 끝, 다시 로그인, 시간 한도, 이 탭의 사용자 ID(X-Dashboard-User).
+// 시간 한도(LIMIT)는 기본 10초, 오래 걸리는 작업 120초다. 바깥 AI를 호출하는 테스트는 서버 설정이 한도를 정해 화면은 걸지 않는다(0)
 
 import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { BOOT_HEADER } from "../../../src/dashboard/contract/boot.ts";
@@ -21,7 +22,7 @@ export const LIMIT = { short: 10_000, long: 120_000, none: 0 };
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-// 봇 앞의 프록시가 봇에 닿지 못했을 때 내는 상태. 봇이 낸 것이면 문제 응답(code)이 실린다
+// 봇 앞의 프록시가 봇에 닿지 못했을 때 내는 상태. 봇이 낸 것이면 문제 응답(code)이 담긴다
 const GATEWAY = new Set([502, 503, 504]);
 
 /** 요청 오류에서 읽는 필드. axios 오류가 아닌 것이 와도 읽을 수 있는 것만 읽는다 */
@@ -40,7 +41,7 @@ export function problemCodeOf(data: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-// 파일로 받는 요청(다운로드)은 거절도 Blob으로 온다. 문제 응답(JSON)이면 풀어 다른 요청과 같게 다룬다. 아니면 그대로
+// 파일로 받는 요청(다운로드)은 거절도 Blob으로 온다. 문제 응답(JSON)이면 풀어 다른 요청과 같게 다룬다
 async function unblobbed(data: unknown): Promise<unknown> {
   if (!(data instanceof Blob) || !/json/.test(data.type)) return data;
   try {
@@ -68,7 +69,7 @@ export function failureKind(error: unknown): FailureKind | null {
  */
 type AccountHooks = { user?: () => string | null; onAccountChanged?: () => void; switched?: () => boolean };
 
-// 계정 확인 요청과 로그아웃은 사용자 ID를 싣지 않고, 차단된 상태에서도 보낸다. CSRF 토큰 요청에도 사용자 ID를 싣지 않는다(토큰을 쓰는 요청에서 싣는다)
+// 계정 확인 요청과 로그아웃은 사용자 ID를 담지 않고, 차단된 상태에서도 보낸다. CSRF 토큰 요청에도 사용자 ID를 담지 않는다(토큰을 쓰는 요청에서 담는다)
 const UNBOUND = /^\/(?:api\/me|auth\/logout)(?:[?#]|$)/;
 const TOKEN = /^\/api\/csrf-token(?:[?#]|$)/;
 
@@ -79,14 +80,14 @@ function blockedError(request: InternalAxiosRequestConfig) {
 
 /**
  * http(axios)에 가로채기를 건다.
- * onSessionEnd: 401을 받았을 때. 요청은 그대로 실패한다(부른 쪽이 처리 중을 푼다).
- * 요청에 quietSession을 주면 401이어도 부르지 않는다(로그아웃).
+ * onSessionEnd: 401을 받았을 때. 요청은 그대로 실패한다(호출한 쪽이 처리 중을 푼다).
+ * 요청에 quietSession을 주면 401이어도 호출하지 않는다(로그아웃).
  * onReauth: reauth-required(위험한 조작인데 로그인한 지 오래됐다)를 받았을 때. 세션은 살아 있다.
- *   다시 로그인을 마치면 true로 풀린다. 그러면 그 요청을 새 세션으로 한 번 다시 보낸다(부른 쪽은 기다리기만 한다). false면 거절대로 실패한다
- * onReach(ok): 서버에 닿았는지(응답이 왔다, 연결이 안 됐다). 시간 한도, 끊음은 알리지 않는다
+ *   다시 로그인을 마치면 true로 풀린다. 그러면 그 요청을 새 세션으로 한 번 다시 보낸다(호출한 쪽은 기다리기만 한다). false면 거절대로 실패한다
+ * onReach(ok, status): 서버에 닿았는지(응답이 왔다, 연결이 안 됐다). status는 앞단(프록시)이 봇에 연결하지 못해 반환한 상태. 시간 한도, 끊음은 알리지 않는다
  * onNotOwner: must-owner(봇 운영자 전용)를 받았을 때. 운영자에서 빠졌을 수 있다(봇이 앱 정보를 다시 받았다). 요청은 그대로 실패한다
  */
-export function installRequests(http: AxiosInstance, { onSessionEnd, onReauth, onReach, onBoot = () => undefined, onNotOwner = () => undefined, user = () => null, onAccountChanged = () => undefined, switched = () => false }: { onSessionEnd: () => void; onReauth?: () => Promise<boolean>; onReach: (ok: boolean) => void; onBoot?: (id: string) => void; onNotOwner?: () => void } & AccountHooks): void {
+export function installRequests(http: AxiosInstance, { onSessionEnd, onReauth, onReach, onBoot = () => undefined, onNotOwner = () => undefined, user = () => null, onAccountChanged = () => undefined, switched = () => false }: { onSessionEnd: () => void; onReauth?: () => Promise<boolean>; onReach: (ok: boolean, status?: number) => void; onBoot?: (id: string) => void; onNotOwner?: () => void } & AccountHooks): void {
   let token: string | null = null;
   let tokenRequest: Promise<string> | null = null;
 
@@ -117,8 +118,8 @@ export function installRequests(http: AxiosInstance, { onSessionEnd, onReauth, o
     return request;
   });
 
-  // 현재 탭의 사용자 ID를 헤더에 싣는다. 차단된 상태면 보내지 않는다. axios는 나중에 등록한 요청 인터셉터가 먼저 실행되므로 CSRF 토큰을 받으러 가기 전에 차단된다
-  // 토큰 받기는 막히지 않는다(로그아웃이 쓴다. 토큰을 쓰는 다른 요청은 여기서 먼저 막힌다)
+  // 이 탭의 사용자 ID를 담고, 차단된 상태면 보내지 않는다. axios는 나중에 등록한 요청 인터셉터를 먼저 돌려 CSRF 토큰을 받으러 가기 전에 막힌다.
+  // 토큰 받기는 로그아웃이 써서 막지 않는다
   http.interceptors.request.use((request) => {
     const url = request.url ?? "";
     if (UNBOUND.test(url) || TOKEN.test(url)) return request;
@@ -161,13 +162,13 @@ export function installRequests(http: AxiosInstance, { onSessionEnd, onReauth, o
     if (problemCodeOf(response?.data) === "must-owner") onNotOwner();
   }
 
-  // 서버에 연결됐는지 알린다(응답이 왔거나 연결에 실패한 경우). 타임아웃이나 요청 취소는 알리지 않는다
+  // 서버에 닿았는지 알린다. 시간 한도, 요청 취소는 알리지 않는다
   function reached(error: unknown, answered: boolean) {
-    if (failureKind(error) === "offline") onReach(false);
+    if (failureKind(error) === "offline") onReach(false, statusOf(error));
     else if (answered) onReach(true);
   }
 
-  // 다른 탭에서 다른 계정으로 로그인했다. 가지고 있던 토큰은 이전 세션의 것이므로 버리고 이후 요청을 막는다
+  // 다른 탭에서 다른 계정으로 로그인했다. 가진 토큰은 이전 세션의 것이라 버린다
   function accountChanged(data: unknown) {
     if (problemCodeOf(data) !== "account-changed") return false;
     token = null;

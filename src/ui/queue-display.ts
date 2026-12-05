@@ -1,5 +1,8 @@
-// 대기열 줄 만들기. /queue 화면(보기, 편집), 대기열 버튼, 곡을 고르는 메뉴(재생 패널의 곡으로 건너뛰기, /queue 편집)가 같은 규칙(요청자 표기)을 쓰게 한 곳에 둔다.
-// T는 그 화면의 독자에 맞는 문구표(ui/language: 재생 패널은 서버 언어, /queue는 본인 언어)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 대기열 줄 만들기. /queue 화면, 대기열 버튼, 곡을 고르는 메뉴가 같은 규칙(요청자 표기)을 쓰게 한 곳에 둔다.
+// T는 그 화면의 독자에 맞는 문구표
 
 import { clipWidth } from "../rules/clip-text.ts";
 import type { MenuEntry, Part } from "./menu-fit.ts";
@@ -38,7 +41,7 @@ const TITLE_MAX = 60;
 const ARTIST_MAX = 40;
 const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
 
-/** 길이 표기. 라이브는 진행 막대와 같은 표기(시작 전이면 예정된 라이브), 모르면 null */
+/** 길이 표기. 라이브는 진행 바와 같은 표기(시작 전이면 예정된 라이브), 모르면 null */
 const lengthOf = (T: BotText, track: Length) => (track?.isLive ? liveMarkOf(T, track) : formatDuration(track?.duration, "") || null);
 
 /**
@@ -75,11 +78,11 @@ function entryLines(T: BotText, { tracks, first = 1, startsIn = [], max }: { tra
 /** 곡을 고르는 메뉴의 항목 이름(`번호. 제목`)의 화면 폭. 이 폭을 넘는 부분은 어느 기기에서도 메뉴에서 잘려 보이지 않는다 */
 const LABEL_WIDTH = 66;
 
-/** 메뉴 설명의 칸 구분자 */
+/** 메뉴 설명의 부분 구분자 */
 const JUMP_SEPARATOR = " | ";
 const EDIT_SEPARATOR = " · ";
 
-/** 점프 메뉴 설명의 칸: `아티스트 | 길이 | 요청자`. 라이브는 길이 자리에 진행 막대와 같은 표기(시작 전이면 예정된 라이브). 길이는 줄이지 않는다 */
+/** 점프 메뉴 설명의 부분: `아티스트 | 길이 | 요청자`. 라이브는 길이 자리에 진행 바와 같은 표기(시작 전이면 예정된 라이브). 길이는 줄이지 않는다 */
 function jumpParts(T: BotText, track: (Requested & Length & Partial<Pick<QueuedTrack, "artist">>) | null | undefined): Part[] {
   return [
     { text: track?.artist ?? "", cut: true },
@@ -88,7 +91,7 @@ function jumpParts(T: BotText, track: (Requested & Length & Partial<Pick<QueuedT
   ];
 }
 
-/** /queue 편집 메뉴 설명의 칸: `아티스트 · 길이` */
+/** /queue 편집 메뉴 설명의 부분: `아티스트 · 길이` */
 function editParts(T: BotText, track: (Length & Partial<Pick<QueuedTrack, "artist">>) | null | undefined): Part[] {
   return [
     { text: track?.artist ?? "", cut: true },
@@ -97,9 +100,9 @@ function editParts(T: BotText, track: (Length & Partial<Pick<QueuedTrack, "artis
 }
 
 /**
- * 곡을 고르는 메뉴의 항목(ui/menu-fit이 크기에 맞춰 메뉴로 만든다). 이름은 `번호. 제목`을 화면 폭(LABEL_WIDTH)으로 자른 것, 값은 대기열 ID(jumpValue)라
- * 메뉴를 그린 뒤 대기열이 바뀌어도 고른 곡을 가리킨다. ID가 없거나 겹치는 곡은 뺀다(값이 겹친 메뉴는 디스코드가 메시지째 거절한다).
- * first: 첫 곡의 번호, parts: 설명의 칸, picked: 골라 둔 곡의 대기열 ID, only: 넣을 곡(거짓인 곡은 빼고, 번호는 대기열 자리 그대로)
+ * 곡을 고르는 메뉴의 항목. 값은 대기열 ID라 메뉴를 그린 뒤 대기열이 바뀌어도 고른 곡을 가리킨다.
+ * ID가 없거나 겹치는 곡은 뺀다(값이 겹친 메뉴는 디스코드가 메시지째 거절한다).
+ * first: 첫 곡의 번호, parts: 설명의 부분, picked: 선택해 둔 곡의 대기열 ID, only: 넣을 곡(false를 돌려준 곡은 빼고, 번호는 대기열 자리 그대로)
  */
 function menuEntries<Track extends Pick<QueuedTrack, "title" | "entry">>(T: BotText, tracks: readonly Track[], { first = 1, parts, picked = null, only = () => true }: { first?: number; parts: (track: Track) => Part[]; picked?: number | null; only?: (track: Track) => boolean }): MenuEntry[] {
   const seen = new Set<number>();

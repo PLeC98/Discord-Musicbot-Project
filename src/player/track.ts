@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡의 타입. 곡은 흐르면서 필드가 늘어나므로 단계마다 타입을 둔다. 값은 없고 타입만 있다.
 //
 // 링크 필드 셋은 하는 일이 다르다.
@@ -9,6 +12,7 @@
 // platform은 곡이 어디서 왔는지의 라벨이다(화면과 대시보드 점 색). 어디서 받을지는 audioUrl이 정한다.
 
 import type { AudioFoundBy } from "../rules/audio-found-by.ts";
+import type { RequestMeta } from "../rules/listening.ts";
 
 /** 곡 길이가 어디서 왔나. provided: 출처가 준 값, measured: 다운로드해 둔 음원을 잰 값, unknown: 모른다(0). 적지 않았으면 provided */
 type DurationSource = "provided" | "measured" | "unknown";
@@ -31,10 +35,12 @@ type TrackInfo = {
   requestKey: string;
   audioUrl?: string;
   audioFoundBy?: AudioFoundBy;
-  /** 추가할 때의 답. 틀 때의 답은 CurrentPlayback에 있다(플레이어의 isLive가 둘을 선택한다) */
+  /** 추가할 때의 결과. 틀 때의 결과는 CurrentPlayback에 있다(플레이어의 isLive가 둘을 선택한다) */
   isLive?: boolean;
-  /** 추가할 때의 답 */
+  /** 추가할 때의 결과 */
   liveStatus?: string | null;
+  /** 출처가 준 것 중 곡 정보로 쓰지 않고 청취 기록에만 남기는 것(재생의 extra.request). 스포티파이의 발매일, 자동재생 후보의 가수와 확신도 같은 것 */
+  requestMeta?: RequestMeta;
 };
 
 /** 요청한 사람. 진입점이 접은 표준형(usecases/add-tracks의 toRequester)이거나 디스코드 사용자. 복원한 곡은 id 뿐이다 */
@@ -47,9 +53,13 @@ type QueuedTrack = TrackInfo & {
   requestedBy?: Requester | null;
   autoplay?: boolean;
   pickedFrom?: string;
+  /** 곡을 넣은 경로(청취 기록에 남긴다). 자동재생 곡은 autoplay로 안다 */
+  addedVia?: "link" | "search" | "playlist";
+  /** 자동재생이 선택할 때의 장르 */
+  autoplayGenre?: string;
 };
 
 /** 재생 직전. 음원 주소가 반드시 있다(스포티파이는 영상을 찾아야 이 타입이 된다). */
 type PlayableTrack = QueuedTrack & { audioUrl: string };
 
-export type { AudioFoundBy, DurationSource, TrackInfo, QueuedTrack, PlayableTrack, Requester };
+export type { AudioFoundBy, DurationSource, TrackInfo, QueuedTrack, PlayableTrack, Requester, RequestMeta };

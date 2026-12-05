@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 업데이트 탭의 bgutil(POToken 공급자) 카드와, 다시 시작 창의 bgutil 설치 물음
 
 import type { BgutilNeed } from "../../../src/sources/bgutil/status-types.ts";
@@ -28,7 +31,7 @@ const needs: Record<BgutilNeed, string> = {
   folder: "vendor/bgutil 폴더에 쓸 수 없어요. 폴더 권한을 확인해 주세요.",
 };
 const missingAfter = "설치한 뒤 재시도해 주세요.";
-/** 버전 고정과 업데이트 확인. 고정하지 않았으면 입력란에 기본 버전을 보인다 */
+/** 버전 고정과 업데이트 확인. 고정하지 않았으면 입력란에 기본 버전을 표시한다 */
 const pin = "버전 고정";
 const pinHelp = "고정할 때 태그가 가리키는 커밋도 함께 저장해요. 나중에 태그가 옮겨져도 저장한 커밋으로 설치해요.";
 const pinPlaceholder = (def: string) => `기본값 ${def}`;

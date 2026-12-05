@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-link.ts: 음성 연결 상태 기계. 전이 표의 행마다 테스트 하나.
 // 음성 라이브러리의 joinVoiceChannel, entersState는 가짜로 넘기고, 연결의 전이는 가짜 연결에 stateChange를 쏘아 흉내 낸다.
 
@@ -91,7 +94,7 @@ afterEach(() => {
   for (const link of links.splice(0)) link.stop();
 });
 
-// 플레이어 가짜와 음성 연결. 테스트는 steps로 무엇을 불렀는지 본다
+// 플레이어 가짜와 음성 연결. 테스트는 steps로 무엇을 호출했는지 본다
 // fetchAs: 디스코드에 채널을 조회했을 때의 응답(기본: 캐시에 있으면 있다). 오류면 예외를 던진다
 // atDiscord: 디스코드에 봇의 음성 채널을 조회했을 때의 응답(기본: 캐시와 같다). 오류면 예외를 던진다
 function setup({ channel = true, inChannel = "vc1" as string | null, track = true, fetchAs = null as ((id: string) => unknown) | null, atDiscord = undefined as string | null | Error | undefined } = {}) {
@@ -372,13 +375,13 @@ test("복구: 곧바로 실패한 시도도 한 시도만큼의 시간을 쓴다
   assert.ok(Date.now() - started >= 70, `두 번째 시도까지 ${Date.now() - started}ms`);
 });
 
-test("복구는 한 번에 하나. 복구 중에 또 부르면 아무것도 안 한다", async () => {
+test("복구는 한 번에 하나. 복구 중에 또 호출하면 아무것도 안 한다", async () => {
   const { link, conn } = await ready();
   joinWorks = [false, false, true];
   link.recover(testText("하나"));
   link.recover(testText("둘"));
   await until(() => link.state === "ready", "재연결");
-  assert.equal(link.recoveryAttempts, 3, "한 복구가 세 번 시도했다(두 번째 부름이 새로 시작하지 않았다)");
+  assert.equal(link.recoveryAttempts, 3, "한 복구가 세 번 시도했다(두 번째 호출이 새로 시작하지 않았다)");
   assert.equal(conn().reattaches, 3);
   assert.equal(link.state, "ready");
 });
@@ -391,7 +394,7 @@ test("다섯 번 모두 실패하면 세션을 저장하고 버린다", async ()
   assert.deepEqual(steps, ["dispose:save:disconnected:voice-lost"]);
   assert.equal(link.state, "closed");
   assert.equal(link.isAlive(), false);
-  assert.ok(link.lastRecoveryError, "포기 줄에 실을 마지막 시도의 원인이 있다");
+  assert.ok(link.lastRecoveryError, "포기 줄에 담을 마지막 시도의 원인이 있다");
 });
 
 // 시도가 끝날 때마다 게이트웨이 상태를 바꾼다. after[n]: n 회차가 끝난 뒤의 상태
@@ -761,7 +764,7 @@ test("붙으면 억제 사유를 지금 상태로 맞춘다(이미 음소거된 
   assert.deepEqual(s.syncs, ["sync"]);
 });
 
-test("음소거, 청중 바뀜은 음성 연결이 다루지 않는다(부른 쪽이 syncHolds로 맞춘다)", async () => {
+test("음소거, 청중 바뀜은 음성 연결이 다루지 않는다(호출한 쪽이 syncHolds로 맞춘다)", async () => {
   const { link, steps } = await ready();
   steps.length = 0;
   assert.deepEqual(link.onBotState(state("vc1"), state("vc1", { serverMute: true })), { left: false, moved: false });

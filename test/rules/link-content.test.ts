@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/link-content.ts: 직접 링크의 응답이 무엇인가(음원, HLS, 단순 목록, 웹 페이지, 그 밖)와 단순 목록의 첫 주소
 
 import { test } from "node:test";
@@ -19,14 +22,14 @@ test("글로 아는 것: #EXTM3U에 #EXT-X- 가 있으면 HLS, 없으면 단순 
   assert.equal(await contentOf("text/html; charset=utf-8", text("<html></html>")), "page");
 });
 
-test("형식 판별: 실제 MP3(ID3), 프레임만 있는 MPEG는 음원, 그림은 그 밖, 헤더 없이 모르는 바이트는 그 밖", async (t) => {
+test("형식 판별: 실제 MP3(ID3), 프레임만 있는 MPEG는 음원, 이미지는 그 밖, 헤더 없이 모르는 바이트는 그 밖", async (t) => {
   const mp3 = await taggedMp3();
   if (!mp3) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   assert.equal(await contentOf("application/octet-stream", mp3.subarray(0, 4100)), "audio", "octet-stream의 MP3");
   assert.equal(await contentOf(null, frames(4)), "audio", "헤더 없이 MPEG 프레임 넷");
   const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
   assert.equal(await contentOf("image/png", png), "other");
-  assert.equal(await contentOf("audio/mpeg", png), "other", "음원이라 해도 그림이면 그 밖");
+  assert.equal(await contentOf("audio/mpeg", png), "other", "음원이라 해도 이미지면 그 밖");
   assert.equal(
     await contentOf(
       "application/octet-stream",

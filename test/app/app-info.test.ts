@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/app-info.ts: 기동과 pnpm commands가 봇 토큰으로 앱 설정을 읽어 앱 ID를 넣는다. 디스코드가 답할 때까지 로그인과 같은 간격으로 재시도하고, 토큰이 틀리면 멈춘다
 
 import { test, afterEach } from "node:test";

@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 원본: 링크에서 다운로드하고(직접 링크는 infra/safe-url), 무엇인지 읽어 본다(다운로드 단계). 올린 파일의 Content-Type은 믿지 않는다.
-// 정지 그림은 sharp로 읽고(픽셀 수 상한), 움직이는 것(영상, 움짤)은 ffmpeg로 읽는다. ffmpeg에는 늘 READ_ARGS를 붙인다:
+// 정지 이미지는 sharp로 읽고(픽셀 수 상한), 움직이는 것(영상, 움짤)은 ffmpeg로 읽는다. ffmpeg에는 늘 READ_ARGS를 붙인다:
 // 재생 목록, 이어 붙이기 목록처럼 다른 파일, 주소를 읽는 형식을 막고(형식 필터링) 파일 말고는 열지 않는다(프로토콜 필터링).
 // 터무니없는 값(작은 파일이 거대한 해상도를 적은 것 등)은 여기서 막는다
 
@@ -16,9 +19,9 @@ import { inputFilter, VIDEO_FORMATS } from "../../media/ffmpeg/input-filter.ts";
 import { L } from "../../infra/log/text.ts";
 import type { LogText } from "../../infra/log/log-text.ts";
 
-/** 원본을 읽는 ffmpeg에 늘 붙이는 것(영상 컨테이너와 움직이는 그림만, 파일만) */
+/** 원본을 읽는 ffmpeg에 늘 붙이는 것(영상 컨테이너와 움직이는 이미지만, 파일만) */
 const READ_ARGS = inputFilter(VIDEO_FORMATS, "file");
-/** sharp로 읽는 정지 그림 형식 */
+/** sharp로 읽는 정지 이미지 형식 */
 const STILL_FORMATS = ["jpeg", "png", "webp", "gif", "avif", "heif", "tiff"];
 /** 받는 크기, 길이, 초당 프레임 수의 범위 */
 const MIN_SIDE = 16;
@@ -28,7 +31,7 @@ const MAX_FPS = 240;
 const MAX_PIXELS = 200_000_000;
 /** 원본을 읽는 시간 상한 */
 const INSPECT_MS = 60_000;
-/** 링크에서 다운로드할 것: 그림, 영상(Content-Type이 없으면 다운로드해서 읽어 본다), 홉마다의 응답 대기 */
+/** 링크에서 다운로드할 것: 이미지, 영상(Content-Type이 없으면 다운로드해서 읽어 본다), 홉마다의 응답 대기 */
 const LINK_TYPES = /^\s*(image\/|video\/|application\/octet-stream|binary\/octet-stream)/i;
 const LINK_HOP_MS = 15_000;
 
@@ -55,7 +58,7 @@ function isApng(file: string): boolean {
   }
 }
 
-/** 정지 그림이면 그 크기, 움직이는 그림, 그림이 아니면 null */
+/** 정지 이미지면 그 크기를, 움직이는 이미지거나 이미지가 아니면 null을 돌려준다 */
 async function inspectStill(file: string): Promise<Inspected | null> {
   const meta = await sharp(file, { pages: -1, limitInputPixels: MAX_PIXELS })
     .metadata()
@@ -70,7 +73,7 @@ async function inspectStill(file: string): Promise<Inspected | null> {
 
 /**
  * ffmpeg가 연 입력의 헤더. 크기는 보이는 크기(90도 돌려 보이는 영상은 가로세로를 바꾼다), alpha는 투명이 있는 픽셀 형식(움짤),
- * hdr은 PQ, HLG 전달 함수(SDR로 톤 매핑해 인코딩한다). 열지 못했으면 null
+ * hdr은 PQ, HLG 전달 함수(SDR로 톤 매핑해 인코딩한다)
  */
 type Probed = { format: string; duration: number | null; width: number; height: number; fps: number | null; alpha: boolean; hdr: boolean };
 
@@ -97,7 +100,7 @@ function parseInput(stderr: string): Probed | null {
   };
 }
 
-/** 영상, 움직이는 그림의 헤더를 읽는다. 읽지 못하면 background-bad-source */
+/** 영상, 움직이는 이미지의 헤더를 읽는다. 읽지 못하면 background-bad-source */
 async function probeVideo(file: string, signal: AbortSignal): Promise<Probed> {
   // 출력 없이 열기만 하면 헤더를 적고 "출력이 없다"로 끝난다(끝난 코드는 보지 않는다)
   const { stderr, aborted } = await ffmpeg([...READ_ARGS, "-i", file], { signal, timeoutMs: INSPECT_MS });
@@ -122,7 +125,6 @@ async function countedDuration(file: string, signal: AbortSignal): Promise<numbe
   return ((last[2] + last[3]) * Number(tb[1])) / Number(tb[2]);
 }
 
-/** 영상, 움직이는 그림 */
 async function inspectMoving(file: string, signal: AbortSignal): Promise<Inspected> {
   const input = await probeVideo(file, signal);
   if (!sideOk(input.width) || !sideOk(input.height)) throw badSource(L.dashboard.backgroundVideoSizeOut({ width: input.width, height: input.height }));
@@ -130,9 +132,9 @@ async function inspectMoving(file: string, signal: AbortSignal): Promise<Inspect
   if (!(fps > 0 && fps <= MAX_FPS)) throw badSource(L.dashboard.backgroundFpsOut({ fps }));
   const duration = input.duration ?? (await countedDuration(file, signal));
   if (!duration || !Number.isFinite(duration) || duration <= 0) throw badSource(L.dashboard.backgroundDurationUnknown());
-  // 장면이 하나뿐인 것(sharp가 못 읽은 정지 그림이 영상 형식으로 열린 것 등)은 영상이 아니다
+  // 장면이 하나뿐인 것(sharp가 못 읽은 정지 이미지가 영상 형식으로 열린 것 등)은 영상이 아니다
   if (duration * fps < 1.5) throw badSource(L.dashboard.backgroundNoMotion({ seconds: duration }));
-  // 움직이는 그림은 고르게 편 초당 프레임 수(편집 창의 미리보기, 한 프레임 이동이 그것)
+  // 움직이는 이미지의 fps는 고르게 편 초당 프레임 수다(편집 창의 미리보기, 한 프레임 이동이 그것을 쓴다)
   return { kind: "video", width: input.width, height: input.height, duration: Math.round(duration * 1000) / 1000, fps: stacked(input) ? frameRate(input) : fps };
 }
 
@@ -141,7 +143,7 @@ async function inspectSource(file: string, signal: AbortSignal): Promise<Inspect
   return (await inspectStill(file)) ?? (await inspectMoving(file, signal));
 }
 
-/** 링크의 그림, 영상을 다운로드한다(내부 주소, 리다이렉트, 형식은 safe-url이 막는다). room을 넘으면 background-no-space */
+/** 링크의 이미지, 영상을 다운로드한다(내부 주소, 리다이렉트, 형식은 safe-url이 막는다). room을 넘으면 background-no-space */
 async function download(url: string, file: string, room: number, signal: AbortSignal, deps?: safeUrl.RequestDeps) {
   const part = `${file}.part`;
   try {

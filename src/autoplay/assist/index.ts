@@ -1,9 +1,12 @@
-// 자동재생 AI 보조. 유튜브에서 찾아온 후보를 모델에게 한 번 더 물어본다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 자동재생 AI 보조. 유튜브에서 찾아온 후보의 판정을 모델에 한 번 더 요청한다.
 //
 // 소스가 아니라 후처리 필터다. 곡 이름만 아는 소스(키워드, Last.fm)에서만 쓸 곳이 있고,
-// 주소를 직접 주는 소스(VocaDB, AnimeThemes, 재생목록)는 출처가 곧 정답이라 물을 것이 없다.
+// 주소를 직접 주는 소스(VocaDB, AnimeThemes, 재생목록)는 출처가 곧 정답이라 판정을 요청할 것이 없다.
 //
-// 없어도 되는 기능이다. 못 부르면 규칙이 선택한 것을 그대로 쓰고 재생은 멈추지 않는다.
+// 없어도 되는 기능이다. 호출하지 못하면 규칙이 선택한 것을 그대로 쓰고 재생은 멈추지 않는다.
 
 import * as aiConfig from "../../config/ai.ts";
 import * as links from "../../rules/links.ts";
@@ -38,7 +41,7 @@ import { asText, logTextError, renderLogText, type LogText } from "../../infra/l
 import { errorText, ruleError } from "../../rules/text/index.ts";
 import { bug } from "../../infra/bug.ts";
 
-// 바깥으로 나가는 요청은 공유 HTTP 클라이언트로(부른 결과가 남는다). 테스트는 useFetch로 가짜를 넘긴다(null이면 진짜 fetch)
+// 테스트는 useFetch로 가짜를 넘긴다(null이면 진짜 fetch)
 const http = httpFor("ai");
 const send = http.fetch;
 const useFetch = http.useFetch;
@@ -47,12 +50,12 @@ type Draft = Partial<AiSettings> | null | undefined;
 type Verdict = { song: boolean; fits: boolean };
 /**
  * 자동재생 선택 하나. 선택은 출처마다 후보를 몇 번 판정하는데, 그중 하나가 재시도 끝에 실패하면
- * 나머지 판정은 한 번만 부른다. 미리 선택한 곡이 없으면 사용자가 소리 없이 기다리는 동안이다
+ * 나머지 판정은 한 번만 호출한다. 미리 선택한 곡이 없으면 사용자가 소리 없이 기다리는 동안이다
  */
 type AiPick = { failed: boolean };
 /** 판정에 딸려 오는 것 */
 type About = { genre?: string; confident?: boolean; pick?: AiPick };
-// 선택 안에서 이미 실패했으면 다시 부르지 않는다(0). 아니면 설정대로
+// 선택 안에서 이미 실패했으면 다시 호출하지 않는다(0). 아니면 설정대로
 const retriesIn = (about: About) => (about.pick?.failed ? 0 : undefined);
 const failedIn = (about: About) => {
   if (about.pick) about.pick.failed = true;
@@ -104,7 +107,7 @@ Examples
 Answer only with a JSON array. Do not explain.
 [{"n":1,"song":true,"fits":false}, ...]`;
 
-// 기본 대화 구성. 섹션마다 역할이 따로 있고, {{list}} 위치에 후보가 들어간다: system에 판정 기준, user에 후보 목록.
+// 기본 대화 구성. {{list}} 자리에 후보 목록이 들어간다
 const DEFAULT_SECTIONS: PromptSection[] = [
   { role: "system", text: DEFAULT_PROMPT },
   { role: "user", text: "{{list}}" },
@@ -112,11 +115,11 @@ const DEFAULT_SECTIONS: PromptSection[] = [
 
 // 업로더 이름은 일부러 안 넣는다.
 // 유튜브의 그 필드는 토픽 트랙에서만 진짜 아티스트고 나머지는 채널 이름이다(`Vevo`, `Radio Mix`).
-// 길이를 모르면 "길이=" 구간째 뺀다("0분"이라고 적으면 거짓을 알려 주는 것이고, "길이="만 남으면 모델이 더 헷갈린다)
+// 길이를 모르면 "length=" 구간째 뺀다("0min"은 거짓이고, "length="만 남으면 모델이 더 헷갈린다)
 const DEFAULT_LINE = "{{index}}. genre={{genre}} {{#if-exist {{duration}}}}length={{duration::m}}min {{/}}title={{title}}";
 
 const ROLES = new Set(["system", "user", "assistant"]);
-// 읽은 형식(줄 형식, 프롬프트 섹션). 같은 글을 후보마다 다시 읽지 않게
+// 읽어 둔 줄 형식, 프롬프트 섹션. 같은 글을 후보마다 다시 읽지 않는다
 const parsed = new Map<string, Node[]>();
 function nodesOf(text: string, names: Names): Node[] {
   const key = `${names === LINE_NAMES ? "line" : "prompt"}:${text}`;
@@ -143,7 +146,7 @@ const DEFAULTS = {
 
 /**
  * 기본값 위에 설정을 순서대로 얹는다. 기본값이 있는 필드를 비워 두면(null, "") 앞의 값을 쓴다.
- * 그대로 얹으면 비운 timeoutMs가 Number(null) = 0이 되어 부르자마자 끊긴다
+ * 그대로 얹으면 비운 timeoutMs가 Number(null) = 0이 되어 호출하자마자 끊긴다
  */
 function withDefaults(...layers: Array<Partial<AiSettings> | null | undefined>): AiSettings {
   const out: Record<string, unknown> = { ...DEFAULTS };
@@ -153,7 +156,7 @@ function withDefaults(...layers: Array<Partial<AiSettings> | null | undefined>):
       out[key] = value;
     }
   }
-  // 요청 하나의 시간 한도는 저장 시와 같은 범위로 제한한다(운영자 패널의 테스트는 저장 전 초안을 그대로 받으므로 무한정 대기하지 않게 한다)
+  // 요청 하나의 시간 한도는 저장 때와 같은 범위로 자른다. 운영자 패널의 테스트는 저장 전 초안을 그대로 받는다
   const timeout = Number(out.timeoutMs);
   out.timeoutMs = Number.isFinite(timeout) ? Math.min(AI_TIMEOUT_RANGE.max, Math.max(AI_TIMEOUT_RANGE.min, timeout)) : DEFAULTS.timeoutMs;
   return out as AiSettings;
@@ -242,7 +245,7 @@ function settings(): AiSettings | null {
 const parseExtra = (text: unknown): Extra => readExtra(text).extra;
 
 /**
- * 후보 한 줄(config/schema의 검사, 대시보드 미리보기와 같은 해석기 rules/line-format). 길이 필드 이름은 후보(durationSec)와 트랙(duration)이 다르다. 둘 다 받는다.
+ * 후보 한 줄. 검사, 미리보기와 같은 해석기(rules/line-format)를 쓴다. 길이 필드 이름은 후보(durationSec)와 트랙(duration)이 달라 둘 다 받는다.
  * 모르는 이름은 적힌 그대로 둔다(오타를 조용히 지우면 왜 사라졌는지 알 길이 없다. 검사가 표시한다)
  */
 function renderLine(list: ListFormat | undefined, cand: Judged, genre: string | undefined, i: number) {
@@ -294,7 +297,7 @@ const geminiAnswer = (json: Reply) => (json?.candidates?.[0]?.content?.parts || 
 
 /**
  * 저쪽 규격의 차이를 여기 한 곳에 모은다.
- * 규격마다 아래 것만 답하면 나머지 코드(판정, 미리보기, 테스트)는 그대로 돈다.
+ * 규격마다 아래 것만 구현하면 나머지 코드(판정, 미리보기, 테스트)는 그대로 돈다.
  *
  *   chatUrl   생성 요청을 보낼 주소
  *   modelsUrl 모델 목록 주소 (없으면 목록을 못 불러오는 곳이다)
@@ -307,7 +310,7 @@ const geminiAnswer = (json: Reply) => (json?.candidates?.[0]?.content?.parts || 
 type Dialect = {
   chatUrl(one: AiSettings): string;
   modelsUrl(one: AiSettings): string;
-  /** 앞 주소가 404면 순서대로 물을 주소 */
+  /** 앞 주소가 404면 순서대로 요청할 주소 */
   modelsUrlFallbacks?(one: AiSettings): string[];
   /** live: false면 밖으로 나가지 않는다(미리보기). 토큰을 받아야 하는 곳은 자리표시자로 채운다 */
   headers(one: AiSettings, opts?: { live?: boolean }): Promise<Record<string, string>>;
@@ -389,7 +392,7 @@ const DIALECTS: Record<string, Dialect> = {
   vertex: {
     chatUrl: (one) => vertexChatUrl(one, vertexProject(one), one.model || ""),
     // 모델 목록은 생성과 주소 체계가 다르다. 프로젝트, 리전이 붙지 않는 쪽이라
-    // 생성 주소를 그대로 쓰면 404다. API 버전이 나뉘어 있어 순서대로 물어본다.
+    // 생성 주소를 그대로 쓰면 404다. API 버전이 나뉘어 있어 순서대로 요청한다.
     modelsUrl: (one) => `https://${vertexHost(one)}/v1beta1/publishers/google/models`,
     modelsUrlFallbacks: (one) => [`https://${vertexHost(one)}/v1/publishers/google/models`, `${vertexBase(one)}/publishers/google/models`],
     headers: async (one, { live = true } = {}) => {
@@ -431,7 +434,7 @@ const pickUsage = (input: unknown, output: unknown, thoughts: unknown, { thought
   return { input, output: out, thoughts: think, cached: typeof cached === "number" ? cached : null };
 };
 
-/** 앤트로픽의 입력은 캐시 읽기, 쓰기를 빼고 센다. 다른 곳처럼 합친 값으로 */
+/** 앤트로픽의 입력은 캐시 읽기, 쓰기를 빼고 센다. 다른 곳처럼 합친 값으로 맞춘다 */
 function anthropicInput(usage: NonNullable<Reply>["usage"]): number | undefined {
   if (typeof usage?.input_tokens !== "number") return undefined;
   return usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
@@ -456,7 +459,7 @@ const usable = (field: ModelField, value: unknown) => {
 };
 
 /**
- * 이 요청이 몇 토큰짜리인지. 클로드는 공개 토크나이저가 없어 저쪽에 물어본다.
+ * 이 요청이 몇 토큰짜리인지. 클로드는 공개 토크나이저가 없어 앤트로픽 API로 조회한다.
  * 무료이고, tik로 추산하면 한국어에서 크게 모자란다.
  */
 async function countTokens(one: AiSettings, messages: Wire[]): Promise<TokenCount | null> {
@@ -464,7 +467,7 @@ async function countTokens(one: AiSettings, messages: Wire[]): Promise<TokenCoun
     const spec = specOf(one.provider);
     const by = tokens.tokenizerFor(spec?.registry, one.model);
 
-    // 저쪽에 묻는 것은 앤트로픽에 직접 붙을 때뿐이다. 게이트웨이(OpenRouter 등)의 키를 앤트로픽으로 보내지 않는다
+    // 앤트로픽 API로 조회하는 것은 앤트로픽에 직접 연결할 때뿐이다. 게이트웨이(OpenRouter 등)의 키를 앤트로픽으로 보내지 않는다
     if (by === "claude" && spec?.dialect === "anthropic") {
       const exact = await tokens.countByAnthropic(messages, { model: one.model, apiKey: await keyFor(one), timeoutMs: Number(one.timeoutMs), fetch: send });
       if (exact !== null) return { total: exact, body: exact - tokens.FRAMING.anthropic.perRequest, by: "claude", exact: true };
@@ -477,7 +480,7 @@ async function countTokens(one: AiSettings, messages: Wire[]): Promise<TokenCoun
   }
 }
 
-/** 모델이 받는다고 적혀 있는 필드만 싣는다. 안 받는 필드를 보내면 400이므로 모델을 바꾸면 저절로 빠져야 한다. */
+/** 모델이 받는다고 적혀 있는 필드만 담는다. 안 받는 필드를 보내면 400이므로 모델을 바꾸면 저절로 빠져야 한다. */
 function withParams(body: Body, one: AiSettings): Body {
   const registry = specOf(one.provider)?.registry;
   if (!registry || !one.model) return body;
@@ -551,8 +554,8 @@ function withExtra(body: Body, extra: Extra) {
 }
 
 // gemma 계열은 토크나이저의 공백 표시(U+2581 ▁)를 답에 그대로 내보내는 일이 있다.
-// JSON.parse가 `Unexpected token '▁'`로 죽으므로 들여쓰기 위치의 그것만 공백으로 되돌린다.
-// 같은 위치에 오는 다른 폭의 공백(U+00A0, U+3000)도 함께 본다.
+// JSON.parse가 `Unexpected token '▁'`로 죽으므로 공백으로 되돌린다.
+// 다른 폭의 공백(U+00A0, U+3000)도 함께 바꾼다.
 const ODD_SPACE = new RegExp("[\u2581\u00a0\u3000]", "g");
 const despace = (text: string) => text.replace(ODD_SPACE, " ");
 
@@ -621,7 +624,7 @@ function skipped(error: unknown) {
   log.warn(L.autoplay.aiAssistFailed({ callsSuffix: calls, error: messageOf(error) }));
 }
 
-/** 판정 하나(재시도, 다시 묻기까지 끝낸 것)의 실패. reason은 원인, detail은 저쪽 문구, calls는 부른 수. 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다 */
+/** 판정 하나(재시도, 재요청까지 끝낸 것)의 실패. reason은 원인, detail은 저쪽 문구, calls는 호출 수 */
 class AskFailure extends Error {
   readonly logText: LogText;
   reason: string | LogText;
@@ -637,10 +640,10 @@ class AskFailure extends Error {
   }
 }
 
-/** 부르기 한 번의 결과. 실패면 다시 해도 되는지와 저쪽이 기다리라고 한 시간 */
+/** 호출 한 번의 결과. 실패면 다시 해도 되는지와 저쪽이 기다리라고 한 시간 */
 type Attempt = { ok: true; verdicts: Array<Verdict | null> } | { ok: false; reason: string | LogText; detail: string | LogText; retry: boolean; adviceMs?: number | null; unreadable?: boolean };
 
-// 판정 하나의 상한(totalTimeoutMs)으로 끊었을 때의 원인. 부르기 한 번의 시간 초과와 구분한다
+// 판정 하나의 상한(totalTimeoutMs)으로 끊었을 때의 원인. 호출 한 번의 시간 초과와 구분한다
 const overTotal = () => ruleError(rule("ai-judge-total-limit"));
 
 /** 리퀘스트 로그에 적을 것: 응답의 토큰, 2xx인데 판정을 읽지 못한 원인 */
@@ -659,7 +662,7 @@ function judgeCall(one: AiSettings, size: number): Pick<Call, "provider" | "mode
   };
 }
 
-/** 부르기 한 번. calls: 판정 하나 안에서 몇 번째 부르기인가(리퀘스트 로그의 시도) */
+/** 호출 한 번. calls: 판정 하나 안에서 몇 번째 호출인가(리퀘스트 로그의 시도) */
 async function attempt(one: AiSettings, request: Awaited<ReturnType<typeof buildRequest>> & { size: number }, total: AbortSignal | null, { calls = 1, genre }: { calls?: number; genre?: string } = {}): Promise<Attempt> {
   const perCall = AbortSignal.timeout(Number(one.timeoutMs));
   const signal = total ? AbortSignal.any([perCall, total]) : perCall;
@@ -668,7 +671,7 @@ async function attempt(one: AiSettings, request: Awaited<ReturnType<typeof build
     const { res, text: raw } = await sendLogged(send, call, request.url, { method: "POST", headers: request.headers, body: JSON.stringify(request.body), signal });
 
     // 저쪽이 왜 거절했는지는 본문에만 있다(모델 이름 오타, 남은 토큰 없음, 사용량 초과 …).
-    // 그대로 싣되 키는 가린다. 거절 응답에 보낸 값을 되비추는 서비스가 있다.
+    // 그대로 담되 키는 가린다. 거절 응답에 보낸 값을 되비추는 서비스가 있다.
     if (!res.ok) {
       const text = mask(raw);
       const { key, detail } = retry.summaryOf(res.status, text);
@@ -684,7 +687,7 @@ async function attempt(one: AiSettings, request: Awaited<ReturnType<typeof build
     if (total?.aborted) return { ok: false, reason: L.autoplay.judgeTotalTimedOut(), detail: L.autoplay.secondsText({ seconds: Number(one.totalTimeoutMs) / 1000 }), retry: false };
     if (perCall.aborted) return { ok: false, reason: L.autoplay.callTimedOut(), detail: L.autoplay.secondsText({ seconds: Number(one.timeoutMs) / 1000 }), retry: !!one.retryTimeouts };
     if (errorKind(error) === "network-error") return { ok: false, reason: L.autoplay.networkError(), detail: errorText(error), retry: true };
-    // 200인데 본문이 JSON이 아니다(앞에 둔 프록시의 안내 페이지 등). 판정을 못 읽은 응답과 같이 한 번 더 묻는다
+    // 200인데 본문이 JSON이 아니다(앞에 둔 프록시의 안내 페이지 등). 판정을 못 읽은 응답과 같이 한 번 더 요청한다
     if (error instanceof SyntaxError) return { ok: false, reason: L.autoplay.verdictUnreadable(), detail: L.autoplay.verdictNotJson({ error: messageOf(error) }), retry: false, unreadable: true };
     return { ok: false, reason: messageOf(error), detail: "", retry: false };
   }
@@ -702,8 +705,8 @@ function waitBefore(one: AiSettings, used: number, failed: Attempt & { ok: false
 }
 
 /**
- * 후보 배치 하나를 판정한다. 실패하면 설정대로 다시 부르고(retries, 대기), 끝내 실패하면 AskFailure.
- * 판정을 읽지 못한 답은 재시도와 따로 한 번만 곧바로 다시 묻는다. retries를 0으로 주면 한 번만 부른다
+ * 후보 배치 하나를 판정한다. 실패하면 설정대로 다시 호출하고(retries, 대기), 끝내 실패하면 AskFailure.
+ * 판정을 읽지 못한 응답은 재시도와 따로 한 번만 곧바로 재요청한다. retries를 0으로 주면 한 번만 호출한다
  */
 async function askBatch(one: AiSettings, cands: Judged[], genre: string | undefined, { retries = Number(one.retries) }: { retries?: number } = {}) {
   const request = { ...(await buildRequest(one, cands, genre)), size: cands.length };
@@ -741,7 +744,7 @@ async function askBatch(one: AiSettings, cands: Judged[], genre: string | undefi
 async function filter<T extends Judged>(candidates: T[] | null | undefined, about: About = {}): Promise<T[]> {
   const one = settings();
   if (!one || !candidates?.length) return candidates || [];
-  // 규칙이 이미 확신한다면 물을 이유가 없다(설정에서 끌 수 있다)
+  // 규칙이 이미 확신한다면 판정을 요청할 이유가 없다(설정에서 끌 수 있다)
   if (one.skipConfident && about.confident) return candidates;
 
   const size = Math.max(1, Number(one.batchSize));
@@ -758,7 +761,7 @@ async function filter<T extends Judged>(candidates: T[] | null | undefined, abou
       kept.push(...candidates.slice(at));
       break;
     }
-    // 답을 못 받은 위치는 살린다. 모델이 빠뜨린 것을 떨어뜨릴 이유가 없다
+    // 판정을 못 받은 위치는 살린다. 모델이 빠뜨린 것을 떨어뜨릴 이유가 없다
     batch.forEach((cand, i) => {
       const verdict = verdicts[i];
       if (!verdict || (verdict.song && verdict.fits)) kept.push(cand);
@@ -771,9 +774,9 @@ async function filter<T extends Judged>(candidates: T[] | null | undefined, abou
 }
 
 /**
- * 곡 하나를 틀어도 되는지 물어본다. 규칙이 이미 하나로 좁혀 놓은 경우(키워드 경로)용.
+ * 곡 하나를 틀어도 되는지 모델에게 판정을 요청한다. 규칙이 이미 하나로 좁혀 놓은 경우(키워드 경로)용.
  * `filter`와 달리 아니라고 하면 정말로 버린다. 한 곡이라 "전부 떨어지면 되돌린다"가 성립하지 않는다.
- * 못 물어본 경우는 그대로 살린다.
+ * 요청하지 못한 경우는 그대로 살린다.
  */
 async function accepts(candidate: Judged | null | undefined, about: About = {}): Promise<boolean> {
   const one = settings();
@@ -802,18 +805,18 @@ async function listModels(draft: Draft): Promise<ModelsCheck> {
   const why = notLive(one);
   if (why) return { ok: false, reason: why };
 
-  // 키가 있어야 하는데 없다. 저쪽에 물어 봐야 거절(401)이라 묻지 않고 다운로드해 둔 목록으로 채운다
+  // 키가 있어야 하는데 없다. 조회해도 거절(401)이라 요청하지 않고 다운로드해 둔 목록으로 채운다
   if (wantsKey(one) && !storedKey(one)) return withPreset(one, { ok: false, reason: rule("ai-key-not-asked") });
 
   const dialect = dialectOf(one);
   const first = dialect.modelsUrl(one);
   if (!first) return { ok: false, reason: rule("ai-no-endpoint") };
 
-  // 같은 곳인데 API 버전마다 주소 체계가 다른 데가 있다(버텍스). 404면 다음 것을 물어본다.
-  // 그래야 어느 버전을 쓰는 프로젝트든 목록이 표시된다. 404가 아니면 그 답이 곧 사실이다.
+  // 같은 곳인데 API 버전마다 주소 체계가 다른 데가 있다(버텍스). 404면 다음 것을 조회한다.
+  // 그래야 어느 버전을 쓰는 프로젝트든 목록이 표시된다. 404가 아니면 그 응답이 곧 사실이다.
   const urls = [first, ...(dialect.modelsUrlFallbacks?.(one) || [])];
   const started = Date.now();
-  let url = first; // 실패해도 어디를 불렀는지는 알려 줘야 한다(catch에서 쓴다)
+  let url = first; // 실패해도 어디를 호출했는지는 알려 줘야 한다(catch에서 쓴다)
 
   try {
     const asked = await askModels(urls, await dialect.headers(one), one, (tried) => (url = tried));
@@ -833,12 +836,12 @@ async function listModels(draft: Draft): Promise<ModelsCheck> {
     // 영상, 이미지 모델이나 한참 옛 모델이 섞여 나온다.
     return { ok: true, url, status: res.status, ...visibleModels(all, one), response: text, tookMs: took };
   } catch (error) {
-    // 운영자가 누른 연결 테스트의 응답이다. 실패 원인은 화면으로 돌려주고 요청은 AI 리퀘스트 로그에 남았다
+    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
     return withPreset(one, { ok: false, url, status: null, response: mask(messageOf(error)), tookMs: Date.now() - started, reason: checkFailure(error) });
   }
 }
 
-// 주소를 순서대로 묻는다. 404면 다음 주소로. at은 지금 묻는 주소를 알린다(실패해도 어디를 불렀는지 남긴다)
+// 주소를 순서대로 조회한다. 404면 다음 주소로. at은 지금 조회하는 주소를 알린다(실패해도 어디를 호출했는지 남긴다)
 async function askModels(urls: string[], headers: Record<string, string>, one: AiSettings, at: (url: string) => void) {
   for (const [i, url] of urls.entries()) {
     at(url);
@@ -848,7 +851,7 @@ async function askModels(urls: string[], headers: Record<string, string>, one: A
     const text = mask(raw);
     if (last(res)) return { res, text };
   }
-  // 부르는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 답은 그대로 돌려준다
+  // 호출하는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 응답은 그대로 돌려준다
   throw bug("요청할 주소가 없음");
 }
 
@@ -860,7 +863,7 @@ function visibleModels(all: string[], one: AiSettings) {
 }
 
 /**
- * 저쪽에 묻지 못했을 때(키가 없다, 거절, 닿지 못함) 다운로드해 둔 모델 프로필(config/ai-models)이 아는 모델로 목록을 채운다.
+ * 모델 목록을 조회하지 못했을 때(키가 없다, 거절, 닿지 못함) 다운로드해 둔 모델 프로필(config/ai-models)이 아는 모델로 목록을 채운다.
  * 확인 결과(ok, 이유)는 그대로 둔다. 연결이 된 것처럼 보이면 안 된다. 프로필이 없는 곳(로컬, custom)은 채울 것이 없다
  */
 function withPreset(one: AiSettings, check: ModelsCheck): ModelsCheck {
@@ -882,7 +885,7 @@ function hideRules(patterns: unknown) {
 
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// 유료 확인에 쓰는 물음. 짧고, 답이 맞는지 사람이 바로 알아볼 수 있는 것으로.
+// 유료 확인에 쓰는 질문. 짧고, 응답이 맞는지 사람이 바로 알아볼 수 있는 것으로 정한다.
 const PING_TEXT = "한 문장으로 인사하고 17 + 25의 값을 알려 주세요.";
 
 /**
@@ -919,7 +922,7 @@ async function ping(draft: Draft): Promise<PingCheck> {
     }
     return { ok: res.ok, url, headers: safeHeaders(headers), body, status: res.status, response: text, answer, tookMs: took, ...(res.ok ? {} : { reason: plain(`HTTP ${res.status}`) }) };
   } catch (error) {
-    // 연결 테스트의 응답이다. 실패 원인은 화면으로 돌려주고 요청은 AI 리퀘스트 로그에 남았다
+    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
     return { ok: false, url, headers: safeHeaders(headers), body, status: null, response: mask(messageOf(error)), tookMs: Date.now() - started, reason: checkFailure(error) };
   }
 }
@@ -954,7 +957,7 @@ async function candidatesFromUrls(urls: unknown[] | null | undefined, { describe
       const info = await Promise.race([youtubeSource.getInfo(url), new Promise<never>((_, no) => setTimeout(() => no(timedOut), timeoutMs))]);
       out.push({ url, title: info.title, durationSec: info.duration, thumbnail: info.thumbnail, channel: info.artist });
     } catch (error) {
-      // 화면에는 호출부가 고른 안내(describe), yt-dlp 원문은 운영자 로그로
+      // 화면에는 호출부가 고른 안내(describe)를, yt-dlp 원문은 운영자 로그에 남긴다
       log.warn(L.autoplay.judgeTestCandidateFailed({ url, error: messageOf(error) }));
       out.push({ url, error: error === timedOut ? rule("ai-cand-timeout", { sec: timeoutMs / 1000 }) : describe(error) });
     }
@@ -983,7 +986,7 @@ async function judgeTest(draft: Draft, cands: TestCandidate[] | null | undefined
   try {
     request = await buildRequest(one, usable, genre);
   } catch (error) {
-    // 헤더 생성 실패 시(버텍스 토큰을 못 받는 등). 원인을 화면으로 반환한다(reason)
+    // 헤더를 만들지 못했다(버텍스 토큰을 못 받는 등). 원인을 화면으로 돌려준다
     return { url: "", headers: {}, body: {}, messages: [], tokens: null, status: null, response: "", reason: checkFailure(error), verdicts: null, tookMs: Date.now() - started } satisfies JudgeResult;
   }
   const out: JudgeResult = { url: request.url, headers: safeHeaders(request.headers), body: request.body, messages: request.messages, tokens: await countTokens(one, request.wire), status: null, response: "", verdicts: null };
@@ -1004,7 +1007,7 @@ async function judgeTest(draft: Draft, cands: TestCandidate[] | null | undefined
       out.verdicts = null;
     }
   } catch (error) {
-    // 판정 테스트의 응답이다. 실패 원인은 화면으로 돌려주고(reason) 요청은 AI 리퀘스트 로그에 남았다
+    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
     out.reason = checkFailure(error);
   }
   out.tookMs = Date.now() - started;

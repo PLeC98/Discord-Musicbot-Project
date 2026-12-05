@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 링크는 누가 다루나. 보는 것은 주소 문자열뿐이다.
 // 답: youtube, spotify, soundcloud, direct, search, unknown.
 //   direct   알려진 사이트 밖의 http(s) 주소. 음원인지는 열어 본 응답으로 판정한다(sources/direct-open)
@@ -7,7 +10,7 @@
 import { isYouTubeURL, isSpotifyURL, isSoundCloudURL, isKnownSiteHost, isHttpLink } from "./links.ts";
 type InputKind = "youtube" | "spotify" | "soundcloud" | "direct" | "unknown" | "search";
 
-// 순서가 답을 바꾼다. 사이트의 모양을 먼저 보고, 그 사이트의 다른 주소를 제외한 뒤 나머지가 직접 링크다
+// 순서가 결과를 바꾼다. 사이트의 주소 형식을 먼저 보고, 그 사이트의 다른 주소를 제외한 뒤 나머지가 직접 링크다
 // (soundcloud.com/…/x.mp3는 사운드클라우드다).
 function inputKind(value: unknown): InputKind {
   if (isYouTubeURL(value)) return "youtube";

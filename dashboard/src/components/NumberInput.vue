@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
   숫자 입력란. type="number"를 쓰지 않는다. 입력란 위에서 휠을 굴리면 값이 바뀌기 때문이다.
   평범한 입력란으로 두고 숫자만 받는다. 소수, 음수는 받을 입력란에서만 켠다
@@ -8,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-// 값은 수다. 손으로 고친 설정 파일에는 글자("30")로 적힌 수가 있을 수 있어 받을 때는 글자도 받아 그대로 보인다
+// 값은 수다. 손으로 고친 설정 파일에는 글자("30")로 적힌 수가 있을 수 있어 받을 때는 글자도 받아 그대로 표시한다
 const props = withDefaults(defineProps<{ modelValue?: number | string | null; decimal?: boolean; negative?: boolean }>(), { modelValue: null, decimal: false, negative: false });
 const emit = defineEmits<{ "update:modelValue": [value: number | null] }>();
 

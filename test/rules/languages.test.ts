@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/languages.ts: 언어 맞추기. 브라우저 언어와 Accept-Language는 언어 부분까지 맞추고, 디스코드 로케일은 적힌 것과 정확히 같은 것만 받는다
 
 import { withTestLanguage } from "../helpers/test-language.ts";
@@ -40,7 +43,7 @@ test("nameFor: 이름 표에서 언어 태그, 형식 로케일 순으로 가장
   const names = { en: "Seoul", "zh-CN": "首尔", "pt-BR": "Seul", ko: "서울" };
   assert.equal(nameFor(names, "ko"), "서울");
   assert.equal(nameFor({ en: "Seoul", "ko-KR": "서울" }, "ko"), "서울", "지역을 붙인 키");
-  assert.equal(nameFor({ en: "Seoul", "zh-CN": "首尔" }, "ko"), undefined, "없으면 undefined(부르는 쪽이 영어로)");
+  assert.equal(nameFor({ en: "Seoul", "zh-CN": "首尔" }, "ko"), undefined, "없으면 undefined(호출하는 쪽이 영어로)");
   assert.equal(nameFor(undefined, "ko"), undefined);
   useTest(false);
 });

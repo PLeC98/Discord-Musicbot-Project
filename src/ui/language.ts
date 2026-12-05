@@ -1,5 +1,8 @@
-// 누가 보는가로 언어를 고른다. 여럿이 보는 것(채널에 남는 공개 메시지)은 서버 언어, 개인이 보는 것(본인에게만 보이는 답, 대시보드 화면)은 그 사람의 언어.
-// 호출부는 언어를 직접 정하지 않고 보낼 곳의 독자에 맞는 함수를 부른다. 언어를 돌려주는 함수(그리기 워커의 일감에 실을 수 있다)와 그 언어의 문구표를 주는 함수가 짝이다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 누가 보는가로 언어를 선택한다. 여럿이 보는 것(채널에 남는 공개 메시지)은 서버 언어, 개인이 보는 것(본인에게만 보이는 응답, 대시보드 화면)은 그 사람의 언어.
+// 호출부는 언어를 직접 정하지 않고 보낼 곳의 독자에 맞는 함수를 호출한다. 언어를 돌려주는 함수(그리기 워커의 작업에 담을 수 있다)와 그 언어의 문구표를 주는 함수가 짝이다.
 // 저장한 언어(봇 기본 언어, 서버 언어, 개인 언어)가 지금 쓸 수 없는 언어면(언어가 빠졌거나 테스트 언어가 저장된 경우) 한 번 알리고 다음 순서로 넘어간다
 
 import { MessageFlags } from "discord.js";
@@ -13,7 +16,6 @@ import { L } from "../infra/log/text.ts";
 
 const log = logger.child({ category: "core" });
 
-/** 지금 쓸 수 있는 언어 */
 const languagesNow = () => availableLanguages();
 
 // 이미 알린 쓸 수 없는 저장 값(어디, 값)
@@ -94,13 +96,16 @@ function readingTexts(asker: Asker) {
 // 로케일마다 한 번 만드는 이름 비교
 const collators = new Map<string, Intl.Collator>();
 
+/** 봇 기본 언어의 형식 로케일. 서버 쪽 정렬에 쓰고, 조회 워커처럼 설정을 못 읽는 곳에 넘긴다 */
+const botLocale = () => infoOf(botLanguage()).locale;
+
 /** 서버 쪽 정렬(서버 목록, 프로세스, 캐시 DB)의 이름 비교. 봇 기본 언어의 형식 로케일을 쓴다(쪽 나눔과 엮여 있어 보는 사람마다 바꾸지 않는다) */
 function botCompare(a: string, b: string): number {
-  const locale = infoOf(botLanguage()).locale;
+  const locale = botLocale();
   let collator = collators.get(locale);
   if (!collator) collators.set(locale, (collator = new Intl.Collator(locale)));
   return collator.compare(a, b);
 }
 
-export { botCompare, botLanguage, guildLanguage, autoLanguage, personLanguage, audienceLanguage, viewerLanguage, publicText, privateText, audienceText, readingTexts, languagesNow };
+export { botCompare, botLocale, botLanguage, guildLanguage, autoLanguage, personLanguage, audienceLanguage, viewerLanguage, publicText, privateText, audienceText, readingTexts, languagesNow };
 export type { Asker };

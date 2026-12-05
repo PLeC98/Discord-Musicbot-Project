@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/app-owners.ts: 앱 정보에서 봇 운영자와 초대할 수 있는 사람을 정한다
 
 import { test } from "node:test";

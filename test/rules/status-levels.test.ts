@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/status-levels.ts: 봇 상태 판정(기준과 단계, 주의 항목의 종류와 순서, 전체 단계와 개수). 대시보드와 /system이 같은 기준으로 판정하는 근거
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -82,7 +85,7 @@ test("주의 항목 순서: 지표, 연결(재생, 유튜브, 자동재생 묶�
       ["extractions", "warn", ""],
     ],
   );
-  assert.deepEqual(overallOf(items), { level: "bad", count: 9 + 3 }, "묶어 보인 남은 프로세스는 실제 수만큼 센다");
+  assert.deepEqual(overallOf(items), { level: "bad", count: 9 + 3 }, "묶어 표시한 남은 프로세스는 실제 수만큼 센다");
 });
 
 test("전체: 항목이 없으면 정상 0개, 주의만 있으면 주의", () => {

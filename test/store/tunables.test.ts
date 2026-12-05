@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/tunables.ts, dashboard/routes/tunables.ts: 운영 설정값(일반, 유튜브, 디스플레이 탭). settings.db의 문서에 두고 .env와 같은 검사로 읽는다.
 // 저장하면 바로 적용되고(기동 시 만든 것은 알림을 듣고 다시 만든다), 다시 시작해야 적용되는 값은 기동 시 값으로 돈다. DB에 틀린 값이 있어도 기동은 멈추지 않는다
 

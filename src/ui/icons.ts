@@ -1,16 +1,19 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 쪽 아이콘 표. 키마다 머티리얼 기호(Material Symbols Rounded, data/discord-icons), 모양, 바탕색, 유니코드(앱 이모지를 동기화하기 전, 동기화하지 못했을 때).
-// 앱 이모지(봇이 자기 디스코드 앱에 올린 이모지)는 app/app-emojis가 동기화하고 여기에 싣는다. 쓰는 곳은 키로 찾고(icon, buttonEmoji), 직접 덧칠하지 않는다.
-// 대시보드 화면 빌드가 이 파일을 거쳐 갈 수 있어 아무것도 부르지 않는다
+// 앱 이모지(봇이 자기 디스코드 앱에 올린 이모지)는 app/app-emojis가 동기화하고 여기에 담는다. 쓰는 곳은 키로 찾고(icon, buttonEmoji), 직접 덧칠하지 않는다.
+// 대시보드 화면 빌드가 이 파일을 거쳐 갈 수 있어 아무것도 import하지 않는다
 
 /**
  * 모양. tile: 둥근 사각형 타일 + 기호(회색 버튼, 문장 안), white: 타일 없이 흰 기호(색 버튼), spin: 도는 타일(진행 중),
- * logo: 회사의 공식 흰 아이콘(glyph에 data/discord-icons의 파일 이름)을 그 회사(brand)의 브랜드 색 타일 위에. 바탕색은 운영자 색을 따르지 않는다
+ * logo: 회사의 공식 흰 아이콘(glyph에 data/discord-icons의 파일 이름)을 그 회사(brand)의 브랜드 색 타일 위에 얹는다. 바탕색은 운영자 색을 따르지 않는다
  * 기호 "sponsorblock"은 SponsorBlock의 하이라이트 방패(data/discord-icons/skipIcon.svg)
  */
 type Shape = "tile" | "white" | "spin" | "logo";
 /** 타일의 바탕색. brand: 운영자 색(EMBED_COLOR), 나머지는 응답 색(ui/palette의 FIXED_COLORS) */
 type Tint = "brand" | "error" | "warning" | "done" | "notice";
-/** scale: 글꼴 칸(960)이 이모지 칸에서 차지하는 비율(기본 0.88). tints: 그려 둘 바탕색(기본 brand 하나). brand: logo의 회사(타일 색은 ui/palette의 BRAND_COLORS) */
+/** scale: 글꼴 칸(960)이 이모지 칸에서 차지하는 비율(기본 0.88). tints: 그려 둘 바탕색(기본 brand 하나). brand: logo의 브랜드(타일 색은 ui/palette의 BRAND_COLORS) */
 type IconSpec = { glyph: string; unicode: string; shape?: Shape; tints?: readonly Tint[]; scale?: number; brand?: "youtube" | "spotify" };
 
 const SEVERITY = ["error", "warning"] as const;
@@ -87,6 +90,7 @@ const ICONS = {
   system: { glyph: "computer", unicode: "🖥️" },
   album: { glyph: "album", unicode: "💿" },
   stats: { glyph: "bar_chart", unicode: "📊" },
+  incognito: { glyph: "domino_mask", unicode: "🕶️" },
   license: { glyph: "license", unicode: "📜" },
   link: { glyph: "link", unicode: "🔗" },
   artist: { glyph: "mic", unicode: "🎤" },
@@ -111,6 +115,25 @@ const ICONS = {
   owner: { glyph: "key", unicode: "🔑" },
   locked: { glyph: "lock", unicode: "🔒" },
 
+  // /recap 상세 보기의 장 이름과 카드 제목(시간, 곡, 가수, 순위, 사람, 자동재생은 위에서 정한 아이콘을 쓴다)
+  recap_genre: { glyph: "library_music", unicode: "🎼" },
+  recap_decade: { glyph: "date_range", unicode: "📆" },
+  recap_broadcast: { glyph: "podcasts", unicode: "🎙️" },
+  recap_channel: { glyph: "smart_display", unicode: "📺" },
+  recap_habits: { glyph: "insights", unicode: "📈" },
+  recap_together: { glyph: "group", unicode: "👥" },
+  recap_top: { glyph: "trophy", unicode: "🏆" },
+  recap_new: { glyph: "fiber_new", unicode: "🆕" },
+  recap_once: { glyph: "looks_one", unicode: "1️⃣" },
+  recap_faded: { glyph: "trending_down", unicode: "📉" },
+  recap_months: { glyph: "calendar_month", unicode: "🗓️" },
+  recap_mood: { glyph: "psychology", unicode: "🧠" },
+  recap_day: { glyph: "event", unicode: "📅" },
+  recap_milestone: { glyph: "flag", unicode: "🚩" },
+  recap_award: { glyph: "military_tech", unicode: "🏅" },
+  // 새해 첫날의 연간 리캡 공지 제목
+  recap_notice: { glyph: "celebration", unicode: "🎉" },
+
   // 운영자 공지(대시보드에서 보내는 임베드의 제목)
   announce_maintenance: { glyph: "build", unicode: "🔧", tints: ["warning"] },
   announce_update: { glyph: "new_releases", unicode: "🆕", tints: ["done"] },
@@ -129,9 +152,8 @@ function iconEntries(): Array<{ name: string; key: IconKey; tint: Tint; spec: Ic
 }
 
 /**
- * 아이콘 표에서 빠지거나 이름이 바뀐 앱 이모지 이름. 설정에 적힌 토큰을 찾을 때 따라가고(rules/app-emoji-token), 동기화(app/app-emojis)가
- * 그 이름의 이모지를 지운다. 아이콘을 빼거나 이름을 바꾸면 여기에 더한다. test/ui/icon-names.json(지금까지 낸 이름)과 비교하는 테스트가 빠뜨림을 잡는다.
- * renamed: 새 이름, unicode: 빠진 아이콘의 유니코드(빠지기 전 표의 값)
+ * 아이콘 표에서 빠지거나 이름이 바뀐 앱 이모지 이름. 설정에 적힌 토큰을 찾을 때 따라가고, 동기화가 그 이름의 이모지를 삭제한다.
+ * 아이콘을 빼거나 이름을 바꾸면 여기에 더한다(빠뜨리면 테스트가 잡는다). renamed: 새 이름, unicode: 빠진 아이콘의 유니코드
  */
 const FORMER_EMOJIS: Readonly<Record<string, { renamed: string } | { unicode: string }>> = {
   cache: { unicode: "📦" },
@@ -180,7 +202,7 @@ function isManagedEmojiName(name: string): boolean {
   return temp !== null && bases.some((base) => base.slice(0, 32 - temp[2].length) === temp[1]);
 }
 
-/** 동기화한 앱 이모지(이름 → id, 움직이는가). app/app-emojis가 싣는다 */
+/** 동기화한 앱 이모지(이름 → id, 움직이는가). app/app-emojis가 담는다 */
 const uploaded = new Map<string, { id: string; animated: boolean }>();
 
 /** 동기화한 목록을 통째로 교체한다 */

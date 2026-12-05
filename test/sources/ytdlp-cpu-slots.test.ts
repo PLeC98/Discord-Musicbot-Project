@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: CPU 상한이 걸려 있으면 두 줄을 합쳐 동시에 도는 yt-dlp 수를 상한에 맞춰 제한한다.
 
 import { test, afterEach } from "node:test";
@@ -7,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import run, { useExec, useLaneSizes, useCpuSlots, cpuSlots, type Exec } from "../../src/sources/ytdlp-spawn.ts";
 
-// 부를 때마다 도는 수를 세고, finish로 하나씩 끝내는 가짜 yt-dlp
+// 호출할 때마다 도는 수를 세고, finish로 하나씩 끝내는 가짜 yt-dlp
 function fakeYtdlp() {
   const finishers: Array<() => void> = [];
   let running = 0;

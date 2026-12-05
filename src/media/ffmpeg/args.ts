@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생용 ffmpeg 인자.
 
 import { capabilities } from "./path.ts";
@@ -9,7 +12,7 @@ const SEG_MAX_RETRY = 5;
 // 플레이어가 패킷 공급 부족을 버티는 10초(Player의 MAX_MISSED_FRAMES)보다 먼저 결론 내게 둔다. HLS는 세그먼트 요청에도 물려준다
 const RW_TIMEOUT_US = 6_000_000;
 
-type ArgsOptions = { file?: string | null; url?: string | null; hls?: boolean; seekMs?: number; caps?: { segMaxRetry: boolean } | null };
+type ArgsOptions = { file?: string | null; url?: string | null; hls?: boolean; seekMs?: number; inputSeekMs?: number; caps?: { segMaxRetry: boolean } | null };
 
 /**
  * 재생용 ffmpeg 인자 구성. 출력 대상(`pipe:1`)까지 포함한 완전한 인자를 돌려준다.
@@ -19,14 +22,20 @@ type ArgsOptions = { file?: string | null; url?: string | null; hls?: boolean; s
  *  - `url`: 받아서 파이프로 넘길 수 없는 목록(HLS, DASH). "받아 둔 바이트"가 아니라 "받아 올 주소"를 줘야 열린다
  *  - 둘 다 없으면 `pipe:0`: 그 밖의 모든 스트리밍. `-ss`는 `-i` 뒤여야 한다
  *    (pipe에서 입력측 `-ss`는 출력을 잘라먹는다). 음원 형식만 읽는다(입력 필터, 직접 링크는 아무 바이트나 올 수 있다)
+ *    inputSeekMs만 `-i` 앞이다: 원래 시각을 지킨 mp4 스트림(media/lead-stream)에서 선택한 샘플까지 건너뛴다. mov 디먹서는 앞으로 읽어 건너뛰어 파이프에서도 동작한다
  *
  * URL을 주는 것은 목록에 한한다. 나머지를 URL로 열면 yt-dlp가 준 httpHeaders가 빠지고,
  * 스트리밍 실패 폴백을 건너뛰며, 재생이 ffmpeg 빌드의 네트워크 스택에 의존하게 된다.
  *
  * caps: ffmpeg 능력(주소 분기만 본다). 생략하면 진짜. hls: 주소가 HLS 재생목록인가(세그먼트 재시도는 HLS 옵션이다)
  */
-function buildFfmpegArgs({ file = null, url = null, hls = true, seekMs = 0, caps = null }: ArgsOptions = {}): string[] {
-  const seek = seekMs > 0 ? ["-ss", (Number(seekMs) / 1000).toFixed(3)] : [];
+/** -ss와 초(µs까지). 0 이하면 넣지 않는다 */
+const seekArg = (ms: number) => (ms > 0 ? ["-ss", (ms / 1000).toFixed(6)] : []);
+
+function buildFfmpegArgs({ file = null, url = null, hls = true, seekMs = 0, inputSeekMs = 0, caps = null }: ArgsOptions = {}): string[] {
+  const seek = seekArg(seekMs);
+  // 선택한 샘플의 시각보다 늦으면 다음 프레임으로 붙는다. µs로 내림한다
+  const inputSeek = seekArg(Math.floor(inputSeekMs * 1000) / 1000);
   const output = ["-f", "f32le", "-ar", "48000", "-ac", "2", "pipe:1"];
 
   if (url) {
@@ -40,7 +49,7 @@ function buildFfmpegArgs({ file = null, url = null, hls = true, seekMs = 0, caps
     return [...reconnect, ...retry, "-analyzeduration", "0", "-loglevel", hls ? "warning" : "error", ...seek, "-i", url, ...output];
   }
 
-  return file ? [...seek, ...inputFilter(CACHE_FORMATS, "file"), "-i", file, "-loglevel", "error", ...output] : ["-analyzeduration", "0", "-loglevel", "error", ...inputFilter(AUDIO_FORMATS, "pipe"), "-i", "pipe:0", ...seek, ...output];
+  return file ? [...seek, ...inputFilter(CACHE_FORMATS, "file"), "-i", file, "-loglevel", "error", ...output] : ["-analyzeduration", "0", "-loglevel", "error", ...inputFilter(AUDIO_FORMATS, "pipe"), ...inputSeek, "-i", "pipe:0", ...seek, ...output];
 }
 
 export { buildFfmpegArgs };

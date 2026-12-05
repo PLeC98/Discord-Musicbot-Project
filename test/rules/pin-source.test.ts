@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/pin-source.ts: 캐시 DB에서 직접 지정할 음원, 새 행의 원래 링크가 쓸 수 있는 주소인가
 import test from "node:test";
 import assert from "node:assert";

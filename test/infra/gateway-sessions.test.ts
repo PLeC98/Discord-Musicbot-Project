@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/gateway-sessions.ts: 샤드마다 게이트웨이 새 세션(원본 READY)을 받은 때를 적는다. 재개는 세지 않는다
 import { test } from "node:test";
 import assert from "node:assert/strict";

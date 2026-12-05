@@ -1,4 +1,7 @@
-// 슬래시 명령 전부. 새 명령은 여기에 더한다(app/command-loader가 이 목록으로 등록, 배포한다). 폴더의 파일과 같은지는 테스트(test/app/module-lists)가 본다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 슬래시 명령 전부. 새 명령은 여기에 더한다(등록, 배포가 이 목록을 쓴다). 폴더의 파일과 같은지는 테스트가 본다
 
 import stay from "./247.ts";
 import normalize from "./normalize.ts";
@@ -17,6 +20,9 @@ import move from "./move.ts";
 import nowplaying from "./nowplaying.ts";
 import pause from "./pause.ts";
 import ping from "./ping.ts";
+import privacy from "./privacy.ts";
+import incognito from "./incognito.ts";
+import recap from "./recap.ts";
 import play from "./play.ts";
 import playfirst from "./playfirst.ts";
 import previous from "./previous.ts";
@@ -36,6 +42,6 @@ import volume from "./volume.ts";
 import type { SlashCommand } from "../../app/command-loader.ts";
 
 // 순서가 곧 /help의 순서다(그룹 안에서 위에서 아래로)
-const COMMANDS: readonly SlashCommand[] = [play, playfirst, pause, stop, skip, previous, replay, seek, highlight, queue, clear, remove, move, shuffle, loop, autoplay, volume, normalize, search, nowplaying, join, leave, stay, language, setchannel, setting, setplaylistlimit, dashboard, ping, system, license, invite, help];
+const COMMANDS: readonly SlashCommand[] = [play, playfirst, pause, stop, skip, previous, replay, seek, highlight, queue, clear, remove, move, shuffle, loop, autoplay, volume, normalize, search, nowplaying, recap, join, leave, stay, language, privacy, incognito, setchannel, setting, setplaylistlimit, dashboard, ping, system, license, invite, help];
 
 export { COMMANDS };

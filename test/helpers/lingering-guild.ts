@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 플레이어 없이 음성 채널에만 남은 서버(src/player/voice-leave).
 // 이전 실행이 남긴 음성 상태는 나가기(op 4 null)만으로는 빠지지 않는 일이 있어, 이 가짜는 넘겨받기 전의 나가기를 늘 무시한다.
 // 같은 채널 참가(op 4)를 보내면 넘겨받고(takeOver), 넘겨받은 뒤의 나가기는 통한다(gatewayLeaves).

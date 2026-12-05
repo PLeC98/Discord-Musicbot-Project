@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/zip.ts: 설정 내보내기, 불러오기, 백업의 ZIP. 묶은 것을 그대로 풀고(메모리, 파일, ZIP64 포함), 믿을 수 없는 파일은 거절한다
 
 import { test, after } from "node:test";
@@ -77,7 +80,7 @@ test("압축 없이 담은 항목, 폴더 항목, 끝의 주석이 있어도 읽
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "zip-stream-"));
 after(() => fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 5 }));
 
-/** 스트리밍으로 묶어 파일로 */
+/** 스트리밍으로 묶어 파일에 쓴다 */
 async function written(inputs: ZipInput[], zip64 = false) {
   const file = path.join(DIR, `${Math.random().toString(36).slice(2)}.zip`);
   const out = fs.createWriteStream(file);
@@ -119,7 +122,7 @@ test("스트리밍 쓰기: 파일 항목은 그대로 담고 바이트 항목은
     } finally {
       opened.close();
     }
-    // 메모리 풀기도 같은 중앙 디렉터리 읽기(ZIP64 형식 포함)
+    // 메모리 풀기도 같은 중앙 디렉터리 읽기를 거친다(ZIP64 형식 포함)
     assert.deepEqual(
       unzip(fs.readFileSync(file), { maxBytes: 1_000_000 }).map((one) => one.name),
       ["index.json", "a/seg-000.m4s"],
@@ -231,7 +234,7 @@ test("0바이트 항목도 파일에서 스트림으로 읽는다", async () => 
   }
 });
 
-test("유닉스에서 만든 항목만 mode를 싣는다", async () => {
+test("유닉스에서 만든 항목만 mode를 담는다", async () => {
   const buf = withUnixModes(
     await zipped([
       { name: "run", data: Buffer.from("x") },

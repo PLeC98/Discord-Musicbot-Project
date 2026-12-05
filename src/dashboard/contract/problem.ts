@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: HTTP 오류 응답(RFC 9457 problem details). 코드는 문제 목록(rules/problems)의 것이고, 사람이 읽을 문장은 화면이 코드로 만든다.
-// type은 /problems/<코드>(대시보드 주소로 풀린다), code는 같은 코드(한 함수가 둘을 만든다). 문장에 드는 값은 맨 위의 확장 필드에 싣는다
+// type은 /problems/<코드>(대시보드 주소로 풀린다), code는 같은 코드(한 함수가 둘을 만든다). 문장에 드는 값은 맨 위의 확장 필드에 담는다
 
 import { PROBLEMS, type Code, type Params, type ProblemSpec } from "../../rules/problems.ts";
 import type { RuleProblem } from "../../rules/rule-problem.ts";
@@ -13,7 +16,7 @@ type Extra = { detail?: string; errors?: FieldProblem[]; [member: string]: unkno
 /** 응답 본문 */
 type ProblemBody = { type: string; code: Code; status: number; title: string; detail?: string; errors?: FieldProblem[]; [member: string]: unknown };
 
-/** 응답 본문. 값은 그 코드가 목록에 적은 것만 싣는다 */
+/** 응답 본문. 값은 그 코드가 목록에 적은 것만 담는다 */
 function problemBody(code: Code, params: Params = {}, extra: Extra = {}): ProblemBody {
   const spec: ProblemSpec = PROBLEMS[code];
   const values = Object.fromEntries((spec.params ?? []).filter((name) => params[name] !== undefined).map((name) => [name, params[name]]));

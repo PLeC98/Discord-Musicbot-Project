@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/tool-env.ts: 외부 도구에 넘기는 환경에 봇의 비밀값 환경 변수가 없고, 설정 모듈이 읽는 비밀값 이름이 목록에 다 들어 있다
 
 import { test } from "node:test";

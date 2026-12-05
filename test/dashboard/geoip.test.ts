@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/geoip.ts: IP 위치 DB 다운로드, 확인, 자동 갱신, 읽기. 바깥(download.db-ip.com)에 닿지 않게 전송과 여는 것을 가짜로 넘긴다(작은 MMDB를 만들 도구가 없다).
 
 import { TEST_LANGUAGE } from "../../src/rules/languages.ts";

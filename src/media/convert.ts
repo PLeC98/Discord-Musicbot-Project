@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import fs from "node:fs";
 import { codedError } from "../rules/error-kind.ts";
 import { pictureBlock } from "../rules/flac-picture.ts";
@@ -73,7 +76,7 @@ function useConvertStall(ms: number | null) {
   stallMs = ms ?? STALL_MS;
 }
 
-/** 파일로 쓰는 변환. 진행이 멈추면 끊고, 실패하면 표준 오류의 끝을 실어 예외를 던진다(호출부가 한 번 남긴다) */
+/** 파일로 쓰는 변환. 진행이 멈추면 끊고, 실패하면 표준 오류의 끝을 담아 예외를 던진다(호출부가 한 번 남긴다) */
 async function run(args: string[]): Promise<void> {
   const done = await runFfmpeg([...PROGRESS_ARGS, ...args], { label: "download", stallMs, discardStdout: true });
   if (done.code === 0) return;

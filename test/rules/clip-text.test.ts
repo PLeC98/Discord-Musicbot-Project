@@ -1,4 +1,7 @@
-// src/rules/clip-text.ts: 디스코드 글자 상한과 화면 폭에 맞춰 자른다. 글자 묶음을 가르지 않고 UTF-16 길이, 화면 폭 상한을 넘지 않는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/clip-text.ts: 디스코드 글자 상한과 화면 폭에 맞춰 자른다. 글자 클러스터를 나누지 않고 UTF-16 길이, 화면 폭 상한을 넘지 않는다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,8 +14,8 @@ test("상한 안이면 그대로, 넘으면 … 를 붙여 상한(UTF-16 길이)
   assert.equal(clipText(long, 100).length, 100);
 });
 
-test("이모지, 결합 문자는 반으로 가르지 않는다", () => {
-  const flags = "🇰🇷".repeat(60); // 국기 하나가 UTF-16 4칸
+test("이모지, 결합 문자는 반으로 나누지 않는다", () => {
+  const flags = "🇰🇷".repeat(60); // 국기 하나가 UTF-16 코드 단위 4개
   const clipped = clipText(flags, 100);
   assert.ok(clipped.length <= 100);
   assert.equal(clipped, `${"🇰🇷".repeat(24)}…`);

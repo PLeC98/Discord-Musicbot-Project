@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/old-tools.ts: 업데이트 탭의 외부 프로그램 이전 버전 카드(삭제할 이전 버전과 크기, 삭제). 도구마다 따로 하고 하나가 실패해도 나머지는 한다.
 // yt-dlp는 가짜(이전 버전 삭제 자체는 ytdlp-binary.test), ffmpeg와 예전 설치 위치(vendor/bin)는 임시 폴더
 
@@ -9,6 +12,7 @@ import path from "node:path";
 import { writeState } from "../../src/media/ffmpeg/state.ts";
 import { writeState as writeBgutilState } from "../../src/sources/bgutil/state.ts";
 import { previewOldTools, removeOldTools, type OldToolsDeps } from "../../src/dashboard/old-tools.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "old-tools-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -72,7 +76,7 @@ test("삭제: 세 도구를 삭제하고, 예전 설치 위치는 비면 폴더�
     { tool: "legacy", versions: [], bytes: 45, kept: [], deferred: false },
   ]);
   assert.deepEqual(fs.readdirSync(d.ytdlpDir), ["2026.09.30"]);
-  assert.deepEqual(fs.readdirSync(d.ffmpegDir).sort(), [`${R}-2`, "state.json"]);
+  assert.deepEqual(folderNames(d.ffmpegDir), [`${R}-2`, "state.json"]);
   assert.equal(fs.existsSync(d.legacyDir), false);
   assert.deepEqual(await previewOldTools(deps), [], "지운 뒤에는 보일 것이 없다");
 });
@@ -175,7 +179,7 @@ test("bgutil: 이전 빌드와 기록에 없는 빌드를 삭제하고, 봇이 �
   assert.equal(view?.bytes, 14);
   assert.deepEqual(view?.kept, ["in-use"]);
   await removeOldTools(undefined, deps, "bgutil");
-  assert.deepEqual(fs.readdirSync(d.bgutilDir).sort(), ["1.9.0-1600000000000", "2.0.2-1800000000000", "state.json"]);
+  assert.deepEqual(folderNames(d.bgutilDir), ["1.9.0-1600000000000", "2.0.2-1800000000000", "state.json"]);
 });
 
 test("예전 설치 위치: 옛 bgutil 체크아웃(vendor/bgutil-ytdlp-pot-provider)은 폴더째 삭제한다", async () => {

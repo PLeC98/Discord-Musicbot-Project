@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 직접 링크를 재생, 다운로드 입력으로 연다(sources/direct의 open). 파일은 그 본문, HLS는 세그먼트 스트림(media/fragment-stream).
 //   live       끝이 없다(인터넷 라디오, 라이브 HLS). 캐시하지 않는다
 //   bounded    끝이 있고 크기, 길이를 안다(크기를 알린 파일, VOD HLS). 재생과 나란히 다운로드해도 된다
@@ -17,13 +20,14 @@ import { streamFragments, type FragmentSource } from "./fragment-stream.ts";
 import { createChunkedStream, readerOf, type RangeFetch } from "./chunked-stream.ts";
 import { createResumingBody, type Resumed } from "./resuming-body.ts";
 import { segmentStart } from "../rules/hls-segment-start.ts";
+import type { StreamTitle } from "../rules/stream-title.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
 const log = logger.child({ category: "link" });
 
-/** 이어받을 재료: 전체 크기, 처음 응답의 검증값(If-Range), 가드를 지나는 Range 요청 */
-type Resumable = { totalBytes: number; validator: string | null; fetch: RangeFetch };
+/** 이어받을 정보: 파일의 최종 주소(리다이렉트, 재생 목록을 따라간 뒤), 전체 크기, 처음 응답의 검증값(If-Range), 가드를 거치는 Range 요청 */
+type Resumable = { url: string; totalBytes: number; validator: string | null; fetch: RangeFetch };
 type DirectInput = Readable & {
   headers?: Record<string, unknown>;
   live: boolean;
@@ -37,9 +41,10 @@ type DirectInput = Readable & {
  * startMs: 곡 안의 시작 위치(HLS VOD만 세그먼트 단위로 맞춘다. 나머지는 ffmpeg의 -ss)
  * liveOnly: 라이브로 추가된 곡이다. HLS의 목록이 끝났으면 틀지 않고 live-ended(다시보기를 처음부터 틀지 않는다)
  * onResumed: HLS 세그먼트가 끊겼다 이어 받기 시작했을 때(파일은 여는 쪽의 청크 스트림이 알린다)
+ * onTitle: 인터넷 라디오가 보낸 곡 제목(sources/radio-titles)
  */
-type InputOptions = { startMs?: number; liveOnly?: boolean; bodyIdleMs?: number; onResumed?: (info: Resumed) => void };
-type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number }) => Promise<directSource.DirectOpen>;
+type InputOptions = { startMs?: number; liveOnly?: boolean; bodyIdleMs?: number; onResumed?: (info: Resumed) => void; onTitle?: (title: StreamTitle) => void };
+type Open = (url: string, net?: undefined, opts?: { bodyIdleMs?: number; onTitle?: (title: StreamTitle) => void }) => Promise<directSource.DirectOpen>;
 type GuardedGet = (url: string, deps: undefined, opts: { accept: SafeUrl.Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal }) => Promise<Readable & { headers?: Record<string, unknown>; status?: number }>;
 
 /** 처음 응답의 검증값. 강한 ETag(W/ 가 아닌 것), 없으면 Last-Modified */
@@ -51,8 +56,8 @@ function validatorOf(headers: Record<string, unknown> = {}): string | null {
 }
 
 /**
- * 청크 스트림의 Range 요청을 SafeUrl로(홉마다 가드, DNS 다시 풀기). 판정은 첫 응답이 했으니 형식은 보지 않는다.
- * 2xx가 아니면 그 상태의 응답으로 돌려준다(청크 스트림이 4xx는 그만, 5xx는 다시). 가드가 막으면 재시도하지 않는다
+ * 청크 스트림의 Range 요청을 SafeUrl로(홉마다 가드, DNS 재조회). 판정은 첫 응답이 했으니 형식은 보지 않는다.
+ * 2xx가 아니면 그 상태의 응답으로 돌려준다(청크 스트림이 4xx는 중단, 5xx는 재시도). 가드가 막으면 재시도하지 않는다
  */
 function guardedRanges(get: GuardedGet = SafeUrl.getStream): RangeFetch {
   return async (url, { headers, signal }) => {
@@ -79,13 +84,13 @@ function guardedRanges(get: GuardedGet = SafeUrl.getStream): RangeFetch {
   };
 }
 
-async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bodyIdleMs, onResumed }: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
-  const opened = await open(url, undefined, { bodyIdleMs });
+async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bodyIdleMs, onResumed, onTitle }: InputOptions = {}, open: Open = directSource.open): Promise<DirectInput> {
+  const opened = await open(url, undefined, { bodyIdleMs, onTitle });
   if (opened.kind === "file") {
     const { body, radio, length } = opened;
     const bounded = !radio && length !== null;
     // 상한을 넘는 파일은 잇지 않는다(첫 응답이 상한에서 끊는다)
-    const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
+    const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { url: body.url ?? url, totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
     return Object.assign(body, { live: radio, bounded, ...(resumable ? { resumable } : {}) });
   }
   const { hls } = opened;
@@ -176,7 +181,6 @@ function paddingOf(block: Buffer): number | null {
 /**
  * AES-128-CBC를 스트리밍하며 복호화한다. 청크 사이에 남은 바이트를 이어 온전한 블록만 복호화하고, 복호화한 마지막 블록은 끝까지 들고 있다가 PKCS7 패딩을 뗀다.
  * 키 확인: 복호화한 앞부분이 HLS 컨테이너로 시작하는지(rules/hls-segment-start) 판정하기 전에는 아무것도 내보내지 않고, 컨테이너로 시작하지 않으면 재시도하지 않는 실패로 끝낸다.
- * 판정할 만큼 모이기 전에 끝난 짧은 세그먼트는 암호문이 블록 단위로 다 왔고 끝 패딩과 컨테이너가 맞아야 내보낸다.
  * 판정을 통과한 뒤 끝이 깨졌으면 warn을 남기고 깨끗이 끝낸다: 블록이 되지 않은 끝 바이트(16바이트 미만)만 버리거나(그 앞 블록은 마지막 블록이 아니므로 패딩을 떼지 않고 그대로 내보낸다), 패딩이 깨진 마지막 블록을 버린다.
  * 오류로 끝내면 재생 쪽이 같은 세그먼트를 처음부터 다시 받아 같은 곳에서 또 실패한다
  */
@@ -236,7 +240,7 @@ function shortSegment(front: Buffer, rest: Buffer, held: Buffer | null): Buffer 
 
 /**
  * 내보내기 전에 키를 확인한다: 끝 32바이트를 Range로 받아 앞 블록을 IV로 삼아 마지막 블록을 복호화하고 PKCS7 패딩이 맞는지 본다. 틀리면 재시도하지 않는 실패로 처리한다(틀린 키면 깨진 데이터가 ffmpeg로 먼저 간다).
- * 요청한 구간과 전체 크기가 일치하는 206 응답의 32바이트만 신뢰한다. 구간을 주지 않거나(200) 받지 못하면 건너뛴다(끝 블록은 decrypting이 처리한다). signal 취소만 던지고, 응답은 어느 길이든 닫는다
+ * 요청한 구간과 전체 크기가 일치하는 206 응답의 32바이트만 신뢰한다. 구간을 주지 않거나(200) 받지 못하면 건너뛴다(끝 블록은 decrypting이 처리한다). signal 취소만 예외로 던지고, 응답은 어느 경우든 닫는다
  */
 async function checkLastBlock(pour: HlsPour, totalBytes: number, key: Buffer, signal: AbortSignal) {
   const from = totalBytes - 32;

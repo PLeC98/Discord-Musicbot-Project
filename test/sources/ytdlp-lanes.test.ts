@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/ytdlp-spawn.ts: yt-dlp의 줄(곡 찾기, 다운로드, 미리 받기), 영상 정보 추출 세기, 멎은 다운로드 내리기.
 // 가짜 실행기(pid 없음)로 줄을 보고, 내리는 길은 말이 없는 진짜 자식 프로세스로 본다
 
@@ -15,7 +18,7 @@ const tick = () => new Promise((done) => setTimeout(done, 20));
 // 가짜가 끝나지 않으면 기다리는 약속이 풀리지 않는다. 걸리면 멈추지 않고 실패하게
 const HELD = { timeout: 5_000 };
 
-// 부른 순서와, 하나씩 끝낼 수 있는 가짜 실행. finish(url)로 끝낸다(fail이면 실패)
+// 호출한 순서와, 하나씩 끝낼 수 있는 가짜 실행. finish(url)로 끝낸다(fail이면 실패)
 function heldExec() {
   const started: string[] = [];
   const pending = new Map<string, { ok: () => void; fail: () => void }>();
@@ -200,8 +203,8 @@ test("다운로드는 파일 묶음이 한도 동안 그대로면 내리고 연�
       () => null,
       (e: YtDlpError) => e,
     );
-    // 가짜 자식은 알아서 끝나지 않으므로 이 오류가 온 것이 감시가 내렸다는 뜻이다.
-    // 한도 뒤 곧 알리는지는 아래 감시 테스트가 본다(여기서 시간을 재면 taskkill이 섞인다. 부하가 걸리면 그것만 몇 초)
+    // 가짜 자식은 알아서 끝나지 않으므로 이 오류가 왔으면 감시가 내린 것이다.
+    // 한도를 넘긴 뒤 곧 알리는지는 아래 감시 테스트가 본다(여기서 재면 부하에서 몇 초씩 걸리는 taskkill이 섞인다)
     assert.equal(error?.code, "network-error");
     assert.match(String(error?.message), /진행되지 않아/);
   } finally {

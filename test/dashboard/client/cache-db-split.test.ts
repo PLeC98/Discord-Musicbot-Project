@@ -1,4 +1,7 @@
-// dashboard/src/cache-db/split.ts: 캐시 DB 화면의 격자와 편집 창 사이 경계. 편집 창은 최소 폭을 지키고 격자에 최소 폭을 남기며, 좁은 화면의 격자 높이는 창 높이의 80%까지
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// dashboard/src/cache-db/split.ts: 캐시 DB 화면의 격자와 편집 창 사이 경계. 편집 창은 최소 폭을 지키고 격자에 최소 폭을 남기며, 좁은 화면의 격자 높이는 창 높이의 80%까지다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

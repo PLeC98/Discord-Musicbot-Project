@@ -1,5 +1,7 @@
-// 알림 카드를 오른쪽으로 밀어 치우기(마우스, 터치, 펜). 떠 있는 알림(components/ToastStack)과 알림함(shell/NoticeInbox)이 같이 쓴다.
-// 폭의 30%를 넘기거나 빠르게 튕기면(0.5px/ms 이상, 16px 이상) 치운다. 못 미치면 제자리로 돌아간다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 알림 카드를 오른쪽으로 밀어 치우기(마우스, 터치, 펜). 폭의 30%를 넘기거나 빠르게 튕기면 치우고, 못 미치면 제자리로 돌아간다.
 // 치운 카드는 손을 뗀 자리에서 나가는 움직임을 잇도록 사라질 때까지 위치를 쥐고 있는다(onLeft에서 놓는다). 쥔 동안의 모양은 호출부가 정한다(released).
 // 조금이라도 밀었으면(4px 넘게) 뗄 때의 누름은 카드에 넘기지 않는다(밀다가 카드가 펼쳐지지 않게)
 
@@ -25,7 +27,7 @@ export function useSwipeDismiss(dismiss: (id: number) => void, released: (dx: nu
     const el = event.currentTarget as HTMLElement;
     swallowClick = false;
     drag.value = { id, el, pointer: event.pointerId, startX: event.clientX, dx: 0, width: el.offsetWidth, lastX: event.clientX, lastT: event.timeStamp, speed: 0, live: true };
-    // 잡기 전에 카드 밖에서 떼도 끝나게
+    // 잡기 전에 카드 밖에서 떼도 끝나게 한다
     window.addEventListener("pointerup", onUp, { once: true });
     window.addEventListener("pointercancel", onUp, { once: true });
   }
@@ -61,7 +63,7 @@ export function useSwipeDismiss(dismiss: (id: number) => void, released: (dx: nu
     if (drag.value && !drag.value.live) drag.value = null;
   }
 
-  // 카드를 감싼 요소의 click.capture에. 밀었던 누름이면 카드까지 가지 않게 막는다
+  // 카드를 감싼 요소의 click.capture에 단다. 밀었던 누름이면 카드까지 가지 않게 막는다
   function onClickCapture(event: MouseEvent) {
     if (!swallowClick) return;
     swallowClick = false;

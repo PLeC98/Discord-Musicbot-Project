@@ -1,4 +1,7 @@
-// 로그 문구: 외부 프로세스(proc 분류). 자식 프로세스의 기록과 정리, 메모리, 프로세스 목록, 콘솔 코드 페이지, 업로드 측정 도우미
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 외부 프로세스(proc 분류)
 
 const proc = {
   codePageMissing: () => `콘솔 코드 페이지 확인 실패: OEMCP 값 없음. 외부 프로세스의 오류 메시지가 깨질 수 있음`,
@@ -57,9 +60,9 @@ const proc = {
   snapshotSkipProcess: () => `해당 프로세스 확인 건너뜀`,
   uploadNoAnswer: ({ seconds }: { seconds: number }) => `${seconds}초 안에 응답이 없어 종료`,
   uploadNoInterface: () => `측정할 수 있는 네트워크 인터페이스가 없음`,
-  /** 외부 명령이 실패했다. file: 명령, reason: 까닭 */
+  /** 외부 명령이 실패했다. file: 명령, reason: 원인 */
   commandFailed: ({ file, reason }: { file: string; reason: string }) => `${file}: ${reason}`,
-  /** 메모리 읽기 명령이 시간 상한을 넘겨 끊었다. signal: 끊은 신호(모르면 null) */
+  /** 메모리 읽기 명령이 시간 상한을 넘겨 끊겼다 */
   memoryTimedOut: ({ seconds, signal }: { seconds: number; signal: string | null }) => `${seconds}초 초과로 강제 종료(${signal ?? "신호 모름"})`,
   /** 업로드 측정 PowerShell이 끝났다. signal: 끝낸 신호(없으면 null, 그때는 종료 코드 code), stderr: 마지막 오류 출력(없으면 빈 글) */
   uploadShellExited: ({ signal, code, stderr }: { signal: string | null; code: string; stderr: string }) => `PowerShell 종료(${signal ?? `종료 코드 ${code}`})${stderr ? ` · ${stderr}` : ""}`,

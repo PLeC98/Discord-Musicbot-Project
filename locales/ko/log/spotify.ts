@@ -1,4 +1,7 @@
-// 로그 문구: 스포티파이(spotify 분류). 곡과 목록 조회, 익명 토큰과 번들 해시 추출, API 키 확인
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 스포티파이(spotify 분류)
 
 const spotify = {
   albumNotFound: ({ id }: { id: string }) => `앨범 없음(NotFound) ${id}`,

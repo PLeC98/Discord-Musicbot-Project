@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/ai-log-sync.ts: AI 리퀘스트 로그 화면의 SSE 연결을 열고 닫는 순서를 다룬다.
 // 보일 때만 열고, 처음 열 때나 화면을 떠났다 올 때, 세션이 끝났거나 계정이 바뀐 뒤, 읽지 못했을 때만 다시 읽는다. 읽는 사이 상태가 바뀌었거나 화면이 사라졌으면 열지 않는다
 

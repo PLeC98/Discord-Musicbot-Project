@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
- * 토크나이저로 글 하나를 센다. 바깥 API를 부르지 않고 직접 센다.
+ * 토크나이저로 글 하나를 센다. 바깥 API를 호출하지 않고 직접 센다.
  * 무엇으로 셀지와 요청 하나를 세는 것은 tokens.ts
  */
 import fs from "fs";
@@ -7,7 +10,7 @@ import path from "path";
 import { PROJECT } from "../../infra/project-paths.ts";
 import { codeOf, describeError } from "../../rules/error-kind.ts";
 
-// gpt-tokenizer는 표가 커서 불러 두면 메모리를 꽤 쓴다. AI 보조를 안 쓰는 봇이 떠안지 않게 처음 셀 때 부른다
+// gpt-tokenizer는 표가 커서 불러 두면 메모리를 꽤 쓴다. AI 보조를 안 쓰는 봇이 떠안지 않게 처음 셀 때 import한다
 let tik: Promise<typeof import("gpt-tokenizer")> | null = null;
 // 본문에 적힌 <|endoftext|> 같은 특수 토큰 글자는 글자 그대로 센다(API도 사용자 글을 그렇게 받는다). 기본값은 예외를 던진다
 const tikCount = async (body: string) => (await (tik ??= import("gpt-tokenizer"))).countTokens(body, { disallowedSpecial: new Set() });
@@ -35,7 +38,7 @@ function varint(buf: Buffer, at: number): [number, number] {
   return [out, at];
 }
 
-/** ModelProto에서 조각과 점수만 */
+/** ModelProto에서 조각과 점수만 읽는다 */
 function readPieces(buf: Buffer) {
   const piece: string[] = [];
   const score: number[] = [];
@@ -56,7 +59,7 @@ function readPieces(buf: Buffer) {
     [len, at] = varint(buf, at);
     const sub = buf.subarray(at, at + len);
     at += len;
-    if (field !== 1) continue; // pieces만
+    if (field !== 1) continue; // pieces만 읽는다
 
     let j = 0;
     let text = "";

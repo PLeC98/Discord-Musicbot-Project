@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 크기를 모르는 응답 본문(HLS가 모으지 않고 넘긴 세그먼트)을 스트리밍하다 끊기면 받은 위치부터 이어 받는 읽기 스트림(media/direct-input이 쓴다).
 // 위치 N은 이 본문에서 받은 바이트 수(모아 둔 앞부분 포함)다. 이을 때 `Range: bytes=N-`와 처음 응답의 검증값(If-Range)을 보낸다.
 //   206   Content-Range 시작이 N이어야 잇는다. 전체 길이가 적혀 있으면 기억해 다음 응답과 같은지 본다(`*`면 시작만 본다)

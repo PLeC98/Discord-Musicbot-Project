@@ -1,7 +1,10 @@
-// 로그인 배경의 정지 그림: 썸네일 단계(가장 작은 폭 하나와 대표색, 로그인 화면이 이것부터 건다)와 정지 그림 단계(나머지 폭). WebP 품질 95.
-// 그림은 원본을 EXIF 방향대로 돌려 자르고, 영상은 운영자가 선택한 썸네일 장면(없으면 구간 시작)을 떠서 자른다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그인 배경의 정지 이미지: 썸네일 단계(가장 작은 폭 하나와 대표색, 로그인 화면이 이것부터 건다)와 정지 이미지 단계(나머지 폭). WebP 품질 95.
+// 이미지는 원본을 EXIF 방향대로 돌려 자르고, 영상은 운영자가 선택한 썸네일 장면(없으면 구간 시작)을 떠서 자른다.
 // 색은 sRGB로 적는다: ICC 프로필은 sharp가 바꾸고, PNG의 gAMA(sRGB, ICC 표시 없이 감마만 적힌 것)는 브라우저처럼 그 감마를 풀어 sRGB로 다시 적는다(sharp는 gAMA를 보지 않는다).
-// 영상에서 뜬 장면은 ffmpeg에서 RGB 그대로 받는다(PNG로 받으면 ffmpeg가 gAMA를 적어 어둡게 보인다). 대표색은 rules/art-seed(화면과 같은 계산)
+// 영상에서 뜬 장면은 ffmpeg에서 RGB 그대로 받는다(PNG로 받으면 ffmpeg가 gAMA를 적어 어둡게 보인다). 대표색은 화면과 같은 계산(rules/art-seed)을 쓴다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,13 +19,13 @@ import { MAX_PIXELS, probeVideo, READ_ARGS, type Probed } from "./source.ts";
 import type { LoginBackgroundCrop, LoginBackgroundEdit } from "../contract/login-background.ts";
 import { L } from "../../infra/log/text.ts";
 
-/** 정지 그림 WebP 품질 */
+/** 정지 이미지 WebP 품질 */
 const QUALITY = 95;
 /** 대표색에 쓰는 장면 간격(초), 장면 수 상한 */
 const COLOR_EVERY = 5;
 const COLOR_FRAMES = 20;
 
-/** 정지 그림 파일(공개 주소 /login-background/:id/still-<폭>.webp) */
+/** 정지 이미지 파일(공개 주소 /login-background/:id/still-<폭>.webp) */
 const stillFile = (id: string, width: number) => path.join(store.folderOf(id), `still-${width}.webp`);
 
 /** PNG의 gAMA(1/감마, 없거나 sRGB, ICC 표시가 있으면 null). 이미지 데이터(IDAT) 앞의 청크만 본다 */
@@ -63,7 +66,7 @@ async function withLut(image: Sharp, lut: Uint8Array | null): Promise<Sharp> {
   return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
 }
 
-/** 그림 배경: EXIF 방향대로 세우고 자르고 투명은 검정으로 채운 뒤 편집대로 돌리고 뒤집은 원본(폭을 줄이기 전), 그 크기와 감마 표 */
+/** 이미지 배경: EXIF 방향대로 세우고 자르고 투명은 검정으로 채운 뒤 편집대로 돌리고 뒤집은 원본(폭을 줄이기 전), 그 크기와 감마 표 */
 async function croppedImage(item: Readonly<store.Stored>, edit: LoginBackgroundEdit) {
   const file = store.sourceOf(item.id);
   // 세운 크기는 다운로드 단계가 적은 것(item.width, height)
@@ -74,7 +77,7 @@ async function croppedImage(item: Readonly<store.Stored>, edit: LoginBackgroundE
   return { image, ...turned(area, edit), lut: gamma ? gammaToSrgb(gamma) : null };
 }
 
-// sharp는 반전을 회전, 자르기보다 먼저 적용한다(부른 차례가 아니다): 자른 조각을 받아 단계마다 따로 돌린다
+// sharp는 반전을 회전, 자르기보다 먼저 적용한다(호출한 차례가 아니다): 자른 조각을 받아 단계마다 따로 돌린다
 async function turnedImage(piece: Sharp, edit: LoginBackgroundEdit): Promise<Sharp> {
   let { data, info } = await piece.raw().toBuffer({ resolveWithObject: true });
   const raw = () => ({ raw: { width: info.width, height: info.height, channels: info.channels } });
@@ -107,7 +110,7 @@ async function thumbFrame(item: Readonly<store.Stored>, signal: AbortSignal) {
   return { image: sharp(data, { raw: { width: even.width, height: even.height, channels: 3 } }), width: even.width, height: even.height, lut: null, probed };
 }
 
-/** 정지 그림 하나를 그 폭으로 쓴다 */
+/** 정지 이미지 하나를 그 폭으로 쓴다 */
 async function writeStill(id: string, base: { image: Sharp; width: number; lut: Uint8Array | null }, width: number) {
   const resized = base.image.clone().resize({ width: Math.min(width, base.width), kernel: "lanczos3" });
   const file = stillFile(id, width);
@@ -115,7 +118,7 @@ async function writeStill(id: string, base: { image: Sharp; width: number; lut: 
   fs.renameSync(`${file}.part`, file);
 }
 
-/** 대표색: 그림은 자른 그림에서, 영상은 구간에서 5초마다 뜬 장면(최대 20장)을 모아서 */
+/** 대표색: 이미지는 자른 이미지에서, 영상은 구간에서 5초마다 뜬 장면(최대 20장)을 모아서 */
 async function colorOf(item: Readonly<store.Stored>, base: { image: Sharp; lut: Uint8Array | null; probed?: Probed }, signal: AbortSignal): Promise<string | null> {
   const small = { width: SEED_SIDE, height: SEED_SIDE };
   if (!base.probed) {
@@ -140,7 +143,7 @@ async function thumb({ item, signal }: StageJob): Promise<StageResult> {
   return { media: { ...item.media, stills: [first], color: await colorOf(item, base, signal) } };
 }
 
-/** 정지 그림 단계: 나머지 폭 */
+/** 정지 이미지 단계: 나머지 폭 */
 async function stills({ item, signal, progress }: StageJob): Promise<StageResult> {
   const base = await baseOf(item, signal);
   const widths = stillWidths(base.width);

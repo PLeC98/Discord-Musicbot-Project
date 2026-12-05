@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 언제 음성 채널을 떠나나. 타이머 둘을 이 모듈이 가지고 stop() 하나로 치운다.
 //   혼자 남음   듣는 사람이 없으면 정해진 시간 뒤에도 없을 때 정리한다(leaveDelayAloneMs). 멈추는 것은 플레이어의 억제 사유(alone)다
 //   틀 게 없음  대기열이 비면 정해진 시간 뒤 정리한다(leaveDelayQueueEmptyMs)
 // 24/7 자리(store/stay-seats)에 있으면 둘 다 걸지 않는다. 걸 때와 만료될 때 모두 본다(그 사이에 자리가 켜지거나 꺼진다)
-// 누가 혼자 남았는지 알아보는 것(음성 상태 해석)은 플레이어의 syncHolds가 한다. 여기는 시간만 잰다.
+// 혼자 남았는지는 플레이어가 알려 주고(onAlone), 여기는 시간만 잰다.
 // 곡이 없을 때 사람이 나가거나 돌아와 나갈 시각이 바뀌면 알린다(끝난 패널의 "쉬러 갈게요").
 
 import logger from "../infra/log/logger.ts";
@@ -162,7 +165,7 @@ class IdleLeave {
     return times.length ? Math.min(...times) : null;
   }
 
-  // 곡이 없을 때만. 재생 중이면 패널이 나갈 시각을 보이지 않는다
+  // 곡이 없을 때만. 재생 중이면 패널이 나갈 시각을 표시하지 않는다
   announce() {
     if (this.player.currentTrack) return;
     const player = this.player;

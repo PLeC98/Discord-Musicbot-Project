@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { codedError, codeOf, messageOf } from "../rules/error-kind.ts";
 import config from "../config/index.ts";
 import fsModule from "fs";
@@ -43,7 +46,7 @@ import { sec } from "../infra/log/seconds.ts";
 import { L } from "../infra/log/text.ts";
 import { logTextError, type LogText } from "../infra/log/log-text.ts";
 
-// 다운로드에 부르는 소스와 변환에서 여기서 부르는 필드만
+// 다운로드에 호출하는 소스와 변환에서 여기서 호출하는 필드만
 type Sources = {
   youtube: Pick<typeof youtubeSource, "downloadAudio" | "getYtDlpOptions">;
   soundcloud: Pick<typeof soundcloudSource, "download">;
@@ -133,7 +136,7 @@ function correctTitle(track: DownloadTrack, verifiedTitle: string | null) {
 }
 
 // 다운로드한 것으로 곡 정보를 고친다. 유튜브는 영상 자체의 제목, 직접 링크는 받은 파일의 태그
-// (추가할 때 태그를 읽지 못한 곡(끝 moov에 이어 받기가 없는 서버, 시간 초과, 통신 오류)도 여기서 고쳐진다)
+// 추가할 때 태그를 읽지 못한 곡(끝 moov에 이어 받기가 없는 서버, 시간 초과, 통신 오류)도 여기서 고쳐진다
 function correctInfo(track: DownloadTrack, got: Fetched) {
   correctTitle(track, got.verifiedTitle);
   if (got.tags) applyTags(track, got.tags);
@@ -184,7 +187,7 @@ async function publish(tempPath: string, filepath: string, title?: string | null
   return true;
 }
 
-// 다운로드에 부르는 소스와 변환. 테스트가 가짜를 넘긴다. 넘기지 않은 것은 진짜
+// 다운로드에 호출하는 소스와 변환. 테스트가 가짜를 넘긴다. 넘기지 않은 것은 진짜
 const SOURCES: Sources = { youtube: youtubeSource, soundcloud: soundcloudSource, direct: { getStream: (url) => openDirectInput(url) }, convert: audioConvert, tags: Tags, measure: { durationSec: probeDurationSec }, sponsor: SponsorBlock, equivalent };
 
 // 출처가 유튜브가 아닌 곡을 유튜브에서 받았으면 그 영상(로그 꼬리)
@@ -193,7 +196,7 @@ const youtubeNote = (track: DownloadTrack) => (track.audioUrl && inputKind(track
 // 세그먼트로 다운로드하는 포맷(유튜브 post_live의 DASH 세그먼트, 사운드클라우드 HLS)을 몇 개씩 나란히 다운로드하나. 세그먼트가 아닌 포맷에는 걸리지 않는다.
 // 유튜브는 넷 이상이면 도중에 HTTP 401로 막히고 둘은 막히지 않는다(재생이 같은 곡을 나란히 다운로드해도). 사운드클라우드는 여덟까지 막히지 않는다.
 const CONCURRENT_FRAGMENTS = { youtube: 2, soundcloud: 4 } as const;
-// 캐시를 찾을 때마다 불리므로 폴더 권한 같은 장애는 처음과 복구만 warn, 파일별 줄은 debug
+// 캐시를 찾을 때마다 호출되므로 폴더 권한 같은 장애는 처음과 복구만 warn, 파일별 줄은 debug
 const cacheFileChecks = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.track.cacheFileCheck());
 
 class TrackDownloader {
@@ -215,7 +218,7 @@ class TrackDownloader {
   /**
    * 곡의 캐시 파일을 다운로드하고 그 경로를 돌려준다. 이미 있으면 그 경로, 다운로드 중이면 그 다운로드를 기다린다.
    *
-   * 다운로드 전에 음원 주소부터 정한다. 캐시 키가 곧 파일 경로인데, 스포티파이는 유튜브 동등물을 찾아야
+   * 다운로드 전에 음원 주소부터 정한다. 캐시 키가 곧 파일 경로인데, 스포티파이는 유튜브 매칭을 찾아야
    * 키가 정해진다. 그 검색을 다운로드 도중에 하면 파일이 요청 키 경로에 저장되고 DB 행도 안 남아,
    * 키가 생긴 다음 번에 같은 곡을 또 다운로드한다.
    */
@@ -276,7 +279,7 @@ class TrackDownloader {
     return this._performDownload(track, this.trackFilePath(track));
   }
 
-  // 다운로드 실패는 여기서 한 번만 남긴다(원인까지). 호출부(백그라운드 다운로드, 사전 캐싱)는 그 결과만 debug로 남긴다
+  // 다운로드 실패는 여기서 한 번만 원인까지 남긴다. 호출부는 결과만 debug로 남긴다
   _failed(track: DownloadTrack, error: unknown) {
     log.error(L.track.cacheDownloadFailed({ title: logTitle(track.title), error: youtubeSource.briefError(error) }));
     return error;
@@ -410,7 +413,7 @@ class TrackDownloader {
     }
     const audioVersion = versionOf.fromHeaders(audioStream.headers);
 
-    // 일단 다운로드해 둔 다음에 무엇인지 물어본다. 스트림인 채로는 알 수 없고, 안에 든 것을
+    // 일단 다운로드해 둔 다음에 무엇인지 확인한다. 스트림인 채로는 알 수 없고, 안에 든 것을
     // 모르면 이미 Opus인 음원까지 다시 인코딩하게 된다.
     const rawPath = `${tempPath.replace(/\.opus$/, "")}.raw`;
     audioCache.protectFile(rawPath);
@@ -476,7 +479,7 @@ class TrackDownloader {
   }
 
   /**
-   * 한 곡을 캐시에 올린다. QueueWarmer가 부르는 유일한 진입점.
+   * 한 곡을 캐시에 올린다. QueueWarmer가 호출하는 유일한 진입점.
    * 이미 다운로드했는지, 다운로드 중인지는 downloadTrack이 판정하므로 여기서 다시 하지 않는다.
    */
   async warm(track: DownloadTrack | null | undefined): Promise<void> {

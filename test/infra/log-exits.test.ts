@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/log 전체: 문구(서술자)로 찍은 한 줄이 한 프로세스 안에서 터미널, 실시간 로그(SSE), 로그 파일, 로그 파일 보기까지 같은 글과 문구 코드로 간다.
 // 로그 테스트 언어로 찍으면 네 출구 모두 바꾼 글이다(옮긴 줄이 문구표를 거치는지 보는 기준)
 
@@ -39,7 +42,7 @@ async function throughExits(write: (log: ReturnType<typeof createLogger>, record
   const file = path.join(dir, "bot.log");
   const terminal: LogRecord[] = [];
   const lm = new LogSink({ intercept: false, terminal: (rec) => terminal.push(rec) });
-  const dest = createFileDestination({ file, maxBytes: 0, keep: 0 });
+  const dest = createFileDestination({ file, maxBytes: 0, maxAgeDays: 0, totalBytes: 0 });
   lm.destinations.push(dest.write);
   const stream = fakeStream();
   lm.addClient(stream.res, "operator", { maxPerUser: 1, heartbeatMs: 60_000 });
@@ -76,7 +79,7 @@ test("문구 한 줄이 터미널, SSE, 파일, 로그 파일 보기에 같은 �
   assert.equal(got.viewer[0].text, expected, "로그 파일 보기");
 });
 
-test("실시간 로그와 로그 파일 보기의 줄에 문구 코드가 실리고(값 안의 라벨 것까지), 문구 코드로 찾을 수 있다", async () => {
+test("실시간 로그와 로그 파일 보기의 줄에 문구 코드가 담기고(값 안의 라벨 것까지), 문구 코드로 찾을 수 있다", async () => {
   const label = L.core.runRecordUpdate();
   const got = await throughExits((log, record) => {
     log.warn(L.failure.started({ what: label, reason: "x" }));

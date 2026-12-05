@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/identity.ts의 /api/me/recent-login: 최근 로그인인지 확인한다(204, 오래됐으면 reauth-required). 로그인 여부만 본다(운영자가 아니어도 됨).
-// 화면이 위험한 조작이나 다른 기기 로그아웃의 확인 창을 열기 전에 조회한다. within은 해당 조작의 허용 시간이고 기본(10분)보다 길게는 받지 않는다
+// within은 해당 조작의 허용 시간이고 기본(10분)보다 길게는 받지 않는다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

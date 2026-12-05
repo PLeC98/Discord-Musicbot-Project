@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 큰 파일을 청크로 올린다(봇의 /api/admin/uploads, src/dashboard/routes/uploads.ts). 다 올리면 업로드 id를 돌려주고, 기능 경로가 그 id로 가져간다.
 // 연결이 끊기거나 시간 한도, 요청 제한(429), 봇 쪽 오류(5xx), 위치 어긋남이면 기다렸다 봇이 받은 위치부터 이어 올린다.
 // 받은 위치가 오르지 않은 채 6번 재시도하고도 실패하면 중단한다. 중단하거나 취소하면 봇의 업로드를 지운다
@@ -29,7 +32,7 @@ function wait(ms: number, signal?: AbortSignal) {
 }
 
 /** 재시도할 오류인가: 봇에게서 응답을 못 받음(끊김, 시간 초과. 화면이 취소한 것은 빼고), 요청 제한, 봇 쪽 오류, 위치 어긋남.
- *  응답 없는 실패는 오류 코드로 가르지 않는다(브라우저는 ERR_NETWORK, 연결이 끊기면 ECONNRESET처럼 환경마다 다르다) */
+ *  응답 없는 실패는 오류 코드로 판별하지 않는다(브라우저는 ERR_NETWORK, 연결이 끊기면 ECONNRESET처럼 환경마다 다르다) */
 function retryable(error: unknown) {
   const kind = failureKind(error);
   if (kind === "timeout" || kind === "offline") return true;
@@ -44,7 +47,7 @@ function retryAfterOf(error: unknown) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
 }
 
-/** 봇이 받은 위치. 위치 어긋남이면 그 응답에, 아니면 물어본다(묻기도 실패하면 아는 위치 그대로. 업로드가 없어졌으면 그 실패를 던진다) */
+/** 봇이 받은 위치. 위치 어긋남이면 그 응답에서 읽고, 아니면 조회한다(조회도 실패하면 아는 위치 그대로. 업로드가 없어졌으면 그 실패를 던진다) */
 async function receivedNow(http: AxiosInstance, id: string, error: unknown, known: number, signal?: AbortSignal) {
   const reply = replyOf(error) as { received?: unknown } | undefined;
   if (problemCodeOf(reply) === "upload-offset" && typeof reply?.received === "number") return reply.received;

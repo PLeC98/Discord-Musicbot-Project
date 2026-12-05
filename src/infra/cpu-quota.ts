@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Linux cgroup v2의 CPU 상한. 컨테이너의 CPU 제한(docker --cpus)이나 systemd의 CPUQuota로 걸린다.
 // 상한은 cgroup 전체에 걸려서, 자식 프로세스까지 합쳐 한 주기의 할당량을 다 쓰면 봇도 다음 주기까지 멈춘다
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/cleanup.ts: vendor/ffmpeg 정리. 기동 정리(가리키지 않는 버전 폴더, 끝난 임시 폴더, 휴지통)와
 // 초기화 카드의 이전 설치본 지우기(봇이 쓰는 ffmpeg가 든 폴더, PATH의 폴더가 든 폴더, 하나뿐인 빌드는 남긴다)
 
@@ -9,6 +12,7 @@ import path from "node:path";
 import { readState, writeState, type FfmpegState } from "../../src/media/ffmpeg/state.ts";
 import { cleanupFfmpeg, previewFfmpegCleanup } from "../../src/media/ffmpeg/cleanup.ts";
 import { acquireInstanceLock } from "../../src/infra/instance-lock.ts";
+import { folderNames } from "../helpers/folder-names.ts";
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "ffmpeg-cleanup-"));
 after(() => fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
@@ -31,7 +35,7 @@ function folder(dir: string, name: string, bytes = 10) {
   fs.mkdirSync(path.join(dir, name), { recursive: true });
   fs.writeFileSync(path.join(dir, name, BIN), Buffer.alloc(bytes));
 }
-/** 보통의 모양: 지금 설치본(R), 이전 설치본(P) */
+/** 보통의 구성: 지금 설치본(R), 이전 설치본(P) */
 function usual(): { dir: string; state: FfmpegState; active: string; previous: string } {
   const dir = fresh();
   const active = `${R}-2`;
@@ -47,7 +51,7 @@ const stateOf = (dir: string) => {
   assert.equal(read.kind, "ok");
   return (read as { state: FfmpegState }).state;
 };
-const names = (dir: string) => fs.readdirSync(dir).sort();
+const names = folderNames;
 
 test("기동 정리: 가리키지 않는 버전 폴더, 끝난 프로세스의 임시 폴더, 휴지통만 지운다", async () => {
   const dir = fresh();

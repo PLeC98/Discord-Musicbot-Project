@@ -1,9 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- bgutil(POToken 공급자) 카드(업데이트 탭). 공유 타입 sources/bgutil/status-types. 설치된 버전과 POToken 서버 사용(켜기는 유튜브 탭의 설정값이라 여기서는 보이기만),
-       업데이트 확인과 버전 고정(태그를 적으면 서버가 그 태그의 커밋을 확인해 보이고, 확인하면 그 짝을 고정하고 설치한다), 설정한 버전과 다른 설치의 설치,
-       설치 진행(설치 중, 다른 작업 뒤로 미룸), 설치 뒤 다시 시작 예약과 그 취소, 실패와 없는 프로그램의 안내와 재시도, 다시 시작해야 적용될 때의 다시 시작.
-       상태는 도구 라우트(/api/admin/vendor)를 다시 읽는다. 운영자 패널이 업데이트 탭을 보이는 동안 폴링으로 부른다(설치는 백그라운드에서 끝난다) -->
-  <BaseCard icon="key" :title="T.title">
+  <!-- bgutil(POToken 공급자) 카드(업데이트 탭). POToken 서버 사용을 켜는 값은 유튜브 탭에 있어 여기서는 보이기만 한다.
+       버전 고정은 태그를 적으면 봇이 그 태그의 커밋을 확인해 보여 주고, 확인하면 그 짝을 고정하고 설치한다 -->
+  <BaseCard icon="key" :title="T.title" data-search="bgutil">
     <template #actions
       ><BaseButton variant="secondary" size="sm" :href="TAGS_URL" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
     >
@@ -19,7 +20,7 @@
             <span v-else-if="servingDiffers && state.serving" class="min-w-0 truncate text-xs text-on-surface-variant">{{ T.serving(state.serving.tag) }}</span>
           </span>
         </div>
-        <!-- 업데이트 확인(라벨 없는 칸, 오른쪽 정렬, 줄 높이에 맞춘다). 새 버전이 있으면 그 버전으로 고정하는 버튼 -->
+        <!-- 업데이트 확인. 새 버전이 있으면 그 버전으로 고정하는 버튼 -->
         <div class="self-end flex items-center justify-end gap-2 h-10 min-w-0">
           <BaseButton v-if="newer" :disabled="working" @click="askPin(newer)">{{ T.update(newer) }}</BaseButton>
           <BaseButton v-else variant="secondary" :disabled="checking || working" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
@@ -28,7 +29,7 @@
           <span :class="FIELD_LABEL">{{ T.use }}</span>
           <span class="flex items-center h-10 text-sm text-on-surface">{{ state.enabled ? T.on : T.off }}</span>
         </div>
-        <!-- 버전 고정. 고정한 상태에서도 같은 칸 모양(입력란 자리에 고정한 버전, 버튼은 해제) -->
+        <!-- 버전 고정. 고정한 상태에서도 레이아웃은 같다(입력란 자리에 고정한 버전, 버튼은 해제) -->
         <div class="min-w-0">
           <span :class="FIELD_LABEL" class="flex items-center gap-1">{{ T.pin }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="T.pinHelp" /></span>
           <form class="flex items-center gap-2" @submit.prevent="state.pinned ? (askingUnpin = true) : askPin(pinDraft.trim())">
@@ -38,7 +39,7 @@
         </div>
       </div>
 
-      <!-- 진행: 설치 중, 미룸. 설치 중이고 다시 시작할 수 있으면 설치 후 다시 시작(예약했으면 그 안내와 취소. POToken 서버 사용이 꺼져 있으면 다시 시작해도 쓰지 않아 보이지 않는다) -->
+      <!-- 진행: 설치 중, 미룸. POToken 서버 사용이 꺼져 있으면 다시 시작해도 쓰지 않아 설치 후 다시 시작을 표시하지 않는다 -->
       <NoticeBox v-if="state.job" variant="note" tone="notice" icon="schedule">
         <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
           ><span class="flex-1 min-w-0"
@@ -119,13 +120,13 @@ const canRestart = computed(() => props.canRestart);
 const servingDiffers = computed(() => Boolean(state.value?.installed && state.value.serving && state.value.installed.tag !== state.value.serving.tag));
 // 설치된 것이 설정한 버전(태그와 커밋)이다
 const onTarget = computed(() => Boolean(state.value?.installed && state.value.installed.tag === state.value.target.tag && state.value.installed.commit === state.value.target.commit));
-// 확인으로 본 최신이 설정한 버전과 다르면 그 버전, 같으면 최신이라고 보인다
+// 확인으로 본 최신이 설정한 버전과 다르면 그 버전, 같으면 최신이라고 표시한다
 const newer = computed(() => (state.value?.latest && state.value.latest.tag !== state.value.target.tag ? state.value.latest.tag : null));
 const upToDate = computed(() => Boolean(state.value?.latest && state.value.latest.tag === state.value.target.tag && onTarget.value));
 // 꺼져 있고 설치된 것이 없으면 고정만 하고 설치는 켤 때 한다
 const later = computed(() => Boolean(state.value && !state.value.enabled && !state.value.installed));
 
-/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 보이는 동안 폴링으로 부른다 */
+/** 상태를 다시 읽는다. 운영자 패널이 업데이트 탭을 표시하는 동안 폴링으로 호출한다 */
 async function refresh() {
   if (reading) return;
   reading = true;
@@ -186,7 +187,7 @@ async function askPin(tag: string) {
   }
 }
 
-// 고정, 해제. 설정값 상태를 바꾸는 요청이라 저장 바의 저장과 겹치지 않게 차례로 보낸다(최근 로그인을 요구하면 요청 도구가 다시 로그인한 뒤 다시 보낸다)
+// 고정, 해제. 설정값 상태를 바꾸는 요청이라 저장 바의 저장과 겹치지 않게 차례로 보낸다
 async function savePin(body: { tag: string | null; commit?: string }) {
   if (!state.value) return false;
   const expect = { tag: state.value.target.tag, commit: state.value.target.commit };

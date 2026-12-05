@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/log-files.ts: 큰 파일에서 목록, 검색, 다운로드가 이벤트 루프를 양보하고, 클라이언트가 연결을 끊으면 멈추고 파일을 닫는다.
 // 다운로드는 받는 쪽의 속도에 맞춰 스트리밍한다
 

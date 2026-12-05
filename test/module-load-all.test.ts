@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src 전체와 언어 폴더의 봇 문구, 규칙 문장(locales/<언어>/bot, rules): 봇 쪽 모듈을 전부 불러 본다.
 //
 // 옮기기만 하는 파일은 다른 테스트가 덜 덮어서, 경로가 깨져도 아무도 모를 수 있다. 파일을 옮길 때의
@@ -13,7 +16,7 @@ import { pathToFileURL } from "node:url";
 const load = (file: string) => import(pathToFileURL(file).href);
 
 const ROOT = path.join(import.meta.dirname, "..");
-// 화면 문구(locales/<언어>/screen)는 Vue를 부르므로 Node에서는 부르지 않는다
+// 화면 문구(locales/<언어>/screen)는 Vue를 import하므로 Node에서는 import하지 않는다
 const DIRS = [
   "src",
   ...fs

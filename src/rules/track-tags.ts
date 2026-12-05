@@ -1,12 +1,16 @@
-// 판정: 음원 파일의 태그(제목, 가수, 앨범)를 곡 정보로 쓰나, 쓰면 무엇이 바뀌나. 보는 것은 곡과 태그뿐이다.
-// 쓰는 곡은 요청한 링크가 곧 음원인 직접 링크 곡이다. 직접 지정한 음원, 링크 데이터로 이은 음원은 곡 정보가 요청의 것이라 쓰지 않는다.
-// 제목은 태그에 있으면 바꾸고(파일 이름보다 태그가 곡 이름이다), 가수, 앨범은 비었을 때만 채운다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 판정: 음원 파일의 태그(제목, 가수, 앨범)를 곡 정보로 쓰나, 쓰면 무엇이 바뀌나.
+// 요청한 링크가 곧 음원인 직접 링크 곡만 쓴다. 직접 지정한 음원, 링크 데이터로 이은 음원은 곡 정보가 요청의 것이다.
+// 제목은 파일 이름보다 태그가 곡 이름이라 바꾸고, 가수, 앨범은 비었을 때만 채운다
 
 import { audioKeyOf } from "./audio-key-of.ts";
 import { inputKind } from "./input-kind.ts";
 import type { AudioFoundBy } from "./audio-found-by.ts";
 
-type TagInfo = { title: string | null; artist: string | null; album: string | null };
+/** year, genre, isrc: 곡 정보로 쓰지 않고 청취 기록의 음원 메타데이터에만 남긴다 */
+type TagInfo = { title: string | null; artist: string | null; album: string | null; year?: number | null; genre?: string | null; isrc?: string | null };
 type Tagged = { title: string | null; artist?: string; album?: string | null; requestKey: string; audioUrl?: string; audioFoundBy?: AudioFoundBy };
 
 /** 이 곡에 태그 곡 정보를 쓰나 */

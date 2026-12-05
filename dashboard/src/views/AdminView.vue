@@ -1,49 +1,20 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 태블릿, PC: 왼쪽 끝에 탭 레일(M3 내비게이션 레일), 오른쪽에 내용(폭을 다 쓴다).
-       휴대폰: 탭을 선택하지 않았으면 탭 선택 화면(그룹별 목록), 선택하면 그 페이지(위 막대에 ←, "운영자 패널 - 탭 이름").
+  <!-- 태블릿, PC: 왼쪽 끝에 탭 레일, 오른쪽에 내용. 휴대폰: 탭을 선택하지 않았으면 탭 선택 화면, 선택하면 그 페이지.
        선택한 탭은 주소 ?tab= 에 두고 옮길 때마다 방문 기록을 쌓는다(뒤로가기 = 앞의 탭, 휴대폰은 선택 화면) -->
   <div class="md:pt-(--gap-out) md:flex md:items-start md:gap-(--gap-in)">
     <Teleport to="#topbar-start" defer>
       <button v-if="(isPhone && tab) || detailOpen" type="button" :class="TOPBAR_BTN" :aria-label="T.back" @click="goBack"><Icon name="arrow_back" /></button>
     </Teleport>
 
-    <!-- 휴대폰: 탭 선택 화면 -->
-    <div v-if="isPhone && !tab && !loading" class="flex flex-col gap-(--gap-in)">
-      <section v-for="(group, gi) in TAB_GROUPS" :key="gi" class="pane rounded-(--r-window) p-2">
-        <template v-for="(t, ti) in group" :key="t.id">
-          <!-- 구분선: 아이콘 영역(안쪽 여백 12px + 아이콘 40px + 틈 16px)을 비우고 글자 시작부터 -->
-          <div v-if="ti" class="h-px ml-17 mr-3 bg-outline-variant/60" aria-hidden="true"></div>
-          <button type="button" class="tap state-layer w-full flex items-center gap-4 min-h-14 px-3 py-2 rounded-(--r-row) cursor-pointer text-left" @click="setTab(t.id)">
-            <span class="relative size-10 shrink-0 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon :name="t.icon" :size="24" /><span v-if="unsavedIn(t.id)" class="absolute top-0 right-0 size-2 rounded-full bg-warning" v-tooltip="T.unsavedTab"></span></span>
-            <span class="flex-1 min-w-0 text-body font-medium text-on-surface">{{ t.label }}</span>
-            <Icon name="chevron_right" :size="20" class="shrink-0 text-on-surface-variant" />
-          </button>
-        </template>
-      </section>
-    </div>
-    <!-- 탭 레일. 내용이 길어도 제자리에 붙어 있다. 선택 표시(알약)는 하나를 두고 선택한 탭으로 미끄러뜨린다.
-         높이는 바탕화면 위아래 틈 사이 전부(재생 바 노치는 가운데에 떠 있어 레일과 겹치지 않는다).
-         페이지 아래 여백에 든 재생 바 높이만큼은 음수 여백으로 돌려줘 레일 때문에 페이지가 스크롤되지 않게 한다.
-         탭이 많아 넘치면 레일 안에서 스크롤되고 가장자리가 페이드로 사라진다 -->
-    <nav v-if="!loading" class="pane hidden md:flex sticky top-(--gap-out) shrink-0 w-(--rail) flex-col overflow-hidden rounded-(--r-window) h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" :aria-label="T.tabsLabel">
-      <div ref="railEl" class="relative min-h-0 flex flex-col items-stretch gap-1 py-3 overflow-y-auto overscroll-contain scrollbar-none" :style="railFade">
-        <span aria-hidden="true" class="absolute top-0 left-1/2 w-14 h-8 rounded-2xl bg-secondary-container" :class="railReady && 'transition-transform spring'" :style="{ transform: `translate(-50%, ${pillY}px)` }"></span>
-        <template v-for="(group, gi) in TAB_GROUPS" :key="gi">
-          <span v-if="gi > 0" aria-hidden="true" class="shrink-0 h-px mx-5 my-1 bg-outline-variant"></span>
-          <button v-for="t in group" :key="t.id" :ref="(el) => railItem(t.id, el)" type="button" class="group relative shrink-0 flex flex-col items-center gap-1 py-1 cursor-pointer" :aria-current="tab === t.id ? 'page' : undefined" @click="setTab(t.id)">
-            <span data-ind class="relative w-14 h-8 rounded-2xl flex items-center justify-center transition-colors effects" :class="tab === t.id ? 'text-on-secondary-container' : 'text-on-surface-variant group-hover:bg-on-surface/8'">
-              <Icon :name="t.icon" :size="24" :fill="tab === t.id" />
-              <span v-if="unsavedIn(t.id)" class="absolute top-1 right-3 size-1.5 rounded-full bg-warning" v-tooltip="T.unsavedTab"></span>
-            </span>
-            <span class="px-1 text-2xs leading-4 text-center" :class="tab === t.id ? 'font-semibold text-on-surface' : 'font-medium text-on-surface-variant'">{{ t.label }}</span>
-          </button>
-        </template>
-      </div>
-    </nav>
+    <!-- 휴대폰: 탭 선택 화면. 태블릿, PC: 탭 레일(맨 위 검색) -->
+    <PanelTabList v-if="isPhone && !tab && !loading" :groups="TAB_GROUPS" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
+    <PanelRail v-if="!loading" :groups="TAB_GROUPS" :current="tab" :label="T.tabsLabel" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
 
-    <!-- 아래 탭으로 옮겨 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 잘라 둔다. 아래로 삐져나간 몫이 바탕화면 스크롤 높이를 늘려 스크롤바가 잠깐 생겼다 사라지며 화면이 덜컥이지 않게(clip은 스크롤 영역을 만들지 않는다).
-         위 탭으로 옮길 때는 위로 삐져나가 스크롤 높이를 늘리지 않으므로 자르지 않는다(자르면 들어오는 페이지의 윗부분이 잘려 보인다).
-         늘 자르면 포커스 링 테두리까지 잘려서 움직이는 동안만. 재생 바 밑으로 내려간 창 끝(실시간 로그, 봇 정보)은 잘리지 않게 자르는 상자를 재생 바 높이만큼 아래로 넓힌다 -->
+    <!-- 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 자른다. 자르지 않으면 아래로 삐져나간 몫이 스크롤바를 잠깐 만들어 화면이 덜컥인다(clip은 스크롤 영역을 만들지 않는다).
+         늘 자르면 포커스 링까지 잘린다. 재생 바 밑으로 내려간 창 끝이 잘리지 않게 자르는 상자를 재생 바 높이만큼 아래로 넓힌다 -->
     <!-- 휴대폰의 탭 선택 화면 동안에도 제거하지 않고 숨긴다(저장하지 않은 편집, 로그, 스크롤을 지킨다) -->
     <div v-show="tab" class="@container/content flex-1 min-w-0" :class="sliding && pageDir === 'down' && 'overflow-y-clip pb-(--player) -mb-(--player)'" :data-dir="pageDir">
       <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
@@ -67,13 +38,13 @@
           <ServerManage v-model:query="guildQuery" :list="guilds" @changed="onGuildsChanged" />
         </div>
 
-        <!-- 캐시 DB. 저장 공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
+        <!-- DB 브라우저(캐시 DB, 청취 기록). 저장공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
         <div class="admin-page" v-show="tab === 'db'">
-          <CacheDb v-if="opened.has('db')" ref="cacheDbEl" />
+          <DbBrowser v-if="opened.has('db')" ref="cacheDbEl" />
         </div>
 
         <div class="admin-page" v-show="tab === 'autoplay'">
-          <!-- settings.db의 "genres" 문서. 저장 번호가 낡았으면 저장을 거절한다 -->
+          <!-- settings.db의 "genres" 문서 -->
           <ConfigGenres v-if="opened.has('autoplay')" />
         </div>
 
@@ -82,7 +53,7 @@
           <ConfigPresence v-if="opened.has('presence')" />
         </div>
 
-        <!-- 디스플레이: 디스코드에서 봇이 보이는 모습(운영 설정값의 표시 그룹), 파비콘. 올린 이미지는 봇이 사람이 건드리지 않는 저장 위치에 둔다(파일로 넣는 경로는 없다) -->
+        <!-- 디스플레이: 디스코드에서 봇이 보이는 모습(운영 설정값의 표시 그룹), 파비콘 -->
         <div class="admin-page" v-show="tab === 'appearance'">
           <ConfigTunables v-if="opened.has('appearance')" :groups="groupsIn('appearance')" tab="appearance" :can-restart="status?.env.launcher ?? false" class="mb-(--gap-in)" />
           <ConfigAppearance v-if="opened.has('appearance')" />
@@ -98,11 +69,11 @@
           <ConfigAI v-if="opened.has('ai')" :active="tab === 'ai'" />
         </div>
 
-        <!-- 설정: 운영 설정값(봇 전역의 기본값, 한도. 유튜브, SponsorBlock 그룹은 유튜브 탭, 쿠키는 연령 제한 탭, 표시 그룹은 디스플레이 탭, 로그인 기기 접속 지역 카드 안에 버전, 업데이트), 설정 표시(고급 설정 보기), 연령 제한 콘텐츠, 디스코드 명령(곧바로 하는 재배포) -->
+        <!-- 설정: 봇 운영자, 운영 설정값(다른 탭에 둔 그룹은 빼고), 설정 표시, 연령 제한 콘텐츠, 디스코드 명령 -->
         <div class="admin-page" v-show="tab === 'settings'">
           <ConfigOperators v-if="opened.has('settings')" class="mb-(--gap-in)" />
           <ConfigTunables v-if="opened.has('settings')" :groups="groupsIn('settings')" tab="settings" :can-restart="status?.env.launcher ?? false">
-            <!-- 로그인 기기 접속 지역: 현재 버전, 업데이트 확인, 업데이트(누르면 바로) -->
+            <!-- 로그인 기기 접속 지역 데이터의 버전, 업데이트 -->
             <template #in-geoip><ConfigGeoip class="mt-4" /></template>
           </ConfigTunables>
           <ConfigVisibility v-if="opened.has('settings')" class="mt-(--gap-in)" />
@@ -126,7 +97,7 @@
         <div class="admin-page" v-show="tab === 'age'">
           <ConfigTunables v-if="opened.has('age')" :groups="groupsIn('age')" tab="age" :can-restart="status?.env.launcher ?? false">
             <!-- 유튜브 쿠키는 쿠키 출처가 파일일 때만 쓸모가 있다. 쿠키 출처 항목에 선택한 값(저장 전 포함)을 따른다. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
-            <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 권하고, 누르면 유튜브 탭의 그 칸으로 데려가 강조한다 -->
+            <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 켜기를 권하고, 누르면 유튜브 탭의 그 항목으로 이동해 강조한다 -->
             <template #in-ageyoutube
               ><NoticeBox v-if="potokenHint" variant="note" tone="info" icon="key">
                 <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
@@ -147,6 +118,7 @@
         <div class="admin-page" v-show="tab === 'backup'">
           <ConfigArchive v-if="opened.has('backup')" />
           <ConfigSnapshots v-if="opened.has('backup')" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
+          <ConfigUserErase v-if="opened.has('backup')" class="mt-(--gap-in)" />
           <ConfigReset v-if="opened.has('backup')" class="mt-(--gap-in)" />
         </div>
 
@@ -154,12 +126,13 @@
           <DevOptions v-if="opened.has('dev')" />
         </div>
       </template>
-      <!-- 저장 바 하나. 어느 탭에서 고쳤든 떠 있고, 고친 편집기를 모두 저장, 되돌린다(휴대폰은 저장 바 높이만큼 여기서 아래를 비운다) -->
+      <!-- 저장 바 하나. 어느 탭에서 고쳤든 떠 있고, 고친 편집기를 모두 저장하거나 되돌린다 -->
       <SaveDock :dirty="dockDirty" :saving="dockSaving" :blocked="blockedTabs.length > 0" :blocked-tip="blockedTabs.length ? text.editor.fixFirstIn(blockedTabs.join(', ')) : ''" :restart="dockRestart" @save="saveEverything()" @save-restart="saveEverythingAndRestart" @revert="revertAll" />
     </div>
 
-    <!-- 봇 다시 시작 창. 봇 상태 탭 버튼, 운영 설정값 저장 바가 함께 쓴다 -->
+    <!-- 봇 다시 시작 창(패널에 하나) -->
     <BotRestartDialog />
+    <PanelSearchDialog v-model="searchOpen" :title="T.searchTitle" :entries="searchList" @pick="goSearch" />
     <ConfirmDialog :model-value="leaveOpen" icon="edit_off" :title="T.leaveConfirm.title" :body="T.leaveConfirm.body" :confirm-label="T.leaveConfirm.confirm" @update:model-value="(v) => !v && answerLeave(false)" @confirm="answerLeave(true)" />
   </div>
 </template>
@@ -168,16 +141,14 @@
 import { live, blocked } from "../composables/session.ts";
 import { checkSession, withUid } from "../stores/user.ts";
 import { notifyProblem } from "../composables/toasts.ts";
-import { ref, shallowRef, computed, watch, watchEffect, nextTick, onMounted, onUnmounted, defineAsyncComponent } from "vue";
+import { ref, shallowRef, computed, watch, watchEffect, onMounted, onUnmounted, defineAsyncComponent } from "vue";
 import { eventLink } from "../utils/event-link.ts";
 import { unsaved, unsavedIn } from "../composables/unsaved.ts";
-import { useScrollFade } from "../composables/scroll-fade.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
 import { useMediaQuery } from "@vueuse/core";
 import { shell } from "../shell/shell-state.ts";
 import { TOPBAR_BTN } from "../utils/topbar.ts";
 import { PHONE_QUERY } from "../utils/breakpoints.ts";
-import { scrollMotion } from "../utils/motion.ts";
 import { singlePane } from "../composables/list-detail.ts";
 import { goUp, pushDown } from "../utils/up-nav.ts";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
@@ -186,15 +157,11 @@ import ConfirmDialog from "../components/ConfirmDialog.vue";
 import BaseButton from "../components/BaseButton.vue";
 import NoticeBox from "../components/NoticeBox.vue";
 import Icon from "../components/BaseIcon.vue";
-import ConfigGenres from "../components/ConfigGenres.vue";
 import BotStatus from "../components/BotStatus.vue";
 import BotInfo from "../components/BotInfo.vue";
 import ServerManage from "../components/ServerManage.vue";
 import LiveLogs from "../components/LiveLogs.vue";
-import ConfigPresence from "../components/ConfigPresence.vue";
-import ConfigAI from "../components/ConfigAI.vue";
 import ConfigCookies from "../components/ConfigCookies.vue";
-import ConfigServiceKeys from "../components/ConfigServiceKeys.vue";
 import ConfigTunables from "../components/ConfigTunables.vue";
 import SaveDock from "../components/SaveDock.vue";
 import { revertAll, saveAll, saveTargets, tabAfterFailure } from "../composables/save-targets.ts";
@@ -202,13 +169,6 @@ import { askRestart } from "../composables/bot-restart.ts";
 import { groupsIn } from "../../../src/rules/tunables.ts";
 import { draft as tunableDraft, saved as tunableSaved } from "../composables/tunables.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
-import ConfigArchive from "../components/ConfigArchive.vue";
-import ConfigSnapshots from "../components/ConfigSnapshots.vue";
-import ConfigReset from "../components/ConfigReset.vue";
-import ConfigCommands from "../components/ConfigCommands.vue";
-import ConfigVisibility from "../components/ConfigVisibility.vue";
-import ConfigOperators from "../components/ConfigOperators.vue";
-import ConfigAgeContent from "../components/ConfigAgeContent.vue";
 import ConfigGeoip from "../components/ConfigGeoip.vue";
 import type YtdlpPanel from "../components/ConfigYtdlp.vue";
 import type ToolVersionsPanel from "../components/ConfigToolVersions.vue";
@@ -218,11 +178,14 @@ import type { BgutilCardStatus } from "../../../src/sources/bgutil/status-types.
 import type { RestartReason } from "../composables/bot-restart.ts";
 import { ageContent, loadAgeContent } from "../composables/age-content.ts";
 import { loadPanelPrefs } from "../composables/advanced-settings.ts";
-import type CacheDbPanel from "../components/CacheDb.vue";
+import type DbBrowserPanel from "../components/DbBrowser.vue";
 import BotRestartDialog from "../components/BotRestartDialog.vue";
-import ConfigAppearance from "../components/ConfigAppearance.vue";
-import AppEmojiCard from "../components/AppEmojiCard.vue";
-import DevOptions from "../components/DevOptions.vue";
+import PanelSearchDialog from "../components/PanelSearchDialog.vue";
+import PanelRail from "../components/PanelRail.vue";
+import PanelTabList from "../components/PanelTabList.vue";
+import { searchEntries } from "../composables/admin-search.ts";
+import type { SearchEntry } from "../composables/panel-search.ts";
+import { DETAIL_PARAM } from "../utils/search-marks.ts";
 import { devOptions } from "../composables/dev-options.ts";
 import { SHOWN_LINES, type LogGap, type WireEntry } from "../../../src/infra/log/levels.ts";
 import type { LogRow } from "../utils/log-rows.ts";
@@ -258,16 +221,14 @@ const ALL_TABS = computed<Tab[]>(() => [
   { id: "info", label: T.tabs.info, icon: "info", group: "dev" },
   { id: "dev", label: T.tabs.dev, icon: "build", group: "dev" },
 ]);
-// 보이는 탭. 연령 제한 탭은 연령 제한 콘텐츠를 켰을 때만, 개발자 옵션 탭은 개발자 옵션을 켰을 때만(composables/dev-options) 있다
 const TABS = computed(() => ALL_TABS.value.filter((t) => (t.id !== "age" || ageContent.value.enabled) && (t.id !== "dev" || devOptions.value)));
-// ── 저장 바 ─────────────────────────────────────────────────────────────────
-// 고친 편집기를 탭 순서대로 저장한다. 하나가 실패하면 멈추고 그 탭으로 옮긴다(검사 문제는 그 편집기 안에 그려진다).
-// 지금 탭에 문제가 있으면 그대로 둔다(setTab은 지금 탭을 받으면 상세를 닫는다)
+// 저장 바: 고친 편집기를 탭 순서대로 저장한다. 하나가 실패하면 멈추고 그 탭으로 이동한다.
+// 지금 탭에 문제가 있으면 이동하지 않는다(setTab은 지금 탭을 받으면 상세를 닫는다)
 const targets = computed(() => [...saveTargets]);
 const savingAll = ref(false);
 const dockDirty = computed(() => targets.value.some((one) => one.dirty.value));
 const dockSaving = computed(() => savingAll.value || targets.value.some((one) => one.saving.value));
-// 검사에 걸린 값이 있는 탭(고친 편집기만). 하나라도 있으면 저장 바가 저장을 막는다(일부만 저장하지 않는다)
+// 검사에 걸린 값이 있는 탭(고친 편집기만). 하나라도 있으면 일부만 저장하지 않게 저장을 막는다
 const blockedTabs = computed(() => [...new Set(targets.value.filter((one) => one.dirty.value && one.blocked?.value).map((one) => ALL_TABS.value.find((t) => t.id === one.tab)?.label ?? one.tab))]);
 const dockRestart = computed(() => (status.value?.env.launcher ?? false) && targets.value.some((one) => one.dirty.value && one.restart?.value));
 
@@ -292,15 +253,16 @@ async function saveEverythingAndRestart() {
   askRestart(why, bgutil);
 }
 
-// 저장한 뒤의 물음. POToken 서버 사용이 켜져 있는데 bgutil이 없으면 설치를 시작(재시도)해 둔 상태로 bgutil 물음을
-// (설치 중이면 설치 후 다시 시작, 없는 프로그램이나 실패면 그 안내), 아니면 보통의 저장 물음을. 상태를 읽지 못하면 보통의 물음으로
+// 저장한 뒤의 물음. POToken 서버 사용이 켜져 있는데 bgutil이 없으면 설치를 시작(재시도)해 두고 bgutil 물음을,
+// 아니면 보통의 저장 물음을 고른다. 상태를 읽거나 설치를 시작하지 못했으면 알리고 저장 물음으로 둔다
 async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | null]> {
   try {
     const now = (await axios.get<VendorReply>("/api/admin/vendor")).data.status.bgutil;
     if (!now.enabled || now.installed) return ["save", null];
     const after = now.job ? now : (await axios.post<VendorReply>("/api/admin/vendor/bgutil/install")).data.status.bgutil;
     return ["bgutil", after];
-  } catch {
+  } catch (e) {
+    notifyProblem(e, T.failed.bgutil);
     return ["save", null];
   }
 }
@@ -309,6 +271,18 @@ async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | nul
 const cookieFile = computed(() => (tunableDraft.value.COOKIES_SOURCE ?? "").trim().toLowerCase() === "file");
 // 쿠키로 연 연령 제한 영상은 POToken이 없으면 저화질 영상 포맷 하나만 나온다(오디오 전용 포맷이 없다). 저장된 값으로 판단한다
 const potokenHint = computed(() => Boolean(tunableSaved.value.COOKIES_SOURCE) && tunableSaved.value.BGUTIL_ENABLED !== "true");
+// 패널 검색: 팝업이 열려 있는 동안만 목록을 만든다(보이는 탭, 운영 설정값의 표시 조건을 따른다). 고르면 그 탭으로 가서 항목을 표시한다
+const searchList = computed(() => (searchOpen.value ? searchEntries(TABS.value) : []));
+function goSearch(entry: SearchEntry) {
+  const param = TAB_PARAM[entry.tab];
+  // 상세 화면 안의 항목: 다른 탭의 상세 표식은 지우고 그 탭과 상세를 함께 연다
+  if (entry.open && param) {
+    const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => !Object.values(TAB_PARAM).includes(k)));
+    void pushDown(router, route, { query: { ...query, tab: entry.tab, [param]: entry.open } });
+  } else setTab(entry.tab);
+  // 안쪽 여백이 없는 행(설정 항목)은 표시기를 넓게 띄운다
+  if (entry.target) ringWhenShown(entry.target, { offset: "auto" });
+}
 function goPotoken() {
   setTab("youtube");
   ringWhenShown('[data-tunable="BGUTIL_ENABLED"]', { offset: 8 });
@@ -316,12 +290,12 @@ function goPotoken() {
 const TAB_KEY = "admin:tab";
 const savedTab = readStored(TAB_KEY);
 // 목록, 상세 편집기의 탭은 선택한 항목을 주소에 둔다(composables/list-detail). 주소에 그 표식이 있으면 그 탭으로 연다
-const TAB_PARAM: Record<string, string> = { autoplay: "genre", presence: "presence", ai: "ai" };
+const TAB_PARAM = DETAIL_PARAM;
 const route = useRoute();
 const router = useRouter();
 // 휴대폰(md 아래)은 탭을 선택하지 않았으면 탭 선택 화면
 const isPhone = useMediaQuery(PHONE_QUERY);
-// 주소의 탭(?tab=). 없으면 편집기 표식(?genre= 등)으로, 그것도 없으면 휴대폰은 선택 화면, 태블릿, PC는 지난번 탭
+const searchOpen = ref(false);
 const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;
@@ -332,7 +306,7 @@ const tab = computed<string | null>(() => {
 });
 // 설정 편집기는 처음 연 때 만들고 그 뒤로는 숨기기만 한다. 탭을 옮겨도 저장하지 않은 편집이 남는다
 const opened = ref(new Set(tab.value ? [tab.value] : []));
-// 열어 둔 탭, 기억한 탭. 휴대폰 위 막대 제목 뒤에는 지금 탭(아래 watchEffect)
+// 연 탭은 만들어 두고, 다음에 열 탭으로 기억한다
 watch(
   tab,
   (id) => {
@@ -362,13 +336,13 @@ function slide() {
 
 // 탭을 옮기면 방문 기록을 하나 쌓는다. 떠나는 탭의 표식(?genre= 등)은 제거한다(남기면 뒤로가기가 다른 탭에서 그 편집을 되살린다)
 function setTab(id: string) {
-  // 지금 탭을 다시 누르면 그 탭에 처음 온 것처럼(상세를 닫고 목록, 첫 화면으로)
+  // 지금 탭을 다시 누르면 상세를 닫고 그 탭의 첫 화면으로 간다
   if (id === tab.value) return closeDetail();
   const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => !Object.values(TAB_PARAM).includes(k) || k === TAB_PARAM[id]));
   void pushDown(router, route, { query: { ...query, tab: id } });
 }
 // 위 막대 ← (화면 안에 따로 "목록으로"를 두지 않는다): 늘 상위로(utils/up-nav). 상세 표식(?genre= 등)이 있으면 그것을 제거해 목록으로,
-// 없으면 탭을 제거해 선택 화면으로.
+// 없으면 탭을 제거해 선택 화면으로 간다.
 // 누른 뒤 화면이 바뀔 때까지 다시 누른 것은 무시한다(두 단계 건너뜀 막기)
 let backing = false;
 watch(
@@ -394,7 +368,6 @@ function closeDetail() {
   if (!param || !route.query[param]) return;
   void goUp(router, { query: Object.fromEntries(Object.entries(route.query).filter(([k]) => k !== param)) });
 }
-// 탭이 바뀌면(누르기, 뒤로가기) 레일 순서 방향으로 미끄러져 들어온다
 watch(tab, (now, before) => {
   if (!now || !before || now === before) return;
   const list = ALL_TABS.value.map((t) => t.id);
@@ -429,40 +402,15 @@ const loading = ref(true);
 const status = ref<AdminStatus | null>(null);
 const statusAt = ref<number | null>(null);
 const statusStale = ref(false);
-// 상태 탭 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬. 봇 상태 탭이 바꾸고(v-model), 바뀌면 바로 받는다. 정보 탭은 개수만 받는다
+// 상태 탭 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬. 정보 탭은 개수만 받는다
 const statusQuery = shallowRef<StatusQuery>(STATUS_QUERY);
 const statusAsk = () => (tab.value === "info" ? COUNTS_ONLY : statusQuery.value);
 const statusOrder = replyOrder();
 
 const TAB_GROUPS = computed(() => (["status", "config", "outside", "autoplay", "watch", "backup", "dev"] as const).map((g) => TABS.value.filter((t) => t.group === g)).filter((g) => g.length > 0));
 
-// 레일의 선택 표시. 선택한 탭 아이콘 위치(data-ind)의 높이로 옮긴다. 처음 위치를 잡기 전에는 미끄러지지 않게 railReady로 막는다
-const railEl = ref<HTMLElement | null>(null);
-const railItems = new Map<string, HTMLElement>();
-const pillY = ref(0);
-const railReady = ref(false);
-function railItem(id: string, el: unknown) {
-  if (el instanceof HTMLElement) railItems.set(id, el);
-  else railItems.delete(id);
-}
-function placePill() {
-  const item = tab.value ? railItems.get(tab.value) : undefined;
-  const ind = item?.querySelector<HTMLElement>("[data-ind]");
-  if (!item || !ind) return;
-  pillY.value = item.offsetTop + ind.offsetTop;
-  if (!railReady.value) requestAnimationFrame(() => (railReady.value = true));
-  // 레일이 스크롤되어 선택한 탭이 가려져 있으면 보이게 한다(바탕화면은 건드리지 않게 레일만 스크롤한다)
-  const rail = railEl.value;
-  if (rail) {
-    const top = item.offsetTop - 12;
-    const bottom = item.offsetTop + item.offsetHeight + 12;
-    if (top < rail.scrollTop) rail.scrollTo({ top, behavior: scrollMotion() });
-    else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTo({ top: bottom - rail.clientHeight, behavior: scrollMotion() });
-  }
-}
-// 레일은 스크롤바가 없어 페이드가 더 스크롤된다는 유일한 표시다. 탭 하나(64px)만큼 넓게
-const railFade = useScrollFade(railEl, () => true, 64);
-watch([tab, railEl], () => void nextTick(placePill), { flush: "post" });
+// 탭 아이콘의 점: 저장하지 않은 편집이 있는 탭
+const unsavedDot = (id: string) => (unsavedIn(id) ? T.unsavedTab : null);
 
 // 최신 요청의 응답만 반영한다. 보낸 뒤 쿼리가 바뀌었으면(정보 탭의 개수만 받기가 상태 탭으로 바꾼 뒤 도착) 그 응답도 반영하지 않는다.
 // poll: 3초 폴링이면 받는 중일 때 건너뛴다(그 밖의 받기는 기다리지 않는다)
@@ -490,7 +438,7 @@ watch(statusQuery, () => {
 });
 
 // ── 서버 관리 ─────────────────────────────────────────
-// 서버 목록은 쿼리(구간, 검색, 재생 중만, 정렬)로 필터링된 구간만 받는다. 응답 순서 처리는 봇 상태와 같다
+// 서버 목록은 쿼리(구간, 검색, 재생 중만, 정렬)로 필터링된 구간만 받는다
 const guilds = ref<AdminGuilds>({ total: 0, playing: 0, matched: 0, from: 0, guilds: [] });
 const guildQuery = shallowRef<GuildQuery>(GUILD_QUERY);
 const guildOrder = replyOrder();
@@ -544,7 +492,6 @@ watch(tab, () => {
 
 // 로그 연결은 로그 탭이 보일 때만 연다. 닫았다 다시 열면 마지막으로 받은 줄 뒤부터 받는다(서버가 KEPT_LINES 줄까지 들고 있고, 그 밖으로 밀려난 줄은 수만 받는다, infra/log/levels)
 const wantLogs = () => tab.value === "logs" && live();
-// 끊기면 브라우저가 마지막 id를 실어 재연결하고, 닫히면(200이 아닌 응답) 늘려 가는 간격으로 다시 연다(utils/event-link)
 const logLink = eventLink({
   url: () => withUid(`/api/admin/logs/stream?after=${encodeURIComponent(lastLogEventId)}`),
   open: (url) => new EventSource(url, { withCredentials: true }),
@@ -580,23 +527,37 @@ function closeLogs() {
 }
 
 // ── 수명 ────────────────────────────────────────────────
-// status는 실시간 값(uptime, 메모리, 자식 프로세스)이라 대응 SSE가 없어 폴링으로만 갱신한다.
-// 봇의 Express만 불러 디스코드 rate limit과 무관하고 보는 사람이 운영자 한 명이라, 자식 프로세스가 뜨고 지는 것이 보이게 주기를 좁게 둔다.
-// 낭비는 두 곳에서 막는다: 탭이 숨으면 멈추고, 보이는 탭이 쓰지 않는 데이터는 받지 않는다. 로그 탭은 SSE가 밀어주므로 폴링하지 않는다.
+// status는 실시간 값(uptime, 메모리, 자식 프로세스)이라 폴링한다. 디스코드 rate limit과 무관하고 보는 사람이 운영자 한 명이라
+// 자식 프로세스가 뜨고 지는 것이 보이게 주기를 짧게 둔다. 탭이 숨겨지면 멈추고, 보이는 탭이 쓰지 않는 데이터는 받지 않는다.
 const POLL_MS = 3000;
 // 캐시 DB 탭은 크고 열 때만 그린다: 코드를 따로 불러온다
-const CacheDb = defineAsyncComponent(() => import("../components/CacheDb.vue"));
-const cacheDbEl = ref<InstanceType<typeof CacheDbPanel> | null>(null);
-// 업데이트 탭의 카드는 그 탭을 열 때만 쓰므로 따로 불러온다(관리 화면 청크를 크기 경고 아래로)
+const DbBrowser = defineAsyncComponent(() => import("../components/DbBrowser.vue"));
+const cacheDbEl = ref<InstanceType<typeof DbBrowserPanel> | null>(null);
+// 관리 화면 청크에 크기 경고가 뜨지 않게, 탭을 열 때만 그리는 카드는 따로 불러온다. 첫 탭(봇 상태)과 여러 탭이 같이 쓰는 카드는 그대로 둔다
+const ConfigGenres = defineAsyncComponent(() => import("../components/ConfigGenres.vue"));
+const ConfigPresence = defineAsyncComponent(() => import("../components/ConfigPresence.vue"));
+const ConfigAI = defineAsyncComponent(() => import("../components/ConfigAI.vue"));
+const ConfigArchive = defineAsyncComponent(() => import("../components/ConfigArchive.vue"));
+const ConfigSnapshots = defineAsyncComponent(() => import("../components/ConfigSnapshots.vue"));
+const ConfigUserErase = defineAsyncComponent(() => import("../components/ConfigUserErase.vue"));
+const ConfigReset = defineAsyncComponent(() => import("../components/ConfigReset.vue"));
+const ConfigCommands = defineAsyncComponent(() => import("../components/ConfigCommands.vue"));
+const ConfigVisibility = defineAsyncComponent(() => import("../components/ConfigVisibility.vue"));
+const ConfigOperators = defineAsyncComponent(() => import("../components/ConfigOperators.vue"));
+const ConfigAgeContent = defineAsyncComponent(() => import("../components/ConfigAgeContent.vue"));
+const ConfigAppearance = defineAsyncComponent(() => import("../components/ConfigAppearance.vue"));
+const AppEmojiCard = defineAsyncComponent(() => import("../components/AppEmojiCard.vue"));
+const DevOptions = defineAsyncComponent(() => import("../components/DevOptions.vue"));
 const ConfigYtdlp = defineAsyncComponent(() => import("../components/ConfigYtdlp.vue"));
 const ytdlpEl = ref<InstanceType<typeof YtdlpPanel> | null>(null);
 const ConfigToolVersions = defineAsyncComponent(() => import("../components/ConfigToolVersions.vue"));
 const versionsEl = ref<InstanceType<typeof ToolVersionsPanel> | null>(null);
 const ConfigBgutil = defineAsyncComponent(() => import("../components/ConfigBgutil.vue"));
+const ConfigServiceKeys = defineAsyncComponent(() => import("../components/ConfigServiceKeys.vue"));
 const bgutilEl = ref<InstanceType<typeof BgutilPanel> | null>(null);
 let timer: ReturnType<typeof setInterval> | null = null;
 let visHandler: (() => void) | null = null;
-// now: 탭 바꿈, 다시 보임(받는 중이어도 바로 보낸다)
+// now: 탭을 바꿨거나 다시 보였다(받는 중이어도 바로 보낸다)
 function poll(now = false) {
   if (tab.value === "status" || tab.value === "info") void fetchStatus(!now);
   else if (tab.value === "guilds") void fetchGuilds(!now);
@@ -604,7 +565,7 @@ function poll(now = false) {
   // yt-dlp는 자동 업데이트로 봇이 켜진 채 버전이 바뀐다. 이전 버전 카드는 폴더 크기를 세느라 탭을 열거나 다시 보일 때만 읽는다
   else if (tab.value === "update") {
     void ytdlpEl.value?.refresh();
-    // bgutil 설치는 백그라운드에서 끝난다
+    // bgutil 설치가 백그라운드에서 끝났는지 다시 읽는다
     void bgutilEl.value?.refresh();
     if (now) void versionsEl.value?.refresh();
   }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/permissions.ts: 권한 3계층(서버 관리자/DJ/일반) 판정.
 // 서버 설정은 진짜를 임시 DB로 쓴다.
 
@@ -187,7 +190,7 @@ test("소환: 요청자가 음성에 있고 봇 권한이 갖춰지면 통과", 
   assert.equal(checkSummon(fakeMember({ voice: "vc1" })), null);
 });
 
-// ── voiceEntryRefusal (봇이 음성 채널에 들어갈 수 있나. join의 거절, checkSummon, 자리 지킴이가 같이 쓴다) ──
+// ── voiceEntryRefusal (봇이 음성 채널에 들어갈 수 있나) ──
 
 const VOICE_OK = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak];
 // full: 인원 제한이 찼다 / timedOut: 봇이 타임아웃 / botIn: 봇이 지금 있는 채널

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // AI 판정 프롬프트("ai-prompt" 문서)의 섹션과 검사. 저장 경로(dashboard)와 화면이 같이 쓴다. 자리표시자는 rules/line-format
 
 import { PROMPT_NAMES, parseFormat, usesName } from "../../rules/line-format.ts";

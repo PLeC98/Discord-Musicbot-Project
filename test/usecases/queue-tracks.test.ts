@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/add-tracks.ts: 곡 추가(queueTracks). 첫 곡 재생, 실패, 다음 곡으로 복구, 대기열 상한, 넣을 위치, 안내를 본다.
 // 대기열은 진짜 trackState로 바뀌고, 플레이어의 연결, 재생과 패널 만들기만 가짜다.
 
@@ -30,12 +33,12 @@ const errors = textFor("ko").errors;
 const said = (r: AddResult) => (r.success ? r : { ...r, message: plainText(addFailureMessage(KO, r)) });
 
 const track = (id: string, extra: Partial<QueuedTrack> = {}): QueuedTrack => ({ id, title: `곡 ${id}`, pageUrl: `https://youtu.be/${id}`, requestKey: `https://youtu.be/${id}`, platform: "youtube", duration: 0, ...extra });
-// 결과의 넣은 것(placed)을 첫 곡 id로 줄여 비교한다
+// 결과의 추가한 곡(placed)을 첫 곡 id로 줄여 비교한다
 const withPlaced = (r: AddResult) => (r.success && r.placed ? { ...r, placed: { ...r.placed, first: r.placed.first?.id ?? null } } : r);
 const ONE_STARTED = { count: 1, position: null, collection: null, total: null, skipped: 0, first: "a" };
 const who = { id: "u1", username: "사용자" };
 
-// 패널 만들기, 갱신은 부른 것만 적는다. postFails면 만들기가 예외를 던진다
+// 패널 만들기, 갱신은 호출한 것만 적는다. postFails면 만들기가 예외를 던진다
 class RecordingPanels extends NowPlayingPanel {
   calls: unknown[];
   postFails = false;
@@ -226,7 +229,7 @@ test("음성 채널에 붙지 못하면 voice-failed. 틀지 않고, 재생목�
   assert.deepEqual(list.calls, ["connect", "dispose"]);
 });
 
-// 담기는 세션 미러의 첫 쓰기라 앞 플레이어가 남긴 세션을 지우고 넘겨받는다. 붙지 못했으면 넘겨받을 이유가 없다
+// 곡 추가는 세션 미러의 첫 쓰기라 앞 플레이어가 남긴 세션을 지우고 넘겨받는다. 붙지 못했으면 넘겨받을 이유가 없다
 test("종료 중이라 음성 채널에 붙지 않았으면 bot-shutting-down으로 알린다. 재생하지 않고 플레이어를 정리한다(세션은 남긴다)", async () => {
   const one = setup({ connects: "bot-shutting-down" });
   assert.deepEqual(said(await one.add({ isPlaylist: true, tracks: [track("a"), track("b")] }, who)), { success: false, code: "bot-shutting-down", message: plainText(errors.notice("bot-shutting-down")) });
@@ -251,7 +254,7 @@ test("음성 채널에 붙지 못하면 재생목록의 나머지도 담지 않�
   }
 });
 
-// ── 쉬는지의 판정이 갈리는 경우(지금 동작을 묶는다) ──
+// ── 쉬는지 판정이 애매한 경우(지금 동작을 고정한다) ──
 
 test("지금 곡은 없는데 대기열은 있으면(곡을 넘기는 사이 등) 쉬는 것이 아니다. 틀지 않고 담기만 한다", async () => {
   const { add, calls, notices, responder, player } = setup({ current: null, queue: [track("q1")] });
@@ -265,7 +268,7 @@ test("지금 곡은 없는데 대기열은 있으면(곡을 넘기는 사이 등
   assert.equal(notices.length, 1, "담은 것을 응답 매체로 알린다");
 });
 
-test("쉬던 중 재생목록이 상한에 걸려 일부만 담기면 첫 곡을 틀고, 안내에 뺀 수를 싣는다", async () => {
+test("쉬던 중 재생목록이 상한에 걸려 일부만 담기면 첫 곡을 틀고, 안내에 뺀 수를 담는다", async () => {
   const saved = config.bot.maxQueueSize;
   config.bot.maxQueueSize = 1;
   try {
@@ -361,7 +364,7 @@ test("자리가 모자라 덜 불러왔으면(queueLimited) 그렇다고 덧붙�
   assert.equal(textOf(addedView(KO, { tracks: [track("a")], collection: "playlist", notice: { queueLimited: true } })), `### ⚠️ 일부 곡을 추가했어요!\n재생목록의 1곡을 대기열에 넣었어요.\n**대기열이 가득 찼어요!** 목록의 일부만 넣었어요. (최대 ${config.bot.maxQueueSize}곡)`);
 });
 
-// 사운드클라우드 세트는 불러올 수 없는 곡(미리듣기, 지역 제한)을 빼고 넣는다. 조용히 빼지 않는다
+// 사운드클라우드 세트는 불러올 수 없는 곡(미리듣기, 지역 제한)을 빼고 추가한다. 조용히 빼지 않는다
 test("출처가 불러올 수 없어 뺀 곡(skipped)이 있으면 그렇다고 덧붙인다", async () => {
   assert.equal(textOf(addedView(KO, { tracks: [track("a")], collection: "playlist", notice: { skipped: 3, total: 41 } })), "### ⚠️ 일부 곡을 추가했어요!\n재생목록 41곡 중 1곡을 대기열에 넣었어요.\n재생할 수 없는 3곡은 제외됐어요. (삭제, 비공개, 미리듣기 전용, 지역 제한 등)");
 

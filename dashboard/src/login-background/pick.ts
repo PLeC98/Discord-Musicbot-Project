@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 영상을 무엇으로 틀지.
 // 코덱은 우리가, 해상도는 hls.js가(화면 크기 × 배율, 통신) 선택한다. 우리는 어느 목록(코덱)을 열지와 해상도 상한만 정한다.
-// 선택: powerEfficient ○ 인 단계 중 꽉 채웠을 때 필요한 세로 이상의 가장 낮은 해상도(없으면 가장 높은 것)를 먼저 정하고, 그 해상도에서 AV1, VP9, H.264 순서로 코덱.
-// H.264 720p(폴백)는 AV1, VP9에 ○ 가 없을 때만. ○ 가 없으면 디코딩할 수 있는 가장 낮은 단계. 선택한 해상도가 그 코덱의 가장 높은 단계보다 낮으면 상한을 건다.
-// 내리기: 선택한 코덱에서 효과를 테마 색 전체 → 오버레이 색만 → 고정 순서로 빼고, 그 코덱의 낮은 해상도 상한 → H.264 720p → 정지 그림.
+// 선택: powerEfficient ○인 단계 중 꽉 채웠을 때 필요한 세로 이상의 가장 낮은 해상도(없으면 가장 높은 것)를 먼저 정하고, 그 해상도에서 AV1, VP9, H.264 순서로 코덱을 고른다.
+// H.264 720p(폴백)는 AV1, VP9에 ○가 없을 때만 쓰고, ○가 하나도 없으면 디코딩할 수 있는 가장 낮은 단계다.
+// 내리기: 선택한 코덱에서 효과를 테마 색 전체 → 오버레이 색만 → 고정 순서로 빼고, 그 코덱의 낮은 해상도 상한 → H.264 720p → 정지 이미지.
 // 블러가 강하면(화면 높이의 0.23% 이상) 4K와 1080p가 같아 보여 1080p 까지만 선택한다
 
 import { LOGIN_BG_CODECS, type LoginBackgroundCodec, type LoginBackgroundStream } from "../../../src/dashboard/contract/login-background.ts";
@@ -13,7 +16,7 @@ type Verdict = { supported: boolean; smooth: boolean; powerEfficient: boolean };
 type Rung = { codec: LoginBackgroundCodec; width: number; height: number; type: string; bandwidth: number; frameRate: number };
 /** 효과: 테마 색 전체(장면마다), 오버레이 색만, 고정(대표색) */
 type Effect = "full" | "cover" | "fixed";
-/** 내려갈 순서의 한 단계. codec이 null이면 정지 그림, cap이 null이면 해상도는 hls.js가 화면 크기, 통신으로 */
+/** 내려갈 순서의 한 단계. codec이 null이면 정지 이미지, cap이 null이면 해상도는 hls.js가 화면 크기, 통신으로 정한다 */
 type Step = { codec: LoginBackgroundCodec | null; cap: number | null; effect: Effect };
 
 /** 블러 → 1080p 상한의 선(화면 높이에 대한 블러 반지름. 이보다 흐리면 4K와 1080p가 같아 보인다) */
@@ -35,7 +38,7 @@ async function judge(rung: Rung): Promise<Verdict> {
 }
 
 /**
- * 꽉 채웠을 때 필요한 짧은 변(기기 픽셀): 틀(CSS px) × 배율을 영상 비율로 덮는 크기. 블러가 강하면 1080p까지
+ * 꽉 채웠을 때 필요한 짧은 변(기기 픽셀): 틀(CSS px) × 배율을 영상 비율로 덮는 크기. 블러가 강하면 1080p까지다.
  * aspect는 영상의 가로 ÷ 세로, blur는 화면 폭의 %
  */
 function neededShort(frame: { width: number; height: number; dpr: number }, aspect: number, blur: number): number {
@@ -51,7 +54,7 @@ function neededShort(frame: { width: number; height: number; dpr: number }, aspe
 /** 블러가 강해 1080p 까지만 선택하는가 */
 const blurCapped = (frame: { width: number; height: number }, blur: number) => (frame.width * blur) / 100 >= frame.height * BLUR_CAP_RATIO;
 
-/** 내려갈 순서. 첫 단계가 판정으로 선택한 코덱. reduced면(움직임 줄이기, 영상 없음) 정지 그림 하나 */
+/** 내려갈 순서. 첫 단계가 판정으로 선택한 코덱. reduced면(움직임 줄이기, 영상 없음) 정지 이미지 하나 */
 function ladderOf(rungs: Rung[], verdicts: Map<Rung, Verdict>, need: number, options: { reduced: boolean; capFhd: boolean }): Step[] {
   const still: Step = { codec: null, cap: null, effect: "fixed" };
   if (options.reduced) return [still];

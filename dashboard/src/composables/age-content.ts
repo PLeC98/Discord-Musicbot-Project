@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 연령 제한 콘텐츠(운영자 단위, 봇의 config/age-content). 켜면 연령 제한 탭이 생기고, 끄면 연령 관련 설정은 어디에도 보이지 않는다.
 // 저장 바와 상관없이 곧바로 서버에 쓴다. 읽기 전에는 꺼진 채로 그린다
 
@@ -9,12 +12,13 @@ import { text } from "../text/index.ts";
 
 export const ageContent = ref<AgeContent>({ enabled: false, changedAt: null });
 
-/** 운영자 패널을 열 때 한 번 읽는다. 못 읽으면 꺼진 채로 둔다 */
+/** 운영자 패널을 열 때 한 번 읽는다. 못 읽으면 꺼진 채로 두고 알린다 */
 export async function loadAgeContent() {
   try {
     ageContent.value = (await axios.get<AgeContent>("/api/admin/age-content")).data;
-  } catch {
-    // 다음에 열 때 다시 읽는다
+  } catch (e) {
+    // 탭이 빠진 까닭을 알린다. 다음에 열 때 다시 읽는다
+    notifyProblem(e, text.ageContent.loadFailed);
   }
 }
 

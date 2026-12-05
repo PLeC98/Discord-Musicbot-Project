@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/row-keys.ts, presence-rows.ts, genre-rows.ts: 저장, 되돌리기로 행을 다시 만들 때 지금 행의 key를 물려준다(선택한 카드가 바뀌지 않게)
 
 import { test } from "node:test";

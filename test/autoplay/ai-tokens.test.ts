@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/tokens.ts: AI 요청의 토큰 개수. 실제 API가 센 수와 맞는가, 세는 동안 이벤트 루프를 막지 않는가
 import test from "node:test";
 import assert from "node:assert";
@@ -99,7 +102,7 @@ test("세는 동안 이벤트 루프가 멈추지 않는다", async () => {
     widest = Math.max(widest, performance.now() - last); // 막혔으면 타이머가 한 번도 못 돈다. 마지막 틈까지 센다
     return { took: performance.now() - started, widest };
   };
-  // 호스트(커버리지, 부하)와 gpt-tokenizer 버전마다 빠르기가 달라 세는 시간이 200ms를 넘을 때까지 글을 두 배씩 늘린다. 세기 상한(10초)에는 닿지 않게.
+  // 호스트와 gpt-tokenizer 버전마다 빠르기가 달라 세는 시간이 200ms를 넘을 때까지 글을 두 배씩 늘린다. 세기 상한(10초)에는 닿지 않게 한다.
   // 글자는 매번 바꾼다(gpt-tokenizer가 병합 결과를 캐시해 같은 글은 두 번째가 빠르다. 아래 상한 테스트의 "가"도 피한다)
   let result = { took: 0, widest: 0 };
   for (let i = 0, size = 2000; size <= 2_048_000; i++, size *= 2) {
@@ -108,7 +111,7 @@ test("세는 동안 이벤트 루프가 멈추지 않는다", async () => {
   }
   const { took, widest } = result;
   assert.ok(took > 200, `느린 글이어야 테스트가 된다(${Math.round(took)}ms)`);
-  // 이 스레드에서 세면 틈이 세는 시간과 거의 같다(100%). 다른 테스트 파일과 함께 돌면 CPU가 꽉 차 타이머가 세는 시간의 절반 넘게 밀리기도 해 80%로 가른다
+  // 이 스레드에서 세면 틈이 세는 시간과 거의 같다. 다른 테스트 파일과 함께 돌면 CPU가 꽉 차 타이머가 세는 시간의 절반 넘게 밀리기도 해 80%를 기준으로 판별한다
   assert.ok(widest < took * 0.8, `타이머 틈이 ${Math.round(widest)}ms까지 벌어졌다(세기 ${Math.round(took)}ms)`);
 });
 
@@ -148,7 +151,7 @@ test("토크나이저는 프로필이 정한다", () => {
   assert.equal(tokens.tokenizerFor("vertex-gemini-native", "gemini-3.7-flash"), "gemma");
 });
 
-test("앤트로픽에 물을 때 system 글은 system 필드에 한 번만 싣는다", async () => {
+test("앤트로픽에 물을 때 system 글은 system 필드에 한 번만 담는다", async () => {
   let sent: { system?: string; messages: Array<{ role: string; content: string }> } | null = null;
   const fake = (async (_url: string, init: { body: string }) => {
     sent = JSON.parse(init.body);

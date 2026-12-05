@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player-session-id.ts: 플레이어 세션 ID의 형식(URL에 그대로 쓰는 24자)과 겹치지 않음
 
 import test from "node:test";

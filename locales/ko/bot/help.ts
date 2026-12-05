@@ -1,16 +1,19 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /help 화면의 문구
 
 import type { HelpSection, HelpTier } from "../../../src/ui/help-lines.ts";
 import { icon, type IconKey } from "../../../src/ui/icons.ts";
 
-// 명령 줄은 명령 정의에서 만든다(ui/help-lines). 여기는 첫 화면, 섹션 이름과 설명, 권한 표시와 그 뜻, 메뉴와 버튼 이름만.
+// 명령 줄은 여기 없다(ui/help-lines). 여기는 첫 화면, 섹션 이름과 설명, 권한 표시와 그 뜻, 메뉴와 버튼 이름만 둔다.
 // 아이콘은 그릴 때 붙인다(앱 이모지를 동기화한 뒤의 id가 실리게)
 
 const SECTION: Record<HelpSection, { icon: IconKey; name: string; about: string }> = {
   play: { icon: "music", name: "재생", about: "곡을 틀고, 멈추고, 넘기고, 재생 위치를 옮겨요." },
   queue: { icon: "queue", name: "대기열", about: "대기열을 보고, 곡을 빼거나 순서를 바꾸고, 섞어요." },
   mode: { icon: "modes", name: "모드 & 오디오", about: "반복, 자동재생, 볼륨을 설정해요." },
-  explore: { icon: "search", name: "탐색 & 정보", about: "곡을 검색하고, 재생 중인 곡의 정보를 봐요." },
+  explore: { icon: "search", name: "탐색 & 정보", about: "곡을 검색하고, 재생 중인 곡의 정보와 리캡을 봐요." },
   channel: { icon: "session", name: "채널 & 세션", about: "봇을 부르거나 내보내고, 상주 모드와 서버 설정을 바꿔요." },
   info: { icon: "stats", name: "봇 정보", about: "응답 시간, 라이선스, 초대 링크 같은 봇 정보를 봐요." },
 };
@@ -49,7 +52,7 @@ const home = ({ play, help, sections }: { play: string; help: string; sections: 
   footer: `아래 메뉴나 ${help}의 분류 옵션으로 분류별 명령어를 볼 수 있어요.`,
 });
 
-/** /help의 분류 칸, 메뉴와 버튼 */
+/** /help의 분류 선택 메뉴와 버튼 */
 const controls = () => ({ placeholder: "명령어 분류를 골라 주세요", back: "뒤로", dashboard: "웹 대시보드" });
 
 export { section, tierMark, lockMark, legend, home, controls };

@@ -1,4 +1,7 @@
-// .env의 SECRETS_KEY(비밀값 암호화 키) 모양과 만들기. 설치 스크립트(scripts/setup-config)와 설정 검사(config)가 같은 것을 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// .env의 SECRETS_KEY(비밀값 암호화 키) 형식과 만들기.
 
 import crypto from "crypto";
 

@@ -1,6 +1,8 @@
-// 실제 로그인 세션(임시 DB의 SqliteSessionStore, express-session, 세션 묶기)으로 경로를 거치는 앱이다. 가짜 세션(signedInAs)은 저장소가 없어 변경 직전의 확인이 늘 통과하므로,
-// 확인을 넘기는 연결은 이 앱으로 테스트한다. 경로 테스트에서 진행 중인 요청의 세션을 다른 기기에서 끝낼 수 있다.
-// 저장소는 파일마다 하나(임시 폴더의 sessions.db)이고 close가 닫는다. 실제 database/는 열지 않는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 실제 로그인 세션(임시 폴더 sessions.db의 SqliteSessionStore, express-session, 세션 묶기)을 거치는 경로 테스트 앱. 진행 중인 요청의 세션을 다른 기기에서 끝낼 수 있다.
+// 가짜 세션(signedInAs)은 저장소가 없어 변경 직전의 확인이 늘 통과하므로 그 확인은 이 앱으로 본다. 저장소는 파일마다 하나이고 close가 닫는다. 실제 database/는 열지 않는다
 //
 //   const real = await realSessionApp("prefix-", (app) => app.use("/api/x", express.json(), router));
 //   after(() => real.close());
@@ -103,17 +105,17 @@ async function realSessionApp(prefix: string, mount: (app: express.Express) => v
 type RealSession = Awaited<ReturnType<typeof realSessionApp>>;
 type Device = Awaited<ReturnType<RealSession["signedIn"]>>;
 
-/** 한 번만 도는 끝내기. 가짜가 여러 번 불려도(멤버 조회, 채널 찾기) 처음 한 번만 끝낸다. fired로 돌았는지 본다 */
+/** 한 번만 도는 끝내기. 가짜가 여러 번 호출돼도(멤버 조회, 채널 찾기) 처음 한 번만 끝낸다. fired로 돌았는지 본다 */
 function endOnce() {
   let run: (() => void) | null = null;
   let fired = false;
   return {
-    /** 다음에 부를 때 끝낼 것 */
+    /** 다음에 호출할 때 끝낼 것 */
     arm(fn: () => void) {
       run = fn;
       fired = false;
     },
-    /** 가짜 안에서 부른다 */
+    /** 가짜 안에서 호출한다 */
     now() {
       const fn = run;
       run = null;

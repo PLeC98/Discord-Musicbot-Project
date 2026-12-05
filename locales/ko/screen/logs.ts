@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 실시간 로그 탭, 로그 파일 보기
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
@@ -56,6 +59,16 @@ const files = {
   empty: "줄이 없어요",
   loadFailed: "로그 파일을 불러오지 못했어요",
   off: "파일 로그가 꺼져 있어 지난 기록이 없어요",
+  /** 운영자 감사 기록(운영자 패널 접속과 다른 사용자의 데이터를 다룬 내역). 진단 로그와 따로 1년 동안 보관한다 */
+  audit: {
+    button: "감사 기록",
+    title: "운영자 감사 기록",
+    desc: "운영자 패널에 접속한 기록과 다른 사용자의 데이터를 다룬 기록이에요. 1년 동안 보관하고 고칠 수 없어요.",
+    empty: "아직 기록이 없어요",
+    access: "접속과 조작",
+    erasures: "계정 삭제 기록",
+    loadFailed: "감사 기록 목록을 불러오지 못했어요",
+  },
 };
 
 export { title, connected, disconnected, lines, allCategories, allTags, autoScroll, clear, empty, search, missed, restarted, openFiles, settings, settingsDialog, gapToFile, filterLevels, filterCategories, filterView, files };

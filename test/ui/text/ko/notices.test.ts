@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/notices.ts: 플레이어 알림을 모두 적어 둔다(안내는 경고 수준, 이모지, 헤더 줄, 본문은 다음 줄). 문장을 고치면 여기도 같이 고친다
 
 import { test } from "node:test";
@@ -7,7 +10,7 @@ import { shown } from "../../../helpers/notice.ts";
 
 test("모든 문장", () => {
   assert.deepEqual(
-    [shown(notices.autoplayUnknownGenre("jazz")), shown(notices.autoplayUnknownGenre("가요")), shown(notices.autoplayGaveUp("jazz")), shown(notices.parkedFailures(3)), shown(notices.parkedDropped()), notices.parkedLine(), notices.copiesRemoved(2), shown(notices.skippedMore(4)), shown(notices.savedSessionReplaced(5)), notices.restored("곡_1", "1분", true), notices.restored(undefined, "1분", false)],
+    [shown(notices.autoplayUnknownGenre("jazz")), shown(notices.autoplayUnknownGenre("가요")), shown(notices.autoplayGaveUp("jazz")), shown(notices.parkedFailures(3)), shown(notices.parkedDropped()), notices.parkedLine(), notices.copiesRemoved(2), shown(notices.skippedMore(4)), shown(notices.savedSessionReplaced(5, "`/join`")), notices.restored("곡_1", "1분", true), notices.restored(undefined, "1분", false)],
     [
       "warning 📻 알 수 없는 장르예요!\n장르 목록이 변경되어 `jazz`가 없어져서 자동재생을 껐어요. 장르를 다시 선택해 주세요.",
       "warning 📻 알 수 없는 장르예요!\n장르 목록이 변경되어 `가요`가 없어져서 자동재생을 껐어요. 장르를 다시 선택해 주세요.",

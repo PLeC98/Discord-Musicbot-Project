@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 업데이트 탭: yt-dlp 카드(설치된 버전, 채널, 자동 업데이트, 확인과 업데이트, 버전 고정)
 
 const title = "yt-dlp";
@@ -22,7 +25,7 @@ const check = "업데이트 확인";
 const checking = "확인 중…";
 const update = (v: string) => `업데이트 (${v})`;
 const latest = "최신 버전이에요";
-// 설치된 버전 칸의 메뉴(이전 버전이 있을 때)
+// 설치된 버전 항목의 메뉴(이전 버전이 있을 때)
 /** 되돌리기 버튼의 툴팁 */
 const rollbackTo = (v: string) => `이전 버전(${v})으로 되돌리기`;
 const rollbackTitle = "이전 버전으로 되돌릴까요?";

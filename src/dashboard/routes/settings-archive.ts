@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 내보내기, 불러오기(운영자 패널 백업 탭). /api/admin/settings-archive
-// 내보내기, 불러오기는 최근 로그인만(훔친 로그인 쿠키로 설정을 빼가거나 교체하지 못하게). 미리 보기는 아무것도 바꾸지 않아 운영자면 된다
+// 내보내기, 불러오기는 최근 로그인이어야 한다(훔친 로그인 쿠키로 설정을 빼가거나 교체하지 못하게). 미리 보기는 아무것도 바꾸지 않아 운영자면 된다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import crypto from "node:crypto";
@@ -31,7 +34,7 @@ settingsArchiveRouter.use(requireOwner);
 const KIND_LABEL: Record<ArchiveKind, LogText> = { settings: L.dashboard.archiveKindSettings(), favicon: L.dashboard.archiveKindFavicon(), "login-background": L.dashboard.archiveKindLoginBackground(), "audio-cache": L.dashboard.archiveKindAudioCache() };
 const CLIENT_CLOSED = new Set<unknown>(["ERR_STREAM_PREMATURE_CLOSE", "EPIPE", "ECONNRESET"]);
 
-// 읽지 못한 파일(ZIP이 깨졌거나 이 봇의 내보내기가 아님)은 그 원인과 함께 400
+// 읽지 못한 파일(ZIP이 깨졌거나 이 봇의 내보내기가 아님)은 그 원인과 함께 400으로 응답한다
 function unreadable(res: Response, error: unknown) {
   if (codeOf(error) === "BAD_ZIP" || codeOf(error) === "BAD_ARCHIVE") {
     sendProblem(res, "bad-archive", {}, { errors: [{ code: "bad-archive", rule: errorProblem(error) }] });
@@ -40,7 +43,7 @@ function unreadable(res: Response, error: unknown) {
   return false;
 }
 
-/** 일회용 다운로드 티켓: 티켓 → 종류, 캐시 파일 포함 여부(오디오 캐시), 발급한 사용자, 발급한 세션(그 세션만 다운로드할 수 있다. 끊긴 세션, 다른 세션은 불가), 만료 시각 */
+/** 일회용 다운로드 티켓: 티켓 → 종류, 캐시 파일 포함 여부(오디오 캐시), 발급한 사용자, 발급한 세션, 만료 시각 */
 const tickets = new Map<string, { kind: ArchiveKind; withFiles: boolean; by: string; sid: string; until: number }>();
 const TICKET_MS = 60_000;
 const TICKET = /^[0-9a-f]{32}$/;
@@ -88,7 +91,7 @@ settingsArchiveRouter.get("/download/:ticket", async (req, res) => {
   }
 });
 
-// { upload }: 다 올린 업로드(routes/uploads)를 가져온다. 읽을 수 있으면 올린 파일을 두고 그 토큰(업로드 id)과 미리 보기, 못 읽으면 삭제한다
+// { upload }: 다 올린 업로드(routes/uploads)를 가져온다. 읽을 수 있으면 올린 파일을 두고 그 토큰(업로드 id)과 미리 보기로 응답하고, 못 읽으면 삭제한다
 settingsArchiveRouter.post("/preview", async (req, res) => {
   const body = parse(ArchivePreviewBody, req.body ?? {});
   if (!body.ok) return sendProblem(res, body.code);

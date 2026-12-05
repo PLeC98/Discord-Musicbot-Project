@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/direct.ts, direct-open.ts: 단순 목록(PLS, M3U)은 첫 주소를 다시 열고(목록 안의 목록은 한 번까지), 옛 SHOUTcast(ICY 첫 줄)는 지원하지 않는 형식이라 거절한다(shoutcast-v1)
 
 import { Readable } from "node:stream";

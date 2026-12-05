@@ -1,4 +1,7 @@
-// OS의 프로세스 목록을 한 번에 읽는다. 남은 자식 정리(infra/leftover-children)와 기록(infra/process-registry)이 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// OS의 프로세스 목록을 한 번에 읽는다.
 // Windows는 CIM, Linux는 /proc을 직접(셸 없이, BusyBox, slim 이미지에도 있다), 그 밖은 ps.
 // 읽지 못하면 null이다. 빈 목록("조회했는데 없다")과 구분하는 것이 이 모듈이 하는 일이다
 
@@ -58,7 +61,7 @@ function readText(file: string, action: LogText, perPid = false) {
   }
 }
 
-// /proc의 클럭 틱 단위(USER_HZ). 커널이 사용자 공간에 늘 100으로 보인다
+// /proc의 클럭 틱 단위(USER_HZ). 커널이 사용자 공간에 늘 100으로 보여 준다
 const TICKS_PER_SECOND = 100;
 
 /** /proc/<pid>/stat 한 줄. comm은 괄호 안이고 공백, 괄호가 들어갈 수 있어 마지막 ")" 뒤부터 나눈다 */

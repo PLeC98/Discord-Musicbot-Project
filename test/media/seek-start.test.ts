@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/seek-start.ts: 위치를 옮길 때 받기 시작할 위치(헤더, 키프레임 바이트)를 조회한다.
 // 요청은 가짜(파일 바이트를 Range로 준다). 끝에서는 진짜 청크 스트림, ffmpeg로 인덱스 경로와 처음부터 받은 경로의 소리를 비교한다
 
@@ -9,6 +12,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { seekStart, type SeekRequest } from "../../src/media/seek-start.ts";
 import { openChunkedStream, type RangeFetch } from "../../src/media/chunked-stream.ts";
+import { withLead } from "../../src/media/lead-stream.ts";
 import { buildFfmpegArgs } from "../../src/media/ffmpeg/args.ts";
 import { spawnFfmpeg } from "../../src/media/ffmpeg/process.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
@@ -123,7 +127,7 @@ test("곡 길이가 색인과 크게 다르면(시간 축을 잘못 읽은 것) 
 
 // ── 진짜 청크 스트림, ffmpeg ──
 
-/** 청크 스트림을 ffmpeg에 넣고 PCM 2초 */
+/** 청크 스트림을 ffmpeg에 넣어 PCM 2초를 돌려준다 */
 function pcmOf(stream: Readable, seekMs: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawnFfmpeg(buildFfmpegArgs({ seekMs }), "probe", { killOnStdoutClose: false });
@@ -176,7 +180,7 @@ for (const kind of ["webm", "m4a"] as const) {
     const answer = await seekStart(request(file, { startMs }), { fetchImpl });
     assert.ok(answer.ok, JSON.stringify(answer));
     const { header, startByte, startedAtMs, expectStart } = answer.start;
-    const indexed = await pcmOf(await openChunkedStream({ ...base, startByte, prefix: header, expectStart }), startMs - startedAtMs);
+    const indexed = await pcmOf(withLead(await openChunkedStream({ ...base, startByte, expectStart }), header, 0), startMs - startedAtMs);
     const whole = await pcmOf(await openChunkedStream(base), startMs);
     const { lagMs, corr } = bestLag(whole, indexed);
     assert.ok(Math.abs(lagMs) <= 2 && corr > 0.999, `어긋남 ${lagMs}ms · 상관 ${corr.toFixed(5)}`);

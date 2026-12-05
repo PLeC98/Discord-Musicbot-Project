@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/hls.ts: 직접 링크 HLS의 목록 받기, 선택, 라이브 따라가기, 세그먼트 받기(바이트 구간, 초기화 세그먼트, AES-128).
 // 네트워크는 가짜다(주소 → 응답)
 
@@ -16,7 +19,7 @@ import { testText } from "../helpers/log-text.ts";
 // raw: 그대로 돌려줄 상태 코드와 헤더(구간을 어긋나게 주는 서버). 없으면 구간을 따르는 서버는 206과 Content-Range를 붙인다
 type Reply = { body?: Buffer | string; status?: number; url?: string; honorsRange?: boolean; raw?: { status: number; headers: Record<string, string> } };
 
-/** 가짜 SafeUrl. routes의 값이 함수면 부를 때마다 응답을 정한다. 4xx, 5xx는 SafeUrl처럼 status를 단 오류 */
+/** 가짜 SafeUrl. routes의 값이 함수면 호출할 때마다 응답을 정한다. 4xx, 5xx는 SafeUrl처럼 status를 단 오류 */
 function netOf(routes: Record<string, Reply | (() => Reply)>) {
   const asked: Array<{ url: string; from?: number; to?: number }> = [];
   const net = {

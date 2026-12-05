@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import crypto from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import logger from "../../infra/log/logger.ts";
@@ -8,7 +11,7 @@ import { SessionEndedError, isEnded, sessionEnded } from "../session-requests.ts
 import { L } from "../../infra/log/text.ts";
 const log = logger.child({ category: "dashboard" });
 
-// 오류 응답에 스택, 내부 경로, 의존성 버전이 실리지 않게 한다.
+// 오류 응답에 스택, 내부 경로, 의존성 버전이 담기지 않게 한다.
 //
 // 이 미들웨어가 없으면 Express 내부 폴백(finalhandler)이 NODE_ENV !== "production"일 때
 // err.stack을 그대로 본문에 담는다. 세션 스토어 조회 실패는 인증보다 앞에서 터지므로

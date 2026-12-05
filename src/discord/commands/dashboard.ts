@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "commands" });
@@ -29,7 +32,7 @@ const exported: GuildCommand = {
     const botChannelId = await guildSettings.getBotChannel(guild.id);
     if (botChannelId && guild.channels.cache.has(botChannelId)) {
       if (channel.id !== botChannelId) {
-        return noticeSelf(interaction, privateText(interaction).errors.notice("only-in-bot-channel", { channelId: botChannelId }, discordLook(privateText(interaction))));
+        return noticeSelf(interaction, privateText(interaction).errors.notice("only-in-bot-channel", { channelId: botChannelId }, discordLook(privateText(interaction), interaction.guildId)));
       }
     } else {
       const permErr = await checkControl(member);

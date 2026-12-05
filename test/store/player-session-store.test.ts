@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/player-sessions.ts: 메모리 배열(trackState)과 DB 행이 같은 순서를 유지하는가.
 // 저장소는 행을 위치로 찾으므로, 둘이 한 번이라도 어긋나면 이후의 모든 증분 쓰기가 엉뚱한 행을 건드린다.
 
@@ -54,7 +57,7 @@ function rng(seed: number) {
 
 test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순서가 같다", () => {
   const { store } = open();
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   // 이전곡은 사본 위치를 trackState가 알려 준다. 그 알림만 받아 저장소로 옮긴다
   const onRewind = (track: TrackIn, copy: number, current: TrackIn | null) => store.rewind(G, track, { copy, current });
@@ -102,7 +105,7 @@ test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순�
       store.removeAt(G, i);
     },
     () => {
-      p.loop = pick(2) === 0 ? "queue" : false;
+      p.loop = pick(2) === 0 ? "queue" : "off";
       trackState.rewind(p);
     },
     () => {
@@ -139,7 +142,7 @@ test("무작위 조작 2000회: 매 조작 뒤 메모리와 DB의 슬롯별 순�
 
 test("같은 위치에 계속 끼우면 간격이 닳는다. 재번호 후에도 순서가 맞다", () => {
   const { store } = open();
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   const ts = [t("A"), t("B"), t("C")];
   trackState.enqueue(p, ts);
@@ -243,7 +246,7 @@ test("세션 행: 저장, 조회, 위치 갱신은 위치만 바꾼다", () => {
 
   const { session } = loaded(store);
   assert.equal(session.positionMs, 99_000);
-  assert.deepEqual({ ...session, positionMs: undefined }, { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "queue", autoplay: "kpop", userPaused: true, positionMs: undefined, autoResume: true });
+  assert.deepEqual({ ...session, positionMs: undefined }, { playId: null, voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "queue", autoplay: "kpop", userPaused: true, positionMs: undefined, autoResume: true });
 });
 
 test("세션 행: /join으로만 이어 듣게 저장하면 자동 이어 틀기가 꺼지고, 표시만 다시 켜면 다른 열은 그대로다", () => {
@@ -363,4 +366,54 @@ test("세션 행: 곡 길이는 0보다 큰 유한한 수만 저장하고 나머
     store.setCurrent(G, { ...t(), duration: duration as never });
     assert.equal(loaded(store).current?.duration, expected, String(duration));
   }
+});
+
+// 항목 번호(열거되지 않는 필드)를 찍은 곡
+const withEntry = (track: QueuedTrack, entry: number): QueuedTrack => Object.defineProperty(track, "entry", { value: entry, enumerable: false });
+
+test("청취 기록의 재생 id와 곡마다의 넣은 경로, 자동재생 표시를 세션과 함께 다시 읽는다", () => {
+  const { db, store } = open();
+  store.saveSession(G, { playId: "play-1" });
+  store.setCurrent(G, withEntry({ ...t("cur"), addedVia: "search" }, 1));
+  store.append(G, [withEntry({ ...t("auto"), autoplay: true, autoplayGenre: "jpop", pickedFrom: "lastfm" }, 2), withEntry(t("plain"), 3)]);
+  const s = loaded(store);
+  assert.equal(s.session.playId, "play-1");
+  assert.equal(s.current?.addedVia, "search");
+  assert.deepEqual([s.queue[0]?.autoplay, s.queue[0]?.autoplayGenre, s.queue[0]?.pickedFrom], [true, "jpop", "lastfm"]);
+  assert.equal(s.queue[1]?.addedVia, undefined);
+  assert.equal(store.loadAll()[0]?.queue[0]?.autoplayGenre, "jpop");
+
+  // 재생 id가 없어지면 행을 지운다. 곡이 끝나면 사라진 곡의 것을 치운다
+  store.saveSession(G, { playId: null });
+  assert.equal(loaded(store).session.playId, null);
+  store.removeAt(G, 0);
+  store.retire(G, t("done"));
+  const entries = db.prepare("SELECT entry FROM session_track_marks WHERE guild_id = ?").all(G) as Array<{ entry: number }>;
+  assert.deepEqual(
+    entries.map((r) => r.entry),
+    [1],
+  );
+
+  store.removeSession(G);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM session_track_marks").get() as { n: number }).n, 0);
+});
+
+test("곡마다 출처가 준 요청 메타데이터(requestMeta)도 세션과 함께 다시 읽고, 곡이 사라지면 치운다", () => {
+  const { db, store } = open();
+  store.saveSession(G, {});
+  const requestMeta = { spotify: { id: "sp1", releaseDate: "2018-01-10" } };
+  store.setCurrent(G, withEntry({ ...t("spf"), requestMeta }, 11));
+  store.append(G, [withEntry({ ...t("auto2"), autoplay: true, requestMeta: { autoplay: { source: "lastfm", confidence: "high" } } }, 12)]);
+  const s = loaded(store);
+  assert.deepEqual(s.current?.requestMeta, requestMeta);
+  assert.deepEqual(s.queue[0]?.requestMeta, { autoplay: { source: "lastfm", confidence: "high" } });
+  assert.equal(s.queue[0]?.autoplay, true, "표시와 함께 붙는다");
+  store.removeAt(G, 0);
+  store.retire(G, t("done2"));
+  assert.deepEqual(
+    (db.prepare("SELECT entry FROM session_track_facts").all() as Array<{ entry: number }>).map((r) => r.entry),
+    [11],
+  );
+  store.removeSession(G);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM session_track_facts").get() as { n: number }).n, 0);
 });

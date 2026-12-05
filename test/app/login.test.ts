@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/login.ts: 로그인 전에 게이트웨이 정보를 조회하고, 디스코드 5xx, 네트워크면 간격을 두고 재요청한다. 로그인은 한 번만 한다.
 
 import { test } from "node:test";
@@ -5,7 +8,7 @@ import assert from "node:assert/strict";
 import { loginWithRetry } from "../../src/app/login.ts";
 import { EXIT, failedStartCode } from "../../src/app/exit-codes.ts";
 
-// 게이트웨이 정보 요청의 결과를 순서대로 낸다. 로그인은 부른 것만 센다
+// 게이트웨이 정보 요청의 결과를 순서대로 낸다. 로그인은 호출한 것만 센다
 function client(gateway: Array<Error | object>, { loginFails = false } = {}) {
   const steps: string[] = [];
   return {

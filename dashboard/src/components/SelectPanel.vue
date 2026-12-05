@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <div ref="root" class="relative">
     <!-- 쓰는 쪽이 버튼 모양을 넣으면(trigger, 위 막대의 아이콘 버튼) 그 모양에 이름과 툴팁을 단다 -->
@@ -15,8 +18,8 @@
           <div v-if="searchable" class="shrink-0 p-1 border-b border-outline-variant/50">
             <SearchInput ref="box" v-model="term" :placeholder="text.fields.searchAmong(count)" :input-class="searchCls" />
           </div>
-          <!-- 스크롤바 트랙은 둥근 모서리가 있는 끝만 막대에 닿는 만큼 비운다(--sb-inset-menu). 검색창 아래 위쪽 끝은 곧은 선이라 비우지 않는다 -->
-          <!-- 넘치면 오른쪽 안쪽 여백을 4px - 3px = 1px로(useOverflowing) -->
+          <!-- 스크롤바 트랙은 둥근 모서리가 있는 끝만 비운다(검색창 아래 위쪽 끝은 곧은 선이라 비우지 않는다) -->
+          <!-- 넘치면 오른쪽 안쪽 여백을 1px로 줄인다(useOverflowing) -->
           <div ref="listEl" class="min-h-0 overflow-auto flex flex-col [&::-webkit-scrollbar-track]:mb-(--sb-inset-menu) [&>button]:rounded-xs [&>button:first-of-type]:rounded-t-md [&>button:last-of-type]:rounded-b-md" :class="[overflowing ? 'py-1 pl-1 pr-px' : 'p-1', !searchable && '[&::-webkit-scrollbar-track]:mt-(--sb-inset-menu)']" :style="{ maxHeight: `${LIST_MAX_REM}rem` }">
             <slot />
             <p v-if="empty" class="px-4 py-3 text-xs text-on-surface-variant">{{ text.common.noMatch }}</p>
@@ -62,14 +65,15 @@ const props = defineProps<{
   label?: string;
   /** 패널 폭(px). 없으면 버튼 폭. 버튼이 작을 때(아이콘 버튼) 준다 */
   panelWidth?: number;
+  /** 패널의 최소 폭(px). 옆에 다른 조작이 있어 버튼이 이보다 좁아지면 패널만 넓게 연다 */
+  panelMinWidth?: number;
 }>();
 const open = defineModel<boolean>("open", { default: false });
 const term = defineModel<string>("term", { default: "" });
 
 const boxBase = "w-full flex items-center justify-between gap-2 bg-surface-container-highest border border-transparent rounded-(--r-inner) text-on-surface font-[inherit] text-left cursor-pointer outline-none transition-[border-color] effects-fast focus-visible:border-primary disabled:opacity-38 disabled:cursor-not-allowed";
 const boxCls = computed(() => `${boxBase} ${props.small ? "h-8 pl-3 pr-2 text-xs" : "h-10 pl-4 pr-3 text-sm"}`);
-// M3E 세로 메뉴(Compose SegmentedMenuTokens, StandardMenuTokens): 바탕 surface-container-low, 그림자 2단, 모서리 16px, 안쪽 여백 4px.
-// 항목은 높이 44px, 좌우 16px, 항목 사이 틈 없음(틈은 그룹 사이에만 두고 스크롤되는 메뉴에는 두지 않는다), 모서리 4px에 첫 항목 위, 마지막 항목 아래만 12px(쓰는 쪽의 항목은 button), 선택한 항목은 12px, tertiary-container
+// M3E 세로 메뉴(Compose SegmentedMenuTokens, StandardMenuTokens)의 판. 항목 사이 틈은 그룹 사이에만 두고 스크롤되는 메뉴에는 두지 않는다
 const panelCls = "pane-menu bg-surface-container-low! flex flex-col overflow-hidden rounded-lg";
 const searchCls = `${SEARCH_FIELD} w-full`;
 
@@ -87,7 +91,7 @@ const PANEL_MAX = rem(LIST_MAX_REM + 3) + 1; // 검색창 몫: 위아래 여백 
 const listEl = ref<HTMLElement | null>(null);
 const overflowing = useOverflowing(listEl);
 
-const { style } = useAnchoredPanel({ root, anchor, panel, open, maxHeight: PANEL_MAX, width: props.panelWidth });
+const { style } = useAnchoredPanel({ root, anchor, panel, open, maxHeight: PANEL_MAX, width: props.panelWidth, minWidth: props.panelMinWidth });
 
 // 바깥 누름과 Esc, 기기의 뒤로는 패널 위치를 잡는 쪽이 같이 본다(검색어가 있으면 Esc는 SearchInput이 먼저 비운다)
 watch(open, (now) => {

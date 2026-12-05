@@ -1,9 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/index.ts: 잘못 적은 설정값은 기동을 멈춘다.
 //
 // `parseInt`처럼 "120junk"를 120으로 삼키지 않는다. 경고 뒤 기본값으로 돌면 로그를 보지 않는 사이 의도하지 않은 값으로 운영된다.
 //
 // config는 불러와도 멈추지 않고 문제 목록을 낸다. 멈추는 것은 기동(src/index.ts)이 본체를 불러오기 전이다.
-// 값 계산은 loadConfig 순수 함수라 바로 부른다.
+// 값 계산은 loadConfig 순수 함수라 바로 호출한다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -20,14 +23,13 @@ const ROOT = path.join(import.meta.dirname, "..");
 // 형식이 맞는 암호화 키(32바이트)
 const KEY = Buffer.alloc(32, 7).toString("base64");
 
-/** 주어진 환경 변수(env)와 운영 설정값(tunables, settings.db의 문서)으로 설정을 계산한다 */
-
 // 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 그린다
 const loadConfig = (...args: Parameters<typeof loadRaw>) => {
   const loaded = loadRaw(...args);
   return { ...loaded, problems: loaded.problems.map(asText), warnings: loaded.warnings.map(asText) };
 };
 
+/** 주어진 환경 변수(env)와 운영 설정값(tunables, settings.db의 문서)으로 설정을 계산한다 */
 function load(env: Record<string, string>, opts?: Parameters<typeof loadConfig>[1]) {
   const { config: c, problems, warnings, tuneProblems } = loadConfig({ DISCORD_TOKEN: "t", CLIENT_SECRET: "s", SECRETS_KEY: KEY, ...env }, opts);
   return { problems, warnings, tuneProblems: tuneProblems.map(logRuleLine), cfg: { port: c.dashboard.port, apiMax: c.dashboard.rateLimit.apiMax, website: c.bot.website, queueMax: c.bot.maxQueueSize } };
@@ -168,11 +170,17 @@ test(".env.example의 이름은 모두 봇이 읽는 이름이다(예시를 그�
 
 test(".env 파일에 봇이 읽지 않는 이름이 있으면(오타, 예전 설정) 경고한다. 쓰는 이름 목록 없이 읽어 본 이름과 견준다", () => {
   const env = { OWNER_ID: "987654321098765432", SPOTIFY_CLIENT_SECRET: "x", DASHBORD_PORT: "1" };
-  const { warnings } = load(env, { envFileNames: ["OWNER_ID", "SPOTIFY_CLIENT_SECRET", "DASHBORD_PORT", "LOG_FILE_KEEP"] });
+  const { warnings } = load(env, { envFileNames: ["OWNER_ID", "SPOTIFY_CLIENT_SECRET", "DASHBORD_PORT", "LOG_FILE_DAYS"] });
   assert.deepEqual(warnings, [".env의 SPOTIFY_CLIENT_SECRET, DASHBORD_PORT는 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
   assert.deepEqual(load(env).warnings, [], "셸이 준 환경 변수(.env 파일에 없는 이름)는 보지 않는다");
   const { config: c } = loadConfig({ SPOTIFY_CLIENT_SECRET: "x", LASTFM_API_KEY: "y" });
   assert.deepEqual([c.spotify.clientSecret, c.sources.lastfmKey], [null, null], "예전 이름의 값은 쓰지 않는다");
+});
+
+test("개발 서버 허용(DASHBOARD_DEV_ORIGIN)은 실행기가 넘긴 값으로만 켜지고, .env에 적혀 있으면 읽지 않는 이름으로 알린다", () => {
+  assert.equal(loadConfig({ DASHBOARD_DEV_ORIGIN: "true" }).config.dashboard.devOrigin, true, "실행기(scripts/dev)가 넘긴 값");
+  assert.equal(loadConfig({}).config.dashboard.devOrigin, false);
+  assert.deepEqual(load({}, { envFileNames: ["DASHBOARD_DEV_ORIGIN"] }).warnings, [".env의 DASHBOARD_DEV_ORIGIN은 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
 });
 
 test(".env가 없으면 그 문제 하나만 알린다", () => {

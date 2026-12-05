@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/load-generations.ts: 새로고침 세대를 관리한다. 새 세대를 열면 이전 세대를 취소하고, 늦게 끝난 이전 세대가 새 세대를 건드리지 않는다.
 // 같은 블록은 진행 중인 요청을 함께 기다리고, 리비전이 다른 블록은 반영하지 않는다. 모두 불러오기는 시작한 세대의 블록이 같은 리비전으로 다 와야 true. 화면을 떠나면 늦게 온 응답을 반영하지 않는다
 

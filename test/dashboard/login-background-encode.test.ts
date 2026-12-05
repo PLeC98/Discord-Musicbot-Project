@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-background/encode.ts: H.264, AV1, VP9를 HLS(fMP4)로 인코딩하고 코덱마다 목록을 쓴다. 실제 ffmpeg로 작은 영상을 인코딩한다(ffmpeg, 그 인코더가 없으면 건너뛴다)
 // 단계 크기 계산(4K, 세로, 작은 원본), 구간과 크롭, 이어 하기(끝난 단계는 건너뛰고 임시 폴더는 치운다), 마무리(원본 삭제), 코어 계산
 
@@ -126,7 +129,7 @@ test("움직이는 이미지: VP9도 구간대로", withAnimated("vp9"), async (
   assert.ok(Math.abs(seconds(at(one, "vp9", "180", "index.m3u8")) - 4) < 0.1);
 });
 
-test("인코더가 없는 코덱은 만들지 않고 단계는 끝난다(로그인 화면은 남은 코덱, 정지 그림으로)", opts, async () => {
+test("인코더가 없는 코덱은 만들지 않고 단계는 끝난다(로그인 화면은 남은 코덱, 정지 이미지로)", opts, async () => {
   const one = await applied({ crop: FULL, range: [0, 2], thumbAt: null });
   encoders._reset();
   try {

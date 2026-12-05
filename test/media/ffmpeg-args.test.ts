@@ -1,10 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/args.ts buildFfmpegArgs: ffmpeg 인자 구성의 불변식.
 //
 // 오프셋 재생도 ffmpeg에 URL을 직접 넣지 않는다(httpHeaders가 빠지고, 스트리밍 실패 폴백을 건너뛰며,
 // 정적 링크 빌드에서는 SIGSEGV로 죽어 무음이 된다). pipe 입력에서 `-ss`를 `-i` 앞에 두면 출력이 잘리는 것도 함께 고정한다.
 //
-// URL 입력은 HLS 분기에만 있다(live-hls.test.ts). 여기서 고정하는 것은 그 분기를 부르지 않은
-// 모든 경우가 여전히 pipe로 간다는 것이다.
+// URL 입력은 HLS 분기에만 있다(live-hls.test.ts). 그 밖의 모든 경우는 pipe로 간다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -52,7 +54,18 @@ test("스트리밍: 입력은 pipe:0. 부르지 않은 곳에 URL이 새지 않�
 test("스트리밍 + 오프셋: -ss는 -i 뒤(출력측). pipe에서 입력측은 출력이 잘린다", () => {
   const args = build({ seekMs: 30000 });
   assert.ok(idx(args, "-ss") > idx(args, "-i"), `-ss가 -i보다 뒤여야 함: ${args.join(" ")}`);
-  assert.equal(args[idx(args, "-ss") + 1], "30.000");
+  assert.equal(args[idx(args, "-ss") + 1], "30.000000");
+  // 소수 ms 시작점(직접 링크 인덱스)은 µs까지
+  assert.equal(build({ seekMs: 4144.988662 })[idx(build({ seekMs: 4144.988662 }), "-ss") + 1], "4.144989");
+});
+
+test("파이프 + 입력 쪽 건너뛰기(직접 링크 mp4): -i 앞에 선택한 샘플 시각(µs 내림), 남은 차이는 -i 뒤", () => {
+  const args = build({ inputSeekMs: 86355.0113378, seekMs: 4144.9886622 });
+  const at = args.indexOf("-ss");
+  assert.ok(at < idx(args, "-i") && args.lastIndexOf("-ss") > idx(args, "-i"), args.join(" "));
+  assert.equal(args[at + 1], "86.355011");
+  assert.equal(args[args.lastIndexOf("-ss") + 1], "4.144989");
+  assert.equal(args.indexOf("-ss", at + 1), args.lastIndexOf("-ss"), "-ss는 둘");
 });
 
 test("파일 + 오프셋: -ss는 -i 앞(입력측). 파일은 seek 가능해 이쪽이 빠르다", () => {

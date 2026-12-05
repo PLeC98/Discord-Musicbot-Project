@@ -1,15 +1,18 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 화면(재생, 대기열, 곡 넣기)
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 
-/** 봇은 음성에 있는데 서버에 플레이어가 없다(디스코드 음성 상태와 봇 내부 상태가 어긋남). 곡 넣기 입력란 자리에 */
+/** 봇은 음성에 있는데 서버에 플레이어가 없다(디스코드 음성 상태와 봇 내부 상태가 어긋남). 곡 넣기 입력란 자리에 보인다 */
 const noPlayerState = "봇이 음성 채널에 있지만 재생 상태를 읽을 수 없어요. 잠시 후 다시 시도해 주세요.";
 /** 정지 버튼의 확인 */
 const stopConfirm = { title: "재생을 중지할까요?", body: "재생을 멈추고 대기열을 비워요." };
 
 // 곡 넣기 입력란
 const joinBot = "봇 부르기";
-// 휴대폰에서 칸 전체가 부르기 버튼일 때. 안내 문장 없이 버튼 글이 상황까지 말한다
+// 휴대폰에서 영역 전체가 부르기 버튼일 때. 안내 문장 없이 버튼 글이 상황까지 말한다
 const joinBotToVoice = "봇을 음성 채널로 부르기";
 const joining = "부르는 중...";
 const addPlaceholder = "곡 이름 또는 링크";
@@ -30,6 +33,7 @@ const joinFailed = "참가에 실패했어요.";
 
 // 위 막대, 재생 판
 const serverSettings = "서버 설정";
+const serverRecap = "서버 리캡";
 const enlarge = "크게 보기";
 const enlargeArt = "앨범아트 크게 보기";
 /** 곡이 없을 때 가수 자리 */
@@ -78,4 +82,4 @@ const failed = {
   autoplayOff: "자동재생을 끄지 못했어요.",
 };
 
-export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, joining, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };
+export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, joining, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, serverRecap, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };

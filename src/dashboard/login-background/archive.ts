@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경 백업(설정 내보내기의 login-background 종류). ZIP의 login-background/ 아래에 index.json(다 만든 배경, 지금 배경, 화면 값, 한도)과
 // 배경마다 내는 파일(files.ts의 형식)을 저장 위치 그대로 담는다. 만드는 중, 실패한 배경은 담지 않는다.
 // 불러오기는 통째로 바꾼다: 파일의 배경을 새 id로 저장 위치에 먼저 풀고(기록에 없는 폴더라 아직 보이지 않고, 도중에 꺼지면 다음에 켤 때 치운다),
 // 도는 단계를 멈춘 뒤 기록을 바꾸고 옛 배경을 삭제한다. 로그인 화면은 옛 배경의 파일을 못 받으면 배경 정보를 다시 읽는다.
-// 남이 준 파일일 수 있어 형식만 받는다: 기록은 다 만든 배경의 형식, 파일은 기록에 있는 배경의 내는 파일, 목록(.m3u8)은 그 폴더 안의 파일만 가리키고, 정지 그림은 적힌 폭의 WebP
+// 남이 준 파일일 수 있어 형식만 받는다: 기록은 다 만든 배경의 형식, 파일은 기록에 있는 배경의 내는 파일, 목록(.m3u8)은 그 폴더 안의 파일만 가리키고, 정지 이미지는 적힌 폭의 WebP
 
 import { rule, type RuleProblem } from "../../rules/rule-problem.ts";
 import fs from "node:fs";
@@ -50,7 +53,7 @@ function exportedCurrent(current: string | null, ready: store.Stored[]): string 
 
 /**
  * 내보낼 항목: index.json(다 만든 배경만), 그 배경들의 내는 파일(파일째 스트리밍으로 담는다). 만드는 중인 배경은 쓰는 중인 파일이라 담지 않는다.
- * state, folderOf는 기록과 배경 폴더(전체 백업 명령은 봇 밖에서 readIndex로 읽은 것), prefix는 ZIP 안 이름 앞
+ * state, folderOf는 기록과 배경 폴더, prefix는 ZIP 안 이름 앞
  */
 function exportInputs({ state = store.loaded(), folderOf = store.folderOf, prefix = "" }: { state?: store.Index; folderOf?: (id: string) => string; prefix?: string } = {}): ZipInput[] {
   const ready = state.items.filter(store.isReady);
@@ -89,7 +92,7 @@ function rungsFrom(raw: unknown): store.Media["rungs"] | null {
   return rungs;
 }
 
-/** 인코딩한 것의 형식(공개 응답에 그대로 나간다). 그림은 HLS가 없고, 영상은 코덱 하나 이상 */
+/** 인코딩한 것의 형식(공개 응답에 그대로 나간다). 이미지는 HLS가 없고, 영상은 코덱 하나 이상 */
 function mediaFrom(raw: unknown, kind: store.Stored["kind"]): store.Media | null {
   if (!isTable(raw) || !Array.isArray(raw.stills) || !raw.stills.length || !raw.stills.every((width) => Number.isInteger(width) && STILL_FILE.test(`still-${String(width)}.webp`))) return null;
   const scenes = Array.isArray(raw.scenes) ? raw.scenes.map(sceneFrom) : [null];
@@ -137,14 +140,14 @@ function itemFrom(raw: unknown): store.Stored | null {
 
 // ── 파일 검사 ──
 
-/** 목록의 줄이 이 폴더 안만 가리키는지. 가리키는 것(단계 폴더, 세그먼트 이름) */
+/** 목록의 줄이 가리키는 것(단계 폴더, 세그먼트 이름). 이 폴더 안을 가리키지 않는 줄이 있으면 null */
 function playlistTargets(text: string, line: RegExp, allowMap: boolean): string[] | null {
   const targets: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const one = raw.trim();
     if (!one) continue;
     if (one.startsWith("#")) {
-      // 주소를 적는 형식(URI=)은 init을 가리키는 줄만
+      // 주소를 적는 형식(URI=)은 init을 가리키는 줄만 받는다
       if (one.includes("URI=") && !(allowMap && one === MAP_LINE)) return null;
       continue;
     }
@@ -157,7 +160,7 @@ function playlistTargets(text: string, line: RegExp, allowMap: boolean): string[
 /** 배경 하나의 파일(배경 폴더 안 경로 → 항목)과 읽기 */
 type Files = { has: (rel: string) => boolean; read: (rel: string, max: number) => Buffer };
 
-/** 정지 그림이 다 있고 적힌 폭의 WebP인지 */
+/** 정지 이미지가 다 있고 적힌 폭의 WebP인지 */
 async function stillsProblem(one: store.Stored, files: Files): Promise<RuleProblem | null> {
   for (const width of one.media.stills) {
     const rel = `still-${width}.webp`;

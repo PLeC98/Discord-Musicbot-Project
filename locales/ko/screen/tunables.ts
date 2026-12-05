@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 일반, 유튜브, 연령 제한, 디스플레이 탭(과 AI 보조 탭의 리퀘스트 로그)의 운영 설정값(필드 목록은 src/rules/tunables.ts)
 
 /** 그룹마다 제목, 아이콘, 설명 */
@@ -64,13 +67,13 @@ const fields: Record<string, { label: string; help: string; short?: string }> = 
   CACHE_RECHECK_YOUTUBE_DAYS: { label: "유튜브 원본 다시 확인(일)", short: "유튜브", help: "바뀌어도 캐시는 그대로 두고 캐시 DB에 알리기만 해요." },
   CACHE_RECHECK_SOUNDCLOUD_DAYS: { label: "사운드클라우드 원본 다시 확인(일)", short: "사운드클라우드", help: "음원 파일이 바뀌었으면 캐시를 지워 다음 재생 때 새로 받아요. 미리듣기만 남았으면 캐시를 그대로 둬요." },
   CACHE_RECHECK_DIRECT_DAYS: { label: "직접 링크 원본 다시 확인(일)", short: "직접 링크", help: "파일이 바뀌었으면 캐시를 지워 다음 재생 때 새로 받아요." },
-  GEOIP_ENABLED: { label: "로그인한 기기에 접속 지역 표시", help: "설정 창의 로그인한 기기 목록에 IP로 찾은 대략적인 접속 지역을 보여요. DB-IP City Lite를 받아 둬요(받을 때 약 60MB, 풀면 약 130MB). 끄면 받은 파일은 지우지 않고 쓰지 않아요." },
+  GEOIP_ENABLED: { label: "로그인한 기기에 접속 지역 표시", help: "설정의 로그인한 기기 목록에 IP로 찾은 대략적인 접속 지역을 보여 줘요. DB-IP City Lite를 받아 둬요(받을 때 약 60MB, 풀면 약 130MB). 끄면 받은 파일은 지우지 않고 쓰지 않아요." },
   GEOIP_AUTO_UPDATE: { label: "매달 자동 업데이트", help: "새 버전(매달 나와요)이 올라오면 받아요. 끄면 아래 업데이트 버튼으로만 받아요." },
   STREAM_CHUNK_KB: { label: "청크 크기(KB)", help: "유튜브 스트림을 나눠 받는 크기. 1024KB면 약 1분 분량. 권장 256~4096." },
   RATE_LIMIT_WINDOW_SEC: { label: "요청을 세는 구간(초)", help: "아래 값들을 세는 구간. 로그인 시도는 따로 세요." },
   RATE_LIMIT_API_MAX: { label: "구간당 일반 요청 수", help: "실시간 갱신 연결은 세지 않아요. 정상 사용에서 걸리면 늘리세요." },
   RATE_LIMIT_QUEUE_MAX: { label: "구간당 곡 추가 및 재생 테스트 요청 수", help: "둘 다 yt-dlp를 실행하므로 따로 제한해요." },
-  RATE_LIMIT_PUBLIC_MAX: { label: "구간당 로그인 없이 받는 요청 수(IP마다)", help: "첫 화면, 파비콘, 로그인 배경 영상. 스크립트, 글꼴, 이모지 그림 같은 화면 파일은 세지 않아요. 한 공유기 뒤의 여러 사람은 한 IP로 세요." },
+  RATE_LIMIT_PUBLIC_MAX: { label: "구간당 로그인 없이 받는 요청 수(IP마다)", help: "첫 화면, 파비콘, 로그인 배경 영상. 스크립트, 글꼴, 이모지 이미지 같은 화면 파일은 세지 않아요. 한 공유기 뒤의 여러 사람은 한 IP로 세요." },
   RATE_LIMIT_AUTH_WINDOW_SEC: { label: "로그인 시도를 세는 구간(초)", help: "" },
   RATE_LIMIT_AUTH_MAX: { label: "그 구간당 로그인 요청 수", help: "" },
   SSE_HEARTBEAT_SEC: { label: "실시간 연결 신호 간격(초)", help: "연결이 끊기지 않게 보내는 신호 간격(5~300)." },
@@ -106,6 +109,7 @@ const visibility = {
   /** 꺼 두었을 때 기본값과 다르게 저장된 고급 항목 수 */
   changed: (n: number) => `기본값과 다른 고급 설정 ${n}개`,
   saveFailed: "고급 설정 보기를 바꾸지 못했어요.",
+  loadFailed: "고급 설정 보기를 불러오지 못했어요.",
 };
 const on = "켬";
 const off = "끔";

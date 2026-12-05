@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/admin.ts: 봇 운영자 API 통합 테스트(상태, 서버 목록, 나가기, 재배포, 공지, 설정 문서, AI 보조, 다시 시작, 실시간 로그).
-// 실 라우터 + 가짜 클라이언트. 서버 설정은 임시 DB, 명령 등록 요청과 배포 해시 경로는 배포 함수에 넘긴다(실 배포, 운영 DB 없음).
+// 실 라우터와 가짜 클라이언트. 서버 설정은 임시 DB, 명령 등록 요청과 배포 해시 경로는 배포 함수에 넘긴다(실 배포, 운영 DB 없음).
 
 // 봇 운영자 판정은 세션에 굳은 값이 아니라 요청마다 config.dashboard.ownerId와 대조한다.
 // dotenv는 이미 설정된 process.env를 덮지 않으므로 .env가 있어도 이 값이 이긴다.
@@ -16,7 +19,7 @@ import type { Server } from "node:http";
 import type { Player } from "../../src/player/player.ts";
 import { asText, type LogText } from "../../src/infra/log/log-text.ts";
 import type { PutCommands } from "../../src/app/command-loader.ts";
-import type { AdminGuilds, AdminStatus } from "../../src/dashboard/contract/admin.ts";
+import type { AdminGuilds, AdminStatus, BroadcastReply } from "../../src/dashboard/contract/admin.ts";
 import type { PlayerStream } from "../../src/dashboard/player-stream.ts";
 import { fake, fakeBot } from "../helpers/fake.ts";
 import { signedInAs, requestJson, detailsOf, type ProblemReply } from "../helpers/dashboard.ts";
@@ -37,7 +40,7 @@ const config = (await import("../../src/config/index.ts")).default;
 const { BOT_VERSION } = await import("../../src/infra/version.ts");
 const { MAX_DEPTH } = await import("../../src/media/encode-pool.ts");
 
-/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 부를 때 모양을 적는다 */
+/** 거절, 확인 응답의 필드. 경로마다 읽는 필드가 더 있으면 호출할 때 형식을 적는다 */
 type Reply = ProblemReply & { success?: boolean };
 
 // 재배포 경로가 운영 배포 해시(database/deployed-commands.json)을 기록하지 않도록 임시 경로로
@@ -45,7 +48,7 @@ const HASH_PATH = path.join(os.tmpdir(), `musicbot-cmd-hash-${process.pid}.json`
 after(() => fs.rmSync(HASH_PATH, { force: true }));
 
 // 서버 설정은 진짜를 임시 DB로(공지 발송이 봇 채널을 읽는다)
-const { openTempStore, setGuild } = await import("../helpers/temp-store.ts");
+const { openTempStore } = await import("../helpers/temp-store.ts");
 const store = openTempStore("dashboard-admin-");
 after(() => store.close());
 // 모델이 받는 필드는 모델 프로필이 안다(테스트용 레지스트리 사본)
@@ -54,7 +57,7 @@ useModelInfo({ dir: store.dir, profiles: true });
 
 import express from "express";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 // ── 가짜 디스코드 클라이언트 ─────────────────────────────────
 function makeSendableChannel(id: string) {
@@ -123,6 +126,10 @@ const client = {
 const players = new Map([[g1.id, fake<Player>(playerG1)]]);
 const panels = {
   endedPlayers: [] as unknown[],
+  // 전용 채널이 있는 서버만 알림 채널이 있다(고르는 차례는 test/ui/now-playing-panel.test.ts가 본다)
+  async noticeChannel(guild: ReturnType<typeof makeGuild>) {
+    return guild.id === "300" ? null : guild.botChannel;
+  },
   async drawEndedPanel(player: unknown) {
     this.endedPlayers.push(player);
   },
@@ -237,7 +244,7 @@ test("GET status: 봇/노드/시스템 상태 형태", async () => {
   assert.deepEqual({ ...r.json.encoding, max: 0 }, { max: 0, maxDepth: MAX_DEPTH, quota: r.json.encoding.quota, sessions: 0, late: 0, deaths: 0, workers: [] });
   assert.ok(r.json.encoding.max >= 1);
   // 플레이어 줄: 소리가 붙지 않았으면 곡 없이 대기, 대기열 곡 수, 보는 운영자가 멤버인지
-  // 쿼리가 없으면 화면의 처음 값(재생 중, 일시정지만)이라 곡 없이 대기는 개수에만
+  // 쿼리가 없으면 화면의 처음 값(재생 중, 일시정지만)이라 곡 없이 대기는 개수에만 든다
   assert.deepEqual(r.json.players, { voiceConnections: 0, queued: 1, listeners: 0, counts: { playing: 0, paused: 0, idle: 1 }, matched: 0, from: 0, rows: [] });
   const idle = await req<AdminStatus>("GET", "/api/admin/status?states=idle");
   assert.deepEqual(idle.json.players.rows, [{ guildId: "100", name: "AlphaGuild", icon: null, member: true, state: "idle", title: null, artist: null, position: 0, duration: 0, isLive: false, listeners: 0, queued: 1 }]);
@@ -362,17 +369,13 @@ test("POST broadcast: 한 곳도 못 보내면 성공으로 돌려주지 않는�
   }
 });
 
-test("POST broadcast: 봇 채널 우선 발송 + 집계", async () => {
-  setGuild("100", { botChannel: "bc-100" });
-  setGuild("200", { botChannel: "bc-200" });
-  setGuild("300", { botChannel: null });
+test("POST broadcast: 서버마다 알림 채널에 보내고, 채널이 없는 서버는 실패로 센다", async () => {
   for (const g of [g1, g2, gStuck]) g.botChannel.sent.length = 0;
 
-  const r = await req<{ success: boolean; sent: number; total: number }>("POST", "/api/admin/broadcast", { message: "점검 안내", type: "maintenance" });
+  const r = await req<BroadcastReply>("POST", "/api/admin/broadcast", { message: "점검 안내", type: "maintenance" });
   assert.equal(r.status, 200);
-  assert.equal(r.json.success, true);
-  assert.equal(r.json.total, 3);
-  assert.equal(r.json.sent, 3, "봇 채널 2 + 폴백 채널 1");
+  assert.deepEqual([r.json.success, r.json.sent, r.json.failed, r.json.total, r.json.partial], [true, 2, 1, 3, true]);
+  assert.equal(gStuck.botChannel.sent.length, 0);
   assert.equal(g1.botChannel.sent.length, 1);
   assert.equal(g1.botChannel.sent[0].embeds.length, 1);
   // 공지 색은 ANNOUNCE_STYLE: 점검은 경고(노랑)
@@ -685,7 +688,7 @@ test("AI 보조: 키 값은 내려보내지 않고 있는지만 알려 준다", 
   assert.equal(typeof json.hasKey, "object");
   assert.equal(json.hasKey.openai, true, "키를 적어 둔 프로바이더는 있음");
   assert.equal(json.hasKey.groq, false, "안 적은 것은 없음");
-  assert.ok(!("apiKey" in json), "값을 실으면 안 된다");
+  assert.ok(!("apiKey" in json), "값을 담으면 안 된다");
   // 기본 프롬프트는 서버가 준다. 화면이 따로 베껴 두면 한쪽만 고치게 된다
   assert.deepEqual(json.defaultSections, assist.DEFAULT_SECTIONS);
 
@@ -932,7 +935,7 @@ test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   assert.equal(onWithout.status, 400);
   assert.match(detailsOf(onWithout.json), /켜려면 provider/);
   assert.equal((await putDoc("ai", { enabled: false, provider: "openai", model: "" })).status, 200);
-  // 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 실린다)
+  // 꺼 두었어도 비밀 헤더는 막는다(설정은 평문으로 남고 내보내기에도 담긴다)
   const offSecret = await putDoc("ai", { enabled: false, provider: "openai", extra: "header::Authorization=Bearer sk-몰래" });
   assert.equal(offSecret.status, 400);
   assert.match(detailsOf(offSecret.json), /비밀 헤더/);
@@ -997,7 +1000,7 @@ test("GET logs/stream: 마지막으로 받은 줄 뒤부터 보낸다(?after=, L
   assert.match(byQuery.text, /뒤 줄/);
   assert.doesNotMatch(byQuery.text, /앞 줄/);
   const byHeader = await firstChunk("/api/admin/logs/stream?after=0.0", { "Last-Event-ID": mark });
-  assert.doesNotMatch(byHeader.text, /앞 줄/, "브라우저가 실어 준 Last-Event-ID가 앞선다");
+  assert.doesNotMatch(byHeader.text, /앞 줄/, "브라우저가 담아 준 Last-Event-ID가 앞선다");
 
   const saved = config.dashboard.sse.maxPerUser;
   config.dashboard.sse.maxPerUser = 0;

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 화면에 보내는 플레이어 모양(contract/player)
 
 import type { Request } from "express";
@@ -10,9 +13,16 @@ import type { Player } from "../player/player.ts";
 import type { QueuedTrack } from "../player/track.ts";
 import * as trackState from "../player/track-state.ts";
 import { playingLengthSec } from "../player/current-playback.ts";
-// 라벨은 재생 패널과 같은 표에서 나온다. 화면이 따로 들지 않게 서버가 실어 보낸다
+// 라벨은 재생 패널과 같은 표에서 나온다. 화면이 따로 들지 않게 서버가 담아 보낸다
 import * as genreConfig from "../config/genres.ts";
 import { playbackStatus, soundAttached } from "../ui/player-status.ts";
+import { autoplayGenre, type Autoplay } from "../rules/autoplay-mode.ts";
+
+// 켜 둔 장르의 보여 줄 이름(꺼져 있으면 null)
+const autoplayLabel = (autoplay: Autoplay) => {
+  const genre = autoplayGenre(autoplay);
+  return genre ? genreConfig.labelOf(genre) : null;
+};
 
 /**
  * 화면에 거는 앨범아트. 앨범아트 주소가 있으면 그것, 직접 링크 곡이면 찾아 둔 파일 태그의 이미지(이 봇의 경로, 해시가 이미지 내용을 가리킨다). 모르면 null(아이콘).
@@ -71,13 +81,13 @@ function searchTrack(guildId: string, song: Song, queued: Set<string>): SearchTr
   };
 }
 
-// 요청의 정수. parseInt와 달리 "50junk", Infinity, 소수를 전부 NaN으로 거부
+// 요청의 정수. parseInt와 달리 "50junk", Infinity, 소수를 전부 NaN으로 거부한다
 function toInt(value: unknown) {
   const n = Number(value);
   return Number.isInteger(n) ? n : NaN;
 }
 
-// 화면이 이미 펼쳐 둔 만큼을 그대로 돌려줘야 조작 직후 목록이 접히지 않는다. 0이면 대기열 없이(재생 바처럼 대기열을 안 보는 화면)
+// 화면이 이미 펼쳐 둔 만큼을 그대로 돌려줘야 조작 직후 목록이 접히지 않는다. 0이면 대기열을 담지 않는다(재생 바처럼 대기열을 안 보는 화면)
 function queueWindow(req: Request) {
   if (req.query?.queue === "0") return 0;
   const n = toInt(req.query?.queue);
@@ -88,7 +98,7 @@ function queueWindow(req: Request) {
 // 지금 곡
 function playingView(player: Player, track: QueuedTrack): PlayingView {
   return {
-    // 대기열 ID. 넘기기, 이동이 보던 곡일 때만 하도록 실어 보낸다
+    // 대기열 ID. 넘기기, 이동이 보던 곡일 때만 하도록 담아 보낸다
     entry: track.entry ?? null,
     title: track.title,
     artist: track.artist,
@@ -98,7 +108,8 @@ function playingView(player: Player, track: QueuedTrack): PlayingView {
     url: track.pageUrl,
     platform: track.platform,
     isLive: Boolean(player.isLive),
-    currentTime: Math.floor((player.getCurrentTime?.() || 0) / 1000),
+    // 밀리초까지 담는다. 1초 미만을 버리면 화면이 다시 읽을 때마다 진행 바가 최대 1초 뒤로 튄다
+    currentTime: Math.round(player.getCurrentTime?.() || 0) / 1000,
     requestedBy: track.requestedBy ? { id: track.requestedBy.id } : null,
     // SponsorBlock 자동 스킵 구간(초, 카테고리 포함) + 하이라이트 지점. 대시보드 진행바 마커용
     sponsorSegments: (player.sponsor?.skipSegments || []).map((s) => ({ start: s.start, end: s.end, categories: s.categories || [] })),
@@ -140,9 +151,9 @@ function playerState(player: Player | null | undefined, queueLimit = QUEUE_PAGE)
     hasPrevious: (player.previousTracks?.length ?? 0) > 0,
     previousThumbnail: previousArt(player),
     // 대기열이 비어도 자동재생이 켜져 있으면 넘기기가 된다
-    autoplay: Boolean(player.autoplay),
-    autoplayGenre: player.autoplay || null,
-    autoplayGenreLabel: player.autoplay ? genreConfig.labelOf(player.autoplay) : null,
+    autoplay: autoplayGenre(player.autoplay) !== null,
+    autoplayGenre: autoplayGenre(player.autoplay),
+    autoplayGenreLabel: autoplayLabel(player.autoplay),
     // 반복 버튼을 비활성화할지 정한다. 대기열 창 밖의 곡도 봐야 해서 클라이언트가 목록으로 셀 수 없다.
     hasLive: player.hasLiveTrack?.() ?? false,
     queue: (player.queue || []).slice(0, queueLimit).map((t, i) => queueTrack(player.guild?.id, t, i)),

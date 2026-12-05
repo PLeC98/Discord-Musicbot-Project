@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트: routes/uploads로 파일을 청크로 올려 업로드 id를 받는다. 앱에 express.json과 /api/admin/uploads가 있어야 한다
 
 import type { UploadPurpose } from "../../src/dashboard/contract/uploads.ts";

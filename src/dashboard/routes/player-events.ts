@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 상태가 바뀌었다는 알림(SSE). 받은 화면이 GET으로 다시 읽는다
 
 import { tracksMembers } from "../../infra/gateway-intents.ts";
@@ -29,9 +32,17 @@ function nudgeAfterChange(stream: PlayerStream) {
   };
 }
 
-/** http: 디스코드를 부르는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
+/** http: 디스코드를 호출하는 HTTP 클라이언트(사용자의 서버 목록). 생략하면 진짜 */
 function createPlayerEventsRouter({ stream, http }: { stream: PlayerStream; http?: DiscordHttp }) {
   const router = express.Router();
+
+  // 연결을 지금 열 수 있는지. 브라우저의 EventSource는 거절된 응답의 상태를 화면에 주지 않아, 연결이 거절되면 화면이 원인을 여기서 묻는다
+  router.get("/events/check", requireAuth, (req, res) => {
+    if (!req.app.locals.bot.client.isReady()) return sendProblem(res, "bot-not-ready");
+    if (!tracksMembers()) return sendProblem(res, "members-intent-off");
+    if (!stream.hasRoom(signedIn(req).id)) return sendProblem(res, "too-many-streams");
+    res.status(204).end();
+  });
 
   // SSE. 화면의 탭 하나가 여는 연결. 사용자 단위 멀티플렉스(볼 수 있는 서버 전체를 한 연결로).
   // 보기 권한 확인은 보낼 때 멤버 캐시로 한다(동기여야 한다. 권한, 서버 목록과 같은 기댐). 그래서 열 때 사용자가 든 서버(사용자의 서버 목록)만
@@ -48,7 +59,7 @@ function createPlayerEventsRouter({ stream, http }: { stream: PlayerStream; http
     if (!slot) return res.closed ? undefined : sendProblem(res, "too-many-streams");
     let handed = false;
     try {
-      const { ids } = await memberGuildIds(req, { http });
+      const { ids } = await memberGuildIds(req, user.id, { http });
       const all = [...client.guilds.cache.values()];
       const checked = ids ? await Promise.all(all.filter((guild) => ids.has(guild.id)).map(async (guild) => ((await memberOf(guild, user.id)) ? guild.id : null))) : all.filter((guild) => seesGuild(guild, user.id)).map((guild) => guild.id);
       const canSee = (guildId: string) => seesGuild(client.guilds.cache.get(guildId), user.id);

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 목록, 상세 편집기(자동재생 장르, 상태 문구)의 행 key. 저장, 되돌리기로 받은 값을 다시 행으로 만들 때 지금 행의 key를 물려준다.
 // 새 key면 선택한 항목의 카드가 다른 카드로 바뀌어 사라졌다 다시 나타나고, 선택도 주소의 이름으로 다시 찾다가 놓친다(composables/list-detail)
 

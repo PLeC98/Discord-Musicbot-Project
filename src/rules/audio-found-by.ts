@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 곡의 음원 주소를 어떻게 알았나. 링크 데이터에서 온 음원, 직접 지정한 음원은 죽었을 때 다시 찾고, 링크 데이터에 쓰는 법도 이것으로 구분한다.
 //
 //   given    요청 그대로(유튜브, 사운드클라우드, 직접 링크)

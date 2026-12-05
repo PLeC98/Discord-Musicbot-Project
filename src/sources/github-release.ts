@@ -1,4 +1,7 @@
-// GitHub의 최신 릴리스 태그(공유 HTTP 클라이언트). yt-dlp 버전 맞추기, bgutil 버전 알림이 같이 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// GitHub의 최신 릴리스 태그(공유 HTTP 클라이언트).
 // REST API(releases/latest)는 인증 없이 IP마다 시간당 60회라 IP를 함께 쓰는 곳(CI 러너)에서 막힌다. 대신 GitHub이 문서로 내는
 // 최신 릴리스 링크(github.com/<저장소>/releases/latest)가 /releases/tag/<태그> 로 넘겨주는 주소에서 태그를 읽는다
 
@@ -10,7 +13,7 @@ import { ruleError } from "../rules/text/index.ts";
 const TIMEOUT_MS = 15_000;
 const github = httpFor("github");
 
-/** repo: "소유자/이름". 저장소나 릴리스가 없으면(넘겨주는 주소에 태그가 없으면) 예외를 던진다. 예외는 업데이트 탭의 카드까지 가서 규칙 문제를 싣는다 */
+/** repo: "소유자/이름". 저장소나 릴리스가 없으면(넘겨주는 주소에 태그가 없으면) 규칙 문제를 담은 예외를 던진다 */
 async function latestReleaseTag(repo: string) {
   const res = await github.fetch(`https://github.com/${repo}/releases/latest`, {
     redirect: "manual",

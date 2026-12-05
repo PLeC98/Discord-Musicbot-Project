@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/request-log.ts: AI 리퀘스트 로그에 남기며 보내기. 가림, 시도, 토큰, 시간 초과, 판정 못 읽음, 남기지 않는 답, 끄기
 
 import { rule } from "../../src/rules/rule-problem.ts";

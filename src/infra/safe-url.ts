@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 사용자가 준 URL을 봇 서버가 대신 요청할 때의 SSRF 방어. DirectLink의 HEAD, GET과 파비콘의 링크로 추가가 여기를 지난다.
  *
@@ -58,14 +61,14 @@ class SsrfError extends Error {
   }
 }
 
-/** 받은 것이 최대 크기를 넘었다는 오류 코드(부르는 쪽이 공간 부족 같은 자기 이유로 바꿔 알린다) */
+/** 받은 것이 최대 크기를 넘었다는 오류 코드(호출하는 쪽이 공간 부족 같은 자기 이유로 바꿔 알린다) */
 const TOO_LARGE = "TOO_LARGE";
 const tooLarge = <E extends Error>(error: E) => Object.assign(error, { code: TOO_LARGE });
 
 // DNS가 붙인 이름(ENOTFOUND, EAI_AGAIN 등), 없으면 메시지. 원인으로 달지 않는다(오류 종류가 네트워크로 바뀐다)
 const dnsReason = (error: unknown) => codeOf(error) ?? messageOf(error);
 
-/** 공인(global unicast) IP가 아니면 막는다. 판정은 infra/public-address(패널의 대시보드 링크와 같은 판정) */
+/** 공인(global unicast) IP가 아니면 막는다. 판정은 infra/public-address에 기댄다 */
 const isBlockedIp = (ip: string) => !isPublicIp(ip);
 
 /** Content-Type 화이트리스트. 헤더가 없으면 통과(일부 CDN이 빠뜨린다). 주 방어는 IP 차단이고 이것은 심층 방어다 */
@@ -162,7 +165,7 @@ function send({ method, url, agent, timeoutMs, headers, signal }: Outgoing): Pro
   });
 }
 
-/** 홉 하나를 보낸다. 실패하거나 응답 헤더가 오기 전에 signal이 끊었으면 소켓을 정리하고 예외를 던진다(끊었으면 그 사유로) */
+/** 홉 하나를 보낸다. 실패하거나 응답 헤더가 오기 전에 signal이 끊었으면 소켓을 정리하고 예외를 던진다(끊었으면 그 사유를 던진다) */
 async function sendHop(request: HttpRequest, outgoing: Outgoing): Promise<Incoming> {
   const { agent, signal } = outgoing;
   let response;
@@ -291,9 +294,11 @@ function watchBodyIdle(source: Readable & { setTimeout?(ms: number): unknown }, 
  * from, to: 이 바이트 구간을 받는다(Range, to는 끝 바이트를 포함하고 없으면 끝까지). 서버가 따르지 않을 수 있어 받는 쪽이 상태, 헤더로 확인한다(servedFrom).
  * ifRange: 처음 응답의 강한 ETag나 Last-Modified. 파일이 바뀌었으면 서버가 구간 대신 전체를 준다(200)
  * signal: 응답 헤더를 기다리는 동안 취소되면 그 사유로 예외를 던진다. 본문은 받는 쪽이 닫는다
+ * icy: 인터넷 라디오에 곡 제목 블록을 함께 보내 달라고 한다(Icy-MetaData: 1). 받으면 본문에 블록이 끼어 오므로 받는 쪽에서 떼어 내야 한다
  */
-async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = GET_TIMEOUT_MS, accept = DIRECT_LINK, from, to, ifRange, signal }: { bodyIdleMs?: number; accept?: Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal } = {}) {
-  const { response, agent, finalUrl } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, headers: rangeHeaders(from, to, ifRange), signal, allowUrl: accept.allowUrl });
+async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = GET_TIMEOUT_MS, accept = DIRECT_LINK, from, to, ifRange, signal, icy = false }: { bodyIdleMs?: number; accept?: Accept; from?: number; to?: number; ifRange?: string; signal?: AbortSignal; icy?: boolean } = {}) {
+  const headers = { ...rangeHeaders(from, to, ifRange), ...(icy ? { "Icy-MetaData": "1" } : {}) };
+  const { response, agent, finalUrl } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, headers, signal, allowUrl: accept.allowUrl });
   const source = response.body;
   try {
     assertResponseAllowed(response.headers, accept);

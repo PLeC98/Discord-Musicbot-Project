@@ -1,7 +1,8 @@
-// AI 리퀘스트 로그에 남기며 보낸다. AI 보조가 모델과 주고받는 곳(자동재생 판정, 판정 테스트, 연결 확인, 모델 목록)이 모두 이것을 지난다.
-// 보내고, 본문 첫 청크가 온 때를 재고, 본문을 글로 다 읽은 뒤 기록하고 { res, text }를 돌려준다(본문은 이미 읽었으니 부른 쪽은 text를 쓴다).
-// 기록은 저장할 때 키를 가린다(assist/mask: 헤더 값, 주소, 본문, 응답). 비용은 그때의 값표로 센다(config/ai-prices).
-// 기록이 꺼져 있거나(AI_LOG_ENABLED) DB가 열려 있지 않으면(스크립트, 테스트) 남기지 않는다. 기록이 실패해도 요청은 그대로 간다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// AI 보조가 모델에 보내는 요청을 AI 리퀘스트 로그에 남기며 보낸다. 본문을 다 읽어 { res, text }를 돌려주므로 호출한 쪽은 text를 쓴다.
+// 기록은 키를 가려 저장한다. 기록이 꺼져 있거나 DB가 열려 있지 않으면(스크립트, 테스트) 남기지 않고, 기록이 실패해도 요청은 그대로 간다.
 
 import { plain, type RuleProblem } from "../../rules/rule-problem.ts";
 import config from "../../config/index.ts";
@@ -21,7 +22,7 @@ import { L } from "../../infra/log/text.ts";
 
 type Send = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** 무엇을 보내는가. tokensOf: 응답(JSON)에서 토큰을 읽는다. explain: 2xx인데 쓸 수 없는 답의 원인(판정을 못 읽음). keep: 이 답을 남기는가(모델 목록의 404 다음 주소) */
+/** 무엇을 보내는가. tokensOf: 응답(JSON)에서 토큰을 읽는다. explain: 2xx인데 쓸 수 없는 응답의 원인(판정을 못 읽음). keep: 이 응답을 남기는가(모델 목록의 404 다음 주소) */
 type Call = {
   source: AiLogSource;
   provider: string;
@@ -133,7 +134,7 @@ async function sendLogged(send: Send, call: Call, url: string, init: RequestInit
     return { res, text };
   } catch (error) {
     const aborted = Boolean(init.signal?.aborted);
-    // 규칙 문제를 가진 오류(판정 상한)는 그 문제로 남긴다. 화면이 보는 사람의 언어로 그린다
+    // 규칙 문제를 가진 오류(판정 상한)는 그 문제로 남긴다
     write(call, url, init, { status: res?.status ?? null, ok: false, aborted, tookMs: Date.now() - started, firstMs: null, text: "", error: errorProblem(error) });
     throw error;
   }

@@ -1,4 +1,7 @@
-// src/infra/log/choose-language.ts, language.ts: 로그 언어를 LOG_LANGUAGE, OS 언어, 기준 언어 차례로 고르고, 적은 값을 쓸 수 없으면 알린다(app/config-check가 찍는다)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/infra/log/choose-language.ts, language.ts: 로그 언어를 LOG_LANGUAGE, OS 언어, 기준 언어 순서로 선택하고, 적은 값을 쓸 수 없으면 알린다(app/config-check가 찍는다)
 
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +16,7 @@ afterEach(() => {
   takeLogLanguageNotice();
 });
 
-// 화면 언어가 먼저 늘어도(봇, 화면 번역) 로그 문구를 다 옮기기 전에는 로그 언어로 고르지 않는다
+// 표시 언어가 먼저 늘어도(봇, 화면 번역) 로그 문구를 다 옮기기 전에는 로그 언어로 선택하지 않는다
 test("고를 수 있는 언어는 지원 언어 안에 있고 맨 앞이 기준 언어다", () => {
   assert.equal(LOG_LANGUAGES[0], BASE_LANGUAGE);
   const supported = new Set<string>(LANGUAGES.map((one) => one.tag));

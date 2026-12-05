@@ -1,4 +1,4 @@
-# build-twemoji-font.ts 가 부르는 뒤처리. nanoemoji 가 만든 Twemoji COLRv0 글꼴을 화면에 걸 수 있게 고친다.
+# build-twemoji-font.ts 가 실행하는 뒤처리. nanoemoji 가 만든 Twemoji COLRv0 글꼴을 화면에 걸 수 있게 고친다.
 #   python twemoji-font.py <nanoemoji 결과 TTF> <emoji-test.txt> <내보낼 TTF>
 #
 # - 글자 문자(공백, #, *, 0 ~ 9, ©, ®, ™, U+20E3)와 키캡을 뺀다. 글꼴이 이 문자를 들고 있으면 글꼴 목록 맨 앞에 둘 때

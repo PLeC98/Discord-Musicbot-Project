@@ -1,7 +1,7 @@
-// src/store/guild-settings.ts: 서버별 설정(guildSettings)의 지금 동작을 고정한다.
-//
-// 서버 설정 표 위에 메모리 캐시를 얹은 층이다. 설정마다 읽기, 쓰기, 지우기, 메모리 캐시,
-// DB가 실패했을 때 돌려주는 값을 적어 둔다. 진짜 표를 임시 DB로 쓴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/store/guild-settings.ts: 서버 설정 표 위의 메모리 캐시. 설정마다 읽기, 쓰기, 지우기와 DB가 실패할 때 돌려주는 값을 고정한다(진짜 표를 임시 DB에 만들어 쓴다)
 
 import fs from "node:fs";
 import os from "node:os";
@@ -210,8 +210,8 @@ test("실패한 읽기는 기억하지 않는다. DB가 돌아오면 다시 읽�
   assert.equal(await settings.getBotChannel("g3"), "c3");
 });
 
-// 열기 전에 부른 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니다
-test("DB를 열기 전에 부르면 기본값으로 삼키지 않고 예외를 던진다", async () => {
+// 열기 전에 호출한 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니다
+test("DB를 열기 전에 호출하면 기본값으로 삼키지 않고 예외를 던진다", async () => {
   fresh();
   stores.close();
   try {

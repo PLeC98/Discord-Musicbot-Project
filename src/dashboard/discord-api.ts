@@ -1,4 +1,7 @@
-// 디스코드 REST(사용자 토큰으로 부르는 것: OAuth 로그인, 초대 화면의 서버 목록). 봇 토큰으로 부르는 것은 discord.js가 한다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 디스코드 REST(사용자 토큰으로 호출하는 것: OAuth 로그인, 초대 화면의 서버 목록). 봇 토큰으로 호출하는 것은 discord.js가 한다
 
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
@@ -10,7 +13,7 @@ const TIMEOUT_MS = 10_000;
 
 /** 디스코드 응답. 호출부가 모양(T)을 정한다 */
 type Reply<T> = { data: T };
-/** 디스코드를 부르는 HTTP 클라이언트. 2xx가 아니면 상태와 본문(response)을 실은 오류를 던진다 */
+/** 디스코드를 호출하는 HTTP 클라이언트. 2xx가 아니면 상태, 본문, 429의 범위(response)를 담은 오류를 던진다 */
 type DiscordHttp = {
   post<T>(url: string, body: URLSearchParams, init?: { headers?: Record<string, string> }): Promise<Reply<T>>;
   get<T>(url: string, init?: { headers?: Record<string, string> }): Promise<Reply<T>>;
@@ -25,7 +28,7 @@ async function call<T>(url: string, init: RequestInit): Promise<Reply<T>> {
   } catch {
     // JSON이 아니면 텍스트 그대로
   }
-  if (!res.ok) throw Object.assign(logTextError(L.net.httpStatus({ status: res.status })), { response: { status: res.status, data } });
+  if (!res.ok) throw Object.assign(logTextError(L.net.httpStatus({ status: res.status })), { response: { status: res.status, data, scope: res.headers.get("x-ratelimit-scope"), retryAfter: res.headers.get("retry-after") } });
   return { data: data as T };
 }
 
@@ -34,5 +37,14 @@ const discordHttp: DiscordHttp = {
   get: (url, { headers } = {}) => call(url, { headers }),
 };
 
-export { DISCORD_API, discordHttp };
+/** 요청 오류의 HTTP 상태. 응답이 없으면 undefined */
+const statusOf = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status;
+
+/** 429 본문의 retry_after(초)를 ms로 바꾼다. 없으면 null */
+function retryAfterMs(data: unknown) {
+  const after = (data as { retry_after?: unknown } | undefined)?.retry_after;
+  return typeof after === "number" && after > 0 ? Math.ceil(after * 1000) : null;
+}
+
+export { DISCORD_API, discordHttp, statusOf, retryAfterMs };
 export type { DiscordHttp };

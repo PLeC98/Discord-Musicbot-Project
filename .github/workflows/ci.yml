@@ -38,6 +38,29 @@ jobs:
       - name: Audit
         run: pnpm audit --audit-level high
 
+  # 파일별 저작권과 라이선스(REUSE). 코드 파일은 파일 상단의 헤더에, 나머지는 REUSE.toml 에 적는다.
+  # 인코딩 추정은 chardet 로 고정한다. charset-normalizer 는 앞 2KB 가 한글 글자 중간에서 잘린 파일의 인코딩을 추정하지 못하고, reuse 가 그 파일을 건너뛴다
+  reuse:
+    name: REUSE compliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install reuse
+        run: |
+          pipx install reuse==6.3.0
+          pipx inject reuse chardet==7.7.0
+
+      - name: Lint
+        env:
+          REUSE_ENCODING_MODULE: chardet
+        run: reuse lint
+
   test-and-build:
     # Node 24 는 체크 이름을 그대로 둔다(저장소의 필수 체크가 이 이름을 본다)
     name: Test and build (${{ matrix.os }}${{ matrix.node != '24' && format(', Node {0}', matrix.node) || '' }})

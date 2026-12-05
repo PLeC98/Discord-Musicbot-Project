@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 누구인가. 지금 로그인한 사용자(/api/me)와, 로그인 전 화면이 쓰는 봇의 공개 정보(/api/bot)
 
 import express from "express";
@@ -20,6 +23,8 @@ import { sendProblem } from "../problem.ts";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { recentLogin, RECENT_LOGIN_MS } from "../middleware/recent-login.ts";
 import { L } from "../../infra/log/text.ts";
+import { myListeningRouter } from "./my-listening.ts";
+import { createMyAccountRouter } from "./my-account.ts";
 
 const identityRouter = express.Router();
 
@@ -50,8 +55,14 @@ identityRouter.put("/me/language", requireAuth, (req, res) => {
   res.json({ language } satisfies MyLanguageReply);
 });
 
-// 최근 로그인인지 확인한다(204). 화면이 위험한 작업의 확인 창을 열기 전에 확인하며, 오래됐으면 reauth-required로 응답해 로그인 창을 먼저 열게 하고 확인 창은 재로그인 뒤에 연다.
-// 로그인 여부만 확인한다(다른 기기 로그아웃은 일반 사용자도 쓰므로 운영자 전용이 아니다). within은 해당 작업의 로그인 후 허용 시간(ms)이며, 기본값보다 길게는 받지 않는다(사전 확인일 뿐 실제 차단은 각 작업 경로가 한다)
+// 내 청취 기록(개인 기록)의 상태, 바꾸기, 최근 들은 기록
+identityRouter.use("/me/listening", myListeningRouter);
+
+// 개인 데이터 받기와 계정 삭제
+identityRouter.use("/me/account", createMyAccountRouter());
+
+// 최근 로그인인지 확인한다(204). 화면이 위험한 작업의 확인 창을 열기 전에 요청하고, 오래됐으면 reauth-required로 응답한다.
+// 로그인 여부만 본다(다른 기기 로그아웃은 일반 사용자도 쓴다). within은 그 작업의 로그인 후 허용 시간(ms)이고 기본값보다 길게는 받지 않는다(실제로 막는 것은 각 작업 경로다)
 identityRouter.get("/me/recent-login", requireAuth, (req, res) => {
   const asked = Number(req.query.within);
   const within = Number.isFinite(asked) && asked > 0 ? Math.min(asked, RECENT_LOGIN_MS) : RECENT_LOGIN_MS;

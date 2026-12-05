@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/session-store.ts: SQLite 세션 스토어
 // 다시 시작해도 세션이 남는다(MemoryStore는 잃는다). 임시 DB를 쓰고 운영 sessions.db는 건드리지 않는다.
 
@@ -109,21 +112,24 @@ test("cookie.expires 없는 세션(브라우저 세션 쿠키)은 폴백 TTL로 
   assert.equal(store.prune(), 0);
 });
 
+const TOKENS = { refresh: "ref-secret-value", expiresAt: 1000 };
+
 test("디스코드 토큰: 세션 행에 암호문으로 두고, 세션을 다시 저장해도 남고, 세션과 함께 지워진다", async () => {
   secrets._useKey(newSecretsKey());
   try {
     const store = makeStore("token.db");
-    assert.equal(store.saveDiscordToken("sid1", "tok-abc"), false, "행이 없으면(저장 전) 적지 않는다");
+    assert.equal(store.saveDiscordToken("sid1", { ...TOKENS, access: "tok-abc" }), false, "행이 없으면(저장 전) 적지 않는다");
     store.set("sid1", makeSession({ id: "u1" }));
-    assert.equal(store.saveDiscordToken("sid1", "tok-abc"), true);
-    assert.equal(store.readDiscordToken("sid1"), "tok-abc");
+    assert.equal(store.saveDiscordToken("sid1", { ...TOKENS, access: "tok-abc" }), true);
+    assert.equal(store.readDiscordTokens("sid1")?.access, "tok-abc");
 
     store.set("sid1", makeSession({ id: "u1", more: 1 }));
-    assert.equal(store.readDiscordToken("sid1"), "tok-abc", "세션 저장은 토큰 열을 건드리지 않는다");
+    assert.equal(store.readDiscordTokens("sid1")?.access, "tok-abc", "세션 저장은 토큰 열을 건드리지 않는다");
     assert.equal(JSON.stringify(await getAsync(store, "sid1")).includes("tok-abc"), false, "세션 JSON에는 없다");
+    assert.equal(JSON.stringify(await getAsync(store, "sid1")).includes("ref-secret-value"), false, "갱신 토큰도");
 
     store.destroy("sid1");
-    assert.equal(store.readDiscordToken("sid1"), null);
+    assert.equal(store.readDiscordTokens("sid1"), null);
   } finally {
     secrets._useKey();
   }
@@ -135,15 +141,16 @@ test("디스코드 토큰: 다른 세션 행으로 옮기거나 SECRETS_KEY를 �
     const store = makeStore("token-move.db");
     store.set("sid1", makeSession({ id: "u1" }));
     store.set("sid2", makeSession({ id: "u2" }));
-    store.saveDiscordToken("sid1", "tok-secret-value");
+    store.saveDiscordToken("sid1", { ...TOKENS, access: "tok-secret-value" });
     store.db.prepare("UPDATE sessions SET discord_token = (SELECT discord_token FROM sessions WHERE sid = 'sid1') WHERE sid = 'sid2'").run();
-    assert.equal(store.readDiscordToken("sid2"), null, "세션 ID에 묶여 있다");
+    assert.equal(store.readDiscordTokens("sid2"), null, "세션 ID에 묶여 있다");
 
     store.db.pragma("wal_checkpoint(TRUNCATE)");
     assert.equal(fs.readFileSync(path.join(tmpDir, "token-move.db")).includes("tok-secret-value"), false);
+    assert.equal(fs.readFileSync(path.join(tmpDir, "token-move.db")).includes("ref-secret-value"), false, "갱신 토큰");
 
     secrets._useKey(newSecretsKey());
-    assert.equal(store.readDiscordToken("sid1"), null, "다른 키");
+    assert.equal(store.readDiscordTokens("sid1"), null, "다른 키");
   } finally {
     secrets._useKey();
   }
@@ -387,7 +394,7 @@ test("세션을 끊는 삭제(로그아웃, 다른 기기 로그아웃, 다시 �
   assert.equal(sync(), 1);
 });
 
-// ── 끊은 세션을 지우지 못하면 다음 기동 시 로그인 세션을 모두 지운다 ──
+// ── 끊은 세션을 삭제하지 못하면 다음 기동 시 로그인 세션을 모두 삭제한다 ──
 
 const markerOf = (name: string) => `${fs.realpathSync.native(path.join(tmpDir, name))}-intact`;
 // 이 시점 이후에 찍힌 warn, error 로그

@@ -1,4 +1,7 @@
-// 따로 받는 도구(bgutil, ffmpeg)의 새 버전 판정. 주마다 도는 확인(scripts/check-vendor-updates)과 봇 상태 탭이 같이 쓴다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 따로 다운로드하는 도구(bgutil, ffmpeg)의 새 버전 판정
 
 import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
@@ -11,13 +14,13 @@ function isMonthEndBuild(tag: string) {
   return day === new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** 지금 것보다 새 월말 태그 중 가장 새 것. 없으면 null. 태그는 시각 순으로 적혀 글자 차례가 곧 시간 차례다 */
+/** 현재 버전보다 새 월말 태그 중 가장 새 것. 없으면 null. 태그는 시각 순으로 적혀 글자 차례가 곧 시간 차례다 */
 function newerFfmpegRelease(tags: readonly string[], current: string) {
   const newest = tags.filter(isMonthEndBuild).sort().at(-1);
   return newest && newest > current ? newest : null;
 }
 
-/** "x.y.z"(앞의 v는 무시) 끼리. 모양이 다르면 null */
+/** "x.y.z"(앞의 v는 무시) 두 버전의 비교. a가 새로우면 양수, 형식이 다르면 null */
 function compareVersions(a: string, b: string) {
   const parse = (v: string) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim())?.slice(1).map(Number) ?? null;
   const [x, y] = [parse(a), parse(b)];
@@ -52,10 +55,9 @@ function auditCounts(json: unknown): AuditCounts | null {
 type IssueRow = { number: number; title: string; author?: { login?: string } | null; labels?: ReadonlyArray<{ name: string }> | null };
 
 /**
- * vendor-updates 워크플로가 갱신할 열린 이슈 번호(없으면 null). 라벨이 붙은 것이 먼저다(라벨은 triage 이상 권한이 있는 사람만 붙인다).
- * 라벨이 없으면 제목이 titlePrefix로 시작하고 작성자가 이 워크플로의 계정(설정한 GitHub App은 app/<slug>, 또는 github-actions)인 것만 선택한다. titlePrefix가 비면 라벨로만 찾는다.
- * 공개 저장소라 사람이 같은 제목으로 연 이슈는 선택하지 않는다(선택하면 워크플로가 그 이슈에 라벨을 붙이고 제목과 본문을 덮어쓴다).
- * 도구마다 접두사가 달라야 한다(같으면 한 도구의 단계가 다른 도구의 이슈를 고쳐 쓰고 닫는다).
+ * vendor-updates 워크플로가 갱신할 열린 이슈 번호(없으면 null). 라벨(triage 이상 권한만 붙인다)이 붙은 것이 먼저다.
+ * 라벨이 없으면 제목이 titlePrefix로 시작하고 작성자가 이 워크플로의 계정(app/<slug>, github-actions)인 것만 선택한다. 공개 저장소라 사람이 연 같은 제목의 이슈를 덮어쓰지 않게 한다.
+ * titlePrefix가 비면 라벨로만 찾는다. 도구마다 접두사가 달라야 한다(같으면 다른 도구의 이슈를 고쳐 쓰고 닫는다).
  */
 function trackedIssue(issues: readonly IssueRow[], label: string, appSlug: string, titlePrefix = ""): number | null {
   const labeled = issues.find((issue) => issue.labels?.some((one) => one.name === label));

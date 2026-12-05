@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Response } from "express";
 import config from "../config/index.ts";
 import { onTunablesChanged } from "../config/tunables-changed.ts";
@@ -17,7 +20,7 @@ type Slot = { userKey: string; release: () => void };
 /**
  * 대시보드 플레이어 상태 변화 넛지(SSE).
  *
- * 화면의 탭 하나가 연결 하나를 연다. 그 연결이 사용자가 볼 수 있는 서버 전체의 신호를 싣는다(보기 권한은 보낼 때 확인한다).
+ * 화면의 탭 하나가 연결 하나를 연다. 그 연결이 사용자가 볼 수 있는 서버 전체의 신호를 담는다(보기 권한은 보낼 때 확인한다).
  * 서버 목록, 재생 바, 서버 화면이 같은 연결을 나눠 쓴다.
  *
  * 페이로드는 "어느 서버에 변화 발생"이라는 최소 신호(`{"t":"changed","g":"<guildId>"}`). 받으면 GET으로 재조회.
@@ -73,7 +76,7 @@ class PlayerStream {
    */
   reserve(userKey: string): Slot | null {
     const count = this.perKey.get(userKey) || 0;
-    if (count >= this.options.maxPerUser) return null;
+    if (!this.hasRoom(userKey)) return null;
     this.perKey.set(userKey, count + 1);
     let held = true;
     return {
@@ -84,6 +87,11 @@ class PlayerStream {
         this._releaseKey(userKey);
       },
     };
+  }
+
+  /** 이 사용자가 연결을 더 열 수 있나 */
+  hasRoom(userKey: string): boolean {
+    return (this.perKey.get(userKey) || 0) < this.options.maxPerUser;
   }
 
   _releaseKey(userKey: string) {
@@ -114,7 +122,7 @@ class PlayerStream {
     const { userKey } = slot;
     this._sseHead(res);
 
-    // idempotent cleanup. close/error/쓰기 실패 어느 경로로 와도 회계(구독, perKey 캡)가 한 번만
+    // close, error, 쓰기 실패 어느 경로로 와도 정리(구독, perKey 상한)는 한 번만 한다
     let done = false;
     const sub: Sub = {
       res,
@@ -156,7 +164,7 @@ class PlayerStream {
   }
 
   /**
-   * 봇이 그 서버에서 나갔다. 이제 그 서버를 볼 수 없어 canSee를 묻지 않고, 나가기 전에 그 서버 멤버였던 사용자(userKeys)의 연결에 바로 보낸다.
+   * 봇이 그 서버에서 나갔다. 이제 그 서버를 볼 수 없어 canSee를 확인하지 않고, 나가기 전에 그 서버 멤버였던 사용자(userKeys)의 연결에 바로 보낸다.
    * 받은 화면이 서버 목록을 다시 읽어 그 서버를 빼고, 초대 화면이 그 서버를 되돌린다
    */
   notifyLeft(guildId: string, userKeys: Set<string>) {

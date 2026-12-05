@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/ai-requests.ts: AI 리퀘스트 로그, 사용량 통계 저장. 쓰기, 필터, 페이지 넘기기, 저장 용량 맞추기, 삭제, 필드 자르기
 
 import { plain, rule } from "../../src/rules/rule-problem.ts";
@@ -126,7 +129,7 @@ test("너무 큰 필드는 앞뒤를 남기고 잘라 잘림을 적는다", () =
   assert.ok(entry.bytes < requests.MAX_FIELD_BYTES + 1000);
 });
 
-test("통계 행: 출처로 필터링하고 토큰을 못 읽은 요청은 0으로 센다", () => {
+test("통계 행: 출처로 필터링하고 토큰을 못 읽은 요청은 0으로 집계한다", () => {
   requests.clearUsage();
   add();
   add({ source: "models", tokens: null, costUsd: 0 });

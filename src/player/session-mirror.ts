@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "session" });
 import { stateDb } from "../store/state-db.ts";
@@ -13,6 +16,9 @@ import { bestEffort } from "../infra/best-effort.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
 import * as audioCache from "../store/audio-cache.ts";
 import { audioKeyOf } from "../rules/audio-key-of.ts";
+import { itemKeyOf } from "../rules/listening-keys.ts";
+import { isLoop } from "../rules/loop-cycle.ts";
+import { AUTOPLAY_OFF, autoplayGenre } from "../rules/autoplay-mode.ts";
 import { L } from "../infra/log/text.ts";
 
 const POSITION_SAVE_MS = 5000;
@@ -30,7 +36,7 @@ const liveStore = () => (stateDb.isOpen() ? sessions() : null);
 // 재생 위치는 플레이어마다 타이머를 두지 않고 하나로 모아 한 트랜잭션에 쓴다.
 const active = new Set<SessionPersistence>();
 let tickTimer: NodeJS.Timeout | null = null;
-// DB가 잠기면 5초마다 같은 실패가 난다. 처음 한 번만 error, 풀리면 한 줄
+// DB가 잠기면 주기 저장마다 같은 실패가 난다. 처음 한 번만 error로 남기고 풀리면 한 줄 남긴다
 const positionSave = repeatingFailure(log, L.session.positionSave());
 
 function saveTick() {
@@ -74,8 +80,8 @@ class SessionPersistence {
   }
 
   /**
-   * 앞 플레이어가 남긴 세션(/leave, 음성 복구 포기 등)을 지우고 이 플레이어의 것으로 삼는다. 지운 곡 중 사람이 넣은 곡 수.
-   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 부른다. 이어 듣기는 /join이 복원으로 한다
+   * 앞 플레이어가 남긴 세션(/leave, 음성 복구 포기 등)을 지우고 이 플레이어의 것으로 삼고, 지운 곡 중 사람이 넣은 곡 수를 반환한다.
+   * 새 플레이어의 증분 쓰기는 옛 행 위에 얹혀 메모리와 어긋나므로 첫 쓰기 전에 호출한다
    */
   claimSaved(): number {
     if (this.claimed) return 0;
@@ -97,7 +103,7 @@ class SessionPersistence {
     }
   }
 
-  // ── 곡 미러 (trackState가 부른다) ──
+  // ── 곡 미러 (trackState가 호출한다) ──
 
   // clearing: 비우기만 하는 쓰기(버릴 때의 reset). 아직 세션을 넘겨받지 않은 플레이어가 비우는 것은 남의 세션이라 건드리지 않는다
   _mirror(write: (store: PlayerSessionStore, guildId: string) => boolean | void, { clearing = false }: { clearing?: boolean } = {}) {
@@ -184,12 +190,14 @@ class SessionPersistence {
       voiceChannelId: p.voiceChannel?.id || null,
       textChannelId: p.textChannel?.id || null,
       volume: p.volume,
-      loopMode: p.loop === "track" || p.loop === "queue" ? p.loop : ("off" as const),
-      autoplay: p.autoplay || null,
+      loopMode: p.loop,
+      autoplay: autoplayGenre(p.autoplay),
       // 저장하는 건 사람의 뜻뿐이다(억제로 소리가 이미 멈춰 있어도). 억제 사유는 복원한 뒤 지금 음성 상태에서 다시 계산한다
       userPaused: p.pause.userPaused,
       // 곡 안의 절대 위치(시작 위치를 더한 값)라 복원할 때 이것만 본다
       positionMs: p.getCurrentTime?.() || 0,
+      // 지금 곡의 청취 기록 재생. 이어 틀 때 같은 재생을 다시 연다
+      playId: p.recorder?.playId ?? null,
     };
   }
 
@@ -203,7 +211,7 @@ class SessionPersistence {
     this.settingsTimer.unref?.();
   }
 
-  /** 세션 행 열(볼륨, 반복, 수동 멈춤 등)이 지난 저장과 다르면 쓴다. 설정 알림이 부르고, 주기 저장이 알림을 빠뜨린 길을 잡는다 */
+  /** 세션 행 열(볼륨, 반복, 수동 멈춤 등)이 지난 저장과 다르면 쓴다. 설정 알림이 호출하고, 주기 저장이 알림을 빠뜨린 길을 잡는다 */
   saveRowIfChanged() {
     const p = this.player;
     if (!p.currentTrack && p.queue.length === 0) return;
@@ -218,7 +226,7 @@ class SessionPersistence {
 
   /**
    * 지금 위치만 쓴다(멈출 때, 스트림 휴면에 들어갈 때. 주기 저장은 멈춘 플레이어를 건너뛴다).
-   * 주기 저장에 든(재생을 시작한) 플레이어이고 세션을 넘겨받았을 때만. 복원은 주기 저장에서 뺀 뒤 멈춤을 맞춰, 위치를 맞추기 전에 쓰지 않는다
+   * 주기 저장에 든(재생을 시작한) 플레이어이고 세션을 넘겨받았을 때만 쓴다. 복원은 주기 저장에서 뺀 뒤 멈춤을 맞추므로 위치를 맞추기 전에는 쓰지 않는다
    */
   savePosition() {
     const store = liveStore();
@@ -236,7 +244,7 @@ class SessionPersistence {
     this.saveNow(reason);
   }
 
-  /** 세션 행을 곧바로 쓴다(DB 쓰기는 동기다). 기다릴 수 없는 곳(치명 종료)이 부른다. reason이 나감, 종료면 이 뒤로는 옮기지 않는다 */
+  /** 세션 행을 곧바로 쓴다(DB 쓰기는 동기다). 기다릴 수 없는 곳(치명 종료)이 호출한다. reason이 나감, 종료면 이 뒤로는 옮기지 않는다 */
   saveNow(reason: string) {
     const p = this.player;
     const store = liveStore();
@@ -298,13 +306,13 @@ class SessionPersistence {
     const track: QueuedTrack = { ...rest, id: id ?? undefined, title: title ?? "", duration: duration ?? 0, platform: platform ?? "", artist: artist ?? undefined, album: album ?? undefined };
     // 요청자는 권한 판정과 멘션에 id만 쓰인다
     if (requesterId) track.requestedBy = { id: requesterId };
-    // 대기열 ID는 다시 시작하기 전과 같게(track-state가 찍는 것과 같은 열거되지 않는 필드). 없으면 track-state가 추가할 때 새로 찍는다
+    // 대기열 ID를 다시 시작하기 전과 같게 둔다(track-state가 찍는 것과 같은 열거되지 않는 필드). 없으면 추가할 때 새로 찍힌다
     if (entry) Object.defineProperty(track, "entry", { value: entry, enumerable: false });
     return track;
   }
 
   /**
-   * 저장한 세션을 복원해 이어 튼다. 무엇이 됐나: restored 이어 틂, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
+   * 저장한 세션을 복원해 이어 튼다. 돌려주는 것: restored 이어 틂, parked 열지 못해 그 곡에서 일시정지해 둠, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
    * announce를 끄면 텍스트 채널에 복원했다고 알리지 않고, 연달아 실패해 멈춘 것도 알리지 않는다(/join이 명령 응답으로 말한다)
    */
   async restoreSession(record: RestoredSession | null | undefined, { announce = true }: { announce?: boolean } = {}): Promise<"restored" | "parked" | "failed" | "empty"> {
@@ -315,8 +323,8 @@ class SessionPersistence {
     this.stopPeriodicSave();
     player.restoreSettings({
       volume: session.volume,
-      loop: session.loopMode === "track" || session.loopMode === "queue" ? session.loopMode : false,
-      autoplay: session.autoplay || false,
+      loop: isLoop(session.loopMode) ? session.loopMode : "off",
+      autoplay: autoplayGenre(session.autoplay) ?? AUTOPLAY_OFF,
       userPaused: Boolean(session.userPaused),
     });
 
@@ -327,7 +335,7 @@ class SessionPersistence {
       player.pause.setUser(true);
     }
     let resumeMs = resumeAt(player.currentTrack, session.positionMs);
-    // 저장 위치가 곡 끝이었다. 다 들은 곡을 처음부터 다시 틀지 않고, 곡이 끝났을 때와 같이 다음 곡으로
+    // 저장 위치가 곡 끝이었다. 다 들은 곡을 처음부터 다시 틀지 않고, 곡이 끝났을 때와 같이 다음 곡으로 넘긴다
     if (endedAt(player.currentTrack, session.positionMs)) {
       resumeMs = 0;
       await this._advancePastEnd();
@@ -343,9 +351,10 @@ class SessionPersistence {
     await this._reconnect();
     // 다시 쓰는 세션이 됐다. /join으로만 이어 듣던 세션도 이제 기동 복원이 이어 튼다(행 전체를 새로 쓰면 저장 위치를 덮어쓴다)
     this._markAutoResume();
-    // 이미 붙어 있었으면 붙기가 맞추지 않으므로 여기서 맞춘다(겹쳐 불러도 같다)
+    // 이미 붙어 있었으면 붙기가 맞추지 않으므로 여기서 맞춘다(겹쳐 호출해도 같다)
     player.syncHolds();
 
+    this._expectResume(session.playId);
     player.quietFailures = !announce;
     try {
       await player.play(resumeMs, { continued: true });
@@ -353,7 +362,7 @@ class SessionPersistence {
       player.quietFailures = false;
     }
     if (!player.currentTrack) return "failed";
-    // 열지 못해 그 곡에서 일시정지해 뒀다. 이어 튼다고 알리지 않는다(이유는 일시정지해 둘 때의 알림, /join 응답이 말한다). 패널은 일시정지한 곡으로
+    // 열지 못해 그 곡에서 일시정지해 뒀으면 이어 튼다고 알리지 않고 패널만 세운다(이유는 일시정지해 둘 때의 알림, /join 응답이 말한다)
     if (player.lifecycle.parked) {
       await this._announceRestored(false);
       return "parked";
@@ -363,14 +372,21 @@ class SessionPersistence {
     return "restored";
   }
 
-  // 저장 위치가 곡 끝이었다. 곡이 끝났을 때와 같이 간다: 한 곡 반복이면 그 곡을 처음부터, 대기열 반복이면 맨 뒤로, 아니면 기록으로 보내고 다음 곡,
-  // 대기열이 비었으면 자동재생 곡을 하나 골라 넣고, 그것도 없으면 지금 곡을 비운다(틀 곡 없음). 끝 처리(_playNext)는 아직 없는 패널을 고치려 하므로 단계만 쓴다
+  // 저장 위치에서 같은 곡을 이어 틀면 청취 기록은 저장할 때의 재생을 다시 연다
+  _expectResume(playId: string | null) {
+    const player = this.player;
+    const itemKey = itemKeyOf(player.currentTrack?.audioUrl);
+    player.recorder?.expectResume(playId && itemKey ? { playId, itemKey } : null);
+  }
+
+  // 저장 위치가 곡 끝이었으면 곡이 끝났을 때처럼 다음 곡으로 옮긴다. 틀 곡이 없으면 지금 곡을 비운다.
+  // 끝 처리(_playNext)는 아직 없는 패널을 고치려 하므로 쓰지 않고 대기열만 옮긴다
   async _advancePastEnd() {
     const player = this.player;
     const finished = player.currentTrack;
     if (!finished || player.loop === "track") return;
     trackState.retire(player, finished, { requeue: player.loop === "queue" });
-    if (player.queue.length === 0 && player.autoplay) {
+    if (player.queue.length === 0 && autoplayGenre(player.autoplay)) {
       // pickAutoplayTrack이 실패를 error로 남기고 null을 돌려준다. 여기서는 예외를 던지지 않게만 한다
       const picked = await player.pickAutoplayTrack().catch(() => null);
       if (picked) trackState.enqueue(player, [picked]);
@@ -420,7 +436,7 @@ class SessionPersistence {
     try {
       await this.player.voice.connect();
     } catch (error) {
-      // 종료 중이라 붙지 않았다. 연결 실패가 아니므로 그대로 예외를 던진다(부른 쪽이 세션을 남기고 정리한다)
+      // 종료 중이라 붙지 않았다. 연결 실패가 아니므로 그대로 예외를 던진다(호출한 쪽이 세션을 남기고 정리한다)
       if (codeOf(error) === "bot-shutting-down") throw error;
       log.error(L.session.restoreVoiceFailed({ error: messageOf(error) }));
       throw codedError("voice-failed", L.session.voiceRejoinFailed(), { cause: error });
@@ -456,8 +472,8 @@ function resumeAt(track: QueuedTrack | null, positionMs: number | null | undefin
 }
 
 /**
- * 저장 위치가 곡 끝인가: 위치 + 주기 저장 간격 ≥ 곡 길이. 위치는 5초마다 쓰므로 비정상 종료면 실제보다 최대 그만큼 늦다(그 안쪽이면 이미 끝났을 수 있다).
- * 길이는 캐시에 잰 오디오 길이를 먼저(스포티파이 곡은 표시 길이를 지키는데 받은 음원이 더 길 수 있다), 없으면 표시 길이. 길이를 모르거나 라이브면 아니다
+ * 저장 위치가 곡 끝인가: 위치 + 주기 저장 간격 ≥ 곡 길이. 위치는 그 간격마다 쓰므로 비정상 종료면 실제보다 최대 그만큼 늦다.
+ * 길이는 캐시에서 잰 길이를 먼저 보고(스포티파이 곡은 받은 음원이 표시 길이보다 길 수 있다), 없으면 표시 길이를 본다. 길이를 모르거나 라이브면 false
  */
 function endedAt(track: QueuedTrack | null, positionMs: number | null | undefined) {
   if (!track || track.isLive) return false;

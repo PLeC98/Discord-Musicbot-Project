@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/voice-status.ts: 봇이 음성 채널 상태에 마지막으로 쓴 값
 
 import { test, after } from "node:test";

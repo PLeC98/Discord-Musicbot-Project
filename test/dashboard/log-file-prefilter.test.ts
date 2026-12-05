@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/log-file-reader.ts: 검색어가 있을 때 청크 단위 사전 필터링이 일치하는 줄을 놓치지 않는다. 까다로운 문자열(이스케이프 문자, 탭, 줄바꿈, NFD,
 // 시그마, 결합 문자, 이모지, 따옴표, 짝 없는 서로게이트, 청크보다 긴 줄)로 만든 파일에서 페이지, 일치하는 줄 수, 다운로드 결과가 모든 줄을 파싱한 기준과 같다
 import { test, after } from "node:test";

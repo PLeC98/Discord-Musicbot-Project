@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/app-emoji-token.ts: 설정에 적힌 앱 이모지 토큰을 찾고 보낼 글로 바꾼다
 
 import { test } from "node:test";

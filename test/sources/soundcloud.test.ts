@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/soundcloud.ts: 사운드클라우드 출처. yt-dlp는 실행하는 exec만 가짜로 둔다(응답, 오류 모양 맞추기는 진짜가 돈다).
 // 응답 모양은 실제 응답(곡, 세트, 미리듣기, 지역 제한)을 따른다.
 
@@ -82,7 +85,7 @@ test("곡 링크의 실패는 원인의 이름을 단다: 없음, 지역 제한,
 });
 
 test("세트: 한 구간을 온전히 읽고, 받을 수 없는 곡과 미리듣기는 빼고 센다", async () => {
-  // 실제 모양: 지역 제한이 섞이면 1로 끝나지만 JSON은 끝까지 오고, 못 받은 곡은 null
+  // 실제 형식: 지역 제한이 섞이면 1로 끝나지만 JSON은 끝까지 오고, 못 받은 곡은 null
   respond = () => ({
     json: { _type: "playlist", id: "1860035430", title: "Chill Guitar", playlist_count: 50, entries: [null, item("a"), item("p", { duration: 30, formats: preview }), null, item("b")] },
     fail: GEO,
@@ -128,7 +131,7 @@ test("스트림: AAC가 없는 곡은 mp3까지 물어 한 번 더, 미리듣기
   await assert.rejects(soundcloudSource.getStream("https://soundcloud.com/artist/aac-only", { canPlayHls: false }), (e: unknown) => codeOf(e) === "stream-failed");
 });
 
-test("응답이 없으면 무엇이 왔는지 싣고 예외를 던진다. 스트림 주소가 없으면 stream-failed", async () => {
+test("응답이 없으면 무엇이 왔는지 담고 예외를 던진다. 스트림 주소가 없으면 stream-failed", async () => {
   const thrown = (p: Promise<unknown>) =>
     p.then(
       () => assert.fail("예외를 던져야 한다"),
@@ -192,7 +195,7 @@ test("세트 읽기는 한 번에 하나씩, 곡 하나는 기다리지 않는�
     const one = soundcloudSource.find("https://soundcloud.com/x/trk-1");
     await one;
     await new Promise((done) => setImmediate(done));
-    // 시작 순서(세트 a와 곡)는 보지 않는다. 곡이 끝났고, 세트 b는 세트 a가 끝나기 전에 시작하지 않았는지만
+    // 시작 순서(세트 a와 곡)는 보지 않는다. 곡이 끝났는지, 세트 b는 세트 a가 끝나기 전에 시작하지 않았는지만 본다
     assert.ok(order.includes("끝 trk-1"), "곡은 세트를 기다리지 않는다");
     assert.ok(order.includes("시작 set-a"));
     assert.ok(!order.some((line) => line.includes("set-b")), `둘째 세트는 첫 세트를 기다린다: ${order.join(", ")}`);
@@ -232,7 +235,7 @@ test("연결 기록: 응답을 받았으면 성공(없는 곡, 포맷 없음 포
     [
       [true, null],
       [true, null],
-      [false, "rate-limited"],
+      [false, "요청 제한"],
     ],
   );
 });

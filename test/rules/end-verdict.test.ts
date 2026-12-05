@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/end-verdict.ts: 곡이 멈췄을 때 끝인가 끊김인가. 판정표의 행마다 고정한다
 
 import { test } from "node:test";

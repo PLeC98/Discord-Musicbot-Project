@@ -1,10 +1,13 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 프로세스 수준에서 새어 나온 오류. 기동이 installErrorHandlers로 핸들러를 건다.
 //
 // 방침: 봇 전체를 내리지 않고 서버 하나로 가둔다.
-// - 아는 오류는 난 위치에서 구분한다(오류 목록). 여기까지 오는 것 가운데 디스코드가 거절한 요청(rules/discord-rejection)은 로그만 남긴다(다시 시작해도 똑같이 거절된다).
+// - 아는 오류는 난 위치에서 구분한다(오류 목록). 여기까지 오는 것 가운데 디스코드가 거절한 요청은 로그만 남긴다(다시 시작해도 똑같이 거절된다).
 // - 서버 문맥(infra/guild-context)이 있으면 그 서버의 오류다. 그 서버만 다시 시작한다(guildFault).
 // - 서버를 모르면 경계가 빠진 위치다. 로그로 남기고 계속 돈다. 서버를 가리지 않고 쏟아질 때만 내린다(전역 폭주).
-// 네트워크 복구는 음성 연결 상태 기계(player/voice-link)와 discord.js가 맡는다. 여기서 플레이어를 복구하지 않는다.
+// 네트워크 복구는 음성 연결 상태 기계와 discord.js가 맡는다. 여기서 플레이어를 복구하지 않는다.
 
 import logger from "../infra/log/logger.ts";
 import { Events } from "discord.js";
@@ -21,7 +24,7 @@ const flog = logger.child({ category: "core", sub: "fatal" });
 const coreLog = logger.child({ category: "core" });
 
 /** 치명적 오류로 내릴 때 세션을 저장하고 연결을 정리할 플레이어 */
-type Savable = { persistence: { saveNow(reason: string): unknown }; voice: { release(reason: LogText): unknown } };
+type Savable = { persistence: { saveNow(reason: string): unknown }; voice: { release(reason: LogText): unknown }; recorder?: { finish(o: { reason: string }): void } };
 /** 서버마다의 플레이어 */
 type Savables = Pick<Map<string, Savable | null>, "forEach">;
 /** 오류 핸들러를 걸 클라이언트 */
@@ -44,9 +47,9 @@ function makeFloodGuard(windowMs = FLOOD_WINDOW_MS, max = FLOOD_MAX) {
 }
 
 /**
- * 디스코드가 거절한 요청이면 로그만 남기고 true. 여기까지 왔으면 호출한 곳이 받지 않은 것이라, 고칠 곳을 찾게 요청, 서버, 어디서를 남긴다.
- * 스택은 error(권한, 그 밖)면 같은 줄에, warn(상호작용 수명, 사라진 대상)이면 debug로.
- * 이벤트 경계(app/main의 onFault)와 프로세스 수준(loose)이 같이 쓴다. guildId: 그 서버(모르면 null), where: 어디서 새어 나왔나
+ * 디스코드가 거절한 요청이면 로그만 남기고 true. 호출한 곳이 받지 않은 것이라 고칠 곳을 찾게 요청, 서버, 위치를 남긴다.
+ * 스택은 error(권한, 그 밖)면 같은 줄에, warn(상호작용 수명, 사라진 대상)이면 debug로 남긴다.
+ * guildId: 그 서버(모르면 null), where: 어디서 새어 나왔나
  */
 function logRejection(error: unknown, guildId: string | null, where: LogText): boolean {
   const rejected = discordRejection(error);
@@ -64,13 +67,14 @@ function logRejection(error: unknown, guildId: string | null, where: LogText): b
 }
 
 // 치명적 오류: 세션을 저장하고 나가기 요청 없이 연결을 정리한 뒤 내린다(다시 시작하면 세션 복원이 이어 튼다).
-// 세션이 원인이라 켤 때마다 다시 죽는 것은 실행 기록이 막는다(짧게 끊긴 실행이 이어지면 복원하지 않는다, app/run-record).
-// exit, record는 테스트가 넘긴다. 기본은 전역 폭주 코드로 나가기와 봇의 실행 기록
+// 세션이 원인이라 켤 때마다 다시 죽는 것은 실행 기록이 막는다(짧게 끊긴 실행이 이어지면 복원하지 않는다).
+// exit, record는 테스트가 넘긴다
 function fatalShutdown(players: Savables | null | undefined, error: unknown, { exit = () => process.exit(EXIT.globalFlood), record = runRecord }: { exit?: () => void; record?: Pick<typeof runRecord, "end"> } = {}) {
   players?.forEach((player, guildId) => {
     if (!player) return;
     try {
       player.persistence.saveNow("shutdown");
+      player.recorder?.finish({ reason: "shutdown" }); // 청취 기록. 세션이 재생 id를 가져간 뒤에 동기로 닫는다
     } catch (e) {
       flog.error(L.core.floodSessionSaveFailed({ guildId, error: messageOf(e) }));
     }
@@ -90,7 +94,7 @@ function fatalShutdown(players: Savables | null | undefined, error: unknown, { e
 /** 핸들러에 넘기는 것. players: 내릴 때 세션을 저장할 플레이어, fault: 서버 하나 다시 시작(없으면 로그만), proc, exit, record: 테스트가 넘긴다 */
 type Options = { players?: Savables; fault?: GuildFault; proc?: Proc; exit?: () => void; record?: Pick<typeof runRecord, "end"> };
 
-// 클라이언트 오류, 처리되지 않은 거부, 잡히지 않은 예외에 핸들러를 건다. 기동이 한 번 부른다
+// 클라이언트 오류, 처리되지 않은 거부, 잡히지 않은 예외에 핸들러를 건다. 기동이 한 번 호출한다
 function installErrorHandlers(client: WatchedClient, { players, fault, proc = process, exit, record }: Options = {}) {
   const flooding = makeFloodGuard();
 

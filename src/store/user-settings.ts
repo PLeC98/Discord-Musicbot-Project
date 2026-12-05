@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 사람별 설정(users.db의 user_settings). 사람마다 JSON 문서 하나, 디스코드의 모든 서버, DM, 대시보드가 같이 쓴다.
-// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다(store/guild-settings와 같은 모양)
+// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "user" });
@@ -7,6 +10,8 @@ import { z } from "zod";
 import { usersDb } from "./users-db.ts";
 import { codeOf } from "../rules/error-kind.ts";
 import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
+import { timeZoneOf } from "../rules/time-zone.ts";
+import { RETENTIONS, type Retention } from "../rules/listening.ts";
 import { L } from "../infra/log/text.ts";
 
 const conn = () => usersDb.get();
@@ -14,11 +19,26 @@ const conn = () => usersDb.get();
 /** 개인 언어: 언어 태그, 직접 고른 자동("auto"). 정한 적 없으면 필드가 없다 */
 type UserLanguage = Language | "auto";
 
-// 사람별 설정 문서. 틀린 필드는 정하지 않은 것으로 읽는다(언어를 뺀 뒤 남은 값 등)
+/**
+ * 개인 청취 기록 설정. 켜거나 끈 적이 없으면 필드가 없다(기록하지 않는다).
+ * on: false면 사용 중지(지난 기록은 두고 새로 쌓지 않는다), deletedAt: 마지막으로 개인 기록을 삭제한 때(이보다 앞서 기록을 시작한 개인 기록은 남지 않는다),
+ * incognitoUntil: 켜져 있는 동안 이때(밀리초)까지 비공개 세션이라 쌓지 않는다. 없으면 비공개 세션이 아니다
+ */
+type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: number };
+
+// timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
+// listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
+// listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다).
+// 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
+  listening: z.object({ on: z.boolean(), deletedAt: z.number().nullable(), incognitoUntil: z.number().optional() }),
+  timeZone: z.string().refine((v) => timeZoneOf(v) !== null),
+  listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
+  listeningAgreedAt: z.number(),
+  listeningKeptSince: z.number(),
 };
-type UserDoc = { language?: UserLanguage };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -72,12 +92,12 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null; listeningKeptSince?: number | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤(초기화, 테스트가 임시 DB에 바로 쓴 뒤) */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 호출한다 */
 function forgetCache() {
   cache.clear();
 }
@@ -85,7 +105,7 @@ function forgetCache() {
 type ChangeListener = (userId: string, fields: UserField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 사람별 설정이 바뀌어 커밋된 뒤 부를 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 사람별 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -112,7 +132,7 @@ function update(userId: string, patch: UserPatch): UserField[] {
       if (patch[field] === null) delete next[field];
       else next[field] = patch[field];
     }
-    const changedFields = USER_FIELDS.filter((field) => before[field] !== next[field]);
+    const changedFields = USER_FIELDS.filter((field) => JSON.stringify(before[field]) !== JSON.stringify(next[field]));
     if (changedFields.length) writeDoc(userId, next as UserDoc);
     return { changed: changedFields, doc: next as UserDoc };
   })();
@@ -122,8 +142,8 @@ function update(userId: string, patch: UserPatch): UserField[] {
 }
 
 /**
- * 그 사람의 문서. 재생 패널과 응답을 그릴 때마다 부르므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
- * 못 읽으면 빈 문서로 기억하고 오류 로그를 남긴다(다음에 바꾸면 다시 읽는다). 열기 전에 부른 것이 아니라 조립 순서가 틀렸으면 예외를 던진다
+ * 사용자의 문서. 재생 패널과 응답을 그릴 때마다 호출하므로 메모리에 담는다. DB가 열리지 않았으면 빈 문서(테스트, 스크립트).
+ * 못 읽으면 빈 문서로 기억하고 오류 로그를 남긴다(바꾸면 다시 읽는다). DB_NOT_OPEN은 조립 순서가 틀린 것이라 예외를 그대로 던진다
  */
 function docOf(userId: string): UserDoc {
   const hit = cache.get(userId);
@@ -150,7 +170,74 @@ function setLanguage(userId: string, language: UserLanguage | null): UserField[]
   return update(userId, { language });
 }
 
-/** 설정이 있는 사람 수(초기화 카드) */
+/** 개인 청취 기록 설정. 켜거나 끈 적이 없으면 null */
+function listeningOf(userId: string): UserListening | null {
+  return docOf(userId).listening ?? null;
+}
+
+/** 개인 청취 기록 설정을 바꾼다. 바뀐 필드를 돌려준다 */
+function setListening(userId: string, listening: UserListening): UserField[] {
+  return update(userId, { listening });
+}
+
+/** 내 통계의 시간대. 정한 적 없으면 null */
+function timeZoneSetOf(userId: string): string | null {
+  return docOf(userId).timeZone ?? null;
+}
+
+/** 내 통계의 시간대를 정한다(IANA 이름). null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 돌려준다 */
+function setTimeZone(userId: string, timeZone: string | null): UserField[] {
+  return update(userId, { timeZone });
+}
+
+/** 내 기록의 보관 기간(개월). 정하지 않았으면 null(무기한) */
+function retentionOf(userId: string): Retention | null {
+  return docOf(userId).listeningRetention ?? null;
+}
+
+/** 보관 기간 정리가 그 앞을 지운 경계(이때부터의 개인 기록은 온전하다). 지운 적 없으면 null */
+function keptSinceOf(userId: string): number | null {
+  return docOf(userId).listeningKeptSince ?? null;
+}
+
+/** 보관 기간 정리가 at 앞을 지운다. 경계는 늦어지기만 한다 */
+function raiseKeptSince(userId: string, at: number) {
+  if ((keptSinceOf(userId) ?? -Infinity) < at) update(userId, { listeningKeptSince: at });
+}
+
+/** 개인 기록을 켜며 만 14세 이상임을 확인한 시각. 확인한 적 없으면 null */
+function agreedAtOf(userId: string): number | null {
+  return docOf(userId).listeningAgreedAt ?? null;
+}
+
+/** 청취 기록 설정이 있는 사람과 그 설정. 캐시를 거치지 않고 표를 읽는다 */
+function listeningUsers(): Map<string, UserListening> {
+  const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
+  const out = new Map<string, UserListening>();
+  for (const row of rows) {
+    const listening = shapeOf(row.user_id, row.data_json).listening;
+    if (listening) out.set(row.user_id, listening);
+  }
+  return out;
+}
+
+/** 보관 기간을 정한 사람과 그 기간(개월) */
+function retentionUsers(): Map<string, Retention> {
+  const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
+  const out = new Map<string, Retention>();
+  for (const row of rows) {
+    const months = shapeOf(row.user_id, row.data_json).listeningRetention;
+    if (months) out.set(row.user_id, months);
+  }
+  return out;
+}
+
+/** 그 사람의 설정 행이 있는지. 운영자가 아무 id 나 조회하니 캐시에 넣지 않는다 */
+function hasSettings(userId: string): boolean {
+  return conn().prepare("SELECT 1 FROM user_settings WHERE user_id = ?").get(userId) !== undefined;
+}
+
+/** 설정이 있는 사람 수 */
 function userCount(): number {
   return conn().prepare("SELECT COUNT(*) FROM user_settings").pluck().get() as number;
 }
@@ -166,5 +253,15 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-export { languageOf, setLanguage, update, onChanged, forgetCache, userCount, removeAll };
-export type { UserLanguage, UserDoc, UserField, UserPatch };
+/** 그 사람의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 돌려준다 */
+function removeUser(userId: string): UserField[] {
+  return update(userId, Object.fromEntries(USER_FIELDS.map((field) => [field, null])) as UserPatch);
+}
+
+/** 그 사람의 잘못된 설정 경고 기록을 지운다(계정 삭제. 문서는 removeUser로 지운다) */
+function forgetWarnings(userId: string) {
+  for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
+}
+
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

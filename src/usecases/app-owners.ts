@@ -1,5 +1,7 @@
-// 봇 운영자와 초대 권한의 근거인 앱 정보(rules/app-owners)를 보관한다. 기동이 앱 설정을 읽은 결과로 처음 넣고(app/main),
-// 그 뒤 10분마다, 대시보드 로그인 때 다시 받는다. 받는 함수는 기동이 넘긴다(이 층은 디스코드 REST 를 직접 부르지 않는다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇 운영자와 초대 권한의 근거인 앱 정보를 보관하고 REFRESH_MS마다, 대시보드 로그인 때 다시 불러온다. 불러오는 함수는 기동이 넘긴다(이 층은 디스코드 REST를 직접 호출하지 않는다).
 // 덮어쓰기(OWNER_ID)는 여기에 굳히지 않고 판정할 때마다 설정 객체에서 읽는다
 
 import config from "../config/index.ts";
@@ -36,7 +38,7 @@ let applied = 0;
 let lastOperators: string[] = [];
 const listeners = new Set<() => void>();
 
-/** 넓히는 범위(운영 설정값). 마지막 성공이 오래됐으면 소유자만 */
+/** 넓히는 범위(운영 설정값). 마지막 성공이 오래됐으면 소유자만 남긴다 */
 function scopeAt(now: number): OperatorScope {
   if (isStale(now)) return "owner";
   return config.dashboard.operators.scope;
@@ -58,7 +60,7 @@ function operators(now = Date.now()): string[] {
 /** 지금 받아 둔 앱 정보(초대 권한, 화면). 없으면 null */
 const appOwners = (): AppOwners | null => held?.app ?? null;
 
-/** 운영자가 바뀌면 부를 함수(빠진 사람의 운영자 스트림 끊기). 해제 함수를 돌려준다 */
+/** 운영자가 바뀌면 호출할 함수(빠진 사람의 운영자 스트림 끊기). 해제 함수를 돌려준다 */
 function onOperatorsChanged(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

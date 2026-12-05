@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/voice-adopt.ts: 세션 없이 음성 채널에 남은 봇을 기동 시 이어받는다.
 // 가짜 서버, 플레이어로 어느 서버에 무엇을 했는지만 본다.
 
@@ -23,7 +26,7 @@ function guildWith(id: string, { botIn = "vc1" as string | null, humans = 1 } = 
   for (let i = 0; i < humans; i++) members.set(`u${i}`, { user: { bot: false } });
   const channel = { id: botIn, name: `채널-${id}`, isVoiceBased: () => true, members: Object.assign(members, { filter: (fn: (m: { user: { bot: boolean } }) => boolean) => ({ size: [...members.values()].filter(fn).length }) }) };
   const voiceStates = new Map(botIn ? [[BOT, { channel }]] : []);
-  // 나가기(voice-leave): 샤드가 끊겨 있어 REST로 뺀다. 뺀 횟수를 left에
+  // 나가기(voice-leave): 샤드가 끊겨 있어 REST로 뺀다. 뺄 때마다 left에 하나씩 쌓는다
   const left: string[] = [];
   return {
     id,

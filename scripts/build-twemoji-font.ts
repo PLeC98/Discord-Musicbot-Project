@@ -1,14 +1,13 @@
-// 대시보드 이모지 글꼴(Twemoji 그림을 컬러 글꼴로 바꾼 수정본)을 만든다. 손으로 실행한다. postinstall이나 빌드에 걸려 있지 않다. 결과물은 저장소에 넣는다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 대시보드 이모지 글꼴(Twemoji 이미지를 컬러 글꼴로 바꾼 수정본)을 만든다. 손으로 실행하고 결과물은 저장소에 넣는다.
 //   node scripts/build-twemoji-font.ts                    emoji-test.txt를 unicode.org에서 다운로드한다
 //   node scripts/build-twemoji-font.ts <emoji-test.txt>   다운로드해 둔 파일로 만든다
 //
-// 원본은 대시보드에 설치된 @discordapp/twemoji(디스코드가 올린 Twemoji)의 SVG다. 입력란 안까지 디스코드와 같은 이모지로 그리는 길은 글꼴뿐이다.
-// 만드는 도구는 nanoemoji(구글이 Noto Color Emoji에 쓰는 도구, 파이썬)다. npm의 아이콘 글꼴 도구는 단색 글꼴이라 색이 사라진다.
-// 파이썬 3.10 이상이 있어야 한다(PYTHON 환경 변수로 지정할 수 있다). 정한 버전의 도구를 node_modules/.cache/twemoji-font/venv에 깔고,
-// 작업 폴더도 거기 둔다. 다시 돌리면 바뀐 그림만 다시 만든다(처음은 10분 넘게 걸린다).
-// 사파리가 COLRv1을 그리지 못해 COLRv0로 만든다. 세로 값: 이모지가 1em 정사각형에 들고 바닥이 기준선 0.1em 아래(Twemoji 권장 CSS와 같은 자리).
-// 뒤처리(twemoji-font.py): 글자 문자와 키캡을 빼고, 합자를 emoji-test.txt의 모든 형태로 넣는다.
-// iOS, iPadOS는 기기 이모지를 쓴다(디스코드 iOS 앱과 같다). @font-face를 그 WebKit에만 있는 속성으로 가려 거기서는 글꼴이 없게 한다.
+// 입력란 안까지 디스코드와 같은 이모지로 그리는 길은 글꼴뿐이다. npm의 아이콘 글꼴 도구는 단색이라 nanoemoji(파이썬 3.10 이상)로 만든다.
+// 사파리가 COLRv1을 그리지 못해 COLRv0로 만든다.
+// iOS, iPadOS는 디스코드 iOS 앱처럼 기기 이모지를 쓰게, @font-face를 그 WebKit에만 있는 속성으로 가린다.
 // 결과: dashboard/src/assets/twemoji/(twemoji.woff2, NOTICE.txt, build.json), dashboard/src/twemoji.css(@font-face)
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
@@ -23,6 +22,7 @@ import { rangeOf } from "./unicode-range.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
+import { spdxHeader } from "./spdx-header.ts";
 
 const DASHBOARD = path.join(PROJECT.root, "dashboard");
 const TWEMOJI_DIR = path.join(DASHBOARD, "node_modules", "@discordapp", "twemoji");
@@ -36,7 +36,7 @@ const POST = path.join(import.meta.dirname, "twemoji-font.py");
 const FAMILY = "Musicbot Twemoji";
 /** 파이썬 도구. 바꾸면 결과가 달라질 수 있어 고정한다(build.json에 남는다) */
 const TOOLS = { nanoemoji: "0.16.0", picosvg: "0.23.0", fonttools: "4.65.0" };
-/** 1em = 1024. 너비와 위아래 합을 em과 같게 해야 그림이 글자 크기만 하다(nanoemoji 기본값은 1.17배) */
+/** 1em = 1024. 너비와 위아래 합을 em과 같게 해야 이미지가 글자 크기만 하다. 바닥은 기준선 0.1em 아래(Twemoji 권장 CSS와 같은 자리)다 */
 const METRICS = { upem: 1024, width: 1024, ascender: 922, descender: -102 };
 
 const { version: TWEMOJI } = JSON.parse(fs.readFileSync(path.join(TWEMOJI_DIR, "package.json"), "utf8")) as { version: string };
@@ -66,7 +66,7 @@ function run(command: string, args: string[], options: SpawnSyncOptions = {}) {
   return result;
 }
 
-/** 3.10 이상인 파이썬. PYTHON, python3, python, py -3 차례로 */
+/** 3.10 이상인 파이썬. PYTHON, python3, python, py -3 차례로 찾는다 */
 function findPython(): string[] {
   const candidates = [process.env.PYTHON ? [process.env.PYTHON] : [], ["python3"], ["python"], ["py", "-3"]].filter((one) => one.length);
   for (const [command, ...args] of candidates) {
@@ -85,7 +85,7 @@ function ensureTools() {
   run(bin("python"), ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", ...Object.entries(TOOLS).map(([name, version]) => `${name}==${version}`)]);
 }
 
-/** emoji-test.txt: 인자로 받은 파일, 없으면 unicode.org에서 */
+/** emoji-test.txt를 인자로 받은 파일에서, 없으면 unicode.org에서 읽는다 */
 async function emojiTest(): Promise<string> {
   const given = process.argv[2];
   const text = given ? fs.readFileSync(given, "utf8") : await (await fetch(`https://unicode.org/Public/emoji/${EMOJI}/emoji-test.txt`)).text();
@@ -160,7 +160,7 @@ async function main() {
   );
   fs.writeFileSync(path.join(OUT_DIR, "build.json"), `${JSON.stringify({ twemoji: TWEMOJI, emoji: EMOJI, tools: TOOLS, metrics: METRICS }, null, 2)}\n`);
 
-  const body = `/* ${FAMILY}: Twemoji ${TWEMOJI} 그림(CC BY 4.0, assets/twemoji/NOTICE.txt)을 컬러 글꼴로 바꾼 수정본. style.css의 --font-sans, --font-discord 맨 앞에 둔다.
+  const body = `${spdxHeader("block")}/* ${FAMILY}: Twemoji ${TWEMOJI} 그림(CC BY 4.0, assets/twemoji/NOTICE.txt)을 컬러 글꼴로 바꾼 수정본. style.css의 --font-sans, --font-discord 맨 앞에 둔다.
    손으로 고치지 않는다: node scripts/build-twemoji-font.ts가 만든다. 범위는 글꼴에 든 문자(이모지와 그 순서열 부속 문자)뿐이라 보통 글은 이 글꼴을 기다리지 않는다.
    iOS, iPadOS(-webkit-touch-callout은 그 WebKit에만 있다)에서는 정의하지 않아 기기 이모지로 그리고 글꼴을 다운로드하지 않는다.
    block: 글꼴이 오기 전 이모지 자리만 비워 둔다(OS 이모지가 보였다가 바뀌지 않게) */

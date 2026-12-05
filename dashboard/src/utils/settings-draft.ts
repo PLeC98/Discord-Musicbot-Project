@@ -1,5 +1,7 @@
-// 서버 설정 화면의 저장 순서와 값 합치기. 화면(ServerSettingsView)은 요청 함수와, 고치는 값을 키마다 읽고 쓰는 함수만 넘긴다.
-// 언제 무엇을 보낼지, 응답과 다시 읽은 값을 어떻게 반영할지는 여기서 정한다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 서버 설정 화면의 저장 순서와 값 합치기. 화면은 요청 함수와, 고치는 값을 키마다 읽고 쓰는 함수만 넘긴다.
 // 기준값(base)은 서버가 준 값, 고치는 값(draft)은 화면의 입력이다. 두 값이 다른 키가 고친 키다.
 
 import { keysOf, sameValue, valueAt, withValue, type SettingsKey, type SettingsValues } from "../../../src/rules/guild-settings-values.ts";
@@ -43,7 +45,7 @@ function patchOf(base: SettingsValues, draft: SettingsValues, keys: readonly Set
 /** 합친 결과. touched: 고치는 값이 바뀐 키(화면은 그 키의 입력만 고쳐 쓴다) */
 type Merged = { base: SettingsValues; draft: SettingsValues; touched: SettingsKey[] };
 
-/** 저장 응답을 반영한다. 보낸 키만 기준값을 응답 값으로 바꾸고, 고치는 값이 보낸 그대로면 그것도 응답 값으로 바꾼다(서버가 필터링한 역할이 화면에서도 빠지게). 그사이 또 고쳤으면 둔다 */
+/** 저장 응답을 반영한다. 보낸 키는 기준값을, 그사이 또 고치지 않았으면 고치는 값도 응답 값으로 바꾼다(서버가 필터링한 역할이 화면에서도 빠지게) */
 function acceptSaved(base: SettingsValues, draft: SettingsValues, sent: SettingsValues, values: SettingsValues): Merged {
   const touched: SettingsKey[] = [];
   for (const key of keysOf(sent)) {
@@ -56,7 +58,7 @@ function acceptSaved(base: SettingsValues, draft: SettingsValues, sent: Settings
   return { base, draft, touched };
 }
 
-/** 충돌 응답을 반영한다. 충돌한 키만 기준값과 고치는 값을 지금 값으로 바꾼다(고치던 값은 버린다) */
+/** 충돌 응답을 반영한다. 충돌한 키만 기준값과 고치는 값을 현재 값으로 바꾼다(고치던 값은 버린다) */
 function acceptConflict(base: SettingsValues, draft: SettingsValues, { conflicts, current }: SettingsConflict): Merged {
   for (const key of conflicts) {
     base = withValue(base, key, valueAt(current, key));
@@ -67,7 +69,7 @@ function acceptConflict(base: SettingsValues, draft: SettingsValues, { conflicts
 
 /**
  * 다시 읽은 값을 반영한다. 고치는 중이 아닌 키만 기준값과 고치는 값을 함께 바꾼다(기준값만 바꾸면 고친 키로 잡혀 옛 값을 다시 저장한다).
- * 새로 보인 카드의 키는 둘을 함께 채우고, 사라진 카드의 키는 둘에서 뺀다(이제 고칠 수 없다)
+ * 새로 표시된 카드의 키는 둘을 함께 채우고, 사라진 카드의 키는 둘에서 뺀다(이제 고칠 수 없다)
  */
 function mergeRefresh(base: SettingsValues, draft: SettingsValues, fresh: SettingsValues): Merged {
   const touched: SettingsKey[] = [];
@@ -158,9 +160,9 @@ const lostView = (error: unknown) => statusOf(error) === 403 || GONE_CODES.inclu
 type SaverIO = {
   /** PATCH를 보내고 응답(values)을 돌려준다 */
   send(patch: SettingsPatch): Promise<SettingsSaved>;
-  /** GET */
+  /** 설정을 다시 읽는다 */
   fetch(): Promise<GuildSettings>;
-  /** 화면 입력의 지금 값(보이는 카드의 키만) */
+  /** 화면 입력의 현재 값(보이는 카드의 키만) */
   read(): SettingsValues;
   /** 주어진 키의 화면 입력을 넘겨받은 값으로 고쳐 쓴다 */
   write(values: SettingsValues, keys: readonly SettingsKey[]): void;
@@ -176,8 +178,8 @@ type SaverIO = {
 };
 
 /**
- * 저장 컨트롤러. 요청(저장, 다시 읽기, 켜고 끄기)은 큐에서 한 번에 하나씩 처리한다(보낸 순서대로 응답을 받는다).
- * 저장은 보낼 키가 있고 그 패치가 마지막으로 실패한 패치와 다를 때만 예약한다(실패한 저장을 되풀이하지 않게 한다. 떠날 때만 한 번 더 보낸다)
+ * 저장 컨트롤러. 요청(저장, 다시 읽기, 켜고 끄기)은 큐에서 한 번에 하나씩 보낸다.
+ * 마지막으로 실패한 패치와 같은 저장은 예약하지 않는다(떠날 때만 한 번 더 보낸다)
  */
 function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
   let base: SettingsValues = {};
@@ -215,7 +217,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
   }
 
   function adopt(data: GuildSettings) {
-    // 입력은 바뀌기 전의 기본 구간을 기준으로 읽는다. 새 기본 구간을 기준으로 읽으면 화면에 남은 옛 기본 구간이 고친 값으로 잡혀 서버 값으로 굳는다
+    // 입력은 바뀌기 전의 기본 구간으로 읽는다. 새 기본 구간으로 읽으면 화면에 남은 옛 기본 구간이 고친 값으로 잡혀 서버 값으로 굳는다
     const current = draft();
     defaults = data.sponsorblock?.defaultCategories ?? [];
     const merged = mergeRefresh(base, current, valuesOf(data));
@@ -275,7 +277,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
     if (sendableKeys(base, draft(), holds()).length) edited(0);
   }
 
-  /** 사람이 입력을 바꿨을 때 부른다. 잠시 뒤 저장을 예약한다 */
+  /** 사람이 입력을 바꿨을 때 호출한다. 잠시 뒤 저장을 예약한다 */
   function edited(delay = debounceMs) {
     if (stopped) return;
     clearTimeout(timer);
@@ -300,7 +302,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
     },
     /** 켜고 끄기처럼 따로 보내는 요청도 같은 큐에 넣는다 */
     run: (work: () => Promise<void>) => enqueue(work),
-    /** 떠나기 전에 부른다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 돌려준다 */
+    /** 떠나기 전에 호출한다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 돌려준다 */
     async flush(): Promise<SettingsKey[]> {
       clearTimeout(timer);
       if (!stopped) await enqueue(() => save(true));

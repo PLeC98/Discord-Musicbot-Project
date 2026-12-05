@@ -1,6 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/guild-access.ts, routes/player.ts, routes/guild-settings.ts: 서버 경로가 상태를 바꾸기 직전에 로그인 세션을 확인하는 연결.
-// 실제 세션 저장소를 거친다(test/helpers/real-session). 확인 바로 앞에서 도는 가짜(멤버 조회, 채널 찾기, 곡 찾기)가 그 세션을 다른 기기에서 끝내면
-// 경로는 401 login-required로 응답하고 아무것도 바꾸지 않는다. 확인을 통과한 경우의 처리는 dashboard-validation, dashboard-join, dashboard-autoplay, dashboard-settings가 본다
+// 확인 바로 앞에서 도는 가짜(멤버 조회, 채널 찾기, 곡 찾기)가 그 세션을 다른 기기에서 끝내면 401 login-required로 응답하고 아무것도 바꾸지 않는다
 
 import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -53,8 +55,8 @@ const track = (title: string, id = title) => ({ id, title, artist: "가수", dur
 // 곡을 틀고 있는 플레이어. 텍스트 채널을 정하지 않았다
 function playingPlayer() {
   return fakePlayer({
-    autoplay: false as string | false,
-    setAutoplay(genre: string | false) {
+    autoplay: "off" as string,
+    setAutoplay(genre: string) {
       changes.push(`autoplay ${genre}`);
       this.autoplay = genre;
     },
@@ -67,7 +69,7 @@ function playingPlayer() {
     currentTrack: track("곡"),
     queue: [],
     previousTracks: [],
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "playing" } },
     getCurrentTime: () => 0,
@@ -89,7 +91,7 @@ function stalePlayer() {
     queue: [],
     previousTracks: [],
     volume: 50,
-    loop: false,
+    loop: "off",
     pause: { userPaused: false, heldBy: null },
     audioPlayer: { state: { status: "idle" } },
     getCurrentTime: () => 0,
@@ -98,7 +100,7 @@ function stalePlayer() {
 }
 
 const players = new Map<string, Player>();
-const bot = fakeBot({ client: { isReady: () => true, user: { id: "bot" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, players, panels: { panelChannel: async () => null, updatePlaying: async () => {} } });
+const bot = fakeBot({ client: { isReady: () => true, user: { id: "bot" }, guilds: { cache: new Map([[GUILD_ID, guild]]) } }, players, panels: { noticeChannel: async () => null, updatePlaying: async () => {} } });
 fakeAdder(bot, async () => {
   changes.push("add");
   return { success: true, placed: { count: 1, position: 1, collection: null, total: null, skipped: 0, first: track("추가곡") } };
@@ -175,7 +177,7 @@ test("자동재생: 전용 채널을 찾는 사이 세션이 끝나면 401이고
   const r = await who.call("POST", `/api/guilds/${GUILD_ID}/player/autoplay`, { genre });
   assert.ok(at.channel.fired, "채널 찾기에서 세션을 끝냈다");
   assert.deepEqual(outcome(r), ENDED);
-  assert.equal(player.autoplay, false);
+  assert.equal(player.autoplay, "off");
 });
 
 test("곡 추가: 곡을 찾는 사이 세션이 끝나면 401이고 곡을 넣지 않는다", async () => {

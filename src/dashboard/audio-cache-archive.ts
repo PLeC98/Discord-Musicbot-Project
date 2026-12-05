@@ -1,13 +1,16 @@
-// 오디오 캐시 백업(설정 내보내기의 audio-cache 종류). ZIP의 audio-cache/ 아래에 캐시 파일(files/<캐시 파일 이름>)과 마지막 항목의 행 목록(rows.json).
-// 행 목록: 담은 캐시 파일의 행, 링크 데이터 전부(곡 파일 없이 내보내도 같다), 직접 지정한 음원, 연령 제한, SponsorBlock 구간(불러오기에서 선택한다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 오디오 캐시 백업(설정 내보내기의 audio-cache 종류). ZIP의 audio-cache/ 아래에 캐시 파일(files/<캐시 파일 이름>)과 마지막 항목으로 행 목록(rows.json)을 담는다.
+// 행 목록: 담은 캐시 파일의 행, 링크 데이터 전부, 직접 지정한 음원, 연령 제한, SponsorBlock 구간. 불러오기에서 종류를 고른다.
 // 스포티파이 익명 상태, 재생 테스트 결과는 담지 않는다. 곡 파일 없이 내보내면(files=0) 캐시 파일 행도 담지 않는다.
-// 내보내는 동안 담을 파일을 지킨다(퇴거, 삭제, 초기화가 지우지 않게, audioCache.holdForExport). 그래도 사라진 파일은 건너뛰고 행 목록에서 뺀다.
+// 내보내는 동안 담을 파일은 퇴거, 삭제, 초기화가 지우지 않게 지킨다. 그래도 사라진 파일은 건너뛰고 행 목록에서 뺀다.
 // 불러오기는 합친다(쓰는 봇에 더하는 것이 흔하고, 빈 봇으로 옮길 때도 합치기가 곧 바꾸기다):
-//   캐시 파일       없는 것만 불러온다(재생 수, 마지막 재생은 큰 쪽). 캐시 상한(크기, 수)과 남은 디스크까지, 퇴거 점수가 낮은 것부터
+//   캐시 파일       없는 것만 불러온다(재생 수, 마지막 재생은 큰 쪽). 캐시 상한(크기, 수)과 남은 디스크까지 퇴거 점수가 낮은 것부터 받는다
 //   링크 데이터     이 봇의 행을 둔다(더 새 결과). 음원이 같으면 확인된 제목을 앞세운다
 //   직접 지정한 음원 파일의 것으로 덮는다(운영자가 정한 것을 불러온다)
 //   연령 제한, SponsorBlock 합친다
-// 연령 제한을 먼저 불러온다(퇴거 점수가 읽는다). 파일은 임시 이름으로 받아 옮긴다(받는 동안 정리가 지우지 않게 지킨다). 설정 DB가 아니라 스냅샷을 뜨지 않는다.
+// 연령 제한을 먼저 불러온다(퇴거 점수 계산이 읽는다). 설정 DB가 아니라 스냅샷을 뜨지 않는다.
 
 import { rule, type RuleProblem } from "../rules/rule-problem.ts";
 import { ruleLogText } from "../rules/text/index.ts";
@@ -95,7 +98,7 @@ function exportProblem(withFiles: boolean): { code: "archive-too-many-files"; ma
 
 /**
  * 내보낼 항목(settings.json 다음에 붙인다): 캐시 파일(파일째), 마지막에 실제로 담은 파일만 적은 행 목록.
- * release는 다 보냈거나 끊겼을 때 지킴을 푼다(여러 번 불러도 된다)
+ * release는 다 보냈거나 끊겼을 때 지킴을 푼다(여러 번 호출해도 된다)
  */
 function exportInputs({ withFiles }: { withFiles: boolean }): { inputs: ZipInput[]; release: () => void } {
   const files = withFiles ? cachedRows() : [];
@@ -136,14 +139,14 @@ function readBundle(file: string): Bundle {
   }
 }
 
-/** 캐시 파일을 둘 드라이브에 쓸 수 있는 크기: 남은 크기에서 최소 여유 공간(적어도 남겨 둘 몫). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다(새로 설치한 봇, 기동 시의 합치기) */
+/** 캐시 드라이브에 쓸 수 있는 크기(남은 크기에서 남겨 둘 몫을 뺀 것). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다 */
 function roomForCache() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   return Math.max(0, (freeBytesOf(audioCache.cacheDir()) ?? 0) - Math.max(KEEP_FREE_BYTES, config.cache.minFreeDiskBytes));
 }
 
 /**
- * 불러올 캐시 파일: 이 봇에 없고 ZIP에 파일이 있는 것을 퇴거 점수가 낮은 것부터, 캐시 상한(크기, 수)과 남은 디스크까지.
+ * 불러올 캐시 파일을 고른다: 이 봇에 없고 ZIP에 파일이 있는 것을 퇴거 점수가 낮은 것부터 캐시 상한(크기, 수)과 남은 디스크까지.
  * existing: 이 봇에 이미 있다(받는 중 포함), over: 상한 밖
  */
 function planFiles(bundle: Bundle, moreAge: Iterable<string>) {
@@ -223,7 +226,7 @@ async function importFile(zipped: ReturnType<typeof openZip>, entry: ZipItem, ro
   }
 }
 
-// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로. 옮긴 수
+// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로 합친다. 옮긴 수를 돌려준다
 async function importFiles(file: string, bundle: Bundle) {
   const plan = planFiles(bundle, []);
   for (const row of plan.existing) audioCache.mergePlays(row.audioKey, row.plays, row.lastPlayedAt);

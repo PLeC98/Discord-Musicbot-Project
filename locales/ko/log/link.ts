@@ -1,4 +1,7 @@
-// 로그 문구: 직접 링크와 스트림(link 분류). HLS 재생목록 읽기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 직접 링크와 스트림(link 분류)
 
 const link = {
   hlsSequenceTooBig: ({ value }: { value: string }) => `HLS 순번이 다룰 수 있는 크기를 넘음(${value})`,
@@ -24,8 +27,8 @@ const link = {
   bodyChanged: () => `본문이 바뀜(검증값이 다름)`,
   refetchedTotalChanged: ({ totalBytes, size }: { totalBytes: number; size: number }) => `다시 받은 본문의 전체 크기가 다름: 처음 ${totalBytes}B, 지금 ${size}B`,
   ignoredRangeDiscardOverCap: ({ discardBytes, maxBytes }: { discardBytes: number; maxBytes: number }) => `서버가 구간을 무시해서, 버릴 앞부분(${discardBytes}B)이 상한(${maxBytes}B)을 넘음`,
-  /** contentRange: 받은 Content-Range(없으면 null) */
   resumedRangeMismatch: ({ offsetBytes, contentRange }: { offsetBytes: number; contentRange: string | null }) => `이어 받은 구간이 어긋남: ${offsetBytes}B부터 요청, ${contentRange ?? "Content-Range 없음"}`,
+  icyBlockLost: ({ url }: { url: string }) => `라디오 곡 제목 블록의 간격이 어긋나 이 연결에서는 제목을 읽지 않음: ${url}`,
   shoutcastV1: ({ url }: { url: string }) => `옛 SHOUTcast(ICY 첫 줄) 방송: ${url}`,
   directUnplayable: () => `재생할 수 없는 링크`,
   notAudioLink: ({ kind }: { kind: string }) => `음원이 아닌 링크(${kind})`,
@@ -49,7 +52,6 @@ const link = {
   listTooDeep: () => `목록이 너무 깊음`,
   listEmpty: () => `빈 목록`,
   hlsChunkNotBytes: ({ type }: { type: string }) => `세그먼트 본문의 청크가 바이트가 아님(${type})`,
-  /** contentRange: 서버가 보낸 Content-Range(없으면 null) */
   hlsRangeMismatch: ({ offset, contentRange }: { offset: number; contentRange: string | null }) => `HLS 서버가 요청한 구간(${offset}부터)이 아닌 곳을 보냄(${contentRange ?? "Content-Range 없음"})`,
   hlsProgress: ({ live, sent, lastSequence, reloads }: { live: boolean; sent: number; lastSequence: number; reloads: number }) => `HLS ${live ? "라이브" : "VOD"} · 세그먼트 ${sent}개 내보냄 · 마지막 순번 ${lastSequence}${live ? ` · 목록 다시 받음 ${reloads}회` : ""}`,
 };

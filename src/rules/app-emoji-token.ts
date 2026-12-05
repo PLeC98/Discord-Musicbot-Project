@@ -1,9 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정에 적어 두는 앱 이모지 토큰(디스코드 형식 <:이름:id>, 움직이면 <a:이름:id>)을 찾고 보낼 글로 바꾼다.
-// 봇(음성 상태, 공지, 장르 메뉴)과 대시보드(입력란, 미리보기, 장르 칸)가 같은 함수를 쓴다. 대시보드 빌드가 거쳐 가므로 아무것도 부르지 않는다.
+// 봇과 대시보드가 같은 함수를 쓴다. 대시보드 빌드가 거쳐 가므로 다른 모듈을 import하지 않는다.
 // 찾는 순서: id(스노플레이크는 다시 쓰이지 않아 살아 있으면 늘 맞다) → 이름(다시 올려 id가 바뀐 아이콘, 다른 봇에서 옮겨 온 장르 파일)
 // → 아이콘의 옛 이름(새 이름, 또는 빠진 아이콘의 유니코드) → 지금 아이콘 이름이면 그 유니코드(동기화 전, 실패) → 없음
 
-/** 앱 이모지 하나 */
 type AppEmoji = { id: string; name: string; animated: boolean };
 /** 찾을 때 쓰는 것. former: 아이콘의 옛 이름(ui/icons의 FORMER_EMOJIS), iconUnicode: 지금 아이콘 이름의 유니코드. 대시보드는 없이 쓴다 */
 type EmojiBook = {
@@ -37,7 +39,7 @@ function tokensIn(text: string, book: EmojiBook): Array<{ from: number; to: numb
   return [...text.matchAll(TOKEN)].map((m) => ({ from: m.index, to: m.index + m[0].length, name: m[2], id: m[3], found: find(book, m[2], m[3]) }));
 }
 
-/** 디스코드로 보낼 글: 토큰을 지금 이모지의 토큰으로, 없으면 대신 쓸 유니코드나 빈 글로 */
+/** 디스코드로 보낼 글. 토큰을 지금 이모지의 토큰으로 바꾸고, 없으면 대신 쓸 유니코드나 빈 글로 바꾼다 */
 function toDiscordText(text: string, book: EmojiBook): string {
   return text.replace(TOKEN, (_whole, _a: string, name: string, id: string) => {
     const found = find(book, name, id);

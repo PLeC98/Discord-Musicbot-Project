@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버별 설정(settings.db의 guild_settings). 서버마다 JSON 문서 하나. 쓰기는 update 한 곳에서 한 트랜잭션으로 한다. 읽은 값은 메모리에 담아 두고, 설정이 바뀌면 리스너에 알린다.
 
 import logger from "../infra/log/logger.ts";
@@ -19,10 +22,10 @@ const PLAYLIST_ADD_CEILING = 1000;
 /** 서버별 SponsorBlock 설정. null은 전역을 따른다 */
 type SponsorBlockSetting = { enabled: boolean | null; categories: string[] | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => settingsDb.get();
 
-// 열기 전에 부른 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니니 기본값으로 삼키지 않는다
+// 열기 전에 호출한 것은 조립 순서가 틀린 것이다. 그 서버의 설정이 없다는 뜻이 아니니 기본값으로 삼키지 않는다
 function unlessNotOpen(error: unknown) {
   if (codeOf(error) === "DB_NOT_OPEN") throw error;
 }
@@ -36,6 +39,7 @@ const FIELDS = {
   agePlace: z.enum(AGE_PLACES),
   volume: z.number().int().min(0).max(VOLUME_MAX),
   normalize: z.boolean(),
+  recapNotice: z.boolean(),
   language: z.enum(KNOWN_TAGS),
 };
 type GuildDoc = { [K in keyof typeof FIELDS]?: z.infer<(typeof FIELDS)[K]> };
@@ -88,14 +92,14 @@ const FIELD_LABEL: Readonly<Record<GuildField, string | LogText>> = {
   agePlace: L.guild.fieldAgePlace(),
   volume: L.guild.fieldVolume(),
   normalize: L.guild.fieldNormalize(),
+  recapNotice: L.guild.fieldRecapNotice(),
   language: L.guild.fieldLanguage(),
 };
 
 /**
- * update에 넘기는 패치. 빠진 필드는 그대로 두고, null이면 그 필드를 지운다(기본값으로 돌아간다).
- * djRoleIds가 []이면 지운다. sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다.
- * agePlace가 "channel", volume이 기본 볼륨, normalize가 false면 기본값이라 문서에서 뺀다.
- * language는 봇 기본 언어와 같아도 남긴다(봇 기본 언어가 바뀌어도 그 서버가 고른 언어가 따라 바뀌지 않게). null이면 봇 기본 언어를 따른다
+ * update에 넘기는 패치. 빠진 필드는 그대로 두고, null이면 그 필드를 삭제한다(기본값으로 돌아간다). djRoleIds는 []여도 삭제한다.
+ * sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다. agePlace가 "channel", volume이 기본 볼륨, normalize가 false, recapNotice가 true면 기본값이라 문서에서 뺀다.
+ * language는 봇 기본 언어와 같아도 남긴다(봇 기본 언어가 바뀌어도 서버가 선택한 언어가 따라 바뀌지 않게)
  */
 type GuildPatch = {
   botChannelId?: string | null;
@@ -105,6 +109,7 @@ type GuildPatch = {
   agePlace?: AgePlace;
   volume?: number;
   normalize?: boolean;
+  recapNotice?: boolean;
   language?: Language | null;
 };
 
@@ -121,10 +126,10 @@ const STORED: { [F in GuildField]: (value: Exclude<GuildPatch[F], undefined>, do
   agePlace: (value) => (value === "channel" ? undefined : value),
   volume: (value) => (value === VOLUME_BASE ? undefined : value),
   normalize: (value) => (value ? true : undefined),
+  recapNotice: (value) => (value ? undefined : false),
   language: (value) => value ?? undefined,
 };
 
-// 패치를 반영한 새 문서
 function applyPatch(doc: GuildDoc, patch: GuildPatch): GuildDoc {
   const next: Record<string, unknown> = { ...doc };
   for (const field of GUILD_FIELDS) {
@@ -235,7 +240,6 @@ const table = {
     writePatch(guildId, { volume: level });
   },
 
-  /** 볼륨 정규화 켜짐 여부. 미설정이면 끔 */
   getNormalize(guildId: string): boolean {
     return readDoc(guildId).normalize ?? false;
   },
@@ -243,6 +247,16 @@ const table = {
   /** 끄면(기본값) 필드를 뺀다 */
   setNormalize(guildId: string, on: boolean) {
     writePatch(guildId, { normalize: on });
+  },
+
+  /** 연간 리캡 공지를 올리는가(기본 켬) */
+  getRecapNotice(guildId: string): boolean {
+    return readDoc(guildId).recapNotice ?? true;
+  },
+
+  /** 켜면(기본값) 필드를 뺀다 */
+  setRecapNotice(guildId: string, on: boolean) {
+    writePatch(guildId, { recapNotice: on });
   },
 
   /** 서버 언어. 정하지 않았으면 null(봇 기본 언어를 따른다) */
@@ -268,11 +282,11 @@ function removeAll() {
 }
 
 // 서버, 필드마다 담아 두는 값. 키는 `${guildId}_${필드}`
-type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: number | null; sb: SponsorBlockSetting; agePlace: AgePlace; volume: number | null; normalize: boolean; language: Language | null };
+type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: number | null; sb: SponsorBlockSetting; agePlace: AgePlace; volume: number | null; normalize: boolean; recapNotice: boolean; language: Language | null };
 
 const cache = new Map<string, Cached[keyof Cached]>();
 
-/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤(불러오기, 초기화, 테스트가 임시 DB에 바로 쓴 뒤) */
+/** 읽어 둔 것을 버린다. 표를 통째로 바꾼 뒤에 호출한다 */
 function forgetCache() {
   cache.clear();
 }
@@ -294,6 +308,7 @@ const CACHED_AS: { [F in GuildField]: (doc: GuildDoc) => [keyof Cached, Cached[k
   agePlace: (doc) => ["agePlace", doc.agePlace ?? "channel"],
   volume: (doc) => ["volume", doc.volume ?? null],
   normalize: (doc) => ["normalize", doc.normalize ?? false],
+  recapNotice: (doc) => ["recapNotice", doc.recapNotice ?? true],
   language: (doc) => ["language", (doc.language as Language | undefined) ?? null],
 };
 
@@ -305,7 +320,7 @@ function rememberField(guildId: string, doc: GuildDoc, field: GuildField) {
 type ChangeListener = (guildId: string, fields: GuildField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 서버 설정이 바뀌어 커밋된 뒤 부를 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 서버 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -326,10 +341,8 @@ function announce(guildId: string, fields: GuildField[]) {
 type Updated = { ok: true; changed: GuildField[]; doc: GuildDoc } | { ok: false; conflicts: SettingsKey[]; doc: GuildDoc };
 
 /**
- * 받은 필드를 한 트랜잭션으로 쓴다. 바뀐 것이 없으면 쓰지 않는다.
- * check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 돌려준다. 돌려준 키가 없으면 쓴다.
- * 커밋 뒤에는 바뀐 것이 없어도 패치에 든 필드의 캐시를 문서 값으로 채운다(읽기 실패로 남은 낡은 값을 고친다). 그다음 바뀐 필드를 알린다.
- * 쓰기에 실패하면 원래 오류를 그대로 던지고 캐시는 건드리지 않는다
+ * 받은 필드를 한 트랜잭션으로 쓰고(바뀐 것이 없으면 쓰지 않는다) 커밋 뒤 바뀐 필드를 알린다. check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 돌려준다(돌려주면 쓰지 않는다).
+ * 커밋 뒤에는 바뀐 것이 없어도 패치에 든 필드의 캐시를 문서 값으로 채운다(읽기 실패로 남은 낡은 값을 고친다). 쓰기에 실패하면 원래 오류를 던지고 캐시는 건드리지 않는다
  */
 function update(guildId: string, patch: GuildPatch, check?: (doc: GuildDoc) => SettingsKey[]): Updated {
   const result = conn().transaction((): Updated => {
@@ -352,13 +365,12 @@ function read(guildId: string): GuildDoc {
   return readDoc(guildId);
 }
 
-// 아래 얇은 쓰기 함수들이 함께 쓰는 부분. 바뀐 필드를 돌려준다
 const write = (guildId: string, patch: GuildPatch): GuildField[] => {
   const result = update(guildId, patch);
   return result.ok ? result.changed : [];
 };
 
-// 아래 set*, clear*, saveVolume은 update를 부르고 바뀐 필드를 돌려준다. 실패하면 예외를 던진다
+// 아래 set*, clear*, saveVolume은 update를 호출하고 바뀐 필드를 돌려준다. 실패하면 예외를 던진다
 
 async function setBotChannel(guildId: string, channelId: string) {
   return write(guildId, { botChannelId: channelId });
@@ -429,14 +441,14 @@ async function getPlaylistAddMax(guildId: string): Promise<number | null> {
   }
 }
 
-/** null이면 기본값으로 되돌린다. 범위 검사는 호출부가 한다(명령, 대시보드가 사용자에게 알린다) */
+/** null이면 기본값으로 되돌린다. 범위 검사는 호출부가 한다 */
 async function setPlaylistAddMax(guildId: string, count: number | null | undefined) {
   return write(guildId, { playlistAddMax: count ?? null });
 }
 
 /**
  * 실제로 쓸 값. 읽을 때마다 범위로 자른다. 서버가 200을 정한 뒤 운영자가 대기열 상한을 줄일 수 있어서다.
- * DB가 열리지 않았으면 읽지 않고 기본값을 쓴다(DB를 열지 않고 부르는 테스트).
+ * DB가 열리지 않았으면 읽지 않고 기본값을 쓴다(DB를 열지 않고 호출하는 테스트).
  */
 function resolvePlaylistAddMax(guildId: string): number {
   const { min, max, default: fallback } = playlistAddLimits();
@@ -455,7 +467,7 @@ function resolvePlaylistAddMax(guildId: string): number {
 
 // ── 연령 제한 콘텐츠를 틀 곳 ──
 
-/** 이 서버에서 연령 제한 콘텐츠를 틀 곳. 곡을 찾거나 틀 때마다 부르므로 메모리에 담는다. DB가 열리지 않았거나 못 읽으면 기본(연령 제한 채널에서만) */
+/** 이 서버에서 연령 제한 콘텐츠를 틀 곳. 곡을 찾거나 틀 때마다 호출하므로 메모리에 담는다. DB가 열리지 않았거나 못 읽으면 기본(연령 제한 채널에서만) */
 function resolveAgePlace(guildId: string): AgePlace {
   const hit = cached(guildId, "agePlace");
   if (hit !== undefined) return hit;
@@ -491,7 +503,7 @@ function resolveVolume(guildId: string): number {
   return stored ?? VOLUME_BASE;
 }
 
-/** 볼륨을 바꾸고 멈춘 뒤 부른다(usecases/controls). 다음에 새로 틀 때 이 값으로 시작한다 */
+/** 볼륨을 바꾸고 멈춘 뒤 호출한다(usecases/controls). 다음에 새로 틀 때 이 값으로 시작한다 */
 async function saveVolume(guildId: string, level: number) {
   return write(guildId, { volume: level });
 }
@@ -499,8 +511,8 @@ async function saveVolume(guildId: string, level: number) {
 // ── 볼륨 정규화 ──
 
 /**
- * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다(초당 50번) 부르므로 메모리에 담는다.
- * 못 읽으면 끔으로 기억하고 오류 로그를 한 번만 남긴다(다음에 바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 끔
+ * 이 서버의 볼륨 정규화 켜짐 여부. 재생이 프레임마다 호출하므로 메모리에 담는다.
+ * 못 읽으면 끔으로 기억하고 오류 로그를 한 번 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 끔
  */
 function resolveNormalize(guildId: string): boolean {
   const hit = cached(guildId, "normalize");
@@ -520,11 +532,31 @@ async function setNormalize(guildId: string, on: boolean) {
   return write(guildId, { normalize: on });
 }
 
+/** 이 서버에 연간 리캡 공지를 올리는가. 못 읽으면 끔으로 본다(공지를 올리지 않는 쪽) */
+function resolveRecapNotice(guildId: string): boolean {
+  const hit = cached(guildId, "recapNotice");
+  if (hit !== undefined) return hit;
+  let value: boolean;
+  try {
+    value = table.getRecapNotice(guildId);
+  } catch (error) {
+    if (codeOf(error) === "DB_NOT_OPEN") throw error;
+    log.error(L.guild.recapNoticeReadFailed(), error);
+    return false;
+  }
+  remember(guildId, "recapNotice", value);
+  return value;
+}
+
+async function setRecapNotice(guildId: string, on: boolean) {
+  return write(guildId, { recapNotice: on });
+}
+
 // ── 서버 언어 ──
 
 /**
- * 이 서버가 고른 언어. 공개 메시지를 그릴 때마다(재생 패널은 5초마다) 부르므로 메모리에 담는다. 정하지 않았으면 null.
- * 못 읽으면 null로 기억하고 오류 로그를 남긴다(다음에 바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 null
+ * 이 서버가 선택한 언어. 공개 메시지를 그릴 때마다 호출하므로 메모리에 담는다. 정하지 않았으면 null.
+ * 못 읽으면 null로 기억하고 오류 로그를 남긴다(바꾸거나 초기화하면 다시 읽는다). DB가 열리지 않았으면 null
  */
 function resolveLanguage(guildId: string): Language | null {
   const hit = cached(guildId, "language");
@@ -589,5 +621,5 @@ function resolveSponsorBlock(guildId: string): { enabled: boolean; categories: s
   };
 }
 
-export { table, update, read, onChanged, removeAll, FIELD_LABEL, forgetCache, guildCount, setBotChannel, getBotChannel, clearBotChannel, setDjRoles, getDjRoles, clearDjRoles, playlistAddLimits, getPlaylistAddMax, setPlaylistAddMax, resolvePlaylistAddMax, resolveAgePlace, setAgePlace, resolveVolume, saveVolume, resolveNormalize, setNormalize, getSponsorBlock, setSponsorBlock, resolveSponsorBlock, resolveLanguage, setLanguage };
+export { table, update, read, onChanged, removeAll, FIELD_LABEL, forgetCache, guildCount, setBotChannel, getBotChannel, clearBotChannel, setDjRoles, getDjRoles, clearDjRoles, playlistAddLimits, getPlaylistAddMax, setPlaylistAddMax, resolvePlaylistAddMax, resolveAgePlace, setAgePlace, resolveVolume, saveVolume, resolveNormalize, setNormalize, resolveRecapNotice, setRecapNotice, getSponsorBlock, setSponsorBlock, resolveSponsorBlock, resolveLanguage, setLanguage };
 export type { SponsorBlockSetting, GuildDoc, GuildField, GuildPatch, Updated };

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ActionRowBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, type ButtonInteraction } from "discord.js";
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "events" });
@@ -40,7 +43,7 @@ const PANEL_ACTIONS: Record<string, (it: Press, player: Player) => unknown> = {
 const PANEL_ENABLED: Partial<Record<string, () => boolean>> = { highlight: () => config.sponsorblock.enabled };
 
 // 재생 패널의 버튼. 플레이어가 있고 패널의 세션이 지금 세션이어야 한다.
-// 동일 음성 채널, 계층 검사는 핸들러가 부르는 controls가 한다. 대기열 보기는 검사 없이 연다
+// 동일 음성 채널, 계층 검사는 핸들러가 호출하는 controls가 한다. 대기열 보기는 검사 없이 연다
 async function handlePanelButton(interaction: Press, { players }: BotContext) {
   const player = players.get(interaction.guild.id);
   if (!player) return noticeSelf(interaction, privateText(interaction).errors.notice("no-song"));
@@ -71,7 +74,7 @@ function volumeModal(T: BotText, current: number) {
   return new ModalBuilder().setCustomId(customId(PANEL, "volume")).setTitle(t.title).addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(volumeInput));
 }
 
-// /system의 새로고침: 같은 메시지를 현재 값의 이미지로 고친다(기존 첨부는 attachments: []로 비운다)
+// /system의 새로고침: 같은 메시지를 현재 값의 이미지로 고친다
 async function handleSystemRefresh(interaction: Press, bot: BotContext) {
   // /system과 동일하게 봇 운영자 전용
   if (!isBotOwner(interaction.user.id)) {
@@ -94,7 +97,7 @@ async function handleSystemRefresh(interaction: Press, bot: BotContext) {
   }
 }
 
-// custom_id 접두사로 구분한다. 플레이어 없이도 눌리는 것(새로고침, 다시 재기)과 재생 패널의 버튼. 대기열 화면의 버튼은 interactions/queue-handler
+// custom_id 접두사로 구분한다. 플레이어 없이도 눌리는 것(새로고침, 다시 재기)과 재생 패널의 버튼. 대기열 화면의 버튼은 interactions/queue-handler가 받는다
 const routes: Route[] = [
   route("button", customId(SYSTEM, "refresh"), handleSystemRefresh),
   route("button", customId(PING, "again"), (interaction) => pingAgain(interaction)),

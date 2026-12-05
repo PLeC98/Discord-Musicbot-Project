@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/events/interaction-create.ts: 봇이 만드는 모든 custom_id, 모달, 선택 메뉴가 정해진 핸들러 하나로 가고,
 // 정확히 한 번 응답하는지 본다. 두 번 응답하면 늦은 쪽이 40060으로 터지고, 아무도 응답하지 않으면 사용자는 "상호작용 실패"를 본다.
 
@@ -24,6 +27,8 @@ import { routes as searchPick } from "../../src/discord/interactions/search-pick
 import { routes as help } from "../../src/discord/interactions/help.ts";
 import { routes as queueHandler } from "../../src/discord/interactions/queue-handler.ts";
 import { routes as languageHandler } from "../../src/discord/interactions/language-handler.ts";
+import { routes as privacyHandler } from "../../src/discord/interactions/privacy-handler.ts";
+import { routes as recapHandler } from "../../src/discord/interactions/recap-handler.ts";
 import { pageModal } from "../../src/ui/queue-view.ts";
 import { homeView } from "../../src/discord/commands/help.ts";
 import { COMMANDS } from "../../src/discord/commands/index.ts";
@@ -39,10 +44,11 @@ after(() => store.close());
 const ROOT = path.join(import.meta.dirname, "..", "..");
 // 봇은 쉬고 있다(플레이어 없음). 명령은 테스트용 하나
 const BOT = fakeBot({ commands: new Map([["probe", { data: { name: "probe" }, execute: (i: { reply(p: object): unknown }) => i.reply({ content: "ok" }) }]]) });
-const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler };
+const OWNERS = { autoplay, buttonHandler, panelInputs, playlistMoreHandler, settingsPanelHandler, searchPick, help, queueHandler, languageHandler, privacyHandler, recapHandler };
 
-// dmSelect: DM의 문자열 메뉴(서버 밖)
-type Kind = "button" | "select" | "roleSelect" | "modal" | "command" | "dmSelect";
+// dmSelect, dmButton: DM의 문자열 메뉴, 버튼(서버 밖)
+type Kind = "button" | "select" | "roleSelect" | "modal" | "command" | "dmSelect" | "dmButton";
+const inDm = (kind: Kind) => kind === "dmSelect" || kind === "dmButton";
 const RESPONSES = ["reply", "deferReply", "deferUpdate", "update", "showModal", "followUp", "editReply"] as const;
 
 // 상호작용 하나. 응답한 방법을 적는다. 권한이 없는 평범한 사용자이고, 봇은 쉬고 있다(플레이어 없음)
@@ -52,7 +58,7 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     type: kind,
     customId,
     commandName: customId,
-    guildId: kind === "dmSelect" ? null : "g1",
+    guildId: inDm(kind) ? null : "g1",
     guild,
     user: { id: "u1", username: "u1", bot: false },
     member: { id: "u1", guild, user: { id: "u1" }, voice: { channel: null }, roles: { cache: new Map() }, permissions: { has: () => false } },
@@ -65,7 +71,7 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     replied: false,
     deferred: false,
     client: { user: { id: "bot", tag: "bot#0", username: "bot", displayAvatarURL: () => "https://example.invalid/a.png" }, guilds: { cache: new Collection([["g1", guild]]) } },
-    isButton: () => kind === "button",
+    isButton: () => kind === "button" || kind === "dmButton",
     isStringSelectMenu: () => kind === "select" || kind === "dmSelect",
     isRoleSelectMenu: () => kind === "roleSelect",
     isModalSubmit: () => kind === "modal",
@@ -73,8 +79,8 @@ function interaction(kind: Kind, customId: string, answered: string[]) {
     isAutocomplete: () => false,
     isRepliable: () => true,
     isFromMessage: () => true,
-    inGuild: () => kind !== "dmSelect",
-    inCachedGuild: () => kind !== "dmSelect",
+    inGuild: () => !inDm(kind),
+    inCachedGuild: () => !inDm(kind),
   };
   for (const name of RESPONSES) {
     it[name] = async () => {
@@ -117,15 +123,40 @@ const CASES: [Kind, string, string][] = [
   ["button", "setting:sb-toggle", "settingsPanelHandler"],
   ["button", "setting:age-all", "settingsPanelHandler"],
   ["button", "setting:close", "settingsPanelHandler"],
+  ["button", "setting:listen-toggle", "settingsPanelHandler"],
+  ["button", "setting:recap-notice", "settingsPanelHandler"],
+  ["button", "setting:listen-off", "settingsPanelHandler"],
+  ["button", "setting:listen-cancel", "settingsPanelHandler"],
+  ["button", "setting:listen-retention-ok:13", "settingsPanelHandler"],
   ["select", "autoplay:genre", "autoplay"],
   ["select", "panel:jump:s1", "panelInputs"],
   ["select", "setting:sb-cats", "settingsPanelHandler"],
+  ["select", "setting:listen-retention", "settingsPanelHandler"],
   ["select", "plm:ytp:PL1:10:a1:b:u1", "playlistMoreHandler"],
   ["select", "search:pick:u1", "searchPick"],
   ["select", "help:section", "help"],
   ["select", "language:me", "languageHandler"],
   ["select", "language:guild", "languageHandler"],
   ["dmSelect", "language:me", "languageHandler"],
+  ["button", "privacy:on", "privacyHandler"],
+  ["button", "privacy:delete", "privacyHandler"],
+  ["dmButton", "privacy:pause", "privacyHandler"],
+  ["select", "privacy:retention", "privacyHandler"],
+  ["dmSelect", "privacy:retention", "privacyHandler"],
+  ["select", "privacy:action", "privacyHandler"],
+  ["dmSelect", "privacy:action", "privacyHandler"],
+  ["dmButton", "privacy:delete-ok", "privacyHandler"],
+  ["dmButton", "privacy:cancel", "privacyHandler"],
+  ["dmButton", "privacy:retention-ok:13", "privacyHandler"],
+  ["select", "recap:period:guild:image", "recapHandler"],
+  ["dmSelect", "recap:period:me:detail", "recapHandler"],
+  ["select", "recap:chapter:guild:month:2026-10", "recapHandler"],
+  ["button", "recap:share:guild:month:2026-10", "recapHandler"],
+  ["button", "recap:open:guild:year:2026", "recapHandler"],
+  ["button", "recap:kind:guild:image:year:month:2026-10", "recapHandler"],
+  ["button", "recap:next:guild:artists:month:2026-10", "recapHandler"],
+  ["dmButton", "recap:mode:me:detail:year:2026", "recapHandler"],
+  ["dmButton", "recap:scope:guild:image:year:2026", "recapHandler"],
   ["button", "help:home", "help"],
   ["roleSelect", "setting:dj", "settingsPanelHandler"],
   ["modal", "panel:volume", "panelInputs"],
@@ -184,7 +215,7 @@ test("접두사가 여럿 맞으면 더 좁은 핸들러가 받는다(자동재�
 });
 
 // 새 핸들러를 만들고 위 목록에 안 넣으면 여기서 걸린다. 경로표의 핸들러마다 그것을 선택하는 custom_id가 목록에 있어야 한다
-test("경로표의 핸들러는 모두 위 목록에서 불린다", () => {
+test("경로표의 핸들러는 모두 위 목록에서 호출된다", () => {
   const unused = ROUTES.filter((r) => !CASES.some(([kind, id]) => kind === r.kind && routeOf(ROUTES, r.kind, id) === r));
   assert.deepEqual(
     unused.map((r) => `${r.kind} ${r.prefix}`),

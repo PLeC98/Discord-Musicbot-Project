@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/status/intents.ts: 봇 상태 탭의 특권 인텐트(로그인한 것과 지금 앱 설정)
 
 import { test, afterEach } from "node:test";

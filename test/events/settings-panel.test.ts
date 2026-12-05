@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/interactions/settings-panel-handler.ts, commands/setting: /setting 한 화면(DJ 역할, SponsorBlock, 연령 제한 콘텐츠).
-// 선택하거나 누르면 바로 저장하고 화면을 지금 값으로 다시 그린다. 봇 전체에서 끈 기능의 부분은 없다. 서버 설정은 진짜를 임시 DB로 쓴다.
+// 선택하거나 누르면 바로 저장하고 화면을 현재 값으로 다시 그린다. 봇 전체에서 끈 기능의 부분은 없다. 서버 설정은 진짜를 임시 DB로 쓴다.
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +11,8 @@ import { PermissionFlagsBits, type ButtonInteraction, type RoleSelectMenuInterac
 import { openTempStore, whenSettingsBroken } from "../helpers/temp-store.ts";
 import { interactionKind, type InteractionKind } from "../helpers/interaction-kind.ts";
 import { screenOf, textOf, selectOf } from "../helpers/cv2.ts";
+import { listeningOn } from "../../src/usecases/listening-settings.ts";
+import { guildRetention } from "../../src/usecases/listening-retention.ts";
 import { textFor } from "../../src/ui/text/index.ts";
 const KO = textFor("ko");
 const temp = openTempStore("settings-panel-");
@@ -74,7 +79,7 @@ function fakeInteraction(kind: InteractionKind, customId: string, { values = [] 
     values,
     guild,
     message: { id: "m1" },
-    member: { permissions: { has: (p: bigint) => canManage && p === PermissionFlagsBits.ManageGuild } },
+    member: { user: { tag: "관리자" }, permissions: { has: (p: bigint) => canManage && p === PermissionFlagsBits.ManageGuild } },
     ...interactionKind(kind),
     replied: false,
     deferred: false,
@@ -108,7 +113,7 @@ const run = async (ix: ReturnType<typeof fakeInteraction>) => {
 };
 const render = async () => ({ components: [await panel(KO, guild)] });
 
-test("한 화면에 세 부분. 컴포넌트 40, 글자 4000 한도 안", async () => {
+test("한 화면에 다섯 부분(DJ, SponsorBlock, 연령 제한, 청취 기록, 연간 리캡 공지). 컴포넌트 40, 글자 4000 한도 안", async () => {
   const shown = await render();
   const text = textOf(shown);
   assert.match(text, /### .*서버 설정/);
@@ -117,7 +122,7 @@ test("한 화면에 세 부분. 컴포넌트 40, 글자 4000 한도 안", async 
   assert.match(text, /연령 제한 콘텐츠/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:close"],
+    ["setting:sb-toggle", "setting:age-channel", "setting:age-all", "setting:listen-toggle", "setting:recap-notice", "setting:close"],
   );
   assert.ok(countOf(shown) <= 40, `컴포넌트 ${countOf(shown)}`);
   assert.ok([...text].length <= 4000);
@@ -130,9 +135,9 @@ test("봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐으면 그 �
   assert.doesNotMatch(textOf(shown), /SponsorBlock|연령 제한/);
   assert.deepEqual(
     buttonsOf(shown).map((b) => b.custom_id),
-    ["setting:close"],
+    ["setting:listen-toggle", "setting:recap-notice", "setting:close"],
   );
-  assert.equal(screenOf(shown).rows, 2, "역할 메뉴 줄, 닫기 줄");
+  assert.equal(screenOf(shown).rows, 3, "역할 메뉴 줄, 서버 기록 보관 기간 메뉴 줄, 닫기 줄");
 });
 
 test("역할 메뉴: 고르면 바로 저장하고 화면을 다시 그린다. 서버에 없는 역할, 봇 역할은 빼고, 비우면 푼다", async () => {
@@ -198,7 +203,55 @@ test("서버 관리 권한이 없으면 거절하고 저장하지 않는다", as
   assert.equal(settings.resolveAgePlace("g1"), "channel");
 });
 
-test("닫기: 본인에게만 보인 화면을 바로 지운다", async () => {
+test("청취 기록: 끄기는 확인 버튼을 그리고, 확인을 눌러야 끄고 삭제한다. 취소하면 그대로, 켜기는 바로", async () => {
+  const asking = await run(fakeInteraction("button", "setting:listen-toggle"));
+  assert.ok(asking.updatedWith);
+  assert.deepEqual(
+    buttonsOf(asking.updatedWith)
+      .map((b) => b.custom_id)
+      .filter((id) => id?.startsWith("setting:listen")),
+    ["setting:listen-off", "setting:listen-cancel"],
+  );
+  assert.equal(listeningOn(guild.id), true, "확인 전에는 그대로");
+  await run(fakeInteraction("button", "setting:listen-cancel"));
+  assert.equal(listeningOn(guild.id), true);
+  const off = await run(fakeInteraction("button", "setting:listen-off"));
+  assert.equal(listeningOn(guild.id), false);
+  assert.match(textOf(off.updatedWith ?? { components: [] }), /청취 기록\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
+  await run(fakeInteraction("button", "setting:listen-toggle"));
+  assert.equal(listeningOn(guild.id), true, "켜기는 확인 없이");
+});
+
+test("연간 리캡 공지: 누르면 바로 켜고 끄고 현재 설정을 다시 그린다. 청취 기록을 끄면 그 부분이 없다", async () => {
+  assert.equal(settings.resolveRecapNotice(guild.id), true, "기본은 켬");
+  const off = await run(fakeInteraction("button", "setting:recap-notice"));
+  assert.equal(settings.resolveRecapNotice(guild.id), false);
+  assert.match(textOf(off.updatedWith ?? { components: [] }), /연간 리캡 공지\*\*\n[^\n]+\n현재 설정: \*\*끔\*\*/);
+  await run(fakeInteraction("button", "setting:recap-notice"));
+  assert.equal(settings.resolveRecapNotice(guild.id), true);
+  await run(fakeInteraction("button", "setting:listen-off"));
+  assert.doesNotMatch(textOf(await render()), /연간 리캡 공지/);
+  await run(fakeInteraction("button", "setting:listen-toggle"));
+});
+
+test("기록 보관 기간: 줄이면 확인 버튼을 거치고(무기한에서 정하는 것도), 늘리면 바로 저장한다. 취소하면 그대로다", async () => {
+  const listenIds = (ix: Awaited<ReturnType<typeof run>>) =>
+    buttonsOf(ix.updatedWith ?? { components: [] })
+      .map((b) => b.custom_id)
+      .filter((id) => id?.startsWith("setting:listen"));
+  const asking = await run(fakeInteraction("select", "setting:listen-retention", { values: ["13"] }));
+  assert.deepEqual(listenIds(asking), ["setting:listen-retention-ok:13", "setting:listen-cancel"]);
+  assert.match(textOf(asking.updatedWith ?? { components: [] }), /13개월로 줄이면/);
+  assert.equal(guildRetention(guild.id), null, "확인 전에는 그대로");
+  await run(fakeInteraction("button", "setting:listen-cancel"));
+  assert.equal(guildRetention(guild.id), null);
+  await run(fakeInteraction("button", "setting:listen-retention-ok:13"));
+  assert.equal(guildRetention(guild.id), 13);
+  await run(fakeInteraction("select", "setting:listen-retention", { values: ["forever"] }));
+  assert.equal(guildRetention(guild.id), null, "늘리기는 바로 저장한다");
+});
+
+test("닫기: 본인에게만 표시된 화면을 바로 지운다", async () => {
   const ix = await run(fakeInteraction("button", "setting:close"));
   assert.deepEqual([ix.deleted, ix.updatedWith], [true, null]);
 });

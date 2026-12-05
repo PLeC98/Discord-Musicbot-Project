@@ -1,4 +1,7 @@
-// 판정: 직접 링크의 응답이 무엇인가. 보는 것은 응답 헤더(Content-Type)와 본문 앞부분뿐이다(통신 없음). 화면은 부르지 않는다(file-type).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 판정: 직접 링크의 응답이 무엇인가. 보는 것은 응답 헤더(Content-Type)와 본문 앞부분뿐이다(통신 없음). 화면은 import하지 않는다(file-type).
 //   audio  음원(파일, 인터넷 라디오)
 //   hls    HLS 재생목록(#EXTM3U에 #EXT-X- 줄)
 //   list   단순 목록(PLS, 주소 줄만 있는 M3U). 첫 주소로 다시 판정한다
@@ -110,7 +113,7 @@ async function contentOf(contentType: string | null | undefined, head: Uint8Arra
 }
 
 /**
- * 단순 목록(PLS, M3U)의 첫 주소. 상대 주소는 목록 주소 기준으로 푼다. http(s)만. 없으면 null
+ * 단순 목록(PLS, M3U)의 첫 주소. 상대 주소는 목록 주소 기준으로 풀고 http(s)만 받는다. 없으면 null
  * PLS: File1=… 줄, M3U: # 로 시작하지 않는 줄
  */
 function listTarget(text: string, baseUrl: string): string | null {

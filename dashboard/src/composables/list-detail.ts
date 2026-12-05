@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널의 목록, 상세 편집기(자동재생 장르, 상태 문구)가 같이 쓰는 것(M3 목록, 상세).
 // - 넓으면(52rem 이상) 2열, 좁으면 1열. 1열에서 상세를 열면 방문 기록이 하나 쌓여 OS, 브라우저 뒤로가기가 목록으로 돌아온다(2열은 쌓지 않는다)
 // - 선택한 항목은 주소(?<param>=이름, 이름이 비었거나 겹치면 @순번, 목록 첫 항목의 전역 값은 @defaults)에 둬 새로고침, 저장 뒤에도 다시 찾는다
@@ -15,7 +18,7 @@ const GLOBAL_TOKEN = "@defaults";
 /** 목록 항목(높이 48px). 선택한 항목은 SELECT_ROW_ON, 끈 것은 흐리게(opacity) */
 export const LIST_ROW = "state-layer flex items-center gap-3 h-12 pl-1 pr-3 rounded-(--r-row) cursor-pointer text-sm text-on-surface transition-[background-color,border-radius,opacity] effects";
 
-/** 편집기마다(주소 표식 이름 → 지금 1열로 상세를 여는지). 운영자 패널이 위 막대 ← 를 보일지 정한다(태블릿에서도 1열이면 ← 로 목록에) */
+/** 편집기마다(주소 표식 이름 → 지금 1열로 상세를 여는지). 운영자 패널이 위 막대 ← 를 표시할지 정한다(태블릿에서도 1열이면 ← 로 목록에) */
 export const singlePane = reactive<Record<string, boolean>>({});
 /** 주소 표식 param의 편집기가 1열이면 알린다. 떠날 때 지우지 않는다: 새로 그리는 순서(개발 서버의 HMR 등)에 따라 새 편집기가 쓴 값을
  *  옛 편집기가 지울 수 있고, 남은 값은 그 탭이 보일 때 다시 쓰이므로 해가 없다. 운영자 패널은 ← 를 표시할지에만 쓰고, 누른 뒤 할 일은 주소로 정한다 */
@@ -25,7 +28,7 @@ export function reportSinglePane(param: string, single: () => boolean) {
 
 type Row = { key: number; name: string };
 
-/** 2열 판단, 목록 카드 높이, 열 나누기만(선택은 호출부가 정할 때) */
+/** 2열 판단, 목록 카드 높이, 열 나누기만 한다(선택은 호출부가 정할 때 쓴다) */
 export function useListDetailLayout(paneEl: Ref<HTMLElement | null>) {
   const { width: paneWidth } = useElementSize(paneEl);
   // 목록 20rem + 편집이 입력란을 두 줄로 놓을 만큼
@@ -80,9 +83,8 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
     }
     return rows.value.findIndex((r) => r.name.trim() === q);
   }
-  // 선택한 항목은 화면 안에서 key로 붙잡는다. 주소는 여기서 따라 쓴다(이름을 고치는 동안 옛 이름으로 다시 찾으면 다른 항목으로 튄다).
-  // 주소가 바뀌면(뒤로가기, 새로고침) 주소에서 다시 찾는다. 행을 새로 받았을 때(저장, 되돌리기)는 그 key가 남아 있으면 그대로 둔다
-  // (행이 key를 물려받는다, utils/row-keys. 이름을 고쳤다 되돌리면 주소의 이름으로는 찾지 못한다. 주소는 아래 이름 따라 고치기가 맞춘다)
+  // 선택한 항목은 key로 붙잡고 주소는 그에 맞춰 갱신한다(이름을 고치는 동안 옛 이름으로 다시 찾으면 다른 항목으로 튄다).
+  // 주소가 바뀌면(뒤로 가기, 새로고침) 주소에서 다시 찾고, 행을 새로 받았을 때(저장, 되돌리기)는 그 key가 남아 있으면 그대로 둔다
   const selectedKey = ref<number | null>(null);
   const findFromQuery = () => {
     const i = indexOfQuery();
@@ -95,11 +97,11 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
   const keyIndex = computed(() => rows.value.findIndex((r) => r.key === selectedKey.value));
   /** 목록 첫 항목의 전역 값을 열었는지 */
   const globalSelected = computed(() => route.query[param] === GLOBAL_TOKEN);
-  // 2열이면 선택한 것이 없을 때 첫 항목(전역 값)을 보인다. 1열이면 선택한 것이 없을 때 목록만
+  // 2열이면 선택한 것이 없을 때 첫 항목(전역 값)을 보여 준다. 1열이면 선택한 것이 없을 때 목록만
   const selectedIndex = computed(() => (keyIndex.value >= 0 && !globalSelected.value ? keyIndex.value : -1));
   const selected = computed(() => rows.value[selectedIndex.value] ?? null);
   const showGlobal = computed(() => globalSelected.value || (twoPane.value && selectedIndex.value < 0));
-  /** 1열에서 목록을 보일지(상세를 열지 않았을 때) */
+  /** 1열에서 목록을 표시할지(상세를 열지 않았을 때) */
   const showList = computed(() => twoPane.value || (selectedIndex.value < 0 && !globalSelected.value));
   // 목록에서 칠할 항목(2열일 때만)
   const isOn = (i: number) => twoPane.value && i === selectedIndex.value;
@@ -128,7 +130,7 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
   watch(
     () => (keyIndex.value >= 0 ? tokenOf(keyIndex.value) : null),
     (token) => {
-      // 주소에 표식이 이미 있을 때만(선택하는 순간에는 select가 쌓는 기록을 덮어쓰지 않게)
+      // 주소에 표식이 이미 있을 때만 고친다(선택하는 순간에 select가 쌓는 기록을 덮어쓰지 않게)
       const now = route.query[param];
       if (token && now && now !== GLOBAL_TOKEN && now !== token) void replaceKeepingUp(router, { query: { ...route.query, [param]: token } });
     },

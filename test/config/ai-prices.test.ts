@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/config/ai-prices.ts: AI 가격표. 모델 가격, 요청 비용 계산, 다운로드한 값표의 선택과 갱신
 
 import test from "node:test";
@@ -22,7 +25,7 @@ test("비용: 캐시에서 읽은 입력은 캐시 값, 나머지 입력은 입�
   assert.equal(prices.costOf([2, 8, 0.5], { input: 1000, output: 100, cached: 400, reasoning: 20 }), 0.0022);
   assert.equal(prices.costOf(0, { input: 1000, output: 100, cached: 0, reasoning: 0 }), 0);
   assert.equal(prices.costOf(null, { input: 1000, output: 100, cached: 0, reasoning: 0 }), null);
-  // 토큰을 못 읽었으면(실패)든 값이 없다고 본다
+  // 토큰을 못 읽었으면(실패) 든 비용을 0으로 본다
   assert.equal(prices.costOf([2, 8, 0.5], null), 0);
 });
 
@@ -82,7 +85,7 @@ test("갱신: 저쪽에서 선택한 것이 하나도 없으면 쓰지 않고 �
   useModelInfo();
   const now = prices.load();
   const empty = async () => new Response(JSON.stringify({}));
-  // 빈 값표는 지금 것과 해시가 다르지만 선택한 것이 하나도 없어 쓰지 않는다
+  // 빈 값표는 현재 값과 해시가 다르지만 선택한 것이 하나도 없어 쓰지 않는다
   await assert.rejects(prices.refresh({ fetchImpl: empty }), /하나도 읽지 못함/);
   assert.equal(prices.load(), now);
 });

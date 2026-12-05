@@ -1,9 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 모델 프로필. 어느 모델이 어떤 필드를 받고 그 값이 본문 어디로 가는지.
  *
  * PocketRisu 공개 레지스트리(CC0-1.0 / https://github.com/PocketRisu/pocketrisu-model-registry)의 카탈로그에서 우리 프로바이더 몫을 원본 그대로 받아
- * 실행 위치(`database/ai-models.json`)에 둔다. 저장소에는 싣지 않는다. 받은 것이 없으면 빈 프로필로 돈다(필드를 모르는 모델과 같다).
- * 받는 때는 config/ai-model-info가 정한다.
+ * 실행 위치(`database/ai-models.json`)에 둔다. 저장소에는 포함하지 않는다. 받은 것이 없으면 빈 프로필로 돈다(필드를 모르는 모델과 같다).
  */
 import { nameFor, type Language } from "../rules/languages.ts";
 import fs from "fs";
@@ -23,7 +25,7 @@ const CATALOG_SCHEMA = 4;
 /** 받은 사본 */
 let file = path.join(PROJECT.database, "ai-models.json");
 
-// 레지스트리가 기본값, 필드로 건드리지 못하는 본문 칸: 모델과 프롬프트. 우리가 채우고, 바뀌면 다른 모델로 가거나 지시가 통째로 바뀐다.
+// 레지스트리가 기본값, 필드로 건드리지 못하는 본문 키: 모델과 프롬프트. 우리가 채우고, 바뀌면 다른 모델로 가거나 지시가 통째로 바뀐다.
 // 나머지(최대 토큰, 추론 정도 등)는 모델마다 레지스트리가 정한다. 잘못 정해도 요청이 실패할 뿐이고 비용은 AI 비용 상한이 막는다
 const OURS = new Set(["model", "messages", "system", "contents", "systemInstruction"]);
 const ours = (bodyPath: string) => OURS.has(bodyPath.split(".")[0] ?? "");
@@ -71,7 +73,6 @@ function mergeSchemas(base: SchemaField[] | undefined, extension: SchemaField[] 
 
 let held: Snapshot | null = null;
 
-// 받은 사본은 없을 수 있다
 function readSnapshot(): Snapshot | null {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8")) as Snapshot;
@@ -81,7 +82,7 @@ function readSnapshot(): Snapshot | null {
   }
 }
 
-/** 받은 사본. 없으면 빈 것으로 든다. 프로필이 없다고 봇이 멈출 일은 아니다. */
+/** 받은 사본. 없어도 멈추지 않고 빈 프로필로 돈다 */
 function load({ reload = false } = {}): Snapshot {
   if (held && !reload) return held;
   held = readSnapshot() ?? { baseProviders: {}, profiles: {} };
@@ -158,7 +159,7 @@ function fieldsOf(registry: string, modelId: string, snapshot: Snapshot = load()
     .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 }
 
-/** 필드를 담는 그룹. 이름과 순서를 프로필이 정한다. 필드 이름은 영어뿐이고 그룹에만 언어별 이름(labelI18n)이 있다. 해당 언어 이름이 없으면 label */
+/** 필드를 담는 그룹. 언어별 이름(labelI18n)은 그룹에만 있고, 그 언어 이름이 없으면 label이다 */
 function groupsOf(registry: string, modelId: string, language: Language, snapshot: Snapshot = load()): ModelGroup[] {
   const found = profileOf(registry, modelId, snapshot);
   if (!found) return [];
@@ -178,7 +179,7 @@ function defaultsOf(registry: string, modelId: string, snapshot: Snapshot = load
   return Object.fromEntries(Object.entries({ ...(base?.defaultBody || {}), ...(found.profile.defaults || {}) }).filter(([key]) => !OURS.has(key)));
 }
 
-/** 모델, 프롬프트 칸을 바꾸려는 기본값, 필드의 자리(`<id> 기본값 <칸>`, `<id> 필드 <키>`). 모델 ID 필드(modelId → model)는 정상이라 빼고 센다 */
+/** 모델, 프롬프트 키를 바꾸려는 기본값, 필드의 위치(`<id> 기본값 <키>`, `<id> 필드 <키>`). 모델 ID 필드(modelId → model)는 정상이라 빼고 센다 */
 function touchingOurs(snapshot: Snapshot): string[] {
   const out: string[] = [];
   const scan = (id: string, defaults: Record<string, unknown> | undefined, fields: SchemaField[] | undefined) => {
@@ -190,7 +191,7 @@ function touchingOurs(snapshot: Snapshot): string[] {
   return out;
 }
 
-// 정상 레지스트리는 이 칸을 건드리지 않는다. 받은 것이 건드리면 저장은 하되 쓰지 않고 알린다
+// 정상 레지스트리는 이 키를 건드리지 않는다. 받은 것이 건드리면 저장은 하되 쓰지 않고 알린다
 function warnTouchingOurs(snapshot: Snapshot) {
   const touched = touchingOurs(snapshot);
   if (!touched.length) return;
@@ -200,13 +201,13 @@ function warnTouchingOurs(snapshot: Snapshot) {
 const github = httpFor("github");
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
-// 읽는 쪽(fieldsOf, groupsOf, defaultsOf)이 그대로 펼치는 배열. 있으면 배열이고 칸마다 객체여야 한다
+// 읽는 쪽(fieldsOf, groupsOf, defaultsOf)이 그대로 펼치는 배열. 있으면 배열이고 원소마다 객체여야 한다
 const objectList = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(isObject));
 const goodUi = (ui: unknown) => ui === undefined || (isObject(ui) && objectList(ui.fields) && objectList(ui.groups));
 const goodBase = (base: unknown) => isObject(base) && objectList(base.requestSchema) && goodUi(base.uiSchema);
 
 /**
- * 카탈로그에서 우리 프로바이더의 프로필과 그 프로필이 상속하는 베이스만 선택한다.
+ * 카탈로그에서 우리 프로바이더의 프로필과 그 베이스만 고른다.
  * 모양이 틀린 프로필(읽는 쪽이 예외를 던질 것, 상속하는 베이스가 없거나 틀린 것)은 빼고 그 id를 skipped로 돌려준다
  */
 function pick(catalog: Catalog, registries: string[], fetchedAt = new Date().toISOString()): { snapshot: Snapshot; skipped: string[] } {

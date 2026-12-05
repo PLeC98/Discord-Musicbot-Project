@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { ref } from "vue";
 import { readStored, writeStored } from "../utils/storage.ts";
 
@@ -53,7 +56,7 @@ export function toggleDeepOpen(id: string): void {
 /** 기억 하나에서 고칠 번호와, 새 번호로 다시 만드는 법. 고칠 것이 아니면 null */
 type Pick = (id: string) => { index: number; rebuild: (at: number) => string } | null;
 
-// 기억의 위치를 옮긴다. ids의 각 값에서 고칠 번호를 찾아 옛 번호 → 새 번호(없으면 기억을 버린다)
+// 기억해 둔 위치를 옮긴다. ids의 각 값에서 고칠 번호를 찾아 새 번호로 바꾸고, 새 순서에 없으면 버린다
 function remap(ids: Set<string>, pick: Pick, order: number[]) {
   const next = new Set<string>();
   for (const id of ids) {

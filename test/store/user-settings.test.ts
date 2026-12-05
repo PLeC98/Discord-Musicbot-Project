@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/user-settings.ts, users-db.ts: 사람별 설정(개인 언어). 셋 중 하나(정한 적 없음, 직접 고른 자동, 언어), 필드가 모두 비면 행을 지운다,
 // 틀린 값은 정하지 않은 것으로 읽는다, 구조 버전이 맞지 않으면 열지 않는다. 서버 언어는 봇 기본 언어와 같아도 남는다
 
@@ -48,6 +51,9 @@ test("틀린 값(모르는 언어, 깨진 JSON)은 정하지 않은 것으로 �
   userSettings.forgetCache();
   assert.equal(userSettings.languageOf("bad1"), null);
   assert.equal(userSettings.languageOf("bad2"), null);
+  insert.run("bad3", '{"language":"ko","timeZone":"Mars/Olympus"}');
+  userSettings.forgetCache();
+  assert.deepEqual([userSettings.languageOf("bad3"), userSettings.timeZoneSetOf("bad3")], ["ko", null], "모르는 시간대만 버린다");
 });
 
 test("모두 지우기: 표를 비우고 캐시도 버리며 설정이 있던 사람마다 알린다", () => {
@@ -88,16 +94,16 @@ test("서버 언어: 봇 기본 언어와 같아도 남기고, null이면 봇 �
   assert.equal(guildSettings.resolveLanguage("g1"), null);
 });
 
-test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 열기 전에 교체한다. 구조 버전이 다르면 교체하지 않고 멈춘다", async () => {
+test("예약한 사용자 데이터 DB(users.restore.db)를 열기 전에 교체한다. 구조 버전이 다르면 교체하지 않고 멈춘다", async () => {
   const fs = await import("node:fs");
   const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
   userSettings.setLanguage("moved", "ko");
   const dir = path.join(store.dir, "moved");
   fs.mkdirSync(dir);
-  assert.equal(applyStagedUsers(dir), false, "풀어 둔 것이 없으면 그대로");
+  assert.equal(applyStagedUsers(dir), null, "예약한 것이 없으면 그대로");
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
   fs.writeFileSync(path.join(dir, "users.db-wal"), "옛 기록");
-  assert.equal(applyStagedUsers(dir), true);
+  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: false, paused: 0, erased: 0 });
   assert.deepEqual(fs.readdirSync(dir).sort(), ["users.db"], "남은 -wal을 지우고 교체한다");
   const moved = new Database(path.join(dir, "users.db"), { readonly: true });
   assert.equal(moved.prepare("SELECT data_json FROM user_settings WHERE user_id = 'moved'").pluck().get(), '{"language":"ko"}');
@@ -110,5 +116,70 @@ test("풀어 둔 전체 백업의 사용자 데이터 DB(users.restore.db)를 �
     () => applyStagedUsers(dir),
     (error: unknown) => codeOf(error) === "RESTORE_FAILED",
   );
-  assert.ok(fs.existsSync(path.join(dir, "users.db")), "지금 것을 지우지 않는다");
+  assert.ok(fs.existsSync(path.join(dir, "users.db")), "현재 파일을 지우지 않는다");
+});
+
+test("지금 파일을 읽지 못하면 사본 뒤에 끈 사람을 알 수 없어 모든 사람의 개인 기록을 사용 중지로 둔다(기록 시각은 그대로)", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  userSettings.setListening("was-on", { on: true, deletedAt: 5 });
+  const dir = path.join(store.dir, "unreadable");
+  fs.mkdirSync(dir);
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  fs.writeFileSync(path.join(dir, "users.db"), "깨진 파일");
+  assert.deepEqual(applyStagedUsers(dir), { kept: 0, unreadable: true, paused: 0, erased: 0 });
+  const replaced = new Database(path.join(dir, "users.db"), { readonly: true });
+  assert.deepEqual(JSON.parse(replaced.prepare("SELECT data_json FROM user_settings WHERE user_id = 'was-on'").pluck().get() as string).listening, { on: false, deletedAt: 5 });
+  replaced.close();
+});
+
+test("사용자 데이터 DB를 교체하기 전의 현재 파일은 backups에 before-restore 사본으로 남긴다", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  userSettings.setLanguage("kept", "ko");
+  const dir = path.join(store.dir, "kept");
+  fs.mkdirSync(dir);
+  await usersDb.get().backup(path.join(dir, "users.db"));
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  applyStagedUsers(dir);
+  const kept = fs.readdirSync(path.join(dir, "backups"));
+  assert.equal(kept.length, 1);
+  assert.match(kept[0], /^users-before-restore-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+});
+
+test("스냅샷으로 교체할 때 개인 청취 기록 설정은 현재 값을 지키고 삭제 시각은 늦은 쪽을 쓴다. 현재 설정이 없는 사람은 사용 중지", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  const dir = path.join(store.dir, "consent");
+  fs.mkdirSync(dir);
+  // 백업 때: 켜 둔 사람, 삭제한 적이 있는 사람, 백업에만 있는 사람
+  userSettings.setListening("kept-on", { on: true, deletedAt: null });
+  userSettings.setListening("deleted-later", { on: true, deletedAt: 5 });
+  userSettings.setListening("only-backup", { on: true, deletedAt: null });
+  userSettings.setLanguage("deleted-later", "ko");
+  userSettings.update("kept-on", { listeningRetention: 25, listeningKeptSince: 100 });
+  userSettings.update("deleted-later", { listeningKeptSince: 500 });
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  // 사본에서는 켜져 있고 현재 파일에는 없을 사람(앞선 시험이 같은 DB에 남긴 경우 포함)
+  const absentOn = [...userSettings.listeningUsers()].filter(([id, one]) => one.on && id !== "kept-on" && id !== "deleted-later").length;
+  // 지금: 사용 중지, 백업 뒤에 삭제, 새로 켠 사람
+  const now = new Database(path.join(dir, "users.db"));
+  now.exec("CREATE TABLE user_settings (user_id TEXT PRIMARY KEY, data_json TEXT NOT NULL)");
+  const put = now.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?)");
+  put.run("kept-on", JSON.stringify({ listening: { on: false, deletedAt: null }, listeningRetention: 13, listeningKeptSince: 300 }));
+  put.run("deleted-later", JSON.stringify({ listening: { on: false, deletedAt: 9 } }));
+  put.run("new-on", JSON.stringify({ language: "en", listening: { on: true, deletedAt: 3 } }));
+  now.close();
+
+  assert.deepEqual(applyStagedUsers(dir), { kept: 3, unreadable: false, paused: absentOn, erased: 0 });
+  const db = new Database(path.join(dir, "users.db"), { readonly: true });
+  const docOf = (id: string) => JSON.parse(String(db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck().get(id) ?? "null")) as Record<string, unknown> | null;
+  assert.deepEqual(docOf("kept-on")?.listening, { on: false, deletedAt: null }, "백업 뒤에 사용 중지한 것을 되살리지 않는다");
+  assert.deepEqual(docOf("deleted-later"), { listening: { on: false, deletedAt: 9 }, language: "ko", listeningKeptSince: 500 }, "삭제 시각과 정리 경계는 늦은 쪽, 나머지 선택은 백업 것");
+  assert.equal(docOf("kept-on")?.listeningKeptSince, 300, "정리 경계는 늦은 쪽(지금 기록은 그때까지 지워졌다)");
+  assert.equal(docOf("kept-on")?.listeningRetention, 13, "보관 기간은 현재 값");
+  assert.equal(docOf("deleted-later")?.listeningRetention, undefined, "지금 정하지 않았으면 없다");
+  assert.deepEqual(docOf("only-backup")?.listening, { on: false, deletedAt: null }, "지금 기록 설정이 없는 사람은 백업에서 켜져 있었어도 사용 중지(동의가 되살아나지 않게)");
+  assert.deepEqual(docOf("new-on"), { listening: { on: true, deletedAt: 3 } }, "백업에 없는 사람은 청취 기록 설정만 옮긴다");
+  db.close();
 });

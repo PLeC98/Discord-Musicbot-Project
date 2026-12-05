@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경 테스트가 쓰는 ffmpeg의 기능과 건너뛸 이유를 판정한다. 봇이 기동 시 보는 검사(media/ffmpeg/trial)를 그대로 쓴다.
 // node:test의 skip은 테스트를 등록할 때 정해지므로 테스트 파일 맨 위에서 await한다.
 // CI는 고정한 ffmpeg 빌드(config/vendor-versions)를 다운로드한다. 그 빌드에는 다 있으므로 CI에서는 건너뛰지 않고 실패로 드러낸다(ffmpeg를 올리다 기능이 빠진 경우)

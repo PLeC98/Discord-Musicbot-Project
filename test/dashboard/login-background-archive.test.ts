@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/login-background/archive.ts: 로그인 배경 백업(설정 내보내기의 login-background 종류).
 // 다 만든 배경의 내는 파일만 담고, 불러오면 새 id로 풀어 기록을 통째로 바꾼다. 남이 준 파일의 모르는 파일, 빠진 파일, 바깥을 가리키는 목록은 받지 않는다
 
@@ -209,7 +212,7 @@ test("불러오기는 통째로 바꾼다: 새 id로 풀고 지금 배경, 화�
   assert.equal(again.row.same, true, "불러온 뒤에는 같다(id가 아니라 만든 때, 이름, 파일로 본다)");
 });
 
-test("남이 준 파일: 모르는 파일, 기록에 없는 배경, 빠진 정지 그림, 바깥을 가리키는 목록, WebP가 아닌 그림은 받지 않고 아무것도 바꾸지 않는다", async () => {
+test("남이 준 파일: 모르는 파일, 기록에 없는 배경, 빠진 정지 이미지, 바깥을 가리키는 목록, WebP가 아닌 이미지는 받지 않고 아무것도 바꾸지 않는다", async () => {
   const one = await made("video", "영상");
   store.show(one.id);
   const file = await exported();
@@ -245,7 +248,7 @@ test("남이 준 파일: 모르는 파일, 기록에 없는 배경, 빠진 정�
   assert.equal(fs.readdirSync(bgDir).filter((name) => name !== "index.json").length, 1, "풀다 만 폴더가 없다");
 });
 
-test("배경이 없는 파일을 불러오면 기록이 비고 로그인 화면은 봇 프로필 그림으로", async () => {
+test("배경이 없는 파일을 불러오면 기록이 비고 로그인 화면은 봇 아바타로", async () => {
   const file = await exported();
   assert.deepEqual(indexOf(file).items, []);
   const one = await made("image", "그림");

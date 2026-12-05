@@ -1,5 +1,7 @@
-// src/discord/commands, src/ui/command-localizations.ts: 슬래시 명령 정의(배포하는 JSON)와 언어마다의 명령 문구(locales/<언어>/bot/commands).
-// 기본값(설명, 이름, 선택지)은 고정한 정의(fixtures/commands/definitions-ko.json)와 같고, 언어마다의 문구는 그 언어가 받는 디스코드 로케일 키로 실린다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/discord/commands, src/ui/command-localizations.ts: 명령 정의의 기본값은 고정한 정의와 같고, 언어별 문구는 그 언어에 맞는 디스코드 로케일 키로 담긴다
 
 import { withTestLanguage } from "../helpers/test-language.ts";
 import { test } from "node:test";
@@ -23,7 +25,7 @@ type Entry = { description: string; options?: Record<string, { name: string; des
 const json = (value: RESTPostAPIApplicationCommandsJSONBody) => JSON.parse(JSON.stringify(value)) as Node;
 const localized = (C: typeof KO) => COMMANDS.map((command) => json(localizeCommand(command.data(C).toJSON())));
 
-// 지역화로 더한 키(설명, 선택지 이름)를 뺀다. 옵션 이름의 지역화는 전에도 있었다
+// 지역화로 더한 키(설명, 선택지 이름)를 뺀다. 옵션 이름의 지역화는 고정한 정의에도 있다
 function withoutAdded(node: Node): Node {
   const { description_localizations: _d, ...rest } = node;
   return {

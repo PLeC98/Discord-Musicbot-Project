@@ -1,7 +1,8 @@
-// src/sources/ytdlp-spawn.ts: 실제 yt-dlp 바이너리(ytdlpBinary.path(), 지금 버전)로 부르는 계약. 네트워크 없이 --version과 모르는 플래그만 쓴다.
-// 연령 제한, 삭제 영상 판별(youtube/errors)이 error.stderr와 message를 읽으므로 실패 모양을 지킨다. 실행한 yt-dlp는 레지스트리가 추적하고 끝나면 놓는다.
-// 검사용 인자는 url이 아니라 flags로 넘긴다(url은 -- 뒤에 붙어 yt-dlp가 글자 그대로의 URL로 읽는다).
-// 바이너리가 없으면 로컬은 건너뛰고, CI에서는 실패한다(설치가 깨졌다는 뜻이다).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/sources/ytdlp-spawn.ts: 실제 yt-dlp 바이너리를 실행하는 계약(--version과 모르는 플래그만). 판별이 읽는 error.stderr, message 형식과 레지스트리 추적을 지킨다.
+// 검사용 인자는 flags로 넘긴다(url은 -- 뒤라 글자 그대로의 URL이 된다). 바이너리가 없으면 로컬은 건너뛰고 CI는 실패한다
 
 import fs from "node:fs";
 import { test } from "node:test";
@@ -32,7 +33,7 @@ test("실패 계약: stderr를 담은 Error. 연령제한/삭제영상 판별이
     (e: YtDlpError) => e,
   );
   assert.ok(failed instanceof Error, "실패는 Error를 던져야 한다");
-  assert.match(failed.stderr ?? "", /no such option: --definitely-bogus-flag/i, "stderr가 실려 있어야 한다");
+  assert.match(failed.stderr ?? "", /no such option: --definitely-bogus-flag/i, "stderr가 담겨 있어야 한다");
   assert.equal(failed.message, failed.stderr, "message = stderr");
   assert.equal(failed.exitCode, 2);
   assert.equal(registry.size(), before, "실패해도 레지스트리에 남으면 안 된다(누수)");

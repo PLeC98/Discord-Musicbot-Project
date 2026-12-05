@@ -1,19 +1,8 @@
-// 조사 선택. 앞말이 받침으로 끝나는지 보고 을/를, 은/는, 이/가, 으로/로 를 선택한다. 모르면 괄호 형식(을(를))으로 둔다.
-// 앞말은 문장에 넣기 전의 값(곡 제목, 장르 이름 등)을 넘긴다. 링크, 굵은 글씨 같은 꾸밈을 씌우기 전이다.
-//
-// 끝소리를 읽는 법:
-//   끝의 공백, 괄호, 따옴표, 기호는 건너뛰고 그 앞 글자를 본다("곡 (Live)"는 Live).
-//   한글은 받침, 숫자는 읽는 소리(자릿수까지: 10 십, 100 백, 10000만), 소수는 마지막 자리 숫자.
-//   영어 바로 뒤(공백, 점, 하이픈을 사이에 둘 수 있다)의 한 자리 숫자는 영어로 읽는다(MP3 스리, iPhone 6 식스). 두 자리 이상은 읽기가 갈려 모두 같을 때만 답한다.
-//   소수와 버전 번호는 영어 뒤에서도 한 자리씩 한자어로 읽는다(Version 2.0.3 이점영점삼).
-//   영어는 발음 사전(CMU)의 마지막 소리에 외래어 표기법을 따른다(짧은 모음 뒤의 p, t, k는 받침, 그 밖의 자음은 "으"가 붙어 받침이 없다).
-//   사전에 없는 말은 철자로 추정하고, 사전에 없는 대문자 약어는 글자 이름(BTS의 S는 에스)으로 읽는다(infra/english-final).
-//   악센트가 붙은 라틴 문자는 악센트를 떼고 읽는다(Café의 é는 e). 관용 표기, 고유 독법이 규칙과 다른 말은 예외 표(READINGS)가 앞선다.
-//   사전은 그 추정과 답이 다른 단어만 추린 표(data/english-finals.json)로 들고 있다.
-//   일본어 가나는 ん 이면 ㄴ, っ 면 ㅅ, 장음 ー, 작은 가나, 그 밖의 가나는 받침이 없다. 반복 기호는 앞 글자를 따른다.
-//   한자는 일본어 읽기가 모두 같은 쪽으로 끝나는 것만 안다(data/kanji-finals.json, 유니코드 Unihan에서 만든 표). 읽기마다 다르면 모른다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 브라우저(대시보드)도 쓴다. Node에 기대는 것이 없다
+// 조사 선택. 앞말의 끝소리를 보고 을/를, 은/는, 이/가, 과/와, 으로/로 가운데 맞는 것을 고르고, 모르면 괄호 형식(을(를))으로 둔다.
+// 앞말은 링크, 굵은 글씨 같은 꾸밈을 씌우기 전의 값을 넘긴다. 브라우저(대시보드)도 쓰므로 Node에 기대지 않는다
 
 import KANJI from "../../data/kanji-finals.json" with { type: "json" };
 import ENGLISH from "../../data/english-finals.json" with { type: "json" };
@@ -22,13 +11,14 @@ import { letterFinal, spellingFinal } from "./english-final.ts";
 /** 끝소리. none 받침 없음, final 받침(ㄹ 아님), rieul ㄹ 받침, null 모름 */
 type Final = "none" | "final" | "rieul" | null;
 /** 고를 조사. 받침이 있을 때의 형태로 부른다 */
-type Particle = "을" | "은" | "이" | "으로";
+type Particle = "을" | "은" | "이" | "과" | "으로";
 
 // [받침 있음, 받침 없음, 모름]. 으로는 ㄹ 받침 뒤에서도 로
 const FORMS: Record<Particle, [string, string, string]> = {
   을: ["을", "를", "을(를)"],
   은: ["은", "는", "은(는)"],
   이: ["이", "가", "이(가)"],
+  과: ["과", "와", "와(과)"],
   으로: ["으로", "로", "(으)로"],
 };
 
@@ -57,6 +47,7 @@ function finalOf(word: string): Final {
     return afterEnglish === undefined ? numberFinal(text) : afterEnglish;
   }
   if (/\p{Script=Latin}/u.test(last)) {
+    // 악센트가 붙은 라틴 문자는 악센트를 떼고 읽는다(Café의 é는 e)
     const latin = text.normalize("NFD").replace(/\p{M}/gu, "");
     const word = /[A-Za-z]+$/.exec(latin)?.[0];
     return word ? englishFinal(word) : null;
@@ -89,7 +80,7 @@ function kanaFinal(ch: string): Final {
 }
 
 // 한자. 일본어 읽기가 모두 같은 쪽으로 끝나는 것만 안다. 표(KANJI)의 endsN은 읽기가 모두 ん 으로, endsVowel은 모두 모음으로 끝나는 한자.
-// 표는 scripts/build-kanji-finals.ts가 만든다
+// 표는 scripts/build-kanji-finals.ts가 유니코드 Unihan에서 만든다
 function kanjiFinal(ch: string): Final {
   if (!/\p{Script=Han}/u.test(ch)) return null;
   if (KANJI.endsN.includes(ch)) return "final";
@@ -118,12 +109,12 @@ function numberFinal(text: string): Final {
 
 // 숫자 하나를 영어로 읽은 소리의 끝: 제로 원 투 스리 포 파이브 식스 세븐 에이트 나인
 const EN_DIGIT: Final[] = ["none", "final", "none", "none", "none", "none", "none", "final", "none", "final"];
-// 영어 바로 뒤의 숫자. 사이에 공백, 점, 하이픈이 올 수 있다(iPhone 6, Vol.1, BF-1). 소수(버전 번호 포함)는 영어 뒤에서도 한 자리씩 한자어로 읽어(Version 2.0 이점영) 여기서 빼고 한자어로
+// 영어 바로 뒤의 숫자. 사이에 공백, 점, 하이픈이 올 수 있다(iPhone 6, Vol.1, BF-1). 소수(버전 번호 포함)는 영어 뒤에서도 한 자리씩 한자어로 읽으므로(Version 2.0 이점영) 여기서 뺀다
 const AFTER_ENGLISH = /[A-Za-z][\s.-]*([0-9][0-9,]*)$/;
 
-// 영어 바로 뒤의 숫자. 한 자리는 영어로 읽는다(MP3 스리, iPhone 6 식스, BF1 원). 두 자리 이상은 읽기가 갈려(iPhone 16 십육, Windows 11 일레븐,
-// Windows 98 구팔, XBOX 360 삼육공) 들 수 있는 읽기의 끝소리가 모두 같을 때만 답한다. 두 자리는 한자어 수, 한 자리씩, 영어 수, 세 자리 이상은 연도와 모델 번호라
-// 영어 수로는 잘 읽지 않아 한자어 수와 한 자리씩만 본다. 영어 뒤의 정수가 아니면 undefined(한자어 수로 읽는다)
+// 영어 바로 뒤의 정수. 한 자리는 영어로 읽는다(MP3 스리, iPhone 6 식스). 두 자리 이상은 읽기가 갈려(iPhone 16 십육, Windows 11 일레븐)
+// 나올 수 있는 읽기(한자어 수, 한 자리씩, 두 자리면 영어 수까지)의 끝소리가 모두 같을 때만 값을 반환한다. 세 자리 이상은 연도와 모델 번호라 영어 수로는 잘 읽지 않는다.
+// 영어 뒤의 정수가 아니면 undefined(한자어 수로 읽는다)
 function afterEnglishFinal(text: string): Final | undefined {
   const number = AFTER_ENGLISH.exec(text)?.[1].replaceAll(",", "");
   if (!number) return undefined;
@@ -146,7 +137,7 @@ function englishNumberFinal(twoDigits: string): Final {
 
 // ── 영어 ──
 
-// 철자 추정과 답이 다른 단어 → 사전의 끝소리
+// 철자 추정과 결과가 다른 단어 → 사전의 끝소리(CMU 발음 사전의 마지막 소리에 외래어 표기법을 적용한 것)
 const ENGLISH_FINALS = new Map<string, Final>((["final", "rieul", "none"] as const).flatMap((final) => (ENGLISH[final] ? ENGLISH[final].split(" ") : []).map((word): [string, Final] => [word, final])));
 
 // 관용 표기, 고유 독법이 사전이나 규칙과 다른 말(소문자). 틀린 것이 보이면 더한다.

@@ -1,6 +1,8 @@
-// 백업 불러오기에 올린 파일. 미리 보기 전에 청크로 올려(dashboard/uploads) database/tmp/archive-<토큰>.zip에 두고, 불러오기는 그 토큰으로 쓴다(수백 MB인 파일을 두 번 올리지 않게).
-// 토큰은 업로드 id다. 받는 동안은 archive-<토큰>.zip.part다. 불러오거나 닫으면 삭제하고, 1시간이 지나도 삭제한다. 봇이 켜질 때 남은 것을 치운다(꺼지기 전에 올린 것).
-// 세션마다 하나만 둔다: 같은 세션이 새로 올리면 앞의 것을, 세션이 끝나면 그 세션의 것을 삭제한다(닫지 않고 되풀이해 올려 디스크를 채우지 않게)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 백업 불러오기에 올린 파일. 미리 보기 전에 올려 database/tmp/archive-<토큰>.zip에 두고, 불러오기는 그 토큰으로 한다(수백 MB를 두 번 올리지 않는다).
+// 토큰은 업로드 id다. 불러오거나 닫을 때, 1시간이 지났을 때, 봇이 켜질 때 지운다. 되풀이해 올려 디스크를 채우지 않게 세션마다 하나만 둔다.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +31,7 @@ function targetFor(id: string): Target {
   return { file, room: () => roomIn(dir), discard: () => fs.rmSync(file, { force: true }), ref: id };
 }
 
-/** 다 받은 업로드를 세션 sid의 토큰으로 등록한다(.part를 원래 이름으로 바꾸고 1시간 뒤 삭제를 예약한다). 그 세션의 앞의 것은 삭제한다. 받은 파일 */
+/** 다 받은 업로드를 세션 sid의 토큰으로 등록한다(.part를 원래 이름으로 바꾸고 1시간 뒤 삭제를 예약한다). 그 세션이 앞서 올린 것은 삭제한다. 등록한 파일 경로를 돌려준다 */
 function adopt(id: string, sid: string): string {
   const file = fileFor(id);
   fs.renameSync(`${file}.part`, file);

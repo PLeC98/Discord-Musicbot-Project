@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 능동 조절. 값은 기기 측정으로 정했다.
 // 재기: 4초 창마다 영상이 화면에 낸 장면(requestVideoFrameCallback의 presentedFrames), 버린 장면을 잰다. 화면 주사율은 보지 않는다(크롬은 영상만 바뀌는 화면이면 주사율을 영상에 맞춰 내린다).
 //      성능은 최근 세 창(약 12초)을 합쳐 본다: 낸 장면이 초당 장면 수의 85% 아래거나 버린 장면이 2% 넘으면 나쁨. 한 창에서 버린 장면이 10% 넘으면 바로 내린다.
@@ -18,7 +21,7 @@ type Adapter = {
   stop(): void;
 };
 type AdapterDeps = {
-  /** 지금 영상(정지 그림 단계면 null) */
+  /** 지금 영상(정지 이미지 단계면 null) */
   video: () => HTMLVideoElement | null;
   /** 지금 단계, 단계 수, H.264 단계(없으면 -1) */
   index: () => number;
@@ -105,7 +108,7 @@ function startAdapter(deps: AdapterDeps): Adapter {
     enteredAt = performance.now();
     goodSince = enteredAt;
   };
-  // 통신이 못 따라가면 H.264 720p로. 올려 테스트하던 중이면 되돌림으로 치고 다음 테스트를 미룬다
+  // 통신이 못 따라가면 H.264 720p로 옮긴다. 올려 테스트하던 중이면 되돌림으로 치고 다음 테스트를 미룬다
   const network = () => {
     const now = performance.now();
     waitTimes = waitTimes.filter((t) => now - t < NET.window);
@@ -155,7 +158,7 @@ function startAdapter(deps: AdapterDeps): Adapter {
     }
     return false;
   };
-  /** 지금은 재지 않는다(정지 그림, 숨김, 멈춤, 단계를 바꾼 직후, 돌아온 직후) */
+  /** 지금은 재지 않는다(정지 이미지, 숨김, 멈춤, 단계를 바꾼 직후, 돌아온 직후) */
   const resting = (video: HTMLVideoElement | null): video is null => {
     const now = performance.now();
     return !video || document.hidden || video.paused || now - enteredAt < ENTER_GRACE || now - resumedAt < RESUME_GRACE;

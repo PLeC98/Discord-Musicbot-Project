@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // yt-dlp의 YouTube player_client 순서와 죽은 것 같은 클라이언트 판정
 //
 // yt-dlp에 클라이언트를 여러 개 넘기면 전부 호출해서 포맷을 병합한다. 폴백하지 않는다.
@@ -17,7 +20,7 @@ const KNOWN = ["web", "web_safari", "web_embedded", "web_music", "web_creator", 
 // POToken이 있어야 제대로 되는 것. 유튜브가 바꾸면 이 표가 먼저 틀려지므로, 판단의 최종 근거는 실행 중 관측값이다.
 //
 // web_creator는 설정에서 선택하는 값이 아니다. 연령 제한 영상에서 yt-dlp가 알아서 끼워 넣는다.
-// POToken 없이 부르면 오디오 전용 포맷을 모두 버리고 360p 영상+소리 포맷 하나만 남긴다.
+// POToken 없이 호출하면 오디오 전용 포맷을 모두 버리고 360p 영상+소리 포맷 하나만 남긴다.
 // 정상 동작이므로 경고가 아니라 debug로 남긴다.
 const NEEDS_POT = ["mweb", "tv_simply", "web_creator"];
 
@@ -36,7 +39,7 @@ class PlayerClients {
    *                           (호출부가 yt-dlp 기본값으로 1회 호출하고 끝낸다)
    * @param {number} window    최근 몇 회를 보고 판정할지
    * @param {number} fails     그중 몇 회가 실패면 제외할지
-   * @param {number} retryMs   제외한 뒤 다시 테스트하기까지. 0이면 실행 내내 제외
+   * @param {number} retryMs   제외한 뒤 다시 테스트하기까지의 시간(ms). 0이면 실행 내내 제외
    */
   constructor(order: string[] = [], { window = 5, fails = 3, retryMs = 0, now = Date.now }: { window?: number; fails?: number; retryMs?: number; now?: () => number } = {}) {
     this.order = order;

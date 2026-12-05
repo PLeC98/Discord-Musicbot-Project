@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/index.ts: 자동재생 AI 보조.
 //
 // 이 기능의 계약은 "맞히는 것"이 아니라 없어도 돌아가는 것이다.
@@ -113,7 +116,7 @@ function lastCall() {
 // 마지막 요청이 모델에 보낸 본문까지. 본문이 없으면 실패
 function lastSent() {
   const call = lastCall();
-  assert.ok(call.body, "본문을 실은 요청이 아니다");
+  assert.ok(call.body, "본문을 담은 요청이 아니다");
   return { ...call, body: call.body };
 }
 
@@ -121,7 +124,7 @@ const cand = (title: string, durationSec = 200) => ({ title, durationSec });
 
 // ── 꺼져 있을 때 ──────────────────────────────────────────────────────────
 
-test("꺼져 있으면 아예 부르지 않는다", async () => {
+test("꺼져 있으면 아예 호출하지 않는다", async () => {
   useConfig({ provider: "off" });
   calls.length = 0;
   answers("[]");
@@ -132,7 +135,7 @@ test("꺼져 있으면 아예 부르지 않는다", async () => {
   assert.equal(calls.length, 0, "요청이 나가면 안 된다");
 });
 
-test("enabled: false면 프로바이더, 모델이 있어도 부르지 않는다", async () => {
+test("enabled: false면 프로바이더, 모델이 있어도 호출하지 않는다", async () => {
   useConfig({ enabled: false, ...ON });
   calls.length = 0;
   answers("[]");
@@ -142,7 +145,7 @@ test("enabled: false면 프로바이더, 모델이 있어도 부르지 않는다
   assert.equal(calls.length, 0, "요청이 나가면 안 된다");
 });
 
-// 반만 맞는 설정으로 부르면 매번 실패하고 로그만 쌓인다. 아예 켜지 않는다.
+// 반만 맞는 설정으로 호출하면 매번 실패하고 로그만 쌓인다. 아예 켜지 않는다.
 test("설정이 어긋나면 켜지지 않는다", async () => {
   useConfig({ provider: "custom", baseUrl: null, model: null });
   calls.length = 0;
@@ -153,7 +156,7 @@ test("설정이 어긋나면 켜지지 않는다", async () => {
   assert.equal(calls.length, 0);
 });
 
-// 비운 필드가 Number(null) = 0이 되면 부르자마자 끊긴다
+// 비운 필드가 Number(null) = 0이 되면 호출하자마자 끊긴다
 test("비워 둔 필드는 기본값을 쓴다", () => {
   useConfig({ ...ON, timeoutMs: null, retries: null, retryStatus: null });
   const one = assist.settings();
@@ -243,7 +246,7 @@ const status =
   (code: number, body = "", headers?: Headers) =>
   () => ({ ok: false, status: code, headers, text: async () => body });
 
-// 순서대로 응답하고 마지막 것을 되풀이한다. 부른 수를 센다
+// 순서대로 응답하고 마지막 것을 되풀이한다. 호출한 수를 센다
 function replies(...list: Array<() => FakeResponse>) {
   let n = 0;
   useFetch(async (url, init) => {
@@ -253,7 +256,7 @@ function replies(...list: Array<() => FakeResponse>) {
   calls.length = 0;
 }
 
-test("일시 오류는 retries만큼 다시 부르고, 되면 그 판정을 쓴다", async () => {
+test("일시 오류는 retries만큼 다시 호출하고, 되면 그 판정을 쓴다", async () => {
   useConfig(ON);
   replies(status(503), status(500), ok1);
   assert.equal(await assist.accepts(cand("믹스"), {}), false, "세 번째 답(아니다)을 쓴다");
@@ -266,10 +269,10 @@ test("일시 오류는 retries만큼 다시 부르고, 되면 그 판정을 쓴�
   useConfig({ ...ON, retries: 0 });
   replies(status(503));
   await assist.accepts(cand("A"), {});
-  assert.equal(calls.length, 1, "0이면 다시 부르지 않는다");
+  assert.equal(calls.length, 1, "0이면 다시 호출하지 않는다");
 });
 
-test("고르기 안에서 한 번 끝내 실패하면 그 고르기의 다음 판정은 한 번만 부른다", async () => {
+test("고르기 안에서 한 번 끝내 실패하면 그 고르기의 다음 판정은 한 번만 호출한다", async () => {
   useConfig(ON);
   const pick = { failed: false };
   replies(status(503));
@@ -279,13 +282,13 @@ test("고르기 안에서 한 번 끝내 실패하면 그 고르기의 다음 �
 
   replies(status(503));
   assert.deepEqual(await assist.filter([cand("B"), cand("C")], { pick }), [cand("B"), cand("C")]);
-  assert.equal(calls.length, 1, "다시 부르지 않는다");
+  assert.equal(calls.length, 1, "다시 호출하지 않는다");
 
   replies(status(503), ok1);
-  assert.equal(await assist.accepts(cand("D"), { pick: { failed: false } }), false, "새 고르기는 다시 부른다");
+  assert.equal(await assist.accepts(cand("D"), { pick: { failed: false } }), false, "새 고르기는 다시 호출한다");
 });
 
-// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다. 재시도 하나하나는 debug
+// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다. 재시도 하나하나는 debug로 남긴다
 test("재시도까지 모두 실패한 판정마다 warn 한 줄, 성공하면 아무것도", async () => {
   useConfig(ON);
   const from = sink.buffer.length;
@@ -303,15 +306,15 @@ test("재시도까지 모두 실패한 판정마다 warn 한 줄, 성공하면 �
   assert.deepEqual(
     lines.map((e) => [e.level, e.text]),
     [
-      ["warn", "AI 보조 실패(3번 불러 모두 실패): HTTP 503 UNAVAILABLE (The model is overloaded.). 이번 판정은 규칙만으로 선택"],
-      ["warn", "AI 보조 실패(3번 불러 모두 실패): HTTP 503 UNAVAILABLE (The model is overloaded.). 이번 판정은 규칙만으로 선택"],
+      ["warn", "AI 보조 실패(3번 호출해 모두 실패): HTTP 503 UNAVAILABLE (The model is overloaded.). 이번 판정은 규칙만으로 선택"],
+      ["warn", "AI 보조 실패(3번 호출해 모두 실패): HTTP 503 UNAVAILABLE (The model is overloaded.). 이번 판정은 규칙만으로 선택"],
       ["warn", "AI 보조 실패: HTTP 401 (bad key). 이번 판정은 규칙만으로 선택"],
     ],
-    "다시 불러 된 판정(D)은 남기지 않는다",
+    "다시 호출해 성공한 판정(D)은 남기지 않는다",
   );
 });
 
-test("다시 해도 같은 답인 것은 다시 부르지 않는다", async () => {
+test("다시 해도 같은 답인 것은 다시 호출하지 않는다", async () => {
   useConfig(ON);
   for (const [reply, why] of [
     [status(429, '{"error":{"type":"insufficient_quota","message":"You exceeded your current quota"}}'), "OpenAI 크레딧 소진"],
@@ -332,16 +335,16 @@ test("다시 해도 같은 답인 것은 다시 부르지 않는다", async () =
 
   replies(status(429, '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'));
   await assist.accepts(cand("A"), {});
-  assert.equal(calls.length, 3, "버텍스 429는 일시 경합이라 다시 부른다");
+  assert.equal(calls.length, 3, "버텍스 429는 일시 경합이라 다시 호출한다");
 
   replies(() => {
     throw networkError();
   });
   await assist.accepts(cand("A"), {});
-  assert.equal(calls.length, 3, "연결 실패는 다시 부른다");
+  assert.equal(calls.length, 3, "연결 실패는 다시 호출한다");
 });
 
-test("다시 부를 상태 코드는 설정으로 정한다", async () => {
+test("다시 호출할 상태 코드는 설정으로 정한다", async () => {
   useConfig({ ...ON, retryStatus: [418] });
   replies(status(503));
   await assist.accepts(cand("A"), {});
@@ -361,7 +364,7 @@ function hangs() {
   calls.length = 0;
 }
 
-test("시간 초과는 기본으로 다시 부르지 않고, retryTimeouts를 켜면 다시 부른다", async () => {
+test("시간 초과는 기본으로 다시 호출하지 않고, retryTimeouts를 켜면 다시 호출한다", async () => {
   useConfig({ ...ON, timeoutMs: 1000 });
   hangs();
   assert.equal(await assist.accepts(cand("A"), {}), true);
@@ -387,10 +390,10 @@ test("판정 하나의 상한(totalTimeoutMs)을 넘기면 재시도 중이어�
     logger.level = level;
   }
   assert.ok(Date.now() - started < 3000, "상한에서 끊는다");
-  assert.equal(calls.length, 1, "상한으로 끊긴 것은 다시 부르지 않는다");
+  assert.equal(calls.length, 1, "상한으로 끊긴 것은 다시 호출하지 않는다");
   assert.ok(
     sink.buffer.slice(from).some((e) => e.text.includes("판정 상한 초과")),
-    "부르기 한 번의 시간 초과와 가려 적는다",
+    "호출 한 번의 시간 초과와 가려 적는다",
   );
 
   // 대기가 남은 시간을 넘으면 기다리지 않고 그만둔다
@@ -402,7 +405,7 @@ test("판정 하나의 상한(totalTimeoutMs)을 넘기면 재시도 중이어�
   assert.equal(calls.length, 1);
 });
 
-test("저쪽이 기다리라는 시간을 쓰고, 대기 상한보다 길면 다시 부르지 않는다", async () => {
+test("저쪽이 기다리라는 시간을 쓰고, 대기 상한보다 길면 다시 호출하지 않는다", async () => {
   useConfig(ON);
   // 제미니 API는 헤더 없이 본문에 적는다
   const gemini = '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"34s"}]}}';
@@ -446,7 +449,7 @@ test("판정을 읽지 못한 답은 재시도와 따로 한 번만 다시 묻�
   assert.equal(calls.length, 2);
 });
 
-// 어떤 서비스는 거절 응답에 보낸 헤더를 되비춘다. 그 본문을 오류에 실으면 로그에 키가 남는다.
+// 어떤 서비스는 거절 응답에 보낸 헤더를 되비춘다. 그 본문을 오류에 담으면 로그에 키가 남는다.
 test("오류 어디에도 키가 나오지 않는다", async () => {
   useConfig(ON);
   answers(() => ({ ok: false, status: 401, text: async () => `Invalid key: ${KEY}` }));
@@ -470,7 +473,7 @@ test("오류 어디에도 키가 나오지 않는다", async () => {
 
 // ── 요청 모양 ────────────────────────────────────────────────────────────
 
-test("설정한 것이 그대로 요청에 실린다", async () => {
+test("설정한 것이 그대로 요청에 담긴다", async () => {
   useConfig({ ...ON, extra: "think=false\nreasoning_effort=low\ntemperature=0.4\n" }, [
     { role: "system", text: "내가 쓴 기준" },
     { role: "user", text: "{{list}}" },
@@ -702,7 +705,7 @@ test("종류가 안 맞는 값은 안 보낸다", async () => {
   assert.equal(sent.body.logprobs, false, "종류가 틀리면 프로필 기본값으로 떨어진다");
 });
 
-test("배열과 JSON 필드는 제 모양이면 실린다", async () => {
+test("배열과 JSON 필드는 제 모양이면 담긴다", async () => {
   useConfig({ provider: "openai", model: "gpt-6-astra", params: { "gpt-6-astra": { stop: ["끝", "그만"], metadata: { who: "musicbot" } } } }, [{ role: "user", text: "{{list}}" }]);
   calls.length = 0;
   answers("[]");
@@ -994,8 +997,8 @@ test("추가 인자에 비밀 헤더는 입력하지 못한다(평문 설정, �
 });
 
 // 모델 이름은 코드에 안 적는다. 대신 안 쓸 것을 설정에서 가린다.
-// 저쪽 목록에는 영상, 이미지 모델이나 한참 옛 모델이 섞여 나온다.
-// 키가 없으면 저쪽은 401 뿐이다. 묻지 않고 받아 둔 모델 프로필로 목록을 채운다. 연결 확인은 실패로 둔다
+// 프로바이더 목록에는 영상, 이미지 모델이나 오래된 모델이 섞여 나온다.
+// 키가 없으면 프로바이더는 401뿐이다. 조회하지 않고 다운로드해 둔 모델 프로필로 목록을 채운다. 연결 확인은 실패로 둔다
 test("모델 목록: 키가 없거나 저쪽이 거절하면 다운로드해 둔 목록으로 채운다(확인 결과는 실패 그대로)", async () => {
   const preset = (await import("../../src/config/ai-models.ts")).modelsOf("openai").map((one) => one.modelId);
   assert.ok(preset.length > 0, "받아 둔 프로필에 openai 모델이 있다");
@@ -1188,7 +1191,7 @@ test("버텍스 모델 목록: 404면 다음 주소로 넘어간다", async () =
   assert.equal(tried.length, 2);
   assert.ok(!tried[0].includes("/projects/"), "목록 주소에는 프로젝트가 안 붙는다");
 
-  // 404가 아니면 그 답이 곧 사실이라 더 조회하지 않는다
+  // 404가 아니면 그 응답이 곧 사실이라 더 조회하지 않는다
   tried.length = 0;
   useFetch(async (url) => {
     if (String(url).includes("oauth2")) return { ok: true, status: 200, text: async () => '{"access_token":"ya29.가짜","expires_in":3600}' };
@@ -1242,7 +1245,7 @@ test("버텍스: 서비스 계정 키와 토큰이 밖으로 나가지 않는다
   assert.equal(shown.headers.Authorization, `Bearer ${assist.REDACTED}`);
 });
 
-test("인증이 실린 헤더는 어느 이름이든 가린다", async () => {
+test("인증이 담긴 헤더는 어느 이름이든 가린다", async () => {
   const shown = await assist.preview({ provider: "anthropic", model: "claude-x" }, "록");
   assert.equal(shown.headers["x-api-key"], assist.REDACTED);
   assert.ok(!JSON.stringify(shown).includes(KEY));
@@ -1277,7 +1280,7 @@ test("유료 확인은 짧은 물음 하나만 보낸다. 판정 프롬프트가
   assert.ok(sent, "본문을 보냈다");
   assert.equal(sent.messages.length, 1, "한 마디만 보낸다");
   assert.equal(sent.messages[0].content, assist.PING_TEXT);
-  assert.ok(!JSON.stringify(sent).includes("{{list}}"), "판정 프롬프트는 안 실린다");
+  assert.ok(!JSON.stringify(sent).includes("{{list}}"), "판정 프롬프트는 안 담긴다");
 });
 
 // ── 모델이 공백을 이상하게 뱉을 때 ────────────────────────────────────────
@@ -1348,7 +1351,7 @@ test("키워드 경로에서만 묻는다", async () => {
   });
   assert.ok(await route.resolve(fromSearch, limits, "팝"), "모델이 죽어도 규칙만으로 튼다");
 
-  // 주소를 직접 주는 소스(VocaDB, 재생목록)는 출처가 곧 정답이라 물을 것이 없다
+  // 주소를 직접 주는 소스(VocaDB, 재생목록)는 출처가 곧 정답이라 모델에 판정을 요청할 것이 없다
   calls.length = 0;
   answers('[{"n":1,"song":false,"fits":false}]');
   const direct = { ...fromSearch, fromSearch: undefined, platform: "vocadb", sourceUrl: "https://vocadb.net/S/1" };
@@ -1364,7 +1367,7 @@ test("규칙이 확신하면 묻지 않는다", async () => {
   assert.equal(await assist.accepts(cand("A"), { confident: true }), true);
   assert.equal(calls.length, 0);
 
-  // skipConfident를 끄면 확신해도 묻는다
+  // skipConfident를 끄면 확신해도 판정을 요청한다
   useConfig({ ...ON, skipConfident: false });
   await assist.accepts(cand("A"), { confident: true });
   assert.equal(calls.length, 1);
@@ -1459,7 +1462,7 @@ test('답 앞뒤 설명에 대괄호가 있어도 판정 배열을 읽고, 글�
 
 // ── 토큰 세기 ─────────────────────────────────────────────────────────────
 
-test("판정 요청은 토큰을 세지 않는다(앤트로픽이어도 count_tokens를 부르지 않는다)", async () => {
+test("판정 요청은 토큰을 세지 않는다(앤트로픽이어도 count_tokens를 호출하지 않는다)", async () => {
   useConfig({ provider: "anthropic", model: "claude-opus-5" }, [{ role: "user", text: "{{list}}" }]);
   calls.length = 0;
   useFetch(async (url, init) => {
@@ -1504,7 +1507,7 @@ test("버텍스 미리보기는 토큰을 받으러 나가지 않는다. 연결 
   assert.match(judged.reason ? logRuleLine(judged.reason) : "", /network down/);
 });
 
-test("판정 테스트 후보: 못 읽은 줄은 호출부가 고른 안내를 보이고, 실패 원문은 운영자 로그로 보낸다", async (t) => {
+test("판정 테스트 후보: 못 읽은 줄은 호출부가 고른 안내를 표시하고, 실패 원문은 운영자 로그로 보낸다", async (t) => {
   const url = "https://www.youtube.com/watch?v=xxxxxxxxxxx";
   useExec((() => Promise.reject(Object.assign(new Error("exit 1"), { stderr: "ERROR: [youtube] xxxxxxxxxxx: Video unavailable", exitCode: 1 }))) as unknown as Exec);
   t.after(() => useExec(null));
@@ -1521,10 +1524,10 @@ test("판정 테스트 후보: 못 읽은 줄은 호출부가 고른 안내를 �
   assert.deepEqual(lines, [`warn AI 판정 테스트 후보 조회 실패: ${url} | ERROR: [youtube] xxxxxxxxxxx: Video unavailable`]);
 });
 
-test("판정 테스트 후보: 정해 둔 시간을 넘기면 그만두고 그렇다고 보인다", async (t) => {
+test("판정 테스트 후보: 정해 둔 시간을 넘기면 그만두고 그렇다고 표시한다", async (t) => {
   useExec((() => new Promise((ok) => setTimeout(() => ok({ stdout: "{}", stderr: "" }), 200))) as unknown as Exec);
   t.after(() => useExec(null));
-  const [one] = await assist.candidatesFromUrls(["https://www.youtube.com/watch?v=yyyyyyyyyyy"], { describe: () => plain("부르면 안 된다"), timeoutMs: 20 });
+  const [one] = await assist.candidatesFromUrls(["https://www.youtube.com/watch?v=yyyyyyyyyyy"], { describe: () => plain("호출하면 안 된다"), timeoutMs: 20 });
   assert.deepEqual(one, { url: "https://www.youtube.com/watch?v=yyyyyyyyyyy", error: rule("ai-cand-timeout", { sec: 0.02 }) });
 });
 

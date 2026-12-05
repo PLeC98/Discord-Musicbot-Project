@@ -1,9 +1,11 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
-  글 입력란. 오른쪽 안에 이모지 버튼(디스코드 입력창처럼)이 있고, 선택한 이모지는 커서 위치에 끼워 넣는다.
-  상태 문구와 음성 상태 문구가 함께 쓴다.
-  device-emoji: 디스코드가 그 글의 이모지를 Twemoji로 바꾸지 않고 기기 글꼴로 그리는 칸(봇 상태 문구). 입력란도 같게 기기 글꼴로 보인다.
-  app-emoji: 봇의 앱 이모지도 넣는 칸(음성 상태 문구). 저장 값은 토큰(<:이름:id>), 입력란에는 이모지마다 정해진 문자로 보여 진짜 글자처럼
-  선택, 지우기, 한글 입력이 된다(composables/app-emojis). 붙여넣은 토큰은 문자로, 복사하거나 잘라낸 문자는 토큰으로 바꾼다.
+  글 입력란. 오른쪽 안의 이모지 버튼으로 선택한 이모지는 커서 위치에 끼워 넣는다.
+  device-emoji: 디스코드가 그 글의 이모지를 Twemoji로 바꾸지 않고 기기 글꼴로 그리는 입력란(봇 상태 문구). 입력란도 같게 기기 글꼴로 보인다.
+  app-emoji: 봇의 앱 이모지도 넣는 입력란(음성 상태 문구). 저장 값은 토큰(<:이름:id>)이고, 입력란에는 이모지마다 정해진 문자로 보여
+  진짜 글자처럼 선택, 지우기, 한글 입력이 된다. 붙여넣은 토큰은 문자로, 복사하거나 잘라낸 문자는 토큰으로 바꾼다.
 -->
 <template>
   <div class="relative min-w-0">
@@ -36,7 +38,7 @@ onMounted(() => {
   if (props.appEmoji) void loadAppEmojis();
 });
 
-/** 입력란에 보이는 글(앱 이모지 칸이면 토큰을 문자로) */
+/** 입력란에 보이는 글(앱 이모지 입력란이면 토큰을 문자로) */
 const shown = computed(() => (props.appEmoji ? toChars(model.value) : model.value));
 const store = (value: string) => (model.value = props.appEmoji ? fromChars(value) : value);
 const onInput = (e: Event) => store(valueOf(e));

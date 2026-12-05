@@ -1,5 +1,8 @@
-// src/sources/sponsor-block.ts: 정규화/병합 순수 로직 + forTrack(기억, DB 캐시, 라이브, 뒤에서 다시 받기) + 응답 구분.
-// 네트워크는 가짜 fetch를 넘기고(useFetch), 캐시는 임시 SQLite로 실제 라운드트립 검증.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/sources/sponsor-block.ts: 정규화와 병합, forTrack(기억, DB 캐시, 라이브, 백그라운드 재조회), 응답 구분.
+// 네트워크는 가짜 fetch(useFetch), 캐시는 임시 SQLite에 실제로 쓰고 읽는다
 
 import { logRuleLine } from "../../src/rules/text/index.ts";
 import os from "node:os";
@@ -22,7 +25,7 @@ import { _reset as resetLinks, linkStatus } from "../../src/infra/link-status.ts
 
 const DB_DIR = path.join(os.tmpdir(), `musicbot-sponsorblock-test-${process.pid}`);
 
-// 가짜 fetch를 걸 위치. 테스트마다 net.fetch를 정하고 SponsorBlock에는 이것을 부르는 것을 넘긴다. 정하지 않은 테스트가 부르면 실패한다
+// 가짜 fetch를 걸 위치. 테스트마다 net.fetch를 정하고 SponsorBlock에는 이것을 호출하는 것을 넘긴다. 정하지 않은 테스트가 호출하면 실패한다
 const unset = (_url: string, _init?: RequestInit): Promise<Response> => Promise.reject(new Error("테스트가 응답을 정하지 않았다"));
 const net = { fetch: unset };
 
@@ -66,7 +69,7 @@ function seg(category: string, start: number, end: number, actionType = "skip", 
   return { category, actionType, segment: [start, end], votes: 0, locked: 0, ...extra };
 }
 
-// 실제 경로(forTrack)로 조회한다. 서버 설정이 없어 기본 카테고리(music_offtopic, intro, outro)
+// 실제 경로(forTrack)로 조회한다. 서버 설정이 없어 기본 카테고리(music_offtopic, intro, outro)를 쓴다
 const ask = (videoId: string) => SponsorBlock.forTrack({ audioUrl: `https://youtu.be/${videoId}` }, "gAsk");
 // 백그라운드에서 도는 다시 받기가 끝나게 한 바퀴씩 넘긴다
 async function settle(rounds = 20) {
@@ -348,10 +351,10 @@ test("400, 429, 5xx, 연결 오류는 실패: 저장하지 않고 연결 실패�
   };
   assert.equal((await ask("vidRefused"))?.source, "none");
   assert.deepEqual(outcomes(), [
-    [false, "HTTP 400"],
-    [false, "HTTP 429"],
-    [false, "HTTP 503"],
-    [false, "ECONNREFUSED"],
+    [false, "오류 응답(HTTP 400)"],
+    [false, "요청 제한(HTTP 429)"],
+    [false, "서버 오류(HTTP 503)"],
+    [false, "연결 거부(ECONNREFUSED)"],
   ]);
   assert.deepEqual(notices(from), []);
 });
@@ -391,7 +394,7 @@ test("시간 초과는 연결 실패 timeout으로 남는다", async (t) => {
       signal.addEventListener("abort", () => reject(signal.reason as Error));
     });
   assert.equal((await ask("vidSlow"))?.source, "none");
-  assert.deepEqual(outcomes(), [[false, "timeout"]]);
+  assert.deepEqual(outcomes(), [[false, "시간 초과"]]);
 });
 
 // ── 서버별 유효 설정 해석 ─────────────────────────────────────────────────────
@@ -428,7 +431,7 @@ test("resolveSponsorBlock: 서버가 categories 오버라이드", () => {
 
 // ── forTrack (곡 글루) ─────────────────────────────────────────────────────────
 
-test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 id로 기억해 다시 묻지 않는다", async () => {
+test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 ID로 기억해 다시 묻지 않는다", async () => {
   SponsorBlock.forget();
   stubFetch("ytVid1", [seg("music_offtopic", 0, 8, "skip")]);
   const track = { platform: "youtube", id: "ytVid1", audioUrl: "https://youtu.be/ytVid1" };
@@ -444,7 +447,7 @@ test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 
   assert.deepEqual(r2, r);
 });
 
-test("forTrack: 겹쳐 불러도 한 번만 묻는다", async () => {
+test("forTrack: 겹쳐 호출해도 한 번만 묻는다", async () => {
   SponsorBlock.forget();
   let asked = 0;
   net.fetch = async () => {
@@ -469,7 +472,7 @@ test("forTrack: 서버가 껐으면 null, 조회 안 함", async () => {
   assert.equal(called, false);
 });
 
-test("forTrack: 영상 id를 모르면 null. 기억하지 않아 영상을 찾은 뒤 다시 물을 수 있다", async () => {
+test("forTrack: 영상 ID를 모르면 null. 기억하지 않아 영상을 찾은 뒤 다시 물을 수 있다", async () => {
   SponsorBlock.forget();
   const r = await SponsorBlock.forTrack({ platform: "spotify", title: "x" }, "gEnsure"); // 영상을 아직 못 찾아 음원 주소가 없다
   assert.equal(r, null);
@@ -493,7 +496,7 @@ test("forTrack: 못 받은 것(none)은 잠시 기억했다가 시간이 지나�
   assert.equal(asked, 2);
 });
 
-test("영상 id는 음원 주소에서만 읽는다. 곡이 어디서 왔는지는 상관없다", () => {
+test("영상 ID는 음원 주소에서만 읽는다. 곡이 어디서 왔는지는 상관없다", () => {
   assert.equal(SponsorBlock._trackVideoId({ platform: "youtube", audioUrl: "https://www.youtube.com/watch?v=aaaaaaaaaaa" }), "aaaaaaaaaaa");
   assert.equal(SponsorBlock._trackVideoId({ platform: "vocadb", pageUrl: "https://vocadb.net/S/1", audioUrl: "https://youtu.be/bbbbbbbbbbb" }), "bbbbbbbbbbb");
   assert.equal(SponsorBlock._trackVideoId({ platform: "spotify" }), null, "영상을 찾기 전");

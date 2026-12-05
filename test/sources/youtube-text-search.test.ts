@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/text-search.ts: 유튜브 글자 검색. 응답을 곡으로 읽기, 연령 인증 안내, 기억과 함께 기다리기, 실패, 세션 다시 만들기.
-// 유튜브 응답은 test/helpers/youtube-search의 가짜와, 실제 응답에서 꺼낸 새 모양 항목(test/fixtures/youtube/search-lockup.json)이다
+// 유튜브 응답은 test/helpers/youtube-search의 가짜와, 실제 응답에서 꺼낸 새 형식 항목(test/fixtures/youtube/search-lockup.json)이다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -52,7 +55,7 @@ test("영상 항목을 곡으로 읽는다: 제목, 채널, 길이, 다듬은 �
       ["bbbbbbbbbbb", "라디오", "채널", 0, true, "is_live", "https://www.youtube.com/watch?v=bbbbbbbbbbb", "youtube"],
     ],
   );
-  assert.equal(found.tracks[0].thumbnail, youtubeArt("aaaaaaaaaaa"), "영상 id로 만든 썸네일");
+  assert.equal(found.tracks[0].thumbnail, youtubeArt("aaaaaaaaaaa"), "영상 ID로 만든 썸네일");
 });
 
 test("연령 인증 안내만 오면 결과 없음과 구분한다", async () => {

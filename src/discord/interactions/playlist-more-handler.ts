@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 "더 넣기" 메뉴(셀렉트)와 직접 입력(모달), 곡을 넣은 뒤 메뉴 표시. 상태는 custom_id에 있다(src/usecases/playlist-more.ts).
 
 import { MessageFlags, type ContainerBuilder, type ModalMessageModalSubmitInteraction, type RepliableInteraction, type StringSelectMenuInteraction, type TextBasedChannel } from "discord.js";

@@ -1,4 +1,7 @@
-// src/dashboard/app-emoji-font.ts: 앱 이모지 그림 글꼴(sbix, SVG). 표 구조는 fontkit으로 다시 읽어 본다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/app-emoji-font.ts: 앱 이모지 이미지 글꼴(sbix, SVG). 테이블 구조는 fontkit으로 다시 읽어 본다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +47,7 @@ test("sbix: 글리프마다 그 PNG가 그대로, 단계는 PNG 한 변", async 
   const font = open(buildEmojiFont("Example Emoji", list, SIZE, "sbix"));
   const image = (font.glyphForCodePoint(0xf0000) as unknown as { getImageForSize(size: number): { type: string; data: Buffer } | null }).getImageForSize(SIZE);
   assert.equal(image?.type, "png ");
-  assert.ok(image && Buffer.from(image.data).equals(list[1].png), "0xf0000의 그림");
+  assert.ok(image && Buffer.from(image.data).equals(list[1].png), "0xf0000의 이미지");
   assert.ok(!tables(font)["SVG "], "SVG 표는 넣지 않는다(사파리가 SVG를 먼저 써 그리지 못한다)");
 });
 
@@ -59,5 +62,5 @@ test("SVG: 글리프마다 문서 하나, PNG를 data 주소로", async () => {
   assert.equal(svg.readUInt16BE(index), 2, "문서 수");
   const text = svg.toString("latin1");
   assert.match(text, /<g id="glyph1" transform="matrix\(16 0 0 16 0 -922\)">/);
-  assert.ok(text.includes(list[1].png.toString("base64")), "glyph1 = 0xf0000의 그림");
+  assert.ok(text.includes(list[1].png.toString("base64")), "glyph1 = 0xf0000의 이미지");
 });

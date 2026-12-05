@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 세션 끝, 연결 안 됨. 알림(ToastStack) 위에 남는 띠. 화면을 옮기지 않는다(고치던 설정을 지킨다) -->
   <!-- 알림(ToastStack)처럼 위에서 내려오고 오른쪽으로 빠진다 -->
@@ -8,20 +11,24 @@
       <span class="flex-1 min-w-0 text-on-surface font-medium">{{ switchedNotice.title }}</span>
       <BaseButton variant="primary" size="sm" @click="reload">{{ T.reload }}</BaseButton>
     </div>
-    <div v-else-if="session.ended || session.offline" role="alert" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-2 py-2 text-body pane-menu">
+    <div v-else-if="session.ended || session.offline || session.unverified" role="alert" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-2 py-2 text-body pane-menu">
       <span class="size-9 shrink-0 rounded-full bg-error-container text-on-error-container flex items-center justify-center"><Icon name="cloud_off" :size="20" /></span>
-      <span class="flex-1 min-w-0 text-on-surface font-medium">{{ session.ended ? loginNotice.title : unansweredTitle("offline") }}</span>
+      <span class="flex-1 min-w-0 text-on-surface font-medium"
+        >{{ session.ended ? loginNotice.title : session.offline ? unansweredTitle("offline") : T.checkFailed }}<span v-if="statusLine" class="block text-label font-normal text-on-surface-variant">{{ statusLine }}</span></span
+      >
       <BaseButton v-if="session.ended" variant="primary" size="sm" @click="showDialog = true">{{ T.loginAgain }}</BaseButton>
       <BaseButton v-else variant="ghost" size="sm" :disabled="checking" @click="retry">{{ T.retry }}</BaseButton>
     </div>
     <!-- SSE 연결만 끊겼다. 요청은 되므로 조작은 그대로 쓰고, 화면은 30초마다 다시 읽는다 -->
     <div v-else-if="session.streamDown" role="status" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-4 py-2 text-body pane-menu">
       <span class="size-9 shrink-0 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center"><Icon name="progress_activity" :size="20" class="animate-spin" /></span>
-      <span class="flex-1 min-w-0 text-on-surface-variant">{{ T.reconnecting }}</span>
+      <span class="flex-1 min-w-0 text-on-surface-variant"
+        >{{ T.reconnecting }}<span v-if="session.streamRefused" class="block text-label text-on-surface-variant/70">{{ session.streamRefused }}</span></span
+      >
     </div>
   </Transition>
 
-  <!-- 다른 대화상자(ConfirmDialog)와 같은 모양: 가운데 아이콘, 제목, 설명, 오른쪽 아래 버튼. 알림 띠보다 위(z-400).
+  <!-- ConfirmDialog와 같은 모양이고 알림 띠보다 위(z-400)에 뜬다.
        세션이 끝났을 때와 위험한 조작에 다시 로그인이 필요할 때(reauth, 세션은 살아 있다) 같은 대화상자를 쓴다 -->
   <BaseDialog :open="session.switched && showSwitched" width="md" layer="session" class="text-center" :aria-labelledby="switchedId" @close="showSwitched = false">
     <span class="size-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mx-auto mb-4"><Icon name="person" :size="24" /></span>
@@ -67,6 +74,11 @@ const switchedNotice = noticeText("account-changed");
 const notice = computed(() => (session.ended ? loginNotice : noticeText("reauth-required")));
 
 const user = useUserStore();
+// 봇이나 앞단(프록시)이 반환한 HTTP 상태. 세션 만료의 코드는 대화상자가 표시한다
+const statusLine = computed(() => {
+  const status = session.ended ? null : session.offline ? session.gateway : session.meStatus;
+  return status === null ? "" : `HTTP ${status}`;
+});
 const router = useRouter();
 const showDialog = ref(false);
 const checking = ref(false);
@@ -123,7 +135,8 @@ async function signedIn() {
 
 async function check() {
   checking.value = true;
-  note.value = (await user.resumeSession()) ? "" : T.notLoggedInYet;
+  const ok = await user.resumeSession();
+  note.value = ok ? "" : session.meStatus === null ? T.notLoggedInYet : `${T.checkFailed} (HTTP ${session.meStatus})`;
   checking.value = false;
 }
 
@@ -134,8 +147,6 @@ async function retry() {
     if (!user.fetched) {
       await user.fetchMe();
       if (user.fetched) await router.replace(window.location.pathname + window.location.search + window.location.hash);
-      // 서버 오류(5xx)면 응답은 왔지만 여전히 모른다. 띠를 남겨 다시 시도할 수 있게
-      else session.offline = true;
     } else
       await axios.get("/api/me").catch(() => {
         /* 닿았는지만 본다. 닿으면 요청 한 곳이 띠를 제거한다 */

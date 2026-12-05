@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/auto-install.ts: POToken 서버 사용을 켰는데 bgutil이 없으면 알아서 설치한다. 저장된 켜기, 설치 여부, 작업 실행기, 필요한 도구는 가짜다
 
 import { rule } from "../../src/rules/rule-problem.ts";
@@ -10,7 +13,7 @@ import type { BgutilNeed } from "../../src/sources/bgutil/status-types.ts";
 
 const TARGET = { tag: "2.0.2", commit: "a".repeat(40) };
 
-/** 가짜 세상. enabled: 저장된 켜기, installed: 설치 여부(build: 설치된 빌드, 없으면 목표), needs: 없는 것, busy: 작업 자리가 찼다. starts, cancels: 부른 기록. end(state): 도는 작업을 끝낸다 */
+/** 가짜 세상. enabled: 저장된 켜기, installed: 설치 여부(build: 설치된 빌드, 없으면 목표), needs: 없는 것, busy: 작업 자리가 찼다. starts, cancels: 호출한 기록. end(state): 도는 작업을 끝낸다 */
 function world() {
   const w = {
     enabled: true,

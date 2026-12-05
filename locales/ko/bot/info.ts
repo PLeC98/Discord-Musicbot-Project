@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 정보 화면(/ping, /license, /nowplaying)의 문구. 값은 호출부가 말로 적어 넘긴다.
 // 핑의 🏓 는 유니코드 그대로
 
@@ -7,7 +10,7 @@ import type { AudioFoundBy } from "../../../src/rules/audio-found-by.ts";
 /** 새로고침 버튼 */
 const refresh = () => "새로고침";
 
-/** /ping. 값마다 이름과, 무엇과 무엇 사이를 잰 것인지 짧게 */
+/** /ping. 값마다 이름과, 무엇과 무엇 사이를 잰 것인지 적는다 */
 const ping = () => ({
   title: "🏓 퐁!",
   response: { name: "응답 시간", note: "명령 → 봇 → 응답" },
@@ -28,7 +31,7 @@ const license = () => ({
   title: `${icon("license")} 라이선스`,
   body: "이 봇은 오픈 소스예요. 이 봇을 쓰는 사람은 누구나 현재 사용 중인 봇의 소스 코드를 받을 수 있어요. (GNU AGPL-3.0)",
   thisBot: "이 봇",
-  thirdParty: "글꼴, 그림, 라이브러리, 데이터의 라이선스는 저장소의 NOTICE.md, data/NOTICE에 있어요",
+  thirdParty: "글꼴, 이미지, 데이터의 라이선스는 저장소의 REUSE.toml과 data/THIRD_PARTY_NOTICES.md에 있어요",
   runningSource: "운영 소스 코드",
   originalProject: "원본 프로젝트",
   fullText: "AGPL-3.0 전문",
@@ -51,7 +54,7 @@ const nowPlaying = () => ({
   nextByAutoplay: "자동재생이 골라요",
   nextNone: "없음",
   queue: "대기열",
-  // 아는 길이가 없으면(다 라이브, 길이 모름) 곡 수만
+  // 아는 길이가 없으면(다 라이브, 길이 모름) 곡 수만 적는다
   queued: (count: number, length: string | null, partial: boolean) => (length ? `${count}곡 · ${length}${partial ? " 이상" : ""}` : `${count}곡`),
   autoplay: "자동재생",
   autoplayOn: (genre: string) => `켜짐 · ${genre}`,

@@ -1,4 +1,7 @@
-// IP 위치 DB(DB-IP City Lite, MMDB, CC BY 4.0, 위치를 보이는 화면에 출처 링크를 단다). 로그인한 기기 목록이 공인 주소의 도시, 지역, 나라를 조회한다(login-devices).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// IP 위치 DB(DB-IP City Lite, MMDB, CC BY 4.0, 위치를 표시하는 화면에 출처 링크를 단다). 로그인한 기기 목록이 공인 주소의 도시, 지역, 나라를 조회한다(login-devices).
 // 실행 파일이 아니라 숫자 표라 버전을 고정하지 않고 봇이 다운로드한다: database/geoip/dbip-city-lite-YYYY-MM.mmdb(버전은 파일 이름).
 //   자동(GEOIP_AUTO_UPDATE): 가진 버전이 이번 달이 아니면 하루에 한 번 이번 달 버전에 HEAD 요청만 보내고, 있으면 다운로드한다.
 //   수동: 운영자 패널의 확인(이번 달, 지난달 중 가장 새 버전), 업데이트.
@@ -108,7 +111,7 @@ function unload() {
   readerVersion = null;
 }
 
-/** 목록을 그리기 전에 부른다. 켜져 있고 파일이 있으면 올린다(이미 올렸으면 내릴 때를 미룬다). 쓸 수 있으면 true */
+/** 목록을 그리기 전에 호출한다. 켜져 있고 파일이 있으면 올린다(이미 올렸으면 내릴 때를 미룬다). 쓸 수 있으면 true */
 async function load(): Promise<boolean> {
   const version = current();
   if (!config.geoip.enabled || !version) {
@@ -162,6 +165,8 @@ async function check(): Promise<GeoipCheck> {
       const size = await sizeOf(version);
       if (size !== null) return { current: current(), latest: version, size };
     }
+    // 이번 달 것은 아직 없을 수 있지만 지난달 것까지 없으면 배포 주소가 바뀐 것일 수 있다
+    log.warn(L.dashboard.geoipNoVersion({ versions: monthsNow().join(", ") }));
     return { current: current(), latest: null, size: null };
   } finally {
     if (mine) job = "idle";
@@ -271,7 +276,7 @@ function start() {
   });
 }
 
-// 테스트용: 폴더, 여는 함수를 바꾼다. 인자 없이 부르면 실제 구현으로
+// 테스트용: 폴더, 여는 함수를 바꾼다. 인자 없이 호출하면 실제 구현으로 되돌린다
 function _use({ dir = path.join(PROJECT.database, "geoip"), opener = (file: string) => maxmind.open<CityResponse>(file) }: { dir?: string; opener?: Open } = {}) {
   DIR = dir;
   open = opener;

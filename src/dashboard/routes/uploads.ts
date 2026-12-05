@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 큰 파일 업로드(운영자 패널). /api/admin/uploads. 시작, 청크, 상태, 취소만 한다. 다 받은 파일은 기능 경로가 업로드 id로 가져간다
 // (백업 미리 보기 settings-archive, 로그인 배경 login-background). 업로드의 상태와 공간 예약은 dashboard/uploads
 
@@ -22,7 +25,7 @@ import { logTextError } from "../../infra/log/log-text.ts";
 const uploadsRouter = express.Router();
 uploadsRouter.use(requireOwner);
 
-/** 청크 요청의 한도(일반 한도 창마다): 창 길이 1초에 20번(기본 60초면 1200번, 8MiB 청크로 약 160MB/s). 일반 한도에서는 뺀다(rate-limits의 UNLIMITED) */
+/** 청크 요청의 한도(일반 한도 창마다): 창 길이 1초에 20번. 일반 한도에서는 뺀다(rate-limits의 UNLIMITED) */
 const CHUNKS_PER_SECOND = 20;
 const chunkLimiter = limiter(() => (CHUNKS_PER_SECOND * config.dashboard.rateLimit.windowMs) / 1000);
 
@@ -123,14 +126,14 @@ uploadsRouter.put("/:id", chunkLimiter, async (req: Request<{ id: string }>, res
   }
 });
 
-// → { received, size }. 화면이 이어 올리기 전에 묻는다
+// → { received, size }. 화면이 이어 올리기 전에 조회한다
 uploadsRouter.get("/:id", (req: Request<{ id: string }>, res) => {
   const one = uploads.find(req.params.id, req.sessionID);
   if (!one) return sendProblem(res, "upload-gone");
   res.json({ received: one.received, size: one.size } satisfies UploadStatus);
 });
 
-// 화면이 그만두었다(취소, 실패). 모르는 업로드여도 204
+// 화면이 중단했다(취소, 실패). 모르는 업로드여도 204로 응답한다
 uploadsRouter.delete("/:id", (req: Request<{ id: string }>, res) => {
   uploads.cancel(req.params.id, req.sessionID);
   res.status(204).end();

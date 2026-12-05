@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/platforms.ts: 플랫폼의 서비스 이름. 자동재생 소스가 빠짐없이 제 이름을 갖는다. 직접 링크는 문구표(labels.platform)가 말로 쓴다
 
 import test from "node:test";
@@ -13,7 +16,7 @@ test("자동재생 소스는 모두 라벨을 갖는다", () => {
   const missing = needed.filter((t) => !isPlatform(t));
   assert.deepEqual(missing, [], `라벨 없는 소스: ${missing.join(", ")}`);
 
-  // 유튜브 재생목록이 아닌 소스들이 실제로 싣는 값(src/autoplay/sources)
+  // 유튜브 재생목록이 아닌 소스들이 실제로 담는 값(src/autoplay/sources)
   assert.equal(PLATFORM_NAMES.lbradio, "ListenBrainz Radio");
 });
 

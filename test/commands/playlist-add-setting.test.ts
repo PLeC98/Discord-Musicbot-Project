@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/guild-settings.ts, src/discord/commands/setplaylistlimit.ts: 재생목록을 한 번에 넣는 곡 수(서버 설정의 범위 계산과 /setplaylistlimit).
 // 진짜 서버 설정을 임시 DB로 쓴다.
 
@@ -86,12 +89,12 @@ test("/setplaylistlimit: 값을 주면 저장", async () => {
   assert.equal(screenOf(i.replies[0]).done, true, "저장했으면 완료 색");
 });
 
-test("/setplaylistlimit: 값 없이 부르면 지금 값만 보여 준다 (기본값 표시)", async () => {
+test("/setplaylistlimit: 값 없이 실행하면 현재 값만 보여 준다 (기본값 표시)", async () => {
   const i = interaction();
   await run(command, i);
   assert.equal(stored.has(G), false);
   assert.match(text(i.replies[0]), new RegExp(`${PLAYLIST_ADD_DEFAULT}곡.*기본값`));
-  assert.deepEqual([screenOf(i.replies[0]).done, i.replies[0].flags], [false, [MessageFlags.IsComponentsV2, MessageFlags.Ephemeral]], "지금 값은 본인에게만");
+  assert.deepEqual([screenOf(i.replies[0]).done, i.replies[0].flags], [false, [MessageFlags.IsComponentsV2, MessageFlags.Ephemeral]], "현재 값은 본인에게만");
   assert.deepEqual(lifetimesOf(i), [LIFETIME.glance], "잠깐 보는 값");
 });
 
@@ -122,7 +125,7 @@ test("/setplaylistlimit: 저장에 실패하면 바꾸지 않고 실패를 알�
 });
 
 // ── 누가 보는가로 고르는 언어 ──
-// 테스트 언어를 켜면(GUILD_ID가 없을 때) 모든 서버의 서버 언어가 테스트 언어다. 공개 메시지는 서버 언어, 본인에게만 보이는 답은 디스코드 앱 언어(지원하지 않으면 서버 언어)
+// 테스트 언어를 켜면(GUILD_ID가 없을 때) 모든 서버의 서버 언어가 테스트 언어다. 공개 메시지는 서버 언어, 본인에게만 보이는 응답은 디스코드 앱 언어(지원하지 않으면 서버 언어)
 
 // 서버 언어를 테스트 언어로 고른 동안
 async function withTestLanguage(fn: () => Promise<void>) {

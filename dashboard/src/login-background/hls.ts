@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 HLS 재생. 코덱 하나의 목록을 틀고, 해상도는 hls.js가 화면 크기 × 배율(capLevelToPlayerSize), 통신으로 선택한다. 우리는 짧은 변 상한만 건다.
 // 버린 장면으로 내리기는 우리 조절(adapt.ts)이 맡는다(hls.js의 capLevelOnFPSDrop은 5초에 20% 넘게 버려야 내리고 그 재생 내내 그대로라 끈다).
 // hls.js는 영상 배경일 때만 불러온다. MSE가 없고 HLS를 바로 트는 브라우저는 브라우저에 맡긴다(상한을 걸 수 없다)

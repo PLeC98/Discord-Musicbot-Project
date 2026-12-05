@@ -1,8 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생 조작의 응답 화면(응답 템플릿 ui/frame). 명령과 패널 버튼이 같은 조작을 하면 이 화면 하나를 쓴다.
-// 함수마다 첫 인자 T는 보낼 곳의 독자에 맞는 문구표다(ui/language: 결과는 서버 언어, 진행 안내는 본인 언어)
+// 함수마다 첫 인자 T는 보낼 곳의 독자에 맞는 문구표다(결과는 서버 언어, 진행 안내는 본인 언어)
 
 import { frame, noticeFrame } from "./frame.ts";
-import { channelMention } from "./mentions.ts";
+import { channelMention, discordLook } from "./mentions.ts";
+import { commandMention } from "./command-mentions.ts";
 import { formatDuration, formatMs } from "./format.ts";
 import type { Loop } from "../rules/loop-cycle.ts";
 import type { DiscordArt } from "./discord-art.ts";
@@ -67,7 +71,7 @@ function highlighted(T: BotText, ms: number) {
 /** 처음부터 다시 트는 동안 */
 const replaying = (T: BotText) => frame({ body: T.controls.replaying() });
 const reopening = (T: BotText) => frame({ body: T.controls.reopening() });
-/** 처음부터 다시 틀었다. art: 붙일 썸네일(ui/discord-art의 artFor, 첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
+/** 처음부터 다시 틀었다. art: 붙일 썸네일(첨부면 호출부가 그 파일을 함께 보낸다). 주지 않으면 곡의 썸네일 주소 */
 function replayed(T: BotText, track: Track, by: Actor, art?: DiscordArt | null) {
   const t = T.controls.replayed(track);
   return frame({ icon: t.icon, title: t.title, body: t.body, footer: [who(T, by)], divider: true, thumbnail: art === undefined ? track.thumbnail : (art?.url ?? null) });
@@ -105,9 +109,9 @@ function volumeSet(T: BotText, before: number, level: number, by: Actor) {
   return frame({ icon: t.icon, title: t.title, body: t.body, footer: [who(T, by)], divider: true });
 }
 
-/** 음성 채널에서 나갔다. 곡이 있었으면 저장한 곡, 위치(초), 대기열 곡 수 */
-function left(T: BotText, saved: { track: Track; positionSec: number; queue: number } | null, by: Actor, stayOff = false) {
-  const t = T.controls.left(saved && { track: saved.track, at: formatDuration(saved.positionSec, "0:00"), queue: saved.queue }, stayOff);
+/** 음성 채널에서 나갔다. guildId는 나간 서버, saved는 곡이 있었으면 저장한 곡, 위치(초), 대기열 곡 수 */
+function left(T: BotText, guildId: string, saved: { track: Track; positionSec: number; queue: number } | null, by: Actor, stayOff = false) {
+  const t = T.controls.left(saved && { track: saved.track, at: formatDuration(saved.positionSec, "0:00"), queue: saved.queue, join: commandMention("join", guildId) }, stayOff);
   return frame({ title: t.title, body: t.body, footer: [who(T, by)], divider: true });
 }
 
@@ -145,11 +149,11 @@ function restored(T: BotText, track: Track, isPaused: boolean) {
   const t = T.controls.restored(track, isPaused);
   return frame({ icon: t.icon, title: t.title, body: t.body });
 }
-/** 복원한 결과. 열지 못해 그 곡에서 일시정지해 뒀으면 그 이유와 ▶, 이어 튼 곡이 있으면 그 곡, 없으면 틀 곡이 남지 않았다 */
-function restoreResult(T: BotText, track: Track | null, isPaused: boolean, parked: boolean) {
+/** 복원한 결과(guildId의 채널에 보인다). 열지 못해 그 곡에서 일시정지해 뒀으면 그 이유와 ▶, 이어 튼 곡이 있으면 그 곡, 없으면 틀 곡이 남지 않았다 */
+function restoreResult(T: BotText, guildId: string, track: Track | null, isPaused: boolean, parked: boolean) {
   if (parked) return noticeFrame(T.errors.notice("restore-parked"));
   if (track) return restored(T, track, isPaused);
-  return noticeFrame(T.errors.notice("restore-nothing-left"));
+  return noticeFrame(T.errors.notice("restore-nothing-left", {}, discordLook(T, guildId)));
 }
 
 export { stayOn, stayOff, normalizeSet, paused, skipped, previous, jumped, stopped, shuffled, loopSet, highlighting, highlighted, replaying, reopening, replayed, seeking, seeked, cleared, removed, moved, volumeSet, left, joined, alreadyJoined, restoring, joining, leaving, restored, restoreResult };

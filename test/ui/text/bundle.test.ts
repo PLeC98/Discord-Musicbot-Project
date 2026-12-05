@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/text/index.ts, src/ui/text/bundle.ts: 각 언어의 봇 문구 번들. 한국어는 언어 모듈과 같은 글을 내고, 테스트 언어는 한글만 바꾸며, 오류 안내의 코드별 값 검사가 번들에서도 유지된다
 
 import { test } from "node:test";

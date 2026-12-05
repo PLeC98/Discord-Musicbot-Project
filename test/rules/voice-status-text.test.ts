@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/voice-status-text.ts: 음성 채널 상태 문구(앞 글의 앱 이모지만 바꾸고 500자로)
 
 import { test } from "node:test";

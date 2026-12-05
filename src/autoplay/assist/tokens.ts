@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /**
  * 토큰 세기. 요청이 몇 토큰짜리인지.
  *
@@ -5,7 +8,7 @@
  *   tik     OpenAI 계열. gpt-tokenizer (o200k_base). 4o, 4.1, o1, o3, 5.x, 6이 같은 인코딩이다
  *   gemma   제미니, 젬마. data/gemma-tokenizer.model (SentencePiece BPE)
  *   claude  앤트로픽은 공개 토크나이저가 없고 tik로 세면 한국어에서 크게 모자라, 저쪽 count_tokens로 잰다(무료, 정확).
- *           키가 없거나 못 부르면 tik로 떨어지고, 그때만 추산값이다
+ *           키가 없거나 호출하지 못하면 tik로 떨어지고, 그때만 추산값이다
  * 토크나이저로 세는 것은 따로 도는 스레드가 맡는다(아래 "세는 스레드")
  */
 import { Worker } from "worker_threads";
@@ -62,7 +65,7 @@ function spawn() {
     waiting.delete(id);
     clearTimeout(job.timer);
     if (counted) job.resolve(counted);
-    // 세기 실패는 대시보드의 토큰 세기 응답까지 간다. 워커가 메시지를 보내지 않았으면 규칙 문제를 싣는다
+    // 세기 실패는 대시보드의 토큰 세기 응답까지 간다. 워커가 메시지를 보내지 않았으면 규칙 문제를 담는다
     else job.reject(error ? new Error(error) : ruleError(rule("ai-token-count-failed")));
   });
   one.on("error", (error) => {
@@ -124,7 +127,7 @@ function tokenizerFor(registry: Parameters<typeof models.modelsOf>[0] | null | u
 
 /**
  * 요청 하나가 몇 토큰인지. 메시지를 감싸는 몫까지 더한 값.
- * 본문만 세려면 `count`를 쓴다(프롬프트 입력란이 그렇게 쓴다).
+ * 본문만 세려면 `count`를 쓴다.
  */
 async function countMessages(messages: Message[] | null | undefined, tokenizer = "tik", dialect = "openai") {
   const wrap = FRAMING[dialect] || FRAMING.openai;
@@ -142,7 +145,7 @@ async function countMessages(messages: Message[] | null | undefined, tokenizer =
  */
 async function countByAnthropic(messages: Message[] | null | undefined, { model, apiKey, timeoutMs = 15000, fetch: send = fetch }: { model?: string; apiKey?: string; timeoutMs?: number; fetch?: typeof fetch } = {}): Promise<number | null> {
   if (!apiKey || !model) return null;
-  // system은 본문 맨 위 필드 하나로. 역할을 바꾸기 전에 분리해야 user로 한 번 더 들어가지 않는다
+  // system은 본문 맨 위 필드 하나로 보낸다. 역할을 바꾸기 전에 분리해야 user로 한 번 더 들어가지 않는다
   const all = messages || [];
   const body: { model: string; messages: Array<{ role: string; content: string }>; system?: string } = {
     model,

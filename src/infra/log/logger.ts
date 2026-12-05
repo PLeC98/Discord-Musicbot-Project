@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // pino와 표면이 같은 얇은 facade. 앱 코드는 이걸로 로그를 찍고, 저장, 렌더, 배포는 sink(LogSink)가 한다.
 //
 //   log.warn({ guildId }, L.<이름공간>.<키>({ 값 }));
@@ -6,7 +9,7 @@
 //
 // 지켜야 할 표면:
 //   - 레벨: trace/debug/info/warn/error/fatal (10~60). logger.level을 바꿀 수 있고 그보다 낮은 레벨은 찍지 않는다
-//   - 호출: fn(문구) | fn(바인딩, 문구) | fn(err, 문구), 문구 뒤에 값 하나. 문구는 서술자(infra/log/text의 L)이고 레코드에 msg(그린 글), event, args로 나눠 싣는다.
+//   - 호출: fn(문구) | fn(바인딩, 문구) | fn(err, 문구), 문구 뒤에 값 하나. 문구는 서술자(infra/log/text의 L)다.
 //     글(fn("글"), fn(바인딩, "글"))과 오류만 넘기는 fn(err)는 타입이 받지 않는다(새 로그 줄이 문구표를 건너뛰지 않게). 실행 중에는 타입을 거치지 않은 호출도 글로 남긴다(buildRecord)
 //   - child(bindings): bindings 병합된 자식 (카테고리도 그냥 바인딩이다)
 //   - pino에 없는 logger.log()는 노출하지 않는다 (서드파티의 console.* 는 sink의 console 브리지가 받는다)
@@ -22,7 +25,7 @@ interface LogFn {
   (text: LogText): void;
   (bindings: LogBindings, text: LogText): void;
   (err: Error, text: LogText): void;
-  // 문구 뒤의 값 하나(대개 catch의 오류): 글 형식의 util.format처럼 inspect해 뒤에 붙인다(Error는 err로도)
+  // 문구 뒤의 값 하나(대개 catch의 오류): 글 형식의 util.format처럼 inspect해 뒤에 붙인다(Error는 err로도 올린다)
   (text: LogText, value: unknown): void;
   (bindings: LogBindings, text: LogText, value: unknown): void;
 }
@@ -34,8 +37,7 @@ export interface Logger extends Record<LevelName, LogFn> {
   child(bindings: Record<string, unknown>): Logger;
 }
 
-// 문구(서술자)를 넘긴 호출: (문구), (바인딩, 문구), (err, 문구). 글은 여기서 그린다(레벨 검사를 지난 뒤라 걸러지는 줄은 그리지 않는다).
-// 문구 뒤에 값이 오면 형식 문자열로 쓰지 않고 inspect해서 뒤에 붙인다(글 형식의 util.format과 같은 글). Error는 err로도 올린다.
+// 문구(서술자)를 넘긴 호출: (문구), (바인딩, 문구), (err, 문구). 글은 여기서 그린다(레벨 검사를 지난 뒤라 필터링되는 줄은 그리지 않는다).
 // inspected: 뒤에 온 Error를 글에 이미 붙였다(코드, 원인까지. err의 스택을 다시 붙이지 않는다)
 function textRecord(args: unknown[]): { merge: Record<string, unknown> | null; msg: string; text: LogText; inspected: boolean } | null {
   const at = isLogText(args[0]) ? 0 : args.length > 1 && isLogText(args[1]) && typeof args[0] === "object" && args[0] !== null ? 1 : -1;
@@ -52,7 +54,7 @@ function textRecord(args: unknown[]): { merge: Record<string, unknown> | null; m
   return { merge: attach ? { ...merge, err: error } : merge, msg, text, inspected: Boolean(attach) };
 }
 
-// 값 이름 text는 바깥 글을 그대로 내는 문구의 값이다(discord.js, 음성 연결의 진행 줄 등). 글이 msg에 이미 있어 레코드의 값에는 다시 싣지 않는다(양이 많은 trace 줄이 두 배가 되지 않게)
+// 값 이름 text는 바깥 글을 그대로 내는 문구의 값이다(discord.js, 음성 연결의 진행 줄 등). 글이 msg에 이미 있어 레코드의 값에는 다시 담지 않는다(양이 많은 trace 줄이 두 배가 되지 않게)
 const withoutPassThrough = ({ text: _text, ...rest }: LogArgs): LogArgs => rest;
 
 // pino 호환 인자 → sink 레코드로 정규화.

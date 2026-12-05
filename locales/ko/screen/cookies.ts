@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 연령 제한 탭 유튜브 카드의 유튜브 쿠키 입력
 
 const title = "유튜브 쿠키";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/assist/retry.ts: AI 요청 거절의 요약, 한도 소진 구분, 기다리라는 시간, 백오프
 import test from "node:test";
 import assert from "node:assert";
@@ -11,14 +14,14 @@ test("거절 응답 원인의 key는 상태 코드와 오류 이름만, 문구�
   });
   assert.equal(retry.summaryOf(429, '{"type":"error","error":{"type":"rate_limit_error","message":"try again in 20s"}}').key, "HTTP 429 rate_limit_error");
   assert.equal(retry.summaryOf(429, '{"error":{"code":"rate_limit_exceeded","message":"req_abc"}}').key, "HTTP 429 rate_limit_exceeded");
-  // JSON이 아니면 공백을 접은 본문이 detail
+  // JSON이 아니면 공백을 접은 본문이 detail이다
   assert.deepEqual(retry.summaryOf(502, "<html>\n Bad   Gateway </html>"), { key: "HTTP 502", detail: "<html> Bad Gateway </html>" });
 });
 
 test("다시 해도 소용없는 한도 소진을 구분한다", () => {
   assert.equal(retry.exhausted('{"error":{"type":"insufficient_quota"}}'), true);
   assert.equal(retry.exhausted("enforced_spend_limit_reached"), true);
-  assert.equal(retry.exhausted('{"error":{"status":"RESOURCE_EXHAUSTED"}}'), false, "구글의 이름은 경합과 한도 소진이 같아 가르지 않는다");
+  assert.equal(retry.exhausted('{"error":{"status":"RESOURCE_EXHAUSTED"}}'), false, "구글의 이름은 경합과 한도 소진이 같아 구분하지 않는다");
 });
 
 test("기다리라는 시간: 헤더, 제미니 본문, 여럿이면 긴 것", () => {

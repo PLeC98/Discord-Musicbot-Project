@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 옮기기 커밋이 정말 옮기기만 했는지 본다.
 //
 //   node scripts/verify-move.ts            마지막 커밋
@@ -8,7 +11,7 @@
 // require, require.resolve, import(…), import … from, import "…", new URL(…, import.meta.url)의 경로 글자,
 // path.join/resolve(__dirname 또는 import.meta.dirname, …)의 인자, 저장소 기준 경로 글자("src/…")는
 // 지우고 비교한다.
-// 짝이 없는 추가된 줄(함수 헤더, 내보내기, 부르는 한 줄 같은 감싸는 줄)은 목록으로 보여 주기만 한다. 사람이 본다.
+// 짝이 없는 추가된 줄(함수 헤더, 내보내기, 호출하는 한 줄 같은 감싸는 줄)은 목록으로 보여 주기만 한다. 사람이 본다.
 // 삭제된 줄이 하나라도 사라졌으면 실패한다. 그것은 옮기기가 아니라 고치기다.
 
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다

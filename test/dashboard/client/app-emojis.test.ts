@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/composables/app-emojis.ts: 입력란의 앱 이모지 바꾸기(저장 값의 토큰 ↔ 입력란의 문자)
 
 import { test, beforeEach } from "node:test";

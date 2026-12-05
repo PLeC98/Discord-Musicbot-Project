@@ -1,11 +1,62 @@
-// 설정 대화상자(계정 메뉴): 이 브라우저의 화면 설정, 로그인한 기기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 설정 페이지(/setting, 계정 메뉴의 설정): 화면(이 브라우저의 화면 설정), 언어, 개인정보보호(내 청취 기록, 로그인한 기기, 개인 데이터)
 
 const title = "설정";
+/** 탭 이름(레일, 휴대폰 탭 목록, 검색 결과의 위치), 탭 레일의 이름과 검색 팝업의 이름(읽어 준다) */
+const tabs = { display: "화면", privacy: "개인정보보호" };
+const tabsLabel = "설정 탭";
+const searchTitle = "설정 검색";
 const groupTheme = "테마";
 const artColor = { label: "앨범아트 색 사용", desc: "재생 중인 곡의 앨범아트로 테마 색을 만들어요." };
 const artWallpaper = { label: "앨범아트 배경", desc: "재생 중인 곡의 앨범아트를 배경에 흐리게 표시해요." };
 const groupScreen = "화면";
 const clock = { label: "시계", desc: "PC 화면의 사이드바에 시계를 표시해요." };
+
+/** 내 청취 기록(디스코드 /privacy와 같은 값) */
+const listening = {
+  title: "청취 기록",
+  label: "내 청취 기록",
+  desc: "켜면 내가 들은 곡과 청취 시간을 기록해 내 통계에 써요. 다른 멤버에게는 보이지 않아요.",
+  on: "사용",
+  paused: "사용 중지됨",
+  menuLabel: "내 청취 기록 설정 바꾸기",
+  turnOn: "사용 설정",
+  resume: "다시 사용",
+  resumeSub: "지금부터 다시 기록해요",
+  pause: "사용 중지",
+  pauseSub: "지난 기록은 남기고 새로 기록하지 않아요",
+  pauseAndDelete: "사용 중지 및 기록 삭제",
+  pauseAndDeleteSub: "새로 기록하지 않고 지금까지의 기록을 모두 삭제해요",
+  delete: "기록 삭제",
+  deleteSub: "남아 있는 기록을 모두 삭제해요",
+  confirmTitle: "개인 청취 기록을 삭제할까요?",
+  confirmBody: "지금까지 기록된 개인 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
+  confirmDelete: "삭제",
+  loadFailed: "청취 기록 설정을 불러오지 못했어요.",
+  saveFailed: "청취 기록 설정을 저장하지 못했어요.",
+};
+
+/** 기록 보관 기간 고르기(설정 페이지의 내 청취 기록, 서버 설정의 청취 기록) */
+const retention = {
+  label: "기록 보관 기간",
+  forever: "무기한",
+  months: (n: number) => `${n}개월`,
+  note: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요.",
+  failed: "기록 보관 기간을 저장하지 못했어요.",
+  confirmTitle: "기록 보관 기간을 줄일까요?",
+  confirmBody: (months: number) => `다음 정리 때 ${months}개월보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요. 지운 기록은 되돌릴 수 없어요.`,
+  confirmOk: "줄이기",
+};
+
+/** 통계의 시간대 고르기(설정 페이지의 내 청취 기록, 서버 설정의 청취 기록). auto: 정하지 않으면 쓰는 봇 시스템의 시간대, suggest: 이 브라우저의 시간대로 바꾸는 버튼 */
+const timeZone = {
+  label: "통계 시간대",
+  auto: (zone: string) => `봇 시스템 시간대 (${zone})`,
+  suggest: (zone: string) => `이 기기의 시간대(${zone})로 바꾸기`,
+  failed: "시간대를 저장하지 못했어요.",
+};
 
 const devices = {
   title: "로그인한 기기",
@@ -14,7 +65,7 @@ const devices = {
   unknownDesc: "이 기능 전에 로그인한 뒤 쓰지 않은 세션",
   private: "내부망",
   now: "지금",
-  /** 브라우저, OS. 하나만 알면 그것만 */
+  /** 브라우저, OS. 하나만 알면 그것만 적는다 */
   name: (browser: string | null, os: string | null) => [browser, os].filter(Boolean).join(" · "),
   signOut: "로그아웃",
   signOutOthers: "다른 기기 로그아웃",
@@ -26,4 +77,18 @@ const devices = {
   attribution: "IP Geolocation by DB-IP",
 };
 
-export { title, groupTheme, artColor, artWallpaper, groupScreen, clock, devices };
+/** 개인 데이터 받기와 계정 삭제. 이름과 삭제 확인, 결과의 설명은 디스코드(/privacy)와 같은 문장(bot.privacy) */
+const account = {
+  title: "개인 데이터",
+  exportLabel: "개인 데이터 받기",
+  exportDesc: "봇에 저장된 개인 데이터와 로그인한 기기 기록을 파일로 받아요.",
+  exportButton: "받기",
+  exportFailed: "개인 데이터를 받지 못했어요.",
+  eraseLabel: "계정 삭제",
+  eraseDesc: "봇에 저장된 개인 데이터를 전부 삭제하고 모든 기기에서 로그아웃해요.",
+  eraseButton: "삭제",
+  eraseFailed: "계정을 삭제하지 못했어요.",
+  done: "확인",
+};
+
+export { title, tabs, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/app-emojis.ts: 앱 이모지 동기화(가짜 디스코드 API)
 
 import { test, afterEach } from "node:test";
@@ -10,7 +13,7 @@ import { appEmojis } from "../../src/store/app-emoji-book.ts";
 
 afterEach(() => useUploaded(new Map()));
 
-/** 메모리의 앱. 이미지는 받은 그대로 돌려준다(PNG처럼). calls: 부른 순서 */
+/** 메모리의 앱. 이미지는 받은 그대로 돌려준다(PNG처럼). calls: 호출한 순서 */
 function fakeApp(initial: Array<Remote & { data?: Buffer }> = []) {
   let next = 1000;
   const emojis = new Map<string, Remote & { data?: Buffer }>(initial.map((one) => [one.id, one]));
@@ -40,7 +43,7 @@ function fakeApp(initial: Array<Remote & { data?: Buffer }> = []) {
 const total = iconEntries().length;
 const names = (app: ReturnType<typeof fakeApp>) => [...app.emojis.values()].map((one) => one.name).sort();
 
-test("처음: 표의 것을 모두 올리고 쓰는 쪽에 싣는다. 다시 그리기를 한 번", async () => {
+test("처음: 표의 것을 모두 올리고 쓰는 쪽에 담는다. 다시 그리기를 한 번", async () => {
   const app = fakeApp();
   let redrawn = 0;
   await sync(app.api, { onChanged: async () => void redrawn++ });
@@ -55,7 +58,7 @@ test("처음: 표의 것을 모두 올리고 쓰는 쪽에 싣는다. 다시 그
   );
 });
 
-test("다시 켬: 그림이 같으면 올리지도 지우지도 다시 그리지도 않는다", async () => {
+test("다시 켬: 이미지가 같으면 올리지도 지우지도 다시 그리지도 않는다", async () => {
   const app = fakeApp();
   await sync(app.api, { onChanged: async () => {} });
   app.calls.length = 0;
@@ -147,7 +150,7 @@ test("관리하는 이름 중 쓰지 않는 것(옛 아이콘, 남은 임시 이
   assert.ok(app.calls.indexOf("remove voice") < app.calls.findIndex((one) => one.startsWith("create")), "자리를 비우려고 먼저");
 });
 
-test("대시보드에서 올린 id는 아이콘 이름과 같아도 바꾸지 않고 그 아이콘은 유니코드로, 기동 첫머리에도 싣지 않는다", async () => {
+test("대시보드에서 올린 id는 아이콘 이름과 같아도 바꾸지 않고 그 아이콘은 유니코드로, 기동 첫머리에도 담지 않는다", async () => {
   const app = fakeApp([{ id: "9", name: "pause", animated: false, mine: true }]);
   const protectedIds = () => new Set(["9"]);
   assert.equal(await loadKnown(app.api, protectedIds), 0);
@@ -157,7 +160,7 @@ test("대시보드에서 올린 id는 아이콘 이름과 같아도 바꾸지 �
   assert.equal(icon("pause"), "⏸️");
 });
 
-test("앱의 이모지 전부를 싣고, 앱에 없는 id를 기록에서 지우게 넘긴다", async () => {
+test("앱의 이모지 전부를 담고, 앱에 없는 id를 기록에서 지우게 넘긴다", async () => {
   const app = fakeApp([{ id: "3", name: "party", animated: true, mine: false }]);
   let existing: ReadonlySet<string> = new Set();
   await sync(app.api, { onChanged: async () => {}, forget: (ids) => (existing = ids) });
@@ -169,7 +172,7 @@ test("앱의 이모지 전부를 싣고, 앱에 없는 id를 기록에서 지우
   assert.equal(existing.size, total + 1);
 });
 
-test("기동 첫머리: 목록만으로 봇이 올린 것의 id를 싣는다(그림은 보지 않는다), 운영자 것은 싣지 않는다", async () => {
+test("기동 첫머리: 목록만으로 봇이 올린 것의 id를 담는다(이미지는 보지 않는다), 운영자 것은 담지 않는다", async () => {
   const app = fakeApp([
     { id: "7", name: "pause", animated: false, mine: true },
     { id: "8", name: "stop", animated: false, mine: false },
@@ -179,7 +182,7 @@ test("기동 첫머리: 목록만으로 봇이 올린 것의 id를 싣는다(그
   assert.equal(icon("stop"), "⏹️");
 });
 
-test("움직이는 것: 디스코드가 다시 인코딩해 바이트가 달라도 같은 그림이면 다시 올리지 않는다", async () => {
+test("움직이는 것: 디스코드가 다시 인코딩해 바이트가 달라도 같은 이미지면 다시 올리지 않는다", async () => {
   const spin = iconEntries().find((one) => one.spec.shape === "spin")!;
   const image = await imageOf(spin.spec, spin.tint);
   // 디스코드처럼 다시 인코딩(바이트가 달라진다)
@@ -202,7 +205,7 @@ test("임시 이름은 32자 안에서 겹치지 않게", () => {
   assert.equal(tempName("x".repeat(32), new Set()).length, 32);
 });
 
-test("운영자 패널: 올리기는 이름이 겹치면 거절, 올린 id를 적고 목록을 다시 싣는다", async () => {
+test("운영자 패널: 올리기는 이름이 겹치면 거절, 올린 id를 적고 목록을 다시 담는다", async () => {
   const app = fakeApp([{ id: "3", name: "party", animated: false, mine: false }]);
   const remembered: string[] = [];
   const emojis = new AppEmojis(app.api, { onChanged: async () => {}, remember: (id) => remembered.push(id) });

@@ -1,6 +1,9 @@
-// /queue: 다음 곡들을 본인에게만 보인다(ui/queue-view). 재생 패널의 대기열 버튼도 같은 화면을 연다(openQueue).
-// 보기 화면의 썸네일 모자이크는 칸 이미지를 받아(ui/queue-mosaic/thumbnails) 그리기 워커가 그린다. 기다리는 것은 WAIT 까지이고,
-// 늦으면 이미지 없이 보내고 나중에 붙이지 않는다(받은 칸 이미지는 기억해 두어 다음 화면에 쓴다). 첫 응답은 미루면 Components V2로 바꿀 수 없어 기다린 뒤 바로 답한다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// /queue: 다음 곡들을 본인에게만 보여 준다(ui/queue-view). 재생 패널의 대기열 버튼도 같은 화면을 연다(openQueue).
+// 보기 화면의 썸네일 모자이크는 WAIT까지만 기다리고, 늦으면 이미지 없이 보내고 나중에 붙이지 않는다.
+// 첫 응답은 미루면 Components V2로 바꿀 수 없어 기다린 뒤 바로 응답한다
 
 import { SlashCommandBuilder, type GuildMember, type RepliableInteraction } from "discord.js";
 import type { GuildCommand } from "../../app/command-loader.ts";
@@ -19,7 +22,7 @@ import { L } from "../../infra/log/text.ts";
 
 const log = logger.child({ category: "commands" });
 
-/** 썸네일 모자이크를 기다리는 시간: 첫 응답(3초 안에 답해야 한다), 보던 화면 고치기(미룬 뒤라 여유가 있다) */
+/** 썸네일 모자이크를 기다리는 시간: 첫 응답(3초 안에 응답해야 한다), 보던 화면 갱신(미룬 뒤라 여유가 있다) */
 const WAIT = { open: 1200, turn: 2500 } as const;
 
 /** 그 페이지의 썸네일 모자이크. 칸 이미지가 하나도 없거나, 그리지 못했거나, waitMs 안에 끝나지 않으면 null */

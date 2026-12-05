@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/browser-side.ts: 브라우저 쪽 HTTPS 판정(신뢰하는 홉의 X-Forwarded-Proto, 소켓의 TLS, 공개 주소)과 HSTS
 
 process.env.OWNER_ID = "owner";

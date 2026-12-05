@@ -1,5 +1,8 @@
-// 봇 상태 탭의 연결: 바깥 서비스마다 봇이 실제로 부른 결과(infra/link-status)와 설정으로 매긴다(상태를 보려고 따로 부르지 않는다).
-// 디스코드는 게이트웨이 연결, POToken은 서버 프로세스로 본다(봇 안에서 도는 것이라 부른 결과가 없다)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇 상태 탭의 연결: 바깥 서비스마다 봇이 실제로 호출한 결과(infra/link-status)와 설정으로 매긴다(상태를 보려고 따로 호출하지 않는다).
+// 디스코드는 게이트웨이 연결, POToken은 서버 프로세스로 본다(봇 안에서 도는 것이라 호출한 결과가 없다)
 
 import type { Client } from "discord.js";
 import config from "../../config/index.ts";
@@ -14,8 +17,9 @@ import { potServerUrl } from "../../sources/youtube/pot-server.ts";
 import type { LinkRow } from "../contract/admin.ts";
 import { plain, rule, type RuleProblem } from "../../rules/rule-problem.ts";
 import { gateway } from "./gateway.ts";
+import { acoustidBlock } from "../../usecases/track-lookup.ts";
 
-/** 지난 1시간 부르지 않았으면 쉰다 */
+/** 지난 1시간 호출하지 않았으면 쉰다 */
 const IDLE_MS = 60 * 60_000;
 /** 이보다 오래 걸리면 느림(ms). 원래 느린 것은 따로 */
 const SLOW_MS = 3000;
@@ -38,10 +42,16 @@ const ROWS: Array<{ id: Service; group: Group }> = [
   { id: "vocadb", group: "autoplay" },
   { id: "utaitedb", group: "autoplay" },
   { id: "touhoudb", group: "autoplay" },
+  { id: "musicbrainz", group: "listening" },
+  { id: "itunes", group: "listening" },
+  { id: "acoustid", group: "listening" },
 ];
 
-/** 자동재생 출처 서비스가 쓰는 장르 출처 종류 */
-const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", vocadb: "vocadb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
+/** AcoustID를 못 쓰는 이유마다 보이는 문구 */
+const ACOUSTID_OFF = { "no-key": "link-no-key", "no-app-key": "link-no-app-key", "no-chromaprint": "link-no-chromaprint", rejected: "link-key-rejected", "app-rejected": "link-app-key-rejected" } as const;
+
+/** 자동재생 출처 서비스가 쓰는 장르 출처 종류(VocaDB는 청취 기록도 써서 뺀다) */
+const SOURCE_TYPE: Partial<Record<Service, string>> = { lastfm: "lastfm", listenbrainz: "lbradio", animethemes: "animethemes", anisongdb: "anisongdb", utaitedb: "utaitedb", touhoudb: "touhoudb" };
 
 /** 장르들이 쓰는 출처 종류. 장르 설정이 검사를 못 지나면 null */
 function usedSourceTypes() {
@@ -55,6 +65,10 @@ function offReason(id: Service, used: Set<string> | null): RuleProblem | null {
   if (id === "ai") return aiSwitchedOff(ai()) ? rule("link-off") : null;
   if (id === "lastfm" && !config.sources.lastfmKey) return rule("link-no-key");
   if (id === "listenbrainz" && !config.sources.listenbrainzToken) return rule("link-no-token");
+  if (id === "acoustid") {
+    const block = acoustidBlock();
+    return block ? rule(ACOUSTID_OFF[block]) : null;
+  }
   const type = SOURCE_TYPE[id];
   if (!type) return null;
   if (!used) return rule("link-genres-broken");
@@ -74,7 +88,7 @@ function noteOf(id: Service): RuleProblem | null {
 /** 이름에 올리면 보이는 설명(그 서비스를 다루는 방식) */
 const HINT: Partial<Record<Service, RuleProblem>> = { listenbrainz: rule("link-lb-hint", { sec: LB_TIMEOUT_MS / 1000 }) };
 
-/** 부른 결과로 매긴다: 쉼, 실패(마지막이 실패), 느림(오래 걸림, 최근 실패가 잦음), 정상 */
+/** 호출한 결과로 매긴다: 쉼, 실패(마지막이 실패), 느림(오래 걸림, 최근 실패가 잦음), 정상 */
 function judged(id: Service): Pick<LinkRow, "state" | "latencyMs" | "lastOkAt" | "error" | "note"> {
   const status = linkStatus(id);
   const last = status?.recent.at(-1);
@@ -101,7 +115,7 @@ function potokenRow(): LinkRow {
   const base = { id: "potoken", group: "youtube" as const, latencyMs: null, lastOkAt: null, error: null };
   if (!config.bgutil.enabled) return { ...base, state: "off", note: rule("link-off") };
   const running = procRegistry.list().some((p) => p.job === "pot-server");
-  // 서버는 실행마다 빈 포트에 열린다. 떠 있으면 그 주소를 보인다
+  // 서버는 실행마다 빈 포트에 열린다. 떠 있으면 그 주소를 보여 준다
   const url = potServerUrl()?.replace(/^http:\/\//, "");
   return { ...base, state: running ? "ok" : "fail", note: running ? (url ? plain(url) : null) : rule("link-pot-down") };
 }

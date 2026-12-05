@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/invite.ts, invite.ts: 봇 초대 화면(/api/invite).
-// 디스코드를 부르는 HTTP 클라이언트는 가짜를 넘긴다. 토큰은 진짜 세션 저장소(임시 DB)의 세션 행에 둔다.
+// 디스코드를 호출하는 HTTP 클라이언트는 가짜를 넘긴다. 토큰은 진짜 세션 저장소(임시 DB)의 세션 행에 둔다.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -23,7 +26,7 @@ import type { InviteList } from "../../src/dashboard/contract/invite.ts";
 import * as secrets from "../../src/store/secrets.ts";
 import { newSecretsKey } from "../../src/rules/secrets-key.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-invite-"));
 secrets._useKey(newSecretsKey());
@@ -68,7 +71,7 @@ after(() => {
 
 const signIn = (id: string, token: string | null) => {
   store.set(id, fake<SessionData>({ cookie: { expires: new Date(Date.now() + 60_000).toISOString() } }));
-  if (token) store.saveDiscordToken(id, token);
+  if (token) store.saveDiscordToken(id, { access: token, refresh: null, expiresAt: null });
 };
 
 beforeEach(() => {
@@ -89,7 +92,7 @@ test("서버 관리 권한(소유자, 관리자 포함)이 있고 봇이 없는 
     guilds.map((g) => g.id),
     ["10", "11", "12"],
   );
-  assert.equal(guilds[0].icon, "https://cdn.discordapp.com/icons/10/abc.webp?size=64", "그림 주소는 서버가 만든다");
+  assert.equal(guilds[0].icon, "https://cdn.discordapp.com/icons/10/abc.webp?size=64", "이미지 주소는 서버가 만든다");
   assert.match(guilds[0].inviteUrl, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=[^&]*&permissions=8&scope=bot%20applications\.commands&guild_id=10&disable_guild_select=true$/);
   assert.deepEqual(asked, ["https://discord.com/api/v10/users/@me/guilds Bearer tok"], "세션 행의 토큰으로 묻는다");
 });
@@ -111,26 +114,28 @@ test("캐시된 목록의 기한: 30초가 지나면 다시 묻고, 갱신 버�
     },
   });
   const t0 = 1_000_000_000;
-  await managedGuilds("k", "tok", { http: counted, now: t0 });
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS - 1, fresh: true });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS - 1, fresh: true });
   assert.equal(calls, 1);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS, fresh: true });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS, fresh: true });
   assert.equal(calls, 2);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS - 1 });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS - 1 });
   assert.equal(calls, 2);
-  await managedGuilds("k", "tok", { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS });
+  await managedGuilds({ key: "k", userId: "u1", token: "tok" }, { http: counted, now: t0 + FRESH_GAP_MS + KEEP_MS });
   assert.equal(calls, 3);
 });
 
 test("토큰이 없거나 디스코드가 토큰을 거절하면(401) 다시 로그인 안내", async () => {
   signIn(sid, null);
-  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin" });
+  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin", unavailable: { reason: "no-token", status: null } });
   assert.equal(asked.length, 0);
 
   sid = `sid-${Math.random()}`;
   signIn(sid, "expired");
-  reply = () => Promise.reject(Object.assign(new Error("HTTP 401"), { response: { status: 401 } }));
-  assert.deepEqual((await requestJson<InviteList>(base, "GET", "/api/invite")).json, { state: "relogin" });
+  reply = () => Promise.reject(Object.assign(new Error("HTTP 401"), { response: { status: 401, data: { message: "본문" } }, config: { headers: { Authorization: "Bearer expired" } } }));
+  const rejected = (await requestJson<InviteList>(base, "GET", "/api/invite")).json;
+  assert.deepEqual(rejected, { state: "relogin", unavailable: { reason: "rejected", status: 401 } });
+  assert.ok(!JSON.stringify(rejected).includes("expired"), "토큰을 응답에 담지 않는다");
 });
 
 test("디스코드가 요청을 막으면(429) rate-limited, 초대할 수 없는 사람은 invite-unavailable", async () => {

@@ -1,14 +1,17 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 문제(오류, 거절) 코드 목록. 디스코드 안내와 대시보드 HTTP 오류(RFC 9457)가 같은 코드를 쓴다.
 // 코드 하나에 뜻 하나. 코드를 바꾸면 받는 쪽이 깨지니 새 뜻은 새 코드로. 문장에 드는 값은 params에 이름을 적는다.
 // HTTP 상태: 400 입력이 틀림, 403 요청한 사람에게 권한이 없음, 404 대상이나 핸들러가 없음, 409 지금 상태로는 못 함,
 // 410 그 사이 사라짐, 422 받을 수 없는 내용, 500 봇 안쪽 실패, 502 외부(플랫폼, 디스코드) 실패, 503 운영자 설정, 잠시 못 함
 
 /** 문장에 드는 값. 이름은 RFC 9457 확장 필드 규칙(글자로 시작, 글자, 숫자, _, 3자 이상)을 따른다 */
-type Params = { max?: number; min?: number; queueCap?: number | null; size?: number; received?: number; skipped?: number; durationMs?: number; genre?: string; keys?: string; channelId?: string; length?: number; left?: number };
+type Params = { max?: number; min?: number; queueCap?: number | null; size?: number; received?: number; skipped?: number; durationMs?: number; genre?: string; keys?: string; channelId?: string; length?: number; left?: number; minutes?: number };
 type Param = keyof Params;
 type ProblemSpec = { status: number; title: string; params?: readonly Param[] };
 
-// 디스코드와 대시보드가 같이 쓰는 것. 대시보드 화면도 디스코드와 같은 문장만 보인다
+// 디스코드와 대시보드가 같이 쓰는 것. 대시보드 화면도 디스코드와 같은 문장만 표시한다
 const SHARED = {
   // 요청한 사람이 갖추지 못함
   "must-be-in-voice": { status: 409, title: "Join a voice channel first" },
@@ -118,6 +121,25 @@ const SHARED = {
   "refresh-failed": { status: 500, title: "Could not refresh" },
   "channel-set-failed": { status: 500, title: "Could not set the bot channel" },
   "settings-save-failed": { status: 500, title: "Could not save settings" },
+  "account-erase-failed": { status: 500, title: "Could not erase the account" },
+  // 운영자 대행 삭제의 거절: 디스코드 사용자 id 형식이 아니다, 운영자 자신의 id 다(설정 페이지의 계정 삭제로)
+  "user-id-invalid": { status: 400, title: "Invalid Discord user id format" },
+  "user-erase-self": { status: 409, title: "Use the account settings to erase your own account" },
+  "age-confirm-required": { status: 409, title: "Age confirmation required" },
+  // 개인 데이터 받기의 간격(입구, 사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
+  "export-too-soon": { status: 429, title: "Export requested too soon", params: ["minutes"] },
+  // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
+  "stats-busy": { status: 503, title: "Statistics are busy" },
+  "stats-failed": { status: 500, title: "Could not load statistics" },
+  "recap-audience-failed": { status: 503, title: "Could not load the server members" },
+  // 비공개 세션: 개인 기록이 켜져 있지 않다(사용 중지, 꺼짐)
+  "personal-listening-off": { status: 409, title: "Personal listening history is off" },
+  // 연간 리캡 공지: 서버 청취 기록이 꺼져 있어 보낼 리캡이 없다
+  "guild-listening-off": { status: 409, title: "Server listening history is off" },
+  // 비공개 세션: 적은 길이를 읽지 못했거나 1분 ~ 24시간 밖이다
+  "incognito-time-invalid": { status: 400, title: "Invalid private session length" },
+  // 청취 기록 지우기에 실패했다
+  "history-delete-failed": { status: 500, title: "Could not delete listening history" },
   "dj-role-save-failed": { status: 500, title: "Could not save the DJ role" },
   // /join이 저장한 세션을 복원하지 못했다
   "restore-nothing-left": { status: 500, title: "Could not play the saved track" },
@@ -127,7 +149,7 @@ const SHARED = {
   "bot-shutting-down": { status: 503, title: "Bot is shutting down" },
 } as const satisfies Record<string, ProblemSpec>;
 
-// 대시보드 HTTP 층에서만 나는 것. 화면은 웹 오류 화면처럼 문장 끝에 코드와 HTTP 상태를 함께 보인다
+// 대시보드 HTTP 층에서만 나는 것. 화면은 웹 오류 화면처럼 문장 끝에 코드와 HTTP 상태를 함께 표시한다
 const WEB = {
   // 대시보드: 접속, 권한
   "login-required": { status: 401, title: "Login required" },
@@ -222,23 +244,25 @@ const WEB = {
   "archive-too-many-files": { status: 422, title: "Too many cache files for one archive", params: ["max"] },
   // 미리 보기 때 올린 파일이 없다(1시간이 지났거나 봇이 다시 시작됐다)
   "upload-gone": { status: 410, title: "Uploaded file is gone" },
-  // 설정 DB 스냅샷 복원: 없는 이름, 이 봇과 구조가 다른 스냅샷
+  // DB 스냅샷 복원: 없는 이름, 이 봇과 구조가 다른 스냅샷, 검사를 통과하지 못한 사본
   "snapshot-not-found": { status: 404, title: "Snapshot not found" },
   // 로그인한 기기 목록의 그 세션이 그사이 끝났다(로그아웃, 기한)
   "device-not-found": { status: 404, title: "Signed-in device not found" },
   "snapshot-mismatch": { status: 409, title: "Snapshot does not match this bot" },
+  "snapshot-damaged": { status: 409, title: "Snapshot is damaged" },
+  "snapshot-erasing": { status: 409, title: "Snapshot is still being cleaned" },
   // AI 리퀘스트 로그: 없는 행(저장 용량을 넘어 삭제됐거나 모두 삭제했다)
   "ai-log-not-found": { status: 404, title: "Request log entry not found" },
   // 로그 파일 보기: 보관 개수를 넘어 삭제됐거나 파일 로그를 껐다
   "log-file-not-found": { status: 404, title: "Log file not found" },
   "storage-unavailable": { status: 503, title: "Storage is temporarily unavailable" },
-  // 로그인 세션을 끊었지만 저장소에서 삭제하지 못했다(디스크 가득 참 등). 현재 실행에서는 끊겼고 봇이 계속 다시 삭제를 시도한다. 그 전에 다시 시작하면 로그인 세션을 모두 지운다(표시 파일도 지우지 못했으면 되살아난다)
+  // 로그인 세션을 끊었지만 저장소에서 삭제하지 못했다(디스크 가득 참 등). 지금 실행에서는 끊겼고 봇이 삭제를 재시도한다
   "sign-out-unsaved": { status: 503, title: "Signed-out session could not be deleted" },
   // 대시보드: 파비콘(올린 이미지, 링크로 다운로드하는 이미지)
   "bad-image": { status: 400, title: "Not a supported image" },
   "image-not-square": { status: 400, title: "Image must be square" },
   "image-too-small": { status: 400, title: "Image is too small", params: ["min"] },
-  // 링크에서 이미지를 다운로드하지 못했다(접속, 내부 주소, 크기, 시간). 원인은 로그에만
+  // 링크에서 이미지를 다운로드하지 못했다(접속, 내부 주소, 크기, 시간). 원인은 로그에만 남긴다
   "image-link-failed": { status: 502, title: "Could not get the image from the link", params: ["max"] },
   "appearance-save-failed": { status: 500, title: "Could not save the image" },
   // 대시보드: 앱 이모지 올리기, 이름 바꾸기, 지우기(운영자 패널)
@@ -263,11 +287,11 @@ const WEB = {
   "upload-busy": { status: 409, title: "Another upload is still in progress" },
   // 청크 업로드: 보낸 위치가 받은 위치(received)와 다르거나 그 업로드가 다른 청크를 받는 중이다. 화면은 받은 위치부터 다시 보낸다
   "upload-offset": { status: 409, title: "Upload offset does not match", params: ["received"] },
-  // 단계가 실패했다(원인을 로그에). 배경의 실패 사유로도 싣는다
+  // 단계가 실패했다(원인을 로그에). 배경의 실패 사유로도 담는다
   "background-failed": { status: 500, title: "Could not make the background" },
   // 가져온 파일이 쓸 수 있는 이미지, 영상이 아니다(형식, 해상도, 길이, 초당 장면 수)
   "background-bad-source": { status: 422, title: "Not a usable image or video" },
-  // 링크에서 다운로드하지 못했다(접속, 내부 주소, 형식, 유튜브). 원인은 로그에만
+  // 링크에서 다운로드하지 못했다(접속, 내부 주소, 형식, 유튜브). 원인은 로그에만 남긴다
   "background-link-failed": { status: 502, title: "Could not get the file from the link" },
   // 봇의 ffmpeg에 영상 배경을 만들 인코더(H.264, VP9)가 없다. 이미지 배경은 된다
   "background-no-video-encoder": { status: 409, title: "No encoder for video backgrounds" },
@@ -291,6 +315,7 @@ const WEB = {
   // 링크 데이터의 음원이 원래 링크 그대로라 삭제할 자동 검색 결과가 없다
   "nothing-to-clear": { status: 409, title: "Nothing to clear" },
   "track-cache-write-failed": { status: 500, title: "Could not write the changes" },
+  "listening-write-failed": { status: 500, title: "Could not write the changes" },
   // 대시보드: 초기화
   "reset-name-mismatch": { status: 400, title: "Bot name does not match" },
   "reset-already-staged": { status: 409, title: "Full reset is already staged" },
@@ -305,7 +330,7 @@ type Code = keyof typeof PROBLEMS;
 type ParamNames<C extends Code> = C extends Code ? ((typeof PROBLEMS)[C] extends { params: readonly (infer P extends Param)[] } ? P : never) : never;
 /** 그 코드의 문장에 드는 값. 목록에 적은 이름은 모두 있어야 한다 */
 type ParamsOf<C extends Code> = { [K in ParamNames<C>]: Exclude<Params[K], undefined> };
-/** 그 코드의 문장에 드는 값이 있는가(있으면 부를 때 값을 꼭 넘긴다) */
+/** 그 코드의 문장에 드는 값이 있는가(있으면 호출할 때 값을 꼭 넘긴다) */
 type NeedsParams<C extends Code> = [ParamNames<C>] extends [never] ? false : true;
 /** 문제 하나: 코드와 그 코드의 문장에 드는 값 */
 type Problem = { [C in Code]: { code: C } & ParamsOf<C> }[Code];

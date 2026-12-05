@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 내보내기, 불러오기(운영자 패널 백업, 초기화 탭). /api/admin/settings-archive
 // 내보내기는 ZIP 하나: settings.json(사람이 읽는 목록, 설정) + 종류에 따라 favicon/(파비콘 폴더: index.json, 이미지), login-background/(배경 기록 index.json, 배경마다의 파일),
 // audio-cache/(캐시 파일, 마지막 항목의 행 목록 rows.json). .env, 세션, 서버별 설정, 키, 쿠키는 어느 쪽에도 없다.
@@ -29,7 +32,7 @@ const isArchiveItem = (value: string): value is ArchiveItem => (ARCHIVE_ITEMS as
 type ArchiveBreakdown = { added: number; existing: number; changed: number; overLimit: number; bytes: number | null };
 
 /**
- * 미리 보기 한 행. inFile: 파일에 있나, same: 지금 값과 같나, problems: 검사에 걸린 것(있으면 불러올 수 없다),
+ * 미리 보기 한 행. inFile: 파일에 있나, same: 현재 값과 같나, problems: 검사에 걸린 것(있으면 불러올 수 없다),
  * warnings: 불러올 수는 있지만 알아 둘 것(바깥으로 나가는 값이 바뀐다, PC에 매인 값이 바뀐다, 건너뛰는 값), count: 이미지 수, 배경 수, 행 수(나머지는 null),
  * breakdown: 합치는 항목의 나눔(오디오 캐시만)
  */

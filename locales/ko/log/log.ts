@@ -1,4 +1,7 @@
-// 로그 문구: 로그 자체(log 분류). 파일 기록기의 긴 줄 줄이기와 기록 멈춤, 기록 실패를 묶는 라벨
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 로그 자체(log 분류)
 
 const log = {
   /** 한 줄이 상한을 넘어 필드를 뺐다. names: 뺀 필드 이름 몇 개(쉼표로 이음), extra: 이름을 적지 않은 나머지 수 */

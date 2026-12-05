@@ -1,7 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 파비콘. 운영자가 패널에서 크기 슬롯마다 올린 이미지를 봇의 실행 상태 폴더(database/dashboard/favicon)에 두고 낸다.
-// 올린 파일은 그대로 두지 않고 sharp로 다시 만든다: 슬롯 크기의 png와 보관본 png(변 FAVICON_RESERVE_SIDE까지). svg도 그린 png로만 둔다(꾸민 svg, 메타데이터가 그대로 나가지 않게).
-// 슬롯마다 기록을 FAVICON_HISTORY 개까지 남겨 다시 올리지 않고 교체한다. 무엇이 있는지(슬롯마다 지금 이미지, 기록)는 같은 폴더의 index.json:
-// 이미지와 한 폴더라 백업, 이사, 불러오기에서 함께 움직인다(설정 DB 스냅샷을 복원해도 이미지와 어긋나지 않는다).
+// 올린 파일은 sharp로 다시 만든다: 슬롯 크기의 png와 보관본 png. svg도 그린 png로만 둔다(꾸민 svg, 메타데이터가 그대로 나가지 않게).
+// 슬롯마다 기록을 FAVICON_HISTORY 개까지 남겨 다시 올리지 않고 교체한다. 목록(index.json)은 이미지와 한 폴더라 백업, 불러오기에서 함께 움직인다.
 // 그 크기를 낼 때: 그 슬롯의 지금 이미지 > 배율로 가장 가까운 슬롯의 보관본을 줄이거나 늘림 > 봇 프로필 이미지를 줄임
 
 import crypto from "crypto";
@@ -11,7 +13,8 @@ import sharp from "sharp";
 import logger from "../infra/log/logger.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
-import { codeOf, messageOf } from "../rules/error-kind.ts";
+import { codedError, codeOf, messageOf } from "../rules/error-kind.ts";
+import { dropOrphans, keepLost, removeLost } from "./lost-files.ts";
 import { FAVICON_HISTORY, FAVICON_MIN_SIDE, FAVICON_RESERVE_SIDE, FAVICON_SIZES, type FaviconImage, type FaviconSlot, type FaviconSlots } from "./contract/appearance.ts";
 import type { Code, Params } from "../rules/problems.ts";
 import { L } from "../infra/log/text.ts";
@@ -40,7 +43,7 @@ let slots: Map<number, Slot> | null = null;
 /** 바뀔 때마다 오른다. 화면이 파비콘 주소에 붙여 열린 탭의 아이콘을 교체한다 */
 let version = Date.now();
 const renders = new Map<string, Buffer>();
-let avatar: { url: string; input: Buffer | null } | null = null;
+let avatar: { url: string; input: Buffer | null; at: number } | null = null;
 const avatarFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.dashboard.faviconAvatarDownload());
 
 const refused = (code: Code, params?: Params): Refused => ({ ok: false, code, params });
@@ -79,31 +82,82 @@ function slotsFrom(raw: unknown, has: (id: string) => boolean): Map<number, Slot
 
 const indexOf = (map: Map<number, Slot>): Index => ({ slots: Object.fromEntries([...map].map(([size, slot]) => [String(size), slot])) });
 
-/** 슬롯들. 처음 부를 때 폴더에서 읽고(목록에 없는 파일은 삭제한다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
+// index.json을 마지막으로 읽을 때 파일을 읽지 못했다
+let unread = false;
+
+/** 슬롯들. 처음 호출할 때 폴더에서 읽고(목록에 없는 파일은 치운다), 그 뒤로는 바꿀 때 같이 고친다(사람이 건드리지 않는 위치라) */
 function loaded(): Map<number, Slot> {
   if (slots) return slots;
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(dir);
-  } catch (error) {
-    // 아직 하나도 올리지 않았다
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.faviconPathReadFailed({ error: messageOf(error) }));
-  }
-  let raw: unknown = null;
-  try {
-    raw = JSON.parse(fs.readFileSync(path.join(dir, INDEX), "utf8"));
-  } catch (error) {
-    // 목록이 없거나 망가졌다: 빈 슬롯으로
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.faviconListReadFailed({ file: INDEX, error: messageOf(error) }));
-  }
-  const present = new Set(names);
-  slots = slotsFrom(raw, (id) => present.has(`${id}.png`) && present.has(`${id}.reserve.png`));
-  const kept = new Set([INDEX, ...[...slots.values()].flatMap((slot) => slot.history.flatMap((one) => [`${one.id}.png`, `${one.id}.reserve.png`]))]);
-  for (const name of names) if (FILE.test(name) && !kept.has(name)) fs.rmSync(path.join(dir, name), { force: true });
+  const names = namesIn();
+  const { state, raw } = names ? readRaw() : { state: "unread" as const, raw: null };
+  const present = new Set(names ?? []);
+  const read = slotsFrom(raw, (id) => present.has(`${id}.png`) && present.has(`${id}.reserve.png`));
+  // 파일을 읽지 못했으면 기억하지 않는다(다음 호출에 다시 읽고, 그동안 저장은 예외를 던진다)
+  unread = state === "unread";
+  if (state === "unread" || !names) return read;
+  slots = read;
+  tidy(state, raw, names);
   return slots;
 }
 
+// 폴더의 파일 이름. 폴더를 읽지 못하면 null(빈 폴더로 보면 목록의 기록이 모두 빠진 채 저장된다)
+function namesIn(): string[] | null {
+  try {
+    return fs.readdirSync(dir);
+  } catch (error) {
+    // 아직 하나도 올리지 않았다
+    if (codeOf(error) === "ENOENT") return [];
+    log.warn(L.dashboard.faviconPathReadFailed({ error: messageOf(error) }));
+    return null;
+  }
+}
+
+// 슬롯마다 기록(history)이 배열인가
+const isTable = (slots: unknown) => typeof slots === "object" && slots !== null && !Array.isArray(slots) && Object.values(slots).every((one: Partial<Slot> | null) => Array.isArray(one?.history));
+
+// index.json. ok(읽음), none(없음), broken(형식이 깨짐), unread(파일을 읽지 못함)
+function readRaw(): { state: "ok" | "none" | "broken" | "unread"; raw: unknown } {
+  let text: string;
+  try {
+    text = fs.readFileSync(path.join(dir, INDEX), "utf8");
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return { state: "none", raw: null };
+    log.warn(L.dashboard.faviconListUnread({ file: INDEX, error: messageOf(error) }));
+    return { state: "unread", raw: null };
+  }
+  try {
+    const raw = JSON.parse(text) as Partial<Index> | null;
+    if (isTable(raw?.slots)) return { state: "ok", raw };
+    log.warn(L.dashboard.faviconListBroken({ file: INDEX, error: "slots" }));
+    return { state: "broken", raw: null };
+  } catch (error) {
+    log.warn(L.dashboard.faviconListBroken({ file: INDEX, error: messageOf(error) }));
+    return { state: "broken", raw: null };
+  }
+}
+
+// 목록에 없는 파일을 치운다. 목록을 믿을 수 있고 목록에 이름도 없는 것만 삭제하고, 그 밖은 lost/로 옮긴다
+function tidy(state: "ok" | "none" | "broken", raw: unknown, names: string[]) {
+  const kept = new Set([INDEX, ...[...slots!.values()].flatMap((slot) => slot.history.flatMap((one) => [`${one.id}.png`, `${one.id}.reserve.png`]))]);
+  const orphans = names.filter((name) => FILE.test(name) && !kept.has(name));
+  const named = namedIn(raw);
+  const lost = orphans.filter((name) => state !== "ok" || named.has(name.split(".")[0]));
+  keepLost({ dir, index: INDEX, state, lost });
+  dropOrphans(
+    dir,
+    orphans.filter((name) => !lost.includes(name)),
+  );
+}
+
+// 목록에 이름이 나오는 이미지의 id(형식 검사에서 떨어진 기록, 모르는 크기의 기록까지)
+function namedIn(raw: unknown): Set<string> {
+  const table = (raw as Partial<Index> | null)?.slots ?? {};
+  const rows = Object.values(table).flatMap((one: Partial<Slot> | null) => (Array.isArray(one?.history) ? (one.history as unknown[]) : []));
+  return new Set(rows.map((row) => String((row as { id?: unknown } | null)?.id)));
+}
+
 function save(map: Map<number, Slot>) {
+  if (unread) throw codedError("EBUSY", L.dashboard.faviconListUnsaved());
   fs.mkdirSync(dir, { recursive: true });
   writeAtomic(path.join(dir, INDEX), `${JSON.stringify(indexOf(map), null, 2)}\n`);
 }
@@ -149,7 +203,7 @@ async function inspect(raw: Buffer, size: number): Promise<{ ok: true; image: St
 }
 
 /** 그 크기에 이미지를 올린다(정사각형 png, webp, jpeg, 변 16 이상, 또는 svg). 기록 맨 앞에 두어 지금 이미지로 쓰고, 기록을 넘친 옛 이미지는 삭제한다 */
-// go: 이미지를 검사하고 변환한 뒤, 파일을 쓰기 직전에 부르는 확인 함수(대시보드: 그사이 세션이 끝났는지 확인). 예외를 던지면 쓰지 않는다
+// go: 이미지를 검사하고 변환한 뒤, 파일을 쓰기 직전에 호출하는 확인 함수(대시보드: 그사이 세션이 끝났는지 확인). 예외를 던지면 쓰지 않는다
 async function addFavicon(size: number, raw: Buffer, go?: () => void): Promise<Added> {
   const checked = await inspect(raw, size);
   if (!checked.ok) return checked;
@@ -208,7 +262,7 @@ function removeFavicon(size: number, id: string): boolean {
   return true;
 }
 
-// 빈 슬롯이 빌려 쓸 슬롯: 지금 이미지가 있는 슬롯 중 배율로 가장 가까운 슬롯(차이가 아니라 배율: 180을 낼 때 32는 5.6 배, 512는 2.8 배라 512). 같으면 큰 쪽(줄이는 편이 덜 흐리다)
+// 빈 슬롯이 빌려 쓸 슬롯: 지금 이미지가 있는 슬롯 중 차이가 아니라 배율로 가장 가까운 것. 같으면 큰 쪽(줄이는 편이 덜 흐리다)
 function nearestSlot(size: number): number | null {
   const off = (side: number) => Math.abs(Math.log(side / size));
   let best: number | null = null;
@@ -226,23 +280,27 @@ async function cached(key: string, make: () => Promise<Buffer>): Promise<Buffer>
 
 const resized = (input: Buffer, size: number) => sharp(input).resize(size, size, { fit: "cover" }).png().toBuffer();
 
-/** 봇 프로필 이미지(다운로드한 것을 기억한다, 주소가 바뀌면 다시 다운로드한다). 없거나 다운로드하지 못하면 null */
+/** 디스코드가 봇 프로필 이미지를 거절했을 때 다시 다운로드하기까지의 대기 시간(ms) */
+const AVATAR_RETRY_MS = 10 * 60_000;
+
+/** 봇 프로필 이미지(다운로드한 것을 기억한다, 주소가 바뀌었거나 거절된 지 AVATAR_RETRY_MS가 지났으면 다시 다운로드한다). 없거나 다운로드하지 못하면 null */
 async function avatarInput(url: string | null): Promise<Buffer | null> {
   if (!url) return null;
-  if (avatar?.url === url) return avatar.input;
+  if (avatar?.url === url && (avatar.input || Date.now() - avatar.at < AVATAR_RETRY_MS)) return avatar.input;
   let input: Buffer | null = null;
   const timeoutMs = 10_000;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (res.ok) input = Buffer.from(await res.arrayBuffer());
-    else log.warn(L.dashboard.avatarDownloadHttpFailed({ status: res.status }));
-    avatarFailure.ok();
+    if (res.ok) {
+      input = Buffer.from(await res.arrayBuffer());
+      avatarFailure.ok();
+    } else avatarFailure.fail(L.net.httpStatus({ status: res.status }));
   } catch (error) {
     // 디스코드에 닿지 못했다: 기억하지 않고 다음 요청에서 다시 다운로드한다
     avatarFailure.fail(L.dashboard.avatarDownloadFailure({ url, timeoutMs, error: messageOf(error) }));
     return null;
   }
-  avatar = { url, input };
+  avatar = { url, input, at: Date.now() };
   return input;
 }
 
@@ -282,10 +340,7 @@ function faviconSlots(hasAvatar: boolean): FaviconSlots {
 
 const faviconVersion = () => version;
 
-// ── 내보내기, 불러오기, 전체 백업 ──
-
-/** 이 폴더에서 봇이 쓰는 파일인지(전체 백업이 담을 것) */
-const isFaviconFile = (name: string) => FILE.test(name);
+// 내보내기, 불러오기
 
 /** 저장한 파일들: index.json과 이미지마다 슬롯 크기 png, 보관본 png(이름은 저장된 그대로) */
 function faviconFiles(): Array<{ name: string; data: Buffer }> {
@@ -352,6 +407,8 @@ function faviconCount(): number {
 /** 파비콘을 모두 비운다(디스플레이 설정 초기화). 삭제한 이미지 수 */
 function clearFavicons(): number {
   const removed = faviconCount();
+  removeLost(dir);
+  unread = false;
   replaceFavicons({ slots: slotsFrom(null, () => false), files: new Map() });
   return removed;
 }
@@ -360,9 +417,10 @@ function clearFavicons(): number {
 function _useDir(folder: string) {
   dir = folder;
   slots = null;
+  unread = false;
   avatar = null;
   changed();
 }
 
-export { addFavicon, useFavicon, clearFavicon, removeFavicon, faviconPng, previewPng, faviconSlots, faviconVersion, isFaviconFile, faviconFiles, checkFavicons, replaceFavicons, faviconCount, clearFavicons, _useDir };
+export { addFavicon, useFavicon, clearFavicon, removeFavicon, faviconPng, previewPng, faviconSlots, faviconVersion, faviconFiles, checkFavicons, replaceFavicons, faviconCount, clearFavicons, _useDir };
 export type { Added, FaviconFault, Prepared };

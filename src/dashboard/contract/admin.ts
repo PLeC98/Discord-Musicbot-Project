@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 봇 운영자 패널(/api/admin 아래). 서버는 routes/admin이 만든다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
@@ -15,13 +18,13 @@ import type { FfmpegInfo } from "../../media/ffmpeg/info-types.ts";
 import type { SlotStats } from "../../infra/slot-queue.ts";
 import { FIXED_COLORS } from "../../ui/palette.ts";
 import type { IconKey } from "../../ui/icons.ts";
-import type { AiKeyState, KeyCheck, SecretView, ServiceKeysView } from "../../rules/service-keys.ts";
+import type { AcoustidLinkView, AiKeyState, KeyCheck, SecretView, ServiceKeysView } from "../../rules/service-keys.ts";
 import type { TunablesView } from "../../rules/tunables.ts";
 import type { AgeContent } from "../../config/age-content.ts";
 
 /**
- * 봇 상태 탭(운영자). 3초마다 받는다. 메모리는 MB, 시각은 epoch ms, 시간 길이는 초(uptime), ms(ageMs).
- * 바깥 서비스(links)는 봇이 실제로 부른 결과로만 매긴다(상태를 보려고 따로 부르지 않는다).
+ * 봇 상태 탭(운영자). 메모리는 MB, 시각은 epoch ms, 시간 길이는 초(uptime), ms(ageMs).
+ * 바깥 서비스(links)는 봇이 실제로 호출한 결과로만 매긴다(상태를 보려고 따로 호출하지 않는다).
  * history는 서버가 15초마다 모은 최근 15분이라 화면을 늦게 열어도 그래프가 차 있다
  */
 type AdminStatus = {
@@ -38,8 +41,8 @@ type AdminStatus = {
   /** 곡 다운로드(캐시). bytesPerSec은 지난 15초에 마친 양의 평균, todayBytes는 오늘(봇 호스트의 자정부터), active는 지금 다운로드하는 곡 수 */
   download: { bytesPerSec: number; todayBytes: number; active: number };
   /**
-   * 업로드(바이트/초, 지난 15초 평균). bot = voice + dashboard: 음성은 보낸 Opus 패킷에 RTP, 암호화, UDP/IP 헤더를 더한 추정, 대시보드는 로컬이 아닌 곳으로 보낸 HTTP 응답.
-   * system: 호스트 전체의 송신(Linux는 장치가 있는 인터페이스, 없으면 루프백만 뺀다. Windows는 이더넷, 무선 종류로, 같은 종류인 가상 스위치 어댑터도 들어간다), 재지 않는 운영체제거나 못 읽었으면 null. todayBytes: 봇이 오늘(봇 호스트의 자정부터) 보낸 양
+   * 업로드(바이트/초, 지난 15초 평균). bot = voice + dashboard: 음성은 보낸 Opus 패킷에 헤더를 더한 추정, 대시보드는 로컬이 아닌 곳으로 보낸 HTTP 응답.
+   * system: 호스트 전체의 송신, 재지 않는 운영체제거나 못 읽었으면 null. todayBytes: 봇이 오늘(봇 호스트의 자정부터) 보낸 양
    */
   upload: { bot: number; voice: number; dashboard: number; system: number | null; todayBytes: number };
   activePlayers: number;
@@ -111,7 +114,7 @@ const STATUS_QUERY: StatusQuery = { players: { from: 0, count: 30 }, states: ["p
 const COUNTS_ONLY: StatusQuery = { ...STATUS_QUERY, players: { from: 0, count: 0 }, procs: { from: 0, count: 0 } };
 const Q_MAX = 100;
 const STRAY_SHOWN = 20;
-/** 쿼리를 요청의 쿼리 문자열 값으로(서버는 list-window가 읽는다) */
+/** 쿼리를 요청의 쿼리 문자열 값으로 바꾼다 */
 const statusParams = (query: StatusQuery) => ({
   players: `${query.players.from},${query.players.count}`,
   states: query.states.join(","),
@@ -126,14 +129,14 @@ const statusParams = (query: StatusQuery) => ({
  */
 type ProcessRow = { pid: number; label: string; ageMs: number; memMb: number | null; guildId: string | null; guildName: string | null; job: Job | null; stray: boolean };
 
-/** idle: 지난 1시간 부르지 않음, off: 쓰는 설정이 없음(키가 없거나 그 출처를 쓰는 장르가 없다) */
+/** idle: 지난 1시간 호출하지 않음, off: 쓰는 설정이 없음(키가 없거나 그 출처를 쓰는 장르가 없다) */
 type LinkState = "ok" | "slow" | "fail" | "idle" | "off";
 /**
- * group: play(소리를 내는 데 쓴다), youtube, autoplay(다음 곡 선택). play, youtube가 실패하면 문제, autoplay는 주의.
- * error: 마지막 실패의 짧은 원인("timeout", "HTTP 503" 등). note: 행에 보이는 설명, hint: 이름에 올리면 보이는 설명(그 서비스를 다루는 방식처럼 늘 같은 것)
+ * group: play(소리를 내는 데 쓴다), youtube, autoplay(다음 곡 선택), listening(청취 기록의 곡 정보 외부 조회). play, youtube가 실패하면 문제, autoplay, listening은 주의.
+ * error: 마지막 실패의 원인(시간 초과, HTTP 상태, 연결 오류 등). note: 행에 보이는 설명, hint: 이름에 올리면 보이는 설명(그 서비스를 다루는 방식처럼 늘 같은 것)
  */
 /** 연결 하나. 이름은 화면이 id로 찾는다. note, error, hint는 규칙 문제(데이터는 plain) */
-type LinkRow = { id: string; group: "play" | "youtube" | "autoplay"; state: LinkState; latencyMs: number | null; lastOkAt: number | null; error: RuleProblem | null; note: RuleProblem | null; hint?: RuleProblem | null };
+type LinkRow = { id: string; group: "play" | "youtube" | "autoplay" | "listening"; state: LinkState; latencyMs: number | null; lastOkAt: number | null; error: RuleProblem | null; note: RuleProblem | null; hint?: RuleProblem | null };
 
 /**
  * 저장공간. cache: protectedFiles는 지금 곡, 대기열 앞이라 삭제하지 않는 파일, neverPlayed는 다운로드하고 한 번도 재생하지 않은 파일,
@@ -159,7 +162,7 @@ const ANNOUNCE_KINDS = ["maintenance", "update", "alert", "info"] as const;
 type AnnounceKind = (typeof ANNOUNCE_KINDS)[number];
 const isAnnounceKind = (v: unknown): v is AnnounceKind => ANNOUNCE_KINDS.some((kind) => kind === v);
 /**
- * 공지 종류의 모양: 디스코드 임베드의 아이콘(ui/icons의 키), 왼쪽 색 띠. 봇이 보낼 때와 화면의 미리보기가 같이 쓴다. 제목은 봇 문구표(locales/ko/bot/announce).
+ * 공지 종류의 모양: 디스코드 임베드의 아이콘(ui/icons의 키), 왼쪽 색 띠. 봇이 보낼 때와 화면의 미리보기가 같이 쓴다.
  * 색은 경고 수준의 뜻(점검 = 경고, 업데이트 = 완료, 긴급 = 오류, 공지사항 = 공지). 아이콘 타일도 그 색으로 그려 둔다
  */
 const ANNOUNCE_STYLE = {
@@ -297,6 +300,7 @@ export type {
   AiSaved,
   CookieState,
   KeyCheck,
+  AcoustidLinkView,
   SecretView,
   ServiceKeysView,
   AiKeyState,

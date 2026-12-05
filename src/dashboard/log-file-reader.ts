@@ -1,15 +1,14 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그 파일 읽기(대시보드의 로그 파일 보기). 기록(infra/log/file.ts)이 남긴 NDJSON을 실시간 로그와 같은 필드로 읽는다.
 //
-// 페이지는 파일 안의 바이트 위치로 넘긴다: 어느 위치 앞의 줄(before, 없으면 끝에서부터), 어느 줄 뒤의 줄(after), 시각 둘레(at).
-// 줄은 시간 순서라 시각은 위치를 반씩 좁혀 찾는다. 줄은 0x0A로만 자른다(UTF-8의 여러 바이트 글자 안에는 0x0A가 없어 청크 경계에서 안전하다).
-// 쓰는 중이라 덜 된 마지막 줄, 읽을 수 없는 줄은 건너뛴다. 기록기의 상한(LINE_MAX)보다 긴 줄은 깨진 줄이라 모으지 않고 건너뛴다.
+// 페이지는 파일 안의 바이트 위치로 넘긴다(before, after, 시각 부근 at). 줄은 0x0A로만 자른다(UTF-8의 여러 바이트 글자 안에는 0x0A가 없다).
+// 덜 된 마지막 줄, 읽을 수 없는 줄, 기록기의 상한(LINE_MAX)보다 긴 줄은 건너뛴다.
 //
 // 지금 쓰는 파일은 꽉 차면 이름이 바뀌어 떼어진다(내용은 그대로). 그래서 파일을 첫 줄의 시각(since)으로 알아보고,
 // 보던 파일이 떼어졌으면 같은 첫 줄을 가진 떼어 낸 파일에서 이어 읽는다.
-// 파일마다 줄 수, 카테고리, 태그, 처음과 끝 시각은 한 번 훑어 기억한다(떼어 낸 파일은 바뀌지 않고, 지금 파일은 늘어난 부분만 더 훑는다).
-// 검색 조건에 맞는 줄 수는 첫 페이지를 받을 때마다 파일 전체를 앞에서부터 한 번 훑으며 세고, 그 페이지에 들어갈 줄도 함께 추린다.
-// 파일 끝까지 읽을 수 있는 작업(목록, 일치하는 줄 수, 드문 필터의 페이지, 다운로드)은 청크(SCAN_BYTES)마다 이벤트 루프를 양보한다(파일 하나가 최대 10GB까지).
-// 검색어가 있으면 청크째 정규화해 정규식으로 후보 줄만 추리고, 그 줄만 파싱해 필터로 확인한다(prefilterOf)
+// 파일 끝까지 읽을 수 있는 작업은 청크마다 이벤트 루프를 양보한다(파일 하나가 10GB까지 커질 수 있다).
 
 import fs from "fs";
 import path from "path";
@@ -221,7 +220,7 @@ function candidatesOf(chunk: Chunk, re: RegExp): Raw[] {
 
 /**
  * 파일을 길게 훑는 경로: 청크마다 줄을(re가 있으면 후보 줄만) 순서대로 내보내고, 청크 사이에 이벤트 루프를 양보한다(후보가 없는 청크도).
- * backward면 뒤에서부터 읽는다. stop이 참이 되면 다음 청크를 내지 않고 끝난다(요청한 쪽 연결이 끊긴 경우로, 끝까지 읽은 것과 구별하지 않는다)
+ * backward면 뒤에서부터 읽는다. stop이 참이 되면 다음 청크를 내지 않고 끝난다(요청 측 연결이 끊긴 경우로, 끝까지 읽은 것과 구별하지 않는다)
  */
 async function* paced(chunks: Generator<Chunk>, { re, backward = false, stop }: { re?: RegExp | null; backward?: boolean; stop?: () => boolean } = {}): AsyncGenerator<Raw[]> {
   for (const chunk of chunks) {
@@ -262,7 +261,7 @@ async function lowerBound(fd: number, at: number, end: number): Promise<number> 
     }
     const first = await forward(fd, start, hi).next();
     if (first.done) {
-      // start부터 hi 앞까지 건너뛴 긴 줄뿐이다: 답은 lo부터 start 사이에 있거나 start(그 뒤로 보이는 줄은 hi 부터라 같다)
+      // start부터 hi 앞까지 건너뛴 긴 줄뿐이다: 찾는 위치는 lo부터 start 사이에 있거나 start다(그 뒤로 보이는 줄은 hi부터라 같다)
       hi = start;
       continue;
     }
@@ -307,7 +306,7 @@ function withFile<T>(file: string, fn: (fd: number, size: number) => T): T | nul
   return result.finally(() => fs.closeSync(fd)) as T;
 }
 
-// ── 파일 목록, 훑기 ──
+// 파일 목록, 훑기
 
 type Scan = { since: number; size: number; lines: number; firstAt: number; lastAt: number; categories: Set<string>; tags: Set<string> };
 const scans = new Map<string, Scan>();
@@ -433,7 +432,7 @@ async function countAndLast(batches: AsyncGenerator<Raw[]>, keep: Keep, end: num
   return { matches, lines, more: before > limit };
 }
 
-/** 한 페이지를 읽는다. 위치는 줄의 시작이어야 한다(아니면 그다음 줄부터). stop이 참이 되면 그때까지 읽은 것으로 끝낸다(요청한 쪽 연결이 끊김) */
+/** 한 페이지를 읽는다. 위치는 줄의 시작이어야 한다(아니면 그다음 줄부터). stop이 참이 되면 그때까지 읽은 것으로 끝낸다(요청 측 연결이 끊김) */
 async function readLogPage(target: { name: string; path: string }, query: PageQuery, stop?: () => boolean): Promise<FilePage | null> {
   return withFile(target.path, async (fd, size) => {
     const since = await firstTimeOf(fd, size);
@@ -511,7 +510,7 @@ async function* filteredLines(target: { path: string }, filter: LogFilter): Asyn
   }
 }
 
-/** 다운로드의 한 줄: 화면과 같은 열(시각, 레벨, 카테고리, 태그, 글). 시각은 보는 사람의 시간대로(offsetMin: Date.getTimezoneOffset의 값) */
+/** 다운로드의 한 줄: 화면과 같은 열(시각, 레벨, 카테고리, 태그, 글). 시각은 보는 사람의 시간대로 적는다(offsetMin: Date.getTimezoneOffset의 값) */
 function formatLogLine(line: FileLine, offsetMin: number): string {
   const d = new Date(line.ts - offsetMin * 60_000);
   const two = (n: number) => String(n).padStart(2, "0");

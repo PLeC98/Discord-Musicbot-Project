@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 게이트웨이 연결: 끊김, 재연결, 재연결하지 않음을 로그로 남기고, 봇이 켜진 뒤 재연결한 횟수와 지금 몇 번째 시도인지를 센다.
 // discord.js는 연결이 닫힐 때마다 shardReconnecting을, 재연결되면 shardResume(세션 재개), shardReady(새 세션)를,
 // 재연결해도 같은 닫힘 코드면(토큰, 인텐트) shardDisconnect를 낸다. 연결 오류는 shardError로 온다.
@@ -46,7 +49,7 @@ function causeText() {
   return parts.map(asText).join("; ") || L.discord.gatewayCauseUnknown();
 }
 
-// 끊김이 정상 절차가 아니면 끊길 때 알린다(오래 연결되지 못하면 그동안 아무 줄도 없게 되지 않게). 이유가 시도 알림보다 늦게 올 수 있어 둘 다에서 부른다
+// 끊김이 정상 절차가 아니면 끊길 때 알린다(오래 연결되지 못하면 그동안 아무 줄도 없게 되지 않게). 이유가 시도 알림보다 늦게 올 수 있어 둘 다에서 호출한다
 function announce(shardId: number) {
   if (destroyed || announced || !attempt || !closedBy || routine()) return;
   announced = true;

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 캐시 파일의 볼륨 측정(볼륨 정규화가 쓰는 file 값). ffmpeg의 ebur128 필터가 100ms마다 내는 줄과 끝의 요약을 읽는다.
 // 한 번에 하나씩 재는 큐다. 지금 재생 중인 곡이 먼저고, 미리 받는 곡을 재는 중이면 그것을 취소해 뒤로 돌린다.
 // 큐는 서버와 상관없는 봇 작업이라 서버 문맥 밖에서 돈다(요청하는 쪽은 서버 문맥 안이다). 재는 동안 캐시 파일이 삭제되지 않게 막는다.
@@ -92,7 +95,7 @@ const measureArgs = (input: string[]) => [...PROGRESS_ARGS, ...input, "-af", FIL
  * 파일 탓으로 본 실패는 다시 재지 않으므로 LINES_SLACK만큼 어긋나는 것은 받아들인다
  */
 function verdictOf(result: Pick<FfmpegResult, "code" | "timedOut">, reading: Reading, durationSec: number | null): Verdict {
-  if (result.timedOut) return { kind: "env", why: L.ffmpeg.loudnessStalled({ seconds: STALL_MS / 1000 }) };
+  if (result.timedOut) return { kind: "env", why: L.ffmpeg.jobStalled({ seconds: STALL_MS / 1000 }) };
   if (result.code !== 0) return { kind: "env", why: L.ffmpeg.measureExited({ code: result.code }) };
   // 줄 형식이 다른 빌드에서는 모든 파일이 이렇게 나온다. 파일 탓으로 기록하면 모든 캐시 파일이 file-failed로 남아 다시 재지 못한다
   if (reading.lines === 0 || reading.integrated === null || reading.truePeak === null) return { kind: "env", why: L.ffmpeg.loudnessUnreadable() };
@@ -107,7 +110,7 @@ type Running = Job & { controller: AbortController };
 
 /**
  * 볼륨 측정 큐. run은 바깥 경계(ffmpeg 작업, media/ffmpeg/job)
- * onMeasured: file 값을 저장한 뒤 부른다(그 음원을 트는 재생에 바로 반영되게)
+ * onMeasured: file 값을 저장한 뒤 호출한다(그 음원을 트는 재생에 바로 반영되게)
  */
 class MeasureQueue {
   readonly #run: Run;
@@ -125,7 +128,7 @@ class MeasureQueue {
     this.#now = now;
   }
 
-  /** 값을 저장할 때마다 부를 함수(조립에서 연결한다) */
+  /** 값을 저장할 때마다 호출할 함수(조립에서 연결한다) */
   onMeasured(fn: (audioKey: string) => void) {
     this.#onMeasured = fn;
   }

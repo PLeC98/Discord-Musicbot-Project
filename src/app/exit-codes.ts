@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇이 끝날 때의 종료 코드. 다시 시작해 주는 쪽(사람, 런처, systemd)이 이것을 보고 다시 시작할지 정한다.
 //   stopped       운영자가 껐다(Ctrl+C, 신호). 다시 시작하지 않는다
 //   restart       운영자가 대시보드에서 다시 시작했다. 세션은 저장했다. 실행기(app/launcher)가 곧바로 다시 실행한다

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 봇 초대. 서버 목록과 같은 틀(헤더, 카드 격자)에, 카드는 서버 관리 권한이 있고 봇이 없는 서버. 카드 아래 줄이 지금 곡 대신 초대 버튼이다 -->
   <div class="min-h-full px-(--gap-out) pt-2 md:pt-0 pb-[calc(var(--gap-out)+var(--player))]">
@@ -23,6 +26,7 @@
       <span class="size-20 rounded-[30%] bg-secondary-container text-on-secondary-container flex items-center justify-center"><Icon name="login" :size="40" /></span>
       <p class="text-xl font-round font-semibold">{{ T.relogin.title }}</p>
       <p class="text-sm text-on-surface-variant max-w-sm">{{ T.relogin.body }}</p>
+      <p class="text-label text-on-surface-variant/70">{{ text.servers.upstream(list.unavailable.status) }}</p>
       <button type="button" class="tap state-layer h-10 px-5 rounded-full bg-primary text-on-primary text-sm font-semibold cursor-pointer" @click="openLoginWindow">{{ T.relogin.action }}</button>
     </div>
 
@@ -52,6 +56,7 @@ import { iconButton } from "../utils/icon-button.ts";
 import type { InviteList } from "../../../src/dashboard/contract/invite.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
+import { notifyProblem } from "../composables/toasts.ts";
 import { onSignedIn, openLoginWindow } from "../composables/session.ts";
 import Icon from "../components/BaseIcon.vue";
 import GuildAvatar from "../components/GuildAvatar.vue";
@@ -67,8 +72,9 @@ async function load(fresh = false) {
   try {
     const res = await axios.get<InviteList>("/api/invite", { params: fresh ? { fresh: 1 } : undefined });
     list.value = res.data;
-  } catch {
-    // 지금 목록을 둔다. 처음이면 실패 문구
+  } catch (error) {
+    // 지금 목록을 둔다. 처음이면 실패 문구가 남는다
+    notifyProblem(error, text.servers.loadFailed.title);
   } finally {
     loading.value = false;
   }

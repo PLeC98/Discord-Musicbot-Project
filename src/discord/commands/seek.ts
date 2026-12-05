@@ -1,10 +1,13 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder } from "discord.js";
 import { answerSeek } from "../interactions/control-answers.ts";
 import type { GuildCommand } from "../../app/command-loader.ts";
 import { noticeSelf } from "../../ui/delivery.ts";
 import { privateText } from "../../ui/language.ts";
 
-/** 시간 문자열을 밀리초로. "120"(초), "1:20", "1:20:55", "3m20s", "1m 50s", "1h20m30s" 형식을 읽고, 못 읽으면 null */
+/** 시간 문자열을 밀리초로 바꾼다. "120"(초), "1:20", "1:20:55", "3m20s", "1m 50s", "1h20m30s" 형식을 읽고, 못 읽으면 null */
 function parseTimeInput(input: string) {
   const str = input.trim();
 

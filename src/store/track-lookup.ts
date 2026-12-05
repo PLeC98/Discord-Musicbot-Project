@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 오디오 링크 데이터(track_lookup). 요청 키 → 보여 줄 링크, 음원 주소, 표시 정보.
 // 캐시 파일은 두 걸음으로 찾는다. 링크 데이터 행의 음원 주소에서 키를 계산하고, 그 키로 audio_cache를 본다.
 
@@ -15,7 +18,7 @@ import { L } from "../infra/log/text.ts";
 type CachedTrack = TrackInfo & { audioUrl: string };
 type CacheHit = { hit: false } | { hit: true; track: CachedTrack; audioKey: string; filePath: string };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 // 읽기
@@ -165,7 +168,7 @@ type MergeRow = { requestKey: string; pageUrl: string; audioUrl: string; platfor
 
 /**
  * 오디오 캐시 불러오기: 링크 데이터를 합친다. 이 봇에 없는 요청만 넣고, 있으면 이 봇의 행을 둔다(더 새 결과).
- * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로(확인된 제목을 앞세운다). 새로 넣은 수
+ * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로 고친다(확인된 제목을 앞세운다). 새로 넣은 수를 돌려준다
  */
 function mergeRows(rows: MergeRow[]): number {
   const has = conn().prepare("SELECT 1 FROM track_lookup WHERE request_key = ?").pluck();
@@ -185,7 +188,7 @@ function mergeRows(rows: MergeRow[]): number {
   })();
 }
 
-/** 죽은 음원을 가리키는 행을 삭제한다. 링크 데이터에서 가져온 영상이 내려갔을 때 다시 검색하기 전에 부른다 */
+/** 죽은 음원을 가리키는 행을 삭제한다. 링크 데이터에서 가져온 영상이 내려갔을 때 다시 검색하기 전에 호출한다 */
 function removeResolution(requestKey: string) {
   conn().prepare("DELETE FROM track_lookup WHERE request_key = ?").run(canonicalUrl(requestKey));
 }

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/player-notices.ts: 플레이어가 알린 일을 응답 템플릿으로 채널에 보낸다. 안내는 그 경고 수준의 색, 복원은 기본 색
 
 import { test, mock } from "node:test";

@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 반복 전환 효과: 끝에 닿기 전에 걸고(멈춘 장면 겹치기, 오버레이 색, 검게, 블러), 처음으로 돌아간 때에 해제한다.
-// 로그인 화면(LoginBackdrop, 인코딩한 영상의 끝)과 편집 창(구간 끝)이 같이 쓴다. 레이어는 호출부가 그린다(블러 크기, 색은 그 틀에 맞춰)
+// 레이어는 호출부가 그 틀에 맞춰 그린다
 
 import type { Ref } from "vue";
 import type { LoginBackgroundOptions } from "../../../src/dashboard/contract/login-background.ts";
@@ -11,7 +14,7 @@ type SeamLayers = { video: Ref<HTMLVideoElement | null>; freeze: Ref<HTMLCanvasE
 /** 멈춘 장면 겹치기를 뜨는 때(끝에서 몇 장면 앞) */
 const FREEZE_FRAMES = 1.5;
 
-/** 불투명도를 ms 동안 to로(0이면 바로) */
+/** 불투명도를 ms 동안 to로 바꾼다(0이면 바로) */
 function fade(el: HTMLElement | null, to: number, ms: number) {
   if (!el) return;
   el.style.transition = ms ? `opacity ${ms}ms linear` : "none";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/recheck-queue.ts: 캐시로 튼 곡의 원본을 출처마다의 간격이 지났으면 백그라운드에서 재조회하고, 결과대로 남기거나 지운다
 
 import fs from "node:fs";

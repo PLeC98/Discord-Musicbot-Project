@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { SlashCommandBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { join, type JoinResult } from "../../usecases/join.ts";
 import { noticeFrame, post, reply } from "../../ui/frame.ts";
@@ -23,7 +26,7 @@ async function answer(interaction: ChatInputCommandInteraction<"cached">, result
     case "joined":
       return toAll(interaction, replies.joined(publicText(interaction.guildId)), LIFETIME.result);
     case "restored":
-      return toAll(interaction, replies.restoreResult(publicText(interaction.guildId), result.track, result.player.paused, result.parked), LIFETIME.result);
+      return toAll(interaction, replies.restoreResult(publicText(interaction.guildId), interaction.guildId, result.track, result.player.paused, result.parked), LIFETIME.result);
     case "restore-error":
       return toAll(interaction, noticeFrame(publicText(interaction.guildId).errors.notice("restore-failed")), LIFETIME.result);
   }

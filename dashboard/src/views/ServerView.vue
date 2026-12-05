@@ -1,12 +1,14 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 서버 화면. 위에 "지금 재생" 띠, 아래에 대기열이 남는 높이를 다 쓴다(태블릿, PC는 화면 높이에 맞고 대기열만 스크롤된다). 휴대폰은 쌓아서 화면이 스크롤된다.
-       대기열이 1열 목록이라 넓어도 행만 길어진다: 최대 1280px로 가운데에 두고 양옆은 배경화면이 비친다 -->
+  <!-- 서버 화면. 위에 "지금 재생" 띠를 두고, 아래에서 대기열이 남는 높이를 다 쓴다(태블릿, PC는 대기열만 스크롤된다).
+       대기열이 1열 목록이라 넓어도 행만 길어지므로 폭을 제한해 가운데에 둔다 -->
   <!-- 휴대폰(sheetMode): 플레이어가 화면 높이를 채우고 대기열은 바텀 시트(스포티파이식). 시트 헤더(76px)만큼 아래를 비운다.
        가로는 자른다(clip): 앨범아트를 밀어 넘길 때 화면 밖에 놓인 앨범아트가 바탕화면에 가로 스크롤바를 잠깐 만들어 그만큼 높이가 줄며 아래가 움찔한다 -->
   <div class="w-full max-w-7xl mx-auto flex flex-col" :class="sheetMode ? (short ? 'relative h-full overflow-x-clip px-6 pt-4 pb-18' : 'relative h-full overflow-x-clip px-6 pt-6 pb-22') : 'px-(--gap-out) pt-(--gap-out) min-h-full md:h-full pb-[calc(var(--gap-out)+var(--player))] md:pb-(--gap-out)'">
-    <!-- 음성 상태, 설정(태블릿, PC)은 위 막대 오른쪽 끝으로 보낸다(서버 이름, 아이콘은 위 막대 가운데). 휴대폰은 아래 한 줄로 -->
-    <!-- 위 막대 왼쪽 끝에 ← 서버 목록(모든 크기). 이전 화면이 아니라 늘 목록으로(세로 막대, 사이드 드로어에서 다른 서버로 건너왔어도 나가는 길은 하나).
-         공간이 되면(태블릿, PC) "← 서버 목록", 휴대폰은 화살표만 두고 이름은 툴팁으로(서버 설정의 돌아가기와 같은 버튼) -->
+    <!-- 음성 상태는 넓은 화면에서만 위 막대에 둔다. 휴대폰은 아래 줄에 있다 -->
+    <!-- 돌아가기는 이전 화면이 아니라 늘 서버 목록으로 간다(다른 서버에서 건너왔어도 나가는 길은 하나) -->
     <Teleport to="#topbar-start" defer>
       <router-link to="/servers" :class="TOPBAR_TEXT_BTN" :aria-label="text.shell.serverList" v-tooltip="isPhone ? text.shell.serverList : null"
         ><Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ text.shell.serverList }}</span></router-link
@@ -16,11 +18,19 @@
       <span class="hidden lg:flex items-center gap-1 text-xs text-on-surface-variant truncate"
         ><Icon :name="voiceLine.icon" :size="16" :fill="player.sameVoice" :class="player.sameVoice ? 'text-primary' : ''" /><span class="truncate">{{ voiceLine.text }}</span></span
       >
-      <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
+      <!-- 휴대폰은 위 막대가 메뉴, 돌아가기, 서버 이름, 알림으로 차 있어 서버 리캡과 설정을 ⋮ 메뉴 하나에 담는다 -->
+      <span v-if="isPhone" class="relative flex">
+        <MoreMenu :items="serverMenu" :label="recapDot ? `${text.editor.more}, ${text.listeningRecap.announce.dot}` : text.editor.more" :button-class="TOPBAR_BTN" :icon-size="24" />
+        <span v-if="recapDot" class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span>
+      </span>
+      <template v-else>
+        <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="music_history" /><span v-if="recapDot" class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
+        <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
+      </template>
     </Teleport>
 
-    <!-- 휴대폰: 글, 버튼 뒤의 받침 오버레이. 곡마다 배경화면 색이 달라 앨범아트 아래 글이 묻혀서, 세로는 아래로(35~72%), 가로는 오른쪽으로(0~62%) 단계를 나눠 부드럽게 짙어지고 가장 짙은 데도 60%(글자와 반대 색: 어두운 모드는 검정 쪽, 밝은 모드는 흰 쪽 = 바탕 면 색).
-         좁게 두면 띠처럼 뭉친다. 바탕화면 전체에 깐다(App의 desk-back. 이 화면 안에 두면 오른쪽 스크롤바 자리만 받침 없이 남는다) -->
+    <!-- 휴대폰: 글, 버튼 뒤의 받침. 곡마다 배경화면 색이 달라 앨범아트 아래 글이 묻히지 않게 깐다.
+         이 화면 안에 두면 스크롤바 자리만 받침 없이 남아 바탕화면 전체(desk-back)에 깐다 -->
     <Teleport to="#desk-back" defer>
       <div
         v-if="sheetMode && !loading && !loadError"
@@ -36,14 +46,14 @@
 
     <div v-if="loading" class="flex-1 flex items-center justify-center text-on-surface-variant"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
 
-    <!-- 서버가 없거나 멤버가 아니면 다시 해도 같다: 서버 목록으로. 그 밖(봇이 응답하지 않음 등)은 다시 시도 -->
+    <!-- 서버가 없거나 멤버가 아니면 재시도해도 같아 서버 목록으로 보낸다. 그 밖은 다시 시도한다 -->
     <PageError v-else-if="loadError" :icon="loadGone ? 'block' : 'cloud_off'" :text="loadError">
       <BaseButton v-if="loadGone" variant="secondary" @click="router.push('/servers')"><Icon name="dns" :size="20" />{{ text.common.toServerList }}</BaseButton>
       <BaseButton v-else variant="secondary" @click="retryLoad"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
     </PageError>
 
     <div v-else class="flex-1 min-h-0" :class="sheetMode ? 'relative flex flex-col' : 'grid content-start md:content-stretch gap-(--gap-in) grid-cols-1 md:grid-rows-[auto_minmax(0,1fr)]'">
-      <!-- ── 지금 재생: 한 줄 높이의 띠(아트, 제목, 조작). 곡이 없어도 같은 줄들을 두어 높이가 같다(플레이스홀더, 비활성 조작) ── -->
+      <!-- 지금 재생 띠. 곡이 없어도 같은 줄들을 두어 높이가 같다 -->
       <AppWindow v-if="!sheetMode">
         <div class="relative transition-[filter] effects" :class="locked && 'blur-sm saturate-50 pointer-events-none select-none'">
           <div class="flex items-center gap-4">
@@ -115,7 +125,7 @@
         <Transition name="fade"><VoiceLockOverlay v-if="locked" /></Transition>
       </AppWindow>
 
-      <!-- ── 휴대폰(스포티파이식): 창 없이 바탕화면 위에. 위에서부터 앨범아트(남는 높이 안의 가장 큰 정사각형), 배지, 제목, 진행, 조작, 아래 줄(음성 상태, 볼륨, 정지, 대기열) ── -->
+      <!-- 휴대폰: 창 없이 바탕화면 위에 앨범아트, 배지, 제목, 진행, 조작, 아래 줄을 쌓는다 -->
       <div v-else class="relative flex-1 min-h-0 flex flex-col">
         <!-- 낮은 화면(휴대폰 가로): 왼쪽에 높이에 맞춘 정사각형 앨범아트, 오른쪽에 나머지(배지는 빼고 간격을 줄인다). 둘을 가운데로 모은다 -->
         <div class="flex-1 min-h-0 flex transition-[filter] effects" :class="[short ? 'flex-row items-center justify-center gap-6' : 'flex-col', locked && 'blur-sm saturate-50 pointer-events-none select-none']">
@@ -124,7 +134,7 @@
                  옆 칸은 칸 폭 + 2.5rem, 화면이 칸보다 넓으면 화면 밖에 둔다. 화면 끝까지 보이고 그 밖은 화면 맨 바깥 상자가 자른다.
                  옆 곡의 앨범아트를 미리 불러 두어 넘어간 뒤 가운데에 바로 그려진다. 앨범아트가 없으면 지금 칸과 같은 아이콘(넘어가며 아이콘이 바뀌지 않게)
                  사이드 드로어 쓸기는 여기서 받지 않는다(data-no-swipe). 밀었으면 크게 보기는 열지 않는다.
-                 낮은 화면(가로)은 오른쪽에 글, 조작이 있어 띠를 왼쪽으로만 움직이고 다음 곡은 같은 자리 뒤에서 나타난다(stack) -->
+                 낮은 화면(가로)은 띠를 왼쪽으로만 움직인다(stack) -->
             <div class="relative size-[min(100cqw,100cqh)] shrink-0" :class="artSwipe.animating.value && !short && 'transition-[translate] duration-250 ease-smooth'" :style="short ? undefined : [ART_STEP, artSwipe.style.value]">
               <span v-if="art.hasPrevious" data-art-previous aria-hidden="true" :class="[ART_SIDE, short ? stackMotion : '-translate-x-(--art-step)']" :style="short ? stack.previous : undefined"><img v-if="phoneArt.previous" :src="phoneArt.previous" alt="" draggable="false" class="size-full object-cover" :style="previousZoom > 1 ? { scale: previousZoom } : undefined" @load="noteArt($event, art.previous)" @error="noteArt($event, art.previous)" /><Icon v-else name="audio_file" :size="64" /></span>
               <span v-if="art.hasNext" data-art-next aria-hidden="true" :class="[ART_SIDE, short ? stackMotion : 'translate-x-(--art-step)']" :style="short ? stack.next : undefined"><img v-if="phoneArt.next" :src="phoneArt.next" alt="" draggable="false" class="size-full object-cover" :style="nextZoom > 1 ? { scale: nextZoom } : undefined" @load="noteArt($event, art.next)" @error="noteArt($event, art.next)" /><Icon v-else name="audio_file" :size="64" /></span>
@@ -173,17 +183,14 @@
             <!-- 진행: 막대 아래 양 끝에 시간 -->
             <SeekRow stacked class="shrink-0" :class="short ? 'mt-0.5' : 'mt-1'" :time="timeText" :length="lengthText" :bar="seekView" :grabbable="seekable && Boolean(player.canControl)" @grab="grabSeek" />
 
-            <!-- 이전, 다음 버튼도 앨범아트가 밀려 넘어가게(useArtSwipe의 go) -->
+            <!-- 이전, 다음 버튼도 앨범아트를 밀어 넘긴다(artSwipe.go) -->
             <PlayerControls spread class="shrink-0" :class="short ? 'mt-1' : 'mt-3'" :play-size="short ? 'size-14' : 'size-16'" :player="player" :busy="isBusy" @shuffle="shuffle" @previous="artSwipe.go(false)" @pause="togglePause" @skip="artSwipe.go(true)" @loop="cycleLoop" />
 
-            <!-- 아래 줄: 음성 상태(스포티파이의 연결 기기 위치), 볼륨 | 하이라이트, 정지(태블릿, PC 진행 줄 끝과 같은 그룹).
-                 볼륨: 줄이 넓으면(400px 이상, 가로 화면) 음성 상태 오른쪽에 막대를 늘 둔다. 좁으면 🔊 를 누를 때 음성 상태가 빠지고 그 위치로 막대가 🔊 쪽에서 펼쳐진다
-                 (바깥을 누르거나 3초 손대지 않으면 접힌다). 숫자는 핸들을 잡는 동안 말풍선(태블릿, PC 볼륨 막대와 같다) -->
+            <!-- 아래 줄: 볼륨 | 하이라이트, 정지. 음성 상태는 두지 않는다(같은 채널이 아니면 덮는 경고가, 봇이 없으면 곡 추가 칸이 말한다)
+                 볼륨: 줄이 넓으면(400px 이상, 가로 화면) 막대를 늘 둔다. 좁으면 🔊 를 누를 때 왼쪽 빈 자리로 막대가 🔊 쪽에서 펼쳐진다
+                 숫자는 핸들을 잡는 동안 말풍선으로 보인다 -->
             <div ref="volRowEl" class="shrink-0 flex items-center gap-2" :class="short ? 'mt-1' : 'mt-5'">
               <div class="relative flex-1 min-w-0 h-10 flex items-center gap-3">
-                <span class="min-w-0 flex items-center gap-1.5 text-xs transition-opacity effects" :class="[player.sameVoice ? 'text-primary' : 'text-on-surface-variant', volumeExpand && !volumeInline && 'opacity-0 pointer-events-none']"
-                  ><Icon :name="voiceLine.icon" :size="16" :fill="player.sameVoice" class="shrink-0" /><span class="truncate">{{ voiceLine.text }}</span></span
-                >
                 <div class="flex items-center [transition:clip-path_390ms_var(--ease-spring-fast),opacity_250ms_var(--ease-effects)]" :class="volumeInline ? 'ml-auto w-28 shrink-0' : ['absolute inset-y-0 left-1 right-0', volumeExpand ? '[clip-path:inset(-3rem_-1rem_-1rem_-1rem)]' : '[clip-path:inset(-3rem_-1rem_-1rem_100%)] opacity-0 pointer-events-none']">
                   <VolumeSlider
                     class="w-full"
@@ -224,7 +231,6 @@
         </template>
         <template #actions>
           <span v-if="queueLength && player.queue.length" class="hidden @xl/win:inline text-xs text-on-surface-variant nums mr-1">{{ queueLength }}</span>
-          <!-- 자동재생 켜기, 끄기. 꺼져 있으면 장르를 선택하고, 켜져 있으면 누르면 끈다(디스코드 장르 메뉴와 같은 판정) -->
           <div class="relative">
             <BaseButton type="button" size="sm" :variant="autoplayGenre ? 'warning' : 'ghost'" :disabled="!player.canControl || isBusy('autoplay')" v-tooltip="autoplayGenre ? T.autoplayOff : T.autoplayOn" @click="autoplayGenre ? setAutoplay(null) : toggleGenreMenu($event)">
               <Icon name="auto_awesome" :size="18" :fill="Boolean(autoplayGenre)" />
@@ -232,7 +238,7 @@
               <span v-if="autoplayGenre" class="max-w-24 truncate opacity-80">· {{ autoplayGenreLabel ?? autoplayGenre }}</span>
             </BaseButton>
             <div v-if="genreMenu" class="fixed inset-0 z-40" @click="genreMenu = false"></div>
-            <!-- 스크롤바 트랙은 위아래 32 - 5 = 27px을 비우고, 넘치면 오른쪽 여백을 8 - 3 = 5px로(useOverflowing) -->
+            <!-- 스크롤바 트랙은 둥근 모서리만큼 위아래를 비우고, 넘치면 오른쪽 여백을 줄인다 -->
             <!-- 아래에 공간이 없으면(휴대폰 대기열 시트가 접혀 화면 아래에 있을 때) 위로 연다 -->
             <Transition name="menu">
               <div v-if="genreMenu" ref="genreMenuEl" class="absolute right-0 z-50 w-70 max-h-80 overflow-y-auto rounded-3xl pane-menu [&::-webkit-scrollbar-track]:my-6.75" :class="[genreMenuUp ? 'bottom-full mb-2 origin-bottom-right' : 'top-full mt-2 origin-top-right', genreOverflowing ? 'py-2 pl-2 pr-1.25' : 'p-2']">
@@ -248,7 +254,7 @@
           </div>
         </template>
 
-        <!-- 대기열에서 곡을 고르는 동안은 곡 추가 칸 자리(같은 48px 캡슐)에 고른 곡 막대. 곡 추가 칸은 숨기기만 한다(치던 것, 열린 패널을 잃지 않게) -->
+        <!-- 곡을 고르는 동안은 곡 추가 칸 위치에 고른 곡 막대를 둔다. 곡 추가 칸은 숨기기만 한다(입력하던 것, 열린 패널을 잃지 않게) -->
         <QueueAddBox v-show="!picking" :guild-id="guildId" :player="player" :queue-window="loadedCount" @state="applyState" />
         <div v-if="picking" class="shrink-0 h-12 flex items-center gap-1 pl-1 pr-1 rounded-[1.5rem] bg-secondary-container text-on-secondary-container">
           <button type="button" :class="iconButton(40, 'plain')" v-tooltip="T.clearPicks" :aria-label="T.clearPicks" @click="clearPicks"><Icon name="close" :size="24" /></button>
@@ -318,7 +324,7 @@ import { useGuildsStore, onGuildNudge } from "../stores/guilds.ts";
 import { notify, notifyProblem } from "../composables/toasts.ts";
 import { problemCodeOf, replyOf } from "../utils/request.ts";
 import { useScrollFade } from "../composables/scroll-fade.ts";
-import { accepts, canRemove as removeAllowed, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, retime, skipEnabled } from "../utils/playback.ts";
+import { accepts, canRemove as removeAllowed, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, resync, retime, skipEnabled } from "../utils/playback.ts";
 import { reordered } from "../utils/reorder.ts";
 import { withReadFields, type PlayerSeen } from "../utils/playback.ts";
 import { useSeekBar } from "../composables/seek-bar.ts";
@@ -333,11 +339,13 @@ import { PHONE_QUERY, SHORT_QUERY } from "../utils/breakpoints.ts";
 import { useOverflowing } from "../composables/overflowing.ts";
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import { useCloseLayer } from "../composables/close-layer.ts";
+import { useRecapAnnounce } from "../composables/recap-announce.ts";
 import { useRoute, useRouter } from "vue-router";
 import { useElementSize, useMediaQuery } from "@vueuse/core";
 import axios from "axios";
 import BaseButton from "../components/BaseButton.vue";
 import Icon from "../components/BaseIcon.vue";
+import MoreMenu from "../components/MoreMenu.vue";
 import EmojiGlyph from "../components/EmojiGlyph.vue";
 import VolumeIcon from "../components/VolumeIcon.vue";
 import VolumeSlider from "../components/VolumeSlider.vue";
@@ -363,34 +371,37 @@ import { useVolumeControl } from "../composables/volume-control.ts";
 import { formatDuration } from "../../../src/ui/format.ts";
 import { knownTotal } from "../../../src/rules/duration-shown.ts";
 import { isSkipCategory, type SkipCategory } from "../../../src/rules/sponsor-categories.ts";
-import { QUEUE_PAGE, QUEUE_WINDOW_MAX, modeOf, type AutoplayGenres, type PlayerRead, type PlayerState, type QueuePage, type QueueTrackView } from "../../../src/dashboard/contract/player.ts";
+import { QUEUE_PAGE, QUEUE_WINDOW_MAX, type AutoplayGenres, type PlayerRead, type PlayerState, type QueuePage, type QueueTrackView } from "../../../src/dashboard/contract/player.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
 const P = text.player;
 const T = text.server;
 
-// 볼륨 버튼(좁은 창, 휴대폰). 누르는 동안 모서리가 줄어든다(하이라이트, 정지 PlayerActions와 같은 모양)
+// 볼륨 버튼(좁은 창, 휴대폰). PlayerActions의 버튼과 같은 모양
 const ROUND_BTN = "tap state-layer size-10 shrink-0 rounded-[50%] flex items-center justify-center cursor-pointer motion-toggle active:not-disabled:rounded-[30%] disabled:opacity-38 disabled:cursor-not-allowed";
 
 const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
+// 새 리캡 알림: 리캡 버튼의 점, 새로 열린 분기, 연간 리캡은 한 번 알림으로
+const { dot: recapDot } = useRecapAnnounce("guild", guildId);
+const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);
 const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 없음")를 진짜처럼 보이지 않게 원인과 다시 시도를 표시한다
 // 처음 읽기의 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)
 const loadGone = ref(false);
 const GONE = ["guild-not-found", "no-guild-access"];
 // 처음 읽기 전의 모양. 봇이 없는 서버와 같다
-const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: false, hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
+const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false, userPaused: false, heldBy: null, queue: [], queueTotal: 0, currentTrack: null, volume: 100, loop: "off", hasLive: false, botInVoice: false, userInVoice: false, sameVoice: false, hasPlayer: false, canControl: false, canAdd: false, hasSettings: false, userId: "", hasPrevious: false });
 
-// 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 싣는다.
+// 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 담는다.
 const loadedCount = ref(QUEUE_PAGE);
 const loadingMore = ref(false);
 const queueBoxRef = ref<HTMLElement | null>(null);
-// 더 있는 쪽 끝 반 줄(32px)을 페이드로(봇 상태, 서버 관리의 목록과 같다)
+// 더 있는 쪽 끝 반 줄(32px)을 흐리게 한다
 const queueFade = useScrollFade(queueBoxRef, () => true, 32);
-// 조작 응답도 상태를 통째로 돌려주므로 모든 호출에 창 크기를 실어 보낸다. 안 그러면 목록이 접힌다.
+// 조작 응답도 상태를 통째로 돌려주므로 모든 호출에 창 크기를 담아 보낸다. 안 그러면 목록이 접힌다.
 const qs = () => `?queue=${loadedCount.value}`;
 
 const showStopConfirm = ref(false);
@@ -405,15 +416,15 @@ const clock = ref(clockOf(null, 0));
 const now = ref(Date.now());
 let ticker: ReturnType<typeof setInterval> | undefined;
 let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-// 진행 막대 요소. 화면마다 SeekRow가 하나라 누를 때 그 요소를 잡는다(grabSeek)
+// 진행 바 요소. 화면마다 SeekRow가 하나라 누를 때 그 요소를 잡는다(grabSeek)
 const progressBarRef = ref<HTMLElement | null>(null);
 
-// 응답을 기다리는 조작(넘기기, 이전, 정지, 섞기, 빼는 항목, 옮기기). 그동안 그 버튼을 끈다
+// 응답을 기다리는 조작. 그동안 그 버튼을 끈다
 const { isBusy, whileBusy } = useBusy();
 
 // ── 상태 ──────────────────────────────────────────────────────────────────────
 
-// 받은 재생 상태를 반영한다. 늦게 온 옛 상태는 버린다(만든 순서). 조작 응답에 없는 읽기 전용 필드(권한, 음성)는 지금 값을 남긴다(utils/playback).
+// 늦게 온 옛 상태는 버린다(만든 순서). 조작 응답에 없는 읽기 전용 필드(권한, 음성)는 현재 값을 남긴다.
 // 대기열을 드래그하는 동안에는 대기열만 미룬다
 function applyState(data: PlayerState | PlayerRead) {
   if (!accepts(player.value, data)) return;
@@ -423,11 +434,12 @@ function applyState(data: PlayerState | PlayerRead) {
     next = { ...next, queue: player.value.queue, queueTotal: player.value.queueTotal };
   } else next = keepTail(next, player.value.queue);
   player.value = next;
-  clock.value = clockOf(next, Date.now());
+  const at = Date.now();
+  clock.value = resync(clock.value, clockOf(next, at), at);
   syncLoaded();
 }
 
-// 조작, 갱신 응답은 대기열을 앞에서 QUEUE_WINDOW_MAX 곡까지만 싣는다. 그보다 많이 받아 둔 화면은 잘린 뒤를 stale 값으로 잠깐 두고
+// 조작, 갱신 응답은 대기열을 앞에서 QUEUE_WINDOW_MAX 곡까지만 담는다. 그보다 많이 받아 둔 화면은 잘린 뒤를 stale 값으로 잠깐 두고
 // 다시 받아 바꾼다(그대로 반영하면 목록이 접혀 보던 자리를 잃는다). 그사이 다른 대기열이 들어오면 그쪽이 맞다(queueVersion)
 let queueVersion = 0;
 function keepTail(next: PlayerSeen, had: QueueTrackView[]): PlayerSeen {
@@ -494,7 +506,7 @@ async function refresh() {
     applyState(res.data);
     loadError.value = "";
   } catch (e) {
-    // 처음 읽기면 화면에 원인을, 그 뒤면 알림으로(지금 화면은 둔다)
+    // 처음 읽기면 화면에 원인을, 그 뒤면 알림으로 보여 준다(지금 화면은 둔다)
     if (loading.value) {
       loadError.value = problemText(e, T.failed.state);
       loadGone.value = GONE.includes(problemCodeOf(replyOf(e)) ?? "");
@@ -527,7 +539,7 @@ async function send(key: string, path: string, body: object | undefined, fallbac
   return done === true;
 }
 
-// 넘기기, 이전은 누른 때의 곡일 때만 하게 항목 번호를 싣는다(그 사이 바뀌면 서버가 거절한다)
+// 넘기기, 이전은 누른 때의 곡일 때만 하게 항목 번호를 담는다(그 사이 바뀌면 서버가 거절한다)
 const skip = () => send("skip", "skip", onTrackOf(player.value), P.failed.skip);
 const previous = () => send("previous", "previous", onTrackOf(player.value), P.failed.previous);
 // 휴대폰 앨범아트를 좌우로 밀어 곡 넘기기
@@ -541,7 +553,7 @@ const artSwipe = useArtSwipe(artSwipeEl, {
 });
 const shuffle = () => send("shuffle", "shuffle", undefined, P.failed.shuffle);
 
-// 일시정지는 먼저 바꿔 보이고, 거절되면 다시 읽어 되돌린다
+// 일시정지는 먼저 바꿔 보여 주고, 거절되면 다시 읽어 되돌린다
 function togglePause() {
   if (isBusy("pause")) return;
   // 뒤집는 것은 사람의 멈춤이다. 억제 사유가 남아 있으면 소리는 계속 멈춰 있다
@@ -553,12 +565,12 @@ function togglePause() {
   void send("pause", "pause", undefined, P.failed.pause);
 }
 
-// 반복도 먼저 바꿔 보인다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
+// 반복도 먼저 바꿔 보여 준다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
 function cycleLoop() {
   if (isBusy("loop")) return;
-  const mode = nextLoopMode(player.value.loop ?? false);
+  const mode = nextLoopMode(player.value.loop ?? "off");
   player.value = { ...player.value, loop: mode };
-  void send("loop", "loop", { mode: modeOf(mode) }, P.failed.loop);
+  void send("loop", "loop", { mode }, P.failed.loop);
 }
 
 // 드래그하는 동안 바로 틀고 드래그 중인 값을 보여 준다(composables/volume-control)
@@ -587,7 +599,6 @@ async function removeEntries(entries: number[]) {
   }
 }
 
-// 한 곡 빼기(행의 빼기 버튼). 응답을 기다린다
 async function removeTrack(track: QueueTrackView) {
   const entry = track.entry;
   if (entry === null || !Number.isInteger(entry)) return;
@@ -601,11 +612,11 @@ async function removeTrack(track: QueueTrackView) {
   });
 }
 
-// ── 대기열에서 여러 곡 골라 빼기 ───────────────────────────────────────────────
+// 대기열에서 여러 곡 골라 빼기
 
 const { selecting: picking, count: pickedCount, isPicked, entries: pickedEntries, clear: clearPicks, rowClick: pickClick, rowContextMenu: pickContextMenu, pressStart, pressMove, cancelPress } = useQueueSelect({ rows: () => player.value.queue, selectable: (t) => Number.isInteger(t.entry) && removeAllowed(player.value, t) });
 
-// 고른 곡을 한 번에 뺀다. 응답을 기다린다(실패하면 고른 것은 그대로 둔다)
+// 실패하면 고른 것은 그대로 둔다
 async function removePicked() {
   const entries = pickedEntries();
   if (entries.length === 0) return;
@@ -620,7 +631,7 @@ async function removePicked() {
   });
 }
 
-// 고르는 동안 Delete는 빼기, Esc는 고르기 그만(입력란에서 친 것은 그 칸이 받는다)
+// 고르는 동안 Delete는 빼기, Esc는 고르기 취소(입력란에서 누른 키는 그 입력란이 받는다)
 function pickKeys(e: KeyboardEvent) {
   if (!picking.value || e.defaultPrevented) return;
   if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable=true]")) return;
@@ -682,7 +693,7 @@ async function moveQueue(from: number, insertAt: number) {
   if (target === "same") return;
   if (target === "partial") return notify({ ...T.moveNeedsAll, severity: "warning" });
   if (target === "unknown") return refresh();
-  // 응답을 기다리는 동안 옮긴 순서로 보인다. 거절되면 다시 읽어 서버 순서로 돌린다
+  // 응답을 기다리는 동안 옮긴 순서로 보여 준다. 거절되면 다시 읽어 서버 순서로 돌린다
   player.value = { ...player.value, queue: reordered(queue, from, insertAt) };
   await send("move", "queue/move-entry", target, T.failed.move);
 }
@@ -692,10 +703,10 @@ async function moveQueue(from: number, insertAt: number) {
 const isLive = computed(() => !!player.value.currentTrack?.isLive);
 // 길이를 알아야 위치를 옮길 수 있다. 라이브에는 실시간밖에 없어 옮길 위치가 없다.
 const seekable = computed(() => (player.value.currentTrack?.duration ?? 0) > 0 && !isLive.value);
-// 진행 막대(위치, 구간, 하이라이트, 위치 이동)의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
+// 진행 바(위치, 구간, 하이라이트, 위치 이동)의 분모. 글자로 보이는 길이(duration)는 실제 음원과 몇 초 다를 수 있어 아는 동안은 음원 길이로 그린다
 const barLength = computed(() => player.value.currentTrack?.length || player.value.currentTrack?.duration || 0);
 
-// 탐색 막대(composables/seek-bar). 놓은 위치를 먼저 보이고 보낸다. 거절되면 다시 읽어 핸들이 서버 위치로 돌아간다
+// 탐색 막대(composables/seek-bar). 놓은 위치를 먼저 보여 주고 보낸다. 거절되면 다시 읽어 핸들이 서버 위치로 돌아간다
 const seekBar = useSeekBar({
   el: progressBarRef,
   duration: () => barLength.value,
@@ -713,7 +724,7 @@ function grabSeek(e: PointerEvent) {
 }
 const displayTime = computed(() => (isScrubbing.value ? seekBar.value.value : positionAt(clock.value, now.value)));
 
-// 재생 중일 때 진행 막대가 1초에 나아가는 %(막대가 그 사이를 자동으로 채운다)
+// 재생 중일 때 진행 바가 1초에 나아가는 %(막대가 그 사이를 자동으로 채운다)
 const progressRate = computed(() => (clock.value.running && seekable.value && !isScrubbing.value ? 100 / (barLength.value || 1) : 0));
 const progressPct = computed(() => (barLength.value ? Math.min((displayTime.value / barLength.value) * 100, 100) : 0));
 
@@ -739,7 +750,6 @@ const sponsorMarkers = computed(() => {
     const left = Math.max(0, Math.min(100, (s.start / dur) * 100));
     const right = Math.max(0, Math.min(100, (s.end / dur) * 100));
     const cat = (s.categories && s.categories[0]) || "music_offtopic";
-    // 이름은 봇 문구표의 것(디스코드 설정 화면과 같다)
     const label = (s.categories && s.categories.length ? s.categories : [cat]).map((id) => text.bot.sponsor.category(id)).join(", ");
     return { left, width: Math.max(0.4, right - left), color: `var(--category-${isSkipCategory(cat) ? SB_COLOR_VAR[cat] : "nonmusic"}-color)`, label };
   });
@@ -790,20 +800,19 @@ watch(
   (held) => (heldArt.value = held ? { ...liveArt.value } : null),
 );
 const art = computed(() => heldArt.value ?? liveArt.value);
-// 큰 칸은 늘려 그리지 않게 출처의 큰 이미지로(utils/big-art): 휴대폰 카드는 large, 태블릿, PC의 지금 곡(최대 128px)은 standard
+// 큰 칸은 늘려 그리지 않게 출처의 큰 이미지를 쓴다
 const phoneArt = computed(() => ({ now: bigArt(art.value.now, "large"), next: bigArt(art.value.next, "large"), previous: bigArt(art.value.previous, "large") }));
 const deskArt = computed(() => bigArt(artShown.value, "standard"));
-// 위아래 검은 띠는 키워서 감춘다(theme/art가 그리는 이미지의 픽셀로 잰다)
+// 위아래 검은 띠는 키워서 감춘다
 const nowZoom = useArtZoom(() => phoneArt.value.now, true);
 const nextZoom = useArtZoom(() => phoneArt.value.next, true);
 const previousZoom = useArtZoom(() => phoneArt.value.previous, true);
 const deskZoom = useArtZoom(() => deskArt.value, true);
-// 옆 칸까지의 거리: 칸 폭 + 2.5rem, 화면이 넓으면 옆 칸이 화면 끝(칸 영역 + 양옆 여백 1.5rem)에서 1rem 더 밖에 놓이는 데까지(그림자 0 8px 24px가 화면 끝에 번져 들지 않게)
+// 옆 칸까지의 거리. 화면이 넓으면 옆 칸을 화면 끝보다 조금 밖에 둔다(그림자가 화면 끝에 번져 들어오지 않게)
 const ART_STEP = { "--art-step": "max(100% + 2.5rem, (100cqw + 100%) / 2 + 2.5rem)" };
-// 낮은 화면(가로)의 넘기기: 앨범아트 왼쪽은 비어 있고 오른쪽에는 글, 조작이 있다. 그래서 왼쪽으로만 띠처럼 움직인다.
-// 다음 곡: 지금 앨범아트가 손가락을 따라 왼쪽으로 나가고, 다음 곡 앨범아트가 같은 자리 뒤에서 커지며 나타난다.
-// 이전 곡: 이전 곡 앨범아트가 왼쪽(칸 폭 + 2.5rem)에서 손가락을 따라 들어오고, 지금 앨범아트는 제자리에서 흐려지고 작아지며 뒤로 물러난다.
-// 진행은 미는 거리 ÷ 옆 칸까지의 거리(넘기면 composables/art-swipe가 그 거리만큼 끝까지 민다). 손을 떼고 끝까지, 제자리로 가는 동안은 띠와 같은 넘김
+// 낮은 화면(가로)의 넘기기. 앨범아트 오른쪽에 글, 조작이 있어 왼쪽으로만 움직인다.
+// 다음 곡은 지금 앨범아트 뒤에서 커지며 나타나고, 이전 곡은 왼쪽에서 들어오며 지금 앨범아트는 뒤로 물러난다.
+// 진행은 미는 거리 ÷ 옆 칸까지의 거리다
 const STACK_GAP_REM = 2.5;
 const STACK_SCALE = 0.08;
 const stack = computed(() => {
@@ -814,7 +823,7 @@ const stack = computed(() => {
   return {
     now: toPrevious ? { scale: 1 - STACK_SCALE * p, opacity: 1 - p } : { translate: `${dx}px 0` },
     next: { opacity: dx < 0 ? p : 0, scale: 1 - STACK_SCALE * (1 - p) },
-    // 쉴 때는 숨긴다(왼쪽 빈 곳이 좁으면 가장자리가 보인다). 들어오는 동안은 물러나는 지금 앨범아트 위로
+    // 쉴 때는 숨긴다(왼쪽 빈 곳이 좁으면 가장자리가 보인다). 들어오는 동안은 물러나는 지금 앨범아트 위에 둔다
     previous: { translate: `calc(${toPrevious ? dx : 0}px - 100% - ${STACK_GAP_REM}rem) 0`, opacity: toPrevious ? 1 : 0, zIndex: toPrevious ? 1 : undefined },
   };
 });
@@ -853,7 +862,7 @@ const isPhone = useMediaQuery(PHONE_QUERY);
 // 낮은 화면(휴대폰 가로): 플레이어를 앨범아트 | 나머지 2열로
 const short = useMediaQuery(SHORT_QUERY);
 const sheetMode = computed(() => isPhone.value);
-// 휴대폰은 플레이어가 바탕화면 높이에 딱 맞고 스크롤하지 않는다: 바탕화면이 스크롤바 자리를 비워 두지 않게(앨범아트가 가운데에, 옆 곡 앨범아트가 화면 끝까지)
+// 휴대폰은 플레이어가 바탕화면 높이에 딱 맞고 스크롤하지 않으므로 바탕화면이 스크롤바 자리를 비워 두지 않게 한다(앨범아트가 가운데에 오게)
 watch(sheetMode, (on) => (shell.fitsDesk = on), { immediate: true });
 onUnmounted(() => (shell.fitsDesk = false));
 // 시트가 접혔을 때 헤더에 보이는 다음 곡
@@ -868,7 +877,7 @@ const voiceLine = computed((): { icon: IconName; text: string } => {
   return { icon: "bedtime", text: p.userInVoice ? T.voice.userOutside : T.voice.resting };
 });
 
-// 자동재생: 지금 장르는 재생 상태가 싣는다. 장르 목록은 메뉴를 처음 열 때 불러온다(디스코드 장르 메뉴와 같은 것)
+// 자동재생: 지금 장르는 재생 상태가 담는다. 장르 목록은 메뉴를 처음 열 때 불러온다(디스코드 장르 메뉴와 같은 것)
 const autoplayGenre = computed(() => player.value.autoplayGenre ?? null);
 const autoplayGenreLabel = computed(() => player.value.autoplayGenreLabel ?? null);
 const genres = ref<AutoplayGenres["genres"]>([]);
@@ -892,7 +901,7 @@ async function toggleGenreMenu(e: MouseEvent) {
 }
 const genreMenuEl = ref<HTMLElement | null>(null);
 const genreOverflowing = useOverflowing(genreMenuEl);
-// 켜기(장르), 끄기(null). 응답의 상태를 반영한다
+// genre가 null이면 끈다
 function setAutoplay(genre: string | null) {
   genreMenu.value = false;
   void send("autoplay", "autoplay", { genre }, genre ? T.failed.autoplayOn : T.failed.autoplayOff);

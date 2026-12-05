@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/condition-range.ts: 상태 문구 조건의 범위를 저장 형식과 오가고, 입력란 글을 만든다
 
 import { test } from "node:test";

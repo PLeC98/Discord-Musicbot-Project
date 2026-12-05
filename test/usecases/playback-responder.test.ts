@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/responders.ts: 곡 추가 결과를 알리는 매체별 어댑터.
 //
-// 코어의 출력은 "상호작용 응답", "텍스트 채널" 말고 셋째(대시보드, silentResponder)도 있다. 대시보드가 별도 경로로 갈라지지 않게.
+// 코어의 출력은 상호작용 응답, 텍스트 채널, 대시보드(silentResponder) 셋이다. 대시보드도 별도 경로 없이 같은 어댑터를 쓴다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -65,7 +68,7 @@ test("안내 실패가 재생을 망가뜨리지 않는다. 예외를 던지지 
       throw new Error("채널 권한 없음");
     },
   });
-  await channelResponder(broken).notifyQueued(() => view); // 예외를 던지면 여기서 실패
+  await channelResponder(broken).notifyQueued(() => view); // 예외를 던지면 여기서 테스트가 실패한다
 
   const brokenInteraction = fakeInteraction();
   brokenInteraction.editReply = async () => {
@@ -160,13 +163,13 @@ test("채널: 보낼 곳이 없으면 조용히 넘어간다", async () => {
 
 // ── 멱등성 ───────────────────────────────────────────────────
 
-test("dismissPlaceholder는 멱등. 코어와 진입점이 모두 불러도 한 번만 실행된다", async () => {
+test("dismissPlaceholder는 멱등. 코어와 진입점이 모두 호출해도 한 번만 실행된다", async () => {
   let count = 0;
   const responder = channelResponder(fakeChannel(), () => count++);
 
   await responder.dismissPlaceholder();
   await responder.dismissPlaceholder();
-  await responder.notifyQueued(() => view); // 내부에서도 부른다
+  await responder.notifyQueued(() => view); // 내부에서도 호출한다
   assert.equal(count, 1);
 });
 

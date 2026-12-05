@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/queue-display.ts: 대기열을 보여 주는 곳들의 공통 생김새.
 //
 // `/queue`와 대기열 버튼이 같은 줄을 쓰고, 재생 패널과 /queue 편집이 같은 메뉴 항목을 쓴다(각자 만들면 한쪽만 고쳐 표시가 달라진다).
@@ -14,7 +17,7 @@ const KO = textFor("ko");
 
 afterEach(() => useUploaded(new Map()));
 
-// 메뉴에 보이는 설명(칸을 합쳐 디스코드 상한에 맞춘 것)
+// 메뉴에 보이는 설명(필드를 합쳐 디스코드 상한에 맞춘 것)
 const jumpDescription = (track: QueuedTrack) => descriptionOf(jumpParts(KO, track), JUMP_SEPARATOR);
 const editDescription = (track: QueuedTrack) => descriptionOf(editParts(KO, track), EDIT_SEPARATOR);
 
@@ -91,7 +94,7 @@ test("점프 설명: 100자를 넘지 않는다. 짧은 요청자는 그대로",
   assert.ok(long, "설명이 있다");
   assert.ok(long.length <= 100, `${long.length}자`);
   assert.ok(long.endsWith("| 1:40 | 아주긴이름아주긴이름아주긴이름아주긴이름"), "뒤쪽 정보는 남는다");
-  assert.ok(long.includes("…"), "아티스트가 잘렸음을 보인다");
+  assert.ok(long.includes("…"), "아티스트가 잘렸음을 표시한다");
 });
 
 test("편집 메뉴 설명: 아티스트 · 길이. 100자를 넘으면 아티스트부터 줄인다", () => {

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/reset.ts: 봇 설정, 서버별 설정, 디스플레이 초기화. 설정이 바뀌는 줄은 바꾸기 전에 before-reset 스냅샷을 남기고,
 // 삭제한 뒤 메모리(설정 객체, 서버별 설정의 캐시, 외부 서비스 키)를 DB에 맞춘다. 기본값을 써 넣지 않고 행을 삭제한다.
 
@@ -14,6 +17,7 @@ const secrets = await import("../../src/store/secrets.ts");
 secrets._useKey(Buffer.alloc(32, 7).toString("base64"));
 const reset = await import("../../src/dashboard/reset.ts");
 const snapshots = await import("../../src/store/snapshots.ts");
+const { settingsSnapshots } = await import("../helpers/settings-snapshots.ts");
 const settingsDocs = await import("../../src/store/settings-docs.ts");
 const tunables = await import("../../src/store/tunables.ts");
 const serviceKeys = await import("../../src/store/service-keys.ts");
@@ -43,7 +47,7 @@ test("봇 설정: 설정 문서와 비밀값을 지우고 다시 읽는다. 기�
   const done = await reset.resetBotSettings("tester");
 
   assert.match(done.snapshot, /^settings-before-reset-/);
-  assert.ok(snapshots.list().some((one) => one.name === done.snapshot && one.kind === "before-reset"));
+  assert.ok(settingsSnapshots().some((one) => one.name === done.snapshot && one.kind === "before-reset"));
   assert.equal(done.restart, true, "기동 시 true 였던 BGUTIL_ENABLED가 기본값(false)이 된다");
   assert.deepEqual(settingsDocs.names(), [], "기본값을 써 넣지 않는다");
   assert.equal(secrets.count(), 0);
@@ -75,14 +79,14 @@ test("사용자 데이터: 모든 사람의 설정을 지우고 개요의 수도
   const userSettings = await import("../../src/store/user-settings.ts");
   userSettings.setLanguage("u1", "ko");
   userSettings.setLanguage("u2", "auto");
-  assert.equal(reset.overview("봇", false).userData.users, 2);
+  assert.deepEqual(reset.overview("봇", false).userData, { users: 2, personalPlays: 0 });
   const done = reset.resetUserData("tester");
   assert.deepEqual(done, { users: 2 });
   assert.equal(userSettings.languageOf("u1"), null);
   assert.equal(reset.overview("봇", false).userData.users, 0);
 });
 
-test("디스플레이: 파비콘 그림과 로그인 배경(기록, 화면 값, 한도)을 비운다", async () => {
+test("디스플레이: 파비콘 이미지와 로그인 배경(기록, 화면 값, 한도)을 비운다", async () => {
   const png = await sharp({ create: { width: 64, height: 64, channels: 4, background: { r: 1, g: 2, b: 3, alpha: 1 } } })
     .png()
     .toBuffer();
@@ -99,7 +103,7 @@ test("디스플레이: 파비콘 그림과 로그인 배경(기록, 화면 값, 
   assert.deepEqual(
     fs.readdirSync(path.join(DISPLAY, "favicon")).filter((name) => name.endsWith(".png")),
     [],
-    "그림 파일도 지운다",
+    "이미지 파일도 지운다",
   );
   const left = backgrounds.loaded();
   assert.deepEqual([left.current, left.items, left.options, left.limits], [null, [], LOGIN_BG_OPTIONS_DEFAULT, LOGIN_BG_LIMITS_DEFAULT]);
@@ -109,7 +113,7 @@ test("디스플레이: 파비콘 그림과 로그인 배경(기록, 화면 값, 
 const ended = () => {
   throw Object.assign(new Error("로그인 세션이 끝났다"), { name: "SessionEndedError" });
 };
-const names = () => snapshots.list().map((one) => one.name);
+const names = () => settingsSnapshots().map((one) => one.name);
 
 test("봇 설정, 서버별 설정: 스냅샷을 뜨는 사이 중단되면(go가 예외를 던짐) 설정을 삭제하지 않고 이전 스냅샷도 삭제하지 않는다", async () => {
   for (let i = 0; i < snapshots.KEEP_OTHERS; i++) await snapshots.take("before-reset");
@@ -132,11 +136,11 @@ test("봇 설정, 서버별 설정: 스냅샷을 뜨는 사이 중단되면(go�
 });
 
 test("봇 전체 초기화: 스냅샷을 뜨는 사이 중단되면 예약한 복원을 취소하지 않고 초기화도 예약하지 않는다", async () => {
-  const kept = await snapshots.take("before-reset");
-  snapshots.stage(kept);
+  const kept = (await snapshots.take("before-reset")).replace(/^settings-/, "").replace(/\.db$/, "");
+  await snapshots.stage(kept, ["settings"]);
   const fullReset = await import("../../src/store/full-reset.ts");
   await assert.rejects(reset.stageFullReset("tester", false, ended), /세션이 끝났다/);
-  assert.equal(snapshots.staged(), kept, "예약한 복원이 남는다");
+  assert.equal(snapshots.staged()?.key, kept, "예약한 복원이 남는다");
   assert.equal(fullReset.requested(), false, "초기화를 예약하지 않는다");
   snapshots.unstage();
 });

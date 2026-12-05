@@ -1,8 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/discord/events/interaction-create.ts, src/dashboard/routes/guilds.ts: 재생 조작 세 진입점(슬래시 명령, 패널 버튼, 대시보드)이 지금 무엇을 거절하고 무엇을 허용하나.
 //
 // 전제 조건을 바꾸면 바뀌는 셀을 이 표에서 같이 고친다.
 //
-// 셀의 값은 진입점이 플레이어에 대고 부른 메서드 이름이다. 아무것도 안 불렀으면 x, 버튼이 모달만 열었으면 modal.
+// 셀의 값은 진입점이 플레이어에 대고 호출한 메서드 이름이다. 아무것도 호출하지 않았으면 x, 버튼이 모달만 열었으면 modal.
 // 답장 문구는 보지 않는다(문구는 ui/ 의 문장표가 맡는다).
 
 process.env.OWNER_ID = "owner";
@@ -17,7 +20,7 @@ import { fake, fakeWith, fakeBot } from "./helpers/fake.ts";
 import { command, run } from "./helpers/commands.ts";
 import { signedInAs } from "./helpers/dashboard.ts";
 
-// 권한은 진짜 판정을 쓴다. 판정 자체는 permissions.test.ts가 본다.
+// 권한은 진짜 판정을 쓴다(판정 자체는 permissions.test.ts).
 // 봇이 음성에 없어 동일 음성 채널 규칙은 늘 통과한다. "denied" 셀만 서버에 DJ 역할을 걸어, 그 역할이 없는 이 멤버를 막는다
 const { openTempStore, setGuild } = await import("./helpers/temp-store.ts");
 const store = openTempStore("control-entrances-");
@@ -37,7 +40,7 @@ type FakeTrack = { title: string; url: string; duration: number; platform: strin
 const track = (title: string, extra: Partial<FakeTrack> = {}): FakeTrack => ({ title, url: `https://youtu.be/${title}`, duration: 180, platform: "youtube", ...extra });
 
 function makePlayer(state: string, acts: string[]) {
-  // 부른 메서드 이름을 적고 ret의 값을 돌려준다
+  // 호출한 메서드 이름을 적고 ret의 값을 돌려준다
   const rec =
     (name: string, ret: (...args: unknown[]) => unknown = () => true) =>
     (...args: unknown[]) => {
@@ -54,7 +57,7 @@ function makePlayer(state: string, acts: string[]) {
       { ...track("q2"), entry: 2 },
     ],
     previousTracks: [track("p1")],
-    loop: false as string | false,
+    loop: "off" as string,
     paused: false,
     volume: 50,
     isPlayStarting: false,
@@ -107,9 +110,9 @@ const client = {
   guilds: { cache: new Map([["g1", guild]]) },
 };
 const players = new Map<string, Player>();
-const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, panelChannel: async () => null } });
+const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, noticeChannel: async () => null } });
 
-// 한 셀을 세운다. 부른 메서드를 모을 곳을 돌려준다
+// 한 셀을 세운다. 호출한 메서드를 모을 곳을 돌려준다
 function arrange(state: string) {
   const acts: string[] = [];
   players.clear();

@@ -1,6 +1,7 @@
-// src/media/ffmpeg/process.ts probeDurationSec: 다운로드한 파일에서 실제 재생 길이를 읽는다.
-// 직접 링크는 다운로드 전에 길이를 모르고, 이 값이 표시, 진행바, 캐시의 duration_sec을 채운다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
+// src/media/ffmpeg/process.ts probeDurationSec: 다운로드한 파일에서 실제 재생 길이를 읽는다.
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";

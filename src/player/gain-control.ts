@@ -1,10 +1,13 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 볼륨 정규화의 게인 조절기. 플레이어마다 하나. 곡을 한 번 트는 동안의 재생 상태(근거, 목표 게인, 보낸 게인, 추종, 재생 중 측정값)와
-// 파이프라인별 게인 탭(media/gain-tap)을 가진다. 출력 스트림이 프레임마다 탭에 게인을 묻고, 측정 단계가 블록마다 탭에 순간 볼륨을 넘긴다.
+// 파이프라인별 게인 탭(media/gain-tap)을 가진다. 출력 스트림이 프레임마다 탭에서 게인을 읽고, 측정 단계가 블록마다 탭에 순간 볼륨을 넘긴다.
 //
 // 근거: 캐시 파일 측정값(고정 게인), 끝까지 재생하며 측정한 값(고정 게인), 그 밖에는 재생 중 측정으로 느리게 따라간다(player/loudness-follower).
 // 이어 트는 재생(위치 이동, 끊김 복구, 라이브 다시 열기)은 같은 재생 상태에 새 탭을 붙이고, 새 재생(다른 곡, 한 곡 반복의 다음 회차)은
 // 새 재생 상태를 만든다. 확정은 소리를 바꾸기 직전(commitPlaying)이고, 그 전의 새 탭은 기존 재생 상태를 건드리지 않는다.
-// 램프 시간은 보낸 프레임 수로 잰다. 일시정지 중에는 프레임을 묻지 않으므로 램프도 멈춘다.
+// 램프 시간은 보낸 프레임 수로 잰다. 일시정지 중에는 프레임을 요청하지 않으므로 램프도 멈춘다.
 
 import logger from "../infra/log/logger.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
@@ -135,7 +138,7 @@ class PlaybackState {
   fixed = 0;
   follower: LoudnessFollower | null = null;
   readonly heard = new Heard();
-  /** 마지막 프레임에 실은 정규화 게인(dB) */
+  /** 마지막 프레임에 담은 정규화 게인(dB) */
   sent = 0;
   /** 전환 중의 프레임당 최대 변화량. 없으면 평소 값 */
   move: { down: number; up: number } | null = null;
@@ -183,7 +186,7 @@ class PlaybackState {
     return 0;
   }
 
-  /** 프레임 하나에 실을 게인과 리미터 켜짐 여부를 내고 보낸 게인을 그만큼 램프한다 */
+  /** 프레임 하나에 담을 게인과 리미터 켜짐 여부를 내고 보낸 게인을 그만큼 램프한다 */
   step(target: number): TapFrame {
     const limit = this.move ?? { down: STEP_DOWN, up: STEP_UP };
     const gap = target - this.sent;
@@ -197,7 +200,7 @@ class PlaybackState {
     return { gain: this.sent, press: this.mode !== "off" || Math.abs(this.sent) > SETTLED };
   }
 
-  /** 정규화 켜짐 여부가 바뀌었는지 확인한다(프레임마다 부르므로 설정은 메모리에서 읽는다). 바뀌면 0초부터 끊김 없이 측정한 것이 아니다 */
+  /** 정규화 켜짐 여부가 바뀌었는지 확인한다(프레임마다 호출하므로 설정은 메모리에서 읽는다). 바뀌면 0초부터 끊김 없이 측정한 것이 아니다 */
   poll() {
     const on = this.control.isOn();
     if (on === this.wasOn) return;
@@ -360,7 +363,7 @@ class Tap implements GainTap {
 }
 
 /**
- * isOn: 이 서버의 볼륨 정규화 켜짐 여부(프레임마다 부르므로 메모리에서 읽어야 한다)
+ * isOn: 이 서버의 볼륨 정규화 켜짐 여부(프레임마다 호출하므로 메모리에서 읽어야 한다)
  * measure: 음원의 캐시 파일 측정을 요청한다(media/loudness-measure)
  */
 class GainControl {
@@ -374,7 +377,7 @@ class GainControl {
     this.#measure = measure;
   }
 
-  /** 파이프라인의 탭을 연다(resourceOf가 입력 방식을 정한 뒤 부른다). 이어 트는 재생이고 곡과 키가 같으면 재생 상태를 이어 간다 */
+  /** 파이프라인의 탭을 연다(resourceOf가 입력 방식을 정한 뒤 호출한다). 이어 트는 재생이고 곡과 키가 같으면 재생 상태를 이어 간다 */
   openTap(info: TapInfo, facts: PathFacts): Tap {
     const current = this.#current;
     if (info.continued && current && !current.ended && current.key === info.key) {
@@ -387,7 +390,7 @@ class GainControl {
     return new Tap(state, { shared: false });
   }
 
-  /** 소리를 바꾸기 직전에 부른다(commitPlaying). key: 최종 오디오 키. 이전 탭은 마지막 게인으로 고정되고, 새 곡이면 이전 재생 상태는 저장하고 끝난다 */
+  /** 소리를 바꾸기 직전에 호출한다(commitPlaying). key: 최종 오디오 키. 이전 탭은 마지막 게인으로 고정되고, 새 곡이면 이전 재생 상태는 저장하고 끝난다 */
   commit(tap: GainTap | null, key: string | null) {
     if (!(tap instanceof Tap)) return;
     if (this.#currentTap && this.#currentTap !== tap) this.#currentTap.freeze();
@@ -405,18 +408,18 @@ class GainControl {
     if (tap.state.mode === "follow") this.wantMeasure(tap.state);
   }
 
-  /** 음원의 측정값이 준비됐을 때 부른다(캐시 파일 측정 완료, 또는 다시 받은 파일이 기존 측정값과 일치) */
+  /** 음원의 측정값이 준비됐을 때 호출한다(캐시 파일 측정 완료, 또는 다시 받은 파일이 기존 측정값과 일치) */
   valueArrived(audioKey: string) {
     const state = this.#current;
     if (state && !state.ended && state.key === audioKey) state.choose(false);
   }
 
-  /** 곡 끝 판정을 받은 뒤 부른다(끊겨 다시 연 곡은 아직 끝나지 않았다). 끝까지 재생하며 측정한 값이 될 수 있는지 보고 저장한다 */
+  /** 곡 끝 판정을 받은 뒤 호출한다(끊겨 다시 연 곡은 아직 끝나지 않았다). 끝까지 재생하며 측정한 값이 될 수 있는지 보고 저장한다 */
   finish(facts: EndView) {
     if (this.#current) this.#finish(this.#current, facts);
   }
 
-  /** 지금 곡이 끝났을 때 부른다(정지, 플레이어 정리). 저장하고, 다음 확정 전까지 나가는 소리는 마지막 게인으로 고정된다 */
+  /** 지금 곡이 끝났을 때 호출한다(정지, 플레이어 정리). 저장하고, 다음 확정 전까지 나가는 소리는 마지막 게인으로 고정된다 */
   end() {
     if (this.#current) this.#finish(this.#current, null);
     this.#currentTap?.freeze();

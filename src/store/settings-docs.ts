@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 설정 문서(settings.db의 documents). 이름 → JSON + 저장 번호.
-// 저장할 때 받은 번호가 지금 번호와 다르면 거절한다(다른 탭, 다른 사람이 그사이 저장했다). 문서 모양은 읽는 쪽이 맞춘다
+// 저장할 때 받은 번호가 지금 번호와 다르면 거절한다(다른 탭, 다른 사람이 그사이 저장했다). 문서 형식은 읽는 쪽이 맞춘다
 
 import Database from "better-sqlite3";
 import fs from "fs";
@@ -46,7 +49,7 @@ function writeOne({ name, data, revision }: Write): number {
   return now + 1;
 }
 
-/** 저장. 번호가 지금 번호와 다르면 REVISION_CONFLICT 예외를 던진다. 새 번호를 돌려준다 */
+/** 번호가 지금 번호와 다르면 REVISION_CONFLICT 예외를 던진다. 새 번호를 돌려준다 */
 const write = (name: string, data: unknown, revision: number): number => writeAll([{ name, data, revision }])[0];
 
 /** 여러 문서를 한 트랜잭션으로. 하나라도 실패하면 아무것도 쓰지 않는다. 새 번호들을 같은 순서로 돌려준다 */
@@ -54,7 +57,7 @@ function writeAll(writes: Write[]): number[] {
   return conn().transaction(() => writes.map(writeOne))();
 }
 
-/** 문서를 모두 삭제한다(봇 설정 초기화: 읽는 쪽이 기본값을 쓴다. 기본값을 써 넣으면 그 버전의 기본값이 굳는다). 메모리는 부른 쪽이 다시 읽는다 */
+/** 문서를 모두 삭제한다(봇 설정 초기화: 읽는 쪽이 기본값을 쓴다. 기본값을 써 넣으면 그 버전의 기본값이 굳는다). 메모리는 호출한 쪽이 다시 읽는다 */
 function removeAll(): number {
   return conn().prepare("DELETE FROM documents").run().changes;
 }

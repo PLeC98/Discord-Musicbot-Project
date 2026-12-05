@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/middleware/csrf.ts: 로그인한 세션에만 CSRF 토큰을 발급하고, 안전하지 않은 메서드는 그 토큰이 있어야 지나간다
 
 import test from "node:test";
@@ -7,7 +10,7 @@ import { issueCsrfToken, requireCsrfToken } from "../../src/dashboard/middleware
 import { fake, fakeWith } from "../helpers/fake.ts";
 import { sessionCookieName } from "../../src/dashboard/cookies.ts";
 import { useAppId } from "../../src/infra/app-id.ts";
-useAppId("123456789012345678"); // 기동은 봇 토큰으로 앱 ID를 읽어 넣는다(app/app-info). 세션 쿠키 이름, 로그인, 초대 링크, 명령 배포가 쓴다
+useAppId("123456789012345678"); // 기동이 봇 토큰으로 읽어 넣는 앱 ID
 
 type Body = { csrfToken?: string; code?: string };
 
@@ -102,14 +105,14 @@ test("allows unsafe methods with the session CSRF token", () => {
   assert.equal(called, true);
 });
 
-test("끝난 세션의 로그아웃은 그 세션 쿠키가 실렸으면 토큰 없이 지나간다(지킬 것이 없고 이 브라우저의 쿠키만 삭제한다). 쿠키가 없는 요청(교차 사이트 폼), 로그인한 세션은 토큰이 있어야 한다", () => {
+test("끝난 세션의 로그아웃은 그 세션 쿠키가 담겼으면 토큰 없이 지나간다(지킬 것이 없고 이 브라우저의 쿠키만 삭제한다). 쿠키가 없는 요청(교차 사이트 폼), 로그인한 세션은 토큰이 있어야 한다", () => {
   let passed = 0;
   const cookie = `${sessionCookieName(false)}=s%3Aold.sig`;
   requireCsrfToken(request({ method: "POST", path: "/auth/logout", session: {}, headers: { cookie }, get: () => undefined }), response(), () => passed++);
   assert.equal(passed, 1);
   const crossSite = response();
   requireCsrfToken(request({ method: "POST", path: "/auth/logout", session: {}, headers: {}, get: () => undefined }), crossSite, () => passed++);
-  assert.equal(passed, 1, "교차 사이트 POST는 lax 쿠키를 싣지 못한다. 받으면 다른 사이트가 이 브라우저의 쿠키를 삭제하게 된다");
+  assert.equal(passed, 1, "교차 사이트 POST는 lax 쿠키를 담지 못한다. 받으면 다른 사이트가 이 브라우저의 쿠키를 삭제하게 된다");
   assert.equal(crossSite.sentBody?.code, "bad-csrf-token");
   const res = response();
   requireCsrfToken(request({ method: "POST", path: "/auth/logout", session: { user: { id: "u1" }, csrfToken: "t" }, headers: { cookie }, get: () => undefined }), res, () => passed++);

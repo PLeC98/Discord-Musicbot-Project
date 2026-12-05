@@ -1,0 +1,281 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/rules/track-info.ts: 곡 정보 판정. 출처가 준 이름만 확인된 것으로 쓰고, 음원이 직접 준 이름을 요청 측의 이름보다 먼저 본다
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { judgeTrack, nameKey, type TrackInput } from "../../src/rules/track-info.ts";
+
+const input = (over: Partial<TrackInput> = {}): TrackInput => ({ key: "yt:aaa", kind: "track", raw: null, rawSource: null, requests: [], ...over });
+const music = (artist: string, track: string, credits: string[]) => ({ v: 1, title: "영상", music: { artist, track, album: "앨범", releaseYear: 2020 }, credits });
+
+test("근거가 없으면 모르는 곡이고 이름을 읽지 않는다. 라이브와 라디오는 방송이다", () => {
+  assert.deepEqual([judgeTrack(input()).kind, judgeTrack(input()).evidence, judgeTrack(input()).title], ["unknown", "none", null]);
+  assert.equal(judgeTrack(input({ kind: "live", requests: [{ spotify: { id: "s", releaseDate: null, title: "곡", artists: ["가수"], album: null } }] })).kind, "broadcast");
+  assert.equal(judgeTrack(input({ kind: "radio" })).kind, "broadcast");
+});
+
+test("유튜브 자동 생성 음원: Associated Performer 줄이 있으면 그 이름들, 없으면 첫 이름만. 발매 연도는 Released on 줄에서", () => {
+  const withPerformer = judgeTrack(input({ raw: music("Aimer, 作曲家", "残響散歌", ["Provided to YouTube by Sony", "Associated Performer: Aimer", "Composer: 作曲家", "Released on: 2022-01-12"]), rawSource: "yt-dlp" }));
+  assert.deepEqual([withPerformer.artists, withPerformer.title, withPerformer.album, withPerformer.releaseYear, withPerformer.evidenceSource], [["Aimer"], "残響散歌", "앨범", 2022, "youtube-music"]);
+  const firstOnly = judgeTrack(input({ raw: music("YOASOBI, Ayase", "アイドル", ["Provided to YouTube by Sony"]), rawSource: "yt-dlp" }));
+  assert.deepEqual([firstOnly.artists, firstOnly.releaseYear], [["YOASOBI"], null]);
+  const notGenerated = judgeTrack(input({ raw: music("가수", "곡", []), rawSource: "yt-dlp" }));
+  assert.notEqual(notGenerated.evidenceSource, "youtube-music", "Provided to YouTube 줄이 없으면 yt-dlp의 가수 칸을 쓰지 않는다");
+});
+
+test("파일 태그, 사운드클라우드의 레이블 정보", () => {
+  const file = judgeTrack(input({ key: "dl:1", kind: "file", raw: { v: 1, title: "곡", artist: "가수 A, 가수 B feat. 가수 C", album: null, year: "2003", genre: "Rock" }, rawSource: "file-tags" }));
+  assert.deepEqual([file.artists, file.featured, file.releaseYear, file.genres, file.evidenceSource], [["가수 A", "가수 B"], ["가수 C"], 2003, [{ name: "Rock", count: null, source: "file-tags" }], "file-tags"]);
+  const sc = judgeTrack(input({ key: "sc:a/b", raw: { v: 1, title: "올린 제목", artists: ["Forss"], track: "Flickermood", releaseDate: "20030602" }, rawSource: "yt-dlp" }));
+  assert.deepEqual([sc.artists, sc.title, sc.releaseYear, sc.evidenceSource], [["Forss"], "Flickermood", 2003, "soundcloud-label"]);
+  assert.equal(judgeTrack(input({ key: "sc:a/c", raw: { v: 1, title: "제목", artists: [], track: null }, rawSource: "yt-dlp" })).evidence, "none");
+});
+
+test("요청 측의 이름: Spotify 링크, 확신도 high이고 가수 이름이 실제 가수인 자동재생 후보. 음원이 직접 준 이름이 있으면 그것이 먼저다", () => {
+  const spotify = { spotify: { id: "s", releaseDate: "2018-01-10", title: "Lemon", artists: ["米津玄師"], album: "Lemon" } };
+  const viaSpotify = judgeTrack(input({ requests: [{ autoplay: { confidence: "high", artistIs: "artist", artist: "다른 가수", title: "다른 곡" } }, spotify] }));
+  assert.deepEqual([viaSpotify.artists, viaSpotify.title, viaSpotify.releaseYear, viaSpotify.evidenceSource], [["米津玄師"], "Lemon", 2018, "spotify"], "Spotify가 자동재생 후보보다 먼저");
+  const autoplay = judgeTrack(input({ requests: [{ autoplay: { confidence: "high", artistIs: "artist", artist: "가수", title: "곡" } }] }));
+  assert.deepEqual([autoplay.artists, autoplay.evidenceSource], [["가수"], "autoplay"]);
+  // 확인하지 않는 후보: 확신도 medium은 후보의 이름, 가수 자리가 작품이면 가수 없는 작품의 곡, 채널 이름이면 이름을 쓰지 않는다
+  const weak = (over: Record<string, unknown>) => judgeTrack(input({ requests: [{ autoplay: { artist: "가수", title: "곡", ...over } }] }));
+  const medium = weak({ confidence: "medium", artistIs: "artist" });
+  assert.deepEqual([medium.evidence, medium.artists, medium.title], ["candidate", ["가수"], "곡"]);
+  const work = weak({ confidence: "high", artistIs: "work" });
+  assert.deepEqual([work.kind, work.evidence, work.artists, work.work], ["song", "none", [], "가수"]);
+  assert.equal(weak({ confidence: "high", artistIs: "channel" }).evidence, "none");
+  const own = judgeTrack(input({ raw: music("Aimer", "残響散歌", ["Provided to YouTube by Sony"]), rawSource: "yt-dlp", requests: [spotify] }));
+  assert.equal(own.evidenceSource, "youtube-music");
+});
+
+test("같은 곡을 합치는 키는 표기 차이(대소문자, 띄어쓰기, 기호, 전각)를 무시한다", () => {
+  assert.equal(nameKey("Ｚａｎｋｙｏ Sanka!"), nameKey("zankyosanka"));
+  const a = judgeTrack(input({ requests: [{ spotify: { id: "1", releaseDate: null, title: "Lemon", artists: ["Kenshi Yonezu"], album: null } }] }));
+  const b = judgeTrack(input({ key: "yt:bbb", requests: [{ spotify: { id: "2", releaseDate: null, title: "lemon ", artists: ["kenshi yonezu"], album: null } }] }));
+  assert.equal(a.songKey, b.songKey);
+});
+
+test("합치는 키: Live, Remaster 같은 버전은 원곡과 합치고, Remix, Instrumental은 따로 둔다. 커버와 파생은 원곡과 키가 다르다", () => {
+  const yt = (title: string, channel: string, cards: unknown[] = []) => judgeTrack(input({ raw: { v: 1, title, channel, tags: [], descriptionHead: "", credits: [], cards, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  const original = yt("가수 - 곡 (Official MV)", "가수");
+  const live = yt("가수 - 곡 (Live)", "가수");
+  const remix = yt("가수 - 곡 (Remix)", "가수");
+  assert.equal(original.evidence, "confirmed");
+  assert.equal(live.songKey, original.songKey);
+  assert.notEqual(remix.songKey, original.songKey);
+  assert.equal(remix.version, "Remix");
+  const cover = yt("곡 - 가수 / 부른 사람 (Cover)", "부른 사람");
+  assert.equal(cover.kind, "cover");
+  assert.notEqual(cover.songKey, original.songKey);
+});
+
+test("카드: 사람 카드는 곡 카드로 읽지 않고, 작곡가 카드가 있으면(재즈가 아니면) 작곡가의 곡이다", () => {
+  const raw = (title: string, cards: unknown[]) => ({ v: 1, title, channel: "채널", tags: [], descriptionHead: "", credits: [], cards, category: "Music" });
+  const person = judgeTrack(input({ raw: raw("어떤 영상", [{ title: "Arden Cho", subtitle: "American entertainer (born 1985)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 150_000 }));
+  assert.notEqual(person.evidence, "confirmed");
+  const classical = judgeTrack(input({ raw: raw("Beethoven - Für Elise", [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.deepEqual([classical.artists, classical.evidenceSource], [["Ludwig van Beethoven"], "composer-card"]);
+  const jazz = judgeTrack(input({ raw: raw("Autumn Leaves (jazz trio)", [{ title: "Joseph Kosma", subtitle: "Hungarian-French composer (1905–1969)", secondary: null, kind: "entity" }]), rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.notEqual(jazz.evidenceSource, "composer-card");
+});
+
+test('작곡가 카드의 작품 제목: 덧붙인 문구 조각("the original and best version", "Ver.")은 빼고, "ver."이 이어진 조각도 곧바로 판정한다', () => {
+  const composer = [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }];
+  const judge = (title: string) => judgeTrack(input({ raw: { v: 1, title, channel: "채널", tags: [], descriptionHead: "", credits: [], cards: composer, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.equal(judge("Beethoven - Für Elise - the original and best version").title, "Für Elise");
+  assert.equal(judge("Beethoven - Für Elise - Ver.").title, "Für Elise");
+  const started = performance.now();
+  const piled = judge(`Beethoven - Für Elise - ${"ver.".repeat(28)}x`);
+  assert.ok(performance.now() - started < 500, "덧붙인 문구 검사가 길이에 따라 지수로 느려지지 않는다");
+  assert.equal(piled.evidenceSource, "composer-card");
+});
+
+test("모음과 곡이 아닌 영상: 순위, 작업용, 긴 영상은 곡 카드가 있어도 곡으로 세지 않는다", () => {
+  const card = [{ title: "Dream Girls", subtitle: "I.O.I", secondary: "", kind: "song" }];
+  const top = judgeTrack(input({ raw: { v: 1, title: "[TOP 10] Best Debut Songs", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 300_000 }));
+  assert.deepEqual([top.kind, top.evidence], ["unknown", "none"]);
+  const long = judgeTrack(input({ raw: { v: 1, title: "어떤 영상", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 45 * 60_000 }));
+  assert.equal(long.kind, "unknown");
+  const beat = judgeTrack(input({ raw: { v: 1, title: "[FREE] Indie Type Beat", channel: "채널", tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 160_000 }));
+  assert.equal(beat.kind, "not-music");
+});
+
+test("곡 카드의 곡이 영상 제목에 있으면 제목의 단어(Learn, Best) 때문에 모음이나 강의로 보지 않는다", () => {
+  const card = [{ title: "Learn to Fly", subtitle: "Foo Fighters", secondary: "", kind: "song" }];
+  const mv = judgeTrack(input({ raw: { v: 2, title: "Foo Fighters - Learn To Fly (Official HD Video)", channel: "foofightersVEVO", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 240_000 }));
+  assert.deepEqual([mv.kind, mv.evidence, mv.artists], ["song", "confirmed", ["Foo Fighters"]]);
+});
+
+test("이름 합치기: 라틴 글자의 악센트는 떼고, 가나의 탁점과 한글은 그대로 둔다", () => {
+  assert.equal(nameKey("Für Elise"), nameKey("Fur Elise"));
+  assert.equal(nameKey("Beyoncé"), "beyonce");
+  assert.notEqual(nameKey("がっこう"), nameKey("かっこう"));
+  assert.equal(nameKey("나연"), "나연");
+});
+
+// 소리로 찾은 녹음(AcoustID): 카드보다 뒤, 제목 읽기보다 앞
+const heardInput = (title: string, channel: string, heard: TrackInput["heard"], cards: unknown[] = [], category = "Music") => input({ raw: { v: 1, title, channel, tags: [], descriptionHead: "", credits: [], cards, category }, rawSource: "yt-dlp", lengthMs: 200_000, heard });
+const HEARD = { artists: ["米津玄師"], title: "Lemon", lengthMs: 205_000 };
+
+test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름을 주고(근거 acoustid), 제목 읽기로 정한 것보다 앞선다", () => {
+  const none = judgeTrack(heardInput("재업로드 영상", "아무 채널", HEARD));
+  assert.deepEqual([none.kind, none.artists, none.title, none.evidence, none.evidenceSource], ["song", ["米津玄師"], "Lemon", "confirmed", "acoustid"]);
+  const titled = judgeTrack(heardInput("Kenshi Yonezu - Lemon", "Kenshi Yonezu", HEARD));
+  assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
+});
+
+test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버 후보다. 소리가 원곡이거나(쇼츠가 더 짧아도), 쇼츠가 아니거나, 제목에 카드의 가수나 피처링 표기가 있거나 카드의 곡 제목이 없거나, 제목과 겹치는 채널 이름이 흔한 말뿐이거나 로마자 단어의 일부일 뿐이면 커버가 아니다", () => {
+  const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
+  const shorts = judgeTrack(heardInput("오늘의 하나 #밤하늘 #shorts", "별빛 하나 Hana", null, card));
+  assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.title, shorts.original], ["cover", "candidate", ["별빛 하나"], "밤하늘", "원곡 가수"]);
+  const original = judgeTrack({ ...heardInput("오늘의 하나 #밤하늘 #shorts", "별빛 하나 Hana", { artists: ["원곡 가수"], title: "밤하늘", lengthMs: 200_000 }, card), lengthMs: 30_000 });
+  assert.deepEqual([original.kind, original.evidence, original.artists], ["song", "confirmed", ["원곡 가수"]]);
+  for (const [title, channel] of [
+    ["오늘의 shorts 연습 #밤하늘 #shorts", "하나 Shorts"],
+    ["Music 하는 날 #밤하늘 #shorts", "별빛 Music"],
+    ["오늘 #하나 #밤하늘 #shorts", "별빛 하나"],
+    ["Another 밤하늘 challenge #shorts", "The Hana Crew"],
+    ["Another 밤하늘 challenge #shorts", "Jo An"],
+  ]) {
+    assert.deepEqual(judgeTrack(heardInput(title as string, channel as string, null, card)).kind, "song", `${title} / ${channel}`);
+  }
+  const long = judgeTrack(heardInput("오늘의 하나 #밤하늘", "별빛 하나 Hana", null, card));
+  assert.deepEqual([long.kind, long.artists], ["song", ["원곡 가수"]]);
+  const named = judgeTrack(heardInput("원곡 가수 밤하늘 하나 버전 #shorts", "별빛 하나 Hana", null, card));
+  assert.deepEqual([named.kind, named.artists], ["song", ["원곡 가수"]]);
+  // 배경음악을 깐 소개 쇼츠(카드의 곡 제목이 없다), 올린 사람이 피처링한 원곡
+  for (const title of ["하나의 자기소개 #shorts", "밤하늘 feat. 하나 #shorts"]) assert.notEqual(judgeTrack(heardInput(title, "별빛 하나 Hana", null, card)).kind, "cover", title);
+});
+
+test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드에만 쓰고, 길이가 15초 넘게 다르거나 음악 아님, 모음이면 쓰지 않는다", () => {
+  const card = judgeTrack(heardInput("영상", "아무 채널", HEARD, [{ title: "다른 곡", subtitle: "다른 가수", secondary: "앨범", kind: "song" }]));
+  assert.deepEqual([card.artists, card.title, card.evidenceSource], [["다른 가수"], "다른 곡", "card"]);
+  const cover = judgeTrack(heardInput("Lemon (cover) - 부른 사람", "부른 사람", HEARD));
+  assert.deepEqual([cover.kind, cover.original], ["cover", "米津玄師"]);
+  const longer = judgeTrack(heardInput("재업로드 영상", "아무 채널", { ...HEARD, lengthMs: 230_000 }));
+  assert.notEqual(longer.evidenceSource, "acoustid");
+  const lecture = judgeTrack(heardInput("강의 영상", "아무 채널", HEARD, [], "Education"));
+  assert.deepEqual([lecture.kind, lecture.evidenceSource], ["not-music", null]);
+  const mix = judgeTrack(heardInput("米津玄師 BEST 모음", "아무 채널", HEARD));
+  assert.deepEqual([mix.kind, mix.evidenceSource], ["unknown", null]);
+});
+
+test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가수와도 채널과도 다르고 영상 제목에 없으면, 다른 가수의 녹음이 잘못 이어진 것으로 보고 쓰지 않는다", () => {
+  const other = { artists: ["Someone Else"], title: "Thunder Road", lengthMs: 200_000 };
+  const kept = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", other));
+  assert.deepEqual([kept.evidence, kept.artists], ["candidate", ["Star Band"]]);
+  const named = judgeTrack(heardInput("Star Band - Thunder Road (sung by Someone Else)", "Game Studio", other));
+  assert.equal(named.evidenceSource, "acoustid", "녹음의 가수가 영상 제목에 있다");
+  const script = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, artists: ["星野凛"] }));
+  assert.equal(script.evidenceSource, "acoustid", "글자 체계가 달라 비교할 수 없으면 녹음을 쓴다");
+  const korean = judgeTrack(heardInput("호시노 린 - Thunder Road", "번역 채널", { ...other, artists: ["星野凛"] }));
+  assert.deepEqual([korean.evidenceSource, korean.artists], ["acoustid", ["星野凛"]], "한국어 음역과 원문도 비교할 수 없다(번역 가사 영상은 원곡 가수의 곡)");
+  const misread = judgeTrack(heardInput("Star Band - Thunder Road", "Game Studio", { ...other, title: "Night Drive" }));
+  assert.equal(misread.evidenceSource, "acoustid", "곡 제목이 다르면 제목을 잘못 읽었을 수 있다");
+});
+
+test("AI 곡 표시: 올린 사람의 파생 곡으로 보고, 제목의 원곡 가수는 작품이 아니라 원곡 칸에 둔다", () => {
+  const ai = judgeTrack(input({ raw: { v: 1, title: "하늘빛 - 새벽 노래 (Suno)", channel: "목소리 공방", category: "Music" } }));
+  assert.deepEqual([ai.kind, ai.evidenceSource, ai.artists, ai.work, ai.original, ai.workKey], ["derivative", "derived-mark", ["목소리 공방"], null, "하늘빛", null]);
+});
+
+test("제목이 없는 항목: 출처가 준 음원 파일은 후보의 이름을 확인된 것으로, 찾은 영상은 소리로 찾은 녹음이 후보와 어긋나지 않을 때만 녹음으로 확인한다", () => {
+  const ask = (autoplay: Record<string, unknown>, over: Partial<TrackInput> = {}) => judgeTrack(input({ requests: [{ autoplay }], ...over }));
+  const file = ask({ source: "anisongdb", artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta" }, { key: "dl:1", kind: "file" });
+  assert.deepEqual([file.evidence, file.evidenceSource, file.artists, file.title], ["confirmed", "autoplay", ["Hoshino Rin"], "Kimi no Uta"], "찾지 않은 음원 파일이라 확신도가 없어도 후보의 곡으로 확인한다");
+  const work = ask({ artistIs: "work", artist: "작품", title: "곡" }, { key: "dl:2", kind: "file" });
+  assert.deepEqual([work.kind, work.evidence, work.work, work.artists], ["song", "none", "작품", []]);
+  assert.equal(work.workKey, null, "후보에서 얻은 작품은 확인하지 않은 이름이라 작품 키로 곡에 세지 않는다");
+  const medium = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "medium" };
+  const heard = ask(medium, { heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } });
+  assert.deepEqual([heard.evidenceSource, heard.artists, heard.title], ["acoustid", ["星野りん"], "君の歌"], "글자 체계가 달라 비교할 수 없으면 녹음(원문 표기)");
+  const other = ask(medium, { heard: { artists: ["Someone Else"], title: "Kimi no Uta", lengthMs: null } });
+  assert.deepEqual([other.evidence, other.artists, other.title], ["candidate", ["Hoshino Rin"], "Kimi no Uta"], "같은 글자 체계의 다른 가수면 커버일 수 있다");
+  const longer = ask(medium, { lengthMs: 200_000, heard: { artists: ["星野りん"], title: "君の歌", lengthMs: 240_000 } });
+  assert.equal(longer.evidence, "candidate", "길이가 15초 넘게 다르면 녹음을 쓰지 않는다");
+  assert.deepEqual(judgeTrack(input({ heard: { artists: ["星野りん"], title: "君の歌", lengthMs: null } })).artists, ["星野りん"], "후보가 없으면 녹음만으로");
+});
+
+test("자동재생 후보의 이름은 소리로 찾은 녹음이 어긋나지 않으면 녹음의 이름으로 쓰고, 녹음 제목의 영상 종류와 보컬 합성 표시는 뗀다(버전은 남긴다)", () => {
+  const high = { artistIs: "artist", artist: "Hoshino Rin", title: "Kimi no Uta", confidence: "high" };
+  const named = judgeTrack(input({ requests: [{ autoplay: high }], heard: { artists: ["星野りん"], title: "君の歌 (Official Music Video)", lengthMs: null } }));
+  assert.deepEqual([named.evidenceSource, named.artists, named.title], ["acoustid", ["星野りん"], "君の歌"]);
+  const cover = judgeTrack(input({ requests: [{ autoplay: high }], heard: { artists: ["Someone Else"], title: "Kimi no Uta", lengthMs: null } }));
+  assert.deepEqual([cover.evidenceSource, cover.artists], ["autoplay", ["Hoshino Rin"]]);
+  const version = judgeTrack(input({ requests: [{ autoplay: high }], heard: { artists: ["星野りん"], title: "【初音ミク】君の歌 (TV size)", lengthMs: null } }));
+  assert.equal(version.title, "君の歌 (TV size)");
+});
+
+test("라디오 제목: 앞의 ' - '로 나눠 확인된 곡으로 읽는다(따옴표, 버전, 객원, 여러 가수). 나뉘지 않으면 곡이 아니다", () => {
+  const radio = (title: string) => judgeTrack(input({ key: `seg:${title}`, title, segment: "radio" }));
+  const vivaldi = radio(`Antonio Vivaldi - L'estate da "Le quattro stagioni"`);
+  assert.deepEqual([vivaldi.kind, vivaldi.evidence, vivaldi.evidenceSource, vivaldi.artists, vivaldi.title], ["song", "confirmed", "radio-title", ["Antonio Vivaldi"], `L'estate da "Le quattro stagioni"`]);
+  const feat = radio("Kid Abstrakt, The Deli - O Sonhador (feat. Someone) (Remastered)");
+  assert.deepEqual([feat.artists, feat.featured, feat.title], [["Kid Abstrakt", "The Deli"], ["Someone"], "O Sonhador (Remastered)"]);
+  for (const title of ["Dance Wave!", " - 곡만", "가수만 - ", ""]) {
+    const none = radio(title);
+    assert.deepEqual([none.kind, none.evidence], ["unknown", "none"], JSON.stringify(title));
+  }
+});
+
+test("믹스: 20분 넘고 챕터 다섯 이상에 챕터 제목의 과반이 가수와 곡이면 mix. 과반이 아니면 영상 하나로 판정한다", () => {
+  const video = (titles: string[], minutes = 30) => judgeTrack(input({ raw: { v: 1, title: "작업용 BGM 모음", channel: "채널", chapters: titles.map((title, i) => ({ start: i, end: i + 1, title })) }, lengthMs: minutes * 60_000 }));
+  const songs = ["Aimer - 残響散歌", "YOASOBI - アイドル", "Ado - 唱", "LiSA - 紅蓮華", "Eve - 廻廻奇譚"];
+  assert.equal(video([...songs, "Outro"]).kind, "mix");
+  assert.notEqual(video(["Intro", "Part 1", "Part 2", "Part 3", "Ado - 唱", "Eve - 廻廻奇譚"]).kind, "mix");
+  assert.notEqual(video(songs, 10).kind, "mix", "20분이 안 되면 믹스가 아니다");
+});
+
+test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(챕터마다 그 가수의 곡), 하나라도 못 넘으면 영상 하나", () => {
+  const songs = ["01. 새벽", "02. 바람", "03. 편지", "04. 골목", "05. 여름밤", "06. 끝"];
+  const video = (over: Record<string, unknown> = {}, minutes = 40, titles = songs) => judgeTrack(input({ raw: { v: 3, title: "하늘빛 - 새벽 (Full Album)", channel: "하늘빛", category: "Music", chapters: titles.map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title })), ...over }, lengthMs: minutes * 60_000 }));
+  const album = video();
+  assert.deepEqual([album.kind, album.artists, album.album, album.songKey], ["mix", ["하늘빛"], "새벽", null], "타이틀곡 새벽과 합쳐지지 않는다");
+  const unknown = (info: ReturnType<typeof judgeTrack>, why: string) => assert.deepEqual([info.kind, info.songKey], ["unknown", null], why);
+  unknown(video({ channel: "음악 저장소" }), "가수 본인 채널이 아니다");
+  unknown(video({ channel: "하늘빛 - Topic" }), "Topic 채널");
+  unknown(video({ title: "SMTOWN - 새벽 (Full Album)", channel: "SMTOWN" }), "레이블 채널");
+  unknown(video({ title: "하늘빛 - 새벽 OST (Full Album)" }), "여러 가수 모음");
+  unknown(video({ v: 2 }), "v2의 챕터는 유튜브 자동 챕터가 섞였을 수 있다");
+  unknown(video({}, 40, songs.slice(0, 4)), "챕터가 넷");
+  unknown(video({}, 15), "20분이 안 되는 EP");
+  assert.equal(video({}, 40, ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"]).kind, "mix", "챕터에 저마다 가수가 있으면 보통 믹스");
+  const photo = judgeTrack(input({ raw: { v: 3, title: "하늘빛 - Photo Album", channel: "하늘빛", category: "Music" }, lengthMs: 200_000 }));
+  assert.deepEqual([photo.kind, photo.title], ["song", "Photo Album"], "곡 이름의 album 낱말은 앨범 표시가 아니다");
+  const edited = judgeTrack(input({ raw: { v: 3, title: "여름 노래 믹스", channel: "모음 채널", category: "Music", chapters: ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"].map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title })) }, lengthMs: 40 * 60_000, edit: { set: { artists: ["하늘빛"] } } }));
+  assert.deepEqual([edited.kind, edited.album], ["mix", null], "보통 믹스의 가수를 고쳐도 앨범 이름이 없어 앨범 챕터로 쓰지 않는다");
+  assert.equal(album.album, "새벽", "앨범 이름이 앨범 통째 영상의 표시");
+});
+
+test("앨범 표시 없는 긴 챕터 영상(클래식의 악장)은 앨범 판정이 가로채지 않고 작곡가 카드로 판정한다", () => {
+  const movements = ["I. Allegro", "II. Adagio", "III. Scherzo", "IV. Presto", "V. Finale"].map((title, i) => ({ start: i * 600, end: (i + 1) * 600, title }));
+  const symphony = judgeTrack(input({ raw: { v: 3, title: "Beethoven - Symphony No. 7", channel: "오케스트라", category: "Music", chapters: movements, cards: [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }] }, lengthMs: 50 * 60_000 }));
+  assert.deepEqual([symphony.evidenceSource, symphony.artists], ["composer-card", ["Ludwig van Beethoven"]]);
+});
+
+test('앨범 통째 영상의 챕터: "영상 가수 - 곡" 글을 그 가수의 곡으로 확인한다', () => {
+  const chapter = judgeTrack(input({ key: "seg:album:yt:aaa:새벽", title: "하늘빛 - 새벽", raw: null, segment: "album" }));
+  assert.deepEqual([chapter.kind, chapter.evidence, chapter.evidenceSource, chapter.artists, chapter.title], ["song", "confirmed", "album", ["하늘빛"], "새벽"]);
+});
+
+test("챕터 제목: 믹스 영상의 곡 카드 중 그 챕터에 든 것 하나만 근거로 쓴다(카드가 여럿이어도 모음으로 읽지 않는다)", () => {
+  const cards = [
+    { title: "アイドル", subtitle: "YOASOBI", secondary: "アイドル", kind: "song" },
+    { title: "唱", subtitle: "Ado", secondary: "唱", kind: "song" },
+    { title: "紅蓮華", subtitle: "LiSA", secondary: "紅蓮華", kind: "song" },
+  ];
+  const chapter = (title: string) => judgeTrack(input({ key: `seg:${title}`, title, raw: { cards }, segment: "chapter" }));
+  const ado = chapter("Ado - 唱");
+  assert.deepEqual([ado.evidence, ado.evidenceSource, ado.artists], ["confirmed", "card", ["Ado"]]);
+  assert.equal(chapter("Eve - 廻廻奇譚").evidence, "candidate");
+});
+
+test("믹스: 음악 아님 표시가 있거나 음악과 먼 카테고리의 긴 영상은 챕터 제목이 가수와 곡 꼴이어도 믹스가 아니다", () => {
+  const chapters = ["Aimer - 残響散歌", "YOASOBI - アイドル", "Ado - 唱", "LiSA - 紅蓮華", "Eve - 廻廻奇譚"].map((title, i) => ({ start: i, end: i + 1, title }));
+  const video = (over: Record<string, unknown>) => judgeTrack(input({ raw: { v: 1, title: "음악사 강의", channel: "채널", chapters, ...over }, lengthMs: 60 * 60_000 }));
+  assert.notEqual(video({ category: "Education" }).kind, "mix");
+  assert.notEqual(video({ category: "Music", title: "歌枠 アーカイブ" }).kind, "mix", "노래 방송 다시보기의 챕터는 부른 사람의 커버라 원곡 가수의 곡으로 세지 않는다");
+  assert.equal(video({ category: "Music" }).kind, "mix");
+});

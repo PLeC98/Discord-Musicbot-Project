@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 테스트가 설정값을 잠깐 바꾸는 창구.
 //
 //   await withConfig({ bot: { maxQueueSize: 2 } }, async () => { … });

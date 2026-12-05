@@ -1,8 +1,7 @@
-// src/media/ffmpeg/exit.ts: ffmpeg가 끝난 이유(종료 코드 해독, 남기는 방식)
-//
-// 지키는 것: Windows의 부호 없는 32비트 코드를 부호 있는 AVERROR로 되돌려 이름을 붙인다.
-// 우리가 출력을 닫아 생긴 종료(파이프 쓰기 실패, 우리가 보낸 신호)만 정리로 보고,
-// 우리가 닫았더라도 다른 코드로 끝났으면 그 전에 이미 실패한 것으로 남긴다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/media/ffmpeg/exit.ts: 종료 코드 해독(Windows의 부호 없는 32비트를 AVERROR로)과, 봇이 직접 닫아 생긴 종료만 정리로 보는 판정(다른 코드면 그 전의 실패)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

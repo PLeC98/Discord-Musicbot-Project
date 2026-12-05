@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버 설정 화면(카드마다 볼 수 있는 계층은 서버의 dashboard/settings-cards)
 
 const backToPlayer = "재생 화면으로";
@@ -30,6 +33,28 @@ const normalize = {
   failed: "볼륨 정규화를 바꾸지 못했어요.",
 };
 
+/** 서버 청취 기록(디스코드 /setting과 같다). 끄면 기록을 삭제해 확인을 받는다 */
+const listening = {
+  title: "청취 기록",
+  desc: "이 서버에서 재생한 곡과 청취 시간을 기록해 서버 통계에 써요. 누가 들었는지는 남기지 않아요.",
+  enable: "청취 기록 켜기",
+  enabled: "청취 기록 켜짐",
+  confirmTitle: "청취 기록을 끌까요?",
+  confirmBody: "이 서버의 청취 기록을 모두 삭제해요. 되돌릴 수 없어요.",
+  confirmButton: "끄고 삭제",
+  failed: "청취 기록 설정을 바꾸지 못했어요.",
+};
+
+/** 연간 리캡 공지(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 스위치 자리의 막힘 */
+const recapNotice = {
+  title: "연간 리캡 공지",
+  desc: "새해 첫날 연간 리캡이 준비되면 채널에 알려요.",
+  enable: "연간 리캡 공지 켜기",
+  enabled: "연간 리캡 공지 켜짐",
+  needsListening: "청취 기록이 꺼져 있어요",
+  failed: "연간 리캡 공지 설정을 바꾸지 못했어요.",
+};
+
 /** 봇 전용 채널 */
 // descUnread: 봇이 메시지 내용을 읽지 못할 때(Message Content Intent 꺼짐)
 const channel = { title: "봇 전용 채널", desc: "명령어 없이 링크나 검색어만 입력해도 재생돼요. 컨트롤 패널과 공지도 이 채널을 우선 사용해요.", descUnread: "봇이 채팅 내용을 읽을 수 없게 설정돼 있어 `/play`로 곡을 넣어야 해요. 컨트롤 패널과 공지는 이 채널을 우선 사용해요.", none: "지정 안 함" };
@@ -59,13 +84,13 @@ const playlistAdd = {
   title: "한 번에 넣을 재생목록 곡 수",
   desc: "많은 곡이 포함된 재생목록을 한 번에 다 넣지 않고 설정한 곡만큼만 넣어요. 남은 곡은 이어서 넣을 수 있어요.",
   choose: "곡 수 선택",
-  /** 기본값 버튼의 곡 수 뒤에 붙는 표시. 좁은 카드에서는 빼고 곡 수만 */
+  /** 기본값 버튼의 곡 수 뒤에 붙는 표시. 좁은 카드에서는 뺀다 */
   defaultMark: "(기본값)",
   songs: (count: number) => `${count}곡`,
   custom: "직접 입력",
   unit: "곡",
   invalid: (min: number, max: number) => `${min}~${max}곡 사이의 정수로 입력해 주세요.`,
-  /** 지금 값 안내: 앞, 값, 뒤로 나눠 값만 굵게 그린다 */
+  /** 현재 값 안내: 앞, 값, 뒤로 나눠 값만 굵게 그린다 */
   effectiveBefore: "한 번에 ",
   effectiveAfter: (min: number, max: number) => `씩 들어가요(${min}~${max}곡, 디스코드에서는 `,
   effectiveEnd: ")",
@@ -100,4 +125,4 @@ const leave = {
   failed: "봇을 내보내지 못했어요.",
 };
 
-export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, channel, dj, sponsor, playlistAdd, agePlace, language, leave };
+export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapNotice, channel, dj, sponsor, playlistAdd, agePlace, language, leave };

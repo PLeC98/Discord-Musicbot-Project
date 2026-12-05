@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 활동 문구 설정("status" 문서)의 스키마.
 
 import { NUMERIC_NAME } from "./genres.ts";

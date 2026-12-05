@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 로그인 배경의 기록. 배경마다 폴더(database/dashboard/login-background/<id>/)에 파일을 두고, 무엇이 있는지, 지금 배경, 화면에서 거는 값, 한도는 같은 위치의 index.json에 둔다
-// (파비콘과 같은 이유: 파일과 한 위치라 백업, 이사, 불러오기에서 함께 움직인다). 단계 실행은 runner.ts가 하고, 여기는 기록과 그 규칙만 둔다.
+// (파일과 한 위치라 백업, 이사, 불러오기에서 함께 움직인다). 단계 실행은 runner.ts가 하고, 여기는 기록과 그 규칙만 둔다.
 // 규칙: 새 배경은 썸네일이 생기면 로그인 화면에 걸린다(그 전에는 쓰던 배경 그대로). 이전 배경은 걸었던 것 중 지금 배경을 빼고 마지막으로 쓴 것이다.
 // 한도(보관 개수, 최대 용량)는 다 인코딩한 기록 중 지금 배경을 뺀 것을 마지막으로 쓴 지 오래된 것부터 삭제해 지킨다(이전 배경은 가장 나중에 쓴 것이라 맨 마지막).
 // 이전 배경의 파일이 삭제돼도 그것을 보던 화면은 재생이 실패하면 배경 정보를 다시 읽어 지금 배경으로 넘어간다
@@ -11,7 +14,8 @@ import { PROJECT } from "../../infra/project-paths.ts";
 import { freeBytesOf, roomIn } from "../../infra/disk.ts";
 import logger from "../../infra/log/logger.ts";
 import { bestEffort } from "../../infra/best-effort.ts";
-import { codeOf, messageOf } from "../../rules/error-kind.ts";
+import { codedError, codeOf, messageOf } from "../../rules/error-kind.ts";
+import { dropOrphans, keepLost, removeLost } from "../lost-files.ts";
 import { isCode, type Code } from "../../rules/problems.ts";
 import {
   LOGIN_BG_BEFORE_EDIT,
@@ -47,7 +51,7 @@ type Kind = LoginBackgroundItem["kind"];
 type From = LoginBackgroundItem["from"];
 /** 크기 추산의 기록(편집을 적용하면 삭제한다) */
 type Estimate = { perSecond: number[]; stillBytes: number; crop: LoginBackgroundCrop; counted: [number, number] | null; encodeRatio: number; rough: boolean };
-/** 인코딩한 것: 정지 그림 폭, 대표색, 장면 색, 코덱마다의 HLS 단계(공개 응답이 쓴다) */
+/** 인코딩한 것: 정지 이미지 폭, 대표색, 장면 색, 코덱마다의 HLS 단계(공개 응답이 쓴다) */
 type Media = { stills: number[]; color: string | null; scenes: LoginBackgroundScene[]; rungs: Partial<Record<LoginBackgroundCodec, LoginBackgroundRung[]>> };
 /**
  * 배경 하나의 기록. link는 링크로 다운로드할 때의 주소(다운로드 단계가 쓴다), appliedAt은 편집을 적용한 때(0이면 아직),
@@ -98,7 +102,6 @@ const cleanName = (raw: string, max = NAME_MAX) =>
 /** 맞히기 어려운 배경 id(소문자, 숫자 24자) */
 const newId = () => Array.from(crypto.randomBytes(24), (byte) => ID_CHARS[byte % ID_CHARS.length]).join("");
 
-/** 이 배경이 하는 단계. 다운로드, 미리보기, 썸네일, 정지 그림, 마무리는 모두, 장면 띠, 장면 색, 인코딩은 영상만, 고해상도 다운로드는 유튜브만 */
 function stagesOf(kind: Kind, from: From): LoginBackgroundStage[] {
   return LOGIN_BG_STAGES.filter((stage) => {
     if (stage === "highRes") return from === "youtube";
@@ -113,7 +116,7 @@ function writeAtomic(file: string, data: string) {
   fs.renameSync(`${file}.tmp`, file);
 }
 
-/** 값이 이 형식인지(index.json은 사람이 건드리지 않지만 불러오기는 남이 준 파일이다). 못 쓰는 필드는 처음 값으로 */
+/** 화면에서 거는 값을 읽는다(index.json은 사람이 건드리지 않지만 불러오기는 남이 준 파일을 읽는다). 못 쓰는 필드는 처음 값으로 둔다 */
 function optionsFrom(raw: unknown): LoginBackgroundOptions {
   const one = raw as Partial<LoginBackgroundOptions> | null;
   const seam = one?.seam as Partial<LoginBackgroundOptions["seam"]> | undefined;
@@ -141,7 +144,7 @@ const isStageList = (value: unknown) => Array.isArray(value) && value.every(isSt
 const isProblem = (value: unknown) => value === null || (typeof value === "string" && isCode(value));
 const isPosition = (value: unknown) => isNum((value as Partial<LoginBackgroundPosition> | null)?.x) && isNum((value as Partial<LoginBackgroundPosition> | null)?.y);
 
-/** 기록 한 줄이 쓸 만한 형식인지(index.json은 사람이 건드리지 않지만 불러오기는 남이 준 파일이다) */
+/** 기록 한 줄이 쓸 만한 형식인지(index.json은 사람이 건드리지 않지만 불러오기는 남이 준 파일을 읽는다) */
 function isStored(value: unknown): value is Stored {
   const one = value as Partial<Stored> | null;
   if (!one || typeof one.id !== "string" || !LOGIN_BG_ID.test(one.id) || typeof one.name !== "string") return false;
@@ -151,26 +154,35 @@ function isStored(value: unknown): value is Stored {
   return known && numbers && stages && isProblem(one.problem) && isPosition(one.position) && Array.isArray(one.media?.stills);
 }
 
-/** 저장 위치의 index.json을 읽기만 한다(쓸 만한 형식, 폴더가 있는 기록만). 다른 프로세스(전체 백업 명령)도 이것으로 읽는다 */
-function readIndex(folder = dir): Index {
-  let raw: Partial<Index> | null = null;
+// 저장 위치의 index.json. state: ok(읽음), none(없음), broken(형식이 깨짐), unread(파일을 읽지 못함)
+function readRaw(): { state: "ok" | "none" | "broken" | "unread"; raw: Partial<Index> | null } {
+  let text: string;
   try {
-    raw = JSON.parse(fs.readFileSync(path.join(folder, INDEX), "utf8")) as Partial<Index>;
+    text = fs.readFileSync(path.join(dir, INDEX), "utf8");
   } catch (error) {
-    // 아직 없거나 망가졌다: 빈 기록으로
-    if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.backgroundIndexReadFailed({ file: INDEX, error: messageOf(error) }));
+    if (codeOf(error) === "ENOENT") return { state: "none", raw: null };
+    log.warn(L.dashboard.backgroundIndexUnread({ file: INDEX, error: messageOf(error) }));
+    return { state: "unread", raw: null };
   }
-  const items = (Array.isArray(raw?.items) ? raw.items : []).filter(isStored).filter((one) => fs.existsSync(path.join(folder, one.id)));
+  try {
+    const raw = JSON.parse(text) as Partial<Index> | null;
+    if (Array.isArray(raw?.items)) return { state: "ok", raw };
+    log.warn(L.dashboard.backgroundIndexBroken({ file: INDEX, error: "items" }));
+  } catch (error) {
+    log.warn(L.dashboard.backgroundIndexBroken({ file: INDEX, error: messageOf(error) }));
+  }
+  return { state: "broken", raw: null };
+}
+
+// 쓸 만한 형식, 폴더가 있는 기록만
+function indexFrom(raw: Partial<Index> | null): Index {
+  const items = (raw?.items ?? []).filter(isStored).filter((one) => fs.existsSync(path.join(dir, one.id)));
   const current = items.some((one) => one.id === raw?.current) ? (raw!.current as string) : null;
   return { current, items, options: optionsFrom(raw?.options), limits: limitsFrom(raw?.limits) };
 }
 
-/** 기록. 처음 부를 때 index.json을 읽고(하던 단계가 있으면 이어서 할 것으로 적고, 목록에 없는 폴더는 삭제한다), 그 뒤로는 바꿀 때 같이 고친다 */
-function loaded(): Index {
-  if (index) return index;
-  index = readIndex();
-  for (const one of index.items) if (one.stage) one.resumed = true;
-  const { items } = index;
+// 목록에 없는 폴더를 치운다. 목록을 믿을 수 있고 목록에 이름도 없는 것(올리다 끊긴 것)만 삭제하고, 그 밖은 lost/로 옮긴다
+function tidy(state: "ok" | "none" | "broken", raw: Partial<Index> | null, kept: Index) {
   let names: string[] = [];
   try {
     names = fs.readdirSync(dir);
@@ -178,15 +190,42 @@ function loaded(): Index {
     // 아직 하나도 올리지 않았다
     if (codeOf(error) !== "ENOENT") log.warn(L.dashboard.backgroundPathReadFailed({ error: messageOf(error) }));
   }
-  const kept = new Set(items.map((one) => one.id));
-  for (const name of names) if (LOGIN_BG_ID.test(name) && !kept.has(name)) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+  const listed = new Set(kept.items.map((one) => one.id));
+  const orphans = names.filter((name) => LOGIN_BG_ID.test(name) && !listed.has(name));
+  // 형식 검사에서 떨어진 기록의 폴더
+  const named = new Set((raw?.items ?? []).map((one: Partial<Stored> | null) => one?.id));
+  const lost = orphans.filter((name) => state !== "ok" || named.has(name));
+  keepLost({ dir, index: INDEX, state, lost });
+  dropOrphans(
+    dir,
+    orphans.filter((name) => !lost.includes(name)),
+  );
+}
+
+/**
+ * 기록. 처음 호출할 때 index.json을 읽고(하던 단계가 있으면 이어서 하도록 표시하고, 목록에 없는 폴더를 치운다), 그 뒤로는 바꿀 때 같이 고친다.
+ * 파일을 읽지 못하면 빈 기록을 주되 기억하지 않는다(다음 호출에 다시 읽고, 그동안 저장은 예외를 던진다)
+ */
+function loaded(): Index {
+  if (index) return index;
+  const { state, raw } = readRaw();
+  const read = indexFrom(raw);
+  if (state === "unread") return read;
+  index = read;
+  for (const one of index.items) if (one.stage) one.resumed = true;
+  tidy(state, raw, index);
   return index;
 }
 
 function save() {
+  // 여기서 다시 읽지 않는다(읽지 못한 동안 고친 것이 빠진 채 저장된다)
+  if (!index) throw codedError("EBUSY", L.dashboard.backgroundIndexUnsaved());
   fs.mkdirSync(dir, { recursive: true });
-  writeAtomic(path.join(dir, INDEX), `${JSON.stringify(loaded(), null, 2)}\n`);
+  writeAtomic(path.join(dir, INDEX), `${JSON.stringify(index, null, 2)}\n`);
 }
+
+/** lost/로 옮겨 둔 것을 삭제한다(디스플레이 설정 초기화) */
+const clearLost = () => removeLost(dir);
 
 const items = () => loaded().items;
 const find = (id: string) => (LOGIN_BG_ID.test(id) ? (items().find((one) => one.id === id) ?? null) : null);
@@ -216,7 +255,7 @@ function previousId(): string | null {
   );
 }
 
-/** 로그인 화면을 이 배경으로(null이면 봇 프로필 이미지). 쓰던 배경과 새 배경에 쓴 때를 적는다 */
+/** 로그인 화면에 이 배경을 건다(null이면 봇 프로필 이미지). 쓰던 배경과 새 배경의 usedAt에 지금 시각을 적는다 */
 function show(id: string | null) {
   const state = loaded();
   const now = Date.now();
@@ -334,7 +373,7 @@ function folderBytes(id: string): number {
   return sum;
 }
 
-/** 배경이 있는 곳. running은 단계가 도는 중인가 */
+/** 배경이 어느 처리 상태에 있는가. running은 단계가 도는 중인가 */
 function phaseOf(one: Stored, running: boolean): LoginBackgroundPhase {
   if (one.problem !== null) return "failed";
   if (one.edit === null) return LOGIN_BG_BEFORE_EDIT.every((stage) => !one.stages.includes(stage) || one.done.includes(stage)) ? "editing" : "preparing";
@@ -375,5 +414,5 @@ function _useDir(folder: string) {
   index = null;
 }
 
-export { readIndex, loaded, save, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
+export { loaded, save, clearLost, items, find, folderOf, sourceOf, folderBytes, isReady, canShow, nextStage, previousId, show, showIfLatest, remove, enforceLimits, reserve, create, replace, removeFolder, phaseOf, showsOf, stagesOf, freeBytes, room, isStored, optionsFrom, limitsFrom, cleanName, newId, NAME_MAX, LINK_MAX, _useDir };
 export type { Stored, Estimate, Media, Index };

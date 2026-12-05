@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 디스코드 자동완성은 상호작용이 만들어진 뒤 3초 안에 응답해야 한다(미뤄 둘 수 없다). 그 안에서 검색을 기다릴 수 있는 시간.
 
 const DEADLINE_MS = 3000;

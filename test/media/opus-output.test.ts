@@ -1,10 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/opus-output.ts: PCM을 20ms 프레임으로 모아 인코딩 세션에 보내고 Opus 패킷을 내주는 출력 스트림
-//
-// 지키는 것: 청크 크기와 상관없이 20ms 프레임(f32le 7680바이트) 하나가 패킷 하나가 되고, 패킷은 Buffer로 한 번에 하나씩 나온다.
-// 미리 만드는 것은 세션의 큐 깊이까지다(보낸 것 + 받아 둔 것 + 읽는 쪽 버퍼). 읽지 않으면 받은 청크의 callback이 미뤄진다.
-// 볼륨은 바꾼 뒤 큐 깊이 + 2 패킷 안에 들린다(바꾼 프레임 안에서 게인을 램프한다). read()는 와 있는 패킷을 그 자리에서 받는다(_read가 한 번 빈손이었어도).
-// 세션은 정확히 한 번 해제한다. 끝나면 end를 내고, 입력 오류, 세션 오류는 출력 스트림의 error가 되며 위쪽 스트림까지 destroy 된다.
-// voice의 실제 리소스(StreamType.Opus)에서 read() 한 번이 패킷 하나이고 playbackDuration이 20씩 오른다.
+// 20ms 프레임(f32le 7680바이트) 하나가 패킷 하나, 큐 깊이까지만 미리 만들기, 볼륨은 큐 깊이 + 2 패킷 안에 반영, 세션 해제 한 번, 오류 전달, voice 리소스와의 맞물림
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -208,7 +206,7 @@ test("볼륨 게인은 1 위로도 걸리고 넘치는 샘플은 ±1로 클립�
   assert.ok(mean(clipped) > 12000 * 2, `게인 10이 곱해지지 않았다: ${mean(clipped)}`);
 });
 
-test("볼륨 정규화의 게인 탭: 프레임마다 시작 위치로 묻고, 정규화 게인(dB)을 선형으로 바꿔 볼륨 게인에 곱한 뒤 리미터 켜짐 여부와 함께 싣는다. 끝나면 탭을 닫는다", async () => {
+test("볼륨 정규화의 게인 탭: 프레임마다 시작 위치로 묻고, 정규화 게인(dB)을 선형으로 바꿔 볼륨 게인에 곱한 뒤 리미터 켜짐 여부와 함께 담는다. 끝나면 탭을 닫는다", async () => {
   const asked: number[] = [];
   const sent: Array<[number, boolean | undefined]> = [];
   let closed = 0;

@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/player.ts: 플레이어 조작 API의 입력 검증
 // 비문자열 query(TypeError면 async 핸들러라 응답 없는 unhandled rejection이 된다), "Infinity", "50junk" 같은 느슨한 숫자,
 // 로그, yt-dlp로 흘러갈 제어문자를 막는다.
-// 실 라우터 + 가짜 클라이언트와 플레이어. 서버 관리자 멤버로 권한 게이트를 지나 검증 로직만 확인한다.
+// 실 라우터와 가짜 클라이언트, 플레이어. 서버 관리자 멤버로 권한 게이트를 지나 검증 로직만 확인한다.
 
 // 봇 운영자 판정은 세션에 굳은 값이 아니라 요청마다 config.dashboard.ownerId와 대조한다.
 // dotenv는 이미 설정된 process.env를 덮지 않으므로 .env가 있어도 이 값이 이긴다.
@@ -60,7 +63,7 @@ function makeTrack(title: string) {
 const entered = (title: string, entry: number) => Object.defineProperty(makeTrack(title), "entry", { value: entry, enumerable: false });
 
 function makePlayer() {
-  // 부른 것. 가짜 메서드가 this로 읽지 않게 바깥에 둔다
+  // 호출한 것. 가짜 메서드가 this로 읽지 않게 바깥에 둔다
   const calls: unknown[][] = [];
   return fakePlayer(
     {
@@ -71,15 +74,15 @@ function makePlayer() {
       queue: [entered("q0", 1), entered("q1", 2), entered("q2", 3)],
       previousTracks: [],
       volume: 50,
-      loop: false,
+      loop: "off",
       pause: { userPaused: false, heldBy: null },
       audioPlayer: { state: { status: "playing" } },
       getCurrentTime: () => 0,
       async play(ms: number) {
         calls.push(["play", ms]);
       },
-      // 위치 이동은 play()를 직접 부르지 않고 seek()를 지난다(사람이 옮긴 것과 봇이 넘긴 것을 로그에서 구분하는 한 통로).
-      // 넘기기, 이전 뒤 곡이 바뀔 때까지(가짜는 곧바로 바뀐다)
+      // 위치 이동은 play()를 직접 호출하지 않고 seek()를 지난다
+      // 넘기기, 이전 뒤 곡이 바뀔 때까지 기다린다(가짜는 곧바로 돌아온다)
       async untilSwitched() {},
       async seek(ms: number, reason: string) {
         calls.push(["seek", ms, reason]);
@@ -121,7 +124,7 @@ const client = {
   guilds: { cache: new Map([[GUILD_ID, guild]]) },
 };
 const panels = {
-  panelChannel: async (): Promise<unknown> => null,
+  noticeChannel: async (): Promise<unknown> => null,
   updatePlaying: async () => {},
 };
 const bot = fakeBot({ client, players: new Map<string, Player>(), panels });
@@ -178,7 +181,7 @@ test("queue add: 길이 상한 초과는 400, 제어문자는 공백 정규화 �
   assert.doesNotMatch(sent, /[\x00-\x1f\x7f]/, "제어문자가 yt-dlp/로그로 흘러가지 않음");
   assert.match(sent, /hello +world +!/);
   assert.deepEqual([r.json.dropped, r.json.queueLimited, r.json.skipped], [0, false, 0], "다 넣었으면 경고할 것이 없다");
-  assert.deepEqual([r.json.added?.count, r.json.added?.position, r.json.added?.title], [1, 4, "추가곡"], "넣은 것을 싣는다");
+  assert.deepEqual([r.json.added?.count, r.json.added?.position, r.json.added?.title], [1, 4, "추가곡"], "넣은 것을 담는다");
   assert.equal(embedCalls.length, 1, "대시보드도 슬래시 명령과 같은 코어를 지난다");
 });
 
@@ -243,10 +246,10 @@ test("순번으로 빼기, 옮기기 경로는 없다(대기열 ID 경로만)", 
   assert.equal(player.calls.length, 0);
 });
 
-test("받아들인 조작은 디스코드의 패널 채널에도 같은 화면으로 알린다. 누가 했나는 (대시보드)", async () => {
+test("받아들인 조작은 디스코드의 알림 채널에도 같은 화면으로 알린다. 누가 했나는 (대시보드)", async () => {
   freshPlayer();
   const sent: string[] = [];
-  bot.panels = fake<BotContext["panels"]>({ ...panels, panelChannel: async () => ({ send: async (p: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(p).join("\n")), { id: "m1", delete: async () => {} }) }) });
+  bot.panels = fake<BotContext["panels"]>({ ...panels, noticeChannel: async () => ({ send: async (p: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(p).join("\n")), { id: "m1", delete: async () => {} }) }) });
   try {
     const r = await req("POST", `/api/guilds/${GUILD_ID}/player/queue/move-entry`, { entry: 1, before: null });
     assert.equal(r.status, 200);
@@ -264,11 +267,11 @@ test("받아들인 조작은 디스코드의 패널 채널에도 같은 화면�
   }
 });
 
-test("하이라이트: 디스코드 /highlight와 같은 조작이고, 패널 채널에도 하이라이트로 건너뛰었다고 알린다(위치를 옮겼다가 아니라)", async () => {
+test("하이라이트: 디스코드 /highlight와 같은 조작이고, 알림 채널에도 하이라이트로 건너뛰었다고 알린다(위치를 옮겼다가 아니라)", async () => {
   const p = freshPlayer();
   Object.assign(p, { sponsor: { highlightAt: 42 } });
   const sent: string[] = [];
-  bot.panels = fake<BotContext["panels"]>({ ...panels, panelChannel: async () => ({ send: async (m: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(m).join("\n")), { id: "m1", delete: async () => {} }) }) });
+  bot.panels = fake<BotContext["panels"]>({ ...panels, noticeChannel: async () => ({ send: async (m: { components: Array<{ toJSON(): unknown }> }) => (sent.push(textsOf(m).join("\n")), { id: "m1", delete: async () => {} }) }) });
   try {
     const r = await req("POST", `/api/guilds/${GUILD_ID}/player/highlight`);
     assert.equal(r.status, 200);
@@ -333,11 +336,18 @@ test("조작은 모두 같은 재생 상태로 응답하고 만든 순서가 오
   assert.equal(seen.at(-1)?.currentTrack, null, "정지 뒤에는 플레이어가 없다");
 });
 
+test("지금 위치는 밀리초까지 보낸다(1초 미만을 버리면 화면이 다시 읽을 때마다 진행 바가 뒤로 튄다)", async () => {
+  const p = freshPlayer();
+  Object.assign(p, { getCurrentTime: () => 12_345.6 });
+  const state = await requestJson<{ currentTrack: { currentTime: number } | null }>(base, "GET", `/api/guilds/${GUILD_ID}/player`, undefined, { timeoutMs: 3000 });
+  assert.equal(state.json.currentTrack?.currentTime, 12.346);
+});
+
 // 대기열 ID를 단 곡(track-state가 들어올 때 찍는 열거되지 않는 필드와 같게)
 type Rows = { currentTrack: { entry: number | null } | null; queue: { title: string; entry: number | null }[] };
 const rowsReq = (method: string, urlPath: string, body?: unknown) => requestJson<Rows & { code?: string }>(base, method, urlPath, body, { timeoutMs: 3000 });
 
-test("대기열 ID: 상태에 싣고, 빼기, 옮기기는 그 곡을 가리킨다(보던 순번이 밀려도). 다 빠졌으면 410, 잘못된 값은 400", async () => {
+test("대기열 ID: 상태에 담고, 빼기, 옮기기는 그 곡을 가리킨다(보던 순번이 밀려도). 다 빠졌으면 410, 잘못된 값은 400", async () => {
   const p = freshPlayer();
   Object.assign(p, { currentTrack: entered("현재곡", 10), queue: [entered("새 곡", 14), entered("q0", 11), entered("q1", 12), entered("q2", 13)] });
   Object.assign(p, {
@@ -398,7 +408,7 @@ test("?queue=0이면 대기열 없이 응답한다(곡 수는 그대로). 비우
   for (const qs of ["", "?queue=", "?queue=abc", "?queue=-1"]) assert.equal((await stateReq("GET", `/api/guilds/${GUILD_ID}/player${qs}`)).json.queue.length, 3, qs);
 });
 
-test("상태: 사람의 멈춤과 억제 사유를 따로 싣는다. 억제 사유는 곡이 보일 때만", async () => {
+test("상태: 사람의 멈춤과 억제 사유를 따로 담는다. 억제 사유는 곡이 보일 때만", async () => {
   const p = freshPlayer();
   type Paused = { paused: boolean; userPaused: boolean; heldBy: string | null };
   const pausedOf = async () => {
@@ -434,7 +444,7 @@ test("queue/more: 목록 정보가 깨졌거나 곡 수가 범위 밖이면 400.
   assert.equal(embedCalls.at(-1)?.[1].insertAfterId, state.anchorId, "앞서 넣은 곡 바로 뒤에");
   assert.equal(ok.json.more?.offset, 60);
   assert.equal(ok.json.more?.requesterId, undefined);
-  assert.equal(ok.json.more?.collection, "playlist", "출처의 종류를 싣는다(화면이 이름을 단다)");
+  assert.equal(ok.json.more?.collection, "playlist", "출처의 종류를 담는다(화면이 이름을 단다)");
   assert.equal(typeof ok.json.more?.batch, "number");
   // 결과는 데이터로(화면이 디스코드 더 넣기 결과와 같은 글로 그린다)
   assert.deepEqual(ok.json.result && [ok.json.result.collection, ok.json.result.added, ok.json.result.nextOffset], ["playlist", 10, 60]);

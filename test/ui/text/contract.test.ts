@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/ui/text/contract.ts: 언어 모듈이 맞춰야 할 구조. 문구만 다른 번들은 통과하고, 뜻이 있는 값(아이콘 키)이 틀리거나 export를 빼면 타입 검사가 막는다.
 // 타입 검사를 거치지 않은 번들은 실행 중에 빠진 문구만 기준 언어로 채운다(infra/text-fill)
 

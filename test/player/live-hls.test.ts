@@ -1,8 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/ffmpeg/args.ts, src/sources/youtube, src/player/player.ts: 라이브(HLS) 재생 경로의 불변식.
-//
-// HLS는 "다운로드한 바이트"가 아니라 "가져올 주소"를 줘야 열리는 형식이라, 이 분기만 ffmpeg에
-// URL을 넘긴다. 나머지 스트리밍이 그 길로 새면 httpHeaders가 빠지고 폴백을 건너뛴다.
-// 라이브에는 길이가 없어서 길이를 전제하는 곳(탐색, 반복)도 따로 다룬다.
+// HLS만 ffmpeg에 주소를 넘긴다(다른 스트림이 이 길로 새면 httpHeaders와 폴백이 빠진다). 라이브는 길이가 없어 탐색, 반복도 따로 다룬다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -121,7 +121,7 @@ test("URL 입력: -seg_max_retry는 빌드가 아는 경우에만 붙인다", ()
 test("URL 입력 + 오프셋: -ss는 -i 앞(입력측). 재생목록은 탐색 가능하다", () => {
   const args = buildFfmpegArgs({ url: "https://x/index.m3u8", seekMs: 30000 });
   assert.ok(idx(args, "-ss") < idx(args, "-i"), args.join(" "));
-  assert.equal(args[idx(args, "-ss") + 1], "30.000");
+  assert.equal(args[idx(args, "-ss") + 1], "30.000000");
 });
 
 test("URL을 주지 않으면 분기가 바뀌지 않는다. 파이프가 기본이다", () => {
@@ -142,11 +142,13 @@ const fakePlayer = (overrides = {}) => {
   Object.assign(player, {
     currentTrack: null,
     queue: [],
-    loop: false,
+    loop: "off",
     heldPositionMs: 0,
     _trackLabel: () => '"x" (youtube)',
-    // 볼륨 정규화의 게인 조절기. 곡이 끝날 때 부른다
+    // 볼륨 정규화의 게인 조절기. 곡이 끝날 때 호출한다
     gain: { finish() {}, end() {} },
+    // 청취 기록기. 곡이 끝날 때 호출한다
+    recorder: { end() {} },
     ...overrides,
   });
   player.watch = new PlaybackWatch(player);
@@ -154,20 +156,20 @@ const fakePlayer = (overrides = {}) => {
 };
 
 test("반복: 라이브가 있으면 켤 수 없고, 끄는 것은 언제나 통한다", () => {
-  const playing = fakePlayer({ currentTrack: { isLive: true }, loop: false });
+  const playing = fakePlayer({ currentTrack: { isLive: true }, loop: "off" });
   assert.equal(playing.hasLiveTrack(), true);
   playing.setLoop("track");
-  assert.equal(playing.loop, false, "끝이 없는 것을 반복할 수는 없다");
+  assert.equal(playing.loop, "off", "끝이 없는 것을 반복할 수는 없다");
 
   const queued = fakePlayer({ currentTrack: { isLive: false }, queue: [{ isLive: false }, { isLive: true }] });
   assert.equal(queued.hasLiveTrack(), true, "대기열에 있어도 마찬가지다");
   queued.setLoop("queue");
-  assert.equal(queued.loop, false);
+  assert.equal(queued.loop, "off");
 
   // 이미 걸려 있던 반복은 풀 수 있어야 한다. 못 끄면 갇힌다
   const stuck = fakePlayer({ currentTrack: { isLive: true }, loop: "queue" });
-  stuck.setLoop(false);
-  assert.equal(stuck.loop, false);
+  stuck.setLoop("off");
+  assert.equal(stuck.loop, "off");
 });
 
 test("반복: 라이브가 없으면 평소대로 켜진다", () => {
@@ -180,7 +182,7 @@ test("반복: 라이브가 없으면 평소대로 켜진다", () => {
 test("반복: 라이브가 들어오면 걸려 있던 반복을 푼다", () => {
   const player = fakePlayer({ currentTrack: { isLive: true }, loop: "queue" });
   assert.equal(player.releaseLoopForLive(), true);
-  assert.equal(player.loop, false);
+  assert.equal(player.loop, "off");
   assert.equal(player.releaseLoopForLive(), false, "이미 꺼져 있으면 할 일이 없다");
 });
 
@@ -218,7 +220,7 @@ const endingPlayer = (overrides = {}) => {
     _endWaiters: new Set(),
     sponsorSkipper: { stop() {} },
     previousTracks: [],
-    autoplay: false,
+    autoplay: "off",
     playback: { resource: { playbackDuration: 30_000 } },
     releaseAudioProtection() {},
     play: async (ms: number) => {

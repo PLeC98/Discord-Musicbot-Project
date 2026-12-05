@@ -1,10 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/encode-worker.ts: 메인이 보낸 PCM 프레임(f32le)에 볼륨 게인을 곱해 Opus 패킷으로 돌려주는 인코딩 스레드
-//
-// 지키는 것: 기동하면 libopus 버전과 프레임 하나의 인코딩 시간을 알린다. 프레임마다 반드시 응답하고(패킷이든 오류든),
-// 한 스트림의 응답은 보낸 순서대로 온다(인코더를 만드는 동안 온 프레임도). 한 차례에 처리한 응답은 메시지 하나로 묶인다. 볼륨 게인이 소리에 걸린다.
-// 깨진 샘플(NaN, 무한대, 터무니없이 큰 값)은 0이 되어 그 뒤 프레임을 망치지 않고, ±1을 넘는 샘플은 ±1로 클립된다.
-// 크기가 틀린 프레임, 열리지 않은 스트림은 그 프레임만 오류로 응답하고 스트림은 이어진다. 생성 중에 닫아도 스레드가 멀쩡하다.
-// 1초마다 인코딩에 쓴 시간, 스레드 CPU 시간, 인코더 수, GC를 보고한다.
+// 프레임마다 순서대로 응답(인코더 생성 중 포함), 깨진 샘플은 0, ±1 클립, 틀린 프레임은 그 프레임만 오류, 기동 알림과 1초 보고
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +11,7 @@ import { createDecoder } from "libopus-wasm";
 import { FRAME_BYTES } from "../../src/media/audio-splicer.ts";
 import type { FromWorker, Reply, ToWorker } from "../../src/media/encode-worker.ts";
 
-// 묶여 온 응답은 하나씩 풀어 둔다
+// 배치로 온 응답은 하나씩 풀어 둔다
 type In = Exclude<FromWorker, { type: "replies" }> | ({ type: "packet"; packet: ArrayBuffer } & Reply) | ({ type: "error" } & Reply);
 
 let worker: Worker;
@@ -233,7 +231,7 @@ test("인코더를 만드는 동안 닫아도 스레드가 멀쩡하고, 같은 
   post({ type: "close", id });
 });
 
-test("1초마다의 보고에 이 스레드의 GC 횟수와 멈춘 시간(합, 최대)이 실린다", async () => {
+test("1초마다의 보고에 이 스레드의 GC 횟수와 멈춘 시간(합, 최대)이 담긴다", async () => {
   const id = 6;
   post({ type: "open", id });
   // 프레임마다 버퍼를 새로 만들어 GC가 돌게 한다

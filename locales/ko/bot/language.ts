@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // /language 패널의 문구. 언어 이름은 그 언어로 쓴 이름(rules/languages)이라 여기 없다
 
 /** 패널의 제목, 두 부분의 이름과 쓰이는 곳, 메뉴 자리표시 */

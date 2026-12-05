@@ -1,4 +1,7 @@
-// 로그 문구: 대시보드(dashboard 분류). 대시보드 서버 기동, 로그인 세션, 운영자 조작, 로그인 배경 만들기
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 대시보드(dashboard 분류)
 
 import { josa } from "../../../src/infra/josa.ts";
 
@@ -12,9 +15,13 @@ const dashboard = {
   emojiImageTooBig: ({ pages, width, height }: { pages: number; width: number; height: number }) => `프레임 ${pages}개, ${width}×${height}`,
   faviconAvatarDownload: () => `파비콘용 봇 프로필 이미지 다운로드`,
   faviconPathReadFailed: ({ error }: { error: string }) => `파비콘 경로 읽기 실패: ${error}`,
-  faviconListReadFailed: ({ file, error }: { file: string; error: string }) => `파비콘 목록(${file}) 읽기 실패(빈 슬롯으로 시작, 목록에 없는 이미지 파일은 삭제): ${error}`,
+  faviconListUnread: ({ file, error }: { file: string; error: string }) => `파비콘 목록(${file}) 읽기 실패(다음 요청에서 다시 읽고 그동안 저장하지 않음): ${error}`,
+  faviconListBroken: ({ file, error }: { file: string; error: string }) => `파비콘 목록(${file})이 깨져 있음(빈 슬롯으로 시작, 이미지 파일은 lost 폴더로 옮김): ${error}`,
+  faviconListUnsaved: () => `파비콘 목록을 읽지 못해 저장하지 않음`,
+  lostFilesKept: ({ count, folder }: { count: number; folder: string }) => `목록에 없는 항목 ${count}개를 삭제하지 않고 옮김: ${folder}`,
+  orphanRemoveFailed: ({ name, error }: { name: string; error: string }) => `목록에 없는 항목(${name}) 삭제 실패(다음에 읽을 때 다시 시도): ${error}`,
+  lostFileMoveFailed: ({ name, error }: { name: string; error: string }) => `목록에 없는 항목(${name})을 옮기지 못해 그 자리에 둠: ${error}`,
   faviconConvertFailed: ({ format, width, height, error }: { format: string; width: number; height: number; error: string }) => `파비콘 변환 실패(${format} ${width}×${height}): ${error}`,
-  avatarDownloadHttpFailed: ({ status }: { status: number }) => `봇 프로필 이미지 다운로드 실패: HTTP ${status}`,
   archiveUploadCleanupFailed: ({ error }: { error: string }) => `업로드된 백업 임시 파일 정리 실패: ${error}`,
   serverError: ({ host, port, error }: { host: string; port: number; error: string }) => `대시보드 서버 오류(${host}:${port}): ${error}`,
   portInUse: ({ port }: { port: number }) => `대시보드 포트(${port})를 다른 프로그램이 쓰고 있어 대시보드를 열지 못함(대시보드 없이 계속 실행). .env의 DASHBOARD_PORT를 바꾸세요`,
@@ -89,7 +96,9 @@ const dashboard = {
   backgroundLinkDownloadFailed: ({ error }: { error: string }) => `링크에서 다운로드 실패: ${error}`,
   backgroundSourceMissing: () => `원본 없음`,
   backgroundStillFailed: ({ at, stderr }: { at: number; stderr: string }) => `장면 추출 실패(${at}초): ${stderr}`,
-  backgroundIndexReadFailed: ({ file, error }: { file: string; error: string }) => `로그인 배경 기록(${file}) 읽기 실패(빈 기록으로 시작, 기록에 없는 배경 폴더는 삭제): ${error}`,
+  backgroundIndexUnread: ({ file, error }: { file: string; error: string }) => `로그인 배경 기록(${file}) 읽기 실패(다음 요청에서 다시 읽고 그동안 저장하지 않음): ${error}`,
+  backgroundIndexBroken: ({ file, error }: { file: string; error: string }) => `로그인 배경 기록(${file})이 깨져 있음(빈 기록으로 시작, 배경 폴더는 lost 폴더로 옮김): ${error}`,
+  backgroundIndexUnsaved: () => `로그인 배경 기록을 읽지 못해 저장하지 않음`,
   backgroundPathReadFailed: ({ error }: { error: string }) => `로그인 배경 경로 읽기 실패: ${error}`,
   backgroundFolderSizeFailed: ({ id, error }: { id: string; error: string }) => `로그인 배경 폴더(${id}) 용량 계산 실패: ${error}`,
   backgroundNoPreview: () => `미리보기 영상 없음`,
@@ -108,11 +117,10 @@ const dashboard = {
   playerStreamError: ({ error }: { error: string }) => `재생 상태 SSE 연결 오류: ${error}`,
   playerStreamWriteFailed: ({ error }: { error: string }) => `재생 상태 SSE 쓰기 실패: ${error}`,
   playerStreamHeartbeatFailed: ({ error }: { error: string }) => `재생 상태 SSE 하트비트 쓰기 실패: ${error}`,
-  regexCheckFailed: () => `정규식 검사 실패`,
-  regexThreadExited: () => `정규식 스레드가 종료됨`,
   audioCacheReset: ({ targets, by }: { targets: string; by: string }) => `대시보드에서 오디오 캐시 초기화: ${targets}. 실행 ${by}`,
   guildSettingsReset: ({ guilds, snapshot, by }: { guilds: number; snapshot: string; by: string }) => `대시보드에서 서버별 설정 초기화: 서버 ${guilds}곳(되돌릴 스냅샷 ${snapshot}). 실행 ${by}`,
   userDataReset: ({ users, by }: { users: number; by: string }) => `대시보드에서 사용자 데이터 초기화: ${users}명. 실행 ${by}`,
+  listeningReset: ({ plays, by }: { plays: number; by: string }) => `대시보드에서 청취 기록 초기화: 재생 ${plays}개(나눠서 삭제). 실행 ${by}`,
   displayReset: ({ favicons, backgrounds, by }: { favicons: number; backgrounds: number; by: string }) => `대시보드에서 디스플레이 설정 초기화: 파비콘 ${favicons}개, 로그인 배경 ${backgrounds}개. 실행 ${by}`,
   fullResetCancelled: ({ by }: { by: string }) => `대시보드에서 봇 전체 초기화 예약 취소. 실행 ${by}`,
   announceNoChannel: () => `보낼 채널 없음`,
@@ -170,10 +178,12 @@ const dashboard = {
   exportAborted: ({ error }: { error: string }) => `설정 내보내기 전송 중단: ${error}`,
   exportStreamFailed: ({ kind, error }: { kind: string; error: string }) => `ZIP 스트리밍 전송 실패(다운로드된 파일 불완전): 종류=${kind} | ${error}`,
   importFailed: ({ error }: { error: string }) => `설정 불러오기 실패: ${error}`,
-  restoreScheduleFailed: ({ error }: { error: string }) => `설정 DB 복원 예약 실패: ${error}`,
-  restoreScheduled: ({ name, by }: { name: string; by: string }) => `대시보드에서 설정 DB 복원 예약: ${name}(다음 기동에 교체). 실행 ${by}`,
-  restoreCancelled: ({ was, by }: { was: string; by: string }) => `대시보드에서 설정 DB 복원 예약 취소: ${was}. 실행 ${by}`,
+  restoreScheduleFailed: ({ error }: { error: string }) => `DB 스냅샷 복원 예약 실패: ${error}`,
+  /** name: 묶음 이름, dbs: 고른 DB(쉼표로 이음) */
+  restoreScheduled: ({ name, dbs, by }: { name: string; dbs: string; by: string }) => `대시보드에서 DB 스냅샷 복원 예약: ${name} (${dbs}, 다음 기동에 교체). 실행 ${by}`,
+  restoreCancelled: ({ was, by }: { was: string; by: string }) => `대시보드에서 DB 스냅샷 복원 예약 취소: ${was}. 실행 ${by}`,
   trackCacheSaveFailed: ({ error }: { error: string }) => `캐시 DB 저장 실패: ${error}`,
+  listeningEditsSaveFailed: ({ error }: { error: string }) => `청취 기록 수정 저장 실패: ${error}`,
   tunablesSaveFailed: ({ error }: { error: string }) => `운영 설정값 저장 실패: ${error}`,
   uploadChunkNotOctet: () => `청크가 application/octet-stream이 아님`,
   operatorScopeChanged: ({ from, to, by }: { from: string; to: string; by: string }) => `대시보드에서 봇 운영자 범위 바꿈: ${from} → ${to}. 실행 ${by}`,
@@ -203,16 +213,38 @@ const dashboard = {
   sessionsLeftRevive: ({ left }: { left: number }) => `끊은 로그인 세션 ${left}개를 저장소에서 삭제하지 못한 채 종료. 다시 시작하면 그 로그인이 되살아나니 저장 공간을 확인하고, 되살아난 기기는 다른 기기 로그아웃으로 끊으세요`,
   brokenSessionRemoved: ({ error }: { error: string }) => `손상된 로그인 세션 1개 삭제(해당 사용자는 다시 로그인해야 함): ${error}`,
   sessionStoreCloseFailed: ({ error }: { error: string }) => `로그인 세션 저장소 마무리 실패: ${error}`,
-  intentsReadFailed: ({ error }: { error: string }) => `봇 상태: 앱 설정(특권 인텐트) 읽기 실패: ${error}`,
+  intentsRead: () => `봇 상태: 앱 설정(특권 인텐트) 읽기`,
   tlsKeyStatFailed: ({ file, reason }: { file: string; reason: number | string }) => `TLS 키 파일 stat 실패(다른 사용자 읽기 권한 확인 건너뜀): ${file} | ${reason}`,
   tlsExpired: ({ date }: { date: string }) => `대시보드 인증서의 기한이 지남(${date}). 브라우저가 접속을 막음. 새 인증서로 바꾸고 봇을 다시 시작하세요`,
   cacheProbeFailed: ({ url, error }: { url: string; error: string }) => `재생 테스트 실패(${url}): ${error}`,
   cacheProbeQueued: ({ queued, by }: { queued: number; by: string }) => `대시보드에서 재생 테스트 ${queued}개. 실행 ${by}`,
-  regexFilterFailed: ({ error }: { error: string }) => `캐시 DB의 정규식 필터 검사 실패: ${error}`,
+  regexFilterFailed: ({ error }: { error: string }) => `운영자 패널 격자의 정규식 필터 검사 실패: ${error}`,
   trackCacheSaved: ({ summary, by }: { summary: string; by: string }) => `대시보드에서 캐시 DB 저장: ${summary}. 실행 ${by}`,
+  listeningEditsSaved: ({ summary, by }: { summary: string; by: string }) => `대시보드에서 청취 기록 수정 저장: ${summary}. 실행 ${by}`,
   fileWriteZero: () => `파일에 쓰지 못함(0바이트)`,
   userGuildsRefresh: () => `사용자 서버 목록 백그라운드 갱신`,
   userGuildsList: () => `사용자 서버 목록 조회`,
+  /** error: 디스코드가 승인 화면에서 낸 오류(RFC 6749 4.1.2.1) */
+  oauthNoCode: ({ error }: { error: string }) => `로그인 콜백에 인증 코드가 없음(디스코드의 오류: ${error})`,
+  /** reason: 고정 어휘(contract/identity의 LoginReason) */
+  oauthStateRefused: ({ reason }: { reason: string }) => `로그인 콜백 거절(${reason}). 사용자가 로그인을 다시 시작하면 해결됨. 계속되면 DASHBOARD_URL 과 접속 주소가 같은지 확인하세요`,
+  announceSendFailed: ({ failed, total, causes }: { failed: number; total: number; causes: string }) => `공지를 받지 못한 서버 ${failed}/${total}곳: ${causes}`,
+  /** route: 라우트의 형식(id, 쿼리 없이) */
+  problemSent: ({ method, route, code, status }: { method: string; route: string; code: string; status: number }) => `요청 거절: ${method} ${route} | ${code} (HTTP ${status})`,
+  oldToolRemoveFailed: ({ tool, error }: { tool: string; error: string }) => `${tool} 이전 버전 삭제 실패: ${error}`,
+  geoipNoVersion: ({ versions }: { versions: string }) => `IP 위치 DB: 배포 주소에 ${versions} 버전이 모두 없음(주소가 바뀌었을 수 있음)`,
+  userLookupFailed: ({ code, status }: { code: string; status: number | null }) => `사용자 데이터 삭제: 디스코드 사용자 조회 실패(코드 ${code}, HTTP ${status ?? "응답 없음"})`,
+  /** scope: HTTP 상태와 한도 범위, ms: 디스코드가 기다리라고 한 시간(모르면 null) */
+  userGuildsLimited: ({ scope, ms }: { scope: string; ms: number | null }) => `사용자 서버 목록 조회가 요청 한도에 걸림: ${scope}, 대기 ${ms === null ? "시간 모름" : `${ms}ms`}`,
+  discordTokenRefresh: () => `로그인 세션의 디스코드 토큰 갱신`,
+  discordTokenSaveFailed: ({ error }: { error: string }) => `갱신한 디스코드 토큰 저장 실패(만료되면 해당 세션은 다시 로그인해야 함): ${error}`,
+  discordTokenExpired: () => `로그인 세션의 디스코드 토큰이 만료됨(갱신 토큰 없음): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
+  discordTokenRefreshed: () => `로그인 세션의 디스코드 토큰을 갱신함`,
+  discordTokenRejected: () => `디스코드가 로그인 세션의 토큰을 거절함(HTTP 401, 폐기됨): 다른 기기의 토큰이나 갱신한 토큰으로 이어가지 못하면 다시 로그인해야 서버 목록을 모두 볼 수 있음`,
+  discordTokenRefreshRefused: () => `디스코드가 토큰 갱신을 거절함(갱신 토큰이 폐기됐거나 이미 쓰임): 접근 토큰이 만료되면 해당 세션은 다시 로그인해야 함`,
+  /** status: HTTP 상태(응답이 없으면 null), badClient: 디스코드가 앱 자격을 거절함 */
+  discordTokenRefreshFailed: ({ status, badClient }: { status: number | null; badClient: boolean }) => `${status === null ? "응답 없음" : `HTTP ${status}`}${badClient ? ", CLIENT_SECRET 확인 필요" : ""}`,
+  discordTokenUnreadable: () => `로그인 세션의 디스코드 토큰을 읽지 못함(SECRETS_KEY 가 바뀌었거나 이전 버전에서 로그인한 세션): 해당 세션은 다시 로그인할 때까지 이미 확인한 서버만 표시함`,
   aiLogStreamWrite: () => `쓰기`,
   aiLogStreamHeartbeatWrite: () => `하트비트 쓰기`,
   avatarDownloadFailure: ({ url, timeoutMs, error }: { url: string; timeoutMs: number; error: string }) => `${url}, 타임아웃=${timeoutMs}ms | ${error}`,
@@ -371,7 +403,7 @@ const dashboard = {
   publicUrlLookupError: ({ code }: { code: string | null }) => `조회하지 못해(${code ?? "알 수 없음"})`,
   cacheFilesReset: ({ removed, mb, kept }: { removed: number; mb: number; kept: number }) => `캐시 파일 ${removed}개(${mb}MB) 삭제${kept ? `(재생 중이거나 대기열 앞에 있는 곡, 또는 삭제하지 못한 ${kept}개는 남김)` : ""}`,
   botSettingsReset: ({ documents, secrets, snapshot, restart, by }: { documents: number; secrets: number; snapshot: string; restart: boolean; by: string }) => `대시보드에서 봇 설정 초기화: 설정 문서 ${documents}개, 비밀값 ${secrets}개 삭제(되돌릴 스냅샷 ${snapshot})${restart ? ". 다시 시작해야 적용되는 값이 있음" : ""}. 실행 ${by}`,
-  fullResetScheduled: ({ restarting, snapshot, restore, audioCache, by }: { restarting: boolean; snapshot: string; restore: string | null; audioCache: boolean; by: string }) => `대시보드에서 봇 전체 초기화 예약(${restarting ? "곧바로 다시 시작해 삭제" : "다음 기동 시 삭제"}, 되돌릴 스냅샷 ${snapshot}${restore ? `, 예약한 복원 ${restore}${josa(restore, "은")} 취소` : ""}${audioCache ? ", 예약한 오디오 캐시 번들은 삭제" : ""}). 실행 ${by}`,
+  fullResetScheduled: ({ restarting, snapshot, restore, by }: { restarting: boolean; snapshot: string; restore: string | null; by: string }) => `대시보드에서 봇 전체 초기화 예약(${restarting ? "곧바로 다시 시작해 삭제" : "다음 기동 시 삭제"}, 되돌릴 스냅샷 ${snapshot}${restore ? `, 예약한 복원 ${restore}${josa(restore, "은")} 취소` : ""}). 실행 ${by}`,
   botRestartRequested: ({ announce, by }: { announce: boolean; by: string }) => `대시보드에서 봇 다시 시작${announce ? "(재생 중인 서버에 공지)" : ""}. 실행 ${by}`,
   commandsRedeployed: ({ count, toGuild, guildId }: { count: number; toGuild: boolean; guildId: string | null }) => `대시보드 운영자 패널에서 슬래시 명령어 ${count}개를 ${toGuild ? `서버 ${guildId ?? "없음"}에` : "전역으로"} 다시 등록`,
   cookiesChanged: ({ saved, by }: { saved: boolean; by: string }) => `대시보드에서 유튜브 쿠키 ${saved ? "저장" : "삭제"}. 실행 ${by}`,
@@ -402,11 +434,15 @@ const dashboard = {
   cacheProbeResult: ({ url, code }: { url: string; code: string | null }) => `재생 테스트: ${url} | ${code ?? "됨"}`,
   clientRequestReadFailed: ({ address, error }: { address: string | null; error: string }) => `대시보드 요청 읽기 실패(${address ?? "주소 모름"}): ${error}`,
   inviteGuildsFailed: ({ status, error }: { status: number | null; error: string }) => `디스코드에서 초대 화면의 서버 목록 불러오기 실패: ${status ? `상태 코드 ${status}` : error}`,
-  searchResults: ({ who, query, youtube, spotify, gated }: { who: string; query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: 대시보드 | ${who} | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
+  searchResults: ({ query, youtube, spotify, gated }: { query: string; youtube: number; spotify: number; gated: boolean }) => `곡 검색: 대시보드 | "${query}" → ${youtube + spotify ? `유튜브 ${youtube}, 스포티파이 ${spotify}` : "결과 없음"}${gated ? "(유튜브 연령 인증 안내)" : ""}`,
   /** 처리하지 못한 요청 오류(5xx). 뒤에 스택이 붙는다 */
   requestFailed: ({ errorId, method, url, status }: { errorId: string; method: string; url: string; status: number }) => `[${errorId}] ${method} ${url} → ${status}`,
   /** 보낸 쪽이 잘못한 요청(4xx). kind: 오류의 종류 이름(type, code, name. 없으면 빈 글) */
   requestRejected: ({ errorId, method, url, status, kind }: { errorId: string; method: string; url: string; status: number; kind: string }) => `[${errorId}] ${method} ${url} → ${status} ${kind}`.trimEnd(),
+  /** 리캡 이야기 모드에 깔 곡 소리 구간을 캐시 파일에서 자르지 못함. key: 캐시의 음원 키 */
+  recapClipFailed: ({ key, error }: { key: string; error: string }) => `리캡 소리 구간 만들기 실패(${key}): ${error}`,
+  /** 자르기가 시간 제한(초)을 넘겨 끊었다. ms: 실제로 걸린 시간 */
+  recapClipTimedOut: ({ key, seconds, ms }: { key: string; seconds: number; ms: number }) => `리캡 소리 구간 만들기 시간 초과(${key}): ${seconds}초 제한, ${ms}ms 만에 끊음`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
 };

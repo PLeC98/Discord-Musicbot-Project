@@ -1,5 +1,8 @@
-// 재생 조작이 된 뒤의 응답 문장. 명령과 패널 버튼이 같은 조작을 하면 같은 함수를 부른다.
-// 헤더 줄과 본문이 있는 응답은 { icon, title, body }로 돌려준다(ui/control-replies가 그리고, 누가 했나 줄을 붙인다). icon은 아이콘 표(ui/icons)의 키
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 재생 조작이 된 뒤의 응답 문장. 명령과 패널 버튼이 같은 조작을 하면 같은 함수를 호출한다.
+// 헤더 줄과 본문이 있는 응답은 { icon, title, body }로 돌려준다. icon은 아이콘 표(ui/icons)의 키
 
 import { josa } from "../../../src/infra/josa.ts";
 import { VOLUME_MAX } from "../../../src/rules/limits.ts";
@@ -92,13 +95,13 @@ const moved = (track: Linked, from: number, to: number): Head & { by: string } =
 });
 
 // 반복 모드마다 [아이콘, 문장]
-const LOOP: Record<`${Loop}`, [icon: IconKey, message: string]> = {
+const LOOP: Record<Loop, [icon: IconKey, message: string]> = {
   track: ["repeat_one", "**한 곡 반복** 모드로 설정했어요."],
   queue: ["repeat", "**대기열 반복** 모드로 설정했어요."],
-  false: ["repeat_off", "반복 모드를 **해제**했어요."],
+  off: ["repeat_off", "반복 모드를 **해제**했어요."],
 };
-const loopSet = (mode: string | false): Head => {
-  const [key, message] = LOOP[`${mode}` as `${Loop}`];
+const loopSet = (mode: Loop): Head => {
+  const [key, message] = LOOP[mode];
   return { icon: key, title: "반복 모드를 바꿨어요!", body: message };
 };
 
@@ -107,9 +110,9 @@ const volumeSet = (before: number, level: number): Head => ({ icon: "volume", ti
 /** 볼륨 입력 창 */
 const volumeModal = (current: number) => ({ title: "볼륨 설정", label: `0에서 ${VOLUME_MAX}까지의 숫자로 입력해 주세요!`, placeholder: `현재 ${current}` });
 
-/** 음성 채널에서 나갔다. 곡이 있었으면 저장한 곡, 위치(at, 적은 것), 대기열 곡 수와 복원하는 법. stayOff면 상주 모드도 껐다 */
-const left = (saved: { track: Linked; at: string; queue: number } | null, stayOff = false) => {
-  const lines = saved ? [`재생 중이던 곡: ${link(saved.track)}`, `${icon("time")} 저장한 위치 \`${saved.at}\` · ${icon("queue")} 저장한 대기열 ${saved.queue}곡`, "`/join`으로 이어 들을 수 있어요."] : [];
+/** 음성 채널에서 나갔다. 곡이 있었으면 저장한 곡, 위치(at, 적은 것), 대기열 곡 수와 복원하는 법(join은 명령 멘션). stayOff면 상주 모드도 껐다 */
+const left = (saved: { track: Linked; at: string; queue: number; join: string } | null, stayOff = false) => {
+  const lines = saved ? [`재생 중이던 곡: ${link(saved.track)}`, `${icon("time")} 저장한 위치 \`${saved.at}\` · ${icon("queue")} 저장한 대기열 ${saved.queue}곡`, `${saved.join}으로 이어 들을 수 있어요.`] : [];
   if (stayOff) lines.push("켜져 있던 상주 모드도 함께 껐어요.");
   return { title: "👋 음성 채널에서 나갔어요", body: lines.length ? lines.join("\n") : null };
 };

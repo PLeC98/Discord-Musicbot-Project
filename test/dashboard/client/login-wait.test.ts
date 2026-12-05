@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // dashboard/src/utils/login-wait.ts: 로그인 창을 기다리는 동안의 401은 곧바로 세션 끝으로 돌리지 않고, 창이 닫히면 한 번 확인한다
 
 import { test } from "node:test";

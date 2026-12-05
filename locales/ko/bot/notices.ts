@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 플레이어가 알린 일(player/events의 notice)을 텍스트 채널에 보낼 안내. 세부(detail)는 알린 쪽이 준 것
 
 import { noticeOf } from "../../../src/ui/text/notice.ts";
@@ -9,7 +12,7 @@ import * as labels from "./labels.ts";
 // 저장된 세션의 장르가 장르 목록에서 없어졌다
 const autoplayUnknownGenre = (genre: string) => noticeOf("warning", "autoplay", "알 수 없는 장르예요!", `장르 목록이 변경되어 \`${genre}\`${josa(genre, "이")} 없어져서 자동재생을 껐어요. 장르를 다시 선택해 주세요.`);
 // 장르의 소스가 모두 키가 없어 못 쓴다
-// 소스 종류 id(", "로 이음)를 이름으로
+// 소스 종류 id(", "로 이음)를 이름으로 바꾼다
 const sourceNames = (keys: string) =>
   keys
     .split(", ")
@@ -28,8 +31,8 @@ const parkedDropped = () => noticeOf("error", "failed", "재생이 중간에 끊
 const copiesRemoved = (count: number) => `대기열에 같은 곡이 ${count}번 더 있어서 함께 뺐어요.`;
 /** 재생할 수 없어 넘긴 곡 중 하나씩 알리지 않은 것 */
 const skippedMore = (count: number) => noticeOf("error", "failed", `재생할 수 없는 ${count}곡을 더 넘겼어요.`);
-/** /join 없이 새로 틀어 저장해 둔 대기열을 지웠다. count는 사람이 넣은 곡 수 */
-const savedSessionReplaced = (count: number) => noticeOf("warning", "state", `저장해 둔 대기열 ${count}곡을 지우고 새로 시작했어요.`, "다음부터 이어 들으려면 곡을 넣기 전에 `/join`을 먼저 써 주세요.");
+/** /join 없이 새로 틀어 저장해 둔 대기열을 지웠다. count는 사람이 넣은 곡 수, join은 명령 멘션 */
+const savedSessionReplaced = (count: number, join: string) => noticeOf("warning", "state", `저장해 둔 대기열 ${count}곡을 지우고 새로 시작했어요.`, `다음부터 이어 들으려면 곡을 넣기 전에 ${join}을 먼저 써 주세요.`);
 /** 봇을 다시 시작해 저장한 세션을 복원했다 { icon, title, body }(icon은 헤더 줄 아이콘의 키). at은 이어 튼 위치를 말로 적은 것 */
 const restored = (title: string | null | undefined, at: string, paused: boolean) => {
   const line = `• **${escapeMd(labels.songTitle(title))}** (${at})`;
@@ -41,7 +44,7 @@ const stageRequested = () => noticeOf("warning", "voice", "스테이지 발언�
 /** 스테이지에서 발언자가 될 수도, 요청할 수도 없다 */
 const stageCannotSpeak = () => noticeOf("error", "permission", "이 스테이지에서는 말할 수 없어요.", "봇에게 멤버 음소거 권한이나 발언권 요청 권한을 주거나, 모더레이터가 저를 발언자로 초대해 주세요.");
 
-/** 상주 모드를 자동으로 껐다(자리 지킴이). 다시 켜는 법을 싣는다. channel은 자리 채널(멘션) */
+/** 상주 모드를 자동으로 껐다(자리 지킴이). 다시 켜는 법을 담는다. channel은 자리 채널(멘션) */
 const stayKicked = () => noticeOf("warning", "voice", "누가 저를 내보내서 상주 모드를 껐어요.", "`/247`로 다시 켤 수 있어요.");
 const stayChannelGone = () => noticeOf("warning", "voice", "머물던 음성 채널이 삭제돼서 상주 모드를 껐어요.", "다른 음성 채널에서 `/247`로 다시 켤 수 있어요.");
 const stayNoPermission = (channel: string) => noticeOf("error", "permission", `${channel}에 들어갈 권한이 없어서 상주 모드를 껐어요.`, "저에게 연결과 말하기 권한을 준 뒤 `/247`로 다시 켜 주세요.");

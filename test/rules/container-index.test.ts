@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/container-index.ts: 음원 앞부분의 인덱스(webm Cues, mp4 sidx)로 시간 → 바이트, 받기 시작할 키프레임 선택, 받은 첫 바이트 확인.
 // 실제 파일(ffmpeg로 만든 webm, m4a, 유튜브와 같은 배치)과 손으로 만든 바이트(가장자리)를 함께 본다
 
@@ -278,7 +281,7 @@ test("헤더: Segment 크기를 같은 너비의 크기 모름으로(4바이트 
 
 // ── 시작점, 조회 전 판정 ──
 
-const synthetic = (points: Array<[number, number]>): ContainerIndex => ({ kind: "mp4", headerEnd: 100, segment: null, points: points.map(([ms, byte]) => ({ ms, byte, raw: ms })) });
+const synthetic = (points: Array<[number, number]>): ContainerIndex => ({ kind: "mp4", headerEnd: 100, segment: null, durationMs: null, points: points.map(([ms, byte]) => ({ ms, byte, raw: ms })) });
 
 test("시작점: 목표보다 1초 넘게 앞선 마지막 키프레임. 첫 청크 안, 앞에 없음, 마지막이 곡 길이와 크게 다르면 없음", () => {
   const index = synthetic([

@@ -1,15 +1,14 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 설정 내보내기, 불러오기. 카드 둘: 백업 내보내기(안에 봇 설정만, 파비콘, 로그인 배경, 오디오 캐시), 백업 불러오기.
-       불러오기는 파일을 한 번 올려(봇이 받은 표를 돌려준다) 항목마다 지금과 같은지, 문제, 바깥으로 나가는 값의 변화를 보고 선택한 것만 불러온다. 오디오 캐시는 합친다(나눔을 행마다).
-       불러온 뒤 쿠키 출처가 바뀌었으면 알리고, 다시 시작해야 적용되는 값이 바뀌었으면 다시 시작 창을 연다. 내보내기, 불러오기는 최근 로그인만 -->
+  <!-- 설정 내보내기, 불러오기. 불러오기는 파일을 한 번 올려 항목마다 지금과 같은지, 문제, 바깥으로 나가는 값의 변화를 보고 선택한 것만 불러온다.
+       오디오 캐시는 합친다(나눔을 행마다). 내보내기, 불러오기는 최근 로그인을 요구한다 -->
   <div class="flex flex-col gap-(--gap-in)">
-    <BaseCard icon="download" :title="T.exportTitle">
-      <p class="mb-3 text-sm text-on-surface-variant">
-        {{ T.exportDescBefore }}<code class="px-1.5 rounded bg-on-surface/10 text-on-surface font-mono">{{ T.backupCommand }}</code
-        >{{ T.exportDescAfter }}
-      </p>
+    <BaseCard icon="download" :title="T.exportTitle" data-search="archive-export">
+      <p class="mb-3 text-sm text-on-surface-variant">{{ T.exportDesc }}</p>
       <div class="grid grid-cols-1 @2xl/card:grid-cols-2 gap-3">
-        <section v-for="kind in ARCHIVE_KINDS" :key="kind" class="flex flex-col rounded-(--r-inner) bg-surface-container-high p-4">
+        <section v-for="kind in ARCHIVE_KINDS" :key="kind" :data-search="`archive:${kind}`" class="flex flex-col rounded-(--r-inner) bg-surface-container-high p-4">
           <h3 class="mb-1 flex items-center gap-1 text-title font-semibold text-on-surface">{{ T.exports[kind].title }}<Icon v-if="T.tips[kind]" name="info" :size="16" class="cursor-help text-on-surface-variant" v-tooltip="T.tips[kind]" /></h3>
           <p class="mb-3 text-sm text-on-surface-variant">{{ T.exports[kind].desc }}</p>
           <div class="mt-auto flex flex-wrap items-center gap-3">
@@ -19,9 +18,8 @@
         </section>
       </div>
     </BaseCard>
-    <BaseCard icon="upload" :title="T.importTitle">
-      <p class="mb-1 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
-      <p class="mb-3 text-sm text-on-surface-variant">{{ T.importFullBackup }}</p>
+    <BaseCard icon="upload" :title="T.importTitle" data-search="archive-import">
+      <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
       <div class="flex flex-wrap items-center gap-3">
         <BaseButton variant="secondary" :disabled="busy" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
         <span v-if="progress !== null" class="text-sm text-on-surface-variant tabular-nums">{{ T.uploading(Math.floor(progress * 100)) }}</span>

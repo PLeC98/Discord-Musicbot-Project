@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/guild-list.ts: 서버 목록. 지금 멤버인 서버만, 서버마다 상태와 지금 곡.
-// 사용자가 든 서버(사용자의 서버 목록)만 멤버 판정을 하고, 목록을 받지 못하면 이미 확인한 서버만 보이며 재로그인 안내를 싣는다
+// 사용자가 든 서버(사용자의 서버 목록)만 멤버 판정을 하고, 목록을 받지 못하면 이미 확인한 서버만 보이며 재로그인 안내를 담는다
 
 process.env.OWNER_ID = "owner";
 
@@ -10,7 +13,7 @@ import express from "express";
 import { AudioPlayerStatus } from "@discordjs/voice";
 import { fakeBot, fakePlayer } from "../helpers/fake.ts";
 import { requestJson } from "../helpers/dashboard.ts";
-import { userGuildsFixture } from "../helpers/user-guilds.ts";
+import { LEAKED_BODY, userGuildsFixture } from "../helpers/user-guilds.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import type { GuildList } from "../../src/dashboard/contract/guilds.ts";
 import type { Player } from "../../src/player/player.ts";
@@ -110,7 +113,7 @@ test("사용자의 서버 목록에 없는 서버는 멤버 판정을 하지 않
   assert.deepEqual([guilds.get("200")?.asked, guilds.get("300")?.asked], [[], []]);
 });
 
-test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서버만 보이고 재로그인 안내를 싣는다. 봇이 든 서버마다 묻지 않는다", async () => {
+test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서버만 보이고 재로그인 안내를 담는다. 봇이 든 서버마다 묻지 않는다", async () => {
   guilds.get("100")?.members.cache.set("u2", { permissions: { has: () => false } });
   user = { id: "u2", username: "토큰 없음" };
   tokens.signIn("u2", { token: false });
@@ -119,7 +122,7 @@ test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서
     noToken.guilds.map((g) => g.id),
     ["100"],
   );
-  assert.equal(noToken.relogin, true);
+  assert.deepEqual(noToken.unavailable, { reason: "no-token", status: null });
   assert.deepEqual(
     [...guilds.values()].flatMap((g) => g.asked),
     [],
@@ -127,16 +130,34 @@ test("서버 목록을 받지 못하면(토큰 없음, 401) 이미 확인한 서
 
   user = { id: "u1", username: "사용자" };
   tokens.state.failWith = 401;
-  assert.equal((await get()).relogin, true);
+  assert.deepEqual((await get()).unavailable, { reason: "rejected", status: 401 });
   await get();
   assert.equal(tokens.state.asked.length, 1, "401을 받은 세션은 다시 로그인할 때까지 묻지 않는다");
 });
 
-test("목록을 받았으면 재로그인 안내가 없다", async () => {
-  assert.equal((await get()).relogin, undefined);
+test("서버 목록을 받지 못한 까닭: 요청 한도(429)와 그 밖의 실패(5xx, 응답 없는 네트워크 오류)를 가르고, 응답에 토큰과 디스코드의 응답 본문을 담지 않는다", async () => {
+  for (const [failWith, expected] of [
+    [429, { reason: "limited", status: 429 }],
+    [503, { reason: "failed", status: 503 }],
+    [-1, { reason: "failed", status: null }],
+    [401, { reason: "rejected", status: 401 }],
+  ] as const) {
+    tokens.reset();
+    tokens.state.guilds.set("u1", ["100"]);
+    tokens.signIn("u1");
+    tokens.state.failWith = failWith;
+    const body = await get();
+    assert.deepEqual(body.unavailable, expected);
+    const text = JSON.stringify(body);
+    for (const secret of ["tok-u1", "Bearer", LEAKED_BODY, "ECONNRESET"]) assert.ok(!text.includes(secret), `${failWith}: ${secret}`);
+  }
 });
 
-test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 그림, 그 밖은 null", async () => {
+test("목록을 받았으면 재로그인 안내가 없다", async () => {
+  assert.equal((await get()).unavailable, undefined);
+});
+
+test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 앨범아트, 그 밖은 null", async () => {
   players.clear();
   players.set("100", fakePlayer({ currentTrack: track, audioPlayer: { state: { status: AudioPlayerStatus.Playing } } }));
   // 곡을 여는 중(소리가 아직 없다)

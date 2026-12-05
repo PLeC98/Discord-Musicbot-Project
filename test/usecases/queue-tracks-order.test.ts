@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/usecases/add-tracks.ts: 곡 추가(queueTracks)는 서버마다 한 번에 하나다. 앞 작업의 꼬리에 잇는다.
 // 틀고 있는 플레이어에 추가하면 추가한 뒤 응답 매체(notifyQueued)로 알린다. 그 지점을 테스트가 붙잡아 끝나는 때를 정한다.
 // "기다렸다가 등록"하면 앞 작업의 정리가 뒤 작업의 항목을 지워 둘이 함께 돈다
@@ -19,7 +22,7 @@ function deferred() {
   return { p, resolve, reject };
 }
 
-// 작업 이름. 첫 곡의 제목에 싣는다
+// 작업 이름. 첫 곡의 제목에 담는다
 const job = (id: string): TrackData => ({ tracks: [{ id, title: id, pageUrl: "", requestKey: id, platform: "youtube", duration: 0 }] });
 
 // 테스트마다 다른 서버 id. 줄은 모듈에 남으므로, 한 테스트가 붙잡은 채 실패해도 다음 테스트를 막지 않게
@@ -34,7 +37,7 @@ function world(guildIds = ["g1"]) {
   let active = 0;
   let maxActive = 0;
   const players = new Map<string, Player>(guildIds.map((name) => [idOf(name), fakePlayer({ guild: { id: idOf(name) }, currentTrack: { title: "지금" }, queue: [], nowPlayingMessage: null })]));
-  // 틀고 있는 플레이어에 담기만 하므로 패널은 부르지 않는다
+  // 틀고 있는 플레이어에 추가만 하므로 패널은 호출하지 않는다
   const bot = fakeBot({ players, panels: {} });
 
   // 이 작업을 알리는 매체. 알리는 동안 붙잡는다

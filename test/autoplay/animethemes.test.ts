@@ -1,11 +1,14 @@
-// src/autoplay/sources/animethemes.ts: AnimeThemes 소스(새 GraphQL API).
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/autoplay/sources/animethemes.ts: AnimeThemes 소스(GraphQL API).
 //
 // 지키려는 계약:
 // - 대사가 겹치지 않는 판본(overlap NONE)의 음원을 쓴다. 대사가 겹친 판본뿐이면 음원 없이 이름만(strict) 보낸다. 판본이 없으면 버린다
 // - 같은 곡이 여러 작품, 시즌의 주제가일 수 있다. 겹침은 song.id로 막는다
-// - 무작위는 종류, 매체(하나), 연도 구간을 서버에 넘기고 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 거른다
-// - 가수는 공연자(Performance)만, relevance 순서로
-// - 인기순은 상위 500개를 커서로 넘기며 받고 조건은 받은 뒤 거른다
+// - 무작위는 종류, 매체(하나), 연도 구간을 서버에 넘기고 나머지(시즌, 양끝 시즌, 매체 여럿, 순번)는 받은 뒤 필터링한다
+// - 가수는 공연자(Performance)만 relevance 순서로 쓴다
+// - 인기순은 상위 500개를 커서로 넘기며 받고 조건은 받은 뒤 필터링한다
 // - GraphQL errors는 실패로 처리한다
 
 import { test, after } from "node:test";
@@ -69,7 +72,7 @@ test("같은 곡은 한 번만. 겹침은 주제가가 아니라 곡 id로 막�
   serve(() => shuffled([theme(7, "같은 곡", [video("NONE", "https://a/7a.ogg")], { anime: work }), theme(7, "같은 곡", [video("NONE", "https://a/7b.ogg")], { anime: work, sequence: 2 })]));
   const [only, ...rest] = await animethemes(source({ themeType: "OP", yearFrom: 2000 }));
   assert.equal(rest.length, 0);
-  assert.deepEqual(only, { artist: "가수", title: "같은 곡", audioUrl: "https://a/7a.ogg", thumbnail: "https://i/l", sourceUrl: "https://animethemes.moe/anime/work", platform: "animethemes", sourceKey: "at:7" });
+  assert.deepEqual(only, { artist: "가수", artistIs: "artist", meta: { work: "작품", year: 2020, season: "SPRING", slot: "OP1" }, title: "같은 곡", audioUrl: "https://a/7a.ogg", thumbnail: "https://i/l", sourceUrl: "https://animethemes.moe/anime/work", platform: "animethemes", sourceKey: "at:7" });
 });
 
 test("가수는 공연자만 relevance 순서로. 없으면 작품 이름. 로마자 제목이 없으면 원어 제목", async () => {
@@ -89,7 +92,7 @@ test("가수는 공연자만 relevance 순서로. 없으면 작품 이름. 로�
   );
 });
 
-test("곡 id가 없는 주제가는 뺀다(겹침도 출처 키도 가를 수 없다)", async () => {
+test("곡 id가 없는 주제가는 뺀다(겹침도 출처 키도 판별할 수 없다)", async () => {
   serve(() => shuffled([theme(undefined, "id 없음", [video("NONE", "https://a/x.ogg")]), theme(9, "id 있음", [video("NONE", "https://a/9.ogg")])]));
   const got = await animethemes(source({ themeType: "OP", yearFrom: 2000 }));
   assert.deepEqual(

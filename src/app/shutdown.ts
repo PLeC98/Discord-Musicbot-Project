@@ -1,9 +1,11 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 종료. 신호를 받으면 세션을 저장하고 음성 연결, 봇, 자식 프로세스를 정리한 뒤 나간다. 게이트웨이를 정상으로 닫으면 디스코드가 봇을 곧바로 음성 채널에서 뺀다.
 // 대시보드의 다시 시작도 같은 길로 정리하고 EXIT.restart로 나간다(실행기가 다시 실행한다).
 // 핸들러는 기동 맨 앞(POToken 서버를 실행하기 전)에 걸고, 봇은 만든 뒤에 붙인다. 붙이기 전에 끄면 실행한 것만 내리고 깨끗이 끝났다고 적는다.
 // 기동이 실패했을 때도 실행한 것을 내리고 나간다.
 
-import readline from "readline";
 import { getVoiceConnections } from "@discordjs/voice";
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "core" });
@@ -16,6 +18,7 @@ import type { PotStop } from "../sources/youtube/pot-server.ts";
 import { finishSessions } from "../dashboard/session-store.ts";
 import { beginShutdown } from "../infra/shutdown-state.ts";
 import { stopJob } from "../infra/script-job.ts";
+import { onTerminalInterrupt } from "./terminal.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
@@ -26,7 +29,7 @@ type Boundary = {
   voiceConnections(): Iterable<readonly [string, { destroy(adapterAvailable?: boolean): unknown }]>;
   /** 남은 자식 프로세스를 내리고 내린 것을 돌려준다 */
   killAll(): Array<{ label: string; pid: number }>;
-  /** 실행 중인 설치 작업을 중단하고 그 이름을 반환한다(없으면 null). killAll보다 먼저 호출한다 */
+  /** 실행 중인 설치 작업을 중단하고 그 이름을 돌려준다(없으면 null). killAll보다 먼저 호출한다 */
   stopJob(): Promise<string | null>;
   exit(code: number): unknown;
   /** 실행 기록. 끝난 방식을 적는다 */
@@ -47,7 +50,7 @@ const REAL: Boundary = {
 /** 내릴 POToken 서버, 닫을 로그 파일(없으면 null), 나머지는 바깥 경계(생략하면 실제 구현) */
 type ShutdownDeps = { potServer: { stop(): Promise<PotStop> }; logFile: { close(): unknown } | null } & Partial<Boundary>;
 /** 종료할 때 세션을 저장하고 음성 연결을 정리할 플레이어 */
-type Saver = { persistence: { save(reason: string): Promise<unknown> }; gain?: { checkpoint(): void }; voice: { release(reason: LogText): unknown }; updateVoiceStatus(status: string): Promise<unknown> };
+type Saver = { persistence: { save(reason: string): Promise<unknown> }; gain?: { checkpoint(): void }; recorder?: { finish(o: { reason: string }): void }; voice: { release(reason: LogText): unknown }; updateVoiceStatus(status: string): Promise<unknown> };
 // 음성 채널 상태 문구를 지우는 데 기다리는 상한. 넘으면 그대로 끝낸다
 const STATUS_CLEAR_MS = 2000;
 // 다시 시작 공지를 보내는 데 기다리는 상한(모든 서버 합쳐). 넘으면 보낸 것만 세고 종료를 잇는다
@@ -60,7 +63,7 @@ const FAILED_START_GRACE_MS = 1000;
 
 /**
  * 종료할 때 쓰는 것. 디스코드 클라이언트(서버 이름, 내리기)와 서버마다의 플레이어.
- * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 돌려준다(보냈으면 true. 거절하지 않는다). 조립(app/main)이 붙인다
+ * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 돌려준다(보냈으면 true. 거절하지 않는다)
  */
 type ShutdownBot = { client: { guilds: { cache: { get(id: string): { name?: string } | undefined } }; destroy(): unknown }; players: Iterable<readonly [string, Saver | null]>; stay?: { stop(): unknown }; restartNotices?: () => Promise<boolean>[] };
 
@@ -75,14 +78,14 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
     // Windows 콘솔의 Ctrl+C는 프로세스 신호와 입력 쪽 신호로 두 번 들어온다. 한 번만 한다
     if (shuttingDown) return;
     shuttingDown = true;
-    // 새 음성 연결과 새 작업을 시작하지 않게 한다(막는 곳은 infra/shutdown-state)
+    // 새 음성 연결과 새 작업을 시작하지 않게 한다
     beginShutdown();
     const client = bot?.client ?? null;
     const reason = restart ? L.core.shutdownRestartReason({ why }) : L.core.shutdownExitReason({ why });
     log.info(L.core.shutdownStarted({ reason }));
     // 상주 모드가 재접속을 예약하거나 플레이어 정리 때 상주 설정을 지우지 않게 세션 저장 전에 멈춘다
     bot?.stay?.stop();
-    // 공지는 세션을 저장하기 전에(저장하면서 음성 연결을 정리한다). announce는 다시 시작(restart)으로만 들어온다
+    // 공지는 세션을 저장하기 전에 보낸다(저장하면서 음성 연결을 정리한다). announce는 다시 시작(restart)으로만 들어온다
     if (announce) await announceRestart(bot?.restartNotices);
     if (bot) await savePlayers(bot.players, reason);
 
@@ -104,10 +107,8 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
   proc.on("SIGTERM", () => onSignal("SIGTERM"));
   proc.on("SIGHUP", () => onSignal("SIGHUP")); // 터미널 닫힘, SSH 끊김
 
-  // Windows 콘솔의 Ctrl+C는 프로세스 신호로 안 오는 때가 있어 입력 쪽에서도 받는다
-  if (proc.platform === "win32" && proc.stdin.isTTY) {
-    readline.createInterface({ input: proc.stdin, output: proc.stdout }).on("SIGINT", () => onSignal("SIGINT"));
-  }
+  // Windows 콘솔의 Ctrl+C는 프로세스 신호로 안 오는 때가 있어 입력 쪽에서도 받는다(기동의 질문과 같은 입력을 쓴다)
+  if (proc.platform === "win32" && proc.stdin.isTTY) onTerminalInterrupt(proc, () => onSignal("SIGINT"));
 
   return {
     /** 봇(클라이언트, 플레이어)을 붙인다. 이제부터 끄면 세션을 저장하고 연결, 봇까지 정리한다 */
@@ -117,6 +118,10 @@ function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
     /** 정리하고 다시 시작 코드로 나간다. 실행기가 다시 실행한다. by: 누가(로그). announce: 재생 중인 서버에 다시 시작한다고 알린다 */
     restart(by: string | LogText, { announce = false }: { announce?: boolean } = {}) {
       stop(by, true, announce);
+    },
+    /** 받은 종료 신호처럼 정리하고 끝낸다(기동 질문 중 Ctrl+C). 이미 끄는 중이면 아무것도 하지 않는다 */
+    interrupt(signal: string) {
+      onSignal(signal);
     },
   };
 }
@@ -168,10 +173,14 @@ async function savePlayers(players: ShutdownBot["players"], reason: LogText) {
     // 볼륨 정규화의 재생 중 측정값도 지금 저장해 둔다. 이 뒤에는 DB가 닫힌다
     player.gain?.checkpoint();
     saves.push(
-      player.persistence.save("shutdown").then(
-        () => true,
-        (err: unknown) => (log.error(L.core.sessionSaveFailed({ guildId }), err), false),
-      ),
+      player.persistence
+        .save("shutdown")
+        .then(
+          () => true,
+          (err: unknown) => (log.error(L.core.sessionSaveFailed({ guildId }), err), false),
+        )
+        // 청취 기록의 재생을 닫는다. 세션이 재생 id를 가져간 뒤라 다음 기동이 같은 재생을 다시 연다
+        .finally(() => player.recorder?.finish({ reason: "shutdown" })),
     );
   }
   const saved = (await Promise.all(saves)).filter(Boolean).length;
@@ -214,7 +223,7 @@ function stopFailedStart(client: { destroy(): unknown } | null, { potServer, log
     .finally(() => setTimeout(() => exit(code), graceMs));
 }
 
-// 봇이 실행한 것을 내린다. 클라이언트, POToken 서버, 자식 프로세스, 로그 파일. 내린 것마다 한 줄, 다 마쳤으면 끝 줄(없으면 정리 도중에 죽은 것)
+// 봇이 실행한 것(클라이언트, POToken 서버, 자식 프로세스, 로그 파일)을 내린다. 내린 것마다 한 줄, 다 마쳤으면 끝 줄을 남긴다(없으면 정리 도중에 죽은 것이다)
 async function release(client: { destroy(): unknown } | null, { potServer, logFile, killAll, stopJob }: Pick<ShutdownDeps, "potServer" | "logFile"> & Pick<Boundary, "killAll" | "stopJob">) {
   if (client) await closeClient(client);
   const pot = await potServer.stop();
@@ -229,7 +238,7 @@ async function release(client: { destroy(): unknown } | null, { potServer, logFi
   const killed = killAll();
   if (killed.length) log.info(L.core.childProcessesKilled({ count: killed.length, labels: countByLabel(killed) }));
 
-  // 끊었지만 삭제하지 못한 로그인 세션을 마지막으로 다시 삭제해 보고, 여전히 남으면 그 수와 다시 시작할 때 일어날 일을 로그에 남긴다
+  // 끊었지만 삭제하지 못한 로그인 세션을 마지막으로 다시 삭제해 본다
   finishSessions();
 
   log.info(L.core.shutdownDone());

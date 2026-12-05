@@ -1,16 +1,20 @@
-// 캐시 DB 격자의 표시 규칙: 셀 값을 그리는 글, 바뀐 것(쓰기 전), 바뀐 것에서 조작 목록. 컴포넌트 components/CacheDb.vue가 쓴다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 캐시 DB 격자의 표시 규칙: 셀 값의 글, 쓰기 전의 바뀐 것, 바뀐 것에서 만드는 조작 목록
 
 import type { TrackCacheOp, TrackCacheRow, TrackCacheTable, TrackFileRow, TrackRequestRow, TrackAgeRow } from "../../../src/dashboard/contract/track-cache.ts";
 import { formatBytes, formatDuration } from "../../../src/ui/format.ts";
 import { text } from "../text/index.ts";
 const T = text.cacheDb;
+const G = text.dbGrid;
 
 type AnyRow = TrackCacheRow;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** 격자의 때: 2026-10-17 21:04(DB 프로그램처럼 짧게) */
 function stamp(at: number | null): string {
-  if (at === null) return T.values.none;
+  if (at === null) return G.values.none;
   const d = new Date(at);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -31,7 +35,6 @@ function requestCellText(r: TrackRequestRow, column: string): string | null {
   return null;
 }
 
-// 수로 된 열의 글(크기, 길이, 수)
 const NUMBER_TEXT: Record<string, (value: number) => string> = { size: formatBytes, duration: (value) => formatDuration(value, "--:--"), plays: String, requests: String };
 
 /** 셀 값의 글(그리는 것). 원시 값은 rawText */
@@ -42,9 +45,9 @@ function cellText(table: TrackCacheTable, row: AnyRow, column: string): string {
   if (table === "files" && column === "source") return sourceText((row as TrackFileRow).source);
   const value = (row as Record<string, unknown>)[column];
   const asNumber = NUMBER_TEXT[column];
-  if (asNumber) return value === null ? T.values.none : asNumber(value as number);
+  if (asNumber) return value === null ? G.values.none : asNumber(value as number);
   if (/At$/.test(column)) return stamp(value as number | null);
-  return value === null || value === undefined ? T.values.none : String(value);
+  return value === null || value === undefined ? G.values.none : String(value);
 }
 
 /** 원시 값(복사, 이 값으로 필터) */

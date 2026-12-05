@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // OpenPGP 분리 서명 확인(yt-dlp의 SHA2-256SUMS.sig). 키 하나를 지문으로 고정하고 그 키의 서명만 받는다. Node의 crypto만 쓴다.
 // 받는 것: v4 공개 키(RSA), v4 서명(바이너리 문서, RSA, SHA-256/384/512), 서명의 해시 부분에 서명한 키의 지문(issuer fingerprint)이 있을 것.
 // 그 밖(다른 알고리즘, 부분 길이 패킷, 모르는 중요 하위 패킷)은 거절한다. 형식은 RFC 4880
@@ -27,7 +30,7 @@ function need(buf: Buffer, at: number, n: number) {
   if (at < 0 || at + n > buf.length) throw bad("pgp-truncated");
 }
 
-/** 패킷을 차례로. 옛 형식, 새 형식 헤더를 읽고 부분 길이, 길이 미정은 거절한다 */
+/** 패킷을 차례로 읽는다. 옛 형식, 새 형식 헤더를 읽고 부분 길이, 길이 미정은 거절한다 */
 function packetsOf(buf: Buffer): Packet[] {
   const out: Packet[] = [];
   let at = 0;
@@ -143,7 +146,7 @@ function issuerOf(hashed: Buffer): string | null {
 
 /**
  * data에 대한 분리 서명(바이너리, 패킷 하나)을 고정한 키로 확인한다. 맞으면 돌아오고, 아니면 BAD_SIGNATURE 예외를 던진다.
- * 이유는 problem에 싣는다: 다른 키가 서명함(키 교체일 수 있다), 서명이 맞지 않음(내용이나 서명이 바뀌었다), 받지 않는 형식
+ * 이유는 problem에 담는다: 다른 키가 서명함(키 교체일 수 있다), 서명이 맞지 않음(내용이나 서명이 바뀌었다), 받지 않는 형식
  */
 function verifyDetached(data: Buffer, signature: Buffer, pinned: PinnedKey): void {
   const packets = packetsOf(signature);
@@ -171,7 +174,7 @@ function verifyDetached(data: Buffer, signature: Buffer, pinned: PinnedKey): voi
   trailer.writeUInt32BE(6 + hashedLength, 2);
   const signed = Buffer.concat([data, body.subarray(0, 6 + hashedLength), trailer]);
   if (!crypto.createHash(hash).update(signed).digest().subarray(0, 2).equals(left16)) throw bad("pgp-mismatch");
-  // MPI는 앞의 0을 떼고 싣는다. RSA 확인은 키 길이만큼 채운 값을 받는다
+  // MPI는 앞의 0을 떼고 담는다. RSA 확인은 키 길이만큼 채운 값을 받는다
   const padded = Buffer.concat([Buffer.alloc(pinned.modulusBytes - value.length), value]);
   if (!crypto.verify(hash, signed, { key: pinned.key, padding: crypto.constants.RSA_PKCS1_PADDING }, padded)) throw bad("pgp-mismatch");
 }

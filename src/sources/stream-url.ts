@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 곡 → 지금 쓸 스트림 서술자. 음원 주소가 어느 사이트인지만 보고 누가 여는지 구분한다.
 
 import { codedError } from "../rules/error-kind.ts";
@@ -32,10 +35,10 @@ type StreamInfo = {
   fragments?: { base: string; count: number } | null;
   /** 캐시된 주소를 다시 썼다(추출한 IP에 묶여 열리지 않을 수 있다. 그러면 재생 쪽이 새로 추출한다) */
   reused?: boolean;
-  /** 이 서술자를 받은 음원 주소의 캐시 키(rules/audio-key-of). 곡의 음원 주소는 나중에 바뀔 수 있어 받은 때의 것을 싣는다 */
+  /** 이 서술자를 받은 음원 주소의 캐시 키(rules/audio-key-of). 곡의 음원 주소는 나중에 바뀔 수 있어 받은 때의 것을 담는다 */
   audioKey?: string | null;
 };
-// 여는 쪽, 유튜브 동등물 찾는 쪽. 테스트가 가짜를 넘긴다. 여기서 부르는 것만
+// 여는 쪽, 유튜브 매칭을 찾는 쪽. 테스트가 가짜를 넘긴다. 여기서 호출하는 것만 적는다
 type YouTubeStreams = { getStream(url: string, options?: { fresh?: boolean }): Promise<StreamInfo>; isVideoUnavailableError(error: unknown): boolean };
 type SoundCloudStreams = { getStream(url: string, options?: { canPlayHls?: boolean }): Promise<StreamInfo> };
 type DirectInfo = { getInfo(url: string): Promise<Array<{ isLive?: boolean }>> };
@@ -71,7 +74,7 @@ async function pinnedLive(audioUrl: string | null | undefined, stream: StreamInf
   return info?.isLive === true;
 }
 
-// 받은 음원 주소의 키를 싣는다. 서술자의 url은 CDN 주소라 키가 되지 않는다
+// 받은 음원 주소의 키를 담는다. 서술자의 url은 CDN 주소라 키가 되지 않는다
 const keyed = (stream: StreamInfo, audioUrl: string): StreamInfo => ({ ...stream, audioKey: audioKeyOf(audioUrl) });
 
 async function streamOf(track: Seeking & { platform?: string | null }, { youtube, soundcloud, equivalent, canPlayHls, fresh }: StreamOptions): Promise<StreamInfo> {
@@ -85,7 +88,7 @@ async function streamOf(track: Seeking & { platform?: string | null }, { youtube
       try {
         return keyed(await youtube.getStream(audioUrl, { fresh }), audioUrl);
       } catch (err) {
-        // 링크 데이터에서 가져온 영상이 내려간 경우(프리로드, 즉시재생 스트리밍이 여기서 먼저 실패) → 재검색 후 1회 재시도.
+        // 링크 데이터에서 가져온 영상이 내려갔으면 다시 찾아 한 번 재시도한다
         if (youtube.isVideoUnavailableError(err) && track.audioFoundBy === "ledger") {
           log.warn({ tags: ["retry"] }, L.track.cachedYoutubeVideoUnavailable({ title: logTitle(track.title) }));
           const ytUrl = await equivalent.reresolveYouTube(track);
@@ -98,8 +101,7 @@ async function streamOf(track: Seeking & { platform?: string | null }, { youtube
       return keyed(await soundcloud.getStream(audioUrl, { canPlayHls }), audioUrl);
 
     case "direct":
-      // URL 서술자만 반환. 실제 fetch는 소비 시점에 directSource.open(SafeUrl 가드)이
-      // 수행한다. 여기서 스트림을 미리 열면 프리로드가 연결을 열고 버리는 누수, 이중소비가 생긴다.
+      // 주소 서술자만 돌려준다. 여기서 스트림을 미리 열면 프리로드가 연결을 열고 버리는 누수, 이중 소비가 생긴다
       // 인터넷 라디오는 곡 추가 때 라이브로 적었다(sources/direct). 재생도 라이브로 연다
       return { url: audioUrl, platform: "direct", httpHeaders: {}, liveStatus: track.isLive === true ? "is_live" : null, audioKey: audioKeyOf(audioUrl) };
 

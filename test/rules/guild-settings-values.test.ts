@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/guild-settings-values.ts: 서버 설정 화면이 주고받는 값의 같음
 
 import test from "node:test";

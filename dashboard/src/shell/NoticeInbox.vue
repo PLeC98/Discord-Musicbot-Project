@@ -1,6 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 알림함 목록(알림 서랍 안). 헤더에 "알림 N", 아래로 지금까지 뜬 알림(새 것이 위, 카드는 떠 있는 알림과 같은 NoticeCard), 오른쪽 아래에 모두 지우기 버튼.
-       지우면(카드의 닫기, 모두 지우기) 항목이 제자리에서 오른쪽으로 빠진 뒤 그 공간을 접는다(아래 항목이 올라온다). 모두 지우기는 보이는 항목을 아래부터 차례로.
+  <!-- 알림함 목록(알림 서랍 안). 지운 항목은 제자리에서 오른쪽으로 빠진 뒤 그 공간을 접는다.
        다 지우면 목록이 "알림 없음" 높이(h-32)에서 멈추고 그 자리에 "알림 없음"이 나타난다(목록이 접혔다가 다시 늘어나지 않게) -->
   <div role="dialog" :aria-label="T.inbox" class="relative flex flex-col min-h-0">
     <div class="flex items-center gap-2 px-1 pb-2">
@@ -8,7 +10,7 @@
       <span class="text-label text-on-surface-variant nums">{{ inbox.length }}</span>
     </div>
     <TransitionGroup v-if="inbox.length || leaving > 0" ref="listRef" tag="ul" class="overflow-y-auto overflow-x-hidden flex flex-col gap-2 pb-18 -mr-2 pr-2 transition-[min-height] duration-200 ease-smooth" :class="[inbox.length ? 'min-h-0' : 'min-h-32', leaving > 0 && !scrolled && 'overflow-y-hidden!']" :style="listFade" :css="false" @leave="onLeave" @after-leave="swipe.onLeft">
-      <!-- 오른쪽으로 밀어 지운다(떠 있는 알림과 같이, composables/swipe-dismiss) -->
+      <!-- 오른쪽으로 밀어 지운다(떠 있는 알림과 같다) -->
       <li v-for="one in inbox" :key="one.id" :data-id="one.id" class="touch-pan-y select-none cursor-grab active:cursor-grabbing transition-[translate,opacity] spring" :style="swipe.styleOf(one.id)" @pointerdown="swipe.onDown($event, one.id)" @pointermove="swipe.onMove" @pointerup="swipe.onUp" @pointercancel="swipe.onUp" @click.capture="swipe.onClickCapture">
         <NoticeCard :item="one" :close-label="T.inboxRemoveOne" @close="removeFromInbox(one.id)" />
       </li>
@@ -40,7 +42,7 @@ const listRef = ref<{ $el: HTMLElement } | null>(null);
 const listEl = computed(() => listRef.value?.$el ?? null);
 const listFade = useScrollFade(listEl, () => true, 24);
 
-// 열 때 카드가 위에서부터 차례로 내려온다(카드마다 35ms씩 늦게, 공간 스프링). 보이는 카드만
+// 열 때 보이는 카드가 위에서부터 차례로 내려온다
 onMounted(() => {
   const list = listEl.value;
   if (!list || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -59,8 +61,8 @@ onMounted(() => {
 // 밀어 지운 항목은 민 자리를 쥐고 있다가(움직임 없이) 거기서부터 아래 onLeave로 오른쪽으로 빠진다
 const swipe = useSwipeDismiss(removeFromInbox, (dx, fade) => ({ translate: `${dx}px 0`, opacity: fade, transition: "none" }));
 
-// 지우는 항목: 위치를 지킨 채 오른쪽으로 빠지고(250ms, 앞 40%는 흐려지지 않는다), 다 빠지면 그 공간을 접는다(200ms).
-// 흐름에서 빼면(absolute) 목록 높이가 먼저 줄어 빠지는 항목이 잘려 안 보이고, 줄어든 목록 밖으로 삐져나와 스크롤바가 생긴다
+// 지우는 항목은 위치를 지킨 채 오른쪽으로 빠지고, 다 빠지면 그 공간을 접는다.
+// 흐름에서 빼면(absolute) 목록 높이가 먼저 줄어 빠지는 항목이 잘리고, 줄어든 목록 밖으로 삐져나와 스크롤바가 생긴다
 const EASE = "cubic-bezier(0.2, 0, 0, 1)"; // --ease-smooth와 같은 값(Web Animations는 var()를 읽지 못한다)
 const GAP = 8; // 항목 사이(px, gap-2). 접힌 항목 양쪽 틈이 겹치지 않게 한쪽을 당긴다
 // 빠지는 항목 수. 마지막 항목을 지워도 다 빠질 때까지 목록을 남겨 둔다("알림 없음"은 그 뒤에)
@@ -77,7 +79,7 @@ function onLeave(el: Element, done: () => void) {
     done();
   };
   const pull = row.nextElementSibling ? { marginBottom: `-${GAP}px` } : row.previousElementSibling ? { marginTop: `-${GAP}px` } : {};
-  // 밀어 지웠으면 민 자리에서부터
+  // 밀어 지웠으면 민 자리에서부터 빠진다
   const from = row.style.translate || "0 0";
   const fade = row.style.opacity || "1";
   row
@@ -98,7 +100,7 @@ function onLeave(el: Element, done: () => void) {
 }
 
 // 모두 지우기(안드로이드처럼): 보이는 항목은 아래부터 차례로 오른쪽으로 빠지고, 스크롤 밖의 항목은 바로 지운다.
-// 항목 사이 간격은 50ms, 항목이 많으면 다 합쳐 0.5초 안에 끝나게 줄인다
+// 항목이 많으면 다 합쳐 0.5초 안에 끝나게 항목 사이 간격을 줄인다
 const clearing = ref(false);
 function clearAll() {
   const list = listEl.value;

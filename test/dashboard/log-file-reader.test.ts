@@ -1,4 +1,7 @@
-// src/dashboard/log-file-reader.ts: 로그 파일 읽기(끝에서부터 쪽, 뒤로 이어 읽기, 시각으로 가기, 필터, 떼어진 파일 따라가기, 덜 된 줄)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/dashboard/log-file-reader.ts: 로그 파일 읽기(끝에서부터 페이지, 뒤로 이어 읽기, 시각으로 가기, 필터, 떼어진 파일 따라가기, 덜 된 줄)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -36,7 +39,7 @@ test("끝에서부터 페이지: 마지막 줄들이 순서대로, 앞에 더 �
   assert.equal(page?.more, true);
   assert.equal(page?.later, false);
   assert.equal(page?.since, T0);
-  // 그 앞 쪽: 첫 줄의 위치 앞
+  // 그 앞 페이지: 첫 줄의 위치 앞
   const earlier = await readLogPage(target, { ...all, limit: 10, before: page?.lines[0].offset });
   assert.deepEqual(texts(earlier), [980, 981, 982, 983, 984, 985, 986, 987, 988, 989]);
   // 맨 앞까지
@@ -135,7 +138,7 @@ test("보던 지금 파일이 분리됐으면 첫 줄의 시각(since)으로 분
   const again = await resolveLogFile(file, "bot.log", page.since);
   assert.equal(again?.name, path.basename(moved));
   assert.deepEqual(texts(await readLogPage(again!, { ...all, limit: 5, before: page.lines[0].offset })), [35, 36, 37, 38, 39]);
-  // since 없이 부르면 지금 파일
+  // since 없이 호출하면 지금 파일
   assert.equal((await resolveLogFile(file, "bot.log"))?.name, "bot.log");
   // 떼어 낸 파일도 삭제됐으면 없음
   fs.unlinkSync(moved);
@@ -158,7 +161,7 @@ test("실제 파일 로거가 크기를 넘겨 파일을 분리해도, 보던 �
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "logread-rotate-"));
   dirs.push(dir);
   const file = path.join(dir, "bot.log");
-  const dest = createFileDestination({ file, maxBytes: 64 * 1024, keep: 5 });
+  const dest = createFileDestination({ file, maxBytes: 64 * 1024, maxAgeDays: 0, totalBytes: 0 });
   const write = (from: number, to: number) => {
     for (let i = from; i < to; i++) dest.write(record(i));
   };
@@ -170,11 +173,11 @@ test("실제 파일 로거가 크기를 넘겨 파일을 분리해도, 보던 �
     // 보는 동안 계속 쌓여 크기를 넘긴다: 지금 파일이 떼어지고 새 파일이 시작된다
     write(200, 2000);
     assert.ok((await listLogFiles(file)).length > 1, "분리된 파일이 생겼다");
-    // 앞 쪽: 보던 파일(첫 줄 0)을 따라가 그 앞의 줄
+    // 앞 페이지: 보던 파일(첫 줄 0)을 따라가 그 앞의 줄
     const moved = (await resolveLogFile(file, "bot.log", seen.since))!;
     assert.notEqual(moved.name, "bot.log");
     assert.deepEqual(texts(await readLogPage(moved, { ...all, limit: 3, before: seen.lines[0].offset })), [177, 178, 179]);
-    // 뒤 쪽: 보던 마지막 줄 뒤로 이어지는 줄
+    // 뒤 페이지: 보던 마지막 줄 뒤로 이어지는 줄
     const after = (await readLogPage(moved, { ...all, limit: 3, after: seen.lines.at(-1)!.offset }))!;
     assert.deepEqual(texts(after), [200, 201, 202]);
   } finally {

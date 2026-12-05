@@ -1,5 +1,7 @@
-// 봇이 쓰는 bgutil 빌드의 태그와 설정한 태그(업데이트 탭의 bgutil 카드, 고정하지 않았으면 코드의 기본값). 봇 정보 탭이 둘을 보이고, 기동 때 다르면 한 줄 남긴다.
-// 새 릴리스는 조회하지 않는다
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 봇이 쓰는 bgutil 빌드의 태그와 설정한 태그(고정하지 않았으면 코드의 기본값). 새 릴리스는 조회하지 않는다
 
 import config from "../../config/index.ts";
 import logger from "../../infra/log/logger.ts";
@@ -12,7 +14,7 @@ function bgutilVersions(bundle: BgutilBundle | null = bgutilBundle()) {
   return bundle ? { installed: bundle.tag, target: config.bgutil.version, same: bundle.tag === config.bgutil.version && bundle.commit === config.bgutil.commit } : null;
 }
 
-/** 기동. 설치된 것이 설정한 버전과 다르면(코드를 업데이트해 목표가 올랐는데 다시 설치하지 않음) 무엇을 할지 warn 한 줄 */
+/** 기동 시 설치된 것이 설정한 버전과 다르면(목표가 올랐는데 다시 설치하지 않음) 무엇을 할지 warn 한 줄을 남긴다 */
 function warnOffTarget(bundle: BgutilBundle | null = bgutilBundle()) {
   const now = bgutilVersions(bundle);
   if (!bundle || !now || now.same) return;

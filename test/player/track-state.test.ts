@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/track-state.ts: 현재곡, 대기열, 기록 전이. 플레이어 없이 필드만 가진 객체로 검증한다.
 
 import { test } from "node:test";
@@ -12,7 +15,7 @@ const t = (title: string, extra: Partial<QueuedTrack> = {}): QueuedTrack => ({ t
 const titles = (arr: QueuedTrack[]) => arr.map((x) => x.title);
 
 function make({ current = null, queue = [], history = [] }: { current?: QueuedTrack | null; queue?: QueuedTrack[]; history?: QueuedTrack[] } = {}) {
-  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: false };
+  const p: Tracks = { currentTrack: null, queue: [], previousTracks: [], loop: "off" };
   trackState.init(p);
   trackState.restore(p, { current, queue: [...queue], history: [...history] });
   return p;
@@ -160,7 +163,7 @@ test("바꾼 뒤 한 번씩 알린다. 세션 저장이 메모리를 따라가�
     },
   );
   const p = make({ current: t("X"), queue: [t("A"), t("B"), t("C")], history: [t("H")] });
-  p.trackSink = fake<TrackSink>(sink); // 부른 이름을 다 적는다
+  p.trackSink = fake<TrackSink>(sink); // 호출한 이름을 다 적는다
 
   trackState.enqueue(p, [t("D")]);
   trackState.enqueue(p, [t("E")], { front: true });
@@ -213,7 +216,7 @@ test("rewind: 대기열 반복에서 이전 곡(고리)을 누른 뒤 반복을 
   next("skip"); // 지금 C, 기록 A, B
   trackState.rewindRing(p);
   next("previous"); // 지금 B(고리로 되돌림), 기록은 그대로 A, B
-  p.loop = false;
+  p.loop = "off";
   assert.equal(trackState.rewind(p), A, "기록 끝의 B는 지금 곡이라 건너뛰고 A");
   next("previous");
   assert.equal(p.currentTrack, A);

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이전 실행이 남긴 자식 프로세스(POToken 서버, ffmpeg, yt-dlp)를 기동 시 종료한다.
 // 정리는 종료 핸들러와 exit 훅이 하지만, 창을 그냥 닫거나 강제로 끄거나 네이티브 충돌로 죽으면 그 둘이 돌지 않는다.
 // Windows는 Node가 직접 자식을 부모와 함께 끝나는 잡에 넣어 주지만 손자(yt-dlp.exe의 안쪽 프로세스, 그가 띄운 ffmpeg)는 빠지고,
@@ -91,7 +94,7 @@ const REAL: Boundary = {
   now: () => Date.now(),
 };
 
-/** 그 프로세스가 기록의 그것인가: 이름이 같고, 시작 시각이 맞다(둘 다 시계와 상관없는 시작 키가 있으면 그것으로) */
+/** 그 프로세스가 기록과 같은 프로세스인가: 이름이 같고, 시작 시각이 맞다(둘 다 시계와 상관없는 시작 키가 있으면 그것으로 본다) */
 function same(proc: Proc | undefined, who: ProcessIdentity): proc is Proc {
   if (!proc || !sameImage(proc.image, who.image)) return false;
   if (proc.startKey && who.startKey) return proc.startKey === who.startKey;

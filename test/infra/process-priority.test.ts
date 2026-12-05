@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/process-priority.ts: 기동 때 봇 우선순위를 한 단계 올리고(올랐는지는 다시 읽은 값으로 판단한다), 자식은 올리기 전의 우선순위로 돌린다.
 
 import { test, afterEach } from "node:test";
@@ -47,7 +50,7 @@ test("호출이 성공해도 값이 그대로면 오르지 않은 것으로 보�
   assert.deepEqual(rest, []);
 });
 
-test("우선순위를 올리다 오류가 나면 기동을 멈추지 않고 원인을 경고에 싣는다", () => {
+test("우선순위를 올리다 오류가 나면 기동을 멈추지 않고 원인을 경고에 담는다", () => {
   const result = raiseSelf("win32", fakeOs(PRIORITY_NORMAL, { fail: { info: { code: "EACCES" } } }));
   assert.equal(result.raised, false);
   assert.match(describe(result)[0]?.text ?? "", /설정 실패\(현재 "보통", EACCES\)/);
@@ -114,7 +117,7 @@ test("유닉스: 봇 우선순위를 올리지 못했으면 yt-dlp만 nice 10으
   assert.equal(childPriority(true), null);
 });
 
-test("자식의 우선순위는 바꿀 때만 그 pid로 setPriority를 부른다", () => {
+test("자식의 우선순위는 바꿀 때만 그 pid로 setPriority를 호출한다", () => {
   raiseSelf("linux", fakeOs(PRIORITY_NORMAL));
   const sys = fakeOs(PRIORITY_ABOVE_NORMAL);
   settleChild(4321, false, sys);

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/app/privileged-intents.ts: 기동이 앱 설정으로 특권 인텐트를 고르고, 거절되면 무엇을 켜면 되는지 알린다
 
 import { test, afterEach } from "node:test";

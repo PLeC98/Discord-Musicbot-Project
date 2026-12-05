@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 상태 탭의 최근 15분. 측정(infra/vitals)이 15초 구간을 닫을 때마다 한 점을 더한다.
 // 대시보드가 켜질 때 시작하므로 화면을 늦게 열어도 그래프가 차 있다
 

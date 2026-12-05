@@ -1,5 +1,8 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
-  <!-- 파비콘 한 크기의 팝업(추가하기, 변경): 이미지 업로드, 링크로 추가(봇이 대신 다운로드해 넘긴다), 기록(최근 FAVICON_HISTORY 개, 새것부터) -->
+  <!-- 파비콘 크기 하나의 팝업: 이미지 업로드, 링크로 추가(봇이 대신 다운로드한다), 기록(최근 FAVICON_HISTORY 개, 새것부터) -->
   <BaseDialog :open="open && entry != null" width="md" scroll class="flex flex-col gap-4" :aria-label="entry ? D.title(entry.size) : undefined" @close="open = false"
     ><template v-if="entry">
       <div class="flex flex-col gap-1">
@@ -32,7 +35,7 @@
         <p class="text-xs text-on-surface-variant mb-1">{{ H.desc(FAVICON_HISTORY) }}</p>
         <ul class="flex flex-col gap-1">
           <li v-for="one in entry.history" :key="one.id" class="relative">
-            <!-- 행을 누르면 그 이미지를 쓴다. 쓰고 있는 행은 칠하고 "사용 중". 삭제 버튼은 행 안 오른쪽 끝에 겹쳐 둔다(버튼 안에 버튼을 넣을 수 없어서 형제로) -->
+            <!-- 행을 누르면 그 이미지를 쓴다. 삭제 버튼은 버튼 안에 버튼을 넣을 수 없어 행 오른쪽 끝에 형제로 겹쳐 둔다 -->
             <button type="button" class="tap state-layer w-full flex items-center gap-3 rounded-(--r-row) py-2 pl-2 pr-12 text-left disabled:cursor-default" :class="one.id === entry.current ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container cursor-pointer'" :aria-current="one.id === entry.current" :disabled="busy || one.id === entry.current" @click="emit('use', one.id)">
               <span class="flex items-center justify-center size-16 shrink-0 rounded-xl bg-surface-container-highest">
                 <img :src="`/api/admin/appearance/favicon/${entry.size}/history/${one.id}`" alt="" :style="{ width: `${Math.min(entry.size, 64)}px`, height: `${Math.min(entry.size, 64)}px` }" />

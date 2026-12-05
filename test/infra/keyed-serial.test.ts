@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/keyed-serial.ts: 키마다 차례로 돌리기. 셋 이상이 와도 하나씩, 앞 작업 실패의 격리, 자기 것만 정리, 줄마다 따로
 
 import { test } from "node:test";
@@ -74,7 +77,7 @@ test("끝난 키는 지운다. 앞 작업이 끝날 때 뒤 작업의 꼬리를 
   assert.equal(serial.size, 0);
 });
 
-test("줄마다 따로다. 한 줄의 작업 안에서 다른 줄의 같은 키를 불러도 기다리지 않는다", async () => {
+test("줄마다 따로다. 한 줄의 작업 안에서 다른 줄의 같은 키로 호출해도 기다리지 않는다", async () => {
   const outer = keyedSerial();
   const inner = keyedSerial();
   const got = await outer.run("g", () => inner.run("g", async () => "안"));

@@ -1,9 +1,12 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/player.ts: 반복 모드 × 트랙 전이(자연 종료/스킵/이전곡) 계약
 // 지키는 것:
 //  1. 한 곡 반복 중 스킵은 현재 곡을 다시 틀고 대기열은 그대로다
 //  2. 대기열 반복 중 이전곡은 중단곡을 대기열에 복제하지 않는다
 //  3. 한 곡 반복 중 이전곡은 곡을 늘리지 않는다(두 곡이 번갈아 재생되지 않는다)
-// onTrackEnd/previous를 프로토타입 메서드로 불러 실 오디오/연결 없이 상태 전이만 검증한다.
+// onTrackEnd/previous를 프로토타입 메서드로 호출해 실 오디오/연결 없이 상태 전이만 검증한다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +26,7 @@ function makeTrack(title: string, duration = 100): QueuedTrack {
 
 type Options = { loop?: Loop; current?: QueuedTrack | null; queue?: QueuedTrack[]; history?: QueuedTrack[] };
 
-function makePlayer({ loop = false, current = null, queue = [], history = [] }: Options = {}) {
+function makePlayer({ loop = "off", current = null, queue = [], history = [] }: Options = {}) {
   // 튼 곡. 가짜 메서드가 this로 읽지 않게 바깥에 둔다
   const played: Array<{ title: string | null | undefined; ms: number }> = [];
   return fakePlayer(
@@ -49,7 +52,7 @@ function makePlayer({ loop = false, current = null, queue = [], history = [] }: 
       previousTracks: history,
       loop,
       queue,
-      autoplay: false,
+      autoplay: "off",
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
       _clearSilentStop: Player.prototype._clearSilentStop,
@@ -57,7 +60,7 @@ function makePlayer({ loop = false, current = null, queue = [], history = [] }: 
       _restartsOnPrevious: Player.prototype._restartsOnPrevious,
       guild: { id: "g1", client: null },
       releaseAudioProtection() {},
-      // 프로토타입을 잇지 않는 목이라 코드가 부르는 헬퍼(로그 문구용 포함)는 여기 나열한다
+      // 프로토타입을 잇지 않는 목이라 코드가 호출하는 헬퍼(로그 문구용 포함)는 여기 나열한다
       _trackLabel: Player.prototype._trackLabel,
       getCurrentTime: Player.prototype.getCurrentTime,
       _describeEnd: Player.prototype._describeEnd,

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원의 볼륨 값(loudness 표). 볼륨 정규화가 게인을 정할 때 쓴다. 키는 (오디오 키, 종류).
 // 종류: file(캐시 파일 전체를 잰 값), heard-full(처음부터 끝까지 들으며 잰 값), heard-part(일부만 들으며 잰 값, 라이브와 라디오에서 이전에 잰 값),
 // file-failed(측정에 실패한 캐시 파일. 게인에 쓰지 않고 다시 재지 않기 위한 표시).
@@ -27,7 +30,7 @@ type Rows = Partial<Record<Kind, Row>>;
 
 type DbRow = { audio_key: string; kind: Kind; integrated: number | null; true_peak: number | null; peak_p99: number | null; heard_sec: number | null; size_bytes: number | null; duration_sec: number | null; audio_version: string | null; algo: number; measured_at: number; used_at: number };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 
 const toRow = (r: DbRow): Row => ({
@@ -75,9 +78,8 @@ function recordFileFailed(audioKey: string, identity: Identity, now = Date.now()
 }
 
 /**
- * 들으며 잰 값을 저장한다. file 값이 있으면 저장하지 않는다. heard-full은 늘 교체하고, heard-part는 새 들은 양이
- * min(기존 들은 양, PART_REPLACE_SEC) 이상이거나 기존 값이 PART_STALE_MS보다 오래됐을 때만 교체한다(교체하지 않아도 마지막 사용 시각은 갱신한다).
- * 저장했으면 true
+ * 들으며 잰 값을 저장하고 저장했으면 true. file 값이 있으면 저장하지 않는다.
+ * heard-full은 늘 교체하고, heard-part는 PART_REPLACE_SEC나 PART_STALE_MS의 조건을 채울 때만 교체한다(교체하지 않아도 마지막 사용 시각은 갱신한다)
  */
 function recordHeard(audioKey: string, kind: "heard-full" | "heard-part", heard: { value: Measured; identity: Identity; heardSec: number }, now = Date.now()): boolean {
   const { heardSec } = heard;
@@ -94,7 +96,6 @@ function recordHeard(audioKey: string, kind: "heard-full" | "heard-part", heard:
   })();
 }
 
-/** 음원의 저장된 값들 */
 function rowsOf(audioKey: string): Rows {
   const rows = conn().prepare<[string], DbRow>("SELECT * FROM loudness WHERE audio_key = ?").all(audioKey);
   return Object.fromEntries(rows.map((r) => [r.kind, toRow(r)])) as Rows;
@@ -126,12 +127,12 @@ function fileMedian(): number | null {
   return value;
 }
 
-/** 메모리 캐시를 비운다(초기화로 표를 비운 뒤 부른다) */
+/** 메모리 캐시를 비운다(초기화로 표를 비운 뒤 호출한다) */
 function forgetMemory() {
   median = null;
 }
 
-/** UNUSED_MS 동안 쓰지 않은 행을 지운다. 하루에 한 번만 지운다(정기 정리에서 부른다). 지운 행 수 */
+/** UNUSED_MS 동안 쓰지 않은 행을 지운다. 하루에 한 번만 지운다(정기 정리에서 호출한다). 지운 행 수 */
 function pruneIfDue(now = Date.now()): number {
   if (now - prunedAt < 24 * 3600 * 1000) return 0;
   prunedAt = now;

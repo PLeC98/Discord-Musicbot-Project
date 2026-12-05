@@ -1,4 +1,7 @@
-// 로그 문구: 오디오 캐시와 바깥 서비스 캐시(cache 분류). 캐시 파일 정리, 용량 관리, 캐시 DB
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그 문구: 오디오 캐시와 바깥 서비스 캐시(cache 분류)
 
 const cache = {
   cacheFileRemoval: () => `오디오 캐시 파일 삭제`,
@@ -29,7 +32,7 @@ const cache = {
   loudnessPrune: () => `오래된 볼륨 값 지우기`,
   sessionTrackRow: () => `세션 트랙`,
   linkDataRow: () => `링크 데이터`,
-  /** 읽은 행의 형식이 맞지 않아 버렸다. what: 행 종류(sessionTrackRow, linkDataRow 라벨), where: 틀린 칸, key: 요청 키(없으면 null) */
+  /** 읽은 행의 형식이 맞지 않아 버렸다. what: 행 종류(sessionTrackRow, linkDataRow 라벨), where: 틀린 필드, key: 요청 키 */
   rowShapeInvalid: ({ what, where, key }: { what: string; where: string; key: string | null }) => `${what} 행의 형식이 올바르지 않아 무시(${where}): ${key ?? "없음"}`,
   sourceRecheck: ({ platform }: { platform: string }) => `${platform} 캐시 원본 재확인`,
   sourceRecheckFailed: ({ title, error }: { title: string; error: string }) => `원본 다시 확인 실패(${title}): ${error}`,

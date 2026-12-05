@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 키캡 이모지(1️⃣ #️⃣ *️⃣) 12개의 Twemoji 그림(디스코드가 올린 @discordapp/twemoji 의 SVG)을 화면과 같이 내준다.
 // 다른 이모지는 Musicbot Twemoji 글꼴(scripts/build-twemoji-font.ts)이 그린다. 키캡만 글꼴에서 뺐다: 글꼴이 숫자, #, * 를 들고 있으면
 // 본문의 숫자까지 이모지 글꼴 것으로 바뀐다. 이모지 하나를 칸에 그리는 자리(EmojiGlyph.vue)가 키캡만 이 그림을 쓴다.

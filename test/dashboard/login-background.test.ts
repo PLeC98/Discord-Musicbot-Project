@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/dashboard/routes/login-background.ts, login-background/store.ts, runner.ts: 로그인 배경의 상태 기계.
 // 단계 실행기는 테스트가 끝을 정하는 가짜다(단계마다 step으로 끝낸다). 썸네일 먼저, 인코딩 순서, 이전 배경, 한도, 막는 전이, 실패, 이어 하기를 본다
 
@@ -116,7 +119,7 @@ test("올리면 편집 전 단계를 하고 편집을 기다린다. 편집은 �
 
   assert.equal((await send("PUT", `/${id}/edit`, EDIT)).status, 200);
   one = await item(id);
-  // 편집을 적용하면 추산은 싣지 않고, 썸네일 전에는 걸지 않는다
+  // 편집을 적용하면 추산은 담지 않고, 썸네일 전에는 걸지 않는다
   assert.deepEqual([one.phase, one.stage, one.estimate, (await state()).current], ["encoding", "thumb", null, null]);
   assert.deepEqual(await codeOf(await send("PUT", `/${id}/edit`, EDIT)), [409, "background-not-editable"]);
   await step(id, { media: { stills: [1280], color: "#336699", scenes: [], rungs: {} } });
@@ -139,7 +142,7 @@ test("편집 적용: 어림이 남은 저장 공간보다 크면 막는다(같�
 test("앞 배경을 굽는 동안 적용한 배경은 썸네일까지 하고 굽기 순서를 기다린다. 취소하면 걸려 있던 앞 배경으로", async () => {
   const a = await ready("A");
   const b = await applied("B");
-  // B는 썸네일 전: A가 그대로
+  // B는 썸네일 전: A가 그대로다
   assert.deepEqual(await brief(), { current: a, previous: null, phases: { [b]: "encoding", [a]: "ready" } });
   await stepUntil(b, (one) => one.stage === "encode");
   assert.deepEqual([(await state()).current, (await state()).previous], [b, a]);
@@ -201,7 +204,7 @@ test("보관 0이면 지금 배경만 남는다. 최대 용량이 모자라면 �
   assert.deepEqual(await brief(), { current: c, previous: null, phases: { [c]: "ready" } });
 });
 
-test("이전 배경이 삭제된 뒤 인코딩을 취소하면 봇 프로필 그림으로", async () => {
+test("이전 배경이 삭제된 뒤 인코딩을 취소하면 봇 아바타로", async () => {
   const a = await ready("A");
   const b = await applied("B");
   await stepUntil(b, (one) => one.stage === "h264");
@@ -260,6 +263,46 @@ test("봇이 다시 시작하면 하던 단계부터 이어서 한다", async ()
   assert.deepEqual([one.phase, one.stage, one.resumed], ["encoding", "encode", true]);
   await stepUntil(b, (x) => x.phase === "ready");
   assert.equal((await item(b)).resumed, false);
+});
+
+test("기록 파일이 깨졌거나 형식 검사에서 떨어진 배경의 폴더는 삭제하지 않고 lost 폴더로 옮긴다. 목록을 믿을 수 있고 이름도 없는 폴더만 삭제한다", async () => {
+  const id = await upload();
+  await stepUntil(id, (one) => one.phase === "editing");
+  runner._reset();
+  useFakeExecutors();
+  const lost = () =>
+    fs.existsSync(path.join(DIR, "lost"))
+      ? fs
+          .readdirSync(path.join(DIR, "lost"))
+          .map((name) => name.replace(/^[0-9]+-/, ""))
+          .sort()
+      : [];
+  const index = path.join(DIR, "index.json");
+  const text = fs.readFileSync(index, "utf8");
+  const stray = "z".repeat(24);
+  fs.mkdirSync(path.join(DIR, stray));
+  store._useDir(DIR);
+  assert.deepEqual([store.items().length, fs.existsSync(path.join(DIR, stray)), lost()], [1, false, []]);
+
+  fs.writeFileSync(index, text.replace(/"fps": [0-9.]+/, '"fps": "모르는 형식"'));
+  store._useDir(DIR);
+  assert.deepEqual([store.items().length, fs.existsSync(path.join(DIR, id))], [0, false]);
+  assert.deepEqual(lost(), [id, "index.json.bak"].sort());
+
+  store.clearLost();
+  fs.mkdirSync(path.join(DIR, id));
+  fs.writeFileSync(index, "{ 깨짐");
+  store._useDir(DIR);
+  store.loaded();
+  assert.deepEqual(lost(), [id, "index.json"].sort());
+
+  // 파일을 읽지 못하면 치우지도 저장하지도 않는다
+  fs.mkdirSync(path.join(DIR, stray));
+  fs.mkdirSync(index);
+  store._useDir(DIR);
+  assert.equal(store.items().length, 0);
+  assert.throws(() => store.save());
+  assert.equal(fs.existsSync(path.join(DIR, stray)), true);
 });
 
 test("요청 검사: 크롭, 구간, 썸네일 장면, 영상 길이, 한도, 화면 값", async () => {

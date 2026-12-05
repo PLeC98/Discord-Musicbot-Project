@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 볼륨 슬라이더(M3). 숫자는 늘 두지 않고, 마우스를 올리거나 드래그하는 동안 핸들 위 말풍선에만 보인다(M3 값 표시).
        원래 크기(VOLUME_BASE)에 눈금을 둔다. 그 위는 증폭이다 -->
@@ -23,7 +26,7 @@ import { VOLUME_BASE, VOLUME_MAX } from "../../../src/rules/limits.ts";
 import { text } from "../text/index.ts";
 const T = text.player;
 
-// level은 보여 줄 볼륨. bubble이 거짓이면 말풍선을 두지 않는다(숫자를 따로 보여 주는 곳). 굵기는 m3-slider-thin(진행 막대와 같다)
+// level은 보여 줄 볼륨. bubble이 거짓이면 말풍선을 두지 않는다(숫자를 따로 보여 주는 곳)
 const props = withDefaults(defineProps<{ level: number; disabled?: boolean; bubble?: boolean }>(), { disabled: false, bubble: true });
 const emit = defineEmits<{ input: [value: string]; change: [value: string] }>();
 

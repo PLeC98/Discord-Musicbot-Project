@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 유튜브 쿠키(로그인된 세션 그 자체). 비밀 표(store/secrets)에 암호화해 두고, yt-dlp를 한 번 돌릴 때만 복호화해 파일로 쓴다.
 //
 // yt-dlp는 `--cookies FILE`을 읽고 끝나면서 고친 쿠키를 그 파일에 되쓴다. 그래서 실행마다 따로 파일을 주고(checkout),

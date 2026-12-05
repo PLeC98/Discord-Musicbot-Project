@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/ko-search.ts: 정규식 구현이 자모로 풀어 찾는 기준 구현(test/helpers/ko-search-reference)과 같은 판정, 같은 위치를 내고,
 // 검색어의 메타 문자는 글자 그대로 찾고, 악성 입력에서도 오래 걸리지 않는다
 import test from "node:test";
@@ -90,7 +93,7 @@ test("악성 입력: 같은 초성 음절이 이어진 긴 글에서 긴 자음 
   }
 });
 
-test("같은 검색어로 거듭 부르면 정규식을 다시 만들지 않는다", () => {
+test("같은 검색어로 거듭 호출하면 정규식을 다시 만들지 않는다", () => {
   const texts = Array.from({ length: 20_000 }, (_, i) => `곡 ${i} 재생 시작`);
   for (const q of ["ㅈㅅ", "재새", "없는 글"]) {
     const t = performance.now();

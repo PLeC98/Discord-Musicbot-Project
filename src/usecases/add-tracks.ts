@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import { Player } from "../player/player.ts";
 import * as songLookup from "../sources/lookup.ts";
 import * as guildSettings from "../store/guild-settings.ts";
@@ -17,6 +20,7 @@ import type { More, MoreState } from "../rules/more-choices.ts";
 import { capabilities as ffmpegCapabilities } from "../media/ffmpeg/path.ts";
 import { liveBlockReason } from "../rules/live-block-reason.ts";
 import { withSiteScheme } from "../rules/links.ts";
+import { inputKind } from "../rules/input-kind.ts";
 import { codeOf, errorKind, messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { canSend } from "../ui/channels.ts";
@@ -31,12 +35,12 @@ import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 import { bug } from "../infra/bug.ts";
 
-/** 곡 찾기에서 부르는 것 */
+/** 곡 찾기에서 호출하는 것 */
 type Lookup = Pick<typeof songLookup, "resolveQuery" | "getCollection">;
 /** 요청자로 받는 것: 디스코드 멤버, 사용자, 대시보드 세션 사용자, 세션 복구 스텁(이름 문자열) */
 type RequesterSource = string | { id?: string | null; displayName?: string | null; username?: string | null; tag?: string | null; user?: { displayName?: string | null; username?: string | null; tag?: string | null } } | null | undefined;
 
-/** 이름이 문구인 곡 요청 입구. 코드는 언어와 상관없어 로그의 sub에 쓰고, 요청 줄의 글에는 그 문구를 쓴다 */
+/** 이름이 문구인 곡 요청 진입점. 코드는 언어와 상관없어 로그의 sub에 쓰고, 요청 줄의 글에는 그 문구를 쓴다 */
 const NAMED_ENTRANCES = {
   "bot-channel": () => L.events.sourceBotChannel(),
   dashboard: () => L.player.sourceDashboard(),
@@ -45,21 +49,19 @@ const NAMED_ENTRANCES = {
   "search-results": () => L.player.sourceSearchResults(),
   more: () => L.player.sourceMore(),
 } satisfies Record<string, () => LogText>;
-/** 곡 요청 입구: 슬래시 명령은 "/<명령 이름>", 나머지는 NAMED_ENTRANCES의 코드 */
+/** 곡 요청 진입점: 슬래시 명령은 "/<명령 이름>", 나머지는 NAMED_ENTRANCES의 코드 */
 type Entrance = `/${string}` | keyof typeof NAMED_ENTRANCES;
 const isCommand = (entrance: Entrance): entrance is `/${string}` => entrance.startsWith("/");
-/** 요청 줄에 쓰는 입구 이름. 슬래시 명령은 그 이름 그대로 */
+/** 요청 줄에 쓰는 진입점 이름. 슬래시 명령은 그 이름을 그대로 쓴다 */
 const entranceLabel = (entrance: Entrance): string | LogText => (isCommand(entrance) ? entrance : NAMED_ENTRANCES[entrance]());
 
-// 곡 찾기. 진입점(명령, 이벤트, 대시보드)을 거쳐 부르는 테스트는 useLookup으로 가짜를 넘긴다(플레이어의 useBoundary와 같다)
+// 곡 찾기. 진입점을 거쳐 호출하는 테스트는 useLookup으로 가짜를 넘긴다
 let defaultLookup: Lookup = songLookup;
 function useLookup(fake: Lookup | null | undefined) {
   defaultLookup = fake ?? songLookup;
 }
 
-/**
- * 곡을 넣지 못했을 때의 원인 코드(code). 로그에 적고, 사용자 문장은 진입점이 ui/error-messages로 고른다. 곡 찾기, 재생이 예외를 던진 것이면 그 오류의 종류(kind)도
- */
+/** 곡을 추가하지 못했을 때의 원인 코드(code). 곡 찾기, 재생이 예외를 던진 것이면 그 오류의 종류(kind)도 단다 */
 type Refused = { code: string; kind?: Code; skipped?: number };
 const isRefused = (x: object): x is Refused => "code" in x;
 const kindOf = (error: unknown) => (error ? { kind: errorKind(error) } : {});
@@ -73,14 +75,12 @@ function liveBlock(track: TrackInfo, ffmpegReady: () => boolean): Refused | null
 }
 
 /**
- * 곡 추가 경로의 코어. 진입점(슬래시 명령, 전용 채널, 검색 선택, 대시보드)은
+ * 곡 추가 경로의 코어. 진입점은
  * 권한 검사와 응답 매체(responder)만 맡고 나머지는 전부 여기를 지난다.
  * 디스코드 상호작용도 HTTP 응답도 만들지 않고 결과 객체만 돌려준다.
  */
 
-/**
- * 요청자를 한 모양으로 접는다(GuildMember, 대시보드 세션 사용자, 세션 복구 스텁). 쓰는 쪽은 id, username, tag만 읽는다.
- */
+/** 요청자를 한 형식으로 접는다. 쓰는 쪽은 id, username, tag만 읽는다. */
 function toRequester(source: RequesterSource): Requester | null {
   if (!source) return null;
   if (typeof source === "string") return { id: null, username: source, tag: source };
@@ -133,7 +133,7 @@ async function resolveFallbackTextChannel(guild: Guild) {
 /**
  * 곡 추가/재생 요청. 검색어(query)나 이미 찾은 곡(tracks) 가운데 하나는 있어야 한다.
  * textChannel은 안내, 패널을 보낼 채널, voiceChannel은 붙을 음성 채널, single은 재생목록이어도 첫 곡만,
- * responder는 결과를 알리는 매체(기본: 무동작), source는 요청이 들어온 입구
+ * responder는 결과를 알리는 매체(기본: 무동작), source는 요청이 들어온 진입점
  */
 type PlaybackRequest = {
   guild: Guild;
@@ -157,14 +157,14 @@ type PlaybackResult = { success: false; code: string; kind?: Code; skipped?: num
 
 /** 이어 넣은 결과. 넣은 수, 목록의 남은 곡과 다음 위치(next) */
 type Continued = { added: number; skipped: number; total: number | null; remaining: number; next: (More & { batch: number }) | null };
-/** 이어 넣은 결과. 실패면 원인 코드(code), more-nothing-playable이면 받을 수 없어 뺀 곡 수(skipped)도 */
+/** 이어 넣기 결과. 실패면 원인 코드(code), more-nothing-playable이면 받을 수 없어 뺀 곡 수(skipped)도 단다 */
 type CollectionResult = { success: false; code: string; skipped?: number } | (PlaybackResult & Continued);
 
 /**
  * 곡 추가 요청: 추가할 곡과 추가 방식. 여러 곡이면 출처(collection)와 전체 곡 수(total)가 붙는다.
  * go는 서버별 실행 순서를 기다린 뒤, 곡을 추가하기 전에 하는 확인이다(대시보드: 세션 종료). 예외를 던지면 추가하지 않는다
  */
-type TrackData = { tracks: QueuedTrack[]; isPlaylist?: boolean; collection?: string | null; insertFirst?: boolean; insertAfterId?: string | null; total?: number | null; skipped?: number; queueLimited?: boolean; go?: () => void };
+type TrackData = { tracks: QueuedTrack[]; addedVia?: QueuedTrack["addedVia"]; isPlaylist?: boolean; collection?: string | null; insertFirst?: boolean; insertAfterId?: string | null; total?: number | null; skipped?: number; queueLimited?: boolean; go?: () => void };
 /**
  * 넣은 것. count는 넣은 곡 수(쉬던 플레이어에 곧바로 튼 곡도 센다), position은 넣은 첫 곡의 대기열 순번(1부터, 곧바로 틀었으면 null),
  * collection은 여러 곡의 출처 종류(한 곡이면 null), total은 출처 전체 곡 수(일부만 불러왔을 때), skipped는 받을 수 없어 뺀 곡 수, first는 넣은 첫 곡
@@ -173,18 +173,17 @@ type Placed = { count: number; position: number | null; collection: string | nul
 /** 추가 결과. 실패면 원인 코드(code), 오류가 있었으면 오류 종류(kind)도. placed는 넣은 곡 정보(대시보드가 그 자리에서 알림) */
 type AddResult = { success: true; dropped?: number; queueLimited?: boolean; placed?: Placed } | { success: false; code: string; kind?: Code; dropped?: number };
 
-// 곡 추가(queueTracks). 진입점을 거쳐 부르는 테스트는 useAdder로 가짜를 넘긴다(useLookup과 같다)
+// 곡 추가(queueTracks). 진입점을 거쳐 호출하는 테스트는 useAdder로 가짜를 넘긴다
 let defaultAdder: typeof queueTracks = (...args) => queueTracks(...args);
 function useAdder(fake: typeof queueTracks | null | undefined) {
   defaultAdder = fake ?? ((...args) => queueTracks(...args));
 }
 
-/** 곡을 넣을 목록. 찾은 결과거나 이미 찾은 곡. skipped는 출처가 받을 수 없어 뺀 곡 수(유튜브 재생목록의 삭제, 비공개 영상, 사운드클라우드 세트의 미리듣기, 지역 제한) */
+/** 곡을 추가할 목록. 찾은 결과거나 이미 찾은 곡. skipped는 출처에서 받을 수 없어 뺀 곡 수(삭제, 비공개 영상, 미리듣기, 지역 제한) */
 type Found = { isPlaylist: boolean; collection?: string | null; collectionId?: string | null; tracks: TrackInfo[]; total?: number | null; nextOffset?: number | null; skipped?: number; queueLimited?: boolean };
 
 async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<PlaybackResult> {
-  // 붙여 넣은 링크 앞뒤의 공백(NBSP, 전각 공백, BOM 포함)은 여기서 걷고, 스킴을 뺀 알려진 사이트 주소에는 https:// 를 붙인다(안 붙이면 그 글자로 검색한다).
-  // 곡 찾기와 링크 판정은 다듬은 글자를 받는다
+  // 붙여 넣은 링크 앞뒤의 공백(NBSP, 전각 공백, BOM 포함)을 제거하고, 스킴이 없는 알려진 사이트 주소에는 https://를 붙인다(안 붙이면 그 글자로 검색한다)
   const request = typeof asked.query === "string" ? { ...asked, query: withSiteScheme(asked.query.trim()) } : asked;
   const { guild, insertFirst = false, responder = silentResponder } = request;
   // 재생목록을 넣을 때 한 번에 들어가는 곡 수. 서버 설정(출처가 더 작게 자르면 그쪽), 더 넣기 선택지 단위이기도 하다
@@ -193,7 +192,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
   // 곡을 찾은 뒤에 플레이어를 만든다. 먼저 만들면 못 찾았을 때 연결도 곡도 없는 플레이어가 레지스트리에 남는다
   const checked = await findTracks(bot, request, batch);
   const who = toRequester(request.requester);
-  logRequest(request, who, isRefused(checked) ? checked : trimmed(checked, request.single));
+  logRequest(request, isRefused(checked) ? checked : trimmed(checked, request.single));
   if (isRefused(checked)) return { success: false, ...checked };
   // 기동 복원이 아직 이 서버에 오지 않았으면 먼저 복원한다(곧 되살아날 세션을 새 플레이어가 지우지 않게). 복원한 플레이어에 넣는다
   await waitForRestore(guild.id);
@@ -206,7 +205,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
 
   const trackData = trimmed(checked, request.single);
   withKnownLengths(trackData.tracks);
-  const toAdd: TrackData = { ...trackData, ...placement(request), go: request.go };
+  const toAdd: TrackData = { ...trackData, ...placement(request), addedVia: addedViaOf(request, trackData), go: request.go };
 
   const result = await defaultAdder(bot, guild.id, toAdd, who, responder);
   logOutcome(result, player);
@@ -216,7 +215,7 @@ async function requestPlayback(bot: Bot, asked: PlaybackRequest): Promise<Playba
   return { ...result, isPlaylist: trackData.isPlaylist, tracks: trackData.tracks, player, more: more && { ...more, batch } };
 }
 
-// 곡 찾기. 찾는 동안 봇이 붙을 음성 채널(요청의 채널, 없으면 플레이어가 기억한 채널)을 문맥에 싣는다(봇이 아직 음성 밖일 때 연령 제한 판정이 본다, sources/age-gate)
+// 곡 찾기. 찾는 동안 봇이 붙을 음성 채널(요청의 채널, 없으면 플레이어가 기억한 채널)을 문맥에 담는다(봇이 아직 음성 밖일 때 연령 제한 판정이 본다, sources/age-gate)
 function findTracks(bot: Bot, request: PlaybackRequest, batch: number) {
   const existing = bot.players.get(request.guild.id) ?? null;
   const target = request.voiceChannel ?? existing?.voiceChannel ?? null;
@@ -229,13 +228,13 @@ async function textChannelFor(bot: Bot, { guild, textChannel = null }: PlaybackR
   return resolveFallbackTextChannel(guild);
 }
 
-// 넣을 곡. 이미 찾은 곡이면 그대로, 검색어면 찾음. 넣을 수 없으면 원인 코드를 담은 Refused
+// 추가할 곡. 검색어면 찾는다. 추가할 수 없으면 원인 코드를 담은 Refused
 // 플레이어가 아직 없으면(곡을 찾은 뒤에 만든다) 빈 대기열로 센다
 async function tracksFor(player: Player | null, request: PlaybackRequest, batch: number): Promise<Found | Refused> {
   const found = request.tracks ? { isPlaylist: request.tracks.length > 1, collection: request.collection ?? null, tracks: request.tracks } : await search(player, request.query, request, batch);
   if (isRefused(found)) return found;
-  // 운영자가 직접 지정한 음원을 붙인다(재생목록, 검색 결과, 더 넣기, 대시보드, /search의 곡들. 링크 하나의 요청은 곡 찾기가 이미 붙였다).
-  // 막힌 것 필터링, 라이브 검사보다 먼저: 라이브, 예정 방송인 원래 영상도 지정한 음원이 있으면 막히지 않는다
+  // 운영자가 직접 지정한 음원을 붙인다(링크 하나의 요청은 곡 찾기가 이미 붙였다).
+  // 필터링과 라이브 검사보다 먼저 붙인다. 라이브, 예정 방송인 원래 영상도 지정한 음원이 있으면 막히지 않는다
   for (const track of found.tracks) pinnedSources.applyPin(track);
   return withoutBlocked(found, request.ffmpegReady);
 }
@@ -248,7 +247,7 @@ async function search(player: Player | null, query: string, { single = false, so
   const limit = single ? 1 : Math.max(1, Math.min(batch, room));
   // 로그의 하위 이름. 슬래시 명령의 "/"는 뺀다. 카테고리와 "/"로 이어 붙으므로 그대로 두면 track//play가 된다
   const found = await lookup.resolveQuery(query, `${source.replace(/^\//, "")}.resolveQuery`, { limit });
-  // 곡 찾기 중 예외(lookup-failed)는 곡 찾기가 오류 원문과 함께 이미 로그로 남김. 여기서는 원인 코드(code)와 오류 종류(kind)만 반환
+  // 곡 찾기 중 예외(lookup-failed)는 곡 찾기가 오류 원문과 함께 이미 남겼다. 여기서는 원인 코드와 오류 종류만 반환한다
   if (!found.success) return { code: found.code, ...kindOf(found.error), ...(found.skipped ? { skipped: found.skipped } : {}) };
 
   // 자리가 모자라 덜 불러왔는데 뒤에 곡이 더 있으면 알린다 (총 곡 수를 모르면 요청한 만큼 왔는지로 본다)
@@ -264,11 +263,11 @@ function withoutBlocked(found: Found, ffmpegReady = () => ffmpegCapabilities().o
   const firstBlock = blocked.find((why): why is Refused => Boolean(why));
   if (!firstBlock) return found;
   const playable = found.tracks.filter((_, i) => !blocked[i]);
-  // 전부 막혔으면 처음 막힌 곡의 이유를 반환
+  // 전부 막혔으면 처음 막힌 곡의 이유를 반환한다
   return playable.length === 0 ? firstBlock : { ...found, tracks: playable };
 }
 
-// 곡 길이는 처음 보일 때 정해진다(rules/duration-shown). 다운로드해 둔 음원이 있으면 출처가 준 길이 대신 그 음원을 잰 길이를 보인다.
+// 곡 길이는 처음 보일 때 정해진다(rules/duration-shown). 다운로드해 둔 음원이 있으면 출처가 준 길이 대신 그 음원을 잰 길이를 표시한다.
 // 스포티파이 곡은 스포티파이 길이를 들고 오는데, 틀 음원(찾아 둔 유튜브 영상)과 수 초씩 다를 수 있다
 function withKnownLengths(tracks: TrackInfo[]) {
   for (const track of tracks) {
@@ -279,19 +278,28 @@ function withKnownLengths(tracks: TrackInfo[]) {
 }
 
 // 재생목록에서 첫 곡만 (대시보드의 "한 곡만" 옵션)
+// 곡을 넣은 경로(청취 기록에 남긴다). 검색 결과에서 선택한 곡은 링크로 넣어도 검색이다
+function addedViaOf(request: PlaybackRequest, found: Found): NonNullable<QueuedTrack["addedVia"]> {
+  // 재생목록 이어 넣기는 한 곡만 남았어도 재생목록이다
+  if (found.isPlaylist || request.source === "more" || request.source === "dashboard-more") return "playlist";
+  if (request.source === "search-autocomplete" || request.source === "search-results") return "search";
+  return request.query && inputKind(request.query) === "search" ? "search" : "link";
+}
+
 function trimmed(found: Found, single = false): Found {
   return single && found.tracks.length > 1 ? { ...found, isPlaylist: false, collection: null, tracks: found.tracks.slice(0, 1) } : found;
 }
 
-// 넣을 위치. 적힌 것만 싣는다
+// 넣을 위치. 적힌 것만 담는다
 function placement({ insertFirst = false, insertAfterId = null }: PlaybackRequest) {
   return { ...(insertFirst ? { insertFirst: true } : {}), ...(insertAfterId ? { insertAfterId } : {}) };
 }
 
-// 조작 하나에 info 한 줄: 누가 무엇을 찾아 무엇이 선택됐나. 틀거나 넣기 전에 남겨, 곧바로 튼 곡의 "재생" 줄보다 앞선다
-function logRequest({ source = "/play", query, insertFirst = false }: PlaybackRequest, who: Requester | null, found: Found | Refused) {
+// 조작 하나에 info 한 줄: 검색어와 고른 곡. 틀거나 넣기 전에 남겨, 곧바로 튼 곡의 "재생" 줄보다 앞선다.
+// 요청한 사람은 적지 않는다(진단에 필요 없고, 개인 기록을 켜지 않은 사람의 청취 내역이 로그에 남는다)
+function logRequest({ source = "/play", query, insertFirst = false }: PlaybackRequest, found: Found | Refused) {
   const asked = query ?? null;
-  const head = { source: entranceLabel(source), who: nameOf(who), query: asked };
+  const head = { source: entranceLabel(source), query: asked };
   if (isRefused(found)) {
     log.info({ sub: "play" }, L.player.requestRefused({ ...head, cause: causeOf(found) }));
     return;
@@ -309,16 +317,12 @@ function whatOf({ isPlaylist, collection, tracks }: Found, asked: string | null)
 
 const isUrl = (text: string) => /^https?:\/\//i.test(text.trim());
 
-// 추가한 뒤의 로그. 추가하지 못했으면 원인을 info로. 추가했으면 대기열 상태는 추적용이라 debug로(곧바로 튼 곡은 "재생" 줄이 따로 남김).
-// 상한으로 일부를 뺀 것도 담긴 것이라 debug 줄에 싣는다. 사용자에게는 담은 안내가 말한다
+// 추가한 뒤의 로그. 추가하지 못했으면 원인을 info로, 추가했으면 대기열 상태는 추적용이라 debug로 남긴다.
+// 상한으로 일부를 뺀 것도 담긴 것이라 debug 줄에 담는다. 사용자에게는 담은 안내가 말한다
 function logOutcome(result: AddResult, player: Player) {
   if (result.success === false) log.info({ sub: "play" }, L.player.addFailed({ cause: causeOf(result) }));
   else log.debug({ sub: "play" }, L.player.addDone({ dropped: result.dropped ?? 0, queued: player.queue.length }));
 }
-
-const nameOf = (who: Requester | null) => who?.tag ?? who?.username ?? who?.id ?? "?";
-/** 로그에 적을 요청자 이름. 곡 요청 줄과 같게 */
-const requesterName = (source: RequesterSource) => nameOf(toRequester(source));
 
 const MORE_BATCH = 100;
 
@@ -346,7 +350,7 @@ const ignoreProgress = () => {
  *
  * 불러오는 곡 수는 누른 시점의 남은 자리와 출처의 클릭당 상한(perClick)으로 다시 자른다. 앵커(직전 마지막 곡)를 찾으려고 출처의 lookback만큼 앞에서부터
  * 불러오고, 찾으면 그 뒤부터, 못 찾으면 요청 위치부터 넣는다. 맨 앞에 넣었던 목록이면 앵커 곡 바로 뒤에 넣는다.
- * 곡은 배치로 나눠 불러오며 onProgress(불러온 수, 불러올 수)를 부른다. 대기열에는 다 불러온 뒤 한 번에 넣는다.
+ * 곡은 배치로 나눠 불러오며 onProgress(불러온 수, 불러올 수)를 호출한다. 대기열에는 다 불러온 뒤 한 번에 넣는다.
  */
 async function continueCollection(bot: Bot, request: CollectionRequest): Promise<CollectionResult> {
   const { guild, state } = request;
@@ -447,7 +451,7 @@ type FirstStart = { opened: Opened | null; failure: Refused | null; started?: Qu
 /** 대기열에 담은 것과 안내에 붙일 것 */
 type Addition = { queued: QueuedTrack[]; collection: string | null; insertFirst: boolean; position: number | null; notice: { dropped: number; skipped: number; total: number | null; queueLimited: boolean } };
 
-// 서버마다 한 번에 하나(infra/keyed-serial). 해석이 끝난 뒤의 담기만 줄 선다
+// 서버마다 한 번에 하나. 해석이 끝난 뒤의 곡 추가만 줄 선다
 const adding = keyedSerial();
 
 /** 곡을 서버의 플레이어에 담는다. 쉬고 있으면 첫 곡을 틀고 패널을 세우고, 나머지는 대기열에. responder: 결과를 알릴 매체 */
@@ -476,7 +480,7 @@ async function processTracks(bot: Bot, guildId: string, trackData: TrackData, re
  */
 type Outcome = { kind: "started"; opened: Opened; started?: QueuedTrack; addition: Addition } | { kind: "failed"; refused: Refused } | { kind: "queued"; addition: Addition };
 
-// 이번에 넣은 것. 곧바로 튼 첫 곡도 센다(재생목록에서 50곡을 불러왔으면 안내도 50곡).
+// 이번에 추가한 것. 곧바로 튼 첫 곡도 센다.
 // 첫 곡이 실패해 다음 곡으로 살렸으면 그 곡은 이미 대기열 몫에 들어 있다. 곧바로 틀었으면 첫 곡은 대기열에 없다(순번 없음)
 function placedOf(addition: Addition, started: QueuedTrack | undefined, opened: boolean): Placed {
   const tracks = started ? [started, ...addition.queued] : addition.queued;
@@ -507,7 +511,7 @@ async function place(panel: Panel, player: Player, trackData: TrackData, request
   const { tracks } = trackData;
   // 호출부(곡 찾기, 더 넣기)가 빈 결과를 거절한다
   if (tracks.length === 0) throw bug("추가할 곡이 없음");
-  const stamp = (track: QueuedTrack): QueuedTrack => ({ ...track, requestedBy: requester });
+  const stamp = (track: QueuedTrack): QueuedTrack => ({ ...track, requestedBy: requester, ...(trackData.addedVia ? { addedVia: trackData.addedVia } : {}) });
   const outcome = await startAndEnqueue(panel, player, trackData, tracks.map(stamp), responder);
 
   // 첫 곡도 다음 곡도 틀지 못했다. 실패를 돌려주면 진입점이 사용자에게 알린다.
@@ -541,7 +545,7 @@ const notJoined = (failure: Refused | null) => failure?.code === "voice-failed" 
 
 // 쉬던 플레이어에 첫 곡을 튼다
 async function startFirst(panel: Panel, player: Player, track: QueuedTrack, responder: Responder): Promise<FirstStart> {
-  // 음성에 먼저 붙는다. 첫 곡 지정은 DB에 쓰므로, 붙지 못했을 때 앞 플레이어가 남긴 세션(/join으로 이어 듣기)을 건드리지 않게
+  // 첫 곡 지정은 DB에 쓰므로, 붙지 못했을 때 앞 플레이어가 남긴 세션(/join으로 이어 듣기)을 건드리지 않게 음성에 먼저 붙는다
   if (!player.connection) {
     try {
       await player.voice.connect();
@@ -553,7 +557,7 @@ async function startFirst(panel: Panel, player: Player, track: QueuedTrack, resp
   player.takeOverSaved();
   trackState.setCurrent(player, track);
   const failure = await startPlayback(player);
-  // 그 곡에서 일시정지해 뒀다(다음 곡도 같은 이유로 안 된다, 원인 모를 실패가 이어짐). 곡을 지우지도 다음 곡을 열지도 않고 멈춘 패널을 세운다. 이유는 채널 알림이 말한다
+  // 그 곡에서 일시정지해 뒀다(다음 곡도 같은 이유로 안 되거나 원인 모를 실패가 이어졌다). 곡을 지우지도 다음 곡을 열지도 않고 멈춘 패널을 세운다. 이유는 채널 알림이 말한다
   if (failure?.code === "parked") return { opened: await openPanel(panel, player, track, responder), failure: null, started: track };
   if (failure) {
     // 실패한 곡으로는 패널을 세우지 않고 대기열에도 넣지 않는다(다시 틀어도 실패한다)
@@ -563,7 +567,7 @@ async function startFirst(panel: Panel, player: Player, track: QueuedTrack, resp
   return { opened: await openPanel(panel, player, track, responder), failure: null, started: track };
 }
 
-// 음성 채널에 연결하고 재생 시작. 실패면 원인 코드(붙지 못했으면 voice-failed 또는 bot-shutting-down, play()가 실패를 반환하면 그 code(없으면 play-failed), 예외를 던졌으면 play-threw). 붙지 못한 원인은 voiceLink가 로그로 남김
+// 음성 채널에 연결하고 재생을 시작한다. 실패면 원인 코드(붙지 못했으면 voice-failed 또는 bot-shutting-down, play()가 실패를 반환하면 그 code(없으면 play-failed), 예외를 던졌으면 play-threw)
 async function startPlayback(player: Player): Promise<Refused | null> {
   if (!player.connection) {
     try {
@@ -646,6 +650,6 @@ async function queueOnly(panel: Panel, player: Player, responder: Responder, { q
   return { success: true, dropped: notice.dropped, queueLimited: notice.queueLimited };
 }
 
-export { requestPlayback, continueCollection, queueTracks, toRequester, requesterName, ensurePlayer, resolveFallbackTextChannel, useLookup, useAdder };
+export { requestPlayback, continueCollection, queueTracks, toRequester, ensurePlayer, resolveFallbackTextChannel, useLookup, useAdder };
 export const _internals = { resolveFallbackTextChannel };
 export type { PlaybackRequest, RequesterSource, Entrance, Lookup, CollectionResult, TrackData, AddResult, Placed };

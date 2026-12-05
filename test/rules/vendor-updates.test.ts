@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/rules/vendor-updates.ts: 외부 도구(ffmpeg, bgutil)의 새 버전 판정과 기본값 고치기(scripts/check-vendor-updates.ts가 쓴다)
 
 import test from "node:test";
@@ -17,7 +20,7 @@ test("월말 autobuild만 고른다: 윤년 2월, 30일 달, 형식 밖은 아�
   assert.equal(isMonthEndBuild("autobuild-2026-09-30"), false);
 });
 
-test("ffmpeg: 지금 것보다 새 월말 태그 중 가장 새 것, 없으면 null", () => {
+test("ffmpeg: 현재 버전보다 새 월말 태그 중 가장 새 것, 없으면 null", () => {
   const tags = ["latest", "autobuild-2026-10-20-13-00", "autobuild-2026-09-30-13-08", "autobuild-2026-08-31-13-27", "autobuild-2026-07-31-12-58"];
   assert.equal(newerFfmpegRelease(tags, "autobuild-2026-08-31-13-27"), "autobuild-2026-09-30-13-08");
   assert.equal(newerFfmpegRelease(tags, "autobuild-2026-09-30-13-08"), null);

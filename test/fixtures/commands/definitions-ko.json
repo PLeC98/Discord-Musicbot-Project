@@ -226,19 +226,15 @@
         "type": 3,
         "choices": [
           {
-            "name": "켜기",
-            "value": "on"
-          },
-          {
-            "name": "끄기",
-            "value": "off"
+            "name": "상태 보기",
+            "value": "status"
           }
         ],
         "name": "action",
         "name_localizations": {
           "ko": "동작"
         },
-        "description": "켜기 또는 끄기 (비우면 지금 상태 표시)",
+        "description": "실행할 동작 (비우면 켜거나 꺼요)",
         "required": false
       }
     ],
@@ -271,6 +267,51 @@
     "type": 1
   },
   {
+    "options": [
+      {
+        "type": 3,
+        "choices": [
+          {
+            "name": "서버",
+            "value": "guild"
+          },
+          {
+            "name": "나",
+            "value": "me"
+          }
+        ],
+        "name": "target",
+        "name_localizations": {
+          "ko": "대상"
+        },
+        "description": "서버 리캡이나 내 리캡 (비우면 서버, DM에서는 나)",
+        "required": false
+      },
+      {
+        "type": 3,
+        "choices": [
+          {
+            "name": "이미지",
+            "value": "image"
+          },
+          {
+            "name": "자세한 글",
+            "value": "detail"
+          }
+        ],
+        "name": "view",
+        "name_localizations": {
+          "ko": "보기"
+        },
+        "description": "이미지 또는 자세한 글 (비우면 이미지)",
+        "required": false
+      }
+    ],
+    "name": "recap",
+    "description": "서버 리캡이나 내 리캡을 이미지나 자세한 글로 보여줘요",
+    "type": 1
+  },
+  {
     "options": [],
     "name": "join",
     "description": "봇을 음성 채널에 참가시켜요",
@@ -292,6 +333,30 @@
     "options": [],
     "name": "language",
     "description": "내 언어와 서버 언어를 정해요",
+    "type": 1
+  },
+  {
+    "options": [],
+    "name": "privacy",
+    "description": "내 청취 기록을 켜거나 끄고, 지금까지의 기록을 삭제해요",
+    "type": 1
+  },
+  {
+    "options": [
+      {
+        "autocomplete": true,
+        "type": 3,
+        "name": "time",
+        "name_localizations": {
+          "ko": "시간"
+        },
+        "description": "기록하지 않을 시간. 90분, 1시간 30분처럼 (비우면 6시간)",
+        "required": false,
+        "max_length": 20
+      }
+    ],
+    "name": "incognito",
+    "description": "지정한 시간 동안 내 청취 기록을 남기지 않아요 (비공개 세션)",
     "type": 1
   },
   {

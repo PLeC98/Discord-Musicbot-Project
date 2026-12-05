@@ -1,14 +1,17 @@
-// 직접 링크의 HLS: 재생목록을 읽고(rules/hls-playlist) 받을 세그먼트를 차례로 내놓는다. 받아 내보내는 것은 media/fragment-stream이 한다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 직접 링크의 HLS: 재생목록을 읽고(rules/hls-playlist) 받을 세그먼트를 순서대로 내놓는다.
 // 모든 요청(상위, 하위 목록, 세그먼트, 초기화 세그먼트, 키)이 SafeUrl(가드)을 지난다. ffmpeg는 주소를 보지 않는다.
 //   상위 목록   오디오 전용 하위 목록이 있으면 그것, 없으면 대역폭이 가장 낮은 화질(chooseMedia). 하위 목록을 한 번 더 받는다
-//   VOD        끝 표시(EXT-X-ENDLIST)가 있다. 시작 위치를 포함한 세그먼트부터, 끝까지 받으면 끝. 받은 크기의 합을 음원 크기 상한과 비교한다. 읽을 수 없는 바이트 구간이 있으면 열지 않는다
+//   VOD        끝 표시(EXT-X-ENDLIST)가 있다. 시작 위치를 포함한 세그먼트부터 받는다. 받은 크기의 합을 음원 크기 상한과 비교한다. 읽을 수 없는 바이트 구간이 있으면 열지 않는다
 //   라이브      끝에서 LIVE_EDGE 세그먼트 앞부터. 목록을 목표 길이마다 다시 받아(바뀌지 않았으면 그 절반 뒤) 순번으로 잇는다.
 //              끝 표시가 생기면 깨끗이 끝나고, 목록을 연달아 받지 못하면 오류로 끝난다(끝 판정이 방송 종료로 오인하지 않게).
 //              읽을 수 없는 바이트 구간은 그 세그먼트를 받을 차례에만 실패한다(이미 지나간 세그먼트는 상관없다)
 //   암호화     AES-128은 키를 받아 복호화하고(IV가 없으면 세그먼트 순번), 그 밖(SAMPLE-AES 등 DRM)은 거절한다. 초기화 세그먼트는 복호화하지 않는다
 // 바이트 구간(EXT-X-BYTERANGE)은 끝이 있는 Range로 받아 모은다. 구간을 무시하고 200으로 주는 서버면 그 구간만 잘라 쓴다(구간 끝이 세그먼트 상한 안일 때).
 // 구간 없는 세그먼트는 작고 빨리 오면 모으고(실패하면 처음부터 다시), 크거나 늦으면 모으지 않고 받는 쪽(media/direct-input)에 넘긴다(HlsPour).
-// 모으는 동안은 ffmpeg에 입력이 없어 재생 쪽 감시(끊김 10초, 버퍼링 15초)에 걸린다. 넘긴 세그먼트는 받는 쪽이 내보내고, 알린 크기가 있으면 끊긴 위치부터 잇는다
+// 모으는 동안은 ffmpeg에 입력이 없어 오래 모으면 재생 쪽 끊김 감시에 걸린다
 
 import crypto from "node:crypto";
 import type { Readable } from "node:stream";
@@ -41,7 +44,7 @@ type HlsPour = {
   get: StreamNet["getStream"];
   count(bytes: number): void;
 };
-/** media/fragment-stream의 출처 모양(레이어 순서상 그 타입을 쓰지 않는다). 넘긴 세그먼트는 받는 쪽이 내보낼 스트림으로 바꾼다 */
+/** media/fragment-stream의 출처 형식(레이어 순서상 그 타입을 쓰지 않는다) */
 type HlsFragments = {
   next(): Promise<HlsPart | null>;
   fetch(part: HlsPart, signal: AbortSignal, progress?: () => void): Promise<Buffer | HlsPour>;
@@ -70,7 +73,7 @@ const PART_ACCEPT: SafeUrl.Accept = { ...SafeUrl.DIRECT_LINK, contentType: /(?:)
 const RANGED_ACCEPT: SafeUrl.Accept = { ...PART_ACCEPT, maxBytes: SafeUrl.MAX_BYTES };
 /** 구간 없는 세그먼트. 크면 모으지 않고 스트리밍하니 파일 상한으로 연다 */
 const WHOLE_ACCEPT: SafeUrl.Accept = { ...PART_ACCEPT, maxBytes: SafeUrl.MAX_BYTES };
-/** 여는 쪽이 무응답 한도를 주지 않을 때(캐시 다운로드). 재생은 플레이어가 버티는 10초보다 짧게 준다 */
+/** 여는 쪽이 무응답 한도를 주지 않을 때(캐시 다운로드)의 기본값(ms) */
 const HLS_IDLE_MS = 10_000;
 /** 이보다 크거나 모으는 데 이보다 오래 걸리면(응답 헤더부터) 모으지 않고 넘긴다. 0.6Mbps에서 1MB가 버퍼링 감시(15초) 안이다 */
 const GATHER_MAX_BYTES = 1024 * 1024;
@@ -87,7 +90,7 @@ const ignore = () => {
   /* 받는 쪽이 오류를 따로 처리한다 */
 };
 
-/** 재시도해도 같은 실패(4xx, 상한, DRM) */
+/** 재시도해도 같은 실패(4xx, 상한, DRM)로 표시한다 */
 const permanent = (error: Error) => Object.assign(error, { permanent: true });
 /** 가드가 막은 요청(내부 주소, 크기 상한, 받는 형식)과 4xx로 거절한 요청은 재시도하지 않는다 */
 async function settled<T>(request: Promise<T>): Promise<T> {
@@ -143,7 +146,7 @@ function gather(body: Readable, signal: AbortSignal, progress: () => void): Prom
       cleanup();
       resolve({ head: Buffer.concat(chunks) });
     };
-    // 문자열 청크는 바이트로. 그 밖(객체)은 그 세그먼트의 실패로(이벤트 안에서 예외를 던지면 아무도 받지 못한다)
+    // 문자열 청크는 바이트로 바꾸고, 그 밖(객체)은 그 세그먼트의 실패로 둔다(이벤트 안에서 예외를 던지면 아무도 받지 못한다)
     const onData = (chunk: unknown) => {
       const piece = Buffer.isBuffer(chunk) ? chunk : typeof chunk === "string" ? Buffer.from(chunk) : null;
       if (!piece) {
@@ -318,7 +321,7 @@ function fragmentsOf(first: { playlist: MediaPlaylist; url: string }, { net, sle
     return parts;
   }
 
-  // 순서를 지킨다(미리 받기가 앞 세그먼트를 받는 중에 next를 부른다)
+  // 순서를 지킨다(미리 받기가 앞 세그먼트를 받는 중에 next를 호출한다)
   let chain: Promise<unknown> = Promise.resolve();
   async function takeNext(): Promise<HlsPart | null> {
     for (;;) {
@@ -371,7 +374,7 @@ function fragmentsOf(first: { playlist: MediaPlaylist; url: string }, { net, sle
   };
 }
 
-// ── 세그먼트 하나 받기 ──
+// 세그먼트 하나 받기
 
 /** 세그먼트를 받는 데 쓰는 것: 망, 무응답 한도, 기억하는 키, VOD 합계 */
 type PartNet = { net: StreamNet; idleMs: number; keyOf(url: string, signal: AbortSignal): Promise<Buffer>; count(bytes: number): void };
@@ -381,7 +384,7 @@ type Fetching = { signal: AbortSignal; progress: () => void; cipher: Cipher };
 
 async function fetchPart(ctx: PartNet, part: HlsPart, signal: AbortSignal, progress: () => void): Promise<Buffer | HlsPour> {
   if (part.range && part.range.length > PART_ACCEPT.maxBytes) throw permanent(logTextError(L.link.hlsPartRangeOverMax({ maxBytes: PART_ACCEPT.maxBytes })));
-  // 키를 먼저(세그먼트를 연 채 키를 기다리지 않게)
+  // 키를 먼저 받는다(세그먼트를 연 채 키를 기다리지 않게)
   const cipher = await cipherOf(ctx, part, signal);
   if (cipher) progress();
   const at = { signal, progress, cipher };
@@ -413,7 +416,7 @@ async function fetchWhole(ctx: PartNet, part: HlsPart, at: Fetching): Promise<Bu
 
 // 구간 세그먼트는 모은다. 응답이 시작한 위치(200이면 0, 206이면 Content-Range)에서 구간까지 건너뛰고 구간 길이만큼만 모은다.
 // 시작 위치의 206은 Content-Range가 없어도 받는다(청크 스트림의 처음 요청과 같다). 그 밖에 위치를 모르거나 구간 뒤에서 시작했으면 다른 바이트라 받지 않는다.
-// 구간 끝이 상한을 넘으면(구간을 무시한 200이 처음부터 보낼 때) 받지 않는다. 짧게 끝났으면 받은 만큼(파일 끝을 넘은 마지막 구간은 서버가 끝에서 자른다)
+// 구간 끝이 상한을 넘으면(구간을 무시한 200이 처음부터 보낼 때) 받지 않는다. 짧게 끝났으면 받은 만큼 쓴다(파일 끝을 넘은 마지막 구간은 서버가 끝에서 자른다)
 async function fetchRange(ctx: PartNet, part: HlsPart, range: ByteRange, at: Fetching): Promise<Buffer> {
   const body = await settled(ctx.net.getStream(part.url, undefined, { accept: RANGED_ACCEPT, signal: at.signal, bodyIdleMs: ctx.idleMs, from: range.offset, to: range.offset + range.length - 1 }));
   at.progress();
@@ -438,7 +441,7 @@ function finish(ctx: PartNet, bytes: Buffer, cipher: Cipher): Buffer {
   return cipher ? decrypt(bytes, cipher.key, cipher.iv) : bytes;
 }
 
-// 넘긴다. 이제 받는 쪽이 본문을 맡는다(본문의 실패는 받는 쪽 파이프라인이 처리한다. 그 전에 처리되지 않은 오류가 되지 않게 빈 리스너를 단다)
+// 넘긴 뒤로는 받는 쪽이 본문을 맡는다. 그 전에 본문의 오류가 처리되지 않은 오류가 되지 않게 빈 리스너를 단다
 function pourOf(ctx: PartNet, part: HlsPart, body: AudioStream, { head, totalBytes }: { head: Buffer | null; totalBytes: number | null }, at: Fetching): HlsPour {
   at.signal.throwIfAborted();
   body.on("error", ignore);

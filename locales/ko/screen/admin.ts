@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널 공통
 
 /** 권한 수준 오버라이드의 계층 라벨과 설명 */
@@ -17,7 +20,7 @@ const leaveConfirm = { title: "저장하지 않고 나갈까요?", body: "변경
 const tabs = {
   status: "봇 상태",
   guilds: "서버 관리",
-  db: "캐시 DB",
+  db: "DB 브라우저",
   logs: "실시간 로그",
   settings: "일반",
   youtube: "유튜브",
@@ -33,6 +36,8 @@ const tabs = {
   info: "봇 정보",
   dev: "개발자 옵션",
 };
-const failed = { status: "봇 상태를 불러오지 못했어요.", guilds: "서버 목록을 불러오지 못했어요." };
+/** 검색 팝업의 이름(화면에는 보이지 않고 화면 읽기 프로그램이 읽어 준다) */
+const searchTitle = "운영자 패널 검색";
+const failed = { status: "봇 상태를 불러오지 못했어요.", guilds: "서버 목록을 불러오지 못했어요.", bgutil: "bgutil 설치 상태를 확인하지 못했어요." };
 
-export { tiers, back, tabsLabel, unsavedTab, dbNotYet, leaveConfirm, tabs, failed };
+export { tiers, back, tabsLabel, unsavedTab, dbNotYet, leaveConfirm, tabs, searchTitle, failed };

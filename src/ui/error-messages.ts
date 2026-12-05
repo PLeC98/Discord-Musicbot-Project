@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "error" });
 import { errorKind } from "../rules/error-kind.ts";
@@ -7,13 +10,13 @@ import config from "../config/index.ts";
 import { isCode, type Code, type LooseProblem } from "../rules/problems.ts";
 import { L } from "../infra/log/text.ts";
 
-// 곡을 찾거나 추가하지 못한 결과. 여기서 읽는 필드만. code는 문제 목록의 코드이거나 흐름의 코드(lookup-failed, play-failed, play-threw 등),
+// 곡을 찾거나 추가하지 못한 결과(여기서 읽는 필드만 적는다). code는 문제 목록의 코드이거나 흐름의 코드(lookup-failed, play-failed, play-threw 등),
 // kind는 오류로 못 했을 때 그 오류의 종류, skipped는 받을 수 없어 뺀 곡 수
 type AddFailure = { code: string; kind?: Code; skipped?: number };
 // 오류가 던져져 못 한 흐름의 코드. 오류 종류를 모르면 unknown-error의 안내다
 const THROWN = new Set(["lookup-failed", "play-threw"]);
 
-/** 오류 → 사용자에게 보일 안내. T는 보낼 곳의 독자에 맞는 문구표(ui/language), 종류는 rules/error-kind가 구분한다 */
+/** 오류 → 사용자에게 보일 안내. T는 보낼 곳의 독자에 맞는 문구표 */
 function errorMessage(T: SharedText, error: unknown) {
   const code = errorKind(error);
   return T.errors.noticeFor(code, {}, T.errors.PLAIN, (names) => log.warn(L.error.noticeTemplateVarsMissing({ code, names: names.join(", ") })));

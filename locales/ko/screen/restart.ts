@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 봇 다시 시작(봇 상태 탭, 운영 설정값의 다시 시작해야 적용되는 값)
 
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";

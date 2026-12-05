@@ -1,7 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/player/registry.ts, src/player/idle-leave.ts: 지연 정리 타이머와 레지스트리. 버려진 플레이어의 늦은 타이머는 아무것도 하지 않고, 레지스트리는 같은 플레이어일 때만 뺀다.
-//
-// 대기열 소진 타이머는 트랙이 끝날 때마다 새로 예약된다. 늦게 깨어난 옛 타이머가 길드 키로 레지스트리에서 지우면
-// 그 사이 등록된 새 플레이어가 지워져, 소리는 나는데 /nowplaying, 대시보드는 "재생 중 없음"이 된다.
+// 늦게 깨어난 옛 대기열 소진 타이머가 길드 키로 빼면 새 플레이어가 빠져, 소리는 나는데 /nowplaying, 대시보드는 "재생 중 없음"이 된다
 
 import { test, before, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
@@ -60,9 +61,9 @@ function makePlayer(current: { title: string; duration: number } | null = { titl
       _endWaiters: new Set(),
       _resetFailures: Player.prototype._resetFailures,
       previousTracks: [],
-      loop: false,
+      loop: "off",
       queue: [],
-      autoplay: false,
+      autoplay: "off",
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
       guild: { id: GUILD, name: "TestGuild" },

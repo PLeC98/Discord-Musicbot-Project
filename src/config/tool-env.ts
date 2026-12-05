@@ -1,5 +1,7 @@
-// 외부 도구(yt-dlp, ffmpeg, POToken 서버, 설치 스크립트가 실행하는 git, npm, tar, tsc)에 넘기는 환경 변수.
-// 외부에서 다운로드한 코드(npm 의존성의 설치 스크립트, POToken 서버가 실행하는 BotGuard 코드, yt-dlp 플러그인)가 봇의 비밀값을 읽지 못하게 비밀값 환경 변수만 뺀다.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 외부 도구(yt-dlp, ffmpeg, POToken 서버, 설치 스크립트가 실행하는 git, npm, tar, tsc)에 넘기는 환경 변수. 받아 온 코드가 봇의 비밀값을 읽지 못하게 비밀값만 뺀다.
 // .env의 변수를 통째로 빼지 않는다: 운영자가 설정한 프록시, 인증서, PATH는 외부 도구에도 필요하다
 
 /** 설정 모듈이 환경 변수에서 읽는 비밀값. 설정 모듈이 새 비밀값을 읽게 되면 여기에 추가한다(test/config/tool-env가 검사한다) */

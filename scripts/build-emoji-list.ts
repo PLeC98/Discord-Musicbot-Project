@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대시보드 이모지 선택 목록을 만든다. 손으로 실행한다. postinstall이나 빌드에 걸려 있지 않다.
 //   node scripts/build-emoji-list.ts
 //
@@ -5,7 +8,7 @@
 // 그대로 옮겨 적은 파일이라, 선택하는 사람이 디스코드에서 보던 위치에서 찾을 수 있다.
 // 여기서는 거기에 두 가지를 붙인다.
 // - 단축명(:shushing_face:) → 이모지. 디스코드에서 복사하면 이 형식으로 붙는다.
-// - 해당 언어의 이름과 검색어. emojibase에서 해당 언어 데이터를 가져온다. 언어별 파일 하나(언어 폴더의 locales/<언어>/screen/emoji.ts)
+// - 해당 언어의 이름과 검색어(emojibase). 언어마다 locales/<언어>/screen/emoji.ts 파일 하나
 //
 // 그리고 Twemoji에 이미지 파일이 실제로 있는지 대조한다. 없는 것을 목록에 넣으면 그 셀만 깨져 보인다.
 // 실행에는 인터넷이 필요하다. 결과물은 저장소에 넣는다.
@@ -18,17 +21,17 @@ import * as prettier from "prettier";
 import { messageOf } from "../src/rules/error-kind.ts";
 
 const EMOJIBASE = "17.0.0";
-// 대시보드가 내주는 그림(디스코드가 올린 @discordapp/twemoji)과 같은 것을 본다. 설치된 패키지에서 읽어 어긋날 일을 없앤다
+// 대시보드가 내주는 이미지(디스코드가 올린 @discordapp/twemoji)와 같은 것을 본다. 설치된 패키지에서 읽어 어긋날 일을 없앤다
 import twemojiPackage from "../dashboard/node_modules/@discordapp/twemoji/package.json" with { type: "json" };
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { LANGUAGES, type TextLanguage } from "../src/rules/languages.ts";
 import type { EmojiGroupId } from "../dashboard/src/emoji-list/index.ts";
 import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
+import { EMOJI_LIST, spdxHeader } from "./spdx-header.ts";
 const TWEMOJI = twemojiPackage.version;
 const GIST = "https://gist.githubusercontent.com/rigwild/1b509bf69e2a2391f44aa5de3f05b006/raw/discord_emojis.min.json";
 const PICKER = path.join(import.meta.dirname, "data", "discord-emoji-picker.md");
-// 언어별 출력 파일(언어 폴더의 화면 문구 옆)
 const outFile = (language: TextLanguage) => path.join(PROJECT.root, "locales", language, "screen", "emoji.ts");
 // 원본의 분류 제목(디스코드 한국어 선택기) → 분류 id. 분류 이름은 화면 문구표에 있다
 const GROUP_IDS: Record<string, EmojiGroupId> = { 사람: "people", 자연: "nature", 음식: "food", 활동: "activities", 여행: "travel", 사물: "objects", 기호: "symbols", 국기: "flags" };
@@ -122,7 +125,7 @@ function rowOf(group: string, code: string, charOfCode: Map<string, string>, nam
   if (!found) return { dropped: asText(L.build.emojiNoMatch({ group, code })) };
 
   const info = named.get(key(found));
-  // 표준 표기로 바로잡는다. emojibase는 ⌚처럼 이미 그림으로 보이는 글자에도 VS16을 붙여 주는데,
+  // 표준 표기로 바로잡는다. emojibase는 ⌚처럼 이미 이미지로 보이는 글자에도 VS16을 붙여 주는데,
   // 그 형태는 RGI가 아니라 저장 검사(/^\p{RGI_Emoji}$/v)가 거부한다. 선택할 수는 있는데 저장은
   // 안 되는 항목이 생기므로, 통과하는 쪽을 선택해 담는다.
   const standard = info?.unicode || found;
@@ -162,6 +165,9 @@ async function writeList(language: TextLanguage, picker: ReturnType<typeof readP
 
   // 저장소의 서식 검사를 지나도록 prettier 설정대로 맞춰 쓴다
   const source = [
+    // 이름과 검색어는 emojibase-data(MIT)의 것이라 그 저작권과 라이선스를 함께 적는다
+    ...spdxHeader("line", EMOJI_LIST).trimEnd().split("\n"),
+    "",
     "// 자동 생성물. 손으로 고치지 않는다. scripts/build-emoji-list.ts를 고치고 다시 만든다.",
     "// 분류, 순서는 디스코드 선택기 그대로(분류 이름은 화면 문구표에서 id로 찾는다).",
     `// 이름, 검색어: emojibase-data@${EMOJIBASE} (MIT, ${locale}) + 디스코드 단축명`,

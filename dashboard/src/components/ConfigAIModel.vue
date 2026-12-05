@@ -1,12 +1,14 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <!--
-  AI 보조, 모델: 어디로(프로바이더, 주소, 키), 무엇을(모델) 부를지 한 카드, 연결 테스트, 모델 파라미터.
-  상태는 composables/ai-editor(ConfigAI가 내려 준다).
+  AI 보조, 모델: 어디로(프로바이더, 주소, 키), 무엇을(모델) 호출할지, 연결 테스트, 모델 파라미터.
 -->
 <template>
   <BaseCard icon="model_training" :title="TM.title">
     <div class="flex flex-col gap-4">
       <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
-        <label class="block">
+        <label class="block" data-search="ai-provider">
           <span :class="FIELD_LABEL">{{ TM.provider }}</span>
           <SingleSelect :model-value="on ? draft.provider : ''" :options="providerOptions" :placeholder="text.fields.pick" @update:model-value="pickProvider" />
         </label>
@@ -52,7 +54,7 @@
         <div>
           <span :class="FIELD_LABEL">{{ TM.model }}</span>
           <div class="flex items-center gap-2 flex-wrap">
-            <SingleSelect v-if="models.length && !manualModel" class="flex-1 min-w-40" :model-value="draft.model ?? ''" :options="modelChoices.map((one) => ({ value: one.id, label: one.label }))" @update:model-value="pickModel" />
+            <SingleSelect v-if="models.length && !manualModel" class="flex-1 min-w-40" :model-value="draft.model ?? ''" :options="modelChoices.map((one) => ({ value: one.id, label: one.label }))" :panel-min-width="MODEL_PANEL_MIN" @update:model-value="pickModel" />
             <input v-else :value="draft.model" :placeholder="TM.modelPlaceholder" :class="[FIELD, 'flex-1 min-w-40']" @input="draft.model = valueOf($event)" @change="rememberModel(draft.provider, draft.model)" />
             <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="loadingModels || refreshing" :aria-label="TM.refreshList" v-tooltip="TM.refreshList" @click="refreshList()"><Icon name="refresh" :size="20" :class="(loadingModels || refreshing) && 'animate-spin'" /></button>
             <label class="flex items-center gap-2 cursor-pointer shrink-0" v-tooltip="models.length ? '' : TM.manualTip">
@@ -165,6 +167,8 @@ import { useAiEditor } from "../composables/ai-editor.ts";
 const TT = text.ai.test;
 const TP = text.ai.params;
 const TM = text.ai.model;
+/** 모델 목록 패널의 최소 폭(px). 휴대폰에서 새로 고침, 직접 입력 스위치 때문에 버튼이 줄어들어도 패널은 넓게 열어 모델 이름이 보이게 한다 */
+const MODEL_PANEL_MIN = 360;
 
 const {
   NL,

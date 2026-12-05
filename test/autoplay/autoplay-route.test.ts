@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/autoplay/route.ts: 소스가 준 후보를 재생할 수 있는 트랙으로 바꾸고, 소스를 훑어 한 곡을 고른다.
 //
 // 여기서 지키려는 것은 어느 필드가 찼는지가 길을 정한다는 규칙이다.
-// 바깥 경계(소스, 유튜브 검색, 링크 데이터, AI 보조)는 넘겨 준다. 진짜로 부르지 않는다.
+// 바깥 경계(소스, 유튜브 검색, 링크 데이터, AI 보조)는 넘겨 준다. 진짜로 호출하지 않는다.
 
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +26,7 @@ type Found = { id: string; audioUrl?: string; url?: string; title: string; artis
 let ytResults: Found[] = [];
 let ytCalls: string[] = [];
 const ledger = new Map<string, { audioUrl: string; durationSec?: number }>();
-// 소스는 검색어가 있는 keyword만 흉내 낸다: ytResults를 검색 결과 후보로
+// 소스는 검색어가 있는 keyword만 흉내 내고 ytResults를 검색 결과 후보로 준다
 const deps: route.Deps = {
   search: async (query) => {
     ytCalls.push(query);
@@ -102,7 +105,7 @@ test("찾은 것이 TV 사이즈 립이면 음원으로 떨어진다. 음질만 
   assert.equal(track.platform, "direct", `${route.FULL_SEC}초 미만이면 음원을 쓴다`);
 });
 
-// 애니송 DB는 길이를 안 실어 보내고 가수 이름이 채널명과 같은 일도 드물어 확신 high로 가는 길이 막힌다.
+// 애니송 DB는 길이를 안 담아 보내고 가수 이름이 채널명과 같은 일도 드물어 확신 high로 가는 길이 막힌다.
 // "정크 단어가 없는 검색 1위"만으로는 medium이 붙는데, 음원을 이미 쥐고 있을 때는 그만큼으로는 부족하다.
 test("음원이 있는데 찾은 영상 제목에 곡 제목이 없으면 음원으로 떨어진다", async () => {
   ytResults = [{ id: "v1", audioUrl: "https://www.youtube.com/watch?v=v1", title: "다른 곡입니다", artist: "아무 채널", duration: 260 }];
@@ -295,7 +298,7 @@ test("소스가 표지를 안 주면 영상 썸네일을 쓴다", async () => {
   assert.equal(track.thumbnail, "https://i.ytimg.com/vi/v1/hq.jpg");
 });
 
-test("그림은 소리를 따라간다: 영상으로 틀면 소스가 표지를 줘도 영상 그림(영상 id로 만든다), 소스의 음원으로 틀면 소스의 표지", async () => {
+test("앨범아트는 소리를 따라간다: 영상으로 틀면 소스가 표지를 줘도 영상 썸네일(영상 ID로 만든다), 소스의 음원으로 틀면 소스의 표지", async () => {
   ytResults = [{ id: "abcdefghijk", audioUrl: "https://www.youtube.com/watch?v=abcdefghijk", title: "Song", artist: "Ch", duration: 240, thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" }];
   const viaVideo = await resolved({ artist: "Artist", title: "Song", durationSec: 240, thumbnail: "https://vocadb.net/cover.jpg", sourceKey: "vd:1" }, LIMITS);
   assert.equal(viaVideo.thumbnail, "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg");
@@ -331,11 +334,11 @@ test("제외 키워드: 키워드 출처에만, 출처 필드가 있으면 전�
   assert.equal(await route.pickTrack(cfg({ type: "keyword", keywords: ["a"], blockedKeywords: ["live"] }), [], only), null, "출처 필드의 말에 걸린다");
 });
 
-// AI 보조가 한 번 실패하면 같은 고르기의 나머지 판정은 다시 부르지 않는다. 그러려면 고르기 하나가 같은 것을 넘겨야 한다
+// AI 보조가 한 번 실패하면 같은 고르기의 나머지 판정은 다시 호출하지 않는다. 그러려면 고르기 하나가 같은 것을 넘겨야 한다
 test("고르기 하나의 판정은 모두 같은 고르기 표시를 받고, 고르기마다 새것이다", async () => {
   ytResults = ["v1", "v2", "v3"].map((id) => ({ id, audioUrl: `https://www.youtube.com/watch?v=${id}`, title: `Song ${id}`, artist: "Ch", duration: 240 }));
   const seen: unknown[] = [];
-  const before: unknown[] = []; // 부를 때의 실패 표시
+  const before: unknown[] = []; // 호출할 때의 실패 표시
   const failing: route.Deps = {
     ...deps,
     assist: {
@@ -566,18 +569,18 @@ test("키가 필요한 소스는 그 키가 있을 때만 쓴다", async () => {
   });
 });
 
-test("고를 때 키가 없는 소스는 부르지 않는다. 그런 소스뿐이면 곡이 없다(null)", async () => {
+test("고를 때 키가 없는 소스는 호출하지 않는다. 그런 소스뿐이면 곡이 없다(null)", async () => {
   const asked: string[] = [];
   const own = { ...deps, fetch: async (source: GenreSource) => (asked.push(source.type), []) };
   const lastfmOnly: route.PickConfig = { sources: [{ type: "lastfm", tags: ["rock"] } as GenreSource] };
   await withConfig({ sources: { lastfmKey: null } }, async () => {
     assert.equal(await route.pickTrack(lastfmOnly, [], own), null);
   });
-  assert.deepEqual(asked, [], "키가 없으면 소스를 부르지 않는다");
+  assert.deepEqual(asked, [], "키가 없으면 소스를 호출하지 않는다");
   await withConfig({ sources: { lastfmKey: "key" } }, async () => {
     await route.pickTrack(lastfmOnly, [], own);
   });
-  assert.deepEqual(asked, ["lastfm"], "키가 있으면 부른다");
+  assert.deepEqual(asked, ["lastfm"], "키가 있으면 호출한다");
 });
 
 test("스포티파이 재생목록 소스는 키 없이도 쓴다(재생목록, 아티스트는 익명 경로)", async () => {
@@ -585,4 +588,19 @@ test("스포티파이 재생목록 소스는 키 없이도 쓴다(재생목록, 
     assert.equal(sources.usable("spotify"), true);
     assert.equal(sources.needsOf("spotify"), null);
   });
+});
+
+test("청취 기록에 남길 후보 정보: 소스, 후보의 가수와 곡, 가수가 무엇인지, 소스가 따로 준 값, 유튜브에서 찾았으면 그 확신도", async () => {
+  ytResults = [{ id: "v1", audioUrl: "https://www.youtube.com/watch?v=v1", title: "Artist - Song", artist: "Artist", duration: 240 }];
+  // 이름만 주는 후보(유튜브에서 찾는다). 소스 종류는 설정 없이 쓸 수 있는 keyword로 두고 후보는 가짜로 넘긴다
+  const named: route.Deps = { ...deps, fetch: async () => [{ artist: "Artist", title: "Song", durationSec: 240, artistIs: "artist", meta: { year: 2020 }, sourceKey: "lf:1", sourceUrl: "https://last.fm/x", platform: "lastfm" }] };
+  const track = await route.pickTrack({ minDurationSec: 60, maxDurationSec: 3600, blockedKeywords: [], sources: [{ type: "keyword", keywords: ["아무거나"] }] }, [], named);
+  assert.ok(track);
+  const meta = track.requestMeta?.autoplay;
+  assert.equal(meta?.source, "keyword");
+  assert.equal(meta?.artist, "Artist");
+  assert.equal(meta?.title, "Song");
+  assert.equal(meta?.artistIs, "artist");
+  assert.equal(meta?.year, 2020);
+  assert.ok(typeof meta?.confidence === "string", "유튜브에서 찾은 곡은 확신도가 있다");
 });

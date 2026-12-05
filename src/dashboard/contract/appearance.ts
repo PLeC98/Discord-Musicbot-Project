@@ -1,5 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 서버와 화면이 주고받는 모양: 파비콘. 운영자 패널에서 크기 슬롯마다 올리고 교체하고 삭제한다. 이미지는 봇이 사람이 건드리지 않는 저장 위치에 둔다(dashboard/appearance)
-// contract/ 는 서버 경로가 이 모양으로 응답하고 화면이 타입으로 받는 곳이다. 브라우저도 부르므로 Node를 부르지 않는다
+// 브라우저도 읽으므로 Node를 import하지 않는다
 // 슬롯 크기와 다른 정사각형 이미지는 봇이 그 크기로 다시 만든다. 정사각형이 아니면 화면이 이미지 편집 대화상자로 잘라 올린다(봇은 래스터는 정사각형만 받는다)
 
 /** 파비콘을 내는 크기(탭 16, 32, 48, iOS 홈 화면 180, 매니페스트 192, 256, 512). GET /favicon/:size */
@@ -31,7 +34,7 @@ type FaviconSlot = {
 /**
  * GET /api/admin/appearance/favicon과 바꾸는 요청들의 응답. version은 바뀔 때마다 오른다(화면이 주소에 붙여 옛 이미지를 쓰지 않게).
  * PUT /favicon/:size(새 이미지, 본문은 이미지 그대로), PUT /favicon/:size/current { id }(기록의 이미지로 교체), DELETE /favicon/:size(비우기, 기록은 남김),
- * DELETE /favicon/:size/history/:id(기록에서 삭제). GET /favicon/:size/history/:id는 그 이미지를 슬롯 크기로(미리 보기).
+ * DELETE /favicon/:size/history/:id(기록에서 삭제). GET /favicon/:size/history/:id는 그 이미지를 슬롯 크기로 준다(미리 보기).
  * POST /favicon/fetch { url }은 링크의 이미지를 봇이 대신 다운로드해 그대로 넘긴다(화면이 받아 크기에 추가한다)
  */
 type FaviconSlots = { slots: FaviconSlot[]; version: number };

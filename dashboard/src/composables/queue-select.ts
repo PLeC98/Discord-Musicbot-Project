@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 대기열에서 여러 곡 고르기. 곡은 대기열 ID로 기억한다(목록이 바뀌어도 그 곡, 목록에서 사라지면 뺀다).
 // 마우스는 Ctrl(맥은 Cmd)+클릭으로 더하고 빼고, Shift+클릭으로 기준 곡부터 그 곡까지 더한다. 손가락은 길게 눌러 고르기를 시작한다.
 // 고르는 동안에는 그냥 눌러도 더하고 뺀다. 뺄 수 없는 곡(남이 넣은 곡 등)은 고르지 않는다
@@ -86,7 +89,7 @@ export function useQueueSelect<T extends Row>({ rows, selectable }: { rows: () =
     if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP_PX) cancelPress();
   }
 
-  /** 행 클릭. 고르기가 이 클릭을 썼으면 true(길게 누른 뒤의 click, 더하고 빼기). 행 안의 다른 동작(썸네일 크게 보기 등)은 false일 때만 */
+  /** 행 클릭. 고르기가 이 클릭을 썼으면 true(길게 누른 뒤의 click, 더하고 빼기). 행 안의 다른 동작(썸네일 크게 보기 등)은 false일 때만 한다 */
   function rowClick(e: MouseEvent, row: T): boolean {
     if (swallowClick) {
       swallowClick = false;

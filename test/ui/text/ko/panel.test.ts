@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // locales/ko/bot/panel.ts: 재생 패널의 글자를 모두 적어 둔다. 문장을 고치면 여기도 같이 고친다
 
 import { test } from "node:test";
@@ -19,13 +22,13 @@ test("모든 문장", () => {
       panel.queuedStatus(3),
       panel.segmentsStatus(2),
       panel.dashboardLink("https://music.example.com"),
-      panel.idle({ reason: "leave", dedicated: false }),
-      panel.idle({ reason: "queue-end", leavesAt: 1700000000000, dedicated: false }),
-      panel.idle({ reason: "joined", leavesAt: 1700000000000, dedicated: true }),
-      panel.idle({ reason: "stop", dedicated: true }),
-      panel.idle({ reason: "stop", dedicated: false }),
-      panel.ended(),
-      ...["alone-timeout", "kicked", "stage-ended", "stage-disconnect", "operator-leave", "voice-lost", "channel-gone", "fault", "stop", "leave"].map((cause) => panel.cutOff(cause)),
+      panel.idle({ reason: "leave", dedicated: false, join: "`/join`", play: "`/play`" }),
+      panel.idle({ reason: "queue-end", leavesAt: 1700000000000, dedicated: false, join: "`/join`", play: "`/play`" }),
+      panel.idle({ reason: "joined", leavesAt: 1700000000000, dedicated: true, join: "`/join`", play: "`/play`" }),
+      panel.idle({ reason: "stop", dedicated: true, join: "`/join`", play: "`/play`" }),
+      panel.idle({ reason: "stop", dedicated: false, join: "`/join`", play: "`/play`" }),
+      panel.ended("`/play`"),
+      ...["alone-timeout", "kicked", "stage-ended", "stage-disconnect", "operator-leave", "voice-lost", "channel-gone", "fault", "stop", "leave"].map((cause) => panel.cutOff(cause, { join: "`/join`", play: "`/play`" })),
     ],
     [
       "🎵 현재 재생 중",

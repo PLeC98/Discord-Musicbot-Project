@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 운영자 패널: 설정(일반) 탭의 디스코드 명령 카드
 
 const title = "디스코드 명령";

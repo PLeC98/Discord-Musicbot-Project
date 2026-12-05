@@ -1,7 +1,10 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/stream-url.ts: 재생용 스트림을 어디서 가져올지 선택하는 곳. 곡이 어디서 왔는지(platform)가 아니라 음원 주소가 정한다.
 //
 // platform은 youtube/spotify/soundcloud/direct 말고도 자동재생 소스 이름(vocadb, lastfm, lbradio, touhoudb 등)이 온다.
-// 모르는 platform을 던지면 캐시에 없는 곡만 실패해 "두 곡은 되다가 갑자기 안 되는" 모양으로 나타난다.
+// 모르는 platform일 때 예외를 던지면 캐시에 없는 곡만 실패해 "두 곡은 되다가 갑자기 안 되는" 모양으로 나타난다.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -46,7 +49,7 @@ test("담을 때 라이브로 적은 직접 링크(인터넷 라디오)는 라�
   assert.equal(got.liveStatus, "is_live");
 });
 
-test("서술자에는 받은 음원 주소의 키가 실린다. 링크 데이터의 영상이 내려가 다시 찾았으면 새 영상의 키다", async () => {
+test("서술자에는 받은 음원 주소의 키가 담긴다. 링크 데이터의 영상이 내려가 다시 찾았으면 새 영상의 키다", async () => {
   const got = await streamUrl.getStream({ platform: "youtube", audioUrl: "https://www.youtube.com/watch?v=keykeykey01" }, { youtube });
   assert.equal(got.audioKey, "yt:keykeykey01", "CDN 주소(fake)가 아니라 음원 주소로 센다");
 

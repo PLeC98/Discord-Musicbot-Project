@@ -1,8 +1,8 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/loudness-meter.ts: 재생 중 측정 단계(BS.1770 순간 볼륨과 100ms 샘플 피크)
-//
-// 지키는 것: EBU Tech 3341 기준 신호(1kHz 사인파 -23 dBFS 스테레오)가 -23.0 LUFS. 블록은 100ms마다, 끝난 위치(채널당 샘플 수)와 함께 처음 400ms 뒤부터 나온다.
-// 청크가 1바이트씩, 홀수 길이로 와도 같은 블록이 나오고 청크는 손대지 않고 넘긴다. 깨진 샘플은 무음으로 보고 뒤의 블록을 망치지 않는다.
-// 무음이 이어져도 느려지지 않는다. 탭이 측정하라고 할 때만 재고, 다시 켜면 새로 시작한다.
+// EBU Tech 3341 기준 신호가 -23.0 LUFS, 블록은 400ms 뒤부터 100ms마다, 청크 크기와 깨진 샘플에 상관없이 같은 블록, 탭이 측정하라고 할 때만 잰다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

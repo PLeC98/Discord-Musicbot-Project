@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 볼륨 슬라이더. 드래그하는 동안 그 값으로 바로 틀고, 보이는 값도 드래그 중인 값이다.
 //
 // 요청은 한 번에 하나씩, 앞 요청을 보낸 뒤 MIN_GAP_MS가 지나야 다음을 보낸다. 그사이 움직인 것은

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 재생목록 소스(스포티파이, 유튜브).
 
 import { rand } from "./http.ts";
@@ -17,12 +20,12 @@ async function spotify(source: GenreSource): Promise<Candidate[]> {
   const total = Number(head?.total) || 0;
   const offset = total > PLAYLIST_PAGE ? rand(total - PLAYLIST_PAGE) : 0;
   const part = await spotifySource.getCollection(source.url, { offset, limit: PLAYLIST_PAGE });
-  return (part?.tracks || []).flatMap((t) => (t.title && t.artist ? [{ ...t, title: t.title, artist: t.artist }] : [])).map((t) => ({ artist: t.artist, title: t.title, durationSec: Number(t.duration) || undefined, thumbnail: t.thumbnail, sourceUrl: t.pageUrl || undefined, platform: "spotify", sourceKey: t.requestKey || `${t.artist}|${t.title}` }));
+  return (part?.tracks || []).flatMap((t) => (t.title && t.artist ? [{ ...t, title: t.title, artist: t.artist }] : [])).map((t) => ({ artist: t.artist, title: t.title, durationSec: Number(t.duration) || undefined, thumbnail: t.thumbnail, sourceUrl: t.pageUrl || undefined, platform: "spotify", artistIs: "artist" as const, sourceKey: t.requestKey || `${t.artist}|${t.title}` }));
 }
 
 async function youtube(source: GenreSource): Promise<Candidate[]> {
   if (!source.url) return [];
-  // 목록을 불러오지 못하면 그 원인(없는, 비공개 목록, 네트워크)를 단 채로 예외를 던진다
+  // 목록을 불러오지 못하면 그 원인(없는 목록, 비공개 목록, 네트워크)을 단 채로 예외를 던진다
   const head = await youtubeSource.getPlaylist(source.url, { offset: 0, limit: 1 });
   if (!head) throw logTextError(L.autoplay.playlistSourceEmpty());
   // 믹스(RD…)는 total이 null이다. 끝이 없어 무작위 오프셋을 쓸 수 없다
@@ -31,8 +34,8 @@ async function youtube(source: GenreSource): Promise<Candidate[]> {
 
   const offset = total > PLAYLIST_PAGE ? rand(total - PLAYLIST_PAGE) : 0;
   const part = await youtubeSource.getPlaylist(source.url, { offset, limit: PLAYLIST_PAGE });
-  // 영상이 곧 곡이라 youtubeMatch를 거치지 않고 주소를 그대로 쓴다. 가수 자리는 올린 채널명(getPlaylist). 영상 주소가 곧 요청 키다
-  return (part?.tracks || []).flatMap((t) => (t.audioUrl && t.title && !t.isLive ? [{ title: t.title, artist: t.artist || undefined, durationSec: Number(t.duration) || undefined, youtubeUrl: t.audioUrl, thumbnail: t.thumbnail, sourceKey: t.requestKey ?? t.audioUrl }] : []));
+  // 영상이 곧 곡이라 youtubeMatch를 거치지 않고 주소를 그대로 쓴다. 가수 자리에는 올린 채널명이 들어간다. 영상 주소가 곧 요청 키다
+  return (part?.tracks || []).flatMap((t) => (t.audioUrl && t.title && !t.isLive ? [{ title: t.title, artist: t.artist || undefined, durationSec: Number(t.duration) || undefined, youtubeUrl: t.audioUrl, thumbnail: t.thumbnail, artistIs: "channel" as const, sourceKey: t.requestKey ?? t.audioUrl }] : []));
 }
 
 export { spotify, youtube };

@@ -1,5 +1,7 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 음원 하나를 원본에서 재생할 수 있는지의 마지막 결과(source_checks). 재생 테스트, 캐시의 다시 확인과, 직접 지정한 음원이 재생에 실패한 것이 남긴다. 키는 audioKeyOf(음원 주소).
-// 캐시 DB의 재생 테스트 열이 읽는다. 오디오 캐시 초기화의 곡 찾기 기록(ledger)에 든다.
 
 import { cacheDb } from "./cache-db.ts";
 
@@ -7,7 +9,7 @@ import { cacheDb } from "./cache-db.ts";
 type Check = ({ ok: true; at: number } | { ok: false; code: string; at: number }) & { version?: string | null };
 type CheckRow = { audio_key: string; ok: number; code: string | null; checked_at: number; version: string | null };
 
-// 열기 전에 부르면 예외를 던진다
+// 열기 전에 호출하면 예외를 던진다
 const conn = () => cacheDb.get();
 const toCheck = (row: CheckRow | undefined): Check | null => (row ? { ...(row.ok ? { ok: true as const, at: row.checked_at } : { ok: false as const, code: row.code ?? "failed", at: row.checked_at }), ...(row.version ? { version: row.version } : {}) } : null);
 

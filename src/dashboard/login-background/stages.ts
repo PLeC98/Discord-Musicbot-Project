@@ -1,4 +1,7 @@
-// 로그인 배경의 단계 실행기를 runner에 단다(봇이 켜질 때 한 번). 단계마다 맡은 모듈: 다운로드 source(유튜브는 youtube), 미리보기와 크기 추산 preview, 장면 띠 strip, 고해상도 다운로드 youtube, 썸네일과 정지 그림 stills, 장면 색 tones, 인코딩과 마무리 encode
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// 로그인 배경의 단계 실행기를 runner에 단다(봇이 켜질 때 한 번).
 import { useExecutors, useRecounter } from "./runner.ts";
 import { receive } from "./source.ts";
 import { preview, recount } from "./preview.ts";

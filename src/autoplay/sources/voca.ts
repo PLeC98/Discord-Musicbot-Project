@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // VocaDB 계열(VocaDB, UtaiteDB, TouhouDB) 소스.
 
 import logger from "../../infra/log/logger.ts";
@@ -24,7 +27,7 @@ type Artist = { id?: number; name?: string; artistType?: string; names?: Array<{
 
 const VOCA_PAGE = 50;
 
-// 곡 검색은 오래 기다린다. 가수를 걸면 저쪽이 느리고 30초에서 끊으므로(500) 그보다 조금 길게 잡아 저쪽 답을 받는다.
+// 곡 검색은 오래 기다린다. 가수를 걸면 VocaDB가 느리고 30초에서 끊으므로(500) 그보다 조금 길게 잡아 VocaDB 응답을 받는다.
 // 다음 곡은 곡이 도는 동안 미리 선택하고 풀이 한 시간 가므로 기다려도 티가 안 난다.
 const VOCA_TIMEOUT_MS = 35_000;
 
@@ -156,7 +159,7 @@ function sameName(items: Artist[], name: string) {
 }
 
 // ── 자동완성 ──────────────────────────────────────────────────────────────
-// 편집기가 입력란에 입력하는 동안 후보를 보인다. 가수는 대표 이름을 입력하므로 이름 풀기(sameName)가 첫 단계에서 맞는다.
+// 편집기가 입력란에 입력하는 동안 후보를 보여 준다. 가수는 대표 이름을 입력하므로 이름 풀기(sameName)가 첫 단계에서 맞는다.
 // 입력하는 동안이라 오래 기다리지 않는다
 const SUGGEST_MAX = 8;
 const SUGGEST_TIMEOUT_MS = 8000;
@@ -216,6 +219,7 @@ function candidateOf(song: Song, type: Site): Candidate | null {
     thumbnail: song.thumbUrl || null,
     sourceUrl: `https://${VOCA_HOSTS[type]}/S/${song.id}`,
     platform: type,
+    artistIs: "artist" as const,
     sourceKey: `${type}:${song.id}`,
   };
 }

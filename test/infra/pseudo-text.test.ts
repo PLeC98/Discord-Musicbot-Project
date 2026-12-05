@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/infra/pseudo-text.ts: 테스트 언어. 한글 음절만 영문자로 바꾸고 글자 수를 지키며, 두 번 바꿔도 같다
 
 import { test } from "node:test";

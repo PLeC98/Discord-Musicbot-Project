@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/audio-cache.ts: 캐시 초기화와 재생 중인 곡.
 //
 // 초기화는 파일이 남은 곡(재생 중이라 잠긴 파일)의 행을 남긴다. 행만 사라지면 다음 재생이 "이미 캐시됨"으로 보고

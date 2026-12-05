@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 이미지 편집 창의 90도 회전, 좌우 반전(앱 이모지 편집 면, 로그인 배경 편집 창).
 // 원본을 시계 방향으로 돌리고(rotate) 그다음 좌우로 뒤집은(flip) "돌린 이미지" 위에서 영역을 다룬다. 봇도 같은 차례로 적용한다.
-// 이미지 요소는 원본 그대로 두고 CSS로 돌려 보인다(움직이는 GIF, WebP, 영상이 그대로 움직인다)
+// 이미지 요소는 원본 그대로 두고 CSS로 돌려 보여 준다(움직이는 GIF, WebP, 영상이 그대로 움직인다)
 
 type Rotation = 0 | 90 | 180 | 270;
 type Turn = { rotate: Rotation; flip: boolean };

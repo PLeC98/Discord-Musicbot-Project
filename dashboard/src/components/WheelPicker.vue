@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <template>
   <!-- 돌려서 선택하는 휠(알람 앱처럼). 세 줄이 보이고 가운데가 선택한 값. 끝에서 처음으로 이어진다(같은 값을 다섯 벌 늘어놓고 가운데 벌로 되돌린다).
        마우스 휠은 한 번 굴리면 step 만큼(OS, 브라우저의 스크롤 양과 상관없이). 가운데를 누르면 그 자리가 입력란이 되어 직접 입력한다(Enter, 다른 곳을 누르면 반영, Esc는 취소) -->
@@ -38,7 +41,7 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { scrollMotion } from "../utils/motion.ts";
 
-/** count: 값의 수(0 ~ count-1, 시 24, 분 60). first: 보이는 첫 숫자(값 0이 보이는 글자. 월, 일은 1). step: 마우스 휠 한 번에 움직이는 양(그 배수로 맞춘다). big: 한 줄 40px, 글자 24px(남는 자리가 넓을 때) */
+/** count: 값의 수(0 ~ count-1). first: 값 0일 때 보이는 수(월, 일은 1). step: 마우스 휠 한 번에 움직이는 양(그 배수로 맞춘다). big: 남는 자리가 넓을 때 크게 그린다 */
 const props = withDefaults(defineProps<{ modelValue: number; count: number; label: string; first?: number; step?: number; big?: boolean }>(), { first: 0, step: 1, big: false });
 const emit = defineEmits<{ "update:modelValue": [value: number] }>();
 

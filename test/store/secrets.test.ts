@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/store/secrets.ts: 비밀값은 암호화해 두고, 묶인 곳, 같은 키에서만 복호화된다. 화면용 상태에는 값이 없다
 
 import { test, after, beforeEach } from "node:test";

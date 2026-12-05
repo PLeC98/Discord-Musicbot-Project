@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 진짜 Player를 세워 play()를 끝까지 돌리는 하네스.
 //
 // 다른 테스트는 가짜 객체에 메서드를 빌려 붙여 일부만 테스트하므로, 생성자와 협력자가 다 얽힌
@@ -8,7 +11,7 @@
 //                                          만드는 플레이어도 같은 가짜를 쓴다
 //   캐시 DB                                진짜 audioCache를 임시 DB로. "캐시 DB에 무엇을 적었나"를 그대로 본다
 //   다운로드, SponsorBlock, 유튜브 매칭   테스트마다 behavior에 적은 것을 반환한다(바깥 경계로 넘긴다)
-//   음성 연결, 세션 저장, 예열            연결은 붙은 것으로, 저장은 부른 것만 기록한다
+//   음성 연결, 세션 저장, 예열            연결은 붙은 것으로, 저장은 호출한 것만 기록한다
 //
 // node --test는 테스트 파일마다 프로세스를 따로 실행하므로 여기서 바꾼 것이 다른 테스트 파일로 새지 않는다.
 
@@ -27,7 +30,7 @@ import type { Boundary } from "../../src/player/player.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 import type { DownloadTrack } from "../../src/media/cache-download.ts";
 import type { ChunkedOptions } from "../../src/media/chunked-stream.ts";
-import type { SeekRequest, SeekAnswer } from "../../src/media/seek-start.ts";
+import type { SeekRequest, SeekAnswer, DirectSeekRequest, DirectSeekAnswer } from "../../src/media/seek-start.ts";
 import { startOf, type FragmentOptions } from "../../src/media/fragment-stream.ts";
 import type { StreamInfo } from "../../src/sources/stream-url.ts";
 import type { Segments } from "../../src/sources/sponsor-block.ts";
@@ -56,6 +59,7 @@ const calls = {
   resources: [] as FakeResource[],
   chunked: [] as ChunkedOptions[],
   seeks: [] as SeekRequest[], // 인덱스로 받기 시작할 위치를 조회한 요청
+  directSeeks: [] as DirectSeekRequest[], // 직접 링크 파일의 색인을 조회한 요청
   chunkedStreams: [] as Array<PassThrough & { received: number; resuming: boolean }>, // 청크 스트림 가짜. 받은 양, 이어받는 중인가는 테스트가 정한다
   fragments: [] as FragmentOptions[], // 세그먼트 스트림을 연 요청
   fetches: [] as Array<{ url: string; init: FetchInit }>,
@@ -185,7 +189,7 @@ function spawnFfmpeg(args: string[], label: string) {
   calls.spawns.push(child);
   return child;
 }
-const caps = { ok: true, https: true, hls: true, dash: true, segMaxRetry: true };
+const caps = { ok: true, https: true, hls: true, dash: true, segMaxRetry: true, chromaprint: true };
 
 // ── 3. 청크 스트림 ─────────────────────────────────────────────────────
 async function openChunkedStream(opts: ChunkedOptions) {
@@ -201,6 +205,10 @@ async function openChunkedStream(opts: ChunkedOptions) {
 }
 
 // 인덱스 조회 가짜. 기본은 없음이라 청크 스트림은 처음부터 받는다
+async function seekDirect(request: DirectSeekRequest): Promise<DirectSeekAnswer> {
+  calls.directSeeks.push(request);
+  return behavior.seekDirect ? behavior.seekDirect(request) : { ok: false, why: "테스트", near: true };
+}
 async function seekStart(request: SeekRequest): Promise<SeekAnswer> {
   calls.seeks.push(request);
   return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "시험", near: true };
@@ -219,7 +227,7 @@ const audioCache = await import("../../src/store/audio-cache.ts");
 audioCache._setCacheDir(path.join(TMP, "audio_cache"));
 stores.open(TMP);
 audioCache.initialize();
-// 파일이 끝나면 지운다. DB를 먼저 닫아야 Windows에서 지워진다
+// 테스트 파일이 끝나면 삭제한다. DB를 먼저 닫아야 Windows에서 삭제된다
 after(() => {
   audioCache.close();
   stores.close();
@@ -230,7 +238,7 @@ after(() => {
 const config = (await import("../../src/config/index.ts")).default;
 const DEFAULT_MAX_TRACK_SEC = 60 * 60;
 
-// ── 5. Player와 협력자를 불러 바깥 경계에 가짜를 넘긴다 ────────────────
+// ── 5. Player와 협력자를 import해 바깥 경계에 가짜를 넘긴다 ────────────────
 const Player = (await import("../../src/player/player.ts")).Player;
 type Player = InstanceType<typeof Player>;
 const { TrackDownloader } = await import("../../src/media/cache-download.ts");
@@ -239,7 +247,7 @@ const VoiceLink = (await import("../../src/player/voice-link.ts")).VoiceLink;
 const SessionPersistence = (await import("../../src/player/session-mirror.ts")).SessionPersistence;
 const QueueWarmer = (await import("../../src/player/queue-warmer.ts")).QueueWarmer;
 const { PlayerRegistry } = await import("../../src/player/registry.ts");
-// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기를 보는 테스트는 embedded-art 테스트가 따로
+// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
 (await import("../../src/sources/embedded-art.ts"))._internals.useOpen(async () => {
   throw new Error("테스트에서는 원본을 열지 않는다");
 });
@@ -343,6 +351,7 @@ type Behavior = {
   fetch: ((url: string, init: FetchInit) => unknown) | null;
   chunked: ((opts: ChunkedOptions) => unknown) | null;
   seekStart: ((request: SeekRequest) => SeekAnswer | Promise<SeekAnswer>) | null;
+  seekDirect: ((request: DirectSeekRequest) => DirectSeekAnswer | Promise<DirectSeekAnswer>) | null;
   directStream: ((url: string, opts?: { startMs?: number; liveOnly?: boolean; onResumed?: (info: { attempts: number; downtimeMs: number; starvedMs: number }) => void }) => Readable | Promise<Readable>) | null;
   restore: ((this: Player, record: RestoredSession | null | undefined, options?: { announce?: boolean }) => unknown) | null;
   autoplay: (() => QueuedTrack | null) | null;
@@ -352,11 +361,12 @@ type Behavior = {
 const behavior: Behavior = {
   stream: null, // (track, options) → streamInfo. 예외를 던지면 스트림 실패. options.fresh: 다시 쓴 주소가 열리지 않아 새로 조회한다
   equivalent: null, // (track) → youtubeUrl. 스포티파이의 유튜브 매칭
-  sponsor: null, // (track) → SponsorBlock.forTrack의 답
+  sponsor: null, // (track) → SponsorBlock.forTrack의 반환값
   download: null, // (track) → Promise<file>. 기본은 끝나지 않는 약속
   fetch: null, // (url, init) → Response 비슷한 것
   chunked: null, // (opts) → 예외를 던지면 청크 스트림의 첫 요청 실패
   seekStart: null, // (request) → 인덱스의 답. 기본은 없음(처음부터 받는다)
+  seekDirect: null, // (request) → 직접 링크 색인의 답. 기본은 없음
   directStream: null, // (url) → Readable
   restore: null, // function (record), this는 플레이어. 세션 복원(명령, 곡 추가의 분기)
   autoplay: null, // () → 자동재생이 선택할 곡. 기본은 못 찾음
@@ -373,7 +383,7 @@ const findEquivalent = async (track: QueuedTrack) => {
   }
   return url;
 };
-// 진짜처럼 영상 id를 알 때만 결과를 반환한다(스포티파이는 유튜브 매칭 뒤)
+// 진짜처럼 영상 ID를 알 때만 결과를 반환한다(스포티파이는 유튜브 매칭 뒤)
 const sponsorFor = async (track: QueuedTrack) => {
   calls.steps.push("sponsor");
   if (!SponsorBlock._trackVideoId(track)) return null;
@@ -418,11 +428,12 @@ const fakes: Partial<Boundary> = {
   ffmpegCapabilities: () => caps,
   openChunkedStream: openChunkedStream as unknown as Boundary["openChunkedStream"],
   seekStart,
+  seekDirect,
   openFragmentStream: openFragmentStream as unknown as Boundary["openFragmentStream"],
   getStream: async (track, options) => {
     if (!behavior.stream) throw new Error("테스트가 스트림을 정하지 않았다");
     const got = await behavior.stream(track as QueuedTrack, options);
-    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 싣는다. 테스트가 키를 정했으면(null 포함) 그대로
+    // 진짜(sources/stream-url)처럼 받은 음원 주소의 키를 담는다. 테스트가 키를 정했으면(null 포함) 그 키를 담는다
     return "audioKey" in got ? got : { ...got, audioKey: audioKeyOf((track as QueuedTrack).audioUrl) };
   },
   directStream: (async (url: string, opts?: Parameters<NonNullable<typeof behavior.directStream>>[1]) => {
@@ -513,7 +524,7 @@ function reset() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
 }
 
-/** 타이머를 남기지 않게 정리한다. 테스트 끝에 부른다. */
+/** 타이머를 남기지 않게 정리한다. 테스트 끝에 호출한다. */
 function dispose(player: Player) {
   player._stopTimers();
   player.sponsorSkipper?.stop();

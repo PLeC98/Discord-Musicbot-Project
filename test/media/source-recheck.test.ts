@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/media/source-recheck.ts: 캐시한 음원의 원본이 지금 어떤가(같음, 바뀜, 사라짐, 모름). 잰 값으로(비공개 테스트 영상)
 
 import { test } from "node:test";
@@ -12,7 +15,7 @@ const BEFORE = [fmt(251, "1788794896364049", "300.441"), fmt(140, "1788794897550
 const TRIMMED = [fmt(251, "1792606059000000", "270.341"), fmt(140, "1792606058000000", "270.373"), fmt(160, "1792606061000000", "270.333", false)];
 const RESOUNDED = [fmt(251, "1792606387000000", "270.341"), fmt(140, "1792606386000000", "270.373"), fmt(160, "1792606377000000", "270.333", false)];
 
-const never = () => Promise.reject(new Error("부르면 안 된다"));
+const never = () => Promise.reject(new Error("호출하면 안 된다"));
 const deps = (over: Partial<RecheckDeps>): RecheckDeps => ({ youtubeFormats: never, soundcloudStream: never, directHead: never, ...over });
 const YT = "https://www.youtube.com/watch?v=ppIDyKeeRxs";
 

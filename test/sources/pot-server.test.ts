@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/youtube/pot-server.ts: bgutil POToken 서버를 실행하고 지키기.
 // 프로세스 실행, 설치 확인, HTTP, 빈 포트는 가짜를 넘긴다.
 
@@ -9,7 +12,7 @@ import sink from "../../src/infra/log/sink.ts";
 import logger from "../../src/infra/log/logger.ts";
 import { createPotServer, scrubBgutilLine, potServerUrl } from "../../src/sources/youtube/pot-server.ts";
 
-// OS의 빈 포트 대신. 부를 때마다 다음 번호
+// OS의 빈 포트 대신. 호출할 때마다 다음 번호
 const ports = (first = 45001) => {
   let next = first;
   return async () => next++;
@@ -69,7 +72,9 @@ test("켜져 있고 설치돼 있으면 서버 폴더에서 빈 포트, 127.0.0.
   await withConfig({ bgutil: { enabled: true } }, async () => {
     await server.start();
     assert.equal(spawned.length, 1);
-    const [flag, preload, ...rest] = spawned[0].args;
+    // 앞의 node 플래그(전역 navigator 끄기)는 launch 시험이 본다
+    const args = spawned[0].args;
+    const [flag, preload, ...rest] = args.slice(args.indexOf("--import"));
     assert.equal(flag, "--import");
     assert.match(preload, /^data:text\/javascript,.*process\.stdin/, "봇이 끝나면(표준 입력이 닫히면) 서버도 끝나는 코드를 먼저 싣는다");
     assert.deepEqual(rest, ["build/main.js", "-p", "45001", "-H", "127.0.0.1"]);
@@ -221,7 +226,7 @@ test("서버 출력은 토큰을 가려 로그로 남긴다(오류 줄도 멈추
   assert.match(lines[0].text, /Generated IntegrityToken: \[REDACTED\]/);
 });
 
-// 치명적 종료는 stop()을 부르지 않는다. 레지스트리가 프로세스가 끝날 때 함께 내리게 등록해 둔다
+// 치명적 종료는 stop()을 호출하지 않는다. 레지스트리가 프로세스가 끝날 때 함께 내리게 등록해 둔다
 test("실행한 서버를 프로세스 레지스트리에 올리고, 끝나면 내린다", async () => {
   const procRegistry = await import("../../src/infra/process-registry.ts");
   const { spawn: base, spawned } = fakeSpawn();

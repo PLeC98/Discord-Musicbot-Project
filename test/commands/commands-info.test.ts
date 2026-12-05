@@ -1,5 +1,7 @@
-// src/discord/commands의 표시, 설정 명령: 지금 동작을 고정한다(/setting의 버튼, 메뉴는 test/events/settings-panel).
-// /nowplaying, /queue, /help, /system, /ping, /license, /setchannel, /setting.
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// src/discord/commands의 표시, 설정 명령(/nowplaying, /queue, /help, /system, /ping, /license, /setchannel, /setting): 지금 동작을 고정한다.
 //
 // 문구 전부가 아니라 "무엇을 선택해 담았나, 무엇을 저장했나"를 본다.
 // 서버 설정과 캐시 통계는 진짜 저장소(임시 DB)로 돈다.
@@ -28,6 +30,7 @@ import { useUploaded } from "../../src/ui/icons.ts";
 import { screenOf, textOf, thumbnailOf } from "../helpers/cv2.ts";
 import { COMMANDS as COMMAND_LIST } from "../../src/discord/commands/index.ts";
 import { textFor } from "../../src/ui/text/index.ts";
+import { warmRenderWorker } from "../helpers/render-warm.ts";
 const KO = textFor("ko");
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "commands-info-"));
@@ -112,7 +115,7 @@ function interaction({ player = null, options = {}, userId = "u1", guildRoles = 
 
 // ── /nowplaying ───────────────────────────────────────────────────────
 
-type Status = { playing: boolean; paused: boolean; volume: number; loop: string | false };
+type Status = { playing: boolean; paused: boolean; volume: number; loop: string };
 
 function nowPlayer(track: object | null, status: Status = { playing: true, paused: false, volume: 70, loop: "track" }) {
   const audio = status.playing ? "playing" : status.paused ? "paused" : "idle";
@@ -195,7 +198,7 @@ test("/nowplaying: 앱 이모지를 맞춘 뒤에 그리면 머리의 아이콘�
   assert.equal(lines[2], "-# <:artist:2> 가수 · <:album:3> 앨범");
 });
 
-test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 그림을 첨부해 건다(패널과 같게)", async (t) => {
+test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부해 건다(패널과 같게)", async (t) => {
   const url = "https://files.test/nowplaying-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = { title: "파일", url, pageUrl: url, requestKey: url, audioUrl: url, platform: "direct", duration: 3, thumbnail: null };
@@ -213,13 +216,13 @@ test("/nowplaying: 멈춤, 준비 중, 대기열 반복, 길이를 모르면 진
   await run(await command("nowplaying"), paused.it, paused.bot);
   const lines = nowLines(paused.log[0][1]);
   assert.ok(lines.includes("-# 📊 **상태** ⏸️ 일시정지 • 🔊 10% • 🔁 대기열 반복"));
-  assert.ok(!lines.some((line) => line.includes("●")), "길이를 모르면 진행 막대가 없다");
+  assert.ok(!lines.some((line) => line.includes("●")), "길이를 모르면 진행 바가 없다");
   assert.ok(!lines.some((line) => line.includes("**요청**")), "요청자를 모르면 줄이 없다");
   assert.ok(!lines.some((line) => line.includes("**음원**")), "요청 그대로 트는 곡은 음원 줄이 없다");
   assert.ok(lines.includes("-# ⏭️ **다음** 없음"));
   assert.ok(!lines.some((line) => line.includes("**자동재생**")), "자동재생이 꺼져 있으면 줄이 없다");
 
-  const stopped = interaction({ player: nowPlayer({ title: "곡", url: "u" }, { playing: false, paused: false, volume: 1, loop: false }) });
+  const stopped = interaction({ player: nowPlayer({ title: "곡", url: "u" }, { playing: false, paused: false, volume: 1, loop: "off" }) });
   await run(await command("nowplaying"), stopped.it, stopped.bot);
   assert.ok(nowLines(stopped.log[0][1]).includes("-# 📊 **상태** ⏳ 준비 중 • 🔊 1%"));
 
@@ -237,7 +240,7 @@ test("/nowplaying: 멈춤, 준비 중, 대기열 반복, 길이를 모르면 진
 
 // ── /queue ────────────────────────────────────────────────────────────
 
-const queuePlayer = (current: object | null, queue: object[]) => ({ currentTrack: current, queue, isLive: false, paused: false, loop: false, autoplay: false, sessionId: "S", getCurrentTime: () => 0 });
+const queuePlayer = (current: object | null, queue: object[]) => ({ currentTrack: current, queue, isLive: false, paused: false, loop: "off", autoplay: "off", sessionId: "S", getCurrentTime: () => 0 });
 // 대기열 화면은 보는 사람의 역할로 버튼을 고른다. 서버 관리자는 DJ다
 const queueViewer = { id: "u1", permissions: { has: () => true }, roles: { cache: new Map() }, guild: { id: "g1", roles: { cache: new Map() } } };
 const viewing = <T extends { it: object }>(one: T) => (Object.assign(one.it, { member: queueViewer }), one);
@@ -249,19 +252,19 @@ test("/queue: 플레이어가 없거나 비었으면 알린다", async () => {
   const empty = interaction({ player: queuePlayer(null, []) });
   await run(await command("queue"), empty.it, empty.bot);
   assert.deepEqual(empty.log[0][1], noticeReply(errors.notice("queue-empty")));
-  // 대기열 화면은 다음 곡만 보인다. 지금 곡만 있으면 비었다고 한다
+  // 대기열 화면은 다음 곡만 표시한다. 지금 곡만 있으면 비었다고 한다
   const onlyNow = interaction({ player: queuePlayer({ title: "지금", pageUrl: "now" }, []) });
   await run(await command("queue"), onlyNow.it, onlyNow.bot);
   assert.deepEqual(onlyNow.log[0][1], noticeReply(errors.notice("queue-empty")));
 });
 
-test("/queue: 다음 곡만 페이지마다 나눠 보인다. 없는 페이지는 마지막 페이지로", async () => {
+test("/queue: 다음 곡만 페이지마다 나눠 보여 준다. 없는 페이지는 마지막 페이지로", async () => {
   const queue = Array.from({ length: 25 }, (_, i) => ({ title: `곡${i + 1}`, pageUrl: `u${i}`, duration: 60 }));
   const first = viewing(interaction({ player: queuePlayer({ title: "지금", pageUrl: "now", duration: 0 }, queue) }));
   await run(await command("queue"), first.it, first.bot);
   const p1 = textOf(first.log[0][1]);
   assert.ok(p1.includes("`1` **[곡1](u0)** · 1:00"), p1);
-  assert.ok(!p1.includes("지금"), "지금 곡은 재생 패널이 보인다");
+  assert.ok(!p1.includes("지금"), "지금 곡은 재생 패널이 보여 준다");
   assert.ok(p1.includes("-# 총 25곡 · 25분"), p1);
   assert.ok(JSON.stringify(first.log[0][1]).includes('"label":"1/3"'), "페이지 버튼");
   assert.deepEqual(lifetimesOf(first.it), [LIFETIME.screen], "읽는 화면의 수명");
@@ -323,7 +326,7 @@ test("/help: 분류마다의 설명과 분류 메뉴를 본인에게만. 대시�
 /** 권한을 보는 데 쓰는 멤버. manage면 서버 관리자 */
 const helpMember = (manage: boolean) => ({ id: "u1", permissions: { has: () => manage }, roles: { cache: new Map() }, guild: { id: "g1", roles: { cache: new Map() }, channels: { cache: new Map() } } });
 
-test("/help 분류: 그 분류를 바로 보이고, 보는 사람이 못 쓰는 명령에 자물쇠와 그 뜻", async () => {
+test("/help 분류: 그 분류를 바로 보여 주고, 보는 사람이 못 쓰는 명령에 자물쇠와 그 뜻", async () => {
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";
   try {
@@ -435,6 +438,8 @@ test("/invite: 초대 버튼, 웹사이트가 있으면 웹사이트 버튼. 끄
 });
 
 test("/system: 봇 운영자만. 운영자면 그리는 중 자리표시자(V2, 본인에게만)를 먼저 보여 주고 이미지 두 장을 첨부해 고친다", async () => {
+  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 시간 상한에 가까워 미리 띄워 둔다
+  await warmRenderWorker();
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";
   try {
@@ -467,6 +472,8 @@ test("/system: 봇 운영자만. 운영자면 그리는 중 자리표시자(V2, 
 });
 
 test("/system: 자리표시자를 보여 준 뒤 실패하면(이미지 첨부 거부 등) 그 자리표시자를 오류 안내로 바꾼다", async () => {
+  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 시간 상한에 가까워 미리 띄워 둔다
+  await warmRenderWorker();
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";
   try {

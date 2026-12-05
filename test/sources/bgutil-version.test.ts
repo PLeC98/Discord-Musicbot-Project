@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // src/sources/bgutil/version.ts: 봇이 쓰는 bgutil 빌드와 설정한 버전을 비교해 기동 때 알리기만 한다
 
 import { test } from "node:test";
@@ -18,7 +21,7 @@ function warned(bundle: BgutilBundle | null) {
   return sink.buffer.slice(from).filter((e) => e.level === "warn" || e.level === "info");
 }
 
-test("설치와 설정이 같으면 아무것도 남기지 않고 상태만 싣는다", () =>
+test("설치와 설정이 같으면 아무것도 남기지 않고 상태만 담는다", () =>
   withConfig({ bgutil: target }, () => {
     assert.deepEqual(warned(built("2.0.2")), []);
     assert.deepEqual(bgutilVersions(built("2.0.2")), { installed: "2.0.2", target: "2.0.2", same: true });

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // 판정: 이 오류는 디스코드가 요청을 거절한 것인가, 어떤 부류인가. 답: Rejection | null.
 // 거절은 요청 하나가 실패한 것이고 다시 보내도 똑같이 거절된다. 플레이어 상태가 깨졌다는 뜻이 아니라 서버를 다시 시작해도 낫지 않는다(app/resilience).
 // DiscordAPIError는 숫자 code(디스코드 JSON 오류 코드)와 숫자 status(HTTP)를 함께 가진다. 숫자 code만 보면 DOMException(TimeoutError 23 등), 자식 프로세스의 종료 코드가 섞인다

@@ -1,9 +1,9 @@
-// bgutil(POToken 공급자)을 목표 태그와 커밋으로 받는다(설치 스크립트 scripts/install-bgutil이 부른다).
-// 받은 빌드는 vendor/bgutil/<태그>-<받은 시각>/에 두고 state.json의 가리킴만 바꾼다. 쓰던 것은 이전 빌드로 남긴다.
-// 순서: .staging-<pid>-<시각>/repo에 체크아웃 → 잠금 파일 그대로 설치, 다시 빌드할 것만 빌드 → tsc → 실행 테스트(/ping이 그 버전으로 응답하는지) →
-// 잠금 안에서 기록을 새로 읽고 버전 폴더로 옮긴 뒤 가리킴을 쓴다. 가리킴을 쓰기 전에 실패하면 가리킴은 그대로다.
-// 받고 빌드하는 몇 분 동안은 잠금을 쥐지 않는다(임시 폴더는 프로세스마다 따로라 겹치지 않는다). 그사이 다른 프로세스가 같은 것을 먼저 옮겼으면 내 것을 버린다.
-// 체크아웃, npm, tsc, 실행 테스트는 호출부가 넘긴다(테스트가 실제로 받거나 빌드하지 않게)
+// SPDX-FileCopyrightText: 2026 PLeC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// bgutil(POToken 공급자)을 목표 태그와 커밋으로 다운로드해 vendor/bgutil/<태그>-<받은 시각>/에 두고 state.json의 가리킴만 바꾼다. 쓰던 것은 이전 빌드로 남긴다.
+// 임시 폴더에서 체크아웃, 설치, 빌드, 실행 테스트를 거친 뒤 잠금 안에서 버전 폴더로 옮기고 가리킴을 쓴다. 그 전에 실패하면 가리킴은 그대로다.
+// 다운로드하고 빌드하는 몇 분 동안은 잠금을 쥐지 않는다(임시 폴더는 프로세스마다 따로다). 체크아웃, npm, tsc, 실행 테스트는 호출부가 넘긴다(테스트가 실제로 다운로드하지 않게)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -75,7 +75,7 @@ async function publish({ dir, tag, commit, version, repoDir, io, notes, force, l
         notes.push(L.bgutil.stateSetAside({ error: read.error, file: path.basename(aside) }));
       }
       const state: BgutilState = read.kind === "ok" ? read.state : EMPTY_STATE;
-      // 받는 사이 다른 프로세스(터미널과 봇의 받기)가 같은 것을 먼저 옮겼다. 이전 빌드가 지금 빌드의 쌍둥이가 되지 않게 내 것을 버린다
+      // 다운로드하는 사이 다른 프로세스가 같은 것을 먼저 옮겼다. 이전 빌드가 지금 빌드의 쌍둥이가 되지 않게 내 것을 버린다
       // --force는 같은 것이 있어도 새로 받으려는 것이라 대조하지 않는다
       const same = force ? null : sameBuild(dir, state.active, tag, commit);
       if (same) return { kind: "unchanged", tag, version: same.version, notes };
@@ -110,7 +110,7 @@ async function installBgutil({ dir, tag, commit, force = false, io, lockWaitMs }
   } catch (error) {
     return { kind: "failed", tag, reason: (error as Error).message, notes };
   } finally {
-    // 옮겼으면 빈 임시 폴더만 남는다. 실패했으면 받은 것(node_modules 포함)을 지운다. 지우지 못한 것은 봇의 기동 정리가 지운다(만든 프로세스가 끝난 임시 폴더)
+    // 옮겼으면 빈 임시 폴더만 남고, 실패했으면 다운로드한 것(node_modules 포함)을 삭제한다. 삭제하지 못한 것은 봇의 기동 정리에 기댄다
     await fs.promises.rm(staging, { recursive: true, force: true, maxRetries: 2 }).catch(() => undefined);
   }
 }
