@@ -36,8 +36,7 @@
             <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}</button>
           </div>
           <button type="button" :class="fieldClass" :aria-label="S.cover.pickPeriod" @click.stop="openSheet">
-            <span class="truncate nums">{{ periodName(period) }}</span
-            ><Icon name="expand_more" :size="18" class="shrink-0" />
+            <span class="truncate nums">{{ periodName(period) }}</span><Icon name="expand_more" :size="18" class="shrink-0" />
           </button>
         </div>
       </div>

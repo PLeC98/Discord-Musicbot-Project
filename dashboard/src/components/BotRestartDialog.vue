@@ -16,8 +16,7 @@
           ><span class="block mt-2">{{ B.dialog.cannotBody }}</span></span
         ></template
       >
-      <span v-else-if="restartReason && restartReason !== 'bgutil'" class="block mb-2">{{ T.reasons[restartReason] }}</span
-      >{{ T.confirmBody(restartCounts) }}
+      <span v-else-if="restartReason && restartReason !== 'bgutil'" class="block mb-2">{{ T.reasons[restartReason] }}</span>{{ T.confirmBody(restartCounts) }}
       <span v-if="installName && bgutilAsk !== 'install'" class="block mt-2">{{ T.installStops(installName) }}</span>
       <label v-if="showAnnounce" class="mt-4 flex items-center justify-between gap-4 text-left text-on-surface cursor-pointer">{{ T.announce }}<BaseSwitch v-model="announce" /></label>
     </template>

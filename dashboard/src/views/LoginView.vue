@@ -73,8 +73,7 @@
              아래 섬에 닿으면(애매하게 낮은 화면)도 같다: 위치를 재는 동안에도 크기가 남게 숨기기만 한다(fit) -->
         <div v-if="!short" ref="belowEl" class="absolute top-full inset-x-0 flex flex-col items-center" :class="!fit.belowFits && 'invisible'">
           <p v-if="error" class="mt-3 max-w-72 pane rounded-2xl px-4 py-3 text-body text-error whitespace-pre-line">
-            <strong class="font-semibold">{{ errorText.title }}</strong
-            >{{ NL }}{{ errorText.body }}{{ NL }}<span class="font-mono text-xs">{{ codeText }}</span>
+            <strong class="font-semibold">{{ errorText.title }}</strong>{{ NL }}{{ errorText.body }}{{ NL }}<span class="font-mono text-xs">{{ codeText }}</span>
           </p>
           <!-- Enter 안내는 키보드가 있는 기기에만 둔다. 배경 이미지 위에서도 읽히게 작은 섬에 얹는다 -->
           <p v-else class="mt-3 pane rounded-full h-7 px-3 flex items-center gap-1 font-mono text-xs text-on-surface-variant pointer-coarse:hidden">press <kbd class="px-1.5 rounded bg-on-surface/10 text-on-surface">Enter</kbd> to login</p>

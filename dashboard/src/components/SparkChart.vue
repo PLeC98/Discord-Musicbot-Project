@@ -26,8 +26,7 @@
       </div>
     </div>
     <div class="flex justify-between mt-1 text-2xs text-on-surface-variant nums">
-      <span>{{ T.minutesAgo(minutes) }}</span
-      ><span>{{ T.now }}</span>
+      <span>{{ T.minutesAgo(minutes) }}</span><span>{{ T.now }}</span>
     </div>
   </div>
 </template>

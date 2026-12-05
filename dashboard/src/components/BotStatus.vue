@@ -61,8 +61,7 @@
           <div class="font-round text-xl font-semibold">{{ overallLevel === "ok" ? T.allOk : T.needsAttention(attentionCount) }}</div>
           <!-- 좁으면 자르지 않고 접는다(잘리면 실행 시간, 서버 수가 보이지 않는다) -->
           <div class="text-sm text-on-surface-variant">
-            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template
-            >{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
+            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-4">

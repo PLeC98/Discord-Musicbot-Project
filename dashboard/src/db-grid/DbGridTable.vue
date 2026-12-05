@@ -136,8 +136,7 @@
           <div v-if="item === '-'" class="my-1 h-px bg-outline-variant/50"></div>
           <p v-else-if="!item.run" class="max-w-72 px-3 py-1.5 text-xs text-on-surface-variant">{{ item.label }}</p>
           <button v-else type="button" class="tap state-layer w-full flex items-center justify-between gap-6 px-3 h-8 text-left disabled:opacity-38" :class="item.danger && 'text-error'" :disabled="item.off" @click="grid.runMenu(item)">
-            <span>{{ item.label }}</span
-            ><span class="text-xs text-on-surface-variant">{{ item.hint ?? "" }}</span>
+            <span>{{ item.label }}</span><span class="text-xs text-on-surface-variant">{{ item.hint ?? "" }}</span>
           </button>
         </template>
       </div>

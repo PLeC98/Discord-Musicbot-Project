@@ -12,8 +12,7 @@
     </h2>
     <ol class="flex flex-col gap-0.5" :class="also ? 'h-56 @sm/stage:h-64' : 'h-80 @sm/stage:h-96'">
       <li v-for="(layer, i) in layers" :key="layer.key" class="layer-drop min-h-10 px-4 flex items-center justify-between gap-3 text-base font-semibold" :class="[i === 0 ? 'bg-on-primary-container text-primary-container text-xl' : 'story-fill-15', connected(i, layers.length)]" :style="{ '--i': 3 + i, flexGrow: layer.grow }">
-        <span class="truncate">{{ layer.label }}</span
-        ><span class="nums shrink-0">{{ layer.text }}</span>
+        <span class="truncate">{{ layer.label }}</span><span class="nums shrink-0">{{ layer.text }}</span>
       </li>
     </ol>
     <div v-if="also" class="story-rise flex flex-col gap-2" :style="{ '--i': 4 + layers.length }">
