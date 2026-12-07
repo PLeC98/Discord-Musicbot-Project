@@ -63,11 +63,11 @@ const story = {
     end: "끝",
   } as Record<string, string>,
   nowPlaying: { title: "지금 나오는 곡", none: "나오는 곡이 없어요" },
-  /** 공유 창. styles: 카드 바탕 고르기, other: 기기의 공유(파일 공유가 되는 기기만) */
+  /** 공유 창. styles: 카드 배경 선택, other: 기기의 공유(파일 공유가 되는 기기만) */
   shareSheet: {
     title: "리캡 카드",
     styles: { art: "대표 색", dark: "어둡게", light: "밝게" } as Record<string, string>,
-    style: "바탕",
+    style: "배경",
     save: "저장",
     copy: "이미지 복사",
     other: "다른 앱으로",
@@ -136,7 +136,7 @@ const states = {
   loadFailed: "리캡을 불러오지 못했어요.",
 };
 
-// 지난 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
+// 이전 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
 
 /**
  * 새 리캡 알림. dot은 리캡 버튼의 점(화면 읽기). 서버 목록 위 배너: title은 제목(name은 기간 이름), me는 내 리캡 버튼, guild는 서버 버튼의 이름(화면 읽기),

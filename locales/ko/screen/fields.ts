@@ -29,7 +29,7 @@ const mentionChannel = "#채널";
 const emojiSearch = "이름, 디스코드 이름, 이모지 붙여넣기";
 const searchClear = "검색어 지우기";
 const emojiLoading = "불러오는 중...";
-const emojiNone = "찾는 이모지가 없어요.";
+const emojiNone = "일치하는 이모지가 없어요.";
 const emojiClear = "비우기";
 /** 글 입력란의 이모지 버튼(커서 위치에 넣는다) */
 const emojiInsert = "이모지 넣기";

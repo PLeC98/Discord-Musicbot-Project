@@ -22,15 +22,15 @@ const restarted = "봇이 다시 시작했어요";
 /** 헤더의 "파일 보기 ›"(로그 파일 보기 페이지로), 밀려난 줄 표시 끝의 "파일에서 보기 ›"(그 시각으로) */
 const openFiles = "파일 보기";
 const settings = "설정";
-/** 설정 버튼이 여는 창: 로그 수준 둘 */
+/** 설정 버튼이 여는 창: 로그 레벨 둘 */
 const settingsDialog = {
   title: "로그 설정",
-  fileLevel: "기록 수준",
+  fileLevel: "로그 레벨",
   fileLevelDesc: "로그 파일과 대시보드에 남길 가장 낮은 레벨",
-  consoleLevel: "터미널 수준",
+  consoleLevel: "터미널 표시 로그 레벨",
   consoleLevelDesc: "봇을 띄운 터미널에 출력할 가장 낮은 레벨",
-  /** 터미널 수준의 빈 값 */
-  sameAsFile: "기록 수준과 같음",
+  /** 터미널 표시 로그 레벨의 빈 값 */
+  sameAsFile: "로그 레벨과 같음",
 };
 const gapToFile = "파일에서 보기";
 /** 필터 창의 그룹 */

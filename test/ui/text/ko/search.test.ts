@@ -22,7 +22,7 @@ test("결과 화면의 문장", () => {
       search.addingTrack(null),
       search.searching("노래"),
     ],
-    ['"노래 \\*강조\\*" 검색 결과', "**1.** [곡 [1]](https://www.youtube.com/watch?v=aaaaaaaaaaa)\n-# 🔴 채널 | 3:00", "**2.** [알 수 없는 곡](https://open.spotify.com/track/x)\n-# 🟢 알 수 없음", "유튜브가 연령 인증을 요구하는 검색어예요", "여기를 눌러 추가할 곡을 골라 주세요!", { label: "1. 곡", description: "채널 | 3:00" }, { label: "2. 알 수 없는 곡", description: "🔴LIVE" }, "알 수 없음", "🔄 **곡 \\*제목\\*** 추가하는 중...", "🔄 곡을 추가하는 중...", "🔄 **노래** 검색 중..."],
+    ['"노래 \\*강조\\*" 검색 결과', "**1.** [곡 [1]](https://www.youtube.com/watch?v=aaaaaaaaaaa)\n-# 🔴 채널 | 3:00", "**2.** [알 수 없는 곡](https://open.spotify.com/track/x)\n-# 🟢 알 수 없음", "유튜브가 연령 인증을 요구하는 검색어예요", "여기를 눌러 추가할 곡을 선택해 주세요!", { label: "1. 곡", description: "채널 | 3:00" }, { label: "2. 알 수 없는 곡", description: "🔴LIVE" }, "알 수 없음", "🔄 **곡 \\*제목\\*** 추가하는 중...", "🔄 곡을 추가하는 중...", "🔄 **노래** 검색 중..."],
   );
 });
 

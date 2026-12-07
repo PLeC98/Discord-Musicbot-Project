@@ -45,14 +45,14 @@ const emit = defineEmits<{ close: [] }>();
 
 const KEYS = ["LOG_LEVEL", "LOG_CONSOLE_LEVEL"] as const;
 type Key = (typeof KEYS)[number];
-// 운영 설정값은 기본값을 빈 값으로 둔다. 드롭다운에는 기본값(기록 레벨 INFO, 터미널 레벨 "기록 레벨과 같음")이 선택된 것으로 보인다
+// 운영 설정값은 기본값을 빈 값으로 둔다. 드롭다운에는 기본값(로그 레벨 INFO, 터미널 표시 로그 레벨 "로그 레벨과 같음")이 선택된 것으로 보인다
 const SAME = "same";
 const DEFAULT_SHOWN: Record<Key, string> = { LOG_LEVEL: "info", LOG_CONSOLE_LEVEL: SAME };
 const shownOf = (key: Key) => draft.value[key] || DEFAULT_SHOWN[key];
 const pick = (key: Key, value: string) => (draft.value[key] = value === DEFAULT_SHOWN[key] ? "" : value);
 
 const T = computed(() => text.logs.settingsDialog);
-// 레벨은 심각한 것이 위(필터 칩과 같은 차례). 터미널 레벨은 맨 위에 "기록 레벨과 같음"(빈 값)
+// 레벨은 심각한 것이 위(필터 칩과 같은 차례). 터미널 표시 로그 레벨은 맨 위에 "로그 레벨과 같음"(빈 값)
 const LEVELS = computed<Option[]>(() => LEVEL_CHIPS.map(({ value, label }) => ({ value, label })));
 const ROWS = computed(() => [
   { key: "LOG_LEVEL" as const, icon: "article" as const, label: T.value.fileLevel, desc: T.value.fileLevelDesc, options: LEVELS.value },

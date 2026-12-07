@@ -47,7 +47,7 @@ const edit = "편집";
 const done = "완료";
 
 /** 편집 화면: 곡 고르기 메뉴, 고른 곡의 버튼 */
-const pickPlaceholder = "편집할 곡을 골라 주세요";
+const pickPlaceholder = "편집할 곡을 선택해 주세요";
 const actions = { play: "지금 재생", next: "다음에 재생", up: "위로", down: "아래로", remove: "삭제" } as const;
 
 /** 페이지 버튼이 여는 모달 */

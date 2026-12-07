@@ -16,7 +16,7 @@ const allServers = "모든 서버";
 /** 빈 목록. off: 내 청취 기록이 꺼져 있다, noMatch: 찾기, 거르기에 맞는 것이 없다 */
 const empty = { guild: "아직 기록된 재생이 없어요.", me: "아직 기록된 곡이 없어요." };
 const off = "청취 기록이 꺼져 있어요. 설정에서 켜면 그때부터 기록해요.";
-const noMatch = "찾는 기록이 없어요.";
+const noMatch = "일치하는 기록이 없어요.";
 const loadFailed = "기록을 불러오지 못했어요.";
 const more = "더 보기";
 

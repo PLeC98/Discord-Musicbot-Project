@@ -10,8 +10,8 @@ const panel = () => ({
   mineAbout: "본인에게만 보이는 응답과 대시보드에 사용해요.",
   server: "서버 언어",
   serverAbout: "이 서버의 공개 메시지(재생 패널, 알림)에 사용해요.",
-  minePlaceholder: "내 언어를 골라 주세요",
-  serverPlaceholder: "서버 언어를 골라 주세요",
+  minePlaceholder: "내 언어를 선택해 주세요",
+  serverPlaceholder: "서버 언어를 선택해 주세요",
 });
 /** 내 언어의 자동. name은 지금 풀린 언어의 이름 */
 const auto = (name: string) => `자동 (${name})`;

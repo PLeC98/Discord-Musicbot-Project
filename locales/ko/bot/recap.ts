@@ -67,7 +67,7 @@ const detail = () => ({
   share: (percent: string) => `청취 시간의 ${percent}`,
   /** 날짜(그 리캡의 시간대). ms는 그날의 한 시각 */
   date: (ms: number, timeZone: string) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone }).format(ms),
-  /** 장르, 연대의 몫 하나 */
+  /** 장르, 연대의 비율 하나 */
   part: (name: string, percent: string) => `${name} ${percent}`,
   decade: (year: string) => `${year}년대`,
   monthRow: (m: number, artist: string) => `${m}월 ${artist}`,

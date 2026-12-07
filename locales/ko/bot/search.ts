@@ -15,7 +15,7 @@ const resultLine = (rank: number, { title, link, source, artist, length }: { tit
 /** 유튜브가 연령 인증을 걸어 스포티파이 곡만 보일 때의 카드 푸터 */
 const gatedFooter = () => "유튜브가 연령 인증을 요구하는 검색어예요";
 /** 결과 카드 밖의 선택 메뉴 */
-const pickPlaceholder = () => "여기를 눌러 추가할 곡을 골라 주세요!";
+const pickPlaceholder = () => "여기를 눌러 추가할 곡을 선택해 주세요!";
 /** 메뉴 항목: `n. 제목`, 설명 `채널 | 길이`(100자) */
 const pickOption = (rank: number, { title, artist, length }: { title: string | null; artist?: string | null; length: string }) => ({
   label: clipText(`${rank}. ${title || "알 수 없는 곡"}`, 100),

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡 카드의 제목과 문장, 지난 같은 기간의 이름, 순위 오르내림. 대시보드 리캡과 디스코드 /recap 의 상세 보기가 같이 쓴다(bot/shared)
+// 리캡 카드의 제목과 문장, 이전 같은 기간의 이름, 순위 오르내림. 대시보드 리캡과 디스코드 /recap 의 상세 보기가 같이 쓴다(bot/shared)
 
 import { josa } from "../../../src/infra/josa.ts";
 
-/** 지난 같은 기간의 이름(기간 종류마다). soFar: 끝나지 않은 기간이 견주는 지난 기간의 같은 날까지 */
+/** 이전 같은 기간의 이름(기간 종류마다). soFar: 끝나지 않은 기간이 견주는 이전 기간의 같은 날까지 */
 const before = { month: "지난달", quarter: "지난 분기", year: "작년" } as Record<string, string>;
 const beforeSoFar = { month: "지난달 이맘때", quarter: "지난 분기 이맘때", year: "작년 이맘때" } as Record<string, string>;
 
