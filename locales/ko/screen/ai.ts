@@ -11,7 +11,7 @@ import { josa } from "../../../src/infra/josa.ts";
 const title = "AI 보조";
 const enable = "AI 보조 켜기";
 const desc = "자동재생 후보를 LLM을 사용해 재검증해요.";
-const descTip = "유튜브 검색으로 선택한 후보만 물어요(키워드 검색, 곡 이름으로 찾기).\n유튜브 주소를 직접 주는 출처(유튜브 재생목록, VocaDB 등)는 묻지 않아요.\n모델을 호출하지 못하면 규칙으로 선택하니 재생은 멈추지 않아요.";
+const descTip = "유튜브 검색으로 선택한 후보(키워드 검색, 곡 이름으로 찾기)만 검증해요.\n유튜브 주소를 직접 주는 출처(유튜브 재생목록, VocaDB 등)는 검증하지 않아요.\n모델을 호출하지 못하면 규칙으로 선택하니 재생은 멈추지 않아요.";
 /** 후보 목록 표시(mark)가 어느 섹션에도 없을 때 */
 const listMarkMissing = (mark: string) => `어느 섹션에도 ${mark}${josa(mark, "이")} 없어요`;
 
@@ -87,8 +87,8 @@ const list = {
   title: "후보 목록",
   batch: "요청 하나에 보낼 곡 수",
   batchTip: "요청을 잘게 쪼개면 느려요.",
-  skipConfident: "확신할 땐 묻지 않기",
-  skipConfidentTip: "채널명, 길이가 일치하면 묻지 않아요.",
+  skipConfident: "일치하는 곡은 검증 건너뛰기",
+  skipConfidentTip: "채널명이나 길이가 찾는 곡과 일치하면 검증하지 않고 그대로 써요.",
   lineFormat: "줄 형식",
   /** 줄 형식 설명: 앞, 목록 자리 표시, 뒤 */
   lineFormatBefore: "후보 하나를 한 줄로 적는 형식이에요. 이렇게 만든 목록이 프롬프트의 ",
