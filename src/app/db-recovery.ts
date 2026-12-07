@@ -20,7 +20,7 @@ import { askYesNo, isTerminal, type TerminalProc } from "./terminal.ts";
 import { asText, type LogText } from "../infra/log/log-text.ts";
 import { L } from "../infra/log/text.ts";
 
-/** 바깥 경계. 시험은 가짜 터미널과 시계를 넘긴다. yes: 묻지 않고 복원한다(복원만 하는 명령의 --yes), question: 터미널에 묻는 줄(없으면 기동의 질문) */
+/** 바깥 경계. 테스트는 가짜 터미널과 시계를 넘긴다. yes: 묻지 않고 복원한다(복원만 하는 명령의 --yes), question: 터미널에 묻는 줄(없으면 기동의 질문) */
 type RecoveryIo = { terminal: TerminalProc; now: () => number; yes?: boolean; question?: LogText };
 const REAL: RecoveryIo = { terminal: process, now: Date.now };
 

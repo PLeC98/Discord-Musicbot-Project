@@ -41,7 +41,7 @@ test("오류 글을 정하는 사실: 메시지, 던진 값, 이름, 코드, 던
   assert.ok(at.kind === "at" && at.name === "Error" && at.at.startsWith("at "));
 });
 
-test("메시지가 없는 오류도 규칙 문제로: 기준 언어로 그린 글은 사실을 문장으로 적고, 메시지가 있으면 messageOf와 같다", () => {
+test("메시지가 없는 오류도 규칙 문제로: 기준 언어로 변환한 글은 사실을 문장으로 적고, 메시지가 있으면 messageOf와 같다", () => {
   const ko = ruleTextFor("ko").problems;
   const line = (error: unknown) => ruleLine(ko, errorProblem(error));
   for (const [error, kind] of CASES) if (["message", "name", "summary"].includes(kind)) assert.equal(line(error), messageOf(error));
@@ -61,7 +61,7 @@ test("로그의 오류 글은 메시지 뒤에 오류 코드. 메시지가 없�
   assert.equal(messageWithCode(new Error("코드 없음")), "코드 없음");
 });
 
-test("화면까지 가는 예외: 규칙 문제를 갖고, 메시지는 로그 언어의 문장, 로그에는 같은 문제의 서술자로 남는다", () => {
+test("화면까지 가는 예외: 규칙 문제를 갖고, 메시지는 로그 언어의 문장, 로그에는 같은 문제의 디스크립터로 남는다", () => {
   const problem = rule("tune-value", { key: "LOG_LEVEL", value: "x" }, rule("one-of", { allowed: "a, b" }));
   const cause = new Error("원인");
   const error = ruleError(problem, { code: "TUNABLE_INVALID", cause });
@@ -72,14 +72,14 @@ test("화면까지 가는 예외: 규칙 문제를 갖고, 메시지는 로그 �
   assert.deepEqual([text.event, renderLogText(text)], [ruleLogText(problem).event, logRuleLine(problem)]);
 });
 
-test("로그로만 가는 예외: 메시지는 서술자를 그린 글이고, 로그에는 그 서술자로 남는다", () => {
+test("로그로만 가는 예외: 메시지는 디스크립터를 변환한 글이고, 로그에는 그 디스크립터로 남는다", () => {
   const text = L.config.tunablesApplyFailed({ error: "디스크가 가득 찼습니다" });
   const error = logTextError(text, { code: "APPLY_FAILED" });
   assert.deepEqual([error.message, (error as Error & { code?: string }).code, error.cause], [renderLogText(text), "APPLY_FAILED", undefined]);
   assert.equal(errorText(error), text);
 });
 
-test("서술자가 없는 오류의 로그 값: 바깥 글은 그 글, 메시지가 없으면 규칙 문제의 서술자", () => {
+test("디스크립터가 없는 오류의 로그 값: 바깥 글은 그 글, 메시지가 없으면 규칙 문제의 디스크립터", () => {
   assert.equal(errorText(new Error("바깥 글")), "바깥 글");
   assert.equal(errorText(nameOnly), "AbortError");
   const thrown = errorText(42);
@@ -87,7 +87,7 @@ test("서술자가 없는 오류의 로그 값: 바깥 글은 그 글, 메시지
   assert.deepEqual([thrown.event, thrown.args], ["rule.error-thrown", { value: "42" }]);
 });
 
-test("codedError, timeoutError: 메시지는 서술자를 그린 글, 서술자를 갖고, 코드와 이름은 그대로", () => {
+test("codedError, timeoutError: 메시지는 디스크립터를 변환한 글, 디스크립터를 갖고, 코드와 이름은 그대로", () => {
   const text = L.config.tunablesApplyFailed({ error: "끊김" });
   const cause = new Error("원인");
   const coded = codedError("APPLY_FAILED", text, { cause });

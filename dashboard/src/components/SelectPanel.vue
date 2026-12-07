@@ -73,7 +73,7 @@ const term = defineModel<string>("term", { default: "" });
 
 const boxBase = "w-full flex items-center justify-between gap-2 bg-surface-container-highest border border-transparent rounded-(--r-inner) text-on-surface font-[inherit] text-left cursor-pointer outline-none transition-[border-color] effects-fast focus-visible:border-primary disabled:opacity-38 disabled:cursor-not-allowed";
 const boxCls = computed(() => `${boxBase} ${props.small ? "h-8 pl-3 pr-2 text-xs" : "h-10 pl-4 pr-3 text-sm"}`);
-// M3E 세로 메뉴(Compose SegmentedMenuTokens, StandardMenuTokens)의 판. 항목 사이 틈은 그룹 사이에만 두고 스크롤되는 메뉴에는 두지 않는다
+// M3E 세로 메뉴(Compose SegmentedMenuTokens, StandardMenuTokens)의 레이어. 항목 사이 틈은 그룹 사이에만 두고 스크롤되는 메뉴에는 두지 않는다
 const panelCls = "pane-menu bg-surface-container-low! flex flex-col overflow-hidden rounded-lg";
 const searchCls = `${SEARCH_FIELD} w-full`;
 
@@ -83,17 +83,17 @@ const panel = ref<HTMLElement | null>(null);
 const box = ref<InstanceType<typeof SearchInput> | null>(null);
 
 // 항목 높이는 M3E 세로 메뉴(44px)에서 한 단계 촘촘하게(density -1, 40px = 2.5rem). 목록은 6.5개까지 보인다(마지막 항목이 반쯤 걸려 스크롤된다는 것이 보인다).
-// 패널은 검색창 몫까지 더해 잡고, 화면 남는 공간이 모자라면 목록이 줄어든다. 항목 높이가 rem이라 높이도 rem으로 계산한다
+// 패널은 검색창 높이까지 더해 잡고, 화면 남는 공간이 모자라면 목록이 줄어든다. 항목 높이가 rem이라 높이도 rem으로 계산한다
 const ROW_REM = 2.5;
 const LIST_MAX_REM = 0.25 + ROW_REM * (props.rows ?? 6.5);
-const PANEL_MAX = rem(LIST_MAX_REM + 3) + 1; // 검색창 몫: 위아래 여백 0.25rem, 입력란 2.5rem, 아래 선 1px
+const PANEL_MAX = rem(LIST_MAX_REM + 3) + 1; // 검색창 높이: 위아래 여백 0.25rem, 입력란 2.5rem, 아래 선 1px
 
 const listEl = ref<HTMLElement | null>(null);
 const overflowing = useOverflowing(listEl);
 
 const { style } = useAnchoredPanel({ root, anchor, panel, open, maxHeight: PANEL_MAX, width: props.panelWidth, minWidth: props.panelMinWidth });
 
-// 바깥 누름과 Esc, 기기의 뒤로는 패널 위치를 잡는 쪽이 같이 본다(검색어가 있으면 Esc는 SearchInput이 먼저 비운다)
+// 바깥 누름과 Esc, 기기의 뒤로 가기는 패널 위치를 잡는 쪽이 같이 본다(검색어가 있으면 Esc는 SearchInput이 먼저 비운다)
 watch(open, (now) => {
   if (now && props.searchable) void nextTick(() => box.value?.focus({ preventScroll: true }));
   if (!now) term.value = "";

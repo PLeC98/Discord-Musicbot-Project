@@ -56,7 +56,7 @@ function toggle() {
   layer.value = Math.max(MENU_Z, layerAbove(triggerEl.value!));
   placeAbove.value = r.bottom > window.innerHeight * 0.7;
   const right = `${Math.round(Math.max(8, window.innerWidth - r.right))}px`;
-  // 판은 버튼에서 8, 화면 끝에서 8 떨어지고 그 사이에 들지 않으면 판 안에서 스크롤한다
+  // 레이어는 버튼에서 8, 화면 끝에서 8 떨어지고 그 사이에 들지 않으면 레이어 안에서 스크롤한다
   const room = placeAbove.value ? r.top - 16 : window.innerHeight - r.bottom - 16;
   const maxHeight = `${Math.max(0, Math.round(room))}px`;
   pos.value = placeAbove.value ? { right, bottom: `${Math.round(window.innerHeight - r.top + 8)}px`, maxHeight } : { right, top: `${Math.round(r.bottom + 8)}px`, maxHeight };

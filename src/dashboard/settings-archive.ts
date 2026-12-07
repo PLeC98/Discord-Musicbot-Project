@@ -65,7 +65,7 @@ type ArchiveJson = {
 /** 읽은 파일. favicons는 favicon/ 아래 파일들, file은 올린 파일(로그인 배경은 거기서 스트리밍으로 읽는다) */
 type Parsed = { json: Partial<ArchiveJson>; favicons: Array<{ name: string; data: Buffer }>; file: string };
 
-/** 이 봇의 내보내기가 아닌 파일. 메시지는 로그 언어로 그린 이유, problem은 화면이 그릴 이유 */
+/** 이 봇의 내보내기가 아닌 파일. 메시지는 로그 언어로 변환한 이유, problem은 화면이 변환할 이유 */
 const badArchive = (problem: RuleProblem) => Object.assign(codedError("BAD_ARCHIVE", ruleLogText(problem)), { problem });
 const isTable = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const digest = (data: Buffer) => crypto.createHash("sha256").update(data).digest("hex");

@@ -174,7 +174,7 @@ type FileOptions = {
   totalBytes: number;
   /** 파일 로그가 중단되거나 재개될 때 한 줄 알리는 곳(기본은 표준 오류). 로거로 알리면 이 destination으로 다시 들어온다 */
   notice?: (line: string) => unknown;
-  /** 다시 열어 보는 간격, 현재 시각 함수, 정리 간격(시험이 넘긴다) */
+  /** 다시 열어 보는 간격, 현재 시각 함수, 정리 간격(테스트가 넘긴다) */
   retryMs?: number;
   now?: () => number;
   tidyMs?: number;

@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import type { RuleCode, RuleParams } from "../rules/rule-problem.ts";
 import { problemError } from "./error-text.ts";
 
-// 이유는 규칙 문제(problem 필드, 문장은 받는 쪽이 그린다)
+// 이유는 규칙 문제(problem 필드, 문장은 받는 쪽이 변환한다)
 const bad = (why: RuleCode, params?: RuleParams) => problemError("BAD_SIGNATURE", { code: "pgp-failed", cause: { code: why, ...(params ? { params } : {}) } });
 
 const TAG = { signature: 2, publicKey: 6 } as const;

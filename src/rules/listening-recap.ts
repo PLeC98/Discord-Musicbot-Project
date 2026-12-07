@@ -60,7 +60,7 @@ const NIGHT_HOURS = new Set([23, 0, 1, 2, 3, 4]);
 
 /** 카드의 한 줄. keys: 그 줄의 재생 항목 키(소리 구간을 고른다. 채널 줄은 올린 사람 키) */
 type RecapEntry = Omit<StatEntry, "songs" | "itemKeys"> & { keys: string[] };
-/** 순위 목록의 한 줄. move: 지난 같은 기간보다 오른 칸 수(내려가면 음수, 처음이면 new, 지난 기간 순위를 모르면 null) */
+/** 순위 목록의 한 줄. move: 이전 같은 기간보다 오른 칸 수(내려가면 음수, 처음이면 new, 지난 기간 순위를 모르면 null) */
 type RankedEntry = RecapEntry & { move: number | "new" | null };
 
 /** 그 시각의 곡(기간의 첫 곡) */
@@ -103,7 +103,7 @@ type RecapChapter = { kind: ChapterKind; cards: RecapCard[] };
 type Recap = { version: number; opened: boolean; heardMs: number; needMs: number; chapters: RecapChapter[] };
 
 /**
- * 지난 같은 기간(지난달, 지난 분기, 작년). totals: 합계, songs, artists: 목록 키의 순위(1부터, 원본이 있을 때만),
+ * 이전 같은 기간(지난달, 지난 분기, 작년). totals: 합계, songs, artists: 목록 키의 순위(1부터, 원본이 있을 때만),
  * artistShares: 순위 차례의 가수 이름과 재생 비중(멀어진 가수, FADED_PLAYS번 이상 들은 가수만)
  */
 type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; artists: ReadonlyMap<string, number> | null; artistShares: Array<{ title: string; share: number }> | null };
@@ -111,7 +111,7 @@ type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; art
 /**
  * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간,
  * heardBefore: 기간 전에 들은 적이 있는 재생 항목, artistsBefore: 그 항목의 가수 키(artist:이름 키). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 가수 카드를 내지 않는다),
- * previous: 지난 같은 기간(그 기록이 온전할 때만)
+ * previous: 이전 같은 기간(그 기록이 온전할 때만)
  */
 type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null; months?: Totals[] | null };
 
@@ -122,7 +122,7 @@ const entryOf = (e: StatEntry, channel = false): RecapEntry => {
 const enoughList = (list: StatEntry[]) => list.filter((e) => e.plays > LIST_PLAYS).length >= LIST_MIN;
 const listCard = (kind: "channels" | "mine", list: StatEntry[], channel = false): RecapCard | null => (enoughList(list) ? { kind, entries: list.slice(0, CARD_ROWS).map((e) => entryOf(e, channel)) } : null);
 
-// 순위 목록: 지난 같은 기간의 순위와 비교한 오르내림
+// 순위 목록: 이전 같은 기간의 순위와 비교한 오르내림
 function rankedCard(kind: "songs" | "artists", list: StatEntry[], before: ReadonlyMap<string, number> | null): RecapCard | null {
   if (kind === "songs" ? !enoughList(list) : list.length < LIST_MIN) return null;
   const entries = list.slice(0, CARD_ROWS).map((e, i): RankedEntry => {
@@ -202,7 +202,7 @@ type At = { input: RecapInput; stats: Stats; valid: StatPlay[]; plays: StatPlay[
 
 const present = <T>(card: T | null | undefined): card is T => card !== null && card !== undefined;
 
-// 여는 장: 청취 시간, 재생 수, 들은 날, 최장 연속, 지난 같은 기간 합계, 기간의 첫 곡
+// 여는 장: 청취 시간, 재생 수, 들은 날, 최장 연속, 이전 같은 기간 합계, 기간의 첫 곡
 function totalCard({ input, stats, valid }: At): RecapCard {
   const first = valid.map((p) => ({ p, entry: songOf(p, input.items.get(p.itemKey), stats) })).find((one) => one.entry);
   const { heardMs, plays, days, longestStreak } = stats.summary;
@@ -436,7 +436,7 @@ function artistYear(input: RecapInput, valid: StatPlay[], topArtist: string | nu
   return { months, calendar: [...days].sort((a, b) => a - b) };
 }
 
-/** 지난 같은 기간의 재료(집계한 통계)에서 비교에 쓰는 것만 추린다 */
+/** 이전 같은 기간의 재료(집계한 통계)에서 비교에 쓰는 것만 추린다 */
 const previousOf = (stats: Stats): Previous => ({
   totals: { heardMs: stats.summary.heardMs, plays: stats.summary.plays, days: stats.summary.days },
   songs: new Map(stats.songs.map((e, i) => [e.key, i + 1])),

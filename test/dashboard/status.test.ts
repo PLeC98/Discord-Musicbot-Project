@@ -95,7 +95,7 @@ test("게이트웨이: 처음 연결은 세지 않고, 끊긴 동안은 몇 번�
   assert.deepEqual(gateway(), { reconnects: 2, retryAttempt: null }, "끊으면 더 듣지 않는다");
 });
 
-// 게이트웨이 로그: 끊김 하나에 줄 하나. 수준은 이유로(정상 절차 info, 그 밖 warn, 재연결하지 않음 error)
+// 게이트웨이 로그: 끊김 하나에 줄 하나. 레벨은 이유로(정상 절차 info, 그 밖 warn, 재연결하지 않음 error)
 const gatewayLines: { level: number; msg: string }[] = [];
 logSink.addDestination((rec) => {
   if (rec.category === "discord" && typeof rec.msg === "string" && rec.level >= 30) gatewayLines.push({ level: rec.level, msg: rec.msg });

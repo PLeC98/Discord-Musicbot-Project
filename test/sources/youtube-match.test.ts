@@ -36,7 +36,7 @@ const cand = (over: Record<string, unknown>) => ({ id: "x", url: "u", title: "�
 
 test("버전 표기는 공식 채널이어도 면제되지 않는다", () => {
   const r = scoreCandidate(cand({ title: "곡 (English ver.)", channel: "아티스트" }), target);
-  assert.equal(r.breakdown.version, W.versionEach, "공식 채널이 올린 영어판도 감점 대상");
+  assert.equal(r.breakdown.version, W.versionEach, "공식 채널이 올린 영어 버전도 감점 대상");
   assert.equal(r.flags.channelMatch, true);
 });
 

@@ -701,7 +701,7 @@ test('/join: 저장된 세션이 있으면 "참가하는 중"을 "불러오는 �
 
   const parked = await run(async function () {
     this.currentTrack = tracks.youtube("ddddddddddd");
-    this.lifecycle.to("parked", "시험");
+    this.lifecycle.to("parked", "테스트");
   });
   assert.deepEqual(parked.shown(), [post(noticeFrame(errors.notice("restore-parked")))]);
 

@@ -24,7 +24,7 @@ import { drawIcon } from "../card-render/icon-paths.ts";
 /**
  * 그릴 값. 곡, 가수, 방송 이름은 호출하는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범 아트(JPEG, 없으면 null),
  * extraArts는 곡 앨범 아트가 없을 때 쓸 이미지(첫 칸은 lead의 이미지, 그다음은 리캡의 다른 이미지), artistArts는 가수 목록의 이미지, plays, days는 재생 수와 들은 날 수,
- * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
+ * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 배경(색 짜임), scheme은 색 체계 변형,
  * brand는 서명(봇 이름), brandArt는 서명 옆 봇 아바타(JPEG, 없으면 null), brandColor는 이미지가 하나도 없을 때 기준 색상(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
@@ -157,10 +157,10 @@ function emptyArt(g: SKRSContext2D, { x, y, w, h }: Box, p: CardPaint) {
 
 type CardText = ReturnType<typeof sharedTextFor>["recapCard"];
 
-/** 바탕을 꾸미는 모양 하나(rules/recap-card-layout의 CARD_DECOR와 같은 모양) */
+/** 배경을 꾸미는 모양 하나(rules/recap-card-layout의 CARD_DECOR와 같은 모양) */
 type Decor = { shape: ShapeName; cx: number; cy: number; size: number; rotate: number; blob: 0 | 1 | 2 };
 
-// 바탕: 바탕색 위에 꾸밈 모양(크기 width × height)
+// 배경: 배경색 위에 꾸밈 모양(크기 width × height)
 function background(g: SKRSContext2D, p: CardPaint, { width, height }: { width: number; height: number } = CARD, decor: ReadonlyArray<Decor> = CARD_DECOR) {
   g.fillStyle = p.field;
   g.fillRect(0, 0, width, height);
@@ -214,7 +214,7 @@ function hero(g: SKRSContext2D, art: Image | null, at: NonNullable<CardLayout["h
   g.restore();
 }
 
-// 주변 이미지: 바탕색 테두리를 두른 모양 안에 이미지(겹친 받침판과 경계가 보인다)
+// 주변 이미지: 배경색 테두리를 두른 모양 안에 이미지(겹친 받침판과 경계가 보인다)
 function orbitArt(g: SKRSContext2D, art: Image, one: CardArt, p: CardPaint) {
   const { x, y, w } = one.box;
   g.fillStyle = p.field;

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- 리캡 이야기의 요약 페이지: 간직할 한 장. 뜸 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 페이지 안에서 모인다.
-     화면의 카드가 곧 공유하는 이미지와 같은 짜임이라(봇이 같은 배치로 그린다) 이미지로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 바탕을 고르고
+     화면의 카드가 곧 공유하는 이미지와 같은 짜임이라(봇이 같은 배치로 그린다) 이미지로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 배경을 고르고
      저장, 복사, 다른 앱으로 보낸다(나가는 이미지는 봇이 그린 것). 마지막 페이지면(last) 그 아래에 다음 할 일(같은 기간의 통계, 다시 보기) -->
 <template>
   <!-- 넓은 스테이지에는 위 막대 아래 머리 줄이 없어 위 여백이 좁다 -->
@@ -63,7 +63,7 @@ const T = S.shareSheet;
 const props = defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: string; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; brand: string | null; brandArt: string | null; last: boolean; cardUrl: string; fileName: string; wide: boolean; active: boolean }>();
 /** details: 같은 기간의 통계로, replay: 다시 보기 */
 const emit = defineEmits<{ details: []; replay: [] }>();
-/** 고른 바탕. 넓은 화면의 공유 창과 같이 쓴다 */
+/** 고른 배경. 넓은 화면의 공유 창과 같이 쓴다 */
 const cardStyle = defineModel<CardStyle>("cardStyle", { default: "art" });
 
 const share = useCardShare(
@@ -83,7 +83,7 @@ watch(share.status, (now) => {
 });
 onBeforeUnmount(() => clearTimeout(hide));
 
-// 바탕 고르기의 색 견본: 그 바탕으로 그린 카드의 바탕색
+// 배경 선택의 색 견본: 그 배경으로 그린 카드의 배경색
 const palette = useStoryPalette(() => brandSeed.value);
 const seedArt = computed(() => {
   const c = recapCardContent(props.recap);

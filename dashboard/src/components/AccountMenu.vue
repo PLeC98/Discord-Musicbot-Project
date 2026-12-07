@@ -155,7 +155,7 @@ function flyoutAt(row: HTMLElement): Record<string, string> | null {
   const top = Math.max(8, Math.min(row.getBoundingClientRect().top - 8, window.innerHeight - 8 - rem(7)));
   return { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` };
 }
-// 메뉴 안에서 쪽을 바꾸는 동안 판의 높이를 새 쪽에 맞춰 늘이고 줄인다(공간 스프링). 끝나면 다시 내용에 맡긴다
+// 메뉴 안에서 쪽을 바꾸는 동안 레이어의 높이를 새 쪽에 맞춰 늘이고 줄인다(공간 스프링). 끝나면 다시 내용에 맡긴다
 const pagesEl = ref<HTMLElement | null>(null);
 function holdHeight() {
   if (pagesEl.value) pagesEl.value.style.height = `${pagesEl.value.offsetHeight}px`;

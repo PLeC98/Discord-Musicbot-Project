@@ -28,7 +28,7 @@ test("같은 입력이면 같은 바이트(맞추기가 디스코드에 올라�
 
 test("타일은 바탕색에서 뽑은 톤 40: 운영자 색, 응답 색, 바탕색이 다르면 다른 이미지", () =>
   withConfig({ bot: { embedColor: "#2743D2" } }, async () => {
-    // 모서리를 피한 가장자리(타일 바탕)
+    // 모서리를 피한 가장자리(타일 배경)
     assert.deepEqual(await pixel((await imageOf(ICONS.pause, "brand")).data, 64, 4), [0x52, 0x5b, 0x92, 255]);
     assert.deepEqual(await pixel((await imageOf(ICONS.failed, "error")).data, 64, 4), [0x90, 0x4a, 0x47, 255]);
     const other = await withConfig({ bot: { embedColor: "#FF0000" } }, () => imageOf(ICONS.pause, "brand"));
@@ -41,7 +41,7 @@ test("흰 기호(색 버튼)는 타일이 없다: 모서리가 투명하고 기�
   assert.deepEqual(await pixel(data, 64, 64), [255, 255, 255, 255]);
 });
 
-test("SponsorBlock 방패도 그린다(가운데가 바탕이 아니다)", async () => {
+test("SponsorBlock 방패도 그린다(가운데가 배경이 아니다)", async () => {
   const { data } = await imageOf(ICONS.highlight, "brand");
   assert.notDeepEqual(await pixel(data, 64, 30), await pixel(data, 64, 4));
 });

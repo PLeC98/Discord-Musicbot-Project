@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡의 기간 고르기. 휴대폰과 좁은 화면은 표지의 고르기 판 안에, 넓은 화면은 표지 동안 스테이지 왼쪽 창에 놓인다.
+<!-- 리캡의 기간 고르기. 휴대폰과 좁은 화면은 표지의 고르기 레이어 안에, 넓은 화면은 표지 동안 스테이지 왼쪽 창에 놓인다.
      기간은 날짜 선택기의 연, 월 보기처럼 한 해씩 넘기며 그해의 칸만 표시한다(월간 12칸, 분기 4칸). 기록이 없는 칸은 누를 수 없다. 연간은 연도 칸 몇 개.
      그래서 기간이 얼마나 쌓여도 크기가 같다 -->
 <template>
@@ -36,7 +36,7 @@ const P = text.listeningRecap.periods;
 
 /**
  * kind, periodKey: 고른 기간 종류와 기간, choices: 기록이 있어 고를 수 있는 기간,
- * kinds: 기간 종류도 표시한다(표지의 판은 표지에 종류 버튼이 있어 기간만)
+ * kinds: 기간 종류도 표시한다(표지의 레이어는 표지에 종류 버튼이 있어 기간만)
  */
 const props = defineProps<{ kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[]; kinds?: boolean }>();
 /** kind, period: 고른 것 */

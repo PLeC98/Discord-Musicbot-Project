@@ -51,7 +51,7 @@ test("로그인 전에는 401", async () => {
   }
 });
 
-test("켜기, 사용 중지, 삭제를 그 사람의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
+test("켜기, 사용 중지, 삭제를 해당 사용자의 설정에 저장하고 지금 상태로 답한다. 모르는 동작은 받지 않는다", async () => {
   const first = await call("GET", "/api/me/listening");
   assert.deepEqual(first.json.state, { kind: "off" });
   assert.equal(first.json.ageConfirmed, false);
@@ -81,7 +81,7 @@ test("내 통계의 시간대는 런타임의 표기로 저장하고 사용 중�
   assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: null })).json.timeZone, null);
 });
 
-test("최근 들은 기록은 그 사람의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {
+test("최근 들은 기록은 해당 사용자의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {
   await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   const base = Date.now() + 10_000;
   for (let i = 0; i < 32; i++) put("u1", `r${i}`, base + i * 1000, i === 31 ? "gone" : "g1");
@@ -110,7 +110,7 @@ test("내 통계: 기간이 없으면 최근 4주, 알 수 없는 기간과 숫�
   assert.equal(r.status, 200);
   assert.deepEqual([r.json.period, r.json.recording, typeof r.json.timeZone], ["weeks4", true, "string"]);
   const stats = r.json.stats as { summary: { plays: number } };
-  assert.ok(stats.summary.plays >= 32, "앞의 시험이 남긴 이 사람의 기록");
+  assert.ok(stats.summary.plays >= 32, "앞의 테스트가 남긴 이 사람의 기록");
   const named = (r.json.guilds as Array<{ id: string; name: string | null }>).sort((a, b) => (a.id < b.id ? -1 : 1));
   assert.deepEqual(named, [
     { id: "g1", name: "우리 서버" },

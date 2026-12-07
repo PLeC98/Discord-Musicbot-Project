@@ -75,7 +75,7 @@ test("실패하면 사유를 남기고 혼자서는 다시 하지 않는다. 운
   const { w, auto, end } = world();
   await auto.ensure("startup");
   end("failed");
-  assert.match(auto.failure ? logRuleLine(auto.failure.reason) : "", /exit, 종료 코드 1: 의존성 설치\(npm ci --ignore-scripts\) \| 2\.0\.2 설치 실패/, "스크립트 출력의 앞부분(수준, 분류)을 뗀다");
+  assert.match(auto.failure ? logRuleLine(auto.failure.reason) : "", /exit, 종료 코드 1: 의존성 설치\(npm ci --ignore-scripts\) \| 2\.0\.2 설치 실패/, "스크립트 출력의 앞부분(레벨, 분류)을 뗀다");
   await auto.ensure("settings");
   await auto.ensure("startup");
   assert.equal(w.starts, 1);

@@ -26,7 +26,7 @@ const isStage = (channel: VoiceBasedChannel | null | undefined) => channel?.type
 /** 그 서버의 자리 채널. 없으면 null */
 const seatChannelOf = (guildId: string) => staySeats.seatOf(guildId)?.channelId ?? null;
 
-/** 켜기 전 확인: DJ 조작이고, 봇이 음성에 없으면 그 사람이 봇을 부를 수 있어야 한다(스테이지는 막는다). 되면 null */
+/** 켜기 전 확인: DJ 조작이고, 봇이 음성에 없으면 해당 사용자가 봇을 부를 수 있어야 한다(스테이지는 막는다). 되면 null */
 async function onRefusal(bot: Pick<Bot, "players">, member: GuildMember): Promise<StayRefusal | null> {
   const denied = await checkControl(member);
   if (denied) return denied;
@@ -38,7 +38,7 @@ async function onRefusal(bot: Pick<Bot, "players">, member: GuildMember): Promis
 /** 끄기 전 확인: DJ 조작. 되면 null */
 const offRefusal = (member: GuildMember): Promise<StayRefusal | null> => checkControl(member);
 
-/** 그 사람이 지금 상주 모드를 바꿀 수 없는 이유(켜져 있으면 끄기, 꺼져 있으면 켜기의 확인). 대시보드가 바꾸기 전에 표시한다 */
+/** 해당 사용자가 지금 상주 모드를 바꿀 수 없는 이유(켜져 있으면 끄기, 꺼져 있으면 켜기의 확인). 대시보드가 바꾸기 전에 표시한다 */
 const stayRefusal = (bot: Pick<Bot, "players">, member: GuildMember) => (seatChannelOf(member.guild.id) ? offRefusal(member) : onRefusal(bot, member));
 
 /** 켠다. 봇이 음성에 없으면 부른 사람의 채널에 붙는다(저장된 세션이 있으면 /join과 같이 복원한다). go: 붙기 직전에 호출하는 확인(대시보드의 로그인 세션, join의 go) */

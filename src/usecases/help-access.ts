@@ -8,7 +8,7 @@ import type { HelpTier, Open } from "../ui/help-lines.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 import { isBotOwner, isDj, isServerManager } from "./permissions.ts";
 
-/** 그 사람의 판정. dj-or-requester는 DJ가 아니어도 자기가 넣은 곡에 쓸 수 있어 열어 둔다 */
+/** 해당 사용자의 판정. dj-or-requester는 DJ가 아니어도 자기가 넣은 곡에 쓸 수 있어 열어 둔다 */
 async function helpAccess(member: GuildMember): Promise<Open> {
   const dj = await isDj(member);
   const botChannelId = await guildSettings.getBotChannel(member.guild.id);

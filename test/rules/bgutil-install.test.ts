@@ -14,7 +14,7 @@ import { rewriteConstant } from "../../src/rules/vendor-updates.ts";
 const DEFAULTS = { version: "2.0.2", commit: "a".repeat(40) };
 const OTHER = "b".repeat(40);
 
-test("기본 태그와 고정한 커밋: 태그는 숫자 판, 커밋은 40자 소문자 16진", () => {
+test("기본 태그와 고정한 커밋: 태그는 숫자 버전, 커밋은 40자 소문자 16진", () => {
   assert.match(BGUTIL_VERSION, /^\d+\.\d+\.\d+$/);
   assert.ok(isCommitSha(BGUTIL_COMMIT), BGUTIL_COMMIT);
   assert.equal(isCommitSha("A".repeat(40)), false);

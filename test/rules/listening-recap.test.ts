@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 지난 같은 기간 비교, 마일스톤, 상
+// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 이전 같은 기간 비교, 마일스톤, 상
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -39,7 +39,7 @@ function input(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[
   return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, heardBefore: null, artistsBefore: null, previous: null, ...over };
 }
 
-// 지난 기간 재료를 지금 규칙의 집계로 만든다
+// 이전 기간 재료를 지금 규칙의 집계로 만든다
 function previousFrom(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], [from, to]: [number, number]): Previous {
   return previousOf(aggregate({ plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from, to, clock: UTC, personal: false }));
 }
@@ -80,7 +80,7 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   assert.equal(top?.bestDay?.plays, 3, "하루 8번 중 곡 0은 세 번");
   assert.equal(cardOf(r, "songs")?.entries.length, 4);
   assert.deepEqual(cardOf(r, "songs")?.entries[0]?.keys, ["yt:a"], "줄의 재생 항목 키");
-  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "지난 기간 순위를 모르면 null");
+  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "이전 기간 순위를 모르면 null");
   assert.equal(cardOf(r, "artists")?.entries.length, 4);
   assert.equal(cardOf(r, "topArtist")?.entry.title, "가수 0");
   const two = rows.filter((x) => x.play.itemKey === "yt:a" || x.play.itemKey === "yt:b");
@@ -89,7 +89,7 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   assert.equal(cardOf(fewer, "artists"), undefined);
 });
 
-test("지난 같은 기간과 견준다: 합계, 순위 오르내림과 새로 들어옴, 새로 만난 가수, 멀어진 가수", () => {
+test("이전 같은 기간과 견준다: 합계, 순위 오르내림과 새로 들어옴, 새로 만난 가수, 멀어진 가수", () => {
   const { items, rows } = month();
   const OCT = recapRange({ kind: "month", y: 2026, m: 10 }, UTC);
   // 지난달: 가수 4가 1위, 가수 1이 2위. 이번 달에 가수 4는 한 번도 안 나온다

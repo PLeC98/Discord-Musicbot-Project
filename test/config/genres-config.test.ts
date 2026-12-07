@@ -34,7 +34,7 @@ function complaint(fn: () => unknown = () => genreConfig.genres()) {
 }
 
 // 설정은 JSON 문서라 true, false, null도 그냥 글자다. 화면처럼 앞뒤 공백을 뺀 이름이 비었을 때만 거절한다
-// 검사는 규칙 문제를 낸다. 여기서는 로그 언어로 그려 문장으로 확인한다
+// 검사는 규칙 문제를 낸다. 여기서는 로그 언어로 변환해 문장으로 확인한다
 const validateGenres = (data: unknown) => genreConfig.validateGenres(data).map(logRuleLine);
 
 test("true, false, null도 장르 식별자로 쓸 수 있고, 비었거나 공백뿐인 식별자는 거절한다", () => {

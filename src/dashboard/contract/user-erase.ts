@@ -8,7 +8,7 @@ type UserEraseBody = { userId: string };
 
 /**
  * 대상 카드. lookup 은 디스코드 이름 조회의 결과(found 찾음, missing 디스코드에 없음, failed 조회하지 못함). 이름 조회는 삭제의 조건이 아니다.
- * 나머지는 지금 DB 에 남은 것이다(스냅샷 사본은 세지 않는다). sessions 는 대시보드 로그인 세션 수, pending 은 그 사람의 삭제가 이미 처리 중인지
+ * 나머지는 지금 DB 에 남은 것이다(스냅샷 사본은 세지 않는다). sessions 는 대시보드 로그인 세션 수, pending 은 해당 사용자의 삭제가 이미 처리 중인지
  */
 type UserEraseTarget = {
   userId: string;

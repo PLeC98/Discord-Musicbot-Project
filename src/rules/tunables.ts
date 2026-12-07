@@ -104,7 +104,7 @@ const TUNABLES: readonly Tunable[] = [
   // AI 리퀘스트 로그(AI 보조 탭의 리퀘스트 로그 화면). 끄면 사용량 통계도 멈춘다. 용량을 넘으면 오래된 로그부터 삭제한다(통계는 남는다)
   { key: "AI_LOG_ENABLED", group: "ailog", kind: "bool", def: "true", advanced: true },
   { key: "AI_LOG_MAX_MB", group: "ailog", kind: "int", def: "64", min: 1, max: 10240, advanced: true },
-  // 로그 수준. 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 수준과 같다)
+  // 로그 레벨. 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 레벨과 같다)
   { key: "LOG_LEVEL", group: "logs", kind: "token", def: "info" },
   { key: "LOG_CONSOLE_LEVEL", group: "logs", kind: "token", def: "" },
 ];

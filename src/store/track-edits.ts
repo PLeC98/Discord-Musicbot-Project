@@ -126,7 +126,7 @@ function purgeNameEditsStep(state: NamePurge | null, limit: number): { state: Na
   return { state: null, removed: gone.length };
 }
 
-/** 계정 삭제: 그 사람이 고치거나 되돌린 수정의 사용자 id 를 ERASED_EDITOR 로 바꾼다(수정 내역은 남는다). 바꾼 칸 수 */
+/** 계정 삭제: 해당 사용자가 고치거나 되돌린 수정의 사용자 id 를 ERASED_EDITOR 로 바꾼다(수정 내역은 남는다). 바꾼 칸 수 */
 function forgetEditor(userId: string): number {
   const db = conn();
   return db.transaction(() => db.prepare("UPDATE track_edits SET by = ? WHERE by = ?").run(ERASED_EDITOR, userId).changes + db.prepare("UPDATE track_edits SET undone_by = ? WHERE undone_by = ?").run(ERASED_EDITOR, userId).changes)();

@@ -70,7 +70,7 @@ function plansFor(codecs: readonly LoginBackgroundCodec[], size: { width: number
 
 /** 지금 도는 인코딩(봇 전체에서 하나). done은 인코딩한 영상 길이(초) */
 let baking: (Omit<LoginBackgroundBake, "cores" | "speed"> & { startedAt: number; done: number }) | null = null;
-/** 속도를 내기 전에 기다리는 시간(ffmpeg를 실행하고 원본을 여는 몫) */
+/** 속도를 내기 전에 기다리는 시간(ffmpeg를 실행하고 원본을 여는 데 드는 시간) */
 const SPEED_AFTER_MS = 3_000;
 
 /** 지금 도는 인코딩(운영자 패널의 상태) */

@@ -446,7 +446,7 @@ test("queue/more: 목록 정보가 깨졌거나 곡 수가 범위 밖이면 400.
   assert.equal(ok.json.more?.requesterId, undefined);
   assert.equal(ok.json.more?.collection, "playlist", "출처의 종류를 담는다(화면이 이름을 단다)");
   assert.equal(typeof ok.json.more?.batch, "number");
-  // 결과는 데이터로(화면이 디스코드 더 넣기 결과와 같은 글로 그린다)
+  // 결과는 데이터로(화면이 디스코드 더 넣기 결과와 같은 글로 변환한다)
   assert.deepEqual(ok.json.result && [ok.json.result.collection, ok.json.result.added, ok.json.result.nextOffset], ["playlist", 10, 60]);
 });
 

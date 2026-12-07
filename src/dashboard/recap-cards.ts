@@ -16,7 +16,7 @@ const CARD_MAX = 20;
 const cardLimiter = limiter(() => CARD_MAX);
 
 /**
- * 카드를 그려 보낸다(그려 둔 것이 있으면 그것). 열리지 않은 리캡이면 404, 그 사람이 이미 기다리는 중이거나 그리는 줄이 차 있거나 그리지 못하면 503.
+ * 카드를 그려 보낸다(그려 둔 것이 있으면 그것). 열리지 않은 리캡이면 404, 해당 사용자가 이미 기다리는 중이거나 그리는 줄이 차 있거나 그리지 못하면 503.
  * 브라우저에 남기지 않는다(같은 기기에서 다음에 로그인한 사람에게 이전 사람의 카드가 보이지 않게)
  */
 async function sendRecapCard(res: Response, userId: string, input: RecapCardInput) {
@@ -36,7 +36,7 @@ async function sendRecapCard(res: Response, userId: string, input: RecapCardInpu
   }
 }
 
-/** 카드 바탕 쿼리(style). 없으면 대표 색, 정해 둔 값이 아니면 null(잘못된 요청) */
+/** 카드 배경 쿼리(style). 없으면 대표 색, 정해 둔 값이 아니면 null(잘못된 요청) */
 function cardStyleOf(value: unknown): CardStyle | null {
   if (value === undefined) return "art";
   return isCardStyle(value) ? value : null;

@@ -48,7 +48,7 @@ type Stop = "peek" | "half" | "full";
 const stop = ref<Stop>("peek");
 // 시트 안의 곡 추가 입력란을 누르면 끝까지 펼친다(접힌 동안은 안의 목록이 스크롤되지 않아 검색 결과를 내릴 수 없다)
 provide(SHEET_EXPAND, () => (stop.value = "full"));
-// 펼쳐 있는 동안 Esc, 기기의 뒤로는 시트를 접는다
+// 펼쳐 있는 동안 Esc, 기기의 뒤로 가기는 시트를 접는다
 useCloseLayer(
   computed(() => stop.value !== "peek"),
   () => (stop.value = "peek"),

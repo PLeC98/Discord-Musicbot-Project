@@ -127,7 +127,7 @@ test("나눠서 지우다 멈춰도(봇을 껐다) 다음 정리가 남은 행�
   assert.deepEqual(rows("u-half"), []);
 });
 
-test("사용자 데이터 초기화(설정이 없어짐)는 그 사람들의 개인 기록을 모두 지운다", async () => {
+test("사용자 데이터 초기화(설정이 없어짐)는 해당 사용자들의 개인 기록을 모두 지운다", async () => {
   settings.setPersonalListening("u-reset", "on", 0, { agreed: true });
   put("u-reset", "a", 1 * HOUR);
   userSettings.removeAll();
@@ -184,7 +184,7 @@ function openPlay(userId: string, videoId: string) {
   };
 }
 
-test("재생 도중에 기록을 삭제하거나 사용자 데이터를 초기화하면 기록기가 알림을 받아 그 사람의 누적을 버린다", () => {
+test("재생 도중에 기록을 삭제하거나 사용자 데이터를 초기화하면 기록기가 알림을 받아 해당 사용자의 누적을 버린다", () => {
   settings.setPersonalListening("u-live-del", "on", 0, { agreed: true });
   const deleting = openPlay("u-live-del", "livedel0001");
   deleting.play(5000);

@@ -17,7 +17,7 @@ export function segmentShape(active: boolean, index: number, count: number, heig
   return `motion-toggle ${corners}`;
 }
 
-/** 기본 그룹의 버튼 하나(높이 40px, 하나 선택, 색조 바탕) */
+/** 기본 그룹의 버튼 하나(높이 40px, 하나 선택, 색조 배경) */
 export function segment(active: boolean, index: number, count: number): string {
   const base = "tap state-layer flex-auto h-10 px-4 flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer disabled:opacity-38 disabled:cursor-not-allowed";
   const color = active ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-highest text-on-surface-variant";

@@ -84,7 +84,7 @@ async function take(source: GenreSource, fill: (source: GenreSource) => Promise<
   const key = keyOf(source);
   let pool = pools.get(key);
 
-  // 비었거나, 다 썼거나, 오래됐으면 다시 채운다. 채울 때 무작위 오프셋을 새로 정하는 것은 fill의 몫이다.
+  // 비었거나, 다 썼거나, 오래됐으면 다시 채운다. 채울 때 무작위 오프셋을 새로 정하는 것은 fill이 맡는다.
   if (!pool || !usable(pool, now)) {
     let tracks: Candidate[];
     try {

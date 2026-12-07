@@ -311,7 +311,7 @@ function paramsView(s: State) {
     }
     return out;
   });
-  // 선택한 값은 그때그때 지금 모델 몫(allParams)에 담는다
+  // 선택한 값은 그때그때 지금 모델에 해당하는 항목(allParams)에 담는다
   watch(
     params,
     (now) => {
@@ -697,7 +697,7 @@ function judgeTest(s: State, io: Exchange) {
       judging.value = false;
     }
   }
-  // 줄 그리기는 서버 몫이다(실제로 나가는 줄). 늦게 온 응답이 방금 그린 것을 덮지 않도록 순서를 센다.
+  // 줄 그리기는 서버가 맡는다(실제로 나가는 줄). 늦게 온 응답이 방금 그린 것을 덮지 않도록 순서를 센다.
   let linesSeq = 0;
   let linesTimer: ReturnType<typeof setTimeout> | undefined;
   async function drawLines() {

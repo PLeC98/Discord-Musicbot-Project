@@ -48,7 +48,7 @@ test("본문을 받는 도중 정한 시간 동안 아무것도 오지 않으면
   await assert.rejects(download(`${base}/stall`, { idleMs: IDLE_MS }), /받은 것이 없어 끊음/);
 });
 
-test("끊은 까닭은 로그 언어로 그린다(로그 테스트 언어에서는 바꾼 글, 문구 코드는 같다)", async () => {
+test("끊은 까닭은 로그 언어로 변환한다(로그 테스트 언어에서는 바꾼 글, 문구 코드는 같다)", async () => {
   useTestLogLanguage(true);
   try {
     await assert.rejects(download(`${base}/silent`, { idleMs: IDLE_MS }), (error: Error & { logText?: LogText }) => !/[가-힣]/.test(error.message) && error.message.includes("/silent") && error.logText?.event === "ffmpeg.downloadIdle");

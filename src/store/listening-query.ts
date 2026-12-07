@@ -37,11 +37,11 @@ const CLOSE_GRACE_MS = 5_000;
 type StatsQuery = { kind: "guild"; guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[]; from: number | null; to?: number | null; timeZone: string } | { kind: "user"; userId: string; deletedAt: number | null; guildId: string | null; from: number | null; to?: number | null; timeZone: string };
 /** 워커에 보내는 것. file: listening.db의 경로 */
 type StatsJob = { file: string; query: StatsQuery };
-/** 워커의 답. guilds: 내 통계에서 그 사람이 들은 서버(서버별 필터) */
+/** 워커의 답. guilds: 내 통계에서 해당 사용자가 들은 서버(서버별 필터) */
 type StatsReply = { stats: Stats; guilds: string[] };
 /**
  * 리캡 조회. 통계 조회에 더해 to: 기간의 끝(제외), period: 리캡 기간,
- * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 지난 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
+ * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 이전 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
  * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다),
  * keptSince: 보관 기간 정리가 그 앞을 지운 경계(이때부터의 기록은 온전하다, 없으면 남은 기록으로만 판정한다),
  * previousMonths: 작년에 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교에서 원본이 지워진 달에 쓴다), withMonths: 연간 리캡에 달별 합계를 넣는다(저장할 때)
@@ -159,7 +159,7 @@ function queryGrid(table: ListeningTable, query: GridQuery, locale: string, limi
   return send<GridReply>((file) => ({ grid: { file, table, query, locale } satisfies GridJob }), limits);
 }
 
-/** 그 사람의 개인 기록을 개인 데이터 받기에 넣을 문자열로 워커에서 만든다. 예외는 queryStats와 같다 */
+/** 해당 사용자의 개인 기록을 개인 데이터 받기에 넣을 문자열로 워커에서 만든다. 예외는 queryStats와 같다 */
 function queryExportPlays(userId: string, limits: Limits = {}): Promise<ExportPlaysReply> {
   return send<ExportPlaysReply>((file) => ({ exportPlays: { file, userId } satisfies ExportJob }), limits);
 }

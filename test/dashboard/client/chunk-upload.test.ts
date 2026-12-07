@@ -54,7 +54,7 @@ test("크기를 알리고 청크 크기대로 차례로 올린다. 진행률은 
   assert.equal(shares.at(-1), 1);
 });
 
-test("끊기면 기다렸다 봇이 받은 위치를 물어 그 위치부터 이어 올린다", async () => {
+test("끊기면 기다렸다 봇이 받은 위치를 조회해 그 위치부터 이어 올린다", async () => {
   let received = 0;
   let failed = false;
   const { sent, http } = serve((req) => {
@@ -127,7 +127,7 @@ test("다시 해 볼 실패가 아니면(공간 부족) 곧바로 그만두고 �
   );
 });
 
-test("받은 위치가 오르지 않은 채 6번 재시도하고도 실패하면 그만둔다(받은 위치가 오르면 다시 센다)", async () => {
+test("받은 위치가 오르지 않은 채 6번 재시도하고도 실패하면 중단한다(받은 위치가 오르면 다시 센다)", async () => {
   const { sent, http } = serve((req) => {
     if (req.method === "POST") return started(4);
     if (req.method === "GET") return { data: { received: 0, size: 8 } };
@@ -149,7 +149,7 @@ test("받은 위치가 오르면 실패를 다시 센다: 청크마다 응답이
   assert.equal(await uploadFile(file(10), "archive", { http }), ID);
 });
 
-test("업로드가 없어졌으면(상태 묻기가 upload-gone) 그 실패로 그만둔다", async () => {
+test("업로드가 없어졌으면(상태 조회가 upload-gone) 그 실패로 중단한다", async () => {
   const { http } = serve((req) => {
     if (req.method === "POST") return started(4);
     if (req.method === "GET") return { problem: "upload-gone" };

@@ -121,7 +121,7 @@ const clicked = async (customId: string, opts?: { inGuild?: boolean; values?: st
   return ix.updatedWith;
 };
 
-// 그 사람의 개인 기록 하나(사용 중지 뒤에도 남은 기록이 있는 상태를 만든다)
+// 해당 사용자의 개인 기록 하나(사용 중지 뒤에도 남은 기록이 있는 상태를 만든다)
 // 1초 전에 끝난 재생. 지금 시각으로 쓰면 바로 이어 누른 삭제와 같은 밀리초가 되어 삭제 뒤의 기록으로 남는다
 const recorded = (userId: string, at = Date.now() - 1000) =>
   listening.write({

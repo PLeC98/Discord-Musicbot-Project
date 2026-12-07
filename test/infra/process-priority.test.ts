@@ -30,7 +30,7 @@ afterEach(() => {
   raiseSelf(process.platform, fakeOs(PRIORITY_NORMAL, { obey: false }));
 });
 
-// 기동 로그의 줄은 로그 문구다. 글로 비교하려고 그린다
+// 기동 로그의 줄은 로그 문구다. 글로 비교하려고 변환한다
 const describe = (...args: Parameters<typeof describeLines>) => describeLines(...args).map(({ level, text }) => ({ level, text: renderLogText(text) }));
 
 test("Windows에서 보통으로 뜬 봇을 높은 우선순위로 올린다", () => {
@@ -132,7 +132,7 @@ test("자식의 우선순위는 바꿀 때만 그 pid로 setPriority를 호출�
   assert.deepEqual(untouched.calls, []);
 });
 
-test("기동 로그의 줄은 로그 문구다(우선순위 이름은 값 안의 서술자)", () => {
+test("기동 로그의 줄은 로그 문구다(우선순위 이름은 값 안의 디스크립터)", () => {
   const [line] = describeLines({ platform: "win32", before: PRIORITY_NORMAL, after: PRIORITY_ABOVE_NORMAL, raised: true });
   assert.equal(line?.text.event, "proc.priorityNow");
   const now = line?.text.args.now;

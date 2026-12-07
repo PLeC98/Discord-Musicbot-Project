@@ -130,8 +130,8 @@ const seedOf = (url: string) =>
     KEEP.small,
   );
 
-// 배경화면용으로 미리 흐린 이미지. 큰 레이어를 CSS로 흐리면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 흐려 무겁다.
-// 정한 폭으로 줄인 뒤 흐려, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
+// 배경화면용으로 미리 블러 처리한 이미지. 큰 레이어를 CSS로 블러 처리하면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 블러 처리해 무겁다.
+// 정한 폭으로 줄인 뒤 블러 처리해, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
 // 밝기는 모드에 맞는 띠로 옮긴다(OKLab L, 색조는 그대로): 하얀 이미지가 어두운 모드에서 글자와 부딪히거나, 까만 이미지가 밝은 모드에서 그러지 않게.
 // 이미지의 쓰임마다 값이 다르다(BACKDROP_LOOKS)
 type Band = { lo: number; hi: number; chroma: number };
@@ -160,7 +160,7 @@ const BACKDROP_LOOKS = {
   song: { width: 64, upTo: false, blur: 1 / 64, saturate: 1.6, band: 1, range: BAND, quality: 0.92, crop: true },
   // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 이미지를 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
   // 블러는 옅게, 채도는 그대로 두고 압축은 거의 하지 않는다
-  // 리캡 카드 위쪽의 흐린 이미지(카드 이미지의 72px 흐림과 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 바탕색이 밝기를 맞춘다
+  // 리캡 카드 위쪽의 블러 이미지(카드 이미지의 72px 블러와 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 배경색이 밝기를 맞춘다
   card: { width: 32, upTo: false, blur: 2 / 32, saturate: 1.3, band: 0, range: BAND, quality: 0.92, crop: true },
   avatar: { width: 768, upTo: true, blur: 0.005, saturate: 1, band: 0.5, range: { dark: { lo: 0.2, hi: 0.45, chroma: NO_CAP }, light: { lo: 0.8, hi: 0.95, chroma: NO_CAP } }, quality: 0.99, crop: false },
 } satisfies Record<string, BakeLook>;
@@ -213,7 +213,7 @@ async function bakeBackdrop(url: string, dark: boolean, look: BakeLook): Promise
   }
 }
 
-/** 쓰임(kind)의 값으로 흐리고 모드의 밝기 띠로 옮긴 배경화면 이미지의 주소(blob). 못 읽으면 null(CSS로 흐린다). 밀려나면 blob을 놓는다 */
+/** 쓰임(kind)의 값으로 블러 처리하고 모드의 밝기 띠로 옮긴 배경화면 이미지의 주소(blob). 못 읽으면 null(CSS로 블러 처리한다). 밀려나면 blob을 놓는다 */
 const backdropOf = (url: string, dark: boolean, kind: BackdropKind = "song") =>
   remember(
     backdrops,

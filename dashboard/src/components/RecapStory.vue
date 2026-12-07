@@ -3,15 +3,15 @@
 
 <!-- 리캡(서버 리캡, 내 리캡) 화면 그 자체. 화면을 덮는 스테이지에서 표지와 카드를 한 페이지씩 보여 준다(페이지 목록은 utils/recap-story, 데이터는 composables/recap-data).
      배치는 화면 크기마다 다르다: 휴대폰(넓이 768 미만이나 높이 600 미만)은 스테이지가 화면 전체, 태블릿과 좁은 노트북은 가운데 9:16 스테이지와 오른쪽 아이콘 줄,
-     넓은 화면(1280 이상)은 흐린 배경화면 위에 왼쪽 판(누구의 리캡, 페이지 목록), 가운데 스테이지, 오른쪽 판(지금 곡, 넘김, 멈춤, 소리, 공유).
-     페이지마다 rules/recap-look이 바탕 장면과 색 짜임(어두움, 밝음, 강한 색)을 정하고, 색조는 그 페이지 이미지에서 뽑는다(composables/story-palette). 페이지마다 그 페이지 곡을 깐다(composables/story-audio).
+     넓은 화면(1280 이상)은 블러 처리한 배경화면 위에 왼쪽 판(누구의 리캡, 페이지 목록), 가운데 스테이지, 오른쪽 판(지금 곡, 넘김, 멈춤, 소리, 공유).
+     페이지마다 rules/recap-look이 배경 장면과 색 짜임(어두움, 밝음, 강한 색)을 정하고, 색조는 그 페이지 이미지에서 뽑는다(composables/story-palette). 페이지마다 그 페이지 곡을 깐다(composables/story-audio).
      넘김은 위아래 밀기(손가락을 따라 페이지가 움직이고 놓으면 넘기거나 돌아온다), 좌우 밀기, 휠(한 몸짓에 한 페이지), 화살표 키, 진행 바와 페이지 목록 누르기.
-     화면 아무 곳이나 누르거나 Space, 멈춤 버튼은 멈춤이다: 페이지가 넘어가지 않고(넘겨도 멈춘 채) 소리는 그대로 흐르고 바탕 움직임은 선다. 누르고 있는 동안, 창이 열린 동안은 박자까지 모두 선다.
+     화면 아무 곳이나 누르거나 Space, 멈춤 버튼은 멈춤이다: 페이지가 넘어가지 않고(넘겨도 멈춘 채) 소리는 그대로 흐르고 배경 움직임은 선다. 누르고 있는 동안, 창이 열린 동안은 박자까지 모두 선다.
      페이지 안에는 박자가 있다: 먼저 머리 문장만 가운데에 두고(beat 0, data-tease), 페이지 시계로 TEASE_MS가 지나거나 다음으로 넘기려 하면 문장이 제자리로 올라가며 나머지가 들어온다(beat 1).
      시작은 누른 자리에서, 1위 곡 공개는 맞히기의 답 칸에서 원이 퍼지며 열린다. 열릴 때 스테이지가 커지며 들어오고 닫힐 때 줄며 나간다.
      열려 있는 동안 대시보드 알림은 미뤘다가 닫으면 띄운다. 색을 옮기는 동안 CSS 넘김을 끄는 전역 규칙에서 빠진다(data-shift-keep) -->
 <template>
-  <!-- 휴대폰은 화면 전체를 덮는 판(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
+  <!-- 휴대폰은 화면 전체를 덮는 레이어(body로 옮긴다), 태블릿과 넓은 화면은 대시보드의 바탕화면 안에 창처럼 놓인다 -->
   <Teleport to="body" :disabled="layout !== 'phone'">
     <div ref="root" class="outline-none transition-opacity effects" :class="[layout === 'phone' ? 'fixed inset-0 z-180 bg-surface' : 'relative h-full flex items-stretch justify-center gap-(--gap-out) p-(--gap-out) pb-[calc(var(--gap-out)+var(--player))]', shown ? 'opacity-100' : 'opacity-0']" data-shift-keep :role="layout === 'phone' ? 'dialog' : 'region'" :aria-modal="layout === 'phone' || undefined" :aria-label="title" tabindex="-1" @keydown="onKey" @wheel="onWheel">
       <!-- 태블릿, 넓은 화면의 닫기: 대시보드 위 막대 왼쪽의 돌아가기(서버 리캡은 그 서버로, 내 리캡은 서버 목록으로). 휴대폰은 스테이지가 위 막대를 덮어 스테이지 안 닫기를 쓴다 -->
@@ -116,7 +116,7 @@
           </div>
         </Transition>
 
-        <!-- 이야기 중에 기간을 바꾸는 판. 고르면 그 기간의 표지로 간다 -->
+        <!-- 이야기 중에 기간을 바꾸는 레이어. 고르면 그 기간의 표지로 간다 -->
         <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo" />
 
         <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼).
@@ -229,7 +229,7 @@ const audio = useStoryAudio(Boolean(np.guildId && np.running));
 
 /** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 페이지 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
-/** 글이 스테이지 아래까지 차는 페이지(바탕 장식을 옅고 낮게) */
+/** 글이 스테이지 아래까지 차는 페이지(배경 장식을 옅고 낮게) */
 const DENSE = new Set(["ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
 /** 뜸에 머무는 시간(ms, 페이지 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
 const TEASE_MS = 1200;
@@ -304,7 +304,7 @@ const clips = computed(() =>
     null as string | null,
   ),
 );
-// 페이지마다 바탕 장면과 색 짜임. 리캡 주인과 기간이 같으면 늘 같다
+// 페이지마다 배경 장면과 색 짜임. 리캡 주인과 기간이 같으면 늘 같다
 const lookKeyNow = computed(() => lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : (user.data?.id ?? ""), recap.periodKey.value));
 const looks = computed(() =>
   pageLooks(
@@ -359,7 +359,7 @@ const polarityOf = (at: number) => (at > 0 ? (looks.value[at - 1]?.polarity ?? "
 const scheme = computed(() => storyScheme(lookKeyNow.value));
 // 카드의 색 체계 변형은 봇이 카드 이미지를 그릴 때와 같은 열쇠로(내 리캡은 서버 거르기 없이 사람 id) 정해 화면 카드와 공유 이미지가 같은 색이 된다
 const cardScheme = computed(() => storyScheme(lookKey(props.scope, props.scope === "guild" ? (props.guildId ?? "") : (user.data?.id ?? ""), recap.periodKey.value)));
-/** 끝 페이지 카드와 공유 창이 같이 쓰는 바탕 */
+/** 끝 페이지 카드와 공유 창이 같이 쓰는 배경 */
 const cardStyle = ref<CardStyle>("art");
 const tintVars = computed(() => palette.varsOf(tint.value, polarityOf(index.value), scheme.value));
 // 다음, 이전 페이지 색은 미리 뽑아 둔다(끄는 동안 미리 보여 주고, 넘길 때 바로 칠한다)
@@ -400,14 +400,14 @@ watch(
   { immediate: true },
 );
 
-// 멈춤(넘기지 않기, 페이지를 넘겨도 남는다), 누르고 있음, 창(공유, 고르기 판), 눌러서 멈출 때 잠깐 뜨는 표시
+// 멈춤(넘기지 않기, 페이지를 넘겨도 남는다), 누르고 있음, 창(공유, 고르기 레이어), 눌러서 멈출 때 잠깐 뜨는 표시
 const paused = ref(false);
 const holding = ref(false);
 const sharing = ref(false);
 const picking = ref(false);
-// 이야기 중에 기간을 고르는 곳(휴대폰, 좁은 화면의 판, 넓은 화면의 왼쪽 창). 고르면 새 기간의 표지로 가며 닫힌다
+// 이야기 중에 기간을 고르는 곳(휴대폰, 좁은 화면의 레이어, 넓은 화면의 왼쪽 창). 고르면 새 기간의 표지로 가며 닫힌다
 const switching = ref<"sheet" | "rail" | null>(null);
-// 넓은 화면의 왼쪽 창에서 고르는 중이면 Esc, 기기의 뒤로가 그것부터 닫는다
+// 넓은 화면의 왼쪽 창에서 고르는 중이면 Esc, 기기의 뒤로 가기가 그것부터 닫는다
 useCloseLayer(
   computed(() => switching.value === "rail"),
   () => (switching.value = null),
@@ -425,7 +425,7 @@ function togglePause() {
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
 // 모두 멈춤(박자까지): 누르고 있음, 창이 열림
-// 휴대폰 표지의 위쪽 조작은 앨범 아트 벽 위에 떠 있어 바탕을 깐다
+// 휴대폰 표지의 위쪽 조작은 앨범 아트 벽 위에 떠 있어 배경을 깐다
 const onCover = computed(() => (index.value === 0 ? "bg-primary-container text-on-primary-container" : ""));
 const frozen = computed(() => holding.value || sharing.value || picking.value || switching.value !== null);
 const duration = computed(() => page.value.ms);
@@ -584,7 +584,7 @@ watch(
 const HOLD_MS = 200;
 const MOVE_PX = 10;
 const SWIPE_PX = 40;
-/** 넘기는 끌기 길이(스테이지 높이에 대한 몫)와 빠르기(px/ms) */
+/** 넘기는 끌기 길이(스테이지 높이에 대한 비율)와 빠르기(px/ms) */
 const DRAG_SHARE = 0.18;
 const FLICK_SPEED = 0.5;
 let press: { x: number; y: number; t: number; axis: "x" | "y" | null; control: boolean; lastY: number; lastT: number; speed: number } | null = null;
@@ -728,7 +728,7 @@ const KEYS: Record<string, () => unknown> = { ArrowRight: forward, ArrowDown: fo
 
 onUnmounted(() => audio.close());
 
-// 닫기는 Esc, 기기의 뒤로 가기 모두 맨 위 판 하나만(composables/close-layer). 위에 열린 창이 있으면 그 창이 먼저 닫힌다
+// 닫기는 Esc, 기기의 뒤로 가기 모두 최상위 레이어 하나만(composables/close-layer). 위에 열린 창이 있으면 그 창이 먼저 닫힌다
 useCloseLayer(ref(true), () => leave("close"));
 // 처음 초점은 스테이지 전체에: 버튼에 있으면 Space가 그 버튼을 누른다
 const root = ref<HTMLElement | null>(null);

@@ -44,17 +44,17 @@ function cardImage(url: string): Promise<CardImage | null> {
   return job;
 }
 
-/** 바탕을 붙인 카드 주소 */
+/** 배경을 붙인 카드 주소 */
 const cardUrlWith = (base: string, style: string) => `${base}${base.includes("?") ? "&" : "?"}style=${style}`;
 
 export { cardImage, cardUrlWith };
 export type { CardImage };
 
 /**
- * 카드 공유 조작(공유 창과 이야기 끝 페이지가 같이 쓴다). active가 참인 동안 고른 바탕(style)의 카드를 받아 ready에 둔다.
+ * 카드 공유 조작(공유 창과 이야기 끝 페이지가 같이 쓴다). active가 참인 동안 고른 배경(style)의 카드를 받아 ready에 둔다.
  * save는 내려받기, copy는 PNG를 클립보드로(누른 그 순간에 쓰기를 시작한다), shareOut은 기기의 공유(파일 공유가 되는 기기만, canShareFiles).
- * pick은 바탕 고르기, status는 마지막 조작의 결과 문장(texts의 값. 표시 언어가 바뀌어도 맞게 호출할 때마다 읽는다).
- * style을 넘기면 그 바탕을 같이 쓴다(이야기의 끝 페이지 카드와 공유 창이 같은 바탕을 보이게)
+ * pick은 배경 선택, status는 마지막 조작의 결과 문장(texts의 값. 표시 언어가 바뀌어도 맞게 호출할 때마다 읽는다).
+ * style을 넘기면 그 배경을 같이 쓴다(이야기의 끝 페이지 카드와 공유 창이 같은 배경을 보이게)
  */
 export function useCardShare(base: () => string, fileName: () => string, active: () => boolean, texts: () => { saved: string; copied: string; copyFailed: string; failed: string }, style: Ref<CardStyle> = ref<CardStyle>("art")) {
   const ready = ref<CardImage | null>(null);

@@ -108,7 +108,7 @@ function sameAs(filter: Extract<Filter, { kind: "equals" | "not-equals" }>, valu
   return filter.until === undefined ? n === filter.value : n >= filter.value && n <= filter.until;
 }
 
-// foldCase가 그대로 두는 것: 대문자로 바꾸면 여러 글자가 되거나 ASCII 밖에서 ASCII로 가는 BMP 코드 유닛과 서로게이트. 목록은 시험이 BMP 전체와 대조한다
+// foldCase가 그대로 두는 것: 대문자로 바꾸면 여러 글자가 되거나 ASCII 밖에서 ASCII로 가는 BMP 코드 유닛과 서로게이트. 목록은 테스트가 BMP 전체와 대조한다
 const FOLDABLE = /[^\u00DF\u0131\u0149\u017F\u01F0\u0390\u03B0\u0587\u1E96-\u1E9A\u1F50\u1F52\u1F54\u1F56\u1F80-\u1FAF\u1FB2-\u1FB4\u1FB6\u1FB7\u1FBC\u1FC2-\u1FC4\u1FC6\u1FC7\u1FCC\u1FD2\u1FD3\u1FD6\u1FD7\u1FE2-\u1FE4\u1FE6\u1FE7\u1FF2-\u1FF4\u1FF6\u1FF7\u1FFC\uFB00-\uFB06\uFB13-\uFB17\uD800-\uDFFF]+/g;
 
 /**

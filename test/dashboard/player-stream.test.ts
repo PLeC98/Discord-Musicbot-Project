@@ -69,7 +69,7 @@ test("idempotent: 쓰기 실패 정리 후 늦은 close가 와도 이중 감산 
   DashboardEvents._pingAll(); // 쓰기 실패로 resA 정리
   resA.emit("close"); // 뒤늦은 close: 같은 cleanup이라 no-op
 
-  assert.equal(DashboardEvents.perKey.get("evU3"), 1, "resB의 몫은 유지");
+  assert.equal(DashboardEvents.perKey.get("evU3"), 1, "resB에 해당하는 것은 유지");
   resB.emit("close");
   assert.equal(DashboardEvents.perKey.has("evU3"), false);
 });

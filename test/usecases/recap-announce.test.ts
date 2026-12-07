@@ -95,7 +95,7 @@ test("계산하지 못한 것은 기억하지 않고 다음 차례에 다시 계
   assert.deepEqual(guildAnnounceOf("retry"), { kind: "quarter", y: 2026, q: 3 });
 });
 
-// 그 사람이 그 서버에서 9월에 count번 들은 개인 기록(한 번에 200초)
+// 해당 사용자가 그 서버에서 9월에 count번 들은 개인 기록(한 번에 200초)
 function hear(userId: string, guildId: string, count: number) {
   userSettings.setListening(userId, { on: true, deletedAt: null });
   const personal: PersonalRecord[] = [];

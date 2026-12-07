@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/problems.ts: 문제 코드 목록. 코드 형식, HTTP 상태, 값 이름의 규칙과, 목록의 코드마다 안내가 그려지는지
+// src/rules/problems.ts: 문제 코드 목록. 코드 형식, HTTP 상태, 값 이름의 규칙과, 목록의 코드마다 안내가 변환되는지
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +33,7 @@ test("값 이름은 RFC 9457 확장 필드 규칙(글자로 시작, 글자, 숫�
   for (const [code, spec] of Object.entries(PROBLEMS)) for (const name of "params" in spec ? spec.params : []) assert.match(name, /^[A-Za-z][A-Za-z0-9_]{2,}$/, `${code}.${name}`);
 });
 
-test("목록에 적은 값으로 그린 안내에는 빈 값이 끼지 않는다", () => {
+test("목록에 적은 값으로 변환한 안내에는 빈 값이 끼지 않는다", () => {
   for (const code of codes) {
     const { title, body = "" } = noticeFor(code, paramsFor(code));
     assert.doesNotMatch(`${title}\n${body}`, /undefined|null|NaN|\[object/, code);
@@ -44,7 +44,7 @@ test("안내는 그 코드를 단다", () => {
   for (const code of codes) assert.equal(noticeFor(code, paramsFor(code)).code, code);
 });
 
-test("실행 중에 코드가 정해진 문제에 그 코드의 값이 빠졌으면 문장을 그리지 않고 알 수 없는 오류로, 빠진 이름을 알린다", () => {
+test("실행 중에 코드가 정해진 문제에 그 코드의 값이 빠졌으면 문장을 변환하지 않고 알 수 없는 오류로, 빠진 이름을 알린다", () => {
   const missing: string[][] = [];
   assert.equal(noticeFor("queue-full", {}, undefined, (names) => missing.push(names)).code, "unknown-error");
   assert.deepEqual(missing, [["max"]]);

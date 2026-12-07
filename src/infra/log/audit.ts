@@ -4,7 +4,7 @@
 // 운영자 감사 기록: 운영자가 운영자 전용 기능에 들어온 것, 남의 데이터를 본 것과 바꾼 것. 진단 로그(sink, file.ts)와 따로 둔다.
 // 보관 기간이 다르고(1년 이상, 크기로 지우지 않는다) 계정 삭제 요청에도 지우지 않는 기록이라서다(안전성 확보조치 기준 8조).
 // 날짜별 NDJSON(audit-YYYY-MM-DD.ndjson, 로컬 날짜)에 덧붙이기로만 쓰고 파일은 소유자만 읽는다. 쓰기는 동기다(남기지 못한 채 꺼지지 않게).
-// 계정 삭제의 파기 기록(erasures-YYYY-MM.ndjson)도 같은 폴더에 두고 따로 보관한다. 시작하지 않았으면(시험) 쓰지 않는다
+// 계정 삭제의 파기 기록(erasures-YYYY-MM.ndjson)도 같은 폴더에 두고 따로 보관한다. 시작하지 않았으면(테스트) 쓰지 않는다
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +15,7 @@ import logger from "./logger.ts";
 import { L } from "./text.ts";
 const log = logger.child({ category: "core" });
 
-/** 감사 줄 하나. actor: 운영자, ip: 들어온 주소(디스코드면 null), via: 입구, action: 한 일(대시보드는 메서드와 경로), subjects: 다룬 대상, result: 결과 */
+/** 감사 줄 하나. actor: 운영자, ip: 들어온 주소(디스코드면 null), via: 진입점, action: 한 일(대시보드는 메서드와 경로), subjects: 다룬 대상, result: 결과 */
 type AuditEntry = { actor: { id: string; name: string | null }; ip: string | null; via: "dashboard" | "discord"; action: string; subjects?: string[]; result: string };
 
 /** 감사 기록의 가장 짧은 보관 일수. 운영자 접속기록은 1년 이상 남긴다 */
@@ -128,7 +128,7 @@ function fileOf(name: string): string | null {
   return found ? path.join(state.dir, found.name) : null;
 }
 
-/** 감사 기록을 시작한다(조립이 한 번). dir: 폴더, days: 감사 보관 일수(365 아래면 365), now: 시계(시험이 넘긴다) */
+/** 감사 기록을 시작한다(조립이 한 번). dir: 폴더, days: 감사 보관 일수(365 아래면 365), now: 시계(테스트가 넘긴다) */
 function startAudit({ dir, days, now = Date.now }: { dir: string; days: number; now?: () => number }) {
   stopAudit();
   const timer = setInterval(prune, PRUNE_MS);

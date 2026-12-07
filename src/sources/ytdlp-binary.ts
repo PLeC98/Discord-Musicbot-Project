@@ -134,7 +134,7 @@ function realRun(file: string, args: string[], timeoutMs: number): Promise<Ran> 
       release();
       return resolve({ kind: "spawn-failed", code: String(codeOf(error) ?? messageOf(error)) });
     }
-    // 이름은 자식 프로세스 기록 파일(JSON)에 남아 그린 글로 넘긴다
+    // 이름은 자식 프로세스 기록 파일(JSON)에 남아 변환한 글로 넘긴다
     const unregister = procRegistry.register(child, asText(L.ytdlp.versionCheckProcess()), { job: "ytdlp-update" });
     // 사용권은 프로세스가 실제로 끝날 때 놓는다(시간 초과로 먼저 돌아가도)
     child.once("exit", release);
@@ -858,7 +858,7 @@ function updateText(mode: Mode, pinned: boolean) {
   return pinned ? name : L.ytdlp.updateModeDaily({ name });
 }
 
-/** 결과의 로그 한 줄과 수준. 봇은 로그로, update:ytdlp는 콘솔로 남긴다 */
+/** 결과의 로그 한 줄과 레벨. 봇은 로그로, update:ytdlp는 콘솔로 남긴다 */
 function describe(outcome: Outcome): { level: "info" | "warn"; line: LogText } {
   switch (outcome.kind) {
     case "current":

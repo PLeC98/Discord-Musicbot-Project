@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 탭 페이지(운영자 패널, 설정)의 검색 팝업. 판은 반투명에 뒤를 흐린다(판 크기만큼만 흐려 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
+  <!-- 탭 페이지(운영자 패널, 설정)의 검색 팝업. 레이어는 반투명에 뒤를 블러 처리한다(레이어 크기만큼만 블러 처리해 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
        열면 검색칸에 바로 입력한다. 결과는 위아래 화살표로 고르고 Enter로 연다(검색칸에 포커스를 둔 채 고른 줄을 aria-activedescendant로 알린다) -->
   <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
-    <!-- 알약 검색칸: 반투명 판 위에 따로 그린다. 판 모서리 36 = 알약(48의 절반 24) + 간격 12라 같은 중심이다(36은 단계표 밖이다) -->
+    <!-- 알약 검색칸: 반투명 레이어 위에 따로 그린다. 레이어 모서리 36 = 알약(48의 절반 24) + 간격 12라 같은 중심이다(36은 단계표 밖이다) -->
     <SearchInput ref="input" v-model="term" :placeholder="T.label" :aria-label="title" role="combobox" aria-autocomplete="list" :aria-expanded="results.length > 0" :aria-controls="LIST_ID" :aria-activedescendant="results.length ? optionId(active) : undefined" :input-class="[SEARCH_FIELD, 'w-full h-12! pl-12! rounded-[1.5rem]! bg-surface-container-highest/40! backdrop-contrast-80 text-body']" class="m-3 shrink-0" @keydown="onKey">
       <template #leading><Icon name="search" :size="24" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" /></template>
     </SearchInput>
-    <!-- 결과 줄: 모서리 24는 판의 아래 모서리(36)와 간격 12의 같은 중심이다 -->
+    <!-- 결과 줄: 모서리 24는 레이어의 아래 모서리(36)와 간격 12의 같은 중심이다 -->
     <ul v-if="results.length" :id="LIST_ID" ref="listEl" role="listbox" :aria-label="T.results" class="min-h-0 overflow-y-auto overscroll-contain px-3 pb-3 flex flex-col">
       <li v-for="(entry, i) in results" :id="optionId(i)" :key="entry.id" role="option" :aria-selected="i === active" class="state-layer shrink-0 flex items-center gap-4 min-h-14 px-4 py-2 rounded-[1.5rem] cursor-pointer" :class="i === active && 'bg-on-surface/8'" @click="pick(entry)" @pointermove="active = i">
         <Icon :name="entry.icon" :size="24" class="shrink-0 text-on-surface-variant" />
@@ -46,8 +46,8 @@ const input = ref<InstanceType<typeof SearchInput> | null>(null);
 const listEl = ref<HTMLElement | null>(null);
 const dialog = ref<InstanceType<typeof BaseDialog> | null>(null);
 
-// 판의 최대 높이: 판 위 끝부터 보이는 화면의 바닥까지(휴대폰 키보드가 올라오면 그 위까지, QueueAddBox와 같다).
-// 판은 열릴 때 커지며 나타나 처음 잰 위치가 어긋나므로 다 나타난 뒤 한 번 더 잰다
+// 레이어의 최대 높이: 레이어 위 끝부터 보이는 화면의 바닥까지(휴대폰 키보드가 올라오면 그 위까지, QueueAddBox와 같다).
+// 레이어는 열릴 때 커지며 나타나 처음 잰 위치가 어긋나므로 다 나타난 뒤 한 번 더 잰다
 const room = ref(10_000);
 function measure() {
   const panel = dialog.value?.panel;

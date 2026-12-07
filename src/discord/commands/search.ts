@@ -74,7 +74,7 @@ async function settled(user: string, wait: (ms: number) => Promise<unknown>) {
   return true;
 }
 
-// 이미 찾은 검색어의 결과. 스포티파이를 찾을 수 있고 섞는 몫이 있으면(또는 유튜브가 막았으면) 스포티파이도 기억에 있어야 한다
+// 이미 찾은 검색어의 결과. 스포티파이를 찾을 수 있고 섞을 곡 수가 있으면(또는 유튜브가 막았으면) 스포티파이도 기억에 있어야 한다
 function remembered(query: string, spotifyReady: boolean): Found | null {
   const youtube = youtubeSource.rememberedSearch(query);
   if (!youtube) return null;

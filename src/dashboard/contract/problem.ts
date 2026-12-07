@@ -9,7 +9,7 @@ import type { RuleProblem } from "../../rules/rule-problem.ts";
 
 const PROBLEM_PATH = "/problems/";
 
-/** 입력란 하나의 문제. pointer는 요청 본문의 JSON Pointer, rule은 설정 검사의 문제(화면이 그 언어로 그린다), detail은 운영자용 원문 */
+/** 입력란 하나의 문제. pointer는 요청 본문의 JSON Pointer, rule은 설정 검사의 문제(화면이 그 언어로 변환한다), detail은 운영자용 원문 */
 type FieldProblem = { pointer?: string; code: Code; rule?: RuleProblem; detail?: string } & Params;
 /** 이번 요청의 것. detail은 개발자, 운영자용 설명, errors는 입력란별 문제, 그 밖은 확장 필드(errorId, discordCode 등) */
 type Extra = { detail?: string; errors?: FieldProblem[]; [member: string]: unknown };

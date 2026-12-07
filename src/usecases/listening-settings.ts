@@ -74,8 +74,8 @@ function nextPersonal(now: UserListening | null, action: PersonalAction, at: num
 }
 
 /**
- * 그 사람의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다.
- * agreed: 켜는 입구에서 만 14세 이상 확인을 받았다(그 시각을 남긴다). 확인한 적이 없는데 agreed 없이 켜려 하면 age-confirm-required
+ * 해당 사용자의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다.
+ * agreed: 켜는 진입점에서 만 14세 이상 확인을 받았다(그 시각을 남긴다). 확인한 적이 없는데 agreed 없이 켜려 하면 age-confirm-required
  */
 function setPersonalListening(userId: string, action: PersonalAction, at = Date.now(), { agreed = false }: { agreed?: boolean } = {}): PersonalResult {
   if (action === "on" && !agreed && userSettings.agreedAtOf(userId) === null) return { ok: false, code: "age-confirm-required" };
@@ -94,7 +94,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   return { ok: true, setting: changed ? next : before, already: !changed };
 }
 
-/** 그 사람의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
+/** 해당 사용자의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
 function personalState(userId: string, at = Date.now()): PersonalState {
   const setting = userSettings.listeningOf(userId);
   if (setting?.on) return recordsNow(setting, at) ? { kind: "on" } : { kind: "incognito", until: setting.incognitoUntil ?? at };

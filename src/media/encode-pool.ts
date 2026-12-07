@@ -225,7 +225,7 @@ function machineCpu() {
 }
 
 type CpuMark = { at: number; idle: number; total: number; proc: number };
-/** 두 시점 사이의 PC 전체 CPU와 이 프로세스의 CPU(%, 모든 코어를 합친 것의 몫). 잴 수 없으면 null */
+/** 두 시점 사이의 PC 전체 CPU와 이 프로세스의 CPU(%, 모든 코어를 합친 것의 비율). 잴 수 없으면 null */
 function cpuBetween(from: CpuMark | null, to: CpuMark, cores: number) {
   if (!from || to.total <= from.total || to.at <= from.at) return null;
   const pc = 100 * (1 - (to.idle - from.idle) / (to.total - from.total));

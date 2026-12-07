@@ -44,7 +44,7 @@
             <!-- content-visibility로 화면 밖 분류를 건너뛰지 않는다: 짐작한 높이와 실제 높이의 차이가 소수점으로 남아 붙어 있는 분류 헤더 위에 틈이 비친다.
                칸은 이모지 글꼴 글자 하나라(요청이 없다) 다 그려도 부담이 작다 -->
             <section v-for="group in shown" v-else :key="group.id">
-              <!-- 분류 헤더. 목록 영역과 같은 바탕이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
+              <!-- 분류 헤더. 목록 영역과 같은 배경이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
               <button type="button" :class="header" :aria-expanded="!collapsed[group.id]" @click="toggleGroup(group.id)">
                 <Icon name="expand_more" :size="18" class="transition-transform spring-fast" :class="collapsed[group.id] && '-rotate-90'" />
                 <span class="truncate">{{ groupName(group.id) }}</span>

@@ -56,7 +56,7 @@ before(async () => {
     .toBuffer();
   fs.writeFileSync(sample("gamma.png"), withChunk(dark, "gAMA", gamma(45455)));
   fs.writeFileSync(sample("gamma-srgb.png"), withChunk(withChunk(dark, "gAMA", gamma(45455)), "sRGB", Buffer.from([0])));
-  // 방향 표시: 파랑 바탕, 왼쪽 위 빨강(이미지 400 × 200, 영상 320 × 180)
+  // 방향 표시: 파랑 배경, 왼쪽 위 빨강(이미지 400 × 200, 영상 320 × 180)
   const marked = await sharp({ create: { width: 400, height: 200, channels: 3, background: { r: 0, g: 0, b: 255 } } })
     .composite([{ input: { create: { width: 60, height: 60, channels: 3, background: { r: 255, g: 0, b: 0 } } }, left: 0, top: 0 }])
     .png()

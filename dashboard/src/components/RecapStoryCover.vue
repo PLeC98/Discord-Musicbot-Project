@@ -2,9 +2,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- 리캡 이야기의 표지. 위에는 그 기간 앨범 아트의 벽이 천천히 위로 흐르고(1위 곡은 빼서 맞히기의 답이 새지 않게), 아래에 누구의 리캡, 큰 기간 글자.
-     그 아래 한 줄에서 기간 종류(월간, 분기, 연간, 이어 붙은 버튼 묶음)와 기간(누르면 기간 격자 판)을 고른다.
+     그 아래 한 줄에서 기간 종류(월간, 분기, 연간, 이어 붙은 버튼 묶음)와 기간(누르면 기간 격자 레이어)을 고른다.
      맨 아래 줄은 자세히 보기, 시작하기(넓은 화면은 고르기를 스테이지 왼쪽 창이 맡는다).
-     판은 스테이지 안 아래에서 올라오고, 판 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 판이 열려 있으면 부모에게 알린다(picking).
+     레이어는 스테이지 안 아래에서 올라오고, 레이어 안의 누름과 밀기는 스테이지의 넘김으로 가지 않는다. 레이어가 열려 있으면 부모에게 알린다(picking).
      아직 열리지 않았으면 시작하기 자리에 열리기까지의 진행, 불러오는 중, 실패, 기록 꺼짐을 보여 준다. 시작하기를 누르는 것이 소리를 켜는 사용자 동작이 된다 -->
 <template>
   <div class="absolute inset-0 overflow-hidden">
@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <!-- 고르기 판(스테이지 안 아래에서 내용만큼 올라온다) -->
+    <!-- 고르기 레이어(스테이지 안 아래에서 내용만큼 올라온다) -->
     <RecapPickSheet :open="sheet" :kind="kind" :period-key="periodKey" :choices="choices" @close="closeSheet" @period="pickPeriod" />
   </div>
 </template>
@@ -108,7 +108,7 @@ const props = defineProps<{
   choices: RecapPeriod[];
   wide: boolean;
 }>();
-/** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, kind, period: 고른 것, picking: 고르기 판이 열렸다(true), 닫혔다(false) */
+/** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, kind, period: 고른 것, picking: 고르기 레이어가 열렸다(true), 닫혔다(false) */
 const emit = defineEmits<{ start: []; retry: []; details: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; picking: [open: boolean] }>();
 
 const WALL_SHAPES: ShapeName[] = ["cookie9", "circle", "clover4", "puffy", "flower", "cookie12", "sunny"];
@@ -123,7 +123,7 @@ const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KI
 // 기간을 고르는 버튼은 드롭다운의 누르는 부분(SelectPanel)과 같은 입력란 모양
 const fieldClass = "tap state-layer min-w-0 h-10 pl-4 pr-3 flex items-center justify-between gap-2 bg-surface-container-highest rounded-(--r-inner) text-on-surface text-sm cursor-pointer";
 
-// 고르기 판
+// 고르기 레이어
 const sheet = ref<"period" | null>(null);
 function openSheet() {
   sheet.value = "period";

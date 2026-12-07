@@ -77,7 +77,7 @@ test("저장한 언어가 지금 쓸 수 없으면(테스트 언어를 껐다) �
   userSettings.setLanguage(USER, null);
 });
 
-test("기존 메시지를 수정할 때: 공개 메시지면 서버 언어, 본인에게만 보이는 메시지나 메시지가 없으면 그 사람의 언어", () => {
+test("기존 메시지를 수정할 때: 공개 메시지면 서버 언어, 본인에게만 보이는 메시지나 메시지가 없으면 해당 사용자의 언어", () => {
   useTestLanguage(true);
   guildSettings.setLanguage(GUILD, TEST_LANGUAGE);
   assert.equal(audienceLanguage({ locale: "ko", guildId: GUILD, message: message(false) }), TEST_LANGUAGE);
@@ -96,7 +96,7 @@ test("대시보드: 개인 언어(로그인했을 때) → Accept-Language에서
   userSettings.setLanguage(USER, null);
 });
 
-test("되읽기: 그 사람의 언어부터 쓸 수 있는 모든 언어의 문구표를 차례로", () => {
+test("되읽기: 해당 사용자의 언어부터 쓸 수 있는 모든 언어의 문구표를 차례로", () => {
   assert.deepEqual(readingTexts({ locale: "ko", guildId: GUILD }), [textFor("ko")]);
   useTestLanguage(true);
   guildSettings.setLanguage(GUILD, TEST_LANGUAGE);

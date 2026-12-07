@@ -23,7 +23,7 @@ const ROOT = path.join(import.meta.dirname, "..");
 // 형식이 맞는 암호화 키(32바이트)
 const KEY = Buffer.alloc(32, 7).toString("base64");
 
-// 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 그린다
+// 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 변환한다
 const loadConfig = (...args: Parameters<typeof loadRaw>) => {
   const loaded = loadRaw(...args);
   return { ...loaded, problems: loaded.problems.map(asText), warnings: loaded.warnings.map(asText) };
@@ -127,10 +127,10 @@ test("문제는 첫 하나에서 멈추지 않고 모두 모은다", () => {
   assert.ok(problems.some((one) => /GUILD_ID/.test(one)));
 });
 
-test("로그 수준은 운영 설정값이다. 실시간 로그 탭의 설정 창에서 고치고, .env의 이름은 옮긴 이름으로 알린다. 틀린 값은 그 필드만 기본값으로 둔다", () => {
+test("로그 레벨은 운영 설정값이다. 실시간 로그 탭의 설정 창에서 고치고, .env의 이름은 옮긴 이름으로 알린다. 틀린 값은 그 필드만 기본값으로 둔다", () => {
   const { config: c, tuneProblems } = loadConfig({}, { tunables: { LOG_LEVEL: "debug", LOG_CONSOLE_LEVEL: "warn" } });
   assert.deepEqual([c.logging.level, c.logging.consoleLevel, tuneProblems], ["debug", "warn", []]);
-  assert.deepEqual([loadConfig({}).config.logging.level, loadConfig({}).config.logging.consoleLevel], ["info", ""], "기본: info, 터미널은 기록 수준과 같다");
+  assert.deepEqual([loadConfig({}).config.logging.level, loadConfig({}).config.logging.consoleLevel], ["info", ""], "기본: info, 터미널은 기록 레벨과 같다");
   const bad = loadConfig({}, { tunables: { LOG_LEVEL: "loud" } });
   assert.equal(bad.config.logging.level, "info");
   assert.equal(bad.tuneProblems.length, 1);
@@ -202,7 +202,7 @@ test("불러와도 멈추지 않는다. 문제는 목록으로 따로 내보내�
   const r = spawnSync(process.execPath, ["-e", probe], { cwd: ROOT, encoding: "utf8", env: { ...process.env, DISCORD_TOKEN: "t", DASHBOARD_PORT: "abc" } });
   assert.equal(r.status, 0);
   const out = JSON.parse(/CFG:(\{.*\})/.exec(r.stdout)?.[1] ?? "null");
-  // 자식은 저장소의 .env를 읽는다. 있고 없고에 따라 다른 문제가 더 붙을 수 있어 넣은 값의 문제만 센다(문제는 로그 문구라 넘기기 전에 글로 그린다)
+  // 자식은 저장소의 .env를 읽는다. 있고 없고에 따라 다른 문제가 더 붙을 수 있어 넣은 값의 문제만 센다(문제는 로그 문구라 넘기기 전에 글로 변환한다)
   assert.equal(out.problems.filter((p: string) => /DASHBOARD_PORT/.test(p)).length, 1);
   assert.equal(out.keys, false);
 });
@@ -211,7 +211,7 @@ test("기동 첫 줄: 경고는 찍고 지나가고, 문제가 있으면 전부 
   const exits: number[] = [];
   const seen: string[] = [];
   const out = { warn: (line: LogText) => seen.push(`warn ${renderLogText(line)}`), error: (line: LogText) => seen.push(`error ${renderLogText(line)}`) };
-  // 시험용 서술자: 코드와 글이 같다
+  // 테스트용 디스크립터: 코드와 글이 같다
   const text = (code: string) => logText(`test.${code}`, {}, () => code);
 
   const exit = (code: number) => exits.push(code);

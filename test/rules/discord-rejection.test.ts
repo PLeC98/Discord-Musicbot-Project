@@ -9,13 +9,13 @@ import { discordRejection, rejectionLine as lineOf } from "../../src/rules/disco
 import { asText } from "../../src/infra/log/log-text.ts";
 import { testText } from "../helpers/log-text.ts";
 
-// 로그 줄은 로그 문구다. 글로 비교하려고 그린다
+// 로그 줄은 로그 문구다. 글로 비교하려고 변환한다
 const rejectionLine = (...args: Parameters<typeof lineOf>) => asText(lineOf(...args));
 
 // DiscordAPIError의 형태: 숫자 code와 숫자 status
 const rejected = (code: number, extra: object = {}) => Object.assign(new Error(`거절 ${code}`), { code, status: 400, ...extra });
 
-test("부류와 수준: 상호작용 수명, 사라진 대상은 warn, 권한과 모르는 코드(우리 요청이 틀림)는 error", () => {
+test("부류와 레벨: 상호작용 수명, 사라진 대상은 warn, 권한과 모르는 코드(우리 요청이 틀림)는 error", () => {
   const familyOf = (code: number) => {
     const r = discordRejection(rejected(code));
     return r && `${r.family}:${r.level}`;

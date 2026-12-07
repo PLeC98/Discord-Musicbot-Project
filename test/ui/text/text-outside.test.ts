@@ -35,7 +35,7 @@ test("로그 모양과 데이터는 그 밖으로 세지 않고, 사용자에게
     'const apiFailure = repeatingFailure(log, "조회");',
     'class GoneError extends Error { constructor() { super("세션이 끝남"); } }',
     'wlog.warn("로그 한 줄");',
-    'log[level]("수준을 고른 로그");',
+    'log[level]("레벨을 고른 로그");',
     'apiFailure.fail("실패 원인");',
     'throw new DOMException("시간 초과", "TimeoutError");',
     'requestPlayback(bot, { query, source: "로그 라벨" });',

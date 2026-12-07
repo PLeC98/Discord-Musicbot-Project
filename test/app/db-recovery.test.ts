@@ -44,7 +44,7 @@ const file = (name: string) => path.join(store.dir, name);
 const broken = () => (fs.existsSync(backups) ? fs.readdirSync(backups).filter((name) => name.includes("-broken-")) : []);
 
 beforeEach(async () => {
-  // 시험마다 새 DB 파일로(앞 시험이 깨뜨린 파일을 남기지 않는다)
+  // 테스트마다 새 DB 파일로(앞 테스트가 깨뜨린 파일을 남기지 않는다)
   stores.close();
   fs.rmSync(backups, { recursive: true, force: true });
   for (const name of fs.readdirSync(store.dir)) if (/\.db(-wal|-shm)?$|\.restore\.db/.test(name)) fs.rmSync(file(name), { force: true });

@@ -48,14 +48,14 @@ type Deps = {
   isPublic: (channelId: string) => boolean;
   /** 이 서버의 기록이 켜져 있나 */
   recording?: () => boolean;
-  /** 그 사람의 개인 청취 기록 설정. 켜거나 끈 적이 없으면 null */
+  /** 해당 사용자의 개인 청취 기록 설정. 켜거나 끈 적이 없으면 null */
   personal?: (userId: string) => UserListening | null;
   now?: () => number;
   write?: (batch: listening.Batch) => void;
   readPlay?: (id: string) => PlayRecord | null;
   readHours?: (id: string) => HourRecord[];
   readPersonal?: (playId: string) => ReturnType<typeof listeningPersonal.personalOfPlay>;
-  /** 이미 쓴 그 사람의 개인 행을 지운다(비공개 세션을 켰을 때 지금 재생의 것) */
+  /** 이미 쓴 해당 사용자의 개인 행을 지운다(비공개 세션을 켰을 때 지금 재생의 것) */
   dropPersonal?: (userId: string, playIds: string[]) => void;
 };
 
@@ -198,7 +198,7 @@ function writeHour(recorders: ListeningRecorder[], write: (batch: listening.Batc
   }
 }
 
-// 개인 기록 설정이 바뀌면(사용 중지, 삭제, 사용자 데이터 초기화) 열린 재생의 그 사람 누적을 정리한다
+// 개인 기록 설정이 바뀌면(사용 중지, 삭제, 사용자 데이터 초기화) 열린 재생의 해당 사용자 누적을 정리한다
 userSettings.onChanged((userId, fields) => {
   if (!fields.includes("listening")) return;
   for (const recorder of ticking) recorder.personChanged(userId);
@@ -451,7 +451,7 @@ class ListeningRecorder {
     }
   }
 
-  // 지금 듣는 사람 중 개인 기록을 쌓을 때인데(켜져 있고 비공개 세션이 아니다) 아직 쌓지 않는 사람을 넣는다. 그 사람의 기록은 지금부터 시작한다.
+  // 지금 듣는 사람 중 개인 기록을 쌓을 때인데(켜져 있고 비공개 세션이 아니다) 아직 쌓지 않는 사람을 넣는다. 해당 사용자의 기록은 지금부터 시작한다.
   // 이 재생에서 사용 중지했거나 삭제했거나 비공개 세션이었던 사람은 새 id로 쌓는다
   enlist(at = this.now()) {
     const open = this.open;
@@ -517,7 +517,7 @@ class ListeningRecorder {
   }
 
   /**
-   * 그 사람의 개인 기록 설정이 바뀌었다. 쌓을 때면 지금부터 쌓고, 아니면 열린 재생의 그 사람 누적을 뗀다:
+   * 해당 사용자의 개인 기록 설정이 바뀌었다. 쌓을 때면 지금부터 쌓고, 아니면 열린 재생의 해당 사용자 누적을 뗀다:
    * 비공개 세션이면 이 재생을 처음부터 남기지 않고(이미 쓴 행도 지운다), 사용 중지면 그때까지를 써 두고, 삭제했거나 설정이 없어졌으면 버린다
    */
   personChanged(userId: string) {
@@ -537,7 +537,7 @@ class ListeningRecorder {
     });
   }
 
-  // 열린 재생에서 그 사람을 뗀다. 남겨도 되는 누적이면 지금 위치에서 닫아 쓸 것에 넣는다. 넣었으면 true
+  // 열린 재생에서 해당 사용자를 뗀다. 남겨도 되는 누적이면 지금 위치에서 닫아 쓸 것에 넣는다. 넣었으면 true
   detach(userId: string, at: number) {
     const open = this.open;
     const person = open?.persons.get(userId);
@@ -548,7 +548,7 @@ class ListeningRecorder {
     return this.stagePerson(open, userId, person, { endedAt: at, endReason: "paused", endPositionMs: this.positionMs() });
   }
 
-  // 열린 재생에서 그 사람을 떼고 이 재생의 그 사람 행을 쓰지 않는다(쓴 것은 지운다)
+  // 열린 재생에서 해당 사용자를 떼고 이 재생의 해당 사용자 행을 쓰지 않는다(쓴 것은 지운다)
   forgetPerson(userId: string) {
     const open = this.open;
     const person = open?.persons.get(userId);
@@ -559,7 +559,7 @@ class ListeningRecorder {
     this.dropPersonal(userId, [person.id]);
   }
 
-  /** 지운 재생을 쓰지 못한 행에서도 버린다(다음 쓰기가 되살리지 않게). userId가 있으면 그 사람의 개인 행, null이면 서버 행 */
+  /** 지운 재생을 쓰지 못한 행에서도 버린다(다음 쓰기가 되살리지 않게). userId가 있으면 해당 사용자의 개인 행, null이면 서버 행 */
   forgetUnsaved(playIds: ReadonlySet<string>, userId: string | null) {
     if (userId === null) {
       for (const [key, row] of this.unsaved.plays) if (playIds.has(row.id)) this.unsaved.plays.delete(key);
@@ -570,7 +570,7 @@ class ListeningRecorder {
     for (const [key, row] of this.unsaved.personalHours) if (row.userId === userId && playIds.has(row.playId)) this.unsaved.personalHours.delete(key);
   }
 
-  // 쓰지 못한 그 사람의 행 중 남기면 안 되는 것(삭제 전에 시작했거나 설정이 없어졌다)을 버린다
+  // 쓰지 못한 해당 사용자의 행 중 남기면 안 되는 것(삭제 전에 시작했거나 설정이 없어졌다)을 버린다
   dropUnkept(userId: string) {
     const dropped = new Set<string>();
     for (const [key, row] of this.unsaved.personal) {
@@ -681,7 +681,7 @@ class ListeningRecorder {
     for (const row of server.hours.values()) this.unsaved.hours.set(`${row.playId}|${row.hour}|${row.channelId}`, { ...row });
   }
 
-  // 그 사람의 개인 행. 청취 시간이 없으면 넣지 않는다. end: 재생의 끝 대신 기록할 끝(사용 중지한 때와 위치). 넣었으면 true
+  // 해당 사용자의 개인 행. 청취 시간이 없으면 넣지 않는다. end: 재생의 끝 대신 기록할 끝(사용 중지한 때와 위치). 넣었으면 true
   stagePerson(open: Open, userId: string, person: PersonPart, end: Pick<PersonalRecord, "endedAt" | "endReason" | "endPositionMs"> = open) {
     if (person.heardMs <= 0) return false;
     this.unsaved.items.set(open.item.key, open.item);
@@ -796,7 +796,7 @@ function closeLeftovers(at = Date.now()) {
   }
 }
 
-/** 지운 재생을 모든 기록기의 쓰지 못한 행에서 버린다. userId가 있으면 그 사람의 개인 행, null이면 서버 행 */
+/** 지운 재생을 모든 기록기의 쓰지 못한 행에서 버린다. userId가 있으면 해당 사용자의 개인 행, null이면 서버 행 */
 function forgetDeleted(playIds: ReadonlySet<string>, userId: string | null) {
   for (const recorder of ticking) recorder.forgetUnsaved(playIds, userId);
 }

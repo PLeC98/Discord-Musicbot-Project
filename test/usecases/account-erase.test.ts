@@ -95,7 +95,7 @@ test("지우는 것은 모두 지우고 남길 사람은 그대로, 결과에 �
   assert.equal(playerSessions.requestedBy(ME), 0, "저장된 대기열의 넣은 사람");
   assert.deepEqual(ended, [ME]);
 
-  // 사본: 사용자 데이터와 청취 기록에서 그 사람만 빠진다
+  // 사본: 사용자 데이터와 청취 기록에서 해당 사용자만 빠진다
   assert.equal(await snapshots.eraseNow(), 4, "사용자 행 1, 개인 기록 2, 리캡 1");
   const users = new Database(path.join(backups, "users-before-import-2026-10-11-070000.db"), { readonly: true });
   const copy = new Database(path.join(backups, "listening-before-import-2026-10-11-070000.db"), { readonly: true });
@@ -157,7 +157,7 @@ test("삭제 뒤 다시 켜면 삭제 전에 시작한 기록은 남지 않는�
   assert.equal(userSettings.listeningOf(ME)?.deletedAt, result.at);
 });
 
-test("복원: 예약한 사본과 손으로 넣은 사본에서 지운 사람을 빼고, 수정 내역의 그 사람 id 는 표식으로 바꾼다", async () => {
+test("복원: 예약한 사본과 손으로 넣은 사본에서 지운 사람을 빼고, 수정 내역의 해당 사용자 id 는 표식으로 바꾼다", async () => {
   const edit = live().prepare("INSERT INTO track_edits (op, target, value, by, at, undone_at, undone_by) VALUES ('set', ?, '{}', ?, ?, ?, ?)");
   edit.run("yt:a", ME, 1 * HOUR, null, null);
   edit.run("yt:c", OTHER, 1 * HOUR, 2 * HOUR, ME);

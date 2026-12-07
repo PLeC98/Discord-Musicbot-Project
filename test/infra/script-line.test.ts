@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/infra/script-line.ts: 터미널 스크립트의 한 줄(봇 로그와 같은 형식). 글이나 로그 문구 서술자를 받고, 봇이 옮겨 적을 때 앞머리를 뗀다
+// src/infra/script-line.ts: 터미널 스크립트의 한 줄(봇 로그와 같은 형식). 글이나 로그 문구 디스크립터를 받고, 봇이 옮겨 적을 때 앞머리를 뗀다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -25,11 +25,11 @@ function printed(run: () => void): { out: string[]; err: string[] } {
   return seen;
 }
 
-// 시험용 고정 시각과 그 시각의 줄 앞머리(로컬 시간대)
+// 테스트용 고정 시각과 그 시각의 줄 앞머리(로컬 시간대)
 const AT = () => new Date(2026, 11, 3, 4, 29, 1).getTime();
 const STAMP = "2026-12-03 04:29:01";
 
-test("앞머리는 시각, 수준, 분류. info는 표준 출력, warn과 error는 표준 오류", () => {
+test("앞머리는 시각, 레벨, 분류. info는 표준 출력, warn과 error는 표준 오류", () => {
   const say = scriptLine("ffmpeg", AT);
   const seen = printed(() => {
     say("info", testText("하나"));
@@ -39,7 +39,7 @@ test("앞머리는 시각, 수준, 분류. info는 표준 출력, warn과 error�
   assert.deepEqual(seen, { out: [`${STAMP} INFO  [ffmpeg] 하나`], err: [`${STAMP} WARN  [ffmpeg] 둘`, `${STAMP} ERROR [ffmpeg] 셋`] });
 });
 
-test("로그 문구 서술자는 로그 언어로 그려 찍고, 봇은 앞머리만 떼어 옮겨 적는다", () => {
+test("로그 문구 디스크립터는 로그 언어로 변환해 찍고, 봇은 앞머리만 떼어 옮겨 적는다", () => {
   const text = L.config.tunablesApplyFailed({ error: "디스크가 가득 찼습니다" });
   const seen = printed(() => scriptLine("setup", AT)("warn", text));
   assert.deepEqual(seen.err, [`${STAMP} WARN  [setup] ${renderLogText(text)}`]);

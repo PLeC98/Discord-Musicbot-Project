@@ -15,7 +15,7 @@ import { readStored, writeStored } from "../utils/storage.ts";
 type Mode = "dark" | "light" | "system";
 const MODES: Mode[] = ["dark", "light", "system"];
 const STORAGE_KEY = "theme:mode";
-// 모드마다 마지막으로 칠한 바탕색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js)
+// 모드마다 마지막으로 칠한 surface 색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js)
 const SURFACE_KEY = "theme:surface";
 
 const stored = readStored(STORAGE_KEY);
@@ -53,7 +53,7 @@ const wanted = computed((previous?: string | null) => {
 });
 /** 그 이미지의 쓰임(배경화면 값이 다르다). 화면이 깐 이미지면 화면이 정한 쓰임, 듣는 곡이면 song */
 const wantedKind = computed((): BackdropKind => (typeof art.page === "string" ? art.pageKind : "song"));
-/** 배경화면에 깔린 이미지. 색과 같은 때에 바뀐다(이미지를 읽고 색을 추출한 뒤). baked면 미리 흐린 이미지(art.ts backdropOf), 아니면 CSS로 흐린다. kind는 이미지의 쓰임 */
+/** 배경화면에 깔린 이미지. 색과 같은 때에 바뀐다(이미지를 읽고 색을 추출한 뒤). baked면 미리 블러 처리한 이미지(art.ts backdropOf), 아니면 CSS로 블러 처리한다. kind는 이미지의 쓰임 */
 type Wallpaper = { src: string; baked: boolean; kind: BackdropKind };
 const shown = ref<Wallpaper | null>(null);
 const wallpaper = computed(() => (prefs.artWallpaper ? shown.value : null));
@@ -168,7 +168,7 @@ function releasePageSeed(owner: symbol) {
   pageSeed.value = null;
 }
 
-/** 곧 틀 곡의 앨범 아트를 미리 읽어 색을 추출하고 배경을 흐려 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
+/** 곧 틀 곡의 앨범 아트를 미리 읽어 색을 추출하고 배경을 블러 처리해 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
 const idle: (run: () => void) => void = "requestIdleCallback" in window ? (run) => requestIdleCallback(run, { timeout: 2000 }) : (run) => setTimeout(run, 200);
 function prefetchArt(url: string | null | undefined) {
   if (url) idle(() => void Promise.all([seedOf(url), backdropOf(url, dark.value)]));

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // src/dashboard/routes/my-account.ts: 대시보드의 개인 데이터 받기와 계정 삭제.
-// 최근 로그인만, 티켓은 한 번만 그 세션에서, 받기는 10분에 한 번(봇 쪽 실패는 세지 않는다), 묶음에는 이 사람의 기기 기록까지. 삭제는 이 기기를 포함한 모든 세션을 끝내고 쿠키를 지우고, 디스코드 입구와 같은 개수를 지운다.
+// 최근 로그인만, 티켓은 한 번만 그 세션에서, 받기는 10분에 한 번(봇 쪽 실패는 세지 않는다), 묶음에는 이 사람의 기기 기록까지. 삭제는 이 기기를 포함한 모든 세션을 끝내고 쿠키를 지우고, 디스코드 진입점과 같은 개수를 지운다.
 // 진짜 OAuth 경로(가짜 디스코드)로 로그인시킨다. 세션은 임시 SQLite
 
 import { test, after, before } from "node:test";
@@ -155,7 +155,7 @@ test("로그인한 지 오래면 받기와 삭제 모두 다시 로그인", asyn
   assert.equal((await pc.go("/api/me/devices")).status, 200, "세션은 그대로");
 });
 
-test("삭제: 이 기기를 포함한 그 사람의 모든 세션을 끝내고 토큰을 폐기하고 쿠키를 지운다. 다른 사람은 그대로", async () => {
+test("삭제: 이 기기를 포함한 해당 사용자의 모든 세션을 끝내고 토큰을 폐기하고 쿠키를 지운다. 다른 사람은 그대로", async () => {
   const pc = device();
   const phone = device();
   const other = device();
@@ -195,7 +195,7 @@ test("받기가 봇 쪽에서 실패하면 오류로 답하고 간격에 세지 
   assert.equal(again.status, 200, "실패한 받기는 10분 간격에 들지 않는다");
 });
 
-test("같은 데이터를 대시보드와 디스코드 입구로 지우면 지운 개수가 같다(세션 수만 입구마다 다르다)", async () => {
+test("같은 데이터를 대시보드와 디스코드 진입점으로 지우면 지운 개수가 같다(세션 수만 진입점마다 다르다)", async () => {
   const seed = (userId: string, guildId: string) => {
     // 개인 기록은 켠 사람의 것만 쓴다
     userSettings.setListening(userId, { on: true, deletedAt: null });

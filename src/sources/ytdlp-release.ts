@@ -26,7 +26,7 @@ type Asset = { zip: string; exe: string };
  * missing: 릴리스에 이 에셋이 없음. signature: 서명 불일치(키 교체일 수 있다)
  */
 type FailureKind = "network" | "integrity" | "missing" | "signature";
-/** problem: 실패 이유(화면은 사용자 언어로 그린다). message는 로그 언어 문장 */
+/** problem: 실패 이유(화면은 사용자 언어로 변환한다). message는 로그 언어 문장 */
 type ReleaseError = Error & { kind: FailureKind; problem: RuleProblem };
 
 // 에셋 이름과 실행 파일 이름은 yt-dlp의 bundle/pyinstaller.py가 정한다. Windows arm64의 실행 파일에는 _win_이 없다

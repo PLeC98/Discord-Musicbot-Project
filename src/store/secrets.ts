@@ -185,7 +185,7 @@ function clipSecret(): Buffer {
 }
 
 /**
- * 지운 계정의 묘비 열쇠(SECRETS_KEY에서 용도별로 파생). key: HMAC 키, id: 키 판(같은 SECRETS_KEY면 같다. 키 바이트가 아니다).
+ * 지운 계정의 묘비 열쇠(SECRETS_KEY에서 용도별로 파생). key: HMAC 키, id: 키 버전(같은 SECRETS_KEY면 같다. 키 바이트가 아니다).
  * 키를 바꾸면 이전 묘비는 맞출 수 없다
  */
 function erasureKey(): { key: Buffer; id: string } {

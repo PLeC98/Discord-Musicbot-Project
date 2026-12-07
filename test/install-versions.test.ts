@@ -16,7 +16,7 @@ import { VARIANT, TARGETS, RELEASES_URL, resolveAsset } from "../src/media/ffmpe
 import { isMonthEndBuild } from "../src/rules/vendor-updates.ts";
 import { FFMPEG_RELEASE } from "../src/config/vendor-versions.ts";
 
-// 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 그린다
+// 설정 검사의 문제, 경고는 로그 문구다. 글로 비교하려고 변환한다
 const loadConfig = (...args: Parameters<typeof loadRaw>) => {
   const loaded = loadRaw(...args);
   return { ...loaded, problems: loaded.problems.map(asText), warnings: loaded.warnings.map(asText) };

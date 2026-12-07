@@ -211,7 +211,7 @@ async function seekDirect(request: DirectSeekRequest): Promise<DirectSeekAnswer>
 }
 async function seekStart(request: SeekRequest): Promise<SeekAnswer> {
   calls.seeks.push(request);
-  return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "시험", near: true };
+  return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "테스트", near: true };
 }
 
 // 세그먼트 스트림 가짜. 진짜처럼 위치가 든 세그먼트의 시작부터 내보낸다고 알린다

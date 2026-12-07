@@ -26,14 +26,14 @@ function schemeColors(seed: number, dark: boolean): Record<string, string> {
 }
 
 /**
- * 리캡 이야기 페이지 바탕의 층. 대시보드와 같이 지금 모드(어두움, 밝음)의 체계에서 면 역할만 바탕으로 쓴다(M3: 넓은 면은 surface, container는 버튼 같은 앞 요소의 채움).
- * 이웃한 페이지가 다른 층이라 넘김이 보인다. 색은 바탕이 아니라 장식, 숫자, 이미지 같은 앞 요소가 낸다
+ * 리캡 이야기 페이지 배경의 층. 대시보드와 같이 지금 모드(어두움, 밝음)의 체계에서 면 역할만 배경으로 쓴다(M3: 넓은 면은 surface, container는 버튼 같은 앞 요소의 채움).
+ * 이웃한 페이지가 다른 층이라 넘김이 보인다. 색은 배경이 아니라 장식, 숫자, 이미지 같은 앞 요소가 낸다
  */
 type StoryPolarity = "surface" | "low" | "high";
 const STORY_POLARITIES: readonly StoryPolarity[] = ["surface", "low", "high"];
 const SURFACE_OF: Record<StoryPolarity, string> = { surface: "surface", low: "surface_container_low", high: "surface_container_high" };
 
-/** 리캡 카드(공유 이미지)의 바탕. vivid는 채도 높은 중간 밝기, dark, light는 그 모드의 밝기(역할의 밝기는 cardPaint) */
+/** 리캡 카드(공유 이미지)의 배경. vivid는 채도 높은 중간 밝기, dark, light는 그 모드의 밝기(역할의 밝기는 cardPaint) */
 type CardTone = "vivid" | "dark" | "light";
 
 /** 체계 변형(M3의 Tonal Spot, Vibrant, Expressive). 리캡마다 하나를 골라 같은 이미지여도 기간마다 색 느낌이 달라진다. 원색을 그대로 쓰는 Fidelity, Content는 역할 짝의 대비가 깨져 쓰지 않는다 */
@@ -41,7 +41,7 @@ type StoryScheme = "tonalSpot" | "vibrant" | "expressive";
 const STORY_SCHEMES: readonly StoryScheme[] = ["tonalSpot", "vibrant", "expressive"];
 const SCHEME_OF = { tonalSpot: SchemeTonalSpot, vibrant: SchemeVibrant, expressive: SchemeExpressive } as const;
 
-/** 면 바탕 위 장식 후보(차례로, 글자와 대비가 4.5 이상인 앞의 둘을 쓴다). 색 있는 컨테이너가 앞이라 대비가 되면 색이 장식에 실린다 */
+/** 면 배경 위 장식 후보(차례로, 글자와 대비가 4.5 이상인 앞의 둘을 쓴다). 색 있는 컨테이너가 앞이라 대비가 되면 색이 장식에 실린다 */
 const SURFACE_SCENES = ["primary_container", "tertiary_container", "secondary_container", "outline_variant", "surface_container_highest"];
 /** 화면 전체를 덮는 무늬(점 격자, 줄무늬)의 차분한 색 후보. 글 뒤에 깔리므로 색 있는 컨테이너는 쓰지 않는다 */
 const MUTED_SCENES = ["surface_container_highest", "outline_variant", "surface_container_high"];
@@ -58,8 +58,8 @@ function contrastOf(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-// 바탕색(ARGB) → 체계의 역할 전부에, 이야기와 카드가 바탕, 글자, 강조로 쓰는 primary_container, on_primary_container, primary 자리를 roles로 바꿔 넣고
-// 바탕 장식 색 scene, scene_alt(글자와 대비가 지켜지는 후보)와 전체를 덮는 무늬의 scene_muted를 더한다. 무채색이면 체계 변형과 상관없이 Monochrome(schemeColors와 같은 규칙)
+// 바탕색(ARGB) → 체계의 역할 전부에, 이야기와 카드가 배경, 글자, 강조로 쓰는 primary_container, on_primary_container, primary 자리를 roles로 바꿔 넣고
+// 배경 장식 색 scene, scene_alt(글자와 대비가 지켜지는 후보)와 전체를 덮는 무늬의 scene_muted를 더한다. 무채색이면 체계 변형과 상관없이 Monochrome(schemeColors와 같은 규칙)
 function colorsOf(seed: number, dark: boolean, variant: StoryScheme, roles: { bg: string; fg: string; accent: string; scenes: string[] }): Record<string, string> {
   const hct = Hct.fromInt(seed === COLORLESS ? argbFromHex("#808080") : seed);
   const colorless = seed === COLORLESS || hct.chroma < CHROMA_FLOOR;
@@ -86,12 +86,12 @@ function storyColors(seed: number, polarity: StoryPolarity, dark: boolean, varia
 
 /**
  * 리캡 카드(공유 이미지)의 색 역할. 체계의 색조 팔레트(주, 보조, 제3, 중립)에서 밝기만 골라 여러 색조를 같이 쓴다(한 역할 쌍만 쓰면 거의 단색이 된다).
- * field: 바탕, blobs: 바탕에 번지는 색 셋, ink: 바탕 위 글자(채운 띠 안 글자는 field), display: 거대한 기간 글자(큰 글자라 대비 3 이상), hot: 강조 면(1위 받침판, 청취 시간 모양), onHot: 그 위 글자,
+ * field: 배경, blobs: 배경에 번지는 색 셋, ink: 배경 위 글자(채운 띠 안 글자는 field), display: 거대한 기간 글자(큰 글자라 대비 3 이상), hot: 강조 면(1위 받침판, 청취 시간 모양), onHot: 그 위 글자,
  * panel: 목록 블록, onPanel: 그 안의 이름, panelSoft: 그 안의 머리글과 순위, panelHot: 그 안의 1위 번호(강조색을 블록 위 대비에 맞춘 것), paper: 숫자 칸과 라벨 띠, 주변 이미지의 테두리(글자는 ink), empty, emptyMark: 이미지 없는 자리의 면과 음표
  */
 type CardPaint = { field: string; blobs: [string, string, string]; ink: string; display: string; hot: string; onHot: string; panel: string; onPanel: string; panelSoft: string; panelHot: string; paper: string; empty: string; emptyMark: string };
 
-/** 카드 글자의 최소 대비(바탕 위, 블록 안, 강조 면 위 모두)와 거대한 글자의 최소 대비(WCAG 큰 글자) */
+/** 카드 글자의 최소 대비(배경 위, 블록 안, 강조 면 위 모두)와 거대한 글자의 최소 대비(WCAG 큰 글자) */
 const CARD_CONTRAST = 4.5;
 const DISPLAY_CONTRAST = 3;
 /** 어두운 밝기에서 흙빛이 되는 색조 구간(HCT 색조, 도)과 어두운 역할로 보는 밝기의 상한 */
@@ -101,7 +101,7 @@ const DARK_TONE = 40;
 const OPPOSITE_CHROMA = 40;
 /** 팔레트 이름: p 주, s 보조, t 제3, n 중립 */
 type Tone = [palette: "p" | "s" | "t" | "n", tone: number];
-/** 바탕마다 역할의 밝기. vivid는 채도 높은 중간 밝기 바탕에 어두운 글자, dark는 어두운 바탕에 밝은 글자, light는 밝은 바탕에 어두운 글자 */
+/** 배경마다 역할의 밝기. vivid는 채도 높은 중간 밝기 배경에 어두운 글자, dark는 어두운 배경에 밝은 글자, light는 밝은 배경에 어두운 글자 */
 const PAINT_TONES: Record<CardTone, Record<Exclude<keyof CardPaint, "blobs" | "panelHot">, Tone> & { blobs: [Tone, Tone, Tone] }> = {
   vivid: {
     field: ["p", 60],
@@ -175,7 +175,7 @@ function cardPaint(seed: number, tone: CardTone, variant: StoryScheme = "tonalSp
   const readable = (role: Tone, under: string[], min = CARD_CONTRAST) => {
     const palette = pick(role);
     const ok = (t: number) => under.every((hex) => contrastOf(hexFromArgb(palette.tone(t)), hex) >= min);
-    // 정한 쪽 끝까지 가도 대비가 모자라면(중간 밝기의 회색 바탕 등) 반대쪽에서 찾는다
+    // 정한 쪽 끝까지 가도 대비가 모자라면(중간 밝기의 회색 배경 등) 반대쪽에서 찾는다
     for (const step of role[1] < 50 ? [-2, 2] : [2, -2]) {
       for (let t = role[1]; t >= 0 && t <= 100; t += step) if (ok(t)) return hexFromArgb(palette.tone(t));
     }

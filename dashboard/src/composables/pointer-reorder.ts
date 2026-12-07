@@ -44,7 +44,7 @@ const LIFTED: Partial<CSSStyleDeclaration> = {
   transition: "none",
 };
 
-// 드래그하는 동안 자동으로 스크롤할 영역. data-reorder-scroller를 단 영역은 지금 손으로 스크롤하지 못하게 막혀 있어도(휴대폰 대기열 판을 반만 열었을 때) 스크롤한다
+// 드래그하는 동안 자동으로 스크롤할 영역. data-reorder-scroller를 단 영역은 지금 손으로 스크롤하지 못하게 막혀 있어도(휴대폰 대기열 시트를 반만 열었을 때) 스크롤한다
 function scrollerOf(el: HTMLElement | null): HTMLElement | null {
   for (let p = el; p; p = p.parentElement) {
     if (p.hasAttribute("data-reorder-scroller") && p.scrollHeight > p.clientHeight) return p;

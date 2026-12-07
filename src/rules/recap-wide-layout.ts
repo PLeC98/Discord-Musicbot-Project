@@ -13,7 +13,7 @@ import type { Box, CardArt, CardLayout, CardList, CardStat } from "./recap-card-
 /** 위 이미지(2:1)와 아래 이미지(3:1)의 크기(px) */
 const WIDE = { width: 1600, height: 800 } as const;
 const STRIP = { width: 1600, height: 533 } as const;
-/** 바탕을 꾸미는 모양(세로 카드의 CARD_DECOR와 같은 뜻, 이미지마다 따로) */
+/** 배경을 꾸미는 모양(세로 카드의 CARD_DECOR와 같은 뜻, 이미지마다 따로) */
 const WIDE_DECOR: ReadonlyArray<{ shape: ShapeName; cx: number; cy: number; size: number; rotate: number; blob: 0 | 1 | 2 }> = [
   { shape: "cookie9", cx: 1540, cy: 60, size: 620, rotate: 12, blob: 0 },
   { shape: "flower", cx: 60, cy: 760, size: 520, rotate: -8, blob: 1 },

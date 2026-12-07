@@ -383,7 +383,7 @@ const LEVEL_ICON: Record<Level, IconName> = { ok: "check_circle", warn: "warning
 const LEVEL_TEXT: Record<Level, string> = { ok: "", warn: "text-(--warn-ink)", bad: "text-error" };
 const LEVEL_GRAPH: Record<Level, string> = { ok: "text-primary", warn: "text-(--warn-ink)", bad: "text-error" };
 const LEVEL_BAR: Record<Level, string> = { ok: "bg-primary", warn: "bg-(--warn-ink)", bad: "bg-error" };
-// 주의는 어디서나 노랑 계열(--warn-ink: 밝기마다 바탕 대비 4.5:1 이상인 노랑). M3에 경고 색 역할이 없어 칩 바탕은 그 색을 옅게 섞는다
+// 주의는 어디서나 노랑 계열(--warn-ink: 밝기마다 배경 대비 4.5:1 이상인 노랑). M3에 경고 색 역할이 없어 칩 배경은 그 색을 옅게 섞는다
 const WARN_FILL = "bg-(--warn-ink)/15 text-(--warn-ink)";
 const LEVEL_BADGE: Record<Level, string> = { ok: "bg-primary-container text-on-primary-container", warn: WARN_FILL, bad: "bg-error-container text-on-error-container" };
 const LEVEL_CHIP: Record<Level, string> = { ok: "", warn: WARN_FILL, bad: "bg-error-container text-on-error-container" };

@@ -29,7 +29,7 @@ type ExportPlaysReply = { count: number; json: string; csv: string };
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 
-// 그 사람의 개인 기록 전부(설정과 상관없이 남아 있는 것, 오래된 것부터)
+// 해당 사용자의 개인 기록 전부(설정과 상관없이 남아 있는 것, 오래된 것부터)
 function playsOf(conn: Database.Database, userId: string): ExportPlay[] {
   const rows = conn
     .prepare(
@@ -72,7 +72,7 @@ function csvOf(plays: ExportPlay[]): string {
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
-/** 그 사람의 개인 기록을 묶음에 넣을 문자열로 만든다. json은 시각을 ISO로 바꾸고 data.json의 한 단계 안쪽으로 들여쓴 배열이다 */
+/** 해당 사용자의 개인 기록을 묶음에 넣을 문자열로 만든다. json은 시각을 ISO로 바꾸고 data.json의 한 단계 안쪽으로 들여쓴 배열이다 */
 function exportPlaysText(conn: Database.Database, userId: string): ExportPlaysReply {
   const plays = playsOf(conn, userId);
   const json = JSON.stringify(

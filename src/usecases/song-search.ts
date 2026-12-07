@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 곡 글자 검색: 유튜브와 스포티파이를 함께 찾아 섞는다. /search(자동완성, 결과 화면)와 대시보드 곡 추가 입력란이 같이 쓴다.
-// 몫, 마감, 섞는 규칙을 한곳에 둔다. 디스코드(discord.js)에 기대지 않는다
+// 곡 수, 마감, 섞는 규칙을 한곳에 둔다. 디스코드(discord.js)에 기대지 않는다
 
 import * as youtubeSource from "../sources/youtube/index.ts";
 import * as spotifySource from "../sources/spotify.ts";
@@ -13,7 +13,7 @@ import { mixCounts, uniqueBy } from "../rules/search-mix.ts";
 
 /** 곡 후보 수(자동완성은 맨 위 줄을 따로 더한다), 결과 화면의 줄 수 */
 const CHOICES = 10;
-/** 그중 스포티파이 곡 몫(유튜브가 모자라면 더 채운다). 0이면 섞지 않고, 유튜브가 연령 인증으로 막았을 때만 스포티파이로 채운다 */
+/** 그중 스포티파이 곡 수(유튜브가 모자라면 더 채운다). 0이면 섞지 않고, 유튜브가 연령 인증으로 막았을 때만 스포티파이로 채운다 */
 const SPOTIFY_SHARE: number = 3;
 /** 결과를 내는 쪽이 스포티파이를 기다리는 시간(ms). 넘기면 유튜브만 보인다(익명 상태를 처음 추출하면 수 초 걸린다) */
 const SPOTIFY_RESULTS_MS = 4000;

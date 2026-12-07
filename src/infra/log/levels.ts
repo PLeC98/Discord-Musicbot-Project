@@ -14,7 +14,7 @@ const levelNameOf = (value: number): LevelName | undefined => LEVEL_NAMES.find((
 
 /**
  * 대시보드(SSE)로 보내는 한 줄. id는 이 프로세스 안에서 오르는 줄 번호(재연결할 때 이어 받기), level은 레벨 이름.
- * events: 문구 코드. 줄 자체 코드가 먼저, 값 안의 서술자(라벨, 규칙 문제) 코드는 뒤에 온다. 문구로 찍은 줄에만 있다
+ * events: 문구 코드. 줄 자체 코드가 먼저, 값 안의 디스크립터(라벨, 규칙 문제) 코드는 뒤에 온다. 문구로 찍은 줄에만 있다
  */
 type WireEntry = { id: number; ts: number; level: LevelName; text: string; category?: string; sub?: string; tags?: string[]; events?: string[] };
 /** 줄 번호를 뺀 한 줄. 실시간 로그와 로그 파일 보기가 같은 필드를 쓴다 */

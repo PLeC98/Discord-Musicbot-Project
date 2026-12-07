@@ -139,7 +139,7 @@ function readBundle(file: string): Bundle {
   }
 }
 
-/** 캐시 드라이브에 쓸 수 있는 크기(남은 크기에서 남겨 둘 몫을 뺀 것). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다 */
+/** 캐시 드라이브에 쓸 수 있는 크기(남은 크기에서 남겨 둘 여유를 뺀 것). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다 */
 function roomForCache() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   return Math.max(0, (freeBytesOf(audioCache.cacheDir()) ?? 0) - Math.max(KEEP_FREE_BYTES, config.cache.minFreeDiskBytes));

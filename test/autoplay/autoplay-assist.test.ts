@@ -5,7 +5,7 @@
 //
 // 이 기능의 계약은 "맞히는 것"이 아니라 없어도 돌아가는 것이다.
 // 모델이 죽든, 느리든, 헛소리를 하든 자동재생이 멈추면 안 된다. 그 경계만 못 박는다.
-// (판정 품질 자체는 모델과 프롬프트의 몫이다.)
+// (판정 품질 자체는 모델과 프롬프트에 달렸다.)
 
 import { plain, rule } from "../../src/rules/rule-problem.ts";
 import { test, after } from "node:test";
@@ -288,7 +288,7 @@ test("고르기 안에서 한 번 끝내 실패하면 그 고르기의 다음 �
   assert.equal(await assist.accepts(cand("D"), { pick: { failed: false } }), false, "새 고르기는 다시 호출한다");
 });
 
-// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다. 재시도 하나하나는 debug로 남긴다
+// 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 레벨에서 보여야 한다. 재시도 하나하나는 debug로 남긴다
 test("재시도까지 모두 실패한 판정마다 warn 한 줄, 성공하면 아무것도", async () => {
   useConfig(ON);
   const from = sink.buffer.length;
@@ -729,7 +729,7 @@ test("프로필 기본값은 선택하지 않아도 붙는다", async () => {
   assert.equal(sent.body.logprobs, false);
 });
 
-// 켰다 끈 값이 params에 남는다. 그대로 보내면 저쪽이 거절한다.
+// 켰다 끈 값이 params에 남는다. 그대로 보내면 프로바이더가 거절한다.
 // top_logprobs는 logprobs가 꺼져 있으면 400이다.
 test("조건이 안 맞는 필드는 보내지 않는다", async () => {
   const withLogprobs = (on: boolean) => ({ provider: "openai", model: "gpt-5.5", params: { "gpt-5.5": { logprobs: on, top_logprobs: 5 } } });
@@ -999,9 +999,9 @@ test("추가 인자에 비밀 헤더는 입력하지 못한다(평문 설정, �
 // 모델 이름은 코드에 안 적는다. 대신 안 쓸 것을 설정에서 가린다.
 // 프로바이더 목록에는 영상, 이미지 모델이나 오래된 모델이 섞여 나온다.
 // 키가 없으면 프로바이더는 401뿐이다. 조회하지 않고 다운로드해 둔 모델 프로필로 목록을 채운다. 연결 확인은 실패로 둔다
-test("모델 목록: 키가 없거나 저쪽이 거절하면 다운로드해 둔 목록으로 채운다(확인 결과는 실패 그대로)", async () => {
+test("모델 목록: 키가 없거나 프로바이더가 거절하면 다운로드해 둔 목록으로 채운다(확인 결과는 실패 그대로)", async () => {
   const preset = (await import("../../src/config/ai-models.ts")).modelsOf("openai").map((one) => one.modelId);
-  assert.ok(preset.length > 0, "받아 둔 프로필에 openai 모델이 있다");
+  assert.ok(preset.length > 0, "다운로드해 둔 프로필에 openai 모델이 있다");
 
   calls.length = 0;
   useFetch(async (url, init) => (calls.push({ url, init }), { ok: false, status: 401, text: async () => "no" }));

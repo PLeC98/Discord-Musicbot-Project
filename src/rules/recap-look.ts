@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡의 겉모습 고르기: 페이지마다 바탕 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형. 리캡 주인과 기간으로 만든 시드에서 정해, 같은 리캡은 늘 같고
+// 리캡의 겉모습 고르기: 페이지마다 배경 장면(무늬)과 색 짜임, 리캡마다 색 체계 변형. 리캡 주인과 기간으로 만든 시드에서 정해, 같은 리캡은 늘 같고
 // 다음 달, 다른 서버는 달라진다. 대시보드 이야기와 봇의 리캡 카드가 같이 쓴다. Node에 기대는 것이 없다
 
 import { STORY_POLARITIES, STORY_SCHEMES, type CardTone, type StoryPolarity, type StoryScheme } from "./palette.ts";
 
-/** 바탕 장면(대시보드의 이야기 페이지) */
+/** 배경 장면(대시보드의 이야기 페이지) */
 const SCENES = ["rings", "spectrum", "grid", "bigtype", "waves", "orbit", "stripes"] as const;
 type SceneName = (typeof SCENES)[number];
 
@@ -28,7 +28,7 @@ const SCENES_OF: Record<string, readonly SceneName[]> = {
   end: ["waves", "grid"],
 };
 
-/** 리캡 카드의 바탕 고르기. art는 대표 색(이미지, 없으면 운영자 색)이 그대로 드러나는 채도 높은 바탕, dark, light는 그 짜임 */
+/** 리캡 카드의 배경 고르기. art는 대표 색(이미지, 없으면 운영자 색)이 그대로 드러나는 채도 높은 배경, dark, light는 그 짜임 */
 const CARD_STYLES = ["art", "dark", "light"] as const;
 type CardStyle = (typeof CARD_STYLES)[number];
 const TONE_OF_STYLE: Record<CardStyle, CardTone> = { art: "vivid", dark: "dark", light: "light" };

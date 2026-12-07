@@ -26,7 +26,7 @@ function machine() {
   const boot = () => {
     const record = new RunRecord(file, () => clock.now);
     const begun = record.begin();
-    // 한 줄은 서술자라 비교할 수 있게 그려 둔다
+    // 한 줄은 디스크립터라 비교할 수 있게 변환해 둔다
     const previous = { ...begun, line: asText(begun.line) };
     if (record.timer) clearInterval(record.timer);
     return { record, previous };

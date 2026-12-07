@@ -9,7 +9,7 @@ import { nameForms, norm, same, stripVersion } from "../../src/rules/track-title
 
 /** 정답. k: 종류(여럿이면 |), a: 가수(표기가 여럿이면 모두), t: 곡 제목, e: 확인 여부(c 확인, p 후보, n 없음. 여럿이면 |), no: 가수로 나오면 틀린 이름, w: 작품 */
 type Answer = { k: string; a: string[]; t: string[]; e: string; no?: string[]; w?: string; note?: string };
-/** 표본 하나. holdout: 규칙을 고치는 동안 보지 않고 마지막에만 재는 몫 */
+/** 표본 하나. holdout: 규칙을 고치는 동안 보지 않고 마지막에만 재는 부분 */
 type Item = { id: string; lengthMs: number; raw: Record<string, unknown>; answer: Answer; holdout: boolean };
 
 const sampleOf = (name: string): Item[] => (JSON.parse(fs.readFileSync(new URL(`../fixtures/track-info/${name}.json`, import.meta.url), "utf8")) as { items: Item[] }).items;

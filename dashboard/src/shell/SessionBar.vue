@@ -97,7 +97,7 @@ function onListScroll() {
   clearTimeout(listIdle);
   listIdle = window.setTimeout(() => (listScrolling.value = false), 1000);
 }
-// 마우스가 나가면 스크롤 뒤 남겨 두던 시간도 끝낸다(마우스는 올려 둔 동안 이미 보인다. 그 시간은 터치 몫이다).
+// 마우스가 나가면 스크롤 뒤 남겨 두던 시간도 끝낸다(마우스는 올려 둔 동안 이미 보인다. 그 시간은 터치용이다).
 // 핸들을 드래그하며 밖으로 나가도 스크롤이 이어지면 다시 보인다
 function onListLeave() {
   listHovered.value = false;

@@ -3,7 +3,7 @@
 
 // 캐시 DB(운영자 패널 "캐시 DB" 탭)의 읽기, 쓰기, 값 검사. 모양은 contract/track-cache.
 // 화면의 표 셋은 cache.db의 표를 메모리에서 이은 것이다(음원 키는 audioKeyOf로 계산해야 해서 SQL로 잇지 못한다). 읽기는 쓰는 함수를 호출하지 않는다.
-// 쓰기는 모두 검사한 뒤 DB 몫(동기라 그사이 봇이 끼어들지 않는다)을 먼저, 캐시 파일 삭제를 그 뒤에 하나씩. 조작마다 결과를 낸다.
+// 쓰기는 모두 검사한 뒤 DB 작업(동기라 그사이 봇이 끼어들지 않는다)을 먼저, 캐시 파일 삭제를 그 뒤에 하나씩. 조작마다 결과를 낸다.
 // 공유 타입이 대시보드 층에 있어 usecases가 아니라 여기 둔다.
 
 import { botCompare } from "../ui/language.ts";
@@ -60,13 +60,13 @@ function sourceOf(row: audioCache.AudioRow, check: sourceChecks.Check | undefine
   return { state: check.version === row.audio_version ? "same" : "changed", at: check.at };
 }
 
-// 요청 행의 링크 데이터 몫, 직접 지정한 음원 몫
+// 요청 행의 링크 데이터 부분, 직접 지정한 음원 부분
 function requestCells(requestKey: string, led: LookupRow | undefined, pin: pinnedSources.Pin | undefined) {
   if (!led) return { requestKey, pageUrl: null, platform: inputKind(requestKey), title: null, artist: null, audioUrl: pin!.audioUrl, ledgerAudioUrl: null, pinnedAt: pin!.pinnedAt };
   return { requestKey, pageUrl: led.page_url, platform: led.platform, title: led.display_title, artist: led.display_artist, audioUrl: pin?.audioUrl ?? led.audio_url, ledgerAudioUrl: led.audio_url, pinnedAt: pin?.pinnedAt ?? null };
 }
 
-// 쓰는 음원의 음원 키로 이어 붙인 몫. 이을 것이 없으면 빔
+// 쓰는 음원의 음원 키로 이어 붙인 부분. 이을 것이 없으면 빔
 function audioCells(src: Sources, audioKey: string | null) {
   const file = audioKey ? src.files.get(audioKey) : undefined;
   const videoId = audioKey?.startsWith("yt:") ? audioKey.slice(3) : null;
@@ -207,7 +207,7 @@ function validate(ops: TrackCacheOp[]): { ok: true; ops: TrackCacheOp[] } | Refu
   return errors.length ? firstOf(errors) : { ok: true, ops: checked };
 }
 
-// DB 몫 하나(동기). expect는 각 저장소 함수가 WHERE에 넣는다
+// DB 작업 하나(동기). expect는 각 저장소 함수가 WHERE에 넣는다
 function applyDbOp(op: Exclude<TrackCacheOp, { op: "deleteFile" }>): TrackCacheOpResult {
   if (op.op === "pin") return pinnedSources.repin(op.requestKey, op.audioUrl, op.expect);
   if (op.op === "unpin") return pinnedSources.unpin(op.requestKey, op.expect);

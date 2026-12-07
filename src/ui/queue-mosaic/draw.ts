@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// /queue의 썸네일 모자이크를 그린다. 칸 바깥은 투명(WebP)이라 컨테이너 바탕이 비친다.
+// /queue의 썸네일 모자이크를 그린다. 칸 바깥은 투명(WebP)이라 컨테이너 배경이 비친다.
 // 칸 이미지는 메인 스레드가 다시 인코딩한 JPEG만 받는다. @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
 
 import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
@@ -12,7 +12,7 @@ import { FACES, FAMILIES } from "../card-render/fonts.ts";
 import { drawIcon } from "../card-render/icon-paths.ts";
 import { CELL, GAP, PER_ROW, RADIUS, sizeOf, type MosaicData } from "./layout.ts";
 
-/** 번호 배지: 반지름(두 자리까지는 원, 세 자리부터는 옆으로 늘어난다), 칸 모서리에서 떨어진 거리, 글자 크기, 바탕 불투명도 */
+/** 번호 배지: 반지름(두 자리까지는 원, 세 자리부터는 옆으로 늘어난다), 칸 모서리에서 떨어진 거리, 글자 크기, 배경 불투명도 */
 const BADGE = { radius: 26, margin: 10, size: 30, alpha: 0.92 } as const;
 /** 이미지가 없는 칸의 음표 크기 */
 const NOTE_SIZE = 72;

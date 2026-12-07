@@ -320,7 +320,7 @@ function searchFailed(guildId: string, q: string, error: unknown) {
 
 // 곡 추가 입력란의 실시간 검색 GET /:guildId/player/search?q=. 곡 추가와 같은 문(플레이어, 동일 음성 채널 규칙)을 지난 사람만 쓴다.
 // 봇 전체가 함께 쓰는 검색 자리를 재생할 곡의 매칭, 자동재생, /play와 나눠 쓰므로 사람마다 한 번에 하나만 찾고(그사이 새 검색이 오면 앞 것은 찾지 않는다),
-// 일반 API 한도와 따로 센다(입력하는 대로 오는 검색이 재생 조작의 몫을 먹지 않게)
+// 일반 API 한도와 따로 센다(입력하는 대로 오는 검색이 재생 조작에 쓸 한도를 먹지 않게)
 function searchRoute(router: Router) {
   const searchLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
   const oneAtATime = latestOnly();

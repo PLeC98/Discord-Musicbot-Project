@@ -305,7 +305,7 @@ test("늦는 스트림이 하나뿐이면 늘려도 옮길 것이 없어 워커�
   }
 });
 
-test("cpuBetween: 두 시점 사이 PC 전체의 쉬지 않은 몫과 이 프로세스가 모든 코어 중 쓴 몫(%)", () => {
+test("cpuBetween: 두 시점 사이 PC 전체의 쉬지 않은 비율과 이 프로세스가 모든 코어 중 쓴 비율(%)", () => {
   const from = { at: 0, idle: 1000, total: 2000, proc: 0 };
   // 4코어로 1초: PC는 4000ms 중 1000ms 쉼(75%), 봇은 CPU 400ms(10%)
   assert.deepEqual(cpuBetween(from, { at: 1000, idle: 2000, total: 6000, proc: 400_000 }, 4), { pc: 75, bot: 10 });
@@ -398,7 +398,7 @@ test("지연 경고: 한두 프레임은 넘기고, 스트림마다 100ms 넘게
     late(2);
     await sleep(2500);
     assert.deepEqual(slowLines(from), [], "두 프레임은 경고하지 않는다");
-    // 메인이 막혔다 몰아 읽은 것처럼 한 틱에 0.6초 몫
+    // 메인이 막혔다 몰아 읽은 것처럼 한 틱에 0.6초 분량
     late(30);
     await until(() => slowLines(from).length === 1, "경고", 2500);
     assert.equal(slowLines(from)[0].level, "warn");

@@ -70,7 +70,7 @@ const stillPixels = (width: number, height: number) => stillWidths(width).reduce
 const stillBytesOf = (width: number, height: number, perPixel = STILL_BYTES_PER_PIXEL) => Math.round(stillPixels(width, height) * perPixel);
 
 /**
- * 추산을 잰 크기가 인코딩할 원본보다 작을 때(유튜브: 480p로 재고 고해상도로 인코딩한다) 추산 크기, 시간에 곱할 몫. 1080p로 줄인 넓이의 비로 추산한다(화소 수에 비례한다고 친다)
+ * 추산을 잰 크기가 인코딩할 원본보다 작을 때(유튜브: 480p로 재고 고해상도로 인코딩한다) 추산 크기, 시간에 곱할 배율. 1080p로 줄인 넓이의 비로 추산한다(화소 수에 비례한다고 친다)
  */
 function upscale(item: Readonly<Stored>, probed: { width: number; height: number }, crop: LoginBackgroundCrop): number {
   const area = (size: { width: number; height: number }) => size.width * size.height;
@@ -117,7 +117,7 @@ async function previewOfVideo(item: Readonly<Stored>, signal: AbortSignal, progr
   const measure = fitShort(probed.width, probed.height, PROBE_SHORT);
   const graph = `${sourceFilter(probed)},split=${probe ? 2 : 1}[a]${probe ? "[b]" : ""};[a]${scaleTo(view)}[p]${probe ? `;[b]${scaleTo(measure)}[e]` : ""}`;
   const part = `${previewVideo(item.id, ext)}.part`;
-  // 이어 하기: 끊긴 몫이 남아 있으면 ffmpeg가 덮어쓰지 않는다
+  // 이어 하기: 끊긴 파일이 남아 있으면 ffmpeg가 덮어쓰지 않는다
   fs.rmSync(part, { force: true });
   // 추산(AV1 preset 12)은 1.5GB 남짓: 다른 배경을 인코딩하는 중이면 남은 메모리를 기다린다
   if (probe) await enoughMemory(needOf({ codec: "probe" }), L.dashboard.backgroundSizeEstimate(), signal);

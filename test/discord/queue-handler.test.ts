@@ -175,7 +175,7 @@ test("거절: 지난 세션, 권한 없음(음성 채널 밖, 봇과 다른 음�
   assert.deepEqual(gone.calls, ["update", "followUp"]);
 });
 
-test("곡 고르기: 고른 곡이 있는 페이지를 그 곡을 고른 채로", async () => {
+test("곡 선택: 고른 곡이 있는 페이지를 그 곡을 고른 채로", async () => {
   const p = player(Array.from({ length: 12 }, (_, i) => 101 + i));
   const done = press("select", "queue:pick:1:S", p, { values: ["entry:111"] });
   await done.run;

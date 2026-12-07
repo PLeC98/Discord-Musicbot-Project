@@ -493,7 +493,7 @@ function withParams(body: Body, one: AiSettings): Body {
   const valueOf = (field: ModelField) => [picked[field.key], field.default].find((one) => usable(field, one));
 
   for (const field of fields) {
-    // 화면에서 가려진 필드는 보내지 않는다. 켰다 끈 값이 남아 있으면 저쪽이 거절한다.
+    // 화면에서 가려진 필드는 보내지 않는다. 켰다 끈 값이 남아 있으면 프로바이더가 거절한다.
     // top_logprobs는 logprobs가 꺼져 있으면 400이다.
     const cond = field.showIf;
     if (cond) {
@@ -617,7 +617,7 @@ function arraysIn(text: string): string[] {
 
 /**
  * 판정 하나를 못 해 규칙만으로 선택한다. 재시도까지 모두 실패한 판정마다 한 줄(재시도 하나하나는 debug).
- * 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다
+ * 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 레벨에서 보여야 한다
  */
 function skipped(error: unknown) {
   const calls = error instanceof AskFailure && error.calls > 1 ? L.autoplay.aiAssistCallsFailed({ calls: error.calls }) : "";

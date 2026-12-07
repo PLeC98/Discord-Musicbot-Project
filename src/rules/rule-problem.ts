@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 언어 모듈(locales/<언어>/rules/)이 그린다.
+// 아래층(rules, config, store)과 서버가 문장 대신 내는 문제: 코드와 값. 문장은 언어 모듈(locales/<언어>/rules/)이 변환한다.
 // 화면도 import하므로 Node 없는 모듈이다
 
 const RULE_CODES = [
@@ -308,7 +308,7 @@ const RULE_CODES = [
 type RuleCode = (typeof RULE_CODES)[number];
 type RuleParams = Readonly<Record<string, string | number>>;
 type RuleProblem = { code: RuleCode; params?: RuleParams; cause?: RuleProblem };
-/** 언어 모듈의 문장 하나. cause는 그려 둔 이유(없으면 빈 문자열) */
+/** 언어 모듈의 문장 하나. cause는 변환해 둔 이유(없으면 빈 문자열) */
 type RuleSentence = (params: RuleParams, cause: string) => string;
 /** 언어 모듈이 코드마다 하나씩 적는 문장 */
 type RuleSentences = Readonly<Record<RuleCode, RuleSentence>>;
@@ -327,7 +327,7 @@ const tuneProblem = (key: string, value: string, reason: RuleProblem): RuleProbl
 /** 운영 설정값 문제의 이름. 다른 문제면 null */
 const tuneKeyOf = (problem: RuleProblem): string | null => (problem.code === "tune-value" || problem.code === "tune-unknown-key" || problem.code === "tune-not-text" ? String(problem.params?.key ?? "") : null);
 
-/** 문제 하나를 그 언어의 문장으로 그린다. causeLine: 이유를 그리는 함수 */
+/** 문제 하나를 그 언어의 문장으로 변환한다. causeLine: 이유를 변환하는 함수 */
 function ruleLine(sentences: RuleSentences, problem: RuleProblem, causeLine: (cause: RuleProblem) => string = (cause) => ruleLine(sentences, cause)): string {
   return sentences[problem.code](problem.params ?? {}, problem.cause ? causeLine(problem.cause) : "");
 }

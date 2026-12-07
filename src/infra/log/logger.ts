@@ -9,7 +9,7 @@
 //
 // 지켜야 할 표면:
 //   - 레벨: trace/debug/info/warn/error/fatal (10~60). logger.level을 바꿀 수 있고 그보다 낮은 레벨은 찍지 않는다
-//   - 호출: fn(문구) | fn(바인딩, 문구) | fn(err, 문구), 문구 뒤에 값 하나. 문구는 서술자(infra/log/text의 L)다.
+//   - 호출: fn(문구) | fn(바인딩, 문구) | fn(err, 문구), 문구 뒤에 값 하나. 문구는 디스크립터(infra/log/text의 L)다.
 //     글(fn("글"), fn(바인딩, "글"))과 오류만 넘기는 fn(err)는 타입이 받지 않는다(새 로그 줄이 문구표를 건너뛰지 않게). 실행 중에는 타입을 거치지 않은 호출도 글로 남긴다(buildRecord)
 //   - child(bindings): bindings 병합된 자식 (카테고리도 그냥 바인딩이다)
 //   - pino에 없는 logger.log()는 노출하지 않는다 (서드파티의 console.* 는 sink의 console 브리지가 받는다)
@@ -20,7 +20,7 @@ import type { LogRecord } from "./sink.ts";
 import { LEVELS, isLevel, levelNameOf, type LevelName } from "./levels.ts";
 import { isLogText, recordArgs, renderLogText, type LogArgs, type LogBindings, type LogText } from "./log-text.ts";
 
-/** 레벨마다 찍는 함수. 문구(서술자)만 받고, 문구 뒤에는 값 하나를 받는다(형식 문자열로 쓰지 않고 inspect해 뒤에 붙인다) */
+/** 레벨마다 찍는 함수. 문구(디스크립터)만 받고, 문구 뒤에는 값 하나를 받는다(형식 문자열로 쓰지 않고 inspect해 뒤에 붙인다) */
 interface LogFn {
   (text: LogText): void;
   (bindings: LogBindings, text: LogText): void;
@@ -37,7 +37,7 @@ export interface Logger extends Record<LevelName, LogFn> {
   child(bindings: Record<string, unknown>): Logger;
 }
 
-// 문구(서술자)를 넘긴 호출: (문구), (바인딩, 문구), (err, 문구). 글은 여기서 그린다(레벨 검사를 지난 뒤라 필터링되는 줄은 그리지 않는다).
+// 문구(디스크립터)를 넘긴 호출: (문구), (바인딩, 문구), (err, 문구). 글은 여기서 변환한다(레벨 검사를 지난 뒤라 필터링되는 줄은 변환하지 않는다).
 // inspected: 뒤에 온 Error를 글에 이미 붙였다(코드, 원인까지. err의 스택을 다시 붙이지 않는다)
 function textRecord(args: unknown[]): { merge: Record<string, unknown> | null; msg: string; text: LogText; inspected: boolean } | null {
   const at = isLogText(args[0]) ? 0 : args.length > 1 && isLogText(args[1]) && typeof args[0] === "object" && args[0] !== null ? 1 : -1;

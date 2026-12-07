@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 누가 보는가로 언어를 선택한다. 여럿이 보는 것(채널에 남는 공개 메시지)은 서버 언어, 개인이 보는 것(본인에게만 보이는 응답, 대시보드 화면)은 그 사람의 언어.
+// 누가 보는가로 언어를 선택한다. 여럿이 보는 것(채널에 남는 공개 메시지)은 서버 언어, 개인이 보는 것(본인에게만 보이는 응답, 대시보드 화면)은 해당 사용자의 언어.
 // 호출부는 언어를 직접 정하지 않고 보낼 곳의 독자에 맞는 함수를 호출한다. 언어를 돌려주는 함수(그리기 워커의 작업에 담을 수 있다)와 그 언어의 문구표를 주는 함수가 짝이다.
 // 저장한 언어(봇 기본 언어, 서버 언어, 개인 언어)가 지금 쓸 수 없는 언어면(언어가 빠졌거나 테스트 언어가 저장된 경우) 한 번 알리고 다음 순서로 넘어간다
 
@@ -53,7 +53,7 @@ function autoLanguage(asker: Asker): Language {
   return discordLanguage(asker.locale, languagesNow()) ?? (asker.guildId ? guildLanguage(asker.guildId) : botLanguage());
 }
 
-/** 그 사람이 고른 언어. 정한 적 없음, 직접 고른 자동, 쓸 수 없는 언어면 null */
+/** 해당 사용자가 고른 언어. 정한 적 없음, 직접 고른 자동, 쓸 수 없는 언어면 null */
 function chosenLanguage(userId: string | null | undefined): Language | null {
   if (!userId) return null;
   const chosen = userSettings.languageOf(userId);
@@ -82,7 +82,7 @@ const publicText = (guildId: string | null | undefined) => textFor(guildLanguage
 const privateText = (asker: Asker) => textFor(personLanguage(asker));
 /** 기존 메시지를 수정할 때 쓸 문구표 */
 const audienceText = (asker: Asker) => textFor(audienceLanguage(asker));
-/** 봇이 만든 글(선택지 이름 등)이 입력으로 돌아왔을 때 되읽어 볼 문구표들. 어느 언어로 만든 것인지 모르므로 그 사람의 언어부터 쓸 수 있는 모든 언어 */
+/** 봇이 만든 글(선택지 이름 등)이 입력으로 돌아왔을 때 되읽어 볼 문구표들. 어느 언어로 만든 것인지 모르므로 해당 사용자의 언어부터 쓸 수 있는 모든 언어 */
 function readingTexts(asker: Asker) {
   const first = personLanguage(asker);
   return [

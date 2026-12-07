@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 그 사람, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 담는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
+// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 해당 사용자, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 담는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
 // 한 사람이 자르기 줄을 붙잡지 못한다
 
 import fs from "node:fs";
@@ -18,7 +18,7 @@ import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
 const store = openTempStore("recap-clips-");
 secrets._useKey(newSecretsKey());
-// 시험이 보는 것은 자른 결과다. 전체 시험 실행 중에는 시스템이 몇 초씩 멈춰 봇의 상한(15초)을 넘길 때가 있어 상한을 넉넉히 둔다
+// 테스트가 보는 것은 자른 결과다. 전체 테스트 실행 중에는 시스템이 몇 초씩 멈춰 봇의 상한(15초)을 넘길 때가 있어 상한을 넉넉히 둔다
 _cutWith({ lowPriority: false, timeoutMs: 120_000 });
 after(() => {
   _cutWith(null);
@@ -135,7 +135,7 @@ test("한 사람이 동시에 기다리는 자르기는 둘까지, 셋째는 bus
   assert.equal(await clipOf("yt:busy3", "u9"), "busy");
   const other = clipOf("yt:busy3", "u8");
   assert.equal(first, again, "같은 곡은 같은 자르기를 기다린다");
-  // 기다리는 자르기 수의 제한만 본다(자른 결과는 앞 시험이 본다)
+  // 기다리는 자르기 수의 제한만 본다(자른 결과는 앞 테스트가 본다)
   const done = await Promise.all([first, second, other]);
   assert.ok(
     done.every((c) => c !== "busy"),

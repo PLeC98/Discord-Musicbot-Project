@@ -51,7 +51,7 @@ type Accept = { contentType: RegExp; maxBytes: number; timeoutMs: number; allowU
 /** 직접 링크(음원)의 조건 */
 const DIRECT_LINK: Accept = { contentType: ALLOWED_CONTENT_TYPE, maxBytes: MAX_BYTES, timeoutMs: GET_TIMEOUT_MS };
 
-/** 받지 않는 주소, 응답이라 막은 요청. 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다 */
+/** 받지 않는 주소, 응답이라 막은 요청. 메시지는 로그 언어로 변환한 글이고 디스크립터(logText)를 함께 갖는다 */
 class SsrfError extends Error {
   readonly logText: LogText;
   constructor(message: LogText) {

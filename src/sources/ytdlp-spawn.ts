@@ -75,7 +75,7 @@ const lanes: Record<Lane, SlotQueue> = {
   lookup: new SlotQueue(() => fixedSizes?.lookup ?? (config.ytdlp.lookupSlots || autoSize("lookup"))),
   background: new SlotQueue(() => fixedSizes?.background ?? (config.ytdlp.backgroundSlots || autoSize("background"))),
 };
-// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합친 동시 실행 수를 상한보다 하나 적게 둔다(남는 하나는 봇과 ffmpeg 몫).
+// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합친 동시 실행 수를 상한보다 하나 적게 둔다(남는 하나는 봇과 ffmpeg가 쓴다).
 // yt-dlp 여럿이 한 주기의 CPU 할당량을 다 쓰면 봇도 다음 주기까지 멈춰 소리가 끊긴다(우선순위를 낮춰도 같다)
 const cpuSlots = (quota: number | null) => (quota === null ? Infinity : Math.max(1, Math.floor(quota) - 1));
 let quotaRead: { quota: number | null } | null = null;
@@ -354,7 +354,7 @@ async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job
     const shaped: YtDlpError = Object.assign(
       new Error(failed.stderr || failed.message),
       { stderr: failed.stderr, stdout: failed.stdout, exitCode: failed.exitCode },
-      // stderr가 없으면 message는 실행 래퍼가 쓴 우리 글(명령줄이 든 종료 줄)이다. 서술자를 옮겨 판정이 그 글을 읽지 않게 한다
+      // stderr가 없으면 message는 실행 래퍼가 쓴 우리 글(명령줄이 든 종료 줄)이다. 디스크립터를 옮겨 판정이 그 글을 읽지 않게 한다
       failed.stderr || !failed.logText ? {} : { logText: failed.logText },
     );
     shaped.code = errors.codeOf(shaped) || failed.code;

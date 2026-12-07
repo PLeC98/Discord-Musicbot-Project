@@ -107,7 +107,7 @@ function useLayout<Tb extends string, R>(source: GridSource<Tb, R>, table: Ref<T
   // 고정한 열: 행 번호 오른쪽으로 붙는다
   const frozenLeft = (i: number) => HEAD_W + shown.value.slice(0, i).reduce((sum, c) => sum + widthOf(c), 0);
   const frozenStyle = (i: number) => (i < layout.value.frozen ? { left: `${frozenLeft(i)}px` } : undefined);
-  // 고정한 열은 스크롤할 때 뒤 셀이 비치지 않게 바탕을 깐다(셀에 바탕색이 따로 없으면)
+  // 고정한 열은 스크롤할 때 뒤 셀이 비치지 않게 배경을 깐다(셀에 배경색이 따로 없으면)
   const frozenClass = (i: number, body = false, cls = "") => (i < layout.value.frozen ? ["sticky", body ? "z-5" : "z-30", !body || !cls.includes("bg-") ? "bg-surface-container" : ""] : []);
   function startResize(event: MouseEvent, c: string) {
     const from = { x: event.clientX, w: widthOf(c) };

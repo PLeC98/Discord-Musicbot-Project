@@ -386,7 +386,7 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
   if (config.dashboard.devOrigin) log.warn(L.dashboard.devOriginAllowed());
 }
 
-/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 돌려준다. endSessions: 그 사람의 모든 로그인 세션을 끝내고 끝낸 수 */
+/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 돌려준다. endSessions: 해당 사용자의 모든 로그인 세션을 끝내고 끝낸 수 */
 function startDashboard(bot: BotContext, { stream, deployCommands, restart }: AppDeps) {
   const sessionStore = new SqliteSessionStore();
   const app = createApp(bot, { stream, deployCommands, restart, sessionMiddleware: createSessionMiddleware({ store: sessionStore }) });

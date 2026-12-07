@@ -91,14 +91,14 @@ import { formatBytes } from "../../../src/ui/format.ts";
 const C = text.loginBackground.card;
 const S = text.loginBackground.source;
 
-/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
+/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 비율(0 ~ 1) */
 const props = defineProps<{ state: LoginBackgroundState | null; busy: boolean; pending: LoginBackgroundItem | null; uploading: { name: string; progress: number } | null }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ upload: []; link: [url: string]; use: [id: string]; remove: [id: string] }>();
 
 /** 영상 배경을 만들 인코더(H.264, VP9)가 없다(테스트하는 중이면 아직 모른다) */
 const imagesOnly = computed(() => !!props.state && !props.state.checking && props.state.encoders.length > 0 && !props.state.encoders.some((one) => (one.codec === "h264" || one.codec === "vp9") && one.encoder));
-/** 보일 단계: 올리는 중이면 원본 업로드 하나(올린 몫), 봇이 받은 뒤면 그 배경의 편집 전 단계 */
+/** 보일 단계: 올리는 중이면 원본 업로드 하나(올린 비율), 봇이 받은 뒤면 그 배경의 편집 전 단계 */
 const steps = computed(() => {
   if (props.uploading) return [props.uploading.progress];
   const bg = props.pending;

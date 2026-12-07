@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- 리캡 이야기의 목록 페이지. 같은 목록 모양이 이어지지 않게 카드 종류마다 짜임이 다르다(look).
-     chart(상위 곡): 다섯 줄이 지난 같은 기간의 차례 자리에 먼저 섰다가 이번 차례로 자리를 바꾼다(오른 곡은 아래에서 올라오고, 새 곡은 목록 밖에서 들어온다).
+     chart(상위 곡): 다섯 줄이 이전 같은 기간의 차례 자리에 먼저 섰다가 이번 차례로 자리를 바꾼다(오른 곡은 아래에서 올라오고, 새 곡은 목록 밖에서 들어온다).
      bubbles(상위 가수): 들은 횟수에 따라 크기가 다른 둥근 이미지가 차례로 튀어나온다.
      fan(새로 만난 곡과 가수): 앨범 아트 셋이 한 더미에서 부채꼴로 펼쳐진다. cascade(자동재생이 찾아 준 곡, 내가 넣은 곡): 앨범 아트가 비스듬히 계단으로 내려앉는다.
      count(딱 한 번 나온 곡): 큰 숫자와 몇 곡. rows(채널, 방송, 작품, 멀어진 가수): 줄이 오른쪽에서 들어온다. 방송 페이지에 채널이 붙어 있으면(also) 그 아래에 채널 목록이 이어진다 -->
@@ -81,7 +81,7 @@ const C = text.bot.recapCards.cards;
 const M = text.bot.recapCards.move;
 const R = text.listeningStats.ranking;
 
-/** page: 순위나 모음 페이지, period: 짧은 기간 이름, before: 비교한 지난 기간의 이름, active: 공개됐다 */
+/** page: 순위나 모음 페이지, period: 짧은 기간 이름, before: 비교한 이전 기간의 이름, active: 공개됐다 */
 const props = defineProps<{ page: Extract<StoryPage, { kind: "ranks" | "collection" }>; period: string; before: string; active: boolean }>();
 
 const FAN_SHAPES: ShapeName[] = ["cookie12", "clover4", "flower"];

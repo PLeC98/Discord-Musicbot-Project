@@ -33,7 +33,7 @@ const W = {
   //                 짧은 쪽(클립, TV size)이 훨씬 의심스러우므로 둘을 구분해 본다.
   durGross: -400, // 명백한 불일치(1시간 루프/확장본/짤) → 사실상 실격
   junkEach: -12, // 커버 등 제3자 파생 용어 1개당 (약한 타이브레이커; 길이 정확/본인채널이면 면제)
-  versionEach: -30, // 다른 버전(영어판/라이브/인스트) 1개당. 면제 없음, 아래 설명 참조
+  versionEach: -30, // 다른 버전(영어 버전/라이브/인스트) 1개당. 면제 없음, 아래 설명 참조
   reuploadEach: -20, // 가사, 자막 재배포 영상 (공식 채널이면 면제. 공식 Lyric Video가 정답인 경우가 있다)
   titleHasTrack: 3, // 후보 제목에 곡 제목 포함
   titleHasArtist: 3, // 후보 제목에 아티스트명 포함
@@ -70,7 +70,7 @@ const JUNK_TERMS = [
 ];
 
 // 같은 곡의 다른 버전(곡 제목 자체에 들어 있으면 감점하지 않는다).
-// 공식 채널이 원곡 옆에 함께 올리는 것들이라 "공식 업로더면 면제"를 적용하면 영어판, 인스트, 라이브가 원곡을 이긴다.
+// 공식 채널이 원곡 옆에 함께 올리는 것들이라 "공식 업로더면 면제"를 적용하면 영어 버전, 인스트, 라이브가 원곡을 이긴다.
 // 그래서 업로더가 누구든, 길이가 얼마나 맞든 면제하지 않는다.
 const VERSION_TERMS = [
   // 언어 버전. 가사도 보컬도 다른 곡이다
@@ -461,7 +461,7 @@ function rankCandidates<C extends Candidate>(candidates: C[], target: Target) {
   const top = scored[0];
   if (top) {
     // 다른 버전이 걸린 후보는 확신할 수 없다. 곡은 맞지만 찾던 녹음이 아니다.
-    // (다른 버전을 보지 않으면 "공식 채널 + 정크 없음"만으로 영어판에 high가 붙는다.)
+    // (다른 버전을 보지 않으면 "공식 채널 + 정크 없음"만으로 영어 버전에 high가 붙는다.)
     const clean = top.breakdown.junk === 0 && top.breakdown.version === 0 && top.breakdown.reupload === 0;
     if (top.flags.channelMatch && clean) confidence = "high";
     else if (top.flags.official && top.flags.duration.startsWith("near") && top.breakdown.version === 0) confidence = "high";

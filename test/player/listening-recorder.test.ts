@@ -57,7 +57,7 @@ function rig({ fail = false, server = true }: { fail?: number | boolean; server?
     pass: (ms: number) => (now += ms),
     setFailing: (v: boolean) => (state.failing = v),
     last: () => writes.at(-1),
-    /** 그 사람의 개인 기록(가짜 저장소에 쓴 것) */
+    /** 해당 사용자의 개인 기록(가짜 저장소에 쓴 것) */
     mine: (userId: string) => [...personal.values()].filter((p) => p.userId === userId),
   };
 }
@@ -500,7 +500,7 @@ test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못
   );
 });
 
-test("곡 도중에 기록을 삭제하면 그 사람의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
+test("곡 도중에 기록을 삭제하면 해당 사용자의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
   const r = rig({ fail: true });
   r.settings.set("u1", ON);
   r.recorder.observe("vc1", ["u1"]);
@@ -657,7 +657,7 @@ test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개�
   );
 });
 
-test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 그 사람의 청취 시간만", () => {
+test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 해당 사용자의 청취 시간만", () => {
   const r = rig();
   r.settings.set("u1", ON);
   const track = radioOf();

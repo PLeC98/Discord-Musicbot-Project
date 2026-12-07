@@ -12,7 +12,7 @@ import * as filter from "../../src/autoplay/filter.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
 
 const limits = (over = {}) => filter.prepare({ minDurationSec: 60, maxDurationSec: 3600, blockedKeywords: ["mix", "playlist", "메들리"], ...over });
-// 이유와 내용은 로그 문구라 그린 글로 비교한다
+// 이유와 내용은 로그 문구라 변환한 글로 비교한다
 const drawn = ({ ok, reason, detail }: filter.Verdict) => ({ ok, ...(reason === undefined ? {} : { reason: asText(reason) }), ...(detail === undefined ? {} : { detail: asText(detail) }) });
 const judge = (title: string, duration = 240, over?: filter.FilterConfig) => drawn(filter.judge({ title, duration }, limits(over)));
 

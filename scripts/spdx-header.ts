@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 생성 파일 맨 위에 붙일 SPDX 헤더(생성 스크립트와 헤더 검사 시험이 같이 쓴다).
+// 생성 파일 맨 위에 붙일 SPDX 헤더(생성 스크립트와 헤더 검사 테스트가 같이 쓴다).
 // 태그 이름과 콜론을 이 파일에 붙여 쓰지 않는다: REUSE 도구는 파일 안 어디든 그 표기를 그 파일의 저작권, 라이선스로 인식한다
 
 const TAG = { copyright: "SPDX-FileCopyrightText", license: "SPDX-License-Identifier" } as const;

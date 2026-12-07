@@ -416,7 +416,7 @@ function reorient(t: TitleRead, known: string[], card: Card | null): TitleRead {
 
 /** 믹스로 보는 챕터 수의 하한. 챕터 제목의 과반이 가수와 곡으로 나뉘어야 한다 */
 const MIX_CHAPTERS = 5;
-/** 앨범 통째 영상으로 볼 때 전체 챕터 중 가수 없는 곡 이름이어야 하는 최소 몫(나머지는 "곡 - 피처링" 같은 꼴) */
+/** 앨범 통째 영상으로 볼 때 전체 챕터 중 가수 없는 곡 이름이어야 하는 최소 비율(나머지는 "곡 - 피처링" 같은 꼴) */
 const ALBUM_SONG_ONLY = 0.8;
 // 여러 가수의 곡을 모은 영상(OST, 사운드트랙, V.A.). 영상의 가수가 챕터 곡의 가수가 아니다
 const VARIOUS = /\bo\.?s\.?t\b|soundtrack|사운드\s?트랙|サウンドトラック|various\s+artists|\bv\.\s?a\.|컴필레이션/i;

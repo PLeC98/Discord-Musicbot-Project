@@ -126,7 +126,7 @@ function tokenizerFor(registry: Parameters<typeof models.modelsOf>[0] | null | u
 }
 
 /**
- * 요청 하나가 몇 토큰인지. 메시지를 감싸는 몫까지 더한 값.
+ * 요청 하나가 몇 토큰인지. 메시지를 감싸는 토큰까지 더한 값.
  * 본문만 세려면 `count`를 쓴다.
  */
 async function countMessages(messages: Message[] | null | undefined, tokenizer = "tik", dialect = "openai") {
@@ -141,7 +141,7 @@ async function countMessages(messages: Message[] | null | undefined, tokenizer =
 
 /**
  * 앤트로픽 count_tokens로 정확히 잰다(무료). 못 재면 null.
- * 감싸는 몫까지 든 값이라 본문만 필요하면 FRAMING만큼 뺀다
+ * 감싸는 토큰까지 든 값이라 본문만 필요하면 FRAMING만큼 뺀다
  */
 async function countByAnthropic(messages: Message[] | null | undefined, { model, apiKey, timeoutMs = 15000, fetch: send = fetch }: { model?: string; apiKey?: string; timeoutMs?: number; fetch?: typeof fetch } = {}): Promise<number | null> {
   if (!apiKey || !model) return null;

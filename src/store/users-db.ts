@@ -178,7 +178,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; pau
   })();
   if (found !== VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbSkipped({ version: found, botVersion: VERSION, stagedFile: STAGED_USERS })), { dbFile: "users.db" });
   const current = path.join(dir, "users.db");
-  // 계정을 지운 사람의 행은 사본에서도 뺀다(그 사람이 삭제한 뒤에 뜬 사본의 행은 재가입한 것이라 둔다)
+  // 계정을 지운 사람의 행은 사본에서도 뺀다(해당 사용자가 삭제한 뒤에 뜬 사본의 행은 재가입한 것이라 둔다)
   const erasedAt = accountErasures.restoreMatcher(dir, "users.db");
   let erased: number;
   let paused = 0;

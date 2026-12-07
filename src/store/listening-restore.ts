@@ -46,7 +46,7 @@ function currentStates(file: string): StateRow[] | null {
  * 구조 버전이 맞지 않으면 교체하지 않고 예외를 던진다(현재 파일과 사본은 그대로 남는다)
  */
 // 사본에서 계정을 지운 사람의 개인 기록(삭제 요청 전에 시작한 것)과 개인 리캡(그 전에 만든 것)을 지우고,
-// 그 사람이 고치거나 되돌린 곡 정보 수정의 id 를 계정 삭제와 같은 표식으로 바꾼다
+// 해당 사용자가 고치거나 되돌린 곡 정보 수정의 id 를 계정 삭제와 같은 표식으로 바꾼다
 function dropErased(db: Database.Database, erasedAt: (userId: string) => number | null) {
   const people = db.prepare("SELECT user_id FROM personal_plays UNION SELECT owner FROM saved_recaps WHERE scope = 'user' UNION SELECT by FROM track_edits UNION SELECT undone_by FROM track_edits WHERE undone_by IS NOT NULL").pluck().all() as string[];
   const plays = db.prepare("DELETE FROM personal_plays WHERE user_id = ? AND recorded_from < ?");

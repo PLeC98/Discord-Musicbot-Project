@@ -160,7 +160,7 @@ test("스냅샷으로 교체할 때 개인 청취 기록 설정은 현재 값을
   userSettings.update("kept-on", { listeningRetention: 25, listeningKeptSince: 100 });
   userSettings.update("deleted-later", { listeningKeptSince: 500 });
   await usersDb.get().backup(path.join(dir, STAGED_USERS));
-  // 사본에서는 켜져 있고 현재 파일에는 없을 사람(앞선 시험이 같은 DB에 남긴 경우 포함)
+  // 사본에서는 켜져 있고 현재 파일에는 없을 사람(앞선 테스트가 같은 DB에 남긴 경우 포함)
   const absentOn = [...userSettings.listeningUsers()].filter(([id, one]) => one.on && id !== "kept-on" && id !== "deleted-later").length;
   // 지금: 사용 중지, 백업 뒤에 삭제, 새로 켠 사람
   const now = new Database(path.join(dir, "users.db"));

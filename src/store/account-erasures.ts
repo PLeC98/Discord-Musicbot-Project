@@ -16,15 +16,15 @@ import { settingsDb } from "./settings-db.ts";
 import { L } from "../infra/log/text.ts";
 
 const FILE = "erasures.json";
-/** 묘비의 보관 기간(ms). 그 사람의 작업이 남아 있으면 지우지 않는다 */
+/** 묘비의 보관 기간(ms). 해당 사용자의 작업이 남아 있으면 지우지 않는다 */
 const TOMBSTONE_MS = 30 * 24 * 60 * 60_000;
 
 /**
- * 처리 중인 삭제. requestedAt: 모든 판단의 기준 시각(이보다 앞서 기록을 시작한 것만 지운다), via: 입구,
+ * 처리 중인 삭제. requestedAt: 모든 판단의 기준 시각(이보다 앞서 기록을 시작한 것만 지운다), via: 진입점,
  * done: 끝낸 단계, counts: 지운 개수(다시 돌아도 두 번 세지 않게 처음에 센다)
  */
 type PendingErasure = { userId: string; requestedAt: number; via: "discord" | "dashboard" | "operator"; done: string[]; counts: Record<string, number> };
-/** 묘비. key: HMAC-SHA256(사용자 id) hex, keyId: 만든 키 판, erasedAt: 삭제 요청 시각 */
+/** 묘비. key: HMAC-SHA256(사용자 id) hex, keyId: 만든 키 버전, erasedAt: 삭제 요청 시각 */
 type Tombstone = { key: string; keyId: string; erasedAt: number };
 type Erasures = { pending: PendingErasure[]; tombstones: Tombstone[] };
 
@@ -89,7 +89,7 @@ function enqueue(dir: string, userId: string, via: PendingErasure["via"], at: nu
 /** 진행 중인 삭제(없으면 빈 목록) */
 const pending = (dir: string) => read(dir).pending;
 
-/** 그 사람의 삭제가 처리 중인지 여부 */
+/** 해당 사용자의 삭제가 처리 중인지 여부 */
 const isPending = (dir: string, userId: string) => pending(dir).some((one) => one.userId === userId);
 
 /** 진행 중인 삭제의 단계를 적는다(개수를 함께 적을 수 있다) */
@@ -115,14 +115,14 @@ function finish(dir: string, userId: string) {
  */
 function matcher(dir: string, now = Date.now()): { erasedAt: (userId: string) => number | null; foreign: boolean } {
   const live = read(dir).tombstones.filter((one) => now - one.erasedAt < TOMBSTONE_MS);
-  // 묘비가 없으면 키를 꺼내지 않는다(SECRETS_KEY 가 없는 시험과 첫 기동)
+  // 묘비가 없으면 키를 꺼내지 않는다(SECRETS_KEY 가 없는 테스트와 첫 기동)
   if (!live.length) return { erasedAt: () => null, foreign: false };
   const { id } = erasureKey();
   const mine = new Map(live.filter((one) => one.keyId === id).map((one) => [one.key, one.erasedAt]));
   return { erasedAt: (userId) => (mine.size ? (mine.get(keyOf(userId).key) ?? null) : null), foreign: live.some((one) => one.keyId !== id) };
 }
 
-/** 보관 기간이 지난 묘비를 지운다(그 사람의 삭제가 진행 중이면 남긴다). 지운 수 */
+/** 보관 기간이 지난 묘비를 지운다(해당 사용자의 삭제가 진행 중이면 남긴다). 지운 수 */
 function expireTombstones(dir: string, now = Date.now()): number {
   if (!fs.existsSync(fileOf(dir))) return 0;
   return update(dir, (data) => {

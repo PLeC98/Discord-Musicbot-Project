@@ -858,7 +858,7 @@ test("버리기: 연결을 부수고 플레이어가 쥔 것(패널 참조 포�
   p.currentTrack = yt("vvvvvvvvvvv");
   p.previousTracks = [yt("wwwwwwwwwww")];
 
-  await p.dispose({ reason: testText("시험"), session: "remove", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "remove", end: "stop" });
   h.dispose(p);
 
   assert.equal(destroyed, 1);
@@ -877,7 +877,7 @@ test("버리면 타이머와 함께 대기열 미리 다운로드, 세션 동기
   const stopped: string[] = [];
   p.warmer.stop = () => void stopped.push("warmer");
   p.persistence.stopPeriodicSave = () => void stopped.push("sync");
-  await p.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   const atDispose = [...stopped].sort();
   h.dispose(p);
   assert.deepEqual(atDispose, ["sync", "warmer"]);
@@ -935,7 +935,7 @@ test("끝난 패널은 정리가 끝난 뒤, 패널 참조를 놓기 전에 고�
     throw new Error("패널 고치기 실패");
   });
   try {
-    await p.dispose({ reason: testText("시험"), session: "remove", panel: "disconnected", end: "stop" });
+    await p.dispose({ reason: testText("테스트"), session: "remove", panel: "disconnected", end: "stop" });
   } finally {
     off();
     h.dispose(p);
@@ -953,7 +953,7 @@ test("플레이어를 버린 원인(end)을 끝난 패널 알림에 같이 넘�
     if (q === p) seen.push([reason, cause]);
   });
   try {
-    await p.dispose({ reason: testText("시험"), session: "remove", panel: "disconnected", end: "alone-timeout" });
+    await p.dispose({ reason: testText("테스트"), session: "remove", panel: "disconnected", end: "alone-timeout" });
   } finally {
     off();
     h.dispose(p);
@@ -1116,7 +1116,7 @@ test("handleError: 대기열이 있으면 알리고 다음 곡을 튼다", async
   assert.equal(p.previousTracks.length, 0, "실패한 곡은 기록에 넣지 않는다");
 });
 
-test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽 몫", async () => {
+test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽이 한다", async () => {
   const p = h.makePlayer();
   const sent = calls.sent;
   p.currentTrack = yt("a0aaaaaaaaa");
@@ -1966,12 +1966,12 @@ test("오디오 플레이어의 전이는 누가 쏘든 이 서버의 문맥에�
 test("버리기: stay면 음성 채널에 남긴 채 연결만 정리하고(서버 하나 다시 시작), 아니면 나간다", async () => {
   const stay = h.makePlayer();
   const kept = stay.connection as unknown as { destroyed: string[] };
-  await stay.dispose({ reason: testText("시험"), session: "keep", stay: true, end: "stop" });
+  await stay.dispose({ reason: testText("테스트"), session: "keep", stay: true, end: "stop" });
   assert.deepEqual(kept.destroyed, ["stay"]);
 
   const leave = h.makePlayer();
   const left = leave.connection as unknown as { destroyed: string[] };
-  await leave.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await leave.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   assert.deepEqual(left.destroyed, ["leave"]);
 });
 
@@ -2230,7 +2230,7 @@ test("휴면 타이머: 일시정지한 채 새 곡을 열면 그 곡을 연 때
   p.skip();
   await endNow(p);
   assert.ok(p._restTimer && p._restTimer !== first, "새 곡을 연 때부터");
-  await p.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   assert.equal(p._restTimer, null);
   h.dispose(p);
 });

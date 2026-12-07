@@ -46,7 +46,7 @@ test("setNames: 글꼴 하나(sfnt)가 아니면 거절한다", () => {
   assert.throws(() => setNames(fs.readFileSync(path.join(ASSETS, "material-symbols.woff2")), {}), /sfnt/);
 });
 
-test("setNames: 거절 글은 로그 언어로 그린다(로그 테스트 언어에서는 바꾼 글, 문구 코드는 같다)", () => {
+test("setNames: 거절 글은 로그 언어로 변환한다(로그 테스트 언어에서는 바꾼 글, 문구 코드는 같다)", () => {
   const woff2 = fs.readFileSync(path.join(ASSETS, "material-symbols.woff2"));
   useTestLogLanguage(true);
   try {

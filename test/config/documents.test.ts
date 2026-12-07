@@ -137,7 +137,7 @@ test("운영자가 고친 줄 형식, 프롬프트는 그대로 둔다", () => {
   assert.deepEqual(documents.get("ai-prompt"), prompt);
 });
 
-test("번호 충돌 예외는 규칙 문제(doc-revision-conflict)를 갖고, 로그에는 그 문제가 로그 언어로 그려진다(화면 번들이 닿는 모듈이라 글을 갖지 않는다)", () => {
+test("번호 충돌 예외는 규칙 문제(doc-revision-conflict)를 갖고, 로그에는 그 문제가 로그 언어로 변환된다(화면 번들이 닿는 모듈이라 글을 갖지 않는다)", () => {
   documents.put("genres", documents.get("genres"), 0);
   let caught: unknown = null;
   try {

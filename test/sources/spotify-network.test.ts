@@ -172,7 +172,7 @@ test("가수 인기곡: 키가 있어도 공식 API를 호출하지 않고 익�
 });
 
 // 모든 경로가 실패하면 빈 결과 대신 예외를 던진다(빈 결과면 원인 없이 "결과 없음"으로만 보임)
-test("모든 경로가 실패하면 마지막 오류를 던진다. 없는 앨범(404)은 없음이다(익명 GraphQL로 다시 묻지 않는다)", async () => {
+test("모든 경로가 실패하면 마지막 오류를 던진다. 없는 앨범(404)은 없음이다(익명 GraphQL로 다시 조회하지 않는다)", async () => {
   routes = [tokenRoute, () => reply({}, { status: 503 })];
   const failing = async () => {
     throw new Error("GraphQL 503");
@@ -407,7 +407,7 @@ test("익명 상태와 토큰: 동시에 온 요청은 한 번만 추출하고 �
   assert.equal(requests.filter((r) => r.url.startsWith("https://open.spotify.com/api/token?")).length, 1);
 });
 
-test("곡 검색: searchTracks로 묻고 곡 모양으로 바꾼다. 같은 검색어는 기억에서", async () => {
+test("곡 검색: searchTracks로 조회하고 곡 형식으로 바꾼다. 같은 검색어는 기억에서", async () => {
   routes = [...searchRoutes(), (url) => (url.includes("api-partner") ? searchAnswer(["閃光", "閃光 (Live)"]) : undefined)];
   const tracks = await spotifySource.searchTracks(" 閃光 ");
   assert.deepEqual(

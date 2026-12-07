@@ -34,7 +34,7 @@ const LOGIN_BG_OPTIONS_DEFAULT: LoginBackgroundOptions = { blur: 0.5, cover: 35,
 const LOGIN_BG_LIMITS_DEFAULT: LoginBackgroundLimits = { history: 5, maxBytes: 10 * 1024 ** 3 };
 /** 기록 보관 개수의 상한 */
 const LOGIN_BG_HISTORY_MAX = 50;
-/** 인코딩 전 추산을 넉넉히 잡는 몫(넘을 것 같으면 알리기만, 인코딩한 뒤 실제 크기로 지킨다) */
+/** 인코딩 전 추산을 넉넉히 잡는 배율(넘을 것 같으면 알리기만, 인코딩한 뒤 실제 크기로 지킨다) */
 const LOGIN_BG_ESTIMATE_MARGIN = 1.3;
 
 /**

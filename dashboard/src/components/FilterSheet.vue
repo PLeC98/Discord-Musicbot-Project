@@ -54,7 +54,7 @@ const T = text.common;
 // 휴대폰은 바텀 시트, 그 밖은 가운데 팝업
 const isPhone = useMediaQuery(PHONE_QUERY);
 
-// Esc, 기기의 뒤로는 시트를 닫는다(위에 연 드롭다운이 있으면 그것부터). 팝업은 BaseDialog가 같은 일을 한다
+// Esc, 기기의 뒤로 가기는 시트를 닫는다(위에 연 드롭다운이 있으면 그것부터). 팝업은 BaseDialog가 같은 일을 한다
 useCloseLayer(
   computed(() => props.open && isPhone.value),
   () => emit("close"),

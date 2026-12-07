@@ -31,7 +31,7 @@ const LAST_POINT_LATE_MS = 1000;
 
 const none = (why: string | LogText): Read => ({ ok: false, why });
 const need = (bytes: number): Read => (bytes > MAX_HEAD_BYTES ? none(L.player.indexTooLong({ bytes })) : { ok: false, need: bytes });
-/** 더 받을 양: 모자란 요소의 끝에 다음 요소 몫(4KB)을 더하고, 적어도 지금의 두 배(요소를 하나씩 알아내며 여러 번 오가지 않게) */
+/** 더 받을 양: 모자란 요소의 끝에 다음 요소 분량(4KB)을 더하고, 적어도 지금의 두 배(요소를 하나씩 알아내며 여러 번 오가지 않게) */
 const more = (buf: Buffer, end: number) => Math.max(end + 4096, buf.length * 2);
 
 // ── EBML(webm) ──

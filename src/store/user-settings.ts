@@ -232,7 +232,7 @@ function retentionUsers(): Map<string, Retention> {
   return out;
 }
 
-/** 그 사람의 설정 행이 있는지. 운영자가 아무 id 나 조회하니 캐시에 넣지 않는다 */
+/** 해당 사용자의 설정 행이 있는지. 운영자가 아무 id 나 조회하니 캐시에 넣지 않는다 */
 function hasSettings(userId: string): boolean {
   return conn().prepare("SELECT 1 FROM user_settings WHERE user_id = ?").get(userId) !== undefined;
 }
@@ -253,12 +253,12 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-/** 그 사람의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 돌려준다 */
+/** 해당 사용자의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 돌려준다 */
 function removeUser(userId: string): UserField[] {
   return update(userId, Object.fromEntries(USER_FIELDS.map((field) => [field, null])) as UserPatch);
 }
 
-/** 그 사람의 잘못된 설정 경고 기록을 지운다(계정 삭제. 문서는 removeUser로 지운다) */
+/** 해당 사용자의 잘못된 설정 경고 기록을 지운다(계정 삭제. 문서는 removeUser로 지운다) */
 function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }

@@ -33,7 +33,7 @@ test("같은 채널에 같은 리캡은 10분 동안 다시 올리지 못한다(
 
 test("한 사람은 1분, 한 채널은 15초 안에 다른 리캡도 올리지 못하고, 개인 리캡은 사람마다 따로 센다", () => {
   assert.equal(tryPost(press("a"), guildOct, 0), true);
-  assert.equal(tryPost(press("a", "c2"), guildSep, 30_000), false, "그 사람 1분 안");
+  assert.equal(tryPost(press("a", "c2"), guildSep, 30_000), false, "해당 사용자 1분 안");
   assert.equal(tryPost(press("b"), guildSep, 10_000), false, "그 채널 15초 안");
   assert.equal(tryPost(press("b"), guildSep, 15_000), true, "15초 뒤 다른 사람");
   const mine = { ...guildOct, scope: "me" as const };

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡 이야기 모드에 까는 곡 소리 구간. 리캡 응답을 만들 때 그 사람의 리캡에 든 곡 중 지금 캐시 파일이 있는 것에만 그 사람 전용 표(서명)를 붙이고,
+// 리캡 이야기 모드에 까는 곡 소리 구간. 리캡 응답을 만들 때 해당 사용자의 리캡에 든 곡 중 지금 캐시 파일이 있는 것에만 해당 사용자 전용 표(서명)를 붙이고,
 // 표를 받으면 캐시 파일에서 곡의 가운데쯤을 잘라 봇과 같은 음량 정규화를 걸어 AAC(ADTS)로 준다. 캐시 파일만 읽고 요청으로 원본을 받게 하지 않는다.
 // 리캡 값(연간 리캡 저장, 디스코드가 함께 쓴다)에는 표를 넣지 않는다
 
@@ -23,7 +23,7 @@ const log = logger.child({ category: "dashboard" });
 
 /** 구간 길이(초) */
 const CLIP_SEC = 30;
-/** 곡의 어디서 시작하나(길이에 대한 몫). 도입부를 지나 곡의 얼굴이 나오는 즈음 */
+/** 곡의 어디서 시작하나(길이에 대한 비율). 도입부를 지나 곡의 얼굴이 나오는 즈음 */
 const CLIP_AT = 0.35;
 /** 표가 쓰일 수 있는 시간(ms). 리캡을 다시 불러오면 새 표를 받는다 */
 const TOKEN_MS = 2 * 60 * 60 * 1000;
@@ -33,7 +33,7 @@ const KEEP = 40;
 const KEYS_TRIED = 10;
 /** 자르기 한 번의 시간 상한(ms) */
 const CUT_TIMEOUT_MS = 15_000;
-// 자르기는 봇에게 양보하는 낮은 우선순위로 돈다. 시험만 바꾼다(전체 시험 실행 중에는 시스템이 몇 초씩 멈춰 자르기가 15초를 넘길 때가 있다)
+// 자르기는 봇에게 양보하는 낮은 우선순위로 돈다. 테스트만 바꾼다(전체 테스트 실행 중에는 시스템이 몇 초씩 멈춰 자르기가 15초를 넘길 때가 있다)
 let cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS };
 
 const sign = (body: string) => crypto.createHmac("sha256", clipSecret()).update(body).digest("base64url");
@@ -177,7 +177,7 @@ function keep(itemKey: string, clip: Buffer) {
 }
 
 /**
- * 재생 항목의 소리 구간. 캐시 파일이 없거나 자르지 못하면 null, 그 사람이나 모두의 줄이 차 있으면 "busy".
+ * 재생 항목의 소리 구간. 캐시 파일이 없거나 자르지 못하면 null, 해당 사용자나 모두의 줄이 차 있으면 "busy".
  * 같은 항목을 동시에 호출하면 한 번만 자른다. signal: 요청이 끊기면 아직 시작하지 않은 자르기를 버린다
  */
 function clipOf(itemKey: string, userId: string, signal?: AbortSignal): Promise<Buffer | null | "busy"> {
@@ -205,7 +205,7 @@ function clipOf(itemKey: string, userId: string, signal?: AbortSignal): Promise<
   return done;
 }
 
-/** 시험용: 자르기의 우선순위와 시간 상한을 바꾼다. null이면 되돌린다 */
+/** 테스트용: 자르기의 우선순위와 시간 상한을 바꾼다. null이면 되돌린다 */
 const _cutWith = (options: Partial<typeof cutOptions> | null) => (cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS, ...options });
 
 export { clipTokens, readToken, clipOf, tokenOf, CLIP_SEC, _cutWith };

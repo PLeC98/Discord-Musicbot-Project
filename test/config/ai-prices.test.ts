@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/config/ai-prices.ts: AI 가격표. 모델 가격, 요청 비용 계산, 다운로드한 값표의 선택과 갱신
+// src/config/ai-prices.ts: AI 가격표. 모델 가격, 요청 비용 계산, 다운로드한 가격표의 선택과 갱신
 
 import test from "node:test";
 import assert from "node:assert";
@@ -10,10 +10,10 @@ import { useModelInfo } from "../helpers/model-info.ts";
 
 const book: prices.PriceBook = { providers: { openai: { "gpt-x": [2, 8, 0.5] }, openrouter: { "free/model:free": [0, 0, 0] } } };
 
-test("키가 없는 로컬은 0, 값표에 있으면 그 값, 없는 모델, custom은 가격 모름", () => {
+test("키가 없는 로컬은 0, 가격표에 있으면 그 값, 없는 모델, custom은 가격 모름", () => {
   assert.equal(prices.priceOf("ollama", "qwen3:8b", book), 0);
   assert.deepEqual(prices.priceOf("openai", "gpt-x", book), [2, 8, 0.5]);
-  // 값표가 0인 무료 모델은 0 달러다(가격 모름이 아니다)
+  // 가격표가 0인 무료 모델은 0 달러다(가격 모름이 아니다)
   assert.deepEqual(prices.priceOf("openrouter", "free/model:free", book), [0, 0, 0]);
   assert.equal(prices.priceOf("openai", "gpt-unknown", book), null);
   assert.equal(prices.priceOf("custom", "anything", book), null);
@@ -29,7 +29,7 @@ test("비용: 캐시에서 읽은 입력은 캐시 값, 나머지 입력은 입�
   assert.equal(prices.costOf([2, 8, 0.5], null), 0);
 });
 
-test("다운로드한 값표에서 우리 프로바이더 몫의 가격 필드만 선택하고, 입력, 출력 값이 없는 모델은 뺀다", () => {
+test("다운로드한 가격표에서 우리 프로바이더에 해당하는 가격 필드만 선택하고, 입력, 출력 값이 없는 모델은 뺀다", () => {
   const got = prices.trim(
     {
       openai: { models: { "gpt-x": { cost: { input: 2, output: 8, cache_read: 0.5 } }, "gpt-nocache": { cost: { input: 1, output: 4 } }, "gpt-noprice": {} } },
@@ -42,7 +42,7 @@ test("다운로드한 값표에서 우리 프로바이더 몫의 가격 필드�
   assert.ok(got.hash);
 });
 
-test("파일 형식은 다시 읽으면 같은 값표다", () => {
+test("파일 형식은 다시 읽으면 같은 가격표다", () => {
   const got = prices.trim({ openai: { models: { "gpt-x": { cost: { input: 2, output: 8 } } } } }, "2026-10-11T00:00:00.000Z");
   assert.deepEqual(JSON.parse(prices.serialize(got)), got);
 });
@@ -60,7 +60,7 @@ function modelsDev(state: { etag: string; book: unknown }) {
   return { asked, fetchImpl };
 }
 
-test("갱신: 받은 값표의 ETag로 다음에는 바뀌었는지만 묻는다(304면 받지 않는다)", async () => {
+test("갱신: 받은 가격표의 ETag로 다음에는 바뀌었는지만 묻는다(304면 받지 않는다)", async () => {
   useModelInfo();
   const state = { etag: '"e1"', book: SOURCE_BOOK(2) as unknown };
   const { asked, fetchImpl } = modelsDev(state);
@@ -85,7 +85,7 @@ test("갱신: 저쪽에서 선택한 것이 하나도 없으면 쓰지 않고 �
   useModelInfo();
   const now = prices.load();
   const empty = async () => new Response(JSON.stringify({}));
-  // 빈 값표는 현재 값과 해시가 다르지만 선택한 것이 하나도 없어 쓰지 않는다
+  // 빈 가격표는 현재 값과 해시가 다르지만 선택한 것이 하나도 없어 쓰지 않는다
   await assert.rejects(prices.refresh({ fetchImpl: empty }), /하나도 읽지 못함/);
   assert.equal(prices.load(), now);
 });

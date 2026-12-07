@@ -245,7 +245,7 @@ function run(job: StatsJob): StatsReply {
   }
 }
 
-// 그 사람(서버)의 기록이 그 시각 전부터 온전하면 true: 남은 기록이 그 시각 전에 시작했거나, 보관 기간 정리가 그 앞을 지운 경계가 그 시각 전이다.
+// 해당 사용자(서버)의 기록이 그 시각 전부터 온전하면 true: 남은 기록이 그 시각 전에 시작했거나, 보관 기간 정리가 그 앞을 지운 경계가 그 시각 전이다.
 // 마지막 삭제가 그 이후면 남은 기록도 그 이후에 시작하고, 경계보다 늦은 삭제는 경계를 무효로 만든다.
 // 정리는 매달 1일 0시 앞을 지우지만 남은 첫 기록은 그날 처음 튼 시각이라, 경계가 없으면 아무것도 지우지 않은 달에도 온전하지 않다고 본다
 function completeSince(conn: Database.Database, q: RecapJob["query"], at: number): boolean {
@@ -279,7 +279,7 @@ function itemsBefore(conn: Database.Database, q: RecapJob["query"]): Set<string>
   return new Set(keys as string[]);
 }
 
-// 지난 같은 기간을 같은 채널 조건으로 집계한 것
+// 이전 같은 기간을 같은 채널 조건으로 집계한 것
 function previousStatsOf(conn: Database.Database, q: RecapJob["query"], [from, to]: [number, number], groups: NameGroups): Previous {
   const range = { ...q, from, to };
   const found = q.kind === "guild" ? guildRows(conn, range as Extract<RecapJob["query"], { kind: "guild" }>) : userRows(conn, range as Extract<RecapJob["query"], { kind: "user" }>);
@@ -325,7 +325,7 @@ function runRecap(job: RecapJob): RecapReply {
       const found = q.kind === "guild" ? guildRows(conn, q) : userRows(conn, q);
       const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
       const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
-      // 지난 기간 비교는 지난 같은 기간의 시작부터, 새로 들은 곡과 가수는 그보다 더 앞(rules 의 newSongsSince)부터 기록이 온전할 때만.
+      // 지난 기간 비교는 이전 같은 기간의 시작부터, 새로 들은 곡과 가수는 그보다 더 앞(rules 의 newSongsSince)부터 기록이 온전할 때만.
       // 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
       const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
       const heardBefore = completeSince(conn, q, newSongsSince(q.period, clockOf(q.timeZone))) ? itemsBefore(conn, q) : null;

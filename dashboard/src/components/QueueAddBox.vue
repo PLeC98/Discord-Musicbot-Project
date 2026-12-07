@@ -9,7 +9,7 @@
     <NoticeBox v-if="!player.botInVoice && !player.userInVoice" variant="gate" icon="headset_off" icon-class="text-on-surface-variant"
       ><span>{{ noticeText("must-be-in-voice").title }} {{ noticeText("must-be-in-voice").body }}</span></NoticeBox
     >
-    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 바탕만 입력란으로 바뀐다(커지거나 이동하지 않는다) -->
+    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 배경만 입력란으로 바뀐다(커지거나 이동하지 않는다) -->
     <template v-else-if="!player.botInVoice || (player.hasPlayer && player.canAdd)">
       <!-- 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다 -->
       <div class="h-12 overflow-hidden [transition:border-radius_250ms_var(--ease-effects),background-color_350ms_var(--ease-effects),box-shadow_250ms_var(--ease-effects)]" :class="calling && !isPhone ? 'rounded-(--r-inner) bg-surface-container-high' : 'rounded-[1.5rem] bg-surface-container-highest focus-within:shadow-[0_0_0_2px_var(--md-primary),0_0_18px_2px_color-mix(in_oklab,var(--md-primary)_40%,transparent)]'">
@@ -62,7 +62,7 @@
         </Transition>
       </div>
 
-      <!-- 더 넣기. 패널의 바탕이 반투명이라 불투명한 판(pane-menu)을 받친다 -->
+      <!-- 더 넣기. 패널의 배경이 반투명이라 불투명한 레이어(pane-menu)를 받친다 -->
       <Transition name="menu">
         <div v-if="more && player.canAdd" :class="[PANEL, 'z-5 rounded-3xl pane-menu']">
           <PlaylistMore class="mt-0!" :more="more" :queue-total="player.queueTotal ?? player.queue.length" :has-current="Boolean(player.currentTrack)" :queue-max="queueMax" :busy="moreBusy" :added="moreAdded ?? undefined" @add="addMore" @close="more = null" />
@@ -313,12 +313,12 @@ const KEYS: Record<string, Action> = { ArrowDown: "down", ArrowUp: "up", Enter: 
 function onKey(event: KeyboardEvent) {
   // 조합 중에 눌린 키는 입력기가 글자를 끝내는 데 쓰고, 끝낸 뒤 같은 키를 한 번 더 보낸다(크롬, 윈도우 한글 입력기). 그쪽만 받는다
   if (event.isComposing) return;
-  // 넣을 자리 메뉴가 열려 있으면 키는 메뉴 몫이다. Esc는 막지 않아 메뉴가 닫히고(close-layer), 그 밖(Enter 등)은 보내지 않는다
+  // 넣을 자리 메뉴가 열려 있으면 키는 메뉴가 받는다. Esc는 막지 않아 메뉴가 닫히고(close-layer), 그 밖(Enter 등)은 보내지 않는다
   if (menuOpen.value) {
     if (event.key !== "Escape") event.preventDefault();
     return;
   }
-  // Esc는 막아서(preventDefault) 시트, 판이 함께 닫히지 않게 한다(close-layer). 포커스가 풀린 뒤의 Esc는 시트를 접는다
+  // Esc는 막아서(preventDefault) 시트, 레이어가 함께 닫히지 않게 한다(close-layer). 포커스가 풀린 뒤의 Esc는 시트를 접는다
   if (event.key === "Escape") {
     event.preventDefault();
     clear();

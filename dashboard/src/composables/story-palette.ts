@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 이야기 페이지마다의 색: 페이지 이미지의 색으로 대시보드의 지금 모드(어두움, 밝음) 체계를 만들고, 그 페이지 바탕의 층(면 역할. rules/palette의 storyColors)을 골라 페이지 상자의 --md-*로 깐다.
+// 이야기 페이지마다의 색: 페이지 이미지의 색으로 대시보드의 지금 모드(어두움, 밝음) 체계를 만들고, 그 페이지 배경의 층(면 역할. rules/palette의 storyColors)을 골라 페이지 상자의 --md-*로 깐다.
 // 모드를 바꾸면 다시 만든다.
 // 체계 변형(Tonal Spot, Vibrant, Expressive)은 리캡마다 하나다. 나가는 페이지와 들어오는 페이지의 색이 달라 넘김이 보인다.
 // 색 역할 이름(Tailwind)이 :root의 --md-*를 그대로 가리키므로(style.css의 @theme inline) 상자에 깐 값이 그 안에서 우선한다.
@@ -29,7 +29,7 @@ function varsOfSeed(seed: number, polarity: StoryPolarity, scheme: StoryScheme):
   return vars;
 }
 
-// 리캡 카드의 색(봇이 그리는 카드 이미지와 같은 계산). 카드는 고른 바탕이 밝기를 정하므로 대시보드의 모드를 따르지 않는다
+// 리캡 카드의 색(봇이 그리는 카드 이미지와 같은 계산). 카드는 고른 배경이 밝기를 정하므로 대시보드의 모드를 따르지 않는다
 const paints = new Map<string, CardPaint>();
 function cardPaintOfSeed(seed: number, tone: CardTone, scheme: StoryScheme): CardPaint {
   const key = `${seed}:${tone}:${scheme}`;

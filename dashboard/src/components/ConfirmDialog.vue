@@ -29,7 +29,7 @@ import { text } from "../text/index.ts";
 const props = withDefaults(defineProps<{ icon: IconName; title: string; body?: string; confirmLabel: string; cancelLabel?: string; tone?: "danger" | "primary"; busy?: boolean; actions?: boolean }>(), { body: "", cancelLabel: undefined, tone: "danger", busy: false, actions: true });
 const open = defineModel<boolean>({ required: true });
 const titleId = useId();
-// 바깥 누름, Esc, 기기의 뒤로는 취소와 같다. 버튼이 없거나(기다리는 중) 요청 중이면 닫지 않는다
+// 바깥 누름, Esc, 기기의 뒤로 가기는 취소와 같다. 버튼이 없거나(기다리는 중) 요청 중이면 닫지 않는다
 function cancel() {
   if (props.actions && !props.busy) open.value = false;
 }

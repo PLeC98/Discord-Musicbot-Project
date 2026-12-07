@@ -14,7 +14,7 @@ function recorder() {
   return { lines, log: { error: (line: LogText) => lines.push(["error", renderLogText(line)]), info: (line: LogText) => lines.push(["info", renderLogText(line)]) } };
 }
 
-test("줄은 문구(서술자)로 넘기고, 원인이 서술자면 문구 코드와 값이 같을 때 같은 실패로 센다", () => {
+test("줄은 문구(디스크립터)로 넘기고, 원인이 디스크립터면 문구 코드와 값이 같을 때 같은 실패로 센다", () => {
   const events: string[] = [];
   const save = repeatingFailure(
     { error: (line) => events.push(line.event), info: (line) => events.push(line.event) },

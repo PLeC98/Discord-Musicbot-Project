@@ -73,7 +73,7 @@ test("이미지 보기에서 이미지를 그리지 못하면 제목 한 줄만 
   assert.ok(textOf(view({ images: null })).includes("서버 리캡 2026년 10월"));
 });
 
-test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 청취 시간과 지난 기간 비교, 장 메뉴와 이전, 다음", () => {
+test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 청취 시간과 이전 기간 비교, 장 메뉴와 이전, 다음", () => {
   const { files } = panelOf(view({ mode: "detail" }));
   assert.equal(files.length, 0, "상세 보기에는 첨부가 없다");
   const first = textOf(view({ mode: "detail" }));

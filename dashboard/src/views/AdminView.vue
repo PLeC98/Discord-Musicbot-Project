@@ -13,7 +13,7 @@
     <PanelTabList v-if="isPhone && !tab && !loading" :groups="TAB_GROUPS" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
     <PanelRail v-if="!loading" :groups="TAB_GROUPS" :current="tab" :label="T.tabsLabel" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
 
-    <!-- 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 자른다. 자르지 않으면 아래로 삐져나간 몫이 스크롤바를 잠깐 만들어 화면이 덜컥인다(clip은 스크롤 영역을 만들지 않는다).
+    <!-- 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 자른다. 자르지 않으면 아래로 삐져나간 부분이 스크롤바를 잠깐 만들어 화면이 덜컥인다(clip은 스크롤 영역을 만들지 않는다).
          늘 자르면 포커스 링까지 잘린다. 재생 바 밑으로 내려간 창 끝이 잘리지 않게 자르는 상자를 재생 바 높이만큼 아래로 넓힌다 -->
     <!-- 휴대폰의 탭 선택 화면 동안에도 제거하지 않고 숨긴다(저장하지 않은 편집, 로그, 스크롤을 지킨다) -->
     <div v-show="tab" class="@container/content flex-1 min-w-0" :class="sliding && pageDir === 'down' && 'overflow-y-clip pb-(--player) -mb-(--player)'" :data-dir="pageDir">

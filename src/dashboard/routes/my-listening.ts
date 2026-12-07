@@ -166,7 +166,7 @@ myListeningRouter.get("/recap/card", requireAuth, cardLimiter, async (req, res) 
   await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null, brandArt: req.app.locals.bot.client.user?.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) ?? null });
 });
 
-// 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 그 사람의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다
+// 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 해당 사용자의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다
 const clipLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
 myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: express.Request<{ token: string }>, res) => {
   const key = readToken(req.params.token, req.session.user!.id);

@@ -55,14 +55,14 @@ async function viewerOf<P>(req: Request<P>, member: GuildMember): Promise<Viewer
 const entries = (table: CardTable) => Object.entries(table) as Array<[SettingsCard, CardRule]>;
 const reaches = (viewer: Viewer, rule: CardRule) => (rule.gate === "kick-bot" ? viewer.kicksBot : TIER_RANK[viewer.tier] >= TIER_RANK[rule.gate]);
 
-/** 그 사람에게 보이는 카드(고칠 수 있고 지금 쓰는 기능) */
+/** 해당 사용자에게 보이는 카드(고칠 수 있고 지금 쓰는 기능) */
 function shownCards(viewer: Viewer, table: CardTable = CARDS): SettingsCard[] {
   return entries(table)
     .filter(([, rule]) => reaches(viewer, rule) && (rule.shown?.() ?? true))
     .map(([card]) => card);
 }
 
-/** 그 사람이 저장 본문(PATCH)으로 고칠 수 있는 카드가 하나라도 있나(지금 쓰지 않는 기능의 카드 포함) */
+/** 해당 사용자가 저장 본문(PATCH)으로 고칠 수 있는 카드가 하나라도 있나(지금 쓰지 않는 기능의 카드 포함) */
 const editsAny = (viewer: Viewer, table: CardTable = CARDS) => entries(table).some(([, rule]) => rule.fields.length > 0 && reaches(viewer, rule));
 
 // 계층 카드들 가운데 가장 낮은 계층의 거절(봇 추방 카드는 계층이 아니라 세지 않는다)
@@ -77,7 +77,7 @@ const noCardRefusal = (table: CardTable = CARDS) => lowestRefusal(entries(table)
 /** 저장 본문으로 고칠 카드가 없을 때의 거절: 본문 필드가 있는 카드 가운데 가장 낮은 계층의 거절 */
 const noBodyCardRefusal = (table: CardTable = CARDS) => lowestRefusal(entries(table).flatMap(([, rule]) => (rule.fields.length ? [rule] : [])));
 
-/** 저장 본문에 그 사람이 고칠 수 없는 카드의 필드가 있으면 그 카드의 거절. 하나라도 있으면 본문 전체를 거절한다(부분 저장 없음) */
+/** 저장 본문에 해당 사용자가 고칠 수 없는 카드의 필드가 있으면 그 카드의 거절. 하나라도 있으면 본문 전체를 거절한다(부분 저장 없음) */
 function fieldRefusal(viewer: Viewer, body: Partial<Record<keyof SettingsPatch, unknown>>, table: CardTable = CARDS): Code | null {
   for (const [, rule] of entries(table)) {
     if (!reaches(viewer, rule) && rule.fields.some((field) => body[field] !== undefined)) return REFUSAL[rule.gate];

@@ -38,7 +38,7 @@
     </div>
 
     <Teleport to="body">
-      <!-- 판 하나가 후보, 조회 중, 실패, 없음을 바꿔 표시한다(입력할 때마다 판이 다시 열리지 않게).
+      <!-- 레이어 하나가 후보, 조회 중, 실패, 없음을 바꿔 표시한다(입력할 때마다 레이어가 다시 열리지 않게).
            mousedown.prevent: 누르는 순간 입력란이 blur 되면 입력하던 말이 먼저 칩이 된다 -->
       <Transition name="menu">
         <div v-if="suggest && open && state !== 'idle'" ref="panel" :class="state === 'done' && hits.length ? CHIP_PANEL : [CHIP_PANEL_NOTE, state === 'loading' ? 'flex items-center gap-2' : 'whitespace-pre-line']" :style="style">

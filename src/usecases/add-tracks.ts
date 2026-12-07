@@ -481,7 +481,7 @@ async function processTracks(bot: Bot, guildId: string, trackData: TrackData, re
 type Outcome = { kind: "started"; opened: Opened; started?: QueuedTrack; addition: Addition } | { kind: "failed"; refused: Refused } | { kind: "queued"; addition: Addition };
 
 // 이번에 추가한 것. 곧바로 튼 첫 곡도 센다.
-// 첫 곡이 실패해 다음 곡으로 살렸으면 그 곡은 이미 대기열 몫에 들어 있다. 곧바로 틀었으면 첫 곡은 대기열에 없다(순번 없음)
+// 첫 곡이 실패해 다음 곡으로 살렸으면 그 곡은 이미 대기열 쪽에 들어 있다. 곧바로 틀었으면 첫 곡은 대기열에 없다(순번 없음)
 function placedOf(addition: Addition, started: QueuedTrack | undefined, opened: boolean): Placed {
   const tracks = started ? [started, ...addition.queued] : addition.queued;
   return { count: tracks.length, position: opened ? null : addition.position, collection: addition.collection, total: addition.notice.total, skipped: addition.notice.skipped, first: tracks[0] ?? null };

@@ -85,7 +85,7 @@ export { endKindOf, hourOf, isRetention, shortens, isIncognitoMinutes, recordsNo
 type RequestMeta = { art?: string | null; spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 
 /**
- * 그 사람의 개인 기록 상태. on: 켜짐, incognito: 켜져 있지만 until(밀리초)까지 비공개 세션이라 쌓지 않는다, paused: 사용 중지이고 지난 기록이 있다,
+ * 해당 사용자의 개인 기록 상태. on: 켜짐, incognito: 켜져 있지만 until(밀리초)까지 비공개 세션이라 쌓지 않는다, paused: 사용 중지이고 지난 기록이 있다,
  * off: 꺼짐(켠 적이 없거나 기록을 삭제했다)
  */
 type PersonalState = { kind: "on" } | { kind: "incognito"; until: number } | { kind: "paused" } | { kind: "off" };

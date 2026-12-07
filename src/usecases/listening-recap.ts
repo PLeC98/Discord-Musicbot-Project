@@ -56,7 +56,7 @@ function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, si
   return out;
 }
 
-// 기간을 정하지 않았으면 처음 열 월(가장 최근에 끝난 월, 기록이 없으면 기록이 있는 가장 최근 월). 지난 같은 기간(지난달, 지난 분기, 작년)의 범위도 구한다.
+// 기간을 정하지 않았으면 처음 열 월(가장 최근에 끝난 월, 기록이 없으면 기록이 있는 가장 최근 월). 이전 같은 기간(지난달, 지난 분기, 작년)의 범위도 구한다.
 // 끝나지 않은 기간은 지난 기간도 같은 길이(이맘때)까지만 비교한다. 다 끝난 기간과 비교하면 늘 줄어 보인다
 // 작년 원본이 지워졌을 때 쓰는 것: 끝난 해는 저장본의 합계, 진행 중인 해는 저장본의 달별 합계, 그리고 보관 기간 정리가 그 앞을 지운 경계
 function lastYearOf(scope: "guild" | "user", owner: string, r: { period: RecapPeriod; ongoing: boolean }) {

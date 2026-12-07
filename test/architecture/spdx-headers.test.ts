@@ -12,7 +12,7 @@ import { EMOJI_LIST, OWN, headLines, type Head } from "../../scripts/spdx-header
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const CODE = /\.(ts|vue|css|js|mjs|cjs)$/;
-// 훑지 않는 폴더(바이트를 대조하는 시험 입력, 내려받은 패키지, 생성된 결과물)
+// 훑지 않는 폴더(바이트를 대조하는 테스트 입력, 내려받은 패키지, 생성된 결과물)
 const SKIP_DIRS = new Set(["node_modules", "dist", ".vite", "fixtures", "coverage"]);
 const ROOTS = ["src", "dashboard", "test", "scripts", "locales"];
 // emojibase-data(MIT)의 이름과 검색어를 담는다(scripts/build-emoji-list)

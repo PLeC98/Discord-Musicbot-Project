@@ -122,7 +122,7 @@ test("2월(정리 경계 = 작년 기간 시작)과 원본이 지워진 달에�
   }
 });
 
-// 그 사람에게만 [from, to) 동안 날마다 한 번 듣는 개인 기록
+// 해당 사용자에게만 [from, to) 동안 날마다 한 번 듣는 개인 기록
 function personalDays(userId: string, from: number, to: number) {
   const personal = [];
   const personalHours = [];

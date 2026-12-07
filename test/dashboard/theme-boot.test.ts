@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// dashboard/public/theme-boot.js: 화면 스크립트보다 먼저 밝기 모드와 지난번 바탕색을 깐다. 기억이 없으면 style.css의 기본 바탕색이 보인다.
-// 지키는 것: 저장 키가 theme.ts와 같다, CSS 기본값이 기본값 기준 색상의 바탕색과 같다, 망가진 값이나 막힌 저장소에서도 어둡게로 시작한다
+// dashboard/public/theme-boot.js: 화면 스크립트보다 먼저 밝기 모드와 지난번 배경색을 깐다. 기억이 없으면 style.css의 기본 배경색이 보인다.
+// 지키는 것: 저장 키가 theme.ts와 같다, CSS 기본값이 기본값 기준 색상의 surface 색과 같다, 망가진 값이나 막힌 저장소에서도 어둡게로 시작한다
 
 import fs from "node:fs";
 import vm from "node:vm";
@@ -27,11 +27,11 @@ function boot(stored: Stored, systemDark = true) {
   return { theme: root.dataset.theme, scheme: root.style.colorScheme, surface: props["--md-surface"] ?? null };
 }
 
-test("기억이 없으면 어둡게로 시작하고 바탕색은 CSS 기본값을 쓴다", () => {
+test("기억이 없으면 어둡게로 시작하고 배경색은 CSS 기본값을 쓴다", () => {
   assert.deepEqual(boot({}), { theme: "dark", scheme: "dark", surface: null });
 });
 
-test("저장된 모드와 그 모드의 마지막 바탕색을 깐다(시스템은 브라우저 설정을 따른다)", () => {
+test("저장된 모드와 그 모드의 마지막 배경색을 깐다(시스템은 브라우저 설정을 따른다)", () => {
   const surface = JSON.stringify({ dark: "#101010", light: "#fafafa" });
   assert.deepEqual(boot({ "theme:mode": "light", "theme:surface": surface }), { theme: "light", scheme: "light", surface: "#fafafa" });
   assert.deepEqual(boot({ "theme:mode": "system", "theme:surface": surface }, false), { theme: "light", scheme: "light", surface: "#fafafa" });
@@ -52,7 +52,7 @@ test("저장 키는 theme.ts와 같고, index.html이 화면 스크립트보다 
   assert.ok(html.indexOf('src="/theme-boot.js"') > 0 && html.indexOf('src="/theme-boot.js"') < html.indexOf('type="module"'));
 });
 
-test("style.css의 기본 바탕색은 기본값 기준 색상의 바탕색이다", () => {
+test("style.css의 기본 배경색은 기본값 기준 색상의 surface 색이다", () => {
   const css = read("dashboard/src/style.css");
   const dark = /:root \{[^}]*--md-surface: (#[0-9a-f]{6});/i.exec(css)?.[1];
   const light = /:root\[data-theme="light"\] \{[^}]*--md-surface: (#[0-9a-f]{6});/i.exec(css)?.[1];

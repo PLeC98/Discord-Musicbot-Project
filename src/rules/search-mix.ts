@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 검색 결과 섞기. 유튜브 다음 스포티파이 순서로 두고, 스포티파이 몫을 둔 뒤 한쪽이 모자라면 다른 쪽으로 채운다
+// 검색 결과 섞기. 유튜브 다음 스포티파이 순서로 두고, 스포티파이 곡 수를 둔 뒤 한쪽이 모자라면 다른 쪽으로 채운다
 
-/** total 개 중 유튜브와 스포티파이에 줄 수. spotifyShare는 둘 다 넉넉할 때 스포티파이 몫 */
+/** total 개 중 유튜브와 스포티파이에 줄 수. spotifyShare는 둘 다 넉넉할 때 스포티파이에 줄 수 */
 function mixCounts(youtube: number, spotify: number, { total, spotifyShare }: { total: number; spotifyShare: number }): { youtube: number; spotify: number } {
   const youtubeTake = Math.min(youtube, total - Math.min(spotify, spotifyShare));
   return { youtube: youtubeTake, spotify: Math.min(spotify, total - youtubeTake) };

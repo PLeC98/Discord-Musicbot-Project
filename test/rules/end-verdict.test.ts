@@ -9,7 +9,7 @@ import { endVerdict as verdictOf, type EndFacts } from "../../src/rules/end-verd
 import { asText } from "../../src/infra/log/log-text.ts";
 import { testText } from "../helpers/log-text.ts";
 
-// 판정의 이유는 로그 문구다. 글로 비교하려고 그린다
+// 판정의 이유는 로그 문구다. 글로 비교하려고 변환한다
 const endVerdict = (f: EndFacts) => {
   const verdict = verdictOf(f);
   return { ...verdict, why: asText(verdict.why) };

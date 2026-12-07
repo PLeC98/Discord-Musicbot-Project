@@ -51,7 +51,7 @@ const SOURCES: Record<SnapshotDb, DbFile> = { settings: settingsDb, users: users
 
 let timer: NodeJS.Timeout | null = null;
 let eraseTimer: NodeJS.Timeout | null = null;
-// 기동(startDaily) 뒤에만 사본에서 지운다. 시험이 연 임시 DB에서 타이머가 돌지 않게
+// 기동(startDaily) 뒤에만 사본에서 지운다. 테스트가 연 임시 DB에서 타이머가 돌지 않게
 let armed = false;
 const listFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.core.snapshotDirRead());
 /** DB마다 마지막 검사(시각 ms, 통과했나) */
@@ -216,9 +216,9 @@ const freeBytesOf = (dir: string): number | null => {
 type TakeOptions = {
   /** false면 호출부가 교체를 확정한 뒤 tidy()를 호출한다(뜨는 사이 중단한 조작이 앞 복원점을 삭제하지 않게) */
   tidy?: boolean;
-  /** 사본 검사(시험이 바꿔 끼운다) */
+  /** 사본 검사(테스트가 바꿔 끼운다) */
   check?: (files: string[]) => Promise<CheckResult[]>;
-  /** DB 폴더 드라이브의 남은 바이트(모르면 null. 시험이 바꿔 끼운다) */
+  /** DB 폴더 드라이브의 남은 바이트(모르면 null. 테스트가 바꿔 끼운다) */
   freeBytes?: (dir: string) => number | null;
 };
 
@@ -312,7 +312,7 @@ function checks(): Array<{ db: SnapshotDb; at: number; ok: boolean }> {
   });
 }
 
-/** 사본 바꿔 끼우기의 바깥 경계(시험이 실패를 넣는다). rename: 이름 바꾸기, freeBytes: 드라이브의 남은 바이트(모르면 null) */
+/** 사본 바꿔 끼우기의 바깥 경계(테스트가 실패를 넣는다). rename: 이름 바꾸기, freeBytes: 드라이브의 남은 바이트(모르면 null) */
 type EraseIo = { rename: (from: string, to: string) => Promise<void>; freeBytes: (dir: string) => number | null };
 const REAL_ERASE_IO: EraseIo = { rename: (from, to) => fs.promises.rename(from, to), freeBytes: freeBytesOf };
 
@@ -515,9 +515,9 @@ function unstage() {
 }
 
 type StageOptions = {
-  /** 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게) */
+  /** 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(해당 사용자가 범위를 바꾸지 못하게) */
   keepScope?: boolean;
-  /** 사본 검사(시험이 바꿔 끼운다) */
+  /** 사본 검사(테스트가 바꿔 끼운다) */
   check?: (files: string[]) => Promise<CheckResult[]>;
 };
 

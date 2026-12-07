@@ -112,7 +112,7 @@ function clipText(text: string): string {
   return `${text.slice(0, head)}…${asText(L.log.clipped({ count: tail - head }))}…${text.slice(tail)}`;
 }
 
-/** 문구 값(args): 모든 깊이에서 키 이름과 글 값을 가리고 자른 새 객체. 원본(freeze된 서술자의 값)은 그대로 둔다 */
+/** 문구 값(args): 모든 깊이에서 키 이름과 글 값을 가리고 자른 새 객체. 원본(freeze된 디스크립터의 값)은 그대로 둔다 */
 function safeArgs(value: unknown): unknown {
   if (typeof value === "string") return clipText(redactText(value));
   if (Array.isArray(value)) return value.map(safeArgs);

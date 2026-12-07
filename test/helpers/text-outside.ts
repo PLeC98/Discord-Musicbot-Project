@@ -98,7 +98,7 @@ function isLogCall(call: ts.CallExpression, scope: Scope): boolean {
   if (root && scope.loggers.has(root) && ((name && LEVELS.has(name)) || ts.isElementAccessExpression(callee))) return true;
   // repeatingFailure가 반환한 객체(또는 이를 감싼 failuresOf)의 fail
   if (name === "fail" && root && (scope.failures.has(root) || root === "failuresOf")) return true;
-  // 스크립트 줄: scriptLine이 만든 함수(say 등)나 scriptLine(분류)(수준, 글)
+  // 스크립트 줄: scriptLine이 만든 함수(say 등)나 scriptLine(분류)(레벨, 글)
   if (ts.isIdentifier(callee) && scope.lines.has(callee.text)) return true;
   if (ts.isCallExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === "scriptLine") return true;
   if (name && (LOG_CALLS.has(name) || LOG_CALLS_IN[scope.rel]?.includes(name))) return true;
