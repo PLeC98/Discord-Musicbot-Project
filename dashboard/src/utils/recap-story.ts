@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 리캡 이야기 모드의 페이지 목록. 받은 장과 카드(rules/listening-recap)를 한 페이지에 하나씩 펼치고, 페이지마다 머무는 길이, 화면 색을 뽑을 이미지, 깔 곡을 정한다.
-// 장은 차례만 정하고 화면에는 나오지 않는다. 1위 곡은 공개 전에는 앨범아트, 소리 어디에도 나오지 않는다(1위 곡 페이지의 맞히기 동안만 먹먹하게 깐다)
+// 장은 차례만 정하고 화면에는 나오지 않는다. 1위 곡은 공개 전에는 앨범 아트, 소리 어디에도 나오지 않는다(1위 곡 페이지의 맞히기 동안만 먹먹하게 깐다)
 
 import type { CardOf, RecapCard, RecapChapter, RecapEntry } from "../../../src/rules/listening-recap.ts";
 
@@ -126,7 +126,7 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   },
 };
 
-// 1위 곡 페이지: 곡이 넷 이상이면 맞히기(소리는 앞 페이지의 곡)로 시작해 그 자리에서 공개한다. 앨범아트(페이지 색)는 공개부터 쓴다(호출하는 쪽이 맞히기 동안 가린다)
+// 1위 곡 페이지: 곡이 넷 이상이면 맞히기(소리는 앞 페이지의 곡)로 시작해 그 자리에서 공개한다. 앨범 아트(페이지 색)는 공개부터 쓴다(호출하는 쪽이 맞히기 동안 가린다)
 function topPage(card: Card<"topSong">, cards: RecapCard[], seed: number): StoryPage {
   const list = cards.find((c) => c.kind === "songs");
   const others = list && "entries" in list ? (list.entries as RecapEntry[]).filter((e) => e.key !== card.entry.key) : [];
@@ -146,7 +146,7 @@ function fold(last: StoryPage | undefined, card: RecapCard): boolean {
   return true;
 }
 
-// 공개 전 페이지에서 1위 곡의 앨범아트와 소리를 뺀다(소리는 곡 고르기가 다른 곡으로 채운다)
+// 공개 전 페이지에서 1위 곡의 앨범 아트와 소리를 뺀다(소리는 곡 고르기가 다른 곡으로 채운다)
 function hideTop(page: StoryPage, art: string | null, key: string | null) {
   if (art && page.art === art) page.art = null;
   if (key && page.clip === key) page.clip = undefined;

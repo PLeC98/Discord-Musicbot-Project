@@ -1889,7 +1889,7 @@ test("다운로드가 곡 정보를 고치면(지금 곡, 예열한 대기열 �
   }
 });
 
-test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범아트만 생겨도 새로 그린다", async () => {
+test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범 아트만 생겨도 새로 그린다", async () => {
   const p = h.makePlayer();
   const refreshed: Player[] = [];
   const off = playerEvents.on("refresh", async (q) => void refreshed.push(q));
@@ -1914,7 +1914,7 @@ test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반
 
     p.takeFileTags(key, { tags, art: { fingerprint: "f", width: 1, height: 1 } });
     await settle();
-    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범아트가 생겼다");
+    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범 아트가 생겼다");
   } finally {
     off();
     h.dispose(p);

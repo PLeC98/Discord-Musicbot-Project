@@ -80,7 +80,7 @@ const SEGMENTS_MAX = 500;
 export { endKindOf, hourOf, isRetention, shortens, isIncognitoMinutes, recordsNow, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS, INCOGNITO_MINUTES, INCOGNITO_DEFAULT_MINUTES, INCOGNITO_MAX_MINUTES };
 /**
  * 요청 메타데이터: 곡을 추가할 때 요청 측(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다.
- * art: 재생 중 패널에 표시된 앨범아트(Spotify 앨범아트 등). 요청 측과 재생 항목의 플랫폼이 다를 때만 남긴다
+ * art: 재생 중 패널에 표시된 앨범 아트(Spotify 앨범 아트 등). 요청 측과 재생 항목의 플랫폼이 다를 때만 남긴다
  */
 type RequestMeta = { art?: string | null; spotify?: { id: string | null; releaseDate: string | null; title?: string | null; artists?: string[]; album?: string | null; isrc?: string | null }; autoplay?: Record<string, unknown> };
 
@@ -99,7 +99,7 @@ function requestNames(extra: { request?: RequestMeta }): { title: string | null;
   return { title, artist: title && typeof autoplay?.artist === "string" && autoplay.artist ? autoplay.artist : null };
 }
 
-/** 재생 한 줄에 보일 이름과 앨범아트. 요청 측이 이름을 줬으면 그 이름과 앨범아트(재생 중 패널에 표시된 것), 아니면 재생 항목의 것 */
+/** 재생 한 줄에 보일 이름과 앨범 아트. 요청 측이 이름을 줬으면 그 이름과 앨범 아트(재생 중 패널에 표시된 것), 아니면 재생 항목의 것 */
 function withShown<T extends { extra: { request?: RequestMeta } }>(row: T, item: { title: string | null; uploader: string | null; thumbnail: string | null }): T & { title: string | null; uploader: string | null; thumbnail: string | null } {
   const names = requestNames(row.extra);
   if (!names.title) return { ...row, ...item };

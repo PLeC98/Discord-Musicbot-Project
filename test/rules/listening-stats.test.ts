@@ -285,7 +285,7 @@ test("곡 구간이 먼저 만든 곡, 가수 줄에도 뒤에 오는 일반 재
   assert.deepEqual([s.songs[0]?.thumbnail, s.artists[0]?.thumbnail], ["https://i/yt:v", "https://i/yt:v"]);
 });
 
-test("곡 줄의 앨범아트는 재생 중 패널에 표시된 앨범아트(요청 메타데이터의 art)가 먼저, 확인되지 않은 곡은 이름도 요청 측의 것", () => {
+test("곡 줄의 앨범 아트는 재생 중 패널에 표시된 앨범 아트(요청 메타데이터의 art)가 먼저, 확인되지 않은 곡은 이름도 요청 측의 것", () => {
   const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수"] };
   const confirmed = run([play("c", { itemKey: "yt:c", request: { art: "https://i.scdn.co/c", spotify } })], [hour("c")], [item("yt:c", { info: song(["가수"], "곡") })]);
   assert.equal(confirmed.songs[0]?.thumbnail, "https://i.scdn.co/c");

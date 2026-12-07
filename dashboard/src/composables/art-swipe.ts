@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 앨범아트를 좌우로 밀어 곡 넘기기(휴대폰 서버 화면). 왼쪽으로 밀면 다음 곡, 오른쪽이면 이전 곡.
-// 앨범아트는 [이전 | 지금 | 다음] 세 칸이 나란히 붙은 띠다. 드래그하는 동안 띠가 손가락을 따라와 옆 칸이 들어오고(넘길 수 없는 쪽이면 끈적하게 조금만),
+// 앨범 아트를 좌우로 밀어 곡 넘기기(휴대폰 서버 화면). 왼쪽으로 밀면 다음 곡, 오른쪽이면 이전 곡.
+// 앨범 아트는 [이전 | 지금 | 다음] 세 칸이 나란히 붙은 띠다. 드래그하는 동안 띠가 손가락을 따라와 옆 칸이 들어오고(넘길 수 없는 쪽이면 끈적하게 조금만),
 // 놓을 때 폭의 30%를 넘겼거나 빠르게 튕겼으면 띠가 옆 칸까지 미끄러지는 동안 곡을 넘긴다. 둘 다 끝나면 같은 프레임에 띠를 제자리로 돌리고
-// 화면이 가운데 칸을 새 곡으로 그린다(옆 칸에 떠 있던 앨범아트라 다시 불러오지 않고 바로 그려진다). 넘기지 못했으면 띠가 돌아온다.
-// 드래그를 시작한 때부터 띠가 제자리로 돌아올 때까지는 holding이다. 화면은 그동안 세 칸의 앨범아트를 붙잡아 둔다(중간에 곡이 바뀌어도 미끄러지는 앨범아트가 바뀌지 않게).
+// 화면이 가운데 칸을 새 곡으로 그린다(옆 칸에 떠 있던 앨범 아트라 다시 불러오지 않고 바로 그려진다). 넘기지 못했으면 띠가 돌아온다.
+// 드래그를 시작한 때부터 띠가 제자리로 돌아올 때까지는 holding이다. 화면은 그동안 세 칸의 앨범 아트를 붙잡아 둔다(중간에 곡이 바뀌어도 미끄러지는 앨범 아트가 바뀌지 않게).
 // 가로로 움직이기 전에 세로로 먼저 움직이면 화면 스크롤에 넘긴다. 밀었으면 손을 떼며 오는 누름(크게 보기)은 받지 않는다(swiped).
 // 이전, 다음 버튼도 go로 같은 미끄러짐을 거쳐 넘긴다. 띠 대신 다른 움직임을 그리는 화면은 dx(지금 칸이 밀린 거리)를 읽는다.
 
@@ -80,7 +80,7 @@ export function useArtSwipe(el: Ref<HTMLElement | null>, act: Actions) {
     if (dt > 0) last = { x: e.clientX, t: e.timeStamp, v: (e.clientX - last.x) / dt };
   }
 
-  // 띠를 제자리로 미끄러뜨린 뒤 붙잡은 앨범아트를 놓는다
+  // 띠를 제자리로 미끄러뜨린 뒤 붙잡은 앨범 아트를 놓는다
   async function back() {
     measured = null;
     animating.value = true;
@@ -107,11 +107,11 @@ export function useArtSwipe(el: Ref<HTMLElement | null>, act: Actions) {
     if (!(toNext ? act.canNext() : act.canPrevious())) return;
     holding.value = true;
     animating.value = true;
-    await new Promise((r) => requestAnimationFrame(r)); // 붙잡은 앨범아트가 그려진 뒤 움직인다
+    await new Promise((r) => requestAnimationFrame(r)); // 붙잡은 앨범 아트가 그려진 뒤 움직인다
     return slide(toNext);
   }
 
-  // 넘겼다는 응답이 와도 화면의 곡 상태(실시간 알림)는 늦게 올 수 있어, 지금 곡이 바뀔 때까지(ANSWER_MS까지) 앨범아트를 붙잡아 둔다
+  // 넘겼다는 응답이 와도 화면의 곡 상태(실시간 알림)는 늦게 올 수 있어, 지금 곡이 바뀔 때까지(ANSWER_MS까지) 앨범 아트를 붙잡아 둔다
   async function arrived(before: unknown) {
     const until = performance.now() + ANSWER_MS;
     while (act.current() === before && performance.now() < until) await new Promise((r) => requestAnimationFrame(r));
@@ -128,7 +128,7 @@ export function useArtSwipe(el: Ref<HTMLElement | null>, act: Actions) {
     const [moved] = await Promise.all([answer, wait(SLIDE_MS)]);
     if (!moved) return back();
     await arrived(before);
-    // 같은 프레임에: 띠는 움직임 없이 제자리로, 가운데 칸은 새 곡(화면이 붙잡은 앨범아트를 놓아서)
+    // 같은 프레임에: 띠는 움직임 없이 제자리로, 가운데 칸은 새 곡(화면이 붙잡은 앨범 아트를 놓아서)
     animating.value = false;
     dx.value = 0;
     holding.value = false;

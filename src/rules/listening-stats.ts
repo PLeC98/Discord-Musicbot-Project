@@ -196,14 +196,14 @@ function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntr
   return t;
 }
 
-/** 재생의 앨범아트. 요청 측이 남긴 앨범아트(재생 중 패널에 표시된 것)를 먼저 쓴다 */
+/** 재생의 앨범 아트. 요청 측이 남긴 앨범 아트(재생 중 패널에 표시된 것)를 먼저 쓴다 */
 const artOf = (play: StatPlay, item: StatItem | undefined) => play.request?.art ?? item?.thumbnail ?? null;
 
 const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
   const info = item?.info;
   const request = { extra: { request: play.request ?? undefined } };
   if (info?.confirmed) return () => ({ key, title: info.title ?? item?.title ?? requestNames(request.extra).title, artists: info.artists, uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: artOf(play, item), confirmed: true });
-  // 확인되지 않은 곡은 재생 한 줄과 같은 이름과 앨범아트(요청 측이 준 것이 먼저)
+  // 확인되지 않은 곡은 재생 한 줄과 같은 이름과 앨범 아트(요청 측이 준 것이 먼저)
   const shown = withShown(request, { title: item?.title ?? null, uploader: item?.uploader ?? null, thumbnail: item?.thumbnail ?? null });
   return () => ({ key, title: shown.title, artists: [], uploader: shown.uploader, platform: item?.platform ?? null, thumbnail: shown.thumbnail, confirmed: false });
 };

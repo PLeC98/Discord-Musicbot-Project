@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 앨범아트가 없는 곡(직접 링크 등)의 썸네일: 패널 색을 연하게 깐 바탕에 같은 색 음표(대시보드의 앨범아트 없는 곡과 같은 모양).
+// 앨범 아트가 없는 곡(직접 링크 등)의 썸네일: 패널 색을 연하게 깐 바탕에 같은 색 음표(대시보드의 앨범 아트 없는 곡과 같은 모양).
 // 음표는 대시보드 아이콘 글꼴(Material Symbols Rounded, SIL OFL 1.1)의 music_note 윤곽이다(글꼴 단위 960, y 위로).
 // 메시지에 첨부하고 attachment://로 가리킨다. 패널 색마다 처음 쓸 때 만든다
 
@@ -16,7 +16,7 @@ const TINT = 0.22;
 
 /** 그 색의 썸네일 SVG */
 function svgOf(color: `#${string}`): string {
-  // 음표는 칸의 절반(대시보드의 앨범아트 없는 곡과 같은 비율): 기호는 글꼴 칸 960의 3/4이라 글꼴 칸을 칸의 2/3로, 가운데에 두고 y를 뒤집는다
+  // 음표는 칸의 절반(대시보드의 앨범 아트 없는 곡과 같은 비율): 기호는 글꼴 칸 960의 3/4이라 글꼴 칸을 칸의 2/3로, 가운데에 두고 y를 뒤집는다
   const box = (SIZE * 2) / 3;
   const at = (SIZE - box) / 2;
   const scale = box / 960;

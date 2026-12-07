@@ -90,7 +90,7 @@ function trackOf(url: string, headers: Record<string, unknown>, radio: boolean):
     durationSource: "unknown",
     // 인터넷 라디오(Icecast, SHOUTcast)는 icy-* 헤더를 붙인다(radio). 끝이 없는 방송이라 라이브로 다룬다(위치 이동, 반복, 캐시 없음)
     ...(radio ? { isLive: true, liveStatus: "is_live" } : {}),
-    // 썸네일 주소는 없다. 파일 태그의 앨범아트는 따로 찾는다
+    // 썸네일 주소는 없다. 파일 태그의 앨범 아트는 따로 찾는다
     thumbnail: null,
     platform: "direct",
     id: generateId(url),

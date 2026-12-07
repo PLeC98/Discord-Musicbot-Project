@@ -35,7 +35,7 @@ const joinFailed = "참가에 실패했어요.";
 const serverSettings = "서버 설정";
 const serverRecap = "서버 리캡";
 const enlarge = "크게 보기";
-const enlargeArt = "앨범아트 크게 보기";
+const enlargeArt = "앨범 아트 크게 보기";
 /** 곡이 없을 때 가수 자리 */
 const addToPlay = "곡을 넣으면 바로 재생해요.";
 const volumeLabel = (volume: number | string) => `볼륨 ${volume}`;

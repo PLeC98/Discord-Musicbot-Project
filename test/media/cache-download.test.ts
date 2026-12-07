@@ -354,7 +354,7 @@ test("직접 링크: 받은 파일에 태그가 있으면 제목과(비어 있�
   assert.deepEqual([lookupRow(track.requestKey)?.display_title, lookupRow(track.requestKey)?.title_verified], ["태그 제목", 1]);
 });
 
-test("직접 링크: 받은 파일의 태그와 다시 구운 앨범아트(JPEG)를 캐시 변환에 넘긴다", async () => {
+test("직접 링크: 받은 파일의 태그와 다시 구운 앨범 아트(JPEG)를 캐시 변환에 넘긴다", async () => {
   const track: DownloadTrack = { title: "a", pageUrl: "https://files.test/art.mp3", requestKey: "https://files.test/art.mp3", audioUrl: "https://files.test/art.mp3", platform: "direct", duration: 100 };
   const png = await sharp({ create: { width: 1500, height: 1500, channels: 3, background: "#336699" } })
     .png()

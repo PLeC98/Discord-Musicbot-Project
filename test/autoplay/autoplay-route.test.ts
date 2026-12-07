@@ -298,7 +298,7 @@ test("소스가 표지를 안 주면 영상 썸네일을 쓴다", async () => {
   assert.equal(track.thumbnail, "https://i.ytimg.com/vi/v1/hq.jpg");
 });
 
-test("앨범아트는 소리를 따라간다: 영상으로 틀면 소스가 표지를 줘도 영상 썸네일(영상 ID로 만든다), 소스의 음원으로 틀면 소스의 표지", async () => {
+test("앨범 아트는 소리를 따라간다: 영상으로 틀면 소스가 표지를 줘도 영상 썸네일(영상 ID로 만든다), 소스의 음원으로 틀면 소스의 표지", async () => {
   ytResults = [{ id: "abcdefghijk", audioUrl: "https://www.youtube.com/watch?v=abcdefghijk", title: "Song", artist: "Ch", duration: 240, thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" }];
   const viaVideo = await resolved({ artist: "Artist", title: "Song", durationSec: 240, thumbnail: "https://vocadb.net/cover.jpg", sourceKey: "vd:1" }, LIMITS);
   assert.equal(viaVideo.thumbnail, "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg");

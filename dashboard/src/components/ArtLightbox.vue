@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 앨범아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
+  <!-- 앨범 아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
   <Teleport to="body">
     <DialogTransition>
       <div v-if="open && track?.thumbnail" class="fixed inset-0 z-300 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 cursor-zoom-out" role="dialog" aria-modal="true" :aria-label="T.albumArt(songTitle(track.title))" @click="open = false">

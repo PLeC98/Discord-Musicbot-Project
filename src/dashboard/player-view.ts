@@ -25,7 +25,7 @@ const autoplayLabel = (autoplay: Autoplay) => {
 };
 
 /**
- * 화면에 거는 앨범아트. 앨범아트 주소가 있으면 그것, 직접 링크 곡이면 찾아 둔 파일 태그의 이미지(이 봇의 경로, 해시가 이미지 내용을 가리킨다). 모르면 null(아이콘).
+ * 화면에 거는 앨범 아트. 앨범 아트 주소가 있으면 그것, 직접 링크 곡이면 찾아 둔 파일 태그의 이미지(이 봇의 경로, 해시가 이미지 내용을 가리킨다). 모르면 null(아이콘).
  * 찾기를 시작하지 않는다(읽기만. 찾으면 플레이어가 새로 그리게 알린다)
  */
 function trackArtUrl(guildId: string | undefined, track: Pick<QueuedTrack, "thumbnail" | "audioUrl">): string | null {
@@ -122,7 +122,7 @@ function playingView(player: Player, track: QueuedTrack): PlayingView {
 const BOOT = Date.now();
 let made = 0;
 
-// 이전 곡의 앨범아트. 가짜 플레이어(테스트)는 필드가 없을 수 있다
+// 이전 곡의 앨범 아트. 가짜 플레이어(테스트)는 필드가 없을 수 있다
 function previousArt(player: Player) {
   if (!player.previousTracks || !player.queue) return null;
   const prev = trackState.previousOf(player);

@@ -92,7 +92,7 @@ test("now-playing 컨테이너: 썸네일 유무와 무관하게 전송 가능�
   }
 });
 
-test("앨범아트가 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 앨범아트가 있는 곡으로 바뀌면 뗀다", async () => {
+test("앨범 아트가 없는 곡은 음표 썸네일: 패널 메시지에 한 번만 올리고(5초 갱신마다 다시 올리지 않는다) 앨범 아트가 있는 곡으로 바뀌면 뗀다", async () => {
   const panels = newPanels();
   const player = fakePlayer({ guild: { id: "g-art" }, getCurrentTime: () => 0, queue: [], previousTracks: [], loop: "off", paused: false, pause: { heldBy: null, userPaused: false } });
   const bare: QueuedTrack = { title: "파일", pageUrl: "https://example.org/a.mp3", requestKey: "https://example.org/a.mp3", duration: 127, platform: "direct", thumbnail: null };
@@ -104,12 +104,12 @@ test("앨범아트가 없는 곡은 음표 썸네일: 패널 메시지에 한 �
   assert.ok(JSON.stringify(sent.components[0].toJSON()).includes("attachment://no-art.png"));
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [null, null], "같은 패널의 갱신: 다시 올리지 않는다");
   const swapped = await panels._playingPayload(player, art);
-  assert.deepEqual(shape(swapped), [null, []], "앨범아트가 있는 곡: 뗀다");
-  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "앨범아트는 큰 것으로(ui/discord-art)");
-  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 앨범아트 없는 곡: 올린다");
+  assert.deepEqual(shape(swapped), [null, []], "앨범 아트가 있는 곡: 뗀다");
+  assert.ok(JSON.stringify(swapped.components[0].toJSON()).includes("https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg"), "앨범 아트는 큰 것으로(ui/discord-art)");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 앨범 아트 없는 곡: 올린다");
 });
 
-test("직접 링크 곡의 파일 태그 앨범아트: 첨부해 걸고 같은 앨범아트면 다시 올리지 않는다. 음표 → 앨범아트 → 같은 앨범아트 → 주소 앨범아트 → 음표", async (t) => {
+test("직접 링크 곡의 파일 태그 앨범 아트: 첨부해 걸고 같은 앨범 아트면 다시 올리지 않는다. 음표 → 앨범 아트 → 같은 앨범 아트 → 주소 앨범 아트 → 음표", async (t) => {
   const url = "https://files.test/panel-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const panels = newPanels();
@@ -119,12 +119,12 @@ test("직접 링크 곡의 파일 태그 앨범아트: 첨부해 걸고 같은 �
   const video: QueuedTrack = { ...bare, title: "영상", thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" };
   const shape = (payload: { files?: Array<{ name: string }>; attachments?: [] }) => [payload.files?.map((one) => one.name) ?? null, payload.attachments ?? null];
 
-  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "앨범아트를 모르는 곡: 음표");
+  assert.deepEqual(shape(await panels._playingPayload(player, bare, true)), [["no-art.png"], []], "앨범 아트를 모르는 곡: 음표");
   const withArt = await panels._playingPayload(player, tagged);
-  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 앨범아트로 바꿔 올린다");
+  assert.deepEqual(shape(withArt), [["art.jpg"], []], "파일 태그 앨범 아트로 바꿔 올린다");
   assert.ok(JSON.stringify(withArt.components[0].toJSON()).includes("attachment://art.jpg"));
-  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 앨범아트: 다시 올리지 않는다");
-  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 앨범아트: 뗀다");
+  assert.deepEqual(shape(await panels._playingPayload(player, tagged)), [null, null], "같은 앨범 아트: 다시 올리지 않는다");
+  assert.deepEqual(shape(await panels._playingPayload(player, video)), [null, []], "주소로 거는 앨범 아트: 뗀다");
   assert.deepEqual(shape(await panels._playingPayload(player, bare)), [["no-art.png"], []], "다시 음표");
 });
 

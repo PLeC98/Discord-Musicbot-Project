@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡에서 앨범아트를 오리는 모양(M3 Expressive 모양 묶음을 본뜬 것)과 모양 사이 바꾸기. 대시보드 이야기 모드와 봇이 그리는 리캡 카드가 같이 쓴다.
+// 리캡에서 앨범 아트를 오리는 모양(M3 Expressive 모양 묶음을 본뜬 것)과 모양 사이 바꾸기. 대시보드 이야기 모드와 봇이 그리는 리캡 카드가 같이 쓴다.
 // 모양은 가운데에서 잰 반지름 함수 r(θ)로 정의해 같은 각도에서 점을 찍는다. 점 수가 같아 두 모양 사이를 반지름만 보간하면 바뀐다
 
-/** 모양 이름. 앨범아트, 아바타를 오리는 데 쓴다 */
+/** 모양 이름. 앨범 아트, 아바타를 오리는 데 쓴다 */
 export type ShapeName = "circle" | "square" | "cookie9" | "cookie12" | "clover4" | "flower" | "softBurst" | "sunny" | "puffy";
 
 /** 한 바퀴에 찍는 점 수. 400px까지 키워도 모서리가 보이지 않는 수 */

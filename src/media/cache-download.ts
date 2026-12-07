@@ -161,7 +161,7 @@ function record(audioKey: string, filepath: string, track: DownloadTrack, { veri
   }
 }
 
-// 다운로드를 기록하고, 직접 링크면 캐시 파일에 넣은 태그, 앨범아트를 sources/embedded-art가 바로 알게 한다(대시보드, 패널이 기다리지 않게)
+// 다운로드를 기록하고, 직접 링크면 캐시 파일에 넣은 태그, 앨범 아트를 sources/embedded-art가 바로 알게 한다(대시보드, 패널이 기다리지 않게)
 function finish(audioKey: string, filepath: string, track: DownloadTrack, got: Fetched) {
   record(audioKey, filepath, track, got);
   if (got.tags !== undefined) embeddedArt.noteFile(audioKey, got.tags, got.cover ?? null);
@@ -402,7 +402,7 @@ class TrackDownloader {
   // 직접 링크(파일, HLS VOD). SSRF 가드(SafeUrl)를 통과해 가져온다(media/direct-input).
   // 재생과 별개의 요청이므로 여기서 음원 주소를 다시 가드를 거쳐 연다.
   async _fetchDirect(downloadUrl: string, tempPath: string, track: DownloadTrack): Promise<Fetched> {
-    // 같은 파일의 헤더 읽기(곡 추가, 앨범아트 찾기)를 끊는다. 연결이 셋 열리지 않게. 태그는 받은 파일이 채운다
+    // 같은 파일의 헤더 읽기(곡 추가, 앨범 아트 찾기)를 끊는다. 연결이 셋 열리지 않게. 태그는 받은 파일이 채운다
     const key = audioKeyOf(downloadUrl);
     if (key) embeddedArt.cancelSource(key);
     const audioStream = await this.deps.direct.getStream(downloadUrl);
@@ -421,7 +421,7 @@ class TrackDownloader {
       const started = Date.now();
       await pipeline(audioStream, fsSync.createWriteStream(rawPath));
       const received = Date.now();
-      // 받은 파일이 태그의 정본이다(곡에 반영하는 것은 다운로드를 마친 뒤). 캐시 파일에도 이 태그와 다시 인코딩한 앨범아트를 적는다
+      // 받은 파일이 태그의 정본이다(곡에 반영하는 것은 다운로드를 마친 뒤). 캐시 파일에도 이 태그와 다시 인코딩한 앨범 아트를 적는다
       const tags = await this.deps.tags.fromFile(rawPath);
       const cover = tags?.picture ? await bakeCover(tags.picture.data) : null;
       // 무엇을 할지는 audioConvert 한 곳이 정한다. 리먹싱이냐 변환이냐, 목표가 몇이냐.

@@ -225,7 +225,7 @@ const REAL: Deps = {
 async function findOnYouTube(cand: Candidate, genre: string | undefined, { search, assist }: Deps, pick: AiPick) {
   const target = { title: cand.title, artist: cand.artist, durationSec: Number(cand.durationSec) || 0 };
   // searchCandidates는 thumbnail을 담아 와야 한다. Last.fm, LB Radio는 표지를 안 주므로 영상 썸네일이 유일한 이미지다.
-  // 빠지면 앨범아트 위치에 디스코드의 빈 이미지가, 대시보드에는 파일 아이콘이 표시된다.
+  // 빠지면 앨범 아트 위치에 디스코드의 빈 이미지가, 대시보드에는 파일 아이콘이 표시된다.
   const { candidates } = await match.searchCandidates(target, search, "cheap");
   if (!candidates.length) return null;
 

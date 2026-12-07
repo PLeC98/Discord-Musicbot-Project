@@ -254,7 +254,7 @@ async function commitPlaying(player: Player, pb: CurrentPlayback, source: Source
 
   player.persistence.startPeriodicSave();
   player.warmer.start();
-  // 지금 곡의 파일 태그, 앨범아트를 먼저 찾게 한다(직접 링크만. 대기열은 예열의 틱이 넘긴다)
+  // 지금 곡의 파일 태그, 앨범 아트를 먼저 찾게 한다(직접 링크만. 대기열은 예열의 틱이 넘긴다)
   embeddedArt.want([track], { first: true });
   await player.persistence.save("play");
 

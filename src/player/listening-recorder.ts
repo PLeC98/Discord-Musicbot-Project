@@ -109,7 +109,7 @@ type Open = {
   retired: Set<string>;
 };
 
-// 재생 행의 요청 메타데이터. 다른 플랫폼에서 요청한 곡이면 재생 중 패널에 표시된 앨범아트(곡 객체의 앨범아트)를 함께 남긴다
+// 재생 행의 요청 메타데이터. 다른 플랫폼에서 요청한 곡이면 재생 중 패널에 표시된 앨범 아트(곡 객체의 앨범 아트)를 함께 남긴다
 const requestOf = (track: QueuedTrack, item: ItemRecord): RequestMeta => ({ ...track.requestMeta, ...(item.platform !== track.platform && track.thumbnail ? { art: track.thumbnail } : {}) });
 
 const kindOf = (track: QueuedTrack): PlayKind => {
@@ -119,7 +119,7 @@ const kindOf = (track: QueuedTrack): PlayKind => {
 
 const KEY_PLATFORMS: Record<string, string> = { yt: "youtube", sc: "soundcloud", dl: "direct" };
 
-// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름과 앨범아트는 요청 측의 것이라 항목에 쓰지 않는다.
+// 재생 항목 행. 다른 플랫폼에서 요청한 곡(Spotify 링크, 자동재생 후보로 찾은 유튜브 영상)의 이름과 앨범 아트는 요청 측의 것이라 항목에 쓰지 않는다.
 // 유튜브 영상의 썸네일은 영상 ID로 만든다(캐시에 있는 곡은 다시 추출하지 않아 음원 메타데이터로는 채워지지 않는다)
 function itemOf(track: QueuedTrack, key: string, at: number): ItemRecord {
   const platform = KEY_PLATFORMS[key.slice(0, key.indexOf(":"))] ?? track.platform;

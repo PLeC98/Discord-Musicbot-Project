@@ -21,7 +21,7 @@ type SeamKind = (typeof SEAM_KINDS)[number];
 const SEAM_SECONDS = [0.5, 1, 2] as const;
 type SeamSeconds = (typeof SEAM_SECONDS)[number];
 
-/** 블러 상한(화면 폭의 %). 앨범아트 배경 정도 */
+/** 블러 상한(화면 폭의 %). 앨범 아트 배경 정도 */
 const LOGIN_BG_BLUR_MAX = 1.6;
 /** 오버레이 진하기 상한(%). 배경 불투명도 20%까지 */
 const LOGIN_BG_COVER_MAX = 80;

@@ -89,7 +89,7 @@ test("최근 재생은 최근에 시작한 것부터, 재생마다 소리를 낸
   );
 });
 
-test("요청 측이 이름을 줬으면(Spotify, 자동재생 후보) 재생 항목의 이름이 있어도 요청 측의 이름과 앨범아트를 보여 준다", () => {
+test("요청 측이 이름을 줬으면(Spotify, 자동재생 후보) 재생 항목의 이름이 있어도 요청 측의 이름과 앨범 아트를 보여 준다", () => {
   const spotify = { id: "sp1", releaseDate: null, title: "Spotify 곡", artists: ["가수 A", "가수 B"], album: null };
   listening.write({
     items: [itemOf({ key: "yt:nnn", title: null, uploader: null }), itemOf({ key: "yt:ooo", title: null, uploader: null })],
@@ -110,7 +110,7 @@ test("요청 측이 이름을 줬으면(Spotify, 자동재생 후보) 재생 항
       ["후보 곡", "후보 가수", null],
       ["Spotify 곡", "가수 A, 가수 B", "https://i.scdn.co/a"],
     ],
-    "재생 중 패널에 표시된 이름과 앨범아트",
+    "재생 중 패널에 표시된 이름과 앨범 아트",
   );
   listening.write({ plays: [playOf({ id: "pv", guildId: "gn", itemKey: "yt:nnn", startedAt: 12 * HOUR, recordedFrom: 12 * HOUR })] });
   assert.deepEqual(

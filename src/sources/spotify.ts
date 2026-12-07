@@ -173,7 +173,7 @@ function playable(items: GqlItems) {
   return out;
 }
 
-// 앨범 한 페이지. 앨범 이름, 앨범아트는 곡에 없어 앨범의 것을 붙인다. 없는 앨범은 NotFound로 온다. count: 받은 항목 수(원본 위치를 센다)
+// 앨범 한 페이지. 앨범 이름, 앨범 아트는 곡에 없어 앨범의 것을 붙인다. 없는 앨범은 NotFound로 온다. count: 받은 항목 수(원본 위치를 센다)
 async function albumPage(query: Net["query"], id: string, offset: number, limit: number) {
   const a = ((await query("getAlbum", "getAlbum", { uri: `spotify:album:${id}`, locale: "", offset, limit })) as GqlAlbum | null)?.albumUnion;
   if (!a || a.__typename === "NotFound") throw codedError("not-found", L.spotify.albumNotFound({ id }));
@@ -276,7 +276,7 @@ const official = {
 
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { get } = net(over);
-    const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범아트는 여기에만 있다
+    const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범 아트는 여기에만 있다
     const albumMeta = { name: a.name, images: a.images, release_date: a.release_date };
     let items: ApiTrack[] = offset === 0 ? a.tracks?.items || [] : [];
     let next = offset === 0 ? a.tracks?.next : `/albums/${id}/tracks?offset=${offset}&limit=50`;

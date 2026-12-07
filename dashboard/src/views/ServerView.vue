@@ -5,7 +5,7 @@
   <!-- 서버 화면. 위에 "지금 재생" 띠를 두고, 아래에서 대기열이 남는 높이를 다 쓴다(태블릿, PC는 대기열만 스크롤된다).
        대기열이 1열 목록이라 넓어도 행만 길어지므로 폭을 제한해 가운데에 둔다 -->
   <!-- 휴대폰(sheetMode): 플레이어가 화면 높이를 채우고 대기열은 바텀 시트(스포티파이식). 시트 헤더(76px)만큼 아래를 비운다.
-       가로는 자른다(clip): 앨범아트를 밀어 넘길 때 화면 밖에 놓인 앨범아트가 바탕화면에 가로 스크롤바를 잠깐 만들어 그만큼 높이가 줄며 아래가 움찔한다 -->
+       가로는 자른다(clip): 앨범 아트를 밀어 넘길 때 화면 밖에 놓인 앨범 아트가 바탕화면에 가로 스크롤바를 잠깐 만들어 그만큼 높이가 줄며 아래가 움찔한다 -->
   <div class="w-full max-w-7xl mx-auto flex flex-col" :class="sheetMode ? (short ? 'relative h-full overflow-x-clip px-6 pt-4 pb-18' : 'relative h-full overflow-x-clip px-6 pt-6 pb-22') : 'px-(--gap-out) pt-(--gap-out) min-h-full md:h-full pb-[calc(var(--gap-out)+var(--player))] md:pb-(--gap-out)'">
     <!-- 음성 상태는 넓은 화면에서만 위 막대에 둔다. 휴대폰은 아래 줄에 있다 -->
     <!-- 돌아가기는 이전 화면이 아니라 늘 서버 목록으로 간다(다른 서버에서 건너왔어도 나가는 길은 하나) -->
@@ -29,7 +29,7 @@
       </template>
     </Teleport>
 
-    <!-- 휴대폰: 글, 버튼 뒤의 받침. 곡마다 배경화면 색이 달라 앨범아트 아래 글이 묻히지 않게 깐다.
+    <!-- 휴대폰: 글, 버튼 뒤의 받침. 곡마다 배경화면 색이 달라 앨범 아트 아래 글이 묻히지 않게 깐다.
          이 화면 안에 두면 스크롤바 자리만 받침 없이 남아 바탕화면 전체(desk-back)에 깐다 -->
     <Teleport to="#desk-back" defer>
       <div
@@ -125,14 +125,14 @@
         <Transition name="fade"><VoiceLockOverlay v-if="locked" /></Transition>
       </AppWindow>
 
-      <!-- 휴대폰: 창 없이 바탕화면 위에 앨범아트, 배지, 제목, 진행, 조작, 아래 줄을 쌓는다 -->
+      <!-- 휴대폰: 창 없이 바탕화면 위에 앨범 아트, 배지, 제목, 진행, 조작, 아래 줄을 쌓는다 -->
       <div v-else class="relative flex-1 min-h-0 flex flex-col">
-        <!-- 낮은 화면(휴대폰 가로): 왼쪽에 높이에 맞춘 정사각형 앨범아트, 오른쪽에 나머지(배지는 빼고 간격을 줄인다). 둘을 가운데로 모은다 -->
+        <!-- 낮은 화면(휴대폰 가로): 왼쪽에 높이에 맞춘 정사각형 앨범 아트, 오른쪽에 나머지(배지는 빼고 간격을 줄인다). 둘을 가운데로 모은다 -->
         <div class="flex-1 min-h-0 flex transition-[filter] effects" :class="[short ? 'flex-row items-center justify-center gap-6' : 'flex-col', locked && 'blur-sm saturate-50 pointer-events-none select-none']">
           <div class="min-h-0 flex items-center justify-center @container-size" :class="short ? 'h-full aspect-square shrink-0' : 'flex-1'">
-            <!-- 좌우로 밀어 곡 넘기기: 왼쪽 = 다음 곡, 오른쪽 = 이전 곡(useArtSwipe). 앨범아트는 [이전 | 지금 | 다음] 세 칸이 나란히 붙은 띠라 미는 동안 옆 곡 앨범아트가 들어온다.
+            <!-- 좌우로 밀어 곡 넘기기: 왼쪽 = 다음 곡, 오른쪽 = 이전 곡(useArtSwipe). 앨범 아트는 [이전 | 지금 | 다음] 세 칸이 나란히 붙은 띠라 미는 동안 옆 곡 앨범 아트가 들어온다.
                  옆 칸은 칸 폭 + 2.5rem, 화면이 칸보다 넓으면 화면 밖에 둔다. 화면 끝까지 보이고 그 밖은 화면 맨 바깥 상자가 자른다.
-                 옆 곡의 앨범아트를 미리 불러 두어 넘어간 뒤 가운데에 바로 그려진다. 앨범아트가 없으면 지금 칸과 같은 아이콘(넘어가며 아이콘이 바뀌지 않게)
+                 옆 곡의 앨범 아트를 미리 불러 두어 넘어간 뒤 가운데에 바로 그려진다. 앨범 아트가 없으면 지금 칸과 같은 아이콘(넘어가며 아이콘이 바뀌지 않게)
                  사이드 드로어 쓸기는 여기서 받지 않는다(data-no-swipe). 밀었으면 크게 보기는 열지 않는다.
                  낮은 화면(가로)은 띠를 왼쪽으로만 움직인다(stack) -->
             <div class="relative size-[min(100cqw,100cqh)] shrink-0" :class="artSwipe.animating.value && !short && 'transition-[translate] duration-250 ease-smooth'" :style="short ? undefined : [ART_STEP, artSwipe.style.value]">
@@ -155,7 +155,7 @@
               >
                 <img :src="phoneArt.now ?? undefined" alt="" draggable="false" class="size-full object-cover" :style="nowZoom > 1 ? { scale: nowZoom } : undefined" @load="noteArt($event, art.now)" @error="noteArt($event, art.now) === 'broken' && (brokenArt = art.now)" />
               </button>
-              <!-- 앨범아트가 없는 곡도 같은 위치에서 밀어 넘긴다 -->
+              <!-- 앨범 아트가 없는 곡도 같은 위치에서 밀어 넘긴다 -->
               <span v-else ref="artSwipeEl" data-no-swipe class="relative size-full rounded-(--r-window) bg-surface-container-high text-on-surface-variant flex items-center justify-center select-none" :class="short && stackMotion" :style="short ? stack.now : undefined" @pointerdown="artSwipe.down" @pointermove="artSwipe.move" @pointerup="artSwipe.up" @pointercancel="artSwipe.up"><Icon :name="track ? 'audio_file' : 'music_off'" :size="64" /></span>
             </div>
           </div>
@@ -183,7 +183,7 @@
             <!-- 진행: 막대 아래 양 끝에 시간 -->
             <SeekRow stacked class="shrink-0" :class="short ? 'mt-0.5' : 'mt-1'" :time="timeText" :length="lengthText" :bar="seekView" :grabbable="seekable && Boolean(player.canControl)" @grab="grabSeek" />
 
-            <!-- 이전, 다음 버튼도 앨범아트를 밀어 넘긴다(artSwipe.go) -->
+            <!-- 이전, 다음 버튼도 앨범 아트를 밀어 넘긴다(artSwipe.go) -->
             <PlayerControls spread class="shrink-0" :class="short ? 'mt-1' : 'mt-3'" :play-size="short ? 'size-14' : 'size-16'" :player="player" :busy="isBusy" @shuffle="shuffle" @previous="artSwipe.go(false)" @pause="togglePause" @skip="artSwipe.go(true)" @loop="cycleLoop" />
 
             <!-- 아래 줄: 볼륨 | 하이라이트, 정지. 음성 상태는 두지 않는다(같은 채널이 아니면 덮는 경고가, 봇이 없으면 곡 추가 칸이 말한다)
@@ -542,7 +542,7 @@ async function send(key: string, path: string, body: object | undefined, fallbac
 // 넘기기, 이전은 누른 때의 곡일 때만 하게 항목 번호를 담는다(그 사이 바뀌면 서버가 거절한다)
 const skip = () => send("skip", "skip", onTrackOf(player.value), P.failed.skip);
 const previous = () => send("previous", "previous", onTrackOf(player.value), P.failed.previous);
-// 휴대폰 앨범아트를 좌우로 밀어 곡 넘기기
+// 휴대폰 앨범 아트를 좌우로 밀어 곡 넘기기
 const artSwipeEl = ref<HTMLElement | null>(null);
 const artSwipe = useArtSwipe(artSwipeEl, {
   canNext: () => skipEnabled(player.value) && !isBusy("skip"),
@@ -774,7 +774,7 @@ function jumpToHighlight() {
   void send("highlight", "highlight", onTrackOf(player.value), T.failed.highlight);
 }
 
-// 앨범아트 크게 보기(ArtLightbox). 대기열 곡의 썸네일을 눌렀으면 그 곡(artTrack), 아니면 지금 곡
+// 앨범 아트 크게 보기(ArtLightbox). 대기열 곡의 썸네일을 눌렀으면 그 곡(artTrack), 아니면 지금 곡
 const artOpen = ref(false);
 const artTrack = ref<QueueTrackView | null>(null);
 function openArt(item: QueueTrackView | null) {
@@ -789,10 +789,10 @@ function queueArtClick(e: MouseEvent, item: QueueTrackView) {
 const artContent = useArtContent(() => (artTrack.value ?? player.value.currentTrack)?.thumbnail);
 
 const track = computed(() => player.value.currentTrack);
-// 지금 곡의 앨범아트. 불러오지 못하면(곡이 바뀐 뒤 늦게 불린 썸네일 등) 아이콘으로
+// 지금 곡의 앨범 아트. 불러오지 못하면(곡이 바뀐 뒤 늦게 불린 썸네일 등) 아이콘으로
 const brokenArt = ref<string | null>(null);
 const artShown = computed(() => (track.value?.thumbnail && track.value.thumbnail !== brokenArt.value ? track.value.thumbnail : null));
-// 휴대폰 앨범아트 띠의 세 칸. 미는 동안(holding)은 시작한 때의 것을 붙잡아 둔다(곡이 먼저 바뀌어도 미끄러지는 앨범아트가 바뀌지 않게)
+// 휴대폰 앨범 아트 띠의 세 칸. 미는 동안(holding)은 시작한 때의 것을 붙잡아 둔다(곡이 먼저 바뀌어도 미끄러지는 앨범 아트가 바뀌지 않게)
 const liveArt = computed(() => ({ now: artShown.value, next: player.value.queue?.[0]?.thumbnail ?? null, previous: player.value.previousThumbnail ?? null, hasNext: skipEnabled(player.value), hasPrevious: previousEnabled(player.value) }));
 const heldArt = ref<typeof liveArt.value | null>(null);
 watch(
@@ -810,8 +810,8 @@ const previousZoom = useArtZoom(() => phoneArt.value.previous, true);
 const deskZoom = useArtZoom(() => deskArt.value, true);
 // 옆 칸까지의 거리. 화면이 넓으면 옆 칸을 화면 끝보다 조금 밖에 둔다(그림자가 화면 끝에 번져 들어오지 않게)
 const ART_STEP = { "--art-step": "max(100% + 2.5rem, (100cqw + 100%) / 2 + 2.5rem)" };
-// 낮은 화면(가로)의 넘기기. 앨범아트 오른쪽에 글, 조작이 있어 왼쪽으로만 움직인다.
-// 다음 곡은 지금 앨범아트 뒤에서 커지며 나타나고, 이전 곡은 왼쪽에서 들어오며 지금 앨범아트는 뒤로 물러난다.
+// 낮은 화면(가로)의 넘기기. 앨범 아트 오른쪽에 글, 조작이 있어 왼쪽으로만 움직인다.
+// 다음 곡은 지금 앨범 아트 뒤에서 커지며 나타나고, 이전 곡은 왼쪽에서 들어오며 지금 앨범 아트는 뒤로 물러난다.
 // 진행은 미는 거리 ÷ 옆 칸까지의 거리다
 const STACK_GAP_REM = 2.5;
 const STACK_SCALE = 0.08;
@@ -823,7 +823,7 @@ const stack = computed(() => {
   return {
     now: toPrevious ? { scale: 1 - STACK_SCALE * p, opacity: 1 - p } : { translate: `${dx}px 0` },
     next: { opacity: dx < 0 ? p : 0, scale: 1 - STACK_SCALE * (1 - p) },
-    // 쉴 때는 숨긴다(왼쪽 빈 곳이 좁으면 가장자리가 보인다). 들어오는 동안은 물러나는 지금 앨범아트 위에 둔다
+    // 쉴 때는 숨긴다(왼쪽 빈 곳이 좁으면 가장자리가 보인다). 들어오는 동안은 물러나는 지금 앨범 아트 위에 둔다
     previous: { translate: `calc(${toPrevious ? dx : 0}px - 100% - ${STACK_GAP_REM}rem) 0`, opacity: toPrevious ? 1 : 0, zIndex: toPrevious ? 1 : undefined },
   };
 });
@@ -857,12 +857,12 @@ onUnmounted(() => {
   clearTimeout(volumeTimer);
 });
 
-// 휴대폰: 큰 앨범아트 플레이어 + 대기열 바텀 시트(스포티파이식)
+// 휴대폰: 큰 앨범 아트 플레이어 + 대기열 바텀 시트(스포티파이식)
 const isPhone = useMediaQuery(PHONE_QUERY);
-// 낮은 화면(휴대폰 가로): 플레이어를 앨범아트 | 나머지 2열로
+// 낮은 화면(휴대폰 가로): 플레이어를 앨범 아트 | 나머지 2열로
 const short = useMediaQuery(SHORT_QUERY);
 const sheetMode = computed(() => isPhone.value);
-// 휴대폰은 플레이어가 바탕화면 높이에 딱 맞고 스크롤하지 않으므로 바탕화면이 스크롤바 자리를 비워 두지 않게 한다(앨범아트가 가운데에 오게)
+// 휴대폰은 플레이어가 바탕화면 높이에 딱 맞고 스크롤하지 않으므로 바탕화면이 스크롤바 자리를 비워 두지 않게 한다(앨범 아트가 가운데에 오게)
 watch(sheetMode, (on) => (shell.fitsDesk = on), { immediate: true });
 onUnmounted(() => (shell.fitsDesk = false));
 // 시트가 접혔을 때 헤더에 보이는 다음 곡
@@ -921,7 +921,7 @@ const queueLength = computed(() => {
 // 대기열 곡의 길이 칸. 라이브는 표식, 모르면 칸을 뺀다(디스코드 대기열과 같다)
 const lengthOf = (item: { duration: number; isLive: boolean; upcoming: boolean }) => (item.isLive ? (item.upcoming ? P.upcoming : P.live) : formatDuration(item.duration, "") || null);
 
-// 다음 곡의 앨범아트를 미리 읽어 둔다. 곡이 넘어가는 순간 색이 바로 옮겨 간다(theme)
+// 다음 곡의 앨범 아트를 미리 읽어 둔다. 곡이 넘어가는 순간 색이 바로 옮겨 간다(theme)
 watch(
   () => player.value.queue[0]?.thumbnail,
   (url) => prefetchArt(url),

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 모양으로 오린 이미지(앨범아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
+<!-- 모양으로 오린 이미지(앨범 아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
      이미지가 없으면 같은 모양의 색면 위에 판의 홈과 이름(sleeve, 레코드 판처럼), 이름이 없으면 아이콘. 크기는 호출하는 쪽의 class(정사각형) -->
 <template>
   <svg viewBox="0 0 100 100" class="block overflow-visible" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : 'true'">
@@ -39,7 +39,7 @@ import type { IconName } from "../icons.ts";
 
 /**
  * src: 이미지 주소(없으면 아이콘), shape: 모양, rotate: 모양을 돌린 각도(도), label: 화면 읽기 이름(없으면 꾸밈용), measure: 이미지의 검은 띠를 픽셀로 잰다,
- * big: 곡 앨범아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 이미지가 없을 때 판 위에 쓸 이름 */
+ * big: 곡 앨범 아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 이미지가 없을 때 판 위에 쓸 이름 */
 const props = withDefaults(defineProps<{ src?: string | null; shape?: ShapeName; rotate?: number; icon?: IconName; iconSize?: number; label?: string; measure?: boolean; big?: boolean; sleeve?: string | null }>(), { src: null, shape: "circle", rotate: 0, icon: "music_note", iconSize: 24, label: undefined, measure: false, big: false, sleeve: null });
 
 // 큰 이미지는 미리 받아 보고, 없거나 대체 이미지(120px)면 기억해 다음 크기로 물러난다(utils/big-art)

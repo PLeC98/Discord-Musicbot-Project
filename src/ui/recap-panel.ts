@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // /recap 패널. 이미지 보기는 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
-// 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
+// 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범 아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
 // 기간 종류는 버튼, 그 종류의 기간은 메뉴로 고른다. 서버 리캡과 내 리캡, 이미지와 상세는 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 조작 없이 그린다.
 // 디스코드의 한도(메시지 하나에 컴포넌트 40개, 글 4000자)는 가장 빽빽한 장으로 시험해 지킨다
 
@@ -86,7 +86,7 @@ function nameOf(T: BotText, d: DetailText, e: RecapEntry, as: "song" | "artist" 
 const moveOf = (d: DetailText, e: RankedEntry) => (e.move === "new" ? d.fresh : typeof e.move === "number" && e.move > 0 ? d.up(e.move) : typeof e.move === "number" && e.move < 0 ? d.down(-e.move) : "");
 
 /**
- * 카드 하나의 글. title은 카드 제목(앞에 아이콘), head는 제목 뒤 같은 줄의 값(1위 곡, 성향 이름 등), lines는 그 아래 줄, thumbnail은 장의 첫 카드일 때 옆에 붙일 앨범아트.
+ * 카드 하나의 글. title은 카드 제목(앞에 아이콘), head는 제목 뒤 같은 줄의 값(1위 곡, 성향 이름 등), lines는 그 아래 줄, thumbnail은 장의 첫 카드일 때 옆에 붙일 앨범 아트.
  * 제목이 없으면 lines만(청취 시간 카드)
  */
 type Block = { title: string | null; icon: IconKey | null; head: string | null; lines: string[]; thumbnail?: string | null };
@@ -255,7 +255,7 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 장 이름과 첫 블록(앨범아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(누구의 리캡과 기간, 페이지 번호. 집계 안내는 첫 페이지만)
+// 상세 보기의 본문: 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(누구의 리캡과 기간, 페이지 번호. 집계 안내는 첫 페이지만)
 function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapter; at: number; total: number; note: string | null }): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();

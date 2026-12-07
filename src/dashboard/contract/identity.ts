@@ -31,7 +31,7 @@ type LanguageChoice = { tag: Language; name: string };
 type MyLanguageBody = { language: Language | "auto" };
 
 /** /api/bot. 로그인 전 화면이 쓰는 봇의 공개 정보. 이름, 프로필 이미지는 봇이 준비되기 전이면 null.
- *  brandColor는 운영자가 정한 임베드 색(EMBED_COLOR, #RRGGBB). 앨범아트가 없을 때 화면 색 체계의 바탕색이다.
+ *  brandColor는 운영자가 정한 임베드 색(EMBED_COLOR, #RRGGBB). 앨범 아트가 없을 때 화면 색 체계의 바탕색이다.
  *  faviconVersion은 파비콘의 버전(올리거나 지울 때마다 오른다), languages는 지금 쓸 수 있는 언어, botLanguage는 봇 기본 언어 */
 type BotInfo = { name: string | null; avatarUrl: string | null; sourceRepo: string; projectRepo: string; brandColor: string; faviconVersion: number; languages: LanguageChoice[]; botLanguage: Language };
 

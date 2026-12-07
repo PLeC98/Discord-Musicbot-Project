@@ -157,7 +157,7 @@ test("목록을 받았으면 재로그인 안내가 없다", async () => {
   assert.equal((await get()).unavailable, undefined);
 });
 
-test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 앨범아트, 그 밖은 null", async () => {
+test("지금 곡: 소리가 붙어 있을 때만 제목, 가수, 앨범 아트, 그 밖은 null", async () => {
   players.clear();
   players.set("100", fakePlayer({ currentTrack: track, audioPlayer: { state: { status: AudioPlayerStatus.Playing } } }));
   // 곡을 여는 중(소리가 아직 없다)

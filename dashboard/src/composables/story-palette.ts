@@ -6,7 +6,7 @@
 // 체계 변형(Tonal Spot, Vibrant, Expressive)은 리캡마다 하나다. 나가는 페이지와 들어오는 페이지의 색이 달라 넘김이 보인다.
 // 색 역할 이름(Tailwind)이 :root의 --md-*를 그대로 가리키므로(style.css의 @theme inline) 상자에 깐 값이 그 안에서 우선한다.
 // 색 체계 계산은 무거워(한 번에 수 ms, 휴대폰은 더) 이미지, 짜임, 변형마다 한 번만 하고 기억한다. 템플릿이 다시 그려질 때마다 계산하면 넘김이 끊긴다.
-// 이미지가 없거나 아직 색을 뽑는 중이거나 앨범아트 색을 껐으면 운영자 색으로 만든다. 무채색 이미지는 회색 체계(storyColors의 규칙)
+// 이미지가 없거나 아직 색을 뽑는 중이거나 앨범 아트 색을 껐으면 운영자 색으로 만든다. 무채색 이미지는 회색 체계(storyColors의 규칙)
 
 import { reactive } from "vue";
 import { seedOf } from "../theme/art.ts";
@@ -67,7 +67,7 @@ export function useStoryPalette(fallback: () => number = () => DEFAULT_SEED) {
     return seeds.get(url) ?? fallback();
   }
 
-  /** 리캡 카드의 색 역할. 공유 이미지와 같은 색이어야 하므로 앨범아트 색 설정과 상관없이 이미지에서 뽑는다 */
+  /** 리캡 카드의 색 역할. 공유 이미지와 같은 색이어야 하므로 앨범 아트 색 설정과 상관없이 이미지에서 뽑는다 */
   const cardPaintOf = (url: string | null | undefined, tone: CardTone, scheme: StoryScheme) => cardPaintOfSeed(seedFor(url), tone, scheme);
 
   return { want, varsOf, seedFor, cardPaintOf };

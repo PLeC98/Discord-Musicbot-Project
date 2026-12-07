@@ -202,7 +202,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
 
   // 요청 제한. 사용자별로 세려고 세션 뒤에 두고, 기기 기록, CSRF 검사, 본문 읽기보다는 앞에 둔다(제한에 걸린 요청은 뒤쪽 처리를 하지 않는다)
   const rl = config.dashboard.rateLimit;
-  // 일반 API. 정상 사용(폴링 12/분, 플레이리스트 1요청)을 넉넉히 넘는 값. 로그인한 요청의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범아트, CSRF 토큰 발급은 뺀다(rate-limits)
+  // 일반 API. 정상 사용(폴링 12/분, 플레이리스트 1요청)을 넉넉히 넘는 값. 로그인한 요청의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범 아트, CSRF 토큰 발급은 뺀다(rate-limits)
   app.use(
     "/api",
     limiter(() => rl.apiMax, { skip: unlimited }),

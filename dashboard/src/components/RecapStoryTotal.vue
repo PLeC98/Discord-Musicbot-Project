@@ -44,7 +44,7 @@ const C = text.bot.recapCards.cards;
 
 /**
  * card: 청취 시간 카드, active: 이 페이지가 보이는 중(숫자를 올린다), period: 짧은 기간 이름, name: 서버 이름,
- * beforeName: 비교한 지난 기간의 이름, firstArt: 첫 곡 앨범아트(1위 곡이면 공개 전이라 null)
+ * beforeName: 비교한 지난 기간의 이름, firstArt: 첫 곡 앨범 아트(1위 곡이면 공개 전이라 null)
  */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "total" }>; active: boolean; scope: "guild" | "me"; period: string; name: string; beforeName: string; firstArt: string | null }>();
 

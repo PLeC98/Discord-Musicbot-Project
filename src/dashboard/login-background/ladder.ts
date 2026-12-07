@@ -39,7 +39,7 @@ function turnFilter(turn: Turn): string {
   return steps.map((step) => `,${step}`).join("");
 }
 
-/** 크롭 안 가운데 정사각형의 크롭(색을 추출할 때: 화면의 앨범아트 색 추출처럼 가운데 정사각형에서) */
+/** 크롭 안 가운데 정사각형의 크롭(색을 추출할 때: 화면의 앨범 아트 색 추출처럼 가운데 정사각형에서) */
 function squareCrop(width: number, height: number, crop: LoginBackgroundCrop): LoginBackgroundCrop {
   const side = Math.min(width * crop.w, height * crop.h);
   const w = side / width;

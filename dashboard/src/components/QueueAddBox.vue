@@ -486,11 +486,11 @@ async function joinBot() {
 
 // 넣은 결과
 
-// 넣은 곡 한 줄: 앨범아트, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
+// 넣은 곡 한 줄: 앨범 아트, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
 type AddedLine = { thumbnail: string | null; name: string | null; rest: string };
 const added = ref<AddedLine | null>(null);
 const showAdded = (line: AddedLine) => (added.value = line);
-// 넣은 첫 곡의 제목, 앨범아트는 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 담아 긴 대기열 끝에 넣은 곡이 없을 수 있다)
+// 넣은 첫 곡의 제목, 앨범 아트는 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 담아 긴 대기열 끝에 넣은 곡이 없을 수 있다)
 function lineOf(summary: AddedSummary, first: boolean): AddedLine {
   const addition: AddedTracks = {
     tracks: summary.collection ? Array.from({ length: summary.count }, () => ({})) : [{ title: summary.title }],

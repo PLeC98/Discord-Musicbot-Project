@@ -198,7 +198,7 @@ test("/nowplaying: 앱 이모지를 맞춘 뒤에 그리면 머리의 아이콘�
   assert.equal(lines[2], "-# <:artist:2> 가수 · <:album:3> 앨범");
 });
 
-test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부해 건다(패널과 같게)", async (t) => {
+test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범 아트를 첨부해 건다(패널과 같게)", async (t) => {
   const url = "https://files.test/nowplaying-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = { title: "파일", url, pageUrl: url, requestKey: url, audioUrl: url, platform: "direct", duration: 3, thumbnail: null };

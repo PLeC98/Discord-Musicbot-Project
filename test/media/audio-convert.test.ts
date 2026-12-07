@@ -89,7 +89,7 @@ test("인자: 리먹싱은 -c:a copy, 변환은 libopus + 목표 비트레이트
 });
 
 test("인자: 출력은 언제나 opus 컨테이너이고 -vn이 붙는다", () => {
-  // 캐시 파일명이 `.opus` 전제다. 앨범아트가 붙은 파일을 그대로 옮기면 앨범아트까지 따라온다.
+  // 캐시 파일명이 `.opus` 전제다. 앨범 아트가 붙은 파일을 그대로 옮기면 앨범 아트까지 따라온다.
   for (const plan of [
     { action: "copy", bitrateKbps: 200 },
     { action: "transcode", bitrateKbps: 128 },

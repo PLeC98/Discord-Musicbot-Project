@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡 이야기 1위 곡 페이지의 공개(맞히기가 끝나면 그 자리에서 바뀐다): 큰 앨범아트가 맞히기의 답 칸 자리(from)에서 자라 나오거나(없으면 기울어진 채 작게 있다가 튀어 오른다) 자리 잡고, 동그라미에서 별 모양으로 바뀌고, 그 페이지에 머무는 동안 천천히 숨 쉰다.
+<!-- 리캡 이야기 1위 곡 페이지의 공개(맞히기가 끝나면 그 자리에서 바뀐다): 큰 앨범 아트가 맞히기의 답 칸 자리(from)에서 자라 나오거나(없으면 기울어진 채 작게 있다가 튀어 오른다) 자리 잡고, 동그라미에서 별 모양으로 바뀌고, 그 페이지에 머무는 동안 천천히 숨 쉰다.
      그 아래 곡 이름, 가수, 들은 횟수, 가장 많이 들은 날, 청취 시간 중 몫. 화면 색과 소리(먹먹함이 걷힌다)는 이 페이지부터 이 곡이다 -->
 <template>
   <div class="flex flex-col gap-5">
@@ -33,7 +33,7 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.bot.recapCards.cards;
 
-/** card: 1위 곡 카드, period: 짧은 기간 이름, from: 앨범아트가 자라 나올 자리(맞히기의 답 칸, 화면 좌표) */
+/** card: 1위 곡 카드, period: 짧은 기간 이름, from: 앨범 아트가 자라 나올 자리(맞히기의 답 칸, 화면 좌표) */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "topSong" }>; period: string; from: DOMRect | null }>();
 
 const songName = computed(() => text.bot.labels.songTitle(props.card.entry.title));

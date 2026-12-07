@@ -784,7 +784,7 @@ class Player {
     return true;
   }
 
-  /** 직접 링크 곡의 파일 태그를 찾았다(sources/embedded-art). 그 음원의 곡(지금 곡, 대기열, 지난 곡)에 반영하고, 반영했거나 앨범아트가 생겼으면 새로 그린다 */
+  /** 직접 링크 곡의 파일 태그를 찾았다(sources/embedded-art). 그 음원의 곡(지금 곡, 대기열, 지난 곡)에 반영하고, 반영했거나 앨범 아트가 생겼으면 새로 그린다 */
   takeFileTags(audioKey: string, found: embeddedArt.Found) {
     const tracks = [this.currentTrack, ...this.queue, ...this.previousTracks].filter((track): track is QueuedTrack => Boolean(track) && embeddedArt.directKeyOf(track as QueuedTrack) === audioKey);
     if (tracks.length === 0) return;

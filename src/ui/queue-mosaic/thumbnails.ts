@@ -43,7 +43,7 @@ type Track = { thumbnail?: string | null; audioUrl?: string; isLive?: boolean };
 type Kept = { jpeg: Buffer | null; at: number };
 type Fetch = (url: string) => Promise<Buffer>;
 
-/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만 받는다(discord.js가 만든 주소, 움직이는 프로필은 forceStatic으로 정지 이미지 주소를 받는다). 곡 앨범아트는 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
+/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만 받는다(discord.js가 만든 주소, 움직이는 프로필은 forceStatic으로 정지 이미지 주소를 받는다). 곡 앨범 아트는 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
 const isAvatarUrl = (url: URL) => url.protocol === "https:" && url.hostname === "cdn.discordapp.com" && url.pathname.startsWith("/avatars/");
 const AVATAR_ACCEPT: safeUrl.Accept = { ...ACCEPT, allowUrl: isAvatarUrl };
 const isAvatarHost = (url: string) => {
@@ -103,7 +103,7 @@ const bakeHero = squareOf(HERO_SQUARE);
 
 type Source = { key: string; read: () => Promise<Buffer | null> };
 
-/** 이 곡의 앨범아트를 어디서 가져올지: 기억하는 이름과 원본 바이트를 얻는 함수. 가져올 곳이 없으면 null. size: 썸네일 크기, prefix: 쓰임마다 따로 기억하는 이름 앞부분 */
+/** 이 곡의 앨범 아트를 어디서 가져올지: 기억하는 이름과 원본 바이트를 얻는 함수. 가져올 곳이 없으면 null. size: 썸네일 크기, prefix: 쓰임마다 따로 기억하는 이름 앞부분 */
 function sourceOf(track: Track, size: ArtSize = "small", prefix = ""): Source | null {
   const url = artOf(track.thumbnail, size);
   if (url) return isArtHost(url) ? { key: `${prefix}${url}`, read: () => fetchImage(url) } : null;
@@ -139,7 +139,7 @@ async function make(key: string, read: () => Promise<Buffer | null>, baker: (dat
   }
 }
 
-/** 곡 하나의 앨범아트(없거나 실패하면 null). 기억한 것은 바로, 아니면 받아서 만든다. 같은 이미지를 동시에 두 번 받지 않는다 */
+/** 곡 하나의 앨범 아트(없거나 실패하면 null). 기억한 것은 바로, 아니면 받아서 만든다. 같은 이미지를 동시에 두 번 받지 않는다 */
 function imageOf(source: Source | null, baker: (data: Buffer) => Promise<Buffer>): Promise<Buffer | null> {
   if (!source) return Promise.resolve(null);
   const known = kept.get(source.key);

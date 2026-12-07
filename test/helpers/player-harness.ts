@@ -247,7 +247,7 @@ const VoiceLink = (await import("../../src/player/voice-link.ts")).VoiceLink;
 const SessionPersistence = (await import("../../src/player/session-mirror.ts")).SessionPersistence;
 const QueueWarmer = (await import("../../src/player/queue-warmer.ts")).QueueWarmer;
 const { PlayerRegistry } = await import("../../src/player/registry.ts");
-// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
+// 직접 링크 곡의 파일 태그, 앨범 아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
 (await import("../../src/sources/embedded-art.ts"))._internals.useOpen(async () => {
   throw new Error("테스트에서는 원본을 열지 않는다");
 });

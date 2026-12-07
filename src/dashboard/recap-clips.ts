@@ -106,7 +106,7 @@ function songsByKey(recap: Recap): Map<string, RecapEntry> {
   return out;
 }
 
-// 고른 재생 항목의 곡 이름, 가수, 앨범아트. 리캡에 그 곡 줄이 없으면(가수 줄이 고른 다른 곡) 곡 정보, 없으면 항목의 제목과 올린 사람
+// 고른 재생 항목의 곡 이름, 가수, 앨범 아트. 리캡에 그 곡 줄이 없으면(가수 줄이 고른 다른 곡) 곡 정보, 없으면 항목의 제목과 올린 사람
 function songOf(key: string, songs: Map<string, RecapEntry>): Omit<RecapClip, "token"> {
   const song = songs.get(key);
   if (song) return { title: song.title, artist: song.artists[0] ?? song.uploader, thumbnail: song.thumbnail };

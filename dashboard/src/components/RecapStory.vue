@@ -319,7 +319,7 @@ watch(recap.periodKey, () => {
   index.value = 0;
   switching.value = null;
 });
-// 표지의 앨범아트 벽(1위 곡은 빼고 많이 들은 곡, 가수, 방송의 이미지)
+// 표지의 앨범 아트 벽(1위 곡은 빼고 많이 들은 곡, 가수, 방송의 이미지)
 const wall = computed(() => {
   const cards = recap.chapters.value.flatMap((c) => c.cards);
   const top = cards.find((c) => c.kind === "topSong");
@@ -346,7 +346,7 @@ const page = computed(() => pages.value[index.value] ?? pages.value[0]!);
 const look = computed(() => (index.value > 0 ? (looks.value[index.value - 1] ?? null) : null));
 const art = computed(() => arts.value[index.value] ?? null);
 // 페이지 색을 뽑을 이미지: 자기 이미지가 없는 페이지(앞 페이지를 잇는 페이지 포함)는 표지 벽(1위 곡은 빠져 있다)의 이미지를 페이지마다 돌려 가며 빌려 쓴다
-// 1위 곡 페이지는 맞히기 동안 그 곡의 앨범아트를 쓰지 않는다(색으로 답이 드러나지 않게)
+// 1위 곡 페이지는 맞히기 동안 그 곡의 앨범 아트를 쓰지 않는다(색으로 답이 드러나지 않게)
 const hidesArt = (at: number) => {
   const p = pages.value[at];
   return p?.kind === "top" && p.quiz !== null && !(at === index.value && topOpen.value);
@@ -425,7 +425,7 @@ function togglePause() {
   flashTimer = setTimeout(() => (flash.value = null), 600);
 }
 // 모두 멈춤(박자까지): 누르고 있음, 창이 열림
-// 휴대폰 표지의 위쪽 조작은 앨범아트 벽 위에 떠 있어 바탕을 깐다
+// 휴대폰 표지의 위쪽 조작은 앨범 아트 벽 위에 떠 있어 바탕을 깐다
 const onCover = computed(() => (index.value === 0 ? "bg-primary-container text-on-primary-container" : ""));
 const frozen = computed(() => holding.value || sharing.value || picking.value || switching.value !== null);
 const duration = computed(() => page.value.ms);
@@ -508,7 +508,7 @@ function toggleSound() {
   audio.setMuted(!audio.muted.value);
 }
 
-// 원이 퍼지며 열리는 페이지(시작 뒤 첫 페이지, 다시 보기)와 그 가운데(스테이지 안 px). handoff는 1위 곡 페이지에서 맞히기가 공개로 바뀔 때 답 칸의 앨범아트 자리
+// 원이 퍼지며 열리는 페이지(시작 뒤 첫 페이지, 다시 보기)와 그 가운데(스테이지 안 px). handoff는 1위 곡 페이지에서 맞히기가 공개로 바뀔 때 답 칸의 앨범 아트 자리
 const wipe = ref(false);
 const origin = ref({ x: 0, y: 0 });
 const handoff = ref<DOMRect | null>(null);

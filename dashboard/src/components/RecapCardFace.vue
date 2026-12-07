@@ -134,7 +134,7 @@ const palette = useStoryPalette(() => brandSeed.value);
 
 const songArts = computed(() => (content.value?.songs ?? []).map((e) => e.thumbnail ?? null));
 const arts = computed(() => cardArts(songArts.value, content.value?.extraArts ?? [], (content.value?.songs.length ?? 0) > 0));
-// 기준 색상은 카드 이미지와 같은 차례(곡 앨범아트, 이어 다른 이미지 중 처음 있는 것)
+// 기준 색상은 카드 이미지와 같은 차례(곡 앨범 아트, 이어 다른 이미지 중 처음 있는 것)
 const seedArt = computed(() => seedArtOf(songArts.value, content.value?.extraArts ?? []));
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));
 const vars = computed(() => {

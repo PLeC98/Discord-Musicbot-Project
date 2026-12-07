@@ -153,7 +153,7 @@ function pip(active: boolean) {
   return `${base} left-1/2 -top-2.5 -translate-x-1/2 h-1 rounded-t-none ${active ? "w-6 opacity-100" : "w-2 opacity-0"}`;
 }
 
-// 서버마다 지금 곡의 앨범아트를 미리 읽어 색을 추출해 둔다. 서버를 옮기는 순간 색이 바로 옮겨 간다(theme)
+// 서버마다 지금 곡의 앨범 아트를 미리 읽어 색을 추출해 둔다. 서버를 옮기는 순간 색이 바로 옮겨 간다(theme)
 watch(
   () => store.guilds.map((g) => g.nowPlaying?.thumbnail),
   (urls) => urls.forEach(prefetchArt),

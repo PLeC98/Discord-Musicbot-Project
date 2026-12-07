@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// dashboard/src/utils/recap-story.ts: 이야기의 페이지 차례(장 제목 페이지 없이 카드마다 한 페이지, 1위 곡은 맞히기와 공개가 한 페이지), 맞히기를 넣는 조건, 공개 전에는 1위 곡의 앨범아트와 소리가 나오지 않는 것, 잇는 값
+// dashboard/src/utils/recap-story.ts: 이야기의 페이지 차례(장 제목 페이지 없이 카드마다 한 페이지, 1위 곡은 맞히기와 공개가 한 페이지), 맞히기를 넣는 조건, 공개 전에는 1위 곡의 앨범 아트와 소리가 나오지 않는 것, 잇는 값
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -47,7 +47,7 @@ test("곡이 넷보다 적으면 맞히기 없이 1위 곡 페이지를 공개�
   assert.deepEqual([top.quiz, top.ms], [null, STORY_MS.top]);
 });
 
-test("1위 곡 페이지 앞의 페이지는 1위 곡의 앨범아트와 소리를 쓰지 않는다(첫 곡이 1위 곡이어도). 1위 곡 페이지부터는 쓴다(맞히기 동안 앨범아트는 화면이 가린다). 곡 목록 페이지는 1위가 아닌 곡을 깐다", () => {
+test("1위 곡 페이지 앞의 페이지는 1위 곡의 앨범 아트와 소리를 쓰지 않는다(첫 곡이 1위 곡이어도). 1위 곡 페이지부터는 쓴다(맞히기 동안 앨범 아트는 화면이 가린다). 곡 목록 페이지는 1위가 아닌 곡을 깐다", () => {
   const pages = storyPages(chapters(5, "s0"), "https://guild/icon");
   const reveal = pages.findIndex((p) => p.kind === "top");
   const arts = carried(
