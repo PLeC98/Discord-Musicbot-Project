@@ -13,9 +13,16 @@ type Expect = { bytes: number; check(head: Buffer): boolean };
 /**
  * 열 스트림: head를 먼저, 그 뒤 0을 zeros 바이트, 그 뒤 원본의 [startByte, endByte).
  * startedAtMs: 스트림의 첫 소리가 곡 안의 어디인가(ms, 소수). 남은 차이는 ffmpeg 출력 쪽 -ss.
- * format: 로그용 형식 이름. inputSeek: 스트림이 원래 시각을 그대로 갖는다(mp4). ffmpeg가 입력 앞 -ss로 startedAtMs까지 건너뛴다
+ * format: 로그용 형식 이름. clock: 남은 차이를 잴 기준 시각(Clock)
  */
-type Layout = { format: string; head: Buffer; zeros: number; startByte: number; endByte: number; startedAtMs: number; inputSeek: boolean; expectStart: Expect | null; durationMs: number };
+type Layout = { format: string; head: Buffer; zeros: number; startByte: number; endByte: number; startedAtMs: number; clock: Clock; expectStart: Expect | null; durationMs: number };
+/**
+ * ffmpeg가 이어 붙인 스트림에 매기는 시각과 startedAtMs의 관계.
+ * source: 스트림이 곡의 원래 시각을 그대로 갖는다(mp4). 입력 앞 -ss로 startedAtMs까지 건너뛴다.
+ * stream: ffmpeg가 읽은 스트림의 시작이 startedAtMs다.
+ * samples: 디코딩된 첫 샘플이 startedAtMs다. ffmpeg가 매기는 시각을 버리고 샘플 수로 다시 매긴다(Vorbis)
+ */
+type Clock = "source" | "stream" | "samples";
 /** near: 첫 두 청크 안이라 처음부터 받아도 같다(로그로 남길 일이 아니다) */
 type Outcome = { ok: true; layout: Layout } | { ok: false; why: string | LogText; near?: boolean };
 type Plan = Generator<Need, Outcome, Buffer>;
@@ -90,4 +97,4 @@ function* interpolate(o: Search): Generator<Need, (Mark & { head: Buffer }) | Lo
 
 export { fail, near, sameBytes, startTarget, nearByEstimate, pastEnd, headTo, interpolate };
 export type { Mark, Probe };
-export type { Need, Expect, Layout, Outcome, Plan, PlanContext };
+export type { Need, Expect, Layout, Clock, Outcome, Plan, PlanContext };

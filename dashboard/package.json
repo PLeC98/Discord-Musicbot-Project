@@ -15,11 +15,11 @@
     "hls.js": "^1.7.4",
     "pinia": "^4.1.0",
     "pretendard": "catalog:",
-    "vue": "^3.5.45",
+    "vue": "^3.5.46",
     "vue-router": "^5.5.1"
   },
   "devDependencies": {
-    "@discordapp/twemoji": "16.0.1",
+    "@discordapp/twemoji": "17.0.3",
     "@fontsource-variable/google-sans-flex": "catalog:",
     "@fontsource-variable/material-symbols-rounded": "^5.3.9",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",

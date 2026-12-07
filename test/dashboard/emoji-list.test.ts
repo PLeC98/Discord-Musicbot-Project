@@ -3,7 +3,7 @@
 
 // 이모지 선택 목록(dashboard/src/emoji-list, 언어별 목록 파일 locales/<언어>/screen/emoji.ts)이 지켜야 할 규칙.
 //
-// 목록은 scripts/data/discord-emoji-picker.md를 원본으로 scripts/build-emoji-list.ts가 만든다.
+// 목록은 디스코드의 이모지 데이터를 원본으로 scripts/build-emoji-list.ts가 만든다.
 // 그 스크립트는 인터넷을 쓰므로 여기서는 만들어진 결과물만 본다.
 
 import test from "node:test";

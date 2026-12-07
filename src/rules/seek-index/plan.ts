@@ -58,4 +58,4 @@ function* planFromStart(head: Buffer, ctx: PlanContext): Plan {
 }
 
 export { planDirectSeek, planFromStart };
-export type { Need, Expect, Layout, Outcome, Plan, PlanContext } from "./common.ts";
+export type { Need, Expect, Layout, Clock, Outcome, Plan, PlanContext } from "./common.ts";

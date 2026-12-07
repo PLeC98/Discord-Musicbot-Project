@@ -4,11 +4,9 @@
 // 대시보드 이모지 선택 목록을 만든다. 손으로 실행한다. postinstall이나 빌드에 걸려 있지 않다.
 //   node scripts/build-emoji-list.ts
 //
-// 목록의 원본은 scripts/data/discord-emoji-picker.md다. 분류와 순서를 디스코드 선택기에서
-// 그대로 옮겨 적은 파일이라, 선택하는 사람이 디스코드에서 보던 위치에서 찾을 수 있다.
-// 여기서는 거기에 두 가지를 붙인다.
-// - 단축명(:shushing_face:) → 이모지. 디스코드에서 복사하면 이 형식으로 붙는다.
-// - 해당 언어의 이름과 검색어(emojibase). 언어마다 locales/<언어>/screen/emoji.ts 파일 하나
+// 분류, 순서, 단축명은 디스코드 클라이언트에서 뽑은 이모지 데이터(Paillat-dev/discord-emojis)를 따른다.
+// 선택하는 사람이 디스코드에서 보던 위치에서 찾을 수 있고, 디스코드의 단축명(:shushing_face:)으로도 찾을 수 있다.
+// 여기에 해당 언어의 이름과 검색어(emojibase)를 붙여 언어마다 locales/<언어>/screen/emoji.ts 파일 하나를 만든다.
 //
 // 그리고 Twemoji에 이미지 파일이 실제로 있는지 대조한다. 없는 것을 목록에 넣으면 그 셀만 깨져 보인다.
 // 실행에는 인터넷이 필요하다. 결과물은 저장소에 넣는다.
@@ -30,20 +28,23 @@ import { L } from "../src/infra/log/text.ts";
 import { asText, logTextError } from "../src/infra/log/log-text.ts";
 import { EMOJI_LIST, spdxHeader } from "./spdx-header.ts";
 const TWEMOJI = twemojiPackage.version;
-const GIST = "https://gist.githubusercontent.com/rigwild/1b509bf69e2a2391f44aa5de3f05b006/raw/discord_emojis.min.json";
-const PICKER = path.join(import.meta.dirname, "data", "discord-emoji-picker.md");
+// 커밋을 고정해 다시 실행해도 같은 목록이 나오게 한다. 디스코드가 이모지를 추가하면 그 저장소의 새 커밋으로 바꾼다
+const DISCORD_EMOJIS = "https://raw.githubusercontent.com/Paillat-dev/discord-emojis/9164a1929c8809cb4728eb6eb920a559aaf8a9d0/build/emojis.json";
 const outFile = (language: TextLanguage) => path.join(PROJECT.root, "locales", language, "screen", "emoji.ts");
-// 원본의 분류 제목(디스코드 한국어 선택기) → 분류 id. 분류 이름은 화면 문구표에 있다
-const GROUP_IDS: Record<string, EmojiGroupId> = { 사람: "people", 자연: "nature", 음식: "food", 활동: "activities", 여행: "travel", 사물: "objects", 기호: "symbols", 국기: "flags" };
-// 원본에서 목록이 아닌 절(원본을 옮겨 적을 때의 메모)의 제목
-const NOTE_SECTION = "비고";
+// 디스코드 데이터의 분류 키 → 분류 id. 화면에 보이는 분류 이름은 화면 문구표에 있다
+const GROUP_IDS: Record<string, EmojiGroupId> = { people: "people", nature: "nature", food: "food", activity: "activities", travel: "travel", objects: "objects", symbols: "symbols", flags: "flags" };
+// 디스코드 선택기에 있지만 디스코드 이모지가 아니라 시스템 글꼴의 특수문자로 보이는 것(™ © ®)
+const NOT_EMOJI = new Set(["tm", "copyright", "registered"]);
 // 언어별 emojibase 로케일
 const LOCALES: Record<TextLanguage, string> = { ko: "ko" };
 
 // 다운로드하는 데이터의 형식. 여기서 읽는 필드만 적는다
-const Gist = z.record(z.string(), z.string());
+const DiscordEmojis = z.object({
+  emojis: z.array(z.object({ names: z.array(z.string()).min(1), surrogates: z.string() })),
+  // 분류마다 emojis의 [시작, 끝) 범위. 범위 밖은 피부색 변형이다
+  emojisByCategory: z.record(z.string(), z.tuple([z.number(), z.number()])),
+});
 const Compact = z.array(z.object({ hexcode: z.string(), unicode: z.string(), label: z.string().optional(), tags: z.array(z.string()).optional() }));
-const Shortcodes = z.record(z.string(), z.union([z.string(), z.array(z.string())]));
 
 const json = async <T extends z.ZodType>(url: string, schema: T): Promise<z.output<T>> => {
   const res = await fetch(url);
@@ -62,8 +63,7 @@ const iconIds = (char: string) => {
   return strict === loose ? [strict] : [strict, loose];
 };
 
-// 출처마다 VS16과 ZWJ를 붙이기도 빼기도 한다. 뺀 형태를 키로 삼아 짝을 찾는다.
-// 특히 지스트는 ZWJ를 흘려서 :woman_police_officer:를 1F46E 2640(= 두 글자)으로 준다.
+// 출처마다 VS16과 ZWJ를 붙이기도 하고 빼기도 한다. 뺀 형태를 키로 삼아 emojibase 항목을 찾는다.
 // emojibase 쪽 표기가 표준이므로 그쪽으로 바로잡는다. 이 키로는 겹치는 항목이 없다.
 const key = (s: string) => [...s].filter((c) => c !== "️" && c !== "‍").join("");
 
@@ -77,17 +77,20 @@ const clean = (s: string | undefined) =>
     .replace(/[|\n\r]+/g, " ")
     .trim();
 
-function readPicker() {
-  return fs
-    .readFileSync(PICKER, "utf8")
-    .split(/^# /m)
-    .slice(1)
-    .filter((section) => !section.startsWith(NOTE_SECTION))
-    .map((section) => {
-      const name = section.split("\n")[0].trim();
+type Picked = { char: string; names: string[] };
+
+/** 디스코드 선택기의 분류와 그 안의 이모지(선택기 순서) */
+function pickerOf(data: z.output<typeof DiscordEmojis>) {
+  return Object.entries(data.emojisByCategory)
+    .sort(([, a], [, b]) => a[0] - b[0])
+    .map(([name, [start, end]]) => {
       const id = GROUP_IDS[name];
       if (!id) throw logTextError(L.build.emojiGroupUnknown({ name }));
-      return { id, codes: (section.match(/:([a-z0-9_+-]+):/g) || []).map((c) => c.slice(1, -1)) };
+      const emoji: Picked[] = data.emojis
+        .slice(start, end)
+        .filter((one) => !NOT_EMOJI.has(one.names[0]))
+        .map((one) => ({ char: one.surrogates, names: one.names }));
+      return { id, emoji };
     });
 }
 
@@ -101,29 +104,10 @@ function readAssets() {
 
 type Compacted = z.output<typeof Compact>[number];
 
-// 단축명 → 이모지. emojibase를 먼저, 지스트는 emojibase에 없는 디스코드 고유 이름만 메운다
-function shortcodes(compact: Compacted[], sets: z.output<typeof Shortcodes>[], gist: z.output<typeof Gist>) {
-  const charOfHex = new Map(compact.map((e) => [e.hexcode, e.unicode]));
-  const charOfCode = new Map<string, string>();
-  const add = (code: string, char: string) => {
-    const name = code.replace(/:/g, "");
-    if (!charOfCode.has(name)) charOfCode.set(name, char);
-  };
-  for (const set of sets) {
-    for (const [hex, codes] of Object.entries(set)) {
-      const char = charOfHex.get(hex);
-      if (char) for (const code of [codes].flat()) add(String(code), char);
-    }
-  }
-  for (const [code, char] of Object.entries(gist)) add(code, char);
-  return charOfCode;
-}
-
 // 목록의 한 줄. 못 담으면 dropped, 이미지 파일이 없으면 noAsset에 이유를 적는다
-function rowOf(group: string, code: string, charOfCode: Map<string, string>, named: Map<string, Compacted>, assets: Set<string>): { line?: string; dropped?: string; noAsset?: string } {
-  const found = charOfCode.get(code);
-  if (!found) return { dropped: asText(L.build.emojiNoMatch({ group, code })) };
-
+function rowOf(group: string, picked: Picked, named: Map<string, Compacted>, assets: Set<string>): { line?: string; dropped?: string; noAsset?: string } {
+  const found = picked.char;
+  const code = picked.names[0];
   const info = named.get(key(found));
   // 표준 표기로 바로잡는다. emojibase는 ⌚처럼 이미 이미지로 보이는 글자에도 VS16을 붙여 주는데,
   // 그 형태는 RGI가 아니라 저장 검사(/^\p{RGI_Emoji}$/v)가 거부한다. 선택할 수는 있는데 저장은
@@ -134,14 +118,14 @@ function rowOf(group: string, code: string, charOfCode: Map<string, string>, nam
 
   const label = clean(info?.label) || code.replace(/_/g, " ");
   const tags = clean([...new Set(info?.tags || [])].join(" "));
-  // 단축명은 콜론째로 담는다. 디스코드에서 복사하면 ":thinking:" 형식으로 딸려오는데,
+  // 단축명은 디스코드의 별칭까지 모두 콜론째로 담는다. 디스코드에서 복사하면 ":thinking:" 형식으로 딸려오는데,
   // 부분 일치로 찾으므로 콜론이 있으면 "thinking"도 ":thinking:"도 걸린다.
-  const line = [char, label, `${tags} :${code}:`.trim()].join("|");
+  const line = [char, label, `${tags} ${picked.names.map((name) => `:${name}:`).join(" ")}`.trim()].join("|");
   return { line, noAsset: iconIds(char).some((id) => assets.has(id)) ? undefined : `${group}:${code} ${char}` };
 }
 
 // 한 언어의 목록 파일. 분류, 순서, 이모지는 언어와 무관하게 같고 이름과 검색어만 해당 언어 기준이다
-async function writeList(language: TextLanguage, picker: ReturnType<typeof readPicker>, charOfCode: Map<string, string>, assets: Set<string>) {
+async function writeList(language: TextLanguage, picker: ReturnType<typeof pickerOf>, assets: Set<string>) {
   const locale = LOCALES[language];
   const named = new Map((await base(`${locale}/compact.json`, Compact)).map((e) => [key(e.unicode), e]));
   const groups: [EmojiGroupId, string[]][] = [];
@@ -150,8 +134,8 @@ async function writeList(language: TextLanguage, picker: ReturnType<typeof readP
 
   for (const section of picker) {
     const rows: string[] = [];
-    for (const code of section.codes) {
-      const row = rowOf(section.id, code, charOfCode, named, assets);
+    for (const picked of section.emoji) {
+      const row = rowOf(section.id, picked, named, assets);
       if (row.dropped) dropped.push(row.dropped);
       if (row.noAsset) noAsset.push(row.noAsset);
       if (row.line) rows.push(row.line);
@@ -201,14 +185,9 @@ async function writeList(language: TextLanguage, picker: ReturnType<typeof readP
 }
 
 async function main() {
-  const picker = readPicker();
-
-  // emojibase를 먼저 믿는다. 지스트는 이름이 바뀌기 전에 뜬 것이라 :beetle:을 🐞로,
-  // :man_in_tuxedo:를 🤵로 준다(지금은 각각 🪲, 🤵‍♂️다). 단축명 매핑은 언어와 무관하므로 기준 언어 목록에서 찾는다
-  const [assets, gist, compact, sets] = await Promise.all([readAssets(), json(GIST, Gist), base(`${LOCALES[LANGUAGES[0].tag]}/compact.json`, Compact), Promise.all(["en/shortcodes/joypixels.json", "en/shortcodes/github.json", "en/shortcodes/emojibase.json", "en/shortcodes/emojibase-legacy.json", "en/shortcodes/cldr.json"].map((file) => base(file, Shortcodes)))]);
-  const charOfCode = shortcodes(compact, sets, gist);
-
-  for (const { tag } of LANGUAGES) await writeList(tag, picker, charOfCode, assets);
+  const assets = readAssets();
+  const picker = pickerOf(await json(DISCORD_EMOJIS, DiscordEmojis));
+  for (const { tag } of LANGUAGES) await writeList(tag, picker, assets);
 }
 
 main().catch((error) => {

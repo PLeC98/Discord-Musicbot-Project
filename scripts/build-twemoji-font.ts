@@ -5,7 +5,7 @@
 //   node scripts/build-twemoji-font.ts                    emoji-test.txt를 unicode.org에서 다운로드한다
 //   node scripts/build-twemoji-font.ts <emoji-test.txt>   다운로드해 둔 파일로 만든다
 //
-// 입력란 안까지 디스코드와 같은 이모지로 그리는 길은 글꼴뿐이다. npm의 아이콘 글꼴 도구는 단색이라 nanoemoji(파이썬 3.10 이상)로 만든다.
+// 입력란 안까지 디스코드와 같은 이모지로 그리는 길은 글꼴뿐이다. npm의 아이콘 글꼴 도구는 단색이라 nanoemoji(파이썬 3.10 ~ 3.14)로 만든다.
 // 사파리가 COLRv1을 그리지 못해 COLRv0로 만든다.
 // iOS, iPadOS는 디스코드 iOS 앱처럼 기기 이모지를 쓰게, @font-face를 그 WebKit에만 있는 속성으로 가린다.
 // 결과: dashboard/src/assets/twemoji/(twemoji.woff2, NOTICE.txt, build.json), dashboard/src/twemoji.css(@font-face)
@@ -66,17 +66,32 @@ function run(command: string, args: string[], options: SpawnSyncOptions = {}) {
   return result;
 }
 
-/** 3.10 이상인 파이썬. PYTHON, python3, python, py -3 차례로 찾는다 */
+/** 도구가 미리 빌드된 판으로 깔리는 파이썬 3의 부 버전 범위. 범위 밖이면 pyclipper를 컴파일해야 해서 Windows에서는 Visual Studio 없이 깔리지 않는다 */
+const PYTHON_MINOR = { min: 10, max: 14 };
+const PYTHON_RANGE = `3.${PYTHON_MINOR.min} ~ 3.${PYTHON_MINOR.max}`;
+
+/** 그 파이썬이 실행되고 도구가 깔리는 판인지 */
+function usablePython(command: string, args: string[] = []) {
+  const result = spawnSync(command, [...args, "-c", "import sys; print(sys.version_info[0], sys.version_info[1])"], { encoding: "utf8" });
+  if (result.status !== 0) return false;
+  const [major, minor] = result.stdout.trim().split(" ").map(Number);
+  return major === 3 && minor >= PYTHON_MINOR.min && minor <= PYTHON_MINOR.max;
+}
+
+/** 도구가 깔리는 판의 파이썬. PYTHON, Windows의 py 런처(높은 판부터), python3, python 차례로 찾는다 */
 function findPython(): string[] {
-  const candidates = [process.env.PYTHON ? [process.env.PYTHON] : [], ["python3"], ["python"], ["py", "-3"]].filter((one) => one.length);
-  for (const [command, ...args] of candidates) {
-    const result = spawnSync(command, [...args, "-c", "import sys; print(sys.version_info >= (3, 10))"], { encoding: "utf8" });
-    if (result.status === 0 && result.stdout.trim() === "True") return [command, ...args];
-  }
-  throw logTextError(L.build.twemojiPythonMissing());
+  const launcher = Array.from({ length: PYTHON_MINOR.max - PYTHON_MINOR.min + 1 }, (_, i) => ["py", `-3.${PYTHON_MINOR.max - i}`]);
+  const candidates = [process.env.PYTHON ? [process.env.PYTHON] : [], ...launcher, ["python3"], ["python"]].filter((one) => one.length);
+  for (const [command, ...args] of candidates) if (usablePython(command, args)) return [command, ...args];
+  throw logTextError(L.build.twemojiPythonMissing({ range: PYTHON_RANGE }));
 }
 
 function ensureTools() {
+  // 가상환경을 만든 파이썬이 지워졌거나 도구가 깔리지 않는 판이면 새로 만든다
+  if (fs.existsSync(VENV) && !usablePython(bin("python"))) {
+    console.log(asText(L.build.twemojiVenvStale({ dir: path.relative(PROJECT.root, VENV), range: PYTHON_RANGE })));
+    fs.rmSync(VENV, { recursive: true, force: true });
+  }
   if (!fs.existsSync(bin("python"))) {
     const [command, ...args] = findPython();
     console.log(asText(L.build.twemojiVenvCreating({ dir: path.relative(PROJECT.root, VENV) })));
@@ -85,11 +100,20 @@ function ensureTools() {
   run(bin("python"), ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", ...Object.entries(TOOLS).map(([name, version]) => `${name}==${version}`)]);
 }
 
-/** emoji-test.txt를 인자로 받은 파일에서, 없으면 unicode.org에서 읽는다 */
+async function download(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw logTextError(L.build.emojiSourceFailed({ url, status: res.status }));
+  return res.text();
+}
+
+/** emoji-test.txt를 인자로 받은 파일에서 읽고, 없으면 unicode.org에서 받는다. Emoji 17.0부터는 유니코드 버전 폴더 아래에 있다 */
 async function emojiTest(): Promise<string> {
   const given = process.argv[2];
-  const text = given ? fs.readFileSync(given, "utf8") : await (await fetch(`https://unicode.org/Public/emoji/${EMOJI}/emoji-test.txt`)).text();
+  const text = given ? fs.readFileSync(given, "utf8") : await download(`https://www.unicode.org/Public/${EMOJI}.0/emoji/emoji-test.txt`);
   if (!new RegExp(`^# Version: ${EMOJI.replace(".", "\\.")}$`, "m").test(text)) throw logTextError(L.build.twemojiEmojiTestVersion({ emoji: EMOJI, twemoji: TWEMOJI }));
+  // 글꼴 head의 생성 시각과 수정 시각을 emoji-test.txt의 날짜로 고정해 같은 입력이면 같은 파일이 나오게 한다(파이썬 도구가 SOURCE_DATE_EPOCH를 따른다)
+  const date = /^# Date: (\d{4}-\d{2}-\d{2}), (\d{2}:\d{2}:\d{2}) GMT$/m.exec(text);
+  if (date) process.env.SOURCE_DATE_EPOCH = String(Date.parse(`${date[1]}T${date[2]}Z`) / 1000);
   const file = path.join(CACHE, "emoji-test.txt");
   fs.writeFileSync(file, text);
   return file;

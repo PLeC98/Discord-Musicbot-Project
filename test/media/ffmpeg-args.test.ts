@@ -68,6 +68,13 @@ test("파이프 + 입력 쪽 건너뛰기(직접 링크 mp4): -i 앞에 선택�
   assert.equal(args.indexOf("-ss", at + 1), args.lastIndexOf("-ss"), "-ss는 둘");
 });
 
+test("파이프 + 샘플 수로 다시 매긴 시각(직접 링크 Vorbis): -i 뒤에 asetpts, 그 뒤 -ss. countSamples를 켜지 않으면 필터가 없다", () => {
+  const args = build({ seekMs: 4144.9886622, countSamples: true });
+  assert.ok(idx(args, "-i") < idx(args, "-af") && idx(args, "-af") < idx(args, "-ss"), args.join(" "));
+  assert.equal(args[idx(args, "-af") + 1], "asetpts=N/SR/TB");
+  for (const plain of [build({ seekMs: 5000 }), build({ inputSeekMs: 1000, seekMs: 5000 }), build({ file: "/cache/x.opus", seekMs: 5000 })]) assert.equal(idx(plain, "-af"), -1, plain.join(" "));
+});
+
 test("파일 + 오프셋: -ss는 -i 앞(입력측). 파일은 seek 가능해 이쪽이 빠르다", () => {
   const args = build({ file: "/cache/track_abc.opus", seekMs: 30000 });
   assert.ok(idx(args, "-ss") < idx(args, "-i"), `-ss가 -i보다 앞이어야 함: ${args.join(" ")}`);

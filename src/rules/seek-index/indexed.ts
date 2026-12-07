@@ -23,7 +23,7 @@ function* planIndexed(first: Buffer, ctx: PlanContext): Plan {
     if (pastEnd(ctx, index.durationMs)) return fail(L.player.seekPastEnd());
     const point = startPoint(index, { targetMs: ctx.targetMs, durationMs: index.durationMs, chunkBytes: ctx.chunkBytes });
     if ("why" in point) return fail(point.why);
-    return { ok: true, layout: { format: index.kind, head: headerOf(head, index), zeros: 0, startByte: point.byte, endByte: ctx.totalBytes, startedAtMs: point.startedAtMs, inputSeek: false, expectStart: { bytes: FIRST_BYTES[index.kind], check: point.expectStart }, durationMs: index.durationMs } };
+    return { ok: true, layout: { format: index.kind, head: headerOf(head, index), zeros: 0, startByte: point.byte, endByte: ctx.totalBytes, startedAtMs: point.startedAtMs, clock: "stream", expectStart: { bytes: FIRST_BYTES[index.kind], check: point.expectStart }, durationMs: index.durationMs } };
   }
 }
 

@@ -17,6 +17,7 @@ vendor/
 # 개발 작업용 파일/디렉터리
 notes/
 CLAUDE.md
+.claude/
 
 # 대시보드에 사용할 SSL (HTTPS) 인증서 경로
 certs/
