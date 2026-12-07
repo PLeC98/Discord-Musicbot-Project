@@ -9,7 +9,7 @@
     <button type="button" :class="[CTL_BTN, SIDE_BTN]" :aria-label="T.previous" v-tooltip="T.previous" :disabled="!previousEnabled(player) || busy('previous')" @click="emit('previous')"><Icon name="skip_previous" :size="32" fill /></button>
     <PlayButton :size-class="playSize" :running="running" :aria-label="T.playPause(running)" v-tooltip="T.playPause(running)" :disabled="!player.canControl || !player.currentTrack" @click="emit('pause')" />
     <button type="button" :class="[CTL_BTN, SIDE_BTN]" :aria-label="T.next" v-tooltip="T.next" :disabled="!skipEnabled(player) || busy('skip')" @click="emit('skip')"><Icon name="skip_next" :size="32" fill /></button>
-    <button type="button" :class="[CTL_BTN, TOGGLE_BTN, (player.loop ?? 'off') !== 'off' && TOGGLE_ON]" :aria-label="loopTip(player)" v-tooltip.stay="loopTip(player)" :disabled="!loopEnabled(player) || busy('loop')" @click="emit('loop')"><Icon :name="player.loop === 'track' ? 'repeat_one' : 'repeat'" :size="24" /><span v-if="player.loop" :class="TOGGLE_DOT"></span></button>
+    <button type="button" :class="[CTL_BTN, TOGGLE_BTN, loopOn(player) && TOGGLE_ON]" :aria-label="loopTip(player)" v-tooltip.stay="loopTip(player)" :disabled="!loopEnabled(player) || busy('loop')" @click="emit('loop')"><Icon :name="player.loop === 'track' ? 'repeat_one' : 'repeat'" :size="24" /><span v-if="loopOn(player)" :class="TOGGLE_DOT"></span></button>
   </div>
 </template>
 
@@ -17,7 +17,7 @@
 import { computed } from "vue";
 import Icon from "./BaseIcon.vue";
 import PlayButton from "./PlayButton.vue";
-import { loopEnabled, previousEnabled, shuffleEnabled, skipEnabled, type PlayerSeen } from "../utils/playback.ts";
+import { loopEnabled, loopOn, previousEnabled, shuffleEnabled, skipEnabled, type PlayerSeen } from "../utils/playback.ts";
 import { loopTip } from "../utils/loop-tip.ts";
 import { CTL_BTN, TOGGLE_BTN, TOGGLE_DOT, TOGGLE_ON } from "../utils/player-buttons.ts";
 import { text } from "../text/index.ts";
