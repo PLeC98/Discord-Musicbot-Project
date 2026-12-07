@@ -290,7 +290,7 @@ function* planMp4(first: Buffer, ctx: PlanContext): Plan {
   if ("ok" in start) return start;
   const head = yield* headOf(first, ctx, { ftyp: top[0], moovBox, mdat, keepEnd: start.keepEnd }, moov, tracks);
   if (!Buffer.isBuffer(head)) return fail(head);
-  return { ok: true, layout: { format: "mp4", head, zeros: start.sampleAt - start.keepEnd, startByte: start.sampleAt, endByte: mdat.end, startedAtMs: start.startedAtMs, inputSeek: true, expectStart: null, durationMs: start.durationMs } };
+  return { ok: true, layout: { format: "mp4", head, zeros: start.sampleAt - start.keepEnd, startByte: start.sampleAt, endByte: mdat.end, startedAtMs: start.startedAtMs, clock: "source", expectStart: null, durationMs: start.durationMs } };
 }
 
 /** 앞부분만 보고 moov가 mdat 뒤에 있는 mp4인가. ftyp으로 시작하고 moov보다 mdat을 먼저 만나면 그 ftyp과 mdat. 아니거나 앞부분으로 알 수 없으면 null */
@@ -337,7 +337,7 @@ function* planFaststart(first: Buffer, ctx: PlanContext): Plan {
   const mdatHead = yield { from: mdat.start, to: mdat.data };
   const head = faststartHead(first.subarray(ftyp.start, ftyp.end), moov, mdatHead, mdat.start, ctx.totalBytes);
   if (!Buffer.isBuffer(head)) return fail(head);
-  return { ok: true, layout: { format: "mp4", head, zeros: 0, startByte: mdat.data, endByte: mdat.end, startedAtMs: 0, inputSeek: false, expectStart: null, durationMs: 0 } };
+  return { ok: true, layout: { format: "mp4", head, zeros: 0, startByte: mdat.data, endByte: mdat.end, startedAtMs: 0, clock: "stream", expectStart: null, durationMs: 0 } };
 }
 
 export { planMp4, planFaststart, moovAtEnd, faststartHead };

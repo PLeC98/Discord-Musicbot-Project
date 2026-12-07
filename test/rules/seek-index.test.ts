@@ -34,6 +34,7 @@ const tone = ["-f", "lavfi", "-i", "aevalsrc=0.4*sin(2*PI*(200+3*t)*t):s=44100:d
 const MAKE: Record<string, string[]> = {
   "a.flac": [...tone, "-c:a", "flac"],
   "a.ogg": [...tone, "-c:a", "libopus", "-b:a", "96k", "-f", "ogg"],
+  "v.ogg": [...tone, "-c:a", "libvorbis", "-q:a", "4", "-f", "ogg"],
   "front.m4a": [...tone, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"],
   "cbr.mp3": [...tone, "-c:a", "libmp3lame", "-b:a", "128k"],
 };
@@ -126,6 +127,60 @@ test("flac: 블록 크기가 고정이 아니면 열지 않고, 오디오 데이
   garbage.fill(0x5a, 8192);
   const broken = run(garbage);
   assert.ok(!broken.outcome.ok && broken.asked <= 13, `${why(broken.outcome)} 요청 ${broken.asked}`);
+});
+
+/** ogg 페이지들(위치, 크기, granule) */
+function oggPages(b: Buffer) {
+  const pages: Array<{ at: number; size: number; granule: number }> = [];
+  for (let at = 0; at + 27 <= b.length && b.toString("latin1", at, at + 4) === "OggS";) {
+    let size = 27 + b[at + 26];
+    for (let k = 0; k < b[at + 26]; k++) size += b[at + 27 + k];
+    pages.push({ at, size, granule: Number(b.readBigInt64LE(at + 6)) });
+    at += size;
+  }
+  return pages;
+}
+
+/** 고친 ogg 페이지의 CRC를 다시 계산해 적는다(계획이 CRC로 걸러내지 않고 고친 내용을 읽도록) */
+function rewriteCrc(b: Buffer, page: { at: number; size: number }) {
+  b.writeUInt32LE(0, page.at + 22);
+  let c = 0;
+  for (let i = page.at; i < page.at + page.size; i++) {
+    c ^= b[i] << 24;
+    for (let k = 0; k < 8; k++) c = c & 0x80000000 ? (c << 1) ^ 0x04c11db7 : c << 1;
+  }
+  b.writeUInt32LE(c >>> 0, page.at + 22);
+}
+
+test("ogg Vorbis: 시작 시각은 디코딩되는 첫 샘플(앞 페이지의 granule 뒤, 그 페이지의 granule 이하)이고, 마지막 페이지(EOS) 표시가 있는 페이지에서는 시작하지 않는다", (t) => {
+  const file = files["v.ogg"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const ok = run(file).outcome;
+  assert.ok(ok.ok, why(ok));
+  assert.equal(ok.layout.clock, "samples");
+  const pages = oggPages(file);
+  const k = pages.findIndex((p) => p.at === ok.layout.startByte);
+  const first = (ok.layout.startedAtMs / 1000) * 44100;
+  assert.ok(k > 0 && first > pages[k - 1].granule && first <= pages[k].granule, `${pages[k - 1]?.granule} < ${first} <= ${pages[k]?.granule}`);
+  const eos = Buffer.from(file);
+  eos[pages[k].at + 5] |= 4;
+  rewriteCrc(eos, pages[k]);
+  const moved = run(eos).outcome;
+  assert.ok(moved.ok, why(moved));
+  assert.ok(moved.layout.startByte < ok.layout.startByte, `${moved.layout.startByte}`);
+});
+
+test("ogg Vorbis: 설정 헤더의 모드 표를 읽지 못하면 열지 않는다", (t) => {
+  const file = files["v.ogg"];
+  if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
+  const broken = Buffer.from(file);
+  // 설정 헤더는 마지막 헤더 페이지에서 끝난다. 끝의 모드 표를 1로 채우면 windowtype이 0이 아니게 된다
+  const setupEnd = oggPages(broken)
+    .filter((p) => p.granule === 0)
+    .at(-1)!;
+  broken.fill(0xff, setupEnd.at + setupEnd.size - 8, setupEnd.at + setupEnd.size);
+  rewriteCrc(broken, setupEnd);
+  assert.match(why(run(broken).outcome), /헤더 페이지가 깨짐/);
 });
 
 test("ogg: 이어 붙인 체인(끝 페이지의 serial이 다름), 끝이 깨져 길이를 모르면 열지 않는다", async (t) => {

@@ -26,6 +26,7 @@ import type { DirectInputOptions, Resumable } from "./direct-input.ts";
 import { HEAD_BYTES, HEAD_TIMEOUT_MS, type SeekRequest, type SeekAnswer, type DirectSeekRequest, type DirectSeekAnswer } from "./seek-start.ts";
 import { withLead } from "./lead-stream.ts";
 import { moovAtEnd, faststartHead } from "../rules/seek-index/mp4.ts";
+import type { Clock } from "../rules/seek-index/plan.ts";
 import type { StreamInfo } from "../sources/stream-url.ts";
 import { transportOf, type Transport } from "../rules/transport-of.ts";
 import { sec } from "../infra/log/seconds.ts";
@@ -37,7 +38,7 @@ type Splicer = InstanceType<typeof AudioSplicer>;
 // 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
-// inputSeek: 흐름이 곡의 원래 시각을 그대로 갖는다(직접 링크 mp4). ffmpeg가 입력 앞 -ss로 startedAtMs까지 건너뛴다.
+// clock: ffmpeg가 매기는 시각과 startedAtMs의 관계(rules/seek-index의 Clock). 없으면 stream.
 // bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(나란히 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
 type OpenedStream = Readable & {
   headers?: Record<string, unknown>;
@@ -46,7 +47,7 @@ type OpenedStream = Readable & {
   resumable?: Resumable;
   stats?(): { requests: number; received: number; totalBytes: number; idleMs: number | null; expiresInS: number | null; resuming?: boolean; startByte?: number; endByte?: number };
   startedAtMs?: number;
-  inputSeek?: boolean;
+  clock?: Clock;
   describe?(): LogText;
 };
 type InputIo<R> = {
@@ -413,7 +414,7 @@ async function seekIntoDirect<R>(o: InputOptions<R>, read: { first: Readable; he
   try {
     const stream = await o.io.openChunkedStream({ ...base, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
     log.debug(L.player.seekFromIndexDirect({ track: o.label, format: layout.format, startSeconds: sec(layout.startedAtMs), offsetBytes: layout.startByte, discardSeconds: sec(o.startMs - layout.startedAtMs) }));
-    return { stream: Object.assign(withLead(stream, layout.head, layout.zeros), { startedAtMs: layout.startedAtMs, inputSeek: layout.inputSeek }) };
+    return { stream: Object.assign(withLead(stream, layout.head, layout.zeros), { startedAtMs: layout.startedAtMs, clock: layout.clock }) };
   } catch (error) {
     if (!isSeekMismatch(error)) throw error;
     log.warn(L.player.seekIndexOpenFailed({ track: o.label, error: describeStreamError(error) }));
@@ -560,7 +561,8 @@ async function cacheFallback(download: Download, streamError: unknown): Promise<
 
 function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream: OpenedStream, hooks: Hooks): Opened<R> {
   // 스트림이 곡 중간부터 내보내면(세그먼트 스트림) 그 앞은 이미 건너뛰었다
-  const ffmpeg = o.io.spawnFfmpeg(buildFfmpegArgs({ seekMs: o.startMs - (audioStream.startedAtMs ?? 0), inputSeekMs: audioStream.inputSeek ? audioStream.startedAtMs : 0 }), "stream");
+  const startedAtMs = audioStream.startedAtMs ?? 0;
+  const ffmpeg = o.io.spawnFfmpeg(buildFfmpegArgs({ seekMs: o.startMs - startedAtMs, inputSeekMs: audioStream.clock === "source" ? startedAtMs : 0, countSamples: audioStream.clock === "samples" }), "stream");
   // 입력을 닫아 ffmpeg가 0으로 끝나도 스트림이 깨졌으면 끝이 아니다. 오류와 덜 받은 채 끝남을 따로 적는다
   const kind = streamInfo.fragments ? L.player.inputSegments() : audioStream.stats ? L.player.inputChunked() : streamInfo.platform === "direct" ? L.player.inputDirect() : L.player.inputSingleGet();
   const health = new InputHealth(kind).watch(ffmpeg);

@@ -26,6 +26,7 @@ import { asText } from "../../src/infra/log/log-text.ts";
 import type { Player } from "../../src/player/player.ts";
 import type { QueuedTrack } from "../../src/player/track.ts";
 import type { StreamInfo } from "../../src/sources/stream-url.ts";
+import type { Layout } from "../../src/rules/seek-index/plan.ts";
 import type { Segments, SkipSegment } from "../../src/sources/sponsor-block.ts";
 import { testText } from "../helpers/log-text.ts";
 
@@ -594,7 +595,7 @@ function directBody(validator: string | null = '"v1"') {
   body.write(Buffer.alloc(70_000, 7));
   return body;
 }
-const directLayout = (over = {}) => ({ format: "mp4", head: Buffer.from("HEAD"), zeros: 3, startByte: 6_000_000, endByte: 8_900_000, startedAtMs: 299_500.25, inputSeek: true, expectStart: null, durationMs: 600_000, ...over });
+const directLayout = (over: Partial<Layout> = {}): Layout => ({ format: "mp4", head: Buffer.from("HEAD"), zeros: 3, startByte: 6_000_000, endByte: 8_900_000, startedAtMs: 299_500.25, clock: "source", expectStart: null, durationMs: 600_000, ...over });
 
 test("직접 링크 파일의 먼 위치: 첫 응답 앞부분으로 인덱스를 조회하고, 그 위치부터 받아 헤더와 0을 앞에 붙인다. mp4는 입력 앞 -ss로 고른 샘플까지", async () => {
   const p = h.makePlayer();
@@ -618,6 +619,20 @@ test("직접 링크 파일의 먼 위치: 첫 응답 앞부분으로 인덱스�
   calls.chunkedStreams[0].write("BODY");
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(Buffer.concat(calls.spawns[0].written).toString(), "HEAD\0\0\0BODY");
+});
+
+test("직접 링크 파일의 먼 위치: 시작 시각이 디코딩된 첫 샘플이면(Vorbis) 시각을 샘플 수로 다시 매긴 뒤 출력 쪽 -ss로 나머지만 자른다", async () => {
+  const p = h.makePlayer();
+  p.currentTrack = tracks.direct("https://files.test/a.ogg");
+  behavior.stream = () => ({ url: "https://files.test/a.ogg", platform: "direct" });
+  behavior.directStream = () => directBody();
+  behavior.seekDirect = () => ({ ok: true, layout: directLayout({ format: "ogg", clock: "samples", zeros: 0 }) });
+
+  assert.equal((await playOnce(p, 300_000)).ok, true);
+  const args = calls.spawns[0].args;
+  assert.equal(args.indexOf("-ss"), args.lastIndexOf("-ss"), "입력 앞 -ss는 없다");
+  assert.ok(args.indexOf("-i") < args.indexOf("-af") && args.indexOf("-af") < args.indexOf("-ss"), args.join(" "));
+  assert.deepEqual([args[args.indexOf("-af") + 1], args[args.indexOf("-ss") + 1]], ["asetpts=N/SR/TB", "0.499750"]);
 });
 
 test("직접 링크 파일의 먼 위치: 인덱스로 못 열면 첫 응답을 그대로 처음부터 쓴다(읽은 앞부분은 되돌려 넣는다). 검증값이 없으면 묻지 않는다", async () => {
@@ -646,7 +661,7 @@ test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 탓으�
   p.currentTrack = tracks.direct("https://files.test/a.flac");
   behavior.stream = () => ({ url: "https://files.test/a.flac", platform: "direct" });
   behavior.directStream = () => directBody();
-  behavior.seekDirect = () => ({ ok: true, layout: directLayout({ format: "flac", inputSeek: false, zeros: 0 }) });
+  behavior.seekDirect = () => ({ ok: true, layout: directLayout({ format: "flac", clock: "stream", zeros: 0 }) });
   behavior.chunked = (opts) => {
     if (opts.startByte) throw Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true });
   };
@@ -696,7 +711,7 @@ test("moov가 뒤에 있는 mp4를 처음부터: 검증값이 있으면 moov를 
   p.currentTrack = tracks.direct("https://files.test/a.m4a");
   behavior.stream = () => ({ url: "https://files.test/a.m4a", platform: "direct" });
   behavior.directStream = () => bodyOf(file, '"v1"');
-  behavior.seekDirect = (q) => ({ ok: true, layout: { format: "mp4", head: Buffer.from("MOVED"), zeros: 0, startByte: q.fromStart ? mdatStart + 8 : -1, endByte: mdatStart + 8 + 300_000, startedAtMs: 0, inputSeek: false, expectStart: null, durationMs: 0 } });
+  behavior.seekDirect = (q) => ({ ok: true, layout: { format: "mp4", head: Buffer.from("MOVED"), zeros: 0, startByte: q.fromStart ? mdatStart + 8 : -1, endByte: mdatStart + 8 + 300_000, startedAtMs: 0, clock: "stream", expectStart: null, durationMs: 0 } });
 
   assert.equal((await playOnce(p)).ok, true);
   assert.equal(calls.directSeeks[0].fromStart, true);

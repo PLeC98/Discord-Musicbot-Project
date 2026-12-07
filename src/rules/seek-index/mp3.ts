@@ -124,7 +124,7 @@ function* planMp3(head: Buffer, ctx: PlanContext): Plan {
   const startedAtMs = ((best.k * one.spf - drop) / one.rate) * 1000;
   if (startedAtMs < 0) return near();
   const header = window.subarray(best.at - from, best.at - from + 4);
-  return { ok: true, layout: { format: "mp3", head: Buffer.alloc(0), zeros: 0, startByte: best.at, endByte: audioEnd, startedAtMs, inputSeek: false, expectStart: sameBytes(header), durationMs } };
+  return { ok: true, layout: { format: "mp3", head: Buffer.alloc(0), zeros: 0, startByte: best.at, endByte: audioEnd, startedAtMs, clock: "stream", expectStart: sameBytes(header), durationMs } };
 }
 
 export { planMp3 };

@@ -182,7 +182,7 @@ function* planFlac(head: Buffer, ctx: PlanContext): Plan {
     empty: L.player.flacNoFrame(),
   });
   if (!("head" in found)) return fail(found);
-  return { ok: true, layout: { format: "flac", head: headerOf(info), zeros: 0, startByte: found.byte, endByte: ctx.totalBytes, startedAtMs: (found.at / info.rate) * 1000, inputSeek: false, expectStart: sameBytes(found.head), durationMs } };
+  return { ok: true, layout: { format: "flac", head: headerOf(info), zeros: 0, startByte: found.byte, endByte: ctx.totalBytes, startedAtMs: (found.at / info.rate) * 1000, clock: "stream", expectStart: sameBytes(found.head), durationMs } };
 }
 
 /** 내보낼 헤더: fLaC와 마지막 블록 플래그를 설정한 STREAMINFO 하나 */

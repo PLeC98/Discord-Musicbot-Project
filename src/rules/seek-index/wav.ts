@@ -70,7 +70,7 @@ function layoutOf(header: Buffer, fmt: Format, dataStart: number, dataEnd: numbe
   const head = Buffer.from(header);
   head.writeUInt32LE(dataStart - 8 + remain, 4); // RIFF
   head.writeUInt32LE(remain, dataStart - 4); // data
-  return { ok: true, layout: { format: "wav", head, zeros: 0, startByte, endByte: startByte + remain, startedAtMs: (frame / fmt.rate) * 1000, inputSeek: false, expectStart: null, durationMs } };
+  return { ok: true, layout: { format: "wav", head, zeros: 0, startByte, endByte: startByte + remain, startedAtMs: (frame / fmt.rate) * 1000, clock: "stream", expectStart: null, durationMs } };
 }
 
 export { planWav };

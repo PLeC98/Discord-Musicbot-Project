@@ -11,6 +11,7 @@ import { Readable } from "node:stream";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { seekDirect, type DirectSeekRequest } from "../../src/media/seek-start.ts";
+import type { Layout } from "../../src/rules/seek-index/plan.ts";
 import { openChunkedStream, type RangeFetch } from "../../src/media/chunked-stream.ts";
 import { withLead } from "../../src/media/lead-stream.ts";
 import { moovAtEnd } from "../../src/rules/seek-index/mp4.ts";
@@ -43,6 +44,8 @@ const MAKE: Record<string, string[]> = {
   "a.flac": [...tone(44100), "-c:a", "flac"],
   "opus.ogg": [...tone(48000), "-c:a", "libopus", "-b:a", "96k", "-f", "ogg"],
   "vorbis.ogg": [...tone(44100), "-c:a", "libvorbis", "-q:a", "4", "-f", "ogg"],
+  // 짧은 소리가 되풀이돼 Vorbis가 짧은 블록과 긴 블록을 섞어 쓴다(패킷 길이가 페이지마다 다르다)
+  "blocks.ogg": ["-f", "lavfi", "-i", "anoisesrc=c=pink:d=120:r=44100:a=0.5,volume='if(lt(mod(t,0.37),0.02),1,0.03)':eval=frame", "-ac", "2", "-c:a", "libvorbis", "-q:a", "5", "-f", "ogg"],
   "front.m4a": [...tone(44100), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"],
   "back.m4a": [...tone(44100), "-c:a", "aac", "-b:a", "128k"],
   "alac.m4a": [...tone(44100), "-c:a", "alac"],
@@ -82,6 +85,9 @@ function fileFetch(file: Buffer, { status = 206, etag = '"v1"' } = {}) {
 }
 
 const HEAD = 64 * 1024;
+type ClockArgs = { inputSeekMs?: number; countSamples?: boolean };
+/** 재생(media/playback-input)처럼 계획의 clock을 ffmpeg 인자로 바꾼다 */
+const clockArgs = (layout: Layout): ClockArgs => ({ inputSeekMs: layout.clock === "source" ? layout.startedAtMs : 0, countSamples: layout.clock === "samples" });
 const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRequest> = {}): DirectSeekRequest => ({ url: "https://files.test/a", head: file.subarray(0, HEAD), totalBytes: file.length, startMs: 90_500, chunkBytes: 16 * 1024, ifRange: '"v1"', fetchImpl, ...over });
 
 /**
@@ -89,15 +95,18 @@ const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRe
  * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim). 출력 쪽 -ss도 샘플 하나 안으로 맞지만 리샘플 위상이 달라 파형이 조금 다르고,
  * 사인 스윕은 짧은 구간에서 거의 주기적이라 상관계수가 이웃 주기(수 ms)에서 가장 커질 수 있다. 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
  */
-function pcmOf(stream: Readable | string, seekMs: number, inputSeekMs = 0): Promise<Buffer> {
+function pcmOf(stream: Readable | string, seekMs: number, clock: ClockArgs = {}): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const args = buildFfmpegArgs({ inputSeekMs });
+    const args = buildFfmpegArgs(clock);
     // 기준은 파일 경로로 연다(moov가 뒤에 있는 mp4는 파이프로 읽히지 않는다)
     if (typeof stream === "string") {
       for (const flag of ["-protocol_whitelist", "-format_whitelist"]) args.splice(args.indexOf(flag), 2);
       args[args.indexOf("pipe:0")] = stream;
     }
-    args.splice(args.indexOf("-f", args.indexOf("-i") + 2), 0, "-af", `atrim=start=${(seekMs / 1000).toFixed(6)},asetpts=PTS-STARTPTS`);
+    // 재생 인자에 필터가 있으면(시각을 샘플 수로 다시 매김) 그 필터 뒤에서 자른다
+    const af = args.indexOf("-af");
+    const before = af >= 0 ? `${args.splice(af, 2)[1]},` : "";
+    args.splice(args.indexOf("-f", args.indexOf("-i") + 2), 0, "-af", `${before}atrim=start=${(seekMs / 1000).toFixed(6)},asetpts=PTS-STARTPTS`);
     const child = spawnFfmpeg(args, "probe", { killOnStdoutClose: false });
     const chunks: Buffer[] = [];
     let got = 0;
@@ -145,6 +154,7 @@ const SOUND: Array<[string, string]> = [
   ["a.flac", "flac"],
   ["opus.ogg", "ogg"],
   ["vorbis.ogg", "ogg"],
+  ["blocks.ogg", "ogg"],
   ["front.m4a", "mp4"],
   ["back.m4a", "mp4"],
   ["alac.m4a", "mp4"],
@@ -174,7 +184,7 @@ for (const [name, format] of SOUND) {
       assert.ok(asked.length <= 6, `${name} 요청 ${asked.length}`);
       const base = { url: "https://files.test/a", totalBytes: file.length, chunkSize: 64 * 1024, fetchImpl: fileFetch(file).fetchImpl };
       const opened = await openChunkedStream({ ...base, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
-      const indexed = await pcmOf(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, layout.inputSeek ? layout.startedAtMs : 0);
+      const indexed = await pcmOf(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, clockArgs(layout));
       const whole = await pcmOf(path.join(DIR, name), startMs);
       const { lagMs, corr } = bestLag(whole, indexed);
       // webm은 클러스터 시각이 ms 단위라 1ms까지(유튜브 경로와 같다)
@@ -230,9 +240,9 @@ test("오디오 트랙이 둘인 mp4는 열지 않는다(ffmpeg가 고르는 트
 });
 
 /** 재생과 같은 인자로 끝까지 푼다. 종료 코드, 풀린 바이트 수, stderr */
-function decodeAll(input: Readable | string, seekMs: number, inputSeekMs = 0): Promise<{ code: number | null; bytes: number; stderr: string }> {
+function decodeAll(input: Readable | string, seekMs: number, clock: ClockArgs = {}): Promise<{ code: number | null; bytes: number; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const args = buildFfmpegArgs({ seekMs, inputSeekMs });
+    const args = buildFfmpegArgs({ seekMs, ...clock });
     if (typeof input === "string") {
       for (const flag of ["-protocol_whitelist", "-format_whitelist"]) args.splice(args.indexOf(flag), 2);
       args[args.indexOf("pipe:0")] = input;
@@ -259,7 +269,7 @@ test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 오
     assert.ok(answer.ok, name);
     const { layout } = answer;
     const opened = await openChunkedStream({ url: "https://files.test/a", totalBytes: file.length, chunkSize: 64 * 1024, fetchImpl: fileFetch(file).fetchImpl, startByte: layout.startByte, endByte: layout.endByte, expectStart: layout.expectStart });
-    const indexed = await decodeAll(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, layout.inputSeek ? layout.startedAtMs : 0);
+    const indexed = await decodeAll(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, clockArgs(layout));
     const whole = await decodeAll(path.join(DIR, name), startMs);
     assert.equal(indexed.code, 0, `${name}: ${indexed.stderr}`);
     // 영상이 든 mp4는 앞선 영상 키프레임부터 읽어 0으로 채운 오디오 패킷의 디코딩 오류를 남긴다(종료 코드는 0)
