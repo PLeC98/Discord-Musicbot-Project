@@ -9,7 +9,6 @@ const build = {
   discordCardIconsWritten: ({ count, file }: { count: number; file: string }) => `그리는 이미지의 아이콘 ${count}개 → ${file}`,
   emojiGroupUnknown: ({ name }: { name: string }) => `분류 id가 없는 분류: ${name}. GROUP_IDS와 화면 문구표의 분류 이름에 추가 필요`,
   twemojiListUnread: () => `Twemoji 파일 목록을 읽지 못했다`,
-  emojiNoMatch: ({ group, code }: { group: string; code: string }) => `${group}:${code} (대응 없음)`,
   emojiNotRgi: ({ group, code }: { group: string; code: string }) => `${group}:${code} (RGI 아님)`,
   emojiListWritten: ({ language, total, kb, twemoji }: { language: string; total: number; kb: string; twemoji: string }) => `[${language}] 총 ${total}개, ${kb}KB, @discordapp/twemoji@${twemoji}`,
   emojiDropped: ({ language, count, items, more }: { language: string; count: number; items: string; more: string }) => `[${language}] 뺀 것 ${count}개: ${items}${more}`,

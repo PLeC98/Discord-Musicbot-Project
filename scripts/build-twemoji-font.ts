@@ -85,10 +85,16 @@ function ensureTools() {
   run(bin("python"), ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", ...Object.entries(TOOLS).map(([name, version]) => `${name}==${version}`)]);
 }
 
-/** emoji-test.txt를 인자로 받은 파일에서, 없으면 unicode.org에서 읽는다 */
+async function download(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw logTextError(L.build.emojiSourceFailed({ url, status: res.status }));
+  return res.text();
+}
+
+/** emoji-test.txt를 인자로 받은 파일에서 읽고, 없으면 unicode.org에서 받는다. Emoji 17.0부터는 유니코드 버전 폴더 아래에 있다 */
 async function emojiTest(): Promise<string> {
   const given = process.argv[2];
-  const text = given ? fs.readFileSync(given, "utf8") : await (await fetch(`https://unicode.org/Public/emoji/${EMOJI}/emoji-test.txt`)).text();
+  const text = given ? fs.readFileSync(given, "utf8") : await download(`https://www.unicode.org/Public/${EMOJI}.0/emoji/emoji-test.txt`);
   if (!new RegExp(`^# Version: ${EMOJI.replace(".", "\\.")}$`, "m").test(text)) throw logTextError(L.build.twemojiEmojiTestVersion({ emoji: EMOJI, twemoji: TWEMOJI }));
   const file = path.join(CACHE, "emoji-test.txt");
   fs.writeFileSync(file, text);
