@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 17;
+const RULE_VERSION = 18;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -548,7 +548,7 @@ const chapterTitles = (raw: Record<string, unknown>): string[] =>
 // 곡 번호로 보는 챕터 비율: 이 비율 이상이 1(또는 0)부터 하나씩 늘어나는 번호로 시작할 때만 번호다("7 Rings"는 곡 이름이다)
 const NUMBERED_SHARE = 0.8;
 const leadNumber = (title: string) => {
-  const n = /^\s*(\d{1,3})\s*[.)\]:-]/.exec(title)?.[1];
+  const n = /^\s*(\d{1,3})(?:\s*[.)\]:-]|\s+\S)/.exec(title)?.[1];
   return n === undefined ? null : Number(n);
 };
 const numbered = (titles: readonly string[]) => {
@@ -564,16 +564,22 @@ const numbered = (titles: readonly string[]) => {
 function chapterTexts(info: Pick<TrackInfo, "artists" | "album">, raw: Record<string, unknown>): Array<{ chapter: string; text: string; album: boolean }> {
   const titles = chapterTitles(raw);
   const artist = info.album !== null ? (info.artists[0] ?? null) : null;
+  const strip = numbered(titles);
   if (artist) {
     const kept = [...new Set(keptVersionsOf(info.album))];
     return titles.map((chapter) => {
-      const song = chapterSongOf(chapter);
+      const song = closeCut(chapterSongOf(chapter, strip));
       const add = kept.filter((v) => !song.toLowerCase().includes(v.toLowerCase()));
       return { chapter, text: `${artist} - ${song}${add.map((v) => ` (${v})`).join("")}`, album: true };
     });
   }
-  const strip = numbered(titles);
-  return titles.map((chapter) => ({ chapter, text: strip ? chapterSongOf(chapter) : chapter, album: false }));
+  return titles.map((chapter) => ({ chapter, text: closeCut(strip ? chapterSongOf(chapter, true) : chapter), album: false }));
+}
+
+// yt-dlp는 설명란의 챕터 줄에서 시각 바로 앞의 닫는 괄호와 따옴표를 떼어 낸다("편지 (밤의 테마", "\"여는 노래")
+function closeCut(text: string): string {
+  const s = text.replace(/^(["“])([^"”]*)["”]?/, "$2");
+  return (s.match(/\(/g) ?? []).length > (s.match(/\)/g) ?? []).length ? `${s})` : s;
 }
 
 function isMix(r: Read): boolean {

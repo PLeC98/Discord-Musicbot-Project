@@ -38,9 +38,9 @@ const ALL_DESC = new RegExp(String.raw`^(?:${COVER_DESC}\s*)+$`, "i");
 const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
 // 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
 const ORIGINAL_IN_TITLE = /(?:원곡|원작|原曲|original)\s*[:：]\s*/i;
-// 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed). 리믹스는 곡 카드가 없을 때만 파생이다
+// 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed, chopped and screwed). 리믹스는 곡 카드가 없을 때만 파생이다
 const DERIVED =
-  /패러디|팬영상|팬메이드|fan[- ]?made|parody|\bbootleg\b|\bmash-?up\b|マッシュアップ|매시업|音MAD|\bytpmv\b|(?:nightcore|daycore|sped\s?up|speed\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?)(?=\s*(?:$|[()[\]【】（）「」『』|/,+&\-–—~]|reverb|ver(?:sion)?\b|edit\b|remix\b|mix\b|official\b|audio\b|lyrics?\b|mv\b|m\/v|music\s+video|visuali[sz]er|tiktok|#))|\d(?:\.\d+)?\s*배속|\b(?:metal|rock|punk|8[- ]?bit|chiptune|music\s?box|epic|trap|dubstep|phonk|lo-?fi)\s+(?:version|edition|ver\b|remix|cover|arrangement|flip|style)|\bedit\s+audio\b|\baudio\s+edit\b|[([【]\s*(?:lo-?fi|8[- ]?bit|chiptune|karaoke)(?:\s+(?:version|ver\.?|remix|edit|flip|instrumental))?\s*[)\]】]|\bbut\s+(?:it'?s\s+|its\s+)?lo-?fi\b|\bkaraoke\s+(?:version|ver\b|instrumental|with\b)|[|｜]\s*karaoke\b|노래방|カラオケ/i;
+  /\bchopped\s*(?:&|and|[-']?n[-']?)\s*screwed\b|\bscrewed\s*(?:&|and|[-']?n[-']?)\s*chopped\b|\bchopped\s+not\s+slopped\b|패러디|팬영상|팬메이드|fan[- ]?made|parody|\bbootleg\b|\bmash-?up\b|マッシュアップ|매시업|音MAD|\bytpmv\b|(?:nightcore|daycore|sped\s?up|speed\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?)(?=\s*(?:$|[()[\]【】（）「」『』|/,+&\-–—~]|reverb|ver(?:sion)?\b|edit\b|remix\b|mix\b|official\b|audio\b|lyrics?\b|mv\b|m\/v|music\s+video|visuali[sz]er|tiktok|#))|\d(?:\.\d+)?\s*배속|\b(?:metal|rock|punk|8[- ]?bit|chiptune|music\s?box|epic|trap|dubstep|phonk|lo-?fi)\s+(?:version|edition|ver\b|remix|cover|arrangement|flip|style)|\bedit\s+audio\b|\baudio\s+edit\b|[([【]\s*(?:lo-?fi|8[- ]?bit|chiptune|karaoke)(?:\s+(?:version|ver\.?|remix|edit|flip|instrumental))?\s*[)\]】]|\bbut\s+(?:it'?s\s+|its\s+)?lo-?fi\b|\bkaraoke\s+(?:version|ver\b|instrumental|with\b)|[|｜]\s*karaoke\b|노래방|カラオケ/i;
 const REMIX = /\bremix\b|리믹스|リミックス/i;
 const AI = /#suno\b|\bsuno\b|\budio\b|#ai노래|ai로\s?(?:제작|만든)|ai\s?(?:song|cover|커버)|\bai[- ]?generated\b/i;
 // 원곡 소리에 영상만 붙인 것(번역 가사, 가사 영상, AMV, MMD)
@@ -60,7 +60,7 @@ const ANIME_LEAD = /^.*(?:』|」|主題歌|テーマソング|テーマ|挿入�
 // 괄호 안이 이것이면 지운다(영상 종류 표시)
 const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|animation|full\s*ver|remaster|performance|video|가사|자막|번역|歌詞|字幕|\bbga\b|\bsub\b|\bhd\b|\b4k\b|cover|커버|オリジナル|original|kor\s*\/\s*eng|eng\s*\/\s*jpn/i;
 // 버전 표기(곡 제목 대조와 합치기에서 뗀다)
-const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
+const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|screwed|slopped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
 
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
@@ -74,7 +74,7 @@ const ROUND = /[(（]([^()（）]*)[)）]/g;
 // 괄호 안을 같은 길이의 다른 문자로 마스킹한다. 괄호 안의 "/"와 " - "("(Live - Acoustic Room/LADbible)")로 제목을 나누지 않게 한다
 const masked = (s: string) => s.replace(/[(（[【][^)）\]】]*[)）\]】]/g, (m) => "\u0001".repeat(m.length));
 // 괄호 안이 버전 표기면 곡 제목에 남긴다(별칭이 아니다)
-const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|edit|mix|live|instrumental|inst|acoustic|tv\s?size|remaster(?:ed)?|full|short|karaoke|off\s?vocal|nightcore)\b/i;
+const VERSION_WORD = /\b(?:ver|version|remix|reprise|slowed|sped|screwed|slopped|edit|mix|live|instrumental|inst|acoustic|tv\s?size|remaster(?:ed)?|full|short|karaoke|off\s?vocal|nightcore)\b/i;
 
 type Script = "ja" | "ko" | "han" | "cyr" | "latin" | "none";
 const scriptOf = (s: string): Script => (/[぀-ヿ]/.test(s) ? "ja" : /[가-힣]/.test(s) ? "ko" : /[一-鿿]/.test(s) ? "han" : /[Ѐ-ӿ]/.test(s) ? "cyr" : /[a-z]/i.test(s) ? "latin" : "none");
@@ -290,7 +290,7 @@ const nameForms = (name: string, aliases: string[] = []) => [...new Set([name, .
 const same = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)))));
 
 // 따로 두는 버전(만든 사람이나 노래가 바뀐 것): 합치는 키에 남긴다. 괄호 전체가 리믹스 표기면 리믹스한 사람까지 남긴다(이름이 다른 리믹스는 다른 곡)
-const SPEED_WORD = String.raw`(?:nightcore|daycore|sped\s?up|speed\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?)(?=\s*(?:$|[()\[\]【】（）「」『』|/,+&\-–—~]|reverb|ver(?:sion)?\b|edit\b|remix\b|mix\b|official\b|audio\b|lyrics?\b|mv\b|m\/v|music\s+video|visuali[sz]er|tiktok|#))`;
+const SPEED_WORD = String.raw`(?:chopped\s*(?:&|and|[-']?n[-']?)\s*screwed|screwed\s*(?:&|and|[-']?n[-']?)\s*chopped|chopped\s+not\s+slopped|nightcore|daycore|sped\s?up|speed\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?)(?=\s*(?:$|[()\[\]【】（）「」『』|/,+&\-–—~]|reverb|ver(?:sion)?\b|edit\b|remix\b|mix\b|official\b|audio\b|lyrics?\b|mv\b|m\/v|music\s+video|visuali[sz]er|tiktok|#))`;
 const KEPT_VERSION = new RegExp(
   String.raw`(?<=[(\[【]\s*)(?:lo-?fi|8[- ]?bit|chiptune|mr)(?:\s+(?:version|ver\.?|remix|edit|flip))?(?=\s*[)\]】])|\blo-?fi\s+(?:version|ver\b|remix|flip)|\b8[- ]?bit\s+(?:version|ver\b)|\b${SPEED_WORD}|노래방|반주|(?<=[(\[【]\s*(?:official\s+)?)(?!(?:19|20)\d\d\s)[^()\[\]【】]{0,40}?\bremix\b(?:\s+by\s+[^()\[\]【】]{1,40})?(?=\s*[)\]】])|(?<!\b(?:19|20)\d\d\s*)\bremix\b|(?<=[(\[【|｜]\s*)karaoke\b|\bkaraoke(?=\s+(?:version|ver\b|instrumental|with\b))|\b(?:instrumental|inst|off\s?vocal|a\s?cappella|acapella|(?:english|korean|japanese|chinese|spanish)\s+(?:ver(?:sion)?|lyrics?)|eng\s?ver|jp\s?ver|kor?\s?ver)\b|리믹스|インスト|オフボーカル|カラオケ|日本語ver|한국어\s?ver|영어\s?ver`,
   "i",
@@ -776,8 +776,14 @@ const TRACK_NO = /^\s*\d{1,3}\s*[.)\]:-]\s*(?=\S)/;
 // 챕터 제목 끝의 타임스탬프("곡 03:15", "곡 (1:02:03)")
 const TRAILING_TIME = /(?<=\S)\s+[([]?\d{1,2}:\d{2}(?::\d{2})?[)\]]?\s*$/;
 
-/** 앨범 통째 영상의 챕터 제목에서 앞의 곡 번호와 끝의 타임스탬프를 뗀 곡 이름 */
-const chapterSongOf = (title: string) => title.replace(TRAILING_TIME, "").replace(TRACK_NO, "").trim();
+// 구두점 없는 곡 번호("01 새벽"). 챕터 대부분이 이어지는 번호로 시작할 때만 뗀다
+const BARE_TRACK_NO = /^\s*\d{1,3}\s+(?=\S)/;
+
+/** 앨범 통째 영상의 챕터 제목에서 앞의 곡 번호와 끝의 타임스탬프를 뗀 곡 이름. numbered: 챕터 대부분이 이어지는 번호로 시작해 구두점 없는 번호도 뗀다 */
+const chapterSongOf = (title: string, numbered = false) => {
+  const song = title.replace(TRAILING_TIME, "").replace(TRACK_NO, "");
+  return (numbered ? song.replace(BARE_TRACK_NO, "") : song).trim();
+};
 
 export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

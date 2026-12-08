@@ -152,4 +152,6 @@ test('밈 메들리("100 MEMES in 1 SONG"), 조회수 순위("Most Viewed")는 �
 test("앨범 챕터 제목은 앞의 곡 번호와 끝의 타임스탬프를 뗀다", () => {
   assert.equal(chapterSongOf("별이 지고 있다 03:15"), "별이 지고 있다");
   assert.equal(chapterSongOf("01. 새벽 (1:02:03)"), "새벽");
+  assert.equal(chapterSongOf("01 새벽"), "01 새벽", "구두점 없는 번호는 이어지는 번호일 때만 뗀다");
+  assert.equal(chapterSongOf("01 새벽", true), "새벽");
 });

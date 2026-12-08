@@ -340,6 +340,21 @@ test("챕터마다 판정할 텍스트: 믹스는 이어지는 곡 번호만 떼
       ["하늘빛 - 바람 (Instrumental)", true],
     ],
   );
+  const album2 = { artists: ["하늘빛"], album: "새벽" };
+  assert.deepEqual(
+    chapterTexts(album2, raw(["01 새벽", "02 바람", "03 편지", "04 골목", "05 여름밤"])).map((c) => c.text),
+    ["하늘빛 - 새벽", "하늘빛 - 바람", "하늘빛 - 편지", "하늘빛 - 골목", "하늘빛 - 여름밤"],
+    "구두점 없는 번호도 이어지면 곡 번호다",
+  );
+  assert.deepEqual(
+    chapterTexts(album2, raw(["7 Rings", "새벽", "바람", "편지", "골목"])).map((c) => c.text),
+    ["하늘빛 - 7 Rings", "하늘빛 - 새벽", "하늘빛 - 바람", "하늘빛 - 편지", "하늘빛 - 골목"],
+  );
+  assert.deepEqual(
+    chapterTexts(album2, raw(['"여는 노래', '"바람" Feat. 별빛', "편지 (밤의 테마", "새벽 (Live)"])).map((c) => c.text),
+    ["하늘빛 - 여는 노래", "하늘빛 - 바람 Feat. 별빛", "하늘빛 - 편지 (밤의 테마)", "하늘빛 - 새벽 (Live)"],
+    "yt-dlp가 떼어 낸 닫는 괄호와 따옴표",
+  );
 });
 
 test("20분이 넘고 챕터가 5개 이상인 영상은 한 곡이 아니다. 단, 챕터가 악장이면 한 작품이다", () => {
@@ -417,6 +432,14 @@ test("파생: 태그의 남의 이름 parody, 설명란 앞 다섯 줄의 곡 �
   assert.equal(yt("별빛 - 새벽 노래", "웃음 공장", { tags: ["하늘빛 parody"], cards: [songCard("새벽 노래", "별빛")] }).kind, "derivative");
   assert.equal(yt("하늘빛 - 새벽 노래", "리믹스 공장", { head: "새벽 노래 | Trap Remix", cards: [songCard("새벽 노래", "하늘빛")] }).kind, "derivative");
   assert.equal(yt("하늘빛 - 새벽 노래", "하늘빛", { head: "새벽 노래 | Trap Remix", cards: [songCard("새벽 노래", "하늘빛")] }).kind, "song", "본인 채널의 리믹스");
+});
+
+test("파생: chopped and screwed는 원곡 카드가 있어도 원곡 가수의 곡이 아니고, 표시는 버전으로 남는다", () => {
+  for (const title of ["하늘빛 - 새벽 노래 (Chopped & Screwed)", "하늘빛 - 새벽 노래 (Screwed and Chopped)", "하늘빛 - 새벽 노래 (Chopped Not Slopped)", "하늘빛 - 새벽 노래 CHOPPED-N-SCREWED"]) {
+    const j = yt(title, "느린 테이프", { cards: [songCard("새벽 노래", "하늘빛")] });
+    assert.deepEqual([j.kind, j.evidence, j.artists], ["derivative", "candidate", ["느린 테이프"]], title);
+  }
+  assert.equal(yt("하늘빛 - 새벽 노래 (Chopped & Screwed)", "느린 테이프", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래 (Chopped & Screwed)");
 });
 
 test("곡 카드 가수 이름 끝의 ft는 피처링 표시가 아니다", () => {

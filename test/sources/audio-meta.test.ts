@@ -86,6 +86,14 @@ test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 �
   assert.equal(kept?.chapters.length, 2);
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "0:00 첫 곡만 적었다" }), null)?.chapters, [], "설명란에 없는 시작이 하나라도 있으면 버린다");
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "" }), null)?.chapters, []);
+  assert.equal(youtubeMetaOf(info({ chapters, description: "녹음 3:20\n0:00 첫 곡\n3:20 둘째 곡" }), null)?.chapters.length, 2, "앞에 같은 시각이 다른 뜻으로 있어도 차례대로 다시 적혀 있으면 남긴다");
+  // 곡 길이 목록("곡 – 길이")을 yt-dlp가 시작 시각으로 읽으면 짧은 곡이 앞으로 간다
+  const lengths = [
+    { start_time: 165, end_time: 167, title: "셋째 곡" },
+    { start_time: 167, end_time: 380, title: "둘째 곡" },
+    { start_time: 380, end_time: 2700, title: "첫 곡" },
+  ];
+  assert.deepEqual(youtubeMetaOf(info({ chapters: lengths, description: "첫 곡 – 6:20\n둘째 곡 – 2:47\n셋째 곡 – 2:45" }), null)?.chapters, [], "곡 길이 목록은 챕터가 아니다");
   // 설명란이 1:00부터 적으면 yt-dlp가 0초에 제목 없는 챕터를 끼운다(실제 영상에서 본 모양)
   const filled = [
     { start_time: 0, end_time: 60, title: "<Untitled Chapter 1>" },
