@@ -356,6 +356,62 @@ test("커버의 부른 사람: 조각에서 읽은 이름은 채널이나 설명
   assert.deepEqual(judge("새벽 노래 - 원곡자 (하늘빛 ft. 별빛 acoustic cover)", "하늘빛").artists, ["하늘빛", "별빛"]);
 });
 
+const yt = (title: string, channel: string, o: { head?: string; cards?: unknown[]; category?: string; tags?: string[]; ms?: number } = {}) => judgeTrack(input({ raw: { v: 3, title, channel, tags: o.tags ?? [], descriptionHead: o.head ?? "", credits: [], cards: o.cards ?? [], category: o.category ?? "Music" }, rawSource: "yt-dlp", lengthMs: o.ms ?? 200_000 }));
+const songCard = (title: string, artist: string) => ({ title, subtitle: artist, secondary: "", kind: "song" });
+const personCard = (name: string, about: string) => ({ title: name, subtitle: about, secondary: null, kind: "entity" });
+const got = (j: ReturnType<typeof judgeTrack>) => [j.kind, j.evidence, j.artists, j.title];
+
+test("보컬 합성 곡: 남의 곡이라고 밝혔거나 남이 만든 영상이면 가수를 비운 후보, 재업로드 표시나 빈 설명란은 올린 사람이 후보", () => {
+  assert.deepEqual(got(yt("【初音ミク】새벽 노래【Original】", "보컬 보관소", { head: "Credits to the owner" })), ["song", "none", [], "새벽 노래"]);
+  assert.deepEqual(yt("【初音ミク】새벽 노래 MMD", "하늘빛", { head: "모델: 누구" }).artists, []);
+  assert.deepEqual(got(yt("【KAITO】새벽 노래(オリジナル曲)", "하늘빛")), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("【KAITO】새벽 노래(オリジナル曲)", "하늘빛", { head: "作詞作曲：하늘빛" })), ["song", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("【初音ミク】새벽 노래 (Re-upload)", "하늘빛", { head: "作曲：하늘빛" })), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
+});
+
+test('"곡 - 작곡가 feat. 채널"은 설명란의 작곡가 크레딧이 뒷받침할 때만 뒤집는다', () => {
+  assert.deepEqual(got(yt("새벽 노래 - 하늘빛 feat. 별빛", "별빛", { head: "◆Lyrics & Music:하늘빛\n◆Vocal:별빛" })), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("하늘빛 - 새벽 노래 (feat. 별빛)", "별빛")), ["song", "candidate", ["하늘빛"], "새벽 노래"], "피처링한 사람의 채널");
+  assert.deepEqual(got(yt("하늘빛 - 새벽 노래 feat. 별빛", "별빛", { head: "Music: 하늘빛" })), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
+});
+
+test("곡 카드와 설명란: 올린 사람의 음악 크레딧, 설명란의 커버 표시, by 뒤의 부른 사람, 유닛 이름, 쉼표가 든 사람 카드", () => {
+  assert.deepEqual(got(yt("새벽 노래", "하늘빛", { head: "音楽　하늘빛\nイラスト　누구", cards: [songCard("새벽 노래", "별빛")] })), ["song", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(yt("새벽 노래", "하늘빛", { head: "Music: 별빛", cards: [songCard("새벽 노래", "별빛")] }).artists, ["별빛"], "크레딧이 남이면 카드");
+  assert.deepEqual(got(yt("별빛「새벽 노래」", "애니 공식", { head: "별빛がカバーした「새벽 노래」", cards: [songCard("새벽 노래", "하늘빛")] })), ["cover", "confirmed", ["별빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("별빛「새벽 노래」", "애니 공식", { cards: [songCard("새벽 노래", "하늘빛")] })), ["song", "confirmed", ["하늘빛"], "새벽 노래"], "커버 표시가 없으면 카드");
+  assert.deepEqual(got(yt("하늘빛 - 새벽 노래 by 별빛", "별빛", { cards: [songCard("새벽 노래", "하늘빛")] })), ["cover", "confirmed", ["별빛"], "새벽 노래"]);
+  assert.equal(yt("하늘빛 - 새벽 노래 by 별빛", "노래 모음", { cards: [songCard("새벽 노래", "하늘빛")] }).evidence, "candidate");
+  const unit = (name: string) => yt(`SKY9 ${name} 'NOVA' Official Video`, "SKY9 WORLD", { category: "Entertainment", head: `SKY9 ${name} Debut Single 'NOVA'\n#SKY9 ${name}`, cards: [songCard("NOVA", "SKY9")] });
+  assert.deepEqual([unit("LITE").artists, unit("Lofi").artists], [["SKY9 LITE"], ["SKY9"]]);
+  assert.deepEqual(yt("Moon, The Rider - 새벽 노래", "음원 공방", { cards: [personCard("Moon, The Rider", "rapper")] }).artists, ["Moon, The Rider"]);
+});
+
+test("곡 하나가 아닌 영상: 패러디 모음, 음악과 무관한 사람 카드만 붙은 영상, 10분 넘는 단편 영화. 단편 영화 음악은 Score by가 후보", () => {
+  assert.equal(yt("Movie Parodies: 여름 특집", "웃음 방송", { category: "Comedy" }).kind, "not-music");
+  assert.deepEqual(got(yt("하늘빛 - Parodies", "하늘빛", { cards: [songCard("Parodies", "하늘빛")] })), ["song", "confirmed", ["하늘빛"], "Parodies"]);
+  assert.equal(yt("놀라운 골 장면", "축구 소식", { category: "Sports", cards: [personCard("김선수", "Footballer")] }).kind, "not-music");
+  assert.deepEqual(yt("하늘빛 - 새벽 노래 (Official MV)", "하늘빛", { category: "Entertainment", cards: [personCard("하늘빛", "Actress")] }).artists, ["하늘빛"], "본인 채널의 곡");
+  assert.equal(yt("별의 바다 | Full Short Film", "영화 공방", { category: "Film & Animation", ms: 15 * 60_000 }).kind, "unknown");
+  assert.equal(yt("별의 바다 | Full Short Film", "영화 공방", { category: "Film & Animation", ms: 3 * 60_000 }).kind, "song");
+  const score = yt("Empty Night Theme - Short Film Soundtrack", "영화 공방", { category: "Film & Animation", head: "Score By: 하늘빛", ms: 69_000 });
+  assert.deepEqual([score.evidence, score.artists, score.title, score.work], ["candidate", ["하늘빛"], "Empty Night Theme", null]);
+});
+
+test("작품의 곡: 설명란에 가수 자리가 작품으로 적혀 있으면 작품, 게임 오프닝 영상은 主題歌「곡」이 곡이다", () => {
+  const work = yt("Mecha Land - 새벽 노래", "애니 모음", { head: "Anime: Mecha Land" });
+  assert.deepEqual([work.artists, work.title, work.work], [[], "새벽 노래", "Mecha Land"]);
+  assert.deepEqual(yt("Mecha Land - 새벽 노래", "애니 모음", { head: "Anime: 다른 작품" }).artists, ["Mecha Land"]);
+  const op = yt("별의 바다 OPムービー", "별의 바다 공식", { category: "Gaming", head: "作曲：하늘빛\n主題歌「새벽 노래」" });
+  assert.deepEqual([op.evidence, op.artists, op.title, op.work], ["confirmed", ["하늘빛"], "새벽 노래", "별의 바다"]);
+});
+
+test("파생: 태그의 남의 이름 parody, 설명란 앞 다섯 줄의 곡 이름과 Remix", () => {
+  assert.equal(yt("별빛 - 새벽 노래", "웃음 공장", { tags: ["하늘빛 parody"], cards: [songCard("새벽 노래", "별빛")] }).kind, "derivative");
+  assert.equal(yt("하늘빛 - 새벽 노래", "리믹스 공장", { head: "새벽 노래 | Trap Remix", cards: [songCard("새벽 노래", "하늘빛")] }).kind, "derivative");
+  assert.equal(yt("하늘빛 - 새벽 노래", "하늘빛", { head: "새벽 노래 | Trap Remix", cards: [songCard("새벽 노래", "하늘빛")] }).kind, "song", "본인 채널의 리믹스");
+});
+
 test("곡 카드 가수 이름 끝의 ft는 피처링 표시가 아니다", () => {
   const card = [{ title: "새벽", subtitle: "Craft Lantern", secondary: "", kind: "song" }];
   const info = judgeTrack(input({ raw: { v: 3, title: "Craft Lantern - 새벽 (Official Video)", channel: "Craft Lantern", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));

@@ -4,8 +4,8 @@
 // 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 읽고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
 // 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
 
-/** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다 */
-const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|ナースロボ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠/i;
+/** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다. KAITO, MEIKO는 사람 이름과 겹쳐 【】, [] 머리표일 때만 본다 */
+const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|ナースロボ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠|[【[]\s*(?:KAITO|MEIKO)\b/i;
 /** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름들뿐이면(、나 &로 여럿을 이어도) 가수가 아니라 보컬 합성 음원이다. 뒤의 SV, AI, V4X 같은 버전 표시는 떼고 본다 */
 const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower|ナースロボ[_＿]?タイプ[TＴ])(?:\s*(?:SV|AI|NT|V\d+X?))?$/i;
 
@@ -528,12 +528,20 @@ const shapeBy = (t: string): Split | null => {
   // 괄호 안의 by("(made by 이름)")는 제목 형식이 아니다
   return m && !unclosed(m[1] as string) ? { title: m[1] as string, artist: m[2] as string, shape: "by" } : null;
 };
+// 작품 종류 단어("TVアニメ『작품』"의 앞쪽)
+const WORK_KIND_BEFORE = /(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|game|ドラマ|drama|movie|film)\s*$/i;
+// 제목 끝의 작품 안내("× TVアニメ『작품』")
+const WORK_TAIL = /\s*(?:[×x]\s*)?(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|ドラマ)\s*『([^』]+)』[^\s「」]*\s*$/i;
+// 밈 메들리("100 MEMES in 1 SONG")
+const MEME_MEDLEY = /\b\d+\s+(?:[a-z]+\s+){0,2}memes\b|\b\d+\s+\S+\s+in\s+(?:1|one)\s+songs?\b/i;
 const KAGI_NOISE = /^(?:\s|\||ミュージックビデオ|music\s*video|official|\bmv\b|m\/v|\bpv\b|video)+/i;
 // 「곡」이 있으면 그것이 곡이고(『』는 작품에 많이 쓴다), 바로 앞의 이름이 가수다. 앞에 아무것도 없으면 뒤의 첫 이름
 const shapeKagi = (t: string): Split | null => {
   // 중국어 제목은 《곡》이고 「」는 영화 이름에 쓰는 일이 많아 《》를 먼저 본다
   const m = /^(.*?)\s*《\s*(.+?)\s*》/.exec(t) ?? /^(.*?)\s*「\s*(.+?)\s*」/.exec(t) ?? /^(.*?)\s*『\s*(.+?)\s*』/.exec(t);
   if (!m) return null;
+  // 작품 종류 바로 뒤의 『』("TVアニメ『작품』")는 작품이다
+  if (m[0].endsWith("』") && WORK_KIND_BEFORE.test(m[1] as string)) return null;
   const lead = trim((m[1] as string).replace(ANIME_LEAD, "").replace(/^[∴\s]+/, ""));
   // 뒤의 이름은 영상 종류 표시("ミュージックビデオ", "MV")와 구분자를 건너뛴 첫 이름이고, 괄호 속 구성원은 뗀다.
   // 남은 것이 통째로 버전 표기("-full ver.-")면 이름이 없다(안에서 떼면 "BAND-MAID (Live ver.)"가 "BAND"가 된다)
@@ -573,6 +581,8 @@ const shapeSlash = (t: string, c: ReadContext): Split | null => {
   const title = m[1] as string;
   const side = splitFeat(m[2] as string).main;
   if (!c.cover && synthOnly(side)) return { artist: null, title, shape: "slash", vocalSynth: true };
+  // "가수 - 곡 / 채널 이름"(채널의 시리즈 이름)은 앞쪽을 다시 나눈다
+  if (/\s[-–—]\s/.test(title) && channelForms(c.channel).some((x) => variants(side).includes(x))) return { artist: null, title, shape: "slash" };
   const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
   return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
 };
@@ -624,9 +634,9 @@ function splitOf(t: string, context: ReadContext): Split {
   return inner?.artist ? { ...split, artist: inner.artist, title: inner.title } : split;
 }
 
-// "곡 - 가수" 순서: 앞쪽이 채널과 다르고 뒤쪽이 채널과 같으면 뒤집는다
+// "곡 - 가수" 순서("곡 - 가수 / 영제"도): 앞쪽이 채널과 다르고 뒤쪽이 채널과 같으면 뒤집는다
 function swapIfReversed(out: TitleRead, channel: string | null) {
-  if (!out.artists.length || !out.title || out.shape !== "dash") return;
+  if (!out.artists.length || !out.title || (out.shape !== "dash" && out.shape !== "slash")) return;
   const ch = channelForms(channel);
   if (same(nameForms(out.artists[0] as string, out.artistAliases), ch) || !variants(out.title).some((v) => ch.includes(v))) return;
   const artist = out.title;
@@ -645,7 +655,7 @@ function leadTag(tag: string | null, channel: string | null): string | null {
 function readTitle(rawTitle: string, channel: string | null, { cover = false, tags = [] as string[] } = {}): TitleRead {
   const out: TitleRead = { artists: [], artistAliases: [], featured: [], title: null, titleAliases: [], work: null, original: null, vocalSynth: false, performers: [], guessedPerformers: [], sideKnown: false, shape: "none" };
   const cleaned = cleanTitle(rawTitle, channel, cover, out);
-  const t = dropChannelSegments(cleaned.t, channel);
+  const t = dropChannelSegments(cutWorkTail(cleaned.t, out), channel);
   const context: ReadContext = { raw: rawTitle, channel, cover, tags };
   const split = splitOf(t, context);
   out.shape = split.shape;
@@ -664,8 +674,38 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
     out.artistAliases = names.flatMap((a) => a.aliases);
   }
   swapIfReversed(out, channel);
+  tailBracketSong(out, rawTitle, channel);
+  bgmSlashSong(out, rawTitle);
   out.titleAliases = [...new Set(out.titleAliases.filter((a) => a && a !== out.title))];
   return out;
+}
+
+// 제목 끝의 "× TVアニメ『작품』" 같은 작품 안내는 곡이 아니라 작품이다. 작품은 out.work에 넣고 뗀 제목을 돌려준다
+function cutWorkTail(text: string, out: TitleRead): string {
+  const m = WORK_TAIL.exec(text);
+  if (!m || !trim(text.slice(0, m.index))) return text;
+  out.work = trim(m[1]);
+  return text.slice(0, m.index);
+}
+
+// "배경음악 설명 문구 // 곡": 앞쪽이 배경음악 라이브러리의 설명이면 뒤쪽이 곡이다
+function bgmSlashSong(out: TitleRead, rawTitle: string): void {
+  const slashes = rawTitle.split(/\s\/\/\s/);
+  if (slashes.length !== 2 || !BGM_DESC.test(slashes[0] as string) || BGM_DESC.test(slashes[1] as string)) return;
+  out.title = trim(slashes[1]);
+  out.artists = [];
+}
+
+const BGM_DESC = /\b(?:background\s+music|bgm|music\s+for\s+(?:videos?|vlogs?|youtube|creators)|royalty[- ]free|no\s+copyright|copyright[- ]free)\b/i;
+// 읽은 곡 제목이 문장("리코더로 불어봤습니다")이나 보컬 합성 음원 이름뿐이면 끝의 【곡】이 곡이다
+const SENTENCE_END = /(?:습니다|봤다|봤어요|해봄|했다|했어요|てみた|てみました|ました)\s*$/;
+function tailBracketSong(out: TitleRead, rawTitle: string, channel: string | null): void {
+  const title = trim(out.title);
+  const synthOnly = VOCAL_SYNTH.test(title) && !trim(title.replace(VOCAL_SYNTH, "").replace(/[(（][^)）]*[)）]/g, ""));
+  if (!title || !(SENTENCE_END.test(title) || synthOnly)) return;
+  const inner = trim(/【([^】]+)】\s*(?:#.*)?$/.exec(rawTitle)?.[1]);
+  if (!inner || NOISE_IN.test(inner) || VERSION_WORD.test(inner) || VOCAL_SYNTH.test(inner) || COVER.test(inner) || variants(inner).some((v) => channelForms(channel).includes(v))) return;
+  out.title = inner;
 }
 
 // 커버 제목에서 원곡자를 읽고 부른 사람 쪽 이름을 반환한다. split.title을 바꿀 수 있다
@@ -725,7 +765,7 @@ function marksOf(title: string, description: string): Marks {
     remix: REMIX.test(t),
     ai: AI.test(`${t}\n${head}`),
     soundOnly: SOUND_ONLY.test(t) || DANCE_TAG.test(t),
-    compilation: COMPILATION.test(t),
+    compilation: COMPILATION.test(t) || MEME_MEDLEY.test(t) || /\bmost\s+view(?:ed|s)?\b/i.test(t),
     album: ALBUM.test(t),
     notASong: NOT_A_SONG.test(t) || (STREAM_CLIP.test(t) && !SUNG.test(t)),
     vocalSynth: VOCAL_SYNTH.test(t) || VOCAL_SYNTH.test(head.slice(0, 400)),
@@ -735,8 +775,11 @@ function marksOf(title: string, description: string): Marks {
 // 앨범 챕터 제목 앞의 곡 번호("01. ", "1) ", "03 - "). 구두점이 없는 숫자("7 Rings")는 곡 이름이라 두고, 숫자로만 된 제목도 둔다
 const TRACK_NO = /^\s*\d{1,3}\s*[.)\]:-]\s*(?=\S)/;
 
-/** 앨범 통째 영상의 챕터 제목에서 앞의 곡 번호를 뗀 곡 이름 */
-const chapterSongOf = (title: string) => title.replace(TRACK_NO, "").trim();
+// 챕터 제목 끝의 타임스탬프("곡 03:15", "곡 (1:02:03)")
+const TRAILING_TIME = /(?<=\S)\s+[([]?\d{1,2}:\d{2}(?::\d{2})?[)\]]?\s*$/;
+
+/** 앨범 통째 영상의 챕터 제목에서 앞의 곡 번호와 끝의 타임스탬프를 뗀 곡 이름 */
+const chapterSongOf = (title: string) => title.replace(TRAILING_TIME, "").replace(TRACK_NO, "").trim();
 
 export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, cleanRecordingTitle, marksOf, stripVersion, keptVersionOf, mergeTitle, nameKey, splitFeat } from "../../src/rules/track-title.ts";
+import { readTitle, cleanRecordingTitle, marksOf, stripVersion, keptVersionOf, mergeTitle, nameKey, splitFeat, chapterSongOf } from "../../src/rules/track-title.ts";
 
 const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
   const t = readTitle(title, channel, { cover });
@@ -121,4 +121,37 @@ test("피처링 표시: 로마자 단어 끝의 ft(Craft Lantern, Swift Harbor)�
   assert.deepEqual(splitFeat("Swift Harbor ft. Moon Rider"), { main: "Swift Harbor", feat: ["Moon Rider"] });
   assert.deepEqual(splitFeat("하늘빛feat.별빛"), { main: "하늘빛", feat: ["별빛"] });
   assert.deepEqual(splitFeat("A (feat. B)"), { main: "A", feat: ["B"] });
+});
+
+test('슬래시 뒤가 채널 이름이면 시리즈 이름이라 앞의 "가수 - 곡"을 나누고, "곡 - 채널 / 영제"는 뒤집는다', () => {
+  assert.deepEqual(read("하늘빛 - 새벽 노래 / 첫 무대", "첫 무대"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
+  assert.deepEqual(read("새벽 노래 / 하늘빛", "하늘빛").artists, ["하늘빛"], "앞에 대시가 없으면 곡 / 가수다");
+  assert.deepEqual([read("새벽 노래 - 하늘빛 / Dawn Song", "하늘빛").artists, read("새벽 노래 - 하늘빛 / Dawn Song", "하늘빛").title], [["하늘빛"], "새벽 노래"]);
+});
+
+test('제목 끝의 "× TVアニメ『작품』"는 작품이고, 작품 종류 바로 뒤의 『』는 곡이 아니다', () => {
+  assert.deepEqual(read("하늘빛 - 새벽 노래 × TVアニメ『별의 바다』", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: "별의 바다", vocalSynth: false });
+  assert.notEqual(read("TVアニメ『별의 바다』 노래 영상", "애니 공식").title, "별의 바다");
+});
+
+test("읽은 곡 이름이 문장이면 끝 【곡】이 곡이고, '배경음악 설명 // 곡' 제목은 뒤쪽이 곡이다", () => {
+  assert.equal(read("리코더로 불어봤습니다【새벽 노래】", "하늘빛").title, "새벽 노래");
+  assert.deepEqual([read("Royalty Free Music // 푸른 하늘", "음원 공방").artists, read("Royalty Free Music // 푸른 하늘", "음원 공방").title], [[], "푸른 하늘"]);
+});
+
+test("KAITO, MEIKO는 머리표일 때만 보컬 합성 표시다", () => {
+  assert.equal(marksOf("【KAITO】새벽 노래", "").vocalSynth, true);
+  assert.equal(marksOf("Kaito - 새벽 노래", "").vocalSynth, false);
+  assert.deepEqual(read("Kaito - 새벽 노래", "Kaito").artists, ["Kaito"]);
+});
+
+test('밈 메들리("100 MEMES in 1 SONG"), 조회수 순위("Most Viewed")는 모음이다', () => {
+  assert.equal(marksOf("100 MEMES in 1 SONG", "").compilation, true);
+  assert.equal(marksOf("Top 10 Most Viewed Songs", "").compilation, true);
+  assert.equal(marksOf("Song 2", "").compilation, false);
+});
+
+test("앨범 챕터 제목은 앞의 곡 번호와 끝의 타임스탬프를 뗀다", () => {
+  assert.equal(chapterSongOf("별이 지고 있다 03:15"), "별이 지고 있다");
+  assert.equal(chapterSongOf("01. 새벽 (1:02:03)"), "새벽");
 });
