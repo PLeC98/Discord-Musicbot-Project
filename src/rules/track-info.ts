@@ -457,9 +457,9 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
   ).map((n) => nameAndAliases(n));
   const C = cardNames.map((n) => n.name).filter(Boolean);
   const known = [...C, ...personNames];
-  const read = creditFlip(reorient(readTitle(r.title, r.channel, { cover: marks.cover || marks.played, tags: r.tags }), known, card), r);
+  const read = creditFlip(reorient(seriesSlash(readTitle(r.title, r.channel, { cover: marks.cover || marks.played, tags: r.tags }), r.channel, C), known, card), r);
   const knownForms = [...personForms, ...C.flatMap((n) => nameForms(n))];
-  // 제목에서 쉼표로 나뉜 이름도 이어 붙인 것이 사람 카드나 곡 카드의 이름이면 하나다
+  // 제목에서 쉼표로 나뉜 이름도 이어 붙여 사람 카드, 채널, 곡 카드의 이름과 같으면 하나로 본다
   const joined = read.artists.join(", ");
   if (read.artists.length > 1 && nameForms(joined).some((f) => knownForms.includes(f))) read.artists = [joined];
   const t = { ...read, artists: splitKnown(read.artists, knownForms) };
@@ -500,6 +500,17 @@ function cardTied({ r, t, card, C, Cforms, Uforms, Tforms }: { r: Read; t: Title
 // 배경음악일 수 있는 영상. 음악 카테고리, 가사와 번역 영상, 곡을 내세우는 제목(feat., 보컬 합성, Song, OST)은 카드가 다른 언어 표기일 때가 많아(바이브와 VIBE, Yakusoku와 約束) 배경음악으로 보지 않는다
 // 쇼츠는 음악 분류여도 배경음악을 깐 잡담이 많다
 const mayBeBgm = (r: Read, marks: Marks) => (!/music/i.test(r.category) || isShort(r)) && !marks.soundOnly && !marks.vocalSynth && !MUSIC_WORD.test(r.title) && !/\b(?:ft|feat)\b/i.test(r.title);
+
+// "가수 - 곡 / 채널 이름"(채널의 시리즈 이름): 슬래시 뒤가 채널이어도 곡 카드의 가수가 채널과 다르면 앞쪽을 다시 나눈다.
+// 곡 카드가 없거나 카드의 가수가 채널과 같으면 본인 채널의 "곡 - 부제 / 가수"일 수 있어 그대로 둔다
+function seriesSlash(t: TitleRead, channel: string, C: string[]): TitleRead {
+  if (t.shape !== "slash" || !t.title || !/\s[-–—]\s/.test(t.title) || !C.length) return t;
+  const ch = channelForms(channel);
+  const isChannel = (name: string) => variants(name).some((v) => ch.includes(v));
+  if (!t.artists.some(isChannel) || C.some(isChannel)) return t;
+  const inner = readTitle(t.title, channel);
+  return inner.artists.length ? inner : t;
+}
 
 // "곡 - 가수" 순서의 제목: 곡 자리의 이름이 카드의 가수나 사람 카드이고 가수 자리는 아니면(또는 가수 자리가 카드의 곡 제목이면) 뒤집는다
 function reorient(t: TitleRead, known: string[], card: Card | null): TitleRead {
@@ -908,7 +919,7 @@ const OP_VIDEO = /\s*(?:\b(?:OP|ED)\b\s*(?:ムービー|movie|映像)?|(?:オー
 const CREDIT_OWNER = /\bcredits?\s+(?:goes?\s+)?to\s+(?:the\s+)?(?:owner|original|creator|artist|rightful)/i;
 // 설명란의 음악 크레딧 줄("音楽 이름", "作曲：이름", "Lyrics & Music: 이름")의 이름
 function musicCredits(r: Read): string[] {
-  const re = /^\s*[■◆●・*★☆-]?\s*(?:音楽|曲|作曲|作詞\s*[・/&＆]?\s*作曲|music(?:\s*(?:&|and|\/)\s*(?:lyrics?|words))?|(?:lyrics?|words)\s*(?:&|and|\/)\s*music|song)\s*(?:[:：/／]|[ \u3000]{1,3})\s*(.+)$/gim;
+  const re = /^\s*[■◆●・*★☆-]?\s*(?:音楽|曲|作曲|作詞\s*[・/&＆]?\s*作曲|music(?:\s*(?:&|and|\/)\s*(?:lyrics?|words))?|(?:lyrics?|words)\s*(?:&|and|\/)\s*music)\s*(?:[:：/／]|[ \u3000]{1,3})\s*(.+)$/gim;
   return [...r.head.matchAll(re)].map((m) => trim((m[1] as string).replace(/\s*(?:https?:\/\/|@|\(|（|【).*$/, ""))).filter(Boolean);
 }
 function uploaderCredited(c: Ctx): boolean {

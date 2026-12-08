@@ -385,6 +385,13 @@ test("곡 카드와 설명란: 올린 사람의 음악 크레딧, 설명란의 �
   const unit = (name: string) => yt(`SKY9 ${name} 'NOVA' Official Video`, "SKY9 WORLD", { category: "Entertainment", head: `SKY9 ${name} Debut Single 'NOVA'\n#SKY9 ${name}`, cards: [songCard("NOVA", "SKY9")] });
   assert.deepEqual([unit("LITE").artists, unit("Lofi").artists], [["SKY9 LITE"], ["SKY9"]]);
   assert.deepEqual(yt("Moon, The Rider - 새벽 노래", "음원 공방", { cards: [personCard("Moon, The Rider", "rapper")] }).artists, ["Moon, The Rider"]);
+  assert.deepEqual(yt("Moon, The Rider - 새벽 노래 (Official Video)", "Moon, The Rider", { cards: [songCard("새벽 노래", "Moon, The Rider")] }).artists, ["Moon, The Rider"]);
+});
+
+test('"가수 - 곡 / 채널 이름"은 곡 카드의 가수가 채널과 다를 때만 앞쪽을 다시 나눈다', () => {
+  assert.deepEqual(got(yt("하늘빛 - 새벽 노래 / 첫 무대", "첫 무대", { cards: [songCard("새벽 노래", "하늘빛")] })), ["song", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("새벽 노래 - 두 번째 이야기 / 하늘빛", "하늘빛")), ["song", "confirmed", ["하늘빛"], "새벽 노래 - 두 번째 이야기"], "본인 채널의 곡 - 부제 / 가수");
+  assert.deepEqual(yt("새벽 노래 - 두 번째 이야기 / 하늘빛", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).artists, ["하늘빛"]);
 });
 
 test("곡 하나가 아닌 영상: 패러디 모음, 음악과 무관한 사람 카드만 붙은 영상, 10분 넘는 단편 영화. 단편 영화 음악은 Score by가 후보", () => {

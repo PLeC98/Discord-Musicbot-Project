@@ -123,9 +123,7 @@ test("피처링 표시: 로마자 단어 끝의 ft(Craft Lantern, Swift Harbor)�
   assert.deepEqual(splitFeat("A (feat. B)"), { main: "A", feat: ["B"] });
 });
 
-test('슬래시 뒤가 채널 이름이면 시리즈 이름이라 앞의 "가수 - 곡"을 나누고, "곡 - 채널 / 영제"는 뒤집는다', () => {
-  assert.deepEqual(read("하늘빛 - 새벽 노래 / 첫 무대", "첫 무대"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
-  assert.deepEqual(read("새벽 노래 / 하늘빛", "하늘빛").artists, ["하늘빛"], "앞에 대시가 없으면 곡 / 가수다");
+test('"곡 - 채널 / 영제"는 곡 - 가수 순서로 뒤집는다', () => {
   assert.deepEqual([read("새벽 노래 - 하늘빛 / Dawn Song", "하늘빛").artists, read("새벽 노래 - 하늘빛 / Dawn Song", "하늘빛").title], [["하늘빛"], "새벽 노래"]);
 });
 

@@ -581,8 +581,6 @@ const shapeSlash = (t: string, c: ReadContext): Split | null => {
   const title = m[1] as string;
   const side = splitFeat(m[2] as string).main;
   if (!c.cover && synthOnly(side)) return { artist: null, title, shape: "slash", vocalSynth: true };
-  // "가수 - 곡 / 채널 이름"(채널의 시리즈 이름)은 앞쪽을 다시 나눈다
-  if (/\s[-–—]\s/.test(title) && channelForms(c.channel).some((x) => variants(side).includes(x))) return { artist: null, title, shape: "slash" };
   const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
   return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
 };
