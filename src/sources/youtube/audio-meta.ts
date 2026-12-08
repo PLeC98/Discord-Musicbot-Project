@@ -19,9 +19,9 @@ const TAGS = 40;
 // 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄, 배경음악 라이브러리의 Track: 곡 줄)
 const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$|^\s*\W{0,2}\s*(?:track|song)(?:\s*name)?\s*[:：].*$/gim;
 
-/** 유튜브 음원 메타데이터. 필드 이름이나 구조, 뜻이 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다). v3부터 chapters는 업로더가 설명란에 적은 챕터뿐이고, v4부터 곡 길이 목록을 시각으로 읽은 것은 뺀다 */
+/** 유튜브 음원 메타데이터. 필드 이름이나 구조, 뜻이 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다). v3부터 chapters는 업로더가 설명란에 적은 챕터뿐이다 */
 type YoutubeMeta = {
-  v: 4;
+  v: 3;
   title: string | null;
   channel: string | null;
   channelId: string | null;
@@ -73,7 +73,7 @@ function youtubeMetaOf(info: Info, page: PageFacts | null): YoutubeMeta | null {
   if (info._type === "playlist" || typeof info.id !== "string") return null;
   const description = typeof info.description === "string" ? info.description : "";
   return {
-    v: 4,
+    v: 3,
     title: str(info.fulltitle) ?? str(info.title),
     channel: str(info.channel) ?? str(info.uploader),
     channelId: str(info.channel_id),

@@ -576,10 +576,17 @@ function chapterTexts(info: Pick<TrackInfo, "artists" | "album">, raw: Record<st
   return titles.map((chapter) => ({ chapter, text: closeCut(strip ? chapterSongOf(chapter, true) : chapter), album: false }));
 }
 
-// yt-dlp는 설명란의 챕터 줄에서 시각 바로 앞의 닫는 괄호와 따옴표를 떼어 낸다("편지 (밤의 테마", "\"여는 노래")
+// yt-dlp는 설명란의 챕터 줄에서 시각 바로 앞의 문장 부호를 모두 떼어 낸다("편지 (밤의 테마", "\"여는 노래").
+// 짝이 맞지 않는 여는 괄호만 닫고, 끝의 ?와 !는 원래 있었는지 알 수 없어 되살리지 않는다
+const CLOSER: Record<string, string> = { "(": ")", "[": "]", "（": "）", "「": "」", "『": "』", "【": "】" };
 function closeCut(text: string): string {
   const s = text.replace(/^(["“])([^"”]*)["”]?/, "$2");
-  return (s.match(/\(/g) ?? []).length > (s.match(/\)/g) ?? []).length ? `${s})` : s;
+  const open: string[] = [];
+  for (const ch of s) {
+    if (CLOSER[ch]) open.push(CLOSER[ch]);
+    else if (open.at(-1) === ch) open.pop();
+  }
+  return s + open.reverse().join("");
 }
 
 function isMix(r: Read): boolean {
