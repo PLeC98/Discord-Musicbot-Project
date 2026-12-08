@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, cleanRecordingTitle, marksOf, stripVersion } from "../../src/rules/track-title.ts";
+import { readTitle, cleanRecordingTitle, marksOf, stripVersion, keptVersionOf, mergeTitle, nameKey } from "../../src/rules/track-title.ts";
 
 const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
   const t = readTitle(title, channel, { cover });
@@ -82,4 +82,36 @@ test("녹음 제목: 괄호 속 영상 종류 표시와 보컬 합성 음원 표
   assert.equal(cleanRecordingTitle("【初音ミク】夜明けの歌"), "夜明けの歌");
   assert.equal(cleanRecordingTitle("夜明けの歌 (TV size)"), "夜明けの歌 (TV size)");
   assert.equal(cleanRecordingTitle("LEVEL9 -starlight-"), "LEVEL9 -starlight-");
+});
+
+test("따옴표: 단어 안의 아포스트로피(You’re)와 한 글자 축약('n')은 따옴표가 아니다", () => {
+  assert.equal(read("하늘빛 - 'You’re My Sky' Instrumental", "노래방 채널").title, "You’re My Sky");
+  assert.deepEqual(read("Rock 'n' Roll Night - 하늘빛", "하늘빛"), { artists: ["하늘빛"], title: "Rock 'n' Roll Night", work: null, vocalSynth: false });
+});
+
+test('" | " 조각 끝의 영상 종류 표시(Music Video, Lyric Video)와 "- 채널"은 뗀다', () => {
+  assert.equal(read("새벽 노래 | 바람 Music Video - 하늘빛 게임즈", "하늘빛 게임즈").title, "새벽 노래 | 바람");
+});
+
+test("커버: 괄호 속 Covered by 앞의 수식어도 커버 문구로 떼고, 꾸미는 말로 쓴 '연주하는'은 둔다", () => {
+  const t = readTitle("하늘빛 - 새벽 노래 Violin (Covered by 별빛 & 달빛)", "Violinist 별빛", { cover: true });
+  assert.deepEqual([t.performers, t.title], [["별빛 & 달빛"], "새벽 노래"]);
+  assert.equal(read("계산기로 연주하는 사람 공개", "채널", true).title, "계산기로 연주하는 사람 공개");
+});
+
+test("방송 클립(切り抜き)은 노래가 든 것만 빼고 곡이 아니다", () => {
+  assert.equal(marksOf("플릭 입력 도전 #切り抜き", "").notASong, true);
+  assert.equal(marksOf("새벽 노래 歌ってみた #切り抜き", "").notASong, false);
+});
+
+test("괄호 전체가 리믹스 표기면 리믹스한 사람까지 버전으로 남겨 이름이 다른 리믹스끼리 구분된다. 연도 리믹스는 리마스터처럼 합친다", () => {
+  assert.equal(keptVersionOf("새벽 노래 (바람 Remix)"), "바람 Remix");
+  assert.equal(keptVersionOf("새벽 노래 (Phonk Remix by 별빛)"), "Phonk Remix by 별빛");
+  assert.notEqual(nameKey(mergeTitle("새벽 노래 (바람 Remix)")), nameKey(mergeTitle("새벽 노래 (구름 Remix)")));
+  assert.equal(nameKey(mergeTitle("새벽 노래 (2019 Remix)")), nameKey(mergeTitle("새벽 노래")));
+});
+
+test('" | " 뒤의 소개 문구("Original Latin Song")는 곡 제목이 아니다', () => {
+  assert.equal(readTitle("새벽 노래 | Original Latin Song", "하늘빛").title, "새벽 노래");
+  assert.ok(readTitle("하늘빛 | Love Song", "별빛").title?.includes("Love Song"), "original이 없는 문구는 곡 이름일 수 있다");
 });

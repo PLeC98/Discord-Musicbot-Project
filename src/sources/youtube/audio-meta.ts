@@ -16,8 +16,8 @@ const DESCRIPTION_HEAD = 1000;
 const CREDIT_LINES = 40;
 const TAGS = 40;
 
-// 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄)
-const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$/gim;
+// 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄, 배경음악 라이브러리의 Track: 곡 줄)
+const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$|^\s*\W{0,2}\s*(?:track|song)(?:\s*name)?\s*[:：].*$/gim;
 
 /** 유튜브 음원 메타데이터. 필드 이름이나 구조, 뜻이 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다). v3부터 chapters는 업로더가 설명란에 적은 챕터뿐이다 */
 type YoutubeMeta = {

@@ -72,6 +72,11 @@ test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남�
   assert.equal(youtubeMetaOf({ _type: "playlist", id: "x" }, null), null);
 });
 
+test("크레딧 줄: 배경음악 라이브러리의 'Track: 곡', 'Song Name: 곡' 줄도 유지하고, 그 단어로 시작하는 문장은 제외한다", () => {
+  const description = `${"앞부분 ".repeat(300)}\n► Track: My Travel\nSong Name: Rain\nTracking number: 12\nSong of the week`;
+  assert.deepEqual(youtubeMetaOf(info({ description }), null)?.credits, ["► Track: My Travel", "Song Name: Rain"]);
+});
+
 test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 남긴다(유튜브가 자동으로 만든 챕터는 설명란에 없다)", () => {
   const chapters = [
     { start_time: 0, end_time: 200, title: "첫 곡" },
