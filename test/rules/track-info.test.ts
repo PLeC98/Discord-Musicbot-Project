@@ -382,6 +382,31 @@ const songCard = (title: string, artist: string) => ({ title, subtitle: artist, 
 const personCard = (name: string, about: string) => ({ title: name, subtitle: about, secondary: null, kind: "entity" });
 const got = (j: ReturnType<typeof judgeTrack>) => [j.kind, j.evidence, j.artists, j.title];
 
+test("커버의 부른 사람 읽기: 잘린 악단 이름, 수식어만 이은 말, 이름의 군더더기, 채널 이름 그대로인 이름, feat와 x로 이은 이름", () => {
+  assert.deepEqual(yt("새벽 노래 | Theme | Aurora String Quartet Cover", "Aurora String Quartet").artists, ["Aurora String Quartet"]);
+  assert.deepEqual(yt("새벽 노래 - 원곡자 (CELLO & PIANO COVER) - Skyline Duo", "Skyline Duo", { head: "Our cello & piano cover of 새벽 노래" }).artists, ["Skyline Duo"]);
+  assert.deepEqual(yt("새벽 노래 (원곡자) - Acoustic Cover by 하늘빛 - 4K Full Music Video", "하늘빛").artists, ["하늘빛"]);
+  assert.deepEqual(yt("새벽 노래 - 원곡자 (Cover by Tom & Lily)", "Tom & Lily").artists, ["Tom & Lily"]);
+  assert.deepEqual(yt("새벽 노래 - 원곡자 (cover by 하늘빛 x 별빛)", "하늘빛").artists, ["하늘빛", "별빛"]);
+  assert.deepEqual(yt("새벽 노래 - 원곡자 (cover by 하늘&바다 feat. 별빛)", "노래 모음").artists, ["하늘&바다", "별빛"]);
+  assert.deepEqual(got(yt("Night Sky x Morning Rain (Dark Cinematic Piano Cover)", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "Night Sky x Morning Rain"], "cinematic 은 영상 표시가 아니다");
+  assert.deepEqual(yt("새벽 노래 [8-Bit Remix] (어느 게임)", "하늘빛").artists, ["하늘빛"], "수식어는 리믹스한 사람이 아니다");
+});
+
+test("멤버 커버와 문장 제목, 악단 채널, 춤 커버", () => {
+  assert.deepEqual(yt("[Cover] SKY9 NOVA - 새벽 노래 (원곡 : 원곡자)", "SKY9").artists, ["NOVA"]);
+  assert.deepEqual(yt("LUNA of SKY9 - '새벽 노래' (원곡: 원곡자)", "SKY9").artists, ["LUNA"]);
+  assert.deepEqual(yt("새벽 노래 (cover by SKY9 Choir)", "SKY9").artists, ["SKY9 Choir"], "악단 낱말은 멤버가 아니다");
+  assert.deepEqual(yt("Cradle Of Stars - 새벽 노래", "Cradle Of Stars").artists, ["Cradle Of Stars"], "of가 든 채널 이름");
+  assert.deepEqual(got(yt("하늘빛 covers 새벽 노래 by 원곡자 in the Live Room", "라디오 하나")), ["cover", "candidate", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("하늘빛 covers 원곡자's '새벽 노래' (Live)", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(yt("하늘빛 performs '새벽 노래' (원곡자 Cover) | Session", "방송국").artists, ["하늘빛"]);
+  assert.deepEqual(yt('하늘 Quartet performs "새벽 노래"', "하늘 Quartet", { cards: [personCard("Mykola Doe", "Ukrainian composer (1877–1921)")] }).artists, ["Mykola Doe"], "옛 작곡가의 곡은 작곡가");
+  assert.deepEqual(got(yt("원곡자 - 새벽 노래 | Aurora Orchestra (2020)", "Aurora Orchestra")), ["song", "candidate", ["Aurora Orchestra"], "새벽 노래"]);
+  const dance = yt("[KPOP IN PUBLIC | ONE TAKE] SKY9 - '새벽 노래' Dance Cover by 별빛 Crew", "별빛 Crew", { cards: [songCard("새벽 노래", "SKY9")] });
+  assert.deepEqual([dance.kind, dance.artists], ["song", ["SKY9"]]);
+});
+
 test("보컬 합성 곡: 남의 곡이라고 밝혔거나 남이 만든 영상이면 가수를 비운 후보, 재업로드 표시나 빈 설명란은 올린 사람이 후보", () => {
   assert.deepEqual(got(yt("【初音ミク】새벽 노래【Original】", "보컬 보관소", { head: "Credits to the owner" })), ["song", "none", [], "새벽 노래"]);
   assert.deepEqual(yt("【初音ミク】새벽 노래 MMD", "하늘빛", { head: "모델: 누구" }).artists, []);

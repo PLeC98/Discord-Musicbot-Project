@@ -11,8 +11,14 @@ const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡�
 
 // 커버 표시(제목). 설명란에서는 원곡 줄을 따로 본다. 곡 이름 속 단어(Cover Me, Take Cover)는 뺀다
 const COVER = /(?<!\b(?:take|under)\s+)\bcover(?:ed)?\b(?!\s+(?:me|girl|up|story|art)\b)|\btribute\s+to\b|커버|歌ってみた|불러\s?(?:보았|봤)|カバー|翻唱|弾き語り/i;
-// 댄스 커버: 음원은 원곡이라 커버가 아니다
-const DANCE_COVER = /\bdance\s+cover\b|댄스\s?커버|안무\s?커버|踊ってみた/gi;
+// 댄스 커버: 음원은 원곡이라 커버가 아니다. "Dance Cover by 팀"은 팀 이름까지 춤 커버 표시다
+const DANCE_COVER = /\bdance\s+cover(?:\s+by\s+[^|()[\]【】/]+)?|댄스\s?커버|안무\s?커버|踊ってみた/gi;
+// 공개 장소 춤 영상("KPOP IN PUBLIC")의 "Cover"도 춤 커버다
+const IN_PUBLIC = /\b(?:k-?pop|dance)\s+in\s+public\b/i;
+const danceOut = (t: string) => {
+  const s = t.replace(DANCE_COVER, " ");
+  return IN_PUBLIC.test(t) ? s.replace(/\bcover\b/gi, " ") : s;
+};
 // 버튜버가 부른 영상(커버 키워드 없이 "버튜버가 부른 가수 - 곡", "vtuber ... singing 곡")
 const VTUBER_SINGS = /(?:버튜버|버츄얼|브이튜버)(?:가\s?부른|의\s)|\bvtubers?\b[^|]*\bsing(?:s|ing)?\b|\bsing(?:s|ing)?\b[^|]*\bvtubers?\b/i;
 // 설명란의 커버 해시태그
@@ -34,6 +40,8 @@ const COVER_PHRASE = new RegExp(
 const PERFORMER_BY = /\bcover(?:ed)?\s+by\s+([^|()[\]【】#]+)|[[【(（]\s*(?:made\s+|played\s+|sung\s+)?by\s+([^\])】）]+)[\])】）]/i;
 const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:${COVER_DESC}\s*)*${COVER_WORD}\s*$`, "i");
 const ALL_DESC = new RegExp(String.raw`^(?:${COVER_DESC}\s*)+$`, "i");
+// 수식어를 이은 말("CELLO & PIANO", "Cello + Piano + String", "Acoustic Duet")
+const ALL_DESC_JOINED = new RegExp(String.raw`^(?:(?:${COVER_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit)(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|,)?\s*))+$`, "i");
 // 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
 const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
 // 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
@@ -357,8 +365,8 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
     .normalize("NFKC")
     .replace(/[\p{Cf}︎️]/gu, "")
     .replace(/^[\p{Extended_Pictographic}\s]+/u, "")
-    .replace(/\s*[ㅣᅵ|│┊┃]+\s*/g, " | ")
-    .replace(DANCE_COVER, " ");
+    .replace(/\s*[ㅣᅵ|│┊┃]+\s*/g, " | ");
+  t = danceOut(t);
   // 커버 제목 앞의 꾸밈 기호("✧*")는 뗀다. 커버가 아닌 곡은 기호가 곡 이름의 일부일 수 있어 그대로 둔다("◈*_回生")
   if (cover) t = coverParts(t.replace(/^(?=[\s*]*\p{So})[\p{So}\s*]+/u, ""), channel, out);
   const ori = new RegExp(`\\s*[-–—(（]?\\s*${ORIGINAL_IN_TITLE.source}([^)）\\]]+)[)）]?`, "i").exec(t);
@@ -432,7 +440,7 @@ function performerByOut(t: string, out: TitleRead): string {
 function namedSegmentsOut(t: string, out: TitleRead): string {
   const named = (seg: string) => {
     const name = PERFORMER_NAMED.exec(trim(seg.replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
-    return name && !ALL_DESC.test(trim(name)) && !/\s[-–—]\s|\//.test(name) ? performerName(name) : null;
+    return name && !ALL_DESC.test(trim(name)) && !ALL_DESC_JOINED.test(trim(name)) && !/\s[-–—]\s|\//.test(name) ? performerName(name) : null;
   };
   const guessed = (name: string | null) => {
     if (!name) return;
@@ -752,11 +760,12 @@ type Marks = { cover: boolean; coverTitle: boolean; video: boolean; played: bool
 function marksOf(title: string, description: string): Marks {
   const t = String(title).normalize("NFKC");
   const head = String(description).slice(0, 1000);
-  const coverTitle = COVER.test(t.replace(DANCE_COVER, " ")) || VTUBER_SINGS.test(t);
+  const coverTitle = COVER.test(danceOut(t)) || VTUBER_SINGS.test(t);
   return {
     cover: coverTitle || COVER_TAG.test(head) || ORIGINAL_LINE.test(head) || (/^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head)),
     coverTitle,
-    video: VIDEO_ONLY.test(t) && !MUSIC_WORD.test(t),
+    // 커버나 연주 표시와 함께 쓴 cinematic("Cinematic Orchestral Cover")은 곡의 수식어다
+    video: VIDEO_ONLY.test(t) && !MUSIC_WORD.test(t) && !coverTitle && !PLAYED.test(t),
     played: PLAYED.test(t),
     aiTitle: AI.test(t),
     derived: DERIVED.test(t),
@@ -785,5 +794,5 @@ const chapterSongOf = (title: string, numbered = false) => {
   return (numbered ? song.replace(BARE_TRACK_NO, "") : song).trim();
 };
 
-export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD };
+export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

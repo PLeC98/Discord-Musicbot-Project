@@ -8,10 +8,10 @@ import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
 import { genreGroupOf } from "./genre-groups.ts";
 import type { TrackGenre } from "./lookup-data.ts";
-import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 19;
+const RULE_VERSION = 20;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -303,7 +303,7 @@ function splitKnown(names: string[], knownForms: string[]): string[] {
   });
 }
 
-// 카드의 가수가 "멤버 of 그룹"이고 그 그룹이 채널과 똑같으면 그룹이다("OHYUL of LNGSHOT"). 이름 전체가 채널이면 of가 든 이름이다(Cradle Of Filth)
+// 카드의 가수가 "멤버 of 그룹"이고 그 그룹이 채널과 똑같으면 그룹이다("LUNA of SKY9"). 이름 전체가 채널이면 of가 든 이름이다(Cradle Of Stars)
 const groupOf = (name: string, Uforms: string[]) => {
   const group = /^.+?\s+of\s+(.+)$/i.exec(name)?.[1];
   const exact = (s: string) => nameForms(s).some((f) => Uforms.includes(f));
@@ -408,6 +408,8 @@ type Ctx = {
   cardAliases: Map<string, string[]>;
   Cforms: string[];
   TisU: boolean;
+  /** 제목의 가수를 채널 그룹의 멤버로 읽었다("멤버 of 그룹", 커버의 "그룹 멤버") */
+  Tmember: boolean;
   songTitle: string;
   /** 곡 카드가 이 영상의 곡이 아니라 배경음악이다(음악 카테고리 밖의 영상에서 카드의 곡이 제목에 없고, 채널, 제목의 가수, Topic, 레이블 어느 쪽도 카드의 가수와 이어지지 않는다) */
   bgmCard: boolean;
@@ -462,7 +464,10 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
   // 제목에서 쉼표로 나뉜 이름도 이어 붙여 사람 카드, 채널, 곡 카드의 이름과 같으면 하나로 본다
   const joined = read.artists.join(", ");
   if (read.artists.length > 1 && nameForms(joined).some((f) => knownForms.includes(f))) read.artists = [joined];
-  const t = { ...read, artists: splitKnown(read.artists, knownForms) };
+  const titleNames = splitKnown(read.artists, knownForms);
+  // 채널 그룹의 멤버 표기("멤버 of 그룹")는 멤버 이름으로 바꾼다
+  const members = titleNames.map((n) => memberOf(n, channelArtist(r.channel), Uforms, marks.cover || marks.played));
+  const t = { ...read, artists: members };
   // 나눈 이름("GIMS & INDILA")은 나누기 전 이름과 나눈 이름을 모두 비교에 쓴다
   const split = t.artists.length !== read.artists.length;
   const Tforms = read.artists.length ? [...nameForms(read.artists[0] as string, read.artistAliases), ...(split ? t.artists.flatMap((n) => nameForms(n)) : [])] : [];
@@ -484,6 +489,7 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
     cardAliases: new Map(cardNames.map((n) => [n.name, n.aliases])),
     Cforms,
     TisU: t.artists.length > 0 && ownSame(Tforms, Uforms),
+    Tmember: members.some((n, i) => n !== titleNames[i]),
     songTitle: creditTitleIn(r, t.title ?? r.title),
     bgmCard: card !== null && C.length > 0 && !cardTied({ r, t, card, C, Cforms, Uforms, Tforms }) && mayBeBgm(r, marks),
   };
@@ -691,8 +697,16 @@ function cover(c: Ctx): TrackInfo | null {
   // 조각에서 읽은 이름은 채널(이어진 이름 중 하나가 채널인 것 포함)이나 설명란, 태그, 크레딧에 그 이름이 있을 때만 부른 사람이다
   const said = norm(`${c.r.head}\n${c.r.tags.join(" ")}\n${c.r.credits.join("\n")}`);
   const backed = (name: string) => !c.t.guessedPerformers.includes(name) || same(variants(name), c.Uforms) || performerNames(name, c.Uforms).length > 1 || said.includes(norm(name));
-  const performers = c.t.performers.filter(backed).flatMap((name) => performerNames(name, c.Uforms));
-  const singers = performers.length ? performers : c.TisU ? c.T : [c.U];
+  const performers = c.t.performers
+    .filter(backed)
+    .flatMap((name) => performerNames(name, c.Uforms, c.U))
+    .map((p) => cleanPerformer(p, c))
+    .filter(Boolean)
+    .map((p) => memberOf(p, c.U, c.Uforms, true))
+    // 수식어를 떼다 잘린 악단 이름("Aurora String Quartet Cover"의 Aurora)은 채널 이름으로 본다
+    .map((p) => (cutEnsemble(p, c.U, c.r.title) ? c.U : p));
+  // 제목의 가수를 채널 그룹의 멤버로 읽었으면 그 멤버가 부른 사람이다
+  const singers = performers.length ? performers : c.TisU || c.Tmember ? c.T : [c.U];
   const singerForms = singers.flatMap((n) => nameForms(n));
   const { title, fromTitle } = coverSong(c);
   const cardOriginal = c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
@@ -711,14 +725,59 @@ function coverSong(c: Ctx): { title: string; fromTitle: string | null } {
   return { title: pair[side] as string, fromTitle: pair[1 - side] as string };
 }
 
-// 부른 사람 이름 하나에 여럿이 이어져 있으면("Jenny Yun & Ivan Lee", "優里 × アイナ・ジ・エンド") 그중 하나가 채널일 때만 나눈다(&는 그룹 이름일 수 있다)
-function performerNames(name: string, Uforms: string[]): string[] {
+// 부른 사람 이름 하나에 여럿이 이어져 있으면("하늘빛 & 별빛", "하늘 × 바다", "A x B") 그중 하나가 채널일 때만 나눈다(&는 그룹 이름일 수 있다).
+// 채널 이름 그대로("Tom & Lily")면 나누지 않고, feat 뒤는 늘 따로 나눈다
+function performerNames(name: string, Uforms: string[], U = ""): string[] {
+  if (U && norm(name) === norm(U)) return [name];
+  const feat = name
+    .split(/\s+f(?:ea)?t\.?\s+/i)
+    .map(trim)
+    .filter(Boolean);
+  if (feat.length > 1) return feat.flatMap((n) => performerNames(n, Uforms, U));
   const parts = name
-    .split(/\s*(?:&|＆|\band\b|\bf(?:ea)?t\b\.?|×|,|、)\s*/i)
+    .split(/\s*(?:&|＆|\band\b|\bf(?:ea)?t\b\.?|×|,|、|\s[xX]\s)\s*/i)
     .map(trim)
     .filter(Boolean);
   return parts.length > 1 && parts.some((p) => same(nameForms(p), Uforms)) ? parts : [name];
 }
+
+// 부른 사람 이름의 군더더기를 뗀다: " - "로 나뉜 조각 중 채널인 조각이 있으면 그 조각만 남기고(" - 4K Full" 꼬리), 앞의 "ver.", 앞뒤의 장식 낱말도 뗀다
+// 장식으로 쓰는 문자(𓊆, ꒰, ꕤ)는 유니코드에서 글자로 분류돼도 이름이 아니라서 이름에 쓰는 문자로만 판단한다
+const NAME_CHAR = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Thai}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Tamil}\p{N}]/u;
+function cleanPerformer(p: string, c: Ctx): string {
+  const parts = p.split(/\s+[-–—]\s+/);
+  const own = parts.find((x) => same(nameForms(x), c.Uforms));
+  const words = (parts.length > 1 && own ? own : p).replace(/^ver(?:sion)?\.?\s+/i, "").split(/\s+/);
+  while (words.length && !NAME_CHAR.test(words[0] as string)) words.shift();
+  while (words.length && !NAME_CHAR.test(words.at(-1) as string)) words.pop();
+  return trim(words.join(" "));
+}
+
+// 그룹이 채널이면 "멤버 of 그룹"은 멤버다. 커버에서는 "그룹 멤버"도 멤버다(멤버 자리가 수식어나 악단 낱말이 아닌 한 낱말일 때).
+// 채널 이름 그대로인 이름("Cradle Of Stars")은 나누지 않는다
+function memberOf(p: string, U: string, Uforms: string[], cover: boolean): string {
+  if (nameForms(p).some((f) => Uforms.includes(f)) || norm(U) === norm(p)) return p;
+  const of = /^(.+?)\s+of\s+(.+)$/i.exec(p);
+  if (of && same(nameForms(of[2] as string), Uforms)) return trim(of[1] as string);
+  const u = trim(U);
+  if (cover && p.toLowerCase().startsWith(`${u.toLowerCase()} `)) {
+    const rest = trim(p.slice(u.length));
+    if (/^\S+$/.test(rest) && !DESC_WORD.test(rest) && !ENSEMBLE_WORD.test(rest)) return rest;
+  }
+  return p;
+}
+const DESC_WORD = new RegExp(String.raw`^(?:${COVER_DESC})$`, "i");
+
+// 채널 이름이 읽은 이름 뒤에 커버 수식어만 붙인 것이고("Aurora"와 "Aurora String Quartet") 제목에 채널 이름이 통째로 있다
+const ENSEMBLE_REST = new RegExp(String.raw`^(?:\s*${COVER_DESC})+\s*$`, "i");
+function cutEnsemble(p: string, U: string, title: string): boolean {
+  const u = trim(U);
+  if (!u.toLowerCase().startsWith(p.toLowerCase()) || u.length === p.length) return false;
+  return ENSEMBLE_REST.test(u.slice(p.length)) && title.toLowerCase().includes(u.toLowerCase());
+}
+
+// 채널과 이어진 이름: 채널과 같거나, 이어 쓴 이름 중 하나가 채널이거나, 채널 이름을 나눈 한 부분이거나, 채널 이름 안에 글자로 들어 있다
+const tiedToChannel = (n: string, c: Ctx) => same(variants(n), c.Uforms) || performerNames(n, c.Uforms).length > 1 || channelParts(c.r.channel).some((part) => same(nameForms(part), nameForms(n))) || norm(c.U).includes(norm(n));
 
 // "A - B" 중 곡인 쪽(0이나 1). 근거: 곡 카드의 곡 제목, 설명란에서 따옴표로 감싼 곡 이름, 카드와 사람 카드의 이름, 설명란의 "by 이름". 근거가 없거나 엇갈리면 null.
 // aliases: 제목에서 읽은 두 쪽의 다른 표기("우디(Woody)"의 Woody)
@@ -811,12 +870,20 @@ function derivedBy(c: Ctx): TrackInfo {
   const { r } = c;
   const original = originalOf(c);
   // 리믹스한 사람이 제목에 있으면 그 사람(본인 채널이 아니면 정식 발매인지 몰라 확인하지 않고 후보로 둔다), 채널이 제목에 있으면 채널. 아니면 후보(홍보 채널일 수 있다)
-  const remixer = remixerOf(r.title);
+  const read = remixerOf(r.title);
+  // 수식어("[8-Bit Remix]")는 리믹스한 사람이 아니다
+  const remixer = read && !DESC_WORD.test(trim(read)) ? read : null;
   if (remixer) return (same(nameForms(remixer), c.Uforms) ? confirmed : candidate)(c.base, { kind: "derivative", artists: [remixer], title: c.songTitle, source: "derived-mark", extra: { original } });
   const channelInTitle = c.Uforms.some((f) => f.length >= 3 && norm(r.title).includes(f));
   if (c.TisU || channelInTitle) return confirmed(c.base, { kind: "derivative", artists: [c.U], title: c.songTitle, source: "derived-mark", extra: { original } });
   return candidate(c.base, { kind: "derivative", artists: [c.U], title: c.songTitle, extra: { original } });
 }
+
+// 1950년 전에 죽은 작곡가의 카드(클래식)
+const deadComposer = (e: Card) => {
+  const died = /\b\d{4}\s*[–-]\s*(\d{4})\b/.exec(e.subtitle ?? "");
+  return isComposerCard(e) && died !== null && Number(died[1]) < 1950;
+};
 
 // 작곡가 카드(재즈가 아니면): 클래식은 작곡가의 곡이다. 연주자는 가수로 세지 않는다
 function composerCard(c: Ctx): TrackInfo | null {
@@ -1038,7 +1105,61 @@ function workSong(c: Ctx): TrackInfo | null {
   return candidate(c.base, { kind: "song", artists: scoredBy(r), title: c.songTitle, extra: { work } });
 }
 
-const STAGES = [mix, album, notASong, cover, aiSong, derivative, composerCard, songCard, ownEvidence, channelEvidence];
+// 문장 제목: "이름 covers 곡 by 원곡자", "이름 covers 원곡자's '곡'", "이름 performs/sings '곡' (원곡자 Cover)". 이름이 부른 사람이다
+const SENTENCE = /^\s*([^|\-–—"“‘'(（[【]{2,40}?)\s+(covers|performs|sings)\s+(.+)$/i;
+const QUOTED = /^['‘"“「『](.+?)['’"”」』]/;
+function sentenceCover(c: Ctx): TrackInfo | null {
+  // 1950년 전에 죽은 작곡가의 카드가 있으면 클래식 연주라 작곡가 카드 단계에 맡긴다
+  if (c.entities.some(deadComposer)) return null;
+  const m = SENTENCE.exec(c.r.title);
+  if (!m) return null;
+  const who = trim(m[1] as string);
+  const read = sentenceSong((m[3] as string).replace(/\s*\|.*$/, ""));
+  if (!read?.song || /\s[-–—]\s/.test(who)) return null;
+  const { song, original } = read;
+  const artists = performerNames(who, c.Uforms, c.U);
+  // 이름이 채널이나 사람 카드가 아니면(방송사 채널) 후보다
+  const carded = c.persons.some((p) => same(nameForms(trim(p.title ?? "")), nameForms(who)));
+  if ((m[2] as string).toLowerCase() !== "covers" && original === null) return (carded ? confirmed : candidate)(c.base, { kind: "song", artists, title: trim(song), source: "person-card" });
+  return (carded || tiedToChannel(who, c) ? confirmed : candidate)(c.base, { kind: "cover", artists, title: trim(song), source: "cover-mark", extra: { original } });
+}
+
+// 문장 제목에서 동사 뒤: "원곡자's '곡'", "'곡' (원곡자 Cover)", "'곡' by 원곡자", "곡 by 원곡자 in ..."
+const TRAILING_BY = /\bby\s+(.+?)(?:\s+(?:in|at|for|on|live|with)\b.*)?$/i;
+function sentenceSong(rest: string): { song: string; original: string | null } | null {
+  const owned = /^(.+?)['’]s\s+(.+)$/.exec(rest);
+  const ownedSong = owned ? QUOTED.exec(owned[2] as string) : null;
+  if (owned && ownedSong) return { song: ownedSong[1] as string, original: trim(owned[1] as string) };
+  const quoted = QUOTED.exec(rest);
+  if (quoted) {
+    const song = quoted[1] as string;
+    const orig = /[(（]\s*([^()（）]+?)\s+cover\s*[)）]/i.exec(rest) ?? TRAILING_BY.exec(rest.slice(song.length + 2));
+    return { song, original: orig ? trim(orig[1] as string) : null };
+  }
+  const by = /^(.+?)\s+by\s+(.+?)(?:\s+(?:in|at|for|on|live|with)\b.*)?$/i.exec(rest);
+  return by ? { song: by[1] as string, original: trim(by[2] as string) } : null;
+}
+
+// 악단 채널의 곡: "원곡자 - 곡 | 악단", "곡 - 원곡자 - 악단"의 끝 조각이 채널의 악단 이름이고 제목의 가수가 채널이 아니면 채널이 연주한 것이다(커버 표시가 없어 곡, 후보)
+const ENSEMBLE_WORD = /\b(?:orchestra|orchestral|quartet|quintet|trio|duo|choir|chorus|ensemble|symphony|philharmonic|strings|big\s+band)\b|오케스트라|합창단|악단|オーケストラ|合唱団|楽団/i;
+function ensembleSegment(c: Ctx): TrackInfo | null {
+  if (!c.T.length || c.TisU || c.T.some((n) => tiedToChannel(n, c)) || LABELS.test(c.U) || TOPIC.test(c.r.channel)) return null;
+  const title = c.r.title.replace(/\s*[(（[【]\s*\d{4}\s*[)）\]】]\s*$/, "");
+  const cut = /\s(?:\||[-–—])\s(?!.*\s(?:\||[-–—])\s)(.+)$/.exec(title);
+  if (!cut || !channelEnsemble(trim((cut[1] as string).replace(/#\S+/g, "")), c)) return null;
+  const songTitle = trim(c.songTitle.replace(/\s*(?:\||[-–—])\s*[^|\-–—]*$/, "")) || c.songTitle;
+  return candidate(c.base, { kind: "song", artists: [c.U], title: songTitle });
+}
+
+// 끝 조각이 채널의 악단 이름이다: 채널이거나, 첫 낱말(4자 이상)로 채널 이름이 시작하는 악단 이름("Aurora String Quartet"과 AuroraLive)
+function channelEnsemble(seg: string, c: Ctx): boolean {
+  if (!ENSEMBLE_WORD.test(seg) && !ENSEMBLE_WORD.test(c.U)) return false;
+  const u = norm(c.U);
+  const head = norm(seg.split(/\s+/)[0] ?? "");
+  return same(nameForms(seg), c.Uforms) || norm(seg) === u || (head.length >= 4 && u.startsWith(head) && ENSEMBLE_WORD.test(seg));
+}
+
+const STAGES = [mix, album, notASong, sentenceCover, cover, aiSong, derivative, composerCard, ensembleSegment, songCard, ownEvidence, channelEvidence];
 
 /** 제목과 카드로 판정한다(출처가 이름을 주지 않은 항목) */
 function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
