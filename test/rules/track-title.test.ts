@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readTitle, cleanRecordingTitle, marksOf, stripVersion, keptVersionOf, mergeTitle, nameKey } from "../../src/rules/track-title.ts";
+import { readTitle, cleanRecordingTitle, marksOf, stripVersion, keptVersionOf, mergeTitle, nameKey, splitFeat } from "../../src/rules/track-title.ts";
 
 const read = (title: string, channel: string | null = "아무 채널", cover = false) => {
   const t = readTitle(title, channel, { cover });
@@ -114,4 +114,11 @@ test("괄호 전체가 리믹스 표기면 리믹스한 사람까지 버전으�
 test('" | " 뒤의 소개 문구("Original Latin Song")는 곡 제목이 아니다', () => {
   assert.equal(readTitle("새벽 노래 | Original Latin Song", "하늘빛").title, "새벽 노래");
   assert.ok(readTitle("하늘빛 | Love Song", "별빛").title?.includes("Love Song"), "original이 없는 문구는 곡 이름일 수 있다");
+});
+
+test("피처링 표시: 로마자 단어 끝의 ft(Craft Lantern, Swift Harbor)는 이름의 일부다", () => {
+  assert.deepEqual(splitFeat("Craft Lantern"), { main: "Craft Lantern", feat: [] });
+  assert.deepEqual(splitFeat("Swift Harbor ft. Moon Rider"), { main: "Swift Harbor", feat: ["Moon Rider"] });
+  assert.deepEqual(splitFeat("하늘빛feat.별빛"), { main: "하늘빛", feat: ["별빛"] });
+  assert.deepEqual(splitFeat("A (feat. B)"), { main: "A", feat: ["B"] });
 });

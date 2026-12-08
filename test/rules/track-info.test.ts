@@ -355,3 +355,9 @@ test("커버의 부른 사람: 조각에서 읽은 이름은 채널이나 설명
   assert.deepEqual(judge("새벽 노래 - 원곡자 | RUI Acoustic Cover", "Pallete Studio", "Vocal: RUI").artists, ["RUI"]);
   assert.deepEqual(judge("새벽 노래 - 원곡자 (하늘빛 ft. 별빛 acoustic cover)", "하늘빛").artists, ["하늘빛", "별빛"]);
 });
+
+test("곡 카드 가수 이름 끝의 ft는 피처링 표시가 아니다", () => {
+  const card = [{ title: "새벽", subtitle: "Craft Lantern", secondary: "", kind: "song" }];
+  const info = judgeTrack(input({ raw: { v: 3, title: "Craft Lantern - 새벽 (Official Video)", channel: "Craft Lantern", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
+  assert.deepEqual([info.kind, info.evidence, info.artists], ["song", "confirmed", ["Craft Lantern"]]);
+});

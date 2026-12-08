@@ -241,7 +241,8 @@ const splitArtists = (text: string) =>
 
 /** "가수 feat. 다른 가수"의 앞과 뒤 */
 function splitFeat(text: string): { main: string; feat: string[] } {
-  const m = /^(.*?)\s*[(（[]?\s*(?:feat|ft|featuring)\b\.?\s*([^)）\]]+)[)）\]]?(.*)$/i.exec(String(text));
+  // 로마자 단어 끝의 ft("Daft Punk", "Taylor Swift")는 피처링 표시가 아니다. 가나나 한글 바로 뒤의 feat.("れるりりfeat.")는 피처링 표시다
+  const m = /^(.*?)\s*[(（[]?\s*(?<![A-Za-z0-9])(?:feat|ft|featuring)\b\.?\s*([^)）\]]+)[)）\]]?(.*)$/i.exec(String(text));
   return m ? { main: trim(`${m[1]} ${m[3]}`), feat: splitArtists(m[2] as string) } : { main: trim(text), feat: [] };
 }
 
