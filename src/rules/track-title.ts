@@ -584,10 +584,10 @@ const shapeSlash = (t: string, c: ReadContext): Split | null => {
   const pair = !c.cover && scriptOf(side) === "latin" && scriptOf(title) !== "latin" && !channelForms(c.channel).some((x) => variants(side).includes(x));
   return pair ? { artist: null, title, shape: "slash", titleAlias: trim(side) } : { artist: m[2] as string, title, shape: "slash" };
 };
-// "작곡가: 곡"(클래식 제목)
+// "작곡가: 곡"(클래식 제목). 콜론 앞에 " - "가 있으면 "가수 - 곡: 부제"이므로 대시로 나눈다
 const shapeColon = (t: string): Split | null => {
   const m = /^([^:：\d][^:：]{1,40})[:：]\s+(.+)$/.exec(t);
-  return m ? { artist: m[1] as string, title: m[2] as string, shape: "colon" } : null;
+  return m && !/\s[-–—]\s/.test(m[1] as string) ? { artist: m[1] as string, title: m[2] as string, shape: "colon" } : null;
 };
 // "가수 - 곡", "작품 - 곡", 셋 이상이면 채널이나 태그와 같은 조각이 가수
 const shapeDash = (t: string, c: ReadContext): Split | null => {

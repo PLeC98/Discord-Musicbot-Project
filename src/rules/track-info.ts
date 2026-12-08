@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 18;
+const RULE_VERSION = 19;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -611,10 +611,12 @@ function mix(c: Ctx): TrackInfo | null {
 // 레이블, Topic 채널과 여러 가수 모음(OST, V.A.)은 올린 곳이 가수가 아니므로 빼고, 조건을 못 넘으면 notASong이 영상 하나로 둔다
 function albumNameOf(title: string): string {
   let s = title
+    // 앨범 표시가 든 괄호는 통째로 뗀다("(Full Album Stream)", "[Full Album 2026]")
+    .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (group) => (ALBUM.test(group) ? " " : group))
     .replace(ALBUM, " ")
     .replace(/\b(?:HQ|HD|4K|1080p|720p|320\s?kbps|FLAC|lossless)\b/gi, " ")
     .replace(/[(（[【]\s*[)）\]】]/g, " ");
-  s = (s.split(/\s[|｜]\s/)[0] ?? s).replace(/[\s\-–~(（[【)）\]】]+$/, "");
+  s = (s.split(/\s[|｜]\s/)[0] ?? s).replace(/\s+official$/i, "").replace(/[\s\-–~(（[【)）\]】]+$/, "");
   const open = (s.match(/[(（[【]/g) ?? []).length;
   const close = (s.match(/[)）\]】]/g) ?? []).length;
   if (open > close) s += ")";
@@ -626,7 +628,8 @@ function album(c: Ctx): TrackInfo | null {
   if (!albumMarked(c) || !songChapters(r)) return null;
   const artist = c.T.length === 1 ? c.T[0] : undefined;
   if (!artist || !c.TisU || LABELS.test(r.channel) || TOPIC.test(r.channel)) return null;
-  const name = albumNameOf(c.t.title ?? "");
+  // "가수 - Full Album"은 제목 쪽이 비므로 영상 제목 전체에서 앨범 이름을 읽는다
+  const name = albumNameOf(c.t.title ?? "") || albumNameOf(r.title);
   // 앨범 이름(album 칸)이 앨범 통째 영상의 표시다. 사람의 수정은 이 칸을 바꾸지 않아 보통 믹스가 앨범으로 뒤집히지 않는다
   return { ...c.base, kind: "mix", artists: [artist], album: name || r.title };
 }

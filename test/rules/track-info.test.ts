@@ -247,6 +247,11 @@ test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(�
   const edited = judgeTrack(input({ raw: { v: 3, title: "여름 노래 믹스", channel: "모음 채널", category: "Music", chapters: ["별빛 - 새벽", "구름 - 바람", "달빛 - 편지", "노을 - 골목", "해님 - 여름밤"].map((title, i) => ({ start: i * 300, end: (i + 1) * 300, title })) }, lengthMs: 40 * 60_000, edit: { set: { artists: ["하늘빛"] } } }));
   assert.deepEqual([edited.kind, edited.album], ["mix", null], "보통 믹스의 가수를 고쳐도 앨범 이름이 없어 앨범 챕터로 쓰지 않는다");
   assert.equal(album.album, "새벽", "앨범 이름이 앨범 통째 영상의 표시");
+  assert.equal(video({ title: "하늘빛 - 새벽 (FULL ALBUM STREAM) Official" }).album, "새벽", "앨범 표시가 든 괄호는 통째로 뗀다");
+  assert.equal(video({ title: "하늘빛 - 새벽 [Full Album 2026]" }).album, "새벽");
+  assert.deepEqual([video({ title: "하늘빛 - Full Album" }).album], ["하늘빛"], "제목 쪽이 앨범 표시뿐이면 영상 제목 전체에서 앨범 이름을 읽는다");
+  const subtitled = video({ title: "하늘빛 - 새벽: 두 번째 이야기 (Full Album)" });
+  assert.deepEqual([subtitled.artists, subtitled.album], [["하늘빛"], "새벽: 두 번째 이야기"], "콜론 앞에 대시가 있으면 대시로 나눈다");
 });
 
 test("앨범 표시 없는 긴 챕터 영상(클래식의 악장)은 앨범 판정이 가로채지 않고 작곡가 카드로 판정한다", () => {
