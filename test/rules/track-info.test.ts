@@ -249,6 +249,7 @@ test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(�
   assert.equal(album.album, "새벽", "앨범 이름이 앨범 통째 영상의 표시");
   assert.equal(video({ title: "하늘빛 - 새벽 (FULL ALBUM STREAM) Official" }).album, "새벽", "앨범 표시가 든 괄호는 통째로 뗀다");
   assert.equal(video({ title: "하늘빛 - 새벽 [Full Album 2026]" }).album, "새벽");
+  assert.equal(video({ title: "하늘빛 - 새벽 (Full Album Instrumental)" }).album, "새벽 (Instrumental)", "괄호 안의 따로 두는 버전은 남긴다");
   assert.deepEqual([video({ title: "하늘빛 - Full Album" }).album], ["하늘빛"], "제목 쪽이 앨범 표시뿐이면 영상 제목 전체에서 앨범 이름을 읽는다");
   const subtitled = video({ title: "하늘빛 - 새벽: 두 번째 이야기 (Full Album)" });
   assert.deepEqual([subtitled.artists, subtitled.album], [["하늘빛"], "새벽: 두 번째 이야기"], "콜론 앞에 대시가 있으면 대시로 나눈다");

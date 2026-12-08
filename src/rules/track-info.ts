@@ -611,8 +611,8 @@ function mix(c: Ctx): TrackInfo | null {
 // 레이블, Topic 채널과 여러 가수 모음(OST, V.A.)은 올린 곳이 가수가 아니므로 빼고, 조건을 못 넘으면 notASong이 영상 하나로 둔다
 function albumNameOf(title: string): string {
   let s = title
-    // 앨범 표시가 든 괄호는 통째로 뗀다("(Full Album Stream)", "[Full Album 2026]")
-    .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (group) => (ALBUM.test(group) ? " " : group))
+    // 앨범 표시가 든 괄호는 통째로 뗀다("(Full Album Stream)", "[Full Album 2026]"). 괄호 안의 따로 두는 버전("(Full Album Instrumental)")은 챕터마다 곡 이름에 붙으므로 남긴다
+    .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (group) => (ALBUM.test(group) ? keptVersionsOf(group).reduce((kept, v) => `${kept} (${v})`, " ") : group))
     .replace(ALBUM, " ")
     .replace(/\b(?:HQ|HD|4K|1080p|720p|320\s?kbps|FLAC|lossless)\b/gi, " ")
     .replace(/[(（[【]\s*[)）\]】]/g, " ");
