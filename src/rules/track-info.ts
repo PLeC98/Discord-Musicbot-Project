@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 21;
+const RULE_VERSION = 22;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -705,13 +705,31 @@ function cover(c: Ctx): TrackInfo | null {
     .map((p) => memberOf(p, c.U, c.Uforms, true))
     // 수식어를 떼다 잘린 악단 이름("Aurora String Quartet Cover"의 Aurora)은 채널 이름으로 본다
     .map((p) => (cutEnsemble(p, c.U, c.r.title) ? c.U : p));
+  const cardSings = cardSingsCover(c);
+  const sung = cardSings ? (ownSame(c.Cforms, c.Uforms) ? [] : [...c.C]) : performers;
   // 제목의 가수를 채널 그룹의 멤버로 읽었으면 그 멤버가 부른 사람이다
-  const singers = performers.length ? performers : c.TisU || c.Tmember ? c.T : [c.U];
+  const singers = sung.length ? sung : c.TisU || c.Tmember ? c.T : [c.U];
   const singerForms = singers.flatMap((n) => nameForms(n));
   const { title, fromTitle } = coverSong(c);
+  const guessedOriginal = cardSings ? c.t.guessedPerformers.join(", ") : null;
   const cardOriginal = c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
-  const original = c.t.original ?? fromTitle ?? cardOriginal;
+  const original = c.t.original ?? fromTitle ?? guessedOriginal ?? cardOriginal;
   return confirmed(c.base, { kind: "cover", artists: singers, title, source: "cover-mark", extra: { original } });
+}
+
+// 부른 사람 후보가 조각에서 읽은 이름뿐이고 곡 카드의 가수가 그 이름과 다르며 채널이나 "by 이름"의 이름과 같으면, 카드는 이 녹음의 것이라 카드의 가수가 부른 사람이고 조각의 이름은 원곡자다.
+// 카드의 가수가 채널과 같으면 카드의 표기("하늘빛 Orchestra's Band")가 아니라 채널이나 제목의 표기를 쓴다
+function cardSingsCover(c: Ctx): boolean {
+  const guessed = c.t.guessedPerformers;
+  if (!guessed.length || !c.C.length || !c.t.performers.every((n) => guessed.includes(n)) || guessed.some((n) => tiedToChannel(n, c))) return false;
+  if (
+    same(
+      c.Cforms,
+      guessed.flatMap((n) => nameForms(n)),
+    )
+  )
+    return false;
+  return ownSame(c.Cforms, c.Uforms) || (c.t.shape === "by" && same(c.Cforms, c.Tforms) && !c.TisU);
 }
 
 // 커버의 곡 제목과 제목에서 읽은 원곡자: "A - B"는 어느 쪽이 곡인지 근거가 있을 때만 나누고, 없으면 둘을 함께 곡 제목으로 둔다

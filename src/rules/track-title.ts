@@ -38,12 +38,17 @@ const COVER_PHRASE = new RegExp(
 );
 // 커버를 부른 사람: "cover by 이름", "[by 이름]", "(made by 이름)", 조각이나 괄호 하나가 "이름 Acoustic Cover"인 경우
 const PERFORMER_BY = /\bcover(?:ed)?\s+by\s+([^|()[\]【】#]+)|[[【(（]\s*(?:made\s+|played\s+|sung\s+)?by\s+([^\])】）]+)[\])】）]/i;
-const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:${COVER_DESC}\s*)*${COVER_WORD}\s*$`, "i");
+// 영문 수식어는 단어 시작에서만 뗀다("Female"이 "Fe"와 "male"로, "K-Pop"이 "K"와 "Pop"으로 갈리지 않게)
+const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:(?<![a-z-])(?:${COVER_DESC}|[kjc]-?pop)(?:[\s-]*(?:${COVER_DESC}|[kjc]-?pop))*[\s-]*)?${COVER_WORD}\s*$`, "i");
 const ALL_DESC = new RegExp(String.raw`^(?:${COVER_DESC}\s*)+$`, "i");
 // 장르, 분위기, 언어, 시대 수식어("Soulful R&B", "Classic Country", "'60s Style", "Spanish", "AI")
 const GENRE_DESC = String.raw`soul(?:ful)?|r\s?&\s?b|rnb|country|classic|romantic|indie|ukulele|spanish|song|ai|talkbox|vintage|rock\s?['’]?n['’]?\s?roll|opm|bass\s+singer|new\s+year|style|smooth|motown|funk|['’‘]?\d0s|\d{4}['’]?s`;
-// 수식어를 이어 붙인 말("CELLO & PIANO", "Acoustic Duet", "Smooth & Soulful R&B Soul", "'60s "Night Train" Style")
-const ALL_DESC_JOINED = new RegExp(String.raw`^(?:(?:${COVER_DESC}|${GENRE_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit|"[^"]*")(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|,|-)?\s*))+$`, "i");
+// 그 밖의 수식어와 영상 종류("Official", "MASHUP", "Handpan", "live one-take", "Heart Touching", "Disney", "Irish")
+const MORE_DESC = String.raw`[kjc]-?pop|official|mashup|medley|handpan|hang\s?drum|shamisen|erhu|guzheng|pan\s?flute|bamboo|loop|soft|garage|one[- ]take|group|complete|anime|mv|solo|heart\s+touching|emotive|wedding|lyrics?|lyrical|movie|film|soundtrack|ost|disney|irish|chinese|latin|french|german|italian|portuguese|tagalog|indonesian|thai|hindi|russian|arabic|filipino|brazilian|celtic|gregorian`;
+// 장르, 언어, 분위기, 연주 방식 수식어("Gospel", "Reggae", "Vietnamese", "Live Looping", "보컬댄스 원테이크")
+const EXTRA_DESC = String.raw`gospel|worship|praise|reggae|ska|folk|blues?\s?grass|grunge|emo|hardcore|metalcore|post[- ]?hardcore|djent|edm|house|trance|techno|dubstep|trap|drill|hip[- ]?hop|rap|afro(?:beats?)?|amapiano|bossa\s?nova|samba|salsa|bachata|cumbia|tango|flamenco|swing|ragtime|disco|synthwave|vaporwave|city\s?pop|shoegaze|riddim|dancehall|christmas|xmas|holiday|halloween|lullaby|gothic|symphony|powerful|island|tropical|vibes?|looping|deep|sad|happy|slowed|sped[- ]?up|reverb|nightcore|dance|choral|a\s?capella|vietnamese|indo|malay|turkish|persian|polish|dutch|swedish|norwegian|danish|finnish|greek|hebrew|ukrainian|bengali|tamil|telugu|urdu|punjabi|cantonese|mandarin|taiwanese|burmese|khmer|swahili|hawaiian|european|synth\s?v|vocaloid|utau|보컬|댄스|원테이크|라이브|밴드|버전|감성|여자|남자|여성|남성|키`;
+// 수식어를 이어 붙인 말("CELLO & PIANO", "Acoustic Duet", "Smooth & Soulful R&B Soul", "'60s "Night Train" Style", "but it's Epic Dark Gothic")
+const ALL_DESC_JOINED = new RegExp(String.raw`^(?:but\s+it['’]?s\s+)?(?:(?:${COVER_DESC}|${GENRE_DESC}|${MORE_DESC}|${EXTRA_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit|"[^"]*")(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|\bwith\b|,|-)?\s*))+$`, "i");
 // 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
 const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
 // 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
@@ -440,7 +445,8 @@ function performerByOut(t: string, out: TitleRead): string {
 
 // 괄호나 " | " 뒤 조각 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 조각은 곡이라 보지 않는다). 괄호는 뒤에서 노이즈 괄호로 떼고 조각은 여기서 뗀다
 function namedSegmentsOut(t: string, out: TitleRead): string {
-  const nameIn = (seg: string) => PERFORMER_NAMED.exec(trim(seg.replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
+  // 앞의 국기와 뒤의 해시태그, 이모지는 이름이 아니다
+  const nameIn = (seg: string) => PERFORMER_NAMED.exec(trim(seg.replace(/^[\p{Regional_Indicator}\s]+/u, "").replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
   const descOnly = (n: string) => ALL_DESC.test(trim(n)) || ALL_DESC_JOINED.test(trim(n));
   const named = (seg: string) => {
     const name = nameIn(seg);

@@ -393,13 +393,29 @@ test("커버의 부른 사람 읽기: 잘린 악단 이름, 수식어만 이은 
   assert.deepEqual(yt("새벽 노래 [8-Bit Remix] (어느 게임)", "하늘빛").artists, ["하늘빛"], "수식어는 리믹스한 사람이 아니다");
 });
 
-test("커버에 붙은 장르, 분위기, 언어, 시대 수식어는 부른 사람으로 보지 않고 그 조각은 곡 제목에서 뺀다", () => {
+test("커버에 붙은 장르, 분위기, 언어, 시대, 연주 방식 수식어와 영상 종류는 부른 사람으로 보지 않고 그 조각은 곡 제목에서 뺀다", () => {
   assert.deepEqual(yt("새벽 노래 (Soul Cover)", "하늘빛").artists, ["하늘빛"]);
   assert.deepEqual(yt("새벽 노래 (Romantic RNB Cover)", "하늘빛").artists, ["하늘빛"]);
   assert.deepEqual(yt('새벽 노래 - 원곡자 (\'60s "Night Train" Style Cover) ft. 별빛', "Retro Jukebox").artists, ["Retro Jukebox"]);
   assert.deepEqual(yt("새벽 노래 | Spanish Cover by 하늘빛", "하늘빛").artists, ["하늘빛"]);
   assert.deepEqual(got(yt("새벽 노래 | Acoustic Duet Cover", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
   assert.deepEqual(got(yt("새벽 노래 | Smooth & Soulful R&B Soul Cover", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(yt("새벽 노래 (Female Cover)", "하늘빛", { head: "Female cover of 새벽 노래" }).artists, ["하늘빛"], "단어 중간에서 수식어를 떼지 않는다");
+  assert.deepEqual(yt("새벽 노래 | K-Pop Cover", "하늘빛", { head: "K-pop cover" }).artists, ["하늘빛"]);
+  assert.deepEqual(yt("새벽 노래 (Irish Choir Cover)", "하늘빛", { head: "Irish choir cover" }).artists, ["하늘빛"]);
+  assert.deepEqual(yt("새벽 노래 (Official Mashup Cover)", "하늘빛", { head: "official mashup cover" }).artists, ["하늘빛"]);
+  assert.deepEqual(got(yt("새벽 노래 | Gospel Cover", "하늘빛", { head: "gospel cover" })), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(yt("새벽 노래 | 🇻🇳 Vietnamese Cover", "하늘빛", { head: "vietnamese cover" }).artists, ["하늘빛"], "앞의 국기는 이름으로 보지 않는다");
+  assert.deepEqual(yt("새벽 노래 (but it's Epic Dark Gothic Cover)", "하늘빛", { head: "but it's epic dark gothic cover" }).artists, ["하늘빛"]);
+});
+
+test("부른 사람 후보가 커버 조각의 이름뿐이고 곡 카드의 가수가 채널이나 by 뒤의 이름과 같으면, 카드의 가수가 부른 사람이고 조각의 이름은 원곡자", () => {
+  const card = { cards: [songCard("새벽 노래", "하늘빛")] };
+  const own = yt("새벽 노래 | 별빛 Cover", "하늘빛", { head: "별빛", ...card });
+  assert.deepEqual([own.artists, own.original], [["하늘빛"], "별빛"]);
+  assert.equal(yt("새벽 노래 | 별빛 Cover", "하늘빛", card).original, "별빛");
+  assert.deepEqual(yt("새벽 노래 by 하늘빛 (별빛 Cover)", "노래 모음", card).artists, ["하늘빛"]);
+  assert.deepEqual(yt("새벽 노래 | 별빛 Cover", "하늘빛 Orchestra", { cards: [songCard("새벽 노래", "하늘빛 Orchestra's Band")] }).artists, ["하늘빛"], "카드의 표기로 바꾸지 않는다");
 });
 
 test("멤버 커버와 문장 제목, 악단 채널, 춤 커버", () => {

@@ -54,7 +54,7 @@ const DATA_DECLARATIONS: Readonly<Record<string, readonly string[]>> = {
   // diff 줄을 짝짓는 키에 넣는 경로 자리표시
   "scripts/verify-move.ts": ["normalize"],
   // 정규식을 만드는 패턴 문자열(정규식 리터럴과 같은 데이터이고, 화면에 보이는 문구가 아니다)
-  "src/rules/track-title.ts": ["COVER_DESC", "COVER_WORD", "COVER_PHRASE", "KEPT_VERSION"],
+  "src/rules/track-title.ts": ["COVER_DESC", "EXTRA_DESC", "COVER_WORD", "COVER_PHRASE", "KEPT_VERSION"],
 };
 
 const posix = (p: string) => p.split(path.sep).join("/");
