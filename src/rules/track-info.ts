@@ -709,26 +709,27 @@ function cover(c: Ctx): TrackInfo | null {
   const sung = cardSings ? (ownSame(c.Cforms, c.Uforms) ? [] : [...c.C]) : performers;
   // 제목의 가수를 채널 그룹의 멤버로 읽었으면 그 멤버가 부른 사람이다
   const singers = sung.length ? sung : c.TisU || c.Tmember ? c.T : [c.U];
-  const singerForms = singers.flatMap((n) => nameForms(n));
   const { title, fromTitle } = coverSong(c);
-  const guessedOriginal = cardSings ? c.t.guessedPerformers.join(", ") : null;
-  const cardOriginal = c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
-  const original = c.t.original ?? fromTitle ?? guessedOriginal ?? cardOriginal;
+  const original = c.t.original ?? coverOriginal(c, cardSings, singers, fromTitle);
   return confirmed(c.base, { kind: "cover", artists: singers, title, source: "cover-mark", extra: { original } });
 }
 
-// 부른 사람 후보가 조각에서 읽은 이름뿐이고 곡 카드의 가수가 그 이름과 다르며 채널이나 "by 이름"의 이름과 같으면, 카드는 이 녹음의 것이라 카드의 가수가 부른 사람이고 조각의 이름은 원곡자다.
+// 커버의 원곡자: 제목에서 읽은 원곡자, 카드가 이 녹음을 가리키면 조각 속 이름, 아니면 부른 사람도 채널도 아닌 카드의 가수
+// 카드의 가수가 "곡 by 이름"의 이름이라 부른 사람으로 잡혔으면 제목 속 그 이름은 원곡자가 아니다
+function coverOriginal(c: Ctx, cardSings: boolean, singers: string[], fromTitle: string | null): string | null {
+  const singerForms = singers.flatMap((n) => nameForms(n));
+  if (fromTitle && !(cardSings && same(c.Tforms, singerForms))) return fromTitle;
+  if (cardSings) return c.t.guessedPerformers.join(", ");
+  return c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
+}
+
+// 부른 사람 후보가 조각에서 읽은 이름뿐이고 곡 카드의 가수가 그 이름과 다르며 채널이나 "by 이름"의 이름과 같으면, 카드가 이 녹음을 가리키니 카드의 가수가 부른 사람이고 조각 속 이름은 원곡자다
 // 카드의 가수가 채널과 같으면 카드의 표기("하늘빛 Orchestra's Band")가 아니라 채널이나 제목의 표기를 쓴다
 function cardSingsCover(c: Ctx): boolean {
   const guessed = c.t.guessedPerformers;
   if (!guessed.length || !c.C.length || !c.t.performers.every((n) => guessed.includes(n)) || guessed.some((n) => tiedToChannel(n, c))) return false;
-  if (
-    same(
-      c.Cforms,
-      guessed.flatMap((n) => nameForms(n)),
-    )
-  )
-    return false;
+  const guessedForms = guessed.flatMap((n) => nameForms(n));
+  if (same(c.Cforms, guessedForms)) return false;
   return ownSame(c.Cforms, c.Uforms) || (c.t.shape === "by" && same(c.Cforms, c.Tforms) && !c.TisU);
 }
 

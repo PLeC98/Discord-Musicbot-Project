@@ -414,8 +414,10 @@ test("부른 사람 후보가 커버 조각의 이름뿐이고 곡 카드의 가
   const own = yt("새벽 노래 | 별빛 Cover", "하늘빛", { head: "별빛", ...card });
   assert.deepEqual([own.artists, own.original], [["하늘빛"], "별빛"]);
   assert.equal(yt("새벽 노래 | 별빛 Cover", "하늘빛", card).original, "별빛");
-  assert.deepEqual(yt("새벽 노래 by 하늘빛 (별빛 Cover)", "노래 모음", card).artists, ["하늘빛"]);
-  assert.deepEqual(yt("새벽 노래 | 별빛 Cover", "하늘빛 Orchestra", { cards: [songCard("새벽 노래", "하늘빛 Orchestra's Band")] }).artists, ["하늘빛"], "카드의 표기로 바꾸지 않는다");
+  const by = yt("새벽 노래 by 하늘빛 (별빛 Cover)", "노래 모음", card);
+  assert.deepEqual([by.artists, by.original], [["하늘빛"], "별빛"]);
+  const band = yt("새벽 노래 | 별빛 Cover", "하늘빛 Orchestra", { cards: [songCard("새벽 노래", "하늘빛 Orchestra's Band")] });
+  assert.deepEqual([band.artists, band.original], [["하늘빛"], "별빛"], "카드의 표기로 바꾸지 않는다");
 });
 
 test("멤버 커버와 문장 제목, 악단 채널, 춤 커버", () => {
