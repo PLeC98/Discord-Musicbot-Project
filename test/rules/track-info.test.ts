@@ -462,17 +462,18 @@ test("곡 카드와 설명란: 올린 사람의 음악 크레딧, 설명란의 �
 });
 
 test('"(이름 cover)"의 이름은 채널과 이어지지 않으면 원곡자다. 가사 채널, 그 이름의 채널 링크, 제목의 다른 가수가 있으면 부른 사람으로 본다', () => {
-  const cover = (title: string, channel: string, head = "Night Drive, first sung by Mira Sol") => {
-    const j = yt(title, channel, { head });
+  const cover = (title: string, channel: string, head = "Night Drive, first sung by Mira Sol", cards: unknown[] = []) => {
+    const j = yt(title, channel, { head, cards });
     return [j.kind, j.artists, j.original];
   };
   assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "Theo Lane"), ["cover", ["Theo Lane"], "Mira Sol"]);
   assert.deepEqual(cover("Theo Lane - Night Drive (Mira Sol Cover)", "Theo Lane Music"), ["cover", ["Theo Lane"], "Mira Sol"], "채널과 이어진 제목의 가수가 부른 사람");
-  assert.deepEqual(cover("Theo Lane & Ivy Park - Night Drive (Mira Sol Cover)", "Theo Lane"), ["cover", ["Theo Lane", "Ivy Park"], "Mira Sol"]);
+  assert.deepEqual(cover("Theo Lane & Rowan Hale - Night Drive (Mira Sol Cover)", "Theo Lane"), ["cover", ["Theo Lane", "Rowan Hale"], "Mira Sol"]);
   assert.deepEqual(cover("Night Drive (Mira Sol Cover) Lyrics", "Lyric Nest")[1], ["Mira Sol"], "가사 채널은 부른 사람을 괄호에 적는다");
-  assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "theo2810", "Subscribe: https://www.youtube.com/mirasol")[1], ["Mira Sol"], "이름이 다른 본인 채널");
-  assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "theo2810", "Subscribe: https://www.youtube.com/@MiraSolMusic")[1], ["Mira Sol"]);
+  assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "nightowl77", "Subscribe: https://www.youtube.com/mirasol")[1], ["Mira Sol"], "이름이 다른 본인 채널");
+  assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "nightowl77", "Subscribe: https://www.youtube.com/@MiraSolMusic")[1], ["Mira Sol"]);
   assert.deepEqual(cover("June Ray - Night Drive (Mira Sol Cover)", "Song Archive")[1], ["Mira Sol"], "제목의 가수가 원곡자일 수 있다");
+  assert.deepEqual(cover("Night Drive (Mira Sol Cover)", "Song Archive", undefined, [songCard("Night Drive", "Mira Sol")])[1], ["Mira Sol"], "곡 카드가 커버 녹음에 붙음");
 });
 
 test('"가수 - 곡 / 채널 이름"은 곡 카드의 가수가 채널과 다를 때만 앞쪽을 다시 나눈다', () => {
