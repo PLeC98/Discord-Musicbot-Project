@@ -393,6 +393,15 @@ test("커버의 부른 사람 읽기: 잘린 악단 이름, 수식어만 이은 
   assert.deepEqual(yt("새벽 노래 [8-Bit Remix] (어느 게임)", "하늘빛").artists, ["하늘빛"], "수식어는 리믹스한 사람이 아니다");
 });
 
+test("커버에 붙은 장르, 분위기, 언어, 시대 수식어는 부른 사람으로 보지 않고 그 조각은 곡 제목에서 뺀다", () => {
+  assert.deepEqual(yt("새벽 노래 (Soul Cover)", "하늘빛").artists, ["하늘빛"]);
+  assert.deepEqual(yt("새벽 노래 (Romantic RNB Cover)", "하늘빛").artists, ["하늘빛"]);
+  assert.deepEqual(yt('새벽 노래 - 원곡자 (\'60s "Night Train" Style Cover) ft. 별빛', "Retro Jukebox").artists, ["Retro Jukebox"]);
+  assert.deepEqual(yt("새벽 노래 | Spanish Cover by 하늘빛", "하늘빛").artists, ["하늘빛"]);
+  assert.deepEqual(got(yt("새벽 노래 | Acoustic Duet Cover", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
+  assert.deepEqual(got(yt("새벽 노래 | Smooth & Soulful R&B Soul Cover", "하늘빛")), ["cover", "confirmed", ["하늘빛"], "새벽 노래"]);
+});
+
 test("멤버 커버와 문장 제목, 악단 채널, 춤 커버", () => {
   assert.deepEqual(yt("[Cover] SKY9 NOVA - 새벽 노래 (원곡 : 원곡자)", "SKY9").artists, ["NOVA"]);
   assert.deepEqual(yt("LUNA of SKY9 - '새벽 노래' (원곡: 원곡자)", "SKY9").artists, ["LUNA"]);

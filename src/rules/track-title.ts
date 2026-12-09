@@ -40,8 +40,10 @@ const COVER_PHRASE = new RegExp(
 const PERFORMER_BY = /\bcover(?:ed)?\s+by\s+([^|()[\]【】#]+)|[[【(（]\s*(?:made\s+|played\s+|sung\s+)?by\s+([^\])】）]+)[\])】）]/i;
 const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:${COVER_DESC}\s*)*${COVER_WORD}\s*$`, "i");
 const ALL_DESC = new RegExp(String.raw`^(?:${COVER_DESC}\s*)+$`, "i");
-// 수식어를 이은 말("CELLO & PIANO", "Cello + Piano + String", "Acoustic Duet")
-const ALL_DESC_JOINED = new RegExp(String.raw`^(?:(?:${COVER_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit)(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|,)?\s*))+$`, "i");
+// 장르, 분위기, 언어, 시대 수식어("Soulful R&B", "Classic Country", "'60s Style", "Spanish", "AI")
+const GENRE_DESC = String.raw`soul(?:ful)?|r\s?&\s?b|rnb|country|classic|romantic|indie|ukulele|spanish|song|ai|talkbox|vintage|rock\s?['’]?n['’]?\s?roll|opm|bass\s+singer|new\s+year|style|smooth|motown|funk|['’‘]?\d0s|\d{4}['’]?s`;
+// 수식어를 이어 붙인 말("CELLO & PIANO", "Acoustic Duet", "Smooth & Soulful R&B Soul", "'60s "Night Train" Style")
+const ALL_DESC_JOINED = new RegExp(String.raw`^(?:(?:${COVER_DESC}|${GENRE_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit|"[^"]*")(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|,|-)?\s*))+$`, "i");
 // 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
 const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
 // 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
@@ -438,9 +440,11 @@ function performerByOut(t: string, out: TitleRead): string {
 
 // 괄호나 " | " 뒤 조각 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 조각은 곡이라 보지 않는다). 괄호는 뒤에서 노이즈 괄호로 떼고 조각은 여기서 뗀다
 function namedSegmentsOut(t: string, out: TitleRead): string {
+  const nameIn = (seg: string) => PERFORMER_NAMED.exec(trim(seg.replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
+  const descOnly = (n: string) => ALL_DESC.test(trim(n)) || ALL_DESC_JOINED.test(trim(n));
   const named = (seg: string) => {
-    const name = PERFORMER_NAMED.exec(trim(seg.replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
-    return name && !ALL_DESC.test(trim(name)) && !ALL_DESC_JOINED.test(trim(name)) && !/\s[-–—]\s|\//.test(name) ? performerName(name) : null;
+    const name = nameIn(seg);
+    return name && !descOnly(name) && !/\s[-–—]\s|\//.test(name) ? performerName(name) : null;
   };
   const guessed = (name: string | null) => {
     if (!name) return;
@@ -452,7 +456,9 @@ function namedSegmentsOut(t: string, out: TitleRead): string {
   const kept = segments.filter((seg, i) => {
     const name = i > 0 ? named(seg) : null;
     guessed(name);
-    return !name;
+    // 수식어뿐인 "수식어 cover" 조각도 곡 제목이 아니다
+    const desc = i > 0 ? nameIn(seg) : undefined;
+    return !name && !(desc !== undefined && descOnly(desc));
   });
   return kept.length < segments.length ? kept.join(" | ") : t;
 }
