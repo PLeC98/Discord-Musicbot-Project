@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 22;
+const RULE_VERSION = 23;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -697,8 +697,9 @@ function cover(c: Ctx): TrackInfo | null {
   // 조각에서 읽은 이름은 채널(이어진 이름 중 하나가 채널인 것 포함)이나 설명란, 태그, 크레딧에 그 이름이 있을 때만 부른 사람이다
   const said = norm(`${c.r.head}\n${c.r.tags.join(" ")}\n${c.r.credits.join("\n")}`);
   const backed = (name: string) => !c.t.guessedPerformers.includes(name) || same(variants(name), c.Uforms) || performerNames(name, c.Uforms).length > 1 || said.includes(norm(name));
+  const asOriginal = c.t.guessedPerformers.filter((n) => nameIsOriginal(n, c));
   const performers = c.t.performers
-    .filter(backed)
+    .filter((name) => backed(name) && !asOriginal.includes(name))
     .flatMap((name) => performerNames(name, c.Uforms, c.U))
     .map((p) => cleanPerformer(p, c))
     .filter(Boolean)
@@ -707,19 +708,38 @@ function cover(c: Ctx): TrackInfo | null {
     .map((p) => (cutEnsemble(p, c.U, c.r.title) ? c.U : p));
   const cardSings = cardSingsCover(c);
   const sung = cardSings ? (ownSame(c.Cforms, c.Uforms) ? [] : [...c.C]) : performers;
+  // 제목의 가수가 모두 채널과 이어지면 그 가수가 부른 사람이고, "&"로 묶여 있으면 채널과 이어지는 쪽이 있을 때만 나눈다.
   // 제목의 가수를 채널 그룹의 멤버로 읽었으면 그 멤버가 부른 사람이다
-  const singers = sung.length ? sung : c.TisU || c.Tmember ? c.T : [c.U];
+  const tTied = c.T.length > 0 && c.T.every((n) => tiedToChannel(n, c));
+  const tSingers = tTied ? c.T.flatMap((n) => performerNames(n, c.Uforms, c.U)) : c.T;
+  const singers = sung.length ? sung : c.TisU || tTied || c.Tmember ? tSingers : [c.U];
   const { title, fromTitle } = coverSong(c);
-  const original = c.t.original ?? coverOriginal(c, cardSings, singers, fromTitle);
+  const original = c.t.original ?? coverOriginal(c, cardSings, singers, fromTitle, asOriginal);
   return confirmed(c.base, { kind: "cover", artists: singers, title, source: "cover-mark", extra: { original } });
 }
 
-// 커버의 원곡자: 제목에서 읽은 원곡자, 카드가 이 녹음을 가리키면 조각 속 이름, 아니면 부른 사람도 채널도 아닌 카드의 가수
+// "(이름 cover)"의 이름이 채널과 이어지지 않으면 원곡자다. 부른 사람은 채널이나 채널과 이어진 제목의 가수다.
+// 다음 꼴은 괄호의 이름이 부른 사람일 수 있어 원곡자로 보지 않는다: 제목에 채널과 이어지지 않은 가수가 따로 있음(그 가수가 원곡자일 수 있다),
+// 곡 카드의 가수가 그 이름(카드가 커버 녹음에 붙음), 제목이나 채널의 가사 표시(가사 채널), 설명란에 있는 그 이름의 유튜브 채널 링크(이름이 다른 본인 채널, 재업로드)
+const LYRIC_MARK = /lyric|가사|歌詞|letra/i;
+function nameIsOriginal(n: string, c: Ctx): boolean {
+  if (tiedToChannel(n, c)) return false;
+  if (c.T.length > 0 && !c.T.every((t) => tiedToChannel(t, c)) && !c.Tmember) return false;
+  if (c.C.length > 0 && same(nameForms(n), c.Cforms)) return false;
+  if (LYRIC_MARK.test(`${c.r.title} ${c.r.channel}`)) return false;
+  const compact = (s: string) => norm(s).replace(/[^\p{L}\p{N}]/gu, "");
+  const key = compact(n);
+  // 이름이 4자보다 짧으면 아무 링크에나 우연히 들어 있을 수 있어 링크를 보지 않는다
+  return key.length < 4 || ![...c.r.head.matchAll(/youtube\.com\/(?:@|c\/|user\/)?([\w.-]+)/gi)].some((m) => compact(m[1] as string).includes(key));
+}
+
+// 커버의 원곡자: 제목에서 읽은 원곡자, 카드가 이 녹음을 가리키면 조각 속 이름, 원곡자로 읽은 괄호의 이름, 아니면 부른 사람도 채널도 아닌 카드의 가수
 // 카드의 가수가 "곡 by 이름"의 이름이라 부른 사람으로 잡혔으면 제목 속 그 이름은 원곡자가 아니다
-function coverOriginal(c: Ctx, cardSings: boolean, singers: string[], fromTitle: string | null): string | null {
+function coverOriginal(c: Ctx, cardSings: boolean, singers: string[], fromTitle: string | null, asOriginal: string[]): string | null {
   const singerForms = singers.flatMap((n) => nameForms(n));
   if (fromTitle && !(cardSings && same(c.Tforms, singerForms))) return fromTitle;
   if (cardSings) return c.t.guessedPerformers.join(", ");
+  if (asOriginal.length) return asOriginal.join(", ");
   return c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
 }
 
