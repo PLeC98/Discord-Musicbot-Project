@@ -8,6 +8,7 @@
 import childProcess from "node:child_process";
 import { toolEnv } from "../../config/tool-env.ts";
 import { killTrees } from "../../infra/kill-tree.ts";
+import { codeOf } from "../../infra/error-text.ts";
 import { HOST, pickFreePort, serverArgs, versionOf } from "./launch.ts";
 import { L } from "../../infra/log/text.ts";
 import { logTextError, type LogText } from "../../infra/log/log-text.ts";
@@ -56,20 +57,26 @@ async function trialRun(serverDir: string, expected: string): Promise<TrialResul
   child.once("error", (error) => {
     spawnError = error;
   });
-  let result: TrialResult = { ok: false, reason: L.bgutil.trialNoAnswer({ seconds: READY_MS / 1000 }) };
+  let result: TrialResult = { ok: false, reason: L.bgutil.trialNoAnswer({ seconds: READY_MS / 1000, last: null }) };
+  // 마지막 요청의 결과(HTTP 상태, 연결 오류 코드, 시간 초과). 끝내 응답이 없을 때 사유에 붙인다
+  let last: string | null = null;
   try {
     const deadline = Date.now() + READY_MS;
     while (Date.now() < deadline) {
       if (spawnError) return (result = { ok: false, reason: L.bgutil.trialSpawnFailed({ error: (spawnError as Error).message }) });
       if (child.exitCode !== null) return (result = { ok: false, reason: L.bgutil.trialExitedEarly({ code: child.exitCode }) });
-      const res = await fetch(url, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+      const res = await fetch(url, { signal: AbortSignal.timeout(1000) }).catch((error: unknown) => {
+        last = String(codeOf((error as { cause?: unknown }).cause) ?? (error as Error).name);
+        return null;
+      });
       if (res?.ok) {
         const version = await versionOf(res);
         return (result = version === expected ? { ok: true } : { ok: false, reason: L.bgutil.trialOtherVersion({ expected, version: version ?? null }) });
       }
+      if (res) last = `HTTP ${res.status}`;
       await sleep(250);
     }
-    return result;
+    return (result = { ok: false, reason: L.bgutil.trialNoAnswer({ seconds: READY_MS / 1000, last }) });
   } finally {
     await shutDown(child);
     // 안에서 돌려준 객체가 곧 result라 새로 만들지 않고 고친다

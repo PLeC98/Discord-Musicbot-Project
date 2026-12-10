@@ -34,7 +34,8 @@ const bgutil = {
   publishRenameFailed: () => `체크아웃한 폴더를 버전 폴더로 옮기지 못함(안의 파일이 열려 있음)`,
   stepCheckout: ({ tag, commit }: { tag: string; commit: string }) => `체크아웃(${tag}, ${commit})`,
   stateBuildInvalid: () => `빌드 기록 형식이 올바르지 않음`,
-  trialNoAnswer: ({ seconds }: { seconds: number }) => `${seconds}초 안에 응답하지 않음`,
+  /** last: 마지막 요청의 결과(HTTP 상태, 연결 오류 코드, TimeoutError). 한 번도 요청하지 못했으면 null */
+  trialNoAnswer: ({ seconds, last }: { seconds: number; last: string | null }) => `${seconds}초 안에 응답하지 않음${last ? `(마지막 응답: ${last})` : ""}`,
   trialSpawnFailed: ({ error }: { error: string }) => `실행 실패: ${error}`,
   trialExitedEarly: ({ code }: { code: number }) => `응답하기 전에 끝남(code=${code})`,
   stepTrial: ({ version }: { version: string }) => `실행 테스트(/ping이 ${version}${josa(version, "으로")} 응답하는지)`,
