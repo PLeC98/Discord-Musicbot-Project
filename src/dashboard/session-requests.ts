@@ -56,7 +56,7 @@ class OperatorRevokedError extends SessionEndedError {
 }
 
 /** 묶인 요청. stream: 스트림이면 그 이름(로그), drop: 그 스트림 모듈의 정리, operator: 운영자 확인을 통과했다 */
-type Entry = { req: Request; res: Response; socket: Socket; sid: string; userId: string; name: string; deadline: number; store: SqliteSessionStore; stream: LogText | null; drop: () => void; operator: boolean };
+type Entry = { req: Request; res: Response; socket: Socket; sid: string; userId: string; deadline: number; store: SqliteSessionStore; stream: LogText | null; drop: () => void; operator: boolean };
 
 /** 진행 중인 묶인 요청(응답이 닫히면 빠진다) */
 const entries = new Map<Response, Entry>();
@@ -91,7 +91,7 @@ function bind(req: Request, res: Response, next: NextFunction) {
   const user = req.session.user;
   if (user) {
     const expires = req.session.cookie?.expires ? new Date(req.session.cookie.expires).getTime() : Infinity;
-    const entry: Entry = { req, res, socket: req.socket, sid: req.sessionID, userId: user.id, name: user.username || user.id, deadline: Math.min((req.session.loginAt ?? 0) + SESSION_MAX_MS, expires), store, stream: null, drop: () => undefined, operator: false };
+    const entry: Entry = { req, res, socket: req.socket, sid: req.sessionID, userId: user.id, deadline: Math.min((req.session.loginAt ?? 0) + SESSION_MAX_MS, expires), store, stream: null, drop: () => undefined, operator: false };
     entries.set(res, entry);
     entryOf.set(req, entry);
     useSocket(entry.sid, req.socket);
@@ -272,7 +272,7 @@ function stop(entry: Entry, why: LogText) {
   if (entries.get(res) === entry) entries.delete(res);
   if (!entries.size) disarm();
   entry.socket.destroy();
-  log.debug(L.dashboard.requestCut({ why, method: req.method, baseUrl: req.baseUrl, path: req.path, name: entry.name }));
+  log.debug(L.dashboard.requestCut({ why, method: req.method, baseUrl: req.baseUrl, path: req.path, userId: entry.userId }));
 }
 
 // 본문을 아직 받는 중인가(큰 업로드). 본문 없는 요청은 핸들러가 동기로 도는 동안 complete가 아직 거짓이라 본문이 있는지부터 본다
@@ -304,7 +304,7 @@ function closeStream(entry: Entry, why: LogText) {
     setTimeout(() => socket.destroy(), CLOSE_GRACE_MS).unref();
   }
   // 로그아웃, 다시 로그인마다 탭 수만큼 나온다. 끊은 일 자체(다른 기기 로그아웃 등)는 그 경로가 남긴다
-  log.debug(L.dashboard.streamCut({ why, kind, name: entry.name }));
+  log.debug(L.dashboard.streamCut({ why, kind, userId: entry.userId }));
 }
 
 /** 묶인 요청의 세션을 다시 본다(RECHECK_MS마다). 세션마다 저장소를 한 번 읽는다. 절대 기한은 저장소를 읽지 못해도 본다 */

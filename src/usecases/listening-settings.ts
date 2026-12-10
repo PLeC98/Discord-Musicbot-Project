@@ -53,7 +53,7 @@ function setListening({ guild, member, players }: { guild: Pick<Guild, "id" | "n
     recorder?.discard();
     void purge();
   }
-  log.info(L.player.listeningChanged({ on, guild: guild.name, tag: member.user.tag }));
+  log.info(L.player.listeningChanged({ on, guild: guild.name, by: member.id }));
   return { ok: true, on, already: false };
 }
 

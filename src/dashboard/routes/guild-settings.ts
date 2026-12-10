@@ -295,7 +295,7 @@ function createGuildSettingsRouter() {
 
     if (result.changed.length) {
       const user = signedIn(req);
-      log.info(L.dashboard.guildSettingsChanged({ guild: guild.name, id: guild.id, fields: fieldNames(result.changed), by: user.username || user.id }));
+      log.info(L.dashboard.guildSettingsChanged({ guild: guild.name, id: guild.id, fields: fieldNames(result.changed), by: user.id }));
     }
     res.json({ values: pickValues(shownValues(guild, result.doc), plan.keys) } satisfies SettingsSaved);
   });
@@ -345,9 +345,7 @@ function createGuildSettingsRouter() {
     const { guild, member, bot } = ctx;
 
     if (!shownCards(await viewerOf(req, member)).includes("leave")) return sendProblem(res, cardRefusal("leave"));
-    // 이름은 바꿀 수 있어 사용자 id를 함께 남긴다(나간 서버에는 기록이 남지 않는다)
-    const user = signedIn(req);
-    const who = `${user.username || "?"} (${user.id})`;
+    const who = signedIn(req).id;
     try {
       await leaveGuild(bot.players, guild, { reason: L.dashboard.guildSettingsLeaveReason(), end: "dashboard-leave", go: () => assertSignedIn(req) });
       log.info(L.dashboard.botRemovedFromGuild({ guild: guild.name, id: guild.id, by: who }));

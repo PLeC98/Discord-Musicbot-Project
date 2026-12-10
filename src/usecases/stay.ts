@@ -64,7 +64,7 @@ async function turnOn(bot: Bot, { guild, member, textChannel = null }: { guild: 
   const already = seatChannelOf(guild.id) === channel.id;
   if (!already) {
     staySeats.set(guild.id, channel.id);
-    log.info(L.player.stayOn({ channel: channel.name, guild: guild.name, tag: member.user.tag }));
+    log.info(L.player.stayOn({ channel: channel.name, guild: guild.name, by: member.id }));
   }
   player.idle.reconsider();
   playerEvents.touched(guild.id);
@@ -86,7 +86,7 @@ async function turnOff(bot: Pick<Bot, "players">, { guild, member }: { guild: Gu
  */
 function clearSeat(guild: Guild, by: GuildMember) {
   if (!staySeats.clear(guild.id)) return false;
-  log.info(L.player.stayOff({ guild: guild.name, tag: by.user.tag }));
+  log.info(L.player.stayOff({ guild: guild.name, by: by.id }));
   playerEvents.touched(guild.id);
   return true;
 }

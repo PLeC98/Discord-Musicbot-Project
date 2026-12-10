@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/dashboard/listening-db.ts: 청취 기록 표의 읽기와 쓰기(수정 번호 대조, 고친 항목의 다시 판정, 이름 짝 표의 행 모으기)
+// src/dashboard/listening-db.ts: 청취 기록 표의 읽기와 쓰기(수정 번호 대조, 고친 항목의 다시 판정, 이름 짝 표의 행 모으기), 고친 사람은 계정 삭제가 찾는 사용자 id(dashboard/ran-by)
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -20,6 +20,9 @@ const listening = await import("../../src/store/listening.ts");
 const { watchTrackInfo, _idle } = await import("../../src/usecases/track-info.ts");
 const { nameKey } = await import("../../src/rules/track-title.ts");
 import type { ListeningLinkRow, ListeningQuery, ListeningTrackRow, ListeningEditRow } from "../../src/dashboard/contract/listening-db.ts";
+const { ranBy } = await import("../../src/dashboard/ran-by.ts");
+const { forgetEditor } = await import("../../src/store/track-edits.ts");
+import type { Request } from "express";
 
 const AT = 3_600_000;
 const item = (key: string, title: string, uploader: string) => ({ key, platform: "youtube", title, uploader, uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track" as const, seenAt: AT });
@@ -139,4 +142,12 @@ test("쓰기 검사: 하나라도 걸리면 아무것도 쓰지 않는다(같은
   assert.equal(refused.ok, false);
   assert.ok(!refused.ok && refused.errors?.map((e) => e.pointer).join() === "/ops/0/b,/ops/1/fields");
   assert.equal((await rows<ListeningEditRow>("edits")).length, before);
+});
+
+test("대시보드에서 고친 사람은 이름이 아니라 사용자 id 로 남아, 계정 삭제가 그 수정 내역을 찾는다", async () => {
+  const req = { session: { user: { id: "100000000000000001", username: "운영자 이름" } } } as unknown as Request;
+  const written = listeningGrid.write([{ op: "set", target: "yt:own2", fields: { title: "강" }, expect: null }], ranBy(req));
+  assert.ok(written.ok && written.written.results[0]?.ok);
+  assert.equal(forgetEditor("100000000000000001"), 1);
+  await settled();
 });

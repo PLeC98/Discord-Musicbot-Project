@@ -8,7 +8,7 @@ import sharp from "sharp";
 import logger from "../../infra/log/logger.ts";
 const log = logger.child({ category: "dashboard" });
 import { requireOwner } from "../middleware/require-owner.ts";
-import { signedIn } from "../middleware/require-auth.ts";
+import { ranBy } from "../ran-by.ts";
 import { sendProblem } from "../problem.ts";
 import { parse, FaviconLinkBody, FaviconUseBody } from "../request-schemas.ts";
 import { errorProblem, messageOf } from "../../rules/error-kind.ts";
@@ -60,8 +60,6 @@ publicAppearanceRouter.get("/manifest.webmanifest", (req, res) => {
 const appearanceRouter = express.Router();
 appearanceRouter.use(requireOwner);
 
-// 로그에 남기는 실행한 사람(운영자 패널의 다른 경로와 같다)
-const ranBy = (req: Request) => signedIn(req).username || signedIn(req).id;
 const reply = (req: Request): FaviconSlots => store.faviconSlots(Boolean(avatarUrl(req)));
 
 /** 저장을 바꾸는 작업 하나. 파일 쓰기에 실패하면 appearance-save-failed, 됐으면 로그를 남기고 슬롯들로 응답한다. what: [한 일, 실패했을 때의 일] */

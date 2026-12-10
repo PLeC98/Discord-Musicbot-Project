@@ -158,7 +158,7 @@ async function deleteGuildHistory({ guild, member, viewer }: { guild: Pick<Guild
   try {
     const rows = "ids" in target ? listening.playsByIds(guild.id, target.ids).filter((r) => r.endedAt !== null && visible(guild, viewer, { ...r, guildId: guild.id })) : await guildMatches(guild, viewer, filterOf(target.query, guildTimeZone(guild.id), now));
     const deleted = await remove("guild", guild.id, rows, (ids) => listening.deletePlays(guild.id, ids));
-    log.info(L.player.historyDeleted({ guild: guild.name, rows: deleted, tag: member.user.tag }));
+    log.info(L.player.historyDeleted({ guild: guild.name, rows: deleted, by: member.id }));
     return { ok: true, deleted };
   } catch (error) {
     log.error(L.player.historyDeleteFailed({ guild: guild.name, error: messageOf(error) }));

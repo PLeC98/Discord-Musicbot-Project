@@ -97,7 +97,7 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
     const target = store.sessionsOf(user.id).find(({ sid }) => sid !== req.sessionID && handleOf(sid) === req.params.id);
     if (!target) return sendProblem(res, "device-not-found");
     const results = signOut(store, http, [target.sid], user.id);
-    log.info(L.dashboard.otherDeviceSignedOut({ by: user.username || user.id }));
+    log.info(L.dashboard.otherDeviceSignedOut({ by: user.id }));
     answer(res, results);
   });
 
@@ -128,7 +128,7 @@ function createLoginDevicesRouter({ places, http = discordHttp }: { places: Plac
       others.map(({ sid }) => sid),
       user.id,
     );
-    if (others.length) log.info(L.dashboard.otherDevicesSignedOut({ count: others.length, by: user.username || user.id }));
+    if (others.length) log.info(L.dashboard.otherDevicesSignedOut({ count: others.length, by: user.id }));
     const retriedResults = store.endAll(retried, user.id);
     const oldSid = req.sessionID;
     // 최근 로그인 확인을 지났으니 있다. 없으면 0(새 세션은 절대 기한이 지나 곧바로 끝난다). 기기 기록의 로그인 시각도 이것이다
