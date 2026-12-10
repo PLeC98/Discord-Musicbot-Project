@@ -514,6 +514,14 @@ test("파생: chopped and screwed는 원곡 카드가 있어도 원곡 가수의
   assert.equal(yt("하늘빛 - 새벽 노래 (Chopped & Screwed)", "느린 테이프", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래 (Chopped & Screwed)");
 });
 
+test("제목은 500자까지만 읽는다: 더 긴 파일 태그 제목도 잘린 제목과 같게 바로 판정한다", () => {
+  const long = `Craft Lantern - 새벽 ${"【a】".repeat(1300)}${"cover ".repeat(700)} - official mv`;
+  const file = (title: string) => judgeTrack(input({ key: "d:x", kind: "file", raw: { title, artist: null }, rawSource: "file-tags" }));
+  const started = performance.now();
+  assert.deepEqual(file(long), file(long.slice(0, 500)));
+  assert.ok(performance.now() - started < 1000, "괄호를 지운 긴 공백에서 정규식이 백트래킹을 반복하면 몇 초 걸린다");
+});
+
 test("곡 카드 가수 이름 끝의 ft는 피처링 표시가 아니다", () => {
   const card = [{ title: "새벽", subtitle: "Craft Lantern", secondary: "", kind: "song" }];
   const info = judgeTrack(input({ raw: { v: 3, title: "Craft Lantern - 새벽 (Official Video)", channel: "Craft Lantern", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));

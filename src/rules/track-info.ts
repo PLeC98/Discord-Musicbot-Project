@@ -348,7 +348,7 @@ function candidate(base: TrackInfo, v: Verdict): TrackInfo {
 function creditArtist(r: Read, songTitle: string | null): string[] {
   const text = `${r.head}\n${r.credits.join("\n")}`;
   const line = (re: RegExp) => re.exec(text)?.[1]?.trim();
-  const artist = line(/^\s*[★☆*\-•]?\s*(?:artist|vocal(?:\s*&\s*chorus)?|associated performer|sung by|歌唱|ボーカル)\s*[:：]\s*(.+)$/im);
+  const artist = line(/^[^\S\n]*(?:[★☆*\-•]\s*)?(?:artist|vocal(?:\s*&\s*chorus)?|associated performer|sung by|歌唱|ボーカル)\s*[:：]\s*(.+)$/im);
   // "Artist: Audioknap.": 문장 끝 마침표는 뗀다(R.E.M. 같은 약자는 둔다)
   if (artist) return splitArtists(artist.replace(/\s*[/／].*$/, "").replace(/(?<=\p{Ll}{2})\.$/u, ""));
   const first = r.head.split(/\r?\n/)[0] ?? "";
@@ -358,7 +358,7 @@ function creditArtist(r: Read, songTitle: string | null): string[] {
 }
 // 설명란의 "Track: 곡", "Title: 곡" 줄. 영상 제목에 그 이름이 있을 때만 쓴다
 function creditTitleOf(r: Read): string | null {
-  const m = /^\s*[★☆*\-•]?\s*(?:track|song|title)(?:\s*(?:name|title))?\s*[:：]+[-\s]*["'“‘]?(.+?)["'”’]?\.?\s*$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
+  const m = /^[^\S\n]*(?:[★☆*\-•]\s*)?(?:track|song|title)(?:\s*(?:name|title))?\s*[:：]+[-\s]*["'“‘]?(.+?)["'”’]?\.?\s*$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
   const named = trim(m?.[1]);
   return norm(named).length >= 2 && norm(r.title).includes(norm(named)) ? named : null;
 }
@@ -385,7 +385,7 @@ function creditFlip(t: TitleRead, r: Read): TitleRead {
 // 설명란의 작곡가 줄(사운드트랙, 리듬게임 곡)
 function creditComposer(r: Read): string[] {
   // "Composed by X", "作曲：X", "Music, Lyrics, Video: X"(여러 역할 뒤의 콜론)
-  const m = /^\s*[★☆*\-•]?\s*(?:composed\s*(?:and\s*arranged\s*)?by\s*[:：]?|(?:作曲|작곡|composer|music)[^:：\n]{0,40}[:：])\s*(.+?)\.?$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
+  const m = /^[^\S\n]*(?:[★☆*\-•]\s*)?(?:composed\s*(?:and\s*arranged\s*)?by\s*[:：]?|(?:作曲|작곡|composer|music)[^:：\n]{0,40}[:：])\s*(.+?)\.?$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
   return m ? splitArtists((m[1] as string).replace(/\s*[/／(（].*$/, "")) : [];
 }
 
@@ -1010,7 +1010,7 @@ const OP_VIDEO = /\s*(?:\b(?:OP|ED)\b\s*(?:ムービー|movie|映像)?|(?:オー
 const CREDIT_OWNER = /\bcredits?\s+(?:goes?\s+)?to\s+(?:the\s+)?(?:owner|original|creator|artist|rightful)/i;
 // 설명란의 음악 크레딧 줄("音楽 이름", "作曲：이름", "Lyrics & Music: 이름")의 이름
 function musicCredits(r: Read): string[] {
-  const re = /^\s*[■◆●・*★☆-]?\s*(?:音楽|曲|作曲|作詞\s*[・/&＆]?\s*作曲|music(?:\s*(?:&|and|\/)\s*(?:lyrics?|words))?|(?:lyrics?|words)\s*(?:&|and|\/)\s*music)\s*(?:[:：/／]|[ \u3000]{1,3})\s*(.+)$/gim;
+  const re = /^[^\S\n]*(?:[■◆●・*★☆-]\s*)?(?:音楽|曲|作曲|作詞\s*[・/&＆]?\s*作曲|music(?:\s*(?:&|and|\/)\s*(?:lyrics?|words))?|(?:lyrics?|words)\s*(?:&|and|\/)\s*music)\s*(?:[:：/／]|[ \u3000]{1,3})\s*(.+)$/gim;
   return [...r.head.matchAll(re)].map((m) => trim((m[1] as string).replace(/\s*(?:https?:\/\/|@|\(|（|【).*$/, ""))).filter(Boolean);
 }
 function uploaderCredited(c: Ctx): boolean {
@@ -1098,7 +1098,7 @@ function workLine(c: Ctx): boolean {
 
 // 설명란의 "Score by 이름"(노래 없는 영화 음악을 만든 사람)
 function scoredBy(r: Read): string[] {
-  const m = /^\s*[★☆*\-•]?\s*(?:original\s+)?score[ds]?\s*by\s*[:：]?\s*(.+?)\.?$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
+  const m = /^[^\S\n]*(?:[★☆*\-•]\s*)?(?:original\s+)?score[ds]?\s*by\s*[:：]?\s*(.+?)\.?$/im.exec(`${r.head}\n${r.credits.join("\n")}`);
   return m ? splitArtists((m[1] as string).replace(/\s*[/／(（].*$/, "")) : [];
 }
 
@@ -1402,9 +1402,28 @@ function songAliasLinks(c: Ctx, info: TrackInfo, artist: string): NameLink[] {
   return out;
 }
 
+/**
+ * 판정이 읽는 문자열 하나의 최대 길이(글자 수). 제목, 이름, 태그는 유튜브 태그 전체의 상한, 설명 앞부분과 크레딧 줄은 유튜브 설명의 상한과 같다.
+ * 파일 태그, 라디오 제목처럼 길이 제한이 없는 문자열이 길면 규칙의 정규식이 봇을 오래 멈춘다
+ */
+const TEXT_MAX = 500;
+const LONG_TEXT_MAX = 5000;
+const LONG_TEXT = new Set(["descriptionHead", "credits"]);
+
+// 입력의 문자열을 모두 최대 길이로 자른다. 메타데이터는 출처마다 구조가 달라 필드를 가리지 않고 순회한다(일반 객체와 배열만 들어간다)
+function bounded<T>(value: T, max = TEXT_MAX): T {
+  if (typeof value === "string") return (value.length > max ? value.slice(0, max) : value) as T;
+  if (Array.isArray(value)) return value.map((v) => bounded(v, max)) as T;
+  if (!value || typeof value !== "object") return value;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, bounded(v, LONG_TEXT.has(k) ? LONG_TEXT_MAX : TEXT_MAX)])) as T;
+}
+
 /** 재생 항목 하나의 곡 정보. 사람의 수정이 있으면 판정 결과를 덮어쓴다 */
 function judgeTrack(input: TrackInput, ctx: JudgeContext = EMPTY_CONTEXT): TrackInfo {
-  return withEdit(input, judgeOf(input, ctx));
+  const safe = bounded(input);
+  return withEdit(safe, judgeOf(safe, ctx));
 }
 
 // 라디오가 보낸 제목은 첫 " - "로 가수와 곡을 나눈다(제목 판정의 따옴표, 괄호 규칙은 영상 제목에 맞춘 것이라 쓰지 않는다).

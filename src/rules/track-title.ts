@@ -53,7 +53,7 @@ const EXTRA_DESC = String.raw`gospel|worship|praise|reggae|ska|folk|blues?\s?gra
 // 수식어를 이어 붙인 말("CELLO & PIANO", "Acoustic Duet", "Smooth & Soulful R&B Soul", "'60s "Night Train" Style", "but it's Epic Dark Gothic")
 const ALL_DESC_JOINED = new RegExp(String.raw`^(?:but\s+it['’]?s\s+)?(?:(?:${COVER_DESC}|${GENRE_DESC}|${MORE_DESC}|${EXTRA_DESC}|duet|trio|choir|edition|cinematic|symphonic|dark|reimagined|version|ver\.?|remix|chiptune|8[- ]?bit|"[^"]*")(?:\s*(?:&|\+|＆|×|\bx\b|\band\b|\bwith\b|,|-)?\s*))+$`, "i");
 // 설명란의 원곡 줄: "原曲：", "Original：", "本家様：", "원곡 :"
-const ORIGINAL_LINE = /^\s*[◇◆■□・*-]*\s*(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
+const ORIGINAL_LINE = /^[^\S\n]*(?:[◇◆■□・*-]+\s*)?(?:(?:original|原曲|원곡)\s*[:：]|(?:ご)?本家(?:様)?\s*[:：]?\s*(?:https?:|$))/im;
 // 제목의 원곡 표시: "(원곡:김건모)", "(원작: 곡)"
 const ORIGINAL_IN_TITLE = /(?:원곡|원작|原曲|original)\s*[:：]\s*/i;
 // 파생: 만든 사람이 따로 있는 영상(패러디, 팬 영상, nightcore, sped up, slowed, chopped and screwed). 리믹스는 곡 카드가 없을 때만 파생이다
@@ -260,7 +260,7 @@ const splitArtists = (text: string) =>
 /** "가수 feat. 다른 가수"의 앞과 뒤 */
 function splitFeat(text: string): { main: string; feat: string[] } {
   // 로마자 단어 끝의 ft("Daft Punk", "Taylor Swift")는 피처링 표시가 아니다. 가나나 한글 바로 뒤의 feat.("れるりりfeat.")는 피처링 표시다
-  const m = /^(.*?)\s*[(（[]?\s*(?<![A-Za-z0-9])(?:feat|ft|featuring)\b\.?\s*([^)）\]]+)[)）\]]?(.*)$/i.exec(String(text));
+  const m = /^(.*?)(?<!\s)\s*(?:[(（[]\s*)?(?<![A-Za-z0-9])(?:feat|ft|featuring)\b\.?\s*([^)）\]]+)[)）\]]?(.*)$/i.exec(String(text));
   return m ? { main: trim(`${m[1]} ${m[3]}`), feat: splitArtists(m[2] as string) } : { main: trim(text), feat: [] };
 }
 
@@ -403,7 +403,8 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
       .replace(COVER_PHRASE, " ")
       .replace(/^#(?=\p{L})|[\s\p{Extended_Pictographic}]+$/gu, "")
       .replace(/^\s*(\S.{3,40}?)\s+(.+?)[\s\p{Extended_Pictographic}]+\1\s*$/u, "$2");
-  t = trim(t.replace(/\s*[-–—]?\s*(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|lyric\s*video|\blyrics?\b|\(full\)|\bcover(?:ed)?\b|커버)\s*[-–—]?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
+  // 연속 공백 중간에서 시작하지 않고 대시를 공백과 묶어 둔다. 풀어 쓰면 긴 공백에서 백트래킹이 세제곱으로 늘어 봇이 멈춘다
+  t = trim(t.replace(/(?<!\s)\s*(?:[-–—]\s*)?(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|lyric\s*video|\blyrics?\b|\(full\)|\bcover(?:ed)?\b|커버)(?:\s*[-–—])?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
   // 괄호 안쪽 끝의 공백을 뗀다(안쪽 괄호를 뗀 자리, "(Sped Up Version )")
   return { t: t.replace(/\s+([)）\]】])/g, "$1").replace(/([(（[【])\s+/g, "$1"), lead };
 }

@@ -79,6 +79,13 @@ test("크레딧 줄: 배경음악 라이브러리의 'Track: 곡', 'Song Name: �
   assert.deepEqual(youtubeMetaOf(info({ description }), null)?.credits, ["► Track: My Travel", "Song Name: Rain"]);
 });
 
+test("크레딧 줄: 빈 줄이 아주 많은 설명도 지연 없이 읽고, Track: 줄 앞 표시는 그 줄에서만 찾는다", () => {
+  const description = `★\nTrack: Rain${"\n".repeat(4000)}${" \n".repeat(400)}끝`;
+  const started = performance.now();
+  assert.deepEqual(youtubeMetaOf(info({ description }), null)?.credits, ["Track: Rain"]);
+  assert.ok(performance.now() - started < 1000, "공백 패턴이 줄바꿈을 넘어 겹치면 수십 초 걸린다");
+});
+
 test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 남긴다(유튜브가 자동으로 만든 챕터는 설명란에 없다)", () => {
   const chapters = [
     { start_time: 0, end_time: 200, title: "첫 곡" },
