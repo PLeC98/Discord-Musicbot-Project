@@ -20,6 +20,22 @@ test("맨 앞의 [이름]: 채널 이름이면 가수이고, 그 밖에는 가�
   assert.deepEqual([read("【작업용 BGM】하늘빛 - 새벽 노래").work, read("【작업용 BGM】하늘빛 - 새벽 노래").artists], [null, ["하늘빛"]], "제목에 가수가 따로 있으면 그 가수를 쓴다");
 });
 
+test('맨 앞의 부른 사람 소개("고등학생이 부른")는 떼고, 뒤에 "노래", "영상"이 오거나 "부른다면"이면 그대로 둔다', () => {
+  assert.deepEqual(read("고등학생이 부른 하늘빛 - 새벽 노래"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
+  assert.deepEqual([read("[레전드] 일반인이 놀러가서 부른 '새벽 노래' (하늘빛)").artists, read("[레전드] 일반인이 놀러가서 부른 '새벽 노래' (하늘빛)").title], [[], "새벽 노래"]);
+  assert.equal(read("직장인이 부른 새벽 노래").title, "새벽 노래");
+  assert.equal(read("어느 오타쿠가 부른 노래").title, "어느 오타쿠가 부른 노래");
+  assert.equal(read("하나와 두리가 새벽 노래 부르는 영상").title, "하나와 두리가 새벽 노래 부르는 영상");
+  assert.equal(read("버튜버가 새벽 노래를 부른다면?").title, "버튜버가 새벽 노래를 부른다면?");
+});
+
+test("커버댄스, cover dance, 춤 해시태그는 춤 영상 표시이고 노래 커버는 아니다", () => {
+  assert.equal(marksOf("밤하늘 커버댄스", "").dance, true);
+  assert.equal(marksOf("밤하늘 cover dance", "").dance, true);
+  assert.equal(marksOf("밤하늘 #dance", "").dance, true);
+  assert.equal(marksOf("밤하늘 커버", "").dance, false);
+});
+
 test("「곡」 뒤의 이름: PV 표시와 통째로 붙은 버전 표기는 이름이 아니고, 이름 안의 하이픈은 이름의 일부다", () => {
   assert.deepEqual(read("【별빛 소녀】「새벽 노래」PV -full ver.-").artists, []);
   assert.deepEqual(read("「새벽 노래」 STAR-BAND (Live ver.)").artists, ["STAR-BAND"]);

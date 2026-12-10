@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 24;
+const RULE_VERSION = 25;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -969,8 +969,8 @@ function unitOrBy(c: Ctx, card: Card, CisU: boolean): TrackInfo | null {
 // 곡 카드의 가수보다 앞서는 근거(차례대로)
 function namesEvidence(c: Ctx, CisU: boolean, TisC: boolean): TrackInfo | null {
   const extra = { original: c.C.join(", ") };
-  // 제목의 가수가 올린 사람인데 카드의 가수는 아니면: 올린 사람의 곡(카드는 원곡이거나 다른 표기다)
-  if (c.TisU && !CisU && !TisC) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "title-channel", extra });
+  // 제목의 가수가 올린 사람인데 카드의 가수는 아니면: 올린 사람의 곡(카드는 원곡이거나 다른 표기다). 춤 영상 제목에 든 올린 사람 이름은 가수가 아니라 춘 사람이다
+  if (c.TisU && !CisU && !TisC && !c.marks.dance) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "title-channel", extra });
   // 제목의 가수를 사람 카드가 확인하는데 곡 카드의 가수는 다르면: 곡 카드는 다른 녹음이다
   if (c.T.length && !TisC && personConfirms(c)) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "person-card" });
   // 제목에 가수가 없고 설명란의 음악 크레딧이 올린 사람이면 올린 사람의 곡이다(카드가 잘못 붙은 것이다)
@@ -1317,13 +1317,17 @@ function workTitleOf(title: string, names: string[]): string {
   return (parts.length ? parts : partsOf(segments[0] ?? title)).join(" - ");
 }
 
+// 제목 읽기가 가수와 곡을 나누지 못했다(읽은 제목이 영상 제목 거의 전체다)
+const readWhole = (t: TitleRead) => !t.title || t.shape === "none" || t.shape === "many";
+
 // 곡 제목 정하기: 카드와 영상 제목을 버전 표기 떼고 비교한다
 function cardSongTitle(card: Card, t: TitleRead, r: Read, own: boolean): string {
   const cardTitle = trim(card.title);
   const parsed = t.title ?? r.title;
   const a = norm(stripVersion(cardTitle));
   const b = norm(stripVersion(parsed));
-  if (a && b && (a === b || a.includes(b) || b.includes(a))) return parsed;
+  // 읽은 제목이 영상 제목 거의 전체면 카드의 곡 제목이 그 안에 있어도 읽은 제목을 곡 이름으로 쓰지 않는다
+  if (a && b && (a === b || a.includes(b) || (b.includes(a) && !readWhole(t)))) return parsed;
   // 카드에 영상 제목에 없는 버전 표기가 있으면 카드는 다른 녹음이다
   const VER = /instrumental|off vocal|\binst\b|slowed|sped|remix|interlude|karaoke|nightcore/i;
   if (VER.test(cardTitle) && !VER.test(r.title)) return parsed;

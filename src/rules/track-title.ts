@@ -12,19 +12,22 @@ const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡�
 // 커버 표시(제목). 설명란에서는 원곡 줄을 따로 본다. 곡 이름 속 단어(Cover Me, Take Cover)는 뺀다
 const COVER = /(?<!\b(?:take|under)\s+)\bcover(?:ed)?\b(?!\s+(?:me|girl|up|story|art)\b)|\btribute\s+to\b|커버|歌ってみた|불러\s?(?:보았|봤)|カバー|翻唱|弾き語り/i;
 // 댄스 커버: 음원은 원곡이라 커버가 아니다. "Dance Cover by 팀"은 팀 이름까지 춤 커버 표시다
-const DANCE_COVER = /\bdance\s+cover(?:\s+by\s+[^|()[\]【】/]+)?|댄스\s?커버|안무\s?커버|踊ってみた/gi;
+const DANCE_COVER = /\bdance\s+cover(?:\s+by\s+[^|()[\]【】/]+)?|\bcover\s+dance\b|댄스\s?커버|커버\s?댄스|안무\s?커버|踊ってみた/gi;
 // 공개 장소 춤 영상("KPOP IN PUBLIC")의 "Cover"도 춤 커버다
 const IN_PUBLIC = /\b(?:k-?pop|dance)\s+in\s+public\b/i;
 const danceOut = (t: string) => {
   const s = t.replace(DANCE_COVER, " ");
   return IN_PUBLIC.test(t) ? s.replace(/\bcover\b/gi, " ") : s;
 };
+// 제목을 나누기 전에 맨 앞의 부른 사람 소개("고등학생이 부른 가수 - 곡")를 뗀다. 뒤에 "노래", "영상"이 오면 곡 이름이나 영상 설명이라 두고("어느 오타쿠가 부른 노래"), 따옴표가 오면 떼지 않고 readTitle이 가수 칸에서 뺀다
+const SUNG_BY_LEAD = /^((?:\s*[[【][^\]】]*[\]】])*\s*)[^-–—|/,'"‘’“”「」『』《》〈〉[【]*?\S[이가]\s+(?:[^\s'"‘“「『]+\s+){0,2}?부(?:른|르는)(?:\.{2,}|…)?\s+(?!노래|영상|['"‘’“”「」『』《》〈〉])/u;
 // 버튜버가 부른 영상(커버 키워드 없이 "버튜버가 부른 가수 - 곡", "vtuber ... singing 곡")
 const VTUBER_SINGS = /(?:버튜버|버츄얼|브이튜버)(?:가\s?부른|의\s)|\bvtubers?\b[^|]*\bsing(?:s|ing)?\b|\bsing(?:s|ing)?\b[^|]*\bvtubers?\b/i;
 // 설명란의 커버 해시태그
 const COVER_TAG = /#(?:cover|covers|coversong|vocalcover|보컬커버|커버|노래커버|歌ってみた|カバー|翻唱)(?![\p{L}\p{N}])/iu;
 // 댄스 챌린지 해시태그: 음원은 원곡이라 올린 사람이 가수가 아니다
 const DANCE_TAG = /#(?:dance|dancecover|coverdance|kpopdance|randomdance|challenge|챌린지|댄스|춤|踊ってみた)(?![\p{L}\p{N}])/iu;
+const danceVideo = (t: string) => DANCE_TAG.test(t) || danceOut(t) !== t;
 // 커버 문구의 수식어(악기, 장르, 편성, 부른 사람). 커버 키워드 앞에 이 말만 있으면 함께 뗀다
 const COVER_DESC = String.raw`(?:piano|acoustic|rock|metal|punk|pop|jazz|blues|orchestral|orchestra|symphonic|violin|cello|viola|guitar|fingerstyle|bass|drums?|music\s?box|calculator|recorder|ocarina|kalimba|harp|harmonica|flute|sax(?:ophone)?|strings?|quartet|short|vtuber|female|male|english|korean|japanese|epic|8[- ]?bit|big\s+band|band|live|vocal|a\s?cappella|acapella|lo-?fi|instrumental|full|emotional|heavy|extra|chill|ballad|cinematic|unplugged|피아노|오르골|기타|바이올린|첼로|계산기|리코더|어쿠스틱|칼림바|오카리나|하모니카|드럼|악보|버튜버|ピアノ|オルゴール|ギター|電卓|アコースティック|バイオリン|楽譜)`;
 const COVER_WORD = String.raw`(?:cover(?:ed)?|커버|カバー|翻唱)(?![a-z])`;
@@ -373,7 +376,7 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
     .replace(/[\p{Cf}︎️]/gu, "")
     .replace(/^[\p{Extended_Pictographic}\s]+/u, "")
     .replace(/\s*[ㅣᅵ|│┊┃]+\s*/g, " | ");
-  t = danceOut(t);
+  t = danceOut(t).replace(SUNG_BY_LEAD, "$1");
   // 커버 제목 앞의 꾸밈 기호("✧*")는 뗀다. 커버가 아닌 곡은 기호가 곡 이름의 일부일 수 있어 그대로 둔다("◈*_回生")
   if (cover) t = coverParts(t.replace(/^(?=[\s*]*\p{So})[\p{So}\s*]+/u, ""), channel, out);
   const ori = new RegExp(`\\s*[-–—(（]?\\s*${ORIGINAL_IN_TITLE.source}([^)）\\]]+)[)）]?`, "i").exec(t);
@@ -681,7 +684,8 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   if (split.titleAlias) out.titleAliases.push(split.titleAlias);
   out.vocalSynth ||= Boolean(split.vocalSynth);
   out.sideKnown ||= Boolean(split.sideKnown);
-  const read = split.artist ?? leadTag(cleaned.lead, channel);
+  // "X가 부른 '곡'"의 앞쪽은 가수가 아니라 부른 사람 소개다
+  const read = /부(?:른|르는)[.…]*$/.test(trim(split.artist)) ? null : (split.artist ?? leadTag(cleaned.lead, channel));
   const artist = cover ? coverSides(split, read, channel, out) : read;
   putTitle(out, split.title, cover);
   if (artist) {
@@ -765,14 +769,15 @@ const PLAYED =
 
 /**
  * 표시는 제목과 설명란 앞부분, 크레딧 줄에서만 찾는다. 태그는 공식 영상에도 cover, nightcore가 붙어 있어 보지 않는다.
- * coverTitle: 커버 표시가 제목에 있다(설명란의 원곡 줄만으로 커버로 판정된 것과 구분한다), video: 음악이 아닌 영상 표시, played: 악기 연주 표시, aiTitle: AI 곡 표시가 제목에 있다
+ * coverTitle: 커버 표시가 제목에 있다(설명란의 원곡 줄만으로 커버로 판정된 것과 구분한다), video: 음악이 아닌 영상 표시, played: 악기 연주 표시, dance: 춤 영상 표시(음원은 원곡이다), aiTitle: AI 곡 표시가 제목에 있다
  */
-type Marks = { cover: boolean; coverTitle: boolean; video: boolean; played: boolean; aiTitle: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; album: boolean; notASong: boolean; vocalSynth: boolean };
+type Marks = { cover: boolean; coverTitle: boolean; video: boolean; played: boolean; dance: boolean; aiTitle: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; album: boolean; notASong: boolean; vocalSynth: boolean };
 
 function marksOf(title: string, description: string): Marks {
   const t = String(title).normalize("NFKC");
   const head = String(description).slice(0, 1000);
   const coverTitle = COVER.test(danceOut(t)) || VTUBER_SINGS.test(t);
+  const dance = danceVideo(t);
   return {
     cover: coverTitle || COVER_TAG.test(head) || ORIGINAL_LINE.test(head) || (/^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head)),
     coverTitle,
@@ -783,7 +788,8 @@ function marksOf(title: string, description: string): Marks {
     derived: DERIVED.test(t),
     remix: REMIX.test(t),
     ai: AI.test(`${t}\n${head}`),
-    soundOnly: SOUND_ONLY.test(t) || DANCE_TAG.test(t),
+    soundOnly: SOUND_ONLY.test(t) || dance,
+    dance,
     compilation: COMPILATION.test(t) || MEME_MEDLEY.test(t) || /\bmost\s+view(?:ed|s)?\b/i.test(t),
     album: ALBUM.test(t),
     notASong: NOT_A_SONG.test(t) || (STREAM_CLIP.test(t) && !SUNG.test(t)),

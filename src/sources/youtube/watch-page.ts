@@ -86,9 +86,9 @@ function textOf(value: unknown): string | null {
   return null;
 }
 
-// 곡 카드는 앨범 필드(secondarySubtitle)가 있고(비었어도) 가로로 놓인다. 사람이나 작품 카드는 앨범 필드가 없고 세로로 놓인다.
+// 곡 카드는 비어 있어도 앨범 필드(secondarySubtitle)가 있다. 사람, 작품, 게임 카드는 앨범 필드가 없다. 게임 카드도 가로로 놓여서 놓인 방향은 근거가 못 된다.
 // 설명의 언어와 상관없이 구분한다(설명은 "Japanese singer"처럼 사람마다 제각각이다)
-const kindOf = (card: Node): CardKind => ("secondarySubtitle" in card || card.orientation === "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" ? "song" : "entity");
+const kindOf = (card: Node): CardKind => ("secondarySubtitle" in card ? "song" : "entity");
 
 const videoOf = (card: Node): string | null => {
   const id = (card.onTap as { innertubeCommand?: { watchEndpoint?: { videoId?: unknown } } } | undefined)?.innertubeCommand?.watchEndpoint?.videoId;

@@ -132,6 +132,22 @@ test("제목에 올린 사람 이름이 있는 쇼츠도 커버 표시가 없으
   assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.original], ["song", "confirmed", ["원곡 가수"], null]);
 });
 
+test("가수와 곡으로 나뉘지 않은 영상 제목에 카드의 곡 제목이 들어 있으면 카드의 곡 제목을 곡 이름으로 쓴다", () => {
+  const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
+  const live = judgeTrack(heardInput("새벽 연습실 라이브 밤하늘 풀버전", "연습실 채널", null, card));
+  assert.deepEqual([live.artists, live.title], [["원곡 가수"], "밤하늘"]);
+});
+
+test("춤 영상은 제목에 올린 사람 이름이 있어도 그 이름을 가수로 쓰지 않는다", () => {
+  const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
+  for (const title of ["Hana - 밤하늘 커버댄스", "Hana - 밤하늘 #dance"]) {
+    const dance = judgeTrack(heardInput(title, "Hana", null, card));
+    assert.deepEqual([dance.kind, dance.artists, dance.evidenceSource], ["song", ["원곡 가수"], "card"], title);
+  }
+  const own = judgeTrack(heardInput("Hana - 밤하늘", "Hana", null, card));
+  assert.deepEqual([own.artists, own.evidenceSource], [["Hana"], "title-channel"]);
+});
+
 test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드에만 쓰고, 길이가 15초 넘게 다르거나 음악 아님, 모음이면 쓰지 않는다", () => {
   const card = judgeTrack(heardInput("영상", "아무 채널", HEARD, [{ title: "다른 곡", subtitle: "다른 가수", secondary: "앨범", kind: "song" }]));
   assert.deepEqual([card.artists, card.title, card.evidenceSource], [["다른 가수"], "다른 곡", "card"]);
