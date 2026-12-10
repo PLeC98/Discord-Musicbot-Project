@@ -950,7 +950,6 @@ function songCard(c: Ctx): TrackInfo | null {
   const said = namesEvidence(c, CisU, TisC);
   if (said) return said;
   const title = cardSongTitle(c.card, c.t, c.r, CisU || c.TisU);
-  if (shortsCover(c)) return candidate(c.base, { kind: "cover", artists: [c.U], title, extra: { original: c.C.join(", ") } });
   return confirmed(c.base, { kind: "song", artists: c.C, title, source: "card" });
 }
 
@@ -999,36 +998,6 @@ const byCoverOf = (c: Ctx): { name: string; song: string } | null => {
   }
   return null;
 };
-const SHORTS = /#shorts?\b/i;
-const FEAT_MARK = /\b(?:feat|ft)\b\.?/i;
-const LATIN_WORD = /^[\p{Script=Latin}\p{N}]+$/u;
-/** 채널 이름에 흔히 붙어 사람 이름으로 보지 않는 말 */
-const CHANNEL_WORD = /^(?:music|official|tv|ch|channel|shorts?|clips?|vtuber|covers?|songs?|records?|entertainment|studio|채널|공식|클립|노래|음악|커버|쇼츠)$/i;
-
-// 올린 사람이 카드의 곡을 부른 쇼츠: 올린 사람이 카드의 가수가 아니고, 제목(해시태그 포함)에 카드의 곡 제목은 있고, 제목에서 읽은 가수, 카드의 가수, 피처링 표기는 없고,
-// 해시태그를 뺀 제목에 올린 사람 이름 중 한 단어가 있다. 곡 제목이 없으면 배경음악을 깐 소개 쇼츠이고, 피처링 표기가 있으면 올린 사람이 참여한 원곡이다.
-// 소리로 찾은 녹음의 가수가 카드의 가수와 같으면 원곡을 쓴 쇼츠다(쇼츠는 원곡보다 짧아 길이는 보지 않는다).
-// 쇼츠만 보는 이유: 긴 영상에는 AMV처럼 편집한 사람이 제목에 이름을 넣는 일이 많다
-function shortsCover(c: Ctx): boolean {
-  if (c.T.length || !SHORTS.test(c.r.title) || FEAT_MARK.test(c.r.title) || !c.card || ownSame(c.Cforms, c.Uforms)) return false;
-  const full = norm(c.r.title);
-  const song = norm(stripVersion(c.card.title));
-  if (song.length < 2 || !full.includes(song) || c.Cforms.some((f) => f.length >= 2 && full.includes(f))) return false;
-  const bare = c.r.title.replace(/#\S+/g, " ");
-  const title = norm(bare);
-  const tokens = new Set(bare.split(/[^\p{L}\p{N}]+/u).map(norm));
-  const words = channelParts(c.r.channel).flatMap((p) =>
-    p
-      .split(/\s+/)
-      .filter((w) => !CHANNEL_WORD.test(w))
-      .map(norm),
-  );
-  // 로마자 단어는 제목의 단어와 통째로 같아야 한다("an"이 "another"에 포함되지 않게). 한글, 가나, 한자 이름은 조사가 붙은 형태(예: "하나가")로 들어 있기만 하면 된다
-  const named = (w: string) => (LATIN_WORD.test(w) ? tokens.has(w) : title.includes(w));
-  if (!words.some((w) => w.length >= 2 && !song.includes(w) && named(w))) return false;
-  const heard = c.r.input.heard?.artists.filter((n) => !VOCAL_SYNTH.test(n)) ?? [];
-  return !heard.length || samePerson(heard, c.C) === false;
-}
 
 const personConfirms = (c: Ctx) => c.persons.some((e) => same(nameForms(trim(e.title)), c.Tforms));
 

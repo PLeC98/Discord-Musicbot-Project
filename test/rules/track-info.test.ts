@@ -126,27 +126,10 @@ test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름
   assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
 });
 
-test("올린 사람이 카드의 곡을 부른 쇼츠는 올린 사람의 커버 후보다. 소리가 원곡이거나(쇼츠가 더 짧아도), 쇼츠가 아니거나, 제목에 카드의 가수나 피처링 표기가 있거나 카드의 곡 제목이 없거나, 제목과 겹치는 채널 이름이 흔한 말뿐이거나 로마자 단어의 일부일 뿐이면 커버가 아니다", () => {
+test("제목에 올린 사람 이름이 있는 쇼츠도 커버 표시가 없으면 곡 카드의 곡이다(원곡 소리를 쓴 댄스, 챌린지 쇼츠가 더 많다)", () => {
   const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
-  const shorts = judgeTrack(heardInput("오늘의 하나 #밤하늘 #shorts", "별빛 하나 Hana", null, card));
-  assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.title, shorts.original], ["cover", "candidate", ["별빛 하나"], "밤하늘", "원곡 가수"]);
-  const original = judgeTrack({ ...heardInput("오늘의 하나 #밤하늘 #shorts", "별빛 하나 Hana", { artists: ["원곡 가수"], title: "밤하늘", lengthMs: 200_000 }, card), lengthMs: 30_000 });
-  assert.deepEqual([original.kind, original.evidence, original.artists], ["song", "confirmed", ["원곡 가수"]]);
-  for (const [title, channel] of [
-    ["오늘의 shorts 연습 #밤하늘 #shorts", "하나 Shorts"],
-    ["Music 하는 날 #밤하늘 #shorts", "별빛 Music"],
-    ["오늘 #하나 #밤하늘 #shorts", "별빛 하나"],
-    ["Another 밤하늘 challenge #shorts", "The Hana Crew"],
-    ["Another 밤하늘 challenge #shorts", "Jo An"],
-  ]) {
-    assert.deepEqual(judgeTrack(heardInput(title as string, channel as string, null, card)).kind, "song", `${title} / ${channel}`);
-  }
-  const long = judgeTrack(heardInput("오늘의 하나 #밤하늘", "별빛 하나 Hana", null, card));
-  assert.deepEqual([long.kind, long.artists], ["song", ["원곡 가수"]]);
-  const named = judgeTrack(heardInput("원곡 가수 밤하늘 하나 버전 #shorts", "별빛 하나 Hana", null, card));
-  assert.deepEqual([named.kind, named.artists], ["song", ["원곡 가수"]]);
-  // 배경음악을 깐 소개 쇼츠(카드의 곡 제목이 없다), 올린 사람이 피처링한 원곡
-  for (const title of ["하나의 자기소개 #shorts", "밤하늘 feat. 하나 #shorts"]) assert.notEqual(judgeTrack(heardInput(title, "별빛 하나 Hana", null, card)).kind, "cover", title);
+  const shorts = judgeTrack(heardInput("Hana Dance 밤하늘 #shorts", "Hana Dance Studio", null, card));
+  assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.original], ["song", "confirmed", ["원곡 가수"], null]);
 });
 
 test("소리로 찾은 녹음보다 카드가 앞서고, 커버는 원곡 필드에만 쓰고, 길이가 15초 넘게 다르거나 음악 아님, 모음이면 쓰지 않는다", () => {
