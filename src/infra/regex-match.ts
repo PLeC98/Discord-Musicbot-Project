@@ -9,22 +9,34 @@ import { Worker } from "worker_threads";
 
 /** 정규식 검사 한 번의 제한 시간이다 */
 const MATCH_TIMEOUT_MS = 1000;
+/** 새 스레드가 준비를 알릴 때까지 기다리는 상한. 모듈 로드 시간은 검사 제한 시간에 포함하지 않는다(부하가 걸리면 이 과정만으로 1초를 넘긴다) */
+const SPAWN_TIMEOUT_MS = 15_000;
 
 /**
  * timeout은 시간 초과나 값이 너무 길어 난 RangeError(둘 다 입력 탓), aborted는 실행 전에 취소해 큐에서 뺀 작업이다.
- * failed는 스레드 실패다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 응답이 비었으면 empty)
+ * failed는 스레드 실패다(detail: 스레드가 보낸 오류 메시지, 스레드가 끝났으면 exited, 응답이 비었으면 empty, 준비 상한 안에 뜨지 못했으면 not-ready)
  */
 type MatchResult = { kind: "hits"; hits: number[] } | { kind: "timeout" } | { kind: "aborted" } | { kind: "failed"; detail: string };
 type Job = { id: number; sources: string[]; rows: Array<Array<string | null>>; timeoutMs: number; resolve: (result: MatchResult) => void };
 let thread: Worker | null = null;
+let ready = false;
+let spawnTimer: NodeJS.Timeout | undefined;
 const queue: Job[] = [];
 let running: { job: Job; timer: NodeJS.Timeout } | null = null;
 let lastId = 0;
 
 function spawn() {
   const one = new Worker(new URL("./regex-match-worker.ts", import.meta.url));
-  one.on("message", ({ id, hits, tooLarge, error }: { id: number; hits?: number[]; tooLarge?: boolean; error?: string }) => {
-    if (thread !== one || running?.job.id !== id) return;
+  // 스레드가 unref 상태라 대기 작업이 있는 동안은 이 타이머가 프로세스를 붙잡는다(뜨면 해제한다)
+  spawnTimer = setTimeout(() => stop(one, "not-ready"), SPAWN_TIMEOUT_MS);
+  one.on("message", ({ id, ready: up, hits, tooLarge, error }: { id?: number; ready?: boolean; hits?: number[]; tooLarge?: boolean; error?: string }) => {
+    if (thread !== one) return;
+    if (up) {
+      ready = true;
+      clearTimeout(spawnTimer);
+      return next();
+    }
+    if (running?.job.id !== id) return;
     const { job } = finish();
     if (hits) job.resolve({ kind: "hits", hits });
     else if (tooLarge) job.resolve({ kind: "timeout" });
@@ -44,24 +56,26 @@ function finish() {
   return done;
 }
 
+// 작업은 스레드가 준비를 알린 뒤에 보낸다. 제한 시간은 보낸 때부터 잰다
 function next() {
-  if (running) return;
-  const job = queue.shift();
-  if (!job) return;
+  if (running || !queue.length) return;
   const worker = (thread ??= spawn());
+  if (!ready) return;
+  const job = queue.shift()!;
   running = { job, timer: setTimeout(() => stop(worker, null), job.timeoutMs) };
   worker.postMessage({ id: job.id, sources: job.sources, rows: job.rows });
 }
 
-// 실행 중이던 작업은 detail이 null이면 시간 초과, 아니면 실패로 끝낸다. 대기 중인 작업은 새 스레드에서 이어 간다
+// 실행 중이던 작업은 detail이 null이면 시간 초과, 아니면 실패로 끝낸다. 준비되기 전에 죽은 스레드는 맨 앞 작업을 실패 처리한다(뜨지 못하는 스레드를 무한히 다시 띄우지 않는다).
+// 대기 중인 나머지 작업은 새 스레드에서 이어 간다
 function stop(one: Worker, detail: string | null) {
   if (thread !== one) return;
   thread = null;
+  ready = false;
+  clearTimeout(spawnTimer);
   void one.terminate();
-  if (running) {
-    const { job } = finish();
-    job.resolve(detail === null ? { kind: "timeout" } : { kind: "failed", detail });
-  }
+  const job = running ? finish().job : queue.shift();
+  job?.resolve(detail === null ? { kind: "timeout" } : { kind: "failed", detail });
   next();
 }
 
