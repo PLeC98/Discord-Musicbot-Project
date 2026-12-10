@@ -70,7 +70,6 @@ const config = {
   secretValueInvalid: ({ name }: { name: string }) => `비밀값 ${name}: 비어 있으면 안 되고 1MB 이하여야 함`,
   secretDecryptFailed: ({ name }: { name: string }) => `비밀값 ${name} 복호화 실패(저장된 행이 변경되었거나 손상됨). 대시보드에서 다시 입력하세요`,
   serviceKeyDecryptFailed: ({ service }: { service: string }) => `${service} 키 복호화 실패(SECRETS_KEY가 변경되었거나 저장된 값이 손상됨). 운영자 패널의 API 키 탭에서 다시 입력하세요`,
-  spotifyKeyMissing: () => `Spotify API 키 없음(곡, 앨범 링크는 열지 못하고 재생목록, 아티스트는 키 없이 열 수 있음). 운영자 패널의 API 키 탭에서 입력하세요`,
   serviceKeyFieldsInvalid: ({ service }: { service: string }) => `${service} 키의 필드가 맞지 않음`,
   settingsDocParseFailed: ({ name, error }: { name: string; error: string }) => `설정 문서 ${name}의 JSON 파싱 실패(없는 것으로 처리): ${error}`,
   settingsDocConflict: ({ name, readRevision, currentRevision }: { name: string; readRevision: number; currentRevision: number }) => `${name} 문서가 그사이 바뀜(읽은 번호 ${readRevision}, 지금 ${currentRevision})`,

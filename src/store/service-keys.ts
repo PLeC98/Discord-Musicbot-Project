@@ -49,15 +49,11 @@ function apply(service: ServiceId) {
   return states;
 }
 
-/** 기동 시 모두 꺼내 올리고, 다시 입력해야 하는 키, 없는 Spotify 키를 알린다 */
+/** 기동 시 모두 꺼내 올리고, 다시 입력해야 하는 키를 알린다. 없는 키는 알리지 않는다(모든 서비스 키가 선택이다) */
 function load() {
   for (const service of SERVICE_IDS) {
     const states = apply(service);
-    if (states.some((state) => state !== "ok" && state !== "none")) {
-      log.warn(L.config.serviceKeyDecryptFailed({ service: LABELS[service] }));
-    } else if (service === "spotify" && states.includes("none")) {
-      log.warn(L.config.spotifyKeyMissing());
-    }
+    if (states.some((state) => state !== "ok" && state !== "none")) log.warn(L.config.serviceKeyDecryptFailed({ service: LABELS[service] }));
   }
 }
 
