@@ -38,7 +38,7 @@ async function waitFor(cond: () => boolean, timeoutMs = 15_000) {
   return cond();
 }
 
-// 시험이 실패해도 띄운 트리와 등록을 매 시험 뒤 걷는다. 자식이 남으면 출력 파이프가 이 시험 프로세스를 붙잡아 파일이 끝나지 않고, 등록이 남으면 뒤 시험이 깨진다
+// 시험이 실패해도 매 시험 뒤 띄운 트리와 등록을 정리한다. 자식이 남으면 출력 파이프가 이 시험 프로세스를 붙잡아 파일이 끝나지 않고, 등록이 남으면 다음 시험이 깨진다
 const spawned: { child: ChildProcess; grandchild?: number }[] = [];
 afterEach(() => {
   registry.killAll();
@@ -55,7 +55,7 @@ function killQuietly(pid: number) {
   try {
     process.kill(pid, "SIGKILL");
   } catch {
-    // 그사이 끝났다
+    // 그사이 이미 끝났다
   }
 }
 
@@ -79,7 +79,7 @@ function spawnChildWithGrandchild() {
   const tree: (typeof spawned)[number] = { child };
   spawned.push(tree);
 
-  // 부하에서는 node 두 개를 띄우는 데만 몇 초 걸린다
+  // 부하가 걸리면 node 두 개를 띄우는 데만 몇 초 걸린다
   const grandchildPid = new Promise<number>((resolve, reject) => {
     let buf = "";
     child.stdout.on("data", (d) => {
