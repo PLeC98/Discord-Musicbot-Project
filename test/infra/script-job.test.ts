@@ -10,6 +10,11 @@ import os from "node:os";
 import path from "node:path";
 import { startJob, cancelJob, stopJob, jobNow, jobRunning, onJobIdle, _resetJobs, KEEP_LINES, LINE_CHARS, type ScriptJobInfo, type ScriptJobSpec } from "../../src/infra/script-job.ts";
 import { beginShutdown, _resetShutdown } from "../../src/infra/shutdown-state.ts";
+import { raiseSelf } from "../../src/infra/process-priority.ts";
+
+// 봇은 기동 시 우선순위를 올려 Windows에서는 자식 프로세스의 우선순위를 낮추지 않는다. 시험 프로세스는 올리지 않아 자식이 보통보다 낮게 뜨고,
+// CPU가 꽉 차면 그 자식이 수십 초씩 밀린다. 봇처럼 올린 것으로 처리한다(실제 우선순위는 바꾸지 않는다)
+raiseSelf(process.platform, { getPriority: () => os.constants.priority.PRIORITY_ABOVE_NORMAL, setPriority: () => {} });
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "script-job-"));
 after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
@@ -92,19 +97,38 @@ test("도는 작업이 있으면 다음 작업을 시작하지 않는다", async
 });
 
 test("취소는 그 id의 작업만. 손자 프로세스까지 끝난 것을 확인하고 반환한다", async () => {
-  const marker = path.join(dir, "grandchild-ran");
-  const grandchild = `setTimeout(() => require("fs").writeFileSync(process.env.GRANDCHILD_MARKER, "x"), 2500)`;
-  const env = { ...process.env, GRANDCHILD_CODE: grandchild, GRANDCHILD_MARKER: marker };
+  // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(시험이 실패해도 남지 않는다). 취소는 ready를 본 뒤에 한다.
+  // 손자가 뜨는 순간과 취소가 겹치면 taskkill /T가 놓치고, 부하가 걸리면 띄우는 데만 몇 초 걸린다
+  const ready = path.join(dir, "grandchild-ready");
+  const grandchild = `require("fs").writeFileSync(process.env.GRANDCHILD_READY, String(process.pid)); setTimeout(() => {}, 30_000)`;
+  const env = { ...process.env, GRANDCHILD_CODE: grandchild, GRANDCHILD_READY: ready };
   const { id, done } = run({ env, script: script(`import { spawn } from "node:child_process"; spawn(process.execPath, ["-e", process.env.GRANDCHILD_CODE], { stdio: "inherit" }); setTimeout(() => {}, 60_000)`) });
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(await cancelJob(id + 1), "not-running", "늦게 닿은 다른 id");
-  assert.equal(jobRunning(), true);
-  assert.equal(await cancelJob(id), "cancelled");
-  assert.equal(jobRunning(), false, "돌아왔을 때는 끝나 있다");
-  assert.equal((await done).reason, "cancelled");
-  await new Promise((r) => setTimeout(r, 3000));
-  assert.equal(fs.existsSync(marker), false, "손자도 끝났다");
-  assert.equal(await cancelJob(id), "not-running", "끝난 작업");
+  const readPid = () => (fs.existsSync(ready) ? Number(fs.readFileSync(ready, "utf8")) : 0);
+  const deadline = Date.now() + 30_000;
+  while (!(readPid() > 1) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+  const pid = readPid();
+  assert.ok(pid > 1, "손자가 떴다");
+  const alive = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    assert.equal(await cancelJob(id + 1), "not-running", "늦게 닿은 다른 id");
+    assert.equal(jobRunning(), true);
+    assert.equal(await cancelJob(id), "cancelled");
+    assert.equal(jobRunning(), false, "돌아왔을 때는 끝나 있다");
+    assert.equal((await done).reason, "cancelled");
+    const gone = Date.now() + 15_000;
+    while (alive() && Date.now() < gone) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(alive(), false, "손자도 끝났다");
+    assert.equal(await cancelJob(id), "not-running", "끝난 작업");
+  } finally {
+    if (alive()) process.kill(pid);
+  }
 });
 
 test("시간 상한을 넘기면 끝내고 실패로 남긴다(종료 코드 0이어도 성공이 아니다)", async () => {
