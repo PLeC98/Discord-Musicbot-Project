@@ -126,7 +126,7 @@ test("소리로 찾은 녹음은 이름을 못 읽은 영상과 후보에 이름
   assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
 });
 
-test("제목에 올린 사람 이름이 있는 쇼츠도 커버 표시가 없으면 곡 카드의 곡이다(원곡 소리를 쓴 댄스, 챌린지 쇼츠가 더 많다)", () => {
+test("제목에 올린 사람 이름이 있는 쇼츠도 커버 표시가 없으면 곡 카드의 곡이다", () => {
   const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
   const shorts = judgeTrack(heardInput("Hana Dance 밤하늘 #shorts", "Hana Dance Studio", null, card));
   assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.original], ["song", "confirmed", ["원곡 가수"], null]);
