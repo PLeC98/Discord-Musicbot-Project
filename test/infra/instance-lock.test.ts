@@ -9,7 +9,7 @@ import childProcess from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { acquireInstanceLock, LOCK_FILES } from "../../src/infra/instance-lock.ts";
+import { acquireInstanceLock, heldByBot, BOT_TASK, LOCK_FILES } from "../../src/infra/instance-lock.ts";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "instance-lock-"));
 after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
@@ -21,7 +21,7 @@ test("둘째는 쥐지 못하고 쥔 실행의 pid를 받는다. 놓으면 다�
   const first = await acquireInstanceLock(where);
   assert.equal(first.ok, true);
   const second = await acquireInstanceLock(where);
-  assert.deepEqual(second, { ok: false, holder: process.pid, elsewhere: null });
+  assert.deepEqual(second, { ok: false, holder: process.pid, elsewhere: null, task: null });
   if (first.ok) await first.release();
   const third = await acquireInstanceLock(where);
   assert.equal(third.ok, true);
@@ -47,8 +47,22 @@ test("다른 호스트(컨테이너)가 쥐었으면 pid 대신 호스트 이름
   const where = dir();
   const first = await acquireInstanceLock(where);
   fs.writeFileSync(path.join(where, LOCK_FILES[1]), JSON.stringify({ pid: 7, host: "other-container", startedAt: 0 }));
-  assert.deepEqual(await acquireInstanceLock(where), { ok: false, holder: null, elsewhere: "other-container" });
+  assert.deepEqual(await acquireInstanceLock(where), { ok: false, holder: null, elsewhere: "other-container", task: null });
   if (first.ok) await first.release();
+});
+
+test("쥔 쪽이 적은 작업 이름을 돌려주고, 봇인지는 그 이름으로 구분한다(모르면 null)", async () => {
+  const where = dir();
+  const script = await acquireInstanceLock(where, "scripts/update-ytdlp.ts");
+  const byScript = await acquireInstanceLock(where);
+  assert.deepEqual(byScript, { ok: false, holder: process.pid, elsewhere: null, task: "scripts/update-ytdlp.ts" });
+  assert.equal(!byScript.ok && heldByBot(byScript), false);
+  if (script.ok) await script.release();
+  const bot = await acquireInstanceLock(where, BOT_TASK);
+  const byBot = await acquireInstanceLock(where);
+  assert.equal(!byBot.ok && heldByBot(byBot), true);
+  if (bot.ok) await bot.release();
+  assert.equal(heldByBot({ holder: null, elsewhere: null, task: null }), null);
 });
 
 // 다른 프로세스: 잠금을 쥔 채 대기하게 하고, 쥐었다는 출력을 받은 뒤 확인한다

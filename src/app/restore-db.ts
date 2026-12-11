@@ -5,7 +5,7 @@
 // 대화형 터미널이면 묻고, 아니면(도커, pm2, systemd) yes가 있어야 교체한다. 봇이 돌고 있으면(실행 잠금) 복원하지 않는다
 
 import logger from "../infra/log/logger.ts";
-import { acquireInstanceLock } from "../infra/instance-lock.ts";
+import { acquireInstanceLock, holderText } from "../infra/instance-lock.ts";
 import * as stores from "../store/stores.ts";
 import { recoverDatabases, type RecoveryIo } from "./db-recovery.ts";
 import { EXIT } from "./exit-codes.ts";
@@ -21,9 +21,9 @@ const INTERRUPTED = 130;
  * 78: 봇 실행 중, 후보 없음, 복원 거절, 물을 수 없음, 복원 뒤에도 깨짐, 검사하지 못한 DB 있음. 130: 묻는 동안 Ctrl+C
  */
 async function restoreDb(dir: string, io: RecoveryIo): Promise<number> {
-  const held = await acquireInstanceLock(dir);
+  const held = await acquireInstanceLock(dir, "scripts/restore-db.ts");
   if (!held.ok) {
-    log.error(L.core.alreadyRunning({ pid: held.holder, host: held.elsewhere }));
+    log.error(L.core.alreadyRunning({ holder: holderText(held) }));
     return EXIT.badSetup;
   }
   try {

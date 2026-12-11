@@ -62,7 +62,8 @@ const ytdlp = {
   signatureSkipped: () => `이번 실행은 yt-dlp 릴리스의 서명을 확인하지 않습니다(--skip-signature, 체크섬은 확인)`,
   alignFailed: ({ error }: { error: string }) => `버전을 맞추지 못했습니다: ${error}`,
   installedKept: ({ version }: { version: string | null }) => `설치된 yt-dlp를 그대로 씁니다(${version ?? "없음"})`,
-  settingsBotRunning: ({ holder }: { holder: number | null }) => `봇이 실행 중이라(${holder ? `PID ${holder}` : "PID 모름"}) yt-dlp 설정을 바꾸지 않습니다. 대시보드 운영자 패널의 업데이트 탭에서 바꾸거나, 봇을 끄고 다시 실행하세요`,
+  /** holder: 실행 잠금을 쥔 쪽(core.lockHolder), bot: 쥔 쪽이 봇이다(모르면 null) */
+  settingsLockHeld: ({ holder, bot }: { holder: string; bot: boolean | null }) => `${holder} 실행 중이라 yt-dlp 설정을 바꾸지 않습니다. ${bot === null ? "봇을 끄거나 스크립트가 끝난 뒤" : bot ? "대시보드 운영자 패널의 업데이트 탭에서 바꾸거나, 봇을 끄고" : "끝난 뒤"} 다시 실행하세요`,
   settingsKept: ({ pin, channel }: { pin: string | null; channel: string }) => `받지 못해 설정은 그대로 둡니다(고정 ${pin ?? "없음"}, 채널 ${channel})`,
   pinChanged: ({ from, to }: { from: string | null; to: string | null }) => `터미널에서 yt-dlp 고정 버전 변경: ${from ?? "없음"} → ${to ?? "없음"}`,
 };

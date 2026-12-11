@@ -18,7 +18,7 @@ import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는�
 import config from "../src/config/index.ts";
 import { toolEnv } from "../src/config/tool-env.ts";
 import { FFMPEG_RELEASE } from "../src/config/vendor-versions.ts";
-import { acquireInstanceLock } from "../src/infra/instance-lock.ts";
+import { acquireInstanceLock, heldByBot } from "../src/infra/instance-lock.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
 import { runTool } from "../src/infra/tool-run.ts";
 import { messageOf } from "../src/rules/error-kind.ts";
@@ -100,17 +100,21 @@ const io: InstallIo = {
   pid: process.pid,
 };
 
+/** 실행 잠금에 적는 작업 이름 */
+const TASK = "scripts/install-ffmpeg.ts";
+
 /**
- * 이 폴더의 봇. none: 꺼져 있다, parent: 이 스크립트를 띄운 봇이다(기동 때 맞추기), other: 따로 켜져 있다(PID를 모르면 이것으로 본다).
+ * 이 폴더의 봇. none: 꺼져 있다(다른 스크립트가 잠금을 쥔 때도), parent: 이 스크립트를 띄운 봇이다(봇이 기동 때 맞추려고 띄움), other: 따로 켜져 있다(PID를 모르면 이것으로 본다).
  * 봇은 실행 잠금을 쥔 채로 이 스크립트를 셸 없이 직접 띄우므로 잠금을 쥔 프로세스가 부모면 그 봇이다
  */
 async function botNow(): Promise<"none" | "parent" | "other"> {
-  const held = await acquireInstanceLock(PROJECT.database);
+  const held = await acquireInstanceLock(PROJECT.database, TASK);
   if (held.ok) {
     await held.release();
     return "none";
   }
-  return held.holder === process.ppid ? "parent" : "other";
+  if (held.holder === process.ppid) return "parent";
+  return heldByBot(held) === false ? "none" : "other";
 }
 
 function report(outcome: AlignOutcome, bot: "none" | "parent" | "other"): number {

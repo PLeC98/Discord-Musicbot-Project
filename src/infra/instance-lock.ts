@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { L } from "./log/text.ts";
 
 /** 잠금 파일과 쥔 프로세스 정보 파일의 이름. 폴더를 비우는 곳(봇 전체 초기화)도 이 둘은 지우지 않는다 */
 const LOCK_FILES = [".instance.lock", ".instance.json"] as const;
@@ -19,39 +20,54 @@ const [LOCK_FILE, HOLDER_FILE] = LOCK_FILES;
 // SQLite 결과 코드 SQLITE_BUSY: 다른 연결이 잠금을 쥐고 있다
 const SQLITE_BUSY = 5;
 
+/** 봇이 적는 작업 이름. 스크립트는 자기 파일 경로(scripts/<이름>.ts)를 적는다 */
+const BOT_TASK = "bot";
+
 /**
- * 쥐지 못했을 때 잠금을 쥔 프로세스. holder: 같은 호스트면 그 pid, elsewhere: 다른 호스트(컨테이너)면 호스트 이름.
- * 정보 파일은 참고용이다(쥔 직후 적으므로 잠깐 이전 프로세스의 것일 수 있다). 읽지 못하면 둘 다 null
+ * 잠금을 쥐지 못했을 때 그 잠금을 쥔 프로세스. holder: 같은 호스트면 그 pid, elsewhere: 다른 호스트(컨테이너)면 호스트 이름, task: 쥔 쪽이 적은 작업 이름.
+ * 정보 파일은 참고용이다(쥔 직후 적으므로 잠깐 이전 프로세스의 것일 수 있다). 읽지 못하면 셋 다 null
  */
-type Held = { ok: true; release(): Promise<void> } | { ok: false; holder: number | null; elsewhere: string | null };
+type Held = { ok: true; release(): Promise<void> } | { ok: false; holder: number | null; elsewhere: string | null; task: string | null };
+
+type Holder = Omit<Extract<Held, { ok: false }>, "ok">;
 
 // 잠금을 쥔 연결. 참조가 사라져 GC가 연결을 닫으면 잠금이 풀리므로 놓을 때까지 여기 둔다
 const open = new Set<DatabaseSync>();
 
-function holderOf(dir: string): { holder: number | null; elsewhere: string | null } {
+const UNKNOWN: Holder = { holder: null, elsewhere: null, task: null };
+
+function holderOf(dir: string): Holder {
   try {
-    const { pid, host } = JSON.parse(fs.readFileSync(path.join(dir, HOLDER_FILE), "utf8")) as { pid?: unknown; host?: unknown };
-    if (!Number.isInteger(pid) || typeof host !== "string") return { holder: null, elsewhere: null };
-    return host === os.hostname() ? { holder: pid as number, elsewhere: null } : { holder: null, elsewhere: host };
+    const { pid, host, task } = JSON.parse(fs.readFileSync(path.join(dir, HOLDER_FILE), "utf8")) as { pid?: unknown; host?: unknown; task?: unknown };
+    if (!Number.isInteger(pid) || typeof host !== "string") return UNKNOWN;
+    const named = typeof task === "string" ? task : null;
+    return host === os.hostname() ? { holder: pid as number, elsewhere: null, task: named } : { holder: null, elsewhere: host, task: named };
   } catch {
     // 아직 적지 않았거나 다른 프로세스가 적는 중이다. 모름(null)으로 돌려준다
-    return { holder: null, elsewhere: null };
+    return UNKNOWN;
   }
 }
 
-function noteHolder(dir: string) {
+/** 쥔 쪽이 봇인가. 작업 이름을 모르면 null */
+const heldByBot = (held: Holder): boolean | null => (held.task === null ? null : held.task === BOT_TASK);
+
+/** 거절 문구의 holder 값: 잠금을 쥔 쪽의 작업 이름과 PID 또는 호스트 */
+const holderText = (held: Holder) => L.core.lockHolder({ task: held.task, pid: held.holder, host: held.elsewhere });
+
+function noteHolder(dir: string, task: string | null) {
   const file = path.join(dir, HOLDER_FILE);
   // 잠금을 쥔 프로세스만 적으므로 파일 이름이 겹치지 않는다
   const part = `${file}.part`;
-  fs.writeFileSync(part, JSON.stringify({ pid: process.pid, host: os.hostname(), startedAt: Date.now() }));
+  fs.writeFileSync(part, JSON.stringify({ pid: process.pid, host: os.hostname(), task, startedAt: Date.now() }));
   fs.renameSync(part, file);
 }
 
 /**
  * 이 폴더의 잠금을 쥔다(폴더가 없으면 만든다). 다른 프로세스가 쥐고 있으면 기다리지 않고 ok: false를 돌려준다.
- * 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다. release는 테스트, 정상 종료, 잠깐만 쥐는 곳이 먼저 놓을 때 쓴다
+ * task: 이 프로세스의 작업 이름(BOT_TASK나 스크립트 경로). 잠금을 얻지 못한 다른 프로세스의 거절 문구에 보인다. 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다.
+ * release는 테스트, 정상 종료, 잠깐만 쥐는 곳이 먼저 놓을 때 쓴다
  */
-async function acquireInstanceLock(dir: string): Promise<Held> {
+async function acquireInstanceLock(dir: string, task: string | null = null): Promise<Held> {
   fs.mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(path.join(dir, LOCK_FILE), { timeout: 0 });
   try {
@@ -65,7 +81,7 @@ async function acquireInstanceLock(dir: string): Promise<Held> {
   }
   open.add(db);
   try {
-    noteHolder(dir);
+    noteHolder(dir, task);
   } catch {
     // 정보 파일은 거절 로그의 참고용일 뿐이다. 못 적어도 잠금은 쥔 상태다
   }
@@ -78,5 +94,5 @@ async function acquireInstanceLock(dir: string): Promise<Held> {
   };
 }
 
-export { acquireInstanceLock, LOCK_FILES };
+export { acquireInstanceLock, heldByBot, holderText, BOT_TASK, LOCK_FILES };
 export type { Held };

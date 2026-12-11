@@ -24,7 +24,7 @@ import { runTool } from "../src/infra/tool-run.ts";
 import { toolEnv } from "../src/config/tool-env.ts";
 import { messageOf } from "../src/rules/error-kind.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
-import { acquireInstanceLock } from "../src/infra/instance-lock.ts";
+import { acquireInstanceLock, heldByBot, holderText } from "../src/infra/instance-lock.ts";
 import { installBgutil, type InstallIo, type InstallOutcome } from "../src/sources/bgutil/install.ts";
 import { trialRun } from "../src/sources/bgutil/trial.ts";
 import { scriptLine, type ScriptLevel } from "../src/infra/script-line.ts";
@@ -77,14 +77,18 @@ const io: InstallIo = {
   log: (line) => say("info", line),
 };
 
-/** 봇이 켜져 있나. parent: 이 스크립트를 띄운 봇(봇의 설치 작업), other: 따로 켜져 있는 봇 */
+/** 실행 잠금에 적는 작업 이름 */
+const TASK = "scripts/install-bgutil.ts";
+
+/** 봇이 켜져 있나. parent: 이 스크립트를 띄운 봇(봇의 설치 작업), other: 따로 켜져 있는 봇(PID를 모르면 이것으로 본다). 다른 스크립트가 쥐었으면 none */
 async function botNow(): Promise<"none" | "parent" | "other"> {
-  const held = await acquireInstanceLock(PROJECT.database);
+  const held = await acquireInstanceLock(PROJECT.database, TASK);
   if (held.ok) {
     await held.release();
     return "none";
   }
-  return held.holder === process.ppid ? "parent" : "other";
+  if (held.holder === process.ppid) return "parent";
+  return heldByBot(held) === false ? "none" : "other";
 }
 
 function report(outcome: InstallOutcome, bot: "none" | "parent" | "other"): number {
@@ -135,8 +139,8 @@ async function install(target: Target, force: boolean, botOff = false): Promise<
 
 // --pin, --unpin: 봇이 꺼져 있을 때만 한다. 설정 DB를 쓰기로 열고, 설치한 뒤 저장한다
 async function changePin(mode: Extract<InstallMode, { kind: "pin" | "unpin" }>, force: boolean): Promise<boolean> {
-  const held = await acquireInstanceLock(PROJECT.database);
-  if (!held.ok) throw logTextError(L.bgutil.pinBotRunning({ holder: held.holder }));
+  const held = await acquireInstanceLock(PROJECT.database, TASK);
+  if (!held.ok) throw logTextError(L.bgutil.pinLockHeld({ holder: holderText(held), bot: heldByBot(held) }));
   const { settingsDb } = await import("../src/store/settings-db.ts");
   const tunables = await import("../src/store/tunables.ts");
   await sayWithLogger();

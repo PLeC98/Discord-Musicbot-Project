@@ -37,8 +37,9 @@ const core = {
   diskFreeLookup: ({ target }: { target: string }) => `${target} 디스크 여유 공간 statfs 조회`,
   diskSizeUnknown: ({ error }: { error: string }) => `${error} (드라이브 카드에 알 수 없음으로 표시)`,
   diskFreeZero: ({ error }: { error: string }) => `${error} (여유 공간 0바이트로 처리)`,
-  /** pid: 같은 호스트에서 잠금을 쥔 프로세스, host: 다른 호스트(컨테이너)면 호스트 이름. 모르면 둘 다 null */
-  alreadyRunning: ({ pid, host }: { pid: number | null; host: string | null }) => `이 폴더에서 봇이 이미 실행 중${host ? `(다른 호스트 ${host})` : pid ? `(PID ${pid})` : ""}. 같은 폴더에서는 하나만 실행할 수 있음`,
+  /** 실행 잠금을 쥔 쪽(alreadyRunning 등의 holder 값). task: 봇이면 bot, 스크립트면 그 경로, pid: 같은 호스트면 그 PID, host: 다른 호스트(컨테이너)면 호스트 이름. 모르면 null */
+  lockHolder: ({ task, pid, host }: { task: string | null; pid: number | null; host: string | null }) => `${task === "bot" ? "봇" : (task ?? "봇 또는 스크립트")}(${host ? `다른 호스트 ${host}` : pid ? `PID ${pid}` : "PID 모름"})`,
+  alreadyRunning: ({ holder }: { holder: string }) => `이 폴더에서 이미 실행 중: ${holder}. 같은 폴더에서는 하나만 실행할 수 있음`,
   /** 본체 모듈을 불러오다 예외가 나서 기동을 멈췄다(오류는 err로) */
   mainLoadFailed: () => `메인 모듈 불러오기 실패(기동 중단)`,
   appEmojiImageDownloadFailed: ({ name, error }: { name: string; error: string }) => `앱 이모지 ${name} 이미지 다운로드 실패: ${error}`,

@@ -49,7 +49,7 @@ test("로그 문구 디스크립터는 로그 언어로 변환해 찍고, 봇은
 test("로그 테스트 언어에서는 글만 바뀌고 앞머리는 그대로다", () => {
   useTestLogLanguage(true);
   try {
-    const seen = printed(() => scriptLine("install", AT)("error", L.install.botRunning({ holder: 1234 })));
+    const seen = printed(() => scriptLine("install", AT)("error", L.install.lockHeld({ holder: L.core.lockHolder({ task: "bot", pid: 1234, host: null }), bot: true })));
     assert.equal(seen.err.length, 1);
     assert.ok(seen.err[0].startsWith(`${STAMP} ERROR [install] `), seen.err[0]);
     assert.doesNotMatch(seen.err[0], /[가-힣]/);
