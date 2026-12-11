@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 26;
+const RULE_VERSION = 27;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -339,10 +339,14 @@ function withoutTags(title: string): string {
   const t = title
     .replace(/\s+@\s[^()]*$/u, "")
     .replace(/(?<=^|\s)@[\p{L}\p{N}][^\s|]*/gu, " ")
-    .replace(/(?<=\s)#(?=\S)[^\s|#]*/gu, " ")
+    .replace(/(?<=\s)(?:#[^\s|#]+)+/gu, " ")
     .replace(/(?<=\s)#(?=\s|$)/gu, " ")
-    .replace(/^#(?=[^\s#]*_)([^\s#]+)$/u, (_, tag: string) => tag.replace(/_/g, " "));
-  return trim(t.replace(/\s{2,}/g, " ").replace(/(?:\s*[,|]|\s+[-–—])+\s*$/u, "")) || title;
+    .replace(/^#(?=[^\s#]*_)([^\s#]+)$/u, (_, tag: string) => tag.replace(/_/g, " "))
+    // 지운 자리에 겹쳐 남은 구분자("| |")와 끝에 남은 구분자, 밑줄을 정리한다
+    .replace(/\|(?:\s*\|)+/g, "|")
+    .replace(/\s{2,}/g, " ")
+    .replace(/(?:\s*[,|_]|\s+[-–—])+\s*$/u, "");
+  return trim(t) || title;
 }
 
 const untagged = <V extends Verdict>(v: V): V => (v.title && MUSIC_KINDS.has(v.kind) ? { ...v, title: withoutTags(v.title) } : v);
