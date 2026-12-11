@@ -127,6 +127,23 @@ test("하루 상한에 닿은 서비스는 조회하지 않는다", async () => 
   lookups._pace({ vocadb: { dayCap: 300 } });
 });
 
+test('커버 "A - B"는 두 쪽 조회 결과가 오면 다시 판정해 곡과 원곡자를 가른다', async () => {
+  const title = "하늘빛 - 새벽 노래 (Acoustic Cover)";
+  listening.putAudioMeta({ key: "yt:sides", platform: "youtube", title, uploader: "별빛", uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: AT }, { v: 3, title, channel: "별빛", channelId: "UC-star", category: "Music", tags: [], descriptionHead: "", credits: [], cards: [], chapters: [] }, "yt-dlp", AT);
+  answer = (url) => {
+    const q = decodeURIComponent(url);
+    if (url.includes("itunes.apple.com")) return json({ results: [] });
+    if (q.includes('query=artist:"하늘빛"')) return json({ artists: [{ id: "sky", name: "하늘빛", "sort-name": "하늘빛" }] });
+    if (q.includes("query=artist:")) return json({ artists: [] });
+    if (q.includes('arid:sky AND recording:"새벽 노래"')) return json({ recordings: [{ id: "dawn", title: "새벽 노래", length: 230_000, "artist-credit": [{ name: "하늘빛", joinphrase: "", artist: { id: "sky", name: "하늘빛", "sort-name": "하늘빛" } }] }] });
+    if (q.includes("query=")) return json({ recordings: [] });
+    return json({}, 404);
+  };
+  await running(settled);
+  const info = trackInfoOf("yt:sides");
+  assert.deepEqual([info?.kind, info?.title, info?.original], ["cover", "새벽 노래", "하늘빛"]);
+});
+
 test("쓰지 않게 된 조회 결과는 항목과 함께 정리된다", () => {
   // 재생이 없는 항목은 정리가 지운다(캐시 파일도 없다고 본다)
   for (let i = 0; i < 20 && !purgeStep(500, () => false).done; i++);
