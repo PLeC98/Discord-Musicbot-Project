@@ -14,7 +14,17 @@ import * as prices from "../../src/config/ai-prices.ts";
 
 const FIXTURE = path.join(import.meta.dirname, "..", "fixtures", "ai-models.json");
 
-function useModelInfo({ profiles = false, dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-info-")) } = {}) {
+// 이 헬퍼가 만든 폴더. 테스트 파일마다 프로세스가 따로라 끝날 때 지운다(넘겨받은 dir은 만든 쪽이 지운다)
+const made: string[] = [];
+process.once("exit", () => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function useModelInfo({ profiles = false, dir }: { profiles?: boolean; dir?: string } = {}) {
+  if (!dir) {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-info-"));
+    made.push(dir);
+  }
   if (profiles) fs.copyFileSync(FIXTURE, path.join(dir, "ai-models.json"));
   models._setDir(dir);
   prices._setDir(dir);
