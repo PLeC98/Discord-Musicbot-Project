@@ -20,7 +20,11 @@ const danceOut = (t: string) => {
   return IN_PUBLIC.test(t) ? s.replace(/\bcover\b/gi, " ") : s;
 };
 // 제목을 나누기 전에 맨 앞의 부른 사람 소개("고등학생이 부른 가수 - 곡")를 뗀다. 뒤에 "노래", "영상"이 오면 곡 이름이나 영상 설명이라 두고("어느 오타쿠가 부른 노래"), 따옴표가 오면 떼지 않고 readTitle이 가수 칸에서 뺀다
-const SUNG_BY_LEAD = /^((?:\s*[[【][^\]】]*[\]】])*\s*)[^-–—|/,'"‘’“”「」『』《》〈〉[【]*?\S[이가]\s+(?:[^\s'"‘“「『]+\s+){0,2}?부(?:른|르는)(?:\.{2,}|…)?\s+(?!노래|영상|['"‘’“”「」『』《》〈〉])/u;
+const SUNG_BY_LEAD = /^((?:\s*[[【][^\]】]*[\]】])*\s*)[^-–—|/,'"‘’“”「」『』《》〈〉[【]*?\S(?<!(?:^|[\s'"‘“「『(])(?:니|네|내|제|너|우리|그대|당신|누))[이가]\s+(?:[^\s'"‘“「『]+\s+){0,2}?부(?:른|르는)(?:\.{2,}|…)?\s+(?!노래|영상|['"‘’“”「」『』《》〈〉])/u;
+// 남의 곡을 부른 영상의 "X가 부른": X가 일반 명사(고등학생, 직장인, 남자, N살)이거나, 부른 뒤에 다른 가수의 곡임을 밝힌 것("Y의 '곡'", "가수 - 곡", "원곡:").
+// 대명사 주어("니가 부르는 나의 이름")는 곡 이름이다
+const SUNG_DESC = /(?:고등학생|중학생|초등학생|대학생|여고생|남고생|학생|직장인|회사원|일반인|비전공자|전공자|남자|여자|소녀|소년|아저씨|아줌마|할머니|할아버지|외국인|군인|성악가|무명\s?가수|인디\s?가수|트로트\s?가수|\d+\s?(?:세|살|년생))[이가]\s+(?:\S+\s+){0,2}?부(?:른|르는|른다면|르면)/;
+const SUNG_OTHER = /\S(?<!(?:^|[\s'"‘“「『(])(?:니|네|내|제|너|우리|그대|당신|누))[이가]\s+(?:\S+\s+){0,2}?부(?:른|르는|른다면|르면)[.…]*\s+(?:[^\s'"‘“「『〈]+의\s*['"‘“「『〈]|[^-–—|'"‘“]+?\s[-–—]\s|.*(?:원곡|원작)\s*[:：])/;
 // 버튜버가 부른 영상(커버 키워드 없이 "버튜버가 부른 가수 - 곡", "vtuber ... singing 곡")
 const VTUBER_SINGS = /(?:버튜버|버츄얼|브이튜버)(?:가\s?부른|의\s)|\bvtubers?\b[^|]*\bsing(?:s|ing)?\b|\bsing(?:s|ing)?\b[^|]*\bvtubers?\b/i;
 // 설명란의 커버 해시태그
@@ -587,8 +591,8 @@ const shapeQuote = (t: string, c: ReadContext): Split | null => {
   // 커버 제목 'VTUBER SINGS! "곡" - 원곡자': 따옴표 뒤 대시 다음이 원곡자이고 앞은 수식어다
   const after = c.cover ? /^\s*[-–—]\s*([^|]+)/.exec(t.slice(m.index + m[0].length))?.[1] : undefined;
   if (after && !VERSION_WORD.test(after) && !NOISE_IN.test(after)) return { artist: after, title: m[2] as string, shape: "quote" };
-  // 'Beegie Adair Trio Performs "곡"': 이름 뒤의 동사는 뗀다
-  return { artist: trim((m[1] as string).replace(/\s+(?:performs?|plays?|sings?|presents?)$/i, "")), title: m[2] as string, shape: "quote" };
+  // 'Beegie Adair Trio Performs "곡"', "가수의 '곡'": 이름 뒤의 동사와 "의"는 뗀다
+  return { artist: trim((m[1] as string).replace(/\s+(?:performs?|plays?|sings?|presents?)$/i, "").replace(/(?<=[가-힣])의$/, "")), title: m[2] as string, shape: "quote" };
 };
 // "이름、이름", "이름&이름"이 모두 보컬 합성 음원 이름인지 본다
 const synthOnly = (side: string) =>
@@ -770,18 +774,28 @@ const PLAYED =
 
 /**
  * 표시는 제목과 설명란 앞부분, 크레딧 줄에서만 찾는다. 태그는 공식 영상에도 cover, nightcore가 붙어 있어 보지 않는다.
- * coverTitle: 커버 표시가 제목에 있다(설명란의 원곡 줄만으로 커버로 판정된 것과 구분한다), video: 음악이 아닌 영상 표시, played: 악기 연주 표시, dance: 춤 영상 표시(음원은 원곡이다), aiTitle: AI 곡 표시가 제목에 있다
+ * coverTitle: 커버 표시가 제목에 있다(설명란의 원곡 줄만으로 커버로 판정된 것과 구분한다), sungBy: 커버로 볼 근거가 제목의 "X가 부른"뿐이다, video: 음악이 아닌 영상 표시, played: 악기 연주 표시, dance: 춤 영상 표시(음원은 원곡이다), aiTitle: AI 곡 표시가 제목에 있다
  */
-type Marks = { cover: boolean; coverTitle: boolean; video: boolean; played: boolean; dance: boolean; aiTitle: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; album: boolean; notASong: boolean; vocalSynth: boolean };
+type Marks = { cover: boolean; coverTitle: boolean; sungBy: boolean; video: boolean; played: boolean; dance: boolean; aiTitle: boolean; derived: boolean; remix: boolean; ai: boolean; soundOnly: boolean; compilation: boolean; album: boolean; notASong: boolean; vocalSynth: boolean };
+
+// 설명란 앞부분의 커버 표시: 커버 해시태그, 원곡 줄
+const coverInHead = (head: string) => COVER_TAG.test(head) || ORIGINAL_LINE.test(head);
+// 제목의 "X가 부른"(다른 커버 표시가 있으면 보지 않는다)
+const sungByTitle = (t: string, marked: boolean) => !marked && (SUNG_DESC.test(t) || SUNG_OTHER.test(t));
+// 설명란 앞부분의 Vocal 줄과 Original 줄
+const coverCredits = (head: string) => /^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head);
 
 function marksOf(title: string, description: string): Marks {
   const t = String(title).normalize("NFKC");
   const head = String(description).slice(0, 1000);
-  const coverTitle = COVER.test(danceOut(t)) || VTUBER_SINGS.test(t);
+  const marked = COVER.test(danceOut(t)) || VTUBER_SINGS.test(t);
+  const sungBy = sungByTitle(t, marked);
+  const coverTitle = marked || sungBy;
   const dance = danceVideo(t);
   return {
-    cover: coverTitle || COVER_TAG.test(head) || ORIGINAL_LINE.test(head) || (/^\s*vocal[^:\n]{0,20}[:：]/im.test(head) && /^\s*original[^:\n]{0,10}[:：]/im.test(head)),
+    cover: coverTitle || coverInHead(head) || coverCredits(head),
     coverTitle,
+    sungBy: sungBy && !coverInHead(head),
     // 커버나 연주 표시와 함께 쓴 cinematic("Cinematic Orchestral Cover")은 곡의 수식어다
     video: VIDEO_ONLY.test(t) && !MUSIC_WORD.test(t) && !coverTitle && !PLAYED.test(t),
     played: PLAYED.test(t),

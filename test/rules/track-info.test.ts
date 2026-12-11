@@ -537,3 +537,20 @@ test('곡 이름에서 해시태그, @채널, " @ 장소" 꼬리를 지우고 �
   assert.equal(yt("#새벽_노래", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래", "밑줄이 들어간 해시태그 하나뿐이면 밑줄을 띄어 곡 이름으로 쓴다");
   assert.equal(yt("하늘빛 - 새벽 노래 (Live @ 서울숲)", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래 (Live @ 서울숲)");
 });
+
+test('" | "로 이은 곡 이름은 곡 카드와 겹치는 조각이나, 나머지가 모두 이 영상에 나온 이름일 때 첫 조각을 쓰고 근거가 없으면 그대로 둔다', () => {
+  assert.equal(yt("하늘빛 - 새벽 노래 | Acoustic Session", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래", "곡 카드와 겹치는 조각");
+  assert.equal(yt("하늘빛 - 새벽 노래 | 별빛 스튜디오", "별빛 스튜디오").title, "새벽 노래", "나머지 조각이 채널 이름");
+  assert.equal(yt("하늘빛 - 오늘의 무대 | 새벽 노래", "아무 채널").title, "오늘의 무대 | 새벽 노래", "첫 조각이 곡인지 모르면 그대로");
+});
+
+test('"X가 부른 가수 - 곡"은 부른 사람을 확인할 수 없는 커버 후보다. 성우의 캐릭터송, 그 사람의 곡, 직접 부른 노래, 대명사 주어는 커버가 아니다', () => {
+  const sung = yt("고등학생이 부른 하늘빛 - 새벽 노래", "학교 채널", { cards: [songCard("새벽 노래", "하늘빛")] });
+  assert.deepEqual([sung.kind, sung.evidence, sung.title], ["cover", "candidate", "새벽 노래"]);
+  assert.notEqual(yt("별빛이 부른 하늘빛 - 새벽 노래", "애니 채널", { cards: [songCard("새벽 노래", "하루 (CV: 별빛)")] }).kind, "cover", "곡 카드 가수가 캐릭터(CV:성우)");
+  assert.notEqual(yt("별빛이 부른 하늘빛 - 새벽 노래", "아무 채널", { cards: [songCard("새벽 노래", "별빛"), personCard("별빛", "가수")] }).kind, "cover", "곡 카드의 가수가 사람 카드와 같음");
+  assert.notEqual(yt("별빛이 부른 하늘빛 - 새벽 노래", "아무 채널", { cards: [personCard("별빛", "성우")] }).kind, "cover", "곡 카드 없이 성우 사람 카드만 있음");
+  assert.equal(yt("10만 구독 기념 직접 부른 노래", "별빛").kind, "song");
+  const pronoun = yt("하늘빛 - 니가 부르는 나의 이름", "하늘빛");
+  assert.deepEqual([pronoun.kind, pronoun.title], ["song", "니가 부르는 나의 이름"]);
+});
