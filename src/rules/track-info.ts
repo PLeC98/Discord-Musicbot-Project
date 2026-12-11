@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 25;
+const RULE_VERSION = 26;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -332,14 +332,31 @@ const blankOf = (key: string): TrackInfo => ({ target: key, kind: "unknown", art
 /** 판정 하나: 종류, 가수, 곡 제목, 확인한 근거(없으면 확인되지 않음), 그 밖의 필드 */
 type Verdict = { kind: TrackKind; artists: string[]; title: string | null; source?: EvidenceSource; extra?: Partial<TrackInfo> };
 
+const MUSIC_KINDS = new Set<TrackKind>(["song", "cover", "derivative"]);
+
+// 곡 이름에 남은 해시태그, @채널, " @ 장소" 꼬리를 지운다. 괄호 안의 장소("Live @ 장소")는 남긴다. 제목이 밑줄이 들어간 해시태그 하나뿐이면 밑줄을 띄어 곡 이름으로 쓴다
+function withoutTags(title: string): string {
+  const t = title
+    .replace(/\s+@\s[^()]*$/u, "")
+    .replace(/(?<=^|\s)@[\p{L}\p{N}][^\s|]*/gu, " ")
+    .replace(/(?<=\s)#(?=\S)[^\s|#]*/gu, " ")
+    .replace(/(?<=\s)#(?=\s|$)/gu, " ")
+    .replace(/^#(?=[^\s#]*_)([^\s#]+)$/u, (_, tag: string) => tag.replace(/_/g, " "));
+  return trim(t.replace(/\s{2,}/g, " ").replace(/(?:\s*[,|]|\s+[-–—])+\s*$/u, "")) || title;
+}
+
+const untagged = <V extends Verdict>(v: V): V => (v.title && MUSIC_KINDS.has(v.kind) ? { ...v, title: withoutTags(v.title) } : v);
+
 /** 확인된 판정 */
-function confirmed(base: TrackInfo, v: Verdict & { source: EvidenceSource }): TrackInfo {
+function confirmed(base: TrackInfo, verdict: Verdict & { source: EvidenceSource }): TrackInfo {
+  const v = untagged(verdict);
   const names = [...new Set(v.artists.map(trim).filter(Boolean))];
   return { ...base, ...v.extra, kind: v.kind, artists: names, title: v.title ? trim(v.title) : null, version: keptVersionOf(v.title), evidence: "confirmed", evidenceSource: v.source, songKey: songKeyOf(v.kind, names, v.title) };
 }
 
 /** 확인되지 않은 판정. 제목에서 읽은 가수가 있으면 후보, 없으면 근거 없음 */
-function candidate(base: TrackInfo, v: Verdict): TrackInfo {
+function candidate(base: TrackInfo, verdict: Verdict): TrackInfo {
+  const v = untagged(verdict);
   const names = [...new Set(v.artists.map(trim).filter(Boolean))];
   return { ...base, ...v.extra, kind: v.kind, artists: names, title: v.title ? trim(v.title) : null, evidence: names.length ? "candidate" : "none", songKey: songKeyOf(v.kind, names, v.title) };
 }

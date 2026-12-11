@@ -527,3 +527,10 @@ test("곡 카드 가수 이름 끝의 ft는 피처링 표시가 아니다", () =
   const info = judgeTrack(input({ raw: { v: 3, title: "Craft Lantern - 새벽 (Official Video)", channel: "Craft Lantern", tags: [], descriptionHead: "", credits: [], cards: card, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
   assert.deepEqual([info.kind, info.evidence, info.artists], ["song", "confirmed", ["Craft Lantern"]]);
 });
+
+test('곡 이름에서 해시태그, @채널, " @ 장소" 꼬리를 지우고 괄호 안의 장소는 남긴다', () => {
+  assert.equal(yt("새벽 노래 (Cover) #하늘빛 #노래추천 @별빛", "하늘빛").title, "새벽 노래");
+  assert.equal(yt("@별빛 새벽 노래 cover", "하늘빛").title, "새벽 노래");
+  assert.equal(yt("#새벽_노래", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래", "밑줄이 들어간 해시태그 하나뿐이면 밑줄을 띄어 곡 이름으로 쓴다");
+  assert.equal(yt("하늘빛 - 새벽 노래 (Live @ 서울숲)", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래 (Live @ 서울숲)");
+});
