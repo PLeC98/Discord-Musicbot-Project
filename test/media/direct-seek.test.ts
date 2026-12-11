@@ -260,7 +260,14 @@ function decodeAll(input: Readable | string, seekMs: number, clock: ClockArgs = 
   });
 }
 
-test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 오류 없음, 길이는 처음부터 받은 것과 같다", async (t) => {
+/** stderr에서 "[이름 @ 주소]"의 주소를 뗀 줄 목록(주소는 실행마다 다르다) */
+const errorLines = (stderr: string) =>
+  stderr
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => line.replace(/ @ (?:0x)?[0-9a-f]+\]/i, "]"));
+
+test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 원본에 없는 오류 없음, 길이도 같다", async (t) => {
   for (const [name] of SOUND) {
     const file = files[name];
     if (!file) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
@@ -272,8 +279,9 @@ test("재생과 같은 ffmpeg 인자로 끝까지 풀어도 종료 코드 0, 오
     const indexed = await decodeAll(withLead(opened, layout.head, layout.zeros), startMs - layout.startedAtMs, clockArgs(layout));
     const whole = await decodeAll(path.join(DIR, name), startMs);
     assert.equal(indexed.code, 0, `${name}: ${indexed.stderr}`);
-    // 영상이 든 mp4는 앞선 영상 키프레임부터 읽어 0으로 채운 오디오 패킷의 디코딩 오류를 남긴다(종료 코드는 0)
-    if (!name.startsWith("video-")) assert.equal(indexed.stderr.trim(), "", name);
+    // 영상이 든 mp4는 앞선 영상 키프레임부터 읽어 0으로 채운 오디오 패킷의 디코딩 오류를 남긴다(종료 코드는 0).
+    // 디코더가 원본에도 내는 줄은 이 경로 탓이 아니므로 처음부터 받은 것과 같은 줄만 허용한다(ffmpeg 8.0은 webm opus 끝에서 패킷 헤더 오류를 한 줄 내지만 디코딩된 소리는 같다)
+    if (!name.startsWith("video-")) assert.deepEqual(errorLines(indexed.stderr), errorLines(whole.stderr), name);
     // 48 kHz 스테레오 f32(8바이트). mp3는 끝 인코더 패딩을 버리지 않아 조금 길다. webm은 클러스터 시각이 ms 단위라 1ms(48샘플)까지
     const diff = (indexed.bytes - whole.bytes) / 8;
     const ok = name.endsWith(".mp3") ? diff >= 0 && diff < 48 * 30 : Math.abs(diff) <= (name.endsWith(".webm") ? 48 : 2);
