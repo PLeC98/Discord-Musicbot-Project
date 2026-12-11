@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 28;
+const RULE_VERSION = 29;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -48,15 +48,18 @@ type TrackInfo = {
   workKey: string | null;
   /** 보컬 합성 곡으로 보이는지. 판정 틱 안에서만 쓰고 저장하지 않는다 */
   vocalSynth?: boolean;
+  /** 커버 제목 "A - B" 중 곡인 쪽을 영상 안에서 못 가려 조회로 가를 두 쪽(제목의 문자열). 판정 틱 안에서만 쓰고 저장하지 않는다 */
+  sides?: [string, string];
   /** 이 항목이 남기는 이름 짝(같은 가수, 같은 곡의 다른 표기). 곡 정보 표가 아니라 이름 짝 표에 쓴다 */
   links: NameLink[];
 };
 
 /**
- * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지.
+ * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지,
+ * songSide: 저장된 외부 조회로 본 "a - b" 중 곡인 쪽(0이나 1, 모르면 null).
  * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
  */
-type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean };
+type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean; songSide?(a: string, b: string): 0 | 1 | null };
 const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () => undefined, knownArtist: () => false };
 
 /**
@@ -450,6 +453,7 @@ type Ctx = {
   songTitle: string;
   /** 곡 카드가 이 영상의 곡이 아니라 배경음악이다(음악 카테고리 밖의 영상에서 카드의 곡이 제목에 없고, 채널, 제목의 가수, Topic, 레이블 어느 쪽도 카드의 가수와 이어지지 않는다) */
   bgmCard: boolean;
+  songSide: (a: string, b: string) => 0 | 1 | null;
 };
 
 const OTHER_RECORDING = /cover|piano|guitar|violin|cello|ocarina|kalimba|lofi|karaoke|8bit|chiptune|nightcore|daycore|spedup|speedup|slowed|reverb|instrumental|remix|tribute|musicbox|orgel|fanmade|acapella|커버|피아노|기타|바이올린|노래방|반주|오르골|리믹스|배속|カバー|ピアノ|ギター|オルゴール|弾いてみた|歌ってみた|演奏|リミックス|翻唱|伴奏|钢琴/;
@@ -491,7 +495,7 @@ function marksFor(r: Read): Marks {
   return marks;
 }
 
-function contextOf(r: Read, base: TrackInfo): Ctx {
+function contextOf(r: Read, base: TrackInfo, ctx: JudgeContext): Ctx {
   const marks = marksFor(r);
   const cards = cardsOf(r.raw);
   const songCards = cards.filter(isSongCard);
@@ -540,6 +544,7 @@ function contextOf(r: Read, base: TrackInfo): Ctx {
     Tmember: members.some((n, i) => n !== titleNames[i]),
     songTitle: creditTitleIn(r, t.title ?? r.title),
     bgmCard: card !== null && C.length > 0 && !cardTied({ r, t, card, C, Cforms, Uforms, Tforms }) && mayBeBgm(r, marks),
+    songSide: (a, b) => ctx.songSide?.(a, b) ?? null,
   };
 }
 
@@ -761,11 +766,12 @@ function cover(c: Ctx): TrackInfo | null {
   const tTied = c.T.length > 0 && c.T.every((n) => tiedToChannel(n, c));
   const tSingers = tTied ? c.T.flatMap((n) => performerNames(n, c.Uforms, c.U)) : c.T;
   const singers = sung.length ? sung : c.TisU || tTied || c.Tmember ? tSingers : [c.U];
-  const { title, fromTitle } = coverSong(c);
+  const { title, fromTitle, sides } = coverSong(c);
   const original = c.t.original ?? coverOriginal(c, cardSings, singers, fromTitle, asOriginal);
+  const extra = sides ? { original, sides } : { original };
   // 제목의 "X가 부른"만으로 커버로 본 경우는 부른 사람을 확인할 근거가 없다
-  if (c.marks.sungBy) return candidate(c.base, { kind: "cover", artists: singers, title, extra: { original } });
-  return confirmed(c.base, { kind: "cover", artists: singers, title, source: "cover-mark", extra: { original } });
+  if (c.marks.sungBy) return candidate(c.base, { kind: "cover", artists: singers, title, extra });
+  return confirmed(c.base, { kind: "cover", artists: singers, title, source: "cover-mark", extra });
 }
 
 // "(이름 cover)"의 이름이 채널과 이어지지 않으면 원곡자다. 부른 사람은 채널이나 채널과 이어진 제목의 가수다.
@@ -803,16 +809,26 @@ function cardSingsCover(c: Ctx): boolean {
   return ownSame(c.Cforms, c.Uforms) || (c.t.shape === "by" && same(c.Cforms, c.Tforms) && !c.TisU);
 }
 
-// 커버의 곡 제목과 제목에서 읽은 원곡자: "A - B"는 어느 쪽이 곡인지 근거가 있을 때만 나누고, 없으면 둘을 함께 곡 제목으로 둔다
-function coverSong(c: Ctx): { title: string; fromTitle: string | null } {
+// 커버의 곡 제목과 제목에서 읽은 원곡자: "A - B"는 어느 쪽이 곡인지 근거가 있을 때만 나누고, 없으면 둘을 함께 곡 제목으로 둔다.
+// 영상 안에 근거가 없으면 두 쪽(sides)을 조회에 맡기고, 저장된 조회 결과가 가르면 그것을 쓴다
+function coverSong(c: Ctx): { title: string; fromTitle: string | null; sides?: [string, string] } {
   const fromTitle = c.T.length && !c.TisU ? c.T.join(", ") : null;
   const halves = c.songTitle.split(/\s[-–—]\s/);
   const pair = fromTitle && c.t.shape === "dash" && !c.t.sideKnown ? [fromTitle, c.songTitle] : c.TisU && halves.length === 2 ? halves.map(trim) : null;
   if (!pair) return { title: c.songTitle, fromTitle };
   const side = songSideOf(c, pair[0] as string, pair[1] as string, fromTitle && c.t.shape === "dash" ? [c.t.artistAliases, c.t.titleAliases] : [[], []]);
   // "X가 부른 가수 - 곡"의 가수 자리는 원곡자다
-  if (side === null) return c.marks.sungBy ? { title: pair[1] as string, fromTitle: pair[0] as string } : { title: pair.join(" - "), fromTitle: null };
-  return { title: pair[side] as string, fromTitle: pair[1 - side] as string };
+  if (side === null && c.marks.sungBy) return { title: pair[1] as string, fromTitle: pair[0] as string };
+  if (side !== null) return { title: pair[side] as string, fromTitle: pair[1 - side] as string };
+  return lookedSide(c, [pair[0] as string, pair[1] as string]);
+}
+
+function lookedSide(c: Ctx, sides: [string, string]): { title: string; fromTitle: string | null; sides: [string, string] } {
+  const looked = c.songSide(sides[0], sides[1]);
+  if (looked === null) return { title: sides.join(" - "), fromTitle: null, sides };
+  // 가수 쪽에 붙은 버전 표기("Nick Carter (Female Version)")는 원곡자가 아니다
+  const artist = sides[1 - looked] as string;
+  return { title: sides[looked] as string, fromTitle: stripVersion(artist) || artist, sides };
 }
 
 // 부른 사람 이름 하나에 여럿이 이어져 있으면("하늘빛 & 별빛", "하늘 × 바다", "A x B") 그중 하나가 채널일 때만 나눈다(&는 그룹 이름일 수 있다).
@@ -1222,7 +1238,7 @@ const STAGES = [mix, album, notASong, sentenceCover, cover, aiSong, derivative, 
 
 /** 제목과 카드로 판정한다(출처가 이름을 주지 않은 항목) */
 function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
-  const c = contextOf(r, base);
+  const c = contextOf(r, base, ctx);
   let info: TrackInfo | null = null;
   for (const stage of STAGES) {
     info = stage(c);

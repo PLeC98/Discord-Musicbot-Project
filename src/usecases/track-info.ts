@@ -13,7 +13,7 @@ import type { NameLink } from "../rules/name-groups.ts";
 import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
 import { EMPTY_CONTEXT, chapterTexts, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
 import { albumSegmentKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
-import { heardOf, planLookups } from "../rules/track-lookup-plan.ts";
+import { heardOf, planLookups, songSideReader } from "../rules/track-lookup-plan.ts";
 import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
 import { KnownIndex } from "./track-known.ts";
@@ -144,9 +144,9 @@ function next(): string[] {
 
 // 한 틱의 시간을 넘으면 남은 것은 다음 틱에 판정한다
 function judgeSome(keys: string[]) {
-  const context = index?.context() ?? EMPTY_CONTEXT;
   const now = Date.now();
   const read = lookupReader();
+  const context = { ...(index?.context() ?? EMPTY_CONTEXT), songSide: songSideReader(read, now) };
   const wants: { fresh: string[]; later: string[] } = { fresh: [], later: [] };
   const acoustid = acoustidOn();
   const started = performance.now();

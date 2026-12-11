@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
-import { heardOf, planLookups, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
+import { heardOf, planLookups, songSideReader, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
 import type { TrackInfo, TrackInput } from "../../src/rules/track-info.ts";
 import type { ItunesSong, MbArtist, MbRecording, VocaSong } from "../../src/rules/lookup-data.ts";
 
@@ -368,4 +368,23 @@ test("판정 재료(heardOf): AcoustID 녹음을 고르고, 그 녹음 조회가
   );
   assert.deepEqual(heardOf(storeOf({ [HEARD]: heard([heardRec()]), [REC]: featRec }), "yt:vid00000001"), { artists: ["가수 A"], featured: ["객원"], title: "꽃잎", lengthMs: 200_000 });
   assert.equal(heardOf(storeOf({ [HEARD]: null }), "yt:vid00000001"), null);
+});
+
+test("커버의 두 쪽: 두 쪽 모두 가수를 찾고, 한쪽만 가수이고 그 가수의 녹음에 다른 쪽 제목이 있을 때 곡인 쪽을 정한다. 정한 뒤에도 같은 키를 읽는다", () => {
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", sides: ["하늘빛", "새벽 노래"] });
+  const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
+  const DAWN = k({ service: "musicbrainz", op: "find-artist", name: "새벽 노래" });
+  const SKY_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a9", title: "새벽 노래" });
+  const sky = artist({ id: "a9", name: "하늘빛", sortName: null });
+  const side = (rows: Record<string, unknown>) => songSideReader(storeOf(rows), NOW)("하늘빛", "새벽 노래");
+  const wants = (rows: Record<string, unknown>) => planLookups(input(), cover, storeOf(rows), NOW).wants;
+  assert.deepEqual([wants({}), side({})], [[SKY, DAWN], null]);
+  assert.deepEqual([wants({ [SKY]: [sky], [DAWN]: null }), side({ [SKY]: [sky], [DAWN]: null })], [[SKY_REC], null], "녹음을 기다리는 동안은 정하지 않는다");
+  const done = { [SKY]: [sky], [DAWN]: null, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래" })] };
+  const plan = planLookups(input(), cover, storeOf(done), NOW);
+  assert.deepEqual([side(done), plan.wants, plan.keys], [1, [], [SKY, SKY_REC, DAWN]]);
+  assert.equal(side({ ...done, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래", video: true })] }), null, "뮤직비디오 녹음은 보지 않는다");
+  assert.equal(side({ ...done, [SKY]: [artist({ id: "a9", name: "다른 이름", sortName: null })] }), null, "이름이 맞지 않는 가수는 보지 않는다");
+  const DAWN_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "하늘빛" });
+  assert.equal(side({ ...done, [DAWN]: [artist({ id: "a8", name: "새벽 노래", sortName: null })], [DAWN_REC]: [rec({ id: "r8", title: "하늘빛" })] }), null, "두 쪽 모두 가수면 정하지 않는다");
 });

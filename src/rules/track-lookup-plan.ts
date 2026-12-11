@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
-// 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다)
+// 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다). 판정 재료로 가는 것은 AcoustID 녹음(heardOf)과
+// 커버 제목 "A - B" 중 곡인 쪽(songSideReader)뿐이고, songSideReader의 키는 판정이 고른 값이 아니라 제목의 두 쪽 문자열에서 나온다
 
 import type { NameLink } from "./name-groups.ts";
 import type { Heard, TrackInfo, TrackInput } from "./track-info.ts";
@@ -203,6 +204,34 @@ function fromSearch(c: Reading, artist: string, title: string, first: Set<string
   return null;
 }
 
+/** name이 MusicBrainz 가수(이름이 맞는 상위 3명까지)이고 그 가수의 녹음에 title이 있다. 조회 중이면 undefined. 커버는 원곡과 길이가 달라 길이는 보지 않는다 */
+function recordedBy(c: Reading, name: string, title: string): boolean | undefined {
+  const found = c.found<MbArtist[]>(keyOf({ service: "musicbrainz", op: "find-artist", name: asked(name) }));
+  if (found === undefined) return undefined;
+  const first = formsOf([name]);
+  const wanted = titleForms(title);
+  for (const a of (found ?? []).filter((one) => meets(artistForms(one), first)).slice(0, ARTIST_CANDIDATES)) {
+    const recs = c.found<MbRecording[]>(keyOf({ service: "musicbrainz", op: "find-recording", artistId: a.id, title: asked(title) }));
+    if (recs === undefined) return undefined;
+    if ((recs ?? []).some((r) => !r.video && meets(titleForms(r.title), wanted))) return true;
+  }
+  return false;
+}
+
+/** "a - b" 중 곡인 쪽: 한쪽만 가수로 그 녹음에 다른 쪽 제목이 있을 때. 두 쪽을 함께 조회한다 */
+function songSideIn(c: Reading, a: string, b: string): 0 | 1 | null {
+  const aSings = recordedBy(c, a, b);
+  const bSings = recordedBy(c, b, a);
+  if (aSings === undefined || bSings === undefined || aSings === bSings) return null;
+  return aSings ? 1 : 0;
+}
+
+/** 판정 문맥의 songSide: 저장된 결과만 읽는다(조회할 것은 planLookups가 같은 함수로 모은다) */
+function songSideReader(get: LookupGet, now: number): (a: string, b: string) => 0 | 1 | null {
+  const c = new Reading(get, now);
+  return (a, b) => c.stored(() => songSideIn(c, a, b));
+}
+
 const yearOf = (date: string | null | undefined, now: number) => {
   const year = Number(/^(\d{4})/.exec(date ?? "")?.[1]);
   return year >= 1900 && year <= new Date(now).getUTCFullYear() + 1 ? year : null;
@@ -348,6 +377,7 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   const mb = musicbrainzFor(c, input, info, acoustid);
   const voca = vocadbOf(c, input, info, music);
   const song = confirmed ? itunesFor(c, s, mb, [info.genres, voca.genres, mb.genres], voca.voca !== undefined) : null;
+  if (info.sides) songSideIn(c, info.sides[0], info.sides[1]);
   const fromItunes = itunesGenres(song);
   return {
     keys: [...c.keys],
@@ -359,5 +389,5 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   };
 }
 
-export { planLookups, heardOf };
+export { planLookups, heardOf, songSideReader };
 export type { LookupGet, LookupPlan, StoredLookup };

@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterTexts, judgeTrack, nameKey, type TrackInput } from "../../src/rules/track-info.ts";
+import { EMPTY_CONTEXT, chapterTexts, judgeTrack, nameKey, type JudgeContext, type TrackInput } from "../../src/rules/track-info.ts";
 
 const input = (over: Partial<TrackInput> = {}): TrackInput => ({ key: "yt:aaa", kind: "track", raw: null, rawSource: null, requests: [], ...over });
 const music = (artist: string, track: string, credits: string[]) => ({ v: 1, title: "영상", music: { artist, track, album: "앨범", releaseYear: 2020 }, credits });
@@ -553,4 +553,20 @@ test('"X가 부른 가수 - 곡"은 부른 사람을 확인할 수 없는 커버
   assert.equal(yt("10만 구독 기념 직접 부른 노래", "별빛").kind, "song");
   const pronoun = yt("하늘빛 - 니가 부르는 나의 이름", "하늘빛");
   assert.deepEqual([pronoun.kind, pronoun.title], ["song", "니가 부르는 나의 이름"]);
+});
+
+test('커버의 "A - B" 중 곡인 쪽을 영상 안에서 못 가르면 두 쪽을 조회에 맡기고, 저장된 조회가 가르면 그쪽이 곡이고 다른 쪽이 원곡자다', () => {
+  const raw = { v: 3, title: "하늘빛 - 새벽 노래 (Acoustic Cover)", channel: "별빛", tags: [], descriptionHead: "", credits: [], cards: [] as unknown[], category: "Music" };
+  const judge = (songSide?: JudgeContext["songSide"], cards: unknown[] = []) => judgeTrack(input({ raw: { ...raw, cards }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, songSide });
+  const sides = ["하늘빛", "새벽 노래"];
+  const unknown = judge();
+  assert.deepEqual([unknown.kind, unknown.title, unknown.original, unknown.sides], ["cover", "하늘빛 - 새벽 노래", null, sides]);
+  const second = judge(() => 1);
+  assert.deepEqual([second.title, second.original, second.sides], ["새벽 노래", "하늘빛", sides], "조회가 가른 뒤에도 두 쪽은 같다");
+  const first = judge(() => 0);
+  assert.deepEqual([first.title, first.original], ["하늘빛", "새벽 노래"]);
+  const carded = judge(() => 0, [songCard("새벽 노래", "하늘빛")]);
+  assert.deepEqual([carded.title, carded.sides], ["새벽 노래", undefined], "영상 안의 근거(곡 카드)가 있으면 조회에 맡기지 않는다");
+  const versioned = judgeTrack(input({ raw: { ...raw, title: "새벽 노래 – 하늘빛 (Female Version) | Acoustic Cover" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, songSide: () => 0 });
+  assert.deepEqual([versioned.title, versioned.original], ["새벽 노래", "하늘빛"], "가수 쪽의 버전 표기는 원곡자에서 뗀다");
 });
