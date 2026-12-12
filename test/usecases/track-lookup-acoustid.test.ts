@@ -153,7 +153,7 @@ test("캐시 파일이 없으면 조회할 수 없었다고 쓰고(이름 찾기
     assert.deepEqual(lookupReader()("acoustid:dl:late")?.value, { unavailable: true });
     assert.equal(madeFor("dl:late"), 0);
     // 이름 찾기로 간다(같은 가수의 찾기 결과는 앞 테스트에서 받아 두었다)
-    assert.ok(usesKey("dl:late", "mb:find-artist:가수 a"));
+    assert.ok(usesKey("dl:late", "mb:artists:가수 a"));
     cache("dl:late");
     await settled();
     assert.equal(madeFor("dl:late"), 1);

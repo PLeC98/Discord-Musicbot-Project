@@ -3,10 +3,10 @@
 
 // 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
 // 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다). 판정 재료로 가는 것은 AcoustID 녹음(heardOf)과
-// 커버 제목 "A - B" 중 곡인 쪽(songSideReader)뿐이고, songSideReader의 키는 판정이 고른 값이 아니라 제목의 두 쪽 문자열에서 나온다
+// 커버 제목의 이름이 녹음한 곡(recordedReader)뿐이고, recordedReader의 키는 판정이 고른 값이 아니라 제목에서 읽은 문자열에서 나온다
 
 import type { NameLink } from "./name-groups.ts";
-import type { Heard, TrackInfo, TrackInput } from "./track-info.ts";
+import type { Heard, Recorded, TrackInfo, TrackInput } from "./track-info.ts";
 import { sameTitle, songNode } from "./track-info.ts";
 import { mergeTitle, nameKey, stripVersion, variants } from "./track-title.ts";
 import type { AcoustidResult, ItunesSong, MbArtist, MbRecording, TrackGenre, VocaSong } from "./lookup-data.ts";
@@ -204,32 +204,43 @@ function fromSearch(c: Reading, artist: string, title: string, first: Set<string
   return null;
 }
 
-/** name이 MusicBrainz 가수(이름이 맞는 상위 3명까지)이고 그 가수의 녹음에 title이 있다. 조회 중이면 undefined. 커버는 원곡과 길이가 달라 길이는 보지 않는다 */
-function recordedBy(c: Reading, name: string, title: string): boolean | undefined {
-  const found = c.found<MbArtist[]>(keyOf({ service: "musicbrainz", op: "find-artist", name: asked(name) }));
+// 꼬리가 붙은 이름, 곡 제목("Toxic | 8D Audio", "Cardigan in the Live Lounge", "Keane | Lyrics")에서 앞부분을 끊어 볼 자리.
+// 띄어 쓴 이름 둘을 붙여 쓴 "/"("Loren Allred/Kelly Clarkson")도 끊는다("AC/DC"는 끊지 않는다)
+const CUT = /\s*[|｜]\s*|\s+[-–—~]\s+|\s+\/\s+|(?<=\s[^\s/]+)\/(?=[^\s/]+\s)|\s*[[(（【「『+_]|\s+(?=(?:in the|on|live|with|ft\.?|feat\.?|lyrics?|reupload|slowed|sped|\d+d|\d{4})(?![\p{L}\p{N}]))/giu;
+// 가수 이름의 "and", "&", "+"는 같게 본다("Angus and Julia Stone", "Angus & Julia Stone")
+const AND = /\s*(?:[&＆+]|\band\b)\s*/giu;
+const looseForms = (names: readonly (string | null | undefined)[]) => formsOf(names.flatMap((n) => (n ? [n, n.replace(AND, " ")] : [])));
+/** 글자를 끊는 자리마다 자른 앞부분들(짧은 것부터, 마지막이 통째). 두 글자 미만은 뺀다 */
+function cutsOf(text: string): string[] {
+  const out = [...text.matchAll(CUT)].map((m) => text.slice(0, m.index).trim());
+  return [...new Set([...out, text.trim()])].filter((t) => variants(t).some((v) => v.length >= 2));
+}
+
+/**
+ * name의 앞부분이 MusicBrainz 가수(이름이 맞는 상위 3명까지)이고 그 가수의 녹음에 title의 앞부분이 있다. 맞은 것 중 가장 긴 앞부분을 돌려준다.
+ * 가장 짧은 앞부분으로 물어 꼬리가 붙어도 요청은 같다. 조회 중이면 undefined. 커버는 원곡과 길이가 달라 길이는 보지 않는다
+ */
+function recordedIn(c: Reading, name: string, title: string): Recorded | false | undefined {
+  const names = cutsOf(name);
+  const titles = cutsOf(title);
+  if (!names.length || !titles.length) return false;
+  const found = c.found<MbArtist[]>(keyOf({ service: "musicbrainz", op: "find-artist", name: asked(names[0] as string) }));
   if (found === undefined) return undefined;
-  const first = formsOf([name]);
-  const wanted = titleForms(title);
-  for (const a of (found ?? []).filter((one) => meets(artistForms(one), first)).slice(0, ARTIST_CANDIDATES)) {
-    const recs = c.found<MbRecording[]>(keyOf({ service: "musicbrainz", op: "find-recording", artistId: a.id, title: asked(title) }));
+  const named = (a: MbArtist) => [...names].reverse().find((n) => meets(looseForms([a.name, a.sortName, ...a.aliases.flatMap((x) => [x.name, x.sortName])]), looseForms([n])));
+  for (const a of (found ?? []).filter((one) => named(one)).slice(0, ARTIST_CANDIDATES)) {
+    const recs = c.found<MbRecording[]>(keyOf({ service: "musicbrainz", op: "find-recording", artistId: a.id, title: asked(titles[0] as string) }));
     if (recs === undefined) return undefined;
-    if ((recs ?? []).some((r) => !r.video && meets(titleForms(r.title), wanted))) return true;
+    const heard = (recs ?? []).filter((r) => !r.video);
+    const hit = [...titles].reverse().find((t) => heard.some((r) => meets(titleForms(r.title), titleForms(t))));
+    if (hit) return { artist: named(a) as string, title: hit, since: earliestOf(heard.filter((r) => meets(titleForms(r.title), titleForms(hit)))) };
   }
   return false;
 }
 
-/** "a - b" 중 곡인 쪽: 한쪽만 가수로 그 녹음에 다른 쪽 제목이 있을 때. 두 쪽을 함께 조회한다 */
-function songSideIn(c: Reading, a: string, b: string): 0 | 1 | null {
-  const aSings = recordedBy(c, a, b);
-  const bSings = recordedBy(c, b, a);
-  if (aSings === undefined || bSings === undefined || aSings === bSings) return null;
-  return aSings ? 1 : 0;
-}
-
-/** 판정 문맥의 songSide: 저장된 결과만 읽는다(조회할 것은 planLookups가 같은 함수로 모은다) */
-function songSideReader(get: LookupGet, now: number): (a: string, b: string) => 0 | 1 | null {
+/** 판정 문맥의 recorded: 저장된 결과만 읽는다(조회할 것은 planLookups가 판정이 남긴 asks로 같은 함수를 불러 모은다) */
+function recordedReader(get: LookupGet, now: number): (name: string, title: string) => Recorded | false | undefined {
   const c = new Reading(get, now);
-  return (a, b) => c.stored(() => songSideIn(c, a, b));
+  return (name, title) => c.stored(() => recordedIn(c, name, title));
 }
 
 const yearOf = (date: string | null | undefined, now: number) => {
@@ -377,7 +388,7 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   const mb = musicbrainzFor(c, input, info, acoustid);
   const voca = vocadbOf(c, input, info, music);
   const song = confirmed ? itunesFor(c, s, mb, [info.genres, voca.genres, mb.genres], voca.voca !== undefined) : null;
-  if (info.sides) songSideIn(c, info.sides[0], info.sides[1]);
+  for (const [name, title] of info.asks ?? []) recordedIn(c, name, title);
   const fromItunes = itunesGenres(song);
   return {
     keys: [...c.keys],
@@ -389,5 +400,5 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   };
 }
 
-export { planLookups, heardOf, songSideReader };
+export { planLookups, heardOf, recordedReader };
 export type { LookupGet, LookupPlan, StoredLookup };

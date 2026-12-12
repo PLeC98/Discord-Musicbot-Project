@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
-import { heardOf, planLookups, songSideReader, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
+import { heardOf, planLookups, recordedReader, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
 import type { TrackInfo, TrackInput } from "../../src/rules/track-info.ts";
 import type { ItunesSong, MbArtist, MbRecording, VocaSong } from "../../src/rules/lookup-data.ts";
 
@@ -370,21 +370,34 @@ test("판정 재료(heardOf): AcoustID 녹음을 고르고, 그 녹음 조회가
   assert.equal(heardOf(storeOf({ [HEARD]: null }), "yt:vid00000001"), null);
 });
 
-test("커버의 두 쪽: 두 쪽 모두 가수를 찾고, 한쪽만 가수이고 그 가수의 녹음에 다른 쪽 제목이 있을 때 곡인 쪽을 정한다. 정한 뒤에도 같은 키를 읽는다", () => {
-  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", sides: ["하늘빛", "새벽 노래"] });
+test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 자른 앞부분으로 묻고, 그 가수의 녹음과 맞는 가장 긴 앞부분을 돌려준다. 정한 뒤에도 같은 키를 읽는다", () => {
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio"]] });
   const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
-  const DAWN = k({ service: "musicbrainz", op: "find-artist", name: "새벽 노래" });
   const SKY_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a9", title: "새벽 노래" });
   const sky = artist({ id: "a9", name: "하늘빛", sortName: null });
-  const side = (rows: Record<string, unknown>) => songSideReader(storeOf(rows), NOW)("하늘빛", "새벽 노래");
+  const asked = (rows: Record<string, unknown>) => recordedReader(storeOf(rows), NOW)("하늘빛 | Lyrics", "새벽 노래 | 8D Audio");
   const wants = (rows: Record<string, unknown>) => planLookups(input(), cover, storeOf(rows), NOW).wants;
-  assert.deepEqual([wants({}), side({})], [[SKY, DAWN], null]);
-  assert.deepEqual([wants({ [SKY]: [sky], [DAWN]: null }), side({ [SKY]: [sky], [DAWN]: null })], [[SKY_REC], null], "녹음을 기다리는 동안은 정하지 않는다");
-  const done = { [SKY]: [sky], [DAWN]: null, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래" })] };
+  assert.deepEqual([wants({}), asked({})], [[SKY], undefined]);
+  assert.deepEqual([wants({ [SKY]: [sky] }), asked({ [SKY]: [sky] })], [[SKY_REC], undefined], "녹음을 기다리는 동안은 모른다");
+  const done = { [SKY]: [sky], [SKY_REC]: [rec({ id: "r9", title: "새벽 노래" })] };
   const plan = planLookups(input(), cover, storeOf(done), NOW);
-  assert.deepEqual([side(done), plan.wants, plan.keys], [1, [], [SKY, SKY_REC, DAWN]]);
-  assert.equal(side({ ...done, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래", video: true })] }), null, "뮤직비디오 녹음은 보지 않는다");
-  assert.equal(side({ ...done, [SKY]: [artist({ id: "a9", name: "다른 이름", sortName: null })] }), null, "이름이 맞지 않는 가수는 보지 않는다");
-  const DAWN_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "하늘빛" });
-  assert.equal(side({ ...done, [DAWN]: [artist({ id: "a8", name: "새벽 노래", sortName: null })], [DAWN_REC]: [rec({ id: "r8", title: "하늘빛" })] }), null, "두 쪽 모두 가수면 정하지 않는다");
+  assert.deepEqual([asked(done), plan.wants, plan.keys], [{ artist: "하늘빛", title: "새벽 노래", since: "2019-05-01" }, [], [SKY, SKY_REC]]);
+  assert.equal(asked({ ...done, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래", video: true })] }), false, "뮤직비디오 녹음은 보지 않는다");
+  assert.equal(asked({ ...done, [SKY]: [artist({ id: "a9", name: "다른 이름", sortName: null })] }), false, "이름이 맞지 않는 가수는 보지 않는다");
+  assert.equal(asked({ ...done, [SKY]: null }), false, "가수가 없으면 녹음도 없다");
+});
+
+test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊는다', () => {
+  const read = (rows: Record<string, unknown>, name: string) => recordedReader(storeOf(rows), NOW)(name, "새벽 노래");
+  const PAIR = k({ service: "musicbrainz", op: "find-artist", name: "하늘 and 바다" });
+  const PAIR_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a7", title: "새벽 노래" });
+  const pair = { [PAIR]: [artist({ id: "a7", name: "하늘 & 바다", sortName: null })], [PAIR_REC]: [rec({ id: "r7", title: "새벽 노래" })] };
+  assert.equal((read(pair, "하늘 and 바다") as { artist: string }).artist, "하늘 and 바다");
+  const DAWN = k({ service: "musicbrainz", op: "find-artist", name: "새벽 하늘" });
+  const DAWN_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" });
+  const dawn = { [DAWN]: [artist({ id: "a8", name: "새벽 하늘", sortName: null })], [DAWN_REC]: [rec({ id: "r8", title: "새벽 노래" })] };
+  assert.equal((read(dawn, "새벽 하늘/별빛 바다") as { artist: string }).artist, "새벽 하늘");
+  const GLUED = k({ service: "musicbrainz", op: "find-artist", name: "ab/cd" });
+  assert.equal(read({}, "ab/cd"), undefined);
+  assert.equal(read({ [GLUED]: null }, "ab/cd"), false, '띄어 쓰지 않은 이름("AC/DC")은 끊지 않는다');
 });

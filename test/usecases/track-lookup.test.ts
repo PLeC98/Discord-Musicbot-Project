@@ -110,7 +110,7 @@ test("연결이 실패하면 조회를 버리지 않고 큐에 두었다가 재�
   };
   await running(settled);
   assert.equal(asked.filter((u) => u.includes("query=artist")).length, 2, "실패한 요청을 쉬었다 한 번 더");
-  const found = rows("SELECT key, status, misses, retry_at FROM lookups WHERE key = 'mb:find-artist:가수 b'") as Array<{ status: string; misses: number; retry_at: number | null }>;
+  const found = rows("SELECT key, status, misses, retry_at FROM lookups WHERE key = 'mb:artists:가수 b'") as Array<{ status: string; misses: number; retry_at: number | null }>;
   assert.equal(found[0]?.status, "none");
   assert.equal(found[0]?.misses, 1);
   assert.ok((found[0]?.retry_at ?? 0) > Date.now(), "결과 없음은 하루 뒤에 다시 조회한다");
