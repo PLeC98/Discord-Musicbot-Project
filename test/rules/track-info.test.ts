@@ -564,6 +564,19 @@ const recordedFrom =
     return hit ? { artist: name.startsWith(`${hit[0]} (`) ? name : hit[0], title: hit[1], since: hit[2] ?? null } : false;
   };
 
+test("채널 이름에 가사 표시가 있으면 채널은 부른 사람이 아니다: 괄호의 이름을 설명란 등의 근거 없이도 부른 사람으로 받고, 부른 사람 이름이 없으면 제목의 가수가 부른 사람이다", () => {
+  const judge = (title: string, channel: string, recorded: JudgeContext["recorded"] = recordedFrom()) => {
+    const j = judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+    return [j.artists, j.title, j.original];
+  };
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (별빛 Cover)", "Night Lyrics", recordedFrom(["하늘빛", "새벽 노래"])), [["별빛"], "새벽 노래", "하늘빛"]);
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (별빛 Cover)", "노래 모음")[0], ["노래 모음"], "가사 채널이 아니면 설명란 등의 근거가 있어야 한다");
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (별빛 Cover)", "AI Lyrics Lab")[0], ["AI Lyrics Lab"], "이름에 AI가 있는 채널은 직접 음원을 만든다");
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (Cover) | Lyrics", "Night Lyrics"), [["하늘빛"], "새벽 노래", null]);
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (Cover) | Lyrics", "Night Lyrics", recordedFrom(["새벽 노래", "하늘빛"]))[0], ["Night Lyrics"], "곡 이름 쪽이 가수 쪽 곡을 녹음했으면 자리가 뒤집힌 꼴이다");
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (Cover by 별빛) | Lyrics", "Night Lyrics")[0], ["별빛"]);
+});
+
 test('커버의 "A - B" 중 곡인 쪽을 영상 안에서 못 가르면 두 쪽을 조회에 맡기고, 저장된 조회가 가르면 그쪽이 곡이고 다른 쪽이 원곡자다', () => {
   const raw = { v: 3, title: "하늘빛 - 새벽 노래 (Acoustic Cover)", channel: "별빛", tags: [], descriptionHead: "", credits: [], cards: [] as unknown[], category: "Music" };
   const judge = (recorded?: JudgeContext["recorded"], cards: unknown[] = [], title = raw.title) => judgeTrack(input({ raw: { ...raw, title, cards }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });

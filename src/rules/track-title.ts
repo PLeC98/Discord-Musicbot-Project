@@ -47,6 +47,8 @@ const COVER_PHRASE = new RegExp(
 const PERFORMER_BY = /\bcover(?:ed)?\s+by\s+([^|()[\]【】#]+)|[[【(（]\s*(?:made\s+|played\s+|sung\s+)?by\s+([^\])】）]+)[\])】）]/i;
 // 영문 수식어는 단어 시작에서만 뗀다("Female"이 "Fe"와 "male"로, "K-Pop"이 "K"와 "Pop"으로 갈리지 않게)
 const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:(?<![a-z-])(?:${COVER_DESC}|[kjc]-?pop)(?:[\s-]*(?:${COVER_DESC}|[kjc]-?pop))*[\s-]*)?${COVER_WORD}\s*$`, "i");
+// 커버 곡 이름 끝의 부른 방식("Creep - Duet", "Not Shy VOCAL DANCE ONE TAKE")과 가사 안내("| Lyrics Available")를 뗀다. "Flower Duet"처럼 이름 속 Duet은 구분자가 없어 그대로 둔다
+const COVER_TAIL = /\s*[-–—|]\s*duet$|\s+(?:(?:vocal|dance)\s+)*one[- ]take$|\s*[|｜]\s*lyrics?\s+available\b.*$/i;
 const ALL_DESC = new RegExp(String.raw`^(?:${COVER_DESC}\s*)+$`, "i");
 // 장르, 분위기, 언어, 시대 수식어("Soulful R&B", "Classic Country", "'60s Style", "Spanish", "AI")
 const GENRE_DESC = String.raw`soul(?:ful)?|r\s?&\s?b|rnb|country|classic|romantic|indie|ukulele|spanish|song|ai|talkbox|vintage|rock\s?['’]?n['’]?\s?roll|opm|bass\s+singer|new\s+year|style|smooth|motown|funk|['’‘]?\d0s|\d{4}['’]?s`;
@@ -409,6 +411,7 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
       .replace(/^\s*(\S.{3,40}?)\s+(.+?)[\s\p{Extended_Pictographic}]+\1\s*$/u, "$2");
   // 연속 공백 중간에서 시작하지 않고 대시를 공백과 묶어 둔다. 풀어 쓰면 긴 공백에서 백트래킹이 세제곱으로 늘어 봇이 멈춘다
   t = trim(t.replace(/(?<!\s)\s*(?:[-–—]\s*)?(?:official\s*)?(?:music\s*video|\bmv\b|m\/v|official\s*video|official\s*audio|lyric\s*video|\blyrics?\b|\(full\)|\bcover(?:ed)?\b|커버)(?:\s*[-–—])?\s*$/i, "").replace(/^\d{1,2}[.)]\s+/, ""));
+  if (cover) t = trim(t.replace(COVER_TAIL, "")) || t;
   // 괄호 안쪽 끝의 공백을 뗀다(안쪽 괄호를 뗀 자리, "(Sped Up Version )")
   return { t: t.replace(/\s+([)）\]】])/g, "$1").replace(/([(（[【])\s+/g, "$1"), lead };
 }

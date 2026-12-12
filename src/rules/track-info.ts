@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 33;
+const RULE_VERSION = 34;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -754,10 +754,12 @@ function cover(c: Ctx): TrackInfo | null {
   if (!coverMarked(c)) return null;
   const roles = coverRoles(c);
   if (roles?.performers && roles.title && roles.original) return confirmed(c.base, { kind: "cover", artists: roles.performers, title: roles.title, source: "cover-mark", extra: { original: roles.original, asks: roles.asks } });
+  const lyric = lyricTitleSinger(c);
+  if (lyric?.sings) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra: { original: null, asks: [lyric.ask] } });
   const { singers, cardSings, asOriginal } = coverSingers(c);
   const song = coverSong(c);
   const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal);
-  const { title, original, asks } = cutCoverTitle(c, song, read, roles?.asks ?? [], singers);
+  const { title, original, asks } = cutCoverTitle(c, song, read, [...(roles?.asks ?? []), ...(lyric ? [lyric.ask] : [])], singers);
   const extra = asks.length ? { original, asks } : { original };
   // 제목의 "X가 부른"만으로 커버로 본 경우는 부른 사람을 확인할 근거가 없다
   if (c.marks.sungBy) return candidate(c.base, { kind: "cover", artists: singers, title, extra });
@@ -767,7 +769,8 @@ function cover(c: Ctx): TrackInfo | null {
 function coverSingers(c: Ctx): { singers: string[]; cardSings: boolean; asOriginal: string[] } {
   // 조각에서 읽은 이름은 채널(이어진 이름 중 하나가 채널인 것 포함)이나 설명란, 태그, 크레딧에 그 이름이 있을 때만 부른 사람이다
   const said = norm(`${c.r.head}\n${c.r.tags.join(" ")}\n${c.r.credits.join("\n")}`);
-  const backed = (name: string) => !c.t.guessedPerformers.includes(name) || same(variants(name), c.Uforms) || performerNames(name, c.Uforms).length > 1 || said.includes(norm(name));
+  // 가사 채널은 부른 사람이 아니니 조각에서 읽은 이름을 부른 사람으로 본다
+  const backed = (name: string) => !c.t.guessedPerformers.includes(name) || lyricChannel(c) || same(variants(name), c.Uforms) || performerNames(name, c.Uforms).length > 1 || said.includes(norm(name));
   const asOriginal = c.t.guessedPerformers.filter((n) => nameIsOriginal(n, c));
   const performers = c.t.performers
     .filter((name) => backed(name) && !asOriginal.includes(name))
@@ -785,6 +788,19 @@ function coverSingers(c: Ctx): { singers: string[]; cardSings: boolean; asOrigin
   const tSingers = tTied ? c.T.flatMap((n) => performerNames(n, c.Uforms, c.U)) : c.T;
   const singers = sung.length ? sung : c.TisU || tTied || c.Tmember ? tSingers : [c.U];
   return { singers, cardSings, asOriginal };
+}
+
+// 채널 이름에 가사 표시가 있으면 남의 커버를 올리는 가사 채널이다. 이름에 "AI"가 있으면 채널이 직접 음원을 만든다
+const lyricChannel = (c: Ctx) => LYRIC_MARK.test(c.r.channel) && !/\bAI\b/.test(c.r.channel);
+
+// 가사 채널의 커버에서 부른 사람 이름 없이 제목에 가수만 있으면 그 가수가 부른 사람이다("JENNIE - Snowman (COVER) | Lyrics").
+// 곡 이름 쪽이 가수 쪽 곡을 녹음했으면 자리가 뒤집힌 꼴("One Way Ticket – Eruption")이라 부른 사람으로 보지 않는다.
+// 가수가 그 곡을 녹음했는지는 따지지 않는다(MusicBrainz에도 커버 녹음이 많아 원곡자를 가리지 못한다)
+function lyricTitleSinger(c: Ctx): { sings: boolean; ask: Ask } | null {
+  if (!lyricChannel(c) || c.t.performers.length || !c.T.length || c.TisU || c.Tmember || c.t.original) return null;
+  const ask: Ask = [c.songTitle, c.T.join(", ")];
+  const hit = c.recorded(ask[0], ask[1]);
+  return { sings: hit === false, ask };
 }
 
 // 영상 안에서 읽은 원곡자가 녹음한 곡이 곡 이름의 앞부분이면 뒤의 꼬리("| 8D Audio", "in the Live Lounge")를 뗀다.

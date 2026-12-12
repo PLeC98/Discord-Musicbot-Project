@@ -120,6 +120,14 @@ test("커버: 괄호 속 Covered by 앞의 수식어도 커버 문구로 떼고,
   assert.equal(read("계산기로 연주하는 사람 공개", "채널", true).title, "계산기로 연주하는 사람 공개");
 });
 
+test('커버 곡 이름 끝의 부른 방식("- DUET", "ONE TAKE")과 가사 안내("| Lyrics Available")를 뗀다. 구분자 없는 Duet은 곡 이름이다', () => {
+  assert.equal(read("새벽 노래 - DUET (하늘빛 & 별빛 Cover)", "하늘빛", true).title, "새벽 노래");
+  assert.equal(read("하늘빛 - 새벽 노래 VOCAL DANCE ONE TAKE COVER", "별빛", true).title, "새벽 노래");
+  assert.equal(read("새벽 노래 | Lyrics Available (Caption) | #worship Cover", "별빛", true).title, "새벽 노래");
+  assert.equal(read("Flower Duet (Piano Cover)", "별빛", true).title, "Flower Duet");
+  assert.equal(read("새벽 노래 ONE TAKE", "별빛").title, "새벽 노래 ONE TAKE", "커버가 아니면 그대로 둔다");
+});
+
 test("방송 클립(切り抜き)은 노래가 든 것만 빼고 곡이 아니다", () => {
   assert.equal(marksOf("플릭 입력 도전 #切り抜き", "").notASong, true);
   assert.equal(marksOf("새벽 노래 歌ってみた #切り抜き", "").notASong, false);
