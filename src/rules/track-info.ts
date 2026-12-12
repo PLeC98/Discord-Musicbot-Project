@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 30;
+const RULE_VERSION = 31;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -784,21 +784,26 @@ function coverSingers(c: Ctx): { singers: string[]; cardSings: boolean; asOrigin
   return { singers, cardSings, asOriginal };
 }
 
-// 영상 안에서 읽은 원곡자가 녹음한 곡이 곡 이름의 앞부분이면 뒤의 꼬리("| 8D Audio", "in the Live Lounge")를 뗀다
+// 영상 안에서 읽은 원곡자가 녹음한 곡이 곡 이름의 앞부분이면 뒤의 꼬리("| 8D Audio", "in the Live Lounge")를 뗀다.
+// 앞부분이 아니면 나눈 조각 중 그 곡으로 시작하는 것을 쓴다("Seether - You Know You're Right - Rock In Rio 2004")
+const SONG_PIECE = /\s+[-–—−~]\s+|\s*[|｜•┃]\s*|\s*\/\/\s*|(?<=\S)-\s+/u;
 function cutCoverTitle(c: Ctx, song: CoverSong, original: string | null, asked: Array<[string, string]>): { title: string; asks: Array<[string, string]> } {
   if (song.looked || !original) return { title: song.title, asks: [...asked, ...song.asks] };
-  const cut = c.recorded(original, song.title);
-  return { title: cut ? cut.title : song.title, asks: [...asked, ...song.asks, [original, song.title]] };
+  const tries = [song.title, ...song.title.split(SONG_PIECE).slice(1).map(trim).filter(Boolean)];
+  const hits = tries.map((piece) => c.recorded(original, piece));
+  const firstOpen = hits.findIndex((hit) => hit !== false);
+  const cut = firstOpen < 0 ? null : hits[firstOpen];
+  return { title: cut ? cut.title : song.title, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
 }
 
 // "(이름 cover)"의 이름이 채널과 이어지지 않으면 원곡자다. 부른 사람은 채널이나 채널과 이어진 제목의 가수다.
 // 다음 꼴은 괄호의 이름이 부른 사람일 수 있어 원곡자로 보지 않는다: 제목에 채널과 이어지지 않은 가수가 따로 있음(그 가수가 원곡자일 수 있다),
-// 곡 카드의 가수가 그 이름(카드가 커버 녹음에 붙음), 제목이나 채널의 가사 표시(가사 채널), 설명란에 있는 그 이름의 유튜브 채널 링크(이름이 다른 본인 채널, 재업로드)
+// 제목에 가수가 없고 곡 카드의 가수가 그 이름(카드가 커버 녹음에 붙음. 제목의 가수가 채널이면 카드는 원곡에 붙은 것이다), 제목이나 채널의 가사 표시(가사 채널), 설명란에 있는 그 이름의 유튜브 채널 링크(이름이 다른 본인 채널, 재업로드)
 const LYRIC_MARK = /lyric|가사|歌詞|letra/i;
 function nameIsOriginal(n: string, c: Ctx): boolean {
   if (tiedToChannel(n, c)) return false;
   if (c.T.length > 0 && !c.T.every((t) => tiedToChannel(t, c)) && !c.Tmember) return false;
-  if (c.C.length > 0 && same(nameForms(n), c.Cforms)) return false;
+  if (!c.T.length && c.C.length > 0 && same(nameForms(n), c.Cforms)) return false;
   if (LYRIC_MARK.test(`${c.r.title} ${c.r.channel}`)) return false;
   const compact = (s: string) => norm(s).replace(/[^\p{L}\p{N}]/gu, "");
   const key = compact(n);
@@ -875,13 +880,13 @@ function lookedSide(c: Ctx, [a, b]: [string, string]): CoverSong {
 // 부른 사람도 그 커버를 녹음으로 냈으면 둘 다 맞는데, 원곡이 먼저 나오니 O의 녹음이 더 일찍 나왔을 때만 O가 원곡자다.
 // 곡 카드의 가수가 O면 O가 부른 사람이다. 모르면 괄호의 O를 부른 사람으로 둔다.
 // 제목의 " | " 조각 중 하나가 채널 이름이면 채널이 부른 사람이라 가르지 않는다.
+// 제목에 가수 자리 없이 조각이 이어진 꼴("P - S - 꼬리 (O cover)", "P | S | O Cover")은 첫 조각을 P로 보고, O가 S를 녹음했을 때만 가른다.
 // 곡 카드의 가수 이름이 P 안에 있으면("mgk, Travis Barker"와 "Machine Gun Kelly & Travis Barker") 카드가 커버 녹음에 붙은 것이라 부른 사람은 카드의 표기로 적는다
 type CoverRoles = { performers?: string[]; title?: string; original?: string; asks: Array<[string, string]> };
 function coverRoles(c: Ctx): CoverRoles | null {
-  const O = rolesUnknown(c);
-  if (!O) return null;
-  const P = c.T.join(", ");
-  const S = c.songTitle;
+  const sides = rolesUnknown(c);
+  if (!sides) return null;
+  const { O, P, S, pieces } = sides;
   const cardNamed = c.card !== null && !c.bgmCard && cardInTitle(c.card, c.r.title) && c.C.some((n) => nameForms(n).some((f) => f.length >= 4 && norm(P).includes(f)));
   const singersOf = (names: string[]) => (cardNamed ? c.C : names.flatMap((n) => performerNames(singerInTitle(n), c.Uforms, c.U)));
   const asks: Array<[string, string]> = [
@@ -892,20 +897,33 @@ function coverRoles(c: Ctx): CoverRoles | null {
   ];
   const [oS, oP, pS, sP] = asks.map(([name, title]) => c.recorded(name, title));
   const hit = originalHit(oS, oP, [pS, sP]);
-  if (!hit) return { asks };
-  const performers = oS ? singersOf(c.T) : [singerInTitle(S)];
+  if (!hit || (pieces && !oS)) return { asks };
+  const performers = oS ? singersOf(pieces ? [P] : c.T) : performerNames(singerInTitle(S), c.Uforms, c.U);
   if (performers.some((n) => VERSION_NAME.test(n))) return { asks };
   return { performers, title: hit.title, original: stripVersion(hit.artist) || hit.artist, asks };
 }
 
-// 조회로 가를 꼴이면 괄호 안의 이름 O, 아니면 null
-function rolesUnknown(c: Ctx): string | null {
+// 조회로 가를 꼴이면 괄호 안의 이름 O와 두 부분 P, S(pieces: P가 곡 이름을 나눈 첫 조각인지), 아니면 null
+const ROLE_SHAPES = new Set(["dash", "quote", "many-named"]);
+const PIECE_SHAPES = new Set(["many", "none"]);
+type RoleSides = { O: string; P: string; S: string; pieces: boolean };
+function rolesUnknown(c: Ctx): RoleSides | null {
   const [O] = c.t.guessedPerformers;
-  if (!O || c.marks.sungBy || c.t.original || c.t.shape !== "dash" || c.t.guessedPerformers.length !== 1 || c.t.performers.length !== 1 || c.t.performers[0] !== O) return null;
-  if (tiedToChannel(O, c) || !c.T.length || c.Tmember || c.T.some((t) => tiedToChannel(t, c))) return null;
+  if (!O || c.marks.sungBy || c.t.original || c.t.guessedPerformers.length !== 1 || c.t.performers.length !== 1 || c.t.performers[0] !== O) return null;
+  const sides = roleSides(c);
+  if (!sides || tiedToChannel(O, c) || c.Tmember || tiedToChannel(sides.P, c) || c.T.some((t) => tiedToChannel(t, c))) return null;
   if (c.C.length && same(c.Cforms, nameForms(O))) return null;
   if (c.r.title.split(/\s*[|｜]\s*/).some((piece) => c.Uforms.includes(norm(piece)))) return null;
-  return O;
+  return { O, ...sides };
+}
+
+// 조회로 가를 두 부분: "P - S" 꼴은 제목의 가수와 곡 이름, 조각이 이어진 꼴은 곡 이름의 첫 조각과 둘째 조각(뒤의 꼬리는 버린다)
+function roleSides(c: Ctx): Omit<RoleSides, "O"> | null {
+  if (ROLE_SHAPES.has(c.t.shape)) return c.T.length ? { P: c.T.join(", "), S: c.songTitle, pieces: false } : null;
+  const cut = PIECE_SHAPES.has(c.t.shape) && !c.T.length ? SONG_PIECE.exec(c.songTitle) : null;
+  if (!cut) return null;
+  const [P, S] = [trim(c.songTitle.slice(0, cut.index)), trim(c.songTitle.slice(cut.index + cut[0].length).split(SONG_PIECE)[0] ?? "")];
+  return P && S ? { P, S, pieces: true } : null;
 }
 
 // O가 S와 P 중 한쪽만 녹음했으면 그 녹음. P나 S도 상대를 녹음했으면 O의 녹음이 더 일찍 나왔을 때만. 아직 받지 못한 응답이 있으면 null

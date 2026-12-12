@@ -94,6 +94,7 @@ test("MusicBrainz: 검색 질의는 특수 문자를 이스케이프하고, 결�
   serve(() => json({ count: 0, recordings: [] }));
   assert.deepEqual(await musicbrainz.findRecordings({ artistId: "a1", title: 'say "hi" (a/b)' }), { kind: "none" });
   assert.equal(decodeURIComponent(new URL(seen[0] ?? "").searchParams.get("query") ?? ""), 'arid:a1 AND recording:"say \\"hi\\" \\(a\\/b\\)"');
+  assert.equal(new URL(seen[0] ?? "").searchParams.get("limit"), "100", "날짜 없는 공연 녹음이 앞을 채워도 첫 발매까지 받는다");
   serve(() => json({ artists: [] }));
   await musicbrainz.findArtists("가수 A");
   assert.equal(new URL(seen[0] ?? "").searchParams.get("query"), 'artist:"가수 A" OR alias:"가수 A" OR sortname:"가수 A"');

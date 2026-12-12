@@ -111,8 +111,8 @@ const byIsrc = (isrc: string) => ask(`isrc/${encodeURIComponent(isrc)}?fmt=json&
 /** 이름, 별칭, 정렬 이름으로 찾는다. 점수순. 25개까지 받는다(이름이 그대로 같은 가수가 그 이름을 포함한 다른 가수들보다 뒤에 나오는 일이 있다) */
 const findArtists = (name: string, limit = 25) => ask(`artist?fmt=json&limit=${limit}&query=${encodeURIComponent(`artist:${quoted(name)} OR alias:${quoted(name)} OR sortname:${quoted(name)}`)}`, (body) => listOr(arr(obj(body).artists).flatMap(artistOf)));
 
-/** artistId가 있으면 그 가수의 녹음에서, 없으면 가수 표기로 찾는다 */
-const findRecordings = (q: { title: string; artistId?: string; artist?: string }, limit = 10) => {
+/** artistId가 있으면 그 가수의 녹음에서, 없으면 가수 표기로 찾는다. 100개까지 받는다(잘 알려진 곡은 날짜 없는 공연 녹음이 앞을 채워 첫 발매가 뒤에 나온다) */
+const findRecordings = (q: { title: string; artistId?: string; artist?: string }, limit = 100) => {
   const who = q.artistId ? `arid:${q.artistId}` : `artist:${quoted(q.artist ?? "")}`;
   return ask(`recording?fmt=json&limit=${limit}&query=${encodeURIComponent(`${who} AND recording:${quoted(q.title)}`)}`, (body) => listOr(arr(obj(body).recordings).flatMap(recordingOf)));
 };

@@ -28,7 +28,7 @@ function keyOf(r: LookupRequest): string {
     case "find-artist":
       return `mb:artists:${r.name}`;
     case "find-recording":
-      return `mb:find-recording:${r.artistId}${SEP}${r.title}`;
+      return `mb:recordings:${r.artistId}${SEP}${r.title}`;
     case "recording":
       return `mb:recording:${r.id}`;
     case "artist":
@@ -48,7 +48,7 @@ const PARSE: Record<string, (rest: string) => LookupRequest | null> = {
   "mb:artists": (name) => ({ service: "musicbrainz", op: "find-artist", name }),
   "mb:recording": (id) => ({ service: "musicbrainz", op: "recording", id }),
   "mb:artist": (id) => ({ service: "musicbrainz", op: "artist", id }),
-  "mb:find-recording": (rest) => {
+  "mb:recordings": (rest) => {
     const [artistId = "", title = ""] = rest.split(SEP);
     return artistId && title ? { service: "musicbrainz", op: "find-recording", artistId, title } : null;
   },

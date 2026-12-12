@@ -207,6 +207,8 @@ function fromSearch(c: Reading, artist: string, title: string, first: Set<string
 // 꼬리가 붙은 이름, 곡 제목("Toxic | 8D Audio", "Cardigan in the Live Lounge", "Keane | Lyrics")에서 앞부분을 끊어 볼 자리.
 // 띄어 쓴 이름 둘을 붙여 쓴 "/"("Loren Allred/Kelly Clarkson")도 끊는다("AC/DC"는 끊지 않는다)
 const CUT = /\s*[|｜]\s*|\s+[-–—~]\s+|\s+\/\s+|(?<=\s[^\s/]+)\/(?=[^\s/]+\s)|\s*[[(（【「『+_]|\s+(?=(?:in the|on|live|with|ft\.?|feat\.?|lyrics?|reupload|slowed|sped|\d+d|\d{4})(?![\p{L}\p{N}]))/giu;
+// 가수 여럿을 이은 자리
+const JOINED = /\s*[&＆,、×]\s*|\s+(?:x|and)\s+/iu;
 // 가수 이름의 "and", "&", "+"는 같게 본다("Angus and Julia Stone", "Angus & Julia Stone")
 const AND = /\s*(?:[&＆+]|\band\b)\s*/giu;
 const looseForms = (names: readonly (string | null | undefined)[]) => formsOf(names.flatMap((n) => (n ? [n, n.replace(AND, " ")] : [])));
@@ -227,7 +229,9 @@ function recordedIn(c: Reading, name: string, title: string): Recorded | false |
   const found = c.found<MbArtist[]>(keyOf({ service: "musicbrainz", op: "find-artist", name: asked(names[0] as string) }));
   if (found === undefined) return undefined;
   const named = (a: MbArtist) => [...names].reverse().find((n) => meets(looseForms([a.name, a.sortName, ...a.aliases.flatMap((x) => [x.name, x.sortName])]), looseForms([n])));
-  for (const a of (found ?? []).filter((one) => named(one)).slice(0, ARTIST_CANDIDATES)) {
+  const artists = (found ?? []).filter((one) => named(one));
+  if (!artists.length) return byFirstName(c, name, names, title);
+  for (const a of artists.slice(0, ARTIST_CANDIDATES)) {
     const recs = c.found<MbRecording[]>(keyOf({ service: "musicbrainz", op: "find-recording", artistId: a.id, title: asked(titles[0] as string) }));
     if (recs === undefined) return undefined;
     const heard = (recs ?? []).filter((r) => !r.video);
@@ -235,6 +239,16 @@ function recordedIn(c: Reading, name: string, title: string): Recorded | false |
     if (hit) return { artist: named(a) as string, title: hit, since: earliestOf(heard.filter((r) => meets(titleForms(r.title), titleForms(hit)))) };
   }
   return false;
+}
+
+// 이름이 맞는 가수가 없으면 이어 쓴 이름("The Chainsmokers & Coldplay", "DAOKO × Kenshi Yonezu")의 첫 이름으로 한 번 더 찾는다.
+// 돌려주는 가수는 이어 쓴 이름 전체다(원곡자가 여럿이다)
+function byFirstName(c: Reading, name: string, names: string[], title: string): Recorded | false | undefined {
+  const first = name.split(JOINED)[0]?.trim() ?? "";
+  if (!first || first === name.trim()) return false;
+  const viaFirst = recordedIn(c, first, title);
+  const joined = names.find((n) => JOINED.test(n));
+  return viaFirst && joined ? { ...viaFirst, artist: joined } : viaFirst;
 }
 
 /** 판정 문맥의 recorded: 저장된 결과만 읽는다(조회할 것은 planLookups가 판정이 남긴 asks로 같은 함수를 불러 모은다) */

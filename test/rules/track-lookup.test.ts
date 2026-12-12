@@ -23,7 +23,9 @@ test("조회 키와 요청은 서로 바뀌고, 모르는 키는 null", () => {
     { service: "vocadb", op: "youtube", videoId: "abc" },
   ];
   for (const r of all) assert.deepEqual(requestOf(keyOf(r)), r);
-  for (const bad of ["", "mb:isrc:", "mb:what:x", "itunes:usa:x", "spotify:track:x", "mb:find-recording:a1"]) assert.equal(requestOf(bad), null, bad);
+  for (const bad of ["", "mb:isrc:", "mb:what:x", "itunes:usa:x", "spotify:track:x", "mb:recordings:a1"]) assert.equal(requestOf(bad), null, bad);
+  // 받는 개수가 다른 저장 결과(가수 5개, 녹음 10개)는 읽지 않는다
+  for (const old of ["mb:find-artist:가수 a", "mb:find-recording:a1\u0000꽃잎"]) assert.equal(requestOf(old), null, old);
   assert.equal(queryText("  Ｓinger　A  "), "singer a");
 });
 
@@ -387,7 +389,7 @@ test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 �
   assert.equal(asked({ ...done, [SKY]: null }), false, "가수가 없으면 녹음도 없다");
 });
 
-test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊는다', () => {
+test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 돌려준다', () => {
   const read = (rows: Record<string, unknown>, name: string) => recordedReader(storeOf(rows), NOW)(name, "새벽 노래");
   const PAIR = k({ service: "musicbrainz", op: "find-artist", name: "하늘 and 바다" });
   const PAIR_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a7", title: "새벽 노래" });
@@ -400,4 +402,8 @@ test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄
   const GLUED = k({ service: "musicbrainz", op: "find-artist", name: "ab/cd" });
   assert.equal(read({}, "ab/cd"), undefined);
   assert.equal(read({ [GLUED]: null }, "ab/cd"), false, '띄어 쓰지 않은 이름("AC/DC")은 끊지 않는다');
+  const JOINT = k({ service: "musicbrainz", op: "find-artist", name: "새벽 하늘 & 별빛 바다" });
+  assert.equal(read({ [JOINT]: null }, "새벽 하늘 & 별빛 바다"), undefined, "이은 이름이 가수로 없으면 첫 이름으로 한 번 더 찾는다");
+  assert.equal((read({ [JOINT]: null, ...dawn }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "첫 이름으로 찾아도 돌려주는 가수는 이은 이름 전체다");
+  assert.equal((read({ [JOINT]: [artist({ id: "a8", name: "새벽 하늘 & 별빛 바다", sortName: null })], [k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" })]: [rec({ id: "r8", title: "새벽 노래" })] }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "이은 이름 그대로 가수가 있으면 그 가수를 돌려준다");
 });
