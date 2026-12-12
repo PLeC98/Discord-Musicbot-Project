@@ -735,3 +735,16 @@ test("원곡자를 못 읽은 커버: 괄호 속 이름이 곡을 녹음했으�
   assert.deepEqual(judge("별빛 - 새벽 노래 (Cover) | 하늘빛 | Official Audio Music", { channel: "별빛 Official", desc: "Penyanyi asli: 하늘빛" }), [["별빛"], "새벽 노래", "하늘빛"]);
   assert.deepEqual(judge("하늘빛 - 새벽 노래 (Cover) | Lyrics", { channel: "Night Lyrics", desc: "Original Artist: 달빛" }), [["하늘빛"], "새벽 노래", "달빛"], "가사 채널도 설명란에서 원곡자를 읽는다");
 });
+
+test("원곡자를 제목과 조회에서 못 읽은 커버: 제목의 원곡자 라벨을 설명란보다 먼저 읽는다", () => {
+  const judge = (title: string, desc = "") => {
+    const j = judgeTrack(input({ raw: { v: 3, title, channel: "별빛", tags: [], descriptionHead: desc, credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: () => false });
+    return j.original;
+  };
+  assert.equal(judge("새벽 노래 Cover (Original song by 하늘빛)"), "하늘빛");
+  assert.equal(judge("새벽 노래 Cover (Original by: 하늘빛)", "Original Artist: 달빛"), "하늘빛", "제목의 라벨을 설명란보다 먼저 읽는다");
+  assert.equal(judge("새벽 노래 Cover | Org.Artist_하늘빛"), "하늘빛");
+  assert.equal(judge("BETTER THAN THE ORIGINAL? 새벽 노래 Cover"), null, "라벨 뒤에 by나 구분 기호가 없으면 라벨이 아니다");
+  assert.equal(judge("새벽 노래 Piano Cover | Original Key"), null);
+  assert.equal(judge("새벽 노래 Cover (Original song by 별빛)", "Original Artist: 달빛"), "달빛", "라벨 값이 채널 이름이면 버리고 설명란을 읽는다");
+});

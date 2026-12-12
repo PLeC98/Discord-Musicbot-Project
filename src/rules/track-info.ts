@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 35;
+const RULE_VERSION = 36;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -755,10 +755,10 @@ function cover(c: Ctx): TrackInfo | null {
   const roles = coverRoles(c);
   if (roles?.performers && roles.title && roles.original) return confirmed(c.base, { kind: "cover", artists: roles.performers, title: roles.title, source: "cover-mark", extra: { original: roles.original, asks: roles.asks } });
   const lyric = lyricTitleSinger(c);
-  if (lyric?.sings) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra: { original: descOriginal(c, c.songTitle, c.T), asks: [lyric.ask] } });
+  if (lyric?.sings) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra: { original: labelOriginal(c, c.songTitle, c.T), asks: [lyric.ask] } });
   const { singers, cardSings, asOriginal } = coverSingers(c);
   const song = coverSong(c);
-  const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal) ?? descOriginal(c, song.title, singers);
+  const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal) ?? labelOriginal(c, song.title, singers);
   const { title, original, asks } = cutCoverTitle(c, song, read, [...(roles?.asks ?? []), ...(lyric ? [lyric.ask] : [])], singers);
   const extra = asks.length ? { original, asks } : { original };
   // 제목의 "X가 부른"만으로 커버로 본 경우는 부른 사람을 확인할 근거가 없다
@@ -856,6 +856,15 @@ function descOriginal(c: Ctx, song: string, singers: readonly string[]): string 
     if (name && !same(nameForms(name), avoid)) return name;
   }
   return null;
+}
+
+// 제목의 원곡자 라벨("(Original song by Keshi)", "(Original by: BTS)", "| Org.Artist_Samaro Band")을 읽고, 없으면 설명란의 원곡자 줄을 읽는다.
+// 라벨 뒤에 by나 구분 기호가 있어야 한다("BETTER THAN THE ORIGINAL?", "Original Key"는 라벨이 아니다). 값은 설명란 원곡자 줄처럼 읽는다
+const TITLE_ORIGINAL = /(?:\borig(?:i)?nal(?:ly)?(?:\s+(?:song|artist|singer))?|\borg\.?\s*artist)(?:\s+by\b\s*[.:：_]*|\s*[.:：_]+)\s*([^()（）[\]【】|｜]+)/i;
+function labelOriginal(c: Ctx, song: string, singers: readonly string[]): string | null {
+  const value = TITLE_ORIGINAL.exec(c.r.title)?.[1];
+  const name = value ? originalIn(value, song) : null;
+  return name && !same(nameForms(name), [...c.Uforms, ...singers.flatMap((n) => nameForms(n))]) ? name : descOriginal(c, song, singers);
 }
 
 // 원곡자 줄의 값에서 이름을 꺼낸다. 값이 "곡 - 가수", "곡 / 가수", "곡 by 가수" 꼴이면 곡 이름에 든 조각을 버린다. 조각이 하나면 곡 이름에 들어 있어도 제목의 첫 조각만 아니면
