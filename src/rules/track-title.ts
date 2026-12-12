@@ -418,7 +418,9 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
 
 // 커버 제목에서 부른 사람을 읽어 뗀다. 커버 문구만 바깥에 두고 곡을 괄호에 넣은 제목("불러 보았다! [가수 - 곡]")은 괄호 안을 제목으로 쓴다
 function coverParts(title: string, channel: string | null, out: TitleRead): string {
-  let t = namedSegmentsOut(performerByOut(title, out), out);
+  const before = out.performers.length;
+  const byOut = performerByOut(title, out);
+  let t = namedSegmentsOut(byOut, out, out.performers.length > before);
   // "acoustic cover. 이름 × 이름": 이름 중 하나가 채널이면 부른 사람들이다
   const tail = new RegExp(String.raw`${COVER_WORD}[.:]\s+([^|()[\]【】#]+)$`, "i").exec(t);
   if (tail && splitArtists(tail[1] as string).some((n) => same(variants(n), channelForms(channel)))) {
@@ -454,10 +456,12 @@ function performerByOut(t: string, out: TitleRead): string {
   return head + (by[1] === undefined ? " " : " cover ") + tail;
 }
 
-// 괄호나 " | " 뒤 조각 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 조각은 곡이라 보지 않는다). 괄호는 뒤에서 노이즈 괄호로 떼고 조각은 여기서 뗀다
-function namedSegmentsOut(t: string, out: TitleRead): string {
-  // 앞의 국기와 뒤의 해시태그, 이모지는 이름이 아니다
-  const nameIn = (seg: string) => PERFORMER_NAMED.exec(trim(seg.replace(/^[\p{Regional_Indicator}\s]+/u, "").replace(/[#\p{Extended_Pictographic}].*$/u, "")))?.[1];
+// 괄호나 " | " 뒤 조각 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 조각은 곡이라 건너뛴다). 괄호는 뒤에서 노이즈 괄호로 떼고 조각은 여기서 뗀다.
+// "cover by 이름"을 이미 읽었으면(byNamed) "Hozier Cover by 이름"의 앞의 이름은 부른 사람이 아니라 원곡자 후보로만 둔다
+function namedSegmentsOut(t: string, out: TitleRead, byNamed = false): string {
+  // 앞의 국기와 뒤의 해시태그, 이모지, 끝의 노이즈 괄호("| 이름 Cover (Lyrics)")는 이름이 아니다
+  const noiseTail = (seg: string) => seg.replace(/\s*[[(（【]([^\])）】]*)[\])）】]\s*$/, (m, inner: string) => (NOISE_SEGMENT.test(trim(inner)) ? "" : m));
+  const nameIn = (seg: string) => PERFORMER_NAMED.exec(trim(noiseTail(seg.replace(/^[\p{Regional_Indicator}\s]+/u, "").replace(/[#\p{Extended_Pictographic}].*$/u, ""))))?.[1];
   const descOnly = (n: string) => ALL_DESC.test(trim(n)) || ALL_DESC_JOINED.test(trim(n));
   const named = (seg: string) => {
     const name = nameIn(seg);
@@ -465,7 +469,7 @@ function namedSegmentsOut(t: string, out: TitleRead): string {
   };
   const guessed = (name: string | null) => {
     if (!name) return;
-    out.performers.push(name);
+    if (!byNamed) out.performers.push(name);
     out.guessedPerformers.push(name);
   };
   for (const m of t.matchAll(/[[【(（]([^\])】）]*)[\])】）]/g)) guessed(named(m[1] as string));

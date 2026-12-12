@@ -184,3 +184,14 @@ test("앨범 챕터 제목은 앞의 곡 번호와 끝의 타임스탬프를 뗀
   assert.equal(chapterSongOf("01 새벽"), "01 새벽", "구두점 없는 번호는 이어지는 번호일 때만 뗀다");
   assert.equal(chapterSongOf("01 새벽", true), "새벽");
 });
+
+test('"cover by 이름"이 있으면 다른 조각의 "이름 cover"는 원곡자 후보로만 둔다. 조각 끝의 노이즈 괄호를 떼고 부른 사람을 읽는다', () => {
+  const readCover = (title: string, channel = "아무 채널") => {
+    const t = readTitle(title, channel, { cover: true });
+    return [t.title, t.performers, t.guessedPerformers];
+  };
+  assert.deepEqual(readCover("새벽 노래 | 하늘빛 Cover by 별빛"), ["새벽 노래", ["별빛"], ["하늘빛"]]);
+  assert.deepEqual(readCover("새벽 노래 | 하늘빛 Cover")[1], ["하늘빛"], "cover by 이름이 없으면 조각의 이름이 부른 사람이다");
+  assert.deepEqual(readCover("하늘빛 - 새벽 노래 | 별빛 Cover (Lyrics)").slice(0, 2), ["새벽 노래", ["별빛"]]);
+  assert.deepEqual(readCover("하늘빛 - 새벽 노래 | 별빛 Cover (달빛 Remix)")[1], [], "노이즈가 아닌 괄호는 떼지 않는다");
+});

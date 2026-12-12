@@ -718,3 +718,20 @@ test('문장 제목 "이름 cover 원곡자\'s 곡", "이름 cover 원곡자 \'�
   assert.deepEqual([quoted.artists, quoted.title, quoted.original], [["새벽빛"], "바람의 노래", "하늘빛"]);
   assert.notEqual(judge("바람의 노래 Dance Cover – 새벽 영상 by 별빛 스튜디오", "별빛 스튜디오").original, "별빛 스튜디오", '수식어 뒤의 "Cover"는 문장의 동사가 아니다');
 });
+
+test("원곡자를 못 읽은 커버: 괄호 속 이름이 곡을 녹음했으면 원곡자, 아니면 설명란의 원곡자 줄을 읽는다. 둘째 조각이 그 원곡자면 첫 조각이 곡이다", () => {
+  const judge = (title: string, { desc = "", credits = [] as string[], channel = "별빛", recorded = recordedFrom() } = {}) => {
+    const j = judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead: desc, credits, cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+    return [j.artists, j.title, j.original];
+  };
+  assert.deepEqual(judge("새벽 노래 (하늘빛) Jazz Cover", { recorded: recordedFrom(["하늘빛", "새벽 노래"]) }), [["별빛"], "새벽 노래", "하늘빛"]);
+  assert.equal(judge("새벽 노래 (하늘빛) Jazz Cover")[2], null, "녹음 조회에서 못 찾으면 괄호 속 이름은 원곡자가 아니다");
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "오늘 부른 곡\nOriginal Artist: 하늘빛" })[2], "하늘빛");
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "Original Artist: 별빛" })[2], null, "채널, 부른 사람과 같은 이름은 원곡자가 아니다");
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "Original Song by 달빛\nOriginal Singer: 하늘빛" })[2], "하늘빛", "라벨에 song이 든 줄은 작곡가를 적을 때가 많아 나중에 본다");
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "원곡: 하늘빛 - 새벽 노래" })[2], "하늘빛", "가수 - 곡 꼴의 값은 곡 이름에 없는 쪽이 원곡자다");
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "Original Artist: https://example.com/a" })[2], null);
+  assert.equal(judge("새벽 노래 Acoustic Cover", { desc: "x".repeat(1000), credits: ["Original Artist: 하늘빛"] })[2], "하늘빛", "설명란 앞부분에서 잘린 줄은 크레딧에서 읽는다");
+  assert.deepEqual(judge("별빛 - 새벽 노래 (Cover) | 하늘빛 | Official Audio Music", { channel: "별빛 Official", desc: "Penyanyi asli: 하늘빛" }), [["별빛"], "새벽 노래", "하늘빛"]);
+  assert.deepEqual(judge("하늘빛 - 새벽 노래 (Cover) | Lyrics", { channel: "Night Lyrics", desc: "Original Artist: 달빛" }), [["하늘빛"], "새벽 노래", "달빛"], "가사 채널도 설명란에서 원곡자를 읽는다");
+});

@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 34;
+const RULE_VERSION = 35;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -755,10 +755,10 @@ function cover(c: Ctx): TrackInfo | null {
   const roles = coverRoles(c);
   if (roles?.performers && roles.title && roles.original) return confirmed(c.base, { kind: "cover", artists: roles.performers, title: roles.title, source: "cover-mark", extra: { original: roles.original, asks: roles.asks } });
   const lyric = lyricTitleSinger(c);
-  if (lyric?.sings) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra: { original: null, asks: [lyric.ask] } });
+  if (lyric?.sings) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra: { original: descOriginal(c, c.songTitle, c.T), asks: [lyric.ask] } });
   const { singers, cardSings, asOriginal } = coverSingers(c);
   const song = coverSong(c);
-  const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal);
+  const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal) ?? descOriginal(c, song.title, singers);
   const { title, original, asks } = cutCoverTitle(c, song, read, [...(roles?.asks ?? []), ...(lyric ? [lyric.ask] : [])], singers);
   const extra = asks.length ? { original, asks } : { original };
   // 제목의 "X가 부른"만으로 커버로 본 경우는 부른 사람을 확인할 근거가 없다
@@ -817,7 +817,9 @@ function cutCoverTitle(c: Ctx, song: CoverSong, original: string | null, asked: 
   const hits = tries.map((piece) => c.recorded(original, piece));
   const firstOpen = hits.findIndex((hit) => hit !== false);
   const cut = firstOpen < 0 ? null : hits[firstOpen];
-  return { title: cut ? cut.title : song.title, original: cut ? cut.artist : original, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
+  // 조회 결과에 없는 원곡자여도 둘째 조각이 원곡자 이름이면 첫 조각이 곡이다("Pecah Seribu | Elvie Sukaesih | Official Audio")
+  const named = pieces.length > 1 && nameKey(pieces[1] as string) === nameKey(original) ? (pieces[0] as string) : null;
+  return { title: cut ? cut.title : (named ?? song.title), original: cut ? cut.artist : original, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
 }
 
 // 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 조각("Pecah Seribu | Elvie Sukaesih | Official Audio Music", "Snow Prince - SS501") 중
@@ -830,12 +832,65 @@ function pieceOriginal(c: Ctx, song: CoverSong, pieces: string[], asked: Ask[], 
   const names = first ? pieces.slice(1).filter(open) : [];
   // 첫 조각이 가수면("Zedd • Clarity", "Coldplay- Yellow") 둘째 조각이 곡이다
   const flipped: Ask[] = first && pieces[1] && open(first) ? [[first, pieces[1]]] : [];
-  const asks: Ask[] = [...names.map((name) => [name, first] as Ask), ...flipped];
+  const parens: Ask[] = first
+    ? parenNames(c.r.title)
+        .filter(open)
+        .map((name) => [name, first])
+    : [];
+  const asks: Ask[] = [...names.map((name) => [name, first] as Ask), ...flipped, ...parens];
   const hits = asks.map(([name, title]) => c.recorded(name, title));
   const firstOpen = hits.findIndex((hit) => hit !== false);
   const hit = firstOpen < 0 ? null : hits[firstOpen];
   return { title: hit ? hit.title : song.title, original: hit ? hit.artist : null, asks: [...asked, ...asks] };
 }
+
+// 설명란의 원곡자 줄("Original Artist: 이름", "Originally performed by 이름", "Penyanyi Asli: 이름", "原唱: 이름", "원곡 : 이름"). 1은 라벨, 2는 값
+const ORIGINAL_LABEL = /^[^\S\n]*[^\p{L}\p{N}\n]{0,4}[^\S\n]*(orig(?:i)?nal(?:ly)?(?:[^\S\n]*(?:artists?|singers?|performers?|vocals?|song|performance|recording|by|performed|recorded|sung|popularized))*|penyanyi[^\S\n]+asli|dipopulerkan[^\S\n]+oleh|nguyên[^\S\n]+xướng|原唱|原曲|원곡(?:[^\S\n]*가수)?|ศิลปิน|artist)(?:[^\S\n]*[:：|｜]+|(?<=\bby)[^\S\n])[^\S\n]*([^\n]+)$/gimu;
+// 제목과 조회에서 원곡자를 못 찾은 커버는 설명란에서 원곡자를 읽는다. "Artist:"에 부른 사람을 적는 채널도 있어 채널, 부른 사람과 같은 이름은 받지 않는다
+function descOriginal(c: Ctx, song: string, singers: readonly string[]): string | null {
+  const avoid = [...c.Uforms, ...singers.flatMap((n) => nameForms(n))];
+  // 설명란 앞부분은 1000자까지만 받으니 크레딧 줄을 먼저 본다. "Original Song by"에는 작곡가를 적기도 해 라벨에 song이 든 줄은 나중에 본다
+  const lines = [...`${c.r.credits.join("\n")}\n${c.r.head}`.matchAll(ORIGINAL_LABEL)].sort((a, b) => Number(/song/i.test(a[1] ?? "")) - Number(/song/i.test(b[1] ?? "")));
+  for (const m of lines) {
+    const name = originalIn(m[2] as string, song);
+    if (name && !same(nameForms(name), avoid)) return name;
+  }
+  return null;
+}
+
+// 원곡자 줄의 값에서 이름을 꺼낸다. 값이 "곡 - 가수", "곡 / 가수", "곡 by 가수" 꼴이면 곡 이름에 든 조각을 버린다. 조각이 하나면 곡 이름에 들어 있어도 제목의 첫 조각만 아니면
+// 받는다("Pecah Seribu | Elvie Sukaesih" 제목의 "Elvie Sukaesih"). 괄호, feat 뒤, 경칭(様, 님), 앞뒤 기호를 떼고, 두 문자를 함께 적은 이름("스파이에어 SPYAIR")은 라틴 문자 쪽을 쓴다
+function originalIn(value: string, song: string): string | null {
+  if (/^https?:/i.test(value)) return null;
+  const compact = (s: string) => norm(s).replace(/[^\p{L}\p{N}]/gu, "");
+  const parts = value
+    .split(/\s+[-–—]\s+|\s*[/／|｜:：]\s*|\s+by\s+/i)
+    .map((p) =>
+      trim(
+        p
+          .replace(/https?:\S+/g, "")
+          .replace(/\s*[(（][^)）]*(?:[)）]|$)/g, "")
+          .replace(/\s+(?:feat\.?|ft\.?)\s.*$/i, "")
+          .replace(/(?:様|님)$/u, "")
+          .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.!]+$/gu, ""),
+      ),
+    )
+    .filter((p) => compact(p).length >= 2 && !/^(?:原唱|原曲)$/.test(p));
+  const outside = parts.filter((p) => !compact(song).includes(compact(p)));
+  const lone = parts.length === 1 && parts[0] !== undefined && !compact(song.split(SONG_PIECE)[0] ?? song).includes(compact(parts[0])) ? parts : [];
+  const first = (outside.length ? outside : lone)[0];
+  if (!first) return null;
+  const name = /^[^\p{Script=Latin}]+\s+(\p{Script=Latin}[\p{Script=Latin}\s.&'-]*)$/u.exec(first)?.[1] ?? first;
+  return name.length > 40 || /\b(?:rights|belong|copyright|original)\b/i.test(name) ? null : name;
+}
+
+// 영상 제목의 소괄호 속 이름("Toxic (Britney Spears)", "(Måneskin) Beggin'", "'곡' (먼데이 키즈) cover"). 커버, 버전, 작품, 영상 표시와 숫자가 든 괄호는 뺀다
+const PAREN_NOT_NAME = /cover|커버|カバー|翻唱|\bver\b|version|remix|lyric|가사|\bost\b|soundtrack|\bfrom\b|\bfeat|\bft\b|\bprod\b|\blive\b|official|video|audio|\bkey\b|(?:여자|남자|원)\s?키|키\s?(?:업|다운)|\d/i;
+const parenNames = (title: string) =>
+  [...title.matchAll(/[(（]([^()（）]{2,40})[)）]/g)]
+    .map((m) => trim(m[1] as string))
+    .filter((n) => !PAREN_NOT_NAME.test(n))
+    .slice(0, 2);
 
 // "(이름 cover)"의 이름이 채널과 이어지지 않으면 원곡자다. 부른 사람은 채널이나 채널과 이어진 제목의 가수다.
 // 다음 꼴은 괄호의 이름이 부른 사람일 수 있어 원곡자로 보지 않는다: 제목에 채널과 이어지지 않은 가수가 따로 있음(그 가수가 원곡자일 수 있다),
