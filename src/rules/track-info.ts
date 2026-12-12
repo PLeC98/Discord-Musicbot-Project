@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 31;
+const RULE_VERSION = 32;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -49,17 +49,20 @@ type TrackInfo = {
   /** 보컬 합성 곡으로 보이는지. 판정 틱 안에서만 쓰고 저장하지 않는다 */
   vocalSynth?: boolean;
   /** 판정이 외부 조회에 묻는 (이름, 곡 제목) 짝(제목에서 읽은 문자열). 판정 틱 안에서만 쓰고 저장하지 않는다 */
-  asks?: Array<[string, string]>;
+  asks?: Ask[];
   /** 이 항목이 남기는 이름 짝(같은 가수, 같은 곡의 다른 표기). 곡 정보 표가 아니라 이름 짝 표에 쓴다 */
   links: NameLink[];
 };
 
 /**
  * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지,
- * recorded: 저장된 외부 조회로 본, name의 앞부분인 가수가 녹음한 title의 앞부분(아니면 false, 모르면 undefined).
+ * recorded: 저장된 외부 조회로 본, name의 앞부분인 가수가 녹음한 title의 앞부분(아니면 false, 모르면 undefined). wide면 iTunes 검색도 본다.
  * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
  */
-type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean; recorded?(name: string, title: string): Recorded | false | undefined };
+type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean; recorded?(name: string, title: string, wide?: boolean): Recorded | false | undefined };
+
+/** 판정이 묻는 (이름, 곡 제목) 짝. "itunes"가 붙으면 MusicBrainz에서 찾지 못해도 iTunes 검색에서 한 번 더 찾는다 */
+type Ask = [name: string, title: string, wide?: "itunes"];
 /** 외부 조회가 본 녹음: 맞은 가수 이름과 곡 제목(둘 다 물은 문자열의 앞부분), 그 녹음의 가장 이른 발매일(YYYY-MM-DD 앞부분, 모르면 null) */
 type Recorded = { artist: string; title: string; since: string | null };
 const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () => undefined, knownArtist: () => false };
@@ -455,7 +458,7 @@ type Ctx = {
   songTitle: string;
   /** 곡 카드가 이 영상의 곡이 아니라 배경음악이다(음악 카테고리 밖의 영상에서 카드의 곡이 제목에 없고, 채널, 제목의 가수, Topic, 레이블 어느 쪽도 카드의 가수와 이어지지 않는다) */
   bgmCard: boolean;
-  recorded: (name: string, title: string) => Recorded | false | undefined;
+  recorded: (name: string, title: string, wide?: boolean) => Recorded | false | undefined;
 };
 
 const OTHER_RECORDING = /cover|piano|guitar|violin|cello|ocarina|kalimba|lofi|karaoke|8bit|chiptune|nightcore|daycore|spedup|speedup|slowed|reverb|instrumental|remix|tribute|musicbox|orgel|fanmade|acapella|커버|피아노|기타|바이올린|노래방|반주|오르골|리믹스|배속|カバー|ピアノ|ギター|オルゴール|弾いてみた|歌ってみた|演奏|リミックス|翻唱|伴奏|钢琴/;
@@ -546,7 +549,7 @@ function contextOf(r: Read, base: TrackInfo, ctx: JudgeContext): Ctx {
     Tmember: members.some((n, i) => n !== titleNames[i]),
     songTitle: creditTitleIn(r, t.title ?? r.title),
     bgmCard: card !== null && C.length > 0 && !cardTied({ r, t, card, C, Cforms, Uforms, Tforms }) && mayBeBgm(r, marks),
-    recorded: (name, title) => ctx.recorded?.(name, title),
+    recorded: (name, title, wide) => ctx.recorded?.(name, title, wide),
   };
 }
 
@@ -753,8 +756,8 @@ function cover(c: Ctx): TrackInfo | null {
   if (roles?.performers && roles.title && roles.original) return confirmed(c.base, { kind: "cover", artists: roles.performers, title: roles.title, source: "cover-mark", extra: { original: roles.original, asks: roles.asks } });
   const { singers, cardSings, asOriginal } = coverSingers(c);
   const song = coverSong(c);
-  const original = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal);
-  const { title, asks } = cutCoverTitle(c, song, original, roles?.asks ?? []);
+  const read = c.t.original ?? coverOriginal(c, cardSings, singers, song.fromTitle, asOriginal);
+  const { title, original, asks } = cutCoverTitle(c, song, read, roles?.asks ?? [], singers);
   const extra = asks.length ? { original, asks } : { original };
   // 제목의 "X가 부른"만으로 커버로 본 경우는 부른 사람을 확인할 근거가 없다
   if (c.marks.sungBy) return candidate(c.base, { kind: "cover", artists: singers, title, extra });
@@ -785,15 +788,32 @@ function coverSingers(c: Ctx): { singers: string[]; cardSings: boolean; asOrigin
 }
 
 // 영상 안에서 읽은 원곡자가 녹음한 곡이 곡 이름의 앞부분이면 뒤의 꼬리("| 8D Audio", "in the Live Lounge")를 뗀다.
-// 앞부분이 아니면 나눈 조각 중 그 곡으로 시작하는 것을 쓴다("Seether - You Know You're Right - Rock In Rio 2004")
+// 앞부분이 아니면 나눈 조각 중 그 곡으로 시작하는 것을 쓴다("Seether - You Know You're Right - Rock In Rio 2004").
+// 원곡자도 조회에서 맞은 이름의 앞부분만 남긴다("Britney Spears on Spotify & Apple")
 const SONG_PIECE = /\s+[-–—−~]\s+|\s*[|｜•┃]\s*|\s*\/\/\s*|(?<=\S)-\s+/u;
-function cutCoverTitle(c: Ctx, song: CoverSong, original: string | null, asked: Array<[string, string]>): { title: string; asks: Array<[string, string]> } {
-  if (song.looked || !original) return { title: song.title, asks: [...asked, ...song.asks] };
-  const tries = [song.title, ...song.title.split(SONG_PIECE).slice(1).map(trim).filter(Boolean)];
+type CutCover = { title: string; original: string | null; asks: Ask[] };
+function cutCoverTitle(c: Ctx, song: CoverSong, original: string | null, asked: Ask[], singers: readonly string[] = []): CutCover {
+  if (song.looked) return { title: song.title, original, asks: [...asked, ...song.asks] };
+  const pieces = song.title.split(SONG_PIECE).map(trim).filter(Boolean);
+  // 두 쪽 조회("A - B")가 이미 물었으면 조각을 다시 묻지 않는다
+  if (!original) return song.asks.length ? { title: song.title, original, asks: [...asked, ...song.asks] } : pieceOriginal(c, song, pieces, asked, singers);
+  const tries = [song.title, ...pieces.slice(1)];
   const hits = tries.map((piece) => c.recorded(original, piece));
   const firstOpen = hits.findIndex((hit) => hit !== false);
   const cut = firstOpen < 0 ? null : hits[firstOpen];
-  return { title: cut ? cut.title : song.title, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
+  return { title: cut ? cut.title : song.title, original: cut ? cut.artist : original, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
+}
+
+// 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 조각("Pecah Seribu | Elvie Sukaesih | Official Audio Music", "Snow Prince - SS501") 중
+// 첫 조각의 곡을 녹음한 가수인 조각을 원곡자로 본다. 부른 사람이나 채널인 조각은 조회하지 않는다(커버를 음원으로 냈을 수 있다)
+function pieceOriginal(c: Ctx, song: CoverSong, pieces: string[], asked: Ask[], singers: readonly string[]): CutCover {
+  const first = pieces[0];
+  const sung = singers.flatMap((s) => [...nameForms(s)]);
+  const names = first ? pieces.slice(1).filter((p) => !same(nameForms(p), sung) && !tiedToChannel(p, c)) : [];
+  const hits = names.map((name) => c.recorded(name, first as string));
+  const firstOpen = hits.findIndex((hit) => hit !== false);
+  const hit = firstOpen < 0 ? null : hits[firstOpen];
+  return { title: hit ? hit.title : song.title, original: hit ? hit.artist : null, asks: [...asked, ...names.map((name) => [name, first] as [string, string])] };
 }
 
 // "(이름 cover)"의 이름이 채널과 이어지지 않으면 원곡자다. 부른 사람은 채널이나 채널과 이어진 제목의 가수다.
@@ -833,7 +853,7 @@ function cardSingsCover(c: Ctx): boolean {
 
 // 커버의 곡 제목과 제목에서 읽은 원곡자: "A - B"는 어느 쪽이 곡인지 근거가 있을 때만 나누고, 없으면 둘을 함께 곡 제목으로 둔다.
 // 영상 안에 근거가 없으면 두 쪽을 조회에 맡기고, 저장된 조회 결과가 가르면 그것을 쓴다(looked)
-type CoverSong = { title: string; fromTitle: string | null; asks: Array<[string, string]>; looked?: boolean };
+type CoverSong = { title: string; fromTitle: string | null; asks: Ask[]; looked?: boolean };
 function coverSong(c: Ctx): CoverSong {
   const fromTitle = c.T.length && !c.TisU ? c.T.join(", ") : null;
   const credited = fromTitle ? creditedSide(c, fromTitle) : null;
@@ -864,11 +884,16 @@ function creditedSide(c: Ctx, fromTitle: string): CoverSong | null {
 
 // 한쪽만 다른 쪽 곡을 녹음한 가수일 때 가른다. 맞은 앞부분을 쓰니 꼬리("Toxic | 8D Audio", "Keane | Lyrics")가 떨어진다
 function lookedSide(c: Ctx, [a, b]: [string, string]): CoverSong {
-  const asks: Array<[string, string]> = [
+  const asks: Ask[] = [
     [a, b],
     [b, a],
   ];
-  const [aSang, bSang] = asks.map(([name, title]) => c.recorded(name, title));
+  let [aSang, bSang] = asks.map(([name, title]) => c.recorded(name, title));
+  // MusicBrainz에서 두 쪽 모두 녹음을 찾지 못하면 iTunes 검색에서 한 번 더 찾는다(MusicBrainz에 없는 이름이 많다)
+  if (aSang === false && bSang === false) {
+    asks.push([a, b, "itunes"], [b, a, "itunes"]);
+    [aSang, bSang] = [c.recorded(a, b, true), c.recorded(b, a, true)];
+  }
   if (aSang === undefined || bSang === undefined || Boolean(aSang) === Boolean(bSang)) return { title: `${a} - ${b}`, fromTitle: null, asks };
   const hit = (aSang || bSang) as Recorded;
   // 가수 쪽에 붙은 버전 표기("Nick Carter (Female Version)")는 원곡자가 아니다
@@ -882,14 +907,14 @@ function lookedSide(c: Ctx, [a, b]: [string, string]): CoverSong {
 // 제목의 " | " 조각 중 하나가 채널 이름이면 채널이 부른 사람이라 가르지 않는다.
 // 제목에 가수 자리 없이 조각이 이어진 꼴("P - S - 꼬리 (O cover)", "P | S | O Cover")은 첫 조각을 P로 보고, O가 S를 녹음했을 때만 가른다.
 // 곡 카드의 가수 이름이 P 안에 있으면("mgk, Travis Barker"와 "Machine Gun Kelly & Travis Barker") 카드가 커버 녹음에 붙은 것이라 부른 사람은 카드의 표기로 적는다
-type CoverRoles = { performers?: string[]; title?: string; original?: string; asks: Array<[string, string]> };
+type CoverRoles = { performers?: string[]; title?: string; original?: string; asks: Ask[] };
 function coverRoles(c: Ctx): CoverRoles | null {
   const sides = rolesUnknown(c);
   if (!sides) return null;
   const { O, P, S, pieces } = sides;
   const cardNamed = c.card !== null && !c.bgmCard && cardInTitle(c.card, c.r.title) && c.C.some((n) => nameForms(n).some((f) => f.length >= 4 && norm(P).includes(f)));
   const singersOf = (names: string[]) => (cardNamed ? c.C : names.flatMap((n) => performerNames(singerInTitle(n), c.Uforms, c.U)));
-  const asks: Array<[string, string]> = [
+  const asks: Ask[] = [
     [O, S],
     [O, P],
     [P, S],
@@ -1301,8 +1326,8 @@ function workSong(c: Ctx): TrackInfo | null {
   return candidate(c.base, { kind: "song", artists: scoredBy(r), title: c.songTitle, extra: { work } });
 }
 
-// 문장 제목: "이름 covers 곡 by 원곡자", "이름 covers 원곡자's '곡'", "이름 performs/sings '곡' (원곡자 Cover)". 이름이 부른 사람이다
-const SENTENCE = /^\s*([^|\-–—"“‘'(（[【]{2,40}?)\s+(covers|performs|sings)\s+(.+)$/i;
+// 문장 제목: "이름 covers 곡 by 원곡자", "이름 covers 원곡자's 곡", "이름 cover 원곡자 '곡'", "이름 performs/sings '곡' (원곡자 Cover)". 이름이 부른 사람이다
+const SENTENCE = /^\s*([^|\-–—"“‘'(（[【]{2,40}?)\s+(covers?|performs|sings)\s+(.+)$/i;
 const QUOTED = /^['‘"“「『](.+?)['’"”」』]/;
 function sentenceCover(c: Ctx): TrackInfo | null {
   // 1950년 전에 죽은 작곡가의 카드가 있으면 클래식 연주라 작곡가 카드 단계에 맡긴다
@@ -1310,22 +1335,32 @@ function sentenceCover(c: Ctx): TrackInfo | null {
   const m = SENTENCE.exec(c.r.title);
   if (!m) return null;
   const who = trim(m[1] as string);
+  const verb = (m[2] as string).toLowerCase();
   const read = sentenceSong((m[3] as string).replace(/\s*\|.*$/, ""));
-  if (!read?.song || /\s[-–—]\s/.test(who)) return null;
-  const { song, original } = read;
+  // 동사 "cover"는 "Dance Cover – 곡 by 이름" 같은 수식어에도 들어가므로 "원곡자's 곡", "원곡자 '곡'" 꼴일 때만 문장으로 본다
+  if (!read?.song || /\s[-–—]\s/.test(who) || (verb === "cover" && !read.named)) return null;
+  const { title: song, original, asks } = read.original ? cutCoverTitle(c, { title: trim(read.song), fromTitle: null, asks: [] }, read.original, []) : { title: trim(read.song), original: null, asks: [] };
   const artists = performerNames(who, c.Uforms, c.U);
   // 이름이 채널이나 사람 카드가 아니면(방송사 채널) 후보다
   const carded = c.persons.some((p) => same(nameForms(trim(p.title ?? "")), nameForms(who)));
-  if ((m[2] as string).toLowerCase() !== "covers" && original === null) return (carded ? confirmed : candidate)(c.base, { kind: "song", artists, title: trim(song), source: "person-card" });
-  return (carded || tiedToChannel(who, c) ? confirmed : candidate)(c.base, { kind: "cover", artists, title: trim(song), source: "cover-mark", extra: { original } });
+  if (!verb.startsWith("cover") && original === null) return (carded ? confirmed : candidate)(c.base, { kind: "song", artists, title: song, source: "person-card" });
+  const extra = asks.length ? { original, asks } : { original };
+  return (carded || tiedToChannel(who, c) ? confirmed : candidate)(c.base, { kind: "cover", artists, title: song, source: "cover-mark", extra });
 }
 
-// 문장 제목에서 동사 뒤: "원곡자's '곡'", "'곡' (원곡자 Cover)", "'곡' by 원곡자", "곡 by 원곡자 in ..."
+// 문장 제목에서 동사 뒤: "원곡자's '곡'", "원곡자's 곡 in ...", "원곡자 '곡'", "'곡' (원곡자 Cover)", "'곡' by 원곡자", "곡 by 원곡자 in ...".
+// 따옴표 없는 곡 이름의 꼬리("Riptide in the Live Lounge")는 원곡자의 녹음 조회로 뗀다
 const TRAILING_BY = /\bby\s+(.+?)(?:\s+(?:in|at|for|on|live|with)\b.*)?$/i;
-function sentenceSong(rest: string): { song: string; original: string | null } | null {
+function sentenceSong(rest: string): { song: string; original: string | null; named?: boolean } | null {
   const owned = /^(.+?)['’]s\s+(.+)$/.exec(rest);
-  const ownedSong = owned ? QUOTED.exec(owned[2] as string) : null;
-  if (owned && ownedSong) return { song: ownedSong[1] as string, original: trim(owned[1] as string) };
+  if (owned) {
+    const ownedSong = QUOTED.exec(owned[2] as string);
+    const open = trim((owned[2] as string).replace(/\s*[(（[【].*$/, ""));
+    const song = ownedSong ? (ownedSong[1] as string) : open;
+    if (song) return { song, original: trim(owned[1] as string), named: true };
+  }
+  const named = /^([^'‘"“「『]+?)\s+['‘"“「『](.+?)['’"”」』]/.exec(rest);
+  if (named) return { song: named[2] as string, original: trim(named[1] as string), named: true };
   const quoted = QUOTED.exec(rest);
   if (quoted) {
     const song = quoted[1] as string;
@@ -1659,4 +1694,4 @@ function fromNamed(input: TrackInput, named: Named, base: TrackInfo): TrackInfo 
 }
 
 export { judgeTrack, nameKey, songNode, chapterTitles, chapterTexts, RULE_VERSION, EMPTY_CONTEXT, sameTitle };
-export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields, Heard, Recorded };
+export type { TrackInfo, TrackInput, TrackKind, Evidence, EvidenceSource, JudgeContext, TrackEdit, TrackEditFields, Heard, Recorded, Ask };

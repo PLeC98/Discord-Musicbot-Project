@@ -407,3 +407,19 @@ test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄
   assert.equal((read({ [JOINT]: null, ...dawn }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "첫 이름으로 찾아도 돌려주는 가수는 이은 이름 전체다");
   assert.equal((read({ [JOINT]: [artist({ id: "a8", name: "새벽 하늘 & 별빛 바다", sortName: null })], [k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" })]: [rec({ id: "r8", title: "새벽 노래" })] }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "이은 이름 그대로 가수가 있으면 그 가수를 돌려준다");
 });
+
+test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때만 iTunes 검색(앞부분끼리 이은 검색어) 결과를 읽고, 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 돌려준다", () => {
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio", "itunes"]] });
+  const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
+  const SKY_US = k({ service: "itunes", op: "search", country: "us", term: "하늘빛 새벽 노래" });
+  const song = (over: Partial<ItunesSong> = {}): ItunesSong => ({ trackId: 1, artistId: 2, artistName: "하늘빛", trackName: "새벽 노래", collectionName: null, genre: "K-Pop", releaseDate: "2018-03-01T08:00:00Z", lengthMs: 195_000, country: "USA", ...over });
+  const asked = (rows: Record<string, unknown>, wide = true) => recordedReader(storeOf(rows), NOW)("하늘빛 | Lyrics", "새벽 노래 | 8D Audio", wide);
+  const wants = (rows: Record<string, unknown>) => planLookups(input(), cover, storeOf(rows), NOW).wants;
+  assert.deepEqual([wants({}), asked({})], [[SKY], undefined], "MusicBrainz를 먼저 조회한다");
+  assert.deepEqual([wants({ [SKY]: null }), asked({ [SKY]: null })], [[SKY_US], undefined]);
+  assert.equal(asked({ [SKY]: null }, false), false, "넓혀 조회하지 않으면 iTunes 결과를 읽지 않는다");
+  const done = { [SKY]: null, [SKY_US]: [song({ releaseDate: "2020-01-01T08:00:00Z" }), song(), song({ trackName: "다른 노래", releaseDate: "2001-01-01T08:00:00Z" })] };
+  assert.deepEqual([asked(done), wants(done)], [{ artist: "하늘빛", title: "새벽 노래", since: "2018-03-01" }, []]);
+  assert.equal(asked({ [SKY]: null, [SKY_US]: [song({ artistName: "다른 가수" })] }), false, "가수가 맞지 않는 곡은 뺀다");
+  assert.equal(asked({ [SKY]: null, [SKY_US]: null }), false);
+});

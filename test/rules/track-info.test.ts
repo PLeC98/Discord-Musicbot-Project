@@ -585,6 +585,11 @@ test('커버의 "A - B" 중 곡인 쪽을 영상 안에서 못 가르면 두 쪽
   assert.deepEqual([versioned.title, versioned.original], ["새벽 노래", "하늘빛"], "가수 쪽의 버전 표기는 원곡자에서 뗀다");
   const tailed = judge(recordedFrom(["하늘빛", "새벽 노래"]), [], "하늘빛 - 새벽 노래 | 8D Audio (Acoustic Cover)");
   assert.deepEqual([tailed.title, tailed.original], ["새벽 노래", "하늘빛"], "조회가 맞은 앞부분이 곡이라 꼬리가 떨어진다");
+  const onItunes = recordedFrom(["하늘빛", "새벽 노래"]);
+  const wideOnly: JudgeContext["recorded"] = (name, title, wide) => (wide ? onItunes?.(name, title) : false);
+  const wide = judge(wideOnly);
+  assert.deepEqual([wide.title, wide.original, wide.asks], ["새벽 노래", "하늘빛", [...asks, ["하늘빛", "새벽 노래", "itunes"], ["새벽 노래", "하늘빛", "itunes"]]], "MusicBrainz에서 두 쪽 모두 찾지 못하면 iTunes 검색에서 한 번 더 찾는다");
+  assert.deepEqual(second.asks, asks, "MusicBrainz로 한쪽이 가려지면 iTunes는 조회하지 않는다");
 });
 
 test('커버 "P - S (O cover)"에서 P와 O가 모두 채널과 이어지지 않으면 조회로 O가 원곡자인지 가른다', () => {
@@ -647,4 +652,35 @@ test("커버의 원곡자를 영상 안에서 읽었으면 그 원곡자가 녹�
   assert.equal(judge(recordedFrom(["별빛", "바람의 노래"])).title, "바람의 노래 in the Live Lounge", "원곡자의 녹음이 아니면 자르지 않는다");
   const pieces = judgeTrack(input({ raw: { ...raw, title: "새벽빛 - 바람의 노래 - Rock In 별빛 2004 (하늘빛 Cover) Improved Audio", channel: "옛 영상 창고" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
   assert.deepEqual([pieces.title, pieces.original], ["바람의 노래", "하늘빛"], "앞부분이 아니면 나눈 조각 중 원곡자가 녹음한 곡을 쓴다");
+  const tailed = judgeTrack(input({ raw: { ...raw, title: "새벽빛 - 바람의 노래 (하늘빛 on Spotify cover)" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
+  assert.equal(tailed.original, "하늘빛", "원곡자도 조회에서 맞은 이름의 앞부분만 남긴다");
+});
+
+test("커버의 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 조각 중 첫 조각의 곡을 녹음한 가수를 원곡자로 본다", () => {
+  const raw = { v: 3, title: "새벽빛 – 바람의 노래 (Cover) | 하늘빛 | Official Audio Music", channel: "새벽빛", tags: [], descriptionHead: "", credits: [], cards: [] as unknown[], category: "Music" };
+  const judge = (recorded?: JudgeContext["recorded"], title = raw.title) => judgeTrack(input({ raw: { ...raw, title }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+  const unknown = judge();
+  assert.deepEqual(
+    [unknown.title, unknown.original, unknown.asks],
+    [
+      "바람의 노래 | 하늘빛 | Official Audio Music",
+      null,
+      [
+        ["하늘빛", "바람의 노래"],
+        ["Official Audio Music", "바람의 노래"],
+      ],
+    ],
+  );
+  const looked = judge(recordedFrom(["하늘빛", "바람의 노래"]));
+  assert.deepEqual([looked.title, looked.original], ["바람의 노래", "하늘빛"]);
+  assert.equal(judge(recordedFrom(["새벽빛", "바람의 노래"]), "바람의 노래 | 새벽빛 Cover | 하늘빛").original, null, "부른 사람인 조각은 원곡자 후보로 조회하지 않는다");
+});
+
+test('문장 제목 "이름 cover 원곡자\'s 곡", "이름 cover 원곡자 \'곡\'"', () => {
+  const judge = (title: string, channel: string, recorded?: JudgeContext["recorded"]) => judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+  const owned = judge("새벽빛 cover 하늘빛's 바람의 노래 in the Live Lounge", "라디오 하나", recordedFrom(["하늘빛", "바람의 노래"]));
+  assert.deepEqual([owned.kind, owned.artists, owned.title, owned.original], ["cover", ["새벽빛"], "바람의 노래", "하늘빛"], "따옴표 없는 곡 이름의 꼬리는 원곡자의 녹음 조회로 뗀다");
+  const quoted = judge("새벽빛 cover 하늘빛 '바람의 노래' for Like A Version", "라디오 하나");
+  assert.deepEqual([quoted.artists, quoted.title, quoted.original], [["새벽빛"], "바람의 노래", "하늘빛"]);
+  assert.notEqual(judge("바람의 노래 Dance Cover – 새벽 영상 by 별빛 스튜디오", "별빛 스튜디오").original, "별빛 스튜디오", '수식어 뒤의 "Cover"는 문장의 동사가 아니다');
 });
