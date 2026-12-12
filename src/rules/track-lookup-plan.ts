@@ -34,8 +34,16 @@ const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
 
 const stripParens = (s: string) => s.replace(/\s*[(（[【][^)）\]】]*[)）\]】]/g, "").trim();
 const asked = (s: string) => queryText(stripParens(s) || s);
-/** 비교에 쓰는 표기들(괄호를 뗀 것과 그대로, 가나는 로마자도). 두 글자 미만은 맞음으로 치지 않는다 */
-const formsOf = (names: readonly (string | null | undefined)[]) => new Set(names.flatMap((n) => (n ? [...variants(stripParens(n)), ...variants(n)] : [])));
+// 라틴 글자의 성조, 악센트 부호를 뗀 표기. 베트남어는 성조 부호를 놓는 자리가 두 가지다("Thuỳ", "Thùy")
+const bare = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .normalize("NFC");
+/** 비교에 쓰는 표기들(괄호를 뗀 것과 그대로, 라틴 글자는 부호를 뗀 것도, 가나는 로마자도). 두 글자 미만은 맞음으로 치지 않는다 */
+const formsOf = (names: readonly (string | null | undefined)[]) => new Set(names.flatMap((n) => (n ? [...variants(stripParens(n)), ...variants(n), ...variants(bare(stripParens(n)))] : [])));
 const meets = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
 /** 곡 제목의 비교 표기: 합치는 버전 표기는 떼고 따로 집계하는 버전은 남긴다. 괄호 속 다른 표기를 뗀 것도 넣는다 */
 const titleForms = (title: string) => {

@@ -422,4 +422,8 @@ test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때�
   assert.deepEqual([asked(done), wants(done)], [{ artist: "하늘빛", title: "새벽 노래", since: "2018-03-01" }, []]);
   assert.equal(asked({ [SKY]: null, [SKY_US]: [song({ artistName: "다른 가수" })] }), false, "가수가 맞지 않는 곡은 뺀다");
   assert.equal(asked({ [SKY]: null, [SKY_US]: null }), false);
+  const TONE = k({ service: "musicbrainz", op: "find-artist", name: queryText("Thuỳ Linh") });
+  const TONE_US = k({ service: "itunes", op: "search", country: "us", term: queryText("Thuỳ Linh 새벽 노래") });
+  const toned = recordedReader(storeOf({ [TONE]: null, [TONE_US]: [song({ artistName: "Thùy Linh" })] }), NOW)("Thuỳ Linh", "새벽 노래", true);
+  assert.deepEqual(toned, { artist: "Thuỳ Linh", title: "새벽 노래", since: "2018-03-01" }, "라틴 글자의 성조 부호는 떼고 비교한다(베트남어는 부호를 놓는 자리가 두 가지다)");
 });
