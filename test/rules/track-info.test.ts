@@ -650,6 +650,19 @@ test('커버 "P - S (O cover)"에서 P와 O가 모두 채널과 이어지지 않
   assert.notDeepEqual(version.artists, ["자장가 Version"], "부른 사람 자리의 버전 표기는 사람이 아니다");
 });
 
+test('커버 "P - S (O cover) 꼬리": 괄호 뒤의 글은 곡 이름이 아니라서 괄호 앞까지만 조회한다', () => {
+  // 꼬리가 붙은 곡 이름으로는 조회에서 녹음을 못 찾는다
+  const recorded: JudgeContext["recorded"] = (name, title) => (name === "하늘빛" && title === "바람의 노래" ? { artist: "하늘빛", title: "바람의 노래", since: null } : false);
+  const judge = (title: string) => {
+    const j = judgeTrack(input({ raw: { v: 3, title, channel: "라디오 라이브", tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+    return [j.artists, j.title, j.original, j.asks?.[0]];
+  };
+  assert.deepEqual(judge("새벽빛 - 바람의 노래 (하늘빛 cover) 아침 방송 2024"), [["새벽빛"], "바람의 노래", "하늘빛", ["하늘빛", "바람의 노래"]]);
+  assert.deepEqual(judge("새벽빛 - 바람의 노래 (하늘빛 cover) #라디오"), [["새벽빛"], "바람의 노래", "하늘빛", ["하늘빛", "바람의 노래"]]);
+  assert.deepEqual(judge("새벽빛 - 바람의 노래 (하늘빛 cover)"), [["새벽빛"], "바람의 노래", "하늘빛", ["하늘빛", "바람의 노래"]]);
+  assert.deepEqual(judge("새벽빛 - 노래 노래 (하늘빛 cover)")[3], ["하늘빛", "노래 노래"], "곡 이름 전체가 괄호 앞에 있으면 곡 이름을 자르지 않는다");
+});
+
 test("커버의 크레딧이 가수 자리 글을 곡 이름으로 적었으면 그 글이 곡이고, 반대쪽은 그 곡을 녹음한 가수일 때만 원곡자다", () => {
   const raw = { v: 3, title: "바람의 노래 – 하늘빛 (Acoustic Cover)", channel: "옛노래 다방", tags: [], descriptionHead: "Song: 바람의 노래", credits: [], cards: [] as unknown[], category: "Music" };
   const judge = (recorded?: JudgeContext["recorded"]) => judgeTrack(input({ raw, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });

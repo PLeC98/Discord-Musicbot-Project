@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 36;
+const RULE_VERSION = 37;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -1020,7 +1020,7 @@ type RoleSides = { O: string; P: string; S: string; pieces: boolean };
 function rolesUnknown(c: Ctx): RoleSides | null {
   const [O] = c.t.guessedPerformers;
   if (!O || c.marks.sungBy || c.t.original || c.t.guessedPerformers.length !== 1 || c.t.performers.length !== 1 || c.t.performers[0] !== O) return null;
-  const sides = roleSides(c);
+  const sides = roleSides(c, O);
   if (!sides || tiedToChannel(O, c) || c.Tmember || tiedToChannel(sides.P, c) || c.T.some((t) => tiedToChannel(t, c))) return null;
   if (c.C.length && same(c.Cforms, nameForms(O))) return null;
   if (ensembleInTitle(c)) return null;
@@ -1030,12 +1030,25 @@ function rolesUnknown(c: Ctx): RoleSides | null {
 const ensembleInTitle = (c: Ctx) => ENSEMBLE_WORD.test(c.U) && c.r.title.split(/\s*[|｜]\s*/).some((piece) => c.Uforms.includes(norm(piece)));
 
 // 조회로 가를 두 부분: "P - S" 꼴은 제목의 가수와 곡 이름, 조각이 이어진 꼴은 곡 이름의 첫 조각과 둘째 조각(뒤의 꼬리는 버린다)
-function roleSides(c: Ctx): Omit<RoleSides, "O"> | null {
-  if (ROLE_SHAPES.has(c.t.shape)) return c.T.length ? { P: c.T.join(", "), S: c.songTitle, pieces: false } : null;
+function roleSides(c: Ctx, O: string): Omit<RoleSides, "O"> | null {
+  if (ROLE_SHAPES.has(c.t.shape)) return c.T.length ? { P: c.T.join(", "), S: beforeParen(c.songTitle, c.r.title, O), pieces: false } : null;
   const cut = PIECE_SHAPES.has(c.t.shape) && !c.T.length ? SONG_PIECE.exec(c.songTitle) : null;
   if (!cut) return null;
-  const [P, S] = [trim(c.songTitle.slice(0, cut.index)), trim(c.songTitle.slice(cut.index + cut[0].length).split(SONG_PIECE)[0] ?? "")];
+  const [P, S] = [trim(c.songTitle.slice(0, cut.index)), trim(beforeParen(c.songTitle.slice(cut.index + cut[0].length), c.r.title, O).split(SONG_PIECE)[0] ?? "")];
   return P && S ? { P, S, pieces: true } : null;
+}
+
+// "(O cover)" 괄호 뒤에 이어 적은 글("Radio 2 Breakfast", "Itunes Festival 2011 HD")은 곡 이름이 아니다. 곡 이름이 그 괄호 앞에서 끝나면 괄호 앞까지의 곡 이름만 쓴다
+function beforeParen(song: string, title: string, O: string): string {
+  const paren = [...title.matchAll(/[(（[【][^()（）[\]【】]*[)）\]】]/gu)].find((m) => norm(m[0]).includes(norm(O)));
+  if (!paren) return song;
+  const head = norm(title.slice(0, paren.index));
+  const words = song.split(/\s+/).filter(Boolean);
+  for (let k = words.length; k > 0; k--) {
+    const front = words.slice(0, k).join(" ");
+    if (norm(front) && head.endsWith(norm(front))) return front;
+  }
+  return song;
 }
 
 // O가 S와 P 중 한쪽만 녹음했으면 그 녹음. P나 S도 상대를 녹음했으면 O의 녹음이 더 일찍 나왔을 때만. 아직 받지 못한 응답이 있으면 null
