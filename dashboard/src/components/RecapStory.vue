@@ -190,6 +190,7 @@ import { iconButton } from "../utils/icon-button.ts";
 import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
 import { QUIZ_MS, carried, pageNameKey, storyPages } from "../utils/recap-story.ts";
 import { readStored, writeStored } from "../utils/storage.ts";
+import { preloadGlyphs } from "../utils/font-glyphs.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { periodName, shortName, useRecapData } from "../composables/recap-data.ts";
 import { useStoryAudio } from "../composables/story-audio.ts";
@@ -292,6 +293,8 @@ const seed = computed(() => {
 const playable = computed(() => new Set(Object.keys(recap.data.value?.clips ?? {})));
 const pages = computed(() => (recap.opened.value ? storyPages(recap.chapters.value, null, seed.value, playable.value) : storyPages([], null)).filter((p, i, all) => recap.opened.value || i < all.length - 1));
 const pageNames = computed(() => pages.value.slice(1).map((p) => S.pages[pageNameKey(p)] ?? ""));
+// 리캡의 곡 제목, 이름, 문구에 쓰이는 글꼴 서브셋은 표지에서 미리 다운로드한다(페이지를 넘기는 도중에 처음 나오는 한자, 가나의 서브셋이 도착하면 레이아웃을 다시 계산하느라 화면이 끊긴다)
+watch(pages, (list) => preloadGlyphs(JSON.stringify(list) + JSON.stringify(S)), { immediate: true });
 const arts = computed(() =>
   carried(
     pages.value.map((p) => p.art),
