@@ -7,7 +7,7 @@
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
-import { aggregate, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type StatsInput } from "../rules/listening-stats.ts";
+import { aggregate, heardKeysOf, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type StatsInput } from "../rules/listening-stats.ts";
 import { albumSegmentKeyOf, segmentKeyOf, SEGMENT_PREFIX } from "../rules/listening-keys.ts";
 import { clockOf, recapRange, type Clock } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
@@ -16,7 +16,6 @@ import { trackGenreGroup } from "../rules/genre-groups.ts";
 import type { ExportJob, GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
 import { exportPlaysText, type ExportPlaysReply } from "./personal-export-rows.ts";
 import { newSongsSince, previousOf, recapOf, type Previous, type Totals } from "../rules/listening-recap.ts";
-import { nameKey } from "../rules/track-info.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
 import { listeningRows, listeningSpec } from "./listening-grid-rows.ts";
@@ -264,19 +263,19 @@ function completeSince(conn: Database.Database, q: RecapJob["query"], at: number
   return first !== null && first !== undefined && Number(first) <= at;
 }
 
-// 기간 전에 들은 적이 있는 재생 항목(새로 들은 곡)
-function itemsBefore(conn: Database.Database, q: RecapJob["query"]): Set<string> {
-  const keys =
-    q.kind === "guild"
-      ? conn
-          .prepare("SELECT DISTINCT item_key FROM plays WHERE guild_id = ? AND started_at < ? AND recorded_from >= ?")
-          .pluck()
-          .all(q.guildId, q.from, q.deletedAt ?? 0)
-      : conn
-          .prepare("SELECT DISTINCT item_key FROM personal_plays WHERE user_id = ? AND (? IS NULL OR guild_id = ?) AND started_at < ? AND recorded_from >= ?")
-          .pluck()
-          .all(q.userId, q.guildId, q.guildId, q.from, q.deletedAt ?? 0);
-  return new Set(keys as string[]);
+// 기간 전에 들은 곡 줄과 가수 줄의 열쇠(새로 들은 곡, 새로 만난 가수). 보통은 재생 항목마다 한 줄만 보면 되지만,
+// 곡 구간이 있는 재생(라디오 구간을 기록한 재생, 챕터가 있는 믹스)은 어느 구간을 들었는지 보려고 재생마다 읽는다
+function heardBeforeOf(conn: Database.Database, q: RecapJob["query"], groups: NameGroups): { songs: Set<string>; artists: Set<string> } {
+  const personal = q.kind === "user";
+  const [table, own] = personal ? ["personal_plays", "user_id = @owner AND (@guild IS NULL OR guild_id = @guild)"] : ["plays", "guild_id = @owner"];
+  const params = { owner: personal ? q.userId : q.guildId, guild: personal ? q.guildId : null, from: q.from, deleted: q.deletedAt ?? 0 };
+  const before = `${own} AND started_at < @from AND recorded_from >= @deleted`;
+  const firsts = conn.prepare(`SELECT item_key, kind FROM ${table} WHERE ${before} GROUP BY item_key, kind`).all(params) as Row[];
+  const items = itemsOf(conn, [...new Set(firsts.map((r) => String(r.item_key)))], groups);
+  const mixes = [...items.values()].filter((i) => i.chapters?.length).map((i) => i.key);
+  const withSegments = (conn.prepare(`SELECT * FROM ${table} WHERE ${before} AND (extra LIKE '%"segments"%' OR item_key IN (SELECT value FROM json_each(@mixes)))`).all({ ...params, mixes: JSON.stringify(mixes) }) as Row[]).map((r) => playOf(r, personal));
+  const plays = [...firsts.map((r) => playOf({ item_key: r.item_key, kind: r.kind }, personal)), ...withSegments];
+  return heardKeysOf(plays, items, segmentInfos(conn, withSegments, items, groups));
 }
 
 // 이전 같은 기간을 같은 채널 조건으로 집계한 것
@@ -284,14 +283,7 @@ function previousStatsOf(conn: Database.Database, q: RecapJob["query"], [from, t
   const range = { ...q, from, to };
   const found = q.kind === "guild" ? guildRows(conn, range as Extract<RecapJob["query"], { kind: "guild" }>) : userRows(conn, range as Extract<RecapJob["query"], { kind: "user" }>);
   const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
-  return previousOf(aggregate({ plays: found.plays, hours: found.hours, items, from, to, clock: clockOf(q.timeZone), personal: q.kind === "user" }));
-}
-
-// 기간 전에 들은 재생 항목의 확인된 가수(가수 목록의 키). 새로 만난 가수를 판별한다
-function artistsBeforeOf(conn: Database.Database, keys: Set<string>, groups: NameGroups): Set<string> {
-  const out = new Set<string>();
-  for (const item of itemsOf(conn, [...keys], groups).values()) if (item.info?.confirmed && item.info.songKey) for (const name of item.info.artists) out.add(`artist:${nameKey(name)}`);
-  return out;
+  return previousOf(aggregate({ plays: found.plays, hours: found.hours, items, segments: segmentInfos(conn, found.plays, items, groups), from, to, clock: clockOf(q.timeZone), personal: q.kind === "user" }));
 }
 
 // 원본이 지워진 작년의 이맘때까지 합계: 지워진 달은 저장된 연간 리캡의 달별 합계, 정리 경계부터는 원본. 합계만 비교하고 순위 비교는 없다.
@@ -328,13 +320,13 @@ function runRecap(job: RecapJob): RecapReply {
       // 지난 기간 비교는 이전 같은 기간의 시작부터, 새로 들은 곡과 가수는 그보다 더 앞(rules 의 newSongsSince)부터 기록이 온전할 때만.
       // 작년 원본이 지워졌으면 작년 비교는 저장된 연간 리캡의 합계로(순위 비교는 없다)
       const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
-      const heardBefore = completeSince(conn, q, newSongsSince(q.period, clockOf(q.timeZone))) ? itemsBefore(conn, q) : null;
+      const before = completeSince(conn, q, newSongsSince(q.period, clockOf(q.timeZone))) ? heardBeforeOf(conn, q, groups) : null;
       const saved = q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistShares: null } : !complete ? splicedPrevious(conn, q, groups) : null;
-      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), heardBefore, artistsBefore: heardBefore ? artistsBeforeOf(conn, heardBefore, groups) : null, previous: complete && q.previous ? previousStatsOf(conn, q, q.previous, groups) : saved };
+      return { ...found, items, segments: segmentInfos(conn, found.plays, items, groups), songsBefore: before?.songs ?? null, artistsBefore: before?.artists ?? null, previous: complete && q.previous ? previousStatsOf(conn, q, q.previous, groups) : saved };
     })();
     const clock = clockOf(q.timeZone);
     const months = q.withMonths && q.period.kind === "year" ? monthTotals(read, q.period.y, clock, q.kind === "user") : null;
-    const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, heardBefore: read.heardBefore, artistsBefore: read.artistsBefore, previous: read.previous, months });
+    const recap = recapOf({ plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, songsBefore: read.songsBefore, artistsBefore: read.artistsBefore, previous: read.previous, months });
     return { recap };
   } finally {
     conn.close();

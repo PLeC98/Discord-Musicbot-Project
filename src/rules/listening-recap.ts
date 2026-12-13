@@ -110,10 +110,10 @@ type Previous = { totals: Totals; songs: ReadonlyMap<string, number> | null; art
 
 /**
  * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간,
- * heardBefore: 기간 전에 들은 적이 있는 재생 항목, artistsBefore: 그 항목의 가수 키(artist:이름 키). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 가수 카드를 내지 않는다),
+ * songsBefore, artistsBefore: 기간 전에 들은 곡 줄(방송 줄 포함)과 가수 줄의 열쇠(listening-stats 의 heardKeysOf). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 새로 만난 가수 카드를 내지 않는다),
  * previous: 이전 같은 기간(그 기록이 온전할 때만)
  */
-type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; heardBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null; months?: Totals[] | null };
+type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; songsBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null; months?: Totals[] | null };
 
 const entryOf = (e: StatEntry, channel = false): RecapEntry => {
   const { songs: _songs, itemKeys, ...rest } = e;
@@ -136,6 +136,12 @@ function rankedCard(kind: "songs" | "artists", list: StatEntry[], before: Readon
 const validPlays = (input: RecapInput, plays: StatPlay[]) => plays.filter((p) => within(p.startedAt, input) && counted(p, input.personal)).sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1));
 
 // 재생 하나가 속한 곡 목록의 줄(통계의 곡 목록과 같은 키). 방송이면 null
+// 재생이 들어가는 곡 줄(방송이면 방송 줄)의 열쇠
+function listKeyOf(play: StatPlay, item: StatItem | undefined): string {
+  const g = groupsOf(play, item);
+  return g.song ?? g.broadcast ?? "";
+}
+
 function songOf(play: StatPlay, item: StatItem | undefined, stats: Stats): StatEntry | null {
   const key = groupsOf(play, item).song;
   return key ? (stats.songs.find((e) => e.key === key) ?? null) : null;
@@ -212,7 +218,7 @@ function totalCard({ input, stats, valid }: At): RecapCard {
 // 곡 장: 1위 곡 카드, 상위 5곡(순위 변동), 새로 들은 곡, 딱 한 번 나온 곡(서버), 자동재생으로 만난 곡, 내가 넣은 곡(개인)
 function songsChapter(at: At): RecapChapter {
   const { input, stats } = at;
-  const fresh = input.heardBefore ? stats.songs.filter((e) => e.plays > LIST_PLAYS && (e.itemKeys ?? []).every((key) => !input.heardBefore?.has(key))) : [];
+  const fresh = input.songsBefore ? stats.songs.filter((e) => e.plays > LIST_PLAYS && !input.songsBefore?.has(e.key)) : [];
   const cards = [topSongCard(at), rankedCard("songs", stats.songs, input.previous?.songs ?? null), fresh.length >= LIST_MIN ? { kind: "newSongs" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, input.personal ? mineCard(at) : onlyOnceCard(stats), autoplayFoundCard(at)];
   return { kind: "songs", cards: cards.filter(present) };
 }
@@ -288,7 +294,8 @@ function personalityCard({ input, stats, valid, hours }: At): RecapCard {
   const night = stats.weekHours.reduce((sum, ms, i) => sum + (NIGHT_HOURS.has(i % 24) ? ms : 0), 0) / heardMs;
   const top = stats.songs.slice(0, 5).reduce((sum, e) => sum + e.plays, 0);
   const metrics: Partial<Record<Exclude<Personality, "even">, number>> = { night, repeat: valid.length ? top / valid.length : 0, together: stats.summary.togetherMs / heardMs };
-  if (input.heardBefore && valid.length) metrics.discover = valid.filter((p) => !input.heardBefore?.has(p.itemKey)).length / valid.length;
+  const before = input.songsBefore;
+  if (before && valid.length) metrics.discover = valid.filter((p) => !before.has(listKeyOf(p, input.items.get(p.itemKey)))).length / valid.length;
   if (input.personal && stats.summary.togetherMs >= TOGETHER_MS) metrics.dj = djShare(valid, hours, input);
   let type: Personality = "even";
   let best = 1;

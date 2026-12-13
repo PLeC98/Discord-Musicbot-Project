@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cardOf, cardsOf, newSongsSince, previousOf, recapOf, OPEN_MS, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
-import { aggregate, type StatHour, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
+import { aggregate, heardKeysOf, type StatHour, type StatInfo, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
 import { clockOf, recapRange, type RecapPeriod } from "../../src/rules/local-clock.ts";
 import { nameKey } from "../../src/rules/track-info.ts";
 
@@ -36,8 +36,16 @@ function month({ days = 10, perDay = 8, start = FROM, prefix = "p", ms = 200_000
 }
 
 function input(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], over: Partial<RecapInput> = {}): RecapInput {
-  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, heardBefore: null, artistsBefore: null, previous: null, ...over };
+  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, songsBefore: null, artistsBefore: null, previous: null, ...over };
 }
+
+// 기간 전에 들은 곡 줄 열쇠(조회 워커와 같은 셈)
+const songsFrom = (rows: Array<{ play: StatPlay }>, items: StatItem[]) =>
+  heardKeysOf(
+    rows.map((r) => r.play),
+    new Map(items.map((i) => [i.key, i])),
+    new Map(),
+  ).songs;
 
 // 이전 기간 재료를 지금 규칙의 집계로 만든다
 function previousFrom(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], [from, to]: [number, number]): Previous {
@@ -96,7 +104,7 @@ test("이전 같은 기간과 견준다: 합계, 순위 오르내림과 새로 �
   const gone = item("yt:z", song("가수 4", "곡 4"));
   const before = [...Array.from({ length: 20 }, (_, i) => played(`o${i}`, "yt:z", OCT[0] + i * HOUR)), ...Array.from({ length: 10 }, (_, i) => played(`ob${i}`, "yt:b", OCT[0] + DAY + i * HOUR))];
   const previous = previousFrom(before, [...items, gone], OCT);
-  const r = recapOf(input(rows, items, { previous, heardBefore: new Set(["yt:z", "yt:b"]), artistsBefore: new Set([`artist:${nameKey("가수 4")}`, `artist:${nameKey("가수 1")}`]) }));
+  const r = recapOf(input(rows, items, { previous, songsBefore: songsFrom(before, [...items, gone]), artistsBefore: new Set([`artist:${nameKey("가수 4")}`, `artist:${nameKey("가수 1")}`]) }));
   assert.deepEqual(cardOf(r, "total")?.before, { heardMs: 30 * 200_000, plays: 30, days: 2 });
   assert.deepEqual(
     cardOf(r, "songs")?.entries.map((e) => [e.title, e.move]),
@@ -141,6 +149,32 @@ test("새로 들은 곡은 기록이 기간 앞 4달(분기는 2분기, 연간�
   assert.equal(newSongsSince({ kind: "year", y: 2026 }, UTC), Date.UTC(2025, 0, 1));
 });
 
+test("새로 들은 곡과 가수는 곡 줄과 가수 줄 기준으로 비교한다: 라디오 구간으로 들은 곡도, 다른 영상으로 들은 같은 곡도 새 곡이 아니다", () => {
+  const TITLES = ["Aimer - 残響散歌", "LiSA - 紅蓮華", "Ado - 唱", "YOASOBI - アイドル"];
+  const infos = new Map(TITLES.map((t) => [t, song(t.split(" - ")[0] ?? "", t.split(" - ")[1] ?? "") as StatInfo]));
+  const radio = item("dl:radio", { kind: "radio", artists: [], title: "Radio X", songKey: null, confirmed: false });
+  const radioPlay = (id: string, at: number, titles: string[]) => played(id, "dl:radio", at, 4 * HOUR, { kind: "radio", lengthMs: null, heard: [], segments: titles.map((title, i) => ({ title, at: at + i * 600_000, heardMs: 240_000 })) });
+  // 지난달에 라디오로 앞의 둘을, 다른 영상으로 셋째 곡을 들었다
+  const otherVideo = item("yt:old-ado", song("Ado", "唱"));
+  const before = [radioPlay("old", FROM - 20 * DAY, TITLES.slice(0, 2)), played("oldv", "yt:old-ado", FROM - 10 * DAY)];
+  const ado = item("yt:ado", song("Ado", "唱"));
+  const items = [radio, otherVideo, ado];
+  const keys = heardKeysOf(
+    before.map((r) => r.play),
+    new Map(items.map((i) => [i.key, i])),
+    infos,
+  );
+  // 이번 달: 라디오로 넷을 열흘, 셋째 곡은 새 영상으로도 듣는다
+  const rows = Array.from({ length: 10 }, (_, d) => [radioPlay(`r${d}`, FROM + d * DAY + 20 * HOUR, [...TITLES, ...TITLES]), played(`v${d}`, "yt:ado", FROM + d * DAY + 10 * HOUR)]).flat();
+  const r = recapOf(input(rows, items, { segments: infos, songsBefore: keys.songs, artistsBefore: keys.artists }));
+  assert.deepEqual(cardOf(r, "newSongs"), undefined, "새로 들은 곡이 アイドル 하나뿐이라 카드가 없다");
+  assert.deepEqual(
+    cardOf(r, "newArtists")?.entries.map((e) => e.title),
+    ["YOASOBI"],
+  );
+  assert.equal(cardOf(r, "personality")?.metrics.discover, 0, "라디오 방송 재생과, 전에 들은 곡의 새 영상은 새로 들은 곡이 아니다");
+});
+
 test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 딱 떨어지는 기준값과 넘긴 때", () => {
   // 10분짜리 112번: 100번째 재생, 60번째 재생에 10시간. 서로 다른 곡은 4개라 50에 못 미친다
   const { items, rows } = month({ days: 14, ms: 600_000 });
@@ -183,7 +217,7 @@ test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 
   const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
   const later = month({ days: 30, perDay: 8, start: yFrom + 60 * DAY, prefix: "q" }).rows;
   const base = input([...rows, ...later], items, { period: YEAR, from: yFrom, to: yTo });
-  const r = recapOf({ ...base, heardBefore: new Set(["yt:a"]), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistShares: null } });
+  const r = recapOf({ ...base, songsBefore: songsFrom([played("old", "yt:a", yFrom - DAY)], items), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistShares: null } });
   assert.deepEqual(
     cardOf(r, "artistMonths")
       ?.months.filter((m) => m.artist)

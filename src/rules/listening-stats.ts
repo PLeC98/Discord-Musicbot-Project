@@ -318,9 +318,12 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
   return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0), ...(c.key ? { key: c.key } : {}) }));
 }
 
+// 곡 구간이 들어갈 곡 줄의 열쇠: 확인된 곡은 같은 곡 줄의 열쇠, 아니면 받은 제목으로 만든 열쇠
+const segmentSongKey = (title: string, info: StatInfo) => (info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`);
+
 // 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 방송 줄 안의 곡
 function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | undefined, host: Tally | undefined): Tally[] {
-  const key = info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`;
+  const key = segmentSongKey(title, info);
   const entry = () => (info.confirmed ? { key, title: info.title, artists: info.artists, uploader: null, platform: null, thumbnail: null, confirmed: true } : { key, title, artists: [], uploader: item?.title ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false });
   // 곡, 가수 줄을 구간이 먼저 만들어도 뒤에 오는 일반 재생이 썸네일을 단다
   const rows = [tallyOf(acc.lists.songs, key, entry, true)];
@@ -467,6 +470,26 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
 
 const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs, unknownMs: eligibleMs - valueMs } : null);
 
+/** 주어진 재생에서 들은 곡 줄(방송 줄 포함)과 가수 줄의 열쇠. 곡 구간(라디오 구간, 믹스와 앨범 통째 영상의 챕터)은 집계와 같은 기준으로 곡으로 센 것만 넣는다 */
+function heardKeysOf(plays: StatPlay[], items: Map<string, StatItem>, segments: Map<string, StatInfo>): { songs: Set<string>; artists: Set<string> } {
+  const songs = new Set<string>();
+  const artists = new Set<string>();
+  for (const play of plays) {
+    const item = items.get(play.itemKey);
+    const g = groupsOf(play, item);
+    const own = g.song ?? g.broadcast;
+    if (own) songs.add(own);
+    for (const [key] of g.artists) artists.add(key);
+    for (const s of segmentsOf(play, item)) {
+      const info = songOfSegment(s, item, { segments, from: null });
+      if (!info) continue;
+      songs.add(segmentSongKey(s.title, info));
+      if (info.confirmed) for (const name of info.artists) artists.add(`artist:${nameKey(name)}`);
+    }
+  }
+  return { songs, artists };
+}
+
 // 그 시각이 기간 안이면 true
 const within = (at: number, { from, to }: Pick<StatsInput, "from" | "to">) => (from === null || at >= from) && (to === undefined || to === null || at < to);
 
@@ -490,5 +513,5 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
   return resultOf(acc, personal, limit);
 }
 
-export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
+export { aggregate, heardKeysOf, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
 export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };

@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregate, completed, type StatHour, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
+import { aggregate, completed, heardKeysOf, type StatHour, type StatInfo, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
 import { clockOf } from "../../src/rules/local-clock.ts";
 
 const HOUR = 3_600_000;
@@ -275,6 +275,45 @@ test("곡 구간: 믹스는 들은 위치 구간과 챕터가 겹친 시간으�
     ],
   );
   assert.deepEqual([s.broadcasts[0]?.title, s.broadcasts[0]?.songs?.length, s.channels.length], ["애니 노래 모음", 2, 0]);
+});
+
+test("들은 곡과 가수의 열쇠: 곡 줄과 방송 줄, 확인된 가수에 더해 30초 넘게 들은 곡 구간의 곡과 가수를 집계와 같은 열쇠로 낸다", () => {
+  const chapters = [
+    { start: 0, end: 200_000, title: "Ado - 唱" },
+    { start: 200_000, end: 400_000, title: "Eve - 廻廻奇譚" },
+  ];
+  const mix = item("yt:mix", { title: "애니 노래 모음", info: { kind: "mix", artists: [], title: null, songKey: null, confirmed: false }, chapters });
+  const radio = item("dl:radio", { platform: "direct", title: "Radio X" });
+  const items = new Map([item("yt:a", { info: song(["Aimer"], "残響散歌") }), item("yt:v"), mix, radio].map((i) => [i.key, i]));
+  const infos = new Map<string, StatInfo>([
+    ["Ado - 唱", song(["Ado"], "唱")],
+    ["Eve - 廻廻奇譚", song(["Eve"], "廻廻奇譚")],
+    ["LiSA - 紅蓮華", song(["LiSA"], "紅蓮華")],
+    ["Unknown - Song", { kind: "song", artists: ["Unknown"], title: "Song", songKey: null, confirmed: false }],
+  ]);
+  const plays = [
+    play("a", { itemKey: "yt:a" }),
+    play("v", { itemKey: "yt:v" }),
+    // 첫 챕터만 30초 넘게 들었다
+    play("m", { itemKey: "yt:mix", heard: [[0, 220_000]] }),
+    play("r", {
+      itemKey: "dl:radio",
+      kind: "radio",
+      lengthMs: null,
+      heard: [],
+      segments: [
+        { title: "LiSA - 紅蓮華", at: T0, heardMs: 120_000 },
+        { title: "Unknown - Song", at: T0 + 120_000, heardMs: 100_000 },
+        { title: "Ado - 唱", at: T0 + 220_000, heardMs: 20_000 },
+      ],
+    }),
+  ];
+  const keys = heardKeysOf(plays, items, infos);
+  assert.deepEqual([...keys.songs].sort(), ["item:dl:radio", "item:yt:mix", "item:yt:v", "seg:unknownsong", "song:ado\u0000唱", "song:aimer\u0000残響散歌", "song:lisa\u0000紅蓮華"].sort());
+  assert.deepEqual([...keys.artists].sort(), ["artist:ado", "artist:aimer", "artist:lisa"], "확인되지 않은 구간의 이름은 가수 줄이 아니다");
+  const s = aggregate({ plays, hours: plays.map((p) => hour(p.id)), items, segments: infos, from: null, clock: clockOf("UTC"), personal: false });
+  for (const e of [...s.songs, ...s.broadcasts]) assert.ok(keys.songs.has(e.key), `집계의 줄 ${e.key}`);
+  for (const e of s.artists) assert.ok(keys.artists.has(e.key), `집계의 가수 ${e.key}`);
 });
 
 test("곡 구간이 먼저 만든 곡, 가수 줄에도 뒤에 오는 일반 재생의 썸네일이 붙는다", () => {
