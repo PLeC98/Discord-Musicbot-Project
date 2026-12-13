@@ -288,10 +288,48 @@ function recordedOnItunes(c: Reading, name: string, title: string): Recorded | f
   return { ...longest, since };
 }
 
+// 이어 쓴 글을 낱말로 나눈다(부호를 떼고 소문자로)
+const wordsOf = (s: string) =>
+  bare(s)
+    .normalize("NFKC")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+/** words 안에서 part가 연달아 나오는 시작 위치(없으면 -1) */
+function runAt(words: string[], part: string[]): number {
+  if (!part.length) return -1;
+  for (let i = 0; i + part.length <= words.length; i++) if (part.every((w, j) => words[i + j] === w)) return i;
+  return -1;
+}
+
+/**
+ * 가수와 곡을 가르는 표시 없이 이어 쓴 글("Radioactive Imagine Dragons")을 iTunes에서 그대로 검색해, 가수 이름과 곡 이름(괄호를 뗀 것)이 겹치지 않고 둘 다 낱말 단위로 글 안에 든 곡을 찾는다.
+ * 여럿이면 발매일이 가장 이른 곡을 쓴다. 돌려주는 가수와 곡 이름은 iTunes의 표기다. 조회 중이면 undefined
+ */
+function recordedInText(c: Reading, text: string): Recorded | false | undefined {
+  const term = queryText(text);
+  if (!term) return false;
+  const songs = c.found<ItunesSong[]>(keyOf({ service: "itunes", op: "search", country: JAPANESE.test(term) ? "jp" : "us", term }));
+  if (songs === undefined) return undefined;
+  const words = wordsOf(text);
+  const hits = (songs ?? []).flatMap((song) => {
+    const artist = wordsOf(song.artistName);
+    const title = wordsOf(stripParens(song.trackName));
+    const [a, t] = [runAt(words, artist), runAt(words, title)];
+    const apart = a >= 0 && t >= 0 && (a + artist.length <= t || t + title.length <= a);
+    return apart ? [{ artist: song.artistName, title: stripParens(song.trackName), since: song.releaseDate?.slice(0, 10) ?? null }] : [];
+  });
+  if (!hits.length) return false;
+  return hits.reduce((a, b) => (earlierDate(b.since, a.since) ? b : a));
+}
+const earlierDate = (a: string | null, b: string | null) => Boolean(a) && (!b || (a as string) < b);
+
+const recordedBy = (how: "itunes" | "text" | undefined) => (how === "text" ? (c: Reading, name: string) => recordedInText(c, name) : how ? recordedWide : recordedIn);
+
 /** 판정 문맥의 recorded: 저장된 결과만 읽는다(조회할 것은 planLookups가 판정이 남긴 asks로 같은 함수를 불러 모은다) */
-function recordedReader(get: LookupGet, now: number): (name: string, title: string, wide?: boolean) => Recorded | false | undefined {
+function recordedReader(get: LookupGet, now: number): (name: string, title: string, how?: "itunes" | "text") => Recorded | false | undefined {
   const c = new Reading(get, now);
-  return (name, title, wide) => c.stored(() => (wide ? recordedWide : recordedIn)(c, name, title));
+  return (name, title, how) => c.stored(() => recordedBy(how)(c, name, title));
 }
 
 const yearOf = (date: string | null | undefined, now: number) => {
@@ -439,7 +477,7 @@ function planLookups(input: TrackInput, info: TrackInfo, get: LookupGet, now: nu
   const mb = musicbrainzFor(c, input, info, acoustid);
   const voca = vocadbOf(c, input, info, music);
   const song = confirmed ? itunesFor(c, s, mb, [info.genres, voca.genres, mb.genres], voca.voca !== undefined) : null;
-  for (const [name, title, wide] of info.asks ?? []) (wide ? recordedWide : recordedIn)(c, name, title);
+  for (const [name, title, how] of info.asks ?? []) recordedBy(how)(c, name, title);
   const fromItunes = itunesGenres(song);
   return {
     keys: [...c.keys],

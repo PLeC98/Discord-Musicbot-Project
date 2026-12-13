@@ -599,7 +599,7 @@ test('커버의 "A - B" 중 곡인 쪽을 영상 안에서 못 가르면 두 쪽
   const tailed = judge(recordedFrom(["하늘빛", "새벽 노래"]), [], "하늘빛 - 새벽 노래 | 8D Audio (Acoustic Cover)");
   assert.deepEqual([tailed.title, tailed.original], ["새벽 노래", "하늘빛"], "조회가 맞은 앞부분이 곡이라 꼬리가 떨어진다");
   const onItunes = recordedFrom(["하늘빛", "새벽 노래"]);
-  const wideOnly: JudgeContext["recorded"] = (name, title, wide) => (wide ? onItunes?.(name, title) : false);
+  const wideOnly: JudgeContext["recorded"] = (name, title, how) => (how === "itunes" ? onItunes?.(name, title) : false);
   const wide = judge(wideOnly);
   assert.deepEqual([wide.title, wide.original, wide.asks], ["새벽 노래", "하늘빛", [...asks, ["하늘빛", "새벽 노래", "itunes"], ["새벽 노래", "하늘빛", "itunes"]]], "MusicBrainz에서 두 쪽 모두 찾지 못하면 iTunes 검색에서 한 번 더 찾는다");
   assert.deepEqual(second.asks, asks, "MusicBrainz로 한쪽이 가려지면 iTunes는 조회하지 않는다");
@@ -760,4 +760,22 @@ test("원곡자를 제목과 조회에서 못 읽은 커버: 제목의 원곡자
   assert.equal(judge("BETTER THAN THE ORIGINAL? 새벽 노래 Cover"), null, "라벨 뒤에 by나 구분 기호가 없으면 라벨이 아니다");
   assert.equal(judge("새벽 노래 Piano Cover | Original Key"), null);
   assert.equal(judge("새벽 노래 Cover (Original song by 별빛)", "Original Artist: 달빛"), "달빛", "라벨 값이 채널 이름이면 버리고 설명란을 읽는다");
+});
+
+test("원곡자를 어디서도 못 읽은 커버의 이어 쓴 첫 조각: 글 그대로 조회해 가수와 곡을 가른다", () => {
+  const found =
+    (artist: string): JudgeContext["recorded"] =>
+    (name, title, how) =>
+      how === "text" && name === "새벽 노래 하늘빛" && title === name ? { artist, title: "새벽 노래", since: null } : false;
+  const judge = (title: string, recorded: JudgeContext["recorded"] = found("하늘빛"), channel = "별빛") => {
+    const j = judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead: "", credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
+    return [j.title, j.original, j.asks?.at(-1)];
+  };
+  assert.deepEqual(judge("새벽 노래 하늘빛 Piano Cover"), ["새벽 노래", "하늘빛", ["새벽 노래 하늘빛", "새벽 노래 하늘빛", "text"]]);
+  assert.deepEqual(judge("새벽 노래 하늘빛 Piano Cover", () => false).slice(0, 2), ["새벽 노래 하늘빛", null], "조회에서 못 찾으면 그대로 둔다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 Piano Cover", found("하늘빛"), "하늘빛").slice(0, 2), ["새벽 노래 하늘빛", null], "찾은 가수가 채널이면 원곡자로 받지 않는다");
+  assert.deepEqual(judge("새벽노래 Cover")[2]?.[2], undefined, "낱말이 하나면 조회하지 않는다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover")[2], ["새벽 노래 하늘빛", "새벽 노래 하늘빛", "text"], "어느 조각 조회로도 못 찾았으면 첫 조각을 조회한다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover", (name, title, how) => (how ? false : undefined))[2]?.[2], undefined, "조각 조회의 결과를 기다리는 중이면 조회하지 않는다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 (달빛) Piano Cover")[2]?.[2], undefined, "괄호 속 이름이 따로 있으면 조회하지 않는다");
 });

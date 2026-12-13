@@ -11,7 +11,7 @@ import type { TrackGenre } from "./lookup-data.ts";
 import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 38;
+const RULE_VERSION = 39;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -56,13 +56,13 @@ type TrackInfo = {
 
 /**
  * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지,
- * recorded: 저장된 외부 조회로 본, name의 앞부분인 가수가 녹음한 title의 앞부분(아니면 false, 모르면 undefined). wide면 iTunes 검색도 본다.
+ * recorded: 저장된 외부 조회로 본, name의 앞부분인 가수가 녹음한 title의 앞부분(아니면 false, 모르면 undefined). how가 itunes면 iTunes 검색 결과도 보고, text면 name을 iTunes에서 그대로 검색해 가수와 곡 이름이 둘 다 name 안에 든 곡을 찾는다.
  * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
  */
-type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean; recorded?(name: string, title: string, wide?: boolean): Recorded | false | undefined };
+type JudgeContext = { groups: NameGroups; knownSong(key: string): ReadonlyArray<number | null> | undefined; knownArtist(key: string): boolean; recorded?(name: string, title: string, how?: "itunes" | "text"): Recorded | false | undefined };
 
 /** 판정이 묻는 (이름, 곡 제목) 짝. "itunes"가 붙으면 MusicBrainz에서 찾지 못해도 iTunes 검색에서 한 번 더 찾는다 */
-type Ask = [name: string, title: string, wide?: "itunes"];
+type Ask = [name: string, title: string, how?: "itunes" | "text"];
 /** 외부 조회가 본 녹음: 맞은 가수 이름과 곡 제목(둘 다 물은 문자열의 앞부분), 그 녹음의 가장 이른 발매일(YYYY-MM-DD 앞부분, 모르면 null) */
 type Recorded = { artist: string; title: string; since: string | null };
 const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () => undefined, knownArtist: () => false };
@@ -458,7 +458,7 @@ type Ctx = {
   songTitle: string;
   /** 곡 카드가 이 영상의 곡이 아니라 배경음악이다(음악 카테고리 밖의 영상에서 카드의 곡이 제목에 없고, 채널, 제목의 가수, Topic, 레이블 어느 쪽도 카드의 가수와 이어지지 않는다) */
   bgmCard: boolean;
-  recorded: (name: string, title: string, wide?: boolean) => Recorded | false | undefined;
+  recorded: (name: string, title: string, how?: "itunes" | "text") => Recorded | false | undefined;
 };
 
 const OTHER_RECORDING = /cover|piano|guitar|violin|cello|ocarina|kalimba|lofi|karaoke|8bit|chiptune|nightcore|daycore|spedup|speedup|slowed|reverb|instrumental|remix|tribute|musicbox|orgel|fanmade|acapella|커버|피아노|기타|바이올린|노래방|반주|오르골|리믹스|배속|カバー|ピアノ|ギター|オルゴール|弾いてみた|歌ってみた|演奏|リミックス|翻唱|伴奏|钢琴/;
@@ -549,7 +549,7 @@ function contextOf(r: Read, base: TrackInfo, ctx: JudgeContext): Ctx {
     Tmember: members.some((n, i) => n !== titleNames[i]),
     songTitle: creditTitleIn(r, t.title ?? r.title),
     bgmCard: card !== null && C.length > 0 && !cardTied({ r, t, card, C, Cforms, Uforms, Tforms }) && mayBeBgm(r, marks),
-    recorded: (name, title, wide) => ctx.recorded?.(name, title, wide),
+    recorded: (name, title, how) => ctx.recorded?.(name, title, how),
   };
 }
 
@@ -841,7 +841,18 @@ function pieceOriginal(c: Ctx, song: CoverSong, pieces: string[], asked: Ask[], 
   const hits = asks.map(([name, title]) => c.recorded(name, title));
   const firstOpen = hits.findIndex((hit) => hit !== false);
   const hit = firstOpen < 0 ? null : hits[firstOpen];
+  // 괄호 속 이름("Let Her Go (Passenger) 이름 Cover")이 따로 있으면 글 조회는 부른 사람 자신의 녹음을 찾기 쉬워 조회하지 않는다
+  if (firstOpen < 0 && first && /\s/.test(first) && !parenNames(c.r.title).length) return textOriginal(c, song, first, [...asked, ...asks], open);
   return { title: hit ? hit.title : song.title, original: hit ? hit.artist : null, asks: [...asked, ...asks] };
+}
+
+// 가수와 곡을 가르는 표시 없이 이어 쓴 첫 조각("Radioactive Imagine Dragons", "chandelier sia")은 그 조각을 그대로 검색해 가수와 곡 이름이 둘 다 든 곡을 찾는다.
+// 찾은 가수가 부른 사람이나 채널이면 원곡자로 받지 않는다
+function textOriginal(c: Ctx, song: CoverSong, first: string, asked: Ask[], open: (name: string) => boolean): CutCover {
+  const text: Ask = [first, first, "text"];
+  const found = c.recorded(...text);
+  const named = found && open(found.artist) ? found : null;
+  return { title: named ? named.title : song.title, original: named ? named.artist : null, asks: [...asked, text] };
 }
 
 // 설명란의 원곡자 줄("Original Artist: 이름", "Originally performed by 이름", "Penyanyi Asli: 이름", "原唱: 이름", "원곡 : 이름"). 1은 라벨, 2는 값
@@ -977,7 +988,7 @@ function lookedSide(c: Ctx, [a, b]: [string, string]): CoverSong {
   // MusicBrainz에서 두 쪽 모두 녹음을 찾지 못하면 iTunes 검색에서 한 번 더 찾는다(MusicBrainz에 없는 이름이 많다)
   if (aSang === false && bSang === false) {
     asks.push([a, b, "itunes"], [b, a, "itunes"]);
-    [aSang, bSang] = [c.recorded(a, b, true), c.recorded(b, a, true)];
+    [aSang, bSang] = [c.recorded(a, b, "itunes"), c.recorded(b, a, "itunes")];
   }
   if (aSang === undefined || bSang === undefined || Boolean(aSang) === Boolean(bSang)) return { title: `${a} - ${b}`, fromTitle: null, asks };
   const hit = (aSang || bSang) as Recorded;
