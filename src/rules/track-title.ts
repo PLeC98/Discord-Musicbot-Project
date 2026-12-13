@@ -630,10 +630,21 @@ const shapeDash = (t: string, c: ReadContext): Split | null => {
   // 커버 제목의 수식어뿐인 조각("- Acoustic")은 가수도 곡도 아니다
   const cuts = [...masked(t).matchAll(/\s[-–—]\s/g)].map((m) => m.index);
   if (!cuts.length) return null;
-  const parts = [...cuts, t.length]
+  const pieces = [...cuts, t.length]
     .map((end, i) => t.slice(i ? (cuts[i - 1] as number) + 3 : 0, end))
     .map(trim)
     .filter((p) => p && !(c.cover && ALL_DESC.test(p)));
+  // 커버에서는 괄호 안에만 작품 표시가 있는 조각("Vangelis (Chariots Of Fire Soundtrack)")이면 괄호 부분만 작품이고 나머지는 가수나 곡이다. 커버가 아니면 곡 이름은 곡 카드가 더 정확하다
+  let bracketWork: string | null = null;
+  const parts = pieces.map((p) => {
+    const v = outsideVersion(p);
+    const rest = trim(v.replace(BRACKET, " "));
+    if (!c.cover || !rest || !WORK_WORD.test(v)) return p;
+    const inner = [...v.matchAll(BRACKET)].find((m) => WORK_WORD.test(m[1] as string))?.[1] ?? "";
+    bracketWork ??= trim(inner.replace(WORK_WORD, " ").replace(/\b(?:original|official|from|the|movie|part\s*\d+)\b/gi, " ")) || null;
+    return trim(p.replace(BRACKET, (whole, inside: string) => (WORK_WORD.test(inside) ? " " : whole)));
+  });
+  const withWork = (s: Split): Split => (bracketWork ? { ...s, work: bracketWork } : s);
   const workAt = parts.findIndex((p) => WORK_WORD.test(outsideVersion(p)));
   if (workAt >= 0) {
     const rest = parts.filter((_, i) => i !== workAt).join(" - ");
@@ -642,11 +653,11 @@ const shapeDash = (t: string, c: ReadContext): Split | null => {
   }
   // 따옴표로 감싼 쪽이 곡이다('"곡" - 가수')
   const quoted = (p: string) => /^["“'‘「『].+["”'’」』]$/.test(p);
-  if (parts.length === 2) return quoted(parts[0] as string) && !quoted(parts[1] as string) ? { artist: parts[1] as string, title: parts[0] as string, shape: "dash", sideKnown: true } : { artist: parts[0] as string, title: parts[1] as string, shape: "dash" };
+  if (parts.length === 2) return withWork(quoted(parts[0] as string) && !quoted(parts[1] as string) ? { artist: parts[1] as string, title: parts[0] as string, shape: "dash", sideKnown: true } : { artist: parts[0] as string, title: parts[1] as string, shape: "dash" });
   if (parts.length === 1) return null;
   const ch = channelForms(c.channel);
   const at = parts.findIndex((p) => same(variants(p), ch) || c.tags.some((tag) => norm(tag).length >= 2 && norm(p) === norm(tag)));
-  return at >= 0 ? { artist: parts[at] as string, title: parts.find((_, i) => i !== at) ?? null, shape: "many-named" } : { artist: null, title: t, shape: "many" };
+  return withWork(at >= 0 ? { artist: parts[at] as string, title: parts.find((_, i) => i !== at) ?? null, shape: "many-named" } : { artist: null, title: t, shape: "many" });
 };
 // "채널이름-곡": 채널 이름 뒤에 띄어 쓰지 않은 대시
 const shapeChannelDash = (t: string, c: ReadContext): Split | null => {

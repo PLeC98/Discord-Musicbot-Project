@@ -195,3 +195,20 @@ test('"cover by 이름"이 있으면 다른 조각의 "이름 cover"는 원곡�
   assert.deepEqual(readCover("하늘빛 - 새벽 노래 | 별빛 Cover (Lyrics)").slice(0, 2), ["새벽 노래", ["별빛"]]);
   assert.deepEqual(readCover("하늘빛 - 새벽 노래 | 별빛 Cover (달빛 Remix)")[1], [], "노이즈가 아닌 괄호는 떼지 않는다");
 });
+
+test('커버일 때 " - "로 나눈 조각의 괄호 안에만 작품 표시가 있으면 괄호 부분만 작품이고, 나머지는 가수나 곡이다. 커버가 아니면 조각 전체가 작품이다', () => {
+  const cover = (title: string, channel = "아무 채널") => {
+    const t = read(title, channel, true);
+    return { artists: t.artists, title: t.title, work: t.work };
+  };
+  assert.deepEqual(cover("하늘빛 - 새벽 노래 (달빛 이야기 Soundtrack) Cover"), { artists: ["하늘빛"], title: "새벽 노래", work: "달빛 이야기" });
+  assert.deepEqual(cover("새벽 노래 (달빛 이야기 OST) - 하늘빛 | Piano Cover", "피아노 채널"), { artists: ["새벽 노래"], title: "하늘빛", work: "달빛 이야기" });
+  assert.deepEqual(cover("하늘빛(달빛 이야기 o.s.t) – 새벽 노래 cover"), { artists: ["하늘빛"], title: "새벽 노래", work: "달빛 이야기" });
+  assert.equal(cover("하늘빛 - 새벽 노래 (From the Movie 달빛 이야기 Soundtrack) cover").work, "달빛 이야기");
+  assert.deepEqual(read("하늘빛 - 새벽 노래 (달빛 이야기 Soundtrack)").artists, [], "커버가 아니면 조각 전체가 작품이다");
+  assert.deepEqual(cover("하늘빛 - 달빛 이야기 OST cover"), { artists: [], title: "하늘빛", work: "달빛 이야기" }, "괄호 밖에 작품 표시가 있는 조각은 통째로 작품이다");
+  assert.deepEqual(cover("하늘빛 - 달빛 이야기 OST (Original Soundtrack) cover").artists, [], "작품 표시가 괄호 안팎에 모두 있어도 통째로 작품이다");
+  assert.deepEqual(cover("하늘빛 - (달빛 이야기 OST) cover").artists, [], "괄호뿐인 조각은 통째로 작품이다");
+  assert.equal(cover("하늘빛 - 새벽 노래 (Live) (달빛 이야기 OST) cover").title, "새벽 노래 (Live)", "작품 표시가 없는 괄호는 남긴다");
+  assert.equal(cover("하늘빛 - 새벽 노래 (Movie Soundtrack Version) cover").title, "새벽 노래 (Movie Soundtrack Version)", "버전 표기 괄호는 작품 표시로 보지 않는다");
+});
