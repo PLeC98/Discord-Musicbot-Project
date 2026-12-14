@@ -694,7 +694,7 @@ function album(c: Ctx): TrackInfo | null {
   if (!artist || !c.TisU || LABELS.test(r.channel) || TOPIC.test(r.channel)) return null;
   // "가수 - Full Album"은 제목 쪽이 비므로 영상 제목 전체에서 앨범 이름을 추출한다
   const name = albumNameOf(c.t.title ?? "") || albumNameOf(r.title);
-  // 앨범 이름(album 칸)이 앨범 통째 영상의 표시다. 사람의 수정은 이 칸을 바꾸지 않아 보통 믹스가 앨범으로 뒤집히지 않는다
+  // 앨범 이름(album 필드)이 앨범 통째 영상의 표시다. 사람의 수정은 이 필드를 바꾸지 않아 보통 믹스가 앨범으로 뒤집히지 않는다
   return { ...c.base, kind: "mix", artists: [artist], album: name || r.title };
 }
 

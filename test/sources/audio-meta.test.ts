@@ -52,7 +52,7 @@ test("시청 페이지의 음악 카드와 묶음 이름을 읽는다. ytInitial
   assert.equal(factsOf("<html></html>"), null);
 });
 
-test("카드 종류: 앨범 칸이 있으면 비어 있어도 곡 카드, 없으면 가로로 놓여도 곡 카드가 아니다", () => {
+test("카드 종류: 앨범 필드(secondarySubtitle)가 있으면 비어 있어도 곡 카드, 없으면 가로로 놓여도 곡 카드가 아니다", () => {
   const card = (view: Record<string, unknown>) => `<html><script>var ytInitialData = ${JSON.stringify({ a: { videoAttributeViewModel: view } })};</script></html>`;
   const song = factsOf(card({ title: "곡", subtitle: "가수", secondarySubtitle: { content: "" }, orientation: "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" }));
   const person = factsOf(card({ title: "Richard Wagner", subtitle: "German composer (1813–1883)", orientation: "VIDEO_ATTRIBUTE_ORIENTATION_VERTICAL", imageSize: "x" }));
