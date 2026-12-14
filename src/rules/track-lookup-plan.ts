@@ -217,7 +217,7 @@ function fromSearch(c: Reading, artist: string, title: string, first: Set<string
 const CUT = /\s*[|｜]\s*|\s+[-–—~]\s+|\s+\/\s+|(?<=\s[^\s/]+)\/(?=[^\s/]+\s)|\s*[[(（【「『+_]|\s+(?=(?:in the|on|live|with|w\/|ft\.?|feat\.?|lyrics?|reupload|slowed|sped|\d+d|\d{4})(?![\p{L}\p{N}]))/giu;
 // 가수 여럿을 이은 자리
 const JOINED = /\s*[&＆,、×]\s*|\s+(?:x|and)\s+/iu;
-// 가수 이름의 "and", "&", "+"는 같게 본다("Angus and Julia Stone", "Angus & Julia Stone")
+// 가수 이름의 "and", "&", "+"는 같게 취급한다("Angus and Julia Stone", "Angus & Julia Stone")
 const AND = /\s*(?:[&＆+]|\band\b)\s*/giu;
 const looseForms = (names: readonly (string | null | undefined)[]) => formsOf(names.flatMap((n) => (n ? [n, n.replace(AND, " ")] : [])));
 /** 글자를 끊는 자리마다 자른 앞부분들(짧은 것부터, 마지막이 통째). 두 글자 미만은 뺀다. 앞에 붙은 "Lyric(s)"("Lyric Dance Monkey")는 떼고 본다 */

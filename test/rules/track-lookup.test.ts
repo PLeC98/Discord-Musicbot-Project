@@ -389,7 +389,7 @@ test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 �
   assert.equal(asked({ ...done, [SKY]: null }), false, "가수가 없으면 녹음도 없다");
 });
 
-test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 반환한다', () => {
+test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 취급하고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 반환한다', () => {
   const read = (rows: Record<string, unknown>, name: string) => recordedReader(storeOf(rows), NOW)(name, "새벽 노래");
   const PAIR = k({ service: "musicbrainz", op: "find-artist", name: "하늘 and 바다" });
   const PAIR_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a7", title: "새벽 노래" });
