@@ -45,14 +45,13 @@ const listening = {
   failed: "청취 기록 설정을 바꾸지 못했어요.",
 };
 
-/** 리캡 공지 주기(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 버튼 그룹 자리의 막힘 */
+/** 리캡 공지 주기(디스코드 /setting과 같은 값) */
 const recapAnnounce = {
   title: "리캡 공지",
-  desc: "리캡이 준비되면 채널에 알려요. 재생 패널 맨 아래의 알림도 이 주기를 따라요.",
+  desc: "리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.",
   label: "공지 주기",
   cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
   cadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요.", quarter: "분기, 연간 리캡을 알려요.", year: "연간 리캡만 알려요.", off: "알리지 않아요." } as Record<string, string>,
-  needsListening: "청취 기록이 꺼져 있어요",
   failed: "리캡 공지 주기를 바꾸지 못했어요.",
 };
 

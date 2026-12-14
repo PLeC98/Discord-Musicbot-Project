@@ -70,18 +70,15 @@
           <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
-        <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
-        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
+        <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 카드를 숨긴다 -->
+        <BaseCard v-if="s.listening && listeningShown" icon="celebration" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ T.recapAnnounce.desc }}</p>
-          <div v-if="listeningShown" class="flex flex-col gap-2">
+          <div class="flex flex-col gap-2">
             <div class="flex gap-0.5 max-w-sm" role="radiogroup" :aria-label="T.recapAnnounce.label">
               <button v-for="(one, i) in RECAP_CADENCES" :key="one" type="button" role="radio" :aria-checked="recapAnnounceShown === one" :class="segment(recapAnnounceShown === one, i, RECAP_CADENCES.length)" :disabled="recapAnnounceBusy || listeningBusy" @click="setRecapAnnounce(one)">{{ T.recapAnnounce.cadence[one] }}</button>
             </div>
             <span class="text-label text-on-surface-variant">{{ T.recapAnnounce.cadenceDesc[recapAnnounceShown] }}</span>
           </div>
-          <NoticeBox v-else variant="gate" icon="bar_chart" icon-class="text-on-surface-variant" class="min-h-0! py-2!">
-            <span class="flex-1 min-w-0">{{ T.recapAnnounce.needsListening }}</span>
-          </NoticeBox>
         </BaseCard>
 
         <!-- 봇 전용 채널 -->

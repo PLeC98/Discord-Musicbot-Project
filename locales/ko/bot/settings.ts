@@ -57,7 +57,7 @@ const panel = {
   retentionConfirmOk: "줄이기",
   /** 서버 기록 보관 기간 메뉴의 항목(개월, null이면 무기한) */
   retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
-  recapAnnounce: () => `${icon("recap_notice")} **리캡 공지**\n리캡이 준비되면 채널에 알려요. 재생 패널 맨 아래의 알림도 이 주기를 따라요.`,
+  recapAnnounce: () => `${icon("recap_notice")} **리캡 공지**\n리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.`,
   /** 리캡 공지 주기 메뉴의 항목과 설명 */
   recapCadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
   recapCadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요", quarter: "분기, 연간 리캡을 알려요", year: "연간 리캡만 알려요", off: "알리지 않아요" } as Record<string, string>,

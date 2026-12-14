@@ -14,7 +14,6 @@
       </div>
     </div>
     <p v-if="loadError" class="text-label text-error">{{ loadError }}</p>
-    <span v-else-if="cadence" class="text-label text-on-surface-variant">{{ T.cadenceDesc[cadence] }}</span>
   </div>
 </template>
 

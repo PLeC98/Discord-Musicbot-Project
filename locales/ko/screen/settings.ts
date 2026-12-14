@@ -97,7 +97,6 @@ const recapAnnounce = {
   label: "알림 주기",
   desc: "새 리캡이 나오면 서버 목록 위 배너와 리캡 버튼의 점으로 알려요. 서버 채널의 공지와는 따로예요.",
   cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
-  cadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요.", quarter: "분기, 연간 리캡을 알려요.", year: "연간 리캡만 알려요.", off: "알리지 않아요." } as Record<string, string>,
   loadFailed: "새 리캡 알림 설정을 불러오지 못했어요.",
   failed: "새 리캡 알림 주기를 바꾸지 못했어요.",
 };

@@ -49,7 +49,7 @@ type NormalizeCard = { on: boolean; refusal: Code | null };
  * 서버 청취 기록 카드. 끄면 그 서버의 기록을 삭제한다. 켜고 끄기(POST .../settings/listening)와 시간대 저장(POST .../settings/listening/time-zone, 본문은 TimeZoneBody)의 응답도 같은 형식.
  * timeZone: 서버 통계의 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
  */
-/** 서버 청취 기록 카드. recapAnnounce: 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림. 화면은 따로 카드로 보인다. 청취 기록이 꺼져 있으면 바꿀 수 없다) */
+/** 서버 청취 기록 카드. recapAnnounce: 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림. 화면은 따로 카드로 보인다. 청취 기록이 꺼져 있으면 바꿀 수 없어 화면에서 숨긴다) */
 type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string; retention: number | null; recapAnnounce: RecapCadence };
 /** POST .../settings/listening/recap-announce, PUT /api/me/listening/recap-announce의 본문. cadence: 리캡 알림 주기 */
 type RecapAnnounceBody = { cadence: RecapCadence };
