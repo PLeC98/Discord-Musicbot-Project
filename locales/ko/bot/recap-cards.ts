@@ -60,7 +60,7 @@ const cards = {
     names: { crowd: "가장 많은 사람이 함께 들은 곡", dawn: "새벽의 곡", finished: "매번 끝까지 들은 곡" } as Record<string, string>,
     value: { crowd: (n: string) => `${n}명이 함께`, dawn: (n: string) => `새벽에 ${n}번`, finished: (n: string) => `${n}번 모두 끝까지` } as Record<string, (n: string) => string>,
   },
-  busiest: { title: "가장 붐빈 날", hour: (hour: number) => `가장 붐빈 시간 ${hour}시`, song: "그날 가장 많은 사람이 들은 곡" },
+  busiest: { title: "가장 많이 모여서 들은 날", people: (n: string) => `${n}명이 함께`, song: "그날 가장 오래 함께 들은 곡" },
   onlyOnce: { title: "딱 한 번 나온 곡", count: (n: string) => `${n}곡` },
   artistMonths: { title: "월별 1위 가수", month: (m: number) => `${m}월`, none: "기록 없음" },
 };

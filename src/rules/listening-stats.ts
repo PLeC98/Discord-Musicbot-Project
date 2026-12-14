@@ -46,7 +46,7 @@ type StatPlay = {
   request: RequestMeta | null;
   /** 라디오의 곡 구간(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간) */
   segments?: StatSegment[];
-  /** 동시 청취자의 최댓값(서버만, 리캡의 붐빈 날 카드) */
+  /** 동시 청취자의 최댓값(서버만, 리캡의 모여서 들은 날 카드와 상) */
   maxListeners?: number;
 };
 

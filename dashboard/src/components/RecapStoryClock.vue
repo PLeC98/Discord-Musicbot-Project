@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡 이야기의 가장 붐빈 날 페이지: 24시간 시계판이 그려지고 바늘이 가장 붐빈 시각으로 돌아가 멈추며 그 시각의 칸이 켜진다. 그 아래 큰 날짜와 시각, 그날 가장 많은 사람이 함께 들은 곡.
+<!-- 리캡 이야기의 가장 많이 모여서 들은 날 페이지: 24시간 시계판이 그려지고 바늘이 가장 많이 모인 시각으로 돌아가 멈추며 그 시각의 칸이 켜진다. 그 아래 큰 날짜와 시각, 모인 사람 수, 그날 가장 오래 함께 들은 곡.
      시각 숫자는 배경색 테두리를 둘러 켜진 칸 위에 걸려도 배경 위처럼 읽힌다 -->
 <template>
   <div class="flex flex-col gap-5">
@@ -17,7 +17,7 @@
       <circle cx="50" cy="50" r="3.5" class="fill-current" />
     </svg>
     <p class="story-pop text-6xl font-round font-semibold leading-none origin-bottom-left" style="--i: 4">{{ dayText }}</p>
-    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 5"><Icon name="schedule" :size="20" />{{ S.day.hour(card.hour) }}</p>
+    <p class="story-rise flex items-center gap-2 text-lg font-medium" style="--i: 5"><Icon name="schedule" :size="20" />{{ S.day.hour(card.hour, formatNumber(card.people)) }}</p>
     <div v-if="card.song" class="story-slide flex items-center gap-4 min-w-0" style="--i: 7">
       <ShapedArt :src="card.song.thumbnail" shape="cookie12" :sleeve="songName" class="size-20 shrink-0" />
       <div class="min-w-0">
@@ -33,13 +33,13 @@ import { computed } from "vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import StoryWords from "./StoryWords.vue";
-import { formatDate } from "../utils/locale.ts";
+import { formatDate, formatNumber } from "../utils/locale.ts";
 import type { RecapCard } from "../../../src/rules/listening-recap.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const C = text.bot.recapCards.cards;
 
-/** card: 가장 붐빈 날 카드 */
+/** card: 가장 많이 모여서 들은 날 카드 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "busiest" }> }>();
 
 /** 시계판의 눈금(시) */
@@ -49,7 +49,7 @@ const DAY_MS = 86_400_000;
 const dayText = computed(() => formatDate(props.card.day * DAY_MS, { month: "long", day: "numeric", timeZone: "UTC" }));
 const songName = computed(() => (props.card.song ? text.bot.labels.songTitle(props.card.song.title) : ""));
 
-// 가장 붐빈 시각의 칸(한 시간 = 15도 부채꼴)
+// 가장 많이 모인 시각의 칸(한 시간 = 15도 부채꼴)
 const wedge = computed(() => {
   const at = (deg: number) => [50 + 46 * Math.sin((deg * Math.PI) / 180), 50 - 46 * Math.cos((deg * Math.PI) / 180)].map((n) => n.toFixed(2)).join(" ");
   const from = props.card.hour * 15;

@@ -161,7 +161,7 @@ test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯�
         kind: "habits",
         cards: [
           { kind: "personality", type: "repeat", value: 0.6, metrics: { repeat: 0.6 } },
-          { kind: "busiest", day: 20000, dayListenerMs: HOUR, hour: 21, hourListenerMs: HOUR, song: long(0) },
+          { kind: "busiest", day: 20000, people: 6, hour: 21, song: long(0) },
           {
             kind: "milestones",
             items: [

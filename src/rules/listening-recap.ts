@@ -5,12 +5,12 @@
 // 장과 카드의 순서도 여기서 정한다. 대시보드와 디스코드는 받은 순서대로 그리기만 한다. 리캡 전체와 카드마다 최소 기준이 있어 못 채운 카드와 빈 장은 내지 않는다.
 // 연간 리캡은 저장해 두고 다음 해 비교에서 읽으므로 형식을 바꾸면 RECAP_VERSION을 올린다
 
-import { aggregate, counted, groupsOf, within, type StatEntry, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
+import { aggregate, counted, groupsOf, within, type StatEntry, type StatHour, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
 import { HOUR_MS } from "./listening.ts";
 import { recapBefore, recapRange, type Clock, type RecapPeriod } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
 
-const RECAP_VERSION = 3;
+const RECAP_VERSION = 4;
 
 /** 리캡이 열리는 청취 시간(ms). YouTube Music Recap의 연 10시간을 바탕으로 한다 */
 const OPEN_MS: Record<RecapPeriod["kind"], number> = { month: 2 * HOUR_MS, quarter: 5 * HOUR_MS, year: 10 * HOUR_MS };
@@ -35,8 +35,10 @@ const BROADCAST_DAYS = 2;
 /** 새로 들은 곡(카드, 성향의 새 곡 비율)을 따지려면 기록이 이만큼(기간 수) 앞서부터 있어야 한다. 기록을 켠 지 얼마 안 되면 늘 듣던 곡도 처음 듣는 곡으로 잡힌다 */
 const NEW_HISTORY: Record<RecapPeriod["kind"], number> = { month: 4, quarter: 2, year: 1 };
 
-/** 달력, 붐빈 날 카드에 필요한 들은 날 수 */
+/** 달력, 모여서 들은 날 카드에 필요한 들은 날 수 */
 const DAYS_MIN = 7;
+/** 모여서 들은 날 카드: 동시 청취자가 이 수 이상 모인 날이 있어야 한다 */
+const GATHER_MIN = 2;
 /** 성향 카드에 필요한 들은 날 수(기간마다). 적게 듣는 사람도 한 달에 며칠이면 성향을 받는다 */
 const PERSONALITY_DAYS: Record<RecapPeriod["kind"], number> = { month: 4, quarter: 8, year: 12 };
 /** 같이 들은 시간 카드에 필요한 시간(ms) */
@@ -85,7 +87,7 @@ type RecapCard =
   | { kind: "genres" | "decades"; shares: CoveredShares }
   | { kind: "artistMonths"; months: Array<{ m: number; artist: string | null; plays: number }> }
   | { kind: "personality"; type: Personality; value: number | null; metrics: Partial<Record<Exclude<Personality, "even">, number>> }
-  | { kind: "busiest"; day: number; dayListenerMs: number; hour: number; hourListenerMs: number; song: RecapEntry | null }
+  | { kind: "busiest"; day: number; people: number; hour: number; song: RecapEntry | null }
   | { kind: "milestones"; items: Milestone[] }
   | { kind: "together"; togetherMs: number; share: number }
   | { kind: "awards"; awards: Award[] }
@@ -281,7 +283,7 @@ function moveBroadcasts(chapters: RecapChapter[]): RecapChapter[] {
   return [...rest.slice(0, songs), chapters[at] as RecapChapter, ...rest.slice(songs)];
 }
 
-// 듣는 모습 장: 성향(근거 숫자), 가장 붐빈 날과 시간(서버), 마일스톤
+// 듣는 모습 장: 성향(근거 숫자), 가장 많이 모여서 들은 날(서버), 마일스톤
 function habitsChapter(at: At): RecapChapter {
   const { input, stats } = at;
   const cards = [stats.summary.days >= PERSONALITY_DAYS[input.period.kind] ? personalityCard(at) : null, input.personal ? null : busiestCard(at), milestonesCard(at)];
@@ -344,23 +346,40 @@ function milestonesCard({ input, stats, valid }: At): RecapCard | null {
   return items.length ? { kind: "milestones", items } : null;
 }
 
-// 가장 붐빈 날과 시(듣던 사람들의 시간 합이 가장 큰 날, 요일과 상관없는 시), 그날 가장 많은 사람이 함께 들은 곡
-function busiestCard({ input, stats, plays, hours }: At): RecapCard | null {
+// 가장 많이 모여서 들은 날: 동시 청취자가 가장 많았던 날(같으면 듣던 사람들의 시간 합이 큰 날, 그래도 같으면 이른 날).
+// 시각은 그날 동시 청취자가 가장 많았던 재생의 시작 시각, 곡은 그날 듣던 사람들의 시간 합이 가장 큰 곡(동시 청취자가 가장 많았던 재생의 곡은 awards 카드가 맡는다).
+// 서버 기록에는 누가 들었는지가 없어 그날 들은 사람 수는 셀 수 없다
+function busiestCard({ input, stats, valid, hours }: At): RecapCard | null {
   if (stats.summary.days < DAYS_MIN) return null;
-  const days = new Map<number, number>();
-  const byHour = new Array<number>(24).fill(0);
-  for (const h of hours) {
-    if (!within(h.hour, input)) continue;
-    const local = input.clock.local(h.hour);
-    days.set(local.day, (days.get(local.day) ?? 0) + h.listenerMs);
-    byHour[local.hour] = (byHour[local.hour] ?? 0) + h.listenerMs;
+  const inPeriod = hours.filter((h) => within(h.hour, input));
+  const gathered = gatheredDay(input.clock, valid, inPeriod);
+  if (!gathered || gathered.people < GATHER_MIN) return null;
+  const byPlay = new Map(valid.map((p) => [p.id, p]));
+  const bySong = new Map<StatEntry, number>();
+  for (const h of inPeriod) {
+    const play = input.clock.local(h.hour).day === gathered.day ? byPlay.get(h.playId) : undefined;
+    const song = play ? songOf(play, input.items.get(play.itemKey), stats) : null;
+    if (song) bySong.set(song, (bySong.get(song) ?? 0) + h.listenerMs);
   }
-  const [day, dayListenerMs] = [...days].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] ?? [0, 0];
-  if (!dayListenerMs) return null;
-  const hour = byHour.indexOf(Math.max(...byHour));
-  const crowded = plays.filter((p) => input.clock.local(p.startedAt).day === day && (p.maxListeners ?? 0) > 0).sort((a, b) => (b.maxListeners ?? 0) - (a.maxListeners ?? 0) || b.heardMs - a.heardMs)[0];
-  const song = crowded ? songOf(crowded, input.items.get(crowded.itemKey), stats) : null;
-  return { kind: "busiest", day, dayListenerMs, hour, hourListenerMs: byHour[hour] ?? 0, song: song ? entryOf(song) : null };
+  const song = [...bySong].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return { kind: "busiest", ...gathered, song: song ? entryOf(song) : null };
+}
+
+// 날마다 동시 청취자가 가장 많았던 재생(같으면 먼저 시작한 것)을 보고 가장 많이 모인 날을 고른다
+function gatheredDay(clock: Clock, valid: StatPlay[], hours: StatHour[]): { day: number; people: number; hour: number } | null {
+  const days = new Map<number, { people: number; at: number; listenerMs: number }>();
+  for (const p of valid) {
+    const day = clock.local(p.startedAt).day;
+    const people = p.maxListeners ?? 0;
+    const best = days.get(day);
+    if (!best || people > best.people) days.set(day, { people, at: p.startedAt, listenerMs: 0 });
+  }
+  for (const h of hours) {
+    const one = days.get(clock.local(h.hour).day);
+    if (one) one.listenerMs += h.listenerMs;
+  }
+  const [day, top] = [...days].sort((a, b) => b[1].people - a[1].people || b[1].listenerMs - a[1].listenerMs || a[0] - b[0])[0] ?? [];
+  return day === undefined || !top ? null : { day, people: top.people, hour: clock.local(top.at).hour };
 }
 
 // 함께 장: 같이 들은 시간, 상(서버)

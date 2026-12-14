@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 이전 같은 기간 비교, 마일스톤, 상
+// src/rules/listening-recap.ts: 리캡의 열림 기준, 장의 순서, 카드마다의 최소 기준, 이전 같은 기간 비교, 마일스톤, 모여서 들은 날, 상
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -185,7 +185,7 @@ test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 �
   ]);
 });
 
-test("서버 카드: 가장 붐빈 날과 그날의 곡, 딱 한 번 나온 곡, 자동재생으로 처음 나온 뒤 직접 넣은 곡, 상", () => {
+test("서버 카드: 가장 많이 모여서 들은 날과 그날의 곡, 딱 한 번 나온 곡, 자동재생으로 처음 나온 뒤 직접 넣은 곡, 상", () => {
   const { items, rows } = month();
   const once = ["e", "f", "g"].map((k) => item(`yt:${k}`, song(`한 번 ${k}`, k)));
   const extra = once.map((it, i) => played(`once${i}`, it.key, FROM + 3 * DAY + i * HOUR, 200_000, { maxListeners: 9 }));
@@ -194,7 +194,7 @@ test("서버 카드: 가장 붐빈 날과 그날의 곡, 딱 한 번 나온 곡,
   const dawn = Array.from({ length: 3 }, (_, i) => played(`dawn${i}`, "yt:c", FROM + (4 + i) * DAY + 3 * HOUR));
   const r = recapOf(input([...found, ...rows, ...extra, ...dawn], [...items, ...once]));
   const busiest = cardOf(r, "busiest");
-  assert.deepEqual([busiest?.day, busiest?.song?.title], [Math.floor((FROM + 3 * DAY) / DAY), "e"]);
+  assert.deepEqual([busiest?.day, busiest?.people, busiest?.hour, busiest?.song?.title], [Math.floor((FROM + 3 * DAY) / DAY), 9, 0, "e"]);
   assert.equal(cardOf(r, "onlyOnce")?.count, 3);
   assert.deepEqual(
     cardOf(r, "autoplayFound")?.entries.map((e) => e.title),
@@ -209,6 +209,22 @@ test("서버 카드: 가장 붐빈 날과 그날의 곡, 딱 한 번 나온 곡,
     ],
   );
   assert.equal(cardOf(recapOf(input(rows, items, { personal: true })), "awards"), undefined, "내 리캡에는 상이 없다");
+});
+
+test("가장 많이 모여서 들은 날: 동시 청취자가 가장 많은 날(같으면 듣던 사람들의 시간 합), 시각은 동시 청취자가 가장 많았던 재생의 시작, 곡은 그날 함께 가장 오래 들은 곡", () => {
+  const { items, rows } = month();
+  const alone = rows.map((r) => ({ ...r, play: { ...r.play, maxListeners: 1 } }));
+  assert.equal(cardOf(recapOf(input(alone, items)), "busiest"), undefined, "두 명 이상 모인 적이 없으면 카드를 내지 않는다");
+  const crowd = played("crowd", "yt:b", FROM + DAY + 22 * HOUR, 200_000, { maxListeners: 5 });
+  const long = played("long", "yt:c", FROM + DAY + 14 * HOUR, 200_000, { maxListeners: 2 });
+  long.hour.listenerMs = 10 * HOUR;
+  const busy = played("busy", "yt:d", FROM + 2 * DAY + 9 * HOUR, 200_000, { maxListeners: 4 });
+  busy.hour.listenerMs = 50 * HOUR;
+  const card = cardOf(recapOf(input([...rows, crowd, long, busy], items)), "busiest");
+  assert.deepEqual([card?.day, card?.people, card?.hour, card?.song?.title], [Math.floor((FROM + DAY) / DAY), 5, 22, "곡 2"], "함께 들은 시간이 더 긴 날보다 동시 청취자가 더 많은 날을 고른다");
+  busy.play.maxListeners = 5;
+  const tie = cardOf(recapOf(input([...rows, crowd, long, busy], items)), "busiest");
+  assert.deepEqual([tie?.day, tie?.hour, tie?.song?.title], [Math.floor((FROM + 2 * DAY) / DAY), 9, "곡 3"], "모인 사람 수가 같으면 듣던 사람들의 시간 합이 큰 날을 고른다");
 });
 
 test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 1위 가수, 새로 들은 곡(앞 기록이 온전할 때만), 작년 합계", () => {

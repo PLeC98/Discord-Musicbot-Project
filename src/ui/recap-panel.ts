@@ -186,7 +186,7 @@ const BLOCKS: BlockMaker = {
     const evidence = card.type !== "even" && card.value !== null ? (c.C.personality.evidence[card.type]?.(percent(card.value)) ?? null) : null;
     return heroBlock(c.C.personality.title, "recap_mood", c.C.personality.names[card.type] ?? card.type, [evidence]);
   },
-  busiest: (c, card) => heroBlock(c.C.busiest.title, "recap_day", `${c.d.date(card.day * DAY_MS, "UTC")}, ${c.d.hour(card.hour)}`, [card.song ? `${c.C.busiest.song}: ${nameOf(c.T, c.d, card.song, "song")}` : null], card.song?.thumbnail ?? null),
+  busiest: (c, card) => heroBlock(c.C.busiest.title, "recap_day", `${c.d.date(card.day * DAY_MS, "UTC")}, ${c.d.hour(card.hour)}, ${c.C.busiest.people(count(card.people))}`, [card.song ? `${c.C.busiest.song}: ${nameOf(c.T, c.d, card.song, "song")}` : null], card.song?.thumbnail ?? null),
   milestones: (c, card) =>
     inlineBlock(
       c.C.milestones.title,

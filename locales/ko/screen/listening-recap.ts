@@ -55,7 +55,7 @@ const story = {
     decades: "연대",
     months: "열두 달의 가수",
     personality: "듣는 성향",
-    day: "가장 붐빈 날",
+    day: "가장 많이 모여서 들은 날",
     milestones: "세운 기록",
     together: "함께 들은 시간",
     awards: "상",
@@ -111,7 +111,7 @@ const story = {
   bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
   months: "열두 달의 가수는",
   personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
-  day: { pre: "가장 붐빈 날은", hour: (hour: number) => `그날 ${hour}시가 가장 붐볐어요` },
+  day: { pre: "가장 많이 모여서 들은 날은", hour: (hour: number, people: string) => `${hour}시에 ${people}명이 함께 들었어요` },
   milestones: (period: string) => `${period}에 세운 기록은`,
   /** 상 페이지의 뜸(기간 종류마다) */
   awards: { month: "이달의 상은", quarter: "이번 분기의 상은", year: "올해의 상은" } as Record<string, string>,
