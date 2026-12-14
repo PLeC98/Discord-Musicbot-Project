@@ -6,11 +6,10 @@
 import { span } from "./labels.ts";
 import { josa } from "../../../src/infra/josa.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
-import type { RecapCadence } from "../../../src/rules/recap-announce.ts";
 
-// 기간 이름(2026년 10월, 2026년 4분기, 2026년)과 공지 버튼의 짧은 이름(연간, 4분기, 12월)
+// 기간 이름(2026년 10월, 2026년 4분기, 2026년)과 공지 버튼의 짧은 이름(10월, 4분기, 2026년)
 const periodName = (p: RecapPeriod) => (p.kind === "month" ? `${p.y}년 ${p.m}월` : p.kind === "quarter" ? `${p.y}년 ${p.q}분기` : `${p.y}년`);
-const shortName = (p: RecapPeriod) => (p.kind === "month" ? `${p.m}월` : p.kind === "quarter" ? `${p.q}분기` : "연간");
+const shortName = (p: RecapPeriod) => (p.kind === "month" ? `${p.m}월` : p.kind === "quarter" ? `${p.q}분기` : `${p.y}년`);
 // 함께 끝난 기간은 짧은 것부터 지난달, 지난 분기, 2026년. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다
 const recentName = (p: RecapPeriod) => (p.kind === "month" ? "지난달" : p.kind === "quarter" ? "지난 분기" : `${p.y}년`);
 function together(list: readonly RecapPeriod[]) {
@@ -91,13 +90,16 @@ const detail = () => ({
   span: (ms: number) => span(ms / 1000),
 });
 
-/** 리캡 공지(서버의 공지 주기마다 알림 채널에 한 번). name은 panel().periods의 이름, command는 /setting 명령 멘션 */
+/** 리캡 공지(서버의 공지 주기마다 알림 채널에 한 번). body는 알리는 기간 중 가장 긴 것의 종류마다, command는 /setting 명령 멘션 */
 const notice = () => ({
-  title: (name: string) => `${name} 리캡이 준비됐어요`,
-  body: "이 서버에서 함께 들은 곡과 가수, 장르를 돌아봐요.\n버튼을 누르면 나에게만 보여요.",
-  /** 리캡 보기 버튼. 기간이 여럿이면 기간마다 하나 */
-  open: (list: readonly RecapPeriod[], p: RecapPeriod) => (list.length === 1 ? "리캡 보기" : `${shortName(p)} 리캡`),
-  footer: (cadence: Exclude<RecapCadence, "off">, command: string) => `${{ month: "매달", quarter: "분기마다", year: "매년" }[cadence]} 보내는 공지예요. ${command}에서 주기를 바꾸거나 끌 수 있어요.`,
+  title: "리캡이 준비됐어요",
+  body: { month: "지난 한 달간 어떤 곡들과 함께했는지 돌아보세요.", quarter: "지난 분기, 어떤 곡들과 함께했는지 돌아보세요.", year: "음악과 함께한 한 해를 돌아보세요." },
+  /** 버튼 묶음의 이름(내 리캡, 서버 리캡) */
+  me: "개인 리캡",
+  guild: "서버 리캡",
+  /** 기간마다의 리캡 보기 버튼 */
+  open: (p: RecapPeriod) => `${shortName(p)} 리캡`,
+  footer: (command: string) => `리캡 내용은 나에게만 보여요. ${command}에서 공지 전송 주기를 바꾸거나 끌 수 있어요.`,
 });
 
 export { panel, detail, notice };

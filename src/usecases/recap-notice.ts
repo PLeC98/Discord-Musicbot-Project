@@ -41,7 +41,7 @@ async function sendRecapNotice(guild: Guild, opened: readonly RecapPeriod[], cha
   if (!claimed.length) return;
   const periods = wanted.filter((p) => claimed.includes(recapKey(p)));
   try {
-    await channel.send(post(recapNoticeView(guild.id, periods, cadence)));
+    await channel.send(post(recapNoticeView(guild.id, periods)));
     log.info(L.player.recapNoticeSent({ guild: labelOf(guild), channel: channel.id, periods: claimed.join(", ") }));
   } catch (error) {
     log.warn(L.player.recapNoticeFailed({ guild: labelOf(guild), error: messageOf(error) }));

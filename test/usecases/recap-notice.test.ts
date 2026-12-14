@@ -46,9 +46,13 @@ test("한 기간 한 번: 보낸 뒤에는 다시 불러도(같은 DB) 보내지
   await sendRecapNotice(guildOf("g1"), YEAR, async () => channel);
   await sendRecapNotice(guildOf("g1"), YEAR, async () => channel);
   assert.equal(sent.length, 1);
-  assert.match(JSON.stringify(sent[0]), /2026년 리캡이 준비됐어요/);
-  assert.match(JSON.stringify(sent[0]), /recap:open:guild:year:2026/, "누른 사람에게 그 해의 서버 리캡을 여는 버튼");
-  assert.match(JSON.stringify(sent[0]), /매달 보내는 공지예요/);
+  const first = JSON.stringify(sent[0]);
+  assert.match(first, /리캡이 준비됐어요/);
+  assert.match(first, /음악과 함께한 한 해를 돌아보세요/, "가장 긴 기간이 해면 한 해의 글");
+  assert.match(first, /recap:open:me:year:2026/, "누른 사람에게 그 해의 내 리캡을 여는 버튼");
+  assert.match(first, /recap:open:guild:year:2026/, "누른 사람에게 그 해의 서버 리캡을 여는 버튼");
+  assert.match(first, /2026년 리캡/);
+  assert.match(first, /공지 전송 주기를 바꾸거나 끌 수 있어요/);
   await sendRecapNotice(guildOf("g1"), [{ kind: "month", y: 2027, m: 1 }], async () => channel);
   assert.equal(sent.length, 2);
 });
@@ -59,10 +63,14 @@ test("함께 끝난 기간은 한 메시지에 기간마다 버튼 하나, 이�
   await sendRecapNotice(guildOf("g7"), JANUARY, async () => channel);
   assert.equal(sent.length, 2);
   const second = JSON.stringify(sent[1]);
-  assert.match(second, /지난달과 지난 분기 리캡이 준비됐어요/);
-  assert.doesNotMatch(second, /recap:open:guild:year:2026/, "이미 보낸 연간 리캡은 빠진다");
-  assert.match(second, /recap:open:guild:quarter:2026-4/);
-  assert.match(second, /recap:open:guild:month:2026-12/);
+  assert.match(second, /지난 분기, 어떤 곡들과 함께했는지 돌아보세요/, "남은 것 중 가장 긴 기간이 분기");
+  assert.doesNotMatch(second, /:year:2026/, "이미 보낸 연간 리캡은 빠진다");
+  for (const scope of ["me", "guild"]) {
+    assert.match(second, new RegExp(`recap:open:${scope}:quarter:2026-4`));
+    assert.match(second, new RegExp(`recap:open:${scope}:month:2026-12`));
+  }
+  assert.match(second, /4분기 리캡/);
+  assert.match(second, /12월 리캡/);
 });
 
 test("보내지 못하면 기록을 풀어 다음 계산 때 다시 보낸다", async () => {
@@ -107,6 +115,6 @@ test("서버의 공지 주기를 따른다: 매년이면 분기와 달은 보내
   await guildSettings.setRecapAnnounce("g5", "quarter");
   await sendRecapNotice(guildOf("g5"), JANUARY, async () => channel);
   assert.equal(sent.length, 1, "분기마다면 연간과 분기");
-  assert.match(JSON.stringify(sent[0]), /지난 분기와 2026년 리캡이 준비됐어요/);
-  assert.match(JSON.stringify(sent[0]), /분기마다 보내는 공지예요/);
+  assert.match(JSON.stringify(sent[0]), /recap:open:guild:quarter:2026-4/);
+  assert.doesNotMatch(JSON.stringify(sent[0]), /month:2026-12/, "달은 빠진다");
 });
