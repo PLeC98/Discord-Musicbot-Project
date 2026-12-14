@@ -173,6 +173,7 @@ test("새로 들은 곡과 가수는 곡 줄과 가수 줄 기준으로 비교�
     ["YOASOBI"],
   );
   assert.equal(cardOf(r, "personality")?.metrics.discover, 0, "라디오 방송 재생과, 전에 들은 곡의 새 영상은 새로 들은 곡이 아니다");
+  assert.equal(cardOf(r, "personality")?.metrics.repeat, 1, "상위 다섯 곡의 비중은 라디오 구간까지 센 곡 재생 수를 분모로 한다");
 });
 
 test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 딱 떨어지는 기준값과 넘긴 때", () => {
