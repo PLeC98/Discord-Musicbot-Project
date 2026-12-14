@@ -4,20 +4,13 @@
 // /recap 패널의 문구(서버 리캡, 내 리캡). 카드의 값은 rules/listening-recap이 내고, 상세 보기의 카드 제목과 근거 문장은 recap-cards(대시보드와 같이 쓴다)
 
 import { span } from "./labels.ts";
-import { josa } from "../../../src/infra/josa.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 
 // 기간 이름(2026년 10월, 2026년 4분기, 2026년)과 공지 버튼의 짧은 이름(10월, 4분기, 2026년)
 const periodName = (p: RecapPeriod) => (p.kind === "month" ? `${p.y}년 ${p.m}월` : p.kind === "quarter" ? `${p.y}년 ${p.q}분기` : `${p.y}년`);
 const shortName = (p: RecapPeriod) => (p.kind === "month" ? `${p.m}월` : p.kind === "quarter" ? `${p.q}분기` : `${p.y}년`);
-// 함께 끝난 기간은 짧은 것부터 지난달, 지난 분기, 2026년. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다
+// 함께 끝난 기간은 2026년, 지난 분기, 지난달. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다
 const recentName = (p: RecapPeriod) => (p.kind === "month" ? "지난달" : p.kind === "quarter" ? "지난 분기" : `${p.y}년`);
-function together(list: readonly RecapPeriod[]) {
-  const names = list.map(recentName).reverse();
-  const last = names.pop() ?? "";
-  const before = names.pop() ?? "";
-  return `${names.map((name) => `${name}, `).join("")}${before}${josa(before, "과")} ${last}`;
-}
 
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
@@ -26,8 +19,8 @@ const panel = () => ({
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
-  /** 함께 알리는 기간들의 이름(list는 해, 분기, 달 차례): 2026년 10월, 지난달과 지난 분기, 지난달, 지난 분기와 2026년 */
-  periods: (list: readonly RecapPeriod[]) => (list.length === 1 && list[0] ? periodName(list[0]) : together(list)),
+  /** 함께 알리는 기간들의 이름(list는 해, 분기, 달 차례): 2026년 10월, 지난 분기, 지난달, 2026년, 지난 분기, 지난달 */
+  periods: (list: readonly RecapPeriod[]) => (list.length === 1 && list[0] ? periodName(list[0]) : list.map(recentName).join(", ")),
   ongoing: "지금까지",
   /** 기간 종류 버튼 */
   kinds: { month: "월간", quarter: "분기", year: "연간" },

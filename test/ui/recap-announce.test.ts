@@ -27,17 +27,17 @@ test("열린 리캡은 기간과 /recap을 적은 작은 줄, 함께 끝난 기�
   assert.match(line ?? "", /2026년 10월 리캡이 준비됐어요/);
   assert.match(line ?? "", /\/recap/);
   setGuildAnnounce("g1", JANUARY);
-  assert.match(announceLine(T, "g1") ?? "", /지난달, 지난 분기와 2026년 리캡이 준비됐어요/);
+  assert.match(announceLine(T, "g1") ?? "", /2026년, 지난 분기, 지난달 리캡이 준비됐어요/);
 });
 
-test("서버의 공지 주기를 따른다: 분기마다면 달은 빠지고, 끄면 줄이 없다", async () => {
+test("서버의 공지 주기는 알릴지만 가른다: 알리면 함께 끝난 기간 모두, 끄면 줄이 없다", async () => {
   setGuildAnnounce("g3", JANUARY);
-  await guildSettings.setRecapAnnounce("g3", "quarter");
-  assert.match(announceLine(T, "g3") ?? "", /지난 분기와 2026년 리캡이 준비됐어요/);
-  await guildSettings.setRecapAnnounce("g3", "year");
-  assert.match(announceLine(T, "g3") ?? "", /2026년 리캡이 준비됐어요/);
+  for (const cadence of ["quarter", "year"] as const) {
+    await guildSettings.setRecapAnnounce("g3", cadence);
+    assert.match(announceLine(T, "g3") ?? "", /-# 2026년, 지난 분기, 지난달 리캡이 준비됐어요/, cadence);
+  }
   setGuildAnnounce("g3", [{ kind: "month", y: 2026, m: 10 }]);
-  assert.equal(announceLine(T, "g3"), null, "매년이면 월간 리캡은 알리지 않는다");
+  assert.equal(announceLine(T, "g3"), null, "매년이면 달만 끝난 때는 알리지 않는다");
   setGuildAnnounce("g3", JANUARY);
   await guildSettings.setRecapAnnounce("g3", "off");
   assert.equal(announceLine(T, "g3"), null);
