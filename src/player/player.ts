@@ -148,7 +148,7 @@ function endFactsOf(pb: CurrentPlayback | null, reason: string, positionMs: numb
   };
 }
 
-// 라이브러리는 Idle로 가며 재생 스트림을 부순다. 끝까지 읽힌 스트림은 부서져도 끝난 것으로 남는다
+// 라이브러리는 Idle로 가며 재생 스트림을 파기한다. 끝까지 읽힌 스트림은 파기돼도 끝난 것으로 남는다
 const streamEndedOf = (pb: CurrentPlayback | null) => pb?.resource?.playStream?.readableEnded ?? true;
 
 // 패킷 공급이 끊겨 멈췄을 때 남길 입력 상태. 버티는 시간(MAX_MISSED_FRAMES)이 맞는지 볼 근거다.

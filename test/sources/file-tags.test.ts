@@ -101,7 +101,7 @@ test("스트림: 헤더까지만 받고 끊는다. 끝이 없는 응답이어도
     const tags = await fromStream(stream, LIMITS);
     assert.equal(tags?.title, "노래 제목", name);
     assert.ok(sent.bytes < bytes.length, `${name}: ${sent.bytes} / ${bytes.length}만 받는다`);
-    assert.ok(sent.destroyed, `${name}: 다 읽으면 스트림을 부순다`);
+    assert.ok(sent.destroyed, `${name}: 다 읽으면 스트림을 파기한다`);
   }
   const mp3 = await fromStream(trickle(fs.readFileSync(at("a.mp3"))).stream, LIMITS);
   assert.ok(sameCover(mp3?.picture?.data), "앨범 아트");

@@ -257,7 +257,7 @@ playerEvents.on("disposed", (player) => registryOf(player)?.forget(player));
 
 // 협력 모듈 가짜. 플레이어의 바깥 경계(createVoice, createPersistence, createWarmer)로 넘긴다
 // 붙은 것으로 둔 연결. 테스트는 emit으로 상태를 흉내 낸다
-// 부순 방식(leave: 나가기 요청, stay: 채널에 남음)을 destroyed에 적는다
+// 파기한 방식(leave: 나가기 요청, stay: 채널에 남음)을 destroyed에 적는다
 const fakeConnection = () =>
   Object.assign(new EventEmitter(), {
     state: { status: "ready" },

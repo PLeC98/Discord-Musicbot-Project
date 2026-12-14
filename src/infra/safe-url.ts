@@ -185,7 +185,7 @@ async function sendHop(request: HttpRequest, outgoing: Outgoing): Promise<Incomi
 
 /**
  * 가드된 요청 + 수동 리다이렉트 루프. 각 홉을 재검증, 핀 접속한다.
- * 호출부가 응답 본문을 다 쓰거나 부순 뒤 agent.destroy() 한다.
+ * 호출부가 응답 본문을 다 쓰거나 파기한 뒤 agent.destroy() 한다.
  * headers: 덧붙일 헤더(Range). signal: 응답 헤더가 오기 전에 취소되면 그 사유로 예외를 던진다
  */
 async function guardedRequest(method: "HEAD" | "GET", rawUrl: string, { request = send, lookup }: RequestDeps = {}, { timeoutMs = method === "HEAD" ? HEAD_TIMEOUT_MS : GET_TIMEOUT_MS, headers = {}, signal, allowUrl }: { timeoutMs?: number; headers?: Record<string, string>; signal?: AbortSignal; allowUrl?: (url: URL) => boolean } = {}) {

@@ -846,7 +846,7 @@ test("버리기(세션 저장): 먼저 저장하고, 똑같이 비우고 끊되 
   assert.equal(p.connection, null);
 });
 
-test("버리기: 연결을 부수고 플레이어가 쥔 것(패널 참조 포함)을 전부 놓는다", async () => {
+test("버리기: 연결을 파기하고 플레이어가 쥔 것(패널 참조 포함)을 전부 놓는다", async () => {
   const p = h.makePlayer();
   const seen = embeds(p);
   let destroyed = 0;

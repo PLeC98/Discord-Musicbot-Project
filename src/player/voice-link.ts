@@ -219,7 +219,7 @@ class VoiceLink {
     });
   }
 
-  // 연결의 전이, 오류를 듣는다. 옛 연결은 부수기 전에 리스너를 떼므로(_detach) 여기로 오는 것은 지금 연결의 소식이다
+  // 연결의 전이, 오류를 듣는다. 옛 연결은 파기하기 전에 리스너를 떼므로(_detach) 여기로 오는 것은 지금 연결의 소식이다
   // 연결은 라이브러리가 쏜다. 이 서버의 문맥에 묶어 새어 나온 오류가 이 서버로 돌아오게 한다(infra/guild-context)
   _watch(connection: VoiceConnection) {
     const guildId = this.player.guild.id;
@@ -290,7 +290,7 @@ class VoiceLink {
   }
 
   // 봇이 이미 채널에서 빠졌다(스테이지 종료 등). 라이브러리는 4014가 아닌 닫힘이면 같은 채널로 다시 참가하므로(잠깐 청중으로 들어갔다 나온다)
-  // 이 리스너가 먼저 도는 동안 나가기 요청 없이 부순다. 봇은 디스코드가 이미 채널에서 뺐다
+  // 이 리스너가 먼저 도는 동안 나가기 요청 없이 파기한다. 봇은 디스코드가 이미 채널에서 뺐다
   _noRejoin(networking: object, code: number) {
     const connection = this.player.connection;
     if (this.state !== "closed" || code === DO_NOT_RECONNECT || !connection) return;
@@ -298,8 +298,8 @@ class VoiceLink {
     connection.destroy(false);
   }
 
-  // 라이브러리는 4014가 아닌 닫힘마다 쉬지 않고 같은 채널로 다시 참가한다(다시 붙지 말라는 4021 요청 제한에도). 이 리스너가 라이브러리보다 먼저 돌 때 부순다.
-  // 상태 리스너 안에서 부수면 라이브러리가 바꾼 상태의 어댑터를 읽다 예외를 던진다. 부서짐은 _onStateChange가 복구로 넘기고, 복구 중이면 다음 시도가 새로 참가한다
+  // 라이브러리는 4014가 아닌 닫힘마다 쉬지 않고 같은 채널로 다시 참가한다(다시 붙지 말라는 4021 요청 제한에도). 이 리스너가 라이브러리보다 먼저 돌 때 파기한다.
+  // 상태 리스너 안에서 파기하면 라이브러리가 바꾼 상태의 어댑터를 읽다 예외를 던진다. 파기됨은 _onStateChange가 복구로 넘기고, 복구 중이면 다음 시도가 새로 참가한다
   _capRejoins(networking: object, code: number) {
     const connection = this.player.connection;
     if (this.state === "closed" || this.state === "idle" || code === DO_NOT_RECONNECT || !connection) return;
@@ -379,7 +379,7 @@ class VoiceLink {
 
   /** 연결을 재연결한다. 붙어 있거나 끊겨 기다리는 중일 때만 받는다(이미 복구 중, 끝남, 붙는 중이면 아무것도 안 한다) */
   recover(why: LogText) {
-    // 붙는 중에 부서지면 connect()가 실패를 받는다
+    // 붙는 중에 파기되면 connect()가 실패를 받는다
     if (this.state !== "ready" && this.state !== "waiting") return;
     this._clearWait();
     this.state = "recovering";
@@ -476,7 +476,7 @@ class VoiceLink {
     return !this.reattachRefused && (at === undefined || at === this.player.voiceChannel?.id);
   }
 
-  // 받아 둔 음성 서버 정보로 음성 서버에 재연결을 시작한다. 시작했으면 true(정보가 없거나 부서진 연결이면 라이브러리가 아무것도 하지 않는다)
+  // 받아 둔 음성 서버 정보로 음성 서버에 재연결을 시작한다. 시작했으면 true(정보가 없거나 파기된 연결이면 라이브러리가 아무것도 하지 않는다)
   _reattach(connection: VoiceConnection) {
     connection.configureNetworking();
     return connection.state.status === VoiceConnectionStatus.Connecting;
@@ -733,7 +733,7 @@ class VoiceLink {
     this._clearUnstick();
   }
 
-  // 지금 연결을 떼어 비우고 돌려준다. 리스너를 먼저 떼어 부서지는 연결이 전이를 알리지 않게 한다
+  // 지금 연결을 떼어 비우고 돌려준다. 리스너를 먼저 떼어 파기되는 연결이 전이를 알리지 않게 한다
   _detach() {
     const connection = this.player.connection;
     this.player.connection = null;
@@ -741,7 +741,7 @@ class VoiceLink {
     return connection;
   }
 
-  // 지금 연결을 떼어 부순다. 붙기에 실패했으면 나가기 요청을 보내고, 재연결 전이면 보내지 않는다(보내면 디스코드가 봇을 채널에서 뺀다)
+  // 지금 연결을 떼어 파기한다. 붙기에 실패했으면 나가기 요청을 보내고, 재연결 전이면 보내지 않는다(보내면 디스코드가 봇을 채널에서 뺀다)
   _drop({ leave }: { leave: boolean }) {
     const connection = this._detach();
     if (!connection || connection.state.status === VoiceConnectionStatus.Destroyed) return;
@@ -768,14 +768,14 @@ class VoiceLink {
     }
   }
 
-  /** 연결을 부수고 채널에서 나간다. 로그 없이 나가면 왜 나갔는지 나중에 알 수 없으므로 원인을 남긴다 */
+  /** 연결을 파기하고 채널에서 나간다. 로그 없이 나가면 왜 나갔는지 나중에 알 수 없으므로 원인을 남긴다 */
   disconnect(reason: LogText = L.voice.reasonCleanup()) {
     this.stop();
     this.state = "closed";
     const connection = this._detach();
     if (!connection) return;
     try {
-      // 이미 부순 연결(채널에서 빠진 뒤 다시 참가하지 않게 부숨)이면 채널에서도 이미 빠졌다
+      // 이미 파기한 연결(채널에서 빠진 뒤 다시 참가하지 않게 파기함)이면 채널에서도 이미 빠졌다
       if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
       log.info(L.voice.channelLeft({ channel: this._label(), reason }));
     } catch (error) {

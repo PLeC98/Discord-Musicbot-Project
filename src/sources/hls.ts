@@ -126,7 +126,7 @@ async function collect(body: Readable, { signal, slice, progress }: { signal?: A
 }
 
 /**
- * 구간 없는 세그먼트를 모은다. 끝나면 { done }, GATHER_MAX_BYTES를 넘거나 GATHER_MAX_MS가 지나면 본문을 멈추고(부수지 않는다) 모은 앞부분 { head }.
+ * 구간 없는 세그먼트를 모은다. 끝나면 { done }, GATHER_MAX_BYTES를 넘거나 GATHER_MAX_MS가 지나면 본문을 멈추고(파기하지 않는다) 모은 앞부분 { head }.
  * 청크마다 progress. signal이 끊으면 본문을 강제로 닫고 그 사유로 reject 한다
  */
 function gather(body: Readable, signal: AbortSignal, progress: () => void): Promise<{ done: Buffer } | { head: Buffer }> {

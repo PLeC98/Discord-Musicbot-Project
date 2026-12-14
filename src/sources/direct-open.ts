@@ -65,7 +65,7 @@ function readHead(stream: Readable, want: number): Promise<{ head: Buffer; ended
 
 /** 읽은 앞부분을 되돌려 넣은 본문. 헤더, 상태를 그대로 단다 */
 function withHead(source: AudioStream, head: Buffer, ended: boolean): AudioStream {
-  // 본문을 부수면 원본(연결)도 그 자리에서 부순다
+  // 본문을 파기하면 원본(연결)도 그 자리에서 파기한다
   const passing = new PassThrough({
     destroy(error, callback) {
       source.destroy();

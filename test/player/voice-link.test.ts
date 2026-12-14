@@ -19,7 +19,7 @@ import sink from "../../src/infra/log/sink.ts";
 import { writeAuditReason } from "../../src/player/events.ts";
 import { testText } from "../helpers/log-text.ts";
 
-// 가짜 연결. 부순 방식, 구독한 것, 재연결한 곳을 적는다
+// 가짜 연결. 파기한 방식, 구독한 것, 재연결한 곳을 적는다
 class FakeConnection extends EventEmitter {
   // 게이트웨이로 보낸 것(참가, 나가기)
   sent: unknown[] = [];
@@ -157,7 +157,7 @@ test("붙기: 새 연결을 만들어 오디오 플레이어를 구독시키고 
   assert.equal(link.isAlive(), true);
 });
 
-test("붙기: Ready가 안 오면 연결을 부수고 idle로 돌아가 예외를 던진다", async () => {
+test("붙기: Ready가 안 오면 연결을 파기하고 idle로 돌아가 예외를 던진다", async () => {
   const { link, player } = setup();
   joinWorks = [false];
   await assert.rejects(link.connect(), { code: "voice-failed" }, "호출부가 음성 접속 실패로 알리게");
@@ -274,7 +274,7 @@ test("붙은 채 다시 붙기의 시간 한도는 하나이고, 끊김, 정리�
 
 // ── 우리가 재연결하기 ──
 
-test("부서짐, 오류: 붙어 있다가 부서지거나 오류가 나면 재연결하고 끊긴 위치에서 이어 튼다", async () => {
+test("파기됨, 오류: 붙어 있다가 파기되거나 오류가 나면 재연결하고 끊긴 위치에서 이어 튼다", async () => {
   const broken = await ready();
   broken.conn().to(VoiceConnectionStatus.Destroyed);
   await until(() => broken.steps.length > 0, "이어 틀기");
@@ -316,7 +316,7 @@ test("재연결: 디스코드가 봇을 이 채널에 있다고 보거나 묻지
   }
 });
 
-test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보가 없으면, 옛 연결을 리스너를 떼고 나가기 요청 없이 부순 뒤 새로 참가한다. 옛 연결이 늦게 알린 것은 보지 않는다", async () => {
+test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보가 없으면, 옛 연결을 리스너를 떼고 나가기 요청 없이 파기한 뒤 새로 참가한다. 옛 연결이 늦게 알린 것은 보지 않는다", async () => {
   for (const variant of ["빠짐", "정보 없음"]) {
     const { link, conn } = await ready(variant === "빠짐" ? { atDiscord: null } : {});
     const old = conn();
@@ -328,7 +328,7 @@ test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보
     assert.equal(old.listenerCount("stateChange"), 0);
     old.emit("stateChange", { status: "ready" }, { status: VoiceConnectionStatus.Destroyed });
     await sleep(10);
-    assert.equal(joins.length, 2, "옛 연결의 부서짐으로 또 재연결하지 않는다");
+    assert.equal(joins.length, 2, "옛 연결이 파기됐다고 또 재연결하지 않는다");
     joins.length = 0;
   }
 });
@@ -509,7 +509,7 @@ test("스테이지에서 빠졌다: 음성 서버가 모두를 끊었으면(4022
   assert.deepEqual(await leave({}), ["dispose:remove:disconnected:stage-disconnect"]);
 });
 
-test("채널에서 빠진 뒤 음성 서버가 닫히면(4014가 아님) 라이브러리가 같은 채널로 다시 참가하기 전에 나가기 요청 없이 부순다", async () => {
+test("채널에서 빠진 뒤 음성 서버가 닫히면(4014가 아님) 라이브러리가 같은 채널로 다시 참가하기 전에 나가기 요청 없이 파기한다", async () => {
   const s = await ready();
   s.player.voiceChannel = { id: "vc1", name: "무대", type: ChannelType.GuildStageVoice } as typeof s.player.voiceChannel;
   const net = new EventEmitter();
@@ -849,7 +849,7 @@ test("이미 청중인 채로 붙으면(이어받기, 복원) 붙은 뒤 사유�
 
 // ── 정리 ──
 
-test("release: 나감 메시지 없이 부수고 닫는다. disconnect: 나감 메시지를 보내며 부순다", async () => {
+test("release: 나감 메시지 없이 파기하고 닫는다. disconnect: 나감 메시지를 보내며 파기한다", async () => {
   const stay = await ready();
   const c = stay.conn();
   stay.link.release(testText("종료"));

@@ -156,7 +156,7 @@ class ChunkedReader {
   first: Readable | null; // 아직 읽기 시작하지 않은 첫 응답
   verifying: boolean; // 첫 바이트를 확인하기 전(expectStart를 줬을 때). 그동안은 열림을 알리지 않는다
   probe: Buffer[] = []; // 확인하려고 모으는 첫 바이트
-  firstBody: Readable | null = null; // 읽는 중인 첫 응답(끝나거나 끊기면 부순다)
+  firstBody: Readable | null = null; // 읽는 중인 첫 응답(끝나거나 끊기면 파기한다)
   stallTimer: NodeJS.Timeout | undefined;
   wakeRoom: (() => void) | null = null;
 
@@ -270,7 +270,7 @@ class ChunkedReader {
   }
 
   // 큐가 청크 하나와 여유분을 넘을 때 걸린다(Range를 무시한 200 응답).
-  // 파일 전체를 메모리에 올리지 않도록 줄이 빌 때까지 기다린다. 기다리는 사이 스트림이 부서졌으면 false
+  // 파일 전체를 메모리에 올리지 않도록 줄이 빌 때까지 기다린다. 기다리는 사이 스트림이 파기됐으면 false
   async waitForRoom() {
     clearTimeout(this.stallTimer);
     await new Promise<void>((resolve) => (this.wakeRoom = resolve));
