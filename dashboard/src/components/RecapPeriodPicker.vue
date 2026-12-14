@@ -7,17 +7,19 @@
 <template>
   <div class="flex flex-col gap-4 min-h-0">
     <div v-if="kinds" class="flex gap-0.5" role="radiogroup" :aria-label="H.period">
-      <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="segment(kind === one, i, RECAP_KINDS.length)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}</button>
+      <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="segment(kind === one, i, RECAP_KINDS.length)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></button>
     </div>
 
     <section class="flex flex-col gap-2" :aria-label="S.cover.pickPeriod">
       <div v-if="kind !== 'year'" class="flex items-center gap-2">
-        <button type="button" :class="iconButton(40)" :disabled="!before" :aria-label="S.cover.prevYear" v-tooltip="S.cover.prevYear" @click.stop="year = before ?? year"><Icon name="chevron_right" class="rotate-180" /></button>
+        <button type="button" :class="iconButton(40)" :disabled="!before" :aria-label="S.cover.prevYear" v-tooltip="S.cover.prevYear" @click.stop="year = before ?? year"><Icon name="chevron_right" class="rotate-180" /><span v-if="freshYears.some((y) => y < year)" :class="CORNER" role="img" :aria-label="A.dot"></span></button>
         <p class="flex-1 text-center text-base font-semibold nums">{{ P.year(year) }}</p>
-        <button type="button" :class="iconButton(40)" :disabled="!after" :aria-label="S.cover.nextYear" v-tooltip="S.cover.nextYear" @click.stop="year = after ?? year"><Icon name="chevron_right" /></button>
+        <button type="button" :class="iconButton(40)" :disabled="!after" :aria-label="S.cover.nextYear" v-tooltip="S.cover.nextYear" @click.stop="year = after ?? year"><Icon name="chevron_right" /><span v-if="freshYears.some((y) => y > year)" :class="CORNER" role="img" :aria-label="A.dot"></span></button>
       </div>
       <div class="grid gap-1" :class="kind === 'year' ? 'grid-cols-3' : 'grid-cols-4'">
-        <button v-for="cell in cells" :key="cell.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-38" :class="cell.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" :disabled="!cell.open" :aria-pressed="cell.key === periodKey" @click.stop="emit('period', cell.key)">{{ cell.label }}</button>
+        <button v-for="cell in cells" :key="cell.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-38 inline-flex items-center justify-center gap-1.5" :class="cell.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" :disabled="!cell.open" :aria-pressed="cell.key === periodKey" @click.stop="emit('period', cell.key)">
+          {{ cell.label }}<span v-if="fresh?.has(cell.key)" :class="DOT" role="img" :aria-label="A.dot"></span>
+        </button>
       </div>
     </section>
   </div>
@@ -33,12 +35,13 @@ import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const H = text.listeningRecap.head;
 const P = text.listeningRecap.periods;
+const A = text.listeningRecap.announce;
 
 /**
  * kind, periodKey: 고른 기간 종류와 기간, choices: 기록이 있어 고를 수 있는 기간,
- * kinds: 기간 종류도 표시한다(표지의 레이어는 표지에 종류 버튼이 있어 기간만)
+ * kinds: 기간 종류도 표시한다(표지의 레이어는 표지에 종류 버튼이 있어 기간만), fresh: 점을 붙일 안 본 새 리캡의 기간 키
  */
-const props = defineProps<{ kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[]; kinds?: boolean }>();
+const props = defineProps<{ kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[]; kinds?: boolean; fresh?: ReadonlySet<string> }>();
 /** kind, period: 고른 것 */
 const emit = defineEmits<{ kind: [kind: RecapPeriod["kind"]]; period: [key: string] }>();
 
@@ -50,6 +53,12 @@ const year = ref(picked.value?.y ?? new Date().getFullYear());
 watch(picked, (now) => now && (year.value = now.y));
 const before = computed(() => years.value.filter((y) => y < year.value).at(-1) ?? null);
 const after = computed(() => years.value.find((y) => y > year.value) ?? null);
+
+// 새 리캡 점: 종류 버튼과 칸은 글자 뒤에, 다른 해 칸에 있으면 해 넘기기 화살표 모서리에
+const DOT = "size-2 shrink-0 rounded-full bg-error";
+const CORNER = "absolute top-1 right-1 size-2 rounded-full bg-error pointer-events-none";
+const freshKinds = computed(() => new Set([...(props.fresh ?? [])].map((key) => key.split(":")[0])));
+const freshYears = computed(() => [...(props.fresh ?? [])].filter((key) => key.startsWith(`${props.kind}:`)).map((key) => Number(key.split(":")[1]?.slice(0, 4))));
 
 // 보이는 칸: 월간은 그해 12달, 분기는 4분기, 연간은 기록이 있는 해 모두
 const cells = computed(() => {

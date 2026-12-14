@@ -25,7 +25,7 @@
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
         </template>
         <template v-if="index === 0 || switching === 'rail'" #default>
-          <RecapPeriodPicker class="flex-1" kinds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" @kind="recap.pickKind($event)" @period="switchTo" />
+          <RecapPeriodPicker class="flex-1" kinds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :fresh="fresh" @kind="recap.pickKind($event)" @period="switchTo" />
         </template>
       </StoryRail>
 
@@ -68,6 +68,7 @@
               :period-key="recap.periodKey.value"
               :choices="recap.choices.value"
               :wide="layout === 'wide'"
+              :fresh="fresh"
               @start="start"
               @details="leave('details')"
               @retry="recap.load()"
@@ -117,7 +118,7 @@
         </Transition>
 
         <!-- 이야기 중에 기간을 바꾸는 레이어. 고르면 그 기간의 표지로 간다 -->
-        <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo" />
+        <RecapPickSheet v-if="index > 0" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :fresh="fresh" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo" />
 
         <!-- 위: 페이지마다 한 칸인 진행 바(누르면 그 페이지로), 휴대폰은 그 아래에 누구의 리캡과 조작(누구의 리캡과 기간 글은 기간 바꾸기 버튼).
              휴대폰 표지에는 조작만(진행 바와 누구의 리캡은 표지가 보여 준다) -->
@@ -196,7 +197,7 @@ import { periodName, shortName, useRecapData } from "../composables/recap-data.t
 import { useStoryAudio } from "../composables/story-audio.ts";
 import { useStoryClock } from "../composables/story-clock.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
-import { markRecapSeen } from "../composables/recap-announce.ts";
+import { markRecapSeen, useRecapFresh } from "../composables/recap-announce.ts";
 import { coverTop, holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
@@ -212,7 +213,6 @@ const S = text.listeningRecap.story;
 
 /** scope: 서버 리캡이나 내 리캡, guildId: 서버 리캡의 서버, guildName: 서버 이름, initialPeriod: 처음 열 기간의 키 */
 const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guildName: string | null; initialPeriod?: string | null }>();
-/** close: 닫기, details: 같은 기간의 통계로 */
 /** close: 닫기, details: 같은 기간의 통계로(기간 키) */
 const emit = defineEmits<{ close: []; details: [period: string] }>();
 
@@ -222,6 +222,8 @@ watch(
   () => recap.data.value,
   (reply) => reply?.recap.opened && markRecapSeen(props.scope, props.guildId, reply.period),
 );
+// 아직 안 본 새 리캡의 기간. 기간 고르기의 종류 버튼과 칸에 점으로
+const fresh = useRecapFresh(props.scope, props.guildId);
 const guilds = useGuildsStore();
 const user = useUserStore();
 const np = useNowPlayingStore();

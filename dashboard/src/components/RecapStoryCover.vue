@@ -31,12 +31,12 @@
 
       <!-- 기간 고르기. 이 영역의 누름과 밀기는 페이지 넘김이 아니다. 넓은 화면은 스테이지 왼쪽 창이 맡는다 -->
       <div v-if="!wide" class="story-rise mb-4 flex flex-col gap-2 min-w-0" style="--i: 3" data-story-controls>
-        <div class="flex items-center justify-between gap-2 min-w-0">
-          <div class="flex gap-0.5 shrink-0" role="radiogroup" :aria-label="H.period">
-            <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}</button>
+        <div class="flex flex-col gap-2 min-w-0">
+          <div class="flex gap-0.5" role="radiogroup" :aria-label="H.period">
+            <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></button>
           </div>
           <button type="button" :class="fieldClass" :aria-label="S.cover.pickPeriod" @click.stop="openSheet">
-            <span class="truncate nums">{{ periodName(period) }}</span><Icon name="expand_more" :size="18" class="shrink-0" />
+            <span class="truncate nums">{{ periodName(period) }}</span><span class="flex items-center gap-2 shrink-0"><span v-if="freshOther" :class="DOT" role="img" :aria-label="A.dot"></span><Icon name="expand_more" :size="18" /></span>
           </button>
         </div>
       </div>
@@ -65,7 +65,7 @@
     </div>
 
     <!-- 고르기 레이어(스테이지 안 아래에서 내용만큼 올라온다) -->
-    <RecapPickSheet :open="sheet" :kind="kind" :period-key="periodKey" :choices="choices" @close="closeSheet" @period="pickPeriod" />
+    <RecapPickSheet :open="sheet" :kind="kind" :period-key="periodKey" :choices="choices" :fresh="fresh" @close="closeSheet" @period="pickPeriod" />
   </div>
 </template>
 
@@ -85,11 +85,12 @@ const S = text.listeningRecap.story;
 const H = text.listeningRecap.head;
 const ST = text.listeningRecap.states;
 const P = text.listeningRecap.periods;
+const A = text.listeningRecap.announce;
 
 /**
  * period: 고른 기간, wall: 벽에 깔 앨범 아트(1위 곡 빼고), icon: 서버 아이콘이나 아바타, title: 누구의 리캡, state: 열림 상태,
  * heardMs, needMs: 청취 시간과 열리기까지 더 들어야 하는 시간, entered: 페이지가 들어와 움직임을 시작했다,
- * choices: 고를 수 있는 기간(최근 것부터), wide: 넓은 화면(고르기는 스테이지 왼쪽 창에 있다)
+ * choices: 고를 수 있는 기간(최근 것부터), wide: 넓은 화면(고르기는 스테이지 왼쪽 창에 있다), fresh: 점을 붙일 안 본 새 리캡의 기간 키
  */
 const props = defineProps<{
   period: RecapPeriod;
@@ -107,6 +108,7 @@ const props = defineProps<{
   periodKey: string;
   choices: RecapPeriod[];
   wide: boolean;
+  fresh: ReadonlySet<string>;
 }>();
 /** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, kind, period: 고른 것, picking: 고르기 레이어가 열렸다(true), 닫혔다(false) */
 const emit = defineEmits<{ start: []; retry: []; details: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; picking: [open: boolean] }>();
@@ -119,7 +121,12 @@ const bigLine = computed(() => (props.period.kind === "month" ? P.short.month(pr
 const progress = computed(() => props.heardMs / Math.max(1, props.heardMs + props.needMs));
 const need = computed(() => heardText(props.needMs));
 
-const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KINDS.length)} flex-none`;
+// 번역하면 종류 이름과 기간 이름이 길어지므로 종류 버튼과 기간 단추는 한 줄씩 따로
+const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KINDS.length)} flex-1 min-w-0`;
+// 새 리캡 점: 종류 버튼은 글자 뒤에, 기간 단추는 지금 종류에 보고 있지 않은 새 리캡이 있으면 여는 화살표 옆에
+const DOT = "size-2 shrink-0 rounded-full bg-error";
+const freshKinds = computed(() => new Set([...props.fresh].map((key) => key.split(":")[0])));
+const freshOther = computed(() => [...props.fresh].some((key) => key.startsWith(`${props.kind}:`) && key !== props.periodKey));
 // 기간을 고르는 버튼은 드롭다운의 누르는 부분(SelectPanel)과 같은 입력란 모양
 const fieldClass = "tap state-layer min-w-0 h-10 pl-4 pr-3 flex items-center justify-between gap-2 bg-surface-container-highest rounded-(--r-inner) text-on-surface text-sm cursor-pointer";
 

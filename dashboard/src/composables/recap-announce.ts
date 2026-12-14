@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 새 리캡 알림. 어떤 기간을 알릴지는 서버가 내 알림 주기(설정의 알림)로 거른다.
-// 점: 이 브라우저에서 아직 안 본 새 리캡이 있으면 리캡 버튼과 계정 메뉴에. 함께 끝난 기간(해, 분기, 달) 중 하나를 리캡 이야기로 열면 모두 본 것으로 기억한다(다른 기기에서는 다시 보인다).
+// 점: 이 브라우저에서 아직 안 본 새 리캡이 있으면 리캡 버튼과 계정 메뉴에, 리캡 화면에서는 그 기간의 종류 버튼과 칸에. 리캡 이야기로 연 기간만 본 것으로 기억한다(다른 기기에서는 다시 보인다).
 // 배너: 서버 목록 위에 그 기간들의 내 리캡과 내가 들은 서버의 리캡을 한곳에. 손으로 닫으면 그 기간들의 배너는 이 브라우저에서 다시 띄우지 않는다.
 // 묻기는 페이지를 연 동안 범위마다 한 번(배너도 한 번)
 
@@ -26,13 +26,10 @@ const closedKey = (period: string) => `recap:banner-closed:${period}`;
 
 const replyKey = (scope: Scope, guildId: string | null) => `${scope}:${guildId ?? ""}`;
 
-/** 그 기간의 리캡을 봤다고 이 브라우저에 기억한다. 그 기간과 함께 알린 기간도 본 것으로 */
+/** 그 기간의 리캡을 봤다고 이 브라우저에 기억한다 */
 export function markRecapSeen(scope: Scope, guildId: string | null, period: string) {
-  const ready = replies.get(replyKey(scope, guildId))?.value?.ready ?? [];
-  const periods = ready.includes(period) ? ready : [period];
-  const fresh = periods.filter((p) => !seen(scope, guildId, p));
-  if (!fresh.length) return;
-  for (const p of fresh) writeStored(seenKey(scope, guildId, p), "1");
+  if (seen(scope, guildId, period)) return;
+  writeStored(seenKey(scope, guildId, period), "1");
   storedTick.value++;
 }
 
@@ -74,6 +71,15 @@ export function useRecapAnnounce(scope: Scope, guildId: string | null) {
     return (reply.value?.ready ?? []).some((period) => !seen(scope, guildId, period));
   });
   return { dot };
+}
+
+/** 아직 안 본 새 리캡의 기간 키 */
+export function useRecapFresh(scope: Scope, guildId: string | null) {
+  const reply = ask(scope, guildId);
+  return computed(() => {
+    void storedTick.value;
+    return new Set((reply.value?.ready ?? []).filter((period) => !seen(scope, guildId, period)));
+  });
 }
 
 /** 배너 한 칸. guildId가 null이면 내 리캡 */

@@ -11,7 +11,7 @@
           <h3 class="flex-1 text-lg font-round font-semibold">{{ S.cover.pickPeriod }}</h3>
           <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="emit('close')"><Icon name="close" /></button>
         </div>
-        <RecapPeriodPicker class="flex-1" :kind="kind" :period-key="periodKey" :choices="choices" :kinds="open === 'all'" @kind="emit('kind', $event)" @period="emit('period', $event)" />
+        <RecapPeriodPicker class="flex-1" :kind="kind" :period-key="periodKey" :choices="choices" :kinds="open === 'all'" :fresh="fresh" @kind="emit('kind', $event)" @period="emit('period', $event)" />
       </div>
     </div>
   </Transition>
@@ -27,8 +27,8 @@ import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 
-/** open: 열린 레이어(period는 기간만, all은 기간 종류와 기간. null은 닫힘), kind, periodKey, choices: RecapPeriodPicker와 같다 */
-const props = defineProps<{ open: "period" | "all" | null; kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[] }>();
+/** open: 열린 레이어(period는 기간만, all은 기간 종류와 기간. null은 닫힘), kind, periodKey, choices, fresh: RecapPeriodPicker와 같다 */
+const props = defineProps<{ open: "period" | "all" | null; kind: RecapPeriod["kind"]; periodKey: string; choices: RecapPeriod[]; fresh?: ReadonlySet<string> }>();
 /** close: 닫기, kind, period: 고른 것 */
 const emit = defineEmits<{ close: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string] }>();
 
