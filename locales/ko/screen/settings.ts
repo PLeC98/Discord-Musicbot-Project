@@ -93,12 +93,12 @@ const account = {
 
 /** 새 리캡 알림(대시보드의 배너와 점). 서버 채널의 리캡 공지와는 따로다 */
 const recapAnnounce = {
-  title: "새 리캡 알림",
+  title: "대시보드 리캡 알림",
   label: "알림 주기",
   desc: "새 리캡이 나오면 서버 목록 위 배너와 리캡 버튼의 점으로 알려요. 서버 채널의 공지와는 따로예요.",
   cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
-  loadFailed: "새 리캡 알림 설정을 불러오지 못했어요.",
-  failed: "새 리캡 알림 주기를 바꾸지 못했어요.",
+  loadFailed: "대시보드 리캡 알림 설정을 불러오지 못했어요.",
+  failed: "대시보드 리캡 알림 주기를 바꾸지 못했어요.",
 };
 
 export { title, tabs, recapAnnounce, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };

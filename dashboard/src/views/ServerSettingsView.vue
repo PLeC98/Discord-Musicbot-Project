@@ -71,7 +71,7 @@
         </BaseCard>
 
         <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 카드를 숨긴다 -->
-        <BaseCard v-if="s.listening && listeningShown" icon="celebration" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
+        <BaseCard v-if="s.listening && listeningShown" icon="music_history" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
           <p class="text-on-surface-variant text-sm mb-3">{{ T.recapAnnounce.desc }}</p>
           <div class="flex flex-col gap-2">
             <div class="flex gap-0.5 max-w-sm" role="radiogroup" :aria-label="T.recapAnnounce.label">

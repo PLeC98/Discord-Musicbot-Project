@@ -50,12 +50,12 @@
 
       <!-- 알림: 새 리캡 알림(대시보드의 배너와 점) -->
       <div v-show="tab === 'notify'" class="admin-page">
-        <BaseCard icon="celebration" :title="T.recapAnnounce.title" data-search="recap-announce"><RecapAnnounceSetting /></BaseCard>
+        <BaseCard icon="music_history" :title="T.recapAnnounce.title" data-search="recap-announce"><RecapAnnounceSetting /></BaseCard>
       </div>
 
       <!-- 개인정보보호: 내 청취 기록, 로그인한 기기, 개인 데이터(받기, 계정 삭제) -->
       <div v-show="tab === 'privacy'" class="admin-page flex flex-col gap-(--gap-in)">
-        <BaseCard icon="music_history" :title="T.listening.title" data-search="listening"><MyListening /></BaseCard>
+        <BaseCard icon="bar_chart" :title="T.listening.title" data-search="listening"><MyListening /></BaseCard>
         <BaseCard icon="computer" :title="T.devices.title" data-search="devices"><AccountDevices /></BaseCard>
         <BaseCard icon="person" :title="T.account.title" data-search="account"><AccountData /></BaseCard>
       </div>
