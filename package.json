@@ -44,7 +44,7 @@
     "korean-lunar-calendar": "^0.4.0",
     "libopus-wasm": "0.4.1",
     "maxmind": "^5.1.0",
-    "music-metadata": "^12.8.1",
+    "music-metadata": "^13.0.3",
     "pretendard": "catalog:",
     "sharp": "^0.35.5",
     "ua-parser-js": "^2.0.10",
