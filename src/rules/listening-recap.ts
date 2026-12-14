@@ -5,7 +5,7 @@
 // 장과 카드의 순서도 여기서 정한다. 대시보드와 디스코드는 받은 순서대로 그리기만 한다. 리캡 전체와 카드마다 최소 기준이 있어 못 채운 카드와 빈 장은 내지 않는다.
 // 연간 리캡은 저장해 두고 다음 해 비교에서 읽으므로 형식을 바꾸면 RECAP_VERSION을 올린다
 
-import { aggregate, counted, groupsOf, within, type StatEntry, type StatHour, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
+import { aggregate, counted, groupsOf, segmentPlaysOf, within, type SongPlay, type StatEntry, type StatHour, type StatItem, type StatPlay, type Stats, type StatsInput, type CoveredShares } from "./listening-stats.ts";
 import { HOUR_MS } from "./listening.ts";
 import { recapBefore, recapRange, type Clock, type RecapPeriod } from "./local-clock.ts";
 import { nameKey } from "./track-info.ts";
@@ -149,6 +149,16 @@ function songOf(play: StatPlay, item: StatItem | undefined, stats: Stats): StatE
   return key ? (stats.songs.find((e) => e.key === key) ?? null) : null;
 }
 
+// 곡 목록, 가수 목록과 같은 기준의 곡 재생: 집계한 재생(방송이 아닐 때 그 재생 하나)과 기간 안의 곡 구간
+function songPlaysOf(input: RecapInput, valid: StatPlay[], plays: StatPlay[]): SongPlay[] {
+  const counts = new Set(valid.map((p) => p.id));
+  return plays.flatMap((p) => {
+    const item = input.items.get(p.itemKey);
+    const g = groupsOf(p, item);
+    return [...(counts.has(p.id) && g.song ? [{ at: p.startedAt, song: g.song, artists: g.artists }] : []), ...segmentPlaysOf(p, item, input)];
+  });
+}
+
 /** 리캡의 카드를 장과 상관없이 순서대로 */
 const cardsOf = (recap: Recap): RecapCard[] => recap.chapters.flatMap((c) => c.cards);
 
@@ -198,7 +208,7 @@ function recapOf(input: RecapInput): Recap {
   const openMs = OPEN_MS[input.period.kind];
   if (heardMs < openMs) return { version: RECAP_VERSION, opened: false, heardMs, needMs: openMs - heardMs, chapters: [] };
   const valid = validPlays(input, plays);
-  const at = { input, stats, valid, plays, hours };
+  const at = { input, stats, valid, plays, hours, songPlays: songPlaysOf(input, valid, plays) };
   const habits = habitsChapter(at);
   const chapters: RecapChapter[] = [{ kind: "intro", cards: [totalCard(at)] }, songsChapter(at), artistsChapter(at), { kind: "facets", cards: [stats.genres ? { kind: "genres" as const, shares: stats.genres } : null, stats.decades ? { kind: "decades" as const, shares: stats.decades } : null].filter(present) }, broadcastsChapter(stats), habits, togetherChapter(at), { kind: "outro", cards: [summaryCard(stats, habits)] }];
   const kept = chapters.filter((c) => c.cards.length);
@@ -206,7 +216,7 @@ function recapOf(input: RecapInput): Recap {
 }
 
 /** 장 하나를 만드는 재료 */
-type At = { input: RecapInput; stats: Stats; valid: StatPlay[]; plays: StatPlay[]; hours: StatsInput["hours"] };
+type At = { input: RecapInput; stats: Stats; valid: StatPlay[]; plays: StatPlay[]; hours: StatsInput["hours"]; songPlays: SongPlay[] };
 
 const present = <T>(card: T | null | undefined): card is T => card !== null && card !== undefined;
 
@@ -226,21 +236,26 @@ function songsChapter(at: At): RecapChapter {
 }
 
 // 1위 곡: 전체 청취 시간 중 비중과 그 곡을 가장 많이 들은 날
-function topSongCard({ input, stats, valid }: At): RecapCard | null {
+function topSongCard(at: At): RecapCard | null {
+  const { input, stats } = at;
   const top = stats.songs[0];
   if (!top || top.plays <= LIST_PLAYS) return null;
   const byDay = new Map<number, number>();
-  for (const p of valid) if (songOf(p, input.items.get(p.itemKey), stats) === top) byDay.set(input.clock.local(p.startedAt).day, (byDay.get(input.clock.local(p.startedAt).day) ?? 0) + 1);
+  for (const p of at.songPlays) {
+    if (p.song !== top.key) continue;
+    const day = input.clock.local(p.at).day;
+    byDay.set(day, (byDay.get(day) ?? 0) + 1);
+  }
   const [day, plays] = [...byDay].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] ?? [0, 0];
   return { kind: "topSong", entry: entryOf(top), share: top.heardMs / stats.summary.heardMs, bestDay: plays > 1 ? { day, plays } : null };
 }
 
 // 가수 장: 1위 가수 카드(연이면 1위였던 달 수와 들은 날), 상위 5명(순위 변동), 새로 만난 가수, 멀어진 가수, 달마다 1위(연)
 function artistsChapter(at: At): RecapChapter {
-  const { input, stats, valid } = at;
+  const { input, stats, songPlays } = at;
   const top = stats.artists[0];
   const year = input.period.kind === "year" && stats.summary.days >= DAYS_MIN;
-  const { months, calendar } = year ? artistYear(input, valid, top?.title ?? null) : { months: [], calendar: [] };
+  const { months, calendar } = year ? artistYear(input, songPlays, top?.key ?? null) : { months: [], calendar: [] };
   const fresh = input.artistsBefore ? stats.artists.filter((e) => e.plays > LIST_PLAYS && !input.artistsBefore?.has(e.key)) : [];
   const cards = [top && stats.artists.length >= LIST_MIN ? topArtistCard(top, stats, year ? { months, calendar } : null) : null, rankedCard("artists", stats.artists, input.previous?.artists ?? null), fresh.length ? { kind: "newArtists" as const, entries: fresh.slice(0, CARD_ROWS).map((e) => entryOf(e)) } : null, fadedCard(stats, input.previous), year && months.filter((m) => m.artist).length >= 2 ? { kind: "artistMonths" as const, months } : null];
   return { kind: "artists", cards: cards.filter(present) };
@@ -392,17 +407,15 @@ function togetherChapter(at: At): RecapChapter {
 }
 
 // 상: 사람이 아니라 곡에 준다(서버 기록에는 사람이 없다)
-function awardsCard({ input, stats, valid }: At): RecapCard | null {
+function awardsCard({ input, stats, valid, songPlays }: At): RecapCard | null {
   const awards: Award[] = [];
   const crowd = valid.filter((p) => (p.maxListeners ?? 0) >= AWARD_MIN).sort((a, b) => (b.maxListeners ?? 0) - (a.maxListeners ?? 0) || a.startedAt - b.startedAt)[0];
   const crowdSong = crowd ? songOf(crowd, input.items.get(crowd.itemKey), stats) : null;
   if (crowd && crowdSong) awards.push({ kind: "crowd", entry: entryOf(crowdSong), value: crowd.maxListeners ?? 0 });
-  const dawn = new Map<StatEntry, number>();
-  for (const p of valid) {
-    const song = DAWN_HOURS.has(input.clock.local(p.startedAt).hour) ? songOf(p, input.items.get(p.itemKey), stats) : null;
-    if (song) dawn.set(song, (dawn.get(song) ?? 0) + 1);
-  }
-  const [dawnSong, dawnPlays] = [...dawn].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+  const dawn = new Map<string, number>();
+  for (const p of songPlays) if (DAWN_HOURS.has(input.clock.local(p.at).hour)) dawn.set(p.song, (dawn.get(p.song) ?? 0) + 1);
+  const [dawnKey, dawnPlays] = [...dawn].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+  const dawnSong = stats.songs.find((e) => e.key === dawnKey);
   if (dawnSong && dawnPlays >= AWARD_MIN) awards.push({ kind: "dawn", entry: entryOf(dawnSong), value: dawnPlays });
   const finished = stats.completed.filter((e) => e.rate === 1 && e.completedPlays >= AWARD_MIN).sort((a, b) => b.completedPlays - a.completedPlays)[0];
   if (finished) awards.push({ kind: "finished", entry: entryOf(finished), value: finished.completedPlays });
@@ -443,18 +456,18 @@ function autoplayFoundCard({ input, stats, valid }: At): RecapCard | null {
 }
 
 // 월마다 가장 많이 들은 가수(재생 수)와 그 해 1위 가수를 들은 날(현지 날짜의 일련번호)
-function artistYear(input: RecapInput, valid: StatPlay[], topArtist: string | null) {
+function artistYear(input: RecapInput, plays: SongPlay[], topArtist: string | null) {
   const byMonth = new Map<number, Map<string, { name: string; plays: number }>>();
   const days = new Set<number>();
-  for (const p of valid) {
-    const local = input.clock.local(p.startedAt);
+  for (const p of plays) {
+    const local = input.clock.local(p.at);
     const month = byMonth.get(local.m) ?? new Map<string, { name: string; plays: number }>();
     byMonth.set(local.m, month);
-    for (const [key, name] of groupsOf(p, input.items.get(p.itemKey)).artists) {
+    for (const [key, name] of p.artists) {
       const one = month.get(key) ?? { name, plays: 0 };
       one.plays++;
       month.set(key, one);
-      if (topArtist && nameKey(name) === nameKey(topArtist)) days.add(local.day);
+      if (key === topArtist) days.add(local.day);
     }
   }
   const months = Array.from({ length: 12 }, (_, i) => {

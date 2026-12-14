@@ -348,6 +348,19 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
   }
 }
 
+/** 곡 목록, 가수 목록에 집계한 곡 재생 하나. at: 들은 때, song: 곡 줄의 열쇠, artists: 가수 줄의 열쇠와 이름 */
+type SongPlay = { at: number; song: string; artists: Array<[string, string]> };
+
+/** 재생 하나의 곡 구간 가운데 곡 목록에 집계하는 것. 가수 목록에는 확인된 곡의 가수만 넣는다 */
+function segmentPlaysOf(play: StatPlay, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): SongPlay[] {
+  const out: SongPlay[] = [];
+  for (const s of segmentsOf(play, item)) {
+    const info = songOfSegment(s, item, input);
+    if (info) out.push({ at: s.at, song: segmentSongKey(s.title, info), artists: info.confirmed ? info.artists.map((name): [string, string] => [`artist:${nameKey(name)}`, name]) : [] });
+  }
+  return out;
+}
+
 // 곡으로 집계하는 구간의 곡 정보. 집계하지 않으면 null
 function songOfSegment(s: StatSegment, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): StatInfo | null {
   if (s.heardMs <= COUNTED_MS || !within(s.at, input)) return null;
@@ -513,5 +526,5 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
   return resultOf(acc, personal, limit);
 }
 
-export { aggregate, heardKeysOf, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
-export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };
+export { aggregate, heardKeysOf, completed, counted, union, groupsOf, segmentPlaysOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
+export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, SongPlay, Share, CoveredShares, Span };

@@ -237,6 +237,35 @@ test("가장 많이 모여서 들은 날: 동시 청취자가 가장 많은 날(
   assert.deepEqual([tie?.day, tie?.hour, tie?.song?.title], [Math.floor((FROM + 2 * DAY) / DAY), 9, "곡 3"], "모인 사람 수가 같으면 듣던 사람들의 시간 합이 큰 날을 고른다");
 });
 
+test("라디오 구간으로 들은 곡과 가수도 달마다 1위, 1위 가수를 들은 날, 1위 곡을 가장 많이 들은 날, 새벽의 곡에 목록과 마찬가지로 센다", () => {
+  const YEAR: RecapPeriod = { kind: "year", y: 2026 };
+  const [yFrom, yTo] = recapRange(YEAR, UTC);
+  const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
+  // 3월: 라디오로만 残響散歌를 열흘 동안 새벽 3시부터 열두 구간씩 듣는다
+  const radio = item("dl:radio", { kind: "radio", artists: [], title: "Radio X", songKey: null, confirmed: false });
+  const segments = new Map([["Aimer - 残響散歌", song("Aimer", "残響散歌") as StatInfo]]);
+  const march = yFrom + 60 * DAY;
+  const radios = Array.from({ length: 10 }, (_, d) => {
+    const at = march + d * DAY + 3 * HOUR;
+    return played(`r${d}`, radio.key, at, 3 * HOUR, { kind: "radio", lengthMs: null, heard: [], segments: Array.from({ length: 12 }, (_, i) => ({ title: "Aimer - 残響散歌", at: at + i * 600_000, heardMs: 240_000 })) });
+  });
+  const r = recapOf(input([...rows, ...radios], [...items, radio], { period: YEAR, from: yFrom, to: yTo, segments }));
+  assert.deepEqual(
+    cardOf(r, "artistMonths")
+      ?.months.filter((m) => m.artist)
+      .map((m) => [m.m, m.artist, m.plays]),
+    [
+      [1, "가수 0", 90],
+      [3, "Aimer", 120],
+    ],
+  );
+  const top = cardOf(r, "topArtist");
+  assert.deepEqual([top?.entry.title, top?.topMonths, top?.calendar?.length], ["Aimer", 1, 10]);
+  assert.deepEqual(cardOf(r, "topSong")?.bestDay, { day: Math.floor(march / DAY), plays: 12 });
+  const dawn = cardOf(r, "awards")?.awards.find((a) => a.kind === "dawn");
+  assert.deepEqual([dawn?.entry.title, dawn?.value], ["残響散歌", 120]);
+});
+
 test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 1위 가수, 새로 들은 곡(앞 기록이 온전할 때만), 작년 합계", () => {
   const YEAR: RecapPeriod = { kind: "year", y: 2026 };
   const [yFrom, yTo] = recapRange(YEAR, UTC);
