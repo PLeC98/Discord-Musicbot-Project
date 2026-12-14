@@ -3,7 +3,7 @@
 
 // 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
 // 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다). 판정 재료로 가는 것은 AcoustID 녹음(heardOf)과
-// 커버 제목의 이름이 녹음한 곡(recordedReader, MusicBrainz와 iTunes 검색)뿐이고, recordedReader의 키는 판정이 고른 값이 아니라 제목에서 읽은 문자열에서 나온다
+// 커버 제목의 이름이 녹음한 곡(recordedReader, MusicBrainz와 iTunes 검색)뿐이고, recordedReader의 키는 판정이 고른 값이 아니라 제목에서 추출한 문자열에서 나온다
 
 import type { NameLink } from "./name-groups.ts";
 import type { Heard, Recorded, TrackInfo, TrackInput } from "./track-info.ts";

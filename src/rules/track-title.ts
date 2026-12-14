@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 읽고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
+// 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 파싱하고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
 // 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
 
 /** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다. KAITO, MEIKO는 사람 이름과 겹쳐 【】, [] 머리표일 때만 본다 */
@@ -351,7 +351,7 @@ const stripVersion = (s: string | null | undefined) => {
   return out;
 };
 
-/** 제목에서 읽은 것. artists가 비면 제목에 가수가 없다 */
+/** 제목에서 추출한 것. artists가 비면 제목에 가수가 없다 */
 type TitleRead = {
   artists: string[];
   artistAliases: string[];
@@ -363,7 +363,7 @@ type TitleRead = {
   vocalSynth: boolean;
   /** 커버 영상 제목에 적힌 부른 사람("cover by 이름", "[by 이름]", "| 이름 Acoustic Cover"). 이름 하나에 여럿이 이어져 있을 수 있다 */
   performers: string[];
-  /** performers 중 by 없이 세그먼트나 괄호의 '이름 수식어 cover'에서 읽은 것. 이름인지 설명 문구("Smooth Romantic R&B Cover")인지 제목만으로는 구분할 수 없다 */
+  /** performers 중 by 없이 세그먼트나 괄호의 '이름 수식어 cover'에서 추출한 것. 이름인지 설명 문구("Smooth Romantic R&B Cover")인지 제목만으로는 구분할 수 없다 */
   guessedPerformers: string[];
   /** 제목 형식으로 곡 쪽을 알 수 있다('"곡" - 가수'처럼 따옴표로 감싼 쪽) */
   sideKnown: boolean;
@@ -416,7 +416,7 @@ function cleanTitle(rawTitle: string, channel: string | null, cover: boolean, ou
   return { t: t.replace(/\s+([)）\]】])/g, "$1").replace(/([(（[【])\s+/g, "$1"), lead };
 }
 
-// 커버 제목에서 부른 사람을 읽어 뗀다. 커버 문구만 바깥에 두고 곡을 괄호에 넣은 제목("불러 보았다! [가수 - 곡]")은 괄호 안을 제목으로 쓴다
+// 커버 제목에서 부른 사람을 추출해 뗀다. 커버 문구만 바깥에 두고 곡을 괄호에 넣은 제목("불러 보았다! [가수 - 곡]")은 괄호 안을 제목으로 쓴다
 function coverParts(title: string, channel: string | null, out: TitleRead): string {
   const before = out.performers.length;
   const byOut = performerByOut(title, out);
@@ -441,7 +441,7 @@ function coverParts(title: string, channel: string | null, out: TitleRead): stri
   return t;
 }
 
-// "cover by 이름", "[by 이름]": 부른 사람을 읽고 그 표기를 커버 표시로 바꾼다
+// "cover by 이름", "[by 이름]": 부른 사람을 추출하고 그 표기를 커버 표시로 바꾼다
 function performerByOut(t: string, out: TitleRead): string {
   const by = PERFORMER_BY.exec(t);
   if (!by) return t;
@@ -457,7 +457,7 @@ function performerByOut(t: string, out: TitleRead): string {
 }
 
 // 괄호나 " | " 뒤 세그먼트 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 세그먼트는 곡이라 건너뛴다). 괄호는 뒤에서 노이즈 괄호로 떼고 세그먼트는 여기서 뗀다.
-// "cover by 이름"을 이미 읽었으면(byNamed) "Hozier Cover by 이름"의 앞의 이름은 부른 사람이 아니라 원곡자 후보로만 둔다
+// "cover by 이름"을 이미 파싱했으면(byNamed) "Hozier Cover by 이름"의 앞의 이름은 부른 사람이 아니라 원곡자 후보로만 둔다
 function namedSegmentsOut(t: string, out: TitleRead, byNamed = false): string {
   // 앞의 국기와 뒤의 해시태그, 이모지, 끝의 노이즈 괄호("| 이름 Cover (Lyrics)")는 이름이 아니다
   const noiseTail = (seg: string) => seg.replace(/\s*[[(（【]([^\])）】]*)[\])）】]\s*$/, (m, inner: string) => (NOISE_SEGMENT.test(trim(inner)) ? "" : m));
@@ -514,7 +514,7 @@ function bracketOf(whole: string, inner: string, at: number, cover: boolean, out
   return { text: whole };
 }
 
-// 커버의 괄호 "[곡 / 원작자]": 곡은 별칭, 뒤쪽은 원곡자로 읽는다. 해시태그나 커버 표시가 든 세그먼트가 있으면 읽지 않고 false를 반환한다
+// 커버의 괄호 "[곡 / 원작자]": 곡은 별칭, 뒤쪽은 원곡자로 해석한다. 해시태그나 커버 표시가 든 세그먼트가 있으면 파싱하지 않고 false를 반환한다
 function coverPairOut(inner: string, out: TitleRead): boolean {
   if (!/\s\/\s/.test(inner) || inner.split(/\s\/\s/).some((part) => /^\s*#/.test(part) || COVER.test(part))) return false;
   const [song, author] = inner.split(/\s\/\s/);
@@ -689,13 +689,13 @@ function swapIfReversed(out: TitleRead, channel: string | null) {
   out.artistAliases = [];
 }
 
-// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡 꼴이면 그 이름을 돌려준다). 작품으로는 읽지 않는다(가수, 보컬 합성 음원, 作業用BGM 같은 설명 문구가 대부분이다)
+// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡 꼴이면 그 이름을 돌려준다). 작품으로는 해석하지 않는다(가수, 보컬 합성 음원, 作業用BGM 같은 설명 문구가 대부분이다)
 function leadTag(tag: string | null, channel: string | null): string | null {
   if (!tag || VOCAL_SYNTH.test(tag)) return null;
   return variants(tag).some((v) => channelForms(channel).includes(v)) ? tag : null;
 }
 
-/** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 세그먼트가 부른 사람이다) */
+/** 영상 제목을 가수와 곡으로 파싱한다. cover: 커버 표시가 있는 영상(뒤쪽 세그먼트가 부른 사람이다) */
 function readTitle(rawTitle: string, channel: string | null, { cover = false, tags = [] as string[] } = {}): TitleRead {
   const out: TitleRead = { artists: [], artistAliases: [], featured: [], title: null, titleAliases: [], work: null, original: null, vocalSynth: false, performers: [], guessedPerformers: [], sideKnown: false, shape: "none" };
   const cleaned = cleanTitle(rawTitle, channel, cover, out);
@@ -742,7 +742,7 @@ function bgmSlashSong(out: TitleRead, rawTitle: string): void {
 }
 
 const BGM_DESC = /\b(?:background\s+music|bgm|music\s+for\s+(?:videos?|vlogs?|youtube|creators)|royalty[- ]free|no\s+copyright|copyright[- ]free)\b/i;
-// 읽은 곡 제목이 문장("리코더로 불어봤습니다")이나 보컬 합성 음원 이름뿐이면 끝의 【곡】이 곡이다
+// 파싱한 곡 제목이 문장("리코더로 불어봤습니다")이나 보컬 합성 음원 이름뿐이면 끝의 【곡】이 곡이다
 const SENTENCE_END = /(?:습니다|봤다|봤어요|해봄|했다|했어요|てみた|てみました|ました)\s*$/;
 function tailBracketSong(out: TitleRead, rawTitle: string, channel: string | null): void {
   const title = trim(out.title);
@@ -753,7 +753,7 @@ function tailBracketSong(out: TitleRead, rawTitle: string, channel: string | nul
   out.title = inner;
 }
 
-// 커버 제목에서 원곡자를 읽고 부른 사람 쪽 이름을 반환한다. split.title을 바꿀 수 있다
+// 커버 제목에서 원곡자를 추출하고 부른 사람 쪽 이름을 반환한다. split.title을 바꿀 수 있다
 function coverSides(split: Split, artist: string | null, channel: string | null, out: TitleRead): string | null {
   // 커버 제목의 「곡 / 원곡자」 형식
   const kagi = split.shape === "kagi" ? /^(.+?)\s*\/\s*(.+)$/.exec(split.title ?? "") : null;

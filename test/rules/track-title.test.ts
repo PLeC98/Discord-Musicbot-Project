@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/track-title.ts: 영상 제목 읽기. 맨 앞 괄호, 슬래시, 보컬 합성 음원 이름, 녹음 제목 정리
+// src/rules/track-title.ts: 영상 제목 파싱. 맨 앞 괄호, 슬래시, 보컬 합성 음원 이름, 녹음 제목 정리
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ test("맨 앞의 [이름]: 채널 이름이면 가수이고, 그 밖에는 가�
   assert.deepEqual(read("【하늘빛】새벽 노래", "하늘빛"), { artists: ["하늘빛"], title: "새벽 노래", work: null, vocalSynth: false });
   assert.deepEqual(read("[추억의 노래] 바람개비", "모음 채널"), { artists: [], title: "바람개비", work: null, vocalSynth: false });
   assert.equal(read("【公式】새벽 노래", "하늘빛").work, null);
-  assert.deepEqual(read("【별빛 소녀】새벽 노래", "팬 채널"), { artists: [], title: "새벽 노래", work: null, vocalSynth: false }, "남의 채널에서 맨 앞의 가수 이름을 작품으로 읽지 않는다");
+  assert.deepEqual(read("【별빛 소녀】새벽 노래", "팬 채널"), { artists: [], title: "새벽 노래", work: null, vocalSynth: false }, "남의 채널에서 맨 앞의 가수 이름을 작품으로 해석하지 않는다");
   assert.deepEqual([read("【작업용 BGM】하늘빛 - 새벽 노래").work, read("【작업용 BGM】하늘빛 - 새벽 노래").artists], [null, ["하늘빛"]], "제목에 가수가 따로 있으면 그 가수를 쓴다");
 });
 
@@ -161,7 +161,7 @@ test('제목 끝의 "× TVアニメ『작품』"는 작품이고, 작품 종류 
   assert.notEqual(read("TVアニメ『별의 바다』 노래 영상", "애니 공식").title, "별의 바다");
 });
 
-test("읽은 곡 이름이 문장이면 끝 【곡】이 곡이고, '배경음악 설명 // 곡' 제목은 뒤쪽이 곡이다", () => {
+test("파싱한 곡 이름이 문장이면 끝 【곡】이 곡이고, '배경음악 설명 // 곡' 제목은 뒤쪽이 곡이다", () => {
   assert.equal(read("리코더로 불어봤습니다【새벽 노래】", "하늘빛").title, "새벽 노래");
   assert.deepEqual([read("Royalty Free Music // 푸른 하늘", "음원 공방").artists, read("Royalty Free Music // 푸른 하늘", "음원 공방").title], [[], "푸른 하늘"]);
 });
@@ -185,7 +185,7 @@ test("앨범 챕터 제목은 앞의 곡 번호와 끝의 타임스탬프를 뗀
   assert.equal(chapterSongOf("01 새벽", true), "새벽");
 });
 
-test('"cover by 이름"이 있으면 다른 세그먼트의 "이름 cover"는 원곡자 후보로만 둔다. 세그먼트 끝의 노이즈 괄호를 떼고 부른 사람을 읽는다', () => {
+test('"cover by 이름"이 있으면 다른 세그먼트의 "이름 cover"는 원곡자 후보로만 둔다. 세그먼트 끝의 노이즈 괄호를 떼고 부른 사람을 추출한다', () => {
   const readCover = (title: string, channel = "아무 채널") => {
     const t = readTitle(title, channel, { cover: true });
     return [t.title, t.performers, t.guessedPerformers];
