@@ -45,7 +45,7 @@ const listening = {
   failed: "청취 기록 설정을 바꾸지 못했어요.",
 };
 
-/** 연간 리캡 공지(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 스위치 자리의 막힘 */
+/** 리캡 공지 주기(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 버튼 그룹 자리의 막힘 */
 const recapAnnounce = {
   title: "리캡 공지",
   desc: "리캡이 준비되면 채널에 알려요. 재생 패널 맨 아래의 알림도 이 주기를 따라요.",
