@@ -126,7 +126,7 @@ test("소리로 찾은 녹음은 이름을 추출하지 못한 영상과 후보�
   assert.deepEqual([titled.artists, titled.evidenceSource], [["米津玄師"], "acoustid"]);
 });
 
-test("제목에 올린 사람 이름이 있는 쇼츠도 커버 표시가 없으면 곡 카드의 곡이다", () => {
+test("제목에 업로더 이름이 있는 쇼츠도 커버 표시가 없으면 곡 카드의 곡이다", () => {
   const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
   const shorts = judgeTrack(heardInput("Hana Dance 밤하늘 #shorts", "Hana Dance Studio", null, card));
   assert.deepEqual([shorts.kind, shorts.evidence, shorts.artists, shorts.original], ["song", "confirmed", ["원곡 가수"], null]);
@@ -138,7 +138,7 @@ test("가수와 곡으로 나뉘지 않은 영상 제목에 카드의 곡 제목
   assert.deepEqual([live.artists, live.title], [["원곡 가수"], "밤하늘"]);
 });
 
-test("춤 영상은 제목에 올린 사람 이름이 있어도 그 이름을 가수로 쓰지 않는다", () => {
+test("춤 영상은 제목에 업로더 이름이 있어도 그 이름을 가수로 쓰지 않는다", () => {
   const card = [{ title: "밤하늘", subtitle: "원곡 가수", secondary: "", kind: "song" }];
   for (const title of ["Hana - 밤하늘 커버댄스", "Hana - 밤하늘 #dance"]) {
     const dance = judgeTrack(heardInput(title, "Hana", null, card));
@@ -175,7 +175,7 @@ test("소리로 찾은 녹음의 곡 제목은 맞는데 가수가 제목의 가
   assert.equal(misread.evidenceSource, "acoustid", "곡 제목이 다르면 제목을 잘못 파싱했을 수 있다");
 });
 
-test("AI 곡 표시: 올린 사람의 파생 곡으로 보고, 제목의 원곡 가수는 작품이 아니라 원곡 칸에 둔다", () => {
+test("AI 곡 표시: 업로더의 파생 곡으로 보고, 제목의 원곡 가수는 작품이 아니라 원곡 칸에 둔다", () => {
   const ai = judgeTrack(input({ raw: { v: 1, title: "하늘빛 - 새벽 노래 (Suno)", channel: "목소리 공방", category: "Music" } }));
   assert.deepEqual([ai.kind, ai.evidenceSource, ai.artists, ai.work, ai.original, ai.workKey], ["derivative", "derived-mark", ["목소리 공방"], null, "하늘빛", null]);
 });
@@ -288,7 +288,7 @@ test("믹스: 음악 아님 표시가 있거나 음악과 먼 카테고리의 �
 test("쇼츠: 근거 없이 끝까지 온 쇼츠는 모르는 영상이다. 작사 작곡 표시는 본인 곡, 음악 분류여도 상관없는 곡 카드는 배경음악", () => {
   const short = (title: string, cards: unknown[] = [], lengthMs = 30_000) => judgeTrack(input({ raw: { v: 3, title, channel: "하늘빛", tags: [], descriptionHead: "", credits: [], cards, category: "Music" }, rawSource: "yt-dlp", lengthMs }));
   assert.deepEqual([short("오늘 아침 루틴 #shorts").kind, short("오늘 아침 루틴 #shorts").artists], ["unknown", []]);
-  assert.equal(short("오늘 아침 루틴", [], 200_000).kind, "song", "쇼츠가 아니면 올린 사람의 곡 후보로 둔다");
+  assert.equal(short("오늘 아침 루틴", [], 200_000).kind, "song", "쇼츠가 아니면 업로더의 곡 후보로 둔다");
   const own = short("직접 작사작곡한 노래 들어 볼래요 #shorts");
   assert.deepEqual([own.kind, own.evidence, own.artists], ["song", "confirmed", ["하늘빛"]]);
   const bgm = short("【5일째】 자기소개 #shorts", [{ title: "무료 배경음악", subtitle: "BGM 공방", secondary: null, kind: "song" }]);
@@ -433,7 +433,7 @@ test("멤버 커버와 문장 제목, 악단 채널, 춤 커버", () => {
   assert.deepEqual([dance.kind, dance.artists], ["song", ["SKY9"]]);
 });
 
-test("보컬 합성 곡: 남의 곡이라고 밝혔거나 남이 만든 영상이면 가수를 비운 후보, 재업로드 표시나 빈 설명란은 올린 사람이 후보", () => {
+test("보컬 합성 곡: 남의 곡이라고 밝혔거나 남이 만든 영상이면 가수를 비운 후보, 재업로드 표시나 빈 설명란은 업로더가 후보", () => {
   assert.deepEqual(got(yt("【初音ミク】새벽 노래【Original】", "보컬 보관소", { head: "Credits to the owner" })), ["song", "none", [], "새벽 노래"]);
   assert.deepEqual(yt("【初音ミク】새벽 노래 MMD", "하늘빛", { head: "모델: 누구" }).artists, []);
   assert.deepEqual(got(yt("【KAITO】새벽 노래(オリジナル曲)", "하늘빛")), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
@@ -447,7 +447,7 @@ test('"곡 - 작곡가 feat. 채널"은 설명란의 작곡가 크레딧이 뒷�
   assert.deepEqual(got(yt("하늘빛 - 새벽 노래 feat. 별빛", "별빛", { head: "Music: 하늘빛" })), ["song", "candidate", ["하늘빛"], "새벽 노래"]);
 });
 
-test("곡 카드와 설명란: 올린 사람의 음악 크레딧, 설명란의 커버 표시, by 뒤의 부른 사람, 유닛 이름, 쉼표가 든 사람 카드", () => {
+test("곡 카드와 설명란: 업로더의 음악 크레딧, 설명란의 커버 표시, by 뒤의 부른 사람, 유닛 이름, 쉼표가 든 사람 카드", () => {
   assert.deepEqual(got(yt("새벽 노래", "하늘빛", { head: "音楽　하늘빛\nイラスト　누구", cards: [songCard("새벽 노래", "별빛")] })), ["song", "confirmed", ["하늘빛"], "새벽 노래"]);
   assert.deepEqual(yt("새벽 노래", "하늘빛", { head: "Music: 별빛", cards: [songCard("새벽 노래", "별빛")] }).artists, ["별빛"], "크레딧이 남이면 카드");
   assert.deepEqual(got(yt("별빛「새벽 노래」", "애니 공식", { head: "별빛がカバーした「새벽 노래」", cards: [songCard("새벽 노래", "하늘빛")] })), ["cover", "confirmed", ["별빛"], "새벽 노래"]);

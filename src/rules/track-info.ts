@@ -69,7 +69,7 @@ const EMPTY_CONTEXT: JudgeContext = { groups: new NameGroups([]), knownSong: () 
 
 /**
  * 판정의 재료. raw: 음원 메타데이터, rawSource: 그것을 받은 곳, requests: 이 항목을 재생한 요청의 메타데이터(최근 것부터),
- * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 올린 사람(음원 메타데이터가 없는 항목도 있다), heard: 그 항목의 소리로 찾은 녹음(AcoustID)
+ * lengthMs, title, uploader: 재생 항목 행의 길이, 제목, 업로더(음원 메타데이터가 없는 항목도 있다), heard: 그 항목의 소리로 찾은 녹음(AcoustID)
  */
 /** segment: 곡 구간의 제목(라디오가 보낸 제목, 믹스의 챕터 제목)이다. 챕터는 raw에 그 영상의 음악 카드가 들어온다 */
 type TrackInput = { key: string; kind: PlayKind; raw: Record<string, unknown> | null; rawSource: string | null; requests: RequestMeta[]; lengthMs?: number | null; title?: string | null; uploader?: string | null; edit?: TrackEdit | null; heard?: Heard | null; segment?: "radio" | "chapter" | "album" };
@@ -237,7 +237,7 @@ const MV_SHAPE = /^\s*\[MV\]|['‘’][^'‘’]+['‘’]\s*(?:official\s*)?(?:
 const FAR_CATEGORY = /science|education|news|howto|sports|travel|autos|pets|nonprofit/i;
 // 재즈, 스탠더드: 작곡가 카드가 있어도 연주한 사람의 곡이다
 const JAZZ = /jazz|재즈|ジャズ|\bswing\b|bossa/i;
-// 제목의 "Original Song": 제목에 가수가 없으면 올린 사람이 만든 곡이다
+// 제목의 "Original Song": 제목에 가수가 없으면 업로더가 만든 곡이다
 const ORIGINAL_SONG = /original\s+(?:\S+\s+){0,3}song|オリジナル曲|オリジナルソング|自作曲|作詞作曲|작사\s?작곡|오리지널\s?곡|자작곡/i;
 // 사람 카드의 설명(카드 종류가 없는 음원 메타데이터용)
 // 설명의 직업명은 소문자로 온다("Japanese singer"). 대소문자를 구분해 가수 이름(BAND-MAID)을 직업명으로 해석하지 않는다
@@ -295,7 +295,7 @@ function cardArtists(card: Card, knownForms: string[] = []): string[] {
     .filter((n) => n && !/^[―─—\-–_.\s]+$/.test(n) && !VOCAL_SYNTH.test(n) && !/^(?:sped\s?up|speed\s?up|slowed|reverb|nightcore|daycore|lo-?fi|[+&]|and|\s)+$/i.test(n));
 }
 
-// 올린 사람이 권리자가 아니라고 밝힌 고지
+// 업로더가 권리자가 아니라고 밝힌 고지
 const FAN_UPLOAD = /(?:no|not)\s+(?:copyright\s+)?infringement\s+intended|(?:don.?t|do not)\s+(?:intend\s+to\s+infringe|own\s+(?:the|this|any)\b)|all\s+(?:rights|credits)\s+(?:go|goes|belong|reserved\s+to)\s+(?:to\s+)?(?:the\s+)?(?:original|respective)|copyright\s+disclaimer|저작권은?\s*(?:원작자|원곡자)|著作権は.{0,10}(?:帰属|原作者)/i;
 
 // 이름 하나에 둘이 이어진 것("GIMS & INDILA", "Feryquitous vs Laur"): 이어진 이름은 모르는 이름이고 나눈 이름이 모두 아는 이름(사람 카드, 카드의 가수, 채널)일 때만 나눈다.
@@ -434,7 +434,7 @@ function creditComposer(r: Read): string[] {
   return m ? splitArtists((m[1] as string).replace(/\s*[/／(（].*$/, "")) : [];
 }
 
-/** 판정 한 번의 재료: 표시, 카드, 세 이름(T 제목의 가수, U 올린 사람, C 곡 카드의 가수) */
+/** 판정 한 번의 재료: 표시, 카드, 세 이름(T 제목의 가수, U 업로더, C 곡 카드의 가수) */
 type Ctx = {
   r: Read;
   base: TrackInfo;
@@ -698,7 +698,7 @@ function album(c: Ctx): TrackInfo | null {
   return { ...c.base, kind: "mix", artists: [artist], album: name || r.title };
 }
 
-// 음악 카테고리 밖에서 제목에 가수가 없고, 곡 카드 없이 음악과 무관한 사람(운동선수, 정치인 등) 카드만 붙었다. 올린 사람 본인의 카드가 있으면 아니다
+// 음악 카테고리 밖에서 제목에 가수가 없고, 곡 카드 없이 음악과 무관한 사람(운동선수, 정치인 등) 카드만 붙었다. 업로더 본인의 카드가 있으면 아니다
 const MUSIC_PERSON = /singer|rapper|musician|songwriter|composer|producer|vocalist|band|group|\bDJ\b|idol|pianist|violinist|guitarist|drummer|bassist|cellist|conductor|organist|music|record|duo|trio|orchestra|choir|virtual|vocaloid|utau/i;
 function nonMusicPeople(c: Ctx): boolean {
   const { r, marks } = c;
@@ -1174,17 +1174,17 @@ function coverMarked(c: Ctx): boolean {
   return c.marks.cover || !(uploadedByArtist(c) || TOPIC.test(c.r.channel));
 }
 
-// 원곡 정보: 곡 카드의 가수, 없으면 올린 사람이 아닌 제목의 가수
+// 원곡 정보: 곡 카드의 가수, 없으면 업로더가 아닌 제목의 가수
 const originalOf = (c: Ctx) => (c.C.length ? c.C.join(", ") : c.T.length && !c.TisU ? c.T.join(", ") : null);
 
-// 원곡자 쪽에서 낸 리믹스: 제목의 가수와 올린 사람이 같다, 레이블 채널, 곡 카드의 가수와 올린 사람이 같다, 곡 카드 자체가 그 리믹스이고 카드의 가수가 제목의 가수와 같다
+// 원곡자 쪽에서 낸 리믹스: 제목의 가수와 업로더가 같다, 레이블 채널, 곡 카드의 가수와 업로더가 같다, 곡 카드 자체가 그 리믹스이고 카드의 가수가 제목의 가수와 같다
 function officialRemix(c: Ctx): boolean {
   if (c.TisU || LABELS.test(c.U)) return true;
   if (!c.card || !c.C.length) return false;
   return ownSame(c.Cforms, c.Uforms) || (c.T.length > 0 && same(c.Tforms, c.Cforms) && /\bremix\b|리믹스|リミックス/i.test(c.card.title ?? ""));
 }
 
-// AI 곡: 만든 사람(올린 사람)의 곡. AI 표시가 설명란에만 있으면 음악 카테고리일 때만 본다("AI로 만든 영상" 소개는 곡이 아니다)
+// AI 곡: 만든 사람(업로더)의 곡. AI 표시가 설명란에만 있으면 음악 카테고리일 때만 본다("AI로 만든 영상" 소개는 곡이 아니다)
 function aiSong(c: Ctx): TrackInfo | null {
   if (!c.marks.ai || !(c.marks.aiTitle || /music/i.test(c.r.category))) return null;
   return confirmed(c.base, { kind: "derivative", artists: [c.U], title: c.songTitle, source: "derived-mark", extra: { original: originalOf(c) } });
@@ -1207,7 +1207,7 @@ function derivative(c: Ctx): TrackInfo | null {
   return derivedBy(c);
 }
 
-// 제목에 표시 없는 파생: 올린 사람이 가수 쪽이 아니고, 태그에 남의 패러디라고 되어 있거나 설명란 앞 다섯 줄에 곡 이름과 리믹스 표시가 함께 적혀 있다("곡 | Trap Remix")
+// 제목에 표시 없는 파생: 업로더가 가수 쪽이 아니고, 태그에 남의 패러디라고 되어 있거나 설명란 앞 다섯 줄에 곡 이름과 리믹스 표시가 함께 적혀 있다("곡 | Trap Remix")
 const hiddenDerived = (c: Ctx) => !c.marks.derived && !uploadedByArtist(c) && (parodyTagged(c) || (!c.marks.remix && remixLine(c)));
 
 // 태그의 "가수 parody"가 제목의 가수가 아닌 사람을 가리킨다(태그는 검색용으로 넓게 달아 제목의 가수 자신의 패러디 태그는 보지 않는다)
@@ -1228,10 +1228,10 @@ const remixLine = (c: Ctx) => {
   );
 };
 
-// 가수 쪽 채널: 제목의 가수가 올린 사람이거나, 레이블 채널이거나, 곡 카드의 가수가 올린 사람이다
+// 가수 쪽 채널: 제목의 가수가 업로더이거나, 레이블 채널이거나, 곡 카드의 가수가 업로더다
 const uploadedByArtist = (c: Ctx) => c.TisU || LABELS.test(c.U) || (c.C.length > 0 && ownSame(c.Cforms, c.Uforms));
 
-// 파생의 가수: 리믹스한 사람, 제목에 이름이 든 채널, 그 밖에는 올린 사람(후보)
+// 파생의 가수: 리믹스한 사람, 제목에 이름이 든 채널, 그 밖에는 업로더(후보)
 function derivedBy(c: Ctx): TrackInfo {
   const { r } = c;
   const original = originalOf(c);
@@ -1296,11 +1296,11 @@ function unitOrBy(c: Ctx, card: Card, CisU: boolean): TrackInfo | null {
 // 곡 카드의 가수보다 앞서는 근거(차례대로)
 function namesEvidence(c: Ctx, CisU: boolean, TisC: boolean): TrackInfo | null {
   const extra = { original: c.C.join(", ") };
-  // 제목의 가수가 올린 사람인데 카드의 가수는 아니면: 올린 사람의 곡(카드는 원곡이거나 다른 표기다). 춤 영상 제목에 든 올린 사람 이름은 가수가 아니라 춘 사람이다
+  // 제목의 가수가 업로더인데 카드의 가수는 아니면: 업로더의 곡(카드는 원곡이거나 다른 표기다). 춤 영상 제목에 든 업로더 이름은 가수가 아니라 춘 사람이다
   if (c.TisU && !CisU && !TisC && !c.marks.dance) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "title-channel", extra });
   // 제목의 가수를 사람 카드가 확인하는데 곡 카드의 가수는 다르면: 곡 카드는 다른 녹음이다
   if (c.T.length && !TisC && personConfirms(c)) return confirmed(c.base, { kind: "song", artists: c.T, title: c.songTitle, source: "person-card" });
-  // 제목에 가수가 없고 설명란의 음악 크레딧이 올린 사람이면 올린 사람의 곡이다(카드가 잘못 붙은 것이다)
+  // 제목에 가수가 없고 설명란의 음악 크레딧이 업로더면 업로더의 곡이다(카드가 잘못 붙은 것이다)
   if (!CisU && !c.T.length && uploaderCredited(c)) return confirmed(c.base, { kind: "song", artists: [c.U], title: c.songTitle, source: "credits", extra });
   // 설명란에 제목의 가수가 커버했다고 적혀 있으면 그 가수의 커버다
   if (c.T.length && !TisC && !CisU && coverStated(c)) return confirmed(c.base, { kind: "cover", artists: c.T, title: c.songTitle, source: "cover-mark", extra });
@@ -1365,14 +1365,14 @@ function ownEvidence(c: Ctx): TrackInfo | null {
   return credited.length ? confirmed(c.base, { kind: "song", artists: credited, title: c.songTitle, source: "credits" }) : null;
 }
 
-// 보컬 합성 곡은 만든 사람(올린 사람)의 곡이다. 설명란에 작사, 작곡이 다른 사람으로 적혀 있으면 그 사람이 후보다
+// 보컬 합성 곡은 만든 사람(업로더)의 곡이다. 설명란에 작사, 작곡이 다른 사람으로 적혀 있으면 그 사람이 후보다
 function vocalSynthSong(c: Ctx): TrackInfo {
   const { r } = c;
   const maker = creditComposer(r);
   if (maker.length && !same(nameForms(maker[0] as string), c.Uforms)) return candidate(c.base, { kind: "song", artists: maker, title: c.songTitle });
-  // 남이 만든 영상(MMD, 손그림 영상)이나 남의 곡이라고 밝힌 영상은 올린 사람이 곡을 만든 사람이 아니다
+  // 남이 만든 영상(MMD, 손그림 영상)이나 남의 곡이라고 밝힌 영상은 업로더가 곡을 만든 사람이 아니다
   if (/\b(?:MMD|AMV|PMV)\b|手描き/i.test(r.title) || FAN_UPLOAD.test(r.head) || CREDIT_OWNER.test(r.head)) return candidate(c.base, { kind: "song", artists: [], title: c.songTitle });
-  // 재업로드 표시(만든 사람이 다시 올리기도 한다)나 빈 설명란은 올린 사람을 후보로만 둔다
+  // 재업로드 표시(만든 사람이 다시 올리기도 한다)나 빈 설명란은 업로더를 후보로만 둔다
   return (notOwner(r) || !trim(r.head) ? candidate : confirmed)(c.base, { kind: "song", artists: [c.U], title: c.songTitle, source: "vocal-synth" });
 }
 
@@ -1400,18 +1400,18 @@ function channelEvidence(c: Ctx): TrackInfo | null {
   return null;
 }
 
-// 확인되지 않은 것: 편곡한 사람, 작품의 곡(작품을 뜻하는 말, 카드도 가수도 없는 영화와 애니 영상), 제목의 가수, 올린 사람
+// 확인되지 않은 것: 편곡한 사람, 작품의 곡(작품을 뜻하는 말, 카드도 가수도 없는 영화와 애니 영상), 제목의 가수, 업로더
 function unconfirmed(c: Ctx): TrackInfo {
   const { r } = c;
   const arranger = ARRANGER.exec(r.title);
   if (arranger) return candidate(c.base, { kind: "song", artists: [trim(arranger[1] ?? arranger[2])], title: c.songTitle });
   // 곡 카드가 제목과 상관없는 곡이면 그 곡을 배경음악으로 쓴 영상이다
   if (c.bgmCard) return candidate(c.base, { kind: "not-music", artists: [], title: r.title });
-  // 근거 없는 쇼츠는 올린 사람의 곡이 아닐 때가 많다(남의 곡에 맞춘 춤, 잡담)
+  // 근거 없는 쇼츠는 업로더의 곡이 아닐 때가 많다(남의 곡에 맞춘 춤, 잡담)
   if (isShort(r) && !c.T.length && !c.t.work && !WORK_WORD.test(r.title)) return candidate(c.base, { kind: "unknown", artists: [], title: r.title });
   const work = workSong(c);
   if (work) return work;
-  // 제목에 가수가 없으면 올린 사람이 후보(원곡 소리에 영상만 붙인 것은 올린 사람이 가수가 아니라 후보로도 두지 않는다)
+  // 제목에 가수가 없으면 업로더가 후보(원곡 소리에 영상만 붙인 것은 업로더가 가수가 아니라 후보로도 두지 않는다)
   const fallback = c.marks.soundOnly ? [] : [c.U];
   // 설명란에 제목의 가수 자리가 작품으로 적혀 있다("Anime: 작품 이름")
   if (c.T.length && workLine(c)) return candidate(c.base, { kind: "song", artists: [], title: c.songTitle, extra: { work: c.T.join(", ") } });
@@ -1583,7 +1583,7 @@ function editedEvidence(set: TrackEditFields, kind: TrackKind, artists: readonly
   return { evidence: info.evidence, evidenceSource: info.evidence === "confirmed" ? info.evidenceSource : null };
 }
 
-// 사람이 고친 필드로 판정 결과를 덮어쓴다. 고친 항목은 제목을 파싱해 만든 이름 짝을 남기지 않고(잘못 파싱했을 수 있다) 올린 사람 짝만 남긴다
+// 사람이 고친 필드로 판정 결과를 덮어쓴다. 고친 항목은 제목을 파싱해 만든 이름 짝을 남기지 않고(잘못 파싱했을 수 있다) 업로더 짝만 남긴다
 function withEdit(input: TrackInput, info: TrackInfo): TrackInfo {
   const set = input.edit?.set;
   if (!set) return info;
@@ -1683,7 +1683,7 @@ function cardSongTitle(card: Card, t: TitleRead, r: Read, own: boolean): string 
 const platformOf = (key: string) => (key.startsWith("yt:") ? "youtube" : (key.split(":")[0] ?? ""));
 const equalForms = (a: string[], b: string[]) => a.some((x) => b.includes(x));
 
-// 올린 사람 짝: 확인된 가수 중 채널 이름의 한 형태와 정확히 같은 이름 하나만 그 채널과 잇고, 그 채널 이름의 다른 표기와도 잇는다.
+// 업로더 짝: 확인된 가수 중 채널 이름의 한 형태와 정확히 같은 이름 하나만 그 채널과 잇고, 그 채널 이름의 다른 표기와도 잇는다.
 // 일부만 같은 이름("Neru & z'5"), 함께 부른 사람(ROSÉ 채널의 Bruno Mars)은 잇지 않는다
 function uploaderLinks(target: string, artists: readonly string[], channel: string | null, channelId: string | null, aliasesOf: (name: string) => string[] = () => []): NameLink[] {
   if (!channel || !channelId) return [];

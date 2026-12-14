@@ -170,7 +170,7 @@ function heardOf(get: LookupGet, target: string): Heard | null {
   return { artists: main.map((c) => c.name), featured: featured.map((c) => c.name), title: rec.title, lengthMs: rec.lengthMs };
 }
 
-/** 녹음의 가수가 이 곡의 가수(별칭 포함)와 맞을 때만 쓴다(재업로드 영상의 지문에는 올린 사람이 붙인 이름이 오기도 한다) */
+/** 녹음의 가수가 이 곡의 가수(별칭 포함)와 맞을 때만 쓴다(재업로드 영상의 지문에는 업로더가 붙인 이름이 오기도 한다) */
 function fromAcoustid(c: Reading, target: string, ours: Set<string>, first: Set<string>): Resolved | "wait" | null {
   const results = c.found<AcoustidResult[]>(keyOf({ service: "acoustid", op: "fingerprint", target }));
   if (results === undefined) return "wait";

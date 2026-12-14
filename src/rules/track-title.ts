@@ -4,7 +4,7 @@
 // 곡 정보 판정의 재료: 영상 제목을 가수와 곡으로 파싱하고, 표시(커버, 파생, 원곡 소리, 모음)를 찾고, 이름을 비교한다.
 // 외부 요청 없이 글자만 본다. 목록과 규칙이 바뀌면 rules/track-info의 RULE_VERSION을 올린다
 
-/** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 올린 사람이다. KAITO, MEIKO는 사람 이름과 겹쳐 【】, [] 머리표일 때만 본다 */
+/** 보컬 합성 음원 표시(제목, 설명란). 있으면 곡을 만든 사람은 업로더다. KAITO, MEIKO는 사람 이름과 겹쳐 【】, [] 머리표일 때만 본다 */
 const VOCAL_SYNTH = /初音ミク|鏡音|巡音|\bGUMI\b|\bflower\b|v_?flower|\bIA\b|結月ゆかり|紲星あかり|重音テト|可不|\bKAFU\b|星界|裏命|ずんだもん|東北きりたん|琴葉|知声|歌愛ユキ|音街ウナ|雨衣|健音テイ|ナースロボ|VOCALOID|ボカロ|\bUTAU\b|CeVIO|Synthesizer ?V|SynthV|NEUTRINO|Hatsune Miku|Kagamine|Megurine|Kasane Teto|Tsuina|보컬로이드|하츠네 미쿠|[【[]\s*(?:KAITO|MEIKO)\b/i;
 /** 제목의 "곡 / 이름"에서 뒤쪽이 이 이름들뿐이면(、나 &로 여럿을 이어도) 가수가 아니라 보컬 합성 음원이다. 뒤의 SV, AI, V4X 같은 버전 표시는 떼고 본다 */
 const VOCAL_SYNTH_NAME = /^(?:v4x?\s*)?(?:flower|初音ミク|鏡音リン|鏡音レン|巡音ルカ|GUMI|IA|可不|重音テト|KASANE TETO|結月ゆかり|花隈千冬|歌愛ユキ|足立レイ|雨衣|v flower|ナースロボ[_＿]?タイプ[TＴ])(?:\s*(?:SV|AI|NT|V\d+X?))?$/i;
@@ -29,7 +29,7 @@ const SUNG_OTHER = /\S(?<!(?:^|[\s'"‘“「『(])(?:니|네|내|제|너|우리
 const VTUBER_SINGS = /(?:버튜버|버츄얼|브이튜버)(?:가\s?부른|의\s)|\bvtubers?\b[^|]*\bsing(?:s|ing)?\b|\bsing(?:s|ing)?\b[^|]*\bvtubers?\b/i;
 // 설명란의 커버 해시태그
 const COVER_TAG = /#(?:cover|covers|coversong|vocalcover|보컬커버|커버|노래커버|歌ってみた|カバー|翻唱)(?![\p{L}\p{N}])/iu;
-// 댄스 챌린지 해시태그: 음원은 원곡이라 올린 사람이 가수가 아니다
+// 댄스 챌린지 해시태그: 음원은 원곡이라 업로더가 가수가 아니다
 const DANCE_TAG = /#(?:dance|dancecover|coverdance|kpopdance|randomdance|challenge|챌린지|댄스|춤|踊ってみた)(?![\p{L}\p{N}])/iu;
 const danceVideo = (t: string) => DANCE_TAG.test(t) || danceOut(t) !== t;
 // 커버 문구의 수식어(악기, 장르, 편성, 부른 사람). 커버 키워드 앞에 이 말만 있으면 함께 뗀다
@@ -290,7 +290,7 @@ const channelParts = (c: string | null | undefined) =>
       return [n.name, ...n.aliases];
     });
 
-/** 올린 사람을 가수로 쓸 때의 이름: 채널 이름의 첫 표기("R.I.P / RIProducer"의 R.I.P, "TRAP CHICK 트랩칙"의 TRAP CHICK). 다른 표기는 이름 짝으로 잇는다 */
+/** 업로더를 가수로 쓸 때의 이름: 채널 이름의 첫 표기("R.I.P / RIProducer"의 R.I.P, "TRAP CHICK 트랩칙"의 TRAP CHICK). 다른 표기는 이름 짝으로 잇는다 */
 const channelArtist = (c: string | null | undefined) => {
   const first = cleanChannel(c).split(CHANNEL_SPLIT)[0] ?? "";
   return nameAndAliases(first).name || cleanChannel(c);

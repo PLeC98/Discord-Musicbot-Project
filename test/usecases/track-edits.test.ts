@@ -78,7 +78,7 @@ test("항목 고치기: 고친 칸이 판정보다 앞서고, 다시 판정해�
   await edited(["yt:own"]);
   assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "가수를 고치지 않았으면 판정의 근거 그대로");
   const links = trackInfoOf("yt:own")?.links ?? [];
-  assert.ok(links.length > 0 && links.every((l) => l.source === "uploader" || l.source === "channel"), "올린 사람 짝만 남는다");
+  assert.ok(links.length > 0 && links.every((l) => l.source === "uploader" || l.source === "channel"), "업로더 짝만 남는다");
 
   await rejudgeAll();
   assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "규칙 버전이 올라도 남는다");
