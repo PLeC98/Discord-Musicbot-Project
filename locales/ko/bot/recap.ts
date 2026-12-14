@@ -11,6 +11,8 @@ const periodName = (p: RecapPeriod) => (p.kind === "month" ? `${p.y}년 ${p.m}�
 const shortName = (p: RecapPeriod) => (p.kind === "month" ? `${p.m}월` : p.kind === "quarter" ? `${p.q}분기` : `${p.y}년`);
 // 함께 끝난 기간은 2026년, 지난 분기, 지난달. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다
 const recentName = (p: RecapPeriod) => (p.kind === "month" ? "지난달" : p.kind === "quarter" ? "지난 분기" : `${p.y}년`);
+// 새 리캡을 알리는 제목(채널 공지, 재생 패널 줄, 대시보드 배너). list는 해, 분기, 달 차례: 2026년 10월 리캡이, 2026년, 지난 분기, 지난달 리캡이
+const readyTitle = (list: readonly RecapPeriod[]) => `${list.length === 1 && list[0] ? periodName(list[0]) : list.map(recentName).join(", ")} 리캡이 준비됐어요`;
 
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
@@ -19,8 +21,8 @@ const panel = () => ({
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
-  /** 함께 알리는 기간들의 이름(list는 해, 분기, 달 차례): 2026년 10월, 지난 분기, 지난달, 2026년, 지난 분기, 지난달 */
-  periods: (list: readonly RecapPeriod[]) => (list.length === 1 && list[0] ? periodName(list[0]) : list.map(recentName).join(", ")),
+  /** 새 리캡을 알리는 제목(채널 공지, 대시보드 배너). list는 함께 끝난 기간(해, 분기, 달 차례) */
+  readyTitle,
   ongoing: "지금까지",
   /** 기간 종류 버튼 */
   kinds: { month: "월간", quarter: "분기", year: "연간" },
@@ -40,8 +42,8 @@ const panel = () => ({
   shareButton: "채널에 올리기",
   postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
   shareNoImage: "리캡 이미지를 만들지 못해 채널에 올리지 않았어요. 잠시 뒤에 다시 시도해 주세요.",
-  /** 재생 중 패널 맨 아래의 새 리캡 알림. name은 기간 이름, command는 /recap 명령 멘션 */
-  ready: (name: string, command: string) => `${name} 리캡이 준비됐어요! ${command}을 입력해 보세요`,
+  /** 재생 중 패널 맨 아래의 새 리캡 알림. list는 readyTitle과 같고, command는 /recap 명령 멘션 */
+  ready: (list: readonly RecapPeriod[], command: string) => `${readyTitle(list)}! ${command}을 입력해 보세요`,
   more: "대시보드에서 보기",
   imageAlt: "리캡 이미지: 기간, 1위 곡과 앨범 아트, 청취 시간, 가장 많이 들은 장르, 듣는 성향",
   listAlt: "리캡 이미지: 많이 들은 곡과 가수",
@@ -83,9 +85,8 @@ const detail = () => ({
   span: (ms: number) => span(ms / 1000),
 });
 
-/** 리캡 공지(서버의 공지 주기마다 알림 채널에 한 번). body는 알리는 기간 중 가장 긴 것의 종류마다, command는 /setting 명령 멘션 */
+/** 리캡 공지(서버의 공지 주기마다 알림 채널에 한 번, 제목은 panel().readyTitle). body는 알리는 기간 중 가장 긴 것의 종류마다, command는 /setting 명령 멘션 */
 const notice = () => ({
-  title: "리캡이 준비됐어요",
   body: { month: "지난 한 달간 어떤 곡들과 함께했는지 돌아보세요.", quarter: "지난 분기, 어떤 곡들과 함께했는지 돌아보세요.", year: "음악과 함께한 한 해를 돌아보세요." },
   /** 버튼 묶음의 이름(내 리캡, 서버 리캡) */
   me: "개인 리캡",
@@ -95,4 +96,15 @@ const notice = () => ({
   footer: (command: string) => `리캡 내용은 나에게만 보여요. ${command}에서 공지 전송 주기를 바꾸거나 끌 수 있어요.`,
 });
 
-export { panel, detail, notice };
+/**
+ * 리캡 공지 주기(디스코드 /setting, 대시보드 서버 설정과 개인 설정이 같이 쓴다). title, about: 서버의 리캡 공지 항목의 이름과 설명,
+ * name: 주기의 이름, does: 그 주기에 무엇을 알리는지(디스코드 메뉴 항목의 설명, 대시보드 버튼의 툴팁)
+ */
+const cadence = {
+  title: "리캡 공지",
+  about: "리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.",
+  name: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
+  does: { month: "달이 바뀔 때마다 알려요", quarter: "분기가 바뀔 때마다 알려요", year: "해가 바뀔 때마다 알려요", off: "알리지 않아요" } as Record<string, string>,
+};
+
+export { panel, detail, notice, cadence };

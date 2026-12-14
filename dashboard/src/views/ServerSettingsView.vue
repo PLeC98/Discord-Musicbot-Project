@@ -71,13 +71,15 @@
         </BaseCard>
 
         <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 카드를 숨긴다 -->
-        <BaseCard v-if="s.listening && listeningShown" icon="music_history" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
-          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapAnnounce.desc }}</p>
-          <div class="flex flex-col gap-2">
-            <div class="flex gap-0.5 max-w-sm" role="radiogroup" :aria-label="T.recapAnnounce.label">
-              <button v-for="(one, i) in RECAP_CADENCES" :key="one" type="button" role="radio" :aria-checked="recapAnnounceShown === one" :class="segment(recapAnnounceShown === one, i, RECAP_CADENCES.length)" :disabled="recapAnnounceBusy || listeningBusy" @click="setRecapAnnounce(one)">{{ T.recapAnnounce.cadence[one] }}</button>
+        <BaseCard v-if="s.listening && listeningShown" icon="music_history" :title="CADENCE.title" class="mb-(--gap-in)">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="flex-1 min-w-48">
+              <span class="block text-body font-medium">{{ T.recapAnnounce.label }}</span>
+              <span class="block text-label text-on-surface-variant">{{ CADENCE.about }}</span>
+            </span>
+            <div class="flex gap-0.5 w-full max-w-sm sm:w-auto" role="radiogroup" :aria-label="T.recapAnnounce.label">
+              <button v-for="(one, i) in RECAP_CADENCES" :key="one" v-tooltip="CADENCE.does[one]" type="button" role="radio" :aria-checked="recapAnnounceShown === one" :class="segment(recapAnnounceShown === one, i, RECAP_CADENCES.length)" :disabled="recapAnnounceBusy || listeningBusy" @click="setRecapAnnounce(one)">{{ CADENCE.name[one] }}</button>
             </div>
-            <span class="text-label text-on-surface-variant">{{ T.recapAnnounce.cadenceDesc[recapAnnounceShown] }}</span>
           </div>
         </BaseCard>
 
@@ -219,6 +221,7 @@ import { valueAt, type SettingsKey, type SettingsValues } from "../../../src/rul
 import { createSettingsSaver } from "../utils/settings-draft.ts";
 import { text } from "../text/index.ts";
 const T = text.serverSettings;
+const CADENCE = text.bot.recap.cadence;
 const user = useUserStore();
 
 /** 불러오기 전에는 이름이 없고 카드도 없다. 카드의 값은 보이는 카드만 온다 */

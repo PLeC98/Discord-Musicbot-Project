@@ -125,19 +125,6 @@ const periods = {
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
-  /** 함께 알리는 기간들. names는 짧은 것부터(지난달, 지난 분기, 2026년): 지난달과 지난 분기, 지난달, 지난 분기와 2026년. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다 */
-  together: {
-    month: "지난달",
-    quarter: "지난 분기",
-    list: (names: string[]) => {
-      const rest = names
-        .slice(0, -2)
-        .map((name) => `${name}, `)
-        .join("");
-      const before = names.at(-2) ?? "";
-      return `${rest}${before}${josa(before, "과")} ${names.at(-1) ?? ""}`;
-    },
-  },
 };
 
 /** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름 */
@@ -152,12 +139,12 @@ const states = {
 // 이전 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
 
 /**
- * 새 리캡 알림. dot은 리캡 버튼의 점(화면 읽기). 서버 목록 위 배너: title은 제목(name은 기간 이름), me는 내 리캡 버튼, guild는 서버 버튼의 이름(화면 읽기),
- * more는 들어가지 못한 서버를 모은 버튼(n은 서버 수), moreLabel은 그 버튼의 이름(화면 읽기)
+ * 새 리캡 알림. dot은 리캡 버튼의 점(화면 읽기). 서버 목록 위 배너(제목은 채널 공지와 같은 text.bot.recap): me는 내 리캡 버튼, guild는 서버 버튼의 이름(화면 읽기),
+ * more는 들어가지 못한 서버를 모은 버튼(n은 서버 수), moreLabel은 그 버튼의 이름(화면 읽기), settings는 알림 설정으로 가는 버튼
  */
 const announce = {
   dot: "새 리캡",
-  title: (name: string) => `${name} 리캡이 준비됐어요`,
+  settings: "알림 설정",
   me: "내 리캡",
   guild: (name: string) => `${name} 서버 리캡`,
   more: (n: number) => `외 ${n}곳`,

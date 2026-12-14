@@ -10,7 +10,7 @@
         <span class="block text-label text-on-surface-variant">{{ T.desc }}</span>
       </span>
       <div class="flex gap-0.5 w-full max-w-sm sm:w-auto" role="radiogroup" :aria-label="T.label">
-        <button v-for="(one, i) in RECAP_CADENCES" :key="one" type="button" role="radio" :aria-checked="cadence === one" :class="segment(cadence === one, i, RECAP_CADENCES.length)" :disabled="busy || cadence === null" @click="save(one)">{{ T.cadence[one] }}</button>
+        <button v-for="(one, i) in RECAP_CADENCES" :key="one" v-tooltip="CADENCE.does[one]" type="button" role="radio" :aria-checked="cadence === one" :class="segment(cadence === one, i, RECAP_CADENCES.length)" :disabled="busy || cadence === null" @click="save(one)">{{ CADENCE.name[one] }}</button>
       </div>
     </div>
     <p v-if="loadError" class="text-label text-error">{{ loadError }}</p>
@@ -28,6 +28,7 @@ import { RECAP_CADENCES, type RecapCadence } from "../../../src/rules/recap-anno
 import type { RecapAnnounceBody } from "../../../src/dashboard/contract/guilds.ts";
 import { text } from "../text/index.ts";
 const T = text.settings.recapAnnounce;
+const CADENCE = text.bot.recap.cadence;
 
 const cadence = ref<RecapCadence | null>(null);
 const busy = ref(false);

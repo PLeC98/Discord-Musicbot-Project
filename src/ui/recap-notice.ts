@@ -15,7 +15,7 @@ import { publicText } from "./language.ts";
 function recapNoticeView(guildId: string, periods: readonly RecapPeriod[]) {
   const T = publicText(guildId).recap;
   const t = T.notice();
-  const container = frame({ icon: "recap_notice", title: t.title, body: t.body[periods[0]?.kind ?? "month"] });
+  const container = frame({ icon: "recap_notice", title: T.panel().readyTitle(periods), body: t.body[periods[0]?.kind ?? "month"] });
   const divide = () => container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
   for (const scope of ["me", "guild"] as const) {
     const buttons = periods.map((p, i) =>

@@ -90,6 +90,7 @@ import { TOPBAR_BTN } from "../utils/topbar.ts";
 import { PHONE_QUERY } from "../utils/breakpoints.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
 import { goUp, pushDown } from "../utils/up-nav.ts";
+import { readStored, writeStored } from "../utils/storage.ts";
 import { shell } from "../shell/shell-state.ts";
 import type { OptionValue } from "../utils/options.ts";
 import type { PanelTab } from "../utils/panel-tabs.ts";
@@ -122,15 +123,19 @@ async function pickLanguage(value: OptionValue) {
   }
 }
 
-// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿, PC는 첫 탭
+// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿, PC는 지난번에 본 탭(없으면 첫 탭)
 const route = useRoute();
 const router = useRouter();
 const isPhone = useMediaQuery(PHONE_QUERY);
+const TAB_KEY = "settings:tab";
+const savedTab = readStored(TAB_KEY);
 const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;
-  return isPhone.value ? null : "display";
+  if (isPhone.value) return null;
+  return savedTab && TABS.value.some((t) => t.id === savedTab) ? savedTab : "display";
 });
+watch(tab, (id) => id && writeStored(TAB_KEY, id), { immediate: true });
 function setTab(id: string) {
   if (id !== tab.value) void pushDown(router, route, { query: { ...route.query, tab: id } });
 }

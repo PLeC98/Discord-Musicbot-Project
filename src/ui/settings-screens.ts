@@ -112,7 +112,7 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
   if (listening.on && !listening.confirming && listening.shrinkTo === null) {
     divide();
     container.addTextDisplayComponents(text(t.recapAnnounce()));
-    const menu = new StringSelectMenuBuilder().setCustomId("setting:recap-announce").addOptions(RECAP_CADENCES.map((cadence) => ({ label: t.recapCadence[cadence] ?? cadence, description: t.recapCadenceDesc[cadence], value: cadence, default: cadence === listening.recapAnnounce })));
+    const menu = new StringSelectMenuBuilder().setCustomId("setting:recap-announce").addOptions(RECAP_CADENCES.map((cadence) => ({ label: T.recap.cadence.name[cadence] ?? cadence, description: T.recap.cadence.does[cadence], value: cadence, default: cadence === listening.recapAnnounce })));
     container.addActionRowComponents(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
   }
 

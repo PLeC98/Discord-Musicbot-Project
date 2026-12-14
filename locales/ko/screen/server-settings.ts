@@ -45,13 +45,9 @@ const listening = {
   failed: "청취 기록 설정을 바꾸지 못했어요.",
 };
 
-/** 리캡 공지 주기(디스코드 /setting과 같은 값) */
+/** 리캡 공지 주기(디스코드 /setting과 같은 값). 카드 이름, 설명, 주기의 이름과 툴팁은 봇 문구(text.bot.recap.cadence) */
 const recapAnnounce = {
-  title: "리캡 공지",
-  desc: "리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.",
   label: "공지 주기",
-  cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
-  cadenceDesc: { month: "달이 바뀔 때마다 알려요.", quarter: "분기가 바뀔 때마다 알려요.", year: "해가 바뀔 때마다 알려요.", off: "알리지 않아요." } as Record<string, string>,
   failed: "리캡 공지 주기를 바꾸지 못했어요.",
 };
 

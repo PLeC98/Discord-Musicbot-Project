@@ -4,6 +4,7 @@
 // 서버 설정 화면(/setting, /setchannel, /setplaylistlimit)의 문구. icon은 헤더 줄 아이콘의 키
 
 import { icon } from "../../../src/ui/icons.ts";
+import { cadence } from "./recap.ts";
 
 const roleMentions = (roleIds: string[]) => roleIds.map((id) => `<@&${id}>`).join(" ");
 
@@ -57,10 +58,8 @@ const panel = {
   retentionConfirmOk: "줄이기",
   /** 서버 기록 보관 기간 메뉴의 항목(개월, null이면 무기한) */
   retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
-  recapAnnounce: () => `${icon("recap")} **리캡 공지**\n리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.`,
-  /** 리캡 공지 주기 메뉴의 항목과 설명 */
-  recapCadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
-  recapCadenceDesc: { month: "달이 바뀔 때마다 알려요", quarter: "분기가 바뀔 때마다 알려요", year: "해가 바뀔 때마다 알려요", off: "알리지 않아요" } as Record<string, string>,
+  /** 리캡 공지 주기 메뉴의 머리. 메뉴의 항목과 설명은 recap의 cadence */
+  recapAnnounce: () => `${icon("recap")} **${cadence.title}**\n${cadence.about}`,
   close: "닫기",
   ageAllWarning: "-# 이 서버의 모든 음성 채널에서 연령 제한이 걸린 곡을 재생할 수 있어요. 봇은 청취자의 연령을 확인하지 않아요.",
 };

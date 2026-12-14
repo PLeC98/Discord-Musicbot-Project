@@ -47,7 +47,7 @@ test("한 기간 한 번: 보낸 뒤에는 다시 불러도(같은 DB) 보내지
   await sendRecapNotice(guildOf("g1"), YEAR, async () => channel);
   assert.equal(sent.length, 1);
   const first = JSON.stringify(sent[0]);
-  assert.match(first, /리캡이 준비됐어요/);
+  assert.match(first, /2026년 리캡이 준비됐어요/, "제목은 재생 패널 줄과 같은 이름");
   assert.match(first, /음악과 함께한 한 해를 돌아보세요/, "가장 긴 기간이 해면 한 해의 글");
   assert.match(first, /recap:open:me:year:2026/, "누른 사람에게 그 해의 내 리캡을 여는 버튼");
   assert.match(first, /recap:open:guild:year:2026/, "누른 사람에게 그 해의 서버 리캡을 여는 버튼");
@@ -64,6 +64,7 @@ test("함께 끝난 기간은 한 메시지에 기간마다 버튼 하나, 이�
   await sendRecapNotice(guildOf("g7"), JANUARY, async () => channel);
   assert.equal(sent.length, 2);
   const second = JSON.stringify(sent[1]);
+  assert.match(second, /지난 분기, 지난달 리캡이 준비됐어요/);
   assert.match(second, /지난 분기, 어떤 곡들과 함께했는지 돌아보세요/, "남은 것 중 가장 긴 기간이 분기");
   assert.doesNotMatch(second, /:year:2026/, "이미 보낸 연간 리캡은 빠진다");
   for (const scope of ["me", "guild"]) {

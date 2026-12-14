@@ -27,7 +27,7 @@ function announceLine(T: BotText, guildId: string): string | null {
   const periods = opened.length ? ofCadence(opened, guildSettings.resolveRecapAnnounce(guildId)) : [];
   if (!periods.length) return null;
   const t = T.recap.panel();
-  return `-# ${t.ready(t.periods(periods), commandMention("recap", guildId))}`;
+  return `-# ${t.ready(periods, commandMention("recap", guildId))}`;
 }
 
 export { setGuildAnnounce, guildAnnounceOf, announceLine };
