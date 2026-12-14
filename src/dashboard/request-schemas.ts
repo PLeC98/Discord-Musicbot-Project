@@ -10,6 +10,7 @@ import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
 import { RETENTIONS, isIncognitoMinutes } from "../rules/listening.ts";
 import { HISTORY_RANGES } from "../rules/local-clock.ts";
+import { RECAP_CADENCES } from "../rules/recap-announce.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
 import { HISTORY_PICK_MAX, HISTORY_QUERY_MAX, SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
@@ -166,6 +167,8 @@ const HistoryDeleteBody = z.union(
   { error: "bad-request" satisfies Code },
 );
 /** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
+/** 리캡 알림 주기 저장(서버의 공지 주기, 내 대시보드 알림 주기)의 본문 { cadence } */
+const RecapAnnounceBody = z.object({ cadence: z.enum(RECAP_CADENCES, { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
 const TimeZoneBody = z.object(
@@ -283,6 +286,7 @@ const ResetBody = z.discriminatedUnion(
 
 export {
   parse,
+  RecapAnnounceBody,
   RetentionBody,
   IncognitoBody,
   HistoryDeleteBody,

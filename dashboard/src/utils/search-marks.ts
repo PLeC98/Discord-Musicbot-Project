@@ -58,6 +58,7 @@ export const SEARCH_MARKS: readonly SearchMark[] = [
 export const SETTINGS_MARKS: readonly SearchMark[] = [
   { id: "brightness", tab: "display", label: (t) => t.shell.brightness },
   { id: "language", tab: "language", label: (t) => t.language.mine },
+  { id: "recap-announce", tab: "notify", label: (t) => t.settings.recapAnnounce.title },
   { id: "listening", tab: "privacy", label: (t) => t.settings.listening.title },
   { id: "devices", tab: "privacy", label: (t) => t.settings.devices.title },
   { id: "account", tab: "privacy", label: (t) => t.settings.account.title },

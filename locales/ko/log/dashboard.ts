@@ -161,6 +161,7 @@ const dashboard = {
   botRemoveStopped: ({ guild, id, by }: { guild: string; id: string; by: string }) => `대시보드에서 봇 내보내기 중단(로그인 세션 끝남): ${guild} (${id}). 실행 ${by}`,
   botRemoveFailed: ({ guild, id, by }: { guild: string; id: string; by: string }) => `대시보드에서 봇 내보내기 실패: ${guild} (${id}). 실행 ${by}:`,
   languageSaveFailed: ({ userId }: { userId: string }) => `개인 언어 저장 실패: ${userId}`,
+  recapAnnounceSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 리캡 알림 주기 저장 실패: ${userId}: ${error}`,
   logFileDownloadAborted: ({ name }: { name: string }) => `로그 파일 다운로드 중단: ${name}`,
   logFileDownloadFailed: ({ name, error }: { name: string; error: string }) => `로그 파일 다운로드 실패: ${name}: ${error}`,
   backgroundChanged: ({ what, by }: { what: string; by: string }) => `로그인 배경: ${what}. 실행 ${by}`,

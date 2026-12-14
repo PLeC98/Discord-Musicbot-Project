@@ -46,13 +46,14 @@ const listening = {
 };
 
 /** 연간 리캡 공지(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 스위치 자리의 막힘 */
-const recapNotice = {
-  title: "연간 리캡 공지",
-  desc: "새해 첫날 연간 리캡이 준비되면 채널에 알려요.",
-  enable: "연간 리캡 공지 켜기",
-  enabled: "연간 리캡 공지 켜짐",
+const recapAnnounce = {
+  title: "리캡 공지",
+  desc: "리캡이 준비되면 채널에 알려요. 재생 패널 맨 아래의 알림도 이 주기를 따라요.",
+  label: "공지 주기",
+  cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
+  cadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요.", quarter: "분기, 연간 리캡을 알려요.", year: "연간 리캡만 알려요.", off: "알리지 않아요." } as Record<string, string>,
   needsListening: "청취 기록이 꺼져 있어요",
-  failed: "연간 리캡 공지 설정을 바꾸지 못했어요.",
+  failed: "리캡 공지 주기를 바꾸지 못했어요.",
 };
 
 /** 봇 전용 채널 */
@@ -125,4 +126,4 @@ const leave = {
   failed: "봇을 내보내지 못했어요.",
 };
 
-export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapNotice, channel, dj, sponsor, playlistAdd, agePlace, language, leave };
+export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapAnnounce, channel, dj, sponsor, playlistAdd, agePlace, language, leave };

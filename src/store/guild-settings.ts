@@ -13,6 +13,7 @@ import { AGE_PLACES, type AgePlace } from "../rules/age-place.ts";
 import { PLAYLIST_ADD_DEFAULT, VOLUME_BASE, VOLUME_MAX } from "../rules/limits.ts";
 import { sameValue, type SettingsKey } from "../rules/guild-settings-values.ts";
 import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
+import { DEFAULT_CADENCE, RECAP_CADENCES, type RecapCadence } from "../rules/recap-announce.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
@@ -39,7 +40,7 @@ const FIELDS = {
   agePlace: z.enum(AGE_PLACES),
   volume: z.number().int().min(0).max(VOLUME_MAX),
   normalize: z.boolean(),
-  recapNotice: z.boolean(),
+  recapAnnounce: z.enum(RECAP_CADENCES),
   language: z.enum(KNOWN_TAGS),
 };
 type GuildDoc = { [K in keyof typeof FIELDS]?: z.infer<(typeof FIELDS)[K]> };
@@ -92,13 +93,13 @@ const FIELD_LABEL: Readonly<Record<GuildField, string | LogText>> = {
   agePlace: L.guild.fieldAgePlace(),
   volume: L.guild.fieldVolume(),
   normalize: L.guild.fieldNormalize(),
-  recapNotice: L.guild.fieldRecapNotice(),
+  recapAnnounce: L.guild.fieldRecapAnnounce(),
   language: L.guild.fieldLanguage(),
 };
 
 /**
  * update에 넘기는 패치. 빠진 필드는 그대로 두고, null이면 그 필드를 삭제한다(기본값으로 돌아간다). djRoleIds는 []여도 삭제한다.
- * sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다. agePlace가 "channel", volume이 기본 볼륨, normalize가 false, recapNotice가 true면 기본값이라 문서에서 뺀다.
+ * sponsorBlock은 넘긴 하위 키만 바꾸고, 하위 키가 null이면 전역 설정을 따른다. agePlace가 "channel", volume이 기본 볼륨, normalize가 false, recapAnnounce가 기본 주기면 기본값이라 문서에서 뺀다.
  * language는 봇 기본 언어와 같아도 남긴다(봇 기본 언어가 바뀌어도 서버가 선택한 언어가 따라 바뀌지 않게)
  */
 type GuildPatch = {
@@ -109,7 +110,7 @@ type GuildPatch = {
   agePlace?: AgePlace;
   volume?: number;
   normalize?: boolean;
-  recapNotice?: boolean;
+  recapAnnounce?: RecapCadence;
   language?: Language | null;
 };
 
@@ -126,7 +127,7 @@ const STORED: { [F in GuildField]: (value: Exclude<GuildPatch[F], undefined>, do
   agePlace: (value) => (value === "channel" ? undefined : value),
   volume: (value) => (value === VOLUME_BASE ? undefined : value),
   normalize: (value) => (value ? true : undefined),
-  recapNotice: (value) => (value ? undefined : false),
+  recapAnnounce: (value) => (value === DEFAULT_CADENCE ? undefined : value),
   language: (value) => value ?? undefined,
 };
 
@@ -249,14 +250,14 @@ const table = {
     writePatch(guildId, { normalize: on });
   },
 
-  /** 연간 리캡 공지를 올리는가(기본 켬) */
-  getRecapNotice(guildId: string): boolean {
-    return readDoc(guildId).recapNotice ?? true;
+  /** 리캡 공지의 주기(정하지 않았으면 기본 주기) */
+  getRecapAnnounce(guildId: string): RecapCadence {
+    return readDoc(guildId).recapAnnounce ?? DEFAULT_CADENCE;
   },
 
-  /** 켜면(기본값) 필드를 뺀다 */
-  setRecapNotice(guildId: string, on: boolean) {
-    writePatch(guildId, { recapNotice: on });
+  /** 기본 주기면 필드를 뺀다 */
+  setRecapAnnounce(guildId: string, cadence: RecapCadence) {
+    writePatch(guildId, { recapAnnounce: cadence });
   },
 
   /** 서버 언어. 정하지 않았으면 null(봇 기본 언어를 따른다) */
@@ -282,7 +283,7 @@ function removeAll() {
 }
 
 // 서버, 필드마다 담아 두는 값. 키는 `${guildId}_${필드}`
-type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: number | null; sb: SponsorBlockSetting; agePlace: AgePlace; volume: number | null; normalize: boolean; recapNotice: boolean; language: Language | null };
+type Cached = { botChannel: string | null; djRoles: string[]; playlistAdd: number | null; sb: SponsorBlockSetting; agePlace: AgePlace; volume: number | null; normalize: boolean; recapAnnounce: RecapCadence; language: Language | null };
 
 const cache = new Map<string, Cached[keyof Cached]>();
 
@@ -308,7 +309,7 @@ const CACHED_AS: { [F in GuildField]: (doc: GuildDoc) => [keyof Cached, Cached[k
   agePlace: (doc) => ["agePlace", doc.agePlace ?? "channel"],
   volume: (doc) => ["volume", doc.volume ?? null],
   normalize: (doc) => ["normalize", doc.normalize ?? false],
-  recapNotice: (doc) => ["recapNotice", doc.recapNotice ?? true],
+  recapAnnounce: (doc) => ["recapAnnounce", doc.recapAnnounce ?? DEFAULT_CADENCE],
   language: (doc) => ["language", (doc.language as Language | undefined) ?? null],
 };
 
@@ -532,24 +533,24 @@ async function setNormalize(guildId: string, on: boolean) {
   return write(guildId, { normalize: on });
 }
 
-/** 이 서버에 연간 리캡 공지를 올리는가. 못 읽으면 끔으로 본다(공지를 올리지 않는 쪽) */
-function resolveRecapNotice(guildId: string): boolean {
-  const hit = cached(guildId, "recapNotice");
+/** 이 서버의 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림). 못 읽으면 off로 본다(공지를 올리지 않는 쪽) */
+function resolveRecapAnnounce(guildId: string): RecapCadence {
+  const hit = cached(guildId, "recapAnnounce");
   if (hit !== undefined) return hit;
-  let value: boolean;
+  let value: RecapCadence;
   try {
-    value = table.getRecapNotice(guildId);
+    value = table.getRecapAnnounce(guildId);
   } catch (error) {
     if (codeOf(error) === "DB_NOT_OPEN") throw error;
-    log.error(L.guild.recapNoticeReadFailed(), error);
-    return false;
+    log.error(L.guild.recapAnnounceReadFailed(), error);
+    return "off";
   }
-  remember(guildId, "recapNotice", value);
+  remember(guildId, "recapAnnounce", value);
   return value;
 }
 
-async function setRecapNotice(guildId: string, on: boolean) {
-  return write(guildId, { recapNotice: on });
+async function setRecapAnnounce(guildId: string, cadence: RecapCadence) {
+  return write(guildId, { recapAnnounce: cadence });
 }
 
 // ── 서버 언어 ──
@@ -621,5 +622,5 @@ function resolveSponsorBlock(guildId: string): { enabled: boolean; categories: s
   };
 }
 
-export { table, update, read, onChanged, removeAll, FIELD_LABEL, forgetCache, guildCount, setBotChannel, getBotChannel, clearBotChannel, setDjRoles, getDjRoles, clearDjRoles, playlistAddLimits, getPlaylistAddMax, setPlaylistAddMax, resolvePlaylistAddMax, resolveAgePlace, setAgePlace, resolveVolume, saveVolume, resolveNormalize, setNormalize, resolveRecapNotice, setRecapNotice, getSponsorBlock, setSponsorBlock, resolveSponsorBlock, resolveLanguage, setLanguage };
+export { table, update, read, onChanged, removeAll, FIELD_LABEL, forgetCache, guildCount, setBotChannel, getBotChannel, clearBotChannel, setDjRoles, getDjRoles, clearDjRoles, playlistAddLimits, getPlaylistAddMax, setPlaylistAddMax, resolvePlaylistAddMax, resolveAgePlace, setAgePlace, resolveVolume, saveVolume, resolveNormalize, setNormalize, resolveRecapAnnounce, setRecapAnnounce, getSponsorBlock, setSponsorBlock, resolveSponsorBlock, resolveLanguage, setLanguage };
 export type { SponsorBlockSetting, GuildDoc, GuildField, GuildPatch, Updated };

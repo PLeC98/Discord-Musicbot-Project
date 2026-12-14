@@ -81,6 +81,21 @@ test("내 통계의 시간대는 런타임의 표기로 저장하고 사용 중�
   assert.equal((await call("PUT", "/api/me/listening/time-zone", { timeZone: null })).json.timeZone, null);
 });
 
+test("새 리캡 알림 주기: 기본은 매달, 고른 주기를 저장하고 답한다. 모르는 주기는 400, 로그인 전에는 401", async () => {
+  assert.deepEqual((await call("GET", "/api/me/listening/recap-announce")).json, { cadence: "month" });
+  assert.equal((await call("PUT", "/api/me/listening/recap-announce", { cadence: "weekly" })).status, 400);
+  assert.equal((await call("PUT", "/api/me/listening/recap-announce", {})).status, 400);
+  assert.deepEqual((await call("PUT", "/api/me/listening/recap-announce", { cadence: "year" })).json, { cadence: "year" });
+  assert.equal(userSettings.recapAnnounceOf("u1"), "year");
+  assert.deepEqual((await call("PUT", "/api/me/listening/recap-announce", { cadence: "month" })).json, { cadence: "month" });
+  user = null;
+  try {
+    assert.equal((await call("PUT", "/api/me/listening/recap-announce", { cadence: "off" })).status, 401);
+  } finally {
+    user = { id: "u1", username: "사용자" };
+  }
+});
+
 test("최근 들은 기록은 해당 사용자의 것만, 최근 것부터 나눠서. 서버 이름과 길이를 붙인다", async () => {
   await call("PUT", "/api/me/listening", { action: "on", agreed: true });
   const base = Date.now() + 10_000;

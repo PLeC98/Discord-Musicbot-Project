@@ -12,6 +12,7 @@ import { codeOf } from "../rules/error-kind.ts";
 import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
 import { timeZoneOf } from "../rules/time-zone.ts";
 import { RETENTIONS, type Retention } from "../rules/listening.ts";
+import { DEFAULT_CADENCE, RECAP_CADENCES, type RecapCadence } from "../rules/recap-announce.ts";
 import { L } from "../infra/log/text.ts";
 
 const conn = () => usersDb.get();
@@ -28,7 +29,8 @@ type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: n
 
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
 // listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
-// listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다).
+// listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다),
+// recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 없다).
 // 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
@@ -37,8 +39,9 @@ const FIELDS = {
   listeningRetention: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1])]),
   listeningAgreedAt: z.number(),
   listeningKeptSince: z.number(),
+  recapAnnounce: z.enum(RECAP_CADENCES),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number; recapAnnounce?: RecapCadence };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
 
@@ -92,7 +95,7 @@ function writeDoc(userId: string, doc: UserDoc) {
 }
 
 /** update에 넘기는 패치. 빠진 필드는 그대로, null이면 그 필드를 지운다(정한 적 없음으로) */
-type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null; listeningKeptSince?: number | null };
+type UserPatch = { language?: UserLanguage | null; listening?: UserListening | null; timeZone?: string | null; listeningRetention?: Retention | null; listeningAgreedAt?: number | null; listeningKeptSince?: number | null; recapAnnounce?: RecapCadence | null };
 
 // 사람마다 읽어 둔 문서
 const cache = new Map<string, UserDoc>();
@@ -205,6 +208,16 @@ function raiseKeptSince(userId: string, at: number) {
   if ((keptSinceOf(userId) ?? -Infinity) < at) update(userId, { listeningKeptSince: at });
 }
 
+/** 대시보드에서 새 리캡을 알리는 주기 */
+function recapAnnounceOf(userId: string): RecapCadence {
+  return docOf(userId).recapAnnounce ?? DEFAULT_CADENCE;
+}
+
+/** 대시보드에서 새 리캡을 알리는 주기를 정한다. 기본 주기면 필드를 지운다. 바뀐 필드를 돌려준다 */
+function setRecapAnnounce(userId: string, cadence: RecapCadence): UserField[] {
+  return update(userId, { recapAnnounce: cadence === DEFAULT_CADENCE ? null : cadence });
+}
+
 /** 개인 기록을 켜며 만 14세 이상임을 확인한 시각. 확인한 적 없으면 null */
 function agreedAtOf(userId: string): number | null {
   return docOf(userId).listeningAgreedAt ?? null;
@@ -263,5 +276,5 @@ function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { removeUser, forgetWarnings, hasSettings, agreedAtOf, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, recapAnnounceOf, setRecapAnnounce, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

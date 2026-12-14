@@ -21,6 +21,17 @@ export function periodName(p: RecapPeriod): string {
   return T.periods.year(p.y);
 }
 
+/** 함께 알리는 기간들의 이름(해, 분기, 달 차례): 하나면 periodName, 여럿이면 2026년 연간, 4분기, 12월 */
+export function periodsName(list: readonly RecapPeriod[]): string {
+  const [first] = list;
+  if (!first) return "";
+  if (list.length === 1) return periodName(first);
+  return T.periods.together.list(
+    first.y,
+    list.map((p) => (p.kind === "year" ? T.periods.together.year : shortName(p))),
+  );
+}
+
 /** 문장 안에 넣는 짧은 이름(10월, 4분기, 2026년) */
 export function shortName(p: RecapPeriod): string {
   if (p.kind === "month") return T.periods.short.month(p.m);

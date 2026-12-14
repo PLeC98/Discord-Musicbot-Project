@@ -125,6 +125,8 @@ const periods = {
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
+  /** 함께 알리는 기간들(같은 해에 끝난다): 2026년 연간, 4분기, 12월. parts는 짧은 이름이고 해는 together.year */
+  together: { list: (y: number, parts: string[]) => `${y}년 ${parts.join(", ")}`, year: "연간" },
 };
 
 /** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름 */

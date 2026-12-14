@@ -126,9 +126,10 @@ type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }>
 type MyRecap = GuildRecap;
 
 /**
- * 서버 목록 위 새 리캡 배너(GET /api/me/listening/recap/banner). period: 알릴 분기나 연간 리캡의 기간 키(알릴 것이 없으면 null), me: 내 리캡이 열렸다,
- * guilds: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버의 id(내가 들은 시간이 많은 차례)
+ * 서버 목록 위 새 리캡 배너(GET /api/me/listening/recap/banner). 내 알림 주기에 드는 기간만.
+ * periods: 열린 리캡이 있는 기간 키(해, 분기, 달 차례, 알릴 것이 없으면 빈 배열), me: 내 리캡이 열린 가장 긴 기간(없으면 null),
+ * guilds: 그 기간들의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버와 그 서버에서 열린 가장 긴 기간(내가 들은 시간이 많은 차례)
  */
-type RecapBannerReply = { period: string | null; me: boolean; guilds: string[] };
+type RecapBannerReply = { periods: string[]; me: string | null; guilds: Array<{ id: string; period: string }> };
 
 export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, LoginReason, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

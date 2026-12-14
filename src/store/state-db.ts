@@ -106,11 +106,11 @@ function createTables(db: Db) {
       message_id  TEXT NOT NULL
     );
 
-    -- 연간 리캡 공지를 맡은 서버와 해(store/recap-notices). 한 해 한 번만 올리려고 보내기 전에 먼저 적는다
-    CREATE TABLE IF NOT EXISTS recap_notices (
-      guild_id  TEXT    NOT NULL,
-      year      INTEGER NOT NULL,
-      PRIMARY KEY (guild_id, year)
+    -- 리캡 공지를 맡은 서버와 기간(store/recap-notices, period는 기간 키). 한 기간에 한 번만 올리려고 보내기 전에 먼저 적는다
+    CREATE TABLE IF NOT EXISTS recap_notice_periods (
+      guild_id  TEXT NOT NULL,
+      period    TEXT NOT NULL,
+      PRIMARY KEY (guild_id, period)
     );
   `);
 }
@@ -122,7 +122,7 @@ function forgetGuild(guildId: string, channelIds: Iterable<string>) {
   db.transaction(() => {
     db.prepare("DELETE FROM player_sessions WHERE guild_id = ?").run(guildId);
     db.prepare("DELETE FROM now_playing_panel WHERE guild_id = ?").run(guildId);
-    db.prepare("DELETE FROM recap_notices WHERE guild_id = ?").run(guildId);
+    db.prepare("DELETE FROM recap_notice_periods WHERE guild_id = ?").run(guildId);
     for (const channelId of channelIds) dropStatus.run(channelId);
   })();
 }

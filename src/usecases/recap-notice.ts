@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 연간 리캡 공지를 보낸다. 새해의 알리는 기간에 지난해 서버 리캡이 열렸고 서버 설정이 켜져 있으면 알림 채널에 한 번(recap-announce 의 계산이 매시간 부른다).
-// 한 번만: 채널을 찾은 뒤 맡기(store/recap-notices)를 먼저 적고, 적었을 때만 보낸다. 보내지 못하면 맡기를 풀어 다음 계산 때 다시 보낸다.
+// 리캡 공지를 보낸다. 알릴 때인 서버 리캡 중 열렸고 서버의 공지 주기에 드는 것을 알림 채널에 한 번(recap-announce의 계산이 매시간 부른다).
+// 한 번만: 채널을 찾은 뒤 기간마다 맡기(store/recap-notices)를 먼저 적고, 새로 적은 기간만 한 메시지로 보낸다. 보내지 못하면 맡기를 풀어 다음 계산 때 다시 보낸다.
 // 맡기를 쓰지 못하면 보내지 않는다(보내고 나서 적지 못하면 매시간 다시 올라간다)
 
 import type { Guild, GuildTextBasedChannel } from "discord.js";
-import type { RecapPeriod } from "../rules/local-clock.ts";
+import { recapKey, type RecapPeriod } from "../rules/local-clock.ts";
+import { ofCadence } from "../rules/recap-announce.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import * as guildSettings from "../store/guild-settings.ts";
-import { claimRecapNotice, releaseRecapNotice } from "../store/recap-notices.ts";
+import { claimRecapNotices, releaseRecapNotices } from "../store/recap-notices.ts";
 import { recapNoticeView } from "../ui/recap-notice.ts";
 import { post } from "../ui/frame.ts";
 import logger from "../infra/log/logger.ts";
@@ -21,25 +22,31 @@ type NoticeChannelOf = (guild: Guild) => Promise<GuildTextBasedChannel | null>;
 
 const labelOf = (guild: Guild) => `${guild.name} (${guild.id})`;
 
-/** period: 그 서버에 지금 알리는 리캡(열린 것). 연간 리캡이 아니면 아무것도 하지 않는다 */
-async function sendRecapNotice(guild: Guild, period: RecapPeriod, channelOf: NoticeChannelOf) {
-  if (period.kind !== "year" || !guildSettings.resolveRecapNotice(guild.id)) return;
+/** opened: 그 서버에 알릴 때인 리캡 중 열린 것(해, 분기, 달 차례). 공지 주기에 드는 것이 없으면 아무것도 하지 않는다 */
+async function sendRecapNotice(guild: Guild, opened: readonly RecapPeriod[], channelOf: NoticeChannelOf) {
+  const cadence = guildSettings.resolveRecapAnnounce(guild.id);
+  if (cadence === "off") return;
+  const wanted = ofCadence(opened, cadence);
+  if (!wanted.length) return;
   // 보낼 곳이 없으면 맡지 않는다(채널이 생기면 다음 계산 때 보낸다)
   const channel = await channelOf(guild);
   if (!channel) return;
+  let claimed: string[];
   try {
-    if (!claimRecapNotice(guild.id, period.y)) return;
+    claimed = claimRecapNotices(guild.id, wanted.map(recapKey));
   } catch (error) {
     log.warn(L.player.recapNoticeClaimFailed({ guild: labelOf(guild), error: messageOf(error) }));
     return;
   }
+  if (!claimed.length) return;
+  const periods = wanted.filter((p) => claimed.includes(recapKey(p)));
   try {
-    await channel.send(post(recapNoticeView(guild.id, period.y)));
-    log.info(L.player.recapNoticeSent({ guild: labelOf(guild), channel: channel.id, year: period.y }));
+    await channel.send(post(recapNoticeView(guild.id, periods, cadence)));
+    log.info(L.player.recapNoticeSent({ guild: labelOf(guild), channel: channel.id, periods: claimed.join(", ") }));
   } catch (error) {
     log.warn(L.player.recapNoticeFailed({ guild: labelOf(guild), error: messageOf(error) }));
     try {
-      releaseRecapNotice(guild.id, period.y);
+      releaseRecapNotices(guild.id, claimed);
     } catch (released) {
       log.warn(L.player.recapNoticeReleaseFailed({ guild: labelOf(guild), error: messageOf(released) }));
     }

@@ -70,16 +70,17 @@
           <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
-        <!-- 연간 리캡 공지(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
-        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapNotice.title" class="mb-(--gap-in)">
-          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapNotice.desc }}</p>
-          <label v-if="listeningShown" class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
-            <span>{{ recapNoticeShown ? T.recapNotice.enabled : T.recapNotice.enable }}</span>
-            <BaseSwitch :model-value="recapNoticeShown" :disabled="recapNoticeBusy || listeningBusy" @update:model-value="setRecapNotice" />
-          </label>
+        <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
+        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapAnnounce.title" class="mb-(--gap-in)">
+          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapAnnounce.desc }}</p>
+          <div v-if="listeningShown" class="flex flex-col gap-2">
+            <div class="flex gap-0.5 max-w-sm" role="radiogroup" :aria-label="T.recapAnnounce.label">
+              <button v-for="(one, i) in RECAP_CADENCES" :key="one" type="button" role="radio" :aria-checked="recapAnnounceShown === one" :class="segment(recapAnnounceShown === one, i, RECAP_CADENCES.length)" :disabled="recapAnnounceBusy || listeningBusy" @click="setRecapAnnounce(one)">{{ T.recapAnnounce.cadence[one] }}</button>
+            </div>
+            <span class="text-label text-on-surface-variant">{{ T.recapAnnounce.cadenceDesc[recapAnnounceShown] }}</span>
+          </div>
           <NoticeBox v-else variant="gate" icon="bar_chart" icon-class="text-on-surface-variant" class="min-h-0! py-2!">
-            <span class="flex-1 min-w-0">{{ T.recapNotice.needsListening }}</span>
-            <BaseSwitch :model-value="false" disabled />
+            <span class="flex-1 min-w-0">{{ T.recapAnnounce.needsListening }}</span>
           </NoticeBox>
         </BaseCard>
 
@@ -212,7 +213,8 @@ import { useOverflowing } from "../composables/overflowing.ts";
 import { DJ_ROLE_MAX } from "../../../src/rules/limits.ts";
 import { AGE_PLACES, type AgePlace } from "../../../src/rules/age-place.ts";
 import type { Language } from "../../../src/rules/languages.ts";
-import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildSettings, ListeningCard, NormalizeCard, RecapAnnounceBody, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import { DEFAULT_CADENCE, RECAP_CADENCES, type RecapCadence } from "../../../src/rules/recap-announce.ts";
 import type { RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
 import type { Code } from "../../../src/rules/problems.ts";
 import type { IconName } from "../icons.ts";
@@ -428,23 +430,23 @@ function setListening(on: boolean) {
   });
 }
 
-// ── 연간 리캡 공지 ──
-const recapNoticeBusy = ref(false);
-const recapNoticeWant = ref<boolean | null>(null);
-const recapNoticeShown = computed(() => recapNoticeWant.value ?? Boolean(s.value.listening?.recapNotice));
+// ── 리캡 공지 주기 ──
+const recapAnnounceBusy = ref(false);
+const recapAnnounceWant = ref<RecapCadence | null>(null);
+const recapAnnounceShown = computed<RecapCadence>(() => recapAnnounceWant.value ?? s.value.listening?.recapAnnounce ?? DEFAULT_CADENCE);
 
-function setRecapNotice(on: boolean) {
-  if (recapNoticeBusy.value) return;
-  recapNoticeBusy.value = true;
-  recapNoticeWant.value = on;
+function setRecapAnnounce(cadence: RecapCadence) {
+  if (recapAnnounceBusy.value || cadence === recapAnnounceShown.value) return;
+  recapAnnounceBusy.value = true;
+  recapAnnounceWant.value = cadence;
   void saver.run(async () => {
     try {
-      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-notice`, { on })).data };
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-announce`, { cadence } satisfies RecapAnnounceBody)).data };
     } catch (e) {
-      notifyProblem(e, T.recapNotice.failed);
+      notifyProblem(e, T.recapAnnounce.failed);
     } finally {
-      recapNoticeWant.value = null;
-      recapNoticeBusy.value = false;
+      recapAnnounceWant.value = null;
+      recapAnnounceBusy.value = false;
     }
   });
 }

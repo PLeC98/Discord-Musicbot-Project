@@ -4,9 +4,12 @@
 // /api/me/listening 아래. 지금 로그인한 사람의 청취 기록(개인 기록)만 다룬다(디스코드 /privacy와 같은 처리)
 
 import express from "express";
+import logger from "../../infra/log/logger.ts";
+import { L } from "../../infra/log/text.ts";
+import { messageOf } from "../../rules/error-kind.ts";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RecapAnnounceBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
 import { countMyHistory, deleteMyHistory, myGuildsOf, myPlaysFor } from "../../usecases/listening-history.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
@@ -25,8 +28,9 @@ import config from "../../config/index.ts";
 import { beforeOf, cursorText, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats, RecapBannerReply } from "../contract/identity.ts";
-import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contract/guilds.ts";
+import type { HistoryCount, HistoryDeleted, RecapAnnounceBody as RecapAnnounceSetting, RecapAnnounceReply } from "../contract/guilds.ts";
 
+const log = logger.child({ category: "dashboard" });
 const myListeningRouter = express.Router();
 
 const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId), ageConfirmed: userSettings.agreedAtOf(userId) !== null });
@@ -72,6 +76,23 @@ myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   const result = setMyTimeZone(userId, body.value.timeZone);
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
+});
+
+// 대시보드에서 새 리캡을 알리는 주기 { cadence }(배너와 점. 서버의 공지 주기와 따로다)
+myListeningRouter.get("/recap-announce", requireAuth, (req, res) => {
+  res.json({ cadence: userSettings.recapAnnounceOf(req.session.user!.id) } satisfies RecapAnnounceSetting);
+});
+myListeningRouter.put("/recap-announce", requireAuth, (req, res) => {
+  const body = parse(RecapAnnounceBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
+  const userId = req.session.user!.id;
+  try {
+    userSettings.setRecapAnnounce(userId, body.value.cadence);
+  } catch (error) {
+    log.error(L.dashboard.recapAnnounceSaveFailed({ userId, error: messageOf(error) }));
+    return sendProblem(res, "settings-save-failed");
+  }
+  res.json({ cadence: userSettings.recapAnnounceOf(userId) } satisfies RecapAnnounceSetting);
 });
 
 // 최근 들은 기록. before: 앞 응답의 next(더 보기), q, range: 찾기, guild: 그 서버에서 들은 것만

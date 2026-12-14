@@ -4,6 +4,12 @@
 // /recap 패널의 문구(서버 리캡, 내 리캡). 카드의 값은 rules/listening-recap이 내고, 상세 보기의 카드 제목과 근거 문장은 recap-cards(대시보드와 같이 쓴다)
 
 import { span } from "./labels.ts";
+import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
+import type { RecapCadence } from "../../../src/rules/recap-announce.ts";
+
+// 기간 이름(2026년 10월, 2026년 4분기, 2026년)과 함께 끝난 기간 안에서 쓰는 짧은 이름(연간, 4분기, 12월)
+const periodName = (p: RecapPeriod) => (p.kind === "month" ? `${p.y}년 ${p.m}월` : p.kind === "quarter" ? `${p.y}년 ${p.q}분기` : `${p.y}년`);
+const shortName = (p: RecapPeriod) => (p.kind === "month" ? `${p.m}월` : p.kind === "quarter" ? `${p.q}분기` : "연간");
 
 const panel = () => ({
   title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
@@ -12,6 +18,8 @@ const panel = () => ({
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
+  /** 함께 알리는 기간들의 이름(해, 분기, 달 차례, 모두 같은 해에 끝난다): 2026년 10월, 2026년 연간, 4분기, 12월 */
+  periods: (list: readonly RecapPeriod[]) => (list.length === 1 && list[0] ? periodName(list[0]) : `${list[0]?.y ?? ""}년 ${list.map(shortName).join(", ")}`),
   ongoing: "지금까지",
   /** 기간 종류 버튼 */
   kinds: { month: "월간", quarter: "분기", year: "연간" },
@@ -74,12 +82,13 @@ const detail = () => ({
   span: (ms: number) => span(ms / 1000),
 });
 
-/** 연간 리캡 공지(새해 첫날 서버에 한 번). year는 지난해, command는 /setting 명령 멘션 */
+/** 리캡 공지(서버의 공지 주기마다 알림 채널에 한 번). name은 panel().periods의 이름, command는 /setting 명령 멘션 */
 const notice = () => ({
-  title: (year: number) => `${year}년 리캡이 준비됐어요`,
-  body: "당신의 1년을 물들인 곡, 아티스트, 장르는 뭘까요?\n이 서버에서 한 해 동안 어떤 곡들을 들었을까요?\n지금 바로 확인해 보세요.",
-  open: "리캡 보기",
-  footer: (command: string) => `매년 전송되는 공지예요. ${command}에서 끌 수 있어요.`,
+  title: (name: string) => `${name} 리캡이 준비됐어요`,
+  body: "이 서버에서 함께 들은 곡과 가수, 장르를 돌아봐요.\n버튼을 누르면 나에게만 보여요.",
+  /** 리캡 보기 버튼. 기간이 여럿이면 기간마다 하나 */
+  open: (list: readonly RecapPeriod[], p: RecapPeriod) => (list.length === 1 ? "리캡 보기" : `${shortName(p)} 리캡`),
+  footer: (cadence: Exclude<RecapCadence, "off">, command: string) => `${{ month: "매달", quarter: "분기마다", year: "매년" }[cadence]} 보내는 공지예요. ${command}에서 주기를 바꾸거나 끌 수 있어요.`,
 });
 
 export { panel, detail, notice };

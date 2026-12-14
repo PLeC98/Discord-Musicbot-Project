@@ -106,11 +106,11 @@ function createListeningRouter() {
     await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, ownerId: ctx.guild.id, period: r.period, ongoing: r.ongoing, language, style, brand: ctx.guild.client.user.username, brandArt: ctx.guild.client.user.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) });
   });
 
-  // 지금 알릴 새 서버 리캡(정리 작업이 계산해 둔 것). 리캡이 열렸다는 것만 담는다
+  // 지금 알릴 새 서버 리캡(정리 작업이 계산해 둔 것을 내 알림 주기로 거른다). 리캡이 열렸다는 것만 담는다
   router.get("/:guildId/listening/recap/announce", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
-    res.json(guildAnnounceReply(ctx.guild.id) satisfies RecapAnnounceReply);
+    res.json(guildAnnounceReply(ctx.guild.id, req.session.user!.id) satisfies RecapAnnounceReply);
   });
 
   return router;

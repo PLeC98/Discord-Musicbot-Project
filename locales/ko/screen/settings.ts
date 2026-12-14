@@ -5,7 +5,7 @@
 
 const title = "설정";
 /** 탭 이름(레일, 휴대폰 탭 목록, 검색 결과의 위치), 탭 레일의 이름과 검색 팝업의 이름(읽어 준다) */
-const tabs = { display: "화면", privacy: "개인정보보호" };
+const tabs = { display: "화면", notify: "알림", privacy: "개인정보보호" };
 const tabsLabel = "설정 탭";
 const searchTitle = "설정 검색";
 const groupTheme = "테마";
@@ -91,4 +91,15 @@ const account = {
   done: "확인",
 };
 
-export { title, tabs, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };
+/** 새 리캡 알림(대시보드의 배너와 점). 서버 채널의 리캡 공지와는 따로다 */
+const recapAnnounce = {
+  title: "새 리캡 알림",
+  label: "알림 주기",
+  desc: "새 리캡이 나오면 서버 목록 위 배너와 리캡 버튼의 점으로 알려요. 서버 채널의 공지와는 따로예요.",
+  cadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
+  cadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요.", quarter: "분기, 연간 리캡을 알려요.", year: "연간 리캡만 알려요.", off: "알리지 않아요." } as Record<string, string>,
+  loadFailed: "새 리캡 알림 설정을 불러오지 못했어요.",
+  failed: "새 리캡 알림 주기를 바꾸지 못했어요.",
+};
+
+export { title, tabs, recapAnnounce, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };
