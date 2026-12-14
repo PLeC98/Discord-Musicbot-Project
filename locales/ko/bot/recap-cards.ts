@@ -51,7 +51,7 @@ const cards = {
   milestones: {
     title: "마일스톤",
     what: { plays: (n: string) => `재생 ${n}번`, hours: (n: string) => `${n}시간`, songs: (n: string) => `들은 곡 ${n}곡` } as Record<string, (n: string) => string>,
-    when: (date: string) => `${date}에 넘었어요`,
+    when: (date: string) => `${date}에 달성했어요`,
   },
   together: { title: "함께 들은 시간", share: (percent: string) => `청취 시간의 ${percent}` },
   awards: {
