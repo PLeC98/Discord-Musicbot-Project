@@ -102,18 +102,18 @@ const story = {
     plays: (n: string) => `${n}번 들었어요`,
     bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
   },
-  /** 순위 목록 페이지의 뜸(그대로 그 페이지의 머리 문장이 된다). channelsTitle은 방송 페이지 아래 채널 목록의 소제목 */
+  /** 순위 목록 페이지의 티저(그대로 그 페이지의 머리 문장이 된다). channelsTitle은 방송 페이지 아래 채널 목록의 소제목 */
   ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은" },
   artist: { pre: (period: string) => `${period}의 가수는` },
-  /** 모음 페이지의 뜸(그대로 그 페이지의 머리 문장이 된다) */
+  /** 모음 페이지의 티저(그대로 그 페이지의 머리 문장이 된다) */
   collection: { newSongs: (period: string) => `${period}에 처음 만난 곡은`, newArtists: (period: string) => `${period}에 새로 만난 가수는`, autoplayFound: () => "자동재생이 찾아 준 곡은", mine: () => "내가 직접 넣은 곡은", onlyOnce: () => "딱 한 번만 들은 곡은", faded: () => "이번엔 뜸해진 가수는" },
-  /** 장르, 연대 페이지의 뜸 문장(답은 공개 때 뒤에 붙는다)과 장르 페이지 아래 연대 막대의 한 줄 */
+  /** 장르, 연대 페이지의 티저 문장(답은 공개 때 뒤에 붙는다)과 장르 페이지 아래 연대 막대의 한 줄 */
   bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
   months: "열두 달의 가수는",
   personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
   day: { pre: "가장 많이 모여서 들은 날은", hour: (hour: number, people: string) => `${hour}시에 ${people}명이 함께 들었어요` },
   milestones: (period: string) => `${period}에 세운 기록은`,
-  /** 상 페이지의 뜸(기간 종류마다) */
+  /** 상 페이지의 티저(기간 종류마다) */
   awards: { month: "이달의 상은", quarter: "이번 분기의 상은", year: "올해의 상은" } as Record<string, string>,
   together: (period: string) => `${period}에 함께 들은 시간은`,
   summary: (period: string) => `${period}, 한 장에 담으면`,

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡 이야기의 요약 페이지: 간직할 한 장. 뜸 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 페이지 안에서 모인다.
+<!-- 리캡 이야기의 요약 페이지: 간직할 한 장. 티저 동안은 머리 문장만 가운데에 있고, 이어 리캡 카드(RecapCardFace)가 페이지 안에서 모인다.
      화면의 카드가 곧 공유하는 이미지와 같은 짜임이라(봇이 같은 배치로 그린다) 이미지로 바꿔 끼우지 않는다. 카드 아래 한 줄에서 배경을 고르고
      저장, 복사, 다른 앱으로 보낸다(나가는 이미지는 봇이 그린 것). 마지막 페이지면(last) 그 아래에 다음 할 일(같은 기간의 통계, 다시 보기) -->
 <template>
@@ -98,7 +98,7 @@ const swatch = (one: CardStyle) => palette.cardPaintOf(seedArt.value, TONE_OF_ST
 </script>
 
 <style scoped>
-/* 머리 문장은 뜸 동안만 가운데에 있고, 카드가 모이기 시작하면 사라진다. 카드의 판은 그때 커지며 나타나고 안의 것은 카드가 차례로 모은다 */
+/* 머리 문장은 티저 동안만 가운데에 있고, 카드가 모이기 시작하면 사라진다. 카드의 판은 그때 커지며 나타나고 안의 것은 카드가 차례로 모은다 */
 [data-in] .summary-tease {
   opacity: 0;
   transition: opacity 200ms var(--ease-effects);

@@ -230,11 +230,11 @@ const np = useNowPlayingStore();
 // 봇과 같은 음성 채널에서 곡이 흐르는 중이면 소리를 끈 채로 시작한다(저장한 선택이 없을 때)
 const audio = useStoryAudio(Boolean(np.guildId && np.running));
 
-/** 박자(머리 문장만 보이는 뜸 뒤에 공개)가 있는 페이지 */
+/** 박자(머리 문장만 보이는 티저 뒤에 공개)가 있는 페이지 */
 const BEATS = new Set(["total", "ranks", "artist", "collection", "bars", "months", "personality", "day", "milestones", "together", "awards", "summary"]);
 /** 글이 스테이지 아래까지 차는 페이지(배경 장식을 옅고 낮게) */
 const DENSE = new Set(["ranks", "collection", "artist", "bars", "months", "awards", "summary", "end"]);
-/** 뜸에 머무는 시간(ms, 페이지 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
+/** 티저에 머무는 시간(ms, 페이지 시계로). 머리 문장의 낱말이 다 올라오고 한 번 읽을 만큼 */
 const TEASE_MS = 1200;
 const FALLBACK: RecapPeriod = { kind: "month", y: 2000, m: 1 };
 const period = computed(() => recap.period.value ?? FALLBACK);
@@ -462,7 +462,7 @@ function revealTop() {
   void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => (revealed.value = true))));
 }
 
-// 박자: 뜸(0)은 페이지 시계로 TEASE_MS 동안. 공개(revealed)는 박자 1이 그려진 다음 프레임부터(나머지 요소가 처음 상태로 한 번 그려져야 들어온다)
+// 박자: 티저(0)는 페이지 시계로 TEASE_MS 동안. 공개(revealed)는 박자 1이 그려진 다음 프레임부터(나머지 요소가 처음 상태로 한 번 그려져야 들어온다)
 const beat = computed(() => (!BEATS.has(page.value.kind) || skipped.value || elapsed.value >= TEASE_MS ? 1 : 0));
 const revealed = ref(false);
 const pageBox = ref<HTMLElement | null>(null);
@@ -478,7 +478,7 @@ watch(
   },
   { flush: "pre" },
 );
-// 뜸에 보이던 것(머리 문장, 가수 거품 등 data-tease)이 가운데에서 제자리(나머지 요소가 들어선 자리)로 이동한다.
+// 티저에 보이던 것(머리 문장, 가수 거품 등 data-tease)이 가운데에서 제자리(나머지 요소가 들어선 자리)로 이동한다.
 // 박자 1이 그려지기 전의 자리와 그린 뒤의 자리를 재고 그 차이만큼 되돌렸다 푼다
 function liftTease() {
   const list = [...(pageBox.value?.querySelectorAll<HTMLElement>("[data-tease]") ?? [])];
@@ -500,7 +500,7 @@ function liftTease() {
   });
 }
 
-// 다음: 뜸 중이면 먼저 공개, 맞히기 중이면 그 자리에서 1위 곡 공개
+// 다음: 티저 중이면 먼저 공개, 맞히기 중이면 그 자리에서 1위 곡 공개
 function next() {
   if (index.value === 0) start();
   else if (beat.value === 0) skipped.value = true;
@@ -659,7 +659,7 @@ function swipeX(dx: number, control: boolean) {
   if (dx < 0) next();
   else go(-1);
 }
-// 끌기를 놓는다: step이 0이면 제자리로, 뜸 중에 다음으로 놓으면 공개만 하고 제자리로
+// 끌기를 놓는다: step이 0이면 제자리로, 티저 중에 다음으로 놓으면 공개만 하고 제자리로
 function release(step: number) {
   const from = drag.value;
   dragging.value = false;

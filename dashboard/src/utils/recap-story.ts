@@ -38,7 +38,7 @@ export const STORY_MS = { total: 7000, top: 8000, ranks: 9000, artist: 8000, col
 /** 모음 페이지, 작품 페이지를 내는 가장 적은 줄 수. 한 줄뿐이면 페이지를 내지 않는다 */
 export const LIST_PAGE_MIN = 2;
 
-/** 1위 가수 페이지의 뜸에 띄우는 다른 가수 수 */
+/** 1위 가수 페이지의 티저에 띄우는 다른 가수 수 */
 export const ARTIST_BUBBLES = 5;
 
 /** 맞히기의 보기 수. 이보다 곡이 적으면 맞히기 없이 바로 공개한다 */
@@ -93,7 +93,7 @@ const BUILDERS: Partial<Record<RecapCard["kind"], Builder>> = {
   artists: ranks,
   channels: ranks,
   broadcasts: ranks,
-  // 1위 가수 페이지는 뜸 동안 띄울 다른 상위 가수(거품)를 함께 받는다
+  // 1위 가수 페이지는 티저 동안 띄울 다른 상위 가수(거품)를 함께 받는다
   topArtist: (card, _top, cards) => {
     const c = as<"topArtist">(card);
     const list = cards.find((one) => one.kind === "artists");

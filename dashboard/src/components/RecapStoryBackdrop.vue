@@ -3,7 +3,7 @@
 
 <!-- 리캡 이야기 페이지의 배경 장면. 페이지마다 rules/recap-look이 고른 장면(파문 고리, 스펙트럼 막대, 점 격자, 큰 글자, 물결 선, 궤도, 줄무늬)과
      배치(variant)를 그 페이지의 색 짜임의 장식 색(--md-scene, 글자와 대비가 지켜지는 톤)으로 그린다. 화면 전체를 덮는 점 격자, 줄무늬는 차분한 면 색(--md-scene-muted).
-     장식은 글이 오는 위쪽과 가운데를 피해 가장자리, 아래에 둔다. 움직임은 transform만 쓴다(컴포지터에서 돌아 휴대폰에서도 끊기지 않는다). 뜸(beat 0)에서 공개(beat 1)로 가면 장면이 한 번 커진다.
+     장식은 글이 오는 위쪽과 가운데를 피해 가장자리, 아래에 둔다. 움직임은 transform만 쓴다(컴포지터에서 돌아 휴대폰에서도 끊기지 않는다). 티저(beat 0)에서 공개(beat 1)로 가면 장면이 한 번 커진다.
      이야기가 모두 멈추면 같이 서고(data-paused: 누르고 있거나 창이 열렸다. 멈춤 버튼은 자동 넘김만 멈춘다), 움직임 줄이기 설정이면 처음부터 서 있다 -->
 <template>
   <div class="scene-fade absolute inset-0 overflow-hidden pointer-events-none" :class="quiet && 'opacity-45'" :data-scene="scene" aria-hidden="true">
@@ -73,7 +73,7 @@ const rings = computed(() => {
   const radii = radiiOf(shapeAt(1));
   return [1, 0.8, 0.6, 0.42, 0.26].map((s) => ({ d: pathOf(radii, 100 * s, 0), shift: (100 - 100 * s) / 2 }));
 });
-// 오른쪽으로 치우친 고리는 왼쪽 끝을 기준으로 줄었다 커진다(가운데 기준이면 뜸 동안 왼쪽이 빈다)
+// 오른쪽으로 치우친 고리는 왼쪽 끝을 기준으로 줄었다 커진다(가운데 기준이면 티저 동안 왼쪽이 빈다)
 const ringBox = computed(() => ({ width: "130%", left: props.variant < 0.5 ? "-15%" : "5%", bottom: "-55%", transformOrigin: props.variant < 0.5 ? "50% 50%" : "0% 50%" }));
 
 // 스펙트럼 막대 24개: 높이, 빠르기, 늦게 시작하는 정도가 막대마다 다르다

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡 이야기의 1위 가수 페이지. 뜸에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
+<!-- 리캡 이야기의 1위 가수 페이지. 티저에는 "10월의 가수는" 아래 상위 가수들이 거품으로 하나씩 떠올라 둥실거리고(1위도 그중 하나로 작게),
      공개되면 나머지 거품은 바깥으로 흩어지고 1위 거품만 스테이지 가운데에서 크게 부풀어 꽃 모양으로 바뀐다. 이어 이름, 청취 시간에서 차지한 비중, 들은 횟수.
      상위 가수 카드가 붙어 있으면(ranks) 2위부터 한 줄씩 나오고, 연간이면 1위였던 달 수와 그 가수를 들은 날의 달력(주마다 한 열)이 이어진다 -->
 <template>
@@ -56,7 +56,7 @@ const C = text.bot.recapCards.cards;
 const R = text.listeningStats.ranking;
 const M = text.bot.recapCards.move;
 
-/** card: 1위 가수 카드, others: 뜸에 함께 띄울 다른 상위 가수, ranks: 붙은 상위 가수 카드(2위부터 보인다), period: 짧은 기간 이름, active: 공개됐다 */
+/** card: 1위 가수 카드, others: 티저에 함께 띄울 다른 상위 가수, ranks: 붙은 상위 가수 카드(2위부터 보인다), period: 짧은 기간 이름, active: 공개됐다 */
 const props = defineProps<{ card: Extract<RecapCard, { kind: "topArtist" }>; others: RecapEntry[]; ranks?: CardOf<"artists">; period: string; active: boolean }>();
 
 /** 공개 뒤 보이는 2위부터의 줄 수 */
@@ -66,7 +66,7 @@ const rest = computed(() => (props.ranks?.entries ?? []).filter((e) => e.key !==
 const name = computed(() => props.card.entry.title ?? "");
 const facts = computed<{ icon: IconName; text: string }[]>(() => [{ icon: "pie_chart", text: C.topArtist.share(percentText(props.card.share)) }, { icon: "play_arrow", text: `${R.plays(formatNumber(props.card.entry.plays))}, ${heardText(props.card.entry.heardMs)}` }, ...(props.card.topMonths ? [{ icon: "emoji_events" as IconName, text: C.topArtist.months(formatNumber(props.card.topMonths)) }] : [])]);
 
-/** 다른 가수 거품의 자리(상자에 대한 %, 왼쪽 위)와 크기. 가운데의 1위 거품(뜸에는 42%)을 둘러싼다 */
+/** 다른 가수 거품의 자리(상자에 대한 %, 왼쪽 위)와 크기. 가운데의 1위 거품(티저에는 42%)을 둘러싼다 */
 const SPOTS = [
   { x: -6, y: -2, size: 32 },
   { x: 70, y: -8, size: 28 },
@@ -114,7 +114,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <style scoped>
-/* 거품이 하나씩 떠오른다(뜸이 시작될 때). 떠오른 뒤 둥실거린다(두 번 오가고 멈춘다) */
+/* 거품이 하나씩 떠오른다(티저가 시작될 때). 떠오른 뒤 둥실거린다(두 번 오가고 멈춘다) */
 .artist-pop {
   scale: 0;
   opacity: 0;
@@ -135,7 +135,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     translate: 0 -6%;
   }
 }
-/* 1위 거품: 뜸에는 작게 가운데, 공개되면 상자를 채운다 */
+/* 1위 거품: 티저에는 작게 가운데, 공개되면 상자를 채운다 */
 .artist-top {
   transform: scale(0.42);
   transition: transform 750ms var(--ease-spring);
