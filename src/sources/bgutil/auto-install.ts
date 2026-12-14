@@ -26,7 +26,7 @@ import { L } from "../../infra/log/text.ts";
 import { asText, type LogText } from "../../infra/log/log-text.ts";
 const log = logger.child({ category: "core", sub: "bgutil" });
 
-/** 설치 스크립트의 시간 상한(ms). 단계별 상한(체크아웃, npm ci, 다시 빌드, tsc)을 더한 것 */
+/** 설치 스크립트의 제한 시간(ms). 단계별 제한 시간(체크아웃, npm ci, 다시 빌드, tsc)을 더한 것 */
 const INSTALL_MS = 30 * 60_000;
 /** 실패 사유에 붙이는 출력의 마지막 줄 수 */
 const TAIL_LINES = 5;

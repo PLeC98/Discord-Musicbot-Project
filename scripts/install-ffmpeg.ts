@@ -33,7 +33,7 @@ import { L } from "../src/infra/log/text.ts";
 
 const say = scriptLine("ffmpeg");
 
-// 명령마다의 시간 상한(ms): tar 한 번, 다운로드한 ffmpeg의 실행 확인(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있다)
+// 명령마다의 제한 시간(ms): tar 한 번, 다운로드한 ffmpeg의 실행 확인(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있다)
 const TAR_MS = 2 * 60_000;
 const PROBE_MS = 30_000;
 // 외부 도구(tar, 다운로드한 ffmpeg)에는 봇의 비밀값 환경 변수를 뺀 환경을 넘긴다

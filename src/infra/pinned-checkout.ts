@@ -14,7 +14,7 @@ import { logTextError } from "./log/log-text.ts";
 /** git 하위 명령(args[0])을 실행해 stdout을 반환한다. 실패하면 거부된다 */
 type Git = (args: string[], cwd: string) => string | Promise<string>;
 
-/** 시간 상한(ms): 원격 저장소에 접속하는 명령(clone, fetch), 이전 설치의 node_modules를 지우는 clean(백신이 파일마다 검사해 느릴 수 있다), 나머지 로컬 명령 */
+/** 제한 시간(ms): 원격 저장소에 접속하는 명령(clone, fetch), 이전 설치의 node_modules를 지우는 clean(백신이 파일마다 검사해 느릴 수 있다), 나머지 로컬 명령 */
 const NETWORK_MS = 3 * 60_000;
 const CLEAN_MS = 3 * 60_000;
 const LOCAL_MS = 30_000;

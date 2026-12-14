@@ -24,7 +24,7 @@ type GridSpec<R> = {
   sortValueOf?(row: R, column: string): string | number | null;
 };
 
-/** 필터링 한 번의 시간 상한(정규식 제외). 호출한 스레드를 길게 막지 않으려는 것이다 */
+/** 필터링 한 번의 제한 시간(정규식 제외). 호출한 스레드를 길게 막지 않으려는 것이다 */
 const FILTER_TIME_MS = 100;
 // 시각을 이 행 수마다 본다
 const FILTER_CHECK_EVERY = 256;
@@ -108,7 +108,7 @@ function matcherOf<R>(spec: GridSpec<R>, query: GridQuery): { ok: true; matches:
   return { ok: true, matches: (row) => inColumns(row) && inAny(row), regexes };
 }
 
-// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 시간 상한을 넘기면 "timeout", 호출한 쪽이 취소했으면 "aborted", 스레드가 실패하면 그 결과
+// 다른 조건에 맞는 행 가운데 정규식에도 맞는 행만 추린다. 제한 시간을 넘기면 "timeout", 호출한 쪽이 취소했으면 "aborted", 스레드가 실패하면 그 결과
 async function withRegexes<R>(spec: GridSpec<R>, rows: R[], regexes: Array<{ column: string; source: string }>, signal?: AbortSignal): Promise<R[] | "timeout" | "aborted" | { kind: "failed"; detail: string }> {
   if (!regexes.length || !rows.length) return rows;
   const valueOf = (row: R, column: string) => {

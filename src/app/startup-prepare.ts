@@ -23,7 +23,7 @@ import { bgutilBundle } from "../sources/bgutil/bundle.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "core" });
 
-/** 화면 빌드, ffmpeg 맞추기(다운로드, 압축 풀기, 실행 확인)의 시간 상한(ms) */
+/** 화면 빌드, ffmpeg 맞추기(다운로드, 압축 풀기, 실행 확인)의 제한 시간(ms) */
 const BUILD_MS = 5 * 60_000;
 const FFMPEG_MS = 10 * 60_000;
 /** 실패했을 때 로그에 붙이는 출력의 마지막 줄 수 */

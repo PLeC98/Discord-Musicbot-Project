@@ -19,7 +19,7 @@ const T = text.restart;
 // 다시 뜨기를 기다리는 상한과 확인 간격. 기동은 보통 몇 초, POToken 서버가 늦으면 30초 남짓
 const WAIT_MS = 120_000;
 const POLL_MS = 1500;
-// 설치 후 다시 시작을 예약한 뒤 확인하는 상한과 간격(설치 스크립트의 시간 상한 30분보다 조금 길게)
+// 설치 후 다시 시작을 예약한 뒤 확인하는 상한과 간격(설치 스크립트의 제한 시간 30분보다 조금 길게)
 const RESERVED_MS = 35 * 60_000;
 const RESERVED_POLL_MS = 3000;
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/infra/script-job.ts: 설치 스크립트를 자식 프로세스로 실행하는 작업. 한 번에 하나만 실행, 성공 판정의 네 조건, id로 하는 취소, 시간 상한, 출력 상한, 종료 중 거절
+// src/infra/script-job.ts: 설치 스크립트를 자식 프로세스로 실행하는 작업. 한 번에 하나만 실행, 성공 판정의 네 조건, id로 하는 취소, 제한 시간, 출력 상한, 종료 중 거절
 
 import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -131,7 +131,7 @@ test("취소는 그 id의 작업만. 손자 프로세스까지 끝난 것을 확
   }
 });
 
-test("시간 상한을 넘기면 끝내고 실패로 남긴다(종료 코드 0이어도 성공이 아니다)", async () => {
+test("제한 시간을 넘기면 끝내고 실패로 남긴다(종료 코드 0이어도 성공이 아니다)", async () => {
   const info = await run({ script: script("setTimeout(() => {}, 60_000)"), timeoutMs: 300 }).done;
   assert.deepEqual([info.state, info.reason], ["failed", "timeout"]);
 });

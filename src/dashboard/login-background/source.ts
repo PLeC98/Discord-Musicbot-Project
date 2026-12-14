@@ -29,7 +29,7 @@ const MAX_SIDE = 16384;
 const MAX_FPS = 240;
 /** sharp가 읽는 픽셀 수 상한(16K × 12K 남짓) */
 const MAX_PIXELS = 200_000_000;
-/** 원본을 읽는 시간 상한 */
+/** 원본을 읽는 제한 시간 */
 const INSPECT_MS = 60_000;
 /** 링크에서 다운로드할 것: 이미지, 영상(Content-Type이 없으면 다운로드해서 읽어 본다), 홉마다의 응답 대기 */
 const LINK_TYPES = /^\s*(image\/|video\/|application\/octet-stream|binary\/octet-stream)/i;

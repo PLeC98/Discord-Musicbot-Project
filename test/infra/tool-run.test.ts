@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/infra/tool-run.ts: 외부 도구를 실행해 결과를 반환하고, 시간 상한을 넘으면 손자 프로세스까지 트리 전체를 강제 종료하고 실패한다
+// src/infra/tool-run.ts: 외부 도구를 실행해 결과를 반환하고, 제한 시간을 넘으면 손자 프로세스까지 트리 전체를 강제 종료하고 실패한다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -39,10 +39,10 @@ test("실행하지 못하면 거부된다", async () => {
   await assert.rejects(runTool(path.join(dir, "no-such-tool"), [], { ...base, capture: true }), /테스트 도구 실행 실패/);
 });
 
-test("시간 상한을 넘기면 강제 종료하고 거부된다", async () => {
+test("제한 시간을 넘기면 강제 종료하고 거부된다", async () => {
   const [file, args] = node("setTimeout(() => {}, 60_000)");
   const started = Date.now();
-  await assert.rejects(runTool(file, [...args], { ...base, timeoutMs: 3000, capture: true }), /시간 상한\(3초\)을 넘겨 강제 종료함/);
+  await assert.rejects(runTool(file, [...args], { ...base, timeoutMs: 3000, capture: true }), /제한 시간\(3초\)을 넘겨 강제 종료함/);
   assert.ok(Date.now() - started < 20_000, `${Date.now() - started}ms`);
 });
 
@@ -60,7 +60,7 @@ test("강제 종료는 손자 프로세스까지 종료한다", async () => {
   const ready = path.join(dir, "grandchild-ready");
   // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(테스트가 실패해도 남지 않는다).
   // 도구는 ready를 본 뒤에야 출력을 쏟아 끊기게 한다. 끊는 순간에 손자가 뜨는 중이면 taskkill /T가 놓치고, 부하가 걸리면 띄우는 데만 몇 초 걸린다.
-  // 시간 상한은 도구를 띄운 시점부터 재서 이 순서를 지킬 수 없다. 두 경로는 같은 종료 함수를 쓴다
+  // 제한 시간은 도구를 띄운 시점부터 재서 이 순서를 지킬 수 없다. 두 경로는 같은 종료 함수를 쓴다
   const grandchild = `require("fs").writeFileSync(process.env.GRANDCHILD_READY, String(process.pid)); setTimeout(() => {}, 30_000)`;
   const tool = `const fs = require("fs");
     require("child_process").spawn(process.execPath, ["-e", process.env.GRANDCHILD_CODE], { stdio: "inherit" });

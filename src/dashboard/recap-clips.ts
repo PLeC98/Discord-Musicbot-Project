@@ -31,7 +31,7 @@ const TOKEN_MS = 2 * 60 * 60 * 1000;
 const KEEP = 40;
 /** 한 항목에서 캐시 파일을 찾아보는 재생 항목 키의 수(가수 줄은 그 가수의 곡 키가 많다) */
 const KEYS_TRIED = 10;
-/** 자르기 한 번의 시간 상한(ms) */
+/** 자르기 한 번의 제한 시간(ms) */
 const CUT_TIMEOUT_MS = 15_000;
 // 자르기는 봇에게 양보하는 낮은 우선순위로 돈다. 테스트만 바꾼다(전체 테스트 실행 중에는 시스템이 몇 초씩 멈춰 자르기가 15초를 넘길 때가 있다)
 let cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS };
@@ -205,7 +205,7 @@ function clipOf(itemKey: string, userId: string, signal?: AbortSignal): Promise<
   return done;
 }
 
-/** 테스트용: 자르기의 우선순위와 시간 상한을 바꾼다. null이면 되돌린다 */
+/** 테스트용: 자르기의 우선순위와 제한 시간을 바꾼다. null이면 되돌린다 */
 const _cutWith = (options: Partial<typeof cutOptions> | null) => (cutOptions = { lowPriority: true, timeoutMs: CUT_TIMEOUT_MS, ...options });
 
 export { clipTokens, readToken, clipOf, tokenOf, CLIP_SEC, _cutWith };

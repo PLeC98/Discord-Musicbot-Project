@@ -28,7 +28,7 @@ const log = logger.child({ category: "ffmpeg" });
 type Source = FfmpegInfo["source"];
 type Resolved = { path: string; version: string; source: Source; release: string | null };
 type Capabilities = { https: boolean; hls: boolean; dash: boolean; segMaxRetry: boolean; chromaprint: boolean; ok: boolean };
-/** 실행 확인의 결과. timeout: 시간 상한(10초)을 넘겼다(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있어 물리지 않는다) */
+/** 실행 확인의 결과. timeout: 제한 시간(10초)을 넘겼다(백신이 처음 보는 실행 파일을 검사하느라 늦을 수 있어 물리지 않는다) */
 type ProbeResult = { version: string } | { failed: "timeout" | "error" };
 
 const BIN = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";

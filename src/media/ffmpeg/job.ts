@@ -64,7 +64,7 @@ type FfmpegResult = { code: number | null; signal: NodeJS.Signals | null; stdout
  */
 const jobEnv = (platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = toolEnv()): NodeJS.ProcessEnv => (platform === "linux" ? { MALLOC_ARENA_MAX: "1", ...env } : env);
 
-/** setTimeout이 받는 가장 긴 지연(ms, 32비트 부호 정수, 약 24.8일). 넘기면 Node가 1ms로 바꿔 곧바로 끊는다(긴 영상의 작업 시간 상한이 넘는다) */
+/** setTimeout이 받는 가장 긴 지연(ms, 32비트 부호 정수, 약 24.8일). 넘기면 Node가 1ms로 바꿔 곧바로 끊는다(긴 영상의 작업 제한 시간이 넘는다) */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
 function runFfmpeg(args: string[], { input, signal, timeoutMs, stallMs, discardStdout = false, onStderrLine, label = "job", job, bindCores = false, lowPriority = false }: FfmpegJob = {}): Promise<FfmpegResult> {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 설치 스크립트가 외부 도구(git, npm, tar, tsc)를 실행하는 함수. 명령마다 시간 상한을 두고, 넘으면 그 명령의 프로세스 트리를 강제 종료하고 실패한다.
+// 설치 스크립트가 외부 도구(git, npm, tar, tsc)를 실행하는 함수. 명령마다 제한 시간을 두고, 넘으면 그 명령의 프로세스 트리를 강제 종료하고 실패한다.
 // 설치 스크립트 전용이다. 처음 실행할 때 종료 시그널(SIGINT, SIGTERM, SIGHUP)과 프로세스 exit에 도는 도구를 종료하는 핸들러를 건다.
 // POSIX는 도구를 별도 프로세스 그룹으로 실행한다. 스크립트를 실행한 쪽(터미널, 봇)의 시그널은 도구 그룹에 가지 않아 위의 핸들러가 전한다.
 // 로거, 자식 프로세스 레지스트리를 불러오지 않는다: 로거를 불러오면 console.*를 가로채 스크립트의 안내 출력이 로그 형식으로 바뀐다.
@@ -41,7 +41,7 @@ function hookExit() {
 }
 
 /**
- * label: 오류 메시지에 쓰는 이름. timeoutMs: 이 명령 하나의 시간 상한(ms).
+ * label: 오류 메시지에 쓰는 이름. timeoutMs: 이 명령 하나의 제한 시간(ms).
  * capture: true면 출력을 모아 반환하고, false면 터미널에 그대로 출력한다. shell: Windows의 .cmd(npm)를 실행할 때만 쓰고, 그때 file은 명령줄 전체다
  */
 type ToolRun = { cwd?: string; env: NodeJS.ProcessEnv; label: string; timeoutMs: number; capture?: boolean; shell?: boolean };
