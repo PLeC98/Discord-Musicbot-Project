@@ -92,7 +92,7 @@ function editsFor(targets: readonly string[]): Map<string, TrackEdit> {
 const PREFIX = /^(?:cover|derivative|unknown|not-music|broadcast):/;
 
 /**
- * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 두 키 모두 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 합치는 키(song_key)에 든 가수와 곡, 자동 이름 짝의 키.
+ * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 두 키 모두 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 정규화 키(song_key)에 든 가수와 곡, 자동 이름 짝의 키.
  * 곡 정보와 이름 짝을 limit 행씩 나눠 읽어 쓰는 키를 모으고, 다 읽으면 지운다. 돌려준 상태를 다음 단계에 넘기고, null이면 끝난다
  */
 type NamePurge = { used: Set<string>; table: "track_info" | "name_links"; after: number };

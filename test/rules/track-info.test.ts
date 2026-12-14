@@ -50,14 +50,14 @@ test("요청 측의 이름: Spotify 링크, 확신도 high이고 가수 이름�
   assert.equal(own.evidenceSource, "youtube-music");
 });
 
-test("같은 곡을 합치는 키는 표기 차이(대소문자, 띄어쓰기, 기호, 전각)를 무시한다", () => {
+test("같은 곡의 정규화 키는 표기 차이(대소문자, 띄어쓰기, 기호, 전각)를 무시한다", () => {
   assert.equal(nameKey("Ｚａｎｋｙｏ Sanka!"), nameKey("zankyosanka"));
   const a = judgeTrack(input({ requests: [{ spotify: { id: "1", releaseDate: null, title: "Lemon", artists: ["Kenshi Yonezu"], album: null } }] }));
   const b = judgeTrack(input({ key: "yt:bbb", requests: [{ spotify: { id: "2", releaseDate: null, title: "lemon ", artists: ["kenshi yonezu"], album: null } }] }));
   assert.equal(a.songKey, b.songKey);
 });
 
-test("합치는 키: Live, Remaster 같은 버전은 원곡과 합치고, Remix, Instrumental은 따로 둔다. 커버와 파생은 원곡과 키가 다르다", () => {
+test("정규화 키: Live, Remaster 같은 버전은 원곡과 합치고, Remix, Instrumental은 따로 둔다. 커버와 파생은 원곡과 키가 다르다", () => {
   const yt = (title: string, channel: string, cards: unknown[] = []) => judgeTrack(input({ raw: { v: 1, title, channel, tags: [], descriptionHead: "", credits: [], cards, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
   const original = yt("가수 - 곡 (Official MV)", "가수");
   const live = yt("가수 - 곡 (Live)", "가수");
@@ -248,7 +248,7 @@ test("앨범 통째 영상: 조건을 모두 넘으면 가수가 있는 믹스(�
   assert.equal(album.album, "새벽", "앨범 이름이 앨범 통째 영상의 표시");
   assert.equal(video({ title: "하늘빛 - 새벽 (FULL ALBUM STREAM) Official" }).album, "새벽", "앨범 표시가 든 괄호는 통째로 뗀다");
   assert.equal(video({ title: "하늘빛 - 새벽 [Full Album 2026]" }).album, "새벽");
-  assert.equal(video({ title: "하늘빛 - 새벽 (Full Album Instrumental)" }).album, "새벽 (Instrumental)", "괄호 안의 따로 두는 버전은 남긴다");
+  assert.equal(video({ title: "하늘빛 - 새벽 (Full Album Instrumental)" }).album, "새벽 (Instrumental)", "괄호 안의 분리 버전은 남긴다");
   assert.deepEqual([video({ title: "하늘빛 - Full Album" }).album], ["하늘빛"], "제목 쪽이 앨범 표시뿐이면 영상 제목 전체에서 앨범 이름을 읽는다");
   const subtitled = video({ title: "하늘빛 - 새벽: 두 번째 이야기 (Full Album)" });
   assert.deepEqual([subtitled.artists, subtitled.album], [["하늘빛"], "새벽: 두 번째 이야기"], "콜론 앞에 대시가 있으면 대시로 나눈다");
@@ -325,7 +325,7 @@ test("작곡가 카드의 곡 제목: 작곡가 이름의 소유격을 함께 �
   assert.equal(judge("새벽 노래 Lyric Video | 영화 이름 | 배우", composer("하늘빛")).title, "새벽 노래", "조각 끝의 Lyric Video");
 });
 
-test("챕터마다 판정할 텍스트: 믹스는 이어지는 곡 번호만 떼고, 앨범 통째 영상은 앨범 이름의 따로 두는 버전을 곡에도 붙인다", () => {
+test("챕터마다 판정할 텍스트: 믹스는 이어지는 곡 번호만 떼고, 앨범 통째 영상은 앨범 이름의 분리 버전을 곡에도 붙인다", () => {
   const raw = (titles: string[]) => ({ chapters: titles.map((title, i) => ({ start: i, end: i + 1, title })) });
   const mix = { artists: [], album: null };
   assert.deepEqual(

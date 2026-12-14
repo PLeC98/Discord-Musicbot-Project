@@ -313,17 +313,17 @@ const nameForms = (name: string, aliases: string[] = []) => [...new Set([name, .
 /** 두 이름이 같은지: 형태 하나가 같거나, 네 글자 이상인 형태가 다른 쪽에 포함되면 */
 const same = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x)))));
 
-// 따로 두는 버전(만든 사람이나 노래가 바뀐 것): 합치는 키에 남긴다. 괄호 전체가 리믹스 표기면 리믹스한 사람까지 남긴다(이름이 다른 리믹스는 다른 곡)
+// 분리 버전(만든 사람이나 노래가 바뀐 것): 정규화 키에 남긴다. 괄호 전체가 리믹스 표기면 리믹스한 사람까지 남긴다(이름이 다른 리믹스는 다른 곡)
 const SPEED_WORD = String.raw`(?:chopped\s*(?:&|and|[-']?n[-']?)\s*screwed|screwed\s*(?:&|and|[-']?n[-']?)\s*chopped|chopped\s+not\s+slopped|nightcore|daycore|sped\s?up|speed\s?up|slowed(?:\s*(?:\+|and|&)\s*reverb)?)(?=\s*(?:$|[()\[\]【】（）「」『』|/,+&\-–—~]|reverb|ver(?:sion)?\b|edit\b|remix\b|mix\b|official\b|audio\b|lyrics?\b|mv\b|m\/v|music\s+video|visuali[sz]er|tiktok|#))`;
 const KEPT_VERSION = new RegExp(
   String.raw`(?<=[(\[【]\s*)(?:lo-?fi|8[- ]?bit|chiptune|mr)(?:\s+(?:version|ver\.?|remix|edit|flip))?(?=\s*[)\]】])|\blo-?fi\s+(?:version|ver\b|remix|flip)|\b8[- ]?bit\s+(?:version|ver\b)|\b${SPEED_WORD}|노래방|반주|(?<=[(\[【]\s*(?:official\s+)?)(?!(?:19|20)\d\d\s)[^()\[\]【】]{0,40}?\bremix\b(?:\s+by\s+[^()\[\]【】]{1,40})?(?=\s*[)\]】])|(?<!\b(?:19|20)\d\d\s*)\bremix\b|(?<=[(\[【|｜]\s*)karaoke\b|\bkaraoke(?=\s+(?:version|ver\b|instrumental|with\b))|\b(?:instrumental|inst|off\s?vocal|a\s?cappella|acapella|(?:english|korean|japanese|chinese|spanish)\s+(?:ver(?:sion)?|lyrics?)|eng\s?ver|jp\s?ver|kor?\s?ver)\b|리믹스|インスト|オフボーカル|カラオケ|日本語ver|한국어\s?ver|영어\s?ver`,
   "i",
 );
 
-/** 따로 두는 버전 표기(있으면 그 말). 곡 정보의 version에 남긴다 */
+/** 분리 버전 표기(있으면 그 말). 곡 정보의 version에 남긴다 */
 const keptVersionOf = (title: string | null | undefined) => KEPT_VERSION.exec(String(title ?? ""))?.[0] ?? null;
 
-/** 합치는 키: 합치는 버전 표기(Live, Acoustic, Remaster, TV Size 등)는 떼고 따로 두는 버전 표기는 남긴다 */
+/** 정규화 키: 통합 버전 표기(Live, Acoustic, Remaster, TV Size 등)는 떼고 분리 버전 표기는 남긴다 */
 const KEPT_ALL = new RegExp(KEPT_VERSION.source, "gi");
 const keptVersionsOf = (title: string | null | undefined) => [...String(title ?? "").matchAll(KEPT_ALL)].map((m) => m[0]);
 const mergeTitle = (s: string | null | undefined) => {
@@ -586,7 +586,7 @@ const shapeKagi = (t: string): Split | null => {
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };
 const shapeQuote = (t: string, c: ReadContext): Split | null => {
-  // 따옴표로 시작하는 제목("'eight' Acoustic Ver. Live Clip"): 따옴표 안이 곡이고 뒤는 영상 설명이다. 따로 두는 버전 표기만 남긴다
+  // 따옴표로 시작하는 제목("'eight' Acoustic Ver. Live Clip"): 따옴표 안이 곡이고 뒤는 영상 설명이다. 분리 버전 표기만 남긴다
   const head = /^['‘“"](.+?)['’”"](?!\p{L})(?:\s+(.*))?$/u.exec(t);
   if (head && !/^[-–—/|]/.test(head[2] ?? "") && !/['‘’“”"]/.test(head[2] ?? "")) {
     const kept = keptVersionOf(head[2]);

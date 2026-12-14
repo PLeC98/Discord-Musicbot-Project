@@ -24,7 +24,7 @@ type Evidence = "confirmed" | "candidate" | "none";
 type EvidenceSource = "file-tags" | "youtube-music" | "soundcloud-label" | "spotify" | "autoplay" | "card" | "title-channel" | "cover-mark" | "derived-mark" | "vocal-synth" | "credits" | "label-channel" | "person-card" | "composer-card" | "channel-artist" | "original-song" | "known-song" | "known-artist" | "acoustid" | "radio-title" | "album" | "edit";
 
 /**
- * 곡 정보 한 행. songKey: 같은 곡을 합치는 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(애니, 게임, 영화의 곡이면 그 작품. 종류는 곡이다), original: 원곡 정보(커버, 파생).
+ * 곡 정보 한 행. songKey: 같은 곡을 하나로 모으는 정규화 키(이름 그룹을 적용하기 전. 후보도 제목에서 읽은 이름으로 둔다), work: 작품(애니, 게임, 영화의 곡이면 그 작품. 종류는 곡이다), original: 원곡 정보(커버, 파생).
  * 확인되지 않은 행의 artists, title은 제목에서 읽은 후보다
  */
 type TrackInfo = {
@@ -42,9 +42,9 @@ type TrackInfo = {
   songKey: string | null;
   work: string | null;
   original: string | null;
-  /** 따로 두는 버전 표기(Remix, Instrumental 등). 합치는 버전(Live, Remaster 등)은 남기지 않는다 */
+  /** 분리 버전 표기(Remix, Instrumental 등). 통합 버전(Live, Remaster 등)은 남기지 않는다 */
   version: string | null;
-  /** 작품의 곡을 가수 없이 합치는 키(작품과 곡 제목) */
+  /** 작품의 곡을 가수 없이 모으는 정규화 키(작품과 곡 제목) */
   workKey: string | null;
   /** 보컬 합성 곡으로 보이는지. 판정 틱 안에서만 쓰고 저장하지 않는다 */
   vocalSynth?: boolean;
@@ -55,7 +55,7 @@ type TrackInfo = {
 };
 
 /**
- * 봇 전체의 정보. groups: 이름 그룹, knownSong: 합치는 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지,
+ * 봇 전체의 정보. groups: 이름 그룹, knownSong: 정규화 키별로 자기 근거로 확인된 곡들의 길이(ms, 모르면 null), knownArtist: 자기 근거로 확인된 가수의 대표 키인지,
  * recorded: 저장된 외부 조회로 본, name의 앞부분인 가수가 녹음한 title의 앞부분(아니면 false, 모르면 undefined). how가 itunes면 iTunes 검색 결과도 보고, text면 name을 iTunes에서 그대로 검색해 가수와 곡 이름이 둘 다 name 안에 든 곡을 찾는다.
  * 이미 확인된 곡과 대조해 확인한 항목(known-song, known-artist)은 여기에 다시 넣지 않는다(판정 순서에 따라 결과가 달라지지 않게)
  */
@@ -318,7 +318,7 @@ const groupOf = (name: string, Uforms: string[]) => {
   return group && exact(group) && !exact(name) ? trim(group) : name;
 };
 
-/** 합치는 키: 종류(곡이 아니면 붙인다), 가수, 버전을 정리한 곡 제목. 다른 표기는 여기서 잇지 않는다 */
+/** 정규화 키: 종류(곡이 아니면 붙인다), 가수, 버전을 정리한 곡 제목. 다른 표기는 여기서 잇지 않는다 */
 const songKeyOf = (kind: TrackKind, artists: string[], title: string | null) => (artists.length && title ? `${kind === "song" ? "" : `${kind}:`}${artists.map(nameKey).join("|")}\u0000${nameKey(mergeTitle(title))}` : null);
 
 type Read = { input: TrackInput; raw: Record<string, unknown>; title: string; channel: string; head: string; credits: string[]; category: string; tags: string[]; lengthMs: number | null; chapters: number };
@@ -622,7 +622,7 @@ const numbered = (titles: readonly string[]) => {
 };
 
 /**
- * 믹스로 판정한 영상의 챕터마다 판정할 텍스트. 앨범 통째 영상(가수와 앨범 이름이 있는 믹스)은 "가수 - 곡"이고 앨범 이름의 따로 두는 버전("Instrumental")을 곡에도 붙인다.
+ * 믹스로 판정한 영상의 챕터마다 판정할 텍스트. 앨범 통째 영상(가수와 앨범 이름이 있는 믹스)은 "가수 - 곡"이고 앨범 이름의 분리 버전("Instrumental")을 곡에도 붙인다.
  * 그 밖의 믹스는 이어지는 곡 번호만 뗀다("1 - Papercut"의 1은 가수가 아니다)
  */
 function chapterTexts(info: Pick<TrackInfo, "artists" | "album">, raw: Record<string, unknown>): Array<{ chapter: string; text: string; album: boolean }> {
@@ -675,7 +675,7 @@ function mix(c: Ctx): TrackInfo | null {
 // 레이블, Topic 채널과 여러 가수 모음(OST, V.A.)은 올린 곳이 가수가 아니므로 빼고, 조건을 못 넘으면 notASong이 영상 하나로 둔다
 function albumNameOf(title: string): string {
   let s = title
-    // 앨범 표시가 든 괄호는 통째로 뗀다("(Full Album Stream)", "[Full Album 2026]"). 괄호 안의 따로 두는 버전("(Full Album Instrumental)")은 챕터마다 곡 이름에 붙으므로 남긴다
+    // 앨범 표시가 든 괄호는 통째로 뗀다("(Full Album Stream)", "[Full Album 2026]"). 괄호 안의 분리 버전("(Full Album Instrumental)")은 챕터마다 곡 이름에 붙으므로 남긴다
     .replace(/[(（[【][^)）\]】]*[)）\]】]/g, (group) => (ALBUM.test(group) ? keptVersionsOf(group).reduce((kept, v) => `${kept} (${v})`, " ") : group))
     .replace(ALBUM, " ")
     .replace(/\b(?:HQ|HD|4K|1080p|720p|320\s?kbps|FLAC|lossless)\b/gi, " ")
@@ -1520,7 +1520,7 @@ function judgeByTitle(r: Read, base: TrackInfo, ctx: JudgeContext): TrackInfo {
     if (info) break;
   }
   info = withSongPiece(c, withConfirm(c, splitKnownPairs(withKnown(c, withHeard(c, info ?? unconfirmed(c)), ctx), ctx)));
-  // 제목에 따로 두는 버전이 있는데 곡 이름을 정리하며 떨어졌으면 붙인다(합치는 키가 원곡과 구분되게). 채널 이름 안의 단어는 버전이 아니다
+  // 제목에 분리 버전이 있는데 곡 이름을 정리하며 떨어졌으면 붙인다(정규화 키가 원곡과 구분되게). 채널 이름 안의 단어는 버전이 아니다
   const variant = (c as { officialVariant?: string | null }).officialVariant ?? keptVersionOf(titleWithout(c.r.title, c.U));
   if (variant && info.kind === "song" && info.title && !keptVersionOf(info.title)) {
     const title = `${info.title} (${variant})`;

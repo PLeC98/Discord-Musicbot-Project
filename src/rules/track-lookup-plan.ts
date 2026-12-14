@@ -45,7 +45,7 @@ const bare = (s: string) =>
 /** 비교에 쓰는 표기들(괄호를 뗀 것과 그대로, 라틴 글자는 부호를 뗀 것도, 가나는 로마자도). 두 글자 미만은 맞음으로 치지 않는다 */
 const formsOf = (names: readonly (string | null | undefined)[]) => new Set(names.flatMap((n) => (n ? [...variants(stripParens(n)), ...variants(n), ...variants(bare(stripParens(n)))] : [])));
 const meets = (a: Set<string>, b: Set<string>) => [...a].some((x) => b.has(x));
-/** 곡 제목의 비교 표기: 합치는 버전 표기는 떼고 따로 집계하는 버전은 남긴다. 괄호 속 다른 표기를 뗀 것도 넣는다 */
+/** 곡 제목의 비교 표기: 통합 버전 표기는 떼고 분리 버전은 남긴다. 괄호 속 다른 표기를 뗀 것도 넣는다 */
 const titleForms = (title: string) => {
   const merged = mergeTitle(title);
   return new Set([...variants(merged), ...variants(stripParens(merged))]);
