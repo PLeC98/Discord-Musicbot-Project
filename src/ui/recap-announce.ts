@@ -10,7 +10,7 @@ import type { RecapPeriod } from "../rules/local-clock.ts";
 import { ofCadence } from "../rules/recap-announce.ts";
 import * as guildSettings from "../store/guild-settings.ts";
 
-// 서버마다 알릴 때인 리캡 중 열린 것(해, 분기, 달 차례). 주기와 상관없이 모두 담고, 읽는 쪽이 주기로 거른다
+// 서버마다 알릴 때인 리캡 중 열린 것(해, 분기, 달 순서). 주기와 상관없이 모두 담고, 읽는 쪽이 주기로 거른다
 const announces = new Map<string, RecapPeriod[]>();
 
 function setGuildAnnounce(guildId: string, periods: readonly RecapPeriod[]) {
@@ -21,7 +21,7 @@ function setGuildAnnounce(guildId: string, periods: readonly RecapPeriod[]) {
 /** 그 서버에 알릴 때인 리캡 중 열린 것(주기로 거르지 않았다) */
 const guildAnnounceOf = (guildId: string): RecapPeriod[] => announces.get(guildId) ?? [];
 
-/** 재생 중 패널의 맨 아래 작은 줄. 서버의 공지 주기를 따른다(없으면 null) */
+/** 재생 중 패널의 맨 아래 작은 줄. 서버의 공지 주기를 따른다(알릴 것이 없으면 null) */
 function announceLine(T: BotText, guildId: string): string | null {
   const opened = guildAnnounceOf(guildId);
   const periods = opened.length ? ofCadence(opened, guildSettings.resolveRecapAnnounce(guildId)) : [];

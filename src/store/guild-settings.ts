@@ -533,7 +533,7 @@ async function setNormalize(guildId: string, on: boolean) {
   return write(guildId, { normalize: on });
 }
 
-/** 이 서버의 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림). 못 읽으면 off로 본다(공지를 올리지 않는 쪽) */
+/** 이 서버의 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림). 못 읽으면 공지를 올리지 않게 off로 본다 */
 function resolveRecapAnnounce(guildId: string): RecapCadence {
   const hit = cached(guildId, "recapAnnounce");
   if (hit !== undefined) return hit;

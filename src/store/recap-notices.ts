@@ -9,7 +9,7 @@ import { stateDb } from "./state-db.ts";
 // 열기 전에 호출하면 예외를 던진다
 const conn = () => stateDb.get();
 
-/** 그 서버의 기간들(기간 키)의 공지를 한 트랜잭션으로 맡는다. 새로 적은 기간 키를 돌려준다(이미 맡은 것은 빠진다). 쓰지 못하면 예외를 던진다(호출하는 쪽은 보내지 않는다) */
+/** 그 서버의 여러 기간(기간 키) 공지를 한 트랜잭션으로 맡는다. 새로 적은 기간 키를 돌려준다(이미 맡은 것은 빠진다). 쓰지 못하면 예외를 던진다(호출하는 쪽은 보내지 않는다) */
 function claimRecapNotices(guildId: string, periods: readonly string[]): string[] {
   const db = conn();
   const insert = db.prepare("INSERT OR IGNORE INTO recap_notice_periods (guild_id, period) VALUES (?, ?)");

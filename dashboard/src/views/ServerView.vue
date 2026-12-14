@@ -384,7 +384,7 @@ const ROUND_BTN = "tap state-layer size-10 shrink-0 rounded-[50%] flex items-cen
 const route = useRoute();
 const router = useRouter();
 const guildId = String(route.params.guildId);
-// 새 리캡 알림: 리캡 버튼의 점(내 알림 주기에 알릴 새 서버 리캡)
+// 새 리캡 알림: 리캡 버튼의 점(내 알림 주기로 거른 새 서버 리캡)
 const { dot: recapDot } = useRecapAnnounce("guild", guildId);
 const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);

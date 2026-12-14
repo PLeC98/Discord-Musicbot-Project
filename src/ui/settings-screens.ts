@@ -108,7 +108,7 @@ function settingsPanel(T: BotText, { djRoleIds, sponsor, agePlace, listening }: 
     }
   }
 
-  // 리캡 공지는 청취 기록이 켜져 있을 때만(꺼져 있으면 보낼 리캡이 없다). 청취 기록 끄기를 확인하는 동안은 그 확인만 보인다
+  // 리캡 공지는 청취 기록이 켜져 있을 때만 보인다(꺼져 있으면 보낼 리캡이 없다). 청취 기록 끄기를 확인하는 동안은 그 확인만 보인다
   if (listening.on && !listening.confirming && listening.shrinkTo === null) {
     divide();
     container.addTextDisplayComponents(text(t.recapAnnounce()));

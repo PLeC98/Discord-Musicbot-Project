@@ -123,7 +123,7 @@ async function pickLanguage(value: OptionValue) {
   }
 }
 
-// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿, PC는 지난번에 본 탭(없으면 첫 탭)
+// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿과 PC는 지난번에 본 탭(없으면 첫 탭)
 const route = useRoute();
 const router = useRouter();
 const isPhone = useMediaQuery(PHONE_QUERY);

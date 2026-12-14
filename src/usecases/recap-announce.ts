@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 새 리캡 알림을 서버마다 계산해 둔다(ui/recap-announce가 가지고 있고, 재생 중 패널, 채널 공지, 대시보드가 읽는다). 알리는 때(rules/recap-announce)에만, 그 기간의 리캡이 열렸을 때만.
+// 새 리캡 알림을 서버마다 계산해 둔다(ui/recap-announce가 가지고 있고, 재생 중 패널, 채널 공지, 대시보드가 읽는다). 알리는 때(rules/recap-announce)에 그 기간의 리캡이 열렸을 때만 담는다.
 // 서버 쪽 알림(패널 줄, 채널 공지)은 서버의 공지 주기를, 대시보드의 점과 배너는 보는 사람의 주기를 따른다.
 // 열렸는지는 봇이 볼 수 있는 모든 음성 채널로 집계한다: 알림은 리캡이 열렸다는 것만 말하고 곡이나 시간을 보여 주지 않는다.
 // 같은 서버, 같은 기간은 RECHECK_MS 동안 다시 계산하지 않는다(기동 때와 한 시간마다 호출한다)
@@ -55,7 +55,7 @@ async function refreshGuild(guild: Guild, now: number, channelOf: NoticeChannelO
   if (opened.length && channelOf) await sendRecapNotice(guild, opened, channelOf);
 }
 
-/** 서버들의 알림을 다시 계산한다. channelOf를 주면 리캡 공지도 보낸다. 한 서버가 실패해도 나머지는 계속한다 */
+/** 서버들의 알림을 다시 계산한다. channelOf를 주면 리캡 공지도 보낸다. 한 서버가 실패해도 나머지 서버는 계속 계산한다 */
 async function refreshAnnounces(guilds: Iterable<Guild>, now = Date.now(), channelOf: NoticeChannelOf | null = null) {
   for (const guild of guilds) {
     try {
@@ -85,7 +85,7 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
 // 나에게 알릴 때인 기간(내 시간대, 내 주기)
 const myPeriods = (userId: string, now: number) => ofCadence(announcePeriods(userTimeZone(userId), now), userSettings.recapAnnounceOf(userId));
 
-/** 나에게 지금 알릴 새 리캡의 기간 키(대시보드가 물을 때 계산한다) */
+/** 나에게 지금 알릴 새 리캡의 기간 키(대시보드가 조회할 때 계산한다) */
 async function myAnnounceReply(userId: string, now = Date.now()) {
   const ready: string[] = [];
   for (const period of myPeriods(userId, now)) if (await myOpened(userId, period, now)) ready.push(recapKey(period));
@@ -94,7 +94,7 @@ async function myAnnounceReply(userId: string, now = Date.now()) {
 
 /**
  * 서버 목록 위 배너에 올릴 것: 알릴 기간(내 시간대, 내 주기) 중 열린 것이 있는 기간, 내 리캡이 열린 가장 긴 기간,
- * 그 기간들의 서버 리캡이 열렸고 내가 들은 서버와 그 서버에서 열린 가장 긴 기간(들은 시간이 많은 차례).
+ * 그 기간들의 서버 리캡이 열렸고 내가 들은 서버와 그 서버에서 열린 가장 긴 기간(들은 시간이 긴 순서).
  * isMember: 지금 그 서버의 멤버인가(나간 서버는 빼고 알린다). 알릴 것이 없으면 periods가 빈 배열
  */
 async function myRecapBanner(userId: string, isMember: (guildId: string) => Promise<boolean>, now = Date.now()) {
@@ -137,7 +137,7 @@ async function refreshOnce(guilds: Iterable<Guild>, channelOf: NoticeChannelOf) 
   }
 }
 
-/** 기동: 한 번 계산하고 한 시간마다 다시 한다. channelOf: 연간 리캡 공지를 올릴 그 서버의 알림 채널 */
+/** 기동: 한 번 계산하고 한 시간마다 다시 한다. channelOf: 리캡 공지를 올릴 그 서버의 알림 채널 */
 function startAnnounces(guilds: () => Iterable<Guild>, channelOf: NoticeChannelOf) {
   void refreshOnce(guilds(), channelOf);
   if (timer) return;

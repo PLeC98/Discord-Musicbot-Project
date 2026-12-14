@@ -30,7 +30,7 @@ type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: n
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
 // listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
 // listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다),
-// recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 없다).
+// recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 필드를 뺀다).
 // 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),

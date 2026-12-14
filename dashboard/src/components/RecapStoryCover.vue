@@ -121,9 +121,9 @@ const bigLine = computed(() => (props.period.kind === "month" ? P.short.month(pr
 const progress = computed(() => props.heardMs / Math.max(1, props.heardMs + props.needMs));
 const need = computed(() => heardText(props.needMs));
 
-// 번역하면 종류 이름과 기간 이름이 길어지므로 종류 버튼과 기간 단추는 한 줄씩 따로
+// 번역하면 종류 이름과 기간 이름이 길어지므로 종류 버튼과 기간 단추는 한 줄씩 따로 둔다
 const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KINDS.length)} flex-1 min-w-0`;
-// 새 리캡 점: 종류 버튼은 글자 뒤에, 기간 단추는 지금 종류에 보고 있지 않은 새 리캡이 있으면 여는 화살표 옆에
+// 새 리캡 점: 종류 버튼은 글자 뒤에, 기간 단추는 고른 종류에 보고 있지 않은 새 리캡이 있으면 여는 화살표 옆
 const DOT = "size-2 shrink-0 rounded-full bg-error";
 const freshKinds = computed(() => new Set([...props.fresh].map((key) => key.split(":")[0])));
 const freshOther = computed(() => [...props.fresh].some((key) => key.startsWith(`${props.kind}:`) && key !== props.periodKey));

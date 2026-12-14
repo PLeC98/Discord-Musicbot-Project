@@ -131,9 +131,7 @@ const ICONS = {
   recap_day: { glyph: "event", unicode: "📅" },
   recap_milestone: { glyph: "flag", unicode: "🚩" },
   recap_award: { glyph: "military_tech", unicode: "🏅" },
-  // 리캡 공지 제목
-  recap_notice: { glyph: "celebration", unicode: "🎉" },
-  // 리캡 자체(대시보드의 리캡 아이콘과 같은 기호)
+  // 리캡과 리캡 공지 제목(대시보드의 리캡 아이콘과 같은 기호)
   recap: { glyph: "music_history", unicode: "🎵" },
 
   // 운영자 공지(대시보드에서 보내는 임베드의 제목)
@@ -182,6 +180,7 @@ const FORMER_EMOJIS: Readonly<Record<string, { renamed: string } | { unicode: st
   platform_vocadb: { unicode: "🎹" },
   platform_youtube_error: { unicode: "🔴" },
   players: { unicode: "🎵" },
+  recap_notice: { renamed: "recap" },
   recent: { unicode: "🆕" },
   runtime: { unicode: "🔧" },
   servers: { unicode: "🏠" },

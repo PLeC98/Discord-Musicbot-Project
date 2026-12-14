@@ -211,7 +211,7 @@ function listeningRoutes(router: express.Router) {
     res.json(listeningCardOf(guild.id));
   });
 
-  // 리캡 공지 주기 { cadence }(디스코드 /setting과 같은 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
+  // 리캡 공지 주기 변경(디스코드 /setting과 같은 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
   router.post("/:guildId/settings/listening/recap-announce", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;

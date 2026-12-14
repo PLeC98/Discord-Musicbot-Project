@@ -78,7 +78,7 @@ myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   res.json(mine(userId));
 });
 
-// 대시보드에서 새 리캡을 알리는 주기 { cadence }(배너와 점. 서버의 공지 주기와 따로다)
+// 대시보드에서 새 리캡을 알리는 주기(배너와 점. 서버의 공지 주기와 별개다)
 myListeningRouter.get("/recap-announce", requireAuth, (req, res) => {
   res.json({ cadence: userSettings.recapAnnounceOf(req.session.user!.id) } satisfies RecapAnnounceSetting);
 });

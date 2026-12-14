@@ -54,7 +54,7 @@ watch(picked, (now) => now && (year.value = now.y));
 const before = computed(() => years.value.filter((y) => y < year.value).at(-1) ?? null);
 const after = computed(() => years.value.find((y) => y > year.value) ?? null);
 
-// 새 리캡 점: 종류 버튼과 칸은 글자 뒤에, 다른 해 칸에 있으면 해 넘기기 화살표 모서리에
+// 새 리캡 점: 종류 버튼과 칸은 글자 뒤, 다른 해 칸에 있으면 해 넘기기 화살표 모서리
 const DOT = "size-2 shrink-0 rounded-full bg-error";
 const CORNER = "absolute top-1 right-1 size-2 rounded-full bg-error pointer-events-none";
 const freshKinds = computed(() => new Set([...(props.fresh ?? [])].map((key) => key.split(":")[0])));

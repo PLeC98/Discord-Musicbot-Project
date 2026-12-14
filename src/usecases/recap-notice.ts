@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡 공지를 보낸다. 알릴 때인 서버 리캡 중 열린 것을 서버의 공지 주기에 알릴 때 알림 채널에 한 번(recap-announce의 계산이 매시간 부른다).
-// 한 번만: 채널을 찾은 뒤 기간마다 맡기(store/recap-notices)를 먼저 적고, 새로 적은 기간만 한 메시지로 보낸다. 보내지 못하면 맡기를 풀어 다음 계산 때 다시 보낸다.
+// 리캡 공지를 보낸다. 알릴 때인 서버 리캡 중 열린 것을 서버의 공지 주기에 들면 알림 채널에 한 번 올린다(recap-announce의 계산이 매시간 호출한다).
+// 한 번만: 채널을 찾은 뒤 기간마다 먼저 맡고(store/recap-notices), 새로 맡은 기간만 한 메시지로 보낸다. 보내지 못하면 맡기를 풀어 다음 계산 때 다시 보낸다.
 // 맡기를 쓰지 못하면 보내지 않는다(보내고 나서 적지 못하면 매시간 다시 올라간다)
 
 import type { Guild, GuildTextBasedChannel } from "discord.js";
@@ -22,7 +22,7 @@ type NoticeChannelOf = (guild: Guild) => Promise<GuildTextBasedChannel | null>;
 
 const labelOf = (guild: Guild) => `${guild.name} (${guild.id})`;
 
-/** opened: 그 서버에 알릴 때인 리캡 중 열린 것(해, 분기, 달 차례). 공지 주기에 알릴 때가 아니면 아무것도 하지 않는다 */
+/** opened: 그 서버에 알릴 때인 리캡 중 열린 것(해, 분기, 달 순서). 공지 주기에 들지 않으면 아무것도 하지 않는다 */
 async function sendRecapNotice(guild: Guild, opened: readonly RecapPeriod[], channelOf: NoticeChannelOf) {
   const cadence = guildSettings.resolveRecapAnnounce(guild.id);
   if (cadence === "off") return;

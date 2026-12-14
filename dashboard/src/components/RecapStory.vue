@@ -222,7 +222,7 @@ watch(
   () => recap.data.value,
   (reply) => reply?.recap.opened && markRecapSeen(props.scope, props.guildId, reply.period),
 );
-// 아직 안 본 새 리캡의 기간. 기간 고르기의 종류 버튼과 칸에 점으로
+// 아직 안 본 새 리캡의 기간. 기간 고르기의 종류 버튼과 칸에 점으로 표시한다
 const fresh = useRecapFresh(props.scope, props.guildId);
 const guilds = useGuildsStore();
 const user = useUserStore();

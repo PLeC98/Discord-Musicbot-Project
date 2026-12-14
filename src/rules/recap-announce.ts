@@ -17,7 +17,7 @@ const DEFAULT_CADENCE: RecapCadence = "month";
 
 const isRecapCadence = (value: unknown): value is RecapCadence => typeof value === "string" && (RECAP_CADENCES as readonly string[]).includes(value);
 
-/** 지금 알릴 리캡의 기간(지난 해, 분기, 달 차례). 알릴 때가 아니면 빈 배열 */
+/** 지금 알릴 리캡의 기간(지난 해, 분기, 달 순서). 알릴 때가 아니면 빈 배열 */
 function announcePeriods(timeZone: string, now: number): RecapPeriod[] {
   const clock = clockOf(timeZone);
   const { m, d } = clock.local(now);
@@ -28,10 +28,10 @@ function announcePeriods(timeZone: string, now: number): RecapPeriod[] {
   return out;
 }
 
-// 주기마다 알리게 하는 기간 종류(분기와 해가 끝나는 날은 달도 끝난다)
+// 주기마다 알림을 보내는 기간 종류(분기와 해가 끝나는 날은 달도 끝난다)
 const KINDS: Record<RecapCadence, ReadonlySet<RecapPeriod["kind"]>> = { month: new Set(["month", "quarter", "year"]), quarter: new Set(["quarter", "year"]), year: new Set(["year"]), off: new Set() };
 
-/** 함께 끝난 기간 periods 를 그 주기에 알리면 모두(차례는 그대로), 아니면 빈 배열. 주기에 드는 종류가 하나라도 있으면 알린다 */
+/** 함께 끝난 기간 periods를 그 주기에 알려야 하면 모두(순서는 그대로), 아니면 빈 배열. 주기에 드는 종류가 하나라도 있으면 알린다 */
 const ofCadence = (periods: readonly RecapPeriod[], cadence: RecapCadence): RecapPeriod[] => (periods.some((p) => KINDS[cadence].has(p.kind)) ? [...periods] : []);
 
 export { announcePeriods, ofCadence, isRecapCadence, ANNOUNCE_DAYS, RECAP_CADENCES, DEFAULT_CADENCE };
