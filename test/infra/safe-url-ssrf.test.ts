@@ -373,7 +373,7 @@ test("본문 무응답: 받는 쪽이 받으려는데 한도만큼 안 오면 �
   t.mock.timers.tick(1_000);
   await new Promise((done) => setImmediate(done));
   assert.match(errors[0]?.message ?? "", /본문이 6000ms 동안 오지 않음/);
-  assert.equal(errors[0]?.name, "TimeoutError", "실패 범위를 네트워크 탓으로 본다");
+  assert.equal(errors[0]?.name, "TimeoutError", "실패 범위를 네트워크 문제로 본다");
 });
 
 // Node 24는 NODE_USE_ENV_PROXY=1이면 전역 에이전트가 HTTP_PROXY를 탄다. 프로세스를 실행할 때 읽으므로 자식으로 본다.

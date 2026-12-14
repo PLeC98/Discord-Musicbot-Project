@@ -334,7 +334,7 @@ async function openStreamOnce<R>(o: InputOptions<R>, streamInfo: StreamInfo, hoo
 
 /**
  * 청크 스트림. 먼 위치면 파일의 인덱스로 목표 앞의 키프레임 바이트부터 받고(헤더를 먼저 내보낸다, media/seek-start) 나머지는 ffmpeg의 -ss가 맞춘다.
- * 인덱스가 없거나, 받지 못하거나, 그 위치가 인덱스 탓으로 열리지 않으면 처음부터 받는다(주소, 네트워크 탓의 실패는 그대로 예외를 던진다)
+ * 인덱스가 없거나, 받지 못하거나, 그 위치가 인덱스 문제로 열리지 않으면 처음부터 받는다(주소, 네트워크 문제로 난 실패는 그대로 예외를 던진다)
  */
 async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, durationMs }: { url: string; headers: Record<string, string>; totalBytes: number; durationMs: number }, hooks: Hooks): Promise<OpenedStream> {
   const chunkSize = config.stream.chunkBytes;
@@ -396,7 +396,7 @@ async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Pro
 
 /**
  * 먼 위치: 첫 응답의 앞부분으로 형식을 보고(media/seek-start의 seekDirect) 목표 앞 위치부터 Range로 받는다. 헤더(mp4는 0 포함)를 앞에 붙인다.
- * 이 경로로 못 열면 첫 응답을 돌려준다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다
+ * 이 경로로 못 열면 첫 응답을 돌려준다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다
  */
 async function seekIntoDirect<R>(o: InputOptions<R>, read: { first: Readable; head: Buffer }, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
   const { first, head } = read;

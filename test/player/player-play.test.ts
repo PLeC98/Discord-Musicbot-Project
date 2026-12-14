@@ -271,10 +271,10 @@ test("위치 이동: 색인이 있으면 청크 스트림을 헤더, 키프레�
   assert.equal(Buffer.concat(calls.spawns[0].written).toString(), "HEADBODY");
 });
 
-test("위치 이동: 색인 탓으로 열리지 않으면 처음부터 다시 연다. 주소, 네트워크 탓이면 다시 열지 않는다", async () => {
+test("위치 이동: 인덱스 문제로 열리지 않으면 처음부터 다시 연다. 주소, 네트워크 문제면 다시 열지 않는다", async () => {
   for (const [what, failure, opens] of [
-    ["색인 탓", Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true }), 2],
-    ["주소 탓", Object.assign(new Error("Range 요청 실패: HTTP 404"), { permanent: true, status: 404 }), 1],
+    ["인덱스 문제", Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true }), 2],
+    ["주소 문제", Object.assign(new Error("Range 요청 실패: HTTP 404"), { permanent: true, status: 404 }), 1],
   ] as const) {
     h.reset();
     const p = h.makePlayer();
@@ -656,7 +656,7 @@ test("직접 링크 파일의 먼 위치: 인덱스로 못 열면 첫 응답을 
   }
 });
 
-test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다", async () => {
+test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다", async () => {
   const p = h.makePlayer();
   p.currentTrack = tracks.direct("https://files.test/a.flac");
   behavior.stream = () => ({ url: "https://files.test/a.flac", platform: "direct" });
