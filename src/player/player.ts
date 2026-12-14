@@ -738,7 +738,7 @@ class Player {
   }
 
   /**
-   * 스트림과 나란히 다운로드하는 캐시. 너무 긴 곡은 다운로드하지 않고 스트림으로만 튼다(디스크, 변환 비용).
+   * 스트림과 동시에 다운로드하는 캐시. 너무 긴 곡은 다운로드하지 않고 스트림으로만 튼다(디스크, 변환 비용).
    * 곡 길이는 아직 스트림 정보로 채우기 전이라 스트림이 알려 준 길이를 먼저 본다
    */
   _downloadAlongside(track: QueuedTrack, streamInfo: { duration?: number | null } | null) {
@@ -750,7 +750,7 @@ class Player {
     return { start: () => this._startBackgroundDownload(), filePath: this.downloader.trackFilePath(track), wait: (file: string) => TrackDownloader.waitFor(file) };
   }
 
-  /** 즉시 재생과 나란히 캐시를 다운로드해 둔다. 기다리지 않으며, 실패해도 재생은 스트림으로 계속된다. */
+  /** 즉시 재생과 동시에 캐시를 다운로드해 둔다. 기다리지 않으며, 실패해도 재생은 스트림으로 계속된다. */
   _startBackgroundDownload() {
     // currentTrack은 다운로드가 끝나기 전에 바뀔 수 있다. 지금 곡을 붙잡아 둔다
     const track = this.currentTrack;

@@ -114,7 +114,7 @@ test("트는 음원의 파일이 아니면 예약하지 않는다: 곡이 그사
   cacheAs(null);
   const track = tracks.youtube("pcsxxxxxxxx", { title: "곡", duration: 200 });
   const pb = { track, startOffsetMs: 0, input: null, audioKey: "yt:pcsxxxxxxxx" };
-  track.audioUrl = tracks.watch("pcsyyyyyyyy"); // 나란히 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
+  track.audioUrl = tracks.watch("pcsyyyyyyyy"); // 재생과 동시에 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
   const yFile = audioCache.getFilePath("yt:pcsyyyyyyyy");
   fs.writeFileSync(yFile, Buffer.alloc(4096));
   try {

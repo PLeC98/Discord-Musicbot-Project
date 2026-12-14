@@ -86,7 +86,7 @@ function introOffsetMs(sponsor: Partial<Pick<Segments, "skipSegments">> | null |
 
 /**
  * 소리를 어디서 받나. 캐시 파일이 있으면 yt-dlp를 실행하지 않는다.
- * 음원 주소가 정해졌으니 SponsorBlock 조회도 여기서 시작해 둔다(여는 동안 나란히 조회한다).
+ * 음원 주소가 정해졌으니 SponsorBlock 조회도 여기서 시작해 둔다(여는 동안 동시에 조회한다).
  * @param previous  직전 재생. 같은 곡을 다시 열면 그 재생이 받은 서술자를 다시 쓴다
  */
 async function resolveSource(player: Player, track: QueuedTrack, startMs: number, previous: CurrentPlayback | null): Promise<Source> {

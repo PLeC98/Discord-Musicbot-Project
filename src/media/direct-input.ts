@@ -3,7 +3,7 @@
 
 // 직접 링크를 재생, 다운로드 입력으로 연다(sources/direct의 open). 파일은 그 본문, HLS는 세그먼트 스트림(media/fragment-stream).
 //   live       끝이 없다(인터넷 라디오, 라이브 HLS). 캐시하지 않는다
-//   bounded    끝이 있고 크기, 길이를 안다(크기를 알린 파일, VOD HLS). 재생과 나란히 다운로드해도 된다
+//   bounded    끝이 있고 크기, 길이를 안다(크기를 알린 파일, VOD HLS). 재생과 동시에 다운로드해도 된다
 //   resumable  끊기면 받은 자리부터 이을 수 있는 파일(크기를 알리고 음원 상한 안). 재생이 청크 스트림으로 연다(media/chunked-stream)
 // HLS의 큰 세그먼트(sources/hls가 모으지 않고 넘긴 것)는 여기서 스트림으로 바꾼다: 크기를 알면 청크 스트림(media/chunked-stream)으로,
 // 모르면 이어 받는 스트림(media/resuming-body)으로 끊긴 위치부터 잇는다. AES-128은 스트리밍하며 복호화한다(이어받는 것은 암호문이라 끊김과 상관없다)
