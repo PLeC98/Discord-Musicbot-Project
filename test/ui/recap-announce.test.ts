@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/ui/recap-announce.ts: 재생 중 패널 맨 아래의 새 리캡 줄. 서버의 공지 주기에 드는 열린 리캡만 줄이 되고(함께 끝난 기간은 한 줄에), 알릴 것이 없으면 줄이 없다
+// src/ui/recap-announce.ts: 재생 중 패널 맨 아래의 새 리캡 줄. 서버의 공지 주기에 알릴 때 열린 리캡이 줄이 되고(함께 끝난 기간은 한 줄에), 알릴 것이 없으면 줄이 없다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";

@@ -60,7 +60,7 @@ const panel = {
   recapAnnounce: () => `${icon("recap")} **리캡 공지**\n리캡이 준비되면 메시지를 전송해요. 재생 패널 하단의 알림도 이 주기를 따라요.`,
   /** 리캡 공지 주기 메뉴의 항목과 설명 */
   recapCadence: { month: "매달", quarter: "분기마다", year: "매년", off: "끄기" } as Record<string, string>,
-  recapCadenceDesc: { month: "월간, 분기, 연간 리캡을 알려요", quarter: "분기, 연간 리캡을 알려요", year: "연간 리캡만 알려요", off: "알리지 않아요" } as Record<string, string>,
+  recapCadenceDesc: { month: "달이 바뀔 때마다 알려요", quarter: "분기가 바뀔 때마다 알려요", year: "해가 바뀔 때마다 알려요", off: "알리지 않아요" } as Record<string, string>,
   close: "닫기",
   ageAllWarning: "-# 이 서버의 모든 음성 채널에서 연령 제한이 걸린 곡을 재생할 수 있어요. 봇은 청취자의 연령을 확인하지 않아요.",
 };

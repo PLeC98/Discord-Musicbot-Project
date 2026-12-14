@@ -33,13 +33,17 @@ test("날짜는 그 시간대로 센다(UTC 로는 아직 9월 30일)", () => {
   assert.deepEqual(announcePeriods("UTC", at), []);
 });
 
-test("주기: 매달은 모두, 분기마다는 분기와 해, 매년은 해만, 끄면 없다", () => {
-  const all = announcePeriods("Asia/Seoul", seoul(2027, 1, 3));
-  const kinds = (cadence: Parameters<typeof ofCadence>[1]) => ofCadence(all, cadence).map((p) => p.kind);
-  assert.deepEqual(kinds("month"), ["year", "quarter", "month"]);
-  assert.deepEqual(kinds("quarter"), ["year", "quarter"]);
-  assert.deepEqual(kinds("year"), ["year"]);
-  assert.deepEqual(kinds("off"), []);
+test("주기는 알릴지만 가른다: 알리면 함께 끝난 기간 모두, 주기에 드는 종류가 없으면 알리지 않는다", () => {
+  const kinds = (at: number, cadence: Parameters<typeof ofCadence>[1]) => ofCadence(announcePeriods("Asia/Seoul", at), cadence).map((p) => p.kind);
+  const january = seoul(2027, 1, 3);
+  const october = seoul(2026, 10, 3);
+  const november = seoul(2026, 11, 3);
+  for (const cadence of ["month", "quarter", "year"] as const) assert.deepEqual(kinds(january, cadence), ["year", "quarter", "month"], cadence);
+  assert.deepEqual(kinds(october, "quarter"), ["quarter", "month"], "분기마다도 그 분기의 마지막 달을 함께");
+  assert.deepEqual(kinds(october, "year"), []);
+  assert.deepEqual(kinds(november, "month"), ["month"]);
+  assert.deepEqual(kinds(november, "quarter"), []);
+  assert.deepEqual(kinds(january, "off"), []);
   assert.equal(isRecapCadence("quarter"), true);
   assert.equal(isRecapCadence("weekly"), false);
   assert.equal(isRecapCadence(true), false);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // src/usecases/recap-notice.ts, src/store/recap-notices.ts: 리캡 공지는 한 서버에 한 기간 한 번. 기록을 먼저 적고 적은 기간만 보내며,
-// 보내지 못하면 기록을 풀어 다음에 다시 보낸다. 서버의 공지 주기에 드는 기간만, 함께 끝난 기간은 한 메시지에. 채널이 없거나 주기가 꺼져 있으면 보내지 않는다
+// 보내지 못하면 기록을 풀어 다음에 다시 보낸다. 서버의 공지 주기에 알릴 때만, 함께 끝난 기간은 주기와 상관없이 모두 한 메시지에. 채널이 없거나 주기가 꺼져 있으면 보내지 않는다
 
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -97,7 +97,7 @@ test("기록을 쓰지 못하면 보내지 않는다(보낸 뒤 못 적으면 �
   assert.equal(sent.length, 0);
 });
 
-test("서버의 공지 주기를 따른다: 매년이면 분기와 달은 보내지 않고, 끄면 아무것도 보내지 않는다", async () => {
+test("서버의 공지 주기를 따른다: 매년이면 분기의 첫날에는 보내지 않고, 끄면 아무것도 보내지 않는다", async () => {
   const { channel, sent } = channelOf();
   await guildSettings.setRecapAnnounce("g5", "year");
   await sendRecapNotice(
@@ -114,7 +114,6 @@ test("서버의 공지 주기를 따른다: 매년이면 분기와 달은 보내
   assert.equal(sent.length, 0);
   await guildSettings.setRecapAnnounce("g5", "quarter");
   await sendRecapNotice(guildOf("g5"), JANUARY, async () => channel);
-  assert.equal(sent.length, 1, "분기마다면 연간과 분기");
-  assert.match(JSON.stringify(sent[0]), /recap:open:guild:quarter:2026-4/);
-  assert.doesNotMatch(JSON.stringify(sent[0]), /month:2026-12/, "달은 빠진다");
+  assert.equal(sent.length, 1, "분기마다여도 새해에는 보낸다");
+  assert.match(JSON.stringify(sent[0]), /recap:open:guild:month:2026-12/, "주기와 상관없이 함께 끝난 기간은 모두 버튼으로");
 });

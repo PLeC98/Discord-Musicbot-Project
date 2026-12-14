@@ -134,7 +134,7 @@ type GuildRecap = { period: string; timeZone: string; from: number; to: number; 
 type RecapClip = { token: string; title: string | null; artist: string | null; thumbnail: string | null };
 
 /**
- * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 모양). 열린 리캡만, 보는 사람의 알림 주기에 드는 것만 담는다.
+ * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 모양). 열린 리캡만, 보는 사람의 알림 주기에 알릴 때만 담는다.
  * ready: 새로 열린 리캡의 기간 키(해, 분기, 달 차례. 없으면 빈 배열)
  */
 type RecapAnnounceReply = { ready: string[] };

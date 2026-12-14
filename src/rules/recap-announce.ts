@@ -9,7 +9,7 @@ import { clockOf, recapAt, recapBefore, type RecapPeriod } from "./local-clock.t
 /** 알리는 날수(새 기간의 1일부터) */
 const ANNOUNCE_DAYS = { month: 7, quarter: 7, year: 14 } as const;
 
-/** 알리는 주기. month: 월간, 분기, 연간 리캡, quarter: 분기, 연간 리캡, year: 연간 리캡만, off: 알리지 않는다 */
+/** 알리는 주기. month: 달마다, quarter: 분기마다, year: 해마다, off: 알리지 않는다. 리캡은 주기와 상관없이 모든 기간에 만든다 */
 const RECAP_CADENCES = ["month", "quarter", "year", "off"] as const;
 type RecapCadence = (typeof RECAP_CADENCES)[number];
 /** 정하지 않았을 때의 주기(서버의 채널 공지, 사람의 대시보드 알림 모두) */
@@ -28,11 +28,11 @@ function announcePeriods(timeZone: string, now: number): RecapPeriod[] {
   return out;
 }
 
-// 주기마다 알리는 기간 종류
+// 주기마다 알리게 하는 기간 종류(분기와 해가 끝나는 날은 달도 끝난다)
 const KINDS: Record<RecapCadence, ReadonlySet<RecapPeriod["kind"]>> = { month: new Set(["month", "quarter", "year"]), quarter: new Set(["quarter", "year"]), year: new Set(["year"]), off: new Set() };
 
-/** periods 중 그 주기에 알리는 것(차례는 그대로) */
-const ofCadence = (periods: readonly RecapPeriod[], cadence: RecapCadence): RecapPeriod[] => periods.filter((p) => KINDS[cadence].has(p.kind));
+/** 함께 끝난 기간 periods 를 그 주기에 알리면 모두(차례는 그대로), 아니면 빈 배열. 주기에 드는 종류가 하나라도 있으면 알린다 */
+const ofCadence = (periods: readonly RecapPeriod[], cadence: RecapCadence): RecapPeriod[] => (periods.some((p) => KINDS[cadence].has(p.kind)) ? [...periods] : []);
 
 export { announcePeriods, ofCadence, isRecapCadence, ANNOUNCE_DAYS, RECAP_CADENCES, DEFAULT_CADENCE };
 export type { RecapCadence };

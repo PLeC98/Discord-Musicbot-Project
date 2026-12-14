@@ -134,10 +134,10 @@ test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 �
   );
   assert.deepEqual(await myRecapBanner("u1", async () => true, Date.UTC(2026, 9, 20)), { periods: [], me: null, guilds: [] }, "알릴 때가 지났다");
   userSettings.setRecapAnnounce("u1", "year");
-  assert.deepEqual(await myRecapBanner("u1", async () => true, at), { periods: [], me: null, guilds: [] }, "매년이면 분기, 월간 리캡은 알리지 않는다");
+  assert.deepEqual(await myRecapBanner("u1", async () => true, at), { periods: [], me: null, guilds: [] }, "매년이면 분기의 첫날에는 알리지 않는다");
   assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: [] });
   userSettings.setRecapAnnounce("u1", "quarter");
-  assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: ["quarter:2026-3"] }, "서버 화면의 점도 내 주기로 거른다");
+  assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: ["quarter:2026-3", "month:2026-09"] }, "서버 화면의 점도 내 주기로 가르고, 알리면 함께 끝난 기간 모두");
   userSettings.setRecapAnnounce("u1", "month");
   assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: ["quarter:2026-3", "month:2026-09"] });
   userSettings.setListening("u1", { on: true, deletedAt: SEP + 3 * DAY });
