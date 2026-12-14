@@ -34,7 +34,7 @@ function channelSet(T: BotText, guildId: string, channel: string) {
 
 /**
  * /setting에 그릴 것. sponsor는 자동 스킵을 켰는지와 건너뛸 구간 id. sponsor, agePlace가 null이면 그 부분이 없다(봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐다).
- * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null), 연간 리캡 공지를 올리나
+ * listening: 서버 청취 기록이 켜져 있나, 끄기를 눌러 확인을 기다리나(끄면 기록을 삭제한다), 보관 기간(개월, 무기한이면 null), 리캡 공지 주기
  */
 type PanelView = { djRoleIds: string[]; sponsor: { enabled: boolean; chosen: readonly string[] } | null; agePlace: AgePlace | null; listening: { on: boolean; confirming: boolean; retention: Retention | null; shrinkTo: Retention | null; recapAnnounce: RecapCadence } };
 
