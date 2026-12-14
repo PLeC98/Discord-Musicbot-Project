@@ -10,13 +10,13 @@
   },
   "dependencies": {
     "@material/material-color-utilities": "catalog:",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "axios": "^1.21.1",
     "hls.js": "^1.7.4",
     "pinia": "^4.1.0",
     "pretendard": "catalog:",
     "vue": "^3.5.46",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
     "@discordapp/twemoji": "17.0.3",
@@ -30,7 +30,7 @@
     "@vue/tsconfig": "^0.9.1",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vue-tsc": "^3.3.14"
   }
 }
