@@ -59,7 +59,7 @@ test("함께 끝난 기간은 한 메시지에 기간마다 버튼 하나, 이�
   await sendRecapNotice(guildOf("g7"), JANUARY, async () => channel);
   assert.equal(sent.length, 2);
   const second = JSON.stringify(sent[1]);
-  assert.match(second, /2026년 4분기, 12월 리캡이 준비됐어요/);
+  assert.match(second, /지난달과 지난 분기 리캡이 준비됐어요/);
   assert.doesNotMatch(second, /recap:open:guild:year:2026/, "이미 보낸 연간 리캡은 빠진다");
   assert.match(second, /recap:open:guild:quarter:2026-4/);
   assert.match(second, /recap:open:guild:month:2026-12/);
@@ -107,6 +107,6 @@ test("서버의 공지 주기를 따른다: 매년이면 분기와 달은 보내
   await guildSettings.setRecapAnnounce("g5", "quarter");
   await sendRecapNotice(guildOf("g5"), JANUARY, async () => channel);
   assert.equal(sent.length, 1, "분기마다면 연간과 분기");
-  assert.match(JSON.stringify(sent[0]), /2026년 연간, 4분기 리캡이 준비됐어요/);
+  assert.match(JSON.stringify(sent[0]), /지난 분기와 2026년 리캡이 준비됐어요/);
   assert.match(JSON.stringify(sent[0]), /분기마다 보내는 공지예요/);
 });

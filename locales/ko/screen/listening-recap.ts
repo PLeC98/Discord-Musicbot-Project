@@ -125,8 +125,19 @@ const periods = {
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   short: { month: (m: number) => `${m}월`, quarter: (q: number) => `${q}분기`, year: (y: number) => `${y}년` },
-  /** 함께 알리는 기간들(같은 해에 끝난다): 2026년 연간, 4분기, 12월. parts는 짧은 이름이고 해는 together.year */
-  together: { list: (y: number, parts: string[]) => `${y}년 ${parts.join(", ")}`, year: "연간" },
+  /** 함께 알리는 기간들. names는 짧은 것부터(지난달, 지난 분기, 2026년): 지난달과 지난 분기, 지난달, 지난 분기와 2026년. 해 뒤에 "12월"을 붙이면 새해의 12월로 읽힌다 */
+  together: {
+    month: "지난달",
+    quarter: "지난 분기",
+    list: (names: string[]) => {
+      const rest = names
+        .slice(0, -2)
+        .map((name) => `${name}, `)
+        .join("");
+      const before = names.at(-2) ?? "";
+      return `${rest}${before}${josa(before, "과")} ${names.at(-1) ?? ""}`;
+    },
+  },
 };
 
 /** 열리지 않은 리캡. need: 더 들어야 하는 시간, progress: 진행 바의 이름 */
