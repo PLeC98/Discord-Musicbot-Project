@@ -81,7 +81,7 @@ test("카드: 사람 카드는 곡 카드로 읽지 않고, 작곡가 카드가 
   assert.notEqual(jazz.evidenceSource, "composer-card");
 });
 
-test('작곡가 카드의 작품 제목: 덧붙인 문구 조각("the original and best version", "Ver.")은 빼고, "ver."이 이어진 조각도 곧바로 판정한다', () => {
+test('작곡가 카드의 작품 제목: 덧붙인 문구 세그먼트("the original and best version", "Ver.")는 빼고, "ver."이 이어진 세그먼트도 곧바로 판정한다', () => {
   const composer = [{ title: "Ludwig van Beethoven", subtitle: "German composer (1770–1827)", secondary: null, kind: "entity" }];
   const judge = (title: string) => judgeTrack(input({ raw: { v: 1, title, channel: "채널", tags: [], descriptionHead: "", credits: [], cards: composer, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
   assert.equal(judge("Beethoven - Für Elise - the original and best version").title, "Für Elise");
@@ -322,7 +322,7 @@ test("작곡가 카드의 곡 제목: 작곡가 이름의 소유격을 함께 �
   const judge = (title: string, cards: unknown[]) => judgeTrack(input({ raw: { v: 3, title, channel: "현악 합주단", tags: [], descriptionHead: "", credits: [], cards, category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
   assert.equal(judge("Vivaldi's Spring, Movement 3 (with piano)", composer("Antonio Vivaldi")).title, "Spring, Movement 3");
   assert.equal(judge("하늘빛 Beethoven 'Moonlight' / 베토벤 월광", [...composer("Ludwig van Beethoven"), { title: "하늘빛", subtitle: "pianist", secondary: null, kind: "entity" }]).title, "Moonlight");
-  assert.equal(judge("새벽 노래 Lyric Video | 영화 이름 | 배우", composer("하늘빛")).title, "새벽 노래", "조각 끝의 Lyric Video");
+  assert.equal(judge("새벽 노래 Lyric Video | 영화 이름 | 배우", composer("하늘빛")).title, "새벽 노래", "세그먼트 끝의 Lyric Video");
 });
 
 test("챕터마다 판정할 텍스트: 믹스는 이어지는 곡 번호만 떼고, 앨범 통째 영상은 앨범 이름의 분리 버전을 곡에도 붙인다", () => {
@@ -369,7 +369,7 @@ test("20분이 넘고 챕터가 5개 이상인 영상은 한 곡이 아니다. �
   assert.deepEqual([symphony.kind, symphony.artists], ["song", ["Ludwig van Beethoven"]]);
 });
 
-test("커버의 부른 사람: 조각에서 읽은 이름은 채널이나 설명란이 뒷받침할 때만 쓰고, ft.로 연결된 이름은 그중 하나가 채널 이름이면 나눈다", () => {
+test("커버의 부른 사람: 세그먼트에서 읽은 이름은 채널이나 설명란이 뒷받침할 때만 쓰고, ft.로 연결된 이름은 그중 하나가 채널 이름이면 나눈다", () => {
   const judge = (title: string, channel: string, descriptionHead = "") => judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead, credits: [], cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }));
   assert.deepEqual(judge("새벽 노래 - 원곡자 | Smooth Romantic R&B Cover | Love Song", "커피와 베개").artists, ["커피와 베개"]);
   assert.deepEqual(judge("새벽 노래 - 원곡자 | RUI Acoustic Cover", "Pallete Studio", "Vocal: RUI").artists, ["RUI"]);
@@ -392,7 +392,7 @@ test("커버의 부른 사람 읽기: 잘린 악단 이름, 수식어만 이은 
   assert.deepEqual(yt("새벽 노래 [8-Bit Remix] (어느 게임)", "하늘빛").artists, ["하늘빛"], "수식어는 리믹스한 사람이 아니다");
 });
 
-test("커버에 붙은 장르, 분위기, 언어, 시대, 연주 방식 수식어와 영상 종류는 부른 사람으로 보지 않고 그 조각은 곡 제목에서 뺀다", () => {
+test("커버에 붙은 장르, 분위기, 언어, 시대, 연주 방식 수식어와 영상 종류는 부른 사람으로 보지 않고 그 세그먼트는 곡 제목에서 뺀다", () => {
   assert.deepEqual(yt("새벽 노래 (Soul Cover)", "하늘빛").artists, ["하늘빛"]);
   assert.deepEqual(yt("새벽 노래 (Romantic RNB Cover)", "하늘빛").artists, ["하늘빛"]);
   assert.deepEqual(yt('새벽 노래 - 원곡자 (\'60s "Night Train" Style Cover) ft. 별빛', "Retro Jukebox").artists, ["Retro Jukebox"]);
@@ -408,7 +408,7 @@ test("커버에 붙은 장르, 분위기, 언어, 시대, 연주 방식 수식�
   assert.deepEqual(yt("새벽 노래 (but it's Epic Dark Gothic Cover)", "하늘빛", { head: "but it's epic dark gothic cover" }).artists, ["하늘빛"]);
 });
 
-test("부른 사람 후보가 커버 조각의 이름뿐이고 곡 카드의 가수가 채널이나 by 뒤의 이름과 같으면, 카드의 가수가 부른 사람이고 조각의 이름은 원곡자", () => {
+test("부른 사람 후보가 커버 세그먼트의 이름뿐이고 곡 카드의 가수가 채널이나 by 뒤의 이름과 같으면, 카드의 가수가 부른 사람이고 세그먼트의 이름은 원곡자", () => {
   const card = { cards: [songCard("새벽 노래", "하늘빛")] };
   const own = yt("새벽 노래 | 별빛 Cover", "하늘빛", { head: "별빛", ...card });
   assert.deepEqual([own.artists, own.original], [["하늘빛"], "별빛"]);
@@ -539,10 +539,10 @@ test('곡 이름에서 해시태그, @채널, " @ 장소" 꼬리를 지우고 �
   assert.equal(yt("하늘빛 - 새벽 노래 (Live @ 서울숲)", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래 (Live @ 서울숲)");
 });
 
-test('" | "로 이은 곡 이름은 곡 카드와 겹치는 조각이나, 나머지가 모두 이 영상에 나온 이름일 때 첫 조각을 쓰고 근거가 없으면 그대로 둔다', () => {
-  assert.equal(yt("하늘빛 - 새벽 노래 | Acoustic Session", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래", "곡 카드와 겹치는 조각");
-  assert.equal(yt("하늘빛 - 새벽 노래 | 별빛 스튜디오", "별빛 스튜디오").title, "새벽 노래", "나머지 조각이 채널 이름");
-  assert.equal(yt("하늘빛 - 오늘의 무대 | 새벽 노래", "아무 채널").title, "오늘의 무대 | 새벽 노래", "첫 조각이 곡인지 모르면 그대로");
+test('" | "로 이은 곡 이름은 곡 카드와 겹치는 세그먼트나, 나머지가 모두 이 영상에 나온 이름일 때 첫 세그먼트를 쓰고 근거가 없으면 그대로 둔다', () => {
+  assert.equal(yt("하늘빛 - 새벽 노래 | Acoustic Session", "하늘빛", { cards: [songCard("새벽 노래", "하늘빛")] }).title, "새벽 노래", "곡 카드와 겹치는 세그먼트");
+  assert.equal(yt("하늘빛 - 새벽 노래 | 별빛 스튜디오", "별빛 스튜디오").title, "새벽 노래", "나머지 세그먼트가 채널 이름");
+  assert.equal(yt("하늘빛 - 오늘의 무대 | 새벽 노래", "아무 채널").title, "오늘의 무대 | 새벽 노래", "첫 세그먼트가 곡인지 모르면 그대로");
 });
 
 test('"X가 부른 가수 - 곡"은 부른 사람을 확인할 수 없는 커버 후보다. 성우의 캐릭터송, 그 사람의 곡, 직접 부른 노래, 대명사 주어는 커버가 아니다', () => {
@@ -631,19 +631,19 @@ test('커버 "P - S (O cover)"에서 P와 O가 모두 채널과 이어지지 않
   const undated = judge(recordedFrom(["하늘빛", "바람의 노래", "1993-09-21"], ["새벽빛", "바람의 노래"]));
   assert.deepEqual([undated.artists, undated.original], [["새벽빛"], "하늘빛"], "발매일이 없는 녹음은 발매일이 있는 녹음보다 늦은 것으로 본다");
   const titled = (title: string, channel = "라디오 라이브", cards: unknown[] = []) => judgeTrack(input({ raw: { ...raw, title, channel, cards }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
-  assert.deepEqual(titled("새벽빛 - 바람의 노래 (하늘빛 cover) | LIVE | 라디오 라이브").artists, ["새벽빛"], "제목의 조각이 방송 채널 이름이어도 조회로 가른다");
-  assert.notDeepEqual(titled("새벽빛 - 바람의 노래 (하늘빛 cover) | 별빛 합창단", "별빛 합창단").artists, ["새벽빛"], "조각이 악단이나 합창단 채널 이름이면 채널이 불렀을 수 있어 가르지 않는다");
+  assert.deepEqual(titled("새벽빛 - 바람의 노래 (하늘빛 cover) | LIVE | 라디오 라이브").artists, ["새벽빛"], "제목의 세그먼트가 방송 채널 이름이어도 조회로 가른다");
+  assert.notDeepEqual(titled("새벽빛 - 바람의 노래 (하늘빛 cover) | 별빛 합창단", "별빛 합창단").artists, ["새벽빛"], "세그먼트가 악단이나 합창단 채널 이름이면 채널이 불렀을 수 있어 가르지 않는다");
   assert.deepEqual(titled("231013 새벽빛 - 바람의 노래 (하늘빛 cover)").artists, ["새벽빛"], "부른 사람 이름의 꼬리는 뗀다");
   const carded = titled("새벽빛 & 은하수별빛 - 바람의 노래 (하늘빛 cover)", "라디오 라이브", [songCard("바람의 노래", "새벽, 은하수별빛")]);
   assert.deepEqual(carded.artists, ["새벽", "은하수별빛"], "곡 카드의 가수 이름이 앞의 이름 안에 있으면 카드 표기로 적는다");
   const quoted = titled("새벽빛 - '바람의 노래' (하늘빛 cover) [Live]");
   assert.deepEqual([quoted.artists, quoted.original], [["새벽빛"], "하늘빛"], "곡을 따옴표로 묶은 제목도 가른다");
   const named = judgeTrack(input({ raw: { ...raw, title: "새벽빛 - 바람의 노래 (하늘빛 cover) - Live at 별빛홀 2017", tags: ["새벽빛"] }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
-  assert.deepEqual([named.artists, named.title, named.original], [["새벽빛"], "바람의 노래", "하늘빛"], "조각이 셋 이상이어도 태그가 가수 자리를 가리키면 가른다");
+  assert.deepEqual([named.artists, named.title, named.original], [["새벽빛"], "바람의 노래", "하늘빛"], "세그먼트가 셋 이상이어도 태그가 가수 자리를 가리키면 가른다");
   const untagged = (title: string) => judgeTrack(input({ raw: { ...raw, title, tags: [] }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
   const pieced = untagged("새벽빛 - 바람의 노래 (하늘빛 cover) - Live at 별빛홀 2017");
-  assert.deepEqual([pieced.artists, pieced.title, pieced.original], [["새벽빛"], "바람의 노래", "하늘빛"], "가수 자리 없이 조각이 이어진 제목은 첫 조각을 앞쪽 이름으로 본다");
-  assert.notDeepEqual(untagged("바람의 노래 - 새벽빛 (하늘빛 cover) - Live at 별빛홀 2017").artists, ["새벽빛"], "조각이 이어진 제목에서 첫 조각이 곡이면 가르지 않는다");
+  assert.deepEqual([pieced.artists, pieced.title, pieced.original], [["새벽빛"], "바람의 노래", "하늘빛"], "가수 자리 없이 세그먼트가 이어진 제목은 첫 세그먼트를 앞쪽 이름으로 본다");
+  assert.notDeepEqual(untagged("바람의 노래 - 새벽빛 (하늘빛 cover) - Live at 별빛홀 2017").artists, ["새벽빛"], "세그먼트가 이어진 제목에서 첫 세그먼트가 곡이면 가르지 않는다");
   const swapped = titled("바람의 노래 (하늘빛 cover) - 새벽빛 & 은하수", "새벽빛");
   assert.deepEqual([swapped.artists, swapped.title], [["새벽빛", "은하수"], "바람의 노래"], "뒤쪽이 부른 사람이면 이어 쓴 이름을 나눈다");
   const version = judgeTrack(input({ raw: { ...raw, title: "바람의 노래 - 자장가 Version (하늘빛 cover)" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
@@ -671,7 +671,7 @@ test("커버의 크레딧이 가수 자리 글을 곡 이름으로 적었으면 
   assert.deepEqual([judge(recordedFrom(["하늘빛", "바람의 노래"])).title, judge(recordedFrom(["하늘빛", "바람의 노래"])).original], ["바람의 노래", "하늘빛"]);
 });
 
-test("커버의 원곡자를 영상 안에서 읽었으면 그 원곡자가 녹음한 곡 이름의 앞부분이나 그 곡인 조각만 남긴다", () => {
+test("커버의 원곡자를 영상 안에서 읽었으면 그 원곡자가 녹음한 곡 이름의 앞부분이나 그 곡인 세그먼트만 남긴다", () => {
   const raw = { v: 3, title: "새벽빛 - 바람의 노래 (하늘빛 cover) in the Live Lounge", channel: "새벽빛", tags: [], descriptionHead: "", credits: [], cards: [] as unknown[], category: "Music" };
   const judge = (recorded?: JudgeContext["recorded"]) => judgeTrack(input({ raw, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
   const unknown = judge();
@@ -680,12 +680,12 @@ test("커버의 원곡자를 영상 안에서 읽었으면 그 원곡자가 녹�
   assert.equal(cut.title, "바람의 노래");
   assert.equal(judge(recordedFrom(["별빛", "바람의 노래"])).title, "바람의 노래 in the Live Lounge", "원곡자의 녹음이 아니면 자르지 않는다");
   const pieces = judgeTrack(input({ raw: { ...raw, title: "새벽빛 - 바람의 노래 - Rock In 별빛 2004 (하늘빛 Cover) Improved Audio", channel: "옛 영상 창고" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
-  assert.deepEqual([pieces.title, pieces.original], ["바람의 노래", "하늘빛"], "앞부분이 아니면 나눈 조각 중 원곡자가 녹음한 곡을 쓴다");
+  assert.deepEqual([pieces.title, pieces.original], ["바람의 노래", "하늘빛"], "앞부분이 아니면 나눈 세그먼트 중 원곡자가 녹음한 곡을 쓴다");
   const tailed = judgeTrack(input({ raw: { ...raw, title: "새벽빛 - 바람의 노래 (하늘빛 on Spotify cover)" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded: recordedFrom(["하늘빛", "바람의 노래"]) });
   assert.equal(tailed.original, "하늘빛", "원곡자도 조회에서 맞은 이름의 앞부분만 남긴다");
 });
 
-test("커버의 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 조각 중 첫 조각의 곡을 녹음한 가수를 원곡자로 본다", () => {
+test("커버의 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 세그먼트 중 첫 세그먼트의 곡을 녹음한 가수를 원곡자로 본다", () => {
   const raw = { v: 3, title: "새벽빛 – 바람의 노래 (Cover) | 하늘빛 | Official Audio Music", channel: "새벽빛", tags: [], descriptionHead: "", credits: [], cards: [] as unknown[], category: "Music" };
   const judge = (recorded?: JudgeContext["recorded"], title = raw.title) => judgeTrack(input({ raw: { ...raw, title }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
   const unknown = judge();
@@ -703,9 +703,9 @@ test("커버의 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤
   );
   const looked = judge(recordedFrom(["하늘빛", "바람의 노래"]));
   assert.deepEqual([looked.title, looked.original], ["바람의 노래", "하늘빛"]);
-  assert.equal(judge(recordedFrom(["새벽빛", "바람의 노래"]), "바람의 노래 | 새벽빛 Cover | 하늘빛").original, null, "부른 사람인 조각은 원곡자 후보로 조회하지 않는다");
+  assert.equal(judge(recordedFrom(["새벽빛", "바람의 노래"]), "바람의 노래 | 새벽빛 Cover | 하늘빛").original, null, "부른 사람인 세그먼트는 원곡자 후보로 조회하지 않는다");
   const flipped = judge(recordedFrom(["하늘빛", "바람의 노래"]), "하늘빛 • 바람의 노래 (Cover) • Lyrics");
-  assert.deepEqual([flipped.title, flipped.original], ["바람의 노래", "하늘빛"], "첫 조각이 둘째 조각의 곡을 녹음한 가수면 원곡자다");
+  assert.deepEqual([flipped.title, flipped.original], ["바람의 노래", "하늘빛"], "첫 세그먼트가 둘째 세그먼트의 곡을 녹음한 가수면 원곡자다");
 });
 
 test('부른 사람 이름 뒤의 "Lyrics"는 뗀다', () => {
@@ -732,7 +732,7 @@ test('문장 제목 "이름 cover 원곡자\'s 곡", "이름 cover 원곡자 \'�
   assert.notEqual(judge("바람의 노래 Dance Cover – 새벽 영상 by 별빛 스튜디오", "별빛 스튜디오").original, "별빛 스튜디오", '수식어 뒤의 "Cover"는 문장의 동사가 아니다');
 });
 
-test("원곡자를 못 읽은 커버: 괄호 속 이름이 곡을 녹음했으면 원곡자, 아니면 설명란의 원곡자 줄을 읽는다. 둘째 조각이 그 원곡자면 첫 조각이 곡이다", () => {
+test("원곡자를 못 읽은 커버: 괄호 속 이름이 곡을 녹음했으면 원곡자, 아니면 설명란의 원곡자 줄을 읽는다. 둘째 세그먼트가 그 원곡자면 첫 세그먼트가 곡이다", () => {
   const judge = (title: string, { desc = "", credits = [] as string[], channel = "별빛", recorded = recordedFrom() } = {}) => {
     const j = judgeTrack(input({ raw: { v: 3, title, channel, tags: [], descriptionHead: desc, credits, cards: [], category: "Music" }, rawSource: "yt-dlp", lengthMs: 200_000 }), { ...EMPTY_CONTEXT, recorded });
     return [j.artists, j.title, j.original];
@@ -762,7 +762,7 @@ test("원곡자를 제목과 조회에서 못 읽은 커버: 제목의 원곡자
   assert.equal(judge("새벽 노래 Cover (Original song by 별빛)", "Original Artist: 달빛"), "달빛", "라벨 값이 채널 이름이면 버리고 설명란을 읽는다");
 });
 
-test("원곡자를 어디서도 못 읽은 커버의 이어 쓴 첫 조각: 글 그대로 조회해 가수와 곡을 가른다", () => {
+test("원곡자를 어디서도 못 읽은 커버의 이어 쓴 첫 세그먼트: 글 그대로 조회해 가수와 곡을 가른다", () => {
   const found =
     (artist: string): JudgeContext["recorded"] =>
     (name, title, how) =>
@@ -775,7 +775,7 @@ test("원곡자를 어디서도 못 읽은 커버의 이어 쓴 첫 조각: 글 
   assert.deepEqual(judge("새벽 노래 하늘빛 Piano Cover", () => false).slice(0, 2), ["새벽 노래 하늘빛", null], "조회에서 못 찾으면 그대로 둔다");
   assert.deepEqual(judge("새벽 노래 하늘빛 Piano Cover", found("하늘빛"), "하늘빛").slice(0, 2), ["새벽 노래 하늘빛", null], "찾은 가수가 채널이면 원곡자로 받지 않는다");
   assert.deepEqual(judge("새벽노래 Cover")[2]?.[2], undefined, "낱말이 하나면 조회하지 않는다");
-  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover")[2], ["새벽 노래 하늘빛", "새벽 노래 하늘빛", "text"], "어느 조각 조회로도 못 찾았으면 첫 조각을 조회한다");
-  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover", (name, title, how) => (how ? false : undefined))[2]?.[2], undefined, "조각 조회의 결과를 기다리는 중이면 조회하지 않는다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover")[2], ["새벽 노래 하늘빛", "새벽 노래 하늘빛", "text"], "어느 세그먼트 조회로도 못 찾았으면 첫 세그먼트를 조회한다");
+  assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover", (name, title, how) => (how ? false : undefined))[2]?.[2], undefined, "세그먼트 조회의 결과를 기다리는 중이면 조회하지 않는다");
   assert.deepEqual(judge("새벽 노래 하늘빛 (달빛) Piano Cover")[2]?.[2], undefined, "괄호 속 이름이 따로 있으면 조회하지 않는다");
 });

@@ -272,7 +272,7 @@ const overlaps = (a: string | null, b: string | null) => {
   const y = norm(stripVersion(b));
   return Boolean(x && y && (x.includes(y) || y.includes(x)));
 };
-// 곡 카드의 곡이 영상 제목에 있나. 카드 제목 끝의 (From "작품")은 떼고, 콜론이나 대시로 나뉜 앞 조각("Symphony No. 5: I. Allegro")도 본다
+// 곡 카드의 곡이 영상 제목에 있나. 카드 제목 끝의 (From "작품")은 떼고, 콜론이나 대시로 나뉜 앞 세그먼트("Symphony No. 5: I. Allegro")도 본다
 const cardInTitle = (card: Card, title: string) => {
   const song = stripVersion(card.title).replace(/\s*[(（]\s*from\s[^)）]*[)）]\s*$/i, "");
   const head = song.split(/\s*[:：]\s*|\s[-–—]\s/)[0] ?? "";
@@ -373,8 +373,8 @@ function candidate(base: TrackInfo, verdict: Verdict): TrackInfo {
   return { ...base, ...v.extra, kind: v.kind, artists: names, title: v.title ? trim(v.title) : null, evidence: names.length ? "candidate" : "none", songKey: songKeyOf(v.kind, names, v.title) };
 }
 
-// " | "로 나뉜 곡 이름에서 곡 조각을 고른다. 곡 카드 제목과 겹치는 조각을, 없으면 나머지 조각이 각각 이 영상에 나온 이름(가수, 원곡자, 채널, 카드의 가수, 사람 카드)이거나 #, @로 시작할 때 첫 조각을 고른다.
-// 근거가 없으면 그대로 둔다. 첫 조각이 곡이 아닌 제목도 있다
+// " | "로 나뉜 곡 이름에서 곡 세그먼트를 고른다. 곡 카드 제목과 겹치는 세그먼트를, 없으면 나머지 세그먼트가 각각 이 영상에 나온 이름(가수, 원곡자, 채널, 카드의 가수, 사람 카드)이거나 #, @로 시작할 때 첫 세그먼트를 고른다.
+// 근거가 없으면 그대로 둔다. 첫 세그먼트가 곡이 아닌 제목도 있다
 function withSongPiece(c: Ctx, info: TrackInfo): TrackInfo {
   if (!info.title || !MUSIC_KINDS.has(info.kind)) return info;
   const parts = info.title
@@ -579,7 +579,7 @@ function seriesSlash(t: TitleRead, channel: string, C: string[]): TitleRead {
 // "곡 - 가수" 순서의 제목: 곡 자리의 이름이 카드의 가수나 사람 카드이고 가수 자리는 아니면(또는 가수 자리가 카드의 곡 제목이면) 뒤집는다
 function reorient(t: TitleRead, known: string[], card: Card | null): TitleRead {
   if (!t.artists.length || !t.title) return t;
-  // 포함이 아니라 같을 때만 본다(조각 안에 이름이 들어 있기만 한 제목이 많다)
+  // 포함이 아니라 같을 때만 본다(세그먼트 안에 이름이 들어 있기만 한 제목이 많다)
   const equal = (a: string[], b: string[]) => a.some((x) => b.includes(x));
   const names = known.flatMap((n) => nameForms(n));
   const artistForms = nameForms(t.artists.join(", "), t.artistAliases);
@@ -767,9 +767,9 @@ function cover(c: Ctx): TrackInfo | null {
 }
 
 function coverSingers(c: Ctx): { singers: string[]; cardSings: boolean; asOriginal: string[] } {
-  // 조각에서 읽은 이름은 채널(이어진 이름 중 하나가 채널인 것 포함)이나 설명란, 태그, 크레딧에 그 이름이 있을 때만 부른 사람이다
+  // 세그먼트에서 읽은 이름은 채널(이어진 이름 중 하나가 채널인 것 포함)이나 설명란, 태그, 크레딧에 그 이름이 있을 때만 부른 사람이다
   const said = norm(`${c.r.head}\n${c.r.tags.join(" ")}\n${c.r.credits.join("\n")}`);
-  // 가사 채널은 부른 사람이 아니니 조각에서 읽은 이름을 부른 사람으로 본다
+  // 가사 채널은 부른 사람이 아니니 세그먼트에서 읽은 이름을 부른 사람으로 본다
   const backed = (name: string) => !c.t.guessedPerformers.includes(name) || lyricChannel(c) || same(variants(name), c.Uforms) || performerNames(name, c.Uforms).length > 1 || said.includes(norm(name));
   const asOriginal = c.t.guessedPerformers.filter((n) => nameIsOriginal(n, c));
   const performers = c.t.performers
@@ -804,33 +804,33 @@ function lyricTitleSinger(c: Ctx): { sings: boolean; ask: Ask } | null {
 }
 
 // 영상 안에서 읽은 원곡자가 녹음한 곡이 곡 이름의 앞부분이면 뒤의 꼬리("| 8D Audio", "in the Live Lounge")를 뗀다.
-// 앞부분이 아니면 나눈 조각 중 그 곡으로 시작하는 것을 쓴다("Seether - You Know You're Right - Rock In Rio 2004").
+// 앞부분이 아니면 나눈 세그먼트 중 그 곡으로 시작하는 것을 쓴다("Seether - You Know You're Right - Rock In Rio 2004").
 // 원곡자도 조회에서 맞은 이름의 앞부분만 남긴다("Britney Spears on Spotify & Apple")
 const SONG_PIECE = /\s+[-–—−~]\s+|\s*[|｜•┃]\s*|\s*\/\/\s*|(?<=\S)-\s+/u;
 type CutCover = { title: string; original: string | null; asks: Ask[] };
 function cutCoverTitle(c: Ctx, song: CoverSong, original: string | null, asked: Ask[], singers: readonly string[] = []): CutCover {
   if (song.looked) return { title: song.title, original, asks: [...asked, ...song.asks] };
   const pieces = song.title.split(SONG_PIECE).map(trim).filter(Boolean);
-  // 두 쪽 조회("A - B")가 이미 물었으면 조각을 다시 묻지 않는다
+  // 두 쪽 조회("A - B")가 이미 물었으면 세그먼트를 다시 묻지 않는다
   if (!original) return song.asks.length ? { title: song.title, original, asks: [...asked, ...song.asks] } : pieceOriginal(c, song, pieces, asked, singers);
   const tries = [song.title, ...pieces.slice(1)];
   const hits = tries.map((piece) => c.recorded(original, piece));
   const firstOpen = hits.findIndex((hit) => hit !== false);
   const cut = firstOpen < 0 ? null : hits[firstOpen];
-  // 조회 결과에 없는 원곡자여도 둘째 조각이 원곡자 이름이면 첫 조각이 곡이다("Pecah Seribu | Elvie Sukaesih | Official Audio")
+  // 조회 결과에 없는 원곡자여도 둘째 세그먼트가 원곡자 이름이면 첫 세그먼트가 곡이다("Pecah Seribu | Elvie Sukaesih | Official Audio")
   const named = pieces.length > 1 && nameKey(pieces[1] as string) === nameKey(original) ? (pieces[0] as string) : null;
   return { title: cut ? cut.title : (named ?? song.title), original: cut ? cut.artist : original, asks: [...asked, ...song.asks, ...tries.map((piece) => [original, piece] as [string, string])] };
 }
 
-// 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 조각("Pecah Seribu | Elvie Sukaesih | Official Audio Music", "Snow Prince - SS501") 중
-// 첫 조각의 곡을 녹음한 가수인 조각을 원곡자로 본다. 첫 조각이 둘째 조각의 곡을 녹음한 가수여도 원곡자로 본다.
-// 부른 사람이나 채널인 조각은 조회하지 않는다(커버를 음원으로 냈을 수 있다)
+// 원곡자를 영상 안에서 못 읽었으면 곡 이름의 뒤 세그먼트("Pecah Seribu | Elvie Sukaesih | Official Audio Music", "Snow Prince - SS501") 중
+// 첫 세그먼트의 곡을 녹음한 가수인 세그먼트를 원곡자로 본다. 첫 세그먼트가 둘째 세그먼트의 곡을 녹음한 가수여도 원곡자로 본다.
+// 부른 사람이나 채널인 세그먼트는 조회하지 않는다(커버를 음원으로 냈을 수 있다)
 function pieceOriginal(c: Ctx, song: CoverSong, pieces: string[], asked: Ask[], singers: readonly string[]): CutCover {
   const first = pieces[0];
   const sung = singers.flatMap((s) => [...nameForms(s)]);
   const open = (p: string) => !same(nameForms(p), sung) && !tiedToChannel(p, c);
   const names = first ? pieces.slice(1).filter(open) : [];
-  // 첫 조각이 가수면("Zedd • Clarity", "Coldplay- Yellow") 둘째 조각이 곡이다
+  // 첫 세그먼트가 가수면("Zedd • Clarity", "Coldplay- Yellow") 둘째 세그먼트가 곡이다
   const flipped: Ask[] = first && pieces[1] && open(first) ? [[first, pieces[1]]] : [];
   const parens: Ask[] = first
     ? parenNames(c.r.title)
@@ -846,7 +846,7 @@ function pieceOriginal(c: Ctx, song: CoverSong, pieces: string[], asked: Ask[], 
   return { title: hit ? hit.title : song.title, original: hit ? hit.artist : null, asks: [...asked, ...asks] };
 }
 
-// 가수와 곡을 가르는 표시 없이 이어 쓴 첫 조각("Radioactive Imagine Dragons", "chandelier sia")은 그 조각을 그대로 검색해 가수와 곡 이름이 둘 다 든 곡을 찾는다.
+// 가수와 곡을 가르는 표시 없이 이어 쓴 첫 세그먼트("Radioactive Imagine Dragons", "chandelier sia")는 그 세그먼트를 그대로 검색해 가수와 곡 이름이 둘 다 든 곡을 찾는다.
 // 찾은 가수가 부른 사람이나 채널이면 원곡자로 받지 않는다
 function textOriginal(c: Ctx, song: CoverSong, first: string, asked: Ask[], open: (name: string) => boolean): CutCover {
   const text: Ask = [first, first, "text"];
@@ -878,7 +878,7 @@ function labelOriginal(c: Ctx, song: string, singers: readonly string[]): string
   return name && !same(nameForms(name), [...c.Uforms, ...singers.flatMap((n) => nameForms(n))]) ? name : descOriginal(c, song, singers);
 }
 
-// 원곡자 줄의 값에서 이름을 꺼낸다. 값이 "곡 - 가수", "곡 / 가수", "곡 by 가수" 꼴이면 곡 이름에 든 조각을 버린다. 조각이 하나면 곡 이름에 들어 있어도 제목의 첫 조각만 아니면
+// 원곡자 줄의 값에서 이름을 꺼낸다. 값이 "곡 - 가수", "곡 / 가수", "곡 by 가수" 꼴이면 곡 이름에 든 세그먼트를 버린다. 세그먼트가 하나면 곡 이름에 들어 있어도 제목의 첫 세그먼트만 아니면
 // 받는다("Pecah Seribu | Elvie Sukaesih" 제목의 "Elvie Sukaesih"). 괄호, feat 뒤, 경칭(様, 님), 앞뒤 기호를 떼고, 두 문자를 함께 적은 이름("스파이에어 SPYAIR")은 라틴 문자 쪽을 쓴다
 function originalIn(value: string, song: string): string | null {
   if (/^https?:/i.test(value)) return null;
@@ -927,7 +927,7 @@ function nameIsOriginal(n: string, c: Ctx): boolean {
   return key.length < 4 || ![...c.r.head.matchAll(/youtube\.com\/(?:@|c\/|user\/)?([\w.-]+)/gi)].some((m) => compact(m[1] as string).includes(key));
 }
 
-// 커버의 원곡자: 제목에서 읽은 원곡자, 카드가 이 녹음을 가리키면 조각 속 이름, 원곡자로 읽은 괄호의 이름, 아니면 부른 사람도 채널도 아닌 카드의 가수
+// 커버의 원곡자: 제목에서 읽은 원곡자, 카드가 이 녹음을 가리키면 세그먼트 속 이름, 원곡자로 읽은 괄호의 이름, 아니면 부른 사람도 채널도 아닌 카드의 가수
 // 카드의 가수가 "곡 by 이름"의 이름이라 부른 사람으로 잡혔으면 제목 속 그 이름은 원곡자가 아니다
 function coverOriginal(c: Ctx, cardSings: boolean, singers: string[], fromTitle: string | null, asOriginal: string[]): string | null {
   const singerForms = singers.flatMap((n) => nameForms(n));
@@ -937,7 +937,7 @@ function coverOriginal(c: Ctx, cardSings: boolean, singers: string[], fromTitle:
   return c.C.length && !same(c.Cforms, singerForms) && !same(c.Cforms, c.Uforms) ? c.C.join(", ") : null;
 }
 
-// 부른 사람 후보가 조각에서 읽은 이름뿐이고 곡 카드의 가수가 그 이름과 다르며 채널이나 "by 이름"의 이름과 같으면, 카드가 이 녹음을 가리키니 카드의 가수가 부른 사람이고 조각 속 이름은 원곡자다
+// 부른 사람 후보가 세그먼트에서 읽은 이름뿐이고 곡 카드의 가수가 그 이름과 다르며 채널이나 "by 이름"의 이름과 같으면, 카드가 이 녹음을 가리키니 카드의 가수가 부른 사람이고 세그먼트 속 이름은 원곡자다
 // 카드의 가수가 채널과 같으면 카드의 표기("하늘빛 Orchestra's Band")가 아니라 채널이나 제목의 표기를 쓴다
 function cardSingsCover(c: Ctx): boolean {
   const guessed = c.t.guessedPerformers;
@@ -1000,8 +1000,8 @@ function lookedSide(c: Ctx, [a, b]: [string, string]): CoverSong {
 // 조회로 가른다: O만 S를 녹음했으면 P가 부른 사람, O만 P를 녹음했으면 P가 곡이고 S가 부른 사람이다.
 // 부른 사람도 그 커버를 녹음으로 냈으면 둘 다 맞는데, 원곡이 먼저 나오니 O의 녹음이 더 일찍 나왔을 때만 O가 원곡자다.
 // 곡 카드의 가수가 O면 O가 부른 사람이다. 모르면 괄호의 O를 부른 사람으로 둔다.
-// 제목의 " | " 조각 중 하나가 악단이나 합창단 채널 이름이면 채널이 불렀을 수 있어 가르지 않는다(방송 채널 이름이면 가른다).
-// 제목에 가수 자리 없이 조각이 이어진 꼴("P - S - 꼬리 (O cover)", "P | S | O Cover")은 첫 조각을 P로 보고, O가 S를 녹음했을 때만 가른다.
+// 제목의 " | " 세그먼트 중 하나가 악단이나 합창단 채널 이름이면 채널이 불렀을 수 있어 가르지 않는다(방송 채널 이름이면 가른다).
+// 제목에 가수 자리 없이 세그먼트가 이어진 꼴("P - S - 꼬리 (O cover)", "P | S | O Cover")은 첫 세그먼트를 P로 보고, O가 S를 녹음했을 때만 가른다.
 // 곡 카드의 가수 이름이 P 안에 있으면("mgk, Travis Barker"와 "Machine Gun Kelly & Travis Barker") 카드가 커버 녹음에 붙은 것이라 부른 사람은 카드의 표기로 적는다
 type CoverRoles = { performers?: string[]; title?: string; original?: string; asks: Ask[] };
 function coverRoles(c: Ctx): CoverRoles | null {
@@ -1024,7 +1024,7 @@ function coverRoles(c: Ctx): CoverRoles | null {
   return { performers, title: hit.title, original: stripVersion(hit.artist) || hit.artist, asks };
 }
 
-// 조회로 가를 꼴이면 괄호 안의 이름 O와 두 부분 P, S(pieces: P가 곡 이름을 나눈 첫 조각인지), 아니면 null
+// 조회로 가를 꼴이면 괄호 안의 이름 O와 두 부분 P, S(pieces: P가 곡 이름을 나눈 첫 세그먼트인지), 아니면 null
 const ROLE_SHAPES = new Set(["dash", "quote", "many-named"]);
 const PIECE_SHAPES = new Set(["many", "none"]);
 type RoleSides = { O: string; P: string; S: string; pieces: boolean };
@@ -1040,7 +1040,7 @@ function rolesUnknown(c: Ctx): RoleSides | null {
 
 const ensembleInTitle = (c: Ctx) => ENSEMBLE_WORD.test(c.U) && c.r.title.split(/\s*[|｜]\s*/).some((piece) => c.Uforms.includes(norm(piece)));
 
-// 조회로 가를 두 부분: "P - S" 꼴은 제목의 가수와 곡 이름, 조각이 이어진 꼴은 곡 이름의 첫 조각과 둘째 조각(뒤의 꼬리는 버린다)
+// 조회로 가를 두 부분: "P - S" 꼴은 제목의 가수와 곡 이름, 세그먼트가 이어진 꼴은 곡 이름의 첫 세그먼트와 둘째 세그먼트(뒤의 꼬리는 버린다)
 function roleSides(c: Ctx, O: string): Omit<RoleSides, "O"> | null {
   if (ROLE_SHAPES.has(c.t.shape)) return c.T.length ? { P: c.T.join(", "), S: beforeParen(c.songTitle, c.r.title, O), pieces: false } : null;
   const cut = PIECE_SHAPES.has(c.t.shape) && !c.T.length ? SONG_PIECE.exec(c.songTitle) : null;
@@ -1081,7 +1081,7 @@ function earlier(a: string | null, b: string | null): boolean {
 // 부른 사람 자리에 온 버전 표기("Lullaby Version", "Danee Remix")는 사람이 아니다
 const VERSION_NAME = /\b(?:version|ver|remix|mix|edit|mashup)\b/i;
 
-// 제목에서 읽은 부른 사람 이름의 꼬리를 뗀다: " | " 뒤의 조각, ": " 뒤의 공연 이름, 앞의 날짜("231013 이름"), 뒤의 날짜와 괄호, 뒤의 "Lyrics"
+// 제목에서 읽은 부른 사람 이름의 꼬리를 뗀다: " | " 뒤의 세그먼트, ": " 뒤의 공연 이름, 앞의 날짜("231013 이름"), 뒤의 날짜와 괄호, 뒤의 "Lyrics"
 function singerInTitle(name: string): string {
   const cut = (name.split(/\s*[|｜]\s*|:\s+/)[0] as string)
     .replace(/^\d{6,8}\s+/, "")
@@ -1107,7 +1107,7 @@ function performerNames(name: string, Uforms: string[], U = ""): string[] {
   return parts.length > 1 && parts.some((p) => same(nameForms(p), Uforms)) ? parts : [name];
 }
 
-// 부른 사람 이름의 군더더기를 뗀다: " - "로 나뉜 조각 중 채널인 조각이 있으면 그 조각만 남기고(" - 4K Full" 꼬리), 앞의 "ver.", 앞뒤의 장식 낱말도 뗀다
+// 부른 사람 이름의 군더더기를 뗀다: " - "로 나뉜 세그먼트 중 채널인 세그먼트가 있으면 그 세그먼트만 남기고(" - 4K Full" 꼬리), 앞의 "ver.", 앞뒤의 장식 낱말도 뗀다
 // 장식으로 쓰는 문자(𓊆, ꒰, ꕤ)는 유니코드에서 글자로 분류돼도 이름이 아니라서 이름에 쓰는 문자로만 판단한다
 const NAME_CHAR = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Thai}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Tamil}\p{N}]/u;
 function cleanPerformer(p: string, c: Ctx): string {
@@ -1490,7 +1490,7 @@ function sentenceSong(rest: string): { song: string; original: string | null; na
   return series ? { song: rest.slice(0, series.index), original: null } : null;
 }
 
-// 악단 채널의 곡: "원곡자 - 곡 | 악단", "곡 - 원곡자 - 악단"의 끝 조각이 채널의 악단 이름이고 제목의 가수가 채널이 아니면 채널이 연주한 것이다(커버 표시가 없어 곡, 후보)
+// 악단 채널의 곡: "원곡자 - 곡 | 악단", "곡 - 원곡자 - 악단"의 끝 세그먼트가 채널의 악단 이름이고 제목의 가수가 채널이 아니면 채널이 연주한 것이다(커버 표시가 없어 곡, 후보)
 const ENSEMBLE_WORD = /\b(?:orchestra|orchestral|quartet|quintet|trio|duo|choir|chorus|ensemble|symphony|philharmonic|strings|big\s+band)\b|오케스트라|합창단|악단|オーケストラ|合唱団|楽団/i;
 function ensembleSegment(c: Ctx): TrackInfo | null {
   if (!c.T.length || c.TisU || c.T.some((n) => tiedToChannel(n, c)) || LABELS.test(c.U) || TOPIC.test(c.r.channel)) return null;
@@ -1501,7 +1501,7 @@ function ensembleSegment(c: Ctx): TrackInfo | null {
   return candidate(c.base, { kind: "song", artists: [c.U], title: songTitle });
 }
 
-// 끝 조각이 채널의 악단 이름이다: 채널이거나, 첫 낱말(4자 이상)로 채널 이름이 시작하는 악단 이름("Aurora String Quartet"과 AuroraLive)
+// 끝 세그먼트가 채널의 악단 이름이다: 채널이거나, 첫 낱말(4자 이상)로 채널 이름이 시작하는 악단 이름("Aurora String Quartet"과 AuroraLive)
 function channelEnsemble(seg: string, c: Ctx): boolean {
   if (!ENSEMBLE_WORD.test(seg) && !ENSEMBLE_WORD.test(c.U)) return false;
   const u = norm(c.U);
@@ -1641,11 +1641,11 @@ function stripTitleNames(title: string, names: string[]): string {
   return withoutVideoTail(out.replace(/^(["“'‘])(.+)["”'’]$/, "$2"));
 }
 
-// 클래식 영상 제목에서 작품 제목: 사람 이름을 떼고 " - " 조각 중 빈 조각과 덧붙인 문구("the original and best version")를 뺀다
-// 점은 [\s.,!]만 받는다(ver\.?로 두면 "ver.ver.…x" 같은 조각에서 나누는 방법이 겹쳐 시간이 지수로 는다)
+// 클래식 영상 제목에서 작품 제목: 사람 이름을 떼고 " - " 세그먼트 중 빈 세그먼트와 덧붙인 문구("the original and best version")를 뺀다
+// 점은 [\s.,!]만 받는다(ver\.?로 두면 "ver.ver.…x" 같은 세그먼트에서 나누는 방법이 겹쳐 시간이 지수로 는다)
 const FILLER = /^(?:the\s+)?(?:original|best|official|full|hd|4k|live|version|and|ver|[\s.,!])+$/i;
 function workTitleOf(title: string, names: string[]): string {
-  // "|"로 나뉜 조각 중 작곡가(names의 첫 이름) 성이 든 조각. 없으면 첫 조각
+  // "|"로 나뉜 세그먼트 중 작곡가(names의 첫 이름) 성이 든 세그먼트. 없으면 첫 세그먼트
   const surname = norm(names[0]?.split(/\s+/).at(-1));
   const segments = String(title).split(/\s*[|│]\s*/);
   const segment = segments.find((seg) => surname && norm(seg).includes(surname)) ?? segments[0] ?? title;
@@ -1654,7 +1654,7 @@ function workTitleOf(title: string, names: string[]): string {
       .split(/\s[-–—]\s/)
       .map((p) => withoutVideoTail(trim(p.replace(/(?:^|\s)[A-Z]\.(?=\s*(?:[,:]|$))/g, " ")).replace(/[,:]+$/, "")))
       .filter((p) => p && !FILLER.test(p));
-  // 작곡가가 든 조각이 이름뿐이면("곡 - Video Song | 배우 | 작곡가") 첫 조각이 곡이다
+  // 작곡가가 든 세그먼트가 이름뿐이면("곡 - Video Song | 배우 | 작곡가") 첫 세그먼트가 곡이다
   const parts = partsOf(segment);
   return (parts.length ? parts : partsOf(segments[0] ?? title)).join(" - ");
 }

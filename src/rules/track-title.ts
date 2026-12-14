@@ -43,7 +43,7 @@ const COVER_PHRASE = new RegExp(
     String.raw`|\s*\bbut\s+it[’']?s\s+played\s+on\b[^|]*|\s*[-–—|]*\s*\*?(?:${COVER_DESC}\s*)+ver(?:sion)?\b\.?\*?(?=\s*(?:$|[|/(（]))`,
   "gi",
 );
-// 커버를 부른 사람: "cover by 이름", "[by 이름]", "(made by 이름)", 조각이나 괄호 하나가 "이름 Acoustic Cover"인 경우
+// 커버를 부른 사람: "cover by 이름", "[by 이름]", "(made by 이름)", 세그먼트나 괄호 하나가 "이름 Acoustic Cover"인 경우
 const PERFORMER_BY = /\bcover(?:ed)?\s+by\s+([^|()[\]【】#]+)|[[【(（]\s*(?:made\s+|played\s+|sung\s+)?by\s+([^\])】）]+)[\])】）]/i;
 // 영문 수식어는 단어 시작에서만 뗀다("Female"이 "Fe"와 "male"로, "K-Pop"이 "K"와 "Pop"으로 갈리지 않게)
 const PERFORMER_NAMED = new RegExp(String.raw`^(.+?)\s*(?:(?<![a-z-])(?:${COVER_DESC}|[kjc]-?pop)(?:[\s-]*(?:${COVER_DESC}|[kjc]-?pop))*[\s-]*)?${COVER_WORD}\s*$`, "i");
@@ -88,7 +88,7 @@ const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|repr
 
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;
-// 제목 조각 하나가 영상 종류 표시나 소개 문구뿐인 것("｜Official Music Video", "| Original Latin Song")
+// 제목 세그먼트 하나가 영상 종류 표시나 소개 문구뿐인 것("｜Official Music Video", "| Original Latin Song")
 const NOISE_SEGMENT = /^(?:official\s+)?(?:music\s+video|mv|m\/v|video|audio|lyric\s+video|lyrics?|visualizer|(?:song\s+)?clip)$|^(?:an?\s+)?original\s+(?:[\p{L}&-]+\s+){0,2}songs?$/iu;
 const BRACKET = /[[【(（]([^\]】)）]*)[\]】)）]/g;
 // 대괄호를 먼저 뗀다. 대괄호 안의 소괄호("【初音ミク(V4X)】")를 따로 떼어 내면 대괄호 일부만 남는다
@@ -363,11 +363,11 @@ type TitleRead = {
   vocalSynth: boolean;
   /** 커버 영상 제목에 적힌 부른 사람("cover by 이름", "[by 이름]", "| 이름 Acoustic Cover"). 이름 하나에 여럿이 이어져 있을 수 있다 */
   performers: string[];
-  /** performers 중 by 없이 조각이나 괄호의 '이름 수식어 cover'에서 읽은 것. 이름인지 설명 문구("Smooth Romantic R&B Cover")인지 제목만으로는 구분할 수 없다 */
+  /** performers 중 by 없이 세그먼트나 괄호의 '이름 수식어 cover'에서 읽은 것. 이름인지 설명 문구("Smooth Romantic R&B Cover")인지 제목만으로는 구분할 수 없다 */
   guessedPerformers: string[];
   /** 제목 형식으로 곡 쪽을 알 수 있다('"곡" - 가수'처럼 따옴표로 감싼 쪽) */
   sideKnown: boolean;
-  /** 제목 형식: mv([MV] 가수 _ 곡), by(곡 by 가수), kagi(가수「곡」), quote(가수 '곡'), slash(곡 / 가수), colon(이름: 곡), work-dash(작품 - 곡), dash(가수 - 곡), many(셋 이상), many-named(셋 이상 중 채널, 태그와 같은 조각), none */
+  /** 제목 형식: mv([MV] 가수 _ 곡), by(곡 by 가수), kagi(가수「곡」), quote(가수 '곡'), slash(곡 / 가수), colon(이름: 곡), work-dash(작품 - 곡), dash(가수 - 곡), many(셋 이상), many-named(셋 이상 중 채널, 태그와 같은 세그먼트), none */
   shape: string;
 };
 
@@ -456,7 +456,7 @@ function performerByOut(t: string, out: TitleRead): string {
   return head + (by[1] === undefined ? " " : " cover ") + tail;
 }
 
-// 괄호나 " | " 뒤 조각 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 조각은 곡이라 건너뛴다). 괄호는 뒤에서 노이즈 괄호로 떼고 조각은 여기서 뗀다.
+// 괄호나 " | " 뒤 세그먼트 하나가 "이름 수식어 cover"면 그 이름이 부른 사람이다(첫 세그먼트는 곡이라 건너뛴다). 괄호는 뒤에서 노이즈 괄호로 떼고 세그먼트는 여기서 뗀다.
 // "cover by 이름"을 이미 읽었으면(byNamed) "Hozier Cover by 이름"의 앞의 이름은 부른 사람이 아니라 원곡자 후보로만 둔다
 function namedSegmentsOut(t: string, out: TitleRead, byNamed = false): string {
   // 앞의 국기와 뒤의 해시태그, 이모지, 끝의 노이즈 괄호("| 이름 Cover (Lyrics)")는 이름이 아니다
@@ -477,7 +477,7 @@ function namedSegmentsOut(t: string, out: TitleRead, byNamed = false): string {
   const kept = segments.filter((seg, i) => {
     const name = i > 0 ? named(seg) : null;
     guessed(name);
-    // 수식어뿐인 "수식어 cover" 조각도 곡 제목이 아니다
+    // 수식어뿐인 "수식어 cover" 세그먼트도 곡 제목이 아니다
     const desc = i > 0 ? nameIn(seg) : undefined;
     return !name && !(desc !== undefined && descOnly(desc));
   });
@@ -514,7 +514,7 @@ function bracketOf(whole: string, inner: string, at: number, cover: boolean, out
   return { text: whole };
 }
 
-// 커버의 괄호 "[곡 / 원작자]": 곡은 별칭, 뒤쪽은 원곡자로 읽는다. 해시태그나 커버 표시가 든 조각이 있으면 읽지 않고 false를 반환한다
+// 커버의 괄호 "[곡 / 원작자]": 곡은 별칭, 뒤쪽은 원곡자로 읽는다. 해시태그나 커버 표시가 든 세그먼트가 있으면 읽지 않고 false를 반환한다
 function coverPairOut(inner: string, out: TitleRead): boolean {
   if (!/\s\/\s/.test(inner) || inner.split(/\s\/\s/).some((part) => /^\s*#/.test(part) || COVER.test(part))) return false;
   const [song, author] = inner.split(/\s\/\s/);
@@ -523,11 +523,11 @@ function coverPairOut(inner: string, out: TitleRead): boolean {
   return true;
 }
 
-// "곡 | 채널 이름", "곡 | Official Music Video": 채널과 같은 조각, 영상 종류 표시뿐인 조각은 뗀다(남는 조각이 있을 때)
+// "곡 | 채널 이름", "곡 | Official Music Video": 채널과 같은 세그먼트, 영상 종류 표시뿐인 세그먼트는 뗀다(남는 세그먼트가 있을 때)
 function dropChannelSegments(t: string, channel: string | null): string {
   const segs = t.split(" | ").map(trim).filter(Boolean);
   if (segs.length < 2) return t;
-  // 첫 조각이 따옴표로 감싼 곡 이름이면 뒤 조각들은 작품, 제작사 같은 부가 정보다('"곡" | Official Song Clip | 작품')
+  // 첫 세그먼트가 따옴표로 감싼 곡 이름이면 뒤 세그먼트들은 작품, 제작사 같은 부가 정보다('"곡" | Official Song Clip | 작품')
   if (/^["“'‘].+["”'’]$/.test(segs[0] as string)) return segs[0] as string;
   const ch = channelForms(channel);
   const bare = segs.map((seg) => tailNoise(seg, ch));
@@ -536,7 +536,7 @@ function dropChannelSegments(t: string, channel: string | null): string {
   return keep.length && (keep.length < segs.length || changed) ? keep.join(" | ") : t;
 }
 
-// 조각 끝의 영상 종류 표시와 "- 채널"을 뗀다("Song Lyric Video", "Varus Music Video - League of Legends")
+// 세그먼트 끝의 영상 종류 표시와 "- 채널"을 뗀다("Song Lyric Video", "Varus Music Video - League of Legends")
 function tailNoise(seg: string, ch: string[]): string {
   const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(seg);
   const s = dash && variants(dash[2] as string).some((v) => ch.includes(v)) ? (dash[1] as string) : seg;
@@ -544,7 +544,7 @@ function tailNoise(seg: string, ch: string[]): string {
 }
 
 const VIDEO_TAIL = /\s+(?:official\s+)?(?:(?:music|lyric(?:al)?)\s+video|(?:full\s+)?video\s+song)$/i;
-/** 조각 끝의 영상 종류 표시("Song Lyric Video", "Song Video Song")를 뗀다. 다 지워지면 그대로 둔다 */
+/** 세그먼트 끝의 영상 종류 표시("Song Lyric Video", "Song Video Song")를 뗀다. 다 지워지면 그대로 둔다 */
 function withoutVideoTail(seg: string): string {
   return trim(seg.replace(VIDEO_TAIL, "")) || seg;
 }
@@ -624,17 +624,17 @@ const shapeColon = (t: string): Split | null => {
   const m = /^([^:：\d][^:：]{1,40})[:：]\s+(.+)$/.exec(t);
   return m && !/\s[-–—]\s/.test(m[1] as string) ? { artist: m[1] as string, title: m[2] as string, shape: "colon" } : null;
 };
-// "가수 - 곡", "작품 - 곡", 셋 이상이면 채널이나 태그와 같은 조각이 가수
+// "가수 - 곡", "작품 - 곡", 셋 이상이면 채널이나 태그와 같은 세그먼트가 가수
 const shapeDash = (t: string, c: ReadContext): Split | null => {
   if (!/\s[-–—]\s/.test(t)) return null;
-  // 커버 제목의 수식어뿐인 조각("- Acoustic")은 가수도 곡도 아니다
+  // 커버 제목의 수식어뿐인 세그먼트("- Acoustic")는 가수도 곡도 아니다
   const cuts = [...masked(t).matchAll(/\s[-–—]\s/g)].map((m) => m.index);
   if (!cuts.length) return null;
   const pieces = [...cuts, t.length]
     .map((end, i) => t.slice(i ? (cuts[i - 1] as number) + 3 : 0, end))
     .map(trim)
     .filter((p) => p && !(c.cover && ALL_DESC.test(p)));
-  // 커버에서는 괄호 안에만 작품 표시가 있는 조각("Vangelis (Chariots Of Fire Soundtrack)")이면 괄호 부분만 작품이고 나머지는 가수나 곡이다. 커버가 아니면 곡 이름은 곡 카드가 더 정확하다
+  // 커버에서는 괄호 안에만 작품 표시가 있는 세그먼트("Vangelis (Chariots Of Fire Soundtrack)")면 괄호 부분만 작품이고 나머지는 가수나 곡이다. 커버가 아니면 곡 이름은 곡 카드가 더 정확하다
   let bracketWork: string | null = null;
   const parts = pieces.map((p) => {
     const v = outsideVersion(p);
@@ -695,7 +695,7 @@ function leadTag(tag: string | null, channel: string | null): string | null {
   return variants(tag).some((v) => channelForms(channel).includes(v)) ? tag : null;
 }
 
-/** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 조각이 부른 사람이다) */
+/** 영상 제목을 가수와 곡으로 읽는다. cover: 커버 표시가 있는 영상(뒤쪽 세그먼트가 부른 사람이다) */
 function readTitle(rawTitle: string, channel: string | null, { cover = false, tags = [] as string[] } = {}): TitleRead {
   const out: TitleRead = { artists: [], artistAliases: [], featured: [], title: null, titleAliases: [], work: null, original: null, vocalSynth: false, performers: [], guessedPerformers: [], sideKnown: false, shape: "none" };
   const cleaned = cleanTitle(rawTitle, channel, cover, out);
