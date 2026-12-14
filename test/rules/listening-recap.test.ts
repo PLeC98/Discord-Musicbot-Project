@@ -173,7 +173,16 @@ test("새로 들은 곡과 가수는 곡 줄과 가수 줄 기준으로 비교�
     ["YOASOBI"],
   );
   assert.equal(cardOf(r, "personality")?.metrics.discover, 0, "라디오 방송 재생과, 전에 들은 곡의 새 영상은 새로 들은 곡이 아니다");
-  assert.equal(cardOf(r, "personality")?.metrics.repeat, 1, "상위 다섯 곡의 비중은 라디오 구간까지 센 곡 재생 수를 분모로 한다");
+  assert.equal(cardOf(r, "personality")?.metrics.repeat, 0.9, "상위 다섯 곡 비중의 분모는 라디오 구간까지 센 곡 재생 90번과 방송 재생 10번의 합이다");
+});
+
+test("방송 위주로 들으면 반복형이 아니다: 곡 구간이 없는 방송 재생도 상위 다섯 곡 비중의 분모에 포함된다", () => {
+  const live = item("yt:live", null);
+  const one = item("yt:one", song("Aimer", "残響散歌"));
+  const rows = [...Array.from({ length: 20 }, (_, n) => played(`l${n}`, live.key, FROM + n * 12 * HOUR, 2 * HOUR, { kind: "live", lengthMs: null })), played("s0", one.key, FROM + DAY), played("s1", one.key, FROM + 2 * DAY)];
+  const card = cardOf(recapOf(input(rows, [live, one])), "personality");
+  assert.equal(card?.metrics.repeat, 2 / 22);
+  assert.notEqual(card?.type, "repeat");
 });
 
 test("마일스톤: 재생 수, 청취 시간, 서로 다른 곡 수마다 그 기간에 넘긴 가장 큰 딱 떨어지는 기준값과 넘긴 때", () => {

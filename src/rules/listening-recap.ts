@@ -294,10 +294,10 @@ function habitsChapter(at: At): RecapChapter {
 function personalityCard({ input, stats, valid, hours }: At): RecapCard {
   const heardMs = stats.summary.heardMs;
   const night = stats.weekHours.reduce((sum, ms, i) => sum + (NIGHT_HOURS.has(i % 24) ? ms : 0), 0) / heardMs;
-  // 상위 다섯 곡의 비중은 곡 재생 수를 분모로 한다. 라디오, 믹스는 재생 하나에 곡 구간이 여럿이라 재생 수로 나누면 1을 넘는다
-  const top = stats.songs.slice(0, 5).reduce((sum, e) => sum + e.plays, 0);
-  const songPlays = stats.songs.reduce((sum, e) => sum + e.plays, 0);
-  const metrics: Partial<Record<Exclude<Personality, "even">, number>> = { night, repeat: songPlays ? top / songPlays : 0, together: stats.summary.togetherMs / heardMs };
+  // 상위 다섯 곡 비중의 분모는 곡 재생(라디오, 믹스 안의 곡 구간 포함)과 방송 재생의 합이다. 구간을 빼면 비중이 1을 넘고, 방송을 빼면 방송 위주로 듣는 사람이 반복형이 된다
+  const plays = (list: StatEntry[]) => list.reduce((sum, e) => sum + e.plays, 0);
+  const units = plays(stats.songs) + plays(stats.broadcasts);
+  const metrics: Partial<Record<Exclude<Personality, "even">, number>> = { night, repeat: units ? plays(stats.songs.slice(0, 5)) / units : 0, together: stats.summary.togetherMs / heardMs };
   const before = input.songsBefore;
   if (before && valid.length) metrics.discover = valid.filter((p) => !before.has(listKeyOf(p, input.items.get(p.itemKey)))).length / valid.length;
   if (input.personal && stats.summary.togetherMs >= TOGETHER_MS) metrics.dj = djShare(valid, hours, input);
