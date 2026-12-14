@@ -12,7 +12,7 @@ import { startJob, cancelJob, stopJob, jobNow, jobRunning, onJobIdle, _resetJobs
 import { beginShutdown, _resetShutdown } from "../../src/infra/shutdown-state.ts";
 import { raiseSelf } from "../../src/infra/process-priority.ts";
 
-// 봇은 기동 시 우선순위를 올려 Windows에서는 자식 프로세스의 우선순위를 낮추지 않는다. 시험 프로세스는 올리지 않아 자식이 보통보다 낮게 뜨고,
+// 봇은 기동 시 우선순위를 올려 Windows에서는 자식 프로세스의 우선순위를 낮추지 않는다. 테스트 프로세스는 올리지 않아 자식이 보통보다 낮게 뜨고,
 // CPU가 꽉 차면 그 자식이 수십 초씩 밀린다. 봇처럼 올린 것으로 처리한다(실제 우선순위는 바꾸지 않는다)
 raiseSelf(process.platform, { getPriority: () => os.constants.priority.PRIORITY_ABOVE_NORMAL, setPriority: () => {} });
 
@@ -97,7 +97,7 @@ test("도는 작업이 있으면 다음 작업을 시작하지 않는다", async
 });
 
 test("취소는 그 id의 작업만. 손자 프로세스까지 끝난 것을 확인하고 반환한다", async () => {
-  // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(시험이 실패해도 남지 않는다). 취소는 ready를 본 뒤에 한다.
+  // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(테스트가 실패해도 남지 않는다). 취소는 ready를 본 뒤에 한다.
   // 손자가 뜨는 순간과 취소가 겹치면 taskkill /T가 놓치고, 부하가 걸리면 띄우는 데만 몇 초 걸린다
   const ready = path.join(dir, "grandchild-ready");
   const grandchild = `require("fs").writeFileSync(process.env.GRANDCHILD_READY, String(process.pid)); setTimeout(() => {}, 30_000)`;

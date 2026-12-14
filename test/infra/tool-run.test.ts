@@ -11,7 +11,7 @@ import path from "node:path";
 import { runTool } from "../../src/infra/tool-run.ts";
 import { raiseSelf } from "../../src/infra/process-priority.ts";
 
-// 봇은 기동 시 우선순위를 올려 Windows에서는 자식 프로세스의 우선순위를 낮추지 않는다. 시험 프로세스는 올리지 않아 자식이 보통보다 낮게 뜨고,
+// 봇은 기동 시 우선순위를 올려 Windows에서는 자식 프로세스의 우선순위를 낮추지 않는다. 테스트 프로세스는 올리지 않아 자식이 보통보다 낮게 뜨고,
 // CPU가 꽉 차면 그 자식이 수십 초씩 밀린다. 봇처럼 올린 것으로 처리한다(실제 우선순위는 바꾸지 않는다)
 raiseSelf(process.platform, { getPriority: () => os.constants.priority.PRIORITY_ABOVE_NORMAL, setPriority: () => {} });
 
@@ -58,7 +58,7 @@ const alive = (pid: number) => {
 
 test("강제 종료는 손자 프로세스까지 종료한다", async () => {
   const ready = path.join(dir, "grandchild-ready");
-  // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(시험이 실패해도 남지 않는다).
+  // 손자는 자기 pid를 ready에 적고 30초 뒤 스스로 종료한다(테스트가 실패해도 남지 않는다).
   // 도구는 ready를 본 뒤에야 출력을 쏟아 끊기게 한다. 끊는 순간에 손자가 뜨는 중이면 taskkill /T가 놓치고, 부하가 걸리면 띄우는 데만 몇 초 걸린다.
   // 시간 상한은 도구를 띄운 시점부터 재서 이 순서를 지킬 수 없다. 두 경로는 같은 종료 함수를 쓴다
   const grandchild = `require("fs").writeFileSync(process.env.GRANDCHILD_READY, String(process.pid)); setTimeout(() => {}, 30_000)`;

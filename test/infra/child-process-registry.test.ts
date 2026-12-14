@@ -38,7 +38,7 @@ async function waitFor(cond: () => boolean, timeoutMs = 15_000) {
   return cond();
 }
 
-// 시험이 실패해도 매 시험 뒤 띄운 트리와 등록을 정리한다. 자식이 남으면 출력 파이프가 이 시험 프로세스를 붙잡아 파일이 끝나지 않고, 등록이 남으면 다음 시험이 깨진다
+// 테스트가 실패해도 매 테스트 뒤 띄운 트리와 등록을 정리한다. 자식이 남으면 출력 파이프가 이 테스트 프로세스를 붙잡아 파일이 끝나지 않고, 등록이 남으면 다음 테스트가 깨진다
 const spawned: { child: ChildProcess; grandchild?: number }[] = [];
 afterEach(() => {
   registry.killAll();
