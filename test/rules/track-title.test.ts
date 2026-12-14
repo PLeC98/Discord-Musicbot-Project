@@ -29,7 +29,7 @@ test('맨 앞의 부른 사람 소개("고등학생이 부른")는 떼고, 뒤�
   assert.equal(read("버튜버가 새벽 노래를 부른다면?").title, "버튜버가 새벽 노래를 부른다면?");
 });
 
-test("커버댄스, cover dance, 춤 해시태그는 춤 영상 표시이고 노래 커버는 아니다", () => {
+test("커버댄스, cover dance, 춤 해시태그면 춤 영상 플래그가 켜지고 노래 커버는 아니다", () => {
   assert.equal(marksOf("밤하늘 커버댄스", "").dance, true);
   assert.equal(marksOf("밤하늘 cover dance", "").dance, true);
   assert.equal(marksOf("밤하늘 #dance", "").dance, true);
@@ -92,7 +92,7 @@ test("채널 이름 뒤에 붙여 쓴 대시로 가수와 곡을 나누고, 「�
   assert.deepEqual(read("TVアニメ『作品』「夜明けの歌」ミュージックビデオ｜星空バンド(星野りん、月野ゆき)").artists, ["星空バンド"]);
 });
 
-test("음악이 아닌 영상 표시: 트레일러와 소개 영상(음악을 가리키는 말이 없을 때)", () => {
+test("음악이 아닌 영상 플래그: 트레일러와 소개 영상(음악을 가리키는 말이 없을 때)", () => {
   assert.equal(marksOf("『作品』セカンドトレーラー", "").video, true);
   assert.equal(marksOf("『作品』紹介動画", "").video, true);
   assert.equal(marksOf("『作品』トレーラー 主題歌", "").video, false);
@@ -166,7 +166,7 @@ test("파싱한 곡 이름이 문장이면 끝 【곡】이 곡이고, '배경�
   assert.deepEqual([read("Royalty Free Music // 푸른 하늘", "음원 공방").artists, read("Royalty Free Music // 푸른 하늘", "음원 공방").title], [[], "푸른 하늘"]);
 });
 
-test("KAITO, MEIKO는 머리표일 때만 보컬 합성 표시다", () => {
+test("KAITO, MEIKO는 머리표일 때만 보컬 합성 플래그를 켠다", () => {
   assert.equal(marksOf("【KAITO】새벽 노래", "").vocalSynth, true);
   assert.equal(marksOf("Kaito - 새벽 노래", "").vocalSynth, false);
   assert.deepEqual(read("Kaito - 새벽 노래", "Kaito").artists, ["Kaito"]);
