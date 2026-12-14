@@ -91,7 +91,7 @@ const clockArgs = (layout: Layout): ClockArgs => ({ inputSeekMs: layout.clock ==
 const request = (file: Buffer, fetchImpl: RangeFetch, over: Partial<DirectSeekRequest> = {}): DirectSeekRequest => ({ url: "https://files.test/a", head: file.subarray(0, HEAD), totalBytes: file.length, startMs: 90_500, chunkBytes: 16 * 1024, ifRange: '"v1"', fetchImpl, ...over });
 
 /**
- * 스트림을 ffmpeg에 넣어 PCM 2초(48 kHz 스테레오 f32)를 돌려준다. 입력 쪽은 재생과 같은 인자다.
+ * 스트림을 ffmpeg에 넣어 PCM 2초(48 kHz 스테레오 f32)를 반환한다. 입력 쪽은 재생과 같은 인자다.
  * 남은 차이는 재생처럼 출력 쪽 -ss가 아니라 리샘플 앞에서 자른다(atrim). 출력 쪽 -ss도 샘플 하나 안으로 맞지만 리샘플 위상이 달라 파형이 조금 다르고,
  * 사인 스윕은 짧은 구간에서 거의 주기적이라 상관계수가 이웃 주기(수 ms)에서 가장 커질 수 있다. 이 테스트는 선택한 바이트와 시작 시각이 정확한지를 본다
  */

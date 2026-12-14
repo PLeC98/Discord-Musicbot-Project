@@ -308,7 +308,7 @@ test("진짜 소켓: 응답 헤더가 제한 시간 안에 오지 않으면 시�
   }
 });
 
-test("진짜 소켓: 고정 IP로 접속하고, 리다이렉트는 따라가지 않고 그대로 돌려준다", async () => {
+test("진짜 소켓: 고정 IP로 접속하고, 리다이렉트는 따라가지 않고 그대로 반환한다", async () => {
   const { server, url } = await localServer((req, res) => {
     if (req.url === "/redirect") return res.writeHead(302, { Location: "/final" }).end();
     res.writeHead(200, AUDIO).end(Buffer.alloc(4096, 1));

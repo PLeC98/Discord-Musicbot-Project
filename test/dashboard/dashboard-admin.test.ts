@@ -150,7 +150,7 @@ before(async () => {
   app.locals.restart = null; // 실행기 없이 켰다(다시 시작 테스트가 바꾼다)
   app.locals.bot = fakeBot({ client, players, panels });
   app.locals.stream = fake<PlayerStream>({ subs: new Set([{}, {}]) });
-  // 재배포 버튼 경로. 등록 요청은 받은 명령 이름을 그대로 돌려준다(디스코드가 돌려주는 필드 중 이름만)
+  // 재배포 버튼 경로. 등록 요청은 받은 명령 이름을 그대로 반환한다(디스코드가 반환하는 필드 중 이름만)
   const put = fake<PutCommands>(async (_route: string, body: { name: string }[]) => body.map((c) => ({ name: c.name })));
   // 등록을 건너뛰는 경로도 실제로 읽지 않게 읽기 가짜를 넘긴다
   app.locals.deployCommands = (options) => deployCommands({ ...options, hashPath: HASH_PATH, put, get: async () => [] });
@@ -358,7 +358,7 @@ test("POST broadcast: 문자열, 길이, 종류를 검증한다", async () => {
   assert.equal(ok.status, 200, "상한 경계는 통과");
 });
 
-test("POST broadcast: 한 곳도 못 보내면 성공으로 돌려주지 않는다", async () => {
+test("POST broadcast: 한 곳도 못 보내면 성공으로 응답하지 않는다", async () => {
   const guilds = client.guilds.cache;
   client.guilds.cache = new Map(); // 보낼 서버가 없는 상태
   try {

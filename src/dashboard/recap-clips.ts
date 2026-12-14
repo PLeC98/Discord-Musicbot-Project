@@ -44,7 +44,7 @@ function tokenOf(userId: string, itemKey: string, now = Date.now()): string {
   return `${body}.${sign(body)}`;
 }
 
-/** 표를 확인해 재생 항목 키를 돌려준다. 서명이 틀렸거나, 다른 사람의 것이거나, 끝났으면 null */
+/** 표를 확인해 재생 항목 키를 반환한다. 서명이 틀렸거나, 다른 사람의 것이거나, 끝났으면 null */
 function readToken(token: string, userId: string, now = Date.now()): string | null {
   const [body, mac] = token.split(".");
   if (!body || !mac) return null;

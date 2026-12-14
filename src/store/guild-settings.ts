@@ -321,7 +321,7 @@ function rememberField(guildId: string, doc: GuildDoc, field: GuildField) {
 type ChangeListener = (guildId: string, fields: GuildField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 서버 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 서버 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다(바뀐 필드를 넘긴다, volume 포함). 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 반환한다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -338,11 +338,11 @@ function announce(guildId: string, fields: GuildField[]) {
   }
 }
 
-/** update의 결과. 충돌(check가 키를 돌려준 경우)이면 아무것도 쓰지 않은 것이다. doc은 쓴 뒤의 문서, 충돌이면 그때 읽은 문서 */
+/** update의 결과. 충돌(check가 키를 반환한 경우)이면 아무것도 쓰지 않은 것이다. doc은 쓴 뒤의 문서, 충돌이면 그때 읽은 문서 */
 type Updated = { ok: true; changed: GuildField[]; doc: GuildDoc } | { ok: false; conflicts: SettingsKey[]; doc: GuildDoc };
 
 /**
- * 받은 필드를 한 트랜잭션으로 쓰고(바뀐 것이 없으면 쓰지 않는다) 커밋 뒤 바뀐 필드를 알린다. check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 돌려준다(돌려주면 쓰지 않는다).
+ * 받은 필드를 한 트랜잭션으로 쓰고(바뀐 것이 없으면 쓰지 않는다) 커밋 뒤 바뀐 필드를 알린다. check는 트랜잭션 안에서 지금 문서를 보고 그사이 바뀐 키를 반환한다(반환하면 쓰지 않는다).
  * 커밋 뒤에는 바뀐 것이 없어도 패치에 든 필드의 캐시를 문서 값으로 채운다(읽기 실패로 남은 낡은 값을 고친다). 쓰기에 실패하면 원래 오류를 던지고 캐시는 건드리지 않는다
  */
 function update(guildId: string, patch: GuildPatch, check?: (doc: GuildDoc) => SettingsKey[]): Updated {
@@ -371,7 +371,7 @@ const write = (guildId: string, patch: GuildPatch): GuildField[] => {
   return result.ok ? result.changed : [];
 };
 
-// 아래 set*, clear*, saveVolume은 update를 호출하고 바뀐 필드를 돌려준다. 실패하면 예외를 던진다
+// 아래 set*, clear*, saveVolume은 update를 호출하고 바뀐 필드를 반환한다. 실패하면 예외를 던진다
 
 async function setBotChannel(guildId: string, channelId: string) {
   return write(guildId, { botChannelId: channelId });
@@ -574,7 +574,7 @@ function resolveLanguage(guildId: string): Language | null {
   return value;
 }
 
-/** null이면 봇 기본 언어를 따르게 되돌린다. 바뀐 필드를 돌려준다 */
+/** null이면 봇 기본 언어를 따르게 되돌린다. 바뀐 필드를 반환한다 */
 function setLanguage(guildId: string, language: Language | null) {
   return write(guildId, { language });
 }

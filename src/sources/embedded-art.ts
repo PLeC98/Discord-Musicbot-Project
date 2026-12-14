@@ -107,7 +107,7 @@ function settle(audioKey: string, version: string, tags: TagInfo, cover: Cover |
   if (art || tags.title || tags.artist || tags.album) listener?.(audioKey, { tags, art });
 }
 
-/** 받는 중인 원본 본문(곡 추가 때의 GET)의 태그를 읽어 기억한다. 읽은 태그를 돌려준다(못 읽었으면 null, 통신 오류는 던진다) */
+/** 받는 중인 원본 본문(곡 추가 때의 GET)의 태그를 읽어 기억한다. 읽은 태그를 반환한다(못 읽었으면 null, 통신 오류는 던진다) */
 async function readFromBody(audioKey: string, url: string, body: Readable): Promise<Tags | null> {
   let cancelled = false;
   sourceReads.set(audioKey, () => {

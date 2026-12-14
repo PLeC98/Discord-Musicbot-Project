@@ -29,7 +29,7 @@ serviceKeysRouter.use(requireOwner);
 
 serviceKeysRouter.get("/", (_req, res) => res.json(serviceKeys.view()));
 
-// AcoustID 계정 연결: 시작하면 링크와 코드를 돌려주고, 화면은 승인될 때까지 진행을 조회한다. 시작은 키를 저장하게 되므로 최근 로그인이어야 한다
+// AcoustID 계정 연결: 시작하면 링크와 코드를 반환하고, 화면은 승인될 때까지 진행을 조회한다. 시작은 키를 저장하게 되므로 최근 로그인이어야 한다
 serviceKeysRouter.get("/acoustid/link", (_req, res) => res.json(linkView()));
 serviceKeysRouter.post("/acoustid/link", requireRecentLogin, async (req, res) => res.json(await startAcoustidLink(ranBy(req))));
 serviceKeysRouter.delete("/acoustid/link", (_req, res) => {

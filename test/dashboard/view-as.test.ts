@@ -43,7 +43,7 @@ function member({ perms = [] as bigint[], roles = [] as string[], voice = null a
 
 // ── 대역 멤버 ────────────────────────────────────────────────────────────────
 
-test("오버라이드가 없으면 원본을 그대로 돌려준다", async () => {
+test("오버라이드가 없으면 원본을 그대로 반환한다", async () => {
   const m = member({ perms: [PermissionFlagsBits.ManageGuild] });
   assert.equal(await shadowMember(req(undefined), m), m);
   assert.equal(await shadowMember(req(null), m), m);

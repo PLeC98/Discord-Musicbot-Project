@@ -1425,7 +1425,7 @@ test("제미니 본문은 지시를 목록보다 앞에 둔다", async () => {
   assert.ok(keys.indexOf("systemInstruction") < keys.indexOf("contents"), `지시가 앞이어야 한다: ${keys.join(" → ")}`);
 });
 
-test("미리보기는 URL을 돌려준다. 화면이 주소를 흉내 내지 않아도 되게", async () => {
+test("미리보기는 URL을 반환한다. 화면이 주소를 흉내 내지 않아도 되게", async () => {
   // 버텍스는 project, location으로 조립하고 custom은 끝 슬래시를 뗀다.
   // 클라이언트가 같은 계산을 다시 하면 어긋난다.
   const out = await assist.preview({ provider: "custom", baseUrl: "http://127.0.0.1:11434/v1///", model: "test-model" });

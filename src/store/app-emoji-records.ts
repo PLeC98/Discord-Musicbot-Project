@@ -16,7 +16,7 @@ function addUploaded(id: string) {
   conn().prepare("INSERT OR IGNORE INTO app_emojis (id, added_at) VALUES (?, ?)").run(id, Date.now());
 }
 
-/** 디스코드 앱에 없는 id를 삭제하고 남은 id 수를 돌려준다 */
+/** 디스코드 앱에 없는 id를 삭제하고 남은 id 수를 반환한다 */
 function keepUploaded(existing: ReadonlySet<string>): number {
   const db = conn();
   return db.transaction(() => {

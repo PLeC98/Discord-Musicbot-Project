@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // src/dashboard/routes/player.ts: 대기열을 구간으로 나눠 담는 경로.
-// 큐 전체를 매 응답에 담지 않는다. 조작 응답도 상태를 통째로 돌려주므로,
+// 큐 전체를 매 응답에 담지 않는다. 조작 응답도 상태를 통째로 담으므로,
 // 화면이 펼쳐 둔 창(?queue=n)을 그대로 지켜주지 않으면 목록이 접힌다.
 
 process.env.OWNER_ID = "owner";
@@ -95,7 +95,7 @@ test("기본 응답은 한 구간만 담고 총 개수를 따로 알린다", asy
   assert.equal(json.queue[0].platform, "youtube", "출처는 ID만 담는다(이름은 화면에서 문구표로)");
 });
 
-test("?queue=n이면 펼쳐 둔 만큼 돌려준다. 조작 응답도 같다", async () => {
+test("?queue=n이면 펼쳐 둔 만큼 반환한다. 조작 응답도 같다", async () => {
   const { json } = await get(`/api/guilds/${GUILD_ID}/player?queue=150`);
   assert.equal(json.queue.length, 150);
 

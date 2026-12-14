@@ -108,7 +108,7 @@ test("확인: 최신 릴리스 태그를 카드 상태에 담고, 실패하면 t
   assert.deepEqual(failed.json.errors?.[0]?.rule, { code: "plain", params: { text: "GitHub 릴리스 조회 503" } });
 });
 
-test("커밋 확인: 태그의 커밋을 돌려준다. 저장소에 없으면 bgutil-tag-missing, 태그 모양이 아니면 bad-request", async () => {
+test("커밋 확인: 태그의 커밋을 반환한다. 저장소에 없으면 bgutil-tag-missing, 태그 모양이 아니면 bad-request", async () => {
   const ok = await req<BgutilResolveReply>("POST", "/bgutil/resolve", { tag: NEW.tag });
   assert.deepEqual(ok.json, NEW);
   assert.equal((await req<ProblemReply>("POST", "/bgutil/resolve", { tag: "9.9.9" })).json.code, "bgutil-tag-missing");

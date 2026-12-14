@@ -194,7 +194,7 @@ function purge(): Promise<void> {
   return purging;
 }
 
-/** 모든 서버의 청취 기록을 삭제한다(운영자의 초기화). 켜짐 설정은 그대로이고, 재생 중인 곡은 지금 위치부터 새로 기록한다. 지운 재생 수를 돌려준다 */
+/** 모든 서버의 청취 기록을 삭제한다(운영자의 초기화). 켜짐 설정은 그대로이고, 재생 중인 곡은 지금 위치부터 새로 기록한다. 지운 재생 수를 반환한다 */
 function resetAll(players: { values(): Iterable<{ recorder: { discard(): void; restart(): void } }> }): number {
   const plays = listeningGuilds.playCount();
   listeningGuilds.markAllDeleted();

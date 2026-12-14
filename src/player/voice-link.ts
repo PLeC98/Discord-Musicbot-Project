@@ -733,7 +733,7 @@ class VoiceLink {
     this._clearUnstick();
   }
 
-  // 지금 연결을 떼어 비우고 돌려준다. 리스너를 먼저 떼어 파기되는 연결이 전이를 알리지 않게 한다
+  // 지금 연결을 떼어 비우고 반환한다. 리스너를 먼저 떼어 파기되는 연결이 전이를 알리지 않게 한다
   _detach() {
     const connection = this.player.connection;
     this.player.connection = null;

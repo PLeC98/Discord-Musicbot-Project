@@ -46,7 +46,7 @@ type SettingsBody = z.output<ReturnType<typeof settingsPatch>>;
 /** 반영할 것. patch: 저장소에 넘길 것, keys: 보낸 키, from: 화면이 읽은 값, to: 필터링한 뒤의 바꿀 값 */
 type SettingsPlan = { patch: guildSettings.GuildPatch; keys: SettingsKey[]; from: SettingsValues; to: SettingsValues };
 
-// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 필터링하고, 받을 수 없는 값이면 그 문제를 돌려준다.
+// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 필터링하고, 받을 수 없는 값이면 그 문제를 반환한다.
 // SponsorBlock은 보낸 하위 키만 넣는다(빠진 하위 키를 채우면 켜기만 바꿀 때 구간 설정이 지워진다)
 function planSettings(guild: Guild, body: SettingsBody): SettingsPlan | { refused: Problem } {
   const patch: guildSettings.GuildPatch = {};
@@ -98,7 +98,7 @@ function planSettings(guild: Guild, body: SettingsBody): SettingsPlan | { refuse
   return { patch, keys: keysOf(to), from, to };
 }
 
-// 서버 언어를 반영한다. 지금 쓸 수 없는 언어면 그 문제를 돌려준다(null은 봇 기본 언어를 따름이라 받는다)
+// 서버 언어를 반영한다. 지금 쓸 수 없는 언어면 그 문제를 반환한다(null은 봇 기본 언어를 따름이라 받는다)
 function planLanguage(change: SettingsBody["language"], patch: guildSettings.GuildPatch, put: (key: SettingsKey, read: unknown, value: unknown) => void): Problem | null {
   if (!change) return null;
   if (change.to !== null && !isAvailable(change.to, languagesNow())) return { code: "bad-request" };

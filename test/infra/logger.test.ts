@@ -433,7 +433,7 @@ test("관리자 SSE: 연결 상한은 사용자마다 센다(설정 이름대로
 test("관리자 SSE: 쓰기가 잠깐 밀린 것으로는 끊지 않고, 밀린 양이 상한을 넘는(읽지 않는) 소비자만 끊는다", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
 
-  // 붙을 때 쌓인 줄을 한꺼번에 보내면 write가 false를 돌려준다. 그것만으로 끊으면 붙는 순간 로그가 나면 끊긴다
+  // 붙을 때 쌓인 줄을 한꺼번에 보내면 write가 false를 반환한다. 그것만으로 끊으면 붙는 순간 로그가 나면 끊긴다
   const busy = fakeRes({ writeResult: false, writableLength: 100_000 });
   lm.addClient(busy, "owner", config.dashboard.sse);
   lm.record({ level: 30, time: 1, msg: "한 줄" });

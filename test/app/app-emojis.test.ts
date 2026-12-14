@@ -13,7 +13,7 @@ import { appEmojis } from "../../src/store/app-emoji-book.ts";
 
 afterEach(() => useUploaded(new Map()));
 
-/** 메모리의 앱. 이미지는 받은 그대로 돌려준다(PNG처럼). calls: 호출한 순서 */
+/** 메모리의 앱. 이미지는 받은 그대로 반환한다(PNG처럼). calls: 호출한 순서 */
 function fakeApp(initial: Array<Remote & { data?: Buffer }> = []) {
   let next = 1000;
   const emojis = new Map<string, Remote & { data?: Buffer }>(initial.map((one) => [one.id, one]));

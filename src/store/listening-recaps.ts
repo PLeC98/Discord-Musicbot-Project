@@ -57,7 +57,7 @@ function savedYears(scope: RecapScope, owner: string): number[] {
 
 /**
  * 남기면 안 되는 저장본을 지운다: 서버는 기록이 꺼졌거나 마지막 삭제보다 앞서 만든 것, 사람은 청취 기록 설정이 없거나 마지막 삭제보다 앞서 만든 것.
- * 지운 수를 돌려준다
+ * 지운 수를 반환한다
  */
 function purgeSavedRecaps(people: ReadonlyMap<string, UserListening>): number {
   const db = conn();

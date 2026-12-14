@@ -689,7 +689,7 @@ function swapIfReversed(out: TitleRead, channel: string | null) {
   out.artistAliases = [];
 }
 
-// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡 꼴이면 그 이름을 돌려준다). 작품으로는 해석하지 않는다(가수, 보컬 합성 음원, 作業用BGM 같은 설명 문구가 대부분이다)
+// 맨 앞의 [이름]: 채널 이름이면 가수다(【가수】곡 꼴이면 그 이름을 반환한다). 작품으로는 해석하지 않는다(가수, 보컬 합성 음원, 作業用BGM 같은 설명 문구가 대부분이다)
 function leadTag(tag: string | null, channel: string | null): string | null {
   if (!tag || VOCAL_SYNTH.test(tag)) return null;
   return variants(tag).some((v) => channelForms(channel).includes(v)) ? tag : null;
@@ -725,7 +725,7 @@ function readTitle(rawTitle: string, channel: string | null, { cover = false, ta
   return out;
 }
 
-// 제목 끝의 "× TVアニメ『작품』" 같은 작품 안내는 곡이 아니라 작품이다. 작품은 out.work에 넣고 뗀 제목을 돌려준다
+// 제목 끝의 "× TVアニメ『작품』" 같은 작품 안내는 곡이 아니라 작품이다. 작품은 out.work에 넣고 뗀 제목을 반환한다
 function cutWorkTail(text: string, out: TitleRead): string {
   const m = WORK_TAIL.exec(text);
   if (!m || !trim(text.slice(0, m.index))) return text;

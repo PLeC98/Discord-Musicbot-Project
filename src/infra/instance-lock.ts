@@ -43,7 +43,7 @@ function holderOf(dir: string): Holder {
     const named = typeof task === "string" ? task : null;
     return host === os.hostname() ? { holder: pid as number, elsewhere: null, task: named } : { holder: null, elsewhere: host, task: named };
   } catch {
-    // 아직 적지 않았거나 다른 프로세스가 적는 중이다. 모름(null)으로 돌려준다
+    // 아직 적지 않았거나 다른 프로세스가 적는 중이다. 모름(null)으로 반환한다
     return UNKNOWN;
   }
 }
@@ -63,7 +63,7 @@ function noteHolder(dir: string, task: string | null) {
 }
 
 /**
- * 이 폴더의 잠금을 쥔다(폴더가 없으면 만든다). 다른 프로세스가 쥐고 있으면 기다리지 않고 ok: false를 돌려준다.
+ * 이 폴더의 잠금을 쥔다(폴더가 없으면 만든다). 다른 프로세스가 쥐고 있으면 기다리지 않고 ok: false를 반환한다.
  * task: 이 프로세스의 작업 이름(BOT_TASK나 스크립트 경로). 잠금을 얻지 못한 다른 프로세스의 거절 문구에 보인다. 쥔 잠금은 프로세스가 끝날 때 OS가 놓는다.
  * release는 테스트, 정상 종료, 잠깐만 쥐는 곳이 먼저 놓을 때 쓴다
  */

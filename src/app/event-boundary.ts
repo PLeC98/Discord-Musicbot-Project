@@ -20,7 +20,7 @@ function guildOf(args: unknown[]): string | null {
   return null;
 }
 
-/** 핸들러를 경계로 감싼다. 돌려주는 함수는 Promise를 돌려주지 않는다(실패는 onFault가 받는다) */
+/** 핸들러를 경계로 감싼다. 반환하는 함수는 Promise를 반환하지 않는다(실패는 onFault가 받는다) */
 function guarded<A extends unknown[]>(where: LogText, listener: (...args: A) => unknown, onFault: OnFault) {
   return (...args: A) => {
     const guildId = guildOf(args);

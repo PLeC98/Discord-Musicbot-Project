@@ -332,7 +332,7 @@ test("쓰기: 파일 삭제만이면 첫 삭제의 정리 잠금 뒤에 한 번 
   assert.equal(fs.existsSync(target), false);
 });
 
-test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 돌려주고, 유효하지 않으면 막힌 이유를 돌려준다", async () => {
+test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 반환하고, 유효하지 않으면 막힌 이유를 반환한다", async () => {
   assert.deepEqual(trackCache.inspect({ requestKey: "https://youtu.be/ccccccccccc?si=x", audioUrl: "https://www.youtube.com/watch?v=ddddddddddd&list=PL" }), {
     request: { ok: true, canonical: yt("ccccccccccc"), platform: "youtube" },
     audio: { ok: true, canonical: yt("ddddddddddd"), kind: "youtube", audioKey: "yt:ddddddddddd" },

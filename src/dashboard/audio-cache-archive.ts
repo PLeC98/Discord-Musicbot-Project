@@ -226,7 +226,7 @@ async function importFile(zipped: ReturnType<typeof openZip>, entry: ZipItem, ro
   }
 }
 
-// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로 합친다. 옮긴 수를 돌려준다
+// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로 합친다. 옮긴 수를 반환한다
 async function importFiles(file: string, bundle: Bundle) {
   const plan = planFiles(bundle, []);
   for (const row of plan.existing) audioCache.mergePlays(row.audioKey, row.plays, row.lastPlayedAt);

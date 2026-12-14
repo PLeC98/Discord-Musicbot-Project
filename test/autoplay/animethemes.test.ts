@@ -22,7 +22,7 @@ after(() => useFetch(null));
 
 type Sent = { url: string; query: string; variables: Record<string, unknown> };
 
-// 받은 요청(주소, 질의, 변수)을 남기고, 요청에 따라 응답(GraphQL 본문 전체)을 돌려준다
+// 받은 요청(주소, 질의, 변수)을 남기고, 요청에 따라 응답(GraphQL 본문 전체)을 반환한다
 function serve(reply: (sent: Sent, index: number) => unknown) {
   const sent: Sent[] = [];
   useFetch(

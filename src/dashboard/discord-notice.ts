@@ -78,7 +78,7 @@ function announceEmbed(T: SharedText, kind: AnnounceKind, body: string, title: s
 }
 
 /**
- * 다시 시작 공지: 재생 중인 서버(봇 상태 탭의 "재생 중"과 같은 판정)마다 알림 채널에 점검 공지 모양의 안내를 보내기 시작하고 그 끝을 돌려준다.
+ * 다시 시작 공지: 재생 중인 서버(봇 상태 탭의 "재생 중"과 같은 판정)마다 알림 채널에 점검 공지 모양의 안내를 보내기 시작하고 그 끝을 반환한다.
  * 보냈으면 true, 보낼 채널이 없거나 실패하면 false(거절하지 않는다). 지우지 않는다(지우는 타이머는 프로세스와 함께 사라진다)
  */
 function restartNotices(bot: Pick<BotContext, "players" | "panels">): Promise<boolean>[] {

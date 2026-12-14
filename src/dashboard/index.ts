@@ -72,7 +72,7 @@ import type { LogText } from "../infra/log/log-text.ts";
 /** 조립이 넘기는 것. sessionMiddleware, clientDist(빌드한 화면)는 테스트가 바꿔 넘긴다 */
 type AppDeps = { stream: PlayerStream; deployCommands: Express.Locals["deployCommands"]; restart?: Express.Locals["restart"]; sessionMiddleware?: RequestHandler; clientDist?: string };
 
-/** 신뢰하는 프록시를 설정한다(dashboard/client-ip). 내부 주소는 자동으로, 공인 IP의 원격 프록시는 DASHBOARD_TRUST_PROXY로 신뢰한다. 거부한 값과 필요 없는 값은 기동 로그용으로 돌려준다 */
+/** 신뢰하는 프록시를 설정한다(dashboard/client-ip). 내부 주소는 자동으로, 공인 IP의 원격 프록시는 DASHBOARD_TRUST_PROXY로 신뢰한다. 거부한 값과 필요 없는 값은 기동 로그용으로 반환한다 */
 function applyTrustProxy(app: App, value: string) {
   const { trust, accepted, inside, rejected } = trustProxy(value);
   app.set("trust proxy", (addr: string) => trust(addr));
@@ -282,7 +282,7 @@ function writeScope(file: string, scope: string) {
 
 /**
  * 대시보드를 연다: 인터넷 평문 공개 주소면 열지 않고, 열 주소를 정해(dashboard/bind-plan) 열고, 연 주소와 진단을 남긴다.
- * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 돌려준다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
+ * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 반환한다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
  */
 async function openDashboard(app: App, { scopeFile = SCOPE_FILE, container = inContainer(), certsDir = PROJECT.certs }: { scopeFile?: string; container?: boolean; certsDir?: string } = {}): Promise<Server[]> {
   const { url, port, host, allowPlaintext } = config.dashboard;
@@ -386,7 +386,7 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
   if (config.dashboard.devOrigin) log.warn(L.dashboard.devOriginAllowed());
 }
 
-/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 돌려준다. endSessions: 해당 사용자의 모든 로그인 세션을 끝내고 끝낸 수 */
+/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 반환한다. endSessions: 해당 사용자의 모든 로그인 세션을 끝내고 끝낸 수 */
 function startDashboard(bot: BotContext, { stream, deployCommands, restart }: AppDeps) {
   const sessionStore = new SqliteSessionStore();
   const app = createApp(bot, { stream, deployCommands, restart, sessionMiddleware: createSessionMiddleware({ store: sessionStore }) });

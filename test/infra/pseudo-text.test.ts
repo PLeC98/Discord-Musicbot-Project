@@ -21,7 +21,7 @@ test("글자 수가 그대로이고 ASCII만 남으며, 두 번 바꿔도 같다
   assert.equal(pseudoString(once), once);
 });
 
-test("pseudoText: 문자열, 배열, 일반 객체는 안쪽까지, 함수는 돌려준 값을, 그 밖의 값은 그대로", () => {
+test("pseudoText: 문자열, 배열, 일반 객체는 안쪽까지, 함수는 반환한 값을, 그 밖의 값은 그대로", () => {
   class Box {
     label = "상자";
   }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 재생 중 측정의 느린 추종. 100ms마다 순간 볼륨(400ms 블록)과 그 100ms의 샘플 피크를 넣으면 걸 정규화 게인(dB)을 돌려준다.
+// 재생 중 측정의 느린 추종. 100ms마다 순간 볼륨(400ms 블록)과 그 100ms의 샘플 피크를 넣으면 걸 정규화 게인(dB)을 반환한다.
 // 측정값(캐시 파일, 끝까지 재생하며 측정한 값)이 없는 소리에 쓴다. 곡 안의 조용한 부분과 큰 부분의 차이는 건드리지 않고 지금까지 들은 것의 통합 볼륨을 천천히 따라간다.
 
 const TARGET = -14;
@@ -148,7 +148,7 @@ class LoudnessFollower {
     this.gain = Math.max(RULES.minGain, start > 0 ? Math.min(start, RULES.maxBoost, this.#cap) : start);
   }
 
-  /** momentary: 순간 볼륨(LUFS), peak: 그 100ms의 샘플 피크(dBFS, 모르면 null). 깨진 값은 무음으로 본다. 돌려주는 값은 지금 걸 게인(dB) */
+  /** momentary: 순간 볼륨(LUFS), peak: 그 100ms의 샘플 피크(dBFS, 모르면 null). 깨진 값은 무음으로 본다. 반환하는 값은 지금 걸 게인(dB) */
   push(momentary: number, peak: number | null = null): number {
     const m = Math.min(Number.isFinite(momentary) ? momentary : -120, 20);
     const pk = peak !== null && Number.isFinite(peak) ? peak : null;

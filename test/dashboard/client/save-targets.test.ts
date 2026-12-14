@@ -34,7 +34,7 @@ test("고친 편집기만 탭 순서로 저장한다(올린 순서와 무관). �
   for (const one of off) one();
 });
 
-test("하나가 실패하면 거기서 멈추고 그 편집기를 돌려준다", async () => {
+test("하나가 실패하면 거기서 멈추고 그 편집기를 반환한다", async () => {
   const log: string[] = [];
   const off = [editor("settings", log), editor("autoplay", log, { ok: false }), editor("ai", log)];
   const failed = await saveAll(ORDER);

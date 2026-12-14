@@ -57,7 +57,7 @@ function validatorOf(headers: Record<string, unknown> = {}): string | null {
 
 /**
  * 청크 스트림의 Range 요청을 SafeUrl로(홉마다 가드, DNS 재조회). 판정은 첫 응답이 했으니 형식은 보지 않는다.
- * 2xx가 아니면 그 상태의 응답으로 돌려준다(청크 스트림이 4xx는 중단, 5xx는 재시도). 가드가 막으면 재시도하지 않는다
+ * 2xx가 아니면 그 상태의 응답으로 반환한다(청크 스트림이 4xx는 중단, 5xx는 재시도). 가드가 막으면 재시도하지 않는다
  */
 function guardedRanges(get: GuardedGet = SafeUrl.getStream): RangeFetch {
   return async (url, { headers, signal }) => {
@@ -229,7 +229,7 @@ function decrypting(key: Buffer, iv: Buffer): Transform {
 
 const wrongKey = (why: LogText) => permanent(L.link.hlsKeyMismatch({ detail: why }));
 
-// 판정할 만큼 모이기 전에 끝난 짧은 세그먼트. 암호문이 블록 단위로 다 왔고, 끝 패딩이 맞고, 세그먼트 전체가 컨테이너 형식에 맞아야 내보낼 평문을 돌려준다. 아니면 키 불일치 오류
+// 판정할 만큼 모이기 전에 끝난 짧은 세그먼트. 암호문이 블록 단위로 다 왔고, 끝 패딩이 맞고, 세그먼트 전체가 컨테이너 형식에 맞아야 내보낼 평문을 반환한다. 아니면 키 불일치 오류
 function shortSegment(front: Buffer, rest: Buffer, held: Buffer | null): Buffer | Error {
   if (rest.length || !held) return wrongKey(L.link.shortSegmentNotBlocks());
   const pad = paddingOf(held);

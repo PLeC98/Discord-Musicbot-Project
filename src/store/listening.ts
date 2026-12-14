@@ -153,7 +153,7 @@ const LINK_TITLE = "INSERT OR IGNORE INTO segment_items (target, item_key) VALUE
 type ItemsListener = (keys: string[]) => void;
 const itemsListeners = new Set<ItemsListener>();
 
-/** 재생 항목이나 곡 구간의 제목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 호출할 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 재생 항목이나 곡 구간의 제목이 새로 쓰이거나 음원 메타데이터를 받은 뒤 호출할 리스너를 붙인다(곡 정보 판정). 리스너의 오류는 쓰기에 번지지 않는다. 떼는 함수를 반환한다 */
 function onItemsChanged(fn: ItemsListener): () => void {
   itemsListeners.add(fn);
   return () => itemsListeners.delete(fn);
@@ -401,7 +401,7 @@ function deletePlays(guildId: string, ids: readonly string[]): number {
 type DeletedListener = () => void;
 const deletedListeners = new Set<DeletedListener>();
 
-/** 사람이 청취 기록을 지운 뒤 호출할 리스너를 붙인다(계산해 둔 리캡을 버린다). 리스너의 오류는 지우기에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 사람이 청취 기록을 지운 뒤 호출할 리스너를 붙인다(계산해 둔 리캡을 버린다). 리스너의 오류는 지우기에 번지지 않는다. 떼는 함수를 반환한다 */
 function onHistoryDeleted(fn: DeletedListener): () => void {
   deletedListeners.add(fn);
   return () => deletedListeners.delete(fn);

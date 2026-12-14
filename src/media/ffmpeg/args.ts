@@ -15,7 +15,7 @@ const RW_TIMEOUT_US = 6_000_000;
 type ArgsOptions = { file?: string | null; url?: string | null; hls?: boolean; seekMs?: number; inputSeekMs?: number; countSamples?: boolean; caps?: { segMaxRetry: boolean } | null };
 
 /**
- * 재생용 ffmpeg 인자 구성. 출력 대상(`pipe:1`)까지 포함한 완전한 인자를 돌려준다.
+ * 재생용 ffmpeg 인자 구성. 출력 대상(`pipe:1`)까지 포함한 완전한 인자를 반환한다.
  *
  * 입력은 셋 중 하나다.
  *  - `file`: 캐시 파일. `-ss`는 `-i` 앞(seek 가능해 빠름). Ogg만 읽는다(입력 필터)

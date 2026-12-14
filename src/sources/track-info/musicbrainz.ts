@@ -75,7 +75,7 @@ const retryAfter = (res: Response) => {
   return Number.isFinite(sec) && sec > 0 ? sec * 1000 : null;
 };
 
-/** read가 null을 돌려주면 없음 */
+/** read가 null을 반환하면 없음 */
 function judgeWith<T>(read: (body: unknown) => T | null) {
   return async (res: Response): Promise<Judged<Fetched<T>>> => {
     if (res.status === 503) return { value: { kind: "busy", retryAfterMs: retryAfter(res) }, error: null };

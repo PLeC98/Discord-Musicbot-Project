@@ -812,7 +812,7 @@ test("봇 내보내기: 재생 중이면 플레이어를 먼저 정리하고 나
   }
 });
 
-test("GET guilds: 봇이 있는 서버 중 사용자가 멤버인 곳만 돌려준다. 운영자도 멤버가 아니면 보이지 않는다", async () => {
+test("GET guilds: 봇이 있는 서버 중 사용자가 멤버인 곳만 반환한다. 운영자도 멤버가 아니면 보이지 않는다", async () => {
   noVoice();
   currentUser = { id: "u1", username: "tester" };
   currentMember = modMember();

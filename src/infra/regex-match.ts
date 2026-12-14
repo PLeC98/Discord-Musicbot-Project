@@ -3,7 +3,7 @@
 
 // 격자 필터(캐시 DB, 청취 기록 표)의 정규식을 워커 스레드에서 검사한다. 중첩 반복을 막아도 (\w+\s?)+$ 같은 패턴은 백트래킹이 끝없이 늘어날 수 있어
 // 음악 재생과 같은 이벤트 루프에서 돌리지 않는다. 제한 시간은 작업이 시작된 때부터 재고, 넘기면 스레드를 종료하고 대기 중인 작업은 새 스레드에서 이어 간다.
-// 실패도 결과로 돌려준다(로그 문구를 import하지 않아 조회 워커 안에서도 쓴다. 로그는 호출한 쪽이 남긴다)
+// 실패도 결과로 반환한다(로그 문구를 import하지 않아 조회 워커 안에서도 쓴다. 로그는 호출한 쪽이 남긴다)
 
 import { Worker } from "worker_threads";
 
@@ -80,7 +80,7 @@ function stop(one: Worker, detail: string | null) {
 }
 
 /**
- * rows의 각 행에서 sources 순서의 값이 모든 정규식(대소문자 무시)에 맞는 행의 인덱스를 돌려준다. 빈 값은 맞지 않는다.
+ * rows의 각 행에서 sources 순서의 값이 모든 정규식(대소문자 무시)에 맞는 행의 인덱스를 반환한다. 빈 값은 맞지 않는다.
  * signal이 취소되면 대기 중인 작업만 빼고 aborted로 끝낸다. 실행 중인 작업은 제한 시간 안에 끝나므로 그대로 둔다
  */
 function matchRegexes(sources: string[], rows: Array<Array<string | null>>, { timeoutMs = MATCH_TIMEOUT_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<MatchResult> {

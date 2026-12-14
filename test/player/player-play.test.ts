@@ -835,7 +835,7 @@ test("스트림이 실패해도 그사이 캐시 다운로드가 끝났으면 �
   );
 });
 
-test("스트림도 캐시도 안 되면 실패를 돌려주고 멈춘다", async () => {
+test("스트림도 캐시도 안 되면 실패를 반환하고 멈춘다", async () => {
   const p = h.makePlayer();
   p.currentTrack = yt("iiiiiiiiiii");
   behavior.stream = () => ({ url: "https://media.test/d", duration: 100 });
@@ -1524,7 +1524,7 @@ test("현재 곡이 없으면 대기열에서 꺼낸다", async () => {
   assert.equal(p.queue.length, 0);
 });
 
-test("현재 곡도 대기열도 없으면 실패 문장을 돌려준다", async () => {
+test("현재 곡도 대기열도 없으면 실패 문장을 반환한다", async () => {
   const p = h.makePlayer();
 
   const r = await playOnce(p);
@@ -1650,7 +1650,7 @@ test("끊긴 라이브를 다시 여는 사이에 플레이어가 버려지면 �
   h.dispose(p);
 });
 
-test("볼륨 정규화를 켠 서버에서 측정값이 있는 캐시 파일은 게인 탭이 처음부터 고정 게인을 돌려주고 리미터를 켠다", async () => {
+test("볼륨 정규화를 켠 서버에서 측정값이 있는 캐시 파일은 게인 탭이 처음부터 고정 게인을 반환하고 리미터를 켠다", async () => {
   const track = yt("nnnnnnnnnnn");
   h.seedCache("yt:nnnnnnnnnnn", track);
   const row = audioCache.lookupByAudioKey("yt:nnnnnnnnnnn");
@@ -1757,7 +1757,7 @@ test("라이브 ffmpeg의 종료 코드를 적는다. 신호로 죽으면 -1", a
   assert.equal(q.playback?.input?.exitCode, -1);
 });
 
-test("청크 스트림이 끊기면 캐시 전환을 먼저 묻고, 그 답을 청크 스트림에 돌려준다", async () => {
+test("청크 스트림이 끊기면 캐시 전환을 먼저 묻고, 그 답을 청크 스트림에 반환한다", async () => {
   const p = h.makePlayer({ as: SwitchAsked });
   const track = yt("z3zzzzzzzzz");
   p.currentTrack = track;

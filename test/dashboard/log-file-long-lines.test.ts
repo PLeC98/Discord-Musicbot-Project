@@ -101,7 +101,7 @@ for (const shift of [0, 1_000, 100_003]) {
     assert.deepEqual(shape(downloaded), visible);
   });
 
-  test(`긴 줄(첫 줄 +${shift}바이트): 검색은 긴 줄 바로 뒤의 줄을 정확히 돌려주고, 긴 줄 안의 글에는 걸리지 않는다`, async () => {
+  test(`긴 줄(첫 줄 +${shift}바이트): 검색은 긴 줄 바로 뒤의 줄을 정확히 반환하고, 긴 줄 안의 글에는 걸리지 않는다`, async () => {
     const { file, visible } = build(shift);
     const afterBig = visible.filter((one) => one.text.includes("after-big"));
     const found = await readLogPage(target(file), { limit: 2, filter: { q: "after-big" } });

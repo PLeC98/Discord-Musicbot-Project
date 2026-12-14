@@ -89,7 +89,7 @@ const adminRouter = express.Router();
 // 운영자 전용이다. 경로마다 따로 달지 않고 여기서 한 번에 건다(라우터를 어디에 붙이든 보호된다)
 adminRouter.use(requireOwner);
 
-// 봇, Node, 시스템 상태(봇 상태 탭). 목록은 쿼리의 구간만 돌려준다(list-window)
+// 봇, Node, 시스템 상태(봇 상태 탭). 목록은 쿼리의 구간만 반환한다(list-window)
 // 플레이어 행의 멤버 표시는 사용자의 서버 목록으로(3초마다 디스코드를 기다리지 않게 stale 목록을 쓰고 새로 받기는 뒤에서). 행을 받지 않으면 조회하지 않는다
 adminRouter.get("/status", async (req, res) => {
   const query = statusQueryOf(req.query);
@@ -151,7 +151,7 @@ adminRouter.post("/broadcast", async (req, res) => {
   const failed = results.length - sent;
   if (failed) log.warn({ sub: "admin" }, L.dashboard.announceSendFailed({ failed, total: results.length, causes: causesOf(results) }));
 
-  // 한 곳도 못 보낸 것을 성공으로 돌려주면 운영자가 보냈다고 믿는다. 일부 실패도 구분해 알린다.
+  // 한 곳도 못 보낸 것을 성공으로 응답하면 운영자가 보냈다고 믿는다. 일부 실패도 구분해 알린다.
   const total = client.guilds.cache.size;
   if (sent === 0) return sendProblem(res, total === 0 ? "announce-no-guilds" : "announce-failed", {}, { sentCount: sent, failedCount: failed, totalCount: total });
   return res.json({ success: true, sent, failed, total, partial: failed > 0 } satisfies BroadcastReply);
@@ -222,7 +222,7 @@ adminRouter.post("/intents/:name/enable", requireRecentLogin, async (req, res) =
 adminRouter.post("/redeploy-commands", async (req, res) => {
   const r = await req.app.locals.deployCommands({ force: true }); // 대시보드 버튼은 명시적 재배포라 해시가 같아도 등록한다
   if (r.ok) {
-    // 개수는 디스코드가 등록을 받고 돌려준 것이다
+    // 개수는 디스코드가 등록을 받고 반환한 것이다
     log.info({ sub: "admin" }, L.dashboard.commandsRedeployed({ count: r.count, toGuild: r.scope === "guild", guildId: r.guildId ?? null }));
     return res.json({ success: true, count: r.count, scope: r.scope, guildId: r.guildId, names: r.names } satisfies RedeployReply);
   }
@@ -238,7 +238,7 @@ adminRouter.post("/redeploy-commands", async (req, res) => {
 // 검사기가 있는 것만 고칠 수 있다. 새 설정을 열면서 검사를 빠뜨리는 일이 없게 한 벌로 묶는다
 const VALIDATORS: Record<string, (data: unknown) => RuleProblem[]> = { genres: genreConfig.validateGenres, status: statusConfig.validateStatus, ai: aiConfig.validateAi };
 const CONFIG_NAMES = Object.keys(VALIDATORS);
-// 저장할 형식으로 다듬기. 검사 전에 한 번(다듬은 값을 검사하고 저장한다). 응답이 저장한 문서를 돌려주므로 편집기에도 다듬은 값이 보인다
+// 저장할 형식으로 다듬기. 검사 전에 한 번(다듬은 값을 검사하고 저장한다). 응답이 저장한 문서를 담으므로 편집기에도 다듬은 값이 보인다
 const TIDIERS: Partial<Record<string, (data: unknown) => unknown>> = { genres: genreConfig.tidyGenres };
 
 // 자동재생 소스 편집기가 그릴 표. 어떤 종류가 있고, 무슨 필드를 받고, 지금 쓸 수 있는가.
@@ -400,7 +400,7 @@ adminRouter.post("/ai/judge/run", async (req, res) => {
   res.json(await assist.judgeTest(req.body?.data, cands, String(req.body?.genre || "rock")));
 });
 
-// 키를 입력하고 삭제한다. 쓰기 전용이고 최근 로그인이어야 한다. 적어 보낸 프로바이더만 바꾸고(빈 글이면 삭제한다), 돌려주는 것은 상태다. 로그에는 프로바이더 이름만 남긴다.
+// 키를 입력하고 삭제한다. 쓰기 전용이고 최근 로그인이어야 한다. 적어 보낸 프로바이더만 바꾸고(빈 글이면 삭제한다), 반환하는 것은 상태다. 로그에는 프로바이더 이름만 남긴다.
 // 키는 화면이 지금 적어 둔 설정(data: 주소, 리전)이 가리키는 곳에 묶는다. 그 설정을 저장해야 쓰인다
 adminRouter.put("/ai/keys", requireRecentLogin, (req, res) => {
   const keys: unknown = req.body?.keys;
@@ -588,7 +588,7 @@ adminRouter.get("/config/:name", (req, res) => {
   res.json({ name, data: documents.get(name) as Record<string, unknown>, revision: documents.revisionOf(name) } satisfies ConfigFile);
 });
 
-// 기본값을 돌려주기만 하고 저장하지 않는다
+// 기본값을 반환하기만 하고 저장하지 않는다
 adminRouter.get("/config/:name/default", (req, res) => {
   const { name } = req.params;
   if (!CONFIG_NAMES.includes(name) || !documents.isDocName(name)) return sendProblem(res, "config-not-found");

@@ -24,7 +24,7 @@ test("보고서를 켜고 환경 변수와 네트워크 인터페이스를 뺀�
   }
 });
 
-test("폴더를 만들지 못하면 이유를 돌려주고 보고서를 켜지 않는다", () => {
+test("폴더를 만들지 못하면 이유를 반환하고 보고서를 켜지 않는다", () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fatal-report-")), "a-file");
   fs.writeFileSync(file, "");
   const report = blank();

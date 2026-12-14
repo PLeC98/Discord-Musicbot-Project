@@ -153,7 +153,7 @@ function rowOf(one: NewRecord) {
   };
 }
 
-/** 한 행을 쓰고(로그, 통계) 듣는 쪽에 알린다. 쓴 행을 돌려준다 */
+/** 한 행을 쓰고(로그, 통계) 듣는 쪽에 알린다. 쓴 행을 반환한다 */
 function record(one: NewRecord, { maxBytes }: { maxBytes: number }): AiLogEntry {
   const row = rowOf(one);
   const t = one.tokens;
@@ -265,7 +265,7 @@ function earliestDay(): string | null {
 /** DB가 열려 있는가(스크립트, 테스트는 열지 않을 수 있다. 그때는 남기지 않는다) */
 const isOpen = () => aiLogDb.conn !== null;
 
-/** 새 행을 듣는다. 해제 함수를 돌려준다 */
+/** 새 행을 듣는다. 해제 함수를 반환한다 */
 function onRecorded(listener: (entry: AiLogEntry) => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);

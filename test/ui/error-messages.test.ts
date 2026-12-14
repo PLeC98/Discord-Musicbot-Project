@@ -47,7 +47,7 @@ test("classify: null/빈 입력은 unknown", () => {
   assert.equal(errorKind(""), "unknown-error");
 });
 
-test("getMessage: 모든 범주가 헤더 줄이 있는 안내를 돌려준다", () => {
+test("getMessage: 모든 범주가 헤더 줄이 있는 안내를 반환한다", () => {
   for (const [error] of CASES) {
     const out = errorMessage(KO, error);
     assert.ok(out.title.length > 0, out.topic);

@@ -11,7 +11,7 @@ const ZERO = Buffer.alloc(64 * 1024);
 
 /**
  * head, zeros 바이트의 0, 그다음 stream을 차례로 내보낸다. 스트림 정보(stats)는 청크 스트림의 것이다.
- * 돌려준 스트림을 파기하면 청크 스트림도 파기되고, 청크 스트림의 오류는 돌려준 스트림의 오류로 전달된다
+ * 반환한 스트림을 파기하면 청크 스트림도 파기되고, 청크 스트림의 오류는 반환한 스트림의 오류로 전달된다
  */
 function withLead<S extends Readable & { stats?(): unknown }>(stream: S, head: Buffer, zeros: number): Readable & Pick<S, "stats"> {
   async function* parts() {

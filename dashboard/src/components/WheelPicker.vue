@@ -161,7 +161,7 @@ function startTyping() {
   typing.value = true;
   void nextTick(() => field.value?.focus());
 }
-// 포커스를 먼저 휠로 돌려준다(스크롤 없이). 값을 넣은 뒤에 돌려주면 그 포커스가 휠이 미끄러져 돌아가는 것을 끊는다
+// 포커스를 먼저 휠로 되돌린다(스크롤 없이). 값을 넣은 뒤에 되돌리면 그 포커스가 휠이 미끄러져 돌아가는 것을 끊는다
 function commit() {
   if (!typing.value) return;
   typing.value = false;

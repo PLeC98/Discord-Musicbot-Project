@@ -103,7 +103,7 @@ function acoustidBlock(): AcoustidBlock | null {
 
 const acoustidOn = () => !!rejudge && acoustidBlock() === null;
 
-/** AcoustID를 쓸 수 있는지가 바뀌면 호출한다. 떼는 함수를 돌려준다 */
+/** AcoustID를 쓸 수 있는지가 바뀌면 호출한다. 떼는 함수를 반환한다 */
 function onAcoustidChanged(listener: (on: boolean) => void): () => void {
   acoustidListeners.add(listener);
   return () => acoustidListeners.delete(listener);
@@ -354,7 +354,7 @@ function startScan() {
   scan = { after: "", timer: setTimeout(scanStep, 0).unref() };
 }
 
-/** 기동. again: 조회 결과를 쓰는 항목을 다시 판정한다. chromaprint: ffmpeg에 소리 지문 출력이 있다. fingerprint: 테스트의 ffmpeg. 떼는 함수를 돌려준다 */
+/** 기동. again: 조회 결과를 쓰는 항목을 다시 판정한다. chromaprint: ffmpeg에 소리 지문 출력이 있다. fingerprint: 테스트의 ffmpeg. 떼는 함수를 반환한다 */
 function watchTrackLookups(again: (targets: string[], first: boolean) => void, { chromaprint = false, fingerprint }: { chromaprint?: boolean; fingerprint?: Run } = {}): () => void {
   rejudge = again;
   acoustidState.chromaprint = chromaprint;

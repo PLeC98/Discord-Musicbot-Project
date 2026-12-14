@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * 재생 인코딩 스레드. 메인(media/encode-pool)이 보낸 20ms PCM 프레임(f32le)에 볼륨 게인과 리미터를 걸어(media/limiter) Opus 패킷으로 돌려준다.
+ * 재생 인코딩 스레드. 메인(media/encode-pool)이 보낸 20ms PCM 프레임(f32le)에 볼륨 게인과 리미터를 걸어(media/limiter) Opus 패킷으로 반환한다.
  * 프레임마다 반드시 응답한다(패킷이든 오류든). 메인은 보낸 것과 받은 것으로 지연, 멈춤을 잰다.
  * 응답은 이벤트 루프 한 바퀴에 처리한 것을 모아 메시지 하나로 보낸다. 밀릴수록 배치가 커져 메인의 메시지 비용이 준다.
  * media/opus-encoder, media/limiter와 Node 내장만 import한다. logger를 import하면 이 스레드에 파일 출력이 없는 sink가 따로 생긴다(로그는 메인이 남긴다).
@@ -97,7 +97,7 @@ function encode(stream: Stream, frame: Frame) {
     stream.limiter.run(samples, stream.lastGain ?? frame.gain, frame.gain, frame.press);
     stream.lastGain = frame.gain;
     const packet = stream.encoder.encode(samples);
-    // encode가 돌려준 것은 WASM 힙의 복사본이라 그 ArrayBuffer를 그대로 넘겨도 된다
+    // encode가 반환한 것은 WASM 힙의 복사본이라 그 ArrayBuffer를 그대로 넘겨도 된다
     const owned = packet.byteOffset === 0 && packet.byteLength === packet.buffer.byteLength ? (packet.buffer as ArrayBuffer) : packet.buffer.slice(packet.byteOffset, packet.byteOffset + packet.byteLength);
     answer({ id: frame.id, seq: frame.seq, doneAt: doneAt(), startedAt, encodeMs: performance.now() - started, packet: owned as ArrayBuffer });
   } catch (error) {

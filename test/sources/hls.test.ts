@@ -16,7 +16,7 @@ import type { AudioStream, OpenOptions } from "../../src/sources/direct-open.ts"
 import * as SafeUrl from "../../src/infra/safe-url.ts";
 import { testText } from "../helpers/log-text.ts";
 
-// raw: 그대로 돌려줄 상태 코드와 헤더(구간을 어긋나게 주는 서버). 없으면 구간을 따르는 서버는 206과 Content-Range를 붙인다
+// raw: 그대로 반환할 상태 코드와 헤더(구간을 어긋나게 주는 서버). 없으면 구간을 따르는 서버는 206과 Content-Range를 붙인다
 type Reply = { body?: Buffer | string; status?: number; url?: string; honorsRange?: boolean; raw?: { status: number; headers: Record<string, string> } };
 
 /** 가짜 SafeUrl. routes의 값이 함수면 호출할 때마다 응답을 정한다. 4xx, 5xx는 SafeUrl처럼 status를 단 오류 */

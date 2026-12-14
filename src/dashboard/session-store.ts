@@ -129,7 +129,7 @@ class SqliteSessionStore extends Store {
     live.add(this);
   }
 
-  /** 세션이 끝나면(삭제, 정리, 절대 수명) 호출한다. 해제 함수를 돌려준다 */
+  /** 세션이 끝나면(삭제, 정리, 절대 수명) 호출한다. 해제 함수를 반환한다 */
   onEnded(fn: Ended) {
     this._listeners.add(fn);
     return () => void this._listeners.delete(fn);
@@ -273,7 +273,7 @@ class SqliteSessionStore extends Store {
     this._restoreMarker();
   }
 
-  // 기동 전 세션(이번 실행에서 처음 저장하지 않은 행)을 묘비로 막고 삭제할 것에 넣는다. 그 수를 돌려주고, 행을 읽지 못하면 null
+  // 기동 전 세션(이번 실행에서 처음 저장하지 않은 행)을 묘비로 막고 삭제할 것에 넣는다. 그 수를 반환하고, 행을 읽지 못하면 null
   _buryBooted(): number | null {
     let rows: Array<{ sid: string; data: string }>;
     try {
@@ -302,7 +302,7 @@ class SqliteSessionStore extends Store {
     this._retryTimer.unref();
   }
 
-  /** 삭제하지 못한 행을 다시 삭제하고 남은 수를 돌려준다 */
+  /** 삭제하지 못한 행을 다시 삭제하고 남은 수를 반환한다 */
   retryUnsaved() {
     if (this._bornHere) this._buryBooted();
     if ((this._unsaved.size || this._bornHere) && !this._wipesNext()) this._dropMarker();
@@ -529,7 +529,7 @@ class SqliteSessionStore extends Store {
     });
   }
 
-  /** 만료한 행을 삭제하고 그 수를 돌려준다. 로그인한 세션은 묘비를 남기고 끝났음을 알린다. 지난 묘비도 버린다 */
+  /** 만료한 행을 삭제하고 그 수를 반환한다. 로그인한 세션은 묘비를 남기고 끝났음을 알린다. 지난 묘비도 버린다 */
   prune(now = Date.now()) {
     if (this._unsaved.size) this.retryUnsaved();
     const gone = this._pruneStmt.all(now);

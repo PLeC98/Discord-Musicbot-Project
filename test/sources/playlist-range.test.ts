@@ -50,7 +50,7 @@ async function playlist(total: number, range: Range, unavailable?: Set<number>) 
   return { ...(await graphql.playlist("P", range, { query: fake.query })), calls: fake.calls };
 }
 
-test("스포티파이 재생목록: 요청한 만큼만 페이지를 나눠 받고 총 곡 수를 돌려준다", async () => {
+test("스포티파이 재생목록: 요청한 만큼만 페이지를 나눠 받고 총 곡 수를 반환한다", async () => {
   const r = await playlist(1000, { offset: 0, limit: 150 });
   assert.deepEqual(r.calls, [
     [0, 100],
@@ -141,7 +141,7 @@ test("스포티파이 인기곡: 통째로 받은 뒤 구간을 자른다", asyn
 
 // ── 유튜브 재생목록 ──
 
-test("유튜브 재생목록: 구간만 요청하고, 총 곡 수와 원본 기준 다음 위치를 돌려준다", async () => {
+test("유튜브 재생목록: 구간만 요청하고, 총 곡 수와 원본 기준 다음 위치를 반환한다", async () => {
   ytInfo = { title: "목록", playlist_count: 98, entries: [{ id: "a", title: "A" }, { id: "b", title: "B" }, null] };
   const r = await youtubeSource.getPlaylist("https://www.youtube.com/playlist?list=PLx", { offset: 50, limit: 3, exec });
   assert.ok(r);

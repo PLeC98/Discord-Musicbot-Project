@@ -29,7 +29,7 @@ const LABELS: Record<ServiceId, string> = { spotify: "Spotify", lastfm: "Last.fm
 // 키를 설정 객체에 올린 뒤 호출한다(봇 설정 초기화 포함)
 const listeners = new Set<(service: ServiceId) => void>();
 
-/** 그 서비스의 키가 설정 객체에 다시 올라가면 호출한다. 떼는 함수를 돌려준다 */
+/** 그 서비스의 키가 설정 객체에 다시 올라가면 호출한다. 떼는 함수를 반환한다 */
 function onServiceKeysChanged(listener: (service: ServiceId) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

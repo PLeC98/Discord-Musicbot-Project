@@ -92,7 +92,7 @@ function spawn() {
   return one;
 }
 
-// 워커를 끝내고 기다리던 조회를 모두 실패로 돌려준다
+// 워커를 끝내고 기다리던 조회를 모두 실패로 반환한다
 function stop(one: Worker, error: Error) {
   if (thread !== one) return;
   thread = null;

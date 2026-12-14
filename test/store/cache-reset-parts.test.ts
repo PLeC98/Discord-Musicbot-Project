@@ -48,7 +48,7 @@ test("캐시 DB의 표는 모두 선택 하나에 꼭 한 번 든다", () => {
   assert.equal(new Set(listed).size, listed.length, "겹치지 않는다");
 });
 
-test("선택한 것의 표만 비우고, 선택마다 비운 행 수를 돌려준다", async () => {
+test("선택한 것의 표만 비우고, 선택마다 비운 행 수를 반환한다", async () => {
   const ledger = await audioCache.resetCache(["ledger"]);
   assert.deepEqual(ledger.cleared, { ledger: 2 });
   assert.deepEqual([count("track_lookup"), count("source_checks"), count("sponsorblock_cache"), count("pinned_sources")], [0, 0, 1, 1]);

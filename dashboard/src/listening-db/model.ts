@@ -97,7 +97,7 @@ function changedField(fields: ListeningFields | undefined, column: string): stri
 
 type Where = { table: ListeningTable; key: string; column: string | null };
 
-/** 고친 것을 조작 목록으로 바꾼다. 조작마다 결과를 표시할 셀 위치를 함께 돌려준다 */
+/** 고친 것을 조작 목록으로 바꾼다. 조작마다 결과를 표시할 셀 위치를 함께 반환한다 */
 function opsOf(c: Changes): Array<{ op: ListeningOp; where: Where }> {
   const out: Array<{ op: ListeningOp; where: Where }> = [];
   for (const [target, one] of c.sets) out.push({ op: { op: "set", target, fields: one.fields, expect: one.expect }, where: { table: "tracks", key: target, column: Object.keys(one.fields)[0] ?? null } });

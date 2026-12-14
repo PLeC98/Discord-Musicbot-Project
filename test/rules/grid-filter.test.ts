@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert";
 import { FILTER_MAX, REGEX_MAX, foldCase, matchFilter, matchWords, parseFilter, parseWords, readValue, type ColumnKind } from "../../src/rules/grid-filter.ts";
 
-// 식을 읽어 values 중 맞는 값만 돌려준다
+// 식을 읽어 values 중 맞는 값만 반환한다
 function pick(kind: ColumnKind, expr: string, values: Array<string | number | null>) {
   const parsed = parseFilter(kind, expr);
   assert.ok(parsed?.ok, `읽혀야 한다: ${expr}`);

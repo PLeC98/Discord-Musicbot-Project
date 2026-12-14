@@ -20,7 +20,7 @@ after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
 const node = (code: string) => [process.execPath, ["-e", code]] as const;
 const base = { env: process.env, label: "테스트 도구", timeoutMs: 30_000 };
 
-test("종료 코드 0이면 모은 표준 출력을 돌려주고 넘긴 환경만 본다", async () => {
+test("종료 코드 0이면 모은 표준 출력을 반환하고 넘긴 환경만 본다", async () => {
   // 테스트 프로세스에는 있지만 넘기는 환경에서 뺀 변수는 도구에 없다
   process.env.TOOL_RUN_PARENT_ONLY = "p";
   const { TOOL_RUN_PARENT_ONLY: _dropped, ...env } = process.env;

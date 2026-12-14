@@ -116,7 +116,7 @@ test("세션 미들웨어 앞에서 응답하는 /api의 공개 경로(로그인
     assert.equal((await at("/API/LOGIN-BACKGROUND")).status, 429);
   }));
 
-/** 원시 소켓으로 요청을 보내고, 수신한 응답 문자열과 서버가 연결을 닫았는지를 돌려준다 */
+/** 원시 소켓으로 요청을 보내고, 수신한 응답 문자열과 서버가 연결을 닫았는지를 반환한다 */
 async function raw(port: number, head: string, body = "", { waitMs = 1500 } = {}) {
   const socket = net.connect(port, "127.0.0.1");
   await once(socket, "connect");

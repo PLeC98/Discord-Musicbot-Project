@@ -35,7 +35,7 @@ import { asText, isLogText, logTextError, type LogText } from "../infra/log/log-
 import { L } from "../infra/log/text.ts";
 
 type Splicer = InstanceType<typeof AudioSplicer>;
-// 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
+// 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 반환한다)
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
 // clock: ffmpeg가 매기는 시각과 startedAtMs의 관계(rules/seek-index의 Clock). 없으면 stream.
@@ -295,7 +295,7 @@ function adWaitMs(error: unknown, availableAt: number | null | undefined, now: n
 
 async function openStreamOnce<R>(o: InputOptions<R>, streamInfo: StreamInfo, hooks: Hooks): Promise<OpenedStream | null> {
   // 곡의 platform이 아니라 서술자를 본다. AnimeThemes처럼 출처 이름을 platform에
-  // 쓰면서 음원을 직접 받는 곡이 있다(streamUrl.getStream이 direct 서술자를 돌려준다).
+  // 쓰면서 음원을 직접 받는 곡이 있다(streamUrl.getStream이 direct 서술자를 반환한다).
   if (streamInfo.platform === "direct") return openDirect(o, streamInfo.url, hooks);
 
   const { url } = streamInfo;
@@ -396,7 +396,7 @@ async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Pro
 
 /**
  * 먼 위치: 첫 응답의 앞부분으로 형식을 보고(media/seek-start의 seekDirect) 목표 앞 위치부터 Range로 받는다. 헤더(mp4는 0 포함)를 앞에 붙인다.
- * 이 경로로 못 열면 첫 응답을 돌려준다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다
+ * 이 경로로 못 열면 첫 응답을 반환한다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다
  */
 async function seekIntoDirect<R>(o: InputOptions<R>, read: { first: Readable; head: Buffer }, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
   const { first, head } = read;
@@ -515,7 +515,7 @@ async function rereadFaststart<R>(o: InputOptions<R>, url: string, totalBytes: n
 
 /**
  * 본문 앞 bytes 바이트를 읽고 되돌려 넣는다(본문은 그대로 이어 읽을 수 있다). ms 안에 다 오지 않으면 온 만큼.
- * 본문이 그 안에서 끝났으면 되돌릴 수 없어 읽은 것을 담은 새 본문을 돌려준다
+ * 본문이 그 안에서 끝났으면 되돌릴 수 없어 읽은 것을 담은 새 본문을 반환한다
  */
 async function peekHead(body: Readable, bytes: number, ms: number): Promise<{ head: Buffer; first: Readable }> {
   const parts: Buffer[] = [];

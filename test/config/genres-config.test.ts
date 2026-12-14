@@ -77,7 +77,7 @@ test("emoji 필드에 이모지가 아닌 값이 있으면 읽을 때 걸린다"
   assert.match(err.message, /이모지/);
 });
 
-test("defaults와 genres를 함께 돌려준다", () => {
+test("defaults와 genres를 함께 반환한다", () => {
   write("genres", { defaults: { prefetchCount: 2 }, genres: { pop: { label: "팝", sources: [{ type: "keyword", keywords: ["a"] }] } } });
   const cfg = genreConfig.genres();
   assert.deepEqual(Object.keys(cfg.genres), ["pop"]);

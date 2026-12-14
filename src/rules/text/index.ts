@@ -37,7 +37,7 @@ function errorText(error: unknown): string | LogText {
   return problem.code === "plain" ? String(problem.params?.text ?? "") : ruleLogText(problem);
 }
 
-/** 소스 종류의 이름(로그 언어). 모르는 종류면 type을 돌려준다 */
+/** 소스 종류의 이름(로그 언어). 모르는 종류면 type을 반환한다 */
 const logSourceLabel = (type: string) => ruleTextFor(logLanguage()).sources[type]?.label ?? type;
 
 export { ruleTextFor, missingRuleText, logRuleLine, ruleLogText, ruleError, errorText, logSourceLabel };

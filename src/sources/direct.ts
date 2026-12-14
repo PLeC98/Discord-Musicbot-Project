@@ -18,7 +18,7 @@ import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 /**
- * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 돌려주기 전에, 아니면 나중에 호출한다. 없으면 헤더만 보고 끊는다.
+ * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 반환하기 전에, 아니면 나중에 호출한다. 없으면 헤더만 보고 끊는다.
  * net은 테스트가 가짜를 넘기는 곳
  */
 type InfoOptions = { tags?: (track: DirectTrack, tags: FileTags) => void; net?: StreamNet };

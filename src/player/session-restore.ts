@@ -59,7 +59,7 @@ type Registry = Pick<PlayerSeats, "has" | "set">;
  * 기동 시 저장된 재생 세션을 복원한다. /join으로만 이어 듣게 남긴 세션(/leave, 혼자 남아 나감)은 두고 붙지 않는다.
  * skip: 이번 기동은 복원하지 않는다(짧게 끊긴 실행이 이어졌다). 세션은 남긴다.
  * cpus: 이 프로세스가 쓸 수 있는 CPU 수. 동시에 복원할 서버 수를 정하는 데 쓴다
- * 복원을 시도한 서버 ID를 돌려준다(복원했든 못 했든. skip이면 빈 목록). 이어받기(voiceAdopt)가 이 서버들은 건드리지 않는다
+ * 복원을 시도한 서버 ID를 반환한다(복원했든 못 했든. skip이면 빈 목록). 이어받기(voiceAdopt)가 이 서버들은 건드리지 않는다
  */
 async function restoreSessions(client: Client, players: Registry, PlayerCtor: PlayerClass, { skip = false, cpus = os.availableParallelism() }: { skip?: boolean; cpus?: number } = {}) {
   const all = sessions().loadAll();

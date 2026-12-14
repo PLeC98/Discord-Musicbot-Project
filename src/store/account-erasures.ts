@@ -58,7 +58,7 @@ function write(dir: string, data: Erasures) {
   ownerOnly(file);
 }
 
-/** 큐와 묘비를 읽어 고친 뒤 쓴다. change가 돌려준 값을 돌려준다 */
+/** 큐와 묘비를 읽어 고친 뒤 쓴다. change가 반환한 값을 반환한다 */
 function update<T>(dir: string, change: (data: Erasures) => T): T {
   const data = read(dir);
   const out = change(data);
@@ -72,7 +72,7 @@ function keyOf(userId: string): { key: string; keyId: string } {
   return { key: crypto.createHmac("sha256", key).update(userId).digest("hex"), keyId: id };
 }
 
-/** 삭제를 큐에 넣고 묘비를 단다. 이미 진행 중이면 그것을 돌려준다 */
+/** 삭제를 큐에 넣고 묘비를 단다. 이미 진행 중이면 그것을 반환한다 */
 function enqueue(dir: string, userId: string, via: PendingErasure["via"], at: number): PendingErasure {
   return update(dir, (data) => {
     const found = data.pending.find((one) => one.userId === userId);

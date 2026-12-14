@@ -44,7 +44,7 @@ const joined = (parts: readonly Part[], separator: string) =>
     .filter(Boolean)
     .join(separator);
 
-/** 합친 설명이 디스코드 상한(OPTION_MAX)을 넘으면, 줄일 수 있는 필드들을 글자 수 기준 같은 수위까지 줄여 돌려준다 */
+/** 합친 설명이 디스코드 상한(OPTION_MAX)을 넘으면, 줄일 수 있는 필드들을 글자 수 기준 같은 수위까지 줄여 반환한다 */
 function fitParts(parts: readonly Part[], separator: string): Part[] {
   const length = joined(parts, separator).length;
   if (length <= OPTION_MAX) return [...parts];

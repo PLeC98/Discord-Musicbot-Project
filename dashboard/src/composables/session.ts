@@ -57,7 +57,7 @@ export function announceSignedIn(): void {
   channel.close();
 }
 
-/** 다른 창에서 로그인을 마치면 호출한다. 떼는 함수를 돌려준다 */
+/** 다른 창에서 로그인을 마치면 호출한다. 떼는 함수를 반환한다 */
 export function onSignedIn(listener: () => void): () => void {
   const channel = new BroadcastChannel(CHANNEL);
   channel.onmessage = (event: MessageEvent) => {

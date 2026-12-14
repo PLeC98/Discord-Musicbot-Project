@@ -24,7 +24,7 @@ const pages = new AsyncLocalStorage<string>();
 /** 지금 실행 문맥에서 yt-dlp가 시청 페이지를 남길 폴더. withWatchPage 문맥 밖이면 null(남기지 않는다) */
 const pagesDir = (): string | null => pages.getStore() ?? null;
 
-/** 시청 페이지를 남기게 하고 fn을 돌린 뒤 페이지를 읽어 돌려준다. 남긴 파일은 성공, 실패와 상관없이 지운다 */
+/** 시청 페이지를 남기게 하고 fn을 돌린 뒤 페이지를 읽어 반환한다. 남긴 파일은 성공, 실패와 상관없이 지운다 */
 async function withWatchPage<T>(fn: () => Promise<T>): Promise<{ result: T; page: PageFacts | null }> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-pages-"));
   try {

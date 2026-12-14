@@ -27,7 +27,7 @@ after(() => {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const requested = (over: Record<string, unknown> = {}) => json({ status: "ok", user: { apikey: "linked-key", link: { code: "AB12-CD34", url: "https://acoustid.org/link?code=AB12-CD34", expires: new Date(Date.now() + 60_000).toISOString(), ...over } } });
-// 가짜 AcoustID: 연결 요청과, states를 차례로 돌려주는 연결 상태 조회
+// 가짜 AcoustID: 연결 요청과, states를 차례로 반환하는 연결 상태 조회
 function serve(states: string[], request = requested()) {
   const asked: string[] = [];
   acoustid.useFetch((async (input: string | URL | Request) => {

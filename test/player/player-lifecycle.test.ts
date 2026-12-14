@@ -1586,7 +1586,7 @@ test("일시정지해 둔 동안은 자동재생 곡을 미리 고르지 않는�
   h.dispose(p);
 });
 
-test("음성에 붙지 못하면 play는 넘기거나 세지 않고 voice-failed를 돌려주고, 세션을 남긴 채 플레이어를 버린다. 음성 복구 중이면 붙지 않는다", async () => {
+test("음성에 붙지 못하면 play는 넘기거나 세지 않고 voice-failed를 반환하고, 세션을 남긴 채 플레이어를 버린다. 음성 복구 중이면 붙지 않는다", async () => {
   const p = h.makePlayer({ connected: false });
   behavior.connect = () => {
     throw codedError("voice-failed", testText("음성 채널에 붙지 못했습니다"));
@@ -1660,7 +1660,7 @@ test("대기열 조작: 빼기, 옮기기", () => {
   assert.deepEqual(calls.sink, ["onMove", "onRemoveAt", "onReplace", "onClearQueue"]);
 });
 
-test("대기열 여러 곡 빼기: 준 차례와 상관없이 대기열 차례로 돌려주고, 로그는 한 줄", () => {
+test("대기열 여러 곡 빼기: 준 차례와 상관없이 대기열 차례로 반환하고, 로그는 한 줄", () => {
   const p = h.makePlayer();
   const [a, b, c, d] = ["c1ccccccccc", "c2ccccccccc", "c3ccccccccc", "c4ccccccccc"].map((id) => yt(id, { duration: 10 }));
   p.currentTrack = yt("c0ccccccccc", { duration: 5 });
@@ -2279,7 +2279,7 @@ test("여는 중에 받은 넘기기: 앞 세대(실패해 다른 곡을 연 것
   h.dispose(p);
 });
 
-// 연 곡을 소리가 나는 것으로 두고, 다음 여는 중을 SponsorBlock 응답에서 붙잡는다(commitPlaying이 기다린다). 놓아주는 함수를 돌려준다
+// 연 곡을 소리가 나는 것으로 두고, 다음 여는 중을 SponsorBlock 응답에서 붙잡는다(commitPlaying이 기다린다). 놓아주는 함수를 반환한다
 async function soundingThenHeld(p: Player, track: QueuedTrack) {
   p.currentTrack = track;
   await p.play(0);
@@ -2390,7 +2390,7 @@ test("여는 중 이전 곡을 눌렀는데 열지 못해 일시정지해 뒀으
   assert.deepEqual(p.previousTracks, [], "기록에 열지 못한 곡을 더하지 않는다");
 });
 
-test("종료 중이라 음성에 붙지 않았으면 play는 bot-shutting-down을 돌려주고 곡을 그대로 둔다(알리지도, 실패로 세지도, 넘기지도, 정리하지도 않는다)", async () => {
+test("종료 중이라 음성에 붙지 않았으면 play는 bot-shutting-down을 반환하고 곡을 그대로 둔다(알리지도, 실패로 세지도, 넘기지도, 정리하지도 않는다)", async () => {
   const p = h.makePlayer({ connected: false });
   behavior.connect = () => {
     throw codedError("bot-shutting-down", testText("종료 중"));

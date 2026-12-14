@@ -225,7 +225,7 @@ test("빈 공간 자동 회수로 전환하는 VACUUM이 실패해도(디스크 
   again.close();
 });
 
-test("VACUUM이 쓰다 실패해도 그만큼 커진 -wal을 비워 줄인다(디스크 공간이 부족할 때 공간을 돌려준다)", async () => {
+test("VACUUM이 쓰다 실패해도 그만큼 커진 -wal을 비워 줄인다(디스크 공간이 부족할 때 공간을 반환한다)", async () => {
   const { DbFile } = await import("../../src/store/sqlite.ts");
   const spec = (autoVacuum?: "INCREMENTAL") => ({ label: testText("테스트 DB"), fileName: "w.db", version: 1, synchronous: "NORMAL" as const, onMismatch: { lost: testText("없음") }, autoVacuum, createTables: (db: Database.Database) => void db.exec("CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, blob BLOB)") });
   const file = path.join(dir, "grown.db");

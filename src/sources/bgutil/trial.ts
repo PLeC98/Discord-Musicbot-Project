@@ -79,7 +79,7 @@ async function trialRun(serverDir: string, expected: string): Promise<TrialResul
     return (result = { ok: false, reason: L.bgutil.trialNoAnswer({ seconds: READY_MS / 1000, last }) });
   } finally {
     await shutDown(child);
-    // 안에서 돌려준 객체가 곧 result라 새로 만들지 않고 고친다
+    // 안에서 반환한 객체가 곧 result라 새로 만들지 않고 고친다
     if (!result.ok && stderr.trim()) result.reason = L.bgutil.trialWithOutput({ reason: result.reason, output: stderr.trim().split("\n").slice(-3).join(" / ") });
   }
 }

@@ -213,7 +213,7 @@ test("하이라이트: 지점이 없으면 거절, 있으면 그 위치로(원�
   assert.deepEqual(p.calls, ["seek:42500:highlight"]);
 });
 
-test("볼륨: 0 ~ 125 정수만 받고 변경 전후 볼륨을 돌려준다", async () => {
+test("볼륨: 0 ~ 125 정수만 받고 변경 전후 볼륨을 반환한다", async () => {
   for (const bad of [-1, 126, 5.5, NaN, "50"]) assert.equal(codeOf(await controls.volume(fakePlayer(), DJ, bad)), "bad-volume", String(bad));
   assert.deepEqual(await controls.volume(fakePlayer(), DJ, 80), { ok: true, before: 50, level: 80 });
   assert.deepEqual(await controls.volume(fakePlayer(), DJ, 125), { ok: true, before: 50, level: 125 });

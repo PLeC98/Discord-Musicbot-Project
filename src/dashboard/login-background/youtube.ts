@@ -28,7 +28,7 @@ type Info = { width?: number; height?: number; vcodec?: string; duration?: numbe
 /** 다운로드한 파일의 이름(정보 파일, 다운로드 중인 파일은 뺀다) */
 const downloaded = (folder: string, base: string) => fs.readdirSync(folder).find((name) => name.startsWith(`${base}.`) && !name.endsWith(".info.json") && !name.endsWith(".part") && !name.endsWith(".ytdl"));
 
-/** 영상만, 짧은 변 res 이하에서 가장 좋은 것을 folder/base.확장자로 다운로드하고, 다운로드한 파일과 yt-dlp가 적은 정보를 돌려준다 */
+/** 영상만, 짧은 변 res 이하에서 가장 좋은 것을 folder/base.확장자로 다운로드하고, 다운로드한 파일과 yt-dlp가 적은 정보를 반환한다 */
 async function fetchVideo(url: string, folder: string, base: string, res: number, signal: AbortSignal): Promise<{ file: string; info: Info }> {
   for (const name of fs.readdirSync(folder)) if (name.startsWith(`${base}.`)) fs.rmSync(path.join(folder, name), { force: true });
   const room = store.room();

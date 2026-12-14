@@ -9,7 +9,7 @@ type Cookie = { name: string; value: string; attrs: string };
 function cookieJar() {
   const jar = new Map<string, Cookie>();
   return {
-    /** 응답이 붙인 쿠키들을 보관한다. 그 응답이 붙인 것(삭제 포함)을 돌려준다 */
+    /** 응답이 붙인 쿠키들을 보관한다. 그 응답이 붙인 것(삭제 포함)을 반환한다 */
     take(res: Response): Cookie[] {
       const set = res.headers.getSetCookie().map((line) => {
         const [pair, ...rest] = line.split(";");

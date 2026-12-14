@@ -100,7 +100,7 @@ function fingerprintOf(body: Buffer) {
   return crypto.createHash("sha1").update(head).update(body).digest("hex").toUpperCase();
 }
 
-/** armored 공개 키에서 첫 공개 키 패킷(v4 RSA)을 읽고, 그 지문이 fingerprint(공백 무시)와 같을 때만 돌려준다 */
+/** armored 공개 키에서 첫 공개 키 패킷(v4 RSA)을 읽고, 그 지문이 fingerprint(공백 무시)와 같을 때만 반환한다 */
 function pinnedKey(armored: string, fingerprint: string): PinnedKey {
   const want = fingerprint.replace(/\s/g, "").toUpperCase();
   const packet = packetsOf(dearmor(armored)).find((one) => one.tag === TAG.publicKey);

@@ -24,7 +24,7 @@ function inHorizontalScroller(el: Element | null): boolean {
 
 /**
  * open: 사이드 드로어가 열렸는지. drawer: 사이드 드로어 면(폭을 잰다). enabled: 지금 사이드 드로어를 쓰는 화면인지(휴대폰).
- * 돌려주는 drag는 드래그하는 동안의 연 정도(아니면 null). 화면은 drag ?? (open ? 1 : 0)으로 그린다
+ * 반환하는 drag는 드래그하는 동안의 연 정도(아니면 null). 화면은 drag ?? (open ? 1 : 0)으로 그린다
  */
 export function useDrawerSwipe(open: Ref<boolean>, drawer: Ref<HTMLElement | null>, enabled: () => boolean) {
   const drag = ref<number | null>(null);

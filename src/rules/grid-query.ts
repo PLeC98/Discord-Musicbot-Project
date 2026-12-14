@@ -82,7 +82,7 @@ function gridQueryOf(search: URLSearchParams, columns: readonly string[], pageMa
   return { ok: true, query: { filters, q: q ?? "", sort, offset, limit } };
 }
 
-// 행 하나를 검사하는 함수를 만든다. 정규식 필터는 빼서 따로 돌려준다
+// 행 하나를 검사하는 함수를 만든다. 정규식 필터는 빼서 따로 반환한다
 function matcherOf<R>(spec: GridSpec<R>, query: GridQuery): { ok: true; matches: (row: R) => boolean; regexes: Array<{ column: string; source: string }> } | GridRefusal {
   const errors: GridProblem[] = [];
   const filters: Array<{ column: string; filter: Filter }> = [];

@@ -161,7 +161,7 @@ function queryOf(search: URLSearchParams): { ok: true; query: TrackCacheQuery } 
 }
 
 type Read = { ok: true; page: TrackCachePage } | Refusal;
-/** 표 하나의 구간을 읽는다. 필터, 정렬은 메모리에서 한다. signal이 취소되면(연결이 닫힘) 정규식을 검사하지 않고 null을 돌려준다 */
+/** 표 하나의 구간을 읽는다. 필터, 정렬은 메모리에서 한다. signal이 취소되면(연결이 닫힘) 정규식을 검사하지 않고 null을 반환한다 */
 async function read(query: TrackCacheQuery): Promise<Read>;
 async function read(query: TrackCacheQuery, options: { signal: AbortSignal }): Promise<Read | null>;
 async function read(query: TrackCacheQuery, { signal }: { signal?: AbortSignal } = {}): Promise<Read | null> {

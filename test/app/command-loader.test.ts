@@ -21,7 +21,7 @@ let hashSeq = 0;
 const freshHashPath = () => path.join(tmpDir, `hash-${hashSeq++}.json`);
 after(() => fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5 }));
 
-// 등록 요청 가짜. 보낸 정의의 이름을 등록한 것으로 돌려준다
+// 등록 요청 가짜. 보낸 정의의 이름을 등록한 것으로 반환한다
 const echo: PutCommands = async (_route, body) => fake<RESTPutAPIApplicationCommandsResult>(body.map((c) => ({ name: c.name, id: `id-${c.name}` })));
 // 등록된 목록 읽기 가짜(등록을 건너뛴 기동). getImpl을 바꿔 실패를 낸다
 let getImpl: GetCommands = async () => definitions().map((c) => ({ name: c.name, id: `got-${c.name}` }));
@@ -258,7 +258,7 @@ test("서버에 등록할 때 남은 전역 명령은 지우지 않고 알린다
   assert.ok(sink.buffer.slice(from).some((e) => e.level === "warn" && e.text.includes("--clear-global")));
 });
 
-test("clearCommands: 빈 목록으로 등록해 비우고, 실패는 던지지 않고 돌려준다", async () => {
+test("clearCommands: 빈 목록으로 등록해 비우고, 실패는 던지지 않고 반환한다", async () => {
   const { clearCommands } = await import("../../src/app/command-loader.ts");
   putCalls = [];
   assert.deepEqual(await clearCommands(null, put), { ok: true });

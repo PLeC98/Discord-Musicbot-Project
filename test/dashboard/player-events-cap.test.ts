@@ -62,7 +62,7 @@ async function until(ok: () => boolean, what: string, limitMs = 5000) {
     await settle(5);
   }
 }
-// 연결을 열고 응답 상태 코드(429는 곧바로 온다)와 연결 끊기 함수를 돌려준다
+// 연결을 열고 응답 상태 코드(429는 곧바로 온다)와 연결 끊기 함수를 반환한다
 function connect() {
   const controller = new AbortController();
   const status = fetch(`${base}/api/guilds/events`, { signal: controller.signal }).then(

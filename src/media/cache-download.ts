@@ -216,7 +216,7 @@ class TrackDownloader {
   }
 
   /**
-   * 곡의 캐시 파일을 다운로드하고 그 경로를 돌려준다. 이미 있으면 그 경로, 다운로드 중이면 그 다운로드를 기다린다.
+   * 곡의 캐시 파일을 다운로드하고 그 경로를 반환한다. 이미 있으면 그 경로, 다운로드 중이면 그 다운로드를 기다린다.
    *
    * 다운로드 전에 음원 주소부터 정한다. 캐시 키가 곧 파일 경로인데, 스포티파이는 유튜브 매칭을 찾아야
    * 키가 정해진다. 그 검색을 다운로드 도중에 하면 파일이 요청 키 경로에 저장되고 DB 행도 안 남아,
@@ -445,7 +445,7 @@ class TrackDownloader {
    *
    * yt-dlp는 출력 템플릿의 확장자를 벗기지 않고 `.info.json`을 덧붙이므로 `<파일>.info.json`이
    * 되지만, 버전에 따라 확장자를 바꾼 형태로 쓸 수도 있어 둘 다 본다.
-   * 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 돌려준다.
+   * 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 반환한다.
    */
   _takeInfoJson(filepath: string): { title: string | null; durationSec: number | null; version: string | null; formatId?: string | null; protocol?: string | null; acodec?: string | null } {
     const candidates = [`${filepath}.info.json`, filepath.replace(/\.opus$/, "") + ".info.json"];
@@ -503,7 +503,7 @@ class TrackDownloader {
   }
 
   /**
-   * 이 곡의 캐시 파일. 다운로드가 끝난 것만 돌려준다(키 경로에 있고, 비어 있지 않고, 다운로드 중이 아님). 없으면 null.
+   * 이 곡의 캐시 파일. 다운로드가 끝난 것만 반환한다(키 경로에 있고, 비어 있지 않고, 다운로드 중이 아님). 없으면 null.
    * 다운로드는 임시 파일에 쓰고 끝나면 옮기므로 키 경로에 있으면 다운로드가 끝난 것이다. 다운로드 중 확인은 그래도 한 번 더 본다.
    * 음원 주소가 아직 없으면(스포티파이가 영상을 찾기 전) 키도 없어 null이다.
    */

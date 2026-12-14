@@ -20,7 +20,7 @@ after(() => fs.rmSync(DIR, { recursive: true, force: true }));
 const at = (name: string) => path.join(DIR, name);
 const idx = (args: string[], flag: string) => args.indexOf(flag);
 
-/** ffmpeg를 돌려 표준 출력 바이트 수와 종료 코드를 돌려준다. input은 표준 입력으로 넘긴다 */
+/** ffmpeg를 돌려 표준 출력 바이트 수와 종료 코드를 반환한다. input은 표준 입력으로 넘긴다 */
 function run(args: string[], input?: Buffer): Promise<{ code: number | null; bytes: number }> {
   return new Promise((resolve) => {
     let child;

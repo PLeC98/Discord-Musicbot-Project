@@ -111,7 +111,7 @@ class AudioSplicer extends Readable {
     }
   }
 
-  // 상태마다 한 걸음씩 뗀다. 걸음은 계속할지(true) 멈출지(false. 기다리거나 받는 쪽이 찼다)를 돌려준다
+  // 상태마다 한 걸음씩 뗀다. 걸음은 계속할지(true) 멈출지(false. 기다리거나 받는 쪽이 찼다)를 반환한다
   _pump() {
     while (!this.destroyed) {
       const go = this.switched ? this._stepSwitched() : this.b && this.emitted >= this.switchAtBytes ? this._stepFade(this.b) : this._stepPlain();

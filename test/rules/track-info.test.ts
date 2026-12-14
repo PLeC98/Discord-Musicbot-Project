@@ -556,7 +556,7 @@ test('"X가 부른 가수 - 곡"은 부른 사람을 확인할 수 없는 커버
   assert.deepEqual([pronoun.kind, pronoun.title], ["song", "니가 부르는 나의 이름"]);
 });
 
-// 지어낸 녹음 목록으로 판정 문맥의 recorded 를 흉내 낸다: [가수, 곡, 발매일] 이 있으면 물은 문자열 중 그 가수와 곡으로 시작하는 앞부분을 돌려준다
+// 지어낸 녹음 목록으로 판정 문맥의 recorded 를 흉내 낸다: [가수, 곡, 발매일] 이 있으면 물은 문자열 중 그 가수와 곡으로 시작하는 앞부분을 반환한다
 const recordedFrom =
   (...recs: Array<[string, string, string?]>): JudgeContext["recorded"] =>
   (name, title) => {

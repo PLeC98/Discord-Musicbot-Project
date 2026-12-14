@@ -101,8 +101,8 @@ export function koMatch(text: string, query: string): boolean {
 }
 
 /**
- * text에서 query가 맞은 구간 [시작, 끝) 목록을 돌려준다(koMatch와 같은 규칙, 겹치지 않게 앞에서부터). 맞은 글자를 강조할 때 쓴다.
- * 정규화하면 글자 수가 바뀌는 문자열(NFC로 합쳐지는 자모 등)은 위치를 되짚을 수 없어 빈 목록을 돌려준다
+ * text에서 query가 맞은 구간 [시작, 끝) 목록을 반환한다(koMatch와 같은 규칙, 겹치지 않게 앞에서부터). 맞은 글자를 강조할 때 쓴다.
+ * 정규화하면 글자 수가 바뀌는 문자열(NFC로 합쳐지는 자모 등)은 위치를 되짚을 수 없어 빈 목록을 반환한다
  */
 export function koRanges(text: string, query: string): Range[] {
   const q = tidy(query.trim());

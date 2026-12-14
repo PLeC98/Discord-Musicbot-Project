@@ -401,7 +401,7 @@ const loadingMore = ref(false);
 const queueBoxRef = ref<HTMLElement | null>(null);
 // 더 있는 쪽 끝 반 줄(32px)을 흐리게 한다
 const queueFade = useScrollFade(queueBoxRef, () => true, 32);
-// 조작 응답도 상태를 통째로 돌려주므로 모든 호출에 창 크기를 담아 보낸다. 안 그러면 목록이 접힌다.
+// 조작 응답도 상태를 통째로 담으므로 모든 호출에 창 크기를 담아 보낸다. 안 그러면 목록이 접힌다.
 const qs = () => `?queue=${loadedCount.value}`;
 
 const showStopConfirm = ref(false);
@@ -565,7 +565,7 @@ function togglePause() {
   void send("pause", "pause", undefined, P.failed.pause);
 }
 
-// 반복도 먼저 바꿔 보여 준다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 돌려준 상태가 정한다
+// 반복도 먼저 바꿔 보여 준다. 다음 모드는 디스코드 반복 버튼과 같은 순환(rules/loop-cycle)이고, 정할 값은 서버가 반환한 상태가 정한다
 function cycleLoop() {
   if (isBusy("loop")) return;
   const mode = nextLoopMode(player.value.loop ?? "off");
@@ -586,7 +586,7 @@ const {
   },
 );
 
-// 정지는 응답을 기다리고 서버가 돌려준 상태를 쓴다. 봇이 나가 음성 필드도 바뀌므로 한 번 더 읽는다
+// 정지는 응답을 기다리고 서버가 반환한 상태를 쓴다. 봇이 나가 음성 필드도 바뀌므로 한 번 더 읽는다
 async function doStop() {
   showStopConfirm.value = false;
   if (await send("stop", "stop", undefined, T.failed.stop)) void refresh();

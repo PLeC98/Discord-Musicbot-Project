@@ -69,7 +69,7 @@ test("팀 소유자가 넓히면 곧바로 운영자가 바뀌고 설정에 남�
   assert.equal(wide.status, 200);
   assert.deepEqual([wide.json.operators.scope, operators()], ["developer", ["t1", "t2", "t3"]]);
   assert.equal(tunables.view().values.OPERATOR_SCOPE, "developer");
-  assert.deepEqual(wide.json.tunables, tunables.view(), "저장한 운영 설정값을 함께 돌려준다(화면이 저장 번호를 맞춘다)");
+  assert.deepEqual(wide.json.tunables, tunables.view(), "저장한 운영 설정값을 함께 반환한다(화면이 저장 번호를 맞춘다)");
   await put("owner");
   assert.deepEqual([operators(), tunables.view().values.OPERATOR_SCOPE], [["t1"], undefined]);
 });

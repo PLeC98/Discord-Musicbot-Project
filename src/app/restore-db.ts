@@ -17,7 +17,7 @@ const log = logger.child({ category: "core" });
 const INTERRUPTED = 130;
 
 /**
- * dir: DB 폴더. 종료 코드를 돌려준다. 0: 깨진 DB 없음, 복원함.
+ * dir: DB 폴더. 종료 코드를 반환한다. 0: 깨진 DB 없음, 복원함.
  * 78: 봇 실행 중, 후보 없음, 복원 거절, 물을 수 없음, 복원 뒤에도 깨짐, 검사하지 못한 DB 있음. 130: 묻는 동안 Ctrl+C
  */
 async function restoreDb(dir: string, io: RecoveryIo): Promise<number> {

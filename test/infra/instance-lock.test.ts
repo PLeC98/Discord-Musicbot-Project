@@ -51,7 +51,7 @@ test("다른 호스트(컨테이너)가 쥐었으면 pid 대신 호스트 이름
   if (first.ok) await first.release();
 });
 
-test("쥔 쪽이 적은 작업 이름을 돌려주고, 봇인지는 그 이름으로 구분한다(모르면 null)", async () => {
+test("쥔 쪽이 적은 작업 이름을 반환하고, 봇인지는 그 이름으로 구분한다(모르면 null)", async () => {
   const where = dir();
   const script = await acquireInstanceLock(where, "scripts/update-ytdlp.ts");
   const byScript = await acquireInstanceLock(where);

@@ -60,7 +60,7 @@ function operators(now = Date.now()): string[] {
 /** 지금 받아 둔 앱 정보(초대 권한, 화면). 없으면 null */
 const appOwners = (): AppOwners | null => held?.app ?? null;
 
-/** 운영자가 바뀌면 호출할 함수(빠진 사람의 운영자 스트림 끊기). 해제 함수를 돌려준다 */
+/** 운영자가 바뀌면 호출할 함수(빠진 사람의 운영자 스트림 끊기). 해제 함수를 반환한다 */
 function onOperatorsChanged(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

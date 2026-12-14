@@ -49,7 +49,7 @@ function allSponsorSegments(): SponsorExport[] {
   return (conn().prepare("SELECT video_id, data_json, fetched_at, api_base FROM sponsorblock_cache").all() as Array<SponsorRow & { video_id: string }>).map((row) => ({ videoId: row.video_id, data: row.data_json, fetchedAt: row.fetched_at, apiBase: row.api_base }));
 }
 
-/** 불러온 SponsorBlock 구간을 합친다(이미 있으면 더 새로 가져온 쪽을 남긴다). 새로 넣은 수를 돌려준다 */
+/** 불러온 SponsorBlock 구간을 합친다(이미 있으면 더 새로 가져온 쪽을 남긴다). 새로 넣은 수를 반환한다 */
 function mergeSponsorSegments(rows: SponsorExport[]): number {
   const has = conn().prepare("SELECT 1 FROM sponsorblock_cache WHERE video_id = ?").pluck();
   const upsert = conn().prepare(

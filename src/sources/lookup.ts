@@ -101,7 +101,7 @@ async function fromYouTube(query: string, range: Range, youtube: Sources["youtub
 }
 
 // 불러온 유튜브 재생목록 구간. 곡이 없으면 null이고, 구간이 모두 재생할 수 없는 곡이면 빈 목록과 뺀 곡 수다.
-// 주소에 영상이 있으면 그 영상 하나로 가게 null을 돌려준다
+// 주소에 영상이 있으면 그 영상 하나로 가게 null을 반환한다
 function youTubeList(query: string, list: Collection, video: string | null): Found | null {
   const skipped = list.skipped ?? 0;
   if (skipped > 0) log.info(L.track.youtubePlaylistSkipped({ skipped, query }));
@@ -185,11 +185,11 @@ async function getCollection(url: string, range?: Range, sources: Partial<Source
 }
 
 /**
- * 링크 데이터를 먼저 보는 곡 찾기. 링크 데이터에 있는 한 곡은 yt-dlp 호출 없이 바로 돌려준다.
+ * 링크 데이터를 먼저 보는 곡 찾기. 링크 데이터에 있는 한 곡은 yt-dlp 호출 없이 바로 반환한다.
  * 재생목록 URL은 링크 데이터를 건너뛴다: URL 정규화가 list=를 지우므로 기록된 한 영상이 재생목록 전체를 가릴 수 있다.
  * 사운드클라우드도 곡 링크만 링크 데이터를 본다(세트, 곡인지 모르는 짧은 링크, 모음은 건너뛴다).
  * 지원하지 않는 링크(유튜브 클립 등)도 건너뛴다. 검색으로 흘러 잘못 기록된 행이 있으면
- * 그 엉뚱한 영상을 그대로 돌려주기 때문이다. 같은 이유로 직접 링크는 음원이 요청 그대로인 행만 쓴다.
+ * 그 엉뚱한 영상을 그대로 반환하기 때문이다. 같은 이유로 직접 링크는 음원이 요청 그대로인 행만 쓴다.
  */
 async function resolveQuery(query: string, context?: string | null, range: Range = {}, sources: Partial<Sources> = {}): Promise<LookupResult> {
   const soundcloud = links.parseSoundCloud(query)?.kind ?? null;

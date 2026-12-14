@@ -128,7 +128,7 @@ async function judgeSegments(res: Response): Promise<Judged<Answer>> {
 }
 
 /**
- * videoId를 라이브로 조회해 원시 세그먼트 배열을 돌려준다(이 영상의 것이 없으면 빈 배열: 실패가 아니라 "구간 없음").
+ * videoId를 라이브로 조회해 원시 세그먼트 배열을 반환한다(이 영상의 것이 없으면 빈 배열: 실패가 아니라 "구간 없음").
  * 응답을 받지 못하면 null: 연결 오류, 시간 초과, 실패 상태, 구간 API가 아닌 응답(운영자 설정 문제라 경고를 남긴다)
  */
 async function _fetchRaw(videoId: string, apiBase: string): Promise<RawSegment[] | null> {

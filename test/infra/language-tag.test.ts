@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchTag } from "../../src/infra/language-tag.ts";
 
-test("정확히 같은 것은 대소문자와 상관없이 맞고, 가진 쪽의 철자를 돌려준다", () => {
+test("정확히 같은 것은 대소문자와 상관없이 맞고, 가진 쪽의 철자를 반환한다", () => {
   assert.equal(matchTag(["KO"], ["ko"]), "ko");
   assert.equal(matchTag(["qps-ploc"], ["ko", "qps-ploc"]), "qps-ploc", "Intl이 qps-Ploc으로 바꾸는 태그도 목록의 철자로");
   assert.equal(matchTag(["qps"], ["qps-ploc"]), null, "문자 체계가 다르면 맞지 않는다(qps는 Latn, qps-ploc은 Ploc)");

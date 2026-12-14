@@ -195,7 +195,7 @@ function closeRevokedStreams() {
   for (const entry of [...entries.values()]) if (entry.operator && entry.stream && !isBotOwner(entry.userId)) closeStream(entry, L.dashboard.requestStopNotOperator());
 }
 
-/** 경로의 catch 맨 앞: 세션이 끝나 멈춘 것이면 401로(운영자에서 빠져 멈춘 것이면 403으로) 응답하고(헤더 전이면) true를 돌려준다 */
+/** 경로의 catch 맨 앞: 세션이 끝나 멈춘 것이면 401로(운영자에서 빠져 멈춘 것이면 403으로) 응답하고(헤더 전이면) true를 반환한다 */
 function sessionEnded(res: Response, error: unknown): boolean {
   if (!(error instanceof SessionEndedError)) return false;
   const revoked = error instanceof OperatorRevokedError;

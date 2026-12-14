@@ -182,7 +182,7 @@ async function fetchRelease({ repo, tag, asset, zipFile, signal, skipSignature =
   if (got !== want) throw failure("integrity", rule("ytdlp-sum-mismatch", { asset, want: want.slice(0, 12), got: got.slice(0, 12) }));
 }
 
-/** 체크섬 목록이 404일 때 릴리스 페이지를 한 번 보고, 그 채널에 없는 태그인지 목록이 없는 옛 릴리스인지 구분한다. 알 수 없으면 원래 실패를 돌려준다 */
+/** 체크섬 목록이 404일 때 릴리스 페이지를 한 번 보고, 그 채널에 없는 태그인지 목록이 없는 옛 릴리스인지 구분한다. 알 수 없으면 원래 실패를 반환한다 */
 async function whyNoSums(repo: string, tag: string, original: ReleaseError, signal: AbortSignal | undefined): Promise<ReleaseError> {
   let status: number;
   try {

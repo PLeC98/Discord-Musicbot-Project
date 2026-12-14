@@ -34,7 +34,7 @@ function setPin(requestKey: string, audioUrl: string, pinnedAt = Date.now()) {
 const currentOf = (requestKey: string) => getPin(requestKey)?.audioUrl ?? null;
 
 /**
- * 직접 지정한다(캐시 DB 화면). 지금 지정이 본 값(expect, 없었으면 null)일 때만 쓴다. 바뀌었으면 지금 지정(없으면 null)을 돌려준다.
+ * 직접 지정한다(캐시 DB 화면). 지금 지정이 본 값(expect, 없었으면 null)일 때만 쓴다. 바뀌었으면 지금 지정(없으면 null)을 반환한다.
  * 값 검사(rules/pin-source)는 호출부가 한다
  */
 function repin(requestKey: string, audioUrl: string, expect: string | null, pinnedAt = Date.now()): Guarded<string | null> {

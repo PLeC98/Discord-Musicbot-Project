@@ -41,7 +41,7 @@ after(() => {
   store.close();
 });
 
-/** 그 값으로 앱을 띄우고, 헤더를 담은 익명 GET을 그 경로로 보내는 함수를 돌려준다. 같은 기기의 HTTPS 프록시처럼 X-Forwarded-Proto: https를 붙인다(인터넷 평문 막기에 걸리지 않게) */
+/** 그 값으로 앱을 띄우고, 헤더를 담은 익명 GET을 그 경로로 보내는 함수를 반환한다. 같은 기기의 HTTPS 프록시처럼 X-Forwarded-Proto: https를 붙인다(인터넷 평문 막기에 걸리지 않게) */
 async function serve(trust: string, path: string) {
   const server = await listenForFetch(appWith(trust), "127.0.0.1");
   servers.push(server);
@@ -86,7 +86,7 @@ test("IP로 세는 한도(로그인, 공개 경로)도 Cloudflare 뒤에서는 C
     assert.equal(await viaCloudflare("198.51.100.1"), 429);
   }));
 
-test("DASHBOARD_TRUST_PROXY: 공인 IP의 원격 프록시를 추가한다(쉼표 구분, CIDR). 내부 주소와 Express 키워드는 이미 신뢰한다고 따로 돌려준다", () => {
+test("DASHBOARD_TRUST_PROXY: 공인 IP의 원격 프록시를 추가한다(쉼표 구분, CIDR). 내부 주소와 Express 키워드는 이미 신뢰한다고 따로 반환한다", () => {
   const parsed = trustProxy("203.0.113.7, 198.51.100.0/24, loopback, 192.168.0.10, 10.1.0.0/16");
   assert.deepEqual(parsed.accepted, ["203.0.113.7", "198.51.100.0/24"]);
   assert.deepEqual(parsed.inside, ["loopback", "192.168.0.10", "10.1.0.0/16"]);

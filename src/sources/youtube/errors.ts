@@ -44,7 +44,7 @@ function briefError(error: unknown, maxLines = 4) {
     lines.push(line);
   }
   if (lines.length <= maxLines) return lines.join("\n");
-  // 돌려주는 값은 줄인 글 하나라 접은 줄 표시도 변환해서 붙인다
+  // 반환하는 값은 줄인 글 하나라 접은 줄 표시도 변환해서 붙인다
   return asText(L.youtube.briefMoreLines({ lines: lines.slice(0, maxLines).join("\n"), more: lines.length - maxLines }));
 }
 

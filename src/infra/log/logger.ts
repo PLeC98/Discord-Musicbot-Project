@@ -83,7 +83,7 @@ function buildRecord(levelNum: number, bindings: Record<string, unknown>, args: 
   return Object.assign(rec, { msg: withStack(rec, msg, described?.inspected ?? false) });
 }
 
-// err는 rec.err에 stack 글로 남기고, 터미널, SSE에도 보이도록 msg 뒤에 붙인다(inspected: 글에 이미 붙였다). 붙인 msg를 돌려준다
+// err는 rec.err에 stack 글로 남기고, 터미널, SSE에도 보이도록 msg 뒤에 붙인다(inspected: 글에 이미 붙였다). 붙인 msg를 반환한다
 function withStack(rec: LogRecord, msg: string, inspected: boolean): string {
   const err = rec.err || rec.error;
   if (!(err instanceof Error)) return msg;

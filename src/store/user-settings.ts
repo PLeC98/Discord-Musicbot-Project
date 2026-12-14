@@ -108,7 +108,7 @@ function forgetCache() {
 type ChangeListener = (userId: string, fields: UserField[]) => void;
 const listeners = new Set<ChangeListener>();
 
-/** 사람별 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 돌려준다 */
+/** 사람별 설정이 바뀌어 커밋된 뒤 호출할 리스너를 붙인다. 리스너의 오류는 저장에 번지지 않는다. 떼는 함수를 반환한다 */
 function onChanged(fn: ChangeListener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -125,7 +125,7 @@ function announce(userId: string, fields: UserField[]) {
   }
 }
 
-/** 받은 필드를 한 트랜잭션으로 쓴다. 바뀐 필드를 돌려준다. 실패하면 예외를 던지고 캐시는 건드리지 않는다 */
+/** 받은 필드를 한 트랜잭션으로 쓴다. 바뀐 필드를 반환한다. 실패하면 예외를 던지고 캐시는 건드리지 않는다 */
 function update(userId: string, patch: UserPatch): UserField[] {
   const { changed, doc } = conn().transaction(() => {
     const before = readDoc(userId);
@@ -168,7 +168,7 @@ function languageOf(userId: string): UserLanguage | null {
   return docOf(userId).language ?? null;
 }
 
-/** 개인 언어를 정한다. null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 돌려준다 */
+/** 개인 언어를 정한다. null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 반환한다 */
 function setLanguage(userId: string, language: UserLanguage | null): UserField[] {
   return update(userId, { language });
 }
@@ -178,7 +178,7 @@ function listeningOf(userId: string): UserListening | null {
   return docOf(userId).listening ?? null;
 }
 
-/** 개인 청취 기록 설정을 바꾼다. 바뀐 필드를 돌려준다 */
+/** 개인 청취 기록 설정을 바꾼다. 바뀐 필드를 반환한다 */
 function setListening(userId: string, listening: UserListening): UserField[] {
   return update(userId, { listening });
 }
@@ -188,7 +188,7 @@ function timeZoneSetOf(userId: string): string | null {
   return docOf(userId).timeZone ?? null;
 }
 
-/** 내 통계의 시간대를 정한다(IANA 이름). null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 돌려준다 */
+/** 내 통계의 시간대를 정한다(IANA 이름). null이면 정한 적 없음으로 되돌린다. 바뀐 필드를 반환한다 */
 function setTimeZone(userId: string, timeZone: string | null): UserField[] {
   return update(userId, { timeZone });
 }
@@ -213,7 +213,7 @@ function recapAnnounceOf(userId: string): RecapCadence {
   return docOf(userId).recapAnnounce ?? DEFAULT_CADENCE;
 }
 
-/** 대시보드에서 새 리캡을 알리는 주기를 정한다. 기본 주기면 필드를 지운다. 바뀐 필드를 돌려준다 */
+/** 대시보드에서 새 리캡을 알리는 주기를 정한다. 기본 주기면 필드를 지운다. 바뀐 필드를 반환한다 */
 function setRecapAnnounce(userId: string, cadence: RecapCadence): UserField[] {
   return update(userId, { recapAnnounce: cadence === DEFAULT_CADENCE ? null : cadence });
 }
@@ -266,7 +266,7 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-/** 해당 사용자의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 돌려준다 */
+/** 해당 사용자의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 반환한다 */
 function removeUser(userId: string): UserField[] {
   return update(userId, Object.fromEntries(USER_FIELDS.map((field) => [field, null])) as UserPatch);
 }

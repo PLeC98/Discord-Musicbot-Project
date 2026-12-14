@@ -102,7 +102,7 @@ function editParts(T: BotText, track: (Length & Partial<Pick<QueuedTrack, "artis
 /**
  * 곡을 고르는 메뉴의 항목. 값은 대기열 ID라 메뉴를 그린 뒤 대기열이 바뀌어도 고른 곡을 가리킨다.
  * ID가 없거나 겹치는 곡은 뺀다(값이 겹친 메뉴는 디스코드가 메시지째 거절한다).
- * first: 첫 곡의 번호, parts: 설명의 부분, picked: 선택해 둔 곡의 대기열 ID, only: 넣을 곡(false를 돌려준 곡은 빼고, 번호는 대기열 자리 그대로)
+ * first: 첫 곡의 번호, parts: 설명의 부분, picked: 선택해 둔 곡의 대기열 ID, only: 넣을 곡(false를 반환한 곡은 빼고, 번호는 대기열 자리 그대로)
  */
 function menuEntries<Track extends Pick<QueuedTrack, "title" | "entry">>(T: BotText, tracks: readonly Track[], { first = 1, parts, picked = null, only = () => true }: { first?: number; parts: (track: Track) => Part[]; picked?: number | null; only?: (track: Track) => boolean }): MenuEntry[] {
   const seen = new Set<number>();

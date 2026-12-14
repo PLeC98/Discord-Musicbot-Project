@@ -51,7 +51,7 @@ test("parseCidr: 프리픽스 길이는 1 이상, 주소 길이 이하. IPv4 매
   for (const bad of ["1.2.3.4/0", "1.2.3.4/33", "1.2.3.4/999", "1.2.3.4/x", "1.2.3.4/", "1.2.3.4/8/9", "::ffff:0:0/96", "::/0", "fe80::1%eth0/64", "x/8"]) assert.equal(parseCidr(bad), null, bad);
 });
 
-test("parseCidrList: 공인 IP와 CIDR은 허용하고, 내부 대역과 Express 키워드는 따로 돌려주고, 모든 주소를 신뢰하는 값과 잘못된 형식은 거부한다", () => {
+test("parseCidrList: 공인 IP와 CIDR은 허용하고, 내부 대역과 Express 키워드는 따로 반환하고, 모든 주소를 신뢰하는 값과 잘못된 형식은 거부한다", () => {
   const parsed = parseCidrList(" 203.0.113.1 , 198.51.100.0/24,2001:db8::/32, ::ffff:cb00:7100/120, uniquelocal, 127.0.0.1, 192.168.0.0/24, ::ffff:c0a8:0/112, 10.0.0.0/7, *, ::/0, ::/8, ::ffff:0:0/96, 1.2.3.4/0, x/8, 1.2.3.4/8/9");
   assert.deepEqual(parsed.accepted, ["203.0.113.1", "198.51.100.0/24", "2001:db8::/32", "::ffff:cb00:7100/120", "10.0.0.0/7"]);
   assert.deepEqual(parsed.inside, ["uniquelocal", "127.0.0.1", "192.168.0.0/24", "::ffff:c0a8:0/112"]);

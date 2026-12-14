@@ -28,7 +28,7 @@ type LinkOptions = {
   /** 연결을 다시 열어도 되는지(로그인이 유효한지) 확인한다. quiet가 참이면 401이어도 세션 만료로 처리하지 않는다(세션 종료 이벤트 직후의 첫 확인) */
   check?: (quiet: boolean) => Promise<boolean>;
   delay?: (attempt: number) => number;
-  /** 다시 열 차례를 예약한다. 돌려준 것은 cancel에 그대로 넘긴다 */
+  /** 다시 열 차례를 예약한다. 반환한 것은 cancel에 그대로 넘긴다 */
   schedule?: (fn: () => void, ms: number) => unknown;
   cancel?: (timer: unknown) => void;
   now?: () => number;

@@ -70,7 +70,7 @@ test("줄 크기는 메모리로: 곡 찾기는 2GB마다 하나(2 ~ 8), 다운�
   assert.deepEqual(sizes(2 ** 62, 4 * GB), [2, 2], "상한이 없다는 큰 값이면 전체 메모리");
 });
 
-test("곡 찾기는 상한까지만 돌고 나머지는 차례로. 실패해도 자리를 돌려준다", HELD, async () => {
+test("곡 찾기는 상한까지만 돌고 나머지는 차례로. 실패해도 자리를 반환한다", HELD, async () => {
   const { exec, started, finish } = heldExec();
   useExec(exec);
   useLaneSizes({ lookup: 2, background: 1 });

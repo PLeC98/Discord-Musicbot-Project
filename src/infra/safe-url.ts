@@ -124,7 +124,7 @@ async function validateAndResolve(rawUrl: string, lookup: LookupFn = dns.lookup.
 }
 
 /**
- * 검증된 IP로만 접속하는 에이전트. lookup을 무시하고 항상 핀 IP를 돌려줘
+ * 검증된 IP로만 접속하는 에이전트. lookup을 무시하고 항상 핀 IP를 반환해
  * 소켓 레벨의 DNS 재해석(리바인딩)을 차단한다. autoSelectFamily(Node20+)가
  * all:true로 호출하는 경우까지 처리.
  */
@@ -250,7 +250,7 @@ function assertResponseAllowed(responseHeaders: object, accept = DIRECT_LINK) {
 }
 
 /**
- * 가드된 HEAD. 마지막 응답의 상태, 헤더를 돌려준다(Content-Type, 크기도 검사한다). @throws
+ * 가드된 HEAD. 마지막 응답의 상태, 헤더를 반환한다(Content-Type, 크기도 검사한다). @throws
  * deps: { request, lookup } 외부 경계. 생략하면 send와 dns.lookup
  */
 async function head(rawUrl: string, deps: RequestDeps = {}) {
@@ -288,7 +288,7 @@ function watchBodyIdle(source: Readable & { setTimeout?(ms: number): unknown }, 
 }
 
 /**
- * 가드된 GET 스트림. Content-Type을 검사하고 크기 상한을 건 Readable을 돌려준다. deps는 head와 같다. @throws
+ * 가드된 GET 스트림. Content-Type을 검사하고 크기 상한을 건 Readable을 반환한다. deps는 head와 같다. @throws
  * bodyIdleMs: 받는 쪽이 받으려는데 본문이 이만큼 안 오면 끊는다(재생은 짧게 잡아 플레이어보다 먼저 결론 낸다).
  * accept: 받을 것의 조건(Content-Type, 크기 상한, 홉마다의 응답 대기). 기본은 음원(직접 링크)
  * from, to: 이 바이트 구간을 받는다(Range, to는 끝 바이트를 포함하고 없으면 끝까지). 서버가 따르지 않을 수 있어 받는 쪽이 상태, 헤더로 확인한다(servedFrom).

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
+// AI 보조의 모양. 판정, 확인, 미리보기가 반환하는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import type { PromptSection } from "../../config/schema/ai-prompt.ts";

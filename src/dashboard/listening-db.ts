@@ -72,7 +72,7 @@ function linkProblem(op: Extract<ListeningOp, { op: "link" }>): Problem {
   return !nameKey(op.a) || !nameKey(op.b) || a === b ? { field: "b", code: "bad-request" } : null;
 }
 
-// 조작 하나의 값 검사(모양은 request-schemas가 이미 봤다). 걸린 필드의 문제를 돌려준다
+// 조작 하나의 값 검사(모양은 request-schemas가 이미 봤다). 걸린 필드의 문제를 반환한다
 function problemOf(op: ListeningOp): Problem {
   if (op.op === "set") return setProblem(op.fields);
   if (op.op === "confirm") return !trimmed(op.artists).length || !op.title.trim() ? { field: "artists", code: "bad-request" } : null;

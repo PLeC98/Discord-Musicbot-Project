@@ -75,7 +75,7 @@ function icyReader(metaint: number) {
           need = -1;
           left = metaint;
           if (!ICY_BLOCK.test(whole.subarray(0, 32).toString("latin1"))) {
-            // 블록이 아닌 것을 블록으로 읽었다. 떼던 것을 소리로 돌려주고 이 응답의 나머지는 손대지 않는다
+            // 블록이 아닌 것을 블록으로 읽었다. 떼던 것을 소리로 반환하고 이 응답의 나머지는 손대지 않는다
             stopped = true;
             read.lost = true;
             read.audio.push(whole);

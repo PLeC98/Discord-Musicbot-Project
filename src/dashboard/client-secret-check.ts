@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 기동할 때 CLIENT_SECRET이 맞는지 디스코드에 확인한다. 틀리면 아무도 대시보드에 로그인하지 못한다. 기동은 멈추지 않는다(음악 기능은 시크릿과 상관없다).
-// 토큰 폐기(RFC 7009)에 매번 새 가짜 토큰을 보낸다. 폐기는 클라이언트 인증을 먼저 검사하고(틀리면 401 invalid_client, RFC 6749 5.2) 토큰이 틀려도 200을 돌려준다.
+// 토큰 폐기(RFC 7009)에 매번 새 가짜 토큰을 보낸다. 폐기는 클라이언트 인증을 먼저 검사하고(틀리면 401 invalid_client, RFC 6749 5.2) 토큰이 틀려도 200을 반환한다.
 // 가짜 토큰이라 아무것도 폐기되지 않고, 진짜 토큰도 발급받지 않는다.
 // 바뀔 수 있는 실패(시간 초과, 연결 실패, 429, 5xx)만 다시 시도한다. 401을 되풀이하면 디스코드의 무효 요청 제한에 쌓이므로 주기적으로 다시 확인하지 않는다.
 // 로그에는 상태 코드와 디스코드의 error 값만 남긴다
@@ -55,7 +55,7 @@ async function checkClientSecret(http: DiscordHttp = discordHttp): Promise<Verdi
 
 type Timers = { setTimeout: (run: () => void, ms: number) => { unref?: () => unknown } };
 
-/** 대시보드를 시작할 때 호출한다. http, timers: 테스트가 넘긴다(테스트가 디스코드에 시크릿을 보내지 않게). 끝나면(맞음, 틀림, 바뀌지 않는 답, 다섯 번 실패) 판정을 돌려준다 */
+/** 대시보드를 시작할 때 호출한다. http, timers: 테스트가 넘긴다(테스트가 디스코드에 시크릿을 보내지 않게). 끝나면(맞음, 틀림, 바뀌지 않는 답, 다섯 번 실패) 판정을 반환한다 */
 function startClientSecretCheck(http: DiscordHttp = discordHttp, timers: Timers = globalThis): Promise<Verdict> {
   return new Promise((resolve) => {
     const attempt = (tries: number) => {

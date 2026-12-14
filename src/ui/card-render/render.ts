@@ -120,7 +120,7 @@ function closeWhenIdle(idleMs: number) {
   idle.unref();
 }
 
-/** 작업 하나를 대기열에 넣고 이미지들을 작업마다 정한 순서로 돌려준다. 시간 상한(워커에 넘긴 때부터)을 넘기거나 워커가 죽으면 예외를 던진다 */
+/** 작업 하나를 대기열에 넣고 이미지들을 작업마다 정한 순서로 반환한다. 시간 상한(워커에 넘긴 때부터)을 넘기거나 워커가 죽으면 예외를 던진다 */
 function render(job: Job, { timeoutMs = RENDER_TIMEOUT_MS, idleMs = IDLE_MS }: Options = {}): Promise<Buffer[]> {
   return new Promise<Buffer[]>((resolve, reject) => {
     waiting.push({ id: ++lastId, job, timeoutMs, idleMs, resolve, reject });

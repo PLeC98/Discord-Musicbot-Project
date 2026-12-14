@@ -208,7 +208,7 @@ const goodBase = (base: unknown) => isObject(base) && objectList(base.requestSch
 
 /**
  * 카탈로그에서 우리 프로바이더의 프로필과 그 베이스만 고른다.
- * 모양이 틀린 프로필(읽는 쪽이 예외를 던질 것, 상속하는 베이스가 없거나 틀린 것)은 빼고 그 id를 skipped로 돌려준다
+ * 모양이 틀린 프로필(읽는 쪽이 예외를 던질 것, 상속하는 베이스가 없거나 틀린 것)은 빼고 그 id를 skipped로 반환한다
  */
 function pick(catalog: Catalog, registries: string[], fetchedAt = new Date().toISOString()): { snapshot: Snapshot; skipped: string[] } {
   const sources = catalog.baseProviders ?? {};

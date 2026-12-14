@@ -204,7 +204,7 @@ function step() {
   if (pending.size || scan !== null || acoustidScan !== null || dirty) schedule();
 }
 
-/** 기동. 떼는 함수를 돌려준다 */
+/** 기동. 떼는 함수를 반환한다 */
 function watchTrackInfo(): () => void {
   const off = listening.onItemsChanged((keys) => {
     for (const key of keys) {

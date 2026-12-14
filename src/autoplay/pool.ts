@@ -74,7 +74,7 @@ function sweep(now: number) {
  * 이 소스에서 곡 하나를 낸다. 낼 것이 없으면 null.
  *
  * @param source  설정에 적힌 소스 하나 ({ type, ... })
- * @param fill  풀을 채우는 함수. 곡 배열을 돌려준다
+ * @param fill  풀을 채우는 함수. 곡 배열을 반환한다
  * @param reject  호출부가 싫다고 할 곡(최근에 튼 곡 등)
  */
 async function take(source: GenreSource, fill: (source: GenreSource) => Promise<Candidate[] | null | undefined>, reject?: (track: Candidate) => boolean): Promise<Candidate | null> {

@@ -81,7 +81,7 @@ test("실패: 종료 코드가 0이 아니면 exitCode, stdout, stderr를 담은
   assert.equal(inUse(NODE_DIR), false, "띄우지 못했으면 사용권을 바로 놓는다");
 });
 
-test("돌려주는 것은 띄운 때의 필드를 복사한다: 끝나도 exitCode는 null이라 레지스트리는 release 전까지 살아 있는 것으로 본다", async () => {
+test("반환하는 것은 띄운 때의 필드를 복사한다: 끝나도 exitCode는 null이라 레지스트리는 release 전까지 살아 있는 것으로 본다", async () => {
   const running = script("void 0");
   assert.equal(typeof running.pid, "number");
   assert.equal(running.spawnfile, process.execPath);

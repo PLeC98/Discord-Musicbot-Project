@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 돌려준다.
+// 곡 정보 하나에 저장된 외부 조회 결과(장르, 발매 연도, 이름 짝)를 붙인다. 조회하지 않고, 결과가 아직 없는 조회는 기다린다고 반환한다.
 // 가수, 곡 제목, 종류, 확인 여부는 바꾸지 않는다(조회의 키가 그 값에서 나온다). 판정 재료로 가는 것은 AcoustID 녹음(heardOf)과
 // 커버 제목의 이름이 녹음한 곡(recordedReader, MusicBrainz와 iTunes 검색)뿐이고, recordedReader의 키는 판정이 고른 값이 아니라 제목에서 추출한 문자열에서 나온다
 
@@ -228,7 +228,7 @@ function cutsOf(given: string): string[] {
 }
 
 /**
- * name의 앞부분이 MusicBrainz 가수(이름이 맞는 상위 3명까지)이고 그 가수의 녹음에 title의 앞부분이 있다. 맞은 것 중 가장 긴 앞부분을 돌려준다.
+ * name의 앞부분이 MusicBrainz 가수(이름이 맞는 상위 3명까지)이고 그 가수의 녹음에 title의 앞부분이 있다. 맞은 것 중 가장 긴 앞부분을 반환한다.
  * 가장 짧은 앞부분으로 물어 꼬리가 붙어도 요청은 같다. 조회 중이면 undefined. 커버는 원곡과 길이가 달라 길이는 보지 않는다
  */
 function recordedIn(c: Reading, name: string, title: string): Recorded | false | undefined {
@@ -251,7 +251,7 @@ function recordedIn(c: Reading, name: string, title: string): Recorded | false |
 }
 
 // 이름이 맞는 가수가 없으면 이어 쓴 이름("The Chainsmokers & Coldplay", "DAOKO × Kenshi Yonezu")의 첫 이름으로 한 번 더 찾는다.
-// 돌려주는 가수는 이어 쓴 이름 전체다(원곡자가 여럿이다)
+// 반환하는 가수는 이어 쓴 이름 전체다(원곡자가 여럿이다)
 function byFirstName(c: Reading, name: string, names: string[], title: string): Recorded | false | undefined {
   const first = name.split(JOINED)[0]?.trim() ?? "";
   if (!first || first === name.trim()) return false;
@@ -267,7 +267,7 @@ function recordedWide(c: Reading, name: string, title: string): Recorded | false
 }
 
 /**
- * iTunes 검색(일본 글자가 있으면 jp, 아니면 us 스토어 하나)에서 name의 앞부분인 가수가 부른 title의 앞부분을 찾는다. 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 돌려준다.
+ * iTunes 검색(일본 글자가 있으면 jp, 아니면 us 스토어 하나)에서 name의 앞부분인 가수가 부른 title의 앞부분을 찾는다. 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 반환한다.
  * 발매일은 수록 앨범의 날짜라 MusicBrainz 첫 발매일보다 늦을 수 있다
  */
 function recordedOnItunes(c: Reading, name: string, title: string): Recorded | false | undefined {
@@ -304,7 +304,7 @@ function runAt(words: string[], part: string[]): number {
 
 /**
  * 가수와 곡을 가르는 표시 없이 이어 쓴 글("Radioactive Imagine Dragons")을 iTunes에서 그대로 검색해, 가수 이름과 곡 이름(괄호를 뗀 것)이 겹치지 않고 둘 다 낱말 단위로 글 안에 든 곡을 찾는다.
- * 여럿이면 발매일이 가장 이른 곡을 쓴다. 돌려주는 가수와 곡 이름은 iTunes의 표기다. 조회 중이면 undefined
+ * 여럿이면 발매일이 가장 이른 곡을 쓴다. 반환하는 가수와 곡 이름은 iTunes의 표기다. 조회 중이면 undefined
  */
 function recordedInText(c: Reading, text: string): Recorded | false | undefined {
   const term = queryText(text);

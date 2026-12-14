@@ -46,7 +46,7 @@ function nearest(want: Parsed, candidates: readonly { tag: string; parsed: Parse
   return candidates[0].tag;
 }
 
-/** 원하는 태그 목록에서 가진 태그(available, 그 철자 그대로 돌려준다) 가운데 가장 가까운 것. 없으면 null */
+/** 원하는 태그 목록에서 가진 태그(available, 그 철자 그대로 반환한다) 가운데 가장 가까운 것. 없으면 null */
 function matchTag(desired: readonly string[], available: readonly string[]): string | null {
   const own = available.map((tag) => ({ tag, lower: tag.toLowerCase(), parsed: parse(tag) }));
   for (const raw of desired) {

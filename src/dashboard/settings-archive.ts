@@ -278,7 +278,7 @@ const ITEM_LABELS: Record<ArchiveItem, LogText> = {
   "audio-sponsorblock": L.dashboard.archiveItemAudioSponsorblock(),
 };
 
-// 선택한 항목이 모두 파일에 있고 검사를 지나는지 본다. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제)를 던지고, 지나면 저장할 파비콘과 불러올 로그인 배경(선택하지 않았으면 null)을 돌려준다
+// 선택한 항목이 모두 파일에 있고 검사를 지나는지 본다. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제)를 던지고, 지나면 저장할 파비콘과 불러올 로그인 배경(선택하지 않았으면 null)을 반환한다
 async function checkChosen(parsed: Parsed, items: ArchiveItem[], keepScope: boolean): Promise<{ favicons: appearance.Prepared | null; background: loginBackground.Plan | null }> {
   const aiDoc = aiDocFor(parsed.json, items.includes("ai"));
   const background = items.includes("login-background") ? await loginBackground.check(parsed.file) : null;

@@ -66,7 +66,7 @@ async function show(language: Language) {
 
 /**
  * 시작할 때 표시 언어를 정한다. me: /api/me(로그인하지 않았으면 null, 모르면 undefined), bot: /api/bot(모르면 null).
- * 계정에 저장할 언어가 있으면 돌려준다(앱을 만든 뒤 saveToAccount로)
+ * 계정에 저장할 언어가 있으면 반환한다(앱을 만든 뒤 saveToAccount로)
  */
 async function startLanguage({ me, bot }: { me: Me | null | undefined; bot: BotInfo | null }): Promise<Language | null> {
   if (bot) {

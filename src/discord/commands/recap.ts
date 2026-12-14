@@ -86,7 +86,7 @@ function cardWhoOf(interaction: Opener, scope: RecapScope, shared: boolean): Pic
   };
 }
 
-/** 그 상태의 패널과 첨부. 서버 밖(DM, 봇이 없는 서버)에서는 내 리캡을 그린다. 조회가 실패하면 문제 코드를 돌려준다 */
+/** 그 상태의 패널과 첨부. 서버 밖(DM, 봇이 없는 서버)에서는 내 리캡을 그린다. 조회가 실패하면 문제 코드를 반환한다 */
 async function recapView(interaction: Opener, state: RecapState) {
   const inGuild = interaction.inCachedGuild();
   const scope: RecapScope = inGuild ? state.scope : "me";

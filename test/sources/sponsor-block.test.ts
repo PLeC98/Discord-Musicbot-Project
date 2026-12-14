@@ -431,7 +431,7 @@ test("resolveSponsorBlock: 서버가 categories 오버라이드", () => {
 
 // ── forTrack (곡 글루) ─────────────────────────────────────────────────────────
 
-test("forTrack: 서버 설정으로 필터링한 구간을 돌려주고, 영상 ID로 기억해 다시 묻지 않는다", async () => {
+test("forTrack: 서버 설정으로 필터링한 구간을 반환하고, 영상 ID로 기억해 다시 묻지 않는다", async () => {
   SponsorBlock.forget();
   stubFetch("ytVid1", [seg("music_offtopic", 0, 8, "skip")]);
   const track = { platform: "youtube", id: "ytVid1", audioUrl: "https://youtu.be/ytVid1" };

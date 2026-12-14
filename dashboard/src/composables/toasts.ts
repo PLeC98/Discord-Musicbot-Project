@@ -73,7 +73,7 @@ export function dismiss(id: number): void {
   }
 }
 
-/** 알림 하나. 새 것이 맨 위다. 같은 글이 떠 있으면 새로 쌓지 않고 그것의 시간을 다시 잰다. 알림의 id(같은 글이면 떠 있던 것의 id)를 돌려준다 */
+/** 알림 하나. 새 것이 맨 위다. 같은 글이 떠 있으면 새로 쌓지 않고 그것의 시간을 다시 잰다. 알림의 id(같은 글이면 떠 있던 것의 id)를 반환한다 */
 export function notify({ title, body = "", detail = "", codeLine = "", severity = "error", reportUrl = "", actions = [] }: Pick<Toast, "title"> & Partial<Omit<Toast, "id" | "timer" | "at" | "ms" | "round" | "due" | "paused">>): number {
   if (quiet > 0) {
     const same = deferred.findIndex((one) => one.title === title && one.body === body && one.codeLine === codeLine);

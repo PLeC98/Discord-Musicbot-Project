@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 재생 인코딩 워커 풀. 출력 스트림(media/opus-output)마다 세션을 열어 주고, 세션이 보낸 PCM 프레임을 워커(media/encode-worker)가 Opus 패킷으로 돌려준다.
+// 재생 인코딩 워커 풀. 출력 스트림(media/opus-output)마다 세션을 열어 주고, 세션이 보낸 PCM 프레임을 워커(media/encode-worker)가 Opus 패킷으로 반환한다.
 //
 // 세션이 인코더 자리를 든다. 워커가 죽거나 멈추면 세션을 다른 워커의 새 인코더에 옮겨 붙인다. 출력 스트림은 모른다.
 // 프레임 버퍼는 사본 없이 워커로 넘긴다. 그래서 죽거나 멈춘 워커에 보낸 프레임은 되돌릴 수 없어 그 프레임을 무음 패킷으로 채운다.
@@ -757,8 +757,8 @@ class EncodePool {
     }
   }
 
-  // 워커 하나의 지난 1초를 닫는다: 응답 시간 p99와 지연 프레임 수를 돌려주고 다음 1초를 비운다.
-  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 판별하는 debug)도 돌려준다
+  // 워커 하나의 지난 1초를 닫는다: 응답 시간 p99와 지연 프레임 수를 반환하고 다음 1초를 비운다.
+  // 지연, 언더런이 있었거나 응답 시간이 임계값을 넘은 초면 상세 한 줄(끊김의 원인을 판별하는 debug)도 반환한다
   #closeSecond(entry: Entry) {
     const rttP99 = p99(entry.rtt);
     const entryLate = entry.late;

@@ -97,7 +97,7 @@ const hlsOutput = (dir: string) => {
   return ["-f", "hls", "-hls_time", "2", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", at("seg-%03d.m4s"), at("index.m3u8")];
 };
 
-/** 원본을 한 번 디코딩해 단계들을 함께 인코딩한다. lp는 AV1의 병렬 단계. 실패하면 ffmpeg가 낸 원인, 성공하면 null을 돌려준다 */
+/** 원본을 한 번 디코딩해 단계들을 함께 인코딩한다. lp는 AV1의 병렬 단계. 실패하면 ffmpeg가 낸 원인, 성공하면 null을 반환한다 */
 async function encodeTogether(item: Readonly<store.Stored>, probed: Probed, batch: { plans: Plan[]; lp: number }, signal: AbortSignal, progress: (value: number) => void): Promise<string | LogText | null> {
   const plans = batch.plans.map((plan) => withLp(plan, batch.lp));
   const [from, to] = item.edit!.range ?? [0, item.duration];
@@ -180,7 +180,7 @@ function rungOf(dir: string, plan: Shape, fps: number): LoginBackgroundRung & { 
   return { width: plan.width, height: plan.height, codecs: codecString(fs.readFileSync(path.join(dir, "init.mp4"))), bandwidth: Math.round(Math.max(...rates)), frameRate: Math.min(fps, FPS_CAP), average: Math.round((bytes * 8) / Math.max(seconds, 0.001)) };
 }
 
-/** 코덱마다의 목록을 다시 쓰고 단계 값을 돌려준다. 인코딩해 둔 단계는 그 뒤 인코더가 빠졌어도 목록에 넣는다 */
+/** 코덱마다의 목록을 다시 쓰고 단계 값을 반환한다. 인코딩해 둔 단계는 그 뒤 인코더가 빠졌어도 목록에 넣는다 */
 function writeMasters(item: Readonly<store.Stored>, shapes: Shape[], fps: number): store.Media["rungs"] {
   const rungs: store.Media["rungs"] = {};
   for (const codec of LOGIN_BG_CODECS) {

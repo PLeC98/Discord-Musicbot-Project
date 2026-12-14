@@ -124,7 +124,7 @@ async function expireOne(scope: RecapScope, owner: string, months: number, timeZ
 
 let expiring: Promise<number> | null = null;
 
-/** 보관 기간을 정한 서버와 사람의 지난 원본을 지운다. 실행 중에 다시 호출하면 그 작업을 돌려준다. 지운 재생 수 */
+/** 보관 기간을 정한 서버와 사람의 지난 원본을 지운다. 실행 중에 다시 호출하면 그 작업을 반환한다. 지운 재생 수 */
 function expireOld(now = Date.now()): Promise<number> {
   if (expiring) return expiring;
   expiring = (async () => {

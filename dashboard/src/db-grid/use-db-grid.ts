@@ -669,7 +669,7 @@ function useMenus<Tb extends string, R>(parts: Parts<Tb, R>, clip: ReturnType<ty
     const exprOf = (insert: string) => (insert === "~" ? `${now()}~` : insert === "//" ? `/${now()}/` : `${insert}${bare()}`);
     place(event, [...FILTER_OPS.map((one): MenuItem => ({ label: G.filterMenu[one.id], hint: one.hint, run: () => query.setFilter(c, exprOf(one.insert)) })), "-", { label: G.filterHelp }], false);
   }
-  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 돌려준다. 호출하는 쪽이 항목을 더해 place로 연다 */
+  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 반환한다. 호출하는 쪽이 항목을 더해 place로 연다 */
   function cellMenuBase(r: number, i: number): MenuItem[] | null {
     if (!sel.isSelected(r, i)) {
       sel.rowSel.clear();

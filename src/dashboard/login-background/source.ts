@@ -58,7 +58,7 @@ function isApng(file: string): boolean {
   }
 }
 
-/** 정지 이미지면 그 크기를, 움직이는 이미지거나 이미지가 아니면 null을 돌려준다 */
+/** 정지 이미지면 그 크기를, 움직이는 이미지거나 이미지가 아니면 null을 반환한다 */
 async function inspectStill(file: string): Promise<Inspected | null> {
   const meta = await sharp(file, { pages: -1, limitInputPixels: MAX_PIXELS })
     .metadata()

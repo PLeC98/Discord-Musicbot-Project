@@ -17,7 +17,7 @@ const aiLogDb = new DbFile({
   version: 1,
   synchronous: "NORMAL",
   onMismatch: { lost: L.core.aiLogDbLost() },
-  // 삭제한 공간을 파일에서 돌려준다(로그를 계속 순환 삭제하고, 비우면 파일도 줄어야 한다)
+  // 삭제한 공간을 파일에서 반환한다(로그를 계속 순환 삭제하고, 비우면 파일도 줄어야 한다)
   autoVacuum: "INCREMENTAL",
   createTables,
 });

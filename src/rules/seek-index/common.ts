@@ -7,7 +7,7 @@ import { L } from "../../infra/log/text.ts";
 import type { LogText } from "../../infra/log/log-text.ts";
 import { PREROLL_MS } from "../container-index.ts";
 
-/** 파일 안의 [from, to) 바이트. 받는 쪽은 정확히 그 바이트를 돌려준다(파일 끝을 넘는 구간은 내지 않는다) */
+/** 파일 안의 [from, to) 바이트. 받는 쪽은 정확히 그 바이트를 반환한다(파일 끝을 넘는 구간은 내지 않는다) */
 type Need = { from: number; to: number };
 type Expect = { bytes: number; check(head: Buffer): boolean };
 /**
@@ -77,7 +77,7 @@ function narrowed(probe: Probe, o: { lo: Mark; hi: Mark; want: number; guess: nu
 
 /**
  * 보간 탐색: 시각이 want 이하이고 want - window 안인 시작 위치를 찾는다. lo, hi 사이를 시각 비례로 추정해 구간을 읽고 범위를 좁힌다.
- * 구간에 읽을 것이 없으면 empty, 범위가 좁혀지지 않거나 maxProbes를 넘으면 중단한다(이유를 돌려준다)
+ * 구간에 읽을 것이 없으면 empty, 범위가 좁혀지지 않거나 maxProbes를 넘으면 중단한다(이유를 반환한다)
  */
 function* interpolate(o: Search): Generator<Need, (Mark & { head: Buffer }) | LogText, Buffer> {
   let { lo, hi } = o;

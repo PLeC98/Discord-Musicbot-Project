@@ -419,7 +419,7 @@ test("openChunkedStream은 첫 요청이 실패하면 그 자리에서 예외를
   );
 });
 
-test("openChunkedStream은 성공하면 내용이 온전한 스트림을 돌려준다", async () => {
+test("openChunkedStream은 성공하면 내용이 온전한 스트림을 반환한다", async () => {
   const body = makeBody(20_000);
   const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, fetchImpl: fakeFetch(body) });
   assert.deepEqual(await collect(s), body);

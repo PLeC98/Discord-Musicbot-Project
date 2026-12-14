@@ -69,7 +69,7 @@ test("운영자만 들어온다", async () => {
   assert.equal(cookieJar.ready(), false, "거절당한 요청이 쿠키를 남기면 안 된다");
 });
 
-test("저장하면 있는지 없는지만 돌려준다", async () => {
+test("저장하면 있는지 없는지만 반환한다", async () => {
   const before_ = await req("GET", "/api/admin/cookies");
   assert.deepEqual(Object.keys(before_.json).sort(), ["hasFile", "source"]);
   assert.equal(before_.json.hasFile, false);

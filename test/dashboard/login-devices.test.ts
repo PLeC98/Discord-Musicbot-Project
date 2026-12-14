@@ -242,7 +242,7 @@ async function hangChanged(thief: ReturnType<typeof device>) {
   holding = entered;
   const hanging = thief.go("/hold", { method: "POST", headers: { "x-change": "stolen" } });
   await inside;
-  return { hanging }; // 그대로 돌려주면 await가 응답까지 기다린다
+  return { hanging }; // 그대로 반환하면 await가 응답까지 기다린다
 }
 
 for (const how of ["다른 기기 로그아웃", "로그아웃"] as const) {
@@ -268,7 +268,7 @@ for (const how of ["다른 기기 로그아웃", "로그아웃"] as const) {
   });
 }
 
-// 저장소의 삭제만 실패하게 한다(디스크가 가득 참). 되돌리는 함수를 돌려준다
+// 저장소의 삭제만 실패하게 한다(디스크가 가득 참). 되돌리는 함수를 반환한다
 function breakDelete() {
   const real = store._deleteStmt;
   store._deleteStmt = fake<typeof real>({

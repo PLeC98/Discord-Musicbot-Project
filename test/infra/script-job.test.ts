@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 let n = 0;
-/** 본문을 스크립트 파일로 쓰고 경로를 돌려준다 */
+/** 본문을 스크립트 파일로 쓰고 경로를 반환한다 */
 const script = (body: string) => {
   const file = path.join(dir, `job-${++n}.mjs`);
   fs.writeFileSync(file, body);

@@ -126,7 +126,7 @@ async function answerDuring<T>(work: Promise<unknown>, what: LogText, facts: T, 
   }
 }
 
-/** 정리를 시작한 뒤, 끝을 기다리기 전에 호출한다(응답). 받는 것은 돌려줄 결과와 같다 */
+/** 정리를 시작한 뒤, 끝을 기다리기 전에 호출한다(응답). 받는 것은 반환할 결과와 같다 */
 type Accepting<T> = { onAccepted?: (facts: T) => unknown };
 
 /** 멈추고 대기열을 비우고 나간다. 세션도 삭제한다 */

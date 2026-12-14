@@ -29,8 +29,8 @@ const isPlain = (value: unknown): value is Record<string, unknown> => {
 };
 
 /**
- * 문구 번들을 감싼다. 문자열, 배열, 일반 객체(모듈 네임스페이스 포함)는 안쪽까지 바꾸고, 함수는 돌려준 값을 바꾼다. 그 밖의 값은 그대로 넘긴다.
- * skip: 감싸지 않을 경로(문구가 아니라 사용자가 입력한 글에서 꺼낸 값을 돌려주는 함수)
+ * 문구 번들을 감싼다. 문자열, 배열, 일반 객체(모듈 네임스페이스 포함)는 안쪽까지 바꾸고, 함수는 반환한 값을 바꾼다. 그 밖의 값은 그대로 넘긴다.
+ * skip: 감싸지 않을 경로(문구가 아니라 사용자가 입력한 글에서 꺼낸 값을 반환하는 함수)
  */
 function pseudoText<T>(value: T, skip: ReadonlySet<string> = new Set(), path = ""): T {
   if (skip.has(path)) return value;

@@ -46,7 +46,7 @@ test("연 주소 한 줄: 실제로 연 주소와 이유를 표시한다", () =>
   assert.equal(asText(bindLine(plan({ url: "https://music.example.com" }), ["127.0.0.1", "::1"], 33333, "http")), "🌐 Dashboard: http://127.0.0.1:33333, http://[::1]:33333 (공개 주소가 https라 프록시가 같은 기기에 있다고 판단)");
 });
 
-test("접속할 수 있는 주소: loopback, 링크 로컬은 빼고 중복 없이 돌려준다", () => {
+test("접속할 수 있는 주소: loopback, 링크 로컬은 빼고 중복 없이 반환한다", () => {
   const nic = (address: string, internal = false) => ({ address, netmask: "", family: address.includes(":") ? ("IPv6" as const) : ("IPv4" as const), mac: "", internal, cidr: null, scopeid: 0 });
   const read = (): ReturnType<typeof os.networkInterfaces> => ({ lo: [nic("127.0.0.1", true), nic("::1", true)], eth0: [nic("192.168.0.10"), nic("fe80::1"), nic("2001:db8::5")], ts: [nic("100.101.1.2"), nic("192.168.0.10")] });
   assert.deepEqual(reachableAddresses(read), ["192.168.0.10", "2001:db8::5", "100.101.1.2"]);

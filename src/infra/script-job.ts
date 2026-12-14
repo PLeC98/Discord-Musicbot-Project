@@ -91,7 +91,7 @@ function jobNow(): ScriptJobInfo | null {
 
 const idleListeners = new Set<() => void>();
 
-/** 작업이 끝나 자리가 빌 때마다 호출한다(성공, 실패와 상관없이). 떼는 함수를 돌려준다 */
+/** 작업이 끝나 자리가 빌 때마다 호출한다(성공, 실패와 상관없이). 떼는 함수를 반환한다 */
 function onJobIdle(listener: () => void): () => void {
   idleListeners.add(listener);
   return () => void idleListeners.delete(listener);

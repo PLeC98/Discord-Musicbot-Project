@@ -223,7 +223,7 @@ type TakeOptions = {
 };
 
 /**
- * 지금 세 DB를 한 묶음으로 뜨고 설정 DB 사본의 이름을 돌려준다. 매일 것은 하루 한 이름, 그 밖은 뜰 때마다 새 이름(앞 복원점을 덮지 않는다).
+ * 지금 세 DB를 한 묶음으로 뜨고 설정 DB 사본의 이름을 반환한다. 매일 것은 하루 한 이름, 그 밖은 뜰 때마다 새 이름(앞 복원점을 덮지 않는다).
  * 남은 공간이 세 DB 크기 합의 두 배보다 적으면 SNAPSHOT_NO_SPACE, 사본 검사에 걸리면 SNAPSHOT_CHECK_FAILED 예외를 던진다(새 사본은 남기지 않고 옛 것도 정리하지 않는다)
  */
 function take(kind: SnapshotKind, at = new Date(), { tidy: tidyAfter = true, check = checkFiles, freeBytes = freeBytesOf }: TakeOptions = {}): Promise<string> {
@@ -387,7 +387,7 @@ function copiedAt(dir: string, file: string): number {
 const ACCOUNT_COPY_LIMIT_MS = 7 * 24 * 60 * 60_000;
 const erasedListeners = new Set<(included: readonly string[]) => void>();
 
-/** 사본 지우기가 모든 사본에서 끝날 때마다 부른다(included: 그 회차에 담긴 지운 계정의 사용자 id. 계정 삭제가 마무리를 건다). 해제 함수를 돌려준다 */
+/** 사본 지우기가 모든 사본에서 끝날 때마다 부른다(included: 그 회차에 담긴 지운 계정의 사용자 id. 계정 삭제가 마무리를 건다). 해제 함수를 반환한다 */
 function onErased(fn: (included: readonly string[]) => void): () => void {
   erasedListeners.add(fn);
   return () => erasedListeners.delete(fn);
@@ -397,7 +397,7 @@ function onErased(fn: (included: readonly string[]) => void): () => void {
  * 지운 데이터를 모든 사본과 예약한 복원에서도 지운다. 청취 기록은 지금 파일의 서버 상태와 사람별 기록 설정, 장부(snapshot_erasures), 계정 삭제 큐로,
  * 사용자 데이터는 계정 삭제 큐로. 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
  * 계정 삭제가 처리 중이면 깨진 파일 사본을 먼저 지우고, 지운 계정이 고친 곡 정보 수정의 id 를 바꾼다. 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지우고 넘어간다.
- * 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지우거나 바꾼 행 수를 돌려준다
+ * 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지우거나 바꾼 행 수를 반환한다
  */
 function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
   return serial(async () => {

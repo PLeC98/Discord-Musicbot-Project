@@ -49,7 +49,7 @@ class PauseState {
     if (was !== on) this.#changed({ user: on, added: [], removed: [] });
   }
 
-  /** 억제 사유를 통째로 맞춘다. 더해진 것, 빠진 것을 돌려준다 */
+  /** 억제 사유를 통째로 맞춘다. 더해진 것, 빠진 것을 반환한다 */
   setHolds(next: Iterable<Hold>) {
     const want = new Set(next);
     const added = [...want].filter((one) => !this.#holds.has(one));

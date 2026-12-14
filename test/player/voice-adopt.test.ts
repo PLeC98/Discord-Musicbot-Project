@@ -98,7 +98,7 @@ test("복원을 건너뛴 기동: 저장된 세션이 있는 서버는 이어받
     const saved = guildWith("g1");
     const fresh = guildWith("g2");
     const { client, players, steps, FakePlayer } = world([saved, fresh]);
-    // 기동과 같은 차례로: 복원(건너뜀)이 돌려준 서버를 이어받기에 넘긴다
+    // 기동과 같은 차례로: 복원(건너뜀)이 반환한 서버를 이어받기에 넘긴다
     const touched = await restoreSessions(client, players, FakePlayer, { skip: true });
     await adoptLingeringVoice(client, players, FakePlayer, { touched });
     assert.ok(!steps.some((s) => s.startsWith("g1:")), "플레이어를 만들지 않는다");

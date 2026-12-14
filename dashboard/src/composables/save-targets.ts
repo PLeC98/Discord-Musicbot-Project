@@ -27,7 +27,7 @@ export type SaveTarget = {
 // 얕게 지켜본다(안의 ref를 풀지 않는다. 편집기마다 제 ref를 그대로 읽는다)
 export const saveTargets = shallowReactive(new Set<SaveTarget>());
 
-/** 올려 둔다. 돌려준 것을 호출하면 내린다 */
+/** 올려 둔다. 반환한 것을 호출하면 내린다 */
 export function addSaveTarget(target: SaveTarget): () => void {
   saveTargets.add(target);
   return () => saveTargets.delete(target);
@@ -39,7 +39,7 @@ export function useSaveTarget(target: SaveTarget): void {
 }
 
 /**
- * 고친 편집기를 order(탭 순서)대로 하나씩 저장한다. 하나가 실패하면 거기서 멈추고 그 편집기를 돌려준다(그 탭에 문제가 그려진다).
+ * 고친 편집기를 order(탭 순서)대로 하나씩 저장한다. 하나가 실패하면 거기서 멈추고 그 편집기를 반환한다(그 탭에 문제가 그려진다).
  * 다 됐으면 null
  */
 export async function saveAll(order: readonly string[], restarting = false): Promise<SaveTarget | null> {

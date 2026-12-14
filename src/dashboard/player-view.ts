@@ -87,7 +87,7 @@ function toInt(value: unknown) {
   return Number.isInteger(n) ? n : NaN;
 }
 
-// 화면이 이미 펼쳐 둔 만큼을 그대로 돌려줘야 조작 직후 목록이 접히지 않는다. 0이면 대기열을 담지 않는다(재생 바처럼 대기열을 안 보는 화면)
+// 화면이 이미 펼쳐 둔 만큼을 그대로 반환해야 조작 직후 목록이 접히지 않는다. 0이면 대기열을 담지 않는다(재생 바처럼 대기열을 안 보는 화면)
 function queueWindow(req: Request) {
   if (req.query?.queue === "0") return 0;
   const n = toInt(req.query?.queue);

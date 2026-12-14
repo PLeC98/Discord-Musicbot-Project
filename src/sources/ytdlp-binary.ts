@@ -187,7 +187,7 @@ function realIsAlive(pid: number) {
   }
 }
 
-/** 이 폴더의 잠금을 쥔다. 다른 프로세스가 쥐고 있으면 LOCK_WAIT_MS까지 기다리고, 그래도 놓지 않으면 그 프로세스를 돌려준다 */
+/** 이 폴더의 잠금을 쥔다. 다른 프로세스가 쥐고 있으면 LOCK_WAIT_MS까지 기다리고, 그래도 놓지 않으면 그 프로세스를 반환한다 */
 async function realLock(dir: string): Promise<Unlock | { holder: number | null }> {
   const until = Date.now() + LOCK_WAIT_MS;
   for (;;) {
@@ -482,7 +482,7 @@ class YtdlpBinary {
   }
 
   /**
-   * 이전 버전을 기록에서 삭제하고(되돌리기가 다시 다운로드하지 못하게) 폴더를 정리한다. 그 폴더에서 아직 도는 yt-dlp가 있으면 다음 정리 때 삭제한다. 삭제한 태그를, 이전 버전이 없었으면 null을 돌려준다.
+   * 이전 버전을 기록에서 삭제하고(되돌리기가 다시 다운로드하지 못하게) 폴더를 정리한다. 그 폴더에서 아직 도는 yt-dlp가 있으면 다음 정리 때 삭제한다. 삭제한 태그를, 이전 버전이 없었으면 null을 반환한다.
    * 잠금을 못 쥐거나 기록을 읽지 못하면 예외를 던진다(빈 기록으로 덮어써 지금 버전을 잃지 않게). go: 잠금을 쥔 뒤 바꾸기 전에 호출한다(예외를 던지면 바꾸지 않는다)
    */
   async forgetPrevious(go?: () => void): Promise<string | null> {

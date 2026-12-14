@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 스냅샷 파일 작업 워커. 사본을 검사하고, 지운 데이터를 사본에서도 지운다. better-sqlite3는 동기라 메인 스레드에서 돌리면 그동안 음성 프레임 타이머가 멈춘다.
-// 메시지 하나에 일 하나를 하고 답한다. 오류는 메시지 글로 돌려준다(로그 문구는 메인이 변환한다)
+// 메시지 하나에 일 하나를 하고 답한다. 오류는 메시지 글로 반환한다(로그 문구는 메인이 변환한다)
 
 import fs from "node:fs";
 import { parentPort } from "node:worker_threads";
@@ -26,7 +26,7 @@ type EraseSpec = { guilds: GuildRow[]; people: PersonEntry[]; journal: JournalRo
  * eraseUsers: 사용자 데이터 사본 file에서 users(지운 계정의 사용자 id)의 행을 지운 결과를 out에 쓴다
  */
 type SnapshotJob = { check: { files: string[]; full: boolean } } | { erase: { file: string; out: string; spec: EraseSpec } } | { eraseUsers: { file: string; out: string; users: string[] } };
-/** erase가 돌려주는 값. removed: 지운 행 수(0이면 out을 만들지 않았다), problem: 검사나 대조에 걸렸으면 그 까닭(out은 지웠다) */
+/** erase가 반환하는 값. removed: 지운 행 수(0이면 out을 만들지 않았다), problem: 검사나 대조에 걸렸으면 그 까닭(out은 지웠다) */
 type EraseResult = { removed: number; problem: string | null };
 
 function check(file: string, full: boolean): CheckResult {

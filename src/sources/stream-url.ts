@@ -101,7 +101,7 @@ async function streamOf(track: Seeking & { platform?: string | null }, { youtube
       return keyed(await soundcloud.getStream(audioUrl, { canPlayHls }), audioUrl);
 
     case "direct":
-      // 주소 서술자만 돌려준다. 여기서 스트림을 미리 열면 프리로드가 연결을 열고 버리는 누수, 이중 소비가 생긴다
+      // 주소 서술자만 반환한다. 여기서 스트림을 미리 열면 프리로드가 연결을 열고 버리는 누수, 이중 소비가 생긴다
       // 인터넷 라디오는 곡 추가 때 라이브로 적었다(sources/direct). 재생도 라이브로 연다
       return { url: audioUrl, platform: "direct", httpHeaders: {}, liveStatus: track.isLive === true ? "is_live" : null, audioKey: audioKeyOf(audioUrl) };
 

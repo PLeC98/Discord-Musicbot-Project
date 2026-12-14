@@ -132,7 +132,7 @@ function lineStartIn(piece: Buffer, from: number): number {
   return j >= 0 ? from + j + 1 : from === 0 ? 0 : -1;
 }
 
-/** at부터 줄바꿈까지 읽기만 하며 조각마다 빈 청크를 낸다. 줄바꿈 다음 위치(끝까지 없으면 end)를 돌려준다 */
+/** at부터 줄바꿈까지 읽기만 하며 조각마다 빈 청크를 낸다. 줄바꿈 다음 위치(끝까지 없으면 end)를 반환한다 */
 function* passForward(fd: number, at: number, end: number, bytes: number): Generator<Chunk, number> {
   for (let pos = at; pos < end;) {
     yield { at: pos, buf: EMPTY };
@@ -145,7 +145,7 @@ function* passForward(fd: number, at: number, end: number, bytes: number): Gener
   return end;
 }
 
-/** at 앞을 그 줄의 시작까지 읽기만 하며 조각마다 빈 청크를 낸다. 그 줄의 시작을 돌려준다 */
+/** at 앞을 그 줄의 시작까지 읽기만 하며 조각마다 빈 청크를 낸다. 그 줄의 시작을 반환한다 */
 function* passBackward(fd: number, at: number, bytes: number): Generator<Chunk, number> {
   for (let pos = at; ;) {
     yield { at: pos, buf: EMPTY };

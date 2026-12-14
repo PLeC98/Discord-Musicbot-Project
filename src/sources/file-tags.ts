@@ -123,7 +123,7 @@ async function boxAt(prefix: Prefix, at: number): Promise<Box | null> {
   return size >= header ? { type, start: at, size, header } : null;
 }
 
-/** 박스를 차례로 훑어 moov의 바이트를 돌려준다. 못 찾으면 null. mdat을 만나면 onMdat이 그 뒤를 맡는다 */
+/** 박스를 차례로 훑어 moov의 바이트를 반환한다. 못 찾으면 null. mdat을 만나면 onMdat이 그 뒤를 맡는다 */
 async function moovFrom(prefix: Prefix, onMdat: (after: number) => Promise<Buffer | null>): Promise<Buffer | null> {
   for (let at = 0; ;) {
     const box = await boxAt(prefix, at);

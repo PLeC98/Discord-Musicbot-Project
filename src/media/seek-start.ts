@@ -5,7 +5,7 @@
 //   seekStart   유튜브의 webm, m4a(rules/container-index). 곡 길이는 yt-dlp가 안다
 //   seekDirect  직접 링크 파일(rules/seek-index). 형식의 계획이 달라는 구간을 Range로 받아 넘긴다(가드, If-Range는 호출부의 요청 함수가 맡는다)
 // 결과가 없으면(가까운 위치, 인덱스 없음, 받지 못함) 호출부는 파일 처음부터 받는다.
-// 여기서는 로그를 남기지 않고 이유를 돌려준다(여는 쪽이 한 번 남긴다).
+// 여기서는 로그를 남기지 않고 이유를 반환한다(여는 쪽이 한 번 남긴다).
 
 import { readIndex, headerOf, startPoint, worthIndexing, FIRST_BYTES } from "../rules/container-index.ts";
 import { planDirectSeek, planFromStart, type Layout, type Need } from "../rules/seek-index/plan.ts";

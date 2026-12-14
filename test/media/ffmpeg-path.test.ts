@@ -26,7 +26,7 @@ test("resolve: 실행 가능한 ffmpeg를 찾고 버전을 추출한다", () => 
 });
 
 test("resolve: 결과를 캐시한다. 매 호출마다 프로세스를 실행하지 않는다", () => {
-  assert.equal(resolve(), resolve(), "동일 객체를 돌려줘야 함");
+  assert.equal(resolve(), resolve(), "동일 객체를 반환해야 함");
   assert.equal(ffmpegPath(), resolve().path);
 });
 
@@ -37,13 +37,13 @@ test("probe: ffmpeg가 아닌 것은 거부한다", () => {
   assert.equal(probe(process.execPath), null, "아무 실행 파일이나 통과시키면 안 됨");
 });
 
-test("probe: 실제 ffmpeg는 버전 문자열을 돌려준다", () => {
+test("probe: 실제 ffmpeg는 버전 문자열을 반환한다", () => {
   const version = probe(resolve().path);
   assert.ok(version, "버전을 뽑아야 함");
   assert.match(version, /\d/, `버전에 숫자가 있어야 함: ${version}`);
 });
 
-test("logResolved: 예외를 던지지 않고 해석 정보를 돌려준다 (기동 경로)", () => {
+test("logResolved: 예외를 던지지 않고 해석 정보를 반환한다 (기동 경로)", () => {
   const info = logResolved();
   assert.equal(info.path, resolve().path);
 });

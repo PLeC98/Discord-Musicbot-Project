@@ -100,7 +100,7 @@ let reading: Promise<void> | null = null;
 let users = 0;
 let offTarget: (() => void) | null = null;
 
-/** 카드가 뜰 때 읽는다. 함께 뜬 카드끼리는 한 번만 읽고, 모두 사라졌다가(운영자 패널을 떠났다 돌아옴) 다시 뜨면 새로 읽는다. 돌려준 것을 사라질 때 호출한다 */
+/** 카드가 뜰 때 읽는다. 함께 뜬 카드끼리는 한 번만 읽고, 모두 사라졌다가(운영자 패널을 떠났다 돌아옴) 다시 뜨면 새로 읽는다. 반환한 것을 사라질 때 호출한다 */
 export function attach(): { ready: Promise<void>; detach: () => void } {
   users += 1;
   offTarget ??= addSaveTarget(target);
@@ -147,7 +147,7 @@ export function saveKeys(keys: readonly string[]): Promise<TunablesView> {
 }
 
 /**
- * 도구 카드의 조작이 돌려준 설정값 상태를 반영한다. 저장 바에서 고치던 값은 그대로 두고, 고치지 않던 항목은 새 저장된 값을 따른다
+ * 도구 카드의 조작이 반환한 설정값 상태를 반영한다. 저장 바에서 고치던 값은 그대로 두고, 고치지 않던 항목은 새 저장된 값을 따른다
  * (따르지 않으면 그사이 다른 사람이 저장한 값을 내가 고친 것으로 보고 다음 저장이 옛 값으로 덮어쓴다).
  * 고치던 항목을 그사이 다른 사람도 저장했으면 저장 번호를 올리지 않아 다음 저장이 거절되게 한다
  */

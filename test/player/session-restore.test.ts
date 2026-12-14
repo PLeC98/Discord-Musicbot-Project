@@ -54,7 +54,7 @@ test("fetch가 계속 실패해도 정확히 N회 뒤 종료한다", { timeout: 
   assert.equal(res.gone, false, "일시적 실패는 '길드 없음'이 아니다");
 });
 
-test("fetch가 null을 돌려줘도 무한히 돌지 않는다", { timeout: 3000 }, async () => {
+test("fetch가 null을 반환해도 무한히 돌지 않는다", { timeout: 3000 }, async () => {
   const client = makeClient(() => null);
   const res = await resolveGuildForRestore(client, "g1", NOW);
 
@@ -84,7 +84,7 @@ test("네트워크, 레이트리밋 실패는 세션을 삭제하지 않는다",
   }
 });
 
-test("재시도 중 성공하면 그 길드를 돌려준다", async () => {
+test("재시도 중 성공하면 그 길드를 반환한다", async () => {
   const guild = { id: "g1", name: "복구됨" };
   const client = makeClient((n: number) => {
     if (n < 3) throw new Error("일시적");

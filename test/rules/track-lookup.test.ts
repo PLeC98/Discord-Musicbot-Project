@@ -372,7 +372,7 @@ test("판정 재료(heardOf): AcoustID 녹음을 고르고, 그 녹음 조회가
   assert.equal(heardOf(storeOf({ [HEARD]: null }), "yt:vid00000001"), null);
 });
 
-test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 자른 앞부분으로 묻고, 그 가수의 녹음과 맞는 가장 긴 앞부분을 돌려준다. 정한 뒤에도 같은 키를 읽는다", () => {
+test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 자른 앞부분으로 묻고, 그 가수의 녹음과 맞는 가장 긴 앞부분을 반환한다. 정한 뒤에도 같은 키를 읽는다", () => {
   const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio"]] });
   const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
   const SKY_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a9", title: "새벽 노래" });
@@ -389,7 +389,7 @@ test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 �
   assert.equal(asked({ ...done, [SKY]: null }), false, "가수가 없으면 녹음도 없다");
 });
 
-test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 돌려준다', () => {
+test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 반환한다', () => {
   const read = (rows: Record<string, unknown>, name: string) => recordedReader(storeOf(rows), NOW)(name, "새벽 노래");
   const PAIR = k({ service: "musicbrainz", op: "find-artist", name: "하늘 and 바다" });
   const PAIR_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a7", title: "새벽 노래" });
@@ -404,11 +404,11 @@ test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 보고, 띄
   assert.equal(read({ [GLUED]: null }, "ab/cd"), false, '띄어 쓰지 않은 이름("AC/DC")은 끊지 않는다');
   const JOINT = k({ service: "musicbrainz", op: "find-artist", name: "새벽 하늘 & 별빛 바다" });
   assert.equal(read({ [JOINT]: null }, "새벽 하늘 & 별빛 바다"), undefined, "이은 이름이 가수로 없으면 첫 이름으로 한 번 더 찾는다");
-  assert.equal((read({ [JOINT]: null, ...dawn }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "첫 이름으로 찾아도 돌려주는 가수는 이은 이름 전체다");
-  assert.equal((read({ [JOINT]: [artist({ id: "a8", name: "새벽 하늘 & 별빛 바다", sortName: null })], [k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" })]: [rec({ id: "r8", title: "새벽 노래" })] }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "이은 이름 그대로 가수가 있으면 그 가수를 돌려준다");
+  assert.equal((read({ [JOINT]: null, ...dawn }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "첫 이름으로 찾아도 반환하는 가수는 이은 이름 전체다");
+  assert.equal((read({ [JOINT]: [artist({ id: "a8", name: "새벽 하늘 & 별빛 바다", sortName: null })], [k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" })]: [rec({ id: "r8", title: "새벽 노래" })] }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "이은 이름 그대로 가수가 있으면 그 가수를 반환한다");
 });
 
-test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때만 iTunes 검색(앞부분끼리 이은 검색어) 결과를 읽고, 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 돌려준다", () => {
+test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때만 iTunes 검색(앞부분끼리 이은 검색어) 결과를 읽고, 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 반환한다", () => {
   const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio", "itunes"]] });
   const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
   const SKY_US = k({ service: "itunes", op: "search", country: "us", term: "하늘빛 새벽 노래" });
@@ -428,7 +428,7 @@ test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때�
   assert.deepEqual(toned, { artist: "Thuỳ Linh", title: "새벽 노래", since: "2018-03-01" }, "라틴 글자의 성조 부호는 떼고 비교한다(베트남어는 부호를 놓는 자리가 두 가지다)");
 });
 
-test("가수와 곡을 이어 쓴 글 조회: 글 그대로 iTunes에서 검색해, 가수 이름과 곡 이름이 겹치지 않고 둘 다 낱말 단위로 글 안에 든 곡 중 발매일이 가장 이른 곡을 돌려준다", () => {
+test("가수와 곡을 이어 쓴 글 조회: 글 그대로 iTunes에서 검색해, 가수 이름과 곡 이름이 겹치지 않고 둘 다 낱말 단위로 글 안에 든 곡 중 발매일이 가장 이른 곡을 반환한다", () => {
   const TEXT = "새벽 노래 하늘빛 Piano";
   const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: TEXT, asks: [[TEXT, TEXT, "text"]] });
   const US = k({ service: "itunes", op: "search", country: "us", term: queryText(TEXT) });

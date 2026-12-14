@@ -139,7 +139,7 @@ function finishCopied(included: readonly string[]) {
   }
 }
 
-/** 기동 때(차례 줄을 켠 뒤) 한 번: 남은 삭제를 잇고, 사본 지우기의 마무리를 등록하고, 한 시간마다 남은 단계와 묘비 만료를 본다. 끄는 함수를 돌려준다 */
+/** 기동 때(차례 줄을 켠 뒤) 한 번: 남은 삭제를 잇고, 사본 지우기의 마무리를 등록하고, 한 시간마다 남은 단계와 묘비 만료를 본다. 끄는 함수를 반환한다 */
 function startAccountErasures(deps: AccountDeps, everyMs = 60 * 60_000): () => void {
   const off = snapshots.onErased(finishCopied);
   const tick = async () => {

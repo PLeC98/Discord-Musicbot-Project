@@ -405,7 +405,7 @@ test("상태 문서도 처음부터 검사에 걸리면 알리고 문구 없이 
   assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   interval은 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")));
 });
 
-test("AI 문서는 검사에 걸리면 끈 채로 돌려준다", () => {
+test("AI 문서는 검사에 걸리면 끈 채로 반환한다", () => {
   useDocument("ai", { provider: "custom" });
   assert.equal(aiConfig.ai().enabled, false);
 });

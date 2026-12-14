@@ -558,7 +558,7 @@ class Player {
    * @param seekMs  곡 안의 시작 위치
    * @param o.continued  같은 곡을 이어 튼다(위치 이동, 끊김 복구, 세션 복원). 재생 횟수로 집계하지 않는다
    * @param o.liveReopen  끊긴 라이브를 다시 연다. 라이브가 아니면(방송이 끝나 다시보기가 됐다) 틀지 않고 live-ended,
-   *                      열지 못하면 남기거나 알리지 않고 live-reopen-failed를 돌려준다. 끝 처리(_recoverDrop)가 다음 곡으로 넘긴다
+   *                      열지 못하면 남기거나 알리지 않고 live-reopen-failed를 반환한다. 끝 처리(_recoverDrop)가 다음 곡으로 넘긴다
    */
   async play(seekMs = 0, { continued = false, liveReopen = false }: { continued?: boolean; liveReopen?: boolean } = {}): Promise<PlayResult> {
     // 재진입 가드. play()가 셋업(스트림/다운로드) 중일 때 워처의 자동 스킵 seek가
@@ -1268,7 +1268,7 @@ class Player {
   }
 
   // 위치는 0부터, 로그는 대기열 화면처럼 1부터 센다
-  /** 대기열에서 그 곡들을 뺀다(같은 객체로 찾는다). 이미 빠진 곡은 건너뛴다. 뺀 곡을 대기열 차례로 돌려준다 */
+  /** 대기열에서 그 곡들을 뺀다(같은 객체로 찾는다). 이미 빠진 곡은 건너뛴다. 뺀 곡을 대기열 차례로 반환한다 */
   removeFromQueue(tracks: readonly QueuedTrack[]) {
     const wanted = new Set(tracks);
     const at = this.queue.flatMap((t, i) => (wanted.has(t) ? [i] : []));
@@ -1464,7 +1464,7 @@ class Player {
     this.autoplayFailures = 0;
   }
 
-  // 한도에 닿아 일시정지해 둘 때 호출한다. 실패한 곡들을 로그에 남기고 수를 0으로 되돌리며(다시 틀 때 한 번 실패로 곧바로 멈추지 않게) 되돌리기 전의 수를 돌려준다
+  // 한도에 닿아 일시정지해 둘 때 호출한다. 실패한 곡들을 로그에 남기고 수를 0으로 되돌리며(다시 틀 때 한 번 실패로 곧바로 멈추지 않게) 되돌리기 전의 수를 반환한다
   _takeFailures() {
     const count = this.failedTracks;
     log.error(L.player.consecutiveFailures({ count, tracks: this.failedLabels.join(", ") || this._trackLabel() }));

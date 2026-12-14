@@ -45,7 +45,7 @@ const TUNED_SECTIONS = ["bot", "ytdlp", "bgutil", "sponsorblock", "voiceStatus",
 type Section = Record<string, unknown>;
 const sectionOf = (root: object, path: string) => path.split(".").reduce<Section>((at, key) => at[key] as Section, root as Section);
 
-// 계산한 값을 설정 객체에 올린다. 값을 쓰는 곳이 쥔 객체가 바뀌지 않게 영역마다 필드를 덮어쓴다. 문제를 돌려준다
+// 계산한 값을 설정 객체에 올린다. 값을 쓰는 곳이 쥔 객체가 바뀌지 않게 영역마다 필드를 덮어쓴다. 문제를 반환한다
 function apply(values: Record<string, string>) {
   const config = root.default;
   const next = root.loadConfig(process.env, { tunables: values });

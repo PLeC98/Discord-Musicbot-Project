@@ -78,7 +78,7 @@ test("canonicalUrl: 사이트마다 같은 곡의 공유 링크를 한 모양으
     ["검색어", "검색어"],
   ];
   for (const [input, want] of cases) assert.equal(canonicalUrl(input), want, input);
-  assert.equal(canonicalUrl(null), null, "글자가 아니면 그대로 돌려준다");
+  assert.equal(canonicalUrl(null), null, "글자가 아니면 그대로 반환한다");
 });
 
 test("audioKeyOf: 음원 주소 하나만 보고 사이트마다 키 모양", () => {
