@@ -4,7 +4,7 @@
 // 리캡 공지: 새 기간이 시작되면 서버의 알림 채널에 한 번 올리는 메시지(보내는 것은 usecases/recap-notice). 공지는 그 서버의 언어로 그린다.
 // 리캡 보기는 누구나 누를 수 있고, 누른 사람에게만 그 기간의 내 리캡이나 서버 리캡을 연다(discord/interactions/recap-handler의 open). 함께 끝난 기간은 한 메시지에 기간마다 버튼 하나
 
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder } from "discord.js";
 import { frame } from "./frame.ts";
 import { RECAP, customId } from "./custom-ids.ts";
 import { commandMention } from "./command-mentions.ts";
@@ -24,8 +24,11 @@ function recapNoticeView(guildId: string, periods: readonly RecapPeriod[]) {
         .setLabel(t.open(p))
         .setStyle(i === 0 ? ButtonStyle.Primary : ButtonStyle.Secondary),
     );
+    const name = new TextDisplayBuilder().setContent(t[scope]);
     divide();
-    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(t[scope])).addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons));
+    // 버튼이 하나면 이름 옆에 붙여 한 줄로
+    if (buttons.length === 1 && buttons[0]) container.addSectionComponents(new SectionBuilder().addTextDisplayComponents(name).setButtonAccessory(buttons[0]));
+    else container.addTextDisplayComponents(name).addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons));
   }
   divide();
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.footer(commandMention("setting", guildId))}`));

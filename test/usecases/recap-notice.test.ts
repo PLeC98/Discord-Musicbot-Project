@@ -53,6 +53,7 @@ test("한 기간 한 번: 보낸 뒤에는 다시 불러도(같은 DB) 보내지
   assert.match(first, /recap:open:guild:year:2026/, "누른 사람에게 그 해의 서버 리캡을 여는 버튼");
   assert.match(first, /2026년 리캡/);
   assert.match(first, /공지 전송 주기를 바꾸거나 끌 수 있어요/);
+  assert.equal(first.match(/"accessory"/g)?.length, 2, "버튼이 하나면 개인, 서버 리캡 모두 이름 옆에 붙인다");
   await sendRecapNotice(guildOf("g1"), [{ kind: "month", y: 2027, m: 1 }], async () => channel);
   assert.equal(sent.length, 2);
 });
@@ -70,6 +71,7 @@ test("함께 끝난 기간은 한 메시지에 기간마다 버튼 하나, 이�
     assert.match(second, new RegExp(`recap:open:${scope}:month:2026-12`));
   }
   assert.match(second, /4분기 리캡/);
+  assert.doesNotMatch(second, /"accessory"/, "버튼이 여럿이면 이름 아래 버튼 줄");
   assert.match(second, /12월 리캡/);
 });
 
