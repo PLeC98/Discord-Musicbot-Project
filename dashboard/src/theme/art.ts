@@ -11,6 +11,8 @@ import { SEED_SIDE, seedOfPixels } from "../../../src/rules/art-seed.ts";
 import { labToRgb, rgbToLab } from "./oklab.ts";
 
 const MAX_ZOOM = 2;
+/** 양 끝 모두 이 줄 수(측정 해상도 기준) 이상 어두워야 레터박스로 본다. 1줄은 그림 가장자리의 어두운 테두리일 때가 많다 */
+const BAND_MIN = 2;
 const SNAP = 0.08;
 /** 띠가 있는 이미지를 띠 경계보다 조금 더 키우는 배율. 경계에 딱 맞추면 JPEG 번짐으로 모양 끝에 어두운 선이 남는다 */
 const EDGE = 1.03;
@@ -88,15 +90,18 @@ function measure(img: HTMLImageElement): Content {
   const darkRow = (y: number) => Array.from({ length: w }, (_, x) => bright(x, y)).every((v) => v < 28);
   const darkColumn = (x: number) => Array.from({ length: h }, (_, y) => bright(x, y)).every((v) => v < 28);
   /**
-   * 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 이미지다).
-   * 가운데를 기준으로 자르므로 두 띠 중 긴 쪽을 양쪽에 쓴다. 한쪽 띠에 밝은 로고가 있으면 그 띠가 짧게 잡힌다
+   * 양 끝의 어두운 줄을 빼고 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 그림이다).
+   * 양 끝에 다 띠가 있으면(레터박스) 더 긴 쪽 값을 양쪽에 똑같이 쓴다. 한쪽 띠에 밝은 로고가 있으면 그 띠가 짧게 잡히고, 자르기는 가운데 기준이다.
+   * 한쪽만 어두우면 띠가 아니라 어두운 그림일 수 있어 잰 그대로 둔다
    */
   const span = (count: number, dark: (i: number) => boolean) => {
     let start = 0;
     while (start < count / 2 && dark(start)) start++;
     let end = count - 1;
     while (end > count / 2 && dark(end)) end--;
-    return Math.max(0.3, (count - 2 * Math.max(start, count - 1 - end)) / count);
+    const tail = count - 1 - end;
+    if (Math.min(start, tail) >= BAND_MIN) return Math.max(0.3, (count - 2 * Math.max(start, tail)) / count);
+    return Math.max(0.3, (end - start + 1) / count);
   };
   return { w: span(w, darkColumn), h: span(h, darkRow) };
 }
