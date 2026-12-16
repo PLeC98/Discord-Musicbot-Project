@@ -60,7 +60,7 @@
 
     <!-- 시계는 마우스로 쓰는 기기(PC)에만 둔다. 휴대폰, 태블릿은 OS의 위 막대에 늘 있다 -->
     <SidebarClock v-if="vertical && prefs.clock" class="hidden pointer-fine:block" />
-    <span :class="vertical ? (open ? 'w-full shrink-0 flex px-[calc(var(--bar-x)+(var(--bar)-2.25rem)/2-0.375rem)]' : 'ml-(--bar-x) w-(--bar) flex justify-center shrink-0') : 'contents'"><AccountMenu compact :labeled="vertical && open" /></span>
+    <span :class="vertical ? (open ? 'w-full shrink-0 flex px-[calc(var(--bar-x)+(var(--bar)-2.25rem)/2-0.375rem)]' : 'ml-(--bar-x) w-(--bar) flex justify-center shrink-0') : 'contents'"><AccountMenu :labeled="vertical && open" /></span>
   </nav>
 </template>
 

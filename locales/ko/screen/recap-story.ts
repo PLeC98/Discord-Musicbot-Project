@@ -79,15 +79,19 @@ function firstCopy(s: Scene<"first">, env: At): Copy {
   const { ctx, timeZone, N, g } = env;
   const p = parts(s.at, timeZone);
   const since = Math.floor((s.at - ctx.start) / 60_000);
+  // 기간 첫날부터 며칠째(월 리캡이 아니면 그달의 날짜와 다르다)
+  const clock = zoneClock(timeZone);
+  const nth = clock.local(s.at).day - clock.local(ctx.start).day + 1;
+  const when = ctx.period.kind === "month" ? `${p.d}일` : dateOf(s.at, timeZone);
   const joke = pick(ctx, 1, [
     [s.late, ["처음 튼 곡이 끝까지 1위였어요. 첫인상이 전부였네요.", "첫 곡이 1위까지 갔어요. 시작부터 정해져 있었네요."]],
     [since < 1 && !g, [`${josa(N, "이/가")} 되자마자 첫 곡이에요. 자정만 기다리셨어요?`, `${N} 첫날 0시 0분, 달력이 넘어가기 무섭게 첫 곡이에요.`]],
     [since < 1 && g, [`${josa(N, "이/가")} 되자마자 첫 곡이 나왔어요. 이 서버엔 자정 당번이 있나 봐요.`]],
     [since < 60 && !g, [`${josa(N, "이/가")} 시작되고 ${since}분. 자정만 기다리셨어요?`, `${N} 시작 ${since}분 만에 첫 곡. 손이 빠르시네요.`]],
     [since < 60 && g, [`${josa(N, "이/가")} 시작되고 ${since}분 만에 첫 곡이 나왔어요. 이 서버엔 자정 당번이 있나 봐요.`]],
-    [p.d >= 3 && !g, [`${N}의 음악은 ${p.d}일에야 시작됐어요. 예열이 길었네요.`]],
-    [p.d >= 3 && g, [`${p.d}일에야 첫 곡이 나왔어요. 서버가 늦잠을 잤나 봐요.`]],
-    [p.d === 2, ["첫날은 쉬고 이튿날부터 달렸어요."]],
+    [nth >= 3 && !g, [`${N}의 음악은 ${when}에야 시작됐어요. 예열이 길었네요.`]],
+    [nth >= 3 && g, [`${when}에야 첫 곡이 나왔어요. 서버가 늦잠을 잤나 봐요.`]],
+    [nth === 2, ["첫날은 쉬고 이튿날부터 달렸어요."]],
     [!g, [`${N} 첫날 ${p.hour}시, 시작부터 음악과 함께였어요.`]],
     [g, [`첫날 ${p.hour}시, 이 서버의 ${josa(N, "은/는")} 이 곡으로 열렸어요.`]],
   ]);

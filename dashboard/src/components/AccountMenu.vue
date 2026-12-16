@@ -2,36 +2,23 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <button
-    ref="triggerEl"
-    type="button"
-    aria-haspopup="menu"
-    :aria-expanded="open"
-    v-tooltip="wide || compact ? null : user.displayName"
-    class="relative state-layer flex items-center cursor-pointer text-on-surface transition-[background-color] effects"
-    :class="[wide ? 'w-full p-1.5 pr-3 rounded-full gap-3' : labeled ? 'w-full rounded-full py-1 pl-1.5 pr-3.5 gap-3 -my-1' : 'rounded-full gap-3', open && (wide || labeled) ? 'bg-on-surface/8' : '', !wide && !compact && !labeled ? 'mx-auto' : '']"
-    @click="toggle"
-  >
-    <!-- labeled: 위아래 여백만큼 바깥으로 넘쳐(-my-1) 접었을 때와 높이가 같다(시계, 프로필 이미지가 움직이지 않게) -->
-    <img v-if="user.avatarUrl" :src="user.avatarUrl" alt="" class="rounded-full shrink-0" :class="compact ? 'size-9' : 'size-12'" />
-    <span v-else class="rounded-full shrink-0 bg-tertiary-container text-on-tertiary-container font-round font-semibold flex items-center justify-center" :class="compact ? 'size-9 text-body' : 'size-12 text-title'">{{ initial }}</span>
-    <!-- 비공개 세션 중이면 프로필 이미지 오른쪽 아래에 가면 표시 -->
-    <span v-if="incognitoUntil !== null" class="absolute size-5 rounded-full bg-tertiary-container text-on-tertiary-container ring-2 ring-surface flex items-center justify-center" :class="wide ? 'top-8 left-8' : compact ? 'top-5 left-5' : 'top-8 left-8'" aria-hidden="true"><Icon name="domino_mask" :size="14" /></span>
+  <button ref="triggerEl" type="button" aria-haspopup="menu" :aria-expanded="open" class="relative state-layer flex items-center cursor-pointer text-on-surface transition-[background-color] effects" :class="[labeled ? 'w-full rounded-full py-1 pl-1.5 pr-3.5 gap-3 -my-1' : 'rounded-full gap-3', open && labeled ? 'bg-on-surface/8' : '']" @click="toggle">
+    <!-- labeled: 위아래 여백만큼 바깥으로 넘쳐(-my-1) 접었을 때와 높이가 같다(시계, 프로필 이미지가 움직이지 않게).
+         점과 가면 표시는 프로필 이미지 칸에 붙인다(버튼의 안쪽 여백이 바뀌어도 이미지 위 같은 자리) -->
+    <span class="relative shrink-0 flex">
+      <img v-if="user.avatarUrl" :src="user.avatarUrl" alt="" class="size-9 rounded-full" />
+      <span v-else class="size-9 rounded-full bg-tertiary-container text-on-tertiary-container font-round font-semibold text-body flex items-center justify-center">{{ initial }}</span>
+      <!-- 비공개 세션 중이면 프로필 이미지 오른쪽 아래에 가면 표시 -->
+      <span v-if="incognitoUntil !== null" class="absolute top-5 left-5 size-5 rounded-full bg-tertiary-container text-on-tertiary-container ring-2 ring-surface flex items-center justify-center" aria-hidden="true"><Icon name="domino_mask" :size="14" /></span>
+      <!-- 아직 안 본 내 새 리캡이 있으면 프로필 이미지 오른쪽 위에 점(다른 새 리캡 점과 같은 자리, 그림 위라 크게 하고 바탕색 테두리) -->
+      <span v-if="recapDot" class="absolute top-0 right-0 size-2.5 rounded-full bg-error ring-2 ring-surface" aria-hidden="true"></span>
+    </span>
     <span v-if="incognitoUntil !== null" class="sr-only">{{ T.incognito.label }}</span>
-    <!-- 아직 안 본 새 내 리캡이 있으면 프로필 이미지 위에 점 -->
-    <span v-if="recapDot" class="absolute size-3 rounded-full bg-error ring-2 ring-surface" :class="wide ? 'top-1.5 left-1.5' : 'top-0 left-0'" aria-hidden="true"></span>
     <span v-if="recapDot" class="sr-only">{{ text.listeningRecap.announce.dot }}</span>
     <span v-if="labeled" class="flex-1 min-w-0 text-left whitespace-nowrap">
       <span class="block text-sm leading-4.5 font-semibold fade-end">{{ user.displayName }}</span>
       <span v-if="handle" class="block text-xs leading-4 text-on-surface-variant fade-end">@{{ handle }}</span>
     </span>
-    <template v-if="wide">
-      <span class="flex-1 min-w-0 text-left">
-        <span class="block text-body font-medium truncate">{{ user.displayName }}</span>
-        <span v-if="handle" class="block text-label text-on-surface-variant truncate">@{{ handle }}</span>
-      </span>
-      <Icon name="unfold_more" :size="20" class="text-on-surface-variant" />
-    </template>
   </button>
 
   <!-- 레일이 overflow-hidden이라 메뉴를 body로 빼고 좌표로 붙인다. 휴대폰의 사이드 드로어(z 260)보다 위, 알림과 대화상자(z 300)보다 아래 -->
@@ -119,9 +106,8 @@ const T = text.shell;
 // 아직 안 본 새 내 리캡(프로필 이미지와 메뉴의 내 리캡에 점)
 const { dot: recapDot } = useRecapAnnounce("me", null);
 
-// wide: 펼친 레일(이름까지) / compact: 휴대폰 위 막대(작은 동그라미) / 둘 다 아니면 좁은 레일
-// labeled: 펼친 세로 막대(작은 프로필 이미지 + 이름, 아이디)
-const props = withDefaults(defineProps<{ wide?: boolean; compact?: boolean; labeled?: boolean }>(), { wide: false, compact: false, labeled: false });
+// labeled: 펼친 세로 막대(프로필 이미지 + 이름, 아이디). 아니면 프로필 이미지 동그라미만(휴대폰 위 막대, 접은 세로 막대)
+const props = withDefaults(defineProps<{ labeled?: boolean }>(), { labeled: false });
 
 const user = useUserStore();
 const triggerEl = ref<HTMLElement | null>(null);
@@ -211,7 +197,7 @@ function toggle() {
   const r = triggerEl.value?.getBoundingClientRect();
   if (!r) return;
   placeAbove.value = r.top > window.innerHeight / 2;
-  const left = Math.round(Math.max(8, Math.min(props.compact && !props.labeled ? r.right - rem(MENU_WIDTH_REM) : r.left, window.innerWidth - rem(MENU_WIDTH_REM) - 8)));
+  const left = Math.round(Math.max(8, Math.min(!props.labeled ? r.right - rem(MENU_WIDTH_REM) : r.left, window.innerWidth - rem(MENU_WIDTH_REM) - 8)));
   pos.value = placeAbove.value ? { left: `${left}px`, bottom: `${Math.round(window.innerHeight - r.top + 8)}px` } : { left: `${left}px`, top: `${Math.round(r.bottom + 8)}px` };
   open.value = true;
 }
