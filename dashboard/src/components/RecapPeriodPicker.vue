@@ -18,7 +18,7 @@
         <p class="flex-1 text-center text-base font-semibold nums">{{ P.year(year) }}</p>
         <button type="button" :class="iconButton(40)" :disabled="!after" :aria-label="S.cover.nextYear" v-tooltip="S.cover.nextYear" @click.stop="year = after ?? year"><Icon name="chevron_right" /><span v-if="freshYears.some((y) => y > year)" :class="CORNER" role="img" :aria-label="A.dot"></span></button>
       </div>
-      <div class="grid gap-1" :class="kind === 'year' ? 'grid-cols-3' : 'grid-cols-4'">
+      <div class="grid gap-1" :class="kind === 'quarter' ? 'grid-cols-4' : 'grid-cols-3'">
         <button v-for="cell in cells" :key="cell.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-38 inline-flex items-center justify-center gap-1.5" :class="cell.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" :disabled="!cell.open" :aria-pressed="cell.key === periodKey" @click.stop="emit('period', cell.key)">
           <span class="relative">{{ cell.label }}<span v-if="fresh?.has(cell.key)" :class="DOT" role="img" :aria-label="A.dot"></span></span>
         </button>
