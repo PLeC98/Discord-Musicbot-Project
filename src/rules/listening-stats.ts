@@ -318,7 +318,7 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
   return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0), ...(c.key ? { key: c.key } : {}) }));
 }
 
-// 곡 구간이 들어갈 곡 줄의 열쇠: 확인된 곡은 같은 곡 줄의 열쇠, 아니면 받은 제목으로 만든 열쇠
+// 곡 구간이 들어갈 곡 줄의 키: 확인된 곡은 같은 곡 줄의 키, 아니면 받은 제목으로 만든 키
 const segmentSongKey = (title: string, info: StatInfo) => (info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`);
 
 // 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 방송 줄 안의 곡
@@ -348,15 +348,15 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
   }
 }
 
-/** 곡 목록, 가수 목록에 집계한 곡 재생 하나. at: 들은 때, song: 곡 줄의 열쇠, artists: 가수 줄의 열쇠와 이름 */
-type SongPlay = { at: number; song: string; artists: Array<[string, string]> };
+/** 곡 목록, 가수 목록에 집계한 곡 재생 하나. at: 들은 때, song: 곡 줄의 키, artists: 가수 줄의 키와 이름, itemKey: 그 재생의 항목, heardMs: 들은 시간, info: 곡 정보(확인된 곡만) */
+type SongPlay = { at: number; song: string; artists: Array<[string, string]>; itemKey: string; heardMs: number; info: StatInfo | null };
 
 /** 재생 하나의 곡 구간 가운데 곡 목록에 집계하는 것. 가수 목록에는 확인된 곡의 가수만 넣는다 */
 function segmentPlaysOf(play: StatPlay, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): SongPlay[] {
   const out: SongPlay[] = [];
   for (const s of segmentsOf(play, item)) {
     const info = songOfSegment(s, item, input);
-    if (info) out.push({ at: s.at, song: segmentSongKey(s.title, info), artists: info.confirmed ? info.artists.map((name): [string, string] => [`artist:${nameKey(name)}`, name]) : [] });
+    if (info) out.push({ at: s.at, song: segmentSongKey(s.title, info), artists: info.confirmed ? info.artists.map((name): [string, string] => [`artist:${nameKey(name)}`, name]) : [], itemKey: play.itemKey, heardMs: s.heardMs, info: info.confirmed ? info : null });
   }
   return out;
 }
@@ -483,7 +483,7 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
 
 const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs, unknownMs: eligibleMs - valueMs } : null);
 
-/** 주어진 재생에서 들은 곡 줄(방송 줄 포함)과 가수 줄의 열쇠. 곡 구간(라디오 구간, 믹스와 앨범 통째 영상의 챕터)은 집계와 같은 기준으로 곡으로 센 것만 넣는다 */
+/** 주어진 재생에서 들은 곡 줄(방송 줄 포함)과 가수 줄의 키. 곡 구간(라디오 구간, 믹스와 앨범 통째 영상의 챕터)은 집계와 같은 기준으로 곡으로 센 것만 넣는다 */
 function heardKeysOf(plays: StatPlay[], items: Map<string, StatItem>, segments: Map<string, StatInfo>): { songs: Set<string>; artists: Set<string> } {
   const songs = new Set<string>();
   const artists = new Set<string>();

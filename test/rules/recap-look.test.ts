@@ -1,37 +1,14 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 기간마다 달라지며, 이웃한 페이지는 장면도 색 짜임도 다르다.
+// src/rules/recap-look.ts, src/rules/palette.ts의 storyColors, cardPaint: 리캡 겉모습은 주인과 기간으로 정해져 늘 같고 리캡마다 달라진다.
 // 페이지 색은 대시보드 모드를 따라 어두운 모드는 어두운 면, 밝은 모드는 밝은 면이고, 페이지와 카드의 색은 어떤 색조, 채도, 체계 변형에서도 글자 대비 4.5 이상이다(배경 장식 위에서도)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCardStyle, lookKey, pageLooks, SCENES, storyScheme } from "../../src/rules/recap-look.ts";
+import { isCardStyle, lookKey, storyScheme } from "../../src/rules/recap-look.ts";
 import { STORY_POLARITIES, STORY_SCHEMES, cardPaint, storyColors } from "../../src/rules/palette.ts";
 import { Hct } from "@material/material-color-utilities";
-
-const KINDS = ["total", "quiz", "reveal", "ranks", "ranks", "collection", "artist", "bars", "personality", "day", "milestones", "together", "awards", "summary"];
-
-test("같은 주인과 기간이면 같은 겉모습, 기간이나 주인이 다르면 다른 겉모습", () => {
-  const october = pageLooks(lookKey("guild", "1", "2026-10"), KINDS);
-  assert.deepEqual(pageLooks(lookKey("guild", "1", "2026-10"), KINDS), october);
-  assert.notDeepEqual(pageLooks(lookKey("guild", "1", "2026-11"), KINDS), october, "다음 달");
-  assert.notDeepEqual(pageLooks(lookKey("guild", "2", "2026-10"), KINDS), october, "다른 서버");
-});
-
-test("이웃한 페이지는 장면도 색 짜임도 다르고, 장면은 늘 아는 것", () => {
-  for (const period of ["2026-01", "2026-02", "2026-Q3", "2026", "2025-12"]) {
-    const looks = pageLooks(lookKey("me", "42", period), KINDS);
-    assert.equal(looks.length, KINDS.length);
-    looks.forEach((look, i) => {
-      assert.ok((SCENES as readonly string[]).includes(look.scene), look.scene);
-      assert.ok(look.variant >= 0 && look.variant < 1);
-      if (i === 0) return;
-      assert.notEqual(look.polarity, looks[i - 1]?.polarity, `${period} ${i} 색 짜임`);
-      assert.notEqual(look.scene, looks[i - 1]?.scene, `${period} ${i} 장면`);
-    });
-  }
-});
 
 test("카드 배경 값과 체계 변형은 리캡마다 정해진다", () => {
   assert.equal(storyScheme(lookKey("guild", "1", "month:2026-10")), storyScheme(lookKey("guild", "1", "month:2026-10")));

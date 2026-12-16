@@ -155,9 +155,9 @@ myListeningRouter.get("/stats", requireAuth, async (req, res) => {
 myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const period = recapPeriodOf(req.query.period);
   if (!period) return sendProblem(res, "bad-request");
-  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period);
+  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, Date.now(), req.app.locals.bot.client);
   if (!r.ok) return sendProblem(res, r.code);
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies MyRecap);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, extras: r.extras, clips: clipTokens(req.session.user!.id, r.recap, r.songKeys), available: r.available } satisfies MyRecap);
 });
 
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)

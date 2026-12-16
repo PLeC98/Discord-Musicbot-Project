@@ -79,22 +79,24 @@ function entriesOf(recap: Recap): RecapEntry[] {
 
 /**
  * 리캡의 줄 키마다 userId의 표. 캐시 파일이 없는 줄은 빠진다(소리 없이 넘어간다).
- * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 페이지가 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 페이지에서 나오지 않게)
+ * 줄마다 아직 다른 줄이 쓰지 않은 곡을 고르고(가수 페이지가 모두 1위 곡을 깔지 않게), 1위 곡의 재생 항목은 1위 곡 줄에만 준다(공개 전 페이지에서 나오지 않게).
+ * more: 리캡 카드 밖의 곡 줄(이야기 화면의 더한 집계)마다 그 재생 항목 키. 카드의 줄 다음에 같은 규칙으로 붙인다
  */
-function clipTokens(userId: string, recap: Recap): Record<string, RecapClip> {
+function clipTokens(userId: string, recap: Recap, more: Readonly<Record<string, string[]>> = {}): Record<string, RecapClip> {
   const out: Record<string, RecapClip> = {};
   const songs = songsByKey(recap);
   const top = recap.chapters.flatMap((c) => c.cards).find((c) => c.kind === "topSong");
   const hidden = new Set(top?.entry.keys ?? []);
   const used = new Set<string>();
-  for (const entry of entriesOf(recap)) {
-    if (out[entry.key]) continue;
-    const own = entry.key === top?.entry.key;
-    const cached = entry.keys.slice(0, KEYS_TRIED).filter((key) => (own || !hidden.has(key)) && audioCache.lookupByAudioKey(key)?.status === "cached");
+  const rows: Array<[string, string[]]> = [...entriesOf(recap).map((e): [string, string[]] => [e.key, e.keys]), ...Object.entries(more)];
+  for (const [row, keys] of rows) {
+    if (out[row]) continue;
+    const own = row === top?.entry.key;
+    const cached = keys.slice(0, KEYS_TRIED).filter((key) => (own || !hidden.has(key)) && audioCache.lookupByAudioKey(key)?.status === "cached");
     const key = cached.find((k) => !used.has(k)) ?? cached[0];
     if (!key) continue;
     used.add(key);
-    out[entry.key] = { token: tokenOf(userId, key), ...songOf(key, songs) };
+    out[row] = { token: tokenOf(userId, key), ...songOf(key, songs) };
   }
   return out;
 }

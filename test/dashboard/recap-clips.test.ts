@@ -108,6 +108,12 @@ test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재�
   const clips = clipTokens("u1", recap);
   assert.equal(clips["song:second"]?.title, "song:second", "곡 줄의 소리는 그 곡의 이름을 담는다");
   assert.notEqual(clips["artist:a"]?.title, "artist:a", "가수 줄은 가수 이름이 아니라 고른 곡의 이름을 담는다");
+  // 이야기 화면의 더한 집계가 가리키는 곡도 같은 규칙: 카드에 없는 곡은 표를 받고, 1위 곡의 재생 항목은 받지 못한다
+  cachedRow("yt:wall");
+  const more = Object.fromEntries(Object.entries(clipTokens("u1", recap, { "song:wall": ["yt:wall"], "song:top-again": ["yt:top"] })).map(([k, c]) => [k, readToken(c.token, "u1")]));
+  assert.equal(more["song:wall"], "yt:wall");
+  assert.equal(more["song:top-again"], undefined);
+  assert.equal(more["song:top"], "yt:top");
 });
 
 test("캐시 파일이 있는 곡에만 표를 붙이고, 30초를 잘라 AAC 로 준다", { skip: hasFfmpeg ? false : "ffmpeg 바이너리 없음" }, async () => {

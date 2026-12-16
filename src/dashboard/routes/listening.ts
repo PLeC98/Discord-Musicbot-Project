@@ -88,9 +88,9 @@ function createListeningRouter() {
     if (!period) return sendProblem(res, "bad-request");
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
-    const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
+    const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period, { extras: true });
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies GuildRecap);
+    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, extras: r.extras, clips: clipTokens(req.session.user!.id, r.recap, r.songKeys), available: r.available } satisfies GuildRecap);
   });
 
   // 서버 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 거르기. 글은 보는 사람의 언어

@@ -11,6 +11,7 @@ import { codedError, messageOf } from "../rules/error-kind.ts";
 import { listeningDb } from "./listening-db.ts";
 import type { Stats } from "../rules/listening-stats.ts";
 import type { Recap, Totals } from "../rules/listening-recap.ts";
+import type { RecapExtras, ServerFacts } from "../rules/recap-extras.ts";
 import type { RecapPeriod } from "../rules/local-clock.ts";
 import type { GridQuery, GridRefusal } from "../rules/grid-query.ts";
 import type { ListeningRow, ListeningTable } from "../rules/listening-grid.ts";
@@ -44,17 +45,22 @@ type StatsReply = { stats: Stats; guilds: string[] };
  * channels: 서버 리캡이 집계하는 채널(RecapChannels), previous: 이전 같은 기간(지난달, 지난 분기, 작년)의 [시작, 끝),
  * previousSaved: 지난 기간의 저장된 연간 리캡의 합계(작년 원본이 지워졌을 때 작년 비교에 쓴다),
  * keptSince: 보관 기간 정리가 그 앞을 지운 경계(이때부터의 기록은 온전하다, 없으면 남은 기록으로만 판정한다),
- * previousMonths: 작년에 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교에서 원본이 지워진 달에 쓴다), withMonths: 연간 리캡에 달별 합계를 넣는다(저장할 때)
+ * previousMonths: 작년에 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교에서 원본이 지워진 달에 쓴다), withMonths: 연간 리캡에 달별 합계를 넣는다(저장할 때),
+ * extras: 리캡 이야기 화면의 더한 집계도 낸다, servers: 서버 안의 나의 후보 서버(내 리캡만, 채널은 내가 볼 수 있는 것)
  */
 /**
  * 서버 리캡이 집계하는 채널. viewer: 조회하는 사람이 볼 수 있는 채널(삭제된 채널은 기록 당시 @everyone이 볼 수 있었으면 집계한다), audience: visibleChannels만(채널에 올리는 리캡, 삭제된 채널은 집계하지 않는다),
  * public: 기록 당시 @everyone이 볼 수 있던 채널만(특정 조회자 없이 저장하는 연간 리캡). 내 리캡에는 쓰지 않는다
  */
 type RecapChannels = "viewer" | "audience" | "public";
-type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null; keptSince?: number | null; previousMonths?: Totals[] | null; withMonths?: boolean };
+type RecapQuery = StatsQuery & { from: number; to: number; period: RecapPeriod; channels: RecapChannels; previous: [number, number] | null; previousSaved?: Totals | null; keptSince?: number | null; previousMonths?: Totals[] | null; withMonths?: boolean; extras?: boolean; servers?: RecapServer[] };
+/** 서버 안의 나의 후보 서버 하나. deletedAt: 그 서버 기록의 마지막 삭제, visibleChannels, existingChannels: 서버 리캡과 같은 뜻 */
+type RecapServer = { guildId: string; deletedAt: number | null; visibleChannels: string[]; existingChannels: string[] };
 type RecapJob = { file: string; query: RecapQuery };
-/** 리캡 조회의 응답 */
-type RecapReply = { recap: Recap };
+/** 워커가 낸 더한 집계. 서버 안의 나는 이름 대신 서버 id다(이름은 부른 쪽이 채운다) */
+type WorkerExtras = Omit<RecapExtras, "server"> & { server: (Omit<ServerFacts, "name"> & { guildId: string }) | null };
+/** 리캡 조회의 응답. extras: 더한 집계(묻지 않았거나 리캡이 열리지 않았으면 null), songKeys: 더한 집계가 가리키는 곡 줄마다 그 재생 항목 키(소리 구간 표) */
+type RecapReply = { recap: Recap; extras: WorkerExtras | null; songKeys?: Record<string, string[]> };
 /** 청취 기록 표의 읽기. locale: 문자열을 정렬할 로케일(봇 언어) */
 type GridJob = { file: string; table: ListeningTable; query: GridQuery; locale: string };
 /** 청취 기록 표의 답. total: 그 표의 전부, matched: 필터에 맞는 것. 필터 식이 틀렸거나 오래 걸리면 거절 */
@@ -176,4 +182,4 @@ async function closeStatsWorker() {
 const _running = () => thread !== null;
 
 export { queryStats, queryRecap, queryGrid, queryExportPlays, closeStatsWorker, _running, MAX_WAITING };
-export type { StatsQuery, StatsJob, StatsReply, RecapQuery, RecapJob, RecapReply, GridJob, GridReply, ExportJob };
+export type { StatsQuery, StatsJob, StatsReply, RecapQuery, RecapServer, RecapJob, RecapReply, WorkerExtras, GridJob, GridReply, ExportJob };

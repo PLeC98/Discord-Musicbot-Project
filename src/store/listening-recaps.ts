@@ -98,6 +98,11 @@ function heardItem(scope: RecapScope, owner: string, itemKey: string, from: numb
   return conn().prepare(`SELECT 1 FROM ${table} AND item_key = ? AND started_at >= ? AND started_at < ? LIMIT 1`).pluck().get(owner, itemKey, from, to) !== undefined;
 }
 
+/** 그 사람이 [from, to)에 들은 서버(들은 재생이 많은 차례, limit곳까지) */
+function heardGuilds(userId: string, from: number, to: number, limit: number): string[] {
+  return conn().prepare("SELECT guild_id FROM personal_plays WHERE user_id = ? AND started_at >= ? AND started_at < ? AND heard_ms > 0 GROUP BY guild_id ORDER BY COUNT(*) DESC, guild_id LIMIT ?").pluck().all(userId, from, to, limit) as string[];
+}
+
 /** before 전에 시작한 재생을 limit개까지 지운다(시간 행은 함께 지워진다). 지운 수 */
 function dropBefore(scope: RecapScope, owner: string, before: number, limit: number): number {
   const sql = scope === "guild" ? "DELETE FROM plays WHERE rowid IN (SELECT rowid FROM plays WHERE guild_id = ? AND started_at < ? LIMIT ?)" : "DELETE FROM personal_plays WHERE rowid IN (SELECT rowid FROM personal_plays WHERE user_id = ? AND started_at < ? LIMIT ?)";
@@ -110,5 +115,5 @@ function dropBefore(scope: RecapScope, owner: string, before: number, limit: num
   })();
 }
 
-export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, dropBefore, savedRecapsRaw };
+export { saveRecap, savedRecap, savedYears, purgeSavedRecaps, oldestBefore, heardIn, heardItem, heardGuilds, dropBefore, savedRecapsRaw };
 export type { RecapScope };

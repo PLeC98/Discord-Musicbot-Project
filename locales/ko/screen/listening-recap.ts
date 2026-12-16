@@ -3,8 +3,6 @@
 
 // 리캡 화면(서버 리캡, 내 리캡). 장과 카드의 값은 rules/listening-recap이 내고 문장은 여기서 붙인다
 
-import { josa } from "../../../src/infra/josa.ts";
-
 /** 머리. open: 통계 화면에서 리캡으로 가는 버튼, ongoing: 끝나지 않은 기간, details: 같은 기간의 통계로 가는 버튼 */
 const head = {
   server: "서버 리캡",
@@ -18,9 +16,8 @@ const head = {
 };
 
 /**
- * 이야기 모드. page: 현재 페이지와 전체 페이지 수, pause, resume: 멈춤 버튼(자동 넘김만 멈춘다), sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스),
- * pages: 진행 바와 페이지 목록의 페이지 이름(1위 곡을 미리 말하지 않는 일반 이름), nowPlaying: 지금 나오는 곡 판, share: 공유 창.
- * period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
+ * 이야기 모드의 틀. page: 현재 페이지와 전체 페이지 수, sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스), progress: 목차 버튼,
+ * nowPlaying: 지금 나오는 곡 판, share: 공유 창. 장면의 글은 recap-story다. period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
   close: "닫기",
@@ -28,8 +25,6 @@ const story = {
   next: "다음",
   page: (n: number, total: number) => `${n} / ${total}`,
   start: "시작하기",
-  pause: "일시정지",
-  resume: "재생",
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
   replay: "다시 보기",
@@ -37,31 +32,6 @@ const story = {
   shareFailed: "리캡 카드를 만들지 못했어요",
   hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },
   progress: "목차",
-  pages: {
-    total: "청취 시간",
-    top: "1위 곡",
-    songs: "많이 들은 곡",
-    artists: "많이 들은 가수",
-    channels: "자주 찾은 채널",
-    broadcasts: "오래 틀어 둔 방송",
-    artist: "1위 가수",
-    newSongs: "처음 만난 곡",
-    newArtists: "새로 만난 가수",
-    autoplayFound: "자동재생이 찾아 준 곡",
-    mine: "내가 넣은 곡",
-    onlyOnce: "한 번만 들은 곡",
-    faded: "뜸해진 가수",
-    genres: "장르",
-    decades: "연대",
-    months: "열두 달의 가수",
-    personality: "듣는 성향",
-    day: "가장 많이 모여서 들은 날",
-    milestones: "세운 기록",
-    together: "함께 들은 시간",
-    awards: "상",
-    summary: "한 장에 담으면",
-    end: "끝",
-  } as Record<string, string>,
   nowPlaying: { title: "지금 나오는 곡", none: "나오는 곡이 없어요" },
   /** 공유 창. styles: 카드 배경 선택, other: 기기의 공유(파일 공유가 되는 기기만) */
   shareSheet: {
@@ -77,45 +47,7 @@ const story = {
     copyFailed: "이 브라우저에서는 이미지를 복사할 수 없어요. 저장해서 올려 주세요",
   },
   details: "자세히 보기",
-  end: "끝까지 봤어요",
-  endNote: (period: string) => `${period} 이야기는 여기까지예요`,
-  older: "이전 기간",
-  newer: "다음 기간",
   cover: { guild: (name: string) => `${name} 리캡`, me: "내 리캡", pickPeriod: "기간 고르기", prevYear: "이전 해", nextYear: "다음 해" },
-  /** 큰 숫자의 앞뒤 문장 */
-  total: {
-    guild: (period: string, name: string) => `${period}, ${name}에서는`,
-    guildAfter: "동안 음악이 흘렀어요",
-    me: (period: string) => `${period} 동안`,
-    meAfter: "음악을 들었어요",
-  },
-  quiz: {
-    guild: (period: string, name: string) => `${period}에 ${name}에서 가장 많이 들은 곡은?`,
-    me: (period: string) => `${period}에 내가 가장 많이 들은 곡은?`,
-    skip: "모르겠어요",
-    timeLeft: "남은 시간",
-    right: "정답이에요!",
-    wrong: "아쉬워요!",
-  },
-  reveal: {
-    title: (period: string) => `${period}의 1위 곡`,
-    plays: (n: string) => `${n}번 들었어요`,
-    bestDay: (date: string, n: string) => `${date} 하루에만 ${n}번`,
-  },
-  /** 순위 목록 페이지의 티저(그대로 그 페이지의 머리 문장이 된다). channelsTitle은 방송 페이지 아래 채널 목록의 소제목 */
-  ranks: { songs: (period: string) => `${period}에 많이 들은 곡은`, artists: (period: string) => `${period}에 많이 들은 가수는`, channels: "자주 찾은 채널은", channelsTitle: "자주 찾은 채널", broadcasts: "가장 오래 틀어 둔 방송은" },
-  artist: { pre: (period: string) => `${period}의 가수는` },
-  /** 모음 페이지의 티저(그대로 그 페이지의 머리 문장이 된다) */
-  collection: { newSongs: (period: string) => `${period}에 처음 만난 곡은`, newArtists: (period: string) => `${period}에 새로 만난 가수는`, autoplayFound: () => "자동재생이 찾아 준 곡은", mine: () => "내가 직접 넣은 곡은", onlyOnce: () => "딱 한 번만 들은 곡은", faded: () => "이번엔 뜸해진 가수는" },
-  /** 장르, 연대 페이지의 티저 문장(답은 공개 때 뒤에 붙는다)과 장르 페이지 아래 연대 막대의 한 줄 */
-  bars: { genres: "가장 많이 들은 장르는", decades: "가장 많이 들은 연대는", decadesAlso: (top: string) => `발매 연대는 ${top}가 가장 많았어요` },
-  months: "열두 달의 가수는",
-  personality: { guild: (name: string) => `${name}${josa(name, "은")}`, me: "나는" },
-  day: { pre: "가장 많이 모여서 들은 날은", hour: (hour: number, people: string) => `${hour}시에 ${people}명이 함께 들었어요` },
-  milestones: (period: string) => `${period}에 세운 기록은`,
-  /** 상 페이지의 티저(기간 종류마다) */
-  awards: { month: "이달의 상은", quarter: "이번 분기의 상은", year: "올해의 상은" } as Record<string, string>,
-  together: (period: string) => `${period}에 함께 들은 시간은`,
   summary: (period: string) => `${period}, 한 장에 담으면`,
 };
 

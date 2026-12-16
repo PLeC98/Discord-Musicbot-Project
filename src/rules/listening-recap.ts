@@ -155,7 +155,7 @@ function songPlaysOf(input: RecapInput, valid: StatPlay[], plays: StatPlay[]): S
   return plays.flatMap((p) => {
     const item = input.items.get(p.itemKey);
     const g = groupsOf(p, item);
-    return [...(counts.has(p.id) && g.song ? [{ at: p.startedAt, song: g.song, artists: g.artists }] : []), ...segmentPlaysOf(p, item, input)];
+    return [...(counts.has(p.id) && g.song ? [{ at: p.startedAt, song: g.song, artists: g.artists, itemKey: p.itemKey, heardMs: p.heardMs, info: item?.info?.confirmed ? item.info : null }] : []), ...segmentPlaysOf(p, item, input)];
   });
 }
 
@@ -492,5 +492,5 @@ function newSongsSince(period: RecapPeriod, clock: Clock): number {
   return recapRange(p, clock)[0];
 }
 
-export { recapOf, previousOf, withoutItems, newSongsSince, cardsOf, cardOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
+export { recapOf, previousOf, withoutItems, newSongsSince, cardsOf, cardOf, validPlays, songPlaysOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Milestone, Award };
