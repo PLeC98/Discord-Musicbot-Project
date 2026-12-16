@@ -21,10 +21,10 @@
       <!-- 휴대폰은 위 막대가 메뉴, 돌아가기, 서버 이름, 알림으로 차 있어 서버 리캡과 설정을 ⋮ 메뉴 하나에 담는다 -->
       <span v-if="isPhone" class="relative flex">
         <MoreMenu :items="serverMenu" :label="recapDot ? `${text.editor.more}, ${text.listeningRecap.announce.dot}` : text.editor.more" :button-class="TOPBAR_BTN" :icon-size="24" />
-        <span v-if="recapDot" class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span>
+        <span v-if="recapDot" class="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-error" aria-hidden="true"></span>
       </span>
       <template v-else>
-        <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="music_history" /><span v-if="recapDot" class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
+        <router-link :to="`/servers/${guildId}/recap`" v-tooltip="T.serverRecap" :class="[TOPBAR_BTN, 'relative']" :aria-label="recapDot ? `${T.serverRecap}, ${text.listeningRecap.announce.dot}` : T.serverRecap"><Icon name="music_history" /><span v-if="recapDot" class="pointer-events-none absolute top-1.5 right-1.5 md:top-0.5 md:right-0.5 size-1.5 rounded-full bg-error" aria-hidden="true"></span></router-link>
         <router-link v-if="player.hasSettings" :to="`/servers/${guildId}/settings`" v-tooltip="T.serverSettings" :class="TOPBAR_BTN" :aria-label="T.serverSettings"><Icon name="tune" /></router-link>
       </template>
     </Teleport>

@@ -33,10 +33,12 @@
       <div v-if="!wide" class="story-rise mb-4 flex flex-col gap-2 min-w-0" style="--i: 3" data-story-controls>
         <div class="flex flex-col gap-2 min-w-0">
           <div class="flex gap-0.5" role="radiogroup" :aria-label="H.period">
-            <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></button>
+            <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="kindClass(kind === one, i)" @click.stop="emit('kind', one)">
+              <span class="relative">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></span>
+            </button>
           </div>
           <button type="button" :class="fieldClass" :aria-label="S.cover.pickPeriod" @click.stop="openSheet">
-            <span class="truncate nums">{{ periodName(period) }}</span><span class="flex items-center gap-2 shrink-0"><span v-if="freshOther" :class="DOT" role="img" :aria-label="A.dot"></span><Icon name="expand_more" :size="18" /></span>
+            <span class="truncate nums">{{ periodName(period) }}</span><span class="relative flex shrink-0"><Icon name="expand_more" :size="18" /><span v-if="freshOther" :class="ICON_DOT" role="img" :aria-label="A.dot"></span></span>
           </button>
         </div>
       </div>
@@ -123,8 +125,9 @@ const need = computed(() => heardText(props.needMs));
 
 // 번역하면 종류 이름과 기간 이름이 길어지므로 종류 버튼과 기간 단추는 한 줄씩 따로 둔다
 const kindClass = (active: boolean, i: number) => `${segment(active, i, RECAP_KINDS.length)} flex-1 min-w-0`;
-// 새 리캡 점: 종류 버튼은 글자 뒤에, 기간 단추는 고른 종류에 보고 있지 않은 새 리캡이 있으면 여는 화살표 옆
-const DOT = "size-2 shrink-0 rounded-full bg-error";
+// 새 리캡 점: 종류 버튼은 글자의 오른쪽 위(글자를 밀지 않는다), 기간 단추는 고른 종류에 보고 있지 않은 새 리캡이 있으면 여는 화살표의 오른쪽 위
+const DOT = "absolute top-0.25 -right-1.75 size-1.5 rounded-full bg-error pointer-events-none";
+const ICON_DOT = "absolute -top-0.25 -right-0.25 size-1.5 rounded-full bg-error pointer-events-none";
 const freshKinds = computed(() => new Set([...props.fresh].map((key) => key.split(":")[0])));
 const freshOther = computed(() => [...props.fresh].some((key) => key.startsWith(`${props.kind}:`) && key !== props.periodKey));
 // 기간을 고르는 버튼은 드롭다운의 누르는 부분(SelectPanel)과 같은 입력란 모양

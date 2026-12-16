@@ -7,7 +7,9 @@
 <template>
   <div class="flex flex-col gap-4 min-h-0">
     <div v-if="kinds" class="flex gap-0.5" role="radiogroup" :aria-label="H.period">
-      <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="segment(kind === one, i, RECAP_KINDS.length)" @click.stop="emit('kind', one)">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></button>
+      <button v-for="(one, i) in RECAP_KINDS" :key="one" type="button" role="radio" :aria-checked="kind === one" :class="segment(kind === one, i, RECAP_KINDS.length)" @click.stop="emit('kind', one)">
+        <span class="relative">{{ H.kinds[one] }}<span v-if="freshKinds.has(one)" :class="DOT" role="img" :aria-label="A.dot"></span></span>
+      </button>
     </div>
 
     <section class="flex flex-col gap-2" :aria-label="S.cover.pickPeriod">
@@ -18,7 +20,7 @@
       </div>
       <div class="grid gap-1" :class="kind === 'year' ? 'grid-cols-3' : 'grid-cols-4'">
         <button v-for="cell in cells" :key="cell.key" type="button" class="tap h-10 rounded-full text-sm nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-38 inline-flex items-center justify-center gap-1.5" :class="cell.key === periodKey ? 'bg-primary text-on-primary font-semibold' : 'state-layer'" :disabled="!cell.open" :aria-pressed="cell.key === periodKey" @click.stop="emit('period', cell.key)">
-          {{ cell.label }}<span v-if="fresh?.has(cell.key)" :class="DOT" role="img" :aria-label="A.dot"></span>
+          <span class="relative">{{ cell.label }}<span v-if="fresh?.has(cell.key)" :class="DOT" role="img" :aria-label="A.dot"></span></span>
         </button>
       </div>
     </section>
@@ -54,9 +56,9 @@ watch(picked, (now) => now && (year.value = now.y));
 const before = computed(() => years.value.filter((y) => y < year.value).at(-1) ?? null);
 const after = computed(() => years.value.find((y) => y > year.value) ?? null);
 
-// 새 리캡 점: 종류 버튼과 칸은 글자 뒤, 다른 해 칸에 있으면 해 넘기기 화살표 모서리
-const DOT = "size-2 shrink-0 rounded-full bg-error";
-const CORNER = "absolute top-1 right-1 size-2 rounded-full bg-error pointer-events-none";
+// 새 리캡 점: 종류 버튼과 칸은 글자의 오른쪽 위(글자를 밀지 않는다), 다른 해 칸에 있으면 해 넘기기 화살표 모서리
+const DOT = "absolute top-0.25 -right-1.75 size-1.5 rounded-full bg-error pointer-events-none";
+const CORNER = "absolute top-1.5 right-1.5 size-1.5 rounded-full bg-error pointer-events-none";
 const freshKinds = computed(() => new Set([...(props.fresh ?? [])].map((key) => key.split(":")[0])));
 const freshYears = computed(() => [...(props.fresh ?? [])].filter((key) => key.startsWith(`${props.kind}:`)).map((key) => Number(key.split(":")[1]?.slice(0, 4))));
 
