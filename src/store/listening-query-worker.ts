@@ -373,6 +373,7 @@ function readRecap(conn: Database.Database, q: RecapJob["query"], clock: Clock) 
     songsBefore: before?.songs ?? null,
     artistsBefore: before?.artists ?? null,
     firstHeard: before?.first ?? null,
+    recordedBefore: q.extras ? completeSince(conn, q, q.from) : false,
     ...previousParts(conn, q, groups),
     absent: q.extras && q.kind === "user" ? absentRowsOf(conn, q, groups) : null,
   };
@@ -388,7 +389,7 @@ function runRecap(job: RecapJob): RecapReply {
     const input = { plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, songsBefore: read.songsBefore, artistsBefore: read.artistsBefore, previous: read.previous, months };
     const recap = recapOf(input);
     if (!q.extras || !recap.opened) return { recap, extras: null };
-    const { stats, ...extras } = recapExtrasOf({ ...input, recap, firstHeard: read.firstHeard, previous: read.previous, previousRows: read.previousRows });
+    const { stats, ...extras } = recapExtrasOf({ ...input, recap, firstHeard: read.firstHeard, recordedBefore: read.recordedBefore, previous: read.previous, previousRows: read.previousRows });
     const facts = read.absent ? serverFactsOf({ ...read.absent, from: q.from, to: q.to, clock }, stats) : null;
     const server = facts && read.absent ? { ...facts, guildId: read.absent.guildId } : null;
     // 소리 구간 표를 붙일 곡 줄마다 그 재생 항목(화면에는 보내지 않는다)

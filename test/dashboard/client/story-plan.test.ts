@@ -57,6 +57,7 @@ function extras(): RecapExtras {
     moments: { "plays:50": { song: clip("s3"), top: false }, "hours:10": { song: null, top: true } },
     decadeSongs: {},
     counts: { songs: 8, artists: 3 },
+    recordedBefore: true,
     more: { songs: SONGS.map((k) => ({ key: k, title: k, sub: null, thumbnail: art(k), plays: 3, heardMs: 600_000, song: k })), artists: [], channels: [], broadcasts: [] },
   };
 }

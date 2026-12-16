@@ -414,6 +414,7 @@ const ctx = computed<CopyContext>(() => {
     index: pIndex.value,
     ongoing: Boolean(recap.data.value?.ongoing),
     start: recap.data.value?.from ?? 0,
+    recordedBefore: extras.value?.recordedBefore ?? null,
     byTime: [...songsCard.value].sort((a, b) => b.heardMs - a.heardMs),
     fresh: new Set(fresh && "entries" in fresh ? (fresh.entries as RecapEntry[]).map((e) => e.key) : []),
     genre: (key) => text.bot.recapCard.genres[key] ?? key,

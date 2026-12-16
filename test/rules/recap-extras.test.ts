@@ -45,7 +45,7 @@ function extrasOf(rows: Array<{ play: StatPlay; hour: StatHour }>, over: { first
   const input = base(rows, rest);
   const recap = recapOf(input);
   const last = previousRows ? { plays: previousRows.map((r) => r.play), hours: previousRows.map((r) => r.hour), items: input.items, from: OCT[0], to: OCT[1], clock: UTC, personal: true } : null;
-  return { recap, extras: recapExtrasOf({ ...input, recap, firstHeard, previousRows: last }) };
+  return { recap, extras: recapExtrasOf({ ...input, recap, firstHeard, recordedBefore: firstHeard !== null, previousRows: last }) };
 }
 
 test("곡 줄의 사실: 기간 안 첫 재생과 주마다 재생 수, 처음 들은 때는 기간 전 기록이 있을 때만", () => {

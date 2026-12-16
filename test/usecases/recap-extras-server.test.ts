@@ -107,6 +107,8 @@ test("서버 안의 나: 내가 없을 때 내가 볼 수 있는 채널에서 �
   assert.ok(!JSON.stringify(r.extras).includes("yt:x0"), "볼 수 없는 채널의 곡은 나오지 않는다");
   // 안 들은 곡에도 소리 구간 표를 붙일 재생 항목이 있다
   assert.deepEqual(r.songKeys["item:yt:s0"], ["yt:s0"]);
+  // 내 기록은 기간 첫날 18시에 시작해 기간 전 기록이 없다
+  assert.equal(r.extras?.recordedBefore, false);
 });
 
 test("서버 안의 나: 지금 멤버가 아닌 서버와는 비교하지 않고, 화면 집계를 묻지 않으면 더한 집계가 없다", async () => {

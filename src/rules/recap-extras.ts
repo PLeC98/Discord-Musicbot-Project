@@ -51,6 +51,8 @@ type RecapExtras = {
   decadeSongs: Record<string, ClipSong>;
   /** 기간에 들은 서로 다른 곡, 가수 수 */
   counts: { songs: number; artists: number };
+  /** 기록이 기간 시작 전부터 있다. false면 기간 첫 재생 이전이 비어 있는 것이 듣지 않아서인지 기록이 없어서인지 모른다 */
+  recordedBefore: boolean;
   /**
    * 카드의 다섯 줄 밖까지 펼쳐 보는 순위(MORE_ROWS 줄까지). songs의 곡은 그 줄 자신(1위 곡도 넣는다. 화면이 1위 공개 뒤에만 연다),
    * artists, channels의 곡은 그 가수, 채널에서 가장 많이 들은 곡, broadcasts의 곡은 그 방송 안에서 확인된 곡 가운데 가장 많이 들은 곡(셋 다 시상대 곡은 뺀다)
@@ -77,9 +79,9 @@ const WEEK_MS = 7 * 86_400_000;
 
 /**
  * 더한 집계의 재료. 리캡의 재료에 더해 recap: 그 재료로 낸 리캡, firstHeard: 기간 전 기록에서 곡 줄마다 처음 들은 때(기록이 온전하지 않으면 null),
- * previousRows: 이전 같은 기간의 재료(음악 나이의 이전 값, 기록이 온전하지 않으면 null)
+ * previousRows: 이전 같은 기간의 재료(음악 나이의 이전 값, 기록이 온전하지 않으면 null), recordedBefore: 기록이 기간 시작 전부터 있다
  */
-type ExtrasInput = RecapInput & { recap: Recap; firstHeard: ReadonlyMap<string, number> | null; previousRows: Pick<RecapInput, "plays" | "hours" | "items" | "segments" | "from" | "to" | "clock" | "personal"> | null };
+type ExtrasInput = RecapInput & { recap: Recap; firstHeard: ReadonlyMap<string, number> | null; recordedBefore: boolean; previousRows: Pick<RecapInput, "plays" | "hours" | "items" | "segments" | "from" | "to" | "clock" | "personal"> | null };
 
 const isSongKey = (key: string) => !/^(artist|channel|broadcast|live):/.test(key);
 const median = (list: number[]) => (list.length ? [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]! : null);
@@ -249,6 +251,7 @@ function recapExtrasOf(input: ExtrasInput): Omit<RecapExtras, "server"> & { stat
     moments: momentsOf(at),
     decadeSongs: facetSongs(at, (p) => (p.info?.year ? String(Math.floor(p.info.year / 10) * 10) : null)),
     counts: { songs: stats.songs.length, artists: stats.artists.length },
+    recordedBefore: input.recordedBefore,
     more: moreOf(stats, podium),
   };
 }

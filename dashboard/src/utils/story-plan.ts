@@ -99,8 +99,11 @@ const entriesOf = (card: RecapCard | undefined): RecapEntry[] => (card && "entri
 
 /** 장면 한 박자의 글(문구는 언어 폴더의 recap-story). roll: 큰 글 아래에서 숫자가 굴러가다 멈추는 줄(예고의 날짜) */
 export type Copy = { tab?: string; head: string; count?: { to: number; unit: string }; lines: string[]; joke?: string; roll?: string };
-/** index: 변주를 돌리는 기간 번호, ongoing: 아직 끝나지 않은 기간, start: 기간 시작(ms), byTime: 들은 시간 차례의 상위 곡, fresh: 처음 들은 곡의 키, genre: 장르 키의 이름 */
-export type CopyContext = { period: RecapPeriod; name: string; guild: boolean; index: number; ongoing: boolean; start: number; byTime: RecapEntry[]; fresh: ReadonlySet<string>; genre: (key: string) => string };
+/**
+ * index: 변주를 돌리는 기간 번호, ongoing: 아직 끝나지 않은 기간, start: 기간 시작(ms), recordedBefore: 기록이 기간 시작 전부터 있다(더한 집계가 없어 모르면 null),
+ * byTime: 들은 시간 차례의 상위 곡, fresh: 처음 들은 곡의 키, genre: 장르 키의 이름
+ */
+export type CopyContext = { period: RecapPeriod; name: string; guild: boolean; index: number; ongoing: boolean; start: number; recordedBefore: boolean | null; byTime: RecapEntry[]; fresh: ReadonlySet<string>; genre: (key: string) => string };
 
 /**
  * 장면을 고르는 재료. index: 변주를 돌리는 기간 번호, playable: 소리가 있는 줄 키, songOf: 그 키의 소리에 해당하는 곡(없으면 null. 가수 줄의 소리가 시상대 곡일 수 있다),
