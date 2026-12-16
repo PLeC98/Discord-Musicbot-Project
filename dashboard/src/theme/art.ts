@@ -87,13 +87,16 @@ function measure(img: HTMLImageElement): Content {
   };
   const darkRow = (y: number) => Array.from({ length: w }, (_, x) => bright(x, y)).every((v) => v < 28);
   const darkColumn = (x: number) => Array.from({ length: h }, (_, y) => bright(x, y)).every((v) => v < 28);
-  /** 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 이미지다) */
+  /**
+   * 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 이미지다).
+   * 가운데를 기준으로 자르므로 두 띠 중 긴 쪽을 양쪽에 쓴다. 한쪽 띠에 밝은 로고가 있으면 그 띠가 짧게 잡힌다
+   */
   const span = (count: number, dark: (i: number) => boolean) => {
     let start = 0;
     while (start < count / 2 && dark(start)) start++;
     let end = count - 1;
     while (end > count / 2 && dark(end)) end--;
-    return Math.max(0.3, (end - start + 1) / count);
+    return Math.max(0.3, (count - 2 * Math.max(start, count - 1 - end)) / count);
   };
   return { w: span(w, darkColumn), h: span(h, darkRow) };
 }
