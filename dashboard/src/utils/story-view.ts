@@ -114,8 +114,8 @@ function moreOf(s: StoryScene, step: number): More | undefined {
   }
 }
 
-/** 장면 밖에서 오는 재료. timeZone: 리캡의 시간대, weeksOf: 곡 줄의 칸별 재생 수 */
-export type ViewEnv = { ctx: CopyContext; timeZone: string; weeksOf: (key: string) => number[] | null };
+/** 장면 밖에서 오는 재료. timeZone: 리캡의 시간대, weeksOf: 곡 줄의 칸별 재생 수, shows: 표시할 수 있는 그림인가(사라진 영상의 대체 이미지면 false) */
+export type ViewEnv = { ctx: CopyContext; timeZone: string; weeksOf: (key: string) => number[] | null; shows: (url: string) => boolean };
 
 /** 장면 하나의 박자 하나. at: 장면 차례(짜임 출발점을 장면마다 달리한다) */
 export function viewOf(s: StoryScene, step: number, at: number, env: ViewEnv): View {
@@ -126,6 +126,7 @@ export function viewOf(s: StoryScene, step: number, at: number, env: ViewEnv): V
 type Kit = {
   step: number;
   ctx: CopyContext;
+  shows: (url: string) => boolean;
   copy: Copy;
   text: (focal: Focal, family?: Family, word?: string) => View;
   bars: (list: Bar[], family: Family, word: string) => View;
@@ -135,12 +136,13 @@ type Kit = {
 type Scene<K extends StoryScene["kind"]> = Extract<StoryScene, { kind: K }>;
 
 function sceneView(s: StoryScene, step: number, at: number, env: ViewEnv): View {
-  const { ctx, timeZone, weeksOf } = env;
+  const { ctx, timeZone, weeksOf, shows } = env;
   const copy = screenText.recapStory.copyOf(s, step, ctx, timeZone);
   // 예고는 결과 박자와 색, 무늬, 판의 방향이 같다(결과로 바뀔 때 판만 줄어들며 이어진다). 주인공과 막대는 아직 없다
   if (s.tease && step === 0) {
     // 여는 예고는 구멍에서 그 기간의 그림들이 거꾸로 흘러가다 날짜가 서면 느려져 첫 곡에 선다
-    const rewind = s.kind === "first" && s.entry.thumbnail && s.decoys.length >= REWIND_MIN ? { arts: s.decoys, pick: s.entry.thumbnail, seed: ctx.index } : undefined;
+    const arts = s.kind === "first" ? s.decoys.filter(shows) : [];
+    const rewind = s.kind === "first" && s.entry.thumbnail && shows(s.entry.thumbnail) && arts.length >= REWIND_MIN ? { arts, pick: s.entry.thumbnail, seed: ctx.index } : undefined;
     return { ...sceneView(s, 1, at, env), layout: "prompt", focal: { kind: "none" }, bars: [], order: undefined, sorted: undefined, search: undefined, rewind, copy };
   }
   const comps = TEXT[at % TEXT.length] as Comp[];
@@ -148,6 +150,7 @@ function sceneView(s: StoryScene, step: number, at: number, env: ViewEnv): View 
   const kit: Kit = {
     step,
     ctx,
+    shows,
     copy,
     text: (focal, family = "shape", word = "") => ({ layout: "text", family, comps, focal, bars: [], color, word, copy }),
     bars: (list, family, word) => ({ layout: "bars", family, comps: BARS, focal: { kind: "none" }, bars: list, color, word, copy }),
@@ -240,12 +243,12 @@ const VIEWS: { [K in StoryScene["kind"]]: (s: Scene<K>, k: Kit) => View } = {
     if (s.entries.length > 1) return k.text({ kind: "list", rows: s.entries.map((x, i) => rowOf(x, V.rankTimes(s.places[i]!, times(x.plays)), { song: s.listen?.[i] })) }, "shape", e.title ?? "");
     // 3위와 2위는 같은 짜임이어야 두 장이 한 벌로 읽힌다
     const place = s.places[0] === 3 ? 3 : 2;
-    return { ...k.text({ ...k.plate(e, byOf(e)), fill: false, place, search: e.thumbnail ? searchOf(s.decoys, place, k.ctx.index) : undefined }, "shape", e.title ?? ""), comps: ["bottom"] };
+    return { ...k.text({ ...k.plate(e, byOf(e)), fill: false, place, search: e.thumbnail ? searchOf(s.decoys.filter(k.shows), place, k.ctx.index) : undefined }, "shape", e.title ?? ""), comps: ["bottom"] };
   },
   top1: (s, k) => {
     const entry = s.card.entry;
     const base = { family: "bands" as Family, comps: ["bottom"] as Comp[], focal: { kind: "none" } as Focal, word: "", copy: k.copy };
-    if (k.step >= 1) return { ...base, layout: "hero", family: "stamps", bars: [], color: { key: entry.key, art: entry.thumbnail, calm: false }, word: entry.title ?? "", search: entry.thumbnail ? searchOf(s.decoys, 1, k.ctx.index) : undefined };
+    if (k.step >= 1) return { ...base, layout: "hero", family: "stamps", bars: [], color: { key: entry.key, art: entry.thumbnail, calm: false }, word: entry.title ?? "", search: entry.thumbnail ? searchOf(s.decoys.filter(k.shows), 1, k.ctx.index) : undefined };
     const calm = { key: `month:${k.ctx.index}`, art: null, calm: true };
     const slots = raceSlots(s.race.length, k.ctx.index);
     const plays = s.race.map((e) => e.plays);

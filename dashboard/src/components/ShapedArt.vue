@@ -32,7 +32,7 @@
 import { computed, ref, toRef, useId, watch } from "vue";
 import Icon from "./BaseIcon.vue";
 import { useArtZoom } from "../theme/art.ts";
-import { bigArt, noteArt } from "../utils/big-art.ts";
+import { bigArt, liveArt, noteArt } from "../utils/big-art.ts";
 import { useShapeMorph } from "../composables/shape-morph.ts";
 import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
 import type { IconName } from "../icons.ts";
@@ -42,8 +42,8 @@ import type { IconName } from "../icons.ts";
  * big: 곡 앨범 아트를 큰 이미지로(유튜브 1280px, 없으면 차례로 작은 것. utils/big-art), sleeve: 이미지가 없을 때 판 위에 쓸 이름 */
 const props = withDefaults(defineProps<{ src?: string | null; shape?: ShapeName; rotate?: number; icon?: IconName; iconSize?: number; label?: string; measure?: boolean; big?: boolean; sleeve?: string | null }>(), { src: null, shape: "circle", rotate: 0, icon: "music_note", iconSize: 24, label: undefined, measure: false, big: false, sleeve: null });
 
-// 큰 이미지는 미리 받아 보고, 없거나 대체 이미지(120px)면 기억해 다음 크기로 물러난다(utils/big-art)
-const shown = computed(() => (props.big ? bigArt(props.src, "large") : props.src));
+// 큰 이미지는 미리 받아 보고, 없거나 대체 이미지(120px)면 기억해 다음 크기로 물러난다. 사라진 영상은 이미지 없음으로 그린다(utils/big-art)
+const shown = computed(() => liveArt(props.src) && (props.big ? bigArt(props.src, "large") : props.src));
 watch(
   shown,
   (url) => {

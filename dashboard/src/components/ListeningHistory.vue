@@ -30,7 +30,7 @@
       <h3 class="text-label font-semibold text-on-surface-variant pt-3 pb-1">{{ day.label }}</h3>
       <ul class="flex flex-col">
         <li v-for="r in day.rows" :key="r.id" class="flex items-center gap-3 py-2 min-w-0">
-          <img v-if="r.thumbnail" :src="r.thumbnail" alt="" class="size-12 shrink-0 rounded-(--r-inner) object-cover" loading="lazy" />
+          <img v-if="liveArt(r.thumbnail, false)" :src="r.thumbnail!" alt="" class="size-12 shrink-0 rounded-(--r-inner) object-cover" loading="lazy" @load="seeArt" />
           <div v-else class="size-12 shrink-0 rounded-(--r-inner) bg-surface-container-high flex items-center justify-center"><Icon name="music_note" class="text-on-surface-variant" /></div>
           <div class="flex-1 min-w-0">
             <div class="text-sm font-medium truncate">{{ text.bot.labels.songTitle(r.title) }}</div>
@@ -62,6 +62,7 @@ import PageError from "./PageError.vue";
 import SearchInput from "./SearchInput.vue";
 import SingleSelect from "./SingleSelect.vue";
 import Icon from "./BaseIcon.vue";
+import { liveArt, seeArt } from "../utils/big-art.ts";
 import { iconButton } from "../utils/icon-button.ts";
 import { SEARCH_FIELD } from "../utils/field.ts";
 import { problemText } from "../utils/problem.ts";

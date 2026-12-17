@@ -100,7 +100,7 @@ import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import RollNumber from "./RollNumber.vue";
 import { useArtZoom } from "../theme/art.ts";
-import { bigArt, noteArt } from "../utils/big-art.ts";
+import { bigArt, liveArt, noteArt } from "../utils/big-art.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { useShapeMorph } from "../composables/shape-morph.ts";
 import { brandSeed } from "../theme/theme.ts";
@@ -132,10 +132,12 @@ const UNIT_RATIO = 0.42;
 const content = computed(() => recapCardContent(props.recap));
 const palette = useStoryPalette(() => brandSeed.value);
 
-const songArts = computed(() => (content.value?.songs ?? []).map((e) => e.thumbnail ?? null));
-const arts = computed(() => cardArts(songArts.value, content.value?.extraArts ?? [], (content.value?.songs.length ?? 0) > 0));
+// 사라진 영상의 대체 이미지는 불러오지 못한 이미지처럼 null로 넘긴다(봇의 카드 이미지와 같다)
+const songArts = computed(() => (content.value?.songs ?? []).map((e) => liveArt(e.thumbnail)));
+const extraArts = computed(() => (content.value?.extraArts ?? []).map((a) => liveArt(a)));
+const arts = computed(() => cardArts(songArts.value, extraArts.value, (content.value?.songs.length ?? 0) > 0));
 // 기준 색상은 카드 이미지와 같은 차례(곡 앨범 아트, 이어 다른 이미지 중 처음 있는 것)
-const seedArt = computed(() => seedArtOf(songArts.value, content.value?.extraArts ?? []));
+const seedArt = computed(() => seedArtOf(songArts.value, extraArts.value));
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));
 const vars = computed(() => {
   const p = paint.value;

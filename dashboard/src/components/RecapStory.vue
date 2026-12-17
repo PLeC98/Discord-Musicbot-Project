@@ -207,6 +207,7 @@ import { artOf, type Art } from "./stage/stage-art.ts";
 import { seedOfText, stageColors, type Variant } from "./stage/stage-colors.ts";
 import type { Comp } from "./stage/stage-layout.ts";
 import { stageAfter } from "./stage/stage-time.ts";
+import { liveArt } from "../utils/big-art.ts";
 import { iconButton } from "../utils/icon-button.ts";
 import { formatNumber } from "../utils/locale.ts";
 import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
@@ -373,7 +374,10 @@ watch(recap.periodKey, () => {
   topSeen.value = false;
   switching.value = null;
 });
-// 표지의 앨범 아트 벽(1위 곡은 빼고)
+// 표시할 수 있는 이미지인가(사라진 영상의 대체 이미지가 아니다). 판정 전이면 불러와 확인하고, 판정이 나면 이를 읽은 계산이 다시 실행된다
+const shows = (url: string) => liveArt(url) !== null;
+// 표지의 앨범 아트 벽(1위 곡, 사라진 영상은 빼고)
+const WALL_MAX = 18;
 const wall = computed(() => {
   const top = allCards.value.find((c) => c.kind === "topSong");
   const topArt = top && "entry" in top ? top.entry.thumbnail : null;
@@ -382,13 +386,13 @@ const wall = computed(() => {
   for (const card of allCards.value) {
     if (!("entries" in card) || !Array.isArray(card.entries)) continue;
     for (const e of card.entries as RecapEntry[]) {
-      if (e.thumbnail && e.thumbnail !== topArt && !seen.has(e.thumbnail)) {
+      if (out.length < WALL_MAX && e.thumbnail && e.thumbnail !== topArt && !seen.has(e.thumbnail) && shows(e.thumbnail)) {
         seen.add(e.thumbnail);
         out.push(e.thumbnail);
       }
     }
   }
-  return out.slice(0, 18);
+  return out;
 });
 const scene = computed(() => scenes.value[index.value] ?? scenes.value[0]!);
 const onStage = computed(() => scene.value.kind !== "cover" && scene.value.kind !== "summary");
@@ -421,7 +425,7 @@ const ctx = computed<CopyContext>(() => {
   };
 });
 const weeksOf = (key: string) => extras.value?.entries[key]?.buckets ?? null;
-const viewAt = (at: number, step: number): View => viewOf(scenes.value[at] ?? scenes.value[0]!, step, at, { ctx: ctx.value, timeZone: timeZone.value, weeksOf });
+const viewAt = (at: number, step: number): View => viewOf(scenes.value[at] ?? scenes.value[0]!, step, at, { ctx: ctx.value, timeZone: timeZone.value, weeksOf, shows });
 const view = computed(() => viewAt(index.value, inner.value));
 const heroBeat = computed(() => view.value.layout === "hero");
 const liveText = computed(() => {
@@ -499,7 +503,8 @@ const paint = computed(() => paintAt(view.value, look.value));
 watch(
   scenes,
   (list) => {
-    // 색과 판의 그림을 미리 받아 둔다(1위부터). 장면에 닿은 뒤에 받으면 판이 비어 있다가 뜬다
+    // 색과 판의 그림을 미리 받아 둔다(1위부터). 장면에 닿은 뒤에 받으면 판이 비어 있다가 뜬다.
+    // 미끼, 팩 카드, 목록의 그림은 사라진 영상인지만 미리 확인한다(장면에서 미끼 수가 바뀌거나 회색 칸이 잠깐 떴다가 사라지지 않게)
     const warm = (url: string | null | undefined) => {
       if (!url) return;
       palette.want(url);
@@ -509,6 +514,10 @@ watch(
     for (const s of list) {
       warm(s.art);
       if (s.kind === "milestones") for (const m of s.items) warm(m.song?.thumbnail);
+      if ("decoys" in s) for (const url of s.decoys) liveArt(url);
+      if ("entries" in s) for (const e of s.entries) if ("thumbnail" in e) liveArt(e.thumbnail);
+      if (s.kind === "lineup") for (const url of s.arts) liveArt(url);
+      if (s.kind === "pack") for (const c of s.cards) liveArt(c.art);
     }
   },
   { immediate: true },

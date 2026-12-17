@@ -11,7 +11,7 @@
   <div class="absolute grid place-items-center" :class="{ still }" :style="boxStyle">
     <template v-if="focal.kind === 'plate'">
       <div v-if="focal.round" class="relative overflow-hidden rounded-full plate grid place-items-center face" :style="{ width: `${roundSize}px`, height: `${roundSize}px` }">
-        <img v-if="focal.art" :src="focal.art" alt="" class="absolute inset-0 size-full object-cover" />
+        <img v-if="liveArt(focal.art)" :src="focal.art!" alt="" class="absolute inset-0 size-full object-cover" />
         <StageRecord v-else :shape="shape" still />
       </div>
       <!-- 찾는 동안은 비워 둔다(찾기 연출은 스테이지가 테두리 면 아래 구멍 전체에 깔고, 끝 모습이 이 판과 같은 위치, 크기다) -->
@@ -36,7 +36,7 @@
     <div v-else-if="focal.kind === 'list' && look === 'shelf'" class="w-full grid gap-3 items-start" :style="{ maxWidth: `${shelf.max}px`, gridTemplateColumns: `repeat(${focal.rows.length}, minmax(0, 1fr))` }">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="rounded-[22px] p-2.5 pb-3.5 row rise" :style="{ animationDelay: `${180 + i * 110}ms` }">
         <div class="relative w-full aspect-square overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : 'rounded-[16px]'">
-          <img v-if="r.art" :src="r.art" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round(shelf.cell * 0.4)" />
           <StageRecord v-else :shape="shape" still />
           <StageListen v-if="r.song" class="absolute right-1.5 bottom-1.5" :label="r.title" :on="r.song === playing" :size="34" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -51,7 +51,7 @@
     <div v-else-if="focal.kind === 'list' && look === 'lead'" class="w-full flex flex-col gap-2.5" :style="{ zoom: lead.outer, maxWidth: `${Math.min(lead.max, box.w / lead.outer)}px` }">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="flex items-center row" :class="i === 0 ? 'gap-4 rounded-[26px] p-3 pr-5 rise' : 'gap-3 rounded-[18px] p-2 pr-4 slide'" :style="{ animationDelay: `${180 + i * 110}ms` }">
         <div class="relative shrink-0 overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : i === 0 ? 'rounded-[18px]' : 'rounded-[12px]'" :style="{ width: `${i === 0 ? lead.art : lead.small}px`, height: `${i === 0 ? lead.art : lead.small}px` }">
-          <img v-if="r.art" :src="r.art" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round((i === 0 ? lead.art : lead.small) * 0.46)" />
           <StageRecord v-else :shape="shape" still />
         </div>
@@ -66,7 +66,7 @@
       <div v-for="(r, i) in focal.rows" :key="r.key" :class="list.tight ? 'py-2' : 'py-2.5'" class="flex items-center gap-3 rounded-[22px] pl-2.5 pr-4 row slide" :style="{ animationDelay: `${180 + i * 90}ms` }">
         <span v-if="focal.ranked" class="w-6 text-center font-round font-[850] text-lg nums shrink-0">{{ i + 1 }}</span>
         <div class="relative shrink-0 overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : 'rounded-[14px]'" :style="{ width: `${list.art}px`, height: `${list.art}px` }">
-          <img v-if="r.art" :src="r.art" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round(list.art * 0.46)" />
           <StageRecord v-else :shape="shape" still />
         </div>
@@ -87,14 +87,14 @@
         <div class="font-round font-[880] leading-none nums" :style="{ fontSize: `${(stampSize / zoom) * 0.26}px` }">{{ stampShown }}</div>
         <div class="font-semibold mt-1" :style="{ fontSize: `${(stampSize / zoom) * 0.075}px` }">{{ stampSmall }}</div>
       </div>
-      <img v-if="focal.art" :src="focal.art" alt="" class="absolute rounded-full object-cover plate" :style="{ width: `${stampSize * 0.26}px`, height: `${stampSize * 0.26}px`, right: '2%', bottom: '4%' }" />
+      <img v-if="liveArt(focal.art)" :src="focal.art!" alt="" class="absolute rounded-full object-cover plate" :style="{ width: `${stampSize * 0.26}px`, height: `${stampSize * 0.26}px`, right: '2%', bottom: '4%' }" />
     </div>
 
     <div v-else-if="focal.kind === 'faces' && scatter" class="absolute inset-0">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="absolute flex flex-col items-center rise" :style="{ ...scatter.at(i), animationDelay: `${160 + i * 120}ms` }">
         <div class="relative">
           <div class="relative rounded-full overflow-hidden grid place-items-center face plate" :style="{ width: `${scatter.face}px`, height: `${scatter.face}px` }">
-            <img v-if="r.art" :src="r.art" alt="" class="absolute inset-0 size-full object-cover" />
+            <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
             <StageRecord v-else :shape="shape" still />
           </div>
           <StageListen v-if="r.song" class="absolute -right-1 -bottom-1" :label="r.title" :on="r.song === playing" :size="34" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -109,7 +109,7 @@
       <div v-for="(r, i) in focal.rows" :key="r.key" class="flex flex-col items-center w-24 rise" :style="{ animationDelay: `${160 + i * 80}ms` }">
         <div class="relative">
           <div class="relative size-20 rounded-full overflow-hidden grid place-items-center face plate">
-            <img v-if="r.art" :src="r.art" alt="" class="absolute inset-0 size-full object-cover" />
+            <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
             <StageRecord v-else :shape="shape" still />
           </div>
           <StageListen v-if="r.song" class="absolute -right-1 -bottom-1" :label="r.title" :on="r.song === playing" :size="30" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -140,7 +140,7 @@
     <div v-else-if="focal.kind === 'wall'" class="absolute inset-0 overflow-hidden">
       <div class="absolute grid gap-2 wall-drift loop" :style="wall.style">
         <div v-for="(c, i) in wall.cells" :key="i" class="relative aspect-square rounded-[14px] overflow-hidden face tile-in" :style="{ animationDelay: `${c.delay}ms` }">
-          <img v-if="c.art" :src="c.art" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="liveArt(c.art)" :src="c.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <StageRecord v-else :shape="shape" still />
         </div>
       </div>
@@ -159,6 +159,7 @@
 import { computed, ref, watch } from "vue";
 import { pathOf, radiiOf, type ShapeName } from "../../../../src/rules/recap-shapes.ts";
 import type { Focal } from "../../utils/story-view.ts";
+import { liveArt } from "../../utils/big-art.ts";
 import { formatNumber } from "../../utils/locale.ts";
 import Icon from "../../components/BaseIcon.vue";
 import StageCalendar from "./StageCalendar.vue";

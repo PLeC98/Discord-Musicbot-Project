@@ -18,8 +18,8 @@
     <div class="absolute inset-3 rounded-[18px] back-ring"></div>
   </div>
   <div v-else class="absolute inset-0 rounded-[26px] overflow-hidden flex flex-col" :class="top ? 'face-top' : 'face'">
-    <div class="relative shrink-0 band" :class="[{ foil: top && !still && !(windowed && card.art) }, windowed ? 'h-[52%]' : 'h-[44%]']">
-      <img v-if="windowed && card.art" :src="card.art" alt="" class="absolute inset-0 size-full object-cover" />
+    <div class="relative shrink-0 band" :class="[{ foil: top && !still && !(windowed && art) }, windowed ? 'h-[52%]' : 'h-[44%]']">
+      <img v-if="windowed && art" :src="art" alt="" class="absolute inset-0 size-full object-cover" />
       <svg v-else class="absolute inset-0 size-full" aria-hidden="true">
         <defs>
           <pattern :id="patternId" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
@@ -28,7 +28,7 @@
         </defs>
         <rect width="100%" height="100%" :fill="`url(#${patternId})`" />
       </svg>
-      <div v-if="windowed && !card.art" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[82%] aspect-square rounded-full record-rim">
+      <div v-if="windowed && !art" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[82%] aspect-square rounded-full record-rim">
         <StageRecord :weeks="card.facts?.buckets" :shape="shape" :still="still" />
       </div>
       <div v-if="windowed" class="absolute left-3.5 top-3.5 flex items-baseline gap-0.5 pl-3 pr-3.5 py-1.5 rounded-2xl rank-chip" :class="{ foil: top && !still }">
@@ -47,10 +47,10 @@
           <clipPath :id="`${patternId}-medal`"><path :d="medalShape" /></clipPath>
         </defs>
         <path :d="medalShape" class="medal-fill" />
-        <image v-if="card.art" :href="card.art" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${patternId}-medal)`" />
+        <image v-if="art" :href="art" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${patternId}-medal)`" />
         <path :d="medalShape" class="medal-ring" />
       </svg>
-      <div v-if="!card.art" class="absolute inset-[9%]">
+      <div v-if="!art" class="absolute inset-[9%]">
         <StageRecord :weeks="card.facts?.buckets" :shape="shape" :still="still" />
       </div>
     </div>
@@ -67,12 +67,14 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import { pathOf, radiiOf, type ShapeName } from "../../../../src/rules/recap-shapes.ts";
+import { liveArt } from "../../utils/big-art.ts";
 import type { PackCard } from "../../utils/story-plan.ts";
 import StageRecord from "./StageRecord.vue";
 import { text } from "../../text/index.ts";
 
 /** back: 뒷면, facts: 사실 칩(처음 만난 가수면 마지막 칩이 그 표시), joke: 장난 한 줄, still: 동작 줄이기, face: 앞면의 짜임 */
 const props = defineProps<{ card: PackCard; facts: string[]; joke?: string; shape: ShapeName; back?: boolean; still?: boolean; face?: "window" | "badge" }>();
+const art = computed(() => liveArt(props.card.art));
 const windowed = computed(() => props.face !== "badge");
 const patternId = `pf-${useId()}`;
 const top = computed(() => props.card.place === 1);

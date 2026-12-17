@@ -7,7 +7,7 @@
     <li v-for="r in rows" :key="r.key" class="flex items-center gap-3 h-16 pl-1 pr-2 rounded-2xl" :class="{ 'bg-on-surface/8': on(r.song) }">
       <span class="w-7 shrink-0 text-right font-round font-semibold tabular-nums text-on-surface-variant">{{ r.place }}</span>
       <div class="size-12 shrink-0 overflow-hidden grid place-items-center bg-surface-container-highest text-on-surface-variant" :class="r.round ? 'rounded-full' : 'rounded-lg'">
-        <img v-if="r.art" :src="r.art" alt="" class="size-full object-cover" loading="lazy" />
+        <img v-if="liveArt(r.art, false)" :src="r.art!" alt="" class="size-full object-cover" loading="lazy" @load="seeArt" />
         <Icon v-else :name="r.glyph === 'radio' ? 'sensors' : r.glyph === 'channel' ? 'smart_display' : r.round ? 'person' : 'music_note'" :size="22" />
       </div>
       <div class="min-w-0 flex-1 leading-tight">
@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import Icon from "../../components/BaseIcon.vue";
+import { liveArt, seeArt } from "../../utils/big-art.ts";
 import { iconButton } from "../../utils/icon-button.ts";
 import type { More } from "../../utils/story-view.ts";
 import { text } from "../../text/index.ts";

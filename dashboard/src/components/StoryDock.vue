@@ -90,7 +90,7 @@ import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import { backdropOf, useArtZoom } from "../theme/art.ts";
 import { dark } from "../theme/theme.ts";
-import { bigArt, noteArt } from "../utils/big-art.ts";
+import { bigArt, liveArt, noteArt } from "../utils/big-art.ts";
 import { iconButton } from "../utils/icon-button.ts";
 import { text } from "../text/index.ts";
 import eqBars from "../assets/eq-bars.webp";
@@ -169,7 +169,10 @@ function shrink(node: Element, done: () => void) {
 
 // 곡 앨범 아트는 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
 const broken = ref<string | null>(null);
-const art = computed(() => (props.song && props.song.art !== broken.value ? props.song.art : null));
+const art = computed(() => {
+  const url = liveArt(props.song?.art);
+  return url && url !== broken.value ? url : null;
+});
 const shown = computed(() => bigArt(art.value, "large"));
 // 새 바탕 이미지를 받는 동안에는 이전 곡의 이미지를 두었다가 바꾼다(빈 창이 보이지 않게)
 const field = ref<string | null>(null);
