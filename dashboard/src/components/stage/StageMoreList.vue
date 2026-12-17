@@ -5,7 +5,7 @@
 <template>
   <ol data-scroll>
     <li v-for="r in rows" :key="r.key" class="flex items-center gap-3 h-16 pl-1 pr-2 rounded-2xl" :class="{ 'bg-on-surface/8': on(r.song) }">
-      <span class="w-7 shrink-0 text-right font-round font-semibold tabular-nums text-on-surface-variant">{{ r.place }}</span>
+      <span class="shrink-0 text-right font-round font-semibold tabular-nums whitespace-nowrap text-on-surface-variant" :class="wide ? 'w-9' : 'w-7'">{{ r.place }}</span>
       <div class="size-12 shrink-0 overflow-hidden grid place-items-center bg-surface-container-highest text-on-surface-variant" :class="r.round ? 'rounded-full' : 'rounded-lg'">
         <img v-if="liveArt(r.art, false)" :src="r.art!" alt="" class="size-full object-cover" loading="lazy" @load="seeArt" />
         <Icon v-else :name="r.glyph === 'radio' ? 'sensors' : r.glyph === 'channel' ? 'smart_display' : r.round ? 'person' : 'music_note'" :size="22" />
@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import Icon from "../../components/BaseIcon.vue";
 import { liveArt, seeArt } from "../../utils/big-art.ts";
 import { iconButton } from "../../utils/icon-button.ts";
@@ -35,6 +36,8 @@ const props = defineProps<{ rows: More["rows"]; playing: string | null }>();
 const emit = defineEmits<{ pick: [key: string] }>();
 
 const on = (song: string | null | undefined) => Boolean(song) && song === props.playing;
+// 순위가 세 자리(100위 이상)가 되면 순위 칸을 넓힌다. 줄마다 따로 넓히면 그 줄의 앨범 아트와 이름만 밀린다
+const wide = computed(() => props.rows.some((r) => r.place >= 100));
 </script>
 
 <style scoped>
