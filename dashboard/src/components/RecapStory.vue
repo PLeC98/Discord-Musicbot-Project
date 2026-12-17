@@ -25,7 +25,7 @@
       @wheel="onWheel"
     >
       <Teleport v-if="layout !== 'phone'" to="#topbar-start" defer>
-        <button type="button" :class="TOPBAR_TEXT_BTN" :aria-label="backLabel" @click="leave('close')">
+        <button type="button" :class="TOPBAR_TEXT_BTN" :aria-label="backLabel" @click="closeStory()">
           <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ backLabel }}</span>
         </button>
       </Teleport>
@@ -155,11 +155,11 @@
                 <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="quiet" :aria-label="quiet ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="quiet ? 'volume_off' : 'volume_up'" /></button>
               </span>
               <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" @click.stop="sharing = true"><Icon name="ios_share" :size="20" /></button>
-              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+              <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="closeStory()"><Icon name="close" /></button>
             </div>
           </header>
           <!-- 표지의 닫기 버튼(세로 휴대폰. 가로 휴대폰은 아이콘 줄) -->
-          <button v-else-if="layout === 'phone' && !phoneSide" type="button" class="absolute z-30 top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" data-story-controls :aria-label="S.close" @click.stop="leave('close')"><Icon name="close" /></button>
+          <button v-else-if="layout === 'phone' && !phoneSide" type="button" class="absolute z-30 top-2 right-2 bg-primary-container text-on-primary-container" :class="iconButton(40, 'plain')" data-story-controls :aria-label="S.close" @click.stop="closeStory()"><Icon name="close" /></button>
           <p class="sr-only" aria-live="polite">{{ index > 0 ? `${S.page(index, scenes.length - 1)} ${liveText}` : "" }}</p>
         </section>
       </div>
@@ -178,7 +178,7 @@
         :tint="dockTint"
         period
         :close="phoneSide"
-        @close="leave('close')"
+        @close="closeStory()"
         @prev="back"
         @next="next()"
         @sound="toggleSound"
@@ -254,7 +254,8 @@ const period = computed(() => recap.period.value ?? FALLBACK);
 const periodLong = computed(() => periodName(period.value));
 const short = computed(() => shortName(period.value));
 const name = computed(() => props.guildName ?? "");
-const backLabel = computed(() => (props.scope === "guild" ? props.guildName || text.listeningRecap.head.back : text.shell.serverList));
+// 뒤로 가기 버튼의 이름: 장면을 보는 중에는 표지로 가므로 리캡 제목, 표지에서는 돌아갈 화면의 이름
+const backLabel = computed(() => (index.value > 0 ? title.value : props.scope === "guild" ? props.guildName || text.listeningRecap.head.back : text.shell.serverList));
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
 const cardUrl = computed(() => recap.cardUrl.value);
@@ -1183,7 +1184,7 @@ const forward = () => next();
 const backward = () => back();
 const KEYS: Record<string, () => unknown> = { ArrowRight: forward, ArrowDown: forward, PageDown: forward, " ": forward, ArrowLeft: backward, ArrowUp: backward, PageUp: backward, m: toggleSound, M: toggleSound };
 
-useCloseLayer(ref(true), () => leave("close"));
+useCloseLayer(ref(true), closeStory);
 const root = ref<HTMLElement | null>(null);
 useResizeObserver(root, ([entry]) => (box.value = { w: entry?.contentRect.width ?? 0, h: entry?.contentRect.height ?? 0 }));
 const shown = ref(false);
@@ -1210,6 +1211,14 @@ onUnmounted(() => {
   director.close();
 });
 const LEAVE_MS = 180;
+// 위 막대의 뒤로 가기 버튼, 닫기 버튼, Esc: 장면을 보는 중이면 표지로 돌아가고 표지에서만 리캡 화면을 나간다
+function closeStory() {
+  if (index.value === 0) return leave("close");
+  travel = "back";
+  instant.value = true;
+  index.value = 0;
+  inner.value = 0;
+}
 function leave(to: "close" | "details") {
   shown.value = false;
   director.close();
