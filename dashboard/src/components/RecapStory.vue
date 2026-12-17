@@ -25,8 +25,8 @@
       @wheel="onWheel"
     >
       <Teleport v-if="layout !== 'phone'" to="#topbar-start" defer>
-        <button type="button" :class="TOPBAR_TEXT_BTN" :aria-label="backLabel" @click="closeStory()">
-          <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ backLabel }}</span>
+        <button type="button" :class="TOPBAR_TEXT_BTN" :aria-label="text.listeningRecap.head.back" @click="closeStory()">
+          <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ text.listeningRecap.head.back }}</span>
         </button>
       </Teleport>
       <StoryRail v-if="layout === 'wide'" :style="paneStyle" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="stillClock" :still="true" :label="S.progress" @go="jump">
@@ -254,8 +254,6 @@ const period = computed(() => recap.period.value ?? FALLBACK);
 const periodLong = computed(() => periodName(period.value));
 const short = computed(() => shortName(period.value));
 const name = computed(() => props.guildName ?? "");
-// 뒤로 가기 버튼의 이름: 장면을 보는 중에는 표지로 가므로 리캡 제목, 표지에서는 돌아갈 화면의 이름
-const backLabel = computed(() => (index.value > 0 ? title.value : props.scope === "guild" ? props.guildName || text.listeningRecap.head.back : text.shell.serverList));
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
 const cardUrl = computed(() => recap.cardUrl.value);
