@@ -86,6 +86,10 @@ test("음성 라이브러리의 공용 오디오 루프: 한 플레이어의 상
   const player = () => createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Play } });
   const b = player();
   const a = player();
+  const playedOf = () => (b.state.status === AudioPlayerStatus.Playing ? b.state.resource.playbackDuration : 0);
+  const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  let before = 0;
+  let after = 0;
   const seen = await captureUncaught(async () => {
     inGuild("B", () => b.play(createAudioResource(frames(100_000), { inputType: StreamType.Opus })));
     inGuild("A", () => {
@@ -97,11 +101,14 @@ test("음성 라이브러리의 공용 오디오 루프: 한 플레이어의 상
       );
       a.play(createAudioResource(frames(25), { inputType: StreamType.Opus }));
     });
-    await new Promise((done) => setTimeout(done, 1500));
+    // 정해진 시간 안의 재생량으로 판단하지 않는다. 테스트를 한꺼번에 돌리면 20ms 루프가 밀려 같은 시간 동안 재생한 양이 줄어든다
+    for (let waited = 0; a.state.status !== AudioPlayerStatus.Idle && waited < 10_000; waited += 20) await sleep(20);
+    before = playedOf();
+    await sleep(500);
+    after = playedOf();
   });
-  const played = b.state.status === AudioPlayerStatus.Playing ? b.state.resource.playbackDuration : 0;
   a.stop(true);
   b.stop(true);
-  assert.ok(played > 1000, `B가 ${played}ms만 재생했다(루프가 멈췄다)`);
+  assert.ok(after > before, `A의 리스너 오류 이후 B의 재생이 ${before}ms에서 멈췄다`);
   assert.deepEqual(seen, [{ message: "A의 Idle 리스너 오류", guild: "A" }]);
 });
