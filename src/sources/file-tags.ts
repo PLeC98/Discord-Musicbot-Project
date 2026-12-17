@@ -38,8 +38,8 @@ function tagsOf({ common }: IAudioMetadata): Tags {
     artist: text(common.artist) ?? text(common.artists?.join(", ")),
     album: text(common.album),
     year: typeof common.year === "number" && common.year > 0 ? common.year : null,
-    genre: text(common.genre?.[0]),
-    isrc: text(common.isrc?.[0]),
+    genre: text(common.genres?.[0]),
+    isrc: text(common.isrcs?.[0]),
     picture: cover?.data.length ? { data: cover.data, format: cover.format } : null,
   };
 }

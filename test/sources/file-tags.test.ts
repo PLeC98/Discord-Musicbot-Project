@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/sources/file-tags.ts: 음원 파일의 태그(제목, 가수, 앨범, 앨범 아트). 파일은 그대로, 스트림은 헤더까지만 받고 끊는다.
+// src/sources/file-tags.ts: 음원 파일의 태그(제목, 가수, 앨범, 앨범 아트, 연도, 장르, ISRC). 파일은 그대로, 스트림은 헤더까지만 받고 끊는다.
 // 픽스처는 ffmpeg로 만든다(앨범 아트가 붙은 MP3, FLAC, M4A(moov 앞, 끝), Ogg Vorbis). ffmpeg가 없으면 건너뛴다
 
 import path from "node:path";
@@ -31,7 +31,9 @@ function ffmpeg(args: string[]): Promise<boolean> {
   });
 }
 
-const META = ["-metadata", "title=노래 제목", "-metadata", "artist=가수", "-metadata", "album=앨범"];
+const META = ["-metadata", "title=노래 제목", "-metadata", "artist=가수", "-metadata", "album=앨범", "-metadata", "date=2020", "-metadata", "genre=J-Pop"];
+// ISRC는 형식마다 키가 다르다(ffmpeg는 MP3에서 ID3 프레임 이름 TSRC를 그대로 쓰고, Vorbis 주석에서는 ISRC를 쓴다)
+const ISRC = "KRA382012345";
 const TONE = ["-f", "lavfi", "-i", "sine=frequency=440:duration=20"];
 // Ogg Vorbis 픽스처는 ffmpeg에 들어 있는 vorbis 인코더로 만든다(실험 기능이라 -strict, 2채널만). libvorbis는 빌드마다 없을 수 있다(macOS의 brew 기본 빌드)
 const VORBIS = ["-c:a", "vorbis", "-strict", "experimental", "-ac", "2"];
@@ -41,8 +43,8 @@ let cover: Buffer;
 before(async () => {
   const made = [
     await ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=800x800:d=1", "-frames:v", "1", "-y", at("cover.jpg")]),
-    await ffmpeg([...TONE, "-i", at("cover.jpg"), "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame", "-c:v", "copy", "-disposition:v", "attached_pic", ...META, "-y", at("a.mp3")]),
-    await ffmpeg([...TONE, "-i", at("cover.jpg"), "-map", "0:a", "-map", "1:v", "-c:a", "flac", "-c:v", "copy", "-disposition:v", "attached_pic", ...META, "-y", at("a.flac")]),
+    await ffmpeg([...TONE, "-i", at("cover.jpg"), "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame", "-c:v", "copy", "-disposition:v", "attached_pic", ...META, "-metadata", `TSRC=${ISRC}`, "-y", at("a.mp3")]),
+    await ffmpeg([...TONE, "-i", at("cover.jpg"), "-map", "0:a", "-map", "1:v", "-c:a", "flac", "-c:v", "copy", "-disposition:v", "attached_pic", ...META, "-metadata", `ISRC=${ISRC}`, "-y", at("a.flac")]),
     await ffmpeg([...TONE, "-i", at("cover.jpg"), "-map", "0:a", "-map", "1:v", "-c:a", "aac", "-c:v", "copy", "-disposition:v", "attached_pic", ...META, "-y", at("end.m4a")]),
     await ffmpeg(["-i", at("end.m4a"), "-map", "0", "-c", "copy", "-movflags", "+faststart", "-y", at("front.m4a")]),
     await ffmpeg([...TONE, ...VORBIS, ...META, "-y", at("a.ogg")]),
@@ -80,13 +82,17 @@ function trickle(bytes: Buffer, { end = true, from = 0 } = {}) {
 const LIMITS: StreamLimits = { maxBytes: 8 * 1024 * 1024, timeoutMs: 10_000 };
 const sameCover = (data: Uint8Array | undefined) => Buffer.compare(Buffer.from(data ?? []), cover) === 0;
 
-test("파일: 형식마다 제목, 가수, 앨범과 앨범 아트(원본과 같은 바이트). MP4는 moov가 끝이어도", async (t) => {
+test("파일: 형식마다 제목, 가수, 앨범과 앨범 아트(원본과 같은 바이트). MP4는 moov가 끝이어도. MP3, FLAC은 연도, 장르, ISRC도 읽는다", async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   for (const name of ["a.mp3", "a.flac", "end.m4a", "front.m4a"]) {
     const tags = await fromFile(at(name));
     assert.deepEqual([tags?.title, tags?.artist, tags?.album], ["노래 제목", "가수", "앨범"], name);
     assert.ok(sameCover(tags?.picture?.data), `${name} 앨범 아트`);
     assert.equal(tags?.picture?.format, "image/jpeg");
+  }
+  for (const name of ["a.mp3", "a.flac"]) {
+    const tags = await fromFile(at(name));
+    assert.deepEqual([tags?.year, tags?.genre, tags?.isrc], [2020, "J-Pop", ISRC], `${name} 연도, 장르, ISRC`);
   }
   const ogg = await fromFile(at("a.ogg"));
   assert.deepEqual([ogg?.title, ogg?.picture], ["노래 제목", null], "앨범 아트가 없으면 null");
