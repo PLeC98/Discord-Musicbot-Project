@@ -50,7 +50,26 @@ test("버전 표기 떼기: 끝의 버전 표기만 떼고, 아주 긴 제목(�
   const piled = `${"(mix".repeat(1000)})x`;
   assert.equal(stripVersion(piled), piled);
   read(`「새벽 노래」 ${"(mix".repeat(1000)}`);
+  stripVersion("- live ".repeat(1000));
+  stripVersion(`${"a-b ".repeat(1000)}live`);
   assert.ok(performance.now() - started < 500, "버전 표기 검사가 제목 길이의 제곱으로 느려지지 않는다");
+});
+
+test("버전 표기 떼기: 제목 안의 하이픈, 앞쪽 대시, 다른 괄호를 넘어서까지 지우지 않고 버전 키워드는 단어 단위로만 본다", () => {
+  assert.equal(stripVersion("새벽-노래 -둘째 밤- (하늘빛 ver.)"), "새벽-노래 -둘째 밤-");
+  assert.equal(stripVersion("하늘빛 - 새벽 노래 - Full Album - 2014"), "하늘빛 - 새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Live (2014)"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Re-edit"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Live at Budokan - 1978"), "새벽 노래", "버전 키워드 뒤의 대시부터 끝까지가 버전 표기다");
+  assert.equal(stripVersion("Star-Band Live"), "Star-Band Live", "라틴 글자 사이의 하이픈은 닫는 대시가 없으면 버전 표기의 시작이 아니다");
+  assert.equal(stripVersion("새벽 노래-full ver.-"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 - Remasterizado 2011"), "새벽 노래");
+  for (const title of ["새벽 노래 - Underwater", "새벽 노래 (Alive)", "새벽 노래 - Silver Mixer", "Secret Love - Little Mix"]) assert.equal(stripVersion(title), title);
+  assert.equal(stripVersion("새벽 노래 (Extended Mix)"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 -Mix-"), "새벽 노래");
+  assert.equal(stripVersion("ABC-STAR BAND MIX-"), "ABC-STAR BAND MIX-", "이름 뒤의 MIX는 곡 제목일 수 있다");
+  assert.equal(stripVersion("새벽 노래 (TVサイズ)"), "새벽 노래");
+  assert.equal(stripVersion("새벽 노래 (TVサイズ・하늘빛)"), "새벽 노래 (TVサイズ・하늘빛)", "다른 가수가 부른 TV 사이즈 표기는 남긴다");
 });
 
 test("슬래시: 한쪽만 띄웠거나 라틴 문자가 아닌 글자에 붙은 것도 곡과 가수로 나누고, 라틴 문자나 숫자 사이에 붙은 것은 이름의 일부로 둔다", () => {

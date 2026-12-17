@@ -178,3 +178,17 @@ test("정리: 항목의 수정은 항목과 함께, 이름에 건 수정은 그 
   assert.equal(count(`a_key = '${nameKey("아무도 안 쓰는 이름")}'`), 0, "쓰는 곳이 없는 이름의 수정");
   assert.equal(count(`b_key = '${nameKey("Singer Eul 2")}'`), 0, "항목이 지워져 가수을을 쓰는 곳도 없다");
 });
+
+test("정리: 규칙이 바뀌어 곡 제목 키가 달라진 곡 제목 짝의 수정은 지우지 않고 키를 갱신한다", () => {
+  const keys = (id: number) => listeningDb.get().prepare("SELECT a_key, b_key FROM track_edits WHERE id = ?").raw().get(id);
+  const purgeAll = () => {
+    for (let i = 0; i < 20; i++) if (purgeStep(500, () => false).done) break;
+  };
+  const artist = nameKey("가수병");
+  // 이전 규칙에서는 "Star-Band Live"의 곡 제목 키가 "Star"였다
+  const id = edits.addEdit({ op: "link", kind: "song", aKey: `${artist}\u0000${nameKey("Star")}`, bKey: `${artist}\u0000${nameKey("별빛 악단")}`, aName: "Star-Band Live", bName: "별빛 악단" }, "운영자", AT);
+  purgeAll();
+  assert.deepEqual(keys(id), [`${artist}\u0000${nameKey("Star-Band Live")}`, `${artist}\u0000${nameKey("별빛 악단")}`]);
+  purgeAll();
+  assert.equal(keys(id), undefined, "갱신한 키도 쓰는 곳이 없으면 다음 정리에서 지운다");
+});

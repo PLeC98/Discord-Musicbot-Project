@@ -83,8 +83,15 @@ const NOT_ARTIST = /^(?:tv\s*)?(?:アニメ|anime|映画|劇場版|ゲーム|gam
 const ANIME_LEAD = /^.*(?:』|」|主題歌|テーマソング|テーマ|挿入歌|オープニング|エンディング|\bOP\b|\bED\b|[/／|])\s*/;
 // 괄호 안이 이것이면 지운다(영상 종류 표시)
 const NOISE_IN = /official|music\s*video|\bmv\b|m\/v|lyric|audio|visualizer|animation|full\s*ver|remaster|performance|video|가사|자막|번역|歌詞|字幕|\bbga\b|\bsub\b|\bhd\b|\b4k\b|cover|커버|オリジナル|original|kor\s*\/\s*eng|eng\s*\/\s*jpn/i;
-// 버전 표기(곡 제목 대조와 합치기에서 뗀다)
-const VERSION = /\s*[-–~〜(（[【][^)）\]】]*(?:\bver\b|version|remix|reprise|slowed|sped|screwed|slopped|edit|mix|live|instrumental|\binst\b|acoustic|tv\s?size|remaster(?:ed)?|full|short|game\s?ver)[^)）\]】]*[-–~〜)）\]】]?\s*$/i;
+// 버전 표기(곡 제목 대조와 합치기에서 뗀다). 키워드는 단어 단위로만 본다(credit, Alive 안의 edit, live는 버전이 아니다)
+// "Mix"는 여는 괄호나 대시 바로 뒤, 정해 둔 수식어 뒤일 때만 버전이다(이름 + MIX가 곡 제목인 곡이 있다). TVサイズ는 괄호 안에 그것만 있을 때만(뒤에 가수 이름이 붙으면 다른 곡)
+const VERSION_KEY = String.raw`(?:\b(?:ver|version\d*|remix(?:e[sd])?|reprise|slowed|sped|screwed|slopped|edit|live|instrumental|inst|acoustic|tv\s?size|full|short|mixed)\b|\bremaster\p{L}*|\b(?:original|extended|radio|club|single|album|main|clean|dirty|dub|vocal|mono|stereo|atmos|tv|full|short|long|(?:19|20)\d\d|\d{1,2}["”])[\s-]?mix\b|(?<=[-–~〜(（[【]\s*)mix\b|(?<=[(（[【]\s*)(?:tv\s?サイズ|フルサイズ)(?=\s*[)）\]】]))`;
+// 대시와 버전 키워드 사이에는 괄호나 단어 사이가 아닌 대시가 올 수 없다(오면 제목의 첫 하이픈부터 지운다). 키워드 뒤는 끝까지 버전 표기("- Live at Budokan - 1978")이고 괄호 하나("- Live (2014)")로 끝날 수 있다
+// 라틴 글자나 숫자 사이의 하이픈("Anne-Marie Live")은 닫는 대시로 끝날 때만 버전 표기의 시작으로 본다("-full ver.-")
+const IN_BRACKET = String.raw`[^()（）[\]【】]*`;
+const BEFORE_KEY = String.raw`(?:[^()（）[\]【】\-–~〜]|(?<=[\p{L}\p{N}])[-–](?=[\p{L}\p{N}]))*`;
+const LATIN = String.raw`[\p{sc=Latin}\p{N}]`;
+const VERSION = new RegExp(String.raw`\s*(?:[(（[【]${IN_BRACKET}${VERSION_KEY}${IN_BRACKET}[)）\]】]?|(?:(?<!${LATIN})[-–~〜]|[-–~〜](?!${LATIN}))${BEFORE_KEY}${VERSION_KEY}${IN_BRACKET}(?:[(（[【]${IN_BRACKET}[)）\]】])?|[-–~〜]${BEFORE_KEY}${VERSION_KEY}${IN_BRACKET}[-–~〜])\s*$`, "iu");
 
 // 괄호 안의 작품 안내(애니, 영화, 주제가, 오프닝)
 const WORK_NOTE = /アニメ|映画|劇場版|主題歌|テーマ|挿入歌|\bOP\b|\bED\b|\bopening\b|\bending\b|\banime\b/i;

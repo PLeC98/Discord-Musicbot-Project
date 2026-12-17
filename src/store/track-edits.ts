@@ -6,6 +6,7 @@
 
 import { listeningDb } from "./listening-db.ts";
 import type { TrackEdit, TrackEditFields } from "../rules/track-info.ts";
+import { mergeTitle, nameKey } from "../rules/track-title.ts";
 import { ERASED_EDITOR } from "../rules/listening.ts";
 
 const conn = () => listeningDb.get();
@@ -91,9 +92,16 @@ function editsFor(targets: readonly string[]): Map<string, TrackEdit> {
 
 const PREFIX = /^(?:cover|derivative|unknown|not-music|broadcast):/;
 
+// 곡 제목 짝의 키를 현재 규칙으로 다시 만든다(가수 키는 그대로 두고 곡 제목 키만). 제목이 없으면 원래 키
+const songKeyNow = (key: string, title: string | null) => {
+  const titleKey = title ? nameKey(mergeTitle(title)) : "";
+  return titleKey ? `${key.split("\u0000")[0]}\u0000${titleKey}` : key;
+};
+
 /**
  * 이름에 건 수정(link, cut, 되돌린 것 포함) 중 두 키 모두 쓰는 곳이 없어진 것을 지우는 훑기의 한 단계. 쓰는 곳: 곡 정보의 정규화 키(song_key)에 든 가수와 곡, 자동 이름 짝의 키.
- * 곡 정보와 이름 짝을 limit 행씩 나눠 읽어 쓰는 키를 모으고, 다 읽으면 지운다. 반환한 상태를 다음 단계에 넘기고, null이면 끝난다
+ * 곡 정보와 이름 짝을 limit 행씩 나눠 읽어 쓰는 키를 모으고, 다 읽으면 지운다. 반환한 상태를 다음 단계에 넘기고, null이면 끝난다.
+ * 규칙이 바뀌어 곡 제목 키가 달라진 곡 제목 짝의 수정은 지우지 않고 키를 갱신한다
  */
 type NamePurge = { used: Set<string>; table: "track_info" | "name_links"; after: number };
 
@@ -118,12 +126,19 @@ function purgeNameEditsStep(state: NamePurge | null, limit: number): { state: Na
   for (const [, a, b] of rows) state.used.add(a).add(b);
   if (rows.length === limit) return { state: { ...state, after: rows.at(-1)?.[0] ?? state.after }, removed: 0 };
   const used = state.used;
-  const gone = (db.prepare("SELECT id, a_key, b_key FROM track_edits WHERE op IN ('link', 'cut')").raw().all() as Array<[number, string, string]>).filter(([, a, b]) => !used.has(a) && !used.has(b)).map(([id]) => id);
+  const all = db.prepare("SELECT id, kind, a_key, b_key, a_name, b_name FROM track_edits WHERE op IN ('link', 'cut')").raw().all() as Array<[number, string, string, string, string | null, string | null]>;
   const drop = db.prepare("DELETE FROM track_edits WHERE id = ?");
+  const rekey = db.prepare("UPDATE track_edits SET a_key = ?, b_key = ? WHERE id = ?");
+  let removed = 0;
   db.transaction(() => {
-    for (const id of gone) drop.run(id);
+    for (const [id, kind, a, b, aName, bName] of all) {
+      const [nowA, nowB] = kind === "song" ? [songKeyNow(a, aName), songKeyNow(b, bName)] : [a, b];
+      // 다시 판정이 아직 새 키를 쓰지 않았을 수 있어 키를 갱신한 회차에는 지우지 않는다
+      if (nowA !== a || nowB !== b) rekey.run(nowA, nowB, id);
+      else if (!used.has(a) && !used.has(b)) removed += drop.run(id).changes;
+    }
   })();
-  return { state: null, removed: gone.length };
+  return { state: null, removed };
 }
 
 /** 계정 삭제: 해당 사용자가 고치거나 되돌린 수정의 사용자 id 를 ERASED_EDITOR 로 바꾼다(수정 내역은 남는다). 바꾼 칸 수 */
