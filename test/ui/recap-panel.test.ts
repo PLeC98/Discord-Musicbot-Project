@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { textFor } from "../../src/ui/text/index.ts";
+import config from "../../src/config/index.ts";
 import { recapPanel, type RecapView } from "../../src/ui/recap-panel.ts";
 import type { Recap, RecapEntry, RankedEntry } from "../../src/rules/listening-recap.ts";
 
@@ -193,5 +194,16 @@ test("가장 빽빽한 장(카드가 다 있고 이름이 아주 긴 줄 다섯�
     assert.ok(countComponents(json) <= 40, `${chapter} 컴포넌트 ${countComponents(json)}`);
     assert.ok(textLength(json) <= 4000, `${chapter} 글 ${textLength(json)}`);
     for (const id of customIds(json)) assert.ok(id.length <= 100, id);
+  }
+});
+
+test("대시보드에서 보기 링크는 패널이 보여 주는 리캡(서버나 나)의 그 기간을 연다", () => {
+  const saved = config.dashboard.url;
+  config.dashboard.url = "https://music.example.com";
+  try {
+    assert.ok(textOf(view({ period: { kind: "quarter", y: 2026, q: 3 } })).includes("https://music.example.com/servers/g1/recap?period=quarter%3A2026-3"));
+    assert.ok(textOf(view({ scope: "me", guildId: null })).includes("https://music.example.com/me/recap?period=month%3A2026-10"));
+  } finally {
+    config.dashboard.url = saved;
   }
 });

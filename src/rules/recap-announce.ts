@@ -34,5 +34,8 @@ const KINDS: Record<RecapCadence, ReadonlySet<RecapPeriod["kind"]>> = { month: n
 /** 함께 끝난 기간 periods를 그 주기에 알려야 하면 모두(순서는 그대로), 아니면 빈 배열. 주기에 드는 종류가 하나라도 있으면 알린다 */
 const ofCadence = (periods: readonly RecapPeriod[], cadence: RecapCadence): RecapPeriod[] => (periods.some((p) => KINDS[cadence].has(p.kind)) ? [...periods] : []);
 
-export { announcePeriods, ofCadence, isRecapCadence, ANNOUNCE_DAYS, RECAP_CADENCES, DEFAULT_CADENCE };
+/** 함께 끝난 기간 중 그 주기에 해당하는 것(순서는 그대로). 배너는 이 중 리캡이 열린 가장 짧은 기간부터 연다(긴 기간을 먼저 보면 짧은 기간의 1위를 미리 알게 된다) */
+const inCadence = (periods: readonly RecapPeriod[], cadence: RecapCadence): RecapPeriod[] => periods.filter((p) => KINDS[cadence].has(p.kind));
+
+export { announcePeriods, ofCadence, inCadence, isRecapCadence, ANNOUNCE_DAYS, RECAP_CADENCES, DEFAULT_CADENCE };
 export type { RecapCadence };

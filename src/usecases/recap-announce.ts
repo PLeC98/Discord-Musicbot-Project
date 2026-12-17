@@ -7,7 +7,7 @@
 // 같은 서버, 같은 기간은 RECHECK_MS 동안 다시 계산하지 않는다(기동 때와 한 시간마다 호출한다)
 
 import type { Guild } from "discord.js";
-import { announcePeriods, ofCadence } from "../rules/recap-announce.ts";
+import { announcePeriods, inCadence, ofCadence } from "../rules/recap-announce.ts";
 import { clockOf, recapKey, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import { guildRecap, userRecap } from "./listening-recap.ts";
@@ -93,14 +93,14 @@ async function myAnnounceReply(userId: string, now = Date.now()) {
 }
 
 /**
- * 서버 목록 위 배너에 올릴 것: 알릴 기간(내 시간대, 내 주기) 중 열린 것이 있는 기간, 내 리캡이 열린 가장 긴 기간,
- * 그 기간들의 서버 리캡이 열렸고 내가 들은 서버와 그 서버에서 열린 가장 긴 기간(들은 시간이 긴 순서).
+ * 서버 목록 위 배너에 올릴 것: 알릴 기간(내 시간대, 내 주기에 해당하는 종류) 중 열린 것이 있는 기간, 내 리캡이 열린 가장 짧은 기간,
+ * 그 기간들의 서버 리캡이 열렸고 내가 들은 서버와 그 서버에서 열린 가장 짧은 기간(들은 시간이 긴 순서).
  * isMember: 지금 그 서버의 멤버인가(나간 서버는 빼고 알린다). 알릴 것이 없으면 periods가 빈 배열
  */
 async function myRecapBanner(userId: string, isMember: (guildId: string) => Promise<boolean>, now = Date.now()) {
   const none = { periods: [], me: null, guilds: [] };
   const timeZone = userTimeZone(userId);
-  const periods = myPeriods(userId, now);
+  const periods = inCadence(myPeriods(userId, now), userSettings.recapAnnounceOf(userId));
   if (!periods.length) return none;
   const keys = periods.map(recapKey);
   // 함께 끝난 기간이라 가장 긴 기간의 범위가 나머지를 덮는다
@@ -109,16 +109,20 @@ async function myRecapBanner(userId: string, isMember: (guildId: string) => Prom
   const setting = userSettings.listeningOf(userId);
   const heard = setting ? [...personalHeardByGuild(userId, Math.max(from, setting.deletedAt ?? 0), to)].sort((a, b) => b[1] - a[1]) : [];
   const guilds: Array<{ id: string; period: string }> = [];
+  // 제목에 쓸 기간: 모든 버튼의 열린 기간을 합친다(버튼은 그중 가장 짧은 기간을 연다)
+  const shown = new Set<string>();
   for (const [guildId] of heard) {
-    const opened = new Set(guildAnnounceOf(guildId).map(recapKey));
-    const period = keys.find((key) => opened.has(key));
-    if (period && (await isMember(guildId))) guilds.push({ id: guildId, period });
+    const announced = new Set(guildAnnounceOf(guildId).map(recapKey));
+    const opened = keys.filter((key) => announced.has(key));
+    const period = opened.at(-1);
+    if (!period || !(await isMember(guildId))) continue;
+    guilds.push({ id: guildId, period });
+    for (const key of opened) shown.add(key);
   }
   let me: string | null = null;
-  const shown = new Set(guilds.map((g) => g.period));
   for (const period of periods) {
     if (!(await myOpened(userId, period, now))) continue;
-    me ??= recapKey(period);
+    me = recapKey(period);
     shown.add(recapKey(period));
   }
   return me || guilds.length ? { periods: keys.filter((key) => shown.has(key)), me, guilds } : none;

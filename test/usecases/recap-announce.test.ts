@@ -111,7 +111,7 @@ function hear(userId: string, guildId: string, count: number) {
   listening.write({ items: [], personal, personalHours: personal.map((p) => ({ userId, playId: p.playId, hour: Math.floor(p.startedAt / HOUR) * HOUR, guildId, heardMs: p.heardMs, togetherMs: 0 })) });
 }
 
-test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버만, 내가 들은 시간이 많은 차례", async () => {
+test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버만, 들은 시간이 많은 차례로 싣고, 버튼은 내 주기에 해당하는 가장 짧은 기간을 연다", async () => {
   put("loud", 8);
   put("left", 8);
   const at = Date.UTC(2026, 9, 3);
@@ -122,13 +122,13 @@ test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 �
   hear("u1", "left", 9);
   hear("u1", "quiet", 9);
   const banner = await myRecapBanner("u1", async (guildId) => guildId !== "left", at);
-  assert.deepEqual(banner.periods, ["quarter:2026-3"], "내 리캡은 열리지 않았고 서버 리캡은 가장 긴 기간으로");
+  assert.deepEqual(banner.periods, ["quarter:2026-3", "month:2026-09"], "내 리캡은 열리지 않았고 제목에는 서버 리캡이 열린 기간을 모두 쓴다");
   assert.equal(banner.me, null);
   assert.deepEqual(
     banner.guilds,
     [
-      { id: "loud", period: "quarter:2026-3" },
-      { id: "busy", period: "quarter:2026-3" },
+      { id: "loud", period: "month:2026-09" },
+      { id: "busy", period: "month:2026-09" },
     ],
     "나간 서버(left), 리캡이 열리지 않은 서버(quiet)는 빠진다",
   );
@@ -137,6 +137,14 @@ test("배너: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 �
   assert.deepEqual(await myRecapBanner("u1", async () => true, at), { periods: [], me: null, guilds: [] }, "매년이면 분기의 첫날에는 알리지 않는다");
   assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: [] });
   userSettings.setRecapAnnounce("u1", "quarter");
+  assert.deepEqual(
+    (await myRecapBanner("u1", async (guildId) => guildId !== "left", at)).guilds,
+    [
+      { id: "loud", period: "quarter:2026-3" },
+      { id: "busy", period: "quarter:2026-3" },
+    ],
+    "분기마다면 주기에 해당하지 않는 지난달 리캡은 먼저 열지 않는다",
+  );
   assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: ["quarter:2026-3", "month:2026-09"] }, "서버 화면의 점도 내 주기로 가르고, 알리면 함께 끝난 기간 모두");
   userSettings.setRecapAnnounce("u1", "month");
   assert.deepEqual(guildAnnounceReply("busy", "u1"), { ready: ["quarter:2026-3", "month:2026-09"] });

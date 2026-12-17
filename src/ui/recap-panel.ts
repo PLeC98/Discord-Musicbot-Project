@@ -303,7 +303,8 @@ const whenOf = (t: PanelText, view: RecapView) => `${periodName(t, view.period)}
 function controlRows(T: BotText, view: RecapView, opened: boolean, detail: { pages: RecapChapter[]; at: number } | null) {
   const t = T.recap.panel();
   const rows: Array<ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>> = [];
-  const more = view.recording ? dashboardPageButton(t.more, view.scope === "guild" && view.guildId ? `servers/${view.guildId}/recap` : "me/recap") : null;
+  const page = view.scope === "guild" && view.guildId ? `servers/${view.guildId}/recap` : "me/recap";
+  const more = view.recording ? dashboardPageButton(t.more, `${page}?period=${encodeURIComponent(recapKey(view.period))}`) : null;
   if (view.recording) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents([...kindButtons(t, view), ...(more ? [more] : [])]), new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(periodMenu(t, view)));
   else if (more) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(more));
   const paging = detail && detail.pages.length > 1 ? chapterControls(T.recap.detail(), view, detail.pages, detail.at) : null;
