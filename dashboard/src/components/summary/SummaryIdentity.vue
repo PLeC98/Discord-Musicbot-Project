@@ -9,7 +9,7 @@
         <svg class="size-full overflow-visible" viewBox="0 0 100 100"><path :d="platePath" fill="var(--p-hot)" /></svg>
       </div>
       <div class="sf-open absolute" :style="{ ...box(FACE), '--r': u(FACE.w / 2), '--i': 4 }">
-        <ShapedArt :src="face" shape="circle" :icon="guild ? 'music_note' : 'person'" :icon-size="96" class="size-full" :style="{ '--art-under': paint.empty, color: paint.emptyMark }" />
+        <ShapedArt :src="face" shape="circle" :icon="guild ? 'music_note' : 'person'" :icon-size="40" class="size-full" :style="{ '--art-under': paint.empty, color: paint.emptyMark }" />
       </div>
       <div class="absolute flex justify-center" :style="{ left: u(540), top: u(habitY - HABIT_ABOVE), width: 0 }">
         <p class="sf-pop flex shrink-0 items-center gap-[calc(var(--card-u)*12)] rounded-full font-round font-semibold whitespace-nowrap" :style="{ height: u(60), maxWidth: u(900), fontSize: u(32), padding: `0 ${u(30)}`, background: 'var(--p-ink)', color: 'var(--p-field)', '--i': 5 }">
