@@ -189,6 +189,12 @@ test("정리: 규칙이 바뀌어 곡 제목 키가 달라진 곡 제목 짝의 
   const id = edits.addEdit({ op: "link", kind: "song", aKey: `${artist}\u0000${nameKey("Star")}`, bKey: `${artist}\u0000${nameKey("별빛 악단")}`, aName: "Star-Band Live", bName: "별빛 악단" }, "운영자", AT);
   purgeAll();
   assert.deepEqual(keys(id), [`${artist}\u0000${nameKey("Star-Band Live")}`, `${artist}\u0000${nameKey("별빛 악단")}`]);
+  // 다시 판정 전의 곡 정보(옛 키, 낮은 규칙 버전)가 남아 있는 동안에는 수정을 지우지 않는다
+  const db = listeningDb.get();
+  db.prepare("INSERT INTO track_info (target, kind, evidence, song_key, rule_version, judged_at) VALUES ('yt:stale', 'song', 'title', ?, 0, ?)").run(`${artist}\u0000${nameKey("Star")}`, AT);
   purgeAll();
-  assert.equal(keys(id), undefined, "갱신한 키도 쓰는 곳이 없으면 다음 정리에서 지운다");
+  assert.ok(keys(id), "다시 판정이 끝나지 않았다");
+  db.prepare("DELETE FROM track_info WHERE target = 'yt:stale'").run();
+  purgeAll();
+  assert.equal(keys(id), undefined, "다시 판정이 끝난 뒤에도 쓰는 곳이 없으면 지운다");
 });
