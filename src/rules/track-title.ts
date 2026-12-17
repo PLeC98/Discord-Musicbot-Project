@@ -340,6 +340,14 @@ const dropVersion = (s: string) => {
   return s.slice(0, cut) + s.slice(cut).replace(VERSION, "");
 };
 
+// 끝 괄호가 앞의 제목을 반복하는 꼴(예: "もののけ姫(もののけ姫)")
+const ECHO = /^(.+?)\s*[(（[【]([^()（）[\]【】]+)[)）\]】]\s*$/;
+/** 끝 괄호 안의 글이 앞의 제목과 같으면 그 괄호를 뗀 제목 */
+const withoutEcho = (title: string): string => {
+  const m = ECHO.exec(title);
+  return m && norm(m[1]) && norm(m[1]) === norm(m[2]) ? m[1]!.trim() : title;
+};
+
 /** 버전 표기를 뗀 곡 제목 */
 const stripVersion = (s: string | null | undefined) => {
   let out = String(s ?? "").trim();
@@ -845,5 +853,5 @@ const chapterSongOf = (title: string, numbered = false) => {
   return (numbered ? song.replace(BARE_TRACK_NO, "") : song).trim();
 };
 
-export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD };
+export { ALBUM, DERIVED, KEPT_VERSION, nameKey, readTitle, cleanRecordingTitle, marksOf, nameAndAliases, splitArtists, splitFeat, cleanChannel, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutEcho, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, romaji, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD };
 export type { TitleRead, Marks };

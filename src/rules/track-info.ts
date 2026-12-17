@@ -8,10 +8,10 @@ import type { PlayKind, RequestMeta } from "./listening.ts";
 import { NameGroups, type NameLink } from "./name-groups.ts";
 import { genreGroupOf } from "./genre-groups.ts";
 import type { TrackGenre } from "./lookup-data.ts";
-import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
+import { ALBUM, DERIVED, nameKey, nameAndAliases, readTitle, cleanRecordingTitle, marksOf, channelArtist, channelParts, isAlias, channelForms, nameForms, variants, same, norm, trim, stripVersion, withoutEcho, withoutVideoTail, mergeTitle, keptVersionOf, keptVersionsOf, chapterSongOf, splitArtists, splitFeat, VOCAL_SYNTH, COVER_DESC, WORK_WORD, MUSIC_WORD, type TitleRead, type Marks } from "./track-title.ts";
 
 /** 곡 정보 규칙의 버전. 올리면 저장된 곡 정보를 한가할 때 다시 판정한다 */
-const RULE_VERSION = 39;
+const RULE_VERSION = 40;
 
 /**
  * song: 곡, cover: 커버(부른 사람의 곡), derivative: 파생(리믹스, nightcore, AI 곡, 패러디. 만든 사람의 곡),
@@ -166,7 +166,7 @@ function fromAutoplay(request: RequestMeta, file: boolean): Named | null {
   const artist = str(a.artist);
   const title = str(a.title);
   if (!artist || !title) return null;
-  return { ...withFeatured(artist), title, album: null, releaseYear: null, genres: [], source: "autoplay" };
+  return { ...withFeatured(artist), title: withoutEcho(title), album: null, releaseYear: null, genres: [], source: "autoplay" };
 }
 
 // 출처가 준 이름. 그 음원이 직접 준 것(파일 태그, 자동 생성 음원, 레이블 정보)을 요청 측이 준 것보다 먼저 본다
@@ -202,7 +202,7 @@ function autoplayNames(input: TrackInput): Given | null {
   const title = str(a?.title);
   if (!a || !title) return null;
   const artist = str(a.artist);
-  return { title, names: a.artistIs === "artist" && artist ? withFeatured(artist) : null, work: a.artistIs === "work" ? (str(a.work) ?? artist) : null };
+  return { title: withoutEcho(title), names: a.artistIs === "artist" && artist ? withFeatured(artist) : null, work: a.artistIs === "work" ? (str(a.work) ?? artist) : null };
 }
 
 // 녹음이 후보의 곡 제목, 가수와 어긋나지 않는지 본다(찾은 영상이 커버일 수 있다)

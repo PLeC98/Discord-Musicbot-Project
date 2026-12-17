@@ -779,3 +779,12 @@ test("원곡자를 어디서도 추출하지 못한 커버의 이어 쓴 첫 세
   assert.deepEqual(judge("새벽 노래 하늘빛 • 달빛 Piano Cover", (name, title, how) => (how ? false : undefined))[2]?.[2], undefined, "세그먼트 조회의 결과를 기다리는 중이면 조회하지 않는다");
   assert.deepEqual(judge("새벽 노래 하늘빛 (달빛) Piano Cover")[2]?.[2], undefined, "괄호 속 이름이 따로 있으면 조회하지 않는다");
 });
+
+test("자동재생 후보 이름의 끝 괄호가 앞의 제목을 반복하면 떼고 그 밖의 괄호는 둔다(확신도가 medium인 후보도)", () => {
+  const named = (title: string, confidence = "high") => judgeTrack(input({ requests: [{ autoplay: { confidence, artistIs: "artist", artist: "米良美一", title } }] })).title;
+  assert.equal(named("もののけ姫(もののけ姫)"), "もののけ姫");
+  assert.equal(named("もののけ姫（もののけ姫）", "medium"), "もののけ姫");
+  assert.equal(named("Lemon (LEMON)"), "Lemon");
+  assert.equal(named("紅蓮華 (TV Size)"), "紅蓮華 (TV Size)");
+  assert.equal(named("(もののけ姫)"), "(もののけ姫)");
+});
