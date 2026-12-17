@@ -15,15 +15,13 @@ const recentName = (p: RecapPeriod) => (p.kind === "month" ? "지난달" : p.kin
 const readyTitle = (list: readonly RecapPeriod[]) => `${list.length === 1 && list[0] ? periodName(list[0]) : list.map(recentName).join(", ")} 리캡이 준비됐어요`;
 
 const panel = () => ({
-  title: (scope: "guild" | "me") => (scope === "guild" ? "서버 리캡" : "내 리캡"),
-  /** 채널에 올린 내 리캡의 제목. 이름은 서버의 표시 이름 */
-  ownerTitle: (name: string) => `${name}님의 리캡`,
+  /** 리캡 메시지 맨 위의 제목. name은 서버 리캡이면 서버 이름, 내 리캡이면 그 사람의 표시 이름, when은 기간 이름, ongoing은 기간이 끝나지 않았다 */
+  heading: (scope: "guild" | "me", name: string, when: string, ongoing: boolean) => `${scope === "guild" && !/서버$/u.test(name.trim()) ? `${name} 서버` : name} - ${when} 리캡${ongoing ? " (지금까지)" : ""}`,
   month: (y: number, m: number) => `${y}년 ${m}월`,
   quarter: (y: number, q: number) => `${y}년 ${q}분기`,
   year: (y: number) => `${y}년`,
   /** 새 리캡을 알리는 제목(채널 공지, 대시보드 배너). list는 함께 끝난 기간(해, 분기, 달 차례) */
   readyTitle,
-  ongoing: "지금까지",
   /** 기간 종류 버튼 */
   kinds: { month: "월간", quarter: "분기", year: "연간" },
   closed: "아직 리캡을 만들 만큼 듣지 않았어요.",

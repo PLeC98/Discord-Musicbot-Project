@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// /recap 패널. 이미지 보기는 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
+// /recap 패널. 맨 위에 누구의 어느 기간 리캡인지 제목 한 줄을 둔다. 이미지 보기는 그 아래 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
 // 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범 아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
 // 기간 종류는 버튼, 그 종류의 기간은 메뉴로 고른다. 서버 리캡과 내 리캡, 이미지와 상세는 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 조작 없이 그린다.
 // 디스코드의 한도(메시지 하나에 컴포넌트 40개, 글 4000자)는 가장 빽빽한 장으로 테스트해 지킨다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";
-import { frame, type Attachment } from "./frame.ts";
+import type { Attachment } from "./frame.ts";
 import { colorOf } from "./colors.ts";
 import * as discordArt from "./discord-art.ts";
 import { RECAP, customId } from "./custom-ids.ts";
@@ -34,7 +34,7 @@ const PAGE_TEXT = 3600;
 
 /**
  * 그릴 것. scope, mode: 리캡의 범위와 보기, period: 지금 기간, choices: 기간 메뉴의 기간(그 종류의 것, 최근 것부터), chapter: 상세 보기의 장(없으면 첫 장),
- * guildId: 서버 리캡의 서버(대시보드 링크), owner: 채널에 올린 개인 리캡의 주인 이름, canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안),
+ * guildId: 서버 리캡의 서버(대시보드 링크), name: 제목의 이름(서버 리캡은 서버 이름, 내 리캡은 그 사람의 표시 이름), canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안),
  * canShare: 채널에 올리기 버튼을 단다(서버 안. 내 리캡은 본인이 올리는 것이라 주인 이름을 붙여 올린다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
  * timeZone: 리캡의 시간대(날짜), images: 가로 리캡 이미지(JPEG, 위와 아래, 없으면 null)
  */
@@ -45,7 +45,7 @@ type RecapView = {
   choices: RecapPeriod[];
   chapter: ChapterKind | null;
   guildId: string | null;
-  owner: string | null;
+  name: string;
   canSwitch: boolean;
   canShare: boolean;
   shared: boolean;
@@ -255,7 +255,7 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(누구의 리캡과 기간, 페이지 번호. 집계 안내는 첫 페이지만)
+// 상세 보기의 본문: 제목, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(페이지 번호. 집계 안내는 첫 페이지만)
 function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapter; at: number; total: number; note: string | null }): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();
@@ -263,6 +263,8 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
   const [first, ...rest] = blocksOf(c, chapter).map((b) => ({ text: textOf(b, name), thumbnail: b.thumbnail }));
   const mark = CHAPTER_ICON[chapter.kind];
   const head = `## ${mark ? `${icon(mark)} ` : ""}${name}`;
+  const heading = headingOf(t, c.view);
+  box.addTextDisplayComponents(new TextDisplayBuilder().setContent(heading));
   if (first) {
     const art = discordArt.urlOf(first.thumbnail ?? null);
     const text = new TextDisplayBuilder().setContent(`${head}\n${first.text}`);
@@ -270,33 +272,32 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
     else box.addTextDisplayComponents(text);
   } else box.addTextDisplayComponents(new TextDisplayBuilder().setContent(head));
   // 글 한도를 넘으면 뒤 카드를 덜어 낸다(이름 길이 상한으로 보통은 넘지 않는다)
-  let room = PAGE_TEXT - head.length - (first?.text.length ?? 0);
+  let room = PAGE_TEXT - heading.length - head.length - (first?.text.length ?? 0);
   const kept = rest.filter((b) => (room -= b.text.length + 2) >= 0);
   if (kept.length) {
     box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
     box.addTextDisplayComponents(new TextDisplayBuilder().setContent(kept.map((b) => b.text).join("\n\n")));
   }
-  const small = [`${whoOf(t, c.view)}, ${whenOf(t, c.view)} | ${c.d.page(at + 1, total)}`, at === 0 ? note : null].filter((line): line is string => Boolean(line)).map((line) => `-# ${line}`);
+  const small = [c.d.page(at + 1, total), at === 0 ? note : null].filter((line): line is string => Boolean(line)).map((line) => `-# ${line}`);
   box.addTextDisplayComponents(new TextDisplayBuilder().setContent(small.join("\n")));
   return box;
 }
 
-// 이미지 보기: 글 없이 이미지만. 그리지 못했으면 제목 한 줄. 채널에 올린 서버 리캡은 집계한 채널의 기준을 작게 붙인다
+// 이미지 보기: 제목과 이미지만. 채널에 올린 서버 리캡은 집계한 채널의 기준을 작게 붙인다
 function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: string | null): ContainerBuilder {
-  const box = container();
+  const box = container().addTextDisplayComponents(new TextDisplayBuilder().setContent(headingOf(t, view)));
   const images = (view.images ?? []).slice(0, IMAGE_FILES.length);
   images.forEach((image, i) => {
     const name = IMAGE_FILES[i] as string;
     files.push({ attachment: image, name });
     box.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${name}`).setDescription(i === 0 ? t.imageAlt : t.listAlt)));
   });
-  if (!images.length) box.addTextDisplayComponents(new TextDisplayBuilder().setContent(`### ${whoOf(t, view)} ${whenOf(t, view)}`));
   if (view.shared && note) box.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${note}`));
   return box;
 }
 
-const whoOf = (t: PanelText, view: RecapView) => (view.owner ? t.ownerTitle(escapeMd(view.owner)) : t.title(view.scope));
-const whenOf = (t: PanelText, view: RecapView) => `${periodName(t, view.period)}${view.ongoing ? ` (${t.ongoing})` : ""}`;
+// 메시지 맨 위의 제목(누구의 어느 기간 리캡)
+const headingOf = (t: PanelText, view: RecapView) => `# ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
 
 // 조작 줄: 기간 종류 버튼과 대시보드 링크, 기간 메뉴(기록이 켜져 있을 때), 페이지 메뉴(상세 보기, 장이 둘 이상), 이전과 다음, 바꾸기, 올리기 버튼.
 // 한 줄의 버튼은 다섯까지(이전, 다음, 보기, 범위, 올리기)
@@ -328,7 +329,7 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   const detail = opened && view.mode === "detail" && pages.length ? { pages, at } : null;
   const c: Ctx = { T, d: T.recap.detail(), C: T.recapCards.cards, view };
   let box: ContainerBuilder;
-  if (!opened) box = frame({ icon: "stats", title: `${whoOf(t, view)} ${whenOf(t, view)}`, body: view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId)) });
+  if (!opened) box = container().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${headingOf(t, view)}\n${view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId))}`));
   else if (detail) box = detailBody(c, { chapter: pages[at] as RecapChapter, at, total: pages.length, note });
   else box = imageBody(t, view, files, note);
   if (view.shared) return { view: box, files };

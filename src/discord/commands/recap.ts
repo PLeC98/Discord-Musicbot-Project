@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// /recap 대상:{서버, 나} 보기:{이미지, 상세}: 서버 리캡과 내 리캡을 본인에게만 보여 준다. 비우면 서버와 이미지, DM이나 봇이 없는 서버에서는 내 리캡.
+// /recap 대상:{서버, 나} 보기:{이미지, 상세}: 서버 리캡이나 내 리캡을 본인에게만 보여 준다. 비우면 내 리캡과 이미지, DM이나 봇이 없는 서버에서는 늘 내 리캡.
 // 서버 리캡은 채널에 올릴 수 있다. 조회가 3초를 넘을 수 있어 먼저 응답을 미뤄 둔다. 가로 리캡 이미지(그리기 워커)는 응답을 미뤄 두었으니 끊지 않고 기다리고, 그리지 못하면 이미지 없이 보낸다.
 // 계산한 리캡은 화면 수명 동안 기억해 장을 넘기거나 보기를 바꿀 때 다시 조회하지 않는다
 
@@ -86,6 +86,13 @@ function cardWhoOf(interaction: Opener, scope: RecapScope, shared: boolean): Pic
   };
 }
 
+// 패널 제목의 이름: 서버 리캡은 서버 이름, 내 리캡은 서버 표시 이름(서버 밖에서는 디스코드 표시 이름)
+function headingNameOf(interaction: Opener, scope: RecapScope): string {
+  const member = interaction.inCachedGuild() ? interaction.member : null;
+  if (scope === "guild") return member?.guild.name ?? "";
+  return member?.displayName ?? interaction.user.displayName;
+}
+
 /** 그 상태의 패널과 첨부. 서버 밖(DM, 봇이 없는 서버)에서는 내 리캡을 그린다. 조회가 실패하면 문제 코드를 반환한다 */
 async function recapView(interaction: Opener, state: RecapState) {
   const inGuild = interaction.inCachedGuild();
@@ -112,7 +119,7 @@ async function recapView(interaction: Opener, state: RecapState) {
     choices: choicesOf(r.period, r.available),
     chapter: state.chapter ?? null,
     guildId: interaction.guildId,
-    owner: who.owner,
+    name: headingNameOf(interaction, scope),
     canSwitch: inGuild,
     canShare: inGuild,
     shared,
@@ -138,7 +145,7 @@ const exported: AnywhereCommand = {
 
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const scope: RecapScope = interaction.options.getString("target") === "me" ? "me" : "guild";
+    const scope: RecapScope = interaction.options.getString("target") === "guild" ? "guild" : "me";
     const mode: RecapMode = interaction.options.getString("view") === "detail" ? "detail" : "image";
     const view = await recapView(interaction, { scope, mode, period: null });
     if (!view.ok) return noticeSelf(interaction, privateText(interaction).errors.notice(view.code));

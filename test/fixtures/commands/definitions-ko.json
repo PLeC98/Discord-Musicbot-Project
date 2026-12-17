@@ -284,7 +284,7 @@
         "name_localizations": {
           "ko": "대상"
         },
-        "description": "서버 리캡이나 내 리캡 (비우면 서버, DM에서는 나)",
+        "description": "서버 리캡이나 내 리캡 (비우면 내 리캡)",
         "required": false
       },
       {
