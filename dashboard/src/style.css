@@ -281,6 +281,18 @@
   transition-timing-function: var(--ease-spring);
   transition-duration: 460ms;
 }
+/* 화면 아래에 붙는 시트에 쓴다. 스프링으로 올라와 제자리를 조금 지나칠 때 시트 밑이 비어 보이지 않게 같은 배경을 아래로 늘인다.
+   spring은 이동 거리의 1.4%쯤 목표를 지나친다. 시트 자체에는 스크롤이 생기지 않아야 한다(늘인 배경이 스크롤 범위에 들어간다) */
+@utility sheet-skirt {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 4rem;
+    background: inherit;
+  }
+}
 /* effects는 감쇠비 1 스프링이라 강성과 상관없이 곡선이 같고 멎는 시간만 다르다 */
 @utility effects-fast {
   transition-timing-function: var(--ease-effects);

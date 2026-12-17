@@ -6,7 +6,7 @@
 <template>
   <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects">
     <div v-if="open" class="absolute inset-0 z-10 bg-black/50" data-story-controls @click.stop.self="emit('close')" @pointerdown.stop @pointermove.stop @pointerup.stop>
-      <div class="absolute inset-x-0 bottom-0 max-h-[85%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise" role="dialog" :aria-label="S.cover.pickPeriod">
+      <div class="absolute inset-x-0 bottom-0 max-h-[85%] flex flex-col gap-3 rounded-t-2xl bg-surface-container-low text-on-surface p-5 pb-6 sheet-rise sheet-skirt" role="dialog" :aria-label="S.cover.pickPeriod">
         <div class="flex items-center gap-2">
           <h3 class="flex-1 text-lg font-round font-semibold">{{ S.cover.pickPeriod }}</h3>
           <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" v-tooltip="S.close" @click.stop="emit('close')"><Icon name="close" /></button>

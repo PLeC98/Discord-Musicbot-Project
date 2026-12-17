@@ -19,7 +19,7 @@
   <Transition v-else name="more-sheet" :duration="{ enter: 460, leave: 220 }">
     <div v-if="more" ref="wrap" class="absolute inset-0 z-40" data-story-controls @pointerdown.stop @pointermove.stop @pointerup.stop @click.stop>
       <div class="more-scrim absolute inset-0 bg-black/50" :style="{ opacity: scrim }" @click="emit('close')"></div>
-      <section role="dialog" :aria-label="more.title" class="more-panel absolute inset-x-0 bottom-0 mx-auto max-w-160 flex flex-col rounded-t-2xl bg-surface-container-low text-on-surface shadow-[0_-2px_12px_rgb(0_0_0/0.18)]" :class="{ settle: dragH === null }" :style="{ height: `${tall}px`, '--y': `${tall - visible}px` }">
+      <section role="dialog" :aria-label="more.title" class="more-panel sheet-skirt absolute inset-x-0 bottom-0 mx-auto max-w-160 flex flex-col rounded-t-2xl bg-surface-container-low text-on-surface shadow-[0_-2px_12px_rgb(0_0_0/0.18)]" :class="{ settle: dragH === null }" :style="{ height: `${tall}px`, '--y': `${tall - visible}px` }">
         <header ref="head" class="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
           <!-- 손잡이(M3 32×4px) -->
           <div class="flex justify-center pt-3 pb-1"><span class="w-8 h-1 rounded-full bg-on-surface-variant/40"></span></div>
