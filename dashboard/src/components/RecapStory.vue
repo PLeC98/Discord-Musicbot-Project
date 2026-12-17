@@ -623,7 +623,7 @@ const song = computed(() => {
   if (!clip || index.value === 0) return null;
   // 가리는 동안도 곡은 먹먹하게 흐르니 "나오는 곡이 없다"고 하지 않고 이름만 감춘다
   if (veiled.value) return { title: F.veiled, artist: null, art: null };
-  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: clip.thumbnail };
+  return { title: text.bot.labels.songTitle(clip.title), artist: clip.artist, art: liveArt(clip.thumbnail) };
 });
 watch(
   () => song.value?.art,

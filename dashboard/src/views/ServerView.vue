@@ -139,7 +139,7 @@
               <span v-if="art.hasPrevious" data-art-previous aria-hidden="true" :class="[ART_SIDE, short ? stackMotion : '-translate-x-(--art-step)']" :style="short ? stack.previous : undefined"><img v-if="phoneArt.previous" :src="phoneArt.previous" alt="" draggable="false" class="size-full object-cover" :style="previousZoom > 1 ? { scale: previousZoom } : undefined" @load="noteArt($event, art.previous)" @error="noteArt($event, art.previous)" /><Icon v-else name="audio_file" :size="64" /></span>
               <span v-if="art.hasNext" data-art-next aria-hidden="true" :class="[ART_SIDE, short ? stackMotion : 'translate-x-(--art-step)']" :style="short ? stack.next : undefined"><img v-if="phoneArt.next" :src="phoneArt.next" alt="" draggable="false" class="size-full object-cover" :style="nextZoom > 1 ? { scale: nextZoom } : undefined" @load="noteArt($event, art.next)" @error="noteArt($event, art.next)" /><Icon v-else name="audio_file" :size="64" /></span>
               <button
-                v-if="art.now"
+                v-if="phoneArt.now"
                 ref="artSwipeEl"
                 type="button"
                 data-no-swipe
@@ -153,7 +153,7 @@
                 @pointercancel="artSwipe.up"
                 @click="artSwipe.swiped.value || openArt(null)"
               >
-                <img :src="phoneArt.now ?? undefined" alt="" draggable="false" class="size-full object-cover" :style="nowZoom > 1 ? { scale: nowZoom } : undefined" @load="noteArt($event, art.now)" @error="noteArt($event, art.now) === 'broken' && (brokenArt = art.now)" />
+                <img :src="phoneArt.now" alt="" draggable="false" class="size-full object-cover" :style="nowZoom > 1 ? { scale: nowZoom } : undefined" @load="noteArt($event, art.now)" @error="noteArt($event, art.now) === 'broken' && (brokenArt = art.now)" />
               </button>
               <!-- 앨범 아트가 없는 곡도 같은 위치에서 밀어 넘긴다 -->
               <span v-else ref="artSwipeEl" data-no-swipe class="relative size-full rounded-(--r-window) bg-surface-container-high text-on-surface-variant flex items-center justify-center select-none" :class="short && stackMotion" :style="short ? stack.now : undefined" @pointerdown="artSwipe.down" @pointermove="artSwipe.move" @pointerup="artSwipe.up" @pointercancel="artSwipe.up"><Icon :name="track ? 'audio_file' : 'music_off'" :size="64" /></span>

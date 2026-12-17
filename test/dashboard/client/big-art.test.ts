@@ -34,7 +34,7 @@ test("큰 앨범 아트가 대체 이미지(120×90)이거나 못 불러왔으�
   assert.equal(noteArt(event("load", url, 320), url), "ok");
 });
 
-test("원래 주소까지 대체 이미지(사라진 영상)면 broken이고, 그 뒤로 bigArt와 liveArt가 null", () => {
+test("원래 주소까지 대체 이미지(사라진 영상)면 broken이고, 그 뒤로 bigArt와 liveArt가 null을 준다", () => {
   const url = SMALL("ccccccccccc");
   assert.equal(noteArt(event("load", bigArt(url, "large")!, 120), url), "retry");
   assert.equal(noteArt(event("load", bigArt(url, "large")!, 120), url), "retry");
@@ -44,7 +44,7 @@ test("원래 주소까지 대체 이미지(사라진 영상)면 broken이고, �
   assert.equal(liveArt(url, false), null);
 });
 
-test("seeArt: 받은 유튜브 썸네일이 대체 이미지면 liveArt가 null, 원래 120×90인 크기와 다른 출처는 보지 않는다", () => {
+test("seeArt: 불러온 유튜브 썸네일이 대체 이미지면 liveArt가 null, 원래 120×90 크기이거나 다른 출처인 이미지는 판별하지 않는다", () => {
   const lost = SMALL("ddddddddddd");
   const kept = SMALL("eeeeeeeeeee");
   const tiny = "https://i.ytimg.com/vi/fffffffffff/default.jpg";

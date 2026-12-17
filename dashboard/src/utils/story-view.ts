@@ -235,7 +235,7 @@ const VIEWS: { [K in StoryScene["kind"]]: (s: Scene<K>, k: Kit) => View } = {
     return k.text({ kind: "list", rows: s.entries.slice(0, 3).map((e) => ({ key: e.title, art: null, title: e.title, sub: V.rankWas(e.rank), round: true })) }, "type", s.entries[0]?.title ?? "");
   },
   corner: (s, k) => plated(s.corner.entry, k, s.corner.kind === "longest" ? "type" : "shape"),
-  lineup: (s, k) => ({ ...k.text({ kind: "wall", arts: s.arts }, "bands"), comps: ["bottom"], color: { key: s.tintKey, art: null, calm: true } }),
+  lineup: (s, k) => ({ ...k.text({ kind: "wall", arts: s.arts.filter(k.shows) }, "bands"), comps: ["bottom"], color: { key: s.tintKey, art: null, calm: true } }),
   pack: (s, k) => ({ layout: "pack", family: "shape", comps: ["bottom"], focal: { kind: "none" }, bars: [], color: { key: s.tintKey, art: null, calm: false }, word: "", copy: k.copy }),
   months: (s, k) => k.text({ kind: "months", months: s.months, top: s.top }, "bands", s.top ?? ""),
   rank: (s, k) => {
