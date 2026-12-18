@@ -83,7 +83,7 @@ function nameOf(T: BotText, d: DetailText, e: RecapEntry, as: "song" | "artist" 
   return e.confirmed && e.artists.length ? d.song(title, escapeMd(clip(e.artists.join(", "), BY_MAX))) : d.video(title, e.uploader ? escapeMd(clip(e.uploader, BY_MAX)) : null);
 }
 
-const moveOf = (d: DetailText, e: RankedEntry) => (e.move === "new" ? d.fresh : typeof e.move === "number" && e.move > 0 ? d.up(e.move) : typeof e.move === "number" && e.move < 0 ? d.down(-e.move) : "");
+const moveOf = (d: DetailText, { move }: RankedEntry) => (move === null ? "" : move === "new" ? d.fresh : move === "re" ? d.re : move === 0 ? d.same : move > 0 ? d.up(move) : d.down(-move));
 
 /**
  * 카드 하나의 글. title은 카드 제목(앞에 아이콘), head는 제목 뒤 같은 줄의 값(1위 곡, 성향 이름 등), lines는 그 아래 줄, thumbnail은 장의 첫 카드일 때 옆에 붙일 앨범 아트.

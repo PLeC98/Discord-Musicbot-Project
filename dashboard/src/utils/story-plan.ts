@@ -78,17 +78,11 @@ export type StoryScene = { art: string | null; tintKey: string; clip: string | n
   | { kind: "award"; award: Award }
   /** 숨은 주인공(상)을 다 본 뒤 그 곡들을 한 장에 모은 것(둘 이상일 때) */
   | { kind: "trophies"; awards: Award[] }
-  /** 상위 곡의 순위표(1위 공개 뒤). marks: 줄마다 순위표 표기 */
-  | { kind: "mixtape"; entries: RankedEntry[]; marks: ChartMark[] }
+  /** 상위 곡의 순위표(1위 공개 뒤). 각 줄의 순위표 표기는 RankedEntry의 move */
+  | { kind: "mixtape"; entries: RankedEntry[]; charted: boolean }
   | { kind: "summary"; card: Card<"summary"> }
 );
 export type SceneKind = StoryScene["kind"];
-
-/** 순위표 한 줄의 표기. 숫자: 지난 순위표 안에서 오른 칸 수(내려가면 음수, 0은 그대로), null: 지난 순위표에 없었거나 모른다 */
-export type ChartMark = number | null;
-/** 순위표의 줄 수(리캡 순위 카드의 줄 수와 같다) */
-const CHART_ROWS = 5;
-const chartMarks = (entries: RankedEntry[]): ChartMark[] => entries.map((e, i) => (typeof e.move === "number" && i + 1 + e.move <= CHART_ROWS ? e.move : null));
 
 /** 팩에 넣는 가수 수 */
 export const PACK_SIZE = 5;
@@ -439,8 +433,9 @@ function rankScenes(p: Plan, out: StoryScene[]): void {
   const daily = p.daily;
   out.push({ kind: "top1", card: top, race, days: p.extras?.daily.topPlays ?? [], decoys: arts, start: daily?.start ?? Math.floor(input.range[0] / DAY), elapsed: p.elapsed, art: top.entry.thumbnail, tintKey: top.entry.key, clip: undefined, steps: 2, flow: true, beatClips: [undefined, p.keepTop(top.entry.key)] });
   // 1위 공개 바로 뒤에 상위 곡을 돌아본다. 1위 곡을 이어서 깐다
-  const ranked = (find(p.cards, "songs")?.entries ?? []) as RankedEntry[];
-  if (ranked.length >= 3) out.push({ kind: "mixtape", entries: ranked, marks: chartMarks(ranked), art: top.entry.thumbnail, tintKey: top.entry.key, clip: p.keepTop(top.entry.key), steps: 1, more: p.moreOf(p.extras?.more.songs, p.ownTop), listen: ranked.map((e) => p.ownTop(e.key)) });
+  const songs = find(p.cards, "songs");
+  const ranked = songs?.entries ?? [];
+  if (ranked.length >= 3) out.push({ kind: "mixtape", entries: ranked, charted: songs?.charted ?? false, art: top.entry.thumbnail, tintKey: top.entry.key, clip: p.keepTop(top.entry.key), steps: 1, more: p.moreOf(p.extras?.more.songs, p.ownTop), listen: ranked.map((e) => p.ownTop(e.key)) });
 }
 
 // 여는 첫 곡의 미끼는 그림 벽의 그림에서 첫 곡을 뺀다(되감기가 서기 전에 보이면 공개가 김빠진다)

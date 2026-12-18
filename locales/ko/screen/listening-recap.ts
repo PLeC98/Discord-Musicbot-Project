@@ -61,7 +61,7 @@ const states = {
   loadFailed: "리캡을 불러오지 못했어요.",
 };
 
-// 이전 같은 기간의 이름, 순위 오르내림, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
+// 이전 같은 기간의 이름, 카드 제목과 문장은 디스코드 /recap의 상세 보기에서도 쓰는 봇 공용 문구(bot/recap-cards, 화면에서는 text.bot.recapCards)다
 
 /**
  * 새 리캡 알림. dot은 리캡 버튼의 점(화면 읽기). 서버 목록 위 배너(제목은 채널 공지와 같은 text.bot.recap): me는 내 리캡 버튼, guild는 서버 버튼의 이름(화면 읽기),

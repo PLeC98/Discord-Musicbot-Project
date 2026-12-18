@@ -406,16 +406,15 @@ function trophiesCopy(s: Scene<"trophies">, env: At): Copy {
 
 function mixtapeCopy(s: Scene<"mixtape">, env: At): Copy {
   const { ctx, N } = env;
-  // 새로 들어온 곡: 지난 순위표에 없던 줄(표기 없는 줄)
-  const known = s.entries.every((e) => e.move !== null);
-  const outside = s.marks.filter((m) => typeof m !== "number").length;
-  const moved = s.marks.some((m) => typeof m === "number" && m !== 0);
-  const joke = !known
-    ? "처음 만든 순위표예요. 다음 리캡부터 오르내림이 보여요."
+  // 지난 순위표 밖에서 올라온 곡: 칸 수 표기가 없는 줄(RE, NEW, 모름)
+  const outside = s.entries.filter((e) => typeof e.move !== "number").length;
+  const moved = s.entries.some((e) => typeof e.move === "number" && e.move !== 0);
+  const joke = !s.charted
+    ? `${before(ctx.period)}엔 순위표가 없었어요. 다음 리캡부터 오르내림이 보여요.`
     : outside === s.entries.length
       ? `${s.entries.length}곡 모두 지난 순위표에 없던 곡이에요. ${josa(before(ctx.period), "과/와")}는 딴판이네요.`
       : outside >= 2
-        ? `${KO_TIMES[s.entries.length]} 곡 중 ${KO_TIMES[outside]} 곡이 새로 들어왔어요. 순위표가 꽤 들썩였어요.`
+        ? `${KO_TIMES[s.entries.length]} 곡 중 ${KO_TIMES[outside]} 곡이 지난 순위표 밖에서 올라왔어요. 순위표가 꽤 들썩였어요.`
         : outside === 1
           ? "지난 순위표에 없던 곡은 하나, 나머지는 낯익은 곡이에요."
           : moved

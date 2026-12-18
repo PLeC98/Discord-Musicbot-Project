@@ -42,3 +42,16 @@ test("첫 곡: 기간 전 기록이 없으면 늦은 시작과 이튿날을 말�
   // 더한 집계가 없어 모르면(저장된 연간 리캡) 늦은 시작을 그대로 말한다
   assert.match(jokeOf(year, seoul(2026, 1, 1), seoul(2026, 11, 30, 12), false, null), /11월 30일에야/);
 });
+
+test("상위 곡: 지난 순위표가 없었는지, 나왔는데 겹치는 곡이 없는지, 일부만 밖에서 올라왔는지 구분해 말한다", () => {
+  const month = { kind: "month", y: 2026, m: 11 } as const;
+  const ctx = { period: month, name: "11월", guild: false, index: 0, ongoing: false, start: seoul(2026, 11, 1), recordedBefore: true, byTime: [], fresh: new Set<string>(), genre: (key: string) => key } satisfies CopyContext;
+  const jokeFor = (moves: Array<number | "re" | "new" | null>, charted: boolean) => {
+    const scene = { kind: "mixtape", entries: moves.map((move) => ({ ...entry, move })), charted, steps: 1 } as unknown as StoryScene;
+    return text.recapStory.copyOf(scene, 1, ctx, "Asia/Seoul").joke ?? "";
+  };
+  assert.match(jokeFor(["re", "re", "new", null, null], false), /^지난달엔 순위표가 없었어요/, "앞 순위표에 든 곡(RE)이 있어도 지난달 순위표는 없었다");
+  assert.match(jokeFor([null, null, null, null, null], true), /^5곡 모두 지난 순위표에 없던 곡이에요/, "처음인지 모르는 곡도 지난 순위표 밖이다");
+  assert.match(jokeFor([1, "re", "new", 0, -2], true), /^다섯 곡 중 두 곡이 지난 순위표 밖에서 올라왔어요/);
+  assert.match(jokeFor([1, -1, 0], true), /자리만 바꿨어요/);
+});

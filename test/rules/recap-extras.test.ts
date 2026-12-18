@@ -37,7 +37,7 @@ function month({ days = 20, perDay = 9, start = FROM, prefix = "p", over = {} as
 }
 
 function base(rows: Array<{ play: StatPlay; hour: StatHour }>, over: Partial<RecapInput> = {}): RecapInput {
-  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(ITEMS.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: true, period: NOV, songsBefore: null, artistsBefore: null, previous: null, ...over };
+  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(ITEMS.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: true, period: NOV, songsBefore: null, artistsBefore: null, previous: null, charts: null, ...over };
 }
 
 function extrasOf(rows: Array<{ play: StatPlay; hour: StatHour }>, over: { firstHeard?: Map<string, number> | null; previousRows?: Array<{ play: StatPlay; hour: StatHour }> } & Partial<RecapInput> = {}) {

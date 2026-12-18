@@ -7,15 +7,15 @@
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { messageOf } from "../rules/error-kind.ts";
-import { aggregate, groupsOf, heardKeysOf, segmentPlaysOf, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type StatsInput } from "../rules/listening-stats.ts";
+import { aggregate, groupsOf, heardKeysOf, segmentPlaysOf, type Span, type StatHour, type StatInfo, type StatItem, type StatPlay, type StatSegment, type Stats, type StatsInput } from "../rules/listening-stats.ts";
 import { albumSegmentKeyOf, segmentKeyOf, SEGMENT_PREFIX } from "../rules/listening-keys.ts";
-import { clockOf, recapRange, type Clock } from "../rules/local-clock.ts";
+import { clockOf, recapBefore, recapRange, type Clock, type RecapPeriod } from "../rules/local-clock.ts";
 import { HOUR_MS, type PlayKind, type RequestMeta } from "../rules/listening.ts";
 import { NameGroups, type NameLink } from "../rules/name-groups.ts";
 import { trackGenreGroup } from "../rules/genre-groups.ts";
 import type { ExportJob, GridJob, GridReply, RecapJob, RecapReply, StatsJob, StatsReply } from "./listening-query.ts";
 import { exportPlaysText, type ExportPlaysReply } from "./personal-export-rows.ts";
-import { newSongsSince, previousOf, recapOf, type Previous, type Totals } from "../rules/listening-recap.ts";
+import { chartOf, newSongsSince, previousOf, recapOf, type Charts, type Previous, type Totals } from "../rules/listening-recap.ts";
 import { recapExtrasOf, serverFactsOf, extrasSongKeys } from "../rules/recap-extras.ts";
 import { gridRead } from "../rules/grid-query.ts";
 import type { ListeningRow } from "../rules/listening-grid.ts";
@@ -251,6 +251,12 @@ function run(job: StatsJob): StatsReply {
 function completeSince(conn: Database.Database, q: RecapJob["query"], at: number): boolean {
   const kept = q.keptSince ?? null;
   if (kept !== null && kept >= (q.deletedAt ?? 0) && kept <= at) return true;
+  const first = firstRecorded(conn, q);
+  return first !== null && first <= at;
+}
+
+// 마지막 삭제 뒤 남은 첫 기록의 시각. 없으면 null
+function firstRecorded(conn: Database.Database, q: RecapJob["query"]): number | null {
   const first =
     q.kind === "guild"
       ? conn
@@ -261,7 +267,7 @@ function completeSince(conn: Database.Database, q: RecapJob["query"], at: number
           .prepare("SELECT MIN(recorded_from) FROM personal_plays WHERE user_id = ? AND (? IS NULL OR guild_id = ?) AND recorded_from >= ?")
           .pluck()
           .get(q.userId, q.guildId, q.guildId, q.deletedAt ?? 0);
-  return first !== null && first !== undefined && Number(first) <= at;
+  return first === null || first === undefined ? null : Number(first);
 }
 
 // 기간 전에 들은 곡 줄과 가수 줄의 키(새로 들은 곡, 새로 만난 가수)와 곡 줄마다 처음 들은 때. 보통은 재생 항목마다 한 줄만 보면 되지만,
@@ -287,11 +293,20 @@ function heardBeforeOf(conn: Database.Database, q: RecapJob["query"], groups: Na
   return { ...heardKeysOf(plays, items, segments), first };
 }
 
-// 이전 같은 기간을 같은 채널 조건으로 읽은 재료
-function previousRowsOf(conn: Database.Database, q: RecapJob["query"], [from, to]: [number, number], groups: NameGroups) {
+// 이전 같은 기간을 같은 채널 조건으로 읽은 재료. known: 여러 기간을 차례로 읽을 때 이미 읽은 재생 항목(없는 것만 읽어 채운다)
+function previousRowsOf(conn: Database.Database, q: RecapJob["query"], [from, to]: [number, number], groups: NameGroups, known?: Map<string, StatItem>) {
   const range = { ...q, from, to };
   const found = q.kind === "guild" ? guildRows(conn, range as Extract<RecapJob["query"], { kind: "guild" }>) : userRows(conn, range as Extract<RecapJob["query"], { kind: "user" }>);
-  const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
+  const keys = [...new Set(found.plays.map((p) => p.itemKey))];
+  const fetched = itemsOf(conn, known ? keys.filter((key) => !known.has(key)) : keys, groups);
+  const items = known ? new Map<string, StatItem>() : fetched;
+  if (known) {
+    for (const [key, item] of fetched) known.set(key, item);
+    for (const key of keys) {
+      const item = known.get(key);
+      if (item) items.set(key, item);
+    }
+  }
   return { plays: found.plays, hours: found.hours, items, segments: segmentInfos(conn, found.plays, items, groups), from, to, clock: clockOf(q.timeZone), personal: q.kind === "user" };
 }
 
@@ -309,7 +324,7 @@ function splicedPrevious(conn: Database.Database, q: RecapJob["query"], groups: 
   const raw = previousStatsOf(conn, q, [kept, q.previous[1]], groups).totals;
   const gone = q.previousMonths.slice(0, local.m - 1);
   const add = (key: keyof Totals) => gone.reduce((sum, one) => sum + one[key], raw[key]);
-  return { totals: { heardMs: add("heardMs"), plays: add("plays"), days: add("days") }, songs: null, artists: null, artistShares: null };
+  return { totals: { heardMs: add("heardMs"), plays: add("plays"), days: add("days") }, artistShares: null };
 }
 
 // 연간 리캡의 달별 합계(저장해 두면 원본을 지운 뒤에도 달 단위로 작년과 비교할 수 있다). 기간 합계와 같은 계산법(재생은 시작한 달, 시간과 날은 시간 행의 달)
@@ -348,14 +363,39 @@ function absentRowsOf(conn: Database.Database, q: Extract<RecapJob["query"], { k
   return { guildId: best.guildId, plays: best.plays, hours: best.hours, items, segments: segmentInfos(conn, best.plays, items, groups) };
 }
 
-// 이전 같은 기간의 재료와 비교 값: 원본이 온전하면 원본, 아니면 저장된 연간 리캡의 합계나 원본과 저장본을 이은 합계
+// 이전 같은 기간의 재료와 비교 값: 원본이 온전하면 원본, 아니면 저장된 연간 리캡의 합계나 원본과 저장본을 이은 합계. stats: 원본을 집계한 것(순위표 계산에 다시 쓴다)
 function previousParts(conn: Database.Database, q: RecapJob["query"], groups: NameGroups) {
   const complete = q.previous !== null && completeSince(conn, q, q.previous[0]);
   if (complete && q.previous) {
     const previousRows = previousRowsOf(conn, q, q.previous, groups);
-    return { previousRows, previous: previousOf(aggregate(previousRows)) };
+    const stats = aggregate(previousRows);
+    return { previousRows, previous: previousOf(stats), stats };
   }
-  return { previousRows: null, previous: q.previousSaved ? { totals: q.previousSaved, songs: null, artists: null, artistShares: null } : splicedPrevious(conn, q, groups) };
+  return { previousRows: null, previous: q.previousSaved ? { totals: q.previousSaved, artistShares: null } : splicedPrevious(conn, q, groups), stats: null };
+}
+
+/** 순위 표기에서 거슬러 올라가 보는 같은 단위 기간의 수(10년) */
+const CHART_PERIODS: Record<RecapPeriod["kind"], number> = { month: 120, quarter: 40, year: 10 };
+
+// 순위 표기의 재료: 바로 앞 같은 기간부터 거슬러 같은 단위 기간마다 그 기간 리캡의 순위표(rules의 chartOf)를 같은 채널 조건으로 구한다. 진행 중인 기간도 다 끝난 앞 기간 전체와 견준다.
+// 기간마다 따로 읽는다(기록 전체를 한 번에 올리지 않게). 보관 기간 정리로 앞부분이 지워진 기간은 순위표를 알 수 없어 거기서 멈춘다.
+// previous: 지난 기간 비교가 집계한 바로 앞 기간(범위가 같으면 다시 읽지 않는다)
+function chartsOf(conn: Database.Database, q: RecapJob["query"], clock: Clock, groups: NameGroups, previous: { range: [number, number]; stats: Stats } | null): Charts {
+  const kept = q.keptSince ?? null;
+  const cut = kept !== null && kept >= (q.deletedAt ?? 0) ? kept : null;
+  const first = firstRecorded(conn, q);
+  const charts = [];
+  const known = new Map<string, StatItem>();
+  for (let p = recapBefore(q.period); charts.length < CHART_PERIODS[q.period.kind]; p = recapBefore(p)) {
+    const [from, to] = recapRange(p, clock);
+    if (cut !== null && from < cut) break;
+    if (first === null || to <= first) break;
+    const stats = previous && previous.range[0] === from && previous.range[1] === to ? previous.stats : aggregate(previousRowsOf(conn, q, [from, to], groups, known));
+    charts.push(chartOf(stats, q.period.kind));
+  }
+  const [last = { songs: null, artists: null }, ...earlier] = charts;
+  const ever = (which: "songs" | "artists") => new Set(earlier.flatMap((c) => c[which] ?? []));
+  return { last, earlier: { songs: ever("songs"), artists: ever("artists") }, fresh: completeSince(conn, q, newSongsSince(q.period, clock)) };
 }
 
 // 리캡 하나의 재료를 한 읽기 트랜잭션으로 읽는다.
@@ -366,6 +406,7 @@ function readRecap(conn: Database.Database, q: RecapJob["query"], clock: Clock) 
   const groups = new NameGroups(conn.prepare(EFFECTIVE_LINKS_SQL).all() as NameLink[]);
   const items = itemsOf(conn, [...new Set(found.plays.map((p) => p.itemKey))], groups);
   const before = completeSince(conn, q, newSongsSince(q.period, clock)) ? heardBeforeOf(conn, q, groups) : null;
+  const { stats: previousStats, ...previous } = previousParts(conn, q, groups);
   return {
     ...found,
     items,
@@ -374,7 +415,8 @@ function readRecap(conn: Database.Database, q: RecapJob["query"], clock: Clock) 
     artistsBefore: before?.artists ?? null,
     firstHeard: before?.first ?? null,
     recordedBefore: q.extras ? completeSince(conn, q, q.from) : false,
-    ...previousParts(conn, q, groups),
+    ...previous,
+    charts: chartsOf(conn, q, clock, groups, previousStats && q.previous ? { range: q.previous, stats: previousStats } : null),
     absent: q.extras && q.kind === "user" ? absentRowsOf(conn, q, groups) : null,
   };
 }
@@ -386,7 +428,7 @@ function runRecap(job: RecapJob): RecapReply {
     const clock = clockOf(q.timeZone);
     const read = conn.transaction(() => readRecap(conn, q, clock))();
     const months = q.withMonths && q.period.kind === "year" ? monthTotals(read, q.period.y, clock, q.kind === "user") : null;
-    const input = { plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, songsBefore: read.songsBefore, artistsBefore: read.artistsBefore, previous: read.previous, months };
+    const input = { plays: read.plays, hours: read.hours, items: read.items, segments: read.segments, from: q.from, to: q.to, clock, personal: q.kind === "user", period: q.period, songsBefore: read.songsBefore, artistsBefore: read.artistsBefore, previous: read.previous, charts: read.charts, months };
     const recap = recapOf(input);
     if (!q.extras || !recap.opened) return { recap, extras: null };
     const { stats, ...extras } = recapExtrasOf({ ...input, recap, firstHeard: read.firstHeard, recordedBefore: read.recordedBefore, previous: read.previous, previousRows: read.previousRows });

@@ -195,9 +195,10 @@ test("조회 워커: 기간 전에 라디오 구간으로 들은 곡과 가수�
     extra: { segments: titles.map((title, i) => ({ title, at: at + i * 600_000, heardMs: 240_000 })) },
   });
   const hourOf = (p: PlayRecord) => ({ playId: p.id, hour: Math.floor(p.startedAt / HOUR) * HOUR, channelId: "vc-pub", guildId: "g7", channelPublic: true, playedMs: p.playedMs, heardMs: p.heardMs, listenerMs: 2 * p.heardMs, togetherMs: p.heardMs });
-  // 6월부터 기록이 있어 11월의 새로 들은 곡을 따진다. 10월에는 앞의 둘을 들었다
-  const plays = [radioPlay("g7-jun", Date.UTC(2026, 5, 10), []), ...Array.from({ length: 3 }, (_, d) => radioPlay(`g7-oct${d}`, OCT + d * DAY, TITLES.slice(0, 2))), ...Array.from({ length: 10 }, (_, d) => radioPlay(`g7-nov${d}`, NOV + d * DAY, [...TITLES, ...TITLES]))];
-  listening.write({ items: [{ ...itemOf("dl:radio7"), platform: "direct", title: "Radio 7", lengthMs: null, kind: "radio" as never }], plays, hours: plays.map(hourOf) });
+  // 6월부터 기록이 있어 11월의 새로 들은 곡을 따진다. 10월에는 앞의 두 곡과 다른 영상 하나를 들었다(곡이 셋이라 10월 순위표가 나온다)
+  const other = Array.from({ length: 3 }, (_, n) => ({ ...playOf(`g7-octx${n}`, "yt:g7x", OCT + 5 * DAY + n * HOUR), guildId: "g7" }));
+  const plays = [radioPlay("g7-jun", Date.UTC(2026, 5, 10), []), ...Array.from({ length: 3 }, (_, d) => radioPlay(`g7-oct${d}`, OCT + d * DAY, TITLES.slice(0, 2))), ...other, ...Array.from({ length: 10 }, (_, d) => radioPlay(`g7-nov${d}`, NOV + d * DAY, [...TITLES, ...TITLES]))];
+  listening.write({ items: [{ ...itemOf("dl:radio7"), platform: "direct", title: "Radio 7", lengthMs: null, kind: "radio" as never }, itemOf("yt:g7x")], plays, hours: plays.map(hourOf) });
   const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, rule_version, judged_at) VALUES (?, 'song', ?, ?, 'confirmed', 'radio-title', ?, 7, 0)");
   const targets = TITLES.map((t) => `seg:${t.toLowerCase()}`);
   TITLES.forEach((t, i) => {
@@ -221,7 +222,7 @@ test("조회 워커: 기간 전에 라디오 구간으로 들은 곡과 가수�
       ["Ado", "Eve", "YOASOBI"].sort(),
     );
     const moves = new Map(cardOf(r.recap, "songs")?.entries.map((e) => [e.title, e.move]));
-    assert.equal(typeof moves.get("残響散歌"), "number", "지난달에 라디오로 들은 곡은 지난달 순위가 있다");
+    assert.equal(typeof moves.get("残響散歌"), "number", "지난달에 라디오로 들은 곡은 지난달 순위표에 들었다");
   } finally {
     listeningDb
       .get()

@@ -65,10 +65,12 @@ const detail = () => ({
   song: (title: string, artists: string) => `${title} - ${artists}`,
   video: (title: string, uploader: string | null) => (uploader ? `${title} (${uploader})` : title),
   unknownUploader: "올린 사람 모름",
-  /** 순위 오르내림의 짧은 표시 */
+  /** 순위표 표기(빌보드식): 오르내림, 변동 없음, 이전 순위표에 든 적이 있음, 처음 오름 */
   up: (n: number) => `↑${n}`,
   down: (n: number) => `↓${n}`,
-  fresh: "신규",
+  same: "=",
+  re: "RE",
+  fresh: "NEW",
   /** 재생 수, 하루 최다 재생, 시각(주인공 카드의 근거 한 줄) */
   times: (n: number) => `${n.toLocaleString("en-US")}번 들었어요`,
   bestDay: (date: string, n: number) => `${date} 하루에 ${n}번`,

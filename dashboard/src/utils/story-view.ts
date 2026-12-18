@@ -4,13 +4,13 @@
 // 리캡 이야기의 장면 한 박자를 스테이지에 거는 묶음: 짜임 종류, 무늬 계열, 맞는 짜임들, 주인공, 막대, 색의 출처, 무늬 낱말, 글.
 // 무늬 계열은 장면의 뜻이 정한다(모양은 주인공을 받칠 때, 큰 낱말은 제목이나 낱말이 주인공일 때, 물결은 시간의 흐름, 도장은 1위 공개)
 
-import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
+import type { RankedEntry, RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { Comp } from "../components/stage/stage-layout.ts";
 import { MIN_ARTS, searchModeOf, type Search } from "../components/stage/stage-search.ts";
 import { text as screenText } from "../text/index.ts";
 import { compareText, formatNumber } from "./locale.ts";
 const V = screenText.recapStory.view;
-import type { ChartMark, Copy, CopyContext, StoryScene } from "./story-plan.ts";
+import type { Copy, CopyContext, StoryScene } from "./story-plan.ts";
 
 export type Family = "shape" | "type" | "bands" | "stamps";
 export type ListLook = "rows" | "shelf" | "lead";
@@ -82,8 +82,8 @@ const pctOf = (v: number, total: number) => {
   return p === 0 && v > 0 ? "<1%" : `${p}%`;
 };
 const byOf = (e: RecapEntry) => e.artists[0] ?? e.uploader ?? "";
-// 순위표 표기: 오르내림은 화살표와 칸 수, 그대로는 줄표(빌보드, 영국 오피셜 차트의 표기). 모르거나 지난 순위표 밖이면 표시하지 않는다
-const badgeOf = (m: ChartMark) => (m === null ? undefined : m === 0 ? "same" : m > 0 ? `▲${m}` : `▼${-m}`);
+// 순위표 표기(빌보드식): 오르내림은 화살표와 오르내린 순위, 그대로는 가로 막대, 이전 순위표에 든 적이 있으면 RE, 처음이면 NEW, 모르면 표시하지 않는다
+const badgeOf = (m: RankedEntry["move"]) => (m === null ? undefined : m === "new" ? "NEW" : m === "re" ? "RE" : m === 0 ? "same" : m > 0 ? `▲${m}` : `▼${-m}`);
 const rowOf = (e: RecapEntry, sub: string, extra: Partial<Row> = {}): Row => ({ key: e.key, art: e.thumbnail, title: e.title ?? V.untitled, sub, ...extra });
 const times = (n: number) => V.times(formatNumber(n));
 
@@ -260,5 +260,5 @@ const VIEWS: { [K in StoryScene["kind"]]: (s: Scene<K>, k: Kit) => View } = {
   // 모은 장은 기간마다 모양을 돌리지 않는다. 상위 가수는 상위 곡과 같은 순위표다
   roster: (s, k) => k.text({ kind: "list", ranked: true, rows: s.cards.map((c, i) => ({ key: c.entry.key, art: c.art, title: c.entry.title ?? "", sub: times(c.entry.plays), round: true, song: s.listen?.[i] })) }, "shape", s.cards[0]?.entry.title ?? ""),
   trophies: (s, k) => k.text({ kind: "list", look: "shelf", rows: s.awards.map((a, i) => rowOf(a.entry, screenText.recapStory.frame.awards[a.kind], { song: s.listen?.[i] })) }, "shape", ""),
-  mixtape: (s, k) => k.text({ kind: "list", ranked: true, rows: s.entries.slice(0, 5).map((e, i) => rowOf(e, byOf(e), { badge: badgeOf(s.marks[i] ?? null), song: s.listen?.[i] })) }, "shape", ""),
+  mixtape: (s, k) => k.text({ kind: "list", ranked: true, rows: s.entries.slice(0, 5).map((e, i) => rowOf(e, byOf(e), { badge: badgeOf(e.move), song: s.listen?.[i] })) }, "shape", ""),
 };

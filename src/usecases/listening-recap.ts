@@ -84,7 +84,7 @@ function rangeOf(period: RecapPeriod | null, timeZone: string, now: number, avai
   return { period: p, from, to, ongoing, previous };
 }
 
-const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, songsBefore: null, artistsBefore: null, previous: null });
+const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, songsBefore: null, artistsBefore: null, previous: null, charts: null });
 
 const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 

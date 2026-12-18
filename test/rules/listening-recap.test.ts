@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardOf, cardsOf, newSongsSince, previousOf, recapOf, OPEN_MS, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
+import { cardOf, cardsOf, chartOf, newSongsSince, previousOf, recapOf, OPEN_MS, type Charts, type Previous, type RecapInput } from "../../src/rules/listening-recap.ts";
 import { aggregate, heardKeysOf, type StatHour, type StatInfo, type StatItem, type StatPlay } from "../../src/rules/listening-stats.ts";
 import { clockOf, recapRange, type RecapPeriod } from "../../src/rules/local-clock.ts";
 import { nameKey } from "../../src/rules/track-info.ts";
@@ -36,7 +36,7 @@ function month({ days = 10, perDay = 8, start = FROM, prefix = "p", ms = 200_000
 }
 
 function input(rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[], over: Partial<RecapInput> = {}): RecapInput {
-  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, songsBefore: null, artistsBefore: null, previous: null, ...over };
+  return { plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false, period: NOV, songsBefore: null, artistsBefore: null, previous: null, charts: null, ...over };
 }
 
 // 기간 전에 들은 곡 줄 열쇠(조회 워커와 같은 셈)
@@ -88,7 +88,7 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   assert.equal(top?.bestDay?.plays, 3, "하루 8번 중 곡 0은 세 번");
   assert.equal(cardOf(r, "songs")?.entries.length, 4);
   assert.deepEqual(cardOf(r, "songs")?.entries[0]?.keys, ["yt:a"], "줄의 재생 항목 키");
-  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "이전 기간 순위를 모르면 null");
+  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "지난 순위표를 모르면 null");
   assert.equal(cardOf(r, "artists")?.entries.length, 4);
   assert.equal(cardOf(r, "topArtist")?.entry.title, "가수 0");
   const two = rows.filter((x) => x.play.itemKey === "yt:a" || x.play.itemKey === "yt:b");
@@ -97,7 +97,7 @@ test("1위 곡은 비중과 가장 많이 들은 날, 목록 카드는 2번 넘�
   assert.equal(cardOf(fewer, "artists"), undefined);
 });
 
-test("이전 같은 기간과 견준다: 합계, 순위 오르내림과 새로 들어옴, 새로 만난 가수, 멀어진 가수", () => {
+test("이전 같은 기간과 견준다: 합계, 새로 만난 가수, 멀어진 가수", () => {
   const { items, rows } = month();
   const OCT = recapRange({ kind: "month", y: 2026, m: 10 }, UTC);
   // 지난달: 가수 4가 1위, 가수 1이 2위. 이번 달에 가수 4는 한 번도 안 나온다
@@ -107,19 +107,36 @@ test("이전 같은 기간과 견준다: 합계, 순위 오르내림과 새로 �
   const r = recapOf(input(rows, items, { previous, songsBefore: songsFrom(before, [...items, gone]), artistsBefore: new Set([`artist:${nameKey("가수 4")}`, `artist:${nameKey("가수 1")}`]) }));
   assert.deepEqual(cardOf(r, "total")?.before, { heardMs: 30 * 200_000, plays: 30, days: 2 });
   assert.deepEqual(
-    cardOf(r, "songs")?.entries.map((e) => [e.title, e.move]),
-    [
-      ["곡 0", "new"],
-      ["곡 1", 0],
-      ["곡 2", "new"],
-      ["곡 3", "new"],
-    ],
-  );
-  assert.deepEqual(
     cardOf(r, "newArtists")?.entries.map((e) => e.title),
     ["가수 0", "가수 2", "가수 3"],
   );
   assert.deepEqual(cardOf(r, "faded")?.entries, [{ title: "가수 4", rank: 1 }]);
+});
+
+test("순위표: 리캡이 열리고 순위 카드가 나온 기간만 순위표가 있고, 곡과 가수를 따로 정한다", () => {
+  const stats = (rows: Array<{ play: StatPlay; hour: StatHour }>, items: StatItem[]) => aggregate({ plays: rows.map((r) => r.play), hours: rows.map((r) => r.hour), items: new Map(items.map((i) => [i.key, i])), from: FROM, to: TO, clock: UTC, personal: false });
+  const { items, rows } = month();
+  const keys = cardOf(recapOf(input(rows, items)), "songs")?.entries.map((e) => e.key);
+  assert.deepEqual(chartOf(stats(rows, items), "month").songs, keys);
+  assert.equal(chartOf(stats(rows, items), "month").artists?.length, 4);
+  assert.deepEqual(chartOf(stats(month({ days: 2, perDay: 10 }).rows, items), "month"), { songs: null, artists: null }, "리캡이 열리지 않았다");
+  const two = rows.filter((x) => x.play.itemKey === "yt:a" || x.play.itemKey === "yt:b");
+  assert.deepEqual(chartOf(stats(two, items), "month"), { songs: null, artists: null }, "두 곡뿐이라 순위 카드가 나오지 않는다");
+});
+
+test("순위표 표기: 지난 순위표에 있으면 오른 순위(그대로는 0), 그 앞 순위표에 든 적이 있으면 re, 처음이면 new, 처음인지 모르면 null", () => {
+  const { items, rows } = month();
+  const plain = recapOf(input(rows, items));
+  const [k0 = "", k1 = "", k2 = "", k3 = ""] = cardOf(plain, "songs")?.entries.map((e) => e.key) ?? [];
+  const artists = cardOf(plain, "artists")?.entries.map((e) => e.key) ?? [];
+  const charts = (over: Partial<Charts>): Charts => ({ last: { songs: [k1, k0, "x", "y", k3], artists: [...artists].reverse() }, earlier: { songs: new Set([k2]), artists: new Set() }, fresh: true, ...over });
+  const marks = (c: Charts | null, kind: "songs" | "artists" = "songs") => cardOf(recapOf(input(rows, items, { charts: c })), kind)?.entries.map((e) => e.move);
+  assert.deepEqual(marks(charts({})), [1, -1, "re", 1]);
+  assert.deepEqual(marks(charts({}), "artists"), [3, 1, -1, -3]);
+  assert.deepEqual(marks(charts({ last: { songs: [k0, k1], artists: null }, earlier: { songs: new Set(), artists: new Set() } })), [0, 0, "new", "new"]);
+  assert.deepEqual(marks(charts({ last: { songs: [k0, k1], artists: null }, earlier: { songs: new Set(), artists: new Set() }, fresh: false })), [0, 0, null, null]);
+  assert.deepEqual(marks(charts({ last: { songs: null, artists: null } })), ["new", "new", "re", "new"], "지난 기간에 순위표가 나오지 않았으면 오르내림 없이 RE와 NEW만");
+  assert.deepEqual(marks(null), [null, null, null, null]);
 });
 
 test("성향은 들은 날이 기간마다 정한 수(월간 4일) 이상일 때, 기준 대비 가장 크게 넘은 재료로 정하고 그 값을 근거로 준다", () => {
@@ -272,7 +289,7 @@ test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 
   const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
   const later = month({ days: 30, perDay: 8, start: yFrom + 60 * DAY, prefix: "q" }).rows;
   const base = input([...rows, ...later], items, { period: YEAR, from: yFrom, to: yTo });
-  const r = recapOf({ ...base, songsBefore: songsFrom([played("old", "yt:a", yFrom - DAY)], items), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, songs: null, artists: null, artistShares: null } });
+  const r = recapOf({ ...base, songsBefore: songsFrom([played("old", "yt:a", yFrom - DAY)], items), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, artistShares: null } });
   assert.deepEqual(
     cardOf(r, "artistMonths")
       ?.months.filter((m) => m.artist)
