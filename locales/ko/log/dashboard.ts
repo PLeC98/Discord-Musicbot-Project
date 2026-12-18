@@ -444,6 +444,11 @@ const dashboard = {
   recapClipFailed: ({ key, error }: { key: string; error: string }) => `리캡 소리 구간 만들기 실패(${key}): ${error}`,
   /** 자르기가 시간 제한(초)을 넘겨 끊었다. ms: 실제로 걸린 시간 */
   recapClipTimedOut: ({ key, seconds, ms }: { key: string; seconds: number; ms: number }) => `리캡 소리 구간 만들기 시간 초과(${key}): ${seconds}초 제한, ${ms}ms 만에 끊음`,
+  /** 리캡 공유 이미지의 그림 프록시(되풀이 실패를 묶는 이름) */
+  recapArtLabel: () => `리캡 공유 그림 프록시`,
+  /** 그림 서버에서 받지 못했거나 이미지가 아님 */
+  recapArtFailed: ({ url, error }: { url: string; error: string }) => `리캡 공유 그림 프록시 실패(${url}): ${error}`,
+  recapArtUnreadable: () => `이미지를 읽지 못함`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
 };

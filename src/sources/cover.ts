@@ -20,6 +20,12 @@ const MAX_PIXELS = 64_000_000;
 
 type Cover = { jpeg: Buffer; width: number; height: number };
 
+/** 첫 바이트로 본 형식이 JPEG, PNG, WebP인지. 받은 그림은 이것을 지나야 sharp가 디코딩한다(헤더 없는 응답이 SVG, TIFF를 넘기지 못하게) */
+const isRaster = (data: Uint8Array) => {
+  const b = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  return (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) || (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP");
+};
+
 /** 다시 인코딩한다. 읽을 수 없거나 상한을 넘으면 null(곡은 앨범 아트 없이) */
 async function bakeCover(data: Uint8Array): Promise<Cover | null> {
   if (data.length === 0 || data.length > MAX_INPUT_BYTES) return null;
@@ -49,5 +55,5 @@ async function checkCover(data: Uint8Array, file: string): Promise<Cover | null>
   return bakeCover(data);
 }
 
-export { bakeCover, checkCover, SIDE };
+export { bakeCover, checkCover, isRaster, SIDE };
 export type { Cover };

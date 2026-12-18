@@ -184,6 +184,13 @@ function clipSecret(): Buffer {
   return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-clip v1 sign", 32);
 }
 
+/** 리캡 그림 프록시의 표에 서명하는 키(SECRETS_KEY에서 용도별로 파생). 키를 바꾸면 내준 표가 모두 무효다 */
+function artSecret(): Buffer {
+  const raw = keyOverride ?? config.secrets.key;
+  if (!raw || !isSecretsKey(raw)) throw codedError("SECRETS_KEY_MISSING", L.config.secretsUnavailable());
+  return expand(Buffer.from(raw.trim(), "base64"), "musicbot recap-art v1 sign", 32);
+}
+
 /**
  * 지운 계정의 묘비 열쇠(SECRETS_KEY에서 용도별로 파생). key: HMAC 키, id: 키 버전(같은 SECRETS_KEY면 같다. 키 바이트가 아니다).
  * 키를 바꾸면 이전 묘비는 맞출 수 없다
@@ -200,5 +207,5 @@ function _useKey(raw: string | null = null) {
   keyOverride = raw;
 }
 
-export { put, read, remove, removeAll, count, status, originOf, sealBlob, openBlob, sessionSecret, clipSecret, erasureKey, _useKey };
+export { put, read, remove, removeAll, count, status, originOf, sealBlob, openBlob, sessionSecret, clipSecret, artSecret, erasureKey, _useKey };
 export type { Binding, Read, Status };
