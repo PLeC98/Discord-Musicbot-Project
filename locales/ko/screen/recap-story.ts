@@ -409,17 +409,21 @@ function mixtapeCopy(s: Scene<"mixtape">, env: At): Copy {
   // 지난 순위표 밖에서 올라온 곡: 칸 수 표기가 없는 줄(RE, NEW, 모름)
   const outside = s.entries.filter((e) => typeof e.move !== "number").length;
   const moved = s.entries.some((e) => typeof e.move === "number" && e.move !== 0);
-  const joke = !s.charted
-    ? `${before(ctx.period)}엔 순위표가 없었어요. 다음 리캡부터 오르내림이 보여요.`
-    : outside === s.entries.length
-      ? `${s.entries.length}곡 모두 지난 순위표에 없던 곡이에요. ${josa(before(ctx.period), "과/와")}는 딴판이네요.`
-      : outside >= 2
-        ? `${KO_TIMES[s.entries.length]} 곡 중 ${KO_TIMES[outside]} 곡이 지난 순위표 밖에서 올라왔어요. 순위표가 꽤 들썩였어요.`
-        : outside === 1
-          ? "지난 순위표에 없던 곡은 하나, 나머지는 낯익은 곡이에요."
-          : moved
-            ? `지난번과 같은 ${KO_TIMES[s.entries.length]} 곡인데 자리만 바꿨어요.`
-            : `순서까지 지난번 그대로예요. ${ctx.guild ? "한결같은 서버네요." : "한결같으시네요."}`;
+  // charted가 null이면(보관 기간 정리) 지난 순위표를 몰라 말하지 않는다
+  const joke =
+    s.charted === null
+      ? undefined
+      : !s.charted
+        ? `${before(ctx.period)}엔 순위표가 없었어요. 다음 리캡부터 오르내림이 보여요.`
+        : outside === s.entries.length
+          ? `${s.entries.length}곡 모두 지난 순위표에 없던 곡이에요. ${josa(before(ctx.period), "과/와")}는 딴판이네요.`
+          : outside >= 2
+            ? `${KO_TIMES[s.entries.length]} 곡 중 ${KO_TIMES[outside]} 곡이 지난 순위표 밖에서 올라왔어요. 순위표가 꽤 들썩였어요.`
+            : outside === 1
+              ? "지난 순위표에 없던 곡은 하나, 나머지는 낯익은 곡이에요."
+              : moved
+                ? `지난번과 같은 ${KO_TIMES[s.entries.length]} 곡인데 자리만 바꿨어요.`
+                : `순서까지 지난번 그대로예요. ${ctx.guild ? "한결같은 서버네요." : "한결같으시네요."}`;
   return { tab: `${N}의 상위 곡`, head: `Top ${s.entries.length}`, lines: [], joke };
 }
 

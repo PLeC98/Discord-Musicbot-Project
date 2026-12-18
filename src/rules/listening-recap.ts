@@ -83,7 +83,7 @@ type RecapCard =
   | { kind: "total"; heardMs: number; plays: number; days: number; longestStreak: number; before: Totals | null; first: RecapMoment | null; months?: Totals[] }
   | { kind: "topSong"; entry: RecapEntry; share: number; bestDay: { day: number; plays: number } | null }
   | { kind: "topArtist"; entry: RecapEntry; share: number; topMonths: number | null; calendar: number[] | null }
-  | { kind: "songs" | "artists"; entries: RankedEntry[]; charted: boolean }
+  | { kind: "songs" | "artists"; entries: RankedEntry[]; charted: boolean | null }
   | { kind: "channels" | "broadcasts" | "mine" | "autoplayFound" | "newSongs" | "newArtists"; entries: RecapEntry[] }
   | { kind: "faded"; entries: Array<{ title: string; rank: number }> }
   | { kind: "onlyOnce"; count: number; entries: RecapEntry[] }
@@ -116,15 +116,15 @@ type Previous = { totals: Totals; artistShares: Array<{ title: string; share: nu
 /** 한 기간의 순위표: 그 기간 리캡의 곡, 가수 순위 카드에 오른 키(차례대로). 리캡이 열리지 않았거나 카드가 나오지 않았으면 null */
 type Chart = { songs: string[] | null; artists: string[] | null };
 /**
- * 순위 표기의 재료. last: 바로 앞 같은 기간(진행 중인 기간이어도 이미 끝난 앞 기간 전체)의 순위표,
+ * 순위표 표기의 재료. last: 바로 앞 같은 기간(진행 중인 기간이어도 이미 끝난 앞 기간 전체)의 순위표(보관 기간 정리로 지워져 모르면 null),
  * earlier: 그보다 앞 같은 단위 기간들의 순위표에 든 적이 있는 키, fresh: 어느 순위표에도 없던 키를 NEW로 표기해도 되는가
  */
-type Charts = { last: Chart; earlier: { songs: ReadonlySet<string>; artists: ReadonlySet<string> }; fresh: boolean };
+type Charts = { last: Chart | null; earlier: { songs: ReadonlySet<string>; artists: ReadonlySet<string> }; fresh: boolean };
 
 /**
  * 리캡의 재료. 통계의 재료에 더해 period: 리캡 기간,
  * songsBefore, artistsBefore: 기간 전에 들은 곡 줄(방송 줄 포함)과 가수 줄의 열쇠(listening-stats 의 heardKeysOf). 이전 기록이 온전하지 않으면 둘 다 null(새로 들은 곡, 새로 만난 가수 카드를 내지 않는다),
- * previous: 이전 같은 기간(그 기록이 온전할 때만), charts: 순위 표기의 재료(null이면 표기하지 않는다)
+ * previous: 이전 같은 기간(그 기록이 온전할 때만), charts: 순위표 표기의 재료(null이면 표기하지 않는다)
  */
 type RecapInput = Omit<StatsInput, "keys"> & { period: RecapPeriod; songsBefore: ReadonlySet<string> | null; artistsBefore: ReadonlySet<string> | null; previous: Previous | null; charts: Charts | null; months?: Totals[] | null };
 
@@ -148,16 +148,16 @@ function chartOf(stats: Stats, kind: RecapPeriod["kind"]): Chart {
 // 순위표 표기: 바로 앞 순위표에 있으면 오른 순위, 그 앞 순위표에 든 적이 있으면 re, 처음이면 new(확신할 수 있을 때만)
 function markOf(kind: "songs" | "artists", key: string, place: number, charts: Charts | null): RankedEntry["move"] {
   if (!charts) return null;
-  const was = charts.last[kind]?.indexOf(key) ?? -1;
+  const was = charts.last?.[kind]?.indexOf(key) ?? -1;
   if (was >= 0) return was + 1 - place;
   if (charts.earlier[kind].has(key)) return "re";
   return charts.fresh ? "new" : null;
 }
 
-// 순위 목록과 순위표 표기. charted: 바로 앞 기간의 순위표가 나왔다(숫자 표기가 없는 줄은 그 순위표 밖이다)
+// 순위 목록과 순위표 표기. charted: 바로 앞 기간의 순위표가 나왔는지(숫자 표기가 없는 줄은 그 순위표 밖이다), 모르면 null
 function rankedCard(kind: "songs" | "artists", list: StatEntry[], charts: Charts | null): RecapCard | null {
   if (!ranks(kind, list)) return null;
-  return { kind, entries: list.slice(0, CARD_ROWS).map((e, i): RankedEntry => ({ ...entryOf(e), move: markOf(kind, e.key, i + 1, charts) })), charted: Boolean(charts?.last[kind]) };
+  return { kind, entries: list.slice(0, CARD_ROWS).map((e, i): RankedEntry => ({ ...entryOf(e), move: markOf(kind, e.key, i + 1, charts) })), charted: charts?.last ? Boolean(charts.last[kind]) : null };
 }
 
 // 기간 안에 시작한 유효 재생(시작 순)

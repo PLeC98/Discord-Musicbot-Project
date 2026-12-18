@@ -124,12 +124,19 @@ const movesOf = (r: Awaited<ReturnType<typeof guildRecap>>) => {
   assert.ok(r.ok);
   return Object.fromEntries(cardOf(r.recap, "songs")?.entries.map((e) => [e.title, e.move]) ?? []);
 };
+// 바로 앞 기간의 순위표가 나왔는지(모르면 null)
+const chartedOf = async (guildId: string, period: RecapPeriod = NOV) => {
+  const r = await guildRecap(guildOf(guildId) as never, everyone as never, period, { now: NOW });
+  assert.ok(r.ok);
+  return cardOf(r.recap, "songs")?.charted;
+};
 const marks = async (guildId: string, viewer: object, period: RecapPeriod = NOV) => movesOf(await guildRecap(guildOf(guildId) as never, viewer as never, period, { now: NOW }));
 
 test("지난달 순위표에 있으면 오른 순위, 그 앞 순위표에 든 적이 있으면 RE, 처음이면 NEW. 열리지 않은 달과 볼 수 없는 채널의 순위표는 넣지 않는다", async () => {
   history("g1");
   assert.deepEqual(await marks("g1", everyone), { s1: 1, s2: -1, s5: "re", s6: "new", s8: "re" });
   assert.deepEqual(await marks("g1", outsider), { s1: 1, s2: -1, s5: "re", s6: "new", s8: "new" }, "9월 순위표는 비공개 채널에서만 나왔다");
+  assert.equal(await chartedOf("g1"), true);
 });
 
 test("진행 중인 기간도 다 끝난 지난 기간 전체의 순위표와 견준다(지난달을 같은 날짜까지 잘라 견주지 않는다)", async () => {
@@ -153,8 +160,10 @@ test("보관 기간 정리가 지운 기간의 순위표는 모르니 RE도 NEW�
   history("g3");
   expire("g3", Date.UTC(2026, 8, 1));
   assert.deepEqual(await marks("g3", everyone), { s1: 1, s2: -1, s5: null, s6: null, s8: "re" });
+  assert.equal(await chartedOf("g3"), true);
   expire("g3", Date.UTC(2026, 10, 1));
   assert.deepEqual(await marks("g3", everyone), { s1: null, s2: null, s5: null, s6: null, s8: null });
+  assert.equal(await chartedOf("g3"), null, "지난달 기록이 지워져 순위표가 있었는지 모른다");
 });
 
 test("정리 경계가 지난 기간 중간에 걸치면 남은 일부로 순위표를 만들지 않는다(분기 리캡)", async () => {
@@ -173,7 +182,7 @@ test("정리 경계가 지난 기간 중간에 걸치면 남은 일부로 순위
   expire("g6", Date.UTC(2026, 7, 1));
   const r = await guildRecap(guildOf("g6") as never, everyone as never, { kind: "quarter", y: 2026, q: 4 }, { now: NOW });
   assert.deepEqual(movesOf(r), { q1: null, q2: null, q4: null });
-  assert.equal(r.ok && cardOf(r.recap, "songs")?.charted, false);
+  assert.equal(r.ok && cardOf(r.recap, "songs")?.charted, null);
 });
 
 test("정리 경계가 오래전이고 그 뒤 기록이 이번 기간에야 처음 쌓였으면 모두 NEW다(새로 들은 곡 카드와 같은 판정)", async () => {
@@ -189,6 +198,7 @@ test("정리 경계가 오래전이고 그 뒤 기록이 이번 기간에야 처
   const r = await guildRecap(guildOf("g7") as never, everyone as never, NOV, { now: NOW });
   assert.deepEqual(movesOf(r), { s1: "new", s2: "new", s3: "new" });
   assert.deepEqual(r.ok && cardOf(r.recap, "newSongs")?.entries.map((e) => e.title), ["s1", "s2", "s3"]);
+  assert.equal(r.ok && cardOf(r.recap, "songs")?.charted, false, "정리 뒤 지난달에는 기록이 없어 순위표가 없었다");
 });
 
 test("마지막 삭제 앞의 순위표는 넣지 않고, 삭제 뒤 기록이 새로 들은 곡을 판정할 만큼 오래되지 않았으면 NEW를 붙이지 않는다", async () => {
@@ -233,4 +243,87 @@ test("달 경계를 넘는 재생도 지난달 리캡이 보여 준 순위 그�
     ["s4", 10],
   ]);
   assert.deepEqual(await marks("g5", everyone), { s1: 1, s2: -1, sx: 1, s5: null });
+});
+
+test("진행 중인 기간의 지난달도 달 경계를 넘는 재생을 지난달 리캡의 순위 그대로 반영한다(지난달을 따로 읽는 경우)", async () => {
+  guilds.setTimeZone("g8", "UTC");
+  for (const [song, count, d] of [
+    ["s1", 40, 2],
+    ["s2", 30, 3],
+    ["s3", 24, 4],
+    ["s4", 10, 5],
+  ] as const)
+    put("g8", song, day(11, d), count);
+  // 11월 30일 22:45부터 200초마다 25번: 23번은 11월, 2번은 12월에 시작한다
+  put("g8", "sy", Date.UTC(2026, 10, 30, 22, 45), 25, "vc-pub", 200_000);
+  for (const [song, count] of [
+    ["sy", 20],
+    ["s1", 10],
+    ["s2", 5],
+    ["s4", 4],
+  ] as const)
+    put("g8", song, Date.UTC(2026, 11, 2, 1 + count / 5), count);
+  const november = await guildRecap(guildOf("g8") as never, everyone as never, NOV, { now: NOW });
+  assert.ok(november.ok);
+  assert.deepEqual(
+    cardOf(november.recap, "songs")?.entries.map((e) => [e.title, e.plays]),
+    [
+      ["s1", 40],
+      ["s2", 30],
+      ["s3", 24],
+      ["sy", 23],
+      ["s4", 10],
+    ],
+  );
+  assert.deepEqual(await marks("g8", everyone, { kind: "month", y: 2026, m: 12 }), { sy: 3, s1: -1, s2: -1, s4: 1 });
+});
+
+test("1년보다 앞선 순위표에 든 곡도 RE다", async () => {
+  guilds.setTimeZone("g9", "UTC");
+  for (const [song, count, d] of [
+    ["s5", 20, 2],
+    ["s9", 20, 3],
+    ["s10", 20, 4],
+  ] as const)
+    put("g9", song, Date.UTC(2025, 8, d, 9), count);
+  for (const [song, count, d] of [
+    ["s2", 40, 2],
+    ["s1", 30, 3],
+    ["s3", 20, 4],
+  ] as const)
+    put("g9", song, day(10, d), count);
+  for (const [song, count, d] of [
+    ["s1", 40, 10],
+    ["s2", 30, 11],
+    ["s5", 20, 12],
+  ] as const)
+    put("g9", song, day(11, d), count);
+  assert.deepEqual(await marks("g9", everyone), { s1: 1, s2: -1, s5: "re" });
+});
+
+test("달 끝이 정시가 아닌 시간대에서 다음 달 첫 시간에 시작한 재생은 지난달 순위표에 넣지 않는다", async () => {
+  guilds.setTimeZone("g10", "Asia/Kolkata");
+  for (const [song, count, d] of [
+    ["s6", 40, 2],
+    ["s7", 30, 3],
+    ["s8", 20, 4],
+  ] as const)
+    put("g10", song, day(10, d), count);
+  // 인도 시각 11월 1일 0시 10분(UTC 10월 31일 18:40)부터 두 번: 시간 행은 10월 끝(UTC 18:30)보다 앞선 18시다. 11월 순위표에는 들어가지 않는다
+  put("g10", "sz", Date.UTC(2026, 9, 31, 18, 40), 2, "vc-pub", 200_000);
+  for (const [song, count, d] of [
+    ["s1", 40, 2],
+    ["s2", 30, 3],
+    ["s3", 20, 4],
+    ["s4", 15, 5],
+    ["s5", 10, 6],
+  ] as const)
+    put("g10", song, day(11, d), count);
+  for (const [song, count] of [
+    ["sz", 25],
+    ["s1", 12],
+    ["s2", 6],
+  ] as const)
+    put("g10", song, Date.UTC(2026, 11, 2, 1 + count / 5), count);
+  assert.deepEqual(await marks("g10", everyone, { kind: "month", y: 2026, m: 12 }), { sz: null, s1: -1, s2: -1 });
 });

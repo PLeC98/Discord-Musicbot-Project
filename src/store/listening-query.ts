@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 청취 기록 통계와 청취 기록 표의 읽기를 조회 워커에 맡긴다. 워커는 조회할 때 띄우고, 한동안 요청이 없으면 끝낸다.
-// 조회 하나가 상한을 넘기면 워커를 끝낸다(읽기가 길게 이어지면 WAL 파일이 줄지 못한다)
+// 조회 하나가 제한 시간을 넘기면 워커를 끝낸다(읽기가 길게 이어지면 WAL 파일이 줄지 못한다)
 
 import { Worker } from "node:worker_threads";
 import logger from "../infra/log/logger.ts";
@@ -21,7 +21,7 @@ import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "player", sub: "listening" });
 const failure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.player.statsWorkerLabel());
 
-/** 조회 하나의 상한(ms). 처음 조회는 워커를 띄우고 모듈을 불러오는 시간이 더해진다 */
+/** 조회 하나의 제한 시간(ms). 앞 조회를 기다린 시간은 넣지 않는다. 처음 조회는 워커를 띄우고 모듈을 불러오는 시간이 더해진다 */
 const QUERY_TIMEOUT_MS = 15_000;
 /** 마지막 조회 뒤 이 시간 동안 요청이 없으면 워커를 끝낸다 */
 const IDLE_MS = 60_000;
@@ -68,7 +68,8 @@ type GridReply = { ok: true; rows: ListeningRow[]; matched: number; total: numbe
 /** 개인 데이터 받기에 넣을 개인 기록 */
 type ExportJob = { file: string; userId: string };
 
-type Waiting = { resolve: (reply: never) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
+// timer: 그 조회의 제한 시간(워커가 시작한 뒤부터, 시작 전이면 undefined), arm: 제한 시간을 건다
+type Waiting = { resolve: (reply: never) => void; reject: (error: Error) => void; timer: NodeJS.Timeout | undefined; arm: () => NodeJS.Timeout };
 let thread: Worker | null = null;
 const waiting = new Map<number, Waiting>();
 let lastId = 0;
@@ -76,9 +77,13 @@ let idle: NodeJS.Timeout | null = null;
 
 function spawn() {
   const one = new Worker(new URL("./listening-query-worker.ts", import.meta.url));
-  one.on("message", ({ id, reply, error }: { id: number; reply?: never; error?: string }) => {
+  one.on("message", ({ id, reply, error, started }: { id: number; reply?: never; error?: string; started?: true }) => {
     const job = waiting.get(id);
     if (!job) return;
+    if (started) {
+      job.timer ??= job.arm();
+      return;
+    }
     waiting.delete(id);
     clearTimeout(job.timer);
     if (reply) {
@@ -140,17 +145,19 @@ function send<R>(message: (file: string) => Record<string, unknown>, { timeoutMs
   const worker = (thread ??= spawn());
   const id = ++lastId;
   const done = new Promise<R>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      failure.fail(L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 }));
-      stop(worker, codedError("STATS_FAILED", L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 })));
-    }, timeoutMs);
-    waiting.set(id, { resolve: resolve as (reply: never) => void, reject, timer });
+    const arm = () =>
+      setTimeout(() => {
+        failure.fail(L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 }));
+        stop(worker, codedError("STATS_FAILED", L.player.statsQueryTimedOut({ seconds: timeoutMs / 1000 })));
+      }, timeoutMs);
+    // 기다리는 조회가 없으면 바로 시작하니 즉시 건다(워커를 띄우는 시간까지 잰다). 아니면 워커가 시작을 알릴 때 건다
+    waiting.set(id, { resolve: resolve as (reply: never) => void, reject, timer: waiting.size ? undefined : arm(), arm });
     worker.postMessage({ id, ...message(file) });
   });
   return done.finally(() => closeWhenIdle(idleMs));
 }
 
-/** 통계 하나를 워커에서 계산한다. 기다리는 조회가 많으면 STATS_BUSY, 상한을 넘기거나 워커가 죽으면 STATS_FAILED 예외 */
+/** 통계 하나를 워커에서 계산한다. 기다리는 조회가 많으면 STATS_BUSY, 제한 시간을 넘기거나 워커가 죽으면 STATS_FAILED 예외 */
 function queryStats(query: StatsQuery, limits: Limits = {}): Promise<StatsReply> {
   return send<StatsReply>((file) => ({ job: { file, query } satisfies StatsJob }), limits);
 }

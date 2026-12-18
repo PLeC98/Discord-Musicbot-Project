@@ -79,7 +79,7 @@ export type StoryScene = { art: string | null; tintKey: string; clip: string | n
   /** 숨은 주인공(상)을 다 본 뒤 그 곡들을 한 장에 모은 것(둘 이상일 때) */
   | { kind: "trophies"; awards: Award[] }
   /** 상위 곡의 순위표(1위 공개 뒤). 각 줄의 순위표 표기는 RankedEntry의 move */
-  | { kind: "mixtape"; entries: RankedEntry[]; charted: boolean }
+  | { kind: "mixtape"; entries: RankedEntry[]; charted: boolean | null }
   | { kind: "summary"; card: Card<"summary"> }
 );
 export type SceneKind = StoryScene["kind"];
@@ -435,7 +435,7 @@ function rankScenes(p: Plan, out: StoryScene[]): void {
   // 1위 공개 바로 뒤에 상위 곡을 돌아본다. 1위 곡을 이어서 깐다
   const songs = find(p.cards, "songs");
   const ranked = songs?.entries ?? [];
-  if (ranked.length >= 3) out.push({ kind: "mixtape", entries: ranked, charted: songs?.charted ?? false, art: top.entry.thumbnail, tintKey: top.entry.key, clip: p.keepTop(top.entry.key), steps: 1, more: p.moreOf(p.extras?.more.songs, p.ownTop), listen: ranked.map((e) => p.ownTop(e.key)) });
+  if (ranked.length >= 3) out.push({ kind: "mixtape", entries: ranked, charted: songs?.charted ?? null, art: top.entry.thumbnail, tintKey: top.entry.key, clip: p.keepTop(top.entry.key), steps: 1, more: p.moreOf(p.extras?.more.songs, p.ownTop), listen: ranked.map((e) => p.ownTop(e.key)) });
 }
 
 // 여는 첫 곡의 미끼는 그림 벽의 그림에서 첫 곡을 뺀다(되감기가 서기 전에 보이면 공개가 김빠진다)
