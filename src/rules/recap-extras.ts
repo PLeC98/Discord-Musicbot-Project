@@ -256,7 +256,8 @@ function recapExtrasOf(input: ExtrasInput): Omit<RecapExtras, "server"> & { stat
   };
 }
 
-// 더 보기 순위. 가수, 채널, 방송의 곡은 시상대 곡이 아닌 가장 많이 들은 곡이고, 그 줄의 그림도 그 곡의 그림이다(시상대 곡의 그림이 미리 드러나지 않게)
+// 더 보기 순위. 각 줄의 곡은 가장 많이 들은 곡이고, 그림도 그 곡의 그림이다.
+// 채널, 방송은 순위 공개 전에 나오므로 시상대 곡을 건너뛴다(그림이 미리 드러나지 않게). 가수는 공개 뒤라 그대로 둔다
 function moreOf(stats: Stats, podium: ReadonlySet<string>): RecapExtras["more"] {
   const free = stats.songs.filter((e) => !podium.has(e.key));
   const same = (a: string | null, b: string | null) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
@@ -264,7 +265,7 @@ function moreOf(stats: Stats, podium: ReadonlySet<string>): RecapExtras["more"] 
   return {
     songs: stats.songs.slice(0, MORE_ROWS).map((e) => row(e, e, e.artists[0] ?? e.uploader, e.thumbnail)),
     artists: stats.artists.slice(0, MORE_ROWS).map((e) => {
-      const song = free.find((x) => x.artists.some((a) => same(a, e.title)));
+      const song = stats.songs.find((x) => x.artists.some((a) => same(a, e.title)));
       return row(e, song, null, song?.thumbnail ?? null);
     }),
     channels: stats.channels.slice(0, MORE_ROWS).map((e) => {

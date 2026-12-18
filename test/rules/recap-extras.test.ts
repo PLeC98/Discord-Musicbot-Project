@@ -85,6 +85,14 @@ test("1위 곡은 그림 벽, 장르와 연대의 대표 곡에서 빠지고, �
   for (const m of moments) assert.ok(m.top ? m.song === null : m.song?.key !== top);
 });
 
+test("더 보기의 가수 줄은 시상대 곡도 건너뛰지 않는다(가수 장면은 순위 공개 뒤다)", () => {
+  const { recap, extras } = extrasOf(month());
+  const top = cardOf(recap, "topSong")!.entry.key;
+  const row = extras.more.artists.find((r) => r.title === "가수 0")!;
+  assert.equal(row.song, top, "1위 곡뿐인 가수도 그 곡을 들려준다");
+  assert.equal(row.thumbnail, ITEMS[0]!.thumbnail);
+});
+
 test("날마다 들은 시간은 재생 시간 행으로, 1위 곡 횟수는 곡 재생으로 센다", () => {
   const rows = month({ days: 5 });
   const { extras } = extrasOf(rows);
