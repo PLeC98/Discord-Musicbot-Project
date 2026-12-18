@@ -89,7 +89,7 @@ const times = (n: number) => V.times(formatNumber(n));
 
 const hoursOf = (ms: number) => (ms >= 3_600_000 ? V.hours(Math.round(ms / 3_600_000)) : V.minutes(Math.max(1, Math.round(ms / 60_000))));
 /** 장면마다 화면에 이미 보이는 줄 수. 더 보기는 이보다 줄이 많을 때만 연다 */
-const SHOWN: Partial<Record<StoryScene["kind"], number>> = { mixtape: 5, pack: 5, tuner: 5, channels: 3, airwaves: 3 };
+const SHOWN: Partial<Record<StoryScene["kind"], number>> = { mixtape: 5, roster: 5, tuner: 5, channels: 3, airwaves: 3 };
 
 // 더 보기 목록(장면의 마지막 박자에만)
 function moreOf(s: StoryScene, step: number): More | undefined {
@@ -101,7 +101,7 @@ function moreOf(s: StoryScene, step: number): More | undefined {
   switch (s.kind) {
     case "mixtape":
       return { button: V.moreButton(n), title: V.more.songs(n), rows: rows.map((r, i) => line(r, i, r.title ?? V.untitled, times(r.plays))) };
-    case "pack":
+    case "roster":
       return { button: V.moreButton(n), title: V.more.artists(n), rows: rows.map((r, i) => line(r, i, r.title ?? "", times(r.plays), { round: true })) };
     case "channels":
       return { button: V.moreButton(n), title: V.more.channels(n), rows: rows.map((r, i) => line(r, i, r.title ?? "", hoursOf(r.heardMs), { round: true, glyph: "channel" })) };
@@ -257,5 +257,8 @@ const VIEWS: { [K in StoryScene["kind"]]: (s: Scene<K>, k: Kit) => View } = {
   },
   busiest: (s, k) => k.text(s.card.song ? k.plate(s.card.song, byOf(s.card.song)) : { kind: "none" }, "shape", s.card.song?.title ?? ""),
   award: (s, k) => plated(s.award.entry, k),
+  // 모은 장은 기간마다 모양을 돌리지 않는다. 상위 가수는 상위 곡과 같은 순위표다
+  roster: (s, k) => k.text({ kind: "list", ranked: true, rows: s.cards.map((c, i) => ({ key: c.entry.key, art: c.art, title: c.entry.title ?? "", sub: times(c.entry.plays), round: true, song: s.listen?.[i] })) }, "shape", s.cards[0]?.entry.title ?? ""),
+  trophies: (s, k) => k.text({ kind: "list", look: "shelf", rows: s.awards.map((a, i) => rowOf(a.entry, screenText.recapStory.frame.awards[a.kind], { song: s.listen?.[i] })) }, "shape", ""),
   mixtape: (s, k) => k.text({ kind: "list", ranked: true, rows: s.entries.slice(0, 5).map((e, i) => rowOf(e, byOf(e), { badge: badgeOf(s.marks[i] ?? null), song: s.listen?.[i] })) }, "shape", ""),
 };

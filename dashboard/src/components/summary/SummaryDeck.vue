@@ -4,10 +4,11 @@
 <!-- 요약 카드 묶음을 놓는 자리. 높이에 맞춘 9:16 카드가 다 들어가면 가로로 나란히(row), 카드마다 FAN_SHOW만큼만 보여도 들어가면 옆으로 겹쳐 펼치고(fan,
      마우스를 올리거나 누르거나 포커스가 간 카드가 맨 위로), 그것도 안 되면 옆으로 넘기는 슬라이드(slide, 가운데 카드와 양옆 일부가 보이고 아래에 위치 점).
      카드는 버튼이라 스테이지의 누르기(박자 넘김)를 받지 않고, 위아래로 밀면 스테이지가 장을 넘긴다. 슬라이드의 좌우 넘김은 브라우저 스크롤이다.
+     슬라이드 줄은 놓인 자리 양옆으로 --bleed만큼 넘쳐 그린다(바깥의 안쪽 여백에서 옆 카드가 잘리지 않게 바깥이 그 여백을 넘긴다).
      카드 버튼은 컨테이너다: 카드는 바깥 컨테이너 폭(cqw)으로 크기를 재므로 버튼이 컨테이너가 아니면 스테이지 폭으로 커진다 -->
 <template>
   <div ref="rootEl" class="relative min-h-0 min-w-0" role="group" :aria-label="SC.deck" @keydown="onKey">
-    <div v-if="mode === 'slide'" ref="trackEl" class="absolute inset-x-0 flex items-center overflow-x-auto overflow-y-hidden snap-x snap-mandatory touch-pan-x overscroll-x-contain no-scrollbar" :style="{ top: `${slideTop}px`, height: `${size.h}px`, gap: `${SLIDE_GAP}px`, paddingInline: `${(box.w - size.w) / 2}px` }" data-scroll @scroll.passive="onScroll">
+    <div v-if="mode === 'slide'" ref="trackEl" class="slide-track absolute flex items-center overflow-x-auto overflow-y-hidden snap-x snap-mandatory touch-pan-x overscroll-x-contain no-scrollbar" :style="{ top: `${slideTop}px`, height: `${size.h}px`, gap: `${SLIDE_GAP}px`, paddingInline: `calc(${(box.w - size.w) / 2}px + var(--bleed, 0px))` }" data-scroll @scroll.passive="onScroll">
       <button v-for="i in count" :key="i" type="button" data-card class="@container shrink-0 snap-center text-left rounded-[calc(var(--w)*56/1080)] focus-visible:outline-2 outline-offset-4" :style="{ width: `${size.w}px`, '--w': `${size.w}px` }" :aria-label="SC.cardAt(i, count)" :aria-current="active === i - 1 || undefined" @focus="active = i - 1">
         <slot name="card" :index="i - 1" :front="active === i - 1" />
       </button>
@@ -75,7 +76,8 @@ watch(size, (now) => emit("size", now), { immediate: true });
 // 슬라이드는 카드와 아래 점을 함께 세로 가운데에 둔다
 const slideTop = computed(() => Math.max(0, (box.value.h - size.value.h - (props.count > 1 ? DOTS_H : 0)) / 2));
 
-const active = ref(0);
+/** 앞에 놓인 카드(차례). 공유 메뉴가 이 카드에서 열린다 */
+const active = defineModel<number>("active", { default: 0 });
 watch(
   () => props.count,
   () => (active.value = 0),
@@ -127,6 +129,9 @@ function go(i: number) {
 </script>
 
 <style scoped>
+.slide-track {
+  inset-inline: calc(-1 * var(--bleed, 0px));
+}
 .deck-card {
   transition:
     transform 420ms var(--ease-spring),

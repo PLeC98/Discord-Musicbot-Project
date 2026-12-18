@@ -6,15 +6,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCardStyle, lookKey, storyScheme } from "../../src/rules/recap-look.ts";
+import { lookKey, storyScheme } from "../../src/rules/recap-look.ts";
 import { STORY_POLARITIES, STORY_SCHEMES, cardPaint, storyColors } from "../../src/rules/palette.ts";
 import { Hct } from "@material/material-color-utilities";
 
 test("카드 배경 값과 체계 변형은 리캡마다 정해진다", () => {
   assert.equal(storyScheme(lookKey("guild", "1", "month:2026-10")), storyScheme(lookKey("guild", "1", "month:2026-10")));
   assert.ok(new Set(Array.from({ length: 30 }, (_, i) => storyScheme(lookKey("guild", String(i), "month:2026-10")))).size > 1, "리캡마다 변형이 갈린다");
-  assert.ok(isCardStyle("dark") && isCardStyle("art") && isCardStyle("light"));
-  assert.ok(!isCardStyle("neon") && !isCardStyle(["dark"]) && !isCardStyle(undefined));
 });
 
 const luminance = (hex: string) => {

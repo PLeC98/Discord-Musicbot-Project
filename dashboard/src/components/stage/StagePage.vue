@@ -6,7 +6,7 @@
      공개 차례는 박자 시계 하나가 정한다: 판이 자라고, 주인공과 글이 들어오고, 숫자와 막대가 오르고, 마지막에 장난 한 줄이 들어온다.
      나가는 장은 마지막 props를 그대로 쥐고 있어 바뀌지 않는다 -->
 <template>
-  <div class="page absolute inset-0 overflow-hidden" :class="{ 'stage-light': !dark, reveal: lay.hero && !calm, instant: calm, frozen: m.frozen, bare: lay.hero }" :style="m.paint">
+  <div class="page absolute inset-0 overflow-hidden" :class="{ 'stage-light': !dark, reveal: lay.hero && !calm, instant: calm, frozen: m.frozen, bare: lay.hero }" :style="[m.paint, { '--foot-x': `${hole.x + hole.w / 2}px` }]">
     <!-- 테두리 면 아래에 깔린 층(바탕, 그림 벽, 구멍을 채운 그림)은 장 가장자리와 모서리보다 2px 안쪽에서 자른다. 가장자리 픽셀이 반쯤 걸치면 아래 층의 색이 테두리 밖으로 실선처럼 샌다(테두리 띠는 8px 이상이라 가려지는 것은 없다) -->
     <div class="absolute inset-0" :class="{ under: !lay.hero }">
       <!-- 장면 안에서 바탕이 바뀌면 옛 바탕을 얼려 두고 새 바탕이 아래에서 밀고 올라온다 -->
@@ -28,12 +28,15 @@
       <StageSearch v-if="plateSearch" :key="`search-${beat}`" :arts="plateSearch.search.arts" :mode="plateSearch.search.mode" :seed="plateSearch.search.seed" :target="plateSearch.pic.src" :pic="plateSearch.pic" :box="hole" :plate="plateSearch.plate" :radius="plateSearch.r" :t="t" :at="SEARCH_AT" />
       <StageSearch v-if="heroSearch && m.hero.art && lay.art && t < heroAt + 360" :key="`hero-search-${beat}`" :arts="heroSearch.arts" :mode="heroSearch.mode" :seed="heroSearch.seed" :target="m.hero.art.src" :pic="m.hero.art" :box="{ x: 0, y: 0, w: m.size.w, h: m.size.h }" :plate="heroPlate" :radius="heroPlate.r" :t="t" :at="HERO_SEARCH_AT" />
     </div>
-    <StageSurface :frame="lay.frame" :bumps="liveBumps" :rest="rest" :still="calm" :hold="m.frozen" :loose="Boolean(showPlan)" @live="live = $event" @band="liveBand = $event" />
+    <StageSurface :frame="lay.frame" :bumps="liveBumps" :rest="rest" :still="calm" :hold="m.frozen && !m.instant" :loose="Boolean(showPlan)" @live="live = $event" @band="liveBand = $event" />
     <!-- 1위 공개: 1위 막대 자리에서 1위의 색이 번져 화면을 덮고 걷힌다 -->
     <div v-if="lay.hero && !calm" :key="`flood-${beat}`" class="absolute inset-0 flood pointer-events-none" :style="{ '--fx': `${floodAt.x}px`, '--fy': `${floodAt.y}px` }"></div>
 
     <div class="absolute inset-0">
-      <StageFocal v-if="lay.art && !fillArt && view.focal.kind !== 'none' && view.focal.kind !== 'wall'" ref="focalEl" :key="`focal-${beat}`" :focal="view.focal" :box="lay.art" :shape="m.look.shape" :zoom="zoom" :still="m.still" :wide="m.size.wide" :t="t" :from="grownFrom" :playing="m.playing" :listen="listenable" @pick="emit('pick', $event)" />
+      <!-- 줄 목록은 테두리 안쪽(구멍)으로 자른다. 옆에서 미끄러져 들어오는 줄이 테두리 위를 지나지 않고 테두리 밑에서 나온다 -->
+      <div class="absolute inset-0" :style="view.focal.kind === 'list' ? holeClip : undefined">
+        <StageFocal v-if="lay.art && !fillArt && view.focal.kind !== 'none' && view.focal.kind !== 'wall'" ref="focalEl" :key="`focal-${beat}`" :focal="view.focal" :box="lay.art" :shape="m.look.shape" :zoom="zoom" :still="m.still" :wide="m.size.wide" :t="t" :from="grownFrom" :playing="m.playing" :listen="listenable" @pick="emit('pick', $event)" />
+      </div>
 
       <!-- 판 위의 글. 박자가 바뀌면 앞 박자의 글은 엷어지며 빠진다(한 번에 지우면 툭 끊긴다) -->
       <Transition name="text-out">
@@ -97,10 +100,10 @@
         </template>
       </template>
 
-      <!-- 가수 팩 -->
-      <template v-if="m.scene.kind === 'pack' && lay.art">
+      <!-- 가수 팩. 넘긴 카드도 테두리 위로 날아가지 않고 테두리 밑으로 빠진다 -->
+      <div v-if="m.scene.kind === 'pack' && lay.art" class="absolute inset-0" :style="holeClip">
         <StagePack :cards="m.scene.cards" :step="m.inner" :copy="copy" :copies="m.packCopies ?? []" :name="m.name" :tagline="m.packTagline" :shape="m.look.shape" :zoom="zoom" :box="lay.art" :tilt="m.tilt" :still="m.still" :instant="m.instant" :frozen="m.frozen || !active" :face="m.packFace" :rush="m.packRush" @busy="emit('busy', $event)" @open="emit('open')" @turn="emit('turn', $event)" @fx="emit('fx', $event)" @shown="packShown = $event" />
-      </template>
+      </div>
 
       <!-- 1위 공개: 글 묶음은 폰에서 아래에 붙고 그 위를 아트가 채운다. 가로 화면은 아트 반대쪽 칸의 세로 가운데 -->
       <template v-if="view.layout === 'hero' && m.scene.kind === 'top1'">
@@ -130,6 +133,9 @@
       <span class="text-2xs font-semibold leading-none">{{ moreLines[0] }}</span>
       <span class="text-base font-bold leading-none mt-0.5 font-round">{{ moreLines[1] }}</span>
     </button>
+    <!-- 장에 붙어 함께 넘어가는 조작(공유 버튼). 덮일 때 장과 같이 어두워지게 그늘 밑에 둔다.
+         --foot-x는 구멍(판)의 가로 가운데다. 넓은 화면에서 판이 한쪽으로 치우쳐도 버튼이 판 아래 가운데에 온다 -->
+    <slot />
     <div class="shade absolute inset-0 pointer-events-none"></div>
   </div>
 </template>
@@ -202,10 +208,12 @@ const copy = computed<Copy>(() => props.m.view.copy);
 const zoom = computed(() => props.m.size.zoom);
 const beat = computed(() => `${props.m.index}-${props.m.inner}`);
 const calm = computed(() => props.m.still || props.m.instant);
+// 시계는 이 장에서 시계를 읽는 마지막 것(더 보기, 소리 차례는 장난 한 줄 뒤 400ms, 되감기는 곡에 선 뒤 320ms)이 끝나면 선다
 const t = useBeatClock(
   () => beat.value,
   () => calm.value,
   () => Boolean(props.m.frozen),
+  () => Math.max(jokeAt.value + CLOCK_TAIL_MS, view.value.rewind ? promptEnd.value + REWIND_STOP_MS + 320 + CLOCK_TAIL_MS : 0),
 );
 
 // 잰 글 높이(화면 px). 판 크기가 글을 따른다
@@ -217,9 +225,10 @@ const tabH = ref(0);
 const heroTextH = ref(300);
 useResizeObserver(bodyEl, ([e]) => (textH.value = Math.round(e?.contentRect.height ?? 0)));
 useResizeObserver(tabEl, ([e]) => (tabH.value = Math.round(e?.contentRect.height ?? 0)));
-useResizeObserver(heroEl, (entries) => {
-  const b = entries[0]?.target.getBoundingClientRect();
-  if (b) heroTextH.value = Math.round(b.height);
+// 배치 크기로 잰다(화면 크기로 재면 공유 미리보기처럼 줄여 그린 장에서 작게 잡힌다)
+useResizeObserver(heroEl, ([e]) => {
+  const h = e?.borderBoxSize?.[0]?.blockSize;
+  if (h) heroTextH.value = Math.round(h);
 });
 // 판에 다 들어가지 않는 긴 글은 판을 키우다가 상한에 닿으면 글 묶음을 줄여 그린다(판의 가장 작은 글자인 text-sm 14px이 READ_MIN_PX보다 작아지지 않는 배율까지).
 // 상한은 위아래 판이면 스테이지 높이의 절반, 옆 띠면 주인공 칸과 같은 높이(stage-layout의 slots, 탭이 있으면 탭 위까지)
@@ -284,7 +293,7 @@ watch(
     const root = focalEl.value?.$el;
     const art = lay.value.art;
     if (!root || !art || view.value.layout !== "text" || (comp !== "top" && comp !== "bottom") || slackTurns.value >= 4) return;
-    // 주인공 칸은 격자 가운데 놓기라 흐름 안의 자식이 위아래로 쌓인다. 높이는 배치 크기로 잰다(들어오는 움직임의 변형에 흔들리지 않고, svg에는 offsetHeight 가 없다)
+    // 주인공 칸은 격자 가운데 놓기라 흐름 안의 자식이 위아래로 쌓인다. 높이는 배치 크기로 잰다(들어오는 움직임의 변형에 흔들리지 않고, svg에는 offsetHeight가 없다)
     const used = [...root.children].filter((k) => getComputedStyle(k).position !== "absolute").reduce((n, k) => n + k.clientHeight, 0);
     const extra = art.h - used - 2 * SLACK_PAD;
     if (!used || !Number.isFinite(extra) || Math.abs(extra) < 4) return;
@@ -417,6 +426,8 @@ function focalEnd(f: View["focal"]): number {
 /** 달 칸이 다 놓인 뒤 1위 가수의 칸이 하나씩 켜진다 */
 const monthsEnd = (wins: number) => 120 + 12 * 50 + 300 + wins * 140;
 const jokeAt = computed(() => Math.max(900, revealEnd.value + 250));
+/** 장난 한 줄 뒤로 시계가 더 도는 길이(ms). 그 뒤에 켜지는 것(더 보기 jokeAt + 200, 소리 jokeAt + 400)까지 */
+const CLOCK_TAIL_MS = 500;
 
 // 큰 숫자는 박자에 들어올 때 카운트업된다
 const shownHead = computed(() => {
@@ -515,6 +526,11 @@ const bodyShift = computed(() => {
   const dx = comp === "right" ? to.right - now.right : comp === "left" ? now.left - to.left : 0;
   const dy = comp === "bottom" ? to.bottom - now.bottom : comp === "top" ? now.top - to.top : 0;
   return Math.abs(dx) + Math.abs(dy) > 0.5 ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : undefined;
+});
+// 지금 테두리 안쪽(판이 자라는 동안은 자라는 띠를 따른다)
+const holeClip = computed(() => {
+  const b = calm.value ? lay.value.frame.band : (liveBand.value ?? lay.value.frame.band);
+  return { clipPath: `inset(${b.top}px ${b.right}px ${b.bottom}px ${b.left}px round ${lay.value.frame.radius}px)` };
 });
 // 탭 글은 자라는 탭 안에 담겨 탭의 앞 끝을 따라 나온다(끝 자리에 먼저 서 있으면 덜 자란 탭 밖, 아래 글 위에 걸린다)
 const tabNow = computed(() => {
@@ -674,10 +690,14 @@ const heroPlate = computed(() => {
   const a = lay.value.art ?? { x: 0, y: 0, w: 0, h: 0 };
   const pic = props.m.hero.art;
   const aspect = !pic || pic.square ? 1 : pic.aspect;
-  const w = Math.min(a.w, a.h * aspect);
+  // 폰의 아트 칸은 높이에 맞춘 정사각형이라, 가로로 긴 그림은 칸 높이가 모자라도 화면 폭까지 넓힌다(칸에 가두면 작게 한쪽에 붙는다)
+  const wide = props.m.size.wide;
+  const most = wide ? a.w : size.value.w - 48;
+  const w = Math.min(most, a.h * aspect);
   const h = w / aspect;
   const square = Math.abs(aspect - 1) < 0.08;
-  return { x: a.x + (a.w - w) / 2, y: a.y + (props.m.size.wide ? (a.h - h) / 2 : a.h - h), w, h, r: square ? w * 0.18 : 28 };
+  const x = w <= a.w ? a.x + (a.w - w) / 2 : Math.min(size.value.w - 24 - w, Math.max(24, props.m.size.side ? a.x + a.w - w : a.x));
+  return { x, y: a.y + (wide ? (a.h - h) / 2 : a.h - h), w, h, r: square ? w * 0.18 : 28 };
 });
 // 그림이 없는 1위의 달력: 아트 칸 안에서 세로 가운데
 const heroCal = computed(() => {

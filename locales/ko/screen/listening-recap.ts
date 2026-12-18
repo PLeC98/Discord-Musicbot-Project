@@ -17,7 +17,7 @@ const head = {
 
 /**
  * 이야기 모드의 틀. page: 현재 페이지와 전체 페이지 수, sound: 소리 버튼, hint: 첫 페이지의 넘기는 법 안내(터치, 마우스), progress: 목차 버튼,
- * nowPlaying: 지금 나오는 곡 판, share: 공유 창. 장면의 글은 recap-story다. period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
+ * nowPlaying: 지금 나오는 곡 판, shareSheet: 공유 메뉴의 배경 고르기와 결과 문장. 장면의 글은 recap-story다. period는 짧은 기간 이름(10월, 4분기, 2026년), name은 서버 이름
  */
 const story = {
   close: "닫기",
@@ -28,21 +28,14 @@ const story = {
   soundOn: "소리 켜기",
   soundOff: "소리 끄기",
   replay: "다시 보기",
-  share: "공유",
-  shareFailed: "리캡 카드를 만들지 못했어요",
   hint: { touch: "위로 밀어서 넘겨요", mouse: "휠이나 화살표 키로 넘겨요" },
   progress: "목차",
   nowPlaying: { title: "지금 나오는 곡", none: "나오는 곡이 없어요" },
-  /** 공유 창. styles: 카드 배경 선택, other: 기기의 공유(파일 공유가 되는 기기만) */
+  /** styles: 이미지 배경 선택 */
   shareSheet: {
-    title: "리캡 카드",
     styles: { art: "대표 색", dark: "어둡게", light: "밝게" } as Record<string, string>,
     style: "배경",
-    save: "저장",
-    copy: "이미지 복사",
-    other: "다른 앱으로",
-    making: "카드를 만들고 있어요",
-    saved: "리캡 카드를 저장했어요",
+    saved: "이미지를 저장했어요",
     copied: "이미지를 복사했어요",
     copyFailed: "이 브라우저에서는 이미지를 복사할 수 없어요. 저장해서 올려 주세요",
   },

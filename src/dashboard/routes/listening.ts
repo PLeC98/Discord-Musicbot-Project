@@ -13,8 +13,7 @@ import { guildStats } from "../../usecases/listening-stats.ts";
 import { guildRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipTokens } from "../recap-clips.ts";
-import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
-import { viewerLanguage } from "../../ui/language.ts";
+import { artTokens } from "../recap-art.ts";
 import { guildAnnounceReply } from "../../usecases/recap-announce.ts";
 import { sendProblem } from "../problem.ts";
 import { beforeOf, cursorText, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
@@ -90,20 +89,9 @@ function createListeningRouter() {
     if (!ctx) return;
     const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period, { extras: true });
     if (!r.ok) return sendProblem(res, r.code);
-    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, extras: r.extras, clips: clipTokens(req.session.user!.id, r.recap, r.songKeys), available: r.available } satisfies GuildRecap);
-  });
-
-  // 서버 리캡 카드(JPEG, 공유용). 리캡과 같은 기간, 같은 거르기. 글은 보는 사람의 언어
-  router.get("/:guildId/listening/recap/card", requireAuth, cardLimiter, async (req: express.Request<{ guildId: string }>, res) => {
-    const period = recapPeriodOf(req.query.period);
-    const style = cardStyleOf(req.query.style);
-    if (!period || !style) return sendProblem(res, "bad-request");
-    const ctx = await openGuild(req, res, req.params.guildId);
-    if (!ctx) return;
-    const r = await guildRecap(ctx.guild, ctx.realMember, period === "latest" ? null : period);
-    if (!r.ok) return sendProblem(res, r.code);
-    const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-    await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "guild", name: ctx.guild.name, owner: null, ownerId: ctx.guild.id, period: r.period, ongoing: r.ongoing, language, style, brand: ctx.guild.client.user.username, brandArt: ctx.guild.client.user.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) });
+    const userId = req.session.user!.id;
+    const clips = clipTokens(userId, r.recap, r.songKeys);
+    res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, extras: r.extras, clips, arts: artTokens(userId, [r.recap, r.extras, clips]), available: r.available } satisfies GuildRecap);
   });
 
   // 지금 알릴 새 서버 리캡(매시간 계산해 둔 것을 내 알림 주기로 거른다). 리캡이 열린 기간 키만 담는다

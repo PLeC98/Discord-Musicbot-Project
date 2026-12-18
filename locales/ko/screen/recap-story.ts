@@ -340,7 +340,7 @@ function monthsCopy(s: Scene<"months">, _env: At): Copy {
 
 function lineupCopy(s: Scene<"lineup">, env: At): Copy {
   const { ctx, N, g } = env;
-  // 가수 장에서 곡 장으로 넘어가는 문턱. 곡 수를 세고, 시상대에 오를 세 곡으로 다음 장을 예고한다
+  // 순위로 들어가는 문턱. 곡 수를 세고, 시상대에 오를 세 곡으로 다음 장을 예고한다
   const joke = pick(ctx, 46, [
     [s.share !== null && s.share >= 0.5, ["그중 단 세 곡이 재생의 절반 넘게 차지했어요."]],
     [s.share !== null && s.share >= 0.2, [`그중 세 곡이 재생의 ${pct(s.share ?? 0)}를 차지했어요.`]],
@@ -390,6 +390,20 @@ function awardCopy(s: Scene<"award">, env: At): Copy {
   return { tab: "끝까지 들은 곡", head: title(e), lines: [`${times(a.value)} 모두 끝까지`], joke: pick(ctx, 42, [[true, ["건너뛰는 사람이 한 명도 없었어요.", "이 곡 앞에서는 다들 만장일치였네요.", "중간에 끊으면 반칙이라는 약속이라도 있었나 봐요."]]]) };
 }
 
+function rosterCopy(s: Scene<"roster">, env: At): Copy {
+  const { ctx, N } = env;
+  const joke = pick(ctx, 47, [
+    [s.share >= 0.3, [`1위 가수 한 명이 들은 시간의 ${pct(s.share)}를 차지했어요.`]],
+    [true, [`${josa(N, "을/를")} 채운 다섯 명이에요.`, "한데 모아 보니 취향이 보이네요."]],
+  ]);
+  return { tab: `${N}의 상위 가수`, head: `Top ${s.cards.length}`, lines: [], joke };
+}
+
+function trophiesCopy(s: Scene<"trophies">, env: At): Copy {
+  const { ctx, N } = env;
+  return { tab: `${N}의 숨은 주인공`, head: `${KO_TIMES[s.awards.length] ?? s.awards.length} 곡`, lines: [], joke: pick(ctx, 48, [[true, ["순위표 밖에도 주인공은 있었어요.", "1위는 아니어도 저마다 빛난 순간이 있었어요."]]]) };
+}
+
 function mixtapeCopy(s: Scene<"mixtape">, env: At): Copy {
   const { ctx, N } = env;
   // 새로 들어온 곡: 지난 순위표에 없던 줄(표기 없는 줄)
@@ -437,6 +451,8 @@ const COPIES: { [K in StoryScene["kind"]]: (s: Scene<K>, env: At) => Copy } = {
   top1: top1Scene,
   busiest: busiestCopy,
   award: awardCopy,
+  roster: rosterCopy,
+  trophies: trophiesCopy,
   mixtape: mixtapeCopy,
 };
 
@@ -732,7 +748,7 @@ export const view = {
 /**
  * 이야기 화면의 틀. idle: 곡이 나오지 않을 때 곡 칩의 글, cramped: 스테이지가 작을 때 안내(휴대폰 가로, 작은 창), veiled: 1위 공개 전 곡 칩,
  * soundOff: 기기가 소리를 막았을 때, listen: 곡 듣기 버튼(화면 읽기), packHint: 가수 팩을 뜯고 넘기는 법(터치, 마우스),
- * pages: 진행 막대와 목차의 장면 이름(1위 곡을 미리 말하지 않는다), awards: 상 장면의 이름
+ * pages: 진행 막대와 목차의 장면 이름(1위 곡을 미리 말하지 않는다. lateMilestones: 1위 공개 뒤의 넘은 기록, corner: 코너 종류마다), awards: 상 장면의 이름
  */
 export const frame = {
   idle: "조용히",
@@ -746,6 +762,7 @@ export const frame = {
     first: "첫 곡",
     minutes: "들은 시간",
     milestones: "넘은 기록",
+    lateMilestones: "1위 곡의 기록",
     together: "같이 들은 시간",
     mine: "직접 고른 곡",
     server: "서버와 나",
@@ -759,17 +776,23 @@ export const frame = {
     met: "새로 만난 가수",
     place: "듣는 성향",
     faded: "멀어진 가수",
-    corner: "이달의 코너",
+    corner: { longest: "가장 오래 들은 곡", returned: "다시 돌아온 곡" },
     pack: "가수",
+    roster: "상위 가수",
     months: "매달 1위",
     lineup: "들은 곡",
     rank: "",
     top1: "1위 곡",
     busiest: "붐빈 날",
     award: "",
+    trophies: "",
     mixtape: "상위 곡",
     summary: "요약",
   },
   rankPage: (places: string) => `${places} 곡`,
+  /** 공유 메뉴. open: 장면의 공유 버튼, making: 이미지를 만드는 동안 장 자리(읽어 주는 이름), failed, retry: 못 만든 장 자리의 안내와 버튼 */
+  share: { open: "공유하기", title: "공유하기", save: "이미지 저장", copy: "이미지 복사", other: "다른 앱으로", making: "이미지를 만들고 있어요", failed: "이미지를 만들지 못했어요", retry: "다시 만들기" },
+  /** 목차와 진행 막대에서 이어진 장면을 한 칸으로 묶는 챕터의 이름 */
+  chapters: { artists: "가수", songs: "상위 곡", moments: "숨은 주인공" },
   awards: { crowd: "함께 들은 곡", dawn: "새벽의 곡", finished: "끝까지 들은 곡" },
 };

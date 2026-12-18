@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/dashboard/routes/my-listening.ts: 내 청취 기록의 상태, 켜기, 사용 중지, 삭제와 최근 들은 기록. 로그인한 사람의 것만 다룬다
+// src/dashboard/routes/my-listening.ts: 내 청취 기록의 상태, 켜기, 사용 중지, 삭제와 최근 들은 기록, 리캡 그림 대신 받기. 로그인한 사람의 것만 다룬다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -10,8 +10,14 @@ import { fakeBot } from "../helpers/fake.ts";
 import { signedInAs } from "../helpers/dashboard.ts";
 import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import { openTempStore } from "../helpers/temp-store.ts";
+import sharp from "sharp";
+import * as secrets from "../../src/store/secrets.ts";
+import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { _internals as recapArt } from "../../src/dashboard/recap-art.ts";
 
 const store = openTempStore("my-listening-");
+secrets._useKey(newSecretsKey());
+after(() => secrets._useKey());
 const { closeStatsWorker } = await import("../../src/store/listening-query.ts");
 after(async () => {
   await closeStatsWorker();
@@ -133,4 +139,29 @@ test("내 통계: 기간이 없으면 최근 4주, 알 수 없는 기간과 숫�
   ]);
   const one = await call("GET", "/api/me/listening/stats?period=all&guild=1");
   assert.deepEqual([one.status, (one.json.stats as { summary: { plays: number } }).summary.plays], [200, 0]);
+});
+
+test("리캡 그림 대신 받기: 그 사람의 표로만 받고(아니면 404), 받지 못하면 502, 받으면 브라우저에만 남는 JPEG", async () => {
+  const art = "https://phinf.pstatic.net/recap/art.png";
+  const get = (token: string) => fetch(`${baseUrl(server)}/api/me/listening/art/${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(3000) });
+  recapArt.useFetch(() =>
+    sharp({ create: { width: 20, height: 20, channels: 3, background: { r: 10, g: 120, b: 200 } } })
+      .png()
+      .toBuffer(),
+  );
+  assert.equal((await get("말이 안 되는 표")).status, 404);
+  assert.equal((await get(recapArt.tokenOf("u2", art))).status, 404, "다른 사람의 표");
+  const ok = await get(recapArt.tokenOf("u1", art));
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("content-type"), "image/jpeg");
+  assert.match(ok.headers.get("cache-control") ?? "", /private/);
+  assert.deepEqual([...new Uint8Array(await ok.arrayBuffer()).subarray(0, 2)], [0xff, 0xd8]);
+  recapArt.useFetch(() => Promise.reject(new Error("socket hang up")));
+  assert.equal((await get(recapArt.tokenOf("u1", "https://phinf.pstatic.net/recap/gone.png"))).status, 502);
+  user = null;
+  try {
+    assert.equal((await get(recapArt.tokenOf("u1", art))).status, 401);
+  } finally {
+    user = { id: "u1", username: "사용자" };
+  }
 });

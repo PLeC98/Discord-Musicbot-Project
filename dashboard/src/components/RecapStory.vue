@@ -29,7 +29,7 @@
           <Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ text.listeningRecap.head.back }}</span>
         </button>
       </Teleport>
-      <StoryRail v-if="layout === 'wide'" :style="paneStyle" :icon="coverIcon" :title="title" :period="periodLong" :names="pageNames" :index="index" :clock="stillClock" :still="true" :label="S.progress" @go="jump">
+      <StoryRail v-if="layout === 'wide'" :style="paneStyle" :icon="coverIcon" :title="title" :period="periodLong" :names="chapters.map((c) => c.name)" :index="chapterAt + 1" :clock="stillClock" :still="true" :label="S.progress" @go="jumpChapter($event - 1)">
         <template v-if="index > 0" #action>
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
         </template>
@@ -41,7 +41,9 @@
       <div ref="slotEl" class="h-full min-w-0 flex justify-center" :class="layout === 'phone' || !stageWidth ? 'w-full' : 'flex-none'" :style="stageWidth ? { width: `${stageWidth}px` } : undefined">
         <section ref="stageEl" class="stage relative h-full w-full overflow-hidden select-none touch-none overscroll-none transition-transform spring" :class="[layout === 'phone' && !phoneSide ? '' : 'rounded-2xl [clip-path:inset(0_round_var(--radius-2xl))]', shown ? 'scale-100' : 'scale-95', { grey: greyed, bare: onStage }]" :style="onStage ? paint : coverVars" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @click.capture="swallowClick">
           <!-- 끄는 동안 넘어갈 장: 앞으로는 다음 장이 공개 전 모습으로 멈춘 채 밑에서 따라 올라오고, 뒤로는 앞 장이 물러나 있던 자리에서 다가온다 -->
-          <StagePage v-if="peek?.model" :key="`peek-${pageKey}-${peek.at}`" class="pointer-events-none" :class="{ settle: !dragging }" :m="peek.model" :active="false" :style="peekStyle" />
+          <StagePage v-if="peek?.model" :key="`peek-${pageKey}-${peek.at}`" class="pointer-events-none" :class="{ settle: !dragging }" :m="peek.model" :active="false" :style="peekStyle">
+            <button v-if="sharesAt(peek.at, peekBeat)" type="button" tabindex="-1" aria-hidden="true" :class="{ 'on-hero': viewAt(peek.at, peekBeat).layout === 'hero' }" class="share-button absolute z-30 bottom-2 left-(--foot-x) -translate-x-1/2 h-12 px-5 rounded-full flex items-center gap-2 text-sm font-semibold motion-press"><Icon name="ios_share" :size="20" />{{ F.share.open }}</button>
+          </StagePage>
           <div v-else-if="peek" class="absolute inset-0 pointer-events-none bg-primary-container" :class="{ settle: !dragging }" :style="[coverVars, peekStyle]"></div>
           <!-- 표지와 요약은 페이지, 그 사이 장면은 장 하나(StagePage). 장면이 바뀌면 두 장이 겹쳐 넘어간다 -->
           <Transition :css="false" @enter="pageIn" @leave="pageOut">
@@ -63,7 +65,8 @@
                 :kind="recap.kind.value"
                 :period-key="recap.periodKey.value"
                 :choices="recap.choices.value"
-                :wide="layout !== 'phone' || phoneSide"
+                :wide="layout === 'wide'"
+                :side="coverSide"
                 :fresh="fresh"
                 @start="start"
                 @details="leave('details')"
@@ -73,6 +76,7 @@
                 @picking="picking = $event"
               />
               <RecapStorySummary
+                ref="summaryEl"
                 v-else-if="scene.kind === 'summary' && recap.data.value"
                 :recap="recap.data.value.recap"
                 :scope="scope"
@@ -80,16 +84,15 @@
                 :period="short"
                 :recap-period="period"
                 :ongoing="Boolean(recap.data.value.ongoing)"
-                v-model:card-style="cardStyle"
+                :card-style="themeStyle"
                 :scheme="cardScheme"
                 :brand="shell.botName"
                 :brand-art="shell.botAvatar"
                 :last="true"
-                :card-url="cardUrl"
-                :file-name="fileName"
                 :wide="layout !== 'phone' || phoneSide"
                 :extras="extras"
                 :face="coverIcon"
+                :face-key="owner"
                 :habit="habit"
                 :shot="landed"
                 :still="still"
@@ -97,12 +100,23 @@
                 @replay="replay"
                 @focus="director.focus()"
                 @shutter="shutter"
-              />
+              >
+                <template #share="{ ready }">
+                  <Transition name="share-pop">
+                    <button v-if="ready && !switching" type="button" class="share-button h-12 px-5 rounded-full flex items-center gap-2 text-sm font-semibold motion-press" @click.stop="openShare($event)"><Icon name="ios_share" :size="20" />{{ F.share.open }}</button>
+                  </Transition>
+                </template>
+              </RecapStorySummary>
               <div class="shade absolute inset-0 pointer-events-none" style="background: #000; opacity: 0"></div>
               <!-- 낮은 가로 스테이지: 요약 카드 묶음이 작아지므로 표지에서 미리 휴대폰을 세로로 돌리거나 창을 키우라고 알린다 -->
               <p v-if="scene.kind === 'cover' && cramped" class="pointer-events-none absolute z-10 left-1/2 top-3 -translate-x-1/2 w-max max-w-[90%] flex items-center gap-1.5 rounded-full bg-inverse-surface px-3 py-1.5 text-xs font-semibold text-inverse-on-surface" role="note"><Icon v-if="cramped === F.cramped.grow" name="open_in_full" :size="16" />{{ cramped }}</p>
             </div>
-            <StagePage v-else :key="`page-${pageKey}-${index}`" :m="pageModel" :active="true" :class="{ settle: !dragging }" :style="dragStyle" @open="next()" @turn="$event > 0 ? next() : swipeBack()" @ready="ready = true" @fx="stageFx" @pick="pick" @more="listing = pageModel.view.more ?? null" @busy="packBusy = $event" />
+            <StagePage v-else :key="`page-${pageKey}-${index}`" :m="pageModel" :active="true" :class="{ settle: !dragging }" :style="dragStyle" @open="next()" @turn="$event > 0 ? next() : swipeBack()" @ready="ready = true" @fx="stageFx" @pick="pick" @more="listing = pageModel.view.more ?? null" @busy="packBusy = $event">
+              <!-- 공유 버튼은 장에 붙어 장과 함께 넘어간다. 공개가 끝나며 나타날 때만 따로 움직인다 -->
+              <Transition name="share-pop">
+                <button v-if="!switching && sharesAt(index, inner)" type="button" class="share-button absolute z-30 bottom-2 left-(--foot-x) -translate-x-1/2 h-12 px-5 rounded-full flex items-center gap-2 text-sm font-semibold motion-press" :class="{ 'on-hero': heroBeat }" @click.stop="openShare($event)"><Icon name="ios_share" :size="20" />{{ F.share.open }}</button>
+              </Transition>
+            </StagePage>
           </Transition>
 
           <!-- 넘기는 법: 첫 장의 공개가 끝나면 다음 장이 밑에서 조금 올라와 그 끝에 안내를 보이고 내려간다. 넘길 때까지 되풀이하고 한 번 넘긴 뒤로는 띄우지 않는다.
@@ -118,17 +132,22 @@
             <button type="button" class="pointer-events-auto next-button" :class="[THUMB_BUTTON, { nudge }]" :aria-label="S.next" @click.stop="next()"><Icon name="arrow_downward" /></button>
           </div>
 
+          <StoryShareSheet :deck="sharing ? shareDeck : null" :styles="{ value: cardStyle, order: styleOrder, swatches }" :float="layout !== 'phone' || phoneSide" :origin="shareFrom" :style="shareTint" :title="title" :period="periodLong" :icon="coverIcon" :brand="shell.botName ?? ''" :brand-art="shell.botAvatar" :file="shareFile" @close="sharing = false" @style="pickedStyle = $event">
+            <template v-if="scene.kind === 'summary' && recap.data.value" #card="{ index }">
+              <SummaryCardView v-if="summaryDeck[index]" :card="summaryDeck[index]" :seed="summaryEl?.seeds[index] ?? 0" :recap="recap.data.value.recap" :scope="scope" :name="scope === 'guild' ? name : null" :recap-period="period" :ongoing="Boolean(recap.data.value.ongoing)" :scheme="cardScheme" :card-style="cardStyle" :brand="shell.botName" :brand-art="shell.botAvatar" :habit="habit" :play="true" />
+            </template>
+          </StoryShareSheet>
           <StageMore :more="listing" :playing="clipKey" :sheet="layout === 'phone'" @close="listing = null" @pick="pick" />
           <RecapPickSheet v-if="index > 0 || layout === 'compact' || phoneSide" :open="switching === 'sheet' ? 'all' : null" :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :fresh="fresh" @close="switching = null" @kind="recap.pickKind($event)" @period="switchTo" />
 
           <!-- 위 띠: 진행, 지금 나오는 곡(휴대폰), 기간, 소리, 공유, 닫기. 넓은 화면은 진행만(곡과 조작은 옆 창).
              스테이지 모서리가 둥근 화면은 양옆을 모서리 반지름(radius-2xl)만큼 비워 진행 막대가 곡선 위에 놓이지 않게 한다 -->
           <header v-if="index > 0" ref="headerEl" class="absolute z-30 inset-x-0 top-0 pt-2.5 flex flex-col gap-2 chrome" :class="[layout === 'phone' && !phoneSide ? 'px-3' : 'px-(--radius-2xl)', { 'on-hero': onStage && heroBeat }]" data-story-controls>
-            <!-- 진행 막대. 페이지마다 한 칸이고 클릭하면 그 페이지로 이동한다(넓은 화면 왼쪽 목록과 같은 jump).
+            <!-- 진행 막대. 챕터마다 한 칸이고 클릭하면 그 챕터의 첫 페이지로 이동한다(넓은 화면 왼쪽 목록과 같은 jumpChapter).
                막대는 4px이고 클릭 영역은 위아래로 넓힌다.
                키보드에서는 방향키로 넘길 수 있어 각 칸을 탭 순서에서 뺀다 -->
             <nav class="flex gap-1" :aria-label="S.progress">
-              <button v-for="(name, i) in pageNames" :key="i" type="button" tabindex="-1" class="group flex-1 h-4 -my-1.5 flex items-center cursor-pointer" :aria-label="`${i + 1}. ${name}`" :aria-current="i + 1 === index ? 'step' : undefined" v-tooltip="name" @click.stop="jump(i + 1)">
+              <button v-for="(c, i) in chapters" :key="i" type="button" tabindex="-1" class="group flex-1 h-4 -my-1.5 flex items-center cursor-pointer" :aria-label="`${i + 1}. ${c.name}`" :aria-current="i === chapterAt ? 'step' : undefined" v-tooltip="c.name" @click.stop="jumpChapter(i)">
                 <span class="block w-full h-1 group-hover:h-1.5 rounded-full overflow-hidden track">
                   <span class="block h-full rounded-full fill" :style="fillStyle(i)"></span>
                 </span>
@@ -154,7 +173,6 @@
               <span class="relative">
                 <button type="button" :class="iconButton(40, 'plain')" :aria-pressed="quiet" :aria-label="quiet ? S.soundOn : S.soundOff" @click.stop="toggleSound"><Icon :name="quiet ? 'volume_off' : 'volume_up'" /></button>
               </span>
-              <button v-if="recap.opened.value" type="button" :class="iconButton(40, 'plain')" :aria-label="S.share" @click.stop="sharing = true"><Icon name="ios_share" :size="20" /></button>
               <button type="button" :class="iconButton(40, 'plain')" :aria-label="S.close" @click.stop="closeStory()"><Icon name="close" /></button>
             </div>
           </header>
@@ -164,29 +182,7 @@
         </section>
       </div>
 
-      <StoryDock
-        v-if="layout !== 'phone' || phoneSide"
-        :wide="layout === 'wide'"
-        :style="layout === 'wide' ? paneStyle : undefined"
-        :song="song"
-        :can-prev="index > 1 || inner > 0"
-        :can-next="index === 0 ? state === 'opened' : index < scenes.length - 1 || inner < scene.steps - 1"
-        :muted="quiet"
-        :note="soundCall"
-        :can-share="recap.opened.value"
-        :share-label="S.share"
-        :tint="dockTint"
-        period
-        :close="phoneSide"
-        @close="closeStory()"
-        @prev="back"
-        @next="next()"
-        @sound="toggleSound"
-        @share="sharing = true"
-        @period="switching = 'sheet'"
-      />
-
-      <RecapShareSheet v-model:card-style="cardStyle" :open="sharing" :card-url="cardUrl" :file-name="fileName" @close="sharing = false" />
+      <StoryDock v-if="layout !== 'phone' || phoneSide" :wide="layout === 'wide'" :style="layout === 'wide' ? paneStyle : undefined" :song="song" :can-prev="index > 1 || inner > 0" :can-next="index === 0 ? state === 'opened' : index < scenes.length - 1 || inner < scene.steps - 1" :muted="quiet" :note="soundCall" :tint="dockTint" period :close="phoneSide" @close="closeStory()" @prev="back" @next="next()" @sound="toggleSound" @period="switching = 'sheet'" />
     </div>
   </Teleport>
 </template>
@@ -194,7 +190,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import Icon from "./BaseIcon.vue";
-import RecapShareSheet from "./RecapShareSheet.vue";
 import RecapStoryCover from "./RecapStoryCover.vue";
 import RecapStorySummary from "./RecapStorySummary.vue";
 import RecapPeriodPicker from "./RecapPeriodPicker.vue";
@@ -202,6 +197,11 @@ import RecapPickSheet from "./RecapPickSheet.vue";
 import StageMore from "./stage/StageMore.vue";
 import StoryRail from "./StoryRail.vue";
 import StoryDock from "./StoryDock.vue";
+import StoryShareSheet from "./StoryShareSheet.vue";
+import SummaryCardView from "./summary/SummaryCardView.vue";
+import { setShareArtTokens } from "../utils/share-image.ts";
+import { summaryCards } from "../utils/summary-cards.ts";
+import { FOOT_PX, FRAME, HEAD_PX } from "./StorySharePreview.vue";
 import StagePage, { type PageModel } from "./stage/StagePage.vue";
 import { artOf, type Art } from "./stage/stage-art.ts";
 import { seedOfText, stageColors, type Variant } from "./stage/stage-colors.ts";
@@ -220,11 +220,12 @@ import { coverTop, holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useNowPlayingStore } from "../stores/now-playing.ts";
 import { useUserStore } from "../stores/user.ts";
-import { useElementBounding, useResizeObserver } from "@vueuse/core";
-import { dark } from "../theme/theme.ts";
+import { useElementBounding, useEventListener, useResizeObserver } from "@vueuse/core";
+import { brandSeed, dark } from "../theme/theme.ts";
+import { recapCardContent, seedArtOf } from "../../../src/rules/recap-card-content.ts";
 import { storyColors, type StoryScheme } from "../../../src/rules/palette.ts";
 import { shell } from "../shell/shell-state.ts";
-import { lookKey, storyScheme, type CardStyle } from "../../../src/rules/recap-look.ts";
+import { CARD_STYLES, TONE_OF_STYLE, lookKey, storyScheme, type CardStyle } from "../../../src/rules/recap-look.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
 import type { RecapPeriod } from "../../../src/rules/local-clock.ts";
 import type { ShapeName } from "../../../src/rules/recap-shapes.ts";
@@ -239,6 +240,11 @@ const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guild
 const emit = defineEmits<{ close: []; details: [period: string] }>();
 
 const recap = useRecapData(props.scope, props.guildId, props.initialPeriod ?? null);
+watch(
+  () => recap.data.value?.arts,
+  (arts) => setShareArtTokens(arts),
+  { immediate: true },
+);
 watch(
   () => recap.data.value,
   (reply) => reply?.recap.opened && markRecapSeen(props.scope, props.guildId, reply.period),
@@ -256,8 +262,8 @@ const short = computed(() => shortName(period.value));
 const name = computed(() => props.guildName ?? "");
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
-const cardUrl = computed(() => recap.cardUrl.value);
-const fileName = computed(() => `recap-${recap.periodKey.value}.jpg`);
+/** 공유 이미지의 파일 이름(확장자 없이). 기간 열쇠의 쌍점은 파일 이름에 쓸 수 없어 바꾼다 */
+const shareFile = computed(() => `recap-${recap.periodKey.value.replace(/[^\w-]+/g, "-")}`);
 const extras = computed(() => recap.data.value?.extras ?? null);
 const timeZone = computed(() => recap.data.value?.timeZone ?? "UTC");
 /** 요약의 정체성 카드에 쓰는 듣는 습관 장면의 띠 문구와 이름(장면이 없으면 null) */
@@ -303,9 +309,18 @@ const FIT_PX = 760;
 const FIT_SLACK = 0.96;
 /** 가로 스테이지가 이 높이(px)보다 낮으면 요약 카드가 360px 높이 아래로 작아져, 표지에서 휴대폰을 세로로 돌리거나 창을 키우라고 알린다 */
 const CRAMPED_PX = 520;
-const cramped = computed(() => (stageBox.value.h >= CRAMPED_PX || stageBox.value.w <= stageBox.value.h ? null : layout.value === "phone" && TOUCH ? F.cramped.rotate : F.cramped.grow));
-// 돌릴 수 있는 기기(터치)만 돌리라고 하고, 낮은 PC 창에는 창을 키우라고 한다
+const cramped = computed(() => (stageBox.value.h >= CRAMPED_PX || stageBox.value.w <= stageBox.value.h ? null : layout.value === "phone" && TOUCH && screenLandscape.value ? F.cramped.rotate : F.cramped.grow));
+/** 표지의 고르기와 시작하기 칸(320px) 옆에 큰 기간 글자 칸이 300px쯤 남는 스테이지 너비(px). 이보다 좁으면 아래로 쌓는다(낮을 때는 그래도 옆에 둔다) */
+const SIDE_COVER_PX = 720;
+// 표지가 고르기를 품는 배치는 가로 스테이지면 고르기를 오른쪽 칸에 둔다(아래로 쌓으면 버튼이 스테이지 너비로 늘어진다). 넓은 배치는 낮을 때만
+const coverSide = computed(() => Boolean(cramped.value) || (layout.value !== "wide" && stageBox.value.w > stageBox.value.h && stageBox.value.w >= SIDE_COVER_PX));
+// 돌릴 수 있는 기기(터치)의 화면 전체가 가로일 때만 돌리라고 하고, 그 밖(낮은 PC 창, 화면 나누기로 작아진 창)에는 창을 키우라고 한다.
+// 화면 나누기는 기기를 돌려도 창이 크게 바뀌지 않는다. screen.orientation이 없는 옛 브라우저는 화면의 가로세로로 본다
 const TOUCH = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+const landscapeNow = () => (screen.orientation?.type ? screen.orientation.type.startsWith("landscape") : screen.width > screen.height);
+const screenLandscape = ref(landscapeNow());
+useEventListener(window, "resize", () => (screenLandscape.value = landscapeNow()));
+if (screen.orientation) useEventListener(screen.orientation, "change", () => (screenLandscape.value = landscapeNow()));
 const stageEl = ref<HTMLElement | null>(null);
 const stageBox = ref({ w: window.innerWidth, h: window.innerHeight });
 const slotEl = ref<HTMLElement | null>(null);
@@ -358,7 +373,28 @@ const scenes = computed<StoryScene[]>(() => {
   if (!recap.opened.value || !data) return storyScenes([], null, { index: 0, playable: new Set(), songOf: () => null, guild: false, range: [0, 0], now: Date.now() });
   return storyScenes(recap.chapters.value, extras.value, { index: pIndex.value, playable: playable.value, songOf: songId, guild: props.scope === "guild", range: [data.from, data.to], now: Date.now() });
 });
-const pageNames = computed(() => scenes.value.slice(1).map((s) => (s.kind === "rank" ? F.rankPage(s.places.map((p) => text.recapStory.view.rank(p)).join(", ")) : s.kind === "award" ? F.awards[s.award.kind] : F.pages[s.kind])));
+function pageName(s: StoryScene): string {
+  if (s.kind === "rank") return F.rankPage(s.places.map((p) => text.recapStory.view.rank(p)).join(", "));
+  if (s.kind === "corner") return F.pages.corner[s.corner.kind];
+  if (s.kind === "milestones" && s.late) return F.pages.lateMilestones;
+  return F.pages[s.kind];
+}
+const pageNames = computed(() => scenes.value.slice(1).map(pageName));
+// 목차와 진행 막대는 이어진 장면을 챕터 하나로 묶는다(가수 팩과 상위 가수, 3위부터 상위 곡까지, 숨은 주인공과 모은 장). first: 챕터의 첫 장면 차례
+const CHAPTER_OF: Partial<Record<StoryScene["kind"], keyof typeof F.chapters>> = { pack: "artists", roster: "artists", rank: "songs", top1: "songs", mixtape: "songs", award: "moments", trophies: "moments" };
+const chapters = computed(() => {
+  const out: Array<{ key: string; name: string; first: number; count: number }> = [];
+  scenes.value.forEach((s, at) => {
+    if (at === 0) return;
+    const group = CHAPTER_OF[s.kind];
+    const last = out.at(-1);
+    if (group && last?.key === group) last.count++;
+    else out.push({ key: group ?? `${s.kind}:${at}`, name: group ? F.chapters[group] : (pageNames.value[at - 1] ?? ""), first: at, count: 1 });
+  });
+  return out;
+});
+/** 지금 장면이 든 챕터(표지면 -1) */
+const chapterAt = computed(() => chapters.value.findIndex((c) => index.value >= c.first && index.value < c.first + c.count));
 const top1At = computed(() => scenes.value.findIndex((s) => s.kind === "top1"));
 const isTop = (key: string | null | undefined) => Boolean(key && topKey.value && (key === topKey.value || (songId(key) !== null && songId(key) === songId(topKey.value))));
 const clips = computed(() => beatClips(scenes.value));
@@ -427,6 +463,8 @@ const weeksOf = (key: string) => extras.value?.entries[key]?.buckets ?? null;
 const viewAt = (at: number, step: number): View => viewOf(scenes.value[at] ?? scenes.value[0]!, step, at, { ctx: ctx.value, timeZone: timeZone.value, weeksOf, shows });
 const view = computed(() => viewAt(index.value, inner.value));
 const heroBeat = computed(() => view.value.layout === "hero");
+/** 끄는 동안 따라오는 장의 박자(뒤로 끌면 그 장면의 끝 박자) */
+const peekBeat = computed(() => (peek.value?.back ? scenes.value[peek.value.at]!.steps - 1 : 0));
 const liveText = computed(() => {
   const c = view.value.copy;
   const head = c.count ? `${formatNumber(c.count.to)}${c.count.unit}` : c.head;
@@ -444,8 +482,8 @@ const FOOT_PHONE = 56;
 // 아래 띠의 다음 버튼은 엄지가 누르는 자리라 48px
 const THUMB_BUTTON = iconButton(40, "plain").replace("size-10", "size-12");
 const footed = computed(() => layout.value === "phone" && !wide.value);
-/** 아래 띠가 없는 화면에서 더 보기 버튼이 있는 장면이 아래에 비워 두는 높이(px). 버튼(40)이 글, 막대와 겹치지 않게 장면 전체에서 비운다. 카드 팩은 비우지 않는다(가운데 카드와 버튼이 겹치지 않고, 낮은 화면에서 카드가 그만큼 커진다) */
-const MORE_FOOT = 48;
+/** 아래 띠가 없는 화면에서 더 보기 버튼이나 공유 버튼이 있는 장면이 아래에 비워 두는 높이(px). 버튼(48)이 위아래 8px 틈을 두고 판, 글, 막대와 겹치지 않게 장면 전체에서 비운다. 카드 팩은 비우지 않는다(가운데 카드와 버튼이 겹치지 않고, 낮은 화면에서 카드가 그만큼 커진다) */
+const MORE_FOOT = 56;
 const size = computed(() => ({ w: stageBox.value.w, h: stageBox.value.h, wide: wide.value, zoom: zoom.value, chrome: layout.value === "phone" && !phoneSide.value ? CHROME_PHONE : CHROME_DESK, foot: footed.value ? FOOT_PHONE : 0, side: pIndex.value % 2 }));
 /** 지금 박자의 공개가 끝났다(다음 버튼이 한 번 톡 튄다) */
 const ready = ref(false);
@@ -460,10 +498,11 @@ const WIDE_COMPS: Comp[] = ["left", "right"];
 type Look = { family: Family; comp: Comp; variant: Variant; shape: ShapeName; motif: number };
 // 색 변형, 모양, 무늬 방식은 기간 번호(n)와 장면 차례(at)를 섞어 고른다. 기간만 따르면 한 기간의 장면이 모두 같은 틀로 보이고,
 // 장면만 따르면 다음 기간에 같은 장면이 같은 모습으로 돌아온다. 모양은 7, 색 변형은 5와 서로소인 간격으로 건너뛰어 이웃 장면끼리 겹치지 않게 한다
-function lookAt(v: View, at: number): Look {
+/** sideways: 글을 옆에 두는 넓은 짜임을 쓸지(공유 틀은 화면이 넓어도 세로라 쓰지 않는다) */
+function lookAt(v: View, at: number, broad = wide.value): Look {
   const n = pIndex.value;
   const family = v.layout === "hero" ? (HERO_FAMILIES[n % HERO_FAMILIES.length] as Family) : v.family;
-  const sideways = wide.value && (v.layout === "text" || v.layout === "bars" || v.layout === "prompt");
+  const sideways = broad && (v.layout === "text" || v.layout === "bars" || v.layout === "prompt");
   const comp = sideways ? (WIDE_COMPS[(n + at) % 2] as Comp) : (v.comps[n % v.comps.length] as Comp);
   return { family, comp, variant: VARIANTS[(n + at * 2) % VARIANTS.length] as Variant, shape: SHAPES[(n + at * 3) % SHAPES.length] as ShapeName, motif: n + at };
 }
@@ -476,26 +515,32 @@ const greyed = computed(() => new URLSearchParams(location.search).get("grey") =
 const palette = useStoryPalette(() => NaN);
 const scheme = computed(() => storyScheme(lookKey(props.scope, owner.value, recap.periodKey.value)));
 const cardScheme = scheme;
-const cardStyle = ref<CardStyle>("art");
+// 공유 이미지의 배경: 고르기 전에는 지금 테마의 색(보고 있는 모습 그대로). 고르기 줄은 지금 테마, 반대 테마, 대표 색 순서
+const themeStyle = computed<CardStyle>(() => (dark.value ? "dark" : "light"));
+const styleOrder = computed<CardStyle[]>(() => [themeStyle.value, themeStyle.value === "dark" ? "light" : "dark", "art"]);
+const pickedStyle = ref<CardStyle | null>(null);
+const cardStyle = computed<CardStyle>(() => pickedStyle.value ?? themeStyle.value);
 const coverVars = computed(() => palette.varsOf(wall.value[0], "surface", scheme.value));
 // 오른쪽 창은 장면과 같은 시드, 변형의 색 체계를 따른다(무대 옆에 다른 색의 창이 붙어 보이지 않게). 곡의 색은 창의 아트와 그 뒤 흐린 배경이 낸다.
 // 표지와 요약은 지금 곡 아트의 색(곡이 없으면 표지 색)
 const STORY_SCHEME_OF: Partial<Record<Variant, StoryScheme>> = { tonalspot: "tonalSpot", vibrant: "vibrant", expressive: "expressive" };
-const dockTint = computed(() => {
-  if (onStage.value) {
-    const roles = storyColors(seedOf(view.value.color), "surface", dark.value, STORY_SCHEME_OF[look.value.variant] ?? "tonalSpot");
-    return Object.fromEntries(Object.entries(roles).map(([name, hex]) => [`--md-${name.replaceAll("_", "-")}`, hex]));
-  }
-  return song.value?.art ? palette.varsOf(song.value.art, "surface", scheme.value) : coverVars.value;
+const sceneTint = computed(() => {
+  const roles = storyColors(seedOf(view.value.color), "surface", dark.value, STORY_SCHEME_OF[look.value.variant] ?? "tonalSpot");
+  return Object.fromEntries(Object.entries(roles).map(([name, hex]) => [`--md-${name.replaceAll("_", "-")}`, hex]));
 });
+const dockTint = computed(() => (onStage.value ? sceneTint.value : song.value?.art ? palette.varsOf(song.value.art, "surface", scheme.value) : coverVars.value));
+/** 공유 메뉴의 색: 나갈 장면의 색을 따른다(요약 페이지도 재생 중인 곡이 아니라 그 페이지의 색) */
+const shareTint = computed(() => (scene.value.kind === "summary" ? sceneTint.value : dockTint.value));
 function seedOf(c: { key: string; art: string | null }): number {
   const got = c.art ? palette.seedFor(c.art) : NaN;
   return Number.isNaN(got) || got === 0 ? seedOfText(c.key) : got;
 }
-function paintAt(v: View, lk: Look): Record<string, string> {
+/** style: 공유 이미지로 고른 배경(없으면 화면 테마를 따른다) */
+function paintAt(v: View, lk: Look, style?: CardStyle): Record<string, string> {
   const c = v.color;
-  const colors: Record<string, string> = { ...stageColors(seedOf(c), lk.variant, dark.value, c.calm) };
-  colors["--day"] = (dark.value ? colors["--hero"] : colors["--accent"]) as string;
+  const night = style ? style === "dark" : dark.value;
+  const colors: Record<string, string> = { ...stageColors(seedOf(c), lk.variant, night, c.calm, style === "art") };
+  colors["--day"] = (night ? colors["--hero"] : colors["--accent"]) as string;
   return v.layout === "hero" ? { ...colors, "--field": colors["--hero"]!, "--motif": colors["--hero-motif"]!, "--motif-2": colors["--hero-motif"]! } : colors;
 }
 const paint = computed(() => paintAt(view.value, look.value));
@@ -547,18 +592,18 @@ const taglineOf = (s: StoryScene) => (s.kind === "pack" ? (text.recapStory.copyO
 
 // 장의 재료(StagePage). 넘어가는 동안 나가는 장은 마지막 재료를 쥐고 있다. 끄는 동안 따라오는 장도 같은 함수로 만들어 손을 떼면 진짜 장과 같은 모습이다
 const instant = ref(false);
-function modelAt(at: number, step: number, opts: { instant: boolean; frozen?: boolean }): PageModel {
+function modelAt(at: number, step: number, opts: { instant: boolean; frozen?: boolean; size?: PageModel["size"]; style?: CardStyle }): PageModel {
   const s = scenes.value[at] ?? scenes.value[0]!;
   const v = viewAt(at, step);
-  const lk = lookAt(v, at);
-  const sized = !footed.value && s.kind !== "pack" && viewAt(at, s.steps - 1).more ? { ...size.value, foot: MORE_FOOT } : size.value;
+  const lk = lookAt(v, at, opts.size ? opts.size.wide : wide.value);
+  const sized = opts.size ?? (!footed.value && s.kind !== "pack" && (viewAt(at, s.steps - 1).more || SHARED.has(s.kind)) ? { ...size.value, foot: MORE_FOOT } : size.value);
   return {
     scene: s,
     index: at,
     inner: step,
     view: v,
     look: lk,
-    paint: paintAt(v, lk),
+    paint: paintAt(v, lk, opts.style),
     size: sized,
     name: short.value,
     packTagline: taglineOf(s),
@@ -574,6 +619,48 @@ function modelAt(at: number, step: number, opts: { instant: boolean; frozen?: bo
   };
 }
 const pageModel = computed<PageModel>(() => modelAt(index.value, inner.value, { instant: instant.value }));
+// 공유 메뉴의 미리보기: 지금 장면의 끝 박자를 나갈 이미지 틀(9:16)에 다시 짠다. 위아래는 누구의 리캡 띠와 서명이 차지한다
+/** 공유 버튼을 다는 장면. 공개하는 장면(3, 2, 1위 곡), 공유하기에 알맞지 않은 장면(멀어진 가수), 모음 페이지가 대신하는 장면(가수 카드, 숨은 주인공이 둘 이상일 때의 하나하나)은 뺀다 */
+const SHARED = new Set<StoryScene["kind"]>(["first", "minutes", "together", "airwaves", "channels", "era", "tuner", "place", "fresh", "met", "roster", "lineup", "rank", "top1", "mixtape", "busiest", "trophies", "mine", "server", "found", "months"]);
+/** at 장면의 beat 박자에 공유 버튼이 있는가(공개가 끝난 뒤) */
+const sharesAt = (at: number, beat: number) => {
+  const s = scenes.value[at];
+  // 숨은 주인공이 한 곡이면 모음 페이지가 없어 그 곡의 장이 공유를 맡는다
+  const lone = s?.kind === "award" && !scenes.value.some((x) => x.kind === "trophies");
+  return Boolean(s && (SHARED.has(s.kind) || lone) && beat >= settleAt(s));
+};
+// 미리보기는 지금 보는 박자(서버와 나는 박자마다 다른 곡을 보인다). 공유 버튼은 공개가 끝난 뒤에만 보여 티저 박자는 오지 않는다
+/**
+ * 공유 메뉴의 장 묶음. 지금 장면과, 그 장면이 모아 보이는 하나하나(숨은 주인공의 상)나 박자마다 다른 장(서버와 나)을 함께 싣는다.
+ * 상위 곡, 1위, 2위, 3위는 장면마다 따로 공유한다.
+ * 장은 나갈 이미지 틀(FRAME)로 다시 짠다. start: 처음 고른 장(지금 보는 것)
+ */
+const shareDeck = computed(() => {
+  const at = index.value;
+  const s = scene.value;
+  const frame = (i: number, beat: number) => modelAt(i, beat, { instant: true, frozen: true, size: { ...size.value, w: FRAME.w, h: FRAME.h, wide: false, zoom: 1, chrome: HEAD_PX, foot: FOOT_PX }, style: cardStyle.value });
+  const name = (i: number) => pageNames.value[i - 1] ?? "";
+  const whole = (ids: number[], start = 0) => ({ models: ids.map((i) => frame(i, scenes.value[i]!.steps - 1)), names: ids.map(name), start });
+  const ids = (pick: (x: StoryScene) => boolean) => scenes.value.flatMap((x, i) => (pick(x) ? [i] : []));
+  if (s.kind === "trophies") return whole([at, ...ids((x) => x.kind === "award")]);
+  if (s.kind === "summary") return { models: null, names: summaryDeck.value.map((_, i, all) => text.recapStory.summary.cardAt(i + 1, all.length)), start: summaryEl.value?.front ?? 0 };
+  if (s.kind === "server" && s.steps > 1) return { models: Array.from({ length: s.steps }, (_, b) => frame(at, b)), names: Array.from({ length: s.steps }, () => name(at)), start: inner.value };
+  return { models: [frame(at, inner.value)], names: [name(at)], start: 0 };
+});
+/** 요약 페이지의 카드(공유 메뉴가 요약 페이지와 같은 카드와 색을 그린다)와 배경 견본(그 배경으로 그린 바탕색. 요약은 결산 카드, 그 밖은 지금 장면) */
+const summaryDeck = computed(() => (recap.data.value ? summaryCards(recap.data.value.recap, extras.value, props.scope === "guild", coverIcon.value) : []));
+const cardPalette = useStoryPalette(() => brandSeed.value);
+const swatches = computed(() => {
+  if (scene.value.kind !== "summary") return Object.fromEntries(CARD_STYLES.map((one) => [one, paintAt(view.value, look.value, one)["--field"]])) as Record<CardStyle, string>;
+  const c = recap.data.value ? recapCardContent(recap.data.value.recap) : null;
+  const art = c
+    ? seedArtOf(
+        c.songs.map((e) => e.thumbnail ?? null),
+        c.extraArts,
+      )
+    : null;
+  return Object.fromEntries(CARD_STYLES.map((one) => [one, cardPalette.cardPaintOf(art, TONE_OF_STYLE[one], cardScheme.value).field])) as Record<CardStyle, string>;
+});
 
 // 지금 까는 곡. 1위 곡 장면은 공개 박자 전에 앞에서 깔던 곡을 잇는다(박자마다의 곡이 앞 박자를 잇는다)
 const clipAt = (at: number, step: number) => clips.value[at]?.[Math.min(step, (clips.value[at]?.length ?? 1) - 1)] ?? null;
@@ -665,6 +752,7 @@ const TEASE_MS = 1200;
 const teaseIn = ref(false);
 const landed = ref(false);
 let landing: ReturnType<typeof setTimeout> | undefined;
+const summaryEl = ref<InstanceType<typeof RecapStorySummary> | null>(null);
 watch(
   [index, pageKey],
   () => {
@@ -697,6 +785,12 @@ watch([index, pageKey], () => {
 });
 
 const sharing = ref(false);
+/** 공유 메뉴를 연 버튼(가운데 창이 그 버튼에서 커져 나온다) */
+const shareFrom = ref<HTMLElement | null>(null);
+function openShare(e: MouseEvent) {
+  shareFrom.value = e.currentTarget as HTMLElement;
+  sharing.value = true;
+}
 const picking = ref(false);
 const switching = ref<"sheet" | "rail" | null>(null);
 useCloseLayer(
@@ -709,9 +803,13 @@ function switchTo(key: string) {
 }
 // 창이 열린 동안 소리를 밀어 둔다
 watch([sharing, picking, switching], ([a, b, c]) => director.duck(Boolean(a || b || c)));
-// 위 진행 막대. 칸 i는 페이지 i+1이고 barAt은 지금까지 찬 칸 수(지금 칸은 박자만큼)다.
+// 위 진행 막대. 칸 i는 챕터 i이고 barAt은 지금까지 찬 칸 수(지금 칸은 챕터 안 페이지와 박자만큼)다.
 // 여러 칸을 건너뛰면 칸들이 동시에 차지 않고 하나로 이어진 막대처럼 앞 칸부터 차례로 차고 빈다(칸마다 지연 시간과 길이를 나눈다)
-const barAt = computed(() => (index.value < 1 ? 0 : index.value - 1 + (inner.value + 1) / (scene.value.steps || 1)));
+const barAt = computed(() => {
+  const c = chapters.value[chapterAt.value];
+  if (index.value < 1 || !c) return 0;
+  return chapterAt.value + (index.value - c.first + (inner.value + 1) / (scene.value.steps || 1)) / c.count;
+});
 const sweep = ref({ from: 0, to: 0 });
 watch(barAt, (to, from) => (sweep.value = { from, to }));
 /** 한 칸 안의 전환은 SWEEP_MS, 건너뛰는 칸마다 SWEEP_PAGE_MS씩 늘고 SWEEP_MAX_MS를 넘지 않는다(ms) */
@@ -894,10 +992,8 @@ function pageIn(el: Element, done: () => void) {
       : [{ transform: `translateY(${fromY}px)` }, { transform: "none" }];
   const run = node.animate(frames, { duration: PAGE_MS, easing: PAGE_EASE });
   if (shade && travel === "back") shade.animate([{ opacity: fromShade }, { opacity: 0 }], { duration: PAGE_MS, easing: PAGE_EASE });
-  run.onfinish = () => {
-    node.style.zIndex = "";
-    done();
-  };
+  // z 순서는 풀지 않는다. 물러나는 장이 한 프레임 늦게 치워지면 그 사이 위로 올라와 깜빡인다(다음 넘김이 다시 정한다)
+  run.onfinish = () => done();
 }
 function pageOut(el: Element, done: () => void) {
   const node = el as HTMLElement;
@@ -914,7 +1010,11 @@ function pageOut(el: Element, done: () => void) {
   const run = node.animate(frames, { duration: PAGE_MS, easing: PAGE_EASE, fill: "forwards" });
   if (shade && travel === "next") shade.animate([{ opacity: fromShade }, { opacity: SHADE }], { duration: PAGE_MS, easing: PAGE_EASE, fill: "forwards" });
   if (travel === "next") receding = { run, from: fromY, to: -PARALLAX * h, shade: fromShade };
-  run.onfinish = () => done();
+  run.onfinish = () => {
+    // 다 물러난 장은 Vue가 떼어 낸다. 붙잡아 두면 떼어 낸 장의 DOM이 다음 넘김까지 메모리에 남는다
+    if (receding?.run === run) receding = null;
+    done();
+  };
 }
 // 물러나는 장의 움직임: 앞으로 넘기면 새 장 밑으로 가라앉고, 뒤로 넘기면 아래로 빠진다. 움직이던 장(pose)은 그 자리에서 시작한다
 function outFrames(pose: ReturnType<typeof poseNow>, h: number, near: number): { frames: Keyframe[]; fromY: number } {
@@ -927,6 +1027,10 @@ function outFrames(pose: ReturnType<typeof poseNow>, h: number, near: number): {
 function jump(at: number) {
   if (at === index.value || index.value === 0) return;
   go(at - index.value);
+}
+function jumpChapter(i: number) {
+  const c = chapters.value[i];
+  if (c && i !== chapterAt.value) jump(c.first);
 }
 // 개발 서버의 테스트 순회용: 장면 종류로 옮기기(n: 그 종류의 몇 번째), 지금 장면 목록
 if (import.meta.env.DEV) {
@@ -1131,8 +1235,16 @@ function releaseY(was: NonNullable<typeof press>, dy: number) {
 }
 /** 이 박자의 공개를 끝 모습으로 건너뛴다. 팩은 누르기를 직접 받아 열리는 움직임을 서두른다 */
 function skip() {
-  if (index.value === 0 || ready.value || instant.value || still.value || scene.value.kind === "pack" || scene.value.kind === "summary") return;
+  if (scene.value.kind === "summary") return skipShot();
+  if (index.value === 0 || ready.value || instant.value || still.value || scene.value.kind === "pack") return;
   instant.value = true;
+}
+// 요약은 머리 문장과 찍기를 건너뛰고 카드가 놓인 모습으로 간다
+function skipShot() {
+  if (still.value || !summaryEl.value) return;
+  clearTimeout(landing);
+  summaryEl.value.finish();
+  landed.value = true;
 }
 function swallowClick(e: MouseEvent) {
   if (!swiped) return;
@@ -1240,6 +1352,41 @@ function leave(to: "close" | "details") {
 /* 다음 버튼: 띠 글자색을 옅게 깐 동그라미. 재촉할 때는 버튼을 그대로 두고 화살표만 넘기는 쪽(아래)으로 두 번 까딱거린다 */
 .next-button {
   background: color-mix(in oklab, currentColor 16%, transparent);
+}
+/* 공유 버튼은 장면의 강조색으로 채운다(다음 버튼보다 앞선 조작). 장 안에 있어 장을 넘기면 장과 함께 들어오고 나간다.
+   공개가 끝나며 나타날 때는 조금 아래에서 떠오르며 서서히, 장 안에서 사라질 때는 빨리 흐려진다.
+   motion-press 의 transition 을 덮으므로 누름의 scale 도 여기 함께 둔다. 가로 가운데 맞춤이 translate 를 쓰므로 떠오름은 transform 으로 */
+.share-button {
+  background: var(--accent, var(--md-primary));
+  color: var(--on-accent, var(--md-on-primary));
+  transition:
+    scale 390ms var(--ease-spring-fast),
+    background-color 300ms var(--ease-effects),
+    color 300ms var(--ease-effects),
+    opacity 160ms var(--ease-effects);
+}
+/* 1위 공개처럼 바탕이 강조색인 박자에서는 강조색 버튼이 묻혀 바탕 위 글자색으로 채운다 */
+.share-button.on-hero {
+  background: var(--on-hero);
+  color: var(--hero);
+}
+.share-button.share-pop-enter-active {
+  transition:
+    scale 390ms var(--ease-spring-fast),
+    opacity 600ms var(--ease-effects),
+    transform 700ms var(--ease-spring);
+}
+.share-pop-enter-from {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.share-pop-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-pop-enter-from {
+    transform: none;
+  }
 }
 .next-button.nudge > * {
   animation: nudge 900ms cubic-bezier(0.3, 0, 0.2, 1);

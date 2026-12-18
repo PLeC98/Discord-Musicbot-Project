@@ -1,0 +1,342 @@
+<!-- SPDX-FileCopyrightText: 2026 PLeC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<!-- 공유 메뉴의 카드 묶음. 공유할 장(미리보기)을 가운데 한 장에 양옆이 비치는 넘기기로 놓고 하나를 고른다(pick).
+     장은 models를 미리보기 틀(StorySharePreview)로 그리고, models가 없으면 card 슬롯(index)에 맡긴다(폭을 정한 컨테이너 안이라 cqw로 크기를 재는 카드를 넣는다).
+     손가락이나 터치패드로 밀거나 화살표(arrows), 옆 장 누르기, ←/→, 마우스 휠로 넘기고 가운데 온 장이 골라진다. 한 장이면 가운데 둔다.
+     장마다 이미지를 만드는 동안은 장 자리를 그 장에서 잰 스켈레톤으로 덮고, 못 만들면 그 자리에 다시 만들기(retry)를 둔다(made). 이미지는 부르는 쪽이 cardAt의 장을 stash에 복제해 뜬다 -->
+<template>
+  <div class="relative" @wheel="onWheel">
+    <div
+      ref="scroller"
+      role="listbox"
+      aria-orientation="horizontal"
+      :aria-label="label"
+      class="deck flex overflow-x-auto overscroll-x-contain touch-pan-x [scrollbar-width:none]"
+      :class="one ? 'justify-center' : flow ? 'snap-none' : 'snap-x snap-mandatory'"
+      :style="{ gap: `${GAP_PX}px`, paddingInline: one ? '0px' : `calc(50% - ${cardW / 2}px)`, paddingTop: `${PAD_Y_PX + SHADOW_UP_PX}px`, paddingBottom: `${PAD_Y_PX + SHADOW_DOWN_PX}px`, marginBlock: `-${SHADOW_UP_PX}px -${SHADOW_DOWN_PX}px` }"
+      data-deck
+      @scroll.passive="onScroll"
+      @scrollend="onScrollEnd"
+      @pointerdown="heading = null"
+      @keydown="onKey"
+    >
+      <div v-for="(name, i) in names" :key="i" role="option" :aria-selected="i === pick" :aria-label="name" :aria-busy="made[i] === 'making' || undefined" :tabindex="i === pick ? 0 : -1" class="deck-card relative shrink-0 snap-center rounded-(--r-inner) outline-offset-4" :class="{ 'cursor-pointer': !one }" @click="choose(i)">
+        <StorySharePreview v-if="models" class="pointer-events-none" :model="models[i]!" :scale="scale" :title="title" :period="period" :icon="icon" :brand="brand" :brand-art="brandArt" />
+        <div v-else class="@container pointer-events-none" :style="{ width: `${cardW}px` }"><slot name="card" :index="i" /></div>
+        <Transition name="made">
+          <!-- 만드는 중: 밑에 그려 둔 장에서 잰 자리(판, 그림, 글줄)에 뼈대를 둔다. 재기 전에는 장 모양만 -->
+          <div v-if="made[i] === 'making'" class="skeleton absolute inset-0 overflow-hidden bg-surface-container-highest" :style="{ borderRadius: radius }" :aria-label="T.making" role="img">
+            <span v-for="(b, k) in bones[i] ?? []" :key="k" class="bone" :class="{ panel: b.panel }" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, borderRadius: b.r }"></span>
+          </div>
+          <div v-else-if="made[i] === 'failed'" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center bg-surface-container-highest text-on-surface-variant" :style="{ borderRadius: radius }">
+            <Icon name="error" :size="24" />
+            <p class="text-xs">{{ T.failed }}</p>
+            <button type="button" class="tap h-8 px-3 rounded-full bg-secondary-container text-on-secondary-container text-xs font-medium cursor-pointer" @click.stop="emit('retry', i)">{{ T.retry }}</button>
+          </div>
+        </Transition>
+      </div>
+    </div>
+    <template v-if="!one">
+      <button v-if="arrows" type="button" :class="iconButton(40, 'tonal')" class="absolute left-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === 0" :aria-label="S.prev" @click="choose(pick - 1)"><Icon name="chevron_left" /></button>
+      <button v-if="arrows" type="button" :class="iconButton(40, 'tonal')" class="absolute right-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === names.length - 1" :aria-label="S.next" @click="choose(pick + 1)"><Icon name="chevron_right" /></button>
+    </template>
+    <div v-if="!one" class="relative flex justify-center gap-1.5 pt-1" aria-hidden="true">
+      <span v-for="(_, i) in names" :key="i" class="dot h-1.5 rounded-full" :class="i === pick ? 'w-4 bg-on-surface' : 'w-1.5 bg-on-surface/30'"></span>
+    </div>
+    <!-- 이미지를 뜰 때 장의 복제를 잠깐 두는 화면 밖 자리(장과 같은 색 체계 아래) -->
+    <div ref="stash" class="pointer-events-none fixed left-0 top-0 size-0 overflow-hidden" aria-hidden="true" inert></div>
+  </div>
+</template>
+
+<script lang="ts">
+/** 장 하나의 이미지 형편: 만드는 중, 다 만듦, 못 만듦 */
+export type Made = "making" | "ready" | "failed";
+</script>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import Icon from "./BaseIcon.vue";
+import StorySharePreview, { FRAME } from "./StorySharePreview.vue";
+import type { PageModel } from "./stage/StagePage.vue";
+import { iconButton } from "../utils/icon-button.ts";
+import { text } from "../text/index.ts";
+const S = text.listeningRecap.story;
+const T = text.recapStory.frame.share;
+
+/**
+ * models: 공유할 장들(FRAME 크기로 짠 것, null이면 card 슬롯이 그린다), names: 장마다 읽어 줄 이름(장 수도 정한다), scale: 장을 줄이는 배율,
+ * made: 장마다 이미지를 만든 형편(없으면 만드는 중으로 본다), arrows: 넘기기에 화살표를 둘지(마우스로 쓰는 창), label: 묶음 이름. 나머지는 미리보기의 위아래 띠
+ */
+const props = defineProps<{ models: PageModel[] | null; names: string[]; made: Made[]; scale: number; arrows: boolean; label: string; title: string; period: string; icon: string | null; brand: string; brandArt: string | null }>();
+const pick = defineModel<number>("pick", { required: true });
+/** retry: 못 만든 장을 다시 만든다 */
+const emit = defineEmits<{ retry: [number] }>();
+
+/** 장 사이(px)와 위아래 여백(px, 고른 장의 테두리가 잘리지 않게) */
+const GAP_PX = 16;
+const PAD_Y_PX = 6;
+// 가로 스크롤 상자는 세로로도 잘라서 장의 그림자(StorySharePreview, 아래로 6px 밀고 20px 번짐)가 잘린다.
+// 그림자만큼 안쪽 여백을 더하고 같은 만큼 바깥을 당겨 자리는 그대로 둔다
+const SHADOW_UP_PX = 14;
+const SHADOW_DOWN_PX = 26;
+const one = computed(() => props.names.length < 2);
+const cardW = computed(() => FRAME.w * props.scale);
+// 덮개의 모서리: 미리보기 틀은 --r-inner, 요약 카드(card 슬롯)는 폭의 56/1080
+const radius = computed(() => (props.models ? "var(--r-inner)" : `${(cardW.value * 56) / 1080}px`));
+const step = computed(() => cardW.value + GAP_PX);
+const scroller = ref<HTMLElement | null>(null);
+const stash = ref<HTMLElement | null>(null);
+/** cardAt: i번째 장(이미지를 뜰 대상), stash: 복제를 둘 자리 */
+defineExpose({ cardAt: (i: number) => scroller.value?.querySelectorAll<HTMLElement>("[role=option]")[i] ?? null, stash });
+
+// 넘기기: 가운데 온 장이 골라진다. 고르면(화살표, 점, 옆 장 누르기, 휠) 그 장을 가운데로 민다.
+// 미는 동안(heading)은 지나가는 장을 고르지 않는다. 휠을 빨리 굴리면 다음 칸이 그 지나가는 장에서 세어진다
+const heading = ref<number | null>(null);
+function onScroll() {
+  const el = scroller.value;
+  if (!el || one.value) return;
+  const at = Math.round(el.scrollLeft / step.value);
+  if (heading.value !== null) {
+    if (at === heading.value) heading.value = null;
+    return;
+  }
+  if (at !== pick.value && at >= 0 && at < props.names.length) pick.value = at;
+}
+function choose(i: number, focus = true) {
+  if (i < 0 || i >= props.names.length) return;
+  pick.value = i;
+  // 이미 그 자리면 스크롤이 일지 않아 heading을 풀어 줄 일도 없다
+  if (scroller.value && Math.round(scroller.value.scrollLeft / step.value) !== i) heading.value = i;
+  scroller.value?.scrollTo({ left: i * step.value, behavior: "smooth" });
+  if (focus) scroller.value?.querySelectorAll<HTMLElement>("[role=option]")[i]?.focus({ preventScroll: true });
+}
+
+// 휠: 마우스 휠은 세로든 가로(틸트)든 한 칸 누르면 한 장이다. 틸트는 누르고 있는 동안 값을 되풀이해 보내서 브라우저에 맡기면
+// 짧게 눌러도 두 장씩 넘어간다. 그래서 되풀이가 HOLD_MS를 넘겨 이어질 때만 누르고 있다고 보고 스냅을 끈 채 일정한 속도로 흘리다가,
+// 값이 끊기면 가던 쪽의 다음 장에 내려놓는다. 세로 마우스 휠은 칸마다 한 장, 터치패드는 가로는 브라우저 스크롤과 스냅에 맡기고
+// 세로 밀기는 관성으로 이어 오는 값까지 한 장이다
+const NOTCH_PX = 50; // 한 번에 이보다 크게 오면 마우스 휠로 본다(터치패드는 몇 px씩 잘게 온다)
+const SWIPE_PX = 40; // 터치패드 세로 밀기가 이만큼 모이면 넘긴다
+const ROLL_IDLE_MS = 200; // 이만큼 값이 오지 않으면 굴림, 누름, 밀기가 끝났다고 본다
+const HOLD_MS = 300; // 틸트 값이 이보다 오래 이어지면 누르고 있다고 본다
+const FLOW_CARDS_PER_S = 3; // 누르고 있을 때 흐르는 빠르기(초당 장 수)
+let rollStart = -Infinity;
+let rollLast = -Infinity;
+let swipeSum = 0;
+let swipeDone = false;
+/** 틸트를 누르고 있어 흐르는 중(run), 손을 떼어 다음 장에 내려놓는 중(land) */
+const flow = ref<"run" | "land" | null>(null);
+let flowDir = 0;
+let flowAt = 0;
+function onWheel(e: WheelEvent) {
+  if (one.value || e.ctrlKey) return;
+  const across = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+  const d = across ? e.deltaX : e.deltaY;
+  const notch = e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL || Math.abs(d) >= NOTCH_PX;
+  if (across && !notch) return;
+  e.preventDefault();
+  const fresh = e.timeStamp - rollLast > ROLL_IDLE_MS;
+  rollLast = e.timeStamp;
+  const from = heading.value ?? pick.value;
+  if (!across && notch) return choose(from + Math.sign(d), false);
+  if (fresh) {
+    rollStart = e.timeStamp;
+    swipeSum = 0;
+    swipeDone = false;
+  }
+  if (across) return fresh ? choose(from + Math.sign(d), false) : holdFlow(e.timeStamp, d);
+  swipeSum += d;
+  if (swipeDone || Math.abs(swipeSum) < SWIPE_PX) return;
+  swipeDone = true;
+  choose(from + Math.sign(swipeSum), false);
+}
+// 틸트를 HOLD_MS 넘게 누르고 있으면 흐르기 시작한다
+function holdFlow(at: number, d: number) {
+  if (flow.value === "run" || at - rollStart <= HOLD_MS) return;
+  flow.value = "run";
+  flowDir = Math.sign(d);
+  flowAt = performance.now();
+  heading.value = null;
+  requestAnimationFrame(flowFrame);
+}
+function flowFrame(t: number) {
+  const el = scroller.value;
+  if (!el || flow.value !== "run") return;
+  if (t - rollLast > ROLL_IDLE_MS) {
+    // 손을 뗐다: 가던 쪽의 다음 장에 내려놓고, 다 가면 스냅을 다시 켠다(onScrollEnd). 가는 동안 스냅을 켜면 가까운 장으로 되돌아간다
+    flow.value = "land";
+    const at = el.scrollLeft / step.value;
+    const to = Math.min(props.names.length - 1, Math.max(0, flowDir > 0 ? Math.ceil(at - 0.05) : Math.floor(at + 0.05)));
+    choose(to, false);
+    if (heading.value === null) flow.value = null;
+    return;
+  }
+  el.scrollLeft += (flowDir * FLOW_CARDS_PER_S * step.value * (t - flowAt)) / 1000;
+  flowAt = t;
+  requestAnimationFrame(flowFrame);
+}
+function onScrollEnd() {
+  if (flow.value === "run") return;
+  heading.value = null;
+  flow.value = null;
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  choose(pick.value + (e.key === "ArrowRight" ? 1 : -1));
+}
+// 스켈레톤의 뼈대: 만드는 동안 덮개 밑에 그려진 장을 재서 판(바탕색이 있는 칸), 그림, 글줄 자리를 장에 대한 비율(%)로 둔다.
+// 장마다 짜임이 달라 정해 둔 모양으로는 실제 장과 어긋난다
+type Bone = { x: number; y: number; w: number; h: number; r: string; panel: boolean };
+const BONES_MAX = 160; // 장 하나의 뼈대 수 상한(목록이 긴 장에서 덮개가 무거워지지 않게)
+const bones = ref<Array<Bone[] | undefined>>([]);
+const SVG_BONE_MAX = 0.015; // 뼈대로 두는 svg의 상한(장 넓이에 대한 비율)
+const PICTURE = new Set(["IMG", "svg", "CANVAS", "VIDEO", "PICTURE"]);
+type Clip = { left: number; top: number; right: number; bottom: number };
+// 장(box) 안의 칸 r을 clip으로 자른 뼈대(장에 대한 %). 너무 작으면 null. hScale: 높이를 줄이는 비율(글줄은 글자 높이만큼)
+function boneIn(box: DOMRect, r: DOMRect, clip: Clip, { panel, radius, hScale = 1 }: { panel: boolean; radius: string; hScale?: number }): Bone | null {
+  const x0 = Math.max(r.left, clip.left);
+  const x1 = Math.min(r.right, clip.right);
+  const h = r.height * hScale;
+  const y0 = Math.max(r.top + (r.height - h) / 2, clip.top);
+  const y1 = Math.min(r.top + (r.height + h) / 2, clip.bottom);
+  if (x1 - x0 < 3 || y1 - y0 < 2) return null;
+  return { x: ((x0 - box.left) / box.width) * 100, y: ((y0 - box.top) / box.height) * 100, w: ((x1 - x0) / box.width) * 100, h: ((y1 - y0) / box.height) * 100, r: radius, panel };
+}
+// 모서리는 칸 크기에 대한 비율로 옮긴다. 미리보기는 줄이고(scale, zoom) 그려서 px를 그대로 쓰면 뼈대 모서리가 커진다
+function roundOf(el: Element, radius: string) {
+  if (radius.endsWith("%")) return radius.split(" ")[0]!;
+  const px = parseFloat(radius);
+  const w = el instanceof HTMLElement ? el.offsetWidth : 0;
+  const h = el instanceof HTMLElement ? el.offsetHeight : 0;
+  return px > 0 && w > 0 && h > 0 ? `${Math.min(50, (px / w) * 100)}% / ${Math.min(50, (px / h) * 100)}%` : "0";
+}
+// 장 전체를 덮는 바탕(무늬, 테두리 면)은 덮개 바탕이 대신한다
+const wholeOf = (box: DOMRect, r: DOMRect) => r.width * r.height > box.width * box.height * 0.85;
+const isPicture = (box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect) => PICTURE.has(el.tagName) || (look.backgroundImage.startsWith("url(") && !wholeOf(box, r));
+function pictureBone(box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Bone | null {
+  // 큰 svg는 무늬, 장식이라 두지 않는다(아이콘 크기만 뼈대로)
+  const decor = el.tagName === "svg" && r.width * r.height > box.width * box.height * SVG_BONE_MAX;
+  if (wholeOf(box, r) || decor) return null;
+  const own = parseFloat(look.borderRadius) > 0;
+  const holder = own ? el : (el.parentElement ?? el);
+  return boneIn(box, r, clip, { panel: false, radius: roundOf(holder, own ? look.borderRadius : getComputedStyle(holder).borderRadius) });
+}
+function panelBone(box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Bone | null {
+  const paint = look.backgroundColor;
+  if (wholeOf(box, r) || paint === "transparent" || /,\s*0\)$/.test(paint) || r.width * r.height <= box.width * box.height * 0.01) return null;
+  return boneIn(box, r, clip, { panel: true, radius: roundOf(el, look.borderRadius) });
+}
+// 잘라 보이는 칸(굴러가는 숫자 띠, 넘치는 그림) 밖의 글과 그림은 뼈대로 두지 않는다. 남는 자리가 없으면 null
+function innerClip(look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Clip | null {
+  const inner = look.overflowX === "visible" && look.overflowY === "visible" ? clip : { left: Math.max(clip.left, r.left), top: Math.max(clip.top, r.top), right: Math.min(clip.right, r.right), bottom: Math.min(clip.bottom, r.bottom) };
+  return inner.right - inner.left < 2 || inner.bottom - inner.top < 2 ? null : inner;
+}
+function textBones(box: DOMRect, node: Node, clip: Clip): Bone[] {
+  if (!node.textContent?.trim()) return [];
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()].map((line) => boneIn(box, line, clip, { panel: false, radius: "9999px", hScale: 0.62 })).filter((b): b is Bone => b !== null);
+}
+function boneOf(card: HTMLElement): Bone[] {
+  const box = card.getBoundingClientRect();
+  if (box.width < 1 || box.height < 1) return [];
+  const out: Bone[] = [];
+  const add = (b: Bone | null) => b && out.push(b);
+  const walk = (el: Element, clip: Clip) => {
+    if (out.length >= BONES_MAX) return;
+    const look = getComputedStyle(el);
+    // 보이는지는 장 안에서만 따진다(checkVisibility는 열리며 흐려져 있는 공유 창의 투명도까지 본다)
+    if (look.opacity === "0") return;
+    const r = el.getBoundingClientRect();
+    const shown = look.visibility === "visible";
+    if (isPicture(box, el, look, r)) {
+      if (shown) add(pictureBone(box, el, look, r, clip));
+      return;
+    }
+    if (shown) add(panelBone(box, el, look, r, clip));
+    const inner = innerClip(look, r, clip);
+    if (!inner) return;
+    for (const node of el.childNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE) walk(node as Element, inner);
+      else if (shown && node.nodeType === Node.TEXT_NODE) out.push(...textBones(box, node, inner));
+    }
+  };
+  walk(card, box);
+  return out.slice(0, BONES_MAX);
+}
+async function measure(i: number) {
+  const card = scroller.value?.querySelectorAll<HTMLElement>("[role=option]")[i]?.firstElementChild as HTMLElement | null | undefined;
+  if (!card) return;
+  await document.fonts.ready;
+  // 장은 덮개 밑이라 등장 움직임을 끝 상태로 보내도 보이지 않는다(기다리면 이미지가 먼저 나와 뼈대를 못 보인다)
+  for (const a of card.getAnimations({ subtree: true })) if (Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)) a.finish();
+  await new Promise(requestAnimationFrame);
+  bones.value[i] = boneOf(card);
+}
+watch(
+  () => props.made.map((m, i) => (m === "making" && !bones.value[i] ? i : -1)).filter((i) => i >= 0),
+  (todo) => nextTick(() => todo.forEach((i) => void measure(i))),
+  { immediate: true },
+);
+
+// 처음 열 때와 장 크기가 바뀔 때는 고른 장으로 바로 옮긴다
+function settle() {
+  const el = scroller.value;
+  if (el) el.scrollLeft = pick.value * step.value;
+}
+onMounted(settle);
+watch(
+  () => [props.scale, props.names.length],
+  () => nextTick(settle),
+);
+</script>
+
+<style scoped>
+.deck::-webkit-scrollbar {
+  display: none;
+}
+.deck-card:focus-visible {
+  outline: 2px solid var(--md-on-surface);
+}
+/* 스켈레톤: 뼈대는 글자색을 옅게, 그 위로 빛이 왼쪽에서 오른쪽으로 지나간다(움직임 줄이기면 멈춘 뼈대만) */
+.bone {
+  position: absolute;
+  background: color-mix(in srgb, var(--md-on-surface) 9%, transparent);
+}
+.bone.panel {
+  background: color-mix(in srgb, var(--md-on-surface) 4%, transparent);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--md-on-surface) 7%, transparent) 50%, transparent 70%);
+  translate: -100% 0;
+  animation: shimmer 1.4s var(--ease-effects, ease-in-out) infinite;
+}
+@keyframes shimmer {
+  to {
+    translate: 100% 0;
+  }
+}
+/* 다 만들면 덮개가 걷힌다 */
+.made-leave-active {
+  transition: opacity 200ms var(--ease-effects);
+}
+.made-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+.dot {
+  transition:
+    width 460ms var(--ease-spring),
+    background-color 250ms var(--ease-effects);
+}
+</style>

@@ -37,7 +37,5 @@ function storyScheme(key: string): StoryScheme {
 /** 리캡 주인과 기간의 키. scope는 guild나 me, owner는 서버 id(서버 리캡)나 사람 id(내 리캡), period는 기간 키(recapKey) */
 const lookKey = (scope: string, owner: string, period: string) => `${scope}:${owner}:${period}`;
 
-const isCardStyle = (value: unknown): value is CardStyle => typeof value === "string" && (CARD_STYLES as readonly string[]).includes(value);
-
-export { CARD_STYLES, TONE_OF_STYLE, storyScheme, lookKey, isCardStyle };
+export { CARD_STYLES, TONE_OF_STYLE, storyScheme, lookKey };
 export type { CardStyle };

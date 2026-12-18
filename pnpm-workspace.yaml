@@ -27,3 +27,8 @@ overrides:
   undici: ~6.29.1
   "@discordjs/opus": "-"
   ffmpeg-static: "-"
+
+# 대시보드는 snapdom의 라이브러리만 쓴다. 패키지에 든 AI 도구용 skills는 저장소에 깔지 않는다
+permissions:
+  "@zumer/snapdom":
+    skills: false

@@ -63,6 +63,8 @@ export type StoryScene = { art: string | null; tintKey: string; clip: string | n
   | { kind: "corner"; corner: Corner }
   /** 가수 카드 팩. 박자: 닫힘, 5위부터 1위. heard: 기간에 들은 가수 수 */
   | { kind: "pack"; cards: PackCard[]; heard: number; share: number }
+  /** 가수 팩을 다 넘긴 뒤 다섯 명을 한 장에 모은 상위 가수(1위부터). share: 1위 가수가 들은 시간에서 차지한 몫 */
+  | { kind: "roster"; cards: PackCard[]; share: number }
   /** 매달 1위 가수(연 리캡). top: 한 해 1위 가수 이름 */
   | { kind: "months"; months: Card<"artistMonths">["months"]; top: string | null; wins: number; overall: string | null }
   /** 가수에서 곡으로 넘어가는 장. count: 기간에 들은 서로 다른 곡 수, share: 상위 세 곡이 재생에서 차지한 몫, arts: 들은 곡의 그림(1위 곡, 2위, 3위 곡은 뺐다) */
@@ -74,6 +76,8 @@ export type StoryScene = { art: string | null; tintKey: string; clip: string | n
   | { kind: "top1"; card: Card<"topSong">; race: RecapEntry[]; days: number[]; decoys: string[]; start: number; elapsed: number }
   | { kind: "busiest"; card: Card<"busiest"> }
   | { kind: "award"; award: Award }
+  /** 숨은 주인공(상)을 다 본 뒤 그 곡들을 한 장에 모은 것(둘 이상일 때) */
+  | { kind: "trophies"; awards: Award[] }
   /** 상위 곡의 순위표(1위 공개 뒤). marks: 줄마다 순위표 표기 */
   | { kind: "mixtape"; entries: RankedEntry[]; marks: ChartMark[] }
   | { kind: "summary"; card: Card<"summary"> }
@@ -146,15 +150,16 @@ type Key = string | null | undefined;
 
 // 장면마다 깔 곡과 그림을 고르는 도구. 1위 곡은 공개 전 장면에 나오지 않고, 2위, 3위 곡은 그 장면 전에 들리지 않는다
 function toolsOf(b: Base) {
-  const { input, top, topKey, topThumb, topSong, songs, others, podiumSongs, extras } = b;
+  const { input, top, topKey, topSong, songs, others, podiumSongs, extras } = b;
   const { playable, songOf } = input;
   const [second, third] = others;
+  const more = (key: Key) => (key ? (extras?.more.artists.find((r) => r.key === key)?.song ?? null) : null);
   const notTop = (e: RecapEntry) => e.key !== topKey && !(e.keys.length && top?.entry.keys.some((k) => e.keys.includes(k)));
-  // 가수의 그림은 그 가수 곡의 그림(오랫동안 들은 곡부터). 시상대 곡의 그림은 공개 전이라 건너뛴다
+  // 가수의 그림은 그 가수 곡의 그림(오래 들은 곡부터). 가수 장면은 순위 공개 뒤라 시상대 곡의 그림도 쓴다
   const artistArt = (e: RecapEntry): string | null => {
     const f = extras?.artists[e.key];
     const theirs = songs.filter((x) => e.title && x.artists.includes(e.title)).map((x) => x.thumbnail);
-    return [f?.top?.thumbnail, ...(f?.arts ?? []), e.thumbnail, ...theirs].find((a): a is string => Boolean(a) && a !== topThumb && a !== second?.thumbnail && a !== third?.thumbnail) ?? null;
+    return [f?.top?.thumbnail, ...(f?.arts ?? []), e.thumbnail, ...theirs].find((a): a is string => Boolean(a)) ?? null;
   };
   const can = (...keys: Keys) => keys.find((k): k is string => Boolean(k && playable.has(k) && k !== topKey && (topSong === null || songOf(k) !== topSong)));
   // 장면이 가리키는 곡, 가수의 소리가 없으면 조용히 둔다(앞 곡을 이으면 화면의 이름과 들리는 곡이 어긋난다)
@@ -169,7 +174,6 @@ function toolsOf(b: Base) {
   return {
     notTop,
     artistArt,
-    hideThumb: (e: RecapEntry) => ({ ...e, thumbnail: artistArt(e) }),
     can,
     own,
     ownTop,
@@ -177,7 +181,10 @@ function toolsOf(b: Base) {
     // 장면, 박자에 깔 곡: 구간이 없으면 조용히 두지 않고 앞의 곡을 잇는다
     keep: (...keys: Keys) => own(...keys) ?? undefined,
     keepTop: (key: Key) => ownTop(key) ?? undefined,
-    // 곡이 주제가 아닌 장면(가수, 장르, 연대)에 깔 곡: 시상대 곡이면 앞 곡을 잇는다
+    // 순위 공개 뒤의 가수 장면에 깔 그 가수의 곡: 가수 줄의 소리(다른 줄이 쓰지 않은 곡), 더 보기 줄의 곡, 가장 오래 들은 곡 순서.
+    // 가수 줄의 소리는 1위 곡을 받지 못하므로(공개 전 장면을 위한 서버 규칙), 1위 곡뿐인 가수는 가장 오래 들은 곡에서 찾는다
+    artistSong: (key: Key) => ownTop(key) ?? ownTop(more(key)) ?? ownTop(key ? extras?.artists[key]?.top?.key : null) ?? undefined,
+    // 곡이 주제가 아닌 공개 전 장면(장르, 연대)에 깔 곡: 시상대 곡이면 앞 곡을 잇는다
     keepPre: (key: Key) => pre(key) ?? undefined,
     // 더 보기 줄의 곡 중 이 장면에서 들려줘도 되는 것만 남긴다. 못 들려주는 곡의 그림도 함께 뺀다(곡 그림이 가수, 채널의 그림이다)
     moreOf: (rows: MoreRow[] | undefined, ok: (key: string | null) => string | null, art = false): MoreRow[] => (rows ?? []).map((r) => ({ ...r, song: ok(r.song), thumbnail: art && !ok(r.song) ? null : r.thumbnail })),
@@ -199,13 +206,15 @@ export function storyScenes(chapters: RecapChapter[], extras: RecapExtras | null
   const out: StoryScene[] = [{ kind: "cover", art: null, tintKey: "cover", clip: null, steps: 1 }];
   const late: StoryScene[] = [];
   openingScenes(p, out, late);
-  socialScenes(p, out);
-  const met = tasteScenes(p, out);
-  cornerScenes(p, out);
-  artistScenes(p, out, met);
+  tasteScenes(p, out);
+  findScenes(p, out);
   rankScenes(p, out);
   out.push(...late);
-  closingScenes(p, out);
+  awardScenes(p, out);
+  artistScenes(p, out);
+  socialScenes(p, out);
+  const summary = find(p.cards, "summary");
+  if (summary) out.push({ kind: "summary", card: summary, art: p.topThumb, tintKey: "summary", clip: undefined, steps: 1 });
   poolClips(out, extras?.wall ?? [], input.index, (key) => Boolean(p.can(key)), [p.others[0]?.key, p.others[1]?.key]);
   return out;
 }
@@ -242,49 +251,61 @@ function milestoneScenes(p: Plan, out: StoryScene[], late: StoryScene[]): void {
   if (after.length) late.push({ kind: "milestones", items: after, late: true, art: topThumb, tintKey: topKey ?? "milestones", clip: p.keepTop(topKey), steps: after.length + 1, tease: true });
 }
 
-// 함께, 서버, 봇
+// 함께, 붐빈 날, 서버, 봇. 순위 공개 뒤라 1위 곡도 그대로 튼다
 function socialScenes(p: Plan, out: StoryScene[]): void {
   const { cards, input } = p;
-  const guild = input.guild;
   const together = find(cards, "together");
   if (together) out.push({ kind: "together", card: together, art: null, tintKey: `together:${input.index}`, clip: undefined, steps: 2, tease: true, flow: true });
-  const mine = entriesOf(find(cards, "mine")).filter(p.notTop);
-  if (!guild && mine.length >= 3) out.push({ kind: "mine", entries: mine, dj: find(cards, "personality")?.metrics.dj ?? null, art: mine[0]?.thumbnail ?? null, tintKey: mine[0]?.key ?? "mine", clip: p.keep(mine[0]?.key), steps: 1, listen: mine.map((e) => p.pre(e.key)) });
-  if (!guild) meScenes(p, out);
+  const busiest = find(cards, "busiest");
+  if (busiest) out.push(busiestScene(p, busiest));
+  if (input.guild) return;
+  const mine = entriesOf(find(cards, "mine"));
+  if (mine.length >= 3) out.push(mineScene(p, mine));
+  meScenes(p, out);
+}
+
+function busiestScene(p: Plan, card: Card<"busiest">): StoryScene {
+  const song = card.song;
+  return { kind: "busiest", card, art: song?.thumbnail ?? null, tintKey: song?.key ?? "busiest", clip: p.keepTop(song?.key), steps: 1 };
+}
+
+function mineScene(p: Plan, mine: RecapEntry[]): StoryScene {
+  const first = mine[0];
+  return { kind: "mine", entries: mine, dj: find(p.cards, "personality")?.metrics.dj ?? null, art: first?.thumbnail ?? null, tintKey: first?.key ?? "mine", clip: p.keepTop(first?.key), steps: 1, listen: mine.map((e) => p.ownTop(e.key)) };
 }
 
 // 내 리캡만: 서버 안의 나, 자동재생이 찾아 준 곡
 function meScenes(p: Plan, out: StoryScene[]): void {
-  const { extras, topKey } = p;
+  const { extras } = p;
   const server = extras?.server;
   if (server && (server.missed.length || server.overlap)) {
     const missed = server.missed[0];
-    out.push({ kind: "server", server, art: missed?.thumbnail ?? null, tintKey: missed?.key ?? "server", clip: p.keep(missed?.key), steps: server.missed.length ? 2 : 1 });
+    out.push({ kind: "server", server, art: missed?.thumbnail ?? null, tintKey: missed?.key ?? "server", clip: p.keepTop(missed?.key), steps: server.missed.length ? 2 : 1 });
   }
   const found = extras?.found;
-  if (found && found.key !== topKey) out.push({ kind: "found", found, art: found.thumbnail, tintKey: found.key, clip: p.keep(found.key), steps: 1 });
+  if (found) out.push({ kind: "found", found, art: found.thumbnail, tintKey: found.key, clip: p.keepTop(found.key), steps: 1 });
 }
 
-// 취향: 처음 들은 곡, 장르, 연대, 방송, 채널, 한 번만, 새 가수, 성향, 멀어진 가수(서버는 방송, 채널부터). 새 가수 줄을 돌려준다(팩이 쓴다)
-function tasteScenes(p: Plan, out: StoryScene[]): RecapEntry[] {
-  const met = entriesOf(find(p.cards, "newArtists")).map(p.hideThumb);
+// 취향: 장르, 연대, 방송, 채널, 성향(서버는 방송, 채널부터)
+function tasteScenes(p: Plan, out: StoryScene[]): void {
   const make: Record<string, () => StoryScene | null> = {
-    fresh: () => freshScene(p),
     tuner: () => tunerScene(p),
     era: () => eraScene(p),
     air: () => listScene(p, "airwaves"),
     channels: () => listScene(p, "channels"),
-    once: () => onceScene(p),
-    met: () => (met.length ? { kind: "met", entries: met, art: null, tintKey: `met:${met[0]?.key ?? ""}`, clip: p.keepPre(met[0]?.key), steps: 1, listen: met.map((e) => p.pre(p.extras?.artists[e.key]?.top?.key)) } : null),
     place: () => placeScene(p),
-    faded: () => fadedScene(p),
   };
-  const order = p.input.guild ? ["air", "channels", "era", "fresh", "tuner", "once", "met", "place", "faded"] : ["fresh", "tuner", "era", "air", "channels", "once", "met", "place", "faded"];
+  const order = p.input.guild ? ["air", "channels", "era", "tuner", "place"] : ["tuner", "era", "air", "channels", "place"];
   for (const name of order) {
     const scene = make[name]!();
     if (scene) out.push(scene);
   }
-  return met;
+}
+
+// 곡 발견: 처음 들은 곡, 한 번만 들은 곡, 코너
+function findScenes(p: Plan, out: StoryScene[]): void {
+  for (const scene of [freshScene(p), onceScene(p)]) if (scene) out.push(scene);
+  cornerScenes(p, out);
 }
 
 function freshScene(p: Plan): StoryScene | null {
@@ -340,7 +361,7 @@ function fadedScene(p: Plan): StoryScene | null {
   return faded?.entries.length ? { kind: "faded", entries: faded.entries, art: null, tintKey: `faded:${faded.entries[0]?.title ?? ""}`, clip: undefined, steps: 1 } : null;
 }
 
-// 이달의 코너: 서는 후보 가운데 기간 번호로 둘까지(상위 셋은 순위 장면이 맡으니 넷째부터)
+// 코너(가장 오래 들은 곡, 다시 돌아온 곡): 서는 후보 가운데 기간 번호로 둘까지(상위 셋은 순위 장면이 맡으니 넷째부터)
 function cornerScenes(p: Plan, out: StoryScene[]): void {
   const { songs, others, topKey, input } = p;
   const thin = (find(p.cards, "total")?.days ?? 0) <= THIN_DAYS;
@@ -360,18 +381,31 @@ function cornerScenes(p: Plan, out: StoryScene[]): void {
   }
 }
 
-// 가수: 팩, 매달 1위(연)
-function artistScenes(p: Plan, out: StoryScene[], met: RecapEntry[]): void {
+// 가수: 새 가수, 팩, 상위 가수, 매달 1위(연), 멀어진 가수. 숨은 주인공 뒤라 시상대 곡도 그대로 튼다
+function artistScenes(p: Plan, out: StoryScene[]): void {
   const { cards, extras, input } = p;
+  const met = entriesOf(find(cards, "newArtists")).map((e) => ({ ...e, thumbnail: p.artistArt(e) }));
+  if (met.length) out.push({ kind: "met", entries: met, art: null, tintKey: `met:${met[0]?.key ?? ""}`, clip: p.keepTop(met[0]?.key), steps: 1, listen: met.map((e) => p.ownTop(p.extras?.artists[e.key]?.top?.key)) });
   const topArtist = find(cards, "topArtist");
   const artists = entriesOf(find(cards, "artists")).slice(0, PACK_SIZE);
   const metKeys = new Set(met.map((e) => e.key));
   if (topArtist && artists.length >= PACK_SIZE) {
     const packCards = artists.map((e, i) => ({ place: i + 1, entry: e, facts: extras?.artists[e.key] ?? null, fresh: metKeys.has(e.key), art: p.artistArt(e) })).reverse();
-    // 닫힌 팩은 앞 곡을 잇고, 카드마다 그 가수의 곡을 깐다(시상대 곡이면 그 가수의 다른 곡을 깔고, 그것도 없으면 앞 카드의 곡을 잇는다)
-    const beat = (c: PackCard) => p.keepPre(c.entry.key) ?? p.keepPre(p.songOfRow(extras?.more.artists, c.entry.key));
-    out.push({ kind: "pack", cards: packCards, heard: extras?.counts.artists ?? artists.length, share: topArtist.share, art: null, tintKey: `pack:${input.index}`, clip: undefined, steps: packCards.length + 1, beatClips: [undefined, ...packCards.map(beat)], more: p.moreOf(extras?.more.artists, p.pre, true) });
+    // 닫힌 팩은 앞 곡을 잇고, 카드마다 그 가수의 곡을 깐다(없으면 앞 카드의 곡을 잇는다)
+    const beat = (c: PackCard) => p.artistSong(c.entry.key);
+    out.push({ kind: "pack", cards: packCards, heard: extras?.counts.artists ?? artists.length, share: topArtist.share, art: null, tintKey: `pack:${input.index}`, clip: undefined, steps: packCards.length + 1, beatClips: [undefined, ...packCards.map(beat)] });
+    // 다 넘긴 뒤 한 장에 모은다. 곡은 1위 가수 카드의 곡을 잇는다. 더 보기(긴 가수 순위)는 이 장이 맡는다
+    const ranked = [...packCards].reverse();
+    out.push({ kind: "roster", cards: ranked, share: topArtist.share, art: null, tintKey: `roster:${input.index}`, clip: undefined, steps: 1, more: p.moreOf(extras?.more.artists, p.ownTop, true), listen: ranked.map((c) => beat(c) ?? null) });
   }
+  monthsScene(p, out, artists);
+  const faded = fadedScene(p);
+  if (faded) out.push(faded);
+}
+
+function monthsScene(p: Plan, out: StoryScene[], artists: RecapEntry[]): void {
+  const { cards } = p;
+  const topArtist = find(cards, "topArtist");
   const months = find(cards, "artistMonths");
   if (!months) return;
   // 주인공은 가장 많은 달을 차지한 가수(같으면 먼저 차지한 쪽). 한 해 전체 1위 가수와 다를 수 있다
@@ -379,7 +413,7 @@ function artistScenes(p: Plan, out: StoryScene[], met: RecapEntry[]): void {
   for (const m of months.months) if (m.artist) wins.set(m.artist, (wins.get(m.artist) ?? 0) + 1);
   const [top, most] = [...wins].reduce<[string | null, number]>((a, b) => (b[1] > a[1] ? b : a), [null, 0]);
   const lead = artists.find((e) => e.title === top) ?? entriesOf(find(cards, "artists")).find((e) => e.title === top);
-  out.push({ kind: "months", months: months.months, top, wins: most, overall: topArtist?.entry.title ?? null, art: null, tintKey: "months", clip: p.keepPre(lead?.key), steps: 1 });
+  out.push({ kind: "months", months: months.months, top, wins: most, overall: topArtist?.entry.title ?? null, art: null, tintKey: "months", clip: p.artistSong(lead?.key), steps: 1 });
 }
 
 // 라인업 벽과 찾기의 미끼: 시상대 곡과 그 그림, 같은 제목의 다른 영상은 빼서 1위, 다음 순위가 미리 보이지 않는다
@@ -392,7 +426,7 @@ function wallArts(p: Plan): string[] {
   return [...new Set((p.extras?.wall ?? []).filter((w) => !podium.has(w.key) && w.thumbnail && !shown.has(w.thumbnail) && !titled.has((w.title ?? "").toLowerCase())).map((w) => w.thumbnail as string))].slice(0, 15);
 }
 
-// 순위: 가수에서 곡으로 넘어가는 장, 3위, 2위, 1위, 순위표
+// 순위: 곡 수를 세는 문턱, 3위, 2위, 1위, 순위표
 function rankScenes(p: Plan, out: StoryScene[]): void {
   const arts = wallArts(p);
   openingDecoys(p, out, arts);
@@ -418,7 +452,7 @@ function openingDecoys(p: Plan, out: StoryScene[], arts: string[]): void {
   opening.decoys = [...new Set((p.extras?.wall ?? []).filter((w) => w.thumbnail && arts.includes(w.thumbnail) && w.key !== entry.key && w.thumbnail !== entry.thumbnail && (w.title ?? "").toLowerCase() !== title).map((w) => w.thumbnail as string))];
 }
 
-// 가수에서 곡으로 넘어가는 장. share: 상위 세 곡이 재생에서 차지한 몫
+// 순위로 들어가는 문턱. share: 상위 세 곡이 재생에서 차지한 몫
 function lineupScene(p: Plan, out: StoryScene[], arts: string[]): void {
   const { top, songs, input } = p;
   const [second, third] = p.others;
@@ -440,13 +474,12 @@ function podiumScenes(p: Plan, out: StoryScene[], arts: string[], thin: boolean)
   if (second) out.push({ kind: "rank", places: [2], entries: [second], above, decoys: arts, art: second.thumbnail, tintKey: second.key, clip: p.keep(second.key), steps: 1 });
 }
 
-// 상위 곡 뒤: 서버에서 가장 많이 모여 들은 날과 시상식, 요약
-function closingScenes(p: Plan, out: StoryScene[]): void {
-  const busiest = find(p.cards, "busiest");
-  if (busiest) out.push({ kind: "busiest", card: busiest, art: busiest.song?.thumbnail ?? null, tintKey: busiest.song?.key ?? "busiest", clip: p.keepTop(busiest.song?.key), steps: 1 });
-  for (const award of find(p.cards, "awards")?.awards ?? []) out.push({ kind: "award", award, art: award.entry.thumbnail, tintKey: award.entry.key, clip: p.keepTop(award.entry.key), steps: 1 });
-  const summary = find(p.cards, "summary");
-  if (summary) out.push({ kind: "summary", card: summary, art: p.topThumb, tintKey: "summary", clip: undefined, steps: 1 });
+// 상위 곡 뒤의 숨은 주인공
+function awardScenes(p: Plan, out: StoryScene[]): void {
+  // 둘 이상이면 곡들을 모은 장을 잇는다(하나면 그 장이 곧 모은 것이다)
+  const awards = find(p.cards, "awards")?.awards ?? [];
+  for (const award of awards) out.push({ kind: "award", award, art: award.entry.thumbnail, tintKey: award.entry.key, clip: p.keepTop(award.entry.key), steps: 1 });
+  if (awards.length >= 2) out.push({ kind: "trophies", awards, art: null, tintKey: `trophies:${p.input.index}`, clip: undefined, steps: 1, listen: awards.map((a) => p.ownTop(a.entry.key)) });
 }
 
 /** 곡을 가리키지 않는 장면(그 장면에 깔 곡이 따로 없는 것) */

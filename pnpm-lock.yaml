@@ -179,6 +179,9 @@ importers:
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@6.0.3))
+      '@zumer/snapdom':
+        specifier: 3.9.0
+        version: 3.9.0
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3)
@@ -1247,6 +1250,9 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.5.0
+
+  '@zumer/snapdom@3.9.0':
+    resolution: {integrity: sha512-HHYZUCNV2KZtfPtkKEPEE2/JA8XePMqUioDCNdEjntL4DGWtSDOAtX27O0SRx1oENaQpP90JXxgrNE5nxnY52Q==}
 
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
@@ -3466,6 +3472,8 @@ snapshots:
   '@vueuse/shared@15.1.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
+
+  '@zumer/snapdom@3.9.0': {}
 
   accepts@2.0.0:
     dependencies:

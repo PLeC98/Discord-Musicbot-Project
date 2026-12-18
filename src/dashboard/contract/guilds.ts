@@ -24,8 +24,8 @@ type GuildTrack = { title: string | null; artist: string | null; thumbnail: stri
 type GuildRow = { id: string; name: string; icon: string | null; hasPlayer: boolean; state: ListState; memberCount: number; listening: boolean; nowPlaying: GuildTrack | null };
 /**
  * 디스코드에서 사용자의 서버 목록을 받지 못한 까닭. 고정 어휘와 HTTP 상태만 싣는다(토큰, 디스코드의 응답 본문은 싣지 않는다).
- * no-token: 이 세션에 쓸 수 있는 토큰이 없다, rejected: 디스코드가 토큰을 거절했다(401, 만료나 승인 취소), limited: 요청 한도(429), failed: 그 밖(5xx, 네트워크 오류. 응답이 없으면 status 는 null).
- * no-token 과 rejected 는 다시 로그인하면 해결된다
+ * no-token: 이 세션에 쓸 수 있는 토큰이 없다, rejected: 디스코드가 토큰을 거절했다(401, 만료나 승인 취소), limited: 요청 한도(429), failed: 그 밖(5xx, 네트워크 오류. 응답이 없으면 status는 null).
+ * no-token과 rejected는 다시 로그인하면 해결된다
  */
 type GuildsUnavailable = { reason: "no-token" | "rejected" | "limited" | "failed"; status: number | null };
 /** unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다 */
@@ -125,9 +125,10 @@ type GuildStats = { period: string; timeZone: string; from: number | null; to: n
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
  * 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다.
  * extras: 이야기 화면의 더한 집계(저장된 연간 리캡이거나 리캡이 열리지 않았으면 null).
- * clips: 곡 줄 키(RecapEntry.key, 더한 집계의 곡 키)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 들어간다. available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
+ * clips: 곡 줄 키(RecapEntry.key, 더한 집계의 곡 키)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 들어간다.
+ * arts: 공유 이미지가 CORS로 받지 못하는 그림 주소마다 대신 받는 표(GET /api/me/listening/art/<표>). available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
  */
-type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; extras: RecapExtras | null; clips: Record<string, RecapClip>; available: string[] };
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; extras: RecapExtras | null; clips: Record<string, RecapClip>; arts: Record<string, string>; available: string[] };
 
 /**
  * 리캡 이야기에 까는 소리 구간 하나. token: 표(GET /api/me/listening/clip/<표>).

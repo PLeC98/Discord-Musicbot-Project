@@ -18,7 +18,7 @@ export function stageAfter(ms: number, f: () => void): number {
   return window.setTimeout(f, ms / rate);
 }
 
-/** 박자 안의 공개가 모두 끝나는 넉넉한 길이(ms). 이 뒤로는 시계가 서고 끝 모습에 머문다 */
+/** 박자 안의 공개가 모두 끝나는 넉넉한 길이(ms). until을 주지 않으면 이 뒤로 시계가 선다 */
 const CLOCK_MS = 7000;
 
 /** 전표가 뽑혀 나오는 시간(ms)과 줄마다 찍히는 간격(ms). 도장은 마지막 줄 뒤에 찍힌다 */
@@ -37,14 +37,18 @@ export const REWIND_STOP_MS = 1300;
 /** 끝 모습(움직임 없이 바로 보일 때)의 시각 */
 export const END = Number.POSITIVE_INFINITY;
 
-/** beat가 바뀔 때마다 0부터 다시 흐르는 시계(ms). instant면 바로 끝 모습(박자 도중에 켜져도), held면 0에 멈춘다 */
-export function useBeatClock(beat: () => string, instant: () => boolean, held: () => boolean = () => false): Ref<number> {
+/**
+ * beat가 바뀔 때마다 0부터 다시 흐르는 시계(ms). instant면 바로 끝 모습(박자 도중에 켜져도), held면 0에 멈춘다.
+ * until: 이 박자에서 시계를 읽는 공개가 다 끝나는 때(ms). 그 뒤로는 시계가 서고 끝 모습에 머문다(CLOCK_MS가 상한).
+ * 시계가 도는 동안은 시계를 읽는 장 전체가 프레임마다 다시 그려져 무겁다
+ */
+export function useBeatClock(beat: () => string, instant: () => boolean, held: () => boolean = () => false, until: () => number = () => CLOCK_MS): Ref<number> {
   const t = ref(0);
   let raf = 0;
   let start = 0;
   const tick = () => {
     t.value = stageNow() - start;
-    raf = t.value < CLOCK_MS ? requestAnimationFrame(tick) : 0;
+    raf = t.value < Math.min(CLOCK_MS, until()) ? requestAnimationFrame(tick) : 0;
   };
   const restart = () => {
     cancelAnimationFrame(raf);

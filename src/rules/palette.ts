@@ -99,6 +99,16 @@ const MUDDY = [60, 120] as const;
 const DARK_TONE = 40;
 /** 맞은편 색조 팔레트의 채도 */
 const OPPOSITE_CHROMA = 40;
+/** 대표 색, 밝은 배경에서 팔레트 채도의 상한. Vibrant(74)를 그대로 쓰면 원색처럼 튄다 */
+const CARD_CHROMA_MAX = 48;
+/** 보조, 제3 팔레트가 주 색조에서 벗어날 수 있는 폭(도). Expressive의 제3은 맞은편 가까이 돌아가 배경과 부딪힌다 */
+const HUE_REACH = 75;
+/** 아트 채도가 이 값 아래면 그만큼 카드 채도를 줄인다(칙칙한 아트에서 쨍한 카드가 나오지 않게), 가장 많이 줄여도 FAINT_SHARE 배 */
+const ART_CHROMA_FULL = 48;
+const FAINT_SHARE = 0.5;
+/** 대표 색 배경에서 흙빛(카키, 올리브)이 되는 색조 구간(도)과 그 배경, 번짐을 올리는 밝기(맑은 노랑, 연두로) */
+const MUDDY_MID = [55, 145] as const;
+const MUDDY_LIFT = 20;
 /** 팔레트 이름: p 주, s 보조, t 제3, n 중립 */
 type Tone = [palette: "p" | "s" | "t" | "n", tone: number];
 /** 배경마다 역할의 밝기. vivid는 채도 높은 중간 밝기 배경에 어두운 글자, dark는 어두운 배경에 밝은 글자, light는 밝은 배경에 어두운 글자 */
@@ -159,6 +169,20 @@ const PAINT_TONES: Record<CardTone, Record<Exclude<keyof CardPaint, "blobs" | "p
   },
 };
 
+// 체계의 팔레트를 카드에 맞게 누른다: 아트가 칙칙하면 채도를 그만큼 줄이고, 대표 색, 밝은 배경은 채도 상한을 두고,
+// 보조, 제3의 색조는 주 색조에서 HUE_REACH 안으로 당긴다(체계 변형이 주는 차이는 채도와 색조 폭으로 남는다)
+function tamed(scheme: DynamicScheme, artChroma: number, tone: CardTone): Record<Tone[0], TonalPalette> {
+  const share = Math.min(1, FAINT_SHARE + (1 - FAINT_SHARE) * (artChroma / ART_CHROMA_FULL));
+  const max = tone === "dark" ? Infinity : CARD_CHROMA_MAX;
+  const p = scheme.primaryPalette;
+  const tame = (palette: TonalPalette, near: boolean) => {
+    const turn = ((palette.hue - p.hue + 540) % 360) - 180;
+    const hue = near && Math.abs(turn) > HUE_REACH ? (p.hue + Math.sign(turn) * HUE_REACH + 360) % 360 : palette.hue;
+    return TonalPalette.fromHueAndChroma(hue, Math.min(max, palette.chroma * share));
+  };
+  return { p: tame(p, false), s: tame(scheme.secondaryPalette, true), t: tame(scheme.tertiaryPalette, true), n: scheme.neutralPalette };
+}
+
 /** 리캡 카드의 색. 글자 역할은 깔리는 면 모두와 대비가 CARD_CONTRAST 이상이 될 때까지 밝기를 끝쪽으로 민다. 무채색이면 회색 체계(schemeColors와 같은 규칙) */
 function cardPaint(seed: number, tone: CardTone, variant: StoryScheme = "tonalSpot"): CardPaint {
   const hct = Hct.fromInt(seed === COLORLESS ? argbFromHex("#808080") : seed);
@@ -167,10 +191,13 @@ function cardPaint(seed: number, tone: CardTone, variant: StoryScheme = "tonalSp
   const scheme = new Scheme(hct, tone === "dark", 0, "2025") as unknown as DynamicScheme;
   // 노랑, 연두 색조는 어두운 밝기에서 흙빛(올리브, 갈색)이 되고 체계의 다른 팔레트도 색조가 가까워, 어두운 역할은 맞은편 색조(남색 쪽)에서 가져온다
   const muddy = !colorless && hct.hue >= MUDDY[0] && hct.hue <= MUDDY[1];
-  const palettes = { p: scheme.primaryPalette, s: scheme.secondaryPalette, t: scheme.tertiaryPalette, n: scheme.neutralPalette };
+  const palettes = colorless ? { p: scheme.primaryPalette, s: scheme.secondaryPalette, t: scheme.tertiaryPalette, n: scheme.neutralPalette } : tamed(scheme, hct.chroma, tone);
   const opposite = TonalPalette.fromHueAndChroma((hct.hue + 180) % 360, OPPOSITE_CHROMA);
+  // 대표 색 배경의 흙빛 색조는 중간 밝기에서 카키, 올리브가 되어 배경과 번짐만 밝기를 올린다
+  const lift = !colorless && tone === "vivid" && hct.hue >= MUDDY_MID[0] && hct.hue <= MUDDY_MID[1] ? MUDDY_LIFT : 0;
   const pick = ([name, t]: Tone) => (muddy && name !== "n" && t <= DARK_TONE ? opposite : palettes[name]);
   const at = ([name, t]: Tone) => hexFromArgb(pick([name, t]).tone(t));
+  const atLifted = ([name, t]: Tone) => at([name, Math.min(90, t + lift)]);
   // 글자: 밝기를 끝(어두운 글자는 0, 밝은 글자는 100) 쪽으로 2씩 옮기며 모든 면과의 대비를 맞춘다
   const readable = (role: Tone, under: string[], min = CARD_CONTRAST) => {
     const palette = pick(role);
@@ -182,8 +209,8 @@ function cardPaint(seed: number, tone: CardTone, variant: StoryScheme = "tonalSp
     return hexFromArgb(palette.tone(role[1] < 50 ? 0 : 100));
   };
   const T = PAINT_TONES[tone];
-  const field = at(T.field);
-  const blobs = T.blobs.map(at) as [string, string, string];
+  const field = atLifted(T.field);
+  const blobs = T.blobs.map(atLifted) as [string, string, string];
   const hot = at(T.hot);
   const panel = at(T.panel);
   const paper = at(T.paper);

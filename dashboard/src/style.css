@@ -28,9 +28,10 @@
   unicode-range: U+F0000-FFFFD;
 }
 
-/* 아이콘 글꼴: 화면이 쓰는 기호만 담은 서브셋 글꼴(scripts/build-icon-font.ts가 만든다). 다운로드 전에는 빈 네모가 보여 swap 대신 block으로 비워 둔다 */
+/* 아이콘 글꼴: 화면이 쓰는 기호만 담은 서브셋 글꼴(scripts/build-icon-font.ts가 만든다). 다운로드 전에는 빈 네모가 보여 swap 대신 block으로 비워 둔다.
+   이름에 symbols, icon, glyph 를 넣지 않는다: 공유 이미지를 뜨는 snapdom 이 그런 이름을 아이콘 글꼴로 보고 따로 그려 서브셋의 기호가 빈 상자가 된다 */
 @font-face {
-  font-family: "Material Symbols Rounded Variable";
+  font-family: "Musicbot Marks";
   font-style: normal;
   font-display: block;
   font-weight: 100 700;
@@ -220,7 +221,7 @@
   /* 고정폭. Musicbot Mono에 없는 글자는 시스템 고정폭, Pretendard, 시스템 CJK 글꼴(드문 한자) 순서로 그린다.
      Musicbot Twemoji는 넣지 않는다: 디스코드도 코드 블록 안의 이모지는 이미지로 바꾸지 않는다 */
   --font-mono: "Musicbot Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", monospace;
-  --font-symbols: "Material Symbols Rounded Variable";
+  --font-symbols: "Musicbot Marks";
   /* 디스코드 미리보기(공지 임베드)용: 디스코드가 한글을 그리는 시스템 글꼴을 디스코드 순서로 쓰고, 없으면 대시보드 글꼴이다 */
   --font-discord: "Musicbot Twemoji", "Musicbot App Emoji", "Apple SD Gothic Neo", "Malgun Gothic", var(--font-sans);
 

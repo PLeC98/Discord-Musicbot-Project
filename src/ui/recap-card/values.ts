@@ -7,7 +7,7 @@
 import type { Recap } from "../../rules/listening-recap.ts";
 import { recapCardContent } from "../../rules/recap-card-content.ts";
 import { recapKey, type RecapPeriod } from "../../rules/local-clock.ts";
-import { lookKey, storyScheme, type CardStyle } from "../../rules/recap-look.ts";
+import { lookKey, storyScheme } from "../../rules/recap-look.ts";
 import type { Language } from "../../rules/languages.ts";
 import { sharedTextFor } from "../text/shared.ts";
 import { colorOf } from "../colors.ts";
@@ -20,9 +20,9 @@ const clipOrNull = (s: string | null) => (s === null ? null : clip(s));
 
 /**
  * 리캡 카드에 넣을 값. name은 서버 이름, owner는 채널에 올린 개인 리캡의 주인 이름, ownerId는 무늬를 정하는 리캡 주인(서버 리캡은 서버 id, 내 리캡은 사람 id),
- * style은 배경(없으면 대표 색), brand는 카드 아래의 서명(봇 이름, 없으면 서명 생략), brandArt는 서명 옆 봇 아바타 주소(디스코드 CDN)
+ * brand는 카드 아래의 서명(봇 이름, 없으면 서명 생략), brandArt는 서명 옆 봇 아바타 주소(디스코드 CDN)
  */
-type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; style?: CardStyle; brand?: string | null; brandArt?: string | null };
+type RecapCardInput = { recap: Recap; scope: "guild" | "me"; name: string | null; owner: string | null; ownerId: string; period: RecapPeriod; ongoing: boolean; language: Language; brand?: string | null; brandArt?: string | null };
 
 /** 그릴 값(이미지 빼고)과 이미지를 받을 주소(arts는 곡 줄마다, artistArts는 가수 줄마다, extraArts는 rules/recap-card-content의 것, brandArt는 봇 아바타, 없으면 null). 열리지 않은 리캡이면 null */
 function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "arts" | "extraArts" | "artistArts" | "brandArt">; arts: Array<string | null>; extraArts: Array<string | null>; artistArts: Array<string | null>; brandArt: string | null } | null {
@@ -47,7 +47,6 @@ function recapCardValues(input: RecapCardInput): { values: Omit<RecapCardData, "
       genrePlays,
       personality: summary.personality,
       lead: lead ? { kind: lead.kind, name: clip(lead.kind === "artist" ? (lead.entry.title ?? "") : labels.songTitle(lead.entry.title)), sub: lead.kind === "song" ? clipOrNull(lead.entry.artists?.[0] ?? lead.entry.uploader ?? null) : null } : null,
-      style: input.style ?? "art",
       brand: input.brand ?? null,
       brandColor: colorOf("brand"),
       scheme: storyScheme(lookKey(input.scope, input.ownerId, recapKey(input.period))),

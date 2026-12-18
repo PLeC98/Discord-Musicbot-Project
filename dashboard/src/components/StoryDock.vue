@@ -47,7 +47,6 @@
         </BaseButton>
         <span class="sr-only" role="status">{{ note ? F.soundOff : "" }}</span>
       </div>
-      <BaseButton variant="primary" class="w-full!" :disabled="!canShare" @click="emit('share')"><Icon name="ios_share" :size="20" />{{ shareLabel }}</BaseButton>
     </div>
   </aside>
   <aside v-else v-bind="$attrs" ref="dockEl" class="pane tinted relative rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1" :style="tint">
@@ -78,7 +77,6 @@
         ><span v-if="note && !songOpen" class="pointer-events-none absolute z-10 whitespace-nowrap rounded-xs bg-inverse-surface px-2 py-1 text-xs leading-4 text-inverse-on-surface sound-note right-full mr-2 top-1/2 -translate-y-1/2" role="status">{{ F.soundOff }}</span></Transition
       >
     </div>
-    <button type="button" :class="iconButton(40)" :disabled="!canShare" :aria-label="shareLabel" v-tooltip="shareLabel" @click="emit('share')"><Icon name="ios_share" /></button>
   </aside>
 </template>
 
@@ -100,13 +98,13 @@ const F = text.recapStory.frame;
 
 /**
  * wide: 넓은 화면의 창(아니면 아이콘 줄), song: 지금 나오는 곡(없으면 소리가 없는 페이지),
- * canPrev, canNext: 넘길 페이지가 있다, muted: 소리 꺼짐, canShare: 공유할 것이 있다(열린 리캡), shareLabel: 공유 버튼 이름,
+ * canPrev, canNext: 넘길 페이지가 있다, muted: 소리 꺼짐,
  * note: 소리 부르기. 소리 버튼을 강조해 채우고 꺼져 있다고 알린다(넓은 창은 버튼 이름, 아이콘 줄은 버튼 옆 말풍선),
  * period: 아이콘 줄에 기간 고르기 버튼을 둔다, close: 아이콘 줄 맨 위에 닫기 버튼을 둔다(위 막대가 없는 가로 휴대폰), tint: 창에 덮을 색 역할 변수
  */
-const props = defineProps<{ wide: boolean; song: { title: string; artist: string | null; art: string | null } | null; canPrev: boolean; canNext: boolean; muted: boolean; canShare: boolean; shareLabel: string; note?: boolean; period?: boolean; close?: boolean; tint?: Record<string, string> }>();
-/** prev, next: 넘김, sound: 소리 켜고 끄기, share: 공유 창, period: 기간 고르기, close: 닫기 */
-const emit = defineEmits<{ prev: []; next: []; sound: []; share: []; period: []; close: [] }>();
+const props = defineProps<{ wide: boolean; song: { title: string; artist: string | null; art: string | null } | null; canPrev: boolean; canNext: boolean; muted: boolean; note?: boolean; period?: boolean; close?: boolean; tint?: Record<string, string> }>();
+/** prev, next: 넘김, sound: 소리 켜고 끄기, period: 기간 고르기, close: 닫기 */
+const emit = defineEmits<{ prev: []; next: []; sound: []; period: []; close: [] }>();
 // 곡 글 템플릿(DefineNow)이 맨 위에 있어 루트 노드가 둘이다. 부모가 넘기는 속성(넓은 창의 폭)은 창에 직접 바인딩한다
 defineOptions({ inheritAttrs: false });
 const [DefineNow, NowText] = createReusableTemplate<{ big?: boolean }>();

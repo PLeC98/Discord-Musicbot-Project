@@ -19,8 +19,8 @@ const log = logger.child({ category: "commands" });
 const failing = (what: LogText) => repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, what);
 
 /** 그리는 작업. 워커가 kind로 선택한다 */
-type Job = { kind: "system"; data: CardData } | { kind: "queue"; data: MosaicData } | { kind: "recap"; data: RecapCardData } | { kind: "recapWide"; data: RecapCardData };
-const failures: Record<Job["kind"], ReturnType<typeof failing>> = { system: failing(L.commands.systemRenderLabel()), queue: failing(L.commands.queueRenderLabel()), recap: failing(L.commands.recapRenderLabel()), recapWide: failing(L.commands.recapRenderLabel()) };
+type Job = { kind: "system"; data: CardData } | { kind: "queue"; data: MosaicData } | { kind: "recapWide"; data: RecapCardData };
+const failures: Record<Job["kind"], ReturnType<typeof failing>> = { system: failing(L.commands.systemRenderLabel()), queue: failing(L.commands.queueRenderLabel()), recapWide: failing(L.commands.recapRenderLabel()) };
 const workerFailure = failing(L.commands.renderWorkerLabel());
 
 /** 그리기 한 번의 제한 시간(ms, 워커에 넘긴 때부터). 처음 그리기에는 워커 띄우기, 모듈 로드, 글꼴 등록이 더해진다 */
@@ -135,7 +135,6 @@ const renderSystemCards = (data: CardData, options?: Options) => render({ kind: 
 const renderQueueMosaic = (data: MosaicData, options?: Options) => render({ kind: "queue", data }, options).then(([image]) => image);
 
 /** 리캡 카드(JPEG) */
-const renderRecapCard = (data: RecapCardData, options?: Options) => render({ kind: "recap", data }, options).then(([image]) => image);
 
 /** 디스코드 /recap의 가로 리캡 이미지(JPEG): 위 이미지와 아래 목록 이미지(목록이 없으면 하나) */
 const renderRecapWide = (data: RecapCardData, options?: Options) => render({ kind: "recapWide", data }, options);
@@ -143,5 +142,5 @@ const renderRecapWide = (data: RecapCardData, options?: Options) => render({ kin
 /** 지금 워커가 떠 있는지(테스트용) */
 const _running = () => thread !== null;
 
-export { renderSystemCards, renderQueueMosaic, renderRecapCard, renderRecapWide, RENDER_TIMEOUT_MS, _running };
+export { renderSystemCards, renderQueueMosaic, renderRecapWide, RENDER_TIMEOUT_MS, _running };
 export type { Job };
