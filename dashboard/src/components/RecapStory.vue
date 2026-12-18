@@ -377,6 +377,8 @@ function pageName(s: StoryScene): string {
   if (s.kind === "rank") return F.rankPage(s.places.map((p) => text.recapStory.view.rank(p)).join(", "));
   if (s.kind === "corner") return F.pages.corner[s.corner.kind];
   if (s.kind === "milestones" && s.late) return F.pages.lateMilestones;
+  if (s.kind === "award") return F.awards[s.award.kind];
+  if (s.kind === "trophies") return F.chapters.moments;
   return F.pages[s.kind];
 }
 const pageNames = computed(() => scenes.value.slice(1).map(pageName));
