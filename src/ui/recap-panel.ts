@@ -284,9 +284,10 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
   return box;
 }
 
-// 이미지 보기: 제목과 이미지만. 채널에 올린 서버 리캡은 집계한 채널의 기준을 작게 붙인다
+// 이미지 보기: 제목, 구분선, 이미지만. 채널에 올린 서버 리캡은 집계한 채널의 기준을 작게 붙인다
 function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: string | null): ContainerBuilder {
   const box = container().addTextDisplayComponents(new TextDisplayBuilder().setContent(headingOf(t, view)));
+  box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
   const images = (view.images ?? []).slice(0, IMAGE_FILES.length);
   images.forEach((image, i) => {
     const name = IMAGE_FILES[i] as string;
@@ -300,8 +301,8 @@ function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: str
 // 메시지 맨 위의 제목(누구의 어느 기간 리캡)
 const headingOf = (t: PanelText, view: RecapView) => `### ${icon("recap")} ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
 
-// 조작 줄: 기간 종류 버튼과 대시보드 링크, 기간 메뉴(기록이 켜져 있을 때), 페이지 메뉴(상세 보기, 장이 둘 이상), 이전과 다음, 바꾸기, 올리기 버튼.
-// 한 줄의 버튼은 다섯까지(이전, 다음, 보기, 범위, 올리기)
+// 조작 줄: 기간 종류 버튼과 대시보드 링크, 기간 메뉴(기록이 켜져 있을 때), 페이지 메뉴(상세 보기, 장이 둘 이상)를 고르기(picks)로,
+// 이전과 다음, 바꾸기, 올리기 버튼을 따로(actions) 돌려준다. 한 줄의 버튼은 다섯까지(이전, 다음, 보기, 범위, 올리기)
 function controlRows(T: BotText, view: RecapView, opened: boolean, detail: { pages: RecapChapter[]; at: number } | null) {
   const t = T.recap.panel();
   const rows: Array<ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>> = [];
@@ -312,8 +313,15 @@ function controlRows(T: BotText, view: RecapView, opened: boolean, detail: { pag
   const paging = detail && detail.pages.length > 1 ? chapterControls(T.recap.detail(), view, detail.pages, detail.at) : null;
   if (paging) rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(paging.menu));
   const buttons = [...(paging?.steps ?? []), ...actionButtons(t, view, opened)];
-  if (buttons.length) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons));
-  return rows;
+  return { picks: rows, actions: buttons.length ? new ActionRowBuilder<ButtonBuilder>().addComponents(buttons) : null };
+}
+
+// 본문 아래 조작 줄. 고르기(종류 버튼, 메뉴)와 버튼 줄 사이는 선으로 가른다
+function addControls(box: ContainerBuilder, { picks, actions }: ReturnType<typeof controlRows>): void {
+  if (picks.length || actions) box.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
+  for (const row of picks) box.addActionRowComponents(row as ActionRowBuilder<ButtonBuilder>);
+  if (picks.length && actions) box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  if (actions) box.addActionRowComponents(actions);
 }
 
 /** 패널과 첨부(이미지 보기의 가로 리캡 이미지) */
@@ -334,9 +342,7 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   else if (detail) box = detailBody(c, { chapter: pages[at] as RecapChapter, at, total: pages.length, note });
   else box = imageBody(t, view, files, note);
   if (view.shared) return { view: box, files };
-  const rows = controlRows(T, view, opened, detail);
-  if (rows.length) box.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
-  for (const row of rows) box.addActionRowComponents(row as ActionRowBuilder<ButtonBuilder>);
+  addControls(box, controlRows(T, view, opened, detail));
   return { view: box, files };
 }
 

@@ -69,6 +69,19 @@ test("이미지 보기: 제목 한 줄과 가로 이미지 둘만 싣고 요약 
   for (const part of ["재생 **", "볼 수 있는 음성 채널"]) assert.ok(!json.includes(part), `글 없음: ${part}`);
 });
 
+test("제목 아래와 고르기(종류 버튼, 메뉴)와 버튼 줄 사이를 선으로 가른다", () => {
+  for (const mode of ["image", "detail"] as const) {
+    const parts = (panelOf(view({ mode, chapter: "songs" })).view.toJSON() as { components: { type: number; divider?: boolean; components?: { type: number }[] }[] }).components;
+    const lines = parts.flatMap((c, i) => (c.type === 14 && c.divider ? [i] : []));
+    assert.equal(lines[0], 1, `${mode}: 제목 바로 아래`);
+    const last = parts.at(-1)!;
+    assert.ok(last.type === 1 && last.components?.every((b) => b.type === 2), `${mode}: 맨 아래는 버튼 줄`);
+    assert.equal(parts.at(-2)?.type, 14, `${mode}: 버튼 줄 앞은 선`);
+    assert.equal(parts.at(-2)?.divider, true, `${mode}: 버튼 줄 앞은 보이는 선`);
+    assert.equal(parts.at(-3)?.type, 1, `${mode}: 선 앞은 고르기 줄`);
+  }
+});
+
 test("이미지 보기에서 이미지를 그리지 못하면 제목 한 줄만 남긴다", () => {
   const { files } = panelOf(view({ images: null }));
   assert.equal(files.length, 0);
