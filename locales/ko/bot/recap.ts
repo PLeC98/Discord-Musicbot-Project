@@ -37,7 +37,7 @@ const panel = () => ({
   /** 보기 바꾸기: 이미지 보기에서 상세 보기로, 상세 보기에서 이미지 보기로 */
   toDetail: "자세히 보기",
   toImage: "이미지로 보기",
-  shareButton: "채널에 올리기",
+  shareButton: "채널에 공유",
   postedRecently: "방금 올린 리캡이에요. 잠시 뒤에 다시 올릴 수 있어요.",
   shareNoImage: "리캡 이미지를 만들지 못해 채널에 올리지 않았어요. 잠시 뒤에 다시 시도해 주세요.",
   /** 재생 중 패널 맨 아래의 새 리캡 알림. list는 readyTitle과 같고, command는 /recap 명령 멘션 */
@@ -65,12 +65,12 @@ const detail = () => ({
   song: (title: string, artists: string) => `${title} - ${artists}`,
   video: (title: string, uploader: string | null) => (uploader ? `${title} (${uploader})` : title),
   unknownUploader: "올린 사람 모름",
-  /** 순위표 표기(빌보드식): 오르내림, 변동 없음, 이전 순위표에 든 적이 있음, 처음 오름 */
-  up: (n: number) => `↑${n}`,
-  down: (n: number) => `↓${n}`,
-  same: "=",
-  re: "RE",
-  fresh: "NEW",
+  /** 순위표 표기(빌보드식, 대괄호로 감싼다): 오르내림, 변동 없음, 이전 순위표에 든 적이 있음, 처음 오름 */
+  up: (n: number) => `[↑${n}]`,
+  down: (n: number) => `[↓${n}]`,
+  same: "[–]",
+  re: "[RE]",
+  fresh: "[NEW]",
   /** 재생 수, 하루 최다 재생, 시각(주인공 카드의 근거 한 줄) */
   times: (n: number) => `${n.toLocaleString("en-US")}번 들었어요`,
   bestDay: (date: string, n: number) => `${date} 하루에 ${n}번`,

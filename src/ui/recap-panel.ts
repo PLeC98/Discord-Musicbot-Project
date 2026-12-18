@@ -3,7 +3,8 @@
 
 // /recap 패널. 맨 위에 누구의 어느 기간 리캡인지 제목 한 줄을 둔다. 이미지 보기는 그 아래 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
 // 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범 아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
-// 기간 종류는 버튼, 그 종류의 기간은 메뉴로 고른다. 서버 리캡과 내 리캡, 이미지와 상세는 버튼으로 바꾼다. 채널에 올린 리캡(shared)은 조작 없이 그린다.
+// 본문 아래 조작은 선으로 가른 세 칸이다. 상세 보기의 페이지 칸(장 메뉴, 이전과 다음, 범위 바꾸기, 채널에 공유, 페이지 번호), 기간 칸(종류 버튼, 기간 메뉴),
+// 보기 칸(이미지와 상세 바꾸기, 대시보드 링크. 페이지 칸이 없으면 범위 바꾸기와 채널에 공유도 여기). 채널에 올린 리캡(shared)은 조작 없이 그린다.
 // 디스코드의 한도(메시지 하나에 컴포넌트 40개, 글 4000자)는 가장 빽빽한 장으로 테스트해 지킨다
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, StringSelectMenuBuilder, TextDisplayBuilder, ThumbnailBuilder, resolveColor } from "discord.js";
@@ -35,7 +36,7 @@ const PAGE_TEXT = 3600;
 /**
  * 그릴 것. scope, mode: 리캡의 범위와 보기, period: 지금 기간, choices: 기간 메뉴의 기간(그 종류의 것, 최근 것부터), chapter: 상세 보기의 장(없으면 첫 장),
  * guildId: 서버 리캡의 서버(대시보드 링크), name: 제목의 이름(서버 리캡은 서버 이름, 내 리캡은 그 사람의 표시 이름), canSwitch: 서버 리캡과 내 리캡을 오갈 수 있다(서버 안),
- * canShare: 채널에 올리기 버튼을 단다(서버 안. 내 리캡은 본인이 올리는 것이라 주인 이름을 붙여 올린다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
+ * canShare: 채널에 공유 버튼을 단다(서버 안. 내 리캡은 본인이 올리는 것이라 주인 이름을 붙여 올린다), shared: 채널에 올린 리캡(조작 없이), recording: 기록이 켜져 있다, ongoing: 기간이 끝나지 않았다,
  * timeZone: 리캡의 시간대(날짜), images: 가로 리캡 이미지(JPEG, 위와 아래, 없으면 null)
  */
 type RecapView = {
@@ -231,15 +232,22 @@ const periodMenu = (t: PanelText, view: RecapView) =>
 
 const button = (id: string, label: string, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
 
-// 이미지와 상세 바꾸기, 서버 리캡과 내 리캡 바꾸기, 채널에 올리기(대시보드 링크는 기간 종류 줄에 둔다)
-function actionButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBuilder[] {
+const present = <T>(list: Array<T | null>): T[] => list.filter((x): x is T => x !== null);
+
+// 서버 리캡과 내 리캡 바꾸기, 채널에 공유
+function scopeButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBuilder[] {
   const key = recapKey(view.period);
-  const otherMode: RecapMode = view.mode === "image" ? "detail" : "image";
   const otherScope: RecapScope = view.scope === "guild" ? "me" : "guild";
-  return [opened ? button(customId(RECAP, "mode", view.scope, otherMode, key), otherMode === "detail" ? t.toDetail : t.toImage) : null, view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null].filter((b): b is ButtonBuilder => b !== null);
+  return present([view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null]);
 }
 
-// 페이지 고르기 메뉴와 이전, 다음 버튼(상세 보기. 버튼은 바꾸기 버튼 줄 앞에 붙는다)
+// 이미지와 상세 바꾸기(리캡이 열렸을 때)
+const modeButton = (t: PanelText, view: RecapView) => {
+  const otherMode: RecapMode = view.mode === "image" ? "detail" : "image";
+  return button(customId(RECAP, "mode", view.scope, otherMode, recapKey(view.period)), otherMode === "detail" ? t.toDetail : t.toImage);
+};
+
+// 페이지 고르기 메뉴와 이전, 다음 버튼(상세 보기)
 function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], at: number) {
   const key = recapKey(view.period);
   const menu = new StringSelectMenuBuilder()
@@ -255,8 +263,8 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 제목, 구분선, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(페이지 번호. 집계 안내는 첫 페이지만)
-function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapter; at: number; total: number; note: string | null }): ContainerBuilder {
+// 상세 보기의 본문: 제목, 구분선, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록. 페이지 번호는 페이지 칸에 둔다
+function detailBody(c: Ctx, chapter: RecapChapter): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();
   const name = c.d.chapters[chapter.kind] ?? chapter.kind;
@@ -279,8 +287,6 @@ function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapte
     box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
     box.addTextDisplayComponents(new TextDisplayBuilder().setContent(kept.map((b) => b.text).join("\n\n")));
   }
-  const small = [c.d.page(at + 1, total), at === 0 ? note : null].filter((line): line is string => Boolean(line)).map((line) => `-# ${line}`);
-  box.addTextDisplayComponents(new TextDisplayBuilder().setContent(small.join("\n")));
   return box;
 }
 
@@ -298,30 +304,44 @@ function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: str
   return box;
 }
 
+// 열리지 않은 리캡: 제목과 안내(더 들어야 하는 시간, 꺼진 기록을 켜는 명령)
+const closedBody = (t: PanelText, view: RecapView) => container().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${headingOf(t, view)}\n${view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId))}`));
+
 // 메시지 맨 위의 제목(누구의 어느 기간 리캡)
 const headingOf = (t: PanelText, view: RecapView) => `### ${icon("recap")} ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
 
-// 조작 줄: 기간 종류 버튼과 대시보드 링크, 기간 메뉴(기록이 켜져 있을 때), 페이지 메뉴(상세 보기, 장이 둘 이상)를 고르기(picks)로,
-// 이전과 다음, 바꾸기, 올리기 버튼을 따로(actions) 돌려준다. 한 줄의 버튼은 다섯까지(이전, 다음, 보기, 범위, 올리기)
-function controlRows(T: BotText, view: RecapView, opened: boolean, detail: { pages: RecapChapter[]; at: number } | null) {
+type Row = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>;
+/** 조작 칸 하나(버튼이나 메뉴 줄과 작은 글, 놓는 차례대로) */
+type Section = Array<Row | TextDisplayBuilder>;
+const buttonRow = (buttons: ButtonBuilder[]) => (buttons.length ? new ActionRowBuilder<ButtonBuilder>().addComponents(buttons) : null);
+
+// 조작 칸들. 상세 보기면 페이지 칸(장이 둘 이상일 때 장 메뉴와 이전, 다음. 범위 바꾸기, 채널에 공유, 맨 아래 작은 글(small)), 기록이 켜져 있으면 기간 칸, 마지막에 보기 칸.
+// 한 줄의 버튼은 넷까지(이전, 다음, 범위, 공유 또는 보기, 범위, 공유, 대시보드)
+function controlSections(T: BotText, view: RecapView, opened: boolean, detail: { pages: RecapChapter[]; at: number } | null, small: string[]): Section[] {
   const t = T.recap.panel();
-  const rows: Array<ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>> = [];
   const page = view.scope === "guild" && view.guildId ? `servers/${view.guildId}/recap` : "me/recap";
   const more = view.recording ? dashboardPageButton(t.more, `${page}?period=${encodeURIComponent(recapKey(view.period))}`) : null;
-  if (view.recording) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents([...kindButtons(t, view), ...(more ? [more] : [])]), new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(periodMenu(t, view)));
-  else if (more) rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(more));
-  const paging = detail && detail.pages.length > 1 ? chapterControls(T.recap.detail(), view, detail.pages, detail.at) : null;
-  if (paging) rows.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(paging.menu));
-  const buttons = [...(paging?.steps ?? []), ...actionButtons(t, view, opened)];
-  return { picks: rows, actions: buttons.length ? new ActionRowBuilder<ButtonBuilder>().addComponents(buttons) : null };
+  const scope = scopeButtons(t, view, opened);
+  const sections: Section[] = [];
+  if (detail) {
+    const paging = detail.pages.length > 1 ? chapterControls(T.recap.detail(), view, detail.pages, detail.at) : null;
+    sections.push(present<Row | TextDisplayBuilder>([paging ? new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(paging.menu) : null, buttonRow([...(paging?.steps ?? []), ...scope]), small.length ? new TextDisplayBuilder().setContent(small.join("\n")) : null]));
+  }
+  if (view.recording) sections.push([new ActionRowBuilder<ButtonBuilder>().addComponents(kindButtons(t, view)), new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(periodMenu(t, view))]);
+  const last = buttonRow(present([opened ? modeButton(t, view) : null, ...(detail ? [] : scope), more]));
+  if (last) sections.push([last]);
+  return sections.filter((s) => s.length);
 }
 
-// 본문 아래 조작 줄. 고르기(종류 버튼, 메뉴)와 버튼 줄 사이는 선으로 가른다
-function addControls(box: ContainerBuilder, { picks, actions }: ReturnType<typeof controlRows>): void {
-  if (picks.length || actions) box.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
-  for (const row of picks) box.addActionRowComponents(row as ActionRowBuilder<ButtonBuilder>);
-  if (picks.length && actions) box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
-  if (actions) box.addActionRowComponents(actions);
+// 본문 아래 조작 칸. 칸마다 위에 보이는 구분선을 긋는다
+function addControls(box: ContainerBuilder, sections: Section[]): void {
+  for (const section of sections) {
+    box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+    for (const part of section) {
+      if (part instanceof TextDisplayBuilder) box.addTextDisplayComponents(part);
+      else box.addActionRowComponents(part as ActionRowBuilder<ButtonBuilder>);
+    }
+  }
 }
 
 /** 패널과 첨부(이미지 보기의 가로 리캡 이미지) */
@@ -338,11 +358,16 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   const detail = opened && view.mode === "detail" && pages.length ? { pages, at } : null;
   const c: Ctx = { T, d: T.recap.detail(), C: T.recapCards.cards, view };
   let box: ContainerBuilder;
-  if (!opened) box = container().addTextDisplayComponents(new TextDisplayBuilder().setContent(`${headingOf(t, view)}\n${view.recording ? `${t.closed}\n${t.need(view.recap.needMs)}` : view.scope === "guild" ? t.guildOff(commandMention("setting", view.guildId)) : t.meOff(commandMention("privacy", view.guildId))}`));
-  else if (detail) box = detailBody(c, { chapter: pages[at] as RecapChapter, at, total: pages.length, note });
+  if (!opened) box = closedBody(t, view);
+  else if (detail) box = detailBody(c, pages[at] as RecapChapter);
   else box = imageBody(t, view, files, note);
-  if (view.shared) return { view: box, files };
-  addControls(box, controlRows(T, view, opened, detail));
+  // 상세 보기의 작은 글: 페이지 번호, 집계 안내(첫 페이지만)
+  const small = detail ? present([c.d.page(at + 1, pages.length), at === 0 ? note : null]).map((line) => `-# ${line}`) : [];
+  if (view.shared) {
+    if (small.length) box.addTextDisplayComponents(new TextDisplayBuilder().setContent(small.join("\n")));
+    return { view: box, files };
+  }
+  addControls(box, controlSections(T, view, opened, detail, small));
   return { view: box, files };
 }
 

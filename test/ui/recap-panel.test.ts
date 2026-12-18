@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/ui/recap-panel.ts: /recap 패널. 이미지 보기는 가로 리캡 이미지만(글 없이), 상세 보기는 장마다 한 페이지 글과 장 넘기기, 기간 종류 버튼과 그 종류의 기간 메뉴,
+// src/ui/recap-panel.ts: /recap 패널. 이미지 보기는 가로 리캡 이미지만(글 없이), 상세 보기는 장마다 한 페이지 글과 장 넘기기, 기간 종류 버튼과 그 종류의 기간 메뉴, 선으로 가른 조작 칸의 순서,
 // 열리지 않은 리캡과 기록이 꺼져 있을 때의 안내, 채널에 올린 리캡(조작 없이). 가장 빽빽한 장도 디스코드의 한도(컴포넌트 40개, 글 4000자, custom_id 100자) 안이다
 
 import { test } from "node:test";
@@ -58,7 +58,7 @@ const view = (over: Partial<RecapView> = {}): RecapView => ({
 const panelOf = (v: RecapView) => recapPanel(KO, v);
 const textOf = (v: RecapView) => JSON.stringify(panelOf(v).view.toJSON());
 
-test("이미지 보기: 제목 한 줄과 가로 이미지 둘만 싣고 요약 글을 붙이지 않는다. 기간 종류 버튼, 그 종류의 기간 메뉴, 보기와 범위 바꾸기, 채널에 올리기", () => {
+test("이미지 보기: 제목 한 줄과 가로 이미지 둘만 싣고 요약 글을 붙이지 않는다. 기간 종류 버튼, 그 종류의 기간 메뉴, 보기와 범위 바꾸기, 채널에 공유", () => {
   const { files } = panelOf(view());
   assert.deepEqual(
     files.map((f) => f.name),
@@ -69,17 +69,29 @@ test("이미지 보기: 제목 한 줄과 가로 이미지 둘만 싣고 요약 
   for (const part of ["재생 **", "볼 수 있는 음성 채널"]) assert.ok(!json.includes(part), `글 없음: ${part}`);
 });
 
-test("제목 아래와 고르기(종류 버튼, 메뉴)와 버튼 줄 사이를 선으로 가른다", () => {
-  for (const mode of ["image", "detail"] as const) {
-    const parts = (panelOf(view({ mode, chapter: "songs" })).view.toJSON() as { components: { type: number; divider?: boolean; components?: { type: number }[] }[] }).components;
-    const lines = parts.flatMap((c, i) => (c.type === 14 && c.divider ? [i] : []));
-    assert.equal(lines[0], 1, `${mode}: 제목 바로 아래`);
-    const last = parts.at(-1)!;
-    assert.ok(last.type === 1 && last.components?.every((b) => b.type === 2), `${mode}: 맨 아래는 버튼 줄`);
-    assert.equal(parts.at(-2)?.type, 14, `${mode}: 버튼 줄 앞은 선`);
-    assert.equal(parts.at(-2)?.divider, true, `${mode}: 버튼 줄 앞은 보이는 선`);
-    assert.equal(parts.at(-3)?.type, 1, `${mode}: 선 앞은 고르기 줄`);
-  }
+// 컨테이너 안을 차례대로 적는다: 보이는 구분선은 ---, 글은 그 내용, 버튼과 메뉴 줄은 조작 이름(custom_id의 동작, 링크 버튼은 link)을 띄어 이은 것
+function layoutOf(v: RecapView): string[] {
+  type Part = { type: number; divider?: boolean; content?: string; custom_id?: string; url?: string; components?: Part[] };
+  const parts = (panelOf(v).view.toJSON() as { components: Part[] }).components;
+  return parts.map((c) => (c.type === 14 ? (c.divider ? "---" : "space") : c.type === 10 ? (c.content ?? "") : c.type === 1 ? (c.components ?? []).map((b) => (b.url ? "link" : (b.custom_id?.split(":")[1] ?? "?"))).join(" ") : `type${c.type}`));
+}
+
+test("상세 보기의 조작: 페이지 칸(장 메뉴, 이전, 다음, 범위, 공유, 페이지 번호), 기간 칸(종류 버튼, 기간 메뉴), 보기 칸(이미지로 보기, 대시보드)을 선으로 가른다", () => {
+  const tail = layoutOf(view({ mode: "detail", chapter: "songs" })).slice(-9);
+  assert.deepEqual(tail.slice(0, 4), ["---", "chapter", "prev next scope share", "-# 2 / 3"]);
+  assert.deepEqual(tail.slice(4, 7), ["---", "kind kind kind", "period"]);
+  assert.equal(tail[7], "---");
+  assert.match(tail[8] ?? "", /^mode( link)?$/);
+  assert.ok(layoutOf(view({ mode: "detail" })).includes("-# 1 / 3\n-# 볼 수 있는 음성 채널에서 들은 것만 집계해요."), "집계 안내는 첫 페이지의 페이지 번호 아래");
+});
+
+test("이미지 보기와 열리지 않은 리캡의 조작: 페이지 칸이 없어 범위 바꾸기와 공유는 보기 칸에 둔다", () => {
+  const image = layoutOf(view()).slice(-5);
+  assert.deepEqual(image.slice(0, 4), ["---", "kind kind kind", "period", "---"]);
+  assert.match(image[4] ?? "", /^mode scope share( link)?$/);
+  const closed = layoutOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).slice(-2);
+  assert.equal(closed[0], "---");
+  assert.match(closed[1] ?? "", /^scope( link)?$/);
 });
 
 test("이미지 보기에서 이미지를 그리지 못하면 제목 한 줄만 남긴다", () => {
@@ -103,11 +115,11 @@ test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 �
   for (const part of ["**5시간**", "재생 **90번**, 들은 날 **10일**, 최장 4일 연속", "지난달보다 25% 늘었어요", "1 / 3", "recap:chapter:guild:month:2026-10", "recap:next:guild:songs:month:2026-10", "recap:mode:guild:image:month:2026-10", "볼 수 있는 음성 채널에서 들은 것만 집계해요."]) assert.ok(first.includes(part), part);
   assert.ok(!first.includes('"value":"outro"'), "요약 장은 이미지 보기가 맡는다");
   const songs = textOf(view({ mode: "detail", chapter: "songs" }));
-  for (const part of ["**가장 많이 들은 곡** 残響散歌 - Aimer", "청취 시간의 25%", "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", "1. 残響散歌 - Aimer (30번) ↑2", "2. アイドル - YOASOBI (20번) NEW", "3. 唱 - Ado (10번) ↓1", "4. 紅蓮華 - LiSA (8번) RE", "5. 廻廻奇譚 - Eve (6번) =", "2 / 3", "recap:prev:guild:intro:month:2026-10", "recap:next:guild:habits:month:2026-10"]) assert.ok(songs.includes(part), part);
+  for (const part of ["**가장 많이 들은 곡** 残響散歌 - Aimer", "청취 시간의 25%", "https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg", "1. 残響散歌 - Aimer (30번) [↑2]", "2. アイドル - YOASOBI (20번) [NEW]", "3. 唱 - Ado (10번) [↓1]", "4. 紅蓮華 - LiSA (8번) [RE]", "5. 廻廻奇譚 - Eve (6번) [–]", "2 / 3", "recap:prev:guild:intro:month:2026-10", "recap:next:guild:habits:month:2026-10"]) assert.ok(songs.includes(part), part);
   assert.ok(textOf(view({ mode: "detail", chapter: "habits" })).includes("밤에 듣는 편"));
 });
 
-test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 바꾸기와 채널에 올리기를 달지 않는다", () => {
+test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 바꾸기와 채널에 공유를 달지 않는다", () => {
   const closed = textOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } }));
   assert.ok(closed.includes("아직 리캡을 만들 만큼 듣지 않았어요."));
   assert.ok(!closed.includes("recap:share") && !closed.includes("recap:mode"));
