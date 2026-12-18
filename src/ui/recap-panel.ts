@@ -255,16 +255,17 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 제목, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(페이지 번호. 집계 안내는 첫 페이지만)
+// 상세 보기의 본문: 제목, 구분선, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록, 맨 아래 작은 줄(페이지 번호. 집계 안내는 첫 페이지만)
 function detailBody(c: Ctx, { chapter, at, total, note }: { chapter: RecapChapter; at: number; total: number; note: string | null }): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();
   const name = c.d.chapters[chapter.kind] ?? chapter.kind;
   const [first, ...rest] = blocksOf(c, chapter).map((b) => ({ text: textOf(b, name), thumbnail: b.thumbnail }));
   const mark = CHAPTER_ICON[chapter.kind];
-  const head = `## ${mark ? `${icon(mark)} ` : ""}${name}`;
+  const head = `### ${mark ? `${icon(mark)} ` : ""}${name}`;
   const heading = headingOf(t, c.view);
   box.addTextDisplayComponents(new TextDisplayBuilder().setContent(heading));
+  box.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
   if (first) {
     const art = discordArt.urlOf(first.thumbnail ?? null);
     const text = new TextDisplayBuilder().setContent(`${head}\n${first.text}`);
@@ -297,7 +298,7 @@ function imageBody(t: PanelText, view: RecapView, files: Attachment[], note: str
 }
 
 // 메시지 맨 위의 제목(누구의 어느 기간 리캡)
-const headingOf = (t: PanelText, view: RecapView) => `# ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
+const headingOf = (t: PanelText, view: RecapView) => `### ${icon("recap")} ${t.heading(view.scope, escapeMd(view.name), periodName(t, view.period), view.ongoing)}`;
 
 // 조작 줄: 기간 종류 버튼과 대시보드 링크, 기간 메뉴(기록이 켜져 있을 때), 페이지 메뉴(상세 보기, 장이 둘 이상), 이전과 다음, 바꾸기, 올리기 버튼.
 // 한 줄의 버튼은 다섯까지(이전, 다음, 보기, 범위, 올리기)

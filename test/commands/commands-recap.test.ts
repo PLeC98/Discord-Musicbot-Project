@@ -99,7 +99,7 @@ test("/recap을 서버에서 대상 없이 실행하면 내 리캡을 서버 표
   await run(await command("recap"), it, fakeBot());
   assert.equal(sent.length, 1);
   const shown = JSON.stringify(sent[0]);
-  assert.match(shown, /# 철수 - /);
+  assert.match(shown, /### \S+ 철수 - /);
   assert.match(shown, /내 청취 기록이 꺼져 있어요/);
 });
 

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { textFor } from "../../src/ui/text/index.ts";
 import config from "../../src/config/index.ts";
 import { recapPanel, type RecapView } from "../../src/ui/recap-panel.ts";
+import { icon } from "../../src/ui/icons.ts";
 import type { Recap, RecapEntry, RankedEntry } from "../../src/rules/listening-recap.ts";
 
 const KO = textFor("ko");
@@ -64,22 +65,22 @@ test("이미지 보기: 제목 한 줄과 가로 이미지 둘만 싣고 요약 
     ["recap.jpg", "recap-list.jpg"],
   );
   const json = textOf(view());
-  for (const part of ["# 음악 감상실 서버 - 2026년 10월 리캡", "attachment://recap.jpg", "attachment://recap-list.jpg", "recap:kind:guild:image:quarter:month:2026-10", "recap:period:guild:image", "recap:mode:guild:detail:month:2026-10", "recap:scope:me:image:month:2026-10", "recap:share:guild:month:2026-10"]) assert.ok(json.includes(part), part);
+  for (const part of [`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`, "attachment://recap.jpg", "attachment://recap-list.jpg", "recap:kind:guild:image:quarter:month:2026-10", "recap:period:guild:image", "recap:mode:guild:detail:month:2026-10", "recap:scope:me:image:month:2026-10", "recap:share:guild:month:2026-10"]) assert.ok(json.includes(part), part);
   for (const part of ["재생 **", "볼 수 있는 음성 채널"]) assert.ok(!json.includes(part), `글 없음: ${part}`);
 });
 
 test("이미지 보기에서 이미지를 그리지 못하면 제목 한 줄만 남긴다", () => {
   const { files } = panelOf(view({ images: null }));
   assert.equal(files.length, 0);
-  assert.ok(textOf(view({ images: null })).includes("# 음악 감상실 서버 - 2026년 10월 리캡"));
+  assert.ok(textOf(view({ images: null })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`));
 });
 
 test("제목: 서버 리캡은 서버 이름 뒤에 서버를 붙이되 이름이 서버로 끝나면 붙이지 않고, 내 리캡은 사람 이름을 쓰고, 끝나지 않은 기간에는 (지금까지)를 붙인다. 이름의 마크다운은 서식으로 바꾸지 않고 글자 그대로 둔다", () => {
-  assert.ok(textOf(view({ name: "우리 서버" })).includes("# 우리 서버 - 2026년 10월 리캡"));
-  assert.ok(textOf(view({ scope: "me", name: "철수", ongoing: true })).includes("# 철수 - 2026년 10월 리캡 (지금까지)"));
-  assert.ok(textOf(view({ scope: "me", name: "**철수**" })).includes("# \\\\*\\\\*철수\\\\*\\\\* - 2026년 10월 리캡"));
-  for (const mode of ["detail", "image"] as const) assert.ok(textOf(view({ mode, recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).includes("# 음악 감상실 서버 - 2026년 10월 리캡"), `열리지 않은 리캡 ${mode}`);
-  assert.ok(textOf(view({ mode: "detail", chapter: "songs" })).includes("# 음악 감상실 서버 - 2026년 10월 리캡"), "상세 보기");
+  assert.ok(textOf(view({ name: "우리 서버" })).includes(`### ${icon("recap")} 우리 서버 - 2026년 10월 리캡`));
+  assert.ok(textOf(view({ scope: "me", name: "철수", ongoing: true })).includes(`### ${icon("recap")} 철수 - 2026년 10월 리캡 (지금까지)`));
+  assert.ok(textOf(view({ scope: "me", name: "**철수**" })).includes(`### ${icon("recap")} \\\\*\\\\*철수\\\\*\\\\* - 2026년 10월 리캡`));
+  for (const mode of ["detail", "image"] as const) assert.ok(textOf(view({ mode, recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`), `열리지 않은 리캡 ${mode}`);
+  assert.ok(textOf(view({ mode: "detail", chapter: "songs" })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`), "상세 보기");
 });
 
 test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 청취 시간과 이전 기간 비교, 장 메뉴와 이전, 다음", () => {
@@ -108,7 +109,7 @@ test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 
   assert.ok(shared.includes("이 채널을 보는 사람 모두가 볼 수 있는 음성 채널의 기록만 담았어요."));
   assert.ok(textOf(view({ scope: "me" })).includes("recap:share:me:month:2026-10"), "내 리캡");
   assert.ok(!textOf(view({ scope: "me", canShare: false })).includes("recap:share"), "DM");
-  assert.ok(textOf(view({ scope: "me", shared: true, name: "철수", images: null })).includes("# 철수 - 2026년 10월 리캡"));
+  assert.ok(textOf(view({ scope: "me", shared: true, name: "철수", images: null })).includes(`### ${icon("recap")} 철수 - 2026년 10월 리캡`));
 });
 
 // 메시지 안의 컴포넌트 수(컨테이너와 그 안의 것까지)
