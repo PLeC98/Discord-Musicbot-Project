@@ -376,7 +376,7 @@ function previousParts(conn: Database.Database, q: RecapJob["query"], groups: Na
 
 /** 순위표 표기에서 거슬러 올라가 보는 같은 단위 기간의 수(10년) */
 const CHART_PERIODS: Record<RecapPeriod["kind"], number> = { month: 120, quarter: 40, year: 10 };
-/** 순위표를 구할 기간을 묶어 한 번에 읽는 수(1년 치). 기간마다 따로 읽으면 쿼리마다 드는 고정 비용이 커서 두 배쯤 느리다 */
+/** 순위표를 구할 기간을 묶어 한 번에 읽는 수(1년 치). 기간마다 따로 읽으면 쿼리마다 드는 고정 비용이 쌓여 느리다 */
 const CHART_CHUNK: Record<RecapPeriod["kind"], number> = { month: 12, quarter: 4, year: 1 };
 
 // 여러 기간을 한 번에 읽은 재료에서 [from, to) 기간에 해당하는 부분: rowsInPeriod와 같은 기준(기간 안에 시작했거나, 앞서 시작해 기간 안에 시간 행이 있는 재생)의 재생과 기간 안의 시간 행.

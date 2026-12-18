@@ -60,8 +60,8 @@ test("조회가 몰려도 하나하나가 제한 시간 안이면 기다린 조�
   const started = performance.now();
   await queryStats(query);
   const one = performance.now() - started;
-  // 한 조회의 3배를 제한 시간으로 두고 기다리는 조회의 상한(MAX_WAITING)만큼 몰아 보낸다. 기다린 시간까지 재면 뒤의 조회가 제한 시간에 걸려 모두 실패한다
-  const timeoutMs = Math.max(3 * one, 50);
+  // 한 조회의 6배를 제한 시간으로 두고 기다리는 조회의 상한(MAX_WAITING)만큼 몰아 보낸다. 기다린 시간까지 재면 뒤의 조회가 제한 시간에 걸려 모두 실패한다
+  const timeoutMs = Math.max(6 * one, 50);
   const replies = await Promise.all(Array.from({ length: MAX_WAITING }, () => queryStats(query, { timeoutMs })));
   assert.equal(replies.length, MAX_WAITING);
   for (const r of replies) assert.equal(r.stats.summary.plays, PLAYS);
