@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/listening-recap.ts, src/store/listening-query-worker.ts: 리캡 조회가 기간의 [시작, 끝)과 채널 조건, 작년 비교의 조건을 지킨다
+// src/usecases/listening-recap.ts, src/store/listening-query-worker.ts: 리캡 조회가 기간의 [시작, 끝)과 채널 조건, 작년 비교의 조건을 지키고, 열렸는지만 보는 조회가 리캡 조회와 같은 결과를 낸다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ after(async () => {
 });
 const listening = await import("../../src/store/listening.ts");
 const guilds = await import("../../src/store/listening-guilds.ts");
-const { guildRecap } = await import("../../src/usecases/listening-recap.ts");
+const { guildRecap, guildRecapOpened } = await import("../../src/usecases/listening-recap.ts");
 const { useLoggedIn, _resetIntents } = await import("../../src/infra/gateway-intents.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
 import { cardOf } from "../../src/rules/listening-recap.ts";
@@ -88,6 +88,29 @@ test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달�
   assert.ok(r.ok);
   assert.deepEqual([r.period, r.from, r.to, r.ongoing], [{ kind: "month", y: 2026, m: 11 }, NOV, Date.UTC(2026, 11, 1), false]);
   assert.deepEqual([r.recap.opened, cardOf(r.recap, "total")?.plays], [true, 120]);
+});
+
+test("열렸는지만 보는 조회는 같은 기간, 같은 보는 사람의 리캡 조회와 열림 여부가 같다(채널 조건, 기간 종류별 기준)", async () => {
+  const sees = (ids: string[]) => ({ permissionsIn: (c: { id: string }) => ({ has: () => ids.includes(c.id) }) });
+  const seen: boolean[] = [];
+  for (const viewer of [everyone, sees(["vc-pub"]), sees(["vc-secret"]), sees([])]) {
+    for (const period of [
+      { kind: "month", y: 2026, m: 11 },
+      { kind: "month", y: 2026, m: 12 },
+      { kind: "quarter", y: 2026, q: 4 },
+      { kind: "year", y: 2026 },
+    ] as const) {
+      const full = await guildRecap(guild as never, viewer as never, period, { now: NOW });
+      const light = await guildRecapOpened(guild as never, viewer as never, period, NOW);
+      assert.ok(full.ok && light.ok);
+      assert.deepEqual([light.recording, light.opened], [full.recording, full.recap.opened], JSON.stringify(period));
+      seen.push(light.opened);
+    }
+  }
+  assert.ok(seen.includes(true) && seen.includes(false), "열린 경우와 열리지 않은 경우를 모두 견준다");
+  // 끄면 삭제 시각이 남아 g1을 쓰는 다른 테스트에 영향을 주므로 다른 서버로 확인한다
+  guilds.setEnabled("g-off", false);
+  assert.deepEqual(await guildRecapOpened({ ...guild, id: "g-off" } as never, everyone as never, { kind: "month", y: 2026, m: 11 }, NOW), { ok: true, recording: false, opened: false });
 });
 
 test("기록이 있는 기간: 들은 재생이 있는 달과 그 달이 든 분기, 해만 알려 준다(기간 메뉴와 선택 칸)", async () => {

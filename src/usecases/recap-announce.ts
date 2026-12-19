@@ -10,7 +10,7 @@ import type { Guild } from "discord.js";
 import { announcePeriods, inCadence, ofCadence } from "../rules/recap-announce.ts";
 import { clockOf, recapKey, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
 import { messageOf } from "../rules/error-kind.ts";
-import { guildRecap, userRecap } from "./listening-recap.ts";
+import { guildRecapOpened, userRecapOpened } from "./listening-recap.ts";
 import { onHistoryDeleted } from "../store/listening.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
 import { guildAnnounceOf, setGuildAnnounce } from "../ui/recap-announce.ts";
@@ -37,13 +37,13 @@ async function openedOf(guild: Guild, period: RecapPeriod, now: number): Promise
   if (known && now - known.at < RECHECK_MS) return known.opened;
   const me = guild.members.me;
   if (!me) return false;
-  const r = await guildRecap(guild, me, period, { now });
+  const r = await guildRecapOpened(guild, me, period, now);
   // 계산하지 못한 것은 기억하지 않는다(다음 차례에 다시 계산한다)
   if (!r.ok) {
     log.warn(L.player.recapAnnounceFailed({ guildId: guild.id, error: r.code }));
     return false;
   }
-  const opened = r.recording && r.recap.opened;
+  const opened = r.recording && r.opened;
   checked.set(key, { at: now, opened });
   return opened;
 }
@@ -75,9 +75,9 @@ async function myOpened(userId: string, period: RecapPeriod, now: number): Promi
   const key = `user:${userId}|${recapKey(period)}`;
   const known = checked.get(key);
   if (known && now - known.at < RECHECK_MS) return known.opened;
-  const r = await userRecap(userId, period, now);
+  const r = await userRecapOpened(userId, period, now);
   if (!r.ok) return false;
-  const opened = r.recording && r.recap.opened;
+  const opened = r.recording && r.opened;
   checked.set(key, { at: now, opened });
   return opened;
 }

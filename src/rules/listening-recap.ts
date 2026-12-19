@@ -14,6 +14,8 @@ const RECAP_VERSION = 5;
 
 /** 리캡이 열리는 청취 시간(ms). YouTube Music Recap의 연 10시간을 바탕으로 한다 */
 const OPEN_MS: Record<RecapPeriod["kind"], number> = { month: 2 * HOUR_MS, quarter: 5 * HOUR_MS, year: 10 * HOUR_MS };
+/** 그 기간의 청취 시간(ms)으로 리캡이 열렸는가. 리캡, 지난 순위표, 새 리캡 알림이 같은 기준을 쓴다 */
+const isOpened = (heardMs: number, kind: RecapPeriod["kind"]) => heardMs >= OPEN_MS[kind];
 /** 목록 카드: LIST_PLAYS번 넘게 재생한 항목이 LIST_MIN개 이상 */
 const LIST_PLAYS = 2;
 const LIST_MIN = 3;
@@ -140,7 +142,7 @@ const ranks = (kind: "songs" | "artists", list: StatEntry[]) => (kind === "songs
 
 /** 한 기간의 통계로 그 기간 리캡의 순위표를 정한다(리캡이 열리고 순위 카드가 나왔을 때만) */
 function chartOf(stats: Stats, kind: RecapPeriod["kind"]): Chart {
-  const opened = stats.summary.heardMs >= OPEN_MS[kind];
+  const opened = isOpened(stats.summary.heardMs, kind);
   const top = (which: "songs" | "artists") => (opened && ranks(which, stats[which]) ? stats[which].slice(0, CARD_ROWS).map((e) => e.key) : null);
   return { songs: top("songs"), artists: top("artists") };
 }
@@ -231,8 +233,7 @@ function recapOf(input: RecapInput): Recap {
   // 한 번만 나온 곡, 마일스톤, 자동재생으로 들은 곡은 목록의 끝까지 본다(자르지 않는다)
   const stats = aggregate({ ...input, plays, hours, keys: true, limit: Infinity });
   const heardMs = stats.summary.heardMs;
-  const openMs = OPEN_MS[input.period.kind];
-  if (heardMs < openMs) return { version: RECAP_VERSION, opened: false, heardMs, needMs: openMs - heardMs, chapters: [] };
+  if (!isOpened(heardMs, input.period.kind)) return { version: RECAP_VERSION, opened: false, heardMs, needMs: OPEN_MS[input.period.kind] - heardMs, chapters: [] };
   const valid = validPlays(input, plays);
   const at = { input, stats, valid, plays, hours, songPlays: songPlaysOf(input, valid, plays) };
   const habits = habitsChapter(at);
@@ -516,5 +517,5 @@ function newSongsSince(period: RecapPeriod, clock: Clock): number {
   return recapRange(p, clock)[0];
 }
 
-export { recapOf, previousOf, chartOf, withoutItems, newSongsSince, cardsOf, cardOf, validPlays, songPlaysOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
+export { recapOf, isOpened, previousOf, chartOf, withoutItems, newSongsSince, cardsOf, cardOf, validPlays, songPlaysOf, CHAPTER_KINDS, RECAP_VERSION, OPEN_MS, PERSONALITY_MIN, MILESTONES };
 export type { CardOf, Recap, RecapCard, RecapChapter, ChapterKind, RecapEntry, RankedEntry, RecapInput, RecapMoment, Personality, Totals, Previous, Chart, Charts, Milestone, Award };

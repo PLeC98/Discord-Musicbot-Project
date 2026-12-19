@@ -9,8 +9,8 @@ import { guildState, keptSince } from "../store/listening-guilds.ts";
 import { heardGuilds, heardIn, oldestBefore, savedRecap, savedYears } from "../store/listening-recaps.ts";
 import { savedMonths, savedTotals } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
-import { queryRecap, type RecapReply, type RecapServer } from "../store/listening-query.ts";
-import { recapOf, type Recap } from "../rules/listening-recap.ts";
+import { queryRecap, queryStats, type RecapReply, type RecapServer } from "../store/listening-query.ts";
+import { isOpened, recapOf, type Recap } from "../rules/listening-recap.ts";
 import type { RecapExtras } from "../rules/recap-extras.ts";
 import { audienceVoiceChannels } from "./permissions.ts";
 import { clockOf, recapAt, recapBefore, recapDefault, recapKey, recapKeysOfMonths, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
@@ -32,6 +32,9 @@ const log = logger.child({ category: "player", sub: "listening" });
 type RecapResult = { ok: true; period: RecapPeriod; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; available: string[]; extras: RecapExtras | null; songKeys: Record<string, string[]> } | { ok: false; code: Extract<Code, "stats-busy" | "stats-failed" | "recap-audience-failed"> };
 
 type Viewer = Pick<GuildMember, "permissionsIn">;
+
+/** 리캡이 열렸는지만 본 결과. recording, opened는 같은 기간을 조회한 RecapResult의 recording, recap.opened와 같다 */
+type OpenedResult = { ok: true; recording: boolean; opened: boolean } | Extract<RecapResult, { ok: false }>;
 
 /** 서버 안의 나에서 비교하는 서버 수의 상한(기간에 많이 들은 서버부터) */
 const ABSENT_SERVERS = 5;
@@ -86,6 +89,10 @@ function rangeOf(period: RecapPeriod | null, timeZone: string, now: number, avai
 
 const empty = (r: ReturnType<typeof rangeOf>, personal: boolean): Recap => recapOf({ plays: [], hours: [], items: new Map(), from: r.from, to: r.to, clock: clockOf("UTC"), personal, period: r.period, songsBefore: null, artistsBefore: null, previous: null, charts: null });
 
+// 기록에 남는 음성 채널. 다른 채널까지 권한을 계산하지 않는다
+const voiceOf = (guild: Guild) => [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
+const seenBy = (viewer: Viewer, channels: ReturnType<typeof voiceOf>) => channels.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
+
 const refusal = (error: unknown): Extract<RecapResult, { ok: false }> => ({ ok: false, code: codeOf(error) === "STATS_BUSY" ? "stats-busy" : "stats-failed" });
 
 // 올릴 채널을 보는 사람이 모두 볼 수 있는 음성 채널. 멤버 목록을 가져오지 못하면 까닭을 로그에 남기고 null
@@ -109,9 +116,9 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
   // 원본을 지우기 전에 저장해 둔 연간 리캡이 있으면 그것(기록 당시 공개 채널만으로 계산한 것이다)
   const saved = r.period.kind === "year" ? savedRecap("guild", guild.id, r.period.y) : null;
   if (saved) return { ok: true, ...base, recording: true, recap: saved };
-  const existing = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
+  const existing = voiceOf(guild);
   try {
-    const visible = postTo ? await audienceOf(guild, postTo) : existing.filter((channel) => viewer.permissionsIn(channel).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id);
+    const visible = postTo ? await audienceOf(guild, postTo) : seenBy(viewer, existing);
     if (!visible) return { ok: false, code: "recap-audience-failed" };
     const reply = await queryRecap({
       kind: "guild",
@@ -129,6 +136,26 @@ async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | nu
       ...lastYearOf("guild", guild.id, r),
     });
     return { ok: true, ...base, recording: true, ...withExtras(reply, () => null) };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+/**
+ * 그 기간의 서버 리캡이 열렸는지만 본다(guildRecap과 같은 기록, 같은 채널 조건). 기간의 청취 시간만 세고 순위표, 지난 기간 비교,
+ * 새로 들은 곡은 계산하지 않는다
+ */
+async function guildRecapOpened(guild: Guild, viewer: Viewer, period: RecapPeriod, now = Date.now()): Promise<OpenedResult> {
+  const state = guildState(guild.id);
+  if (!state.enabled) return { ok: true, recording: false, opened: false };
+  const saved = period.kind === "year" ? savedRecap("guild", guild.id, period.y) : null;
+  if (saved) return { ok: true, recording: true, opened: saved.opened };
+  const timeZone = guildTimeZone(guild.id);
+  const r = rangeOf(period, timeZone, now);
+  const existing = voiceOf(guild);
+  try {
+    const reply = await queryStats({ kind: "guild", guildId: guild.id, deletedAt: state.deletedAt, visibleChannels: seenBy(viewer, existing), existingChannels: existing.map((c) => c.id), from: r.from, to: r.to, timeZone });
+    return { ok: true, recording: true, opened: isOpened(reply.stats.summary.heardMs, period.kind) };
   } catch (error) {
     return refusal(error);
   }
@@ -153,6 +180,22 @@ async function userRecap(userId: string, period: RecapPeriod | null, now = Date.
   }
 }
 
+/** 그 기간의 내 리캡이 열렸는지만 본다(userRecap과 같은 기록). 기간의 청취 시간만 센다 */
+async function userRecapOpened(userId: string, period: RecapPeriod, now = Date.now()): Promise<OpenedResult> {
+  const setting = personalState(userId).kind === "off" ? null : userSettings.listeningOf(userId);
+  if (!setting) return { ok: true, recording: false, opened: false };
+  const saved = period.kind === "year" ? savedRecap("user", userId, period.y) : null;
+  if (saved) return { ok: true, recording: true, opened: saved.opened };
+  const timeZone = userTimeZone(userId);
+  const r = rangeOf(period, timeZone, now);
+  try {
+    const reply = await queryStats({ kind: "user", userId, deletedAt: setting.deletedAt, guildId: null, from: r.from, to: r.to, timeZone });
+    return { ok: true, recording: true, opened: isOpened(reply.stats.summary.heardMs, period.kind) };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
 // 서버 안의 나의 후보: 기간에 내가 들은 서버 가운데 기록이 켜져 있고 봇이 있으며 지금 내가 멤버인 곳. 채널은 서버 리캡처럼 내가 볼 수 있는 음성 채널.
 // 멤버 판정은 서버 화면을 여는 기준과 같다: 멤버 인텐트가 꺼져 있으면 캐시가 낡아 아무 서버도 비교하지 않고, 사용 불가 서버는 캐시를 건너뛰어 REST로 묻는다.
 // 멤버를 가져오지 못하면(서버를 나갔다) 그 서버는 비교하지 않는다
@@ -165,8 +208,8 @@ async function absentServers(client: Client, userId: string, from: number, to: n
     if (!guild || !state?.enabled) continue;
     const member = await guild.members.fetch(guild.available === false ? { user: userId, force: true } : userId).catch(() => null);
     if (!member) continue;
-    const voice = [...guild.channels.cache.values()].filter((channel) => channel.isVoiceBased());
-    out.push({ guildId: id, deletedAt: state.deletedAt, visibleChannels: voice.filter((c) => member.permissionsIn(c).has(PermissionFlagsBits.ViewChannel)).map((c) => c.id), existingChannels: voice.map((c) => c.id) });
+    const voice = voiceOf(guild);
+    out.push({ guildId: id, deletedAt: state.deletedAt, visibleChannels: seenBy(member, voice), existingChannels: voice.map((c) => c.id) });
   }
   return out;
 }
@@ -180,5 +223,5 @@ function withExtras(reply: RecapReply, nameOf: (guildId: string) => string | nul
   return { recap: reply.recap, extras: { ...rest, server: facts }, songKeys: reply.songKeys ?? {} };
 }
 
-export { guildRecap, userRecap, availableOf };
+export { guildRecap, userRecap, guildRecapOpened, userRecapOpened, availableOf };
 export type { RecapResult };
