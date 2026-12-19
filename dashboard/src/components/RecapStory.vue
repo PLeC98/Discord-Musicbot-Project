@@ -143,7 +143,7 @@
 
           <!-- 위 띠: 진행, 지금 나오는 곡(휴대폰), 기간, 소리, 공유, 닫기. 넓은 화면은 진행만(곡과 조작은 옆 창).
              스테이지 모서리가 둥근 화면은 양옆을 모서리 반지름(radius-2xl)만큼 비워 진행 막대가 곡선 위에 놓이지 않게 한다 -->
-          <header v-if="index > 0" ref="headerEl" class="absolute z-30 inset-x-0 top-0 pt-2.5 flex flex-col gap-2 chrome" :class="[layout === 'phone' && !phoneSide ? 'px-3' : 'px-(--radius-2xl)', { 'on-hero': onStage && heroBeat }]" data-story-controls>
+          <header v-if="index > 0" ref="headerEl" class="absolute z-30 inset-x-0 top-0 pt-2.5 flex flex-col gap-3 chrome" :class="[layout === 'phone' && !phoneSide ? 'px-3' : 'px-(--radius-2xl)', { 'on-hero': onStage && heroBeat }]" data-story-controls>
             <!-- 진행 막대. 챕터마다 한 칸이고 클릭하면 그 챕터의 첫 페이지로 이동한다(넓은 화면 왼쪽 목록과 같은 jumpChapter).
                막대는 4px이고 클릭 영역은 위아래로 넓힌다.
                키보드에서는 방향키로 넘길 수 있어 각 칸을 탭 순서에서 뺀다 -->
@@ -478,16 +478,19 @@ watch(scenes, (list) => preloadGlyphs(list.map((s) => Array.from({ length: s.ste
 // 스테이지 크기와 글자 배율: 폰(390x844)이 1, 큰 스테이지는 높이를 따라 키우되 1.35 배까지
 const wide = computed(() => stageBox.value.w >= stageBox.value.h * STAGE_LANDSCAPE);
 const zoom = computed(() => Math.min(1.35, Math.max(1, wide.value ? stageBox.value.h / 700 : Math.min(stageBox.value.w / 390, stageBox.value.h / 844))));
-const CHROME_PHONE = 64;
+/** 세로 휴대폰의 위 띠 높이(px): 진행 막대와 곡 줄(합쳐 66)에 장면과의 틈 12를 더한 값 */
+const CHROME_PHONE = 78;
 const CHROME_DESK = 28;
 /** 세로 휴대폰의 아래 띠(px): 다음 버튼 자리. 가로 휴대폰은 위 띠에, 넓은 화면은 옆 창에 다음 버튼이 있다 */
 const FOOT_PHONE = 56;
+/** 아래 띠의 버튼(다음, 공유)과 장면 사이에 더하는 틈(px) */
+const FOOT_GAP = 8;
 // 아래 띠의 다음 버튼은 엄지가 누르는 자리라 48px
 const THUMB_BUTTON = iconButton(40, "plain").replace("size-10", "size-12");
 const footed = computed(() => layout.value === "phone" && !wide.value);
 /** 아래 띠가 없는 화면에서 더 보기 버튼이나 공유 버튼이 있는 장면이 아래에 비워 두는 높이(px). 버튼(48)이 위아래 8px 틈을 두고 판, 글, 막대와 겹치지 않게 장면 전체에서 비운다. 카드 팩은 비우지 않는다(가운데 카드와 버튼이 겹치지 않고, 낮은 화면에서 카드가 그만큼 커진다) */
 const MORE_FOOT = 56;
-const size = computed(() => ({ w: stageBox.value.w, h: stageBox.value.h, wide: wide.value, zoom: zoom.value, chrome: layout.value === "phone" && !phoneSide.value ? CHROME_PHONE : CHROME_DESK, foot: footed.value ? FOOT_PHONE : 0, side: pIndex.value % 2 }));
+const size = computed(() => ({ w: stageBox.value.w, h: stageBox.value.h, wide: wide.value, zoom: zoom.value, chrome: layout.value === "phone" && !phoneSide.value ? CHROME_PHONE : CHROME_DESK, foot: footed.value ? FOOT_PHONE + FOOT_GAP : 0, side: pIndex.value % 2 }));
 /** 지금 박자의 공개가 끝났다(다음 버튼이 한 번 톡 튄다) */
 const ready = ref(false);
 watch([index, inner], () => (ready.value = false));
