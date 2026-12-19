@@ -3,7 +3,7 @@
 
 // /recap 패널. 맨 위에 누구의 어느 기간 리캡인지 제목 한 줄을 둔다. 이미지 보기는 그 아래 가로 리캡 이미지(ui/recap-card의 wide, 위 2:1과 아래 3:1)만 두고 글을 붙이지 않는다(이미지에 다 있다).
 // 상세 보기는 장(rules/listening-recap의 chapters)마다 한 페이지 글로, 장의 첫 카드(1위)는 앨범 아트를 옆에 둔다. 요약 장은 이미지 보기가 맡는다.
-// 본문 아래 조작은 선으로 가른 세 칸이다. 상세 보기의 페이지 칸(장 메뉴, 이전과 다음, 범위 바꾸기, 채널에 공유, 페이지 번호), 기간 칸(종류 버튼, 기간 메뉴),
+// 본문 아래 조작은 선으로 가른 세 칸이다. 상세 보기의 페이지 칸(장 메뉴, 이전, 페이지 번호, 다음, 범위 바꾸기, 채널에 공유, 첫 페이지의 집계 안내), 기간 칸(종류 버튼, 기간 메뉴),
 // 보기 칸(이미지와 상세 바꾸기, 대시보드 링크. 페이지 칸이 없으면 범위 바꾸기와 채널에 공유도 여기). 채널에 올린 리캡(shared)은 조작 없이 그린다.
 // 디스코드의 한도(메시지 하나에 컴포넌트 40개, 글 4000자)는 가장 빽빽한 장으로 테스트해 지킨다
 
@@ -247,7 +247,7 @@ const modeButton = (t: PanelText, view: RecapView) => {
   return button(customId(RECAP, "mode", view.scope, otherMode, recapKey(view.period)), otherMode === "detail" ? t.toDetail : t.toImage);
 };
 
-// 페이지 고르기 메뉴와 이전, 다음 버튼(상세 보기)
+// 페이지 고르기 메뉴와 이전, 페이지 번호, 다음 버튼(상세 보기). 페이지 번호는 비활성 버튼이다
 function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], at: number) {
   const key = recapKey(view.period);
   const menu = new StringSelectMenuBuilder()
@@ -258,12 +258,13 @@ function chapterControls(d: DetailText, view: RecapView, pages: RecapChapter[], 
     button(customId(RECAP, action, view.scope, to?.kind ?? "none", key), action === "prev" ? d.prev : d.next)
       .setEmoji(buttonEmoji(action === "prev" ? "page_prev" : "page_next"))
       .setDisabled(!to);
-  return { menu, steps: [step("prev", pages[at - 1]), step("next", pages[at + 1])] };
+  const page = button(customId(RECAP, "page", view.scope, key), d.page(at + 1, pages.length)).setDisabled(true);
+  return { menu, steps: [step("prev", pages[at - 1]), page, step("next", pages[at + 1])] };
 }
 
 const container = () => new ContainerBuilder().setAccentColor(resolveColor(colorOf("brand")));
 
-// 상세 보기의 본문: 제목, 구분선, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록. 페이지 번호는 페이지 칸에 둔다
+// 상세 보기의 본문: 제목, 구분선, 장 이름과 첫 블록(앨범 아트가 있으면 옆에), 구분선, 나머지 블록. 페이지 번호는 페이지 칸의 버튼에 표시한다
 function detailBody(c: Ctx, chapter: RecapChapter): ContainerBuilder {
   const t = c.T.recap.panel();
   const box = container();
@@ -315,8 +316,8 @@ type Row = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBu
 type Section = Array<Row | TextDisplayBuilder>;
 const buttonRow = (buttons: ButtonBuilder[]) => (buttons.length ? new ActionRowBuilder<ButtonBuilder>().addComponents(buttons) : null);
 
-// 조작 칸들. 상세 보기면 페이지 칸(장이 둘 이상일 때 장 메뉴와 이전, 다음. 범위 바꾸기, 채널에 공유, 맨 아래 작은 글(small)), 기록이 켜져 있으면 기간 칸, 마지막에 보기 칸.
-// 한 줄의 버튼은 넷까지(이전, 다음, 범위, 공유 또는 보기, 범위, 공유, 대시보드)
+// 조작 칸들. 상세 보기면 페이지 칸(장 메뉴, 이전, 페이지 번호, 다음(장이 둘 이상일 때), 범위 바꾸기, 채널에 공유, 맨 아래 작은 글(small)), 기록이 켜져 있으면 기간 칸, 마지막에 보기 칸.
+// 한 줄의 버튼은 디스코드 한도인 다섯 개까지(이전, 페이지 번호, 다음, 범위, 공유 또는 보기, 범위, 공유, 대시보드의 네 개)
 function controlSections(T: BotText, view: RecapView, opened: boolean, detail: { pages: RecapChapter[]; at: number } | null, small: string[]): Section[] {
   const t = T.recap.panel();
   const page = view.scope === "guild" && view.guildId ? `servers/${view.guildId}/recap` : "me/recap";
@@ -361,8 +362,8 @@ function recapPanel(T: BotText, view: RecapView): { view: ContainerBuilder; file
   if (!opened) box = closedBody(t, view);
   else if (detail) box = detailBody(c, pages[at] as RecapChapter);
   else box = imageBody(t, view, files, note);
-  // 상세 보기의 작은 글: 페이지 번호, 집계 안내(첫 페이지만)
-  const small = detail ? present([c.d.page(at + 1, pages.length), at === 0 ? note : null]).map((line) => `-# ${line}`) : [];
+  // 상세 보기의 작은 글: 집계 안내(첫 페이지만)
+  const small = detail && at === 0 && note ? [`-# ${note}`] : [];
   if (view.shared) {
     if (small.length) box.addTextDisplayComponents(new TextDisplayBuilder().setContent(small.join("\n")));
     return { view: box, files };

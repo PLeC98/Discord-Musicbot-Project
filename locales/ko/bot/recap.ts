@@ -48,7 +48,7 @@ const panel = () => ({
 });
 
 /**
- * 상세 보기(장마다 한 페이지). chapters: 장 이름, prev, next: 장 넘기기, page: 현재 장 번호와 장 수.
+ * 상세 보기(장마다 한 페이지). chapters: 장 이름, prev, next: 장 넘기기, page: 이전과 다음 사이의 비활성 버튼에 적는 현재 장 번호와 장 수.
  * 순위 줄: rank는 재생 수가 먼저인 줄(곡, 가수), byTime은 시간이 먼저인 줄(방송, 채널), song은 가수가 확인된 곡, video는 확인되지 않은 영상
  */
 const detail = () => ({
@@ -56,7 +56,7 @@ const detail = () => ({
   chapterPlaceholder: "페이지 고르기",
   prev: "이전",
   next: "다음",
-  page: (n: number, total: number) => `${n} / ${total}`,
+  page: (n: number, total: number) => `${n}/${total}`,
   heard: (ms: number) => span(ms / 1000),
   totals: (plays: number, days: number, streak: number) => `재생 **${plays.toLocaleString("en-US")}번**, 들은 날 **${days}일**${streak > 1 ? `, 최장 ${streak}일 연속` : ""}`,
   rank: (n: number, name: string, plays: number, move: string) => `${n}. ${name} (${plays}번)${move ? ` ${move}` : ""}`,
