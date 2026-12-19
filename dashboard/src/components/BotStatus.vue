@@ -78,7 +78,7 @@
           ><span class="flex-1 min-w-0"
             ><b>{{ T.intents.names[n.name] }}</b
             >{{ n.text }}</span
-          ><button v-if="n.knownOff && !status.intents.approval" type="button" class="tap state-layer -my-1.5 h-8 px-3 rounded-full bg-primary text-on-primary text-xs font-semibold cursor-pointer disabled:opacity-38" :disabled="enabling !== null" @click="enableIntent(n.name)">{{ T.intents.enable }}</button></span
+          ><BaseButton v-if="n.knownOff && !status.intents.approval" size="sm" class="-my-1.5" :loading="enabling === n.name" :disabled="enabling !== null && enabling !== n.name" @click="enableIntent(n.name)">{{ T.intents.enable }}</BaseButton></span
         >
       </NoticeBox>
       <!-- 주의 칩: 누르면 그 항목으로 가서 잠깐 테두리가 빛난다 -->

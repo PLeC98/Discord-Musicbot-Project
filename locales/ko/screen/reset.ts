@@ -18,7 +18,8 @@ const rows = {
   all: { title: "봇 전체 초기화", desc: ".env, 스냅샷, 로그를 제외한 모든 데이터를 삭제해요." },
 } as const;
 const run = "초기화";
-const running = "초기화 중…";
+/** 확인 창에서 실행하는 동안(항목 이름) */
+const running = (what: string) => `${what} 중이에요`;
 
 /** 오디오 캐시에서 선택하는 것: 이름과 양 */
 const parts: Record<AudioCachePart, { label: string; desc: (n: { files: number; bytes: string; ledger: number; checks: number; sponsorSegments: number; ageRestricted: number; pins: number }) => string }> = {

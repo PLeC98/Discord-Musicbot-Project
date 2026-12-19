@@ -62,23 +62,27 @@
     </div>
 
     <!-- 줄 영역: 위, 아래 끝에 닿으면 앞, 뒤의 줄을 저절로 이어 붙인다 -->
-    <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
-      <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
-      <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
-      <Transition v-else name="fade" mode="out-in">
-        <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
-        <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
-        <div v-else-if="firstRead === 'done' && firstDone" ref="linesEl" class="h-full">
-          <!-- 앞의 줄을 받는 동안: 자리를 차지하면 보던 줄이 밀렸다 돌아오므로 줄 위에 띄운다 -->
-          <div v-if="loading === 'earlier'" class="sticky top-0 z-1 h-0 flex justify-center"><LoadingIndicator v-if="moreShown" contained :size="32" class="mt-1" /></div>
-          <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
-          <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
-            <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
+    <div class="relative flex-1 min-h-0 flex flex-col">
+      <!-- 거르기, 찾기로 다시 읽는 동안: 줄 영역 위 가장자리 막대, 옛 줄은 흐리게 두고 누를 수 없게 -->
+      <Transition name="fade"><LinearProgress v-if="reloadShown" class="absolute! inset-x-(--r-inner) top-0 z-1 w-auto!" /></Transition>
+      <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
+        <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
+        <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
+        <Transition v-else name="fade" mode="out-in">
+          <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
+          <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
+          <div v-else-if="firstRead === 'done' && firstDone" ref="linesEl" class="h-full transition-opacity effects" :class="reloadShown && 'opacity-38 pointer-events-none'" :inert="reloadShown || undefined">
+            <!-- 앞의 줄을 받는 동안: 자리를 차지하면 보던 줄이 밀렸다 돌아오므로 줄 위에 띄운다 -->
+            <div v-if="loading === 'earlier'" class="sticky top-0 z-1 h-0 flex justify-center"><LoadingIndicator v-if="moreShown" contained :size="32" class="mt-1" /></div>
+            <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
+            <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
+              <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
+            </div>
+            <div v-if="loading === 'later'" class="h-8 flex items-center justify-center"><LoadingIndicator v-if="moreShown" :size="24" /></div>
+            <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
           </div>
-          <div v-if="loading === 'later'" class="h-8 flex items-center justify-center"><LoadingIndicator v-if="moreShown" :size="24" /></div>
-          <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
-        </div>
-      </Transition>
+        </Transition>
+      </div>
     </div>
     <AuditFilesDialog :open="auditOpen" @close="auditOpen = false" />
   </section>
@@ -112,6 +116,7 @@ import type { FileLine, FilePage, LogFile, LogFileList } from "../../../src/dash
 import { text } from "../text/index.ts";
 import SkeletonBlock from "./SkeletonBlock.vue";
 import LoadingIndicator from "./LoadingIndicator.vue";
+import LinearProgress from "./LinearProgress.vue";
 import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const L = text.logs;
 const T = text.logs.files;
@@ -170,6 +175,7 @@ const { shown: moreShown } = useDelayedBusy(() => loading.value === "earlier" ||
 // 파일 목록과 첫 쪽을 받기 전(reading), 받음(done), 받지 못함(failed)
 const firstRead = ref<"reading" | "done" | "failed">("reading");
 const { shown: firstShown, done: firstDone } = useDelayedBusy(() => firstRead.value === "reading");
+const { shown: reloadShown } = useDelayedBusy(() => loading.value === "page" && firstRead.value === "done");
 // 줄을 담는 상자. 뼈대가 내려간 뒤에 생기므로 처음 읽은 쪽의 스크롤 자리는 상자가 생긴 뒤에 잡는다
 const linesEl = ref<HTMLElement | null>(null);
 let place: (() => void) | null = null;

@@ -4,7 +4,7 @@
 <template>
   <!-- 봇 다시 시작 창. 재생 중인 서버가 없으면 공지 스위치를 숨긴다(봇은 재생 중인 서버에만 공지를 보낸다. 수를 못 읽었으면 스위치를 표시한다).
        이유가 bgutil이면 설치 중일 때 "설치 후 다시 시작"을, 설치할 수 없으면 그 안내와 "그래도 다시 시작"을 묻는다 -->
-  <ConfirmDialog v-model="open" icon="restart_alt" tone="primary" :title="title" :confirm-label="confirmLabel" :cancel-label="T.later" :actions="!waiting" @confirm="confirm">
+  <ConfirmDialog v-model="open" icon="restart_alt" tone="primary" :title="title" :confirm-label="confirmLabel" :cancel-label="T.later" :actions="!waiting" :busy="waiting" :progress="T.waitingTitle" progress-bar-only @confirm="confirm">
     <template v-if="waiting">{{ T.waiting }}</template>
     <template v-else>
       <template v-if="bgutilAsk === 'install'"

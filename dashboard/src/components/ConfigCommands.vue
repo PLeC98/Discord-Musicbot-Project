@@ -11,6 +11,7 @@
       </div>
       <BaseButton variant="secondary" :loading="redeploying" @click="redeploy">{{ T.redeploy.run }}</BaseButton>
     </div>
+    <WorkProgress :busy="redeploying" :note="T.redeploy.running" class="mt-3" />
   </BaseCard>
 </template>
 
@@ -19,6 +20,7 @@ import { ref } from "vue";
 import axios from "axios";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
+import WorkProgress from "./WorkProgress.vue";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { LIMIT } from "../utils/request.ts";
 import type { RedeployReply } from "../../../src/dashboard/contract/admin.ts";

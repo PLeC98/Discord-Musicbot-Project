@@ -28,7 +28,7 @@
         </div>
       </dl>
     </BaseCard>
-    <ConfirmDialog :model-value="asking !== null" icon="delete_sweep" tone="primary" :title="T.confirm.title" :body="confirmBody" :confirm-label="T.confirm.button" :busy="busy" @update:model-value="(open) => !open && (asking = null)" @confirm="run" />
+    <ConfirmDialog :model-value="asking !== null" icon="delete_sweep" tone="primary" :title="T.confirm.title" :body="confirmBody" :confirm-label="T.confirm.button" :busy="busy" :progress="T.removing" @update:model-value="(open) => !open && (asking = null)" @confirm="run" />
   </div>
 </template>
 
