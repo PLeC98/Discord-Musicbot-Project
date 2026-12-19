@@ -188,7 +188,6 @@ const log = {
   emptyDesc: "AI 보조가 요청을 보내면 여기에 남아요.",
   emptyFiltered: "필터에 맞는 기록이 없어요.",
   loadMore: "더 불러오기",
-  loading: "불러오는 중…",
   loadFailed: "리퀘스트 로그를 불러오지 못했어요",
   detailFailed: "이 기록을 불러오지 못했어요",
   newCount: (n: number) => `새 기록 ${n}건`,

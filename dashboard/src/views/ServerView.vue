@@ -33,7 +33,7 @@
          이 화면 안에 두면 스크롤바 자리만 받침 없이 남아 바탕화면 전체(desk-back)에 깐다 -->
     <Teleport to="#desk-back" defer>
       <div
-        v-if="sheetMode && !loading && !loadError"
+        v-if="sheetMode && !loading && pageDone && !loadError"
         class="absolute inset-0"
         :class="
           short
@@ -339,9 +339,10 @@
                 <button type="button" :class="[iconButton(32, 'quiet'), 'group-hover/item:text-on-surface-variant', picking && 'invisible']" v-tooltip="T.removeSong" :aria-label="T.removeSong" :disabled="!removeAllowed(player, item) || !Number.isInteger(item.entry) || isBusy(`remove:${item.entry}`)" @click="removeTrack(item)"><Icon name="close" :size="20" /></button>
               </div>
             </div>
-            <div v-if="player.queue.length < (player.queueTotal ?? 0)" class="flex items-center justify-center gap-2 py-4 text-xs text-on-surface-variant">
-              <Icon name="progress_activity" :size="20" class="animate-spin text-primary" />
-              {{ T.moreSongs(player.queueTotal - player.queue.length) }}
+            <!-- 남은 곡: 받는 동안은 그 자리에 로딩 인디케이터 -->
+            <div v-if="player.queue.length < (player.queueTotal ?? 0)" class="h-14 flex items-center justify-center text-xs text-on-surface-variant">
+              <LoadingIndicator v-if="moreShown" :size="32" />
+              <template v-else>{{ T.moreSongs(player.queueTotal - player.queue.length) }}</template>
             </div>
           </div>
           <div v-else class="flex-1 flex items-center justify-center py-8 text-sm text-on-surface-variant">{{ T.queueEmpty }}</div>
@@ -391,6 +392,7 @@ import AppWindow from "../shell/AppWindow.vue";
 import QueueSheet from "../components/QueueSheet.vue";
 import { shell } from "../shell/shell-state.ts";
 import PageError from "../components/PageError.vue";
+import LoadingIndicator from "../components/LoadingIndicator.vue";
 import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import TrackArt from "../components/TrackArt.vue";
@@ -438,6 +440,7 @@ const player = ref<PlayerSeen>({ boot: 0, seq: 0, playing: false, paused: false,
 // 대기열은 앞에서부터 한 페이지씩 받는다. 서버 응답도 지금 펼쳐 둔 만큼(loadedCount)만 담는다.
 const loadedCount = ref(QUEUE_PAGE);
 const loadingMore = ref(false);
+const { shown: moreShown } = useDelayedBusy(loadingMore);
 const queueBoxRef = ref<HTMLElement | null>(null);
 // 더 있는 쪽 끝 반 줄(32px)을 흐리게 한다
 const queueFade = useScrollFade(queueBoxRef, () => true, 32);

@@ -81,7 +81,8 @@
                 >
                 <span v-if="entry.truncated" class="h-5 px-1.5 inline-flex items-center rounded-xs bg-secondary-container text-on-secondary-container">{{ T.truncated }}</span>
               </p>
-              <p v-if="details[entry.id] === 'loading'" class="text-xs text-on-surface-variant">{{ T.loading }}</p>
+              <!-- 요청, 응답 본문을 받는 동안: 상자 자리의 뼈대 -->
+              <SkeletonBlock v-if="details[entry.id] === 'loading'" :class="!detailShown && 'invisible'" shape="lines" :count="4" />
               <p v-else-if="details[entry.id] === 'error'" class="text-xs text-error">{{ T.detailFailed }}</p>
               <div v-for="box in boxesOf(entry)" :key="box.title" class="flex flex-col gap-1">
                 <div class="flex items-center justify-between">
@@ -94,7 +95,7 @@
           </CollapseTransition>
         </div>
       </div>
-      <BaseButton v-if="more" variant="ghost" class="self-center" :disabled="loading" @click="loadMore()">{{ loading ? T.loading : T.loadMore }}</BaseButton>
+      <BaseButton v-if="more" variant="ghost" class="self-center" :loading="loading" @click="loadMore()">{{ T.loadMore }}</BaseButton>
     </div>
   </BaseCard>
 
@@ -110,6 +111,7 @@ import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import RefreshButton from "./RefreshButton.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import SearchInput from "./SearchInput.vue";
 import { ICON_BTN } from "../utils/icon-button.ts";
@@ -135,6 +137,7 @@ const asking = ref(false);
 const topMark = ref<HTMLElement | null>(null);
 
 const { entries, total, matched, storage, loading, loaded, loadError, query, more, filterCount, toggleSource, toggleResult, clearFilters, open, details, toggle, fresh, atTop, connected, showFresh, clearing, reload, loadMore, clearAll } = useAiLog(() => props.active);
+const { shown: detailShown } = useDelayedBusy(() => Object.values(details.value).includes("loading"));
 const { shown: skeletonShown } = useDelayedBusy(() => !loaded.value && !loadError.value);
 
 useIntersectionObserver(topMark, ([one]) => (atTop.value = one?.isIntersecting ?? true));

@@ -96,7 +96,12 @@
                   <slot name="cell" :r="r" :c="c" :row="grid.rowAt(r) as R"></slot>
                 </td>
               </template>
-              <td v-else :colspan="grid.shown.value.length" class="px-2 border-b border-outline-variant/30 text-on-surface-variant/50">…</td>
+              <!-- 아직 받지 않은 줄: 칸마다 뼈대 -->
+              <template v-else>
+                <td v-for="(c, i) in grid.shown.value" :key="c" class="px-2 h-7 border-b border-r border-outline-variant/30" :class="grid.frozenClass(i, true)" :style="grid.frozenStyle(i)">
+                  <span class="bone h-2.5 rounded-full" :style="{ width: `${BONE_WIDTHS[(r + i) % BONE_WIDTHS.length]}%`, '--i': i * 0.3 }"></span>
+                </td>
+              </template>
             </tr>
             <tr v-if="grid.bottomPad.value">
               <td :colspan="grid.shown.value.length + 1" :style="{ height: `${grid.bottomPad.value}px` }"></td>
@@ -173,4 +178,6 @@ const emit = defineEmits<{ "update:database": [value: string]; "cell-menu": [eve
 const tableOptions = computed(() => props.grid.source.tables.map((one) => ({ value: one, label: props.tableNames[one] })));
 const databaseOptions = computed(() => (Object.entries(G.databases) as Array<[string, string]>).map(([value, label]) => ({ value, label })));
 const columnTip = (c: string) => props.columnTips?.[c] ?? "";
+// 받지 않은 줄의 뼈대 길이(칸 폭의 %). 줄마다 다르게 보이게 돌려 쓴다
+const BONE_WIDTHS = [70, 45, 60, 35, 80];
 </script>

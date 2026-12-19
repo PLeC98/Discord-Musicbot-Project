@@ -5,7 +5,7 @@
   <!-- 설정 페이지의 로그인한 기기 목록. 접속 지역을 IP 지역 DB로 표시했으면 맨 아래 줄 왼쪽에 출처 링크(DB-IP 라이선스가 요구한다) -->
   <div class="flex flex-col">
     <p v-if="loadError" class="text-label text-error py-2">{{ loadError }}</p>
-    <!-- 읽기 전에는 빈 목록과 로그아웃 버튼 대신 기기 줄의 뼈대 -->
+    <!-- 읽는 동안: 기기 줄의 뼈대 -->
     <div v-if="skeletonShown" class="flex flex-col" role="progressbar" :aria-label="text.common.loading">
       <div v-for="i in 2" :key="i" class="py-2 min-h-14 flex items-center gap-4">
         <span class="bone size-5 rounded-full" :style="{ '--i': i - 1 }"></span>
@@ -24,11 +24,12 @@
         </span>
         <BaseButton v-if="!d.current" variant="ghost" size="sm" :disabled="busy" @click="signOut(d)">{{ T.signOut }}</BaseButton>
       </div>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
-        <a v-if="geoip" href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-xs text-on-surface-variant hover:underline">{{ T.attribution }}</a>
-        <BaseButton variant="danger" size="sm" class="ml-auto" :disabled="busy" @click="askOthers">{{ T.signOutOthers }}</BaseButton>
-      </div>
     </template>
+    <!-- 목록을 못 읽었어도 다른 기기 로그아웃은 할 수 있다. 읽는 동안만 숨긴다 -->
+    <div v-if="!skeletonShown && (loaded || loadError)" class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+      <a v-if="geoip" href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-xs text-on-surface-variant hover:underline">{{ T.attribution }}</a>
+      <BaseButton variant="danger" size="sm" class="ml-auto" :disabled="busy" @click="askOthers">{{ T.signOutOthers }}</BaseButton>
+    </div>
     <ConfirmDialog v-model="asking" icon="logout" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.signOutOthers" :busy="busy" @confirm="signOutOthers" />
   </div>
 </template>

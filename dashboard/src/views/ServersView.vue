@@ -8,7 +8,7 @@
     <header class="flex items-center justify-between gap-4 h-12 md:h-(--strip) mb-1 md:mb-0 px-[calc((var(--r-desk)-var(--gap-out))/2)]">
       <div class="flex items-baseline gap-3 min-w-0">
         <h1 class="text-xl md:text-lg font-semibold">{{ T.title }}</h1>
-        <span v-if="listDone && !loading" class="text-sm text-on-surface-variant nums">{{ T.count(guilds.length) }}</span>
+        <span v-if="ready" class="text-sm text-on-surface-variant nums">{{ T.count(guilds.length) }}</span>
       </div>
       <span class="hidden @2xl/desk:block text-sm text-on-surface-variant truncate">{{ greeting }}</span>
     </header>
@@ -25,7 +25,7 @@
     </div>
     <template v-else>
       <!-- 디스코드에서 목록을 받지 못했다. 다시 로그인하면 해결되는 경우와 디스코드 쪽 문제(요청 한도, 장애)를 가른다 -->
-      <div v-if="!loading && store.unavailable" class="mb-(--gap-in) rounded-(--r-window) bg-surface-container flex flex-wrap items-center gap-3 px-4 py-3">
+      <div v-if="ready && store.unavailable" class="mb-(--gap-in) rounded-(--r-window) bg-surface-container flex flex-wrap items-center gap-3 px-4 py-3">
         <Icon :name="relogin ? 'login' : 'error'" :size="20" class="text-on-surface-variant shrink-0" />
         <div class="flex-1 min-w-48">
           <p class="text-sm text-on-surface-variant">{{ relogin ? T.relogin.body : T.unavailable.body }}</p>
@@ -35,7 +35,7 @@
       </div>
 
       <!-- 새 리캡 배너. 목록을 받은 뒤에 이름과 아이콘을 찾는다 -->
-      <RecapBanner v-if="!loading && guilds.length" :guilds="guilds" />
+      <RecapBanner v-if="ready && guilds.length" :guilds="guilds" />
 
       <div v-if="loading || !listDone" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]" role="progressbar" :aria-label="text.common.loading">
         <template v-if="listShown">
@@ -118,6 +118,8 @@ const BANNER_WAIT_MS = 1500;
 const bannerSettled = recapBannerSettled(BANNER_WAIT_MS);
 const loading = computed(() => store.loading || !bannerSettled.value);
 const { shown: listShown, done: listDone } = useDelayedBusy(loading);
+// 다 읽고 뼈대의 최소 표시 시간도 지났다(목록과 그 위 배너, 안내를 함께 띄운다)
+const ready = computed(() => !loading.value && listDone.value);
 // 다시 로그인하면 해결되는 경우(토큰이 없거나 거절됨)
 const relogin = computed(() => store.unavailable?.reason === "no-token" || store.unavailable?.reason === "rejected");
 // 내가 듣는 서버를 맨 앞에

@@ -69,12 +69,13 @@
         <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
         <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
         <div v-else-if="firstRead === 'done' && firstDone" ref="linesEl" class="h-full">
-          <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
+          <!-- 앞의 줄을 받는 동안: 자리를 차지하면 보던 줄이 밀렸다 돌아오므로 줄 위에 띄운다 -->
+          <div v-if="loading === 'earlier'" class="sticky top-0 z-1 h-0 flex justify-center"><LoadingIndicator v-if="moreShown" contained :size="32" class="mt-1" /></div>
           <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
           <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
             <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
           </div>
-          <p v-if="loading === 'later'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
+          <div v-if="loading === 'later'" class="h-8 flex items-center justify-center"><LoadingIndicator v-if="moreShown" :size="24" /></div>
           <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
         </div>
       </Transition>
@@ -110,6 +111,7 @@ import type { LevelName } from "../../../src/infra/log/levels.ts";
 import type { FileLine, FilePage, LogFile, LogFileList } from "../../../src/dashboard/contract/log-files.ts";
 import { text } from "../text/index.ts";
 import SkeletonBlock from "./SkeletonBlock.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
 import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const L = text.logs;
 const T = text.logs.files;
@@ -164,6 +166,7 @@ const later = ref(false);
 // 읽고 있는 파일의 첫 줄 시각: 이어 읽을 때 보내 떼어진 파일을 따라간다
 let since = 0;
 const loading = ref<"" | "page" | "earlier" | "later">("");
+const { shown: moreShown } = useDelayedBusy(() => loading.value === "earlier" || loading.value === "later");
 // 파일 목록과 첫 쪽을 받기 전(reading), 받음(done), 받지 못함(failed)
 const firstRead = ref<"reading" | "done" | "failed">("reading");
 const { shown: firstShown, done: firstDone } = useDelayedBusy(() => firstRead.value === "reading");

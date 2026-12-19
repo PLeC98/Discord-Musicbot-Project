@@ -55,7 +55,6 @@ const files = {
   },
   whenFile: "파일, 날짜, 시간",
   when: "날짜 및 시간",
-  loading: "불러오는 중",
   empty: "줄이 없어요",
   loadFailed: "로그 파일을 불러오지 못했어요",
   off: "파일 로그가 꺼져 있어 지난 기록이 없어요",
