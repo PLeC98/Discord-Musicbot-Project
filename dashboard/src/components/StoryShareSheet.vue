@@ -204,7 +204,9 @@ const DIVIDER_PX = 33;
 function measure() {
   const panel = panelEl.value;
   if (!panel) return;
-  const card = FRAME.h * fit.value.scale;
+  // 장 높이는 그려진 장에서 잰다. 여러 관찰자가 한꺼번에 measure를 부르면 앞선 호출이 바꾼 fit이 아직 DOM에 반영되지 않아, fit으로 셈하면 창 높이와 어긋나 창 크기가 두 값 사이를 오간다
+  const shown = panel.querySelector("[role=option]")?.firstElementChild;
+  const card = shown instanceof HTMLElement ? shown.offsetHeight : FRAME.h * fit.value.scale;
   const pad = parseFloat(getComputedStyle(panel).paddingTop) + parseFloat(getComputedStyle(panel).paddingBottom);
   const next = side.value && mainEl.value ? mainEl.value.offsetHeight + pad - card : panel.offsetHeight - card;
   if (Math.abs(next - chromePx.value) > 1) chromePx.value = next;
