@@ -9,7 +9,6 @@ import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 const moreLeft = (label: string) => `${label}에 곡이 더 남아 있어요`;
 const progress = (offset: number, total: number) => `${formatNumber(offset)} / ${formatNumber(total)}곡`;
 const adding = "넣는 중";
-const addingLong = "넣는 중...";
 const add = "추가";
 /** 대기열이 가득 찼을 때(봇 문장 roomFull 뒤에 붙는다) */
 const roomFullHint = "곡이 빠지면 바로 이어서 넣을 수 있어요.";
@@ -18,4 +17,4 @@ const amountInput = "넣을 곡 수 직접 입력";
 const remaining = (count: number) => `남은 ${formatNumber(count)}곡`;
 const room = (count: number) => `대기열에 넣을 수 있는 자리 ${formatNumber(count)}곡`;
 
-export { moreLeft, progress, adding, addingLong, add, roomFullHint, amount, amountInput, remaining, room };
+export { moreLeft, progress, adding, add, roomFullHint, amount, amountInput, remaining, room };

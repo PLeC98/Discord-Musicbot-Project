@@ -4,8 +4,9 @@
 <template>
   <!-- 앨범 아트. 이미지가 없거나 불러오지 못하면(곡이 빠진 뒤 늦게 불린 썸네일, 사라진 영상의 대체 이미지 등) 아이콘으로 대체.
        크기, 모서리는 부모가 완성된 클래스 문자열로 넘긴다(Tailwind는 조립된 클래스명을 못 본다). -->
-  <span v-if="shown" class="shrink-0 overflow-hidden" :class="sizeClass">
-    <img :src="shown" alt="" loading="lazy" decoding="async" class="size-full object-cover" :style="zoom > 1 ? { scale: zoom } : undefined" @load="seeArt" @error="broken = shown" />
+  <!-- 받기 전에는 면 색 칸, 다 받으면 그 위로 페이드인 -->
+  <span v-if="shown" class="shrink-0 overflow-hidden bg-surface-container-highest" :class="sizeClass">
+    <img :src="shown" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-opacity effects" :class="loaded === shown ? 'opacity-100' : 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onLoad" @error="broken = shown" />
   </span>
   <span v-else class="shrink-0 bg-secondary-container text-on-secondary-container flex items-center justify-center" :class="sizeClass">
     <Icon name="music_note" :size="iconSize" />
@@ -27,6 +28,12 @@ const shown = computed(() => {
   const url = liveArt(props.track?.thumbnail, false);
   return url && url !== broken.value ? url : null;
 });
+// 다 받은 주소. 주소가 바뀌면 새 그림을 받을 때까지 면 색 칸만 보인다
+const loaded = ref<string | null>(null);
+function onLoad(e: Event) {
+  loaded.value = shown.value;
+  seeArt(e);
+}
 
 // 위아래 검은 띠는 키워서 감춘다
 const zoom = useArtZoom(() => props.track?.thumbnail);

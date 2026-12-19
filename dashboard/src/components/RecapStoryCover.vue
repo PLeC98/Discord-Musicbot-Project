@@ -47,7 +47,7 @@
 
         <!-- 시작하기, 또는 열리기 전의 상태 -->
         <div class="story-rise flex flex-col justify-center gap-3 min-h-14" style="--i: 4" aria-live="polite">
-          <div v-if="loading" class="flex items-center gap-3 h-14"><Icon name="progress_activity" :size="24" class="animate-spin" /></div>
+          <div v-if="loading" class="flex items-center h-14"><LoadingIndicator v-if="loadShown" :size="48" tone="current" /></div>
           <template v-else-if="error">
             <p class="text-base font-medium">{{ error }}</p>
             <BaseButton variant="secondary" class="self-start" @click.stop="emit('retry')"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
@@ -78,6 +78,8 @@
 import { useResizeObserver } from "@vueuse/core";
 import { computed, ref } from "vue";
 import BaseButton from "./BaseButton.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import RecapPickSheet from "./RecapPickSheet.vue";
 import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
@@ -117,6 +119,7 @@ const props = defineProps<{
   side: boolean;
   fresh: ReadonlySet<string>;
 }>();
+const { shown: loadShown } = useDelayedBusy(() => props.loading);
 /** start: 시작하기, retry: 다시 불러오기, details: 같은 기간의 통계로, kind, period: 고른 것, picking: 고르기 레이어가 열렸다(true), 닫혔다(false) */
 const emit = defineEmits<{ start: []; retry: []; details: []; kind: [kind: RecapPeriod["kind"]]; period: [key: string]; picking: [open: boolean] }>();
 

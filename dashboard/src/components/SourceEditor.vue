@@ -33,7 +33,7 @@
       <CollapseTransition>
         <div v-show="!isFolded(sourceFoldId(genreIndex, i))" class="flex flex-col gap-3 px-3 pb-3">
           <p v-if="spec(source.type)?.hint" class="text-xs text-on-surface-variant">{{ spec(source.type)?.hint }}</p>
-          <p v-if="typesState === 'loading'" class="text-xs text-on-surface-variant">{{ T.typesLoading }}</p>
+          <div v-if="typesState === 'loading'" class="h-6 flex items-center"><LoadingIndicator v-if="typesWaitShown" :size="24" :label="T.typesLoading" /></div>
           <p v-else-if="typesState === 'failed'" class="text-xs text-(--warn-ink) whitespace-pre-line">{{ T.typesFailed }}{{ typesError ? `\n${typesError}` : "" }}</p>
           <p v-else-if="!spec(source.type)" class="text-xs text-error">{{ T.unknownType }}</p>
           <p v-else-if="!spec(source.type)?.usable" class="text-xs text-(--warn-ink)">{{ T.unusable(spec(source.type)?.label ?? String(source.type)) }}</p>
@@ -98,6 +98,8 @@ import { windowDepth } from "../../../src/rules/window-depth.ts";
 import CollapseTransition from "./CollapseTransition.vue";
 import Icon from "./BaseIcon.vue";
 import BaseButton from "./BaseButton.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { FIELD } from "../utils/field.ts";
 import { FILTER_CHIP, FILTER_CHIP_OFF, FILTER_CHIP_ON } from "../utils/filter-chip.ts";
 import ChipInput from "./ChipInput.vue";
@@ -133,6 +135,7 @@ const props = withDefaults(
   }>(),
   { modelValue: () => [], types: () => [], typesState: "ready", typesError: "", genreIndex: 0 },
 );
+const { shown: typesWaitShown } = useDelayedBusy(() => props.typesState === "loading");
 const emit = defineEmits<{ "update:modelValue": [value: SourceData[]] }>();
 
 const fieldLabelCls = "block mb-1 text-xs font-semibold text-on-surface";

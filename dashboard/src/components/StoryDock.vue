@@ -52,7 +52,7 @@
   <aside v-else v-bind="$attrs" ref="dockEl" class="pane tinted relative rounded-(--r-window) self-center shrink-0 flex flex-col gap-1 p-1" :style="tint">
     <button v-if="close" type="button" :class="iconButton(40)" :aria-label="S.close" v-tooltip="S.close" @click="emit('close')"><Icon name="close" /></button>
     <button ref="songButton" type="button" class="size-10 rounded-full overflow-hidden grid place-items-center bg-surface-container-highest text-on-surface-variant motion-press" :aria-label="S.nowPlaying.title" :aria-expanded="songOpen" aria-controls="story-now" v-tooltip="songOpen ? undefined : S.nowPlaying.title" @click="toggleSong">
-      <img v-if="art" :src="art" alt="" class="size-full object-cover" @error="broken = art" />
+      <img v-if="art" :src="art" alt="" class="size-full object-cover transition-opacity effects" :class="artLoaded === art ? 'opacity-100' : 'opacity-0'" @load="artLoaded = art" @error="broken = art" />
       <Icon v-else :name="song ? 'music_note' : 'music_off'" />
     </button>
     <!-- 곡 카드. 동그란 곡 버튼이 그대로 커져 아이콘 줄 옆의 정사각형 카드가 된다(넓은 창의 아트와 글을 줄인 것). 세로 가운데를 버튼에 맞추고 스테이지 칸을 벗어나지 않는다 -->
@@ -167,6 +167,7 @@ function shrink(node: Element, done: () => void) {
 
 // 곡 앨범 아트는 큰 이미지로, 위아래 검은 띠(레터박스)는 확대해 감추고, 다 받은 뒤에 서서히 나타난다(빈 칸이 갑자기 사진으로 바뀌지 않게)
 const broken = ref<string | null>(null);
+const artLoaded = ref<string | null>(null);
 const art = computed(() => {
   const url = liveArt(props.song?.art);
   return url && url !== broken.value ? url : null;

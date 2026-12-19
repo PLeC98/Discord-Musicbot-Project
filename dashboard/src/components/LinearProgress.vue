@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { barsAt, layBar } from "../utils/linear-progress.ts";
 import { reducedMotion, useFrameClock } from "../composables/frame-clock.ts";
 import { text } from "../text/index.ts";
@@ -31,14 +31,41 @@ onMounted(() => {
 });
 onBeforeUnmount(() => resize?.disconnect());
 
+// determinate 값이 바뀌면 SETTLE_MS 동안 따라간다(받는 조각마다 튀지 않게). 움직임 줄이기면 바로 선다
+const SETTLE_MS = 500;
+const settling = ref(false);
+const from = ref(0);
+const target = ref(0);
+let since = 0;
 const now = useFrameClock(
   el,
-  computed(() => props.value == null),
+  computed(() => props.value == null || settling.value),
 );
 const born = performance.now();
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+target.value = clamp(props.value ?? 0);
+const shown = computed(() => {
+  if (!settling.value) return target.value;
+  const t = clamp((now.value - since) / SETTLE_MS);
+  return from.value + (target.value - from.value) * (1 - (1 - t) ** 3);
+});
+watch(
+  () => props.value,
+  (next, prev) => {
+    const moving = next != null && prev != null && !reducedMotion.value;
+    // shown 은 아직 앞 목표로 셈한 자리다. 목표를 바꾸기 전에 읽는다
+    from.value = shown.value;
+    target.value = clamp(next ?? 0);
+    since = performance.now();
+    settling.value = moving;
+  },
+);
+watch(now, (t) => {
+  if (settling.value && t - since >= SETTLE_MS) settling.value = false;
+});
 // 움직임 줄이기면 가운데 한 토막으로 선다
 const bar = computed(() => {
-  if (props.value != null) return layBar([{ start: 0, end: Math.min(1, Math.max(0, props.value)) }], width.value, GAP);
+  if (props.value != null) return layBar([{ start: 0, end: shown.value }], width.value, GAP);
   return layBar(reducedMotion.value ? [{ start: 0.3, end: 0.7 }] : barsAt(now.value - born), width.value, GAP);
 });
 </script>

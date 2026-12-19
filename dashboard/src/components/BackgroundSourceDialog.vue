@@ -15,7 +15,7 @@
       <div class="grid grid-cols-[minmax(0,1fr)]">
         <section v-if="steps.length" class="[grid-area:1/1] min-w-0 flex flex-col justify-center gap-2 rounded-2xl bg-surface-container px-4" aria-live="polite">
           <span class="text-sm font-semibold truncate">{{ uploading?.name ?? pending?.name }}</span>
-          <span class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full bg-primary transition-[width] duration-500" :style="{ width: `${overall * 100}%` }"></span></span>
+          <LinearProgress :value="overall" :label="nowText" />
           <span class="flex items-baseline gap-2 text-xs text-on-surface-variant nums"
             ><span class="flex-1 truncate">{{ nowText }}</span
             ><span class="shrink-0">{{ Math.round(overall * 100) }}%</span></span
@@ -80,6 +80,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import BaseDialog from "./BaseDialog.vue";
+import LinearProgress from "./LinearProgress.vue";
 import { FIELD, URL_PLACEHOLDER } from "../utils/field.ts";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
