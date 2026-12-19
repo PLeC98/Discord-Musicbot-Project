@@ -11,6 +11,7 @@ import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 import { twemojiImages } from "./twemoji-images.ts";
+import { bootIndicator } from "./boot-indicator.ts";
 
 // 봇과 같이 쓰는 모듈(오류 · 거절 안내와 문제 코드 목록)은 저장소의 src 에서 상대 경로로 부른다
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -91,7 +92,7 @@ function precompress(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), twemojiImages(), buildInputs(), precompress()],
+  plugins: [vue(), tailwindcss(), twemojiImages(), bootIndicator(), buildInputs(), precompress()],
   build: {
     // 글꼴은 작아도 data: 주소로 CSS에 넣지 않는다(대시보드의 보안 정책 font-src 'self'가 data: 글꼴을 막는다. 큰 글꼴의 작은 unicode-range 조각이 이 크기 아래로 내려온다)
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),

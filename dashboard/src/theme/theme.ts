@@ -15,8 +15,8 @@ import { readStored, writeStored } from "../utils/storage.ts";
 type Mode = "dark" | "light" | "system";
 const MODES: Mode[] = ["dark", "light", "system"];
 const STORAGE_KEY = "theme:mode";
-// 모드마다 마지막으로 칠한 surface 색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js)
-const SURFACE_KEY = "theme:surface";
+// 모드마다 마지막으로 칠한 surface, primary 색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js, 첫 화면의 바탕과 로딩 인디케이터)
+const BOOT_KEY = "theme:boot";
 
 const stored = readStored(STORAGE_KEY);
 const mode = ref<Mode>(MODES.includes(stored as Mode) ? (stored as Mode) : "dark");
@@ -93,19 +93,19 @@ function paint(ms = SHIFT_MS) {
   const theme = dark.value ? "dark" : "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  rememberSurface(theme, target["--md-surface"]);
+  rememberBoot(theme, target["--md-surface"], target["--md-primary"]);
 }
 
-function rememberSurface(theme: "dark" | "light", hex: string | undefined) {
-  if (!hex) return;
-  let saved: Record<string, unknown> = {};
+function rememberBoot(theme: "dark" | "light", surface: string | undefined, primary: string | undefined) {
+  if (!surface || !primary) return;
+  let saved: Record<string, { surface?: unknown; primary?: unknown }> = {};
   try {
-    const parsed: unknown = JSON.parse(readStored(SURFACE_KEY) ?? "{}");
-    if (parsed && typeof parsed === "object") saved = parsed as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(readStored(BOOT_KEY) ?? "{}");
+    if (parsed && typeof parsed === "object") saved = parsed as typeof saved;
   } catch {
     // 망가진 값이면 새로 쓴다
   }
-  if (saved[theme] !== hex) writeStored(SURFACE_KEY, JSON.stringify({ ...saved, [theme]: hex }));
+  if (saved[theme]?.surface !== surface || saved[theme]?.primary !== primary) writeStored(BOOT_KEY, JSON.stringify({ ...saved, [theme]: { surface, primary } }));
 }
 
 /** 화면이 정한 기준 색상(#RRGGBB, null이면 운영자 색)과 옮겨 가는 시간. 있으면 이미지 대신 이것을 쓴다 */

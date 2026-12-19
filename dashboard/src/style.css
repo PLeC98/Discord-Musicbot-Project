@@ -1018,6 +1018,56 @@ body {
   opacity: 0;
 }
 
+/* 앱 첫 화면(boot-indicator.ts 가 index.html 에 넣는 #boot): 바탕으로 앱을 가리고 가운데 로딩 인디케이터. 나타나기는 SVG 안의 SMIL 이 200ms 늦추고,
+   걷기는 src/start.ts 가 표시를 빼고(boot-hide) 덮개를 걷는다(boot-gone). 움직임 줄이기면 바뀌지 않는 첫 모양 */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface);
+  color: var(--md-primary);
+  transition: opacity 250ms var(--ease-effects);
+}
+#boot svg {
+  transition: opacity 160ms var(--ease-effects);
+}
+#boot.boot-hide svg,
+#boot.boot-gone {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot .boot-morph {
+    display: none;
+  }
+  #boot .boot-still {
+    display: inline;
+  }
+}
+
+/* 읽는 중인 버튼(BaseButton loading): 폭은 그대로 두고 글과 아이콘만 감춘다. 글 노드는 글자색으로, 요소는 투명도로 */
+.busy-hide {
+  color: transparent;
+}
+.busy-hide > :not(.busy-mark) {
+  opacity: 0;
+}
+
+/* 스켈레톤 뼈대: 나올 내용 자리의 추상. 뼈대마다 밝기가 차례로 바뀌어 왼쪽 위에서 오른쪽 아래로 흐른다(M3 전환 패턴).
+   --i 는 뼈대의 차례(위에서 아래, 왼쪽에서 오른쪽으로 0, 1, 2...). 모서리는 실제 요소의 토큰을 쓰는 쪽이 준다. 움직임 줄이기면 전역 규칙이 멈춘다 */
+.bone {
+  display: block;
+  background: var(--md-surface-container-highest);
+  animation: bone-wave 1.6s var(--ease-smooth) infinite;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+@keyframes bone-wave {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* 위에서 내려오고 오른쪽으로 빠지는 띠(<TransitionGroup name="toast">). 드래그하던 인라인 값보다 나가는 값이 이긴다 */
 .toast-enter-active {
   transition:
