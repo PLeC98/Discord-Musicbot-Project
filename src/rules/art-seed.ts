@@ -18,8 +18,32 @@ function seedOfPixels(rgba: ArrayLike<number>): number {
     if (rgba[i + 3] < 255) continue;
     pixels.push(((255 << 24) | (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]) >>> 0);
   }
-  const [best] = Score.score(QuantizerCelebi.quantize(pixels, 64), { desired: 1, filter: true, fallbackColorARGB: COLORLESS });
+  const [best] = Score.score(
+    seeded(() => QuantizerCelebi.quantize(pixels, 64)),
+    { desired: 1, filter: true, fallbackColorARGB: COLORLESS },
+  );
   return best ?? COLORLESS;
+}
+
+/** 양자화의 난수 시드. 라이브러리의 Java 원본(QuantizerWsmeans)이 쓰는 값이다 */
+const RANDOM_SEED = 0x42688;
+
+// 라이브러리의 TS 버전 WSMeans는 초기 배정을 Math.random으로 해서 같은 이미지도 대표색이 실행마다 달라진다(화면과 봇 카드의 색이 어긋난다).
+// 동기 호출 동안만 고정 시드 난수(mulberry32)로 바꾸고 바로 되돌린다
+function seeded<T>(run: () => T): T {
+  const random = Math.random;
+  let state = RANDOM_SEED;
+  Math.random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  try {
+    return run();
+  } finally {
+    Math.random = random;
+  }
 }
 
 /** ARGB → #RRGGBB(COLORLESS는 null) */
