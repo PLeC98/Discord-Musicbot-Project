@@ -31,7 +31,7 @@
               <p class="text-sm text-error whitespace-pre-line">{{ loadError }}</p>
               <BaseButton variant="secondary" size="sm" @click="load">{{ text.shell.retry }}</BaseButton>
             </div>
-            <div v-else-if="!shown.length" class="h-24 flex items-center justify-center"><LoadingIndicator v-if="emojiWaitShown" :label="T.emojiLoading" /></div>
+            <div v-else-if="!shown.length || !emojiDone" class="h-24 flex items-center justify-center"><LoadingIndicator v-if="emojiWaitShown" :label="T.emojiLoading" /></div>
 
             <!-- 검색 중에는 분류를 접어 두었는지와 무관하게 전부 뒤진다 -->
             <div v-else-if="results" class="p-1">
@@ -153,7 +153,7 @@ async function load() {
 // 앱 이모지 분류(켤 때만): 고르면 토큰, 이름으로 찾는다. 아이콘도 넣는다
 const appGroup = computed<EmojiGroup | null>(() => (props.appEmoji && appEmojis.value.length ? { id: "app", emoji: appEmojis.value.map((one) => ({ char: tokenOf(one), label: `:${one.name}:`, search: one.name.toLowerCase() })) } : null));
 const shown = computed(() => (appGroup.value ? [appGroup.value, ...groups.value] : groups.value));
-const { shown: emojiWaitShown } = useDelayedBusy(() => !shown.value.length && !loadError.value);
+const { shown: emojiWaitShown, done: emojiDone } = useDelayedBusy(() => !shown.value.length && !loadError.value);
 watch(open, (now) => {
   if (now && props.appEmoji) void loadAppEmojis();
 });

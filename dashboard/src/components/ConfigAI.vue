@@ -73,7 +73,7 @@
       <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt class="text-on-surface-variant">{{ TD.to }}</dt>
         <dd class="font-mono break-all whitespace-pre-line text-on-surface">
-          <template v-if="paidUrl || paidUrlError">{{ paidUrl || paidUrlError }}</template>
+          <template v-if="(paidUrl || paidUrlError) && urlDone">{{ paidUrl || paidUrlError }}</template>
           <LoadingIndicator v-else-if="urlWaitShown" :size="24" :label="TD.checking" class="-my-0.5" />
         </dd>
         <dt class="text-on-surface-variant">{{ TD.model }}</dt>
@@ -164,7 +164,7 @@ const T = text.ai;
 
 // 상태와 주고받기는 카드들과 같이 쓴다
 const { loaded, loadError, NL, draft, sections, paid, paidUrl, paidUrlError, pingText, shown, on, aiOn, listMarked, shownSections, boxes, showRawRequest, problems, copy, judgeUsable, providerOptions, runPaid } = provideAiEditor();
-const { shown: urlWaitShown } = useDelayedBusy(() => paid.value !== null && !paidUrl.value && !paidUrlError.value);
+const { shown: urlWaitShown, done: urlDone } = useDelayedBusy(() => paid.value !== null && !paidUrl.value && !paidUrlError.value);
 
 /** active: AI 보조 탭이 보이는가(편집기는 탭을 오가도 남아 있다) */
 defineProps<{ active: boolean }>();

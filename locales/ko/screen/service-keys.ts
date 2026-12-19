@@ -56,7 +56,6 @@ const loadFailed = "서비스 키 상태를 불러오지 못했어요.";
 /** AcoustID 계정 연결(키를 붙여 넣는 대신 AcoustID에서 승인) */
 const link = {
   start: "AcoustID로 연결",
-  starting: "연결 요청 중…",
   pending: "AcoustID 페이지에서 이 봇을 승인해 주세요. 승인하면 키가 자동으로 저장돼요.",
   code: "승인 코드",
   open: "승인 페이지 열기",

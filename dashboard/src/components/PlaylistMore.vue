@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import BaseButton from "./BaseButton.vue";
+import Icon from "./BaseIcon.vue";
 import LinearProgress from "./LinearProgress.vue";
 import LoadingIndicator from "./LoadingIndicator.vue";
 import { useDelayedBusy } from "../composables/delayed-busy.ts";
@@ -85,8 +86,9 @@ const emit = defineEmits<{ add: [count: number]; close: [] }>();
 const pressed = ref<string | null>(null);
 const { shown: busyShown } = useDelayedBusy(() => props.busy);
 const marked = (key: string) => busyShown.value && pressed.value === key;
+// 인디케이터가 머무는 동안(늦춰 띄우기의 최소 시간)도 다시 넣지 않는다(BaseButton loading 과 같다)
 function add(count: number, key: string) {
-  if (props.busy) return;
+  if (props.busy || busyShown.value) return;
   pressed.value = key;
   emit("add", count);
 }

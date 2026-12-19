@@ -6,7 +6,7 @@
        크기, 모서리는 부모가 완성된 클래스 문자열로 넘긴다(Tailwind는 조립된 클래스명을 못 본다). -->
   <!-- 받기 전에는 면 색 칸, 다 받으면 그 위로 페이드인 -->
   <span v-if="shown" class="shrink-0 overflow-hidden bg-surface-container-highest" :class="sizeClass">
-    <img :src="shown" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-opacity effects" :class="loaded === shown ? 'opacity-100' : 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onLoad" @error="broken = shown" />
+    <img :src="shown" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-opacity effects" :class="hidden && 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onLoad" @error="failed" />
   </span>
   <span v-else class="shrink-0 bg-secondary-container text-on-secondary-container flex items-center justify-center" :class="sizeClass">
     <Icon name="music_note" :size="iconSize" />
@@ -18,6 +18,7 @@ import { computed, ref } from "vue";
 import Icon from "./BaseIcon.vue";
 import { useArtZoom } from "../theme/art.ts";
 import { liveArt, seeArt } from "../utils/big-art.ts";
+import { useArtFade } from "../composables/art-fade.ts";
 import type { PlayingView } from "../../../src/dashboard/contract/player.ts";
 
 const props = withDefaults(defineProps<{ track?: Pick<PlayingView, "thumbnail"> | null; sizeClass: string; iconSize?: number }>(), { track: null, iconSize: 24 });
@@ -28,11 +29,14 @@ const shown = computed(() => {
   const url = liveArt(props.track?.thumbnail, false);
   return url && url !== broken.value ? url : null;
 });
-// 다 받은 주소. 주소가 바뀌면 새 그림을 받을 때까지 면 색 칸만 보인다
-const loaded = ref<string | null>(null);
+const { hidden, loaded } = useArtFade(shown);
 function onLoad(e: Event) {
-  loaded.value = shown.value;
+  loaded();
   seeArt(e);
+}
+function failed() {
+  loaded();
+  broken.value = shown.value;
 }
 
 // 위아래 검은 띠는 키워서 감춘다

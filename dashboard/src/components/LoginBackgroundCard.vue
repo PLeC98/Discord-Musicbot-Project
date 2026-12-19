@@ -79,7 +79,7 @@
               ><span class="truncate">{{ C.stageOf(work.stage, work.from) }}</span
               ><span class="ml-auto shrink-0">{{ Math.round(overall * 100) }}%</span></span
             >
-            <span class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full bg-primary transition-[width] duration-500" :style="{ width: `${overall * 100}%` }"></span></span>
+            <LinearProgress :value="overall" :label="C.stageOf(work.stage, work.from)" />
             <span v-if="work.resumed" class="text-xs text-tertiary">{{ C.resumed }}</span>
           </template>
         </template>
@@ -163,6 +163,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } fro
 import { useCloseLayer } from "../composables/close-layer.ts";
 import axios from "axios";
 import BaseCard from "./BaseCard.vue";
+import LinearProgress from "./LinearProgress.vue";
 import BaseButton from "./BaseButton.vue";
 import BaseSwitch from "./BaseSwitch.vue";
 import SkeletonBlock from "./SkeletonBlock.vue";
