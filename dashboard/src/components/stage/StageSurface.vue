@@ -3,9 +3,9 @@
 
 <!-- 리캡 이야기의 테두리 면과 판. 목표 모양이 바뀌면 값마다 스프링으로 따라가 판이 테두리에서 자라 나오고 살짝 출렁인다.
      처음에는 빈 테두리(rest)에서 시작해 판이 자라 나온다. 판 수와 차례는 장면 안에서 그대로 둔다(없앨 판은 depth 0으로).
-     live는 움직이는 동안 판마다의 지금 상자(막대 머리의 글이 막대를 따라가게). loose면 판을 테두리 경로에 넣지 않고 따로 그려 옆으로 자리를 바꿀 수 있다 -->
+     live는 움직이는 동안 판마다의 지금 상자(막대 머리의 글이 막대를 따라가게). loose면 판을 테두리 경로에 넣지 않고 따로 그려 옆으로 자리를 바꿀 수 있다.
+     data-bone="cover": 공유 메뉴의 스켈레톤이 이 면 모양으로 아래 뼈대를 가린다 -->
 <template>
-  <!-- data-bone="cover": 공유 메뉴의 스켈레톤이 이 면 모양으로 아래층의 뼈대를 가린다 -->
   <svg data-bone="cover" class="absolute inset-0 size-full pointer-events-none" :viewBox="`0 0 ${frame.w} ${frame.h}`" preserveAspectRatio="none" aria-hidden="true">
     <path :d="d" fill-rule="evenodd" class="surface" />
     <path v-for="(p, i) in loosePaths" :key="i" :d="p" class="surface" />

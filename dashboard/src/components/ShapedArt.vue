@@ -2,9 +2,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- 모양으로 오린 이미지(앨범 아트, 서버 아이콘, 아바타). 모양이 바뀌면 M3 Expressive 공간 기본 스프링으로 바뀐다(composables/shape-morph).
-     이미지가 없으면 같은 모양의 색면 위에 판의 홈과 이름(sleeve, 레코드 판처럼), 이름이 없으면 아이콘. 크기는 호출하는 쪽의 class(정사각형) -->
+     이미지가 없으면 같은 모양의 색면 위에 판의 홈과 이름(sleeve, 레코드 판처럼), 이름이 없으면 아이콘. 크기는 호출하는 쪽의 class(정사각형).
+     data-bone="shape": 공유 메뉴의 스켈레톤이 이 모양(clipPath)으로 뼈대를 그린다 -->
 <template>
-  <svg viewBox="0 0 100 100" class="block overflow-visible" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : 'true'">
+  <svg data-bone="shape" viewBox="0 0 100 100" class="block overflow-visible" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : 'true'">
     <defs>
       <clipPath :id="clipId"><path :d="d" /></clipPath>
     </defs>

@@ -6,7 +6,8 @@
   <SummaryFrame :paint="paint" :title="title" :when="when" :ongoing="ongoing" :brand="brand" :brand-art="brandArt" :label="label" :play="play">
     <template #default="{ u, box, line }">
       <div v-for="(one, i) in pile" :key="`a${i}`" class="sf-pop absolute" :style="{ ...box(ringed(one)), '--i': 3 + i, '--to': `rotate(${one.turn}deg)` }">
-        <svg class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.size + RING * 2} ${one.size + RING * 2}`"><path :d="pathOf(radiiOf(one.shape), one.size + RING * 2, 0)" fill="var(--p-field)" /></svg>
+        <!-- data-bone="cover": 공유 메뉴의 스켈레톤도 이 테두리로 아래 뼈대를 가린다 -->
+        <svg data-bone="cover" class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.size + RING * 2} ${one.size + RING * 2}`"><path :d="pathOf(radiiOf(one.shape), one.size + RING * 2, 0)" fill="var(--p-field)" /></svg>
         <ShapedArt :src="one.art" :shape="one.shape" measure :icon="one.icon" :icon-size="48" class="absolute" :style="{ left: u(RING), top: u(RING), width: u(one.size), height: u(one.size), '--art-under': paint.empty, color: paint.emptyMark }" />
       </div>
       <template v-for="(row, i) in rows" :key="`r${i}`">

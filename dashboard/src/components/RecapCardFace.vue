@@ -39,7 +39,8 @@
       <!-- 주변 이미지: 배경색 테두리를 두른 모양(흩어진 자리에서 날아와 앉고, 보는 동안 둥실거린다) -->
       <div v-for="(one, i) in layout.orbit" :key="`o${i}`" class="face-fly absolute" :style="{ ...box(ringBox(one)), ...flyFrom(i), '--i': 6 + i }">
         <div class="bob size-full" :style="{ animationDelay: `${-i * 1.7}s` }">
-          <svg class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.box.w + one.ring * 2} ${one.box.w + one.ring * 2}`"><path :d="ringPath(one)" fill="var(--p-field)" /></svg>
+          <!-- data-bone="cover": 공유 메뉴의 스켈레톤도 이 테두리로 아래 뼈대를 가린다 -->
+          <svg data-bone="cover" class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.box.w + one.ring * 2} ${one.box.w + one.ring * 2}`"><path :d="ringPath(one)" fill="var(--p-field)" /></svg>
           <ShapedArt :src="arts.around[i]" :shape="one.shape" :rotate="one.rotate" measure class="absolute" :style="{ left: u(one.ring), top: u(one.ring), width: u(one.box.w), height: u(one.box.w) }" />
         </div>
       </div>
