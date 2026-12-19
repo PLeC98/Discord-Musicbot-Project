@@ -8,7 +8,7 @@
     <header class="flex items-center justify-between gap-4 h-12 md:h-(--strip) mb-1 md:mb-0 px-[calc((var(--r-desk)-var(--gap-out))/2)]">
       <div class="flex items-baseline gap-3 min-w-0">
         <h1 class="text-xl md:text-lg font-semibold">{{ T.title }}</h1>
-        <span class="text-sm text-on-surface-variant nums">{{ T.count(guilds.length) }}</span>
+        <span v-if="listDone && !loading" class="text-sm text-on-surface-variant nums">{{ T.count(guilds.length) }}</span>
       </div>
       <span class="hidden @2xl/desk:block text-sm text-on-surface-variant truncate">{{ greeting }}</span>
     </header>
@@ -37,8 +37,16 @@
       <!-- 새 리캡 배너. 목록을 받은 뒤에 이름과 아이콘을 찾는다 -->
       <RecapBanner v-if="!loading && guilds.length" :guilds="guilds" />
 
-      <div v-if="loading" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
-        <div v-for="n in 3" :key="n" class="h-38 rounded-(--r-window) bg-surface-container animate-pulse"></div>
+      <div v-if="loading || !listDone" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]" role="progressbar" :aria-label="text.common.loading">
+        <template v-if="listShown">
+          <div v-for="n in 3" :key="n" class="flex flex-col gap-3 rounded-(--r-window) bg-surface-container p-4">
+            <div class="flex items-center gap-3">
+              <span class="bone size-13 shrink-0 rounded-full" :style="{ '--i': n }"></span>
+              <span class="flex-1 flex flex-col gap-1.5"><span class="bone h-4 w-2/5 rounded-full" :style="{ '--i': n + 0.5 }"></span><span class="bone h-3 w-1/4 rounded-full" :style="{ '--i': n + 1 }"></span></span>
+            </div>
+            <span class="bone h-14 rounded-(--r-inner)" :style="{ '--i': n + 1.5 }"></span>
+          </div>
+        </template>
       </div>
 
       <!-- 목록 요청이 실패했다(받은 것도 없다). 빈 목록과 다르다 -->
@@ -88,6 +96,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from "vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
 import Icon from "../components/BaseIcon.vue";
@@ -108,6 +117,7 @@ const guilds = computed(() => store.guilds);
 const BANNER_WAIT_MS = 1500;
 const bannerSettled = recapBannerSettled(BANNER_WAIT_MS);
 const loading = computed(() => store.loading || !bannerSettled.value);
+const { shown: listShown, done: listDone } = useDelayedBusy(loading);
 // 다시 로그인하면 해결되는 경우(토큰이 없거나 거절됨)
 const relogin = computed(() => store.unavailable?.reason === "no-token" || store.unavailable?.reason === "rejected");
 // 내가 듣는 서버를 맨 앞에

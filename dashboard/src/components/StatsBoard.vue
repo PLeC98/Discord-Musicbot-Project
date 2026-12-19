@@ -34,7 +34,48 @@
       </div>
     </BaseCard>
 
-    <div v-if="!data && loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
+    <!-- 처음 읽는 동안: 숫자 칸 넷, 요약 줄 셋, 순위와 요일 카드의 뼈대 -->
+    <div v-if="(!data && loading) || !firstDone" class="flex flex-col gap-(--gap-in)" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="firstShown">
+        <div class="grid grid-cols-2 @4xl/desk:grid-cols-4 gap-(--gap-in)">
+          <div v-for="i in 4" :key="i" class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-2">
+            <span class="bone h-3 w-20 rounded-full" :style="{ '--i': i - 1 }"></span>
+            <span class="bone h-9 w-24 rounded-full" :style="{ '--i': i - 0.5 }"></span>
+            <span class="bone h-3 w-28 rounded-full" :style="{ '--i': i }"></span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 @3xl/desk:grid-cols-3 gap-(--gap-in)">
+          <div v-for="i in 3" :key="i" class="pane rounded-(--r-window) p-3 flex items-center gap-3">
+            <span class="bone size-12 shrink-0 rounded-sm" :style="{ '--i': i + 1 }"></span>
+            <span class="flex-1 flex flex-col gap-1.5">
+              <span class="bone h-3 w-20 rounded-full" :style="{ '--i': i + 1.5 }"></span>
+              <span class="bone h-3.5 w-32 rounded-full" :style="{ '--i': i + 2 }"></span>
+            </span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 @5xl/desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-(--gap-in) items-start">
+          <BaseCard icon="emoji_events" :title="T.ranking.title">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center gap-1">
+                <span v-for="c in 4" :key="c" class="bone h-8 w-12 rounded-full" :style="{ '--i': 3 + c * 0.3 }"></span>
+                <span class="bone h-8 w-24 ml-auto rounded-full" style="--i: 4"></span>
+              </div>
+              <span class="bone h-31 rounded-(--r-inner)" style="--i: 4"></span>
+              <div v-for="i in 4" :key="i" class="flex items-center gap-3 h-14">
+                <span class="bone size-12 shrink-0 rounded-sm ml-8" :style="{ '--i': 4 + i }"></span>
+                <span class="flex-1 flex flex-col gap-1.5">
+                  <span class="bone h-3.5 w-1/3 rounded-full" :style="{ '--i': 4.5 + i }"></span>
+                  <span class="bone h-3 w-1/5 rounded-full" :style="{ '--i': 5 + i }"></span>
+                </span>
+              </div>
+            </div>
+          </BaseCard>
+          <BaseCard icon="schedule" :title="T.clock.title">
+            <span class="bone h-48 rounded-(--r-inner)" style="--i: 5"></span>
+          </BaseCard>
+        </div>
+      </template>
+    </div>
 
     <PageError v-else-if="!data && loadError" icon="cloud_off" :text="loadError" class="min-h-96">
       <BaseButton variant="secondary" @click="load"><Icon name="refresh" :size="20" />{{ text.shell.retry }}</BaseButton>
@@ -123,6 +164,7 @@ import { useRouter } from "vue-router";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import PageError from "./PageError.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import Icon from "./BaseIcon.vue";
 import SingleSelect from "./SingleSelect.vue";
 import BaseDialog from "./BaseDialog.vue";
@@ -181,6 +223,7 @@ const recapPath = computed(() => `${props.scope === "me" ? "/me/recap" : `/serve
 const guildFilter = ref<string | null>(null);
 const data = ref<GuildStats | MyStats | null>(null);
 const loading = ref(true);
+const { shown: firstShown, done: firstDone } = useDelayedBusy(() => !data.value && loading.value);
 const loadError = ref<string | null>(null);
 // 가장 늦게 보낸 요청만 받는다(기간을 빨리 바꾸면 이전 응답이 늦게 올 수 있다)
 let asked = 0;

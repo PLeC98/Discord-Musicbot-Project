@@ -4,7 +4,22 @@
 <template>
   <!-- 청취 기록 칸(서버 통계의 재생 기록, 내 통계의 들은 기록). 구글 내 활동처럼 찾고 기간, 서버로 거른 뒤 하나씩 또는 결과를 모두 지운다.
        서버 기록은 서버 관리자만 지운다. 재생 중인 줄은 끝난 뒤에 지울 수 있다 -->
-  <div v-if="loading && !rows.length && !touched" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
+  <!-- 처음 읽는 동안: 찾기 줄과 날짜별 줄의 뼈대 -->
+  <BaseCard v-if="(loading && !touched) || !firstDone" icon="history" :title="T.title[scope]">
+    <div v-if="firstShown" role="progressbar" :aria-label="text.common.loading">
+      <div class="flex gap-2 mb-3"><span class="bone h-10 flex-1 rounded-full"></span><span class="bone h-10 w-36 rounded-full" style="--i: 0.5"></span></div>
+      <span class="bone h-3 w-24 mt-4 mb-2 rounded-full" style="--i: 1"></span>
+      <div v-for="i in 5" :key="i" class="flex items-center gap-3 py-2">
+        <span class="bone size-12 shrink-0 rounded-(--r-inner)" :style="{ '--i': 1 + i }"></span>
+        <span class="flex-1 flex flex-col gap-1.5">
+          <span class="bone h-3.5 w-1/3 rounded-full" :style="{ '--i': 1.5 + i }"></span>
+          <span class="bone h-3 w-1/4 rounded-full" :style="{ '--i': 2 + i }"></span>
+          <span class="bone h-3 w-1/5 rounded-full" :style="{ '--i': 2.5 + i }"></span>
+        </span>
+        <span class="bone h-6 w-14 shrink-0 rounded-full" :style="{ '--i': 3 + i }"></span>
+      </div>
+    </div>
+  </BaseCard>
 
   <PageError v-else-if="loadError && !touched" :icon="gone ? 'block' : 'cloud_off'" :text="loadError" class="min-h-96">
     <BaseButton v-if="gone" variant="secondary" @click="router.push('/servers')"><Icon name="dns" :size="20" />{{ text.common.toServerList }}</BaseButton>
@@ -12,6 +27,8 @@
   </PageError>
 
   <BaseCard v-else icon="history" :title="T.title[scope]">
+    <!-- 거르기를 바꿔 다시 읽는 동안: 칸 위 가장자리 막대, 옛 줄은 흐리게 두고 누를 수 없게 -->
+    <Transition name="fade"><LinearProgress v-if="reloadShown" class="absolute! inset-x-(--r-window) top-1 w-auto!" /></Transition>
     <template v-if="canDelete" #actions>
       <BaseButton variant="ghost" size="sm" :disabled="removing || !rows.length" @click="askRemove"><Icon name="delete" :size="18" />{{ filtered ? T.remove.matches : T.remove.all }}</BaseButton>
     </template>
@@ -24,27 +41,28 @@
       <SingleSelect v-if="scope === 'me' && guildOptions.length > 0" :model-value="guild" class="w-44" :options="guildOptions" :empty-label="T.allServers" v-tooltip="T.serverLabel" @update:model-value="guild = String($event)" />
     </div>
 
-    <p v-if="loadError" class="text-sm text-error py-2">{{ loadError }}</p>
-    <p v-else-if="!rows.length && !loading" class="text-on-surface-variant text-sm py-2">{{ filtered ? T.noMatch : off ? T.off : T.empty[scope] }}</p>
-    <template v-for="day in days" :key="day.key">
-      <h3 class="text-label font-semibold text-on-surface-variant pt-3 pb-1">{{ day.label }}</h3>
-      <ul class="flex flex-col">
-        <li v-for="r in day.rows" :key="r.id" class="flex items-center gap-3 py-2 min-w-0">
-          <img v-if="liveArt(r.thumbnail, false)" :src="r.thumbnail!" alt="" class="size-12 shrink-0 rounded-(--r-inner) object-cover" loading="lazy" @load="seeArt" />
-          <div v-else class="size-12 shrink-0 rounded-(--r-inner) bg-surface-container-high flex items-center justify-center"><Icon name="music_note" class="text-on-surface-variant" /></div>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium truncate">{{ text.bot.labels.songTitle(r.title) }}</div>
-            <div class="text-xs text-on-surface-variant truncate">{{ r.meta }}</div>
-            <div class="text-xs text-on-surface-variant truncate">{{ r.detail }}</div>
-          </div>
-          <span class="shrink-0 text-xs px-2 py-1 rounded-full" :class="r.ended ? 'bg-surface-container-high text-on-surface-variant' : 'bg-primary-container text-on-primary-container'">{{ r.badge }}</span>
-          <button v-if="canDelete" type="button" :class="iconButton(32, 'plain')" :disabled="!r.ended || removing" :aria-label="r.ended ? T.remove.one : T.remove.playing" v-tooltip="r.ended ? T.remove.one : T.remove.playing" @click="removeOne(r.id)"><Icon name="close" :size="18" /></button>
-        </li>
-      </ul>
-    </template>
-    <div v-if="loading && rows.length === 0 && touched" class="flex justify-center py-6"><Icon name="progress_activity" :size="28" class="animate-spin text-primary" /></div>
-    <div v-if="more" class="flex justify-center pt-2">
-      <BaseButton variant="secondary" :disabled="loading" @click="loadMore"><Icon name="expand_more" :size="20" />{{ T.more }}</BaseButton>
+    <div class="transition-opacity effects" :class="reloadShown && 'opacity-38 pointer-events-none'" :inert="reloadShown || undefined">
+      <p v-if="loadError" class="text-sm text-error py-2">{{ loadError }}</p>
+      <p v-else-if="!rows.length && !loading" class="text-on-surface-variant text-sm py-2">{{ filtered ? T.noMatch : off ? T.off : T.empty[scope] }}</p>
+      <template v-for="day in days" :key="day.key">
+        <h3 class="text-label font-semibold text-on-surface-variant pt-3 pb-1">{{ day.label }}</h3>
+        <ul class="flex flex-col">
+          <li v-for="r in day.rows" :key="r.id" class="flex items-center gap-3 py-2 min-w-0">
+            <img v-if="liveArt(r.thumbnail, false)" :src="r.thumbnail!" alt="" class="size-12 shrink-0 rounded-(--r-inner) object-cover" loading="lazy" @load="seeArt" />
+            <div v-else class="size-12 shrink-0 rounded-(--r-inner) bg-surface-container-high flex items-center justify-center"><Icon name="music_note" class="text-on-surface-variant" /></div>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-medium truncate">{{ text.bot.labels.songTitle(r.title) }}</div>
+              <div class="text-xs text-on-surface-variant truncate">{{ r.meta }}</div>
+              <div class="text-xs text-on-surface-variant truncate">{{ r.detail }}</div>
+            </div>
+            <span class="shrink-0 text-xs px-2 py-1 rounded-full" :class="r.ended ? 'bg-surface-container-high text-on-surface-variant' : 'bg-primary-container text-on-primary-container'">{{ r.badge }}</span>
+            <button v-if="canDelete" type="button" :class="iconButton(32, 'plain')" :disabled="!r.ended || removing" :aria-label="r.ended ? T.remove.one : T.remove.playing" v-tooltip="r.ended ? T.remove.one : T.remove.playing" @click="removeOne(r.id)"><Icon name="close" :size="18" /></button>
+          </li>
+        </ul>
+      </template>
+      <div v-if="more" class="flex justify-center pt-2">
+        <BaseButton variant="secondary" :loading="reading === 'more'" :disabled="reading === 'page'" @click="loadMore"><Icon name="expand_more" :size="20" />{{ T.more }}</BaseButton>
+      </div>
     </div>
   </BaseCard>
 
@@ -57,6 +75,8 @@ import { useRouter } from "vue-router";
 import axios from "axios";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
+import LinearProgress from "./LinearProgress.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import PageError from "./PageError.vue";
 import SearchInput from "./SearchInput.vue";
@@ -143,6 +163,10 @@ const loadError = ref<string | null>(null);
 const gone = ref(false);
 // 한 번이라도 읽었다(그 뒤의 실패, 읽는 중은 칸 안에서 보인다)
 const touched = ref(false);
+// 읽는 쪽: 처음부터(page), 이어서(more)
+const reading = ref<"" | "page" | "more">("");
+const { shown: firstShown, done: firstDone } = useDelayedBusy(() => loading.value && !touched.value);
+const { shown: reloadShown } = useDelayedBusy(() => reading.value === "page" && touched.value);
 const canDelete = ref(props.scope === "me");
 let asked = 0;
 
@@ -177,6 +201,7 @@ async function fetchPage(before: string | null) {
 async function load(before: string | null) {
   const turn = ++asked;
   loading.value = true;
+  reading.value = before === null ? "page" : "more";
   try {
     const page = await fetchPage(before);
     if (turn !== asked) return;
@@ -192,7 +217,10 @@ async function load(before: string | null) {
     loadError.value = problemText(e, T.loadFailed);
     gone.value = ["guild-not-found", "no-guild-access"].includes(problemCodeOf(replyOf(e)) ?? "");
   } finally {
-    if (turn === asked) loading.value = false;
+    if (turn === asked) {
+      loading.value = false;
+      reading.value = "";
+    }
   }
 }
 const reload = () => void load(null);

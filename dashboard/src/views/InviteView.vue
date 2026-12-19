@@ -12,8 +12,16 @@
       <RefreshButton v-if="list?.state !== 'relogin'" :button-class="iconButton(40)" :loading="loading" :label="T.refresh" :icon-size="22" :indicator="28" @click="load(true)" />
     </header>
 
-    <div v-if="!list && loading" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
-      <div v-for="n in 3" :key="n" class="h-38 rounded-(--r-window) bg-surface-container animate-pulse"></div>
+    <div v-if="(!list && loading) || !firstDone" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="firstShown">
+        <div v-for="n in 3" :key="n" class="flex flex-col gap-3 rounded-(--r-window) bg-surface-container p-4">
+          <div class="flex items-center gap-3">
+            <span class="bone size-13 shrink-0 rounded-full" :style="{ '--i': n }"></span>
+            <span class="flex-1 flex flex-col gap-1.5"><span class="bone h-4 w-2/5 rounded-full" :style="{ '--i': n + 0.5 }"></span></span>
+          </div>
+          <span class="bone h-14 rounded-(--r-inner)" :style="{ '--i': n + 1.5 }"></span>
+        </div>
+      </template>
     </div>
 
     <div v-else-if="!list" class="rounded-(--r-window) bg-surface-container flex flex-col items-center text-center gap-3 px-6 py-16">
@@ -49,6 +57,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from "vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import axios from "axios";
 import { iconButton } from "../utils/icon-button.ts";
 import type { InviteList } from "../../../src/dashboard/contract/invite.ts";
@@ -64,6 +73,7 @@ const T = text.invite;
 
 const list = ref<InviteList | null>(null);
 const loading = ref(false);
+const { shown: firstShown, done: firstDone } = useDelayedBusy(() => !list.value && loading.value);
 
 // fresh: 갱신 버튼. 서버가 잠깐 들고 있는 목록을 건너뛰고 디스코드에서 다시 받는다
 async function load(fresh = false) {

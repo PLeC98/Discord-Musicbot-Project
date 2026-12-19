@@ -14,7 +14,24 @@
       >
     </Teleport>
 
-    <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
+    <!-- 처음 읽는 동안: 다 읽은 배치와 같은 열에 카드 뼈대(보이는 카드는 권한마다 달라 제목도 뼈대) -->
+    <div v-if="loading || !pageDone" class="columns-1 @3xl/desk:columns-2 @6xl/desk:columns-3 gap-(--gap-in) *:break-inside-avoid" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="pageShown">
+        <BaseCard v-for="(parts, i) in SKELETON_CARDS" :key="i" class="mb-(--gap-in)">
+          <div class="flex items-center gap-3 mb-4"><span class="bone size-9 shrink-0 rounded-full" :style="{ '--i': i }"></span><span class="bone h-5 w-32 rounded-full" :style="{ '--i': i + 0.5 }"></span></div>
+          <span class="bone h-3 w-4/5 rounded-full" :style="{ '--i': i + 1 }"></span>
+          <template v-for="(part, n) in parts" :key="n">
+            <div v-if="part === 'switch'" class="mt-5 flex items-center justify-between"><span class="bone h-3.5 w-28 rounded-full" :style="{ '--i': i + 1.5 + n }"></span><span class="bone h-6 w-10 rounded-full" :style="{ '--i': i + 2 + n }"></span></div>
+            <span v-else-if="part === 'field'" class="bone h-10 mt-5 rounded-(--r-inner)" :style="{ '--i': i + 1.5 + n }"></span>
+            <div v-else-if="part === 'chips'" class="mt-5 flex gap-2"><span v-for="c in 4" :key="c" class="bone h-10 w-20 rounded-full" :style="{ '--i': i + 1.5 + n + c * 0.3 }"></span></div>
+            <div v-else-if="part === 'rows'" class="mt-5 flex flex-col gap-4">
+              <span v-for="r in 5" :key="r" class="flex items-center gap-3"><span class="bone size-5 rounded-sm" :style="{ '--i': i + 1.5 + n + r * 0.3 }"></span><span class="bone h-3.5 w-24 rounded-full" :style="{ '--i': i + 1.8 + n + r * 0.3 }"></span></span>
+            </div>
+            <span v-else class="bone mt-5 h-10 w-36 rounded-full" :style="{ '--i': i + 1.5 + n }"></span>
+          </template>
+        </BaseCard>
+      </template>
+    </div>
 
     <!-- 서버가 없거나 멤버가 아니면 다시 해도 같다: 서버 목록으로. 그 밖은 다시 시도 -->
     <PageError v-else-if="loadError" :icon="loadGone ? 'block' : 'cloud_off'" :text="loadError" class="min-h-96">
@@ -190,6 +207,7 @@ import ConfirmDialog from "../components/ConfirmDialog.vue";
 import BaseButton from "../components/BaseButton.vue";
 import NoticeBox from "../components/NoticeBox.vue";
 import PageError from "../components/PageError.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import SaveIndicator, { type SaveState } from "../components/SaveIndicator.vue";
 import { FIELD } from "../utils/field.ts";
 import { problemCodeOf, replyOf } from "../utils/request.ts";
@@ -234,6 +252,9 @@ const router = useRouter();
 const guildId = String(route.params.guildId);
 
 const loading = ref(true);
+const { shown: pageShown, done: pageDone } = useDelayedBusy(loading);
+// 뼈대 카드의 칸들. 모든 카드를 보는 사용자의 차례(상주, 정규화, 청취 기록, 리캡 공지, DJ, SponsorBlock, 재생목록 곡 수, 언어, 내보내기)
+const SKELETON_CARDS: readonly (readonly ("switch" | "field" | "chips" | "rows" | "button")[])[] = [["switch"], ["switch"], ["switch", "field", "field"], ["chips"], ["field", "rows"], ["switch", "rows"], ["chips", "field"], ["field"], ["button"]];
 const loadError = ref<string | null>(null);
 // 읽기 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)
 const loadGone = ref(false);

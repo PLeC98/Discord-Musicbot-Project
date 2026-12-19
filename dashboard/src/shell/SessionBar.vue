@@ -41,11 +41,21 @@
          세로 막대의 스크롤바는 올렸을 때, 스크롤하는 동안만 보인다(sb-auto-hide).
          세로 막대는 아래 끝을 다음 칸과의 틈(gap-3) 쪽으로 조금 내려(-mb-0.5, 안쪽 여백으로 상쇄함) 아래 페이드가 틈까지 걸쳐 사라진다. 목록 안에서만 사라지면 시계 위 틈이 넓어 보인다 -->
     <div ref="listEl" class="flex gap-2 min-w-0 min-h-0" :class="vertical ? ['flex-col flex-1 w-full rail-list overflow-y-auto overflow-x-hidden scrollbar-gutter-stable pt-0.5 pb-1 -mb-0.5 sb-auto-hide', (listScrolling || listHovered) && 'sb-show'] : 'flex-row items-center flex-1 overflow-x-auto px-0.5 scrollbar-none'" :style="listFade" @scroll.passive="onListScroll" @pointerenter="listHovered = $event.pointerType === 'mouse'" @pointerleave="onListLeave">
-      <router-link v-for="g in store.guilds" :key="g.id" :to="`/servers/${g.id}`" v-tooltip="vertical && !open ? g.name : null" :aria-label="g.name" :class="item">
-        <span :class="pip(isGuild(g.id))"></span>
-        <span :class="slot" data-tooltip-anchor><GuildAvatar :guild="g" :active="isGuild(g.id)" size-class="size-11" text-class="text-base" /></span>
-        <span v-if="vertical" :class="label">{{ g.name }}</span>
-      </router-link>
+      <template v-if="guildsDone">
+        <router-link v-for="g in store.guilds" :key="g.id" :to="`/servers/${g.id}`" v-tooltip="vertical && !open ? g.name : null" :aria-label="g.name" :class="item">
+          <span :class="pip(isGuild(g.id))"></span>
+          <span :class="slot" data-tooltip-anchor><GuildAvatar :guild="g" :active="isGuild(g.id)" size-class="size-11" text-class="text-base" /></span>
+          <span v-if="vertical" :class="label">{{ g.name }}</span>
+        </router-link>
+      </template>
+      <!-- 서버 목록을 처음 읽는 동안: 아이콘 자리의 뼈대 -->
+      <template v-else-if="guildsShown">
+        <span v-for="n in 4" :key="n" :class="item" aria-hidden="true">
+          <span :class="pip(false)"></span>
+          <span :class="slot"><span class="bone size-11 rounded-full" :style="{ '--i': n * 0.5 }"></span></span>
+          <span v-if="vertical" :class="label"><span class="bone h-3.5 w-24 rounded-full" :style="{ '--i': n * 0.5 + 0.3 }"></span></span>
+        </span>
+      </template>
       <!-- 봇 초대(디스코드의 "서버 추가"처럼 목록 끝). 서버 아이콘과 같은 크기, 누르면 초대 화면. 초대할 수 있는 사람만 -->
       <router-link v-if="user.canInvite" to="/invite" v-tooltip="vertical && !open ? text.invite.title : null" :aria-label="text.invite.title" :class="item">
         <span :class="pip(isInvite)"></span>
@@ -66,6 +76,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { useRoute } from "vue-router";
 import Icon from "../components/BaseIcon.vue";
 import AccountMenu from "../components/AccountMenu.vue";
@@ -107,6 +118,7 @@ function onListLeave() {
 onUnmounted(() => clearTimeout(listIdle));
 
 const store = useGuildsStore();
+const { shown: guildsShown, done: guildsDone } = useDelayedBusy(() => store.loading && !store.guilds.length);
 const route = useRoute();
 
 const isHome = computed(() => route.path === "/servers");

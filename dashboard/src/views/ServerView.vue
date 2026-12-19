@@ -44,7 +44,45 @@
       ></div>
     </Teleport>
 
-    <div v-if="loading" class="flex-1 flex items-center justify-center text-on-surface-variant"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
+    <!-- 처음 읽는 동안: 다 읽은 배치(넓으면 지금 재생 창과 대기열 창, 휴대폰은 큰 앨범 아트와 조작)의 뼈대 -->
+    <div v-if="loading || !pageDone" class="flex-1 min-h-0" :class="sheetMode ? 'flex flex-col' : 'grid content-start md:content-stretch gap-(--gap-in) grid-cols-1 md:grid-rows-[auto_minmax(0,1fr)]'" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="pageShown && !sheetMode">
+        <AppWindow>
+          <div class="flex items-center gap-4">
+            <span class="bone shrink-0 size-22 @xl/win:size-28 @4xl/win:size-32 rounded-sm @xl/win:rounded-md"></span>
+            <span class="min-w-0 flex-1 flex flex-col gap-2.5">
+              <span class="bone h-6 w-1/3 rounded-full" style="--i: 1"></span>
+              <span class="bone h-4 w-1/4 rounded-full" style="--i: 1.5"></span>
+            </span>
+            <span class="hidden @xl/win:flex items-center gap-3 shrink-0">
+              <span v-for="i in 5" :key="i" class="bone rounded-full" :class="i === 3 ? 'size-16' : 'size-10'" :style="{ '--i': 2 + i * 0.5 }"></span>
+            </span>
+          </div>
+          <div class="mt-3 h-10 flex items-center"><span class="bone h-1 w-full rounded-full" style="--i: 3"></span></div>
+        </AppWindow>
+        <AppWindow :title="P.queue" icon="queue_music" class="max-h-[80dvh] md:max-h-none">
+          <span class="bone h-12 rounded-full" style="--i: 1"></span>
+          <div class="mt-3 flex flex-col">
+            <div v-for="i in 6" :key="i" class="flex items-center gap-3 h-16 px-2">
+              <span class="bone size-12 shrink-0 rounded-sm ml-10" :style="{ '--i': 1 + i }"></span>
+              <span class="flex-1 flex flex-col gap-1.5">
+                <span class="bone h-3.5 w-1/3 rounded-full" :style="{ '--i': 1.5 + i }"></span>
+                <span class="bone h-3 w-1/5 rounded-full" :style="{ '--i': 2 + i }"></span>
+              </span>
+            </div>
+          </div>
+        </AppWindow>
+      </template>
+      <template v-else-if="pageShown">
+        <div class="flex-1 min-h-0 flex items-center justify-center @container-size"><span class="bone size-[min(100cqw,100cqh)] rounded-md"></span></div>
+        <span class="bone mt-6 h-7 w-2/3 rounded-full" style="--i: 2"></span>
+        <span class="bone mt-2 h-4 w-1/3 rounded-full" style="--i: 2.5"></span>
+        <span class="bone mt-5 h-1 rounded-full" style="--i: 3"></span>
+        <div class="mt-11 mb-20 flex items-center justify-between">
+          <span v-for="i in 5" :key="i" class="bone rounded-full" :class="i === 3 ? 'size-16' : 'size-10'" :style="{ '--i': 3 + i * 0.5 }"></span>
+        </div>
+      </template>
+    </div>
 
     <!-- 서버가 없거나 멤버가 아니면 재시도해도 같아 서버 목록으로 보낸다. 그 밖은 다시 시도한다 -->
     <PageError v-else-if="loadError" :icon="loadGone ? 'block' : 'cloud_off'" :text="loadError">
@@ -353,6 +391,7 @@ import AppWindow from "../shell/AppWindow.vue";
 import QueueSheet from "../components/QueueSheet.vue";
 import { shell } from "../shell/shell-state.ts";
 import PageError from "../components/PageError.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import TrackArt from "../components/TrackArt.vue";
 import { bigArt, noteArt } from "../utils/big-art.ts";
@@ -388,6 +427,7 @@ const guildId = String(route.params.guildId);
 const { dot: recapDot } = useRecapAnnounce("guild", guildId);
 const serverMenu = computed(() => [{ label: T.serverRecap, icon: "music_history" as const, dot: recapDot.value, select: () => void router.push(`/servers/${guildId}/recap`) }, ...(player.value.hasSettings ? [{ label: T.serverSettings, icon: "tune" as const, select: () => void router.push(`/servers/${guildId}/settings`) }] : [])]);
 const loading = ref(true);
+const { shown: pageShown, done: pageDone } = useDelayedBusy(loading);
 const loadError = ref(""); // 처음 읽기가 실패했다. 기본 상태("곡 없음")를 진짜처럼 보이지 않게 원인과 다시 시도를 표시한다
 // 처음 읽기의 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)
 const loadGone = ref(false);
