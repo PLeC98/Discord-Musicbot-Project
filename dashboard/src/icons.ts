@@ -137,7 +137,6 @@ const ICONS = {
   play_circle: 0xe1c4,
   playlist_play: 0xe05f,
   priority_high: 0xe645,
-  progress_activity: 0xe9d0,
   psychology: 0xea4a,
   public: 0xe80b,
   question_mark: 0xeb8b,
