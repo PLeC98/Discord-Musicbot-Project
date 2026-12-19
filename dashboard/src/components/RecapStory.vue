@@ -215,7 +215,7 @@ import { TOPBAR_TEXT_BTN } from "../utils/topbar.ts";
 import { preloadGlyphs } from "../utils/font-glyphs.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { periodName, shortName, useRecapData } from "../composables/recap-data.ts";
-import { useStoryPalette } from "../composables/story-palette.ts";
+import { useStoryPalette, varsOfSeed } from "../composables/story-palette.ts";
 import { markRecapSeen, useRecapFresh } from "../composables/recap-announce.ts";
 import { coverTop, holdToasts } from "../composables/toasts.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
@@ -224,7 +224,7 @@ import { useUserStore } from "../stores/user.ts";
 import { useElementBounding, useEventListener, useResizeObserver } from "@vueuse/core";
 import { brandSeed, dark } from "../theme/theme.ts";
 import { recapCardContent, seedArtOf } from "../../../src/rules/recap-card-content.ts";
-import { storyColors, type StoryScheme } from "../../../src/rules/palette.ts";
+import type { StoryScheme } from "../../../src/rules/palette.ts";
 import { shell } from "../shell/shell-state.ts";
 import { CARD_STYLES, TONE_OF_STYLE, lookKey, storyScheme, type CardStyle } from "../../../src/rules/recap-look.ts";
 import type { RecapEntry } from "../../../src/rules/listening-recap.ts";
@@ -530,10 +530,8 @@ const coverVars = computed(() => palette.varsOf(wall.value[0], "surface", scheme
 // 오른쪽 창은 장면과 같은 시드, 변형의 색 체계를 따른다(무대 옆에 다른 색의 창이 붙어 보이지 않게). 곡의 색은 창의 아트와 그 뒤 흐린 배경이 낸다.
 // 표지와 요약은 지금 곡 아트의 색(곡이 없으면 표지 색)
 const STORY_SCHEME_OF: Partial<Record<Variant, StoryScheme>> = { tonalspot: "tonalSpot", vibrant: "vibrant", expressive: "expressive" };
-const sceneTint = computed(() => {
-  const roles = storyColors(seedOf(view.value.color), "surface", dark.value, STORY_SCHEME_OF[look.value.variant] ?? "tonalSpot");
-  return Object.fromEntries(Object.entries(roles).map(([name, hex]) => [`--md-${name.replaceAll("_", "-")}`, hex]));
-});
+const tintAt = (v: View, lk: Look) => varsOfSeed(seedOf(v.color), "surface", STORY_SCHEME_OF[lk.variant] ?? "tonalSpot");
+const sceneTint = computed(() => tintAt(view.value, look.value));
 const dockTint = computed(() => (onStage.value ? sceneTint.value : song.value?.art ? palette.varsOf(song.value.art, "surface", scheme.value) : coverVars.value));
 /** 공유 메뉴의 색: 나갈 장면의 색을 따른다(요약 페이지도 재생 중인 곡이 아니라 그 페이지의 색) */
 const shareTint = computed(() => (scene.value.kind === "summary" ? sceneTint.value : dockTint.value));
@@ -956,6 +954,34 @@ const PAGE_EASE = "cubic-bezier(0.05, 0.7, 0.1, 1)";
 /** 덮이는 장이 밀려나는 몫(덮는 장이 움직인 거리에 대한 비율)과 다 덮였을 때의 어둡기(불투명도) */
 const PARALLAX = 0.25;
 const SHADE = 0.45;
+// 넘긴 순간 메인 스레드 부담을 줄이려 지금 장면의 남은 박자와 다음 장면의 색을 미리 셈해 둔다(stageColors, varsOfSeed가 기억한다).
+// 넘김이 끝난 뒤 박자를 하나씩 따로 셈한다. 브라우저가 한가할 때를 기다리면 장면이 계속 움직여 다음 넘김까지 차례가 오지 않는다
+/** 넘김이 끝난 뒤 미리 셈하기를 시작하기까지 더 기다리는 시간(ms) */
+const WARM_AFTER_MS = 100;
+let warming = 0;
+watch(
+  [index, scenes, dark],
+  () => {
+    const run = ++warming;
+    const at = index.value;
+    const beats = [...Array.from({ length: (scenes.value[at]?.steps ?? 0) - inner.value - 1 }, (_, k) => [at, inner.value + 1 + k] as const), ...Array.from({ length: scenes.value[at + 1]?.steps ?? 0 }, (_, k) => [at + 1, k] as const)];
+    const warm = async () => {
+      for (const [a, b] of beats) {
+        if (run !== warming) return;
+        const v = viewAt(a, b);
+        // 아트 색을 다 뽑은 뒤에 셈한다(그 전에 셈하면 글자 열쇠 색으로 기억되어 넘길 때 다시 셈한다)
+        await palette.seeded(v.color.art);
+        if (run !== warming) return;
+        const lk = lookAt(v, a);
+        paintAt(v, lk);
+        tintAt(v, lk);
+        await new Promise((done) => setTimeout(done));
+      }
+    };
+    setTimeout(() => void warm(), PAGE_MS + WARM_AFTER_MS);
+  },
+  { immediate: true },
+);
 /** 덮이는 장의 모습. near: 덮는 장이 덮은 몫(0 ~ 1) */
 const underAt = (near: number, h: number) => `translateY(${-PARALLAX * h * near}px)`;
 /** 덮는 장의 위 모서리(px). 다 덮으면 0 */
@@ -970,6 +996,16 @@ function poseNow(node: HTMLElement): { y: number; lip: string } | null {
   if (node.getAnimations().length === 0) return null;
   const css = getComputedStyle(node);
   return { y: new DOMMatrix(css.transform).m42, lip: css.borderTopLeftRadius };
+}
+/**
+ * 장을 움직이고 그 이동(transform)의 Animation을 돌려준다. 위 모서리 둥글기는 따로 움직인다.
+ * 한 효과에 border-radius가 섞이면 이동까지 합성 스레드로 가지 못해, 새 장을 그리느라 메인 스레드가 바쁜 동안 넘김이 끊긴다
+ */
+function turn(node: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOptions): Animation {
+  const lips = frames.map((f) => ({ borderRadius: f.borderRadius }));
+  const moves = frames.map(({ borderRadius: _, ...move }) => move);
+  if (lips.every((f) => f.borderRadius !== undefined)) node.animate(lips, timing);
+  return node.animate(moves, timing);
 }
 function pageIn(el: Element, done: () => void) {
   const node = el as HTMLElement;
@@ -996,7 +1032,7 @@ function pageIn(el: Element, done: () => void) {
           { transform: "none", borderRadius: "0px" },
         ]
       : [{ transform: `translateY(${fromY}px)` }, { transform: "none" }];
-  const run = node.animate(frames, { duration: PAGE_MS, easing: PAGE_EASE });
+  const run = turn(node, frames, { duration: PAGE_MS, easing: PAGE_EASE });
   if (shade && travel === "back") shade.animate([{ opacity: fromShade }, { opacity: 0 }], { duration: PAGE_MS, easing: PAGE_EASE });
   // z 순서는 풀지 않는다. 물러나는 장이 한 프레임 늦게 치워지면 그 사이 위로 올라와 깜빡인다(다음 넘김이 다시 정한다)
   run.onfinish = () => done();
@@ -1013,7 +1049,7 @@ function pageOut(el: Element, done: () => void) {
   for (const a of [...node.getAnimations(), ...(shade?.getAnimations() ?? [])]) a.cancel();
   node.style.zIndex = travel === "next" ? "1" : "2";
   const { frames, fromY } = outFrames(pose, h, near);
-  const run = node.animate(frames, { duration: PAGE_MS, easing: PAGE_EASE, fill: "forwards" });
+  const run = turn(node, frames, { duration: PAGE_MS, easing: PAGE_EASE, fill: "forwards" });
   if (shade && travel === "next") shade.animate([{ opacity: fromShade }, { opacity: SHADE }], { duration: PAGE_MS, easing: PAGE_EASE, fill: "forwards" });
   if (travel === "next") receding = { run, from: fromY, to: -PARALLAX * h, shade: fromShade };
   run.onfinish = () => {

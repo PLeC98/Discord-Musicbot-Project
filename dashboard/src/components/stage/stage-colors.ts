@@ -43,8 +43,26 @@ const VIVID_CHROMA_MAX = 48;
 const ART_CHROMA_FULL = 48;
 const FAINT_SHARE = 0.5;
 
-/** calm: 채도를 눌러 가라앉힌 바탕(1위 예고처럼 다음 색을 아껴 두는 장면), vivid: 공유 이미지의 대표 색(dark 대신 채도 높은 중간 밝기, 역할 색은 밝은 쪽) */
+/** 기억하는 색 짜임 수(장면 수 × 박자 × 테마보다 넉넉히) */
+const KEEP = 120;
+const made = new Map<string, StageColors>();
+
+/**
+ * calm: 채도를 눌러 가라앉힌 바탕(1위 예고처럼 다음 색을 아껴 두는 장면), vivid: 공유 이미지의 대표 색(dark 대신 채도 높은 중간 밝기, 역할 색은 밝은 쪽).
+ * 같은 입력이면 같은 객체를 돌려준다(장을 넘길 때마다 다시 셈하지 않는다). 받은 쪽은 고치지 않는다
+ */
 export function stageColors(seed: number, variant: Variant, dark: boolean, calm = false, vivid = false): StageColors {
+  const key = `${seed}:${variant}:${dark}:${calm}:${vivid}`;
+  let colors = made.get(key);
+  if (!colors) {
+    colors = makeStageColors(seed, variant, dark, calm, vivid);
+    made.set(key, colors);
+    if (made.size > KEEP) made.delete(made.keys().next().value as string);
+  }
+  return colors;
+}
+
+function makeStageColors(seed: number, variant: Variant, dark: boolean, calm: boolean, vivid: boolean): StageColors {
   if (vivid) dark = false;
   const hct = Hct.fromInt(seed);
   const grey = hct.chroma < GREY_CHROMA;

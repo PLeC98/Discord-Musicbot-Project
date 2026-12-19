@@ -18,7 +18,8 @@ const kebab = (name: string) => name.replaceAll("_", "-");
 const KEEP = 120;
 const made = new Map<string, Record<string, string>>();
 
-function varsOfSeed(seed: number, polarity: StoryPolarity, scheme: StoryScheme): Record<string, string> {
+/** 시드의 색으로 만든 짜임의 색({ "--md-primary": "#...", ... }, 대시보드의 지금 모드). 같은 입력이면 같은 객체라 받은 쪽은 고치지 않는다 */
+export function varsOfSeed(seed: number, polarity: StoryPolarity, scheme: StoryScheme): Record<string, string> {
   const key = `${seed}:${polarity}:${scheme}:${dark.value ? "dark" : "light"}`;
   let vars = made.get(key);
   if (!vars) {
@@ -70,5 +71,11 @@ export function useStoryPalette(fallback: () => number = () => DEFAULT_SEED) {
   /** 리캡 카드의 색 역할. 공유 이미지와 같은 색이어야 하므로 앨범 아트 색 설정과 상관없이 이미지에서 뽑는다 */
   const cardPaintOf = (url: string | null | undefined, tone: CardTone, scheme: StoryScheme) => cardPaintOfSeed(seedFor(url), tone, scheme);
 
-  return { want, varsOf, seedFor, cardPaintOf };
+  /** 이미지의 색을 다 뽑으면 끝나는 Promise(그 뒤로 seedFor가 그 색을 돌려준다). 뽑지 못해도 끝난다 */
+  const seeded = (url: string | null | undefined): Promise<void> => {
+    want(url);
+    return url ? seedOf(url).then(() => undefined) : Promise.resolve();
+  };
+
+  return { want, varsOf, seedFor, seeded, cardPaintOf };
 }
