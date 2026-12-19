@@ -23,7 +23,7 @@
 
     <div v-else class="mt-3 flex flex-col">
       <div class="flex flex-wrap gap-2">
-        <!-- 누른 칩은 흐리지 않고 글 자리에 로딩 인디케이터(BaseButton loading 과 같은 모양) -->
+        <!-- 누른 칩은 흐리게 하지 않고 글자 자리에 로딩 인디케이터(BaseButton loading과 같은 모양) -->
         <button v-for="choice in chips" :key="choice.key" type="button" :class="[chip, 'relative', marked(choice.key) && 'busy-hide']" :disabled="busy && pressed !== choice.key" :aria-busy="(busy && pressed === choice.key) || undefined" @click="add(choice.count, choice.key)">
           {{ choice.label }}
           <Transition name="fade">
@@ -82,11 +82,11 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ add: [count: number]; close: [] }>();
 
-// 넣는 동안 어느 것을 눌렀는지(칩의 열쇠 또는 amount). 표시는 늦춰 띄운다
+// 넣는 동안 어느 것을 눌렀는지(칩의 key 또는 amount). 표시는 늦춰 띄운다
 const pressed = ref<string | null>(null);
 const { shown: busyShown } = useDelayedBusy(() => props.busy);
 const marked = (key: string) => busyShown.value && pressed.value === key;
-// 인디케이터가 머무는 동안(늦춰 띄우기의 최소 시간)도 다시 넣지 않는다(BaseButton loading 과 같다)
+// 인디케이터가 머무는 동안(늦춰 띄우기의 최소 표시 시간)에도 다시 넣지 않는다(BaseButton loading과 같다)
 function add(count: number, key: string) {
   if (props.busy || busyShown.value) return;
   pressed.value = key;

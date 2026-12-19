@@ -24,7 +24,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <BaseButton variant="secondary" :loading="importing" :disabled="busy && !importing" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
       </div>
-      <!-- 올리는 동안은 진행률, 그 뒤 봇이 파일을 살펴보는 동안은 끝을 모르는 막대 -->
+      <!-- 올리는 동안은 진행률, 그 뒤 봇이 파일을 확인하는 동안은 indeterminate 막대 -->
       <WorkProgress :busy="importing" :note="progress !== null ? T.uploading(Math.floor(progress * 100)) : T.reading" :value="progress" class="mt-3" />
       <input ref="fileEl" type="file" accept=".zip,application/zip" class="hidden" @change="picked" />
     </BaseCard>
@@ -86,7 +86,7 @@ const T = text.archive;
 
 const BASE = "/api/admin/settings-archive";
 const fileEl = ref<HTMLInputElement | null>(null);
-// 내보내는 종류, 파일을 올리고 살펴보는 중. 하나가 도는 동안 다른 것은 누를 수 없다
+// 내보내는 종류, 파일을 올리고 확인하는 중. 하나가 진행되는 동안 다른 것은 누를 수 없다
 const exporting = ref<ArchiveKind | null>(null);
 const importing = ref(false);
 const busy = computed(() => exporting.value !== null || importing.value);

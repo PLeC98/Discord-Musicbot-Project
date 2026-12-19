@@ -36,7 +36,7 @@ const importDesc = "백업 파일을 불러와 원하는 항목만 적용해요.
 const importButton = "파일 선택";
 /** 올리는 중(진행률, 0 ~ 100) */
 const uploading = (percent: number) => `올리는 중 ${percent}%`;
-/** 올린 뒤 봇이 파일을 살펴보는 동안 */
+/** 올린 뒤 봇이 파일을 확인하는 동안 */
 const reading = "백업 파일을 확인하는 중이에요";
 const exporting = "백업 파일을 만드는 중이에요";
 const applying = "고른 항목을 불러오는 중이에요";

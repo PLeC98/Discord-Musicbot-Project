@@ -153,7 +153,7 @@ async function load() {
 // 앱 이모지 분류(켤 때만): 고르면 토큰, 이름으로 찾는다. 아이콘도 넣는다
 const appGroup = computed<EmojiGroup | null>(() => (props.appEmoji && appEmojis.value.length ? { id: "app", emoji: appEmojis.value.map((one) => ({ char: tokenOf(one), label: `:${one.name}:`, search: one.name.toLowerCase() })) } : null));
 const shown = computed(() => (appGroup.value ? [appGroup.value, ...groups.value] : groups.value));
-const { shown: emojiWaitShown, done: emojiDone } = useDelayedBusy(() => !shown.value.length && !loadError.value);
+const { shown: emojiWaitShown, done: emojiDone } = useDelayedBusy(() => open.value && !shown.value.length && !loadError.value);
 watch(open, (now) => {
   if (now && props.appEmoji) void loadAppEmojis();
 });

@@ -33,7 +33,7 @@
 
           <!-- AcoustID는 키를 붙여 넣는 대신 AcoustID에서 승인해 연결할 수 있다 -->
           <div v-if="id === 'acoustid'" class="flex flex-col gap-2 border-t border-outline-variant/40 pt-3">
-            <!-- 코드를 받기 전(pending 이지만 주소가 없다)은 누른 버튼의 로딩으로 -->
+            <!-- 코드를 받기 전(pending이지만 주소가 없다)에는 누른 버튼의 로딩으로 -->
             <BaseButton v-if="link.state !== 'pending' || !link.url" variant="ghost" class="self-start" :loading="linkBusy || link.state === 'pending'" @click="startLink">{{ T.link.start }}</BaseButton>
             <template v-else>
               <p class="text-sm text-on-surface-variant" role="status">{{ T.link.pending }}</p>

@@ -31,7 +31,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => resize?.disconnect());
 
-// determinate 값이 바뀌면 SETTLE_MS 동안 따라간다(받는 조각마다 튀지 않게). 움직임 줄이기면 바로 선다
+// determinate 값이 바뀌면 SETTLE_MS 동안 따라간다(조각을 받을 때마다 튀지 않게). 움직임 줄이기면 바로 바뀐다
 const SETTLE_MS = 500;
 const settling = ref(false);
 const from = ref(0);
@@ -53,7 +53,7 @@ watch(
   () => props.value,
   (next, prev) => {
     const moving = next != null && prev != null && !reducedMotion.value;
-    // shown 은 아직 앞 목표로 셈한 자리다. 목표를 바꾸기 전에 읽는다
+    // shown은 아직 이전 목표로 계산한 위치다. 목표를 바꾸기 전에 읽는다
     from.value = shown.value;
     target.value = clamp(next ?? 0);
     since = performance.now();

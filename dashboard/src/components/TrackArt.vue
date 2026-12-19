@@ -4,7 +4,7 @@
 <template>
   <!-- 앨범 아트. 이미지가 없거나 불러오지 못하면(곡이 빠진 뒤 늦게 불린 썸네일, 사라진 영상의 대체 이미지 등) 아이콘으로 대체.
        크기, 모서리는 부모가 완성된 클래스 문자열로 넘긴다(Tailwind는 조립된 클래스명을 못 본다). -->
-  <!-- 받기 전에는 면 색 칸, 다 받으면 그 위로 페이드인 -->
+  <!-- 이미지가 늦게 오면 바탕색 칸에서 페이드인(composables/art-fade) -->
   <span v-if="shown" class="shrink-0 overflow-hidden bg-surface-container-highest" :class="sizeClass">
     <img :src="shown" alt="" loading="lazy" decoding="async" class="size-full object-cover transition-opacity effects" :class="hidden && 'opacity-0'" :style="zoom > 1 ? { scale: zoom } : undefined" @load="onLoad" @error="failed" />
   </span>

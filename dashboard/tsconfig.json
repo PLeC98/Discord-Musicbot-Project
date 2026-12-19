@@ -6,7 +6,7 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "erasableSyntaxOnly": true
   },
-  // import 하지 않은 컴포넌트 태그는 오류로(그대로 두면 모르는 HTML 요소로 그려져 빈칸이 된다)
+  // import하지 않은 컴포넌트 태그는 오류로(그대로 두면 모르는 HTML 요소로 그려져 빈칸이 된다)
   "vueCompilerOptions": { "checkUnknownComponents": true },
   // 화면 문구는 언어 폴더(../locales/<언어>/screen)에 있다
   "include": ["src/**/*.ts", "src/**/*.vue", "../locales/*/screen/**/*.ts"]

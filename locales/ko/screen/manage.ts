@@ -21,7 +21,7 @@ const announce = {
   /** 미리보기 임베드의 바닥글(봇이 보낼 때와 같은 형식). footer는 봇 문구표의 보낸 사람 */
   previewFooter: (footer: string, sentAt: string) => `${footer} • ${sentAt}`,
   today: (time: string) => `오늘 ${time}`,
-  /** 보내는 동안(받는 서버 수) */
+  /** 보내는 중(대상 서버 수) */
   sending: (count: number) => `서버 ${formatNumber(count)}곳에 공지를 보내는 중이에요`,
   send: (title: string) => `${title} 전송`,
   confirmTitle: (count: number) => `${count}곳에 공지를 보낼까요?`,
