@@ -419,6 +419,7 @@ function remake(at: number) {
 const nextToMake = (list: Made[]) => list.flatMap((m, i) => (m === "making" ? [i] : [])).sort((a, b) => Math.abs(a - pick.value) - Math.abs(b - pick.value))[0];
 // 장 하나를 한 번 뜬다. 못 뜨면 null(까닭은 콘솔에)
 async function shoot(key: string, at: number, card: HTMLElement | null | undefined): Promise<{ blob: Blob; look: string } | null> {
+  const mine = session;
   const stash = deckEl.value?.stash;
   const count = (tries.get(imageKey(key, at)) ?? 0) + 1;
   tries.set(imageKey(key, at), count);
@@ -428,7 +429,8 @@ async function shoot(key: string, at: number, card: HTMLElement | null | undefin
     await calm();
     return await makeShareImage(card, stash, calm);
   } catch (e) {
-    console.warn("share image:", e);
+    // 뜨는 사이 메뉴를 닫으면 장이 DOM에서 빠져 크기 0으로 실패한다. 그 결과는 어차피 버리므로 경고를 찍지 않는다
+    if (mine === session) console.warn("share image:", e);
     return null;
   }
 }
