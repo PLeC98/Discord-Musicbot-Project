@@ -15,10 +15,8 @@ import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
 import { guildTimeZone, userTimeZone } from "./listening-time-zone.ts";
-import { dropBefore, oldestBefore, saveRecap, savedRecap, savedYears, type RecapScope } from "../store/listening-recaps.ts";
-import { queryRecap } from "../store/listening-query.ts";
-import { clockOf, recapRange, type RecapPeriod } from "../rules/local-clock.ts";
-import { cardOf, type Recap, type Totals } from "../rules/listening-recap.ts";
+import { dropBefore, oldestBefore, type RecapScope } from "../store/listening-recaps.ts";
+import { clockOf } from "../rules/local-clock.ts";
 import { L } from "../infra/log/text.ts";
 
 /** months: 저장한 보관 기간(개월, 무기한이면 null), already: 이미 그 값이었다 */
@@ -66,48 +64,18 @@ const guildRetention = (guildId: string): Retention | null => {
 /** 한 번에 지우는 재생 수(봇 스레드를 오래 막지 않게 나눠 지운다) */
 const DROP_LIMIT = 500;
 
-/** 저장된 서버 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교). 달별 합계가 없는 저장본이면 null */
-function savedMonths(guildId: string, year: number): Totals[] | null {
-  const saved = savedRecap(guildId, year);
-  return (saved ? cardOf(saved, "total")?.months : undefined) ?? null;
-}
-
-/** 저장된 서버 연간 리캡의 합계(작년 비교). 없으면 null */
-function savedTotals(guildId: string, year: number): Totals | null {
-  const saved = savedRecap(guildId, year);
-  const total = saved ? cardOf(saved, "total") : undefined;
-  return total ? { heardMs: total.heardMs, plays: total.plays, days: total.days } : null;
-}
-
-// 저장할 그해의 서버 연간 리캡. 기록 당시 공개 채널의 재생만 센다(보는 사람과 상관없이 같아야 한다)
-async function yearRecap(guildId: string, y: number, timeZone: string): Promise<Recap> {
-  const clock = clockOf(timeZone);
-  const period: RecapPeriod = { kind: "year", y };
-  const [from, to] = recapRange(period, clock);
-  const { deletedAt } = listeningGuilds.guildState(guildId);
-  const previous = recapRange({ kind: "year", y: y - 1 }, clock);
-  return (await queryRecap({ kind: "guild", guildId, deletedAt, visibleChannels: [], existingChannels: [], channels: "public", timeZone, from, to, period, previous, previousSaved: savedTotals(guildId, y - 1), keptSince: listeningGuilds.keptSince(guildId), withMonths: true })).recap;
-}
-
-// 서버(사람) 하나의 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
-// 서버는 원본을 처음 지우게 되는 해마다 연간 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외를 던져 이번에는 지우지 않는다.
-// 개인 기록은 저장하지 않고 지운다. 지운 재생 수를 반환한다
+// 서버 하나(또는 사람 한 명)의 기록에서 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
+// 지운 기간의 리캡은 남기지 않는다. 지운 재생 수를 반환한다
 async function expireOne(scope: RecapScope, owner: string, months: number, timeZone: string, now: number): Promise<number> {
   const clock = clockOf(timeZone);
   const local = clock.local(now);
   const cutoff = clock.startOf(local.y, local.m - months, 1);
-  const oldest = oldestBefore(scope, owner, cutoff);
-  if (oldest === null) return 0;
+  if (oldestBefore(scope, owner, cutoff) === null) return 0;
   // 그 앞에 기록이 있었으니 경계부터는 온전하다. 지우기 전에 적는다(지우는 도중에 리캡을 열어도 비교가 빠지지 않게)
-  if (scope === "guild") {
-    const saved = new Set(savedYears(owner));
-    for (let y = clock.local(oldest).y; y <= clock.local(cutoff - 1).y; y++) if (!saved.has(y)) saveRecap(owner, y, await yearRecap(owner, y, timeZone));
-    listeningGuilds.raiseKeptSince(owner, cutoff);
-  } else {
-    // 앞선 서버와 사람을 정리하는 사이 해당 사용자가 기록 설정을 지웠으면(계정 삭제 등) 경계를 적지 않는다(적으면 설정 행이 다시 생긴다)
-    if (!userSettings.listeningOf(owner)) return 0;
-    userSettings.raiseKeptSince(owner, cutoff);
-  }
+  if (scope === "guild") listeningGuilds.raiseKeptSince(owner, cutoff);
+  // 앞선 서버와 사람을 정리하는 사이 해당 사용자가 기록 설정을 지웠으면(계정 삭제 등) 경계를 적지 않는다(적으면 설정 행이 다시 생긴다)
+  else if (!userSettings.listeningOf(owner)) return 0;
+  else userSettings.raiseKeptSince(owner, cutoff);
   let removed = 0;
   for (;;) {
     const n = dropBefore(scope, owner, cutoff, DROP_LIMIT);
@@ -141,5 +109,5 @@ function expireOld(now = Date.now()): Promise<number> {
   return expiring;
 }
 
-export { setGuildRetention, setMyRetention, guildRetention, expireOld, savedTotals, savedMonths, DROP_LIMIT };
+export { setGuildRetention, setMyRetention, guildRetention, expireOld, DROP_LIMIT };
 export type { RetentionResult };

@@ -22,7 +22,6 @@ after(() => store.close());
 const HOUR = 3_600_000;
 const total = { kind: "total" as const, heardMs: 5 * HOUR, plays: 90, days: 10, longestStreak: 4, before: null, first: null };
 const recap: Recap = {
-  version: 2,
   opened: true,
   heardMs: 5 * HOUR,
   needMs: 0,

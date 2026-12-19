@@ -47,7 +47,6 @@ test("판 이미지는 4:3 썸네일(hqdefault)을 받아 띠를 걷고 정사�
 test("같은 리캡의 이미지는 한 번만 그리고 기억한다", async () => {
   const top = entry("bbbbbbbbbbb");
   const recap = {
-    version: 2,
     opened: true,
     heardMs: 3_600_000,
     needMs: 0,
@@ -71,7 +70,7 @@ test("같은 리캡의 이미지는 한 번만 그리고 기억한다", async ()
 
 test("새로 그리는 것은 모두 합쳐 넷, 한 사람은 하나씩만 기다린다(같은 이미지를 기다리는 것은 세지 않는다)", async () => {
   const top = entry("ddddddddddd");
-  const recap = { version: 2, opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "outro", cards: [{ kind: "summary", heardMs: 1, plays: 1, days: 1, topSong: top, topArtist: null, topBroadcast: null, personality: null }] }] } as unknown as Recap;
+  const recap = { opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "outro", cards: [{ kind: "summary", heardMs: 1, plays: 1, days: 1, topSong: top, topArtist: null, topBroadcast: null, personality: null }] }] } as unknown as Recap;
   const input = (m: number) => ({ recap, scope: "guild" as const, name: "서버", owner: null, ownerId: "9", period: { kind: "month" as const, y: 2025, m }, ongoing: false, language: "ko" as const });
   const first = recapWideImages(input(1), "a");
   assert.equal(await recapWideImages(input(2), "a"), "busy", "같은 사람의 두 번째 새 그리기");

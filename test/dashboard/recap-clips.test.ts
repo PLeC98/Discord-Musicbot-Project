@@ -38,7 +38,7 @@ const hasFfmpeg = (() => {
 })();
 
 const entry = (key: string, keys: string[]): RecapEntry => ({ key, keys, title: key, artists: [], uploader: null, thumbnail: null, plays: 3, heardMs: 600_000, confirmed: true }) as unknown as RecapEntry;
-const recapOf = (entries: RecapEntry[]): Recap => ({ version: 2, opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "songs", cards: [{ kind: "songs", entries: entries.map((e) => ({ ...e, move: null })) }] }] }) as unknown as Recap;
+const recapOf = (entries: RecapEntry[]): Recap => ({ opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "songs", cards: [{ kind: "songs", entries: entries.map((e) => ({ ...e, move: null })) }] }] }) as unknown as Recap;
 
 async function seed(key: string, seconds: number) {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
@@ -79,7 +79,6 @@ test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재�
   const artistA = entry("artist:a", ["yt:top", "yt:second", "yt:third"]);
   const artistB = entry("artist:b", ["yt:top"]);
   const recap = {
-    version: 2,
     opened: true,
     heardMs: 1,
     needMs: 0,

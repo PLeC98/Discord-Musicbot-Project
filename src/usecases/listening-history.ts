@@ -11,12 +11,11 @@ import type { RecentPlay } from "../store/listening.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import type { RecentPersonal } from "../store/listening-personal.ts";
 import { guildState, mayKeep } from "../store/listening-guilds.ts";
-import { heardItem, saveRecap, savedRecap, savedYears, type RecapScope } from "../store/listening-recaps.ts";
+import type { RecapScope } from "../store/listening-recaps.ts";
 import type { HistoryCursor, HistoryFilter } from "../store/history-filter.ts";
 import * as userSettings from "../store/user-settings.ts";
 import { forgetDeleted } from "../player/listening-recorder.ts";
-import { withoutItems } from "../rules/listening-recap.ts";
-import { clockOf, historyStart, recapRange, type HistoryRange } from "../rules/local-clock.ts";
+import { clockOf, historyStart, type HistoryRange } from "../rules/local-clock.ts";
 import { messageOf } from "../rules/error-kind.ts";
 import type { Code } from "../rules/problems.ts";
 import { isServerManager } from "./permissions.ts";
@@ -95,7 +94,7 @@ const myGuildsOf = (userId: string) => listeningPersonal.personalGuilds(userId);
 
 /** 지울 것. ids: 고른 재생(서버 재생 id, 개인 기록의 재생 id), query: 찾기 요청에 맞는 것 모두(guildId: 내 기록을 그 서버의 것만) */
 type HistoryTarget = { ids: string[] } | { query: HistoryQuery; guildId?: string | null };
-type Deleted = { id: string; itemKey: string; startedAt: number };
+type Deleted = { id: string };
 type DeleteResult = { ok: true; deleted: number } | { ok: false; code: Extract<Code, "must-server-manager" | "history-delete-failed"> };
 
 // 찾기 요청에 맞는 끝난 서버 재생 중 보는 사람이 볼 수 있는 것 모두
@@ -103,7 +102,7 @@ async function guildMatches(guild: Pick<Guild, "id" | "channels">, viewer: Viewe
   const out: Deleted[] = [];
   for (let before: HistoryCursor | null = null; ; await tick()) {
     const rows = listening.recent(guild.id, { limit: STEP, before, filter });
-    for (const row of rows) if (row.endedAt !== null && visible(guild, viewer, row)) out.push({ id: row.id, itemKey: row.itemKey, startedAt: row.startedAt });
+    for (const row of rows) if (row.endedAt !== null && visible(guild, viewer, row)) out.push({ id: row.id });
     if (rows.length < STEP) return out;
     const last = rows[rows.length - 1];
     before = { at: last.startedAt, id: last.id };
@@ -115,26 +114,14 @@ async function myMatches(userId: string, filter: HistoryFilter, guildId: string 
   const out: Deleted[] = [];
   for (let before: HistoryCursor | null = null; ; await tick()) {
     const rows = listeningPersonal.recentPersonal(userId, { limit: STEP, before, filter, guildId });
-    for (const row of rows) if (row.endedAt !== null) out.push({ id: row.playId, itemKey: row.itemKey, startedAt: row.startedAt });
+    for (const row of rows) if (row.endedAt !== null) out.push({ id: row.playId });
     if (rows.length < STEP) return out;
     const last = rows[rows.length - 1];
     before = { at: last.startedAt, id: last.playId };
   }
 }
 
-// 저장된 서버 연간 리캡에서 그해에 남은 재생이 없게 된 재생 항목의 줄을 뺀다(원본이 지워진 해는 다시 계산할 수 없다)
-function scrubSaved(guildId: string, rows: Deleted[]) {
-  const clock = clockOf(guildTimeZone(guildId));
-  for (const y of savedYears(guildId)) {
-    const [from, to] = recapRange({ kind: "year", y }, clock);
-    const keys = new Set(rows.filter((r) => r.startedAt >= from && r.startedAt < to).map((r) => r.itemKey));
-    const gone = new Set([...keys].filter((key) => !heardItem("guild", guildId, key, from, to)));
-    const recap = gone.size ? savedRecap(guildId, y) : null;
-    if (recap) saveRecap(guildId, y, withoutItems(recap, gone));
-  }
-}
-
-// 나눠 지우고 지운 재생을 정리한다: 기록기의 쓰지 못한 행, 저장된 서버 리캡, 계산해 둔 리캡, 쓰이지 않게 된 재생 항목
+// 나눠 지우고 지운 재생을 정리한다: 기록기의 쓰지 못한 행, 계산해 둔 리캡, 쓰이지 않게 된 재생 항목
 async function remove(scope: RecapScope, owner: string, rows: Deleted[], drop: (ids: string[]) => number): Promise<number> {
   let deleted = 0;
   for (let at = 0; at < rows.length; at += STEP) {
@@ -142,7 +129,6 @@ async function remove(scope: RecapScope, owner: string, rows: Deleted[], drop: (
     deleted += drop(rows.slice(at, at + STEP).map((r) => r.id));
   }
   forgetDeleted(new Set(rows.map((r) => r.id)), scope === "user" ? owner : null);
-  if (scope === "guild") scrubSaved(owner, rows);
   listening.historyDeleted();
   void purge();
   return deleted;
@@ -170,7 +156,7 @@ async function deleteGuildHistory({ guild, member, viewer }: { guild: Pick<Guild
 async function deleteMyHistory(userId: string, target: HistoryTarget, now = Date.now()): Promise<DeleteResult> {
   if (!userSettings.listeningOf(userId)) return { ok: true, deleted: 0 };
   try {
-    const rows = "ids" in target ? listeningPersonal.personalByIds(userId, target.ids).map((r) => ({ id: r.playId, itemKey: r.itemKey, startedAt: r.startedAt })) : await myMatches(userId, filterOf(target.query, userTimeZone(userId), now), target.guildId ?? null);
+    const rows = "ids" in target ? listeningPersonal.personalByIds(userId, target.ids).map((r) => ({ id: r.playId })) : await myMatches(userId, filterOf(target.query, userTimeZone(userId), now), target.guildId ?? null);
     const deleted = await remove("user", userId, rows, (ids) => listeningPersonal.deletePersonalPlays(userId, ids));
     log.info(L.player.personalHistoryDeleted({ rows: deleted }));
     return { ok: true, deleted };

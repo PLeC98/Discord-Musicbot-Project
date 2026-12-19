@@ -39,7 +39,7 @@ test("첫 곡: 기간 전 기록이 없으면 늦은 시작과 이튿날을 말�
   assert.equal(jokeOf(year, seoul(2026, 1, 1), seoul(2026, 1, 2, 12), false, false), "");
   // 첫날의 재생은 기록 유무와 상관없이 그대로 말한다
   assert.match(jokeOf(year, seoul(2026, 1, 1), seoul(2026, 1, 1, 12), false, false), /첫날 12시/);
-  // 더한 집계가 없어 모르면(저장된 연간 리캡) 늦은 시작을 그대로 말한다
+  // 더한 집계가 없어 모르면 늦은 시작을 그대로 말한다
   assert.match(jokeOf(year, seoul(2026, 1, 1), seoul(2026, 11, 30, 12), false, null), /11월 30일에야/);
 });
 

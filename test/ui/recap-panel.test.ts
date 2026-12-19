@@ -17,7 +17,6 @@ const HOUR = 3_600_000;
 const entry = (title: string, artist: string, plays: number, thumbnail: string | null = null): RecapEntry => ({ key: `song:${title}`, title, artists: [artist], uploader: null, platform: null, thumbnail, confirmed: true, plays, heardMs: plays * 200_000, days: 3, keys: [`yt:${title}`] });
 const ranked = (e: RecapEntry, move: RankedEntry["move"] = null): RankedEntry => ({ ...e, move });
 const open: Recap = {
-  version: 2,
   opened: true,
   heardMs: 5 * HOUR,
   needMs: 0,
@@ -90,7 +89,7 @@ test("이미지 보기와 열리지 않은 리캡의 조작: 페이지 칸이 �
   const image = layoutOf(view()).slice(-5);
   assert.deepEqual(image.slice(0, 4), ["---", "kind kind kind", "period", "---"]);
   assert.match(image[4] ?? "", /^mode scope share( link)?$/);
-  const closed = layoutOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).slice(-2);
+  const closed = layoutOf(view({ recap: { opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).slice(-2);
   assert.equal(closed[0], "---");
   assert.match(closed[1] ?? "", /^scope( link)?$/);
 });
@@ -105,7 +104,7 @@ test("제목: 서버 리캡은 서버 이름 뒤에 서버를 붙이되 이름�
   assert.ok(textOf(view({ name: "우리 서버" })).includes(`### ${icon("recap")} 우리 서버 - 2026년 10월 리캡`));
   assert.ok(textOf(view({ scope: "me", name: "철수", ongoing: true })).includes(`### ${icon("recap")} 철수 - 2026년 10월 리캡 (지금까지)`));
   assert.ok(textOf(view({ scope: "me", name: "**철수**" })).includes(`### ${icon("recap")} \\\\*\\\\*철수\\\\*\\\\* - 2026년 10월 리캡`));
-  for (const mode of ["detail", "image"] as const) assert.ok(textOf(view({ mode, recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`), `열리지 않은 리캡 ${mode}`);
+  for (const mode of ["detail", "image"] as const) assert.ok(textOf(view({ mode, recap: { opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`), `열리지 않은 리캡 ${mode}`);
   assert.ok(textOf(view({ mode: "detail", chapter: "songs" })).includes(`### ${icon("recap")} 음악 감상실 서버 - 2026년 10월 리캡`), "상세 보기");
 });
 
@@ -121,10 +120,10 @@ test("상세 보기: 장마다 한 페이지(요약 장은 빼고), 첫 장은 �
 });
 
 test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 바꾸기와 채널에 공유를 달지 않는다", () => {
-  const closed = textOf(view({ recap: { version: 2, opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } }));
+  const closed = textOf(view({ recap: { opened: false, heardMs: HOUR, needMs: HOUR, chapters: [] } }));
   assert.ok(closed.includes("아직 리캡을 만들 만큼 듣지 않았어요."));
   assert.ok(!closed.includes("recap:share") && !closed.includes("recap:mode"));
-  const off = textOf(view({ recording: false, recap: { version: 2, opened: false, heardMs: 0, needMs: HOUR, chapters: [] } }));
+  const off = textOf(view({ recording: false, recap: { opened: false, heardMs: 0, needMs: HOUR, chapters: [] } }));
   assert.ok(off.includes("이 서버는 청취 기록이 꺼져 있어요."));
   assert.ok(!off.includes("recap:period"), "기록이 꺼져 있으면 기간을 고르지 않는다");
 });

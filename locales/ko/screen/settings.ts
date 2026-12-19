@@ -43,13 +43,10 @@ const retention = {
   label: "기록 보관 기간",
   forever: "무기한",
   months: (n: number) => `${n}개월`,
-  /** note, confirmBody는 내 기록, guild로 시작하는 것은 서버 기록(지우기 전에 연간 리캡을 저장한다) */
   note: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요.",
-  guildNote: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요.",
   failed: "기록 보관 기간을 저장하지 못했어요.",
   confirmTitle: "기록 보관 기간을 줄일까요?",
   confirmBody: (months: number) => `다음 정리 때 ${months}개월보다 오래된 기록이 지워져요. 지운 기록은 되돌릴 수 없어요.`,
-  guildConfirmBody: (months: number) => `다음 정리 때 ${months}개월보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요. 지운 기록은 되돌릴 수 없어요.`,
   confirmOk: "줄이기",
 };
 

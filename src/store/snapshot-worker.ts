@@ -43,7 +43,7 @@ function check(file: string, full: boolean): CheckResult {
   }
 }
 
-// 메인의 정리(purgeStep, purgePersonalStep, purgeSavedRecaps)처럼 지우되, 기록된 삭제만 따른다: 서버의 끄기와 삭제 시각, 사람의 삭제 시각, 장부(골라 지운 재생, 보관 기간의 기준 시각, 모든 사람 초기화 owner "*").
+// 메인의 정리(purgeStep, purgePersonalStep)처럼 지우되, 기록된 삭제만 따른다: 서버의 끄기와 삭제 시각, 사람의 삭제 시각, 장부(골라 지운 재생, 보관 기간의 기준 시각, 모든 사람 초기화 owner "*").
 // 메인과 달리 "설정이 없는 사람"을 지우지 않는다. users.db를 잃어 새로 만들면 모두가 설정이 없어 보이고, 사본은 그때 남은 마지막 사본이다.
 // 규칙마다 지울 행의 rowid를 고르는 SELECT다. 원본에서는 세기만 하고 작업 파일에서 지운다
 const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
@@ -51,8 +51,6 @@ const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
   { table: "plays", rows: `SELECT p.rowid FROM plays p JOIN temp.j j ON j.scope = 'guild' AND j.owner = p.guild_id WHERE j.play_id = p.id OR p.started_at < j.before` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.u u ON u.user_id = pp.user_id WHERE pp.recorded_from < u.deleted_at` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.j j ON j.scope = 'user' AND (j.owner = pp.user_id OR j.owner = '*') WHERE j.play_id = pp.play_id OR pp.started_at < j.before` },
-  // 저장된 서버 리캡은 보관 기간 정리가 원본을 지우기 전에 남긴 것이라 삭제 장부의 보관 기간 기록으로는 지우지 않는다
-  { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.g g ON g.guild_id = r.owner WHERE r.scope = 'guild' AND (g.enabled = 0 OR g.deleted_at > r.created_at)` },
   // 삭제한 계정: 삭제 요청 전에 기록을 시작한 개인 기록(재가입 뒤의 기록은 남긴다)
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.a a ON a.user_id = pp.user_id WHERE pp.recorded_from < a.before` },
 ];
@@ -68,7 +66,6 @@ const editorOf = ({ column, at }: { column: string; at: string }) => `EXISTS (SE
 const SHRUNK: ReadonlyArray<{ table: string; owner: string; allowed: string }> = [
   { table: "plays", owner: "guild_id", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'guild'" },
   { table: "personal_plays", owner: "user_id", allowed: "SELECT user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'user' UNION SELECT user_id FROM temp.a" },
-  { table: "saved_recaps", owner: "owner", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL" },
 ];
 
 // 지울 근거를 임시 표에 싣는다(원본을 읽기 전용으로 연 연결에서도 임시 표는 만들 수 있다)

@@ -66,8 +66,8 @@
             <BaseSwitch :model-value="listeningShown" :disabled="listeningBusy" @update:model-value="toggleListening" />
           </label>
           <TimeZoneSelect class="mt-2" :model-value="s.listening.timeZone" :default-zone="s.listening.defaultTimeZone" :disabled="listeningBusy" @update:model-value="setListeningZone" />
-          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :note="text.settings.retention.guildNote" :disabled="listeningBusy" @update:model-value="pickListeningRetention" />
-          <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.guildConfirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
+          <RetentionSelect class="mt-2" :model-value="s.listening.retention" :disabled="listeningBusy" @update:model-value="pickListeningRetention" />
+          <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
         <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 카드를 숨긴다 -->

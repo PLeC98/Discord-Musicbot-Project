@@ -292,7 +292,7 @@ test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 
   const { items, rows } = month({ days: 30, perDay: 8, start: yFrom });
   const later = month({ days: 30, perDay: 8, start: yFrom + 60 * DAY, prefix: "q" }).rows;
   const base = input([...rows, ...later], items, { period: YEAR, from: yFrom, to: yTo });
-  const r = recapOf({ ...base, songsBefore: songsFrom([played("old", "yt:a", yFrom - DAY)], items), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, artistShares: null } });
+  const r = recapOf({ ...base, songsBefore: songsFrom([played("old", "yt:a", yFrom - DAY)], items), previous: { totals: { heardMs: HOUR, plays: 10, days: 3 }, artistShares: [] } });
   assert.deepEqual(
     cardOf(r, "artistMonths")
       ?.months.filter((m) => m.artist)
@@ -307,7 +307,7 @@ test("연간 리캡: 1위 가수가 1위였던 달 수와 들은 날, 달마다 
     "앞에 들은 적 있는 곡 0은 빠진다",
   );
   assert.deepEqual(cardOf(r, "total")?.before, { heardMs: HOUR, plays: 10, days: 3 });
-  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "저장된 작년 리캡에는 순위가 없다");
+  assert.equal(cardOf(r, "songs")?.entries[0]?.move, null, "지난 순위표가 없으면 순위 표기가 없다");
   const unknown = recapOf(base);
   assert.equal(cardOf(unknown, "newSongs"), undefined);
   assert.equal(cardOf(unknown, "total")?.before, null);

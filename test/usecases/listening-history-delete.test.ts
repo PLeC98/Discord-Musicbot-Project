@@ -1,17 +1,15 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/listening-history.ts, src/usecases/listening-settings.ts: 청취 기록 찾기, 지우기(권한, 볼 수 있는 채널, 끝난 재생, 서버와 개인은 따로, 저장된 서버 리캡)와 비공개 세션
+// src/usecases/listening-history.ts, src/usecases/listening-settings.ts: 청취 기록 찾기, 지우기(권한, 볼 수 있는 채널, 끝난 재생, 서버와 개인은 따로)와 비공개 세션
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { openTempStore } from "../helpers/temp-store.ts";
 import * as listening from "../../src/store/listening.ts";
 import * as userSettings from "../../src/store/user-settings.ts";
-import { saveRecap, savedRecap } from "../../src/store/listening-recaps.ts";
 import { countGuildHistory, countMyHistory, deleteGuildHistory, deleteMyHistory, myPlaysFor, recentPlaysFor } from "../../src/usecases/listening-history.ts";
 import { personalState, setIncognito, watchPersonal } from "../../src/usecases/listening-settings.ts";
-import { RECAP_VERSION, type Recap } from "../../src/rules/listening-recap.ts";
 import type { PlayRecord } from "../../src/store/listening.ts";
 import type { PersonalRecord } from "../../src/store/listening-personal.ts";
 import type { Guild, GuildMember } from "discord.js";
@@ -48,15 +46,15 @@ const playOf = (id: string, startedAt: number, ended = true): PlayRecord => ({
 });
 const itemOf = (id: string, title: string) => ({ key: `yt:${id}`, platform: "youtube", title, uploader: "채널", uploaderId: null, thumbnail: null, lengthMs: null, kind: "track" as const, seenAt: 0 });
 
-// 서버 재생 하나(그 채널에서, item: 재생 항목)
-function put(id: string, title: string, startedAt: number, channel = "open", ended = true, item = id) {
-  listening.write({ items: [itemOf(item, title)], plays: [{ ...playOf(id, startedAt, ended), itemKey: `yt:${item}` }], hours: [{ playId: id, hour: Math.floor(startedAt / HOUR) * HOUR, channelId: channel, guildId: "g1", channelPublic: false, playedMs: 1000, heardMs: 1000, listenerMs: 1000, togetherMs: 0 }] });
+// 서버 재생 하나(그 채널에서)
+function put(id: string, title: string, startedAt: number, channel = "open", ended = true) {
+  listening.write({ items: [itemOf(id, title)], plays: [playOf(id, startedAt, ended)], hours: [{ playId: id, hour: Math.floor(startedAt / HOUR) * HOUR, channelId: channel, guildId: "g1", channelPublic: false, playedMs: 1000, heardMs: 1000, listenerMs: 1000, togetherMs: 0 }] });
 }
 
 // 개인 기록 하나(서버 재생과 같은 id를 쓴다)
-function mine(userId: string, id: string, title: string, startedAt: number, guildId = "g1", item = id) {
-  const row: PersonalRecord = { userId, playId: id, guildId, itemKey: `yt:${item}`, requestKey: null, kind: "track", startedAt, endedAt: startedAt + 1000, recordedFrom: startedAt, playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: null, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: false, extra: {} };
-  listening.write({ items: [itemOf(item, title)], personal: [row], personalHours: [{ userId, playId: id, hour: Math.floor(startedAt / HOUR) * HOUR, guildId, heardMs: 1000, togetherMs: 0 }] });
+function mine(userId: string, id: string, title: string, startedAt: number, guildId = "g1") {
+  const row: PersonalRecord = { userId, playId: id, guildId, itemKey: `yt:${id}`, requestKey: null, kind: "track", startedAt, endedAt: startedAt + 1000, recordedFrom: startedAt, playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: null, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: false, extra: {} };
+  listening.write({ items: [itemOf(id, title)], personal: [row], personalHours: [{ userId, playId: id, hour: Math.floor(startedAt / HOUR) * HOUR, guildId, heardMs: 1000, togetherMs: 0 }] });
 }
 
 const guild = {
@@ -116,44 +114,6 @@ test("내 기록 지우기: 고른 것, 찾기 결과(서버 거르기 포함)�
     ["m1"],
   );
   assert.deepEqual(await deleteMyHistory("nobody", { query: ALL }, NOW), { ok: true, deleted: 0 }, "설정이 없으면 지울 것이 없다");
-});
-
-test("지운 재생 항목이 그 해에 남지 않으면 저장된 서버 연간 리캡의 줄에서도 빠진다(남으면 둔다)", async () => {
-  const y = new Date(NOW).getUTCFullYear();
-  put("r1", "남는 곡", NOW - 5 * HOUR);
-  put("r2", "지울 곡", NOW - 6 * HOUR);
-  put("r3", "지울 곡 2", NOW - 7 * HOUR);
-  put("r4", "지울 곡 2", NOW - 8 * HOUR, "open", true, "r3");
-  const entry = (key: string) => ({ key: `song:${key}`, title: key, artist: null, thumbnail: null, plays: 3, heardMs: 1000, keys: [key] });
-  const recap = {
-    version: RECAP_VERSION,
-    opened: true,
-    heardMs: 1,
-    needMs: 0,
-    chapters: [
-      {
-        kind: "songs",
-        cards: [
-          { kind: "topSong", entry: entry("yt:r2"), share: 0.5, bestDay: null },
-          { kind: "newSongs", entries: [entry("yt:r1"), entry("yt:r2"), entry("yt:r3")] },
-        ],
-      },
-    ],
-  } as unknown as Recap;
-  saveRecap("g1", y, recap);
-  await deleteGuildHistory({ guild, member: member(true), viewer }, { ids: ["r2", "r3"] }, NOW);
-  const saved = savedRecap("g1", y);
-  const cards = saved?.chapters[0]?.cards ?? [];
-  assert.equal(
-    cards.some((c) => c.kind === "topSong"),
-    false,
-    "1위 곡이 모두 지워지면 그 카드가 빠진다",
-  );
-  assert.deepEqual(
-    (cards.find((c) => c.kind === "newSongs") as { entries: Array<{ keys: string[] }> } | undefined)?.entries.map((e) => e.keys[0]),
-    ["yt:r1", "yt:r3"],
-    "그 해에 재생이 남은 항목(r3은 r4가 남았다)은 둔다",
-  );
 });
 
 test("비공개 세션: 기록이 켜져 있을 때만 켜고, 끄면 켜짐이다. 끝나는 때가 지나면 설정에서 지운다", () => {

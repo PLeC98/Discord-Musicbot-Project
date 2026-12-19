@@ -124,7 +124,7 @@ type GuildStats = { period: string; timeZone: string; from: number | null; to: n
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
  * 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다.
- * extras: 이야기 화면의 더한 집계(저장된 연간 리캡이거나 리캡이 열리지 않았으면 null).
+ * extras: 이야기 화면의 더한 집계(리캡이 열리지 않았으면 null).
  * clips: 곡 줄 키(RecapEntry.key, 더한 집계의 곡 키)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 들어간다.
  * arts: 공유 이미지가 CORS로 받지 못하는 그림 주소마다 대신 받는 표(GET /api/me/listening/art/<표>). available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
  */
