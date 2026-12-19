@@ -25,9 +25,12 @@
         <StorySharePreview v-if="models" class="pointer-events-none" :model="models[i]!" :scale="scale" :title="title" :period="period" :icon="icon" :brand="brand" :brand-art="brandArt" />
         <div v-else class="@container pointer-events-none" :style="{ width: `${cardW}px` }"><slot name="card" :index="i" /></div>
         <Transition name="made">
-          <!-- 만드는 중: 밑에 그려 둔 장에서 잰 자리(판, 그림, 글줄)에 뼈대를 둔다. 재기 전에는 장 모양만 -->
+          <!-- 만드는 중: 밑에 그려 둔 장에서 잰 자리(판, 그림, 글줄, 면)에 뼈대를 둔다. 재기 전에는 장 모양만 -->
           <div v-if="made[i] === 'making'" class="skeleton absolute inset-0 overflow-hidden bg-surface-container-highest" :style="{ borderRadius: radius }" :aria-label="T.making" role="img">
-            <span v-for="(b, k) in bones[i] ?? []" :key="k" class="bone" :class="{ panel: b.panel }" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, borderRadius: b.r }"></span>
+            <template v-for="(b, k) in bones[i] ?? []" :key="k">
+              <svg v-if="b.cover" class="bone-cover absolute" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%` }" :viewBox="b.cover.view" preserveAspectRatio="none" aria-hidden="true"><path v-for="(d, n) in b.cover.d" :key="n" :d="d" fill-rule="evenodd" /></svg>
+              <span v-else class="bone" :class="{ panel: b.panel }" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, borderRadius: b.r, rotate: b.t ? `${b.t}deg` : undefined }"></span>
+            </template>
           </div>
           <div v-else-if="made[i] === 'failed'" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center bg-surface-container-highest text-on-surface-variant" :style="{ borderRadius: radius }">
             <Icon name="error" :size="24" />
@@ -187,22 +190,48 @@ function onKey(e: KeyboardEvent) {
   choose(pick.value + (e.key === "ArrowRight" ? 1 : -1));
 }
 // 스켈레톤의 뼈대: 만드는 동안 덮개 밑에 그려진 장을 재서 판(바탕색이 있는 칸), 그림, 글줄 자리를 장에 대한 비율(%)로 둔다.
-// 장마다 짜임이 달라 정해 둔 모양으로는 실제 장과 어긋난다
-type Bone = { x: number; y: number; w: number; h: number; r: string; panel: boolean };
+// 장마다 짜임이 달라 정해 둔 모양으로는 실제 장과 어긋난다. 뼈대는 장에 그려진 차례대로 쌓는다(앞의 것이 아래)
+// t: 기울기(도), cover: 아래 뼈대를 가리는 면의 모양(장의 data-bone="cover" svg를 덮개 바탕색으로 다시 그린다)
+type Bone = { x: number; y: number; w: number; h: number; r: string; panel: boolean; t: number; cover?: { view: string; d: string[] } };
 const BONES_MAX = 160; // 장 하나의 뼈대 수 상한(목록이 긴 장에서 덮개가 무거워지지 않게)
 const bones = ref<Array<Bone[] | undefined>>([]);
 const SVG_BONE_MAX = 0.015; // 뼈대로 두는 svg의 상한(장 넓이에 대한 비율)
 const PICTURE = new Set(["IMG", "svg", "CANVAS", "VIDEO", "PICTURE"]);
 type Clip = { left: number; top: number; right: number; bottom: number };
-// 장(box) 안의 칸 r을 clip으로 자른 뼈대(장에 대한 %). 너무 작으면 null. hScale: 높이를 줄이는 비율(글줄은 글자 높이만큼)
-function boneIn(box: DOMRect, r: DOMRect, clip: Clip, { panel, radius, hScale = 1 }: { panel: boolean; radius: string; hScale?: number }): Bone | null {
-  const x0 = Math.max(r.left, clip.left);
-  const x1 = Math.min(r.right, clip.right);
+// 장 안의 요소 하나: 요소, 계산된 스타일, 화면 상자
+type Cell = { el: Element; look: CSSStyleDeclaration; r: DOMRect };
+const boneAt = (box: DOMRect, e: Clip, r: string, panel: boolean, t: number): Bone => ({ x: ((e.left - box.left) / box.width) * 100, y: ((e.top - box.top) / box.height) * 100, w: ((e.right - e.left) / box.width) * 100, h: ((e.bottom - e.top) / box.height) * 100, r, panel, t });
+// 칸이 도는 각(도): transform의 회전과 rotate 속성. 기울임(skew)과 3D 회전은 보지 않는다
+function turnOf(look: CSSStyleDeclaration) {
+  const m = look.transform === "none" ? null : new DOMMatrixReadOnly(look.transform);
+  const own = m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0;
+  return own + (look.rotate.endsWith("deg") ? parseFloat(look.rotate) || 0 : 0);
+}
+// 기운 칸의 둘레 상자 r을 기울기 전 크기로 되돌린다(가운데는 그대로). 45도 가까이에서는 풀리지 않아 둘레 상자를 바로 세워 둔다
+function upright(r: DOMRect, turn: number): { r: DOMRect; t: number } {
+  const c = Math.abs(Math.cos((turn * Math.PI) / 180));
+  const s = Math.abs(Math.sin((turn * Math.PI) / 180));
+  const den = c * c - s * s;
+  const w = (r.width * c - r.height * s) / den;
+  const h = (r.height * c - r.width * s) / den;
+  if (s < 0.01 || den < 0.3 || !(w > 0) || !(h > 0)) return { r, t: 0 };
+  return { r: new DOMRect(r.left + (r.width - w) / 2, r.top + (r.height - h) / 2, w, h), t: turn };
+}
+// 장(box) 안의 칸 rect를 clip으로 자른 뼈대(장에 대한 %). 너무 작으면 null. hScale: 높이를 줄이는 비율(글줄은 글자 높이만큼), turn: 칸이 도는 각(도)
+function boneIn(box: DOMRect, rect: DOMRect, clip: Clip, { panel, radius, hScale = 1, turn = 0 }: { panel: boolean; radius: string; hScale?: number; turn?: number }): Bone | null {
+  const { r, t } = upright(rect, turn);
   const h = r.height * hScale;
-  const y0 = Math.max(r.top + (r.height - h) / 2, clip.top);
-  const y1 = Math.min(r.top + (r.height + h) / 2, clip.bottom);
-  if (x1 - x0 < 3 || y1 - y0 < 2) return null;
-  return { x: ((x0 - box.left) / box.width) * 100, y: ((y0 - box.top) / box.height) * 100, w: ((x1 - x0) / box.width) * 100, h: ((y1 - y0) / box.height) * 100, r: radius, panel };
+  const top = r.top + (r.height - h) / 2;
+  if (t !== 0) {
+    // 기운 뼈대는 자르면 모양이 틀어져 그대로 두고, 가운데가 clip 밖이면 버린다(장 밖으로 넘친 쪽은 덮개가 자른다)
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom || r.width < 3 || h < 2) return null;
+    return boneAt(box, { left: r.left, top, right: r.right, bottom: top + h }, radius, panel, t);
+  }
+  const e = { left: Math.max(r.left, clip.left), top: Math.max(top, clip.top), right: Math.min(r.right, clip.right), bottom: Math.min(top + h, clip.bottom) };
+  if (e.right - e.left < 3 || e.bottom - e.top < 2) return null;
+  return boneAt(box, e, radius, panel, 0);
 }
 // 모서리는 칸 크기에 대한 비율로 옮긴다. 미리보기는 줄이고(scale, zoom) 그려서 px를 그대로 쓰면 뼈대 모서리가 커진다
 function roundOf(el: Element, radius: string) {
@@ -212,68 +241,120 @@ function roundOf(el: Element, radius: string) {
   const h = el instanceof HTMLElement ? el.offsetHeight : 0;
   return px > 0 && w > 0 && h > 0 ? `${Math.min(50, (px / w) * 100)}% / ${Math.min(50, (px / h) * 100)}%` : "0";
 }
-// 장 전체를 덮는 바탕(무늬, 테두리 면)은 덮개 바탕이 대신한다
+// 장 전체를 덮는 바탕(무늬)은 덮개 바탕이 대신한다
 const wholeOf = (box: DOMRect, r: DOMRect) => r.width * r.height > box.width * box.height * 0.85;
-const isPicture = (box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect) => PICTURE.has(el.tagName) || (look.backgroundImage.startsWith("url(") && !wholeOf(box, r));
-function pictureBone(box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Bone | null {
+const isPicture = (box: DOMRect, { el, look, r }: Cell) => PICTURE.has(el.tagName) || (look.backgroundImage.startsWith("url(") && !wholeOf(box, r));
+function pictureBone(box: DOMRect, { el, look, r }: Cell, clip: Clip, turn: number): Bone | null {
   // 큰 svg는 무늬, 장식이라 두지 않는다(아이콘 크기만 뼈대로)
   const decor = el.tagName === "svg" && r.width * r.height > box.width * box.height * SVG_BONE_MAX;
   if (wholeOf(box, r) || decor) return null;
   const own = parseFloat(look.borderRadius) > 0;
   const holder = own ? el : (el.parentElement ?? el);
-  return boneIn(box, r, clip, { panel: false, radius: roundOf(holder, own ? look.borderRadius : getComputedStyle(holder).borderRadius) });
+  return boneIn(box, r, clip, { panel: false, radius: roundOf(holder, own ? look.borderRadius : getComputedStyle(holder).borderRadius), turn });
 }
-function panelBone(box: DOMRect, el: Element, look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Bone | null {
+function panelBone(box: DOMRect, { el, look, r }: Cell, clip: Clip, turn: number): Bone | null {
   const paint = look.backgroundColor;
   if (wholeOf(box, r) || paint === "transparent" || /,\s*0\)$/.test(paint) || r.width * r.height <= box.width * box.height * 0.01) return null;
-  return boneIn(box, r, clip, { panel: true, radius: roundOf(el, look.borderRadius) });
+  return boneIn(box, r, clip, { panel: true, radius: roundOf(el, look.borderRadius), turn });
+}
+// 덮는 면: 그때까지 쌓인 뼈대를 면 모양으로 가리고(cover), 면이 뚫린 자리가 판으로 보이게 맨 아래에 판(floor)을 깐다
+function coverBones(box: DOMRect, { el, r }: Cell): { floor: Bone; cover: Bone } | null {
+  const view = el.getAttribute("viewBox");
+  const d = [...el.querySelectorAll("path")].map((p) => p.getAttribute("d") ?? "").filter(Boolean);
+  if (!view || d.length === 0) return null;
+  const whole = boneAt(box, r, "0", false, 0);
+  return { floor: { ...whole, panel: true }, cover: { ...whole, cover: { view, d } } };
 }
 // 잘라 보이는 칸(굴러가는 숫자 띠, 넘치는 그림) 밖의 글과 그림은 뼈대로 두지 않는다. 남는 자리가 없으면 null
 function innerClip(look: CSSStyleDeclaration, r: DOMRect, clip: Clip): Clip | null {
   const inner = look.overflowX === "visible" && look.overflowY === "visible" ? clip : { left: Math.max(clip.left, r.left), top: Math.max(clip.top, r.top), right: Math.min(clip.right, r.right), bottom: Math.min(clip.bottom, r.bottom) };
   return inner.right - inner.left < 2 || inner.bottom - inner.top < 2 ? null : inner;
 }
-function textBones(box: DOMRect, node: Node, clip: Clip): Bone[] {
+function textBones(box: DOMRect, node: Node, clip: Clip, turn: number): Bone[] {
   if (!node.textContent?.trim()) return [];
   const range = document.createRange();
   range.selectNodeContents(node);
-  return [...range.getClientRects()].map((line) => boneIn(box, line, clip, { panel: false, radius: "9999px", hScale: 0.62 })).filter((b): b is Bone => b !== null);
+  return [...range.getClientRects()].map((line) => boneIn(box, line, clip, { panel: false, radius: "9999px", hScale: 0.62, turn })).filter((b): b is Bone => b !== null);
+}
+const sameBox = (a: Bone, b: Bone) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+type Walk = { box: DOMRect; out: Bone[]; floor: Bone | null };
+// 안으로 더 들어가지 않는 칸(덮는 면, 그림)이면 뼈대를 두고 true
+function leafBones(w: Walk, cell: Cell, clip: Clip, turn: number): boolean {
+  const shown = cell.look.visibility === "visible";
+  if (cell.el.getAttribute("data-bone") === "cover") {
+    const got = shown ? coverBones(w.box, cell) : null;
+    if (got) {
+      w.floor = got.floor;
+      w.out.push(got.cover);
+    }
+    return true;
+  }
+  if (!isPicture(w.box, cell)) return false;
+  const pic = shown ? pictureBone(w.box, cell, clip, turn) : null;
+  // 그림만 담은 판은 그림 뼈대 하나만 둔다(겹치면 두 겹으로 짙어진다)
+  const under = w.out.at(-1);
+  if (pic && under?.panel && sameBox(under, pic)) w.out.pop();
+  if (pic) w.out.push(pic);
+  return true;
 }
 function boneOf(card: HTMLElement): Bone[] {
   const box = card.getBoundingClientRect();
   if (box.width < 1 || box.height < 1) return [];
-  const out: Bone[] = [];
-  const add = (b: Bone | null) => b && out.push(b);
-  const walk = (el: Element, clip: Clip) => {
-    if (out.length >= BONES_MAX) return;
+  const w: Walk = { box, out: [], floor: null };
+  const walk = (el: Element, clip: Clip, turned: number) => {
+    if (w.out.length >= BONES_MAX) return;
     const look = getComputedStyle(el);
     // 보이는지는 장 안에서만 따진다(checkVisibility는 열리며 흐려져 있는 공유 창의 투명도까지 본다)
     if (look.opacity === "0") return;
-    const r = el.getBoundingClientRect();
+    const cell = { el, look, r: el.getBoundingClientRect() };
+    const turn = turned + turnOf(look);
+    if (leafBones(w, cell, clip, turn)) return;
     const shown = look.visibility === "visible";
-    if (isPicture(box, el, look, r)) {
-      if (shown) add(pictureBone(box, el, look, r, clip));
-      return;
-    }
-    if (shown) add(panelBone(box, el, look, r, clip));
-    const inner = innerClip(look, r, clip);
+    const panel = shown ? panelBone(box, cell, clip, turn) : null;
+    if (panel) w.out.push(panel);
+    const inner = innerClip(look, cell.r, clip);
     if (!inner) return;
     for (const node of el.childNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) walk(node as Element, inner);
-      else if (shown && node.nodeType === Node.TEXT_NODE) out.push(...textBones(box, node, inner));
+      if (node.nodeType === Node.ELEMENT_NODE) walk(node as Element, inner, turn);
+      else if (shown && node.nodeType === Node.TEXT_NODE) w.out.push(...textBones(box, node, inner, turn));
     }
   };
-  walk(card, box);
-  return out.slice(0, BONES_MAX);
+  walk(card, box, 0);
+  return w.floor ? [w.floor, ...w.out.slice(0, BONES_MAX - 1)] : w.out.slice(0, BONES_MAX);
 }
+// 장은 덮개 밑이라 등장 움직임을 끝 상태로 보내도 보이지 않는다(기다리면 이미지가 먼저 나와 뼈대를 못 보여 준다)
+function finishEntrances(card: HTMLElement) {
+  for (const a of card.getAnimations({ subtree: true })) if (Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)) a.finish();
+}
+const measuring = new Set<number>();
+// 장은 붙은 뒤 잰 글 높이로 짜임을 몇 프레임에 걸쳐 다시 잡고, 그림을 늦게 받으면 또 바뀐다.
+// 그래서 만드는 동안 장이 바뀌면 다시 재고, 두 프레임 연달아 같은 뼈대가 나와야 둔다
 async function measure(i: number) {
   const card = scroller.value?.querySelectorAll<HTMLElement>("[role=option]")[i]?.firstElementChild as HTMLElement | null | undefined;
-  if (!card) return;
-  await document.fonts.ready;
-  // 장은 덮개 밑이라 등장 움직임을 끝 상태로 보내도 보이지 않는다(기다리면 이미지가 먼저 나와 뼈대를 못 보인다)
-  for (const a of card.getAnimations({ subtree: true })) if (Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)) a.finish();
-  await new Promise(requestAnimationFrame);
-  bones.value[i] = boneOf(card);
+  if (!card || measuring.has(i)) return;
+  measuring.add(i);
+  let dirty = true;
+  const watcher = new MutationObserver(() => (dirty = true));
+  watcher.observe(card, { subtree: true, childList: true, attributes: true, characterData: true });
+  try {
+    await document.fonts.ready;
+    let last = "";
+    while (props.made[i] === "making" && card.isConnected) {
+      if (dirty) finishEntrances(card);
+      await new Promise(requestAnimationFrame);
+      if (!dirty) continue;
+      const now = boneOf(card);
+      const key = JSON.stringify(now);
+      if (key === last) {
+        bones.value[i] = now;
+        dirty = false;
+      }
+      last = key;
+    }
+  } finally {
+    watcher.disconnect();
+    measuring.delete(i);
+  }
 }
 watch(
   () => props.made.map((m, i) => (m === "making" && !bones.value[i] ? i : -1)).filter((i) => i >= 0),
@@ -307,6 +388,9 @@ watch(
 }
 .bone.panel {
   background: color-mix(in srgb, var(--md-on-surface) 4%, transparent);
+}
+.bone-cover {
+  fill: var(--md-surface-container-highest);
 }
 .skeleton::after {
   content: "";
