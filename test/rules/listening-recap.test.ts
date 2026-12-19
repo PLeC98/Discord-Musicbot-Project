@@ -278,6 +278,9 @@ test("라디오 구간으로 들은 곡과 가수도 달마다 1위, 1위 가수
   );
   const top = cardOf(r, "topArtist");
   assert.deepEqual([top?.entry.title, top?.topMonths, top?.calendar?.length], ["Aimer", 1, 10]);
+  // 달마다 1위는 그달 연 1위 가수 이상으로 재생됐으므로 달마다 1위 재생 수의 합이 연 1위 가수의 재생 수보다 작으면 집계가 어긋난 것이다
+  const months = cardOf(r, "artistMonths")?.months ?? [];
+  assert.ok(months.reduce((sum, m) => sum + m.plays, 0) >= (top?.entry.plays ?? Infinity), "달마다 1위 재생 수의 합이 연 1위 가수의 재생 수 이상");
   assert.deepEqual(cardOf(r, "topSong")?.bestDay, { day: Math.floor(march / DAY), plays: 12 });
   const dawn = cardOf(r, "awards")?.awards.find((a) => a.kind === "dawn");
   assert.deepEqual([dawn?.entry.title, dawn?.value], ["残響散歌", 120]);
