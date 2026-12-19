@@ -38,7 +38,7 @@
           <span class="font-medium">{{ failure.title }}</span> {{ failure.body }}
         </p>
         <BaseButton variant="ghost" class="ml-auto" :disabled="busy" @click="open = false">{{ text.common.cancel }}</BaseButton>
-        <BaseButton :disabled="!canAdd" @click="submit">{{ T.add }}</BaseButton>
+        <BaseButton :loading="busy" :disabled="!busy && !canAdd" @click="submit">{{ T.add }}</BaseButton>
       </div>
     </div>
   </BaseDialog>

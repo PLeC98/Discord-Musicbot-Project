@@ -643,7 +643,8 @@ const rendered = (one: TestCandidate) => Boolean(!one.error && one.title);
 function judgeTest(s: State, io: Exchange) {
   const { listCfg, judgeGenre } = s;
   const judgeUrls = ref("");
-  const judging = ref(false);
+  /** 누른 판정 테스트 버튼(조회, 보내기). 기다리는 동안만 */
+  const judging = ref<"" | "lookup" | "send">("");
   const judgeError = ref("");
   const judgeCands = ref<TestCandidate[]>([]);
   const judgeList = ref<string[]>([]);
@@ -684,7 +685,7 @@ function judgeTest(s: State, io: Exchange) {
       .map((one) => one.trim())
       .filter(Boolean);
   async function lookupJudge() {
-    judging.value = true;
+    judging.value = "lookup";
     judgeError.value = "";
     judgeVerdicts.value = null;
     judgeSent.value = null;
@@ -694,7 +695,7 @@ function judgeTest(s: State, io: Exchange) {
     } catch (error) {
       judgeError.value = problemText(error, T.failed.lookup);
     } finally {
-      judging.value = false;
+      judging.value = "";
     }
   }
   // 줄 그리기는 서버가 맡는다(실제로 나가는 줄). 늦게 온 응답이 방금 그린 것을 덮지 않도록 순서를 센다.
@@ -721,7 +722,7 @@ function judgeTest(s: State, io: Exchange) {
     linesTimer = setTimeout(drawLines, 150);
   });
   async function runJudge() {
-    judging.value = true;
+    judging.value = "send";
     judgeError.value = "";
     try {
       const usable = judgeUsable.value; // 조회를 안 했으면 비어 있다. 서버가 보기 곡으로 돌린다
@@ -731,7 +732,7 @@ function judgeTest(s: State, io: Exchange) {
     } catch (error) {
       judgeError.value = problemText(error, T.failed.judge);
     } finally {
-      judging.value = false;
+      judging.value = "";
     }
   }
   return { judgeUrls, judging, judgeError, judgeCands, judgeList, judgeVerdicts, judgeSent, judgeOutcome, showJudgeRaw, judgeLookedUp, judgeStale, judgeUsable, judgeBoxes, lineFor, verdictOk, verdictText, copy, lookupJudge, drawLines, runJudge };

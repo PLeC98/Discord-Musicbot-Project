@@ -22,7 +22,6 @@ const modeHelp = "하루에 한 번 실행돼요.";
 const modePinned = "버전을 고정한 상태에서는 실행되지 않아요.";
 
 const check = "업데이트 확인";
-const checking = "확인 중…";
 const update = (v: string) => `업데이트 (${v})`;
 const latest = "최신 버전이에요";
 // 설치된 버전 항목의 메뉴(이전 버전이 있을 때)
@@ -53,4 +52,4 @@ const availableBody = (from: string, to: string, channel: string) => `${from} �
 const availableAction = "업데이트 탭으로";
 const downloadFailed = "yt-dlp를 다운로드하지 못했어요.";
 
-export { title, releases, installed, noVersion, downloading, failed, retryAt, nextCheck, channel, channelHelp, channelPinned, mode, modes, modeHelp, modePinned, check, checking, update, latest, rollbackTo, rollbackTitle, rollbackBody, rollbackConfirm, pin, pinHelp, pinPlaceholder, pinApply, pinRetry, unpin, pinnedAge, loadFailed, checkFailed, updateFailed, saveFailed, updated, available, availableBody, availableAction, downloadFailed };
+export { title, releases, installed, noVersion, downloading, failed, retryAt, nextCheck, channel, channelHelp, channelPinned, mode, modes, modeHelp, modePinned, check, update, latest, rollbackTo, rollbackTitle, rollbackBody, rollbackConfirm, pin, pinHelp, pinPlaceholder, pinApply, pinRetry, unpin, pinnedAge, loadFailed, checkFailed, updateFailed, saveFailed, updated, available, availableBody, availableAction, downloadFailed };

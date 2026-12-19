@@ -23,7 +23,7 @@
         <!-- 업데이트 확인. 새 버전이 있으면 그 버전으로 고정하는 버튼 -->
         <div class="self-end flex items-center justify-end gap-2 h-10 min-w-0">
           <BaseButton v-if="newer" :disabled="working" @click="askPin(newer)">{{ T.update(newer) }}</BaseButton>
-          <BaseButton v-else variant="secondary" :disabled="checking || working" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
+          <BaseButton v-else variant="secondary" :loading="checking" :disabled="working" @click="check">{{ T.check }}</BaseButton>
         </div>
         <div class="min-w-0">
           <span :class="FIELD_LABEL">{{ T.use }}</span>

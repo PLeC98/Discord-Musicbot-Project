@@ -23,7 +23,7 @@
         <div class="self-end items-center justify-end gap-2 h-10 min-w-0" :class="state.pin ? 'hidden @md/card:flex' : 'flex'">
           <template v-if="!state.pin">
             <BaseButton v-if="newer" :disabled="working" @click="update">{{ T.update(newer) }}</BaseButton>
-            <BaseButton v-else variant="secondary" :disabled="checking || working" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
+            <BaseButton v-else variant="secondary" :loading="checking" :disabled="working" @click="check">{{ T.check }}</BaseButton>
             <!-- 이전 버전으로 되돌리기만 한다(삭제는 외부 프로그램 이전 버전 카드가 맡는다) -->
             <button v-if="state.canRollback && state.previous" type="button" :class="iconButton(40, 'tonal')" :disabled="working" :aria-label="T.rollbackTo(state.previous)" v-tooltip="T.rollbackTo(state.previous)" @click="askingRollback = true"><Icon name="history" /></button>
           </template>

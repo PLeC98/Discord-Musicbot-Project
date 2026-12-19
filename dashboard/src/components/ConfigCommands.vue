@@ -9,7 +9,7 @@
         <p class="text-sm font-semibold text-on-surface">{{ T.redeploy.title }}</p>
         <p class="text-xs text-on-surface-variant">{{ T.redeploy.desc }}</p>
       </div>
-      <BaseButton variant="secondary" :disabled="redeploying" @click="redeploy">{{ redeploying ? T.redeploy.running : T.redeploy.run }}</BaseButton>
+      <BaseButton variant="secondary" :loading="redeploying" @click="redeploy">{{ T.redeploy.run }}</BaseButton>
     </div>
   </BaseCard>
 </template>

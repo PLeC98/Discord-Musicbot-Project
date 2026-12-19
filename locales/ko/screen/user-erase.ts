@@ -152,7 +152,6 @@ const confirmedDesc = "확인된 요청(본인, 대리인, 공식 요청)일 때
 const idLabel = "사용자 ID(Snowflake ID)";
 const idPlaceholder = "17~20자리 숫자";
 const lookup = "조회";
-const looking = "조회 중…";
 const lookupFailed = "사용자를 조회하지 못했어요";
 
 /** 대상의 디스코드 계정. missing: 디스코드에 없다(삭제된 계정이거나 잘못된 ID), failed: 디스코드에 묻지 못했다 */
@@ -227,4 +226,4 @@ const notice = {
 /** 답장과 통지서의 날짜 */
 const dateOf = (at: Date) => `${at.getFullYear()}년 ${at.getMonth() + 1}월 ${at.getDate()}일`;
 
-export { title, intro, caution, useWhen, verifyFirst, deadline, copy, copied, botFallback, receivedOn, subject, refuse, confirmed, confirmedDesc, idLabel, idPlaceholder, lookup, looking, lookupFailed, missing, failed, retry, items, has, count, empty, pending, erase, confirmTitle, target, done, doneBody, eraseFailed, notice, dateOf };
+export { title, intro, caution, useWhen, verifyFirst, deadline, copy, copied, botFallback, receivedOn, subject, refuse, confirmed, confirmedDesc, idLabel, idPlaceholder, lookup, lookupFailed, missing, failed, retry, items, has, count, empty, pending, erase, confirmTitle, target, done, doneBody, eraseFailed, notice, dateOf };

@@ -41,7 +41,7 @@
       <!-- 레이어 하나가 후보, 조회 중, 실패, 없음을 바꿔 표시한다(입력할 때마다 레이어가 다시 열리지 않게).
            mousedown.prevent: 누르는 순간 입력란이 blur 되면 입력하던 말이 먼저 칩이 된다 -->
       <Transition name="menu">
-        <div v-if="suggest && open && state !== 'idle'" ref="panel" :class="state === 'done' && hits.length ? CHIP_PANEL : [CHIP_PANEL_NOTE, state === 'loading' ? 'flex items-center gap-2' : 'whitespace-pre-line']" :style="style">
+        <div v-if="suggest && open && state !== 'idle' && (state !== 'loading' || suggestShown)" ref="panel" :class="state === 'done' && hits.length ? CHIP_PANEL : [CHIP_PANEL_NOTE, state === 'loading' ? 'flex items-center justify-center' : 'whitespace-pre-line']" :style="style">
           <template v-if="state === 'done' && hits.length">
             <button v-for="(one, i) in hits" :key="one.value" type="button" :class="[CHIP_PANEL_ROW, i === at ? 'bg-on-surface/8' : '']" @mouseenter="at = i" @mousedown.prevent @click="take(one)">
               <span class="truncate">{{ one.value }}</span>
@@ -49,7 +49,7 @@
             </button>
           </template>
           <!-- 후보 조회가 느릴 때가 있다. 요청 중임을 보여야 기다린다 -->
-          <template v-else-if="state === 'loading'"><Icon name="progress_activity" :size="14" class="animate-spin" />{{ text.fields.suggestLoading }}</template>
+          <LoadingIndicator v-else-if="state === 'loading'" :size="24" :label="text.fields.suggestLoading" />
           <template v-else-if="state === 'failed'">{{ text.fields.suggestFailed }}{{ failReason ? `\n${failReason}` : "" }}</template>
           <template v-else>{{ text.fields.suggestNone }}</template>
         </div>
@@ -64,6 +64,8 @@ import { rem } from "../utils/rem.ts";
 import { CHIP_FIELD, CHIP_PANEL, CHIP_PANEL_NOTE, CHIP_PANEL_ROW, INPUT_CHIP, INPUT_CHIP_CLOSE } from "../utils/field.ts";
 import { ref, watch, nextTick, useTemplateRef, onUnmounted } from "vue";
 import Icon from "./BaseIcon.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { useAnchoredPanel } from "../composables/anchored-panel.ts";
 import { useListCursor } from "../composables/list-cursor.ts";
 import { problemText } from "../utils/problem.ts";
@@ -97,6 +99,7 @@ const open = ref(false);
 const hits = ref<Suggestion[]>([]);
 // 후보 불러오기 상태. idle은 입력한 말이 없을 때
 const state = ref("idle");
+const { shown: suggestShown } = useDelayedBusy(() => state.value === "loading");
 const failReason = ref("");
 // 방향키로 선택한 후보. -1이면 선택한 것이 없어 Enter가 입력한 말을 그대로 추가한다
 const { at, move: moveCursor, reset } = useListCursor(panel, () => hits.value.length, -1);

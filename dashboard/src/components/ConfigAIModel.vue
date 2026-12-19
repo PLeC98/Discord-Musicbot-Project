@@ -41,7 +41,7 @@
         <textarea v-if="spec?.serviceAccount" :value="keyInput" rows="4" autocomplete="off" :placeholder="keyPlaceholder" :class="[AREA, 'font-mono text-xs', hasKey && 'placeholder:font-sans']" @input="keyInput = valueOf($event)"></textarea>
         <div class="flex items-center gap-2">
           <input v-if="!spec?.serviceAccount" :value="keyInput" type="password" autocomplete="off" :placeholder="keyPlaceholder" :class="[FIELD, 'flex-1 min-w-0']" @input="keyInput = valueOf($event)" />
-          <BaseButton :disabled="!keyInput.trim() || savingKey" @click="saveKey">{{ savingKey ? TM.saving : TM.save }}</BaseButton>
+          <BaseButton :loading="savingKey" :disabled="!keyInput.trim()" @click="saveKey">{{ TM.save }}</BaseButton>
           <button v-if="hasKey" type="button" :class="[ICON_BTN, 'size-8']" class="hover:text-error" :disabled="savingKey" :aria-label="TM.clearKey" v-tooltip="TM.clearValue" @click="clearKey"><Icon name="delete" :size="20" /></button>
         </div>
         <p v-if="keyTrouble" class="text-xs text-(--warn-ink)">{{ keyTrouble === "moved" ? (spec?.serviceAccount ? TM.keyMovedRegion : TM.keyMoved) : TM.keyAgain }}</p>
@@ -83,8 +83,8 @@
     <div class="flex flex-col gap-3">
       <p class="text-sm text-on-surface-variant">{{ TT.desc }}</p>
       <div class="flex items-center gap-2 flex-wrap">
-        <BaseButton variant="ghost" :disabled="loadingModels" @click="loadModels()">{{ loadingModels ? TT.freeRunning : TT.free }}</BaseButton>
-        <BaseButton variant="warning" :disabled="pinging" @click="askPaid('ping')">{{ pinging ? TT.paidRunning : TT.paid }}</BaseButton>
+        <BaseButton variant="ghost" :loading="loadingModels" @click="loadModels()">{{ TT.free }}</BaseButton>
+        <BaseButton variant="warning" :loading="pinging" @click="askPaid('ping')">{{ TT.paid }}</BaseButton>
       </div>
       <!-- 두 테스트의 결과. 한 곳에 쓴다 -->
       <template v-if="tested">

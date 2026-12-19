@@ -119,7 +119,7 @@
             <div class="flex flex-col gap-2">
               <span class="flex items-center gap-2">
                 <span :class="FIELD_LABEL" class="mb-0!" v-tooltip="A.encodersTip">{{ A.encoders }}</span>
-                <BaseButton size="sm" variant="ghost" class="ml-auto" :disabled="busy || state.checking" @click="recheck">{{ state.checking ? A.checking : A.recheck }}</BaseButton>
+                <BaseButton size="sm" variant="ghost" class="ml-auto" :loading="state.checking" :disabled="busy && !state.checking" @click="recheck">{{ A.recheck }}</BaseButton>
               </span>
               <ul class="flex flex-col gap-1.5">
                 <li v-for="one in state.encoders" :key="one.codec" class="flex flex-col">

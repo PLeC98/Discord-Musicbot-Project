@@ -14,14 +14,14 @@
       <!-- 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다 -->
       <div class="h-12 overflow-hidden [transition:border-radius_250ms_var(--ease-effects),background-color_350ms_var(--ease-effects),box-shadow_250ms_var(--ease-effects)]" :class="calling && !isPhone ? 'rounded-(--r-inner) bg-surface-container-high' : 'rounded-[1.5rem] bg-surface-container-highest focus-within:shadow-[0_0_0_2px_var(--md-primary),0_0_18px_2px_color-mix(in_oklab,var(--md-primary)_40%,transparent)]'">
         <Transition mode="out-in" enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects-fast">
-          <button v-if="calling && isPhone" key="bar" type="button" class="tap state-layer size-full px-4 flex items-center justify-center gap-2 text-primary text-body font-semibold cursor-pointer disabled:text-on-surface/38 disabled:cursor-not-allowed" :disabled="joining" @click="joinBot">
-            <Icon :name="joining ? 'progress_activity' : 'waving_hand'" :size="24" class="shrink-0" :class="joining ? 'animate-spin' : ''" /><span class="truncate">{{ joining ? T.joining : T.joinBotToVoice }}</span>
+          <button v-if="calling && isPhone" key="bar" type="button" class="tap state-layer size-full px-4 flex items-center justify-center gap-2 text-primary text-body font-semibold cursor-pointer" :aria-busy="joining || undefined" :aria-disabled="joining || undefined" @click="joinBot">
+            <LoadingIndicator v-if="joinShown" :size="24" tone="current" :label="null" class="shrink-0" /><Icon v-else name="waving_hand" :size="24" class="shrink-0" /><span class="truncate">{{ T.joinBotToVoice }}</span>
           </button>
           <div v-else-if="calling" key="note" class="h-full flex items-center justify-between gap-3 pl-4 pr-1 text-sm">
             <span class="flex items-center gap-3 min-w-0"
               ><Icon name="waving_hand" :size="24" class="shrink-0 text-primary" /><span class="truncate">{{ noticeText("bot-not-in-voice").title }}</span></span
             >
-            <BaseButton type="button" variant="text" class="shrink-0" :disabled="joining" @click="joinBot"><Icon :name="joining ? 'progress_activity' : 'login'" :size="20" :class="joining ? 'animate-spin' : ''" />{{ joining ? T.joining : T.joinBot }}</BaseButton>
+            <BaseButton type="button" variant="text" class="shrink-0" :loading="joining" @click="joinBot"><Icon name="login" :size="20" />{{ T.joinBot }}</BaseButton>
           </div>
           <div v-else key="input" class="h-full flex items-center gap-1 pl-3 pr-1">
             <Icon name="search" :size="24" class="text-on-surface-variant shrink-0" />
@@ -52,8 +52,8 @@
                   <button type="button" class="tap state-layer h-10 px-3 mr-0.5 flex items-center text-sm font-medium whitespace-nowrap cursor-pointer bg-secondary-container text-on-secondary-container disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="shapeOf(0)" :disabled="busy" @click="send(true)">{{ T.addOne }}</button>
                 </span>
               </Transition>
-              <button type="button" class="tap state-layer size-10 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="[shapeOf(link?.list ? 1 : 0), canFirst && 'mr-0.5']" :disabled="sendOff" :aria-label="T.addSubmit" @click="submit(false)">
-                <Icon :name="adding ? 'progress_activity' : 'arrow_upward'" :size="24" :class="adding && 'animate-spin'" />
+              <button type="button" class="tap state-layer size-10 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="[shapeOf(link?.list ? 1 : 0), canFirst && 'mr-0.5']" :disabled="sendOff && !adding" :aria-busy="adding || undefined" :aria-label="T.addSubmit" @click="submit(false)">
+                <LoadingIndicator v-if="addShown" :size="24" tone="current" :label="null" /><Icon v-else name="arrow_upward" :size="24" />
               </button>
               <!-- 넣을 자리(DJ만). ↑ 와 이어 붙은 분할 버튼 -->
               <MoreMenu v-if="canFirst" :items="placeItems" :label="T.addPlace" icon="expand_more" :disabled="sendOff" keep-focus :button-class="['tap state-layer h-10 w-7 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38', shapeOf(segments - 1)]" @open="menuOpen = $event" />
@@ -94,7 +94,7 @@
               <span v-if="message.hint" class="text-xs text-on-surface-variant">{{ message.hint }}</span>
               <span v-if="message.codeLine" class="text-xs text-on-surface-variant nums">{{ message.codeLine }}</span>
             </div>
-            <div v-else-if="!results" class="shrink-0 h-14 flex items-center justify-center text-on-surface-variant"><Icon name="progress_activity" :size="24" class="animate-spin" /></div>
+            <div v-else-if="!results" class="shrink-0 h-14 flex items-center justify-center"><LoadingIndicator v-if="searchShown" :size="40" /></div>
             <div v-for="(track, i) in results ?? []" :id="`${listId}-${i}`" :key="track.url" :data-i="i" role="option" :aria-selected="i === active" class="shrink-0 h-14 px-3 flex items-center gap-3 cursor-pointer" :class="i === active && 'bg-on-surface/10'" @mousemove="active = i" @click="pick(i)">
               <TrackArt :track="track" size-class="size-10 rounded-sm" :icon-size="20" />
               <span class="flex-1 min-w-0 flex flex-col">
@@ -125,6 +125,8 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, wat
 import { useMediaQuery, useResizeObserver } from "@vueuse/core";
 import axios from "axios";
 import Icon from "./BaseIcon.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import BaseButton from "./BaseButton.vue";
 import MoreMenu from "./MoreMenu.vue";
 import NoticeBox from "./NoticeBox.vue";
@@ -208,6 +210,7 @@ const results = ref<SearchTrack[] | null>(null);
 const gated = ref(false);
 // 검색이 실패했다. code는 오류 코드(문제 응답의 코드, 응답이 없으면 화면의 코드, 둘 다 아니면 없음), status는 HTTP 상태
 const failure = ref<{ code?: string; status?: number } | null>(null);
+const { shown: searchShown } = useDelayedBusy(() => open.value && !results.value && !failure.value);
 // 고른 결과(처음엔 첫 줄)
 const active = ref(0);
 // 결과 목록과 줄의 id(입력란이 지금 고른 줄을 가리킨다)
@@ -367,6 +370,7 @@ const waiting = ref(false);
 let waitingFirst = false;
 // 보내기가 도는 때
 const adding = computed(() => waiting.value || busy.value);
+const { shown: addShown } = useDelayedBusy(adding);
 const sendOff = computed(() => adding.value || (link.value ? !link.value.url : !query.value.trim()));
 // 이어 넣을 수 있는 재생목록. 서버가 준 상태를 그대로 되돌려 보낸다
 const more = ref<MoreView | null>(null);
@@ -472,6 +476,7 @@ async function addMore(count: number) {
 }
 
 const joining = ref(false);
+const { shown: joinShown } = useDelayedBusy(joining);
 async function joinBot() {
   if (joining.value) return;
   joining.value = true;

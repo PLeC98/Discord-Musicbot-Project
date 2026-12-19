@@ -12,7 +12,7 @@
     </div>
     <textarea :value="input" rows="6" autocomplete="off" spellcheck="false" wrap="off" :placeholder="placeholder" :aria-label="T.title" :class="[AREA, 'font-mono text-xs', state.hasFile && 'placeholder:font-sans']" @input="input = valueOf($event)"></textarea>
     <div class="flex items-center gap-2">
-      <BaseButton :disabled="!input.trim() || saving" @click="save">{{ saving ? T.saving : T.save }}</BaseButton>
+      <BaseButton :loading="saving" :disabled="!input.trim()" @click="save">{{ T.save }}</BaseButton>
       <button v-if="state.hasFile" type="button" :class="[ICON_BTN, 'size-10']" class="hover:text-error" :disabled="saving" :aria-label="T.clear" v-tooltip="T.clear" @click="clear"><Icon name="delete" :size="20" /></button>
     </div>
     <p class="flex items-center gap-1 text-xs text-on-surface-variant">{{ T.pasteHint }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="T.pasteHintTip" /></p>

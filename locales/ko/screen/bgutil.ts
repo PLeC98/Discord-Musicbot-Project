@@ -38,7 +38,6 @@ const pinPlaceholder = (def: string) => `기본값 ${def}`;
 const pinApply = "고정";
 const unpin = "해제";
 const check = "업데이트 확인";
-const checking = "확인 중…";
 const update = (v: string) => `업데이트 (${v})`;
 const latest = "최신 버전이에요";
 /** 설치된 것이 설정한 버전(고정, 기본값)과 다르다 */
@@ -71,4 +70,4 @@ const dialog = {
   cannotConfirm: "그래도 다시 시작",
 };
 
-export { title, ageHint, ageHintAction, releases, pin, pinHelp, pinPlaceholder, pinApply, unpin, check, checking, update, latest, differs, install, pinTitle, pinBody, pinConfirm, unpinTitle, unpinBody, unpinConfirm, checkFailed, resolveFailed, pinFailed, installed, notInstalled, serving, use, on, off, installing, queued, reserved, unreserve, restartToApply, restart, installThenRestart, retry, failed, missingTitle, needs, missingAfter, loadFailed, retryFailed, unreserveFailed, dialog };
+export { title, ageHint, ageHintAction, releases, pin, pinHelp, pinPlaceholder, pinApply, unpin, check, update, latest, differs, install, pinTitle, pinBody, pinConfirm, unpinTitle, unpinBody, unpinConfirm, checkFailed, resolveFailed, pinFailed, installed, notInstalled, serving, use, on, off, installing, queued, reserved, unreserve, restartToApply, restart, installThenRestart, retry, failed, missingTitle, needs, missingAfter, loadFailed, retryFailed, unreserveFailed, dialog };

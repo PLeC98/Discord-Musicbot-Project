@@ -92,7 +92,6 @@ const advanced = {
   encoderName: { libsvtav1: "SVT-AV1", "libvpx-vp9": "libvpx", libopenh264: "OpenH264", libx264: "x264", h264_nvenc: "NVENC", h264_qsv: "QuickSync", h264_amf: "AMF", h264_vaapi: "VAAPI" } as Record<string, string>,
   use: (name: string, hardware: boolean) => `${name} · ${hardware ? "GPU" : "CPU"}`,
   noEncoder: "사용할 수 있는 인코더가 없어요",
-  checking: "확인하는 중…",
   recheck: "다시 확인",
   /** 지금 인코딩하는 것: 단계, AV1 병렬 단계, CPU 선호도로 지정한 코어, 속도(실시간의 몇 배) */
   bakeTitle: "지금 인코딩",

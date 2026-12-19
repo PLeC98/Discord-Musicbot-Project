@@ -53,7 +53,7 @@
           </div>
         </div>
         <div class="flex justify-end">
-          <BaseButton variant="primary" :disabled="sending || !body || tooLong" @click="sendOpen = true"><Icon name="send" :size="20" />{{ sending ? T.announce.sending : T.announce.send(announceTitle) }}</BaseButton>
+          <BaseButton variant="primary" :loading="sending" :disabled="!body || tooLong" @click="sendOpen = true"><Icon name="send" :size="20" />{{ T.announce.send(announceTitle) }}</BaseButton>
         </div>
       </div>
     </BaseCard>

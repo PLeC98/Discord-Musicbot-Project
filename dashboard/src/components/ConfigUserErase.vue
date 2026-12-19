@@ -94,7 +94,7 @@
                 <span :class="FIELD_LABEL">{{ T.idLabel }}</span>
                 <input v-model.trim="typed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :class="[FIELD, 'w-full font-mono']" :placeholder="T.idPlaceholder" />
               </label>
-              <BaseButton type="submit" variant="secondary" :disabled="busy || !typed">{{ looking ? T.looking : T.lookup }}</BaseButton>
+              <BaseButton type="submit" variant="secondary" :loading="looking" :disabled="(busy && !looking) || !typed">{{ T.lookup }}</BaseButton>
             </form>
 
             <div v-if="target" class="mt-4 rounded-(--r-inner) bg-surface-container p-4">
