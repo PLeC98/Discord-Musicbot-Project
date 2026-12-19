@@ -26,10 +26,10 @@
         <div v-else class="@container pointer-events-none" :style="{ width: `${cardW}px` }"><slot name="card" :index="i" /></div>
         <Transition name="made">
           <!-- 만드는 중: 밑에 그려 둔 장에서 잰 자리(판, 그림, 글줄, 면)에 뼈대를 둔다. 재기 전에는 장 모양만 -->
-          <div v-if="made[i] === 'making'" class="skeleton absolute inset-0 overflow-hidden bg-surface-container-highest" :style="{ borderRadius: radius }" :aria-label="T.making" role="img">
+          <div v-if="made[i] === 'making'" class="absolute inset-0 overflow-hidden bg-surface-container-highest" :style="{ borderRadius: radius }" :aria-label="T.making" role="img">
             <template v-for="(b, k) in bones[i] ?? []" :key="k">
-              <svg v-if="b.svg" class="absolute overflow-visible" :class="b.svg.cover ? 'bone-cover' : 'bone-shape'" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, rotate: b.t ? `${b.t}deg` : undefined }" :viewBox="b.svg.view" preserveAspectRatio="none" aria-hidden="true"><path v-for="(d, n) in b.svg.d" :key="n" :d="d" fill-rule="evenodd" /></svg>
-              <span v-else class="bone" :class="{ panel: b.panel }" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, borderRadius: b.r, rotate: b.t ? `${b.t}deg` : undefined }"></span>
+              <svg v-if="b.svg" class="absolute overflow-visible" :class="b.svg.cover ? 'bone-cover' : 'bone-shape'" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, rotate: b.t ? `${b.t}deg` : undefined, '--i': waveAt(b) }" :viewBox="b.svg.view" preserveAspectRatio="none" aria-hidden="true"><path v-for="(d, n) in b.svg.d" :key="n" :d="d" fill-rule="evenodd" /></svg>
+              <span v-else class="bone" :class="{ panel: b.panel }" :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, borderRadius: b.r, rotate: b.t ? `${b.t}deg` : undefined, '--i': waveAt(b) }"></span>
             </template>
           </div>
           <div v-else-if="made[i] === 'failed'" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center bg-surface-container-highest text-on-surface-variant" :style="{ borderRadius: radius }">
@@ -201,6 +201,8 @@ type Bone = { x: number; y: number; w: number; h: number; r: string; panel: bool
 const LINE_ROUND = "9999px"; // 글줄 뼈대의 모서리 반지름(알약 모양)
 const BONES_MAX = 160; // 장 하나의 뼈대 수 상한(목록이 긴 장에서 덮개가 무거워지지 않게)
 const bones = ref<Array<Bone[] | undefined>>([]);
+// 물결 차례(.bone의 --i): 장의 왼쪽 위에서 오른쪽 아래로 대각선을 따라 0~8
+const waveAt = (b: Bone) => ((b.x + b.y) / 200) * 8;
 const SVG_BONE_MAX = 0.015; // 뼈대로 두는 svg의 상한(장 넓이에 대한 비율)
 const PICTURE = new Set(["IMG", "svg", "CANVAS", "VIDEO", "PICTURE"]);
 type Clip = { left: number; top: number; right: number; bottom: number };
@@ -424,7 +426,7 @@ watch(
 .deck-card:focus-visible {
   outline: 2px solid var(--md-on-surface);
 }
-/* 스켈레톤: 뼈대는 글자색을 옅게, 그 위로 빛이 왼쪽에서 오른쪽으로 지나간다(움직임 줄이기면 멈춘 뼈대만) */
+/* 스켈레톤: 뼈대는 덮개 위에서 보이게 글자색을 옅게 칠한다. 물결은 전역 .bone(움직임 줄이기면 멈춘다) */
 .bone {
   position: absolute;
   background: color-mix(in srgb, var(--md-on-surface) 9%, transparent);
@@ -437,19 +439,8 @@ watch(
 }
 .bone-shape {
   fill: color-mix(in srgb, var(--md-on-surface) 9%, transparent);
-}
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--md-on-surface) 7%, transparent) 50%, transparent 70%);
-  translate: -100% 0;
-  animation: shimmer 1.4s var(--ease-effects, ease-in-out) infinite;
-}
-@keyframes shimmer {
-  to {
-    translate: 100% 0;
-  }
+  animation: bone-wave 1.6s var(--ease-smooth) infinite;
+  animation-delay: calc(var(--i, 0) * 110ms);
 }
 /* 다 만들면 덮개가 걷힌다 */
 .made-leave-active {
@@ -457,12 +448,6 @@ watch(
 }
 .made-leave-to {
   opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton::after {
-    animation: none;
-    display: none;
-  }
 }
 .dot {
   transition:
