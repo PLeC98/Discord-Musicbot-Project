@@ -9,6 +9,7 @@
       ><BaseButton variant="secondary" size="sm" :href="TAGS_URL" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
     >
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
+    <SkeletonBlock v-else-if="skeletonShown" shape="fields" :count="4" />
     <template v-else-if="state">
       <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
         <!-- 설치된 버전과 POToken 서버 사용 -->
@@ -83,6 +84,8 @@ import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import BgutilNeeds from "./BgutilNeeds.vue";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { valueOf } from "../utils/dom.ts";
@@ -106,6 +109,7 @@ const props = defineProps<{ canRestart: boolean }>();
 
 const state = ref<BgutilCardStatus | null>(null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !state.value && !loadError.value);
 const working = ref(false);
 const checking = ref(false);
 const pinDraft = ref("");

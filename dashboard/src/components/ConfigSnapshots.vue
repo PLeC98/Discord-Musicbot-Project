@@ -18,7 +18,8 @@
           ><BaseButton variant="ghost" size="sm" class="-my-1.5" :disabled="busy" @click="unstage">{{ T.unstage }}</BaseButton></span
         >
       </NoticeBox>
-      <p v-if="view && !view.rows.length" class="text-sm text-on-surface-variant">{{ T.empty }}</p>
+      <SkeletonBlock v-if="skeletonShown" shape="lines" :count="3" />
+      <p v-else-if="view && !view.rows.length" class="text-sm text-on-surface-variant">{{ T.empty }}</p>
       <ul v-else-if="view" class="flex flex-col">
         <li v-for="row in view.rows" :key="row.key" class="flex items-center gap-3 min-h-12 px-2">
           <span class="flex-1 min-w-0">
@@ -62,6 +63,8 @@ import BaseButton from "./BaseButton.vue";
 import BaseDialog from "./BaseDialog.vue";
 import BaseSwitch from "./BaseSwitch.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import Icon from "./BaseIcon.vue";
 import { formatDateTime } from "../utils/locale.ts";
 import { formatBytes } from "../../../src/ui/format.ts";
@@ -79,6 +82,7 @@ const props = defineProps<{ canRestart: boolean }>();
 const BASE = "/api/admin/snapshots";
 const view = ref<SnapshotsView | null>(null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !view.value && !loadError.value);
 const busy = ref(false);
 const asking = ref<SnapshotSet | null>(null);
 const titleId = useId();

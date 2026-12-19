@@ -11,6 +11,7 @@
         ><BaseButton variant="secondary" size="sm" :disabled="!deletable || busy" @click="asking = 'all'"><Icon name="delete_sweep" :size="16" />{{ T.removeAll }}</BaseButton></template
       >
       <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
+      <SkeletonBlock v-else-if="skeletonShown" shape="lines" :count="3" />
       <p v-else-if="tools && !tools.length" class="text-sm text-on-surface-variant">{{ T.nothing }}</p>
       <dl v-else-if="tools" class="flex flex-col gap-2 text-sm">
         <!-- 삭제할 것이 없으면 버튼 자리만 남긴다 -->
@@ -39,6 +40,8 @@ import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { notify, notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { problemText } from "../utils/problem.ts";
 import { LIMIT } from "../utils/request.ts";
@@ -53,6 +56,7 @@ const API = "/api/admin/vendor/old-versions";
 
 const tools = ref<OldToolView[] | null>(null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !tools.value && !loadError.value);
 // 확인 창: 그 도구만, all이면 모두
 const asking = ref<OldTool | "all" | null>(null);
 const busy = ref(false);

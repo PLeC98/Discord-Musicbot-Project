@@ -5,21 +5,30 @@
   <!-- 설정 페이지의 로그인한 기기 목록. 접속 지역을 IP 지역 DB로 표시했으면 맨 아래 줄 왼쪽에 출처 링크(DB-IP 라이선스가 요구한다) -->
   <div class="flex flex-col">
     <p v-if="loadError" class="text-label text-error py-2">{{ loadError }}</p>
-    <div v-for="d in devices" :key="d.id" class="-mx-3 px-3 py-2 min-h-14 rounded-2xl flex items-center gap-4">
-      <Icon :name="ICON[d.kind ?? 'unknown']" :size="20" class="text-on-surface-variant" />
-      <span class="flex-1 min-w-0">
-        <span class="flex items-center gap-2 text-body font-medium"
-          ><span class="truncate">{{ d.known ? T.name(d.browser, d.os) || T.unknown : T.unknown }}</span
-          ><span v-if="d.current" class="shrink-0 px-2 rounded-full text-label font-semibold bg-secondary-container text-on-secondary-container">{{ T.current }}</span></span
-        >
-        <span class="block text-label text-on-surface-variant truncate" v-tooltip="cityOf(d)">{{ subOf(d) }}</span>
-      </span>
-      <BaseButton v-if="!d.current" variant="ghost" size="sm" :disabled="busy" @click="signOut(d)">{{ T.signOut }}</BaseButton>
+    <!-- 읽기 전에는 빈 목록과 로그아웃 버튼 대신 기기 줄의 뼈대 -->
+    <div v-if="skeletonShown" class="flex flex-col" role="progressbar" :aria-label="text.common.loading">
+      <div v-for="i in 2" :key="i" class="py-2 min-h-14 flex items-center gap-4">
+        <span class="bone size-5 rounded-full" :style="{ '--i': i - 1 }"></span>
+        <span class="flex-1 flex flex-col gap-1.5"><span class="bone h-3.5 w-40 rounded-full" :style="{ '--i': i - 0.5 }"></span><span class="bone h-3 w-28 rounded-full" :style="{ '--i': i }"></span></span>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
-      <a v-if="geoip" href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-xs text-on-surface-variant hover:underline">{{ T.attribution }}</a>
-      <BaseButton variant="danger" size="sm" class="ml-auto" :disabled="busy" @click="askOthers">{{ T.signOutOthers }}</BaseButton>
-    </div>
+    <template v-else-if="loaded">
+      <div v-for="d in devices" :key="d.id" class="-mx-3 px-3 py-2 min-h-14 rounded-2xl flex items-center gap-4">
+        <Icon :name="ICON[d.kind ?? 'unknown']" :size="20" class="text-on-surface-variant" />
+        <span class="flex-1 min-w-0">
+          <span class="flex items-center gap-2 text-body font-medium"
+            ><span class="truncate">{{ d.known ? T.name(d.browser, d.os) || T.unknown : T.unknown }}</span
+            ><span v-if="d.current" class="shrink-0 px-2 rounded-full text-label font-semibold bg-secondary-container text-on-secondary-container">{{ T.current }}</span></span
+          >
+          <span class="block text-label text-on-surface-variant truncate" v-tooltip="cityOf(d)">{{ subOf(d) }}</span>
+        </span>
+        <BaseButton v-if="!d.current" variant="ghost" size="sm" :disabled="busy" @click="signOut(d)">{{ T.signOut }}</BaseButton>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+        <a v-if="geoip" href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-xs text-on-surface-variant hover:underline">{{ T.attribution }}</a>
+        <BaseButton variant="danger" size="sm" class="ml-auto" :disabled="busy" @click="askOthers">{{ T.signOutOthers }}</BaseButton>
+      </div>
+    </template>
     <ConfirmDialog v-model="asking" icon="logout" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.signOutOthers" :busy="busy" @confirm="signOutOthers" />
   </div>
 </template>
@@ -30,6 +39,7 @@ import axios from "axios";
 import Icon from "./BaseIcon.vue";
 import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { announceSignedIn, ensureRecentLogin, loginWindow } from "../composables/session.ts";
 import { problemText } from "../utils/problem.ts";
@@ -44,6 +54,8 @@ const ICON: Record<NonNullable<LoginDevice["kind"]> | "unknown", IconName> = { d
 const devices = ref<LoginDevice[]>([]);
 const geoip = ref(false);
 const loadError = ref("");
+const loaded = ref(false);
+const { shown: skeletonShown } = useDelayedBusy(() => !loaded.value && !loadError.value);
 const busy = ref(false);
 const asking = ref(false);
 
@@ -76,6 +88,7 @@ async function load() {
     devices.value = data.devices;
     geoip.value = data.geoip;
     loadError.value = "";
+    loaded.value = true;
   } catch (e) {
     loadError.value = problemText(e, T.loadFailed);
   }

@@ -14,6 +14,7 @@
         <BaseButton v-if="state.kind === 'off'" variant="primary" size="sm" :disabled="busy" @click="turnOn">{{ T.turnOn }}</BaseButton>
         <MoreMenu v-else :items="menu" :label="T.menuLabel" :disabled="busy" :button-class="[PILL, state.kind === 'paused' ? 'bg-surface-container-highest text-on-surface' : 'bg-secondary-container text-on-secondary-container']"> <Icon :name="state.kind === 'paused' ? 'pause_circle' : 'check_circle'" :size="18" fill />{{ state.kind === "paused" ? T.paused : T.on }}<Icon name="expand_more" :size="18" /> </MoreMenu>
       </template>
+      <span v-else-if="skeletonShown" class="bone h-8 w-20 rounded-full" role="progressbar" :aria-label="text.common.loading"></span>
     </div>
     <p v-if="loadError" class="text-label text-error py-2">{{ loadError }}</p>
     <p v-if="state?.kind === 'incognito'" class="flex flex-wrap items-center gap-x-2 text-label text-on-surface-variant">
@@ -21,6 +22,7 @@
       <BaseButton variant="text" size="sm" :disabled="busy" @click="saveIncognito(null)">{{ text.shell.incognito.end }}</BaseButton>
     </p>
     <TimeZoneSelect v-if="mine" class="mt-3" :model-value="mine.timeZone" :default-zone="mine.defaultTimeZone" :disabled="busy" @update:model-value="saveZone" />
+    <SkeletonBlock v-if="skeletonShown" shape="fields" :count="2" :columns="1" class="mt-3" />
     <RetentionSelect v-if="mine" class="mt-3" :model-value="mine.retention" :disabled="busy" @update:model-value="pickRetention" />
     <ConfirmDialog :model-value="shrinkTo !== null" icon="delete" :title="R.confirmTitle" :body="R.confirmBody(shrinkTo ?? 0)" :confirm-label="R.confirmOk" :busy="busy" @update:model-value="(open) => !open && (shrinkTo = null)" @confirm="saveRetention(shrinkTo)" />
     <ConfirmDialog v-model="agreeing" icon="person" tone="primary" :title="A.onTitle" :body="A.onConfirm" :confirm-label="A.onAgree" :busy="busy" @confirm="agree" />
@@ -37,6 +39,8 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import MoreMenu from "./MoreMenu.vue";
 import TimeZoneSelect from "./TimeZoneSelect.vue";
 import RetentionSelect from "./RetentionSelect.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { useMyListening } from "../composables/my-listening.ts";
 import { problemText } from "../utils/problem.ts";
@@ -54,6 +58,7 @@ const PILL = "state-layer inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded
 const { mine, busy, loadMine, saveListening, saveIncognito, untilText } = useMyListening();
 const state = computed(() => mine.value?.state ?? null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !mine.value && !loadError.value);
 const asking = ref(false);
 
 // 상태 버튼의 메뉴. 켜짐(비공개 세션 포함)이면 사용 중지, 사용 중지면 다시 사용. 삭제는 확인 창으로
