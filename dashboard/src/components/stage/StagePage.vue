@@ -107,9 +107,9 @@
 
       <!-- 1위 공개: 글 묶음은 폰에서 아래에 붙고 그 위를 아트가 채운다. 가로 화면은 아트 반대쪽 칸의 세로 가운데 -->
       <template v-if="view.layout === 'hero' && m.scene.kind === 'top1'">
-        <div v-if="m.hero.art && lay.art" :key="`hero-art-${beat}`" class="absolute" :class="{ pop: !heroSearch }" :style="{ ...boxOf(heroPlate), animationDelay: '360ms' }">
+        <div v-if="heroArt && lay.art" :key="`hero-art-${beat}`" class="absolute" :class="{ pop: !heroSearch }" :style="{ ...boxOf(heroPlate), animationDelay: '360ms' }">
           <div v-if="!heroSearch || t >= heroAt + 360" class="relative size-full overflow-hidden plate" :style="{ borderRadius: `${heroPlate.r}px` }">
-            <img :src="m.hero.art.src" alt="" class="absolute max-w-none" :style="cropStyle(m.hero.art, heroPlate.w / heroPlate.h)" />
+            <img :src="heroArt.src" alt="" class="absolute max-w-none" :style="cropStyle(heroArt, heroPlate.w / heroPlate.h)" />
           </div>
         </div>
         <div v-else-if="lay.art" :key="`hero-cal-${beat}`" class="absolute enter" :style="{ ...heroCal, animationDelay: '520ms' }">
@@ -120,7 +120,7 @@
             <div class="text-sm font-semibold opacity-80 enter" :style="{ animationDelay: `${heroAt + 380}ms` }">{{ copy.tab }}</div>
             <div class="font-round font-[880] leading-[0.95] tracking-tight mt-1 break-keep line-clamp-3 enter" :style="{ fontSize: `${heroPx}px`, animationDelay: `${heroAt + 460}ms` }">{{ copy.head }}</div>
             <div class="text-base font-semibold mt-2 enter" :style="{ animationDelay: `${heroAt + 560}ms` }">{{ m.hero.by }}</div>
-            <StageCalendar v-if="m.hero.art" :values="m.hero.days" :first="(m.scene.start + 4) % 7" :cols="m.hero.weeks ? undefined : 15" :weeks="m.hero.weeks" :shape="m.look.shape" :delay="heroAt + 900" :still="calm" class="w-full mt-4 hero-cal" :class="m.hero.weeks ? 'max-h-24' : ''" />
+            <StageCalendar v-if="heroArt" :values="m.hero.days" :first="(m.scene.start + 4) % 7" :cols="m.hero.weeks ? undefined : 15" :weeks="m.hero.weeks" :shape="m.look.shape" :delay="heroAt + 900" :still="calm" class="w-full mt-4 hero-cal" :class="m.hero.weeks ? 'max-h-24' : ''" />
             <div class="text-sm mt-3 opacity-80 nums enter" :style="{ animationDelay: `${heroAt + 1500}ms` }">{{ copy.lines[0] }}</div>
             <div class="text-base mt-1.5 font-semibold punch" :style="{ animationDelay: `${jokeAt}ms` }">{{ copy.joke }}</div>
           </div>
@@ -147,6 +147,7 @@ import { dark } from "../../theme/theme.ts";
 import type { ShapeName } from "../../../../src/rules/recap-shapes.ts";
 import type { StoryScene } from "../../utils/story-plan.ts";
 import { formatNumber } from "../../utils/locale.ts";
+import { useShareArt } from "../../utils/big-art.ts";
 import type { Family, View } from "../../utils/story-view.ts";
 import type { Copy } from "../../utils/story-plan.ts";
 import StageField from "./StageField.vue";
@@ -198,6 +199,9 @@ export type PageModel = {
 
 /** active: 지금 보는 장(나가는 장은 무늬를 멈춘다) */
 const props = defineProps<{ m: PageModel; active: boolean }>();
+const shareArt = useShareArt();
+/** 1위 아트(공유 메뉴의 장에서 내보낼 이미지에 넣지 못했으면 없는 것으로 그린다) */
+const heroArt = computed(() => (props.m.hero.art && shareArt(props.m.hero.art.src) ? props.m.hero.art : null));
 /** fx: 팩이 뜯기고 카드가 뒤집히는 순간(소리, 진동은 스테이지가 낸다) */
 /** ready: 이 박자의 공개가 다 끝났다(장난 한 줄까지). 박자마다 한 번. busy: 팩이 열리는 중이거나 1위 카드가 뒤집히기 전이다 */
 /** fx의 stop, break: 막대가 멈추고 1위가 치고 나가는 순간. pick: 막대의 곡을 눌러 골랐다(줄 키) */
@@ -687,7 +691,7 @@ const floodAt = computed(() => {
 // 1위 아트 판: 아트 칸 안에 그림 비율 그대로 둔다. 폰은 글 묶음 쪽(아래)에 붙이고 가로 화면은 세로 가운데에 둔다
 const heroPlate = computed(() => {
   const a = lay.value.art ?? { x: 0, y: 0, w: 0, h: 0 };
-  const pic = props.m.hero.art;
+  const pic = heroArt.value;
   const aspect = !pic || pic.square ? 1 : pic.aspect;
   // 폰의 아트 칸은 높이에 맞춘 정사각형이라, 가로로 긴 그림은 칸 높이가 모자라도 화면 폭까지 넓힌다(칸에 가두면 작게 한쪽에 붙는다)
   const wide = props.m.size.wide;

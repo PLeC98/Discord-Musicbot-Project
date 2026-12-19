@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import * as safeUrl from "../infra/safe-url.ts";
 import { bakeCover, isRaster } from "../sources/cover.ts";
 import { artSecret } from "../store/secrets.ts";
-import { messageOf } from "../rules/error-kind.ts";
+import { errorKind, messageOf } from "../rules/error-kind.ts";
 import { repeatingFailure } from "../infra/repeating-failure.ts";
 import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
@@ -26,13 +26,18 @@ const ACCEPT: safeUrl.Accept = { contentType: /^\s*image\/(jpeg|png|webp)\s*(;|$
 const TOKEN_MS = 2 * 60 * 60 * 1000;
 /** 다시 인코딩한 그림을 기억해 두는 수(하나에 100KB 안팎). 넘으면 오래 안 쓴 것부터 버린다 */
 const KEEP = 40;
-/** 받지 못한 그림을 다시 받지 않는 시간(ms). 공유 메뉴를 다시 열 때마다 같은 실패를 되풀이하지 않는다 */
+/** 다시 받아도 같을 실패(4xx, 그림이 아님, 읽을 수 없음)를 기억해 다시 받지 않는 시간(ms). 공유 메뉴를 다시 열 때마다 같은 실패를 되풀이하지 않는다 */
 const RETRY_MS = 10 * 60_000;
+/** 다시 받으면 성공할 수 있는 실패를 한 번 더 받기 전에 기다리는 시간(ms) */
+const AGAIN_MS = 1000;
+/** 한 번 더 받아도 그런 실패면 기억하는 시간(ms). 그림 서버에 장애가 난 동안 요청마다 바깥 요청을 보내지 않는다 */
+const PASSING_RETRY_MS = 30_000;
 
 type Fetch = (url: string) => Promise<Buffer>;
-type Kept = { jpeg: Buffer | null; at: number };
+type Kept = { jpeg: Buffer | null; at: number; retryMs: number };
 
 let fetchImage: Fetch = (url) => safeUrl.getBuffer(url, ACCEPT);
+let pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const kept = new Map<string, Kept>();
 const making = new Map<string, Promise<Buffer | null>>();
 
@@ -88,27 +93,43 @@ const isClientError = (error: unknown) => {
   return typeof status === "number" && status >= 400 && status < 500;
 };
 
-function remember(url: string, jpeg: Buffer | null) {
+/** 다시 받으면 성공할 수 있는 실패: 통신 오류(시간 초과 포함), 그림 서버의 5xx, 408, 429 */
+const isPassing = (error: unknown) => {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (typeof status === "number") return status >= 500 || status === 408 || status === 429;
+  return errorKind(error) === "network-error";
+};
+
+function remember(url: string, jpeg: Buffer | null, retryMs = RETRY_MS) {
   kept.delete(url);
-  kept.set(url, { jpeg, at: Date.now() });
+  kept.set(url, { jpeg, at: Date.now(), retryMs });
   if (kept.size > KEEP) kept.delete(kept.keys().next().value as string);
+}
+
+async function bake(url: string): Promise<Buffer> {
+  const data = await fetchImage(url);
+  if (!isRaster(data)) throw logTextError(L.commands.notRasterImage());
+  const cover = await bakeCover(data);
+  if (!cover) throw logTextError(L.dashboard.recapArtUnreadable());
+  return cover.jpeg;
 }
 
 async function make(url: string): Promise<Buffer | null> {
   try {
-    const data = await fetchImage(url);
-    if (!isRaster(data)) throw logTextError(L.commands.notRasterImage());
-    const cover = await bakeCover(data);
-    if (!cover) throw logTextError(L.dashboard.recapArtUnreadable());
+    const jpeg = await bake(url).catch(async (error: unknown) => {
+      if (!isPassing(error)) throw error;
+      await pause(AGAIN_MS);
+      return bake(url);
+    });
     failing.ok();
-    remember(url, cover.jpeg);
-    return cover.jpeg;
+    remember(url, jpeg);
+    return jpeg;
   } catch (error) {
     const host = new URL(url).host;
     log.debug(L.dashboard.recapArtFailed({ url, error: messageOf(error) }));
     // 4xx(그 그림이 없어짐)가 아닌 실패는 통신, 그림 서버 문제일 수 있어 원인마다 처음 한 번 warn으로 남긴다
     if (!isClientError(error)) failing.fail(`${host} ${messageOf(error)}`);
-    remember(url, null);
+    remember(url, null, isPassing(error) ? PASSING_RETRY_MS : RETRY_MS);
     return null;
   }
 }
@@ -116,8 +137,8 @@ async function make(url: string): Promise<Buffer | null> {
 /** 표가 가리키는 그림(다시 인코딩한 JPEG). 받지 못하면 null. 같은 그림을 동시에 두 번 받지 않는다 */
 function artImageOf(url: string): Promise<Buffer | null> {
   const known = kept.get(url);
-  if (known && (known.jpeg || Date.now() - known.at < RETRY_MS)) {
-    // 최근에 쓴 차례만 올리고 받은 시각은 그대로 둔다(실패한 그림은 RETRY_MS 뒤에 다시 받는다)
+  if (known && (known.jpeg || Date.now() - known.at < known.retryMs)) {
+    // 최근에 쓴 순서만 갱신하고 받은 시각은 그대로 둔다(실패한 그림은 retryMs 뒤에 다시 받는다)
     kept.delete(url);
     kept.set(url, known);
     return Promise.resolve(known.jpeg);
@@ -132,8 +153,9 @@ function artImageOf(url: string): Promise<Buffer | null> {
 
 export { artTokens, readArtToken, artImageOf };
 export const _internals = {
-  useFetch(fake: Fetch) {
+  useFetch(fake: Fetch, wait: (ms: number) => Promise<void> = () => Promise.resolve()) {
     fetchImage = fake;
+    pause = wait;
     kept.clear();
     making.clear();
   },

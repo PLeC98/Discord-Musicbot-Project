@@ -12,6 +12,8 @@ const SLOT_W = 405;
 const SETTLE_MS = 5000;
 const SETTLE_GAP_MS = 120;
 
+import { reactive } from "vue";
+
 const lib = () => import("@zumer/snapdom");
 
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -49,7 +51,11 @@ let artTokens: Readonly<Record<string, string>> = {};
 export function setShareArtTokens(tokens: Readonly<Record<string, string>> | undefined): void {
   artTokens = tokens ?? {};
 }
-/** 끝내 못 받은 그림 자리(투명 1px). 지우면 그림 자리가 비어 배치가 당겨진다 */
+/** 끝내 못 받은 그림 주소. 메뉴의 장은 이 그림을 이미지 없음으로 다시 그리고(useShareArt), 바뀐 장을 다시 떠 미리보기와 이미지가 같아진다 */
+export const lostShareArt = reactive(new Set<string>());
+/** 직접 받는 그림이 실패하면 한 번 더 받기 전에 기다리는 시간(ms). 봇이 대신 받는 그림은 봇이 다시 받는다 */
+const AGAIN_MS = 1500;
+/** 다시 그리기 전에 뜬 장의 못 받은 그림 자리(투명 1px). 지우면 그림 자리가 비어 배치가 당겨진다 */
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const bust = (url: string) => `${url}${url.includes("?") ? "&" : "?"}share=${Date.now()}`;
 async function load(url: string): Promise<string> {
@@ -71,15 +77,16 @@ async function load(url: string): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
-// 실패는 담아 두지 않는다(다시 만들기에서 새로 받는다)
+// 실패도 메뉴를 닫을 때까지 담아 둔다(장을 다시 뜰 때마다 다시 받으면 미리보기와 이미지가 어긋날 수 있다)
 function dataOf(url: string): Promise<string | null> {
   let got = inlined.get(url);
   if (!got) {
     // 표가 있는 그림은 CORS로 받을 수 없는 서버의 것이라 바로 대신 받는다
     const token = artTokens[url];
-    got = (token ? load(`/api/me/listening/art/${encodeURIComponent(token)}`) : load(url).catch(() => load(bust(url)))).catch(() => {
-      inlined.delete(url);
-      console.warn(`share image: art from ${new URL(url).origin} did not load, left blank`);
+    const direct = () => load(url).catch(() => load(bust(url)));
+    got = (token ? load(`/api/me/listening/art/${encodeURIComponent(token)}`) : direct().catch(() => wait(AGAIN_MS).then(direct))).catch(() => {
+      lostShareArt.add(url);
+      console.warn(`share image: art from ${new URL(url).origin} did not load, drawn as no image`);
       return null;
     });
     inlined.set(url, got);
@@ -134,14 +141,15 @@ let warmed = false;
 /** 버리는 첫 판의 배율 */
 const WARM_SCALE = 0.25;
 
-/** 받아 둔 바깥 그림(원래 크기의 data URL)을 놓는다. 메뉴를 닫을 때 부른다 */
+/** 받아 둔 바깥 그림(원래 크기의 data URL)과 못 받은 그림 목록을 비운다. 메뉴를 닫을 때 부른다 */
 export function forgetShareArt(): void {
   inlined.clear();
+  lostShareArt.clear();
 }
 
 /**
  * card(공유 메뉴 묶음의 장 하나)를 PNG로 뜬다. stash는 복제를 잠깐 둘 화면 밖 자리로, 장과 같은 색 체계(--md-*) 아래에 있어야 한다.
- * 장이 다 놓이기를 기다린 뒤 뜨고, 그 PNG와 뜬 때의 모습(lookOf)을 돌려준다. 못 뜨면 던진다. 못 받은 바깥 그림은 비워 둔다(콘솔에 그 출처를 남긴다).
+ * 장이 다 놓이기를 기다린 뒤 뜨고, 그 PNG와 뜬 때의 모습(lookOf)을 돌려준다. 못 뜨면 던진다. 못 받은 바깥 그림은 비워 두고 lostShareArt에 올린다(콘솔에 그 출처를 남긴다).
  * pause: 단계 사이에 기다릴 것(사용자가 만지는 동안 메인 스레드를 비워 두기)
  */
 export async function makeShareImage(card: HTMLElement, stash: HTMLElement, pause: () => Promise<void> = () => Promise.resolve()): Promise<{ blob: Blob; look: string }> {

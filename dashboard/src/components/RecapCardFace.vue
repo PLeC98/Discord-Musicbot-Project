@@ -31,7 +31,7 @@
         <div class="face-open absolute" :style="{ ...box(layout.hero.box), '--r': u(layout.hero.radius), '--i': 5 }">
           <div class="size-full overflow-hidden" :style="{ borderRadius: u(layout.hero.radius), background: 'var(--p-empty)', boxShadow: `0 ${u(HERO_SHADOW.y)} ${u(HERO_SHADOW.blur)} rgb(0 0 0 / ${HERO_SHADOW.alpha})` }">
             <!-- 큰 썸네일(카드 이미지와 같은 크기의 원본)로, 없으면 차례로 더 작은 썸네일(utils/big-art) -->
-            <img v-if="arts.hero" :src="bigArt(arts.hero, 'large') ?? arts.hero" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
+            <img v-if="heroSrc" :src="heroSrc" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
             <ShapedArt v-else shape="square" :icon-size="40" class="size-full" :style="emptyStyle" />
           </div>
         </div>
@@ -101,7 +101,7 @@ import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import RollNumber from "./RollNumber.vue";
 import { useArtZoom } from "../theme/art.ts";
-import { bigArt, liveArt, noteArt } from "../utils/big-art.ts";
+import { bigArt, liveArt, noteArt, useShareArt } from "../utils/big-art.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { useShapeMorph } from "../composables/shape-morph.ts";
 import { brandSeed } from "../theme/theme.ts";
@@ -137,6 +137,8 @@ const palette = useStoryPalette(() => brandSeed.value);
 const songArts = computed(() => (content.value?.songs ?? []).map((e) => liveArt(e.thumbnail)));
 const extraArts = computed(() => (content.value?.extraArts ?? []).map((a) => liveArt(a)));
 const arts = computed(() => cardArts(songArts.value, extraArts.value, (content.value?.songs.length ?? 0) > 0));
+const shareArt = useShareArt();
+const heroSrc = computed(() => (arts.value.hero ? shareArt(bigArt(arts.value.hero, "large") ?? arts.value.hero) : null));
 // 기준 색상은 카드 이미지와 같은 차례(곡 앨범 아트, 이어 다른 이미지 중 처음 있는 것)
 const seedArt = computed(() => seedArtOf(songArts.value, extraArts.value));
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));

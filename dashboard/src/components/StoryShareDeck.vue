@@ -58,11 +58,13 @@ export type Made = "making" | "ready" | "failed";
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, provide, ref, watch } from "vue";
 import Icon from "./BaseIcon.vue";
 import StorySharePreview, { FRAME } from "./StorySharePreview.vue";
 import type { PageModel } from "./stage/StagePage.vue";
 import { iconButton } from "../utils/icon-button.ts";
+import { SHARE_LOST } from "../utils/big-art.ts";
+import { lostShareArt } from "../utils/share-image.ts";
 import { text } from "../text/index.ts";
 const S = text.listeningRecap.story;
 const T = text.recapStory.frame.share;
@@ -75,6 +77,8 @@ const props = defineProps<{ models: PageModel[] | null; names: string[]; made: M
 const pick = defineModel<number>("pick", { required: true });
 /** retry: 못 만든 장을 다시 만든다 */
 const emit = defineEmits<{ retry: [number] }>();
+// 장 안에서 내보낼 이미지에 넣지 못한 그림은 이미지 없음으로 그리게 한다(미리보기가 나갈 이미지와 같게)
+provide(SHARE_LOST, lostShareArt);
 
 /** 장 사이(px)와 위아래 여백(px, 고른 장의 테두리가 잘리지 않게) */
 const GAP_PX = 16;

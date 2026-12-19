@@ -8,7 +8,7 @@
 // 사라진 영상(비공개, 삭제)은 원래 주소도 404와 함께 같은 대체 이미지를 주고, 브라우저는 정상 로드로 처리해 @error가 발생하지 않는다.
 // 불러와 확인한 뒤 대체 이미지면 이미지 없음으로 돌린다(liveArt, seeArt).
 
-import { reactive } from "vue";
+import { inject, reactive, type InjectionKey } from "vue";
 import { artOf, type ArtSize } from "../../../src/rules/track-art.ts";
 
 type BigSize = Exclude<ArtSize, "small">;
@@ -77,5 +77,14 @@ function noteArt(event: Event, url: string | null | undefined): "ok" | "retry" |
   return "retry";
 }
 
-export { bigArt, liveArt, noteArt, seeArt };
+/** 공유 메뉴의 장 안에서 내보낼 이미지에 넣지 못한 그림 주소(StoryShareDeck이 내린다). 장 밖에서는 내리지 않아 늘 그린다 */
+const SHARE_LOST: InjectionKey<ReadonlySet<string>> = Symbol("share-lost-art");
+
+/** setup에서 부른다. 공유 메뉴의 장 안이면 내보낼 이미지에 넣지 못한 그림을 null로(이미지 없음으로 그린다), 밖이면 주소 그대로 */
+function useShareArt(): (url: string | null | undefined) => string | null {
+  const lost = inject(SHARE_LOST, null);
+  return (url) => (url && !lost?.has(url) ? url : null);
+}
+
+export { bigArt, liveArt, noteArt, seeArt, useShareArt, SHARE_LOST };
 export type { BigSize };

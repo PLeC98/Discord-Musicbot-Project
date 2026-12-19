@@ -323,7 +323,7 @@ async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = 
 async function getBuffer(rawUrl: string, accept: Accept, deps: RequestDeps = {}): Promise<Buffer> {
   const { response, agent } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, allowUrl: accept.allowUrl });
   const source = response.body;
-  const deadline = setTimeout(() => source.destroy(logTextError(L.net.downloadTimedOut({ ms: accept.timeoutMs }))), accept.timeoutMs);
+  const deadline = setTimeout(() => source.destroy(timeoutError(L.net.downloadTimedOut({ ms: accept.timeoutMs }))), accept.timeoutMs);
   try {
     assertResponseAllowed(response.headers, accept);
     const chunks: Buffer[] = [];

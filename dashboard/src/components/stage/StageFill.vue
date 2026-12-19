@@ -5,9 +5,9 @@
      구멍이 레터박스와 좌우 띠를 잘라 낸 그림의 비율(fillLayout)이라 그림 전체가 보인다. 그림을 확대하지 않는다(확대하면 가장자리가 잘린다). 그림을 받기 전에는 그리지 않는다.
      radius: 구멍 모서리 반지름(px, 테두리가 자리를 잡기 전에도 그림 모서리가 구멍 모서리와 같게). from: 그림이 자라 나올 자리(스테이지 좌표의 정사각형 칸과 모서리 반지름). 처음 놓일 때만 읽는다 -->
 <template>
-  <div v-if="pic" class="absolute overflow-hidden" :class="{ grow: from && !still }" :style="[{ left: `${box.x - PAD}px`, top: `${box.y - PAD}px`, width: `${box.w + 2 * PAD}px`, height: `${box.h + 2 * PAD}px`, borderRadius: `${radius + PAD}px` }, growStyle]" aria-hidden="true">
+  <div v-if="shown" class="absolute overflow-hidden" :class="{ grow: from && !still }" :style="[{ left: `${box.x - PAD}px`, top: `${box.y - PAD}px`, width: `${box.w + 2 * PAD}px`, height: `${box.h + 2 * PAD}px`, borderRadius: `${radius + PAD}px` }, growStyle]" aria-hidden="true">
     <div class="absolute fill-art" :class="{ still, grown: from }" :style="cover">
-      <img :src="pic.src" alt="" class="absolute max-w-none" :style="cropStyle(pic, false)" />
+      <img :src="shown.src" alt="" class="absolute max-w-none" :style="cropStyle(shown, false)" />
     </div>
   </div>
 </template>
@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { artOf, cropStyle, type Art } from "./stage-art.ts";
+import { useShareArt } from "../../utils/big-art.ts";
 import type { Box } from "./stage-layout.ts";
 
 const props = defineProps<{ art: string; box: Box; radius: number; still: boolean; from?: (Box & { r: number }) | null }>();
@@ -22,6 +23,9 @@ const props = defineProps<{ art: string; box: Box; radius: number; still: boolea
 /** 구멍 둘레로 더 덮는 폭(px). 구멍 가장자리의 반올림 오차로 바탕이 비치지 않을 만큼만 둔다(넓히면 그만큼 그림 가장자리가 잘린다) */
 const PAD = 2;
 const pic = ref<Art | null>(null);
+const shareArt = useShareArt();
+// 공유 메뉴의 장에서 내보낼 이미지에 넣지 못한 그림은 깔지 않는다
+const shown = computed(() => (pic.value && shareArt(pic.value.src) ? pic.value : null));
 watch(
   () => props.art,
   async (url) => {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // src/dashboard/recap-art.ts: 리캡 그림 대신 받기. 표는 받은 사람, 그 주소, 그 시간에만 쓰이고, 대신 받는 그림 서버의 https 주소에만 붙는다.
-// 받은 것은 래스터 이미지일 때만 다시 구운 JPEG로 내보내고, 같은 그림은 한 번만 받으며, 받지 못한 그림은 잠시 다시 받지 않는다
+// 받은 것은 래스터 이미지일 때만 다시 구운 JPEG로 내보내고, 같은 그림은 한 번만 받는다. 다시 받아도 같을 실패는 10분, 일시적인 실패는 한 번 더 받은 뒤 30초 기억한다
 
 import { test, after, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
@@ -59,7 +59,7 @@ test("받은 그림을 다시 구운 JPEG로 내보내고, 같은 그림은 한 
   assert.equal(asked.length, 1);
 });
 
-test("래스터 이미지가 아니거나 읽을 수 없으면 내보내지 않고, 받지 못한 그림은 잠시 다시 받지 않는다", async () => {
+test("래스터 이미지가 아니거나 읽을 수 없으면 내보내지 않고, 그런 실패와 4xx는 10분 동안 다시 받지 않는다", async () => {
   _internals.useFetch(async (url) => {
     asked.push(url);
     return Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>');
@@ -84,4 +84,44 @@ test("래스터 이미지가 아니거나 읽을 수 없으면 내보내지 않�
     throw Object.assign(new Error("HTTP 404"), { status: 404 });
   });
   assert.equal(await artImageOf(ART), null, "받기 실패");
+});
+
+test("통신 오류, 시간 초과, 5xx, 429는 1초 뒤 한 번 더 받고, 그래도 실패하면 30초만 기억한다", async () => {
+  const image = await png();
+  for (const error of [Object.assign(new Error("reset"), { code: "ECONNRESET" }), Object.assign(new Error("slow"), { name: "TimeoutError" }), Object.assign(new Error("HTTP 503"), { status: 503 }), Object.assign(new Error("HTTP 429"), { status: 429 })]) {
+    let fails = 1;
+    const waits: number[] = [];
+    _internals.useFetch(
+      async (url) => {
+        asked.push(url);
+        if (fails-- > 0) throw error;
+        return image;
+      },
+      async (ms) => void waits.push(ms),
+    );
+    asked = [];
+    assert.ok(await artImageOf(ART), `${error.message}: 한 번 더 받아 성공`);
+    assert.deepEqual([asked.length, waits], [2, [1000]], error.message);
+    fails = 2;
+    _internals.useFetch(
+      async (url) => {
+        asked.push(url);
+        if (fails-- > 0) throw error;
+        return image;
+      },
+      async () => {},
+    );
+    asked = [];
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    try {
+      assert.equal(await artImageOf(ART), null, `${error.message}: 두 번 실패`);
+      mock.timers.tick(29_000);
+      assert.equal(await artImageOf(ART), null);
+      assert.equal(asked.length, 2, `${error.message}: 30초 안에는 다시 받지 않는다`);
+      mock.timers.tick(2_000);
+      assert.ok(await artImageOf(ART), `${error.message}: 30초 뒤 다시 받는다`);
+    } finally {
+      mock.timers.reset();
+    }
+  }
 });

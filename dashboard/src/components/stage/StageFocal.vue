@@ -11,16 +11,16 @@
   <div class="absolute grid place-items-center" :class="{ still }" :style="boxStyle">
     <template v-if="focal.kind === 'plate'">
       <div v-if="focal.round" class="relative overflow-hidden rounded-full plate grid place-items-center face" :style="{ width: `${roundSize}px`, height: `${roundSize}px` }">
-        <img v-if="liveArt(focal.art)" :src="focal.art!" alt="" class="absolute inset-0 size-full object-cover" />
+        <img v-if="shownArt(focal.art)" :src="focal.art!" alt="" class="absolute inset-0 size-full object-cover" />
         <StageRecord v-else :shape="shape" still />
       </div>
       <!-- 찾는 동안은 비워 둔다(찾기 연출은 스테이지가 테두리 면 아래 구멍 전체에 깔고, 끝 모습이 이 판과 같은 위치, 크기다) -->
       <template v-if="searching"></template>
-      <div v-else-if="pic" class="relative overflow-hidden plate" :class="[square ? 'rounded-[18%]' : 'rounded-[28px]', plateIn]" :style="[plateSize, growStyle]">
-        <img :src="pic.src" alt="" class="absolute max-w-none" :style="cropStyle(pic, plateDims.w / plateDims.h)" />
+      <div v-else-if="picShown" class="relative overflow-hidden plate" :class="[square ? 'rounded-[18%]' : 'rounded-[28px]', plateIn]" :style="[plateSize, growStyle]">
+        <img :src="picShown.src" alt="" class="absolute max-w-none" :style="cropStyle(picShown, plateDims.w / plateDims.h)" />
       </div>
       <!-- 그림 없는 곡은 레코드판: 홈의 띠마다 그 칸(주, 달)에 들은 만큼 밝고, 가운데 딱지는 기간의 모양. 제목은 판 옆 글이 맡는다(판에 또 쓰면 한 장에 두 번) -->
-      <div v-else-if="!focal.art || failed" class="relative rounded-[28px] plate sleeve overflow-hidden" :class="plateIn" :style="plateSize">
+      <div v-else-if="!focal.art || failed || picLost" class="relative rounded-[28px] plate sleeve overflow-hidden" :class="plateIn" :style="plateSize">
         <StageRecord :weeks="focal.kind === 'plate' ? (focal.weeks ?? undefined) : undefined" :shape="shape" :still="still" />
       </div>
       <!-- 순위 표: 가운데에 크게 찍힌 뒤 판의 왼쪽 위 모서리로 줄어든다 -->
@@ -36,7 +36,7 @@
     <div v-else-if="focal.kind === 'list' && look === 'shelf'" class="w-full grid gap-3 items-start" :style="{ maxWidth: `${shelf.max}px`, gridTemplateColumns: `repeat(${focal.rows.length}, minmax(0, 1fr))` }">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="rounded-[22px] p-2.5 pb-3.5 row rise" :style="{ animationDelay: `${180 + i * 110}ms` }">
         <div class="relative w-full aspect-square overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : 'rounded-[16px]'">
-          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="shownArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round(shelf.cell * 0.4)" />
           <StageRecord v-else :shape="shape" still />
           <StageListen v-if="r.song" class="absolute right-1.5 bottom-1.5" :label="r.title" :on="r.song === playing" :size="34" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -51,7 +51,7 @@
     <div v-else-if="focal.kind === 'list' && look === 'lead'" class="w-full flex flex-col gap-2.5" :style="{ zoom: lead.outer, maxWidth: `${Math.min(lead.max, box.w / lead.outer)}px` }">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="flex items-center row" :class="i === 0 ? 'gap-4 rounded-[26px] p-3 pr-5 rise' : 'gap-3 rounded-[18px] p-2 pr-4 slide'" :style="{ animationDelay: `${180 + i * 110}ms` }">
         <div class="relative shrink-0 overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : i === 0 ? 'rounded-[18px]' : 'rounded-[12px]'" :style="{ width: `${i === 0 ? lead.art : lead.small}px`, height: `${i === 0 ? lead.art : lead.small}px` }">
-          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="shownArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round((i === 0 ? lead.art : lead.small) * 0.46)" />
           <StageRecord v-else :shape="shape" still />
         </div>
@@ -66,7 +66,7 @@
       <div v-for="(r, i) in focal.rows" :key="r.key" :class="list.tight ? 'py-2' : 'py-2.5'" class="flex items-center gap-3 rounded-[22px] pl-2.5 pr-4 row slide" :style="{ animationDelay: `${180 + i * 90}ms` }">
         <span v-if="focal.ranked" class="w-6 text-center font-round font-[850] text-lg nums shrink-0">{{ i + 1 }}</span>
         <div class="relative shrink-0 overflow-hidden grid place-items-center face" :class="r.round ? 'rounded-full' : 'rounded-[14px]'" :style="{ width: `${list.art}px`, height: `${list.art}px` }">
-          <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="shownArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <Icon v-else-if="r.glyph" :name="r.glyph === 'radio' ? 'sensors' : 'smart_display'" :size="Math.round(list.art * 0.46)" />
           <StageRecord v-else :shape="shape" still />
         </div>
@@ -87,14 +87,14 @@
         <div class="font-round font-[880] leading-none nums" :style="{ fontSize: `${(stampSize / zoom) * 0.26}px` }">{{ stampShown }}</div>
         <div class="font-semibold mt-1" :style="{ fontSize: `${(stampSize / zoom) * 0.075}px` }">{{ stampSmall }}</div>
       </div>
-      <img v-if="liveArt(focal.art)" :src="focal.art!" alt="" class="absolute rounded-full object-cover plate" :style="{ width: `${stampSize * 0.26}px`, height: `${stampSize * 0.26}px`, right: '2%', bottom: '4%' }" />
+      <img v-if="shownArt(focal.art)" :src="focal.art!" alt="" class="absolute rounded-full object-cover plate" :style="{ width: `${stampSize * 0.26}px`, height: `${stampSize * 0.26}px`, right: '2%', bottom: '4%' }" />
     </div>
 
     <div v-else-if="focal.kind === 'faces' && scatter" class="absolute inset-0">
       <div v-for="(r, i) in focal.rows" :key="r.key" class="absolute flex flex-col items-center rise" :style="{ ...scatter.at(i), animationDelay: `${160 + i * 120}ms` }">
         <div class="relative">
           <div class="relative rounded-full overflow-hidden grid place-items-center face plate" :style="{ width: `${scatter.face}px`, height: `${scatter.face}px` }">
-            <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
+            <img v-if="shownArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
             <StageRecord v-else :shape="shape" still />
           </div>
           <StageListen v-if="r.song" class="absolute -right-1 -bottom-1" :label="r.title" :on="r.song === playing" :size="34" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -109,7 +109,7 @@
       <div v-for="(r, i) in focal.rows" :key="r.key" class="flex flex-col items-center w-24 rise" :style="{ animationDelay: `${160 + i * 80}ms` }">
         <div class="relative">
           <div class="relative size-20 rounded-full overflow-hidden grid place-items-center face plate">
-            <img v-if="liveArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
+            <img v-if="shownArt(r.art)" :src="r.art!" alt="" class="absolute inset-0 size-full object-cover" />
             <StageRecord v-else :shape="shape" still />
           </div>
           <StageListen v-if="r.song" class="absolute -right-1 -bottom-1" :label="r.title" :on="r.song === playing" :size="30" :waiting="!listen" @pick="emit('pick', r.song)" />
@@ -140,7 +140,7 @@
     <div v-else-if="focal.kind === 'wall'" class="absolute inset-0 overflow-hidden">
       <div class="absolute grid gap-2 wall-drift loop" :style="wall.style">
         <div v-for="(c, i) in wall.cells" :key="i" class="relative aspect-square rounded-[14px] overflow-hidden face tile-in" :style="{ animationDelay: `${c.delay}ms` }">
-          <img v-if="liveArt(c.art)" :src="c.art!" alt="" class="absolute inset-0 size-full object-cover" />
+          <img v-if="shownArt(c.art)" :src="c.art!" alt="" class="absolute inset-0 size-full object-cover" />
           <StageRecord v-else :shape="shape" still />
         </div>
       </div>
@@ -159,7 +159,7 @@
 import { computed, ref, watch } from "vue";
 import { pathOf, radiiOf, type ShapeName } from "../../../../src/rules/recap-shapes.ts";
 import type { Focal } from "../../utils/story-view.ts";
-import { liveArt } from "../../utils/big-art.ts";
+import { liveArt, useShareArt } from "../../utils/big-art.ts";
 import { formatNumber } from "../../utils/locale.ts";
 import Icon from "../../components/BaseIcon.vue";
 import StageCalendar from "./StageCalendar.vue";
@@ -174,6 +174,8 @@ const V = text.recapStory.view;
 
 const props = defineProps<{ focal: Focal; box: Box; shape: ShapeName; zoom: number; still: boolean; wide: boolean; t: number; from?: (Box & { r: number }) | null; playing?: string | null; listen?: boolean }>();
 const emit = defineEmits<{ pick: [key: string] }>();
+const shareArt = useShareArt();
+const shownArt = (url: string | null | undefined) => shareArt(liveArt(url));
 
 const boxStyle = computed(() => ({ left: `${props.box.x}px`, top: `${props.box.y}px`, width: `${props.box.w}px`, height: `${props.box.h}px` }));
 
@@ -202,7 +204,10 @@ const slipZoom = computed(() => {
   const tall = 150 + props.focal.rows.length * 58;
   return Math.min(props.zoom * SLIP_GROW, (props.box.w * 0.9) / SLIP_W, (props.box.h * 0.94) / tall);
 });
-const plateDims = computed(() => plateOf(props.box, pic.value));
+// 공유 메뉴의 장에서 내보낼 이미지에 넣지 못한 그림은 그림 없는 곡처럼 레코드판으로 그린다
+const picShown = computed(() => (pic.value && shareArt(pic.value.src) ? pic.value : null));
+const picLost = computed(() => Boolean(pic.value) && !picShown.value);
+const plateDims = computed(() => plateOf(props.box, picShown.value));
 const square = computed(() => Math.abs(plateDims.value.w / plateDims.value.h - 1) < 0.08);
 const plateSize = computed(() => ({ width: `${plateDims.value.w}px`, height: `${plateDims.value.h}px` }));
 // 찾기가 있는 시상대 판은 미끼 사이에서 찾아낸 그림이 그 자리에서 판이 되고(들어오는 움직임 없음), 순위 표는 그 뒤에 찍힌다.
