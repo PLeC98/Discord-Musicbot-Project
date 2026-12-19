@@ -21,11 +21,11 @@
     <div ref="paneEl" :class="paneClass">
       <!-- 목록. 프로바이더를 고르지 않았으면 프롬프트만 막는다 -->
       <BaseCard v-if="showList" icon="campaign" :title="T.title" data-search="ai" :class="listCardClass">
-        <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" :class="!loaded && 'invisible'" /></template>
+        <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" :class="!editorReady && 'invisible'" /></template>
         <!-- 무엇을 하는지 한 줄, 자세한 것은 툴팁 -->
         <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.desc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.descTip" /></p>
         <div class="min-h-0 overflow-y-auto -mx-2 px-2">
-          <div v-for="item in FIXED_ITEMS" :key="item.id" role="button" :tabindex="ALWAYS_OPEN.includes(item.id) || on ? 0 : -1" :class="[LIST_ROW, isOn(item.id) && SELECT_ROW_ON, loaded && !ALWAYS_OPEN.includes(item.id) && !on && 'opacity-38 pointer-events-none']" :aria-current="isOn(item.id) ? 'true' : undefined" @click="openItem(item.id)" @keydown.enter="openItem(item.id)">
+          <div v-for="item in FIXED_ITEMS" :key="item.id" role="button" :tabindex="ALWAYS_OPEN.includes(item.id) || on ? 0 : -1" :class="[LIST_ROW, isOn(item.id) && SELECT_ROW_ON, editorReady && !ALWAYS_OPEN.includes(item.id) && !on && 'opacity-38 pointer-events-none']" :aria-current="isOn(item.id) ? 'true' : undefined" @click="openItem(item.id)" @keydown.enter="openItem(item.id)">
             <Icon :name="item.icon" :size="24" class="shrink-0" :class="!isOn(item.id) && 'text-on-surface-variant'" />
             <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
             <span v-if="item.id === 'model'" class="shrink-0 text-xs" :class="!isOn(item.id) && 'text-on-surface-variant'">{{ on ? providerLabel : "" }}</span>

@@ -65,19 +65,19 @@
     <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
       <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
       <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
-      <Transition v-else-if="firstRead !== 'done' || !firstDone" name="fade" mode="out-in">
+      <Transition v-else name="fade" mode="out-in">
         <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
         <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
-      </Transition>
-      <template v-else>
-        <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
-        <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
-        <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
-          <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
+        <div v-else-if="firstRead === 'done' && firstDone" ref="linesEl" class="h-full">
+          <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
+          <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
+          <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
+            <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
+          </div>
+          <p v-if="loading === 'later'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
+          <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
         </div>
-        <p v-if="loading === 'later'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
-        <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
-      </template>
+      </Transition>
     </div>
     <AuditFilesDialog :open="auditOpen" @close="auditOpen = false" />
   </section>
@@ -167,6 +167,23 @@ const loading = ref<"" | "page" | "earlier" | "later">("");
 // 파일 목록과 첫 쪽을 받기 전(reading), 받음(done), 받지 못함(failed)
 const firstRead = ref<"reading" | "done" | "failed">("reading");
 const { shown: firstShown, done: firstDone } = useDelayedBusy(() => firstRead.value === "reading");
+// 줄을 담는 상자. 뼈대가 내려간 뒤에 생기므로 처음 읽은 쪽의 스크롤 자리는 상자가 생긴 뒤에 잡는다
+const linesEl = ref<HTMLElement | null>(null);
+let place: (() => void) | null = null;
+function placeAfterDraw(fn: () => void) {
+  if (linesEl.value) fn();
+  else place = fn;
+}
+watch(
+  linesEl,
+  (el) => {
+    if (!el || !place) return;
+    const fn = place;
+    place = null;
+    fn();
+  },
+  { flush: "post" },
+);
 const matches = ref<number | null>(null);
 const matchNote = computed(() => (matches.value == null ? "" : L.lines(matches.value)));
 // 일치한 부분을 칠할 검색어: 받은 줄을 필터링한 검색어(입력 중인 검색어는 결과가 오기 전이라 쓰지 않는다)
@@ -224,8 +241,8 @@ async function reload(params: Record<string, number> = {}) {
   more.value = page.more;
   later.value = page.later;
   matches.value = page.matches ?? null;
-  if (typeof params.at === "number") showTime(params.at);
-  else toEnd();
+  const at = params.at;
+  placeAfterDraw(() => (typeof at === "number" ? showTime(at) : toEnd()));
 }
 // 시각으로 갔다: 그 시각 또는 바로 뒤의 첫 줄을 가운데로 가져오고 잠깐 칠한다
 function showTime(ms: number) {

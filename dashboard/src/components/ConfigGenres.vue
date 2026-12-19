@@ -14,9 +14,11 @@
       <!-- 장르 목록. 2열이면 내려도 제자리에 붙어 있고, 길면 그 안에서 스크롤된다 -->
       <BaseCard v-if="showList" icon="library_music" :title="T.listTitle(ready ? rows.length : null, SELECT_MAX)" :class="listCardClass">
         <template #actions>
-          <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="rows.length >= SELECT_MAX" :aria-label="T.addGenre" v-tooltip="rows.length >= SELECT_MAX ? T.atMost(SELECT_MAX) : text.common.add" @click="addRow"><Icon name="add" :size="20" /></button>
+          <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!ready || rows.length >= SELECT_MAX" :aria-label="T.addGenre" v-tooltip="rows.length >= SELECT_MAX ? T.atMost(SELECT_MAX) : text.common.add" @click="addRow"><Icon name="add" :size="20" /></button>
           <!-- 기본값, 장르 파일은 편집기에 불러오기만 한다(저장 바에서 저장하거나 되돌린다) -->
+          <!-- 읽기 전에는 막는다(다 읽으면 편집기를 새로 채워 그 전에 고친 것이 사라진다) -->
           <MoreMenu
+            :disabled="!ready"
             :label="text.editor.more"
             :button-class="[ICON_BTN, 'size-8']"
             :items="[
@@ -41,10 +43,8 @@
           </div>
           <div class="h-px my-1 mx-3 bg-outline-variant/40" />
           <!-- 처음 읽는 동안은 장르 없음 대신 뼈대 -->
-          <div v-if="!ready" role="progressbar" :aria-label="text.common.loading">
-            <template v-if="skeletonShown">
-              <div v-for="i in 4" :key="i" class="flex items-center gap-3 h-12 pl-1 pr-3"><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
-            </template>
+          <div v-if="skeletonShown" role="progressbar" :aria-label="text.common.loading">
+            <div v-for="i in 4" :key="i" class="flex items-center gap-3 h-12 pl-1 pr-3"><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
           </div>
           <div v-for="(row, i) in ready ? rows : []" :key="row.key" role="button" tabindex="0" :class="[LIST_ROW, isOn(i) && SELECT_ROW_ON]" :aria-current="isOn(i) ? 'true' : undefined" data-reorder @click="select(i)" @keydown.enter="select(i)">
             <span class="shrink-0 flex touch-none cursor-grab active:cursor-grabbing" :class="isOn(i) ? '' : 'text-outline'" v-tooltip="T.dragToReorder" @pointerdown="startDrag($event, i)" @click.stop><Icon name="drag_indicator" :size="20" /></span>

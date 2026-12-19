@@ -118,6 +118,7 @@ const T = text.logs;
 /** active: 이 탭이 보이는가(숨어 있는 동안은 스크롤할 수 없어 돌아왔을 때 맨 아래로 맞춘다). serverLevel: 봇의 LOG_LEVEL(처음 켜 둘 레벨).
     connecting: 연결을 열고 첫 응답을 기다린다(아직 끊긴 것이 아니다) */
 const props = defineProps<{ logs: LogRow[]; connected: boolean; connecting: boolean; serverLevel?: string; active: boolean }>();
+// 줄이 오면 표시를 곧바로 내린다(최소 표시 시간을 두지 않는다. 자동 스크롤이 받은 줄을 바로 따라가야 한다)
 const { shown: waitShown } = useDelayedBusy(() => props.connecting && !props.logs.length);
 const emit = defineEmits<{ clear: [] }>();
 

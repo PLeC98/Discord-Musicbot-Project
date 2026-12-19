@@ -81,7 +81,7 @@
         <div ref="listEl" class="h-91 @4xl/content:h-105 overflow-y-auto -ml-2" :class="overflowing ? '-mr-4' : '-mr-2'" :style="listFade">
           <!-- 처음 읽는 동안은 서버 없음 대신 스켈레톤 행 -->
           <p v-if="!list && failed" class="px-2 py-3 text-sm text-error">{{ text.admin.failed.guilds }}</p>
-          <ul v-else-if="!list" class="flex flex-col" role="progressbar" :aria-label="text.common.loading">
+          <ul v-else-if="!list || !listDone" class="flex flex-col" role="progressbar" :aria-label="text.common.loading">
             <template v-if="skeletonShown">
               <li v-for="i in 6" :key="i" class="flex items-center gap-3 h-14 px-2"><span class="bone size-9 shrink-0 rounded-full" :style="{ '--i': i - 1 }" /><span class="bone h-3 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }" /></li>
             </template>
@@ -155,7 +155,7 @@ const T = text.manage;
 
 // list: 쿼리로 필터링된 서버의 구간과 수(처음 읽기 전에는 null), failed: 처음 읽기에 실패했다(뼈대를 남기지 않는다), query: 그 쿼리(바꾸면 운영자 패널이 바로 받는다)
 const props = defineProps<{ list: AdminGuilds | null; failed: boolean }>();
-const { shown: skeletonShown } = useDelayedBusy(() => props.list === null && !props.failed);
+const { shown: skeletonShown, done: listDone } = useDelayedBusy(() => props.list === null && !props.failed);
 const query = defineModel<GuildQuery>("query", { required: true });
 /** changed: 서버에서 나갔다(목록, 봇 상태를 다시 읽는다) */
 const emit = defineEmits<{ changed: [] }>();
