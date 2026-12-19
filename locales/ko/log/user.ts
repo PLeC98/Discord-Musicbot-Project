@@ -9,7 +9,7 @@ const user = {
   userSettingsNotifyFailed: () => `사용자 설정 변경 알림 처리 실패:`,
   userSettingsReadFailed: () => `사용자 설정 읽기 실패(정하지 않은 것으로 적용):`,
   /** 계정 삭제. via: 진입점(discord, dashboard), 나머지: 지운 개수. 사용자 id 는 남기지 않는다 */
-  accountErased: ({ via, personalPlays, savedRecaps, queueRows, sessions }: { via: string; personalPlays: number; savedRecaps: number; queueRows: number; sessions: number }) => `계정 삭제(${via}): 개인 청취 기록 ${personalPlays}개, 저장된 리캡 ${savedRecaps}개, 대기열에서 넣은 사람 ${queueRows}곡, 로그인 세션 ${sessions}개. 스냅샷에서도 지우는 중`,
+  accountErased: ({ via, personalPlays, queueRows, sessions }: { via: string; personalPlays: number; queueRows: number; sessions: number }) => `계정 삭제(${via}): 개인 청취 기록 ${personalPlays}개, 대기열에서 넣은 사람 ${queueRows}곡, 로그인 세션 ${sessions}개. 스냅샷에서도 지우는 중`,
   accountEraseFailed: ({ error }: { error: string }) => `계정 삭제 시작 실패(아무것도 지우지 않음): ${error}`,
   /** step: 단계 이름(count, settings, requester, sessions) */
   accountEraseStepFailed: ({ step, error }: { step: string; error: string }) => `계정 삭제 단계 ${step} 실패(한 시간 뒤 다시 함): ${error}`,

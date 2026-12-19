@@ -17,7 +17,6 @@ type UserEraseTarget = {
   lookup: "found" | "missing" | "failed";
   settings: boolean;
   personalPlays: number;
-  savedRecaps: number;
   queueRows: number;
   sessions: number;
   pending: boolean;

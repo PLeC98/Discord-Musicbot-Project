@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/account-export.ts, src/store/personal-export-rows.ts: 개인 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 옛 형식의 리캡, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 진입점이 넘길 때만.
+// src/usecases/account-export.ts, src/store/personal-export-rows.ts: 개인 데이터 받기. data.json(정본), CSV(같은 줄 수), README 를 만든다. 같은 시각의 재생, 넣은 대기열 곡까지 담고 기기 기록은 대시보드 진입점이 넘길 때만.
 // 받기 간격은 진입점마다 받기 시작할 때 세고, 실패하거나 지우면 되돌린다
 
 import { test, after } from "node:test";
@@ -34,7 +34,6 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
   putPersonal("a", 1_000);
   putPersonal("b", 1_000);
   putPersonal('c, "쉼표"', 2_000);
-  live().prepare("INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES ('user', ?, 2024, '{\"old\":true}', 0, 5)").run(ME);
   const sessions = playerSessions.sessions();
   sessions.saveSession("g1", { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "off", autoplay: null, userPaused: false, positionMs: 0 });
   const mine: QueuedTrack = { title: "내가 넣은 곡", duration: 0, platform: "youtube", pageUrl: "https://y/1", requestKey: "https://y/1", requestedBy: { id: ME } };
@@ -45,13 +44,12 @@ test("모든 항목을 담고, CSV 와 JSON 의 줄 수가 같고, 기기 기록
     files.map((one) => one.name),
     ["data.json", "personal-plays.csv", "README.txt"],
   );
-  const data = JSON.parse(files[0].data.toString("utf8")) as Record<string, unknown> & { personalPlays: Array<{ playId: string }>; savedRecaps: Array<{ version: number }>; queue: Array<{ title: string }> };
+  const data = JSON.parse(files[0].data.toString("utf8")) as Record<string, unknown> & { personalPlays: Array<{ playId: string }>; queue: Array<{ title: string }> };
   assert.deepEqual(
     data.personalPlays.map((one) => one.playId),
     ["a", "b", 'c, "쉼표"'],
     "같은 시각의 재생도 빠지지 않는다",
   );
-  assert.equal(data.savedRecaps[0].version, 0, "옛 형식의 리캡도 원문으로");
   assert.deepEqual(
     data.queue.map((one) => one.title),
     ["내가 넣은 곡"],

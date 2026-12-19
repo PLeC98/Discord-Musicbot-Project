@@ -206,7 +206,6 @@ test("같은 데이터를 대시보드와 디스코드 진입점으로 지우면
         personal: [{ userId, playId: `${userId}-${playId}`, guildId, itemKey: `yt:${userId}${playId}`, requestKey: null, kind: "track", startedAt: at, endedAt: at + 1000, recordedFrom: at, playedMs: 1000, heardMs: 1000, togetherMs: 0, audioLengthMs: null, displayLengthMs: 200_000, endPositionMs: 1000, endReason: "finished", addedVia: null, mine: true, extra: {} }],
       });
     }
-    listeningDb.get().prepare("INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES ('user', ?, 2025, '{}', 1, ?)").run(userId, at);
     const sessions = playerSessions.sessions();
     sessions.saveSession(guildId, { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "off", autoplay: null, userPaused: false, positionMs: 0 });
     sessions.replaceTracks(guildId, { current: { title: "now", duration: 0, platform: "youtube", pageUrl: "https://y/now", requestKey: "https://y/now", audioUrl: "https://www.youtube.com/watch?v=now", requestedBy: { id: userId } } });
@@ -220,7 +219,7 @@ test("같은 데이터를 대시보드와 디스코드 진입점으로 지우면
   assert.ok(discord.ok);
   const { sessions: dashSessions, ...dashCounts } = dashboard.counts;
   const { sessions: discSessions, ...discCounts } = discord.counts;
-  assert.deepEqual(dashCounts, { personalPlays: 2, savedRecaps: 1, queueRows: 1 });
+  assert.deepEqual(dashCounts, { personalPlays: 2, queueRows: 1 });
   assert.deepEqual(discCounts, dashCounts);
   assert.equal(dashSessions, 1);
   assert.equal(discSessions, 0);

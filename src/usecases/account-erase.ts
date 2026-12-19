@@ -13,7 +13,6 @@ import * as userSettings from "../store/user-settings.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
 import * as listening from "../store/listening.ts";
 import * as trackEdits from "../store/track-edits.ts";
-import { savedYears } from "../store/listening-recaps.ts";
 import { purge } from "./listening-settings.ts";
 import { forgetExport } from "./account-export.ts";
 import * as playerSessions from "../store/player-sessions.ts";
@@ -29,10 +28,10 @@ type TrackHolder = { queue: QueuedTrack[]; currentTrack: QueuedTrack | null; pre
 /** 바깥에서 받는 것. players: 메모리의 플레이어, endSessions: 대시보드의 세션 끝내기(대시보드를 띄우기 전이면 null, 그 단계는 다음에) */
 type AccountDeps = { players: () => Iterable<TrackHolder>; endSessions: (() => ((userId: string) => number) | null) | null };
 /** 지운 개수. sessions 는 끝낸 로그인 세션 수 */
-type ErasedCounts = { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number };
+type ErasedCounts = { personalPlays: number; queueRows: number; sessions: number };
 type EraseAccountResult = { ok: true; at: number; counts: ErasedCounts } | { ok: false; code: "account-erase-failed" };
 /** 삭제 전에 남은 데이터. settings: 설정 행이 있는지, pending: 해당 사용자의 삭제가 처리 중인지(스냅샷 사본 정리가 남았다) */
-type AccountSummary = { settings: boolean; personalPlays: number; savedRecaps: number; queueRows: number; pending: boolean };
+type AccountSummary = { settings: boolean; personalPlays: number; queueRows: number; pending: boolean };
 
 // 단계 이름(작업 큐에 적는다). 사본은 snapshots.onErased 가 마무리한다
 const STEPS = ["count", "settings", "requester", "edits", "sessions"] as const;
@@ -55,7 +54,7 @@ async function runStep(step: Step, entry: accountErasures.PendingErasure, deps: 
   const { userId } = entry;
   const dir = accountErasures.liveDir();
   if (step === "count") {
-    const counts = { personalPlays: listeningPersonal.personalCount(userId), savedRecaps: savedYears("user", userId).length, queueRows: playerSessions.requestedBy(userId) };
+    const counts = { personalPlays: listeningPersonal.personalCount(userId), queueRows: playerSessions.requestedBy(userId) };
     accountErasures.markDone(dir, userId, step, counts);
     return true;
   }
@@ -63,7 +62,7 @@ async function runStep(step: Step, entry: accountErasures.PendingErasure, deps: 
     // 문서가 비면 행을 지운다. 변경 알림이 기록기와 정리를 부른다(store/user-settings, usecases/listening-settings)
     userSettings.removeUser(userId);
     userSettings.forgetWarnings(userId);
-    // 설정이 없는 사람의 개인 기록과 리캡을 지금 지운다(변경 알림이 건 정리와 같은 것. 끝까지 기다려 결과에 담는 개수와 맞춘다)
+    // 설정이 없는 사람의 개인 기록을 지금 지운다(변경 알림이 건 정리와 같은 것. 끝까지 기다려 결과에 담는 개수와 맞춘다)
     await purge();
     // /recap 과 대시보드 리캡의 캐시
     listening.historyDeleted();
@@ -113,7 +112,7 @@ async function eraseAccount(userId: string, via: accountErasures.PendingErasure[
   forgetExport(userId);
   snapshots.eraseSoon(0);
   const now = accountErasures.pending(accountErasures.liveDir()).find((one) => one.userId === userId) ?? entry;
-  const counts: ErasedCounts = { personalPlays: now.counts.personalPlays ?? 0, savedRecaps: now.counts.savedRecaps ?? 0, queueRows: now.counts.queueRows ?? 0, sessions: now.counts.sessions ?? 0 };
+  const counts: ErasedCounts = { personalPlays: now.counts.personalPlays ?? 0, queueRows: now.counts.queueRows ?? 0, sessions: now.counts.sessions ?? 0 };
   log.info(L.user.accountErased({ via, ...counts }));
   return { ok: true, at: entry.requestedAt, counts };
 }
@@ -123,7 +122,6 @@ function accountSummary(userId: string): AccountSummary {
   return {
     settings: userSettings.hasSettings(userId),
     personalPlays: listeningPersonal.personalCount(userId),
-    savedRecaps: savedYears("user", userId).length,
     queueRows: playerSessions.requestedBy(userId),
     pending: accountErasures.isPending(accountErasures.liveDir(), userId),
   };

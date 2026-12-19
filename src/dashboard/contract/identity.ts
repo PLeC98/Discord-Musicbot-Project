@@ -74,8 +74,8 @@ type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 type SignedOut = { count: number };
 /** POST /api/me/account/export의 응답: 한 번 쓰는 다운로드 주소(1분 안에, 이 세션에서만) */
 type AccountExport = { url: string };
-/** POST /api/me/account/erase의 응답. at: 삭제 시각, counts: 지운 개수(개인 청취 기록, 저장된 리캡, 넣은 사람 칸을 비운 대기열 곡, 끝낸 로그인 세션) */
-type AccountErased = { at: number; counts: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number } };
+/** POST /api/me/account/erase의 응답. at: 삭제 시각, counts: 지운 개수(개인 청취 기록, 넣은 사람 칸을 비운 대기열 곡, 끝낸 로그인 세션) */
+type AccountErased = { at: number; counts: { personalPlays: number; queueRows: number; sessions: number } };
 
 /**
  * GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태와 내 통계의 시간대.

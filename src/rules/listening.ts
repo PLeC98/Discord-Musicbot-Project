@@ -56,8 +56,8 @@ const hourOf = (at: number) => Math.floor(at / HOUR_MS) * HOUR_MS;
 const COUNTED_MS = 30_000;
 
 /**
- * 기록 보관 기간(개월). 정하지 않으면 무기한. 12, 24가 아니라 13, 25인 것은 해가 바뀐 뒤에도 지난해가 통째로 남아 있어야
- * 지난해의 연간 리캡을 저장하고 나서 지울 수 있어서다
+ * 기록 보관 기간(개월). 정하지 않으면 무기한. 12, 24가 아니라 13, 25인 것은 해가 바뀐 뒤에도 지난해가 통째로 남아 지난해의 연간 리캡을 볼 수 있고,
+ * 서버 기록은 그 리캡을 저장하고 나서 지울 수 있어서다
  */
 const RETENTIONS = [13, 25] as const;
 type Retention = (typeof RETENTIONS)[number];

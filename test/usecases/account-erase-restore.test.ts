@@ -59,7 +59,6 @@ test("삭제 전 스냅샷을 대시보드에서 복원해도 지운 사람은 �
   }
   putPersonal(GONE, "g-old", base);
   putPersonal(STAY, "s-old", base);
-  live().prepare("INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES ('user', ?, 2025, '{}', 1, ?)").run(GONE, base);
   await snapshots.take("daily", new Date(base + HOUR));
   const key = snapshots.sets()[0].key;
 
@@ -78,7 +77,6 @@ test("삭제 전 스냅샷을 대시보드에서 복원해도 지운 사람은 �
 
   assert.equal(userSettings.languageOf(GONE), null, "지운 사람의 설정은 돌아오지 않는다");
   assert.deepEqual(playsOf(GONE), [], "지운 사람의 개인 기록도");
-  assert.equal(live().prepare("SELECT COUNT(*) FROM saved_recaps WHERE owner = ?").pluck().get(GONE), 0, "지운 사람의 리캡도");
   assert.equal(userSettings.languageOf(STAY), "ko");
   assert.equal(userSettings.listeningOf(STAY)?.on, true, "남은 사람의 동의(켜짐)는 그대로");
   assert.deepEqual(playsOf(STAY), ["s-old"], "남은 사람은 스냅샷 시점의 기록으로");

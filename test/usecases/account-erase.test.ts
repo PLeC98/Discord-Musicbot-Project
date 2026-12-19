@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/account-erase.ts, src/store/account-erasures.ts: 계정 삭제. 설정, 개인 기록, 리캡, 대기열의 넣은 사람, 로그인 세션을 지우고 스냅샷 사본에서도 지운다.
+// src/usecases/account-erase.ts, src/store/account-erasures.ts: 계정 삭제. 설정, 개인 기록, 대기열의 넣은 사람, 로그인 세션을 지우고 스냅샷 사본에서도 지운다.
 // 복원(예약, 손으로 넣은 사본)으로 되살아나지 않고, 다시 켜면 삭제 뒤의 기록만 쌓이고, 다른 키로 남긴 묘비가 있으면 복원을 멈춘다. 사본까지 끝나면 사람을 알 수 없는 파기 기록을 남긴다
 
 import fs from "node:fs";
@@ -48,7 +48,7 @@ const track = (title: string, requester: string): QueuedTrack => ({ title, durat
 beforeEach(() => {
   fs.rmSync(backups, { recursive: true, force: true });
   fs.rmSync(path.join(store.dir, accountErasures.ERASURES_FILE), { force: true });
-  live().exec("DELETE FROM personal_plays; DELETE FROM saved_recaps; DELETE FROM track_edits;");
+  live().exec("DELETE FROM personal_plays; DELETE FROM track_edits;");
   for (const id of [ME, OTHER]) userSettings.removeUser(id);
 });
 
@@ -61,9 +61,6 @@ async function seed() {
   putPersonal(ME, "a", 1 * HOUR);
   putPersonal(ME, "b", 2 * HOUR);
   putPersonal(OTHER, "c", 1 * HOUR);
-  live()
-    .prepare("INSERT INTO saved_recaps (scope, owner, year, recap, version, created_at) VALUES ('user', ?, 2025, '{}', 1, ?)")
-    .run(ME, Date.now() - HOUR);
   const sessions = playerSessions.sessions();
   sessions.saveSession("g1", { voiceChannelId: "v1", textChannelId: "c1", volume: 40, loopMode: "off", autoplay: null, userPaused: false, positionMs: 0 });
   sessions.replaceTracks("g1", { current: track("now", ME), queue: [track("next", OTHER)] });
@@ -84,19 +81,18 @@ test("지우는 것은 모두 지우고 남길 사람은 그대로, 결과에 �
   const ended: string[] = [];
   const result = await eraseAccount(ME, "discord", deps([held], ended));
   assert.ok(result.ok);
-  assert.deepEqual(result.counts, { personalPlays: 2, savedRecaps: 1, queueRows: 1, sessions: 2 });
+  assert.deepEqual(result.counts, { personalPlays: 2, queueRows: 1, sessions: 2 });
 
   assert.equal(userSettings.languageOf(ME), null, "설정 행이 없다");
   assert.deepEqual(personalOf(live(), ME), []);
   assert.deepEqual(personalOf(live(), OTHER), ["c"], "다른 사람은 그대로");
-  assert.equal(live().prepare("SELECT COUNT(*) FROM saved_recaps WHERE owner = ?").pluck().get(ME), 0);
   assert.equal(held.currentTrack.requestedBy, null, "메모리의 넣은 사람");
   assert.equal(held.queue[0].requestedBy?.id, OTHER);
   assert.equal(playerSessions.requestedBy(ME), 0, "저장된 대기열의 넣은 사람");
   assert.deepEqual(ended, [ME]);
 
   // 사본: 사용자 데이터와 청취 기록에서 해당 사용자만 빠진다
-  assert.equal(await snapshots.eraseNow(), 4, "사용자 행 1, 개인 기록 2, 리캡 1");
+  assert.equal(await snapshots.eraseNow(), 3, "사용자 행 1, 개인 기록 2");
   const users = new Database(path.join(backups, "users-before-import-2026-10-11-070000.db"), { readonly: true });
   const copy = new Database(path.join(backups, "listening-before-import-2026-10-11-070000.db"), { readonly: true });
   try {
@@ -212,7 +208,7 @@ test("다른 SECRETS_KEY 로 남긴 묘비가 있으면 복원을 멈춘다", as
 test("꺼졌다 켜지면 남은 단계부터 잇는다(이미 끝낸 단계의 개수는 다시 세지 않는다)", async () => {
   await seed();
   const entry = accountErasures.enqueue(store.dir, ME, "discord", Date.now());
-  accountErasures.markDone(store.dir, ME, "count", { personalPlays: 2, savedRecaps: 1, queueRows: 1 });
+  accountErasures.markDone(store.dir, ME, "count", { personalPlays: 2, queueRows: 1 });
   assert.deepEqual(entry.done, []);
   const result = await eraseAccount(ME, "discord", deps([], []));
   assert.ok(result.ok);

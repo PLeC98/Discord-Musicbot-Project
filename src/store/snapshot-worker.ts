@@ -51,15 +51,10 @@ const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
   { table: "plays", rows: `SELECT p.rowid FROM plays p JOIN temp.j j ON j.scope = 'guild' AND j.owner = p.guild_id WHERE j.play_id = p.id OR p.started_at < j.before` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.u u ON u.user_id = pp.user_id WHERE pp.recorded_from < u.deleted_at` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.j j ON j.scope = 'user' AND (j.owner = pp.user_id OR j.owner = '*') WHERE j.play_id = pp.play_id OR pp.started_at < j.before` },
+  // 저장된 서버 리캡은 보관 기간 정리가 원본을 지우기 전에 남긴 것이라 삭제 장부의 보관 기간 기록으로는 지우지 않는다
   { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.g g ON g.guild_id = r.owner WHERE r.scope = 'guild' AND (g.enabled = 0 OR g.deleted_at > r.created_at)` },
-  // 저장된 리캡은 보관 기간이 원본을 지우기 전에 남긴 것이라 보관 기간 장부로는 지우지 않는다
-  {
-    table: "saved_recaps",
-    rows: `SELECT r.rowid FROM saved_recaps r WHERE r.scope = 'user' AND (r.created_at < (SELECT deleted_at FROM temp.u u WHERE u.user_id = r.owner) OR EXISTS (SELECT 1 FROM temp.j j WHERE j.scope = 'user' AND j.owner = '*' AND r.created_at < j.before))`,
-  },
-  // 지운 계정: 삭제 요청 전에 기록을 시작한 개인 기록과 만든 개인 리캡(재가입 뒤의 것은 남긴다)
+  // 삭제한 계정: 삭제 요청 전에 기록을 시작한 개인 기록(재가입 뒤의 기록은 남긴다)
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.a a ON a.user_id = pp.user_id WHERE pp.recorded_from < a.before` },
-  { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.a a ON a.user_id = r.owner WHERE r.scope = 'user' AND r.created_at < a.before` },
 ];
 
 // 지운 계정이 고치거나 되돌린 곡 정보 수정: 행은 남기고 사용자 id 를 ERASED_EDITOR 로 바꾼다(삭제 요청 전의 것만). 사용자 id 칸과 그 시각 칸
@@ -73,11 +68,7 @@ const editorOf = ({ column, at }: { column: string; at: string }) => `EXISTS (SE
 const SHRUNK: ReadonlyArray<{ table: string; owner: string; allowed: string }> = [
   { table: "plays", owner: "guild_id", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'guild'" },
   { table: "personal_plays", owner: "user_id", allowed: "SELECT user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'user' UNION SELECT user_id FROM temp.a" },
-  {
-    table: "saved_recaps",
-    owner: "scope || ':' || owner",
-    allowed: "SELECT 'guild:' || guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT 'user:' || user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT 'user:' || owner FROM temp.j WHERE scope = 'user' UNION SELECT 'user:' || user_id FROM temp.a",
-  },
+  { table: "saved_recaps", owner: "owner", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL" },
 ];
 
 // 지울 근거를 임시 표에 싣는다(원본을 읽기 전용으로 연 연결에서도 임시 표는 만들 수 있다)
@@ -127,10 +118,8 @@ function strays(db: Database.Database): string[] {
                  LEFT JOIN (SELECT ${owner} AS k, COUNT(*) AS c FROM main.${table} GROUP BY k) n ON n.k = o.k
                  WHERE COALESCE(n.c, 0) < o.c AND o.k NOT IN (${allowed})`;
     // "모든 사람 초기화" 장부(owner *)가 있으면 개인 기록은 누구의 것이든 줄어들 수 있다
-    const everyone = table !== "plays" && db.prepare("SELECT 1 FROM temp.j WHERE scope = 'user' AND owner = '*'").get();
-    const found = db.prepare(sql).pluck().all() as string[];
-    if (!everyone) out.push(...found.map((k) => `${table}:${k}`));
-    else if (table === "saved_recaps") out.push(...found.filter((k) => !k.startsWith("user:")).map((k) => `${table}:${k}`));
+    if (table === "personal_plays" && db.prepare("SELECT 1 FROM temp.j WHERE scope = 'user' AND owner = '*'").get()) continue;
+    out.push(...(db.prepare(sql).pluck().all() as string[]).map((k) => `${table}:${k}`));
   }
   return out;
 }

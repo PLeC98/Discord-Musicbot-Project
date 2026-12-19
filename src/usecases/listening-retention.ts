@@ -66,53 +66,48 @@ const guildRetention = (guildId: string): Retention | null => {
 /** 한 번에 지우는 재생 수(봇 스레드를 오래 막지 않게 나눠 지운다) */
 const DROP_LIMIT = 500;
 
-/** 저장된 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교). 달별 합계가 없는 저장본이면 null */
-function savedMonths(scope: RecapScope, owner: string, year: number): Totals[] | null {
-  const saved = savedRecap(scope, owner, year);
+/** 저장된 서버 연간 리캡의 달별 합계(진행 중인 올해의 작년 비교). 달별 합계가 없는 저장본이면 null */
+function savedMonths(guildId: string, year: number): Totals[] | null {
+  const saved = savedRecap(guildId, year);
   return (saved ? cardOf(saved, "total")?.months : undefined) ?? null;
 }
 
-/** 저장된 연간 리캡의 합계(작년 비교). 없으면 null */
-function savedTotals(scope: RecapScope, owner: string, year: number): Totals | null {
-  const saved = savedRecap(scope, owner, year);
+/** 저장된 서버 연간 리캡의 합계(작년 비교). 없으면 null */
+function savedTotals(guildId: string, year: number): Totals | null {
+  const saved = savedRecap(guildId, year);
   const total = saved ? cardOf(saved, "total") : undefined;
   return total ? { heardMs: total.heardMs, plays: total.plays, days: total.days } : null;
 }
 
-// 저장할 그 해의 연간 리캡. 서버는 기록 당시 공개 채널의 재생만(보는 사람과 상관없이 같아야 한다), 사람은 모든 서버. 청취 기록 설정이 없는 사람은 null
-async function yearRecap(scope: RecapScope, owner: string, y: number, timeZone: string): Promise<Recap | null> {
+// 저장할 그해의 서버 연간 리캡. 기록 당시 공개 채널의 재생만 센다(보는 사람과 상관없이 같아야 한다)
+async function yearRecap(guildId: string, y: number, timeZone: string): Promise<Recap> {
   const clock = clockOf(timeZone);
   const period: RecapPeriod = { kind: "year", y };
   const [from, to] = recapRange(period, clock);
-  const range = { timeZone, from, to, period, previous: recapRange({ kind: "year", y: y - 1 }, clock), previousSaved: savedTotals(scope, owner, y - 1), keptSince: scope === "guild" ? listeningGuilds.keptSince(owner) : userSettings.keptSinceOf(owner), withMonths: true };
-  if (scope === "guild") {
-    const state = listeningGuilds.guildState(owner);
-    return (await queryRecap({ kind: "guild", guildId: owner, deletedAt: state.deletedAt, visibleChannels: [], existingChannels: [], channels: "public", ...range })).recap;
-  }
-  const setting = userSettings.listeningOf(owner);
-  if (!setting) return null;
-  return (await queryRecap({ kind: "user", userId: owner, deletedAt: setting.deletedAt, guildId: null, channels: "viewer", ...range })).recap;
+  const { deletedAt } = listeningGuilds.guildState(guildId);
+  const previous = recapRange({ kind: "year", y: y - 1 }, clock);
+  return (await queryRecap({ kind: "guild", guildId, deletedAt, visibleChannels: [], existingChannels: [], channels: "public", timeZone, from, to, period, previous, previousSaved: savedTotals(guildId, y - 1), keptSince: listeningGuilds.keptSince(guildId), withMonths: true })).recap;
 }
 
 // 서버(사람) 하나의 보관 기간이 지난 원본을 지운다. 보관 기간은 이번 달 1일에서 거슬러 센다(13개월이면 해가 바뀐 뒤에도 지난해가 통째로 남는다).
-// 원본을 처음 지우게 되는 해마다 연간 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외로 끝나 이번에는 지우지 않는다. 지운 재생 수
+// 서버는 원본을 처음 지우게 되는 해마다 연간 리캡을 먼저 계산해 저장하고, 계산이나 저장이 실패하면 예외를 던져 이번에는 지우지 않는다.
+// 개인 기록은 저장하지 않고 지운다. 지운 재생 수를 반환한다
 async function expireOne(scope: RecapScope, owner: string, months: number, timeZone: string, now: number): Promise<number> {
   const clock = clockOf(timeZone);
   const local = clock.local(now);
   const cutoff = clock.startOf(local.y, local.m - months, 1);
   const oldest = oldestBefore(scope, owner, cutoff);
   if (oldest === null) return 0;
-  const saved = new Set(savedYears(scope, owner));
-  for (let y = clock.local(oldest).y; y <= clock.local(cutoff - 1).y; y++) {
-    if (saved.has(y)) continue;
-    const recap = await yearRecap(scope, owner, y, timeZone);
-    // 계산하는 사이 해당 사용자가 기록 설정을 지웠으면(계정 삭제 등) 저장하지 않는다
-    if (scope === "user" && !userSettings.listeningOf(owner)) return 0;
-    if (recap) saveRecap(scope, owner, y, recap);
-  }
   // 그 앞에 기록이 있었으니 경계부터는 온전하다. 지우기 전에 적는다(지우는 도중에 리캡을 열어도 비교가 빠지지 않게)
-  if (scope === "guild") listeningGuilds.raiseKeptSince(owner, cutoff);
-  else userSettings.raiseKeptSince(owner, cutoff);
+  if (scope === "guild") {
+    const saved = new Set(savedYears(owner));
+    for (let y = clock.local(oldest).y; y <= clock.local(cutoff - 1).y; y++) if (!saved.has(y)) saveRecap(owner, y, await yearRecap(owner, y, timeZone));
+    listeningGuilds.raiseKeptSince(owner, cutoff);
+  } else {
+    // 앞선 서버와 사람을 정리하는 사이 해당 사용자가 기록 설정을 지웠으면(계정 삭제 등) 경계를 적지 않는다(적으면 설정 행이 다시 생긴다)
+    if (!userSettings.listeningOf(owner)) return 0;
+    userSettings.raiseKeptSince(owner, cutoff);
+  }
   let removed = 0;
   for (;;) {
     const n = dropBefore(scope, owner, cutoff, DROP_LIMIT);

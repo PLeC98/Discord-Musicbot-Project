@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/listening-retention.ts, src/store/listening-query-worker.ts: 보관 기간을 정해도 작년 비교의 합계는 무기한으로 둔 것과 같다(정리 경계가 비교 시작과 같은 2월, 원본이 지워진 달)
+// src/usecases/listening-retention.ts, src/store/listening-query-worker.ts: 보관 기간을 정해도 서버 리캡의 작년 비교 합계는 무기한으로 둔 것과 같다(정리 경계가 비교 시작과 같은 2월, 원본이 지워진 달).
+// 내 리캡은 저장본이 없어 작년 원본이 온전할 때만 무기한일 때와 같고, 그렇지 않으면 비교하지 않는다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -98,7 +99,7 @@ async function comparisons(guildId: string, userId: string, period: RecapPeriod,
   return { guild: beforeOf(g.recap), user: beforeOf(u.recap) };
 }
 
-test("2월(정리 경계 = 작년 기간 시작)과 원본이 지워진 달에도 작년 비교 합계가 무기한으로 둔 것과 같다", async () => {
+test("2월(정리 경계 = 작년 기간 시작)과 원본이 지워진 달에도 서버의 작년 비교 합계는 무기한으로 둔 것과 같고, 내 리캡은 작년 원본이 온전할 때만 같다", async () => {
   for (const [g, u, months] of OWNERS) {
     guilds.setTimeZone(g, "UTC");
     userSettings.setListening(u, { on: true, deletedAt: null });
@@ -106,6 +107,7 @@ test("2월(정리 경계 = 작년 기간 시작)과 원본이 지워진 달에�
     setGuildRetention({ guild: { id: g, name: "서버" }, member: { permissions: { has: () => true }, user: { tag: "t" } } as never }, months);
     setMyRetention(u, months);
   }
+  const seen = { same: 0, none: 0 };
   const steps = [Date.UTC(2026, 11, 15, 12), Date.UTC(2027, 0, 31, 12), Date.UTC(2027, 1, 1, 0, 30), Date.UTC(2027, 1, 15, 12), Date.UTC(2027, 1, 28, 12), Date.UTC(2027, 2, 1, 12), Date.UTC(2027, 6, 15, 12), Date.UTC(2028, 1, 15, 12), Date.UTC(2028, 2, 15, 12)];
   for (const now of steps) {
     fillTo(now);
@@ -116,10 +118,14 @@ test("2월(정리 경계 = 작년 기간 시작)과 원본이 지워진 달에�
       assert.ok(want.guild && want.user, `무기한은 비교가 있다 ${new Date(now).toISOString()} ${period.y}`);
       for (const [g, u, months] of OWNERS.slice(0, 2)) {
         const got = await comparisons(g, u, period, now);
-        assert.deepEqual(got, want, `${months}개월 ${new Date(now).toISOString()} ${period.y}년`);
+        const kept = userSettings.keptSinceOf(u);
+        const whole = kept === null || kept <= Date.UTC(period.y - 1, 0, 1);
+        seen[whole ? "same" : "none"]++;
+        assert.deepEqual(got, { guild: want.guild, user: whole ? want.user : null }, `${months}개월 ${new Date(now).toISOString()} ${period.y}년`);
       }
     }
   }
+  assert.ok(seen.same > 0 && seen.none > 0, "내 리캡의 비교가 있을 때와 없을 때를 모두 거친다");
 });
 
 // 해당 사용자에게만 [from, to) 동안 날마다 한 번 듣는 개인 기록

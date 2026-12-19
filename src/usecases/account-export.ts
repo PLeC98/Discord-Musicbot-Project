@@ -7,7 +7,6 @@
 
 import * as userSettings from "../store/user-settings.ts";
 import { queryExportPlays } from "../store/listening-query.ts";
-import { savedRecapsRaw } from "../store/listening-recaps.ts";
 import { requestedTracks } from "../store/player-sessions.ts";
 import { writeZip, type ZipEntry } from "../infra/zip.ts";
 
@@ -61,7 +60,6 @@ async function exportAccount(userId: string, { via, readme, devices = null, now 
         listening: listening && { on: listening.on, deletedAt: iso(listening.deletedAt), agreedAt: iso(userSettings.agreedAtOf(userId)) },
       },
       personalPlays: PLAYS_SLOT,
-      savedRecaps: savedRecapsRaw("user", userId).map((one) => ({ ...one, createdAt: iso(one.createdAt) })),
       queue: requestedTracks(userId),
       ...(devices ? { sessions: devices.map((one) => ({ ...one, signedInAt: iso(one.signedInAt), seenAt: iso(one.seenAt) })) } : {}),
     };

@@ -96,7 +96,7 @@ test("보관 기간이 지난 원본은 지우기 전에 그 해의 연간 리�
   const removed = await expireOld(now);
   assert.equal(removed, 480, "2025년 10월 1일 앞의 재생(2024년, 2025년 3월)을 지운다");
   assert.equal(count(), 240);
-  assert.deepEqual(recaps.savedYears("guild", "g2"), [2024, 2025]);
+  assert.deepEqual(recaps.savedYears("g2"), [2024, 2025]);
 
   const saved = await guildRecap({ id: "g2", channels: { cache: new Map() } } as never, { permissionsIn: () => ({ has: () => true }) } as never, { kind: "year", y: 2025 }, { now });
   assert.ok(saved.ok);
@@ -111,26 +111,45 @@ test("보관 기간이 지난 원본은 지우기 전에 그 해의 연간 리�
 
   guilds.setEnabled("g2", false);
   await purge();
-  assert.deepEqual(recaps.savedYears("guild", "g2"), [], "서버 기록을 끄면 저장본도 지운다");
+  assert.deepEqual(recaps.savedYears("g2"), [], "서버 기록을 끄면 저장본도 지운다");
 });
 
-test("내 기록의 보관 기간이 지난 원본은 연간 리캡을 저장한 뒤 지우고, 지워진 해는 저장본을 읽는다", async () => {
+test("내 기록의 보관 기간이 지난 원본은 저장하지 않고 지우고, 앞부분이 지워진 분기와 해는 내지 않으며, 작년과 비교하지 않는다", async () => {
   userSettings.setListening("u9", { on: true, deletedAt: null });
   userSettings.setTimeZone("u9", "UTC");
   const personalOf = (id: string, at: number) => ({ userId: "u9", playId: id, guildId: "g3", itemKey: "yt:mine", requestKey: null, kind: "track" as const, startedAt: at, endedAt: at + 200_000, recordedFrom: at, playedMs: 200_000, heardMs: 200_000, togetherMs: 0, audioLengthMs: 200_000, displayLengthMs: null, endPositionMs: 200_000, endReason: "finished" as const, addedVia: null, mine: false, extra: {} });
-  const at = (y: number, n: number) => Date.UTC(y, 5, 1 + n, 18);
+  // 2024년 6월 40개, 2025년 9월 5개, 2025년 11월 5개, 2026년 6월 200개(연간 리캡이 열리는 10시간 넘게)
+  const groups: Array<[string, number, number, number]> = [
+    ["y24", 2024, 5, 40],
+    ["sep25", 2025, 8, 5],
+    ["nov25", 2025, 10, 5],
+    ["y26", 2026, 5, 200],
+  ];
+  const plays = groups.flatMap(([name, y, m, n]) => Array.from({ length: n }, (_, i) => ({ id: `${name}-${i}`, at: Date.UTC(y, m, 1 + (i % 28), 18) })));
   listening.write({
     items: [{ key: "yt:mine", platform: "youtube", title: "내 곡", uploader: "채널", uploaderId: "UC9", thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: 0 }],
-    personal: [...Array.from({ length: 40 }, (_, n) => personalOf(`old-${n}`, at(2024, n % 28))), ...Array.from({ length: 10 }, (_, n) => personalOf(`new-${n}`, at(2026, n)))],
-    personalHours: [...Array.from({ length: 40 }, (_, n) => at(2024, n % 28)), ...Array.from({ length: 10 }, (_, n) => at(2026, n))].map((hour, i) => ({ userId: "u9", playId: i < 40 ? `old-${i}` : `new-${i - 40}`, hour, guildId: "g3", heardMs: 200_000, togetherMs: 0 })),
+    personal: plays.map((one) => personalOf(one.id, one.at)),
+    personalHours: plays.map((one) => ({ userId: "u9", playId: one.id, hour: one.at, guildId: "g3", heardMs: 200_000, togetherMs: 0 })),
   });
   assert.ok(setMyRetention("u9", 13).ok);
   const now = Date.UTC(2026, 10, 28);
-  assert.equal(await expireOld(now), 40, "2025년 10월 1일 앞의 내 재생(2024년)을 지운다");
-  assert.deepEqual(recaps.savedYears("user", "u9"), [2024, 2025], "기록이 없던 해도 지우는 범위 안이면 저장한다");
+  assert.equal(await expireOld(now), 45, "2025년 10월 1일 앞의 내 재생(2024년, 2025년 9월)을 지운다");
+  assert.equal(userSettings.keptSinceOf("u9"), Date.UTC(2025, 9, 1));
+  const { listeningDb } = await import("../../src/store/listening-db.ts");
+  assert.equal(listeningDb.get().prepare("SELECT COUNT(*) FROM saved_recaps WHERE owner = 'u9'").pluck().get(), 0, "개인 연간 리캡은 저장하지 않는다");
 
-  const saved = await userRecap("u9", { kind: "year", y: 2024 }, now);
-  assert.ok(saved.ok);
-  assert.equal(saved.recap.heardMs, 40 * 200_000, "지워진 해는 저장본");
+  const gone = await userRecap("u9", { kind: "year", y: 2025 }, now);
+  assert.ok(gone.ok);
+  assert.ok(!gone.available.includes("year:2025") && !gone.available.includes("year:2024"), "앞부분이 지워진 해는 고를 수 없다");
+  assert.ok(gone.available.includes("quarter:2025-4") && gone.available.includes("month:2025-11") && gone.available.includes("year:2026"));
+  assert.equal(gone.recap.heardMs, 0, "앞부분이 지워진 해를 직접 열어도 남은 달만으로 계산하지 않는다");
+  const thisYear = await userRecap("u9", { kind: "year", y: 2026 }, now);
+  assert.ok(thisYear.ok);
+  assert.equal(thisYear.recap.heardMs, 200 * 200_000);
+  assert.ok(cardOf(thisYear.recap, "total"));
+  assert.equal(cardOf(thisYear.recap, "total")?.before, null, "작년 원본이 지워졌으면 진행 중인 해는 작년과 비교하지 않는다");
+  const ended = await userRecap("u9", { kind: "year", y: 2026 }, Date.UTC(2027, 0, 5));
+  assert.ok(ended.ok && cardOf(ended.recap, "total"));
+  assert.equal(cardOf(ended.recap, "total")?.before, null, "작년 원본이 지워졌으면 끝난 해도 작년과 비교하지 않는다");
   assert.equal(await expireOld(now), 0, "다시 돌려도 지울 것이 없다");
 });

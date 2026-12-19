@@ -122,19 +122,19 @@ async function myMatches(userId: string, filter: HistoryFilter, guildId: string 
   }
 }
 
-// 저장된 연간 리캡에서 그 해에 남은 재생이 없게 된 재생 항목의 줄을 뺀다(원본이 지워진 해는 다시 계산할 수 없다)
-function scrubSaved(scope: RecapScope, owner: string, rows: Deleted[], timeZone: string) {
-  const clock = clockOf(timeZone);
-  for (const y of savedYears(scope, owner)) {
+// 저장된 서버 연간 리캡에서 그해에 남은 재생이 없게 된 재생 항목의 줄을 뺀다(원본이 지워진 해는 다시 계산할 수 없다)
+function scrubSaved(guildId: string, rows: Deleted[]) {
+  const clock = clockOf(guildTimeZone(guildId));
+  for (const y of savedYears(guildId)) {
     const [from, to] = recapRange({ kind: "year", y }, clock);
     const keys = new Set(rows.filter((r) => r.startedAt >= from && r.startedAt < to).map((r) => r.itemKey));
-    const gone = new Set([...keys].filter((key) => !heardItem(scope, owner, key, from, to)));
-    const recap = gone.size ? savedRecap(scope, owner, y) : null;
-    if (recap) saveRecap(scope, owner, y, withoutItems(recap, gone));
+    const gone = new Set([...keys].filter((key) => !heardItem("guild", guildId, key, from, to)));
+    const recap = gone.size ? savedRecap(guildId, y) : null;
+    if (recap) saveRecap(guildId, y, withoutItems(recap, gone));
   }
 }
 
-// 나눠 지우고 지운 재생을 정리한다: 기록기의 쓰지 못한 행, 저장된 리캡, 계산해 둔 리캡, 쓰이지 않게 된 재생 항목
+// 나눠 지우고 지운 재생을 정리한다: 기록기의 쓰지 못한 행, 저장된 서버 리캡, 계산해 둔 리캡, 쓰이지 않게 된 재생 항목
 async function remove(scope: RecapScope, owner: string, rows: Deleted[], drop: (ids: string[]) => number): Promise<number> {
   let deleted = 0;
   for (let at = 0; at < rows.length; at += STEP) {
@@ -142,7 +142,7 @@ async function remove(scope: RecapScope, owner: string, rows: Deleted[], drop: (
     deleted += drop(rows.slice(at, at + STEP).map((r) => r.id));
   }
   forgetDeleted(new Set(rows.map((r) => r.id)), scope === "user" ? owner : null);
-  scrubSaved(scope, owner, rows, scope === "guild" ? guildTimeZone(owner) : userTimeZone(owner));
+  if (scope === "guild") scrubSaved(owner, rows);
   listening.historyDeleted();
   void purge();
   return deleted;

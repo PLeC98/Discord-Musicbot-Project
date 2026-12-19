@@ -21,7 +21,7 @@
       <BaseButton variant="text" size="sm" :disabled="busy" @click="saveIncognito(null)">{{ text.shell.incognito.end }}</BaseButton>
     </p>
     <TimeZoneSelect v-if="mine" class="mt-3" :model-value="mine.timeZone" :default-zone="mine.defaultTimeZone" :disabled="busy" @update:model-value="saveZone" />
-    <RetentionSelect v-if="mine" class="mt-3" :model-value="mine.retention" :disabled="busy" @update:model-value="pickRetention" />
+    <RetentionSelect v-if="mine" class="mt-3" :model-value="mine.retention" :note="R.note" :disabled="busy" @update:model-value="pickRetention" />
     <ConfirmDialog :model-value="shrinkTo !== null" icon="delete" :title="R.confirmTitle" :body="R.confirmBody(shrinkTo ?? 0)" :confirm-label="R.confirmOk" :busy="busy" @update:model-value="(open) => !open && (shrinkTo = null)" @confirm="saveRetention(shrinkTo)" />
     <ConfirmDialog v-model="agreeing" icon="person" tone="primary" :title="A.onTitle" :body="A.onConfirm" :confirm-label="A.onAgree" :busy="busy" @confirm="agree" />
     <ConfirmDialog v-model="asking" icon="delete" :title="T.confirmTitle" :body="T.confirmBody" :confirm-label="T.confirmDelete" :busy="busy" @confirm="remove" />

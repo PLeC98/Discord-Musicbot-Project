@@ -102,7 +102,7 @@ test("미리 보기: 이름 조회의 세 경우와 지금 DB 에 남은 것(언
   putPersonal(FOUND, "b");
   const found = await post("lookup", { userId: FOUND });
   const { retention, ...rest } = found.json;
-  assert.deepEqual(rest, { userId: FOUND, name: "찾은사람", avatar: "https://cdn.discordapp.com/avatars/x.png", lookup: "found", settings: true, personalPlays: 2, savedRecaps: 0, queueRows: 0, pending: false, sessions: 0 });
+  assert.deepEqual(rest, { userId: FOUND, name: "찾은사람", avatar: "https://cdn.discordapp.com/avatars/x.png", lookup: "found", settings: true, personalPlays: 2, queueRows: 0, pending: false, sessions: 0 });
   assert.deepEqual(Object.keys(retention as object).sort(), ["auditDays", "copyDays", "erasureMonths", "logDays", "logFile", "tombstoneDays"], "삭제 통보에 적을 보관 기간");
   assert.ok(fetched.includes(`${FOUND}:true:false`));
   const missing = await post("lookup", { userId: MISSING });
@@ -121,7 +121,7 @@ test("삭제: 최근 로그인만, 자기 자신은 거절, 본인 삭제와 같
 
   const done = await post("erase", { userId: FOUND });
   assert.equal(done.status, 200);
-  assert.deepEqual(done.json.counts, { personalPlays: 2, savedRecaps: 0, queueRows: 0, sessions: 0 });
+  assert.deepEqual(done.json.counts, { personalPlays: 2, queueRows: 0, sessions: 0 });
   assert.deepEqual(ended, [FOUND]);
   assert.equal(userSettings.hasSettings(FOUND), false);
   assert.equal(accountErasures.pending(accountErasures.liveDir()).find((one) => one.userId === FOUND)?.via, "operator");
@@ -131,7 +131,7 @@ test("삭제: 최근 로그인만, 자기 자신은 거절, 본인 삭제와 같
 
 test("지금 DB 에 남은 것이 없는 id 도 지울 수 있다(스냅샷 사본에 남았을 수 있다)", async () => {
   const done = await post("erase", { userId: MISSING });
-  assert.deepEqual([done.status, done.json.counts], [200, { personalPlays: 0, savedRecaps: 0, queueRows: 0, sessions: 0 }]);
+  assert.deepEqual([done.status, done.json.counts], [200, { personalPlays: 0, queueRows: 0, sessions: 0 }]);
   assert.ok(accountErasures.isPending(accountErasures.liveDir(), MISSING));
 });
 
