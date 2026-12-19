@@ -45,9 +45,10 @@
             <button v-if="sharesAt(peek.at, peekBeat)" type="button" tabindex="-1" aria-hidden="true" :class="{ 'on-hero': viewAt(peek.at, peekBeat).layout === 'hero' }" class="share-button absolute z-30 bottom-2 left-(--foot-x) -translate-x-1/2 h-12 px-5 rounded-full flex items-center gap-2 text-sm font-semibold motion-press"><Icon name="ios_share" :size="20" />{{ F.share.open }}</button>
           </StagePage>
           <div v-else-if="peek" class="absolute inset-0 pointer-events-none bg-primary-container" :class="{ settle: !dragging }" :style="[coverVars, peekStyle]"></div>
-          <!-- 표지와 요약은 페이지, 그 사이 장면은 장 하나(StagePage). 장면이 바뀌면 두 장이 겹쳐 넘어간다 -->
+          <!-- 표지와 요약은 페이지, 그 사이 장면은 장 하나(StagePage). 장면이 바뀌면 두 장이 겹쳐 넘어간다.
+               페이지는 표지 색을 직접 둔다. 무대에서 물려받으면 장면으로 넘어가는 순간 무대가 장면 색으로 바뀌면서 물러나는 페이지의 색도 함께 바뀐다 -->
           <Transition :css="false" @enter="pageIn" @leave="pageOut">
-            <div v-if="!onStage" :key="`page-${pageKey}-${index}`" class="absolute inset-0 overflow-hidden bg-primary-container text-on-primary-container" :style="dragStyle" :data-tease-in="teaseIn || undefined" :data-in="landed || undefined">
+            <div v-if="!onStage" :key="`page-${pageKey}-${index}`" class="absolute inset-0 overflow-hidden bg-primary-container text-on-primary-container" :style="[coverVars, dragStyle]" :data-tease-in="teaseIn || undefined" :data-in="landed || undefined">
               <RecapStoryCover
                 v-if="scene.kind === 'cover'"
                 :style="fitStyle"
