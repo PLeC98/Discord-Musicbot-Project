@@ -53,6 +53,6 @@ test("상위 곡: 지난 순위표가 없었는지, 나왔는데 겹치는 곡�
   assert.match(jokeFor(["re", "re", "new", null, null], false), /^지난달엔 순위표가 없었어요/, "앞 순위표에 든 곡(RE)이 있어도 지난달 순위표는 없었다");
   assert.match(jokeFor([null, null, null, null, null], true), /^5곡 모두 지난 순위표에 없던 곡이에요/, "처음인지 모르는 곡도 지난 순위표 밖이다");
   assert.match(jokeFor([1, "re", "new", 0, -2], true), /^다섯 곡 중 두 곡이 지난 순위표 밖에서 올라왔어요/);
-  assert.match(jokeFor([1, -1, 0], true), /자리만 바꿨어요/);
+  assert.match(jokeFor([1, -1, 0], true), /자리만 바꿔 앉았네요/);
   assert.equal(jokeFor([null, null, null], null), "", "보관 기간 정리로 지난 순위표를 모르면 말하지 않는다");
 });

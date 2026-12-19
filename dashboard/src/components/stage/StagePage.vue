@@ -372,7 +372,6 @@ const plateSearch = computed(() => {
   const p = plateOf(a, pic);
   return { search: f.search, pic, plate: { x: a.x + (a.w - p.w) / 2, y: a.y + (a.h - p.h) / 2, w: p.w, h: p.h }, r: p.r };
 });
-// 찾기의 딸깍(지금 보는 장이 움직일 때만)
 // 되감기가 첫 곡에 선 칸. 다음 박자의 판이나 구멍을 채운 그림이 처음 놓일 때 이 칸에서 자라 나오고, 그 뒤로는 비운다
 const grownFrom = ref<(Box & { r: number }) | null>(null);
 watch(beat, () => (grownFrom.value = null), { flush: "post" });

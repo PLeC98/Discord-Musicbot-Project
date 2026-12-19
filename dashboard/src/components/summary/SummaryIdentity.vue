@@ -49,7 +49,7 @@ const SC = text.recapStory.summary;
 
 /**
  * face: 프로필 이미지(내 아바타나 서버 아이콘), guild: 서버 리캡(이미지가 없을 때의 아이콘), stats: 숫자 칸(최대 넷), habit: 듣는 습관 장면의 띠 문구와 이름(없으면 null),
- * personality: 듣는 성향(habit이 없을 때 큰 글). 나머지는 SummaryFrame과 같다
+ * personality: 청취 성향(habit이 없을 때 큰 글). 나머지는 SummaryFrame과 같다
  */
 const props = defineProps<{ face: string | null; guild: boolean; stats: IdentityStat[]; habit: { label: string; name: string } | null; personality: string | null; paint: CardPaint; title: string; when: string; ongoing: boolean; brand: string | null; brandArt: string | null; play: boolean }>();
 

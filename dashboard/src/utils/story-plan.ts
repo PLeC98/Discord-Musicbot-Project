@@ -56,7 +56,7 @@ export type StoryScene = { art: string | null; tintKey: string; clip: string | n
   | { kind: "once"; count: number; entries: RecapEntry[] }
   /** 새로 만난 가수 */
   | { kind: "met"; entries: RecapEntry[] }
-  /** 듣는 성향과 그 재료. type even: 두드러진 쪽이 없다, metrics: 있는 재료만 */
+  /** 청취 성향과 그 재료. type even: 두드러진 쪽이 없다, metrics: 있는 재료만 */
   | { kind: "place"; type: Leaning | "even"; metrics: Partial<Record<Leaning, number>> }
   /** 멀어진 가수. rank: 지난 기간 순위 */
   | { kind: "faded"; entries: Array<{ title: string; rank: number }> }

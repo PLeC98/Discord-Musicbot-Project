@@ -43,7 +43,7 @@ const panel = () => ({
   /** 재생 중 패널 맨 아래의 새 리캡 알림. list는 readyTitle과 같고, command는 /recap 명령 멘션 */
   ready: (list: readonly RecapPeriod[], command: string) => `${readyTitle(list)}! ${command}을 입력해 보세요`,
   more: "대시보드에서 보기",
-  imageAlt: "리캡 이미지: 기간, 1위 곡과 앨범 아트, 청취 시간, 가장 많이 들은 장르, 듣는 성향",
+  imageAlt: "리캡 이미지: 기간, 1위 곡과 앨범 아트, 청취 시간, 가장 많이 들은 장르, 청취 성향",
   listAlt: "리캡 이미지: 많이 들은 곡과 가수",
 });
 

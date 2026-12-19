@@ -422,7 +422,7 @@ function mixtapeCopy(s: Scene<"mixtape">, env: At): Copy {
             : outside === 1
               ? "지난 순위표에 없던 곡은 하나, 나머지는 낯익은 곡이에요."
               : moved
-                ? `지난번과 같은 ${KO_TIMES[s.entries.length]} 곡인데 자리만 바꿨어요.`
+                ? `지난번과 같은 ${KO_TIMES[s.entries.length]} 곡인데 자리만 바꿔 앉았네요.`
                 : `순서까지 지난번 그대로예요. ${ctx.guild ? "한결같은 서버네요." : "한결같으시네요."}`;
   return { tab: `${N}의 상위 곡`, head: `Top ${s.entries.length}`, lines: [], joke };
 }
@@ -459,7 +459,7 @@ const COPIES: { [K in StoryScene["kind"]]: (s: Scene<K>, env: At) => Copy } = {
   mixtape: mixtapeCopy,
 };
 
-// 듣는 성향은 그달의 세계 하나에 빗댄 전표로 보인다(편의점 영수증, 라디오 편성표, 헬스장 운동 일지). 세계는 기간마다 돌아간다.
+// 청취 성향은 그달의 세계 하나에 빗댄 전표로 보인다(편의점 영수증, 라디오 편성표, 헬스장 운동 일지). 세계는 기간마다 돌아간다.
 // 이름표와 장난은 그 세계의 말로, 수가 무엇을 센 것인지는 전표 줄의 작은 글이 말한다(글 판에 같은 수를 또 쓰지 않는다)
 type World = "store" | "radio" | "gym";
 const WORLDS: World[] = ["store", "radio", "gym"];
@@ -564,7 +564,7 @@ const WORLD: Record<World, WorldText> = {
 const MEANS: Record<Leaning, string> = { repeat: "상위 다섯 곡 재생", discover: "처음 듣는 곡 재생", night: "밤 11시 넘어 들은 시간", together: "누군가와 같이 들은 시간", dj: "같이 들을 때 내 선곡" };
 const worldOf = (ctx: CopyContext) => WORLD[WORLDS[ctx.index % WORLDS.length]!];
 
-/** 듣는 성향 장면의 전표. 줄은 값이 큰 차례로 넷까지(0%는 뺀다), lead는 고른 성향(even이면 없다) */
+/** 청취 성향 장면의 전표. 줄은 값이 큰 차례로 넷까지(0%는 뺀다), lead는 고른 성향(even이면 없다) */
 export function slipOf(type: Leaning | "even", metrics: Partial<Record<Leaning, number>>, ctx: CopyContext) {
   const w = worldOf(ctx);
   const rows = (Object.entries(metrics) as Array<[Leaning, number]>)
@@ -700,7 +700,7 @@ export const summary = {
   /** 장르 줄의 이름 아래: 그 장르에서 가장 오래 들은 곡 */
   genreSong: (title: string) => `대표곡 ${title}`,
   /** 정체성 카드의 큰 글 위 띠(듣는 습관 장면이 없을 때) */
-  leaning: "듣는 성향",
+  leaning: "청취 성향",
   /** 정체성 카드 숫자 칸의 라벨, 단위 */
   stats: {
     era: { label: "음악 나이", unit: "년생" },
@@ -777,7 +777,7 @@ export const frame = {
     channels: "채널",
     once: "한 번만 들은 곡",
     met: "새로 만난 가수",
-    place: "듣는 성향",
+    place: "청취 성향",
     faded: "멀어진 가수",
     corner: { longest: "가장 오래 들은 곡", returned: "다시 돌아온 곡" },
     pack: "가수",

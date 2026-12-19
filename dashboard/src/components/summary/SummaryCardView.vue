@@ -27,7 +27,7 @@ import { text } from "../../text/index.ts";
  */
 const props = defineProps<{ card: SummaryCard; seed: number; recap: Recap; scope: "guild" | "me"; name: string | null; recapPeriod: RecapPeriod; ongoing: boolean; scheme: StoryScheme; cardStyle: CardStyle; brand: string | null; brandArt: string | null; habit: { label: string; name: string } | null; play: boolean }>();
 
-// 새 카드의 머리(결산 카드와 같은 누구 띠와 기간)와 듣는 성향(듣는 습관 장면이 없을 때)
+// 새 카드의 머리(결산 카드와 같은 누구 띠와 기간)와 청취 성향(듣는 습관 장면이 없을 때)
 const cardTitle = computed(() => text.bot.recapCard.title(props.scope, props.name, null));
 const cardWhen = computed(() => {
   const p = props.recapPeriod;

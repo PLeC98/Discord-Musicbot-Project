@@ -51,7 +51,7 @@ const DAWN_HOURS = new Set([0, 1, 2, 3, 4, 5]);
 const MILESTONES = { plays: [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000], hours: [10, 25, 50, 100, 250, 500, 1000, 2500], songs: [50, 100, 250, 500, 1000, 2500, 5000] } as const;
 
 /**
- * 듣는 성향의 재료와 기준. 재료마다 기준을 넘은 것 중 기준 대비 가장 큰 것이 성향이고, 넘은 것이 없으면 even.
+ * 청취 성향의 재료와 기준. 재료마다 기준을 넘은 것 중 기준 대비 가장 큰 것이 성향이고, 넘은 것이 없으면 even.
  * night: 23 ~ 4시에 들은 비율, repeat: 상위 5곡의 재생 비율, discover: 새로 들은 곡의 재생 비율(기록이 NEW_HISTORY 만큼 앞서부터 없으면 계산하지 않는다),
  * together: 같이 들은 비율, dj: 함께 들은 시간 중 내가 넣은 곡의 비율(내 리캡만, 함께 들은 시간이 TOGETHER_MS 이상일 때. 혼자 들으면 모두 내가 넣은 곡이라 재지 않는다).
  * 기준은 듣는 모습이 다른 합성 청취 기록에서 유형마다 맞는 성향이 나오고 한 성향에 몰리지 않는 값이다
@@ -331,7 +331,7 @@ function habitsChapter(at: At): RecapChapter {
   return { kind: "habits", cards: cards.filter(present) };
 }
 
-// 듣는 성향의 재료를 계산하고, 기준 대비 가장 크게 넘은 것을 고른다. value는 고른 성향의 재료 값(근거로 표시한다)
+// 청취 성향의 재료를 계산하고, 기준 대비 가장 크게 넘은 것을 고른다. value는 고른 성향의 재료 값(근거로 표시한다)
 function personalityCard({ input, stats, valid, hours }: At): RecapCard {
   const heardMs = stats.summary.heardMs;
   const night = stats.weekHours.reduce((sum, ms, i) => sum + (NIGHT_HOURS.has(i % 24) ? ms : 0), 0) / heardMs;
