@@ -56,7 +56,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <SingleSelect v-if="models.length && !manualModel" class="flex-1 min-w-40" :model-value="draft.model ?? ''" :options="modelChoices.map((one) => ({ value: one.id, label: one.label }))" :panel-min-width="MODEL_PANEL_MIN" @update:model-value="pickModel" />
             <input v-else :value="draft.model" :placeholder="TM.modelPlaceholder" :class="[FIELD, 'flex-1 min-w-40']" @input="draft.model = valueOf($event)" @change="rememberModel(draft.provider, draft.model)" />
-            <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="loadingModels || refreshing" :aria-label="TM.refreshList" v-tooltip="TM.refreshList" @click="refreshList()"><Icon name="refresh" :size="20" :class="(loadingModels || refreshing) && 'animate-spin'" /></button>
+            <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="loadingModels || refreshing" :label="TM.refreshList" @click="refreshList()" />
             <label class="flex items-center gap-2 cursor-pointer shrink-0" v-tooltip="models.length ? '' : TM.manualTip">
               <span class="text-sm" :class="models.length ? 'text-on-surface' : 'text-on-surface-variant'">{{ TM.manual }}</span>
               <BaseSwitch v-model="manualModel" :disabled="!models.length" />
@@ -155,6 +155,7 @@ import CollapseTransition from "./CollapseTransition.vue";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
+import RefreshButton from "./RefreshButton.vue";
 import NumberInput from "./NumberInput.vue";
 import ChipInput from "./ChipInput.vue";
 import SingleSelect from "./SingleSelect.vue";

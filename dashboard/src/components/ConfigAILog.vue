@@ -9,7 +9,7 @@
   <BaseCard icon="history" :title="T.title">
     <template #actions>
       <span class="flex items-center gap-1 text-xs text-on-surface-variant" v-tooltip="connected ? '' : T.liveOff"><span class="size-2 rounded-full" :class="connected ? 'bg-(--ok-ink)' : 'bg-outline'"></span>{{ T.live }}</span>
-      <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="loading" :aria-label="T.refresh" v-tooltip="T.refresh" @click="reload()"><Icon name="refresh" :size="20" :class="loading && 'animate-spin'" /></button>
+      <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="loading" :label="T.refresh" @click="reload()" />
       <button type="button" :class="[ICON_BTN, 'size-8']" class="hover:text-error" :disabled="!total || clearing" :aria-label="T.clear" v-tooltip="T.clear" @click="asking = true"><Icon name="delete_sweep" :size="20" /></button>
     </template>
     <div class="@container/log flex flex-col gap-3">
@@ -108,6 +108,7 @@ import CollapseTransition from "./CollapseTransition.vue";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
+import RefreshButton from "./RefreshButton.vue";
 import NoticeBox from "./NoticeBox.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import SearchInput from "./SearchInput.vue";

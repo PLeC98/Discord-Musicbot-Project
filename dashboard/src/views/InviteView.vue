@@ -9,9 +9,7 @@
         <h1 class="text-xl md:text-lg font-semibold">{{ T.title }}</h1>
         <span v-if="list?.state === 'ready'" class="text-sm text-on-surface-variant nums">{{ T.count(list.guilds.length) }}</span>
       </div>
-      <button v-if="list?.state !== 'relogin'" type="button" :class="iconButton(40)" v-tooltip="T.refresh" :aria-label="T.refresh" :disabled="loading" @click="load(true)">
-        <Icon name="refresh" :size="22" :class="loading ? 'animate-spin' : ''" />
-      </button>
+      <RefreshButton v-if="list?.state !== 'relogin'" :button-class="iconButton(40)" :loading="loading" :label="T.refresh" :icon-size="22" :indicator="28" @click="load(true)" />
     </header>
 
     <div v-if="!list && loading" class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
@@ -59,6 +57,7 @@ import { useUserStore } from "../stores/user.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { onSignedIn, openLoginWindow } from "../composables/session.ts";
 import Icon from "../components/BaseIcon.vue";
+import RefreshButton from "../components/RefreshButton.vue";
 import GuildAvatar from "../components/GuildAvatar.vue";
 import { text } from "../text/index.ts";
 const T = text.invite;

@@ -11,7 +11,7 @@
       <span class="text-xs text-on-surface-variant mx-1">{{ G.tableLabel }}</span>
       <SingleSelect :model-value="grid.table.value" :options="tableOptions" small class="w-32" @update:model-value="grid.switchTable($event as Tb)" />
       <span class="mx-1 h-5 w-px bg-outline-variant"></span>
-      <button type="button" :class="[ICON_BTN, 'size-8']" :aria-label="G.tools.refresh" v-tooltip="G.tools.refresh" @click="grid.reload()"><Icon name="refresh" :size="18" :class="grid.loading.value && 'animate-spin'" /></button>
+      <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="grid.loading.value" :label="G.tools.refresh" :icon-size="18" @click="grid.reload()" />
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!grid.hasFilters.value" :aria-label="G.tools.clearFilters" v-tooltip="G.tools.clearFilters" @click="grid.clearFilters()"><Icon name="filter_list_off" :size="18" /></button>
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!grid.sort.value.length" :aria-label="G.tools.clearSort" v-tooltip="G.tools.clearSort" @click="grid.setSort([])"><Icon name="mobiledata_off" :size="18" /></button>
       <span class="mx-1 h-5 w-px bg-outline-variant"></span>
@@ -147,6 +147,7 @@
 <script setup lang="ts" generic="Tb extends string, R">
 import { computed } from "vue";
 import Icon from "../components/BaseIcon.vue";
+import RefreshButton from "../components/RefreshButton.vue";
 import SingleSelect from "../components/SingleSelect.vue";
 import SearchInput from "../components/SearchInput.vue";
 import { FIELD } from "../utils/field.ts";
