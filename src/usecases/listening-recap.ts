@@ -48,14 +48,22 @@ function cutOff(p: RecapPeriod, clock: Clock, kept: number | null, since: number
   return kept !== null && kept >= (since ?? 0) && recapRange(p, clock)[0] < kept;
 }
 
+function dropCut(keys: Set<string>, clock: Clock, kept: number | null, since: number | null) {
+  for (const key of keys) {
+    const p = parseRecap(key);
+    if (p && cutOff(p, clock, kept, since)) keys.delete(key);
+  }
+}
+
 /** 보관 기간 정리로 이보다 앞의 기록이 지워진 경계 시각. 지운 적 없으면 null */
 const keptOf = (scope: "guild" | "user", owner: string): number | null => (scope === "guild" ? keptSince(owner) : userSettings.keptSinceOf(owner));
 
 /**
  * 기록이 있는 기간의 키: 가장 이른 기록(마지막 삭제 뒤)의 달부터 이번 달까지 달마다 들은 재생이 있는지 보고, 분기와 해는 그 달로 정한다.
- * 보관 기간 정리로 앞부분이 지워진 분기와 해는 빼고, 서버는 원본을 지운 해라도 저장된 연간 리캡이 있으면 넣는다
+ * 서버는 원본을 지운 해라도 저장된 연간 리캡이 있으면 넣는다. whole: 리캡의 기간 메뉴. 보관 기간 정리로 앞부분이 지워진 분기와 해를 빼고,
+ * 저장된 연간 리캡은 읽을 수 있는 것만 넣는다(통계는 남은 기록을 그대로 보여 준다)
  */
-function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, since }: { timeZone: string; now: number; since: number | null }): Set<string> {
+function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, since, whole = false }: { timeZone: string; now: number; since: number | null; whole?: boolean }): Set<string> {
   const clock = clockOf(timeZone);
   const oldest = oldestBefore(scope, owner, now + 1);
   const months: RecapPeriod[] = [];
@@ -70,12 +78,8 @@ function availableOf(scope: "guild" | "user", owner: string, { timeZone, now, si
     }
   }
   const out = recapKeysOfMonths(months);
-  const kept = keptOf(scope, owner);
-  for (const key of out) {
-    const p = parseRecap(key);
-    if (p && cutOff(p, clock, kept, since)) out.delete(key);
-  }
-  if (scope === "guild") for (const y of savedYears(owner)) out.add(recapKey({ kind: "year", y }));
+  if (whole) dropCut(out, clock, keptOf(scope, owner), since);
+  if (scope === "guild") for (const y of savedYears(owner)) if (!whole || savedRecap(owner, y)) out.add(recapKey({ kind: "year", y }));
   return out;
 }
 
@@ -123,7 +127,7 @@ async function audienceOf(guild: Guild, postTo: GuildBasedChannel): Promise<stri
 async function guildRecap(guild: Guild, viewer: Viewer, period: RecapPeriod | null, { postTo = null, now = Date.now(), extras = false }: { postTo?: GuildBasedChannel | null; now?: number; extras?: boolean } = {}): Promise<RecapResult> {
   const timeZone = guildTimeZone(guild.id);
   const state = guildState(guild.id);
-  const available = state.enabled ? availableOf("guild", guild.id, { timeZone, now, since: state.deletedAt }) : new Set<string>();
+  const available = state.enabled ? availableOf("guild", guild.id, { timeZone, now, since: state.deletedAt, whole: true }) : new Set<string>();
   const r = rangeOf(period, timeZone, now, available);
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, available: [...available], extras: null, songKeys: {} };
   if (!state.enabled) return { ok: true, ...base, recording: false, recap: empty(r, false) };
@@ -181,7 +185,7 @@ async function guildRecapOpened(guild: Guild, viewer: Viewer, period: RecapPerio
 async function userRecap(userId: string, period: RecapPeriod | null, now = Date.now(), client: Client | null = null): Promise<RecapResult> {
   const timeZone = userTimeZone(userId);
   const setting = personalState(userId).kind === "off" ? null : userSettings.listeningOf(userId);
-  const available = setting ? availableOf("user", userId, { timeZone, now, since: setting.deletedAt }) : new Set<string>();
+  const available = setting ? availableOf("user", userId, { timeZone, now, since: setting.deletedAt, whole: true }) : new Set<string>();
   const r = rangeOf(period, timeZone, now, available);
   const base = { period: r.period, timeZone, from: r.from, to: r.to, ongoing: r.ongoing, available: [...available], extras: null, songKeys: {} };
   if (!setting) return { ok: true, ...base, recording: false, recap: empty(r, true) };
