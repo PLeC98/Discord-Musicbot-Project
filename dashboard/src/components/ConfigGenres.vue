@@ -12,7 +12,7 @@
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
       <!-- 장르 목록. 2열이면 내려도 제자리에 붙어 있고, 길면 그 안에서 스크롤된다 -->
-      <BaseCard v-if="showList" icon="library_music" :title="T.listTitle(rows.length, SELECT_MAX)" :class="listCardClass">
+      <BaseCard v-if="showList" icon="library_music" :title="T.listTitle(ready ? rows.length : null, SELECT_MAX)" :class="listCardClass">
         <template #actions>
           <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="rows.length >= SELECT_MAX" :aria-label="T.addGenre" v-tooltip="rows.length >= SELECT_MAX ? T.atMost(SELECT_MAX) : text.common.add" @click="addRow"><Icon name="add" :size="20" /></button>
           <!-- 기본값, 장르 파일은 편집기에 불러오기만 한다(저장 바에서 저장하거나 되돌린다) -->
@@ -40,7 +40,13 @@
             <Icon name="chevron_right" :size="20" class="shrink-0 -mr-1" :class="!globalOn && 'text-on-surface-variant'" />
           </div>
           <div class="h-px my-1 mx-3 bg-outline-variant/40" />
-          <div v-for="(row, i) in rows" :key="row.key" role="button" tabindex="0" :class="[LIST_ROW, isOn(i) && SELECT_ROW_ON]" :aria-current="isOn(i) ? 'true' : undefined" data-reorder @click="select(i)" @keydown.enter="select(i)">
+          <!-- 처음 읽는 동안은 장르 없음 대신 뼈대 -->
+          <div v-if="!ready" role="progressbar" :aria-label="text.common.loading">
+            <template v-if="skeletonShown">
+              <div v-for="i in 4" :key="i" class="flex items-center gap-3 h-12 pl-1 pr-3"><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
+            </template>
+          </div>
+          <div v-for="(row, i) in ready ? rows : []" :key="row.key" role="button" tabindex="0" :class="[LIST_ROW, isOn(i) && SELECT_ROW_ON]" :aria-current="isOn(i) ? 'true' : undefined" data-reorder @click="select(i)" @keydown.enter="select(i)">
             <span class="shrink-0 flex touch-none cursor-grab active:cursor-grabbing" :class="isOn(i) ? '' : 'text-outline'" v-tooltip="T.dragToReorder" @pointerdown="startDrag($event, i)" @click.stop><Icon name="drag_indicator" :size="20" /></span>
             <EmojiGlyph v-if="row.emoji" :char="row.emoji" :size="24" class="shrink-0" />
             <Icon v-else name="music_note" :size="24" class="shrink-0" :class="!isOn(i) && 'text-on-surface-variant'" />
@@ -50,14 +56,17 @@
             <span class="shrink-0 text-xs nums" :class="!isOn(i) && 'text-on-surface-variant'">{{ T.sourceCount(row.sources.length) }}</span>
             <Icon name="chevron_right" :size="20" class="shrink-0 -mr-1" :class="!isOn(i) && 'text-on-surface-variant'" />
           </div>
-          <p v-if="loaded && !rows.length" class="py-3 text-sm text-on-surface-variant">{{ T.empty }}</p>
+          <p v-if="ready && !rows.length" class="py-3 text-sm text-on-surface-variant">{{ T.empty }}</p>
         </div>
       </BaseCard>
 
       <!-- 전역 설정 편집 -->
       <!-- 상세는 선택이 바뀌면 사라진 뒤 나타난다 -->
       <Transition name="fade" mode="out-in">
-        <BaseCard v-if="showGlobal" key="global">
+        <BaseCard v-if="!ready && showGlobal && !loadError" key="wait">
+          <Transition name="fade"><SkeletonBlock v-if="skeletonShown" shape="fields" :count="4" :columns="1" /></Transition>
+        </BaseCard>
+        <BaseCard v-else-if="ready && showGlobal" key="global">
           <div class="flex flex-col gap-4">
             <div class="flex items-center gap-3 min-h-10">
               <span class="size-10 shrink-0 rounded-(--r-inner) bg-surface-container-highest flex items-center justify-center text-on-surface-variant"><Icon name="tune" :size="24" /></span>
@@ -131,6 +140,8 @@ import SourceEditor from "./SourceEditor.vue";
 import NumberInput from "./NumberInput.vue";
 import EmojiInput from "./EmojiInput.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import MoreMenu from "./MoreMenu.vue";
 import EmojiGlyph from "./EmojiGlyph.vue";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
@@ -176,6 +187,9 @@ function apply(data: Record<string, unknown>) {
 const { loaded, dirty, saving, loadError, serverProblems, fetch, save, revert, loadDefault } = useConfigFile({ tab: "autoplay", savedNote: () => T.savedNote, payload: () => payload.value, apply, ...configFileIo("genres") });
 
 // 저장할 때 서버가 보는 검사 그대로(schema/genres). 저장 버튼을 누르기 전에 알려 준다
+const { shown: skeletonShown, done: skeletonDone } = useDelayedBusy(() => !loaded.value && !loadError.value);
+// 다 읽었고 뼈대도 내려갔다(읽기 전의 빈 초안을 장르 없음, 기본값으로 보이지 않는다)
+const ready = computed(() => loaded.value && skeletonDone.value);
 const problems = computed(() => (loaded.value ? [...genreProblems(payload.value).map(ruleLine), ...serverProblems.value] : []));
 useSaveTarget({ tab: "autoplay", dirty, saving, blocked: computed(() => problems.value.length > 0), save: () => save(), revert });
 

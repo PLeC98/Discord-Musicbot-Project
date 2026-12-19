@@ -32,7 +32,9 @@
       <div v-else :class="row">
         <span class="flex-1 min-w-0">
           <span class="block text-body font-medium truncate">{{ botName || T.thisBot }}</span>
-          <span class="block text-label text-on-surface-variant">GNU AGPL-3.0-or-later · {{ T.sourceUnknown }}</span>
+          <span v-if="sourceFailed" class="block text-label text-on-surface-variant">GNU AGPL-3.0-or-later · {{ T.sourceUnknown }}</span>
+          <!-- 읽는 동안은 못 불러왔다고 하지 않는다 -->
+          <span v-else class="h-5 flex items-center" role="progressbar" :aria-label="text.common.loading"><span v-if="boneShown" class="bone h-3 w-48 rounded-full"></span></span>
         </span>
       </div>
     </div>
@@ -63,6 +65,7 @@ import Icon from "./BaseIcon.vue";
 import { LIBRARIES, dataFiles, fontsAndArt, isModifiedSource, lookups } from "../utils/licenses.ts";
 import type { BotInfo } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const T = text.licenses;
 
 const open = defineModel<boolean>({ required: true });
@@ -79,10 +82,15 @@ const GROUPS = computed(() => [
 const botName = ref("");
 const sourceRepo = ref("");
 const projectRepo = ref("");
+const reading = ref(false);
+const sourceFailed = ref(false);
+const { shown: boneShown } = useDelayedBusy(reading);
 /** 운영자가 고친 소스를 따로 공개했다(원본과 주소가 다르다) */
 const modified = computed(() => isModifiedSource(sourceRepo.value, projectRepo.value));
 watch(open, async (isOpen) => {
   if (!isOpen || sourceRepo.value) return;
+  reading.value = true;
+  sourceFailed.value = false;
   try {
     const { data } = await axios.get<BotInfo>("/api/bot", { quietSession: true });
     botName.value = data.name ?? "";
@@ -90,6 +98,9 @@ watch(open, async (isOpen) => {
     projectRepo.value = data.projectRepo;
   } catch {
     // 못 읽으면 이름 없이, 소스 행은 링크 없이 못 불러왔다고 알린다(다음에 열 때 다시 읽는다)
+    sourceFailed.value = true;
+  } finally {
+    reading.value = false;
   }
 });
 

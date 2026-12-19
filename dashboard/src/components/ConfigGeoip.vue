@@ -4,15 +4,14 @@
 <template>
   <!-- 로그인 기기 접속 지역 카드 안의 DB 버전, 업데이트 확인, 다운로드 진행. 누르면 바로 하는 일이라 저장 바와 상관없다 -->
   <div class="flex flex-col gap-2">
-    <p class="text-sm text-on-surface-variant">{{ !state ? "" : !state.enabled ? T.off : state.version ? T.version(state.version, mb(state.bytes)) : T.noVersion }}</p>
+    <SkeletonBlock v-if="shown" shape="lines" :count="1" />
+    <p v-else-if="state" class="text-sm text-on-surface-variant">{{ !state.enabled ? T.off : state.version ? T.version(state.version, mb(state.bytes)) : T.noVersion }}</p>
     <div v-if="state?.job === 'downloading'" class="flex flex-col gap-1">
-      <div class="h-1 rounded-full bg-surface-container-highest overflow-hidden">
-        <div class="h-full bg-primary transition-[width]" :style="{ width: `${percent}%` }"></div>
-      </div>
+      <LinearProgress :value="ratio" :label="T.downloading(mb(state.received) ?? 0, mb(state.total))" />
       <p class="text-xs text-on-surface-variant">{{ T.downloading(mb(state.received) ?? 0, mb(state.total)) }}</p>
     </div>
     <div v-else-if="state?.enabled" class="flex flex-wrap items-center gap-2">
-      <BaseButton variant="secondary" :disabled="checking" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
+      <BaseButton variant="secondary" :loading="checking" @click="check">{{ T.check }}</BaseButton>
       <BaseButton v-if="found?.latest && found.latest !== state.version" @click="update">{{ T.update(found.latest, mb(found.size)) }}</BaseButton>
       <span v-else-if="found" class="text-sm text-on-surface-variant">{{ found.latest ? T.latest : T.notFound }}</span>
     </div>
@@ -24,6 +23,9 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import axios from "axios";
 import BaseButton from "./BaseButton.vue";
+import LinearProgress from "./LinearProgress.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { saved } from "../composables/tunables.ts";
 import type { GeoipCheck, GeoipStatus } from "../../../src/dashboard/contract/admin.ts";
@@ -41,7 +43,10 @@ let failing = false;
 const RETRY_MS = 5000;
 
 const mb = (bytes: number | null) => (bytes === null ? null : Math.round(bytes / 1e6));
-const percent = computed(() => (state.value?.total ? Math.min(100, Math.round(((state.value.received ?? 0) / state.value.total) * 100)) : 0));
+const ratio = computed(() => (state.value?.total ? Math.min(1, (state.value.received ?? 0) / state.value.total) : 0));
+// 처음 읽는 동안. 못 읽으면 알림만 남고 칸은 빈다
+const firstRead = ref(true);
+const { shown } = useDelayedBusy(() => firstRead.value && !state.value);
 
 // 다운로드하는 동안은 1초마다 다시 읽는다. 끝나면 버전이 바뀌었는지 알린다
 async function refresh() {
@@ -86,7 +91,7 @@ async function update() {
   }
 }
 
-onMounted(refresh);
+onMounted(() => void refresh().finally(() => (firstRead.value = false)));
 // 켜기, 자동 업데이트를 저장하면 다시 읽는다(켜면 서버가 곧바로 한 번 확인한다)
 watch(
   () => [saved.value.GEOIP_ENABLED, saved.value.GEOIP_AUTO_UPDATE],

@@ -45,9 +45,7 @@ const updated = (when: string) => `${when}에 변경`;
 const placeholderNew = "붙여넣기";
 const placeholderReplace = "변경하려면 새 값을 입력해요";
 const save = "저장";
-const saving = "저장 중…";
 const test = "연결 테스트";
-const testing = "테스트 중…";
 const clear = "이 서비스의 키 모두 삭제";
 const savedDone = (title: string) => `${title} 키를 저장했어요`;
 const clearedDone = (title: string) => `${title} 키를 삭제했어요`;
@@ -82,4 +80,4 @@ const check = {
   unreachable: "서비스에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
 };
 
-export { services, groupTitle, linkLabel, state, againTip, updated, placeholderNew, placeholderReplace, save, saving, test, testing, clear, savedDone, clearedDone, saveFailed, clearFailed, testFailed, loadFailed, link, check };
+export { services, groupTitle, linkLabel, state, againTip, updated, placeholderNew, placeholderReplace, save, test, clear, savedDone, clearedDone, saveFailed, clearFailed, testFailed, loadFailed, link, check };

@@ -49,16 +49,20 @@
       <BaseCard v-if="byGroup(group).length" :icon="T.groups[group].icon" :title="T.groups[group].title">
         <template v-if="GROUP_DOCS[group]" #actions><DocLink :file="GROUP_DOCS[group]!.file" :label="GROUP_DOCS[group]!.label" /></template>
         <p v-if="T.groups[group].desc" class="mb-3 text-sm text-on-surface-variant">{{ T.groups[group].desc }}</p>
-        <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
-          <ReuseField v-for="one in looseOf(group)" :key="one.key" :one="one" />
-          <!-- 같은 용도의 출처별 값은 박스 하나로 묶는다(예: 원본 다시 확인 간격). 제목, 설명은 박스 위에 한 번, 각 항목에는 짧은 이름만 둔다 -->
-          <div v-for="box in boxesOf(group)" :key="box" class="min-w-0 @md/card:col-span-2">
-            <span class="flex items-center gap-1 mb-2 text-xs text-on-surface-variant">{{ T.boxes[box].title }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="T.boxes[box].help" /></span>
-            <div class="grid grid-cols-1 @md/card:grid-cols-3 gap-3 rounded-(--r-inner) border border-outline-variant/50 p-3">
-              <ReuseField v-for="one in boxItems(group, box)" :key="one.key" :one="one" :short="true" />
+        <!-- 읽기 전에는 기본값이 든 입력란을 그리지 않는다(저장된 값으로 보이고 고칠 수도 있다) -->
+        <Transition name="fade" mode="out-in">
+          <SkeletonBlock v-if="shown" shape="fields" :count="looseOf(group).length + boxesOf(group).length" />
+          <div v-else-if="done && loaded" class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
+            <ReuseField v-for="one in looseOf(group)" :key="one.key" :one="one" />
+            <!-- 같은 용도의 출처별 값은 박스 하나로 묶는다(예: 원본 다시 확인 간격). 제목, 설명은 박스 위에 한 번, 각 항목에는 짧은 이름만 둔다 -->
+            <div v-for="box in boxesOf(group)" :key="box" class="min-w-0 @md/card:col-span-2">
+              <span class="flex items-center gap-1 mb-2 text-xs text-on-surface-variant">{{ T.boxes[box].title }}<Icon name="info" :size="14" class="shrink-0 cursor-help" v-tooltip="T.boxes[box].help" /></span>
+              <div class="grid grid-cols-1 @md/card:grid-cols-3 gap-3 rounded-(--r-inner) border border-outline-variant/50 p-3">
+                <ReuseField v-for="one in boxItems(group, box)" :key="one.key" :one="one" :short="true" />
+              </div>
             </div>
           </div>
-        </div>
+        </Transition>
         <!-- 부모 컴포넌트가 입력란들 아래에 끼우는 슬롯 -->
         <slot :name="`in-${group}`" />
       </BaseCard>
@@ -79,11 +83,13 @@ import DocLink from "./DocLink.vue";
 import EmojiTextInput from "./EmojiTextInput.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { valueOf } from "../utils/dom.ts";
 import { problemText } from "../utils/problem.ts";
 import { trackUnsaved } from "../composables/unsaved.ts";
-import { attach, draft, labelOf, namesOf, pending, saved, tunableShown } from "../composables/tunables.ts";
+import { attach, draft, labelOf, loaded, namesOf, pending, saved, tunableShown } from "../composables/tunables.ts";
 import { OWN_CARD_GROUPS, TUNABLES, tunable, tunableValue, type Tunable, type TunableBox, type TunableGroup } from "../../../src/rules/tunables.ts";
 import { NO_CATEGORIES, SKIP_CATEGORIES } from "../../../src/rules/sponsor-categories.ts";
 import { availableLanguages } from "../../../src/rules/languages.ts";
@@ -96,6 +102,7 @@ const T = text.tunables;
 const props = defineProps<{ groups: readonly TunableGroup[]; tab: string; canRestart: boolean }>();
 
 const loadError = ref("");
+const { shown, done } = useDelayedBusy(() => !loaded.value && !loadError.value);
 // 카드 헤더의 설명서 버튼(저장소의 설명서)
 const GROUP_DOCS = computed<Partial<Record<TunableGroup, { file: string; label: string }>>>(() => ({ youtube: { file: "docs/youtube.md", label: T.youtubeDoc } }));
 

@@ -64,6 +64,11 @@
     <!-- 줄 영역: 위, 아래 끝에 닿으면 앞, 뒤의 줄을 저절로 이어 붙인다 -->
     <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
       <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
+      <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
+      <Transition v-else-if="firstRead !== 'done' || !firstDone" name="fade" mode="out-in">
+        <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
+        <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
+      </Transition>
       <template v-else>
         <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
         <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
@@ -104,6 +109,8 @@ import type { Option, OptionValue } from "../utils/options.ts";
 import type { LevelName } from "../../../src/infra/log/levels.ts";
 import type { FileLine, FilePage, LogFile, LogFileList } from "../../../src/dashboard/contract/log-files.ts";
 import { text } from "../text/index.ts";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const L = text.logs;
 const T = text.logs.files;
 const BASE = "/api/admin/logs";
@@ -157,6 +164,9 @@ const later = ref(false);
 // 읽고 있는 파일의 첫 줄 시각: 이어 읽을 때 보내 떼어진 파일을 따라간다
 let since = 0;
 const loading = ref<"" | "page" | "earlier" | "later">("");
+// 파일 목록과 첫 쪽을 받기 전(reading), 받음(done), 받지 못함(failed)
+const firstRead = ref<"reading" | "done" | "failed">("reading");
+const { shown: firstShown, done: firstDone } = useDelayedBusy(() => firstRead.value === "reading");
 const matches = ref<number | null>(null);
 const matchNote = computed(() => (matches.value == null ? "" : L.lines(matches.value)));
 // 일치한 부분을 칠할 검색어: 받은 줄을 필터링한 검색어(입력 중인 검색어는 결과가 오기 전이라 쓰지 않는다)
@@ -210,6 +220,7 @@ async function reload(params: Record<string, number> = {}) {
   if (!page) return;
   searched.value = q;
   lines.value = page.lines;
+  firstRead.value = "done";
   more.value = page.more;
   later.value = page.later;
   matches.value = page.matches ?? null;
@@ -305,15 +316,21 @@ onMounted(async () => {
     await loadFiles();
   } catch (err) {
     notifyProblem(err, T.loadFailed);
+    firstRead.value = "failed";
     return;
   }
   const startAt = props.initialAt;
   const start = startAt == null ? latest() : fileAt(startAt);
-  if (!start) return;
+  if (!start) {
+    firstRead.value = "done";
+    return;
+  }
   skipWatch = true;
   file.value = start.name;
   if (startAt != null) at.value = startAt;
   await reload(startAt == null ? {} : { at: startAt });
+  // 첫 쪽을 받지 못했다(필터를 바꿔 다시 읽는 중이면 그 결과를 기다린다)
+  if (firstRead.value === "reading" && !inFlight) firstRead.value = "failed";
 });
 // 화면을 떠나면 진행 중인 요청을 취소해 서버도 탐색을 멈추게 한다
 onBeforeUnmount(() => inFlight?.abort());

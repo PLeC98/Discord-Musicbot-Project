@@ -36,7 +36,8 @@ const announce = {
 const guilds = {
   title: "참가 서버 목록",
   desc: "봇이 참가 중인 서버예요. 내보내면 되돌릴 수 없고, 다시 초대할 때까지 봇을 사용하지 못해요.",
-  search: (count: number) => `${count}곳 중에서 검색`,
+  /** 서버 목록 검색칸. count가 null이면 아직 읽는 중 */
+  search: (count: number | null) => (count === null ? "서버 검색" : `${count}곳 중에서 검색`),
   sort: "정렬",
   filter: "필터",
   playingOnly: "재생 중인 서버",

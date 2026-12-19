@@ -38,6 +38,8 @@ function listState() {
   const matched = ref(0);
   const storage = ref<AiLogStorage | null>(null);
   const loading = ref(false);
+  /** 첫 쪽을 받았다(그 전의 빈 목록은 기록 없음이 아니다) */
+  const loaded = ref(false);
   const loadError = ref("");
   const query = reactive<AiLogQuery>({ sources: [], result: "", q: "" });
   const more = computed(() => entries.value.length < matched.value);
@@ -49,6 +51,7 @@ function listState() {
     total.value = page.total;
     matched.value = page.matched;
     storage.value = page.storage;
+    loaded.value = true;
   }
   async function load(append = false) {
     const mine = ++seq;
@@ -76,7 +79,7 @@ function listState() {
     query.sources = [];
     query.result = "";
   }
-  return { entries, total, matched, storage, loading, loadError, query, more, load, filterCount, toggleSource, toggleResult, clearFilters };
+  return { entries, total, matched, storage, loading, loaded, loadError, query, more, load, filterCount, toggleSource, toggleResult, clearFilters };
 }
 type List = ReturnType<typeof listState>;
 

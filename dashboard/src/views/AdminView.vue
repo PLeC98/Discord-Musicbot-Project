@@ -31,11 +31,11 @@
         </div>
 
         <div class="admin-page" v-show="tab === 'logs'">
-          <LiveLogs :logs="logs" :connected="sseConnected" :server-level="status?.logLevel" :active="tab === 'logs'" @clear="logs = []" />
+          <LiveLogs :logs="logs" :connected="sseConnected" :connecting="logsConnecting" :server-level="status?.logLevel" :active="tab === 'logs'" @clear="logs = []" />
         </div>
 
         <div class="admin-page" v-show="tab === 'guilds'">
-          <ServerManage v-model:query="guildQuery" :list="guilds" @changed="onGuildsChanged" />
+          <ServerManage v-model:query="guildQuery" :list="guilds" :failed="guildsFailed" @changed="onGuildsChanged" />
         </div>
 
         <!-- DB 브라우저(캐시 DB, 청취 기록). 저장공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
@@ -439,7 +439,9 @@ watch(statusQuery, () => {
 
 // ── 서버 관리 ─────────────────────────────────────────
 // 서버 목록은 쿼리(구간, 검색, 재생 중만, 정렬)로 필터링된 구간만 받는다
-const guilds = ref<AdminGuilds>({ total: 0, playing: 0, matched: 0, from: 0, guilds: [] });
+// 처음 읽기 전에는 null(서버 없음으로 보이지 않게)
+const guilds = ref<AdminGuilds | null>(null);
+const guildsFailed = ref(false);
 const guildQuery = shallowRef<GuildQuery>(GUILD_QUERY);
 const guildOrder = replyOrder();
 async function fetchGuilds(poll = false) {
@@ -448,9 +450,15 @@ async function fetchGuilds(poll = false) {
   const n = guildOrder.send();
   try {
     const res = await axios.get<AdminGuilds>("/api/admin/guilds", { params: guildParams(asked) });
-    if (guildOrder.settle(n, asked === guildQuery.value)) guilds.value = res.data;
+    if (guildOrder.settle(n, asked === guildQuery.value)) {
+      guilds.value = res.data;
+      guildsFailed.value = false;
+    }
   } catch (e) {
-    if (guildOrder.settle(n, asked === guildQuery.value)) notifyProblem(e, T.failed.guilds);
+    if (guildOrder.settle(n, asked === guildQuery.value)) {
+      notifyProblem(e, T.failed.guilds);
+      if (!guilds.value) guildsFailed.value = true;
+    }
   }
 }
 watch(guildQuery, () => {
@@ -465,6 +473,8 @@ function onGuildsChanged() {
 // ── 로그 보기 ──────────────────────────────────────────────
 const logs = ref<LogRow[]>([]);
 const sseConnected = ref(false);
+// 연결을 열고 첫 응답(열림, 끊김)을 아직 받지 못했다
+const logsConnecting = ref(false);
 // 마지막으로 받은 줄의 SSE id("기동표.번호"). 다시 열 때 그 뒤부터 받는다
 let lastLogEventId = "";
 let lastLogId = 0;
@@ -496,7 +506,10 @@ const logLink = eventLink({
   url: () => withUid(`/api/admin/logs/stream?after=${encodeURIComponent(lastLogEventId)}`),
   open: (url) => new EventSource(url, { withCredentials: true }),
   check: (quiet) => checkSession(quiet),
-  onState: (state) => (sseConnected.value = state === "open"),
+  onState: (state) => {
+    sseConnected.value = state === "open";
+    logsConnecting.value = false;
+  },
   events: {
     // 봇을 다시 시작해 줄 번호가 처음부터다. 옛 실행의 줄은 두고 그 자리에 표시 줄을 넣는다
     reset: () => {
@@ -518,12 +531,15 @@ const logLink = eventLink({
   },
 });
 function syncLogs() {
-  if (wantLogs()) logLink.start();
-  else closeLogs();
+  if (wantLogs()) {
+    if (!sseConnected.value) logsConnecting.value = true;
+    logLink.start();
+  } else closeLogs();
 }
 function closeLogs() {
   logLink.stop();
   sseConnected.value = false;
+  logsConnecting.value = false;
 }
 
 // ── 수명 ────────────────────────────────────────────────

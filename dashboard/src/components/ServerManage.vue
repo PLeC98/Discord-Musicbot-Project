@@ -62,7 +62,7 @@
       <div class="flex flex-col gap-3">
         <p class="text-sm text-on-surface-variant">{{ T.guilds.desc }}</p>
         <div class="flex flex-wrap items-center gap-2">
-          <SearchInput v-model="term" :placeholder="T.guilds.search(list.total)" :input-class="[SEARCH_FIELD, 'w-full']" class="flex-1 min-w-40" />
+          <SearchInput v-model="term" :placeholder="T.guilds.search(list ? list.total : null)" :input-class="[SEARCH_FIELD, 'w-full']" class="flex-1 min-w-40" />
           <!-- 정렬, 필터: 드롭다운 하나에 둔다. 선택할 때마다 닫지 않는다(여럿 바꿀 수 있게) -->
           <SelectPanel v-model:open="viewOpen" :summary="viewSummary" :muted="false" :count="0" :searchable="false" :empty="false" :rows="7" class="w-52 shrink-0">
             <p :class="SELECT_GROUP">{{ T.guilds.sort }}</p>
@@ -70,7 +70,7 @@
             <p :class="SELECT_GROUP">{{ T.guilds.filter }}</p>
             <button type="button" role="menuitemcheckbox" :aria-checked="query.playing" :class="[SELECT_ROW, 'justify-between gap-2', query.playing && SELECT_ROW_ON]" @click="setList({ playing: !query.playing })">
               <span class="truncate"
-                >{{ T.guilds.playingOnly }} <span class="nums">({{ list.playing }})</span></span
+                >{{ T.guilds.playingOnly }} <span v-if="list" class="nums">({{ list.playing }})</span></span
               >
               <input type="checkbox" class="size-4 shrink-0 pointer-events-none" :class="query.playing ? 'accent-on-tertiary-container' : 'accent-primary'" :checked="query.playing" tabindex="-1" />
             </button>
@@ -79,9 +79,16 @@
         <!-- 목록 영역은 서버 7.5줄(1열일 때 6.5줄) 높이로 고정하고 넘치면 스크롤된다. 넘치면 영역 오른쪽을 카드 끝까지 넓혀 스크롤바가 가장자리에서 3px 떨어지게(활성 플레이어 목록과 같다).
              보이는 행 둘레만 그리고 위아래는 스페이서로 채운다(composables/row-window, 봇 상태의 목록과 같다). 아직 받지 못한 자리는 스켈레톤 행 -->
         <div ref="listEl" class="h-91 @4xl/content:h-105 overflow-y-auto -ml-2" :class="overflowing ? '-mr-4' : '-mr-2'" :style="listFade">
-          <ul v-if="list.matched" class="flex flex-col" :style="{ paddingTop: `${listTop}px`, paddingBottom: `${listBottom}px` }">
+          <!-- 처음 읽는 동안은 서버 없음 대신 스켈레톤 행 -->
+          <p v-if="!list && failed" class="px-2 py-3 text-sm text-error">{{ text.admin.failed.guilds }}</p>
+          <ul v-else-if="!list" class="flex flex-col" role="progressbar" :aria-label="text.common.loading">
+            <template v-if="skeletonShown">
+              <li v-for="i in 6" :key="i" class="flex items-center gap-3 h-14 px-2"><span class="bone size-9 shrink-0 rounded-full" :style="{ '--i': i - 1 }" /><span class="bone h-3 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }" /></li>
+            </template>
+          </ul>
+          <ul v-else-if="list.matched" class="flex flex-col" :style="{ paddingTop: `${listTop}px`, paddingBottom: `${listBottom}px` }">
             <li v-for="{ key, row: g } in slots" :key="key" class="flex items-center gap-3 h-14 px-2 rounded-(--r-row)">
-              <template v-if="!g"><span class="size-9 shrink-0 rounded-full bg-on-surface/8" aria-hidden="true" /><span class="h-3 w-1/2 rounded-sm bg-on-surface/8" aria-hidden="true" /></template>
+              <template v-if="!g"><span class="bone size-9 shrink-0 rounded-full" aria-hidden="true" /><span class="bone h-3 w-1/2 rounded-full" aria-hidden="true" /></template>
               <template v-else>
                 <GuildAvatar :guild="{ name: g.name, icon: g.icon, hasPlayer: g.hasPlayer, state: g.hasPlayer ? 'playing' : 'idle' }" :status="g.hasPlayer" size-class="size-9" text-class="text-sm" class="shrink-0" />
                 <div class="min-w-0 flex-1">
@@ -102,7 +109,7 @@
       </div>
     </BaseCard>
 
-    <ConfirmDialog v-model="sendOpen" tone="primary" :icon="KIND_ICON[kind]" :title="T.announce.confirmTitle(list.total)" :body="T.announce.confirmBody(announceTitle)" :confirm-label="T.announce.confirm" :busy="sending" @confirm="send" />
+    <ConfirmDialog v-model="sendOpen" tone="primary" :icon="KIND_ICON[kind]" :title="T.announce.confirmTitle(list?.total ?? 0)" :body="T.announce.confirmBody(announceTitle)" :confirm-label="T.announce.confirm" :busy="sending" @confirm="send" />
     <ConfirmDialog :model-value="leaveTarget !== null" icon="logout" :title="T.guilds.leaveTitle(leaveTarget?.name ?? '')" :body="T.guilds.leaveBody(Boolean(leaveTarget?.hasPlayer))" :confirm-label="T.guilds.leave" :busy="leaving" @update:model-value="(v) => !v && (leaveTarget = null)" @confirm="leave" />
   </div>
 </template>
@@ -113,6 +120,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import axios from "axios";
 import { useIntervalFn, useNow, watchDebounced } from "@vueuse/core";
 import BaseButton from "./BaseButton.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import BaseCard from "./BaseCard.vue";
 import Icon from "./BaseIcon.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -145,8 +153,9 @@ const announceText = text.bot.announce;
 const F = text.fields.format;
 const T = text.manage;
 
-// list: 쿼리로 필터링된 서버의 구간과 수, query: 그 쿼리(바꾸면 운영자 패널이 바로 받는다)
-const props = defineProps<{ list: AdminGuilds }>();
+// list: 쿼리로 필터링된 서버의 구간과 수(처음 읽기 전에는 null), failed: 처음 읽기에 실패했다(뼈대를 남기지 않는다), query: 그 쿼리(바꾸면 운영자 패널이 바로 받는다)
+const props = defineProps<{ list: AdminGuilds | null; failed: boolean }>();
+const { shown: skeletonShown } = useDelayedBusy(() => props.list === null && !props.failed);
 const query = defineModel<GuildQuery>("query", { required: true });
 /** changed: 서버에서 나갔다(목록, 봇 상태를 다시 읽는다) */
 const emit = defineEmits<{ changed: [] }>();
@@ -294,11 +303,11 @@ const {
 } = useRowWindow({
   el: listEl,
   rowHeight: () => ROW,
-  total: () => props.list.matched,
-  have: () => ({ from: props.list.from, count: props.list.guilds.length }),
+  total: () => props.list?.matched ?? 0,
+  have: () => ({ from: props.list?.from ?? 0, count: props.list?.guilds.length ?? 0 }),
   request: (span: Span) => (query.value = { ...query.value, guilds: span }),
 });
-const slots = computed(() => slotsOf(range.value, props.list.from, props.list.guilds, (row) => row.id));
+const slots = computed(() => slotsOf(range.value, props.list?.from ?? 0, props.list?.guilds ?? [], (row) => row.id));
 // 스페이서 높이만 바뀌어도 다시 잰다
 const overflowing = useOverflowing(listEl, () => [listTop.value, listBottom.value]);
 // 더 있는 쪽 끝 반 줄(28px)을 페이드 처리한다(봇 상태의 목록과 같다)
