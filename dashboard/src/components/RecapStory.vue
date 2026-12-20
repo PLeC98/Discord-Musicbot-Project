@@ -48,7 +48,7 @@
           <!-- 표지와 요약은 페이지, 그 사이 장면은 장 하나(StagePage). 장면이 바뀌면 두 장이 겹쳐 넘어간다.
                페이지는 표지 색을 직접 둔다. 무대에서 물려받으면 장면으로 넘어가는 순간 무대가 장면 색으로 바뀌면서 물러나는 페이지의 색도 함께 바뀐다 -->
           <Transition :css="false" @enter="pageIn" @leave="pageOut">
-            <div v-if="!onStage" :key="`page-${pageKey}-${index}`" class="absolute inset-0 overflow-hidden bg-primary-container text-on-primary-container" :style="[coverVars, dragStyle]" :data-tease-in="teaseIn || undefined" :data-in="landed || undefined">
+            <div v-if="!onStage" :key="`page-${pageKey}-${index}`" class="turned absolute inset-0 overflow-hidden bg-primary-container text-on-primary-container" :style="[coverVars, dragStyle]" :data-tease-in="teaseIn || undefined" :data-in="landed || undefined">
               <RecapStoryCover
                 v-if="scene.kind === 'cover'"
                 :style="fitStyle"
@@ -112,7 +112,7 @@
               <!-- 낮은 가로 스테이지: 요약 카드 묶음이 작아지므로 표지에서 미리 휴대폰을 세로로 돌리거나 창을 키우라고 알린다 -->
               <p v-if="scene.kind === 'cover' && cramped" class="pointer-events-none absolute z-10 left-1/2 top-3 -translate-x-1/2 w-max max-w-[90%] flex items-center gap-1.5 rounded-full bg-inverse-surface px-3 py-1.5 text-xs font-semibold text-inverse-on-surface" role="note"><Icon v-if="cramped === F.cramped.grow" name="open_in_full" :size="16" />{{ cramped }}</p>
             </div>
-            <StagePage v-else :key="`page-${pageKey}-${index}`" :m="pageModel" :active="true" :class="{ settle: !dragging }" :style="dragStyle" @open="next()" @turn="$event > 0 ? next() : swipeBack()" @ready="ready = true" @fx="stageFx" @pick="pick" @more="listing = pageModel.view.more ?? null" @busy="packBusy = $event">
+            <StagePage v-else :key="`page-${pageKey}-${index}`" class="turned" :m="pageModel" :active="true" :class="{ settle: !dragging }" :style="dragStyle" @open="next()" @turn="$event > 0 ? next() : swipeBack()" @ready="ready = true" @fx="stageFx" @pick="pick" @more="listing = pageModel.view.more ?? null" @busy="packBusy = $event">
               <!-- 공유 버튼은 장에 붙어 장과 함께 넘어간다. 공개가 끝나며 나타날 때만 따로 움직인다 -->
               <Transition name="share-pop">
                 <button v-if="!switching && sharesAt(index, inner)" type="button" class="share-button absolute z-30 bottom-2 left-(--foot-x) -translate-x-1/2 h-12 px-5 rounded-full flex items-center gap-2 text-sm font-semibold motion-press" :class="{ 'on-hero': heroBeat }" @click.stop="openShare($event)"><Icon name="ios_share" :size="20" />{{ F.share.open }}</button>
@@ -1384,6 +1384,10 @@ function leave(to: "close" | "details") {
 </script>
 
 <style scoped>
+/* 넘기는 장은 멈춰 있을 때도 따로 레이어로 유지한다. 넘김이 끝나 레이어가 해제되면 장 전체를 바탕 레이어에 다시 그리는데, 저사양 GPU에서는 그사이 몇 프레임이 빈 타일로 나가 화면이 깜빡인다 */
+.turned {
+  will-change: transform;
+}
 /* 장 뒤의 바탕은 들어오는 장의 바탕색이다. 큰 장은 첫 프레임이 늦게 그려져 넘김이 시작될 때 바탕이 잠깐 비친다 */
 .stage {
   background: var(--field, var(--md-primary-container));
