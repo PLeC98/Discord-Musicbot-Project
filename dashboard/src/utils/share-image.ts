@@ -185,8 +185,6 @@ function cloneOf(card: HTMLElement): HTMLElement | null {
 }
 
 let warmed = false;
-/** 버리는 첫 판의 배율 */
-const WARM_SCALE = 0.25;
 
 /** 받아 둔 바깥 그림(원래 크기의 data URL)과 못 받은 그림 목록을 비운다. 메뉴를 닫을 때 부른다 */
 export function forgetShareArt(): void {
@@ -214,15 +212,15 @@ export async function makeShareImage(card: HTMLElement, stash: HTMLElement, paus
     await inline(host);
     await pause();
     const scale = OUT_W / host.offsetWidth;
-    // fast: false는 복제를 프레임마다 끊어 해서 뜨는 동안에도 화면이 움직인다
-    // 페이지를 연 뒤 처음 뜨는 판은 글꼴을 다 싣기 전에 그려 글자가 빠질 수 있어 한 번 떠서 버린다(글꼴만 실으면 되어 작게 뜬다)
+    // fast: false는 복제를 조금씩 나눠 해서 뜨는 동안에도 화면이 멈추지 않는다
+    const shot = await snapdom(host, { scale, fast: false });
+    await pause();
+    // 페이지를 연 뒤 첫 판은 이미지 안의 글꼴이 다 준비되기 전에 그려져 글자가 빠질 수 있어 한 번 그려서 버린다
     if (!warmed) {
-      await (await snapdom(host, { scale: WARM_SCALE, fast: false })).toCanvas();
+      await shot.toCanvas();
       warmed = true;
       await pause();
     }
-    const shot = await snapdom(host, { scale, fast: false });
-    await pause();
     return { blob: await pngOf(await shot.toCanvas()), look };
   } finally {
     host.remove();
