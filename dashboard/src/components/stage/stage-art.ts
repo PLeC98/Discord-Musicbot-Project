@@ -7,10 +7,13 @@
 /** 잘라 낼 몫(0 ~ 1, 변마다)과 남은 그림의 가로세로 비 */
 export type Art = { src: string; crop: { top: number; right: number; bottom: number; left: number }; aspect: number; square: boolean };
 
-// 고해상도부터. 없는 크기는 유튜브가 120×90 회색 그림을 200 으로 준다
-const SIZES = ["hq720", "maxresdefault", "sddefault", "mqdefault"];
+// 없는 크기는 유튜브가 404를 주거나 120×90 회색 그림(200)을 준다.
+// hq720이 있으면 그것만 받고, 없을 때만 나머지를 해상도가 높은 차례로 고른다(maxres는 hq720과 같은 1280×720이라 함께 받으면 하나는 버려진다)
+const FIRST = "hq720";
+const REST = ["maxresdefault", "sddefault", "mqdefault"];
 const YOUTUBE = /^https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/([\w-]{6,})\//;
 const NO_CROP = { top: 0, right: 0, bottom: 0, left: 0 };
+const thumb = (id: string, size: string) => `https://i.ytimg.com/vi/${id}/${size}.jpg`;
 
 async function load(url: string, cors: boolean): Promise<HTMLImageElement | null> {
   const img = new Image();
@@ -47,8 +50,12 @@ export function artNow(url: string): Art | null | undefined {
 
 async function find(url: string): Promise<Art | null> {
   const id = YOUTUBE.exec(url)?.[1];
-  // 크기마다 차례로 물으면 없는 크기의 왕복이 쌓여 판이 늦게 뜬다. 한꺼번에 묻고 큰 것부터 고른다
-  const srcs = id ? SIZES.map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`) : [url];
+  if (id) {
+    const first = await load(thumb(id, FIRST), true);
+    if (first) return { src: thumb(id, FIRST), ...trim(first) };
+  }
+  // 나머지 크기는 차례로 물으면 없는 크기마다 왕복이 늘어나니 한꺼번에 묻는다
+  const srcs = id ? REST.map((size) => thumb(id, size)) : [url];
   const imgs = await Promise.all(srcs.map((src) => load(src, true)));
   const at = imgs.findIndex(Boolean);
   if (at >= 0) return { src: srcs[at] as string, ...trim(imgs[at] as HTMLImageElement) };
