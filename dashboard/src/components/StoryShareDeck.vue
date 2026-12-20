@@ -368,6 +368,7 @@ function finishEntrances(card: HTMLElement) {
   for (const a of card.getAnimations({ subtree: true })) if (Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity)) a.finish();
 }
 const SETTLE_FRAMES_MAX = 30; // 뼈대가 자리 잡기를 기다리는 프레임 수 상한(넘으면 마지막으로 잰 것을 둔다)
+const IDLE_CHECK_MS = 250; // 뼈대를 둔 뒤 장이 다 만들어졌는지 다시 보는 간격(ms)
 const measuring = new Set<number>();
 // 장은 붙은 뒤 잰 글 높이로 짜임을 몇 프레임에 걸쳐 다시 잡고, 그림을 늦게 받으면 또 바뀐다.
 // 그래서 만드는 동안 장이 바뀌면 다시 재고, 두 프레임 연달아 같은 뼈대가 나와야 둔다
@@ -376,16 +377,27 @@ async function measure(i: number) {
   if (!card || measuring.has(i)) return;
   measuring.add(i);
   let dirty = true;
-  const watcher = new MutationObserver(() => (dirty = true));
+  let wake: (() => void) | null = null;
+  const watcher = new MutationObserver(() => {
+    dirty = true;
+    wake?.();
+  });
   watcher.observe(card, { subtree: true, childList: true, attributes: true, characterData: true });
   try {
     await document.fonts.ready;
     let last = "";
     let tries = 0;
     while (props.made[i] === "making" && card.isConnected) {
-      if (dirty) finishEntrances(card);
+      // 뼈대를 둔 뒤에는 장이 바뀔 때까지 쉰다. 프레임마다 깨어나면 메뉴가 열린 동안 메인 스레드가 쉬지 못해 이미지 뜨기가 늦어진다
+      if (!dirty) {
+        await new Promise<void>((done) => {
+          wake = done;
+          setTimeout(done, IDLE_CHECK_MS);
+        });
+        continue;
+      }
+      finishEntrances(card);
       await new Promise(requestAnimationFrame);
-      if (!dirty) continue;
       const now = boneOf(card);
       const key = JSON.stringify(now);
       tries += 1;

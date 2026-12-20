@@ -13,11 +13,64 @@ const SETTLE_MS = 5000;
 const SETTLE_GAP_MS = 120;
 
 import { reactive } from "vue";
+import type { PngDone, PngJob } from "./png-worker";
 
 const lib = () => import("@zumer/snapdom");
 
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+// PNG 굽기는 Worker에서 한다. canvas.toBlob은 메인 스레드가 한가한 틈에 구워, 공유 메뉴가 열려 바쁜 동안은 몇 초씩 밀린다.
+// Worker나 OffscreenCanvas가 없거나 Worker로 한 번 실패하면 이 페이지에서는 toBlob으로 굽는다
+let encoder: Worker | null = null;
+let encoderFailed = typeof Worker !== "function" || typeof OffscreenCanvas !== "function";
+let encodeJobs = 0;
+const encoding = new Map<number, (done: PngDone) => void>();
+function encoderOf(): Worker {
+  if (encoder) return encoder;
+  const worker = new Worker(new URL("./png-worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }: MessageEvent<PngDone>) => {
+    encoding.get(data.id)?.(data);
+    encoding.delete(data.id);
+  };
+  // 스크립트를 못 받았거나 못 띄웠다
+  worker.onerror = (e) => {
+    e.preventDefault();
+    worker.terminate();
+    encoder = null;
+    for (const [id, done] of encoding) done({ id, error: `png worker did not start: ${e.message}` });
+    encoding.clear();
+  };
+  return (encoder = worker);
+}
+async function inWorker(source: HTMLCanvasElement | HTMLImageElement): Promise<PngDone> {
+  const bitmap = await createImageBitmap(source);
+  const id = ++encodeJobs;
+  return new Promise((done) => {
+    encoding.set(id, done);
+    encoderOf().postMessage({ id, bitmap } satisfies PngJob, [bitmap]);
+  });
+}
+function onPage(source: HTMLCanvasElement | HTMLImageElement): Promise<Blob> {
+  let canvas: HTMLCanvasElement;
+  if (source instanceof HTMLCanvasElement) canvas = source;
+  else {
+    canvas = document.createElement("canvas");
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    canvas.getContext("2d")!.drawImage(source, 0, 0);
+  }
+  return new Promise((ok, fail) => canvas.toBlob((blob) => (blob ? ok(blob) : fail(new Error("png did not encode"))), "image/png"));
+}
+async function pngOf(source: HTMLCanvasElement | HTMLImageElement): Promise<Blob> {
+  if (!encoderFailed) {
+    const done = await inWorker(source);
+    if (done.blob) return done.blob;
+    console.warn("share image: png worker failed, encoding on the page:", done.error);
+    encoderFailed = true;
+  }
+  return onPage(source);
+}
 
 // 장에서 뜰 부분: 미리보기 틀(.share-card)은 줄이기 전의 안쪽 장, 요약 카드는 슬롯 칸. 만드는 중 덮개는 들지 않는다
 function sourceOf(card: HTMLElement): HTMLElement | null {
@@ -63,13 +116,7 @@ async function load(url: string): Promise<string> {
   img.crossOrigin = "anonymous";
   img.src = url;
   await img.decode();
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
-  c.getContext("2d")!.drawImage(img, 0, 0);
-  // toDataURL은 메인 스레드에서 굽는다. toBlob은 굽기를 밖으로 넘긴다
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
-  if (!blob) throw new Error("art did not encode");
+  const blob = await pngOf(img);
   return new Promise((ok, fail) => {
     const reader = new FileReader();
     reader.onload = () => ok(reader.result as string);
@@ -170,13 +217,13 @@ export async function makeShareImage(card: HTMLElement, stash: HTMLElement, paus
     // fast: false는 복제를 프레임마다 끊어 해서 뜨는 동안에도 화면이 움직인다
     // 페이지를 연 뒤 처음 뜨는 판은 글꼴을 다 싣기 전에 그려 글자가 빠질 수 있어 한 번 떠서 버린다(글꼴만 실으면 되어 작게 뜬다)
     if (!warmed) {
-      await (await snapdom(host, { scale: WARM_SCALE, fast: false })).toBlob({ type: "png" });
+      await (await snapdom(host, { scale: WARM_SCALE, fast: false })).toCanvas();
       warmed = true;
       await pause();
     }
     const shot = await snapdom(host, { scale, fast: false });
     await pause();
-    return { blob: await shot.toBlob({ type: "png" }), look };
+    return { blob: await pngOf(await shot.toCanvas()), look };
   } finally {
     host.remove();
   }
