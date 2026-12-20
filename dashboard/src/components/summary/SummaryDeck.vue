@@ -8,8 +8,8 @@
      카드 버튼은 컨테이너다: 카드는 바깥 컨테이너 폭(cqw)으로 크기를 재므로 버튼이 컨테이너가 아니면 스테이지 폭으로 커진다 -->
 <template>
   <div ref="rootEl" class="relative min-h-0 min-w-0" role="group" :aria-label="SC.deck" @keydown="onKey">
-    <div v-if="mode === 'slide'" ref="trackEl" class="slide-track absolute flex items-center overflow-x-auto overflow-y-hidden snap-x snap-mandatory touch-pan-x overscroll-x-contain no-scrollbar" :style="{ top: `${slideTop}px`, height: `${size.h}px`, gap: `${SLIDE_GAP}px`, paddingInline: `calc(${(box.w - size.w) / 2}px + var(--bleed, 0px))` }" data-scroll @scroll.passive="onScroll">
-      <button v-for="i in count" :key="i" type="button" data-card class="@container shrink-0 snap-center text-left rounded-[calc(var(--w)*56/1080)] focus-visible:outline-2 outline-offset-4" :style="{ width: `${size.w}px`, '--w': `${size.w}px` }" :aria-label="SC.cardAt(i, count)" :aria-current="active === i - 1 || undefined" @focus="active = i - 1">
+    <div v-if="mode === 'slide'" ref="trackEl" class="slide-track absolute flex items-center overflow-x-auto overflow-y-hidden snap-x snap-mandatory touch-pan-x overscroll-x-contain no-scrollbar" :style="{ top: `${slideTop}px`, height: `${size.h}px`, gap: `${SLIDE_GAP}px`, paddingInline: `calc(${(box.w - size.w) / 2}px + var(--bleed, 0px))` }" data-scroll="x" @scroll.passive="onScroll" @scrollend="onScrollEnd" @pointerdown="onScrollEnd">
+      <button v-for="i in count" :key="i" type="button" data-card class="@container shrink-0 snap-center text-left rounded-[calc(var(--w)*56/1080)] focus-visible:outline-2 outline-offset-4" :style="{ width: `${size.w}px`, '--w': `${size.w}px` }" :aria-label="SC.cardAt(i, count)" :aria-current="active === i - 1 || undefined" @focus="active = i - 1" @click="go(i - 1)">
         <slot name="card" :index="i - 1" :front="active === i - 1" />
       </button>
     </div>
@@ -18,10 +18,13 @@
         <slot name="card" :index="i - 1" :front="active === i - 1" />
       </button>
     </template>
-    <div v-if="mode === 'slide' && count > 1" class="absolute inset-x-0 flex justify-center gap-1" :style="{ top: `${slideTop + size.h}px`, height: `${DOTS_H}px` }">
+    <div v-if="mode === 'slide' && count > 1" class="absolute inset-x-0 flex items-center justify-center gap-1" :style="{ top: `${slideTop + size.h}px`, height: `${DOTS_H}px` }">
+      <!-- 마우스를 쓰는 환경에는 점 양옆에 좌우 버튼을 둔다(가로 휠이 없는 마우스가 많다). 카드 위에 두면 옆 카드가 보이는 폭이 좁아 가운데 카드를 덮는다 -->
+      <button type="button" :class="iconButton(32, 'plain')" class="mr-1 pointer-coarse:hidden" :disabled="active === 0" :aria-label="S.prev" @click="go(active - 1)"><Icon name="chevron_left" :size="20" /></button>
       <button v-for="i in count" :key="i" type="button" class="size-6 grid place-items-center cursor-pointer" :aria-label="SC.cardAt(i, count)" :aria-current="active === i - 1 || undefined" @click="go(i - 1)">
         <span class="block h-1.5 rounded-full transition-[width,opacity] duration-200 dot" :class="active === i - 1 ? 'w-4 opacity-100' : 'w-1.5 opacity-40'"></span>
       </button>
+      <button type="button" :class="iconButton(32, 'plain')" class="ml-1 pointer-coarse:hidden" :disabled="active === count - 1" :aria-label="S.next" @click="go(active + 1)"><Icon name="chevron_right" :size="20" /></button>
     </div>
   </div>
 </template>
@@ -29,8 +32,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useResizeObserver } from "@vueuse/core";
+import Icon from "../BaseIcon.vue";
+import { iconButton } from "../../utils/icon-button.ts";
 import { text } from "../../text/index.ts";
 const SC = text.recapStory.summary;
+const S = text.listeningRecap.story;
 
 /** count: 카드 수 */
 const props = defineProps<{ count: number }>();
@@ -107,11 +113,24 @@ function hover(e: PointerEvent, i: number) {
   if (e.pointerType === "mouse" && mode.value === "fan") active.value = i;
 }
 
-// 슬라이드: 가운데에 가장 가까운 카드가 지금 카드. 점을 누르면 그 카드로 넘긴다
+// 슬라이드: 가운데에 가장 가까운 카드가 지금 카드. 점, 옆 카드, 좌우 버튼을 누르면 그 카드로 넘긴다.
+// 넘어가는 동안(heading)은 지나가는 카드를 고르지 않는다. 버튼을 연달아 누르면 다음 칸을 가는 곳 기준으로 센다
+let heading: number | null = null;
+const cardAtScroll = (el: HTMLElement) => Math.min(props.count - 1, Math.max(0, Math.round(el.scrollLeft / (size.value.w + SLIDE_GAP))));
 function onScroll() {
   const el = trackEl.value;
   if (!el) return;
-  active.value = Math.min(props.count - 1, Math.max(0, Math.round(el.scrollLeft / (size.value.w + SLIDE_GAP))));
+  const at = cardAtScroll(el);
+  if (heading !== null) {
+    if (at === heading) heading = null;
+    return;
+  }
+  active.value = at;
+}
+// 스크롤이 멈추거나 손가락, 마우스로 직접 잡으면 가던 곳을 잊고 지금 자리의 카드를 고른다
+function onScrollEnd() {
+  heading = null;
+  onScroll();
 }
 // 방향키: 옆 카드로(스테이지는 버튼 위의 방향키를 넘김에 쓰지 않는다)
 function onKey(e: KeyboardEvent) {
@@ -124,7 +143,11 @@ function onKey(e: KeyboardEvent) {
   rootEl.value?.querySelectorAll<HTMLElement>("[data-card]")[to]?.focus({ preventScroll: mode.value === "slide" });
 }
 function go(i: number) {
-  trackEl.value?.scrollTo({ left: i * (size.value.w + SLIDE_GAP), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const el = trackEl.value;
+  if (!el || i < 0 || i >= props.count) return;
+  active.value = i;
+  heading = cardAtScroll(el) === i ? null : i;
+  el.scrollTo({ left: i * (size.value.w + SLIDE_GAP), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 </script>
 

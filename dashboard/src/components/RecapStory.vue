@@ -1217,6 +1217,11 @@ const guideStyle = computed(() => {
   const h = stageBox.value.h || window.innerHeight;
   return { transform: `translateY(${still.value ? h - FOOT_PHONE - 8 - 64 : h + Math.min(0, shownDrag.value) + 16}px)` };
 });
+// data-scroll 칸은 자기가 스크롤하는 축(값이 "x"면 가로, 없으면 세로)의 제스처만 가져간다. 다른 축은 이야기 넘기기로 넘어간다
+function scrollsItself(target: EventTarget | null, axis: "x" | "y"): boolean {
+  const box = (target as HTMLElement | null)?.closest("[data-scroll]");
+  return !!box && (box.getAttribute("data-scroll") === "x" ? "x" : "y") === axis;
+}
 function down(e: PointerEvent) {
   idleNudge();
   swiped = false;
@@ -1228,7 +1233,7 @@ function move(e: PointerEvent) {
   const dx = e.clientX - press.x;
   const dy = e.clientY - press.y;
   if (!press.axis && Math.hypot(dx, dy) > MOVE_PX) press.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
-  if (press.axis !== "y" || index.value === 0 || (e.target as HTMLElement).closest("[data-scroll]")) return;
+  if (press.axis !== "y" || index.value === 0 || scrollsItself(e.target, "y")) return;
   const dt = e.timeStamp - press.lastT;
   if (dt > 0) press.speed = (e.clientY - press.lastY) / dt;
   press.lastY = e.clientY;
@@ -1309,7 +1314,7 @@ let wheelLocked = false;
 let wheelTimer: ReturnType<typeof setTimeout> | undefined;
 function onWheel(e: WheelEvent) {
   idleNudge();
-  if (sharing.value || picking.value || switching.value || listing.value || (e.target as HTMLElement).closest("[data-scroll]")) return;
+  if (sharing.value || picking.value || switching.value || listing.value || scrollsItself(e.target, Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? "y" : "x")) return;
   clearTimeout(wheelTimer);
   wheelTimer = setTimeout(() => {
     wheelLocked = false;

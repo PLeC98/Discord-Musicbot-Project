@@ -41,8 +41,8 @@
       </div>
     </div>
     <template v-if="!one">
-      <button v-if="arrows" type="button" :class="iconButton(40, 'tonal')" class="absolute left-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === 0" :aria-label="S.prev" @click="choose(pick - 1)"><Icon name="chevron_left" /></button>
-      <button v-if="arrows" type="button" :class="iconButton(40, 'tonal')" class="absolute right-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === names.length - 1" :aria-label="S.next" @click="choose(pick + 1)"><Icon name="chevron_right" /></button>
+      <button type="button" :class="[iconButton(40, 'tonal'), !arrows && 'pointer-coarse:hidden']" class="absolute left-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === 0" :aria-label="S.prev" @click="choose(pick - 1)"><Icon name="chevron_left" /></button>
+      <button type="button" :class="[iconButton(40, 'tonal'), !arrows && 'pointer-coarse:hidden']" class="absolute right-2 top-1/2 -translate-y-1/2 disabled:invisible" :disabled="pick === names.length - 1" :aria-label="S.next" @click="choose(pick + 1)"><Icon name="chevron_right" /></button>
     </template>
     <div v-if="!one" class="relative flex justify-center gap-1.5 pt-1" aria-hidden="true">
       <span v-for="(_, i) in names" :key="i" class="dot h-1.5 rounded-full" :class="i === pick ? 'w-4 bg-on-surface' : 'w-1.5 bg-on-surface/30'"></span>
@@ -71,7 +71,7 @@ const T = text.recapStory.frame.share;
 
 /**
  * models: 공유할 장들(FRAME 크기로 짠 것, null이면 card 슬롯이 그린다), names: 장마다 읽어 줄 이름(장 수도 정한다), scale: 장을 줄이는 배율,
- * made: 장마다 이미지를 만든 형편(없으면 만드는 중으로 본다), arrows: 넘기기에 화살표를 둘지(마우스로 쓰는 창), label: 묶음 이름. 나머지는 미리보기의 위아래 띠
+ * made: 장마다 이미지를 만든 형편(없으면 만드는 중으로 본다), arrows: 좌우 화살표를 늘 둘지(false면 마우스처럼 정밀한 포인터일 때만), label: 묶음 이름. 나머지는 미리보기의 위아래 띠
  */
 const props = defineProps<{ models: PageModel[] | null; names: string[]; made: Made[]; scale: number; arrows: boolean; label: string; title: string; period: string; icon: string | null; brand: string; brandArt: string | null }>();
 const pick = defineModel<number>("pick", { required: true });

@@ -160,14 +160,18 @@ let start: { id: number; y: number } | null = null;
 let last = { y: 0, t: 0, v: 0 };
 function down(e: PointerEvent) {
   if ((e.button !== 0 && e.pointerType === "mouse") || (e.target instanceof Element && e.target.closest("button"))) return;
-  (e.currentTarget as Element).setPointerCapture(e.pointerId);
   start = { id: e.pointerId, y: e.clientY };
   last = { y: e.clientY, t: e.timeStamp, v: 0 };
+  // 포인터를 붙잡기 전에 서랍 밖에서 떼도 끝나게 한다. 감싼 요소가 pointerup을 막으므로 캡처 단계에서 받는다
+  window.addEventListener("pointerup", up, { once: true, capture: true });
+  window.addEventListener("pointercancel", up, { once: true, capture: true });
 }
 function move(e: PointerEvent) {
   if (!start || e.pointerId !== start.id) return;
   const dy = e.clientY - start.y;
   if (drag.value === null && Math.abs(dy) < 6) return;
+  // 끌기가 시작된 뒤에 포인터를 붙잡는다. 누르자마자 붙잡으면 마우스를 뗀 곳이 서랍이 되어 장을 누른 click이 서랍으로 간다
+  if (drag.value === null) (e.currentTarget as Element).setPointerCapture(e.pointerId);
   // 위로는 움직이지 않는다(서랍이 화면 아래에 붙어 있어 올리면 밑이 빈다)
   drag.value = Math.max(0, dy);
   const dt = e.timeStamp - last.t;
