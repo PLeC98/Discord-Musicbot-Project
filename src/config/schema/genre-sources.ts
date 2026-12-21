@@ -76,7 +76,7 @@ const ANISONG_GENRES = ["Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fant
 // touhoudb는 Original이 게임 BGM 뿐이라 사람들이 듣는 Arrangement를 받는다.
 const VOCA_DEFAULT_TYPES: Partial<Record<Site, string[]>> = { utaitedb: ["Cover"], touhoudb: ["Arrangement"] };
 
-// 값이 정해져 있는 필드들. 오타를 설정 시점에 잡는다. 안 그러면 저쪽이 422/400을 돌려주고
+// 값이 정해져 있는 필드들. 오타를 설정 시점에 잡는다. 안 그러면 저쪽이 422/400을 반환하고
 // 그 소스가 조용히 빈손이 되어, 설정은 멀쩡한데 그 소스만 안 쓰이는 상황이 된다.
 const SEASONS = ["Winter", "Spring", "Summer", "Fall"];
 

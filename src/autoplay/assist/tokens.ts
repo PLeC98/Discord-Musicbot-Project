@@ -48,7 +48,7 @@ const FRAMING: Record<string, { perMessage: number; perRequest: number }> = {
 // 세기는 따로 도는 스레드 하나가 맡는다. tik은 공백 없는 긴 글에서 글 길이의 제곱이 들어
 // 이 스레드에서 세면 그동안 봇 전체가 멈춘다. 스레드는 처음 셀 때 시작하고 계속 쓴다(표를 다시 읽지 않게).
 
-// 맡긴 작업 하나의 시간 상한. 넘기면 스레드를 끝내고 다음 세기에 새로 시작한다
+// 맡긴 작업 하나의 제한 시간. 넘기면 스레드를 끝내고 다음 세기에 새로 시작한다
 const COUNT_TIMEOUT_MS = 10_000;
 
 type Waiting = { resolve: (counted: Counted[]) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
@@ -126,7 +126,7 @@ function tokenizerFor(registry: Parameters<typeof models.modelsOf>[0] | null | u
 }
 
 /**
- * 요청 하나가 몇 토큰인지. 메시지를 감싸는 몫까지 더한 값.
+ * 요청 하나가 몇 토큰인지. 메시지를 감싸는 토큰까지 더한 값.
  * 본문만 세려면 `count`를 쓴다.
  */
 async function countMessages(messages: Message[] | null | undefined, tokenizer = "tik", dialect = "openai") {
@@ -141,7 +141,7 @@ async function countMessages(messages: Message[] | null | undefined, tokenizer =
 
 /**
  * 앤트로픽 count_tokens로 정확히 잰다(무료). 못 재면 null.
- * 감싸는 몫까지 든 값이라 본문만 필요하면 FRAMING만큼 뺀다
+ * 감싸는 토큰까지 든 값이라 본문만 필요하면 FRAMING만큼 뺀다
  */
 async function countByAnthropic(messages: Message[] | null | undefined, { model, apiKey, timeoutMs = 15000, fetch: send = fetch }: { model?: string; apiKey?: string; timeoutMs?: number; fetch?: typeof fetch } = {}): Promise<number | null> {
   if (!apiKey || !model) return null;

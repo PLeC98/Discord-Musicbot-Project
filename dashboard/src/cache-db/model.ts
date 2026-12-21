@@ -88,7 +88,7 @@ type Changes = {
 const emptyChanges = (): Changes => ({ pins: new Map(), unpins: new Map(), clears: new Map(), deleteRequests: new Map(), deleteFiles: new Map(), clearAges: new Map(), newRows: [] });
 const changeCount = (c: Changes) => c.pins.size + c.unpins.size + c.clears.size + c.deleteRequests.size + c.deleteFiles.size + c.clearAges.size + c.newRows.length;
 
-/** 바뀐 것 → 조작 목록. 순서를 함께 돌려줘 결과를 셀에 다시 붙인다(where: 테이블, 행 키, 열) */
+/** 바뀐 것 → 조작 목록. 순서를 함께 반환해 결과를 셀에 다시 붙인다(where: 테이블, 행 키, 열) */
 function opsOf(c: Changes): Array<{ op: TrackCacheOp; where: { table: TrackCacheTable; key: string; column: string | null } }> {
   const out: Array<{ op: TrackCacheOp; where: { table: TrackCacheTable; key: string; column: string | null } }> = [];
   for (const row of c.newRows) out.push({ op: { op: "pin", requestKey: row.requestKey.trim(), audioUrl: row.audioUrl.trim(), expect: null }, where: { table: "requests", key: `new:${row.id}`, column: "audioUrl" } });

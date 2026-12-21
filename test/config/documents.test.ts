@@ -81,7 +81,7 @@ test("함께 저장: 하나라도 실패하면 둘 다 쓰지 않는다(메모�
   assert.deepEqual(documents.get("ai-prompt"), []);
 });
 
-test("함께 저장: 번호를 안 준 문서는 번호를 보지 않는다. 새 번호를 같은 순서로 돌려준다", () => {
+test("함께 저장: 번호를 안 준 문서는 번호를 보지 않는다. 새 번호를 같은 순서로 반환한다", () => {
   documents.put("ai-prompt", [{ role: "user", text: "{{list}}" }], 0);
   const next = documents.putAll([
     { name: "ai", data: { provider: "off" }, revision: 0 },
@@ -137,7 +137,7 @@ test("운영자가 고친 줄 형식, 프롬프트는 그대로 둔다", () => {
   assert.deepEqual(documents.get("ai-prompt"), prompt);
 });
 
-test("번호 충돌 예외는 규칙 문제(doc-revision-conflict)를 갖고, 로그에는 그 문제가 로그 언어로 그려진다(화면 번들이 닿는 모듈이라 글을 갖지 않는다)", () => {
+test("번호 충돌 예외는 규칙 문제(doc-revision-conflict)를 갖고, 로그에는 그 문제가 로그 언어로 변환된다(화면 번들이 닿는 모듈이라 글을 갖지 않는다)", () => {
   documents.put("genres", documents.get("genres"), 0);
   let caught: unknown = null;
   try {

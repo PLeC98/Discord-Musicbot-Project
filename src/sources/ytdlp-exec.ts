@@ -81,7 +81,7 @@ const IS_WIN = process.platform === "win32";
 const leases = new Map<string, number>();
 const keyOf = (dir: string) => (IS_WIN ? path.resolve(dir).toLowerCase() : path.resolve(dir));
 
-/** 실행 파일의 폴더에 사용권을 잡는다. 돌려주는 함수로 놓는다(두 번 호출해도 한 번만 놓는다) */
+/** 실행 파일의 폴더에 사용권을 잡는다. 반환하는 함수로 놓는다(두 번 호출해도 한 번만 놓는다) */
 function leaseFor(file: string): () => void {
   const dir = keyOf(path.dirname(file));
   leases.set(dir, (leases.get(dir) ?? 0) + 1);

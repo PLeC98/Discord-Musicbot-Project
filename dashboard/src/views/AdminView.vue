@@ -10,122 +10,145 @@
     </Teleport>
 
     <!-- 휴대폰: 탭 선택 화면. 태블릿, PC: 탭 레일(맨 위 검색) -->
-    <PanelTabList v-if="isPhone && !tab && !loading" :groups="TAB_GROUPS" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
-    <PanelRail v-if="!loading" :groups="TAB_GROUPS" :current="tab" :label="T.tabsLabel" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
+    <PanelTabList v-if="isPhone && !tab" :groups="TAB_GROUPS" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
+    <PanelRail :groups="TAB_GROUPS" :current="tab" :label="T.tabsLabel" :dot="unsavedDot" @select="setTab" @search="searchOpen = true" />
 
-    <!-- 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 자른다. 자르지 않으면 아래로 삐져나간 몫이 스크롤바를 잠깐 만들어 화면이 덜컥인다(clip은 스크롤 영역을 만들지 않는다).
+    <!-- 새 페이지가 아래에서 미끄러져 들어오는 동안만 세로로 자른다. 자르지 않으면 아래로 삐져나간 부분이 스크롤바를 잠깐 만들어 화면이 덜컥인다(clip은 스크롤 영역을 만들지 않는다).
          늘 자르면 포커스 링까지 잘린다. 재생 바 밑으로 내려간 창 끝이 잘리지 않게 자르는 상자를 재생 바 높이만큼 아래로 넓힌다 -->
     <!-- 휴대폰의 탭 선택 화면 동안에도 제거하지 않고 숨긴다(저장하지 않은 편집, 로그, 스크롤을 지킨다) -->
     <div v-show="tab" class="@container/content flex-1 min-w-0" :class="sliding && pageDir === 'down' && 'overflow-y-clip pb-(--player) -mb-(--player)'" :data-dir="pageDir">
-      <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
-
-      <template v-else>
-        <!-- 탭. 카드가 늘어나 한 화면에 다 두면 찾기 어렵다.
+      <!-- 탭. 카드가 늘어나 한 화면에 다 두면 찾기 어렵다.
            v-if가 아니라 v-show인 이유: 로그 뷰어의 누적 로그와 스크롤 위치가 탭을 오갈 때 날아가면 안 된다. -->
-        <div class="admin-page" v-show="tab === 'status'">
-          <BotStatus v-if="status" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" />
+      <div class="admin-page" v-show="tab === 'status'">
+        <BotStatus v-if="status && statusDone" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" />
+        <PageError v-else-if="!loading && !status" icon="cloud_off" :text="T.failed.status" class="min-h-96" />
+        <!-- 봇 상태를 처음 읽는 동안: 요약 카드와 연결 카드의 뼈대(나머지 탭은 기다리지 않고 바로 연다) -->
+        <div v-else-if="statusShown" class="flex flex-col gap-(--gap-in)" role="progressbar" :aria-label="text.common.loading">
+          <section class="pane rounded-(--r-window) p-(--pad-window) flex flex-col gap-4">
+            <div class="flex items-center gap-4">
+              <span class="bone size-12 shrink-0 rounded-md"></span>
+              <span class="flex-1 flex flex-col gap-2"><span class="bone h-5 w-1/3 rounded-full" style="--i: 0.5"></span><span class="bone h-3.5 w-1/4 rounded-full" style="--i: 1"></span></span>
+            </div>
+            <div class="flex flex-wrap gap-2"><span v-for="i in 5" :key="i" class="bone h-8 w-32 rounded-full" :style="{ '--i': 1 + i * 0.5 }"></span></div>
+            <span class="bone h-24 rounded-(--r-inner)" style="--i: 3"></span>
+          </section>
+          <BaseCard icon="hub" :title="text.status.links">
+            <div class="grid grid-cols-1 @4xl/content:grid-cols-2 gap-x-10 gap-y-3">
+              <div v-for="i in 8" :key="i" class="flex items-center gap-3 h-6"><span class="bone size-5 shrink-0 rounded-full" :style="{ '--i': 2 + i * 0.5 }"></span><span class="bone h-3.5 w-28 rounded-full" :style="{ '--i': 2.5 + i * 0.5 }"></span><span class="bone h-3 w-12 ml-auto rounded-full" :style="{ '--i': 3 + i * 0.5 }"></span></div>
+            </div>
+          </BaseCard>
         </div>
+      </div>
 
-        <div class="admin-page" v-show="tab === 'info'">
-          <BotInfo v-if="status" :status="status" />
-        </div>
+      <div class="admin-page" v-show="tab === 'info'">
+        <BotInfo v-if="status && statusDone" :status="status" />
+        <PageError v-else-if="!loading && !status" icon="cloud_off" :text="T.failed.status" class="min-h-96" />
+        <section v-else-if="statusShown" class="term-border pane rounded-(--r-window) p-(--pad-window) min-h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" role="progressbar" :aria-label="text.common.loading">
+          <span class="bone block h-4 w-1/3 rounded-full"></span>
+          <div class="mt-6 flex gap-6">
+            <span class="bone size-40 shrink-0 rounded-md" style="--i: 0.5"></span>
+            <span class="flex-1 grid grid-cols-1 @4xl/content:grid-cols-2 gap-4">
+              <span v-for="i in 4" :key="i" class="bone h-36 rounded-md" :style="{ '--i': 1 + i * 0.5 }"></span>
+            </span>
+          </div>
+        </section>
+      </div>
 
-        <div class="admin-page" v-show="tab === 'logs'">
-          <LiveLogs :logs="logs" :connected="sseConnected" :server-level="status?.logLevel" :active="tab === 'logs'" @clear="logs = []" />
-        </div>
+      <div class="admin-page" v-show="tab === 'logs'">
+        <LiveLogs :logs="logs" :connected="sseConnected" :connecting="logsConnecting" :server-level="status?.logLevel" :active="tab === 'logs'" @clear="logs = []" />
+      </div>
 
-        <div class="admin-page" v-show="tab === 'guilds'">
-          <ServerManage v-model:query="guildQuery" :list="guilds" @changed="onGuildsChanged" />
-        </div>
+      <div class="admin-page" v-show="tab === 'guilds'">
+        <ServerManage v-model:query="guildQuery" :list="guilds" :failed="guildsFailed" @changed="onGuildsChanged" />
+      </div>
 
-        <!-- DB 브라우저(캐시 DB, 청취 기록). 저장공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
-        <div class="admin-page" v-show="tab === 'db'">
-          <DbBrowser v-if="opened.has('db')" ref="cacheDbEl" />
-        </div>
+      <!-- DB 브라우저(캐시 DB, 청취 기록). 저장공간 카드의 "캐시 DB" 버튼이 여기로 온다 -->
+      <div class="admin-page" v-show="tab === 'db'">
+        <DbBrowser v-if="opened.has('db')" ref="cacheDbEl" />
+      </div>
 
-        <div class="admin-page" v-show="tab === 'autoplay'">
-          <!-- settings.db의 "genres" 문서 -->
-          <ConfigGenres v-if="opened.has('autoplay')" />
-        </div>
+      <div class="admin-page" v-show="tab === 'autoplay'">
+        <!-- settings.db의 "genres" 문서 -->
+        <ConfigGenres v-if="opened.has('autoplay')" />
+      </div>
 
-        <div class="admin-page" v-show="tab === 'presence'">
-          <!-- settings.db의 "status" 문서 -->
-          <ConfigPresence v-if="opened.has('presence')" />
-        </div>
+      <div class="admin-page" v-show="tab === 'presence'">
+        <!-- settings.db의 "status" 문서 -->
+        <ConfigPresence v-if="opened.has('presence')" />
+      </div>
 
-        <!-- 디스플레이: 디스코드에서 봇이 보이는 모습(운영 설정값의 표시 그룹), 파비콘 -->
-        <div class="admin-page" v-show="tab === 'appearance'">
-          <ConfigTunables v-if="opened.has('appearance')" :groups="groupsIn('appearance')" tab="appearance" :can-restart="status?.env.launcher ?? false" class="mb-(--gap-in)" />
-          <ConfigAppearance v-if="opened.has('appearance')" />
-        </div>
+      <!-- 디스플레이: 디스코드에서 봇이 보이는 모습(운영 설정값의 표시 그룹), 파비콘 -->
+      <div class="admin-page" v-show="tab === 'appearance'">
+        <ConfigTunables v-if="opened.has('appearance')" :groups="groupsIn('appearance')" tab="appearance" :can-restart="status?.env.launcher ?? false" class="mb-(--gap-in)" />
+        <ConfigAppearance v-if="opened.has('appearance')" />
+      </div>
 
-        <!-- 앱 이모지: 운영자가 올려 음성 상태, 자동재생 장르, 공지에 쓰는 이모지와 봇 아이콘 -->
-        <div class="admin-page" v-show="tab === 'emojis'">
-          <AppEmojiCard v-if="opened.has('emojis')" />
-        </div>
+      <!-- 앱 이모지: 운영자가 올려 음성 상태, 자동재생 장르, 공지에 쓰는 이모지와 봇 아이콘 -->
+      <div class="admin-page" v-show="tab === 'emojis'">
+        <AppEmojiCard v-if="opened.has('emojis')" />
+      </div>
 
-        <div class="admin-page" v-show="tab === 'ai'">
-          <!-- settings.db의 "ai", "ai-prompt" 문서. API 키는 비밀 테이블에 있고 여기로 내려오지 않는다 -->
-          <ConfigAI v-if="opened.has('ai')" :active="tab === 'ai'" />
-        </div>
+      <div class="admin-page" v-show="tab === 'ai'">
+        <!-- settings.db의 "ai", "ai-prompt" 문서. API 키는 비밀 테이블에 있고 여기로 내려오지 않는다 -->
+        <ConfigAI v-if="opened.has('ai')" :active="tab === 'ai'" />
+      </div>
 
-        <!-- 설정: 봇 운영자, 운영 설정값(다른 탭에 둔 그룹은 빼고), 설정 표시, 연령 제한 콘텐츠, 디스코드 명령 -->
-        <div class="admin-page" v-show="tab === 'settings'">
-          <ConfigOperators v-if="opened.has('settings')" class="mb-(--gap-in)" />
-          <ConfigTunables v-if="opened.has('settings')" :groups="groupsIn('settings')" tab="settings" :can-restart="status?.env.launcher ?? false">
-            <!-- 로그인 기기 접속 지역 데이터의 버전, 업데이트 -->
-            <template #in-geoip><ConfigGeoip class="mt-4" /></template>
-          </ConfigTunables>
-          <ConfigVisibility v-if="opened.has('settings')" class="mt-(--gap-in)" />
-          <ConfigAgeContent v-if="opened.has('settings')" class="mt-(--gap-in)" />
-          <ConfigCommands v-if="opened.has('settings')" class="mt-(--gap-in)" />
-        </div>
+      <!-- 설정: 봇 운영자, 운영 설정값(다른 탭에 둔 그룹은 빼고), 설정 표시, 연령 제한 콘텐츠, 디스코드 명령 -->
+      <div class="admin-page" v-show="tab === 'settings'">
+        <ConfigOperators v-if="opened.has('settings')" class="mb-(--gap-in)" />
+        <ConfigTunables v-if="opened.has('settings')" :groups="groupsIn('settings')" tab="settings" :can-restart="status?.env.launcher ?? false">
+          <!-- 로그인 기기 접속 지역 데이터의 버전, 업데이트 -->
+          <template #in-geoip><ConfigGeoip class="mt-4" /></template>
+        </ConfigTunables>
+        <ConfigVisibility v-if="opened.has('settings')" class="mt-(--gap-in)" />
+        <ConfigAgeContent v-if="opened.has('settings')" class="mt-(--gap-in)" />
+        <ConfigCommands v-if="opened.has('settings')" class="mt-(--gap-in)" />
+      </div>
 
-        <!-- 유튜브: 운영 설정값의 유튜브, SponsorBlock 그룹 -->
-        <div class="admin-page" v-show="tab === 'youtube'">
-          <ConfigTunables v-if="opened.has('youtube')" :groups="groupsIn('youtube')" tab="youtube" :can-restart="status?.env.launcher ?? false" />
-        </div>
+      <!-- 유튜브: 운영 설정값의 유튜브, SponsorBlock 그룹 -->
+      <div class="admin-page" v-show="tab === 'youtube'">
+        <ConfigTunables v-if="opened.has('youtube')" :groups="groupsIn('youtube')" tab="youtube" :can-restart="status?.env.launcher ?? false" />
+      </div>
 
-        <!-- 업데이트: 외부 도구(yt-dlp)의 버전, 업데이트, 외부 프로그램 이전 버전 삭제 -->
-        <div class="admin-page" v-show="tab === 'update'">
-          <ConfigYtdlp v-if="opened.has('update')" ref="ytdlpEl" />
-          <ConfigBgutil v-if="opened.has('update')" ref="bgutilEl" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
-          <ConfigToolVersions v-if="opened.has('update')" ref="versionsEl" class="mt-(--gap-in)" />
-        </div>
+      <!-- 업데이트: 외부 도구(yt-dlp)의 버전, 업데이트, 외부 프로그램 이전 버전 삭제 -->
+      <div class="admin-page" v-show="tab === 'update'">
+        <ConfigYtdlp v-if="opened.has('update')" ref="ytdlpEl" />
+        <ConfigBgutil v-if="opened.has('update')" ref="bgutilEl" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
+        <ConfigToolVersions v-if="opened.has('update')" ref="versionsEl" class="mt-(--gap-in)" />
+      </div>
 
-        <!-- 연령 제한: 연령 제한 콘텐츠를 켰을 때만 있는 탭. 연령 제한 영상을 다운로드할 때 쓰는 쿠키, 계정 정보 -->
-        <div class="admin-page" v-show="tab === 'age'">
-          <ConfigTunables v-if="opened.has('age')" :groups="groupsIn('age')" tab="age" :can-restart="status?.env.launcher ?? false">
-            <!-- 유튜브 쿠키는 쿠키 출처가 파일일 때만 쓸모가 있다. 쿠키 출처 항목에 선택한 값(저장 전 포함)을 따른다. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
-            <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 켜기를 권하고, 누르면 유튜브 탭의 그 항목으로 이동해 강조한다 -->
-            <template #in-ageyoutube
-              ><NoticeBox v-if="potokenHint" variant="note" tone="info" icon="key">
-                <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
-                  ><span class="flex-1 min-w-0">{{ text.bgutil.ageHint }}</span
-                  ><BaseButton variant="ghost" size="sm" class="-my-1.5" @click="goPotoken">{{ text.bgutil.ageHintAction }}</BaseButton></span
-                > </NoticeBox
-              ><ConfigCookies v-if="cookieFile" class="mt-4"
-            /></template>
-          </ConfigTunables>
-        </div>
+      <!-- 연령 제한: 연령 제한 콘텐츠를 켰을 때만 있는 탭. 연령 제한 영상을 다운로드할 때 쓰는 쿠키, 계정 정보 -->
+      <div class="admin-page" v-show="tab === 'age'">
+        <ConfigTunables v-if="opened.has('age')" :groups="groupsIn('age')" tab="age" :can-restart="status?.env.launcher ?? false">
+          <!-- 유튜브 쿠키는 쿠키 출처가 파일일 때만 쓸모가 있다. 쿠키 출처 항목에 선택한 값(저장 전 포함)을 따른다. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
+          <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 켜기를 권하고, 누르면 유튜브 탭의 그 항목으로 이동해 강조한다 -->
+          <template #in-ageyoutube
+            ><NoticeBox v-if="potokenHint" variant="note" tone="info" icon="key">
+              <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
+                ><span class="flex-1 min-w-0">{{ text.bgutil.ageHint }}</span
+                ><BaseButton variant="ghost" size="sm" class="-my-1.5" @click="goPotoken">{{ text.bgutil.ageHintAction }}</BaseButton></span
+              > </NoticeBox
+            ><ConfigCookies v-if="cookieFile" class="mt-4"
+          /></template>
+        </ConfigTunables>
+      </div>
 
-        <!-- API 키: 바깥 서비스 키. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
-        <div class="admin-page" v-show="tab === 'keys'">
-          <ConfigServiceKeys v-if="opened.has('keys')" />
-        </div>
+      <!-- API 키: 바깥 서비스 키. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
+      <div class="admin-page" v-show="tab === 'keys'">
+        <ConfigServiceKeys v-if="opened.has('keys')" />
+      </div>
 
-        <!-- 백업: 설정 내보내기, 불러오기, 스냅샷. 비밀은 암호문 그대로만 오간다 -->
-        <div class="admin-page" v-show="tab === 'backup'">
-          <ConfigArchive v-if="opened.has('backup')" />
-          <ConfigSnapshots v-if="opened.has('backup')" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
-          <ConfigUserErase v-if="opened.has('backup')" class="mt-(--gap-in)" />
-          <ConfigReset v-if="opened.has('backup')" class="mt-(--gap-in)" />
-        </div>
+      <!-- 백업: 설정 내보내기, 불러오기, 스냅샷. 비밀은 암호문 그대로만 오간다 -->
+      <div class="admin-page" v-show="tab === 'backup'">
+        <ConfigArchive v-if="opened.has('backup')" />
+        <ConfigSnapshots v-if="opened.has('backup')" :can-restart="status?.env.launcher ?? false" class="mt-(--gap-in)" />
+        <ConfigUserErase v-if="opened.has('backup')" class="mt-(--gap-in)" />
+        <ConfigReset v-if="opened.has('backup')" class="mt-(--gap-in)" />
+      </div>
 
-        <div class="admin-page" v-show="tab === 'dev'">
-          <DevOptions v-if="opened.has('dev')" />
-        </div>
-      </template>
+      <div class="admin-page" v-show="tab === 'dev'">
+        <DevOptions v-if="opened.has('dev')" />
+      </div>
       <!-- 저장 바 하나. 어느 탭에서 고쳤든 떠 있고, 고친 편집기를 모두 저장하거나 되돌린다 -->
       <SaveDock :dirty="dockDirty" :saving="dockSaving" :blocked="blockedTabs.length > 0" :blocked-tip="blockedTabs.length ? text.editor.fixFirstIn(blockedTabs.join(', ')) : ''" :restart="dockRestart" @save="saveEverything()" @save-restart="saveEverythingAndRestart" @revert="revertAll" />
     </div>
@@ -159,6 +182,9 @@ import NoticeBox from "../components/NoticeBox.vue";
 import Icon from "../components/BaseIcon.vue";
 import BotStatus from "../components/BotStatus.vue";
 import BotInfo from "../components/BotInfo.vue";
+import BaseCard from "../components/BaseCard.vue";
+import PageError from "../components/PageError.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import ServerManage from "../components/ServerManage.vue";
 import LiveLogs from "../components/LiveLogs.vue";
 import ConfigCookies from "../components/ConfigCookies.vue";
@@ -397,7 +423,9 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
 
 // ── 봇 상태 ───────────────────────────────────────────────
 
+// 봇 상태를 처음 읽는 중(상태, 정보 탭만 기다린다)
 const loading = ref(true);
+const { shown: statusShown, done: statusDone } = useDelayedBusy(loading);
 // 봇 상태. 불러오기 전에는 없다. statusAt: 마지막으로 불러온 때, statusStale: 마지막 요청이 실패했다(아래 값은 statusAt의 것)
 const status = ref<AdminStatus | null>(null);
 const statusAt = ref<number | null>(null);
@@ -439,7 +467,9 @@ watch(statusQuery, () => {
 
 // ── 서버 관리 ─────────────────────────────────────────
 // 서버 목록은 쿼리(구간, 검색, 재생 중만, 정렬)로 필터링된 구간만 받는다
-const guilds = ref<AdminGuilds>({ total: 0, playing: 0, matched: 0, from: 0, guilds: [] });
+// 처음 읽기 전에는 null(서버 없음으로 보이지 않게)
+const guilds = ref<AdminGuilds | null>(null);
+const guildsFailed = ref(false);
 const guildQuery = shallowRef<GuildQuery>(GUILD_QUERY);
 const guildOrder = replyOrder();
 async function fetchGuilds(poll = false) {
@@ -448,9 +478,15 @@ async function fetchGuilds(poll = false) {
   const n = guildOrder.send();
   try {
     const res = await axios.get<AdminGuilds>("/api/admin/guilds", { params: guildParams(asked) });
-    if (guildOrder.settle(n, asked === guildQuery.value)) guilds.value = res.data;
+    if (guildOrder.settle(n, asked === guildQuery.value)) {
+      guilds.value = res.data;
+      guildsFailed.value = false;
+    }
   } catch (e) {
-    if (guildOrder.settle(n, asked === guildQuery.value)) notifyProblem(e, T.failed.guilds);
+    if (guildOrder.settle(n, asked === guildQuery.value)) {
+      notifyProblem(e, T.failed.guilds);
+      if (!guilds.value) guildsFailed.value = true;
+    }
   }
 }
 watch(guildQuery, () => {
@@ -465,6 +501,8 @@ function onGuildsChanged() {
 // ── 로그 보기 ──────────────────────────────────────────────
 const logs = ref<LogRow[]>([]);
 const sseConnected = ref(false);
+// 연결을 열고 첫 응답(열림, 끊김)을 아직 받지 못했다
+const logsConnecting = ref(false);
 // 마지막으로 받은 줄의 SSE id("기동표.번호"). 다시 열 때 그 뒤부터 받는다
 let lastLogEventId = "";
 let lastLogId = 0;
@@ -496,7 +534,10 @@ const logLink = eventLink({
   url: () => withUid(`/api/admin/logs/stream?after=${encodeURIComponent(lastLogEventId)}`),
   open: (url) => new EventSource(url, { withCredentials: true }),
   check: (quiet) => checkSession(quiet),
-  onState: (state) => (sseConnected.value = state === "open"),
+  onState: (state) => {
+    sseConnected.value = state === "open";
+    logsConnecting.value = false;
+  },
   events: {
     // 봇을 다시 시작해 줄 번호가 처음부터다. 옛 실행의 줄은 두고 그 자리에 표시 줄을 넣는다
     reset: () => {
@@ -518,12 +559,15 @@ const logLink = eventLink({
   },
 });
 function syncLogs() {
-  if (wantLogs()) logLink.start();
-  else closeLogs();
+  if (wantLogs()) {
+    if (!sseConnected.value) logsConnecting.value = true;
+    logLink.start();
+  } else closeLogs();
 }
 function closeLogs() {
   logLink.stop();
   sseConnected.value = false;
+  logsConnecting.value = false;
 }
 
 // ── 수명 ────────────────────────────────────────────────
@@ -583,7 +627,7 @@ let stopSessionWatch: (() => void) | null = null;
 onMounted(() => {
   void loadPanelPrefs();
   void loadAgeContent();
-  // 첫 진입만은 탭과 무관하게 둘 다 받는다. 화면 전체의 loading 해제가 fetchStatus에 달려 있다.
+  // 첫 진입만은 탭과 무관하게 둘 다 받는다. 상태, 정보 탭의 뼈대가 fetchStatus를 기다린다.
   void fetchStatus();
   void fetchGuilds();
   // 탭이 숨거나 세션이 끝나면 폴링, 로그 연결을 접는다

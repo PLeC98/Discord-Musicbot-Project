@@ -34,7 +34,8 @@ const bgutil = {
   publishRenameFailed: () => `체크아웃한 폴더를 버전 폴더로 옮기지 못함(안의 파일이 열려 있음)`,
   stepCheckout: ({ tag, commit }: { tag: string; commit: string }) => `체크아웃(${tag}, ${commit})`,
   stateBuildInvalid: () => `빌드 기록 형식이 올바르지 않음`,
-  trialNoAnswer: ({ seconds }: { seconds: number }) => `${seconds}초 안에 응답하지 않음`,
+  /** last: 마지막 요청의 결과(HTTP 상태, 연결 오류 코드, TimeoutError). 한 번도 요청하지 못했으면 null */
+  trialNoAnswer: ({ seconds, last }: { seconds: number; last: string | null }) => `${seconds}초 안에 응답하지 않음${last ? `(마지막 응답: ${last})` : ""}`,
   trialSpawnFailed: ({ error }: { error: string }) => `실행 실패: ${error}`,
   trialExitedEarly: ({ code }: { code: number }) => `응답하기 전에 끝남(code=${code})`,
   stepTrial: ({ version }: { version: string }) => `실행 테스트(/ping이 ${version}${josa(version, "으로")} 응답하는지)`,
@@ -53,7 +54,8 @@ const bgutil = {
   failed: ({ error }: { error: string }) => `설치 실패(지금 쓰는 bgutil 그대로): ${error}`,
   installed: ({ tag, version, from }: { tag: string; version: string; from: string | null }) => `${tag}(서버 ${version}) 설치 완료${from ? `(이전 ${from})` : ""}`,
   busy: ({ holder }: { holder: number | null }) => `설치 건너뜀: 다른 프로세스(${holder ? `PID ${holder}` : "PID 모름"})가 vendor/bgutil 사용 중`,
-  pinBotRunning: ({ holder }: { holder: number | null }) => `봇이 실행 중이라(${holder ? `PID ${holder}` : "PID 모름"}) bgutil 고정을 바꾸지 않습니다. 대시보드 운영자 패널의 업데이트 탭에서 바꾸거나, 봇을 끄고 다시 실행하세요`,
+  /** holder: 실행 잠금을 쥔 쪽(core.lockHolder), bot: 쥔 쪽이 봇이다(모르면 null) */
+  pinLockHeld: ({ holder, bot }: { holder: string; bot: boolean | null }) => `${holder} 실행 중이라 bgutil 고정을 바꾸지 않습니다. ${bot === null ? "봇을 끄거나 스크립트가 끝난 뒤" : bot ? "대시보드 운영자 패널의 업데이트 탭에서 바꾸거나, 봇을 끄고" : "끝난 뒤"} 다시 실행하세요`,
   pinChanged: ({ was, now }: { was: string; now: string }) => `터미널에서 bgutil 고정 변경: ${was} → ${now}`,
   /** 설치가 돌린 git 명령. command: 명령 그대로, dir: 체크아웃 폴더 */
   gitCommand: ({ command, dir }: { command: string; dir: string }) => `${command} (${dir})`,

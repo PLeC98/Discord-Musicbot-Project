@@ -45,14 +45,10 @@ const listening = {
   failed: "청취 기록 설정을 바꾸지 못했어요.",
 };
 
-/** 연간 리캡 공지(디스코드 /setting과 같은 값). needsListening은 청취 기록이 꺼져 있을 때 스위치 자리의 막힘 */
-const recapNotice = {
-  title: "연간 리캡 공지",
-  desc: "새해 첫날 연간 리캡이 준비되면 채널에 알려요.",
-  enable: "연간 리캡 공지 켜기",
-  enabled: "연간 리캡 공지 켜짐",
-  needsListening: "청취 기록이 꺼져 있어요",
-  failed: "연간 리캡 공지 설정을 바꾸지 못했어요.",
+/** 리캡 공지 주기(디스코드 /setting과 같은 값). 카드 이름, 설명, 주기의 이름과 툴팁은 봇 문구(text.bot.recap.cadence) */
+const recapAnnounce = {
+  label: "공지 주기",
+  failed: "리캡 공지 주기를 바꾸지 못했어요.",
 };
 
 /** 봇 전용 채널 */
@@ -125,4 +121,4 @@ const leave = {
   failed: "봇을 내보내지 못했어요.",
 };
 
-export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapNotice, channel, dj, sponsor, playlistAdd, agePlace, language, leave };
+export { backToPlayer, back, loadFailed, saveFailed, stay, normalize, listening, recapAnnounce, channel, dj, sponsor, playlistAdd, agePlace, language, leave };

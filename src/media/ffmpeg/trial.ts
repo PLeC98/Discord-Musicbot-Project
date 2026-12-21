@@ -6,7 +6,7 @@
 
 import { runFfmpeg } from "./job.ts";
 
-/** 테스트 하나의 시간 상한 */
+/** 테스트 하나의 제한 시간 */
 const TRIAL_MS = 15_000;
 /** 2프레임 애니메이션 WebP(16×16, 무손실) */
 const ANIMATED_WEBP = Buffer.from("UklGRoQAAABXRUJQVlA4WAoAAAACAAAADwAADwAAQU5JTQYAAAD/////AABBTk1GKAAAAAAAAAAAAA8AAA8AAPQBAAJWUDhMDwAAAC8PwAMABxD9j/4HIqL/AQBBTk1GKAAAAAAAAAAAAAcAAAcAAPQBAABWUDhMDwAAAC8HwAEABxDR//4HIqL/AQA=", "base64");

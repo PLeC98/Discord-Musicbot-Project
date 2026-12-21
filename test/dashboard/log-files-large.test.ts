@@ -95,7 +95,7 @@ async function until(check: () => boolean, ms = 3000) {
   return true;
 }
 
-/** 응답 헤더가 도착하면 그 응답 객체를 돌려준다 */
+/** 응답 헤더가 도착하면 그 응답 객체를 반환한다 */
 function getRaw(url: string) {
   const req = http.get(url, { agent: false });
   // 테스트에서 연결을 끊는다

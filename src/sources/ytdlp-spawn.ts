@@ -52,7 +52,7 @@ function useInfoTimeout(ms: number | null) {
 }
 
 // 동시에 도는 yt-dlp의 줄. lookup은 사용자가 기다리는 작업, background는 다운로드와 미리 받기로, 오래 도는 background가 lookup을 막지 않게 따로 센다.
-// 슬롯은 실행하는 동안만 잡는다(재시도는 슬롯을 돌려주고 줄 맨 앞에 다시 선다)
+// 슬롯은 실행하는 동안만 잡는다(재시도는 슬롯을 반환하고 줄 맨 앞에 다시 선다)
 type Lane = "lookup" | "background";
 const GB = 1024 ** 3;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -75,7 +75,7 @@ const lanes: Record<Lane, SlotQueue> = {
   lookup: new SlotQueue(() => fixedSizes?.lookup ?? (config.ytdlp.lookupSlots || autoSize("lookup"))),
   background: new SlotQueue(() => fixedSizes?.background ?? (config.ytdlp.backgroundSlots || autoSize("background"))),
 };
-// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합친 동시 실행 수를 상한보다 하나 적게 둔다(남는 하나는 봇과 ffmpeg 몫).
+// CPU 상한이 걸려 있으면(컨테이너 등) 두 줄을 합친 동시 실행 수를 상한보다 하나 적게 둔다(남는 하나는 봇과 ffmpeg가 쓴다).
 // yt-dlp 여럿이 한 주기의 CPU 할당량을 다 쓰면 봇도 다음 주기까지 멈춰 소리가 끊긴다(우선순위를 낮춰도 같다)
 const cpuSlots = (quota: number | null) => (quota === null ? Infinity : Math.max(1, Math.floor(quota) - 1));
 let quotaRead: { quota: number | null } | null = null;
@@ -161,7 +161,7 @@ function familyOf(output: string) {
 
 /**
  * output의 파일 그룹을 지운다. 같은 출력으로 다시 다운로드하기 전에 호출한다: yt-dlp는 남은 .part에 이어 다운로드하는데, 다시 다운로드할 때 포맷이 다르면 이어 붙인 파일이 깨진다.
- * 돌려주는 것은 지운 수. 잠겨 있거나 이미 없는 것은 넘어간다
+ * 반환하는 것은 지운 수. 잠겨 있거나 이미 없는 것은 넘어간다
  */
 function clearOutput(output: string): number {
   const { dir, has } = familyOf(output);
@@ -216,7 +216,7 @@ async function snapshotOf({ dir, has }: ReturnType<typeof familyOf>, watch: Watc
   return parts.join("|");
 }
 
-/** output의 파일 그룹을 감시해 멎으면 onStall을 호출한다. 돌려주는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
+/** output의 파일 그룹을 감시해 멎으면 onStall을 호출한다. 반환하는 것은 감시를 멈추는 함수. read는 테스트가 바꾼다 */
 function watchDownload(output: string, onStall: () => void, read = snapshotOf): () => void {
   const family = familyOf(output);
   const watch = watchLog();
@@ -248,7 +248,7 @@ function watchDownload(output: string, onStall: () => void, read = snapshotOf): 
   return stop;
 }
 
-// 다운로드하는 파일이 생기면 onStarted를 한 번 호출한다(.info.json은 다운로드 전에 이미 있을 수 있어 무시한다). 돌려주는 것은 감시를 멈추는 함수
+// 다운로드하는 파일이 생기면 onStarted를 한 번 호출한다(.info.json은 다운로드 전에 이미 있을 수 있어 무시한다). 반환하는 것은 감시를 멈추는 함수
 const STARTED_EVERY_MS = 500;
 function whenDownloading(output: string, onStarted: () => void): () => void {
   const { dir, has } = familyOf(output);
@@ -354,7 +354,7 @@ async function spawnOnce(url: string, flags: YtDlpFlags, opts: SpawnOptions, job
     const shaped: YtDlpError = Object.assign(
       new Error(failed.stderr || failed.message),
       { stderr: failed.stderr, stdout: failed.stdout, exitCode: failed.exitCode },
-      // stderr가 없으면 message는 실행 래퍼가 쓴 우리 글(명령줄이 든 종료 줄)이다. 서술자를 옮겨 판정이 그 글을 읽지 않게 한다
+      // stderr가 없으면 message는 실행 래퍼가 쓴 우리 글(명령줄이 든 종료 줄)이다. 디스크립터를 옮겨 판정이 그 글을 읽지 않게 한다
       failed.stderr || !failed.logText ? {} : { logText: failed.logText },
     );
     shaped.code = errors.codeOf(shaped) || failed.code;

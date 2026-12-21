@@ -168,7 +168,7 @@ function sweepRecord({ file, record }: Found, procs: Proc[], byPid: Map<number, 
 }
 
 /**
- * 폴더의 다른 실행이 남긴 기록을 보고 남은 자식을 종료한다. 돌려주는 것은 종료한 것의 라벨.
+ * 폴더의 다른 실행이 남긴 기록을 보고 남은 자식을 종료한다. 반환하는 것은 종료한 것의 라벨.
  * 기록을 남긴 봇이 아직 돌면 그 파일은 건드리지 않는다. 내리지 못한 자식은 파일에 남기고, 다 내렸으면 파일을 삭제한다
  */
 function sweepLeftoverChildren(dir: string, boundary: Partial<Boundary> = {}, isWin = IS_WIN): string[] {

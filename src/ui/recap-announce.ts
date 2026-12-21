@@ -7,25 +7,27 @@
 import { commandMention } from "./command-mentions.ts";
 import type { BotText } from "./text/index.ts";
 import type { RecapPeriod } from "../rules/local-clock.ts";
+import { ofCadence } from "../rules/recap-announce.ts";
+import * as guildSettings from "../store/guild-settings.ts";
 
-// 서버마다 알리는 리캡의 기간. 리캡이 열린 것만 담는다
-const announces = new Map<string, RecapPeriod>();
+// 서버마다 알릴 때인 리캡 중 열린 것(해, 분기, 달 순서). 주기와 상관없이 모두 담고, 읽는 쪽이 주기로 거른다
+const announces = new Map<string, RecapPeriod[]>();
 
-function setGuildAnnounce(guildId: string, period: RecapPeriod | null) {
-  if (period) announces.set(guildId, period);
+function setGuildAnnounce(guildId: string, periods: readonly RecapPeriod[]) {
+  if (periods.length) announces.set(guildId, [...periods]);
   else announces.delete(guildId);
 }
 
-/** 그 서버에 지금 알리는 리캡의 기간(없으면 null) */
-const guildAnnounceOf = (guildId: string): RecapPeriod | null => announces.get(guildId) ?? null;
+/** 그 서버에 알릴 때인 리캡 중 열린 것(주기로 거르지 않았다) */
+const guildAnnounceOf = (guildId: string): RecapPeriod[] => announces.get(guildId) ?? [];
 
-/** 재생 중 패널의 맨 아래 작은 줄(없으면 null) */
+/** 재생 중 패널의 맨 아래 작은 줄. 서버의 공지 주기를 따른다(알릴 것이 없으면 null) */
 function announceLine(T: BotText, guildId: string): string | null {
-  const p = announces.get(guildId);
-  if (!p) return null;
+  const opened = guildAnnounceOf(guildId);
+  const periods = opened.length ? ofCadence(opened, guildSettings.resolveRecapAnnounce(guildId)) : [];
+  if (!periods.length) return null;
   const t = T.recap.panel();
-  const name = p.kind === "month" ? t.month(p.y, p.m) : p.kind === "quarter" ? t.quarter(p.y, p.q) : t.year(p.y);
-  return `-# ${t.ready(name, commandMention("recap", guildId))}`;
+  return `-# ${t.ready(periods, commandMention("recap", guildId))}`;
 }
 
 export { setGuildAnnounce, guildAnnounceOf, announceLine };

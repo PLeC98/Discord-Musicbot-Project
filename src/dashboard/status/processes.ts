@@ -29,7 +29,7 @@ async function measure() {
   }
 }
 
-/** 구간마다 메모리를 잰다. 끊는 함수를 돌려준다 */
+/** 구간마다 메모리를 잰다. 끊는 함수를 반환한다 */
 function watchProcesses() {
   return onWindow(() => void measure());
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 재생 조작, 탐색, 볼륨, 곡 표. 서버 화면, 재생 바, 대기열 판이 같이 쓴다
+// 재생 조작, 탐색, 볼륨, 곡 표. 서버 화면, 재생 바, 대기열 시트가 같이 쓴다
 
 const shuffle = "셔플";
 const previous = "이전곡";
@@ -20,8 +20,8 @@ const upcoming = "예정된 라이브";
 const queue = "대기열";
 const mine = "내가 넣은 곡";
 /** 크게 보기의 화면 읽기 이름 */
-const albumArt = (title: string) => `${title} 앨범아트`;
-/** 접힌 대기열 판의 다음 곡 */
+const albumArt = (title: string) => `${title} 앨범 아트`;
+/** 접힌 대기열 시트의 다음 곡 */
 const upNext = (title: string) => `다음: ${title}`;
 const nothingPlaying = "재생 중인 곡이 없어요";
 const openServer = "이 서버 화면으로";

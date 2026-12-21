@@ -56,7 +56,7 @@ const isRestTimeout = (error: unknown) => error instanceof Error && error.name =
 const channelIdOf = (message: PanelMessage) => ("channelId" in message ? message.channelId : message.channel_id);
 
 /**
- * 패널 내용. 채널, 웹훅으로 보내고 고칠 때 같이 쓴다. 끝난 패널은 투명 썸네일을, 앨범아트가 없는 곡은 음표 썸네일을 첨부한다.
+ * 패널 내용. 채널, 웹훅으로 보내고 고칠 때 같이 쓴다. 끝난 패널은 투명 썸네일을, 앨범 아트가 없는 곡은 음표 썸네일을 첨부한다.
  * attachments: []는 붙어 있던 첨부를 떼고 files만 남긴다(고칠 때 첨부를 보내지 않으면 붙어 있던 것이 그대로 남는다)
  */
 type Payload = {
@@ -72,7 +72,7 @@ type Controls = Pick<Player, "sessionId" | "previousTracks" | "queue" | "loop" |
 
 // 전용 채널에서 패널 아래의 다른 메시지가 이만큼(ms) 남아 있어야 묻힌 것으로 본다. 사람이 금방 지운 메시지로는 패널을 다시 올리지 않는다
 const PIN_SETTLE_MS = 12000;
-/** 패널에 붙여 둔 썸네일이 음표(앨범아트 없는 곡)라는 표시. 그 밖은 파일 태그 이미지의 fingerprint */
+/** 패널에 붙여 둔 썸네일이 음표(앨범 아트 없는 곡)라는 표시. 그 밖은 파일 태그 이미지의 fingerprint */
 const NO_ART = "no-art";
 import { isTransient, scheduleDelete } from "./transient-messages.ts";
 import { LIFETIME, unlessGone } from "./delivery.ts";
@@ -268,7 +268,7 @@ class NowPlayingPanel {
   }
 
   /**
-   * 현재 재생 메시지를 채널에 보낸다. 참조 갱신은 호출부 몫.
+   * 현재 재생 메시지를 채널에 보낸다. 참조 갱신은 호출부가 맡는다.
    *
    * 상호작용이 있어도 늘 채널 웹훅(없으면 일반 채널 메시지)으로 보낸다. 상호작용 응답(@original)으로 보내면 이후 편집이
    * 상호작용 토큰을 쓰는데, 토큰은 15분 뒤 만료되어 긴 세션의 진행 바, 곡 갱신이 50027(Invalid Webhook Token)로 실패한다.
@@ -450,7 +450,7 @@ class NowPlayingPanel {
     const artistLine = artistValue && artistValue !== "-" ? `\n-# ${icon("person")} ${escapeMd(clipWidth(artistValue, ARTIST_WIDTH))}` : "";
     const linkText = `### ${nowPlayingTitle}\n**${titleOf(T, track, byWebhook)}**${artistLine}`;
 
-    // Section은 액세서리(썸네일/버튼)가 없으면 전송 시 검증에서 거부된다. 앨범아트가 없는 곡은 음표 썸네일(_playingPayload가 첨부한다).
+    // Section은 액세서리(썸네일/버튼)가 없으면 전송 시 검증에서 거부된다. 앨범 아트가 없는 곡은 음표 썸네일(_playingPayload가 첨부한다).
     // 디스코드는 눌러서 크게 보여 주므로 큰 이미지를 붙인다(썸네일 주소의 큰 것, 직접 링크 곡은 첨부한 파일 태그 이미지)
     const shown = art === undefined ? await discordArt.artFor(track) : art;
     const titleComponent = new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(linkText)).setThumbnailAccessory(new ThumbnailBuilder().setURL(shown?.url ?? noArtThumbnail.url));
@@ -601,7 +601,7 @@ class NowPlayingPanel {
     const link = dashboardLink(T);
     if (link) container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)).addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${link}`));
 
-    // 붙어 있던 첨부(앨범아트 없는 곡의 음표 썸네일)는 떼고 투명 썸네일만
+    // 붙어 있던 첨부(앨범 아트 없는 곡의 음표 썸네일)는 떼고 투명 썸네일만
     return { components: [container], files: [blankThumbnail.file()], attachments: [] as [] };
   }
 

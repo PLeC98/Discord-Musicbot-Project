@@ -91,7 +91,7 @@ function fillAnisong(field: Field, years: YearRange, anisong: AnisongStats | nul
  * 필수 여부는 need에서 끌어온다. text: 보는 사람의 언어의 규칙 문구(이름, 설명, 선택지 이름)
  */
 async function catalog(text: RuleSource): Promise<SourceTypeView[]> {
-  // 나란히 호출한다. 한쪽이 느리다고 다른 쪽을 기다릴 이유가 없다.
+  // 병렬로 호출한다. 한쪽이 느리다고 다른 쪽을 기다릴 이유가 없다.
   const [years, anisong] = await Promise.all([animeYearRange(), anisongCatalog()]);
   return TYPES.map((type) => {
     const spec = SPEC[type];

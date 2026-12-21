@@ -15,7 +15,7 @@ const rows: Row[] = [{ entry: 1 }, { entry: 2 }, { entry: 3 }];
 const click = (keys: Partial<Pick<MouseEvent, "ctrlKey" | "shiftKey" | "metaKey">> = {}) => ({ ctrlKey: false, shiftKey: false, metaKey: false, target: null, currentTarget: null, ...keys }) as unknown as MouseEvent;
 const press = (pointerType: string) => ({ pointerType, pointerId: 1, clientX: 0, clientY: 0, target: null, currentTarget: null }) as unknown as PointerEvent;
 
-test("고르지 않을 때의 그냥 클릭은 고르기가 쓰지 않는다(false). Ctrl, Shift 클릭과 고르는 중의 클릭은 쓴다(true)", () => {
+test("고르지 않을 때의 그냥 클릭은 선택 모드가 쓰지 않는다(false). Ctrl, Shift 클릭과 고르는 중의 클릭은 쓴다(true)", () => {
   const select = useQueueSelect({ rows: () => rows, selectable: () => true });
   assert.equal(select.rowClick(click(), rows[0]), false);
   assert.equal(select.count.value, 0);
@@ -25,7 +25,7 @@ test("고르지 않을 때의 그냥 클릭은 고르기가 쓰지 않는다(fal
   assert.equal(select.count.value, 2);
 });
 
-test("손가락으로 길게 누르면 고르기를 시작하고, 손을 뗄 때 오는 click은 고르기가 받는다(true, 고른 곡을 바로 빼지 않는다)", () => {
+test("손가락으로 길게 누르면 선택 모드를 시작하고, 손을 뗄 때 오는 click은 선택 모드가 받는다(true, 고른 곡을 바로 빼지 않는다)", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
     const select = useQueueSelect({ rows: () => rows, selectable: () => true });

@@ -110,7 +110,7 @@ async function exported() {
 async function preview(file: Buffer) {
   const res = await fetch(`${base}/preview`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ upload: await uploadVia(origin, "archive", file) }) });
   const json = (await res.json()) as { token: string; kind: string; rows: Row[]; code?: string };
-  // 행의 문제와 경고는 로그 언어로 그려 비교한다
+  // 행의 문제와 경고는 로그 언어로 변환해 비교한다
   const row = json.rows?.[0];
   return { status: res.status, json, row: row && { ...row, problems: row.problems.map(logRuleLine), warnings: row.warnings.map(logRuleLine) } };
 }

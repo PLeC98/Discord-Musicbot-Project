@@ -16,7 +16,7 @@
  *   editable       주소를 설정에 적는다(custom)
  *   dialect        OpenAI 호환이 아닌 규격
  *   registry       모델 레지스트리의 이름
- *   prices         값표(models.dev)의 프로바이더 이름. 없으면 값을 모른다(키가 없는 로컬은 0)
+ *   prices         가격표(models.dev)의 프로바이더 이름. 없으면 값을 모른다(키가 없는 로컬은 0)
  *   serviceAccount 키 대신 서비스 계정 JSON(needsProject: 프로젝트도 적는다)
  *   headers        그곳이 더 바라는 헤더(OpenAI 호환 분기)
  */

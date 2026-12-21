@@ -17,7 +17,7 @@ import logger from "../src/infra/log/logger.ts";
 import { asText, logTextError, type LogText } from "../src/infra/log/log-text.ts";
 import config from "../src/config/index.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
-import { acquireInstanceLock } from "../src/infra/instance-lock.ts";
+import { acquireInstanceLock, heldByBot, holderText } from "../src/infra/instance-lock.ts";
 import { ytdlpBinary, describe, type YtdlpOutcome } from "../src/sources/ytdlp-binary.ts";
 import { parseUpdateArgs } from "../src/sources/ytdlp-cli-args.ts";
 import type { YtdlpChannelName } from "../src/rules/ytdlp-tag.ts";
@@ -60,8 +60,8 @@ type Change = { pin: string | null | undefined; channel: YtdlpChannelName | unde
 
 // --pin, --unpin, --channel: 봇이 꺼져 있을 때만 한다. 설정 DB를 쓰기로 열고, 바꾼 설정으로 받은 뒤 저장한다
 async function changeSettings(change: Change, skipSignature: boolean): Promise<boolean> {
-  const held = await acquireInstanceLock(PROJECT.database);
-  if (!held.ok) throw logTextError(L.ytdlp.settingsBotRunning({ holder: held.holder }));
+  const held = await acquireInstanceLock(PROJECT.database, "scripts/update-ytdlp.ts");
+  if (!held.ok) throw logTextError(L.ytdlp.settingsLockHeld({ holder: holderText(held), bot: heldByBot(held) }));
   const { settingsDb } = await import("../src/store/settings-db.ts");
   const tunables = await import("../src/store/tunables.ts");
   try {

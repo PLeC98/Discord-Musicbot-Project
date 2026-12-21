@@ -1,17 +1,16 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡 카드 한 장(세로 9:16)을 그린다. 디스코드 /recap, 채널에 올린 리캡, 대시보드 이야기의 공유가 같은 이미지를 쓴다.
-// 배치는 rules/recap-card-layout, 무엇을 넣을지는 rules/recap-card-content로, 대시보드 이야기의 끝 페이지(RecapCardFace)와 같다.
-// 색은 앨범아트로 만든 머티리얼 체계의 색조 팔레트에서 고른 역할(rules/palette의 cardPaint)이고 체계 변형은 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
+// 리캡 이미지를 그리는 조각(배경, 머리, 1위 이미지, 목록, 숫자 칸, 서명)과 그리기 재료(prepare). 디스코드 /recap의 가로 이미지(draw-wide)가 이 조각으로 그린다.
+// 칸의 짜임은 rules/recap-card-layout, 무엇을 넣을지는 rules/recap-card-content로, 대시보드 이야기의 결산 카드(RecapCardFace)와 같다.
+// 색은 앨범 아트로 만든 머티리얼 체계의 색조 팔레트에서 고른 역할(rules/palette의 cardPaint)이고 체계 변형은 리캡마다 정해진다(rules/recap-look). 값만 받고, @napi-rs/canvas의 그리기는 동기라 워커에서만 호출한다
 
 import { createCanvas, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { argbFromHex } from "@material/material-color-utilities";
 import { DEFAULT_SEED, cardPaint, type CardPaint, type StoryScheme } from "../../rules/palette.ts";
-import { TONE_OF_STYLE, type CardStyle } from "../../rules/recap-look.ts";
 import { SEED_SIDE, seedOfPixels } from "../../rules/art-seed.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../rules/recap-shapes.ts";
-import { CARD, CARD_DECOR, CARD_OUTLINE, DECOR_ALPHA, HERO_SHADOW, cardLayout, type Box, type CardArt, type CardLayout, type CardLine, type CardStat } from "../../rules/recap-card-layout.ts";
+import { CARD_OUTLINE, DECOR_ALPHA, HERO_SHADOW, type Box, type CardArt, type CardLayout, type CardLine, type CardStat } from "../../rules/recap-card-layout.ts";
 import { cardArts, cardStats, seedArtOf } from "../../rules/recap-card-content.ts";
 import type { RecapPeriod } from "../../rules/local-clock.ts";
 import type { Language } from "../../rules/languages.ts";
@@ -22,9 +21,9 @@ import { ellipsized } from "../card-render/fit-text.ts";
 import { drawIcon } from "../card-render/icon-paths.ts";
 
 /**
- * 그릴 값. 곡, 가수, 방송 이름은 호출하는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범아트(JPEG, 없으면 null),
- * extraArts는 곡 앨범아트가 없을 때 쓸 이미지(첫 칸은 lead의 이미지, 그다음은 리캡의 다른 이미지), artistArts는 가수 목록의 이미지, plays, days는 재생 수와 들은 날 수,
- * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), style은 바탕(색 짜임), scheme은 색 체계 변형,
+ * 그릴 값. 곡, 가수, 방송 이름은 호출하는 쪽이 보일 글로 바꿔 준다. songs는 많이 들은 곡(1위 곡이 맨 앞), arts는 그 곡들의 앨범 아트(JPEG, 없으면 null),
+ * extraArts는 곡 앨범 아트가 없을 때 쓸 이미지(첫 칸은 lead의 이미지, 그다음은 리캡의 다른 이미지), artistArts는 가수 목록의 이미지, plays, days는 재생 수와 들은 날 수,
+ * genre는 1위 장르 그룹, genrePlays는 그 장르의 재생 수, lead는 곡 목록이 없을 때 큰 칸에 넣을 항목(1위 곡, 1위 방송, 1위 가수 순), scheme은 색 체계 변형,
  * brand는 서명(봇 이름), brandArt는 서명 옆 봇 아바타(JPEG, 없으면 null), brandColor는 이미지가 하나도 없을 때 기준 색상(운영자 임베드 색, #rrggbb)
  */
 type RecapCardData = {
@@ -43,7 +42,6 @@ type RecapCardData = {
   genrePlays: number;
   personality: string | null;
   lead: { kind: "song" | "broadcast" | "artist"; name: string; sub: string | null } | null;
-  style: CardStyle;
   scheme: StoryScheme;
   brand: string | null;
   arts: Array<Uint8Array | null>;
@@ -53,9 +51,9 @@ type RecapCardData = {
   brandColor: string;
 };
 
-/** 받는 앨범아트 수(많이 들은 곡 줄 수) */
+/** 받는 앨범 아트 수(많이 들은 곡 줄 수) */
 const ARTS = 5;
-/** JPEG 품질. 앨범아트가 든 사진이라 손실 압축으로 보낸다 */
+/** JPEG 품질. 앨범 아트가 든 사진이라 손실 압축으로 보낸다 */
 const QUALITY = 90;
 /** 목록 패널과 숫자 칸의 모서리 반지름(px), 큰 값 옆 단위의 크기(값 크기에 대한 비율) */
 const PANEL_RADIUS = 44;
@@ -157,11 +155,11 @@ function emptyArt(g: SKRSContext2D, { x, y, w, h }: Box, p: CardPaint) {
 
 type CardText = ReturnType<typeof sharedTextFor>["recapCard"];
 
-/** 바탕을 꾸미는 모양 하나(rules/recap-card-layout의 CARD_DECOR와 같은 모양) */
+/** 배경을 꾸미는 모양 하나(rules/recap-card-layout의 CARD_DECOR와 같은 모양) */
 type Decor = { shape: ShapeName; cx: number; cy: number; size: number; rotate: number; blob: 0 | 1 | 2 };
 
-// 바탕: 바탕색 위에 꾸밈 모양(크기 width × height)
-function background(g: SKRSContext2D, p: CardPaint, { width, height }: { width: number; height: number } = CARD, decor: ReadonlyArray<Decor> = CARD_DECOR) {
+// 배경: 배경색 위에 꾸밈 모양(크기 width × height)
+function background(g: SKRSContext2D, p: CardPaint, { width, height }: { width: number; height: number }, decor: ReadonlyArray<Decor>) {
   g.fillStyle = p.field;
   g.fillRect(0, 0, width, height);
   g.globalAlpha = DECOR_ALPHA;
@@ -214,7 +212,7 @@ function hero(g: SKRSContext2D, art: Image | null, at: NonNullable<CardLayout["h
   g.restore();
 }
 
-// 주변 이미지: 바탕색 테두리를 두른 모양 안에 이미지(겹친 받침판과 경계가 보인다)
+// 주변 이미지: 배경색 테두리를 두른 모양 안에 이미지(겹친 받침판과 경계가 보인다)
 function orbitArt(g: SKRSContext2D, art: Image, one: CardArt, p: CardPaint) {
   const { x, y, w } = one.box;
   g.fillStyle = p.field;
@@ -316,7 +314,7 @@ function footer(g: SKRSContext2D, avatar: Image | null, name: string, at: NonNul
   line(g, name, at.text, p.ink);
 }
 
-/** 그리기 재료: 받은 이미지, 색, 1위 칸의 글, 숫자 칸, 기간 이름. 세로 카드와 가로 이미지가 같이 쓴다 */
+/** 그리기 재료: 받은 이미지, 색, 1위 칸의 글, 숫자 칸, 기간 이름. 가로 이미지가 쓴다 */
 async function prepare(d: RecapCardData) {
   ensureFonts(true);
   const T = sharedTextFor(d.language).recapCard;
@@ -330,28 +328,10 @@ async function prepare(d: RecapCardData) {
   const first = d.songs[0];
   const top = first ? { label: T.lead(d.period.kind, "song"), name: first.title, sub: first.artist } : d.lead ? { label: T.lead(d.period.kind, d.lead.kind), name: d.lead.name, sub: d.lead.sub } : null;
   const stats = statsOf(d, T);
-  const p = cardPaint(seed, TONE_OF_STYLE[d.style], d.scheme);
+  const p = cardPaint(seed, "vivid", d.scheme);
   const when = d.period.kind === "month" ? T.month(d.period.y, d.period.m) : d.period.kind === "quarter" ? T.quarter(d.period.y, d.period.q) : T.year(d.period.y);
   return { T, arts, artistArts, avatar, image, around, top, stats, p, when };
 }
 
-/** 리캡 카드 한 장(JPEG) */
-async function drawRecapCard(d: RecapCardData): Promise<Buffer> {
-  const { T, arts, artistArts, avatar, image, around, top, stats, p, when } = await prepare(d);
-  const layout = cardLayout({ songs: d.songs.length, artists: d.artists.length, hero: top !== null, orbit: around.length, stats: stats.length, badge: d.personality !== null, brand: d.brand !== null });
-  const canvas = createCanvas(CARD.width, CARD.height);
-  const g = canvas.getContext("2d");
-  background(g, p);
-  head(g, layout, p, { title: T.title(d.scope, d.name, d.owner), when, ongoing: d.ongoing ? T.ongoing : null });
-  if (layout.hero) hero(g, image, layout.hero, p);
-  layout.orbit.forEach((one, i) => orbitArt(g, around[i] as Image, one, p));
-  if (layout.badge && d.personality) badge(g, T.personalities[d.personality] ?? d.personality, layout.badge, p);
-  if (layout.caption && top) caption(g, top, layout.caption, p);
-  lists(g, d, T, layout, { songArts: arts, artistArts, p });
-  layout.stats.forEach((at, i) => stat(g, stats[i] as StatValue, at, p));
-  if (layout.footer && d.brand) footer(g, avatar, T.signature(d.brand), layout.footer, p);
-  return canvas.encode("jpeg", QUALITY);
-}
-
-export { drawRecapCard, prepare, background, head, hero, orbitArt, badge, caption, lists, stat, footer, QUALITY, CARD as RECAP_CARD_SIZE, ARTS as RECAP_CARD_ARTS };
+export { prepare, background, head, hero, orbitArt, badge, caption, lists, stat, footer, QUALITY };
 export type { RecapCardData, StatValue };

@@ -14,7 +14,6 @@ const stopConfirm = { title: "재생을 중지할까요?", body: "재생을 멈�
 const joinBot = "봇 부르기";
 // 휴대폰에서 영역 전체가 부르기 버튼일 때. 안내 문장 없이 버튼 글이 상황까지 말한다
 const joinBotToVoice = "봇을 음성 채널로 부르기";
-const joining = "부르는 중...";
 const addPlaceholder = "곡 이름 또는 링크";
 const addSubmit = "넣기";
 /** 재생목록 링크에서 그 곡(곡 + 목록 주소면 그 곡, 목록만이면 첫 곡)만 넣는 버튼 */
@@ -35,7 +34,7 @@ const joinFailed = "참가에 실패했어요.";
 const serverSettings = "서버 설정";
 const serverRecap = "서버 리캡";
 const enlarge = "크게 보기";
-const enlargeArt = "앨범아트 크게 보기";
+const enlargeArt = "앨범 아트 크게 보기";
 /** 곡이 없을 때 가수 자리 */
 const addToPlay = "곡을 넣으면 바로 재생해요.";
 const volumeLabel = (volume: number | string) => `볼륨 ${volume}`;
@@ -82,4 +81,4 @@ const failed = {
   autoplayOff: "자동재생을 끄지 못했어요.",
 };
 
-export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, joining, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, serverRecap, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };
+export { noPlayerState, stopConfirm, joinBot, joinBotToVoice, addPlaceholder, addSubmit, addOne, addPlace, addFirst, addOneFirst, inQueue, searchLimited, searchFailed, addFailed, joinFailed, serverSettings, serverRecap, enlarge, enlargeArt, addToPlay, volumeLabel, voice, songs, queueLength, moreSongs, autoplay, autoplayOn, autoplayOff, whichGenre, dragToReorder, pickedByAutoplay, removeSong, picked, removePicked, clearPicks, queueEmpty, moveNeedsAll, failed };

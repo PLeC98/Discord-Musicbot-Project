@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/store/guild-settings.ts: 서버 설정 표 위의 메모리 캐시. 설정마다 읽기, 쓰기, 지우기와 DB가 실패할 때 돌려주는 값을 고정한다(진짜 표를 임시 DB에 만들어 쓴다)
+// src/store/guild-settings.ts: 서버 설정 표 위의 메모리 캐시. 설정마다 읽기, 쓰기, 지우기와 DB가 실패할 때 반환하는 값을 고정한다(진짜 표를 임시 DB에 만들어 쓴다)
 
 import fs from "node:fs";
 import os from "node:os";
@@ -303,7 +303,7 @@ async function whenWriteFails<T>(kind: "INSERT" | "UPDATE" | "DELETE", fn: () =>
   }
 }
 
-test("update: 여러 필드를 한 번에 쓰고 바뀐 필드만 돌려준다. 같은 값이면 바뀐 것이 없다(역할은 순서와 중복을 보지 않는다)", () => {
+test("update: 여러 필드를 한 번에 쓰고 바뀐 필드만 반환한다. 같은 값이면 바뀐 것이 없다(역할은 순서와 중복을 보지 않는다)", () => {
   const first = settings.update("u1", { botChannelId: "c1", djRoleIds: ["r1", "r2"], playlistAddMax: 30 });
   assert.equal(first.ok, true);
   assert.deepEqual(first.ok && first.changed, ["botChannelId", "djRoleIds", "playlistAddMax"]);
@@ -331,7 +331,7 @@ test("update: SponsorBlock은 준 하위 키만 바꾸고 나머지는 행의 �
   assert.deepEqual(guildTable.getGuildSponsorBlock("u3"), { enabled: false, categories: null });
 });
 
-test("update: check가 키를 돌려주면 아무것도 쓰지 않고 그때의 문서를 돌려준다", () => {
+test("update: check가 키를 반환하면 아무것도 쓰지 않고 그때의 문서를 반환한다", () => {
   settings.update("u4", { botChannelId: "c1" });
   const result = settings.update("u4", { botChannelId: "c2", playlistAddMax: 9 }, (doc) => (doc.botChannelId === "c1" ? ["botChannelId"] : []));
   assert.equal(result.ok, false);

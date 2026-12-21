@@ -7,7 +7,7 @@
 
 import { Hct, TonalPalette, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
 
-/** 이보다 채도가 낮으면 무채색으로 본다(대시보드 색 체계와 같은 기준. 앨범아트에서 색을 추출할 때 버리는 Score.CUTOFF_CHROMA와 같다) */
+/** 이보다 채도가 낮으면 무채색으로 본다(대시보드 색 체계와 같은 기준. 앨범 아트에서 색을 추출할 때 버리는 Score.CUTOFF_CHROMA와 같다) */
 const CHROMA_FLOOR = 5;
 
 const TILE_TONE = 40;

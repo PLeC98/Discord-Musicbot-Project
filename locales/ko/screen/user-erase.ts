@@ -152,7 +152,6 @@ const confirmedDesc = "확인된 요청(본인, 대리인, 공식 요청)일 때
 const idLabel = "사용자 ID(Snowflake ID)";
 const idPlaceholder = "17~20자리 숫자";
 const lookup = "조회";
-const looking = "조회 중…";
 const lookupFailed = "사용자를 조회하지 못했어요";
 
 /** 대상의 디스코드 계정. missing: 디스코드에 없다(삭제된 계정이거나 잘못된 ID), failed: 디스코드에 묻지 못했다 */
@@ -164,7 +163,6 @@ const retry = "다시 조회";
 const items = {
   settings: "사용자 설정",
   personalPlays: "개인 청취 기록",
-  savedRecaps: "저장된 리캡",
   queueRows: "대기열에 넣은 곡",
   sessions: "대시보드 로그인 세션",
 };
@@ -178,7 +176,7 @@ const confirmTitle = "이 사용자의 데이터를 삭제할까요?";
 /** 확인 창 첫 줄: 대상(이름을 모르면 ID만) */
 const target = (id: string, name: string | null) => (name ? `대상: ${name} (${id})` : `대상: ${id}`);
 const done = "사용자 데이터를 삭제했어요";
-const doneBody = (n: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number }) => `개인 청취 기록 ${n.personalPlays}개, 저장된 리캡 ${n.savedRecaps}개, 대시보드 로그인 세션 ${n.sessions}개를 삭제하고, 대기열에 넣은 곡 ${n.queueRows}개에서 넣은 사람 이름을 지웠어요.`;
+const doneBody = (n: { personalPlays: number; queueRows: number; sessions: number }) => `개인 청취 기록 ${n.personalPlays}개, 대시보드 로그인 세션 ${n.sessions}개를 삭제하고, 대기열에 넣은 곡 ${n.queueRows}개에서 넣은 사람 이름을 지웠어요.`;
 const eraseFailed = "사용자 데이터를 삭제하지 못했어요";
 
 /**
@@ -221,7 +219,6 @@ const notice = {
   removed: {
     settings: "사용자 설정",
     personalPlays: (n: number) => `개인 청취 기록 ${n}개`,
-    savedRecaps: (n: number) => `저장된 리캡 ${n}개`,
     sessions: (n: number) => `대시보드 로그인 세션 ${n}개`,
     queueRows: (n: number) => `대기열에 남은 신청곡 ${n}곡의 신청자 이름`,
   },
@@ -229,4 +226,4 @@ const notice = {
 /** 답장과 통지서의 날짜 */
 const dateOf = (at: Date) => `${at.getFullYear()}년 ${at.getMonth() + 1}월 ${at.getDate()}일`;
 
-export { title, intro, caution, useWhen, verifyFirst, deadline, copy, copied, botFallback, receivedOn, subject, refuse, confirmed, confirmedDesc, idLabel, idPlaceholder, lookup, looking, lookupFailed, missing, failed, retry, items, has, count, empty, pending, erase, confirmTitle, target, done, doneBody, eraseFailed, notice, dateOf };
+export { title, intro, caution, useWhen, verifyFirst, deadline, copy, copied, botFallback, receivedOn, subject, refuse, confirmed, confirmedDesc, idLabel, idPlaceholder, lookup, lookupFailed, missing, failed, retry, items, has, count, empty, pending, erase, confirmTitle, target, done, doneBody, eraseFailed, notice, dateOf };

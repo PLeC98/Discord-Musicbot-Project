@@ -20,14 +20,14 @@ const STREAM_FAILED = new Set(["no-audio-only", "client-fault", "stale-media", "
 // 디스코드 API 오류 번호. 50001 접근 없음, 50013 권한 없음
 const PERMISSION_CODES = new Set([50001, 50013]);
 
-/** 코드를 단 오류. 만든 곳이 무엇이 안 됐는지 안다. 메시지는 로그 문구 서술자다(로그로만 가는 예외, infra/log/log-text의 logTextError) */
+/** 코드를 단 오류. 만든 곳이 무엇이 안 됐는지 안다. 메시지는 로그 문구 디스크립터다(로그로만 가는 예외, infra/log/log-text의 logTextError) */
 function codedError(code: string, message: LogText, options?: { cause?: unknown }) {
   return Object.assign(logTextError(message, { cause: options?.cause }), { code });
 }
 
 /**
  * 오류에 담긴 규칙 문제(problem 필드). 없으면 오류의 사실(infra/error-text의 errorFacts)로: 메시지, 이름, 줄인 내용은 그 글 그대로(plain),
- * 메시지가 없어 알 수 있는 것은 규칙 문제(던진 값, 오류 코드, 메시지 없는 오류)라 보는 사람의 언어로 그린다
+ * 메시지가 없어 알 수 있는 것은 규칙 문제(던진 값, 오류 코드, 메시지 없는 오류)라 보는 사람의 언어로 변환한다
  */
 function errorProblem(error: unknown): RuleProblem {
   const problem: unknown = error && typeof error === "object" && "problem" in error ? error.problem : null;

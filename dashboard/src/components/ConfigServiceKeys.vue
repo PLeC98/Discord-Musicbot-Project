@@ -12,38 +12,43 @@
       <!-- 무엇에 쓰는지 한 줄, 없을 때의 일, 받는 법은 툴팁 -->
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.services[id].purpose }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.services[id].tip" /></p>
 
-      <div class="flex flex-col gap-3">
-        <!-- 값은 쓰기 전용이다. 저장된 값은 끝 네 글자만 보인다 -->
-        <label v-for="field in fieldsOf(id)" :key="field" class="block min-w-0">
-          <span :class="FIELD_LABEL" class="flex items-center gap-2"
-            >{{ fieldLabel(id, field) }}<span class="inline-flex items-center gap-1" :class="TONE[stateOf(id, field).state]" v-tooltip="tipOf(id, field)"><Icon :name="ICON[stateOf(id, field).state]" :size="14" :fill="stateOf(id, field).state === 'ok'" />{{ stateText(id, field) }}</span></span
-          >
-          <input :value="input[id][field]" type="password" autocomplete="off" spellcheck="false" :placeholder="stateOf(id, field).state === 'none' ? T.placeholderNew : T.placeholderReplace" :class="[FIELD, 'w-full font-mono placeholder:font-sans']" @input="input[id][field] = valueOf($event)" />
-        </label>
+      <!-- 읽기 전에는 모두 "설정 안 됨"으로 보이지 않게 입력란 자리를 스켈레톤으로 둔다 -->
+      <Transition name="fade" mode="out-in">
+        <SkeletonBlock v-if="shown" shape="fields" :count="fieldsOf(id).length" :columns="1" />
+        <div v-else-if="view" class="flex flex-col gap-3">
+          <!-- 값은 쓰기 전용이다. 저장된 값은 끝 네 글자만 보인다 -->
+          <label v-for="field in fieldsOf(id)" :key="field" class="block min-w-0">
+            <span :class="FIELD_LABEL" class="flex items-center gap-2"
+              >{{ fieldLabel(id, field) }}<span class="inline-flex items-center gap-1" :class="TONE[stateOf(id, field).state]" v-tooltip="tipOf(id, field)"><Icon :name="ICON[stateOf(id, field).state]" :size="14" :fill="stateOf(id, field).state === 'ok'" />{{ stateText(id, field) }}</span></span
+            >
+            <input :value="input[id][field]" type="password" autocomplete="off" spellcheck="false" :placeholder="stateOf(id, field).state === 'none' ? T.placeholderNew : T.placeholderReplace" :class="[FIELD, 'w-full font-mono placeholder:font-sans']" @input="input[id][field] = valueOf($event)" />
+          </label>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <BaseButton :disabled="!typed(id) || busy[id] !== null" @click="save(id)">{{ busy[id] === "save" ? T.saving : T.save }}</BaseButton>
-          <BaseButton variant="ghost" :disabled="!saved(id) || busy[id] !== null" @click="test(id)">{{ busy[id] === "test" ? T.testing : T.test }}</BaseButton>
-          <button v-if="saved(id)" type="button" :class="[ICON_BTN, 'size-10']" class="hover:text-error" :disabled="busy[id] !== null" :aria-label="T.clear" v-tooltip="T.clear" @click="clear(id)"><Icon name="delete" :size="20" /></button>
-        </div>
-        <p v-if="checked[id]" role="status" class="flex items-center gap-1 text-xs" :class="checked[id]?.ok ? 'text-primary' : 'text-error'"><Icon :name="checked[id]?.ok ? 'check_circle' : 'error'" :size="16" :fill="checked[id]?.ok" />{{ checkText(checked[id]) }}</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <BaseButton :disabled="!typed(id) || (busy[id] !== null && busy[id] !== 'save')" :loading="busy[id] === 'save'" @click="save(id)">{{ T.save }}</BaseButton>
+            <BaseButton variant="ghost" :disabled="!saved(id) || (busy[id] !== null && busy[id] !== 'test')" :loading="busy[id] === 'test'" @click="test(id)">{{ T.test }}</BaseButton>
+            <button v-if="saved(id)" type="button" :class="[ICON_BTN, 'size-10']" class="hover:text-error" :disabled="busy[id] !== null" :aria-label="T.clear" v-tooltip="T.clear" @click="clear(id)"><Icon name="delete" :size="20" /></button>
+          </div>
+          <p v-if="checked[id]" role="status" class="flex items-center gap-1 text-xs" :class="checked[id]?.ok ? 'text-primary' : 'text-error'"><Icon :name="checked[id]?.ok ? 'check_circle' : 'error'" :size="16" :fill="checked[id]?.ok" />{{ checkText(checked[id]) }}</p>
 
-        <!-- AcoustID는 키를 붙여 넣는 대신 AcoustID에서 승인해 연결할 수 있다 -->
-        <div v-if="id === 'acoustid'" class="flex flex-col gap-2 border-t border-outline-variant/40 pt-3">
-          <BaseButton v-if="link.state !== 'pending'" variant="ghost" class="self-start" :disabled="linkBusy" @click="startLink">{{ T.link.start }}</BaseButton>
-          <template v-else>
-            <p class="text-sm text-on-surface-variant" role="status">{{ link.url ? T.link.pending : T.link.starting }}</p>
-            <div v-if="link.url" class="flex items-center gap-3 flex-wrap">
-              <span class="text-sm"
-                >{{ T.link.code }} <span class="font-mono font-medium">{{ link.code }}</span></span
-              >
-              <a :href="link.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-sm text-primary hover:underline">{{ T.link.open }}<Icon name="open_in_new" :size="16" /></a>
-              <BaseButton variant="ghost" @click="cancelLink">{{ T.link.cancel }}</BaseButton>
-            </div>
-          </template>
-          <p v-if="linkEnded" role="status" class="flex items-center gap-1 text-xs text-error"><Icon name="error" :size="16" />{{ T.link.ended[linkEnded] }}</p>
+          <!-- AcoustID는 키를 붙여 넣는 대신 AcoustID에서 승인해 연결할 수 있다 -->
+          <div v-if="id === 'acoustid'" class="flex flex-col gap-2 border-t border-outline-variant/40 pt-3">
+            <!-- 코드를 받기 전(pending이지만 주소가 없다)에는 누른 버튼의 로딩으로 -->
+            <BaseButton v-if="link.state !== 'pending' || !link.url" variant="ghost" class="self-start" :loading="linkBusy || link.state === 'pending'" @click="startLink">{{ T.link.start }}</BaseButton>
+            <template v-else>
+              <p class="text-sm text-on-surface-variant" role="status">{{ T.link.pending }}</p>
+              <div class="flex items-center gap-3 flex-wrap">
+                <span class="text-sm"
+                  >{{ T.link.code }} <span class="font-mono font-medium">{{ link.code }}</span></span
+                >
+                <a :href="link.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-sm text-primary hover:underline">{{ T.link.open }}<Icon name="open_in_new" :size="16" /></a>
+                <BaseButton variant="ghost" @click="cancelLink">{{ T.link.cancel }}</BaseButton>
+              </div>
+            </template>
+            <p v-if="linkEnded" role="status" class="flex items-center gap-1 text-xs text-error"><Icon name="error" :size="16" />{{ T.link.ended[linkEnded] }}</p>
+          </div>
         </div>
-      </div>
+      </Transition>
     </BaseCard>
   </div>
 </template>
@@ -55,6 +60,8 @@ import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { ICON_BTN } from "../utils/icon-button.ts";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { valueOf } from "../utils/dom.ts";
@@ -85,6 +92,7 @@ const fieldLabel = (id: ServiceId, field: string) => (T.services[id].fields as R
 
 const view = ref<ServiceKeysView | null>(null);
 const loadError = ref("");
+const { shown } = useDelayedBusy(() => !view.value && !loadError.value);
 // 서비스마다 입력란에 입력한 값(저장 전). 저장하면 비운다
 const input = reactive(Object.fromEntries(SERVICE_IDS.map((id) => [id, Object.fromEntries(fieldsOf(id).map((field) => [field, ""]))])) as Record<ServiceId, Record<string, string>>);
 // 서비스마다 하는 일(저장, 테스트, 삭제), 마지막 연결 테스트 결과

@@ -9,7 +9,7 @@
   <BaseCard icon="history" :title="T.title">
     <template #actions>
       <span class="flex items-center gap-1 text-xs text-on-surface-variant" v-tooltip="connected ? '' : T.liveOff"><span class="size-2 rounded-full" :class="connected ? 'bg-(--ok-ink)' : 'bg-outline'"></span>{{ T.live }}</span>
-      <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="loading" :aria-label="T.refresh" v-tooltip="T.refresh" @click="reload()"><Icon name="refresh" :size="20" :class="loading && 'animate-spin'" /></button>
+      <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="loading" :label="T.refresh" @click="reload()" />
       <button type="button" :class="[ICON_BTN, 'size-8']" class="hover:text-error" :disabled="!total || clearing" :aria-label="T.clear" v-tooltip="T.clear" @click="asking = true"><Icon name="delete_sweep" :size="20" /></button>
     </template>
     <div class="@container/log flex flex-col gap-3">
@@ -42,7 +42,7 @@
       <NoticeBox v-if="storage && !storage.enabled" variant="note" tone="notice" icon="info" class="mt-0!">{{ T.off }}</NoticeBox>
       <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
 
-      <p class="text-xs text-on-surface-variant nums">
+      <p class="text-xs text-on-surface-variant nums" :class="!loaded && 'invisible'">
         {{ T.count(entries.length, matched) }}<template v-if="storage"> · {{ T.storage(formatBytes(storage.bytes), formatBytes(storage.maxBytes)) }}</template>
       </p>
 
@@ -52,11 +52,15 @@
         <div v-if="fresh.length" class="sticky top-2 z-10 self-center -mb-8 flex">
           <BaseButton type="button" size="sm" class="shadow-md" @click="showFresh"><Icon name="arrow_upward" :size="16" />{{ T.newCount(fresh.length) }}</BaseButton>
         </div>
-        <p v-if="!entries.length && !loading" class="py-10 flex flex-col items-center gap-1 text-center text-sm text-on-surface-variant">
+        <!-- 첫 쪽을 받기 전에는 기록 없음 대신 줄 모양 뼈대 -->
+        <div v-if="skeletonShown" role="progressbar" :aria-label="text.common.loading">
+          <div v-for="i in 5" :key="i" class="flex items-center gap-2 h-10 px-3 border-b border-outline-variant/30 last:border-b-0"><span class="bone h-6 w-11 shrink-0 rounded-xs" :style="{ '--i': i - 1 }"></span><span class="bone h-3 w-14 shrink-0 rounded-full" :style="{ '--i': i - 0.5 }"></span><span class="bone h-3.5 flex-1 rounded-full" :style="{ '--i': i }"></span></div>
+        </div>
+        <p v-else-if="loaded && !entries.length && !loading" class="py-10 flex flex-col items-center gap-1 text-center text-sm text-on-surface-variant">
           <Icon name="history" :size="32" /><span class="text-on-surface">{{ total ? T.emptyFiltered : T.empty }}</span
           ><span v-if="!total" class="text-xs">{{ T.emptyDesc }}</span>
         </p>
-        <div v-for="entry in entries" :key="entry.id" class="border-b border-outline-variant/30 last:border-b-0">
+        <div v-for="entry in skeletonShown ? [] : entries" :key="entry.id" class="border-b border-outline-variant/30 last:border-b-0">
           <button type="button" class="tap state-layer w-full flex items-center gap-2 px-3 py-2 text-left" :aria-expanded="open.has(entry.id)" @click="toggle(entry.id)">
             <span class="shrink-0 min-w-11 h-6 px-1.5 inline-flex items-center justify-center rounded-xs text-xs font-semibold nums" :class="entry.ok ? 'border border-outline-variant text-on-surface' : 'bg-error-container text-on-error-container'">{{ statusText(entry) }}</span>
             <span class="shrink-0 text-xs text-on-surface-variant nums" v-tooltip="formatDateTime(entry.at)">{{ formatClock(entry.at, { seconds: true }) }}</span>
@@ -77,7 +81,8 @@
                 >
                 <span v-if="entry.truncated" class="h-5 px-1.5 inline-flex items-center rounded-xs bg-secondary-container text-on-secondary-container">{{ T.truncated }}</span>
               </p>
-              <p v-if="details[entry.id] === 'loading'" class="text-xs text-on-surface-variant">{{ T.loading }}</p>
+              <!-- 요청, 응답 본문을 받는 동안: 상자 자리의 뼈대 -->
+              <SkeletonBlock v-if="details[entry.id] === 'loading'" :class="!detailShown && 'invisible'" shape="lines" :count="4" />
               <p v-else-if="details[entry.id] === 'error'" class="text-xs text-error">{{ T.detailFailed }}</p>
               <div v-for="box in boxesOf(entry)" :key="box.title" class="flex flex-col gap-1">
                 <div class="flex items-center justify-between">
@@ -90,7 +95,7 @@
           </CollapseTransition>
         </div>
       </div>
-      <BaseButton v-if="more" variant="ghost" class="self-center" :disabled="loading" @click="loadMore()">{{ loading ? T.loading : T.loadMore }}</BaseButton>
+      <BaseButton v-if="more" variant="ghost" class="self-center" :loading="loading" @click="loadMore()">{{ T.loadMore }}</BaseButton>
     </div>
   </BaseCard>
 
@@ -104,7 +109,9 @@ import CollapseTransition from "./CollapseTransition.vue";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
+import RefreshButton from "./RefreshButton.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import SearchInput from "./SearchInput.vue";
 import { ICON_BTN } from "../utils/icon-button.ts";
@@ -118,6 +125,7 @@ import { formatBytes } from "../../../src/ui/format.ts";
 import { AI_LOG_SOURCES, type AiLogEntry } from "../../../src/dashboard/contract/ai-log.ts";
 import { text } from "../text/index.ts";
 import { ruleLine } from "../utils/rule-line.ts";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const T = text.ai.log;
 
 /** active: 이 화면이 보이는가(보일 때만 읽고 SSE 연결을 연다) */
@@ -128,7 +136,9 @@ const filtersOpen = ref(false);
 const asking = ref(false);
 const topMark = ref<HTMLElement | null>(null);
 
-const { entries, total, matched, storage, loading, loadError, query, more, filterCount, toggleSource, toggleResult, clearFilters, open, details, toggle, fresh, atTop, connected, showFresh, clearing, reload, loadMore, clearAll } = useAiLog(() => props.active);
+const { entries, total, matched, storage, loading, loaded, loadError, query, more, filterCount, toggleSource, toggleResult, clearFilters, open, details, toggle, fresh, atTop, connected, showFresh, clearing, reload, loadMore, clearAll } = useAiLog(() => props.active);
+const { shown: detailShown } = useDelayedBusy(() => Object.values(details.value).includes("loading"));
+const { shown: skeletonShown } = useDelayedBusy(() => !loaded.value && !loadError.value);
 
 useIntersectionObserver(topMark, ([one]) => (atTop.value = one?.isIntersecting ?? true));
 

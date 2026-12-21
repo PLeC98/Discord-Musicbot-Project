@@ -52,7 +52,7 @@ test("allowedHost: 공개 주소의 호스트, localhost, IP, 점 없는 호스�
   assert.equal(allowedHost("music.example.com", null), false, "공개 주소가 없으면 외부 도메인은 허용하지 않는다");
 });
 
-/** 원시 HTTP 요청을 보내고 상태 코드와 본문을 돌려준다(fetch는 Host를 바꿀 수 없다). 요청을 쓴 뒤 소켓을 먼저 닫지 않는다(닫으면 대시보드가 끊긴 연결로 보고 응답하지 않는다) */
+/** 원시 HTTP 요청을 보내고 상태 코드와 본문을 반환한다(fetch는 Host를 바꿀 수 없다). 요청을 쓴 뒤 소켓을 먼저 닫지 않는다(닫으면 대시보드가 끊긴 연결로 보고 응답하지 않는다) */
 function raw(port: number, head: string): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const socket = net.connect(port, "127.0.0.1", () => socket.write(`${head}\r\nConnection: close\r\n\r\n`));

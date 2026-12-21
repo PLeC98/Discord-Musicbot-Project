@@ -24,7 +24,7 @@
     </div>
 
     <div class="relative flex-1 min-h-0 flex flex-col md:flex-row">
-      <SessionBar vertical class="relative z-10 hidden md:flex" />
+      <SessionBar class="relative z-10 hidden md:flex" />
       <!-- 휴대폰: 세로 막대를 모달 사이드 드로어로 연다. 닫힌 동안에도 붙여 두고 화면 밖으로 밀어 둔다(inert).
            들어올 때 공간 스프링이 넘친 만큼 왼쪽이 비지 않게 같은 색 그림자를 왼쪽에 깐다. 드로어 자체의 폭 움직임과 섞이지 않게 바깥 상자가 움직인다 -->
       <template v-if="isPhone">
@@ -36,7 +36,7 @@
           :style="{ translate: `${(drawerShown - 1) * 100}% 0` }"
           :inert="!drawerOpen && drawerDrag === null"
         >
-          <SessionBar vertical drawer class="h-full" @close="drawerOpen = false" />
+          <SessionBar drawer class="h-full" @close="drawerOpen = false" />
         </div>
       </template>
 

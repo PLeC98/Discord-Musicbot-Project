@@ -30,7 +30,8 @@
         </div>
 
         <!-- 옵션 영역: 화면에서 거는 것(CSS, 다시 만들지 않는다). 바꾼 값은 미리보기 화면에 바로 보이고, 저장을 눌러야 봇에 간다 -->
-        <div v-if="state" class="flex flex-col gap-4 rounded-2xl bg-surface-container p-4">
+        <div v-if="skeletonShown" class="rounded-2xl bg-surface-container p-4"><SkeletonBlock shape="fields" :count="AXES.length" :columns="1" /></div>
+        <div v-else-if="state" class="flex flex-col gap-4 rounded-2xl bg-surface-container p-4">
           <label v-for="axis in AXES" :key="axis.key" class="flex flex-col gap-1 text-sm">
             <span class="flex justify-between"
               ><span>{{ axis.label }}</span
@@ -78,7 +79,7 @@
               ><span class="truncate">{{ C.stageOf(work.stage, work.from) }}</span
               ><span class="ml-auto shrink-0">{{ Math.round(overall * 100) }}%</span></span
             >
-            <span class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full bg-primary transition-[width] duration-500" :style="{ width: `${overall * 100}%` }"></span></span>
+            <LinearProgress :value="overall" :label="C.stageOf(work.stage, work.from)" />
             <span v-if="work.resumed" class="text-xs text-tertiary">{{ C.resumed }}</span>
           </template>
         </template>
@@ -119,7 +120,7 @@
             <div class="flex flex-col gap-2">
               <span class="flex items-center gap-2">
                 <span :class="FIELD_LABEL" class="mb-0!" v-tooltip="A.encodersTip">{{ A.encoders }}</span>
-                <BaseButton size="sm" variant="ghost" class="ml-auto" :disabled="busy || state.checking" @click="recheck">{{ state.checking ? A.checking : A.recheck }}</BaseButton>
+                <BaseButton size="sm" variant="ghost" class="ml-auto" :loading="state.checking" :disabled="busy && !state.checking" @click="recheck">{{ A.recheck }}</BaseButton>
               </span>
               <ul class="flex flex-col gap-1.5">
                 <li v-for="one in state.encoders" :key="one.codec" class="flex flex-col">
@@ -162,8 +163,11 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } fro
 import { useCloseLayer } from "../composables/close-layer.ts";
 import axios from "axios";
 import BaseCard from "./BaseCard.vue";
+import LinearProgress from "./LinearProgress.vue";
 import BaseButton from "./BaseButton.vue";
 import BaseSwitch from "./BaseSwitch.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import SeamPicker from "./SeamPicker.vue";
 import CollapseTransition from "./CollapseTransition.vue";
 import NumberInput from "./NumberInput.vue";
@@ -218,6 +222,9 @@ const RATIOS = [
 ];
 
 const state = ref<LoginBackgroundState | null>(null);
+// 처음 읽기가 실패했다(뼈대를 거둔다. 알림은 따로 띄운다)
+const firstFailed = ref(false);
+const { shown: skeletonShown } = useDelayedBusy(() => !state.value && !firstFailed.value);
 const busy = ref(false);
 const ratio = ref(RATIOS[0]);
 /** 미리보기 화면에 로그인 화면 실루엣을 겹친다 */
@@ -522,7 +529,10 @@ watch(polling, (on) => {
 });
 
 onMounted(async () => {
-  await load().catch((err: unknown) => notifyProblem(err, N.failed));
+  await load().catch((err: unknown) => {
+    firstFailed.value = true;
+    notifyProblem(err, N.failed);
+  });
   void loadShown();
   try {
     avatar.value = (await axios.get<{ avatarUrl: string | null }>("/api/bot")).data.avatarUrl ?? null;

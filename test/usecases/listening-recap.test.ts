@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/usecases/listening-recap.ts, src/store/listening-query-worker.ts: 리캡 조회가 기간의 [시작, 끝)과 채널 조건, 작년 비교의 조건을 지킨다
+// src/usecases/listening-recap.ts, src/store/listening-query-worker.ts: 리캡 조회가 기간의 [시작, 끝)과 채널 조건, 작년 비교의 조건을 지키고, 열렸는지만 보는 조회가 리캡 조회와 같은 결과를 낸다
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ after(async () => {
 });
 const listening = await import("../../src/store/listening.ts");
 const guilds = await import("../../src/store/listening-guilds.ts");
-const { guildRecap } = await import("../../src/usecases/listening-recap.ts");
+const { guildRecap, guildRecapOpened } = await import("../../src/usecases/listening-recap.ts");
 const { useLoggedIn, _resetIntents } = await import("../../src/infra/gateway-intents.ts");
 import type { PlayRecord } from "../../src/store/listening.ts";
 import { cardOf } from "../../src/rules/listening-recap.ts";
@@ -90,7 +90,30 @@ test("기간을 주지 않으면 가장 최근에 끝난 월이고, 다음 달�
   assert.deepEqual([r.recap.opened, cardOf(r.recap, "total")?.plays], [true, 120]);
 });
 
-test("기록이 있는 기간: 들은 재생이 있는 달과 그 달이 든 분기, 해만 알려 준다(기간 메뉴와 고르기 칸)", async () => {
+test("열렸는지만 보는 조회는 같은 기간, 같은 보는 사람의 리캡 조회와 열림 여부가 같다(채널 조건, 기간 종류별 기준)", async () => {
+  const sees = (ids: string[]) => ({ permissionsIn: (c: { id: string }) => ({ has: () => ids.includes(c.id) }) });
+  const seen: boolean[] = [];
+  for (const viewer of [everyone, sees(["vc-pub"]), sees(["vc-secret"]), sees([])]) {
+    for (const period of [
+      { kind: "month", y: 2026, m: 11 },
+      { kind: "month", y: 2026, m: 12 },
+      { kind: "quarter", y: 2026, q: 4 },
+      { kind: "year", y: 2026 },
+    ] as const) {
+      const full = await guildRecap(guild as never, viewer as never, period, { now: NOW });
+      const light = await guildRecapOpened(guild as never, viewer as never, period, NOW);
+      assert.ok(full.ok && light.ok);
+      assert.deepEqual([light.recording, light.opened], [full.recording, full.recap.opened], JSON.stringify(period));
+      seen.push(light.opened);
+    }
+  }
+  assert.ok(seen.includes(true) && seen.includes(false), "열린 경우와 열리지 않은 경우를 모두 견준다");
+  // 끄면 삭제 시각이 남아 g1을 쓰는 다른 테스트에 영향을 주므로 다른 서버로 확인한다
+  guilds.setEnabled("g-off", false);
+  assert.deepEqual(await guildRecapOpened({ ...guild, id: "g-off" } as never, everyone as never, { kind: "month", y: 2026, m: 11 }, NOW), { ok: true, recording: false, opened: false });
+});
+
+test("기록이 있는 기간: 들은 재생이 있는 달과 그 달이 든 분기, 해만 알려 준다(기간 메뉴와 선택 칸)", async () => {
   const r = await guildRecap(guild as never, everyone as never, null, { now: NOW });
   assert.ok(r.ok);
   const has = new Set(r.available);
@@ -178,4 +201,55 @@ test("끝나지 않은 기간은 지금까지로 표시하고 작년의 같은 �
   const compared = await guildRecap(guild as never, everyone as never, { kind: "year", y: 2026 }, { now: NOW });
   assert.ok(compared.ok);
   assert.deepEqual(cardOf(compared.recap, "total")?.before?.plays, 24);
+});
+
+test("조회 워커: 기간 전에 라디오 구간으로 들은 곡과 가수는 새로 들은 곡, 새로 만난 가수가 아니고, 지난달 순위에도 든다", async () => {
+  const { listeningDb } = await import("../../src/store/listening-db.ts");
+  guilds.setTimeZone("g7", "UTC");
+  const TITLES = ["Aimer - 残響散歌", "LiSA - 紅蓮華", "Ado - 唱", "YOASOBI - アイドル", "Eve - 廻廻奇譚"];
+  const radioPlay = (id: string, at: number, titles: string[]): PlayRecord => ({
+    ...playOf(id, "dl:radio7", at),
+    guildId: "g7",
+    kind: "radio",
+    endedAt: at + 4 * HOUR,
+    playedMs: 4 * HOUR,
+    heardMs: 4 * HOUR,
+    audioLengthMs: null,
+    extra: { segments: titles.map((title, i) => ({ title, at: at + i * 600_000, heardMs: 240_000 })) },
+  });
+  const hourOf = (p: PlayRecord) => ({ playId: p.id, hour: Math.floor(p.startedAt / HOUR) * HOUR, channelId: "vc-pub", guildId: "g7", channelPublic: true, playedMs: p.playedMs, heardMs: p.heardMs, listenerMs: 2 * p.heardMs, togetherMs: p.heardMs });
+  // 6월부터 기록이 있어 11월의 새로 들은 곡을 따진다. 10월에는 앞의 두 곡과 다른 영상 하나를 들었다(곡이 셋이라 10월 순위표가 나온다)
+  const other = Array.from({ length: 3 }, (_, n) => ({ ...playOf(`g7-octx${n}`, "yt:g7x", OCT + 5 * DAY + n * HOUR), guildId: "g7" }));
+  const plays = [radioPlay("g7-jun", Date.UTC(2026, 5, 10), []), ...Array.from({ length: 3 }, (_, d) => radioPlay(`g7-oct${d}`, OCT + d * DAY, TITLES.slice(0, 2))), ...other, ...Array.from({ length: 10 }, (_, d) => radioPlay(`g7-nov${d}`, NOV + d * DAY, [...TITLES, ...TITLES]))];
+  listening.write({ items: [{ ...itemOf("dl:radio7"), platform: "direct", title: "Radio 7", lengthMs: null, kind: "radio" as never }, itemOf("yt:g7x")], plays, hours: plays.map(hourOf) });
+  const put = listeningDb.get().prepare("INSERT OR REPLACE INTO track_info (target, kind, artists, title, evidence, evidence_source, song_key, rule_version, judged_at) VALUES (?, 'song', ?, ?, 'confirmed', 'radio-title', ?, 7, 0)");
+  const targets = TITLES.map((t) => `seg:${t.toLowerCase()}`);
+  TITLES.forEach((t, i) => {
+    const [artist = "", title = ""] = t.split(" - ");
+    put.run(targets[i], JSON.stringify([artist]), title, `${artist.toLowerCase()}\u0000${title}`);
+  });
+  const g7 = { ...guild, id: "g7" };
+  try {
+    const r = await guildRecap(g7 as never, everyone as never, { kind: "month", y: 2026, m: 11 }, { now: NOW });
+    assert.ok(r.ok);
+    assert.deepEqual(
+      cardOf(r.recap, "newSongs")
+        ?.entries.map((e) => e.title)
+        .sort(),
+      ["アイドル", "唱", "廻廻奇譚"].sort(),
+    );
+    assert.deepEqual(
+      cardOf(r.recap, "newArtists")
+        ?.entries.map((e) => e.title)
+        .sort(),
+      ["Ado", "Eve", "YOASOBI"].sort(),
+    );
+    const moves = new Map(cardOf(r.recap, "songs")?.entries.map((e) => [e.title, e.move]));
+    assert.equal(typeof moves.get("残響散歌"), "number", "지난달에 라디오로 들은 곡은 지난달 순위표에 들었다");
+  } finally {
+    listeningDb
+      .get()
+      .prepare(`DELETE FROM track_info WHERE target IN (${targets.map(() => "?").join(", ")})`)
+      .run(...targets);
+  }
 });

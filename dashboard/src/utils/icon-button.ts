@@ -8,7 +8,7 @@ const SHAPE = "tap state-layer shrink-0 rounded-full flex items-center justify-c
 export const ICON_BTN = `${SHAPE} text-on-surface-variant disabled:opacity-38`;
 
 const SIZES = { 32: "size-8", 40: "size-10" } as const;
-// 채운 것은 비활성이면 바탕 on-surface 12%, 글자 38%(M3)
+// 채운 것은 비활성이면 배경 on-surface 12%, 글자 38%(M3)
 const LOOKS = {
   standard: "text-on-surface-variant disabled:opacity-38",
   /** 글자색은 둘레를 따른다(색을 입힌 면 위) */

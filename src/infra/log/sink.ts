@@ -45,7 +45,7 @@ export type StreamLimits = { maxPerUser: number; heartbeatMs: number };
 // info 레벨을 채우면 우리 로그가 묻힌다. 대시보드도 DEBUG 알약에서 본다.
 const CONSOLE_LEVEL: Record<"log" | "info" | "warn" | "error", number> = { log: 20, info: 30, warn: 40, error: 50 };
 // 로그 스트림에 보내지 못하고 쌓인 양이 이만큼을 넘으면 읽지 않는 소비자로 보고 끊는다.
-// 붙을 때 쌓인 줄(KEPT_LINES)을 보내는 동안 write가 false를 돌려주는 것은 정상이라 그것만으로는 끊지 않는다
+// 붙을 때 쌓인 줄(KEPT_LINES)을 보내는 동안 write가 false를 반환하는 것은 정상이라 그것만으로는 끊지 않는다
 const MAX_PENDING_BYTES = 1024 * 1024;
 
 // 색 입히기. 칠할지는 sink가 정하므로(useColor) 스트림을 보지 않는다
@@ -112,7 +112,7 @@ function clipText(text: string): string {
   return `${text.slice(0, head)}…${asText(L.log.clipped({ count: tail - head }))}…${text.slice(tail)}`;
 }
 
-/** 문구 값(args): 모든 깊이에서 키 이름과 글 값을 가리고 자른 새 객체. 원본(freeze된 서술자의 값)은 그대로 둔다 */
+/** 문구 값(args): 모든 깊이에서 키 이름과 글 값을 가리고 자른 새 객체. 원본(freeze된 디스크립터의 값)은 그대로 둔다 */
 function safeArgs(value: unknown): unknown {
   if (typeof value === "string") return clipText(redactText(value));
   if (Array.isArray(value)) return value.map(safeArgs);

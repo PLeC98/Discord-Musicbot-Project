@@ -95,7 +95,7 @@ watch(shown, (now) => {
   if (now !== hex.value) hsv.value = keepHue(hexToHsv(now), hsv.value);
 });
 
-// 색 선택 영역 바탕: 아래로 갈수록 검정, 왼쪽으로 갈수록 흰색, 맨 밑은 지금 색상의 가장 진한 색
+// 색 선택 영역 배경: 아래로 갈수록 검정, 왼쪽으로 갈수록 흰색, 맨 밑은 지금 색상의 가장 진한 색
 const areaPaint = computed(() => `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), hsl(${hsv.value.h} 100% 50%)`);
 
 function set(next: Partial<Hsv>) {

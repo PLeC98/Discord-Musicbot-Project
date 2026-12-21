@@ -54,7 +54,7 @@ type Listener<K extends keyof EventArgs> = (...args: EventArgs[K]) => unknown;
 
 const listeners: { [K in keyof EventArgs]: Set<Listener<K>> } = { refresh: new Set(), ended: new Set(), started: new Set(), released: new Set(), disposed: new Set(), notice: new Set(), touched: new Set(), leaving: new Set() };
 
-/** 듣는 쪽을 건다. 떼는 함수를 돌려준다 */
+/** 듣는 쪽을 건다. 떼는 함수를 반환한다 */
 function on<K extends keyof EventArgs>(name: K, fn: Listener<K>) {
   const set: Set<Listener<K>> = listeners[name];
   set.add(fn);

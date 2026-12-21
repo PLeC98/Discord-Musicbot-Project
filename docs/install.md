@@ -44,7 +44,7 @@ brew install homebrew-ffmpeg/ffmpeg/ffmpeg --with-zimg
    - OAuth2
      - 리디렉션 - Redirect 추가: **대시보드 로그인**에 사용됩니다. 이 봇은 대부분의 **설정을 대시보드에서** 하도록 되어있습니다.
        - 내부망에서 혼자 쓸 경우: `http://localhost:33333/auth/callback`
-       - 외부망으로 공개할 경우: `https://www.example.com/auth/callback` (사용할 도메인+`/auth/callback`. 자세한 것은 [별도 설명서](docs/dashboard-network.md) 참고)
+       - 외부망으로 공개할 경우: `https://www.example.com/auth/callback` (사용할 도메인+`/auth/callback`. 자세한 것은 [별도 설명서](dashboard-network.md) 참고)
      - Server Members Intent: **켜기**[^1]
      - Message Content Intent: **켜기**[^2]
 
@@ -78,9 +78,9 @@ install 과정에서 `.env.example`을 복사하여 `.env` 파일을 생성합�
 2. 필요한 값들을 설정합니다.
    - `DISCORD_TOKEN`: 디스코드 개발자 포털에서 발급받은 토큰 (개요-봇-토큰)
    - `CLIENT_SECRET`: 디스코드 개발자 포털에서 발급받은 클라이언트 시크릿 (개요 - OAuth2 - 클라이언트 정보 - 클라이언트 시크릿)
-   - `DASHBOARD_URL`: 외부 접속을 허용할 경우 필요합니다. 외부 접속 설정은 [별도 설명서](docs/dashboard-network.md)를 참고하세요.
+   - `DASHBOARD_URL`: 외부 접속을 허용할 경우 필요합니다. 외부 접속 설정은 [별도 설명서](dashboard-network.md)를 참고하세요.
 
-> 그 외 항목들에 대한 설명이 필요하다면 [`.env` 파일 설명서](docs/env.md)를 참고하세요.
+> 그 외 항목들에 대한 설명이 필요하다면 [`.env` 파일 설명서](env.md)를 참고하세요.
 
 ### 4. 실행
 
@@ -118,5 +118,5 @@ pnpm install
 
 ## 참고하면 좋은 자료
 
-- [`.env` 파일 설명](docs/env.md)
-- [대시보드를 외부에서 접속할 수 있게 설정하기](docs/dashboard-network.md)
+- [`.env` 파일 설명](env.md)
+- [대시보드를 외부에서 접속할 수 있게 설정하기](dashboard-network.md)

@@ -158,7 +158,7 @@ const lostView = (error: unknown) => statusOf(error) === 403 || GONE_CODES.inclu
 
 /** 저장 컨트롤러가 화면에서 넘겨받는 함수 */
 type SaverIO = {
-  /** PATCH를 보내고 응답(values)을 돌려준다 */
+  /** PATCH를 보내고 응답(values)을 반환한다 */
   send(patch: SettingsPatch): Promise<SettingsSaved>;
   /** 설정을 다시 읽는다 */
   fetch(): Promise<GuildSettings>;
@@ -302,7 +302,7 @@ function createSettingsSaver(io: SaverIO, { debounceMs = 400 } = {}) {
     },
     /** 켜고 끄기처럼 따로 보내는 요청도 같은 큐에 넣는다 */
     run: (work: () => Promise<void>) => enqueue(work),
-    /** 떠나기 전에 호출한다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 돌려준다 */
+    /** 떠나기 전에 호출한다. 숫자 입력을 끝낸 값까지 한 번 보내고(실패했던 것도) 큐가 빌 때까지 기다린 뒤, 남은 고친 키를 반환한다 */
     async flush(): Promise<SettingsKey[]> {
       clearTimeout(timer);
       if (!stopped) await enqueue(() => save(true));

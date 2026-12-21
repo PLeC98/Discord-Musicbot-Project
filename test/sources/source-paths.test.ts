@@ -434,7 +434,7 @@ test("동등물: 검색 결과에서 라이브를 빼고 점수로 고른다", a
   assert.equal(track.audioFoundBy, "search", "새로 찾은 것은 내려가도 다시 찾지 않는다");
 });
 
-test("동등물: 이미 음원 주소가 있으면 그대로 돌려주고, 후보가 없으면 null", async () => {
+test("동등물: 이미 음원 주소가 있으면 그대로 반환하고, 후보가 없으면 null", async () => {
   const has = { platform: "lastfm", audioUrl: "https://www.youtube.com/watch?v=hhhhhhhhhhh" };
   assert.equal(await equivalent.findYouTubeEquivalent(has), has.audioUrl);
 

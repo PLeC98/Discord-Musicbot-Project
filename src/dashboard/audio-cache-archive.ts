@@ -139,7 +139,7 @@ function readBundle(file: string): Bundle {
   }
 }
 
-/** 캐시 드라이브에 쓸 수 있는 크기(남은 크기에서 남겨 둘 몫을 뺀 것). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다 */
+/** 캐시 드라이브에 쓸 수 있는 크기(남은 크기에서 남겨 둘 여유를 뺀 것). 남은 크기는 있는 경로로만 재므로 캐시 폴더를 먼저 만든다 */
 function roomForCache() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   return Math.max(0, (freeBytesOf(audioCache.cacheDir()) ?? 0) - Math.max(KEEP_FREE_BYTES, config.cache.minFreeDiskBytes));
@@ -226,7 +226,7 @@ async function importFile(zipped: ReturnType<typeof openZip>, entry: ZipItem, ro
   }
 }
 
-// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로 합친다. 옮긴 수를 돌려준다
+// 캐시 파일: 상한 안의 것은 옮기고, 이미 있는 것은 재생 수, 마지막 재생을 큰 쪽으로 합친다. 옮긴 수를 반환한다
 async function importFiles(file: string, bundle: Bundle) {
   const plan = planFiles(bundle, []);
   for (const row of plan.existing) audioCache.mergePlays(row.audioKey, row.plays, row.lastPlayedAt);

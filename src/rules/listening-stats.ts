@@ -46,7 +46,7 @@ type StatPlay = {
   request: RequestMeta | null;
   /** 라디오의 곡 구간(서버는 한 명 이상 듣던 시간, 내 통계는 내가 들은 시간) */
   segments?: StatSegment[];
-  /** 동시 청취자의 최댓값(서버만, 리캡의 붐빈 날 카드) */
+  /** 동시 청취자의 최댓값(서버만, 리캡의 모여서 들은 날 카드와 상) */
   maxListeners?: number;
 };
 
@@ -196,14 +196,14 @@ function tallyOf(map: Map<string, Tally>, key: string, make: () => Omit<StatEntr
   return t;
 }
 
-/** 재생의 앨범아트. 요청 측이 남긴 앨범아트(재생 중 패널에 표시된 것)를 먼저 쓴다 */
+/** 재생의 앨범 아트. 요청 측이 남긴 앨범 아트(재생 중 패널에 표시된 것)를 먼저 쓴다 */
 const artOf = (play: StatPlay, item: StatItem | undefined) => play.request?.art ?? item?.thumbnail ?? null;
 
 const itemEntry = (key: string, item: StatItem | undefined, play: StatPlay) => {
   const info = item?.info;
   const request = { extra: { request: play.request ?? undefined } };
   if (info?.confirmed) return () => ({ key, title: info.title ?? item?.title ?? requestNames(request.extra).title, artists: info.artists, uploader: item?.uploader ?? null, platform: item?.platform ?? null, thumbnail: artOf(play, item), confirmed: true });
-  // 확인되지 않은 곡은 재생 한 줄과 같은 이름과 앨범아트(요청 측이 준 것이 먼저)
+  // 확인되지 않은 곡은 재생 한 줄과 같은 이름과 앨범 아트(요청 측이 준 것이 먼저)
   const shown = withShown(request, { title: item?.title ?? null, uploader: item?.uploader ?? null, thumbnail: item?.thumbnail ?? null });
   return () => ({ key, title: shown.title, artists: [], uploader: shown.uploader, platform: item?.platform ?? null, thumbnail: shown.thumbnail, confirmed: false });
 };
@@ -318,9 +318,12 @@ function segmentsOf(play: StatPlay, item: StatItem | undefined): StatSegment[] {
   return item.chapters.map((c) => ({ title: c.title, at: play.startedAt, heardMs: heard.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, c.end) - Math.max(a, c.start)), 0), ...(c.key ? { key: c.key } : {}) }));
 }
 
+// 곡 구간이 들어갈 곡 줄의 키: 확인된 곡은 같은 곡 줄의 키, 아니면 받은 제목으로 만든 키
+const segmentSongKey = (title: string, info: StatInfo) => (info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`);
+
 // 곡 구간 하나가 들어갈 줄: 곡(확인됐으면 같은 곡의 줄, 아니면 방송 이름과 함께 받은 제목 그대로), 확인된 가수, 방송 줄 안의 곡
 function segmentRows(acc: Acc, title: string, info: StatInfo, item: StatItem | undefined, host: Tally | undefined): Tally[] {
-  const key = info.confirmed && info.songKey ? `song:${info.songKey}` : `seg:${nameKey(title)}`;
+  const key = segmentSongKey(title, info);
   const entry = () => (info.confirmed ? { key, title: info.title, artists: info.artists, uploader: null, platform: null, thumbnail: null, confirmed: true } : { key, title, artists: [], uploader: item?.title ?? null, platform: item?.platform ?? null, thumbnail: null, confirmed: false });
   // 곡, 가수 줄을 구간이 먼저 만들어도 뒤에 오는 일반 재생이 썸네일을 단다
   const rows = [tallyOf(acc.lists.songs, key, entry, true)];
@@ -343,6 +346,19 @@ function countSegments(acc: Acc, { play, item }: Seen, input: Pick<StatsInput, "
     }
     if (info.confirmed && info.kind === "song") countSegmentFacets(acc, info, s.heardMs);
   }
+}
+
+/** 곡 목록, 가수 목록에 집계한 곡 재생 하나. at: 들은 때, song: 곡 줄의 키, artists: 가수 줄의 키와 이름, itemKey: 그 재생의 항목, heardMs: 들은 시간, info: 곡 정보(확인된 곡만) */
+type SongPlay = { at: number; song: string; artists: Array<[string, string]>; itemKey: string; heardMs: number; info: StatInfo | null };
+
+/** 재생 하나의 곡 구간 가운데 곡 목록에 집계하는 것. 가수 목록에는 확인된 곡의 가수만 넣는다 */
+function segmentPlaysOf(play: StatPlay, item: StatItem | undefined, input: Pick<StatsInput, "segments" | "from" | "to">): SongPlay[] {
+  const out: SongPlay[] = [];
+  for (const s of segmentsOf(play, item)) {
+    const info = songOfSegment(s, item, input);
+    if (info) out.push({ at: s.at, song: segmentSongKey(s.title, info), artists: info.confirmed ? info.artists.map((name): [string, string] => [`artist:${nameKey(name)}`, name]) : [], itemKey: play.itemKey, heardMs: s.heardMs, info: info.confirmed ? info : null });
+  }
+  return out;
 }
 
 // 곡으로 집계하는 구간의 곡 정보. 집계하지 않으면 null
@@ -467,6 +483,26 @@ function resultOf(acc: Acc, personal: boolean, limit = LIST_MAX): Stats {
 
 const coveredOf = (shares: Share[], valueMs: number, eligibleMs: number): CoveredShares | null => (eligibleMs > 0 && valueMs / eligibleMs > SHARES_MIN ? { shares, coverage: valueMs / eligibleMs, unknownMs: eligibleMs - valueMs } : null);
 
+/** 주어진 재생에서 들은 곡 줄(방송 줄 포함)과 가수 줄의 키. 곡 구간(라디오 구간, 믹스와 앨범 통째 영상의 챕터)은 집계와 같은 기준으로 곡으로 센 것만 넣는다 */
+function heardKeysOf(plays: StatPlay[], items: Map<string, StatItem>, segments: Map<string, StatInfo>): { songs: Set<string>; artists: Set<string> } {
+  const songs = new Set<string>();
+  const artists = new Set<string>();
+  for (const play of plays) {
+    const item = items.get(play.itemKey);
+    const g = groupsOf(play, item);
+    const own = g.song ?? g.broadcast;
+    if (own) songs.add(own);
+    for (const [key] of g.artists) artists.add(key);
+    for (const s of segmentsOf(play, item)) {
+      const info = songOfSegment(s, item, { segments, from: null });
+      if (!info) continue;
+      songs.add(segmentSongKey(s.title, info));
+      if (info.confirmed) for (const name of info.artists) artists.add(`artist:${nameKey(name)}`);
+    }
+  }
+  return { songs, artists };
+}
+
 // 그 시각이 기간 안이면 true
 const within = (at: number, { from, to }: Pick<StatsInput, "from" | "to">) => (from === null || at >= from) && (to === undefined || to === null || at < to);
 
@@ -490,5 +526,5 @@ function aggregate({ plays, hours, items, segments, from, to, clock, personal, k
   return resultOf(acc, personal, limit);
 }
 
-export { aggregate, completed, counted, union, groupsOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
-export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, Share, CoveredShares, Span };
+export { aggregate, heardKeysOf, completed, counted, union, groupsOf, segmentPlaysOf, uploaderKeyOf, isBroadcast, within, COMPLETE_SHARE, LIST_MAX, SHARES_MIN, INNER_MAX };
+export type { Stats, StatsInput, StatPlay, StatHour, StatItem, StatInfo, StatEntry, StatSegment, SongPlay, Share, CoveredShares, Span };

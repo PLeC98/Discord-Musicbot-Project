@@ -180,7 +180,7 @@ test("errorKind는 오류 자신 → 원인(cause) → 시스템, 디스코드 �
   assert.equal(errorKind(Object.assign(new Error("포맷 없음", { cause: codedError("network-error", testText("연결 실패")) }), { code: "client-fault" })), "network-error", "원인 사슬의 종류가 먼저 이긴다");
 });
 
-// 우리 예외의 글은 로그 언어로 그린 것이라 번역하면 영어 패턴에 걸릴 수 있다. 판정은 yt-dlp와 외부 라이브러리가 쓴 글만 읽는다
+// 우리 예외의 글은 로그 언어로 변환한 것이라 번역하면 영어 패턴에 걸릴 수 있다. 판정은 yt-dlp와 외부 라이브러리가 쓴 글만 읽는다
 const EVERY_PATTERN = 'Video unavailable. Sign in to confirm your age. Sign in to confirm you are not a bot. Requested format is not available. PO Token. Skipping client "web". HTTP Error 429. timed out. ffmpeg. not available in your country. This live event will begin';
 const judged = (error: unknown) => [ytErrors.codeOf(error), ytErrors.isVideoUnavailableError(error), ytErrors.isAgeRestrictedError(error), ytErrors.isClientFault(error), ytErrors.isStaleMediaError(error), ytErrors.isSkippedClientError(error), ytErrors.isUpcomingError(error)];
 
@@ -190,7 +190,7 @@ test("우리 예외의 message는 판정하지 않는다. 같은 글이 stderr�
   assert.equal(ytErrors.codeOf(new Error(EVERY_PATTERN)), "yt-age-no-cookies", "외부 라이브러리의 message는 읽는다");
 });
 
-test("서술자를 가진 우리 예외는 만든 함수와 상관없이 그대로 던지든 원인으로 들어가든 판정에서 제외한다", () => {
+test("디스크립터를 가진 우리 예외는 만든 함수와 상관없이 그대로 던지든 원인으로 들어가든 판정에서 제외한다", () => {
   const text = testText(EVERY_PATTERN);
   const ours = { logTextError: logTextError(text), codedError: codedError("stream-failed", text), timeoutError: timeoutError(text), SsrfError: new SsrfError(text), ruleError: ruleError(plain(EVERY_PATTERN)) };
   for (const [made, error] of Object.entries(ours)) {

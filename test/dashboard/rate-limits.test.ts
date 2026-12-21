@@ -16,7 +16,7 @@ import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 // 한도에서 빼는지 확인할 요청을 만든다. 기본은 로그인한 사용자의 GET이다
 const ask = (url: string, { method = "GET", user = { id: "u1" } as object | null } = {}) => fake<Request>({ originalUrl: url, method, session: user ? { user } : {} });
 
-test("로그인한 사용자의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범아트, 앱 이모지 이미지, 토큰 받기만 일반 API 한도에서 뺀다(각 경로에서 따로 센다)", () => {
+test("로그인한 사용자의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범 아트, 앱 이모지 이미지, 토큰 받기만 일반 API 한도에서 뺀다(각 경로에서 따로 센다)", () => {
   for (const url of ["/api/admin/logs/stream", "/api/admin/ai/logs/stream", "/api/guilds/events", "/api/guilds/123/player/events", "/api/guilds/123/player/search?q=x", "/api/guilds/123/art/0123456789abcdef0123.jpg", "/api/app-emojis/x.png", "/api/csrf-token"]) assert.equal(unlimited(ask(url)), true, url);
   for (const url of ["/api/guilds/123/player/volume", "/api/guilds/123/player/volume?queue=0"]) assert.equal(unlimited(ask(url, { method: "POST" })), true, url);
   assert.equal(unlimited(ask("/api/guilds/123/art/a.jpg", { method: "HEAD" })), true, "GET 경로는 HEAD도");

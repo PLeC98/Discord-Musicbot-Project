@@ -21,7 +21,8 @@ const announce = {
   /** 미리보기 임베드의 바닥글(봇이 보낼 때와 같은 형식). footer는 봇 문구표의 보낸 사람 */
   previewFooter: (footer: string, sentAt: string) => `${footer} • ${sentAt}`,
   today: (time: string) => `오늘 ${time}`,
-  sending: "보내는 중...",
+  /** 보내는 중(대상 서버 수) */
+  sending: (count: number) => `서버 ${formatNumber(count)}곳에 공지를 보내는 중이에요`,
   send: (title: string) => `${title} 전송`,
   confirmTitle: (count: number) => `${count}곳에 공지를 보낼까요?`,
   confirmBody: (title: string) => `${title}\n보낸 뒤에는 취소할 수 없어요.`,
@@ -36,7 +37,8 @@ const announce = {
 const guilds = {
   title: "참가 서버 목록",
   desc: "봇이 참가 중인 서버예요. 내보내면 되돌릴 수 없고, 다시 초대할 때까지 봇을 사용하지 못해요.",
-  search: (count: number) => `${count}곳 중에서 검색`,
+  /** 서버 목록 검색칸. count가 null이면 아직 읽는 중 */
+  search: (count: number | null) => (count === null ? "서버 검색" : `${count}곳 중에서 검색`),
   sort: "정렬",
   filter: "필터",
   playingOnly: "재생 중인 서버",

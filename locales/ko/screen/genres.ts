@@ -6,7 +6,7 @@
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 
 // 목록
-const listTitle = (count: number, max: number) => `자동재생 (${count}/${max})`;
+const listTitle = (count: number | null, max: number) => (count === null ? "자동재생" : `자동재생 (${count}/${max})`);
 const addGenre = "장르 추가";
 const resetGenres = "자동재생 장르 초기화";
 const importGenres = "장르 불러오기";

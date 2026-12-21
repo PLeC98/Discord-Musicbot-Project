@@ -95,7 +95,7 @@ test("이어받기: 크기를 알리고 상한 안인 파일만. 검증값은 �
   assert.equal(validatorOf({ etag: "" }), null);
 });
 
-test("Range 어댑터: 구간, If-Range를 가드에 넘기고, 상태 오류는 응답으로, 가드가 막으면 재시도하지 않음, 끊으면 본문을 부순다", async () => {
+test("Range 어댑터: 구간, If-Range를 가드에 넘기고, 상태 오류는 응답으로, 가드가 막으면 재시도하지 않음, 끊으면 본문을 파기한다", async () => {
   const asked: unknown[] = [];
   const body = Object.assign(PassThrough.from([Buffer.from("xyz")]), { headers: { "content-range": "bytes 3-5/9" }, status: 206 });
   const fetch = guardedRanges(async (url, _deps, opts) => {

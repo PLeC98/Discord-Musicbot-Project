@@ -6,7 +6,7 @@
 
 import readline from "readline";
 
-/** 바깥 경계. 시험은 가짜 입출력을 넘긴다 */
+/** 바깥 경계. 테스트는 가짜 입출력을 넘긴다 */
 type TerminalProc = { stdin: NodeJS.ReadableStream & { isTTY?: boolean }; stdout: NodeJS.WritableStream & { isTTY?: boolean } };
 
 /** 묻기의 답. interrupt: 묻는 동안 Ctrl+C를 눌렀다 */

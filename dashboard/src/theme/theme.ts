@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 화면 테마: 밝기(어둡게, 밝게, 시스템)와 바탕색. 바탕색은 보고 있는 곡의 앨범아트에서 온다.
+// 화면 테마: 밝기(어둡게, 밝게, 시스템)와 바탕색. 바탕색은 보고 있는 곡의 앨범 아트에서 온다.
 // 서버 화면을 보고 있으면 그 서버의 곡, 아니면 내가 듣는 곡(재생 바), 둘 다 없으면 기본색.
 // 이미지 없이 기준 색상만 받는 화면도 있다(로그인 배경, setPageSeed). 그때는 배경화면을 깔지 않고 그 화면이 그린다
 
@@ -15,8 +15,8 @@ import { readStored, writeStored } from "../utils/storage.ts";
 type Mode = "dark" | "light" | "system";
 const MODES: Mode[] = ["dark", "light", "system"];
 const STORAGE_KEY = "theme:mode";
-// 모드마다 마지막으로 칠한 바탕색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js)
-const SURFACE_KEY = "theme:surface";
+// 모드마다 마지막으로 칠한 surface, primary 색. 다음에 열 때 화면 스크립트보다 먼저 깐다(public/theme-boot.js, 첫 화면의 바탕과 로딩 인디케이터)
+const BOOT_KEY = "theme:boot";
 
 const stored = readStored(STORAGE_KEY);
 const mode = ref<Mode>(MODES.includes(stored as Mode) ? (stored as Mode) : "dark");
@@ -24,7 +24,7 @@ const systemDark = ref(window.matchMedia("(prefers-color-scheme: dark)").matches
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => (systemDark.value = e.matches));
 const dark = computed(() => (mode.value === "system" ? systemDark.value : mode.value === "dark"));
 
-/** 화면 설정(계정 메뉴의 설정). 앨범아트 색, 배경화면을 끄면 기본색, 그라데이션, clock은 PC 시계 */
+/** 화면 설정(계정 메뉴의 설정). 앨범 아트 색, 배경화면을 끄면 기본색, 그라데이션, clock은 PC 시계 */
 type Prefs = { artColor: boolean; artWallpaper: boolean; clock: boolean };
 const PREFS_KEY = "theme:prefs";
 const prefs = reactive<Prefs>({ artColor: true, artWallpaper: true, clock: true });
@@ -39,7 +39,7 @@ function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
 }
 
 /**
- * 앨범아트의 슬롯. page가 앞선다. page가 HOLD면 서버 화면을 여는 중이라 지금 색을 붙잡아 둔다(옮겨 가는 길에 다른 색을 들르지 않게).
+ * 앨범 아트의 슬롯. page가 앞선다. page가 HOLD면 서버 화면을 여는 중이라 지금 색을 붙잡아 둔다(옮겨 가는 길에 다른 색을 들르지 않게).
  * page가 NO_ART면 그 화면의 서버에 곡이 없다: 듣는 곡으로 내려가지 않고 운영자 색(brandSeed)을 쓴다. null은 "화면이 정하지 않음"이라 듣는 곡을 쓴다
  */
 const HOLD = Symbol("hold");
@@ -53,13 +53,13 @@ const wanted = computed((previous?: string | null) => {
 });
 /** 그 이미지의 쓰임(배경화면 값이 다르다). 화면이 깐 이미지면 화면이 정한 쓰임, 듣는 곡이면 song */
 const wantedKind = computed((): BackdropKind => (typeof art.page === "string" ? art.pageKind : "song"));
-/** 배경화면에 깔린 이미지. 색과 같은 때에 바뀐다(이미지를 읽고 색을 추출한 뒤). baked면 미리 흐린 이미지(art.ts backdropOf), 아니면 CSS로 흐린다. kind는 이미지의 쓰임 */
+/** 배경화면에 깔린 이미지. 색과 같은 때에 바뀐다(이미지를 읽고 색을 추출한 뒤). baked면 미리 블러 처리한 이미지(art.ts backdropOf), 아니면 CSS로 블러 처리한다. kind는 이미지의 쓰임 */
 type Wallpaper = { src: string; baked: boolean; kind: BackdropKind };
 const shown = ref<Wallpaper | null>(null);
 const wallpaper = computed(() => (prefs.artWallpaper ? shown.value : null));
 
 /**
- * 앨범아트가 없을 때(곡이 없음, 앨범아트 색 사용을 끔)의 바탕색. 운영자가 지정한 임베드 색(EMBED_COLOR, /api/bot의 brandColor).
+ * 앨범 아트가 없을 때(곡이 없음, 앨범 아트 색 사용을 끔)의 바탕색. 운영자가 지정한 임베드 색(EMBED_COLOR, /api/bot의 brandColor).
  * 불러오기 전에는 지난번에 불러온 색(이 브라우저에 기억), 그것도 없으면 기본색
  */
 const BRAND_KEY = "theme:brand";
@@ -93,19 +93,19 @@ function paint(ms = SHIFT_MS) {
   const theme = dark.value ? "dark" : "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  rememberSurface(theme, target["--md-surface"]);
+  rememberBoot(theme, target["--md-surface"], target["--md-primary"]);
 }
 
-function rememberSurface(theme: "dark" | "light", hex: string | undefined) {
-  if (!hex) return;
-  let saved: Record<string, unknown> = {};
+function rememberBoot(theme: "dark" | "light", surface: string | undefined, primary: string | undefined) {
+  if (!surface || !primary) return;
+  let saved: Record<string, { surface?: unknown; primary?: unknown }> = {};
   try {
-    const parsed: unknown = JSON.parse(readStored(SURFACE_KEY) ?? "{}");
-    if (parsed && typeof parsed === "object") saved = parsed as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(readStored(BOOT_KEY) ?? "{}");
+    if (parsed && typeof parsed === "object") saved = parsed as typeof saved;
   } catch {
     // 망가진 값이면 새로 쓴다
   }
-  if (saved[theme] !== hex) writeStored(SURFACE_KEY, JSON.stringify({ ...saved, [theme]: hex }));
+  if (saved[theme]?.surface !== surface || saved[theme]?.primary !== primary) writeStored(BOOT_KEY, JSON.stringify({ ...saved, [theme]: { surface, primary } }));
 }
 
 /** 화면이 정한 기준 색상(#RRGGBB, null이면 운영자 색)과 옮겨 가는 시간. 있으면 이미지 대신 이것을 쓴다 */
@@ -145,7 +145,7 @@ function releasePageArt(owner: symbol) {
   art.page = null;
 }
 
-// 화면이 정한 기준 색상: 앨범아트 색을 끄면 운영자 색, 배경화면은 깔지 않는다
+// 화면이 정한 기준 색상: 앨범 아트 색을 끄면 운영자 색, 배경화면은 깔지 않는다
 watch([pageSeed, () => prefs.artColor, brandSeed, dark], ([seeded, follow]) => {
   if (!seeded) return;
   asked++;
@@ -168,7 +168,7 @@ function releasePageSeed(owner: symbol) {
   pageSeed.value = null;
 }
 
-/** 곧 틀 곡의 앨범아트를 미리 읽어 색을 추출하고 배경을 흐려 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
+/** 곧 틀 곡의 앨범 아트를 미리 읽어 색을 추출하고 배경을 블러 처리해 둔다(곡이 바뀌는 순간 바로 옮겨 가게). 브라우저가 한가할 때 한다 */
 const idle: (run: () => void) => void = "requestIdleCallback" in window ? (run) => requestIdleCallback(run, { timeout: 2000 }) : (run) => setTimeout(run, 200);
 function prefetchArt(url: string | null | undefined) {
   if (url) idle(() => void Promise.all([seedOf(url), backdropOf(url, dark.value)]));

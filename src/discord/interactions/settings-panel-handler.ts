@@ -21,13 +21,14 @@ import { L } from "../../infra/log/text.ts";
 import * as listeningSettings from "../../usecases/listening-settings.ts";
 import { guildRetention, setGuildRetention } from "../../usecases/listening-retention.ts";
 import { isRetention, shortens, type Retention } from "../../rules/listening.ts";
+import { isRecapCadence } from "../../rules/recap-announce.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 
 // /setting 한 화면(DJ 역할, SponsorBlock, 연령 제한 콘텐츠, 서버 청취 기록) 처리. 선택하거나 누르면 바로 저장하고 화면을 현재 값으로 다시 그린다.
 // 저장 전의 선택을 들고 있지 않는다(저장 버튼이 없다). 본인에게만 표시된 화면이라 호출자만 조작한다.
 // 봇 전체에서 SponsorBlock, 연령 제한 콘텐츠를 껐으면 그 부분이 없다. 화면을 띄운 뒤에 껐으면 누른 것은 저장하지 않고 다시 그린다
 
-// 저장에 실패하면 로그를 남기고 false를 돌려준다. 호출부는 화면을 다시 그리지 않고 실패만 알린다(저장되지 않은 값을 그리지 않게)
+// 저장에 실패하면 로그를 남기고 false를 반환한다. 호출부는 화면을 다시 그리지 않고 실패만 알린다(저장되지 않은 값을 그리지 않게)
 async function saved(guild: Guild, field: guildSettings.GuildField, work: () => Promise<unknown>): Promise<boolean> {
   try {
     await work();
@@ -46,7 +47,7 @@ async function panelView(guild: Guild, { confirmingListening = false, shrinkTo =
   const djRoleIds = (await guildSettings.getDjRoles(guild.id)).filter((id) => isDjRoleCandidate(guild, id));
   const sb = guildSettings.resolveSponsorBlock(guild.id);
   const sponsor = config.sponsorblock.enabled ? { enabled: sb.enabled, chosen: sb.categories } : null;
-  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id), shrinkTo, recapNotice: guildSettings.resolveRecapNotice(guild.id) };
+  const listening = { on: listeningSettings.listeningOn(guild.id), confirming: confirmingListening, retention: guildRetention(guild.id), shrinkTo, recapAnnounce: guildSettings.resolveRecapAnnounce(guild.id) };
   return { djRoleIds, sponsor, agePlace: ageContentOn() ? guildSettings.resolveAgePlace(guild.id) : null, listening };
 }
 
@@ -76,7 +77,7 @@ async function saveSponsorCategories(interaction: StringSelectMenuInteraction<"c
 const RETENTION_OK = "setting:listen-retention-ok:";
 const AGE_BUTTONS: Record<string, AgePlace> = { "setting:age-channel": "channel", "setting:age-all": "all" };
 
-// 버튼: SponsorBlock 켜기, 끄기(setting:sb-toggle), 연령 제한 콘텐츠를 틀 곳(setting:age-*), 연간 리캡 공지 켜기, 끄기(setting:recap-notice), 닫기(setting:close)
+// 버튼: SponsorBlock 켜기, 끄기(setting:sb-toggle), 연령 제한 콘텐츠를 틀 곳(setting:age-*), 닫기(setting:close)
 async function pressButton(interaction: ButtonInteraction<"cached">) {
   const guild = interaction.guild;
   // 닫기: 본인에게만 표시된 화면을 바로 지운다
@@ -87,10 +88,6 @@ async function pressButton(interaction: ButtonInteraction<"cached">) {
   if (interaction.customId === "setting:sb-toggle" && config.sponsorblock.enabled) {
     const enabled = !guildSettings.resolveSponsorBlock(guild.id).enabled;
     if (!(await saved(guild, "sponsorBlock", () => guildSettings.setSponsorBlock(guild.id, { enabled })))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
-  }
-  if (interaction.customId === "setting:recap-notice") {
-    const on = !guildSettings.resolveRecapNotice(guild.id);
-    if (!(await saved(guild, "recapNotice", () => guildSettings.setRecapNotice(guild.id, on)))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
   }
   const place = AGE_BUTTONS[interaction.customId];
   if (place && ageContentOn() && !(await saved(guild, "agePlace", () => guildSettings.setAgePlace(guild.id, place)))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
@@ -126,6 +123,16 @@ async function saveRetention(interaction: StringSelectMenuInteraction<"cached"> 
   return updateSelf(interaction, post(await panel(privateText(interaction), interaction.guild)), LIFETIME.screen);
 }
 
+// 리캡 공지 주기 메뉴(setting:recap-announce). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
+async function pickRecapAnnounce(interaction: StringSelectMenuInteraction<"cached">) {
+  const guild = interaction.guild;
+  const cadence = interaction.values[0];
+  if (!isRecapCadence(cadence)) return noticeSelf(interaction, privateText(interaction).errors.notice("unknown-interaction"));
+  if (!listeningSettings.listeningOn(guild.id)) return noticeInstead(interaction, privateText(interaction).errors.notice("guild-listening-off"));
+  if (!(await saved(guild, "recapAnnounce", () => guildSettings.setRecapAnnounce(guild.id, cadence)))) return noticeInstead(interaction, privateText(interaction).errors.notice("settings-save-failed"));
+  return updateSelf(interaction, post(await panel(privateText(interaction), guild)), LIFETIME.screen);
+}
+
 // 명령 진입, 대시보드 서버 설정과 같은 기준을 다시 본다
 function serverManagerOnly<I extends RoleSelectMenuInteraction<"cached"> | StringSelectMenuInteraction<"cached"> | ButtonInteraction<"cached">>(handle: (interaction: I) => unknown) {
   return (interaction: I) => (isServerManager(interaction.member) ? handle(interaction) : noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager")));
@@ -135,6 +142,7 @@ const routes: Route[] = [
   route("roleSelect", "setting:dj", serverManagerOnly(saveDjRoles)),
   route("select", "setting:sb-cats", serverManagerOnly(saveSponsorCategories)),
   route("select", "setting:listen-retention", serverManagerOnly(pickRetention)),
+  route("select", "setting:recap-announce", serverManagerOnly(pickRecapAnnounce)),
   route("button", "setting:listen-", (interaction, bot) => (isServerManager(interaction.member) ? pressListening(interaction, bot) : noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager")))),
   route("button", "setting:", serverManagerOnly(pressButton)),
 ];

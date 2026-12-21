@@ -11,6 +11,7 @@ import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 import { twemojiImages } from "./twemoji-images.ts";
+import { bootIndicator } from "./boot-indicator.ts";
 
 // 봇과 같이 쓰는 모듈(오류 · 거절 안내와 문제 코드 목록)은 저장소의 src 에서 상대 경로로 부른다
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -91,9 +92,14 @@ function precompress(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), twemojiImages(), buildInputs(), precompress()],
-  // 글꼴은 작아도 data: 주소로 CSS에 넣지 않는다(대시보드의 보안 정책 font-src 'self'가 data: 글꼴을 막는다. 큰 글꼴의 작은 unicode-range 조각이 이 크기 아래로 내려온다)
-  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  plugins: [vue(), tailwindcss(), twemojiImages(), bootIndicator(), buildInputs(), precompress()],
+  build: {
+    // 글꼴은 작아도 data: 주소로 CSS에 넣지 않는다(대시보드의 보안 정책 font-src 'self'가 data: 글꼴을 막는다. 큰 글꼴의 작은 unicode-range 조각이 이 크기 아래로 내려온다)
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    // 처음에 받는 문구표(locales)를 따로 청크로 나눈다. 나누지 않으면 rolldown이 처음에 받는 코드를 진입 청크 하나로 합쳐 크기 경고 한도(500kB)를 넘는다.
+    // $initial: 진입에서 정적 import로 이어지는 모듈만 고른다(화면을 열 때 받는 문구는 그 화면 청크에 남는다)
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "text", test: /[\\/]locales[\\/]/, tags: ["$initial"] }] } } },
+  },
   server: {
     port: 5173,
     // 공유 모듈과 조사 도우미의 표(data/)가 저장소 뿌리에 있다

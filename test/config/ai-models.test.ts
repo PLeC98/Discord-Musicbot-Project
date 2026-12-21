@@ -98,7 +98,7 @@ test("늘 붙는 값은 base와 프로필을 겹쳐서 준다", () => {
 });
 
 // 모델과 프롬프트는 우리가 채운다. 레지스트리가 바꾸면 다른 모델로 가거나 지시가 통째로 바뀐다
-test("모델, 프롬프트 칸(model, messages, system, contents, systemInstruction)은 기본값으로도 필드로도 넣지 않는다", () => {
+test("모델, 프롬프트 필드(model, messages, system, contents, systemInstruction)는 기본값으로도 필드로도 넣지 않는다", () => {
   const field = (key: string, at: string) => ({ key, mapsTo: { target: "body", path: at } });
   const snapshot = {
     baseProviders: {
@@ -275,9 +275,9 @@ test("모델 ID를 직접 넣어 쓰는 틀(빈 modelId)은 저장하되 모델 
   );
 });
 
-test("갱신: 모델, 프롬프트 칸을 바꾸려는 값이 있으면 warn 한 줄로 알린다(모델 ID 필드는 정상이라 세지 않는다)", async () => {
+test("갱신: 모델, 프롬프트 필드를 바꾸려는 값이 있으면 warn 한 줄로 알린다(모델 ID 필드는 정상이라 세지 않는다)", async () => {
   useModelInfo();
-  const warns = (from: number) => sink.buffer.slice(from).filter((e) => e.level === "warn" && e.text.startsWith("AI 모델 정보가 모델, 프롬프트 칸을"));
+  const warns = (from: number) => sink.buffer.slice(from).filter((e) => e.level === "warn" && e.text.startsWith("AI 모델 정보가 모델, 프롬프트 필드를"));
   const plain = registry(
     () => ({ schemaVersion: 4, hash: "h1" }),
     () => {
@@ -300,7 +300,7 @@ test("갱신: 모델, 프롬프트 칸을 바꾸려는 값이 있으면 warn 한
   await models.refresh({ registries: ["a"], fetchImpl: tampered.fetchImpl });
   assert.deepEqual(
     warns(from).map((e) => e.text),
-    ["AI 모델 정보가 모델, 프롬프트 칸을 바꾸려 해 그 값은 쓰지 않음(2곳): a:m 기본값 model, a:m 필드 sys"],
+    ["AI 모델 정보가 모델, 프롬프트 필드를 바꾸려 해 그 값은 쓰지 않음(2곳): a:m 기본값 model, a:m 필드 sys"],
   );
   assert.deepEqual(models.defaultsOf("a", "m"), {}, "저장은 하되 쓰지 않는다");
 });

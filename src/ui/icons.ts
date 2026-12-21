@@ -24,7 +24,7 @@ const ICONS = {
   play: { glyph: "play_arrow", unicode: "▶️" },
   pause: { glyph: "pause", unicode: "⏸️" },
   next: { glyph: "skip_next", unicode: "⏭️" },
-  // 아이콘만 있는 빨강 버튼: 바탕이 비어 기호가 작아 보여 키운다
+  // 아이콘만 있는 빨강 버튼: 배경이 비어 기호가 작아 보여 키운다
   stop: { glyph: "stop", unicode: "⏹️", shape: "white", scale: 1.2 },
   volume: { glyph: "volume_up", unicode: "🔊" },
   shuffle: { glyph: "shuffle", unicode: "🔀" },
@@ -82,7 +82,7 @@ const ICONS = {
   restored: { glyph: "restart_alt", unicode: "🔄" },
   music: { glyph: "music_note", unicode: "🎵" },
 
-  // 곡의 출처(검색 결과). 각 회사 가이드가 보여 주는 흰 아이콘과 브랜드 색 바탕의 짝이다. 유니코드는 /help의 플랫폼 점과 같다
+  // 곡의 출처(검색 결과). 각 회사 가이드가 보여 주는 흰 아이콘과 브랜드 색 배경의 짝이다. 유니코드는 /help의 플랫폼 점과 같다
   youtube: { glyph: "youtube-icon-white.png", unicode: "🔴", shape: "logo", brand: "youtube" },
   spotify: { glyph: "spotify-icon-white.svg", unicode: "🟢", shape: "logo", brand: "spotify" },
 
@@ -110,7 +110,7 @@ const ICONS = {
   alone: { glyph: "person_off", unicode: "⏳" },
   dashboard: { glyph: "dashboard", unicode: "🔗" },
   invite: { glyph: "person_add", unicode: "📨" },
-  // /help의 권한 표시: DJ, 봇 운영자, 지금 그 사람이 쓸 수 없는 명령
+  // /help의 권한 표시: DJ, 봇 운영자, 지금 해당 사용자가 쓸 수 없는 명령
   dj: { glyph: "album", unicode: "💿" },
   owner: { glyph: "key", unicode: "🔑" },
   locked: { glyph: "lock", unicode: "🔒" },
@@ -131,8 +131,8 @@ const ICONS = {
   recap_day: { glyph: "event", unicode: "📅" },
   recap_milestone: { glyph: "flag", unicode: "🚩" },
   recap_award: { glyph: "military_tech", unicode: "🏅" },
-  // 새해 첫날의 연간 리캡 공지 제목
-  recap_notice: { glyph: "celebration", unicode: "🎉" },
+  // 리캡과 리캡 공지 제목(대시보드의 리캡 아이콘과 같은 기호)
+  recap: { glyph: "music_history", unicode: "🎵" },
 
   // 운영자 공지(대시보드에서 보내는 임베드의 제목)
   announce_maintenance: { glyph: "build", unicode: "🔧", tints: ["warning"] },
@@ -180,6 +180,7 @@ const FORMER_EMOJIS: Readonly<Record<string, { renamed: string } | { unicode: st
   platform_vocadb: { unicode: "🎹" },
   platform_youtube_error: { unicode: "🔴" },
   players: { unicode: "🎵" },
+  recap_notice: { renamed: "recap" },
   recent: { unicode: "🆕" },
   runtime: { unicode: "🔧" },
   servers: { unicode: "🏠" },

@@ -19,7 +19,7 @@ import * as guildSettings from "../../store/guild-settings.ts";
 import { SKIP_CATEGORIES } from "../../rules/sponsor-categories.ts";
 import config from "../../config/index.ts";
 import { openGuild } from "../guild-access.ts";
-import { parse, RetentionBody, settingsPatch, TimeZoneBody, ToggleBody } from "../request-schemas.ts";
+import { parse, RecapAnnounceBody, RetentionBody, settingsPatch, TimeZoneBody, ToggleBody } from "../request-schemas.ts";
 import { sendProblem, refuseWith } from "../problem.ts";
 import type { Problem } from "../../rules/problems.ts";
 import { DJ_ROLE_MAX } from "../../rules/limits.ts";
@@ -46,7 +46,7 @@ type SettingsBody = z.output<ReturnType<typeof settingsPatch>>;
 /** 반영할 것. patch: 저장소에 넘길 것, keys: 보낸 키, from: 화면이 읽은 값, to: 필터링한 뒤의 바꿀 값 */
 type SettingsPlan = { patch: guildSettings.GuildPatch; keys: SettingsKey[]; from: SettingsValues; to: SettingsValues };
 
-// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 필터링하고, 받을 수 없는 값이면 그 문제를 돌려준다.
+// 본문을 이 서버에 맞춰 반영할 값으로 바꾼다. 서버에 없는 역할, 모르는 구간은 필터링하고, 받을 수 없는 값이면 그 문제를 반환한다.
 // SponsorBlock은 보낸 하위 키만 넣는다(빠진 하위 키를 채우면 켜기만 바꿀 때 구간 설정이 지워진다)
 function planSettings(guild: Guild, body: SettingsBody): SettingsPlan | { refused: Problem } {
   const patch: guildSettings.GuildPatch = {};
@@ -98,7 +98,7 @@ function planSettings(guild: Guild, body: SettingsBody): SettingsPlan | { refuse
   return { patch, keys: keysOf(to), from, to };
 }
 
-// 서버 언어를 반영한다. 지금 쓸 수 없는 언어면 그 문제를 돌려준다(null은 봇 기본 언어를 따름이라 받는다)
+// 서버 언어를 반영한다. 지금 쓸 수 없는 언어면 그 문제를 반환한다(null은 봇 기본 언어를 따름이라 받는다)
 function planLanguage(change: SettingsBody["language"], patch: guildSettings.GuildPatch, put: (key: SettingsKey, read: unknown, value: unknown) => void): Problem | null {
   if (!change) return null;
   if (change.to !== null && !isAvailable(change.to, languagesNow())) return { code: "bad-request" };
@@ -162,7 +162,7 @@ function cardValuesOf(guild: Guild, cards: readonly SettingsCard[], values: Sett
   return reply;
 }
 
-const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone(), retention: guildRetention(guildId), recapNotice: guildSettings.resolveRecapNotice(guildId) });
+const listeningCardOf = (guildId: string): ListeningCard => ({ on: listeningSettings.listeningOn(guildId), timeZone: guildState(guildId).timeZone, defaultTimeZone: hostTimeZone(), retention: guildRetention(guildId), recapAnnounce: guildSettings.resolveRecapAnnounce(guildId) });
 
 // 서버 청취 기록 카드: 켜기와 끄기, 통계의 시간대, 기록 보관 기간
 function listeningRoutes(router: express.Router) {
@@ -211,21 +211,21 @@ function listeningRoutes(router: express.Router) {
     res.json(listeningCardOf(guild.id));
   });
 
-  // 연간 리캡 공지 { on }(디스코드 /setting과 같은 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
-  router.post("/:guildId/settings/listening/recap-notice", requireAuth, async (req, res) => {
+  // 리캡 공지 주기 변경(디스코드 /setting과 같은 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꾸지 않는다
+  router.post("/:guildId/settings/listening/recap-announce", requireAuth, async (req, res) => {
     const ctx = await openGuild(req, res, req.params.guildId);
     if (!ctx) return;
     const { guild, member } = ctx;
 
     if (!shownCards(await viewerOf(req, member)).includes("listening")) return sendProblem(res, cardRefusal("listening"));
-    const body = parse(ToggleBody, req.body ?? {});
+    const body = parse(RecapAnnounceBody, req.body ?? {});
     if (!body.ok) return sendProblem(res, body.code);
     if (!listeningSettings.listeningOn(guild.id)) return sendProblem(res, "guild-listening-off");
 
     try {
-      await guildSettings.setRecapNotice(guild.id, body.value.on);
+      await guildSettings.setRecapAnnounce(guild.id, body.value.cadence);
     } catch (error) {
-      log.error(L.dashboard.guildSettingsSaveFailed({ guild: guild.name, id: guild.id, fields: "recapNotice", error: messageOf(error) }));
+      log.error(L.dashboard.guildSettingsSaveFailed({ guild: guild.name, id: guild.id, fields: "recapAnnounce", error: messageOf(error) }));
       return sendProblem(res, "settings-save-failed");
     }
     res.json(listeningCardOf(guild.id));
@@ -295,7 +295,7 @@ function createGuildSettingsRouter() {
 
     if (result.changed.length) {
       const user = signedIn(req);
-      log.info(L.dashboard.guildSettingsChanged({ guild: guild.name, id: guild.id, fields: fieldNames(result.changed), by: user.username || user.id }));
+      log.info(L.dashboard.guildSettingsChanged({ guild: guild.name, id: guild.id, fields: fieldNames(result.changed), by: user.id }));
     }
     res.json({ values: pickValues(shownValues(guild, result.doc), plan.keys) } satisfies SettingsSaved);
   });
@@ -345,9 +345,7 @@ function createGuildSettingsRouter() {
     const { guild, member, bot } = ctx;
 
     if (!shownCards(await viewerOf(req, member)).includes("leave")) return sendProblem(res, cardRefusal("leave"));
-    // 이름은 바꿀 수 있어 사용자 id를 함께 남긴다(나간 서버에는 기록이 남지 않는다)
-    const user = signedIn(req);
-    const who = `${user.username || "?"} (${user.id})`;
+    const who = signedIn(req).id;
     try {
       await leaveGuild(bot.players, guild, { reason: L.dashboard.guildSettingsLeaveReason(), end: "dashboard-leave", go: () => assertSignedIn(req) });
       log.info(L.dashboard.botRemovedFromGuild({ guild: guild.name, id: guild.id, by: who }));

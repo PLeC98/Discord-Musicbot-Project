@@ -23,7 +23,7 @@ const duration = (days: number, hours: number, minutes: number) => [days ? `${da
 /** 큰 칸 위 라벨: 그 기간의 곡(곡이 없으면 방송, 가수). kind는 기간 종류 */
 const thisPeriod = { month: "이번 달", quarter: "이번 분기", year: "올해" } as const;
 const lead = (kind: "month" | "quarter" | "year", what: "song" | "broadcast" | "artist") => `${thisPeriod[kind]}의 ${{ song: "곡", broadcast: "방송", artist: "가수" }[what]}`;
-const personality = "듣는 성향";
+const personality = "청취 성향";
 const topSongs = "많이 들은 곡";
 const topArtists = "많이 들은 가수";
 /** 장르 칸 라벨과 값 아래의 그 장르 재생 수, 장르가 없을 때의 재생 칸 라벨과 값 아래의 들은 날 */

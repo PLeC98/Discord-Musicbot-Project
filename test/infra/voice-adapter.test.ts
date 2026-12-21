@@ -90,7 +90,7 @@ test("새 참가 요청이 붙잡아 둔 옛 것을 대신한다", (t) => {
   );
 });
 
-test("부수면 붙잡아 둔 것을 버리고 디스코드 쪽 어댑터도 부순다", (t) => {
+test("파기하면 붙잡아 둔 것을 버리고 디스코드 쪽 어댑터도 파기한다", (t) => {
   const { adapter, sent, destroyed } = setup(t);
   adapter.sendPayload(join("a"));
   adapter.destroy();

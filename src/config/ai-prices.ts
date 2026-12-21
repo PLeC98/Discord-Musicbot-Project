@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * AI 값표. 모델마다 100만 토큰당 달러(입력, 출력, 캐시 읽기). AI 사용량 통계의 비용을 기록할 때 센다.
+ * AI 가격표. 모델마다 100만 토큰당 달러(입력, 출력, 캐시 읽기). AI 사용량 통계의 비용을 기록할 때 센다.
  *
- * models.dev의 공개 값표(MIT / https://github.com/sst/models.dev, https://models.dev/api.json)에서 우리 프로바이더 몫(PROVIDER_SPECS의 prices)의
+ * models.dev의 공개 가격표(MIT / https://github.com/sst/models.dev, https://models.dev/api.json)에서 우리 프로바이더(PROVIDER_SPECS의 prices)에 해당하는
  * 가격 필드만 추려 실행 위치(`database/ai-prices.json`)에 둔다. 저장소에는 포함하지 않는다. 받은 것이 없으면 비용은 모두 "가격 모름"이다.
  * 구간 가격(긴 문맥 할증), 할인은 보지 않는다. 판정 요청은 짧아 기본 구간이다.
  */
@@ -28,9 +28,9 @@ let file = path.join(PROJECT.database, "ai-prices.json");
 
 /** 100만 토큰당 [입력, 출력, 캐시 읽기] */
 type Price = [number, number, number];
-/** 파일에 둔 한 버전. providers: 값표의 프로바이더 이름 → 모델 ID → 값. etag: 다운로드한 값표의 ETag(다음에 바뀌었는지만 조회한다) */
+/** 파일에 둔 한 버전. providers: 가격표의 프로바이더 이름 → 모델 ID → 값. etag: 다운로드한 가격표의 ETag(다음에 바뀌었는지만 조회한다) */
 type PriceBook = { fetchedAt?: string; source?: string; hash?: string; etag?: string; providers: Record<string, Record<string, Price>> };
-// 값표(api.json)의 모양. 여기서 읽는 필드만
+// 가격표(api.json)의 모양. 여기서 읽는 필드만
 type SourceModel = { cost?: { input?: unknown; output?: unknown; cache_read?: unknown } };
 type SourceBook = Record<string, { models?: Record<string, SourceModel> } | undefined>;
 
@@ -45,7 +45,7 @@ function readBook(): PriceBook | null {
   }
 }
 
-/** 받은 사본. 없으면 빈 값표(비용은 모두 "가격 모름") */
+/** 받은 사본. 없으면 빈 가격표(비용은 모두 "가격 모름") */
 function load({ reload = false } = {}): PriceBook {
   if (held && !reload) return held;
   held = readBook() ?? { providers: {} };
@@ -60,7 +60,7 @@ function _setDir(dir: string) {
 
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
 
-/** 다운로드한 값표에서 우리 프로바이더 몫의 가격 필드만 선택한다. 입력, 출력 값이 없는 모델은 뺀다(값을 모른다) */
+/** 다운로드한 가격표에서 우리 프로바이더에 해당하는 가격 필드만 선택한다. 입력, 출력 값이 없는 모델은 뺀다(값을 모른다) */
 function trim(source: SourceBook, fetchedAt = new Date().toISOString()): PriceBook {
   const names = [...new Set(Object.values(PROVIDER_SPECS).flatMap((one) => (one.prices ? [one.prices] : [])))].sort();
   const providers: PriceBook["providers"] = {};
@@ -92,8 +92,8 @@ function serialize(book: PriceBook): string {
 }
 
 /**
- * 그 모델의 값. 키가 없는 로컬 프로바이더는 0(값이 들지 않는다), 값표에 있으면 그 값(무료 모델은 0),
- * 값표에 없는 프로바이더(custom), 모델이면 null(가격 모름)
+ * 그 모델의 값. 키가 없는 로컬 프로바이더는 0(값이 들지 않는다), 가격표에 있으면 그 값(무료 모델은 0),
+ * 가격표에 없는 프로바이더(custom), 모델이면 null(가격 모름)
  */
 function priceOf(provider: string, model: string, book: PriceBook = load()): Price | 0 | null {
   const spec = PROVIDER_SPECS[provider];
@@ -114,7 +114,7 @@ function costOf(price: Price | 0 | null, tokens: AiTokens | null): number | null
 const modelsdev = httpFor("modelsdev");
 
 /**
- * 다운로드해 사본에 쓴다. 값표가 커서 지난번 ETag로 바뀌었는지만 조회하고, 그대로면(304) 다운로드하지 않는다.
+ * 다운로드해 사본에 쓴다. 가격표가 커서 지난번 ETag로 바뀌었는지만 조회하고, 그대로면(304) 다운로드하지 않는다.
  * 선택한 가격이 같으면 ETag만 고쳐 둔다
  */
 async function refresh({ timeoutMs = 30000, fetchImpl = modelsdev.fetch }: { timeoutMs?: number; fetchImpl?: typeof fetch } = {}): Promise<RefreshResult> {
@@ -130,7 +130,7 @@ async function refresh({ timeoutMs = 30000, fetchImpl = modelsdev.fetch }: { tim
     if (etag !== now.etag) write({ ...now, etag });
     return unchanged;
   }
-  // 저쪽 모양이 바뀌어 통째로 비었으면 쓰지 않는다(가진 값표로 계속 센다)
+  // 저쪽 모양이 바뀌어 통째로 비었으면 쓰지 않는다(가진 가격표로 계속 센다)
   if (!count(got)) throw logTextError(L.config.pricesNoneRead());
   write(got);
   return { changed: true, count: count(got), fetchedAt: got.fetchedAt };

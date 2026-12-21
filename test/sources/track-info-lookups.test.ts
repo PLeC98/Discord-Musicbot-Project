@@ -94,9 +94,11 @@ test("MusicBrainz: 검색 질의는 특수 문자를 이스케이프하고, 결�
   serve(() => json({ count: 0, recordings: [] }));
   assert.deepEqual(await musicbrainz.findRecordings({ artistId: "a1", title: 'say "hi" (a/b)' }), { kind: "none" });
   assert.equal(decodeURIComponent(new URL(seen[0] ?? "").searchParams.get("query") ?? ""), 'arid:a1 AND recording:"say \\"hi\\" \\(a\\/b\\)"');
+  assert.equal(new URL(seen[0] ?? "").searchParams.get("limit"), "100", "날짜 없는 공연 녹음이 앞을 채워도 첫 발매까지 받는다");
   serve(() => json({ artists: [] }));
   await musicbrainz.findArtists("가수 A");
   assert.equal(new URL(seen[0] ?? "").searchParams.get("query"), 'artist:"가수 A" OR alias:"가수 A" OR sortname:"가수 A"');
+  assert.equal(new URL(seen[0] ?? "").searchParams.get("limit"), "25", "이름이 그대로 같은 가수가 뒤에 나와도 받는다");
 });
 
 test("MusicBrainz: 503은 속도 제한(연결 실패로 남기지 않는다), 404는 결과 없음, 그 밖의 상태와 끊김은 실패", async () => {

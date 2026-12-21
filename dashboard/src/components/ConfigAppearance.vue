@@ -13,7 +13,17 @@
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.faviconDesc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.faviconTip" /></p>
 
       <!-- 크기 슬롯. 큰 이미지는 128px로 줄여 표시하고, 이미지를 삭제해도 기록이 있으면 기록 개수가 보인다. 슬롯에 드래그해서 놓아도 된다 -->
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+      <!-- 읽는 동안: 크기 슬롯 모양의 뼈대 -->
+      <div v-if="skeletonShown" class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2" role="progressbar" :aria-label="text.common.loading">
+        <div v-for="i in FAVICON_SIZES.length" :key="i" class="flex flex-col items-center gap-2 rounded-2xl bg-surface-container px-3 py-4">
+          <span class="bone h-5 w-14 rounded-full" :style="{ '--i': (i - 1) * 0.5 }"></span>
+          <span class="bone h-3 w-20 rounded-full" :style="{ '--i': (i - 1) * 0.5 + 0.3 }"></span>
+          <span class="bone w-full max-w-40 aspect-square rounded-2xl" :style="{ '--i': (i - 1) * 0.5 + 0.6 }"></span>
+          <span class="bone h-3 w-16 rounded-full" :style="{ '--i': (i - 1) * 0.5 + 0.9 }"></span>
+          <span class="bone h-8 w-20 rounded-full" :style="{ '--i': (i - 1) * 0.5 + 1.2 }"></span>
+        </div>
+      </div>
+      <div v-else class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <div v-for="slot in state?.slots ?? []" :key="slot.size" class="flex flex-col items-center gap-2 rounded-2xl bg-surface-container px-3 py-4 transition-[outline-color] outline-2 outline-dashed" :class="over === slot.size ? 'outline-primary' : 'outline-transparent'" @dragover.prevent="over = slot.size" @dragleave="over = null" @drop.prevent="onDrop($event, slot.size)">
           <span class="text-base font-semibold nums">{{ slot.size }}px</span>
           <span class="-mt-1.5 text-xs text-on-surface-variant">{{ T.useOf(slot.size) }}</span>
@@ -58,10 +68,11 @@ import DocLink from "./DocLink.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import ImageCropDialog from "./ImageCropDialog.vue";
 import FaviconSlotDialog from "./FaviconSlotDialog.vue";
 import LoginBackgroundCard from "./LoginBackgroundCard.vue";
-import { APPEARANCE_MAX_BYTES, FAVICON_MIN_SIDE, FAVICON_RESERVE_SIDE, type FaviconSlot, type FaviconSlots } from "../../../src/dashboard/contract/appearance.ts";
+import { APPEARANCE_MAX_BYTES, FAVICON_MIN_SIDE, FAVICON_RESERVE_SIDE, FAVICON_SIZES, type FaviconSlot, type FaviconSlots } from "../../../src/dashboard/contract/appearance.ts";
 import { text } from "../text/index.ts";
 const T = text.appearance;
 
@@ -70,6 +81,7 @@ const API = "/api/admin/appearance/favicon";
 
 const state = ref<FaviconSlots | null>(null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !state.value && !loadError.value);
 const busy = ref(false);
 /** 드래그해서 올려놓는 중인 슬롯 */
 const over = ref<number | null>(null);

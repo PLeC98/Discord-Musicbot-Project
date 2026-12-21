@@ -104,7 +104,7 @@ function pen(g: SKRSContext2D, c: Colors) {
     g.fill();
     g.globalAlpha = 1;
   };
-  /** 바탕이 막대인 카드. fills는 왼쪽부터 칠하는 구간(from은 시작 비율) */
+  /** 배경이 막대인 카드. fills는 왼쪽부터 칠하는 구간(from은 시작 비율) */
   const barCard = (b: Box, fills: Fill[]) => {
     rect(b, RADIUS, c.surface_container);
     g.save();
@@ -151,7 +151,7 @@ function statusCard(p: Pen, d: CardData) {
   }
 }
 
-// CPU: 큰 숫자는 봇, 바탕은 시스템 전체(옅게) 위에 봇(진하게). 모델 이름은 제목 옆
+// CPU: 큰 숫자는 봇, 배경은 시스템 전체(옅게) 위에 봇(진하게). 모델 이름은 제목 옆
 function cpuCard(p: Pen, d: CardData) {
   const T = textOf(d);
   const { c } = p;

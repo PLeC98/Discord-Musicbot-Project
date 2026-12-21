@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accepts, canRemove, canSkip, clockOf, moveTarget, onTrackOf, positionAt, previousEnabled, resync, retime, seekPosition, skipEnabled } from "../../../dashboard/src/utils/playback.ts";
+import { accepts, canRemove, canSkip, clockOf, loopOn, moveTarget, onTrackOf, positionAt, previousEnabled, resync, retime, seekPosition, skipEnabled } from "../../../dashboard/src/utils/playback.ts";
 import { reordered } from "../../../dashboard/src/utils/reorder.ts";
 
 test("받기: 같은 기동이면 순서가 지금 이상일 때만, 기동 표가 크면 받고 작으면 버린다", () => {
@@ -77,6 +77,14 @@ test("이전 곡 가능: 조작 권한과 기록, 반복 중이면(한 곡, 대�
   assert.equal(previousEnabled({ ...base, loop: "track" }), true);
   assert.equal(previousEnabled({ ...base, loop: "queue" }), true, "대기열 반복은 대기열이 고리라 끝 곡으로 간다(서버와 같다)");
   assert.equal(previousEnabled({ ...base, hasPrevious: true, canControl: false }), false);
+});
+
+test('반복 켜짐 표시: 한 곡, 대기열만 켜짐. 꺼짐("off")과 값 없음은 꺼짐', () => {
+  assert.equal(loopOn({ loop: "track" }), true);
+  assert.equal(loopOn({ loop: "queue" }), true);
+  assert.equal(loopOn({ loop: "off" }), false, "꺼짐도 문자열이라 truthy로 판단하면 켜짐이 된다");
+  assert.equal(loopOn({}), false);
+  assert.equal(loopOn(null), false);
 });
 
 test("빼기 권한: 조작 권한이 있거나 그 곡을 넣은 사람", () => {

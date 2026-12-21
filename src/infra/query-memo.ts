@@ -43,7 +43,7 @@ function queryMemo<T>({ ttlMs, max, now }: { ttlMs: number; max: number; now: ()
       return best === null ? null : (fresh(best)?.value ?? null);
     },
 
-    /** 기억해 둔 결과 중 기한이 지나지 않은 것을 최근 것부터 돌려준다 */
+    /** 기억해 둔 결과 중 기한이 지나지 않은 것을 최근 것부터 반환한다 */
     recent(): T[] {
       return [...done.keys()].reverse().flatMap((key) => {
         const hit = fresh(key);

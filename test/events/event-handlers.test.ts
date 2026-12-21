@@ -471,7 +471,7 @@ type Shown = { content?: string; embeds?: { data: { title?: string } }[]; compon
 // 응답이 표시한 글자: 글자 메시지면 그 글자, Components V2면 글자 컴포넌트들, 임베드면 제목
 const shown = (p: Shown) => p.content ?? (p.components ? textsOf(p).join("\n") : p.embeds?.[0]?.data?.title);
 
-// 메뉴 메시지 id는 따로 돌려준다(모달 상호작용은 메시지가 없을 수 있다)
+// 메뉴 메시지 id는 따로 반환한다(모달 상호작용은 메시지가 없을 수 있다)
 function moreInteraction(w: World, { select = null, modalCount = null, customState = state(), customId = undefined, userId = USER, touched = Date.now(), mine = false }: { select?: string | null; modalCount?: string | null; customState?: ReturnType<typeof state>; customId?: string; userId?: string; touched?: number; mine?: boolean } = {}) {
   const log: Entry[] = [];
   const isSelect = select !== null;

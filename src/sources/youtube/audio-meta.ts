@@ -16,8 +16,9 @@ const DESCRIPTION_HEAD = 1000;
 const CREDIT_LINES = 40;
 const TAGS = 40;
 
-// 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄)
-const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$/gim;
+// 설명란의 크레딧 줄(작사, 작곡, 보컬, 원곡, 자동 생성 음원의 Released on: 같은 줄, 배경음악 라이브러리의 Track: 곡 줄).
+// Track: 줄 앞 공백은 줄바꿈을 넘지 않게 둔다. 공백을 받는 패턴이 여럿 이어지면 빈 줄이 많은 설명에서 백트래킹이 세제곱으로 늘어 봇이 멈춘다
+const CREDIT = /^.*(?:作詞|作曲|編曲|vocal|music|artist|title|original|composed|arrang|lyrics?|mix|mastering|illust|movie|associated performer|released on|℗|provided to youtube).*$|^[^\S\n]*(?:[^\w\s]{1,2}[^\S\n]*)?(?:track|song)(?:\s*name)?\s*[:：].*$/gim;
 
 /** 유튜브 음원 메타데이터. 필드 이름이나 구조, 뜻이 바뀌면 v를 올린다(v가 다르면 저장된 것을 통째로 바꾼다). v3부터 chapters는 업로더가 설명란에 적은 챕터뿐이다 */
 type YoutubeMeta = {
@@ -49,16 +50,23 @@ const chaptersOf = (list: unknown): YoutubeMeta["chapters"] => (Array.isArray(li
 const STAMP = /(?<![\d:])(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?![\d:])/g;
 // yt-dlp가 제목 없는 챕터에 붙이는 이름(YoutubeDL의 chapters 정리)
 const UNTITLED = /^<Untitled Chapter \d+>$/;
-const stampsOf = (description: string) => new Set([...description.matchAll(STAMP)].map((m) => Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3])));
+// 설명란에 적힌 순서대로 모은 시각(초)
+const stampsOf = (description: string) => [...description.matchAll(STAMP)].map((m) => Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]));
 
 // 업로더가 설명란에 적은 챕터만 남긴다. yt-dlp는 유튜브가 자동으로 만든 챕터(key moments)도 같은 칸에 주고 출처를 알리지 않아,
 // 모든 챕터의 시작이 설명란의 시각과 맞을 때만 업로더의 것으로 본다(하나라도 안 맞으면 섞였거나 자동이라 모두 버린다).
+// 챕터 시작 시각이 설명란에 시간 순서대로 적혀 있지 않으면 곡 길이 목록("곡 – 6:20")을 yt-dlp가 시작 시각으로 읽은 것이라 버린다.
 // yt-dlp가 채워 넣은 제목 없는 챕터("<Untitled Chapter 1>", 첫 챕터가 0초에서 시작하지 않으면 0초에 끼운다)는 먼저 뺀다
 function uploaderChapters(list: unknown, description: string): YoutubeMeta["chapters"] {
   const chapters = chaptersOf(list).filter((c) => !UNTITLED.test(c.title));
   if (!chapters.length) return [];
   const stamps = stampsOf(description);
-  return chapters.every((c) => stamps.has(Math.round(c.start))) ? chapters : [];
+  let at = -1;
+  for (const c of chapters) {
+    at = stamps.indexOf(Math.round(c.start), at + 1);
+    if (at < 0) return [];
+  }
+  return chapters;
 }
 
 /** yt-dlp 정보와 시청 페이지에서 남길 것. 영상 하나의 정보가 아니면 null */

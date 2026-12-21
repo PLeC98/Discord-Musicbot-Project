@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keyOf, requestOf, retryAtOf, queryText, type LookupRequest } from "../../src/rules/track-lookup.ts";
-import { heardOf, planLookups, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
+import { heardOf, planLookups, recordedReader, type StoredLookup } from "../../src/rules/track-lookup-plan.ts";
 import type { TrackInfo, TrackInput } from "../../src/rules/track-info.ts";
 import type { ItunesSong, MbArtist, MbRecording, VocaSong } from "../../src/rules/lookup-data.ts";
 
@@ -23,7 +23,9 @@ test("조회 키와 요청은 서로 바뀌고, 모르는 키는 null", () => {
     { service: "vocadb", op: "youtube", videoId: "abc" },
   ];
   for (const r of all) assert.deepEqual(requestOf(keyOf(r)), r);
-  for (const bad of ["", "mb:isrc:", "mb:what:x", "itunes:usa:x", "spotify:track:x", "mb:find-recording:a1"]) assert.equal(requestOf(bad), null, bad);
+  for (const bad of ["", "mb:isrc:", "mb:what:x", "itunes:usa:x", "spotify:track:x", "mb:recordings:a1"]) assert.equal(requestOf(bad), null, bad);
+  // 받는 개수가 다른 저장 결과(가수 5개, 녹음 10개)는 읽지 않는다
+  for (const old of ["mb:find-artist:가수 a", "mb:find-recording:a1\u0000꽃잎"]) assert.equal(requestOf(old), null, old);
   assert.equal(queryText("  Ｓinger　A  "), "singer a");
 });
 
@@ -368,4 +370,74 @@ test("판정 재료(heardOf): AcoustID 녹음을 고르고, 그 녹음 조회가
   );
   assert.deepEqual(heardOf(storeOf({ [HEARD]: heard([heardRec()]), [REC]: featRec }), "yt:vid00000001"), { artists: ["가수 A"], featured: ["객원"], title: "꽃잎", lengthMs: 200_000 });
   assert.equal(heardOf(storeOf({ [HEARD]: null }), "yt:vid00000001"), null);
+});
+
+test("판정이 묻는 녹음: 이름과 곡 제목을 첫 끊는 자리에서 자른 앞부분으로 묻고, 그 가수의 녹음과 맞는 가장 긴 앞부분을 반환한다. 정한 뒤에도 같은 키를 읽는다", () => {
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio"]] });
+  const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
+  const SKY_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a9", title: "새벽 노래" });
+  const sky = artist({ id: "a9", name: "하늘빛", sortName: null });
+  const asked = (rows: Record<string, unknown>) => recordedReader(storeOf(rows), NOW)("하늘빛 | Lyrics", "새벽 노래 | 8D Audio");
+  const wants = (rows: Record<string, unknown>) => planLookups(input(), cover, storeOf(rows), NOW).wants;
+  assert.deepEqual([wants({}), asked({})], [[SKY], undefined]);
+  assert.deepEqual([wants({ [SKY]: [sky] }), asked({ [SKY]: [sky] })], [[SKY_REC], undefined], "녹음을 기다리는 동안은 모른다");
+  const done = { [SKY]: [sky], [SKY_REC]: [rec({ id: "r9", title: "새벽 노래" })] };
+  const plan = planLookups(input(), cover, storeOf(done), NOW);
+  assert.deepEqual([asked(done), plan.wants, plan.keys], [{ artist: "하늘빛", title: "새벽 노래", since: "2019-05-01" }, [], [SKY, SKY_REC]]);
+  assert.equal(asked({ ...done, [SKY_REC]: [rec({ id: "r9", title: "새벽 노래", video: true })] }), false, "뮤직비디오 녹음은 보지 않는다");
+  assert.equal(asked({ ...done, [SKY]: [artist({ id: "a9", name: "다른 이름", sortName: null })] }), false, "이름이 맞지 않는 가수는 보지 않는다");
+  assert.equal(asked({ ...done, [SKY]: null }), false, "가수가 없으면 녹음도 없다");
+});
+
+test('판정이 묻는 녹음: 가수 이름의 "and", "&"를 같게 취급하고, 띄어 쓴 이름 둘을 붙인 "/"에서도 끊고, 이은 이름이 가수로 없으면 첫 이름으로 찾되 이은 이름 전체를 반환한다', () => {
+  const read = (rows: Record<string, unknown>, name: string) => recordedReader(storeOf(rows), NOW)(name, "새벽 노래");
+  const PAIR = k({ service: "musicbrainz", op: "find-artist", name: "하늘 and 바다" });
+  const PAIR_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a7", title: "새벽 노래" });
+  const pair = { [PAIR]: [artist({ id: "a7", name: "하늘 & 바다", sortName: null })], [PAIR_REC]: [rec({ id: "r7", title: "새벽 노래" })] };
+  assert.equal((read(pair, "하늘 and 바다") as { artist: string }).artist, "하늘 and 바다");
+  const DAWN = k({ service: "musicbrainz", op: "find-artist", name: "새벽 하늘" });
+  const DAWN_REC = k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" });
+  const dawn = { [DAWN]: [artist({ id: "a8", name: "새벽 하늘", sortName: null })], [DAWN_REC]: [rec({ id: "r8", title: "새벽 노래" })] };
+  assert.equal((read(dawn, "새벽 하늘/별빛 바다") as { artist: string }).artist, "새벽 하늘");
+  const GLUED = k({ service: "musicbrainz", op: "find-artist", name: "ab/cd" });
+  assert.equal(read({}, "ab/cd"), undefined);
+  assert.equal(read({ [GLUED]: null }, "ab/cd"), false, '띄어 쓰지 않은 이름("AC/DC")은 끊지 않는다');
+  const JOINT = k({ service: "musicbrainz", op: "find-artist", name: "새벽 하늘 & 별빛 바다" });
+  assert.equal(read({ [JOINT]: null }, "새벽 하늘 & 별빛 바다"), undefined, "이은 이름이 가수로 없으면 첫 이름으로 한 번 더 찾는다");
+  assert.equal((read({ [JOINT]: null, ...dawn }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "첫 이름으로 찾아도 반환하는 가수는 이은 이름 전체다");
+  assert.equal((read({ [JOINT]: [artist({ id: "a8", name: "새벽 하늘 & 별빛 바다", sortName: null })], [k({ service: "musicbrainz", op: "find-recording", artistId: "a8", title: "새벽 노래" })]: [rec({ id: "r8", title: "새벽 노래" })] }, "새벽 하늘 & 별빛 바다") as { artist: string }).artist, "새벽 하늘 & 별빛 바다", "이은 이름 그대로 가수가 있으면 그 가수를 반환한다");
+});
+
+test("판정이 넓혀 조회하는 녹음: MusicBrainz에서 찾지 못할 때만 iTunes 검색(앞부분끼리 이은 검색어) 결과를 읽고, 맞은 것 중 가장 긴 앞부분과 그 곡의 가장 이른 발매일을 반환한다", () => {
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: "하늘빛 - 새벽 노래", asks: [["하늘빛 | Lyrics", "새벽 노래 | 8D Audio", "itunes"]] });
+  const SKY = k({ service: "musicbrainz", op: "find-artist", name: "하늘빛" });
+  const SKY_US = k({ service: "itunes", op: "search", country: "us", term: "하늘빛 새벽 노래" });
+  const song = (over: Partial<ItunesSong> = {}): ItunesSong => ({ trackId: 1, artistId: 2, artistName: "하늘빛", trackName: "새벽 노래", collectionName: null, genre: "K-Pop", releaseDate: "2018-03-01T08:00:00Z", lengthMs: 195_000, country: "USA", ...over });
+  const asked = (rows: Record<string, unknown>, wide = true) => recordedReader(storeOf(rows), NOW)("하늘빛 | Lyrics", "새벽 노래 | 8D Audio", wide ? "itunes" : undefined);
+  const wants = (rows: Record<string, unknown>) => planLookups(input(), cover, storeOf(rows), NOW).wants;
+  assert.deepEqual([wants({}), asked({})], [[SKY], undefined], "MusicBrainz를 먼저 조회한다");
+  assert.deepEqual([wants({ [SKY]: null }), asked({ [SKY]: null })], [[SKY_US], undefined]);
+  assert.equal(asked({ [SKY]: null }, false), false, "넓혀 조회하지 않으면 iTunes 결과를 읽지 않는다");
+  const done = { [SKY]: null, [SKY_US]: [song({ releaseDate: "2020-01-01T08:00:00Z" }), song(), song({ trackName: "다른 노래", releaseDate: "2001-01-01T08:00:00Z" })] };
+  assert.deepEqual([asked(done), wants(done)], [{ artist: "하늘빛", title: "새벽 노래", since: "2018-03-01" }, []]);
+  assert.equal(asked({ [SKY]: null, [SKY_US]: [song({ artistName: "다른 가수" })] }), false, "가수가 맞지 않는 곡은 뺀다");
+  assert.equal(asked({ [SKY]: null, [SKY_US]: null }), false);
+  const TONE = k({ service: "musicbrainz", op: "find-artist", name: queryText("Thuỳ Linh") });
+  const TONE_US = k({ service: "itunes", op: "search", country: "us", term: queryText("Thuỳ Linh 새벽 노래") });
+  const toned = recordedReader(storeOf({ [TONE]: null, [TONE_US]: [song({ artistName: "Thùy Linh" })] }), NOW)("Thuỳ Linh", "새벽 노래", "itunes");
+  assert.deepEqual(toned, { artist: "Thuỳ Linh", title: "새벽 노래", since: "2018-03-01" }, "라틴 글자의 성조 부호는 떼고 비교한다(베트남어는 부호를 놓는 자리가 두 가지다)");
+});
+
+test("가수와 곡을 이어 쓴 글 조회: 글 그대로 iTunes에서 검색해, 가수 이름과 곡 이름이 겹치지 않고 둘 다 낱말 단위로 글 안에 든 곡 중 발매일이 가장 이른 곡을 반환한다", () => {
+  const TEXT = "새벽 노래 하늘빛 Piano";
+  const cover = info({ kind: "cover", evidenceSource: "cover-mark", title: TEXT, asks: [[TEXT, TEXT, "text"]] });
+  const US = k({ service: "itunes", op: "search", country: "us", term: queryText(TEXT) });
+  const song = (over: Partial<ItunesSong> = {}): ItunesSong => ({ trackId: 1, artistId: 2, artistName: "하늘빛", trackName: "새벽 노래", collectionName: null, genre: "K-Pop", releaseDate: "2018-03-01T08:00:00Z", lengthMs: 195_000, country: "USA", ...over });
+  const read = (songs: ItunesSong[] | null | undefined) => recordedReader(storeOf(songs === undefined ? {} : { [US]: songs }), NOW)(TEXT, TEXT, "text");
+  assert.deepEqual([planLookups(input(), cover, storeOf({}), NOW).wants, read(undefined)], [[US], undefined], "조회하기 전에는 결과를 모른다");
+  assert.deepEqual(read([song({ releaseDate: "2020-01-01T08:00:00Z" }), song({ trackName: "새벽 노래 (Live)" })]), { artist: "하늘빛", title: "새벽 노래", since: "2018-03-01" }, "곡 이름에서 괄호를 뗀 값으로 비교하고, 발매일이 가장 이른 곡을 쓴다");
+  assert.equal(read([song({ artistName: "별빛" })]), false, "가수 이름이 글 안에 없으면 뺀다");
+  assert.equal(read([song({ trackName: "새벽", artistName: "새벽 노래" })]), false, "가수 이름과 곡 이름이 겹치면 뺀다");
+  assert.equal(read([song({ artistName: "하늘" })]), false, "낱말의 일부만 맞으면 뺀다");
+  assert.equal(read(null), false);
 });

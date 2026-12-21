@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 운영자 패널 격자(캐시 DB, 청취 기록 표)의 필터 식(DB Browser for SQLite의 열 필터 문법)을 읽고 비교한다. 봇과 화면(입력란 미리보기)이 같이 쓰므로 Node를 import하지 않는다.
-// 정규식의 시간 상한은 백엔드가 둔다. 여기의 길이 상한과 겹친 반복 거절은 입력란에서 먼저 알리려는 것이다
+// 정규식의 제한 시간은 백엔드가 둔다. 여기의 길이 상한과 겹친 반복 거절은 입력란에서 먼저 알리려는 것이다
 
 import type { Code } from "./problems.ts";
 import { koMatch } from "./ko-search.ts";
@@ -108,7 +108,7 @@ function sameAs(filter: Extract<Filter, { kind: "equals" | "not-equals" }>, valu
   return filter.until === undefined ? n === filter.value : n >= filter.value && n <= filter.until;
 }
 
-// foldCase가 그대로 두는 것: 대문자로 바꾸면 여러 글자가 되거나 ASCII 밖에서 ASCII로 가는 BMP 코드 유닛과 서로게이트. 목록은 시험이 BMP 전체와 대조한다
+// foldCase가 그대로 두는 것: 대문자로 바꾸면 여러 글자가 되거나 ASCII 밖에서 ASCII로 가는 BMP 코드 유닛과 서로게이트. 목록은 테스트가 BMP 전체와 대조한다
 const FOLDABLE = /[^\u00DF\u0131\u0149\u017F\u01F0\u0390\u03B0\u0587\u1E96-\u1E9A\u1F50\u1F52\u1F54\u1F56\u1F80-\u1FAF\u1FB2-\u1FB4\u1FB6\u1FB7\u1FBC\u1FC2-\u1FC4\u1FC6\u1FC7\u1FCC\u1FD2\u1FD3\u1FD6\u1FD7\u1FE2-\u1FE4\u1FE6\u1FE7\u1FF2-\u1FF4\u1FF6\u1FF7\u1FFC\uFB00-\uFB06\uFB13-\uFB17\uD800-\uDFFF]+/g;
 
 /**

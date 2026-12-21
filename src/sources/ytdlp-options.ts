@@ -8,7 +8,7 @@ import type { YtDlpFlags as Flags } from "./ytdlp-spawn.ts";
 // yt-dlp에 줄 ffmpeg 경로. 넘기지 않으면 yt-dlp가 PATH에서 찾는다
 let ffmpegLocation: () => string | null = () => null;
 
-/** locate: ffmpeg 경로를 돌려주는 함수 */
+/** locate: ffmpeg 경로를 반환하는 함수 */
 function useFfmpeg(locate: () => string | null) {
   ffmpegLocation = locate;
 }

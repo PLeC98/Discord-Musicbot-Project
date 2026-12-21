@@ -31,7 +31,7 @@ type LanguageChoice = { tag: Language; name: string };
 type MyLanguageBody = { language: Language | "auto" };
 
 /** /api/bot. 로그인 전 화면이 쓰는 봇의 공개 정보. 이름, 프로필 이미지는 봇이 준비되기 전이면 null.
- *  brandColor는 운영자가 정한 임베드 색(EMBED_COLOR, #RRGGBB). 앨범아트가 없을 때 화면 색 체계의 바탕색이다.
+ *  brandColor는 운영자가 정한 임베드 색(EMBED_COLOR, #RRGGBB). 앨범 아트가 없을 때 화면 색 체계의 바탕색이다.
  *  faviconVersion은 파비콘의 버전(올리거나 지울 때마다 오른다), languages는 지금 쓸 수 있는 언어, botLanguage는 봇 기본 언어 */
 type BotInfo = { name: string | null; avatarUrl: string | null; sourceRepo: string; projectRepo: string; brandColor: string; faviconVersion: number; languages: LanguageChoice[]; botLanguage: Language };
 
@@ -74,8 +74,8 @@ type LoginDevices = { devices: LoginDevice[]; geoip: boolean };
 type SignedOut = { count: number };
 /** POST /api/me/account/export의 응답: 한 번 쓰는 다운로드 주소(1분 안에, 이 세션에서만) */
 type AccountExport = { url: string };
-/** POST /api/me/account/erase의 응답. at: 삭제 시각, counts: 지운 개수(개인 청취 기록, 저장된 리캡, 넣은 사람 칸을 비운 대기열 곡, 끝낸 로그인 세션) */
-type AccountErased = { at: number; counts: { personalPlays: number; savedRecaps: number; queueRows: number; sessions: number } };
+/** POST /api/me/account/erase의 응답. at: 삭제 시각, counts: 지운 개수(개인 청취 기록, 넣은 사람 칸을 비운 대기열 곡, 끝낸 로그인 세션) */
+type AccountErased = { at: number; counts: { personalPlays: number; queueRows: number; sessions: number } };
 
 /**
  * GET, PUT /api/me/listening의 응답: 내 청취 기록(개인 기록)의 지금 상태와 내 통계의 시간대.
@@ -126,9 +126,10 @@ type MyStats = GuildStats & { guilds: Array<{ id: string; name: string | null }>
 type MyRecap = GuildRecap;
 
 /**
- * 서버 목록 위 새 리캡 배너(GET /api/me/listening/recap/banner). period: 알릴 분기나 연간 리캡의 기간 키(알릴 것이 없으면 null), me: 내 리캡이 열렸다,
- * guilds: 그 기간의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버의 id(내가 들은 시간이 많은 차례)
+ * 서버 목록 위 새 리캡 배너(GET /api/me/listening/recap/banner). 내 알림 주기로 거른다.
+ * periods: 열린 리캡이 있는 기간 키(해, 분기, 달 순서, 알릴 것이 없으면 빈 배열), me: 내 리캡이 열린 가장 긴 기간(없으면 null),
+ * guilds: 그 기간들의 서버 리캡이 열렸고 내가 들었고 지금 멤버인 서버와 그 서버에서 열린 가장 긴 기간(내가 들은 시간이 긴 순서)
  */
-type RecapBannerReply = { period: string | null; me: boolean; guilds: string[] };
+type RecapBannerReply = { periods: string[]; me: string | null; guilds: Array<{ id: string; period: string }> };
 
 export type { Tier, Me, MyLanguage, LanguageChoice, MyLanguageBody, BotInfo, LoginError, LoginReason, ViewAsReply, DevicePlace, LoginDevice, LoginDevices, SignedOut, AccountExport, AccountErased, MyListening, TimeZoneBody, RetentionBody, MyListeningBody, IncognitoBody, MyPlayRow, MyPlays, MyStats, MyRecap, RecapBannerReply };

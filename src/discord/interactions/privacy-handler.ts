@@ -63,7 +63,7 @@ async function turnOn(interaction: ButtonInteraction | StringSelectMenuInteracti
   await updateSelf(interaction, post(panelView(interaction)), LIFETIME.screen);
 }
 
-// 개인 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 디스코드 몫을 따로 센다.
+// 개인 데이터 받기: 본인에게만 보이는 새 답에 묶음을 첨부한다(기기 기록은 넣지 않는다). 크면 대시보드로 안내한다. 간격은 디스코드 쪽을 따로 센다.
 // 기록이 많으면 묶는 데 3초를 넘을 수 있어 버튼을 먼저 받아 두고 답은 후속 메시지로 보낸다
 async function exportData(interaction: ButtonInteraction | StringSelectMenuInteraction) {
   const T = privateText(interaction);

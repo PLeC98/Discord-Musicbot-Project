@@ -22,7 +22,7 @@ const modeOf = (v: string | undefined): RecapMode => (v === "detail" ? "detail" 
 const kindOf = (v: string | undefined): RecapPeriod["kind"] | null => RECAP_KINDS.find((k) => k === v) ?? null;
 const chapterOf = (v: string | undefined): ChapterKind | null => CHAPTER_KINDS.find((k) => k === v) ?? null;
 
-/** 같은 채널에 같은 리캡(종류, 기간, 개인 리캡이면 그 사람)을 다시 올릴 수 있을 때까지의 간격(ms) */
+/** 같은 채널에 같은 리캡(종류, 기간, 개인 리캡이면 해당 사용자)을 다시 올릴 수 있을 때까지의 간격(ms) */
 const REPOST_MS = 10 * 60_000;
 /** 한 사람이 다음 리캡을 올릴 수 있을 때까지의 간격(ms) */
 const USER_GAP_MS = 60_000;
@@ -33,7 +33,7 @@ const posting = new Set<string>();
 
 type Pressed = StringSelectMenuInteraction | ButtonInteraction;
 
-// 기억하는 열쇠: 같은 리캡(채널, 종류, 개인 리캡이면 그 사람, 기간), 그 사람, 그 채널
+// 기억하는 열쇠: 같은 리캡(채널, 종류, 개인 리캡이면 해당 사용자, 기간), 해당 사용자, 그 채널
 function keysOf(interaction: Pressed, state: RecapState) {
   const period = state.period ? recapKey(state.period) : "";
   return { same: `${interaction.channelId}:${state.scope}:${state.scope === "me" ? interaction.user.id : ""}:${period}`, user: `user:${interaction.user.id}`, channel: `channel:${interaction.channelId}` };

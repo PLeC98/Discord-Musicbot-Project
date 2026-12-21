@@ -45,7 +45,7 @@ const isDocName = (name: string): name is DocName => (DOC_NAMES as readonly stri
 
 /**
  * 저장소를 붙이고 문서를 모두 읽어 올린다. 기동 때 settings.db를 연 뒤 한 번 호출한다.
- * 저장된 AI 문서가 예전 기본값 그대로면 지금 기본값으로 바꿔 저장한다(config/ai-upgrade). 바꾼 문서 이름을 돌려준다
+ * 저장된 AI 문서가 예전 기본값 그대로면 지금 기본값으로 바꿔 저장한다(config/ai-upgrade). 바꾼 문서 이름을 반환한다
  */
 function attach(next: DocStore): DocName[] {
   store = next;
@@ -79,7 +79,7 @@ function docOf(name: DocName): Doc {
 const get = (name: DocName): unknown => docOf(name).data;
 const revisionOf = (name: DocName) => docOf(name).revision;
 
-/** 저장. revision은 읽었을 때의 번호. 다르면 REVISION_CONFLICT. 새 번호를 돌려준다 */
+/** 저장. revision은 읽었을 때의 번호. 다르면 REVISION_CONFLICT. 새 번호를 반환한다 */
 const put = (name: DocName, data: unknown, revision: number): number => putAll([{ name, data, revision }])[0];
 
 /** 여러 문서를 함께 저장한다. 하나라도 번호가 다르거나 쓰기가 실패하면 아무것도 바꾸지 않는다. 새 번호들을 같은 순서로 */

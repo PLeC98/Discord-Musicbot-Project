@@ -7,6 +7,7 @@
 //
 // 마우스: 올리면 뜨고 떠나거나 누르면 꺼진다. 키보드: 포커스가 오면 뜬다(누른 버튼에 오는 포커스는 빼고). 어디든 스크롤되면 꺼진다.
 // v-tooltip.stay: 눌러도 끄지 않는다(누를 때마다 글이 바뀌는 버튼).
+// data-tip-mouse 안(그 요소 포함)의 툴팁은 마우스에만 뜬다(길게 누르기를 메뉴, 끌기가 받는 서버 항목). 터치, 펜의 길게 누르기 타이머와 그 뒤 누름 막기를 두지 않는다.
 // 터치, 펜: 톡 치면 브라우저가 마우스 흉내(올림 → 누름)를 연달아 보내 떴다가 바로 꺼지므로, 그 흉내는 받지 않고 따로 다룬다.
 //   누르는 기능이 없는 것(도움말 아이콘, 라벨)은 톡 치면 켜고 끄고, 버튼, 링크처럼 누르면 동작하는 것은 길게 누르면 뜬다(M3 모바일 툴팁.
 //   이때 손을 떼며 오는 누름은 막는다: 툴팁을 보려던 것이지 누르려던 것이 아니다). 다른 곳을 치면 꺼진다.
@@ -104,6 +105,7 @@ const tooltip: Directive<HTMLElement, string | null | undefined> = {
       down(e) {
         if (e.pointerType === "mouse") return;
         lastTouch = Date.now();
+        if (el.closest("[data-tip-mouse]")) return;
         clearTimeout(pressTimer);
         // 길게 누른 뒤 누름이 오지 않는 기기도 있다. 새로 누르기 시작하면 막기를 푼다
         swallowClick = null;
@@ -118,6 +120,7 @@ const tooltip: Directive<HTMLElement, string | null | undefined> = {
       up(e) {
         if (e.pointerType === "mouse") return;
         lastTouch = Date.now();
+        if (el.closest("[data-tip-mouse]")) return;
         clearTimeout(pressTimer);
         const moved = pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10;
         pressStart = null;

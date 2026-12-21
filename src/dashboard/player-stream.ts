@@ -171,11 +171,20 @@ class PlayerStream {
     this._emit(guildId, (sub) => userKeys.has(sub.userKey));
   }
 
+  /** 이 사용자(userKey)의 서버 배치가 저장됐다. 그 사용자의 모든 연결(저장한 탭 포함)에 내용 없이 알린다 */
+  notifyUser(userKey: string) {
+    this._send({ t: "layout" }, (sub) => sub.userKey === userKey);
+  }
+
   _emit(guildId: string, to = (sub: Sub) => sub.canSee(guildId)) {
     // guildId를 함께 보낸다. 한 연결이 여러 서버를 받으므로, 이게 없으면
     // 어느 서버가 바뀌었는지 몰라 전부 다시 조회해야 한다(재생 바, 서버 화면이 자기 서버만 선택하는 근거).
     // 그 서버를 볼 수 있는 구독자에게만 보내 ID 노출 문제는 없다.
-    const payload = `data: ${JSON.stringify({ t: "changed", g: guildId } satisfies GuildEvent)}\n\n`;
+    this._send({ t: "changed", g: guildId }, to);
+  }
+
+  _send(event: GuildEvent, to: (sub: Sub) => boolean) {
+    const payload = `data: ${JSON.stringify(event)}\n\n`;
     for (const sub of this.subs) {
       if (!to(sub)) continue;
       try {

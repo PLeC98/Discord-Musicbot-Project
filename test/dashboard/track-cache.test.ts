@@ -282,7 +282,7 @@ test("쓰기: 조작마다 본 값과 대조한다(됨, 바뀜, 없음), 새 행
   assert.equal(pinnedSources.getPin(SPOTIFY_PIN_ONLY)?.audioUrl, yt("eeeeeeeeeee"));
 });
 
-test("쓰기: 캐시 파일 삭제는 DB 몫 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 담지 않는다)", async () => {
+test("쓰기: 캐시 파일 삭제는 DB 쪽 처리 뒤에 하고, 쓰는 중, 바뀜, 없음을 알린다(지운 바이트는 담지 않는다)", async () => {
   const target = audioCache.getFilePath("yt:fffffffffff");
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   fs.writeFileSync(target, "x");
@@ -332,7 +332,7 @@ test("쓰기: 파일 삭제만이면 첫 삭제의 정리 잠금 뒤에 한 번 
   assert.equal(fs.existsSync(target), false);
 });
 
-test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 돌려주고, 유효하지 않으면 막힌 이유를 돌려준다", async () => {
+test("값 검사 미리 보기: 저장될 형식, 종류, 음원 키를 반환하고, 유효하지 않으면 막힌 이유를 반환한다", async () => {
   assert.deepEqual(trackCache.inspect({ requestKey: "https://youtu.be/ccccccccccc?si=x", audioUrl: "https://www.youtube.com/watch?v=ddddddddddd&list=PL" }), {
     request: { ok: true, canonical: yt("ccccccccccc"), platform: "youtube" },
     audio: { ok: true, canonical: yt("ddddddddddd"), kind: "youtube", audioKey: "yt:ddddddddddd" },
@@ -383,7 +383,7 @@ test("정규식 필터: 돌기 시작한 뒤에 버려진 요청도 끝나면 �
   assert.equal(await running, null);
 });
 
-test("정규식 필터: 함께 들어온 작업은 하나씩 돌고, 시간 상한은 저마다 시작한 때부터 잰다. 느린 하나가 기다리던 것까지 시간 초과로 만들지 않는다", async () => {
+test("정규식 필터: 함께 들어온 작업은 하나씩 돌고, 제한 시간은 저마다 시작한 때부터 잰다. 느린 하나가 기다리던 것까지 시간 초과로 만들지 않는다", async () => {
   ledger(yt("aaaaaaaaaa7"), yt("aaaaaaaaaa7"), "youtube", `${"word ".repeat(10)}word!`);
   const [slow, fast] = await Promise.all([trackCache.read(query("requests", { filters: { title: String.raw`/(\w+\s?)+$/` } })), trackCache.read(query("requests", { filters: { title: "/^하나$/" } }))]);
   assert.deepEqual([slow.ok, !slow.ok && slow.code], [false, "filter-timeout"]);

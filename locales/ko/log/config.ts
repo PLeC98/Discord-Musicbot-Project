@@ -16,7 +16,7 @@ const config = {
   aiPricesReadFailed: ({ file, error }: { file: string; error: string }) => `AI 가격표 읽기 실패(${file}): ${error}`,
   aiAssistSettings: ({ lines }: { lines: string }) => `AI 보조 설정: ${lines}`,
   /** AI 모델 정보가 우리가 정하는 필드(모델, 프롬프트)를 바꾸려 했다. items: 앞의 몇 개, more: 더 있다 */
-  aiModelInfoTouchingOurs: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보가 모델, 프롬프트 칸을 바꾸려 해 그 값은 쓰지 않음(${count}곳): ${items}${more ? " 등" : ""}`,
+  aiModelInfoTouchingOurs: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보가 모델, 프롬프트 필드를 바꾸려 해 그 값은 쓰지 않음(${count}곳): ${items}${more ? " 등" : ""}`,
   /** AI 모델 정보에서 형식이 맞지 않는 프로필을 뺐다. items: 앞의 몇 개, more: 더 있다 */
   aiModelInfoProfilesSkipped: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보에서 형식이 맞지 않는 프로필 ${count}개를 빼고 저장: ${items}${more ? " 등" : ""}`,
   /** 자동재생 장르 설정이 잘못됐다. kept: 이전 정상 설정으로 동작한다(아니면 장르가 없다) */
@@ -31,7 +31,7 @@ const config = {
   registryHashMismatch: () => `레지스트리 인덱스와 카탈로그의 해시가 다름(원격에서 갱신 중, 다음에 다시 불러옴)`,
   /** 모델 필드가 통째로 빈 레지스트리. registries: 이름(쉼표로 이음) */
   registryFieldsLost: ({ registries }: { registries: string }) => `${registries}의 모델 필드가 통째로 비어 있음. 원격 형식이 바뀐 것으로 보여 쓰지 않음`,
-  pricesHttpFailed: ({ status, source }: { status: number; source: string }) => `값표 ${status}: ${source}`,
+  pricesHttpFailed: ({ status, source }: { status: number; source: string }) => `가격표 ${status}: ${source}`,
   pricesNoneRead: () => `가격표에서 우리 프로바이더의 가격을 하나도 읽지 못함(저쪽 형식이 바뀐 것으로 보여 쓰지 않음)`,
   genreEmpty: ({ name }: { name: string }) => `자동재생 장르 ${name}에 소스와 키워드가 하나도 없음. 운영자 패널의 자동재생 탭에서 확인하세요`,
   /** ownerId: 형식이 틀린 값(쉼표로 여럿), all: 적힌 값이 모두 틀렸다 */
@@ -70,7 +70,6 @@ const config = {
   secretValueInvalid: ({ name }: { name: string }) => `비밀값 ${name}: 비어 있으면 안 되고 1MB 이하여야 함`,
   secretDecryptFailed: ({ name }: { name: string }) => `비밀값 ${name} 복호화 실패(저장된 행이 변경되었거나 손상됨). 대시보드에서 다시 입력하세요`,
   serviceKeyDecryptFailed: ({ service }: { service: string }) => `${service} 키 복호화 실패(SECRETS_KEY가 변경되었거나 저장된 값이 손상됨). 운영자 패널의 API 키 탭에서 다시 입력하세요`,
-  spotifyKeyMissing: () => `Spotify API 키 없음(곡, 앨범 링크는 열지 못하고 재생목록, 아티스트는 키 없이 열 수 있음). 운영자 패널의 API 키 탭에서 입력하세요`,
   serviceKeyFieldsInvalid: ({ service }: { service: string }) => `${service} 키의 필드가 맞지 않음`,
   settingsDocParseFailed: ({ name, error }: { name: string; error: string }) => `설정 문서 ${name}의 JSON 파싱 실패(없는 것으로 처리): ${error}`,
   settingsDocConflict: ({ name, readRevision, currentRevision }: { name: string; readRevision: number; currentRevision: number }) => `${name} 문서가 그사이 바뀜(읽은 번호 ${readRevision}, 지금 ${currentRevision})`,
@@ -83,7 +82,7 @@ const config = {
   modelsUnchanged: ({ count, fetchedAt }: { count: number; fetchedAt: string | null }) => `바뀐 것이 없습니다. 모델 ${count}개 (${fetchedAt ?? "없음"})`,
   modelsRefreshFailed: () => `실패:`,
   envSetupFailed: ({ error }: { error: string }) => `.env 준비 실패: ${error}`,
-  /** 저장을 거절한 문제들. lines: 문제마다 로그 언어로 그린 줄을 줄바꿈으로 이은 것 */
+  /** 저장을 거절한 문제들. lines: 문제마다 로그 언어로 변환한 줄을 줄바꿈으로 이은 것 */
   problemLines: ({ lines }: { lines: string }) => `${lines}`,
 };
 

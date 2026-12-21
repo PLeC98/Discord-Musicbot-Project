@@ -126,7 +126,7 @@ const SHARED = {
   "user-id-invalid": { status: 400, title: "Invalid Discord user id format" },
   "user-erase-self": { status: 409, title: "Use the account settings to erase your own account" },
   "age-confirm-required": { status: 409, title: "Age confirmation required" },
-  // 개인 데이터 받기의 간격(입구, 사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
+  // 개인 데이터 받기의 간격(진입점, 사용자마다 10분에 한 번). minutes: 다시 받을 수 있을 때까지 남은 분
   "export-too-soon": { status: 429, title: "Export requested too soon", params: ["minutes"] },
   // 청취 통계: 기다리는 조회가 많다, 조회가 실패하거나 시간을 넘겼다
   "stats-busy": { status: 503, title: "Statistics are busy" },
@@ -233,6 +233,8 @@ const WEB = {
   "config-changed": { status: 409, title: "Config changed since it was read" },
   // 대시보드 서버 설정: 화면에서 읽은 뒤 같은 설정이 다른 곳(디스코드 명령, 다른 탭, 다른 관리자)에서 먼저 바뀌어 그 설정은 저장하지 않았다
   "settings-changed": { status: 409, title: "Server settings changed since they were read" },
+  // 대시보드 서버 배치: 화면이 읽은 뒤 같은 사용자의 다른 탭, 기기가 먼저 저장했다(rev 가 다르다)
+  "guild-layout-conflict": { status: 409, title: "Server layout changed since it was read" },
   "config-save-failed": { status: 409, title: "Config could not be saved" },
   // 봇 운영자 범위: 앱 소유자(팀 소유자)가 아니거나 범위를 쓰지 않는 상태(개인 앱, OWNER_ID, 앱 정보 없음)
   "operator-scope-owner-only": { status: 403, title: "Only the team owner can change the bot operator scope" },
@@ -283,7 +285,7 @@ const WEB = {
   "background-not-ready": { status: 409, title: "Background is not ready" },
   // 저장 위치 디스크의 남은 크기가 모자라다(size: 남은 크기)
   "background-no-space": { status: 409, title: "Not enough free disk space", params: ["size"] },
-  // 디스크에 여유 공간은 있지만 동시에 진행 중인 업로드가 앞으로 쓸 몫을 잡아 두었다
+  // 디스크에 여유 공간은 있지만 동시에 진행 중인 업로드가 앞으로 쓸 공간을 잡아 두었다
   "upload-busy": { status: 409, title: "Another upload is still in progress" },
   // 청크 업로드: 보낸 위치가 받은 위치(received)와 다르거나 그 업로드가 다른 청크를 받는 중이다. 화면은 받은 위치부터 다시 보낸다
   "upload-offset": { status: 409, title: "Upload offset does not match", params: ["received"] },

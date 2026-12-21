@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 사용자 데이터 DB(users.db). 사용자 본인이 정한 값(개인 언어, 개인 청취 기록 설정)을 담는다. 설정 DB와 따로 두어 설정만 복원해도 사람들의 선택이 되돌아가지 않는다.
+// 사용자 데이터 DB(users.db). 사용자 본인이 정한 값(개인 언어, 개인 청취 기록 설정, 대시보드 서버 배치)을 담는다. 설정 DB와 따로 두어 설정만 복원해도 사람들의 선택이 되돌아가지 않는다.
 // 구조 버전이 맞지 않으면 열지 않고 멈춘다(새로 만들어 사람들의 선택을 지우지 않는다).
 // 스냅샷 복원은 사본을 users.restore.db로 예약하고 다음 기동이 열기 전에 교체한다(users.db를 바로 덮으면 남은 -wal이 새 파일에 얹혀 깨질 수 있다).
 // 스냅샷 뒤에 끄거나 삭제한 것이 되살아나지 않게 현재 파일의 개인 청취 기록 설정을 사본에 옮긴다: 켜짐 여부와 보관 기간은 현재 값, 마지막 삭제 시각은 둘 중 늦은 쪽이다
@@ -178,7 +178,7 @@ function applyStagedUsers(dir: string): { kept: number; unreadable: boolean; pau
   })();
   if (found !== VERSION) throw Object.assign(codedError("RESTORE_FAILED", L.core.stagedUsersDbSkipped({ version: found, botVersion: VERSION, stagedFile: STAGED_USERS })), { dbFile: "users.db" });
   const current = path.join(dir, "users.db");
-  // 계정을 지운 사람의 행은 사본에서도 뺀다(그 사람이 삭제한 뒤에 뜬 사본의 행은 재가입한 것이라 둔다)
+  // 계정을 지운 사람의 행은 사본에서도 뺀다(해당 사용자가 삭제한 뒤에 뜬 사본의 행은 재가입한 것이라 둔다)
   const erasedAt = accountErasures.restoreMatcher(dir, "users.db");
   let erased: number;
   let paused = 0;

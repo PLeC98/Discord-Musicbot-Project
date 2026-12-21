@@ -13,7 +13,7 @@
     <div ref="paneEl" :class="paneClass">
       <BaseCard v-if="showList" icon="headphones" :title="T.title" data-search="presence" :class="listCardClass">
         <template #actions>
-          <button type="button" :class="[ICON_BTN, 'size-8']" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
+          <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!loaded" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
         </template>
         <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
         <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패 -->
@@ -26,10 +26,14 @@
             <Icon name="chat" :size="24" class="shrink-0" :class="!globalOn && 'text-on-surface-variant'" />
             <span class="min-w-0 flex-1 truncate">{{ T.defaults }}</span>
             <Icon v-if="globalProblems.length" name="error" :size="20" fill class="shrink-0" :class="!globalOn && 'text-error'" v-tooltip="globalProblems.join('\n')" />
-            <span class="shrink-0 text-xs nums" :class="!globalOn && 'text-on-surface-variant'">{{ T.messageCount(messages.length) }}</span>
+            <span v-if="loaded" class="shrink-0 text-xs nums" :class="!globalOn && 'text-on-surface-variant'">{{ T.messageCount(messages.length) }}</span>
             <Icon name="chevron_right" :size="20" class="shrink-0 -mr-1" :class="!globalOn && 'text-on-surface-variant'" />
           </div>
           <div class="h-px my-1 mx-3 bg-outline-variant/40" />
+          <!-- 읽는 동안: 기간, 시간대 문구 줄의 뼈대 -->
+          <div v-if="skeletonShown" role="progressbar" :aria-label="text.common.loading">
+            <div v-for="i in 3" :key="i" class="flex items-center gap-3 h-12 px-3"><span class="size-5 shrink-0"></span><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-32 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
+          </div>
           <div v-for="(entry, i) in special" :key="entry.key" role="button" tabindex="0" :class="[LIST_ROW, isOn(i) && SELECT_ROW_ON]" :aria-current="isOn(i) ? 'true' : undefined" data-reorder @click="select(i)" @keydown.enter="select(i)">
             <span class="shrink-0 flex touch-none cursor-grab active:cursor-grabbing" :class="isOn(i) ? '' : 'text-outline'" v-tooltip="T.dragToReorder" @pointerdown="startDrag($event, i)" @click.stop><Icon name="drag_indicator" :size="20" /></span>
             <!-- 조건 종류(양력, 음력, 시간대, 여럿이면 앞의 것). 올리면 적힌 조건 -->
@@ -54,14 +58,18 @@
             </div>
             <NoticeBox v-if="globalProblems.length" variant="note" tone="error" icon="error" class="mt-0!">{{ globalProblems.join("\n") }}</NoticeBox>
             <p class="text-sm text-on-surface-variant">{{ T.defaultsDesc }}</p>
-            <label class="block w-full @lg/card:w-60" data-search="presence-interval">
-              <span :class="FIELD_LABEL">{{ T.interval }}</span>
-              <NumberInput v-model="draft.interval" :placeholder="T.ifEmpty(INTERVAL_DEFAULT)" :class="[FIELD, 'w-full']" />
-            </label>
-            <section class="flex flex-col gap-2" data-search="presence-messages">
-              <h3 class="text-sm font-semibold text-on-surface">{{ T.messages }}</h3>
-              <PresenceMessageList v-model="messages" @add="messages.push(newMessage())" />
-            </section>
+            <!-- 다 읽기 전에는 고칠 칸을 열지 않는다(다 읽으면 편집기를 새로 채워 그 전에 고친 것이 사라진다) -->
+            <SkeletonBlock v-if="skeletonShown" shape="fields" :count="2" :columns="1" />
+            <template v-else-if="loaded">
+              <label class="block w-full @lg/card:w-60" data-search="presence-interval">
+                <span :class="FIELD_LABEL">{{ T.interval }}</span>
+                <NumberInput v-model="draft.interval" :placeholder="T.ifEmpty(INTERVAL_DEFAULT)" :class="[FIELD, 'w-full']" />
+              </label>
+              <section class="flex flex-col gap-2" data-search="presence-messages">
+                <h3 class="text-sm font-semibold text-on-surface">{{ T.messages }}</h3>
+                <PresenceMessageList v-model="messages" @add="messages.push(newMessage())" />
+              </section>
+            </template>
           </div>
         </BaseCard>
 
@@ -105,6 +113,8 @@ import { ref, computed, onMounted } from "vue";
 import BaseCard from "./BaseCard.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import PresenceMessageList from "./PresenceMessageList.vue";
 import NumberInput from "./NumberInput.vue";
 import ConditionRangeField from "./ConditionRangeField.vue";
@@ -136,6 +146,7 @@ function apply(data: Record<string, unknown>) {
 }
 
 const { loaded, dirty, saving, loadError, serverProblems, fetch, save, revert } = useConfigFile({ tab: "presence", savedNote: () => T.savedNote, payload: () => payload.value, apply, ...configFileIo("status") });
+const { shown: skeletonShown } = useDelayedBusy(() => !loaded.value && !loadError.value);
 
 // 저장할 때 서버가 보는 검사 그대로(schema/status). 저장 버튼을 누르기 전에 알려 준다
 const problems = computed(() => (loaded.value ? [...statusProblems(payload.value).map(ruleLine), ...serverProblems.value] : []));

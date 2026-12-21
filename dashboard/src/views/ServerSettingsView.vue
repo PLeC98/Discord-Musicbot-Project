@@ -14,7 +14,24 @@
       >
     </Teleport>
 
-    <div v-if="loading" class="flex items-center justify-center p-20"><Icon name="progress_activity" :size="40" class="animate-spin text-primary" /></div>
+    <!-- 처음 읽는 동안: 다 읽은 배치와 같은 열에 카드 뼈대(보이는 카드는 권한마다 달라 제목도 뼈대) -->
+    <div v-if="loading || !pageDone" class="columns-1 @3xl/desk:columns-2 @6xl/desk:columns-3 gap-(--gap-in) *:break-inside-avoid" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="pageShown">
+        <BaseCard v-for="(parts, i) in SKELETON_CARDS" :key="i" class="mb-(--gap-in)">
+          <div class="flex items-center gap-3 mb-4"><span class="bone size-9 shrink-0 rounded-full" :style="{ '--i': i }"></span><span class="bone h-5 w-32 rounded-full" :style="{ '--i': i + 0.5 }"></span></div>
+          <span class="bone h-3 w-4/5 rounded-full" :style="{ '--i': i + 1 }"></span>
+          <template v-for="(part, n) in parts" :key="n">
+            <div v-if="part === 'switch'" class="mt-5 flex items-center justify-between"><span class="bone h-3.5 w-28 rounded-full" :style="{ '--i': i + 1.5 + n }"></span><span class="bone h-6 w-10 rounded-full" :style="{ '--i': i + 2 + n }"></span></div>
+            <span v-else-if="part === 'field'" class="bone h-10 mt-5 rounded-(--r-inner)" :style="{ '--i': i + 1.5 + n }"></span>
+            <div v-else-if="part === 'chips'" class="mt-5 flex gap-2"><span v-for="c in 4" :key="c" class="bone h-10 w-20 rounded-full" :style="{ '--i': i + 1.5 + n + c * 0.3 }"></span></div>
+            <div v-else-if="part === 'rows'" class="mt-5 flex flex-col gap-4">
+              <span v-for="r in 5" :key="r" class="flex items-center gap-3"><span class="bone size-5 rounded-sm" :style="{ '--i': i + 1.5 + n + r * 0.3 }"></span><span class="bone h-3.5 w-24 rounded-full" :style="{ '--i': i + 1.8 + n + r * 0.3 }"></span></span>
+            </div>
+            <span v-else class="bone mt-5 h-10 w-36 rounded-full" :style="{ '--i': i + 1.5 + n }"></span>
+          </template>
+        </BaseCard>
+      </template>
+    </div>
 
     <!-- 서버가 없거나 멤버가 아니면 다시 해도 같다: 서버 목록으로. 그 밖은 다시 시도 -->
     <PageError v-else-if="loadError" :icon="loadGone ? 'block' : 'cloud_off'" :text="loadError" class="min-h-96">
@@ -70,17 +87,17 @@
           <ConfirmDialog :model-value="retentionShrinkTo !== null" icon="delete" :title="text.settings.retention.confirmTitle" :body="text.settings.retention.confirmBody(retentionShrinkTo ?? 0)" :confirm-label="text.settings.retention.confirmOk" :busy="listeningBusy" @update:model-value="(open) => !open && (retentionShrinkTo = null)" @confirm="setListeningRetention(retentionShrinkTo)" />
         </BaseCard>
 
-        <!-- 연간 리캡 공지(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 바꿀 수 없다(볼륨 정규화 카드의 막힘과 같은 모양) -->
-        <BaseCard v-if="s.listening" icon="celebration" :title="T.recapNotice.title" class="mb-(--gap-in)">
-          <p class="text-on-surface-variant text-sm mb-3">{{ T.recapNotice.desc }}</p>
-          <label v-if="listeningShown" class="flex items-center justify-between gap-3 py-2 text-sm cursor-pointer">
-            <span>{{ recapNoticeShown ? T.recapNotice.enabled : T.recapNotice.enable }}</span>
-            <BaseSwitch :model-value="recapNoticeShown" :disabled="recapNoticeBusy || listeningBusy" @update:model-value="setRecapNotice" />
-          </label>
-          <NoticeBox v-else variant="gate" icon="bar_chart" icon-class="text-on-surface-variant" class="min-h-0! py-2!">
-            <span class="flex-1 min-w-0">{{ T.recapNotice.needsListening }}</span>
-            <BaseSwitch :model-value="false" disabled />
-          </NoticeBox>
+        <!-- 리캡 공지 주기(디스코드 /setting과 같은 값, 청취 기록 카드의 값). 청취 기록이 꺼져 있으면 보낼 리캡이 없어 카드를 숨긴다 -->
+        <BaseCard v-if="s.listening && listeningShown" icon="music_history" :title="CADENCE.title" class="mb-(--gap-in)">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="flex-1 min-w-48">
+              <span class="block text-body font-medium">{{ T.recapAnnounce.label }}</span>
+              <span class="block text-label text-on-surface-variant">{{ CADENCE.about }}</span>
+            </span>
+            <div class="flex gap-0.5 w-full max-w-sm sm:w-auto" role="radiogroup" :aria-label="T.recapAnnounce.label">
+              <button v-for="(one, i) in RECAP_CADENCES" :key="one" v-tooltip="CADENCE.does[one]" type="button" role="radio" :aria-checked="recapAnnounceShown === one" :class="segment(recapAnnounceShown === one, i, RECAP_CADENCES.length)" :disabled="recapAnnounceBusy || listeningBusy" @click="setRecapAnnounce(one)">{{ CADENCE.name[one] }}</button>
+            </div>
+          </div>
         </BaseCard>
 
         <!-- 봇 전용 채널 -->
@@ -190,6 +207,7 @@ import ConfirmDialog from "../components/ConfirmDialog.vue";
 import BaseButton from "../components/BaseButton.vue";
 import NoticeBox from "../components/NoticeBox.vue";
 import PageError from "../components/PageError.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import SaveIndicator, { type SaveState } from "../components/SaveIndicator.vue";
 import { FIELD } from "../utils/field.ts";
 import { problemCodeOf, replyOf } from "../utils/request.ts";
@@ -212,7 +230,8 @@ import { useOverflowing } from "../composables/overflowing.ts";
 import { DJ_ROLE_MAX } from "../../../src/rules/limits.ts";
 import { AGE_PLACES, type AgePlace } from "../../../src/rules/age-place.ts";
 import type { Language } from "../../../src/rules/languages.ts";
-import type { GuildSettings, ListeningCard, NormalizeCard, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import type { GuildSettings, ListeningCard, NormalizeCard, RecapAnnounceBody, Saved, SettingsSaved, StayCard } from "../../../src/dashboard/contract/guilds.ts";
+import { DEFAULT_CADENCE, RECAP_CADENCES, type RecapCadence } from "../../../src/rules/recap-announce.ts";
 import type { RetentionBody, TimeZoneBody } from "../../../src/dashboard/contract/identity.ts";
 import type { Code } from "../../../src/rules/problems.ts";
 import type { IconName } from "../icons.ts";
@@ -220,6 +239,7 @@ import { valueAt, type SettingsKey, type SettingsValues } from "../../../src/rul
 import { createSettingsSaver } from "../utils/settings-draft.ts";
 import { text } from "../text/index.ts";
 const T = text.serverSettings;
+const CADENCE = text.bot.recap.cadence;
 const user = useUserStore();
 
 /** 불러오기 전에는 이름이 없고 카드도 없다. 카드의 값은 보이는 카드만 온다 */
@@ -232,6 +252,9 @@ const router = useRouter();
 const guildId = String(route.params.guildId);
 
 const loading = ref(true);
+const { shown: pageShown, done: pageDone } = useDelayedBusy(loading);
+// 뼈대 카드의 칸들. 모든 카드를 보는 사용자의 차례(상주, 정규화, 청취 기록, 리캡 공지, DJ, SponsorBlock, 재생목록 곡 수, 언어, 내보내기)
+const SKELETON_CARDS: readonly (readonly ("switch" | "field" | "chips" | "rows" | "button")[])[] = [["switch"], ["switch"], ["switch", "field", "field"], ["chips"], ["field", "rows"], ["switch", "rows"], ["chips", "field"], ["field"], ["button"]];
 const loadError = ref<string | null>(null);
 // 읽기 실패가 서버가 없거나 멤버가 아니어서다(다시 해도 같다)
 const loadGone = ref(false);
@@ -428,23 +451,23 @@ function setListening(on: boolean) {
   });
 }
 
-// ── 연간 리캡 공지 ──
-const recapNoticeBusy = ref(false);
-const recapNoticeWant = ref<boolean | null>(null);
-const recapNoticeShown = computed(() => recapNoticeWant.value ?? Boolean(s.value.listening?.recapNotice));
+// ── 리캡 공지 주기 ──
+const recapAnnounceBusy = ref(false);
+const recapAnnounceWant = ref<RecapCadence | null>(null);
+const recapAnnounceShown = computed<RecapCadence>(() => recapAnnounceWant.value ?? s.value.listening?.recapAnnounce ?? DEFAULT_CADENCE);
 
-function setRecapNotice(on: boolean) {
-  if (recapNoticeBusy.value) return;
-  recapNoticeBusy.value = true;
-  recapNoticeWant.value = on;
+function setRecapAnnounce(cadence: RecapCadence) {
+  if (recapAnnounceBusy.value || cadence === recapAnnounceShown.value) return;
+  recapAnnounceBusy.value = true;
+  recapAnnounceWant.value = cadence;
   void saver.run(async () => {
     try {
-      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-notice`, { on })).data };
+      s.value = { ...s.value, listening: (await axios.post<ListeningCard>(`/api/guilds/${guildId}/settings/listening/recap-announce`, { cadence } satisfies RecapAnnounceBody)).data };
     } catch (e) {
-      notifyProblem(e, T.recapNotice.failed);
+      notifyProblem(e, T.recapAnnounce.failed);
     } finally {
-      recapNoticeWant.value = null;
-      recapNoticeBusy.value = false;
+      recapAnnounceWant.value = null;
+      recapAnnounceBusy.value = false;
     }
   });
 }
@@ -607,7 +630,7 @@ onUnmounted(() => {
   offNudge();
 });
 
-// 화면 색, 배경화면은 이 서버의 지금 곡에서 가져온다(서버 화면과 같은 앨범아트라 재생 화면에서 들어와도 색이 그대로다).
+// 화면 색, 배경화면은 이 서버의 지금 곡에서 가져온다(서버 화면과 같은 앨범 아트라 재생 화면에서 들어와도 색이 그대로다).
 // 서버 목록의 지금 곡이라 곡이 바뀌면 따라간다. 목록을 처음 불러오는 동안은 지금 색을 붙잡는다(주소로 바로 들어온 때)
 const guilds = useGuildsStore();
 const artOwner = Symbol("settings");

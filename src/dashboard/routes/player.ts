@@ -33,7 +33,7 @@ import { sendProblem, refuseWith } from "../problem.ts";
 import { limiter } from "../rate-limits.ts";
 import * as embeddedArt from "../../sources/embedded-art.ts";
 
-/** 앨범아트 경로의 한도: 일반 API 한도의 몇 배(대기열 앨범아트가 한 화면에 100장까지 불린다. 주소마다 한 번이라 다시 요청하지 않는다) */
+/** 앨범 아트 경로의 한도: 일반 API 한도의 몇 배(대기열 앨범 아트가 한 화면에 100장까지 불린다. 주소마다 한 번이라 다시 요청하지 않는다) */
 const ART_LIMIT_FACTOR = 5;
 import * as replies from "../../ui/control-replies.ts";
 import { LIFETIME } from "../../ui/delivery.ts";
@@ -59,7 +59,7 @@ function moreView(more: (More & { batch: number }) | null | undefined): MoreView
   return { ...shown, collection, lifetimeMs: LIFETIME_MS, perClick: Number.isFinite(perClick) ? perClick : null };
 }
 
-// 넣은 것의 요약. 첫 곡의 앨범아트는 대기열 행과 같은 주소를 쓴다. 유스케이스가 담지 않았으면(가짜 추가기 등) null
+// 넣은 것의 요약. 첫 곡의 앨범 아트는 대기열 행과 같은 주소를 쓴다. 유스케이스가 담지 않았으면(가짜 추가기 등) null
 function addedSummary(guildId: string, placed: Placed | undefined): AddedSummary | null {
   if (!placed) return null;
   const { count, position, collection, total, first } = placed;
@@ -119,8 +119,8 @@ function readRoutes(router: Router) {
     res.json({ items: queue.slice(offset, offset + limit).map((t, i) => queueTrack(ctx.guild.id, t, offset + i)), total: queue.length } satisfies QueuePage);
   });
 
-  // 직접 링크 곡의 파일 태그 앨범아트(다시 인코딩한 JPEG). 그 서버의 지금 곡, 대기열에서 찾은 이미지로만 응답하고, 메모리, 캐시 파일에서만 읽는다(통신하지 않는다).
-  // 주소의 해시가 이미지 내용을 가리켜 브라우저가 다시 요청하지 않는다. 대기열 앨범아트가 한꺼번에 불려 일반 API 한도와 따로, 넉넉히 센다
+  // 직접 링크 곡의 파일 태그 앨범 아트(다시 인코딩한 JPEG). 그 서버의 지금 곡, 대기열에서 찾은 이미지로만 응답하고, 메모리, 캐시 파일에서만 읽는다(통신하지 않는다).
+  // 주소의 해시가 이미지 내용을 가리켜 브라우저가 다시 요청하지 않는다. 대기열 앨범 아트가 한꺼번에 불려 일반 API 한도와 따로, 넉넉히 센다
   const artLimiter = limiter(() => config.dashboard.rateLimit.apiMax * ART_LIMIT_FACTOR);
   router.get("/:guildId/art/:file", requireAuth, artLimiter, async (req: Request<{ guildId: string; file: string }>, res: Response) => {
     const ctx = await openGuild(req, res, req.params.guildId);
@@ -320,7 +320,7 @@ function searchFailed(guildId: string, q: string, error: unknown) {
 
 // 곡 추가 입력란의 실시간 검색 GET /:guildId/player/search?q=. 곡 추가와 같은 문(플레이어, 동일 음성 채널 규칙)을 지난 사람만 쓴다.
 // 봇 전체가 함께 쓰는 검색 자리를 재생할 곡의 매칭, 자동재생, /play와 나눠 쓰므로 사람마다 한 번에 하나만 찾고(그사이 새 검색이 오면 앞 것은 찾지 않는다),
-// 일반 API 한도와 따로 센다(입력하는 대로 오는 검색이 재생 조작의 몫을 먹지 않게)
+// 일반 API 한도와 따로 센다(입력하는 대로 오는 검색이 재생 조작에 쓸 한도를 먹지 않게)
 function searchRoute(router: Router) {
   const searchLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
   const oneAtATime = latestOnly();

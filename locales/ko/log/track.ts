@@ -50,8 +50,8 @@ const track = {
   convertFailedTail: ({ why, tail }: { why: string; tail: string }) => `${why}: ${tail}`,
   cacheRemuxed: ({ why }: { why: string }) => `캐시 변환: 리먹싱 (${why})`,
   cacheTranscoded: ({ kbps, why }: { kbps: number; why: string }) => `캐시 변환: 변환 ${kbps}k (${why})`,
-  coverLoadFailed: ({ error }: { error: string }) => `앨범아트를 불러오지 못함(앨범아트 없이 진행): ${error}`,
-  cachedCoverMetadataFailed: ({ file, error }: { file: string; error: string }) => `캐시 파일 앨범아트 sharp 메타데이터 읽기 실패(앨범아트 무시): ${file} | ${error}`,
+  coverLoadFailed: ({ error }: { error: string }) => `앨범 아트를 불러오지 못함(앨범 아트 없이 진행): ${error}`,
+  cachedCoverMetadataFailed: ({ file, error }: { file: string; error: string }) => `캐시 파일 앨범 아트 sharp 메타데이터 읽기 실패(앨범 아트 무시): ${file} | ${error}`,
   titleCorrectedFromTags: ({ title, correctedTitle }: { title: string; correctedTitle: string }) => `제목 교정(파일 태그): "${title}" → "${correctedTitle}"`,
   directLinkRecordFailed: ({ title, error }: { title: string; error: string }) => `링크 데이터 기록 실패("${title}"): ${error}`,
   embeddedArtCacheCheckFailed: ({ audioKey, error }: { audioKey: string; error: string }) => `캐시 파일 확인 실패(원본 사용): ${audioKey} | ${error}`,
@@ -75,12 +75,14 @@ const track = {
   streamYoutubeMatchNotFound: ({ title }: { title: string }) => `유튜브에서 같은 곡을 찾지 못함: ${title}`,
   youtubeMatchReused: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(링크 데이터 재사용, 검색 생략): "${title}" → ${url}`,
   youtubeMatchShared: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(진행 중인 요청 결과 공유): "${title}" → ${url}`,
+  /** top: 점수 상위 후보의 "영상 id 점수"를 ", "로 이은 것 */
+  youtubeMatchRanked: ({ title, confidence, top }: { title: string; confidence: string; top: string }) => `유튜브 매칭 순위: "${title}" | 확신도 ${confidence} | ${top}`,
   youtubeMatchSearched: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(검색): "${title}" → ${url}`,
   fileTagFindFailed: ({ minutes, audioKey, error }: { minutes: number; audioKey: string; error: string }) => `파일 태그 조회 실패(${minutes}분 뒤 재시도): ${audioKey} | ${error}`,
   fileTagReadFailed: ({ file, error }: { file: string; error: string }) => `파일 태그 읽기 실패: ${file} | ${error}`,
 
-  /** title: 제목 태그가 있다, artSize: 앨범아트 크기, source: 원본에서 읽었다(아니면 캐시 파일) */
-  fileTagsFound: ({ audioKey, title, artSize, source }: { audioKey: string; title: boolean; artSize: string | null; source: boolean }) => `파일 태그: ${audioKey} | 제목 ${title ? "있음" : "없음"} · 앨범아트 ${artSize ?? "없음"} (${source ? "원본" : "캐시 파일"})`,
+  /** title: 제목 태그가 있다, artSize: 앨범 아트 크기, source: 원본에서 읽었다(아니면 캐시 파일) */
+  fileTagsFound: ({ audioKey, title, artSize, source }: { audioKey: string; title: boolean; artSize: string | null; source: boolean }) => `파일 태그: ${audioKey} | 제목 ${title ? "있음" : "없음"} · 앨범 아트 ${artSize ?? "없음"} (${source ? "원본" : "캐시 파일"})`,
   pinnedLookupSkipped: ({ title, audioUrl }: { title: string; audioUrl: string | null }) => `직접 지정한 음원(조회 생략): "${title}" → ${audioUrl ?? "없음"}`,
   pinnedSearchSkipped: ({ title, audioUrl }: { title: string; audioUrl: string | null }) => `직접 지정한 음원(검색 생략): "${title}" → ${audioUrl ?? "없음"}`,
   pinnedRefind: ({ title, audioUrl, code }: { title: string; audioUrl: string | null; code: string }) => `직접 지정한 음원을 재생할 수 없어 이번에는 다시 찾음(지정은 그대로): "${title}" | ${audioUrl ?? "없음"} | ${code}`,

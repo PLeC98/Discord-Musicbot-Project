@@ -8,7 +8,7 @@
   모르는 상태에서 목록을 훑어야 하고, 선택한 것이 요약 한 줄로 접혀 보이지 않는다.
   여기서는 아는 말을 입력해서 찾고, 선택한 것은 전부 눈에 남는다.
 
-  ChipInput과 달리 아무 말이나 추가할 수 없다. 목록에 없는 값은 저쪽이 거절하기 때문이다.
+  ChipInput과 달리 아무 말이나 추가할 수 없다. 목록에 없는 값은 받는 쪽이 거절하기 때문이다.
 -->
 <template>
   <div ref="root">
@@ -34,7 +34,7 @@
     </div>
 
     <Teleport to="body">
-      <!-- 판 하나가 후보와 없음을 바꿔 표시한다(입력할 때마다 판이 다시 열리지 않게) -->
+      <!-- 레이어 하나가 후보와 없음을 바꿔 표시한다(입력할 때마다 레이어가 다시 열리지 않게) -->
       <Transition name="menu">
         <div v-if="open && term.trim()" ref="panel" :class="hits.length ? CHIP_PANEL : CHIP_PANEL_NOTE" :style="style">
           <template v-if="hits.length">

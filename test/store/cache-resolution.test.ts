@@ -28,7 +28,7 @@ after(() => {
   fs.rmSync(DB_DIR, { recursive: true, force: true, maxRetries: 5 });
 });
 
-test("getAudioUrl: 링크 데이터 행만 있으면 파일이 없어도 음원 주소를 돌려준다", () => {
+test("getAudioUrl: 링크 데이터 행만 있으면 파일이 없어도 음원 주소를 반환한다", () => {
   const spUrl = "https://open.spotify.com/track/abc123";
   assert.equal(trackLookup.getAudioUrl(spUrl), null); // 없음
   // audio_cache 행도 파일도 없이 링크 데이터만 적는다. 링크 데이터는 캐시와 따로 산다

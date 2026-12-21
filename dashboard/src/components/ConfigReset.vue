@@ -18,7 +18,7 @@
             <p class="text-sm font-semibold" :class="kind === 'all' ? 'text-error' : 'text-on-surface'">{{ T.rows[kind].title }}</p>
             <p class="text-xs text-on-surface-variant">{{ T.rows[kind].desc }}</p>
           </div>
-          <BaseButton variant="ghost" class="text-error!" :disabled="busy || (kind === 'all' && view?.staged)" @click="void ask(kind)">{{ busy && asking === kind ? T.running : T.run }}</BaseButton>
+          <BaseButton variant="ghost" class="text-error!" :loading="busy && asking === kind" :disabled="(busy && asking !== kind) || (kind === 'all' && view?.staged)" @click="void ask(kind)">{{ T.run }}</BaseButton>
         </div>
       </div>
     </BaseCard>
@@ -42,9 +42,10 @@
           <span class="text-label text-on-surface-variant">{{ T.confirm.all.typeName(view.botName) }}</span>
           <input v-model="typed" type="text" :class="[FIELD, 'w-full']" :placeholder="view.botName" />
         </label>
+        <WorkProgress :busy="busy" :note="T.running(T.rows[asking].title)" :edge="false" class="mb-4 text-center" />
         <div class="flex gap-2 justify-end">
           <BaseButton variant="ghost" :disabled="busy" @click="close">{{ text.common.cancel }}</BaseButton>
-          <BaseButton variant="danger" :disabled="!canRun" @click="run">{{ T.confirm[asking].button }}</BaseButton>
+          <BaseButton variant="danger" :loading="busy" :disabled="!busy && !canRun" @click="run">{{ T.confirm[asking].button }}</BaseButton>
         </div>
       </template>
     </BaseDialog>
@@ -58,6 +59,7 @@ import BaseDialog from "./BaseDialog.vue";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import BaseSwitch from "./BaseSwitch.vue";
+import WorkProgress from "./WorkProgress.vue";
 import Icon from "./BaseIcon.vue";
 import { text } from "../text/index.ts";
 import NoticeBox from "./NoticeBox.vue";

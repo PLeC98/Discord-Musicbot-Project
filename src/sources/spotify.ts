@@ -173,7 +173,7 @@ function playable(items: GqlItems) {
   return out;
 }
 
-// 앨범 한 페이지. 앨범 이름, 앨범아트는 곡에 없어 앨범의 것을 붙인다. 없는 앨범은 NotFound로 온다. count: 받은 항목 수(원본 위치를 센다)
+// 앨범 한 페이지. 앨범 이름, 앨범 아트는 곡에 없어 앨범의 것을 붙인다. 없는 앨범은 NotFound로 온다. count: 받은 항목 수(원본 위치를 센다)
 async function albumPage(query: Net["query"], id: string, offset: number, limit: number) {
   const a = ((await query("getAlbum", "getAlbum", { uri: `spotify:album:${id}`, locale: "", offset, limit })) as GqlAlbum | null)?.albumUnion;
   if (!a || a.__typename === "NotFound") throw codedError("not-found", L.spotify.albumNotFound({ id }));
@@ -276,7 +276,7 @@ const official = {
 
   async album(id: string, { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}, over: Partial<Net> = {}): Promise<Part> {
     const { get } = net(over);
-    const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범아트는 여기에만 있다
+    const a = (await get(`/albums/${id}`)) as ApiAlbum; // 앨범 이름, 앨범 아트는 여기에만 있다
     const albumMeta = { name: a.name, images: a.images, release_date: a.release_date };
     let items: ApiTrack[] = offset === 0 ? a.tracks?.items || [] : [];
     let next = offset === 0 ? a.tracks?.next : `/albums/${id}/tracks?offset=${offset}&limit=50`;
@@ -424,7 +424,7 @@ const graphql = {
     return this._anonToken;
   },
 
-  // 만료 시각까지 쓰고 지나면 새로 받는다. 만료 전에 다시 받으면 스포티파이가 같은 토큰을 돌려주므로 미리 받지 않는다
+  // 만료 시각까지 쓰고 지나면 새로 받는다. 만료 전에 다시 받으면 스포티파이가 같은 토큰을 반환하므로 미리 받지 않는다
   _token(): Promise<string> {
     const held = this._heldToken();
     if (held && (Date.now() < held.expiresAt || this._sameAgain === held.value)) return Promise.resolve(held.value);
@@ -566,7 +566,7 @@ const graphql = {
 
 // ── 라우팅 정책 (유일한 정책 지점) ──
 // 각 타입 → 시도할 백엔드 순서. 앞이 실패/빈결과면 다음으로 폴백.
-// 모든 경로는 { tracks, total(모르면 null), nextOffset(원본 목록 기준 다음 위치) }를 돌려준다.
+// 모든 경로는 { tracks, total(모르면 null), nextOffset(원본 목록 기준 다음 위치) }를 반환한다.
 // 인기곡처럼 통째로만 오는 목록은 불러온 뒤 구간을 자른다.
 function sliceWhole(tracks: SpotifyTrack[], { offset = 0, limit = PLAYLIST_ADD_DEFAULT }: Range = {}): Part {
   const part = tracks.slice(offset, offset + limit);

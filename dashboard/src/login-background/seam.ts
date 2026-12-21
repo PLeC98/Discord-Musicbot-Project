@@ -8,7 +8,7 @@ import type { Ref } from "vue";
 import type { LoginBackgroundOptions } from "../../../src/dashboard/contract/login-background.ts";
 
 type Seam = LoginBackgroundOptions["seam"];
-/** video: 영상, freeze: 멈춘 장면을 그릴 캔버스, pulse: 흐리는 레이어, dip: 오버레이 색, 검정 레이어 */
+/** video: 영상, freeze: 멈춘 장면을 그릴 캔버스, pulse: 블러 레이어, dip: 오버레이 색, 검정 레이어 */
 type SeamLayers = { video: Ref<HTMLVideoElement | null>; freeze: Ref<HTMLCanvasElement | null>; pulse: Ref<HTMLElement | null>; dip: Ref<HTMLElement | null> };
 
 /** 멈춘 장면 겹치기를 뜨는 때(끝에서 몇 장면 앞) */

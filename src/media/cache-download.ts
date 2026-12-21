@@ -161,7 +161,7 @@ function record(audioKey: string, filepath: string, track: DownloadTrack, { veri
   }
 }
 
-// 다운로드를 기록하고, 직접 링크면 캐시 파일에 넣은 태그, 앨범아트를 sources/embedded-art가 바로 알게 한다(대시보드, 패널이 기다리지 않게)
+// 다운로드를 기록하고, 직접 링크면 캐시 파일에 넣은 태그, 앨범 아트를 sources/embedded-art가 바로 알게 한다(대시보드, 패널이 기다리지 않게)
 function finish(audioKey: string, filepath: string, track: DownloadTrack, got: Fetched) {
   record(audioKey, filepath, track, got);
   if (got.tags !== undefined) embeddedArt.noteFile(audioKey, got.tags, got.cover ?? null);
@@ -193,8 +193,8 @@ const SOURCES: Sources = { youtube: youtubeSource, soundcloud: soundcloudSource,
 // 출처가 유튜브가 아닌 곡을 유튜브에서 받았으면 그 영상(로그 꼬리)
 const youtubeNote = (track: DownloadTrack) => (track.audioUrl && inputKind(track.audioUrl) === "youtube" && track.platform !== "youtube" ? ` (yt: ${track.audioUrl})` : "");
 
-// 세그먼트로 다운로드하는 포맷(유튜브 post_live의 DASH 세그먼트, 사운드클라우드 HLS)을 몇 개씩 나란히 다운로드하나. 세그먼트가 아닌 포맷에는 걸리지 않는다.
-// 유튜브는 넷 이상이면 도중에 HTTP 401로 막히고 둘은 막히지 않는다(재생이 같은 곡을 나란히 다운로드해도). 사운드클라우드는 여덟까지 막히지 않는다.
+// 세그먼트로 다운로드하는 포맷(유튜브 post_live의 DASH 세그먼트, 사운드클라우드 HLS)을 몇 개씩 동시에 다운로드하나. 세그먼트가 아닌 포맷에는 걸리지 않는다.
+// 유튜브는 넷 이상이면 도중에 HTTP 401로 막히고 둘은 막히지 않는다(재생이 같은 곡을 동시에 다운로드해도). 사운드클라우드는 여덟까지 막히지 않는다.
 const CONCURRENT_FRAGMENTS = { youtube: 2, soundcloud: 4 } as const;
 // 캐시를 찾을 때마다 호출되므로 폴더 권한 같은 장애는 처음과 복구만 warn, 파일별 줄은 debug
 const cacheFileChecks = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.track.cacheFileCheck());
@@ -216,7 +216,7 @@ class TrackDownloader {
   }
 
   /**
-   * 곡의 캐시 파일을 다운로드하고 그 경로를 돌려준다. 이미 있으면 그 경로, 다운로드 중이면 그 다운로드를 기다린다.
+   * 곡의 캐시 파일을 다운로드하고 그 경로를 반환한다. 이미 있으면 그 경로, 다운로드 중이면 그 다운로드를 기다린다.
    *
    * 다운로드 전에 음원 주소부터 정한다. 캐시 키가 곧 파일 경로인데, 스포티파이는 유튜브 매칭을 찾아야
    * 키가 정해진다. 그 검색을 다운로드 도중에 하면 파일이 요청 키 경로에 저장되고 DB 행도 안 남아,
@@ -402,7 +402,7 @@ class TrackDownloader {
   // 직접 링크(파일, HLS VOD). SSRF 가드(SafeUrl)를 통과해 가져온다(media/direct-input).
   // 재생과 별개의 요청이므로 여기서 음원 주소를 다시 가드를 거쳐 연다.
   async _fetchDirect(downloadUrl: string, tempPath: string, track: DownloadTrack): Promise<Fetched> {
-    // 같은 파일의 헤더 읽기(곡 추가, 앨범아트 찾기)를 끊는다. 연결이 셋 열리지 않게. 태그는 받은 파일이 채운다
+    // 같은 파일의 헤더 읽기(곡 추가, 앨범 아트 찾기)를 끊는다. 연결이 셋 열리지 않게. 태그는 받은 파일이 채운다
     const key = audioKeyOf(downloadUrl);
     if (key) embeddedArt.cancelSource(key);
     const audioStream = await this.deps.direct.getStream(downloadUrl);
@@ -421,7 +421,7 @@ class TrackDownloader {
       const started = Date.now();
       await pipeline(audioStream, fsSync.createWriteStream(rawPath));
       const received = Date.now();
-      // 받은 파일이 태그의 정본이다(곡에 반영하는 것은 다운로드를 마친 뒤). 캐시 파일에도 이 태그와 다시 인코딩한 앨범아트를 적는다
+      // 받은 파일이 태그의 정본이다(곡에 반영하는 것은 다운로드를 마친 뒤). 캐시 파일에도 이 태그와 다시 인코딩한 앨범 아트를 적는다
       const tags = await this.deps.tags.fromFile(rawPath);
       const cover = tags?.picture ? await bakeCover(tags.picture.data) : null;
       // 무엇을 할지는 audioConvert 한 곳이 정한다. 리먹싱이냐 변환이냐, 목표가 몇이냐.
@@ -445,7 +445,7 @@ class TrackDownloader {
    *
    * yt-dlp는 출력 템플릿의 확장자를 벗기지 않고 `.info.json`을 덧붙이므로 `<파일>.info.json`이
    * 되지만, 버전에 따라 확장자를 바꾼 형태로 쓸 수도 있어 둘 다 본다.
-   * 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 돌려준다.
+   * 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 반환한다.
    */
   _takeInfoJson(filepath: string): { title: string | null; durationSec: number | null; version: string | null; formatId?: string | null; protocol?: string | null; acodec?: string | null } {
     const candidates = [`${filepath}.info.json`, filepath.replace(/\.opus$/, "") + ".info.json"];
@@ -503,7 +503,7 @@ class TrackDownloader {
   }
 
   /**
-   * 이 곡의 캐시 파일. 다운로드가 끝난 것만 돌려준다(키 경로에 있고, 비어 있지 않고, 다운로드 중이 아님). 없으면 null.
+   * 이 곡의 캐시 파일. 다운로드가 끝난 것만 반환한다(키 경로에 있고, 비어 있지 않고, 다운로드 중이 아님). 없으면 null.
    * 다운로드는 임시 파일에 쓰고 끝나면 옮기므로 키 경로에 있으면 다운로드가 끝난 것이다. 다운로드 중 확인은 그래도 한 번 더 본다.
    * 음원 주소가 아직 없으면(스포티파이가 영상을 찾기 전) 키도 없어 null이다.
    */

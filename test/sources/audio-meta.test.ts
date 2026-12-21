@@ -52,13 +52,15 @@ test("시청 페이지의 음악 카드와 묶음 이름을 읽는다. ytInitial
   assert.equal(factsOf("<html></html>"), null);
 });
 
-test("카드 종류: 앨범 칸이 있으면(비었어도) 곡 카드, 없이 세로로 놓이면 사람이나 작품 카드", () => {
+test("카드 종류: 앨범 필드(secondarySubtitle)가 있으면 비어 있어도 곡 카드, 없으면 가로로 놓여도 곡 카드가 아니다", () => {
   const card = (view: Record<string, unknown>) => `<html><script>var ytInitialData = ${JSON.stringify({ a: { videoAttributeViewModel: view } })};</script></html>`;
   const song = factsOf(card({ title: "곡", subtitle: "가수", secondarySubtitle: { content: "" }, orientation: "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" }));
   const person = factsOf(card({ title: "Richard Wagner", subtitle: "German composer (1813–1883)", orientation: "VIDEO_ATTRIBUTE_ORIENTATION_VERTICAL", imageSize: "x" }));
   assert.equal(song?.cards[0]?.kind, "song");
   assert.equal(person?.cards[0]?.kind, "entity");
   assert.equal(person?.cards[0]?.secondary, null);
+  const game = factsOf(card({ title: "별빛 모험", subtitle: "2020", orientation: "VIDEO_ATTRIBUTE_ORIENTATION_HORIZONTAL" }));
+  assert.equal(game?.cards[0]?.kind, "entity");
 });
 
 test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남기고, 챕터와 카드도 남긴다", () => {
@@ -72,6 +74,18 @@ test("음원 메타데이터: 설명란은 크레딧 줄과 앞 1,000자만 남�
   assert.equal(youtubeMetaOf({ _type: "playlist", id: "x" }, null), null);
 });
 
+test("크레딧 줄: 배경음악 라이브러리의 'Track: 곡', 'Song Name: 곡' 줄도 유지하고, 그 단어로 시작하는 문장은 제외한다", () => {
+  const description = `${"앞부분 ".repeat(300)}\n► Track: My Travel\nSong Name: Rain\nTracking number: 12\nSong of the week`;
+  assert.deepEqual(youtubeMetaOf(info({ description }), null)?.credits, ["► Track: My Travel", "Song Name: Rain"]);
+});
+
+test("크레딧 줄: 빈 줄이 아주 많은 설명도 지연 없이 읽고, Track: 줄 앞 표시는 그 줄에서만 찾는다", () => {
+  const description = `★\nTrack: Rain${"\n".repeat(4000)}${" \n".repeat(400)}끝`;
+  const started = performance.now();
+  assert.deepEqual(youtubeMetaOf(info({ description }), null)?.credits, ["Track: Rain"]);
+  assert.ok(performance.now() - started < 1000, "공백 패턴이 줄바꿈을 넘어 겹치면 수십 초 걸린다");
+});
+
 test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 남긴다(유튜브가 자동으로 만든 챕터는 설명란에 없다)", () => {
   const chapters = [
     { start_time: 0, end_time: 200, title: "첫 곡" },
@@ -81,6 +95,14 @@ test("챕터: 모든 챕터의 시작이 설명란의 시각과 맞을 때만 �
   assert.equal(kept?.chapters.length, 2);
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "0:00 첫 곡만 적었다" }), null)?.chapters, [], "설명란에 없는 시작이 하나라도 있으면 버린다");
   assert.deepEqual(youtubeMetaOf(info({ chapters, description: "" }), null)?.chapters, []);
+  assert.equal(youtubeMetaOf(info({ chapters, description: "녹음 3:20\n0:00 첫 곡\n3:20 둘째 곡" }), null)?.chapters.length, 2, "앞에 같은 시각이 다른 뜻으로 있어도 차례대로 다시 적혀 있으면 남긴다");
+  // 곡 길이 목록("곡 – 길이")을 yt-dlp가 시작 시각으로 읽으면 짧은 곡이 앞으로 간다
+  const lengths = [
+    { start_time: 165, end_time: 167, title: "셋째 곡" },
+    { start_time: 167, end_time: 380, title: "둘째 곡" },
+    { start_time: 380, end_time: 2700, title: "첫 곡" },
+  ];
+  assert.deepEqual(youtubeMetaOf(info({ chapters: lengths, description: "첫 곡 – 6:20\n둘째 곡 – 2:47\n셋째 곡 – 2:45" }), null)?.chapters, [], "곡 길이 목록은 챕터가 아니다");
   // 설명란이 1:00부터 적으면 yt-dlp가 0초에 제목 없는 챕터를 끼운다(실제 영상에서 본 모양)
   const filled = [
     { start_time: 0, end_time: 60, title: "<Untitled Chapter 1>" },

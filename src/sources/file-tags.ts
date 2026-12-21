@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 음원 파일의 태그(제목, 가수, 앨범, 앨범아트, 그리고 청취 기록에 남기는 연도, 장르, ISRC)를 읽는다(music-metadata). 외부에서 온 바이트라 바이트, 시간 상한을 먼저 건다.
+// 음원 파일의 태그(제목, 가수, 앨범, 앨범 아트, 그리고 청취 기록에 남기는 연도, 장르, ISRC)를 읽는다(music-metadata). 외부에서 온 바이트라 바이트, 제한 시간을 먼저 건다.
 // 파일은 라이브러리가 위치를 옮겨 가며 읽으므로(MP4의 끝 moov도) 그대로 넘긴다. 스트림은 태그가 있는 헤더까지만 읽고 끊는다.
 // MP4는 스트림으로 주면 라이브러리가 mdat을 끝까지 읽어서, 맨 위 박스를 직접 훑어 ftyp + moov만 버퍼로 넘긴다(moov가 끝에 있으면 그 위치부터 따로 받는다)
 
@@ -15,7 +15,7 @@ const log = logger.child({ category: "track" });
 type Picture = { data: Uint8Array; format: string };
 type Tags = { title: string | null; artist: string | null; album: string | null; year: number | null; genre: string | null; isrc: string | null; picture: Picture | null };
 /**
- * maxBytes: 받는 바이트 상한(따로 받는 moov 포함), timeoutMs: 다 읽기까지의 시간 상한.
+ * maxBytes: 받는 바이트 상한(따로 받는 moov 포함), timeoutMs: 다 읽기까지의 제한 시간.
  * rangeFrom: MP4의 moov가 mdat 뒤에 있을 때 그 위치(start 바이트)부터 받는 스트림. 없거나 null(서버가 이어 받기를 따르지 않음)이면 그 파일은 읽지 않는다
  */
 type StreamLimits = { maxBytes: number; timeoutMs: number; rangeFrom?: (start: number) => Promise<Readable | null> };
@@ -38,8 +38,8 @@ function tagsOf({ common }: IAudioMetadata): Tags {
     artist: text(common.artist) ?? text(common.artists?.join(", ")),
     album: text(common.album),
     year: typeof common.year === "number" && common.year > 0 ? common.year : null,
-    genre: text(common.genre?.[0]),
-    isrc: text(common.isrc?.[0]),
+    genre: text(common.genres?.[0]),
+    isrc: text(common.isrcs?.[0]),
     picture: cover?.data.length ? { data: cover.data, format: cover.format } : null,
   };
 }
@@ -94,7 +94,7 @@ class Prefix {
   }
 }
 
-/** 스트림의 다음 청크. 기다리는 동안 스트림이 부서져도 처리되지 않은 거부가 남지 않게 한다 */
+/** 스트림의 다음 청크. 기다리는 동안 스트림이 파기돼도 처리되지 않은 거부가 남지 않게 한다 */
 function reader(stream: Readable) {
   const it = (stream as AsyncIterable<Buffer>)[Symbol.asyncIterator]();
   return () => {
@@ -123,7 +123,7 @@ async function boxAt(prefix: Prefix, at: number): Promise<Box | null> {
   return size >= header ? { type, start: at, size, header } : null;
 }
 
-/** 박스를 차례로 훑어 moov의 바이트를 돌려준다. 못 찾으면 null. mdat을 만나면 onMdat이 그 뒤를 맡는다 */
+/** 박스를 차례로 훑어 moov의 바이트를 반환한다. 못 찾으면 null. mdat을 만나면 onMdat이 그 뒤를 맡는다 */
 async function moovFrom(prefix: Prefix, onMdat: (after: number) => Promise<Buffer | null>): Promise<Buffer | null> {
   for (let at = 0; ;) {
     const box = await boxAt(prefix, at);
@@ -192,7 +192,7 @@ async function streamTags(prefix: Prefix, next: () => Promise<IteratorResult<Buf
 }
 
 /**
- * 스트림(원본 링크)의 태그. 헤더까지만 받고 스트림을 부순다.
+ * 스트림(원본 링크)의 태그. 헤더까지만 받고 스트림을 파기한다.
  * 상한 안에 태그를 다 읽지 못했거나 읽을 수 없는 형식이면 null, 스트림 오류, 시간 초과는 던진다
  */
 async function fromStream(source: Readable, limits: StreamLimits): Promise<Tags | null> {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// ffmpeg가 종료된 이유. ffmpeg는 실패하면 음수 AVERROR를 종료 코드로 돌려준다.
+// ffmpeg가 종료된 이유. ffmpeg는 실패하면 음수 AVERROR를 종료 코드로 반환한다.
 // Windows는 종료 코드를 부호 없는 32비트로 주므로(-22 → 4294967274) 부호를 되돌려 이름을 붙인다.
 // 그 밖의 OS는 하위 8비트만 남아(-22 → 234) 되돌릴 수 없으니 숫자 그대로 둔다.
 
@@ -58,10 +58,11 @@ function exitText(code: number | null, signal: string | null, platform: NodeJS.P
   return name ? `${signed}(${name})` : String(signed);
 }
 
-// 출력 파이프에 쓰다 실패한 것. 소비자가 stdout을 닫으면 ffmpeg는 이것으로 알아서 끝난다(Windows는 EINVAL, 그 밖은 EPIPE)
+// 출력 파이프에 쓰다 실패한 것. 소비자가 stdout을 닫으면 ffmpeg는 이것으로 알아서 끝난다(Windows는 EINVAL, 그 밖은 EPIPE).
+// Linux는 Node의 stdio가 소켓 쌍이라, 읽지 않은 출력이 남은 채 닫히면 EPIPE가 아니라 ECONNRESET이다
 function isPipeWriteFailure(code: number | null, platform: NodeJS.Platform = process.platform): boolean {
   if (code === null) return false;
-  const pipeErrors = [os.constants.errno.EINVAL, os.constants.errno.EPIPE];
+  const pipeErrors = [os.constants.errno.EINVAL, os.constants.errno.EPIPE, os.constants.errno.ECONNRESET];
   const signed = signedCode(code, platform);
   if (signed !== null) return pipeErrors.some((e) => signed === -e);
   return pipeErrors.some((e) => code === 256 - e);

@@ -10,7 +10,7 @@ import type { RuleProblem } from "../rules/rule-problem.ts";
 const SERVICES = ["youtube", "spotify", "soundcloud", "sponsorblock", "potoken", "ai", "lastfm", "listenbrainz", "animethemes", "anisongdb", "anilist", "vocadb", "utaitedb", "touhoudb", "musicbrainz", "itunes", "acoustid", "github", "modelsdev", "discord", "dbip"] as const;
 type Service = (typeof SERVICES)[number];
 
-/** 한 번 호출한 결과. error는 실패의 원인(link-로 시작하는 규칙 문제, 화면이 그 언어로 그린다) */
+/** 한 번 호출한 결과. error는 실패의 원인(link-로 시작하는 규칙 문제, 화면이 그 언어로 변환한다) */
 type Outcome = { at: number; ok: boolean; ms: number; error: RuleProblem | null };
 
 /** 서비스마다 최근 몇 번을 둔다(느림, 잦은 실패를 본다) */

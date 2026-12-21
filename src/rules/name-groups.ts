@@ -112,7 +112,7 @@ class NameGroups {
   }
 
   /**
-   * 저장된 합치는 키(판정이 이름 그룹 없이 만든 "종류:가수 키|가수 키\u0000곡 제목 키")를 대표 키로 바꾼다.
+   * 저장된 정규화 키(판정이 이름 그룹 없이 만든 "종류:가수 키|가수 키\u0000곡 제목 키")를 대표 키로 바꾼다.
    * 이름과 곡 제목을 다시 정규화하지 않아 많은 항목을 빠르게 바꾼다. songKey(종류, 가수, 곡 제목)와 같은 값이다
    */
   fromStored(stored: string): string {
@@ -124,7 +124,7 @@ class NameGroups {
     return `${prefix}${reps.join("|")}\u0000${titleRep}`;
   }
 
-  /** 저장된 합치는 키의 가수들의 대표 키 */
+  /** 저장된 정규화 키의 가수들의 대표 키 */
   artistsFromStored(stored: string): string[] {
     const body = stored.replace(/^(cover|derivative|unknown|not-music|broadcast):/, "");
     return (body.split("\u0000")[0] ?? "")
@@ -133,7 +133,7 @@ class NameGroups {
       .map((k) => this.#artists.find(k));
   }
 
-  /** 합치는 키: 종류(곡이 아니면 붙인다), 가수의 대표 키(글자 순), 곡 제목의 대표 키. 가수나 제목이 없으면 null */
+  /** 정규화 키: 종류(곡이 아니면 붙인다), 가수의 대표 키(글자 순), 곡 제목의 대표 키. 가수나 제목이 없으면 null */
   songKey(kind: string, artists: readonly string[], title: string | null): string | null {
     if (!artists.length || !title) return null;
     const reps = this.#reps(artists.map(nameKey));

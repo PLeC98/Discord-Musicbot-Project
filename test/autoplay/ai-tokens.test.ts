@@ -16,12 +16,12 @@ const SENTENCE = "세차를 하려고 해. 세차장은 50미터 떨어져 있�
 
 test("메시지 하나의 토큰 개수가 저쪽 실측과 맞는다", async () => {
   const got = await tokens.countMessages([{ content: SENTENCE }], "tik", "openai");
-  assert.equal(got.total, 39, "감싸는 몫까지 더한 값");
+  assert.equal(got.total, 39, "감싸는 토큰까지 더한 값");
   assert.equal(got.each[0], 33, "본문만");
 });
 
 // 기대값은 모두 실제 응답에서 잰 값이다
-test("요청 토큰은 규격마다 감싸는 몫이 다르다", async () => {
+test("요청 토큰은 규격마다 감싸는 토큰이 다르다", async () => {
   const one = [{ content: SENTENCE }];
   // 제미니의 promptTokenCount는 본문 토큰 수와 같다
   const gemini = await tokens.countMessages(one, "gemma", "gemini");

@@ -3,7 +3,7 @@
 
 <template>
   <!-- 새 리캡 배너: 서버 목록 위. 그 기간의 내 리캡과 내가 들은 서버 리캡으로 가는 버튼, 닫으면 그 기간에는 다시 띄우지 않는다.
-       제목과 버튼이 한 줄에 들면 제목 옆에, 안 들면(좁은 화면, 긴 문장의 언어) 제목 아래에 버튼을 둔다.
+       오른쪽 위에 알림 설정(설정의 알림 탭)과 닫기. 제목과 버튼이 한 줄에 들면 제목 옆에, 안 들면(좁은 화면, 긴 문장의 언어) 제목 아래에 버튼을 둔다.
        버튼은 서버 MAX_GUILDS 곳, 두 줄까지. 나머지는 "외 N곳" 드롭다운으로 모은다(긴 목록이라 메뉴가 아니라 드롭다운 목록: 6.5행까지 보이고 많으면 검색).
        배지 뒤의 큰 모양과 위아래 가장자리에 걸친 모양은 리캡 이야기의 모양을 옮긴 장식이다. 가장자리 모양은 천천히 돈다(design.md 4.4의 예외). 좁으면 배지만 빼고 장식은 남긴다 -->
   <CollapseTransition>
@@ -13,7 +13,7 @@
         <!-- 위아래 가장자리에 걸친 모양들. 폭에 따라 수를 정하고 자리, 크기, 모양, 위아래를 칸마다 조금씩 바꾼다(기간 키를 시드로 해 같은 기간에는 늘 같다) -->
         <svg v-for="(one, i) in decor" :key="i" viewBox="0 0 100 100" class="decor-spin pointer-events-none absolute text-primary/20" :style="one.style" aria-hidden="true"><path :d="one.d" class="fill-current" /></svg>
 
-        <div class="relative flex gap-4 p-4 pr-12" :class="inline ? 'items-center' : 'items-start'">
+        <div class="relative flex gap-4 p-4 pr-20" :class="inline ? 'items-center' : 'items-start'">
           <span class="relative size-12 shrink-0 hidden @md/banner:flex items-center justify-center text-on-primary">
             <svg viewBox="0 0 100 100" class="absolute inset-0 size-full text-primary" aria-hidden="true"><path :d="COOKIE" class="fill-current" /></svg>
             <Icon name="music_history" :size="24" class="relative" />
@@ -38,7 +38,10 @@
             </div>
           </div>
         </div>
-        <button type="button" :class="[iconButton(32, 'plain'), 'absolute top-2 right-2']" :aria-label="text.common.close" v-tooltip="text.common.close" @click="close"><Icon name="close" :size="20" /></button>
+        <div class="absolute top-2 right-2 flex">
+          <router-link to="/setting?tab=notify" :class="iconButton(32, 'plain')" :aria-label="B.settings" v-tooltip="B.settings"><Icon name="settings" :size="20" /></router-link>
+          <button type="button" :class="iconButton(32, 'plain')" :aria-label="text.common.close" v-tooltip="text.common.close" @click="close"><Icon name="close" :size="20" /></button>
+        </div>
 
         <!-- 제목과 버튼 폭을 재는 보이지 않는 줄(보이는 것과 같은 모양). 처음은 제목, 마지막은 가장 긴 "외 N곳" -->
         <div ref="measureEl" class="invisible pointer-events-none absolute left-0 top-0 flex gap-2 whitespace-nowrap" aria-hidden="true" inert>
@@ -69,7 +72,6 @@ import { iconButton } from "../utils/icon-button.ts";
 import { rem } from "../utils/rem.ts";
 import { SELECT_ROW } from "../utils/select-row.ts";
 import { koMatch } from "../../../src/rules/ko-search.ts";
-import { periodName } from "../composables/recap-data.ts";
 import { text } from "../text/index.ts";
 import { pathOf, radiiOf, type ShapeName } from "../../../src/rules/recap-shapes.ts";
 import { useRecapBanner } from "../composables/recap-announce.ts";
@@ -150,7 +152,7 @@ const TITLE_GAP = 16;
 const router = useRouter();
 const B = text.listeningRecap.announce;
 const { banner, close } = useRecapBanner();
-const title = computed(() => (banner.value ? B.title(periodName(banner.value.period)) : ""));
+const title = computed(() => (banner.value ? text.bot.recap.panel().readyTitle(banner.value.periods) : ""));
 const byId = computed(() => new Map(props.guilds.map((g) => [g.id, g])));
 const items = computed(() => banner.value?.items.filter((i) => i.guildId === null || byId.value.has(i.guildId)) ?? []);
 const guildOf = (id: string) => byId.value.get(id)!;

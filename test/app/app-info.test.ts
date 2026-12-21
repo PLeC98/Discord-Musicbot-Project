@@ -14,7 +14,7 @@ afterEach(() => _resetAppId());
 const noWait = { waits: [1, 1], wait: async () => {} };
 const failing = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
 
-test("앱 설정을 읽으면 앱 ID를 넣고 그 앱 설정을 돌려준다", async () => {
+test("앱 설정을 읽으면 앱 ID를 넣고 그 앱 설정을 반환한다", async () => {
   const app = await loadApp(async () => ({ id: "123456789012345678", flags: 0 }), noWait);
   assert.deepEqual(app, { id: "123456789012345678", flags: 0 });
   assert.equal(appIdOf(), "123456789012345678");

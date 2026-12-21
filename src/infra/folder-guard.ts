@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** 실제 경로. 없거나 풀 수 없으면 절대 경로만 맞춰 돌려준다 */
+/** 실제 경로. 없거나 풀 수 없으면 절대 경로만 맞춰 반환한다 */
 function real(p: string): string {
   try {
     return fs.realpathSync.native(p);

@@ -11,7 +11,7 @@ type Adder = typeof addTracks.queueTracks;
 const fakes = new WeakMap<object, Adder>();
 addTracks.useAdder((bot, ...rest) => (fakes.get(bot) ?? addTracks.queueTracks)(bot, ...rest));
 
-/** 이 봇 문맥의 곡 추가를 가짜로. 가짜는 테스트가 보는 필드만 채운 결과를 돌려줘도 된다 */
+/** 이 봇 문맥의 곡 추가를 가짜로. 가짜는 테스트가 보는 필드만 채운 결과를 반환해도 된다 */
 function fakeAdder(bot: object, adder: (...args: Parameters<Adder>) => Promise<unknown>) {
   fakes.set(bot, adder as Adder);
 }

@@ -34,7 +34,7 @@
         <ol class="flex flex-col">
           <li v-for="(row, i) in rest" :key="row.key" class="flex flex-col py-2 min-w-0">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="w-7 shrink-0 text-center font-round font-semibold nums" :class="i < 2 ? 'text-base text-primary' : 'text-sm text-on-surface-variant'">{{ i + 2 }}</span>
+              <span class="shrink-0 text-center font-round font-semibold nums whitespace-nowrap" :class="[wide ? 'w-9' : 'w-7', i < 2 ? 'text-base text-primary' : 'text-sm text-on-surface-variant']">{{ i + 2 }}</span>
               <StatsArt :src="row.thumbnail" :icon="artIcon" :round="tab === 'artists'" class="size-12" />
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium truncate" v-tooltip="row.name">{{ row.name }}</p>
@@ -48,7 +48,7 @@
                 <p class="text-xs text-on-surface-variant nums">{{ row.side }}</p>
               </div>
             </div>
-            <div v-if="row.songs.length" class="pl-10">
+            <div v-if="row.songs.length" :class="wide ? 'pl-12' : 'pl-10'">
               <BaseButton variant="text" size="sm" :aria-expanded="shown.has(row.key)" @click="toggle(row.key)"><Icon name="expand_more" :size="18" :class="shown.has(row.key) && 'rotate-180'" class="transition-transform spring-fast" />{{ T.songsIn(formatNumber(row.songs.length)) }}</BaseButton>
               <StatsInnerSongs v-if="shown.has(row.key)" :songs="row.songs" />
             </div>
@@ -140,4 +140,6 @@ const rows = computed(() => {
   });
 });
 const rest = computed(() => rows.value.slice(1));
+// 순위가 세 자리(100위 이상)가 되면 순위 칸을 넓힌다. 줄마다 따로 넓히면 그 줄의 앨범 아트와 이름만 밀린다
+const wide = computed(() => rows.value.length >= 100);
 </script>

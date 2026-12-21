@@ -18,7 +18,7 @@ import { L } from "../infra/log/text.ts";
 import { logTextError } from "../infra/log/log-text.ts";
 
 /**
- * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 돌려주기 전에, 아니면 나중에 호출한다. 없으면 헤더만 보고 끊는다.
+ * tags: 본문의 태그를 읽어 넘길 곳(곡 찾기만). 1.5초 안에 읽으면 반환하기 전에, 아니면 나중에 호출한다. 없으면 헤더만 보고 끊는다.
  * net은 테스트가 가짜를 넘기는 곳
  */
 type InfoOptions = { tags?: (track: DirectTrack, tags: FileTags) => void; net?: StreamNet };
@@ -90,7 +90,7 @@ function trackOf(url: string, headers: Record<string, unknown>, radio: boolean):
     durationSource: "unknown",
     // 인터넷 라디오(Icecast, SHOUTcast)는 icy-* 헤더를 붙인다(radio). 끝이 없는 방송이라 라이브로 다룬다(위치 이동, 반복, 캐시 없음)
     ...(radio ? { isLive: true, liveStatus: "is_live" } : {}),
-    // 썸네일 주소는 없다. 파일 태그의 앨범아트는 따로 찾는다
+    // 썸네일 주소는 없다. 파일 태그의 앨범 아트는 따로 찾는다
     thumbnail: null,
     platform: "direct",
     id: generateId(url),

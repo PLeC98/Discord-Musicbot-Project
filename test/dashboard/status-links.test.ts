@@ -21,7 +21,7 @@ const { _reset, record } = await import("../../src/infra/link-status.ts");
 const { _internals: spotify } = await import("../../src/sources/spotify.ts");
 
 const client = { isReady: () => true, ws: { ping: 48 } } as unknown as Client;
-// 설명, 오류, 도움말은 규칙 문제다. 로그 언어로 그려 문장으로 확인한다
+// 설명, 오류, 도움말은 규칙 문제다. 로그 언어로 변환해 문장으로 확인한다
 const said = (problem: RuleProblem | null | undefined) => (problem ? logRuleLine(problem) : null);
 const rowOf = (id: string) => {
   const row = linkRows(client).find((one) => one.id === id)!;

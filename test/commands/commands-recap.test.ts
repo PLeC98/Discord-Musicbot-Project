@@ -22,7 +22,6 @@ after(() => store.close());
 const HOUR = 3_600_000;
 const total = { kind: "total" as const, heardMs: 5 * HOUR, plays: 90, days: 10, longestStreak: 4, before: null, first: null };
 const recap: Recap = {
-  version: 2,
   opened: true,
   heardMs: 5 * HOUR,
   needMs: 0,
@@ -32,7 +31,7 @@ const recap: Recap = {
     { kind: "together", cards: [{ kind: "together", togetherMs: HOUR, share: 0.2 }] },
   ],
 };
-const view = (over: Partial<RecapView>): RecapView => ({ scope: "guild", mode: "image", period: { kind: "quarter", y: 2026, q: 3 }, choices: [{ kind: "quarter", y: 2026, q: 3 }], chapter: null, guildId: "g1", owner: null, canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "UTC", recap, images: [Buffer.from("a")], ...over });
+const view = (over: Partial<RecapView>): RecapView => ({ scope: "guild", mode: "image", period: { kind: "quarter", y: 2026, q: 3 }, choices: [{ kind: "quarter", y: 2026, q: 3 }], chapter: null, guildId: "g1", name: "음악 감상실", canSwitch: true, canShare: true, shared: false, recording: true, ongoing: false, timeZone: "UTC", recap, images: [Buffer.from("a")], ...over });
 function customIds(node: unknown, out: string[] = []): string[] {
   if (!node || typeof node !== "object") return out;
   const one = node as { custom_id?: string; components?: unknown[] };
@@ -92,6 +91,15 @@ test("/recap 을 DM에서 실행하면 내 리캡으로 열고, 기록이 꺼져
   await run(await command("recap"), it, fakeBot());
   assert.equal(sent.length, 1);
   assert.match(JSON.stringify(sent[0]), /내 청취 기록이 꺼져 있어요/);
+});
+
+test("/recap을 서버에서 대상 없이 실행하면 내 리캡을 서버 표시 이름이 들어간 제목으로 연다", async () => {
+  const { it, sent } = dm({ guildId: "g1", guild: { id: "g1", name: "음악 감상실" }, member: { displayName: "철수" }, inCachedGuild: () => true, options: { getString: () => null } });
+  await run(await command("recap"), it, fakeBot());
+  assert.equal(sent.length, 1);
+  const shown = JSON.stringify(sent[0]);
+  assert.match(shown, /### \S+ 철수 - /);
+  assert.match(shown, /내 청취 기록이 꺼져 있어요/);
 });
 
 test("분기 버튼은 그 리캡 시간대의 가장 최근에 끝난 분기로 가고, 이전 화면의 이미지 첨부를 비운다", async () => {

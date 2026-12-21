@@ -107,7 +107,7 @@ function useLayout<Tb extends string, R>(source: GridSource<Tb, R>, table: Ref<T
   // 고정한 열: 행 번호 오른쪽으로 붙는다
   const frozenLeft = (i: number) => HEAD_W + shown.value.slice(0, i).reduce((sum, c) => sum + widthOf(c), 0);
   const frozenStyle = (i: number) => (i < layout.value.frozen ? { left: `${frozenLeft(i)}px` } : undefined);
-  // 고정한 열은 스크롤할 때 뒤 셀이 비치지 않게 바탕을 깐다(셀에 바탕색이 따로 없으면)
+  // 고정한 열은 스크롤할 때 뒤 셀이 비치지 않게 배경을 깐다(셀에 배경색이 따로 없으면)
   const frozenClass = (i: number, body = false, cls = "") => (i < layout.value.frozen ? ["sticky", body ? "z-5" : "z-30", !body || !cls.includes("bg-") ? "bg-surface-container" : ""] : []);
   function startResize(event: MouseEvent, c: string) {
     const from = { x: event.clientX, w: widthOf(c) };
@@ -669,7 +669,7 @@ function useMenus<Tb extends string, R>(parts: Parts<Tb, R>, clip: ReturnType<ty
     const exprOf = (insert: string) => (insert === "~" ? `${now()}~` : insert === "//" ? `/${now()}/` : `${insert}${bare()}`);
     place(event, [...FILTER_OPS.map((one): MenuItem => ({ label: G.filterMenu[one.id], hint: one.hint, run: () => query.setFilter(c, exprOf(one.insert)) })), "-", { label: G.filterHelp }], false);
   }
-  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 돌려준다. 호출하는 쪽이 항목을 더해 place로 연다 */
+  /** 셀 오른쪽 클릭: 선택을 맞추고 공통 항목(복사, 붙여넣기, 이 값으로 필터)을 반환한다. 호출하는 쪽이 항목을 더해 place로 연다 */
   function cellMenuBase(r: number, i: number): MenuItem[] | null {
     if (!sel.isSelected(r, i)) {
       sel.rowSel.clear();

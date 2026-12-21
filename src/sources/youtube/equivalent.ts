@@ -29,7 +29,10 @@ async function bestOf(target: Target, search: Search): Promise<string | null> {
   const { candidates, artistChannels, failed } = await searchCandidates(target, search, "exact");
   if (failed) throw failed;
   if (!candidates.length) return null;
-  return rankCandidates(candidates, { ...target, artistChannels }).best?.url || null;
+  const { ranked, best, confidence } = rankCandidates(candidates, { ...target, artistChannels });
+  const top = ranked.slice(0, 3).map((r) => `${String(r.candidate.id)} ${r.score}`);
+  log.debug(L.track.youtubeMatchRanked({ title: logTitle(target.title), confidence, top: top.join(", ") }));
+  return best?.url || null;
 }
 
 /** 공유 키: 줄(미리 받기인가)과 요청 키. 요청 키가 없으면 공유하지 않는다 */
@@ -47,7 +50,7 @@ function sharedBest(key: string | null, find: () => Promise<string | null>): { u
 
 /**
  * 음원 주소가 없는 곡(스포티파이)의 YouTube 동등물 검색. 점수제 선택(src/sources/youtube/match.ts).
- * 찾으면 track.audioUrl과 audioFoundBy를 설정하고 그 주소를, 못 찾으면 null을 돌려준다. 이미 음원 주소가 있으면 그대로 돌려준다.
+ * 찾으면 track.audioUrl과 audioFoundBy를 설정하고 그 주소를, 못 찾으면 null을 반환한다. 이미 음원 주소가 있으면 그대로 반환한다.
  * search: 유튜브 검색 함수(생략하면 글자 검색 searchVideos).
  * skipPin: 직접 지정한 음원을 붙이지 않는다(죽은 지정 음원을 건너뛰고 다시 찾을 때. 아니면 죽은 것을 다시 붙인다)
  */

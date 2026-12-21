@@ -79,7 +79,7 @@ test(".env는 진입 파일의 첫 줄만 읽는다", () => {
   assert.deepEqual(now.withoutBootstrap, [], "설정에 닿는 진입 파일은 프로젝트 모듈 중 app/env-bootstrap을 맨 먼저 import한다");
 });
 
-// 설정 검사 글은 설정 모듈을 평가할 때 그려지므로, 로그 언어는 그보다 먼저 정해져 있어야 한다
+// 설정 검사 글은 설정 모듈을 평가할 때 변환되므로, 로그 언어는 그보다 먼저 정해져 있어야 한다
 test("실행을 시작하는 파일은 다른 무엇보다 먼저 로그 언어를 고른다(.env를 읽는 진입은 읽은 바로 뒤에)", () => {
   assert.ok(
     ["src/index.ts", "scripts/setup-config.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
@@ -144,7 +144,7 @@ test("봇, 테스트, 스크립트의 파일 이름은 kebab-case", () => {
   assert.deepEqual(bad, []);
 });
 
-test("워커는 로그 문구 진입점을 import하지 않는다(로그 언어를 고르지 않아 기준 언어로 그린다. 메인에 글이나 코드를 보낸다)", () => {
+test("워커는 로그 문구 진입점을 import하지 않는다(로그 언어를 고르지 않아 기준 언어로 변환한다. 메인에 글이나 코드를 보낸다)", () => {
   assert.ok(now.workerFiles.length > 0, "따라가기가 워커 진입 파일을 찾는다");
   assert.deepEqual(now.workerLogText, []);
 });

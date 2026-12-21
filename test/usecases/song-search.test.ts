@@ -28,7 +28,7 @@ function deps({ youtube = 12, spotify = 5, gated = false, ready = true, spotifyM
   return out;
 }
 
-test("유튜브 7곡에 스포티파이 3곡을 섞는다(/search와 같은 몫)", async () => {
+test("유튜브 7곡에 스포티파이 3곡을 섞는다(/search와 같은 곡 수)", async () => {
   const r = await findSongs("아이유", deps());
   assert.equal(r.songs.length, 10);
   assert.deepEqual(ids(r).slice(6), ["유튜브 6", "스포티파이 0", "스포티파이 1", "스포티파이 2"]);

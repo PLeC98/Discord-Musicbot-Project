@@ -9,7 +9,7 @@
 <template>
   <BaseCard icon="bar_chart" :title="T.title">
     <template #actions>
-      <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="loading" :aria-label="T.refresh" v-tooltip="T.refresh" @click="load()"><Icon name="refresh" :size="20" :class="loading && 'animate-spin'" /></button>
+      <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="loading" :label="T.refresh" @click="load()" />
       <button type="button" :class="[ICON_BTN, 'size-8']" class="hover:text-error" :disabled="!report?.total.requests || clearing" :aria-label="T.clear" v-tooltip="T.clear" @click="asking = true"><Icon name="delete_sweep" :size="20" /></button>
     </template>
     <div class="@container/usage flex flex-col gap-4">
@@ -76,6 +76,7 @@
 import { computed, ref } from "vue";
 import BaseCard from "./BaseCard.vue";
 import Icon from "./BaseIcon.vue";
+import RefreshButton from "./RefreshButton.vue";
 import NoticeBox from "./NoticeBox.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import UsageChart from "./UsageChart.vue";

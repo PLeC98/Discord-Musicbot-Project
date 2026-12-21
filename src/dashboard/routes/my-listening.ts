@@ -4,9 +4,12 @@
 // /api/me/listening 아래. 지금 로그인한 사람의 청취 기록(개인 기록)만 다룬다(디스코드 /privacy와 같은 처리)
 
 import express from "express";
+import logger from "../../infra/log/logger.ts";
+import { L } from "../../infra/log/text.ts";
+import { messageOf } from "../../rules/error-kind.ts";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RecapAnnounceBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
 import { countMyHistory, deleteMyHistory, myGuildsOf, myPlaysFor } from "../../usecases/listening-history.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
@@ -16,8 +19,7 @@ import { userStats } from "../../usecases/listening-stats.ts";
 import { userRecap } from "../../usecases/listening-recap.ts";
 import { recapKey } from "../../rules/local-clock.ts";
 import { clipOf, clipTokens, readToken } from "../recap-clips.ts";
-import { cardLimiter, cardStyleOf, sendRecapCard } from "../recap-cards.ts";
-import { viewerLanguage } from "../../ui/language.ts";
+import { artImageOf, artTokens, readArtToken } from "../recap-art.ts";
 import { myAnnounceReply, myRecapBanner } from "../../usecases/recap-announce.ts";
 import { memberOf } from "../guild-access.ts";
 import { limiter } from "../rate-limits.ts";
@@ -25,8 +27,9 @@ import config from "../../config/index.ts";
 import { beforeOf, cursorText, guildOf, historyQueryOf, periodOf, recapPeriodOf } from "../stats-query.ts";
 import * as userSettings from "../../store/user-settings.ts";
 import type { MyListening, MyPlayRow, MyPlays, MyRecap, MyStats, RecapBannerReply } from "../contract/identity.ts";
-import type { HistoryCount, HistoryDeleted, RecapAnnounceReply } from "../contract/guilds.ts";
+import type { HistoryCount, HistoryDeleted, RecapAnnounceBody as RecapAnnounceSetting, RecapAnnounceReply } from "../contract/guilds.ts";
 
+const log = logger.child({ category: "dashboard" });
 const myListeningRouter = express.Router();
 
 const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId), ageConfirmed: userSettings.agreedAtOf(userId) !== null });
@@ -72,6 +75,23 @@ myListeningRouter.put("/time-zone", requireAuth, (req, res) => {
   const result = setMyTimeZone(userId, body.value.timeZone);
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
+});
+
+// 대시보드에서 새 리캡을 알리는 주기(배너와 점. 서버의 공지 주기와 별개다)
+myListeningRouter.get("/recap-announce", requireAuth, (req, res) => {
+  res.json({ cadence: userSettings.recapAnnounceOf(req.session.user!.id) } satisfies RecapAnnounceSetting);
+});
+myListeningRouter.put("/recap-announce", requireAuth, (req, res) => {
+  const body = parse(RecapAnnounceBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code, {}, { errors: body.errors });
+  const userId = req.session.user!.id;
+  try {
+    userSettings.setRecapAnnounce(userId, body.value.cadence);
+  } catch (error) {
+    log.error(L.dashboard.recapAnnounceSaveFailed({ userId, error: messageOf(error) }));
+    return sendProblem(res, "settings-save-failed");
+  }
+  res.json({ cadence: userSettings.recapAnnounceOf(userId) } satisfies RecapAnnounceSetting);
 });
 
 // 최근 들은 기록. before: 앞 응답의 next(더 보기), q, range: 찾기, guild: 그 서버에서 들은 것만
@@ -134,9 +154,11 @@ myListeningRouter.get("/stats", requireAuth, async (req, res) => {
 myListeningRouter.get("/recap", requireAuth, async (req, res) => {
   const period = recapPeriodOf(req.query.period);
   if (!period) return sendProblem(res, "bad-request");
-  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period);
+  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period, Date.now(), req.app.locals.bot.client);
   if (!r.ok) return sendProblem(res, r.code);
-  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, clips: clipTokens(req.session.user!.id, r.recap), available: r.available } satisfies MyRecap);
+  const userId = req.session.user!.id;
+  const clips = clipTokens(userId, r.recap, r.songKeys);
+  res.json({ period: recapKey(r.period), timeZone: r.timeZone, from: r.from, to: r.to, ongoing: r.ongoing, recording: r.recording, recap: r.recap, extras: r.extras, clips, arts: artTokens(userId, [r.recap, r.extras, clips]), available: r.available } satisfies MyRecap);
 });
 
 // 지금 알릴 새 내 리캡(물을 때 계산하고 잠시 기억한다)
@@ -155,18 +177,7 @@ myListeningRouter.get("/recap/banner", requireAuth, async (req, res) => {
   res.json((await myRecapBanner(userId, isMember)) satisfies RecapBannerReply);
 });
 
-// 내 리캡 카드(JPEG, 공유용). 리캡과 같은 기간
-myListeningRouter.get("/recap/card", requireAuth, cardLimiter, async (req, res) => {
-  const period = recapPeriodOf(req.query.period);
-  const style = cardStyleOf(req.query.style);
-  if (!period || !style) return sendProblem(res, "bad-request");
-  const r = await userRecap(req.session.user!.id, period === "latest" ? null : period);
-  if (!r.ok) return sendProblem(res, r.code);
-  const language = viewerLanguage({ userId: req.session.user!.id, acceptLanguage: req.get("accept-language") ?? null });
-  await sendRecapCard(res, req.session.user!.id, { recap: r.recap, scope: "me", name: null, owner: null, ownerId: req.session.user!.id, period: r.period, ongoing: r.ongoing, language, style, brand: req.app.locals.bot.client.user?.username ?? null, brandArt: req.app.locals.bot.client.user?.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }) ?? null });
-});
-
-// 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 그 사람의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다
+// 리캡 이야기 모드의 곡 소리 구간. 리캡 응답이 준 해당 사용자의 표로만 받는다. 한 이야기에서 여러 곡을 잇달아 받아 일반 API 한도와 따로 센다
 const clipLimiter = limiter(() => config.dashboard.rateLimit.apiMax);
 myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: express.Request<{ token: string }>, res) => {
   const key = readToken(req.params.token, req.session.user!.id);
@@ -179,6 +190,16 @@ myListeningRouter.get("/clip/:token", requireAuth, clipLimiter, async (req: expr
   if (!clip) return res.status(404).end();
   res.set("Cache-Control", "private, max-age=7200");
   res.type("audio/aac").send(clip);
+});
+
+// 리캡 공유 이미지의 그림 프록시. 리캡 응답이 준 해당 사용자의 표로만 받는다
+myListeningRouter.get("/art/:token", requireAuth, async (req: express.Request<{ token: string }>, res) => {
+  const url = readArtToken(req.params.token, req.session.user!.id);
+  if (!url) return res.status(404).end();
+  const jpeg = await artImageOf(url);
+  if (!jpeg) return res.status(502).end();
+  res.set("Cache-Control", "private, max-age=7200");
+  res.type("image/jpeg").send(jpeg);
 });
 
 export { myListeningRouter };

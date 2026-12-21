@@ -25,7 +25,7 @@ const ok = { messages: ["🎵 /play"] };
 
 // ── 검사 ──────────────────────────────────────────────────────────────────
 
-// 검사는 규칙 문제를 낸다. 여기서는 로그 언어로 그려 문장으로 확인한다
+// 검사는 규칙 문제를 낸다. 여기서는 로그 언어로 변환해 문장으로 확인한다
 const validateStatus = (data: unknown) => statusConfig.validateStatus(data).map(logRuleLine);
 
 test("기본 문서는 아무 문제가 없다", () => {

@@ -493,7 +493,7 @@ function withParams(body: Body, one: AiSettings): Body {
   const valueOf = (field: ModelField) => [picked[field.key], field.default].find((one) => usable(field, one));
 
   for (const field of fields) {
-    // 화면에서 가려진 필드는 보내지 않는다. 켰다 끈 값이 남아 있으면 저쪽이 거절한다.
+    // 화면에서 가려진 필드는 보내지 않는다. 켰다 끈 값이 남아 있으면 프로바이더가 거절한다.
     // top_logprobs는 logprobs가 꺼져 있으면 400이다.
     const cond = field.showIf;
     if (cond) {
@@ -617,7 +617,7 @@ function arraysIn(text: string): string[] {
 
 /**
  * 판정 하나를 못 해 규칙만으로 선택한다. 재시도까지 모두 실패한 판정마다 한 줄(재시도 하나하나는 debug).
- * 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 수준에서 보여야 한다
+ * 켜 둔 기능이 한도, 서버 오류로 죽어 있으면 평소 로그 레벨에서 보여야 한다
  */
 function skipped(error: unknown) {
   const calls = error instanceof AskFailure && error.calls > 1 ? L.autoplay.aiAssistCallsFailed({ calls: error.calls }) : "";
@@ -739,7 +739,7 @@ async function askBatch(one: AiSettings, cands: Judged[], genre: string | undefi
 
 /**
  * 순위가 매겨진 후보 목록에서 모델이 아니라고 한 것을 필터링한다.
- * 실패하면 받은 목록을 그대로 돌려준다. 판정을 못 했다고 곡을 버리면 모델이 죽었을 때 자동재생이 멈춘다.
+ * 실패하면 받은 목록을 그대로 반환한다. 판정을 못 했다고 곡을 버리면 모델이 죽었을 때 자동재생이 멈춘다.
  */
 async function filter<T extends Judged>(candidates: T[] | null | undefined, about: About = {}): Promise<T[]> {
   const one = settings();
@@ -836,7 +836,7 @@ async function listModels(draft: Draft): Promise<ModelsCheck> {
     // 영상, 이미지 모델이나 한참 옛 모델이 섞여 나온다.
     return { ok: true, url, status: res.status, ...visibleModels(all, one), response: text, tookMs: took };
   } catch (error) {
-    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
+    // 원인은 화면으로 반환한다(요청은 AI 리퀘스트 로그에 남았다)
     return withPreset(one, { ok: false, url, status: null, response: mask(messageOf(error)), tookMs: Date.now() - started, reason: checkFailure(error) });
   }
 }
@@ -851,7 +851,7 @@ async function askModels(urls: string[], headers: Record<string, string>, one: A
     const text = mask(raw);
     if (last(res)) return { res, text };
   }
-  // 호출하는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 응답은 그대로 돌려준다
+  // 호출하는 쪽이 늘 주소를 하나 이상 넘기고, 마지막 주소의 응답은 그대로 반환한다
   throw bug("요청할 주소가 없음");
 }
 
@@ -922,7 +922,7 @@ async function ping(draft: Draft): Promise<PingCheck> {
     }
     return { ok: res.ok, url, headers: safeHeaders(headers), body, status: res.status, response: text, answer, tookMs: took, ...(res.ok ? {} : { reason: plain(`HTTP ${res.status}`) }) };
   } catch (error) {
-    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
+    // 원인은 화면으로 반환한다(요청은 AI 리퀘스트 로그에 남았다)
     return { ok: false, url, headers: safeHeaders(headers), body, status: null, response: mask(messageOf(error)), tookMs: Date.now() - started, reason: checkFailure(error) };
   }
 }
@@ -931,7 +931,7 @@ async function ping(draft: Draft): Promise<PingCheck> {
  * 저장하기 전의 설정으로 나갈 것을 만들어만 본다. 보내지 않는다.
  * 조립은 봇이 쓰는 코드 그대로다. 화면이 따로 흉내 내면 언젠가 어긋난다.
  *
- * 키 값은 돌려주지 않는다. 헤더에는 있었다는 표시만 남긴다.
+ * 키 값은 반환하지 않는다. 헤더에는 있었다는 표시만 남긴다.
  */
 async function preview(draft: Draft, genre = "rock"): Promise<Preview> {
   const one = withDefaults(draft);
@@ -941,7 +941,7 @@ async function preview(draft: Draft, genre = "rock"): Promise<Preview> {
 
 /**
  * 유튜브 주소로 후보를 만든다. 판정 테스트가 진짜 곡으로 테스트할 수 있게.
- * 못 읽은 줄은 버리지 않고 왜 안 됐는지 같이 돌려준다. describe: 읽다 던진 오류 → 화면에 보일 안내(진입점이 고른다)
+ * 못 읽은 줄은 버리지 않고 왜 안 됐는지 같이 반환한다. describe: 읽다 던진 오류 → 화면에 보일 안내(진입점이 고른다)
  */
 async function candidatesFromUrls(urls: unknown[] | null | undefined, { describe, timeoutMs = 30000 }: { describe: (error: unknown) => RuleProblem; timeoutMs?: number }): Promise<TestCandidate[]> {
   const out: TestCandidate[] = [];
@@ -986,7 +986,7 @@ async function judgeTest(draft: Draft, cands: TestCandidate[] | null | undefined
   try {
     request = await buildRequest(one, usable, genre);
   } catch (error) {
-    // 헤더를 만들지 못했다(버텍스 토큰을 못 받는 등). 원인을 화면으로 돌려준다
+    // 헤더를 만들지 못했다(버텍스 토큰을 못 받는 등). 원인을 화면으로 반환한다
     return { url: "", headers: {}, body: {}, messages: [], tokens: null, status: null, response: "", reason: checkFailure(error), verdicts: null, tookMs: Date.now() - started } satisfies JudgeResult;
   }
   const out: JudgeResult = { url: request.url, headers: safeHeaders(request.headers), body: request.body, messages: request.messages, tokens: await countTokens(one, request.wire), status: null, response: "", verdicts: null };
@@ -1007,7 +1007,7 @@ async function judgeTest(draft: Draft, cands: TestCandidate[] | null | undefined
       out.verdicts = null;
     }
   } catch (error) {
-    // 원인은 화면으로 돌려준다(요청은 AI 리퀘스트 로그에 남았다)
+    // 원인은 화면으로 반환한다(요청은 AI 리퀘스트 로그에 남았다)
     out.reason = checkFailure(error);
   }
   out.tookMs = Date.now() - started;

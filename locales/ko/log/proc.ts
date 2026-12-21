@@ -43,7 +43,7 @@ const proc = {
   /** 낮은 우선순위로 띄워졌다(작업 스케줄러) */
   priorityStartedLow: () => `낮은 우선순위로 실행됨(I/O, 메모리 우선순위는 낮게 남음). 작업 스케줄러라면 작업 XML의 Priority를 4로 변경 필요`,
   toolRunFailed: ({ label, error }: { label: string; error: string }) => `${label} 실행 실패: ${error}`,
-  toolTimedOut: ({ label, seconds }: { label: string; seconds: number }) => `${label}: 시간 상한(${seconds}초)을 넘겨 강제 종료함`,
+  toolTimedOut: ({ label, seconds }: { label: string; seconds: number }) => `${label}: 제한 시간(${seconds}초)을 넘겨 강제 종료함`,
   toolOutputTooBig: ({ label, megabytes }: { label: string; megabytes: number }) => `${label}: 출력이 상한(${megabytes}MB)을 넘어 강제 종료함`,
   toolExitFailed: ({ label, code, detail }: { label: string; code: number | string; detail: string }) => `${label} 실패(종료 코드 ${code})${detail}`,
   cpuAffinityFailed: ({ pid, reason }: { pid: number; reason: string }) => `CPU 선호도 설정 실패(pid ${pid}): ${reason}`,
@@ -62,7 +62,7 @@ const proc = {
   uploadNoInterface: () => `측정할 수 있는 네트워크 인터페이스가 없음`,
   /** 외부 명령이 실패했다. file: 명령, reason: 원인 */
   commandFailed: ({ file, reason }: { file: string; reason: string }) => `${file}: ${reason}`,
-  /** 메모리 읽기 명령이 시간 상한을 넘겨 끊겼다 */
+  /** 메모리 읽기 명령이 제한 시간을 넘겨 끊겼다 */
   memoryTimedOut: ({ seconds, signal }: { seconds: number; signal: string | null }) => `${seconds}초 초과로 강제 종료(${signal ?? "신호 모름"})`,
   /** 업로드 측정 PowerShell이 끝났다. signal: 끝낸 신호(없으면 null, 그때는 종료 코드 code), stderr: 마지막 오류 출력(없으면 빈 글) */
   uploadShellExited: ({ signal, code, stderr }: { signal: string | null; code: string; stderr: string }) => `PowerShell 종료(${signal ?? `종료 코드 ${code}`})${stderr ? ` · ${stderr}` : ""}`,

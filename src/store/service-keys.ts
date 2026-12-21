@@ -29,7 +29,7 @@ const LABELS: Record<ServiceId, string> = { spotify: "Spotify", lastfm: "Last.fm
 // 키를 설정 객체에 올린 뒤 호출한다(봇 설정 초기화 포함)
 const listeners = new Set<(service: ServiceId) => void>();
 
-/** 그 서비스의 키가 설정 객체에 다시 올라가면 호출한다. 떼는 함수를 돌려준다 */
+/** 그 서비스의 키가 설정 객체에 다시 올라가면 호출한다. 떼는 함수를 반환한다 */
 function onServiceKeysChanged(listener: (service: ServiceId) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -49,15 +49,11 @@ function apply(service: ServiceId) {
   return states;
 }
 
-/** 기동 시 모두 꺼내 올리고, 다시 입력해야 하는 키, 없는 Spotify 키를 알린다 */
+/** 기동 시 모두 꺼내 올리고, 다시 입력해야 하는 키를 알린다. 없는 키는 알리지 않는다(모든 서비스 키가 선택이다) */
 function load() {
   for (const service of SERVICE_IDS) {
     const states = apply(service);
-    if (states.some((state) => state !== "ok" && state !== "none")) {
-      log.warn(L.config.serviceKeyDecryptFailed({ service: LABELS[service] }));
-    } else if (service === "spotify" && states.includes("none")) {
-      log.warn(L.config.spotifyKeyMissing());
-    }
+    if (states.some((state) => state !== "ok" && state !== "none")) log.warn(L.config.serviceKeyDecryptFailed({ service: LABELS[service] }));
   }
 }
 

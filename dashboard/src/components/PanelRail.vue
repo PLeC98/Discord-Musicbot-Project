@@ -5,7 +5,7 @@
   <!-- 탭 페이지(운영자 패널, 설정)의 왼쪽 탭 레일. 태블릿, PC에서만 보인다(휴대폰은 PanelTabList). 맨 위는 검색, 그 아래 탭 묶음(구분선으로 나눈다).
        내용이 길어도 제자리에 붙어 있다. 선택 표시(알약)는 하나를 두고 선택한 탭으로 미끄러뜨린다.
        높이는 바탕화면 위아래 틈 사이 전부(재생 바 노치는 가운데에 떠 있어 레일과 겹치지 않는다).
-       페이지 아래 여백에 든 재생 바 높이만큼은 음수 여백으로 돌려줘 레일 때문에 페이지가 스크롤되지 않게 한다.
+       페이지 아래 여백에 든 재생 바 높이만큼은 음수 여백으로 상쇄해 레일 때문에 페이지가 스크롤되지 않게 한다.
        탭이 많아 넘치면 레일 안에서 스크롤되고 가장자리가 페이드로 사라진다 -->
   <nav class="pane hidden md:flex sticky top-(--gap-out) shrink-0 w-(--rail) flex-col overflow-hidden rounded-(--r-window) h-[calc(var(--desk-h)-var(--gap-out)*2)] -mb-(--player)" :aria-label="label">
     <div ref="railEl" class="relative min-h-0 flex flex-col items-stretch gap-1 py-3 overflow-y-auto overscroll-contain scrollbar-none" :style="railFade">

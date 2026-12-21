@@ -27,7 +27,7 @@ test("--tag는 --commit과 함께만(봇의 설치 작업)", () => {
   assert.match(asText((parse("--tag", "2.0.3") as { error: LogText }).error), /--commit을 함께/);
 });
 
-test("틀린 조합과 값은 사유를 돌려준다", () => {
+test("틀린 조합과 값은 사유를 반환한다", () => {
   const error = (...args: string[]) => asText((parse(...args) as { error?: LogText }).error ?? "");
   assert.match(error("--pin", "2.0.3", "--unpin"), /함께 쓸 수 없습니다/);
   assert.match(error("--pin", "2.0.3", "--tag", "2.0.3", "--commit", SHA), /함께 쓸 수 없습니다/);

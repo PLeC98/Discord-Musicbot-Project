@@ -41,7 +41,7 @@ git(["branch", "v1", c3], origin);
 
 let n = 0;
 const fresh = () => path.join(root, `clone-${++n}`);
-// 체크아웃은 설치 스크립트와 같은 git 실행(자격 증명을 묻지 않음, 시간 상한)으로 한다
+// 체크아웃은 설치 스크립트와 같은 git 실행(자격 증명을 묻지 않음, 제한 시간)으로 한다
 const toolGit = gitWith(env);
 const run = (dir: string, tag: string, commit: string, repo = origin) => checkoutPinned({ dir, repo, tag, commit, git: toolGit });
 const content = (dir: string) => fs.readFileSync(path.join(dir, "server", "main.ts"), "utf8");

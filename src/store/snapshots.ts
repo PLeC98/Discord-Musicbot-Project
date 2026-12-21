@@ -51,7 +51,7 @@ const SOURCES: Record<SnapshotDb, DbFile> = { settings: settingsDb, users: users
 
 let timer: NodeJS.Timeout | null = null;
 let eraseTimer: NodeJS.Timeout | null = null;
-// 기동(startDaily) 뒤에만 사본에서 지운다. 시험이 연 임시 DB에서 타이머가 돌지 않게
+// 기동(startDaily) 뒤에만 사본에서 지운다. 테스트가 연 임시 DB에서 타이머가 돌지 않게
 let armed = false;
 const listFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.core.snapshotDirRead());
 /** DB마다 마지막 검사(시각 ms, 통과했나) */
@@ -216,14 +216,14 @@ const freeBytesOf = (dir: string): number | null => {
 type TakeOptions = {
   /** false면 호출부가 교체를 확정한 뒤 tidy()를 호출한다(뜨는 사이 중단한 조작이 앞 복원점을 삭제하지 않게) */
   tidy?: boolean;
-  /** 사본 검사(시험이 바꿔 끼운다) */
+  /** 사본 검사(테스트가 바꿔 끼운다) */
   check?: (files: string[]) => Promise<CheckResult[]>;
-  /** DB 폴더 드라이브의 남은 바이트(모르면 null. 시험이 바꿔 끼운다) */
+  /** DB 폴더 드라이브의 남은 바이트(모르면 null. 테스트가 바꿔 끼운다) */
   freeBytes?: (dir: string) => number | null;
 };
 
 /**
- * 지금 세 DB를 한 묶음으로 뜨고 설정 DB 사본의 이름을 돌려준다. 매일 것은 하루 한 이름, 그 밖은 뜰 때마다 새 이름(앞 복원점을 덮지 않는다).
+ * 지금 세 DB를 한 묶음으로 뜨고 설정 DB 사본의 이름을 반환한다. 매일 것은 하루 한 이름, 그 밖은 뜰 때마다 새 이름(앞 복원점을 덮지 않는다).
  * 남은 공간이 세 DB 크기 합의 두 배보다 적으면 SNAPSHOT_NO_SPACE, 사본 검사에 걸리면 SNAPSHOT_CHECK_FAILED 예외를 던진다(새 사본은 남기지 않고 옛 것도 정리하지 않는다)
  */
 function take(kind: SnapshotKind, at = new Date(), { tidy: tidyAfter = true, check = checkFiles, freeBytes = freeBytesOf }: TakeOptions = {}): Promise<string> {
@@ -312,7 +312,7 @@ function checks(): Array<{ db: SnapshotDb; at: number; ok: boolean }> {
   });
 }
 
-/** 사본 바꿔 끼우기의 바깥 경계(시험이 실패를 넣는다). rename: 이름 바꾸기, freeBytes: 드라이브의 남은 바이트(모르면 null) */
+/** 사본 바꿔 끼우기의 바깥 경계(테스트가 실패를 넣는다). rename: 이름 바꾸기, freeBytes: 드라이브의 남은 바이트(모르면 null) */
 type EraseIo = { rename: (from: string, to: string) => Promise<void>; freeBytes: (dir: string) => number | null };
 const REAL_ERASE_IO: EraseIo = { rename: (from, to) => fs.promises.rename(from, to), freeBytes: freeBytesOf };
 
@@ -387,7 +387,7 @@ function copiedAt(dir: string, file: string): number {
 const ACCOUNT_COPY_LIMIT_MS = 7 * 24 * 60 * 60_000;
 const erasedListeners = new Set<(included: readonly string[]) => void>();
 
-/** 사본 지우기가 모든 사본에서 끝날 때마다 부른다(included: 그 회차에 담긴 지운 계정의 사용자 id. 계정 삭제가 마무리를 건다). 해제 함수를 돌려준다 */
+/** 사본 지우기가 모든 사본에서 끝날 때마다 부른다(included: 그 회차에 담긴 지운 계정의 사용자 id. 계정 삭제가 마무리를 건다). 해제 함수를 반환한다 */
 function onErased(fn: (included: readonly string[]) => void): () => void {
   erasedListeners.add(fn);
   return () => erasedListeners.delete(fn);
@@ -397,7 +397,7 @@ function onErased(fn: (included: readonly string[]) => void): () => void {
  * 지운 데이터를 모든 사본과 예약한 복원에서도 지운다. 청취 기록은 지금 파일의 서버 상태와 사람별 기록 설정, 장부(snapshot_erasures), 계정 삭제 큐로,
  * 사용자 데이터는 계정 삭제 큐로. 사본은 하나씩 고치고, 하나가 실패하면 나머지는 건드리지 않고 SNAPSHOT_ERASE_FAILED 예외(그 사본부터는 복원 후보에서 빠지고 다음 확인에서 다시 한다).
  * 계정 삭제가 처리 중이면 깨진 파일 사본을 먼저 지우고, 지운 계정이 고친 곡 정보 수정의 id 를 바꾼다. 요청하고 7일이 지나도 고치지 못한 사본은 사본째 지우고 넘어간다.
- * 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지우거나 바꾼 행 수를 돌려준다
+ * 모두 되면 적용한 장부를 지우고 onErased를 부른다. 지우거나 바꾼 행 수를 반환한다
  */
 function eraseNow(io: EraseIo = REAL_ERASE_IO): Promise<number> {
   return serial(async () => {
@@ -515,9 +515,9 @@ function unstage() {
 }
 
 type StageOptions = {
-  /** 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(그 사람이 범위를 바꾸지 못하게) */
+  /** 예약한 사람이 앱 소유자가 아니다. 교체할 때 봇 운영자 범위는 현재 값을 그대로 둔다(해당 사용자가 범위를 바꾸지 못하게) */
   keepScope?: boolean;
-  /** 사본 검사(시험이 바꿔 끼운다) */
+  /** 사본 검사(테스트가 바꿔 끼운다) */
   check?: (files: string[]) => Promise<CheckResult[]>;
 };
 

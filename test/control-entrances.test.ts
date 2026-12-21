@@ -40,7 +40,7 @@ type FakeTrack = { title: string; url: string; duration: number; platform: strin
 const track = (title: string, extra: Partial<FakeTrack> = {}): FakeTrack => ({ title, url: `https://youtu.be/${title}`, duration: 180, platform: "youtube", ...extra });
 
 function makePlayer(state: string, acts: string[]) {
-  // 호출한 메서드 이름을 적고 ret의 값을 돌려준다
+  // 호출한 메서드 이름을 적고 ret의 값을 반환한다
   const rec =
     (name: string, ret: (...args: unknown[]) => unknown = () => true) =>
     (...args: unknown[]) => {
@@ -112,7 +112,7 @@ const client = {
 const players = new Map<string, Player>();
 const bot = fakeBot({ client, players, panels: { updatePlaying: async () => {}, drawEndedPanel: async () => {}, noticeChannel: async () => null } });
 
-// 한 셀을 세운다. 호출한 메서드를 모을 곳을 돌려준다
+// 한 셀을 세운다. 호출한 메서드를 모을 곳을 반환한다
 function arrange(state: string) {
   const acts: string[] = [];
   players.clear();

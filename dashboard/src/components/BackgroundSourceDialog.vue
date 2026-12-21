@@ -15,7 +15,7 @@
       <div class="grid grid-cols-[minmax(0,1fr)]">
         <section v-if="steps.length" class="[grid-area:1/1] min-w-0 flex flex-col justify-center gap-2 rounded-2xl bg-surface-container px-4" aria-live="polite">
           <span class="text-sm font-semibold truncate">{{ uploading?.name ?? pending?.name }}</span>
-          <span class="h-1.5 w-full rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full bg-primary transition-[width] duration-500" :style="{ width: `${overall * 100}%` }"></span></span>
+          <LinearProgress :value="overall" :label="nowText" />
           <span class="flex items-baseline gap-2 text-xs text-on-surface-variant nums"
             ><span class="flex-1 truncate">{{ nowText }}</span
             ><span class="shrink-0">{{ Math.round(overall * 100) }}%</span></span
@@ -80,6 +80,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import BaseDialog from "./BaseDialog.vue";
+import LinearProgress from "./LinearProgress.vue";
 import { FIELD, URL_PLACEHOLDER } from "../utils/field.ts";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
@@ -91,14 +92,14 @@ import { formatBytes } from "../../../src/ui/format.ts";
 const C = text.loginBackground.card;
 const S = text.loginBackground.source;
 
-/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 몫(0 ~ 1) */
+/** pending: 가져오는 중인 배경(편집 전 단계를 표시한다). uploading: 봇이 받기 전, 올리는 중인 파일과 올린 비율(0 ~ 1) */
 const props = defineProps<{ state: LoginBackgroundState | null; busy: boolean; pending: LoginBackgroundItem | null; uploading: { name: string; progress: number } | null }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ upload: []; link: [url: string]; use: [id: string]; remove: [id: string] }>();
 
 /** 영상 배경을 만들 인코더(H.264, VP9)가 없다(테스트하는 중이면 아직 모른다) */
 const imagesOnly = computed(() => !!props.state && !props.state.checking && props.state.encoders.length > 0 && !props.state.encoders.some((one) => (one.codec === "h264" || one.codec === "vp9") && one.encoder));
-/** 보일 단계: 올리는 중이면 원본 업로드 하나(올린 몫), 봇이 받은 뒤면 그 배경의 편집 전 단계 */
+/** 보일 단계: 올리는 중이면 원본 업로드 하나(올린 비율), 봇이 받은 뒤면 그 배경의 편집 전 단계 */
 const steps = computed(() => {
   if (props.uploading) return [props.uploading.progress];
   const bg = props.pending;

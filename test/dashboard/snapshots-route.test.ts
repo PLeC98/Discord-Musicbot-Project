@@ -75,7 +75,7 @@ test("복원을 예약하는 것은 최근 로그인만", async () => {
   }
 });
 
-test("예약하다 실패하면 원인을 규칙 문제로 보낸다(화면이 보는 사람의 언어로 그린다)", async () => {
+test("예약하다 실패하면 원인을 규칙 문제로 보낸다(화면이 보는 사람의 언어로 변환한다)", async () => {
   const key = keyOf(await snapshots.take("daily", new Date(2026, 9, 8)));
   // 임시 파일 자리를 폴더로 막아 복사가 실패하게 한다
   const blocked = path.join(store.dir, "settings.restore.db.tmp");

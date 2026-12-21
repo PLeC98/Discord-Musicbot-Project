@@ -72,7 +72,7 @@ test("켜져 있고 설치돼 있으면 서버 폴더에서 빈 포트, 127.0.0.
   await withConfig({ bgutil: { enabled: true } }, async () => {
     await server.start();
     assert.equal(spawned.length, 1);
-    // 앞의 node 플래그(전역 navigator 끄기)는 launch 시험이 본다
+    // 앞의 node 플래그(전역 navigator 끄기)는 launch 테스트가 본다
     const args = spawned[0].args;
     const [flag, preload, ...rest] = args.slice(args.indexOf("--import"));
     assert.equal(flag, "--import");

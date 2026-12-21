@@ -10,7 +10,7 @@
       <p class="text-sm text-on-surface-variant text-center mb-6">{{ T.activeBody(untilText(shownUntil)) }}</p>
       <div class="flex gap-2 justify-end">
         <BaseButton variant="ghost" :disabled="busy" @click="close">{{ text.common.close }}</BaseButton>
-        <BaseButton variant="primary" :disabled="busy" @click="end">{{ T.end }}</BaseButton>
+        <BaseButton variant="primary" :loading="busy" @click="end">{{ T.end }}</BaseButton>
       </div>
     </template>
     <template v-else>
@@ -28,7 +28,7 @@
       </div>
       <div class="flex gap-2 justify-end">
         <BaseButton variant="ghost" :disabled="busy" @click="close">{{ text.common.cancel }}</BaseButton>
-        <BaseButton variant="primary" :disabled="busy || chosen === null" @click="start">{{ T.start }}</BaseButton>
+        <BaseButton variant="primary" :loading="busy" :disabled="chosen === null" @click="start">{{ T.start }}</BaseButton>
       </div>
     </template>
   </BaseDialog>

@@ -12,7 +12,7 @@ import { pseudoText } from "./pseudo-text.ts";
 type BundleOptions<T extends string, X extends string> = { base: T; test: X; whole?: ReadonlySet<string>; notText?: ReadonlySet<string> };
 
 /**
- * 각 언어의 번들을 돌려주는 textFor와, 언어마다 채운 문구의 경로(missingText).
+ * 각 언어의 번들을 반환하는 textFor와, 언어마다 채운 문구의 경로(missingText).
  * sources: 번역이 있는 각 언어의 언어 모듈 번들(기준 언어 포함), bind: 표를 찾는 함수를 묶는 것
  */
 function bundles<T extends string, X extends string, S, B>(sources: Readonly<Record<T, S>>, bind: (text: S) => B, { base, test, whole = new Set(), notText = new Set() }: BundleOptions<T, X>) {

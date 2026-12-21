@@ -11,7 +11,7 @@
       <span class="text-xs text-on-surface-variant mx-1">{{ G.tableLabel }}</span>
       <SingleSelect :model-value="grid.table.value" :options="tableOptions" small class="w-32" @update:model-value="grid.switchTable($event as Tb)" />
       <span class="mx-1 h-5 w-px bg-outline-variant"></span>
-      <button type="button" :class="[ICON_BTN, 'size-8']" :aria-label="G.tools.refresh" v-tooltip="G.tools.refresh" @click="grid.reload()"><Icon name="refresh" :size="18" :class="grid.loading.value && 'animate-spin'" /></button>
+      <RefreshButton :button-class="[ICON_BTN, 'size-8']" :loading="grid.loading.value" :label="G.tools.refresh" :icon-size="18" @click="grid.reload()" />
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!grid.hasFilters.value" :aria-label="G.tools.clearFilters" v-tooltip="G.tools.clearFilters" @click="grid.clearFilters()"><Icon name="filter_list_off" :size="18" /></button>
       <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!grid.sort.value.length" :aria-label="G.tools.clearSort" v-tooltip="G.tools.clearSort" @click="grid.setSort([])"><Icon name="mobiledata_off" :size="18" /></button>
       <span class="mx-1 h-5 w-px bg-outline-variant"></span>
@@ -96,7 +96,12 @@
                   <slot name="cell" :r="r" :c="c" :row="grid.rowAt(r) as R"></slot>
                 </td>
               </template>
-              <td v-else :colspan="grid.shown.value.length" class="px-2 border-b border-outline-variant/30 text-on-surface-variant/50">…</td>
+              <!-- 아직 받지 않은 줄: 칸마다 뼈대 -->
+              <template v-else>
+                <td v-for="(c, i) in grid.shown.value" :key="c" class="px-2 h-7 border-b border-r border-outline-variant/30" :class="grid.frozenClass(i, true)" :style="grid.frozenStyle(i)">
+                  <span class="bone h-2.5 rounded-full" :style="{ width: `${BONE_WIDTHS[(r + i) % BONE_WIDTHS.length]}%`, '--i': i * 0.3 }"></span>
+                </td>
+              </template>
             </tr>
             <tr v-if="grid.bottomPad.value">
               <td :colspan="grid.shown.value.length + 1" :style="{ height: `${grid.bottomPad.value}px` }"></td>
@@ -147,6 +152,7 @@
 <script setup lang="ts" generic="Tb extends string, R">
 import { computed } from "vue";
 import Icon from "../components/BaseIcon.vue";
+import RefreshButton from "../components/RefreshButton.vue";
 import SingleSelect from "../components/SingleSelect.vue";
 import SearchInput from "../components/SearchInput.vue";
 import { FIELD } from "../utils/field.ts";
@@ -172,4 +178,6 @@ const emit = defineEmits<{ "update:database": [value: string]; "cell-menu": [eve
 const tableOptions = computed(() => props.grid.source.tables.map((one) => ({ value: one, label: props.tableNames[one] })));
 const databaseOptions = computed(() => (Object.entries(G.databases) as Array<[string, string]>).map(([value, label]) => ({ value, label })));
 const columnTip = (c: string) => props.columnTips?.[c] ?? "";
+// 받지 않은 줄의 뼈대 길이(칸 폭의 %). 줄마다 다르게 보이게 돌려 쓴다
+const BONE_WIDTHS = [70, 45, 60, 35, 80];
 </script>

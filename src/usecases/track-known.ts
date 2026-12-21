@@ -15,7 +15,7 @@ const NOT_INDEXED = new Set(["radio-title", "album"]);
 /** 곡 정보 전부와 이름 짝 전부로 만든다 */
 class KnownIndex {
   groups: NameGroups;
-  // 합치는 키마다 자기 근거로 확인된 곡의 길이(ms, 모르면 null)
+  // 정규화 키마다 자기 근거로 확인된 곡의 길이(ms, 모르면 null)
   readonly #songs = new Map<string, Array<number | null>>();
   // 자기 근거로 확인된 가수의 대표 키
   readonly #artists = new Set<string>();

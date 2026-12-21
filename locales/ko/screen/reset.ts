@@ -12,13 +12,14 @@ const rows = {
   "audio-cache": { title: "오디오 캐시 초기화", desc: "캐시 파일, 자동 검색 결과, 외부 서비스 데이터를 삭제해요." },
   "bot-settings": { title: "봇 설정 초기화", desc: "봇 설정을 기본값으로 되돌리고 API 키와 쿠키를 삭제해요." },
   "guild-settings": { title: "서버별 설정 초기화", desc: "모든 서버의 서버별 설정을 삭제해요." },
-  "user-data": { title: "사용자 데이터 초기화", desc: "사용자 데이터(언어 설정, 개인 청취 기록)를 모두 삭제해요." },
+  "user-data": { title: "사용자 데이터 초기화", desc: "사용자 데이터(언어 설정, 개인 청취 기록, 서버 순서와 폴더)를 모두 삭제해요." },
   listening: { title: "청취 기록 초기화", desc: "모든 서버의 청취 기록을 삭제해요. 서버마다 켜고 끈 설정은 남아요." },
   display: { title: "디스플레이 설정 초기화", desc: "파비콘과 로그인 배경을 삭제해요." },
   all: { title: "봇 전체 초기화", desc: ".env, 스냅샷, 로그를 제외한 모든 데이터를 삭제해요." },
 } as const;
 const run = "초기화";
-const running = "초기화 중…";
+/** 확인 창에서 실행하는 동안(항목 이름) */
+const running = (what: string) => `${what} 중이에요`;
 
 /** 오디오 캐시에서 선택하는 것: 이름과 양 */
 const parts: Record<AudioCachePart, { label: string; desc: (n: { files: number; bytes: string; ledger: number; checks: number; sponsorSegments: number; ageRestricted: number; pins: number }) => string }> = {

@@ -8,7 +8,7 @@ import { runFfmpeg, PROGRESS_ARGS, type FfmpegJob } from "../../media/ffmpeg/job
 
 /** 진행이 이만큼 멈추면 끊는다 */
 const STALL_MS = 15 * 60_000;
-/** 긴 작업의 시간 상한(구간 길이에 비례) */
+/** 긴 작업의 제한 시간(구간 길이에 비례) */
 const backstopFor = (seconds: number) => seconds * 300_000 + 3_600_000;
 
 const ffmpeg = (args: string[], job: FfmpegJob = {}) => runFfmpeg(args, { label: "login-background", job: "login-background", ...job });

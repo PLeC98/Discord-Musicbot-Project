@@ -38,7 +38,7 @@ vendorRouter.use(requireOwner);
 
 const reply = (saved?: TunablesView): VendorReply => ({ status: { ytdlp: ytdlpBinary.status(), bgutil: bgutilCardStatus() }, ...(saved ? { tunables: saved } : {}) });
 
-// 카드 값을 저장한다(tool: 로그에 쓰는 도구 이름). 저장했으면 설정값 상태를, 거절했으면 문제 응답을 보내고 null을 돌려준다
+// 카드 값을 저장한다(tool: 로그에 쓰는 도구 이름). 저장했으면 설정값 상태를, 거절했으면 문제 응답을 보내고 null을 반환한다
 function saveCard(req: Request, res: Response, tool: string, changes: Record<string, string | null>, what: LogText): TunablesView | null {
   try {
     const saved = tunables.saveCard(changes);

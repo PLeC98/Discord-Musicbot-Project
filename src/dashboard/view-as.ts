@@ -16,7 +16,7 @@ import { isRealOwner } from "./owner.ts";
  * 서버마다 그 서버에서의 실제 계층보다 낮을 때만 바꾼다(참가한 서버 안에서도 운영자 우대는 없다).
  */
 
-/** 세션에 걸린 오버라이드 계층을 돌려준다. 진짜 운영자가 아니거나 값이 없거나 알 수 없는 값이면 null(=오버라이드 없음)이다 */
+/** 세션에 걸린 오버라이드 계층을 반환한다. 진짜 운영자가 아니거나 값이 없거나 알 수 없는 값이면 null(=오버라이드 없음)이다 */
 function getViewAs<P>(req: Request<P>): Tier | null {
   const tier = req.session?.viewAs;
   return isTier(tier) && isRealOwner(req) ? tier : null;
@@ -52,7 +52,7 @@ const SPEC: Partial<Record<Tier, { permissions: PermissionsBitField; roles: { ca
 };
 
 /**
- * 오버라이드가 걸려 있고 그 서버에서의 실제 계층보다 낮으면 권한, 역할만 교체한 대역 멤버를 돌려준다(아니면 원본 그대로).
+ * 오버라이드가 걸려 있고 그 서버에서의 실제 계층보다 낮으면 권한, 역할만 교체한 대역 멤버를 반환한다(아니면 원본 그대로).
  *
  * Object.create로 원본을 프로토타입에 두므로 id, guild, voice 등 나머지는 그대로 동작한다.
  * voice는 guild.voiceStates.cache를 읽는 getter라 프로토타입 체인으로 이어지고, 음성 채널 접속은

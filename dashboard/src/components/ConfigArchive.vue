@@ -12,18 +12,20 @@
           <h3 class="mb-1 flex items-center gap-1 text-title font-semibold text-on-surface">{{ T.exports[kind].title }}<Icon v-if="T.tips[kind]" name="info" :size="16" class="cursor-help text-on-surface-variant" v-tooltip="T.tips[kind]" /></h3>
           <p class="mb-3 text-sm text-on-surface-variant">{{ T.exports[kind].desc }}</p>
           <div class="mt-auto flex flex-wrap items-center gap-3">
-            <BaseButton variant="secondary" :disabled="busy" @click="exportNow(kind)"><Icon name="download" :size="18" />{{ T.exports[kind].button }}</BaseButton>
+            <BaseButton variant="secondary" :loading="exporting === kind" :disabled="busy && exporting !== kind" @click="exportNow(kind)"><Icon name="download" :size="18" />{{ T.exports[kind].button }}</BaseButton>
             <label v-if="kind === 'audio-cache'" class="flex items-center gap-2 text-sm text-on-surface-variant cursor-pointer" v-tooltip="T.withoutFilesTip"><BaseSwitch v-model="noFiles" :label="T.withoutFiles" />{{ T.withoutFiles }}</label>
           </div>
         </section>
       </div>
+      <WorkProgress :busy="exporting !== null" :note="T.exporting" class="mt-3" />
     </BaseCard>
     <BaseCard icon="upload" :title="T.importTitle" data-search="archive-import">
       <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.importDesc }}<Icon name="info" :size="16" class="cursor-help" v-tooltip="T.tips.import" /></p>
       <div class="flex flex-wrap items-center gap-3">
-        <BaseButton variant="secondary" :disabled="busy" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
-        <span v-if="progress !== null" class="text-sm text-on-surface-variant tabular-nums">{{ T.uploading(Math.floor(progress * 100)) }}</span>
+        <BaseButton variant="secondary" :loading="importing" :disabled="busy && !importing" @click="fileEl?.click()"><Icon name="upload" :size="18" />{{ T.importButton }}</BaseButton>
       </div>
+      <!-- 올리는 동안은 진행률, 그 뒤 봇이 파일을 확인하는 동안은 indeterminate 막대 -->
+      <WorkProgress :busy="importing" :note="progress !== null ? T.uploading(Math.floor(progress * 100)) : T.reading" :value="progress" class="mt-3" />
       <input ref="fileEl" type="file" accept=".zip,application/zip" class="hidden" @change="picked" />
     </BaseCard>
 
@@ -51,9 +53,10 @@
             </ul>
           </li>
         </ul>
+        <WorkProgress :busy="applying" :note="T.applying" :edge="false" class="mb-4" />
         <div class="flex gap-2 justify-end">
           <BaseButton variant="ghost" :disabled="applying" @click="close">{{ T.cancel }}</BaseButton>
-          <BaseButton :disabled="!picks.length || applying" @click="apply">{{ T.apply(picks.length) }}</BaseButton>
+          <BaseButton :loading="applying" :disabled="!picks.length" @click="apply">{{ T.apply(picks.length) }}</BaseButton>
         </div>
       </template>
     </BaseDialog>
@@ -68,6 +71,7 @@ import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import BaseSwitch from "./BaseSwitch.vue";
 import Icon from "./BaseIcon.vue";
+import WorkProgress from "./WorkProgress.vue";
 import { LIMIT } from "../utils/request.ts";
 import { uploadFile } from "../utils/chunk-upload.ts";
 import { formatDateTime } from "../utils/locale.ts";
@@ -82,7 +86,10 @@ const T = text.archive;
 
 const BASE = "/api/admin/settings-archive";
 const fileEl = ref<HTMLInputElement | null>(null);
-const busy = ref(false);
+// 내보내는 종류, 파일을 올리고 확인하는 중. 하나가 진행되는 동안 다른 것은 누를 수 없다
+const exporting = ref<ArchiveKind | null>(null);
+const importing = ref(false);
+const busy = computed(() => exporting.value !== null || importing.value);
 const applying = ref(false);
 const noFiles = ref(false);
 /** 백업 파일을 올리는 중이면 진행률(0 ~ 1) */
@@ -108,7 +115,8 @@ function stateOf(row: ArchiveRow) {
 }
 
 async function exportNow(kind: ArchiveKind) {
-  busy.value = true;
+  if (busy.value) return;
+  exporting.value = kind;
   try {
     const files = kind === "audio-cache" && noFiles.value ? "&files=0" : "";
     const { url } = (await axios.post<ArchiveDownload>(`${BASE}/export?kind=${kind}${files}`)).data;
@@ -117,7 +125,7 @@ async function exportNow(kind: ArchiveKind) {
   } catch (err) {
     notifyProblem(err, T.exportFailed);
   } finally {
-    busy.value = false;
+    exporting.value = null;
   }
 }
 
@@ -127,7 +135,7 @@ async function picked(event: Event) {
   input.value = "";
   // 불러오기는 최근 로그인만. 오래됐으면 로그인 창을 먼저(그만두면 올리지 않고 선택 창도 열지 않는다)
   if (!one || !(await ensureRecentLogin())) return;
-  busy.value = true;
+  importing.value = true;
   try {
     progress.value = 0;
     const upload = await uploadFile(one, "archive", { onProgress: (share) => (progress.value = share) });
@@ -139,7 +147,7 @@ async function picked(event: Event) {
   } catch (err) {
     notifyProblem(err, T.previewFailed);
   } finally {
-    busy.value = false;
+    importing.value = false;
     progress.value = null;
   }
 }

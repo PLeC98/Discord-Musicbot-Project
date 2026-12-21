@@ -152,7 +152,7 @@ test("첫 곡의 열기가 다른 재생(음성 복구)에 밀려나면 실패�
   assert.deepEqual(calls.at(-1), ["embed", "a"]);
 });
 
-test("첫 곡이 실패하면(한 곡) 현재 곡을 비우고 실패를 돌려준다. 패널은 안 만들고, 틀 곡이 없으니 대기열 소진으로 끝낸다(나갈 예약)", async () => {
+test("첫 곡이 실패하면(한 곡) 현재 곡을 비우고 실패를 반환한다. 패널은 안 만들고, 틀 곡이 없으니 대기열 소진으로 끝낸다(나갈 예약)", async () => {
   const withCode = setup({ plays: [{ ok: false, code: "live-ended" }] });
   assert.deepEqual(said(await withCode.add({ tracks: [track("a")] }, who)), { success: false, code: "live-ended", message: plainText(errors.notice("live-ended")) });
   assert.equal(withCode.player.currentTrack, null);
@@ -213,7 +213,7 @@ test("재생목록의 첫 곡이 실패하면 대기열의 다음 곡부터 틀�
   }
 });
 
-test("복구도 실패하면 첫 곡의 실패를 돌려준다", async () => {
+test("복구도 실패하면 첫 곡의 실패를 반환한다", async () => {
   const { add } = setup({ plays: [{ ok: false, code: "live-ended" }, { ok: false }] });
   assert.deepEqual(said(await add({ isPlaylist: true, tracks: [track("a"), track("b")] }, who)), { success: false, code: "live-ended", message: plainText(errors.notice("live-ended")) });
 });

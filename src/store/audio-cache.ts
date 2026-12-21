@@ -74,7 +74,7 @@ const removeFailure = repeatingFailure({ error: (line) => log.warn(line), info: 
 let removals = { codes: new Set<string>(), removed: 0 };
 const evictFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.cache.cacheEviction());
 const diskFailure = repeatingFailure({ error: (line) => log.warn(line), info: (line) => log.info(line) }, L.cache.cacheDiskCheck());
-// 정기 퇴거가 이미 돌고 있으면 그것을 돌려준다(겹쳐 호출하면 한 번만)
+// 정기 퇴거가 이미 돌고 있으면 그것을 반환한다(겹쳐 호출하면 한 번만)
 let evicting: Promise<void> | null = null;
 // 캐시를 삭제하는 길(퇴거, 초기화, 파일 하나 삭제)이 함께 쓰는 잠금. 한 번에 하나만 돈다(겹치면 같은 행을 두 번 세거나 남긴 행을 삭제한다).
 // 잠금은 바깥 한 층에서만 잡는다(안에서 또 잡으면 스스로 막힌다). 잠금 안에서 다운로드를 기다리지 않는다(파일 삭제는 상한이 있다)
@@ -229,7 +229,7 @@ function liveKeys() {
   return keys;
 }
 
-/** 내보내는 동안 이 파일들을 지킨다. 푸는 함수를 돌려준다(여러 번 호출해도 된다). 내보내기가 겹치면 각자 지킨다 */
+/** 내보내는 동안 이 파일들을 지킨다. 푸는 함수를 반환한다(여러 번 호출해도 된다). 내보내기가 겹치면 각자 지킨다 */
 function holdForExport(audioKeys: Iterable<string>): () => void {
   const held = new Set(audioKeys);
   exportingKeys.add(held);
@@ -249,10 +249,10 @@ function holdIn(holds: Map<string, number>, audioKey: string): () => void {
   };
 }
 
-/** 볼륨을 재는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 돌려준다 */
+/** 볼륨을 재는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 반환한다 */
 const holdForMeasure = (audioKey: string) => holdIn(measuringKeys, audioKey);
 
-/** 소리 지문을 만드는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 돌려준다 */
+/** 소리 지문을 만드는 동안 이 파일을 지우지 않게 막는다. 푸는 함수를 반환한다 */
 const holdForFingerprint = (audioKey: string) => holdIn(fingerprintingKeys, audioKey);
 
 /** 오디오 키로 캐시 파일 기록 한 행을 그대로 읽는다 */
@@ -288,7 +288,7 @@ function recordDownloadStart(audioKey: string, track: TrackMeta | null | undefin
 
 const cachedListeners = new Set<(audioKey: string) => void>();
 
-/** 캐시 파일 다운로드가 끝나면 그 오디오 키로 호출한다. 떼는 함수를 돌려준다 */
+/** 캐시 파일 다운로드가 끝나면 그 오디오 키로 호출한다. 떼는 함수를 반환한다 */
 function onCached(listener: (audioKey: string) => void): () => void {
   cachedListeners.add(listener);
   return () => cachedListeners.delete(listener);
@@ -428,7 +428,7 @@ type ResetResult = { removed: number; kept: number; freedBytes: number; cleared:
  * 서버 설정(settings.db)과 저장된 대기열, 음성 채널 상태(state.db)는 다른 파일이라 남는다.
  *
  * 재생 중, 대기열 앞 곡과 다운로드 중인 파일은 남긴다(파일 잠금에 기대지 않는다: 리눅스는 재생 중인 파일도 삭제된다).
- * 삭제하지 못한 파일(다른 프로그램이 쥐고 있다)도 행과 함께 남기고 세어서 돌려준다.
+ * 삭제하지 못한 파일(다른 프로그램이 쥐고 있다)도 행과 함께 남기고 세어서 반환한다.
  */
 function resetCache(parts: readonly AudioCachePart[], go?: () => void): Promise<ResetResult> {
   return underCleanupLock(() => {
@@ -452,7 +452,7 @@ async function resetLocked(parts: readonly AudioCachePart[]): Promise<ResetResul
   return { removed: files.removed, kept: files.kept, freedBytes: files.freedBytes, cleared };
 }
 
-// 캐시 파일을 모두 삭제한다. 남긴 것(재생 중, 대기열 앞, 삭제하지 못한 것)의 키는 행을 남기려고 돌려준다
+// 캐시 파일을 모두 삭제한다. 남긴 것(재생 중, 대기열 앞, 삭제하지 못한 것)의 키는 행을 남기려고 반환한다
 async function removeAllFiles() {
   // 파일을 먼저 삭제하고, 남긴 것의 행은 남긴다. 행만 삭제하고 파일을 남기면 DB가 모르는 파일이 된다.
   const rows = conn().prepare("SELECT audio_key, file_path, status FROM audio_cache").all() as Array<Pick<AudioRow, "audio_key" | "file_path" | "status">>;

@@ -40,6 +40,7 @@ import { createGuildsRouter } from "./routes/guilds.ts";
 import { identityRouter } from "./routes/identity.ts";
 import { appEmojisRouter } from "./routes/app-emojis.ts";
 import { createLoginDevicesRouter, endAllSessions } from "./routes/login-devices.ts";
+import { createGuildLayoutRouter } from "./routes/guild-layout.ts";
 import { noteDevice } from "./login-devices.ts";
 import * as geoip from "./geoip.ts";
 import { publicAppearanceRouter } from "./routes/appearance.ts";
@@ -72,7 +73,7 @@ import type { LogText } from "../infra/log/log-text.ts";
 /** 조립이 넘기는 것. sessionMiddleware, clientDist(빌드한 화면)는 테스트가 바꿔 넘긴다 */
 type AppDeps = { stream: PlayerStream; deployCommands: Express.Locals["deployCommands"]; restart?: Express.Locals["restart"]; sessionMiddleware?: RequestHandler; clientDist?: string };
 
-/** 신뢰하는 프록시를 설정한다(dashboard/client-ip). 내부 주소는 자동으로, 공인 IP의 원격 프록시는 DASHBOARD_TRUST_PROXY로 신뢰한다. 거부한 값과 필요 없는 값은 기동 로그용으로 돌려준다 */
+/** 신뢰하는 프록시를 설정한다(dashboard/client-ip). 내부 주소는 자동으로, 공인 IP의 원격 프록시는 DASHBOARD_TRUST_PROXY로 신뢰한다. 거부한 값과 필요 없는 값은 기동 로그용으로 반환한다 */
 function applyTrustProxy(app: App, value: string) {
   const { trust, accepted, inside, rejected } = trustProxy(value);
   app.set("trust proxy", (addr: string) => trust(addr));
@@ -202,7 +203,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
 
   // 요청 제한. 사용자별로 세려고 세션 뒤에 두고, 기기 기록, CSRF 검사, 본문 읽기보다는 앞에 둔다(제한에 걸린 요청은 뒤쪽 처리를 하지 않는다)
   const rl = config.dashboard.rateLimit;
-  // 일반 API. 정상 사용(폴링 12/분, 플레이리스트 1요청)을 넉넉히 넘는 값. 로그인한 요청의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범아트, CSRF 토큰 발급은 뺀다(rate-limits)
+  // 일반 API. 정상 사용(폴링 12/분, 플레이리스트 1요청)을 넉넉히 넘는 값. 로그인한 요청의 SSE 연결, 볼륨, 곡 추가 입력란의 검색, 앨범 아트, CSRF 토큰 발급은 뺀다(rate-limits)
   app.use(
     "/api",
     limiter(() => rl.apiMax, { skip: unlimited }),
@@ -251,7 +252,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
 
   // 지금 로그인한 사용자(/api/me), 로그인 전 화면이 쓰는 봇의 공개 정보(/api/bot)
   app.use("/api/me/devices", createLoginDevicesRouter({ places: geoip }));
-  app.use("/api", identityRouter);
+  app.use("/api", createGuildLayoutRouter({ stream }), identityRouter);
 
   app.use(notFoundJson);
   app.use(errorHandler);
@@ -282,7 +283,7 @@ function writeScope(file: string, scope: string) {
 
 /**
  * 대시보드를 연다: 인터넷 평문 공개 주소면 열지 않고, 열 주소를 정해(dashboard/bind-plan) 열고, 연 주소와 진단을 남긴다.
- * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 돌려준다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
+ * 못 열면 봇은 대시보드 없이 돈다. 연 서버를 반환한다. scopeFile: 연 범위를 적는 파일(테스트가 임시 폴더로 바꾼다)
  */
 async function openDashboard(app: App, { scopeFile = SCOPE_FILE, container = inContainer(), certsDir = PROJECT.certs }: { scopeFile?: string; container?: boolean; certsDir?: string } = {}): Promise<Server[]> {
   const { url, port, host, allowPlaintext } = config.dashboard;
@@ -386,7 +387,7 @@ function logOpened(plan: BindPlan, scopeFile: string, container: boolean, scheme
   if (config.dashboard.devOrigin) log.warn(L.dashboard.devOriginAllowed());
 }
 
-/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 돌려준다. endSessions: 그 사람의 모든 로그인 세션을 끝내고 끝낸 수 */
+/** 대시보드를 띄운다. app과 함께 대시보드 밖(계정 삭제)이 쓰는 훅을 반환한다. endSessions: 해당 사용자의 모든 로그인 세션을 끝내고 끝낸 수 */
 function startDashboard(bot: BotContext, { stream, deployCommands, restart }: AppDeps) {
   const sessionStore = new SqliteSessionStore();
   const app = createApp(bot, { stream, deployCommands, restart, sessionMiddleware: createSessionMiddleware({ store: sessionStore }) });

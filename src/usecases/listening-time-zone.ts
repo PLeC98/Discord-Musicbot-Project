@@ -40,7 +40,7 @@ function setGuildTimeZone({ guild, member }: { guild: Pick<Guild, "id" | "name">
     log.error(L.player.listeningSaveFailed({ name: guild.name, id: guild.id, error: messageOf(error) }));
     return { ok: false, code: "settings-save-failed" };
   }
-  if (changed) log.info(L.player.statsTimeZoneChanged({ guild: guild.name, timeZone, tag: member.user.tag }));
+  if (changed) log.info(L.player.statsTimeZoneChanged({ guild: guild.name, timeZone, by: member.id }));
   return { ok: true, timeZone, already: !changed };
 }
 

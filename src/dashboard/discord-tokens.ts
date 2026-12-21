@@ -86,7 +86,7 @@ async function refresh(holder: Holder): Promise<string | null> {
     const next = { ...got, refresh: got.refresh ?? tokens.refresh };
     failure.ok();
     paused.delete(sid);
-    // 갱신하는 사이 세션이 끝났으면 행이 없어 적히지 않는다. 새 토큰은 여기서 버려진다(폐기를 요청하지 않는다. 폐기는 그 사람의 승인 전체를 끊어, 막 다시 로그인한 세션까지 끊는다)
+    // 갱신하는 사이 세션이 끝났으면 행이 없어 적히지 않는다. 새 토큰은 여기서 버려진다(폐기를 요청하지 않는다. 폐기는 해당 사용자의 승인 전체를 끊어, 막 다시 로그인한 세션까지 끊는다)
     log.info(L.dashboard.discordTokenRefreshed());
     return save(store, sid, next) ? next.access : null;
   } catch (error) {

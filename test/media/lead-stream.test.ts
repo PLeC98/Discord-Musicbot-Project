@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/media/lead-stream.ts: 청크 스트림 앞에 헤더와 0을 붙여 내보내고, 부수기와 오류, 스트림 정보는 청크 스트림과 연결한다
+// src/media/lead-stream.ts: 청크 스트림 앞에 헤더와 0을 붙여 내보내고, 파기와 오류, 스트림 정보는 청크 스트림과 연결한다
 
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
@@ -26,7 +26,7 @@ test("헤더, 0(64KB 단위를 넘는 양도), 받은 바이트 순서로 내보
   assert.deepEqual(out.stats(), { received: 42 });
 });
 
-test("lead 스트림을 부수면 청크 스트림도 부서진다(헤더를 다 내보내기 전이라도)", async () => {
+test("lead 스트림을 파기하면 청크 스트림도 파기된다(헤더를 다 내보내기 전이라도)", async () => {
   const inner = new PassThrough();
   const out = withLead(inner, Buffer.alloc(1024 * 1024), 0);
   out.destroy();

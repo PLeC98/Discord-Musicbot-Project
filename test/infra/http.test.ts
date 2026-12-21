@@ -24,7 +24,7 @@ test("응답을 받으면 성공(4xx 포함), 5xx, 429, 401, 403은 실패. 마�
 
   for (const status of [200, 404, 503, 429, 401]) {
     http.useFetch(answer(status));
-    assert.equal((await http.fetch("https://example.test/")).status, status, "응답은 그대로 돌려준다");
+    assert.equal((await http.fetch("https://example.test/")).status, status, "응답은 그대로 반환한다");
   }
   assert.deepEqual(outcomes(), [
     [true, null],
@@ -75,7 +75,7 @@ test("read는 응답을 읽어 판정한 대로 한 번만 남긴다: 판정, �
     return { value: body, error: body.ok ? null : rule("link-bad-body") };
   };
   http.useFetch(async () => new Response('{"ok":true}', { status: 404 }));
-  assert.deepEqual(await http.read("https://example.test/", undefined, judge), { ok: true }, "판정한 값을 돌려준다");
+  assert.deepEqual(await http.read("https://example.test/", undefined, judge), { ok: true }, "판정한 값을 반환한다");
   http.useFetch(async () => new Response("{}", { status: 503 }));
   assert.deepEqual(await http.read("https://example.test/", undefined, judge), {}, "상태 코드로 판정하지 않는다");
   http.useFetch(async () => new Response("<html>", { status: 200 }));

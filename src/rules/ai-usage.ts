@@ -48,7 +48,7 @@ function bucketOf(rows: readonly UsageRow[]): AiUsageBucket {
   };
 }
 
-/** 키로 묶어 요청이 많은 순서로 돌려준다. 키가 undefined인 행은 뺀다 */
+/** 키로 묶어 요청이 많은 순서로 반환한다. 키가 undefined인 행은 뺀다 */
 function groupBy<K>(rows: readonly UsageRow[], keyOf: (one: UsageRow) => K | undefined): Array<[K, UsageRow[]]> {
   const out = new Map<K, UsageRow[]>();
   for (const one of rows) {
@@ -63,7 +63,7 @@ function groupBy<K>(rows: readonly UsageRow[], keyOf: (one: UsageRow) => K | und
 
 /**
  * 보고서. rows는 기간 안의 기록(필터링을 마친 것), from은 기간의 첫날, today는 오늘.
- * 날마다는 빈 날도 0으로 채운다. 모델별은 모델이 없는 요청(모델 목록)을 뺀다. guildName은 서버 이름(모르면 id를 돌려준다)
+ * 날마다는 빈 날도 0으로 채운다. 모델별은 모델이 없는 요청(모델 목록)을 뺀다. guildName은 서버 이름(모르면 id를 반환한다)
  */
 function usageReport(rows: readonly UsageRow[], { period, from, today, guildName }: { period: AiUsagePeriod; from: string; today: string; guildName: (id: string) => string }): AiUsageReport {
   const byDay = new Map(groupBy(rows, (one) => one.day));

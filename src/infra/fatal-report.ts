@@ -9,7 +9,7 @@ import fs from "node:fs";
 
 type Report = Pick<NodeJS.ProcessReport, "directory" | "excludeEnv" | "reportOnFatalError"> & { excludeNetwork?: boolean };
 
-/** directory에 보고서를 남기게 한다. 폴더를 만들지 못하면 그 이유를 돌려준다(보고서만 못 남길 뿐 봇은 그대로 돈다) */
+/** directory에 보고서를 남기게 한다. 폴더를 만들지 못하면 그 이유를 반환한다(보고서만 못 남길 뿐 봇은 그대로 돈다) */
 function enableFatalReport(directory: string, report: Report = process.report): string | null {
   try {
     fs.mkdirSync(directory, { recursive: true });

@@ -66,11 +66,11 @@ function run(command: string, args: string[], options: SpawnSyncOptions = {}) {
   return result;
 }
 
-/** 도구가 미리 빌드된 판으로 깔리는 파이썬 3의 부 버전 범위. 범위 밖이면 pyclipper를 컴파일해야 해서 Windows에서는 Visual Studio 없이 깔리지 않는다 */
+/** 도구가 미리 빌드된 버전으로 깔리는 파이썬 3의 부 버전 범위. 범위 밖이면 pyclipper를 컴파일해야 해서 Windows에서는 Visual Studio 없이 깔리지 않는다 */
 const PYTHON_MINOR = { min: 10, max: 14 };
 const PYTHON_RANGE = `3.${PYTHON_MINOR.min} ~ 3.${PYTHON_MINOR.max}`;
 
-/** 그 파이썬이 실행되고 도구가 깔리는 판인지 */
+/** 그 파이썬이 실행되고 도구가 깔리는 버전인지 */
 function usablePython(command: string, args: string[] = []) {
   const result = spawnSync(command, [...args, "-c", "import sys; print(sys.version_info[0], sys.version_info[1])"], { encoding: "utf8" });
   if (result.status !== 0) return false;
@@ -78,7 +78,7 @@ function usablePython(command: string, args: string[] = []) {
   return major === 3 && minor >= PYTHON_MINOR.min && minor <= PYTHON_MINOR.max;
 }
 
-/** 도구가 깔리는 판의 파이썬. PYTHON, Windows의 py 런처(높은 판부터), python3, python 차례로 찾는다 */
+/** 도구가 깔리는 버전의 파이썬. PYTHON, Windows의 py 런처(높은 버전부터), python3, python 차례로 찾는다 */
 function findPython(): string[] {
   const launcher = Array.from({ length: PYTHON_MINOR.max - PYTHON_MINOR.min + 1 }, (_, i) => ["py", `-3.${PYTHON_MINOR.max - i}`]);
   const candidates = [process.env.PYTHON ? [process.env.PYTHON] : [], ...launcher, ["python3"], ["python"]].filter((one) => one.length);
@@ -87,7 +87,7 @@ function findPython(): string[] {
 }
 
 function ensureTools() {
-  // 가상환경을 만든 파이썬이 지워졌거나 도구가 깔리지 않는 판이면 새로 만든다
+  // 가상환경을 만든 파이썬이 지워졌거나 도구가 깔리지 않는 버전이면 새로 만든다
   if (fs.existsSync(VENV) && !usablePython(bin("python"))) {
     console.log(asText(L.build.twemojiVenvStale({ dir: path.relative(PROJECT.root, VENV), range: PYTHON_RANGE })));
     fs.rmSync(VENV, { recursive: true, force: true });

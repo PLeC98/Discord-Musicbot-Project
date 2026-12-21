@@ -21,11 +21,11 @@
     <div ref="paneEl" :class="paneClass">
       <!-- 목록. 프로바이더를 고르지 않았으면 프롬프트만 막는다 -->
       <BaseCard v-if="showList" icon="campaign" :title="T.title" data-search="ai" :class="listCardClass">
-        <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" /></template>
+        <template #actions><BaseSwitch v-model="aiOn" :label="T.enable" :class="!editorReady && 'invisible'" /></template>
         <!-- 무엇을 하는지 한 줄, 자세한 것은 툴팁 -->
         <p class="mb-3 flex items-center gap-1 text-sm text-on-surface-variant">{{ T.desc }}<Icon name="info" :size="16" class="shrink-0 cursor-help" v-tooltip="T.descTip" /></p>
         <div class="min-h-0 overflow-y-auto -mx-2 px-2">
-          <div v-for="item in FIXED_ITEMS" :key="item.id" role="button" :tabindex="ALWAYS_OPEN.includes(item.id) || on ? 0 : -1" :class="[LIST_ROW, isOn(item.id) && SELECT_ROW_ON, !ALWAYS_OPEN.includes(item.id) && !on && 'opacity-38 pointer-events-none']" :aria-current="isOn(item.id) ? 'true' : undefined" @click="openItem(item.id)" @keydown.enter="openItem(item.id)">
+          <div v-for="item in FIXED_ITEMS" :key="item.id" role="button" :tabindex="ALWAYS_OPEN.includes(item.id) || on ? 0 : -1" :class="[LIST_ROW, isOn(item.id) && SELECT_ROW_ON, editorReady && !ALWAYS_OPEN.includes(item.id) && !on && 'opacity-38 pointer-events-none']" :aria-current="isOn(item.id) ? 'true' : undefined" @click="openItem(item.id)" @keydown.enter="openItem(item.id)">
             <Icon :name="item.icon" :size="24" class="shrink-0" :class="!isOn(item.id) && 'text-on-surface-variant'" />
             <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
             <span v-if="item.id === 'model'" class="shrink-0 text-xs" :class="!isOn(item.id) && 'text-on-surface-variant'">{{ on ? providerLabel : "" }}</span>
@@ -38,21 +38,27 @@
       </BaseCard>
 
       <Transition name="fade" mode="out-in">
-        <div v-if="showDetail" :key="view ?? undefined" class="flex flex-col gap-(--gap-in) min-w-0">
-          <ConfigAIModel v-if="view === 'model'" />
+        <div v-if="showDetail" :key="needsEditor ? `${view}:${editorReady}` : (view ?? undefined)" class="flex flex-col gap-(--gap-in) min-w-0">
+          <!-- 설정을 읽기 전에는 기본값을 켜짐, 꺼짐처럼 보이지 않게 뼈대만 -->
+          <template v-if="needsEditor && !editorReady">
+            <BaseCard v-if="!loadError">
+              <Transition name="fade"><SkeletonBlock v-if="skeletonShown" shape="fields" :count="2" :columns="1" /></Transition>
+            </BaseCard>
+          </template>
+          <ConfigAIModel v-else-if="view === 'model'" />
 
           <!-- 프롬프트: 판정 테스트는 프롬프트를 깎으면서 쓰므로 맨 아래 -->
-          <template v-if="view === 'prompt'">
+          <template v-else-if="view === 'prompt'">
             <ConfigAIList />
             <ConfigAIPrompt />
             <ConfigAIJudge />
           </template>
 
           <!-- 리퀘스트 로그, 사용량 통계: 탭이 보일 때만 읽는다(로그는 SSE 연결도 그때만) -->
-          <ConfigAILog v-if="view === 'log'" :active="active" />
-          <ConfigAIUsage v-if="view === 'usage'" :active="active" />
+          <ConfigAILog v-else-if="view === 'log'" :active="active" />
+          <ConfigAIUsage v-else-if="view === 'usage'" :active="active" />
 
-          <ConfigAIAdvanced v-if="view === 'advanced'" />
+          <ConfigAIAdvanced v-else-if="view === 'advanced'" />
         </div>
       </Transition>
     </div>
@@ -66,7 +72,10 @@
       <p class="mb-3 text-body text-on-surface-variant">{{ TD.body }}</p>
       <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         <dt class="text-on-surface-variant">{{ TD.to }}</dt>
-        <dd class="font-mono break-all whitespace-pre-line text-on-surface">{{ paidUrl || paidUrlError || TD.checking }}</dd>
+        <dd class="font-mono break-all whitespace-pre-line text-on-surface">
+          <template v-if="(paidUrl || paidUrlError) && urlDone">{{ paidUrl || paidUrlError }}</template>
+          <LoadingIndicator v-else-if="urlWaitShown" :size="24" :label="TD.checking" class="-my-0.5" />
+        </dd>
         <dt class="text-on-surface-variant">{{ TD.model }}</dt>
         <dd class="font-mono break-all text-on-surface">{{ draft.model || TD.emptyModel }}</dd>
         <dt class="text-on-surface-variant">{{ TD.what }}</dt>
@@ -126,8 +135,11 @@ import CollapseTransition from "./CollapseTransition.vue";
 import BaseDialog from "./BaseDialog.vue";
 import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { CODE_BOX } from "../utils/field.ts";
 import BaseSwitch from "./BaseSwitch.vue";
 import { reportSinglePane, useListDetailLayout, LIST_ROW } from "../composables/list-detail.ts";
@@ -151,7 +163,8 @@ const TR = text.ai.prompt;
 const T = text.ai;
 
 // 상태와 주고받기는 카드들과 같이 쓴다
-const { loadError, NL, draft, sections, paid, paidUrl, paidUrlError, pingText, shown, on, aiOn, listMarked, shownSections, boxes, showRawRequest, problems, copy, judgeUsable, providerOptions, runPaid } = provideAiEditor();
+const { loaded, loadError, NL, draft, sections, paid, paidUrl, paidUrlError, pingText, shown, on, aiOn, listMarked, shownSections, boxes, showRawRequest, problems, copy, judgeUsable, providerOptions, runPaid } = provideAiEditor();
+const { shown: urlWaitShown, done: urlDone } = useDelayedBusy(() => paid.value !== null && !paidUrl.value && !paidUrlError.value);
 
 /** active: AI 보조 탭이 보이는가(편집기는 탭을 오가도 남아 있다) */
 defineProps<{ active: boolean }>();
@@ -188,6 +201,10 @@ const picked = computed<string | null>(() => {
 });
 const showList = computed(() => twoPane.value || !picked.value);
 const showDetail = computed(() => !!picked.value);
+// 로그, 사용량은 따로 읽고, 나머지는 편집기가 읽은 설정을 그린다
+const needsEditor = computed(() => view.value !== "log" && view.value !== "usage");
+const { shown: skeletonShown, done: skeletonDone } = useDelayedBusy(() => !loaded.value && !loadError.value);
+const editorReady = computed(() => loaded.value && skeletonDone.value);
 const isOn = (id: string) => twoPane.value && picked.value === id;
 /** 보이는 그룹(선택한 항목) */
 const view = computed(() => picked.value);

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 로그 수준 둘(LOG_LEVEL, LOG_CONSOLE_LEVEL)의 설정 창. 운영 설정값의 고치는 중인 값을 바꾸므로 위 저장 바에도 그대로 오른다.
+  <!-- 로그 레벨 둘(LOG_LEVEL, LOG_CONSOLE_LEVEL)의 설정 창. 운영 설정값의 고치는 중인 값을 바꾸므로 위 저장 바에도 그대로 오른다.
        창 아래 저장 버튼은 이 둘만 저장하고 닫는다(다시 시작 없이 바로 적용) -->
   <BaseDialog :open="open" width="md" aria-labelledby="log-settings-title" @close="emit('close')">
     <div class="flex items-center gap-3 mb-4">
@@ -45,14 +45,14 @@ const emit = defineEmits<{ close: [] }>();
 
 const KEYS = ["LOG_LEVEL", "LOG_CONSOLE_LEVEL"] as const;
 type Key = (typeof KEYS)[number];
-// 운영 설정값은 기본값을 빈 값으로 둔다. 드롭다운에는 기본값(기록 수준 INFO, 터미널 수준 "기록 수준과 같음")이 선택된 것으로 보인다
+// 운영 설정값은 기본값을 빈 값으로 둔다. 드롭다운에는 기본값(로그 레벨 INFO, 터미널 표시 로그 레벨 "로그 레벨과 같음")이 선택된 것으로 보인다
 const SAME = "same";
 const DEFAULT_SHOWN: Record<Key, string> = { LOG_LEVEL: "info", LOG_CONSOLE_LEVEL: SAME };
 const shownOf = (key: Key) => draft.value[key] || DEFAULT_SHOWN[key];
 const pick = (key: Key, value: string) => (draft.value[key] = value === DEFAULT_SHOWN[key] ? "" : value);
 
 const T = computed(() => text.logs.settingsDialog);
-// 레벨은 심각한 것이 위(필터 칩과 같은 차례). 터미널 수준은 맨 위에 "기록 수준과 같음"(빈 값)
+// 레벨은 심각한 것이 위(필터 칩과 같은 차례). 터미널 표시 로그 레벨은 맨 위에 "로그 레벨과 같음"(빈 값)
 const LEVELS = computed<Option[]>(() => LEVEL_CHIPS.map(({ value, label }) => ({ value, label })));
 const ROWS = computed(() => [
   { key: "LOG_LEVEL" as const, icon: "article" as const, label: T.value.fileLevel, desc: T.value.fileLevelDesc, options: LEVELS.value },

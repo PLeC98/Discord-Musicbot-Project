@@ -17,11 +17,11 @@
         >{{ session.ended ? loginNotice.title : session.offline ? unansweredTitle("offline") : T.checkFailed }}<span v-if="statusLine" class="block text-label font-normal text-on-surface-variant">{{ statusLine }}</span></span
       >
       <BaseButton v-if="session.ended" variant="primary" size="sm" @click="showDialog = true">{{ T.loginAgain }}</BaseButton>
-      <BaseButton v-else variant="ghost" size="sm" :disabled="checking" @click="retry">{{ T.retry }}</BaseButton>
+      <BaseButton v-else variant="ghost" size="sm" :loading="checking" @click="retry">{{ T.retry }}</BaseButton>
     </div>
     <!-- SSE 연결만 끊겼다. 요청은 되므로 조작은 그대로 쓰고, 화면은 30초마다 다시 읽는다 -->
     <div v-else-if="session.streamDown" role="status" class="pointer-events-auto flex gap-3 items-center rounded-full pl-2 pr-4 py-2 text-body pane-menu">
-      <span class="size-9 shrink-0 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center"><Icon name="progress_activity" :size="20" class="animate-spin" /></span>
+      <span class="size-9 shrink-0 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center"><LoadingIndicator :size="36" tone="current" :label="null" /></span>
       <span class="flex-1 min-w-0 text-on-surface-variant"
         >{{ T.reconnecting }}<span v-if="session.streamRefused" class="block text-label text-on-surface-variant/70">{{ session.streamRefused }}</span></span
       >
@@ -49,7 +49,7 @@
     <p class="-mt-2 mb-6 text-on-surface-variant text-label">{{ session.ended ? codeLineOf("login-required", 401) : codeLineOf("reauth-required", 403) }}</p>
     <div class="flex gap-2 justify-end flex-wrap">
       <BaseButton variant="ghost" @click="close">{{ T.later }}</BaseButton>
-      <BaseButton v-if="session.ended" variant="ghost" :disabled="checking" @click="check">{{ T.loggedIn }}</BaseButton>
+      <BaseButton v-if="session.ended" variant="ghost" :loading="checking" @click="check">{{ T.loggedIn }}</BaseButton>
       <BaseButton variant="primary" @click="openLogin">{{ T.openLoginWindow }}</BaseButton>
     </div>
   </BaseDialog>
@@ -62,6 +62,7 @@ import axios from "axios";
 import BaseDialog from "./BaseDialog.vue";
 import Icon from "./BaseIcon.vue";
 import BaseButton from "./BaseButton.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
 import { session, openLoginWindow, onSignedIn, endReauth, loginWindow } from "../composables/session.ts";
 import { useUserStore } from "../stores/user.ts";
 import { codeLineOf, noticeText, unansweredTitle } from "../utils/problem.ts";

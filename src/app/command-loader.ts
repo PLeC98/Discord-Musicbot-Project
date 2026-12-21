@@ -59,7 +59,7 @@ function definitions(C: CommandsText = textFor(botLanguage()).commands) {
 }
 
 /**
- * 배포할 정의가 바뀌면(기능을 켜거나 껐다, 봇 기본 언어를 바꿨다) 실행 목록을 다시 만들고(load) 등록을 맞춘다(deploy). 떼는 함수를 돌려준다.
+ * 배포할 정의가 바뀌면(기능을 켜거나 껐다, 봇 기본 언어를 바꿨다) 실행 목록을 다시 만들고(load) 등록을 맞춘다(deploy). 떼는 함수를 반환한다.
  * defined: 지금 배포할 정의(테스트가 넘긴다)
  */
 function followEnabledCommands(load: () => void, deploy: () => void, defined: () => unknown = definitions) {
@@ -104,7 +104,7 @@ function writeDeployed(hashPath: string, fingerprint: string, guildId: string | 
   }
 }
 
-/** 명령 등록 요청. 경로와 정의를 받아 디스코드가 등록한 명령 목록을 돌려준다 */
+/** 명령 등록 요청. 경로와 정의를 받아 디스코드가 등록한 명령 목록을 반환한다 */
 type PutCommands = (route: `/${string}`, body: RESTPostAPIApplicationCommandsJSONBody[]) => Promise<RESTPutAPIApplicationCommandsResult>;
 /** 등록된 명령 목록 읽기(등록을 건너뛴 기동에서 명령 id를 받는다) */
 type GetCommands = (route: `/${string}`) => Promise<Array<{ name: string; id: string }>>;

@@ -121,7 +121,7 @@ export function useListDetail<R extends Row>({ param, rows, paneEl }: { param: s
     selectedKey.value = null;
     go(GLOBAL_TOKEN);
   }
-  // 목록으로(늘 상위로, utils/up-nav): 목록에서 연 상세면 기록을 무르고(기기 뒤로와 같다), 아니면 주소만 바꾼다
+  // 목록으로(늘 상위로, utils/up-nav): 목록에서 연 상세면 기록을 무르고(기기 뒤로 가기와 같다), 아니면 주소만 바꾼다
   function backToList() {
     selectedKey.value = null;
     void goUp(router, { query: withoutParam() });

@@ -6,6 +6,7 @@
 // 닫기는 열린 동안 아무 데서나 왼쪽으로 쓸기다.
 
 import { ref, onMounted, onUnmounted, type Ref } from "vue";
+import { dragLock } from "./drag-lock.ts";
 
 // 이 안에서 시작한 드래그는 사이드 드로어 것이 아니다
 const OWN_DRAG = "input, textarea, select, [role=slider], [data-reorder], [data-no-swipe], .touch-none, [role=status]";
@@ -24,7 +25,7 @@ function inHorizontalScroller(el: Element | null): boolean {
 
 /**
  * open: 사이드 드로어가 열렸는지. drawer: 사이드 드로어 면(폭을 잰다). enabled: 지금 사이드 드로어를 쓰는 화면인지(휴대폰).
- * 돌려주는 drag는 드래그하는 동안의 연 정도(아니면 null). 화면은 drag ?? (open ? 1 : 0)으로 그린다
+ * 반환하는 drag는 드래그하는 동안의 연 정도(아니면 null). 화면은 drag ?? (open ? 1 : 0)으로 그린다
  */
 export function useDrawerSwipe(open: Ref<boolean>, drawer: Ref<HTMLElement | null>, enabled: () => boolean) {
   const drag = ref<number | null>(null);
@@ -43,6 +44,12 @@ export function useDrawerSwipe(open: Ref<boolean>, drawer: Ref<HTMLElement | nul
 
   function move(e: PointerEvent) {
     if (!start || e.pointerId !== start.id) return;
+    // 열린 서랍 안의 서버 항목을 길게 눌러 들었으면 닫기 손짓이 아니다
+    if (dragLock.lifted) {
+      drag.value = null;
+      start = null;
+      return;
+    }
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (!engaged) {

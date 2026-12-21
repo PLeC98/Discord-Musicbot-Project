@@ -81,7 +81,7 @@ function stopVitals() {
   listeners.clear();
 }
 
-/** 15초 구간을 닫을 때마다. 끊는 함수를 돌려준다 */
+/** 15초 구간을 닫을 때마다. 끊는 함수를 반환한다 */
 function onWindow(fn: (window: Window) => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);

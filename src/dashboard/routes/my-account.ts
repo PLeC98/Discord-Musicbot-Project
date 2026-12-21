@@ -105,7 +105,7 @@ function createMyAccountRouter() {
     release(req);
     const result = await eraseAccount(userId, "dashboard", { players: () => bot.players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
     if (!result.ok) return sendProblem(res, result.code);
-    // 이 경로가 메모리에 둔 그 사람의 id(티켓)도 지운다. 받기 간격은 유스케이스가 지운다
+    // 이 경로가 메모리에 둔 해당 사용자의 id(티켓)도 지운다. 받기 간격은 유스케이스가 지운다
     for (const [key, one] of tickets) if (one.userId === userId) tickets.delete(key);
     clearSessionCookie(req, res);
     // 지운 세션을 응답 끝에 다시 저장하지 않게 요청에서 세션을 뗀다

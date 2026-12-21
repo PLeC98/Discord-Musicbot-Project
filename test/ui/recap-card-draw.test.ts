@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/ui/recap-card/draw.ts: 리캡 카드 한 장을 9:16 JPEG로 그린다(앨범아트가 있든 없든, 긴 이름도, 어떤 무늬든). 바탕의 색조는 1위 곡 앨범아트(없으면 다른 이미지, 그것도 없으면 운영자 색)에서, 밝기는 고른 바탕에서 온다. 1위 곡이 없으면 1위 방송이 큰 칸에 온다. 워커에서도 같은 이미지가 나온다
+// src/ui/recap-card/draw.ts, draw-wide.ts: 디스코드 /recap의 가로 리캡 이미지를 JPEG로 그린다(앨범 아트가 있든 없든, 긴 이름도). 배경의 색조는 1위 곡 앨범 아트(없으면 다른 이미지, 그것도 없으면 운영자 색)에서 온다. 1위 곡이 없으면 1위 방송이 큰 칸에 온다. 워커에서도 같은 이미지가 나온다
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { RECAP_CARD_SIZE, drawRecapCard, type RecapCardData } from "../../src/ui/recap-card/draw.ts";
+import type { RecapCardData } from "../../src/ui/recap-card/draw.ts";
 import { drawRecapWide } from "../../src/ui/recap-card/draw-wide.ts";
 import { STRIP, WIDE } from "../../src/rules/recap-wide-layout.ts";
-import { renderRecapCard, renderRecapWide } from "../../src/ui/card-render/render.ts";
+import { renderRecapWide } from "../../src/ui/card-render/render.ts";
 
 // 가운데는 색, 위아래는 검은 띠인 16:9 JPEG(4:3 영상의 썸네일 같은 것)
 async function letterboxed(color: { r: number; g: number; b: number }): Promise<Uint8Array> {
@@ -42,7 +42,6 @@ const sample = (over: Partial<RecapCardData> = {}): RecapCardData => ({
   genrePlays: 12,
   personality: "repeat",
   lead: null,
-  style: "art",
   scheme: "tonalSpot",
   brand: "음악봇",
   arts: [],
@@ -60,50 +59,36 @@ async function sizeOf(image: Buffer) {
   return { width: meta.width, height: meta.height };
 }
 
-test("앨범아트가 없어도, 있어도 9:16 JPEG 한 장", async () => {
-  assert.deepEqual(await sizeOf(await drawRecapCard(sample())), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
+// 위 이미지 오른쪽 아래 구석(배경의 꾸밈 모양과 이미지가 닿지 않는 곳)의 색
+const corner = async (images: Buffer[]) => [
+  ...(await sharp(images[0])
+    .extract({ left: WIDE.width - 10, top: WIDE.height - 10, width: 1, height: 1 })
+    .raw()
+    .toBuffer()),
+];
+
+test("앨범 아트가 없어도, 있어도 그린다(1위 곡도 1위 방송도 없어도)", async () => {
+  const top = { width: WIDE.width, height: WIDE.height };
+  assert.deepEqual(await sizeOf((await drawRecapWide(sample()))[0] as Buffer), top);
   const arts = await Promise.all([letterboxed({ r: 200, g: 40, b: 40 }), letterboxed({ r: 40, g: 160, b: 80 }), null]);
-  assert.deepEqual(await sizeOf(await drawRecapCard(sample({ arts, ongoing: true, period: { kind: "quarter", y: 2026, q: 4 } }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
-  assert.deepEqual(await sizeOf(await drawRecapCard(sample({ songs: [], artists: [], genre: null, lead: { kind: "broadcast", name: "방송", sub: null } }))), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height }, "방송만");
+  assert.deepEqual(await sizeOf((await drawRecapWide(sample({ arts, ongoing: true, period: { kind: "quarter", y: 2026, q: 4 } })))[0] as Buffer), top);
+  assert.deepEqual(await sizeOf((await drawRecapWide(sample({ songs: [], artists: [], genre: null, lead: { kind: "broadcast", name: "방송", sub: null } })))[0] as Buffer), top, "방송만");
+  assert.deepEqual(await sizeOf((await drawRecapWide(sample({ songs: [], lead: null, arts: [] })))[0] as Buffer), top, "아무것도 없음");
 });
 
-test("바탕을 고르면 밝기가 바뀐다(어둡게는 어둡고 밝게는 밝다)", async () => {
-  const art = [await letterboxed({ r: 210, g: 30, b: 30 })];
-  const luma = async (image: Buffer) => {
-    const [r, g, b] = [...(await sharp(image).extract({ left: 1070, top: 1910, width: 1, height: 1 }).raw().toBuffer())];
-    return 0.299 * (r ?? 0) + 0.587 * (g ?? 0) + 0.114 * (b ?? 0);
-  };
-  const dark = await luma(await drawRecapCard(sample({ arts: art, style: "dark" })));
-  const light = await luma(await drawRecapCard(sample({ arts: art, style: "light" })));
-  assert.ok(dark < 60 && light > 200, `어둡게 ${dark}, 밝게 ${light}`);
+test("1위 곡 앨범 아트의 색을 배경에 깐다", async () => {
+  const red = await corner(await drawRecapWide(sample({ arts: [await letterboxed({ r: 210, g: 30, b: 30 })] })));
+  const green = await corner(await drawRecapWide(sample({ arts: [await letterboxed({ r: 30, g: 170, b: 60 })] })));
+  assert.notDeepEqual(red, green);
 });
 
-test("1위 곡 앨범아트의 색을 바탕에 깐다", async () => {
-  const red = await drawRecapCard(sample({ arts: [await letterboxed({ r: 210, g: 30, b: 30 })] }));
-  const green = await drawRecapCard(sample({ arts: [await letterboxed({ r: 30, g: 170, b: 60 })] }));
-  // 바탕 한 점(오른쪽 아래 구석, 흐린 앨범아트가 닿지 않는 곳)의 색이 앨범아트마다 다르다
-  const pixel = async (image: Buffer) => [...(await sharp(image).extract({ left: 1070, top: 1910, width: 1, height: 1 }).raw().toBuffer())];
-  assert.notDeepEqual(await pixel(red), await pixel(green));
-});
-
-test("곡 앨범아트가 없으면 다른 이미지, 이미지가 하나도 없으면 운영자 색으로 바탕을 깐다", async () => {
-  const pixel = async (image: Buffer) => [...(await sharp(image).extract({ left: 1070, top: 1910, width: 1, height: 1 }).raw().toBuffer())];
+test("곡 앨범 아트가 없으면 다른 이미지, 이미지가 하나도 없으면 운영자 색으로 배경을 깐다", async () => {
   const noArt = { arts: [], songs: [] as RecapCardData["songs"] };
-  const red = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#d22020" })));
-  const green = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#20a040" })));
+  const red = await corner(await drawRecapWide(sample({ ...noArt, brandColor: "#d22020" })));
+  const green = await corner(await drawRecapWide(sample({ ...noArt, brandColor: "#20a040" })));
   assert.notDeepEqual(red, green, "운영자 색을 따른다");
-  const extra = await pixel(await drawRecapCard(sample({ ...noArt, brandColor: "#d22020", extraArts: [null, await letterboxed({ r: 30, g: 170, b: 60 })] })));
+  const extra = await corner(await drawRecapWide(sample({ ...noArt, brandColor: "#d22020", extraArts: [null, await letterboxed({ r: 30, g: 170, b: 60 })] })));
   assert.notDeepEqual(extra, red, "다른 이미지가 있으면 그 색이 먼저");
-});
-
-test("1위 곡도 1위 방송도 없어도 그린다", async () => {
-  const image = await drawRecapCard(sample({ songs: [], lead: null, arts: [] }));
-  assert.deepEqual(await sizeOf(image), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
-});
-
-test("워커에서도 같은 크기로 그린다", async () => {
-  const image = await renderRecapCard(sample(), { idleMs: 10 });
-  assert.deepEqual(await sizeOf(image), { width: RECAP_CARD_SIZE.width, height: RECAP_CARD_SIZE.height });
 });
 
 test("가로 리캡 이미지: 위 2:1과 아래 목록 3:1 JPEG 둘, 목록이 짧으면 위 이미지 하나", async () => {

@@ -419,7 +419,7 @@ test("openChunkedStream은 첫 요청이 실패하면 그 자리에서 예외를
   );
 });
 
-test("openChunkedStream은 성공하면 내용이 온전한 스트림을 돌려준다", async () => {
+test("openChunkedStream은 성공하면 내용이 온전한 스트림을 반환한다", async () => {
   const body = makeBody(20_000);
   const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 8192, fetchImpl: fakeFetch(body) });
   assert.deepEqual(await collect(s), body);
@@ -580,7 +580,7 @@ test("expectStart: 응답이 확인할 양보다 짧게 끝나도 받은 만큼�
   assert.deepEqual(await collect(s), body.subarray(body.length - 2));
 });
 
-test("expectStart: 첫 바이트가 어긋나면 스트림 오류가 아니라 prime이 거부된다(색인 탓, 재시도하지 않는다)", async () => {
+test("expectStart: 첫 바이트가 어긋나면 스트림 오류가 아니라 prime이 거부된다(인덱스 문제, 재시도하지 않는다)", async () => {
   const body = makeBody(40_000);
   let requests = 0;
   const fetchImpl: RangeFetch = (url, opts) => {
@@ -594,7 +594,7 @@ test("expectStart: 첫 바이트가 어긋나면 스트림 오류가 아니라 p
   assert.equal(requests, 1);
 });
 
-test("위치를 옮긴 첫 요청의 Range 무시(200), 416, 전체 크기가 다름은 색인 탓, 403, 네트워크는 아니다(네트워크는 지금처럼 다시 받는다)", async () => {
+test("위치를 옮긴 첫 요청의 Range 무시(200), 416, 전체 크기가 다름은 인덱스 문제, 403, 네트워크는 아니다(네트워크는 지금처럼 다시 받는다)", async () => {
   const body = makeBody(40_000);
   const open = (fetchImpl: RangeFetch, totalBytes = body.length) => openChunkedStream({ url: URL_, totalBytes, chunkSize: 8192, startByte: 20_000, fetchImpl, ...FAST });
   for (const status of [200, 416]) await assert.rejects(open(fakeFetch(body, { status })), (e: unknown) => isSeekMismatch(e), `HTTP ${status}`);
@@ -607,7 +607,7 @@ test("위치를 옮긴 첫 요청의 Range 무시(200), 416, 전체 크기가 �
   assert.equal(interrupts.length, 0, "열리기 전의 실패는 캐시 전환을 묻지 않는다");
 });
 
-test("열린 뒤 끊기면 그 절대 위치부터 잇는다. 0바이트에서 시작한 스트림은 지금 그대로(색인 탓 표시가 없다)", async () => {
+test("열린 뒤 끊기면 그 절대 위치부터 잇는다. 0바이트에서 시작한 스트림은 지금 그대로(인덱스 문제 표시가 없다)", async () => {
   const body = makeBody(40_000);
   const seen: number[] = [];
   const s = await openChunkedStream({ url: URL_, totalBytes: body.length, chunkSize: 16_384, startByte: 10_000, fetchImpl: fakeFetch(body, { onRequest: (r) => seen.push(r.start), plan: (n) => (n === 0 ? { dieAfter: 5000 } : null) }), ...FAST });

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 열린 판(드롭다운, 팝업, 대화상자, 바텀 시트, 서랍)을 Esc와 기기의 뒤로 가기(안드로이드)로 맨 위 것부터 하나씩 닫는다.
-// 브라우저의 뒤로 가기는 판과 상관없이 이전 화면으로 간다. 둘을 구분하는 것은 CloseWatcher이고, 없는 브라우저(사파리)는 여기서 판을 쌓아 Esc만 받는다.
-// 판 안에서 Esc를 먼저 쓸 곳은 그 keydown의 preventDefault를 호출한다. close가 닫지 않으면 그 판이 맨 위에 남는다.
-// CloseWatcher는 사용자 입력 없이 만든 것을 아래 판과 한 그룹으로 둘 수 있어, 그때는 한 번에 함께 닫힌다
+// 열린 레이어(드롭다운, 팝업, 대화상자, 바텀 시트, 서랍)을 Esc와 기기의 뒤로 가기(안드로이드)로 맨 위 것부터 하나씩 닫는다.
+// 브라우저의 뒤로 가기는 레이어와 상관없이 이전 화면으로 간다. 둘을 구분하는 것은 CloseWatcher이고, 없는 브라우저(사파리)는 여기서 레이어를 쌓아 Esc만 받는다.
+// 레이어 안에서 Esc를 먼저 쓸 곳은 그 keydown의 preventDefault를 호출한다. close가 닫지 않으면 그 레이어가 맨 위에 남는다.
+// CloseWatcher는 사용자 입력 없이 만든 것을 아래 레이어와 한 그룹으로 둘 수 있어, 그때는 한 번에 함께 닫힌다
 
 import { nextTick, onScopeDispose, watch, type Ref } from "vue";
 
@@ -14,7 +14,7 @@ interface Watcher {
 }
 const Native = (window as unknown as { CloseWatcher?: new () => Watcher }).CloseWatcher;
 
-/** CloseWatcher가 없을 때 열린 판의 닫기(나중에 연 것이 뒤) */
+/** CloseWatcher가 없을 때 열린 레이어의 닫기(나중에 연 것이 뒤) */
 const stack: Array<() => void> = [];
 if (!Native) {
   document.addEventListener("keydown", (event) => {
@@ -24,7 +24,7 @@ if (!Native) {
   });
 }
 
-/** open: 판이 열려 있는가(보일 때만 참이어야 한다), close: 판을 닫는다(Esc, 기기의 뒤로로 호출한다) */
+/** open: 레이어가 열려 있는가(보일 때만 참이어야 한다), close: 레이어를 닫는다(Esc, 기기의 뒤로 가기로 호출한다) */
 export function useCloseLayer(open: Readonly<Ref<boolean>>, close: () => void) {
   let stop: (() => void) | null = null;
 

@@ -104,7 +104,7 @@ function onDisconnect(code: number, shardId: number) {
   announced = false;
 }
 
-/** 게이트웨이 이벤트를 듣는다. 끊는 함수를 돌려준다 */
+/** 게이트웨이 이벤트를 듣는다. 끊는 함수를 반환한다 */
 function watchGateway(client: Client) {
   const debug = (message: string) => {
     // "[WS => Shard 0] …"의 샤드 번호

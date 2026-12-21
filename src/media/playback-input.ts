@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 소리를 여는 곳. 캐시 파일, HLS 주소, 스트림 파이프 셋 중 하나로 ffmpeg를 실행하고, 그 PCM에 출력 스트림(media/opus-output)을 붙여 오디오 리소스를 만든다.
-// 어느 분기로 갈지는 transportOf가 정했다. 스트림 파이프가 열리지 않으면 나란히 다운로드하던 캐시 파일로 연다.
+// 어느 분기로 갈지는 transportOf가 정했다. 스트림 파이프가 열리지 않으면 동시에 다운로드하던 캐시 파일로 연다.
 
 import { codedError } from "../rules/error-kind.ts";
 import { StreamType } from "@discordjs/voice";
@@ -35,11 +35,11 @@ import { asText, isLogText, logTextError, type LogText } from "../infra/log/log-
 import { L } from "../infra/log/text.ts";
 
 type Splicer = InstanceType<typeof AudioSplicer>;
-// 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 돌려준다)
+// 바깥 경계에서 여기서 호출하고 읽는 필드만. R은 오디오 리소스(건드리지 않고 반환한다)
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
 // clock: ffmpeg가 매기는 시각과 startedAtMs의 관계(rules/seek-index의 Clock). 없으면 stream.
-// bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(나란히 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
+// bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(동시에 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
 type OpenedStream = Readable & {
   headers?: Record<string, unknown>;
   bounded?: boolean;
@@ -103,7 +103,7 @@ const MAX_MOOV_SCAN_BYTES = 16 * 1024 * 1024;
  * @param o.cacheFile  캐시 파일
  * @param o.startMs  곡 안의 시작 위치
  * @param o.download
- *   나란히 다운로드하는 캐시. 캐시 파일이 없고 캐시할 수 있을 때만 있다. 없으면 스트림만 튼다
+ *   동시에 다운로드하는 캐시. 캐시 파일이 없고 캐시할 수 있을 때만 있다. 없으면 스트림만 튼다
  * @param o.onStreamLost  스트림이 끊기면 캐시로 갈아탈 예약. 예약했으면 true
  * @param o.onProgress  입력이 들어왔다(버퍼링 감시가 본다)
  * @param o.label  로그용 곡 이름
@@ -189,19 +189,19 @@ function watchSegmentSkips<R>(o: InputOptions<R>, ffmpeg: FfmpegChild, health: I
   });
 }
 
-// 캐시 파일. 미리 다운로드했거나, 스트림이 열리지 않아 나란히 다운로드하던 것을 기다렸다
+// 캐시 파일. 미리 다운로드했거나, 스트림이 열리지 않아 동시에 다운로드하던 것을 기다렸다
 function openFile<R>(o: InputOptions<R>): Opened<R> {
   const ffmpeg = o.io.spawnFfmpeg(buildFfmpegArgs({ file: o.cacheFile, seekMs: o.startMs }), "playback");
   const facts: PathFacts = { kind: "file", live: false, bounded: true, sizeBytes: null, downloading: false, cacheFile: o.cacheFile };
   return { ...resourceOf(o, ffmpeg.stdout, facts), cacheFile: o.cacheFile, health: new InputHealth(L.player.inputFile()).watch(ffmpeg) };
 }
 
-// 스트림 파이프. 캐시를 나란히 다운로드하면서 기다리지 않고 바로 튼다. 이 분기에서는 네트워크를 Node가 담당하고
+// 스트림 파이프. 캐시를 동시에 다운로드하면서 기다리지 않고 바로 튼다. 이 분기에서는 네트워크를 Node가 담당하고
 // ffmpeg에는 pipe로만 넣는다. URL을 직접 주면 yt-dlp가 준 httpHeaders가 빠지고, 아래 실패
 // 폴백을 건너뛰며, 재생이 ffmpeg 빌드의 네트워크 스택에 의존한다(정적 빌드는 SIGSEGV로 죽는다).
 // 그래서 URL 입력은 그럴 수밖에 없는 목록(HLS, DASH) 분기에만 쓴다.
 async function openPipe<R>(o: InputOptions<R>, download: Download | null): Promise<Opened<R>> {
-  // 직접 링크는 연 것을 보고 다운로드할지 정한다. 끝을 알 수 없는 스트림을 나란히 다운로드하면 디스크를 한도까지 채운다
+  // 직접 링크는 연 것을 보고 다운로드할지 정한다. 끝을 알 수 없는 스트림을 동시에 다운로드하면 디스크를 한도까지 채운다
   const direct = o.streamInfo?.platform === "direct";
   if (!direct) download?.start();
 
@@ -295,7 +295,7 @@ function adWaitMs(error: unknown, availableAt: number | null | undefined, now: n
 
 async function openStreamOnce<R>(o: InputOptions<R>, streamInfo: StreamInfo, hooks: Hooks): Promise<OpenedStream | null> {
   // 곡의 platform이 아니라 서술자를 본다. AnimeThemes처럼 출처 이름을 platform에
-  // 쓰면서 음원을 직접 받는 곡이 있다(streamUrl.getStream이 direct 서술자를 돌려준다).
+  // 쓰면서 음원을 직접 받는 곡이 있다(streamUrl.getStream이 direct 서술자를 반환한다).
   if (streamInfo.platform === "direct") return openDirect(o, streamInfo.url, hooks);
 
   const { url } = streamInfo;
@@ -334,7 +334,7 @@ async function openStreamOnce<R>(o: InputOptions<R>, streamInfo: StreamInfo, hoo
 
 /**
  * 청크 스트림. 먼 위치면 파일의 인덱스로 목표 앞의 키프레임 바이트부터 받고(헤더를 먼저 내보낸다, media/seek-start) 나머지는 ffmpeg의 -ss가 맞춘다.
- * 인덱스가 없거나, 받지 못하거나, 그 위치가 인덱스 탓으로 열리지 않으면 처음부터 받는다(주소, 네트워크 탓의 실패는 그대로 예외를 던진다)
+ * 인덱스가 없거나, 받지 못하거나, 그 위치가 인덱스 문제로 열리지 않으면 처음부터 받는다(주소, 네트워크 문제로 난 실패는 그대로 예외를 던진다)
  */
 async function openChunked<R>(o: InputOptions<R>, { url, headers, totalBytes, durationMs }: { url: string; headers: Record<string, string>; totalBytes: number; durationMs: number }, hooks: Hooks): Promise<OpenedStream> {
   const chunkSize = config.stream.chunkBytes;
@@ -396,7 +396,7 @@ async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Pro
 
 /**
  * 먼 위치: 첫 응답의 앞부분으로 형식을 보고(media/seek-start의 seekDirect) 목표 앞 위치부터 Range로 받는다. 헤더(mp4는 0 포함)를 앞에 붙인다.
- * 이 경로로 못 열면 첫 응답을 돌려준다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다
+ * 이 경로로 못 열면 첫 응답을 반환한다(호출부가 처음부터 쓴다). 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다
  */
 async function seekIntoDirect<R>(o: InputOptions<R>, read: { first: Readable; head: Buffer }, base: ChunkedOptions): Promise<{ stream: OpenedStream } | { first: Readable }> {
   const { first, head } = read;
@@ -515,7 +515,7 @@ async function rereadFaststart<R>(o: InputOptions<R>, url: string, totalBytes: n
 
 /**
  * 본문 앞 bytes 바이트를 읽고 되돌려 넣는다(본문은 그대로 이어 읽을 수 있다). ms 안에 다 오지 않으면 온 만큼.
- * 본문이 그 안에서 끝났으면 되돌릴 수 없어 읽은 것을 담은 새 본문을 돌려준다
+ * 본문이 그 안에서 끝났으면 되돌릴 수 없어 읽은 것을 담은 새 본문을 반환한다
  */
 async function peekHead(body: Readable, bytes: number, ms: number): Promise<{ head: Buffer; first: Readable }> {
   const parts: Buffer[] = [];
@@ -544,7 +544,7 @@ async function peekHead(body: Readable, bytes: number, ms: number): Promise<{ he
   return { head, first: body };
 }
 
-// 스트림이 열리지 않았다. 나란히 다운로드하던 캐시가 다운로드가 끝났거나 다운로드 중이면 그것을 쓴다. 없으면 원래 오류
+// 스트림이 열리지 않았다. 동시에 다운로드하던 캐시가 다운로드가 끝났거나 다운로드 중이면 그것을 쓴다. 없으면 원래 오류
 async function cacheFallback(download: Download, streamError: unknown): Promise<string> {
   const file = download.filePath;
   if (fs.existsSync(file) && fs.statSync(file).size > 0) return file;
@@ -606,7 +606,7 @@ function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream
   // pipe 뒤에 붙인다. 먼저 붙이면 흐르기 시작한 데이터가 목적지 없이 버려진다
   audioStream.on("data", () => o.onProgress());
 
-  // 직접 링크는 끝과 크기를 알 때만 나란히 다운로드한다(openPipe)
+  // 직접 링크는 끝과 크기를 알 때만 동시에 다운로드한다(openPipe)
   const direct = streamInfo.platform === "direct";
   const downloading = Boolean(o.download) && (!direct || Boolean(audioStream.bounded));
   const facts: PathFacts = { kind: "pipe", live: Boolean(audioStream.live) || o.transport.live, bounded: direct ? Boolean(audioStream.bounded) : null, sizeBytes: audioStream.stats?.().totalBytes ?? null, downloading, cacheFile: null };

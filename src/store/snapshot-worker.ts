@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 스냅샷 파일 작업 워커. 사본을 검사하고, 지운 데이터를 사본에서도 지운다. better-sqlite3는 동기라 메인 스레드에서 돌리면 그동안 음성 프레임 타이머가 멈춘다.
-// 메시지 하나에 일 하나를 하고 답한다. 오류는 메시지 글로 돌려준다(로그 문구는 메인이 그린다)
+// 메시지 하나에 일 하나를 하고 답한다. 오류는 메시지 글로 반환한다(로그 문구는 메인이 변환한다)
 
 import fs from "node:fs";
 import { parentPort } from "node:worker_threads";
@@ -26,7 +26,7 @@ type EraseSpec = { guilds: GuildRow[]; people: PersonEntry[]; journal: JournalRo
  * eraseUsers: 사용자 데이터 사본 file에서 users(지운 계정의 사용자 id)의 행을 지운 결과를 out에 쓴다
  */
 type SnapshotJob = { check: { files: string[]; full: boolean } } | { erase: { file: string; out: string; spec: EraseSpec } } | { eraseUsers: { file: string; out: string; users: string[] } };
-/** erase가 돌려주는 값. removed: 지운 행 수(0이면 out을 만들지 않았다), problem: 검사나 대조에 걸렸으면 그 까닭(out은 지웠다) */
+/** erase가 반환하는 값. removed: 지운 행 수(0이면 out을 만들지 않았다), problem: 검사나 대조에 걸렸으면 그 까닭(out은 지웠다) */
 type EraseResult = { removed: number; problem: string | null };
 
 function check(file: string, full: boolean): CheckResult {
@@ -43,7 +43,7 @@ function check(file: string, full: boolean): CheckResult {
   }
 }
 
-// 메인의 정리(purgeStep, purgePersonalStep, purgeSavedRecaps)처럼 지우되, 기록된 삭제만 따른다: 서버의 끄기와 삭제 시각, 사람의 삭제 시각, 장부(골라 지운 재생, 보관 기간의 기준 시각, 모든 사람 초기화 owner "*").
+// 메인의 정리(purgeStep, purgePersonalStep)처럼 지우되, 기록된 삭제만 따른다: 서버의 끄기와 삭제 시각, 사람의 삭제 시각, 장부(골라 지운 재생, 보관 기간의 기준 시각, 모든 사람 초기화 owner "*").
 // 메인과 달리 "설정이 없는 사람"을 지우지 않는다. users.db를 잃어 새로 만들면 모두가 설정이 없어 보이고, 사본은 그때 남은 마지막 사본이다.
 // 규칙마다 지울 행의 rowid를 고르는 SELECT다. 원본에서는 세기만 하고 작업 파일에서 지운다
 const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
@@ -51,15 +51,8 @@ const ERASE: ReadonlyArray<{ table: string; rows: string }> = [
   { table: "plays", rows: `SELECT p.rowid FROM plays p JOIN temp.j j ON j.scope = 'guild' AND j.owner = p.guild_id WHERE j.play_id = p.id OR p.started_at < j.before` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.u u ON u.user_id = pp.user_id WHERE pp.recorded_from < u.deleted_at` },
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.j j ON j.scope = 'user' AND (j.owner = pp.user_id OR j.owner = '*') WHERE j.play_id = pp.play_id OR pp.started_at < j.before` },
-  { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.g g ON g.guild_id = r.owner WHERE r.scope = 'guild' AND (g.enabled = 0 OR g.deleted_at > r.created_at)` },
-  // 저장된 리캡은 보관 기간이 원본을 지우기 전에 남긴 것이라 보관 기간 장부로는 지우지 않는다
-  {
-    table: "saved_recaps",
-    rows: `SELECT r.rowid FROM saved_recaps r WHERE r.scope = 'user' AND (r.created_at < (SELECT deleted_at FROM temp.u u WHERE u.user_id = r.owner) OR EXISTS (SELECT 1 FROM temp.j j WHERE j.scope = 'user' AND j.owner = '*' AND r.created_at < j.before))`,
-  },
-  // 지운 계정: 삭제 요청 전에 기록을 시작한 개인 기록과 만든 개인 리캡(재가입 뒤의 것은 남긴다)
+  // 삭제한 계정: 삭제 요청 전에 기록을 시작한 개인 기록(재가입 뒤의 기록은 남긴다)
   { table: "personal_plays", rows: `SELECT pp.rowid FROM personal_plays pp JOIN temp.a a ON a.user_id = pp.user_id WHERE pp.recorded_from < a.before` },
-  { table: "saved_recaps", rows: `SELECT r.rowid FROM saved_recaps r JOIN temp.a a ON a.user_id = r.owner WHERE r.scope = 'user' AND r.created_at < a.before` },
 ];
 
 // 지운 계정이 고치거나 되돌린 곡 정보 수정: 행은 남기고 사용자 id 를 ERASED_EDITOR 로 바꾼다(삭제 요청 전의 것만). 사용자 id 칸과 그 시각 칸
@@ -73,11 +66,6 @@ const editorOf = ({ column, at }: { column: string; at: string }) => `EXISTS (SE
 const SHRUNK: ReadonlyArray<{ table: string; owner: string; allowed: string }> = [
   { table: "plays", owner: "guild_id", allowed: "SELECT guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'guild'" },
   { table: "personal_plays", owner: "user_id", allowed: "SELECT user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT owner FROM temp.j WHERE scope = 'user' UNION SELECT user_id FROM temp.a" },
-  {
-    table: "saved_recaps",
-    owner: "scope || ':' || owner",
-    allowed: "SELECT 'guild:' || guild_id FROM temp.g WHERE enabled = 0 OR deleted_at IS NOT NULL UNION SELECT 'user:' || user_id FROM temp.u WHERE deleted_at IS NOT NULL UNION SELECT 'user:' || owner FROM temp.j WHERE scope = 'user' UNION SELECT 'user:' || user_id FROM temp.a",
-  },
 ];
 
 // 지울 근거를 임시 표에 싣는다(원본을 읽기 전용으로 연 연결에서도 임시 표는 만들 수 있다)
@@ -127,10 +115,8 @@ function strays(db: Database.Database): string[] {
                  LEFT JOIN (SELECT ${owner} AS k, COUNT(*) AS c FROM main.${table} GROUP BY k) n ON n.k = o.k
                  WHERE COALESCE(n.c, 0) < o.c AND o.k NOT IN (${allowed})`;
     // "모든 사람 초기화" 장부(owner *)가 있으면 개인 기록은 누구의 것이든 줄어들 수 있다
-    const everyone = table !== "plays" && db.prepare("SELECT 1 FROM temp.j WHERE scope = 'user' AND owner = '*'").get();
-    const found = db.prepare(sql).pluck().all() as string[];
-    if (!everyone) out.push(...found.map((k) => `${table}:${k}`));
-    else if (table === "saved_recaps") out.push(...found.filter((k) => !k.startsWith("user:")).map((k) => `${table}:${k}`));
+    if (table === "personal_plays" && db.prepare("SELECT 1 FROM temp.j WHERE scope = 'user' AND owner = '*'").get()) continue;
+    out.push(...(db.prepare(sql).pluck().all() as string[]).map((k) => `${table}:${k}`));
   }
   return out;
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 재생 조작이 된 뒤의 응답 문장. 명령과 패널 버튼이 같은 조작을 하면 같은 함수를 호출한다.
-// 헤더 줄과 본문이 있는 응답은 { icon, title, body }로 돌려준다. icon은 아이콘 표(ui/icons)의 키
+// 헤더 줄과 본문이 있는 응답은 { icon, title, body }로 반환한다. icon은 아이콘 표(ui/icons)의 키
 
 import { josa } from "../../../src/infra/josa.ts";
 import { VOLUME_MAX } from "../../../src/rules/limits.ts";

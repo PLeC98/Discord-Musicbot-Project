@@ -8,7 +8,9 @@
       ><BaseButton variant="secondary" size="sm" :href="teamPage(view.teamId)" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.teamInfo }}</BaseButton></template
     >
     <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
-    <div v-if="view" class="grid grid-cols-1 gap-3 @md/card:grid-cols-2">
+    <SkeletonBlock v-if="skeletonShown" shape="fields" :count="1" :columns="1" />
+    <p v-else-if="failed" class="text-sm text-error">{{ T.loadFailed }}</p>
+    <div v-else-if="view" class="grid grid-cols-1 gap-3 @md/card:grid-cols-2">
       <div class="min-w-0" :class="view.kind !== 'team' && '@md/card:col-span-2'">
         <span :class="FIELD_LABEL">{{ T.current }}</span>
         <!-- 비활성 드롭다운과 같은 면. 글자는 흐리게 하지 않는다 -->
@@ -34,6 +36,8 @@ import BaseButton from "./BaseButton.vue";
 import BaseCard from "./BaseCard.vue";
 import Icon from "./BaseIcon.vue";
 import SingleSelect from "./SingleSelect.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { FIELD_LABEL } from "../utils/field.ts";
 import type { Option } from "../utils/options.ts";
 import { notifyDone, notifyProblem } from "../composables/toasts.ts";
@@ -54,6 +58,8 @@ const view = ref<OperatorsView | null>(null);
 // 고르는 중인 범위. 저장 바에서 저장하면 서버에 쓴다
 const draft = ref("owner");
 const busy = ref(false);
+const failed = ref(false);
+const { shown: skeletonShown } = useDelayedBusy(() => !view.value && !failed.value);
 
 function show(next: OperatorsView) {
   view.value = next;
@@ -64,6 +70,7 @@ onMounted(async () => {
   try {
     show((await axios.get<OperatorsView>("/api/admin/operators")).data);
   } catch (e) {
+    failed.value = true;
     notifyProblem(e, T.loadFailed);
   }
 });

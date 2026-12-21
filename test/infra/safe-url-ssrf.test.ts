@@ -308,7 +308,7 @@ test("진짜 소켓: 응답 헤더가 제한 시간 안에 오지 않으면 시�
   }
 });
 
-test("진짜 소켓: 고정 IP로 접속하고, 리다이렉트는 따라가지 않고 그대로 돌려준다", async () => {
+test("진짜 소켓: 고정 IP로 접속하고, 리다이렉트는 따라가지 않고 그대로 반환한다", async () => {
   const { server, url } = await localServer((req, res) => {
     if (req.url === "/redirect") return res.writeHead(302, { Location: "/final" }).end();
     res.writeHead(200, AUDIO).end(Buffer.alloc(4096, 1));
@@ -373,7 +373,7 @@ test("본문 무응답: 받는 쪽이 받으려는데 한도만큼 안 오면 �
   t.mock.timers.tick(1_000);
   await new Promise((done) => setImmediate(done));
   assert.match(errors[0]?.message ?? "", /본문이 6000ms 동안 오지 않음/);
-  assert.equal(errors[0]?.name, "TimeoutError", "실패 범위를 네트워크 탓으로 본다");
+  assert.equal(errors[0]?.name, "TimeoutError", "실패 범위를 네트워크 문제로 본다");
 });
 
 // Node 24는 NODE_USE_ENV_PROXY=1이면 전역 에이전트가 HTTP_PROXY를 탄다. 프로세스를 실행할 때 읽으므로 자식으로 본다.

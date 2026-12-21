@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 봇이 설치 스크립트를 자식 프로세스로 실행하는 작업(외부 도구 다운로드). 한 번에 하나만 돌고, 종료가 시작된 뒤에는 새 작업을 받지 않는다.
-// 스크립트는 셸 없이 봇과 같은 Node 실행 파일로 실행하고 stdin을 닫는다. 스크립트, 인자, 시간 상한, 성공 판정은 호출부가 넘긴다.
+// 스크립트는 셸 없이 봇과 같은 Node 실행 파일로 실행하고 stdin을 닫는다. 스크립트, 인자, 제한 시간, 성공 판정은 호출부가 넘긴다.
 // 봇 종료도 취소와 같은 절차(POSIX는 SIGTERM부터)로 멈춘다. POSIX에서 SIGKILL만 보내면 스크립트가 별도 프로세스 그룹으로 띄운 도구(npm, tsc)가 남는다
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -17,7 +17,7 @@ const IS_WIN = process.platform === "win32";
 const KEEP_LINES = 200;
 const KEEP_BYTES = 64 * 1024;
 const LINE_CHARS = 4096;
-/** 취소하거나 시간 상한에 걸렸을 때 자식 프로세스가 끝나기를 기다리는 상한(ms). POSIX는 이 시간의 절반 동안 SIGTERM을 받은 스크립트가 스스로 끝나기를 기다린 뒤 SIGKILL을 보낸다 */
+/** 취소하거나 제한 시간에 걸렸을 때 자식 프로세스가 끝나기를 기다리는 상한(ms). POSIX는 이 시간의 절반 동안 SIGTERM을 받은 스크립트가 스스로 끝나기를 기다린 뒤 SIGKILL을 보낸다 */
 const STOP_WAIT_MS = 5000;
 /** 스크립트가 끝난 뒤 출력 파이프가 닫히기를 기다리는 상한(ms). 손자 프로세스가 파이프를 물고 남아 있어도 이 시간이 지나면 작업을 끝낸다 */
 const DRAIN_MS = 3000;
@@ -29,7 +29,7 @@ type FailReason = "cancelled" | "timeout" | "exit" | "unmet" | "spawn";
 type ScriptJobInfo = { id: number; name: Job; state: ScriptJobState; reason: FailReason | null; exitCode: number | null; startedAt: number; endedAt: number | null; output: string[] };
 /**
  * name: 작업 이름(자식 프로세스 목록에 보인다). script: 실행할 스크립트 경로. env: 넘길 환경 변수(비밀값을 뺀 것).
- * timeoutMs: 작업 전체의 시간 상한(스크립트 안 각 명령의 상한을 합친 것보다 길게). succeeded: 종료 코드가 0일 때 실제로 성공했는지 보는 판정(state.json의 가리킴이 목표를 가리키는지)
+ * timeoutMs: 작업 전체의 제한 시간(스크립트 안 각 명령의 제한 시간을 합친 것보다 길게). succeeded: 종료 코드가 0일 때 실제로 성공했는지 보는 판정(state.json의 가리킴이 목표를 가리키는지)
  */
 type ScriptJobSpec = { name: Job; script: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv; timeoutMs: number; succeeded: () => boolean; onEnd?: (info: ScriptJobInfo) => void };
 type StartResult = { ok: true; id: number } | { ok: false; reason: "busy" | "stopping"; running: ScriptJobInfo | null };
@@ -91,7 +91,7 @@ function jobNow(): ScriptJobInfo | null {
 
 const idleListeners = new Set<() => void>();
 
-/** 작업이 끝나 자리가 빌 때마다 호출한다(성공, 실패와 상관없이). 떼는 함수를 돌려준다 */
+/** 작업이 끝나 자리가 빌 때마다 호출한다(성공, 실패와 상관없이). 떼는 함수를 반환한다 */
 function onJobIdle(listener: () => void): () => void {
   idleListeners.add(listener);
   return () => void idleListeners.delete(listener);

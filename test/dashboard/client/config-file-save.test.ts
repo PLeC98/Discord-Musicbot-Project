@@ -43,7 +43,7 @@ test("저장 실패의 원인은 문제 목록이 아니라 알림의 상세로 
   assert.equal(toasts[0].detail, "SQLITE_FULL: database or disk is full");
 });
 
-test("메시지 없는 오류의 원인은 보는 사람의 언어로 그린 문장이다", async () => {
+test("메시지 없는 오류의 원인은 보는 사람의 언어로 변환한 문장이다", async () => {
   const file = editorRejecting(problemBody("config-save-failed", {}, { errors: [{ code: "config-save-failed", rule: rule("error-code", { code: "EIO" }) }] }));
   await file.fetch();
   await file.save();

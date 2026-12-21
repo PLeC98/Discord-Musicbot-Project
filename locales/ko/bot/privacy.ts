@@ -39,9 +39,9 @@ const panel = () => ({
   retentionPlaceholder: "기록 보관 기간",
   /** 보관 기간 메뉴의 항목(개월, null이면 무기한) */
   retention: (months: number | null) => (months === null ? "기록 보관 기간: 무기한" : `기록 보관 기간: ${months}개월`),
-  retentionConfirm: (months: number) => `보관 기간을 ${months}개월로 줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요. 지운 기록은 되돌릴 수 없어요.`,
+  retentionConfirm: (months: number) => `보관 기간을 ${months}개월로 줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지운 기록은 되돌릴 수 없어요.`,
   retentionConfirmOk: "줄이기",
-  retentionNote: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요.",
+  retentionNote: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요.",
 });
 
 /** /incognito의 답. on: 켠 뒤(until은 끝나는 때), off: 끈 뒤 */
@@ -63,9 +63,9 @@ const account = () => ({
   exportBody: "봇에 저장된 데이터 사본이 준비됐어요.",
   exportTooLarge: "파일이 커서 여기로 보낼 수 없어요. 대시보드 설정에서 받아 주세요.",
   eraseTitle: "계정을 삭제할까요?",
-  /** 계정 삭제 확인 문구의 설명, 삭제되는 데이터(label: 머리말, list: 목록), 주의(strong: 입구가 굵게 그리는 함수) */
+  /** 계정 삭제 확인 문구의 설명, 삭제되는 데이터(label: 머리말, list: 목록), 주의(strong: 진입점이 굵게 그리는 함수) */
   eraseBody: "봇에 저장된 개인 데이터를 전부 삭제해요.",
-  eraseItems: { label: "삭제되는 데이터", list: "개인 청취 기록, 사용자 설정, 저장된 리캡, 대기열에 남은 사용자 이름, 대시보드 로그인 정보" },
+  eraseItems: { label: "삭제되는 데이터", list: "개인 청취 기록, 사용자 설정, 대기열에 남은 사용자 이름, 대시보드 로그인 정보" },
   eraseWarningLabel: "주의",
   eraseWarning: (strong: (text: string) => string) => `이 동작은 파괴적인 동작이며 ${strong("되돌릴 수 없어요")}.`,
   erasedTitle: "계정을 삭제했어요",
@@ -85,9 +85,8 @@ const account = () => ({
       "- personal-plays.csv: 내 청취 기록이에요. data.json의 personalPlays와 같은 내용을 표로 정리했어요.",
       "",
       "data.json 의 항목",
-      "- account: 언어, 리캡 통계 시간대 설정, 기록 보관 기간(개월, 없으면 무기한), 개인 청취 기록 설정(사용 여부, 마지막 삭제 시각, 만 14세 이상 확인 시각)",
+      "- account: 언어, 리캡 통계 시간대 설정, 기록 보관 기간(개월, 없으면 무기한), 개인 청취 기록 설정(사용 여부, 마지막 삭제 시각, 만 14세 이상 확인 시각), 대시보드의 서버 순서와 폴더(폴더 이름, 색, 들어 있는 서버 ID)",
       "- personalPlays: 내 청취 기록. 서버 ID, 시작과 끝 시각, 재생 시간, 들은 시간, 함께 들은 시간(밀리초), 종료 사유, 곡을 넣은 방법, 곡(제목, 올린 사람, 플랫폼, 곡 식별 키, 요청 링크)",
-      "- savedRecaps: 저장해 둔 연간 리캡(보관 기간이 지나 원본이 지워지기 전에 남긴 것)",
       "- queue: 서버 대기열에 저장돼 있는 곡 중 내가 넣은 곡",
       dashboard ? "- sessions: 대시보드 로그인 세션과 기기(브라우저, IP, 로그인 시각, 마지막 활동 시각)" : "- 대시보드 로그인 기기 기록은 디스코드로 받는 파일에 넣지 않아요. 대시보드 설정에서 받을 수 있어요.",
       "",

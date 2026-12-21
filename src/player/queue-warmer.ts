@@ -28,12 +28,12 @@ type WarmerDeps = {
   isBusy(track: QueuedTrack): boolean;
   keyOf(track: QueuedTrack | null | undefined): string | null;
   setProtection(guildId: string, keys: string[]): void;
-  /** 직접 링크 곡의 파일 태그, 앨범아트를 찾게 넘긴다(앞의 것이 먼저) */
+  /** 직접 링크 곡의 파일 태그, 앨범 아트를 찾게 넘긴다(앞의 것이 먼저) */
   wantArt?(tracks: Array<QueuedTrack | null>): void;
   /** 미리 받는 범위의 곡(앞의 것이 먼저). 볼륨 정규화용으로 캐시 파일의 볼륨을 측정하게 넘긴다 */
   wantLoudness?(tracks: QueuedTrack[]): void;
 };
-/** 파일 태그, 앨범아트를 찾게 넘기는 대기열 곡 수(대기열 상한이 없을 때. 대시보드가 받는 창의 최대) */
+/** 파일 태그, 앨범 아트를 찾게 넘기는 대기열 곡 수(대기열 상한이 없을 때. 대시보드가 받는 창의 최대) */
 const ART_WINDOW = 1000;
 
 /**
@@ -132,7 +132,7 @@ class QueueWarmer {
   /** 틱 하나. 서명이 안정됐고 아직 반영하지 않았을 때만 움직인다. */
   tick() {
     if (this._stopped) return;
-    // 대기열 뒤쪽에 추가된 곡도 순서가 오기 전에 앨범아트가 생기게. 서명과 상관없이 틱마다 넘긴다(아는 곡은 메모리에서 건너뛴다)
+    // 대기열 뒤쪽에 추가된 곡도 순서가 오기 전에 앨범 아트가 생기게. 서명과 상관없이 틱마다 넘긴다(아는 곡은 메모리에서 건너뛴다)
     this.wantArt?.([this.player.currentTrack, ...this.player.queue.slice(0, ART_WINDOW)]);
     // 서명이 바뀔 때만 보면 볼륨 정규화를 켠 직후의 대기열을 측정하지 못한다. 한 곡 반복 중에는 미리 받는 곡이 없다
     this.wantLoudness?.(this.player.loop === "track" ? [] : this.player.queue.slice(0, this.ahead));

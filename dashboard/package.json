@@ -10,27 +10,28 @@
   },
   "dependencies": {
     "@material/material-color-utilities": "catalog:",
-    "@vueuse/core": "^15.0.0",
-    "axios": "^1.21.1",
+    "@vueuse/core": "^15.1.0",
+    "@zumer/snapdom": "3.9.0",
+    "axios": "^1.22.0",
     "hls.js": "^1.7.4",
     "pinia": "^4.1.0",
     "pretendard": "catalog:",
-    "vue": "^3.5.46",
-    "vue-router": "^5.5.1"
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
     "@discordapp/twemoji": "17.0.3",
     "@fontsource-variable/google-sans-flex": "catalog:",
-    "@fontsource-variable/material-symbols-rounded": "^5.3.9",
-    "@fontsource-variable/noto-sans-jp": "^5.3.1",
-    "@fontsource-variable/noto-sans-sc": "^5.3.1",
+    "@fontsource-variable/material-symbols-rounded": "^5.3.12",
+    "@fontsource-variable/noto-sans-jp": "^5.3.2",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "catalog:",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vue/tsconfig": "^0.9.1",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
-    "vite": "^8.3.8",
-    "vue-tsc": "^3.3.14"
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.4.0"
   }
 }

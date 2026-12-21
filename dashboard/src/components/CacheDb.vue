@@ -284,7 +284,7 @@ function failureOf(row: AnyRow, c: string): string | undefined {
   const audioKey = table.value === "requests" && c === "file" ? (row as TrackRequestRow).audioKey : null;
   return failures.get(cellId(key, c)) ?? failures.get(cellId(key, null)) ?? (audioKey ? failures.get(`requests|${audioKey}|file`) : undefined);
 }
-// 선택 색은 반투명이라, 고정한 열에서는 바탕을 깔고 그 위에 덧씌운다(스크롤하는 셀이 비치지 않게)
+// 선택 색은 반투명이라, 고정한 열에서는 배경을 깔고 그 위에 덧씌운다(스크롤하는 셀이 비치지 않게)
 const SELECTED = "bg-primary/20";
 const SELECTED_FROZEN = "bg-surface-container before:absolute before:inset-0 before:bg-primary/20 before:pointer-events-none";
 function cellClass(r: number, c: string) {

@@ -84,8 +84,11 @@ beforeEach(() => {
   ytdlpBinary.settings = `${config.ytdlp.channel}|${config.ytdlp.update}|${config.ytdlp.version ?? ""}`;
 });
 
-// 다음 테스트가 폴더와 설정을 바꾸기 전에 백그라운드에서 도는 것을 끝낸다
-afterEach(settled);
+// 다음 테스트가 폴더와 설정을 바꾸기 전에 백그라운드 작업이 끝나기를 기다리고, 방금 끝난 테스트의 폴더를 지운다
+afterEach(async () => {
+  await settled();
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 after(async () => {
   off();
@@ -95,7 +98,6 @@ after(async () => {
   tunables.load();
   server.close();
   store.close();
-  fs.rmSync(root, { recursive: true, force: true });
 });
 
 const req = <T = VendorReply>(method: string, urlPath = "", body?: unknown) => requestJson<T>(base, method, `/api/admin/vendor${urlPath}`, body);

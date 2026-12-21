@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { countDrop as stepOf, FRESH } from "../../src/rules/retry-budget.ts";
 import { asText } from "../../src/infra/log/log-text.ts";
 
-// 넘기는 이유는 로그 문구다. 글로 비교하려고 그린다
+// 넘기는 이유는 로그 문구다. 글로 비교하려고 변환한다
 const countDrop = (...args: Parameters<typeof stepOf>) => {
   const step = stepOf(...args);
   return { ...step, why: asText(step.why) };

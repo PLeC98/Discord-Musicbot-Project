@@ -56,14 +56,14 @@ test("1위 곡이 맨 앞이고 겹치지 않는 곡 다섯, 가수, 값이 있�
   assert.equal(recapCardContent(recap({ opened: false })), null, "열리지 않은 리캡");
 });
 
-test("다른 이미지: 첫 칸은 1위 방송, 이어 곡 앨범아트와 겹치지 않는 리캡의 다른 이미지", () => {
+test("다른 이미지: 첫 칸은 1위 방송, 이어 곡 앨범 아트와 겹치지 않는 리캡의 다른 이미지", () => {
   const c = recapCardContent(recap({ broadcast: entry("b1") }))!;
   assert.equal(c.extraArts[0], "art:b1");
   assert.ok(c.extraArts.includes("art:c1"));
-  assert.ok(!c.extraArts.slice(1).some((a) => a === "art:s2"), "곡 앨범아트는 다시 담지 않는다");
+  assert.ok(!c.extraArts.slice(1).some((a) => a === "art:s2"), "곡 앨범 아트는 다시 담지 않는다");
 });
 
-test("큰 칸은 1위 곡 앨범아트(곡이 없으면 1위 방송), 주변은 나머지 곡 앨범아트에 다른 이미지를 이어 붙여 둘까지", () => {
+test("큰 칸은 1위 곡 앨범 아트(곡이 없으면 1위 방송), 주변은 나머지 곡 앨범 아트에 다른 이미지를 이어 붙여 둘까지", () => {
   assert.deepEqual(cardArts(["a", null, "c", "d", "e"], ["b", "x"], true), { hero: "a", around: ["c", "d"] });
   assert.deepEqual(cardArts(["a", null], ["b", "x", "y"], true), { hero: "a", around: ["x", "y"] });
   assert.deepEqual(cardArts([], ["b", "x"], false), { hero: "b", around: ["x"] });

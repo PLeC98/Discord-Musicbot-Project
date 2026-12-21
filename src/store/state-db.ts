@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 실행 상태 DB(state.db). 봇을 다시 시작했을 때 이어 가려고 남기는 것: 저장된 대기열(재생 세션), 음성 채널 상태, 재생 패널 위치, 24/7 자리, 연간 리캡 공지를 올린 해.
+// 실행 상태 DB(state.db). 봇을 다시 시작했을 때 이어 가려고 남기는 것: 저장된 대기열(재생 세션), 음성 채널 상태, 재생 패널 위치, 24/7 상주 채널, 리캡 공지를 맡은 기간.
 // 캐시 초기화와 무관하다. 구조 버전이 맞지 않으면 열지 않고 멈춘다(삭제하고 다시 시작하라고 안내한다).
 
 import { DbFile } from "./sqlite.ts";
@@ -106,11 +106,11 @@ function createTables(db: Db) {
       message_id  TEXT NOT NULL
     );
 
-    -- 연간 리캡 공지를 맡은 서버와 해(store/recap-notices). 한 해 한 번만 올리려고 보내기 전에 먼저 적는다
-    CREATE TABLE IF NOT EXISTS recap_notices (
-      guild_id  TEXT    NOT NULL,
-      year      INTEGER NOT NULL,
-      PRIMARY KEY (guild_id, year)
+    -- 리캡 공지를 맡은 서버와 기간(store/recap-notices, period는 기간 키). 한 기간에 한 번만 올리려고 보내기 전에 먼저 적는다
+    CREATE TABLE IF NOT EXISTS recap_notice_periods (
+      guild_id  TEXT NOT NULL,
+      period    TEXT NOT NULL,
+      PRIMARY KEY (guild_id, period)
     );
   `);
 }
@@ -122,7 +122,7 @@ function forgetGuild(guildId: string, channelIds: Iterable<string>) {
   db.transaction(() => {
     db.prepare("DELETE FROM player_sessions WHERE guild_id = ?").run(guildId);
     db.prepare("DELETE FROM now_playing_panel WHERE guild_id = ?").run(guildId);
-    db.prepare("DELETE FROM recap_notices WHERE guild_id = ?").run(guildId);
+    db.prepare("DELETE FROM recap_notice_periods WHERE guild_id = ?").run(guildId);
     for (const channelId of channelIds) dropStatus.run(channelId);
   })();
 }

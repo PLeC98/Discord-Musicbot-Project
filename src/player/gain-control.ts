@@ -210,7 +210,7 @@ class PlaybackState {
     if (on && this.mode === "follow") this.control.wantMeasure(this);
   }
 
-  /** 측정 단계의 블록 하나(확정된 탭). 돌려주는 값은 그 뒤의 추종 게인 */
+  /** 측정 단계의 블록 하나(확정된 탭). 반환하는 값은 그 뒤의 추종 게인 */
   block(momentary: number, peak: number): number {
     this.heard.add(momentary, peak);
     if (this.facts.live && this.heard.blocks % CHECKPOINT_BLOCKS === 0) this.save(false);

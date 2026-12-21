@@ -28,7 +28,7 @@ test("능력 확인: 우리가 깔아 주는 빌드는 https와 hls를 갖췄다
 });
 
 test("능력 확인 결과는 캐시된다. 재생할 때마다 프로세스를 실행하지 않는다", () => {
-  assert.equal(capabilities(), capabilities(), "동일 객체를 돌려줘야 함");
+  assert.equal(capabilities(), capabilities(), "동일 객체를 반환해야 함");
 });
 
 test("liveStatusOf: 방송 중과 시작 전을 구분한다", () => {

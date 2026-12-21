@@ -393,7 +393,7 @@ const freeBytes = () => {
   fs.mkdirSync(dir, { recursive: true });
   return freeBytesOf(dir) ?? 0;
 };
-/** 저장 위치에 더 써도 되는 크기(남겨 둘 몫을 뺀다) */
+/** 저장 위치에 더 써도 되는 크기(남겨 둘 여유를 뺀다) */
 const room = () => {
   fs.mkdirSync(dir, { recursive: true });
   return roomIn(dir);

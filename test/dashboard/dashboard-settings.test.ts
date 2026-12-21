@@ -727,28 +727,28 @@ test("POST settings/listening/time-zone: 서버 관리자만 정하고 런타임
   }
 });
 
-// ── POST /settings/listening/recap-notice(연간 리캡 공지) ───────────────────────────
+// ── POST /settings/listening/recap-announce(리캡 공지 주기) ───────────────────────────
 
 const setListeningOn = (on: boolean) => listeningGuilds.setEnabled(GUILD_ID, on);
-const recapNoticeReq = (body: unknown) => requestJson<ListeningReply & { recapNotice?: boolean }>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/recap-notice`, body);
+const recapAnnounceReq = (body: unknown) => requestJson<ListeningReply & { recapAnnounce?: string }>(base, "POST", `/api/guilds/${GUILD_ID}/settings/listening/recap-announce`, body);
 
-test("POST settings/listening/recap-notice: 서버 관리자만 켜고 끄고 청취 기록 카드로 답한다. 잘못된 본문은 400, 청취 기록이 꺼져 있으면 409", async () => {
+test("POST settings/listening/recap-announce: 서버 관리자만 주기를 바꾸고 청취 기록 카드로 답한다. 잘못된 본문은 400, 청취 기록이 꺼져 있으면 409", async () => {
   currentMember = plainMember();
-  assert.equal((await withDjRole(() => recapNoticeReq({ on: false }))).status, 403);
+  assert.equal((await withDjRole(() => recapAnnounceReq({ cadence: "off" }))).status, 403);
 
   currentMember = modMember();
-  for (const body of [{ on: "no" }, {}, null]) assert.equal((await recapNoticeReq(body)).status, 400, JSON.stringify(body));
+  for (const body of [{ cadence: "weekly" }, { on: false }, {}, null]) assert.equal((await recapAnnounceReq(body)).status, 400, JSON.stringify(body));
   try {
-    const off = await recapNoticeReq({ on: false });
-    assert.deepEqual([off.status, off.json.recapNotice], [200, false]);
+    const off = await recapAnnounceReq({ cadence: "year" });
+    assert.deepEqual([off.status, off.json.recapAnnounce], [200, "year"]);
     const read = await req("GET", `/api/guilds/${GUILD_ID}/settings`);
-    assert.equal((read.json as { listening?: { recapNotice?: boolean } }).listening?.recapNotice, false, "설정 읽기도 같은 카드");
+    assert.equal((read.json as { listening?: { recapAnnounce?: string } }).listening?.recapAnnounce, "year", "설정 읽기도 같은 카드");
     setListeningOn(false);
-    const refused = await recapNoticeReq({ on: true });
+    const refused = await recapAnnounceReq({ cadence: "month" });
     assert.deepEqual([refused.status, refused.json.code], [409, "guild-listening-off"]);
   } finally {
     setListeningOn(true);
-    await settings.setRecapNotice(GUILD_ID, true);
+    await settings.setRecapAnnounce(GUILD_ID, "month");
   }
 });
 
@@ -812,7 +812,7 @@ test("봇 내보내기: 재생 중이면 플레이어를 먼저 정리하고 나
   }
 });
 
-test("GET guilds: 봇이 있는 서버 중 사용자가 멤버인 곳만 돌려준다. 운영자도 멤버가 아니면 보이지 않는다", async () => {
+test("GET guilds: 봇이 있는 서버 중 사용자가 멤버인 곳만 반환한다. 운영자도 멤버가 아니면 보이지 않는다", async () => {
   noVoice();
   currentUser = { id: "u1", username: "tester" };
   currentMember = modMember();

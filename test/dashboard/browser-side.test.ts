@@ -51,7 +51,7 @@ test("헤더가 없으면 소켓 TLS, 그다음 신뢰하는 홉일 때만 공�
   assert.equal(browserSecure(req("203.0.113.5", {}), true), false, "브라우저가 바로 붙은 평문");
 });
 
-/** 작은 앱: 127.0.0.1을 신뢰하고 browserSide, strictTransport를 건 뒤 req.secure와 HSTS를 돌려준다 */
+/** 작은 앱: 127.0.0.1을 신뢰하고 browserSide, strictTransport를 건 뒤 req.secure와 HSTS를 반환한다 */
 async function small(url: string) {
   const app = express();
   app.set("trust proxy", (addr: string) => addr === "127.0.0.1" || addr === "::ffff:127.0.0.1");

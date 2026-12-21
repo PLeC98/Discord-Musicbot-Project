@@ -27,9 +27,9 @@ type Boundary = {
   proc: Pick<NodeJS.Process, "on" | "platform" | "stdin" | "stdout">;
   /** 음성 라이브러리가 들고 있는 연결 */
   voiceConnections(): Iterable<readonly [string, { destroy(adapterAvailable?: boolean): unknown }]>;
-  /** 남은 자식 프로세스를 내리고 내린 것을 돌려준다 */
+  /** 남은 자식 프로세스를 내리고 내린 것을 반환한다 */
   killAll(): Array<{ label: string; pid: number }>;
-  /** 실행 중인 설치 작업을 중단하고 그 이름을 돌려준다(없으면 null). killAll보다 먼저 호출한다 */
+  /** 실행 중인 설치 작업을 중단하고 그 이름을 반환한다(없으면 null). killAll보다 먼저 호출한다 */
   stopJob(): Promise<string | null>;
   exit(code: number): unknown;
   /** 실행 기록. 끝난 방식을 적는다 */
@@ -63,11 +63,11 @@ const FAILED_START_GRACE_MS = 1000;
 
 /**
  * 종료할 때 쓰는 것. 디스코드 클라이언트(서버 이름, 내리기)와 서버마다의 플레이어.
- * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 돌려준다(보냈으면 true. 거절하지 않는다)
+ * restartNotices: 다시 시작 공지를 서버마다 보내기 시작하고 그 끝을 반환한다(보냈으면 true. 거절하지 않는다)
  */
 type ShutdownBot = { client: { guilds: { cache: { get(id: string): { name?: string } | undefined } }; destroy(): unknown }; players: Iterable<readonly [string, Saver | null]>; stay?: { stop(): unknown }; restartNotices?: () => Promise<boolean>[] };
 
-/** 종료 신호에 핸들러를 건다. 돌려주는 attach로 봇을 붙인다 */
+/** 종료 신호에 핸들러를 건다. 반환하는 attach로 봇을 붙인다 */
 function installShutdown({ potServer, logFile, ...boundary }: ShutdownDeps) {
   const { proc, voiceConnections, killAll, stopJob, exit, record } = { ...REAL, ...boundary };
 

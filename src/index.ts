@@ -11,16 +11,16 @@ import * as loadedConfig from "./config/index.ts"; // 설정 값과 함께 문�
 import * as configCheck from "./app/config-check.ts";
 import logger from "./infra/log/logger.ts";
 import { EXIT } from "./app/exit-codes.ts";
-import { acquireInstanceLock } from "./infra/instance-lock.ts";
+import { acquireInstanceLock, BOT_TASK, holderText } from "./infra/instance-lock.ts";
 import { PROJECT } from "./infra/project-paths.ts";
 import { L } from "./infra/log/text.ts";
 
 configCheck.stopOnConfigProblems(loadedConfig, logger.child({ category: "config" }));
 
 // 같은 폴더에서 둘째 실행은 DB를 열기 전에 멈춘다. 다시 시작해도 같으므로 설정 오류와 같은 코드로(실행기가 다시 띄우지 않는다)
-const lock = await acquireInstanceLock(PROJECT.database);
+const lock = await acquireInstanceLock(PROJECT.database, BOT_TASK);
 if (!lock.ok) {
-  logger.child({ category: "core" }).error(L.core.alreadyRunning({ pid: lock.holder, host: lock.elsewhere }));
+  logger.child({ category: "core" }).error(L.core.alreadyRunning({ holder: holderText(lock) }));
   process.exit(EXIT.badSetup);
 }
 

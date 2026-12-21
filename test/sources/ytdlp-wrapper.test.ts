@@ -18,7 +18,7 @@ const hasBinary = BINARY !== null && fs.existsSync(BINARY);
 if (!hasBinary && process.env.CI) throw new Error(`yt-dlp가 설치되지 않음(CI에서는 update:ytdlp로 설치함): ${BINARY ?? "기록 없음"}`);
 const opts = { skip: hasBinary ? false : `yt-dlp 바이너리 없음 (${BINARY ?? "기록 없음"})` };
 
-test("성공 계약: 버전 문자열을 돌려주고 프로세스 등록을 해제한다", opts, async () => {
+test("성공 계약: 버전 문자열을 반환하고 프로세스 등록을 해제한다", opts, async () => {
   const before = registry.size();
   const version = await run("", { version: true });
   assert.match(String(version), /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}/, "yt-dlp 버전 문자열");

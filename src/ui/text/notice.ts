@@ -29,7 +29,7 @@ function bindErrors(table: ErrorTable, plain: LinkLook) {
   }
 
   /**
-   * 실행 중에 코드가 정해진 문제의 안내(대시보드 응답, 곡 추가 결과). 그 코드에 드는 값이 빠졌으면 문장을 그리지 않고 알 수 없는 오류로,
+   * 실행 중에 코드가 정해진 문제의 안내(대시보드 응답, 곡 추가 결과). 그 코드에 드는 값이 빠졌으면 문장으로 변환하지 않고 알 수 없는 오류로,
    * 빠진 이름은 missing으로 넘긴다(봇은 로그에 남기고, 화면은 그대로 보인다)
    */
   function noticeFor(code: Code, params: Params = {}, look: LinkLook = plain, missing?: (names: string[]) => void): Notice {

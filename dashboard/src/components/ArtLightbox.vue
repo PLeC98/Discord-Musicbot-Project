@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 앨범아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
+  <!-- 앨범 아트 크게 보기. 어두운 오버레이 위라 글은 모드와 상관없이 흰색 -->
   <Teleport to="body">
     <DialogTransition>
       <div v-if="open && track?.thumbnail" class="fixed inset-0 z-300 bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 cursor-zoom-out" role="dialog" aria-modal="true" :aria-label="T.albumArt(songTitle(track.title))" @click="open = false">
@@ -46,11 +46,13 @@ const UPSCALE_MAX = 1.5;
 const size = ref<{ w: number; h: number } | null>(null);
 watch(large, () => (size.value = null));
 function loaded(e: Event) {
-  if (noteArt(e, props.track?.thumbnail) !== "ok") return;
+  const result = noteArt(e, props.track?.thumbnail);
+  if (result === "broken") open.value = false;
+  if (result !== "ok") return;
   const img = e.target as HTMLImageElement;
   size.value = { w: img.naturalWidth, h: img.naturalHeight };
 }
-// 큰 이미지가 없으면 다음 크기로, 지금 썸네일도 못 불러오면 보일 것이 없어 닫는다
+// 큰 이미지가 없으면 다음 크기로, 현재 썸네일도 못 불러오거나 사라진 영상이면 표시할 이미지가 없어 닫는다
 function failed(e: Event) {
   if (noteArt(e, props.track?.thumbnail) === "broken") open.value = false;
 }

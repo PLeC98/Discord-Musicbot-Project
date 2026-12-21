@@ -44,12 +44,12 @@ const props = defineProps<{ weekHours: number[] }>();
 
 /** 농도 단계(0은 빈 칸) */
 const LEVELS = [0, 1, 2, 3, 4] as const;
-// 단계마다 강조색을 섞는 비율(%). 빈칸은 바탕보다 한 단계 밝은 색
+// 단계마다 강조색을 섞는 비율(%). 빈칸은 배경보다 한 단계 밝은 색
 const MIX = [0, 28, 48, 70, 92];
 const colorOf = (level: number) => (level === 0 ? "var(--md-surface-container-highest)" : `color-mix(in oklab, var(--md-primary) ${MIX[level]}%, var(--md-surface-container-highest))`);
 
 const peak = computed(() => Math.max(0, ...props.weekHours));
-// 가장 많은 칸 대비 몫으로 단계를 정한다(기록이 있는 칸은 최소 1)
+// 가장 많은 칸 대비 비율로 단계를 정한다(기록이 있는 칸은 최소 1)
 const levelOf = (ms: number) => (ms <= 0 || peak.value <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((ms / peak.value) * 4))));
 
 const rows = computed(() =>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 언어 폴더(locales/<언어>/)는 진입점으로만 import한다. 밖에서 직접 import하거나 모듈 맨 위에 문구표를 꺼내 두면 언어 선택을 건너뛰어 늘 한 언어가 된다.
-// 층 지킴: 누가 보는지 모르는 층은 언어를 고르지 않고 코드와 값만 낸다(로그 언어로 그리는 로그는 된다)
+// 층 지킴: 누가 보는지 모르는 층은 언어를 고르지 않고 코드와 값만 낸다(로그 언어로 변환하는 로그는 된다)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -56,7 +56,7 @@ function allowed(file: string, dir: string): boolean {
   // 같은 언어의 봇 문구가 규칙 문구(소스 이름 등)를 쓴다
   if (part === "rules" && file.startsWith(`locales/${tag}/bot/`)) return true;
   if (part === "screen" && ["test/dashboard/emoji-list.test.ts", "test/dashboard/twemoji-font.test.ts"].includes(file)) return true;
-  // 그 언어의 문구표 테스트, 문구 번들 자체를 시험하는 테스트
+  // 그 언어의 문구표 테스트, 문구 번들 자체의 테스트
   if (file.startsWith(`test/ui/text/${tag}/`) || /^test\/ui\/text\/[^/]+\.test\.ts$/.test(file)) return true;
   if (file.startsWith(`test/rules/text/${tag}/`) || /^test\/rules\/text\/[^/]+\.test\.ts$/.test(file)) return true;
   return NOT_YET.has(file);

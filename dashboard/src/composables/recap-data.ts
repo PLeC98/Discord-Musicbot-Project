@@ -104,7 +104,7 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
 
   const opened = computed(() => Boolean(data.value?.recording && data.value.recap.opened));
   const chapters = computed(() => (opened.value ? (data.value?.recap.chapters ?? []) : []));
-  // 비교한 지난 기간의 이름. 끝나지 않은 기간은 지난 기간의 같은 날까지와 비교한다
+  // 비교한 이전 기간의 이름. 끝나지 않은 기간은 이전 기간의 같은 날까지와 비교한다
   const beforeName = computed(() => (data.value?.ongoing ? text.bot.recapCards.beforeSoFar : text.bot.recapCards.before)[period.value?.kind ?? "month"] ?? "");
   /** 소리 구간 주소(줄 키마다). 없으면 그 곡은 소리 없이 */
   const clipUrl = (key: string | null | undefined) => {
@@ -112,11 +112,5 @@ export function useRecapData(scope: "guild" | "me", guildId: string | null, init
     return token ? `/api/me/listening/clip/${token}` : null;
   };
 
-  // 이 리캡의 카드 이미지(공유용). 리캡과 같은 기간
-  const cardUrl = computed(() => {
-    const params = new URLSearchParams({ period: periodKey.value });
-    return `${scope === "me" ? "/api/me/listening/recap/card" : `/api/guilds/${guildId ?? ""}/listening/recap/card`}?${params.toString()}`;
-  });
-
-  return { kind, periodKey, choices, period, pickKind, data, loading, loadError, load, opened, chapters, beforeName, clipUrl, cardUrl };
+  return { kind, periodKey, choices, period, pickKind, data, loading, loadError, load, opened, chapters, beforeName, clipUrl };
 }

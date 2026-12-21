@@ -98,7 +98,7 @@ async function send(route: string, file: Buffer) {
   const { json } = await preview(file);
   return fetch(`${base}/${route}${route.includes("?") ? "&" : "?"}token=${json.token}`, { method: "POST" });
 }
-// 행의 문제와 경고는 로그 언어로 그려 비교한다(화면은 그 사람의 언어로 그린다)
+// 행의 문제와 경고는 로그 언어로 변환해 비교한다(화면은 해당 사용자의 언어로 변환한다)
 const rowsOf = (json: { rows: Row[] }) => Object.fromEntries(json.rows.map((one) => [one.item, { ...one, problems: one.problems.map(logRuleLine), warnings: one.warnings.map(logRuleLine) }]));
 const settingsOf = (file: Buffer) =>
   JSON.parse(

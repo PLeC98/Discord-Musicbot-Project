@@ -13,7 +13,7 @@ import logger from "../infra/log/logger.ts";
 import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "track" });
 
-/** 태그를 곡에 반영한다. 바뀐 필드 이름을 돌려준다(쓰지 않는 곡이거나 바뀐 것이 없으면 빈 배열) */
+/** 태그를 곡에 반영한다. 바뀐 필드 이름을 반환한다(쓰지 않는 곡이거나 바뀐 것이 없으면 빈 배열) */
 function applyTags(track: Pick<TrackInfo, "title" | "artist" | "album" | "requestKey" | "audioUrl" | "audioFoundBy"> & Partial<TrackInfo>, tags: TagInfo): string[] {
   if (!takesTags(track)) return [];
   const patch = tagPatch(track, tags);

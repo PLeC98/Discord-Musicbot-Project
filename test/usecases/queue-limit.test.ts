@@ -68,7 +68,7 @@ test("넘치는 곡은 빼고, 몇 곡을 뺐는지 결과와 안내에 담는�
   assert.match(notices[0], /5개의 곡을 넣지 못했어요\. \(최대 30곡\)/);
 });
 
-test("대기열이 가득 차 한 곡도 못 넣으면 실패로 돌려준다", async () => {
+test("대기열이 가득 차 한 곡도 못 넣으면 실패로 반환한다", async () => {
   const { player, add, notices } = setup({ max: 30, queued: 30 });
   const result = await add([t("x")]);
 

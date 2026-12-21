@@ -14,7 +14,7 @@ const kinds: Record<SnapshotKind, string> = { daily: "일일 백업", "before-im
 /** 스냅샷에 담는 DB. desc: 복원 창의 줄 설명 */
 const dbs: Record<SnapshotDb, { label: string; desc: string }> = {
   settings: { label: "설정", desc: "봇 설정, 서버별 설정, API 키와 쿠키" },
-  users: { label: "사용자 데이터", desc: "개인 언어, 개인 청취 기록 설정" },
+  users: { label: "사용자 데이터", desc: "개인 언어, 개인 청취 기록 설정, 서버 순서와 폴더" },
   listening: { label: "청취 기록", desc: "서버 기록과 개인 기록. 이 시점 이후에 쌓인 기록은 사라져요" },
 };
 /** 묶음에 설정만 있는 스냅샷(사용자 데이터, 청취 기록을 함께 뜨기 전의 것) */

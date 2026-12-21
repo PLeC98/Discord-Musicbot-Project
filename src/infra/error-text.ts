@@ -16,7 +16,7 @@ function codeOf(error: unknown): string | number | undefined {
 /**
  * 기다려도 응답이 오지 않아 끊은 오류다(무응답, 응답 헤더 시간 초과). 이름이 TimeoutError라 실패 범위, 종류를 AbortSignal.timeout과 같게 네트워크 탓으로 본다.
  * 일반 Error에 name만 붙인다(DOMException은 code를 덮어쓰면 예외가 난다). extra는 함께 붙일 필드(code 등)다.
- * 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다
+ * 메시지는 로그 언어로 변환한 글이고 디스크립터(logText)를 함께 갖는다
  */
 function timeoutError(message: LogText, extra: object = {}) {
   return Object.assign(logTextError(message), { name: "TimeoutError" }, extra);
@@ -24,7 +24,7 @@ function timeoutError(message: LogText, extra: object = {}) {
 
 /**
  * 화면 번들이 닿는 모듈과 기반 층(rules를 import할 수 없다)의 예외. 문구의 진입점을 import할 수 없어 글 대신 규칙 문제를 갖고 메시지는 코드다.
- * 그 문제는 로그가 로그 언어로, 화면이 보는 사람의 언어로 그린다
+ * 그 문제는 로그가 로그 언어로, 화면이 보는 사람의 언어로 변환한다
  */
 function problemError(code: string, problem: RuleProblem) {
   return Object.assign(new Error(code), { code, problem });
@@ -37,7 +37,7 @@ const SUMMARY_MAX = 300;
 /**
  * 오류 글을 정하는 사실(언어와 상관없이). 메시지가 없으면 무슨 오류인지 알 수 있는 다음 것으로: 이름, 코드 → 예외를 던진 자리(스택 첫 줄) → 객체의 내용(줄여서) → 값 그대로.
  * message: 메시지(바깥 글이거나 만든 쪽의 글), thrown: 오류가 아닌 값을 던진 경우, at, unknown의 name은 이름만으로는 알 수 없는 이름(없으면 null).
- * 글은 쓰는 쪽이 그린다(화면은 규칙 문제로, 로그는 로그 언어로). 워커는 이것을 메인으로 보낸다
+ * 글은 쓰는 쪽이 변환한다(화면은 규칙 문제로, 로그는 로그 언어로). 워커는 이것을 메인으로 보낸다
  */
 type ErrorFacts = { kind: "message"; message: string } | { kind: "thrown"; value: string } | { kind: "name"; name: string } | { kind: "code"; code: string | number } | { kind: "at"; name: string | null; at: string } | { kind: "summary"; summary: string } | { kind: "unknown"; name: string | null };
 
@@ -62,7 +62,7 @@ function objectFacts(error: object): ErrorFacts {
 
 /**
  * 오류 글. 메시지가 없으면 언어와 상관없는 사실 그대로(던진 값, 코드, 이름과 던진 자리).
- * 그 사실을 문장으로 표시하려면 화면은 규칙 문제(rules/error-kind의 errorProblem), 로그는 로그 문구(rules/text의 errorText)로 그린다
+ * 그 사실을 문장으로 표시하려면 화면은 규칙 문제(rules/error-kind의 errorProblem), 로그는 로그 문구(rules/text의 errorText)로 변환한다
  */
 function messageOf(error: unknown): string {
   const facts = errorFacts(error);

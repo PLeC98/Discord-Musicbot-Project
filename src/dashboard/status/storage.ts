@@ -49,7 +49,7 @@ function measure(): StorageView {
 
 let last: StorageView | null = null;
 
-/** 구간마다 잰다. 끊는 함수를 돌려준다 */
+/** 구간마다 잰다. 끊는 함수를 반환한다 */
 function watchStorage() {
   return onWindow(() => {
     last = measure();

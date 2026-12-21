@@ -10,6 +10,8 @@ import { z } from "zod";
 import { MAX_COUNT } from "../rules/more-choices.ts";
 import { RETENTIONS, isIncognitoMinutes } from "../rules/listening.ts";
 import { HISTORY_RANGES } from "../rules/local-clock.ts";
+import { RECAP_CADENCES } from "../rules/recap-announce.ts";
+import { checkLayout, type GuildLayout } from "../rules/guild-layout.ts";
 import { QUEUE_WINDOW_MAX } from "./contract/player.ts";
 import { HISTORY_PICK_MAX, HISTORY_QUERY_MAX, SEARCH_MAX_LEN } from "../rules/limits.ts";
 import { isCode, type Code } from "../rules/problems.ts";
@@ -142,6 +144,8 @@ function settingsPatch({ min, max }: { min: number; max: number }) {
 const ToggleBody = z.object({ on: z.boolean({ error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 
 /** 개인 언어 저장(PUT /api/me/language)의 본문 { language }. 언어 태그이거나 "auto". 쓸 수 있는 언어인지는 라우트에서 검사한다 */
+// 서버 배치 저장(PUT /api/me/guild-layout). rev: 화면이 마지막으로 받은 배치의 rev. 모양과 상한은 규칙의 checkLayout
+const GuildLayoutBody = z.custom<GuildLayout>((value) => checkLayout(value) !== null, { error: "bad-request" satisfies Code }).transform((value) => checkLayout(value)!);
 const MyLanguageBody = z.object({ language: z.union([z.literal("auto"), z.enum(KNOWN_TAGS)], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 운영자의 대행 삭제(POST /api/admin/users/lookup, /erase) { userId }. 디스코드 사용자 id(17 ~ 20자리 숫자 글자) */
 const UserEraseBody = z.object({ userId: z.string({ error: "user-id-invalid" satisfies Code }).regex(/^\d{17,20}$/, { error: "user-id-invalid" satisfies Code }) }, { error: "bad-request" satisfies Code });
@@ -166,6 +170,8 @@ const HistoryDeleteBody = z.union(
   { error: "bad-request" satisfies Code },
 );
 /** 기록 보관 기간 저장(내 기록, 서버 기록) { months }. 13, 25개월이나 null(무기한) */
+/** 리캡 알림 주기 저장(서버의 공지 주기, 내 대시보드 알림 주기)의 요청 본문 */
+const RecapAnnounceBody = z.object({ cadence: z.enum(RECAP_CADENCES, { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 const RetentionBody = z.object({ months: z.union([z.literal(RETENTIONS[0]), z.literal(RETENTIONS[1]), z.null()], { error: "bad-request" satisfies Code }) }, { error: "bad-request" satisfies Code });
 /** 통계의 시간대 저장(내 통계, 서버 통계)의 본문 { timeZone }. IANA 이름이거나 null(봇 시스템의 시간대). 모양만 본다 */
 const TimeZoneBody = z.object(
@@ -283,6 +289,7 @@ const ResetBody = z.discriminatedUnion(
 
 export {
   parse,
+  RecapAnnounceBody,
   RetentionBody,
   IncognitoBody,
   HistoryDeleteBody,
@@ -315,6 +322,7 @@ export {
   ResetBody,
   UserEraseBody,
   MyLanguageBody,
+  GuildLayoutBody,
   MyListeningBody,
   TimeZoneBody,
   QUERY_MAX_LEN,

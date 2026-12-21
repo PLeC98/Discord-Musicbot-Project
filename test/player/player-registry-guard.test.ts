@@ -83,7 +83,7 @@ function makePlayer(current: { title: string; duration: number } | null = { titl
       async play() {},
       async updateVoiceStatus() {},
       audioPlayer: { stop() {} },
-      // 진짜 dispose처럼 원인을 글로 그려 버린 단계로 옮기고 알린다(레지스트리는 알림을 듣고 뺀다)
+      // 진짜 dispose처럼 원인을 글로 변환하고, 버린 단계로 옮기고 알린다(레지스트리는 알림을 듣고 뺀다)
       async dispose({ reason }: { reason: string | LogText }) {
         if (this.lifecycle.disposed) return;
         const text = asText(reason);

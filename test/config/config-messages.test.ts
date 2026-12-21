@@ -3,7 +3,7 @@
 
 // src/config/schema: 설정 문서 검사 문구를 고정한다(zod 스키마).
 //
-// 문구는 무엇을 고쳐야 하는지까지 알려 주므로 한 글자도 바뀌면 안 된다. 입력마다 나오는 문구 목록을 순서까지 적었다(검사는 규칙 문제를 내고, 여기서는 로그 언어로 그려 비교한다).
+// 문구는 무엇을 고쳐야 하는지까지 알려 주므로 한 글자도 바뀌면 안 된다. 입력마다 나오는 문구 목록을 순서까지 적었다(검사는 규칙 문제를 내고, 여기서는 로그 언어로 변환해 비교한다).
 // 여러 문제가 겹치면 필드 검사가 먼저, 교차 검사(이름, 필드끼리 비교)가 뒤에 나온다. 틀린 문서를 읽었을 때 어떻게 도는지는 아래 셋째 그룹이 본다.
 
 import { test, after } from "node:test";
@@ -405,7 +405,7 @@ test("상태 문서도 처음부터 검사에 걸리면 알리고 문구 없이 
   assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   interval은 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")));
 });
 
-test("AI 문서는 검사에 걸리면 끈 채로 돌려준다", () => {
+test("AI 문서는 검사에 걸리면 끈 채로 반환한다", () => {
   useDocument("ai", { provider: "custom" });
   assert.equal(aiConfig.ai().enabled, false);
 });

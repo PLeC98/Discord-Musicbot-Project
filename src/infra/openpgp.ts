@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import type { RuleCode, RuleParams } from "../rules/rule-problem.ts";
 import { problemError } from "./error-text.ts";
 
-// 이유는 규칙 문제(problem 필드, 문장은 받는 쪽이 그린다)
+// 이유는 규칙 문제(problem 필드, 문장은 받는 쪽이 변환한다)
 const bad = (why: RuleCode, params?: RuleParams) => problemError("BAD_SIGNATURE", { code: "pgp-failed", cause: { code: why, ...(params ? { params } : {}) } });
 
 const TAG = { signature: 2, publicKey: 6 } as const;
@@ -100,7 +100,7 @@ function fingerprintOf(body: Buffer) {
   return crypto.createHash("sha1").update(head).update(body).digest("hex").toUpperCase();
 }
 
-/** armored 공개 키에서 첫 공개 키 패킷(v4 RSA)을 읽고, 그 지문이 fingerprint(공백 무시)와 같을 때만 돌려준다 */
+/** armored 공개 키에서 첫 공개 키 패킷(v4 RSA)을 읽고, 그 지문이 fingerprint(공백 무시)와 같을 때만 반환한다 */
 function pinnedKey(armored: string, fingerprint: string): PinnedKey {
   const want = fingerprint.replace(/\s/g, "").toUpperCase();
   const packet = packetsOf(dearmor(armored)).find((one) => one.tag === TAG.publicKey);

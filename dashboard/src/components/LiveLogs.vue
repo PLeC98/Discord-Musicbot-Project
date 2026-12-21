@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 실시간 로그 탭. 창은 바탕화면 아래 끝까지 채우고(재생 바는 그 위에 겹친다. 바깥 아래 여백의 재생 바 몫은 음수 여백으로 돌려줘 페이지가 스크롤되지 않게),
+  <!-- 실시간 로그 탭. 창은 바탕화면 아래 끝까지 채우고(재생 바는 그 위에 겹친다. 바깥 아래 여백의 재생 바에 해당하는 부분은 음수 여백으로 상쇄해 페이지가 스크롤되지 않게),
        로그 영역이 남는 높이를 다 쓰고 그 안에서만 스크롤된다. 아래 여백은 창 여백 + (재생 바 - 바깥 틈): 창 아래 끝이 바탕화면 끝에서 바깥 틈만큼 위라, 로그 영역이 재생 바 위 끝에서 창 여백만큼 떨어진다.
        휴대폰도 같다 -->
   <section class="@container/card pane rounded-(--r-window) p-(--pad-window) pb-[calc(var(--pad-window)+max(0px,var(--player)-var(--gap-out)))] -mb-(--player) flex flex-col gap-3 h-[calc(var(--desk-h)-var(--gap-out)*2)]">
@@ -10,7 +10,7 @@
       <!-- 연결 상태와 줄 수. 줄 수는 필터, 검색과 상관없이 들고 있는 줄 전부(검색된 수는 검색 입력란 안에) -->
       <template #badge>
         <span class="flex items-center gap-1.5 text-xs text-on-surface-variant shrink-0"
-          ><span class="size-2 rounded-full" :class="connected ? 'bg-(--ok-ink)' : 'bg-outline'" :aria-label="connected ? T.connected : T.disconnected" v-tooltip="connected ? T.connected : T.disconnected"></span><template v-if="!connected">{{ T.disconnected }} ·</template> <span class="nums text-on-surface">{{ T.lines(lineCount) }}</span></span
+          ><span class="size-2 rounded-full" :class="connected ? 'bg-(--ok-ink)' : 'bg-outline'" :aria-label="connected ? T.connected : T.disconnected" v-tooltip="connected ? T.connected : T.disconnected"></span><template v-if="!connected && !connecting">{{ T.disconnected }} ·</template> <span class="nums text-on-surface">{{ T.lines(lineCount) }}</span></span
         >
       </template>
       <template #actions>
@@ -63,10 +63,12 @@
       </span>
     </div>
 
-    <!-- 로그 영역. 바탕은 드롭다운 목록과 겹치지 않는 면(--log-pane).
+    <!-- 로그 영역. 배경은 드롭다운 목록과 겹치지 않는 면(--log-pane).
          넘치면 오른쪽 안쪽 여백을 3px 줄여 스크롤바와 글 사이가 왼쪽 여백과 같게 하고, 둥근 모서리 끝은 스크롤바 트랙을 비운다 -->
     <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto [overflow-anchor:none] rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
-      <p v-if="shown.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ logs.length ? text.common.noMatch : T.empty }}</p>
+      <!-- 처음 연결하는 동안은 끊김, 로그 없음 대신 로딩 인디케이터 -->
+      <div v-if="connecting && !logs.length" class="h-full flex items-center justify-center"><LoadingIndicator v-if="waitShown" /></div>
+      <p v-else-if="shown.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ logs.length ? text.common.noMatch : T.empty }}</p>
       <!-- 줄은 한 번 그리면 검색어를 바꿀 때까지 다시 비교하지 않는다(v-memo). 화면 밖 줄은 그리기를 건너뛴다(높이는 한 줄 25px로 짐작) -->
       <div v-for="entry in shown" :key="entry.key" v-memo="[entry.key, term]" class="[content-visibility:auto] [contain-intrinsic-size:auto_25px] border-b border-outline-variant/20 last:border-b-0">
         <!-- 표시 줄: 받지 못한 줄, 봇 재시작. 필터와 상관없이 늘 보인다 -->
@@ -99,6 +101,8 @@ import LiveLogsActions from "./LiveLogsActions.vue";
 import { loaded as tunablesLoaded, saved as savedTunables } from "../composables/tunables.ts";
 import FilterButton from "./FilterButton.vue";
 import Icon from "./BaseIcon.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { useOverflowing } from "../composables/overflowing.ts";
 import { FILTER_CHIP, FILTER_CHIP_OFF, FILTER_CHIP_ON } from "../utils/filter-chip.ts";
 import { SEARCH_FIELD } from "../utils/field.ts";
@@ -111,14 +115,17 @@ import { formatClock } from "../utils/locale.ts";
 import { text } from "../text/index.ts";
 const T = text.logs;
 
-/** active: 이 탭이 보이는가(숨어 있는 동안은 스크롤할 수 없어 돌아왔을 때 맨 아래로 맞춘다). serverLevel: 봇의 LOG_LEVEL(처음 켜 둘 레벨) */
-const props = defineProps<{ logs: LogRow[]; connected: boolean; serverLevel?: string; active: boolean }>();
+/** active: 이 탭이 보이는가(숨어 있는 동안은 스크롤할 수 없어 돌아왔을 때 맨 아래로 맞춘다). serverLevel: 봇의 LOG_LEVEL(처음 켜 둘 레벨).
+    connecting: 연결을 열고 첫 응답을 기다린다(아직 끊긴 것이 아니다) */
+const props = defineProps<{ logs: LogRow[]; connected: boolean; connecting: boolean; serverLevel?: string; active: boolean }>();
+// 줄이 오면 표시를 곧바로 내린다(최소 표시 시간을 두지 않는다. 자동 스크롤이 받은 줄을 바로 따라가야 한다)
+const { shown: waitShown } = useDelayedBusy(() => props.connecting && !props.logs.length);
 const emit = defineEmits<{ clear: [] }>();
 
 // ── 레벨 ──
 
-// 처음 켜 둘 레벨은 봇의 기록 수준(LOG_LEVEL) 이상이고, 선택한 것은 기억하지 않는다. 봇이 debug를 안 보내면 그 칩은 꺼진 채로 시작한다.
-// 기록 수준은 설정 창이 읽은 운영 설정값, 그 전에는 봇 상태의 값이다. 낮추면 새로 포함되는 레벨의 칩을 켜고, 올리면 칩은 그대로 둔다
+// 처음 켜 둘 레벨은 봇의 기록 레벨(LOG_LEVEL) 이상이고, 선택한 것은 기억하지 않는다. 봇이 debug를 안 보내면 그 칩은 꺼진 채로 시작한다.
+// 기록 레벨은 설정 창이 읽은 운영 설정값, 그 전에는 봇 상태의 값이다. 낮추면 새로 포함되는 레벨의 칩을 켜고, 올리면 칩은 그대로 둔다
 const levelsOn = ref(new Set<LevelName>(["info", "warn", "error", "fatal"]));
 // 처음 켠 레벨(필터 시트의 초기화, 바꾼 필터 수의 기준)
 const baseLevels = ref(new Set<LevelName>(["info", "warn", "error", "fatal"]));

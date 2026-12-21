@@ -41,7 +41,7 @@ function checkedStatus(): StatusConfig {
 // 맞는 설정이 한 번도 없었을 때. 문구가 없으니 활동을 걸지 않는다
 const EMPTY: StatusConfig = { messages: [] };
 
-/** 활동 문구 설정. 틀리면 알리고 직전에 맞던 설정을, 그것도 없으면 빈 설정을 돌려준다 */
+/** 활동 문구 설정. 틀리면 알리고 직전에 맞던 설정을, 그것도 없으면 빈 설정을 반환한다 */
 function status(): StatusConfig {
   try {
     lastGood = checkedStatus();

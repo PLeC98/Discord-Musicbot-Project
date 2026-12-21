@@ -158,11 +158,11 @@ test("닫으면 받는 중인 세그먼트(미리 받는 것까지)를 끊는다
   assert.equal(signals.length, 2, "끊긴 뒤 다시 받지 않는다");
 });
 
-// ── 스트림 세그먼트(출처가 Readable을 돌려준다) ──
+// ── 스트림 세그먼트(출처가 Readable을 반환한다) ──
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-// 순서대로 꺼내는 출처. 세그먼트마다 무엇을 돌려줄지 parts가 정한다
+// 순서대로 꺼내는 출처. 세그먼트마다 무엇을 반환할지 parts가 정한다
 function sourceOf(parts: Array<() => Buffer | Readable | Promise<Buffer | Readable>>, extra: Partial<FragmentSource<number>> = {}) {
   let given = 0;
   const source: FragmentSource<number> = {

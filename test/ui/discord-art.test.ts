@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/ui/discord-art.ts: 디스코드에 거는 큰 앨범아트
+// src/ui/discord-art.ts: 디스코드에 거는 큰 앨범 아트
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,7 +37,7 @@ test("유튜브가 아니면 묻지 않고 rules/track-art의 큰 것(사운드�
   assert.equal(urlOf(null), null);
 });
 
-test("artFor: 곡 앨범아트 주소가 있으면 그 큰 것, 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부로, 모르면 null", async (t) => {
+test("artFor: 곡 앨범 아트 주소가 있으면 그 큰 것, 직접 링크 곡은 찾아 둔 파일 태그 앨범 아트를 첨부로, 모르면 null", async (t) => {
   _internals.useHead(async () => ({ ok: true, status: 200 }));
   assert.deepEqual(await artFor({ thumbnail: yt("artforvideo") }), { url: yt("artforvideo", "maxresdefault") });
   const url = "https://files.test/artfor.mp3";

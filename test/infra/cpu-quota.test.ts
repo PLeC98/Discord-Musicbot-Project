@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpuQuota } from "../../src/infra/cpu-quota.ts";
 
-// 파일 경로마다 정해 둔 내용을 돌려주는 가짜 읽기 함수. 없는 파일은 ENOENT를 던진다
+// 파일 경로마다 정해 둔 내용을 반환하는 가짜 읽기 함수. 없는 파일은 ENOENT를 던진다
 const reader = (files: Record<string, string>) => (file: string) => {
   const text = files[file];
   if (text === undefined) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });

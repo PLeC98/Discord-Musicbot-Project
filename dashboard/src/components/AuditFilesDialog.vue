@@ -6,7 +6,16 @@
   <BaseDialog :open="open" width="md" :aria-labelledby="titleId" @close="emit('close')">
     <h3 :id="titleId" class="text-xl font-round font-semibold mb-2">{{ T.title }}</h3>
     <p class="text-sm text-on-surface-variant mb-4">{{ T.desc }}</p>
-    <p v-if="loading" class="text-sm text-on-surface-variant py-6 text-center">{{ text.logs.files.loading }}</p>
+    <!-- 읽는 동안: 파일 줄의 뼈대 -->
+    <div v-if="loading || skeletonShown" class="flex flex-col min-h-36 -mx-2" role="progressbar" :aria-label="text.common.loading">
+      <template v-if="skeletonShown">
+        <div v-for="i in 3" :key="i" class="flex items-center gap-3 min-h-12 px-2">
+          <span class="flex-1 flex flex-col gap-1.5"><span class="bone h-3.5 w-48 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3 w-32 rounded-full" :style="{ '--i': i - 0.5 }"></span></span>
+          <span class="bone h-8 w-24 rounded-full" :style="{ '--i': i }"></span>
+        </div>
+      </template>
+    </div>
+    <p v-else-if="failed" class="text-sm text-error py-6 text-center">{{ T.loadFailed }}</p>
     <p v-else-if="!files.length" class="text-sm text-on-surface-variant py-6 text-center">{{ T.empty }}</p>
     <ul v-else class="flex flex-col max-h-[50vh] overflow-y-auto -mx-2">
       <li v-for="one in files" :key="one.name" class="flex items-center gap-3 min-h-12 px-2 rounded-(--r-row)">
@@ -29,6 +38,7 @@ import axios from "axios";
 import BaseDialog from "./BaseDialog.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { formatBytes } from "../../../src/ui/format.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import type { AuditFileList } from "../../../src/dashboard/contract/log-files.ts";
@@ -41,6 +51,8 @@ const emit = defineEmits<{ close: [] }>();
 const titleId = useId();
 const files = ref<AuditFileList["files"]>([]);
 const loading = ref(false);
+const failed = ref(false);
+const { shown: skeletonShown } = useDelayedBusy(loading);
 
 const downloadOf = (name: string) => `${BASE}/file/download?${new URLSearchParams({ name })}`;
 const kindOf = (name: string) => (name.startsWith("erasures-") ? T.erasures : T.access);
@@ -52,7 +64,9 @@ watch(
     loading.value = true;
     try {
       files.value = (await axios.get<AuditFileList>(`${BASE}/files`)).data.files;
+      failed.value = false;
     } catch (error) {
+      failed.value = true;
       notifyProblem(error, T.loadFailed);
     } finally {
       loading.value = false;

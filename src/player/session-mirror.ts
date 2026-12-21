@@ -239,7 +239,7 @@ class SessionPersistence {
     }
   }
 
-  /** 세션 행을 곧바로 쓴다. saveNow와 같고 Promise를 돌려준다: 기다리는 곳(종료, bestEffort)과 테스트가 차례를 끼우는 곳이 쓴다 */
+  /** 세션 행을 곧바로 쓴다. saveNow와 같고 Promise를 반환한다: 기다리는 곳(종료, bestEffort)과 테스트가 차례를 끼우는 곳이 쓴다 */
   async save(reason: string) {
     this.saveNow(reason);
   }
@@ -312,7 +312,7 @@ class SessionPersistence {
   }
 
   /**
-   * 저장한 세션을 복원해 이어 튼다. 돌려주는 것: restored 이어 틂, parked 열지 못해 그 곡에서 일시정지해 둠, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
+   * 저장한 세션을 복원해 이어 튼다. 반환하는 것: restored 이어 틂, parked 열지 못해 그 곡에서 일시정지해 둠, failed 틀 곡을 열지 못함(남은 곡은 대기열에), empty 틀 곡이 없음.
    * announce를 끄면 텍스트 채널에 복원했다고 알리지 않고, 연달아 실패해 멈춘 것도 알리지 않는다(/join이 명령 응답으로 말한다)
    */
   async restoreSession(record: RestoredSession | null | undefined, { announce = true }: { announce?: boolean } = {}): Promise<"restored" | "parked" | "failed" | "empty"> {
@@ -387,7 +387,7 @@ class SessionPersistence {
     if (!finished || player.loop === "track") return;
     trackState.retire(player, finished, { requeue: player.loop === "queue" });
     if (player.queue.length === 0 && autoplayGenre(player.autoplay)) {
-      // pickAutoplayTrack이 실패를 error로 남기고 null을 돌려준다. 여기서는 예외를 던지지 않게만 한다
+      // pickAutoplayTrack이 실패를 error로 남기고 null을 반환한다. 여기서는 예외를 던지지 않게만 한다
       const picked = await player.pickAutoplayTrack().catch(() => null);
       if (picked) trackState.enqueue(player, [picked]);
     }

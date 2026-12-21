@@ -9,19 +9,19 @@
     <NoticeBox v-if="!player.botInVoice && !player.userInVoice" variant="gate" icon="headset_off" icon-class="text-on-surface-variant"
       ><span>{{ noticeText("must-be-in-voice").title }} {{ noticeText("must-be-in-voice").body }}</span></NoticeBox
     >
-    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 바탕만 입력란으로 바뀐다(커지거나 이동하지 않는다) -->
+    <!-- 봇 부르기와 곡 추가 입력란은 같은 영역(48px)이다. 봇이 들어오면 영역은 그대로 두고 모서리와 배경만 입력란으로 바뀐다(커지거나 이동하지 않는다) -->
     <template v-else-if="!player.botInVoice || (player.hasPlayer && player.canAdd)">
       <!-- 입력란은 모서리를 높이의 절반(24px)으로 직접 적는다 -->
       <div class="h-12 overflow-hidden [transition:border-radius_250ms_var(--ease-effects),background-color_350ms_var(--ease-effects),box-shadow_250ms_var(--ease-effects)]" :class="calling && !isPhone ? 'rounded-(--r-inner) bg-surface-container-high' : 'rounded-[1.5rem] bg-surface-container-highest focus-within:shadow-[0_0_0_2px_var(--md-primary),0_0_18px_2px_color-mix(in_oklab,var(--md-primary)_40%,transparent)]'">
         <Transition mode="out-in" enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity effects" leave-active-class="transition-opacity effects-fast">
-          <button v-if="calling && isPhone" key="bar" type="button" class="tap state-layer size-full px-4 flex items-center justify-center gap-2 text-primary text-body font-semibold cursor-pointer disabled:text-on-surface/38 disabled:cursor-not-allowed" :disabled="joining" @click="joinBot">
-            <Icon :name="joining ? 'progress_activity' : 'waving_hand'" :size="24" class="shrink-0" :class="joining ? 'animate-spin' : ''" /><span class="truncate">{{ joining ? T.joining : T.joinBotToVoice }}</span>
+          <button v-if="calling && isPhone" key="bar" type="button" class="tap state-layer size-full px-4 flex items-center justify-center gap-2 text-primary text-body font-semibold cursor-pointer" :aria-busy="joining || undefined" :aria-disabled="joining || undefined" @click="joinBot">
+            <LoadingIndicator v-if="joinShown" :size="24" tone="current" :label="null" class="shrink-0" /><Icon v-else name="waving_hand" :size="24" class="shrink-0" /><span class="truncate">{{ T.joinBotToVoice }}</span>
           </button>
           <div v-else-if="calling" key="note" class="h-full flex items-center justify-between gap-3 pl-4 pr-1 text-sm">
             <span class="flex items-center gap-3 min-w-0"
               ><Icon name="waving_hand" :size="24" class="shrink-0 text-primary" /><span class="truncate">{{ noticeText("bot-not-in-voice").title }}</span></span
             >
-            <BaseButton type="button" variant="text" class="shrink-0" :disabled="joining" @click="joinBot"><Icon :name="joining ? 'progress_activity' : 'login'" :size="20" :class="joining ? 'animate-spin' : ''" />{{ joining ? T.joining : T.joinBot }}</BaseButton>
+            <BaseButton type="button" variant="text" class="shrink-0" :loading="joining" @click="joinBot"><Icon name="login" :size="20" />{{ T.joinBot }}</BaseButton>
           </div>
           <div v-else key="input" class="h-full flex items-center gap-1 pl-3 pr-1">
             <Icon name="search" :size="24" class="text-on-surface-variant shrink-0" />
@@ -52,8 +52,8 @@
                   <button type="button" class="tap state-layer h-10 px-3 mr-0.5 flex items-center text-sm font-medium whitespace-nowrap cursor-pointer bg-secondary-container text-on-secondary-container disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="shapeOf(0)" :disabled="busy" @click="send(true)">{{ T.addOne }}</button>
                 </span>
               </Transition>
-              <button type="button" class="tap state-layer size-10 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="[shapeOf(link?.list ? 1 : 0), canFirst && 'mr-0.5']" :disabled="sendOff" :aria-label="T.addSubmit" @click="submit(false)">
-                <Icon :name="adding ? 'progress_activity' : 'arrow_upward'" :size="24" :class="adding && 'animate-spin'" />
+              <button type="button" class="tap state-layer size-10 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38" :class="[shapeOf(link?.list ? 1 : 0), canFirst && 'mr-0.5']" :disabled="sendOff && !adding" :aria-busy="adding || undefined" :aria-label="T.addSubmit" @click="submit(false)">
+                <LoadingIndicator v-if="addShown" :size="24" tone="current" :label="null" /><Icon v-else name="arrow_upward" :size="24" />
               </button>
               <!-- 넣을 자리(DJ만). ↑ 와 이어 붙은 분할 버튼 -->
               <MoreMenu v-if="canFirst" :items="placeItems" :label="T.addPlace" icon="expand_more" :disabled="sendOff" keep-focus :button-class="['tap state-layer h-10 w-7 flex items-center justify-center cursor-pointer bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-on-surface/12 disabled:text-on-surface/38', shapeOf(segments - 1)]" @open="menuOpen = $event" />
@@ -62,7 +62,7 @@
         </Transition>
       </div>
 
-      <!-- 더 넣기. 패널의 바탕이 반투명이라 불투명한 판(pane-menu)을 받친다 -->
+      <!-- 더 넣기. 패널의 배경이 반투명이라 불투명한 레이어(pane-menu)를 받친다 -->
       <Transition name="menu">
         <div v-if="more && player.canAdd" :class="[PANEL, 'z-5 rounded-3xl pane-menu']">
           <PlaylistMore class="mt-0!" :more="more" :queue-total="player.queueTotal ?? player.queue.length" :has-current="Boolean(player.currentTrack)" :queue-max="queueMax" :busy="moreBusy" :added="moreAdded ?? undefined" @add="addMore" @close="more = null" />
@@ -94,7 +94,7 @@
               <span v-if="message.hint" class="text-xs text-on-surface-variant">{{ message.hint }}</span>
               <span v-if="message.codeLine" class="text-xs text-on-surface-variant nums">{{ message.codeLine }}</span>
             </div>
-            <div v-else-if="!results" class="shrink-0 h-14 flex items-center justify-center text-on-surface-variant"><Icon name="progress_activity" :size="24" class="animate-spin" /></div>
+            <div v-else-if="!results" class="shrink-0 h-14 flex items-center justify-center"><LoadingIndicator v-if="searchShown" :size="40" /></div>
             <div v-for="(track, i) in results ?? []" :id="`${listId}-${i}`" :key="track.url" :data-i="i" role="option" :aria-selected="i === active" class="shrink-0 h-14 px-3 flex items-center gap-3 cursor-pointer" :class="i === active && 'bg-on-surface/10'" @mousemove="active = i" @click="pick(i)">
               <TrackArt :track="track" size-class="size-10 rounded-sm" :icon-size="20" />
               <span class="flex-1 min-w-0 flex flex-col">
@@ -125,6 +125,8 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, wat
 import { useMediaQuery, useResizeObserver } from "@vueuse/core";
 import axios from "axios";
 import Icon from "./BaseIcon.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import BaseButton from "./BaseButton.vue";
 import MoreMenu from "./MoreMenu.vue";
 import NoticeBox from "./NoticeBox.vue";
@@ -208,6 +210,7 @@ const results = ref<SearchTrack[] | null>(null);
 const gated = ref(false);
 // 검색이 실패했다. code는 오류 코드(문제 응답의 코드, 응답이 없으면 화면의 코드, 둘 다 아니면 없음), status는 HTTP 상태
 const failure = ref<{ code?: string; status?: number } | null>(null);
+const { shown: searchShown } = useDelayedBusy(() => open.value && !results.value && !failure.value);
 // 고른 결과(처음엔 첫 줄)
 const active = ref(0);
 // 결과 목록과 줄의 id(입력란이 지금 고른 줄을 가리킨다)
@@ -313,12 +316,12 @@ const KEYS: Record<string, Action> = { ArrowDown: "down", ArrowUp: "up", Enter: 
 function onKey(event: KeyboardEvent) {
   // 조합 중에 눌린 키는 입력기가 글자를 끝내는 데 쓰고, 끝낸 뒤 같은 키를 한 번 더 보낸다(크롬, 윈도우 한글 입력기). 그쪽만 받는다
   if (event.isComposing) return;
-  // 넣을 자리 메뉴가 열려 있으면 키는 메뉴 몫이다. Esc는 막지 않아 메뉴가 닫히고(close-layer), 그 밖(Enter 등)은 보내지 않는다
+  // 넣을 자리 메뉴가 열려 있으면 키는 메뉴가 받는다. Esc는 막지 않아 메뉴가 닫히고(close-layer), 그 밖(Enter 등)은 보내지 않는다
   if (menuOpen.value) {
     if (event.key !== "Escape") event.preventDefault();
     return;
   }
-  // Esc는 막아서(preventDefault) 시트, 판이 함께 닫히지 않게 한다(close-layer). 포커스가 풀린 뒤의 Esc는 시트를 접는다
+  // Esc는 막아서(preventDefault) 시트, 레이어가 함께 닫히지 않게 한다(close-layer). 포커스가 풀린 뒤의 Esc는 시트를 접는다
   if (event.key === "Escape") {
     event.preventDefault();
     clear();
@@ -367,6 +370,7 @@ const waiting = ref(false);
 let waitingFirst = false;
 // 보내기가 도는 때
 const adding = computed(() => waiting.value || busy.value);
+const { shown: addShown } = useDelayedBusy(adding);
 const sendOff = computed(() => adding.value || (link.value ? !link.value.url : !query.value.trim()));
 // 이어 넣을 수 있는 재생목록. 서버가 준 상태를 그대로 되돌려 보낸다
 const more = ref<MoreView | null>(null);
@@ -472,6 +476,7 @@ async function addMore(count: number) {
 }
 
 const joining = ref(false);
+const { shown: joinShown } = useDelayedBusy(joining);
 async function joinBot() {
   if (joining.value) return;
   joining.value = true;
@@ -486,11 +491,11 @@ async function joinBot() {
 
 // 넣은 결과
 
-// 넣은 곡 한 줄: 앨범아트, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
+// 넣은 곡 한 줄: 앨범 아트, 곡 이름(한 곡일 때), 나머지 문장(디스코드 추가 안내와 같은 문장)
 type AddedLine = { thumbnail: string | null; name: string | null; rest: string };
 const added = ref<AddedLine | null>(null);
 const showAdded = (line: AddedLine) => (added.value = line);
-// 넣은 첫 곡의 제목, 앨범아트는 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 담아 긴 대기열 끝에 넣은 곡이 없을 수 있다)
+// 넣은 첫 곡의 제목, 앨범 아트는 응답의 요약에서 가져온다(응답의 대기열은 펼쳐 둔 만큼만 담아 긴 대기열 끝에 넣은 곡이 없을 수 있다)
 function lineOf(summary: AddedSummary, first: boolean): AddedLine {
   const addition: AddedTracks = {
     tracks: summary.collection ? Array.from({ length: summary.count }, () => ({})) : [{ title: summary.title }],

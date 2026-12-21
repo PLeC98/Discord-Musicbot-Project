@@ -44,7 +44,7 @@ const joined = (parts: readonly Part[], separator: string) =>
     .filter(Boolean)
     .join(separator);
 
-/** 합친 설명이 디스코드 상한(OPTION_MAX)을 넘으면, 줄일 수 있는 필드들을 글자 수 기준 같은 수위까지 줄여 돌려준다 */
+/** 합친 설명이 디스코드 상한(OPTION_MAX)을 넘으면, 줄일 수 있는 필드들을 글자 수 기준 같은 수위까지 줄여 반환한다 */
 function fitParts(parts: readonly Part[], separator: string): Part[] {
   const length = joined(parts, separator).length;
   if (length <= OPTION_MAX) return [...parts];
@@ -72,7 +72,7 @@ const cutTo = (entries: readonly MenuEntry[], level: number) => entries.map((ent
 
 /** 항목 수 그대로 budget 안에 들도록 설명을 줄인 메뉴 줄. 줄일 필드를 다 비워도 넘치면 null */
 function fitCount(entries: readonly MenuEntry[], separator: string, budget: number, build: Build) {
-  // 디스코드 상한에 맞춘 필드에서 줄인다(원문 길이로 수위를 잡으면 상한에서 이미 잘린 몫까지 줄인 셈으로 쳐서 덜 줄인다)
+  // 디스코드 상한에 맞춘 필드에서 줄인다(원문 길이로 수위를 잡으면 상한에서 이미 잘린 부분까지 줄인 셈으로 쳐서 덜 줄인다)
   let shown = entries.map((entry) => ({ ...entry, parts: fitParts(entry.parts, separator) }));
   for (let round = 0; round < ROUNDS; round++) {
     const row = build(optionsOf(shown, separator));

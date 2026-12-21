@@ -4,7 +4,7 @@
 <template>
   <div class="md:pt-(--gap-out)">
     <Teleport to="#topbar-start" defer>
-      <router-link :to="`/servers/${guildId}`" :class="TOPBAR_TEXT_BTN" :aria-label="text.serverStats.back"
+      <router-link :to="`/servers/${guildId}/recap${recapQuery}`" :class="TOPBAR_TEXT_BTN" :aria-label="text.serverStats.back"
         ><Icon name="arrow_back" /><span class="hidden md:inline text-sm font-semibold truncate">{{ text.serverStats.back }}</span></router-link
       >
     </Teleport>
@@ -31,4 +31,6 @@ const guildName = computed(() => guilds.guilds.find((g) => g.id === guildId)?.na
 const board = ref(0);
 // 리캡의 자세히 보기가 넘긴 기간(?period=)
 const initialPeriod = typeof route.query.period === "string" ? route.query.period : null;
+// 통계는 리캡의 자세히 보기로 들어오는 화면이라 돌아가기 버튼은 넘겨받은 기간의 리캡으로 간다
+const recapQuery = initialPeriod ? `?period=${encodeURIComponent(initialPeriod)}` : "";
 </script>

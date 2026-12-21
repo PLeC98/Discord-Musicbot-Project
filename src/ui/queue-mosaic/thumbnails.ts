@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// /queue 모자이크의 칸 이미지와 리캡 카드 판의 정사각형 이미지. 곡의 썸네일이나 파일 태그 이미지를 그 크기의 JPEG으로 다시 인코딩해 기억해 둔다.
+// /queue 모자이크의 칸 이미지와 리캡 카드 버전의 정사각형 이미지. 곡의 썸네일이나 파일 태그 이미지를 그 크기의 JPEG으로 다시 인코딩해 기억해 둔다.
 // 외부 이미지는 ART_HOSTS에서 https로만 다운로드하고(리다이렉트 포함), 첫 바이트가 JPEG, PNG, WebP일 때만 픽셀 상한을 걸고 디코딩한다. 워커의 캔버스는 이렇게 만든 JPEG만 디코딩한다.
 
 import sharp from "sharp";
@@ -9,6 +9,7 @@ import * as safeUrl from "../../infra/safe-url.ts";
 import { messageOf } from "../../rules/error-kind.ts";
 import { artOf, type ArtSize } from "../../rules/track-art.ts";
 import * as embeddedArt from "../../sources/embedded-art.ts";
+import { isRaster } from "../../sources/cover.ts";
 import logger from "../../infra/log/logger.ts";
 import { repeatingFailure } from "../../infra/repeating-failure.ts";
 import { CELL } from "./layout.ts";
@@ -27,7 +28,7 @@ const MAX_PIXELS = 4_000_000;
 /** 칸 이미지 크기(px), JPEG 품질 */
 const SIZE = { width: Math.ceil(CELL.width), height: CELL.height } as const;
 const QUALITY = 82;
-/** 리캡 카드 판의 정사각형 이미지 한 변(px). 카드의 칸(ui/recap-card의 TILE)과 같다 */
+/** 리캡 카드 버전의 정사각형 이미지 한 변(px). 카드의 칸(ui/recap-card의 TILE)과 같다 */
 const SQUARE = 272;
 /** 리캡 카드의 큰 칸(1위 이미지, 카드에서 500 ~ 700px) 이미지의 한 변 */
 const HERO_SQUARE = 720;
@@ -43,7 +44,7 @@ type Track = { thumbnail?: string | null; audioUrl?: string; isLive?: boolean };
 type Kept = { jpeg: Buffer | null; at: number };
 type Fetch = (url: string) => Promise<Buffer>;
 
-/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만 받는다(discord.js가 만든 주소, 움직이는 프로필은 forceStatic으로 정지 이미지 주소를 받는다). 곡 앨범아트는 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
+/** 봇 아바타: 디스코드 CDN의 /avatars/ 주소만 받는다(discord.js가 만든 주소, 움직이는 프로필은 forceStatic으로 정지 이미지 주소를 받는다). 곡 앨범 아트는 이 서버에서 받지 않는다(sourceOf는 ART_HOSTS만) */
 const isAvatarUrl = (url: URL) => url.protocol === "https:" && url.hostname === "cdn.discordapp.com" && url.pathname.startsWith("/avatars/");
 const AVATAR_ACCEPT: safeUrl.Accept = { ...ACCEPT, allowUrl: isAvatarUrl };
 const isAvatarHost = (url: string) => {
@@ -66,10 +67,7 @@ function isArtHost(url: string) {
   }
 }
 
-/** 첫 바이트로 본 형식이 JPEG, PNG, WebP인지. Content-Type이 없는 응답도 isRaster를 지나야 디코딩한다 */
-const isRaster = (data: Buffer) => (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) || data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) || (data.subarray(0, 4).toString("latin1") === "RIFF" && data.subarray(8, 12).toString("latin1") === "WEBP");
-
-/** 칸 크기 JPEG. 비율이 거의 같으면 그대로 맞추고, 다르면 자르지 않고 흐린 바탕 위 가운데에 놓는다. JPEG, PNG, WebP가 아니면 예외를 던진다 */
+/** 칸 크기 JPEG. 비율이 거의 같으면 그대로 맞추고, 다르면 자르지 않고 블러 처리한 배경 위 가운데에 놓는다. JPEG, PNG, WebP가 아니면 예외를 던진다 */
 async function bake(data: Buffer): Promise<Buffer> {
   if (!isRaster(data)) throw logTextError(L.commands.notRasterImage());
   const { data: raw, info } = await sharp(data, { limitInputPixels: MAX_PIXELS, pages: 1 }).rotate().flatten().resize(SIZE.width, SIZE.height, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
@@ -84,7 +82,7 @@ async function bake(data: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-// 리캡 카드 판의 정사각형 이미지(한 변 side). 검은 띠(4:3 썸네일의 위아래 등)를 걷어 내고 가운데를 정사각형으로 자른다. 걷어 낼 것이 없거나 다 걷히면 그대로 자른다
+// 리캡 카드 버전의 정사각형 이미지(한 변 side). 검은 띠(4:3 썸네일의 위아래 등)를 걷어 내고 가운데를 정사각형으로 자른다. 걷어 낼 것이 없거나 다 걷히면 그대로 자른다
 const squareOf = (side: number) => async (data: Buffer) =>
   sharp(await trimmedOf(data))
     .resize(side, side, { fit: "cover" })
@@ -103,7 +101,7 @@ const bakeHero = squareOf(HERO_SQUARE);
 
 type Source = { key: string; read: () => Promise<Buffer | null> };
 
-/** 이 곡의 앨범아트를 어디서 가져올지: 기억하는 이름과 원본 바이트를 얻는 함수. 가져올 곳이 없으면 null. size: 썸네일 크기, prefix: 쓰임마다 따로 기억하는 이름 앞부분 */
+/** 이 곡의 앨범 아트를 어디서 가져올지: 기억하는 이름과 원본 바이트를 얻는 함수. 가져올 곳이 없으면 null. size: 썸네일 크기, prefix: 쓰임마다 따로 기억하는 이름 앞부분 */
 function sourceOf(track: Track, size: ArtSize = "small", prefix = ""): Source | null {
   const url = artOf(track.thumbnail, size);
   if (url) return isArtHost(url) ? { key: `${prefix}${url}`, read: () => fetchImage(url) } : null;
@@ -139,7 +137,7 @@ async function make(key: string, read: () => Promise<Buffer | null>, baker: (dat
   }
 }
 
-/** 곡 하나의 앨범아트(없거나 실패하면 null). 기억한 것은 바로, 아니면 받아서 만든다. 같은 이미지를 동시에 두 번 받지 않는다 */
+/** 곡 하나의 앨범 아트(없거나 실패하면 null). 기억한 것은 바로, 아니면 받아서 만든다. 같은 이미지를 동시에 두 번 받지 않는다 */
 function imageOf(source: Source | null, baker: (data: Buffer) => Promise<Buffer>): Promise<Buffer | null> {
   if (!source) return Promise.resolve(null);
   const known = kept.get(source.key);
@@ -158,7 +156,7 @@ function imageOf(source: Source | null, baker: (data: Buffer) => Promise<Buffer>
 /** 곡들의 칸 이미지(곡 순서대로) */
 const cellImagesOf = (tracks: readonly Track[]) => Promise.all(tracks.map((track) => imageOf(sourceOf(track), bake)));
 
-/** 곡들의 리캡 카드 판 이미지(SQUARE 정사각형, 곡 순서대로). 유튜브는 어느 영상에나 있는 4:3 썸네일(standard)을 받아 띠를 걷어 낸다 */
+/** 곡들의 리캡 카드 버전 이미지(SQUARE 정사각형, 곡 순서대로). 유튜브는 어느 영상에나 있는 4:3 썸네일(standard)을 받아 띠를 걷어 낸다 */
 const squareImagesOf = (tracks: readonly Track[]) => Promise.all(tracks.map((track) => imageOf(sourceOf(track, "standard", "square:"), bakeSquare)));
 
 /**

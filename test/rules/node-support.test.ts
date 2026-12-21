@@ -11,7 +11,7 @@ import { asText } from "../../src/infra/log/log-text.ts";
 
 const RANGE = "^24.22.3 || >=26.13.1";
 
-test("^ 는 같은 메이저에서 그 판 이상, >= 는 그 판 이상(뒤 메이저 포함)", () => {
+test("^ 는 같은 메이저에서 그 버전 이상, >= 는 그 버전 이상(뒤 메이저 포함)", () => {
   const cases: Array<[string, boolean]> = [
     ["24.22.3", true],
     ["24.23.0", true],
@@ -27,14 +27,14 @@ test("^ 는 같은 메이저에서 그 판 이상, >= 는 그 판 이상(뒤 메
   for (const [version, ok] of cases) assert.equal(satisfiesNode(version, RANGE), ok, version);
 });
 
-test("읽지 못하는 범위나 판이면 판단하지 않는다(경고하지 않는다)", () => {
+test("읽지 못하는 범위나 버전이면 판단하지 않는다(경고하지 않는다)", () => {
   assert.equal(satisfiesNode("24.22.3", "~24.22.3"), null);
   assert.equal(satisfiesNode("24.22.3", ""), null);
-  assert.equal(satisfiesNode("어떤 판", RANGE), null);
+  assert.equal(satisfiesNode("어떤 버전", RANGE), null);
   assert.equal(nodeSupportWarning("24.0.0", "~24.22.3"), null);
 });
 
-test("범위 밖이면 지금 판과 지원 범위를 담은 경고, 안이면 없음", () => {
+test("범위 밖이면 지금 버전과 지원 범위를 담은 경고, 안이면 없음", () => {
   assert.equal(nodeSupportWarning("24.22.3", RANGE), null);
   assert.equal(asText(nodeSupportWarning("24.22.2", RANGE)!), "지원 범위 밖의 Node(지금 24.22.2, 지원 ^24.22.3 || >=26.13.1). 알려진 보안 취약점이 고쳐진 버전으로 업데이트 필요");
 });

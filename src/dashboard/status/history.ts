@@ -47,7 +47,7 @@ async function sample(bot: BotContext, window: Window) {
   push("uploadSystem", upload.system ?? 0);
 }
 
-/** 측정을 켜고 구간마다 모은다. 끊는 함수를 돌려준다. readSystem: 시스템 업로드 누계를 읽는 것(테스트가 바꾼다) */
+/** 측정을 켜고 구간마다 모은다. 끊는 함수를 반환한다. readSystem: 시스템 업로드 누계를 읽는 것(테스트가 바꾼다) */
 function startStatusHistory(bot: BotContext, { readSystem }: { readSystem?: ReadSystem } = {}) {
   startVitals();
   lateBefore = encodePool.stats().late;

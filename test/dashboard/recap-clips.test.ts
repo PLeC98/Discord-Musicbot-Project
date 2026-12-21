@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 그 사람, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 담는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
+// src/dashboard/recap-clips.ts: 리캡 소리 구간의 표는 해당 사용자, 그 항목, 그 시간에만 쓰이고, 캐시 파일이 있는 곡에만 붙으며, 실제로 나오는 곡의 이름을 담는다. 구간은 캐시 파일에서 30초를 잘라 AAC로 준다.
 // 한 사람이 자르기 줄을 붙잡지 못한다
 
 import fs from "node:fs";
@@ -18,7 +18,7 @@ import type { Recap, RecapEntry } from "../../src/rules/listening-recap.ts";
 
 const store = openTempStore("recap-clips-");
 secrets._useKey(newSecretsKey());
-// 시험이 보는 것은 자른 결과다. 전체 시험 실행 중에는 시스템이 몇 초씩 멈춰 봇의 상한(15초)을 넘길 때가 있어 상한을 넉넉히 둔다
+// 테스트가 보는 것은 자른 결과다. 전체 테스트 실행 중에는 시스템이 몇 초씩 멈춰 봇의 상한(15초)을 넘길 때가 있어 상한을 넉넉히 둔다
 _cutWith({ lowPriority: false, timeoutMs: 120_000 });
 after(() => {
   _cutWith(null);
@@ -38,7 +38,7 @@ const hasFfmpeg = (() => {
 })();
 
 const entry = (key: string, keys: string[]): RecapEntry => ({ key, keys, title: key, artists: [], uploader: null, thumbnail: null, plays: 3, heardMs: 600_000, confirmed: true }) as unknown as RecapEntry;
-const recapOf = (entries: RecapEntry[]): Recap => ({ version: 2, opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "songs", cards: [{ kind: "songs", entries: entries.map((e) => ({ ...e, move: null })) }] }] }) as unknown as Recap;
+const recapOf = (entries: RecapEntry[]): Recap => ({ opened: true, heardMs: 1, needMs: 0, chapters: [{ kind: "songs", cards: [{ kind: "songs", entries: entries.map((e) => ({ ...e, move: null })) }] }] }) as unknown as Recap;
 
 async function seed(key: string, seconds: number) {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
@@ -79,7 +79,6 @@ test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재�
   const artistA = entry("artist:a", ["yt:top", "yt:second", "yt:third"]);
   const artistB = entry("artist:b", ["yt:top"]);
   const recap = {
-    version: 2,
     opened: true,
     heardMs: 1,
     needMs: 0,
@@ -108,6 +107,12 @@ test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재�
   const clips = clipTokens("u1", recap);
   assert.equal(clips["song:second"]?.title, "song:second", "곡 줄의 소리는 그 곡의 이름을 담는다");
   assert.notEqual(clips["artist:a"]?.title, "artist:a", "가수 줄은 가수 이름이 아니라 고른 곡의 이름을 담는다");
+  // 이야기 화면의 더한 집계가 가리키는 곡도 같은 규칙: 카드에 없는 곡은 표를 받고, 1위 곡의 재생 항목은 받지 못한다
+  cachedRow("yt:wall");
+  const more = Object.fromEntries(Object.entries(clipTokens("u1", recap, { "song:wall": ["yt:wall"], "song:top-again": ["yt:top"] })).map(([k, c]) => [k, readToken(c.token, "u1")]));
+  assert.equal(more["song:wall"], "yt:wall");
+  assert.equal(more["song:top-again"], undefined);
+  assert.equal(more["song:top"], "yt:top");
 });
 
 test("캐시 파일이 있는 곡에만 표를 붙이고, 30초를 잘라 AAC 로 준다", { skip: hasFfmpeg ? false : "ffmpeg 바이너리 없음" }, async () => {
@@ -135,7 +140,7 @@ test("한 사람이 동시에 기다리는 자르기는 둘까지, 셋째는 bus
   assert.equal(await clipOf("yt:busy3", "u9"), "busy");
   const other = clipOf("yt:busy3", "u8");
   assert.equal(first, again, "같은 곡은 같은 자르기를 기다린다");
-  // 기다리는 자르기 수의 제한만 본다(자른 결과는 앞 시험이 본다)
+  // 기다리는 자르기 수의 제한만 본다(자른 결과는 앞 테스트가 본다)
   const done = await Promise.all([first, second, other]);
   assert.ok(
     done.every((c) => c !== "busy"),

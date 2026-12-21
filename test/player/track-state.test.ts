@@ -123,7 +123,7 @@ test("shuffle: 구성원은 그대로다", () => {
   assert.deepEqual(titles(p.queue).sort(), ["A", "B", "C", "D", "E"]);
 });
 
-test("clearQueue: 비운 개수를 돌려주고 현재곡, 기록은 남긴다", () => {
+test("clearQueue: 비운 개수를 반환하고 현재곡, 기록은 남긴다", () => {
   const p = make({ current: t("X"), queue: [t("A"), t("B")], history: [t("H")] });
   assert.equal(trackState.clearQueue(p), 2);
   assert.deepEqual(p.queue, []);

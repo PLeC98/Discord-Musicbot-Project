@@ -148,7 +148,7 @@ function endFactsOf(pb: CurrentPlayback | null, reason: string, positionMs: numb
   };
 }
 
-// 라이브러리는 Idle로 가며 재생 스트림을 부순다. 끝까지 읽힌 스트림은 부서져도 끝난 것으로 남는다
+// 라이브러리는 Idle로 가며 재생 스트림을 파기한다. 끝까지 읽힌 스트림은 파기돼도 끝난 것으로 남는다
 const streamEndedOf = (pb: CurrentPlayback | null) => pb?.resource?.playStream?.readableEnded ?? true;
 
 // 패킷 공급이 끊겨 멈췄을 때 남길 입력 상태. 버티는 시간(MAX_MISSED_FRAMES)이 맞는지 볼 근거다.
@@ -558,7 +558,7 @@ class Player {
    * @param seekMs  곡 안의 시작 위치
    * @param o.continued  같은 곡을 이어 튼다(위치 이동, 끊김 복구, 세션 복원). 재생 횟수로 집계하지 않는다
    * @param o.liveReopen  끊긴 라이브를 다시 연다. 라이브가 아니면(방송이 끝나 다시보기가 됐다) 틀지 않고 live-ended,
-   *                      열지 못하면 남기거나 알리지 않고 live-reopen-failed를 돌려준다. 끝 처리(_recoverDrop)가 다음 곡으로 넘긴다
+   *                      열지 못하면 남기거나 알리지 않고 live-reopen-failed를 반환한다. 끝 처리(_recoverDrop)가 다음 곡으로 넘긴다
    */
   async play(seekMs = 0, { continued = false, liveReopen = false }: { continued?: boolean; liveReopen?: boolean } = {}): Promise<PlayResult> {
     // 재진입 가드. play()가 셋업(스트림/다운로드) 중일 때 워처의 자동 스킵 seek가
@@ -738,7 +738,7 @@ class Player {
   }
 
   /**
-   * 스트림과 나란히 다운로드하는 캐시. 너무 긴 곡은 다운로드하지 않고 스트림으로만 튼다(디스크, 변환 비용).
+   * 스트림과 동시에 다운로드하는 캐시. 너무 긴 곡은 다운로드하지 않고 스트림으로만 튼다(디스크, 변환 비용).
    * 곡 길이는 아직 스트림 정보로 채우기 전이라 스트림이 알려 준 길이를 먼저 본다
    */
   _downloadAlongside(track: QueuedTrack, streamInfo: { duration?: number | null } | null) {
@@ -750,7 +750,7 @@ class Player {
     return { start: () => this._startBackgroundDownload(), filePath: this.downloader.trackFilePath(track), wait: (file: string) => TrackDownloader.waitFor(file) };
   }
 
-  /** 즉시 재생과 나란히 캐시를 다운로드해 둔다. 기다리지 않으며, 실패해도 재생은 스트림으로 계속된다. */
+  /** 즉시 재생과 동시에 캐시를 다운로드해 둔다. 기다리지 않으며, 실패해도 재생은 스트림으로 계속된다. */
   _startBackgroundDownload() {
     // currentTrack은 다운로드가 끝나기 전에 바뀔 수 있다. 지금 곡을 붙잡아 둔다
     const track = this.currentTrack;
@@ -784,7 +784,7 @@ class Player {
     return true;
   }
 
-  /** 직접 링크 곡의 파일 태그를 찾았다(sources/embedded-art). 그 음원의 곡(지금 곡, 대기열, 지난 곡)에 반영하고, 반영했거나 앨범아트가 생겼으면 새로 그린다 */
+  /** 직접 링크 곡의 파일 태그를 찾았다(sources/embedded-art). 그 음원의 곡(지금 곡, 대기열, 지난 곡)에 반영하고, 반영했거나 앨범 아트가 생겼으면 새로 그린다 */
   takeFileTags(audioKey: string, found: embeddedArt.Found) {
     const tracks = [this.currentTrack, ...this.queue, ...this.previousTracks].filter((track): track is QueuedTrack => Boolean(track) && embeddedArt.directKeyOf(track as QueuedTrack) === audioKey);
     if (tracks.length === 0) return;
@@ -1268,7 +1268,7 @@ class Player {
   }
 
   // 위치는 0부터, 로그는 대기열 화면처럼 1부터 센다
-  /** 대기열에서 그 곡들을 뺀다(같은 객체로 찾는다). 이미 빠진 곡은 건너뛴다. 뺀 곡을 대기열 차례로 돌려준다 */
+  /** 대기열에서 그 곡들을 뺀다(같은 객체로 찾는다). 이미 빠진 곡은 건너뛴다. 뺀 곡을 대기열 차례로 반환한다 */
   removeFromQueue(tracks: readonly QueuedTrack[]) {
     const wanted = new Set(tracks);
     const at = this.queue.flatMap((t, i) => (wanted.has(t) ? [i] : []));
@@ -1464,7 +1464,7 @@ class Player {
     this.autoplayFailures = 0;
   }
 
-  // 한도에 닿아 일시정지해 둘 때 호출한다. 실패한 곡들을 로그에 남기고 수를 0으로 되돌리며(다시 틀 때 한 번 실패로 곧바로 멈추지 않게) 되돌리기 전의 수를 돌려준다
+  // 한도에 닿아 일시정지해 둘 때 호출한다. 실패한 곡들을 로그에 남기고 수를 0으로 되돌리며(다시 틀 때 한 번 실패로 곧바로 멈추지 않게) 되돌리기 전의 수를 반환한다
   _takeFailures() {
     const count = this.failedTracks;
     log.error(L.player.consecutiveFailures({ count, tracks: this.failedLabels.join(", ") || this._trackLabel() }));

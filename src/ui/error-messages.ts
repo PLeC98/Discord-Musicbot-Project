@@ -35,7 +35,7 @@ function addFailureMessage(T: SharedText, result: AddFailure) {
   return T.errors.noticeFor(code, params, T.errors.PLAIN, (names) => log.warn(L.error.noticeTemplateVarsMissing({ code, names: names.join(", ") })));
 }
 
-/** 처리하지 못한 오류를 로그에 남기고 사용자 안내를 돌려준다(catch 블록에서) */
+/** 처리하지 못한 오류를 로그에 남기고 사용자 안내를 반환한다(catch 블록에서) */
 function reportError(T: SharedText, error: unknown, context = "") {
   // context → sub(하위 카테고리), 분류 결과 → kind(구조화 필드, 터미널 배지엔 안 뜸)
   log.error({ sub: context || undefined, kind: errorKind(error) }, L.error.unhandled({ error: errorText(error) }));

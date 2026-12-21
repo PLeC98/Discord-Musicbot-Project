@@ -167,7 +167,7 @@ function seedCached(key: string) {
 
 /**
  * 다른 삭제가 정리 잠금을 잡은 사이 요청을 보내고, 요청이 잠금을 기다리는 동안 세션을 끝낸 뒤 잠금을 푼다.
- * 삭제한 파일 이름 목록과 응답을 돌려준다
+ * 삭제한 파일 이름 목록과 응답을 반환한다
  */
 async function whileLockHeld(send: (who: Device) => Promise<Reply<{ code?: string } | null>>) {
   const holderFile = seedCached("yt:hhhhhhhhhhh");

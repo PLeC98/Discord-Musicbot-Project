@@ -114,7 +114,7 @@ test("트는 음원의 파일이 아니면 예약하지 않는다: 곡이 그사
   cacheAs(null);
   const track = tracks.youtube("pcsxxxxxxxx", { title: "곡", duration: 200 });
   const pb = { track, startOffsetMs: 0, input: null, audioKey: "yt:pcsxxxxxxxx" };
-  track.audioUrl = tracks.watch("pcsyyyyyyyy"); // 나란히 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
+  track.audioUrl = tracks.watch("pcsyyyyyyyy"); // 재생과 동시에 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
   const yFile = audioCache.getFilePath("yt:pcsyyyyyyyy");
   fs.writeFileSync(yFile, Buffer.alloc(4096));
   try {
@@ -152,7 +152,7 @@ test("캐시가 있으면 현재 위치보다 앞선 지점에 예약한다", ()
   next.destroy?.();
 });
 
-test("예약했는지를 돌려준다. 청크 스트림이 이어받을지 이걸로 정한다", () => {
+test("예약했는지를 반환한다. 청크 스트림이 이어받을지 이걸로 정한다", () => {
   cacheAs(null);
   assert.equal(planCacheSwitch.call(fakePlayer({ track: TRACK }), fakeSplicer(), opened()), false);
 

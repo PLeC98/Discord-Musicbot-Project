@@ -42,7 +42,7 @@ function failingOn(failHosts: Record<string, string>) {
   };
 }
 
-test("열 주소마다 서버를 열고 실제로 연 주소를 돌려준다", async () => {
+test("열 주소마다 서버를 열고 실제로 연 주소를 반환한다", async () => {
   const port = await freePort();
   const opened = await listenAll(make, ["127.0.0.1"], port);
   try {

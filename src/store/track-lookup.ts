@@ -123,7 +123,7 @@ function displayOf(requestKey: string): Pick<TrackInfo, "title" | "artist" | "th
   return row ? { title: row.display_title, artist: row.display_artist ?? undefined, thumbnail: row.display_thumbnail, pageUrl: row.page_url, requestKey: row.request_key, platform: row.platform } : null;
 }
 
-/** 음원 자체에서 확인된 제목만 돌려준다. 없으면 null. 재생목록이 준 제목은 여기 안 걸린다. */
+/** 음원 자체에서 확인된 제목만 반환한다. 없으면 null. 재생목록이 준 제목은 여기 안 걸린다. */
 function getVerifiedTitle(requestKey: string): string | null {
   const row = rowOf(requestKey);
   return row?.title_verified ? row.display_title : null;
@@ -168,7 +168,7 @@ type MergeRow = { requestKey: string; pageUrl: string; audioUrl: string; platfor
 
 /**
  * 오디오 캐시 불러오기: 링크 데이터를 합친다. 이 봇에 없는 요청만 넣고, 있으면 이 봇의 행을 둔다(더 새 결과).
- * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로 고친다(확인된 제목을 앞세운다). 새로 넣은 수를 돌려준다
+ * 음원이 같으면 표시 열만 recordTrackLookup의 규칙으로 고친다(확인된 제목을 앞세운다). 새로 넣은 수를 반환한다
  */
 function mergeRows(rows: MergeRow[]): number {
   const has = conn().prepare("SELECT 1 FROM track_lookup WHERE request_key = ?").pluck();

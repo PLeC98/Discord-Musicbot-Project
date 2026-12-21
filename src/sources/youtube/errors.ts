@@ -14,7 +14,7 @@ function textOf(error: unknown): string {
 }
 
 /**
- * 판정이 읽는 텍스트: yt-dlp의 stderr와 외부 라이브러리의 message만. 우리 예외(로그 문구 서술자를 가진 것)의 message는 로그 언어로 그린 글이라
+ * 판정이 읽는 텍스트: yt-dlp의 stderr와 외부 라이브러리의 message만. 우리 예외(로그 문구 디스크립터를 가진 것)의 message는 로그 언어로 변환한 글이라
  * 번역하면 아래 영어 패턴에 걸릴 수 있어 읽지 않고, 그 원인(cause)을 depth 단계까지 읽는다
  */
 function saidOf(error: unknown, depth = 4): string {
@@ -44,7 +44,7 @@ function briefError(error: unknown, maxLines = 4) {
     lines.push(line);
   }
   if (lines.length <= maxLines) return lines.join("\n");
-  // 돌려주는 값은 줄인 글 하나라 접은 줄 표시도 그려서 붙인다
+  // 반환하는 값은 줄인 글 하나라 접은 줄 표시도 변환해서 붙인다
   return asText(L.youtube.briefMoreLines({ lines: lines.slice(0, maxLines).join("\n"), more: lines.length - maxLines }));
 }
 

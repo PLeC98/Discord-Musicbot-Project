@@ -65,7 +65,7 @@ type ArchiveJson = {
 /** 읽은 파일. favicons는 favicon/ 아래 파일들, file은 올린 파일(로그인 배경은 거기서 스트리밍으로 읽는다) */
 type Parsed = { json: Partial<ArchiveJson>; favicons: Array<{ name: string; data: Buffer }>; file: string };
 
-/** 이 봇의 내보내기가 아닌 파일. 메시지는 로그 언어로 그린 이유, problem은 화면이 그릴 이유 */
+/** 이 봇의 내보내기가 아닌 파일. 메시지는 로그 언어로 변환한 이유, problem은 화면이 변환할 이유 */
 const badArchive = (problem: RuleProblem) => Object.assign(codedError("BAD_ARCHIVE", ruleLogText(problem)), { problem });
 const isTable = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const digest = (data: Buffer) => crypto.createHash("sha256").update(data).digest("hex");
@@ -278,7 +278,7 @@ const ITEM_LABELS: Record<ArchiveItem, LogText> = {
   "audio-sponsorblock": L.dashboard.archiveItemAudioSponsorblock(),
 };
 
-// 선택한 항목이 모두 파일에 있고 검사를 지나는지 본다. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제)를 던지고, 지나면 저장할 파비콘과 불러올 로그인 배경(선택하지 않았으면 null)을 돌려준다
+// 선택한 항목이 모두 파일에 있고 검사를 지나는지 본다. 아니면 CONFIG_INVALID(problems: 항목마다 감싼 문제)를 던지고, 지나면 저장할 파비콘과 불러올 로그인 배경(선택하지 않았으면 null)을 반환한다
 async function checkChosen(parsed: Parsed, items: ArchiveItem[], keepScope: boolean): Promise<{ favicons: appearance.Prepared | null; background: loginBackground.Plan | null }> {
   const aiDoc = aiDocFor(parsed.json, items.includes("ai"));
   const background = items.includes("login-background") ? await loginBackground.check(parsed.file) : null;

@@ -185,7 +185,7 @@ test("캐시가 없으면 스트림을 파이프로 먹이고 뒤에서 캐시�
   assert.equal(calls.spawns.length, 1);
   assert.equal(calls.spawns[0].label, "stream");
   assert.ok(calls.spawns[0].args.includes("pipe:0"));
-  assert.equal(calls.downloads.length, 1, "재생과 나란히 캐시를 다운로드한다");
+  assert.equal(calls.downloads.length, 1, "재생과 동시에 캐시를 다운로드한다");
   assert.ok(calls.resources[0].input.source instanceof AudioSplicer, "스트림 분기는 갭리스 전환을 위해 스플라이서를 끼운다");
   assert.equal(p.currentTrack.duration, 180, "보이던 길이를 지킨다(스트림이 준 길이도 출처가 준 값이다)");
   assert.equal(p.playback?.lengthMs, 190_000, "곡 끝 판정은 트는 음원의 길이(스트림이 준 값)를 본다");
@@ -271,10 +271,10 @@ test("위치 이동: 색인이 있으면 청크 스트림을 헤더, 키프레�
   assert.equal(Buffer.concat(calls.spawns[0].written).toString(), "HEADBODY");
 });
 
-test("위치 이동: 색인 탓으로 열리지 않으면 처음부터 다시 연다. 주소, 네트워크 탓이면 다시 열지 않는다", async () => {
+test("위치 이동: 인덱스 문제로 열리지 않으면 처음부터 다시 연다. 주소, 네트워크 문제면 다시 열지 않는다", async () => {
   for (const [what, failure, opens] of [
-    ["색인 탓", Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true }), 2],
-    ["주소 탓", Object.assign(new Error("Range 요청 실패: HTTP 404"), { permanent: true, status: 404 }), 1],
+    ["인덱스 문제", Object.assign(new Error("받은 첫 바이트가 키프레임이 아닙니다"), { permanent: true, seekMismatch: true }), 2],
+    ["주소 문제", Object.assign(new Error("Range 요청 실패: HTTP 404"), { permanent: true, status: 404 }), 1],
   ] as const) {
     h.reset();
     const p = h.makePlayer();
@@ -549,7 +549,7 @@ test("직접 링크는 이어 받았다는 알림(HLS 세그먼트)을 받아 �
   h.dispose(p);
 });
 
-test("직접 링크는 끝이 있고 크기, 길이를 알 때만 나란히 다운로드한다. 모르면 스트림으로만 튼다", async () => {
+test("직접 링크는 끝이 있고 크기, 길이를 알 때만 동시에 다운로드한다. 모르면 스트림으로만 튼다", async () => {
   for (const [bounded, downloads] of [
     [true, 1],
     [false, 0],
@@ -568,7 +568,7 @@ test("직접 링크는 끝이 있고 크기, 길이를 알 때만 나란히 다�
   }
 });
 
-test("이을 수 있는 직접 링크 파일은 연 응답을 첫 청크로 청크 스트림에 넘긴다(검증값, 받는 함수 그대로, 주소는 첫 응답의 최종 주소). 나란히 다운로드도 한다", async () => {
+test("이을 수 있는 직접 링크 파일은 연 응답을 첫 청크로 청크 스트림에 넘긴다(검증값, 받는 함수 그대로, 주소는 첫 응답의 최종 주소). 동시에 다운로드도 한다", async () => {
   const p = h.makePlayer();
   p.currentTrack = tracks.direct("https://files.test/big.mp3");
   behavior.stream = () => ({ url: "https://files.test/big.mp3", platform: "direct" });
@@ -656,7 +656,7 @@ test("직접 링크 파일의 먼 위치: 인덱스로 못 열면 첫 응답을 
   }
 });
 
-test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 탓으로 열리지 않으면 처음부터 Range로 받는다", async () => {
+test("직접 링크 파일의 먼 위치: 선택한 위치가 인덱스 문제로 열리지 않으면 처음부터 Range로 받는다", async () => {
   const p = h.makePlayer();
   p.currentTrack = tracks.direct("https://files.test/a.flac");
   behavior.stream = () => ({ url: "https://files.test/a.flac", platform: "direct" });
@@ -835,7 +835,7 @@ test("스트림이 실패해도 그사이 캐시 다운로드가 끝났으면 �
   );
 });
 
-test("스트림도 캐시도 안 되면 실패를 돌려주고 멈춘다", async () => {
+test("스트림도 캐시도 안 되면 실패를 반환하고 멈춘다", async () => {
   const p = h.makePlayer();
   p.currentTrack = yt("iiiiiiiiiii");
   behavior.stream = () => ({ url: "https://media.test/d", duration: 100 });
@@ -1073,7 +1073,7 @@ test("캐시 파일로 이어 틀면 직전 주소를 따지지 않는다. 만�
   const track = yt("pc1cccccccc");
   const p = h.makePlayer();
   p.currentTrack = track;
-  // 캐시하지 않는 긴 곡(나란히 다운로드 중인 파일은 캐시로 치지 않으므로)
+  // 캐시하지 않는 긴 곡(동시에 다운로드 중인 파일은 캐시로 치지 않으므로)
   behavior.stream = () => ({ url: "https://files.test/no-expire.mp3", duration: 2 * 3600 });
   await p.play(0);
   const lines = () => sink.buffer.slice(from).map((e) => e.text);
@@ -1238,7 +1238,7 @@ test("직전 주소는 그 주소를 받은 음원이 지금 곡이 열 음원�
   };
   try {
     await p.play(0);
-    track.audioUrl = tracks.watch("pm1yyyyyyyy"); // 나란히 하던 다운로드가 다시 찾았다
+    track.audioUrl = tracks.watch("pm1yyyyyyyy"); // 재생과 동시에 하던 다운로드가 다시 찾았다
     await p.seek(60_000, "highlight");
   } finally {
     h.dispose(p);
@@ -1297,7 +1297,7 @@ test("직전 주소: 주소 분기(HLS)로 연 서술자는 다시 쓰지 않는
   assert.equal(asked, 2);
 });
 
-// ── 재생이 트는 음원 ── 곡의 음원 주소는 재생 중에도 바뀐다(나란히 하던 다운로드가 다시 찾는다). 재생 쪽 기록은 튼 음원을 따른다
+// ── 재생이 트는 음원 ── 곡의 음원 주소는 재생 중에도 바뀐다(재생과 동시에 하던 다운로드가 다시 찾는다). 재생 쪽 기록은 튼 음원을 따른다
 
 test("재생이 트는 음원: 여는 동안 곡의 음원이 바뀌어도 재생 횟수는 튼 음원에 센다", async () => {
   const p = h.makePlayer();
@@ -1306,7 +1306,7 @@ test("재생이 트는 음원: 여는 동안 곡의 음원이 바뀌어도 재�
   audioCache.recordDownloadStart("yt:pk1yyyyyyyy", yt("pk1yyyyyyyy"));
   behavior.stream = () => ({ url: "https://rr1.googlevideo.com/videoplayback?id=x", duration: 100, title: "X 영상의 제목" });
   behavior.fetch = () => {
-    track.audioUrl = tracks.watch("pk1yyyyyyyy"); // 나란히 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
+    track.audioUrl = tracks.watch("pk1yyyyyyyy"); // 재생과 동시에 하던 다운로드가 X가 내려간 것을 알고 Y로 다시 찾았다
     return { ok: true, status: 200, body: new PassThrough() };
   };
   let key: string | null | undefined;
@@ -1524,7 +1524,7 @@ test("현재 곡이 없으면 대기열에서 꺼낸다", async () => {
   assert.equal(p.queue.length, 0);
 });
 
-test("현재 곡도 대기열도 없으면 실패 문장을 돌려준다", async () => {
+test("현재 곡도 대기열도 없으면 실패 문장을 반환한다", async () => {
   const p = h.makePlayer();
 
   const r = await playOnce(p);
@@ -1650,7 +1650,7 @@ test("끊긴 라이브를 다시 여는 사이에 플레이어가 버려지면 �
   h.dispose(p);
 });
 
-test("볼륨 정규화를 켠 서버에서 측정값이 있는 캐시 파일은 게인 탭이 처음부터 고정 게인을 돌려주고 리미터를 켠다", async () => {
+test("볼륨 정규화를 켠 서버에서 측정값이 있는 캐시 파일은 게인 탭이 처음부터 고정 게인을 반환하고 리미터를 켠다", async () => {
   const track = yt("nnnnnnnnnnn");
   h.seedCache("yt:nnnnnnnnnnn", track);
   const row = audioCache.lookupByAudioKey("yt:nnnnnnnnnnn");
@@ -1757,7 +1757,7 @@ test("라이브 ffmpeg의 종료 코드를 적는다. 신호로 죽으면 -1", a
   assert.equal(q.playback?.input?.exitCode, -1);
 });
 
-test("청크 스트림이 끊기면 캐시 전환을 먼저 묻고, 그 답을 청크 스트림에 돌려준다", async () => {
+test("청크 스트림이 끊기면 캐시 전환을 먼저 묻고, 그 답을 청크 스트림에 반환한다", async () => {
   const p = h.makePlayer({ as: SwitchAsked });
   const track = yt("z3zzzzzzzzz");
   p.currentTrack = track;
@@ -1905,7 +1905,7 @@ test("캐시에 적힌 길이가 보이던 값과 2초 안이면 표시는 그�
   assert.equal(p.playback?.lengthMs, 180_400);
 });
 
-test("다운로드 전에 길이를 몰랐던 곡(직접 링크)은 나란히 다운로드가 끝나면 음원 길이를 알고 패널을 고친다", async () => {
+test("다운로드 전에 길이를 몰랐던 곡(직접 링크)은 동시에 다운로드가 끝나면 음원 길이를 알고 패널을 고친다", async () => {
   const p = h.makePlayer();
   const seen = recordPanel({ player: p });
   const track = tracks.direct("https://files.test/len.mp3", { durationSource: "unknown" });

@@ -846,7 +846,7 @@ test("버리기(세션 저장): 먼저 저장하고, 똑같이 비우고 끊되 
   assert.equal(p.connection, null);
 });
 
-test("버리기: 연결을 부수고 플레이어가 쥔 것(패널 참조 포함)을 전부 놓는다", async () => {
+test("버리기: 연결을 파기하고 플레이어가 쥔 것(패널 참조 포함)을 전부 놓는다", async () => {
   const p = h.makePlayer();
   const seen = embeds(p);
   let destroyed = 0;
@@ -858,7 +858,7 @@ test("버리기: 연결을 부수고 플레이어가 쥔 것(패널 참조 포�
   p.currentTrack = yt("vvvvvvvvvvv");
   p.previousTracks = [yt("wwwwwwwwwww")];
 
-  await p.dispose({ reason: testText("시험"), session: "remove", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "remove", end: "stop" });
   h.dispose(p);
 
   assert.equal(destroyed, 1);
@@ -877,7 +877,7 @@ test("버리면 타이머와 함께 대기열 미리 다운로드, 세션 동기
   const stopped: string[] = [];
   p.warmer.stop = () => void stopped.push("warmer");
   p.persistence.stopPeriodicSave = () => void stopped.push("sync");
-  await p.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   const atDispose = [...stopped].sort();
   h.dispose(p);
   assert.deepEqual(atDispose, ["sync", "warmer"]);
@@ -935,7 +935,7 @@ test("끝난 패널은 정리가 끝난 뒤, 패널 참조를 놓기 전에 고�
     throw new Error("패널 고치기 실패");
   });
   try {
-    await p.dispose({ reason: testText("시험"), session: "remove", panel: "disconnected", end: "stop" });
+    await p.dispose({ reason: testText("테스트"), session: "remove", panel: "disconnected", end: "stop" });
   } finally {
     off();
     h.dispose(p);
@@ -953,7 +953,7 @@ test("플레이어를 버린 원인(end)을 끝난 패널 알림에 같이 넘�
     if (q === p) seen.push([reason, cause]);
   });
   try {
-    await p.dispose({ reason: testText("시험"), session: "remove", panel: "disconnected", end: "alone-timeout" });
+    await p.dispose({ reason: testText("테스트"), session: "remove", panel: "disconnected", end: "alone-timeout" });
   } finally {
     off();
     h.dispose(p);
@@ -1116,7 +1116,7 @@ test("handleError: 대기열이 있으면 알리고 다음 곡을 튼다", async
   assert.equal(p.previousTracks.length, 0, "실패한 곡은 기록에 넣지 않는다");
 });
 
-test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽 몫", async () => {
+test("handleError: 대기열이 비면 현재 곡을 비우고 플레이어를 멈춘다. 알림은 호출한 쪽이 한다", async () => {
   const p = h.makePlayer();
   const sent = calls.sent;
   p.currentTrack = yt("a0aaaaaaaaa");
@@ -1586,7 +1586,7 @@ test("일시정지해 둔 동안은 자동재생 곡을 미리 고르지 않는�
   h.dispose(p);
 });
 
-test("음성에 붙지 못하면 play는 넘기거나 세지 않고 voice-failed를 돌려주고, 세션을 남긴 채 플레이어를 버린다. 음성 복구 중이면 붙지 않는다", async () => {
+test("음성에 붙지 못하면 play는 넘기거나 세지 않고 voice-failed를 반환하고, 세션을 남긴 채 플레이어를 버린다. 음성 복구 중이면 붙지 않는다", async () => {
   const p = h.makePlayer({ connected: false });
   behavior.connect = () => {
     throw codedError("voice-failed", testText("음성 채널에 붙지 못했습니다"));
@@ -1660,7 +1660,7 @@ test("대기열 조작: 빼기, 옮기기", () => {
   assert.deepEqual(calls.sink, ["onMove", "onRemoveAt", "onReplace", "onClearQueue"]);
 });
 
-test("대기열 여러 곡 빼기: 준 차례와 상관없이 대기열 차례로 돌려주고, 로그는 한 줄", () => {
+test("대기열 여러 곡 빼기: 준 차례와 상관없이 대기열 차례로 반환하고, 로그는 한 줄", () => {
   const p = h.makePlayer();
   const [a, b, c, d] = ["c1ccccccccc", "c2ccccccccc", "c3ccccccccc", "c4ccccccccc"].map((id) => yt(id, { duration: 10 }));
   p.currentTrack = yt("c0ccccccccc", { duration: 5 });
@@ -1889,7 +1889,7 @@ test("다운로드가 곡 정보를 고치면(지금 곡, 예열한 대기열 �
   }
 });
 
-test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범아트만 생겨도 새로 그린다", async () => {
+test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반영하고 한 번 새로 그린다. 다른 키는 그대로, 앨범 아트만 생겨도 새로 그린다", async () => {
   const p = h.makePlayer();
   const refreshed: Player[] = [];
   const off = playerEvents.on("refresh", async (q) => void refreshed.push(q));
@@ -1914,7 +1914,7 @@ test("파일 태그를 찾으면 그 음원의 곡(지금 곡, 대기열)에 반
 
     p.takeFileTags(key, { tags, art: { fingerprint: "f", width: 1, height: 1 } });
     await settle();
-    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범아트가 생겼다");
+    assert.equal(refreshed.length, 2, "곡 정보는 그대로여도 앨범 아트가 생겼다");
   } finally {
     off();
     h.dispose(p);
@@ -1966,12 +1966,12 @@ test("오디오 플레이어의 전이는 누가 쏘든 이 서버의 문맥에�
 test("버리기: stay면 음성 채널에 남긴 채 연결만 정리하고(서버 하나 다시 시작), 아니면 나간다", async () => {
   const stay = h.makePlayer();
   const kept = stay.connection as unknown as { destroyed: string[] };
-  await stay.dispose({ reason: testText("시험"), session: "keep", stay: true, end: "stop" });
+  await stay.dispose({ reason: testText("테스트"), session: "keep", stay: true, end: "stop" });
   assert.deepEqual(kept.destroyed, ["stay"]);
 
   const leave = h.makePlayer();
   const left = leave.connection as unknown as { destroyed: string[] };
-  await leave.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await leave.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   assert.deepEqual(left.destroyed, ["leave"]);
 });
 
@@ -2230,7 +2230,7 @@ test("휴면 타이머: 일시정지한 채 새 곡을 열면 그 곡을 연 때
   p.skip();
   await endNow(p);
   assert.ok(p._restTimer && p._restTimer !== first, "새 곡을 연 때부터");
-  await p.dispose({ reason: testText("시험"), session: "keep", end: "stop" });
+  await p.dispose({ reason: testText("테스트"), session: "keep", end: "stop" });
   assert.equal(p._restTimer, null);
   h.dispose(p);
 });
@@ -2279,7 +2279,7 @@ test("여는 중에 받은 넘기기: 앞 세대(실패해 다른 곡을 연 것
   h.dispose(p);
 });
 
-// 연 곡을 소리가 나는 것으로 두고, 다음 여는 중을 SponsorBlock 응답에서 붙잡는다(commitPlaying이 기다린다). 놓아주는 함수를 돌려준다
+// 연 곡을 소리가 나는 것으로 두고, 다음 여는 중을 SponsorBlock 응답에서 붙잡는다(commitPlaying이 기다린다). 놓아주는 함수를 반환한다
 async function soundingThenHeld(p: Player, track: QueuedTrack) {
   p.currentTrack = track;
   await p.play(0);
@@ -2390,7 +2390,7 @@ test("여는 중 이전 곡을 눌렀는데 열지 못해 일시정지해 뒀으
   assert.deepEqual(p.previousTracks, [], "기록에 열지 못한 곡을 더하지 않는다");
 });
 
-test("종료 중이라 음성에 붙지 않았으면 play는 bot-shutting-down을 돌려주고 곡을 그대로 둔다(알리지도, 실패로 세지도, 넘기지도, 정리하지도 않는다)", async () => {
+test("종료 중이라 음성에 붙지 않았으면 play는 bot-shutting-down을 반환하고 곡을 그대로 둔다(알리지도, 실패로 세지도, 넘기지도, 정리하지도 않는다)", async () => {
   const p = h.makePlayer({ connected: false });
   behavior.connect = () => {
     throw codedError("bot-shutting-down", testText("종료 중"));

@@ -77,7 +77,7 @@ function liveBlock(track: TrackInfo, ffmpegReady: () => boolean): Refused | null
 /**
  * 곡 추가 경로의 코어. 진입점은
  * 권한 검사와 응답 매체(responder)만 맡고 나머지는 전부 여기를 지난다.
- * 디스코드 상호작용도 HTTP 응답도 만들지 않고 결과 객체만 돌려준다.
+ * 디스코드 상호작용도 HTTP 응답도 만들지 않고 결과 객체만 반환한다.
  */
 
 /** 요청자를 한 형식으로 접는다. 쓰는 쪽은 id, username, tag만 읽는다. */
@@ -481,7 +481,7 @@ async function processTracks(bot: Bot, guildId: string, trackData: TrackData, re
 type Outcome = { kind: "started"; opened: Opened; started?: QueuedTrack; addition: Addition } | { kind: "failed"; refused: Refused } | { kind: "queued"; addition: Addition };
 
 // 이번에 추가한 것. 곧바로 튼 첫 곡도 센다.
-// 첫 곡이 실패해 다음 곡으로 살렸으면 그 곡은 이미 대기열 몫에 들어 있다. 곧바로 틀었으면 첫 곡은 대기열에 없다(순번 없음)
+// 첫 곡이 실패해 다음 곡으로 살렸으면 그 곡은 이미 대기열 쪽에 들어 있다. 곧바로 틀었으면 첫 곡은 대기열에 없다(순번 없음)
 function placedOf(addition: Addition, started: QueuedTrack | undefined, opened: boolean): Placed {
   const tracks = started ? [started, ...addition.queued] : addition.queued;
   return { count: tracks.length, position: opened ? null : addition.position, collection: addition.collection, total: addition.notice.total, skipped: addition.notice.skipped, first: tracks[0] ?? null };
@@ -514,7 +514,7 @@ async function place(panel: Panel, player: Player, trackData: TrackData, request
   const stamp = (track: QueuedTrack): QueuedTrack => ({ ...track, requestedBy: requester, ...(trackData.addedVia ? { addedVia: trackData.addedVia } : {}) });
   const outcome = await startAndEnqueue(panel, player, trackData, tracks.map(stamp), responder);
 
-  // 첫 곡도 다음 곡도 틀지 못했다. 실패를 돌려주면 진입점이 사용자에게 알린다.
+  // 첫 곡도 다음 곡도 틀지 못했다. 실패를 반환하면 진입점이 사용자에게 알린다.
   // 음성 채널에 붙지 못한 플레이어는 버린다(저장한 세션은 둔다). 틀 곡이 남지 않았으면 다 튼 것과 같이 끝낸다(나갈 예약).
   // 연달아 실패해 멈추고 남은 곡이 있으면 그 패널 그대로 둔다
   if (outcome.kind === "failed") {

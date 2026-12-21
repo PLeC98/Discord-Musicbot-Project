@@ -36,7 +36,7 @@ async function put(one: uploads.Upload, bytes: Buffer, sid = "s1") {
   }
 }
 
-test("시작: 남은 공간에서 다른 업로드가 앞으로 쓸 몫을 빼고 판단한다. 그 몫 때문이면 busy, 원래 모자라면 no-space와 남은 크기. 거절하면 위치를 지운다", () => {
+test("시작: 남은 공간에서 다른 업로드가 앞으로 쓸 공간을 빼고 판단한다. 그 공간 때문이면 busy, 원래 모자라면 no-space와 남은 크기. 거절하면 위치를 지운다", () => {
   room = 1000;
   const first = open(600);
   assert.deepEqual(uploads.start({ sid: "s2", purpose: "archive", size: 500, targetOf }), { ok: false, why: "busy" });
@@ -44,7 +44,7 @@ test("시작: 남은 공간에서 다른 업로드가 앞으로 쓸 몫을 빼�
   assert.equal(discarded.length, 2, "거절한 위치를 지운다");
   assert.ok(fs.existsSync(first.target.file), "열면 빈 파일을 만든다");
   uploads.cancel(first.id, "s1");
-  assert.equal(uploads.start({ sid: "s2", purpose: "archive", size: 500, targetOf }).ok, true, "끝나면 그 몫을 돌려준다");
+  assert.equal(uploads.start({ sid: "s2", purpose: "archive", size: 500, targetOf }).ok, true, "끝나면 그 공간을 반환한다");
 });
 
 test("같은 세션, 같은 용도로 다시 시작하면 쥐지 않은 옛 업로드를 지운다(받는 중인 것, 다른 용도는 둔다)", () => {

@@ -78,7 +78,7 @@ test("항목 고치기: 고친 칸이 판정보다 앞서고, 다시 판정해�
   await edited(["yt:own"]);
   assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "가수를 고치지 않았으면 판정의 근거 그대로");
   const links = trackInfoOf("yt:own")?.links ?? [];
-  assert.ok(links.length > 0 && links.every((l) => l.source === "uploader" || l.source === "channel"), "올린 사람 짝만 남는다");
+  assert.ok(links.length > 0 && links.every((l) => l.source === "uploader" || l.source === "channel"), "업로더 짝만 남는다");
 
   await rejudgeAll();
   assert.deepEqual(state("yt:own"), ["confirmed", "card", ["가수갑"], "숲"], "규칙 버전이 올라도 남는다");
@@ -177,4 +177,24 @@ test("정리: 항목의 수정은 항목과 함께, 이름에 건 수정은 그 
   assert.equal(count("target = 'yt:guess'"), 0, "항목과 함께 지운다");
   assert.equal(count(`a_key = '${nameKey("아무도 안 쓰는 이름")}'`), 0, "쓰는 곳이 없는 이름의 수정");
   assert.equal(count(`b_key = '${nameKey("Singer Eul 2")}'`), 0, "항목이 지워져 가수을을 쓰는 곳도 없다");
+});
+
+test("정리: 규칙이 바뀌어 곡 제목 키가 달라진 곡 제목 짝의 수정은 지우지 않고 키를 갱신한다", () => {
+  const keys = (id: number) => listeningDb.get().prepare("SELECT a_key, b_key FROM track_edits WHERE id = ?").raw().get(id);
+  const purgeAll = () => {
+    for (let i = 0; i < 20; i++) if (purgeStep(500, () => false).done) break;
+  };
+  const artist = nameKey("가수병");
+  // 이전 규칙에서는 "Star-Band Live"의 곡 제목 키가 "Star"였다
+  const id = edits.addEdit({ op: "link", kind: "song", aKey: `${artist}\u0000${nameKey("Star")}`, bKey: `${artist}\u0000${nameKey("별빛 악단")}`, aName: "Star-Band Live", bName: "별빛 악단" }, "운영자", AT);
+  purgeAll();
+  assert.deepEqual(keys(id), [`${artist}\u0000${nameKey("Star-Band Live")}`, `${artist}\u0000${nameKey("별빛 악단")}`]);
+  // 다시 판정 전의 곡 정보(옛 키, 낮은 규칙 버전)가 남아 있는 동안에는 수정을 지우지 않는다
+  const db = listeningDb.get();
+  db.prepare("INSERT INTO track_info (target, kind, evidence, song_key, rule_version, judged_at) VALUES ('yt:stale', 'song', 'title', ?, 0, ?)").run(`${artist}\u0000${nameKey("Star")}`, AT);
+  purgeAll();
+  assert.ok(keys(id), "다시 판정이 끝나지 않았다");
+  db.prepare("DELETE FROM track_info WHERE target = 'yt:stale'").run();
+  purgeAll();
+  assert.equal(keys(id), undefined, "다시 판정이 끝난 뒤에도 쓰는 곳이 없으면 지운다");
 });

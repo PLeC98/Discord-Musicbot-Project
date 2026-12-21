@@ -193,9 +193,9 @@ function unavailableOf(error: unknown): GuildsUnavailable {
  * 이 요청의 사용자가 든 서버 ID. 받지 못하면 ids가 null이고 호출부는 멤버 캐시만 본다(서버마다 REST로 돌아가지 않는다).
  * unavailable: 받지 못한 까닭. 토큰이 없거나(토큰을 두기 전의 세션, SECRETS_KEY를 바꿈) 거절됐으면(만료, 다른 기기의 폐기) 다시 로그인하면 받는다
  */
-async function memberGuildIds(req: Pick<Request, "sessionID" | "sessionStore">, userId: string, { stale = false, http = discordHttp, now = Date.now(), wait = sleep }: { stale?: boolean; http?: DiscordHttp; now?: number; wait?: Wait } = {}): Promise<{ ids: Set<string> | null; unavailable: GuildsUnavailable | null }> {
+async function memberGuildIds(req: Pick<Request, "sessionID" | "sessionStore">, userId: string, { fresh = false, stale = false, http = discordHttp, now = Date.now(), wait = sleep }: ListOptions = {}): Promise<{ ids: Set<string> | null; unavailable: GuildsUnavailable | null }> {
   try {
-    const got = await withDiscordToken(req, { userId, http, now }, (token) => userGuilds({ key: req.sessionID, userId, token }, { stale, http, now, wait }));
+    const got = await withDiscordToken(req, { userId, http, now }, (token) => userGuilds({ key: req.sessionID, userId, token }, { fresh, stale, http, now, wait }));
     if (!got) return { ids: null, unavailable: { reason: "no-token", status: null } };
     return { ids: new Set(got.value.map((g) => g.id)), unavailable: null };
   } catch (error) {

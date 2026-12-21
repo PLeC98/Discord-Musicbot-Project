@@ -57,7 +57,7 @@ function rig({ fail = false, server = true }: { fail?: number | boolean; server?
     pass: (ms: number) => (now += ms),
     setFailing: (v: boolean) => (state.failing = v),
     last: () => writes.at(-1),
-    /** 그 사람의 개인 기록(가짜 저장소에 쓴 것) */
+    /** 해당 사용자의 개인 기록(가짜 저장소에 쓴 것) */
     mine: (userId: string) => [...personal.values()].filter((p) => p.userId === userId),
   };
 }
@@ -500,7 +500,7 @@ test("예전에 삭제한 적이 있는 사람이 사용 중지하면 쓰지 못
   );
 });
 
-test("곡 도중에 기록을 삭제하면 그 사람의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
+test("곡 도중에 기록을 삭제하면 해당 사용자의 누적과 쓰지 못한 행을 쓰지 않고 버린다", () => {
   const r = rig({ fail: true });
   r.settings.set("u1", ON);
   r.recorder.observe("vc1", ["u1"]);
@@ -577,7 +577,7 @@ test("서버 기록이 꺼져 있던 재생을 켠 뒤 이어 틀면 지금부�
   assert.equal(r.mine("u1")[0]?.heardMs, 40_000);
 });
 
-test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청 측의 이름, 앨범아트, 길이는 항목에 쓰지 않는다(앨범아트는 재생의 요청 메타데이터에). 유튜브 영상이면 항목의 썸네일은 영상 ID로 만든다", () => {
+test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플랫폼으로 남고, 요청 측의 이름, 앨범 아트, 길이는 항목에 쓰지 않는다(앨범 아트는 재생의 요청 메타데이터에). 유튜브 영상이면 항목의 썸네일은 영상 ID로 만든다", () => {
   const r = rig();
   const res = resourceOf();
   const spotify = { id: "sp2", releaseDate: null, title: "Spotify 곡", artists: ["Spotify 가수"], album: null };
@@ -587,7 +587,7 @@ test("다른 플랫폼에서 요청한 곡의 재생 항목은 항목 키의 플
   r.recorder.end("idle");
   const item = r.last()?.items?.find((i) => i.key === "yt:sssssssssss");
   assert.deepEqual([item?.platform, item?.title, item?.uploader, item?.thumbnail, item?.lengthMs], ["youtube", null, null, "https://i.ytimg.com/vi/sssssssssss/mqdefault.jpg", null]);
-  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { art: "https://i.scdn.co/x", spotify }, "재생 중 패널에 표시된 앨범아트를 요청 메타데이터에 남긴다");
+  assert.deepEqual(r.last()?.plays?.[0]?.extra.request, { art: "https://i.scdn.co/x", spotify }, "재생 중 패널에 표시된 앨범 아트를 요청 메타데이터에 남긴다");
 
   const own = rig();
   const res2 = resourceOf();
@@ -657,7 +657,7 @@ test("라디오: 제목이 바뀔 때마다 곡 구간을 열어 서버와 개�
   );
 });
 
-test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 그 사람의 청취 시간만", () => {
+test("라디오: 아무도 듣지 않는 동안은 서버 구간을 만들지 않고, 개인 구간은 해당 사용자의 청취 시간만", () => {
   const r = rig();
   r.settings.set("u1", ON);
   const track = radioOf();

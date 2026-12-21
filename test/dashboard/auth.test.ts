@@ -95,7 +95,7 @@ async function start(http: ReturnType<typeof fakeDiscord>, { store, maxAge }: { 
     jar.take(res);
     return res;
   };
-  // 요청을 보류해 둔다. 핸들러에 들어갈 때까지 기다리고, 대기를 해제할 함수와 응답을 돌려준다
+  // 요청을 보류해 둔다. 핸들러에 들어갈 때까지 기다리고, 대기를 해제할 함수와 응답을 반환한다
   const hold = async () => {
     const inside = new Promise<void>((done) => (entered = done));
     const answer = go("/hold", { method: "POST" });

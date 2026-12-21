@@ -211,7 +211,7 @@ async function seekDirect(request: DirectSeekRequest): Promise<DirectSeekAnswer>
 }
 async function seekStart(request: SeekRequest): Promise<SeekAnswer> {
   calls.seeks.push(request);
-  return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "시험", near: true };
+  return behavior.seekStart ? behavior.seekStart(request) : { ok: false, why: "테스트", near: true };
 }
 
 // 세그먼트 스트림 가짜. 진짜처럼 위치가 든 세그먼트의 시작부터 내보낸다고 알린다
@@ -247,7 +247,7 @@ const VoiceLink = (await import("../../src/player/voice-link.ts")).VoiceLink;
 const SessionPersistence = (await import("../../src/player/session-mirror.ts")).SessionPersistence;
 const QueueWarmer = (await import("../../src/player/queue-warmer.ts")).QueueWarmer;
 const { PlayerRegistry } = await import("../../src/player/registry.ts");
-// 직접 링크 곡의 파일 태그, 앨범아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
+// 직접 링크 곡의 파일 태그, 앨범 아트 찾기는 원본을 열지 않는다(테스트는 네트워크로 나가지 않는다). 찾기는 embedded-art 테스트가 따로 본다
 (await import("../../src/sources/embedded-art.ts"))._internals.useOpen(async () => {
   throw new Error("테스트에서는 원본을 열지 않는다");
 });
@@ -257,7 +257,7 @@ playerEvents.on("disposed", (player) => registryOf(player)?.forget(player));
 
 // 협력 모듈 가짜. 플레이어의 바깥 경계(createVoice, createPersistence, createWarmer)로 넘긴다
 // 붙은 것으로 둔 연결. 테스트는 emit으로 상태를 흉내 낸다
-// 부순 방식(leave: 나가기 요청, stay: 채널에 남음)을 destroyed에 적는다
+// 파기한 방식(leave: 나가기 요청, stay: 채널에 남음)을 destroyed에 적는다
 const fakeConnection = () =>
   Object.assign(new EventEmitter(), {
     state: { status: "ready" },

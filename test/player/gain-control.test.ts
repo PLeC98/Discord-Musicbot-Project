@@ -186,7 +186,7 @@ test("확정할 때 바로잡힌 키로 근거를 다시 본다(캐시 폴백)",
 
 // ── 재생 중 측정 ──
 
-// 블록 n 개를 넣는다(100ms 간격, 끝난 위치는 0.4초부터). 돌려주는 값은 다음 블록이 끝날 위치
+// 블록 n 개를 넣는다(100ms 간격, 끝난 위치는 0.4초부터). 반환하는 값은 다음 블록이 끝날 위치
 function blocks(tap: { block(endPos: number, m: number, peak: number): void }, n: number, momentary: number, peak = -10, from = 19_200) {
   let pos = from;
   for (let i = 0; i < n; i++, pos += 4800) tap.block(pos, momentary, peak);

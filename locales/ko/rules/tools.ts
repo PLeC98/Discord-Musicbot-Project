@@ -11,8 +11,8 @@ const MB = 1024 * 1024;
 const size = (bytes: number) => (bytes >= MB && bytes % MB === 0 ? `${bytes / MB}MB` : `${bytes}바이트`);
 
 const tools = {
-  "ytdlp-no-asset": (p) => `이 OS, CPU 용 yt-dlp 판이 없음(${p.where})`,
-  "ytdlp-stable-only": (p) => `${p.channel} 채널에는 ${p.arch} 판이 없음(운영자 패널 업데이트 탭의 yt-dlp 채널을 stable로 바꾸세요)`,
+  "ytdlp-no-asset": (p) => `이 OS, CPU용 yt-dlp 버전이 없음(${p.where})`,
+  "ytdlp-stable-only": (p) => `${p.channel} 채널에는 ${p.arch} 버전이 없음(운영자 패널 업데이트 탭의 yt-dlp 채널을 stable로 바꾸세요)`,
   "ytdlp-idle": (p) => `${p.sec}초 동안 받은 것이 없어 끊음`,
   "ytdlp-download-failed": (p, cause) => `${p.file} 다운로드 실패: ${cause}`,
   "ytdlp-too-big": (p) => `크기가 ${size(Number(p.bytes))}를 넘음: ${p.file}`,

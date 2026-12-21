@@ -161,6 +161,7 @@ const dashboard = {
   botRemoveStopped: ({ guild, id, by }: { guild: string; id: string; by: string }) => `대시보드에서 봇 내보내기 중단(로그인 세션 끝남): ${guild} (${id}). 실행 ${by}`,
   botRemoveFailed: ({ guild, id, by }: { guild: string; id: string; by: string }) => `대시보드에서 봇 내보내기 실패: ${guild} (${id}). 실행 ${by}:`,
   languageSaveFailed: ({ userId }: { userId: string }) => `개인 언어 저장 실패: ${userId}`,
+  recapAnnounceSaveFailed: ({ userId, error }: { userId: string; error: string }) => `개인 리캡 알림 주기 저장 실패: ${userId}: ${error}`,
   logFileDownloadAborted: ({ name }: { name: string }) => `로그 파일 다운로드 중단: ${name}`,
   logFileDownloadFailed: ({ name, error }: { name: string; error: string }) => `로그 파일 다운로드 실패: ${name}: ${error}`,
   backgroundChanged: ({ what, by }: { what: string; by: string }) => `로그인 배경: ${what}. 실행 ${by}`,
@@ -198,9 +199,9 @@ const dashboard = {
   oldToolsRemoved: ({ tools, by }: { tools: string; by: string }) => `대시보드에서 외부 프로그램 이전 버전 삭제: ${tools}. 실행 ${by}`,
   oldToolsRemoveFailed: ({ error }: { error: string }) => `외부 프로그램 이전 버전 삭제 실패: ${error}`,
   activeRequestSessionCheck: () => `진행 중인 요청의 로그인 세션 확인`,
-  requestCut: ({ why, method, baseUrl, path, name }: { why: string; method: string; baseUrl: string; path: string; name: string }) => `세션이 끝나 진행 중인 요청을 끊음(${why}): ${method} ${baseUrl}${path} | ${name}`,
+  requestCut: ({ why, method, baseUrl, path, userId }: { why: string; method: string; baseUrl: string; path: string; userId: string }) => `세션이 끝나 진행 중인 요청을 끊음(${why}): ${method} ${baseUrl}${path} | ${userId}`,
   streamCleanupFailed: ({ kind, error }: { kind: string; error: string }) => `스트림 정리 실패(${kind}): ${error}`,
-  streamCut: ({ why, kind, name }: { why: string; kind: string; name: string }) => `스트림을 끊음(${why}): ${kind} | ${name}`,
+  streamCut: ({ why, kind, userId }: { why: string; kind: string; userId: string }) => `스트림을 끊음(${why}): ${kind} | ${userId}`,
   sessionOpFailed: ({ what, error }: { what: string; error: string }) => `로그인 세션 ${what} 실패: ${error}`,
   expiredSessionsPrune: () => `만료된 로그인 세션 정리`,
   signedOutRowRetry: () => `로그아웃된 세션 행 삭제 재시도`,
@@ -443,6 +444,11 @@ const dashboard = {
   recapClipFailed: ({ key, error }: { key: string; error: string }) => `리캡 소리 구간 만들기 실패(${key}): ${error}`,
   /** 자르기가 시간 제한(초)을 넘겨 끊었다. ms: 실제로 걸린 시간 */
   recapClipTimedOut: ({ key, seconds, ms }: { key: string; seconds: number; ms: number }) => `리캡 소리 구간 만들기 시간 초과(${key}): ${seconds}초 제한, ${ms}ms 만에 끊음`,
+  /** 리캡 공유 이미지의 그림 프록시(되풀이 실패를 묶는 이름) */
+  recapArtLabel: () => `리캡 공유 그림 프록시`,
+  /** 그림 서버에서 받지 못했거나 이미지가 아님 */
+  recapArtFailed: ({ url, error }: { url: string; error: string }) => `리캡 공유 그림 프록시 실패(${url}): ${error}`,
+  recapArtUnreadable: () => `이미지를 읽지 못함`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
 };

@@ -183,7 +183,7 @@ test("대조: 기록된 삭제가 가리키지 않은 주인의 행이 줄면 �
   const dir = fs.mkdtempSync(path.join(store.dir, "strays-"));
   const make = (file: string, guildsIn: string[]) => {
     const db = new Database(file);
-    db.exec("CREATE TABLE plays (guild_id TEXT); CREATE TABLE personal_plays (user_id TEXT); CREATE TABLE saved_recaps (scope TEXT, owner TEXT)");
+    db.exec("CREATE TABLE plays (guild_id TEXT); CREATE TABLE personal_plays (user_id TEXT)");
     for (const g of guildsIn) db.prepare("INSERT INTO plays VALUES (?)").run(g);
     db.close();
   };

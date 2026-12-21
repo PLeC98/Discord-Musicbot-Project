@@ -94,6 +94,9 @@ export const skipEnabled = (s: StateSeen | null | undefined): boolean => Boolean
 /** 이전 곡 버튼(rules/controls의 canGoBack). 상태는 기록이 있는지만 담는다 */
 export const previousEnabled = (s: StateSeen | null | undefined): boolean => Boolean(s?.currentTrack) && Boolean(s?.canControl) && canGoBack({ history: s?.hasPrevious ? 1 : 0, loop: s?.loop });
 
+/** 반복이 켜져 있는지(한 곡, 대기열). 꺼짐도 "off" 문자열이라 truthy로 판단하면 늘 켜짐이 된다 */
+export const loopOn = (s: StateSeen | null | undefined): boolean => (s?.loop ?? "off") !== "off";
+
 /** 반복을 바꿀 수 있는지: 조작할 수 있고 대기열에 라이브가 없을 때(끝이 없는 곡은 반복할 수 없다) */
 export const loopEnabled = (s: StateSeen | null | undefined): boolean => Boolean(s?.canControl) && !s?.hasLive;
 /** 섞을 수 있는지: 조작할 수 있고 대기열에 둘 이상 */

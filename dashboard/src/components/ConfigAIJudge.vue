@@ -20,8 +20,8 @@
             <input :value="judgeGenre" :placeholder="TJ.genrePlaceholder" :class="[FIELD, 'w-full']" @input="judgeGenre = valueOf($event)" />
           </label>
           <div class="grid grid-cols-2 gap-2">
-            <BaseButton variant="ghost" class="w-full justify-center" :disabled="judging || !judgeUrls.trim()" @click="lookupJudge">{{ judging ? TJ.looking : TJ.lookup }}</BaseButton>
-            <BaseButton variant="warning" class="w-full justify-center" :disabled="judging" @click="askPaid('judge')">{{ judging ? TJ.sending : TJ.send }}</BaseButton>
+            <BaseButton variant="ghost" class="w-full justify-center" :loading="judging === 'lookup'" :disabled="judging === 'send' || !judgeUrls.trim()" @click="lookupJudge">{{ TJ.lookup }}</BaseButton>
+            <BaseButton variant="warning" class="w-full justify-center" :loading="judging === 'send'" :disabled="judging === 'lookup'" @click="askPaid('judge')">{{ TJ.send }}</BaseButton>
           </div>
         </div>
       </div>

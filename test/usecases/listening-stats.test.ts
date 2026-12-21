@@ -132,7 +132,7 @@ test("서버 기록을 끄면 삭제가 끝나기 전에도 빈 통계", async (
   assert.deepEqual([r.recording, r.stats.summary.plays], [false, 0]);
 });
 
-test("내 통계: 그 사람의 기록만, 서버별로 거르고, 들은 서버 목록을 준다. 기록 설정이 없으면 빈 통계", async () => {
+test("내 통계: 해당 사용자의 기록만, 서버별로 거르고, 들은 서버 목록을 준다. 기록 설정이 없으면 빈 통계", async () => {
   assert.deepEqual(await userStats("u3", "all", null, NOW).then((r) => r.ok && [r.recording, r.stats.summary.plays]), [false, 0], "기록 설정이 없으면 남은 행이 있어도 집계하지 않는다");
   const all = await userStats("u1", "all", null, NOW);
   assert.ok(all.ok);

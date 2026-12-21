@@ -46,7 +46,7 @@ test("환경마다 에셋과 실행 파일 이름(Windows arm64의 실행 파일
   assert.deepEqual(of("linux", "arm64", "musl"), { zip: "yt-dlp_musllinux_aarch64.zip", exe: "yt-dlp_musllinux_aarch64" });
 });
 
-test("armv7l 판은 stable에만 있다. 표에 없는 환경은 이유를 준다", () => {
+test("armv7l 버전은 stable에만 있다. 표에 없는 환경은 이유를 준다", () => {
   assert.deepEqual(assetFor({ platform: "linux", arch: "arm", libc: "glibc", channel: "stable" }), { zip: "yt-dlp_linux_armv7l.zip", exe: "yt-dlp_linux_armv7l" });
   assert.deepEqual(assetFor({ platform: "linux", arch: "arm", libc: "glibc", channel: "nightly" }), { missing: rule("ytdlp-stable-only", { channel: "nightly", arch: "arm" }) });
   assert.deepEqual(assetFor({ platform: "linux", arch: "arm", libc: "musl", channel: "stable" }), { missing: rule("ytdlp-no-asset", { where: "linux-arm-musl" }) });

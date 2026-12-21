@@ -7,10 +7,13 @@ import type { AgePlace } from "../../rules/age-place.ts";
 import type { Code } from "../../rules/problems.ts";
 import type { SettingsKey, SettingsValues } from "../../rules/guild-settings-values.ts";
 import type { Language } from "../../rules/languages.ts";
+import type { RecapCadence } from "../../rules/recap-announce.ts";
 import type { LanguageChoice } from "./identity.ts";
 import type { EndKind, PlayKind } from "../../rules/listening.ts";
 import type { Stats } from "../../rules/listening-stats.ts";
 import type { Recap } from "../../rules/listening-recap.ts";
+import type { RecapExtras } from "../../rules/recap-extras.ts";
+import type { GuildLayout } from "../../rules/guild-layout.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
 type ListState = "idle" | "playing" | "paused" | "waiting";
@@ -22,15 +25,26 @@ type GuildTrack = { title: string | null; artist: string | null; thumbnail: stri
 type GuildRow = { id: string; name: string; icon: string | null; hasPlayer: boolean; state: ListState; memberCount: number; listening: boolean; nowPlaying: GuildTrack | null };
 /**
  * 디스코드에서 사용자의 서버 목록을 받지 못한 까닭. 고정 어휘와 HTTP 상태만 싣는다(토큰, 디스코드의 응답 본문은 싣지 않는다).
- * no-token: 이 세션에 쓸 수 있는 토큰이 없다, rejected: 디스코드가 토큰을 거절했다(401, 만료나 승인 취소), limited: 요청 한도(429), failed: 그 밖(5xx, 네트워크 오류. 응답이 없으면 status 는 null).
- * no-token 과 rejected 는 다시 로그인하면 해결된다
+ * no-token: 이 세션에 쓸 수 있는 토큰이 없다, rejected: 디스코드가 토큰을 거절했다(401, 만료나 승인 취소), limited: 요청 한도(429), failed: 그 밖(5xx, 네트워크 오류. 응답이 없으면 status는 null).
+ * no-token과 rejected는 다시 로그인하면 해결된다
  */
 type GuildsUnavailable = { reason: "no-token" | "rejected" | "limited" | "failed"; status: number | null };
-/** unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다 */
-type GuildList = { guilds: GuildRow[]; unavailable?: GuildsUnavailable };
+/**
+ * unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다.
+ * layout: 보는 사람이 정한 서버 배치(정한 적 없으면 없다. 권한 수준 오버라이드와 상관없이 자기 것). guilds 는 서버 ID 순이고 배치대로 펼치는 것은 화면이다
+ */
+type GuildList = { guilds: GuildRow[]; unavailable?: GuildsUnavailable; layout?: GuildLayout };
 
-/** 실시간 알림(/api/guilds/events)의 한 건. 받은 화면이 그 서버의 상태를 다시 읽는다 */
-type GuildEvent = { t: "changed"; g: string };
+/**
+ * 실시간 알림(/api/guilds/events)의 한 건. changed: 받은 화면이 그 서버의 상태를 다시 읽는다.
+ * layout: 이 사용자의 서버 배치가 저장됐다(다른 탭, 기기). 서버 목록만 다시 읽는다
+ */
+type GuildEvent = { t: "changed"; g: string } | { t: "layout" };
+
+/** PUT /api/me/guild-layout 의 응답. 저장된 배치(나간 서버를 정리해 보낸 것보다 적을 수 있다) */
+type GuildLayoutSaved = { layout: GuildLayout };
+/** 배치 저장이 그사이 다른 탭의 저장과 부딪쳤을 때(guild-layout-conflict) 문제 응답에 덧붙는 지금 배치 */
+type GuildLayoutConflict = { layout: GuildLayout };
 
 /** 서버 설정 화면의 카드. 누가 보고 고치는지는 dashboard/settings-cards의 표 */
 type SettingsCard = "stay" | "normalize" | "listening" | "channel" | "dj" | "sponsorblock" | "playlistAdd" | "agePlace" | "language" | "leave";
@@ -48,8 +62,10 @@ type NormalizeCard = { on: boolean; refusal: Code | null };
  * 서버 청취 기록 카드. 끄면 그 서버의 기록을 삭제한다. 켜고 끄기(POST .../settings/listening)와 시간대 저장(POST .../settings/listening/time-zone, 본문은 TimeZoneBody)의 응답도 같은 형식.
  * timeZone: 서버 통계의 시간대(정하지 않았으면 null), defaultTimeZone: 정하지 않았을 때 쓰는 봇 시스템의 시간대
  */
-/** 서버 청취 기록 카드. recapNotice: 새해 첫날 연간 리캡 공지를 올리는가(화면은 따로 카드로 보인다. 청취 기록이 꺼져 있으면 바꿀 수 없다) */
-type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string; retention: number | null; recapNotice: boolean };
+/** 서버 청취 기록 카드. recapAnnounce: 리캡 공지 주기(채널 공지와 재생 패널 맨 아래의 알림. 화면에서는 별도 카드로 보인다. 청취 기록이 꺼져 있으면 바꿀 수 없어 화면에서 숨긴다) */
+type ListeningCard = { on: boolean; timeZone: string | null; defaultTimeZone: string; retention: number | null; recapAnnounce: RecapCadence };
+/** POST .../settings/listening/recap-announce, PUT /api/me/listening/recap-announce의 본문. cadence: 리캡 알림 주기 */
+type RecapAnnounceBody = { cadence: RecapCadence };
 
 /**
  * 서버 설정 화면. cards는 보는 사람에게 보이는 카드이고, 카드의 값은 보이는 카드만 담는다(안 보이는 카드의 목록, 값은 보내지 않는다).
@@ -120,9 +136,11 @@ type GuildStats = { period: string; timeZone: string; from: number | null; to: n
  * 서버 리캡(GET .../listening/recap?period=month:2026-10). period가 없으면 가장 최근에 끝난 월(rules/local-clock의 recapKey).
  * from, to: 기간의 [시작, 끝), ongoing: 기간이 아직 끝나지 않았다(지금까지의 리캡), recording: 서버 기록이 켜져 있는지.
  * 보는 사람이 볼 수 있는 음성 채널의 재생만 집계한다.
- * clips: 줄 키(RecapEntry.key)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 든다. available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
+ * extras: 이야기 화면의 더한 집계(리캡이 열리지 않았으면 null).
+ * clips: 곡 줄 키(RecapEntry.key, 더한 집계의 곡 키)마다 소리 구간(RecapClip). 지금 캐시 파일이 있는 곡만 들어간다.
+ * arts: 공유 이미지가 CORS로 받지 못하는 그림 주소마다 대신 받는 표(GET /api/me/listening/art/<표>). available: 기록이 있는 기간의 키(월, 분기, 연. 기간 고르기 칸)
  */
-type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; clips: Record<string, RecapClip>; available: string[] };
+type GuildRecap = { period: string; timeZone: string; from: number; to: number; ongoing: boolean; recording: boolean; recap: Recap; extras: RecapExtras | null; clips: Record<string, RecapClip>; arts: Record<string, string>; available: string[] };
 
 /**
  * 리캡 이야기에 까는 소리 구간 하나. token: 표(GET /api/me/listening/clip/<표>).
@@ -131,9 +149,9 @@ type GuildRecap = { period: string; timeZone: string; from: number; to: number; 
 type RecapClip = { token: string; title: string | null; artist: string | null; thumbnail: string | null };
 
 /**
- * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 모양). 열린 리캡만 담는다.
- * ready: 새로 열린 분기나 연간 리캡의 기간 키(없으면 null)
+ * 지금 알릴 새 리캡(GET .../listening/recap/announce, 서버 리캡과 내 리캡이 같은 형식). 열린 리캡 중 보는 사람의 알림 주기로 거른 것만 담는다.
+ * ready: 새로 열린 리캡의 기간 키(해, 분기, 달 순서. 없으면 빈 배열)
  */
-type RecapAnnounceReply = { ready: string | null };
+type RecapAnnounceReply = { ready: string[] };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildsUnavailable, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildsUnavailable, GuildEvent, GuildLayoutSaved, GuildLayoutConflict, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply, RecapAnnounceBody };

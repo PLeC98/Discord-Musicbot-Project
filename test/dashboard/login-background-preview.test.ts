@@ -185,7 +185,7 @@ test("H.264 인코더가 없으면 VP9(WebM) 미리보기, 둘 다 없으면 영
 
 test("이어 하기: 중단된 미리보기 임시 파일(.part)이 남아 있어도 다시 만든다", video, async () => {
   const one = await made("clip.mp4");
-  fs.writeFileSync(path.join(store.folderOf(one.id), "preview.mp4.part"), "끊긴 몫");
+  fs.writeFileSync(path.join(store.folderOf(one.id), "preview.mp4.part"), "끊긴 부분");
   await run(one);
   assert.match(previewOf(one.id)!, /preview\.mp4$/);
 });

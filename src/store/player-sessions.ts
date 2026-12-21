@@ -513,12 +513,12 @@ function sessions(): PlayerSessionStore {
   return bound;
 }
 
-/** 저장된 대기열(지금 곡, 대기열, 최근 곡)에서 그 사람이 넣은 곡에서 넣은 사람 칸을 비운다(계정 삭제. 곡은 남긴다). 비운 곡 수 */
+/** 저장된 대기열(지금 곡, 대기열, 최근 곡)에서 해당 사용자가 넣은 곡에서 넣은 사람 칸을 비운다(계정 삭제. 곡은 남긴다). 비운 곡 수 */
 function clearRequester(userId: string): number {
   return stateDb.get().prepare("UPDATE session_tracks SET requester_id = NULL WHERE requester_id = ?").run(userId).changes;
 }
 
-/** 내보내기: 저장된 대기열에서 그 사람이 넣은 곡(서버, 자리, 제목, 링크) */
+/** 내보내기: 저장된 대기열에서 해당 사용자가 넣은 곡(서버, 자리, 제목, 링크) */
 function requestedTracks(userId: string): Array<{ guildId: string; slot: string; title: string | null; pageUrl: string | null }> {
   return (stateDb.get().prepare("SELECT guild_id, slot, title, page_url FROM session_tracks WHERE requester_id = ? ORDER BY guild_id, slot, seq").all(userId) as Array<{ guild_id: string; slot: string; title: string | null; page_url: string | null }>).map((r) => ({
     guildId: r.guild_id,
@@ -528,7 +528,7 @@ function requestedTracks(userId: string): Array<{ guildId: string; slot: string;
   }));
 }
 
-/** 그 사람이 넣은 저장된 곡 수 */
+/** 해당 사용자가 넣은 저장된 곡 수 */
 function requestedBy(userId: string): number {
   return stateDb.get().prepare("SELECT COUNT(*) FROM session_tracks WHERE requester_id = ?").pluck().get(userId) as number;
 }

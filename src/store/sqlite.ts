@@ -16,7 +16,7 @@ const log = logger.child({ category: "core" });
 
 type Db = Database.Database;
 
-/** PRAGMA auto_vacuum이 돌려주는 수 */
+/** PRAGMA auto_vacuum이 반환하는 수 */
 const AUTO_VACUUM = { INCREMENTAL: 2 } as const;
 
 /**
@@ -49,7 +49,7 @@ type DbSpec = {
   /** 다른 프로세스(DB 편집기 등)가 쓰기 잠금을 쥐었을 때 기다리는 시간. 쓰기는 동기라 기다리는 동안 이벤트 루프와 재생이 멈춘다. 생략하면 5000ms */
   busyTimeoutMs?: number;
   onMismatch: OnMismatch;
-  /** 삭제한 공간을 파일에서 돌려주는지(auto_vacuum). 테이블을 만들기 전, WAL을 켜기 전에만 적용되므로 테이블 만들기에 두지 않는다 */
+  /** 삭제한 공간을 파일에서 반환하는지(auto_vacuum). 테이블을 만들기 전, WAL을 켜기 전에만 적용되므로 테이블 만들기에 두지 않는다 */
   autoVacuum?: "INCREMENTAL";
   /** 테이블 만들기. 이미 있으면 그대로 둔다. 구조 버전과 한 트랜잭션에서 돈다 */
   createTables(db: Db): void;

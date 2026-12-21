@@ -11,9 +11,9 @@ import * as listening from "../store/listening.ts";
 import { inputsOf, knownRows, linksPage, putTrackInfo, staleKeys } from "../store/track-info.ts";
 import type { NameLink } from "../rules/name-groups.ts";
 import { lookupReader, missingAcoustid, waitingAcoustid } from "../store/track-lookups.ts";
-import { EMPTY_CONTEXT, chapterTitles, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
-import { albumSegmentKeyOf, chapterSongOf, segmentKeyOf } from "../rules/listening-keys.ts";
-import { heardOf, planLookups } from "../rules/track-lookup-plan.ts";
+import { EMPTY_CONTEXT, chapterTexts, judgeTrack, type TrackInfo, type TrackInput } from "../rules/track-info.ts";
+import { albumSegmentKeyOf, segmentKeyOf } from "../rules/listening-keys.ts";
+import { heardOf, planLookups, recordedReader } from "../rules/track-lookup-plan.ts";
 import { acoustidOn, onAcoustidChanged, wantLookups } from "./track-lookup.ts";
 import type { KnownRow } from "../store/track-info.ts";
 import { KnownIndex } from "./track-known.ts";
@@ -144,9 +144,9 @@ function next(): string[] {
 
 // 한 틱의 시간을 넘으면 남은 것은 다음 틱에 판정한다
 function judgeSome(keys: string[]) {
-  const context = index?.context() ?? EMPTY_CONTEXT;
   const now = Date.now();
   const read = lookupReader();
+  const context = { ...(index?.context() ?? EMPTY_CONTEXT), recorded: recordedReader(read, now) };
   const wants: { fresh: string[]; later: string[] } = { fresh: [], later: [] };
   const acoustid = acoustidOn();
   const started = performance.now();
@@ -173,14 +173,14 @@ function judgeSome(keys: string[]) {
   if (building) building.changed = true;
 }
 
-// 믹스로 판정한 영상의 챕터 제목을 곡 구간의 제목으로 쓴다(쓰면 판정 대기열에 들어간다).
-// 앨범 통째 영상(앨범 이름과 가수가 있는 믹스)은 영상마다 따로인 열쇠에 "가수 - 곡" 글로 쓴다
+// 믹스로 판정한 영상의 챕터마다 곡 구간을 쓴다(쓰면 판정 대기열에 들어간다). 판정할 글은 규칙의 chapterTexts 가 정한다.
+// 앨범 통째 영상의 챕터는 영상마다 따로인 열쇠, 그 밖의 믹스는 챕터 제목이 같으면 같은 열쇠다. 열쇠는 번호를 떼기 전 챕터 제목으로 만든다(통계가 그 제목으로 찾는다)
 function putChapters(inputs: TrackInput[], rows: TrackInfo[], at: number) {
-  const mixes = new Map(rows.filter((r) => r.kind === "mix").map((r) => [r.target, r.album !== null ? (r.artists[0] ?? null) : null]));
+  const mixes = new Map(rows.filter((r) => r.kind === "mix").map((r) => [r.target, r]));
   const titles = inputs.flatMap((input) => {
-    if (!mixes.has(input.key)) return [];
-    const artist = mixes.get(input.key);
-    return chapterTitles(input.raw ?? {}).map((text) => (artist ? { target: albumSegmentKeyOf(input.key, text), text: `${artist} - ${chapterSongOf(text)}`, source: "album" as const, itemKey: input.key, seenAt: at } : { target: segmentKeyOf(text), text, source: "chapter" as const, itemKey: input.key, seenAt: at }));
+    const mix = mixes.get(input.key);
+    if (!mix) return [];
+    return chapterTexts(mix, input.raw ?? {}).map(({ chapter, text, album }) => (album ? { target: albumSegmentKeyOf(input.key, chapter), text, source: "album" as const, itemKey: input.key, seenAt: at } : { target: segmentKeyOf(chapter), text, source: "chapter" as const, itemKey: input.key, seenAt: at }));
   });
   if (titles.length) listening.write({ titles });
 }
@@ -204,7 +204,7 @@ function step() {
   if (pending.size || scan !== null || acoustidScan !== null || dirty) schedule();
 }
 
-/** 기동. 떼는 함수를 돌려준다 */
+/** 기동. 떼는 함수를 반환한다 */
 function watchTrackInfo(): () => void {
   const off = listening.onItemsChanged((keys) => {
     for (const key of keys) {

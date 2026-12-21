@@ -271,7 +271,7 @@ test("종료 알림: 리스너가 예외를 던져도 삭제는 성공으로 끝
   assert.deepEqual([calls, failed, heard], [1, null, ["sid1"]]);
 });
 
-// 삭제(DELETE)만 실패하게 한다(디스크가 가득 참). 되돌리는 함수를 돌려준다
+// 삭제(DELETE)만 실패하게 한다(디스크가 가득 참). 되돌리는 함수를 반환한다
 function breakDelete(store: SqliteSessionStore) {
   const real = store._deleteStmt;
   store._deleteStmt = fake<typeof real>({

@@ -39,7 +39,7 @@ function turnFilter(turn: Turn): string {
   return steps.map((step) => `,${step}`).join("");
 }
 
-/** 크롭 안 가운데 정사각형의 크롭(색을 추출할 때: 화면의 앨범아트 색 추출처럼 가운데 정사각형에서) */
+/** 크롭 안 가운데 정사각형의 크롭(색을 추출할 때: 화면의 앨범 아트 색 추출처럼 가운데 정사각형에서) */
 function squareCrop(width: number, height: number, crop: LoginBackgroundCrop): LoginBackgroundCrop {
   const side = Math.min(width * crop.w, height * crop.h);
   const w = side / width;
@@ -99,7 +99,7 @@ function sourceFilter(probed: Probed, crop?: LoginBackgroundCrop | null, span?: 
   const chain = steps.length ? steps.join(",") : "null";
   const evened = evenedSpan(probed, span);
   if (!probed.alpha) return `[0:v]${evened ? `${evened},` : ""}${chain}`;
-  // 투명: 같은 크기 검정 바탕에 얹는다(움짤의 투명한 곳은 검정). 바탕은 구간 길이만큼(얹을 장면이 하나도 없으면 바탕만 끝없이 나온다)
+  // 투명: 같은 크기 검정 배경에 얹는다(움짤의 투명한 곳은 검정). 배경은 구간 길이만큼(얹을 장면이 하나도 없으면 배경만 끝없이 나온다)
   const length = span && span.to !== null ? `:d=${span.to - span.from}` : "";
   const background = `color=c=black:s=${probed.width}x${probed.height}:r=${frameRate(probed)}${length}[bg]`;
   const input = evened ? `[0:v]${evened}[src];[bg][src]` : "[bg][0:v]";

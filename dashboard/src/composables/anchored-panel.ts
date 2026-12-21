@@ -12,7 +12,7 @@
 //   스크롤과 창 크기 변화를 따라간다. 내부 스크롤 영역도 잡으려면 캡처로 들어야 한다.
 //   입력란 자체가 커지면(칩이 늘면) 다시 잰다.
 //
-// 열려 있는 동안 Esc, 기기의 뒤로는 이 패널부터 닫는다(close-layer).
+// 열려 있는 동안 Esc, 기기의 뒤로 가기는 이 패널부터 닫는다(close-layer).
 import { computed, ref, nextTick, watch, onBeforeUnmount, type Ref, type CSSProperties } from "vue";
 import { useCloseLayer } from "./close-layer.ts";
 

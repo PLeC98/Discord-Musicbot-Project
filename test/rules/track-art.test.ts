@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/rules/track-art.ts: 출처마다 쓸 크기의 앨범아트 주소
+// src/rules/track-art.ts: 출처마다 쓸 크기의 앨범 아트 주소
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

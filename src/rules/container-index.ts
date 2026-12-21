@@ -31,7 +31,7 @@ const LAST_POINT_LATE_MS = 1000;
 
 const none = (why: string | LogText): Read => ({ ok: false, why });
 const need = (bytes: number): Read => (bytes > MAX_HEAD_BYTES ? none(L.player.indexTooLong({ bytes })) : { ok: false, need: bytes });
-/** 더 받을 양: 모자란 요소의 끝에 다음 요소 몫(4KB)을 더하고, 적어도 지금의 두 배(요소를 하나씩 알아내며 여러 번 오가지 않게) */
+/** 더 받을 양: 모자란 요소의 끝에 다음 요소 분량(4KB)을 더하고, 적어도 지금의 두 배(요소를 하나씩 알아내며 여러 번 오가지 않게) */
 const more = (buf: Buffer, end: number) => Math.max(end + 4096, buf.length * 2);
 
 // ── EBML(webm) ──
@@ -276,7 +276,7 @@ function startCheck(kind: Kind, point: Point): (bytes: Buffer) => boolean {
 }
 
 /**
- * 목표 위치에서 받기 시작할 키프레임. 목표보다 PREROLL_MS 넘게 앞선 마지막 것이다. 없으면 이유를 돌려준다(호출부는 파일 처음부터 받는다).
+ * 목표 위치에서 받기 시작할 키프레임. 목표보다 PREROLL_MS 넘게 앞선 마지막 것이다. 없으면 이유를 반환한다(호출부는 파일 처음부터 받는다).
  * 그 바이트가 첫 청크 안이면 처음부터 받는 것과 다르지 않다. 마지막 키프레임이 곡 길이와 크게 다르면 시간 축을 잘못 읽은 것이다
  */
 function startPoint(index: ContainerIndex, { targetMs, durationMs, chunkBytes }: { targetMs: number; durationMs: number; chunkBytes: number }): StartPoint | { why: LogText } {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// AI 보조의 모양. 판정, 확인, 미리보기가 돌려주는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
+// AI 보조의 모양. 판정, 확인, 미리보기가 반환하는 것은 대시보드가 그대로 받으므로 Node를 import하지 않는 여기에 둔다
 
 import type { RuleProblem } from "../../rules/rule-problem.ts";
 import type { PromptSection } from "../../config/schema/ai-prompt.ts";
@@ -49,7 +49,7 @@ type ShownMessage = Wire & { at: number };
 type Body = Record<string, unknown>;
 /** 토큰. input은 캐시에서 읽은 입력(cached)을 품고, output은 사고(thoughts)를 품는다 */
 type Usage = { input: number; output: number | null; thoughts: number | null; cached: number | null };
-/** 센 토큰. each는 메시지마다(프로바이더 API로 셌으면 없다), body는 감싸는 몫을 뺀 본문 */
+/** 센 토큰. each는 메시지마다(프로바이더 API로 셌으면 없다), body는 감싸는 토큰을 뺀 본문 */
 type TokenCount = { total: number; body: number; each?: number[]; by: string; exact: boolean };
 
 /** 나갈 것을 만들어만 본 것. 헤더의 키 값은 가려져 있다 */

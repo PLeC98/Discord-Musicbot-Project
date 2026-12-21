@@ -31,7 +31,7 @@
               <p class="text-sm text-error whitespace-pre-line">{{ loadError }}</p>
               <BaseButton variant="secondary" size="sm" @click="load">{{ text.shell.retry }}</BaseButton>
             </div>
-            <p v-else-if="!shown.length" class="py-6 text-center text-sm text-on-surface-variant">{{ T.emojiLoading }}</p>
+            <div v-else-if="!shown.length || !emojiDone" class="h-24 flex items-center justify-center"><LoadingIndicator v-if="emojiWaitShown" :label="T.emojiLoading" /></div>
 
             <!-- 검색 중에는 분류를 접어 두었는지와 무관하게 전부 뒤진다 -->
             <div v-else-if="results" class="p-1">
@@ -44,7 +44,7 @@
             <!-- content-visibility로 화면 밖 분류를 건너뛰지 않는다: 짐작한 높이와 실제 높이의 차이가 소수점으로 남아 붙어 있는 분류 헤더 위에 틈이 비친다.
                칸은 이모지 글꼴 글자 하나라(요청이 없다) 다 그려도 부담이 작다 -->
             <section v-for="group in shown" v-else :key="group.id">
-              <!-- 분류 헤더. 목록 영역과 같은 바탕이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
+              <!-- 분류 헤더. 목록 영역과 같은 배경이라 붙어 있는 동안 밑으로 지나가는 셀이 비치지 않는다 -->
               <button type="button" :class="header" :aria-expanded="!collapsed[group.id]" @click="toggleGroup(group.id)">
                 <Icon name="expand_more" :size="18" class="transition-transform spring-fast" :class="collapsed[group.id] && '-rotate-90'" />
                 <span class="truncate">{{ groupName(group.id) }}</span>
@@ -77,6 +77,8 @@ import SearchInput from "./SearchInput.vue";
 import { SEARCH_FIELD } from "../utils/field.ts";
 import { rem } from "../utils/rem.ts";
 import EmojiGlyph from "./EmojiGlyph.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { ONE_EMOJI } from "../../../src/config/schema/genres.ts";
 import { tokenOf } from "../../../src/rules/app-emoji-token.ts";
 import { appEmojis, loadAppEmojis } from "../composables/app-emojis.ts";
@@ -151,6 +153,7 @@ async function load() {
 // 앱 이모지 분류(켤 때만): 고르면 토큰, 이름으로 찾는다. 아이콘도 넣는다
 const appGroup = computed<EmojiGroup | null>(() => (props.appEmoji && appEmojis.value.length ? { id: "app", emoji: appEmojis.value.map((one) => ({ char: tokenOf(one), label: `:${one.name}:`, search: one.name.toLowerCase() })) } : null));
 const shown = computed(() => (appGroup.value ? [appGroup.value, ...groups.value] : groups.value));
+const { shown: emojiWaitShown, done: emojiDone } = useDelayedBusy(() => open.value && !shown.value.length && !loadError.value);
 watch(open, (now) => {
   if (now && props.appEmoji) void loadAppEmojis();
 });

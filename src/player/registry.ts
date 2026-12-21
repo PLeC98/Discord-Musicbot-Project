@@ -30,7 +30,7 @@ class PlayerRegistry extends Collection<string, Player> {
     super.delete(guildId);
   }
 
-  /** 플레이어가 버려지면 알아서 뺀다. 떼는 함수를 돌려준다 */
+  /** 플레이어가 버려지면 알아서 뺀다. 떼는 함수를 반환한다 */
   followDisposals() {
     return playerEvents.on("disposed", (player, reason) => this.forget(player, reason));
   }

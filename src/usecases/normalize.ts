@@ -34,7 +34,7 @@ async function setNormalize({ guild, member }: { guild: Guild; member: GuildMemb
     return { ok: false, code: "settings-save-failed" };
   }
   if (!changed.includes("normalize")) return { ok: true, on, already: true };
-  log.info(L.control.normalizeChanged({ on, guild: guild.name, tag: member.user.tag }));
+  log.info(L.control.normalizeChanged({ on, guild: guild.name, by: member.id }));
   return { ok: true, on, already: false };
 }
 

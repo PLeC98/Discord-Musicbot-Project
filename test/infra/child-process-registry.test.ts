@@ -10,8 +10,8 @@
 // Windows(taskkill /T)와 POSIX(detached + 프로세스 그룹 시그널)는 구현이 완전히 다르므로,
 // CI가 ubuntu, windows 양쪽에서 이 파일을 돌려 두 경로를 모두 증명한다.
 
-import { spawn } from "node:child_process";
-import { test } from "node:test";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";
 
@@ -29,13 +29,34 @@ function alive(pid: number) {
   }
 }
 
-async function waitFor(cond: () => boolean, timeoutMs = 5000) {
+async function waitFor(cond: () => boolean, timeoutMs = 15_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (cond()) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
   return cond();
+}
+
+// 테스트가 실패해도 매 테스트 뒤 띄운 트리와 등록을 정리한다. 자식이 남으면 출력 파이프가 이 테스트 프로세스를 붙잡아 파일이 끝나지 않고, 등록이 남으면 다음 테스트가 깨진다
+const spawned: { child: ChildProcess; grandchild?: number }[] = [];
+afterEach(() => {
+  registry.killAll();
+  for (const { child, grandchild } of spawned.splice(0)) {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      if (IS_WIN) spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { stdio: "ignore" });
+      else killQuietly(-child.pid);
+    }
+    if (grandchild && alive(grandchild)) killQuietly(grandchild);
+  }
+});
+
+function killQuietly(pid: number) {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch {
+    // 그사이 이미 끝났다
+  }
 }
 
 /**
@@ -55,16 +76,19 @@ function spawnChildWithGrandchild() {
     // POSIX는 자체 프로세스 그룹이 있어야 그룹킬로 손자까지 잡을 수 있다(운영 코드 src/sources/ytdlp-spawn.ts와 같은 조건).
     detached: !IS_WIN,
   });
+  const tree: (typeof spawned)[number] = { child };
+  spawned.push(tree);
 
+  // 부하가 걸리면 node 두 개를 띄우는 데만 몇 초 걸린다
   const grandchildPid = new Promise<number>((resolve, reject) => {
     let buf = "";
     child.stdout.on("data", (d) => {
       buf += d.toString();
       const nl = buf.indexOf("\n");
-      if (nl >= 0) resolve(Number(buf.slice(0, nl).trim()));
+      if (nl >= 0) resolve((tree.grandchild = Number(buf.slice(0, nl).trim())));
     });
     child.once("error", reject);
-    setTimeout(() => reject(new Error("손자 pid를 받지 못함")), 5000);
+    setTimeout(() => reject(new Error("손자 pid를 받지 못함")), 30_000).unref();
   });
 
   return { child, grandchildPid };

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 개인 청취 기록(personal_plays, personal_hours). 지킬 규칙: 청취 기록 설정이 있는 사람(켜짐이나 사용 중지)의 것만 있고, 그 사람의 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 것은 없다.
+// 개인 청취 기록(personal_plays, personal_hours). 지킬 규칙: 청취 기록 설정이 있는 사람(켜짐이나 사용 중지)의 것만 있고, 해당 사용자의 마지막 삭제 시각보다 앞서 기록을 시작한(recorded_from) 것은 없다.
 // 설정은 users.db, 기록은 listening.db라 한 트랜잭션이 아니므로, 쓸 때 다시 보고 어긋난 행은 정리(purgePersonalStep)가 지운다
 
 import { listeningDb } from "./listening-db.ts";
@@ -148,7 +148,7 @@ function closeOpenPersonal(at: number): number {
 type RecentPersonal = PersonalRecord & { title: string | null; uploader: string | null; thumbnail: string | null; platform: string | null };
 
 /**
- * 그 사람의 최근 개인 기록(최근에 시작한 것부터, 같으면 재생 id 역순). before: 이 자리 뒤의 것만(더 보기), filter: 찾기 조건, guildId: 그 서버에서 들은 것만.
+ * 해당 사용자의 최근 개인 기록(최근에 시작한 것부터, 같으면 재생 id 역순). before: 이 자리 뒤의 것만(더 보기), filter: 찾기 조건, guildId: 그 서버에서 들은 것만.
  * 설정이 없거나 삭제 시각보다 앞선 것은 없다
  */
 function recentPersonal(userId: string, { limit = 30, before = null, filter = NO_FILTER, guildId = null }: { limit?: number; before?: HistoryCursor | null; filter?: HistoryFilter; guildId?: string | null } = {}): RecentPersonal[] {
@@ -165,7 +165,7 @@ function recentPersonal(userId: string, { limit = 30, before = null, filter = NO
   return rows.map((r) => ({ ...withShown(personalOf(r), { title: str(r.i_title), uploader: str(r.i_uploader), thumbnail: str(r.i_thumbnail) }), platform: str(r.i_platform) }));
 }
 
-/** 그 사람의 개인 기록 중 ids(재생 id)에 든 것의 재생 항목과 시작 시각. open이 아니면 끝난 것만 */
+/** 해당 사용자의 개인 기록 중 ids(재생 id)에 든 것의 재생 항목과 시작 시각. open이 아니면 끝난 것만 */
 function personalByIds(userId: string, ids: readonly string[], { open = false }: { open?: boolean } = {}): Array<{ playId: string; itemKey: string; startedAt: number }> {
   const one = conn().prepare(`SELECT play_id, item_key, started_at FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
   return ids.flatMap((id) => {
@@ -174,7 +174,7 @@ function personalByIds(userId: string, ids: readonly string[], { open = false }:
   });
 }
 
-/** 그 사람의 개인 기록을 지운다(시간 행은 함께 지워진다). open이 아니면 끝난 것만(열린 재생은 기록기가 다시 쓴다). 지운 행 수 */
+/** 해당 사용자의 개인 기록을 지운다(시간 행은 함께 지워진다). open이 아니면 끝난 것만(열린 재생은 기록기가 다시 쓴다). 지운 행 수 */
 function deletePersonalPlays(userId: string, playIds: readonly string[], { open = false }: { open?: boolean } = {}): number {
   const db = conn();
   const drop = db.prepare(`DELETE FROM personal_plays WHERE user_id = ? AND play_id = ?${open ? "" : " AND ended_at IS NOT NULL"}`);
@@ -194,18 +194,18 @@ function noteAllPersonalErased(at = Date.now()) {
   conn().prepare("INSERT INTO snapshot_erasures (scope, owner, before, at) VALUES ('user', '*', ?, ?)").run(at, at);
 }
 
-/** 그 사람의 개인 기록이 있는 서버(청취 기록의 서버 거르기) */
+/** 해당 사용자의 개인 기록이 있는 서버(청취 기록의 서버 거르기) */
 function personalGuilds(userId: string): string[] {
   return conn().prepare("SELECT DISTINCT guild_id FROM personal_plays WHERE user_id = ?").pluck().all(userId) as string[];
 }
 
-/** 그 사람이 [from, to) 동안 서버마다 들은 시간(ms). 들은 기록이 있는 서버만 */
+/** 해당 사용자가 [from, to) 동안 서버마다 들은 시간(ms). 들은 기록이 있는 서버만 */
 function personalHeardByGuild(userId: string, from: number, to: number): Map<string, number> {
   const rows = conn().prepare("SELECT guild_id AS guildId, SUM(heard_ms) AS ms FROM personal_plays WHERE user_id = ? AND started_at >= ? AND started_at < ? GROUP BY guild_id").all(userId, from, to) as Array<{ guildId: string; ms: number }>;
   return new Map(rows.filter((r) => r.ms > 0).map((r) => [r.guildId, Number(r.ms)]));
 }
 
-/** 개인 기록 행 수. userId를 주면 그 사람의 것만 */
+/** 개인 기록 행 수. userId를 주면 해당 사용자의 것만 */
 function personalCount(userId?: string): number {
   return (userId ? conn().prepare("SELECT COUNT(*) FROM personal_plays WHERE user_id = ?").pluck().get(userId) : conn().prepare("SELECT COUNT(*) FROM personal_plays").pluck().get()) as number;
 }

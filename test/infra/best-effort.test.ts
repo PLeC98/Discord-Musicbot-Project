@@ -29,7 +29,7 @@ test("실패는 삼키고 무엇이 왜 실패했는지 debug 한 줄로 남긴�
   assert.equal(log.lines[1], "지우기 실패: 글자");
 });
 
-test("수준을 주면 그 수준으로 남긴다", async () => {
+test("레벨을 주면 그 레벨로 남긴다", async () => {
   const lines: string[] = [];
   const log = { warn: (line: LogText) => lines.push(`warn ${renderLogText(line)}`), error: (line: LogText) => lines.push(`error ${renderLogText(line)}`) };
   await bestEffort(log, Promise.reject(new Error("끊김")), testText("알림 전송"), "warn");
@@ -43,7 +43,7 @@ test("오류 코드가 있으면 메시지 뒤에 붙인다", async () => {
   assert.deepEqual(lines, ["알림 전송 실패: Missing Permissions (50013)"]);
 });
 
-test("실패 줄은 문구 코드 failure.bestEffortFailed이고, 작업 이름이 서술자면 값 안에 서술자로 남는다", async () => {
+test("실패 줄은 문구 코드 failure.bestEffortFailed이고, 작업 이름이 디스크립터면 값 안에 디스크립터로 남는다", async () => {
   const seen: LogText[] = [];
   const what = L.failure.recovered({ what: "패널", count: 2 });
   await bestEffort({ debug: (line: LogText) => seen.push(line) }, Promise.reject(new Error("끊김")), what);

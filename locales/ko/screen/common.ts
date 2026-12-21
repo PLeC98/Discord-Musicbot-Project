@@ -24,5 +24,7 @@ const clearValue = "비우기";
 /** 저장소 설명서로 가는 버튼(카드 헤더) */
 const docs = "설명서";
 const docsTip = "봇 저장소의 설명서를 새 탭에서 열어요.";
+/** 읽는 중 표시(로딩 인디케이터, 막대, 스켈레톤)의 화면 읽기 이름. 무엇을 읽는지 따로 이름이 없을 때 */
+const loading = "불러오는 중";
 
-export { cancel, close, back, closeIn, remove, reset, all, noMatch, toServerList, reportToDeveloper, add, expand, collapse, clearValue, docs, docsTip };
+export { cancel, close, back, closeIn, remove, reset, all, noMatch, toServerList, reportToDeveloper, add, expand, collapse, clearValue, docs, docsTip, loading };

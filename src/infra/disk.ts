@@ -70,7 +70,7 @@ function freeBytesOf(target: string): number | null {
   }
 }
 
-/** 그 위치에 더 써도 되는 크기: 남은 크기에서 남겨 둘 몫을 뺀 것(못 읽으면 0) */
+/** 그 위치에 더 써도 되는 크기: 남은 크기에서 남겨 둘 여유를 뺀 것(못 읽으면 0) */
 const roomIn = (target: string) => Math.max(0, (freeBytesOf(target) ?? 0) - KEEP_FREE_BYTES);
 
 export { driveOf, freeBytesOf, roomIn, KEEP_FREE_BYTES };

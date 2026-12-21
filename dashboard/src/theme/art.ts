@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 앨범아트 읽기: 대표색과, 검은 띠(위아래, 양옆)를 빼고 정사각형으로 채우는 배율.
+// 앨범 아트 읽기: 대표색과, 검은 띠(위아래, 양옆)를 빼고 정사각형으로 채우는 배율.
 // 목록의 작은 아트는 픽셀을 읽지 않는다(대기열이 100곡이면 100번 읽게 된다)
 // 썸네일 서버(유튜브, 스포티파이, 사운드클라우드)가 CORS를 열어 두어 브라우저가 픽셀을 읽을 수 있다.
 // 못 읽으면(막힌 곳, 이미지 없음) 색은 null, 배율은 주소로 짐작한 값이다
@@ -11,6 +11,8 @@ import { SEED_SIDE, seedOfPixels } from "../../../src/rules/art-seed.ts";
 import { labToRgb, rgbToLab } from "./oklab.ts";
 
 const MAX_ZOOM = 2;
+/** 양 끝 모두 이 줄 수(측정 해상도 기준) 이상 어두워야 레터박스로 본다. 1줄은 그림 가장자리의 어두운 테두리일 때가 많다 */
+const BAND_MIN = 2;
 const SNAP = 0.08;
 /** 띠가 있는 이미지를 띠 경계보다 조금 더 키우는 배율. 경계에 딱 맞추면 JPEG 번짐으로 모양 끝에 어두운 선이 남는다 */
 const EDGE = 1.03;
@@ -65,7 +67,7 @@ const imageOf = (url: string) =>
   );
 
 /**
- * 검은 띠를 뺀 내용의 폭, 높이 비율. 위아래(16:9에 든 4:3, 시네마 비율)와 양옆(16:9 썸네일에 든 4:3 옛 영상, 세로 영상, 정사각형 앨범아트)을
+ * 검은 띠를 뺀 내용의 폭, 높이 비율. 위아래(16:9에 든 4:3, 시네마 비율)와 양옆(16:9 썸네일에 든 4:3 옛 영상, 세로 영상, 정사각형 앨범 아트)을
  * 행, 열마다 밝기를 보고 어두운 줄이 이어지는 데까지 띠로 본다
  */
 function measure(img: HTMLImageElement): Content {
@@ -87,12 +89,18 @@ function measure(img: HTMLImageElement): Content {
   };
   const darkRow = (y: number) => Array.from({ length: w }, (_, x) => bright(x, y)).every((v) => v < 28);
   const darkColumn = (x: number) => Array.from({ length: h }, (_, y) => bright(x, y)).every((v) => v < 28);
-  /** 양 끝에서 어두운 줄을 세어 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 이미지다) */
+  /**
+   * 양 끝의 어두운 줄을 빼고 남는 비율(절반 넘게 어두우면 띠가 아니라 어두운 그림이다).
+   * 양 끝에 다 띠가 있으면(레터박스) 더 긴 쪽 값을 양쪽에 똑같이 쓴다. 한쪽 띠에 밝은 로고가 있으면 그 띠가 짧게 잡히고, 자르기는 가운데 기준이다.
+   * 한쪽만 어두우면 띠가 아니라 어두운 그림일 수 있어 잰 그대로 둔다
+   */
   const span = (count: number, dark: (i: number) => boolean) => {
     let start = 0;
     while (start < count / 2 && dark(start)) start++;
     let end = count - 1;
     while (end > count / 2 && dark(end)) end--;
+    const tail = count - 1 - end;
+    if (Math.min(start, tail) >= BAND_MIN) return Math.max(0.3, (count - 2 * Math.max(start, tail)) / count);
     return Math.max(0.3, (end - start + 1) / count);
   };
   return { w: span(w, darkColumn), h: span(h, darkRow) };
@@ -130,8 +138,8 @@ const seedOf = (url: string) =>
     KEEP.small,
   );
 
-// 배경화면용으로 미리 흐린 이미지. 큰 레이어를 CSS로 흐리면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 흐려 무겁다.
-// 정한 폭으로 줄인 뒤 흐려, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
+// 배경화면용으로 미리 블러 처리한 이미지. 큰 레이어를 CSS로 블러 처리하면 겹쳐 넘어가는 동안 매 프레임 두 레이어를 다시 블러 처리해 무겁다.
+// 정한 폭으로 줄인 뒤 블러 처리해, 원본 해상도, 화면 크기와 무관하게 같은 정도로 번진다.
 // 밝기는 모드에 맞는 띠로 옮긴다(OKLab L, 색조는 그대로): 하얀 이미지가 어두운 모드에서 글자와 부딪히거나, 까만 이미지가 밝은 모드에서 그러지 않게.
 // 이미지의 쓰임마다 값이 다르다(BACKDROP_LOOKS)
 type Band = { lo: number; hi: number; chroma: number };
@@ -152,15 +160,15 @@ type BakeLook = {
 };
 /** 띠의 채도 상한을 끈다(OKLab 채도는 0.4를 넘지 않는다) */
 const NO_CAP = 1;
-/** 모드마다 앨범아트 배경 밝기 띠(OKLab L 0~1)와 채도 상한. 어두운 모드 면은 L 0.13 쯤, 밝은 모드 면은 0.98 쯤이다 */
+/** 모드마다 앨범 아트 배경 밝기 띠(OKLab L 0~1)와 채도 상한. 어두운 모드 면은 L 0.13 쯤, 밝은 모드 면은 0.98 쯤이다 */
 const BAND = { dark: { lo: 0.16, hi: 0.36, chroma: 0.1 }, light: { lo: 0.86, hi: 0.95, chroma: 0.07 } };
 const BACKDROP_LOOKS = {
-  // 지금 곡의 앨범아트(배경은 들러리). 아주 작게(64px 폭) 만들어 브라우저가 늘리며 부드럽게 번지게 하고, 블러는 살짝(1px) 준다
+  // 지금 곡의 앨범 아트(배경은 들러리). 아주 작게(64px 폭) 만들어 브라우저가 늘리며 부드럽게 번지게 하고, 블러는 살짝(1px) 준다
   // (크게 만들면 늘렸을 때 압축 자국이 네모나게 보인다)
   song: { width: 64, upTo: false, blur: 1 / 64, saturate: 1.6, band: 1, range: BAND, quality: 0.92, crop: true },
   // 로그인 화면의 봇 프로필 이미지(배경이 주인공). 받은 해상도로 이미지를 살리고(더 크면 만드는 시간이 확 늘어 768px 폭이 상한이다),
   // 블러는 옅게, 채도는 그대로 두고 압축은 거의 하지 않는다
-  // 리캡 카드 위쪽의 흐린 이미지(카드 이미지의 72px 흐림과 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 바탕색이 밝기를 맞춘다
+  // 리캡 카드 위쪽의 블러 이미지(카드 이미지의 72px 블러와 비슷하게). 밝기 띠 없이 채도만 올리고, 위에 덮는 배경색이 밝기를 맞춘다
   card: { width: 32, upTo: false, blur: 2 / 32, saturate: 1.3, band: 0, range: BAND, quality: 0.92, crop: true },
   avatar: { width: 768, upTo: true, blur: 0.005, saturate: 1, band: 0.5, range: { dark: { lo: 0.2, hi: 0.45, chroma: NO_CAP }, light: { lo: 0.8, hi: 0.95, chroma: NO_CAP } }, quality: 0.99, crop: false },
 } satisfies Record<string, BakeLook>;
@@ -213,7 +221,7 @@ async function bakeBackdrop(url: string, dark: boolean, look: BakeLook): Promise
   }
 }
 
-/** 쓰임(kind)의 값으로 흐리고 모드의 밝기 띠로 옮긴 배경화면 이미지의 주소(blob). 못 읽으면 null(CSS로 흐린다). 밀려나면 blob을 놓는다 */
+/** 쓰임(kind)의 값으로 블러 처리하고 모드의 밝기 띠로 옮긴 배경화면 이미지의 주소(blob). 못 읽으면 null(CSS로 블러 처리한다). 밀려나면 blob을 놓는다 */
 const backdropOf = (url: string, dark: boolean, kind: BackdropKind = "song") =>
   remember(
     backdrops,

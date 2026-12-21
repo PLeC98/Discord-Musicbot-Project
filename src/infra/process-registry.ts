@@ -83,7 +83,7 @@ function save() {
 const recordNameOf = (owner: Identity) => `${owner.pid}-${owner.startedAt}.json`;
 
 /**
- * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 호출한다(테스트, 스크립트는 켜지 않는다). 돌려주는 것은 이 실행의 기록 파일.
+ * 기록을 켠다. 기동이 남은 자식을 정리한 뒤 한 번 호출한다(테스트, 스크립트는 켜지 않는다). 반환하는 것은 이 실행의 기록 파일.
  * 끝날 때 자식을 내리고 자기 파일을 삭제하는 exit 훅도 여기서 건다(자식을 한 번도 띄우지 않은 실행도 파일을 남기지 않게)
  */
 function persistTo(dir: string): string {
@@ -123,7 +123,7 @@ function settlePriority(pid: number, label: string, low: boolean) {
 }
 
 /**
- * 자식 프로세스를 등록하고 등록 해제 함수를 돌려준다.
+ * 자식 프로세스를 등록하고 등록 해제 함수를 반환한다.
  * label은 로그용 이름, group=true면 detached로 실행해 자체 프로세스 그룹을 가진 경우.
  * 서버, 작업은 지금 문맥에서 읽는다. job을 주면 문맥보다 앞선다.
  * 띄운 바로 뒤에 호출한다: 자식의 우선순위를 여기서 맞춘다(infra/process-priority). lowPriority는 봇에게 양보해야 하는 자식.
@@ -188,7 +188,7 @@ function kill(child: Tracked): boolean {
 
 /**
  * 등록된 모든 프로세스를 트리째 종료한다. 두 번 호출해도 안전하다.
- * 돌려주는 것은 실제로 종료를 시도한 프로세스. 줄은 호출부가 남긴다(종료 처리는 info, 그 밖의 길로 나가면 warn)
+ * 반환하는 것은 실제로 종료를 시도한 프로세스. 줄은 호출부가 남긴다(종료 처리는 info, 그 밖의 길로 나가면 warn)
  */
 function killAll(): Array<{ label: string; pid: number }> {
   if (active.size === 0) return [];

@@ -49,7 +49,7 @@ function clear() {
   box.value?.focus();
 }
 function onEscape(event: KeyboardEvent) {
-  // 한글을 조합하는 중의 Esc는 입력기 몫이다
+  // 한글을 조합하는 중의 Esc는 입력기가 받는다
   if (composing(event) || !props.modelValue) return;
   event.preventDefault();
   emit("update:modelValue", "");

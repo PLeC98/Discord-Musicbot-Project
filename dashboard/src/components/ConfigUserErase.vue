@@ -94,7 +94,7 @@
                 <span :class="FIELD_LABEL">{{ T.idLabel }}</span>
                 <input v-model.trim="typed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :class="[FIELD, 'w-full font-mono']" :placeholder="T.idPlaceholder" />
               </label>
-              <BaseButton type="submit" variant="secondary" :disabled="busy || !typed">{{ looking ? T.looking : T.lookup }}</BaseButton>
+              <BaseButton type="submit" variant="secondary" :loading="looking" :disabled="(busy && !looking) || !typed">{{ T.lookup }}</BaseButton>
             </form>
 
             <div v-if="target" class="mt-4 rounded-(--r-inner) bg-surface-container p-4">
@@ -237,7 +237,7 @@ function copy(value: string) {
 function noticeOf(before: UserEraseTarget, done: AccountErased): string {
   const R = T.notice.removed;
   const c = done.counts;
-  const removed = [before.settings ? R.settings : null, c.personalPlays ? R.personalPlays(c.personalPlays) : null, c.savedRecaps ? R.savedRecaps(c.savedRecaps) : null, c.sessions ? R.sessions(c.sessions) : null, c.queueRows ? R.queueRows(c.queueRows) : null].filter((one): one is string => one !== null);
+  const removed = [before.settings ? R.settings : null, c.personalPlays ? R.personalPlays(c.personalPlays) : null, c.sessions ? R.sessions(c.sessions) : null, c.queueRows ? R.queueRows(c.queueRows) : null].filter((one): one is string => one !== null);
   return T.notice.body({ bot: botName.value, received: dayOf(received.value), date: T.dateOf(new Date(done.at)), id: before.userId, removed, retention: before.retention });
 }
 
@@ -248,14 +248,13 @@ const rows = computed(() => {
   return [
     { label: items.settings, value: T.has(t.settings) },
     { label: items.personalPlays, value: T.count(t.personalPlays) },
-    { label: items.savedRecaps, value: T.count(t.savedRecaps) },
     { label: items.queueRows, value: T.count(t.queueRows) },
     { label: items.sessions, value: T.count(t.sessions) },
   ];
 });
 const nothingLeft = computed(() => {
   const t = target.value;
-  return t != null && !t.settings && t.personalPlays + t.savedRecaps + t.queueRows + t.sessions === 0;
+  return t != null && !t.settings && t.personalPlays + t.queueRows + t.sessions === 0;
 });
 
 async function lookup() {

@@ -198,7 +198,7 @@ test("/nowplaying: 앱 이모지를 맞춘 뒤에 그리면 머리의 아이콘�
   assert.equal(lines[2], "-# <:artist:2> 가수 · <:album:3> 앨범");
 });
 
-test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범아트를 첨부해 건다(패널과 같게)", async (t) => {
+test("/nowplaying: 직접 링크 곡은 찾아 둔 파일 태그 앨범 아트를 첨부해 건다(패널과 같게)", async (t) => {
   const url = "https://files.test/nowplaying-art.mp3";
   if (!(await remember(url))) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const track = { title: "파일", url, pageUrl: url, requestKey: url, audioUrl: url, platform: "direct", duration: 3, thumbnail: null };
@@ -438,7 +438,7 @@ test("/invite: 초대 버튼, 웹사이트가 있으면 웹사이트 버튼. 끄
 });
 
 test("/system: 봇 운영자만. 운영자면 그리는 중 자리표시자(V2, 본인에게만)를 먼저 보여 주고 이미지 두 장을 첨부해 고친다", async () => {
-  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 시간 상한에 가까워 미리 띄워 둔다
+  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 제한 시간에 가까워 미리 띄워 둔다
   await warmRenderWorker();
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";
@@ -472,7 +472,7 @@ test("/system: 봇 운영자만. 운영자면 그리는 중 자리표시자(V2, 
 });
 
 test("/system: 자리표시자를 보여 준 뒤 실패하면(이미지 첨부 거부 등) 그 자리표시자를 오류 안내로 바꾼다", async () => {
-  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 시간 상한에 가까워 미리 띄워 둔다
+  // 이 테스트가 확인하는 것은 그린 결과다. 워커를 처음 띄우는 시간은 느린 러너에서 그리기 제한 시간에 가까워 미리 띄워 둔다
   await warmRenderWorker();
   const saved = config.dashboard.ownerId;
   config.dashboard.ownerId = "owner";

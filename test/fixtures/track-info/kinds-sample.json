@@ -1079,11 +1079,11 @@
         "cardHeaders": []
       },
       "answer": {
-        "k": "song|unknown",
-        "a": ["AudioknapMusic"],
-        "t": [],
-        "e": "p|n",
-        "note": "배경음악 라이브러리 곡(곡 이름 없음)"
+        "k": "song",
+        "a": ["Audioknap", "AudioknapMusic"],
+        "t": ["My Travel"],
+        "e": "c|p",
+        "note": "배경음악 라이브러리 곡. 설명란에 Track: My Travel, Artist: Audioknap 이 있다"
       },
       "holdout": false
     },

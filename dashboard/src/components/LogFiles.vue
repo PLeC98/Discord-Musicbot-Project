@@ -62,17 +62,27 @@
     </div>
 
     <!-- 줄 영역: 위, 아래 끝에 닿으면 앞, 뒤의 줄을 저절로 이어 붙인다 -->
-    <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
-      <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
-      <template v-else>
-        <p v-if="loading === 'earlier'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
-        <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
-        <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
-          <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
-        </div>
-        <p v-if="loading === 'later'" class="py-1 text-center text-xs text-on-surface-variant">{{ T.loading }}</p>
-        <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
-      </template>
+    <div class="relative flex-1 min-h-0 flex flex-col">
+      <!-- 필터, 검색으로 다시 읽는 동안: 줄 영역 위 가장자리 막대, 이전 줄은 흐리게 두고 누를 수 없게 -->
+      <Transition name="fade"><LinearProgress v-if="reloadShown" class="absolute! inset-x-(--r-inner) top-0 z-1 w-auto!" /></Transition>
+      <div ref="pane" class="@container/log flex-1 min-h-0 overflow-y-auto rounded-(--r-inner) bg-(--log-pane) py-2 pl-3 [&::-webkit-scrollbar-track]:my-[calc(var(--r-inner)-5px)]" :class="overflowing ? 'pr-2.25' : 'pr-3'" @scroll="onScroll">
+        <p v-if="!enabled" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.off }}</p>
+        <!-- 처음 읽는 동안은 비어 있음 대신 뼈대, 실패하면 실패로 -->
+        <Transition v-else name="fade" mode="out-in">
+          <SkeletonBlock v-if="firstShown" shape="lines" :count="8" />
+          <p v-else-if="firstRead === 'failed'" class="h-full flex items-center justify-center text-sm text-error">{{ T.loadFailed }}</p>
+          <div v-else-if="firstRead === 'done' && firstDone" ref="linesEl" class="h-full transition-opacity effects" :class="reloadShown && 'opacity-38 pointer-events-none'" :inert="reloadShown || undefined">
+            <!-- 앞의 줄을 받는 동안: 자리를 차지하면 보던 줄이 밀렸다 돌아오므로 줄 위에 띄운다 -->
+            <div v-if="loading === 'earlier'" class="sticky top-0 z-1 h-0 flex justify-center"><LoadingIndicator v-if="moreShown" contained :size="32" class="mt-1" /></div>
+            <!-- hit: 시각으로 갔을 때 그 시각의 줄. 잠깐 칠해 어디인지 보여 준다 -->
+            <div v-for="entry in lines" :key="entry.offset" :data-offset="entry.offset" class="-mx-1.5 px-1.5 rounded-sm transition-colors duration-700 border-b border-outline-variant/20 last:border-b-0" :class="hit === entry.offset && 'bg-primary/20'">
+              <LogLine :entry="entry" :time="stamp(entry.ts)" :query="searched" />
+            </div>
+            <div v-if="loading === 'later'" class="h-8 flex items-center justify-center"><LoadingIndicator v-if="moreShown" :size="24" /></div>
+            <p v-if="!loading && lines.length === 0" class="h-full flex items-center justify-center text-sm text-on-surface-variant">{{ T.empty }}</p>
+          </div>
+        </Transition>
+      </div>
     </div>
     <AuditFilesDialog :open="auditOpen" @close="auditOpen = false" />
   </section>
@@ -104,6 +114,10 @@ import type { Option, OptionValue } from "../utils/options.ts";
 import type { LevelName } from "../../../src/infra/log/levels.ts";
 import type { FileLine, FilePage, LogFile, LogFileList } from "../../../src/dashboard/contract/log-files.ts";
 import { text } from "../text/index.ts";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import LoadingIndicator from "./LoadingIndicator.vue";
+import LinearProgress from "./LinearProgress.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 const L = text.logs;
 const T = text.logs.files;
 const BASE = "/api/admin/logs";
@@ -157,6 +171,28 @@ const later = ref(false);
 // 읽고 있는 파일의 첫 줄 시각: 이어 읽을 때 보내 떼어진 파일을 따라간다
 let since = 0;
 const loading = ref<"" | "page" | "earlier" | "later">("");
+const { shown: moreShown } = useDelayedBusy(() => loading.value === "earlier" || loading.value === "later");
+// 파일 목록과 첫 쪽을 받기 전(reading), 받음(done), 받지 못함(failed)
+const firstRead = ref<"reading" | "done" | "failed">("reading");
+const { shown: firstShown, done: firstDone } = useDelayedBusy(() => firstRead.value === "reading");
+const { shown: reloadShown } = useDelayedBusy(() => loading.value === "page" && firstRead.value === "done");
+// 줄을 담는 상자. 뼈대가 내려간 뒤에 생기므로 처음 읽은 쪽의 스크롤 자리는 상자가 생긴 뒤에 잡는다
+const linesEl = ref<HTMLElement | null>(null);
+let place: (() => void) | null = null;
+function placeAfterDraw(fn: () => void) {
+  if (linesEl.value) fn();
+  else place = fn;
+}
+watch(
+  linesEl,
+  (el) => {
+    if (!el || !place) return;
+    const fn = place;
+    place = null;
+    fn();
+  },
+  { flush: "post" },
+);
 const matches = ref<number | null>(null);
 const matchNote = computed(() => (matches.value == null ? "" : L.lines(matches.value)));
 // 일치한 부분을 칠할 검색어: 받은 줄을 필터링한 검색어(입력 중인 검색어는 결과가 오기 전이라 쓰지 않는다)
@@ -210,11 +246,12 @@ async function reload(params: Record<string, number> = {}) {
   if (!page) return;
   searched.value = q;
   lines.value = page.lines;
+  firstRead.value = "done";
   more.value = page.more;
   later.value = page.later;
   matches.value = page.matches ?? null;
-  if (typeof params.at === "number") showTime(params.at);
-  else toEnd();
+  const at = params.at;
+  placeAfterDraw(() => (typeof at === "number" ? showTime(at) : toEnd()));
 }
 // 시각으로 갔다: 그 시각 또는 바로 뒤의 첫 줄을 가운데로 가져오고 잠깐 칠한다
 function showTime(ms: number) {
@@ -305,15 +342,21 @@ onMounted(async () => {
     await loadFiles();
   } catch (err) {
     notifyProblem(err, T.loadFailed);
+    firstRead.value = "failed";
     return;
   }
   const startAt = props.initialAt;
   const start = startAt == null ? latest() : fileAt(startAt);
-  if (!start) return;
+  if (!start) {
+    firstRead.value = "done";
+    return;
+  }
   skipWatch = true;
   file.value = start.name;
   if (startAt != null) at.value = startAt;
   await reload(startAt == null ? {} : { at: startAt });
+  // 첫 쪽을 받지 못했다(필터를 바꿔 다시 읽는 중이면 그 결과를 기다린다)
+  if (firstRead.value === "reading" && !inFlight) firstRead.value = "failed";
 });
 // 화면을 떠나면 진행 중인 요청을 취소해 서버도 탐색을 멈추게 한다
 onBeforeUnmount(() => inFlight?.abort());

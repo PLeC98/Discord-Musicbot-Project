@@ -43,7 +43,7 @@ function lookupReader(): (key: string) => LookupRow | null {
   };
 }
 
-/** 결과를 쓰고 그 키를 쓰는 곡 정보의 대상을 돌려준다. retryAt: misses로 다시 조회할 시각. unavailable은 misses를 올리지 않고 다시 조회하지 않는다 */
+/** 결과를 쓰고 그 키를 쓰는 곡 정보의 대상을 반환한다. retryAt: misses로 다시 조회할 시각. unavailable은 misses를 올리지 않고 다시 조회하지 않는다 */
 function putLookup(key: string, result: { status: "found"; value: unknown } | { status: "none" } | { status: "unavailable" }, askedAt: number, retryAt: (misses: number) => number | null): string[] {
   const db = conn();
   return db.transaction(() => {

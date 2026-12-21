@@ -106,11 +106,11 @@ test("연결이 실패하면 조회를 버리지 않고 큐에 두었다가 재�
   let down = 1;
   answer = (url) => {
     if (down-- > 0) throw Object.assign(new Error("down"), { cause: { code: "ECONNRESET" } });
-    return url.includes("itunes.apple.com") ? json({ results: [] }) : json({ artists: [] });
+    return new URL(url).hostname === "itunes.apple.com" ? json({ results: [] }) : json({ artists: [] });
   };
   await running(settled);
   assert.equal(asked.filter((u) => u.includes("query=artist")).length, 2, "실패한 요청을 쉬었다 한 번 더");
-  const found = rows("SELECT key, status, misses, retry_at FROM lookups WHERE key = 'mb:find-artist:가수 b'") as Array<{ status: string; misses: number; retry_at: number | null }>;
+  const found = rows("SELECT key, status, misses, retry_at FROM lookups WHERE key = 'mb:artists:가수 b'") as Array<{ status: string; misses: number; retry_at: number | null }>;
   assert.equal(found[0]?.status, "none");
   assert.equal(found[0]?.misses, 1);
   assert.ok((found[0]?.retry_at ?? 0) > Date.now(), "결과 없음은 하루 뒤에 다시 조회한다");
@@ -125,6 +125,23 @@ test("하루 상한에 닿은 서비스는 조회하지 않는다", async () => 
   });
   assert.ok(!asked.some((u) => u.includes("vocadb.net")));
   lookups._pace({ vocadb: { dayCap: 300 } });
+});
+
+test('커버 "A - B"는 두 쪽 조회 결과가 오면 다시 판정해 곡과 원곡자를 가른다', async () => {
+  const title = "하늘빛 - 새벽 노래 (Acoustic Cover)";
+  listening.putAudioMeta({ key: "yt:sides", platform: "youtube", title, uploader: "별빛", uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: AT }, { v: 3, title, channel: "별빛", channelId: "UC-star", category: "Music", tags: [], descriptionHead: "", credits: [], cards: [], chapters: [] }, "yt-dlp", AT);
+  answer = (url) => {
+    const q = decodeURIComponent(url);
+    if (new URL(url).hostname === "itunes.apple.com") return json({ results: [] });
+    if (q.includes('query=artist:"하늘빛"')) return json({ artists: [{ id: "sky", name: "하늘빛", "sort-name": "하늘빛" }] });
+    if (q.includes("query=artist:")) return json({ artists: [] });
+    if (q.includes('arid:sky AND recording:"새벽 노래"')) return json({ recordings: [{ id: "dawn", title: "새벽 노래", length: 230_000, "artist-credit": [{ name: "하늘빛", joinphrase: "", artist: { id: "sky", name: "하늘빛", "sort-name": "하늘빛" } }] }] });
+    if (q.includes("query=")) return json({ recordings: [] });
+    return json({}, 404);
+  };
+  await running(settled);
+  const info = trackInfoOf("yt:sides");
+  assert.deepEqual([info?.kind, info?.title, info?.original], ["cover", "새벽 노래", "하늘빛"]);
 });
 
 test("쓰지 않게 된 조회 결과는 항목과 함께 정리된다", () => {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// src/sources/cover.ts, src/rules/flac-picture.ts, src/media/convert.ts: 캐시 파일의 태그. 다운로드한 파일의 태그는 버리고 우리가 읽은 제목, 가수, 앨범, 앨범아트만 써서 다시 읽으면 같은 것이 나온다
+// src/sources/cover.ts, src/rules/flac-picture.ts, src/media/convert.ts: 캐시 파일의 태그. 다운로드한 파일의 태그는 버리고 우리가 읽은 제목, 가수, 앨범, 앨범 아트만 써서 다시 읽으면 같은 것이 나온다
 
 import path from "node:path";
 import os from "node:os";
@@ -88,7 +88,7 @@ test("굽기: 움직이는 GIF는 첫 장", async (t) => {
   assert.deepEqual([frame?.width, frame?.height], [40, 80]);
 });
 
-test("실물: 캐시 변환이 우리 태그와 앨범아트만 적는다(MP3, Ogg Vorbis, 이미 Opus라 옮기기). 다시 읽으면 같고, 임시 이미지 파일은 남지 않는다", { timeout: 60_000 }, async (t) => {
+test("실물: 캐시 변환이 우리 태그와 앨범 아트만 적는다(MP3, Ogg Vorbis, 이미 Opus라 옮기기). 다시 읽으면 같고, 임시 이미지 파일은 남지 않는다", { timeout: 60_000 }, async (t) => {
   if (!ready) return t.skip("ffmpeg로 픽스처를 만들 수 없음");
   const cover = await bakeCover(fs.readFileSync(at("src.jpg")));
   assert.ok(cover);
@@ -99,7 +99,7 @@ test("실물: 캐시 변환이 우리 태그와 앨범아트만 적는다(MP3, O
     if (name === "a.opus") assert.equal(made.action, "copy", "옮기기 길");
     const read = await fromFile(out);
     assert.deepEqual([read?.title, read?.artist, read?.album], [tags.title, "가수", "앨범"], name);
-    assert.equal(Buffer.compare(Buffer.from(read?.picture?.data ?? []), cover.jpeg), 0, `${name} 앨범아트`);
+    assert.equal(Buffer.compare(Buffer.from(read?.picture?.data ?? []), cover.jpeg), 0, `${name} 앨범 아트`);
     assert.deepEqual(
       fs.readdirSync(DIR).filter((file) => file.endsWith(".meta")),
       [],
@@ -110,5 +110,5 @@ test("실물: 캐시 변환이 우리 태그와 앨범아트만 적는다(MP3, O
   const bare = at("bare.cache.opus");
   await audioConvert.toCacheOpus(at("a.mp3"), bare, { tags: { title: null, artist: null, album: null }, cover: null });
   const read = await fromFile(bare);
-  assert.deepEqual([read?.title, read?.picture], [null, null], "받은 파일의 태그와 앨범아트는 버린다");
+  assert.deepEqual([read?.title, read?.picture], [null, null], "받은 파일의 태그와 앨범 아트는 버린다");
 });

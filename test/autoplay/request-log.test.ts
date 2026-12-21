@@ -28,7 +28,7 @@ const reply =
     new Response(JSON.stringify(body), { status });
 const CALL: Call = { source: "ping", provider: "ollama", model: "qwen3:8b", tokensOf: (json) => ({ input: (json as { i: number }).i, output: 7, thoughts: 2, cached: 3 }) };
 
-test("주고받은 것을 남기고 받은 글을 돌려준다. 인증 헤더는 가리고 토큰, 비용, 첫 응답을 적는다", async () => {
+test("주고받은 것을 남기고 받은 글을 반환한다. 인증 헤더는 가리고 토큰, 비용, 첫 응답을 적는다", async () => {
   const { res, text } = await sendLogged(reply({ i: 40 }), CALL, "http://127.0.0.1:11434/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer sk-secret-value-123", "Content-Type": "application/json" }, body: '{"q":1}' });
   assert.equal(res.status, 200);
   assert.equal(text, '{"i":40}');

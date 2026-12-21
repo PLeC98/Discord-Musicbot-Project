@@ -665,7 +665,7 @@ test("복원 안내: 멈춘 채 복원했으면 재개됐다고 하지 않는다
   assert.ok(playing.sent[0].content.startsWith("### 🔄 봇이 복구됐어요\n기록된 마지막 재생 상태를 이어갈게요."), playing.sent[0].content);
 });
 
-test("복원: 무엇이 됐나를 돌려준다(이어 재생, 재생할 곡을 열지 못함, 재생할 곡 없음)", async () => {
+test("복원: 무엇이 됐나를 반환한다(이어 재생, 재생할 곡을 열지 못함, 재생할 곡 없음)", async () => {
   const { sp } = makeRestorePlayer();
   assert.equal(await sp.restoreSession(makeRecord()), "restored");
 

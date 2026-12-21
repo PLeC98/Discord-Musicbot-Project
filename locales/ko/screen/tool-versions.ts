@@ -15,6 +15,8 @@ const removeAll = "모두 삭제";
 /** 줄마다 삭제 버튼의 툴팁 */
 const removeOne = (tool: string) => `${tool} 이전 버전 삭제`;
 const loadFailed = "이전 버전을 불러오지 못했어요.";
+/** 확인 창에서 삭제하는 동안 */
+const removing = "이전 버전을 삭제하는 중이에요";
 
 /** 남기는 사유 */
 const kept: Record<OldToolKept, string> = {
@@ -44,4 +46,4 @@ const done = {
   failed: "이전 버전을 삭제하지 못했어요.",
 };
 
-export { title, name, line, nothing, removeAll, removeOne, loadFailed, kept, confirm, done };
+export { title, name, line, nothing, removeAll, removeOne, loadFailed, removing, kept, confirm, done };

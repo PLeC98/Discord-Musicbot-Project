@@ -96,7 +96,7 @@ test("목록: 이모지마다 보조 사용자 정의 영역 문자, 아이콘�
   assert.deepEqual((await list()).emojis, first.emojis);
 });
 
-test("아이콘은 다시 올려 id가 바뀌어도 같은 문자, 판은 바뀐다", async () => {
+test("아이콘은 다시 올려 id가 바뀌어도 같은 문자, 버전은 바뀐다", async () => {
   const before = await list();
   useAppEmojis([PARTY, { ...PAUSE, id: "333333333333333333" }]);
   try {

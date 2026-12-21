@@ -50,7 +50,7 @@ const stamp = (at: Date) => `${day(at)}-${pad(at.getHours())}${pad(at.getMinutes
 
 const backupsOf = (dir: string) => path.join(dir, "backups");
 
-// 이름 묶음의 .part를 모두 새로 만든다. 하나라도 이미 있으면(겹쳐 뜨는 중이거나 다 뜬 같은 이름) 만든 것을 지우고 false를 돌려준다
+// 이름 묶음의 .part를 모두 새로 만든다. 하나라도 이미 있으면(겹쳐 뜨는 중이거나 다 뜬 같은 이름) 만든 것을 지우고 false를 반환한다
 function tryClaim(folder: string, names: string[]): boolean {
   const made: string[] = [];
   const release = () => {
@@ -75,7 +75,7 @@ function tryClaim(folder: string, names: string[]): boolean {
 
 /**
  * backups/에 같은 시각의 새 이름 묶음을 잡는다(같은 초면 셋 모두 -2, -3 꼬리). 이름마다 <이름>.part를 빈 파일로 만들어 겹쳐 뜨는 것끼리도 구분한다.
- * 다 뜨면 호출부가 .part를 그 이름으로 바꾼다. 돌려주는 순서는 dbs의 순서
+ * 다 뜨면 호출부가 .part를 그 이름으로 바꾼다. 반환하는 순서는 dbs의 순서
  */
 function claimSet(folder: string, base: (db: SnapshotDb) => string, dbs: readonly SnapshotDb[] = SNAPSHOT_DBS): string[] {
   return claimNames(folder, dbs.map(base));
@@ -170,7 +170,7 @@ function serializeTo(current: string, temp: string): boolean {
 }
 
 /**
- * 교체하기 전의 DB 파일을 before-restore 스냅샷으로 남기고 그 이름을 돌려준다. 연결이 모두 닫혔을 때 부른다.
+ * 교체하기 전의 DB 파일을 before-restore 스냅샷으로 남기고 그 이름을 반환한다. 연결이 모두 닫혔을 때 부른다.
  * SQLite를 거쳐 읽어(-wal의 내용까지) 한 파일로 쓰고, 깨져서 읽지 못하면(복원이 가장 필요한 때) 있는 그대로 복사한다.
  * 남긴 사본이 검사를 통과하지 못하면 before-restore가 아니라 깨진 파일 사본(<DB>-broken-<시각>.db)으로 남긴다(멀쩡한 복원점을 밀어내지 않게)
  */
@@ -189,7 +189,7 @@ function keepCurrent(dir: string, db: SnapshotDb, current: string, at = new Date
 }
 
 /**
- * 깨진 DB 파일을 곁 파일(-wal, -shm)과 함께 깨진 파일 사본 자리로 옮기고 그 이름을 돌려준다(다시 만들 수 있는 DB, 연결이 없을 때).
+ * 깨진 DB 파일을 곁 파일(-wal, -shm)과 함께 깨진 파일 사본 자리로 옮기고 그 이름을 반환한다(다시 만들 수 있는 DB, 연결이 없을 때).
  * file: DB 폴더 안의 파일 경로
  */
 function moveBroken(dir: string, file: string, at = new Date()): string {

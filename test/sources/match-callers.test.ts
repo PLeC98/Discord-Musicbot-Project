@@ -13,6 +13,8 @@ import * as route from "../../src/autoplay/route.ts";
 import * as filterModule from "../../src/autoplay/filter.ts";
 import { openTempStore } from "../helpers/temp-store.ts";
 import { inGuild } from "../../src/infra/guild-context.ts";
+import logger from "../../src/infra/log/logger.ts";
+import sink, { type LogRecord } from "../../src/infra/log/sink.ts";
 
 const store = openTempStore("match-callers-");
 after(() => store.close());
@@ -195,4 +197,26 @@ test("검색: 1차가 비면 2차를 밀지 않는다(아티스트 채널 영상
       if (profile === "exact") assert.ok(ranks.o3 !== undefined && Object.entries(ranks).every(([id, r]) => !id.startsWith("o") || (r ?? 0) >= 8), `${title} 아티스트 채널 영상 ${JSON.stringify(ranks)}`);
     }
   }
+});
+
+test("동등물: 검색어마다 받은 영상 id, 점수 상위 후보, 확신도를 debug로 남긴다(잘못 고른 매칭 추적용)", async () => {
+  const { search } = searcher(true);
+  const records: LogRecord[] = [];
+  const listen = (r: LogRecord) => records.push(r);
+  const level = logger.level;
+  logger.level = "debug";
+  sink.destinations.push(listen);
+  try {
+    await equivalent.findYouTubeEquivalent({ title: TARGET.title, artist: TARGET.artist, duration: TARGET.durationSec }, { search });
+  } finally {
+    sink.destinations.splice(sink.destinations.indexOf(listen), 1);
+    logger.level = level;
+  }
+  const args = (event: string) => records.find((r) => r.event === event)?.args as Record<string, unknown> | undefined;
+  const lists = [...primary.map((q) => `"${q}" (1) v1`), ...secondary.map((q) => `"${q}" (0)`)].join(" | ");
+  assert.deepEqual(args("youtube.candidatesSearched"), { profile: "exact", lists, artistChannel: null });
+  const ranked = args("track.youtubeMatchRanked");
+  assert.equal(ranked?.title, TARGET.title);
+  assert.match(String(ranked?.top), /^v1 -?\d+$/);
+  assert.ok(["high", "medium", "low"].includes(String(ranked?.confidence)), JSON.stringify(ranked));
 });

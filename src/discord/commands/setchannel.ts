@@ -15,7 +15,7 @@ import { privateText, publicText } from "../../ui/language.ts";
 import { L } from "../../infra/log/text.ts";
 const log = logger.child({ category: "commands" });
 
-// 저장에 실패하면 로그를 남기고 false를 돌려준다(호출부는 실패를 알리고 패널은 옮기지 않는다)
+// 저장에 실패하면 로그를 남기고 false를 반환한다(호출부는 실패를 알리고 패널은 옮기지 않는다)
 async function saved(interaction: ChatInputCommandInteraction<"cached">, work: () => Promise<unknown>): Promise<boolean> {
   try {
     await work();

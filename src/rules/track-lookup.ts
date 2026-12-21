@@ -24,10 +24,11 @@ function keyOf(r: LookupRequest): string {
   switch (r.op) {
     case "isrc":
       return `mb:isrc:${r.isrc}`;
+    // 받는 개수가 바뀌면 키 앞머리를 바꾼다(개수가 다른 저장 결과를 쓰지 않게)
     case "find-artist":
-      return `mb:find-artist:${r.name}`;
+      return `mb:artists:${r.name}`;
     case "find-recording":
-      return `mb:find-recording:${r.artistId}${SEP}${r.title}`;
+      return `mb:recordings:${r.artistId}${SEP}${r.title}`;
     case "recording":
       return `mb:recording:${r.id}`;
     case "artist":
@@ -44,10 +45,10 @@ function keyOf(r: LookupRequest): string {
 /** 키의 앞머리(서비스:조회)마다 나머지를 요청으로 읽는 것. 모르는 모양이면 null */
 const PARSE: Record<string, (rest: string) => LookupRequest | null> = {
   "mb:isrc": (isrc) => ({ service: "musicbrainz", op: "isrc", isrc }),
-  "mb:find-artist": (name) => ({ service: "musicbrainz", op: "find-artist", name }),
+  "mb:artists": (name) => ({ service: "musicbrainz", op: "find-artist", name }),
   "mb:recording": (id) => ({ service: "musicbrainz", op: "recording", id }),
   "mb:artist": (id) => ({ service: "musicbrainz", op: "artist", id }),
-  "mb:find-recording": (rest) => {
+  "mb:recordings": (rest) => {
     const [artistId = "", title = ""] = rest.split(SEP);
     return artistId && title ? { service: "musicbrainz", op: "find-recording", artistId, title } : null;
   },

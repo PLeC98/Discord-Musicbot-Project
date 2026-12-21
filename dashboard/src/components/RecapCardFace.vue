@@ -1,15 +1,15 @@
 <!-- SPDX-FileCopyrightText: 2026 PLeC -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- 리캡 카드(요약 한 장)를 화면에 그린 것. 봇이 그리는 카드 이미지(ui/recap-card)와 같은 배치(rules/recap-card-layout), 같은 내용(rules/recap-card-content),
-     같은 색(rules/palette의 cardPaint)이라 멈춘 모습이 공유한 이미지와 같다. 좌표는 카드 이미지의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
-     play가 참이 되면 모인다: 바탕 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 이미지가 가운데에서 열리고,
-     주변 이미지가 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 바탕 모양, 받침판, 주변 이미지가 천천히 움직이고
+<!-- 리캡 카드(요약 한 장)를 화면에 그린 것. 배치는 rules/recap-card-layout이고, 내용(rules/recap-card-content)과
+     색(rules/palette의 cardPaint)은 디스코드 /recap의 가로 이미지와 같다. 좌표는 카드 이미지의 px이고 카드 폭에 맞춰 줄인다(--card-u = 카드 폭 / 1080).
+     play가 참이 되면 모인다: 배경 모양이 돌며 커지고, 머리와 기간이 올라오고, 받침판이 동그라미에서 쿠키로 바뀌며 돌아 들어오고, 1위 이미지가 가운데에서 열리고,
+     주변 이미지가 날아와 앉고, 목록 패널이 아래에서 열리며 줄이 차례로 들어오고, 숫자가 굴러 올라간다. 보는 동안 배경 모양, 받침판, 주변 이미지가 천천히 움직이고
      이야기가 모두 멈추면(스테이지의 data-paused: 누르고 있거나 창이 열렸다) 함께 멈춘다 -->
 <template>
   <div class="relative aspect-9/16 overflow-hidden rounded-[calc(var(--card-u)*56)] tabular-nums @container select-none" :style="vars" :data-play="play || undefined" role="img" :aria-label="label">
     <div class="absolute inset-0" aria-hidden="true">
-      <!-- 바탕: 바탕색 위에 꾸밈 모양(가장자리에 걸쳐 잘린다. 돌면서 커지며 들어오고, 보는 동안 천천히 돈다) -->
+      <!-- 배경: 배경색 위에 꾸밈 모양(가장자리에 걸쳐 잘린다. 돌면서 커지며 들어오고, 보는 동안 천천히 돈다) -->
       <div v-for="(one, i) in CARD_DECOR" :key="`d${i}`" class="face-spin absolute" :style="{ ...box({ x: one.cx - one.size / 2, y: one.cy - one.size / 2, w: one.size, h: one.size }), '--i': i }">
         <svg class="spin size-full" viewBox="0 0 100 100" :style="{ animationDuration: `${60 + i * 17}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }"><path :d="pathOf(radiiOf(one.shape), 100, one.rotate)" :fill="paint.blobs[one.blob]" :fill-opacity="DECOR_ALPHA" /></svg>
       </div>
@@ -31,15 +31,16 @@
         <div class="face-open absolute" :style="{ ...box(layout.hero.box), '--r': u(layout.hero.radius), '--i': 5 }">
           <div class="size-full overflow-hidden" :style="{ borderRadius: u(layout.hero.radius), background: 'var(--p-empty)', boxShadow: `0 ${u(HERO_SHADOW.y)} ${u(HERO_SHADOW.blur)} rgb(0 0 0 / ${HERO_SHADOW.alpha})` }">
             <!-- 큰 썸네일(카드 이미지와 같은 크기의 원본)로, 없으면 차례로 더 작은 썸네일(utils/big-art) -->
-            <img v-if="arts.hero" :src="bigArt(arts.hero, 'large') ?? arts.hero" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
+            <img v-if="heroSrc" :src="heroSrc" alt="" class="size-full object-cover" :style="{ transform: `scale(${heroZoom})` }" @load="noteArt($event, arts.hero)" @error="noteArt($event, arts.hero)" />
             <ShapedArt v-else shape="square" :icon-size="40" class="size-full" :style="emptyStyle" />
           </div>
         </div>
       </template>
-      <!-- 주변 이미지: 바탕색 테두리를 두른 모양(흩어진 자리에서 날아와 앉고, 보는 동안 둥실거린다) -->
+      <!-- 주변 이미지: 배경색 테두리를 두른 모양(흩어진 자리에서 날아와 앉고, 보는 동안 둥실거린다) -->
       <div v-for="(one, i) in layout.orbit" :key="`o${i}`" class="face-fly absolute" :style="{ ...box(ringBox(one)), ...flyFrom(i), '--i': 6 + i }">
         <div class="bob size-full" :style="{ animationDelay: `${-i * 1.7}s` }">
-          <svg class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.box.w + one.ring * 2} ${one.box.w + one.ring * 2}`"><path :d="ringPath(one)" fill="var(--p-field)" /></svg>
+          <!-- data-bone="cover": 공유 메뉴의 스켈레톤도 이 테두리로 아래 뼈대를 가린다 -->
+          <svg data-bone="cover" class="absolute inset-0 size-full overflow-visible" :viewBox="`0 0 ${one.box.w + one.ring * 2} ${one.box.w + one.ring * 2}`"><path :d="ringPath(one)" fill="var(--p-field)" /></svg>
           <ShapedArt :src="arts.around[i]" :shape="one.shape" :rotate="one.rotate" measure class="absolute" :style="{ left: u(one.ring), top: u(one.ring), width: u(one.box.w), height: u(one.box.w) }" />
         </div>
       </div>
@@ -100,7 +101,7 @@ import Icon from "./BaseIcon.vue";
 import ShapedArt from "./ShapedArt.vue";
 import RollNumber from "./RollNumber.vue";
 import { useArtZoom } from "../theme/art.ts";
-import { bigArt, noteArt } from "../utils/big-art.ts";
+import { bigArt, liveArt, noteArt, useShareArt } from "../utils/big-art.ts";
 import { useStoryPalette } from "../composables/story-palette.ts";
 import { useShapeMorph } from "../composables/shape-morph.ts";
 import { brandSeed } from "../theme/theme.ts";
@@ -117,7 +118,7 @@ const T = text.bot.recapCard;
 
 /**
  * recap: 리캡, scope: 서버 리캡(guild)인지 내 리캡(me)인지, name: 서버 이름, period: 기간, ongoing: 아직 끝나지 않은 기간,
- * style: 고른 바탕, scheme: 리캡의 색 체계 변형, brand: 서명(봇 이름, 없으면 서명 생략), brandArt: 서명 옆 봇 아바타 주소, play: 참이 되면 모인다(거짓인 동안은 비어 있다)
+ * style: 고른 배경, scheme: 리캡의 색 체계 변형, brand: 서명(봇 이름, 없으면 서명 생략), brandArt: 서명 옆 봇 아바타 주소, play: 참이 되면 모인다(거짓인 동안은 비어 있다)
  */
 const props = withDefaults(defineProps<{ recap: Recap; scope: "guild" | "me"; name: string | null; period: RecapPeriod; ongoing: boolean; style: CardStyle; scheme: StoryScheme; brand: string | null; brandArt?: string | null; play?: boolean }>(), { brandArt: null, play: true });
 
@@ -132,10 +133,14 @@ const UNIT_RATIO = 0.42;
 const content = computed(() => recapCardContent(props.recap));
 const palette = useStoryPalette(() => brandSeed.value);
 
-const songArts = computed(() => (content.value?.songs ?? []).map((e) => e.thumbnail ?? null));
-const arts = computed(() => cardArts(songArts.value, content.value?.extraArts ?? [], (content.value?.songs.length ?? 0) > 0));
-// 기준 색상은 카드 이미지와 같은 차례(곡 앨범아트, 이어 다른 이미지 중 처음 있는 것)
-const seedArt = computed(() => seedArtOf(songArts.value, content.value?.extraArts ?? []));
+// 사라진 영상의 대체 이미지는 불러오지 못한 이미지처럼 null로 넘긴다(봇의 카드 이미지와 같다)
+const songArts = computed(() => (content.value?.songs ?? []).map((e) => liveArt(e.thumbnail)));
+const extraArts = computed(() => (content.value?.extraArts ?? []).map((a) => liveArt(a)));
+const arts = computed(() => cardArts(songArts.value, extraArts.value, (content.value?.songs.length ?? 0) > 0));
+const shareArt = useShareArt();
+const heroSrc = computed(() => (arts.value.hero ? shareArt(bigArt(arts.value.hero, "large") ?? arts.value.hero) : null));
+// 기준 색상은 카드 이미지와 같은 차례(곡 앨범 아트, 이어 다른 이미지 중 처음 있는 것)
+const seedArt = computed(() => seedArtOf(songArts.value, extraArts.value));
 const paint = computed(() => palette.cardPaintOf(seedArt.value, TONE_OF_STYLE[props.style], props.scheme));
 const vars = computed(() => {
   const p = paint.value;
@@ -260,7 +265,7 @@ const flyFrom = (i: number) => {
   transform: scale(0.5);
   transition-timing-function: var(--ease-spring-fast), var(--ease-effects);
 }
-/* 바탕 모양, 받침판: 작게 돌며 들어온다 */
+/* 배경 모양, 받침판: 작게 돌며 들어온다 */
 .face-spin {
   transform: rotate(-160deg) scale(0.3);
   transition-duration: 1000ms, 300ms;

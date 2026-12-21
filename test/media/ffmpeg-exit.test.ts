@@ -3,6 +3,7 @@
 
 // src/media/ffmpeg/exit.ts: 종료 코드 해독(Windows의 부호 없는 32비트를 AVERROR로)과, 봇이 직접 닫아 생긴 종료만 정리로 보는 판정(다른 코드면 그 전의 실패)
 
+import os from "node:os";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exitText, exitVerdict, isPipeWriteFailure, signedCode } from "../../src/media/ffmpeg/exit.ts";
@@ -30,6 +31,15 @@ test("파이프 쓰기 실패: Windows는 -22, -32, 그 밖은 하위 8비트(23
   assert.equal(isPipeWriteFailure(INVALIDDATA_WIN, "win32"), false);
   assert.equal(isPipeWriteFailure(1, "win32"), false);
   assert.equal(isPipeWriteFailure(256 - 32, "linux"), true);
+});
+
+test("읽지 않은 출력이 남은 채 닫은 소켓 쌍의 ECONNRESET도 파이프 쓰기 실패다(Linux 에서 152)", () => {
+  // 그 밖의 OS는 돌고 있는 OS의 errno 값으로 하위 8비트를 비교한다
+  const reset = 256 - os.constants.errno.ECONNRESET;
+  assert.equal(isPipeWriteFailure(reset, "linux"), true);
+  assert.equal(exitVerdict({ code: reset, signal: null, closedByUs: true, platform: "linux" }), "cleanup");
+  // 우리가 닫지 않았으면 자체 실패다
+  assert.equal(exitVerdict({ code: reset, signal: null, closedByUs: false, platform: "linux" }), "failed");
 });
 
 test("남기는 방식: 비정상 신호, 봇이 직접 닫은 종료, 자체 실패, 정상", () => {

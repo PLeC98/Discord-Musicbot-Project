@@ -11,7 +11,10 @@
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0! mb-3">{{ loadError }}</NoticeBox>
 
     <!-- 추가한 이모지: 이미지, 이름 입력란(앞뒤 : 는 고칠 수 없다), 삭제 -->
-    <div v-if="uploaded.length" class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+    <div v-if="skeletonShown" class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2" role="progressbar" :aria-label="text.common.loading">
+      <div v-for="i in 3" :key="i" class="flex items-center gap-2 py-3 pl-3 pr-2 rounded-2xl bg-surface-container"><span class="bone size-8 shrink-0 rounded-md" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-28 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
+    </div>
+    <div v-else-if="uploaded.length" class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
       <div v-for="one in uploaded" :key="one.id" class="flex flex-col gap-1 py-3 pl-3 pr-2 rounded-2xl bg-surface-container">
         <div class="flex items-center gap-2">
           <img :src="appEmojiImage(one)" alt="" class="size-8 shrink-0 object-contain" draggable="false" />
@@ -60,6 +63,7 @@ import BaseCard from "./BaseCard.vue";
 import BaseButton from "./BaseButton.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import AppEmojiDialog from "./AppEmojiDialog.vue";
 import { valueOf } from "../utils/dom.ts";
 import { problemCodeOf, replyOf } from "../utils/request.ts";
@@ -84,6 +88,7 @@ const uploaded = computed(() => appEmojis.value.filter((one) => !one.icon));
 const icons = computed(() => appEmojis.value.filter((one) => one.icon));
 const loaded = ref(false);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !loaded.value && !loadError.value && !appEmojis.value.length);
 const busy = ref(false);
 
 async function reload() {

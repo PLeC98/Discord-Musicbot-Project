@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 리캡 카드(요약 한 장)의 배치. 봇이 그리는 카드 이미지(ui/recap-card)와 대시보드 이야기의 끝 페이지(RecapCardFace)가 같은 값으로 그려
-// 화면에서 본 것과 공유한 이미지가 같은 짜임이 된다. 좌표는 카드 이미지의 px(1080 × 1920)이고 화면은 스테이지 폭에 맞춰 줄인다.
+// 리캡 카드(요약 한 장)의 배치. 대시보드 이야기의 결산 카드(RecapCardFace)가 이 값으로 그리고, 칸의 타입은 봇의 가로 이미지(recap-wide-layout)도 쓴다.
+// 좌표는 1080 × 1920 px 기준이고 화면은 카드 폭에 맞춰 줄인다.
 // 위에서부터 머리(누구의 띠, 중간집계 표시, 기간 한 줄), 1위 이미지(쿠키 받침판 위 정사각형 이미지, 주변 이미지 둘, 성향 배지), 1위 곡 이름,
 // 나란한 목록 패널 둘(많이 들은 곡, 가수), 나란한 숫자 칸 둘(총 청취 시간, 가장 많이 들은 장르), 서명(봇 아바타와 이름)을 차례로 놓고,
-// 뒤에는 바탕에 큰 M3 모양 몇 개가 가장자리에 걸쳐 깔린다. 겉모습(색조 면, 모양, 부드러운 그림자)은 대시보드(M3 Expressive)와 같다.
+// 뒤에는 배경에 큰 M3 모양 몇 개가 가장자리에 걸쳐 깔린다. 겉모습(색조 면, 모양, 부드러운 그림자)은 대시보드(M3 Expressive)와 같다.
 // 목록이 짧아 남는 높이는 1위 이미지를 키우는 데 먼저 쓰고, 나머지는 구역 사이와 아래 끝에 고르게 나눈다
 
 import type { ShapeName } from "./recap-shapes.ts";
@@ -14,18 +14,18 @@ import type { ShapeName } from "./recap-shapes.ts";
 const CARD = { width: 1080, height: 1920, pad: 64 } as const;
 /** 윤곽 띠(중간 집계)의 테두리 두께(px) */
 const CARD_OUTLINE = 3;
-/** 1위 이미지의 그림자: 아래로 내린 거리, 흐림 반지름(px), 불투명도 */
+/** 1위 이미지의 그림자: 아래로 내린 거리, 블러 반지름(px), 불투명도 */
 const HERO_SHADOW = { y: 20, blur: 48, alpha: 0.28 } as const;
 /**
- * 바탕을 꾸미는 모양(그리는 차례대로). cx, cy는 중심 좌표, size는 한 변(px), rotate는 모양의 회전 각도(도), blob은 칠할 색(cardPaint의 blobs 차례).
- * 카드 가장자리에 걸쳐 잘리게 둔다. 색은 글자와의 대비가 지켜지는 것만 쓴다(cardPaint, 바탕색과 섞여도 두 색 사이의 값이라 대비가 지켜진다)
+ * 배경을 꾸미는 모양(그리는 차례대로). cx, cy는 중심 좌표, size는 한 변(px), rotate는 모양의 회전 각도(도), blob은 칠할 색(cardPaint의 blobs 차례).
+ * 카드 가장자리에 걸쳐 잘리게 둔다. 색은 글자와의 대비가 지켜지는 것만 쓴다(cardPaint, 배경색과 섞여도 두 색 사이의 값이라 대비가 지켜진다)
  */
 const CARD_DECOR: ReadonlyArray<{ shape: ShapeName; cx: number; cy: number; size: number; rotate: number; blob: 0 | 1 | 2 }> = [
   { shape: "cookie9", cx: 1000, cy: 150, size: 780, rotate: 12, blob: 0 },
   { shape: "flower", cx: -40, cy: 1060, size: 640, rotate: -8, blob: 1 },
   { shape: "clover4", cx: 1070, cy: 1640, size: 600, rotate: 20, blob: 2 },
 ];
-/** 꾸밈 모양의 불투명도(바탕색에 반쯤 섞여 차분하게 깔린다) */
+/** 꾸밈 모양의 불투명도(배경색에 반쯤 섞여 차분하게 깔린다) */
 const DECOR_ALPHA = 0.45;
 
 /** 글자 굵기: strong(제목, 값), medium(라벨, 이름) */

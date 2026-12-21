@@ -51,7 +51,7 @@ type Accept = { contentType: RegExp; maxBytes: number; timeoutMs: number; allowU
 /** 직접 링크(음원)의 조건 */
 const DIRECT_LINK: Accept = { contentType: ALLOWED_CONTENT_TYPE, maxBytes: MAX_BYTES, timeoutMs: GET_TIMEOUT_MS };
 
-/** 받지 않는 주소, 응답이라 막은 요청. 메시지는 로그 언어로 그린 글이고 서술자(logText)를 함께 갖는다 */
+/** 받지 않는 주소, 응답이라 막은 요청. 메시지는 로그 언어로 변환한 글이고 디스크립터(logText)를 함께 갖는다 */
 class SsrfError extends Error {
   readonly logText: LogText;
   constructor(message: LogText) {
@@ -124,7 +124,7 @@ async function validateAndResolve(rawUrl: string, lookup: LookupFn = dns.lookup.
 }
 
 /**
- * 검증된 IP로만 접속하는 에이전트. lookup을 무시하고 항상 핀 IP를 돌려줘
+ * 검증된 IP로만 접속하는 에이전트. lookup을 무시하고 항상 핀 IP를 반환해
  * 소켓 레벨의 DNS 재해석(리바인딩)을 차단한다. autoSelectFamily(Node20+)가
  * all:true로 호출하는 경우까지 처리.
  */
@@ -185,7 +185,7 @@ async function sendHop(request: HttpRequest, outgoing: Outgoing): Promise<Incomi
 
 /**
  * 가드된 요청 + 수동 리다이렉트 루프. 각 홉을 재검증, 핀 접속한다.
- * 호출부가 응답 본문을 다 쓰거나 부순 뒤 agent.destroy() 한다.
+ * 호출부가 응답 본문을 다 쓰거나 파기한 뒤 agent.destroy() 한다.
  * headers: 덧붙일 헤더(Range). signal: 응답 헤더가 오기 전에 취소되면 그 사유로 예외를 던진다
  */
 async function guardedRequest(method: "HEAD" | "GET", rawUrl: string, { request = send, lookup }: RequestDeps = {}, { timeoutMs = method === "HEAD" ? HEAD_TIMEOUT_MS : GET_TIMEOUT_MS, headers = {}, signal, allowUrl }: { timeoutMs?: number; headers?: Record<string, string>; signal?: AbortSignal; allowUrl?: (url: URL) => boolean } = {}) {
@@ -250,7 +250,7 @@ function assertResponseAllowed(responseHeaders: object, accept = DIRECT_LINK) {
 }
 
 /**
- * 가드된 HEAD. 마지막 응답의 상태, 헤더를 돌려준다(Content-Type, 크기도 검사한다). @throws
+ * 가드된 HEAD. 마지막 응답의 상태, 헤더를 반환한다(Content-Type, 크기도 검사한다). @throws
  * deps: { request, lookup } 외부 경계. 생략하면 send와 dns.lookup
  */
 async function head(rawUrl: string, deps: RequestDeps = {}) {
@@ -288,7 +288,7 @@ function watchBodyIdle(source: Readable & { setTimeout?(ms: number): unknown }, 
 }
 
 /**
- * 가드된 GET 스트림. Content-Type을 검사하고 크기 상한을 건 Readable을 돌려준다. deps는 head와 같다. @throws
+ * 가드된 GET 스트림. Content-Type을 검사하고 크기 상한을 건 Readable을 반환한다. deps는 head와 같다. @throws
  * bodyIdleMs: 받는 쪽이 받으려는데 본문이 이만큼 안 오면 끊는다(재생은 짧게 잡아 플레이어보다 먼저 결론 낸다).
  * accept: 받을 것의 조건(Content-Type, 크기 상한, 홉마다의 응답 대기). 기본은 음원(직접 링크)
  * from, to: 이 바이트 구간을 받는다(Range, to는 끝 바이트를 포함하고 없으면 끝까지). 서버가 따르지 않을 수 있어 받는 쪽이 상태, 헤더로 확인한다(servedFrom).
@@ -323,7 +323,7 @@ async function getStream(rawUrl: string, deps: RequestDeps = {}, { bodyIdleMs = 
 async function getBuffer(rawUrl: string, accept: Accept, deps: RequestDeps = {}): Promise<Buffer> {
   const { response, agent } = await guardedRequest("GET", rawUrl, deps, { timeoutMs: accept.timeoutMs, allowUrl: accept.allowUrl });
   const source = response.body;
-  const deadline = setTimeout(() => source.destroy(logTextError(L.net.downloadTimedOut({ ms: accept.timeoutMs }))), accept.timeoutMs);
+  const deadline = setTimeout(() => source.destroy(timeoutError(L.net.downloadTimedOut({ ms: accept.timeoutMs }))), accept.timeoutMs);
   try {
     assertResponseAllowed(response.headers, accept);
     const chunks: Buffer[] = [];

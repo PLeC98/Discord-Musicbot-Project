@@ -66,10 +66,10 @@ test("buildRecord: (obj, msg, ...interp). 병합하고 util.format", () => {
   assert.deepEqual(r.tags, ["a"]);
 });
 
-// ── facade: 문구(서술자) 형식 ─────────────────────────────
+// ── facade: 문구(디스크립터) 형식 ─────────────────────────────
 const demo = (args: Record<string, string | number | boolean | null | LogText> = {}, render = () => "문구 글") => logText("demo.line", args, render);
 
-test("buildRecord: (문구). msg는 그린 글, event와 args를 담는다", () => {
+test("buildRecord: (문구). msg는 변환한 글, event와 args를 담는다", () => {
   const r = buildRecord(LEVELS.warn, { category: "player" }, [demo({ track: "곡", n: 2 })]);
   assert.equal(r.msg, "문구 글");
   assert.equal(r.event, "demo.line");
@@ -101,7 +101,7 @@ test("buildRecord: 글 뒤의 오류는 글 형식(util.format)과 같은 글로
   assert.match(described.msg, /ECONNRESET/);
 });
 
-test("buildRecord: 값 안의 서술자(라벨)는 레코드에 { event, args }로 담는다", () => {
+test("buildRecord: 값 안의 디스크립터(라벨)는 레코드에 { event, args }로 담는다", () => {
   const label = logText("demo.label", { id: 1 }, () => "라벨");
   const r = buildRecord(LEVELS.info, {}, [demo({ label })]);
   assert.deepEqual(r.args, { label: { event: "demo.label", args: { id: 1 } } });
@@ -120,7 +120,7 @@ test("buildRecord: 문구 함수가 던져도 던지지 않고 표식이 붙은 
   assert.deepEqual(takeRenderFailures(), ["demo.line"]);
 });
 
-test("레벨에 걸러지는 줄은 문구를 그리지 않는다", () => {
+test("레벨에 걸러지는 줄은 문구를 변환하지 않는다", () => {
   let renders = 0;
   const got: LogRecord[] = [];
   const l = createLogger({}, "warn", (rec) => got.push(rec));
@@ -130,7 +130,7 @@ test("레벨에 걸러지는 줄은 문구를 그리지 않는다", () => {
   assert.deepEqual([got.length, renders], [1, 1]);
 });
 
-test("규칙 문제를 로그 문구로: event는 rule.<코드>, 감싼 이유는 값 안의 서술자, 글은 logRuleLine과 같다", () => {
+test("규칙 문제를 로그 문구로: event는 rule.<코드>, 감싼 이유는 값 안의 디스크립터, 글은 logRuleLine과 같다", () => {
   const problem = rule("tune-value", { key: "LOG_LEVEL", value: "x" }, rule("one-of", { allowed: "a, b" }));
   const text = ruleLogText(problem);
   assert.equal(text.event, "rule.tune-value");
@@ -233,7 +233,7 @@ test("레드액션: 메시지 패턴은 msg 밖의 글 값에도 건다(Error의
   assert.equal(bound.category, "test", "패턴에 걸리지 않는 글은 그대로");
 });
 
-test("레드액션: 문구 값(args)은 모든 깊이에서 키 이름과 글 값을 가리고, 원본 서술자는 바꾸지 않는다", () => {
+test("레드액션: 문구 값(args)은 모든 깊이에서 키 이름과 글 값을 가리고, 원본 디스크립터는 바꾸지 않는다", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
   const got: LogRecord[] = [];
   lm.destinations.push((r) => got.push(r));
@@ -246,7 +246,7 @@ test("레드액션: 문구 값(args)은 모든 깊이에서 키 이름과 글 �
   assert.equal(args.label.args.note, "Bearer [REDACTED]");
   assert.equal(args.status, 401);
   assert.ok(args.long.length < 20_000, "글 값 길이 상한도 건다");
-  assert.equal(label.args.token, "inner-secret-1", "원본 서술자는 그대로");
+  assert.equal(label.args.token, "inner-secret-1", "원본 디스크립터는 그대로");
   assert.equal((text.args.long as string).length, 20_000);
 });
 
@@ -433,7 +433,7 @@ test("관리자 SSE: 연결 상한은 사용자마다 센다(설정 이름대로
 test("관리자 SSE: 쓰기가 잠깐 밀린 것으로는 끊지 않고, 밀린 양이 상한을 넘는(읽지 않는) 소비자만 끊는다", () => {
   const lm = new LogSink({ intercept: false, terminal: quiet });
 
-  // 붙을 때 쌓인 줄을 한꺼번에 보내면 write가 false를 돌려준다. 그것만으로 끊으면 붙는 순간 로그가 나면 끊긴다
+  // 붙을 때 쌓인 줄을 한꺼번에 보내면 write가 false를 반환한다. 그것만으로 끊으면 붙는 순간 로그가 나면 끊긴다
   const busy = fakeRes({ writeResult: false, writableLength: 100_000 });
   lm.addClient(busy, "owner", config.dashboard.sse);
   lm.record({ level: 30, time: 1, msg: "한 줄" });

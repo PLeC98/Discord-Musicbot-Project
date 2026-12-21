@@ -41,7 +41,7 @@ after(() => {
   }
 });
 
-test("실제 길이를 초 단위로 돌려준다", opts, async () => {
+test("실제 길이를 초 단위로 반환한다", opts, async () => {
   const sec = await probeDurationSec(TONE);
   assert.ok(typeof sec === "number", `숫자가 아니다: ${sec}`);
   // 인코더가 프레임 경계로 반올림하므로 1초 오차는 허용

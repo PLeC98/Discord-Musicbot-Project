@@ -9,7 +9,8 @@
       ><BaseButton variant="secondary" size="sm" :href="releasesUrl" target="_blank" rel="noopener"><Icon name="open_in_new" :size="16" />{{ T.releases }}</BaseButton></template
     >
     <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0!">{{ loadError }}</NoticeBox>
-    <template v-if="state">
+    <SkeletonBlock v-if="skeletonShown" shape="fields" :count="4" />
+    <template v-else-if="state">
       <div class="grid grid-cols-1 @md/card:grid-cols-2 gap-3">
         <!-- 설치된 버전 -->
         <div class="min-w-0">
@@ -23,7 +24,7 @@
         <div class="self-end items-center justify-end gap-2 h-10 min-w-0" :class="state.pin ? 'hidden @md/card:flex' : 'flex'">
           <template v-if="!state.pin">
             <BaseButton v-if="newer" :disabled="working" @click="update">{{ T.update(newer) }}</BaseButton>
-            <BaseButton v-else variant="secondary" :disabled="checking || working" @click="check">{{ checking ? T.checking : T.check }}</BaseButton>
+            <BaseButton v-else variant="secondary" :loading="checking" :disabled="working" @click="check">{{ T.check }}</BaseButton>
             <!-- 이전 버전으로 되돌리기만 한다(삭제는 외부 프로그램 이전 버전 카드가 맡는다) -->
             <button v-if="state.canRollback && state.previous" type="button" :class="iconButton(40, 'tonal')" :disabled="working" :aria-label="T.rollbackTo(state.previous)" v-tooltip="T.rollbackTo(state.previous)" @click="askingRollback = true"><Icon name="history" /></button>
           </template>
@@ -70,6 +71,8 @@ import BaseButton from "./BaseButton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import Icon from "./BaseIcon.vue";
 import NoticeBox from "./NoticeBox.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
+import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import SingleSelect from "./SingleSelect.vue";
 import { FIELD, FIELD_LABEL } from "../utils/field.ts";
 import { iconButton } from "../utils/icon-button.ts";
@@ -99,6 +102,7 @@ const OLD_DAYS = 30;
 
 const state = ref<YtdlpCardStatus | null>(null);
 const loadError = ref("");
+const { shown: skeletonShown } = useDelayedBusy(() => !state.value && !loadError.value);
 const checking = ref(false);
 const saving = ref(false);
 const pinDraft = ref("");

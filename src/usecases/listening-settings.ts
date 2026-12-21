@@ -11,7 +11,6 @@ const log = logger.child({ category: "player", sub: "listening" });
 import * as listeningGuilds from "../store/listening-guilds.ts";
 import * as snapshots from "../store/snapshots.ts";
 import * as listeningPersonal from "../store/listening-personal.ts";
-import { purgeSavedRecaps } from "../store/listening-recaps.ts";
 import { expireOld } from "./listening-retention.ts";
 import * as userSettings from "../store/user-settings.ts";
 import type { UserListening } from "../store/user-settings.ts";
@@ -53,7 +52,7 @@ function setListening({ guild, member, players }: { guild: Pick<Guild, "id" | "n
     recorder?.discard();
     void purge();
   }
-  log.info(L.player.listeningChanged({ on, guild: guild.name, tag: member.user.tag }));
+  log.info(L.player.listeningChanged({ on, guild: guild.name, by: member.id }));
   return { ok: true, on, already: false };
 }
 
@@ -74,8 +73,8 @@ function nextPersonal(now: UserListening | null, action: PersonalAction, at: num
 }
 
 /**
- * 그 사람의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다.
- * agreed: 켜는 입구에서 만 14세 이상 확인을 받았다(그 시각을 남긴다). 확인한 적이 없는데 agreed 없이 켜려 하면 age-confirm-required
+ * 해당 사용자의 개인 청취 기록 설정을 바꾼다. 행 삭제는 설정이 바뀐 뒤 watchPersonal이 건 정리가 한다.
+ * agreed: 켜는 진입점에서 만 14세 이상 확인을 받았다(그 시각을 남긴다). 확인한 적이 없는데 agreed 없이 켜려 하면 age-confirm-required
  */
 function setPersonalListening(userId: string, action: PersonalAction, at = Date.now(), { agreed = false }: { agreed?: boolean } = {}): PersonalResult {
   if (action === "on" && !agreed && userSettings.agreedAtOf(userId) === null) return { ok: false, code: "age-confirm-required" };
@@ -94,7 +93,7 @@ function setPersonalListening(userId: string, action: PersonalAction, at = Date.
   return { ok: true, setting: changed ? next : before, already: !changed };
 }
 
-/** 그 사람의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
+/** 해당 사용자의 개인 기록 상태. 사용 중지라도 남은 기록이 없으면(삭제했다) 꺼짐이다 */
 function personalState(userId: string, at = Date.now()): PersonalState {
   const setting = userSettings.listeningOf(userId);
   if (setting?.on) return recordsNow(setting, at) ? { kind: "on" } : { kind: "incognito", until: setting.incognitoUntil ?? at };
@@ -167,7 +166,7 @@ function purge(): Promise<void> {
     try {
       while (again) {
         again = false;
-        // 개인 기록을 먼저, 그다음 서버 기록과 쓰이지 않는 항목, 남기면 안 되는 저장된 리캡을 지운다. 설정은 정리 한 번에 users.db를 한 번만 읽는다
+        // 개인 기록을 먼저, 그다음 서버 기록과 쓰이지 않는 항목을 지운다. 설정은 정리 한 번에 users.db를 한 번만 읽는다
         const people = userSettings.listeningUsers();
         const pass = { after: "" };
         for (let step = listeningPersonal.purgePersonalStep(people, pass); ; step = listeningPersonal.purgePersonalStep(people, pass)) {
@@ -179,7 +178,6 @@ function purge(): Promise<void> {
           total += step.removed;
           await new Promise((done) => setImmediate(done));
         }
-        total += purgeSavedRecaps(people);
       }
     } catch (error) {
       log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
@@ -194,7 +192,7 @@ function purge(): Promise<void> {
   return purging;
 }
 
-/** 모든 서버의 청취 기록을 삭제한다(운영자의 초기화). 켜짐 설정은 그대로이고, 재생 중인 곡은 지금 위치부터 새로 기록한다. 지운 재생 수를 돌려준다 */
+/** 모든 서버의 청취 기록을 삭제한다(운영자의 초기화). 켜짐 설정은 그대로이고, 재생 중인 곡은 지금 위치부터 새로 기록한다. 지운 재생 수를 반환한다 */
 function resetAll(players: { values(): Iterable<{ recorder: { discard(): void; restart(): void } }> }): number {
   const plays = listeningGuilds.playCount();
   listeningGuilds.markAllDeleted();
@@ -247,7 +245,7 @@ function upkeep(isMember: (guildId: string) => boolean, at = Date.now()) {
     log.warn(L.player.listeningPurgeFailed({ error: messageOf(error) }));
   }
   void purge();
-  // 보관 기간이 지난 원본(지우기 전에 그 해의 연간 리캡을 저장한다)
+  // 보관 기간이 지난 원본을 지운다
   void expireOld(at);
 }
 

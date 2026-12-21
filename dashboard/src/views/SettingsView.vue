@@ -3,7 +3,7 @@
 
 <template>
   <!-- 설정 페이지(/setting, 계정 메뉴의 설정). 운영자 패널과 같은 틀: 태블릿, PC는 왼쪽 탭 레일과 검색, 휴대폰은 탭을 고르지 않았으면 탭 선택 화면.
-       화면 설정(밝기, 테마, 화면)은 이 브라우저에만 기억하고, 언어, 내 청취 기록, 로그인한 기기, 개인 데이터는 계정의 값이라 각 카드가 읽는다.
+       화면 설정(밝기, 테마, 화면)은 이 브라우저에만 기억하고, 언어, 새 리캡 알림, 내 청취 기록, 로그인한 기기, 개인 데이터는 계정의 값이라 각 카드가 읽는다.
        선택한 탭은 주소 ?tab= 에 두고 옮길 때마다 방문 기록을 쌓는다(뒤로가기 = 앞의 탭, 휴대폰은 선택 화면) -->
   <div class="md:pt-(--gap-out) md:flex md:items-start md:gap-(--gap-in)">
     <Teleport to="#topbar-start" defer>
@@ -48,9 +48,14 @@
         </BaseCard>
       </div>
 
+      <!-- 알림: 새 리캡 알림(대시보드의 배너와 점) -->
+      <div v-show="tab === 'notify'" class="admin-page">
+        <BaseCard icon="music_history" :title="T.recapAnnounce.title" data-search="recap-announce"><RecapAnnounceSetting /></BaseCard>
+      </div>
+
       <!-- 개인정보보호: 내 청취 기록, 로그인한 기기, 개인 데이터(받기, 계정 삭제) -->
       <div v-show="tab === 'privacy'" class="admin-page flex flex-col gap-(--gap-in)">
-        <BaseCard icon="music_history" :title="T.listening.title" data-search="listening"><MyListening /></BaseCard>
+        <BaseCard icon="bar_chart" :title="T.listening.title" data-search="listening"><MyListening /></BaseCard>
         <BaseCard icon="computer" :title="T.devices.title" data-search="devices"><AccountDevices /></BaseCard>
         <BaseCard icon="person" :title="T.account.title" data-search="account"><AccountData /></BaseCard>
       </div>
@@ -69,6 +74,7 @@ import BaseSwitch from "../components/BaseSwitch.vue";
 import Icon from "../components/BaseIcon.vue";
 import SingleSelect from "../components/SingleSelect.vue";
 import MyListening from "../components/MyListening.vue";
+import RecapAnnounceSetting from "../components/RecapAnnounceSetting.vue";
 import AccountDevices from "../components/AccountDevices.vue";
 import AccountData from "../components/AccountData.vue";
 import PanelRail from "../components/PanelRail.vue";
@@ -84,6 +90,7 @@ import { TOPBAR_BTN } from "../utils/topbar.ts";
 import { PHONE_QUERY } from "../utils/breakpoints.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
 import { goUp, pushDown } from "../utils/up-nav.ts";
+import { readStored, writeStored } from "../utils/storage.ts";
 import { shell } from "../shell/shell-state.ts";
 import type { OptionValue } from "../utils/options.ts";
 import type { PanelTab } from "../utils/panel-tabs.ts";
@@ -92,7 +99,7 @@ import { text } from "../text/index.ts";
 const T = text.settings;
 const L = text.language;
 
-const TABS = computed<PanelTab[]>(() => [{ id: "display", label: T.tabs.display, icon: "palette" }, ...(canChoose.value ? [{ id: "language", label: L.title, icon: "language" as const }] : []), { id: "privacy", label: T.tabs.privacy, icon: "lock" }]);
+const TABS = computed<PanelTab[]>(() => [{ id: "display", label: T.tabs.display, icon: "palette" }, ...(canChoose.value ? [{ id: "language", label: L.title, icon: "language" as const }] : []), { id: "notify", label: T.tabs.notify, icon: "notifications" }, { id: "privacy", label: T.tabs.privacy, icon: "lock" }]);
 // 레일, 탭 목록의 묶음(구분선으로 나눈다)
 const GROUPS = computed(() => [TABS.value.filter((t) => t.id !== "privacy"), TABS.value.filter((t) => t.id === "privacy")]);
 
@@ -116,15 +123,19 @@ async function pickLanguage(value: OptionValue) {
   }
 }
 
-// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿, PC는 첫 탭
+// 탭: 주소 ?tab=. 휴대폰은 고르지 않았으면 탭 선택 화면, 태블릿과 PC는 지난번에 본 탭(없으면 첫 탭)
 const route = useRoute();
 const router = useRouter();
 const isPhone = useMediaQuery(PHONE_QUERY);
+const TAB_KEY = "settings:tab";
+const savedTab = readStored(TAB_KEY);
 const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;
-  return isPhone.value ? null : "display";
+  if (isPhone.value) return null;
+  return savedTab && TABS.value.some((t) => t.id === savedTab) ? savedTab : "display";
 });
+watch(tab, (id) => id && writeStored(TAB_KEY, id), { immediate: true });
 function setTab(id: string) {
   if (id !== tab.value) void pushDown(router, route, { query: { ...route.query, tab: id } });
 }

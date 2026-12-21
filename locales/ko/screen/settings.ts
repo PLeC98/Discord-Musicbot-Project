@@ -5,12 +5,12 @@
 
 const title = "설정";
 /** 탭 이름(레일, 휴대폰 탭 목록, 검색 결과의 위치), 탭 레일의 이름과 검색 팝업의 이름(읽어 준다) */
-const tabs = { display: "화면", privacy: "개인정보보호" };
+const tabs = { display: "화면", notify: "알림", privacy: "개인정보보호" };
 const tabsLabel = "설정 탭";
 const searchTitle = "설정 검색";
 const groupTheme = "테마";
-const artColor = { label: "앨범아트 색 사용", desc: "재생 중인 곡의 앨범아트로 테마 색을 만들어요." };
-const artWallpaper = { label: "앨범아트 배경", desc: "재생 중인 곡의 앨범아트를 배경에 흐리게 표시해요." };
+const artColor = { label: "앨범 아트 색 사용", desc: "재생 중인 곡의 앨범 아트로 테마 색을 만들어요." };
+const artWallpaper = { label: "앨범 아트 배경", desc: "재생 중인 곡의 앨범 아트를 배경에 흐리게 표시해요." };
 const groupScreen = "화면";
 const clock = { label: "시계", desc: "PC 화면의 사이드바에 시계를 표시해요." };
 
@@ -43,10 +43,10 @@ const retention = {
   label: "기록 보관 기간",
   forever: "무기한",
   months: (n: number) => `${n}개월`,
-  note: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요.",
+  note: "줄이면 다음 정리 때 그보다 오래된 기록이 지워져요.",
   failed: "기록 보관 기간을 저장하지 못했어요.",
   confirmTitle: "기록 보관 기간을 줄일까요?",
-  confirmBody: (months: number) => `다음 정리 때 ${months}개월보다 오래된 기록이 지워져요. 지우기 전에 연간 리캡을 저장해 둬요. 지운 기록은 되돌릴 수 없어요.`,
+  confirmBody: (months: number) => `다음 정리 때 ${months}개월보다 오래된 기록이 지워져요. 지운 기록은 되돌릴 수 없어요.`,
   confirmOk: "줄이기",
 };
 
@@ -91,4 +91,13 @@ const account = {
   done: "확인",
 };
 
-export { title, tabs, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };
+/** 새 리캡 알림(대시보드의 배너와 점). 서버 채널의 리캡 공지와는 따로다. 주기의 이름과 툴팁은 봇 문구(text.bot.recap.cadence) */
+const recapAnnounce = {
+  title: "대시보드 리캡 알림",
+  label: "알림 주기",
+  desc: "새 리캡이 나오면 서버 목록 위 배너와 리캡 버튼의 점으로 알려요. 서버 채널의 공지와는 별개예요.",
+  loadFailed: "대시보드 리캡 알림 설정을 불러오지 못했어요.",
+  failed: "대시보드 리캡 알림 주기를 바꾸지 못했어요.",
+};
+
+export { title, tabs, recapAnnounce, tabsLabel, searchTitle, groupTheme, artColor, artWallpaper, groupScreen, clock, listening, timeZone, retention, devices, account };

@@ -79,7 +79,7 @@ function createPotServer({ spawn = (command, args, options) => childProcess.spaw
   let bindFailures = 0;
   let starting: Promise<void> = Promise.resolve();
 
-  /** 실행한다. 꺼 두었거나 설치돼 있지 않으면 실행하지 않는다. 돌려주는 것은 실행까지(준비는 waitReady). 예외를 던지지 않는다 */
+  /** 실행한다. 꺼 두었거나 설치돼 있지 않으면 실행하지 않는다. 반환하는 것은 실행까지(준비는 waitReady). 예외를 던지지 않는다 */
   function start(): Promise<void> {
     return run(true);
   }

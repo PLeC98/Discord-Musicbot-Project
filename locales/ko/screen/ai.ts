@@ -11,7 +11,7 @@ import { josa } from "../../../src/infra/josa.ts";
 const title = "AI 보조";
 const enable = "AI 보조 켜기";
 const desc = "자동재생 후보를 LLM을 사용해 재검증해요.";
-const descTip = "유튜브 검색으로 선택한 후보만 물어요(키워드 검색, 곡 이름으로 찾기).\n유튜브 주소를 직접 주는 출처(유튜브 재생목록, VocaDB 등)는 묻지 않아요.\n모델을 호출하지 못하면 규칙으로 선택하니 재생은 멈추지 않아요.";
+const descTip = "유튜브 검색으로 선택한 후보(키워드 검색, 곡 이름으로 찾기)만 검증해요.\n유튜브 주소를 직접 주는 출처(유튜브 재생목록, VocaDB 등)는 검증하지 않아요.\n모델을 호출하지 못하면 규칙으로 선택하니 재생은 멈추지 않아요.";
 /** 후보 목록 표시(mark)가 어느 섹션에도 없을 때 */
 const listMarkMissing = (mark: string) => `어느 섹션에도 ${mark}${josa(mark, "이")} 없어요`;
 
@@ -32,7 +32,6 @@ const model = {
   noAccount: "저장된 JSON 없음",
   noKey: "저장된 API 키 없음",
   save: "저장",
-  saving: "저장 중…",
   clearKey: "저장된 키 지우기",
   clearValue: "저장된 값 지우기",
   accountShape: "client_email과 private_key가 있는 JSON이어야 해요.",
@@ -74,9 +73,7 @@ const test = {
   title: "연결 테스트",
   desc: "무료 테스트는 설정한 키와 주소로 모델 목록 및 토큰 수 확인만 요청하고, 유료 테스트는 짧은 질문을 실제로 전송해요.",
   free: "무료 테스트",
-  freeRunning: "확인 중…",
   paid: "유료 테스트",
-  paidRunning: "보내는 중…",
   notSent: "보내지 못함",
   rawShow: "원문 보기",
   rawHide: "원문 접기",
@@ -87,8 +84,8 @@ const list = {
   title: "후보 목록",
   batch: "요청 하나에 보낼 곡 수",
   batchTip: "요청을 잘게 쪼개면 느려요.",
-  skipConfident: "확신할 땐 묻지 않기",
-  skipConfidentTip: "채널명, 길이가 일치하면 묻지 않아요.",
+  skipConfident: "일치하는 곡은 검증 건너뛰기",
+  skipConfidentTip: "채널명이나 길이가 찾는 곡과 일치하면 검증하지 않고 그대로 써요.",
   lineFormat: "줄 형식",
   /** 줄 형식 설명: 앞, 목록 자리 표시, 뒤 */
   lineFormatBefore: "후보 하나를 한 줄로 적는 형식이에요. 이렇게 만든 목록이 프롬프트의 ",
@@ -150,9 +147,7 @@ const judge = {
   genre: "장르 식별자",
   genrePlaceholder: "rock",
   lookup: "링크 조회",
-  looking: "조회 중…",
   send: "요청 전송",
-  sending: "보내는 중…",
   unread: "응답에서 판정 결과를 읽지 못했어요",
   stale: "작성한 주소를 아직 조회하지 않았어요. 이대로 전송하면 내장된 예시 곡을 사용해요.",
   listTitle: "모델에 보낼 목록",
@@ -193,7 +188,6 @@ const log = {
   emptyDesc: "AI 보조가 요청을 보내면 여기에 남아요.",
   emptyFiltered: "필터에 맞는 기록이 없어요.",
   loadMore: "더 불러오기",
-  loading: "불러오는 중…",
   loadFailed: "리퀘스트 로그를 불러오지 못했어요",
   detailFailed: "이 기록을 불러오지 못했어요",
   newCount: (n: number) => `새 기록 ${n}건`,
@@ -288,7 +282,7 @@ const advanced = {
   retries: "실패 시 재요청 횟수",
   retriesTip: "실패 시 재요청할 최대 횟수\n(0이면 재요청하지 않음)",
   total: "판정 전체 상한(초)",
-  totalTip: "재시도 및 대기를 포함한 판정 한 건의 시간 상한\n(0이면 상한 없음)",
+  totalTip: "재시도 및 대기를 포함한 판정 한 건의 제한 시간\n(0이면 제한 없음)",
   delay: "재시도 대기 시간(초)",
   delayTip: "실패 시 첫 대기 시간\n(재시도마다 두 배로 늘어남)",
   delayMax: "최대 대기 시간(초)",

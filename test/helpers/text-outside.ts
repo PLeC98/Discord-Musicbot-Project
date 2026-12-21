@@ -53,6 +53,8 @@ const DATA_DECLARATIONS: Readonly<Record<string, readonly string[]>> = {
   "scripts/build-twemoji-font.ts": ["body"],
   // diff 줄을 짝짓는 키에 넣는 경로 자리표시
   "scripts/verify-move.ts": ["normalize"],
+  // 정규식을 만드는 패턴 문자열(정규식 리터럴과 같은 데이터이고, 화면에 보이는 문구가 아니다)
+  "src/rules/track-title.ts": ["COVER_DESC", "EXTRA_DESC", "COVER_WORD", "COVER_PHRASE", "KEPT_VERSION"],
 };
 
 const posix = (p: string) => p.split(path.sep).join("/");
@@ -98,7 +100,7 @@ function isLogCall(call: ts.CallExpression, scope: Scope): boolean {
   if (root && scope.loggers.has(root) && ((name && LEVELS.has(name)) || ts.isElementAccessExpression(callee))) return true;
   // repeatingFailure가 반환한 객체(또는 이를 감싼 failuresOf)의 fail
   if (name === "fail" && root && (scope.failures.has(root) || root === "failuresOf")) return true;
-  // 스크립트 줄: scriptLine이 만든 함수(say 등)나 scriptLine(분류)(수준, 글)
+  // 스크립트 줄: scriptLine이 만든 함수(say 등)나 scriptLine(분류)(레벨, 글)
   if (ts.isIdentifier(callee) && scope.lines.has(callee.text)) return true;
   if (ts.isCallExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === "scriptLine") return true;
   if (name && (LOG_CALLS.has(name) || LOG_CALLS_IN[scope.rel]?.includes(name))) return true;
