@@ -119,7 +119,7 @@ import { MORPH_MS } from "../utils/container-transform.ts";
 import { folderNameOf, useGuildLayoutOps, type Outcome } from "../composables/guild-layout-ops.ts";
 import { useDropMarker } from "../composables/drop-marker.ts";
 import { scrollerOf } from "../composables/drag-scroll.ts";
-import { dropHit } from "../utils/guild-drop.ts";
+import { dropHit, type DropHit } from "../utils/guild-drop.ts";
 import { folderColor } from "../utils/folder-color.ts";
 import { CARD, COMBINE_RING, DRAG_ITEM } from "../utils/guild-card.ts";
 import type { GuildRow } from "../../../src/dashboard/contract/guilds.ts";
@@ -195,7 +195,7 @@ function popupHit(dragged: Dragged, x: number, y: number) {
   const wait = readyAt - performance.now();
   if (wait > 0) {
     setTimeout(() => drag.retrack(), wait);
-    return null;
+    return folderEnd();
   }
   return grid ? dropHit(measureBoxes(grid, { layout: false }), dragged, x, y) : null;
 }
@@ -203,6 +203,13 @@ function popupHit(dragged: Dragged, x: number, y: number) {
 function gridHit(dragged: Dragged, x: number, y: number) {
   zone.value = "grid";
   return gridEl.value ? dropHit(measureBoxes(gridEl.value, { layout: false }), dragged, x, y) : null;
+}
+
+// 기다려서 연 폴더의 맨 뒤 판정. 팝업에 들어가기 전이나 팝업이 커지는 동안 놓으면 폴더 카드에 바로 놓은 것처럼 맨 뒤에 넣는다
+function folderEnd(): DropHit | null {
+  const key = openFolder.value;
+  const box = key && gridEl.value ? measureBoxes(gridEl.value, { layout: false }).find((one) => one.key === key) : undefined;
+  return box ? { intent: { combine: box.key }, box, side: null } : null;
 }
 
 function openByDwell(key: string) {
@@ -215,8 +222,8 @@ function hitAt(dragged: Dragged, x: number, y: number) {
   if (openFolder.value) {
     if (within(popup.value?.panel, x, y)) return popupHit(dragged, x, y);
     if (!entered && within(folderCard(), x, y)) {
-      zone.value = "popup";
-      return null;
+      zone.value = "grid";
+      return folderEnd();
     }
     closeFolder();
   }
