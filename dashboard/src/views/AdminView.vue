@@ -121,15 +121,7 @@
       <div class="admin-page" v-show="tab === 'age'">
         <ConfigTunables v-if="opened.has('age')" :groups="groupsIn('age')" tab="age" :can-restart="status?.env.launcher ?? false">
           <!-- 유튜브 쿠키는 쿠키 출처가 파일일 때만 쓸모가 있다. 쿠키 출처 항목에 선택한 값(저장 전 포함)을 따른다. 값은 쓰기 전용이라 여기로 내려오지 않는다 -->
-          <!-- 쿠키 출처를 저장했는데 POToken 서버 사용이 꺼져 있으면 켜기를 권하고, 누르면 유튜브 탭의 그 항목으로 이동해 강조한다 -->
-          <template #in-ageyoutube
-            ><NoticeBox v-if="potokenHint" variant="note" tone="info" icon="key">
-              <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
-                ><span class="flex-1 min-w-0">{{ text.bgutil.ageHint }}</span
-                ><BaseButton variant="ghost" size="sm" class="-my-1.5" @click="goPotoken">{{ text.bgutil.ageHintAction }}</BaseButton></span
-              > </NoticeBox
-            ><ConfigCookies v-if="cookieFile" class="mt-4"
-          /></template>
+          <template #in-ageyoutube><ConfigCookies v-if="cookieFile" class="mt-4" /></template>
         </ConfigTunables>
       </div>
 
@@ -177,8 +169,6 @@ import { goUp, pushDown } from "../utils/up-nav.ts";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import axios from "axios";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
-import BaseButton from "../components/BaseButton.vue";
-import NoticeBox from "../components/NoticeBox.vue";
 import Icon from "../components/BaseIcon.vue";
 import BotStatus from "../components/BotStatus.vue";
 import BotInfo from "../components/BotInfo.vue";
@@ -193,7 +183,7 @@ import SaveDock from "../components/SaveDock.vue";
 import { revertAll, saveAll, saveTargets, tabAfterFailure } from "../composables/save-targets.ts";
 import { askRestart } from "../composables/bot-restart.ts";
 import { groupsIn } from "../../../src/rules/tunables.ts";
-import { draft as tunableDraft, saved as tunableSaved } from "../composables/tunables.ts";
+import { draft as tunableDraft } from "../composables/tunables.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
 import ConfigGeoip from "../components/ConfigGeoip.vue";
 import type YtdlpPanel from "../components/ConfigYtdlp.vue";
@@ -295,8 +285,6 @@ async function restartQuestion(): Promise<[RestartReason, BgutilCardStatus | nul
 
 // 연령 제한 탭의 쿠키 카드를 표시할지: 쿠키 출처 항목에 선택한 값이 파일인가
 const cookieFile = computed(() => (tunableDraft.value.COOKIES_SOURCE ?? "").trim().toLowerCase() === "file");
-// 쿠키로 연 연령 제한 영상은 POToken이 없으면 저화질 영상 포맷 하나만 나온다(오디오 전용 포맷이 없다). 저장된 값으로 판단한다
-const potokenHint = computed(() => Boolean(tunableSaved.value.COOKIES_SOURCE) && tunableSaved.value.BGUTIL_ENABLED !== "true");
 // 패널 검색: 팝업이 열려 있는 동안만 목록을 만든다(보이는 탭, 운영 설정값의 표시 조건을 따른다). 고르면 그 탭으로 가서 항목을 표시한다
 const searchList = computed(() => (searchOpen.value ? searchEntries(TABS.value) : []));
 function goSearch(entry: SearchEntry) {
@@ -308,10 +296,6 @@ function goSearch(entry: SearchEntry) {
   } else setTab(entry.tab);
   // 안쪽 여백이 없는 행(설정 항목)은 표시기를 넓게 띄운다
   if (entry.target) ringWhenShown(entry.target, { offset: "auto" });
-}
-function goPotoken() {
-  setTab("youtube");
-  ringWhenShown('[data-tunable="BGUTIL_ENABLED"]', { offset: 8 });
 }
 const TAB_KEY = "admin:tab";
 const savedTab = readStored(TAB_KEY);
