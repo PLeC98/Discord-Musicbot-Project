@@ -48,8 +48,7 @@
     <Transition :css="false" @enter="floatIn" @leave="floatOut">
       <div v-if="deck" v-bind="$attrs" class="fixed inset-0 z-300" role="dialog" aria-modal="true" :aria-label="T.title">
         <div data-part="scrim" class="absolute inset-0 bg-black/60" @click="emit('close')"></div>
-        <!-- 공유 버튼과 창 사이를 오가는 판(바탕과 버튼 글). 움직이는 동안만 보인다. 안의 내용은 clip이 판과 같은 모양으로 잘라 보인다 -->
-        <div data-part="ghost" class="fixed left-0 top-0 pointer-events-none opacity-0 overflow-hidden shadow-[0_8px_32px_rgb(0_0_0/0.35)] flex items-center justify-center gap-2 text-sm font-semibold"></div>
+        <!-- 공유 버튼과 창 사이를 오가는 판은 움직이는 동안만 이 앞에 끼운다. 안의 내용은 clip 이 판과 같은 모양으로 잘라 보여 준다 -->
         <div data-part="clip" class="absolute inset-0 flex items-center justify-center px-6 pointer-events-none" :style="{ paddingBlock: `${MARGIN_Y_PX}px` }">
           <section ref="panelEl" data-part="panel" class="pointer-events-auto relative flex rounded-[1.75rem] text-on-surface" :class="side ? 'flex-row pl-6 pr-4 py-4' : 'flex-col px-6 pt-4 pb-5'" :style="{ width: `${fit.width}px` }">
             <div data-part="bg" class="absolute inset-0 rounded-[inherit] bg-surface-container-high shadow-[0_8px_32px_rgb(0_0_0/0.35)]"></div>
@@ -115,6 +114,7 @@ import type { PageModel } from "./stage/StagePage.vue";
 import type { CardStyle } from "../../../src/rules/recap-look.ts";
 import { useCloseLayer } from "../composables/close-layer.ts";
 import { iconButton } from "../utils/icon-button.ts";
+import { MORPH_BACK_MS, MORPH_MS, morphIn, morphOut, type MorphParts } from "../utils/container-transform.ts";
 import type { IconName } from "../icons.ts";
 import { text } from "../text/index.ts";
 const T = text.recapStory.frame.share;
@@ -244,103 +244,31 @@ const fit = computed(() => {
 const pick = ref(0);
 // 나가는 동안은 템플릿 ref가 이미 비어 있어 움직일 요소를 넘겨받은 창 안에서 찾는다
 const partOf = (el: Element, name: string) => el.querySelector<HTMLElement>(`[data-part="${name}"]`);
-/**
- * 버튼과 창 사이의 움직임. 자리, 크기, 모양은 공간 스프링(spring, 460ms, 창은 화면 일부를 덮는다), 색과 투명도는 효과 스프링(effects).
- * 닫을 때는 넘치지 않는 효과 곡선으로 더 짧게 줄인다(M3 컴포넌트도 숨길 때 빠른 효과 곡선을 쓴다). 곡선은 style.css의 것을 읽는다
- */
-const MORPH_MS = 460;
-const MORPH_BACK_MS = 350;
-const COLOR_MS = 350;
-const FADE_MS = 160;
-const curve = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "ease";
-const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** 누른 버튼의 자리, 바탕색, 글자색, 모서리(알약이라 높이의 절반). 버튼이 없으면 창 자리에서 그대로 나타난다 */
-function originPose(fallback: DOMRect) {
-  const o = props.origin?.isConnected ? props.origin : null;
-  const r = o?.getBoundingClientRect() ?? fallback;
-  const css = o ? getComputedStyle(o) : null;
-  return { o, r, color: css?.backgroundColor ?? "transparent", ink: css?.color ?? "inherit", radius: `${r.height / 2}px` };
-}
-const boxOf = (r: DOMRect, radius: string) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: radius });
-/** 화면 전체에 깐 clip 층에서 r 자리만 남기는 모양(판과 같은 자리, 같은 모서리) */
-const insetOf = (r: DOMRect, radius: string) => ({ clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round ${radius})` });
-const PANEL_RADIUS = "1.75rem";
-/** 판에 버튼의 아이콘과 이름을 옮겨 담는다(판이 버튼에서 커지는 동안 흐려지고, 버튼으로 줄어드는 동안 다시 나타난다) */
-function dress(ghost: HTMLElement, from: ReturnType<typeof originPose>) {
-  ghost.replaceChildren(...(from.o ? [...from.o.cloneNode(true).childNodes] : []));
-  ghost.style.color = from.ink;
-}
-// 열기: 누른 공유 버튼이 그 자리에서 창으로 커지며 창 바탕색이 되고, 다 오면 창이 판을 이어받는다. 버튼의 글은 커지기 시작하며 흐려진다.
-// 안의 미리보기와 조작은 처음부터 제 크기, 제자리에 있고 판 모양으로 잘려 보이며, 판이 커지기 시작할 때 짧게 나타난다(따로 커지지 않는다).
-// 창이 열린 동안 버튼 자리는 비운다(버튼이 창이 되었다)
-function floatIn(el: Element, done: () => void) {
-  const ghost = partOf(el, "ghost");
+// 열기, 닫기: 누른 공유 버튼과 창 사이의 container transform. 창이 열린 동안 버튼 자리는 비운다
+function morphParts(el: Element): MorphParts | null {
   const clip = partOf(el, "clip");
   const panel = partOf(el, "panel");
   const bg = partOf(el, "bg");
+  return clip && panel && bg ? { clip, surface: bg, panel, content: el.querySelectorAll<HTMLElement>('[data-part="content"]'), radius: PANEL_RADIUS } : null;
+}
+const PANEL_RADIUS = "1.75rem";
+const scrimEase = () => getComputedStyle(document.documentElement).getPropertyValue("--ease-effects").trim() || "ease";
+function floatIn(el: Element, done: () => void) {
   const finish = () => {
     // 여러 장이면 고른 장에, 한 장이면 첫 조작에 초점을 둔다(←/→로 바로 고르게)
     el.querySelector<HTMLElement>(props.deck && props.deck.names.length > 1 ? '[role="option"][aria-selected="true"]' : '[data-part="panel"] button:not([aria-label])')?.focus({ preventScroll: true });
     done();
   };
-  const effects = curve("--ease-effects");
-  partOf(el, "scrim")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED ? 160 : 250, easing: effects });
-  if (REDUCED || !ghost || !clip || !panel || !bg) {
-    const run = panel?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-    if (run) run.finished.then(finish, finish);
-    else finish();
-    return;
-  }
-  const to = panel.getBoundingClientRect();
-  const from = originPose(to);
-  const toColor = getComputedStyle(bg).backgroundColor;
-  const spatial = { duration: MORPH_MS, easing: curve("--ease-spring") };
-  dress(ghost, from);
-  if (from.o) from.o.style.visibility = "hidden";
-  bg.style.opacity = "0";
-  ghost.style.opacity = "1";
-  ghost.animate([boxOf(from.r, from.radius), boxOf(to, PANEL_RADIUS)], spatial);
-  ghost.animate([{ backgroundColor: from.color }, { backgroundColor: toColor }], { duration: COLOR_MS, easing: effects, fill: "forwards" });
-  for (const c of ghost.children) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: effects, fill: "forwards" });
-  clip.animate([insetOf(from.r, from.radius), insetOf(to, PANEL_RADIUS)], spatial);
-  for (const c of el.querySelectorAll<HTMLElement>('[data-part="content"]')) c.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 50, duration: FADE_MS, easing: effects, fill: "backwards" });
-  setTimeout(() => {
-    bg.style.opacity = "";
-    ghost.style.opacity = "";
-    for (const a of ghost.getAnimations()) a.cancel();
-    finish();
-  }, MORPH_MS);
+  partOf(el, "scrim")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: scrimEase() });
+  const parts = morphParts(el);
+  if (parts) morphIn(parts, props.origin, finish);
+  else finish();
 }
-// 닫기: 안이 먼저 짧게 흐려지고, 창이 판이 되어 공유 버튼 자리로 줄어들며 버튼 색과 글로 돌아간다. 다 줄면 버튼을 다시 보인다
 function floatOut(el: Element, done: () => void) {
-  const ghost = partOf(el, "ghost");
-  const clip = partOf(el, "clip");
-  const panel = partOf(el, "panel");
-  const bg = partOf(el, "bg");
-  const from = panel?.getBoundingClientRect();
-  const to = originPose(from ?? new DOMRect());
-  const end = () => {
-    if (to.o) to.o.style.visibility = "";
-    done();
-  };
-  const effects = curve("--ease-effects");
-  partOf(el, "scrim")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REDUCED ? 160 : MORPH_BACK_MS, easing: effects, fill: "forwards" });
-  if (REDUCED || !ghost || !clip || !panel || !bg || !from) {
-    const run = panel?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
-    if (run) run.finished.then(end, end);
-    else end();
-    return;
-  }
-  const fromColor = getComputedStyle(bg).backgroundColor;
-  const shrink = { duration: MORPH_BACK_MS, easing: effects, fill: "forwards" as const };
-  for (const c of el.querySelectorAll<HTMLElement>('[data-part="content"]')) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS / 2, easing: effects, fill: "forwards" });
-  bg.style.opacity = "0";
-  dress(ghost, to);
-  ghost.style.opacity = "1";
-  for (const c of ghost.children) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay: MORPH_BACK_MS - FADE_MS, easing: effects, fill: "both" });
-  ghost.animate([{ backgroundColor: fromColor }, { backgroundColor: to.color }], { duration: COLOR_MS, easing: effects, fill: "forwards" });
-  clip.animate([insetOf(from, PANEL_RADIUS), insetOf(to.r, to.radius)], shrink);
-  ghost.animate([boxOf(from, PANEL_RADIUS), boxOf(to.r, to.radius)], shrink).finished.then(end, end);
+  partOf(el, "scrim")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MORPH_BACK_MS, easing: scrimEase(), fill: "forwards" });
+  const parts = morphParts(el);
+  if (parts) morphOut(parts, props.origin, done);
+  else done();
 }
 
 watch(

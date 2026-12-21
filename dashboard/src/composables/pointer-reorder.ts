@@ -16,6 +16,7 @@
 // 밀어내기는 그때 그려진 행마다 한다. 행마다 data-index에 목록 전체의 번호를 달고, 드래그 중인 행은 목록이 계속 그려 둔다(composables/row-window의 keep).
 
 import { ref } from "vue";
+import { LIFTED, SLIDE, autoScroll, edgeStep, scrollerOf } from "./drag-scroll.ts";
 
 type Options = {
   /** 지금 드래그할 수 있는지(거절되면 시작하지 않는다) */
@@ -30,29 +31,6 @@ type Options = {
   rowHeight?: () => number;
   count?: () => number;
 };
-
-const EDGE = 48; // 자동 스크롤을 시작하는 끝 거리(px)
-const SPEED = 14; // 한 프레임에 스크롤하는 최대 거리(px)
-const SLIDE = "transform 200ms var(--ease-smooth)"; // 비켜서는 항목(M3 standard)
-// 드래그 중인 항목: M3 elevation Level 4 그림자, 모서리 large, dragged 상태 레이어(on-surface 16%)
-const LIFTED: Partial<CSSStyleDeclaration> = {
-  position: "relative",
-  zIndex: "10",
-  borderRadius: "16px",
-  boxShadow: "0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3)",
-  backgroundColor: "color-mix(in srgb, var(--md-on-surface) 16%, var(--md-surface-container-high))",
-  transition: "none",
-};
-
-// 드래그하는 동안 자동으로 스크롤할 영역. data-reorder-scroller를 단 영역은 지금 손으로 스크롤하지 못하게 막혀 있어도(휴대폰 대기열 시트를 반만 열었을 때) 스크롤한다
-function scrollerOf(el: HTMLElement | null): HTMLElement | null {
-  for (let p = el; p; p = p.parentElement) {
-    if (p.hasAttribute("data-reorder-scroller") && p.scrollHeight > p.clientHeight) return p;
-    const oy = getComputedStyle(p).overflowY;
-    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
-  }
-  return null;
-}
 
 const isRow = (el: Element): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-reorder");
 
@@ -82,21 +60,6 @@ function bottomOf(scroller: HTMLElement | null, rowHeight?: () => number, count?
   const max = scroller.scrollHeight - scroller.clientHeight;
   const had = count?.() ?? 0;
   return () => max + (rowHeight ? ((count?.() ?? had) - had) * rowHeight() : 0);
-}
-
-// 끝에 가까우면 한 프레임에 스크롤할 거리(위는 음수, 끝에서 멀면 0)
-function edgeStep(scroller: HTMLElement, y: number) {
-  const box = scroller.getBoundingClientRect();
-  const top = Math.max(box.top, 0);
-  // 떠 있는 재생 바가 목록 아래를 덮으면 그 윗선이 아래 끝이다(바 뒤에서는 손가락이 닿기 어렵다)
-  const dock = document.querySelector("[data-dock]")?.getBoundingClientRect();
-  const bottom = Math.min(box.bottom, window.innerHeight, dock && dock.top < box.bottom ? dock.top : Infinity);
-  return y < top + EDGE ? -SPEED * (1 - Math.max(0, y - top) / EDGE) : y > bottom - EDGE ? SPEED * (1 - Math.max(0, bottom - y) / EDGE) : 0;
-}
-
-// 자동 스크롤 한 번. 아래로는 limit 까지만
-function autoScroll(scroller: HTMLElement, dy: number, limit: number) {
-  scroller.scrollTop = dy > 0 ? Math.min(scroller.scrollTop + dy, Math.max(limit, scroller.scrollTop)) : scroller.scrollTop + dy;
 }
 
 export function usePointerReorder({ enabled, start, end, drop, rowHeight, count }: Options) {
