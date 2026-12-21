@@ -58,6 +58,7 @@ async function exportAccount(userId: string, { via, readme, devices = null, now 
         timeZone: userSettings.timeZoneSetOf(userId),
         retentionMonths: userSettings.retentionOf(userId),
         listening: listening && { on: listening.on, deletedAt: iso(listening.deletedAt), agreedAt: iso(userSettings.agreedAtOf(userId)) },
+        guildLayout: userSettings.guildLayoutOf(userId)?.items ?? null,
       },
       personalPlays: PLAYS_SLOT,
       queue: requestedTracks(userId),

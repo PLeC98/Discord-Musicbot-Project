@@ -19,6 +19,9 @@ import type { GuildList } from "../../src/dashboard/contract/guilds.ts";
 import type { Player } from "../../src/player/player.ts";
 
 const { createGuildListRouter } = await import("../../src/dashboard/routes/guild-list.ts");
+const { openTempStore } = await import("../helpers/temp-store.ts");
+const { usersDb } = await import("../../src/store/users-db.ts");
+const userSettings = await import("../../src/store/user-settings.ts");
 
 /** 서버 하나. members: 멤버인 사용자 ID. 가져오면 캐시에 남는다(캐시에 있으면 조회하지 않는다). asked: 디스코드에 조회한 사용자 */
 function guild(id: string, members: string[]) {
@@ -90,6 +93,25 @@ test("멤버인 서버만, 서버 ID 순서로", async () => {
     (await list()).map((g) => g.id),
     ["100", "300"],
   );
+});
+
+test("정한 서버 배치는 목록과 함께 싣고(자기 것만), 목록 차례는 그대로 ID 순", async (t) => {
+  const store = openTempStore("guild-list-layout-");
+  t.after(() => store.close());
+  // 서버 ID 가 스노우플레이크가 아니면 배치가 저장되지 않는다(모양 검사). 이 테스트의 서버는 짧은 ID 라 저장소를 거치지 않고 표에 직접 쓴다
+  usersDb
+    .get()
+    .prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?)")
+    .run("u1", JSON.stringify({ guildLayout: { rev: 4, items: [{ folder: "abcdefghijkl", name: "폴더", color: null, guilds: ["10000000000000000300"] }] } }));
+  userSettings.forgetCache();
+  const got = await get();
+  assert.deepEqual(got.layout, { rev: 4, items: [{ folder: "abcdefghijkl", name: "폴더", color: null, guilds: ["10000000000000000300"] }] });
+  assert.deepEqual(
+    got.guilds.map((row) => row.id),
+    ["100", "300"],
+  );
+  user = { id: "owner", username: "운영자" };
+  assert.equal((await get()).layout, undefined, "다른 사람의 배치는 싣지 않는다");
 });
 
 test("Server Members Intent가 꺼진 채 로그인했으면 서버 목록을 주지 않는다(409)", async (t) => {

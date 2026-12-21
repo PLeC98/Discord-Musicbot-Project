@@ -233,6 +233,8 @@ const WEB = {
   "config-changed": { status: 409, title: "Config changed since it was read" },
   // 대시보드 서버 설정: 화면에서 읽은 뒤 같은 설정이 다른 곳(디스코드 명령, 다른 탭, 다른 관리자)에서 먼저 바뀌어 그 설정은 저장하지 않았다
   "settings-changed": { status: 409, title: "Server settings changed since they were read" },
+  // 대시보드 서버 배치: 화면이 읽은 뒤 같은 사용자의 다른 탭, 기기가 먼저 저장했다(rev 가 다르다)
+  "guild-layout-conflict": { status: 409, title: "Server layout changed since it was read" },
   "config-save-failed": { status: 409, title: "Config could not be saved" },
   // 봇 운영자 범위: 앱 소유자(팀 소유자)가 아니거나 범위를 쓰지 않는 상태(개인 앱, OWNER_ID, 앱 정보 없음)
   "operator-scope-owner-only": { status: 403, title: "Only the team owner can change the bot operator scope" },

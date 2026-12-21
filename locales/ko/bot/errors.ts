@@ -257,6 +257,7 @@ const TEXT: ErrorTable = {
   "config-invalid": () => warning("input", "설정에 문제가 있어요!", "값을 고친 뒤 다시 시도해 주세요."),
   "config-changed": () => warning("stale", "설정이 그사이 바뀌었어요!", "다른 탭이나 다른 사람이 먼저 저장했어요. 새로 불러온 뒤 다시 고쳐 주세요."),
   "settings-changed": () => warning("stale", "설정이 그사이 바뀌었어요!", "다른 곳에서 먼저 바뀐 설정은 덮어쓰지 않고 현재 값을 불러왔어요. 바뀐 값을 확인하고 그래도 바꾸려면 다시 고쳐 주세요."),
+  "guild-layout-conflict": () => warning("stale", "서버 배치가 그사이 바뀌었어요!", "다른 탭이나 기기에서 먼저 바꾼 배치를 불러왔어요. 방금 바꾼 것은 반영되지 않았으니 다시 시도해 주세요."),
   "config-save-failed": () => error("failed", "설정을 저장하지 못했어요!", "설정 DB에 저장하다 실패했어요. 아래 오류 내용을 확인해 주세요."),
   "operator-scope-owner-only": () => warning("permission", "봇 운영자 범위를 바꿀 수 없어요!", "디스코드 팀 소유자만 바꿀 수 있어요."),
   "bad-archive": () => warning("input", "불러올 수 없는 파일이에요!", "이 봇의 설정 내보내기 ZIP이 아니거나 파일이 깨졌어요. 아래 오류 내용을 확인해 주세요."),

@@ -13,6 +13,7 @@ import type { EndKind, PlayKind } from "../../rules/listening.ts";
 import type { Stats } from "../../rules/listening-stats.ts";
 import type { Recap } from "../../rules/listening-recap.ts";
 import type { RecapExtras } from "../../rules/recap-extras.ts";
+import type { GuildLayout } from "../../rules/guild-layout.ts";
 
 /** 서버 목록의 상태: 봇이 음성 채널 밖 = idle, 곡을 트는 중 = playing, 일시정지 = paused, 음성 채널에 있지만 곡이 없다 = waiting */
 type ListState = "idle" | "playing" | "paused" | "waiting";
@@ -28,11 +29,22 @@ type GuildRow = { id: string; name: string; icon: string | null; hasPlayer: bool
  * no-token과 rejected는 다시 로그인하면 해결된다
  */
 type GuildsUnavailable = { reason: "no-token" | "rejected" | "limited" | "failed"; status: number | null };
-/** unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다 */
-type GuildList = { guilds: GuildRow[]; unavailable?: GuildsUnavailable };
+/**
+ * unavailable: 디스코드에서 사용자의 서버 목록을 받지 못해 이미 확인한 서버만 보인다.
+ * layout: 보는 사람이 정한 서버 배치(정한 적 없으면 없다. 권한 수준 오버라이드와 상관없이 자기 것). guilds 는 서버 ID 순이고 배치대로 펼치는 것은 화면이다
+ */
+type GuildList = { guilds: GuildRow[]; unavailable?: GuildsUnavailable; layout?: GuildLayout };
 
-/** 실시간 알림(/api/guilds/events)의 한 건. 받은 화면이 그 서버의 상태를 다시 읽는다 */
-type GuildEvent = { t: "changed"; g: string };
+/**
+ * 실시간 알림(/api/guilds/events)의 한 건. changed: 받은 화면이 그 서버의 상태를 다시 읽는다.
+ * layout: 이 사용자의 서버 배치가 저장됐다(다른 탭, 기기). 서버 목록만 다시 읽는다
+ */
+type GuildEvent = { t: "changed"; g: string } | { t: "layout" };
+
+/** PUT /api/me/guild-layout 의 응답. 저장된 배치(나간 서버를 정리해 보낸 것보다 적을 수 있다) */
+type GuildLayoutSaved = { layout: GuildLayout };
+/** 배치 저장이 그사이 다른 탭의 저장과 부딪쳤을 때(guild-layout-conflict) 문제 응답에 덧붙는 지금 배치 */
+type GuildLayoutConflict = { layout: GuildLayout };
 
 /** 서버 설정 화면의 카드. 누가 보고 고치는지는 dashboard/settings-cards의 표 */
 type SettingsCard = "stay" | "normalize" | "listening" | "channel" | "dj" | "sponsorblock" | "playlistAdd" | "agePlace" | "language" | "leave";
@@ -142,4 +154,4 @@ type RecapClip = { token: string; title: string | null; artist: string | null; t
  */
 type RecapAnnounceReply = { ready: string[] };
 
-export type { ListState, GuildTrack, GuildRow, GuildList, GuildsUnavailable, GuildEvent, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply, RecapAnnounceBody };
+export type { ListState, GuildTrack, GuildRow, GuildList, GuildsUnavailable, GuildEvent, GuildLayoutSaved, GuildLayoutConflict, SettingsCard, StayCard, NormalizeCard, GuildSettings, ListeningCard, Saved, SettingsSaved, SettingsConflict, RecentPlayRow, RecentPlays, HistoryCount, HistoryDeleted, GuildStats, GuildRecap, RecapClip, RecapAnnounceReply, RecapAnnounceBody };

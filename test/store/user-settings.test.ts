@@ -56,6 +56,35 @@ test("틀린 값(모르는 언어, 깨진 JSON)은 정하지 않은 것으로 �
   assert.deepEqual([userSettings.languageOf("bad3"), userSettings.timeZoneSetOf("bad3")], ["ko", null], "모르는 시간대만 버린다");
 });
 
+test("서버 배치: rev 가 맞을 때만 rev + 1 로 쓰고 알린다. update 로는 쓰지 못하고, 틀린 배치는 그 필드만 버린다", () => {
+  const seen: Array<[string, string[]]> = [];
+  const off = userSettings.onChanged((userId, fields) => seen.push([userId, fields]));
+  const id = "10000000000000000001";
+  try {
+    assert.equal(userSettings.guildLayoutOf("lay1"), null);
+    assert.deepEqual(userSettings.setGuildLayout("lay1", 3, [id]), { ok: false, layout: { rev: 0, items: [] } }, "정한 적 없으면 rev 0");
+    assert.deepEqual(userSettings.setGuildLayout("lay1", 0, [id]), { ok: true, layout: { rev: 1, items: [id] } });
+    assert.deepEqual(userSettings.setGuildLayout("lay1", 0, []), { ok: false, layout: { rev: 1, items: [id] } });
+    userSettings.forgetCache();
+    assert.deepEqual(userSettings.guildLayoutOf("lay1"), { rev: 1, items: [id] }, "다시 읽어도 같다");
+    // update 의 패치에 실려 와도(타입을 넘긴 호출) 배치는 바뀌지 않는다
+    userSettings.update("lay1", { language: "ko", guildLayout: { rev: 9, items: [] } } as never);
+    assert.deepEqual(userSettings.guildLayoutOf("lay1"), { rev: 1, items: [id] });
+    assert.deepEqual(seen, [
+      ["lay1", ["guildLayout"]],
+      ["lay1", ["language"]],
+    ]);
+    usersDb
+      .get()
+      .prepare("UPDATE user_settings SET data_json = ? WHERE user_id = ?")
+      .run(JSON.stringify({ language: "ko", guildLayout: { rev: 1, items: ["not-an-id"] } }), "lay1");
+    userSettings.forgetCache();
+    assert.deepEqual([userSettings.languageOf("lay1"), userSettings.guildLayoutOf("lay1")], ["ko", null], "틀린 배치만 버린다");
+  } finally {
+    off();
+  }
+});
+
 test("모두 지우기: 표를 비우고 캐시도 버리며 설정이 있던 사람마다 알린다", () => {
   userSettings.setLanguage("u2", "ko");
   const seen: string[] = [];

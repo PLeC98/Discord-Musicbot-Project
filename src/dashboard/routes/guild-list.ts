@@ -15,6 +15,7 @@ import { playState, soundAttached } from "../../ui/player-status.ts";
 import type { Player } from "../../player/player.ts";
 import type { GuildList, GuildRow, ListState } from "../contract/guilds.ts";
 import { guildIconUrl } from "../images.ts";
+import { guildLayoutOf } from "../../store/user-settings.ts";
 
 function listState(botInVoice: boolean, player: Player | undefined): ListState {
   if (!botInVoice) return "idle";
@@ -59,9 +60,10 @@ function createGuildListRouter({ http }: { http?: DiscordHttp } = {}) {
         };
       }),
     );
-    // 디스코드가 로그인 때 주던 순서(서버 ID 순서)
+    // 디스코드가 로그인 때 주던 순서(서버 ID 순서). 사용자가 정한 배치는 따로 싣고 펼치기는 화면이 한다
     const guilds = rows.filter((row) => row !== null).sort((x, y) => (BigInt(x.id) < BigInt(y.id) ? -1 : 1));
-    res.json({ guilds, ...(unavailable ? { unavailable } : {}) } satisfies GuildList);
+    const layout = guildLayoutOf(user.id);
+    res.json({ guilds, ...(unavailable ? { unavailable } : {}), ...(layout ? { layout } : {}) } satisfies GuildList);
   });
 
   return router;

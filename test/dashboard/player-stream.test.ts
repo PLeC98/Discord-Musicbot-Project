@@ -159,6 +159,28 @@ test("봇이 나간 서버: 이제 볼 수 없어도 나가기 전에 멤버였�
   other.emit("close");
 });
 
+test("서버 배치 신호: 내용 없이 그 사용자의 모든 연결(탭, 기기)에만, 쓰기 실패한 연결은 정리", () => {
+  const tabA = makeRes();
+  const tabB = makeRes();
+  const other = makeRes();
+  DashboardEvents.addClient(tabA, sees("layG"), "layU1");
+  DashboardEvents.addClient(tabB, sees(), "layU1");
+  DashboardEvents.addClient(other, sees("layG"), "layU2");
+  for (const res of [tabA, tabB, other]) res.writes.length = 0;
+  tabB.failWrite = true;
+
+  DashboardEvents.notifyUser("layU1");
+  assert.deepEqual(
+    tabA.writes.map((w) => JSON.parse(w.replace("data: ", "").trim())),
+    [{ t: "layout" }],
+  );
+  assert.equal(other.writes.length, 0, "다른 사용자");
+  assert.equal(DashboardEvents.perKey.get("layU1"), 1, "쓰지 못한 탭은 빠진다");
+
+  tabA.emit("close");
+  other.emit("close");
+});
+
 test("넛지 합치기: 창 안의 알림은 한 번으로, 창이 지나면 다시 예약한다. 그 서버를 볼 이가 없으면 예약도 안 한다", () => {
   mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const hub = createPlayerStream({ heartbeatMs: 60_000, maxPerUser: 5, coalesceMs: 250 });

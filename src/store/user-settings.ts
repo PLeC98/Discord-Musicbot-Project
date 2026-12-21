@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 사람별 설정(users.db의 user_settings). 사람마다 JSON 문서 하나, 디스코드의 모든 서버, DM, 대시보드가 같이 쓴다.
-// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update 한 곳에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다
+// 필드마다 따로 검증하고 틀린 필드만 버린다. 쓰기는 update(서버 배치만 setGuildLayout)에서 한 트랜잭션으로 하고, 읽은 값은 메모리에 담아 두고, 바뀌면 리스너에 알린다
 
 import logger from "../infra/log/logger.ts";
 const log = logger.child({ category: "user" });
@@ -13,6 +13,7 @@ import { KNOWN_TAGS, type Language } from "../rules/languages.ts";
 import { timeZoneOf } from "../rules/time-zone.ts";
 import { RETENTIONS, type Retention } from "../rules/listening.ts";
 import { DEFAULT_CADENCE, RECAP_CADENCES, type RecapCadence } from "../rules/recap-announce.ts";
+import { checkLayout, type GuildLayout, type LayoutItem } from "../rules/guild-layout.ts";
 import { L } from "../infra/log/text.ts";
 
 const conn = () => usersDb.get();
@@ -30,7 +31,7 @@ type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: n
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
 // listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
 // listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다),
-// recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 필드를 뺀다).
+// recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 필드를 뺀다), guildLayout: 대시보드의 서버 순서와 폴더.
 // 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
 const FIELDS = {
   language: z.enum(["auto", ...KNOWN_TAGS]),
@@ -40,10 +41,13 @@ const FIELDS = {
   listeningAgreedAt: z.number(),
   listeningKeptSince: z.number(),
   recapAnnounce: z.enum(RECAP_CADENCES),
+  guildLayout: z.custom<GuildLayout>((value) => checkLayout(value) !== null).transform((value) => checkLayout(value)!),
 };
-type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number; recapAnnounce?: RecapCadence };
+type UserDoc = { language?: UserLanguage; listening?: UserListening; timeZone?: string; listeningRetention?: Retention; listeningAgreedAt?: number; listeningKeptSince?: number; recapAnnounce?: RecapCadence; guildLayout?: GuildLayout };
 type UserField = keyof UserDoc;
 const USER_FIELDS = Object.keys(FIELDS) as UserField[];
+// update 로 고칠 수 있는 필드. 서버 배치는 rev 를 비교하는 setGuildLayout 으로만 쓴다(update 로 쓰면 그 비교를 돌아간다)
+const PATCH_FIELDS = USER_FIELDS.filter((field): field is Exclude<UserField, "guildLayout"> => field !== "guildLayout");
 
 // 이미 알린 틀린 문서(사람, 내용)
 const warned = new Set<string>();
@@ -130,7 +134,7 @@ function update(userId: string, patch: UserPatch): UserField[] {
   const { changed, doc } = conn().transaction(() => {
     const before = readDoc(userId);
     const next: Record<string, unknown> = { ...before };
-    for (const field of USER_FIELDS) {
+    for (const field of PATCH_FIELDS) {
       if (patch[field] === undefined) continue;
       if (patch[field] === null) delete next[field];
       else next[field] = patch[field];
@@ -218,6 +222,30 @@ function setRecapAnnounce(userId: string, cadence: RecapCadence): UserField[] {
   return update(userId, { recapAnnounce: cadence === DEFAULT_CADENCE ? null : cadence });
 }
 
+/** 대시보드의 서버 배치. 정한 적 없으면 null */
+function guildLayoutOf(userId: string): GuildLayout | null {
+  return docOf(userId).guildLayout ?? null;
+}
+
+/**
+ * 서버 배치를 쓴다. 한 트랜잭션 안에서 저장된 rev(없으면 0)가 rev 와 같을 때만 rev + 1 로 쓰고 { ok: true, layout }, 다르면 쓰지 않고 { ok: false, layout: 지금 것 }.
+ * items 는 고른 것을 받는다. 빈 배치도 rev 를 지키려고 필드로 남긴다. 실패하면 예외를 던지고 캐시는 건드리지 않는다
+ */
+function setGuildLayout(userId: string, rev: number, items: LayoutItem[]): { ok: boolean; layout: GuildLayout } {
+  const result = conn().transaction(() => {
+    const before = readDoc(userId);
+    const now = before.guildLayout ?? { rev: 0, items: [] };
+    if (now.rev !== rev) return { ok: false, layout: now, doc: before };
+    const layout = { rev: rev + 1, items };
+    const doc = { ...before, guildLayout: layout };
+    writeDoc(userId, doc);
+    return { ok: true, layout, doc };
+  })();
+  cache.set(userId, result.doc);
+  if (result.ok) announce(userId, ["guildLayout"]);
+  return { ok: result.ok, layout: result.layout };
+}
+
 /** 개인 기록을 켜며 만 14세 이상임을 확인한 시각. 확인한 적 없으면 null */
 function agreedAtOf(userId: string): number | null {
   return docOf(userId).listeningAgreedAt ?? null;
@@ -266,9 +294,16 @@ function removeAll() {
   for (const row of removed) announce(row.user_id, Object.keys(shapeOf(row.user_id, row.data_json)) as UserField[]);
 }
 
-/** 해당 사용자의 문서에서 모든 칸을 비워 지운다(계정 삭제. 행이 지워지고 변경 알림이 간다). 바뀐 칸을 반환한다 */
+/** 해당 사용자의 행을 지운다(계정 삭제. 서버 배치까지 모든 칸, 커밋 뒤 지운 칸을 알린다). 지운 칸을 반환한다 */
 function removeUser(userId: string): UserField[] {
-  return update(userId, Object.fromEntries(USER_FIELDS.map((field) => [field, null])) as UserPatch);
+  const removed = conn().transaction(() => {
+    const before = readDoc(userId);
+    conn().prepare("DELETE FROM user_settings WHERE user_id = ?").run(userId);
+    return Object.keys(before) as UserField[];
+  })();
+  cache.set(userId, {});
+  announce(userId, removed);
+  return removed;
 }
 
 /** 해당 사용자의 잘못된 설정 경고 기록을 지운다(계정 삭제. 문서는 removeUser로 지운다) */
@@ -276,5 +311,5 @@ function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { removeUser, forgetWarnings, hasSettings, agreedAtOf, recapAnnounceOf, setRecapAnnounce, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, guildLayoutOf, setGuildLayout, recapAnnounceOf, setRecapAnnounce, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, UserDoc, UserField, UserPatch };

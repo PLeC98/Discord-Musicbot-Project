@@ -40,6 +40,7 @@ import { createGuildsRouter } from "./routes/guilds.ts";
 import { identityRouter } from "./routes/identity.ts";
 import { appEmojisRouter } from "./routes/app-emojis.ts";
 import { createLoginDevicesRouter, endAllSessions } from "./routes/login-devices.ts";
+import { createGuildLayoutRouter } from "./routes/guild-layout.ts";
 import { noteDevice } from "./login-devices.ts";
 import * as geoip from "./geoip.ts";
 import { publicAppearanceRouter } from "./routes/appearance.ts";
@@ -251,7 +252,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
 
   // 지금 로그인한 사용자(/api/me), 로그인 전 화면이 쓰는 봇의 공개 정보(/api/bot)
   app.use("/api/me/devices", createLoginDevicesRouter({ places: geoip }));
-  app.use("/api", identityRouter);
+  app.use("/api", createGuildLayoutRouter({ stream }), identityRouter);
 
   app.use(notFoundJson);
   app.use(errorHandler);
