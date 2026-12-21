@@ -21,6 +21,8 @@ audioCache.initialize();
 
 import { codeOf, messageOf } from "../../src/rules/error-kind.ts";
 import runYtDlp, { useExec, type Exec, type RunYtDlp, type YtDlpFlags, type YtDlpError } from "../../src/sources/ytdlp-spawn.ts";
+import { faultReason } from "../../src/sources/youtube/errors.ts";
+import { asText } from "../../src/infra/log/log-text.ts";
 import { useRecentInfo, recall } from "../../src/sources/youtube/recent-info.ts";
 import { plainText } from "../helpers/notice.ts";
 import { textFor } from "../../src/ui/text/index.ts";
@@ -429,6 +431,60 @@ test("다운로드의 낡은 주소 다시 받기는 받다 만 파일을 지우
   assert.equal(ran.length, 2);
   assert.equal(fs.existsSync(path.join(dir, "k.tmp-1-ab.webm.part")), false);
 });
+
+const MEDIA_403 = "ERROR: unable to download video data: HTTP Error 403: Forbidden";
+const refused = (stderr = MEDIA_403) => Object.assign(new Error(stderr), { stderr });
+// 실행마다 넘긴 클라이언트 이름(기본값 시도는 null)
+const clientsOf = (ran: Array<{ flags: YtDlpFlags }>) =>
+  ran.map(
+    (r) =>
+      [r.flags.extractorArgs ?? []]
+        .flat()
+        .find((a) => a.startsWith("youtube:player_client="))
+        ?.split("=")[1] ?? null,
+  );
+async function withOrder(order: string[], run: () => Promise<void>) {
+  playerClients.order = order;
+  playerClients.history.clear();
+  try {
+    await run();
+  } finally {
+    playerClients.order = [];
+    playerClients.history.clear();
+    playerClients.excluded.clear();
+  }
+}
+
+test("다운로드: 미디어 주소가 막히면(403) 같은 클라이언트로 다시 받고, 풀리면 실패로 세지 않는다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    let n = 0;
+    const { dir, ran, exec, build } = downloadRig(() => (++n < 3 ? refused() : null));
+    fs.writeFileSync(path.join(dir, "k.tmp-1-ab.webm.part"), "half");
+    await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa1", build, exec);
+    assert.deepEqual(clientsOf(ran), ["visionos", "visionos", "visionos"]);
+    assert.deepEqual(playerClients.history.get("visionos"), ["ok"]);
+    assert.equal(fs.existsSync(path.join(dir, "k.tmp-1-ab.webm.part")), false, "다운로드하다 만 파일을 삭제했다");
+  }));
+
+test("다운로드: 세 번 모두 막히면 실패 한 번으로 세고 다음 클라이언트로 간다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    let n = 0;
+    const { ran, exec, build } = downloadRig(() => (++n <= 3 ? refused() : null));
+    await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa2", build, exec);
+    assert.deepEqual(clientsOf(ran), ["visionos", "visionos", "visionos", "mweb"]);
+    assert.deepEqual(playerClients.history.get("visionos"), ["ng"]);
+    assert.equal(asText(faultReason(refused())), "HTTP 403 응답", "로그에 남기는 실패 원인");
+  }));
+
+test("다운로드: 요청 제한(429)과 추출 단계의 403은 같은 클라이언트로 되풀이하지 않는다", () =>
+  withOrder(["visionos", "mweb"], async () => {
+    for (const said of ["ERROR: unable to download video data: HTTP Error 429: Too Many Requests", "ERROR: [youtube] aaaaaaaaaa3: Unable to download API page: HTTP Error 403: Forbidden"]) {
+      let n = 0;
+      const { ran, exec, build } = downloadRig(() => (++n === 1 ? refused(said) : null));
+      await youtubeSource.runYtDlp("https://www.youtube.com/watch?v=aaaaaaaaaa3", build, exec);
+      assert.deepEqual(clientsOf(ran), ["visionos", "mweb"], said);
+    }
+  }));
 
 test("다운로드를 다른 클라이언트로 다시 받기 전에도 받다 만 파일을 지운다", async () => {
   playerClients.order = ["web_embedded", "mweb"];

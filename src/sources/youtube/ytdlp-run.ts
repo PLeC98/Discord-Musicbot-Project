@@ -29,6 +29,9 @@ import { L } from "../../infra/log/text.ts";
 import { logTextError } from "../../infra/log/log-text.ts";
 // 어긋난 미디어 주소를 다시 받기 전에 잠깐 쉰다. 곧바로 다시 요청하면 같은 것을 받기 쉽다.
 const STALE_RETRY_MS = 700;
+// 미디어 주소가 403으로 막히면 같은 클라이언트로 주소를 새로 받아 시도하는 횟수(첫 시도 포함).
+// 유튜브가 추출마다 무작위로 막힌 주소를 줘서 새로 받으면 대부분 풀린다. 클라이언트를 바꾸는 것보다 빠르다
+const MEDIA_TRIES = 3;
 
 /** 음원 포맷 선택. 오디오 전용이 없으면 영상이 섞인 것도 받는다. 시도마다 좁히고 넓히는 것은 formatFor가 한다 */
 const AUDIO_FORMAT = "bestaudio/best";
@@ -90,6 +93,7 @@ async function _retryWithCookies(url: string, videoId: string, buildOptions: Bui
  * 클라이언트 탓으로 보이는 실패에서만 다음으로 넘어가고 빈도를 기록한다. 영상이 없어졌거나
  * 연령 제한이거나 네트워크가 끊긴 것은 클라이언트 잘못이 아니므로 그대로 위로 예외를 던진다.
  * 그걸 섞어 세면 멀쩡한 클라이언트가 제외된다. 쿠키를 못 받아 건너뛴 클라이언트는 세지 않고 다음으로 간다.
+ * 미디어 주소가 막힌 것은 같은 클라이언트로 다시 받아 보고, 끝내 막혔을 때 실패 한 번으로 센다.
  * 쿠키 없는 클라이언트 시도는 오디오 전용만 받는다(SABR이 걸리면 영상이 섞인 포맷만 남는 클라이언트가 있다). 마지막 시도, 쿠키 시도는 무엇이든 받는다.
  * retry: 재시도다. 첫 시도 뒤의 시도도 재시도라 yt-dlp 대기열의 맨 앞에 선다(곡 찾기 하나가 대기열 끝을 여러 번 기다리지 않게)
  */
@@ -113,7 +117,9 @@ async function _runWithClients(url: string, buildOptions: BuildOptions, forceCoo
     if (i > 0) fresh();
     const options = formatFor(buildOptions(forceCookies), !forceCookies);
     try {
-      const result = await _runOnce(url, options, client, exec, retry || i > 0);
+      const once = (again: boolean) => _runOnce(url, options, client, exec, again || retry || i > 0);
+      // 쿠키 시도는 되풀이하지 않는다(계정으로 가는 요청을 늘리지 않게)
+      const result = await (forceCookies ? once(false) : _withFreshMedia(client, once, fresh));
       if (!forceCookies) requireAudioOnly(result, options);
       table.record(client, true);
       return result;
@@ -139,6 +145,19 @@ async function _runWithClients(url: string, buildOptions: BuildOptions, forceCoo
   } catch (error) {
     log.debug(L.youtube.defaultClientFailed({ error: errors.briefError(error, 1) }));
     throw lastError; // 원인 파악에는 클라이언트별 실패가 더 유용하다
+  }
+}
+
+/** 미디어 주소가 403으로 막히면 다운로드하다 만 파일을 삭제(fresh)하고 같은 클라이언트로 다시 실행한다. MEDIA_TRIES번 모두 막히거나 다른 실패면 예외를 던진다 */
+async function _withFreshMedia(client: string, once: (again: boolean) => Promise<unknown>, fresh: () => void): Promise<unknown> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await once(tries > 1);
+    } catch (error) {
+      if (tries >= MEDIA_TRIES || !errors.isMediaBlocked(error)) throw error;
+      log.info({ tags: ["retry"] }, L.youtube.mediaBlockedRetry({ client, tries: tries + 1, max: MEDIA_TRIES }));
+      fresh();
+    }
   }
 }
 
