@@ -745,6 +745,9 @@ watch(
     for (const ahead of [clipAt(at, inner.value + 1), clipAt(at + 1, 0)]) if (ahead && (!isTop(ahead) || topOpen.value)) director.prefetch(recap.clipUrl(ahead));
     // 1위 곡 장면의 예고에서는 1위 곡을 받아 풀어만 둔다(울리지 않는다). 공개의 정적이 받는 시간만큼 늘어나지 않게
     if (s?.kind === "top1") director.prefetch(recap.clipUrl(topKey.value));
+    // 풀어 둔 소리는 앞뒤 장면의 곡만 남긴다. 멀리 되돌아가면 그 곡은 다시 푸느라 0.3초쯤 늦게 나온다(그동안 이전 곡이 계속 흐른다)
+    const near = [at - 1, at, at + 1].flatMap((k) => clips.value[k] ?? []).map((k) => recap.clipUrl(k));
+    director.keep(s?.kind === "top1" ? [...near, recap.clipUrl(topKey.value)] : near);
   },
   { immediate: true },
 );

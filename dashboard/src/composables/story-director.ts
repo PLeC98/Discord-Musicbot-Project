@@ -56,6 +56,7 @@ type Director = {
   ducked: boolean;
   held: boolean;
   dragShare: number;
+  /** 받아서 풀어 둔 구간(주소별). keep이 고른 것만 남는다 */
   buffers: Map<string, Promise<AudioBuffer | null>>;
   /** 울리고 있거나 소리가 줄어드는 중인 구간 */
   voices: Set<Voice>;
@@ -115,6 +116,11 @@ export function useStoryDirector(startMuted: boolean) {
     prefetch: (url: string | null | undefined) => {
       if (url && d.ctx) void load(d, url);
     },
+    /**
+     * urls와 재생 중이거나 받는 중인 구간만 남기고 나머지는 버린다. 버린 곡을 다시 틀면 브라우저 캐시에서 다시 받아 푼다.
+     * 30초 구간 하나를 풀면 10MB 남짓이라, 이야기 끝까지 다 들고 있으면 메모리가 커져 저사양 휴대폰에서 다른 앱에 다녀오는 동안 탭이 정리될 수 있다
+     */
+    keep: (urls: Array<string | null | undefined>) => keep(d, urls),
     duck: (on: boolean) => duck(d, on),
     hold: (on: boolean) => hold(d, on),
     drop: () => drop(d),
@@ -471,6 +477,13 @@ function focus(d: Director) {
     osc.start(t);
     osc.stop(t + 0.05);
   }
+}
+
+function keep(d: Director, urls: Array<string | null | undefined>) {
+  const wanted = new Set(urls.filter((url): url is string => Boolean(url)));
+  if (d.wanted) wanted.add(d.wanted);
+  for (const voice of d.voices) wanted.add(voice.url);
+  for (const url of d.buffers.keys()) if (!wanted.has(url)) d.buffers.delete(url);
 }
 
 function close(d: Director) {
