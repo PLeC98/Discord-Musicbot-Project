@@ -22,6 +22,8 @@ const youtube = {
   playlistInfoNotJson: ({ shape }: { shape: string }) => `유튜브 재생목록: yt-dlp 출력이 JSON 객체가 아님 | ${shape}`,
   potPluginDirReadFailed: ({ dir, error }: { dir: string; error: string }) => `POToken 플러그인 폴더 읽기 실패: ${dir} | ${error}`,
   allClientsExcluded: () => `지정한 클라이언트가 모두 제외됨(yt-dlp 기본값으로 진행)`,
+  /** lists: 검색어마다 "검색어" (결과 수) 영상 id를 " | "로 이은 것. artistChannel: 아티스트 검색으로 찾은 채널 */
+  candidatesSearched: ({ profile, lists, artistChannel }: { profile: string; lists: string; artistChannel: string | null }) => `유튜브 후보 검색(${profile}): ${lists}${artistChannel === null ? "" : ` | 아티스트 채널: ${artistChannel}`}`,
   queryVariantSearchFailed: ({ query, error }: { query: string; error: string }) => `개별 검색어 검색 실패(나머지 결과 사용): "${query}" | ${error}`,
   textSearch: () => `유튜브 검색`,
   textSearchHttpFailed: ({ status }: { status: number }) => `유튜브 검색 요청 실패: HTTP ${status}`,

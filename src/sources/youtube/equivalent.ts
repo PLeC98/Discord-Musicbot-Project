@@ -29,7 +29,10 @@ async function bestOf(target: Target, search: Search): Promise<string | null> {
   const { candidates, artistChannels, failed } = await searchCandidates(target, search, "exact");
   if (failed) throw failed;
   if (!candidates.length) return null;
-  return rankCandidates(candidates, { ...target, artistChannels }).best?.url || null;
+  const { ranked, best, confidence } = rankCandidates(candidates, { ...target, artistChannels });
+  const top = ranked.slice(0, 3).map((r) => `${String(r.candidate.id)} ${r.score}`);
+  log.debug(L.track.youtubeMatchRanked({ title: logTitle(target.title), confidence, top: top.join(", ") }));
+  return best?.url || null;
 }
 
 /** 공유 키: 줄(미리 받기인가)과 요청 키. 요청 키가 없으면 공유하지 않는다 */

@@ -555,6 +555,9 @@ async function searchCandidates(target: Target, search: Search, profile: SearchP
   const asPrimary = !primaryLists.some((l) => l.length) && normLoose(target.title) !== "";
   const merged = asPrimary ? mergeCandidateLists(secondaryLists, extra) : mergeCandidateLists(primaryLists, [...secondaryLists, ...extra]);
   const candidates = merged.filter((c): c is typeof c & { url: string } => !!c.url && !c.isLive);
+  // 잘못 고른 매칭은 그때 받은 검색 결과가 없으면 추적할 수 없다. 검색 결과는 세션마다 달라진다
+  const listed = (queries: string[], lists: Array<Array<{ id?: unknown }>>) => lists.map((list, i) => [`"${queries[i]}" (${list.length})`, ...list.map((c) => String(c.id))].join(" "));
+  log.debug(L.youtube.candidatesSearched({ profile, lists: [...listed(primary, primaryLists), ...listed(secondary, secondaryLists)].join(" | "), artistChannel: channel }));
   return { candidates, artistChannels: channel ? [channel] : [], failed: answered ? null : failed };
 }
 

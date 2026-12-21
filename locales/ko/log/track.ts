@@ -75,6 +75,8 @@ const track = {
   streamYoutubeMatchNotFound: ({ title }: { title: string }) => `유튜브에서 같은 곡을 찾지 못함: ${title}`,
   youtubeMatchReused: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(링크 데이터 재사용, 검색 생략): "${title}" → ${url}`,
   youtubeMatchShared: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(진행 중인 요청 결과 공유): "${title}" → ${url}`,
+  /** top: 점수 상위 후보의 "영상 id 점수"를 ", "로 이은 것 */
+  youtubeMatchRanked: ({ title, confidence, top }: { title: string; confidence: string; top: string }) => `유튜브 매칭 순위: "${title}" | 확신도 ${confidence} | ${top}`,
   youtubeMatchSearched: ({ title, url }: { title: string; url: string }) => `유튜브 매칭 음원(검색): "${title}" → ${url}`,
   fileTagFindFailed: ({ minutes, audioKey, error }: { minutes: number; audioKey: string; error: string }) => `파일 태그 조회 실패(${minutes}분 뒤 재시도): ${audioKey} | ${error}`,
   fileTagReadFailed: ({ file, error }: { file: string; error: string }) => `파일 태그 읽기 실패: ${file} | ${error}`,
