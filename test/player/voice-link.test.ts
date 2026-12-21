@@ -56,8 +56,8 @@ class FakeConnection extends EventEmitter {
 }
 
 const joins: FakeConnection[] = [];
-// 붙기(entersState Ready)의 결과. 테스트가 바꾼다: true면 붙고, false면 곧바로 예외를 던지고(네트워크 오류), "timeout"이면 제한 시간이 지난 것(AbortError)
-let joinWorks: Array<boolean | "timeout"> = [];
+// 붙기(entersState Ready)의 결과. 테스트가 바꾼다: true면 붙고, false면 곧바로 예외를 던지고(네트워크 오류), "timeout"이면 제한 시간이 지난 것(AbortError), "pending"이면 끝나지 않는다
+let joinWorks: Array<boolean | "timeout" | "pending"> = [];
 const lib = fake<VoiceLib>({
   joinVoiceChannel: () => {
     const c = new FakeConnection();
@@ -66,6 +66,7 @@ const lib = fake<VoiceLib>({
   },
   entersState: async (connection: FakeConnection) => {
     const ok = joinWorks.length ? joinWorks.shift() : true;
+    if (ok === "pending") return new Promise(() => {});
     if (ok === "timeout") throw Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
     if (!ok) throw new Error("Ready 안 옴");
     connection.state = { status: VoiceConnectionStatus.Ready };
@@ -135,7 +136,7 @@ function setup({ channel = true, inChannel = "vc1" as string | null, track = tru
     noticeStage: (code: string) => steps.push(`notice:${code}`),
   };
   const link = new VoiceLink(fake<VoiceHost>(player), lib);
-  Object.assign(link, { waitStartMs: 10, waitReadyMs: 20, recoveryRetryDelayMs: 1, attemptSpanMs: 1 });
+  Object.assign(link, { waitStartMs: 10, waitReadyMs: 20, rejoinReplyMs: 5, recoveryRetryDelayMs: 1, attemptSpanMs: 1 });
   links.push(link);
   return { steps, syncs, player, link, me, channels, conn: () => player.connection as FakeConnection };
 }
@@ -256,11 +257,13 @@ test("붙은 채 라이브러리가 다시 붙기 시작해 시간 안에 Ready�
 test("붙은 채 다시 붙기의 시간 한도는 하나이고, 끊김, 정리가 뒤따르면 그쪽이 맡는다", async () => {
   const { link, conn } = await ready();
   conn().to(VoiceConnectionStatus.Signalling);
-  const timer = link.waitTimer;
-  assert.ok(timer);
+  const deadline = link.libDeadline;
+  assert.ok(deadline);
+  await sleep(5);
   conn().to(VoiceConnectionStatus.Connecting);
   conn().to(VoiceConnectionStatus.Signalling);
-  assert.equal(link.waitTimer, timer, "Ready 없이 되풀이돼도 늘어나지 않는다");
+  assert.equal(link.libDeadline, deadline, "Ready 없이 되풀이돼도 늘어나지 않는다");
+  const timer = link.waitTimer;
   conn().to(VoiceConnectionStatus.Disconnected, { reason: VoiceConnectionDisconnectReason.AdapterUnavailable });
   assert.equal(link.state, "waiting", "끊김은 지금처럼 기다림으로");
   assert.notEqual(link.waitTimer, timer);
@@ -270,6 +273,41 @@ test("붙은 채 다시 붙기의 시간 한도는 하나이고, 끊김, 정리�
   stopped.link.stop();
   await sleep(40);
   assert.deepEqual(stopped.steps, [], "멈춘 뒤에는 아무것도 안 한다");
+});
+
+test("음성 서버가 닫혀 라이브러리가 다시 참가하면(Signalling) 짧게만 기다리고 우리가 재연결한다. 재개하다 닫혀도 같다", async () => {
+  for (const code of [1006, 4006]) {
+    for (const resumed of [false, true]) {
+      const s = await ready();
+      s.link.waitReadyMs = 60_000;
+      const net = new EventEmitter();
+      s.conn().to(VoiceConnectionStatus.Ready, { networking: net });
+      if (resumed) s.conn().to(VoiceConnectionStatus.Connecting, { networking: net });
+      net.emit("close", code);
+      s.conn().to(VoiceConnectionStatus.Signalling);
+      await until(() => s.steps.length > 0, `${code} 재연결`);
+      assert.deepEqual(s.steps, ["resume"]);
+      assert.equal(s.conn().reattaches, 1);
+    }
+  }
+});
+
+test("짧게 기다리지 않는 때: 재개하거나 새 음성 서버에 붙는 중(Connecting), 재연결하지 말라는 닫힘(4021, 4022), 닫히지 않은 다시 참가", async () => {
+  const lib = async (code: number | null, ...statuses: string[]) => {
+    const s = await ready();
+    s.link.waitReadyMs = 60_000;
+    const net = new EventEmitter();
+    s.conn().to(VoiceConnectionStatus.Ready, { networking: net });
+    if (code) net.emit("close", code);
+    for (const status of statuses) s.conn().to(status);
+    await sleep(30);
+    assert.deepEqual([s.link.state, s.conn().reattaches], ["ready", 0], `${code} ${statuses.join(" → ")}`);
+  };
+  await lib(null, VoiceConnectionStatus.Connecting);
+  await lib(4021, VoiceConnectionStatus.Signalling);
+  await lib(4022, VoiceConnectionStatus.Signalling);
+  await lib(null, VoiceConnectionStatus.Signalling);
+  await lib(4006, VoiceConnectionStatus.Signalling, VoiceConnectionStatus.Connecting); // 음성 서버 정보가 왔다
 });
 
 // ── 우리가 재연결하기 ──
@@ -316,7 +354,7 @@ test("재연결: 디스코드가 봇을 이 채널에 있다고 보거나 묻지
   }
 });
 
-test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보가 없으면, 옛 연결을 리스너를 떼고 나가기 요청 없이 파기한 뒤 새로 참가한다. 옛 연결이 늦게 알린 것은 보지 않는다", async () => {
+test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보가 없으면, 옛 연결을 리스너를 떼고 파기한 뒤 새로 참가한다. 봇이 아직 채널에 있을 때만 나가기 요청을 보낸다. 옛 연결이 늦게 알린 것은 보지 않는다", async () => {
   for (const variant of ["빠짐", "정보 없음"]) {
     const { link, conn } = await ready(variant === "빠짐" ? { atDiscord: null } : {});
     const old = conn();
@@ -324,7 +362,7 @@ test("재연결: 디스코드가 봇을 채널에서 뺐거나 받아 둔 정보
     link.recover(testText("테스트"));
     await until(() => link.state === "ready", "재연결");
     assert.notEqual(conn(), old, variant);
-    assert.deepEqual(old.destroyed, ["stay"], `${variant}: 나가기 요청을 보내면 디스코드가 봇을 채널에서 뺀다`);
+    assert.deepEqual(old.destroyed, [variant === "빠짐" ? "stay" : "leave"], `${variant}: 채널에 있는 채로는 같은 채널 참가에 응답이 없다`);
     assert.equal(old.listenerCount("stateChange"), 0);
     old.emit("stateChange", { status: "ready" }, { status: VoiceConnectionStatus.Destroyed });
     await sleep(10);
@@ -363,6 +401,39 @@ test("재연결: 디스코드에 닿는데도 받아 둔 정보로 제한 시간
   await until(() => offline.link.state === "ready", "재연결");
   assert.equal(offline.conn().reattaches, 2, "닿지 못해 실패한 것은 정보를 버릴 이유가 아니다");
   assert.equal(joins.length, 1);
+});
+
+test("재연결: 받아 둔 정보를 음성 서버가 거절하면(4006) 제한 시간을 기다리지 않고 같은 시도에서 나갔다가 새로 참가한다. 그 나감 알림은 쫓겨난 것이 아니다", async () => {
+  joins.length = 0;
+  const s = await ready({ atDiscord: "vc1" });
+  const old = s.conn();
+  joinWorks = ["pending", "pending"];
+  s.link.recover(testText("테스트"));
+  await until(() => old.reattaches === 1, "받아 둔 정보로 재연결");
+  const net = new EventEmitter();
+  old.to(VoiceConnectionStatus.Connecting, { networking: net });
+  net.emit("close", 4006);
+  await until(() => joins.length === 2, "새로 참가");
+  assert.equal(s.link.recoveryAttempts, 1);
+  assert.deepEqual(old.destroyed, ["leave"]);
+  assert.deepEqual(s.link.closeWaiters, []);
+  assert.deepEqual(s.link.onBotState(state("vc1"), state(null)), { left: false, moved: false });
+  assert.deepEqual([s.link.state, s.steps], ["recovering", []]);
+});
+
+test("재연결: 1006(코드 없이 끊김)과 재연결하지 말라는 닫힘(4014, 4021, 4022)은 받아 둔 정보의 거절로 보지 않는다", async () => {
+  for (const code of [1006, 4014, 4021, 4022]) {
+    joins.length = 0;
+    const s = await ready({ atDiscord: "vc1" });
+    joinWorks = ["pending"];
+    s.link.recover(testText("테스트"));
+    await until(() => s.conn().reattaches === 1, "받아 둔 정보로 재연결");
+    const net = new EventEmitter();
+    s.conn().to(VoiceConnectionStatus.Connecting, { networking: net });
+    net.emit("close", code);
+    await sleep(10);
+    assert.deepEqual([joins.length, s.conn().destroyed, s.link.reattachRefused], [1, [], false], `${code}`);
+  }
 });
 
 test("복구: 곧바로 실패한 시도도 한 시도만큼의 시간을 쓴다(네트워크가 끊긴 동안 시도를 다 써 버리지 않게)", async () => {
