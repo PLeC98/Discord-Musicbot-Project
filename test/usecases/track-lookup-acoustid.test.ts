@@ -55,7 +55,7 @@ const server = (url: string) => {
   if (url.includes("/artist/a1")) return json({ id: "a1", name: "가수 A", "sort-name": "A", aliases: [], genres: [{ name: "k-pop", count: 1 }] });
   // 이름 찾기와 iTunes는 찾은 것이 없다
   if (url.includes("/ws/2/artist?")) return json({ artists: [] });
-  if (url.includes("itunes.apple.com")) return json({ resultCount: 0, results: [] });
+  if (new URL(url).hostname === "itunes.apple.com") return json({ resultCount: 0, results: [] });
   return json({}, 404);
 };
 answer = server;

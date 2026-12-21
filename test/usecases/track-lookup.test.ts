@@ -106,7 +106,7 @@ test("연결이 실패하면 조회를 버리지 않고 큐에 두었다가 재�
   let down = 1;
   answer = (url) => {
     if (down-- > 0) throw Object.assign(new Error("down"), { cause: { code: "ECONNRESET" } });
-    return url.includes("itunes.apple.com") ? json({ results: [] }) : json({ artists: [] });
+    return new URL(url).hostname === "itunes.apple.com" ? json({ results: [] }) : json({ artists: [] });
   };
   await running(settled);
   assert.equal(asked.filter((u) => u.includes("query=artist")).length, 2, "실패한 요청을 쉬었다 한 번 더");
@@ -132,7 +132,7 @@ test('커버 "A - B"는 두 쪽 조회 결과가 오면 다시 판정해 곡과 
   listening.putAudioMeta({ key: "yt:sides", platform: "youtube", title, uploader: "별빛", uploaderId: null, thumbnail: null, lengthMs: 200_000, kind: "track", seenAt: AT }, { v: 3, title, channel: "별빛", channelId: "UC-star", category: "Music", tags: [], descriptionHead: "", credits: [], cards: [], chapters: [] }, "yt-dlp", AT);
   answer = (url) => {
     const q = decodeURIComponent(url);
-    if (url.includes("itunes.apple.com")) return json({ results: [] });
+    if (new URL(url).hostname === "itunes.apple.com") return json({ results: [] });
     if (q.includes('query=artist:"하늘빛"')) return json({ artists: [{ id: "sky", name: "하늘빛", "sort-name": "하늘빛" }] });
     if (q.includes("query=artist:")) return json({ artists: [] });
     if (q.includes('arid:sky AND recording:"새벽 노래"')) return json({ recordings: [{ id: "dawn", title: "새벽 노래", length: 230_000, "artist-credit": [{ name: "하늘빛", joinphrase: "", artist: { id: "sky", name: "하늘빛", "sort-name": "하늘빛" } }] }] });

@@ -790,8 +790,9 @@ function putTitle(out: TitleRead, title: string | null, cover: boolean): void {
   out.featured.push(...tf.feat);
   // 곡 제목은 괄호 속 표기만 별칭으로 본다(문자 체계로 나누는 것은 사람 이름에만 맞다)
   const tn = nameAndAliases(tf.main.replace(/^["“”'‘’]+|["“”'‘’]+$/g, ""), { scripts: false });
+  const name = tn.name.replace(/^["“”'‘’]+|["“”'‘’]+$/g, "");
   // 커버 제목 앞의 해시태그 표시("#곡")는 뗀다. 커버가 아닌 곡은 이름에 붙은 것일 수 있다(#SELFIE)
-  out.title = trim(tn.name.replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").replace(cover ? /^#(?=\p{L})/u : /^$/, "")) || trim(tf.main) || null;
+  out.title = trim(cover ? name.replace(/^#(?=\p{L})/u, "") : name) || trim(tf.main) || null;
   out.titleAliases.push(...tn.aliases);
 }
 
