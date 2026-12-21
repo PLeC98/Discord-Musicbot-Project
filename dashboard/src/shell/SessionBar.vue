@@ -53,7 +53,7 @@
           v-bind="r.kind === 'folder' ? { type: 'button', 'aria-expanded': r.open } : { to: `/servers/${r.key}` }"
           v-tooltip="open ? null : r.name"
           :aria-label="r.label"
-          :class="[ITEM, DRAG_ITEM, r.kind === 'folder' && 'cursor-pointer text-left', r.seg === 'head' && 'mt-1', r.seg === 'last' && 'mb-1']"
+          :class="[ITEM, DRAG_ITEM, r.kind === 'folder' && 'cursor-pointer text-left', r.seg === 'head' && 'mt-0.5 -mb-1', r.seg === 'last' && 'mb-1.5']"
           draggable="false"
           data-tip-mouse
           :data-drag-key="r.key"
@@ -262,7 +262,10 @@ const intoFolder = computed(() => {
 });
 // 폴더 칸의 자리(목록 기준 px). 행의 transform 이 아니라 놓일 자리(offsetTop)로 재므로 행이 미끄러지는 동안에도 칸은 한 번에 새 자리로 옮겨 간다
 const LEAVING = ".guild-row-leave-active";
-const PAD = 4; // 칸이 머리 행 위, 마지막 행 아래로 나오는 폭(px, 머리 행의 mt-1, 마지막 행의 mb-1 과 같다)
+// 칸이 머리 행 위, 마지막 행 아래로 더 나오는 크기(px). 머리 행의 mt-0.5, 마지막 행의 mb-1.5와 같은 값이어야 칸 바깥 간격이 목록의 gap과 같다.
+// 머리 행(높이 44px)에는 26px 기호만 있어 위아래가 비어 보이므로 위를 아래보다 좁게 두고, 첫 서버 행도 위로 당긴다(-mb-1)
+const PAD_TOP = 2;
+const PAD_BOTTOM = 6;
 const folderRects = ref<Record<string, { top: number; height: number }>>({});
 function measureFolders() {
   const list = listEl.value;
@@ -272,8 +275,8 @@ function measureFolders() {
     if (head.matches(LEAVING)) continue;
     const id = head.dataset.dragKey ?? "";
     const last = [...list.querySelectorAll<HTMLElement>(`[data-drag-parent="${id}"]`)].filter((row) => !row.matches(LEAVING)).at(-1) ?? head;
-    const top = head.offsetTop - PAD;
-    next[id] = { top, height: last.offsetTop + last.offsetHeight + PAD - top };
+    const top = head.offsetTop - PAD_TOP;
+    next[id] = { top, height: last.offsetTop + last.offsetHeight + PAD_BOTTOM - top };
   }
   folderRects.value = next;
 }
