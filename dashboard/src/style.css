@@ -981,6 +981,29 @@ body {
   opacity: 0;
 }
 
+/* 서버 배치의 행(사이드바 <TransitionGroup name="guild-row">, 서버 목록의 카드 "guild-card"). 순서가 바뀌면 다른 행이 미끄러져 비키고(200ms, 끌기의 비켜서기와 같다),
+   폴더를 열면 안의 서버가 작게 있다가 빠른 스프링으로 나타난다. 사라지는 행은 제자리에 떠서(absolute) 아래 행이 바로 올라온다 */
+.guild-row-move,
+.guild-card-move {
+  transition: transform 200ms var(--ease-smooth);
+}
+.guild-row-enter-active {
+  transition:
+    opacity 250ms var(--ease-effects),
+    scale 390ms var(--ease-spring-fast);
+}
+.guild-row-leave-active {
+  position: absolute;
+  transition:
+    opacity 160ms var(--ease-effects),
+    scale 160ms var(--ease-effects);
+}
+.guild-row-enter-from,
+.guild-row-leave-to {
+  opacity: 0;
+  scale: 0.8;
+}
+
 /* 메뉴 안에서 한 단계 들어가고 나오기(M3 공유 축 X, <Transition name="menu-forward|menu-back" mode="out-in">).
    들어가면 새 쪽이 오른쪽에서, 나오면 왼쪽에서 미끄러져 온다(공간 스프링). 나가는 쪽은 투명도만. 레이어의 높이는 쓰는 곳이 맞춘다 */
 .menu-forward-enter-active,
@@ -1358,6 +1381,37 @@ body {
 :root[data-theme="light"] {
   --status-play: #22c55e;
   --status-wait: #eab308;
+}
+
+/* 서버 폴더의 색(rules/guild-layout 의 FOLDER_COLORS). 앨범 아트 색과 상관없이 고정하고, 색을 고르지 않은 폴더는 테마 색(primary)이다.
+   밝기마다 바탕(--md-surface) 대비 3:1 이상. 12가지라 색각 이상에서는 겹치는 쌍이 있어 폴더는 늘 이름과 함께 보인다 */
+:root {
+  --folder-red: #f87171;
+  --folder-orange: #fb923c;
+  --folder-amber: #fcd34d;
+  --folder-lime: #a3e635;
+  --folder-green: #22c55e;
+  --folder-teal: #14b8a6;
+  --folder-cyan: #67e8f9;
+  --folder-blue: #3b82f6;
+  --folder-indigo: #a5b4fc;
+  --folder-violet: #c084fc;
+  --folder-pink: #f472b6;
+  --folder-brown: #b08968;
+}
+:root[data-theme="light"] {
+  --folder-red: #dc2626;
+  --folder-orange: #ea580c;
+  --folder-amber: #b45309;
+  --folder-lime: #4d7c0f;
+  --folder-green: #166534;
+  --folder-teal: #0d9488;
+  --folder-cyan: #155e75;
+  --folder-blue: #2563eb;
+  --folder-indigo: #3730a3;
+  --folder-violet: #9333ea;
+  --folder-pink: #db2777;
+  --folder-brown: #6f4a32;
 }
 
 /* 저장공간 막대의 조각 색. 앨범 아트 색과 상관없이 항목마다 고정한다. 이웃한 조각끼리 밝기마다 구분되는 색이다.

@@ -6,6 +6,7 @@
 // 닫기는 열린 동안 아무 데서나 왼쪽으로 쓸기다.
 
 import { ref, onMounted, onUnmounted, type Ref } from "vue";
+import { dragLock } from "./drag-lock.ts";
 
 // 이 안에서 시작한 드래그는 사이드 드로어 것이 아니다
 const OWN_DRAG = "input, textarea, select, [role=slider], [data-reorder], [data-no-swipe], .touch-none, [role=status]";
@@ -43,6 +44,12 @@ export function useDrawerSwipe(open: Ref<boolean>, drawer: Ref<HTMLElement | nul
 
   function move(e: PointerEvent) {
     if (!start || e.pointerId !== start.id) return;
+    // 열린 서랍 안의 서버 항목을 길게 눌러 들었으면 닫기 손짓이 아니다
+    if (dragLock.lifted) {
+      drag.value = null;
+      start = null;
+      return;
+    }
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (!engaged) {

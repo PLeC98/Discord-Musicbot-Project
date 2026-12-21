@@ -2,7 +2,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <!-- 모든 서버. 서버마다 같은 크기의 카드: 아이콘, 이름, 상태, 그 아래 지금 곡 한 줄. 내가 듣는 서버는 맨 앞에 두고 테두리로 구분한다 -->
+  <!-- 모든 서버. 서버마다 같은 크기의 카드: 아이콘, 이름, 상태, 그 아래 지금 곡 한 줄. 사용자가 정한 차례(사이드바와 같은 배치)이고 내가 듣는 서버는 칩으로 구분한다.
+       폴더는 서버 카드와 같은 크기의 폴더 카드로 섞여 있고, 누르면 안의 서버 카드가 팝업으로 펼쳐진다 -->
   <div class="min-h-full px-(--gap-out) pt-2 md:pt-0 pb-[calc(var(--gap-out)+var(--player))]">
     <!-- 바탕화면의 둥근 모서리에 맞춰 글을 조금 안쪽으로 민다 -->
     <header class="flex items-center justify-between gap-4 h-12 md:h-(--strip) mb-1 md:mb-0 px-[calc((var(--r-desk)-var(--gap-out))/2)]">
@@ -64,49 +65,65 @@
         <router-link v-if="user.canInvite" to="/invite" class="tap state-layer h-10 px-5 rounded-full bg-primary text-on-primary text-sm font-semibold no-underline inline-flex items-center gap-1.5"><Icon name="add" :size="18" :weight="600" />{{ text.invite.goInvite }}</router-link>
       </div>
 
-      <div v-else class="grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
-        <router-link v-for="g in ordered" :key="g.id" :to="`/servers/${g.id}`" class="group state-layer flex flex-col gap-3 rounded-(--r-window) bg-surface-container p-4 no-underline text-on-surface transition-[border-radius,box-shadow] effects hover:rounded-xl" :class="g.listening ? 'ring-2 ring-primary/70' : ''">
-          <div class="flex items-center gap-3">
-            <GuildAvatar :guild="g" size-class="size-13" text-class="text-lg" />
-            <div class="min-w-0 flex-1">
-              <div class="text-base font-semibold truncate">{{ g.name }}</div>
-              <div class="text-xs text-on-surface-variant nums">{{ T.members(g.memberCount) }}</div>
-            </div>
-            <!-- 칩은 나와의 관계("듣는 중")만. 서버 상태는 아이콘의 상태 점과 아래 줄이 말한다 -->
-            <span v-if="g.listening" class="h-6 px-3 rounded-full bg-primary text-on-primary text-xs font-semibold inline-flex items-center gap-1 shrink-0"><Icon name="headphones" :size="14" fill />{{ T.listening }}</span>
-          </div>
-          <!-- 지금 곡. 없으면 같은 높이로 비워 둔다(카드 높이를 맞춘다) -->
-          <div class="flex items-center gap-3 h-14 rounded-(--r-inner) bg-surface-container-high px-2">
-            <template v-if="g.nowPlaying">
-              <TrackArt :track="g.nowPlaying" size-class="size-10 rounded-sm" :icon-size="20" />
-              <div class="min-w-0 flex-1">
-                <div class="text-sm font-medium truncate">{{ songTitle(g.nowPlaying.title) }}</div>
-                <div class="text-xs text-on-surface-variant truncate">{{ g.nowPlaying.artist }}</div>
-              </div>
-              <!-- 누구나 아는 기호라 툴팁은 두지 않는다 -->
-              <Icon :name="g.state === 'paused' ? 'pause' : 'play_arrow'" :size="20" fill class="shrink-0 mr-1" :class="g.state === 'paused' ? 'text-on-surface-variant' : 'text-primary'" />
-            </template>
-            <span v-else class="flex items-center gap-1 pl-2 text-xs text-on-surface-variant"><Icon :name="g.hasPlayer ? 'headphones' : 'bedtime'" :size="14" />{{ g.hasPlayer ? T.waitingInVoiceLong : T.resting }}</span>
-          </div>
-        </router-link>
+      <!-- 서버 카드와 폴더 카드를 배치 차례로 한 격자에 둔다. 끄는 동안은 카드를 제자리에 두고 끼워 넣을 틈에 선, 겹칠 카드에 테두리를 그린다.
+           서버를 서버에 겹치면 새 폴더가 생기고, 폴더 카드에 겹쳐 놓으면 그 폴더 맨 뒤에 들어간다. 겹친 채 기다리면 폴더 팝업이 열려 그 안에 놓을 수 있다.
+           놓으면 카드가 새 자리로 미끄러진다 -->
+      <div v-else ref="gridEl" class="relative grid gap-(--gap-in) grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))]">
+        <TransitionGroup name="guild-card">
+          <component
+            :is="cell.kind === 'folder' ? 'button' : RouterLink"
+            v-for="cell in cells"
+            :key="cell.key"
+            v-bind="cell.kind === 'folder' ? { type: 'button', 'aria-haspopup': 'dialog', style: { background: `color-mix(in srgb, ${folderColor(cell.folder!.color)} 22%, var(--md-surface-container))` } } : { to: `/servers/${cell.key}` }"
+            :aria-label="cell.label"
+            draggable="false"
+            data-tip-mouse
+            :data-drag-key="cell.key"
+            :data-drag-kind="cell.kind"
+            data-drag-parent=""
+            data-drag-open="0"
+            data-drag-axis="x"
+            :class="[DRAG_ITEM, CARD, drag.state.dragging?.key === cell.key && 'opacity-40', combining(cell.key) && COMBINE_RING]"
+            @click="cell.kind === 'folder' && openPopup(cell.key)"
+          >
+            <GuildFolderCardBody v-if="cell.kind === 'folder'" :folder="cell.folder!" :rows="cell.rows" :name="cell.name" />
+            <GuildCardBody v-else :guild="cell.guild!" />
+          </component>
+        </TransitionGroup>
+        <span v-if="marker" class="absolute rounded-full bg-primary pointer-events-none" :style="marker"></span>
       </div>
+      <GuildFolderPopup ref="popup" :folder="openFolder" :from="folderCard" :dragging="drag.state.dragging?.key ?? null" :hit="zone === 'popup' ? drag.state.hit : null" @close="closeFolder" />
+      <GuildItemMenu :at="menuAt" @close="menuAt = null" @done="onDone" />
+      <span class="sr-only" aria-live="polite">{{ said }}</span>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { useDelayedBusy } from "../composables/delayed-busy.ts";
 import { useGuildsStore } from "../stores/guilds.ts";
 import { useUserStore } from "../stores/user.ts";
 import Icon from "../components/BaseIcon.vue";
-import GuildAvatar from "../components/GuildAvatar.vue";
-import TrackArt from "../components/TrackArt.vue";
+import GuildCardBody from "../components/GuildCardBody.vue";
+import GuildFolderCardBody from "../components/GuildFolderCardBody.vue";
+import GuildFolderPopup from "../components/GuildFolderPopup.vue";
 import RecapBanner from "../components/RecapBanner.vue";
 import { recapBannerSettled } from "../composables/recap-announce.ts";
 import { text } from "../text/index.ts";
 import { openLoginWindow } from "../composables/session.ts";
-const songTitle = (title: string | null | undefined) => text.bot.labels.songTitle(title);
+import GuildItemMenu from "../components/GuildItemMenu.vue";
+import { measureBoxes, useGuildDrag, type Dragged, type MenuAt } from "../composables/guild-drag.ts";
+import { MORPH_MS } from "../utils/container-transform.ts";
+import { folderNameOf, useGuildLayoutOps, type Outcome } from "../composables/guild-layout-ops.ts";
+import { useDropMarker } from "../composables/drop-marker.ts";
+import { scrollerOf } from "../composables/drag-scroll.ts";
+import { dropHit } from "../utils/guild-drop.ts";
+import { folderColor } from "../utils/folder-color.ts";
+import { CARD, COMBINE_RING, DRAG_ITEM } from "../utils/guild-card.ts";
+import type { GuildRow } from "../../../src/dashboard/contract/guilds.ts";
+import type { LayoutFolder } from "../../../src/rules/guild-layout.ts";
 const T = text.servers;
 
 // 목록은 막대와 함께 쓰는 guilds 스토어에서 받는다
@@ -122,8 +139,145 @@ const { shown: listShown, done: listDone } = useDelayedBusy(loading);
 const ready = computed(() => !loading.value && listDone.value);
 // 다시 로그인하면 해결되는 경우(토큰이 없거나 거절됨)
 const relogin = computed(() => store.unavailable?.reason === "no-token" || store.unavailable?.reason === "rejected");
-// 내가 듣는 서버를 맨 앞에
-const ordered = computed(() => [...store.guilds].sort((a, b) => Number(b.listening) - Number(a.listening)));
+
+// 격자의 칸: 서버 카드 또는 폴더 카드(rows: 폴더 안에서 보이는 서버)
+type Cell = { key: string; kind: "guild" | "folder"; label: string; name: string; guild?: GuildRow; folder?: LayoutFolder; rows: GuildRow[] };
+const names = computed(() => new Map(store.guilds.map((g) => [g.id, g.name])));
+const cells = computed<Cell[]>(() =>
+  store.arranged.map((entry): Cell => {
+    if (entry.kind === "guild") return { key: entry.row.id, kind: "guild", label: entry.row.name, name: entry.row.name, guild: entry.row, rows: [] };
+    const name = folderNameOf(entry.folder, names.value);
+    return { key: entry.folder.folder, kind: "folder", label: T.layout.folderLabel(name, entry.rows.length), name, folder: entry.folder, rows: entry.rows };
+  }),
+);
+
+// 펼친 폴더(팝업). 닫으면 그 폴더 카드로 포커스를 돌려준다
+const openFolder = ref<string | null>(null);
+// 팝업이 닫히며 줄어들어 돌아갈 카드는 openFolder 를 비운 뒤에 찾으므로 마지막에 연 폴더를 따로 둔다
+let lastFolder: string | null = null;
+function openPopup(key: string) {
+  openFolder.value = lastFolder = key;
+  entered = true;
+  readyAt = 0;
+}
+const folderCard = () => (lastFolder ? (gridEl.value?.querySelector<HTMLElement>(`[data-drag-key="${lastFolder}"]`) ?? null) : null);
+function closeFolder() {
+  const key = openFolder.value;
+  openFolder.value = null;
+  if (key) void nextTick(() => gridEl.value?.querySelector<HTMLElement>(`[data-drag-key="${key}"]`)?.focus({ preventScroll: true }));
+}
+
+// 서버 배치: 메뉴, 끌기
+const ops = useGuildLayoutOps();
+const gridEl = ref<HTMLElement | null>(null);
+const menuAt = ref<MenuAt | null>(null);
+const said = ref("");
+const popup = ref<InstanceType<typeof GuildFolderPopup> | null>(null);
+
+// 끌기 하나가 목록 격자와 폴더 팝업을 오간다(안드로이드 런처의 폴더처럼).
+// 팝업이 열려 있고 손가락이 팝업 안이면 팝업 격자에서, 팝업 밖으로 끌고 나가면 팝업을 닫고 목록 격자에서 판정한다.
+// 서버를 폴더 카드에 겹친 채 기다리면 그 폴더 팝업이 열린다(openFolder)
+const zone = ref<"grid" | "popup">("grid");
+// 기다려서 연 팝업은 손가락이 폴더 카드 자리(팝업 밖)에 있을 수 있다. 팝업 안에 한 번 들어오기 전에는 폴더 카드를 벗어날 때만 닫는다
+let entered = true;
+// 이 시각(performance.now 기준 ms)까지는 팝업 격자를 판정하지 않는다. 기다려서 연 팝업이 커지는 동안은 안의 카드 자리가 움직인다
+let readyAt = 0;
+
+function within(el: HTMLElement | null | undefined, x: number, y: number) {
+  const r = el?.getBoundingClientRect();
+  return Boolean(r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+}
+
+function popupHit(dragged: Dragged, x: number, y: number) {
+  entered = true;
+  zone.value = "popup";
+  const grid = popup.value?.grid;
+  const wait = readyAt - performance.now();
+  if (wait > 0) {
+    setTimeout(() => drag.retrack(), wait);
+    return null;
+  }
+  return grid ? dropHit(measureBoxes(grid, { layout: false }), dragged, x, y) : null;
+}
+
+function gridHit(dragged: Dragged, x: number, y: number) {
+  zone.value = "grid";
+  return gridEl.value ? dropHit(measureBoxes(gridEl.value, { layout: false }), dragged, x, y) : null;
+}
+
+function openByDwell(key: string) {
+  openPopup(key);
+  entered = false;
+  readyAt = performance.now() + MORPH_MS;
+}
+
+function hitAt(dragged: Dragged, x: number, y: number) {
+  if (openFolder.value) {
+    if (within(popup.value?.panel, x, y)) return popupHit(dragged, x, y);
+    if (!entered && within(folderCard(), x, y)) {
+      zone.value = "popup";
+      return null;
+    }
+    closeFolder();
+  }
+  return gridHit(dragged, x, y);
+}
+
+const drag = useGuildDrag({
+  root: gridEl,
+  hit: hitAt,
+  keepOnSelf: false,
+  scroller: () => scrollerOf(zone.value === "popup" ? (popup.value?.grid ?? null) : gridEl.value),
+  dock: () => zone.value === "grid",
+  openMenu: (at) => (menuAt.value = at),
+  closeMenu: () => (menuAt.value = null),
+  drop: (dragged, intent) => announce(ops.drop(dragged.key, intent)),
+  hold: (on) => store.hold(on),
+  openFolder: openByDwell,
+});
+watch(
+  () => drag.state.dragging,
+  (now) => !now && (zone.value = "grid"),
+);
+
+const { marker, combining } = useDropMarker(gridEl, () => (zone.value === "grid" ? drag.state.hit : null));
+
+// 같은 문장이 이어져도 다시 읽게 비운 뒤 넣는다
+function announce(outcome: Outcome) {
+  said.value = "";
+  void nextTick(() => (said.value = outcome.said));
+}
+
+async function onDone(outcome: Outcome) {
+  announce(outcome);
+  await nextTick();
+  // 팝업 안이면 그 카드, 목록에서 폴더 안으로 갔으면 그 폴더 카드
+  const inPopupGrid = popup.value?.grid?.querySelector<HTMLElement>(`[data-drag-key="${outcome.focus}"]`);
+  (inPopupGrid ?? gridEl.value?.querySelector<HTMLElement>(`[data-drag-key="${ops.focusOf(outcome.focus)}"]`))?.focus();
+}
+
+// 목록 격자와 팝업 격자에 같은 끌기를 붙인다
+let detach: (() => void) | null = null;
+watch(
+  gridEl,
+  (el) => {
+    detach?.();
+    detach = el ? drag.attach(el) : null;
+  },
+  { immediate: true },
+);
+let detachPopup: (() => void) | null = null;
+watch(
+  () => popup.value?.grid ?? null,
+  (el) => {
+    detachPopup?.();
+    detachPopup = el ? drag.attach(el) : null;
+  },
+);
+onUnmounted(() => {
+  detach?.();
+  detachPopup?.();
+});
 
 const greeting = computed(() => {
   return T.greeting(new Date().getHours(), user.displayName);
