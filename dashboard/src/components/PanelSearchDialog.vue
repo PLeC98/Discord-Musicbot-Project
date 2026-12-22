@@ -4,7 +4,7 @@
 <template>
   <!-- 탭 페이지(운영자 패널, 설정)의 검색 팝업. 레이어는 반투명에 뒤를 블러 처리한다(레이어 크기만큼만 블러 처리해 가볍다). 화면 위쪽에 붙어 결과가 늘고 줄어도 검색칸이 움직이지 않는다.
        열면 검색칸에 바로 입력한다. 결과는 위아래 화살표로 고르고 Enter로 연다(검색칸에 포커스를 둔 채 고른 줄을 aria-activedescendant로 알린다) -->
-  <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
+  <BaseDialog ref="dialog" :open="open" width="lg" padding="none" place="top" :aria-label="title" :style="{ maxHeight: `min(76dvh, ${room}px)` }" class="dialog-glass flex flex-col rounded-[2.25rem]! bg-surface-container/50! backdrop-blur-xs backdrop-saturate-115 backdrop-contrast-90" @close="close">
     <!-- 알약 검색칸: 반투명 레이어 위에 따로 그린다. 레이어 모서리 36 = 알약(48의 절반 24) + 간격 12라 같은 중심이다(36은 단계표 밖이다) -->
     <SearchInput ref="input" v-model="term" :placeholder="T.label" :aria-label="title" role="combobox" aria-autocomplete="list" :aria-expanded="results.length > 0" :aria-controls="LIST_ID" :aria-activedescendant="results.length ? optionId(active) : undefined" :input-class="[SEARCH_FIELD, 'w-full h-12! pl-12! rounded-[1.5rem]! bg-surface-container-highest/40! backdrop-contrast-80 text-body']" class="m-3 shrink-0" @keydown="onKey">
       <template #leading><Icon name="search" :size="24" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" /></template>

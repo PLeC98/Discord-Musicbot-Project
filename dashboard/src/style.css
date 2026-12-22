@@ -959,6 +959,30 @@ body {
 .dialog-enter-from > .dialog-panel {
   scale: 0.85;
 }
+/* 뒤를 비추는 레이어(.dialog-glass): 겉에 투명도가 걸린 동안은 backdrop-filter가 화면 대신 겉만 비춘다. 겉은 바탕색으로, 레이어는 제 투명도로 나타나고 사라진다 */
+.dialog-enter-active:has(> .dialog-glass) {
+  transition: background-color 250ms var(--ease-effects);
+}
+.dialog-leave-active:has(> .dialog-glass) {
+  transition: background-color 160ms var(--ease-effects);
+}
+.dialog-enter-from:has(> .dialog-glass),
+.dialog-leave-to:has(> .dialog-glass) {
+  opacity: 1;
+  background-color: transparent;
+}
+.dialog-enter-active > .dialog-glass {
+  transition:
+    opacity 250ms var(--ease-effects),
+    scale 390ms var(--ease-spring-fast);
+}
+.dialog-leave-active > .dialog-glass {
+  transition: opacity 160ms var(--ease-effects);
+}
+.dialog-enter-from > .dialog-glass,
+.dialog-leave-to > .dialog-glass {
+  opacity: 0;
+}
 
 /* 메뉴, 드롭다운, 피커 레이어(<Transition name="menu">). 커지는 기준점은 레이어의 origin-* 이고, 겉이 display: contents면 바로 아래 .menu-panel이 움직인다 */
 .menu-enter-active,
