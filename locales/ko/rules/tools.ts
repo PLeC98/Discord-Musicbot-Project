@@ -53,6 +53,7 @@ const tools = {
   "pgp-partial-length": () => "부분 길이 패킷",
   "pgp-unknown-length": () => "길이 미정 패킷",
   "pgp-not-key-block": () => "공개 키 블록이 아님",
+  "pgp-not-signed-text": () => "서명이 붙은 글이 아님",
   "pgp-no-header-end": () => "공개 키 블록에 헤더 끝이 없음",
   "pgp-no-key-packet": () => "공개 키 패킷이 없음",
   "pgp-key-unsupported": (p) => `받지 않는 공개 키(v${p.version}, 알고리즘 ${p.algorithm})`,

@@ -57,6 +57,16 @@ const config = {
   setupCommandNoTerminal: () => `pnpm run setup:bot은 키보드로 입력할 수 있는 터미널에서 실행해야 함. 도커에서는 같은 볼륨으로 docker run -it --rm을 사용하세요`,
   setupFailed: ({ error }: { error: string }) => `설정을 끝내지 못함: ${error}`,
   setupChoicesFailed: ({ error }: { error: string }) => `첫 설정에서 고른 기본 설정을 저장하지 못함: ${error}. 운영자 패널에서 다시 설정하세요`,
+  tunnelDownloadFailed: ({ file, error }: { file: string; error: string }) => `${file} 다운로드 실패: ${error}`,
+  tunnelFileTooBig: ({ bytes }: { bytes: number }) => `파일이 너무 큼(상한 ${bytes / 1024 / 1024}MB)`,
+  tunnelSumMismatch: ({ file }: { file: string }) => `${file}의 SHA-256이 서명된 목록과 다름`,
+  /** status: Windows의 판정(NotSigned, HashMismatch 등), signer: 서명자(서명이 없으면 null) */
+  tunnelSignatureWrong: ({ status, signer }: { status: string; signer: string | null }) => `cloudflared의 코드 서명이 유효하지 않거나 Cloudflare의 것이 아님(${status}, 서명자: ${signer ?? "없음"})`,
+  /** last: cloudflared가 마지막으로 남긴 오류 한 줄(없으면 null) */
+  tunnelExited: ({ code, last }: { code: string; last: string | null }) => `cloudflared 종료됨(${code})${last ? `: ${last}` : ""}`,
+  tunnelTimeout: ({ seconds, last }: { seconds: number; last: string | null }) => `${seconds}초 안에 터널이 열리지 않음${last ? `: ${last}` : ""}`,
+  /** 터널은 열렸지만 주소의 이름이 DNS에 생기지 않는다 */
+  tunnelNotNamed: ({ minutes }: { minutes: number }) => `Cloudflare가 ${minutes}분 안에 주소를 등록하지 않음`,
   secretKeyMade: () => `비밀 키 생성됨: userdata/secret.key. 이 파일이 없으면 저장된 토큰과 API 키를 복호화할 수 없으므로, 봇을 옮길 때 userdata 폴더 전체를 옮기세요`,
   /** 키가 없는데 그 키로 암호화한 것이 남아 있다. names: 남은 파일(쉼표로 이음) */
   secretKeyMissing: ({ names }: { names: string }) => `비밀 키(userdata/secret.key 또는 .env의 SECRETS_KEY)가 없는데 이 키로 암호화한 데이터가 남아 있음(${names}). 사용하던 키를 되돌려 놓으세요. 되돌릴 수 없으면 pnpm run setup:bot으로 새 키를 만들 수 있음`,

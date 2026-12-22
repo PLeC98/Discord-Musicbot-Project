@@ -235,3 +235,15 @@ yt-dlp-signing-key.asc
   Fingerprint: AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581
   Source:  https://github.com/yt-dlp/yt-dlp/blob/master/public.key
   License: The Unlicense (https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE)
+
+--------------------------------------------------------------------------------
+cloudflare-signing-key.asc
+
+  The OpenPGP public key Cloudflare signs its Linux package repository with
+  (InRelease of pkg.cloudflare.com/cloudflared), re-encoded as ASCII armor and
+  otherwise unmodified. The bot checks the cloudflared package it downloads for
+  the first setup against it.
+  Fingerprint: CC94 B39C 77AE 7342 A68B 8962 8A68 2D30 8D4E 5E73
+  Source:  https://pkg.cloudflare.com/cloudflare-main.gpg
+  License: published by Cloudflare for verifying its packages; cloudflared is
+  licensed under Apache-2.0 (https://github.com/cloudflare/cloudflared)

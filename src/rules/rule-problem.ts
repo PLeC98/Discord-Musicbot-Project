@@ -292,6 +292,7 @@ const RULE_CODES = [
   "pgp-partial-length",
   "pgp-unknown-length",
   "pgp-not-key-block",
+  "pgp-not-signed-text",
   "pgp-no-header-end",
   "pgp-no-key-packet",
   "pgp-key-unsupported",

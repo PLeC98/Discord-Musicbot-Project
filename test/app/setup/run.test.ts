@@ -5,10 +5,14 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { runSetup } from "../../../src/app/setup/run.ts";
 import type { Settled } from "../../../src/app/setup/draft.ts";
 import type { SetupView } from "../../../src/dashboard/contract/setup.ts";
 import logSink from "../../../src/infra/log/sink.ts";
+import type { TunnelIo } from "../../../src/app/setup/tunnel.ts";
 import { fakeSetupIo, NONE } from "../../helpers/setup.ts";
 
 const ENTER = "\r";
@@ -84,5 +88,53 @@ test("기다리는 동안 Ctrl+C를 누르면 저장하지 않고 서버를 닫�
   assert.deepEqual([held, logSink.held], [true, null]);
   assert.match(printed(), /취소했습니다/);
   await assert.rejects(call(opened[0]!, "/"));
+  clean();
+});
+
+/** 열리자마자 이름이 정해지는 터널. program: 프로그램이 할 일 */
+const tunnelOf = (dist: string, program: string): TunnelIo => ({
+  dir: path.join(dist, "program"),
+  openMs: 10_000,
+  namedGapMs: 1,
+  available: () => true,
+  isNamed: async () => true,
+  fetch: async (to) => {
+    fs.mkdirSync(to, { recursive: true });
+    return { file: "", signer: "Cloudflare, Inc." };
+  },
+  run: () => spawn(process.execPath, ["-e", `process.stderr.write("https://one-two.trycloudflare.com\\nRegistered tunnel connection\\n");${program}`], { stdio: ["ignore", "ignore", "pipe"] }),
+});
+
+test("다른 기기를 고르면 터널의 주소를 찍는다. 터널이 끊기면 알리고 어디에서 설정할지 다시 묻는다", async () => {
+  const { io, printed, clean } = fakeSetupIo(["2\r", "3\r", "a.token\r", ENTER, ENTER]);
+  io.tunnel = tunnelOf(io.dist, "setTimeout(() => {}, 300)");
+  const done = await runSetup({ why: "token", known: { ...NONE, ...ALL_KNOWN }, starts: true, screen: async () => true, save: () => undefined }, io);
+  assert.equal(done?.settled.token, "a.token");
+  assert.match(printed(), /https:\/\/one-two\.trycloudflare\.com\/#[\w-]{43}\s/);
+  assert.match(printed(), /공유하지 마세요/);
+  assert.match(printed(), /터널 연결이 끊어졌습니다/);
+  assert.ok(!fs.existsSync(io.tunnel.dir));
+  clean();
+});
+
+test("터널을 열지 못하면 까닭을 알리고 다시 묻는다. 기다리는 중에 Ctrl+C를 누르면 터널도 닫는다", async () => {
+  const failing = fakeSetupIo(["2\r", "3\r", "a.token\r", ENTER, ENTER]);
+  failing.io.tunnel = {
+    ...tunnelOf(failing.io.dist, ""),
+    fetch: async () => {
+      throw new Error("받지 못함");
+    },
+  };
+  const job = { why: "token" as const, known: { ...NONE, ...ALL_KNOWN }, starts: true, screen: async () => true, save: () => undefined };
+  assert.equal((await runSetup(job, failing.io))?.settled.token, "a.token");
+  assert.match(failing.printed(), /터널을 열지 못했습니다: 받지 못함/);
+  failing.clean();
+
+  const { io, stdin, printed, clean } = fakeSetupIo(["2\r"]);
+  io.tunnel = tunnelOf(io.dist, "setInterval(() => {}, 1000)");
+  const waiting = setInterval(() => printed().includes("공유하지") && stdin.write("\u0003"), 50);
+  assert.equal(await runSetup(job, io), null);
+  clearInterval(waiting);
+  assert.ok(!fs.existsSync(io.tunnel.dir));
   clean();
 });

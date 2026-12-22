@@ -13,7 +13,7 @@ const why = {
   secret: "대시보드 로그인에 필요한 클라이언트 시크릿이 없습니다.",
 };
 const where = "어디에서 설정할지 고르세요.";
-const ways = { here: "이 기기의 브라우저에서", away: "다른 기기의 브라우저에서 (QR 코드)", terminal: "이 터미널에서" };
+const ways = { here: "이 기기의 브라우저에서", away: "휴대폰이나 다른 기기의 브라우저에서", terminal: "이 터미널에서" };
 const number = "번호";
 const numberBad = (max: number) => `1~${max} 중에서 입력하세요.`;
 const yes = "[Y/n]";
@@ -30,7 +30,8 @@ const tunnel = {
   download: "cloudflared 다운로드 중",
   verified: (signer: string) => `서명 확인됨: ${signer}`,
   opening: "터널 여는 중",
-  scan: "휴대폰으로 QR 코드를 스캔하거나 아래 주소를 여세요.",
+  naming: "주소가 등록되기를 기다리는 중, 몇 분 걸릴 수 있음 (돌아가기: Enter)",
+  open: "휴대폰이나 다른 기기에서 아래 주소를 여세요.",
   warning: "이 주소를 아는 사람은 누구나 봇을 설정할 수 있습니다. 공유하지 마세요.",
   closes: (minutes: number) => `설정이 끝나거나 ${minutes}분이 지나면 주소가 만료됩니다.`,
   /** error: 원인 한 줄(로그 언어) */

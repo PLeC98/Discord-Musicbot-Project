@@ -14,6 +14,7 @@ import { LOG_LANGUAGES } from "../../infra/log/language.ts";
 import logSink from "../../infra/log/sink.ts";
 import { PROJECT } from "../../infra/project-paths.ts";
 import { availableLanguages, infoOf, isAvailable, logLanguage, type Language } from "../../rules/languages.ts";
+import { errorText } from "../../rules/text/index.ts";
 import { textFor } from "../../ui/text/index.ts";
 import { borrowTerminal } from "../terminal.ts";
 import { createDraft, type Checks, type Draft, type Known, type Settled } from "./draft.ts";
@@ -24,10 +25,13 @@ import { openSetupServer } from "./server.ts";
 import { askInTerminal, askLanguage, askWhere, defaultBasics, type Languages } from "./terminal.ts";
 import type { SetupText } from "./terminal-draw.ts";
 import { Cancelled, terminalUi, type Ui } from "./terminal-ui.ts";
+import { openTunnel, REAL_TUNNEL, type OpenTunnel, type TunnelIo } from "./tunnel.ts";
 
 /** 바깥 경계. 테스트는 가짜를 넘긴다 */
-type SetupIo = { proc: Parameters<typeof terminalUi>[0]; env: NodeJS.ProcessEnv; openBrowser(url: string): void; checks: Checks; dist: string };
-const REAL: SetupIo = { proc: process, env: process.env, openBrowser, checks: discordChecks(), dist: PROJECT.dashboardDist };
+type SetupIo = { proc: Parameters<typeof terminalUi>[0]; env: NodeJS.ProcessEnv; openBrowser(url: string): void; checks: Checks; dist: string; tunnel: TunnelIo };
+const REAL: SetupIo = { proc: process, env: process.env, openBrowser, checks: discordChecks(), dist: PROJECT.dashboardDist, tunnel: REAL_TUNNEL };
+/** 터널을 열어 두는 상한(ms) */
+const TUNNEL_MS = 30 * 60_000;
 
 /**
  * why: 시작하는 까닭, known: 이미 정해져 묻지 않는 값, starts: 저장한 뒤 봇이 이어서 켜진다,
@@ -63,29 +67,123 @@ async function settleHere({ ui, T, asked, languages }: Scene, draft: Draft): Pro
   return null;
 }
 
-/** 값을 다 정할 때까지 어디에서 설정할지 묻고 거기서 진행한다 */
-async function settle(scene: Scene, { draft, screen, starts, io }: { draft: Draft; screen: boolean; starts: boolean; io: SetupIo }): Promise<SetupDone> {
-  const { ui, T, asked, languages } = scene;
+type Asking = { draft: Draft; starts: boolean; io: SetupIo };
+
+const openServer = ({ asked, languages }: Scene, { draft, starts, io }: Asking) => {
   const { choices, logChoices, logSettled, now } = languages;
+  return openSetupServer({ draft, dist: io.dist, asked, fallback: now, languages: choices, logLanguages: logChoices, logSettled, defaultPort: DEFAULT_DASHBOARD_PORT, starts });
+};
+
+/** 이 기기의 브라우저에서 정한다 */
+async function settleHereOnScreen(scene: Scene, asking: Asking): Promise<SetupDone> {
+  const { ui, T } = scene;
+  const { draft, io } = asking;
+  const server = await openServer(scene, asking);
+  try {
+    ui.gap();
+    ui.text(T.screen.open);
+    ui.link(server.url);
+    io.openBrowser(server.url);
+    const settled = await ui.during(T.screen.waiting, draft.finished);
+    return { settled, report: reportTo(draft, server.close) };
+  } catch (error) {
+    await server.close();
+    throw error;
+  }
+}
+
+/** 터널을 연다. 못 열었으면 까닭을 찍고, 기다리다 돌아가기를 골랐으면 그대로 null */
+async function openAway({ ui, T }: Scene, port: number, io: SetupIo): Promise<OpenTunnel | null> {
+  const stop = new AbortController();
+  let note: string = T.tunnel.download;
+  let signer = "";
+  let back = false;
+  const opening = openTunnel(
+    port,
+    {
+      signal: stop.signal,
+      onProgress: (ratio) => (note = `${T.tunnel.download} ${Math.floor(ratio * 100)}%`),
+      onVerified: (name) => ((signer = name), (note = T.tunnel.opening)),
+      onOpen: () => (note = T.tunnel.naming),
+    },
+    io.tunnel,
+  );
+  try {
+    const tunnel = await ui.during(
+      () => note,
+      opening,
+      () => {
+        if (note !== T.tunnel.naming) return;
+        back = true;
+        stop.abort();
+      },
+    );
+    ui.ok(T.tunnel.verified(signer));
+    return tunnel;
+  } catch (error) {
+    stop.abort();
+    // 받던 파일과 띄운 프로그램을 치울 때까지 기다린다. 취소하는 사이에 열렸으면 닫는다
+    await opening.then(
+      (tunnel) => tunnel.close(),
+      () => undefined,
+    );
+    if (error instanceof Cancelled) throw error;
+    if (!back) ui.bad(T.tunnel.failed(String(errorText(error))));
+    return null;
+  }
+}
+
+/** 다른 기기의 브라우저에서 정한다. 터널을 못 열었거나 정하기 전에 닫혔으면 까닭을 찍고 null */
+async function settleAway(scene: Scene, asking: Asking): Promise<SetupDone | null> {
+  const { ui, T } = scene;
+  const { draft, io } = asking;
+  const server = await openServer(scene, asking);
+  let tunnel: OpenTunnel | null = null;
+  const close = async () => {
+    await tunnel?.close();
+    await server.close();
+  };
+  try {
+    tunnel = await openAway(scene, server.port, io);
+    if (!tunnel) {
+      await close();
+      return null;
+    }
+    const ended = Promise.withResolvers<"expired" | "abused" | "lost">();
+    server.useTunnel({ host: tunnel.host, onAbuse: () => ended.resolve("abused") });
+    void tunnel.lost.then(() => ended.resolve("lost"));
+    const limit = setTimeout(() => ended.resolve("expired"), TUNNEL_MS);
+    ui.gap();
+    ui.text(T.tunnel.open);
+    ui.link(`https://${tunnel.host}/#${server.code}`);
+    ui.note(T.tunnel.warning);
+    ui.text(T.tunnel.closes(TUNNEL_MS / 60_000));
+    const out = await ui.during(T.screen.waiting, Promise.race([draft.finished, ended.promise])).finally(() => clearTimeout(limit));
+    if (typeof out !== "string") return { settled: out, report: reportTo(draft, close) };
+    await close();
+    ui.bad(T.tunnel[out]);
+    return null;
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+/** 값을 다 정할 때까지 어디에서 설정할지 묻고 거기서 진행한다. 앞에서 확인한 값은 다른 곳을 골라도 남아 있다 */
+async function settle(scene: Scene, { screen, ...asking }: Asking & { screen: boolean }): Promise<SetupDone> {
+  const { ui, T } = scene;
+  const { env, tunnel } = asking.io;
   for (;;) {
-    const way = screen ? await askWhere(ui, T, { ssh: Boolean(io.env.SSH_CONNECTION || io.env.SSH_TTY), display: hasDisplay(io.env), away: false }) : "terminal";
-    if (way === "terminal") {
-      const settled = await settleHere(scene, draft);
-      if (settled) return { settled, report: SILENT };
+    const way = screen ? await askWhere(ui, T, { ssh: Boolean(env.SSH_CONNECTION || env.SSH_TTY), display: hasDisplay(env), away: tunnel.available() }) : "terminal";
+    if (way === "here") return settleHereOnScreen(scene, asking);
+    if (way === "away") {
+      const done = await settleAway(scene, asking);
+      if (done) return done;
+      ui.gap();
       continue;
     }
-    const server = await openSetupServer({ draft, dist: io.dist, asked, fallback: now, languages: choices, logLanguages: logChoices, logSettled, defaultPort: DEFAULT_DASHBOARD_PORT, starts });
-    try {
-      ui.gap();
-      ui.text(T.screen.open);
-      ui.link(server.url);
-      io.openBrowser(server.url);
-      const settled = await ui.during(T.screen.waiting, draft.finished);
-      return { settled, report: reportTo(draft, server.close) };
-    } catch (error) {
-      await server.close();
-      throw error;
-    }
+    const settled = await settleHere(scene, asking.draft);
+    if (settled) return { settled, report: SILENT };
   }
 }
 

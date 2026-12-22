@@ -96,15 +96,21 @@ function terminalUi({ stdin, stdout }: Io, T: () => SetupText) {
     }
   }
 
-  /** 기다리는 동안 한 줄을 띄우고, 끝나면 지운다. note: 기다리는 동안 바뀔 수 있다. 그동안 누른 키는 버린다(다음 물음의 답으로 들어가지 않게) */
-  async function during<Out>(note: string | (() => string), work: Promise<Out>): Promise<Out> {
+  /**
+   * 기다리는 동안 한 줄을 표시하고, 끝나면 지운다. note: 기다리는 동안 바뀔 수 있다. onEnter: Enter를 눌렀을 때.
+   * 그 밖의 키는 버린다(다음 물음의 답으로 들어가지 않게)
+   */
+  async function during<Out>(note: string | (() => string), work: Promise<Out>, onEnter?: () => void): Promise<Out> {
     let turn = 0;
     const again = () => draw.waiting(typeof note === "string" ? note : note(), turn++);
     again();
     const timer = setInterval(again, REDRAW_MS);
     const { promise: cancelled, reject } = Promise.withResolvers<never>();
     const cancel = () => reject(new Cancelled());
-    const stop = listen((chunk) => chunk.includes(KEY.interrupt) && cancel(), cancel);
+    const stop = listen((chunk) => {
+      if (chunk.includes(KEY.interrupt)) cancel();
+      else if (chunk.includes(KEY.enter)) onEnter?.();
+    }, cancel);
     try {
       return await Promise.race([work, cancelled]);
     } finally {
