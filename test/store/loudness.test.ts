@@ -93,7 +93,7 @@ test("재는 동안 막아 둔 캐시 파일은 삭제되지 않고, 모두 푼 
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   const path = audioCache.getFilePath("yt:held");
   fs.writeFileSync(path, "x".repeat(100));
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, downloaded_at, created_at) VALUES ('yt:held', 'cached', ?, 100, 1, 0)").run(path);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, downloaded_at, created_at) VALUES ('yt:held', 'cached', 100, 1, 0)").run();
   const first = audioCache.holdForMeasure("yt:held");
   const second = audioCache.holdForMeasure("yt:held");
   first();

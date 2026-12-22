@@ -62,7 +62,7 @@ function cacheFile(key: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "opus");
   audioCache.recordDownloadStart(key, { title: "영상 제목" });
-  audioCache.recordDownloadComplete(key, file, 4, { title: "영상 제목" }, { durationSec: 90 });
+  audioCache.recordDownloadComplete(key, 4, { title: "영상 제목" }, { durationSec: 90 });
   return file;
 }
 
@@ -83,7 +83,7 @@ test("캐시 찾기: 링크 데이터와 캐시 모두 제목이 없으면 제�
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "opus");
   audioCache.recordDownloadStart("yt:untitled01", {});
-  audioCache.recordDownloadComplete("yt:untitled01", file, 4, {}, { durationSec: 90 });
+  audioCache.recordDownloadComplete("yt:untitled01", 4, {}, { durationSec: 90 });
   trackLookup.recordTrackLookup({ requestKey: "amq:78", pageUrl: "https://anilist.co/anime/78", audioUrl: "https://www.youtube.com/watch?v=untitled01", platform: "anisongdb", title: null });
 
   const hit = trackLookup.resolveFromCache("amq:78");
@@ -132,7 +132,7 @@ test("캐시한 음원의 길이: 음원 주소로, 주소가 없으면(스포�
   audioCache.recordDownloadStart("yt:lenlenlen01", { title: "곡", duration: 180 });
   assert.equal(trackLookup.knownAudioLength({ audioUrl: yt }), null, "다운로드 중이면 모른다(행의 길이는 곡이 준 값이다)");
 
-  audioCache.recordDownloadComplete("yt:lenlenlen01", audioCache.getFilePath("yt:lenlenlen01"), 1, { title: "곡" }, { durationSec: 181.37 });
+  audioCache.recordDownloadComplete("yt:lenlenlen01", 1, { title: "곡" }, { durationSec: 181.37 });
   assert.equal(trackLookup.knownAudioLength({ audioUrl: yt }), 181.37);
 
   assert.equal(trackLookup.knownAudioLength({ requestKey: sp }), null, "링크 데이터에 없으면 모른다");

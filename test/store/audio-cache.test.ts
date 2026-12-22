@@ -53,17 +53,17 @@ test("getFilePath: 같은 키 → 같은 경로 (결정적), 다른 키 → 다�
 test("evict: 오래되고 안 듣는 큰 파일부터 제거, 보호 키, 최근 재생은 생존", async () => {
   const now = Date.now();
   const OLD = now - 90 * 86_400_000; // 90일 전
-  const ins = cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, ?, ?, ?)");
+  const ins = cacheDb.get().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, ?, ?)");
 
   // 생존해야 할 것들: 최근에 자주 재생
   for (let i = 0; i < 8; i++) {
-    ins.run(`keep${i}`, `/nx/keep${i}.opus`, 3_000_000, 9, now, now);
+    ins.run(`keep${i}`, 3_000_000, 9, now, now);
   }
   // 퇴거 1순위 후보: 90일 전 다운로드, 재생 0회, 60MB
-  ins.run("bad1", "/nx/bad1.opus", 60_000_000, 0, null, OLD);
-  ins.run("bad2", "/nx/bad2.opus", 55_000_000, 0, null, OLD);
+  ins.run("bad1", 60_000_000, 0, null, OLD);
+  ins.run("bad2", 55_000_000, 0, null, OLD);
   // 조건은 나쁘지만 보호(재생 중/사전 캐시) 중인 키
-  ins.run("protected1", "/nx/prot.opus", 60_000_000, 0, null, OLD);
+  ins.run("protected1", 60_000_000, 0, null, OLD);
   audioCache.protect("g-evict", "protected1");
 
   try {
@@ -90,8 +90,8 @@ test("evict: 오래되고 안 듣는 큰 파일부터 제거, 보호 키, 최근
 test("evict: 넘친 만큼, 목표선(상한의 90%)까지 삭제한다. 한 번에 삭제하는 수의 상한은 없다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
-  for (let i = 0; i < 120; i++) ins.run(`many${i}`, `/nx/many${i}.opus`, 1_000_000, Date.now() - i * 60_000);
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
+  for (let i = 0; i < 120; i++) ins.run(`many${i}`, 1_000_000, Date.now() - i * 60_000);
   const count = () => (conn.prepare("SELECT COUNT(*) AS n FROM audio_cache").get() as { n: number }).n;
 
   await withCacheLimits({ maxFiles: 20 }, () => audioCache.evict());
@@ -109,10 +109,10 @@ test("evict: 넘친 만큼, 목표선(상한의 90%)까지 삭제한다. 한 번
 test("evict: 저장된 세션의 곡은 조건이 나빠도 삭제하지 않는다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
   const OLD = Date.now() - 90 * 86_400_000;
-  ins.run("yt:sessvid0001", "/nx/sess.opus", 60_000_000, OLD); // 가장 지울 만한 곡
-  for (let i = 0; i < 5; i++) ins.run(`fresh${i}`, `/nx/fresh${i}.opus`, 1_000_000, Date.now());
+  ins.run("yt:sessvid0001", 60_000_000, OLD); // 가장 지울 만한 곡
+  for (let i = 0; i < 5; i++) ins.run(`fresh${i}`, 1_000_000, Date.now());
   sessions().append("g-evict", [{ title: "복원될 곡", pageUrl: "https://www.youtube.com/watch?v=sessvid0001", requestKey: "https://www.youtube.com/watch?v=sessvid0001", audioUrl: "https://www.youtube.com/watch?v=sessvid0001" }]);
   try {
     await withCacheLimits({ maxFiles: 3 }, () => audioCache.evict());
@@ -132,11 +132,11 @@ test("evict: 저장된 세션의 곡은 조건이 나빠도 삭제하지 않는�
 test("evict: 저장된 세션은 지금 곡과 대기열 앞부분(사전 캐시 범위)만 지킨다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
   const OLD = Date.now() - 90 * 86_400_000;
   const id = (i: number) => `qvid${String(i).padStart(7, "0")}`; // 11자 영상 ID
   const url = (i: number) => `https://www.youtube.com/watch?v=${id(i)}`;
-  for (let i = 0; i < 9; i++) ins.run(`yt:${id(i)}`, `/nx/${id(i)}.opus`, 1_000_000, OLD);
+  for (let i = 0; i < 9; i++) ins.run(`yt:${id(i)}`, 1_000_000, OLD);
   const tracks = Array.from({ length: 9 }, (_, i) => ({ title: `곡${i}`, pageUrl: url(i), requestKey: url(i), audioUrl: url(i) }));
   sessions().append("g-front", tracks);
   const from = sink.buffer.length;
@@ -163,7 +163,7 @@ test("evict: 저장된 세션은 지금 곡과 대기열 앞부분(사전 캐시
 test("evict: 삭제할 수 있는 곡이 없어도 결과 줄을 남긴다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES ('onlylive', 'cached', '/nx/onlylive.opus', 1000000, 0, NULL, 0)").run();
+  conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES ('onlylive', 'cached', 1000000, 0, NULL, 0)").run();
   audioCache.protect("g-evict", "onlylive");
   const from = sink.buffer.length;
   try {
@@ -179,16 +179,17 @@ test("evict: 삭제할 수 있는 곡이 없어도 결과 줄을 남긴다", asy
 test("evict: 응답 없는 파일은 기다리지 않고 행을 남기며, 이번 실행 동안 다시 삭제하지 않는다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
   const OLD = Date.now() - 90 * 86_400_000;
-  ins.run("stuck", "/nx/stuck.opus", 60_000_000, OLD); // 가장 먼저 지울 곡
-  for (let i = 0; i < 5; i++) ins.run(`ok${i}`, `/nx/ok${i}.opus`, 1_000_000, Date.now() - i * 60_000);
+  ins.run("stuck", 60_000_000, OLD); // 가장 먼저 지울 곡
+  for (let i = 0; i < 5; i++) ins.run(`ok${i}`, 1_000_000, Date.now() - i * 60_000);
   const calls: string[] = [];
+  const stuckFile = path.basename(audioCache.getFilePath("stuck"));
   audioCache._setRemoval({
     timeoutMs: 50,
     unlink: (target) => {
       calls.push(path.basename(target));
-      return target.endsWith("stuck.opus") ? new Promise(() => {}) : Promise.resolve();
+      return target.endsWith(stuckFile) ? new Promise(() => {}) : Promise.resolve();
     },
   });
   let ticks = 0;
@@ -210,7 +211,7 @@ test("evict: 응답 없는 파일은 기다리지 않고 행을 남기며, 이�
 
     calls.length = 0;
     await withCacheLimits({ maxFiles: 1 }, () => audioCache.evict());
-    assert.ok(!calls.includes("stuck.opus"), "같은 실행에서 다시 호출하지 않는다(삭제 하나가 스레드 풀 한 슬롯을 잡는다)");
+    assert.ok(!calls.includes(stuckFile), "같은 실행에서 다시 호출하지 않는다(삭제 하나가 스레드 풀 한 슬롯을 잡는다)");
     assert.deepEqual(left(), ["stuck"]);
   } finally {
     clearInterval(timer);
@@ -222,8 +223,8 @@ test("evict: 응답 없는 파일은 기다리지 않고 행을 남기며, 이�
 test("evictIfNeeded: 넘은 상한을 알리고, 겹쳐 호출해도 한 번만 돈다", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
-  for (let i = 0; i < 6; i++) ins.run(`n${i}`, `/nx/n${i}.opus`, 1_000_000, Date.now() - i * 60_000);
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
+  for (let i = 0; i < 6; i++) ins.run(`n${i}`, 1_000_000, Date.now() - i * 60_000);
   let unlinks = 0;
   audioCache._setRemoval({
     unlink: async () => {
@@ -246,17 +247,42 @@ test("evictIfNeeded: 넘은 상한을 알리고, 겹쳐 호출해도 한 번만 
   }
 });
 
+test("onStartup: 캐시 폴더째 다른 곳으로 옮겨도 파일과 행이 남는다", async () => {
+  const conn = cacheDb.get();
+  conn.prepare("DELETE FROM audio_cache").run();
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-moved-"));
+  const prevDir = audioCache.cacheDir();
+  const [before, after] = [path.join(base, "before"), path.join(base, "after")];
+  fs.mkdirSync(before);
+  audioCache._setCacheDir(before);
+  try {
+    fs.writeFileSync(audioCache.getFilePath("yt:moved000001"), "opus");
+    audioCache.recordDownloadStart("yt:moved000001", { title: "t" });
+    audioCache.recordDownloadComplete("yt:moved000001", 4, { title: "t" });
+    // 복사로 옮긴 경우: 옛 폴더도 남아 있다
+    fs.cpSync(before, after, { recursive: true });
+    audioCache._setCacheDir(after);
+    await audioCache.onStartup();
+    assert.equal(audioCache.lookupByAudioKey("yt:moved000001")?.status, "cached");
+    assert.ok(fs.existsSync(audioCache.getFilePath("yt:moved000001")), "모르는 파일로 보고 삭제하지 않는다");
+    assert.equal(audioCache.keyOfFile(audioCache.getFilePath("yt:moved000001")), "yt:moved000001");
+  } finally {
+    audioCache._setCacheDir(prevDir);
+    conn.prepare("DELETE FROM audio_cache").run();
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
 test("onStartup: 퇴거를 기다리지 않는다(복원이 막히지 않게)", async () => {
   const conn = cacheDb.get();
   conn.prepare("DELETE FROM audio_cache").run();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "musicbot-startup-"));
   const prevDir = audioCache.cacheDir();
   audioCache._setCacheDir(dir);
-  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, ?, 0, NULL, ?)");
+  const ins = conn.prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, play_count, last_played_at, downloaded_at) VALUES (?, 'cached', ?, 0, NULL, ?)");
   for (let i = 0; i < 3; i++) {
-    const file = path.join(dir, `s${i}.opus`);
-    fs.writeFileSync(file, "x");
-    ins.run(`s${i}`, file, 1, Date.now());
+    fs.writeFileSync(audioCache.getFilePath(`s${i}`), "x");
+    ins.run(`s${i}`, 1, Date.now());
   }
   // 첫 삭제는 풀어 줄 때까지 멈춘다
   let release = () => {};
@@ -395,7 +421,7 @@ async function runResetChecks() {
   guildTable.setDjRoles("keepme", ["role-keep"]);
 
   audioCache.recordDownloadStart("yt:reset1", { title: "t", duration: 10 });
-  audioCache.recordDownloadComplete("yt:reset1", audioCache.getFilePath("yt:reset1"), 1234, { title: "t" });
+  audioCache.recordDownloadComplete("yt:reset1", 1234, { title: "t" });
   trackLookup.recordTrackLookup({ requestKey: "https://y/reset1", pageUrl: "https://y/reset1", audioUrl: "https://www.youtube.com/watch?v=reset1", platform: "youtube", title: "t" });
   externalCaches.markAgeRestricted("reset1");
   sessions().append("g-reset", [{ title: "t", pageUrl: "https://y/reset1", requestKey: "https://y/reset1" }]);
@@ -417,7 +443,7 @@ function seedCached(key: string, bytes = 1000) {
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "x".repeat(bytes));
   audioCache.recordDownloadStart(key, { title: key });
-  audioCache.recordDownloadComplete(key, file, bytes, { title: key });
+  audioCache.recordDownloadComplete(key, bytes, { title: key });
   return file;
 }
 
@@ -458,7 +484,7 @@ test("초기화는 다운로드 중인 행과 임시 파일을 남겨, 다운로
       assert.equal(fs.existsSync(temp), true, "임시 파일은 고아가 아니다");
       assert.equal(fs.existsSync(`${temp}.part`), true, "그 부스러기도 다운로드 중이다");
       assert.equal(audioCache.lookupByAudioKey("yt:downloading")?.status, "downloading", "행이 남아야 끝날 때 고칠 곳이 있다");
-      audioCache.recordDownloadComplete("yt:downloading", audioCache.getFilePath("yt:downloading"), 10, { title: "t" });
+      audioCache.recordDownloadComplete("yt:downloading", 10, { title: "t" });
       assert.equal(audioCache._cacheCount(), 1, "완료가 행을 찾는다(크기 계산과 퇴거에서 빠지지 않는다)");
     } finally {
       audioCache.unprotectFile(temp);
@@ -554,21 +580,21 @@ test("removeCached: 쓰는 중, 다운로드 중, 바뀜, 없음은 삭제하지
 
 test("다운로드 완료는 다운로드한 오디오의 실제 길이를 요청 측 길이보다 우선 저장한다", () => {
   audioCache.recordDownloadStart("yt:dur1", { title: "곡", duration: 314 });
-  audioCache.recordDownloadComplete("yt:dur1", audioCache.getFilePath("yt:dur1"), 100, { title: "곡", duration: 314 }, { durationSec: 312 });
+  audioCache.recordDownloadComplete("yt:dur1", 100, { title: "곡", duration: 314 }, { durationSec: 312 });
   assert.equal(audioCache.lookupByAudioKey("yt:dur1")?.duration_sec, 312);
 });
 
 test("실제 길이를 모르면 요청 측 길이로 채운다", () => {
   audioCache.recordDownloadStart("yt:dur2", { title: "곡", duration: 200 });
-  audioCache.recordDownloadComplete("yt:dur2", audioCache.getFilePath("yt:dur2"), 100, { title: "곡", duration: 200 });
+  audioCache.recordDownloadComplete("yt:dur2", 100, { title: "곡", duration: 200 });
   assert.equal(audioCache.lookupByAudioKey("yt:dur2")?.duration_sec, 200);
 });
 
 test("같은 오디오를 다시 다운로드하면 앞선 요청이 남긴 길이를 실제 길이로 고친다", () => {
   audioCache.recordDownloadStart("yt:dur3", { title: "곡", duration: 314 });
-  audioCache.recordDownloadComplete("yt:dur3", audioCache.getFilePath("yt:dur3"), 100, { title: "곡", duration: 314 });
+  audioCache.recordDownloadComplete("yt:dur3", 100, { title: "곡", duration: 314 });
   audioCache.recordDownloadStart("yt:dur3", { title: "곡", duration: 314 });
-  audioCache.recordDownloadComplete("yt:dur3", audioCache.getFilePath("yt:dur3"), 100, { title: "곡", duration: 314 }, { durationSec: 312 });
+  audioCache.recordDownloadComplete("yt:dur3", 100, { title: "곡", duration: 314 }, { durationSec: 312 });
   assert.equal(audioCache.lookupByAudioKey("yt:dur3")?.duration_sec, 312);
 });
 
@@ -598,7 +624,7 @@ test("정리 잠금을 기다린 뒤 그만두면(go가 예외를 던짐, 대시
 });
 
 test("다운로드 기록 직후 닫혀도 예약된 캐시 정리가 DB를 다시 열지 않는다", async () => {
-  audioCache.recordDownloadComplete("yt:closed1", audioCache.getFilePath("yt:closed1"), 100, { title: "t" });
+  audioCache.recordDownloadComplete("yt:closed1", 100, { title: "t" });
   audioCache.close();
   stores.close();
   await new Promise((resolve) => setImmediate(resolve));

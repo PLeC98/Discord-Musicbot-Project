@@ -69,10 +69,11 @@ const fingerprintOf = (jpeg: Buffer) => crypto.createHash("sha1").update(jpeg).d
 /** 이 키의 지금 버전. 캐시 파일이 있으면 그 다운로드 시각(비었으면 파일 크기, 수정 시각), 없으면 원본 */
 function versionOf(audioKey: string): { version: string; file: string | null } {
   const row = audioCache.lookupByAudioKey(audioKey);
-  if (row?.status !== "cached" || !row.file_path) return { version: "source", file: null };
+  if (row?.status !== "cached") return { version: "source", file: null };
+  const file = audioCache.getFilePath(audioKey);
   try {
-    const stat = fs.statSync(row.file_path);
-    return { version: `file:${row.downloaded_at ?? `${stat.size}-${stat.mtimeMs}`}`, file: row.file_path };
+    const stat = fs.statSync(file);
+    return { version: `file:${row.downloaded_at ?? `${stat.size}-${stat.mtimeMs}`}`, file };
   } catch (error) {
     if (codeOf(error) !== "ENOENT") log.warn(L.track.embeddedArtCacheCheckFailed({ audioKey, error: messageOf(error) }));
     return { version: "source", file: null };

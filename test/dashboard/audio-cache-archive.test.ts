@@ -56,7 +56,7 @@ function seedFile(key: string, bytes: number, plays: number, lastPlayedAt: numbe
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, Buffer.alloc(bytes, key.length));
   audioCache.recordDownloadStart(key, { title: key });
-  audioCache.recordDownloadComplete(key, file, bytes, { title: key });
+  audioCache.recordDownloadComplete(key, bytes, { title: key });
   store.db().prepare("UPDATE audio_cache SET play_count = ?, last_played_at = ? WHERE audio_key = ?").run(plays, lastPlayedAt, key);
 }
 const ledger = (requestKey: string, audioUrl: string, title: string, verified = false) => trackLookup.recordTrackLookup({ requestKey, pageUrl: requestKey, audioUrl, platform: "youtube", title }, { verified });
@@ -133,7 +133,7 @@ test("되돌리기: 비운 캐시에 파일, 재생 기록, 링크 데이터, �
   assert.equal(status, 200);
   assert.deepEqual(json.added, { "audio-age": 1, "audio-files": 1, "audio-ledger": 1, "audio-pins": 1, "audio-sponsorblock": 1 });
   const row = audioCache.lookupByAudioKey("yt:aaaaaaaaaa1")!;
-  assert.deepEqual([row.status, row.file_path, row.file_size_bytes, row.play_count, row.last_played_at], ["cached", audioCache.getFilePath("yt:aaaaaaaaaa1"), 300, 4, 5000]);
+  assert.deepEqual([row.status, row.file_size_bytes, row.play_count, row.last_played_at], ["cached", 300, 4, 5000]);
   assert.equal(fs.statSync(audioCache.getFilePath("yt:aaaaaaaaaa1")).size, 300);
   assert.equal(trackLookup.getAudioUrl(yt("aaaaaaaaaa1")), yt("aaaaaaaaaa1"));
   assert.deepEqual(pinnedSources.getPin("https://open.spotify.com/track/p"), { requestKey: "https://open.spotify.com/track/p", audioUrl: "https://soundcloud.com/a/b", pinnedAt: 77 });

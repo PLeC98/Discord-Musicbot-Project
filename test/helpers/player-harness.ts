@@ -504,7 +504,7 @@ function writeCacheFile(key: string, bytes = "opus") {
 function seedCache(key: string, track: QueuedTrack, { durationSec = 200 } = {}) {
   const file = writeCacheFile(key);
   audioCache.recordDownloadStart(key, track);
-  audioCache.recordDownloadComplete(key, file, fs.statSync(file).size, track, { durationSec });
+  audioCache.recordDownloadComplete(key, fs.statSync(file).size, track, { durationSec });
   return file;
 }
 

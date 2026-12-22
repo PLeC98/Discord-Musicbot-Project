@@ -154,7 +154,7 @@ async function ensureNotEmpty(tempPath: string) {
 function record(audioKey: string, filepath: string, track: DownloadTrack, { verifiedTitle, audioDurationSec, audioVersion }: Fetched) {
   try {
     const { size } = fsSync.statSync(filepath);
-    audioCache.recordDownloadComplete(audioKey, filepath, size, track, { durationSec: audioDurationSec, audioVersion });
+    audioCache.recordDownloadComplete(audioKey, size, track, { durationSec: audioDurationSec, audioVersion });
     trackLookup.recordTrackLookup(track, { verified: !!verifiedTitle && track.platform === "youtube" });
   } catch (error) {
     log.warn(L.track.cacheRecordFailed({ title: logTitle(track.title), error: error instanceof Error ? error.message : String(error) }));

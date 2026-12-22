@@ -34,7 +34,6 @@ const SIZE_REF_BYTES = 50 * 1024 * 1024;
 type AudioRow = {
   audio_key: string;
   status: "downloading" | "cached" | "error";
-  file_path: string | null;
   file_size_bytes: number | null;
   duration_sec: number | null;
   title: string | null;
@@ -262,8 +261,8 @@ function lookupByAudioKey(audioKey: string): AudioRow | null {
 
 /** 다운로드를 마친 캐시 파일의 오디오 키(다시 찾아 다른 음원으로 바뀌었을 수 있다). 모르면 null */
 function keyOfFile(filePath: string): string | null {
-  const row = conn().prepare("SELECT audio_key FROM audio_cache WHERE status = 'cached' AND file_path = ?").get(filePath) as Pick<AudioRow, "audio_key"> | undefined;
-  return row?.audio_key ?? null;
+  const rows = conn().prepare("SELECT audio_key FROM audio_cache WHERE status = 'cached'").all() as Array<Pick<AudioRow, "audio_key">>;
+  return rows.find((row) => getFilePath(row.audio_key) === filePath)?.audio_key ?? null;
 }
 
 /** 캐시 파일 기록 전부(캐시 DB 화면의 읽기) */
@@ -296,14 +295,13 @@ function onCached(listener: (audioKey: string) => void): () => void {
 
 // durationSec: 다운로드한 오디오의 실제 길이. 모를 때만 track.duration(요청 쪽 메타데이터)으로 채운다
 // audioVersion: 다운로드한 음원의 버전(media/audio-version). 모르면 null
-function recordDownloadComplete(audioKey: string, filePath: string, fileSizeBytes: number, track: TrackMeta | null | undefined, { durationSec = null, audioVersion = null }: { durationSec?: number | null; audioVersion?: string | null } = {}) {
+function recordDownloadComplete(audioKey: string, fileSizeBytes: number, track: TrackMeta | null | undefined, { durationSec = null, audioVersion = null }: { durationSec?: number | null; audioVersion?: string | null } = {}) {
   const now = Date.now();
   conn()
     .prepare(
       `
           UPDATE audio_cache SET
               status              = 'cached',
-              file_path           = ?,
               file_size_bytes     = ?,
               title               = COALESCE(?, title),
               channel             = COALESCE(?, channel),
@@ -314,7 +312,7 @@ function recordDownloadComplete(audioKey: string, filePath: string, fileSizeByte
           WHERE audio_key = ?
       `,
     )
-    .run(filePath, fileSizeBytes, track?.title || null, track?.artist || null, durationSec || track?.duration || null, audioVersion, audioVersion ? now : null, now, audioKey);
+    .run(fileSizeBytes, track?.title || null, track?.artist || null, durationSec || track?.duration || null, audioVersion, audioVersion ? now : null, now, audioKey);
 
   for (const listener of cachedListeners) {
     try {
@@ -375,12 +373,11 @@ async function onStartup() {
   if (resetCount > 0) log.info(L.cache.interruptedDownloadsCleared({ count: resetCount }));
 
   // 다운로드를 마친 행의 파일이 디스크에 남아 있는지 본다
-  const cachedRows = conn().prepare("SELECT audio_key, file_path FROM audio_cache WHERE status = 'cached'").all() as Array<Pick<AudioRow, "audio_key" | "file_path">>;
+  const cachedRows = conn().prepare("SELECT audio_key FROM audio_cache WHERE status = 'cached'").all() as Array<Pick<AudioRow, "audio_key">>;
   let orphanDbCount = 0;
   for (const row of cachedRows) {
-    const fp = row.file_path || getFilePath(row.audio_key);
-    if (!fs.existsSync(fp)) {
-      conn().prepare("UPDATE audio_cache SET status = 'error', file_path = NULL WHERE audio_key = ?").run(row.audio_key);
+    if (!fs.existsSync(getFilePath(row.audio_key))) {
+      conn().prepare("UPDATE audio_cache SET status = 'error' WHERE audio_key = ?").run(row.audio_key);
       orphanDbCount++;
     }
   }
@@ -455,8 +452,7 @@ async function resetLocked(parts: readonly AudioCachePart[]): Promise<ResetResul
 // 캐시 파일을 모두 삭제한다. 남긴 것(재생 중, 대기열 앞, 삭제하지 못한 것)의 키는 행을 남기려고 반환한다
 async function removeAllFiles() {
   // 파일을 먼저 삭제하고, 남긴 것의 행은 남긴다. 행만 삭제하고 파일을 남기면 DB가 모르는 파일이 된다.
-  const rows = conn().prepare("SELECT audio_key, file_path, status FROM audio_cache").all() as Array<Pick<AudioRow, "audio_key" | "file_path" | "status">>;
-  const pathOf = (row: Pick<AudioRow, "audio_key" | "file_path">) => path.resolve(row.file_path || getFilePath(row.audio_key));
+  const rows = conn().prepare("SELECT audio_key, status FROM audio_cache").all() as Array<Pick<AudioRow, "audio_key" | "status">>;
   const guarded = guardedKeys();
   const keptKeys = new Set<string>();
   const keptPaths = new Set<string>([...downloadingFiles]);
@@ -472,7 +468,7 @@ async function removeAllFiles() {
   };
 
   for (const row of rows) {
-    const target = pathOf(row);
+    const target = path.resolve(getFilePath(row.audio_key));
     // 다운로드 중인 행은 파일과 함께 남긴다(행은 wipeTables가 남긴다)
     if (row.status === "downloading" || downloadingFiles.has(target)) {
       keptPaths.add(target);
@@ -502,9 +498,9 @@ async function cleanOrphanFiles() {
 
   const dbPaths = new Set(
     conn()
-      .prepare("SELECT file_path FROM audio_cache WHERE status = 'cached' AND file_path IS NOT NULL")
+      .prepare("SELECT audio_key FROM audio_cache WHERE status = 'cached'")
       .all()
-      .map((r) => path.resolve((r as { file_path: string }).file_path)),
+      .map((r) => path.resolve(getFilePath((r as Pick<AudioRow, "audio_key">).audio_key))),
   );
 
   // 지키는 파일: 저장된 세션의 곡, 틀고 있거나 미리 다운로드한 곡
@@ -577,14 +573,14 @@ function adoptFile(row: AdoptRow, tempPath: string): Promise<boolean> {
       await fs.promises.rename(tempPath, filePath);
       conn()
         .prepare(
-          `INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, duration_sec, title, channel, audio_version, version_checked_at, play_count, last_played_at, downloaded_at, created_at)
-           VALUES (@key, 'cached', @path, @size, @duration, @title, @channel, @version, @checked, @plays, @last, @downloaded, @now)
-           ON CONFLICT(audio_key) DO UPDATE SET status = 'cached', file_path = excluded.file_path, file_size_bytes = excluded.file_size_bytes, duration_sec = excluded.duration_sec,
+          `INSERT INTO audio_cache (audio_key, status, file_size_bytes, duration_sec, title, channel, audio_version, version_checked_at, play_count, last_played_at, downloaded_at, created_at)
+           VALUES (@key, 'cached', @size, @duration, @title, @channel, @version, @checked, @plays, @last, @downloaded, @now)
+           ON CONFLICT(audio_key) DO UPDATE SET status = 'cached', file_size_bytes = excluded.file_size_bytes, duration_sec = excluded.duration_sec,
                title = excluded.title, channel = excluded.channel, audio_version = excluded.audio_version, version_checked_at = excluded.version_checked_at, play_count = MAX(audio_cache.play_count, excluded.play_count),
                last_played_at = MAX(COALESCE(audio_cache.last_played_at, 0), COALESCE(excluded.last_played_at, 0)), downloaded_at = excluded.downloaded_at`,
         )
         // 버전을 본 때는 그 파일을 받은 때(다운로드할 때 같은 응답에서 적었다)
-        .run({ key: row.audioKey, path: filePath, size: fs.statSync(filePath).size, duration: row.durationSec, title: row.title, channel: row.channel, version: row.audioVersion, checked: row.audioVersion ? (row.downloadedAt ?? Date.now()) : null, plays: row.plays, last: row.lastPlayedAt, downloaded: row.downloadedAt ?? Date.now(), now: Date.now() });
+        .run({ key: row.audioKey, size: fs.statSync(filePath).size, duration: row.durationSec, title: row.title, channel: row.channel, version: row.audioVersion, checked: row.audioVersion ? (row.downloadedAt ?? Date.now()) : null, plays: row.plays, last: row.lastPlayedAt, downloaded: row.downloadedAt ?? Date.now(), now: Date.now() });
     } finally {
       unprotectFile(filePath);
     }
@@ -703,7 +699,7 @@ function deleteRow(audioKey: string) {
 async function evictOne(row: AudioRow): Promise<"gone" | "protected" | "downloading" | "failed" | "closed"> {
   // 삭제하는 사이 재생, 예열이 이 곡을 지키게 됐거나 다시 다운로드하기 시작했을 수 있다
   if (liveKeys().has(row.audio_key)) return "protected";
-  const filePath = row.file_path || getFilePath(row.audio_key);
+  const filePath = getFilePath(row.audio_key);
   if (downloadingNow(row.audio_key, filePath)) return "downloading";
   if (!(await removeFile(filePath))) return "failed";
   if (!cacheDb.isOpen()) return "closed"; // 끄는 중
@@ -781,7 +777,7 @@ function removeCached(audioKey: string, expect?: number | null, go?: () => void)
     const row = lookupByAudioKey(audioKey);
     if (!row) return { ok: false, code: "gone" };
     if (expect !== undefined && row.downloaded_at !== expect) return { ok: false, code: "changed", current: row.downloaded_at };
-    const filePath = row.file_path || getFilePath(audioKey);
+    const filePath = getFilePath(audioKey);
     if (downloadingNow(audioKey, filePath)) return { ok: false, code: "downloading" };
     const use = useOf(audioKey);
     if (use) return { ok: false, code: "in-use", where: use };

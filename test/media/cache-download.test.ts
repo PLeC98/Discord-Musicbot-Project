@@ -272,7 +272,7 @@ test("다른 쪽이 먼저 받아 둔 파일이면 버린 쪽의 버전으로 �
     // 다운로드하는 사이 다른 쪽이 같은 파일을 올리고 기록했다
     fs.writeFileSync(file, "theirs");
     audioCache.recordDownloadStart("yt:dupdupdup01", track);
-    audioCache.recordDownloadComplete("yt:dupdupdup01", file, 6, track, { audioVersion: "lmt:theirs" });
+    audioCache.recordDownloadComplete("yt:dupdupdup01", 6, track, { audioVersion: "lmt:theirs" });
   };
 
   await downloader().downloadTrack(track);

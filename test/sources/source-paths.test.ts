@@ -274,7 +274,7 @@ test("캐시 지름길: 캐시 파일이 있는 곡은 조회 없이 링크 데�
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "x");
   audioCache.recordDownloadStart("yt:ccccccccccc", { title: "t" });
-  audioCache.recordDownloadComplete("yt:ccccccccccc", file, 1, { title: "t" }, { durationSec: 99 });
+  audioCache.recordDownloadComplete("yt:ccccccccccc", 1, { title: "t" }, { durationSec: 99 });
   trackLookup.recordTrackLookup({ requestKey: url, pageUrl: url, audioUrl: "https://www.youtube.com/watch?v=ccccccccccc", platform: "youtube", title: "장부 제목", artist: "장부 가수" });
   const noLookup = { youtube: { ...youtubeSource, getInfo: async () => assert.fail("조회하면 안 된다") } };
 
@@ -300,7 +300,7 @@ test("캐시 지름길: 캐시 파일이 있는 곡은 조회 없이 링크 데�
   const setFile = audioCache.getFilePath("sc:a/sets/b");
   fs.writeFileSync(setFile, "x");
   audioCache.recordDownloadStart("sc:a/sets/b", { title: "t" });
-  audioCache.recordDownloadComplete("sc:a/sets/b", setFile, 1, { title: "t" }, { durationSec: 194 });
+  audioCache.recordDownloadComplete("sc:a/sets/b", 1, { title: "t" }, { durationSec: 194 });
   trackLookup.recordTrackLookup({ requestKey: setUrl, pageUrl: setUrl, audioUrl: setUrl, platform: "soundcloud", title: "세트를 한 곡으로" });
   scAsked.length = 0;
   const set = await lookup.resolveQuery(setUrl, undefined, undefined, { soundcloud: soundcloud("set") });
@@ -313,7 +313,7 @@ test("캐시 지름길: 직접 링크는 음원이 요청 그대로인 행만 �
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "x");
     audioCache.recordDownloadStart(key, { title: "t" });
-    audioCache.recordDownloadComplete(key, file, 1, { title: "t" }, { durationSec: 42 });
+    audioCache.recordDownloadComplete(key, 1, { title: "t" }, { durationSec: 42 });
   };
   const opened: string[] = [];
   const direct = {

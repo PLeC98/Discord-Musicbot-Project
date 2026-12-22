@@ -41,7 +41,7 @@ function seedTrack(key: string, title: string) {
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "오디오");
   audioCache.recordDownloadStart(key, track);
-  audioCache.recordDownloadComplete(key, file, fs.statSync(file).size, track, { durationSec: 100 });
+  audioCache.recordDownloadComplete(key, fs.statSync(file).size, track, { durationSec: 100 });
   trackLookup.recordTrackLookup(track);
   return { track, file };
 }

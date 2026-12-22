@@ -1940,7 +1940,7 @@ test("다운로드 전에 길이를 몰랐던 곡(직접 링크)은 동시에 �
         // 진짜 다운로드처럼 캐시에 잰 길이를 적고 표시를 채운다
         const key = `dl:${md5("https://files.test/len.mp3")}`;
         const file = h.writeCacheFile(key);
-        audioCache.recordDownloadComplete(key, file, 4, t, { durationSec: 123.4 });
+        audioCache.recordDownloadComplete(key, 4, t, { durationSec: 123.4 });
         Object.assign(t, { duration: 123.4, durationSource: "measured" });
         done(file);
       };

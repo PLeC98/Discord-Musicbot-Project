@@ -26,7 +26,7 @@ function seedFile(key: string, bytes: number) {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "x".repeat(bytes));
-  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_path, file_size_bytes, downloaded_at, created_at) VALUES (?, 'cached', ?, ?, 1, 0)").run(key, file, bytes);
+  store.db().prepare("INSERT INTO audio_cache (audio_key, status, file_size_bytes, downloaded_at, created_at) VALUES (?, 'cached', ?, 1, 0)").run(key, bytes);
   return file;
 }
 

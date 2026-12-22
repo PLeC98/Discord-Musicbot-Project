@@ -22,7 +22,7 @@ function cached(key: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "opus");
   audioCache.recordDownloadStart(key, { title: key, duration: 180 });
-  audioCache.recordDownloadComplete(key, file, 4, { title: key }, { durationSec: 180 });
+  audioCache.recordDownloadComplete(key, 4, { title: key }, { durationSec: 180 });
   return file;
 }
 

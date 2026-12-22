@@ -46,7 +46,7 @@ async function seed(key: string, seconds: number) {
   const made = await runFfmpeg(["-v", "error", "-y", "-f", "lavfi", "-i", `sine=frequency=440:duration=${seconds}`, "-c:a", "libopus", "-b:a", "64k", "-f", "ogg", file]);
   assert.equal(made.code, 0, made.stderr);
   audioCache.recordDownloadStart(key, { title: key });
-  audioCache.recordDownloadComplete(key, file, fs.statSync(file).size, { title: key });
+  audioCache.recordDownloadComplete(key, fs.statSync(file).size, { title: key });
   store.db().prepare("UPDATE audio_cache SET duration_sec = ? WHERE audio_key = ?").run(seconds, key);
 }
 
@@ -69,7 +69,7 @@ function cachedRow(key: string) {
   const file = audioCache.getFilePath(key);
   fs.writeFileSync(file, "");
   audioCache.recordDownloadStart(key, { title: key });
-  audioCache.recordDownloadComplete(key, file, 1, { title: key });
+  audioCache.recordDownloadComplete(key, 1, { title: key });
 }
 
 test("가수 줄은 다른 줄이 쓰지 않은 곡을 받고, 1위 곡의 재생 항목은 1위 곡 줄에만 간다", () => {

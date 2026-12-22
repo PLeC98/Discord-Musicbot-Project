@@ -41,7 +41,7 @@ function seed(key: string, track: audioCache.TrackMeta) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, "opus");
   audioCache.recordDownloadStart(key, track);
-  audioCache.recordDownloadComplete(key, file, 4, track, { durationSec: 90 });
+  audioCache.recordDownloadComplete(key, 4, track, { durationSec: 90 });
   return file;
 }
 

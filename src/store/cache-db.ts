@@ -14,7 +14,7 @@ import { L } from "../infra/log/text.ts";
 const cacheDb = new DbFile({
   label: L.core.cacheDbLabel(),
   fileName: "cache.db",
-  version: 8,
+  version: 9,
   synchronous: "NORMAL",
   onMismatch: { lost: L.core.cacheDbLost() },
   createTables,
@@ -23,11 +23,11 @@ const cacheDb = new DbFile({
 function createTables(db: Db) {
   db.exec(`
             -- 캐시 파일 하나. 키는 audioKeyOf(음원 주소)다(yt:<id>, sc:<경로>, dl:<md5>).
+            -- 파일 경로는 저장하지 않는다. 사용할 때 키로 계산한다(audio-cache의 getFilePath). 저장하면 봇 폴더를 옮겼을 때 경로가 어긋난다
             -- audio_version: 원본의 버전(유튜브 lmt, 직접 링크 ETag 등). 같은 주소에서 음원이 바뀐 것을 알아볼 값
             CREATE TABLE IF NOT EXISTS audio_cache (
                 audio_key           TEXT PRIMARY KEY,
                 status              TEXT NOT NULL DEFAULT 'downloading',
-                file_path           TEXT,
                 file_size_bytes     INTEGER,
                 duration_sec        REAL,
                 title               TEXT,

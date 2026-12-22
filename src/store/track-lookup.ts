@@ -37,9 +37,9 @@ function resolveFromCache(requestKey: string): CacheHit {
   const cached = audioKey && audioCache.lookupByAudioKey(audioKey);
   if (!row || !audioKey || !cached || cached.status !== "cached") return { hit: false };
 
-  const filePath = cached.file_path || audioCache.getFilePath(audioKey);
+  const filePath = audioCache.getFilePath(audioKey);
   if (!fs.existsSync(filePath)) {
-    conn().prepare(`UPDATE audio_cache SET status = 'error', file_path = NULL WHERE audio_key = ?`).run(audioKey);
+    conn().prepare(`UPDATE audio_cache SET status = 'error' WHERE audio_key = ?`).run(audioKey);
     return { hit: false };
   }
 
