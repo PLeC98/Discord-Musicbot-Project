@@ -94,7 +94,7 @@ import { trackUnsaved } from "../composables/unsaved.ts";
 import { attach, draft, labelOf, loaded, namesOf, pending, saved, tunableShown } from "../composables/tunables.ts";
 import { OWN_CARD_GROUPS, TUNABLES, tunable, tunableValue, type Tunable, type TunableBox, type TunableGroup } from "../../../src/rules/tunables.ts";
 import { NO_CATEGORIES, SKIP_CATEGORIES } from "../../../src/rules/sponsor-categories.ts";
-import { availableLanguages } from "../../../src/rules/languages.ts";
+import { languages } from "../composables/screen-language.ts";
 import { COOKIE_BROWSERS, COOKIE_BROWSER_NAMES } from "../../../src/rules/cookie-browsers.ts";
 import type { Option } from "../utils/options.ts";
 import { LEVEL_CHIPS } from "../utils/log-style.ts";
@@ -122,8 +122,8 @@ const choices = computed<Partial<Record<string, { def: string; options: Option[]
 // 도구 카드가 버튼으로 고치는 값, 자기 카드가 그리는 그룹은 여기서 그리지 않는다
 const mine = computed(() => TUNABLES.filter((one) => !one.card && !OWN_CARD_GROUPS.has(one.group) && props.groups.includes(one.group)));
 const keys = computed(() => mine.value.map((one) => one.key));
-// 쓸 수 있는 언어(저장한 테스트 언어 스위치를 따른다). 하나뿐이면 언어 필드를 표시하지 않는다
-const languageOptions = computed(() => availableLanguages().map((one) => ({ value: one.tag, label: one.name })));
+// 봇이 알려 준 언어 목록. 하나뿐이면 언어 필드를 표시하지 않는다(tunableShown)
+const languageOptions = computed(() => languages.value.map((one) => ({ value: one.tag, label: one.name })));
 const pickLanguage = (one: Tunable, tag: string) => (draft.value[one.key] = tag === one.def ? "" : tag);
 const byGroup = (group: TunableGroup) => mine.value.filter((one) => one.group === group && tunableShown(one));
 // 박스 밖의 항목, 이 카드에 보이는 박스, 박스 안의 항목

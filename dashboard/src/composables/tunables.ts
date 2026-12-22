@@ -9,7 +9,7 @@ import axios from "axios";
 import { addSaveTarget } from "./save-targets.ts";
 import { notifyDone, notifyProblem } from "./toasts.ts";
 import { GROUP_TAB, RESTART_KEYS, TUNABLES, TUNABLE_KEYS, tunable, tunableValue, type Tunable } from "../../../src/rules/tunables.ts";
-import { availableLanguages } from "../../../src/rules/languages.ts";
+import { canChoose as canChooseLanguage } from "./screen-language.ts";
 import { showAdvanced } from "./advanced-settings.ts";
 import { tuneKeyOf } from "../../../src/rules/rule-problem.ts";
 import { problemRules } from "../utils/problem.ts";
@@ -49,7 +49,7 @@ const changedKey = (key: string) => tunableValue(key, draft.value[key] ?? "") !=
  */
 export function tunableShown(one: Tunable): boolean {
   const changed = changedKey(one.key);
-  if (one.kind === "language" && availableLanguages().length <= 1 && !changed) return false;
+  if (one.kind === "language" && !canChooseLanguage.value && !changed) return false;
   return !one.advanced || showAdvanced.value || changed || pending.value.includes(one.key);
 }
 const saving = ref(false);
