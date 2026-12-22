@@ -59,9 +59,10 @@ test("문구가 128자를 넘으면 걸린다", () => {
   assert.match(validateStatus({ messages: ["가".repeat(129)] }).join(" "), /128자/);
 });
 
-test("interval은 10초 미만일 수 없다", () => {
+test("interval은 10초보다 짧거나 하루보다 길 수 없다", () => {
   assert.match(validateStatus({ ...ok, interval: 5 }).join(" "), /10초 이상/);
-  assert.deepEqual(validateStatus({ ...ok, interval: 10 }), []);
+  assert.match(validateStatus({ ...ok, interval: 86_401 }).join(" "), /86400초 이하/);
+  for (const interval of [10, 86_400]) assert.deepEqual(validateStatus({ ...ok, interval }), []);
 });
 
 test("날짜, 시간은 두 자리로 적어야 한다", () => {
@@ -96,7 +97,7 @@ test("처음 읽을 때 틀렸으면 문제를 한 줄씩 알리고 활동 문�
   useDocument("status", { interval: 1, messages: [""] });
   assert.deepEqual(statusConfig.status(), { messages: [] });
   const said = sink.buffer.slice(from).find((e) => e.level === "error");
-  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")), said?.text);
+  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상 86400초 이하여야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")), said?.text);
 });
 
 test("돌던 중에 틀리면 예외를 던지지 않고 직전에 맞던 설정으로 돈다. 고치면 새 설정이 들어간다", () => {

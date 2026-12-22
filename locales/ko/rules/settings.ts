@@ -70,7 +70,7 @@ const status = {
   "status-name-empty": () => "일정 이름이 비어 있어요",
   "status-name-numeric": (p) => `"${p.name}": 숫자만으로 된 이름은 순서가 어긋나요. "${p.name}년"처럼 글자를 붙여 주세요`,
   "status-enabled": () => "상태 문구 켜기: true 또는 false여야 해요",
-  "status-interval": (p) => `문구 변경 주기는 ${p.min}초 이상이어야 해요`,
+  "status-interval": (p) => `문구 변경 주기는 ${p.min}초 이상 ${p.max}초 이하여야 해요`,
 } satisfies Partial<RuleSentences>;
 
 // 범위를 보는 AI 설정의 화면 이름. 끝이 Ms인 것은 화면에서 초로 입력한다

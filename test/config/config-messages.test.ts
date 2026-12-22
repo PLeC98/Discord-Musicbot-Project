@@ -167,7 +167,7 @@ const STATUSES: Case[] = [
       enabled: 1,
       interval: 5,
     },
-    ["상태 문구 켜기: true 또는 false여야 해요", "문구 변경 주기는 10초 이상이어야 해요"],
+    ["상태 문구 켜기: true 또는 false여야 해요", "문구 변경 주기는 10초 이상 86400초 이하여야 해요"],
   ],
   [
     "문구 모양",
@@ -404,7 +404,7 @@ test("장르 문서가 검사에 걸리면 알리고 빈 장르로 돈다. 문�
 
 test("상태 문서도 처음부터 검사에 걸리면 알리고 문구 없이 돈다. 문구는 장르와 같은 모양으로 한 줄씩", () => {
   useDocument("status", { interval: 5, messages: [""] });
-  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")));
+  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상 86400초 이하여야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")));
 });
 
 test("AI 문서는 검사에 걸리면 끈 채로 반환한다", () => {
