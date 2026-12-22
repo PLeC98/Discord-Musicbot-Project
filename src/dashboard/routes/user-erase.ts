@@ -18,6 +18,7 @@ import { codeOf } from "../../rules/error-kind.ts";
 import config from "../../config/index.ts";
 import { TOMBSTONE_MS } from "../../store/account-erasures.ts";
 import logger from "../../infra/log/logger.ts";
+import { hasLogFiles } from "../../infra/log/file.ts";
 import { L } from "../../infra/log/text.ts";
 import { ACCOUNT_COPY_LIMIT_MS } from "../../store/snapshots.ts";
 import { ERASURE_MONTHS } from "../../infra/log/audit.ts";
@@ -50,8 +51,8 @@ userEraseRouter.post("/lookup", async (req, res) => {
   const { userId } = body.value;
   auditSubjects(res, [userId]);
   const sessions = tokenStoreOf(req)?.sessionsOf(userId).length ?? 0;
-  const { fileEnabled, maxAgeDays, auditDays } = config.logging;
-  const retention = { logFile: fileEnabled, logDays: maxAgeDays > 0 ? maxAgeDays : null, auditDays, copyDays: ACCOUNT_COPY_LIMIT_MS / DAY_MS, tombstoneDays: TOMBSTONE_MS / DAY_MS, erasureMonths: ERASURE_MONTHS };
+  const { fileEnabled, file, maxAgeDays, auditDays } = config.logging;
+  const retention = { logFile: fileEnabled || hasLogFiles(file), logDays: maxAgeDays > 0 ? maxAgeDays : null, auditDays, copyDays: ACCOUNT_COPY_LIMIT_MS / DAY_MS, tombstoneDays: TOMBSTONE_MS / DAY_MS, erasureMonths: ERASURE_MONTHS };
   res.json({ userId, ...(await lookupUser(req, userId)), ...accountSummary(userId), sessions, retention } satisfies UserEraseTarget);
 });
 

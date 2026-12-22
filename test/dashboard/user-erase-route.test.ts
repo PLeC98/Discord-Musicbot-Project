@@ -10,6 +10,7 @@ process.env.OWNER_ID = "100000000000000001";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import express from "express";
 
@@ -23,6 +24,7 @@ const accountErasures = await import("../../src/store/account-erasures.ts");
 const { listeningDb } = await import("../../src/store/listening-db.ts");
 const audit = await import("../../src/infra/log/audit.ts");
 const { _useKey } = await import("../../src/store/secrets.ts");
+const { default: config } = await import("../../src/config/index.ts");
 const { RESTJSONErrorCodes } = await import("discord.js");
 
 const OWNER = "100000000000000001";
@@ -93,6 +95,21 @@ test("형식이 틀린 id 는 user-id-invalid, 운영자가 아니면 막힌다"
     assert.equal((await post("erase", { userId: FOUND })).status, 403);
   } finally {
     sessionUser = { id: OWNER, username: "운영자" };
+  }
+});
+
+test("진단 로그 안내: 파일 로그를 껐어도 이전에 쓴 파일이 남아 있으면 알린다", async () => {
+  const { file, fileEnabled } = config.logging;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "erase-logs-"));
+  Object.assign(config.logging, { file: path.join(dir, "bot.log"), fileEnabled: false });
+  const told = async () => ((await post("lookup", { userId: FOUND })).json.retention as { logFile: boolean }).logFile;
+  try {
+    assert.equal(await told(), false);
+    fs.writeFileSync(path.join(dir, "bot-2026-12-01T09-00-00.000.log"), "x\n");
+    assert.equal(await told(), true);
+  } finally {
+    Object.assign(config.logging, { file, fileEnabled });
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

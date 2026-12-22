@@ -86,11 +86,13 @@ test("운영자가 아니면 막힌다", async () => {
   }
 });
 
-test("파일 로그를 끄면 목록이 비고 읽기는 없음", async () => {
+test("파일 로그를 껐어도 남아 있는 파일은 목록에 나오고 읽힌다", async () => {
   config.logging.fileEnabled = false;
   try {
-    assert.deepEqual(await (await fetch(`${base}/files`)).json(), { enabled: false, files: [] });
-    assert.equal((await fetch(`${base}/file?name=bot.log`)).status, 404);
+    const list = (await (await fetch(`${base}/files`)).json()) as { enabled: boolean; files: { name: string }[] };
+    assert.equal(list.enabled, false);
+    assert.ok(list.files.some((one) => one.name === "bot.log"));
+    assert.equal((await fetch(`${base}/file?name=bot.log`)).status, 200);
   } finally {
     config.logging.fileEnabled = true;
   }
