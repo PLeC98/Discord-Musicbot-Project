@@ -39,11 +39,12 @@ type Splicer = InstanceType<typeof AudioSplicer>;
 type FfmpegChild = { stdout: Readable; stderr: Readable; stdin: Writable; kill(signal?: NodeJS.Signals): boolean; once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown };
 // startedAtMs: 내보내기 시작하는 곡 안의 위치(세그먼트 스트림은 그 위치를 포함한 세그먼트부터, 청크 스트림은 위치 앞의 키프레임부터 받는다. 나머지는 ffmpeg의 -ss). describe: 끊겼을 때 남길 입력 상태.
 // clock: ffmpeg가 매기는 시각과 startedAtMs의 관계(rules/seek-index의 Clock). 없으면 stream.
-// bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(동시에 다운로드해도 된다). live: 직접 링크가 라이브다. resumable: 끊기면 이을 수 있다(media/direct-input)
+// bounded: 직접 링크가 끝이 있고 크기, 길이를 안다(동시에 다운로드해도 된다). live: 직접 링크가 라이브다. endless: 끝이 없는 방송이다. resumable: 끊기면 이을 수 있다(media/direct-input)
 type OpenedStream = Readable & {
   headers?: Record<string, unknown>;
   bounded?: boolean;
   live?: boolean;
+  endless?: boolean;
   resumable?: Resumable;
   stats?(): { requests: number; received: number; totalBytes: number; idleMs: number | null; expiresInS: number | null; resuming?: boolean; startByte?: number; endByte?: number };
   startedAtMs?: number;
@@ -600,6 +601,8 @@ function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream
   audioStream.pipe(ffmpeg.stdin);
   // 캐시로 넘겨주기로 한 청크 스트림은 받은 데까지만 내보내고 끝난다. 전체 크기를 아는 스트림만 구분할 수 있다
   audioStream.once("end", () => {
+    // 라디오 응답은 길이가 없어 연결이 끊겨도 Node가 정상 종료로 알린다. 다시 열어 봐야 방송이 끝났는지 안다
+    if (audioStream.endless) health.mark(L.player.inputRadioClosed());
     const st = audioStream.stats?.();
     if (st && st.received < (st.endByte ?? st.totalBytes)) health.mark(L.player.inputEndedShort({ receivedBytes: st.received, totalBytes: st.endByte ?? st.totalBytes }));
   });

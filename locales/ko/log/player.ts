@@ -266,6 +266,7 @@ const player = {
   streamReconnected: ({ track, attempts, seconds }: { track: string; attempts: number; seconds: string }) => `스트림 재연결: ${track} | 재시도 ${attempts}회, ${seconds}초`,
   inputStreamError: ({ error }: { error: string }) => `입력 스트림 오류: ${error}`,
   inputEndedShort: ({ receivedBytes, totalBytes }: { receivedBytes: number; totalBytes: number }) => `입력 스트림이 덜 받고 끝남 (${receivedBytes}/${totalBytes}B)`,
+  inputRadioClosed: () => `라디오 연결이 닫힘`,
   seekNear: () => `가까운 위치`,
   seekIndexBeyondHead: () => `색인이 받은 앞부분보다 길다`,
   headerFetchFailed: ({ error }: { error: string }) => `헤더를 받지 못함: ${error}`,

@@ -45,15 +45,15 @@ function hlsOf(live: boolean, asked: number[] = []): () => Promise<DirectOpen> {
   return async () => ({ kind: "hls", hls });
 }
 
-test("파일: 크기를 알리면 bounded, 인터넷 라디오는 live(크기를 붙여도)", async () => {
+test("파일: 크기를 알리면 bounded, 인터넷 라디오는 live이고 끝이 없다(크기를 붙여도)", async () => {
   const cases = [
-    [false, 4096, { live: false, bounded: true }],
-    [false, null, { live: false, bounded: false }],
-    [true, 54_000_000, { live: true, bounded: false }],
+    [false, 4096, { live: false, bounded: true, endless: false }],
+    [false, null, { live: false, bounded: false, endless: false }],
+    [true, 54_000_000, { live: true, bounded: false, endless: true }],
   ] as const;
   for (const [radio, length, want] of cases) {
     const input = await openDirectInput("https://f.test/a", {}, file(radio, length));
-    assert.deepEqual({ live: input.live, bounded: input.bounded }, want, `radio=${radio} length=${length}`);
+    assert.deepEqual({ live: input.live, bounded: input.bounded, endless: input.endless }, want, `radio=${radio} length=${length}`);
     input.destroy();
   }
 });

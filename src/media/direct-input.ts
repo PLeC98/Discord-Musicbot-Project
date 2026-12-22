@@ -32,6 +32,8 @@ type DirectInput = Readable & {
   headers?: Record<string, unknown>;
   live: boolean;
   bounded: boolean;
+  /** 끝이 없는 방송(인터넷 라디오)이다. 응답 본문이 끝나면 연결이 끊긴 것으로 본다 */
+  endless?: boolean;
   resumable?: Resumable;
   /** 내보내기 시작하는 곡 안의 위치(ms). HLS VOD는 그 위치를 포함한 세그먼트부터 */
   startedAtMs?: number;
@@ -91,7 +93,7 @@ async function openDirectInput(url: string, { startMs = 0, liveOnly = false, bod
     const bounded = !radio && length !== null;
     // 상한을 넘는 파일은 잇지 않는다(첫 응답이 상한에서 끊는다)
     const resumable = bounded && length <= OPEN_ACCEPT.maxBytes ? { url: body.url ?? url, totalBytes: length, validator: validatorOf(body.headers), fetch: guardedRanges() } : undefined;
-    return Object.assign(body, { live: radio, bounded, ...(resumable ? { resumable } : {}) });
+    return Object.assign(body, { live: radio, bounded, endless: radio, ...(resumable ? { resumable } : {}) });
   }
   const { hls } = opened;
   if (liveOnly && !hls.live) throw codedError("live-ended", L.link.liveHlsPlaylistEnded({ url }));
