@@ -17,27 +17,43 @@ let cancelPendingRing: (() => void) | null = null;
 type RingOptions = { offset?: number | "auto" };
 const WIDE_OFFSET = 8;
 
+// 스크롤하는 사이 위쪽 내용이 늦게 그려져 항목이 밀리면 위치를 다시 맞추는 최대 횟수. 사용자가 직접 스크롤하면 더 맞추지 않는다
+const RESCROLLS = 3;
+const USER_SCROLL = ["wheel", "touchmove", "pointerdown"] as const;
+
 /** el로 스크롤하고, 스크롤이 멎으면(이미 보이는 위치라 스크롤되지 않으면 바로) 표시기를 보여 준다. 앞의 것은 지운다 */
 function ringAt(el: HTMLElement, options: RingOptions = {}) {
   const offset = options.offset === "auto" ? (parseFloat(getComputedStyle(el).paddingTop) ? RING.offset : WIDE_OFFSET) : (options.offset ?? RING.offset);
   ringAnimation?.cancel();
   cancelPendingRing?.();
   const scroller = el.closest<HTMLElement>(".overflow-y-auto");
-  const before = scroller?.scrollTop ?? 0;
-  el.scrollIntoView({ behavior: scrollMotion(), block: "center" });
   let timer = 0;
-  const start = () => {
-    cancelPendingRing?.();
-    playRing(el, offset);
-  };
-  const onEnd = () => start();
-  scroller?.addEventListener("scrollend", onEnd, { once: true });
-  timer = window.setTimeout(() => (scroller && scroller.scrollTop !== before ? (timer = window.setTimeout(start, 900)) : start()), 60);
-  cancelPendingRing = () => {
-    scroller?.removeEventListener("scrollend", onEnd);
+  let left = RESCROLLS;
+  const giveUp = () => (left = 0);
+  const stop = () => {
+    scroller?.removeEventListener("scrollend", again);
+    for (const type of USER_SCROLL) scroller?.removeEventListener(type, giveUp);
     clearTimeout(timer);
     cancelPendingRing = null;
   };
+  const start = () => {
+    stop();
+    playRing(el, offset);
+  };
+  const scroll = () => {
+    cancelPendingRing = stop;
+    const before = scroller?.scrollTop ?? 0;
+    scroller?.addEventListener("scrollend", again, { once: true });
+    for (const type of USER_SCROLL) scroller?.addEventListener(type, giveUp, { passive: true });
+    el.scrollIntoView({ behavior: scrollMotion(), block: "center" });
+    timer = window.setTimeout(() => (scroller && scroller.scrollTop !== before ? (timer = window.setTimeout(again, 900)) : start()), 60);
+  };
+  function again() {
+    stop();
+    if (left-- > 0) scroll();
+    else start();
+  }
+  scroll();
 }
 
 function playRing(el: HTMLElement, offset: number) {
