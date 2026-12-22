@@ -12,27 +12,12 @@
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
       <!-- 장르 목록. 2열이면 내려도 제자리에 붙어 있고, 길면 그 안에서 스크롤된다 -->
-      <BaseCard v-if="showList" icon="library_music" :title="T.listTitle(ready ? rows.length : null, SELECT_MAX)" :class="listCardClass">
-        <template #actions>
-          <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!ready || rows.length >= SELECT_MAX" :aria-label="T.addGenre" v-tooltip="rows.length >= SELECT_MAX ? T.atMost(SELECT_MAX) : text.common.add" @click="addRow"><Icon name="add" :size="20" /></button>
-          <!-- 기본값, 장르 파일은 편집기에 불러오기만 한다(저장 바에서 저장하거나 되돌린다) -->
-          <!-- 읽기 전에는 막는다(다 읽으면 편집기를 새로 채워 그 전에 고친 것이 사라진다) -->
-          <MoreMenu
-            :disabled="!ready"
-            :label="text.editor.more"
-            :button-class="[ICON_BTN, 'size-8']"
-            :items="[
-              { label: T.importGenres, icon: 'upload', select: () => fileEl?.click() },
-              { label: T.resetGenres, icon: 'restart_alt', select: loadDefault },
-            ]"
-          />
-          <input ref="fileEl" type="file" accept=".json,application/json" multiple class="hidden" @change="importPicked" />
-        </template>
+      <BaseCard v-if="showList" icon="library_music" :title="T.title" :class="listCardClass">
         <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
         <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패 -->
         <NoticeBox v-if="listProblems.length" variant="note" tone="error" icon="error" class="mt-0! mb-3">{{ listProblems.join("\n") }}</NoticeBox>
         <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0! mb-3">{{ loadError }}</NoticeBox>
-        <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
+        <div class="shrink-0 -mx-2 px-2">
           <!-- 첫 항목: 전역 설정. 누르면 상세 영역에 전역 값(핸들 공간은 비워 장르 항목과 아이콘 줄을 맞춘다) -->
           <div role="button" tabindex="0" :class="[LIST_ROW, globalOn && SELECT_ROW_ON]" :aria-current="globalOn ? 'true' : undefined" @click="openGlobal" @keydown.enter="openGlobal">
             <span class="size-5 shrink-0" />
@@ -42,6 +27,27 @@
             <Icon name="chevron_right" :size="20" class="shrink-0 -mr-1" :class="!globalOn && 'text-on-surface-variant'" />
           </div>
           <div class="h-px my-1 mx-3 bg-outline-variant/40" />
+          <!-- 장르 줄: 왼쪽에 개수, 오른쪽에 추가와 메뉴. 2열에서 목록을 스크롤해도 제자리에 남는다 -->
+          <div class="flex items-center gap-1 h-10 pl-3 pr-1">
+            <span class="min-w-0 flex-1 truncate text-xs font-medium text-on-surface-variant"
+              >{{ T.genres }}<span v-if="ready" class="nums ml-1">{{ rows.length }}/{{ SELECT_MAX }}</span></span
+            >
+            <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!ready || rows.length >= SELECT_MAX" :aria-label="T.addGenre" v-tooltip="rows.length >= SELECT_MAX ? T.atMost(SELECT_MAX) : text.common.add" @click="addRow"><Icon name="add" :size="20" /></button>
+            <!-- 기본값, 장르 파일은 편집기에 불러오기만 한다(저장 바에서 저장하거나 되돌린다) -->
+            <!-- 읽기 전에는 막는다(다 읽으면 편집기를 새로 채워 그 전에 고친 것이 사라진다) -->
+            <MoreMenu
+              :disabled="!ready"
+              :label="text.editor.more"
+              :button-class="[ICON_BTN, 'size-8']"
+              :items="[
+                { label: T.importGenres, icon: 'upload', select: () => fileEl?.click() },
+                { label: T.resetGenres, icon: 'restart_alt', select: loadDefault },
+              ]"
+            />
+            <input ref="fileEl" type="file" accept=".json,application/json" multiple class="hidden" @change="importPicked" />
+          </div>
+        </div>
+        <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
           <!-- 처음 읽는 동안은 장르 없음 대신 뼈대 -->
           <div v-if="skeletonShown" role="progressbar" :aria-label="text.common.loading">
             <div v-for="i in 4" :key="i" class="flex items-center gap-3 h-12 pl-1 pr-3"><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-1/2 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>

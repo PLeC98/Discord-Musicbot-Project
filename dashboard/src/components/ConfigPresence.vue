@@ -7,19 +7,16 @@
   설정은 settings.db의 "status" 문서다. 저장 번호로 두 탭이 서로 덮지 않게 한다.
 -->
 <template>
-  <!-- 목록(첫 항목 "기본 문구", 그 아래 기간, 시간대 문구. 위에 있는 것이 먼저 맞는다)과 선택한 것의 편집.
+  <!-- 목록(첫 항목 "기본 문구", 그 아래 일정. 위에 있는 것이 먼저 맞는다)과 선택한 것의 편집.
        선택한 것은 주소 ?presence=이름(기본 문구는 @defaults) -->
   <div class="flex flex-col gap-(--gap-in)">
     <div ref="paneEl" :class="paneClass">
       <BaseCard v-if="showList" icon="headphones" :title="T.title" data-search="presence" :class="listCardClass">
-        <template #actions>
-          <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!loaded" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
-        </template>
         <p class="mb-3 text-sm text-on-surface-variant">{{ T.desc }}</p>
         <!-- 어느 항목의 것도 아닌 문제(저장할 때 서버가 가리킨 것 등), 읽기 실패 -->
         <NoticeBox v-if="listProblems.length" variant="note" tone="error" icon="error" class="mt-0! mb-3">{{ listProblems.join("\n") }}</NoticeBox>
         <NoticeBox v-if="loadError" variant="note" tone="error" icon="cancel" class="mt-0! mb-3">{{ loadError }}</NoticeBox>
-        <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
+        <div class="shrink-0 -mx-2 px-2">
           <!-- 첫 항목: 기본 문구. 핸들 공간은 비워 아래 항목과 아이콘을 맞춘다 -->
           <div role="button" tabindex="0" :class="[LIST_ROW, globalOn && SELECT_ROW_ON]" :aria-current="globalOn ? 'true' : undefined" @click="openGlobal" @keydown.enter="openGlobal">
             <span class="size-5 shrink-0" />
@@ -30,7 +27,16 @@
             <Icon name="chevron_right" :size="20" class="shrink-0 -mr-1" :class="!globalOn && 'text-on-surface-variant'" />
           </div>
           <div class="h-px my-1 mx-3 bg-outline-variant/40" />
-          <!-- 읽는 동안: 기간, 시간대 문구 줄의 뼈대 -->
+          <!-- 일정 줄: 왼쪽에 개수, 오른쪽에 추가. 2열에서 목록을 스크롤해도 제자리에 남는다 -->
+          <div class="flex items-center gap-1 h-10 pl-3 pr-1">
+            <span class="min-w-0 flex-1 truncate text-xs font-medium text-on-surface-variant"
+              >{{ T.specials }}<span v-if="loaded" class="nums ml-1">{{ special.length }}</span></span
+            >
+            <button type="button" :class="[ICON_BTN, 'size-8']" :disabled="!loaded" :aria-label="T.addSpecial" v-tooltip="text.common.add" @click="addSpecial"><Icon name="add" :size="20" /></button>
+          </div>
+        </div>
+        <div ref="listEl" class="min-h-0 overflow-y-auto -mx-2 px-2" :style="listFade">
+          <!-- 읽는 동안: 일정 줄의 뼈대 -->
           <div v-if="skeletonShown" role="progressbar" :aria-label="text.common.loading">
             <div v-for="i in 3" :key="i" class="flex items-center gap-3 h-12 px-3"><span class="size-5 shrink-0"></span><span class="bone size-6 shrink-0 rounded-full" :style="{ '--i': i - 1 }"></span><span class="bone h-3.5 w-32 rounded-full" :style="{ '--i': i - 0.5 }"></span></div>
           </div>
@@ -73,7 +79,7 @@
           </div>
         </BaseCard>
 
-        <!-- 기간, 시간대 문구 편집 -->
+        <!-- 일정 편집 -->
         <BaseCard v-else-if="selected" :key="selected.key">
           <div class="flex flex-col gap-4">
             <div class="flex items-center gap-3">
@@ -177,7 +183,7 @@ const conditionText = (entry: SpecialRow) =>
     .join("\n");
 
 // 항목마다의 문제: 이름이 비었거나 겹침 + 서버 검사(schema/status)를 그 항목 하나에만 돌린 것. 목록 항목의 아이콘(툴팁)과 편집 영역 맨 위에 보인다.
-// 이름이 비었으면 검사에는 "이름 없는 항목"으로 넘긴다(빈 이름으로 돌리면 ": 빈 문구…", "null" 같은 문장이 나온다)
+// 이름이 비었으면 검사에는 "이름 없는 일정"으로 넘긴다(빈 이름으로 돌리면 ": 빈 문구…", "null" 같은 문장이 나온다)
 function rowProblems(entry: SpecialRow) {
   const name = entry.name.trim();
   const out: string[] = [];

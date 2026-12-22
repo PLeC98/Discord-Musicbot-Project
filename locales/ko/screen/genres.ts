@@ -6,7 +6,9 @@
 import { formatNumber } from "../../../dashboard/src/utils/locale.ts";
 
 // 목록
-const listTitle = (count: number | null, max: number) => (count === null ? "자동재생" : `자동재생 (${count}/${max})`);
+const title = "자동재생";
+/** 장르 목록의 헤더(뒤에 개수가 붙는다) */
+const genres = "장르";
 const addGenre = "장르 추가";
 const resetGenres = "자동재생 장르 초기화";
 const importGenres = "장르 불러오기";
@@ -22,7 +24,7 @@ const global = "전역 설정";
 const dragToReorder = "드래그해서 순서 바꾸기";
 const noName = "이름 없음";
 const sourceCount = (count: number) => `출처 ${count}`;
-const empty = "장르가 없어요. 오른쪽 위 + 로 추가해요";
+const empty = "장르가 없어요. 위의 +로 추가해요";
 const savedNote = "다음 자동재생부터 반영돼요";
 
 // 장르 편집
@@ -86,4 +88,4 @@ const defaults = {
   blockedPlaceholder: "제외할 키워드를 입력하고 Enter",
 };
 
-export { listTitle, addGenre, resetGenres, importGenres, imported, importedNote, importBad, importDropped, droppedLine, importOver, atMost, desc, global, dragToReorder, noName, sourceCount, empty, savedNote, label, labelPlaceholder, id, idPlaceholder, idTip, removeGenre, exportGenre, sources, sourcesDesc, overrides, minDuration, maxDuration, currentGlobal, noGlobalLimit, problems, source, defaults };
+export { title, genres, addGenre, resetGenres, importGenres, imported, importedNote, importBad, importDropped, droppedLine, importOver, atMost, desc, global, dragToReorder, noName, sourceCount, empty, savedNote, label, labelPlaceholder, id, idPlaceholder, idTip, removeGenre, exportGenre, sources, sourcesDesc, overrides, minDuration, maxDuration, currentGlobal, noGlobalLimit, problems, source, defaults };
