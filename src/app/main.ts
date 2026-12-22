@@ -24,6 +24,7 @@ import * as documents from "../config/documents.ts";
 import { fetchIfMissing } from "../config/ai-model-info.ts";
 import { onTunablesChanged } from "../config/tunables-changed.ts";
 import { applyLogLevels } from "./log-levels.ts";
+import { openLogFiles, type LogFiles } from "./log-files.ts";
 import fs from "fs";
 import * as aiKeys from "../store/ai-keys.ts";
 import * as cookieJar from "../store/cookie-jar.ts";
@@ -71,8 +72,6 @@ import path from "path";
 import { ALLOWED_MENTIONS } from "../ui/mentions.ts";
 import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
-import { createFileDestination, startFileCleanup } from "../infra/log/file.ts";
-import { startAudit } from "../infra/log/audit.ts";
 import { startAccountErasures } from "../usecases/account-erase.ts";
 import { startDashboard } from "../dashboard/index.ts";
 import { prepareStartup } from "./startup-prepare.ts";
@@ -109,7 +108,6 @@ import { L } from "../infra/log/text.ts";
 const log = logger.child({ category: "core" });
 
 type PotServer = ReturnType<typeof createPotServer>;
-type LogFile = ReturnType<typeof startFileCleanup>;
 type Shutdown = ReturnType<typeof installShutdown>;
 // 레지스트리가 적는 자식 프로세스 기록(실행마다 파일 하나). 다음 기동이 남은 것을 정리한다
 const CHILDREN_DIR = path.join(PROJECT.database, "child-processes");
@@ -145,7 +143,7 @@ function main() {
 }
 
 // 앱 설정을 읽고 명령을 배포하고 봇을 켠다(DB를 연 뒤)
-function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFile; shutdown: Shutdown; skipRestore: boolean }) {
+function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; skipRestore: boolean }) {
   // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
   loadApp(() => readApp(config.discord.token))
     .then((app) => {
@@ -188,7 +186,7 @@ function applyStagedRestores(): string | null {
  * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다.
  * 깨진 DB는 열기 전에 app/db-recovery가 처리한다. 열지 못하고 멈추면 false
  */
-async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFile; shutdown: Shutdown }): Promise<boolean> {
+async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown }): Promise<boolean> {
   // 열기 전후의 실패: 무엇을 하면 되는지 알리고 멈춘다
   const failed = (error: unknown) => {
     log.error(L.core.startupAborted({ error: messageOf(error) }));
@@ -225,9 +223,11 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
   }
   snapshots.startDaily();
   tunables.load();
-  // 로그 레벨을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
+  // 로그 레벨, 로그 파일, 감사 기록 보관을 올린 운영 설정값으로 맞추고, 바뀔 때마다 다시 맞춘다
   applyLogLevels();
   onTunablesChanged(applyLogLevels);
+  logFile.apply();
+  onTunablesChanged(logFile.apply);
   // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 호출한다)
   onTunablesChanged(() => logSink.syncHeartbeat(config.dashboard.sse.heartbeatMs));
   // 장르, 상태 문구, AI 설정, 프롬프트. 설정 계층이 메모리에 들고, 저장할 때 settings.db에 쓴다
@@ -257,19 +257,10 @@ function warnLegacyConfigFiles() {
 
 // 로그 레벨과 파일. 이보다 앞선 레코드(config 경고 등)는 sink가 모아뒀다가 파일에 재생한다.
 // 기본 레벨(info)로 이미 기록된 앞선 레코드는 어차피 warn 이상이라 잘려나갈 일이 없다.
+// 설정 DB를 열기 전이라 기본값으로 시작하고, 운영 설정값을 올린 뒤 다시 맞춘다(openSettings)
 function setUpLogging() {
-  // 설정 DB를 열기 전이라 기본 레벨이다. 운영 설정값을 올린 뒤 다시 넣는다(openSettings)
   applyLogLevels();
-
-  let logFile: LogFile;
-  if (config.logging.fileEnabled) {
-    const written = createFileDestination(config.logging);
-    logSink.addDestination(written.write);
-    log.info({ tags: ["startup"] }, L.core.logFilePath({ file: written.path }));
-    logFile = written;
-  } else logFile = startFileCleanup(config.logging);
-  // 운영자 감사 기록은 진단 로그와 따로, 파일 로그를 꺼도 남긴다(infra/log/audit)
-  startAudit({ dir: path.join(path.dirname(config.logging.file), "audit"), days: config.logging.auditDays });
+  const logFile = openLogFiles();
   // 치명적 오류로 죽을 때의 진단 보고서는 로그 파일과 같은 폴더에 남긴다
   const reportDir = path.dirname(config.logging.file);
   const reportFailure = enableFatalReport(reportDir);
@@ -289,7 +280,7 @@ function deploySlashCommands() {
     .catch((error: unknown) => log.error(L.core.commandDeployFailed({ error: messageOf(error) })));
 }
 
-function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFile; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
+function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
   const client = new Client({
     // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
@@ -513,7 +504,7 @@ function warnMissingText() {
   });
 }
 
-async function init(bot: BotContext, { commands, potServer, logFile, shutdown, onFault }: { commands: Map<string, SlashCommand>; potServer: PotServer; logFile: LogFile; shutdown: Shutdown; onFault: OnFault }) {
+async function init(bot: BotContext, { commands, potServer, logFile, shutdown, onFault }: { commands: Map<string, SlashCommand>; potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; onFault: OnFault }) {
   const { client, players } = bot;
   try {
     log.info({ tags: ["startup"] }, L.core.startupStarted());

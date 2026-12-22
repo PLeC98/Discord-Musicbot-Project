@@ -105,9 +105,9 @@
         <ConfigCommands v-if="opened.has('settings')" class="mt-(--gap-in)" />
       </div>
 
-      <!-- 유튜브: 운영 설정값의 유튜브, SponsorBlock 그룹 -->
-      <div class="admin-page" v-show="tab === 'youtube'">
-        <ConfigTunables v-if="opened.has('youtube')" :groups="groupsIn('youtube')" tab="youtube" :can-restart="status?.env.launcher ?? false" />
+      <!-- 재생: 운영 설정값의 대기열 및 나가기, 오디오 캐시, 유튜브, SponsorBlock, 재생 스트림 그룹 -->
+      <div class="admin-page" v-show="tab === 'playback'">
+        <ConfigTunables v-if="opened.has('playback')" :groups="groupsIn('playback')" tab="playback" :can-restart="status?.env.launcher ?? false" />
       </div>
 
       <!-- 업데이트: 외부 도구(yt-dlp)의 버전, 업데이트, 외부 프로그램 이전 버전 삭제 -->
@@ -221,7 +221,7 @@ type Tab = { id: string; label: string; icon: IconName; group: "status" | "confi
 const ALL_TABS = computed<Tab[]>(() => [
   { id: "status", label: T.tabs.status, icon: "smart_toy", group: "status" },
   { id: "settings", label: T.tabs.settings, icon: "tune", group: "config" },
-  { id: "youtube", label: T.tabs.youtube, icon: "smart_display", group: "config" },
+  { id: "playback", label: T.tabs.playback, icon: "play_circle", group: "config" },
   { id: "keys", label: T.tabs.keys, icon: "key", group: "config" },
   { id: "age", label: T.tabs.age, icon: "no_adult_content", group: "config" },
   // id를 "status"로 못 쓴다. 맨 위 "봇 상태" 탭이 이미 쓰고 있다

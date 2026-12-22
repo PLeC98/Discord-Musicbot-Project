@@ -113,6 +113,8 @@ const core = {
   /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
   legacyConfigFilesLeft: ({ files }: { files: string }) => `config/의 ${files}${josa(files, "은")} 이제 읽지 않음. 운영자 패널(자동재생, 상태 문구, AI 보조 탭)에서 다시 입력하고 이 파일들은 삭제하세요`,
   legacyFullBackupsLeft: ({ dir }: { dir: string }) => `${dir}에 이전 백업 명령(pnpm run backup)으로 만든 전체 백업이 남아 있음. 평문 .env가 들어 있으니 필요 없으면 삭제 바람`,
+  /** 파일 저장을 끌 때 파일에 남는 마지막 줄 */
+  logFileOff: () => `운영 설정값에 따라 로그 파일 저장을 멈춤(이후 로그는 파일에 남지 않음)`,
   logFilePath: ({ file }: { file: string }) => `로그 파일 저장 경로: ${file}`,
   fatalReportDirFailed: ({ dir, error }: { dir: string; error: string }) => `치명적 오류 진단 보고서 폴더(${dir})를 만들지 못해 보고서를 남기지 않음: ${error}`,
   commandDeployStarted: () => `슬래시 명령어 배포 시작`,
@@ -303,8 +305,8 @@ const core = {
   bgutilBuildEntryMissing: ({ folder }: { folder: string }) => `bgutil 기록이 가리키는 빌드(${folder})에 서버 실행 파일이 없음: 설치되지 않은 것으로 봄. pnpm run install:bgutil로 다시 설치하세요`,
   bgutilVersionMismatch: ({ installed, target }: { installed: string; target: string }) => `bgutil 설치 버전이 설정값과 다름: 설치 ${installed}, 설정 ${target}. 대시보드 업데이트 탭의 bgutil 카드에서 설치하거나 pnpm run install:bgutil로 맞춘 뒤 봇을 다시 시작하세요`,
   potServerLaunchFailed: ({ error }: { error: string }) => `POToken 서버 실행 실패(POToken 없이 진행): ${error}`,
-  potServerDisabled: () => `bgutil이 설치되어 있지만 유튜브 탭의 POToken 서버 사용이 꺼져 있음(POToken 서버를 실행하지 않고 진행)`,
-  potServerNotInstalled: () => `유튜브 탭에서 POToken 서버 사용을 켰지만 bgutil이 설치되어 있지 않음(POToken 없이 진행. 기동 뒤 자동으로 설치하고, 다시 시작하면 켜짐)`,
+  potServerDisabled: () => `bgutil이 설치되어 있지만 재생 탭의 POToken 서버 사용이 꺼져 있음(POToken 서버를 실행하지 않고 진행)`,
+  potServerNotInstalled: () => `재생 탭에서 POToken 서버 사용을 켰지만 bgutil이 설치되어 있지 않음(POToken 없이 진행. 기동 뒤 자동으로 설치하고, 다시 시작하면 켜짐)`,
   potServerProcessError: ({ error }: { error: string }) => `POToken 서버 실행 실패: ${error}`,
   potServerConsoleClosed: () => `POToken 서버가 콘솔 종료 신호로 끝남(봇도 곧 끝나므로 다시 실행하지 않음)`,
   potServerBindGaveUp: ({ tries }: { tries: number }) => `POToken 서버가 빈 포트를 ${tries}번 연달아 열지 못해 다시 실행하지 않음(POToken 없이 진행)`,

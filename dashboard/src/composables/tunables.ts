@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 운영 설정값(/api/admin/tunables). 카드가 여러 탭에 나뉘어 있어도 저장된 값, 고치는 중인 값, 저장 번호는 하나를 같이 쓴다.
-// 저장은 통째로 바꾸는 요청이라, 한 탭에서 저장할 때 다른 탭의 항목은 저장된 값으로 보내고 그 탭에서 고치는 중인 값은 그대로 둔다.
-// 저장 번호를 같이 쓰므로 한 탭에서 저장한 뒤 다른 탭에서 저장해도 바뀌었다고(config-changed) 거절되지 않는다.
 // 저장 바에는 카드가 몇 탭에 떠 있든 하나로 올린다. 도구 카드가 고치는 값(card)은 올리지 않고, 그 카드가 자기 API로 바로 저장한 뒤 applyCard로 반영한다.
 
 import { computed, ref } from "vue";
@@ -73,7 +71,7 @@ async function saveAllKeys(restarting: boolean): Promise<boolean> {
   saving.value = true;
   failedTabs = [];
   try {
-    const view = await saveKeys(ALL_KEYS);
+    const view = await putAll();
     notifyDone(T.savedDone, view.pending.length && !restarting ? T.savedRestart(namesOf(view.pending)) : "");
     return true;
   } catch (err) {
@@ -93,7 +91,7 @@ const target = {
   restart: computed(() => [...RESTART_KEYS].some(changedKey) || pending.value.length > 0),
   failedTabs: () => failedTabs,
   save: saveAllKeys,
-  revert: () => revertKeys(ALL_KEYS),
+  revert,
 };
 
 let reading: Promise<void> | null = null;
@@ -135,13 +133,12 @@ export function inOrder<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** keys의 항목만 저장한다. 나머지 항목은 저장된 값으로 보내고, 도구 카드의 값은 보내지 않는다 */
-export function saveKeys(keys: readonly string[]): Promise<TunablesView> {
+// 저장 바의 항목을 모두 보낸다. 도구 카드의 값은 보내지 않는다
+function putAll(): Promise<TunablesView> {
   return inOrder(async () => {
-    const mine = new Set(keys);
-    const sent = Object.fromEntries(ALL_KEYS.map((key) => [key, mine.has(key) ? draft.value[key] : saved.value[key]]).filter(([, value]) => value.trim()));
+    const sent = Object.fromEntries(ALL_KEYS.map((key) => [key, draft.value[key]]).filter(([, value]) => value.trim()));
     const view = (await axios.put<TunablesView>("/api/admin/tunables", { values: sent, revision: revision.value })).data;
-    apply(view, keys);
+    apply(view, ALL_KEYS);
     return view;
   });
 }
@@ -164,7 +161,6 @@ export function applyCard(view: TunablesView) {
   pending.value = view.pending;
 }
 
-/** keys의 항목을 저장된 값으로 되돌린다 */
-export function revertKeys(keys: readonly string[]) {
-  for (const key of keys) draft.value[key] = saved.value[key];
+function revert() {
+  for (const key of ALL_KEYS) draft.value[key] = saved.value[key];
 }

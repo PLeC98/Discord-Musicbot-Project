@@ -27,6 +27,8 @@ const PROJECT = {
   dashboardData: path.join(USER_DATA, "database", "dashboard"),
   /** 대시보드를 직접 HTTPS로 열 인증서 파일(cert.pem, key.pem) */
   certs: path.join(USER_DATA, "certs"),
+  /** 로그 파일과 운영자 감사 기록(audit/) */
+  logs: path.join(USER_DATA, "logs"),
   /** 캐시 파일 */
   audioCache: path.join(USER_DATA, "audio_cache"),
   /** 받아 두는 외부 프로그램 전체 */

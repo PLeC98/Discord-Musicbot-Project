@@ -16,8 +16,6 @@ const pad = "x".repeat(80);
 fs.writeFileSync(file, Array.from({ length: LINES }, (_, i) => JSON.stringify({ time: T0 + i, level: 30, msg: `줄 ${i} ${pad}`, category: "player" }) + "\n").join(""));
 const SIZE = fs.statSync(file).size;
 process.env.OWNER_ID = "owner";
-process.env.LOG_FILE = file;
-process.env.LOG_FILE_ENABLED = "true";
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -28,7 +26,9 @@ import type { FilePage, LogFileList } from "../../src/dashboard/contract/log-fil
 
 const { listenForFetch, baseUrl } = await import("../helpers/listen.ts");
 const { fake } = await import("../helpers/fake.ts");
+const { default: config } = await import("../../src/config/index.ts");
 const { logFilesRouter } = await import("../../src/dashboard/routes/log-files.ts");
+config.logging.file = file;
 
 // 이 파일을 연 fd, 연 횟수, 읽은 바이트를 센다(끝나거나 끊기면 닫아야 한다)
 const open = new Set<number>();

@@ -12,8 +12,6 @@ const file = path.join(dir, "bot.log");
 const T0 = 1_760_000_000_000;
 fs.writeFileSync(file, Array.from({ length: 20 }, (_, i) => JSON.stringify({ time: T0 + i * 1000, level: i % 2 ? 30 : 50, msg: `줄 ${i}`, category: i % 4 ? "player" : "youtube" }) + "\n").join(""));
 process.env.OWNER_ID = "owner";
-process.env.LOG_FILE = file;
-process.env.LOG_FILE_ENABLED = "true";
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -24,6 +22,7 @@ const { listenForFetch, baseUrl } = await import("../helpers/listen.ts");
 const { fake } = await import("../helpers/fake.ts");
 const { default: config } = await import("../../src/config/index.ts");
 const { logFilesRouter } = await import("../../src/dashboard/routes/log-files.ts");
+config.logging.file = file;
 
 let user = "owner";
 const app = express();

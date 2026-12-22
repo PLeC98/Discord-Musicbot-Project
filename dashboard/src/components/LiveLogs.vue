@@ -14,7 +14,7 @@
         >
       </template>
       <template #actions>
-        <div class="hidden @min-[36.75rem]/card:flex items-center gap-2"><LiveLogsActions @settings="settingsOpen = true" /></div>
+        <div class="hidden @min-[36.75rem]/card:flex items-center gap-2"><LiveLogsActions /></div>
       </template>
     </PaneHeader>
 
@@ -22,7 +22,7 @@
          좁은 카드(안쪽 587px 이하)는 레벨, 카테고리, 태그, 지우기를 필터 창에 둔다 -->
     <div class="flex @min-[36.75rem]/card:hidden items-center gap-2">
       <label class="ml-auto flex items-center gap-2 text-sm text-on-surface-variant cursor-pointer select-none">{{ T.autoScroll }}<BaseSwitch :model-value="follow" :label="T.autoScroll" @update:model-value="setFollow" /></label>
-      <LiveLogsActions @settings="settingsOpen = true" />
+      <LiveLogsActions />
     </div>
     <div class="flex @min-[36.75rem]/card:hidden items-center gap-2">
       <FilterButton :count="activeFilters" @open="openSheet" />
@@ -83,7 +83,6 @@
         <LogLine v-else :entry="entry" :time="clock(entry.ts)" :query="term" />
       </div>
     </div>
-    <LogSettingsDialog :open="settingsOpen" @close="settingsOpen = false" />
   </section>
 </template>
 
@@ -96,7 +95,6 @@ import SingleSelect from "./SingleSelect.vue";
 import SearchInput from "./SearchInput.vue";
 import LogLine from "./LogLine.vue";
 import FilterSheet from "./FilterSheet.vue";
-import LogSettingsDialog from "./LogSettingsDialog.vue";
 import LiveLogsActions from "./LiveLogsActions.vue";
 import { loaded as tunablesLoaded, saved as savedTunables } from "../composables/tunables.ts";
 import FilterButton from "./FilterButton.vue";
@@ -203,7 +201,6 @@ function setFollow(on: boolean) {
 // ── 필터 창(좁은 화면) ──
 // 안의 필터는 PC와 같은 값을 바로 바꾼다. 초기화는 처음 켠 레벨, 모든 카테고리, 모든 태그로 되돌린다
 const sheetOpen = ref(false);
-const settingsOpen = ref(false);
 const sameSet = (a: Set<LevelName>, b: Set<LevelName>) => a.size === b.size && [...a].every((x) => b.has(x));
 // 바꾼 필터 수(레벨, 카테고리, 태그). 필터 버튼의 배지
 const activeFilters = computed(() => Number(!sameSet(levelsOn.value, baseLevels.value)) + Number(Boolean(category.value)) + Number(Boolean(tag.value)));

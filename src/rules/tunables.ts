@@ -13,9 +13,10 @@
 // lockedBy: 그 이름의 값이 있는 동안 바꿀 수 없다(저장 바의 저장이 거절한다)
 
 import { bug } from "../infra/bug.ts";
+import { PROJECT_REPO } from "./project-source.ts";
 
 /** 그룹(화면의 카드 순서) */
-const TUNABLE_GROUPS = ["operators", "language", "queue", "look", "ytdlp", "bgutil", "youtube", "sponsorblock", "ageyoutube", "cache", "stream", "geoip", "dashboard", "ailog", "logs"] as const;
+const TUNABLE_GROUPS = ["operators", "language", "links", "logs", "queue", "look", "ytdlp", "bgutil", "cache", "youtube", "sponsorblock", "ageyoutube", "stream", "geoip", "dashboard", "ailog"] as const;
 type TunableGroup = (typeof TUNABLE_GROUPS)[number];
 
 /**
@@ -35,15 +36,27 @@ const TUNABLES: readonly Tunable[] = [
   { key: "OPERATOR_SCOPE", group: "operators", kind: "token", def: "owner", card: true },
   // 봇 기본 언어: 서버 언어를 정하지 않은 서버, 앱 언어가 지원 언어에 없는 사람에게 쓴다(ui/language)
   { key: "BOT_LANGUAGE", group: "language", kind: "language", def: "ko" },
+  // 링크, 초대. SOURCE_REPO_URL은 고친 코드를 공개한 저장소(AGPL의 소스 제공)
+  { key: "WEBSITE", group: "links", kind: "url", def: "" },
+  { key: "SOURCE_REPO_URL", group: "links", kind: "url", def: PROJECT_REPO },
+  { key: "INVITE_COMMAND_ENABLED", group: "links", kind: "bool", def: "true" },
+  { key: "WELCOME_MESSAGE_ENABLED", group: "links", kind: "bool", def: "true" },
+  // 로그 레벨. 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 레벨과 같다)
+  { key: "LOG_LEVEL", group: "logs", kind: "token", def: "info" },
+  { key: "LOG_CONSOLE_LEVEL", group: "logs", kind: "token", def: "" },
+  // 로그 파일. 크기, 일수, 용량은 0이면 해당 제한이 없다. 로그에 사용자 이름과 ID가 남아 기본 보관 기간은 30일이다
+  { key: "LOG_FILE_ENABLED", group: "logs", kind: "bool", def: "true" },
+  { key: "LOG_FILE_MAX_MB", group: "logs", kind: "int", def: "20", min: 0, max: 10240 },
+  { key: "LOG_FILE_DAYS", group: "logs", kind: "int", def: "30", min: 0, max: 3650 },
+  { key: "LOG_FILE_TOTAL_MB", group: "logs", kind: "int", def: "500", min: 0, max: 102400 },
+  // 운영자 감사 기록. 운영자 접속기록은 1년 이상 보관해야 한다
+  { key: "AUDIT_LOG_DAYS", group: "logs", kind: "int", def: "365", min: 365, max: 3650 },
   // 대기열, 나가기
   { key: "QUEUE_MAX_TRACKS", group: "queue", kind: "int", def: "250", min: 0 },
   { key: "LEAVE_DELAY_QUEUE_EMPTY_SECONDS", group: "queue", kind: "int", def: "600", min: 0, max: 86400 },
   { key: "LEAVE_DELAY_ALONE_SECONDS", group: "queue", kind: "int", def: "120", min: 0, max: 86400 },
   // 표시
   { key: "EMBED_COLOR", group: "look", kind: "color", def: "#2743D2" },
-  { key: "WEBSITE", group: "look", kind: "url", def: "" },
-  { key: "INVITE_COMMAND_ENABLED", group: "look", kind: "bool", def: "true" },
-  { key: "WELCOME_MESSAGE_ENABLED", group: "look", kind: "bool", def: "true" },
   { key: "VOICE_PLAYING_PREFIX", group: "look", kind: "text", def: "" },
   { key: "VOICE_PAUSED_PREFIX", group: "look", kind: "text", def: "" },
   { key: "VOICE_IDLE_STATUS", group: "look", kind: "text", def: "" },
@@ -104,14 +117,11 @@ const TUNABLES: readonly Tunable[] = [
   // AI 리퀘스트 로그(AI 보조 탭의 리퀘스트 로그 화면). 끄면 사용량 통계도 멈춘다. 용량을 넘으면 오래된 로그부터 삭제한다(통계는 남는다)
   { key: "AI_LOG_ENABLED", group: "ailog", kind: "bool", def: "true", advanced: true },
   { key: "AI_LOG_MAX_MB", group: "ailog", kind: "int", def: "64", min: 1, max: 10240, advanced: true },
-  // 로그 레벨. 기록할 가장 낮은 레벨(파일, 대시보드, 터미널)과 그중 터미널에 보일 것(빈 값은 기록 레벨과 같다)
-  { key: "LOG_LEVEL", group: "logs", kind: "token", def: "info" },
-  { key: "LOG_CONSOLE_LEVEL", group: "logs", kind: "token", def: "" },
 ];
 
 /** 그룹을 둘 운영자 패널 탭(id). 화면은 탭마다 그 그룹만 그린다 */
-type TunableTab = "settings" | "appearance" | "youtube" | "age" | "update" | "ai" | "logs";
-const GROUP_TAB: Readonly<Record<TunableGroup, TunableTab>> = { operators: "settings", language: "settings", queue: "settings", look: "appearance", ytdlp: "update", bgutil: "update", youtube: "youtube", sponsorblock: "youtube", ageyoutube: "age", cache: "settings", stream: "settings", geoip: "settings", dashboard: "settings", ailog: "ai", logs: "logs" };
+type TunableTab = "settings" | "playback" | "appearance" | "age" | "update" | "ai";
+const GROUP_TAB: Readonly<Record<TunableGroup, TunableTab>> = { operators: "settings", language: "settings", links: "settings", logs: "settings", queue: "playback", look: "appearance", ytdlp: "update", bgutil: "update", cache: "playback", youtube: "playback", sponsorblock: "playback", ageyoutube: "age", stream: "playback", geoip: "settings", dashboard: "settings", ailog: "ai" };
 /** 제거된 운영 설정값. 예전 설정 내보내기 파일에 남아 있어도 모르는 이름이라고 거부하지 않고 무시한다 */
 const RETIRED_TUNABLES: ReadonlySet<string> = new Set(["TEST_LANGUAGE_ENABLED"]);
 const groupsIn = (tab: TunableTab) => TUNABLE_GROUPS.filter((group) => GROUP_TAB[group] === tab);
@@ -119,7 +129,7 @@ const groupsIn = (tab: TunableTab) => TUNABLE_GROUPS.filter((group) => GROUP_TAB
 const TUNABLE_KEYS: ReadonlySet<string> = new Set(TUNABLES.map((one) => one.key));
 const RESTART_KEYS: ReadonlySet<string> = new Set(TUNABLES.filter((one) => one.restart).map((one) => one.key));
 /** 그룹 중 자기 카드가 그리는 것(운영 설정값 카드에는 그리지 않는다. 값은 같은 저장 바에서 저장한다) */
-const OWN_CARD_GROUPS: ReadonlySet<TunableGroup> = new Set(["operators", "ytdlp", "bgutil", "logs"]);
+const OWN_CARD_GROUPS: ReadonlySet<TunableGroup> = new Set(["operators", "ytdlp", "bgutil"]);
 /** 카드의 버튼으로 고치는 이름 */
 const CARD_KEYS: ReadonlySet<string> = new Set(TUNABLES.filter((one) => one.card).map((one) => one.key));
 

@@ -61,15 +61,15 @@ const youtube = {
 
   /** clients: 설정한 클라이언트(쉼표로 이음) */
   authMode: ({ clients, pot, cookieSource }: { clients: string | null; pot: string; cookieSource: string }) => `재생 인증: 클라이언트=${clients ?? "yt-dlp 기본값"} | POToken=${pot} | 쿠키=${cookieSource}`,
-  clientsNeedPot: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} POToken이 있어야 제대로 동작함. 유튜브 탭의 "POToken 서버 사용"을 켜거나 "유튜브 클라이언트 순서"에서 빼세요`,
+  clientsNeedPot: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} POToken이 있어야 제대로 동작함. 재생 탭의 "POToken 서버 사용"을 켜거나 "유튜브 클라이언트 순서"에서 빼세요`,
   clientsUnknown: ({ clients }: { clients: string }) => `${clients}${josa(clients, "은")} 확인된 클라이언트 목록에 없음(yt-dlp가 받아들이면 그대로 동작하고, 아니면 아래에 경고가 나옴)`,
   clientRetest: ({ client, minutes }: { client: string; minutes: number }) => `${client}${josa(client, "을")} 다시 테스트(제외한 지 ${minutes}분)`,
   /** until: 건너뛰는 기간, total, failed: 최근 시도 수와 실패 수 */
-  clientExcluded: ({ client, until, total, failed }: { client: string; until: string; total: number; failed: number }) => `${client}${josa(client, "을")} ${until} 건너뜀(최근 ${total}회 중 ${failed}회 실패). 계속 되풀이되면 유튜브 탭의 "유튜브 클라이언트 순서"에서 빼는 것을 검토하세요`,
+  clientExcluded: ({ client, until, total, failed }: { client: string; until: string; total: number; failed: number }) => `${client}${josa(client, "을")} ${until} 건너뜀(최근 ${total}회 중 ${failed}회 실패). 계속 되풀이되면 재생 탭의 "유튜브 클라이언트 순서"에서 빼는 것을 검토하세요`,
   clientSkippedNoCookies: ({ client, next }: { client: string; next: string | null }) => `${client}${josa(client, "은")} 쿠키를 받지 않아 yt-dlp가 건너뜀${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   clientFailed: ({ client, reason, next }: { client: string; reason: string; next: string | null }) => `${client} 실패 (${reason})${next ? `. ${next}${josa(next, "으로")} 전환` : ""}`,
   noAudioOnlyFormat: ({ formatId }: { formatId: string | null }) => `오디오 전용 포맷이 없음(선택한 포맷 ${formatId ?? "모름"})`,
-  clientUnsupported: ({ client }: { client: string }) => `${client}${josa(client, "은")} 이 yt-dlp가 모르는 클라이언트임(건너뛰고 yt-dlp 기본값으로 재생). 유튜브 탭의 "유튜브 클라이언트 순서"에서 고치세요`,
+  clientUnsupported: ({ client }: { client: string }) => `${client}${josa(client, "은")} 이 yt-dlp가 모르는 클라이언트임(건너뛰고 yt-dlp 기본값으로 재생). 재생 탭의 "유튜브 클라이언트 순서"에서 고치세요`,
   streamNoUrl: ({ type }: { type: string | null }) => `유튜브 재생용 스트림: yt-dlp 응답에 스트림 URL이 없음 | _type=${type ?? "없음"}`,
   /** lines: 앞의 줄들, more: 접은 줄 수 */
   briefMoreLines: ({ lines, more }: { lines: string; more: number }) => `${lines}\n(외 ${more}줄)`,
