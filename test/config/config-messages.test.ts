@@ -55,7 +55,7 @@ const GENRES: Case[] = [
         },
       },
     },
-    ["가요: emoji는 이모지 한 글자나 봇의 앱 이모지(<:이름:id>) 하나여야 해요", '"80": 숫자만으로 된 식별자는 순서가 어긋나요. "80s"처럼 글자를 붙여 주세요', "장르 식별자가 비어 있어요"],
+    ["가요: 장르 이모지는 이모지 한 글자나 봇의 앱 이모지(<:이름:id>) 하나여야 해요", '"80": 숫자만으로 된 식별자는 순서가 어긋나요. "80s"처럼 글자를 붙여 주세요', "장르 식별자가 비어 있어요"],
   ],
   [
     "맨 위 keywords, 소스 없음",
@@ -66,7 +66,7 @@ const GENRES: Case[] = [
         },
       },
     },
-    ["옛모양: 맨 위 keywords:는 더 이상 쓰지 않아요. sources:로 옮겨 주세요. sources: [{ type: keyword, keywords: [...] }]", "옛모양: 소스(sources)가 하나는 있어야 해요"],
+    ["옛모양: 맨 위 keywords:는 더 이상 쓰지 않아요. sources:로 옮겨 주세요. sources: [{ type: keyword, keywords: [...] }]", "옛모양: 출처가 하나는 있어야 해요"],
   ],
   [
     "소스 필드 문제",
@@ -105,15 +105,15 @@ const GENRES: Case[] = [
       },
     },
     [
-      "소스의 1번째 소스: type과 값을 적어야 해요",
-      "소스의 2번째 소스: 모르는 종류예요(nope). 쓸 수 있는 것: keyword, lastfm, lbradio, animethemes, anisongdb, vocadb, utaitedb, touhoudb, spotify, youtube",
-      "소스의 3번째 소스(키워드): keywords 중 하나를 적어야 해요",
-      '소스의 4번째 소스(ListenBrainz Radio): mode에 "insane" 값은 쓸 수 없어요. 쓸 수 있는 것: easy, medium, hard',
-      '소스의 5번째 소스(AnisongDB): songTypes에 "bad" 값은 쓸 수 없어요. 쓸 수 있는 것: opening, ending, insert',
-      "소스의 6번째 소스: weight는 1 이상이어야 해요",
-      "소스의 6번째 소스: minScore는 0 이상이어야 해요",
-      "소스의 6번째 소스: yearFrom이 yearTo보다 커요",
-      "소스의 6번째 소스: minLength가 maxLength보다 커요",
+      "소스의 1번째 출처: 종류와 값을 입력해야 해요",
+      "소스의 2번째 출처: 알 수 없는 종류(nope)예요. 쓸 수 있는 것: 키워드, Last.fm, ListenBrainz Radio, AnimeThemes, AnisongDB, VocaDB, UtaiteDB, TouhouDB, 스포티파이 재생목록, 유튜브 재생목록",
+      "소스의 3번째 출처(키워드): 검색어 입력란이 비어 있어요",
+      '소스의 4번째 출처(ListenBrainz Radio): 모드에 "insane" 값은 쓸 수 없어요. 쓸 수 있는 것: easy, medium, hard',
+      '소스의 5번째 출처(AnisongDB): 주제가 종류에 "bad" 값은 쓸 수 없어요. 쓸 수 있는 것: opening, ending, insert',
+      "소스의 6번째 출처: 가중치는 1 이상이어야 해요",
+      "소스의 6번째 출처: 최소 평가 점수는 0 이상이어야 해요",
+      "소스의 6번째 출처: 시작 연도가 끝 연도보다 늦어요",
+      "소스의 6번째 출처: 최소 길이가 최대 길이보다 길어요",
     ],
   ],
   [
@@ -135,7 +135,7 @@ const GENRES: Case[] = [
         maxDurationSec: 0,
       },
     },
-    ["prefetchCount는 1 이상이어야 해요", "minDurationSec은 0 이상이어야 해요", "maxDurationSec은 비우거나 0보다 커야 해요"],
+    ["대기열에 미리 넣을 곡 수는 1 이상이어야 해요", "최소 길이는 0초 이상이어야 해요", "최대 길이는 비워 두거나 0초보다 길게 입력해야 해요"],
   ],
   [
     "기본값 길이 범위가 뒤집힘",
@@ -155,7 +155,7 @@ const GENRES: Case[] = [
         maxDurationSec: 60,
       },
     },
-    ["minDurationSec이 maxDurationSec보다 커요"],
+    ["최소 길이가 최대 길이보다 길어요"],
   ],
 ];
 
@@ -165,7 +165,7 @@ const STATUSES: Case[] = [
     {
       interval: 5,
     },
-    ["문구 변경 주기는 10초 이상이어야 해요", "평소 문구: 문구가 하나는 있어야 해요"],
+    ["문구 변경 주기는 10초 이상이어야 해요", "기본 문구: 문구가 하나는 있어야 해요"],
   ],
   [
     "문구 모양",
@@ -184,7 +184,7 @@ const STATUSES: Case[] = [
         },
       ],
     },
-    ["평소 문구: 문구는 글자로 적거나 text/type으로 나눠 적어야 해요", "평소 문구: 빈 문구가 있어요", '평소 문구: 문구가 128자를 넘어요("xxxxxxxxxxxxxxxxxxxx…")', '평소 문구: "Streaming"은 쓸 수 없는 활동 종류예요(Playing, Listening, Watching, Competing, Custom)'],
+    ["기본 문구: 문구는 글자로 적거나 text/type으로 나눠 적어야 해요", "기본 문구: 빈 문구가 있어요", '기본 문구: 문구가 128자를 넘어요("xxxxxxxxxxxxxxxxxxxx…")', '기본 문구: "Streaming"은 쓸 수 없는 활동 종류예요(Playing, Listening, Watching, Competing, Custom)'],
   ],
   [
     "special이 표가 아니다",
@@ -223,7 +223,7 @@ const STATUSES: Case[] = [
         },
       },
     },
-    ["빈것: 내용이 비어 있어요", "조건없음: 양력, 음력, 시간대 중 하나는 설정해야 해요(조건이 없으면 항상 이 문구만 나와요)", '범위의 양력: "1-1"는 MM-DD 두 자리로 적어야 해요', '범위의 음력: "12-24 ~ 12-26"처럼 ~로 나눠 적어야 해요', '범위의 시간대: "25:00"는 HH:MM 두 자리로 적어야 해요', "숫자의 양력: 글자로 적어야 해요", "숫자: 문구가 하나는 있어야 해요", '"2026": 숫자만으로 된 이름은 순서가 어긋나요. "2026년"처럼 글자를 붙여 주세요', "문구 이름이 비어 있어요"],
+    ["빈것: 내용이 비어 있어요", "조건없음: 양력, 음력, 시간대 중 하나는 설정해야 해요", '범위의 양력: "1-1"는 MM-DD 두 자리로 적어야 해요', '범위의 음력: "12-24 ~ 12-26"처럼 ~로 나눠 적어야 해요', '범위의 시간대: "25:00"는 HH:MM 두 자리로 적어야 해요', "숫자의 양력: 글자로 적어야 해요", "숫자: 문구가 하나는 있어야 해요", '"2026": 숫자만으로 된 이름은 순서가 어긋나요. "2026년"처럼 글자를 붙여 주세요', "문구 이름이 비어 있어요"],
   ],
 ];
 
@@ -397,12 +397,12 @@ function firstComplaint(read: () => unknown) {
 
 test("장르 문서가 검사에 걸리면 알리고 빈 장르로 돈다. 문구는 한 줄씩 들여 쓴다", () => {
   useDocument("genres", { genres: { 가요: { sources: [] } } });
-  assert.ok(firstComplaint(() => assert.deepEqual(genreConfig.genres().genres, {})).startsWith(["자동재생 장르 설정 읽기 실패:", "   가요: 소스(sources)가 하나는 있어야 해요"].join("\n")));
+  assert.ok(firstComplaint(() => assert.deepEqual(genreConfig.genres().genres, {})).startsWith(["자동재생 장르 설정 읽기 실패:", "   가요: 출처가 하나는 있어야 해요"].join("\n")));
 });
 
 test("상태 문서도 처음부터 검사에 걸리면 알리고 문구 없이 돈다. 문구는 장르와 같은 모양으로 한 줄씩", () => {
   useDocument("status", { interval: 5, messages: [] });
-  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")));
+  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 문구가 하나는 있어야 해요"].join("\n")));
 });
 
 test("AI 문서는 검사에 걸리면 끈 채로 반환한다", () => {

@@ -48,7 +48,7 @@ test("쓸 수 없는 활동 종류는 걸린다", () => {
   assert.match(problems.join(" "), /활동 종류/);
 });
 
-test("평소 문구가 없으면 걸린다", () => {
+test("기본 문구가 없으면 걸린다", () => {
   assert.match(validateStatus({ messages: [] }).join(" "), /문구가 하나는/);
   assert.match(validateStatus({ messages: ["  "] }).join(" "), /빈 문구/);
 });
@@ -94,7 +94,7 @@ test("처음 읽을 때 틀렸으면 문제를 한 줄씩 알리고 활동 문�
   useDocument("status", { interval: 1, messages: [] });
   assert.deepEqual(statusConfig.status(), { messages: [] });
   const said = sink.buffer.slice(from).find((e) => e.level === "error");
-  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")), said?.text);
+  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 문구가 하나는 있어야 해요"].join("\n")), said?.text);
 });
 
 test("돌던 중에 틀리면 예외를 던지지 않고 직전에 맞던 설정으로 돈다. 고치면 새 설정이 들어간다", () => {
@@ -135,7 +135,7 @@ const CONFIG_SAMPLE: StatusConfig = {
   },
 };
 
-test("맞는 것이 없으면 평소 문구", () => {
+test("맞는 것이 없으면 기본 문구", () => {
   assert.equal(textOf(managerAt({}), CONFIG_SAMPLE), "평소");
 });
 

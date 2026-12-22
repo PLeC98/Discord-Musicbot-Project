@@ -2,48 +2,56 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 설정 문서 검사(장르, 활동 문구, AI, 프롬프트, 줄 형식)의 문장. 운영자가 고칠 것까지 적는다.
-// 위치 값: 장르는 id(장르 식별자)와 source(몇 번째 소스), 활동 문구는 name(특별 문구 이름. 없으면 평소 문구), AI는 model, 프롬프트는 section(몇 번째 섹션), 줄 형식은 at(몇 번째 글자)
+// 위치 값: 장르는 id(장르 식별자)와 source(몇 번째 출처), 활동 문구는 name(특별 문구 이름. 없으면 기본 문구), AI는 model, 프롬프트는 section(몇 번째 섹션), 줄 형식은 at(몇 번째 글자)
 
 import type { RuleParams, RuleSentences } from "../../../src/rules/rule-problem.ts";
 import { sources } from "./sources.ts";
 
-const sourceAt = (p: RuleParams) => `${p.id}의 ${p.source}번째 소스`;
-// 소스 종류의 이름(sources). 모르는 종류면 종류 이름 그대로
-const typeName = (type: unknown) => (sources as Record<string, { label: string } | undefined>)[String(type)]?.label ?? String(type);
-const statusAt = (p: RuleParams) => (p.name === undefined ? "평소 문구" : String(p.name));
+const sourceAt = (p: RuleParams) => `${p.id}의 ${p.source}번째 출처`;
+// 출처 종류와 입력란의 화면 이름(sources). 표에 없으면 받은 값을 그대로 쓴다
+const sourceTexts = sources as Record<string, { label: string; fields: Record<string, { label: string } | undefined> } | undefined>;
+const typeName = (type: unknown) => sourceTexts[String(type)]?.label ?? String(type);
+const fieldName = (type: unknown, key: unknown) => sourceTexts[String(type)]?.fields[String(key)]?.label ?? String(key);
+// 이 가운데 하나는 채워야 하는 입력란. 하나뿐이면 그 입력란이 비었다고 알린다
+function needOf(p: RuleParams) {
+  const names = String(p.fields)
+    .split(",")
+    .map((key) => fieldName(p.type, key));
+  return names.length === 1 ? `${names[0]} 입력란이 비어 있어요` : `${names.map((name) => `"${name}"`).join(", ")} 중 하나는 입력해야 해요`;
+}
+const statusAt = (p: RuleParams) => (p.name === undefined ? "기본 문구" : String(p.name));
 // 화면의 조건 입력란 이름
 const conditionName = (kind: unknown) => (({ date: "양력", lunar: "음력", time: "시간대" }) as Record<string, string | undefined>)[String(kind)] ?? String(kind);
-const or = (list: unknown) => String(list).split(",").join(" 또는 ");
 
 const genres = {
-  "genre-source-weight": (p) => `${sourceAt(p)}: weight는 1 이상이어야 해요`,
-  "genre-source-min-score": (p) => `${sourceAt(p)}: minScore는 0 이상이어야 해요`,
-  "genre-source-need": (p) => `${sourceAt(p)}(${typeName(p.type)}): ${or(p.fields)} 중 하나를 적어야 해요`,
-  "genre-source-enum": (p) => `${sourceAt(p)}(${typeName(p.type)}): ${p.key}에 "${p.value}" 값은 쓸 수 없어요. 쓸 수 있는 것: ${p.allowed}`,
-  "genre-source-years": (p) => `${sourceAt(p)}: yearFrom이 yearTo보다 커요`,
-  "genre-source-lengths": (p) => `${sourceAt(p)}: minLength가 maxLength보다 커요`,
-  "genre-source-missing": (p) => `${sourceAt(p)}: type과 값을 적어야 해요`,
-  "genre-source-type": (p) => `${sourceAt(p)}: 모르는 종류예요(${p.type}). 쓸 수 있는 것: ${p.types}`,
-  "genre-label": (p) => `${p.id}: label은 비울 수 없고 100자까지 쓸 수 있어요`,
-  "genre-emoji": (p) => `${p.id}: emoji는 이모지 한 글자나 봇의 앱 이모지(<:이름:id>) 하나여야 해요`,
+  "genre-source-weight": (p) => `${sourceAt(p)}: 가중치는 1 이상이어야 해요`,
+  "genre-source-min-score": (p) => `${sourceAt(p)}: 최소 평가 점수는 0 이상이어야 해요`,
+  "genre-source-need": (p) => `${sourceAt(p)}(${typeName(p.type)}): ${needOf(p)}`,
+  "genre-source-enum": (p) => `${sourceAt(p)}(${typeName(p.type)}): ${fieldName(p.type, p.key)}에 "${p.value}" 값은 쓸 수 없어요. 쓸 수 있는 것: ${p.allowed}`,
+  "genre-source-years": (p) => `${sourceAt(p)}: 시작 연도가 끝 연도보다 늦어요`,
+  "genre-source-lengths": (p) => `${sourceAt(p)}: 최소 길이가 최대 길이보다 길어요`,
+  "genre-source-missing": (p) => `${sourceAt(p)}: 종류와 값을 입력해야 해요`,
+  "genre-source-type": (p) => `${sourceAt(p)}: 알 수 없는 종류(${p.type})예요. 쓸 수 있는 것: ${String(p.types).split(", ").map(typeName).join(", ")}`,
+  "genre-label": (p) => `${p.id}: 표시 이름은 1자 이상 100자 이하여야 해요`,
+  "genre-emoji": (p) => `${p.id}: 장르 이모지는 이모지 한 글자나 봇의 앱 이모지(<:이름:id>) 하나여야 해요`,
   "genre-old-keywords": (p) => `${p.id}: 맨 위 keywords:는 더 이상 쓰지 않아요. sources:로 옮겨 주세요. sources: [{ type: keyword, keywords: [...] }]`,
-  "genre-no-sources": (p) => `${p.id}: 소스(sources)가 하나는 있어야 해요`,
-  "genre-min-duration": (p) => `${p.id}: minDurationSec은 0 이상이어야 해요`,
-  "genre-max-duration": (p) => `${p.id}: maxDurationSec은 비우거나 0보다 커야 해요`,
-  "genre-prefetch": (p) => `${p.id}: prefetchCount는 장르마다 둘 수 없어요. defaults에만 적어 주세요`,
-  "genre-durations": (p) => `${p.id}: 이 장르의 minDurationSec(${p.min})이 maxDurationSec(${p.max})보다 커요`,
+  "genre-no-sources": (p) => `${p.id}: 출처가 하나는 있어야 해요`,
+  "genre-min-duration": (p) => `${p.id}: 최소 길이는 0초 이상이어야 해요`,
+  "genre-max-duration": (p) => `${p.id}: 최대 길이는 비워 두거나 0초보다 길게 입력해야 해요`,
+  "genre-prefetch": (p) => `${p.id}: 대기열에 미리 넣을 곡 수는 전역 설정에서만 정할 수 있어요`,
+  "genre-durations": (p) => `${p.id}: 이 장르의 최소 길이(${p.min}초)가 최대 길이(${p.max}초)보다 길어요`,
   "genres-empty": () => "장르가 하나도 없어요",
   "genres-too-many": (p) => `장르가 ${p.count}개예요. 디스코드 선택 메뉴는 ${p.max}개까지만 보여 줘요`,
   "genre-id-empty": () => "장르 식별자가 비어 있어요",
   "genre-id-numeric": (p) => `"${p.id}": 숫자만으로 된 식별자는 순서가 어긋나요. "${p.id}s"처럼 글자를 붙여 주세요`,
   "genre-id-reserved": (p) => `"${p.id}": 자동재생을 끈 상태를 나타내는 값이라 장르 식별자로 쓸 수 없어요. 다른 이름을 붙여 주세요`,
   "genre-id-long": (p) => `"${p.head}…": 식별자는 100자까지 쓸 수 있어요`,
-  "defaults-prefetch": () => "prefetchCount는 1 이상이어야 해요",
-  "defaults-min-duration": () => "minDurationSec은 0 이상이어야 해요",
-  "defaults-max-duration": () => "maxDurationSec은 비우거나 0보다 커야 해요",
-  "defaults-blocked": () => "blockedKeywords는 목록으로 적어야 해요",
-  "defaults-max-below-default": (p) => `maxDurationSec(${p.max})이 minDurationSec의 기본값(${p.min})보다 작아요`,
-  "defaults-durations": () => "minDurationSec이 maxDurationSec보다 커요",
+  "defaults-prefetch": () => "대기열에 미리 넣을 곡 수는 1 이상이어야 해요",
+  "defaults-min-duration": () => "최소 길이는 0초 이상이어야 해요",
+  "defaults-max-duration": () => "최대 길이는 비워 두거나 0초보다 길게 입력해야 해요",
+  "defaults-blocked": () => "제외 키워드는 목록으로 적어야 해요",
+  "defaults-max-below-default": (p) => `최대 길이(${p.max}초)가 최소 길이의 기본값(${p.min}초)보다 짧아요`,
+  "defaults-durations": () => "최소 길이가 최대 길이보다 길어요",
 } satisfies Partial<RuleSentences>;
 
 const status = {
@@ -57,7 +65,7 @@ const status = {
   "status-message-shape": (p) => `${statusAt(p)}: 문구는 글자로 적거나 text/type으로 나눠 적어야 해요`,
   "status-no-messages": (p) => `${statusAt(p)}: 문구가 하나는 있어야 해요`,
   "status-entry-empty": (p) => `${p.name}: 내용이 비어 있어요`,
-  "status-entry-no-when": (p) => `${p.name}: 양력, 음력, 시간대 중 하나는 설정해야 해요(조건이 없으면 항상 이 문구만 나와요)`,
+  "status-entry-no-when": (p) => `${p.name}: 양력, 음력, 시간대 중 하나는 설정해야 해요`,
   "status-special-shape": () => "special은 이름을 붙인 목록이어야 해요",
   "status-name-empty": () => "문구 이름이 비어 있어요",
   "status-name-numeric": (p) => `"${p.name}": 숫자만으로 된 이름은 순서가 어긋나요. "${p.name}년"처럼 글자를 붙여 주세요`,

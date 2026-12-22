@@ -101,15 +101,16 @@ test("검사: 장르가 없거나 25개를 넘으면 걸린다", () => {
 test("검사: 소스에 필요한 값이 비면 걸린다", () => {
   // keyword는 검색어가, lastfm은 태그가, 유튜브 재생목록은 주소가 있어야 한다
   const of = (genre: unknown) => validateGenres({ genres: { 팝: genre } }).join(" ");
-  assert.match(of({ sources: [{ type: "keyword", keywords: [] }] }), /keywords/);
-  assert.match(of({ sources: [{ type: "keyword", keywords: ["  "] }] }), /keywords/, "공백뿐인 것도 빈 것이다");
-  assert.match(of({ sources: [{ type: "lastfm" }] }), /tags/);
-  assert.match(of({ sources: [{ type: "youtube" }] }), /url/);
+  assert.match(of({ sources: [{ type: "keyword", keywords: [] }] }), /검색어 입력란/);
+  assert.match(of({ sources: [{ type: "keyword", keywords: ["  "] }] }), /검색어 입력란/, "공백뿐인 것도 빈 것이다");
+  assert.match(of({ sources: [{ type: "lastfm" }] }), /태그 입력란/);
+  assert.match(of({ sources: [{ type: "youtube" }] }), /주소 입력란/);
+  assert.match(of({ sources: [{ type: "lbradio" }] }), /"태그", "프롬프트 직접 작성" 중 하나는/);
   assert.equal(of({ sources: [{ type: "lbradio", prompt: "tag:(pop)" }] }), "", "tags 대신 prompt만 있어도 된다");
 });
 
 test("검사: 모르는 소스 종류는 걸린다", () => {
-  assert.match(validateGenres({ genres: { 팝: { sources: [{ type: "없는것", keywords: ["a"] }] } } }).join(" "), /모르는 종류/);
+  assert.match(validateGenres({ genres: { 팝: { sources: [{ type: "없는것", keywords: ["a"] }] } } }).join(" "), /알 수 없는 종류/);
 });
 
 // 맨 위 keywords:는 옛 형식이다. 조용히 읽어 주면 두 형식을 영원히 들고 가게 된다.
@@ -124,7 +125,7 @@ test("검사: 정해진 값이 아닌 것은 무엇을 쓸 수 있는지 알려 
   const of = (source: unknown) => validateGenres({ genres: { 팝: { sources: [source] } } }).join(" ");
 
   assert.match(of({ type: "animethemes", mediaFormat: ["TVShort"] }), /TV Short/, "띄어쓰기를 빠뜨린 것을 잡아야 한다");
-  assert.match(of({ type: "animethemes", themeType: "OP1" }), /themeType/);
+  assert.match(of({ type: "animethemes", themeType: "OP1" }), /주제가 종류/);
   assert.match(of({ type: "animethemes", seasonFrom: "가을" }), /Winter, Spring, Summer, Fall/);
   assert.match(of({ type: "lbradio", tags: ["pop"], mode: "normal" }), /easy, medium, hard/);
   assert.match(of({ type: "touhoudb", songTypes: ["編曲"] }), /Arrangement/, "일본어 표기는 못 쓴다");
@@ -136,9 +137,9 @@ test("검사: 정해진 값이 아닌 것은 무엇을 쓸 수 있는지 알려 
 
 test("검사: weight와 연도 범위도 본다", () => {
   const of = (source: unknown) => validateGenres({ genres: { 팝: { sources: [source] } } }).join(" ");
-  assert.match(of({ type: "animethemes", weight: 0 }), /weight/);
-  assert.match(of({ type: "animethemes", yearFrom: 2020, yearTo: 2010 }), /yearFrom/);
-  assert.match(of({ type: "vocadb", minScore: -1 }), /minScore/);
+  assert.match(of({ type: "animethemes", weight: 0 }), /가중치/);
+  assert.match(of({ type: "animethemes", yearFrom: 2020, yearTo: 2010 }), /시작 연도/);
+  assert.match(of({ type: "vocadb", minScore: -1 }), /최소 평가 점수/);
 });
 
 test("검사: 이모지 필드에 이모지가 아닌 값이 있으면 걸린다", () => {
@@ -156,22 +157,22 @@ test("검사: 이모지 필드에 이모지가 아닌 값이 있으면 걸린다
 
 test("검사: 길이 범위가 뒤집혀 있으면 걸린다", () => {
   const problems = validateGenres({ defaults: { minDurationSec: 600, maxDurationSec: 60 }, genres: { 팝: { sources: [{ type: "keyword", keywords: ["a"] }] } } });
-  assert.match(problems.join(" "), /minDurationSec이 maxDurationSec보다/);
+  assert.match(problems.join(" "), /최소 길이가 최대 길이보다/);
 });
 
 // 장르마다 기본값의 길이를 덮어쓸 수 있다(기본 문서와 재생이 쓴다). 틀린 값이 조용히 지나가지 않게 본다. 제외 키워드는 전역과 키워드 출처 필드에만 있다
 test("검사: 장르별 덮어쓰기(길이)도 본다", () => {
   const of = (extra: object) => validateGenres({ genres: { 팝: { ...extra, sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" ");
   assert.equal(of({ minDurationSec: 30, maxDurationSec: 1800 }), "");
-  assert.match(of({ minDurationSec: -1 }), /팝: minDurationSec/);
-  assert.match(of({ maxDurationSec: 0 }), /팝: maxDurationSec/);
-  assert.match(validateGenres({ defaults: { blockedKeywords: "live" }, genres: { 팝: { sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" "), /blockedKeywords/);
+  assert.match(of({ minDurationSec: -1 }), /팝: 최소 길이/);
+  assert.match(of({ maxDurationSec: 0 }), /팝: 최대 길이/);
+  assert.match(validateGenres({ defaults: { blockedKeywords: "live" }, genres: { 팝: { sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" "), /제외 키워드/);
 });
 
 test("검사: 장르의 실제 길이 범위(기본값 위에 얹은 것)가 뒤집혀 있으면 걸린다", () => {
   const of = (genre: object) => validateGenres({ defaults: { minDurationSec: 60, maxDurationSec: 600 }, genres: { 팝: { ...genre, sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" ");
-  assert.match(of({ minDurationSec: 900 }), /팝: .*minDurationSec.*900.*maxDurationSec.*600/);
-  assert.match(of({ maxDurationSec: 30 }), /팝: .*minDurationSec.*60.*maxDurationSec.*30/);
+  assert.match(of({ minDurationSec: 900 }), /팝: .*최소 길이.*900.*최대 길이.*600/);
+  assert.match(of({ maxDurationSec: 30 }), /팝: .*최소 길이.*60.*최대 길이.*30/);
   assert.equal(of({ minDurationSec: 300 }), "");
 });
 
@@ -179,8 +180,8 @@ test("검사: 장르의 실제 길이 범위(기본값 위에 얹은 것)가 뒤
 test("검사: 최소 길이를 비우면 기본값과 상한을 비교한다", () => {
   const of = (defaults: object, genre: object = {}) => validateGenres({ defaults, genres: { 팝: { ...genre, sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" ");
   const min = GENRE_DEFAULTS.minDurationSec;
-  assert.ok(of({ maxDurationSec: 30 }).includes(`maxDurationSec(30)이 minDurationSec의 기본값(${min})보다 작아요`));
-  assert.ok(of({}, { maxDurationSec: 30 }).includes(`팝: 이 장르의 minDurationSec(${min})이 maxDurationSec(30)보다 커요`));
+  assert.ok(of({ maxDurationSec: 30 }).includes(`최대 길이(30초)가 최소 길이의 기본값(${min}초)보다 짧아요`));
+  assert.ok(of({}, { maxDurationSec: 30 }).includes(`팝: 이 장르의 최소 길이(${min}초)가 최대 길이(30초)보다 길어요`));
   assert.equal(of({ maxDurationSec: 600 }), "");
 });
 
@@ -192,7 +193,7 @@ test("기본값은 기본 문서의 defaults와 같다(상한은 비우면 없�
 
 test("검사: 미리 선택해 둘 곡 수는 장르마다 둘 수 없다(기본값에만)", () => {
   const problems = validateGenres({ genres: { 팝: { prefetchCount: 2, sources: [{ type: "keyword", keywords: ["a"] }] } } }).join(" ");
-  assert.match(problems, /팝: prefetchCount.*defaults/);
+  assert.match(problems, /팝: 대기열에 미리 넣을 곡 수는 전역 설정에서만/);
 });
 
 // 이름, 이모지, 소스 문제를 한 번에 다 알린다. 하나 고치고 다시 시작해야 다음 문제가 보이는 일이 없게 한다
@@ -203,8 +204,8 @@ test("틀린 문서는 문제를 한 번에 모두 알린다(대시보드 저장
   const lines = err.message.split("\n");
   assert.equal(lines[0], "자동재생 장르 설정 읽기 실패:");
   assert.match(err.message, /"80": 숫자만으로 된 식별자는/);
-  assert.match(err.message, /팝: emoji는 이모지 한 글자나 봇의 앱 이모지/);
-  assert.match(err.message, /팝: 소스\(sources\)가 하나는 있어야/);
+  assert.match(err.message, /팝: 장르 이모지는 이모지 한 글자나 봇의 앱 이모지/);
+  assert.match(err.message, /팝: 출처가 하나는 있어야/);
 });
 
 test("돌던 중 문서가 틀리면 직전에 맞던 설정으로 돈다(예외를 던지지 않는다)", () => {

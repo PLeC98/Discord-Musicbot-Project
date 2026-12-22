@@ -94,7 +94,7 @@ const statusFile = z.preprocess(
   }),
 );
 
-/** 상태 설정의 문제 목록. 없으면 빈 배열. 위치 값은 special 아래 문구의 이름(name, 평소 문구면 없다) */
+/** 상태 설정의 문제 목록. 없으면 빈 배열. 위치 값은 special 아래 문구의 이름(name, 기본 문구면 없다) */
 function statusProblems(data: unknown): RuleProblem[] {
   return problemsOf(statusFile, data, (path) => ({ name: path[0] === "special" && path[1] !== undefined ? String(path[1]) : undefined }));
 }
