@@ -13,8 +13,8 @@ type TerminalProc = { stdin: NodeJS.ReadableStream & { isTTY?: boolean }; stdout
 type Answer = "yes" | "no" | "interrupt";
 
 let line: readline.Interface | null = null;
-// 종료 처리가 Ctrl+C를 받으려고 열어 둔다(묻기가 끝나도 닫지 않는다)
-let kept = false;
+// 종료 처리가 Ctrl+C를 받는 동안은 묻기가 끝나도 닫지 않는다
+let onInterrupt: (() => void) | null = null;
 
 const lineOf = (proc: TerminalProc) => (line ??= readline.createInterface({ input: proc.stdin, output: proc.stdout }));
 
@@ -23,8 +23,17 @@ const isTerminal = (proc: TerminalProc) => Boolean(proc.stdin.isTTY && proc.stdo
 
 /** 터미널의 Ctrl+C를 받는다(Windows 콘솔의 Ctrl+C는 프로세스 신호로 오지 않는 때가 있다). 인터페이스를 끝까지 열어 둔다 */
 function onTerminalInterrupt(proc: TerminalProc, handler: () => void) {
-  kept = true;
+  onInterrupt = handler;
   lineOf(proc).on("SIGINT", handler);
+}
+
+/** 키를 직접 받는 동안(가린 입력) 인터페이스를 닫는다. 열어 두면 넣은 글자가 그대로 찍힌다. 반환하는 함수를 호출하면 다시 연다 */
+function borrowTerminal(proc: TerminalProc): () => void {
+  line?.close();
+  line = null;
+  return () => {
+    if (onInterrupt) lineOf(proc).on("SIGINT", onInterrupt);
+  };
 }
 
 /**
@@ -36,17 +45,17 @@ function askYesNo(proc: TerminalProc, question: string): Promise<Answer> {
   return new Promise<Answer>((resolve) => {
     const finish = (answer: Answer) => {
       rl.off("close", onClose);
-      rl.off("SIGINT", onInterrupt);
-      if (!kept) {
+      rl.off("SIGINT", interrupted);
+      if (!onInterrupt) {
         line = null;
         rl.close();
       }
       resolve(answer);
     };
     const onClose = () => finish("no");
-    const onInterrupt = () => finish("interrupt");
+    const interrupted = () => finish("interrupt");
     rl.once("close", onClose);
-    rl.once("SIGINT", onInterrupt);
+    rl.once("SIGINT", interrupted);
     const ask = () =>
       rl.question(question, (typed) => {
         const word = typed.trim().toLowerCase();
@@ -58,5 +67,5 @@ function askYesNo(proc: TerminalProc, question: string): Promise<Answer> {
   });
 }
 
-export { isTerminal, onTerminalInterrupt, askYesNo };
+export { isTerminal, onTerminalInterrupt, borrowTerminal, askYesNo };
 export type { TerminalProc, Answer };

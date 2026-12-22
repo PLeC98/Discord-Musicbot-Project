@@ -45,6 +45,9 @@ const DATA_DECLARATIONS: Readonly<Record<string, readonly string[]>> = {
   "src/rules/languages.ts": ["LANGUAGES"],
   // 모델에 보내는 질문(화면에도 보낸 값을 그대로 보여 준다)
   "src/autoplay/assist/index.ts": ["PING_TEXT"],
+  // 언어를 고르기 전에 보이는 한영 병기와 한글 자판으로 누른 y, n
+  "src/app/setup/terminal.ts": ["BILINGUAL"],
+  "src/app/setup/terminal-ui.ts": ["YES", "NO"],
   // 빌드 도구가 만드는 파일의 내용(저장소에 넣는 파일이라 로그 언어를 따르지 않는다)과 읽는 원본의 절 제목
   "scripts/build-emoji-list.ts": ["NOTE_SECTION", "source"],
   "scripts/build-icon-font.ts": ["body"],

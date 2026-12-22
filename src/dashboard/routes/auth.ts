@@ -24,6 +24,7 @@ import { messageOf } from "../../rules/error-kind.ts";
 import { L } from "../../infra/log/text.ts";
 import type { LogText } from "../../infra/log/log-text.ts";
 import { logTextError } from "../../infra/log/log-text.ts";
+import { callbackOf } from "../../rules/login-callback.ts";
 import { refreshOnLogin } from "../../usecases/app-owners.ts";
 import { isBadClient, revokeTokens } from "../oauth-client.ts";
 
@@ -58,7 +59,7 @@ function callbackFailure(error: unknown, redirectUri: string): string {
 }
 
 /** 디스코드 개발자 포털 OAuth2 Redirects에 등록할 콜백 주소 */
-const callbackUrl = () => `${config.dashboard.url.replace(/\/$/, "")}/auth/callback`;
+const callbackUrl = () => callbackOf(config.dashboard.url);
 
 /** 브라우저가 연 주소의 origin이 공개 주소와 다르면 공개 주소의 로그인 주소(popup은 그대로, moved=1). 같거나 이미 리다이렉트했으면 null */
 function publicLogin(req: express.Request): string | null {

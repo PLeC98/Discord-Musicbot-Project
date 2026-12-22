@@ -98,7 +98,8 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     // 처음에 받는 문구표(locales)를 따로 청크로 나눈다. 나누지 않으면 rolldown이 처음에 받는 코드를 진입 청크 하나로 합쳐 크기 경고 한도(500kB)를 넘는다.
     // $initial: 진입에서 정적 import로 이어지는 모듈만 고른다(화면을 열 때 받는 문구는 그 화면 청크에 남는다)
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "text", test: /[\\/]locales[\\/]/, tags: ["$initial"] }] } } },
+    // setup.html: 첫 설정 화면. 대시보드와 따로 여는 페이지다(src/setup/main.ts)
+    rolldownOptions: { input: ["index.html", "setup.html"].map((page) => path.join(root, "dashboard", page)), output: { codeSplitting: { groups: [{ name: "text", test: /[\\/]locales[\\/]/, tags: ["$initial"] }] } } },
   },
   server: {
     port: 5173,

@@ -19,4 +19,5 @@ export * as recap from "./recap.ts";
 export * as queue from "./queue.ts";
 export * as search from "./search.ts";
 export * as settings from "./settings.ts";
+export * as setup from "./setup.ts";
 export * as welcome from "./welcome.ts";
