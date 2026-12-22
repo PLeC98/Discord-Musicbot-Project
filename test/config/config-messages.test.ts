@@ -234,17 +234,17 @@ const AIS: Case[] = [
       provider: "nope",
       enabled: true,
     },
-    [`provider는 ${PROVIDERS.join(", ")} 중 하나여야 해요`, "model을 적어야 해요"],
+    [`프로바이더는 ${PROVIDERS.join(", ")} 중 하나여야 해요`, "모델을 선택하거나 입력해야 해요"],
   ],
-  ["켰는데 provider를 선택하지 않았다", { enabled: true, provider: "off" }, ["켜려면 provider를 선택해야 해요"]],
-  ["enabled는 참이나 거짓", { enabled: "yes", provider: "off" }, ["enabled는 true 또는 false여야 해요"]],
+  ["켰는데 provider를 선택하지 않았다", { enabled: true, provider: "off" }, ["AI 보조를 켜려면 프로바이더를 선택해야 해요"]],
+  ["enabled는 참이나 거짓", { enabled: "yes", provider: "off" }, ["AI 보조 켜기: true 또는 false여야 해요"]],
   ["꺼 두면 나머지 필드는 따지지 않는다", { enabled: false, provider: "nope", timeoutMs: "x" }, []],
   [
     "custom에 baseUrl 없음, model 없음",
     {
       provider: "custom",
     },
-    ["provider가 custom이면 baseUrl을 적어야 해요", "model을 적어야 해요"],
+    ["OpenAI 호환 프로바이더는 엔드포인트 주소를 입력해야 해요", "모델을 선택하거나 입력해야 해요"],
   ],
   [
     "custom baseUrl이 http가 아님",
@@ -253,7 +253,7 @@ const AIS: Case[] = [
       baseUrl: "ftp://x",
       model: "m",
     },
-    ["baseUrl은 http:// 또는 https://로 시작해야 해요"],
+    ["엔드포인트 주소는 http:// 또는 https://로 시작해야 해요"],
   ],
   [
     "필드 모양",
@@ -274,17 +274,17 @@ const AIS: Case[] = [
     },
     [
       "temperature는 params 아래에 모델별로 적어요",
-      "timeoutMs는 1000~600000 사이여야 해요",
-      "batchSize는 1~50 사이여야 해요",
-      "skipConfident는 true 또는 false여야 해요",
-      "extra는 한 줄에 하나씩 적어야 해요",
+      "타임아웃(초): 1~600 사이여야 해요",
+      "요청 하나에 보낼 곡 수: 1~50 사이여야 해요",
+      "일치하는 곡은 검증 건너뛰기: true 또는 false여야 해요",
+      "추가 파라미터는 한 줄에 하나씩 적어야 해요",
       "프롬프트는 AI 보조 탭의 프롬프트 입력란에 적어요. AI 설정의 prompt 필드는 쓰이지 않아요",
-      "project는 글자로 적어야 해요",
-      "location은 글자로 적어야 해요",
-      "params는 모델 이름 아래에 필드를 적는 표여야 해요",
-      'hideModels는 글자 목록이어야 해요(예: ["*sora*", "gpt-3.5*"])',
-      "promptNames는 글자 목록이어야 해요",
-      "list는 이름:값 형식이어야 해요",
+      "프로젝트 ID는 글자로 적어야 해요",
+      "리전은 글자로 적어야 해요",
+      "파라미터 설정은 모델별로 파라미터 이름과 값을 짝지어 적어야 해요",
+      '목록에서 모델 숨기기: 글자 목록이어야 해요(예: ["*sora*", "gpt-3.5*"])',
+      "섹션 이름은 글자 목록이어야 해요",
+      "후보 목록 설정은 이름:값 형식이어야 해요",
     ],
   ],
   [
@@ -298,7 +298,7 @@ const AIS: Case[] = [
       retryDelayMaxMs: 600001,
       retryStatus: [429, 200],
     },
-    ["retries는 0~10 사이여야 해요", "totalTimeoutMs는 0(상한 없음) 또는 1000~3600000 사이여야 해요", "retryTimeouts는 true 또는 false여야 해요", "retryDelayMs는 0~60000 사이여야 해요", "retryDelayMaxMs는 0~600000 사이여야 해요", "retryStatus는 400~599 사이 상태 코드 목록이어야 해요(예: [429, 503])"],
+    ["실패 시 재요청 횟수: 0~10 사이여야 해요", "판정 전체 상한(초): 0(제한 없음) 또는 1~3600 사이여야 해요", "타임아웃 시 재요청: true 또는 false여야 해요", "재시도 대기 시간(초): 0~60 사이여야 해요", "최대 대기 시간(초): 0~600 사이여야 해요", "재요청할 응답 코드는 400~599 사이여야 해요(예: 429, 503)"],
   ],
   [
     "params 안쪽, list 필드",
@@ -317,7 +317,7 @@ const AIS: Case[] = [
       },
     },
     // 옛 필드(unknownDuration, unknownText)는 읽지 않는다(줄 형식 안의 {{#if-exist}}로 정한다)
-    ["params.m1은 필드 이름과 값을 적는 표여야 해요(모델 이름으로 한 단계 나눠요)", "list.lineFormat 1번째 글자: 모르는 이름이에요({{가수}}). 쓸 수 있는 것: {{index}}, {{genre}}, {{title}}, {{duration}}", "list.lineFormat 1번째 글자: {{title}}이 있어야 해요. 판정할 대상이 제목이에요"],
+    ["파라미터 설정(m1): 파라미터 이름과 값을 짝지어 적어야 해요", "줄 형식 1번째 글자: 모르는 이름이에요({{가수}}). 쓸 수 있는 것: {{index}}, {{genre}}, {{title}}, {{duration}}", "줄 형식 1번째 글자: {{title}}이 있어야 해요. 판정할 대상이 제목이에요"],
   ],
   [
     "list.lineFormat이 글이 아님",
@@ -327,7 +327,7 @@ const AIS: Case[] = [
         lineFormat: 7,
       },
     },
-    ["list.lineFormat은 글자로 적어야 해요"],
+    ["줄 형식은 글자로 적어야 해요"],
   ],
 ];
 
