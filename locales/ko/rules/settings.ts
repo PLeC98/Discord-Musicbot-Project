@@ -11,6 +11,8 @@ const sourceAt = (p: RuleParams) => `${p.id}의 ${p.source}번째 소스`;
 // 소스 종류의 이름(sources). 모르는 종류면 종류 이름 그대로
 const typeName = (type: unknown) => (sources as Record<string, { label: string } | undefined>)[String(type)]?.label ?? String(type);
 const statusAt = (p: RuleParams) => (p.name === undefined ? "평소 문구" : String(p.name));
+// 화면의 조건 입력란 이름
+const conditionName = (kind: unknown) => (({ date: "양력", lunar: "음력", time: "시간대" }) as Record<string, string | undefined>)[String(kind)] ?? String(kind);
 const or = (list: unknown) => String(list).split(",").join(" 또는 ");
 
 const genres = {
@@ -45,7 +47,7 @@ const genres = {
 } satisfies Partial<RuleSentences>;
 
 const status = {
-  "status-range": (p, cause) => `${p.name}의 ${p.kind}: ${cause}`,
+  "status-range": (p, cause) => `${p.name}의 ${conditionName(p.kind)}: ${cause}`,
   "range-not-text": () => "글자로 적어야 해요",
   "range-split": (p) => `"${p.example}"처럼 ~로 나눠 적어야 해요`,
   "range-part": (p) => `"${p.part}"는 ${p.shape} 두 자리로 적어야 해요`,
@@ -55,11 +57,11 @@ const status = {
   "status-message-shape": (p) => `${statusAt(p)}: 문구는 글자로 적거나 text/type으로 나눠 적어야 해요`,
   "status-no-messages": (p) => `${statusAt(p)}: 문구가 하나는 있어야 해요`,
   "status-entry-empty": (p) => `${p.name}: 내용이 비어 있어요`,
-  "status-entry-no-when": (p) => `${p.name}: date, lunar, time 중 하나는 있어야 해요(없으면 항상 이 문구만 나와요)`,
+  "status-entry-no-when": (p) => `${p.name}: 양력, 음력, 시간대 중 하나는 설정해야 해요(조건이 없으면 항상 이 문구만 나와요)`,
   "status-special-shape": () => "special은 이름을 붙인 목록이어야 해요",
   "status-name-empty": () => "문구 이름이 비어 있어요",
   "status-name-numeric": (p) => `"${p.name}": 숫자만으로 된 이름은 순서가 어긋나요. "${p.name}년"처럼 글자를 붙여 주세요`,
-  "status-interval": (p) => `interval은 ${p.min}초 이상이어야 해요`,
+  "status-interval": (p) => `문구 변경 주기는 ${p.min}초 이상이어야 해요`,
 } satisfies Partial<RuleSentences>;
 
 const ai = {

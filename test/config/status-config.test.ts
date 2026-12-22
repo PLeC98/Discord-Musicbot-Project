@@ -78,7 +78,7 @@ test("날짜, 시간은 두 자리로 적어야 한다", () => {
 test("조건이 하나도 없는 항목은 걸린다", () => {
   // 조건이 없으면 항상 맞아서 그 아래 항목이 전부 죽는다. 범위만 지우다 밟는 함정이다.
   const problems = validateStatus({ ...ok, special: { 아무때나: { messages: ["x"] } } });
-  assert.match(problems.join(" "), /하나는 있어야/);
+  assert.match(problems.join(" "), /하나는 설정해야/);
 });
 
 test("항목 이름 규칙은 장르와 같다", () => {
@@ -94,7 +94,7 @@ test("처음 읽을 때 틀렸으면 문제를 한 줄씩 알리고 활동 문�
   useDocument("status", { interval: 1, messages: [] });
   assert.deepEqual(statusConfig.status(), { messages: [] });
   const said = sink.buffer.slice(from).find((e) => e.level === "error");
-  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   interval은 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")), said?.text);
+  assert.ok(said?.text.startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   평소 문구: 문구가 하나는 있어야 해요"].join("\n")), said?.text);
 });
 
 test("돌던 중에 틀리면 예외를 던지지 않고 직전에 맞던 설정으로 돈다. 고치면 새 설정이 들어간다", () => {
