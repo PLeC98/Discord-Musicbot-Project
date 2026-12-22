@@ -107,7 +107,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Create test environment file
-        run: node -e "require('node:fs').writeFileSync('.env', '')"
+        run: mkdir -p userdata && touch userdata/.env
+        shell: bash
 
       # macOS 는 설치 스크립트가 ffmpeg 를 다운로드하지 않는다(BtbN 빌드가 없다). 사용자 안내와 같이 brew 로 깔아 PATH 에 둔다
       - name: Install ffmpeg (macOS)

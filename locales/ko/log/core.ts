@@ -40,6 +40,8 @@ const core = {
   /** 실행 잠금을 쥔 쪽(alreadyRunning 등의 holder 값). task: 봇이면 bot, 스크립트면 그 경로, pid: 같은 호스트면 그 PID, host: 다른 호스트(컨테이너)면 호스트 이름. 모르면 null */
   lockHolder: ({ task, pid, host }: { task: string | null; pid: number | null; host: string | null }) => `${task === "bot" ? "봇" : (task ?? "봇 또는 스크립트")}(${host ? `다른 호스트 ${host}` : pid ? `PID ${pid}` : "PID 모름"})`,
   alreadyRunning: ({ holder }: { holder: string }) => `이 폴더에서 이미 실행 중: ${holder}. 같은 폴더에서는 하나만 실행할 수 있음`,
+  /** 사용자 데이터가 예전 위치(봇 폴더 바로 아래)에 남아 있어 멈췄다. names: 옮길 폴더와 파일 이름, to: 옮길 폴더의 전체 경로 */
+  oldLayoutLeft: ({ names, to }: { names: string; to: string }) => `사용자 데이터를 두는 폴더가 userdata로 바뀌어 멈춤. 봇을 끄고 봇 폴더의 ${names}${josa(names, "을")} ${to}로 옮긴 뒤 다시 실행하세요`,
   /** 본체 모듈을 불러오다 예외가 나서 기동을 멈췄다(오류는 err로) */
   mainLoadFailed: () => `메인 모듈 불러오기 실패(기동 중단)`,
   appEmojiImageDownloadFailed: ({ name, error }: { name: string; error: string }) => `앱 이모지 ${name} 이미지 다운로드 실패: ${error}`,
@@ -68,8 +70,8 @@ const core = {
   discordTokenInvalid: () => `디스코드 토큰이 틀림`,
   discordCallRetrying: ({ what, error, seconds, attempt, maxAttempts }: { what: string; error: string; seconds: number; attempt: number; maxAttempts: number }) => `${what} 실패: ${error} | ${seconds}초 뒤 재시도(${attempt}/${maxAttempts})`,
   startupFailed: () => `봇 기동 실패:`,
-  fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 database/backups에 보관)`,
-  settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 database/backups에 백업)`,
+  fullResetDone: () => `봇 전체 초기화 완료: DB, 캐시 파일, 디스플레이 파일 삭제(설정 스냅샷은 userdata/database/backups에 보관)`,
+  settingsDbRestored: ({ source }: { source: string }) => `${source}로 설정 DB 복원 완료(기존 DB는 userdata/database/backups에 백업)`,
   usersDbReplaced: ({ kept }: { kept: number }) => `예약한 사용자 데이터 DB로 교체 완료(사용자 ${kept}명의 개인 청취 기록 설정과 삭제 시각은 현재 값 유지)`,
   /** count: 현재 파일에 기록 설정이 없어 사본에서 켜져 있던 개인 기록을 사용 중지로 바꾼 사람 수 */
   usersDbPausedAbsent: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 현재 파일에 개인 청취 기록 설정이 없는 ${count}명은 사본에서 켜져 있었어도 사용 중지로 둠(다시 켜야 기록함)`,
@@ -84,7 +86,7 @@ const core = {
   dbHealthUnknown: ({ db, detail }: { db: string; detail: string }) => `${db} 손상 여부 확인 못 함(그대로 열어 봄): ${detail}`,
   dbCorrupt: ({ db, detail }: { db: string; detail: string }) => `${db} 손상: ${detail}`,
   /** kept: database/backups에 옮긴 깨진 파일 이름, lost: 새로 만들어 잃는 것(DB 정의의 문장) */
-  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 database/backups/${kept}로 옮기고 새로 만듦. ${lost}`,
+  dbRecreated: ({ db, kept, lost }: { db: string; kept: string; lost: string }) => `${db}: 깨진 파일을 userdata/database/backups/${kept}로 옮기고 새로 만듦. ${lost}`,
   /** name: 복원할 스냅샷 사본, hours: 뜬 지 지난 시간 */
   dbRestoreCandidate: ({ db, name, hours }: { db: string; name: string; hours: number }) => `${db} 복원 후보: ${name}(${hours}시간 전, 이후 변경 사항은 사라짐)`,
   dbNoSnapshot: ({ db }: { db: string }) => `${db}: 검사를 통과한 스냅샷 없음`,
@@ -96,16 +98,16 @@ const core = {
   dbRestoreQuestion: () => `위 스냅샷으로 복원한 뒤 기동할까요? [y/N] `,
   /** 복원만 하는 명령의 확인 질문 */
   dbRestoreOnlyQuestion: () => `위 스냅샷으로 복원할까요? [y/N] `,
-  dbRestoreDeclined: () => `복원하지 않음. 다시 실행하면 다시 물음. 직접 복원하려면 database/backups의 사본을 database/<DB>.restore.db로 복사한 뒤 봇을 시작`,
+  dbRestoreDeclined: () => `복원하지 않음. 다시 실행하면 다시 물음. 직접 복원하려면 userdata/database/backups의 사본을 userdata/database/<DB>.restore.db로 복사한 뒤 봇을 시작`,
   /** 복원만 하는 명령이 끝날 때 남기는 줄 */
   dbNothingBroken: () => `깨진 DB 없음`,
   dbUnchecked: () => `검사하지 못한 DB가 있어 복원을 완료하지 못함. 다른 프로그램이 DB를 사용 중인지 확인한 뒤 다시 실행`,
   dbStillBroken: ({ db, detail }: { db: string; detail: string }) => `${db} 복원 후에도 검사 실패: ${detail}`,
-  dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 database/backups에 broken을 붙여 남김)`,
+  dbRestored: ({ db, name }: { db: string; name: string }) => `${db}: ${name}에서 복원함(깨진 파일은 userdata/database/backups에 broken을 붙여 남김)`,
   /** names: 남은 깨진 파일 사본(쉼표로 이음) */
-  brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 database/backups에 남아 있음(7일 뒤 지움): ${names}`,
+  brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 userdata/database/backups에 남아 있음(7일 뒤 지움): ${names}`,
   brokenCopiesDropped: ({ names }: { names: string }) => `계정 삭제 처리 중이라 깨진 DB 파일 사본을 지움: ${names}`,
-  settingsDbRestoreHowTo: () => `설정 DB 복원: database/backups의 settings-*.db 파일을 database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
+  settingsDbRestoreHowTo: () => `설정 DB 복원: userdata/database/backups의 settings-*.db 파일을 userdata/database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
   /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
   aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,
   /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
@@ -197,15 +199,15 @@ const core = {
   snapshotNotFound: ({ name }: { name: string }) => `없는 스냅샷: ${name}`,
   stagedDbNoteReadFailed: ({ file, error }: { file: string; error: string }) => `예약한 복원(${file})의 설명 읽기 실패: ${error}`,
   replacedDbReadFailed: ({ file, error }: { file: string; error: string }) => `교체할 ${file} 읽기 실패(파일을 그대로 복사해 남김): ${error}`,
-  stagedSettingsDbSkipped: ({ source, error, stagedFile }: { source: string; error: string; stagedFile: string }) => `예약한 ${source} 교체 건너뜀: ${error}. 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
+  stagedSettingsDbSkipped: ({ source, error, stagedFile }: { source: string; error: string; stagedFile: string }) => `예약한 ${source} 교체 건너뜀: ${error}. 그 버전의 봇으로 시작하거나 userdata/database/${stagedFile}를 삭제하세요`,
   stagedSettingsDbApplyFailed: ({ source, error }: { source: string; error: string }) => `예약한 ${source} 교체 실패: ${error}. settings.db를 연 프로그램을 닫고 다시 시작하세요`,
   dbVacuumStarted: ({ db, sizeMb }: { db: string; sizeMb: number }) => `${db}를 한 번 다시 씀(삭제한 공간을 돌려주는 설정, ${sizeMb}MB)`,
   dbVacuumFailed: ({ db, error }: { db: string; error: string }) => `${db} 다시 쓰기 실패(그대로 열고 다음 기동 시 다시 시도): ${error}. 그때까지 기록을 삭제해도 파일이 줄지 않음`,
   dbWalBusy: ({ db }: { db: string }) => `${db}의 -wal 줄이기 실패(다른 프로그램이 읽는 중). 봇이 쓰는 동안 차차 줄어듦`,
   dbWalTruncateFailed: ({ db, error }: { db: string; error: string }) => `${db}의 -wal 줄이기 실패: ${error}`,
   databasesOpened: () => `DB 준비 완료 (설정, 사용자 데이터, 실행 상태, 캐시, AI 리퀘스트 로그, 로그인 세션)`,
-  stagedUsersDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 사용자 데이터 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
-  stagedListeningDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 청취 기록 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 database/${stagedFile}를 삭제하세요`,
+  stagedUsersDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 사용자 데이터 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 userdata/database/${stagedFile}를 삭제하세요`,
+  stagedListeningDbSkipped: ({ version, botVersion, stagedFile }: { version: number; botVersion: number; stagedFile: string }) => `예약한 청취 기록 DB 교체 건너뜀: 구조가 이 봇과 맞지 않음(DB v${version}, 봇 v${botVersion}). 그 버전의 봇으로 시작하거나 userdata/database/${stagedFile}를 삭제하세요`,
   stagedListeningDbApplyFailed: ({ error }: { error: string }) => `예약한 청취 기록 DB 교체 실패: ${error}. listening.db를 연 프로그램을 닫고 다시 시작하세요`,
   stagedUsersDbApplyFailed: ({ error }: { error: string }) => `예약한 사용자 데이터 DB 교체 실패: ${error}. users.db를 연 프로그램을 닫고 다시 시작하세요`,
   appSettingsFetch: () => `디스코드 앱 설정 불러오기`,
@@ -315,7 +317,7 @@ const core = {
   bgutilUnreserveFailed: () => `설치 실패`,
   bgutilNeedGit: () => `git 없음`,
   bgutilNeedNpm: () => `npm 없음`,
-  bgutilNeedFolder: () => `vendor/bgutil에 쓸 수 없음`,
+  bgutilNeedFolder: () => `userdata/vendor/bgutil에 쓸 수 없음`,
   potServerOtherVersion: ({ answered }: { answered: string }) => `다른 버전(${answered})의 서버가 응답함`,
 
   potServerExited: ({ code }: { code: number | null }) => `POToken 서버 비정상 종료 (code=${code ?? "없음"}), 5초 후 다시 시작`,

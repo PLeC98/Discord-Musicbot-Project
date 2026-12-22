@@ -338,7 +338,7 @@ function logTls(tls: LoadedTls) {
 /** 인증서 파일을 찾아 확인한다(dashboard/tls-files). 없으면 null, 문제가 있으면 원인을 error로 남기고 "error"(대시보드를 열지 않는다) */
 function loadTls(certsDir: string): LoadedTls | null | "error" {
   const { url, tlsCert, tlsKey } = config.dashboard;
-  const found = findTlsFiles({ envCert: tlsCert, envKey: tlsKey, root: PROJECT.root, certsDir });
+  const found = findTlsFiles({ envCert: tlsCert, envKey: tlsKey, root: PROJECT.userData, certsDir });
   if (found.error) {
     log.error(L.dashboard.tlsFilesRefused({ reason: found.error }));
     return "error";

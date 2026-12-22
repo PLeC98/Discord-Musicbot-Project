@@ -142,7 +142,7 @@ test("로그 레벨은 운영 설정값이다. 실시간 로그 탭의 설정 �
 
 test("자격증명: 봇 토큰, 클라이언트 ID, 시크릿이 없으면 문제(빈 것만 가리킨다). 운영자 ID 는 없어도 경고하지 않는다(앱 소유자로 정한다)", () => {
   const bare = loadConfig({ SECRETS_KEY: KEY });
-  assert.deepEqual(bare.problems, ['비어 있는 필수 값: DISCORD_TOKEN, CLIENT_SECRET. README의 "설정" 절과 .env.example의 주석을 참고해 .env에 채운 뒤 다시 실행하세요.']);
+  assert.deepEqual(bare.problems, ['비어 있는 필수 값: DISCORD_TOKEN, CLIENT_SECRET. README의 "설정" 절과 .env.example의 주석을 참고해 userdata/.env에 채운 뒤 다시 실행하세요.']);
   assert.match(loadConfig({ DISCORD_TOKEN: "t", SECRETS_KEY: KEY }).problems[0], /^비어 있는 필수 값: CLIENT_SECRET\./);
   assert.deepEqual(bare.warnings, []);
   assert.deepEqual(load({ OWNER_ID: "987654321098765432" }).warnings, []);
@@ -184,7 +184,7 @@ test("개발 서버 허용(DASHBOARD_DEV_ORIGIN)은 실행기가 넘긴 값으�
 });
 
 test(".env가 없으면 그 문제 하나만 알린다", () => {
-  assert.deepEqual(loadConfig({}, { envFileFound: false }).problems, [".env 파일이 없음. 봇을 실행하면 .env.example로 만들고 비밀 키를 채움. 그 뒤 파일 안의 주석을 참고해 [필수] 값을 채우세요"]);
+  assert.deepEqual(loadConfig({}, { envFileFound: false }).problems, ["userdata/.env 파일이 없음. 봇을 실행하면 .env.example로 만들고 비밀 키를 채움. 그 뒤 파일 안의 주석을 참고해 [필수] 값을 채우세요"]);
 });
 
 test("SECRETS_KEY: 비었거나 32바이트 base64가 아니면 만드는 명령과 함께 멈춘다", () => {

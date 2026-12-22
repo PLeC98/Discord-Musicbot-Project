@@ -10,6 +10,7 @@
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import { messageOf } from "../src/rules/error-kind.ts";
 import { setupEnv, madeLine } from "../src/config/env-file.ts";
+import { stopOnOldLayout } from "../src/infra/old-layout.ts";
 import { scriptLine } from "../src/infra/script-line.ts";
 import { L } from "../src/infra/log/text.ts";
 
@@ -20,6 +21,7 @@ function setup() {
 }
 
 if (import.meta.main) {
+  stopOnOldLayout("config", 1);
   try {
     setup();
   } catch (error) {

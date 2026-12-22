@@ -253,11 +253,11 @@ function envReaders(source: EnvSource, problems: LogText[], tuneProblems: RulePr
   return { asked, env, launcherOnly, envGuildId, envEnum, envInt, envUrl, envOrigin, envAddress, envColor, envQueueMax, envCookies, envYtdlpVersion, envBgutilTarget, envBool, envClients, tuneInt, tuneBool, tuneText, tuneEnum };
 }
 
-function resolveFromRoot(p: string): string;
-function resolveFromRoot(p: string | null): string | null;
-function resolveFromRoot(p: string | null) {
+function resolveFromUserData(p: string): string;
+function resolveFromUserData(p: string | null): string | null;
+function resolveFromUserData(p: string | null) {
   if (!p) return null;
-  return path.isAbsolute(p) ? p : path.resolve(PROJECT.root, p);
+  return path.isAbsolute(p) ? p : path.resolve(PROJECT.userData, p);
 }
 
 /** 비면 기동을 멈추는 자격 증명. 봇 로그인, 명령 배포, 대시보드 로그인(OAuth) */
@@ -372,7 +372,7 @@ function loadConfig(source: EnvSource, { envFileFound = true, tunables = {}, env
     // ffmpeg 실행 파일. 비우면 설치본, PATH 순으로 찾는다.
     // macOS는 설치 스크립트가 받지 않으므로 여기로 지정하거나 PATH에 두어야 한다.
     ffmpeg: {
-      path: resolveFromRoot(env("FFMPEG_PATH")),
+      path: resolveFromUserData(env("FFMPEG_PATH")),
     },
 
     ytdlp: {
@@ -514,7 +514,7 @@ function serviceConfig({ env, launcherOnly, envInt, envUrl, envOrigin, envAddres
       consoleLevel: tuneEnum("LOG_CONSOLE_LEVEL", ["", ...LEVEL_NAMES]),
       // 기본은 켬. 원하지 않으면 false
       fileEnabled: env("LOG_FILE_ENABLED", "true") === "true",
-      file: resolveFromRoot(env("LOG_FILE", "logs/bot.log")),
+      file: resolveFromUserData(env("LOG_FILE", "logs/bot.log")),
       // 셋 다 0이면 그 제한이 없다. 크기가 0이면 크기로는 떼지 않는다(날짜가 바뀌면 뗀다)
       maxBytes: envInt("LOG_FILE_MAX_MB", 20, { min: 0, max: 10240 }) * 1024 * 1024,
       // 떼어 낸 파일의 보관 일수. 사용자 이름, id가 찍힌 진단 로그라 30일(개인정보 보관 기준)

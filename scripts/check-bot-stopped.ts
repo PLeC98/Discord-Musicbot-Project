@@ -8,8 +8,11 @@
 import "../src/infra/log/choose-at-start.ts"; // 다른 import보다 먼저 로그 언어를 고른다
 import { acquireInstanceLock, heldByBot, holderText } from "../src/infra/instance-lock.ts";
 import { PROJECT } from "../src/infra/project-paths.ts";
+import { stopOnOldLayout } from "../src/infra/old-layout.ts";
 import { scriptLine } from "../src/infra/script-line.ts";
 import { L } from "../src/infra/log/text.ts";
+
+stopOnOldLayout("install", 1); // 잠금이 userdata/에 폴더를 만들기 전에 본다
 
 const held = await acquireInstanceLock(PROJECT.database, "scripts/check-bot-stopped.ts");
 if (!held.ok) {

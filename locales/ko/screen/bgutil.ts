@@ -28,7 +28,7 @@ const missingTitle = "설치에 필요한 프로그램이 없어요.";
 const needs: Record<BgutilNeed, string> = {
   git: "git",
   npm: "npm",
-  folder: "vendor/bgutil 폴더에 쓸 수 없어요. 폴더 권한을 확인해 주세요.",
+  folder: "userdata/vendor/bgutil 폴더에 쓸 수 없어요. 폴더 권한을 확인해 주세요.",
 };
 const missingAfter = "설치한 뒤 재시도해 주세요.";
 /** 버전 고정과 업데이트 확인. 고정하지 않았으면 입력란에 기본 버전을 표시한다 */

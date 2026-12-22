@@ -29,6 +29,12 @@ test("없으면 만든다: 비밀 키는 채우고 사람이 채울 값은 비�
   assert.deepEqual(problems, []);
 });
 
+test("넣을 폴더가 아직 없으면 만든다(첫 기동에는 userdata/가 없다)", () => {
+  const target = path.join(dir, "new-folder", ".env");
+  assert.equal(setupEnv(target, EXAMPLE), true);
+  assert.ok(fs.existsSync(target));
+});
+
 test("만들 때마다 다른 값이다", () => {
   const [a, b] = ["a.env", "b.env"].map((name) => {
     const target = path.join(dir, name);

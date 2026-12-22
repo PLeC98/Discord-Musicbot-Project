@@ -25,6 +25,7 @@ function setupEnv(target = PROJECT.env, example = path.join(PROJECT.root, ".env.
   if (fs.existsSync(target)) return false;
   let text = fs.readFileSync(example, "utf8");
   text = fillLine(text, "SECRETS_KEY", newSecretsKey());
+  fs.mkdirSync(path.dirname(target), { recursive: true });
   // wx: 그사이 누가 만들었으면 덮지 않고 예외를 던진다. 0600: 본인만 읽게(POSIX. Windows는 사용자 폴더 권한을 따른다)
   fs.writeFileSync(target, text, { flag: "wx", mode: 0o600 });
   return true;
