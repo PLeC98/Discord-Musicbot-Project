@@ -10,6 +10,7 @@ process.env.OWNER_ID = "owner";
 const { listenForFetch, baseUrl } = await import("../helpers/listen.ts");
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { useDefaultDocuments, useDocument } from "../helpers/config-docs.ts";
 
 const { openTempStore } = await import("../helpers/temp-store.ts");
 const { createGuildsRouter } = await import("../../src/dashboard/routes/guilds.ts");
@@ -93,6 +94,17 @@ test("기본 응답은 한 구간만 담고 총 개수를 따로 알린다", asy
   assert.equal(json.queue[0].index, 0);
   // 툴팁에 "youtube" 대신 읽을 수 있는 이름이 뜬다. 브라우저는 src/platforms를 못 읽어 서버가 담아 준다
   assert.equal(json.queue[0].platform, "youtube", "출처는 ID만 담는다(이름은 화면에서 문구표로)");
+});
+
+test("자동재생을 쓸 수 있는지 담는다. 운영자가 껐으면 화면이 버튼을 두지 않는다", async () => {
+  const ready = async () => (await get(`/api/guilds/${GUILD_ID}/player`)).json.autoplayReady;
+  assert.equal(await ready(), true);
+  useDocument("genres", { enabled: false, genres: {} });
+  try {
+    assert.equal(await ready(), false);
+  } finally {
+    useDefaultDocuments();
+  }
 });
 
 test("?queue=n이면 펼쳐 둔 만큼 반환한다. 조작 응답도 같다", async () => {

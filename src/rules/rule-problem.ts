@@ -53,7 +53,7 @@ const RULE_CODES = [
   "genre-max-duration",
   "genre-prefetch",
   "genre-durations",
-  "genres-empty",
+  "genres-enabled",
   "genres-too-many",
   "genre-id-empty",
   "genre-id-numeric",
@@ -81,6 +81,7 @@ const RULE_CODES = [
   "status-name-empty",
   "status-name-numeric",
   "status-interval",
+  "status-enabled",
   // AI 설정 검사(config/schema/ai)
   "ai-secret-header",
   "ai-between",

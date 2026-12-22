@@ -10,6 +10,7 @@ const conditionTime = "시간대";
 
 // 목록
 const title = "상태 문구";
+const enable = "상태 문구 켜기";
 /** 일정 목록의 헤더(뒤에 개수가 붙는다) */
 const specials = "일정";
 const addSpecial = "일정 추가";
@@ -20,7 +21,9 @@ const dragToReorder = "드래그해서 순서 바꾸기";
 const noCondition = "조건 없음";
 const noName = "이름 없음";
 const empty = "일정이 없어요. 위의 +로 추가해요";
-const savedNote = "다음 상태 문구부터 반영돼요";
+const savedNote = "바로 반영돼요";
+const imported = "상태 문구를 불러왔어요";
+const importBad = "상태 문구 파일이 아니라 불러오지 않았어요";
 
 // 기본 문구
 const defaultsDesc = "조건에 맞는 일정이 없을 때 이 문구들을 사용해요.";
@@ -68,4 +71,4 @@ const removeMessage = "이 문구 삭제";
 /** 디스코드 활동 종류(빈 값은 기본) */
 const activityTypes = { "": "기본", Listening: "듣는 중", Playing: "게임 중", Watching: "시청 중", Competing: "경쟁 중", Custom: "말머리 없음" };
 
-export { conditionDate, conditionLunar, conditionTime, title, specials, addSpecial, desc, defaults, messageCount, dragToReorder, noCondition, noName, empty, savedNote, defaultsDesc, interval, ifEmpty, messages, namePlaceholder, removeSpecial, conditions, conditionsDesc, range, problems, activity, removeMessage, activityTypes };
+export { conditionDate, conditionLunar, conditionTime, title, enable, specials, addSpecial, desc, defaults, messageCount, dragToReorder, noCondition, noName, empty, savedNote, imported, importBad, defaultsDesc, interval, ifEmpty, messages, namePlaceholder, removeSpecial, conditions, conditionsDesc, range, problems, activity, removeMessage, activityTypes };

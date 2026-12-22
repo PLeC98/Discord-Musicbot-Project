@@ -93,6 +93,7 @@ import { COMPONENTS_BYTES_MAX, componentsBytes } from "./message-size.ts";
 import { canGoBack, canGoNext } from "../rules/controls.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
+import { autoplayReady } from "../config/genres.ts";
 import { AUTOPLAY_OFF, autoplayGenre } from "../rules/autoplay-mode.ts";
 
 // 끝난 패널의 버튼. 플레이어가 없어도 같은 모양을 그린다.
@@ -764,10 +765,10 @@ class NowPlayingPanel {
   }
 
   /**
-   * 서버 언어가 바뀌었을 때(서버 언어, 봇 기본 언어, 쓸 수 있는 언어). guildIds를 주지 않으면 모든 서버.
+   * 패널에 보이는 설정이 바뀌었을 때(서버 언어, 봇 기본 언어, 쓸 수 있는 언어, 자동재생을 쓸 수 있는지). guildIds를 주지 않으면 모든 서버.
    * 재생 중이면 지금 곡 패널을 다시 그리고(멈춘 패널은 5초 갱신을 하지 않는다), 끝난 패널은 그 자리에서 고친다. 이미 보낸 다른 메시지는 고치지 않는다
    */
-  async redrawLanguage(guildIds?: Iterable<string>) {
+  async redraw(guildIds?: Iterable<string>) {
     const wanted = guildIds ? new Set(guildIds) : null;
     for (const guild of this.client.guilds?.cache?.values() ?? []) {
       if (wanted && !wanted.has(guild.id)) continue;
@@ -776,7 +777,7 @@ class NowPlayingPanel {
         if (player?.nowPlayingMessage) await this.updatePlaying(player);
         else await this._redrawIdle(guild);
       } catch (error) {
-        log.warn(L.player.panelRedrawAfterLanguageFailed({ guild: guild.name ?? guild.id, error: messageOf(error) }));
+        log.warn(L.player.panelRedrawFailed({ guild: guild.name ?? guild.id, error: messageOf(error) }));
       }
     }
   }
@@ -864,7 +865,7 @@ class NowPlayingPanel {
 
     const volumeButton = new ButtonBuilder().setCustomId(id("volume")).setStyle(ButtonStyle.Secondary).setEmoji(buttonEmoji("volume")).setDisabled(disabled);
 
-    // 둘째 줄: (하이라이트), 섞기(아이콘만), 반복, 대기열, 자동재생
+    // 둘째 줄: (하이라이트), 섞기(아이콘만), 반복, 대기열, (자동재생)
     const shuffleButton = new ButtonBuilder().setCustomId(id("shuffle")).setStyle(ButtonStyle.Secondary).setEmoji(buttonEmoji("shuffle")).setDisabled(disabled);
 
     // 반복 버튼은 끔 → 한 곡 반복 → 대기열 반복 차례로 돈다
@@ -892,7 +893,7 @@ class NowPlayingPanel {
       .setDisabled(disabled || !hasHighlight);
 
     const playbackRow = new ActionRowBuilder<ButtonBuilder>().addComponents(previousButton, pauseButton, skipButton, stopButton, volumeButton);
-    const optionsRow = new ActionRowBuilder<ButtonBuilder>().addComponents(...(config.sponsorblock.enabled ? [highlightButton] : []), shuffleButton, loopButton, queueButton, autoplayButton);
+    const optionsRow = new ActionRowBuilder<ButtonBuilder>().addComponents(...(config.sponsorblock.enabled ? [highlightButton] : []), shuffleButton, loopButton, queueButton, ...(autoplayReady() ? [autoplayButton] : []));
 
     return [playbackRow, optionsRow];
   }

@@ -28,6 +28,7 @@ type Requester = { id: string; username?: string };
 /** 텍스트 채널에 알릴 일과 그 세부 */
 type Notices = {
   "autoplay-unknown-genre": { genre: string };
+  "autoplay-unavailable": Record<string, never>;
   "autoplay-genre-unusable": { genre: string; keys: string };
   "autoplay-gave-up": { genre: string };
   "skipped-after-error": { error: unknown; removed?: number };

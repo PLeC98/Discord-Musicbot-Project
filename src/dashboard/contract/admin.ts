@@ -20,7 +20,7 @@ import { FIXED_COLORS } from "../../ui/palette.ts";
 import type { IconKey } from "../../ui/icons.ts";
 import type { AcoustidLinkView, AiKeyState, KeyCheck, SecretView, ServiceKeysView } from "../../rules/service-keys.ts";
 import type { TunablesView } from "../../rules/tunables.ts";
-import type { AgeContent } from "../../config/age-content.ts";
+import type { AgeContent } from "../../rules/age-place.ts";
 
 /**
  * 봇 상태 탭(운영자). 메모리는 MB, 시각은 epoch ms, 시간 길이는 초(uptime), ms(ageMs).

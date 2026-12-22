@@ -15,6 +15,7 @@ import { reorderPrompts } from "./config-folds.ts";
 import { useConfigFile } from "./config-file.ts";
 import { useSaveTarget } from "./save-targets.ts";
 import { notify, notifyDone, notifyProblem } from "./toasts.ts";
+import { downloadText } from "../utils/download.ts";
 import { promptFile, parsePromptFile } from "../utils/prompt-file.ts";
 import { useDragReorder } from "./drag-reorder.ts";
 import { vertexChatUrl } from "../../../src/rules/vertex-url.ts";
@@ -437,10 +438,7 @@ function promptView(s: State) {
       listCfg.value.lineFormat,
       sections.value.map((one) => ({ role: one.role, name: one.name, text: one.text })),
     );
-    const url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: url, download: name }).click();
-    // 클릭이 다운로드를 시작한 뒤에 해제한다
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(name, body);
   }
   async function importPrompt(file: File) {
     const got = parsePromptFile(await file.text());

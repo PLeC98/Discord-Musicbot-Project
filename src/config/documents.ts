@@ -9,7 +9,9 @@
 //
 // 문서마다 저장 번호가 있다. 읽은 번호와 지금 번호가 다르면 저장을 거절한다(두 탭, 두 사람이 서로 덮지 않게).
 
-import { problemError } from "../rules/error-kind.ts";
+import { messageOf, problemError } from "../rules/error-kind.ts";
+import logger from "../infra/log/logger.ts";
+import { L } from "../infra/log/text.ts";
 import { rule } from "../rules/rule-problem.ts";
 import genresDefault from "./defaults/genres.ts";
 import statusDefault from "./defaults/status.ts";
@@ -38,8 +40,29 @@ const DEFAULTS: Record<DocName, () => unknown> = {
   "age-content": () => ({ enabled: false, changedAt: null }),
 };
 
+const log = logger.child({ category: "config" });
+
 const held = new Map<DocName, Doc>();
 let store: DocStore | null = null;
+
+const listeners = new Set<(names: readonly DocName[]) => void>();
+
+/** 문서를 저장하거나 다시 읽을 때마다 바뀌었을 수 있는 문서 이름으로 호출한다(기동 때 처음 읽는 것은 알리지 않는다). 등록을 해제하는 함수를 반환한다 */
+function onDocsChanged(listener: (names: readonly DocName[]) => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+// 저장은 이미 됐다. 듣는 쪽이 던진 예외가 저장 실패로 보이지 않게 로그로만 남긴다
+function docsChanged(names: readonly DocName[]) {
+  for (const listener of listeners) {
+    try {
+      listener(names);
+    } catch (error) {
+      log.error(L.config.docListenerFailed({ names: names.join(", "), error: messageOf(error) }));
+    }
+  }
+}
 
 const isDocName = (name: string): name is DocName => (DOC_NAMES as readonly string[]).includes(name);
 
@@ -63,7 +86,10 @@ function attach(next: DocStore): DocName[] {
 
 /** 붙인 저장소에서 다시 읽는다(불러오기가 DB를 직접 바꾼 뒤). 붙이지 않았으면 아무것도 안 한다 */
 function reload(): DocName[] {
-  return store ? attach(store) : [];
+  if (!store) return [];
+  const upgraded = attach(store);
+  docsChanged(DOC_NAMES);
+  return upgraded;
 }
 
 function docOf(name: DocName): Doc {
@@ -90,6 +116,7 @@ function putAll(puts: DocPut[]): number[] {
   });
   const next = store ? store.writeAll(puts.map(({ name, data }, i) => ({ name, data, revision: nows[i] }))) : nows.map((now) => now + 1);
   puts.forEach(({ name, data }, i) => held.set(name, { data: structuredClone(data), revision: next[i] }));
+  docsChanged(puts.map(({ name }) => name));
   return next;
 }
 
@@ -106,5 +133,5 @@ function _use(name?: DocName, data?: unknown) {
   held.set(name, { data: structuredClone(data), revision: revisionOf(name) + 1 });
 }
 
-export { DOC_NAMES, isDocName, attach, reload, get, revisionOf, put, putAll, defaultOf, _use };
+export { DOC_NAMES, isDocName, attach, reload, onDocsChanged, get, revisionOf, put, putAll, defaultOf, _use };
 export type { DocName, Doc, DocStore, DocPut };

@@ -53,7 +53,7 @@ import { cpuLimit as ytdlpCpuLimit } from "../sources/ytdlp-spawn.ts";
 import { warnOffTarget } from "../sources/bgutil/version.ts";
 import { bgutilAutoInstall } from "../sources/bgutil/auto-install.ts";
 import { onJobIdle } from "../infra/script-job.ts";
-import { genres } from "../config/genres.ts";
+import { autoplayReady, genres } from "../config/genres.ts";
 import * as statusConfig from "../config/status.ts";
 import * as commandLoader from "./command-loader.ts";
 import type { SlashCommand } from "./command-loader.ts";
@@ -323,6 +323,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   startAccountErasures({ players: () => players.values(), endSessions: () => bot.accounts?.endSessions ?? null });
   listenToPlayers(panels, stream, players);
   followLanguages(panels);
+  followAutoplay(panels, players);
   playerEvents.on("disposed", (player, _reason, end) => stay.onDisposed(player, end));
   // 캐시 파일의 볼륨을 측정했으면 그 곡을 트는 모든 서버가 새 고정 게인으로 램프한다(같은 곡을 여러 서버가 틀 수 있다)
   measureQueue.onMeasured((audioKey) => {
@@ -405,7 +406,7 @@ function listenToLibrary(client: Client) {
 // 서버 언어가 바뀌면 그 서버의 재생 패널을, 봇 기본 언어나 쓸 수 있는 언어가 바뀌면 모든 서버의 재생 패널을 다시 그린다
 function followLanguages(panels: NowPlayingPanel) {
   guildSettings.onChanged((guildId, fields) => {
-    if (fields.includes("language")) void bestEffort(log, panels.redrawLanguage([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
+    if (fields.includes("language")) void bestEffort(log, panels.redraw([guildId]), L.core.guildLanguagePanelRedraw(), "warn");
   });
   const shapeOf = () => `${botLanguage()}|${languagesNow().length}`;
   let shape = shapeOf();
@@ -413,7 +414,18 @@ function followLanguages(panels: NowPlayingPanel) {
     const now = shapeOf();
     if (now === shape) return;
     shape = now;
-    void bestEffort(log, panels.redrawLanguage(), L.core.botLanguagePanelRedraw(), "warn");
+    void bestEffort(log, panels.redraw(), L.core.botLanguagePanelRedraw(), "warn");
+  });
+}
+
+// 자동재생을 쓸 수 있는지가 바뀌면(운영자가 끄고 켜기, 장르를 모두 삭제하거나 다시 추가하기) 패널의 버튼을 맞추고, 쓸 수 없게 됐으면 켜 둔 서버의 자동재생도 끈다
+function followAutoplay(panels: NowPlayingPanel, players: PlayerRegistry) {
+  let ready = autoplayReady();
+  documents.onDocsChanged((names) => {
+    if (!names.includes("genres") || autoplayReady() === ready) return;
+    ready = !ready;
+    if (!ready) for (const player of players.values()) player.endAutoplay();
+    void bestEffort(log, panels.redraw(), L.core.autoplayPanelRedraw(), "warn");
   });
 }
 
@@ -436,7 +448,9 @@ async function onReady(client: Client<true>, bot: BotContext, skipRestore: boole
   const { players, panels, stay } = bot;
   log.info({ tags: ["startup"] }, L.core.botReady({ tag: client.user.tag }));
   log.info(L.core.guildsWaiting({ count: client.guilds.cache.size }));
-  new BotPresence(client).start(); // 활동 문구
+  const presence = new BotPresence(client);
+  presence.start();
+  documents.onDocsChanged((names) => void (names.includes("status") && presence.restart()));
   // 스포티파이 익명 상태와 토큰(첫 자동완성이 스포티파이를 쓰게). 저장해 둔 것이 쓸 만하면 요청하지 않는다
   void spotifySource.prepareAnonymous();
 

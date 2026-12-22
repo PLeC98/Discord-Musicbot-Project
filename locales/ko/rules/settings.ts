@@ -40,7 +40,7 @@ const genres = {
   "genre-max-duration": (p) => `${p.id}: 최대 길이는 비워 두거나 0초보다 길게 입력해야 해요`,
   "genre-prefetch": (p) => `${p.id}: 대기열에 미리 넣을 곡 수는 전역 설정에서만 정할 수 있어요`,
   "genre-durations": (p) => `${p.id}: 이 장르의 최소 길이(${p.min}초)가 최대 길이(${p.max}초)보다 길어요`,
-  "genres-empty": () => "장르가 하나도 없어요",
+  "genres-enabled": () => "자동재생 켜기: true 또는 false여야 해요",
   "genres-too-many": (p) => `장르가 ${p.count}개예요. 디스코드 선택 메뉴는 ${p.max}개까지만 보여 줘요`,
   "genre-id-empty": () => "장르 식별자가 비어 있어요",
   "genre-id-numeric": (p) => `"${p.id}": 숫자만으로 된 식별자는 순서가 어긋나요. "${p.id}s"처럼 글자를 붙여 주세요`,
@@ -69,6 +69,7 @@ const status = {
   "status-special-shape": () => "special은 이름을 붙인 목록이어야 해요",
   "status-name-empty": () => "일정 이름이 비어 있어요",
   "status-name-numeric": (p) => `"${p.name}": 숫자만으로 된 이름은 순서가 어긋나요. "${p.name}년"처럼 글자를 붙여 주세요`,
+  "status-enabled": () => "상태 문구 켜기: true 또는 false여야 해요",
   "status-interval": (p) => `문구 변경 주기는 ${p.min}초 이상이어야 해요`,
 } satisfies Partial<RuleSentences>;
 

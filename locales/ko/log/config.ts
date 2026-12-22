@@ -19,6 +19,8 @@ const config = {
   aiModelInfoTouchingOurs: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보가 모델, 프롬프트 필드를 바꾸려 해 그 값은 쓰지 않음(${count}곳): ${items}${more ? " 등" : ""}`,
   /** AI 모델 정보에서 형식이 맞지 않는 프로필을 뺐다. items: 앞의 몇 개, more: 더 있다 */
   aiModelInfoProfilesSkipped: ({ count, items, more }: { count: number; items: string; more: boolean }) => `AI 모델 정보에서 형식이 맞지 않는 프로필 ${count}개를 빼고 저장: ${items}${more ? " 등" : ""}`,
+  /** 설정 문서가 바뀐 것을 반영하다 예외가 났다(저장은 됐다). names: 바뀐 문서 이름(쉼표로 이음) */
+  docListenerFailed: ({ names, error }: { names: string; error: string }) => `바뀐 설정(${names}) 반영 실패: ${error}`,
   /** 자동재생 장르 설정이 잘못됐다. kept: 이전 정상 설정으로 동작한다(아니면 장르가 없다) */
   genresInvalid: ({ error, kept }: { error: string; kept: boolean }) => `${error}\n   ${kept ? "고칠 때까지 이전 정상 설정으로 동작" : "고칠 때까지 자동재생 장르가 없음. 운영자 패널의 자동재생 탭에서 고치세요"}`,
   /** 활동 문구 설정이 잘못됐다. kept: 이전 정상 설정으로 동작한다(아니면 활동 문구를 걸지 않는다) */

@@ -230,6 +230,7 @@ const core = {
   startupInit: () => `기동`,
   guildLanguagePanelRedraw: () => `서버 언어를 바꾼 뒤 재생 패널 다시 그리기`,
   botLanguagePanelRedraw: () => `봇 기본 언어를 바꾼 뒤 재생 패널 다시 그리기`,
+  autoplayPanelRedraw: () => `자동재생을 켜거나 끈 뒤 재생 패널 다시 그리기`,
   ffmpegRecordRevert: () => `ffmpeg 기록 되돌리기`,
   ytdlpVersionAlign: () => `yt-dlp 버전 맞추기`,
   ytdlpSettingsApply: () => `yt-dlp 설정 반영`,

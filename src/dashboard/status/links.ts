@@ -122,8 +122,11 @@ function potokenRow(): LinkRow {
 
 function linkRows(client: Client): LinkRow[] {
   const used = usedSourceTypes();
+  // 자동재생을 껐으면 곡을 고르는 데만 쓰는 서비스와 AI 보조는 호출하지 않는다
+  const { enabled } = genres();
   const rows = ROWS.map(({ id, group }): LinkRow => {
-    const off = offReason(id, used);
+    const idle = !enabled && (id === "ai" || SOURCE_TYPE[id] !== undefined);
+    const off = idle ? rule("link-off") : offReason(id, used);
     if (off) return { id, group, state: "off", latencyMs: null, lastOkAt: linkStatus(id)?.lastOkAt ?? null, error: null, note: off, hint: HINT[id] ?? null };
     return { id, group, ...judged(id), hint: HINT[id] ?? null };
   });

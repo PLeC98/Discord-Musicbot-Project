@@ -64,6 +64,8 @@ const SHARED = {
   "same-position": { status: 400, title: "Source and target positions are the same" },
   "beyond-end": { status: 400, title: "Position is past the end of the track", params: ["durationMs"] },
   "unknown-genre": { status: 400, title: "Unknown genre", params: ["genre"] },
+  // 운영자가 자동재생을 껐거나 장르가 하나도 없다
+  "autoplay-unavailable": { status: 409, title: "Autoplay is off or has no genres" },
   // 장르의 소스가 모두 키가 없어 못 쓴다(운영자가 키를 입력해야 한다)
   "genre-unusable": { status: 503, title: "Genre has no usable source", params: ["genre", "keys"] },
   "playlist-limit-out-of-range": { status: 400, title: "Playlist add limit out of range", params: ["min", "max", "queueCap"] },

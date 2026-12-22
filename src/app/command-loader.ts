@@ -11,6 +11,7 @@ import path from "path";
 import config from "../config/index.ts";
 import { appIdOf } from "../infra/app-id.ts";
 import { onTunablesChanged } from "../config/tunables-changed.ts";
+import { onDocsChanged } from "../config/documents.ts";
 import { COMMANDS } from "../discord/commands/index.ts";
 import { rememberCommandIds } from "../ui/command-mentions.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
@@ -65,13 +66,15 @@ function definitions(C: CommandsText = textFor(botLanguage()).commands) {
 function followEnabledCommands(load: () => void, deploy: () => void, defined: () => unknown = definitions) {
   const shapeOf = () => JSON.stringify(defined());
   let shape = shapeOf();
-  return onTunablesChanged(() => {
+  const follow = () => {
     const now = shapeOf();
     if (now === shape) return;
     shape = now;
     load();
     deploy();
-  });
+  };
+  const offs = [onTunablesChanged(follow), onDocsChanged(follow)];
+  return () => offs.forEach((off) => off());
 }
 
 // 명령 정의 + 배포 대상(앱, 범위, 서버)의 해시. 어느 하나라도 바뀌면 재배포한다

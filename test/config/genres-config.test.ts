@@ -90,8 +90,8 @@ test("검사: 쓸 만하면 아무 말이 없다", () => {
   assert.deepEqual(validateGenres({ defaults: { prefetchCount: 1 }, genres: { 팝: { sources: [{ type: "keyword", keywords: ["a"] }] } } }), []);
 });
 
-test("검사: 장르가 없거나 25개를 넘으면 걸린다", () => {
-  assert.match(validateGenres({ genres: {} }).join(" "), /하나도 없어요/);
+test("검사: 장르는 없어도 되고, 25개를 넘으면 걸린다", () => {
+  assert.deepEqual(validateGenres({ genres: {} }), []);
 
   const many: Record<string, unknown> = {};
   for (let i = 0; i < 26; i++) many["장르" + i] = { sources: [{ type: "keyword", keywords: ["a"] }] };
@@ -233,4 +233,15 @@ test("쓸 소스가 하나도 없는 장르: 기동은 멈추지 않고 그 장�
   } finally {
     config.sources.lastfmKey = saved;
   }
+});
+
+test("자동재생을 쓸 수 있는가: 껐거나 장르가 없으면 못 쓴다. 문서에 켜고 끄는 값이 없으면 켜짐", () => {
+  const 팝 = { sources: [{ type: "keyword", keywords: ["a"] }] };
+  write("genres", { genres: { 팝 } });
+  assert.equal(genreConfig.autoplayReady(), true);
+  write("genres", { enabled: false, genres: { 팝 } });
+  assert.equal(genreConfig.autoplayReady(), false);
+  assert.deepEqual(Object.keys(genreConfig.genres().genres), ["팝"], "꺼도 장르는 남는다");
+  write("genres", { enabled: true, genres: {} });
+  assert.equal(genreConfig.autoplayReady(), false);
 });

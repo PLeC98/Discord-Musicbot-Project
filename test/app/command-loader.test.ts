@@ -82,6 +82,28 @@ test("운영 설정값을 저장해 켜진 명령이 바뀌면 실행 목록을 
   }
 });
 
+test("자동재생을 끄거나 장르를 모두 지우면 /autoplay를 등록하지 않고, 저장하는 대로 맞춘다", async () => {
+  const documents = await import("../../src/config/documents.ts");
+  const names = () => enabledCommands().map((c) => c.name);
+  const calls: string[] = [];
+  const off = followEnabledCommands(
+    () => calls.push("load"),
+    () => calls.push("deploy"),
+  );
+  const save = (change: object) => documents.put("genres", { ...(documents.get("genres") as object), ...change }, documents.revisionOf("genres"));
+  try {
+    save({ enabled: true });
+    assert.deepEqual([names().includes("autoplay"), calls], [true, []], "켜진 명령이 그대로다");
+    save({ enabled: false });
+    assert.deepEqual([names().includes("autoplay"), calls], [false, ["load", "deploy"]]);
+    save({ enabled: true, genres: {} });
+    assert.equal(names().includes("autoplay"), false, "장르가 없다");
+  } finally {
+    off();
+    documents._use();
+  }
+});
+
 test("이름이 같아도 배포할 정의의 문구가 바뀌면(봇 기본 언어를 바꿨을 때) 다시 등록한다", () => {
   const calls: string[] = [];
   let text = "한 언어";

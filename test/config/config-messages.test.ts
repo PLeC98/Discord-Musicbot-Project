@@ -23,7 +23,8 @@ import { logRuleLine } from "../../src/rules/text/index.ts";
 type Case = [name: string, input: unknown, want: string[]];
 
 const GENRES: Case[] = [
-  ["장르가 없다", {}, ["장르가 하나도 없어요"]],
+  ["장르가 없다", {}, []],
+  ["켜고 끄는 값이 참, 거짓이 아니다", { enabled: "yes" }, ["자동재생 켜기: true 또는 false여야 해요"]],
   [
     "공백뿐인 이름, 숫자 이름, 이모지가 아닌 값",
     {
@@ -161,11 +162,12 @@ const GENRES: Case[] = [
 
 const STATUSES: Case[] = [
   [
-    "문구가 없다, interval이 작다",
+    "켜고 끄는 값이 참, 거짓이 아니다, interval이 작다",
     {
+      enabled: 1,
       interval: 5,
     },
-    ["문구 변경 주기는 10초 이상이어야 해요", "기본 문구: 문구가 하나는 있어야 해요"],
+    ["상태 문구 켜기: true 또는 false여야 해요", "문구 변경 주기는 10초 이상이어야 해요"],
   ],
   [
     "문구 모양",
@@ -401,8 +403,8 @@ test("장르 문서가 검사에 걸리면 알리고 빈 장르로 돈다. 문�
 });
 
 test("상태 문서도 처음부터 검사에 걸리면 알리고 문구 없이 돈다. 문구는 장르와 같은 모양으로 한 줄씩", () => {
-  useDocument("status", { interval: 5, messages: [] });
-  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 문구가 하나는 있어야 해요"].join("\n")));
+  useDocument("status", { interval: 5, messages: [""] });
+  assert.ok(firstComplaint(() => assert.deepEqual(statusConfig.status().messages, [])).startsWith(["활동 문구 설정 읽기 실패:", "   문구 변경 주기는 10초 이상이어야 해요", "   기본 문구: 빈 문구가 있어요"].join("\n")));
 });
 
 test("AI 문서는 검사에 걸리면 끈 채로 반환한다", () => {

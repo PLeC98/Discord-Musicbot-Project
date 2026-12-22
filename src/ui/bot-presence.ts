@@ -62,7 +62,7 @@ const CALENDAR: Calendar = {
 };
 
 /** 활동을 설정하는 클라이언트다. 로그인 전에는 user가 없다. isReady는 게이트웨이 준비 여부다(종료를 시작하면 곧바로 false가 된다) */
-type PresenceClient = { isReady(): boolean; user?: { setActivity(activity: { name: string; type: ActivityType }): unknown } | null };
+type PresenceClient = { isReady(): boolean; user?: { setActivity(activity?: { name: string; type: ActivityType }): unknown } | null };
 type Deps = { load?: () => StatusConfig; calendar?: Calendar };
 
 class BotPresence {
@@ -72,11 +72,13 @@ class BotPresence {
   static CALENDAR = CALENDAR;
 
   client: PresenceClient;
-  // 호출할 때마다 읽는다(메모리의 설정 문서. 대시보드에서 저장하면 다음 회전부터 반영)
+  // 호출할 때마다 읽는다(메모리의 설정 문서)
   load: () => StatusConfig;
   calendar: Calendar;
   rotationIndex = 0;
   intervalId: NodeJS.Timeout | null = null;
+  // 지금 활동을 걸어 두었는가
+  shown = false;
 
   constructor(client: PresenceClient, { load = statusConfig.status, calendar = CALENDAR }: Deps = {}) {
     this.client = client;
@@ -104,7 +106,7 @@ class BotPresence {
     return this.pick(config.messages);
   }
 
-  pick(messages: ActivityMessage[] | undefined) {
+  pick(messages: ActivityMessage[] | null | undefined) {
     const list = (Array.isArray(messages) ? messages : []).map(toMessage).filter((m): m is Message => Boolean(m?.text));
     if (!list.length) return null;
     return list[this.rotationIndex % list.length];
@@ -113,9 +115,16 @@ class BotPresence {
   apply() {
     // 종료 중(client.destroy를 시작한 뒤)에 보내면 discord.js가 처리하지 않는 rejection을 낸다(샤드가 끊겼거나 없다)
     if (!this.client.isReady()) return;
+    if (!this.client.user) return;
     const config = this.load();
-    const entry = this.getCurrentEntry(config);
-    if (!entry || !this.client.user) return;
+    const entry = config.enabled === false ? null : this.getCurrentEntry(config);
+    // 상태 문구를 껐거나 걸 문구가 없으면 걸어 둔 활동을 지운다
+    if (!entry) {
+      if (this.shown) this.client.user.setActivity();
+      this.shown = false;
+      return;
+    }
+    this.shown = true;
     const type = (entry.type ? TYPE_MAP[entry.type] : undefined) ?? ActivityType.Listening;
     this.client.user.setActivity({ name: entry.text, type });
   }
@@ -130,6 +139,13 @@ class BotPresence {
       this.rotationIndex++;
       this.apply();
     }, intervalSec * 1000);
+  }
+
+  /** 설정이 바뀌었다. 활동을 곧바로 맞추고 새 주기로 다시 돈다. 시작하기 전이면 아무것도 안 한다 */
+  restart() {
+    if (!this.intervalId) return;
+    this.stop();
+    this.start();
   }
 
   stop() {

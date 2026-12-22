@@ -103,7 +103,7 @@ function readRoutes(router: Router) {
 
     // hasPlayer: 봇의 음성 채널 접속(디스코드 상태)과 플레이어 존재(봇 내부 상태)는 어긋날 수 있다.
     // 조작 엔드포인트는 전부 플레이어를 요구하므로, 화면이 botInVoice만 보고 폼을 열면 409가 난다.
-    res.json({ ...playerState(ctx.player, queueWindow(req)), ...voice, hasPlayer: !!ctx.player, canControl: controllable, canAdd: addable, hasSettings, userId } satisfies PlayerRead);
+    res.json({ ...playerState(ctx.player, queueWindow(req)), ...voice, hasPlayer: !!ctx.player, canControl: controllable, canAdd: addable, hasSettings, autoplayReady: genreConfig.autoplayReady(), userId } satisfies PlayerRead);
   });
 
   // 대기열 더 보기. 화면이 바닥에 닿았을 때 다음 구간만 받아 간다.
@@ -153,7 +153,7 @@ function joinRoute(router: Router) {
     const controllable = !(await checkControl(member));
     const addable = !checkAdd(member);
     const hasSettings = shownCards(await viewerOf(req, member)).length > 0;
-    res.json({ ...playerState(player, queueWindow(req)), ...voiceFlags(guild, member.id), hasPlayer: true, canControl: controllable, canAdd: addable, hasSettings, userId: member.id } satisfies PlayerRead);
+    res.json({ ...playerState(player, queueWindow(req)), ...voiceFlags(guild, member.id), hasPlayer: true, canControl: controllable, canAdd: addable, hasSettings, autoplayReady: genreConfig.autoplayReady(), userId: member.id } satisfies PlayerRead);
   });
 }
 

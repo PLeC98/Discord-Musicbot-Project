@@ -150,3 +150,23 @@ test("번호 충돌 예외는 규칙 문제(doc-revision-conflict)를 갖고, �
   assert.ok(isLogText(text));
   assert.deepEqual([text.event, renderLogText(text)], ["rule.doc-revision-conflict", "genres 문서가 그사이 바뀜(읽은 번호 0, 지금 1)"]);
 });
+
+test("저장하거나 다시 읽으면 바뀐 문서 이름을 알린다. 듣는 쪽이 예외를 던져도 저장은 되고 나머지도 받는다", () => {
+  const heard: string[][] = [];
+  const offs = [
+    documents.onDocsChanged(() => {
+      throw new Error("반영 실패");
+    }),
+    documents.onDocsChanged((names) => heard.push([...names])),
+  ];
+  try {
+    assert.equal(documents.put("status", { messages: [] }, 0), 1);
+    assert.deepEqual(heard, [["status"]]);
+    documents.reload();
+    assert.deepEqual(heard[1], [...documents.DOC_NAMES]);
+  } finally {
+    offs.forEach((off) => off());
+  }
+  documents.put("status", { messages: ["a"] }, 1);
+  assert.equal(heard.length, 2, "뗀 뒤에는 알리지 않는다");
+});

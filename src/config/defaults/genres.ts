@@ -7,6 +7,7 @@
 // 목록이 사라지면 그 출처만 고를 때마다 경고를 남기고 다음 출처로 넘어간다(autoplay/route)
 
 const genresDefault: Record<string, unknown> = {
+  enabled: true,
   defaults: {
     prefetchCount: 1,
     minDurationSec: 60,

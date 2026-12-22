@@ -1242,7 +1242,8 @@ class Player {
    * 그래야 대기열이 저절로 늘어난 이유(누가 켰나)가 로그에 남는다.
    */
   setAutoplay(genre: Autoplay | null | undefined) {
-    const on = autoplayGenre(genre);
+    // 켜는 사이 운영자가 자동재생을 껐으면 켜지 않는다
+    const on = genreConfig.autoplayReady() ? autoplayGenre(genre) : null;
     const next = on ?? AUTOPLAY_OFF;
     const changed = this.autoplay !== next;
     if (changed) clog.info(L.control.autoplayChanged({ from: this.autoplay, to: next }));
@@ -1257,6 +1258,13 @@ class Player {
     }
     this.settingsSink?.onSettingsChanged();
     return this.autoplay;
+  }
+
+  /** 운영자가 자동재생을 끄거나 장르를 모두 지웠다. 켜 둔 자동재생을 끄고, 틀고 있었으면 채널에 알린다 */
+  endAutoplay() {
+    if (!autoplayGenre(this.autoplay)) return;
+    if (this.currentTrack) playerEvents.notice(this, "autoplay-unavailable", {}).catch(noticeFailed(this, "autoplay-unavailable"));
+    this.setAutoplay(AUTOPLAY_OFF);
   }
 
   clearQueue() {
@@ -1927,7 +1935,7 @@ class Player {
     this.pause.setUser(userPaused);
     if (typeof volume === "number") this.volume = Math.max(0, Math.min(VOLUME_MAX, volume));
     this.loop = loop;
-    this.autoplay = autoplay;
+    this.autoplay = genreConfig.autoplayReady() ? autoplay : AUTOPLAY_OFF;
   }
 
   /** 지금 곡을 음성 채널 상태에 쓴다. 일시정지면 일시정지 접두어를 붙인다 */

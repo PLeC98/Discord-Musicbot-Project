@@ -6,9 +6,7 @@
 // 끄더라도 넣어 둔 쿠키는 삭제하지 않는다(다시 켜면 그대로 쓴다)
 
 import * as documents from "./documents.ts";
-
-/** changedAt: 마지막으로 켜거나 끈 때(ms). 정한 적이 없으면 null */
-type AgeContent = { enabled: boolean; changedAt: number | null };
+import type { AgeContent } from "../rules/age-place.ts";
 
 function ageContent(): AgeContent {
   const data = documents.get("age-content") as Partial<AgeContent> | null;
@@ -27,4 +25,3 @@ function setAgeContent(enabled: boolean, now = Date.now()): AgeContent {
 }
 
 export { ageContent, ageContentOn, setAgeContent };
-export type { AgeContent };

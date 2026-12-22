@@ -37,6 +37,8 @@ ${line}`
 const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C], guildId: string) => Shown } = {
   // 장르 목록이 바뀌기 전에 저장된 세션 등
   "autoplay-unknown-genre": (T, { genre }) => shown(T.notices.autoplayUnknownGenre(genre)),
+  // 운영자가 자동재생을 끄거나 장르를 모두 지웠다
+  "autoplay-unavailable": (T) => shown(T.notices.autoplayUnavailable()),
   // 저장된 세션의 장르가 그 사이 쓸 소스를 잃었다(키를 삭제했다 등)
   // 장르는 식별자로 온다. 보이는 것은 라벨(autoplay-unknown-genre는 라벨이 없어 식별자 그대로)
   "autoplay-genre-unusable": (T, { genre, keys }) => shown(T.notices.autoplayGenreUnusable(labelOf(genre), keys)),

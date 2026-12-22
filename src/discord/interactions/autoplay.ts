@@ -13,6 +13,7 @@ import { buildGenreMenu, buildAutoplayOffMenu, autoplayOn } from "../../ui/genre
 import { PANEL, AUTOPLAY, IDLE_SESSION, customId, partsOf } from "../../ui/custom-ids.ts";
 import { route, type Route } from "./route.ts";
 import { codeOf } from "../../infra/error-text.ts";
+import { autoplayReady } from "../../config/genres.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 import type { Player } from "../../player/player.ts";
 import type { AppEmojis } from "../../app/app-emojis.ts";
@@ -93,6 +94,6 @@ async function handleAutoplayGenre(interaction: StringSelectMenuInteraction<"cac
 }
 
 // 접두사가 재생 패널 버튼(panel:)보다 좁아 자동재생 버튼은 여기로 온다
-const routes: Route[] = [route("button", customId(PANEL, "autoplay", ""), handleAutoplayButton), route("select", customId(AUTOPLAY, "genre"), handleAutoplayGenre)];
+const routes: Route[] = [route("button", customId(PANEL, "autoplay", ""), handleAutoplayButton, { enabled: autoplayReady }), route("select", customId(AUTOPLAY, "genre"), handleAutoplayGenre, { enabled: autoplayReady })];
 
 export { routes, answerAutoplay, handleAutoplayButton, handleAutoplayGenre };

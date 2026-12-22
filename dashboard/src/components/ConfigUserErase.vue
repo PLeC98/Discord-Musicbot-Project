@@ -165,6 +165,7 @@ import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { ensureRecentLogin } from "../composables/session.ts";
 import NoticeBox from "./NoticeBox.vue";
 import { AREA, FIELD, FIELD_LABEL } from "../utils/field.ts";
+import { downloadText } from "../utils/download.ts";
 import { shell } from "../shell/shell-state.ts";
 import type { AccountErased } from "../../../src/dashboard/contract/identity.ts";
 import { REFUSE_REASONS, type RefuseReason, type UserEraseBody, type UserEraseTarget } from "../../../src/dashboard/contract/user-erase.ts";
@@ -218,9 +219,7 @@ const refuseText = computed(() => T.refuse.body({ bot: botName.value, received: 
 // 통지서는 txt 로 내려받아 답장에 붙인다
 function download() {
   const body = T.refuse.notice({ bot: botName.value, received: dayOf(received.value), channel: channel.value, reason: reason.value, unverified: unverified.value.trim() || T.refuse.unverifiedDefault[reason.value], date: T.dateOf(new Date()), dashboard: location.origin });
-  const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
-  Object.assign(document.createElement("a"), { href: url, download: T.refuse.fileName }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadText(T.refuse.fileName, body, "text/plain;charset=utf-8");
 }
 
 // 안전하지 않은 출처처럼 못 쓰는 환경이면 복사만 안 될 뿐이다

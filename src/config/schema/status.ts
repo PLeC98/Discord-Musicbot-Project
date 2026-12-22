@@ -64,10 +64,10 @@ const message = z.preprocess(
   ),
 );
 
-const messages = z.array(message, { error: "status-no-messages" }).min(1, { error: "status-no-messages" });
+const messages = z.array(message, { error: "status-no-messages" });
 
 const entry = z
-  .object({ date: range("date"), lunar: range("lunar"), time: range("time"), messages }, { error: "status-entry-empty" })
+  .object({ date: range("date"), lunar: range("lunar"), time: range("time"), messages: messages.min(1, { error: "status-no-messages" }) }, { error: "status-entry-empty" })
   // 조건이 하나도 없으면 항상 맞아서 아래 항목이 전부 죽는다. 손으로 고치다 범위만 지우면 밟는다
   .superRefine((one, ctx) => {
     if (!one || typeof one !== "object" || Array.isArray(one)) return; // 표가 아니면 위에서 이미 알렸다
@@ -88,8 +88,11 @@ const special = z
 const statusFile = z.preprocess(
   plain,
   z.object({
+    // 끄면 문구는 그대로 두고 활동을 걸지 않는다. 없으면 켜짐
+    enabled: present((v) => typeof v === "boolean", "status-enabled"),
     interval: present((v) => Number(v) >= INTERVAL_MIN, coded("status-interval", { min: INTERVAL_MIN })),
-    messages,
+    // 비워 두면 맞는 일정이 없을 때 활동을 걸지 않는다
+    messages: messages.nullish(),
     special,
   }),
 );

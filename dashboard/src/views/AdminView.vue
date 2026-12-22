@@ -192,6 +192,7 @@ import type BgutilPanel from "../components/ConfigBgutil.vue";
 import type { VendorReply } from "../../../src/dashboard/contract/admin.ts";
 import type { BgutilCardStatus } from "../../../src/sources/bgutil/status-types.ts";
 import type { RestartReason } from "../composables/bot-restart.ts";
+import { autoplayOn, loadAutoplaySwitch } from "../composables/autoplay-switch.ts";
 import { ageContent, loadAgeContent } from "../composables/age-content.ts";
 import { loadPanelPrefs } from "../composables/advanced-settings.ts";
 import type DbBrowserPanel from "../components/DbBrowser.vue";
@@ -237,7 +238,9 @@ const ALL_TABS = computed<Tab[]>(() => [
   { id: "info", label: T.tabs.info, icon: "info", group: "dev" },
   { id: "dev", label: T.tabs.dev, icon: "build", group: "dev" },
 ]);
-const TABS = computed(() => ALL_TABS.value.filter((t) => (t.id !== "age" || ageContent.value.enabled) && (t.id !== "dev" || devOptions.value)));
+const TABS = computed(() => ALL_TABS.value.filter((t) => (t.id !== "age" || ageContent.value.enabled) && (t.id !== "ai" || aiTabShown.value) && (t.id !== "dev" || devOptions.value)));
+// AI 보조는 자동재생에서만 쓴다. 자동재생을 꺼도 저장하지 않은 편집이 남아 있으면 저장하거나 되돌릴 수 있게 남긴다
+const aiTabShown = computed(() => autoplayOn.value || targets.value.some((one) => one.tab === "ai" && one.dirty.value));
 // 저장 바: 고친 편집기를 탭 순서대로 저장한다. 하나가 실패하면 멈추고 그 탭으로 이동한다.
 // 지금 탭에 문제가 있으면 이동하지 않는다(setTab은 지금 탭을 받으면 상세를 닫는다)
 const targets = computed(() => [...saveTargets]);
@@ -310,7 +313,7 @@ const tab = computed<string | null>(() => {
   const q = route.query.tab;
   if (typeof q === "string" && TABS.value.some((t) => t.id === q)) return q;
   const byParam = Object.keys(TAB_PARAM).find((id) => route.query[TAB_PARAM[id]]);
-  if (byParam) return byParam;
+  if (byParam && TABS.value.some((t) => t.id === byParam)) return byParam;
   if (isPhone.value) return null;
   return savedTab && TABS.value.some((t) => t.id === savedTab) ? savedTab : "status";
 });
@@ -611,6 +614,7 @@ let stopSessionWatch: (() => void) | null = null;
 onMounted(() => {
   void loadPanelPrefs();
   void loadAgeContent();
+  void loadAutoplaySwitch();
   // 첫 진입만은 탭과 무관하게 둘 다 받는다. 상태, 정보 탭의 뼈대가 fetchStatus를 기다린다.
   void fetchStatus();
   void fetchGuilds();
