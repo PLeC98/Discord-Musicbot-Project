@@ -600,6 +600,8 @@ const shapeKagi = (t: string): Split | null => {
   const after = trim((rest.split(/[\s"'“”]/).find((w) => w.trim()) ?? "").replace(/\s*[(（].*$/, ""));
   return { artist: (lead && !NOT_ARTIST.test(lead) ? lead : null) ?? (after || null), title: m[2] as string, shape: "kagi" };
 };
+// 따옴표 앞을 가수로 읽어도 되는지 본다. '가수 - 곡 (부제 "말")'처럼 대시 뒤에 열린 괄호 안이면 따옴표 부분은 곡 제목이 아니다
+const namesArtist = (before: string) => trim(before).length > 1 && !(/\s[-–—]\s/.test(before) && unclosed(before));
 const shapeQuote = (t: string, c: ReadContext): Split | null => {
   // 따옴표로 시작하는 제목("'eight' Acoustic Ver. Live Clip"): 따옴표 안이 곡이고 뒤는 영상 설명이다. 분리 버전 표기만 남긴다
   const head = /^['‘“"](.+?)['’”"](?!\p{L})(?:\s+(.*))?$/u.exec(t);
@@ -609,7 +611,7 @@ const shapeQuote = (t: string, c: ReadContext): Split | null => {
   }
   // 단어 안의 아포스트로피("You’re"), 한 글자 축약("Rock 'n' Roll")은 따옴표가 아니다
   const m = /^(.+?)\s*(?<!\p{L})['‘’“"]\s*(.{2,}?)\s*['‘’”"](?!\p{L})/u.exec(t);
-  if (!m || trim(m[1]).length <= 1) return null;
+  if (!m || !namesArtist(m[1] as string)) return null;
   // 커버 제목 'VTUBER SINGS! "곡" - 원곡자': 따옴표 뒤 대시 다음이 원곡자이고 앞은 수식어다
   const after = c.cover ? /^\s*[-–—]\s*([^|]+)/.exec(t.slice(m.index + m[0].length))?.[1] : undefined;
   if (after && !VERSION_WORD.test(after) && !NOISE_IN.test(after)) return { artist: after, title: m[2] as string, shape: "quote" };
