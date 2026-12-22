@@ -24,6 +24,8 @@ let errors: { first: string; count: number } | null = null;
 let announced = false;
 /** 봇이 연결을 직접 닫았나(끄는 중). 다시 시작도 프로세스를 새로 띄우므로 되돌리지 않는다 */
 let destroyed = false;
+/** 디스코드가 봇 토큰을 거절해(4004) 연결이 끊겼나. 토큰은 다시 시작해야 바뀌므로 되돌리지 않는다 */
+let rejected = false;
 
 // @discordjs/ws는 연결을 닫을 때마다 debug로 "Destroying shard / Reason / Code"를 낸다. 열린 소켓이면 그 뒤 shardReconnecting이,
 // 디스코드가 닫았으면 shardReconnecting이 먼저 온다. 열리기 전에 닫았으면 shardReconnecting 없이 재연결한다
@@ -98,6 +100,10 @@ function onConnected(how: LogText) {
 function onDisconnect(code: number, shardId: number) {
   const name = (GatewayCloseCodes as Record<number, string | undefined>)[code];
   log.error(L.discord.gatewayClosed({ shardId, code, closeName: name ? ` ${name}` : "", firstError: errors ? ` · ${errors.first}` : "" }));
+  if (code === GatewayCloseCodes.AuthenticationFailed) {
+    rejected = true;
+    log.error(L.discord.gatewayTokenRejected());
+  }
   attempt = 0;
   closedBy = null;
   errors = null;
@@ -133,13 +139,16 @@ function watchGateway(client: Client) {
 /** reconnects: 재연결 횟수. retryAttempt: 끊겨 재연결하려는 중이면 몇 번째 시도, 연결돼 있으면 null */
 const gateway = () => ({ reconnects, retryAttempt: attempt || null });
 
+/** 실행 중에 디스코드가 봇 토큰을 거절해 연결이 끊겼는가(개발자 포털에서 토큰을 초기화했다) */
+const tokenRejected = () => rejected;
+
 /** 테스트: 센 값을 비운다 */
 function _reset() {
   reconnects = attempt = 0;
   closedBy = null;
   errors = null;
   announced = false;
-  destroyed = false;
+  destroyed = rejected = false;
 }
 
-export { watchGateway, gateway, _reset };
+export { watchGateway, gateway, tokenRejected, _reset };

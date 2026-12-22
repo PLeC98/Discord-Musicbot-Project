@@ -24,6 +24,21 @@ test("쓴 그대로 읽힌다. 파일에 토큰도 주소도 평문으로 남지
   assert.doesNotMatch(fs.readFileSync(at("a.dat"), "utf8"), /token-in-file|secret-in-file|music\.example/);
 });
 
+test("시험할 새 주소는 확정한 값과 따로 읽힌다. 모양이 어긋난 시험은 없는 것으로 보고 나머지 값은 살린다", () => {
+  const trial = { bundle: { url: "http://new.lan:4000", port: 4000, host: "", trustProxy: "" }, by: "1", begun: false };
+  writeConnection(at("trial.dat"), key, { ...one, trial });
+  assert.deepEqual(readConnection(at("trial.dat"), key), { state: "ok", connection: { ...one, trial } });
+  for (const bent of [
+    { ...trial, by: 1 },
+
+    { ...trial, bundle: { ...trial.bundle, port: "4000" } },
+    { by: "1", begun: false },
+  ]) {
+    writeConnection(at("trial.dat"), key, { ...one, trial: bent as unknown as Connection["trial"] });
+    assert.deepEqual(readConnection(at("trial.dat"), key), { state: "ok", connection: one });
+  }
+});
+
 test("없는 파일, 없는 키, 다른 키를 구분한다", () => {
   assert.equal(readConnection(at("missing.dat"), key).state, "none");
   assert.equal(readConnection(at("a.dat"), null).state, "no-key");

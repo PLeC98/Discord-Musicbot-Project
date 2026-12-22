@@ -34,9 +34,9 @@ function normalizeHost(value: string): string | null {
   }
 }
 
-/** 허용하는 호스트인지. urlHost: 공개 주소의 호스트(normalizeHost 형태) */
-function allowedHost(host: string, urlHost: string | null) {
-  if (host === urlHost || host === "localhost") return true;
+/** 허용하는 호스트인지. urlHosts: 공개 주소의 호스트(normalizeHost 형태) */
+function allowedHost(host: string, urlHosts: readonly (string | null)[]) {
+  if (urlHosts.includes(host) || host === "localhost") return true;
   if (isIP(host.replace(/^\[(.*)\]$/, "$1"))) return true;
   if (!host.includes(".")) return true;
   return LOCAL_SUFFIXES.some((s) => host.endsWith(s));
@@ -58,20 +58,14 @@ function hostValues(req: Request): HostValue[] | null {
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** 모든 요청의 앞(정적 파일, 세션보다 앞): 허용하지 않은 호스트로 온 요청에 403과 안내를 보낸다 */
-function hostCheck(url: string): RequestHandler {
-  let urlHost: string | null = null;
-  try {
-    urlHost = normalizeHost(new URL(url).host);
-  } catch {
-    // 설정 값은 읽을 때 이미 검사했다. 여기까지 오지 않는다
-    urlHost = null;
-  }
+/** 모든 요청의 앞(정적 파일, 세션보다 앞): 허용하지 않은 호스트로 온 요청에 403과 안내를 보낸다. urls: 공개 주소(설정을 읽을 때 형식을 확인한 값) */
+function hostCheck(urls: readonly string[]): RequestHandler {
+  const urlHosts = urls.map((url) => normalizeHost(new URL(url).host));
   const gate = warnGate();
   return (req: Request, res: Response, next: NextFunction) => {
     const values = hostValues(req);
     const checked = values?.map(({ header, value }) => ({ header, host: normalizeHost(value) })) ?? [{ header: "Host", host: null }];
-    const bad = checked.find(({ host }) => host === null || !allowedHost(host, urlHost));
+    const bad = checked.find(({ host }) => host === null || !allowedHost(host, urlHosts));
     if (!bad) return next();
     const shown = bad.host;
     const verdict = gate(`${asText(bad.header)}:${shown ?? ""}`);

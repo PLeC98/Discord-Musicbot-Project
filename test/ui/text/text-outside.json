@@ -1,8 +1,8 @@
 {
-  "src/app/setup/save.ts": {
+  "src/autoplay/assist/index.ts": {
     "bug": 1
   },
-  "src/autoplay/assist/index.ts": {
+  "src/config/connection-save.ts": {
     "bug": 1
   },
   "src/dashboard/middleware/require-auth.ts": {

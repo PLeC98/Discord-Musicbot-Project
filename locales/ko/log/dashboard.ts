@@ -451,6 +451,19 @@ const dashboard = {
   recapArtUnreadable: () => `이미지를 읽지 못함`,
   emojiTooLargeBytes: ({ bytes }: { bytes: number }) => `${bytes}B`,
   emojiTooLargeAnimated: ({ gif, webp }: { gif: number; webp: number }) => `GIF ${gif}B, WebP ${webp}B`,
+  addressTrialStarted: ({ url, minutes, by }: { url: string; minutes: number; by: string }) => `새 대시보드 주소 ${url} 확인 중. 주소를 바꾼 운영자(${by})가 ${minutes}분 안에 이 주소로 로그인하지 않으면 원래 주소로 되돌림`,
+  addressTrialSettled: ({ url, by }: { url: string; by: string }) => `새 대시보드 주소 ${url} 확정됨. 실행 ${by}`,
+  addressTrialReverted: ({ why, url, restarting }: { why: string; url: string; restarting: boolean }) => `${why}. 대시보드 주소를 ${url}(으)로 되돌림${restarting ? ". 봇을 다시 시작함" : ". 봇을 다시 시작하면 적용됨"}`,
+  addressTrialNotOpened: () => `새 주소로 대시보드를 열지 못함`,
+  addressTrialTimedOut: ({ minutes }: { minutes: number }) => `${minutes}분 동안 새 대시보드 주소로 로그인하지 않음`,
+  addressTrialCancelled: ({ by }: { by: string }) => `대시보드에서 새 대시보드 주소 취소(실행 ${by})`,
+  addressTrialDropped: ({ url, preset }: { url: string; preset: boolean }) => (preset ? `대시보드 주소가 환경 변수로 정해져 있어 저장된 새 주소 ${url}을(를) 버림` : `새 대시보드 주소 ${url}이(가) 확정되기 전에 봇이 종료되어 원래 주소로 실행함`),
+  addressTrialSaveFailed: ({ error }: { error: string }) => `대시보드 주소 저장 실패: ${error}`,
+  connectionTokenSaved: ({ by }: { by: string }) => `대시보드에서 봇 토큰 저장. 실행 ${by}`,
+  connectionSecretSaved: ({ by }: { by: string }) => `대시보드에서 클라이언트 시크릿 저장. 실행 ${by}`,
+  connectionBundleSaved: ({ url, port, by }: { url: string; port: number; by: string }) => `대시보드에서 새 대시보드 주소 저장: ${url}, 포트 ${port}. 실행 ${by}`,
+  connectionLogLanguageSaved: ({ language, by }: { language: string; by: string }) => `대시보드에서 로그 언어 저장: ${language}. 실행 ${by}`,
+  connectionSaveFailed: ({ error }: { error: string }) => `접속 정보 저장 실패: ${error}`,
 };
 
 export { dashboard };

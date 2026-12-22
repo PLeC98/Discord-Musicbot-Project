@@ -55,7 +55,7 @@ test("헤더가 없으면 소켓 TLS, 그다음 신뢰하는 홉일 때만 공�
 async function small(url: string) {
   const app = express();
   app.set("trust proxy", (addr: string) => addr === "127.0.0.1" || addr === "::ffff:127.0.0.1");
-  app.use(browserSide(url), strictTransport(url));
+  app.use(browserSide([url]), strictTransport(url));
   app.get("/", (r: Request, res: Response) => res.json({ secure: r.secure, protocol: r.protocol }));
   const server = await listenForFetch(app, "127.0.0.1");
   servers.push(server);

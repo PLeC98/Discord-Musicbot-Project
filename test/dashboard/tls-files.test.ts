@@ -7,7 +7,7 @@
 process.env.OWNER_ID = "owner";
 process.env.DASHBOARD_TRUST_PROXY = "";
 
-import { test, after } from "node:test";
+import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import https from "node:https";
@@ -124,20 +124,19 @@ async function freePort() {
   return port;
 }
 
+// 공개 주소는 요청을 받을 때도 읽으므로 테스트가 끝난 뒤에 되돌린다
+const before = { url: config.dashboard.url, port: config.dashboard.port, host: config.dashboard.host, tlsCert: config.dashboard.tlsCert, tlsKey: config.dashboard.tlsKey };
+afterEach(() => void Object.assign(config.dashboard, before));
+
 /** 그 인증서 폴더와 공개 주소로 기동한다(127.0.0.1에만 연다) */
 async function openWith(files: Record<string, string>, url: (port: number) => string) {
   const certsDir = fs.mkdtempSync(path.join(store.dir, "certs-"));
   for (const [name, fixture] of Object.entries(files)) fs.copyFileSync(path.join(FIXTURES, fixture), path.join(certsDir, name));
   const port = await freePort();
-  const saved = { url: config.dashboard.url, port: config.dashboard.port, host: config.dashboard.host, tlsCert: config.dashboard.tlsCert, tlsKey: config.dashboard.tlsKey };
   Object.assign(config.dashboard, { url: url(port), port, host: "127.0.0.1", tlsCert: null, tlsKey: null });
-  try {
-    const opened = await openDashboard(appOf(), { scopeFile: path.join(store.dir, "scope.json"), container: false, certsDir });
-    servers.push(...opened);
-    return { opened, port };
-  } finally {
-    Object.assign(config.dashboard, saved);
-  }
+  const opened = await openDashboard(appOf(), { scopeFile: path.join(store.dir, "scope.json"), container: false, certsDir });
+  servers.push(...opened);
+  return { opened, port };
 }
 
 test("기동: certs/에 인증서가 있으면 HTTPS로 열고(ALPN http/1.1), 평문으로 접속하면 TLS 핸드셰이크에서 끊는다", async () => {

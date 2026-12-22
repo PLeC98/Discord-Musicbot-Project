@@ -240,6 +240,12 @@ const WEB = {
   "config-save-failed": { status: 409, title: "Config could not be saved" },
   // 봇 운영자 범위: 앱 소유자(팀 소유자)가 아니거나 범위를 쓰지 않는 상태(개인 앱, OWNER_ID, 앱 정보 없음)
   "operator-scope-owner-only": { status: 403, title: "Only the team owner can change the bot operator scope" },
+  // 접속 정보 카드(봇 토큰, 클라이언트 시크릿, 대시보드 주소): 확인에서 거절됐다(응답의 refusal에 까닭), 지금 바꿀 수 없다(환경 변수로 정했거나 새 주소를 시험하는 중),
+  // 암호화되지 않은 화면에서 비밀을 보냈다, 연결 파일을 저장하지 못했다
+  "connection-check-failed": { status: 422, title: "Connection value was not accepted" },
+  "connection-locked": { status: 409, title: "Connection value cannot be changed now" },
+  "connection-insecure": { status: 403, title: "Secrets are accepted over HTTPS or from this device only" },
+  "connection-save-failed": { status: 500, title: "Connection could not be saved" },
   // 설정 불러오기: ZIP이 깨졌거나 이 봇의 내보내기가 아니다
   "bad-archive": { status: 400, title: "Not a settings archive" },
   // 올린 파일을 둘 디스크의 남은 크기가 모자라다(size: 남은 크기)

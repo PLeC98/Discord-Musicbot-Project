@@ -29,8 +29,11 @@ const intents = {
   enabledBody: "봇을 다시 시작하면 적용돼요.",
   enableFailed: "인텐트를 켜지 못했어요",
 };
+const tokenRejected = "디스코드가 봇 토큰을 거절해서 봇의 연결이 끊겼어요.";
+const openConnection = "접속 정보 열기";
 const needsAttention = (count: number) => `확인이 필요한 항목이 ${count}개 있어요.`;
 const connecting = "연결 중 · ";
+const disconnected = "연결 끊김 · ";
 const runningFor = (span: string, guilds: number) => `${span}째 작동 중 · 서버 ${guilds}개`;
 const staleTip = "상태를 받지 못하고 있어요.\n아래 값은 이 시각에 받은 값이에요";
 const freshTip = "3초마다 갱신";
@@ -104,6 +107,7 @@ const linkNames: Partial<Record<string, string>> = {
 };
 const unused = "현재 사용되지 않는 출처";
 const retrying = (attempt: number) => `연결 재시도 중 (${attempt}회차)`;
+const tokenRefused = "봇 토큰이 거절됨";
 const reconnected = (count: number) => `재연결 ${count}회`;
 const cookies = "쿠키";
 const noCookies = "쿠키 사용 안 함";
@@ -186,8 +190,11 @@ export {
   chartEmpty,
   allOk,
   intents,
+  tokenRejected,
+  openConnection,
   needsAttention,
   connecting,
+  disconnected,
   runningFor,
   staleTip,
   freshTip,
@@ -209,6 +216,7 @@ export {
   failed,
   unused,
   retrying,
+  tokenRefused,
   reconnected,
   cookies,
   noCookies,

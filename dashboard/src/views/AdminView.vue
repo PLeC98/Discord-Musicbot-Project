@@ -20,7 +20,7 @@
       <!-- 탭. 카드가 늘어나 한 화면에 다 두면 찾기 어렵다.
            v-if가 아니라 v-show인 이유: 로그 뷰어의 누적 로그와 스크롤 위치가 탭을 오갈 때 날아가면 안 된다. -->
       <div class="admin-page" v-show="tab === 'status'">
-        <BotStatus v-if="status && statusDone" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" />
+        <BotStatus v-if="status && statusDone" v-model:query="statusQuery" :status="status" :updated-at="statusAt" :stale="statusStale" @open-logs="setTab('logs')" @open-db="setTab('db')" @open-connection="openConnection" />
         <PageError v-else-if="!loading && !status" icon="cloud_off" :text="T.failed.status" class="min-h-96" />
         <!-- 봇 상태를 처음 읽는 동안: 요약 카드와 연결 카드의 뼈대(나머지 탭은 기다리지 않고 바로 연다) -->
         <div v-else-if="statusShown" class="flex flex-col gap-(--gap-in)" role="progressbar" :aria-label="text.common.loading">
@@ -96,8 +96,10 @@
       <!-- 설정: 봇 운영자, 운영 설정값(다른 탭에 둔 그룹은 빼고), 설정 표시, 연령 제한 콘텐츠, 디스코드 명령 -->
       <div class="admin-page" v-show="tab === 'settings'">
         <ConfigOperators v-if="opened.has('settings')" class="mb-(--gap-in)" />
+        <ConfigConnection v-if="opened.has('settings')" class="mb-(--gap-in)" />
         <ConfigTunables v-if="opened.has('settings')" :groups="groupsIn('settings')" tab="settings" :can-restart="status?.env.launcher ?? false">
           <!-- 로그인 기기 접속 지역 데이터의 버전, 업데이트 -->
+          <template v-if="LOG_LANGUAGES.length > 1" #in-language><ConfigLogLanguage class="mt-4" :can-restart="status?.env.launcher ?? false" /></template>
           <template #in-geoip><ConfigGeoip class="mt-4" /></template>
         </ConfigTunables>
         <ConfigVisibility v-if="opened.has('settings')" class="mt-(--gap-in)" />
@@ -186,6 +188,8 @@ import { groupsIn } from "../../../src/rules/tunables.ts";
 import { draft as tunableDraft } from "../composables/tunables.ts";
 import { ringWhenShown } from "../utils/focus-ring.ts";
 import ConfigGeoip from "../components/ConfigGeoip.vue";
+import ConfigLogLanguage from "../components/ConfigLogLanguage.vue";
+import { LOG_LANGUAGES } from "../../../src/infra/log/language.ts";
 import type YtdlpPanel from "../components/ConfigYtdlp.vue";
 import type ToolVersionsPanel from "../components/ConfigToolVersions.vue";
 import type BgutilPanel from "../components/ConfigBgutil.vue";
@@ -299,6 +303,11 @@ function goSearch(entry: SearchEntry) {
   } else setTab(entry.tab);
   // 안쪽 여백이 없는 행(설정 항목)은 표시기를 넓게 띄운다
   if (entry.target) ringWhenShown(entry.target, { offset: "auto" });
+}
+// 봇 상태 탭의 토큰 거절 안내에서 접속 정보 카드로
+function openConnection() {
+  setTab("settings");
+  ringWhenShown('[data-search="connection"]', { offset: "auto" });
 }
 const TAB_KEY = "admin:tab";
 const savedTab = readStored(TAB_KEY);
@@ -575,6 +584,7 @@ const ConfigReset = defineAsyncComponent(() => import("../components/ConfigReset
 const ConfigCommands = defineAsyncComponent(() => import("../components/ConfigCommands.vue"));
 const ConfigVisibility = defineAsyncComponent(() => import("../components/ConfigVisibility.vue"));
 const ConfigOperators = defineAsyncComponent(() => import("../components/ConfigOperators.vue"));
+const ConfigConnection = defineAsyncComponent(() => import("../components/ConfigConnection.vue"));
 const ConfigAgeContent = defineAsyncComponent(() => import("../components/ConfigAgeContent.vue"));
 const ConfigAppearance = defineAsyncComponent(() => import("../components/ConfigAppearance.vue"));
 const AppEmojiCard = defineAsyncComponent(() => import("../components/AppEmojiCard.vue"));

@@ -27,6 +27,8 @@ import { logTextError } from "../../infra/log/log-text.ts";
 import { callbackOf } from "../../rules/login-callback.ts";
 import { refreshOnLogin } from "../../usecases/app-owners.ts";
 import { isBadClient, revokeTokens } from "../oauth-client.ts";
+import { allowedHost } from "../host-check.ts";
+import { openUrls, settleTrial, trialUrl } from "../address-trial.ts";
 
 /** 여기서 읽는 필드만 */
 type TokenReply = { access_token: string; token_type: string; refresh_token?: unknown; expires_in?: unknown };
@@ -58,23 +60,34 @@ function callbackFailure(error: unknown, redirectUri: string): string {
   return loginFailed("auth_failed", reasonOf(error));
 }
 
-/** 디스코드 개발자 포털 OAuth2 Redirects에 등록할 콜백 주소 */
-const callbackUrl = () => callbackOf(config.dashboard.url);
+/** 브라우저가 연 주소의 origin. Host 헤더는 신뢰할 수 없는 입력이라 읽지 못하면 null */
+const originHere = (req: express.Request) => URL.parse(`${req.protocol}://${req.host}`)?.origin ?? null;
 
-/** 브라우저가 연 주소의 origin이 공개 주소와 다르면 공개 주소의 로그인 주소(popup은 그대로, moved=1). 같거나 이미 리다이렉트했으면 null */
-function publicLogin(req: express.Request): string | null {
+/**
+ * 로그인을 시작하고 콜백을 받을 공개 주소. 새 주소를 시험하는 동안에는 새 주소로 열었을 때와 접속 정보 카드의 링크(trial=1)만 새 주소고,
+ * 그 밖은 원래 주소다. 링크가 따로 알리는 까닭은 Host를 바꾸는 프록시 뒤에서는 새 주소로 열어도 다른 이름으로 보여서다
+ */
+function loginHome(req: express.Request): string {
+  const trying = trialUrl();
+  return trying && (req.query.trial === "1" || originHere(req) === new URL(trying).origin) ? trying : config.dashboard.url;
+}
+
+/**
+ * 콜백이 원래 주소로 왔는가. 새 주소가 원래 주소로 넘기고 있으면 로그인은 되지만 새 주소가 봇에 닿은 것은 아니다. 확정하면 원래 주소는 Host 검사에 막혀 운영자가 어디로도 접속하지 못한다.
+ * 확정한 뒤에도 허용되는 이름(IP, localhost)은 원래 주소로 보지 않는다. 프록시가 Host를 그 이름으로 바꿨을 수 있다
+ */
+function cameByOld(req: express.Request): boolean {
+  const old = new URL(config.dashboard.url);
+  return trialUrl() !== null && originHere(req) === old.origin && !allowedHost(old.hostname, []);
+}
+
+/** 브라우저가 연 주소의 origin이 로그인할 공개 주소(home)와 다르면 그 주소의 로그인 주소(popup, trial은 그대로, moved=1). 같거나 이미 리다이렉트했으면 null */
+function publicLogin(req: express.Request, home: string): string | null {
   if (req.query.moved === "1") return null;
-  const target = new URL(config.dashboard.url);
-  let here: string;
-  try {
-    here = new URL(`${req.protocol}://${req.host}`).origin;
-  } catch {
-    // Host 헤더는 신뢰할 수 없는 입력이다. 읽지 못하면 공개 로그인 주소로 보낸다
-    here = "";
-  }
-  if (here === target.origin) return null;
+  const target = new URL(home);
+  if (originHere(req) === target.origin) return null;
   target.pathname = "/auth/login";
-  target.search = new URLSearchParams({ ...(req.query.popup === "1" ? { popup: "1" } : {}), moved: "1" }).toString();
+  target.search = new URLSearchParams({ ...(req.query.popup === "1" && { popup: "1" }), ...(req.query.trial === "1" && { trial: "1" }), moved: "1" }).toString();
   return target.toString();
 }
 
@@ -82,17 +95,23 @@ function publicLogin(req: express.Request): string | null {
 // 세션에 두면 로그인 전에도 세션 행이 생기고, 팝업 재로그인이 기록한 state를 동시에 처리된 다른 요청이 이전 세션 사본으로 덮어써 지우게 된다
 type LoginRequest = { state: string; verifier: string; popup: boolean; at: number };
 const LOGIN_PURPOSE = "oauth-login";
-// 잠근 값을 이 대시보드에 묶는다(다른 봇의 쿠키로 바꿔 넣어도 열리지 않는다)
-const loginBound = () => `${appIdOf()}|${config.dashboard.url}`;
+// 잠근 값을 이 대시보드와 로그인을 시작한 공개 주소(home)에 묶는다(다른 봇의 쿠키로 바꿔 넣어도 열리지 않는다)
+const loginBound = (home: string) => `${appIdOf()}|${home}`;
 
-function sealLogin(login: LoginRequest) {
-  return secrets.sealBlob(LOGIN_PURPOSE, JSON.stringify(login), loginBound()).toString("base64url");
+function sealLogin(login: LoginRequest, home: string) {
+  return secrets.sealBlob(LOGIN_PURPOSE, JSON.stringify(login), loginBound(home)).toString("base64url");
 }
 
-/** 쿠키에 담긴 로그인 요청을 복호화한다. 없거나, 위조됐거나, 다른 키로 암호화됐거나, 형식이 다르면 null을 반환한다 */
-function openLogin(value: string | null): LoginRequest | null {
-  if (!value) return null;
-  const json = secrets.openBlob(LOGIN_PURPOSE, Buffer.from(value, "base64url"), loginBound());
+/** 쿠키에 담긴 로그인 요청과 그 로그인을 시작한 공개 주소를 복호화한다. 없거나, 위조됐거나, 다른 키로 암호화됐거나, 형식이 다르면 login이 null이다 */
+function openLogin(value: string | null): { login: LoginRequest | null; home: string } {
+  for (const home of value ? openUrls() : []) {
+    const login = loginOf(secrets.openBlob(LOGIN_PURPOSE, Buffer.from(value ?? "", "base64url"), loginBound(home)));
+    if (login) return { login, home };
+  }
+  return { login: null, home: config.dashboard.url };
+}
+
+function loginOf(json: string | null): LoginRequest | null {
   if (!json) return null;
   try {
     const login = JSON.parse(json) as Partial<LoginRequest>;
@@ -191,14 +210,32 @@ function recordFirstDevice(req: express.Request, store: SqliteSessionStore, sign
   }
 }
 
+/** 인가 코드를 접근 토큰으로 바꾸고 사용자 정보를 가져온다. home: 로그인을 시작한 공개 주소(돌아올 주소가 로그인 요청에 보낸 것과 같아야 한다) */
+async function exchangeCode(http: DiscordHttp, { code, verifier, home }: { code: string; verifier: string; home: string }): Promise<{ user: SessionUser; tokens: DiscordTokens }> {
+  const { data } = await http.post<TokenReply>(
+    `${DISCORD_API}/oauth2/token`,
+    new URLSearchParams({
+      client_id: appIdOf(),
+      // 접속 정보 카드에서 바꾸면 다음 로그인부터 새 시크릿을 쓴다
+      client_secret: config.discord.clientSecret ?? "",
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: callbackOf(home),
+      code_verifier: verifier,
+    }),
+    { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+  );
+  // 서버 목록은 초대 화면을 열 때 이 토큰으로 받는다(routes/invite)
+  const { data: user } = await http.get<UserReply>(`${DISCORD_API}/users/@me`, { headers: { Authorization: `${data.token_type} ${data.access_token}` } });
+  return { user: { id: user.id, username: user.username, globalName: user.global_name || user.username, avatar: user.avatar }, tokens: tokensOf(data) };
+}
+
 /**
  * 디스코드 OAuth 로그인, 로그아웃.
  * http: 디스코드를 호출하는 HTTP 클라이언트. 생략하면 진짜(fetch)
  */
 function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
-  const CLIENT_SECRET = config.discord.clientSecret ?? ""; // 비면 첫 설정이 묻는다(app/setup)
-  const REDIRECT_URI = callbackUrl();
   // 사용한 state → 만료 시각. 쿠키 삭제를 무시하는 클라이언트가 있어 쿠키만으로는 재사용을 막을 수 없다(다시 시작하면 비워진다)
   const used = new Map<string, { until: number; popup: boolean }>();
 
@@ -222,14 +259,15 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   router.get("/login", (req, res) => {
     // 로그인은 늘 공개 주소에서 시작한다: state 쿠키와 콜백이 공개 주소에 묶인다. 다른 이름(localhost, IP 등)으로 연 화면에서 오면 공개 주소의 로그인으로 보낸다.
     // 리다이렉트한 요청에는 moved=1을 붙여 다시 리다이렉트하지 않는다(Host를 127.0.0.1로 바꾸는 프록시 뒤에서는 공개 주소로 와도 다른 이름으로 보인다)
-    const target = publicLogin(req);
+    const home = loginHome(req);
+    const target = publicLogin(req, home);
     if (target) return res.redirect(target);
     const state = crypto.randomBytes(32).toString("base64url");
     const verifier = crypto.randomBytes(32).toString("base64url");
-    setLoginCookie(req, res, sealLogin({ state, verifier, popup: req.query.popup === "1", at: Date.now() }));
+    setLoginCookie(req, res, sealLogin({ state, verifier, popup: req.query.popup === "1", at: Date.now() }, home));
     const params = new URLSearchParams({
       client_id: appIdOf(),
-      redirect_uri: REDIRECT_URI,
+      redirect_uri: callbackOf(home),
       response_type: "code",
       scope: "identify guilds",
       state,
@@ -242,7 +280,7 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   // OAuth2 콜백이다. 로그인 쿠키는 모든 분기에서 삭제한다
   router.get("/callback", async (req, res) => {
     const cookie = takeLoginCookie(req, res);
-    const login = openLogin(cookie);
+    const { login, home } = openLogin(cookie);
     const { code, state } = req.query;
     // 디스코드 승인 화면에서 취소했다(RFC 6749 4.1.2.1)
     if (req.query.error === "access_denied") return res.redirect(loginFailed("denied"));
@@ -255,41 +293,16 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
     if (refused || !login) return res.redirect(stateFailure(refused ?? "bad_cookie", Boolean(req.session?.user), before?.popup ?? false));
 
     try {
-      // 코드를 접근 토큰으로 바꾼다
-      const tokenRes = await http.post<TokenReply>(
-        `${DISCORD_API}/oauth2/token`,
-        new URLSearchParams({
-          client_id: appIdOf(),
-          client_secret: CLIENT_SECRET,
-          grant_type: "authorization_code",
-          code,
-          redirect_uri: REDIRECT_URI,
-          code_verifier: login.verifier,
-        }),
-        { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
-      );
-
-      const { access_token, token_type } = tokenRes.data;
-      const authHeader = `${token_type} ${access_token}`;
-
-      // 사용자. 서버 목록은 초대 화면이 열 때 이 토큰으로 받는다(routes/invite)
-      const userRes = await http.get<UserReply>(`${DISCORD_API}/users/@me`, { headers: { Authorization: authHeader } });
-      const user = userRes.data;
-
-      const sessionUser: SessionUser = {
-        id: user.id,
-        username: user.username,
-        globalName: user.global_name || user.username,
-        avatar: user.avatar,
-      };
+      const { user, tokens } = await exchangeCode(http, { code, verifier: login.verifier, home });
 
       // 로그인 성공 시 세션 ID를 재발급한다(session fixation 방어). 이 브라우저의 기존 세션(재로그인이면 이전 로그인 세션)은 종료된다
-      if (!(await signIn(req, sessionUser, tokensOf(tokenRes.data)))) return res.redirect(loginFailed("auth_failed", "session"));
+      if (!(await signIn(req, user, tokens))) return res.redirect(loginFailed("auth_failed", "session"));
       // 방금 팀에 들어오거나 범위가 넓어진 운영자가 다시 받기를 기다리지 않게 앱 정보를 다시 받는다(조금만 기다린다)
       await refreshOnLogin();
+      if (!cameByOld(req)) settleTrial(user.id, home);
       res.redirect(login.popup ? "/login-done" : "/dashboard");
     } catch (error) {
-      res.redirect(callbackFailure(error, REDIRECT_URI));
+      res.redirect(callbackFailure(error, callbackOf(home)));
     }
   });
 
@@ -324,4 +337,4 @@ function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   return router;
 }
 
-export { createAuthRouter, callbackUrl, startSession };
+export { createAuthRouter, startSession };

@@ -787,7 +787,7 @@ test("다시 시작: 실행기 없이 켰으면 409, 있으면 202를 보낸 뒤
 
   const asked: string[] = [];
   const announced: unknown[] = [];
-  adminApp.locals.restart = (by, options) => void (asked.push(by), announced.push(options?.announce));
+  adminApp.locals.restart = (by, options) => void (asked.push(String(by)), announced.push(options?.announce));
   try {
     assert.equal((await req<{ env: { launcher: boolean } }>("GET", "/api/admin/status")).json.env.launcher, true);
     const ok = await req<{ restarting: boolean }>("POST", "/api/admin/restart");
@@ -818,7 +818,7 @@ test("다시 시작: 로그인한 지 오래됐어도 된다", async () => {
     reqq.session = fake<typeof reqq.session>({ user: { id: "owner", username: "owner" }, loginAt: Date.now() - 11 * 60_000 });
     next();
   });
-  app.locals.restart = (by) => void asked.push(by);
+  app.locals.restart = (by) => void asked.push(String(by));
   app.use("/api/admin", adminRouter);
   const late = await listenForFetch(app);
   try {

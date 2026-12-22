@@ -14,7 +14,7 @@ import { BOT_VERSION } from "../../infra/version.ts";
 import * as youtubeSource from "../../sources/youtube/index.ts";
 import type { BotContext } from "../../app/bot-context.ts";
 import type { AdminStatus, StatusQuery } from "../contract/admin.ts";
-import { gateway } from "./gateway.ts";
+import { gateway, tokenRejected } from "./gateway.ts";
 import { startStatusHistory, statusHistory } from "./history.ts";
 import { linkRows } from "./links.ts";
 import { playerRows } from "./players.ts";
@@ -41,6 +41,7 @@ function botStatus(client: Client, uptime: number) {
     startedAt: Math.round(Date.now() - uptime * 1000),
     version: BOT_VERSION,
     ...gateway(),
+    tokenRejected: tokenRejected(),
   };
 }
 

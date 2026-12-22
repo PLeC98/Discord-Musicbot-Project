@@ -61,7 +61,7 @@
           <div class="font-round text-xl font-semibold">{{ overallLevel === "ok" ? T.allOk : T.needsAttention(attentionCount) }}</div>
           <!-- 좁으면 자르지 않고 접는다(잘리면 실행 시간, 서버 수가 보이지 않는다) -->
           <div class="text-sm text-on-surface-variant">
-            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
+            {{ status.bot.tag }} · <template v-if="status.bot.status !== 0">{{ status.bot.tokenRejected ? T.disconnected : T.connecting }}</template>{{ T.runningFor(text.bot.labels.span(status.bot.uptime), status.bot.guilds) }}
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-4">
@@ -71,6 +71,13 @@
           <BotRestart :available="status.env.launcher" />
         </div>
       </div>
+      <!-- 디스코드가 봇 토큰을 거절했다. 다시 연결하지 않으므로 새 토큰을 넣어야 한다 -->
+      <NoticeBox v-if="status.bot.tokenRejected" variant="note" tone="error" icon="error">
+        <span class="flex-1 min-w-0 flex items-center gap-3 flex-wrap"
+          ><span class="flex-1 min-w-0">{{ T.tokenRejected }}</span
+          ><BaseButton size="sm" class="-my-1.5" @click="emit('openConnection')">{{ T.openConnection }}</BaseButton></span
+        >
+      </NoticeBox>
       <!-- 특권 인텐트가 꺼져 그것에 기대는 기능을 껐다(또는 켜졌는데 다시 시작 전이다). 서버 100개 미만이면 포털 스위치를 여기서 켤 수 있다.
            상자가 자식 요소 사이를 띄우므로 글은 한 블록으로 묶는다 -->
       <NoticeBox v-for="n in intentNotes" :key="n.name" variant="note" :tone="n.pending ? 'info' : 'notice'" :icon="n.pending ? 'info' : 'warning'">
@@ -376,7 +383,7 @@ async function enableIntent(name: "messageContent" | "guildMembers") {
 }
 // query: 목록(플레이어, 자식 프로세스)의 구간, 필터링, 정렬
 const query = defineModel<StatusQuery>("query", { required: true });
-const emit = defineEmits<{ openLogs: []; openDb: [] }>();
+const emit = defineEmits<{ openLogs: []; openDb: []; openConnection: [] }>();
 
 // 판정 단계의 표시 모양
 const LEVEL_ICON: Record<Level, IconName> = { ok: "check_circle", warn: "warning", bad: "cancel" };
@@ -710,9 +717,10 @@ function toLinkLine(c: LinkRow): LinkLine {
   if (c.id === "discord") return { ...measuredLinkLine(c), detail: discordDetail() };
   return measuredLinkLine(c);
 }
-/** 디스코드 API 행의 설명: 끊겨 있으면 몇 번째 시도인지, 연결돼 있으면 켜진 뒤 재연결 횟수(0이면 비운다) */
+/** 디스코드 API 행의 설명: 토큰이 거절됐으면 그 사실, 끊겨 있으면 몇 번째 시도인지, 연결돼 있으면 켜진 뒤 재연결 횟수(0이면 비운다) */
 function discordDetail() {
-  const { reconnects, retryAttempt } = props.status.bot;
+  const { reconnects, retryAttempt, tokenRejected } = props.status.bot;
+  if (tokenRejected) return T.tokenRefused;
   if (retryAttempt !== null) return T.retrying(retryAttempt);
   return reconnects > 0 ? T.reconnected(reconnects) : "";
 }

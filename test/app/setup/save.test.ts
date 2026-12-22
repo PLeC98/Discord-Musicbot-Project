@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import config, { reloadConnection } from "../../../src/config/index.ts";
 import { savedConnection } from "../../../src/config/connection.ts";
+import { updateConnection } from "../../../src/config/connection-save.ts";
 import { judge } from "../../../src/app/setup/judge.ts";
 import { lockedLeft, makeKey, saveChoices, saveConnection } from "../../../src/app/setup/save.ts";
 import type { Settled } from "../../../src/app/setup/draft.ts";
@@ -55,6 +56,15 @@ test("바뀐 값만 저장한 때가 바뀌고, 주소를 기본으로 되돌리
   assert.deepEqual([config.dashboard.url, config.dashboard.port], ["https://music.example.com", 4000]);
   saveConnection(settledOf({ token: "a.next" }), files, 2000);
   assert.deepEqual(savedConnection(), { appId: "a", values: { DISCORD_TOKEN: "a.next", CLIENT_SECRET: "a-secret" }, savedAt: { DISCORD_TOKEN: 2000, CLIENT_SECRET: 1000 } });
+});
+
+test("설정을 다시 하면 시험하려던 새 대시보드 주소는 버린다", () => {
+  makeKey(files);
+  saveConnection(settledOf(), files);
+  updateConnection((saved) => ({ ...saved, trial: { bundle: { url: "https://next.example.com", port: 4000, host: "", trustProxy: "" }, by: "1", begun: false } }), files);
+  assert.ok(savedConnection()?.trial);
+  saveConnection(settledOf(), files);
+  assert.equal(savedConnection()?.trial, undefined);
 });
 
 test("환경 변수로 정한 값은 저장하지 않는다", () => {

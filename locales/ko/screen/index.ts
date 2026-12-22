@@ -15,6 +15,7 @@ export * as dbGrid from "./db-grid.ts";
 export * as listeningDb from "./listening-db.ts";
 export * as commands from "./commands.ts";
 export * as common from "./common.ts";
+export * as connection from "./connection.ts";
 export * as cookies from "./cookies.ts";
 export * as dev from "./dev.ts";
 export * as editor from "./editor.ts";

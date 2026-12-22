@@ -95,7 +95,7 @@ test("봇 전체: 이름이 다르면 거절, 맞으면 예약한 복원을 취�
 
 test("봇 전체: 실행기로 켰으면 응답을 보낸 뒤 다시 시작한다", async () => {
   const restarted: string[] = [];
-  app.locals.restart = (by) => void restarted.push(by);
+  app.locals.restart = (by) => void restarted.push(String(by));
   try {
     assert.equal((await call("GET")).json.launcher, true);
     const done = await call("POST", { kind: "all", confirmName: "테스트 봇" });

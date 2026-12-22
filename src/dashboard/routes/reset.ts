@@ -11,6 +11,7 @@ const log = logger.child({ category: "dashboard" });
 import { requireOwner } from "../middleware/require-owner.ts";
 import { requireRecentLogin } from "../middleware/recent-login.ts";
 import { sendProblem } from "../problem.ts";
+import { afterResponse } from "../after-response.ts";
 import { ranBy } from "../ran-by.ts";
 import { parse, ResetBody } from "../request-schemas.ts";
 import { errorProblem, messageOf } from "../../rules/error-kind.ts";
@@ -64,7 +65,7 @@ resetRouter.post("/", requireRecentLogin, async (req, res) => {
       const restart = req.app.locals.restart;
       done = { kind: "all", ...(await reset.stageFullReset(by, Boolean(restart), go)), restarting: Boolean(restart) };
       // 실행기로 켰으면 응답을 보낸 뒤 다시 시작한다(다음 기동이 삭제한다)
-      if (restart) res.on("finish", () => restart(by));
+      if (restart) afterResponse(res, () => restart(by));
     }
   } catch (error) {
     if (sessionEnded(res, error)) return;

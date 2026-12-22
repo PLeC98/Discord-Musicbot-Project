@@ -6,9 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as root from "../../config/index.ts";
-import { configSource, DEFAULT_DASHBOARD_PORT, isPreset, savedConnection } from "../../config/connection.ts";
-import { bug } from "../../infra/bug.ts";
-import { writeConnection, type ConnectionName } from "../../infra/connection-file.ts";
+import { configSource } from "../../config/connection.ts";
+import { addressValues, updateConnection, withValues } from "../../config/connection-save.ts";
 import { chooseLogLanguage } from "../../infra/log/choose-language.ts";
 import { LOG_LANGUAGES } from "../../infra/log/language.ts";
 import { PROJECT } from "../../infra/project-paths.ts";
@@ -37,38 +36,19 @@ function makeKey(files: Files = PROJECT): void {
   root.reloadConnection(files);
 }
 
-/** 비워도 되는 값. 기본값이면 빈 문자열이고 저장하지 않는다(주소는 나중에 포트만 바꿔도 따라간다) */
-function optionalValues({ address, basics }: Settled) {
-  return {
-    DASHBOARD_PORT: address.port === DEFAULT_DASHBOARD_PORT ? "" : String(address.port),
-    DASHBOARD_URL: address.url === `http://localhost:${address.port}` ? "" : address.url,
-    ...(basics && LOG_LANGUAGES.length > 1 && { LOG_LANGUAGE: basics.log }),
-  };
-}
-
-/** 정한 값을 연결 파일에 저장하고 설정에 올린다. 환경 변수로 정한 값은 저장하지 않는다(그쪽이 늘 이긴다) */
+/** 정한 값을 연결 파일에 저장하고 설정에 올린다. 환경 변수로 정한 값은 저장하지 않는다. 확정되지 않은 새 주소(trial)는 버린다 */
 function saveConnection(settled: Settled, files: Files = PROJECT, now = Date.now()): void {
-  const { token, secret, found } = settled;
-  const { key } = root.default.secrets;
-  if (!key) throw bug("비밀 키를 만들기 전에 연결 값을 저장하려 함");
-  const saved = savedConnection();
-  const values = { ...saved?.values };
-  const savedAt = { ...saved?.savedAt };
-  for (const [name, value] of [
-    ["DISCORD_TOKEN", token],
-    ["CLIENT_SECRET", secret],
-  ] as const) {
-    if (isPreset(name) || values[name] === value) continue;
-    values[name] = value;
-    savedAt[name] = now;
-  }
-  for (const [name, value] of Object.entries(optionalValues(settled)) as [ConnectionName, string][]) {
-    if (isPreset(name)) continue;
-    if (value) values[name] = value;
-    else delete values[name];
-  }
-  writeConnection(files.connection, key, { appId: found.app.id, values, savedAt });
-  root.reloadConnection(files);
+  const { token, secret, found, address, basics } = settled;
+  updateConnection(({ values, savedAt }) => {
+    const next = withValues(values, {
+      DISCORD_TOKEN: token,
+      CLIENT_SECRET: secret,
+      ...addressValues(address),
+      ...(basics && LOG_LANGUAGES.length > 1 && { LOG_LANGUAGE: basics.log }),
+    });
+    const at = Object.fromEntries((["DISCORD_TOKEN", "CLIENT_SECRET"] as const).filter((name) => next[name] !== values[name]).map((name) => [name, now]));
+    return { appId: found.app.id, values: next, savedAt: { ...savedAt, ...at } };
+  }, files);
   chooseLogLanguage(configSource());
 }
 

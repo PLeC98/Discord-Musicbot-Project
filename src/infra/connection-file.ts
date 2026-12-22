@@ -15,8 +15,15 @@ import { deriveKey, isSecretsKey, keyIdOf } from "./secret-key.ts";
 const CONNECTION_NAMES = ["DISCORD_TOKEN", "CLIENT_SECRET", "DASHBOARD_URL", "DASHBOARD_PORT", "DASHBOARD_HOST", "DASHBOARD_TRUST_PROXY", "LOG_LANGUAGE"] as const;
 type ConnectionName = (typeof CONNECTION_NAMES)[number];
 type ConnectionValues = Partial<Record<ConnectionName, string>>;
+/** 함께 바꾸는 대시보드 주소 값. host, trustProxy: 정하지 않았으면 빈 문자열 */
+type AddressBundle = { url: string; port: number; host: string; trustProxy: string };
+/**
+ * 확정되지 않은 새 주소. 확정할 때까지 values에는 원래 주소가 남아 있어, 이 필드를 모르는 쪽은 원래 주소로 켜진다(dashboard/address-trial).
+ * by: 바꾼 운영자의 사용자 id, begun: 이 주소로 봇을 켠 적이 있다
+ */
+type AddressTrial = { bundle: AddressBundle; by: string; begun: boolean };
 /** appId: 토큰을 확인할 때 디스코드가 알려 준 앱 id. savedAt: 토큰과 시크릿을 마지막으로 저장한 시각(ms) */
-type Connection = { appId: string | null; values: ConnectionValues; savedAt: { DISCORD_TOKEN?: number; CLIENT_SECRET?: number } };
+type Connection = { appId: string | null; values: ConnectionValues; savedAt: { DISCORD_TOKEN?: number; CLIENT_SECRET?: number }; trial?: AddressTrial };
 /** none: 파일이 없다, no-key: 비밀 키가 없거나 형식이 잘못됐다, other-key: 다른 키로 잠갔다, broken: 읽지 못하거나 망가졌거나 변조됐다 */
 type ConnectionRead = { state: "ok"; connection: Connection } | { state: "none" | "no-key" | "other-key" | "broken" };
 
@@ -29,14 +36,23 @@ type Sealed = { format: number; keyId: string; iv: string; tag: string; data: st
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
+function trialOf(data: unknown): AddressTrial | null {
+  const { bundle, by, begun } = isRecord(data) ? data : {};
+  const { url, port, host, trustProxy } = isRecord(bundle) ? bundle : {};
+  if (typeof url !== "string" || typeof port !== "number" || typeof host !== "string" || typeof trustProxy !== "string" || typeof by !== "string") return null;
+  return { bundle: { url, port, host, trustProxy }, by, begun: begun === true };
+}
+
 /** 푼 내용에서 아는 필드만 고른다 */
 function shape(data: unknown): Connection {
-  const { appId, values, savedAt } = isRecord(data) ? data : {};
+  const { appId, values, savedAt, trial: rawTrial } = isRecord(data) ? data : {};
+  const trial = trialOf(rawTrial);
   const [texts, times] = [isRecord(values) ? values : {}, isRecord(savedAt) ? savedAt : {}];
   return {
     appId: typeof appId === "string" ? appId : null,
     values: Object.fromEntries(CONNECTION_NAMES.flatMap((name) => (typeof texts[name] === "string" ? [[name, texts[name]]] : []))),
     savedAt: Object.fromEntries((["DISCORD_TOKEN", "CLIENT_SECRET"] as const).flatMap((name) => (typeof times[name] === "number" ? [[name, times[name]]] : []))),
+    ...(trial && { trial }),
   };
 }
 
@@ -85,4 +101,4 @@ function writeConnection(file: string, key: string, connection: Connection) {
 }
 
 export { CONNECTION_NAMES, readConnection, writeConnection };
-export type { Connection, ConnectionName, ConnectionRead, ConnectionValues };
+export type { AddressBundle, AddressTrial, Connection, ConnectionName, ConnectionRead, ConnectionValues };

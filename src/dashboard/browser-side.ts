@@ -45,11 +45,25 @@ function httpsHostOf(url: string) {
   }
 }
 
-/** 모든 요청의 맨 앞: req.secure, req.protocol을 브라우저 쪽 판정으로 바꾼다(Express는 X-Forwarded-Proto의 첫 값만 보고, 공개 주소 폴백이 없다) */
-function browserSide(url: string): RequestHandler {
-  const urlHttps = httpsHostOf(url) !== null;
+/**
+ * 이 요청이 온 공개 주소가 https인지. 공개 주소가 둘이면(새 주소 시험 중) 요청의 호스트와 같은 주소로 정하고,
+ * 같은 것이 없으면 하나라도 https일 때 https로 본다(위 폴백처럼, 틀리더라도 로그인이 안 되는 쪽이다)
+ */
+function urlHttpsOf(urls: readonly string[]) {
+  const known = urls.map((url) => ({ host: hostKey(new URL(url).hostname), https: httpsHostOf(url) !== null }));
+  const any = known.some((one) => one.https);
+  if (known.every((one) => one.https === any)) return () => any;
+  return (req: Request) => {
+    const same = known.filter((one) => one.host === hostKey(req.hostname ?? ""));
+    return same.length ? same.some((one) => one.https) : any;
+  };
+}
+
+/** 모든 요청의 맨 앞: req.secure, req.protocol을 브라우저 쪽 판정으로 바꾼다(Express는 X-Forwarded-Proto의 첫 값만 보고, 공개 주소 폴백이 없다). urls: 공개 주소 */
+function browserSide(urls: readonly string[]): RequestHandler {
+  const urlHttps = urlHttpsOf(urls);
   return (req: Request, _res: Response, next: NextFunction) => {
-    const secure = browserSecure(req, urlHttps);
+    const secure = browserSecure(req, urlHttps(req));
     Object.defineProperty(req, "secure", { value: secure, configurable: true, enumerable: true });
     Object.defineProperty(req, "protocol", { value: secure ? "https" : "http", configurable: true, enumerable: true });
     next();

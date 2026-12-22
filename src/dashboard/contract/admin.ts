@@ -28,8 +28,8 @@ import type { AgeContent } from "../../rules/age-place.ts";
  * history는 서버가 15초마다 모은 최근 15분이라 화면을 늦게 열어도 그래프가 차 있다
  */
 type AdminStatus = {
-  /** reconnects: 봇이 켜진 뒤 디스코드 API 연결이 끊겼다 재연결한 횟수. retryAttempt: 지금 끊겨 재연결하려는 중이면 몇 번째 시도인지, 연결돼 있으면 null */
-  bot: { tag: string; id: string | null; guilds: number; ping: number; status: number; uptime: number; startedAt: number; version: string; reconnects: number; retryAttempt: number | null };
+  /** reconnects: 봇이 켜진 뒤 디스코드 API 연결이 끊겼다 재연결한 횟수. retryAttempt: 지금 끊겨 재연결하려는 중이면 몇 번째 시도인지, 연결돼 있으면 null. tokenRejected: 디스코드가 봇 토큰을 거절해 연결이 끊겼다 */
+  bot: { tag: string; id: string | null; guilds: number; ping: number; status: number; uptime: number; startedAt: number; version: string; reconnects: number; retryAttempt: number | null; tokenRejected: boolean };
   /** heapLimit: V8 heap 한도(이 값 대비로 판정한다. heapTotal은 필요에 따라 늘어나는 값이라 한도가 아니다) */
   node: { version: string; platform: string; arch: string; memory: { heapUsed: number; heapTotal: number; heapLimit: number; rss: number } };
   /** uptime: 운영체제 부팅 후 경과 시간(초) */

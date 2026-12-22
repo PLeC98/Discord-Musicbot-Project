@@ -19,6 +19,7 @@ const GLOBAL = "@defaults";
 
 export const SEARCH_MARKS: readonly SearchMark[] = [
   { id: "operators", tab: "settings", label: (t) => t.tunables.groups.operators.title },
+  { id: "connection", tab: "settings", label: (t) => t.connection.title },
   { id: "visibility", tab: "settings", label: (t) => t.tunables.visibility.title },
   { id: "age-content", tab: "settings", label: (t) => t.ageContent.title },
   { id: "commands", tab: "settings", label: (t) => t.commands.title },

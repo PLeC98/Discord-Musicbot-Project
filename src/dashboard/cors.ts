@@ -23,7 +23,7 @@ function normalizeDashboardOrigin(value: string) {
 }
 
 /**
- * 허용 출처는 대시보드 주소 하나뿐이다.
+ * 허용 출처는 대시보드 주소 하나뿐이다. 시험 중인 새 주소는 넣지 않는다(그 주소로 연 화면의 요청은 같은 출처라 CORS가 필요 없고, 두 주소가 서로의 응답을 읽을 일도 없다).
  *
  * Vite 개발 서버(5173)는 `pnpm run dev`로 실행했을 때만 허용
  */

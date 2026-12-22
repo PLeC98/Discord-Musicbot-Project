@@ -5,7 +5,8 @@
 
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import type { Client } from "discord.js";
+import { EventEmitter } from "node:events";
+import { Events, type Client } from "discord.js";
 import { useDocument } from "../helpers/config-docs.ts";
 import * as documents from "../../src/config/documents.ts";
 
@@ -14,6 +15,7 @@ useDocument("genres", { defaults: { prefetchCount: 1 }, genres: { 락: { sources
 
 const config = (await import("../../src/config/index.ts")).default;
 const { linkRows } = await import("../../src/dashboard/status/links.ts");
+const gateway = await import("../../src/dashboard/status/gateway.ts");
 const { logRuleLine } = await import("../../src/rules/text/index.ts");
 const { rule } = await import("../../src/rules/rule-problem.ts");
 type RuleProblem = import("../../src/rules/rule-problem.ts").RuleProblem;
@@ -82,6 +84,12 @@ test("호출한 결과: 없으면 쉼, 마지막이 실패면 실패, 오래 걸
 
 test("디스코드는 게이트웨이, POToken은 서버 프로세스로 본다", () => {
   assert.deepEqual([rowOf("discord").state, rowOf("discord").latencyMs], ["ok", 48]);
+  const socket = new EventEmitter();
+  const stop = gateway.watchGateway(socket as unknown as Client);
+  socket.emit(Events.ShardDisconnect, { code: 4004 }, 0);
+  assert.deepEqual([rowOf("discord").state, rowOf("discord").error], ["fail", "키가 거절됨"]);
+  stop();
+  gateway._reset();
   config.bgutil.enabled = true;
   assert.deepEqual([rowOf("potoken").state, rowOf("potoken").note], ["fail", "서버가 떠 있지 않음"]);
 });

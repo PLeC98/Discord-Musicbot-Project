@@ -6,13 +6,7 @@
 import { computed, inject, ref, useId, watchEffect, type InjectionKey, type Ref } from "vue";
 import { call } from "./api.ts";
 import type { Refusal, SetupView } from "../../../src/dashboard/contract/setup.ts";
-import { T } from "./text.ts";
-
-/** 거절된 까닭의 글. 디스코드의 상태 코드와 DNS 결과는 그대로 붙인다 */
-function refusalText({ reason, status, detail }: Refusal): string {
-  const more = reason === "discord" && status ? ` (HTTP ${status})` : detail ? ` (${detail})` : "";
-  return `${T.problems[reason]}${more}`;
-}
+import { refusalText } from "../utils/refusal.ts";
 
 function useStep(apply: (view: SetupView) => void) {
   const busy = ref(false);
@@ -52,5 +46,5 @@ function useFooter(make: () => Omit<Footer, "id">): () => void {
   return slot.focus;
 }
 
-export { FOOTER, useFooter, useStep, refusalText };
+export { FOOTER, useFooter, useStep };
 export type { Footer };

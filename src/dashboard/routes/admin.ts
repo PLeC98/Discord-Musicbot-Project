@@ -18,6 +18,7 @@ import { signedIn } from "../middleware/require-auth.ts";
 import { codeOf, errorProblem, messageOf } from "../../rules/error-kind.ts";
 import { messageWithCode } from "../../infra/error-text.ts";
 import { sendProblem } from "../problem.ts";
+import { afterResponse } from "../after-response.ts";
 import logSink from "../../infra/log/sink.ts";
 import { getViewAs } from "../view-as.ts";
 import { isTier, type ViewAsReply } from "../contract/identity.ts";
@@ -107,7 +108,7 @@ adminRouter.post("/restart", (req, res) => {
   // 실행자 정보는 먼저 읽어 둔다(응답을 보낸 뒤에는 요청에서 세션을 뗐을 수 있다)
   const by = ranBy(req);
   log.warn({ sub: "admin" }, L.dashboard.botRestartRequested({ announce, by }));
-  res.on("finish", () => restart(by, { announce }));
+  afterResponse(res, () => restart(by, { announce }));
   res.status(202).json({ restarting: true } satisfies RestartReply);
 });
 
