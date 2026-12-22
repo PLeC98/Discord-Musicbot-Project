@@ -142,14 +142,27 @@ function down(e: PointerEvent) {
 function move(e: PointerEvent) {
   if (!dragging || !list.value) return;
   const dy = e.clientY - start.y;
-  if (Math.abs(dy) > 3) moved = true;
-  list.value.scrollTop = start.top - dy;
+  if (!moved && Math.abs(dy) > 3) {
+    moved = true;
+    // 휠이나 팝업 밖으로 나가도 드래그를 이어서 받는다. 누르자마자 포인터를 잡으면 클릭이 줄로 가지 않는다
+    list.value.setPointerCapture(e.pointerId);
+  }
+  // 늘 가운데 벌 안의 같은 자리로 옮겨, 한 번에 얼마나 드래그하든 끝에 닿지 않는다
+  const lap = topOf(props.count);
+  list.value.scrollTop = MIDDLE * lap + ((((start.top - dy) % lap) + lap) % lap);
 }
 function up() {
   if (!dragging || !list.value) return;
   dragging = false;
   list.value.style.scrollSnapType = "";
   list.value.scrollTo({ top: topOf(rowNow()), behavior: scrollMotion() });
+  // 놓은 자리가 이미 줄에 맞으면 스크롤되지 않으므로 직접 고른다
+  onScroll();
+  if (!moved) return;
+  // 팝업 밖에서 마우스를 놓을 때 생기는 click을 바깥 누름으로 보고 팝업을 닫지 않게 한다
+  const swallow = (ev: MouseEvent) => ev.stopPropagation();
+  window.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", swallow, { capture: true }));
 }
 
 // 직접 입력
