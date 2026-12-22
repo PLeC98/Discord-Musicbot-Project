@@ -150,14 +150,15 @@ function candidateOf(theme: Theme): { id: number; candidate: Candidate } | null 
 // 청취 기록에만 남기는 작품, 방영 연도와 시즌, OP/ED 순번(OP1, ED2)
 const metaOf = ({ anime, type, sequence }: Theme) => ({ work: anime?.title?.romaji ?? null, year: anime?.year ?? null, season: anime?.season ?? null, slot: type ? `${type}${sequence ?? ""}` : null });
 
-// 가수는 공연자(Performance)만 relevance 순서로 잇는다. 작곡, 편곡, 작사가도 같은 명단에 있다
+// 가수는 공연자(Performance)만 relevance 순서로 잇는다. 작곡, 편곡, 작사가도 같은 명단에 있다.
+// 그룹 이름은 멤버 수만큼 중복돼 있어 한 번만 넣는다
 function singersOf(song: Song) {
-  return (song.staff || [])
+  const names = (song.staff || [])
     .filter((one) => one.role === "Performance")
     .sort((a, b) => (a.relevance ?? 0) - (b.relevance ?? 0))
     .map((one) => one.artist?.name?.main)
-    .filter(Boolean)
-    .join(", ");
+    .filter(Boolean);
+  return [...new Set(names)].join(", ");
 }
 
 const coverOf = (anime: Anime | undefined) => (anime?.imagesV2 || []).find((image) => image.facet === "LARGE_COVER")?.link || null;
