@@ -70,11 +70,11 @@ cd Discord-Musicbot-Project
 pnpm install
 ```
 
-install 과정에서 `.env.example`을 복사하여 `.env` 파일을 생성합니다.
+install 과정에서 `.env.example`을 복사하여 `userdata/.env` 파일을 생성합니다.
 
 ### 3. 기초 설정
 
-1. `.env`를 텍스트 에디터로 엽니다.
+1. `userdata/.env`를 텍스트 에디터로 엽니다.
 2. 필요한 값들을 설정합니다.
    - `DISCORD_TOKEN`: 디스코드 개발자 포털에서 발급받은 토큰 (개요-봇-토큰)
    - `CLIENT_SECRET`: 디스코드 개발자 포털에서 발급받은 클라이언트 시크릿 (개요 - OAuth2 - 클라이언트 정보 - 클라이언트 시크릿)

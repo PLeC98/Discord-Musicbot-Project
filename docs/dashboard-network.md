@@ -129,15 +129,15 @@ nginx도 같은 방법으로 `DASHBOARD_HOST`를 넣고 `proxy_pass`에 그 IP�
 
 프록시 없이 봇이 직접 HTTPS를 엽니다.
 
-1. 봇 폴더의 `certs/`에 인증서 파일 두 개를 넣습니다.
-   - `certs/cert.pem`: 중간 인증서까지 이어 붙인 인증서(certbot의 `fullchain.pem`)
-   - `certs/key.pem`: 암호가 걸리지 않은 키(certbot의 `privkey.pem`)
+1. 봇 폴더의 `userdata/certs/`에 인증서 파일 두 개를 넣습니다.
+   - `userdata/certs/cert.pem`: 중간 인증서까지 이어 붙인 인증서(certbot의 `fullchain.pem`)
+   - `userdata/certs/key.pem`: 암호가 걸리지 않은 키(certbot의 `privkey.pem`)
 2. `DASHBOARD_URL`을 `https://` 주소로 적습니다.
    - 공유기에서 바깥 443 포트를 봇 컴퓨터의 33333으로 포워딩했다면 포트 없이(`https://music.example.com`)
    - 아니라면 포트까지(`https://music.example.com:33333`)
 3. 봇을 다시 시작합니다.
 
-인증서를 `certs/`로 옮기기 싫다면 `.env`에 두 경로를 모두 적어도 됩니다.<br>
+인증서를 `userdata/certs/`로 옮기기 싫다면 `.env`에 두 경로를 모두 적어도 됩니다.<br>
 Windows 경로는 `/`로 쓰거나 작은따옴표로 감싸세요.
 
 ```
@@ -151,7 +151,7 @@ DASHBOARD_TLS_KEY=/etc/letsencrypt/live/music.example.com/privkey.pem
 >   certbot이라면 갱신 뒤 봇을 다시 시작하도록 걸어 두면 편합니다.<br>
 >   예: `certbot renew --deploy-hook "systemctl restart musicbot"`(뒤의 명령은 봇을 다시 시작하는 내 명령으로)
 > - 만료 14일 전부터 로그와 운영자 패널의 봇 정보 탭에서 알려 줍니다.
-> - Docker라면 `certs/`를 마운트하세요. certbot의 `live/` 폴더를 쓴다면 `archive/`도 함께 마운트해야 합니다.
+> - Docker라면 `userdata/certs/`를 마운트하세요. certbot의 `live/` 폴더를 쓴다면 `archive/`도 함께 마운트해야 합니다.
 > - 키가 유출됐다면 새 키로 인증서를 다시 발급받아 바꿔 넣고, 옛 인증서는 폐기하세요(certbot이면 `certbot revoke --cert-path 옛인증서.pem`).
 
 ### Cloudflare
@@ -198,7 +198,7 @@ Cloudflare Tunnel은 이 문제가 없습니다.
 ### 인증서 파일을 넣었더니 대시보드가 열리지 않아요
 
 - `DASHBOARD_URL`이 `https://`로 시작하는 도메인인지 확인하세요.
-- Caddy나 nginx로 HTTPS를 쓰고 있다면 `certs/`의 인증서 파일을 빼세요.
+- Caddy나 nginx로 HTTPS를 쓰고 있다면 `userdata/certs/`의 인증서 파일을 빼세요.
 
 ### HTTPS로 쓰던 도메인을 http로 바꿨더니 접속이 안 돼요
 

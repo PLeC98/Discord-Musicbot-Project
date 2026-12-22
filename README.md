@@ -155,11 +155,11 @@ DJ 역할, 버튼으로 조작할 수 있는 Components V2 재생 UI, 슬래시 
 1. ```bash
    git clone https://github.com/PLeC98/Discord-Musicbot-Project.git
    cd Discord-Musicbot-Project
-   pnpm install # 이 단계에서 .env 파일을 생성합니다.
+   pnpm install # 이 단계에서 userdata/.env 파일을 생성합니다.
    ```
 2. 디스코드 개발자 포털에서 봇 생성 후 설정
    - Privileged Gateway Intents - **Server Members, Message Content**: 켜기
-3. 자동 생성된 `.env`를 열어 다음 항목을 설정
+3. 자동 생성된 `userdata/.env`를 열어 다음 항목을 설정
    - `DISCORD_TOKEN`, `CLIENT_SECRET`
 4. `pnpm run start`
 5. 디스코드 개발자 포털 - 설치 탭의 링크로 봇 초대
