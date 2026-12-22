@@ -17,6 +17,10 @@ const PROJECT = {
   userData: USER_DATA,
   /** 운영자 설정(.env) */
   env: path.join(USER_DATA, ".env"),
+  /** 비밀 키(infra/secret-key). SECRETS_KEY를 환경 변수나 .env에 지정했으면 사용하지 않는다 */
+  secretKey: path.join(USER_DATA, "secret.key"),
+  /** 첫 설정에서 넣은 토큰, 시크릿, 대시보드 주소(infra/connection-file). 비밀 키로 잠겨 있다 */
+  connection: path.join(USER_DATA, "connection.dat"),
   /** 옛 설정 파일(YAML, 쿠키)이 남아 있는지만 본다. 지금은 읽지 않는다 */
   config: path.join(ROOT, "config"),
   /** 저장소에 함께 담는 데이터, 고지 */

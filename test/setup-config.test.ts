@@ -11,7 +11,7 @@ import path from "node:path";
 import { parseEnv } from "node:util";
 import { setupEnv, loadEnv, fillLine } from "../src/config/env-file.ts";
 import { loadConfig } from "../src/config/index.ts";
-import { isSecretsKey } from "../src/rules/secrets-key.ts";
+import { isSecretsKey } from "../src/infra/secret-key.ts";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "setup-env-"));
 const EXAMPLE = path.join(import.meta.dirname, "..", ".env.example");

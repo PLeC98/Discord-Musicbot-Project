@@ -9,7 +9,7 @@
 import fs from "fs";
 import path from "path";
 import { PROJECT } from "../infra/project-paths.ts";
-import { newSecretsKey } from "../rules/secrets-key.ts";
+import { newSecretsKey } from "../infra/secret-key.ts";
 import { L } from "../infra/log/text.ts";
 
 /** 사람이 채워야 하는 값(.env.example의 [필수] 중 무작위로 못 만드는 것) */

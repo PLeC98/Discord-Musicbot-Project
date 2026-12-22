@@ -18,7 +18,7 @@ import { SqliteSessionStore } from "../../src/dashboard/session-store.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import { errorHandler } from "../../src/dashboard/middleware/error-handler.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { listenForFetch, baseUrl } from "./listen.ts";
 import { cookieJar } from "./cookie-jar.ts";
 

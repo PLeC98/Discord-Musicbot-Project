@@ -12,7 +12,7 @@ import { listenForFetch, baseUrl } from "../helpers/listen.ts";
 import { openTempStore } from "../helpers/temp-store.ts";
 import sharp from "sharp";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { _internals as recapArt } from "../../src/dashboard/recap-art.ts";
 
 const store = openTempStore("my-listening-");

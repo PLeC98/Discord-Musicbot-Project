@@ -50,7 +50,15 @@ const config = {
   credentialsMissing: ({ names }: { names: string }) => `비어 있는 필수 값: ${names}. README의 "설정" 절과 .env.example의 주석을 참고해 userdata/.env에 채운 뒤 다시 실행하세요.`,
   secretsKeyRemake: ({ command }: { command: string }) => `만들기: ${command}의 출력을 .env의 SECRETS_KEY= 뒤에 넣고 다시 실행하세요. 새 키로는 대시보드에 저장해 둔 비밀값을 복호화하지 못해 다시 입력해야 함`,
   secretsKeyEmpty: ({ remake }: { remake: string }) => `SECRETS_KEY가 비어 있음(비밀값 암호화 키). ${remake}`,
-  secretsKeyInvalid: ({ remake }: { remake: string }) => `.env의 SECRETS_KEY가 base64로 인코딩한 32바이트가 아님. ${remake}`,
+  secretsKeyInvalid: ({ remake }: { remake: string }) => `SECRETS_KEY가 base64로 인코딩한 32바이트가 아님(userdata/.env 또는 userdata/secret.key). ${remake}`,
+  secretKeyUnreadable: () => `userdata/secret.key를 읽지 못함. 봇을 실행하는 계정에 읽기 권한이 있는지 확인하세요`,
+  /** 토큰과 대시보드 주소를 담은 파일을 사용하지 못한다. no-key: 비밀 키가 없거나 형식이 잘못됨, other-key: 다른 비밀 키로 암호화함, broken: 읽지 못하거나 손상됨 */
+  connectionLocked: ({ state }: { state: "no-key" | "other-key" | "broken" }) =>
+    ({
+      "no-key": `userdata/connection.dat를 복호화할 비밀 키가 없음. 이 파일을 만들 때 쓰던 userdata/secret.key(또는 .env의 SECRETS_KEY)를 되돌려 놓으세요`,
+      "other-key": `userdata/connection.dat가 지금과 다른 비밀 키로 암호화되어 있음. 이 파일을 만들 때 쓰던 userdata/secret.key(또는 .env의 SECRETS_KEY)를 되돌려 놓으세요`,
+      broken: `userdata/connection.dat를 읽지 못함(손상되었거나 변경됨). 백업해 둔 파일로 되돌려 놓으세요`,
+    })[state],
   envFileMade: ({ names }: { names: string }) => `.env가 없어 .env.example로 userdata/.env를 만듦(SECRETS_KEY는 자동으로 채움). ${names} 값을 채운 뒤 실행하세요`,
   genreSourcesDropped: ({ genres, missing }: { genres: string; missing: string }) => `자동재생 장르 ${genres}: ${missing} 키가 없어 그 소스를 빼고 나머지 소스만 사용`,
   genreSourcesNone: ({ genres, missing }: { genres: string; missing: string }) => `자동재생 장르 ${genres}: ${missing} 키가 없어 쓸 소스가 없음. 키를 입력하기 전까지 이 장르는 선택할 수 없음`,

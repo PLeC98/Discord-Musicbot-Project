@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { openTempStore } from "../helpers/temp-store.ts";
 import * as secrets from "../../src/store/secrets.ts";
 import * as audioCache from "../../src/store/audio-cache.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import { _cutWith, clipOf, clipTokens, readToken, tokenOf, CLIP_SEC } from "../../src/dashboard/recap-clips.ts";
 import { runFfmpeg } from "../../src/media/ffmpeg/job.ts";
 import { ffmpegPath } from "../../src/media/ffmpeg/path.ts";

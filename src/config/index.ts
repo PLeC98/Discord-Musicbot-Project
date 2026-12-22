@@ -11,12 +11,13 @@ import { PROJECT_REPO } from "../rules/project-source.ts";
 import { SKIP_CATEGORIES } from "../rules/sponsor-categories.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { LEVEL_NAMES } from "../infra/log/levels.ts";
-import { SECRETS_KEY_COMMAND, isSecretsKey } from "../rules/secrets-key.ts";
+import { SECRETS_KEY_COMMAND, isSecretsKey } from "../infra/secret-key.ts";
 import { GROUP_TAB, TUNABLE_KEYS, tunable } from "../rules/tunables.ts";
 import { rule, tuneProblem, type RuleProblem } from "../rules/rule-problem.ts";
 import { COOKIE_BROWSERS, cookieBrowserOf } from "../rules/cookie-browsers.ts";
 import { isYtdlpTag, YTDLP_CHANNELS } from "../rules/ytdlp-tag.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
+import { configSource, connectionProblem } from "./connection.ts";
 import { BGUTIL_COMMIT, BGUTIL_VERSION } from "./vendor-versions.ts";
 import { bgutilTarget } from "../rules/bgutil-install.ts";
 import { isSnowflake } from "../rules/snowflake.ts";
@@ -29,7 +30,7 @@ import { ruleLogText } from "../rules/text/index.ts";
 //
 // 불러와도 멈추지 않는다. 잘못 적은 값은 문제 목록(problems)에, 기능만 꺼지는 빈 값은 경고 목록(warnings)에
 // 모으고, 기동(app/config-check)이 첫 줄에서 찍고 문제가 있으면 멈춘다. 이 파일은 아무것도 import하지 않는다(로거도).
-// 값은 process.env에서만 읽는다(.env는 진입 파일이 먼저 올린다).
+// 값은 process.env와 연결 파일에서 온다(config/connection. 둘 다 진입 파일이 먼저 읽는다).
 // 운영 설정값은 settings.db의 문서에서 온다. 불러올 때는 기본값이고, 기동이 DB를 연 뒤 loadConfig로 다시 계산해 이 객체에 올린다.
 // 운영 설정값이 틀렸으면 기동을 멈추지 않고 그 필드만 기본값으로 돈다.
 
@@ -521,7 +522,9 @@ function serviceConfig({ env, launcherOnly, envUrl, envOrigin, envAddress, envBo
 const envFileFound = fs.existsSync(ENV_PATH);
 // .env 파일에 적힌 이름(읽지 않는 이름을 알린다). 값은 process.env에서 읽는다(진입 파일이 올렸다)
 const envFileNames = envFileFound ? Object.keys(parseEnv(fs.readFileSync(ENV_PATH, "utf8"))) : [];
-const { config, problems, warnings } = loadConfig(process.env, { envFileFound, envFileNames });
+const { config, problems, warnings } = loadConfig(configSource(), { envFileFound, envFileNames });
+const connectionTrouble = connectionProblem();
+if (connectionTrouble) problems.push(connectionTrouble);
 // 지원 범위 밖의 Node로 돌면 기동 때 알린다. pnpm은 engineStrict를 켜지 않으면 프로젝트의 engines를 보지 않아 설치 때 알리지 않는다
 const nodeWarning = nodeSupportWarning(process.versions.node, pkg.engines.node);
 if (nodeWarning) warnings.push(nodeWarning);

@@ -18,7 +18,7 @@ import { SqliteSessionStore, SESSION_MAX_MS } from "../../src/dashboard/session-
 import { noteDevice, openRecord } from "../../src/dashboard/login-devices.ts";
 import * as sessionRequests from "../../src/dashboard/session-requests.ts";
 import * as secrets from "../../src/store/secrets.ts";
-import { newSecretsKey } from "../../src/rules/secrets-key.ts";
+import { newSecretsKey } from "../../src/infra/secret-key.ts";
 import * as listen from "../helpers/listen.ts";
 import { testText } from "../helpers/log-text.ts";
 
