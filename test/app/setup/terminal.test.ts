@@ -19,10 +19,10 @@ const PSEUDO = { tag: "qps-ploc" as const, name: "Pseudo", hello: "Hello" };
 const ONE: Languages = { choices: [KOREAN], logChoices: [KOREAN], logSettled: false, now: "ko" };
 
 /** 묻는 줄이 나올 때마다 다음 답을 넣는 가짜 터미널. keys는 Enter까지 적은 그대로 넣는다 */
-function terminal(keys: string[]) {
+function terminal(keys: string[], columns = 80) {
   let raw = false;
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: (on: boolean) => ((raw = on), stdin) });
-  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns: 80 });
+  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns });
   let printed = "";
   stdout.on("data", (chunk: Buffer) => {
     const text = chunk.toString();
@@ -135,4 +135,21 @@ test("묻는 동안이나 기다리는 동안 Ctrl+C를 누르거나 터미널�
 test("붙여넣기의 제어열과 앞의 빈 줄을 빼고, 백스페이스는 사람이 보는 한 글자를 지운다", async () => {
   assert.equal(await terminal(["\u001b[200~\n  a.token \u001b[201~\r"]).ui.read("물음", { hidden: true }), "a.token");
   assert.equal(await terminal(["가👨‍👩‍👧\u007f나\r"]).ui.read("물음"), "가나");
+});
+
+test("QR 코드는 빈 줄 없이 같은 폭으로 그리고, 줄이 넘어갈 만큼 좁은 창에서는 그리지 않는다", () => {
+  const url = `https://one-two-three-four.trycloudflare.com/#${"a".repeat(43)}`;
+  const drawn = (columns: number) => {
+    const { ui, printed } = terminal([], columns);
+    ui.qr(url);
+    return printed()
+      .split("\n")
+      .filter((row) => /[▀▄█]/.test(row));
+  };
+  const rows = drawn(80);
+  const [wide] = rows.map((row) => row.length);
+  assert.ok(rows.every((row) => row.length === wide));
+  assert.equal(rows.length, Math.ceil((wide - 3) / 2), "점은 정사각형이라 줄 수는 폭의 절반이다");
+  assert.equal(drawn(wide + 1).length, rows.length);
+  assert.deepEqual(drawn(wide), []);
 });

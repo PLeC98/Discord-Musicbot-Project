@@ -13,7 +13,7 @@ const why = {
   secret: "대시보드 로그인에 필요한 클라이언트 시크릿이 없습니다.",
 };
 const where = "어디에서 설정할지 고르세요.";
-const ways = { here: "이 기기의 브라우저에서", away: "휴대폰이나 다른 기기의 브라우저에서", terminal: "이 터미널에서" };
+const ways = { here: "이 기기의 브라우저에서", away: "휴대폰이나 다른 기기의 브라우저에서 (QR 코드)", terminal: "이 터미널에서" };
 const number = "번호";
 const numberBad = (max: number) => `1~${max} 중에서 입력하세요.`;
 const yes = "[Y/n]";

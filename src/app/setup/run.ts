@@ -155,9 +155,11 @@ async function settleAway(scene: Scene, asking: Asking): Promise<SetupDone | nul
     const limit = setTimeout(() => ended.resolve("expired"), TUNNEL_MS);
     ui.gap();
     ui.text(T.tunnel.open);
-    ui.link(`https://${tunnel.host}/#${server.code}`);
+    const url = `https://${tunnel.host}/#${server.code}`;
+    ui.link(url);
     ui.note(T.tunnel.warning);
     ui.text(T.tunnel.closes(TUNNEL_MS / 60_000));
+    ui.qr(url);
     const out = await ui.during(T.screen.waiting, Promise.race([draft.finished, ended.promise])).finally(() => clearTimeout(limit));
     if (typeof out !== "string") return { settled: out, report: reportTo(draft, close) };
     await close();

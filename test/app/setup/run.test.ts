@@ -105,13 +105,14 @@ const tunnelOf = (dist: string, program: string): TunnelIo => ({
   run: () => spawn(process.execPath, ["-e", `process.stderr.write("https://one-two.trycloudflare.com\\nRegistered tunnel connection\\n");${program}`], { stdio: ["ignore", "ignore", "pipe"] }),
 });
 
-test("다른 기기를 고르면 터널의 주소를 찍는다. 터널이 끊기면 알리고 어디에서 설정할지 다시 묻는다", async () => {
+test("다른 기기를 고르면 터널의 주소와 QR 코드를 출력한다. 터널이 끊기면 알리고 어디에서 설정할지 다시 묻는다", async () => {
   const { io, printed, clean } = fakeSetupIo(["2\r", "3\r", "a.token\r", ENTER, ENTER]);
   io.tunnel = tunnelOf(io.dist, "setTimeout(() => {}, 300)");
   const done = await runSetup({ why: "token", known: { ...NONE, ...ALL_KNOWN }, starts: true, screen: async () => true, save: () => undefined }, io);
   assert.equal(done?.settled.token, "a.token");
   assert.match(printed(), /https:\/\/one-two\.trycloudflare\.com\/#[\w-]{43}\s/);
   assert.match(printed(), /공유하지 마세요/);
+  assert.match(printed(), /█▀▀▀▀▀█|█ ▄▄▄▄▄ █/, "QR 코드도 출력한다");
   assert.match(printed(), /터널 연결이 끊어졌습니다/);
   assert.ok(!fs.existsSync(io.tunnel.dir));
   clean();

@@ -4,6 +4,7 @@
 // 터미널에 그리기. 처음부터 끝까지 왼쪽 선 하나로 잇고, 선 위의 표시로 줄의 뜻을 가른다: 묻는 줄, 답한 줄, 됨, 안 됨, 알림
 
 import { styleText } from "node:util";
+import { renderUnicodeCompact } from "uqr";
 import type { Refusal } from "../../dashboard/contract/setup.ts";
 import type { BotText } from "../../ui/text/index.ts";
 import { cells, head, tail, wrapped } from "./terminal-cells.ts";
@@ -30,6 +31,8 @@ const TYPED_MIN = 12;
 
 /** 가린 입력에 찍는 점의 상한. 토큰은 70자 안팎이라 다 찍으면 좁은 창에서 줄이 넘어간다 */
 const MAX_DOTS = 32;
+/** QR 코드의 여백(점). 규격은 4지만 작은 창에 다 들어가게 줄인다 */
+const QR_MARGIN = 2;
 /** 그 줄을 지우고 처음으로 */
 const REWIND = "\r\u001b[K";
 
@@ -51,11 +54,20 @@ function terminalDrawing(stdout: NodeJS.WriteStream, T: () => SetupText) {
     });
   }
   const gap = () => write(`${bar}\n`);
-  /** 줄을 나누지 않는다. 주소는 끊기면 누르거나 복사할 수 없고, QR 코드는 모양이 깨진다 */
+  /** 줄을 나누지 않는다. 주소는 끊기면 누르거나 복사할 수 없다 */
   const raw = (body: string) => write(`${bar}  ${body}\n`);
   const text = (body: string) => put(body);
   const title = (body: string) => put(body, { style: "bold" });
   const link = (url: string, indent = 0) => raw(" ".repeat(indent) + paint(["cyan", "underline"], url));
+
+  /** 주소를 QR 코드로. 창이 좁으면 줄이 넘어가 읽을 수 없으므로 그리지 않는다. 밝은 테마에서도 읽히게 글자색과 배경색을 함께 정한다 */
+  function qr(url: string) {
+    const rows = renderUnicodeCompact(url, { border: QR_MARGIN }).split("\n");
+    if (RAIL + rows[0].length >= (stdout.columns || 80)) return;
+    gap();
+    for (const row of rows) raw(`\u001b[97;40m${row}\u001b[0m`);
+    gap();
+  }
 
   /** 새 단락. 이름과 가로선 한 줄. count: 몇 번째 단계인지 */
   function section(name: string, count = "") {
@@ -111,7 +123,7 @@ function terminalDrawing(stdout: NodeJS.WriteStream, T: () => SetupText) {
   /** 기다리는 줄. turn: 몇 번째 그림인지 */
   const waiting = (note: string, turn: number) => write(`${REWIND}${paint("cyan", G.spin[turn % G.spin.length])}  ${head(note, width - RAIL)}`);
   const rewind = () => write(REWIND);
-  return { section, title, text, item, link, raw, gap, state, ok, bad, note, refused, end, question, list, waiting, rewind };
+  return { section, title, text, item, link, qr, gap, state, ok, bad, note, refused, end, question, list, waiting, rewind };
 }
 
 export { terminalDrawing };
