@@ -320,7 +320,7 @@ const items = { model: "모델", prompt: "프롬프트", advanced: "고급 설�
 /** 프로바이더 이름 중 그 언어의 이름을 따로 두는 것(나머지는 상표 이름 그대로) */
 const providerNames: Partial<Record<string, string>> = { off: "사용하지 않음", vertex: "Vertex AI (Gemini 네이티브)", custom: "OpenAI 호환 (직접 입력)" };
 /** 프로바이더 그룹 이름 */
-const providerGroups: Record<ProviderGroup, string> = { local: "로컬", cloud: "클라우드", gateway: "게이트웨이", direct: "직접" };
+const providerGroups: Record<ProviderGroup, string> = { local: "로컬", cloud: "클라우드", gateway: "게이트웨이", direct: "커스텀" };
 const providerOff = "사용하지 않음";
 /** 버텍스 주소를 보일 때 아직 모르는 칸 */
 const endpointProject = "[프로젝트 ID]";
