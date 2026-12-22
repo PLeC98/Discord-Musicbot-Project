@@ -8,7 +8,7 @@ import type { SnapshotDb, SnapshotKind } from "../../../src/rules/snapshots.ts";
 const title = "스냅샷";
 const desc = "하루 한 번, 그리고 백업 불러오기나 복원, 초기화 전에 설정과 사용자 데이터, 청취 기록을 자동으로 저장해요.";
 /** 설명 옆 툴팁 */
-const descTip = "일일 백업은 7개, 나머지는 5개까지 30일 동안 보관해요. 지운 청취 기록은 스냅샷에서도 지워요. API 키와 쿠키는 암호화된 채로 저장돼 같은 SECRETS_KEY에서만 복원돼요.";
+const descTip = "일일 백업은 7개, 나머지는 5개까지 30일 동안 보관해요. 지운 청취 기록은 스냅샷에서도 지워요. API 키와 쿠키는 암호화된 채로 저장돼 봇의 비밀 키가 같아야 복원돼요.";
 const empty = "아직 저장된 스냅샷이 없어요.";
 const kinds: Record<SnapshotKind, string> = { daily: "일일 백업", "before-import": "불러오기 전", "before-restore": "복원 전", "before-reset": "초기화 전" };
 /** 스냅샷에 담는 DB. desc: 복원 창의 줄 설명 */

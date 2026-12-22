@@ -95,10 +95,10 @@ const config = {
   /** 활동 문구 설정을 읽지 못했다. problems: 문제(줄마다 들여쓴 글, 줄바꿈으로 이음) */
   statusReadFailed: ({ problems }: { problems: string }) => `활동 문구 설정 읽기 실패:\n${problems}`,
   aiKeysFileIgnored: () => `config/ai-keys.yaml은 이제 읽지 않음. 운영자 패널의 AI 보조 탭에서 키를 다시 입력하고 이 파일은 삭제하세요`,
-  secretsUnavailable: () => `SECRETS_KEY가 없어 비밀값을 다룰 수 없음`,
+  secretsUnavailable: () => `비밀 키가 없어 비밀값을 다룰 수 없음`,
   secretValueInvalid: ({ name }: { name: string }) => `비밀값 ${name}: 비어 있으면 안 되고 1MB 이하여야 함`,
   secretDecryptFailed: ({ name }: { name: string }) => `비밀값 ${name} 복호화 실패(저장된 행이 변경되었거나 손상됨). 대시보드에서 다시 입력하세요`,
-  serviceKeyDecryptFailed: ({ service }: { service: string }) => `${service} 키 복호화 실패(SECRETS_KEY가 변경되었거나 저장된 값이 손상됨). 운영자 패널의 API 키 탭에서 다시 입력하세요`,
+  serviceKeyDecryptFailed: ({ service }: { service: string }) => `${service} 키 복호화 실패(비밀 키가 변경되었거나 저장된 값이 손상됨). 운영자 패널의 API 키 탭에서 다시 입력하세요`,
   serviceKeyFieldsInvalid: ({ service }: { service: string }) => `${service} 키의 필드가 맞지 않음`,
   settingsDocParseFailed: ({ name, error }: { name: string; error: string }) => `설정 문서 ${name}의 JSON 파싱 실패(없는 것으로 처리): ${error}`,
   settingsDocConflict: ({ name, readRevision, currentRevision }: { name: string; readRevision: number; currentRevision: number }) => `${name} 문서가 그사이 바뀜(읽은 번호 ${readRevision}, 지금 ${currentRevision})`,

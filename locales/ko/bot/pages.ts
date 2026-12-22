@@ -7,7 +7,7 @@
 /** 페이지 제목 */
 const title = "대시보드";
 /** 허용하지 않은 호스트로 온 요청(dashboard/host-check). host는 그 주소 */
-const badHost = (host: string) => `<p>이 주소(${host})로는 대시보드를 열 수 없어요.</p><p>이 주소로 접속하려면 봇의 .env에서 <code>DASHBOARD_URL</code>을 이 주소로 바꾸고 봇을 다시 시작하세요.</p>`;
+const badHost = (host: string) => `<p>이 주소(${host})로는 대시보드를 열 수 없어요.</p><p>봇 운영자라면 운영자 패널의 접속 정보나 봇 폴더에서 <code>pnpm run setup:bot</code>을 실행해 대시보드 주소를 바꾸세요.</p>`;
 /** Host 헤더가 없거나 여러 개이거나 형식이 잘못된 요청(dashboard/host-check) */
 const badHostHeader = "<p>요청의 Host 헤더가 잘못되어 대시보드를 열 수 없어요.</p>";
 /** 인터넷 평문 접속 차단(dashboard/plaintext) */

@@ -86,6 +86,15 @@ test("다른 봇으로 바꾸면 토큰과 시크릿을 모두 새로 받는다"
   assert.deepEqual([savedConnection()?.appId, savedConnection()?.values], ["b", { DISCORD_TOKEN: "b.token", CLIENT_SECRET: "b-secret" }]);
 });
 
+test("대시보드 주소를 바꿔도 쓰던 포트를 그대로 둔다", async () => {
+  settled();
+  saveConnection({ token: "a.token", secret: "a-secret", address: { url: "http://localhost:40000", port: 40000, kind: "local" }, found: foundOf("a"), basics: null, language: null }, files, 1000);
+  const { code, printed } = await run(["3\r", "2\r", "https://bot.example\r", ENTER, ENTER]);
+  assert.equal(code, EXIT.stopped, printed);
+  assert.match(printed, /이 기기에서만 \(http:\/\/localhost:40000\)/);
+  assert.deepEqual([config.dashboard.url, config.dashboard.port], ["https://bot.example", 40000]);
+});
+
 test("저장된 토큰을 디스코드가 거절해도 바꿀 수 있다", async () => {
   settled();
   const { code, printed } = await run([ENTER], async () => {

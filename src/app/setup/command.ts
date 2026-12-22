@@ -130,7 +130,7 @@ async function change(scene: Scene, found: FoundApp | null, io: CommandIo): Prom
   }
   const draft = draftOf(scene, knownFor(item, found), io);
   let settled: Settled | null = null;
-  while (!settled) settled = await settleHere(scene, draft);
+  while (!settled) settled = await settleHere(scene, draft, config.dashboard.port);
   await finish(scene, { settled, report: SILENT }, { starts: false, save: (value) => save(value, io.files, false) });
   return true;
 }

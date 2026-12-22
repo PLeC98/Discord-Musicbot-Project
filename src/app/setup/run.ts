@@ -4,6 +4,7 @@
 // 첫 설정의 진행: 진행 언어, 어디에서 설정할지, 화면이나 터미널에서 값 정하기, 저장.
 // 묻는 동안 로그 줄은 모아 두었다가 끝난 뒤에 찍고, 일회용 코드가 든 주소는 로그를 거치지 않고 터미널에만 찍는다
 
+import fs from "node:fs/promises";
 import config from "../../config/index.ts";
 import { DEFAULT_DASHBOARD_PORT, isPreset } from "../../config/connection.ts";
 import { inContainer } from "../../dashboard/bind-plan.ts";
@@ -58,9 +59,9 @@ const choiceOf = (tag: string): LanguageChoice => {
 /** 터미널에 묻는 자리. asked: 직접 고른 진행 언어(고르지 않았으면 null) */
 type Scene = { ui: Ui; T: SetupText; asked: Language | null; languages: Languages };
 
-/** 터미널에서 값을 묻고 넘긴다. 정하지 못한 것이 있으면 까닭을 찍고 null */
-async function settleHere({ ui, T, asked, languages }: Scene, draft: Draft): Promise<Settled | null> {
-  await askInTerminal(ui, T, draft, languages, DEFAULT_DASHBOARD_PORT);
+/** 터미널에서 값을 묻고 넘긴다. 정하지 못한 것이 있으면 까닭을 찍고 null. port: 묻지 않고 쓸 대시보드 포트(쓸 수 없을 때만 묻는다) */
+async function settleHere({ ui, T, asked, languages }: Scene, draft: Draft, port = DEFAULT_DASHBOARD_PORT): Promise<Settled | null> {
+  await askInTerminal(ui, T, draft, languages, port);
   const refusal = await draft.start(asked);
   if (!refusal) return draft.finished;
   ui.refused(refusal);
@@ -233,6 +234,8 @@ async function finish({ ui, T }: Scene, { settled, report }: SetupDone, { starts
 const runSetup = ({ why, known, starts, screen, save }: SetupJob, io: SetupIo = REAL): Promise<SetupDone | null> =>
   atTerminal(io, async (scene) => {
     const { ui, T } = scene;
+    // 터널을 열어 둔 채 봇이 강제로 꺼졌으면 프로그램이 남아 있다. 지우지 못해도 다음 터널을 열 때 다시 지운다
+    await fs.rm(io.tunnel.dir, { recursive: true, force: true }).catch(() => undefined);
     ui.section(T.title);
     ui.text(T.why[why]);
     ui.gap();

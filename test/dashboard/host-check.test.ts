@@ -87,7 +87,7 @@ test("대시보드 앱: 허용하지 않은 Host, 요청 대상, X-Forwarded-Hos
     const evil = await get("Host: evil.com");
     assert.equal(evil.status, 403);
     assert.match(evil.body, /evil\.com/);
-    assert.match(evil.body, /DASHBOARD_URL/);
+    assert.match(evil.body, /setup:bot/);
     assert.equal((await raw(port, "GET / HTTP/1.1\r\nHost: evil.com")).status, 403, "화면 파일보다 앞");
     assert.equal((await get("Host: 127.0.0.1\r\nX-Forwarded-Host: music.example.com, evil.com")).status, 403, "X-Forwarded-Host의 모든 값");
     assert.equal((await get("Host: evil.com\r\nX-Forwarded-Host: localhost")).status, 403, "리바인딩 페이지가 붙인 X-Forwarded-Host로 Host를 덮어쓰지 못한다");

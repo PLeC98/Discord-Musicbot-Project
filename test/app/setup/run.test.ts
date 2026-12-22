@@ -27,10 +27,12 @@ const call = async (url: string, at: string, body?: unknown) => {
 test("화면을 준비하지 못했으면 터미널에서 이어 묻고 저장한다", async () => {
   const { io, printed, clean } = fakeSetupIo(["a.token\r", ENTER, ENTER]);
   const saved: Settled[] = [];
+  fs.mkdirSync(io.tunnel.dir);
   const done = await runSetup({ why: "token", known: { ...NONE, ...ALL_KNOWN }, starts: true, screen: async () => false, save: (settled) => void saved.push(settled) }, io);
   assert.equal(saved[0]?.token, "a.token");
   assert.equal(done?.settled, saved[0]);
   assert.match(printed(), /이 터미널에서 계속합니다/);
+  assert.ok(!fs.existsSync(io.tunnel.dir), "강제로 꺼져 남은 터널 프로그램을 치운다");
   assert.match(printed(), /봇을 시작합니다/);
   await done?.report.done();
   clean();

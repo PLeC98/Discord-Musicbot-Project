@@ -107,7 +107,7 @@ const core = {
   /** names: 남은 깨진 파일 사본(쉼표로 이음) */
   brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 userdata/database/backups에 남아 있음(7일 뒤 지움): ${names}`,
   brokenCopiesDropped: ({ names }: { names: string }) => `계정 삭제 처리 중이라 깨진 DB 파일 사본을 지움: ${names}`,
-  settingsDbRestoreHowTo: () => `설정 DB 복원: userdata/database/backups의 settings-*.db 파일을 userdata/database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮으면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 SECRETS_KEY여야 비밀값을 복호화할 수 있음)`,
+  settingsDbRestoreHowTo: () => `설정 DB 복원: userdata/database/backups의 settings-*.db 파일을 userdata/database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮어쓰면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 비밀 키여야 비밀값을 복호화할 수 있음)`,
   /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
   aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,
   /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
@@ -188,7 +188,7 @@ const core = {
   /** file: 계정 삭제의 작업 큐와 묘비 파일(database/erasures.json) */
   /** count: 계정을 지운 사람이라 복원할 사본에서 뺀 사람 수 */
   restoreErasedDropped: ({ count }: { count: number }) => `사용자 데이터 DB 교체: 계정을 지운 ${count}명은 사본에서도 뺌`,
-  restoreErasureKeyMismatch: () => `다른 SECRETS_KEY로 남긴 계정 삭제 기록이 있어 복원하지 않음(지운 사람이 되살아날 수 있음). .env의 SECRETS_KEY를 그때 값으로 맞추거나 30일 뒤에 복원`,
+  restoreErasureKeyMismatch: () => `다른 비밀 키로 남긴 계정 삭제 기록이 있어 복원하지 않음(삭제한 계정이 되살아날 수 있음). 비밀 키(userdata/secret.key 또는 .env의 SECRETS_KEY)를 그때 것으로 되돌리거나 30일 뒤에 복원`,
   erasuresUnreadable: ({ file }: { file: string }) => `계정 삭제 기록을 읽지 못함(${file}). 복원과 사본 지우기를 멈춤. 파일을 확인하거나 지운 뒤 다시 시작`,
   snapshotEraseFailed: ({ error }: { error: string }) => `스냅샷에 청취 기록 삭제 반영 실패(한 시간 뒤 재시도): ${error}`,
   /** 사본 하나를 고치는 데 필요한 빈 공간(작업 파일과 VACUUM)이 모자라다 */

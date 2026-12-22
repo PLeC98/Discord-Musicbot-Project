@@ -60,6 +60,6 @@ export function fakeSetupIo(keys: string[], onOpen: (url: string) => void = () =
   });
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), "setup-run-"));
   const opened: string[] = [];
-  const io = { proc: { stdin, stdout }, env: { DISPLAY: ":0" }, checks: checksOf(), dist, tunnel: { available: () => false }, openBrowser: (url: string) => (opened.push(url), onOpen(url)) } as unknown as SetupIo;
+  const io = { proc: { stdin, stdout }, env: { DISPLAY: ":0" }, checks: checksOf(), dist, tunnel: { available: () => false, dir: path.join(dist, "program") }, openBrowser: (url: string) => (opened.push(url), onOpen(url)) } as unknown as SetupIo;
   return { io, stdin, opened, printed: () => stripVTControlCharacters(printed), clean: () => fs.rmSync(dist, { recursive: true, force: true }) };
 }
