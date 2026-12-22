@@ -30,7 +30,7 @@ const SCREEN_FILES = /^\/(?:assets\/(?!.*\.\.)[\w./-]+|theme-boot\.js)$/;
  * draft: 정하는 중인 값. dist: 빌드한 화면. asked: 터미널에서 고른 진행 언어(고르지 않았으면 null), fallback: 브라우저 언어를 쓸 수 없을 때의 진행 언어.
  * languages, logLanguages: 봇 기본 언어와 로그 언어로 고를 언어, logSettled: 로그 언어를 환경 변수로 정했다, starts: 저장한 뒤 봇이 이어서 켜진다
  */
-type ServerDeps = { draft: Draft; dist: string; asked: Language | null; fallback: Language; languages: LanguageChoice[]; logLanguages: LanguageChoice[]; logSettled: boolean; defaultPort: number; starts: boolean };
+type ServerDeps = { draft: Draft; dist: string; asked: Language | null; fallback: Language; languages: readonly LanguageChoice[]; logLanguages: readonly LanguageChoice[]; logSettled: boolean; defaultPort: number; starts: boolean };
 /** host: 터널의 호스트 이름, onAbuse: 틀린 코드가 WRONG_CODES_MAX번 왔다 */
 type Tunnel = { host: string; onAbuse: () => void };
 
@@ -76,9 +76,11 @@ async function openSetupServer({ draft, dist, asked, fallback, languages, logLan
 
   function viewFor(req: Request): SetupView {
     const list = availableLanguages();
-    const { settled, ...held } = draft.view();
+    const { settled, progress, ...held } = draft.view();
     return {
       ...held,
+      // 켜지 못한 까닭은 로그 한 줄이라 이 기기의 경로가 담길 수 있다. 터널 밖으로 보내지 않는다
+      progress: progress && progress.failed !== null && isRemote(req) ? { ...progress, failed: "" } : progress,
       remote: isRemote(req),
       starts,
       settled: { ...settled, logLanguage: logSettled },

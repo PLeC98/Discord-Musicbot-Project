@@ -6,36 +6,44 @@
 // 파일은 진입 파일만 읽는다(app/env-bootstrap). 테스트는 진입 파일을 import하지 않으므로 실제 파일을 읽지 않는다
 
 import { PROJECT } from "../infra/project-paths.ts";
-import { CONNECTION_NAMES, readConnection, type ConnectionName, type ConnectionRead } from "../infra/connection-file.ts";
-import { readKeyFile } from "../infra/secret-key.ts";
+import { CONNECTION_NAMES, readConnection, type Connection, type ConnectionName, type ConnectionRead } from "../infra/connection-file.ts";
+import { isSecretsKey, readKeyFile } from "../infra/secret-key.ts";
 import { L } from "../infra/log/text.ts";
 import type { LogText } from "../infra/log/log-text.ts";
 
+/** 대시보드 포트를 정하지 않았을 때 */
+const DEFAULT_DASHBOARD_PORT = 33333;
+
 type Env = Record<string, string | undefined>;
-type Files = { secretKey: string; connection: string };
+type ConnectionFiles = { secretKey: string; connection: string };
 
 let keyFromFile: string | null = null;
-let keyUnreadable = false;
+/** 키 파일이 있는데 사용하지 못하는 까닭 */
+let keyTrouble: "unreadable" | "invalid" | null = null;
 let held: ConnectionRead = { state: "none" };
 
 const given = (env: Env, name: string) => env[name]?.trim() || null;
 
 /** 두 파일을 읽어 둔다. .env를 process.env에 올린 뒤에 호출한다 */
-function loadConnection(env: Env = process.env, files: Files = PROJECT) {
+function loadConnection(env: Env = process.env, files: ConnectionFiles = PROJECT) {
   const key = given(env, "SECRETS_KEY");
   keyFromFile = null;
-  keyUnreadable = false;
+  keyTrouble = null;
   try {
     if (!key) keyFromFile = readKeyFile(files.secretKey);
+    if (keyFromFile !== null && !isSecretsKey(keyFromFile)) {
+      keyFromFile = null;
+      keyTrouble = "invalid";
+    }
   } catch {
-    keyUnreadable = true;
+    keyTrouble = "unreadable";
   }
   held = readConnection(files.connection, key ?? keyFromFile);
 }
 
 /** 두 파일이 있는데 사용하지 못하는 까닭. 사용할 수 있거나 파일이 없으면 null */
 function connectionProblem(): LogText | null {
-  if (keyUnreadable) return L.config.secretKeyUnreadable();
+  if (keyTrouble) return keyTrouble === "invalid" ? L.config.secretKeyFileInvalid() : L.config.secretKeyUnreadable();
   return held.state === "ok" || held.state === "none" ? null : L.config.connectionLocked({ state: held.state });
 }
 
@@ -48,7 +56,11 @@ function configSource(env: Env = process.env): Env {
   return { ...env, ...fill };
 }
 
-/** 환경 변수나 .env로 정한 값인가. 화면에서 바꿔도 그쪽이 이기므로 읽기 전용으로 표시한다 */
-const isPreset = (name: ConnectionName, env: Env = process.env) => given(env, name) !== null;
+/** 연결 파일에 저장된 내용. 파일이 없거나 사용하지 못하면 null */
+const savedConnection = (): Connection | null => (held.state === "ok" ? held.connection : null);
 
-export { loadConnection, connectionProblem, configSource, isPreset };
+/** 환경 변수나 .env로 정한 값인가. 화면에서 바꿔도 그쪽이 이기므로 읽기 전용으로 표시한다 */
+const isPreset = (name: ConnectionName | "SECRETS_KEY", env: Env = process.env) => given(env, name) !== null;
+
+export { loadConnection, connectionProblem, savedConnection, configSource, isPreset, DEFAULT_DASHBOARD_PORT };
+export type { ConnectionFiles };

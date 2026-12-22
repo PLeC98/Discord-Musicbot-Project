@@ -59,6 +59,10 @@ test("비밀 키가 맞지 않으면 값을 사용하지 않고 까닭을 알린
   assert.match(String(connectionProblem()), /비밀 키가 없음/);
   loadConnection({}, { ...files, secretKey: dir });
   assert.match(String(connectionProblem()), /secret\.key를 읽지 못함/);
+  fs.writeFileSync(path.join(dir, "bad.key"), "짧다");
+  loadConnection({}, { ...nowhere, secretKey: path.join(dir, "bad.key") });
+  assert.match(String(connectionProblem()), /secret\.key/);
+  assert.equal(configSource({}).SECRETS_KEY, undefined);
 });
 
 test("두 파일이 없으면 환경 변수 그대로다(.env로 쓰는 설치)", () => {

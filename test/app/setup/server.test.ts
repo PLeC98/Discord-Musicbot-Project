@@ -108,6 +108,11 @@ test("터널을 연 동안만 그 호스트 이름의 요청을 받고, 틀린 �
   assert.equal((await ask("/api/setup", { headers: { ...away, Origin: "https://evil.example" } })).status, 403);
   for (let i = 0; i < WRONG_CODES_MAX + 2; i++) assert.equal((await ask("/api/setup", { headers: { ...away, "X-Setup-Code": "wrong" } })).status, 403);
   assert.equal(abused, 1);
+  await fill();
+  viewOf(await post("start", {}));
+  draft.report.failed("로그의 까닭 한 줄");
+  assert.equal(viewOf(await ask("/api/setup")).progress?.failed, "로그의 까닭 한 줄");
+  assert.equal(viewOf(await ask("/api/setup", { headers: away })).progress?.failed, "", "까닭은 이 기기에서 연 화면에만 보인다");
   server.useTunnel(null);
   assert.equal((await ask("/api/setup", { headers: away })).status, 403);
 });

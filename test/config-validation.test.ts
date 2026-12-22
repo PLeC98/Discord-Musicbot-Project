@@ -140,14 +140,6 @@ test("로그 레벨은 운영 설정값이다. 일반 탭의 로그 설정에서
   assert.deepEqual(warnings, [".env의 LOG_LEVEL, LOG_CONSOLE_LEVEL은 이제 쓰지 않음. 운영자 패널의 일반 탭에서 입력하고 .env에서 삭제하세요"]);
 });
 
-test("자격증명: 봇 토큰, 클라이언트 ID, 시크릿이 없으면 문제(빈 것만 가리킨다). 운영자 ID 는 없어도 경고하지 않는다(앱 소유자로 정한다)", () => {
-  const bare = loadConfig({ SECRETS_KEY: KEY });
-  assert.deepEqual(bare.problems, ['비어 있는 필수 값: DISCORD_TOKEN, CLIENT_SECRET. README의 "설정" 절과 .env.example의 주석을 참고해 userdata/.env에 채운 뒤 다시 실행하세요.']);
-  assert.match(loadConfig({ DISCORD_TOKEN: "t", SECRETS_KEY: KEY }).problems[0], /^비어 있는 필수 값: CLIENT_SECRET\./);
-  assert.deepEqual(bare.warnings, []);
-  assert.deepEqual(load({ OWNER_ID: "987654321098765432" }).warnings, []);
-});
-
 test("디스코드 ID: 서버 ID는 형식이 틀리면 멈추고(서버 ID를 비워 전역 배포로 돌리지 않는다), 운영자 ID는 경고만 하고 값을 둔다. 앱 ID는 .env에서 읽지 않는다(봇 토큰으로 읽는다)", () => {
   assert.deepEqual(load({ OWNER_ID: "987654321098765432" }, { envFileNames: ["CLIENT_ID"] }).warnings, [".env의 CLIENT_ID는 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
   const guild = loadConfig({ DISCORD_TOKEN: "t", CLIENT_SECRET: "s", SECRETS_KEY: KEY, GUILD_ID: "1234" });
@@ -183,14 +175,14 @@ test("개발 서버 허용(DASHBOARD_DEV_ORIGIN)은 실행기가 넘긴 값으�
   assert.deepEqual(load({}, { envFileNames: ["DASHBOARD_DEV_ORIGIN"] }).warnings, [".env의 DASHBOARD_DEV_ORIGIN은 봇이 읽지 않는 이름. 오타이거나 예전 설정이면 .env에서 삭제하세요(쓰는 이름은 .env.example 참고)"]);
 });
 
-test(".env가 없으면 그 문제 하나만 알린다", () => {
-  assert.deepEqual(loadConfig({}, { envFileFound: false }).problems, ["userdata/.env 파일이 없음. 봇을 실행하면 .env.example로 만들고 비밀 키를 채움. 그 뒤 파일 안의 주석을 참고해 [필수] 값을 채우세요"]);
+test("토큰, 시크릿, 비밀 키가 없는 것은 문제가 아니다(기동이 첫 설정에서 채운다)", () => {
+  const { problems, warnings, config: c } = loadConfig({});
+  assert.deepEqual([problems, warnings], [[], []]);
+  assert.deepEqual([c.discord.token, c.discord.clientSecret, c.secrets.key], ["", null, null]);
+  assert.deepEqual(load({ OWNER_ID: "987654321098765432" }).warnings, []);
 });
 
-test("SECRETS_KEY: 비었거나 32바이트 base64가 아니면 만드는 명령과 함께 멈춘다", () => {
-  const empty = load({ SECRETS_KEY: "" }).problems;
-  assert.equal(empty.length, 1);
-  assert.match(empty[0], /^SECRETS_KEY가 비어 있음\(비밀값 암호화 키\)\. 만들기: node -e .*randomBytes\(32\).* 다시 입력해야 함$/);
+test("SECRETS_KEY: 적었는데 32바이트 base64가 아니면 멈춘다", () => {
   for (const wrong of ["짧다", Buffer.alloc(16).toString("base64"), `${KEY}x`]) {
     assert.match(load({ SECRETS_KEY: wrong }).problems.join(), /SECRETS_KEY가 base64로 인코딩한 32바이트가 아님/, wrong);
   }

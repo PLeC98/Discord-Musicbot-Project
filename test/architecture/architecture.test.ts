@@ -82,7 +82,7 @@ test(".env는 진입 파일의 첫 줄만 읽는다", () => {
 // 설정 검사 글은 설정 모듈을 평가할 때 변환되므로, 로그 언어는 그보다 먼저 정해져 있어야 한다
 test("실행을 시작하는 파일은 다른 무엇보다 먼저 로그 언어를 고른다(.env를 읽는 진입은 읽은 바로 뒤에)", () => {
   assert.ok(
-    ["src/index.ts", "scripts/setup-config.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
+    ["src/index.ts", "scripts/setup-bot.ts", "scripts/launch.ts"].every((rel) => now.startFiles.includes(rel)),
     now.startFiles.join(", "),
   );
   assert.ok(!now.startFiles.includes("scripts/download.ts"), "다른 파일이 import하는 scripts 모듈은 진입이 아니다");

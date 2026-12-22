@@ -20,9 +20,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "postinstall": "node scripts/setup-config.ts",
     "install:ffmpeg": "node scripts/install-ffmpeg.ts",
     "restore-db": "node scripts/restore-db.ts",
+    "setup:bot": "node scripts/setup-bot.ts",
     "typecheck": "tsc -p . && tsc -p test/dashboard/client && pnpm --dir dashboard run typecheck"
   },
   "dependencies": {

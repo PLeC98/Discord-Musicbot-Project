@@ -11,7 +11,7 @@
  * --skip-signature: 이 실행에서만 서명 확인을 건너뛴다(체크섬은 본다). yt-dlp가 서명 키를 바꿨고 그것을 확인했을 때만 쓴다.
  * 봇 모듈을 import하면 로거가 콘솔을 가로채므로 콘솔이 아니라 로거로 남긴다(봇과 같은 모양).
  */
-import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
+import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env와 연결 파일을 읽는다
 import path from "node:path";
 import logger from "../src/infra/log/logger.ts";
 import { asText, logTextError, type LogText } from "../src/infra/log/log-text.ts";

@@ -70,6 +70,12 @@ test("빌드 파일(assets/)은 오래 캐시하고 화면 껍데기는 매번 �
   assert.equal(await cacheOf("/servers/123"), "no-cache");
 });
 
+test("첫 설정 화면은 봇이 켜진 뒤에는 열리지 않는다", async () => {
+  fs.writeFileSync(path.join(dist, "setup.html"), "<!doctype html><title>설정</title>");
+  const res = await fetch(`${base}/setup.html`, { redirect: "manual", signal: AbortSignal.timeout(3000) });
+  assert.deepEqual([res.status, res.headers.get("location")], [302, "/"]);
+});
+
 // 빌드할 때 만든 압축본(.br, .gz)이 있으면 받는 쪽이 받을 수 있는 것을 보낸다. 캐시 규칙은 원본과 같다
 test("압축본: br을 받으면 .br, gzip만 받으면 .gz, 아무것도 안 받으면 원본. 폴더 밖으로는 나가지 않는다", async () => {
   const body = "const 화면 = 1;\n".repeat(200);

@@ -5,12 +5,13 @@
 // 등록 대상을 바꾼 뒤 남은 옛 명령을 비우려면 `pnpm commands --clear-global`(전역), `pnpm commands --clear-guild <서버 ID>`(그 서버). 비우기만 하고 배포하지 않는다
 // 게이트웨이, 음성과 무관한 REST PUT이라 봇이 돌아가는 중에 실행해도 되고, 봇 재시작 없이 커맨드 정의가 갱신된다.
 
-import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env를 읽는다(없으면 만든다)
+import "../src/app/env-bootstrap.ts"; // 설정을 읽기 전에 .env와 연결 파일을 읽는다
 import * as configCheck from "../src/app/config-check.ts";
 import * as loadedConfig from "../src/config/index.ts"; // 설정 값과 함께 문제, 경고 목록
 import { L } from "../src/infra/log/text.ts";
 
-configCheck.stopOnConfigProblems(loadedConfig, console);
+const checked = configCheck.withConnection(loadedConfig);
+configCheck.stopOnConfigProblems({ ...checked, problems: loadedConfig.default.discord.token || checked.problems.length ? checked.problems : [L.config.tokenMissing()] }, console);
 
 // 어떤 명령을 올릴지는 운영 설정값(SponsorBlock 켜기 등)이 정하고, 그 값은 settings.db에 있다. 봇이 켜져 있어도 건드리지 않게 읽기 전용으로 본다
 const tunables = await import("../src/store/tunables.ts");

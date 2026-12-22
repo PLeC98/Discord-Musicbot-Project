@@ -40,6 +40,21 @@ const tunnel = {
   lost: "터널 연결이 끊어졌습니다.",
 };
 
+/** 설정을 바꾸는 명령(pnpm run setup:bot) */
+const command = {
+  title: "봇 설정",
+  now: { bot: (name: string) => `봇: ${name}`, rejected: "봇: 디스코드가 저장된 토큰을 거절했습니다.", address: (url: string) => `대시보드 주소: ${url}` },
+  pick: "무엇을 바꿀지 고르세요.",
+  items: { token: "봇 토큰", secret: "클라이언트 시크릿", address: "대시보드 주소", bot: "다른 봇으로 바꾸기", none: "그대로 두고 끝내기" },
+  preset: (names: string) => `환경 변수나 .env로 정한 값은 여기에서 바꿀 수 없습니다: ${names}`,
+  otherBot: "새 봇의 소유자가 이 봇에 저장된 설정과 데이터의 운영자가 됩니다. 클라이언트 시크릿도 새로 입력해야 합니다.",
+  keep: "바꾼 값이 없습니다.",
+  keyLost: "저장된 값을 암호화한 비밀 키가 없거나 손상되었습니다. 새 키를 만들면 대시보드에 저장한 API 키와 쿠키를 다시 입력해야 하고, 로그인도 모두 풀립니다.",
+  connectionLost: "저장된 봇 토큰과 클라이언트 시크릿, 대시보드 주소를 읽을 수 없습니다. 모두 다시 입력해야 합니다.",
+  renamed: (name: string) => `기존 파일은 ${name} 이름으로 남겨 둡니다.`,
+  confirm: "계속하시겠습니까?",
+};
+
 const steps = { token: "봇 토큰", intents: "봇 권한", address: "대시보드 주소", login: "대시보드 로그인", basics: "기본 설정" };
 const language = {
   bot: { label: "봇 기본 언어", help: "디스코드와 대시보드에 표시되는 언어입니다. 서버와 사용자마다 다른 언어를 고를 수 있습니다." },
@@ -92,6 +107,7 @@ const login = {
   recheck: "다시 확인하시겠습니까? (n: 확인 없이 계속)",
 };
 const saved = { starts: "설정을 저장했습니다. 봇을 시작합니다.", only: "설정을 저장했습니다. 이제 봇을 실행하세요." };
+const saveFailed = "설정을 저장하지 못했습니다. 아래 로그에서 원인을 확인하세요.";
 const cancelled = "설정을 취소했습니다. 저장된 값이 없습니다.";
 
 const problems: Readonly<Record<Reason, string>> = {
@@ -115,4 +131,4 @@ const problems: Readonly<Record<Reason, string>> = {
   network: "설정 서버에 연결하지 못했습니다.",
 };
 
-export { title, why, where, ways, number, numberBad, yes, no, yesBad, screen, tunnel, steps, language, basics, checking, token, intents, address, login, saved, cancelled, problems };
+export { title, why, where, ways, number, numberBad, yes, no, yesBad, screen, tunnel, command, steps, language, basics, checking, token, intents, address, login, saved, saveFailed, cancelled, problems };

@@ -12,11 +12,11 @@
       <span class="min-w-0 flex-1 text-sm" :class="row.state === 'now' && 'font-medium'">{{ T.progress.phases[row.id] }}</span>
     </li>
   </ol>
-  <LinearProgress v-if="!progress.done && !progress.failed" :value="null" :label="T.progress.phases[progress.phase]" />
+  <LinearProgress v-if="!progress.done && progress.failed === null" :value="null" :label="T.progress.phases[progress.phase]" />
 
-  <template v-if="progress.failed">
+  <template v-if="progress.failed !== null">
     <NoticeBox variant="note" tone="error" icon="error" class="mt-0!">{{ progress.phase === "save" ? T.progress.saveFailed : T.progress.failed }}</NoticeBox>
-    <pre :class="CODE_BOX">{{ progress.failed }}</pre>
+    <pre v-if="progress.failed" :class="CODE_BOX">{{ progress.failed }}</pre>
   </template>
   <template v-else-if="progress.done && !leaves">
     <p class="text-sm">{{ view.starts ? T.progress.remoteDone : T.progress.savedOnly }}</p>
@@ -49,7 +49,7 @@ const LEAVE_MS = 1500;
 const leaves = computed(() => props.view.starts && !props.view.remote);
 const rows = computed(() => {
   const now = PHASES.indexOf(props.progress.phase);
-  const stateOf = (i: number) => (props.progress.done || i < now ? "done" : i > now ? "wait" : props.progress.failed ? "failed" : "now");
+  const stateOf = (i: number) => (props.progress.done || i < now ? "done" : i > now ? "wait" : props.progress.failed !== null ? "failed" : "now");
   return PHASES.filter((id) => props.view.starts || id === "save").map((id, i) => ({ id, state: stateOf(i) }));
 });
 

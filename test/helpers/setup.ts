@@ -1,9 +1,15 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 첫 설정(app/setup)의 테스트가 쓰는 가짜 디스코드. 토큰은 "<앱>.<아무 글자>", 시크릿은 "<앱>-<아무 글자>"가 맞는 값이다
+// 첫 설정(app/setup)의 테스트가 쓰는 가짜 디스코드와 터미널. 토큰은 "<앱>.<아무 글자>", 시크릿은 "<앱>-<아무 글자>"가 맞는 값이다
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { stripVTControlCharacters } from "node:util";
 import type { Checks, Known } from "../../src/app/setup/draft.ts";
+import type { SetupIo } from "../../src/app/setup/run.ts";
 import type { FoundApp } from "../../src/dashboard/connection-checks.ts";
 import type { AddressView, Basics } from "../../src/dashboard/contract/setup.ts";
 
@@ -40,4 +46,20 @@ export function checksOf(): Checks {
     },
     secret: async (value, appId) => (value.startsWith(`${appId}-`) ? null : { reason: "secret-wrong", status: 401 }),
   };
+}
+
+/** 묻는 줄마다 다음 답을 넣는 가짜 터미널과 바깥 경계. opened: 브라우저로 연 주소 */
+export function fakeSetupIo(keys: string[], onOpen: (url: string) => void = () => undefined) {
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => stdin });
+  const stdout = Object.assign(new PassThrough(), { isTTY: true, columns: 80 });
+  let printed = "";
+  stdout.on("data", (chunk: Buffer) => {
+    const text = chunk.toString();
+    printed += text;
+    if (/: $/.test(stripVTControlCharacters(text)) && keys.length) setImmediate(() => stdin.write(keys.shift()!));
+  });
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), "setup-run-"));
+  const opened: string[] = [];
+  const io = { proc: { stdin, stdout }, env: { DISPLAY: ":0" }, checks: checksOf(), dist, openBrowser: (url: string) => (opened.push(url), onOpen(url)) } as unknown as SetupIo;
+  return { io, stdin, opened, printed: () => stripVTControlCharacters(printed), clean: () => fs.rmSync(dist, { recursive: true, force: true }) };
 }

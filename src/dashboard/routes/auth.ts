@@ -197,7 +197,7 @@ function recordFirstDevice(req: express.Request, store: SqliteSessionStore, sign
  */
 function createAuthRouter({ http = discordHttp }: { http?: DiscordHttp } = {}) {
   const router = express.Router();
-  const CLIENT_SECRET = config.discord.clientSecret ?? ""; // 비면 기동이 멈춘다(config)
+  const CLIENT_SECRET = config.discord.clientSecret ?? ""; // 비면 첫 설정이 묻는다(app/setup)
   const REDIRECT_URI = callbackUrl();
   // 사용한 state → 만료 시각. 쿠키 삭제를 무시하는 클라이언트가 있어 쿠키만으로는 재사용을 막을 수 없다(다시 시작하면 비워진다)
   const used = new Map<string, { until: number; popup: boolean }>();

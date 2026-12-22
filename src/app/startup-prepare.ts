@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 기동 준비: 봇 업데이트 뒤에 할 작업(화면 빌드, ffmpeg 맞추기, bgutil 옛 폴더 정리)을 기동할 때 한다.
-// pnpm은 의존성이 그대로면 postinstall을 건너뛰어, 업데이트로 바뀐 화면 소스와 ffmpeg 기본값이 반영되지 않은 채 남는다.
+// 설치 뒤 단계(postinstall)에 두면 pnpm이 의존성이 그대로일 때 건너뛰어, 업데이트로 바뀐 화면 소스와 ffmpeg 기본값이 반영되지 않는다.
 // POToken 서버를 기다리는 동안 병렬로 돌고, 실패해도 기동을 멈추지 않는다
 
 import fs from "node:fs";
@@ -100,12 +100,27 @@ async function cleanupBgutilAtStartup(dir = PROJECT.bgutil): Promise<void> {
   if (cleaned.kind === "ok" && cleaned.removed.length) log.info(L.core.bgutilOldFoldersRemoved({ names: cleaned.removed.map((r) => r.name).join(", ") }));
 }
 
-/** 기동 준비 전체. 작업 실행기의 자리가 하나라 차례로 실행한다 */
-async function prepareStartup(): Promise<void> {
-  await buildDashboardIfStale();
-  await alignFfmpegAtStartup();
-  await cleanupBgutilAtStartup();
+type Steps = { screen(): Promise<void>; tools: ReadonlyArray<() => Promise<void>> };
+const STEPS: Steps = { screen: () => buildDashboardIfStale(), tools: [() => alignFfmpegAtStartup(), () => cleanupBgutilAtStartup()] };
+
+/**
+ * 기동 준비 전체. 처음 호출할 때 시작하고 그 뒤로는 같은 것을 기다린다(첫 설정이 먼저 시작하고 기동이 이어 쓴다).
+ * 작업 실행기의 자리가 하나라 화면 빌드와 나머지를 차례로 실행한다. screen: 화면 빌드까지, all: 모두
+ */
+function startupPreparation({ screen: buildScreen, tools }: Steps = STEPS) {
+  let started: { screen: Promise<void>; all: Promise<void> } | null = null;
+  const start = () => {
+    if (started) return started;
+    const screen = buildScreen();
+    const all = screen.then(async () => {
+      for (const step of tools) await step();
+    });
+    // 첫 설정이 도는 동안에는 all을 기다리는 곳이 없다. 실패는 기동이 all을 기다릴 때 받는다
+    all.catch(() => undefined);
+    return (started = { screen, all });
+  };
+  return { screen: () => start().screen, all: () => start().all };
 }
 
-export { buildDashboardIfStale, alignFfmpegAtStartup, cleanupBgutilAtStartup, prepareStartup };
+export { buildDashboardIfStale, alignFfmpegAtStartup, cleanupBgutilAtStartup, startupPreparation };
 export type { DashboardPaths };

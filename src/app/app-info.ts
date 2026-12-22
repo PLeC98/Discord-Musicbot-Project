@@ -15,9 +15,11 @@ import { L } from "../infra/log/text.ts";
 /** 조회 한 번의 타임아웃. 재시도는 간격을 두고 따로 한다 */
 const READ_TIMEOUT_MS = 5000;
 
-function readApp(token: string): Promise<AppFlags> {
+async function readApp(token: string): Promise<AppFlags> {
+  // 요청 헤더에 넣지 못하는 글자가 있으면 fetch가 토큰이 담긴 오류를 던진다
+  if (!/^[\x21-\x7e]+$/.test(token)) throw codedError("TokenInvalid", L.core.discordTokenInvalid());
   const rest = new REST({ version: "10", timeout: READ_TIMEOUT_MS, retries: 0 }).setToken(token);
-  return rest.get(Routes.currentApplication()) as Promise<AppFlags>;
+  return (await rest.get(Routes.currentApplication())) as AppFlags;
 }
 
 /** 앱 설정을 읽어 앱 ID를 넣고 반환한다. 앱 ID가 없는 응답은 빈 값으로 넣지 않고 예외를 던진다. read, retry: 테스트가 넘긴다 */

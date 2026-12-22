@@ -78,7 +78,7 @@ function createDraft({ known, checks, defaults }: { known: Known; checks: Checks
   }
 
   return {
-    /** 정한 값. 시작을 누르면 한 번 이행된다 */
+    /** 정한 값을 기다린다. 시작을 누르면 한 번 넘긴다 */
     finished,
     /** 켜졌거나 켜지 못했다는 상태를 화면이 받아 갔다 */
     seen,
@@ -143,7 +143,7 @@ function createDraft({ known, checks, defaults }: { known: Known; checks: Checks
         return null;
       }),
     view(): DraftView {
-      if (progress?.done || progress?.failed) tellSeen();
+      if (progress && (progress.done || progress.failed !== null)) tellSeen();
       return {
         settled: { token: known.token !== null, address: known.address !== null, secret: secretSettled, basics: known.basics },
         app: found?.app ?? null,
@@ -158,10 +158,10 @@ function createDraft({ known, checks, defaults }: { known: Known; checks: Checks
     /** 켜는 과정을 알린다(저장한 뒤). 끝났거나 실패한 뒤에는 바꾸지 않는다 */
     report: {
       phase(phase: Phase) {
-        if (progress && !progress.done && !progress.failed) progress = { ...progress, phase };
+        if (progress && !progress.done && progress.failed === null) progress = { ...progress, phase };
       },
       done() {
-        if (progress && !progress.failed) progress = { ...progress, done: true };
+        if (progress && progress.failed === null) progress = { ...progress, done: true };
       },
       /** why: 켜지 못한 까닭 한 줄 */
       failed(why: string) {

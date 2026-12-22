@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // 봇 조립. src/index.ts가 설정 검사를 마친 뒤 main()을 호출한다.
-// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → DB, 설정 → 앱 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
+// 로그 → 실행 기록 → 남은 자식 프로세스 정리 → 종료 핸들러 → 토큰 확인(없으면 첫 설정) → DB, 설정 → 슬래시 명령 배포 → POToken 서버 → 클라이언트, 화면, 대시보드 → 핸들러 → 기동 확인 → 로그인.
 
 import { Client, Events, GatewayCloseCodes, RESTEvents, type ClientEvents, type GatewayIntentBits, type VoiceState } from "discord.js";
 import logSink from "../infra/log/sink.ts";
@@ -74,7 +74,7 @@ import { NowPlayingPanel } from "../ui/now-playing-panel.ts";
 import { BotPresence } from "../ui/bot-presence.ts";
 import { startAccountErasures } from "../usecases/account-erase.ts";
 import { startDashboard } from "../dashboard/index.ts";
-import { prepareStartup } from "./startup-prepare.ts";
+import { startupPreparation } from "./startup-prepare.ts";
 import { watchGateway } from "../dashboard/status/gateway.ts";
 import { createPlayerStream } from "../dashboard/player-stream.ts";
 import { restartNotices } from "../dashboard/discord-notice.ts";
@@ -89,7 +89,11 @@ import { botLanguage, languagesNow, publicText } from "../ui/language.ts";
 import { sendNotice } from "../ui/player-notices.ts";
 import { codeOf, messageOf } from "../rules/error-kind.ts";
 import { choosePrivilegedIntents, onRefusedWhileRunning, refusedAtLogin } from "./privileged-intents.ts";
-import { loadApp, readApp } from "./app-info.ts";
+import { readApp } from "./app-info.ts";
+import { applyChoices, connect } from "./setup/index.ts";
+import { SILENT, type SetupReport } from "./setup/report.ts";
+import type { AppFlags } from "../infra/gateway-intents.ts";
+import type { ExitCode } from "./exit-codes.ts";
 import { EXIT, LAUNCHER_ENV, failedStartCode } from "./exit-codes.ts";
 import { loginWithRetry } from "./login.ts";
 import { runRecord } from "./run-record.ts";
@@ -136,34 +140,56 @@ function main() {
   const potServer = createPotServer();
   // 종료 핸들러는 POToken 서버를 기다리는 동안에도 받는다. 기다리다 끈 것이 기록 없이 끊김으로 세어지지 않게
   const shutdown = installShutdown({ potServer, logFile });
-  // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
-  void openSettings({ potServer, logFile, shutdown }).then((opened) => {
-    if (opened) launch({ potServer, logFile, shutdown, skipRestore: previous.skipRestore });
-  });
+  void start({ potServer, logFile, shutdown, report: SILENT }, previous.skipRestore);
 }
 
-// 앱 설정을 읽고 명령을 배포하고 봇을 켠다(DB를 연 뒤)
-function launch({ potServer, logFile, shutdown, skipRestore }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; skipRestore: boolean }) {
-  // 앱 설정을 먼저 읽어 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름이 쓴다(.env에 두지 않는다)
-  loadApp(() => readApp(config.discord.token))
-    .then((app) => {
-      // 같은 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
-      startAppOwners(app, () => readApp(config.discord.token));
-      deploySlashCommands();
-      void potServer.start();
-      // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
-      return (
-        Promise.all([potServer.waitReady(), prepareStartup()])
-          // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 것에 기대는 기능만 끈다)
-          .then(() => startBot({ potServer, logFile, shutdown, skipRestore, intents: choosePrivilegedIntents(app) }))
-      );
-    })
-    .catch((error: unknown) => {
-      // 클라이언트를 만들기 전에 멈췄다. 실행한 것을 내리고 나간다
-      const stopped = error instanceof StartupStopped;
-      if (!stopped) log.error(L.core.startupFailed(), error);
-      stopFailedStart(null, { potServer, logFile }, failedStartCode(error, stopped));
-    });
+/** 기동하는 동안 함께 다니는 것. report: 첫 설정 화면에 켜지는 과정을 알릴 곳(첫 설정을 하지 않았으면 아무것도 하지 않는다) */
+type Boot = { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; report: SetupReport };
+
+/** 기동을 멈춘다. 첫 설정 화면이 열려 있으면 로그에 남긴 마지막 오류를 보여 준 뒤에 나간다 */
+async function giveUp({ potServer, logFile, report }: Boot, client: Client | null, code: ExitCode) {
+  await report.failed(
+    logSink
+      .recentProblems()
+      .filter((one) => one.level === "error")
+      .at(-1)?.text ?? "",
+  );
+  stopFailedStart(client, { potServer, logFile }, code);
+}
+
+// 토큰을 확인하고(없거나 거절됐으면 첫 설정) DB를 열고 봇을 켠다
+async function start(boot: Boot, skipRestore: boolean) {
+  const prepare = startupPreparation();
+  let ready = boot;
+  try {
+    // 토큰의 앱 설정에서 앱 ID를 넣는다. 명령 배포, 초대 링크, 대시보드 로그인과 쿠키 이름에 쓴다
+    const connected = await connect(() => prepare.screen().then(() => fs.existsSync(path.join(PROJECT.dashboardDist, "setup.html"))));
+    if (connected === "interrupt") return boot.shutdown.interrupt("SIGINT");
+    if (connected === "stop") return void giveUp(boot, null, EXIT.badSetup);
+    ready = { ...boot, report: connected.report };
+    // 설정(운영 설정값, 키)은 DB에 있다. POToken 서버, 명령 배포, 대시보드가 설정을 읽기 전에 연다(깨진 DB는 터미널에서 복원할지 묻는다)
+    if (!(await openSettings(ready))) return;
+    if (connected.settled) applyChoices(connected.settled);
+    await launch(ready, { app: connected.app, prepare, skipRestore });
+  } catch (error) {
+    // 클라이언트를 만들기 전에 멈췄다. 실행한 것을 내리고 나간다
+    const stopped = error instanceof StartupStopped;
+    if (!stopped) log.error(L.core.startupFailed(), error);
+    void giveUp(ready, null, failedStartCode(error, stopped));
+  }
+}
+
+// 명령을 배포하고 봇을 켠다(DB를 연 뒤)
+async function launch(boot: Boot, { app, prepare, skipRestore }: { app: AppFlags; prepare: ReturnType<typeof startupPreparation>; skipRestore: boolean }) {
+  // 토큰을 확인한 응답으로 봇 운영자와 초대 권한을 정한다(대시보드가 첫 요청을 받기 전). 그 뒤 다시 조회한다
+  startAppOwners(app, () => readApp(config.discord.token));
+  deploySlashCommands();
+  void boot.potServer.start();
+  boot.report.phase("tools");
+  // 기동 준비(업데이트 뒤의 화면 빌드, ffmpeg 맞추기)는 POToken 서버를 기다리는 동안 병렬로 실행하고, 대시보드를 열고 ffmpeg 경로를 정하기 전에 끝낸다
+  await Promise.all([boot.potServer.waitReady(), prepare.all()]);
+  // 개발자 포털에서 켜진 특권 인텐트만 요청한다(꺼진 인텐트에 의존하는 기능만 끈다)
+  startBot(boot, { skipRestore, intents: choosePrivilegedIntents(app) });
 }
 
 // 대시보드에서 예약한 스냅샷 복원이 있으면 열기 전에 교체한다(현재 파일은 backups에 남는다). 설정을 복원했으면 그 사본 이름
@@ -186,12 +212,13 @@ function applyStagedRestores(): string | null {
  * 내용이 틀린 것(설정값, 복호화하지 못하는 키)은 멈추지 않고 그 필드만 기본값이다. 고칠 대시보드가 떠야 한다.
  * 깨진 DB는 열기 전에 app/db-recovery가 처리한다. 열지 못하고 멈추면 false
  */
-async function openSettings({ potServer, logFile, shutdown }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown }): Promise<boolean> {
+async function openSettings(boot: Boot): Promise<boolean> {
+  const { logFile, shutdown } = boot;
   // 열기 전후의 실패: 무엇을 하면 되는지 알리고 멈춘다
   const failed = (error: unknown) => {
     log.error(L.core.startupAborted({ error: messageOf(error) }));
     if ((error as { dbFile?: string }).dbFile === "settings.db") log.error(L.core.settingsDbRestoreHowTo());
-    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    void giveUp(boot, null, EXIT.badSetup);
     return false;
   };
   let restored: string | null;
@@ -213,7 +240,7 @@ async function openSettings({ potServer, logFile, shutdown }: { potServer: PotSe
     return false;
   }
   if (recovery === "stop") {
-    stopFailedStart(null, { potServer, logFile }, EXIT.badSetup);
+    void giveUp(boot, null, EXIT.badSetup);
     return false;
   }
   try {
@@ -280,7 +307,8 @@ function deploySlashCommands() {
     .catch((error: unknown) => log.error(L.core.commandDeployFailed({ error: messageOf(error) })));
 }
 
-function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; skipRestore: boolean; intents: GatewayIntentBits[] }) {
+function startBot(boot: Boot, { skipRestore, intents }: { skipRestore: boolean; intents: GatewayIntentBits[] }) {
+  const { shutdown, report } = boot;
   const client = new Client({
     // 특권 둘은 개발자 포털에서 켜진 것만 요청한다. GuildMembers는 부르는 곳이 없어 보여도 대시보드가 기댄다.
     // 권한 판정, 서버 목록이 멤버를 캐시에서 먼저 보는데, 역할, 별명 변경(GUILD_MEMBER_UPDATE)과 나간 멤버(GUILD_MEMBER_REMOVE)는 이 인텐트가 있어야 캐시에 온다
@@ -310,6 +338,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   client.on(Events.ShardDisconnect, (event) => {
     if (event.code === GatewayCloseCodes.DisallowedIntents) onRefusedWhileRunning(restart);
   });
+  report.phase("dashboard");
   const dashboard = startDashboard(bot, { stream, deployCommands: commandLoader.deployCommands, restart });
   bot.accounts = { endSessions: dashboard.endSessions };
   // 계정 삭제: 지난 실행에서 남은 단계를 잇고 한 시간마다 본다(스냅샷 차례 줄과 대시보드 세션 저장소가 준비된 뒤)
@@ -349,6 +378,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   };
 
   client.once(Events.ClientReady, (ready) => {
+    void report.done();
     onReady(ready, bot, skipRestore).catch((error: unknown) => log.error(L.core.startupFinishFailed(), error));
   });
   // 음성 채널 상태는 REST로 읽을 수 없다. 게이트웨이 패킷에서만 알 수 있어 여기서 따라간다.
@@ -373,7 +403,7 @@ function startBot({ potServer, logFile, shutdown, skipRestore, intents }: { potS
   listenToLibrary(client);
 
   // 실패는 init이 받아 기동 실패로 내린다
-  bestEffort(log, init(bot, { commands, potServer, logFile, shutdown, onFault }), L.core.startupInit(), "error");
+  bestEffort(log, init(bot, boot, { commands, onFault }), L.core.startupInit(), "error");
 }
 
 // 라이브러리(discord.js, REST)가 알리는 경고와 진행을 로그에 남긴다
@@ -504,7 +534,7 @@ function warnMissingText() {
   });
 }
 
-async function init(bot: BotContext, { commands, potServer, logFile, shutdown, onFault }: { commands: Map<string, SlashCommand>; potServer: PotServer; logFile: LogFiles; shutdown: Shutdown; onFault: OnFault }) {
+async function init(bot: BotContext, boot: Boot, { commands, onFault }: { commands: Map<string, SlashCommand>; onFault: OnFault }) {
   const { client, players } = bot;
   try {
     log.info({ tags: ["startup"] }, L.core.startupStarted());
@@ -515,13 +545,14 @@ async function init(bot: BotContext, { commands, potServer, logFile, shutdown, o
     commandLoader.followEnabledCommands(() => loadCommands(commands), deploySlashCommands);
     loadEvents(bot, onFault);
     // 이제부터 끄면 세션을 저장하고 연결, 봇까지 정리한다
-    shutdown.attach({ client, players, stay: bot.stay, restartNotices: () => restartNotices(bot) });
+    boot.shutdown.attach({ client, players, stay: bot.stay, restartNotices: () => restartNotices(bot) });
+    boot.report.phase("discord");
     await loginWithRetry(client, config.discord.token);
   } catch (error) {
     const stopped = error instanceof StartupStopped;
     if (!stopped) log.error(L.core.startupFailed(), error);
     if (codeOf(error) === "DisallowedIntents") log.error(refusedAtLogin());
-    stopFailedStart(client, { potServer, logFile }, failedStartCode(error, stopped));
+    void giveUp(boot, client, failedStartCode(error, stopped));
   }
 }
 

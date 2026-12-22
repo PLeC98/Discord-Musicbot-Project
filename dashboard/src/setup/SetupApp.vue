@@ -180,7 +180,7 @@ const stepName = (one: Step) => (one === "start" && view.value && !view.value.st
 const title = computed(() => {
   const progress = view.value?.progress;
   if (!progress) return stepName(step.value);
-  if (progress.failed) return progress.phase === "save" ? T.progress.saveFailedTitle : T.progress.failedTitle;
+  if (progress.failed !== null) return progress.phase === "save" ? T.progress.saveFailedTitle : T.progress.failedTitle;
   if (!view.value?.starts) return progress.done ? T.progress.saved : T.progress.saving;
   return progress.done ? T.progress.done : T.progress.title;
 });
@@ -285,7 +285,7 @@ function apply(now: SetupView) {
   if (now.app?.iconUrl) setPageArt(ART, now.app.iconUrl, "avatar");
   else releasePageArt(ART);
   clearTimeout(poll);
-  if (now.progress && !now.progress.done && !now.progress.failed) poll = window.setTimeout(load, POLL_MS);
+  if (now.progress && !now.progress.done && now.progress.failed === null) poll = window.setTimeout(load, POLL_MS);
 }
 
 async function load() {

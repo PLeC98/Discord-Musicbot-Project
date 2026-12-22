@@ -11,13 +11,13 @@ import { PROJECT_REPO } from "../rules/project-source.ts";
 import { SKIP_CATEGORIES } from "../rules/sponsor-categories.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { LEVEL_NAMES } from "../infra/log/levels.ts";
-import { SECRETS_KEY_COMMAND, isSecretsKey } from "../infra/secret-key.ts";
+import { isSecretsKey } from "../infra/secret-key.ts";
 import { GROUP_TAB, TUNABLE_KEYS, tunable } from "../rules/tunables.ts";
 import { rule, tuneProblem, type RuleProblem } from "../rules/rule-problem.ts";
 import { COOKIE_BROWSERS, cookieBrowserOf } from "../rules/cookie-browsers.ts";
 import { isYtdlpTag, YTDLP_CHANNELS } from "../rules/ytdlp-tag.ts";
 import { KNOWN_TAGS } from "../rules/languages.ts";
-import { configSource, connectionProblem } from "./connection.ts";
+import { configSource, DEFAULT_DASHBOARD_PORT, loadConnection, type ConnectionFiles } from "./connection.ts";
 import { BGUTIL_COMMIT, BGUTIL_VERSION } from "./vendor-versions.ts";
 import { bgutilTarget } from "../rules/bgutil-install.ts";
 import { isSnowflake } from "../rules/snowflake.ts";
@@ -252,8 +252,6 @@ function resolveFromUserData(p: string | null): string | null {
   return path.isAbsolute(p) ? p : path.resolve(PROJECT.userData, p);
 }
 
-/** 비면 기동을 멈추는 자격 증명. 봇 로그인, 명령 배포, 대시보드 로그인(OAuth) */
-const REQUIRED_CREDENTIALS = ["DISCORD_TOKEN", "CLIENT_SECRET"] as const;
 // 운영자 패널 탭 이름(GROUP_TAB의 값마다)
 const TAB_NAMES = { settings: L.config.tabSettings(), appearance: L.config.tabAppearance(), playback: L.config.tabPlayback(), update: L.config.tabUpdate(), age: L.config.tabAge(), ai: L.config.tabAi(), dev: L.config.tabDev() } as const;
 
@@ -276,15 +274,14 @@ function envNameWarnings(source: EnvSource, envFileNames: string[], asked: Set<s
 }
 
 /**
- * 환경 변수 → 설정. 순수 함수다(읽기만 한다). envFileFound: .env 파일이 있었나.
+ * 환경 변수 → 설정. 순수 함수다(읽기만 한다). 토큰, 시크릿, 비밀 키가 없는 것은 문제로 치지 않는다(기동이 첫 설정에서 채운다. app/setup).
  * tunables: 운영 설정값(settings.db의 문서). .env의 같은 이름은 쓰지 않는다. 그 값의 문제는 tuneProblems로 따로 낸다.
  * envFileNames: .env 파일에 적힌 이름. 읽어 본 이름에 없는 것을 경고한다(셸이 준 환경 변수는 보지 않는다)
  */
-function loadConfig(source: EnvSource, { envFileFound = true, tunables = {}, envFileNames = [] }: { envFileFound?: boolean; tunables?: Record<string, string>; envFileNames?: string[] } = {}) {
+function loadConfig(source: EnvSource, { tunables = {}, envFileNames = [] }: { tunables?: Record<string, string>; envFileNames?: string[] } = {}) {
   const problems: LogText[] = [];
   const warnings: LogText[] = [];
   const tuneProblems: RuleProblem[] = [];
-  if (!envFileFound) problems.push(L.config.envFileMissing());
 
   const fromEnv = Object.fromEntries(Object.entries(source).filter(([key]) => !TUNABLE_KEYS.has(key)));
   const readers = envReaders({ ...fromEnv, ...tunables }, problems, tuneProblems);
@@ -293,24 +290,16 @@ function loadConfig(source: EnvSource, { envFileFound = true, tunables = {}, env
   const { env, envGuildId, envInt, envUrl, envColor, envQueueMax, envYtdlpVersion, envBgutilTarget, envClients, tuneInt, tuneBool, tuneEnum } = readers;
 
   // ── 자격 증명 ──
-  // 필수 자격 증명이 없으면 기동을 멈춘다.
-  // .env가 없으면 그 문제 하나만 알린다(나머지는 거기서 따라 나온다).
-  const missing = REQUIRED_CREDENTIALS.filter((name) => !env(name));
-  if (envFileFound && missing.length) {
-    problems.push(L.config.credentialsMissing({ names: missing.join(", ") }));
-  }
   // 대시보드에 저장하는 비밀값(바깥 서비스 키, 쿠키)의 암호화 키. 바꾸면 저장한 비밀값을 복호화하지 못한다
   const secretsKey = env("SECRETS_KEY");
-  const remake = L.config.secretsKeyRemake({ command: SECRETS_KEY_COMMAND });
-  if (envFileFound && !secretsKey) problems.push(L.config.secretsKeyEmpty({ remake }));
-  else if (secretsKey && !isSecretsKey(secretsKey)) problems.push(L.config.secretsKeyInvalid({ remake }));
+  if (secretsKey && !isSecretsKey(secretsKey)) problems.push(L.config.secretsKeyInvalid());
   const ownerWarning = ownerIdWarning(env("OWNER_ID"));
   if (ownerWarning) warnings.push(ownerWarning);
 
   const COOKIES_SOURCE = readers.envCookies("COOKIES_SOURCE");
   const USE_COOKIE_FILE = COOKIES_SOURCE.toLowerCase() === "file";
 
-  const dashboardPort = envInt("DASHBOARD_PORT", 33333, { min: 1, max: 65535 });
+  const dashboardPort = envInt("DASHBOARD_PORT", DEFAULT_DASHBOARD_PORT, { min: 1, max: 65535 });
 
   const config = {
     userAgents: USER_AGENTS,
@@ -518,19 +507,25 @@ function serviceConfig({ env, launcherOnly, envUrl, envOrigin, envAddress, envBo
   };
 }
 
-// .env가 있나는 문제 문장에만 쓴다(없으면 그 문제 하나만 알린다)
-const envFileFound = fs.existsSync(ENV_PATH);
 // .env 파일에 적힌 이름(읽지 않는 이름을 알린다). 값은 process.env에서 읽는다(진입 파일이 올렸다)
-const envFileNames = envFileFound ? Object.keys(parseEnv(fs.readFileSync(ENV_PATH, "utf8"))) : [];
-const { config, problems, warnings } = loadConfig(configSource(), { envFileFound, envFileNames });
-const connectionTrouble = connectionProblem();
-if (connectionTrouble) problems.push(connectionTrouble);
+const envFileNames = fs.existsSync(ENV_PATH) ? Object.keys(parseEnv(fs.readFileSync(ENV_PATH, "utf8"))) : [];
+const { config, problems, warnings } = loadConfig(configSource(), { envFileNames });
 // 지원 범위 밖의 Node로 돌면 기동 때 알린다. pnpm은 engineStrict를 켜지 않으면 프로젝트의 engines를 보지 않아 설치 때 알리지 않는다
 const nodeWarning = nodeSupportWarning(process.versions.node, pkg.engines.node);
 if (nodeWarning) warnings.push(nodeWarning);
 
 type Config = typeof config;
 
+/** 연결 파일이나 키 파일을 저장한 뒤 두 파일을 다시 읽어 설정 객체에 올린다. 값을 쓰는 곳이 쥔 객체가 바뀌지 않게 필드를 덮어쓴다 */
+function reloadConnection(files?: ConnectionFiles) {
+  loadConnection(process.env, files);
+  const { discord, secrets, dashboard } = loadConfig(configSource()).config;
+  Object.assign(config.discord, discord);
+  Object.assign(config.secrets, secrets);
+  const { port, host, trustProxy, url } = dashboard;
+  Object.assign(config.dashboard, { port, host, trustProxy, url });
+}
+
 export default config;
-export { problems, warnings, loadConfig, parseClients };
+export { problems, warnings, loadConfig, reloadConnection, parseClients };
 export type { Config };

@@ -33,7 +33,7 @@ import LanguageWheel from "./LanguageWheel.vue";
 import type { LanguageChoice } from "../../../src/dashboard/contract/setup.ts";
 
 /** start: 먼저 인사할 언어, asks: 언어를 고르게 한다, into: 설정 화면의 봇 로고 자리(아직 없으면 null) */
-const props = defineProps<{ choices: LanguageChoice[]; start: Language; asks: boolean; into: () => DOMRect | null }>();
+const props = defineProps<{ choices: readonly LanguageChoice[]; start: Language; asks: boolean; into: () => DOMRect | null }>();
 /** done: 정했다(설정 화면을 띄운다), landed: 파형이 로고 자리에 닿았다, gone: 이 화면을 걷어도 된다 */
 const emit = defineEmits<{ done: [tag: Language]; landed: []; gone: [] }>();
 

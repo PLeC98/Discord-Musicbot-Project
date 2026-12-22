@@ -13,7 +13,7 @@ type LanguageChoice = { tag: Language; name: string; hello: string };
  * asked: 터미널에서 이미 골랐다(첫 화면이 다시 묻지 않는다).
  * choices: 진행 언어와 봇 기본 언어로 고를 언어, logChoices: 로그 언어로 고를 언어(로그 번역을 다 마친 언어만이라 더 적을 수 있다)
  */
-type LanguageView = { start: Language; asked: boolean; choices: LanguageChoice[]; logChoices: LanguageChoice[] };
+type LanguageView = { start: Language; asked: boolean; choices: readonly LanguageChoice[]; logChoices: readonly LanguageChoice[] };
 /** 기본 설정 단계의 값. bot, log: 봇 기본 언어와 로그 언어, invite: /invite 명령어를 둔다 */
 type Basics = { bot: Language; log: Language; sponsorblock: boolean; invite: boolean };
 
@@ -30,7 +30,7 @@ type RedirectState = "ok" | "missing" | "unknown";
 /** 켜는 과정의 차례 */
 const PHASES = ["save", "tools", "dashboard", "discord"] as const;
 type Phase = (typeof PHASES)[number];
-/** failed: 켜지 못한 까닭(로그에 남는 한 줄) */
+/** failed: 켜지 못한 까닭(로그에 남는 한 줄). 다른 기기의 화면에는 빈 문자열로 보낸다 */
 type Progress = { phase: Phase; done: boolean; failed: string | null };
 
 type SetupView = {

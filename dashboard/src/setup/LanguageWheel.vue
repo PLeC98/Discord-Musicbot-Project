@@ -37,7 +37,7 @@ import { reducedMotion } from "../composables/frame-clock.ts";
 import type { LanguageChoice } from "../../../src/dashboard/contract/setup.ts";
 
 /** modelValue: 가운데 언어의 자리. 밖에서 바꾸면 가까운 쪽으로 돌아간다 */
-const props = defineProps<{ choices: LanguageChoice[]; modelValue: number }>();
+const props = defineProps<{ choices: readonly LanguageChoice[]; modelValue: number }>();
 /** touched: 사람이 돌리거나 포커스했다, pick: 가운데 언어로 정했다 */
 const emit = defineEmits<{ "update:modelValue": [i: number]; touched: []; pick: [] }>();
 

@@ -69,7 +69,6 @@ test("데이터 폴더에 무엇을 만드는 진입 파일은 만들기 전에 
     const [checked, wrote] = [text.indexOf(check), text.indexOf(writes)];
     assert.ok(checked >= 0 && wrote >= 0 && checked < wrote, file);
   };
-  order("src/app/env-bootstrap.ts", 'stopOnOldLayout("core"', "= setupEnv()");
+  order("src/app/env-bootstrap.ts", 'stopOnOldLayout("core"', "\nloadEnv();");
   order("scripts/check-bot-stopped.ts", 'stopOnOldLayout("install"', "await acquireInstanceLock(");
-  order("scripts/setup-config.ts", 'stopOnOldLayout("config"', "    setup();");
 });

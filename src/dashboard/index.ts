@@ -147,6 +147,24 @@ function cacheAssets(res: Response, file: string) {
   res.setHeader("Cache-Control", ASSETS.test(file) ? "public, max-age=31536000, immutable" : "no-cache");
 }
 
+/**
+ * 화면 파일과 SPA 폴백. 세션보다 앞에 둔다. 세션 스토어(SQLite)가 죽어도 앱 껍데기는 떠서 오류를 화면에 표시할 수 있어야 한다(세션 뒤에 두면 CSS, JS까지 500이라 백지가 된다).
+ * 빌드가 있는지는 요청 때 본다. 봇을 켠 뒤 빌드해도 다시 시작하지 않고 보인다
+ */
+function serveScreen(app: App, clientDist: string) {
+  const indexHtml = path.join(clientDist, "index.html");
+  // 첫 설정 화면은 설정 서버(app/setup)만 연다. 끝난 뒤 옛 주소를 새로고침하면 여기로 온다
+  app.get("/setup.html", (_req, res) => res.redirect("/"));
+  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
+  app.use(precompressed(clientDist, cacheAssets));
+  app.use(express.static(clientDist, { setHeaders: cacheAssets }));
+  app.get("/{*path}", (req, res, next) => {
+    if (COUNTED_LATER.test(req.path)) return next();
+    if (!fs.existsSync(indexHtml)) return res.type("html").send(htmlPage(req, (T) => T.pages.notBuilt));
+    res.sendFile(indexHtml, { headers: { "Cache-Control": "no-cache" } });
+  });
+}
+
 // 미들웨어 등록만 하고 listen은 하지 않는다. 등록 순서 자체를 지켜야 해서(정적 에셋이
 // 세션보다 앞, 오류 핸들러가 맨 뒤) 테스트가 실제 앱을 임의 포트에 열어 검증한다.
 // sessionMiddleware: 로그인 세션. 기본은 SQLite 세션이고, 테스트가 저장소가 죽은 상태를 넘긴다
@@ -183,18 +201,7 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   // 로그인 배경 정보, 파일(로그인 없이). 화면 폴백보다 앞에 둔다
   app.use(publicLoginBackgroundRouter);
 
-  // 정적 에셋과 SPA 폴백은 세션보다 앞에 둔다. 세션 스토어(SQLite)가 죽어도 앱 껍데기는 떠서
-  // 오류를 화면에 표시할 수 있어야 한다. 세션 뒤에 두면 CSS/JS까지 500이라 백지가 된다.
-  // 빌드가 있는지는 요청 때 본다. 봇을 켠 뒤 빌드해도 다시 시작하지 않고 보인다
-  const indexHtml = path.join(clientDist, "index.html");
-  // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
-  app.use(precompressed(clientDist, cacheAssets));
-  app.use(express.static(clientDist, { setHeaders: cacheAssets }));
-  app.get("/{*path}", (req, res, next) => {
-    if (COUNTED_LATER.test(req.path)) return next();
-    if (!fs.existsSync(indexHtml)) return res.type("html").send(htmlPage(req, (T) => T.pages.notBuilt));
-    res.sendFile(indexHtml, { headers: { "Cache-Control": "no-cache" } });
-  });
+  serveScreen(app, clientDist);
 
   app.use(cors(createCorsOptions(url, { allowDevOrigin: config.dashboard.devOrigin })));
   app.use(sessionMiddleware);

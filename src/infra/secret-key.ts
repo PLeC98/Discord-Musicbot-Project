@@ -11,9 +11,6 @@ import path from "path";
 /** 키 길이(바이트). base64로 적는다 */
 const SECRETS_KEY_BYTES = 32;
 
-/** 운영자에게 알려 줄 만드는 명령. 출력을 .env의 SECRETS_KEY= 뒤에 넣는다 */
-const SECRETS_KEY_COMMAND = `node -e "console.log(require('node:crypto').randomBytes(${SECRETS_KEY_BYTES}).toString('base64'))"`;
-
 function newSecretsKey() {
   return crypto.randomBytes(SECRETS_KEY_BYTES).toString("base64");
 }
@@ -55,4 +52,4 @@ function createKeyFile(file: string): string {
   return key;
 }
 
-export { SECRETS_KEY_BYTES, SECRETS_KEY_COMMAND, newSecretsKey, isSecretsKey, deriveKey, keyIdOf, readKeyFile, createKeyFile };
+export { SECRETS_KEY_BYTES, newSecretsKey, isSecretsKey, deriveKey, keyIdOf, readKeyFile, createKeyFile };
