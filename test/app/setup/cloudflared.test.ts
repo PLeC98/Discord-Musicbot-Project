@@ -62,8 +62,8 @@ test("받지 못하면 파일과 까닭을 알린다", async () => {
   await failsWith(linux(), /InRelease 다운로드 실패: ENOTFOUND/);
 });
 
-test("macOS와 모르는 아키텍처에서는 쓸 수 없다", () => {
-  assert.deepEqual([hasCloudflared("win32", "arm64"), hasCloudflared("linux", "x64"), hasCloudflared("linux", "arm"), hasCloudflared("linux", "riscv64"), hasCloudflared("darwin", "arm64")], [true, true, true, false, false]);
+test("지원하지 않는 운영체제와 아키텍처에서는 쓸 수 없다", () => {
+  assert.deepEqual([hasCloudflared("win32", "arm64"), hasCloudflared("linux", "x64"), hasCloudflared("linux", "arm"), hasCloudflared("darwin", "arm64"), hasCloudflared("linux", "riscv64"), hasCloudflared("freebsd", "x64")], [true, true, true, true, false, false]);
 });
 
 test("Windows: 서명이 없거나 다른 회사가 서명한 프로그램은 거절한다", { skip: process.platform !== "win32" }, async () => {
@@ -71,4 +71,17 @@ test("Windows: 서명이 없거나 다른 회사가 서명한 프로그램은 �
   fs.writeFileSync(plain, "MZ");
   await assert.rejects(checkCodeSignature(plain, signal), /서명자: 없음/);
   await assert.rejects(checkCodeSignature(process.execPath, signal), /Cloudflare의 것이 아님\(Valid, 서명자: OpenJS Foundation\)/);
+});
+
+test("macOS: 지정한 CPU의 압축 파일을 받고, 열 수 없으면 파일을 남기지 않는다", async () => {
+  const asked = serve({ ".tgz": "다른 내용" });
+  await failsWith(fetchCloudflared(dir, { signal }, "darwin", "x64"), /cloudflared-darwin-amd64\.tgz 읽기 실패/);
+  assert.deepEqual(asked, ["https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-amd64.tgz"]);
+});
+
+test("macOS: 서명이 없거나 다른 회사가 서명한 프로그램은 거절한다", { skip: process.platform !== "darwin" }, async () => {
+  const plain = path.join(base, "plain");
+  fs.writeFileSync(plain, "plain");
+  await assert.rejects(checkCodeSignature(plain, signal), /not signed at all, 서명자: 없음/);
+  await assert.rejects(checkCodeSignature("/bin/ls", signal), /Cloudflare의 것이 아님\(.*requirement.*, 서명자: (?!없음)/);
 });
