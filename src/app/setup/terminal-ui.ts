@@ -4,6 +4,7 @@
 // 터미널에 묻기. 입력은 한 글자씩 직접 받아(raw) 가린 입력도 붙여넣기도 같은 길로 간다. 그리기는 terminal-draw가 맡는다.
 // 같은 표준 입력에 readline이 열려 있으면 가린 글자가 그대로 찍힌다. 호출하는 쪽이 먼저 닫는다(app/terminal의 borrowTerminal)
 
+import { readingStopped } from "../terminal.ts";
 import { LETTERS } from "./terminal-cells.ts";
 import { terminalDrawing, type SetupText } from "./terminal-draw.ts";
 
@@ -26,11 +27,11 @@ const withoutLast = (typed: string) =>
     .map((one) => one.segment)
     .join("");
 
-/** T: 지금 진행 언어의 문구 */
+/** T: 지금 진행 언어의 문구. 다 묻고 나면 close로 터미널 설정을 되돌린다 */
 function terminalUi({ stdin, stdout }: Io, T: () => SetupText) {
   const draw = terminalDrawing(stdout, T);
 
-  /** 키를 받는다. 반환하는 함수를 호출하면 그만 받는다. 터미널이 닫혀도(EOF) 취소로 본다 */
+  /** 키를 받는다. 반환하는 함수를 호출하면 그만 받는다(raw는 close까지 그대로 둔다). 터미널이 닫혀도(EOF) 취소로 본다 */
   function listen(onKeys: (chunk: string) => void, onClose: () => void): () => void {
     stdin.setRawMode(true);
     stdin.setEncoding("utf8");
@@ -40,9 +41,13 @@ function terminalUi({ stdin, stdout }: Io, T: () => SetupText) {
     return () => {
       stdin.off("data", onKeys);
       stdin.off("end", onClose);
-      stdin.setRawMode(false);
       stdin.pause();
     };
+  }
+
+  async function close(): Promise<void> {
+    await readingStopped();
+    stdin.setRawMode(false);
   }
 
   function read(prompt: string, { hidden = false } = {}): Promise<string> {
@@ -120,7 +125,7 @@ function terminalUi({ stdin, stdout }: Io, T: () => SetupText) {
     }
   }
 
-  return { ...draw, read, pick, agree, during };
+  return { ...draw, read, pick, agree, during, close };
 }
 type Ui = ReturnType<typeof terminalUi>;
 

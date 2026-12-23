@@ -195,7 +195,7 @@ async function settle(scene: Scene, { screen, ...asking }: Asking & { screen: bo
  * 취소했으면(Ctrl+C) null. 터미널이 있을 때만 호출한다
  */
 async function atTerminal<Out>(io: Pick<SetupIo, "proc">, run: (scene: Scene) => Promise<Out>): Promise<Out | null> {
-  const giveBack = borrowTerminal(io.proc);
+  const giveBack = await borrowTerminal(io.proc);
   const release = logSink.holdTerminal();
   const choices = availableLanguages().map((one) => choiceOf(one.tag));
   const logChoices = LOG_LANGUAGES.map(choiceOf);
@@ -211,6 +211,7 @@ async function atTerminal<Out>(io: Pick<SetupIo, "proc">, run: (scene: Scene) =>
     ui.end(textFor(now).setup.cancelled, "yellow");
     return null;
   } finally {
+    await ui.close();
     giveBack();
     release();
   }

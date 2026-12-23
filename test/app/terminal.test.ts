@@ -69,7 +69,7 @@ test("키를 직접 받는 동안 넣은 글자를 찍지 않고, 돌려준 뒤�
   let interrupts = 0;
   const settle = () => new Promise((done) => setTimeout(done, 20));
   onTerminalInterrupt({ stdin, stdout }, () => interrupts++);
-  const giveBack = borrowTerminal({ stdin, stdout });
+  const giveBack = await borrowTerminal({ stdin, stdout });
   stdin.on("data", () => undefined).resume();
   printed = "";
   stdin.write("secret\u0003");

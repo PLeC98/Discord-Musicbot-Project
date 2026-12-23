@@ -21,7 +21,17 @@ const ONE: Languages = { choices: [KOREAN], logChoices: [KOREAN], logSettled: fa
 /** 묻는 줄이 나올 때마다 다음 답을 넣는 가짜 터미널. keys는 Enter까지 적은 그대로 넣는다 */
 function terminal(keys: string[], columns = 80) {
   let raw = false;
-  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: (on: boolean) => ((raw = on), stdin) });
+  // Node처럼 pause 다음 틱에야 읽기가 멈춘다
+  let reading = false;
+  const freed: boolean[] = [];
+  const setRawMode = (on: boolean) => {
+    if (raw && !on) freed.push(reading);
+    raw = on;
+    return stdin;
+  };
+  const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode });
+  stdin.on("resume", () => (reading = true));
+  stdin.on("pause", () => process.nextTick(() => (reading = !stdin.isPaused())));
   const stdout = Object.assign(new PassThrough(), { isTTY: true, columns });
   let printed = "";
   stdout.on("data", (chunk: Buffer) => {
@@ -30,7 +40,7 @@ function terminal(keys: string[], columns = 80) {
     if (/: $/.test(stripVTControlCharacters(text)) && keys.length) setImmediate(() => stdin.write(keys.shift()!));
   });
   const ui = terminalUi({ stdin, stdout } as unknown as Parameters<typeof terminalUi>[0], () => T);
-  return { ui, stdin, left: keys, raw: () => raw, printed: () => stripVTControlCharacters(printed) };
+  return { ui, stdin, left: keys, raw: () => raw, freed, printed: () => stripVTControlCharacters(printed) };
 }
 
 const draftOf = (known: Partial<Known> = {}, checks: Partial<Checks> = {}) => createDraft({ known: { ...NONE, ...known }, checks: { ...checksOf(), ...checks }, defaults: defaultBasics(ONE) });
@@ -42,6 +52,7 @@ test("모두 물으면 단계를 세며 묻고, 토큰과 시크릿은 점으로
   const draft = draftOf();
   await askInTerminal(ui, T, draft, ONE, 33333);
   assert.deepEqual(left, []);
+  await ui.close();
   assert.equal(raw(), false);
   assert.match(printed(), /1\/5 {2}봇 토큰/);
   assert.match(printed(), /5\/5 {2}기본 설정/);
@@ -122,14 +133,26 @@ test("어디에서 설정할지: SSH면 터미널, 화면이 없으면 다른 �
 test("묻는 동안이나 기다리는 동안 Ctrl+C를 누르거나 터미널이 닫히면 멈추고 키 입력을 돌려놓는다", async () => {
   const asking = terminal(["abc\u0003"]);
   await assert.rejects(asking.ui.read("물음"), Cancelled);
+  await asking.ui.close();
   assert.equal(asking.raw(), false);
   const waiting = terminal([]);
   setImmediate(() => waiting.stdin.write("\u0003"));
   await assert.rejects(waiting.ui.during("기다림", new Promise(() => {})), Cancelled);
+  await waiting.ui.close();
   assert.equal(waiting.raw(), false);
   const closed = terminal([]);
   setImmediate(() => closed.stdin.end());
   await assert.rejects(closed.ui.read("물음"), Cancelled);
+});
+
+test("raw는 다 묻고 읽기가 멈춘 뒤에만 푼다(읽는 중에 풀면 Windows에서 다음 입력이 Enter를 누를 때까지 들어오지 않는다)", async () => {
+  const { ui, raw, freed } = terminal(["1\r", "2\r"]);
+  await ui.read("물음");
+  await ui.during("기다림", Promise.resolve());
+  await ui.read("물음");
+  assert.deepEqual([raw(), freed], [true, []]);
+  await ui.close();
+  assert.deepEqual([raw(), freed], [false, [false]]);
 });
 
 test("붙여넣기의 제어열과 앞의 빈 줄을 빼고, 백스페이스는 사람이 보는 한 글자를 지운다", async () => {
