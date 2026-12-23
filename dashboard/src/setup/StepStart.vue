@@ -6,7 +6,7 @@
   <dl class="flex flex-col rounded-(--r-inner) bg-surface-container-high px-4 py-1">
     <div v-for="row in rows" :key="row.label" class="flex items-center gap-3 min-h-12 border-b border-outline-variant/40 last:border-b-0">
       <dt class="w-24 shrink-0 text-xs text-on-surface-variant">{{ row.label }}</dt>
-      <dd class="min-w-0 flex-1 truncate text-sm" :class="row.mono && 'font-mono'">{{ row.value }}</dd>
+      <dd class="min-w-0 flex-1 text-sm" :class="row.mono ? 'py-2 font-mono break-all' : 'truncate'">{{ row.value }}</dd>
       <BaseButton v-if="row.step" variant="text" size="sm" class="-mr-3" :disabled="busy" :aria-label="`${row.label} ${T.start.change}`" @click="emit('go', row.step)">{{ T.start.change }}</BaseButton>
     </div>
   </dl>
