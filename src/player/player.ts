@@ -49,6 +49,7 @@ import { seekStart, seekDirect } from "../media/seek-start.ts";
 import { openInput } from "../media/playback-input.ts";
 import { InputHealth } from "../media/input-health.ts";
 import { endVerdict, type EndFacts } from "../rules/end-verdict.ts";
+import { LiveReconnect } from "./live-reconnect.ts";
 import { countDrop, FRESH, MAX_LIVE_REOPENS, MAX_TRACK_RETRIES, PROGRESS_MS, type RetryState } from "../rules/retry-budget.ts";
 import * as voiceChannelStatus from "./voice-channel-status.ts";
 import { voiceStatusText } from "../rules/voice-status-text.ts";
@@ -91,7 +92,6 @@ import { L } from "../infra/log/text.ts";
 // 재생 상수. .env로 빼지 않는다. 자연스러운 값의 범위가 좁게 정해져 있어
 // 사용자가 조정해서 나아질 여지가 없다.
 const SWITCH_LEAD_MS = 2000; // 전환 지점을 현재보다 얼마나 앞에 잡는가(캐시 디코더가 뜨는 시간보다 넉넉히)
-const LIVE_REOPEN_DELAY_MS = 1000; // 라이브 다시 열기 간격의 단위. 예산을 쓴 횟수에 비례해 늘린다
 const FAILED_TRACKS_LIMIT = 3; // 연달아 실패한 곡 수의 한도. 원인을 모르는 실패면 그 곡에서 일시정지해 두고, 자동재생이 고른 곡이면 자동재생을 끈다
 const SKIP_NOTICES_IN_ROW = 3; // 곡 탓으로 연달아 넘길 때 하나씩 알리는 곡 수. 넘으면 모았다가 한 번에 알린다
 const LENGTH_MISMATCH_LOG_MS = 2000; // 저절로 끝난 위치가 길이와 이만큼 넘게 다르면 남긴다
@@ -354,6 +354,7 @@ class Player {
   voice: VoiceLink;
   watch: PlaybackWatch;
   idle: IdleLeave;
+  reconnect: LiveReconnect;
   downloader: TrackDownloader;
   persistence: SessionPersistence;
   trackSink: SessionPersistence;
@@ -409,6 +410,7 @@ class Player {
     this.voice = this.io.createVoice(this);
     this.watch = new PlaybackWatch(this); // 넘침 안전망, 버퍼링 감시, 멎음 감시
     this.idle = new IdleLeave(this); // 혼자 남음, 틀 게 없음 퇴장
+    this.reconnect = new LiveReconnect(this); // 끊긴 라이브 다시 열기
     this.downloader = this.io.createDownloader(this);
     this.persistence = this.io.createPersistence(this);
     this.trackSink = this.persistence; // trackState가 바뀐 것을 저장으로 알린다
@@ -541,6 +543,8 @@ class Player {
 
   /** 음성 연결이 복구됐다(voice가 알린다). 끊긴 위치에서 다시 튼다. 못 틀면 곡을 오류로 끝낸다 */
   async onVoiceRecovered() {
+    // 끊긴 라이브를 다시 여는 중이면 그쪽이 연다
+    if (this.reconnect.active) return this.reconnect.wake();
     // 실패로 일시정지해 둔 곡은 다시 열지 않는다(다시 트는 것은 사람의 ▶). 휴면 중인 곡은 깨우기가 연다.
     // 바로 앞의 syncHolds가 깨우기 시작했으면 두 번 열지 않고 그 열기에 맡긴다. 깨우기가 끝난 뒤 실패했으면 다시 연다
     if (!this.currentTrack || this.lifecycle.released || this._waking) return;
@@ -663,6 +667,7 @@ class Player {
     pb.isLive = source.isLive;
     const transport = (pb.transport = transportOf({ file: cacheFile, streamUrl: streamInfo?.url, streamInfo }));
     pb.live = transport.live; // 끝 처리가 재연결 여부를 이걸로 구분한다
+    if (liveReopen) pb.newestPart = previous?.newestPart ?? null;
     if (endedLive(liveReopen, transport)) return null;
 
     const input = await openInput({
@@ -683,6 +688,7 @@ class Player {
       },
       // 라이브로 추가된 곡은 라이브로만 튼다(직접 링크 HLS의 목록이 끝났으면 live-ended)
       liveOnly: transport.live,
+      reopen: liveReopen ? { after: pb.newestPart?.() ?? null } : null,
       onTitle: (title) => this._streamTitle(pb, title),
       // 재사용한 스트림 주소가 열리지 않으면 새 주소를 받아 연다
       refresh: streamInfo?.reused ? () => this.io.getStream(track, { canPlayHls: this.io.ffmpegCapabilities().ok, fresh: true }) : null,
@@ -690,6 +696,7 @@ class Player {
     });
     // 새로 받은 주소로 열었으면 위치 이동 때 다시 쓸 주소도 그것이다
     if (input.streamInfo) source.streamInfo = input.streamInfo;
+    if (input.newestPart) pb.newestPart = input.newestPart;
     return { source, input };
   }
 
@@ -929,6 +936,7 @@ class Player {
       if (!this._endScheduled) this._scheduleEnd(reason);
       return;
     }
+    if (this.reconnect.end(reason)) return;
     if (deferWhileStarting(this, reason)) return;
     if (this._endReason && this._endReason !== reason) log.debug(L.player.stopAlreadyPending({ current: this._endReason, requested: reason, track: this._trackLabel() }));
     this._endReason ??= reason;
@@ -1055,6 +1063,7 @@ class Player {
     this.persistence.stopPeriodicSave();
     this.voice.stop();
     this.watch.stop();
+    this.reconnect.wake();
   }
 
   // 이 서버가 트는 곡의 캐시 보호 해제. 보호는 저장 계층이 서버마다 들고 있어 currentTrack이 이미 비었어도 풀린다
@@ -1417,10 +1426,7 @@ class Player {
     const causeText = cause ? L.player.causeSuffix({ cause }) : "";
     if (step.reopen && live) {
       log.warn({ tags: ["retry"] }, L.player.liveReconnecting({ track: label, reason: asText(why), tries, causeSuffix: causeText }));
-      // 주소에는 수명이 있고, 만료된 주소로는 몇 번을 재연결해도 실패한다.
-      // 위치 0으로 트는 것이 곧 "yt-dlp로 주소를 새로 받는다"이고, 라이브는 애초에 엣지로만 붙는다.
-      await new Promise((done) => setTimeout(done, LIVE_REOPEN_DELAY_MS * step.state.used));
-      return this._reopenLive(label);
+      return this.reconnect.run(label, step.state.used);
     }
     if (step.reopen) {
       log.warn({ tags: ["retry"] }, L.player.reopeningAt({ position: at, track: label, reason: asText(why), tries, causeSuffix: causeText }));
@@ -1440,22 +1446,6 @@ class Player {
     if (!stopping) return false;
     this.park(0, { kind: "failures", count: this._takeFailures() });
     return true;
-  }
-
-  // 끊긴 라이브를 다시 연다. 열었거나 그사이 플레이어가 버려졌거나 종료 중이면 true(끝 처리가 더 할 일이 없다).
-  // 환경 탓(망이 끊김 등, player/failure-scope)으로 열지 못했으면 다음 곡도 안 되니 넘기지 않고 일시정지해 둔다(true).
-  // 방송이 끝났거나 그 밖의 이유로 열지 못했으면 실패로 세지 않고 알리지 않는다. false면 끝 처리가 다 튼 곡처럼 기록에 넣고 다음 곡으로 넘긴다
-  async _reopenLive(label: string) {
-    const reopened = await this.play(0, { liveReopen: true });
-    if (reopened.ok || reopened.code === "disposed" || reopened.code === "superseded" || reopened.code === "bot-shutting-down") return true;
-    if (reopened.error && failureScope(reopened.error, { direct: servedDirectly(this.currentTrack) }) === "environment") {
-      this.park(0, { kind: "environment", error: reopened.error });
-      return true;
-    }
-    if (reopened.code === "live-ended") log.info(L.player.liveEndedNext({ track: label }));
-    else if (reopened.error) log.warn({ kind: errorKind(reopened.error) }, L.player.liveReopenFailed({ track: label, reason: renderLogText(failureReason(reopened.error, youtubeSource.cookiesConfigured())) }));
-    else log.warn(L.player.liveReopenFailed({ track: label, reason: reopened.code }));
-    return false;
   }
 
   // 곡 하나가 실패했다. 연달아 한도에 닿았으면 true(호출부가 그 곡에서 일시정지해 둔다)
@@ -1538,7 +1528,7 @@ class Player {
    */
   async stopStaying() {
     trackState.clearQueue(this);
-    const open = this.lifecycle.released || this.audioPlayer.state.status !== AudioPlayerStatus.Idle;
+    const open = this.lifecycle.released || this.reconnect.active || this.audioPlayer.state.status !== AudioPlayerStatus.Idle;
     if (!this.currentTrack || !open) {
       this.pause.setUser(false);
       await this.finishQueue({ stopped: true });
@@ -1860,6 +1850,11 @@ class Player {
   /** 실패로 일시정지해 둔 곡이 있다(재생 버튼으로 다시 여는 중 포함). 화면에는 이때도 곡이 일시정지로 보인다 */
   get parked() {
     return this.lifecycle.parked || this._retryingParked;
+  }
+
+  /** 끊긴 라이브를 다시 여는 중이다(기다리는 동안 포함). 화면에는 이때도 곡이 재생 중으로 보인다 */
+  get reopening() {
+    return this.reconnect.active;
   }
 
   // ── 스트림 휴면: 장시간 일시정지한 곡의 스트림(ffmpeg, 원본 연결, 인코딩 세션)을 해제하고, 일시정지가 풀리면 그 위치부터 다시 연다 ──

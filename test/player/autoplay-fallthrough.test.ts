@@ -47,6 +47,7 @@ function makePlayer({ autoplay = "off", current = makeTrack("A"), picked = false
       autoplay,
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
+      reconnect: { end: () => false },
       textChannel: null,
       persistence: { removeSession() {} },
       guild: { id: "g1", client: {} },

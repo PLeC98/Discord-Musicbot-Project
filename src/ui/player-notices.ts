@@ -49,6 +49,9 @@ const VIEW: { [C in NoticeCode]: (T: BotText, detail: Notices[C], guildId: strin
   "skipped-more": (T, { count }) => shown(T.notices.skippedMore(count)),
   // 그 곡에서 일시정지해 뒀다(player.park). 재생 버튼으로 다시 연다
   parked: (T, why) => shown(why.kind === "environment" ? withLine(errorMessage(T, why.error), T.notices.parkedLine()) : why.kind === "failures" ? T.notices.parkedFailures(why.count) : T.notices.parkedDropped()),
+  // 끊긴 라이브를 다시 여는 중이다. 끝내 열지 못해 넘긴다(player/live-reconnect)
+  "live-reconnecting": (T) => shown(T.notices.liveReconnecting()),
+  "live-lost": (T) => shown(T.notices.liveLost()),
   // /join 없이 새로 틀어 앞 플레이어가 남긴 세션을 지웠다
   "saved-session-replaced": (T, { count }, guildId) => shown(T.notices.savedSessionReplaced(count, commandMention("join", guildId))),
   // 스테이지에 청중으로 들어왔다(player/voice-link)

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { failureScope, servedDirectly, TRACK, ENVIRONMENT, UNKNOWN } from "../../src/player/failure-scope.ts";
+import { failureScope, liveFailure, servedDirectly, TRACK, ENVIRONMENT, UNKNOWN } from "../../src/player/failure-scope.ts";
 import { codedError } from "../../src/rules/error-kind.ts";
 import { SsrfError } from "../../src/infra/safe-url.ts";
 import { testText } from "../helpers/log-text.ts";
@@ -100,4 +100,20 @@ test("직접 링크로 받는 곡인가는 곡의 라벨(platform)이 아니라 
   assert.equal(servedDirectly({ platform: "spotify", audioUrl: "https://www.youtube.com/watch?v=aaaaaaaaaaa" }), false);
   assert.equal(servedDirectly({ platform: "direct", audioUrl: null }), true, "주소를 아직 모르면 라벨로");
   assert.equal(servedDirectly(null), false);
+});
+
+test("끊긴 라이브를 다시 열지 못한 실패: 직접 링크는 410만 끝난 것이 확실하다. 404, 차단, DNS 실패는 알 수 없다", () => {
+  const direct = { direct: true };
+  const http = (status: number) => coded("direct-unavailable", { cause: Object.assign(new Error(`HTTP ${status}`), { status }) });
+  assert.equal(liveFailure(coded("live-ended"), direct), "ended");
+  assert.equal(liveFailure(http(410), direct), "ended");
+  for (const error of [http(404), http(403), http(503), coded("direct-unavailable", { cause: new SsrfError(testText("DNS 실패")) }), coded("unsupported-link"), coded("ECONNREFUSED")]) assert.equal(liveFailure(error, direct), "unknown");
+  assert.equal(liveFailure(coded("encoder-unavailable"), direct), "blocked");
+});
+
+test("끊긴 라이브를 다시 열지 못한 실패: 유튜브는 곡 탓이면 끝난 것으로 보고, 망이 끊겼으면 기다리고, 요청 제한이면 되풀이하지 않는다", () => {
+  for (const code of ["live-ended", "unavailable-contents"]) assert.equal(liveFailure(coded(code)), "ended", code);
+  for (const error of [coded("network-error"), coded("ENOTFOUND"), Object.assign(new Error("HTTP 503"), { status: 503 }), Object.assign(new Error("시간 초과"), { name: "TimeoutError" })]) assert.equal(liveFailure(error), "offline", error.message);
+  for (const error of [coded("rate-limited"), coded("yt-bot-check"), Object.assign(new Error("HTTP 429"), { status: 429 })]) assert.equal(liveFailure(error), "blocked", error.message);
+  assert.equal(liveFailure(new Error("technical difficulties")), "unknown");
 });

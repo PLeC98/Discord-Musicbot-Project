@@ -66,6 +66,7 @@ function makePlayer(current: { title: string; duration: number } | null = { titl
       autoplay: "off",
       _endReason: null,
       _stopWith: Player.prototype._stopWith,
+      reconnect: { end: () => false },
       guild: { id: GUILD, name: "TestGuild" },
       _trackLabel: Player.prototype._trackLabel,
       getCurrentTime: Player.prototype.getCurrentTime,

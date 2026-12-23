@@ -25,6 +25,7 @@ function fakePlayer(status: AudioPlayerStatus) {
     _endWaiters: new Set(),
     _silentStop: null,
     lifecycle: { ending: false, parked: false },
+    reconnect: { end: () => false },
     _stopWith: Player.prototype._stopWith,
     _clearSilentStop: Player.prototype._clearSilentStop,
     _trackLabel: Player.prototype._trackLabel,

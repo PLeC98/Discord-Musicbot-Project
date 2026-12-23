@@ -430,18 +430,20 @@ test("라이브가 코드 0으로 끝나면(방송 종료) 다시 열지 않는�
 });
 
 // 방송이 끝나면 ffmpeg가 종료 코드를 남기기 전에 플레이어가 멈추기도 해 끊김으로 보고 다시 연다. 다시 열어 보면 끝난 것을 안다
-for (const [ending, answer, line] of [
-  ["다시보기가 됐으면 다시보기를 틀지 않고", () => ({ url: "https://media.test/vod", duration: 3600, liveStatus: null }), /^info 라이브 방송이 종료되어 다음 곡으로 넘김: .* \| 재확인 결과 라이브 아님$/],
+for (const [ending, notices, answer, line] of [
+  ["다시보기가 됐으면 다시보기를 틀지 않고", 0, () => ({ url: "https://media.test/vod", duration: 3600, liveStatus: null }), /^info 라이브 방송이 종료되어 다음 곡으로 넘김: .* \| 재확인 결과 라이브 아님$/],
   [
-    "yt-dlp가 오류로 끝나면",
+    "yt-dlp가 계속 오류로 끝나면 되풀이해 보고 알린 뒤",
+    1,
     () => {
       throw new Error("ERROR: [youtube] m2mmmmmmmmm: We're experiencing technical difficulties.");
     },
     /^warn 라이브 다시 열기 실패\(다음 곡으로 넘김\): /,
   ],
 ] as const) {
-  test(`끊긴 라이브를 다시 열었는데 ${ending} 다음 곡으로. 실패로 세지 않고 채널에 알리지 않으며 다 튼 곡처럼 기록한다`, async () => {
+  test(`끊긴 라이브를 다시 열었는데 ${ending} 다음 곡으로. 실패로 세지 않고 다 튼 곡처럼 기록한다`, async () => {
     const p = h.makePlayer();
+    h.fastReconnect(p);
     const live = playing(p, yt("m1mmmmmmmmm", { isLive: true, duration: 0 }), 90_000, { live: true, input: { exitCode: null } });
     const next = cached("m3mmmmmmmmm");
     p.queue = [next];
@@ -456,7 +458,7 @@ for (const [ending, answer, line] of [
     assert.equal(p.currentTrack, next);
     assert.equal(p.previousTracks.at(-1), live);
     assert.equal(p.failedTracks, 0);
-    assert.equal(calls.sent.length, sent, "채널에 알리지 않는다");
+    assert.equal(calls.sent.length, sent + notices, "끝난 것이 확실하면 채널에 알리지 않는다");
     const lines = sink.buffer.slice(from).map((e) => `${e.level} ${e.text}`);
     assert.ok(
       lines.some((l) => line.test(l)),
@@ -466,8 +468,9 @@ for (const [ending, answer, line] of [
   });
 }
 
-test("끊긴 라이브를 다시 열다 환경 탓(망이 끊김)으로 실패하면 다음 곡으로 넘기지 않고 그 곡에서 일시정지해 둔다(직접 링크의 일반 네트워크 오류는 넘긴다)", async () => {
+test("끊긴 라이브를 다시 열다 망이 끊겨 계속 실패하면 다음 곡으로 넘기지 않고 그 곡에서 일시정지해 둔다(직접 링크의 일반 네트워크 오류는 넘긴다)", async () => {
   const p = h.makePlayer();
+  h.fastReconnect(p);
   const live = playing(p, yt("m8mmmmmmmmm", { isLive: true, duration: 0 }), 90_000, { live: true, input: { exitCode: null } });
   const next = cached("m9mmmmmmmmm");
   p.queue = [next];
@@ -484,6 +487,7 @@ test("끊긴 라이브를 다시 열다 환경 탓(망이 끊김)으로 실패�
   h.dispose(p);
 
   const q = h.makePlayer();
+  h.fastReconnect(q);
   playing(q, tracks.direct("https://radio.test/live.m3u8", { isLive: true, duration: 0 }), 90_000, { live: true, input: { exitCode: null } });
   const after = cached("mammmmmmmmm");
   q.queue = [after];

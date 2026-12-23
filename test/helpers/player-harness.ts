@@ -352,7 +352,7 @@ type Behavior = {
   chunked: ((opts: ChunkedOptions) => unknown) | null;
   seekStart: ((request: SeekRequest) => SeekAnswer | Promise<SeekAnswer>) | null;
   seekDirect: ((request: DirectSeekRequest) => DirectSeekAnswer | Promise<DirectSeekAnswer>) | null;
-  directStream: ((url: string, opts?: { startMs?: number; liveOnly?: boolean; onResumed?: (info: { attempts: number; downtimeMs: number; starvedMs: number }) => void }) => Readable | Promise<Readable>) | null;
+  directStream: ((url: string, opts?: { startMs?: number; liveOnly?: boolean; reopen?: { after: string | null } | null; onResumed?: (info: { attempts: number; downtimeMs: number; starvedMs: number }) => void }) => Readable | Promise<Readable>) | null;
   restore: ((this: Player, record: RestoredSession | null | undefined, options?: { announce?: boolean }) => unknown) | null;
   autoplay: (() => QueuedTrack | null) | null;
   connect: (() => unknown) | null;
@@ -524,6 +524,24 @@ function reset() {
   fs.mkdirSync(audioCache.cacheDir(), { recursive: true });
 }
 
+/**
+ * 끊긴 라이브를 다시 여는 기다림을 가짜 시계로 바꾼다. 쉬는 만큼 시계만 앞으로 간다.
+ * at은 지난 시간(ms), onSleep은 한 번 쉴 때마다 호출한다(기다리는 동안 버튼을 누르는 것을 흉내 낸다)
+ */
+function fastReconnect(player: Player, onSleep: (at: number) => void = () => {}) {
+  const clock = { at: 0 };
+  player.reconnect.now = () => clock.at;
+  player.io = {
+    ...player.io,
+    sleep: async (ms) => {
+      clock.at += ms;
+      onSleep(clock.at);
+      await new Promise((done) => setImmediate(done));
+    },
+  };
+  return clock;
+}
+
 /** 타이머를 남기지 않게 정리한다. 테스트 끝에 호출한다. */
 function dispose(player: Player) {
   player._stopTimers();
@@ -541,5 +559,5 @@ const timerDelay = (timer: unknown) => (timer as { _idleTimeout?: number } | nul
 /** 플레이어의 가짜 오디오 플레이어. 테스트가 멈춘 횟수, 튼 것을 본다 */
 const fakeAudioOf = (player: Player) => player.audioPlayer as unknown as FakeAudioPlayer;
 
-export { Player, audioCache, AudioPlayerStatus, calls, behavior, caps, makePlayer, writeCacheFile, seedCache, reset, dispose, lookupRow, audioRow, fakeAudioOf, timerDelay, fakeConnection, fakeGuild, registryOf, TMP };
+export { Player, audioCache, AudioPlayerStatus, calls, behavior, caps, makePlayer, writeCacheFile, seedCache, reset, dispose, fastReconnect, lookupRow, audioRow, fakeAudioOf, timerDelay, fakeConnection, fakeGuild, registryOf, TMP };
 export type { FakeChild, FakeResource, Behavior };

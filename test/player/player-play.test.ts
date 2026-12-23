@@ -1663,11 +1663,12 @@ test("트는 사이에 플레이어가 버려지면 틀지 않고 출력을 dest
 
 test("끊긴 라이브를 다시 여는 사이에 플레이어가 버려지면 끝 처리가 다음 곡으로 넘기지 않는다", async () => {
   const p = h.makePlayer();
+  h.fastReconnect(p);
   p.play = async () => ({ ok: false, code: "disposed" });
-  assert.equal(await p._reopenLive("곡"), true);
+  assert.equal(await p.reconnect.run("곡", 1), true);
   // 종료 중이라 붙지 않았을 때도 넘기지 않는다
   p.play = async () => ({ ok: false, code: "bot-shutting-down" });
-  assert.equal(await p._reopenLive("곡"), true);
+  assert.equal(await p.reconnect.run("곡", 1), true);
   h.dispose(p);
 });
 

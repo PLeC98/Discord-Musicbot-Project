@@ -208,6 +208,9 @@ const player = {
   reopenDone: ({ track, seconds }: { track: string; seconds: string }) => `다시 열기 완료: ${track} | ${seconds}초 걸림`,
   recoveryFailedParked: ({ track, position, reason, causeSuffix }: { track: string; position: string; reason: string; causeSuffix: string }) => `재생 복구 실패(그 곡에서 일시정지해 둠): ${track} | ${position} 지점, ${reason}${causeSuffix}`,
   liveEndedNext: ({ track }: { track: string }) => `라이브 방송이 종료되어 다음 곡으로 넘김: ${track} | 재확인 결과 라이브 아님`,
+  /** tries: 이번 끊김에서 다시 열어 본 횟수, seconds: 소리가 끊긴 시간 */
+  liveReconnected: ({ track, seconds, tries }: { track: string; seconds: number; tries: number }) => `라이브 다시 연결됨: ${track} | ${seconds}초 만에, ${tries}번째 시도`,
+  liveReopenRetry: ({ track, tries, reason }: { track: string; tries: number; reason: string }) => `라이브 다시 열기 실패(다시 시도): ${track} | ${tries}번째 시도 | ${reason}`,
   liveReopenFailed: ({ track, reason }: { track: string; reason: string }) => `라이브 다시 열기 실패(다음 곡으로 넘김): ${track} | ${reason}`,
   consecutiveFailures: ({ count, tracks }: { count: number; tracks: string }) => `곡 ${count}개가 연달아 실패: ${tracks}`,
   nextPanelRefreshFailed: ({ error }: { error: string }) => `다음 곡 패널 갱신 실패: ${error}`,

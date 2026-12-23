@@ -29,6 +29,10 @@ const parkedLine = () => "다음 곡으로 넘기지 않고 일시정지했어�
 const parkedFailures = (count: number) => noticeOf("error", "failed", `${count}곡이 연달아 재생되지 않아 일시정지했어요.`, "재생 버튼으로 다시 시도하거나 다음 곡 버튼으로 넘길 수 있어요.");
 /** 들리던 곡이 끊겨 다시 열지 못해 그 자리에서 일시정지했다 */
 const parkedDropped = () => noticeOf("error", "failed", "재생이 중간에 끊겨 일시정지했어요.", "재생 버튼을 누르면 끊긴 위치부터 다시 재생해요.");
+/** 끊긴 라이브가 바로 열리지 않아 되풀이해 다시 연결하는 중이다 */
+const liveReconnecting = () => noticeOf("warning", "live", "라이브 연결이 끊겨서 다시 연결하고 있어요.");
+/** 끊긴 라이브에 끝내 다시 연결하지 못해 넘겼다. 방송이 끝났는지는 알 수 없다 */
+const liveLost = () => noticeOf("error", "live", "라이브에 다시 연결하지 못했어요.", "방송이 종료됐거나 방송 서버에 문제가 있는 것 같아요.");
 /** 넘긴 곡과 같은 곡을 대기열에서도 뺐다 */
 const copiesRemoved = (count: number) => `대기열에 같은 곡이 ${count}번 더 있어서 함께 뺐어요.`;
 /** 재생할 수 없어 넘긴 곡 중 하나씩 알리지 않은 것 */
@@ -51,4 +55,4 @@ const stayKicked = () => noticeOf("warning", "voice", "누가 저를 내보내�
 const stayChannelGone = () => noticeOf("warning", "voice", "머물던 음성 채널이 삭제돼서 상주 모드를 껐어요.", "다른 음성 채널에서 `/247`로 다시 켤 수 있어요.");
 const stayNoPermission = (channel: string) => noticeOf("error", "permission", `${channel}에 들어갈 권한이 없어서 상주 모드를 껐어요.`, "저에게 연결과 말하기 권한을 준 뒤 `/247`로 다시 켜 주세요.");
 
-export { stayKicked, stayChannelGone, stayNoPermission, autoplayUnknownGenre, autoplayUnavailable, autoplayGenreUnusable, autoplayGaveUp, parkedLine, parkedFailures, parkedDropped, copiesRemoved, skippedMore, savedSessionReplaced, restored, stageRequested, stageCannotSpeak };
+export { stayKicked, stayChannelGone, stayNoPermission, autoplayUnknownGenre, autoplayUnavailable, autoplayGenreUnusable, autoplayGaveUp, parkedLine, parkedFailures, parkedDropped, liveReconnecting, liveLost, copiesRemoved, skippedMore, savedSessionReplaced, restored, stageRequested, stageCannotSpeak };

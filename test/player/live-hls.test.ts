@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import { Player } from "../../src/player/player.ts";
 import { PlaybackState } from "../../src/player/playback-state.ts";
+import { LiveReconnect } from "../../src/player/live-reconnect.ts";
 import { PlaybackWatch } from "../../src/player/playback-watch.ts";
 import * as youtubeSource from "../../src/sources/youtube/index.ts";
 import { capabilities, _internals } from "../../src/media/ffmpeg/path.ts";
@@ -222,6 +223,7 @@ const endingPlayer = (overrides = {}) => {
     previousTracks: [],
     autoplay: "off",
     playback: { resource: { playbackDuration: 30_000 } },
+    io: { sleep: async () => {} },
     releaseAudioProtection() {},
     play: async (ms: number) => {
       played.push(ms);
@@ -230,6 +232,7 @@ const endingPlayer = (overrides = {}) => {
     ...overrides,
   });
   player.played = played;
+  player.reconnect = new LiveReconnect(player);
   return player;
 };
 

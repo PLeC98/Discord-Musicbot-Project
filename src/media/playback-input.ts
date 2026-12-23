@@ -50,6 +50,8 @@ type OpenedStream = Readable & {
   startedAtMs?: number;
   clock?: Clock;
   describe?(): LogText;
+  /** 라이브 HLS 목록의 맨 끝 세그먼트(sources/hls) */
+  newestPart?(): string | null;
 };
 type InputIo<R> = {
   spawnFfmpeg(args: string[], label: string): FfmpegChild;
@@ -84,6 +86,8 @@ type InputOptions<R> = {
   onProgress(): void;
   /** 라이브로 추가된 곡이다(직접 링크 HLS의 목록이 끝났으면 live-ended) */
   liveOnly?: boolean;
+  /** 끊긴 라이브를 다시 연다(media/direct-input) */
+  reopen?: DirectInputOptions["reopen"];
   /** 인터넷 라디오가 보낸 곡 제목. 리소스를 만들기 전에도 올 수 있다 */
   onTitle?: (title: StreamTitle) => void;
   /** 주소를 새로 받는다. 호출부는 재사용한 주소(streamInfo.reused)일 때만 주고, 열리지 않으면 한 번 호출한다 */
@@ -91,7 +95,7 @@ type InputOptions<R> = {
   label: string;
 };
 /** streamInfo: 새로 받은 주소로 열었으면 그 서술자(다시 열 때 그것을 쓰게) */
-type Opened<R> = { resource: R | null; output?: OpusOutput; tap?: GainTap | null; cacheFile: string | null; health: InputHealth | null; streamInfo?: StreamInfo };
+type Opened<R> = { resource: R | null; output?: OpusOutput; tap?: GainTap | null; cacheFile: string | null; health: InputHealth | null; streamInfo?: StreamInfo; newestPart?: () => string | null };
 type Hooks = { interrupt(err: unknown): boolean; resumed(info: { attempts: number; downtimeMs: number; starvedMs: number }): void };
 
 const SWITCH_FADE_MS = 40; // 캐시로 갈아탈 때 등출력 크로스페이드 길이
@@ -373,7 +377,7 @@ function logSeekUnused<R>(o: InputOptions<R>, seek: { why: string | LogText; nea
  * Range는 첫 응답의 최종 주소(리다이렉트, 재생 목록을 따라간 뒤)로 보낸다. 먼 위치면 형식의 인덱스로 그 앞 위치부터 받는다(seekIntoDirect)
  */
 async function openDirect<R>(o: InputOptions<R>, url: string, hooks: Hooks): Promise<OpenedStream> {
-  const input = await o.io.directStream(url, { startMs: o.startMs, liveOnly: o.liveOnly, onResumed: (info) => hooks.resumed(info), onTitle: o.onTitle });
+  const input = await o.io.directStream(url, { startMs: o.startMs, liveOnly: o.liveOnly, reopen: o.reopen, onResumed: (info) => hooks.resumed(info), onTitle: o.onTitle });
   if (!input.resumable) return input;
   const { url: fileUrl, totalBytes, validator, fetch } = input.resumable;
   const base: ChunkedOptions = { url: fileUrl, totalBytes, chunkSize: config.stream.chunkBytes, ifRange: validator, fetchImpl: fetch, onInterrupt: (err) => hooks.interrupt(err), onResumed: (info) => hooks.resumed(info) };
@@ -613,7 +617,7 @@ function pipeResource<R>(o: InputOptions<R>, streamInfo: StreamInfo, audioStream
   const direct = streamInfo.platform === "direct";
   const downloading = Boolean(o.download) && (!direct || Boolean(audioStream.bounded));
   const facts: PathFacts = { kind: "pipe", live: Boolean(audioStream.live) || o.transport.live, bounded: direct ? Boolean(audioStream.bounded) : null, sizeBytes: audioStream.stats?.().totalBytes ?? null, downloading, cacheFile: null };
-  return { ...resourceOf(o, playSource, facts), cacheFile: null, health };
+  return { ...resourceOf(o, playSource, facts), cacheFile: null, health, newestPart: audioStream.newestPart };
 }
 
 export { openInput };

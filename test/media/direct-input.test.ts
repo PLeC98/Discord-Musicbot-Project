@@ -22,7 +22,7 @@ const file =
   (radio: boolean, length: number | null, headers: Record<string, unknown> = {}) =>
   async (): Promise<DirectOpen> => ({ kind: "file", body: Object.assign(new PassThrough(), { headers }), radio, length });
 
-function hlsOf(live: boolean, asked: number[] = []): () => Promise<DirectOpen> {
+function hlsOf(live: boolean, asked: number[] = [], newest: string | null = null): () => Promise<DirectOpen> {
   const hls: Hls = {
     live,
     durationMs: live ? null : 8000,
@@ -38,6 +38,7 @@ function hlsOf(live: boolean, asked: number[] = []): () => Promise<DirectOpen> {
         fetch: async (part) => Buffer.from(part.url),
         startedAtMs: 4000,
         describe: (sent) => testText(`내보냄 ${sent}`),
+        newest: () => newest,
         close: () => {},
       };
     },
@@ -70,6 +71,21 @@ test("HLS: VOD는 bounded이고 위치를 세그먼트 단위로 넘긴다, 라�
   const live = await openDirectInput("https://h.test/l.m3u8", {}, hlsOf(true));
   assert.deepEqual([live.live, live.bounded], [true, false]);
   live.destroy();
+});
+
+test("끊긴 라이브 HLS를 다시 열 때 목록이 끊기기 전 그대로면(송출이 멎음) 열지 않는다. 새 세그먼트가 있거나 처음 열면 연다", async () => {
+  const open = (after: string | null | undefined, newest: string) => openDirectInput("https://h.test/x.m3u8", { liveOnly: true, reopen: after === undefined ? null : { after } }, hlsOf(true, [], newest));
+  await assert.rejects(open("7 /s7.ts", "7 /s7.ts"), (e: unknown) => codeOf(e) === "direct-unavailable");
+  for (const [after, newest] of [
+    ["7 /s7.ts", "8 /s8.ts"],
+    ["7 /s7.ts", "0 /s0.ts"],
+    [null, "7 /s7.ts"],
+    [undefined, "7 /s7.ts"],
+  ] as const) {
+    const input = await open(after, newest);
+    assert.equal(input.newestPart?.(), newest);
+    input.destroy();
+  }
 });
 
 test("끊긴 라이브를 다시 열 때(liveOnly) 목록이 끝났으면 live-ended. 라이브면 연다", async () => {

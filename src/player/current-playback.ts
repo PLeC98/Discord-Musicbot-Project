@@ -35,6 +35,7 @@ class CurrentPlayback {
   lengthMs: number | null;
   streamError: string | null;
   streamTitle: StreamTitle | null;
+  newestPart: (() => string | null) | null;
 
   constructor(track: QueuedTrack, { startOffsetMs = 0 }: { startOffsetMs?: number } = {}) {
     this.track = track;
@@ -54,6 +55,7 @@ class CurrentPlayback {
     this.lengthMs = null; // 트는 음원의 길이(곡 끝 판정, 넘침 안전망, 곡 끝 구간이 본다). 표시 길이(track.duration)와 따로다. 모르면 null
     this.streamError = null; // 종료 원인이 재생 스트림 오류일 때의 오류 메시지. 복구 줄이 원인으로 담는다
     this.streamTitle = null; // 이 재생의 입력에서 마지막으로 받은 라디오 곡 제목. 리소스를 넘기기 전에도 온다
+    this.newestPart = null; // 라이브 HLS 목록의 맨 끝 세그먼트를 읽는 함수. 다시 열 때 이어받아, 목록이 그대로면(송출이 멎음) 열지 않는다
   }
 }
 

@@ -34,6 +34,8 @@ type Notices = {
   "skipped-after-error": { error: unknown; removed?: number };
   "skipped-more": { count: number };
   parked: { kind: "environment"; error: unknown } | { kind: "failures"; count: number; error?: undefined } | { kind: "dropped"; error?: unknown };
+  "live-reconnecting": Record<string, never>;
+  "live-lost": Record<string, never>;
   "saved-session-replaced": { count: number };
   "stage-requested": Record<string, never>;
   "stage-cannot-speak": Record<string, never>;
