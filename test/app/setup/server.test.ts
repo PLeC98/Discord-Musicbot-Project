@@ -120,8 +120,8 @@ test("터널을 연 동안만 그 호스트 이름의 요청을 받고, 틀린 �
 test("끝까지 정하면 확인한 값을 한 번 넘기고, 그 뒤에는 과정만 보인다", async () => {
   await fill();
   viewOf(await post("basics", { bot: "xx", log: "ko", sponsorblock: false, invite: "true" }));
-  const both = await Promise.all([post("start", { language: "ko" }), post("start", { language: "nope" })]);
-  for (const one of both) assert.equal(viewOf(one).progress?.phase, "save");
+  const both = await Promise.all([post("start", { language: "ko" }), post("start", { language: "ko" })]);
+  for (const one of [...both, await post("start", { language: "nope" })]) assert.equal(viewOf(one).progress?.phase, "save");
   const settled = await draft.finished;
   assert.deepEqual(settled.basics, { bot: "ko", log: "ko", sponsorblock: false, invite: false });
   assert.equal(settled.language, "ko");
