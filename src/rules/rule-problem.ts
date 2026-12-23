@@ -104,6 +104,8 @@ const RULE_CODES = [
   "ai-location",
   "ai-params-model",
   "ai-params-shape",
+  "ai-price",
+  "ai-prices-shape",
   "ai-hide-models",
   "ai-prompt-names",
   "ai-needs-provider",

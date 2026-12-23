@@ -67,6 +67,7 @@ import * as autoplaySources from "../../autoplay/sources/index.ts";
 import * as assist from "../../autoplay/assist/index.ts";
 import * as tokens from "../../autoplay/assist/tokens.ts";
 import * as models from "../../config/ai-models.ts";
+import { priceOf } from "../../config/ai-prices.ts";
 import { refreshModelInfo } from "../../config/ai-model-info.ts";
 import { adminStatus } from "../status/index.ts";
 import { ranBy } from "../ran-by.ts";
@@ -301,13 +302,16 @@ adminRouter.get("/ai/state", (req, res) => {
  * 화면은 여기서 받은 위젯, 그룹 그대로 그린다.
  */
 adminRouter.get("/ai/fields", (req, res) => {
-  const registry = assist.PROVIDER_SPECS[String(req.query.provider || "")]?.registry;
-  if (!registry) return res.json({ known: false, profiled: false, fields: [], models: [] } satisfies AiFields);
-
+  const provider = String(req.query.provider || "");
+  const registry = assist.PROVIDER_SPECS[provider]?.registry;
   const model = String(req.query.model || "");
+  const priced = priceOf(provider, model) !== null;
+  if (!registry) return res.json({ known: false, profiled: false, priced, fields: [], models: [] } satisfies AiFields);
+
   res.json({
     known: !!models.profileOf(registry, model),
     profiled: true,
+    priced,
     fields: model ? models.fieldsOf(registry, model) : [],
     groups: model ? models.groupsOf(registry, model, viewerLanguage({ userId: req.session.user?.id, acceptLanguage: req.get("accept-language") })) : [],
     // 프로필이 아는 모델들. 목록에 라벨을 입힐 때 쓴다

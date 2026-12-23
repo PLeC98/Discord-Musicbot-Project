@@ -136,22 +136,17 @@
                   <span class="text-xs nums text-right whitespace-nowrap" :class="LINK_TEXT[line.state]">{{ line.value || "-" }}</span>
                 </div>
               </div>
-              <!-- 유튜브 클라이언트(설정한 순서대로 시도)는 유튜브의 하위라 테두리 상자로 묶는다.
+              <!-- 유튜브 클라이언트(설정한 순서대로 시도)는 유튜브의 하위라 테두리로 묶는다.
                    이름 열은 상자 여백, 테두리만큼 줄여 막대가 바깥 설명 열과 같은 위치에서 시작한다 -->
-              <div v-if="group.youtube" class="mt-3">
-                <div class="flex items-center h-5 text-xs text-on-surface-variant">
-                  <span :class="[CLIENT_BOX_EDGE, 'w-3 border-l rounded-tl-sm']"></span><span class="px-1">{{ T.clients }}</span
-                  ><span :class="[CLIENT_BOX_EDGE, 'flex-1']"></span><span class="px-1">{{ T.clientsRate }}</span
-                  ><span :class="[CLIENT_BOX_EDGE, 'w-3 border-r rounded-tr-sm']"></span>
-                </div>
-                <div class="grid grid-cols-[calc(8.5rem-1rem-1px)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-x border-b border-outline-variant/60 rounded-b-sm px-4 pt-1 pb-3">
+              <OutlinedGroup v-if="group.youtube" class="mt-3" :title="T.clients" :end="T.clientsRate">
+                <div class="grid grid-cols-[calc(8.5rem-1rem-1px)_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
                   <template v-for="client in youtubeClients" :key="client.name">
                     <span class="font-mono text-xs">{{ client.name }}</span>
                     <span class="h-2 rounded-full bg-surface-container-highest overflow-hidden"><span class="block h-full rounded-full" :class="LEVEL_BAR[client.level]" :style="{ width: `${Math.max(3, client.rate * 100)}%` }"></span></span>
                     <span class="flex items-center justify-end gap-1 text-xs nums" :class="LEVEL_TEXT[client.level] || 'text-on-surface-variant'"><Icon v-if="client.level !== 'ok'" :name="LEVEL_ICON[client.level]" :size="14" fill />{{ client.value }}</span>
                   </template>
                 </div>
-              </div>
+              </OutlinedGroup>
             </div>
           </div>
         </div>
@@ -336,6 +331,7 @@ import { notifyDone, notifyProblem } from "../composables/toasts.ts";
 import { LIMIT } from "../utils/request.ts";
 import GuildAvatar from "./GuildAvatar.vue";
 import MarqueeText from "./MarqueeText.vue";
+import OutlinedGroup from "./OutlinedGroup.vue";
 import SparkChart from "./SparkChart.vue";
 import SearchInput from "./SearchInput.vue";
 import { rem } from "../utils/rem.ts";
@@ -678,8 +674,6 @@ const LINK_ICON: Record<LinkState, IconName> = { ok: "check_circle", slow: "warn
 const LINK_ICON_FILLED: Record<LinkState, boolean> = { ok: true, slow: true, fail: true, idle: false, off: false };
 const LINK_TEXT: Record<LinkState, string> = { ok: "text-(--ok-ink)", slow: "text-(--warn-ink)", fail: "text-error", idle: "text-on-surface-variant", off: "text-on-surface-variant" };
 // 셀 너비를 그룹, 열과 상관없이 고정해 이름, 마지막 성공, 응답이 위아래로 줄을 맞춘다(이름은 가장 긴 "SponsorBlock"이 들어가게)
-/** 클라이언트 상자의 윗선 조각: 행 가운데 높이에서 시작해 아래로 이어진다 */
-const CLIENT_BOX_EDGE = "self-end h-2.5 border-t border-outline-variant/60";
 const LINK_GRID = "grid grid-cols-1 @md/card:grid-cols-[8.5rem_minmax(0,1fr)_6.5rem_3.5rem] gap-x-3";
 // 좁은 카드: 헤더, 행마다 제 격자(이름 | 마지막 성공 | 응답, 설명은 아래 줄). 넓으면 contents로 바깥 네 열 격자에 그대로 든다
 const LINK_NARROW = "grid grid-cols-[minmax(0,1fr)_6.5rem_3.5rem] items-center gap-x-3 @md/card:contents";

@@ -54,6 +54,12 @@ test("거절 응답은 실패로 남기고 원인(상태, 저쪽 문구)을 적�
   assert.equal(entry.costUsd, null);
 });
 
+test("직접 입력한 가격이 있으면 가격표 대신 쓴다", async () => {
+  await sendLogged(reply({ i: 1000 }), { ...CALL, provider: "custom", model: "m", ownPrice: [1, 10, 0] }, "https://llm.example.com/v1/chat/completions", { method: "POST" });
+  // (입력 1000 - 캐시 3) * 1 + 출력 7 * 10
+  assert.equal(latest().costUsd, (997 + 70) / 1_000_000);
+});
+
 test("2xx인데 쓸 수 없는 답은 성공으로 두고 원인을 적는다. 시도 번호, 장르, 후보 수도 적는다", async () => {
   await sendLogged(reply({ i: 1 }), { ...CALL, source: "autoplay", attempt: 2, genre: "rock", candidates: 8, explain: () => rule("ai-verdict-unreadable") }, "http://127.0.0.1:11434/v1/chat/completions", { method: "POST" });
   const entry = latest();

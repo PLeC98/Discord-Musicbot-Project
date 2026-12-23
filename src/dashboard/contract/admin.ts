@@ -237,8 +237,9 @@ type AiState = {
 /**
  * 그 모델이 받는 필드. known: 모델 정보에 그 모델이 있다.
  * profiled: 그 프로바이더는 모델 정보를 받는 곳이다(로컬, custom은 아니다). 아니면 known이 false이고 필드 그룹이 없다
+ * priced: 비용을 계산할 가격을 안다(가격표에 있거나, 비용이 들지 않는 로컬)
  */
-type AiFields = { known: boolean; profiled: boolean; fields: ModelField[]; groups?: ModelGroup[]; models: ModelSummary[] };
+type AiFields = { known: boolean; profiled: boolean; priced: boolean; fields: ModelField[]; groups?: ModelGroup[]; models: ModelSummary[] };
 /** 입력란마다의 본문 토큰. exact가 아니면 추산 */
 type TokensReply = { each: number[]; total: number; by: string; exact: boolean };
 type CandidatesReply = { candidates: TestCandidate[] };

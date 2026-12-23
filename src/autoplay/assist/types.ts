@@ -34,6 +34,8 @@ type AiSettings = {
   list?: ListFormat;
   /** 모델마다 선택한 값 */
   params?: Record<string, Record<string, unknown>>;
+  /** 직접 입력한 가격(config/ai-prices의 ownPriceOf가 읽는다) */
+  prices?: unknown;
   prompt?: PromptSection[];
 };
 /** 비운 필드가 쓰는 값(DEFAULTS). 대시보드가 흐리게 보여 준다 */

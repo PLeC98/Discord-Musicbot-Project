@@ -46,6 +46,11 @@ const model = {
   refreshList: "모델 목록 새로고침",
   manualTip: "목록을 불러오지 못했으면 직접 입력해야 해요",
   manual: "직접 입력",
+  prices: "가격 ($/1M tok)",
+  priceInput: "입력",
+  priceOutput: "출력",
+  priceCached: "캐시 입력",
+  priceCachedTip: "비워 두면 입력 가격으로 계산해요.",
   hide: "목록에서 모델 숨기기",
   /** 숨기기 설명: 앞, 와일드카드 기호, 뒤 */
   hideHelpBefore: "불러온 목록에서 제외해요. ",
@@ -223,7 +228,7 @@ const log = {
 // 사용량 통계
 const usage = {
   title: "사용량 통계",
-  desc: "AI 보조 요청의 토큰과 비용 통계예요. 비용은 models.dev의 데이터로 추정한 수치예요.",
+  desc: "AI 보조 요청의 토큰과 비용 통계예요. 비용은 models.dev의 데이터나 직접 입력한 가격으로 추정한 수치예요.",
   periods: { 7: "7일", 30: "30일", 90: "90일", 0: "전체" } as Record<number, string>,
   sources,
   refresh: "새로고침",
