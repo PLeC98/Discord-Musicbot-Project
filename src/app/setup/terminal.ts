@@ -100,8 +100,7 @@ async function askInTerminal(ui: Ui, T: SetupText, draft: Draft, languages: Lang
 }
 
 async function askToken(ui: Ui, T: SetupText, draft: Draft) {
-  ui.item(1, T.token.how[0], PORTAL);
-  ui.item(2, T.token.how[1]);
+  T.token.how.forEach((line, i) => ui.item(i + 1, line, i === 0 ? PORTAL : undefined));
   ui.gap();
   do {
     await until(ui, () => ui.read(T.token.ask, { hidden: true }), draft.token, T.checking);

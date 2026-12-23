@@ -68,7 +68,7 @@ const basics = {
 };
 const checking = "디스코드에서 확인 중";
 const token = {
-  how: ["개발자 포털에서 신규 애플리케이션을 만들거나, 이미 만든 봇의 애플리케이션을 엽니다.", "봇 메뉴에서 토큰을 초기화하고, 나온 토큰을 복사합니다."],
+  how: ["개발자 포털에서 신규 애플리케이션을 만들거나, 이미 만든 봇의 애플리케이션을 엽니다.", "좌측에서 봇 메뉴로 들어갑니다.", "토큰을 초기화하고, 발급받은 토큰을 복사합니다. 이미 발급받아 둔 토큰이 있으면 그것을 써도 됩니다."],
   ask: "봇 토큰",
   found: (name: string, operator: string | null, team: string | null) => {
     const about = [team && `${team} 팀`, operator && `봇 운영자: ${operator}`].filter(Boolean).join(", ");
