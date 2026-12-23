@@ -12,7 +12,7 @@ import sharp from "sharp";
 import logger from "../infra/log/logger.ts";
 import { httpFor } from "../infra/http.ts";
 import { PROJECT } from "../infra/project-paths.ts";
-import { messageOf } from "../rules/error-kind.ts";
+import { codeOf, messageOf } from "../rules/error-kind.ts";
 import { appEmojis } from "../store/app-emoji-book.ts";
 import { iconEntries } from "../ui/icons.ts";
 import { charsFor } from "../store/app-emoji-records.ts";
@@ -40,10 +40,21 @@ async function imageOf(id: string): Promise<Image | null> {
   if (!emoji) return null;
   // 경로와 CDN 주소에는 요청의 id가 아니라 목록의 id를 쓴다
   const file = fileOf(emoji.id, emoji.animated);
-  if (fs.existsSync(file)) return { data: fs.readFileSync(file), animated: emoji.animated };
+  const cached = await readCached(file);
+  if (cached) return { data: cached, animated: emoji.animated };
   const pending = downloading.get(emoji.id) ?? download(emoji.id, emoji.animated, file).finally(() => downloading.delete(emoji.id));
   downloading.set(emoji.id, pending);
   return pending;
+}
+
+/** 캐시한 이미지. 없으면 null. 앱 이모지 탭이 백 장 넘게 한꺼번에 요청하므로, 음성 송출이 밀리지 않게 비동기로 읽는다 */
+async function readCached(file: string): Promise<Buffer | null> {
+  try {
+    return await fs.promises.readFile(file);
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return null;
+    throw error;
+  }
 }
 
 async function download(id: string, animated: boolean, file: string): Promise<Image | null> {
@@ -52,7 +63,9 @@ async function download(id: string, animated: boolean, file: string): Promise<Im
     if (!res.ok) throw logTextError(L.net.httpStatus({ status: res.status }));
     const data = Buffer.from(await res.arrayBuffer());
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file, data);
+    // 다른 요청이 비동기로 읽는 중에 쓰다 만 파일을 보지 않게 이름을 바꿔 넣는다
+    fs.writeFileSync(`${file}.tmp`, data);
+    fs.renameSync(`${file}.tmp`, file);
     return { data, animated };
   } catch (error) {
     log.warn(L.dashboard.appEmojiDownloadFailed({ id, error: messageOf(error) }));

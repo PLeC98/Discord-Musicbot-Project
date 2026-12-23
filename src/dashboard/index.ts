@@ -58,6 +58,7 @@ import { startStatus } from "./status/index.ts";
 import { countServer } from "../infra/upload-meter.ts";
 import { PROJECT } from "../infra/project-paths.ts";
 import { precompressed } from "./precompressed.ts";
+import { requestTurns } from "./request-turns.ts";
 import { clientIp, trustProxy } from "./client-ip.ts";
 import { warnGate } from "./warn-gate.ts";
 import { browserSide, strictTransport } from "./browser-side.ts";
@@ -158,8 +159,9 @@ function serveScreen(app: App, clientDist: string) {
   // 첫 설정 화면은 설정 서버(app/setup)만 연다. 끝난 뒤 옛 주소를 새로고침하면 여기로 온다
   app.get("/setup.html", (_req, res) => res.redirect("/"));
   // 빌드할 때 만들어 둔 압축본(.br, .gz)을 먼저 내고, 없거나 받을 수 없으면 원본을 낸다
-  app.use(precompressed(clientDist, cacheAssets));
-  app.use(express.static(clientDist, { setHeaders: cacheAssets }));
+  const files = [precompressed(clientDist, cacheAssets), express.static(clientDist, { setHeaders: cacheAssets })];
+  // /api, /auth에는 화면 파일이 없다. 디스크 확인(비동기)을 거치면 requestTurns가 나눈 요청이 다시 한 차례에 몰린다
+  for (const serve of files) app.use((req, res, next) => (COUNTED_LATER.test(req.path) ? next() : serve(req, res, next)));
   app.get("/{*path}", (req, res, next) => {
     if (COUNTED_LATER.test(req.path)) return next();
     if (!fs.existsSync(indexHtml)) return res.type("html").send(htmlPage(req, (T) => T.pages.notBuilt));
@@ -199,6 +201,8 @@ function createApp(bot: BotContext, { stream, deployCommands, restart = null, se
   app.use(closeOnUnreadBody);
   // 소켓의 마지막 요청을 기록한다(세션이 끝나 소켓을 닫을 때 keep-alive의 다음 요청을 건드리지 않게 한다). 정적 파일 미들웨어보다 앞에 둔다
   app.use(sessionRequests.noteSocket);
+  // 몰려온 요청을 나눠 처리한다. 부하가 큰 미들웨어보다 앞에 둔다
+  app.use(requestTurns());
   app.use(securityHeaders);
   app.use(bootMark);
   app.use(followUrls(hsts));
