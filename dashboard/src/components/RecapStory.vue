@@ -34,7 +34,7 @@
           <button type="button" :class="iconButton(40)" :aria-pressed="switching === 'rail'" :aria-label="S.cover.pickPeriod" v-tooltip="S.cover.pickPeriod" @click.stop="switching = switching === 'rail' ? null : 'rail'"><Icon :name="switching === 'rail' ? 'close' : 'calendar_month'" /></button>
         </template>
         <template v-if="index === 0 || switching === 'rail'" #default>
-          <RecapPeriodPicker class="flex-1" kinds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :fresh="fresh" @kind="recap.pickKind($event)" @period="switchTo" />
+          <RecapPeriodPicker v-if="pickable" class="flex-1" kinds :kind="recap.kind.value" :period-key="recap.periodKey.value" :choices="recap.choices.value" :fresh="fresh" @kind="recap.pickKind($event)" @period="switchTo" />
         </template>
       </StoryRail>
 
@@ -69,8 +69,10 @@
                 :wide="layout === 'wide'"
                 :side="coverSide"
                 :fresh="fresh"
+                :mine="scope === 'me'"
                 @start="start"
                 @details="leave('details')"
+                @settings="leave('settings')"
                 @retry="recap.load()"
                 @kind="recap.pickKind($event)"
                 @period="recap.periodKey.value = $event"
@@ -183,7 +185,7 @@
         </section>
       </div>
 
-      <StoryDock v-if="layout !== 'phone' || phoneSide" :wide="layout === 'wide'" :style="layout === 'wide' ? paneStyle : undefined" :song="song" :can-prev="index > 1 || inner > 0" :can-next="index === 0 ? state === 'opened' : index < scenes.length - 1 || inner < scene.steps - 1" :muted="quiet" :note="soundCall" :tint="dockTint" period :close="phoneSide" @close="closeStory()" @prev="back" @next="next()" @sound="toggleSound" @period="switching = 'sheet'" />
+      <StoryDock v-if="layout !== 'phone' || phoneSide" :wide="layout === 'wide'" :style="layout === 'wide' ? paneStyle : undefined" :song="song" :can-prev="index > 1 || inner > 0" :can-next="index === 0 ? state === 'opened' : index < scenes.length - 1 || inner < scene.steps - 1" :muted="quiet" :note="soundCall" :tint="dockTint" :period="pickable" :close="phoneSide" @close="closeStory()" @prev="back" @next="next()" @sound="toggleSound" @period="switching = 'sheet'" />
     </div>
   </Teleport>
 </template>
@@ -238,7 +240,7 @@ import { viewOf, type Family, type More, type View } from "../utils/story-view.t
 const S = text.listeningRecap.story;
 
 const props = defineProps<{ scope: "guild" | "me"; guildId: string | null; guildName: string | null; initialPeriod?: string | null }>();
-const emit = defineEmits<{ close: []; details: [period: string] }>();
+const emit = defineEmits<{ close: []; settings: []; details: [period: string] }>();
 
 const recap = useRecapData(props.scope, props.guildId, props.initialPeriod ?? null);
 watch(
@@ -263,6 +265,8 @@ const short = computed(() => shortName(period.value));
 const name = computed(() => props.guildName ?? "");
 const title = computed(() => (props.scope === "me" ? S.cover.me : S.cover.guild(name.value)));
 const state = computed<"opened" | "closed" | "off">(() => (!recap.data.value?.recording ? "off" : recap.opened.value ? "opened" : "closed"));
+// 기록이 꺼져 있으면 고를 기간이 없다
+const pickable = computed(() => state.value !== "off" || recap.loading.value || recap.loadError.value !== null);
 /** 공유 이미지의 파일 이름(확장자 없이). 기간 열쇠의 쌍점은 파일 이름에 쓸 수 없어 바꾼다 */
 const shareFile = computed(() => `recap-${recap.periodKey.value.replace(/[^\w-]+/g, "-")}`);
 const extras = computed(() => recap.data.value?.extras ?? null);
@@ -1379,10 +1383,10 @@ function closeStory() {
   index.value = 0;
   inner.value = 0;
 }
-function leave(to: "close" | "details") {
+function leave(to: "close" | "details" | "settings") {
   shown.value = false;
   director.close();
-  setTimeout(() => (to === "close" ? emit("close") : emit("details", recap.periodKey.value)), LEAVE_MS);
+  setTimeout(() => (to === "details" ? emit("details", recap.periodKey.value) : to === "settings" ? emit("settings") : emit("close")), LEAVE_MS);
 }
 </script>
 
