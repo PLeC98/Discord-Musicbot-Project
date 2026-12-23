@@ -50,6 +50,15 @@ function keyOf(interaction: Opener, scope: RecapScope, period: RecapPeriod | nul
   return [scope, interaction.guildId ?? "", interaction.user.id, period ? recapKey(period) : "", postTo ?? ""].join("|");
 }
 
+// 계산한 리캡을 키마다 기억한다. 기록이 꺼져 있던 결과는 기억하지 않는다(켠 뒤 다시 열면 바로 리캡이 보이게)
+function keep(result: RecapResult & { ok: true }, keys: string[]) {
+  if (!result.recording) return;
+  const at = Date.now();
+  for (const [k, v] of kept) if (at - v.at >= KEEP_MS) kept.delete(k);
+  for (const key of keys) kept.set(key, { result, at });
+  while (kept.size > KEEP) kept.delete(kept.keys().next().value as string);
+}
+
 // 리캡 조회. 같은 리캡이면 기억해 둔 것을 쓴다(올리기는 늘 새로 계산한다)
 async function recapOf(interaction: Opener, scope: RecapScope, period: RecapPeriod | null, shared: boolean): Promise<RecapResult> {
   const postTo = shared && interaction.inCachedGuild() ? interaction.channel : null;
@@ -57,12 +66,8 @@ async function recapOf(interaction: Opener, scope: RecapScope, period: RecapPeri
   const hit = kept.get(key);
   if (!shared && hit && Date.now() - hit.at < KEEP_MS) return hit.result;
   const r = scope === "guild" && interaction.inCachedGuild() ? await guildRecap(interaction.guild, interaction.member, period, { postTo }) : await userRecap(interaction.user.id, period);
-  if (!r.ok || shared) return r;
-  for (const [k, v] of kept) if (Date.now() - v.at >= KEEP_MS) kept.delete(k);
   // 기본 기간으로 조회한 것도 그 기간의 키로 기억한다(다음 조작은 기간을 담아 온다)
-  kept.set(key, { result: r, at: Date.now() });
-  kept.set(keyOf(interaction, scope, r.period, null), { result: r, at: Date.now() });
-  while (kept.size > KEEP) kept.delete(kept.keys().next().value as string);
+  if (r.ok && !shared) keep(r, [key, keyOf(interaction, scope, r.period, null)]);
   return r;
 }
 

@@ -126,6 +126,18 @@ test("열리지 않은 리캡과 꺼진 기록은 안내 글을 적고, 보기 �
   const off = textOf(view({ recording: false, recap: { opened: false, heardMs: 0, needMs: HOUR, chapters: [] } }));
   assert.ok(off.includes("이 서버는 청취 기록이 꺼져 있어요."));
   assert.ok(!off.includes("recap:period"), "기록이 꺼져 있으면 기간을 고르지 않는다");
+  assert.ok(!off.includes("privacy:on"), "서버 리캡에는 내 기록 켜기를 달지 않는다");
+});
+
+test("내 기록이 꺼진 리캡: 무엇을 기록하는지 적고, 범위 바꾸기 옆에 /privacy의 사용 설정과 같은 켜기 버튼을 단다. 기록이 켜져 있으면 버튼을 달지 않는다", () => {
+  const none = { opened: false, heardMs: 0, needMs: HOUR, chapters: [] };
+  const off = view({ scope: "me", name: "철수", recording: false, recap: none });
+  const shown = textOf(off);
+  assert.ok(shown.includes(`내 청취 기록이 꺼져 있어요.\\n${KO.privacy.panel().about}`), shown);
+  assert.deepEqual(layoutOf(off).slice(-2), ["---", "scope on"]);
+  assert.ok(shown.includes('"custom_id":"privacy:on"'));
+  assert.deepEqual(layoutOf(view({ scope: "me", canSwitch: false, recording: false, recap: none })).slice(-1), ["on"], "DM에서는 켜기 버튼만");
+  assert.ok(!textOf(view({ scope: "me", recap: none })).includes("privacy:on"), "기록이 켜져 있고 아직 덜 들었을 때는 켜기 버튼을 달지 않는다");
 });
 
 test("채널에 올린 리캡은 조작 없이 이미지와 집계한 채널의 기준만. 내 리캡도 서버 안에서는 올릴 수 있고 DM에서는 달지 않는다", () => {
