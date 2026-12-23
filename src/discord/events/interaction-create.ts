@@ -53,7 +53,7 @@ async function runCommand(bot: BotContext, interaction: ChatInputCommandInteract
   try {
     // 서버 명령은 서버 안에서만 실행한다. DM에서도 쓰는 명령은 그대로 실행한다
     if (command.anywhere) await command.execute(interaction, bot);
-    else if (!interaction.inCachedGuild()) await noticeSelf(interaction, privateText(interaction).errors.notice("guild-only"));
+    else if (!interaction.inCachedGuild()) await noticeSelf(interaction, privateText(interaction).errors.notice(interaction.inGuild() ? "bot-not-in-server" : "guild-only"));
     // 서버 관리 계층은 디스코드 기본 권한에 기대지 않고 다시 본다(연동 탭에서 다른 역할에 열어 줄 수 있다)
     else if (command.help?.tier === "server-manager" && !isServerManager(interaction.member)) await noticeSelf(interaction, privateText(interaction).errors.notice("must-server-manager"));
     else await command.execute(interaction, bot);

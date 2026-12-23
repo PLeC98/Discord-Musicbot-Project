@@ -48,8 +48,10 @@ const TEXT: ErrorTable = {
   "search-owner-only": () => warning("permission", "다른 사람의 패널이에요!", "검색한 사람만 선택할 수 있어요."),
   // 전용 채널이 있으면 /dashboard는 그 채널에서만 쓴다. channelId는 전용 채널
   "only-in-bot-channel": ({ channelId = "" }, look) => warning("permission", "전용 채널이 아니에요!", `이 명령어는 ${look.channel(channelId)} 채널에서만 사용할 수 있어요.`),
-  // DM에서 서버 명령을 실행했다
+  // DM이나 그룹 DM에서 서버 명령을 실행했다
   "guild-only": () => warning("permission", "마음만 받을게요.", "아쉽게도 서버에서만 사용할 수 있는 명령어예요. 서버에서 사용해 주세요!"),
+  // 봇이 들어가 있지 않은 서버에서 서버 명령을 실행했다(사용자 설치로 썼거나, 봇 없이 명령만 추가한 서버)
+  "bot-not-in-server": () => warning("permission", "이 서버에는 봇이 없어요!", "이 명령어를 사용하려면 봇이 서버에 들어와 있어야 해요. 서버 관리자에게 봇을 초대해 달라고 해 주세요."),
   // 봇에게 디스코드 권한이 없음
   // 봇이 그 음성 채널에 들어가거나 말할 권한이 없다. 디스코드가 음성 채널 상태를 권한 없음으로 거절해도 permission-voice다
   "permission-voice": () => error("permission", "제게 권한이 없어요.", "봇이 그 음성 채널에 접속하거나 말할 권한이 없어요."),

@@ -26,6 +26,7 @@ const SHARED = {
   "search-owner-only": { status: 403, title: "Only the searcher can pick a result" },
   "only-in-bot-channel": { status: 403, title: "Only in the bot channel", params: ["channelId"] },
   "guild-only": { status: 403, title: "Server-only command" },
+  "bot-not-in-server": { status: 403, title: "Bot not in this server" },
   // 봇에게 디스코드 권한이 없음
   "permission-voice": { status: 409, title: "Bot lacks voice channel permissions" },
   "bot-timed-out": { status: 409, title: "Bot is timed out" },
