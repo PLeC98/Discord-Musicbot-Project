@@ -40,8 +40,6 @@ const core = {
   /** 실행 잠금을 쥔 쪽(alreadyRunning 등의 holder 값). task: 봇이면 bot, 스크립트면 그 경로, pid: 같은 호스트면 그 PID, host: 다른 호스트(컨테이너)면 호스트 이름. 모르면 null */
   lockHolder: ({ task, pid, host }: { task: string | null; pid: number | null; host: string | null }) => `${task === "bot" ? "봇" : (task ?? "봇 또는 스크립트")}(${host ? `다른 호스트 ${host}` : pid ? `PID ${pid}` : "PID 모름"})`,
   alreadyRunning: ({ holder }: { holder: string }) => `이 폴더에서 이미 실행 중: ${holder}. 같은 폴더에서는 하나만 실행할 수 있음`,
-  /** 사용자 데이터가 예전 위치(봇 폴더 바로 아래)에 남아 있어 멈췄다. names: 옮길 폴더와 파일 이름, to: 옮길 폴더의 전체 경로 */
-  oldLayoutLeft: ({ names, to }: { names: string; to: string }) => `사용자 데이터를 두는 폴더가 userdata로 바뀌어 멈춤. 봇을 끄고 봇 폴더의 ${names}${josa(names, "을")} ${to}로 옮긴 뒤 다시 실행하세요`,
   /** 본체 모듈을 불러오다 예외가 나서 기동을 멈췄다(오류는 err로) */
   mainLoadFailed: () => `메인 모듈 불러오기 실패(기동 중단)`,
   appEmojiImageDownloadFailed: ({ name, error }: { name: string; error: string }) => `앱 이모지 ${name} 이미지 다운로드 실패: ${error}`,
@@ -108,11 +106,6 @@ const core = {
   brokenCopiesLeft: ({ names }: { names: string }) => `깨진 DB 파일 사본이 userdata/database/backups에 남아 있음(7일 뒤 지움): ${names}`,
   brokenCopiesDropped: ({ names }: { names: string }) => `계정 삭제 처리 중이라 깨진 DB 파일 사본을 지움: ${names}`,
   settingsDbRestoreHowTo: () => `설정 DB 복원: userdata/database/backups의 settings-*.db 파일을 userdata/database/settings.restore.db로 복사한 뒤 다시 시작. 기동 때 기존 settings.db를 backups에 남기고 교체함(settings.db에 바로 덮어쓰면 남은 -wal 파일과 섞여 깨질 수 있음, 같은 비밀 키여야 비밀값을 복호화할 수 있음)`,
-  /** 예전 기본값 그대로이던 AI 설정을 새 기본값으로 바꿨다. lineFormat: 줄 형식을, prompt: 판정 프롬프트를 바꿨다 */
-  aiDefaultsUpgraded: ({ lineFormat, prompt }: { lineFormat: boolean; prompt: boolean }) => `이전 기본값으로 남아 있던 AI 설정을 새 기본값으로 갱신: ${[lineFormat ? "줄 형식" : "", prompt ? "판정 프롬프트" : ""].filter(Boolean).join(", ")}`,
-  /** 옛 설정 파일이 config/에 남아 있다. files: 파일 이름(쉼표로 이음) */
-  legacyConfigFilesLeft: ({ files }: { files: string }) => `config/의 ${files}${josa(files, "은")} 이제 읽지 않음. 운영자 패널(자동재생, 상태 문구, AI 보조 탭)에서 다시 입력하고 이 파일들은 삭제하세요`,
-  legacyFullBackupsLeft: ({ dir }: { dir: string }) => `${dir}에 이전 백업 명령(pnpm run backup)으로 만든 전체 백업이 남아 있음. 평문 .env가 들어 있으니 필요 없으면 삭제 바람`,
   /** 파일 저장을 끌 때 파일에 남는 마지막 줄 */
   logFileOff: () => `운영 설정값에 따라 로그 파일 저장을 멈춤(이후 로그는 파일에 남지 않음)`,
   logFilePath: ({ file }: { file: string }) => `로그 파일 저장 경로: ${file}`,

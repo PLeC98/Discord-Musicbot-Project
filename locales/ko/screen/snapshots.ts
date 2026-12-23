@@ -17,8 +17,6 @@ const dbs: Record<SnapshotDb, { label: string; desc: string }> = {
   users: { label: "사용자 데이터", desc: "개인 언어, 개인 청취 기록 설정, 서버 순서와 폴더" },
   listening: { label: "청취 기록", desc: "서버 기록과 개인 기록. 이 시점 이후에 쌓인 기록은 사라져요" },
 };
-/** 묶음에 설정만 있는 스냅샷(사용자 데이터, 청취 기록을 함께 뜨기 전의 것) */
-const settingsOnly = "설정만";
 /** 마지막으로 뜬 사본이 검사를 통과하지 못했다. names: DB 이름(쉼표로 이음) */
 const checkFailed = (names: string) => `${names} 스냅샷이 검사를 통과하지 못했어요. 원본이 깨졌을 수 있으니 봇 로그를 확인해 주세요.`;
 /** 기동 때 깨져서 옮겨 둔 DB 파일 사본. names: 파일 이름(쉼표로 이음) */
@@ -36,4 +34,4 @@ const stagedDoneBody = "봇을 다시 시작하면 복원돼요.";
 const failed = "복원하지 못했어요.";
 const loadFailed = "스냅샷 목록을 불러오지 못했어요.";
 
-export { title, desc, descTip, empty, kinds, dbs, settingsOnly, checkFailed, brokenLeft, restore, confirmTitle, confirmBody, confirm, staged, unstage, stagedDone, stagedDoneBody, failed, loadFailed };
+export { title, desc, descTip, empty, kinds, dbs, checkFailed, brokenLeft, restore, confirmTitle, confirmBody, confirm, staged, unstage, stagedDone, stagedDoneBody, failed, loadFailed };

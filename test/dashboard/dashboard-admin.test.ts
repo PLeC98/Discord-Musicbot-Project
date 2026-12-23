@@ -922,11 +922,6 @@ test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   const range = await putDoc("ai", { provider: "off", batchSize: 99 });
   assert.equal(range.status, 400);
 
-  // 온도는 모델별 params 아래의 필드다. 맨 위에 남아 있으면 조용히 무시되므로 막는다
-  const moved = await putDoc("ai", { provider: "off", temperature: 0 });
-  assert.equal(moved.status, 400);
-  assert.match(detailsOf(moved.json), /params 아래에 모델별로/);
-
   // 모르는 프로바이더로 저장되면 조용히 안 돈다
   assert.equal((await putDoc("ai", { provider: "anthropic" })).status, 400);
 
@@ -939,11 +934,6 @@ test("AI 보조 설정: 켤 때만 주소, 모델을 따진다", async () => {
   const offSecret = await putDoc("ai", { enabled: false, provider: "openai", extra: "header::Authorization=Bearer sk-몰래" });
   assert.equal(offSecret.status, 400);
   assert.match(detailsOf(offSecret.json), /비밀 헤더/);
-
-  // 프롬프트는 다른 문서라 설정에 적으면 쓰이지 않으니 알려 준다
-  const wrongPlace = await putDoc("ai", { provider: "off", prompt: "여기 적으면 안 된다" });
-  assert.equal(wrongPlace.status, 400);
-  assert.match(detailsOf(wrongPlace.json), /AI 보조 탭의 프롬프트/);
 
   const saved = await putDoc<{ data: { promptNames: string[] } }>("ai", { provider: "openai", baseUrl: "http://127.0.0.1:11434/v1", model: "gemma3n:e2b", promptNames: ["기준", "목록"] });
   assert.equal(saved.status, 200);

@@ -16,7 +16,6 @@ import { rule } from "../rules/rule-problem.ts";
 import genresDefault from "./defaults/genres.ts";
 import statusDefault from "./defaults/status.ts";
 import aiDefault from "./defaults/ai.ts";
-import { upgradeDoc } from "./ai-upgrade.ts";
 
 const DOC_NAMES = ["genres", "status", "ai", "ai-prompt", "panel", "age-content"] as const;
 type DocName = (typeof DOC_NAMES)[number];
@@ -66,30 +65,21 @@ function docsChanged(names: readonly DocName[]) {
 
 const isDocName = (name: string): name is DocName => (DOC_NAMES as readonly string[]).includes(name);
 
-/**
- * 저장소를 붙이고 문서를 모두 읽어 올린다. 기동 때 settings.db를 연 뒤 한 번 호출한다.
- * 저장된 AI 문서가 예전 기본값 그대로면 지금 기본값으로 바꿔 저장한다(config/ai-upgrade). 바꾼 문서 이름을 반환한다
- */
-function attach(next: DocStore): DocName[] {
+/** 저장소를 붙이고 문서를 모두 읽어 올린다. 기동 때 settings.db를 연 뒤 한 번 호출한다 */
+function attach(next: DocStore): void {
   store = next;
   held.clear();
-  const upgraded: DocPut[] = [];
   for (const name of DOC_NAMES) {
     const got = next.read(name);
     held.set(name, got.data == null ? { data: DEFAULTS[name](), revision: got.revision } : got);
-    const up = got.data == null ? null : upgradeDoc(name, got.data);
-    if (up !== null) upgraded.push({ name, data: up });
   }
-  if (upgraded.length) putAll(upgraded);
-  return upgraded.map(({ name }) => name);
 }
 
 /** 붙인 저장소에서 다시 읽는다(불러오기가 DB를 직접 바꾼 뒤). 붙이지 않았으면 아무것도 안 한다 */
-function reload(): DocName[] {
-  if (!store) return [];
-  const upgraded = attach(store);
+function reload(): void {
+  if (!store) return;
+  attach(store);
   docsChanged(DOC_NAMES);
-  return upgraded;
 }
 
 function docOf(name: DocName): Doc {

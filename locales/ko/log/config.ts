@@ -94,7 +94,6 @@ const config = {
   genresReadFailed: ({ problems }: { problems: string }) => `자동재생 장르 설정 읽기 실패:\n${problems}`,
   /** 활동 문구 설정을 읽지 못했다. problems: 문제(줄마다 들여쓴 글, 줄바꿈으로 이음) */
   statusReadFailed: ({ problems }: { problems: string }) => `활동 문구 설정 읽기 실패:\n${problems}`,
-  aiKeysFileIgnored: () => `config/ai-keys.yaml은 이제 읽지 않음. 운영자 패널의 AI 보조 탭에서 키를 다시 입력하고 이 파일은 삭제하세요`,
   secretsUnavailable: () => `비밀 키가 없어 비밀값을 다룰 수 없음`,
   secretValueInvalid: ({ name }: { name: string }) => `비밀값 ${name}: 비어 있으면 안 되고 1MB 이하여야 함`,
   secretDecryptFailed: ({ name }: { name: string }) => `비밀값 ${name} 복호화 실패(저장된 행이 변경되었거나 손상됨). 대시보드에서 다시 입력하세요`,

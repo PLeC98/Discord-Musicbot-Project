@@ -256,20 +256,6 @@ test("등록 대상이 서버에서 전역(또는 다른 서버)으로 바뀌면
   assert.equal(putCalls.length, 1, "대상이 같으면 비우지 않는다");
 });
 
-test("대상을 적기 전의 해시 파일은 지문이 같은 기동에서 지금 대상을 채운다", async () => {
-  const { withConfig } = await import("../helpers/config.ts");
-  const hashPath = freshHashPath();
-  await withConfig({ discord: { guildId: "112233445566778899" } }, () => deployCommands({ hashPath, put, get }));
-  const { fingerprint } = JSON.parse(fs.readFileSync(hashPath, "utf8"));
-  fs.writeFileSync(hashPath, JSON.stringify({ fingerprint }));
-
-  putCalls = [];
-  const r = await withConfig({ discord: { guildId: "112233445566778899" } }, () => deployCommands({ hashPath, put, get }));
-  assert.ok(r.ok && r.skipped);
-  assert.equal(putCalls.length, 0);
-  assert.equal(JSON.parse(fs.readFileSync(hashPath, "utf8")).guildId, "112233445566778899");
-});
-
 test("서버에 등록할 때 남은 전역 명령은 지우지 않고 알린다(다른 서버가 그것으로 돈다)", async () => {
   const { withConfig } = await import("../helpers/config.ts");
   const sink = (await import("../../src/infra/log/sink.ts")).default;

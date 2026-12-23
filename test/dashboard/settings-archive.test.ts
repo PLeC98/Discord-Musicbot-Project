@@ -284,7 +284,7 @@ test("파비콘: 내보낸 슬롯, 기록으로 통째 되돌린다. 비어 있�
   );
 });
 
-test("파비콘: 빠지거나 망가진 이미지는 미리 보기가 표시하고 불러오지 않는다. 목록이 없는(예전 모양) 파일은 파비콘이 없는 것으로 본다", async () => {
+test("파비콘: 빠지거나 망가진 이미지는 미리 보기가 표시하고 불러오지 않는다. index.json이 없는 파일은 파비콘이 없는 것으로 본다", async () => {
   await appearance.addFavicon(32, await square(32));
   const file = await exported("favicon");
   const missing = await zipped(unzip(file).filter((one) => !one.name.endsWith(".reserve.png")));
@@ -296,20 +296,6 @@ test("파비콘: 빠지거나 망가진 이미지는 미리 보기가 표시하�
 
   const old = await zipped([...unzip(await rewrite(file, (json) => (json.favicons = ["32.png"]))).filter((one) => !one.name.startsWith("favicon/")), { name: "favicon/32.png", data: await square(32) }]);
   assert.equal(rowsOf((await preview(old)).json).favicon.inFile, false);
-});
-
-test("예전에 봇 설정과 함께 내보낸 파비콘도 불러온다", async () => {
-  await appearance.addFavicon(32, await square(32));
-  const favicons = unzip(await exported("favicon")).filter((one) => one.name.startsWith("favicon/"));
-  const names = favicons.map((one) => one.name.slice("favicon/".length));
-  const old = await zipped([...unzip(await rewrite(await exported("settings"), (json) => (json.favicons = names))), ...favicons]);
-  appearance.removeFavicon(32, appearance.faviconSlots(false).slots.find((one) => one.size === 32)!.current!);
-
-  const { json } = await preview(old);
-  assert.equal(json.kind, "settings");
-  assert.deepEqual([rowsOf(json).favicon.inFile, rowsOf(json).favicon.same], [true, false]);
-  assert.equal((await send("import?items=favicon", old)).status, 200);
-  assert.deepEqual(currents(), [32]);
 });
 
 test("올린 파일: 불러오면 삭제하고(같은 티켓으로 다시 못 쓴다), 검사에 걸리면 두고, 닫으면 삭제한다. 못 읽은 파일은 남기지 않는다", async () => {

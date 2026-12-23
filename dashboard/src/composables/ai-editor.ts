@@ -189,7 +189,7 @@ function providerView(s: State) {
   const providerOptions = computed<Option[]>(() => [...ungrouped.value.filter((one) => one.value !== "off").map((one) => ({ value: one.value, label: one.label })), ...grouped.value.flatMap((g) => g.items.map((one) => ({ value: one.value, label: one.label, group: g.name })))]);
   // 프로바이더를 선택했는지(모델 말고 나머지 필드를 쓸 수 있는지). 실제로 켜졌는지는 aiOn
   const on = computed(() => !!draft.value.provider && draft.value.provider !== "off");
-  // 켜고 끄기 스위치. 파일에 enabled가 없으면 provider로 판단한다(옛 파일: off면 꺼짐)
+  // 켜고 끄는 스위치. 저장된 설정에 enabled가 없으면 봇과 마찬가지로 provider로 판단한다(off면 꺼짐)
   const aiOn = computed({
     get: () => draft.value.enabled ?? on.value,
     set: (v: boolean) => (draft.value.enabled = v),
@@ -213,7 +213,7 @@ function providerView(s: State) {
   // 붙여넣기 전에 알려 준다. 엉뚱한 것을 저장해 두고 나중에 401만 보는 것보다 낫다
   const looksLikeAccount = computed(() => {
     const textValue = keyInput.value.trim();
-    if (!textValue.startsWith("{")) return true; // 경로로 적는 옛 방식도 받는다
+    if (!textValue) return true;
     try {
       const one = JSON.parse(textValue);
       return !!(one?.client_email && one?.private_key);
@@ -517,7 +517,6 @@ function exchange(s: State, cleanParams: Ref<Record<string, Record<string, unkno
     rememberModel(draft.value.provider, draft.value.model);
     inner.picking = draft.value.model || "";
     params.value = { ...(allParams.value[inner.picking] || {}) };
-    // list의 옛 필드(길이를 모르는 후보)는 읽지 않아 저장하면 빠진다. 길이 표시는 줄 형식 안의 {{#if-exist}}가 정한다
     listCfg.value = { lineFormat: String((list as Partial<ListCfg> | undefined)?.lineFormat ?? "") };
     inner.names = Array.isArray(promptNames) ? promptNames.map(String) : [];
     sections.value.forEach((one, i) => (one.name = inner.names[i] || ""));

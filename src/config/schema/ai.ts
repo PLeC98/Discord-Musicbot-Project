@@ -34,9 +34,6 @@ const between = (key: string, min: number, max: number) =>
     coded("ai-between", { key, min, max }),
   );
 
-// 옛 필드. 남아 있으면 조용히 무시되므로 알린다
-const gone = (message: string) => present(() => false, message);
-
 const list = z
   .object(
     {
@@ -58,8 +55,6 @@ const aiFile = z.preprocess(
       provider: present((v) => typeof v === "string" && PROVIDERS.includes(v), coded("ai-provider", { providers: PROVIDERS.join(", ") })),
       // 끄면 고른 프로바이더, 모델은 그대로 두고 호출하지만 않는다. 없으면 provider가 off인지로 판단한다
       enabled: present((v) => typeof v === "boolean", "ai-enabled"),
-      // 온도도 모델이 받는 필드 하나라 params 아래에 모델별로 둔다
-      temperature: gone("ai-temperature"),
       timeoutMs: between("timeoutMs", AI_TIMEOUT_RANGE.min, AI_TIMEOUT_RANGE.max),
       batchSize: between("batchSize", 1, 50),
       // 글자 "false"는 참으로 읽힌다. 참, 거짓으로만 받는다
@@ -77,7 +72,6 @@ const aiFile = z.preprocess(
         .string({ error: "ai-extra-text" })
         .refine((v) => !setsSecretHeader(v), "ai-secret-header")
         .nullish(),
-      prompt: gone("ai-prompt-field"),
       project: z.string({ error: "ai-project" }).nullish(),
       location: z
         .string({ error: "ai-location-text" })

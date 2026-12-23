@@ -89,17 +89,9 @@ function sweep() {
   if (left.length) log.info(L.youtube.leftoverCookieFilesRemoved({ count: left.length }));
 }
 
-/** 옛 쿠키 파일(config/cookies.txt)이 남아 있으면 기동 시 한 줄. 읽지도 삭제하지도 않는다 */
-function warnLegacyFile(configDir = PROJECT.config) {
-  const file = path.join(configDir, "cookies.txt");
-  if (fs.existsSync(file) && fs.statSync(file).size > 0) {
-    log.warn(L.youtube.cookiesFileIgnored());
-  }
-}
-
 // 테스트: 파일을 둘 경로를 바꾼다
 function _setDir(next: string) {
   dir = next;
 }
 
-export { save, ready, checkout, release, sweep, warnLegacyFile, JAR, _setDir };
+export { save, ready, checkout, release, sweep, JAR, _setDir };

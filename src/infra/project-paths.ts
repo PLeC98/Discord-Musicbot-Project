@@ -21,8 +21,6 @@ const PROJECT = {
   secretKey: path.join(USER_DATA, "secret.key"),
   /** 첫 설정에서 넣은 토큰, 시크릿, 대시보드 주소(infra/connection-file). 비밀 키로 잠겨 있다 */
   connection: path.join(USER_DATA, "connection.dat"),
-  /** 옛 설정 파일(YAML, 쿠키)이 남아 있는지만 본다. 지금은 읽지 않는다 */
-  config: path.join(ROOT, "config"),
   /** 저장소에 함께 담는 데이터, 고지 */
   data: path.join(ROOT, "data"),
   /** DB, 실행 기록 */
@@ -41,12 +39,8 @@ const PROJECT = {
   ytdlp: path.join(VENDOR, "yt-dlp"),
   /** ffmpeg 빌드 폴더와 기록(media/ffmpeg/state) */
   ffmpeg: path.join(VENDOR, "ffmpeg"),
-  /** 예전 설치 위치(옛 ffmpeg 실행 파일, yt-dlp 폴더). 쓰지 않고, 초기화 카드의 외부 프로그램 이전 버전 삭제가 삭제한다(dashboard/old-tools) */
-  legacyBin: path.join(VENDOR, "bin"),
   /** POToken 공급자 체크아웃 */
   bgutil: path.join(VENDOR, "bgutil"),
-  /** 예전 POToken 공급자 체크아웃 자리. 쓰지 않는다(옮기지 않고 vendor/bgutil에 다시 받는다) */
-  legacyBgutil: path.join(VENDOR, "bgutil-ytdlp-pot-provider"),
   /** 대시보드 화면 빌드 결과 */
   dashboardDist: path.join(ROOT, "dashboard", "dist"),
 } as const;

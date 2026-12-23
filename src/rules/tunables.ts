@@ -122,8 +122,6 @@ const TUNABLES: readonly Tunable[] = [
 /** 그룹을 둘 운영자 패널 탭(id). 화면은 탭마다 그 그룹만 그린다 */
 type TunableTab = "settings" | "playback" | "appearance" | "age" | "update" | "ai";
 const GROUP_TAB: Readonly<Record<TunableGroup, TunableTab>> = { operators: "settings", language: "settings", links: "settings", logs: "settings", queue: "playback", look: "appearance", ytdlp: "update", bgutil: "update", cache: "playback", youtube: "playback", sponsorblock: "playback", ageyoutube: "age", stream: "playback", geoip: "settings", dashboard: "settings", ailog: "ai" };
-/** 제거된 운영 설정값. 예전 설정 내보내기 파일에 남아 있어도 모르는 이름이라고 거부하지 않고 무시한다 */
-const RETIRED_TUNABLES: ReadonlySet<string> = new Set(["TEST_LANGUAGE_ENABLED"]);
 const groupsIn = (tab: TunableTab) => TUNABLE_GROUPS.filter((group) => GROUP_TAB[group] === tab);
 
 const TUNABLE_KEYS: ReadonlySet<string> = new Set(TUNABLES.map((one) => one.key));
@@ -152,5 +150,5 @@ function tunable(key: string): Tunable {
 /** 대시보드의 응답. values: 저장한 값(비운 필드는 없다 = 기본값), revision: 저장 번호, pending: 저장했지만 다시 시작해야 적용되는 이름 */
 type TunablesView = { values: Record<string, string>; revision: number; pending: string[] };
 
-export { TUNABLES, TUNABLE_GROUPS, GROUP_TAB, TUNABLE_KEYS, RETIRED_TUNABLES, RESTART_KEYS, CARD_KEYS, OWN_CARD_GROUPS, groupsIn, tunable, tunableValue };
+export { TUNABLES, TUNABLE_GROUPS, GROUP_TAB, TUNABLE_KEYS, RESTART_KEYS, CARD_KEYS, OWN_CARD_GROUPS, groupsIn, tunable, tunableValue };
 export type { TunableBox, Tunable, TunableGroup, TunableKind, TunableTab, TunablesView };

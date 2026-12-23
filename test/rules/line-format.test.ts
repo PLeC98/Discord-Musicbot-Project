@@ -48,15 +48,13 @@ test("길이 형식: h 시간, m 전체 분, mm 남은 분, s 전체 초, ss 남
   assert.equal(formatDuration(Number.NaN, "m"), "");
 });
 
-test("옛 한글 이름은 새 이름을 알려 주고, 모르는 이름은 그대로 남긴다", () => {
-  const { nodes, problems } = parseFormat("{{번호}}. {{길이분}}분 {{titel}} {{제목}}", LINE_NAMES);
+test("모르는 이름은 위치와 함께 알리고, 그릴 때는 적힌 그대로 남긴다", () => {
+  const { nodes, problems } = parseFormat("{{index}}. {{titel}} {{title}}", LINE_NAMES);
   assert.deepEqual(
-    problems.map((one) => logRuleLine(one.rule)),
-    ["이름이 바뀌었어요: {{번호}} → {{index}}", "이름이 바뀌었어요: {{길이분}} → {{duration::m}}", "모르는 이름이에요({{titel}}). 쓸 수 있는 것: {{index}}, {{genre}}, {{title}}, {{duration}}", "이름이 바뀌었어요: {{제목}} → {{title}}"],
+    problems.map((one) => [one.at, logRuleLine(one.rule)]),
+    [[11, "모르는 이름이에요({{titel}}). 쓸 수 있는 것: {{index}}, {{genre}}, {{title}}, {{duration}}"]],
   );
-  assert.equal(problems[0].at, 0);
-  assert.equal(problems[1].at, 8);
-  assert.equal(renderNodes(nodes, line(60)), "{{번호}}. {{길이분}}분 {{titel}} {{제목}}", "고치기 전까지는 보이게 둔다");
+  assert.match(renderNodes(nodes, line(60)), /\{\{titel\}\}/);
 });
 
 test("블록 문제는 위치와 함께: 닫히지 않음, 짝 없는 닫기, else 둘, 모르는 블록, 볼 값 없음", () => {
@@ -74,9 +72,12 @@ test("블록 문제는 위치와 함께: 닫히지 않음, 짝 없는 닫기, el
 });
 
 test("겹친 값 안의 문제 위치도 원래 글 기준", () => {
-  const { problems } = parseFormat("ab {{#if-exist {{길이초}}}}x{{/}}", LINE_NAMES);
-  assert.deepEqual(problems, [{ at: 15, end: 22, rule: { code: "format-renamed", params: { name: "길이초", now: "{{duration::s}}" } } }], "end는 그 태그 끝");
-  assert.equal(logRuleLine(problems[0]!.rule), "이름이 바뀌었어요: {{길이초}} → {{duration::s}}");
+  const { problems } = parseFormat("ab {{#if-exist {{seconds}}}}x{{/}}", LINE_NAMES);
+  assert.deepEqual(
+    problems.map(({ at, end, rule }) => [at, end, rule.code]),
+    [[15, 26, "format-unknown-name"]],
+    "end는 그 태그 끝",
+  );
 });
 
 test("이름이 어딘가에 있는가(필수 이름, 목록 위치 검사)", () => {

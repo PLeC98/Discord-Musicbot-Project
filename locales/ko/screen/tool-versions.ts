@@ -7,8 +7,8 @@ import type { OldTool, OldToolKept } from "../../../src/dashboard/contract/old-t
 import { josa } from "../../../src/infra/josa.ts";
 
 const title = "외부 프로그램 이전 버전";
-const name: Record<OldTool, string> = { ytdlp: "yt-dlp", ffmpeg: "ffmpeg", bgutil: "bgutil", legacy: "예전 설치 위치" };
-/** 줄의 값. versions: yt-dlp 태그, ffmpeg 빌드 날짜, bgutil 태그(예전 설치 위치는 비었다) */
+const name: Record<OldTool, string> = { ytdlp: "yt-dlp", ffmpeg: "ffmpeg", bgutil: "bgutil" };
+/** 줄의 값. versions: yt-dlp 태그, ffmpeg 빌드 날짜, bgutil 태그 */
 const line = (versions: string[], size: string) => (versions.length ? `${versions.join(", ")} (${size})` : size);
 const nothing = "삭제할 이전 버전이 없어요.";
 const removeAll = "모두 삭제";
@@ -24,7 +24,6 @@ const kept: Record<OldToolKept, string> = {
   starting: "봇이 아직 시작하는 중이라 남겨요.",
   broken: "설치 기록을 읽지 못해서 남겨요.",
   "only-build": "설치된 빌드가 하나뿐이라 남겨요.",
-  link: "심볼릭 링크나 정션으로 연결된 폴더라 남겨요.",
   busy: "다른 프로그램이 폴더를 쓰고 있어서 남겨요. 잠시 뒤에 다시 시도해 주세요.",
   failed: "일부를 삭제하지 못했어요.",
 };

@@ -37,7 +37,6 @@ const DATA_FILES: Readonly<Record<string, string>> = {
   "src/sources/youtube/match.ts": "제목 맞추기 표",
   "src/config/defaults/genres.ts": "운영자가 수정하는 기본 장르 문서",
   "src/config/defaults/status.ts": "운영자가 수정하는 기본 활동 문구 문서",
-  "src/config/legacy-ai-defaults.ts": "비교에만 쓰는 이전 AI 기본값",
   "src/autoplay/assist/sample.ts": "모델에 보내는 예시 곡(화면에도 보낸 값을 그대로 보여 준다)",
 };
 const DATA_DECLARATIONS: Readonly<Record<string, readonly string[]>> = {

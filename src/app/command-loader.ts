@@ -83,7 +83,7 @@ function deployFingerprint(scope: string, guildId: string | null, commands: unkn
   return crypto.createHash("sha256").update(src).digest("hex");
 }
 
-/** 마지막 배포 기록. guildId는 등록한 서버(전역이면 null, 대상을 적기 전의 파일이면 undefined) */
+/** 마지막 배포 기록. guildId는 등록한 서버(전역이면 null, 기록이 없거나 읽지 못했으면 undefined) */
 type Deployed = { fingerprint: string | null; guildId: string | null | undefined };
 
 // 읽지 못하면 재배포한다(안전한 쪽). 파일이 없는 것은 첫 배포라 남기지 않는다
@@ -128,8 +128,6 @@ async function deployCommands({ force = false, hashPath = HASH_PATH, put = putCo
 
   const before = readDeployed(hashPath);
   if (!force && before.fingerprint === fingerprint) {
-    // 지문이 같으면 지금 대상에 등록돼 있다. 대상을 적기 전의 파일이면 대상을 채워 둔다(나중에 대상을 바꾸면 옛 서버를 비우게)
-    if (before.guildId === undefined) writeDeployed(hashPath, fingerprint, guildId);
     try {
       rememberCommandIds(await get(route), guildId);
     } catch (error) {

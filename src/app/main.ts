@@ -26,7 +26,6 @@ import { onTunablesChanged } from "../config/tunables-changed.ts";
 import { applyLogLevels } from "./log-levels.ts";
 import { openLogFiles, type LogFiles } from "./log-files.ts";
 import fs from "fs";
-import * as aiKeys from "../store/ai-keys.ts";
 import * as cookieJar from "../store/cookie-jar.ts";
 import { logResolved as logResolvedFfmpeg, ffmpegPath, capabilities as ffmpegCapabilities, settleRejected as settleRejectedFfmpeg } from "../media/ffmpeg/path.ts";
 import { measureQueue } from "../media/loudness-measure.ts";
@@ -258,28 +257,14 @@ async function openSettings(boot: Boot): Promise<boolean> {
   // 로그 스트림의 하트비트는 로그 계층이라 알림을 직접 듣지 않는다(설정 알림이 로그를 호출한다)
   onTunablesChanged(() => logSink.syncHeartbeat(config.dashboard.sse.heartbeatMs));
   // 장르, 상태 문구, AI 설정, 프롬프트. 설정 계층이 메모리에 들고, 저장할 때 settings.db에 쓴다
-  // 예전 기본값 그대로인 AI 줄 형식, 프롬프트는 지금 기본값(영어)으로 바꿔 둔다(config/ai-upgrade)
-  const upgraded = documents.attach(settingsDocs);
-  if (upgraded.length) log.info(L.core.aiDefaultsUpgraded({ lineFormat: upgraded.includes("ai"), prompt: upgraded.includes("ai-prompt") }));
+  documents.attach(settingsDocs);
   // 복원한 설정이 AI를 켜 두었는데 이 폴더에 받은 모델 정보가 없을 수 있다(스냅샷은 모델 정보를 담지 않는다)
   if (restored) fetchIfMissing();
-  warnLegacyConfigFiles();
   serviceKeys.load();
   staySeats.load();
-  aiKeys.warnLegacyFile();
   // 쿠키는 실행마다 파일로 복호화했다가 삭제한다. 비정상 종료로 남은 것을 치운다
   cookieJar.sweep();
-  cookieJar.warnLegacyFile();
   return true;
-}
-
-// 옛 설정 파일(config/*.yaml, ai-prompt.chatml)이 남아 있으면 알린다. 보며 옮길 수 있게 읽지도 삭제하지도 않는다
-function warnLegacyConfigFiles() {
-  const left = ["genres.yaml", "status.yaml", "ai.yaml", "ai-prompt.chatml"].filter((name) => fs.existsSync(path.join(PROJECT.config, name)));
-  if (left.length) log.warn(L.core.legacyConfigFilesLeft({ files: left.join(", ") }));
-  // 이전 백업 명령(pnpm run backup)이 남긴 ZIP에는 .env가 평문으로 들어 있다. 읽거나 지우지 않고 알리기만 한다(봇 전체 초기화 때는 지운다)
-  const fullBackups = path.join(PROJECT.database, "full-backups");
-  if (fs.existsSync(fullBackups) && fs.readdirSync(fullBackups).length) log.warn(L.core.legacyFullBackupsLeft({ dir: fullBackups }));
 }
 
 // 로그 레벨과 파일. 이보다 앞선 레코드(config 경고 등)는 sink가 모아뒀다가 파일에 재생한다.

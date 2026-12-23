@@ -93,11 +93,10 @@ const chosen = computed(() => SNAPSHOT_DBS.filter((db) => picked[db] && asking.v
 const namesOf = (dbs: readonly SnapshotDb[]) => dbs.map((db) => T.dbs[db].label).join(", ");
 const failedChecks = computed(() => namesOf((view.value?.checks ?? []).filter((one) => !one.ok).map((one) => one.db)));
 
-// 종류, 묶음 크기, 설정만 있는 옛 스냅샷이면 그 표시
+// 종류, 묶음 크기
 function rowInfo(row: SnapshotSet) {
   const total = Object.values(row.bytes).reduce((sum, n) => sum + n, 0);
-  const only = Object.keys(row.bytes).length === 1 && row.bytes.settings !== undefined;
-  return [T.kinds[row.kind], formatBytes(total), ...(only ? [T.settingsOnly] : [])].join(" · ");
+  return [T.kinds[row.kind], formatBytes(total)].join(" · ");
 }
 
 // 로그인한 지 오래됐으면 로그인 창을 먼저(그만두면 확인 창을 열지 않는다)

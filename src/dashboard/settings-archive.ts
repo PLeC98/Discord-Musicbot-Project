@@ -58,7 +58,7 @@ type ArchiveJson = {
   /** settings만 */
   tunables?: Record<string, string>;
   documents?: Partial<Record<DocItem, unknown>>;
-  /** favicon만(옛 형식 파일은 settings에도). 함께 담은 파비콘 파일 이름(favicon/ 아래). index.json이 없으면 파비콘이 없는 파일로 본다 */
+  /** favicon만. 함께 담은 파비콘 파일 이름(favicon/ 아래). index.json이 없으면 파비콘이 없는 파일로 본다 */
   favicons?: string[];
 };
 
@@ -243,13 +243,12 @@ async function rowFor(item: ArchiveItem, parsed: Parsed, aiDoc: unknown, keepSco
 
 /** 파일의 종류(모르는 종류는 봇 설정만으로 본다) */
 const kindOf = (json: Partial<ArchiveJson>): ArchiveKind => ARCHIVE_KINDS.find((kind) => kind === json.kind) ?? "settings";
-/** 그 종류의 항목(옛 형식 파일처럼 봇 설정과 함께 담긴 파비콘이 있으면 그것도) */
+/** 그 종류의 파일에 담는 항목 */
 function itemsOf(parsed: Parsed): ArchiveItem[] {
   const kind = kindOf(parsed.json);
   if (kind === "audio-cache") return [...audioArchive.AUDIO_ITEMS];
   if (kind === "favicon" || kind === "login-background") return [kind];
-  const items = ARCHIVE_ITEMS.filter((item) => !FILE_ITEMS.includes(item));
-  return hasFavicons(parsed) ? [...items, "favicon"] : items;
+  return ARCHIVE_ITEMS.filter((item) => !FILE_ITEMS.includes(item));
 }
 
 /** 파일을 읽어 항목마다 지금과 같은지, 검사 문제, 바깥으로 나가는 값의 변화를 본다. 아무것도 바꾸지 않는다. keepScope: 불러오는 사람이 앱 소유자가 아니다 */

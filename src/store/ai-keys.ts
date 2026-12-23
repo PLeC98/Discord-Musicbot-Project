@@ -4,14 +4,8 @@
 // AI 보조의 키(프로바이더마다 하나. 버텍스는 서비스 계정 JSON). 비밀 표(store/secrets)에 암호화해 둔다.
 // 키는 저장할 때의 주소(binding: 그 프로바이더가 요청을 보내는 곳)에 묶인다. 주소가 바뀌면 키를 내주지 않는다(다시 입력해야 한다).
 
-import fs from "fs";
-import path from "path";
-import logger from "../infra/log/logger.ts";
-const log = logger.child({ category: "config" });
-import { PROJECT } from "../infra/project-paths.ts";
 import * as secrets from "./secrets.ts";
 import type { AiKeyState } from "../rules/service-keys.ts";
-import { L } from "../infra/log/text.ts";
 
 const nameOf = (provider: string) => `ai.${provider}`;
 
@@ -51,12 +45,4 @@ function allValues(providers: readonly string[]) {
   return out;
 }
 
-/** 옛 키 파일(config/ai-keys.yaml)이 남아 있으면 기동 시 한 줄. 읽지도 삭제하지도 않는다 */
-function warnLegacyFile(dir = PROJECT.config) {
-  const file = path.join(dir, "ai-keys.yaml");
-  if (fs.existsSync(file) && fs.statSync(file).size > 0) {
-    log.warn(L.config.aiKeysFileIgnored());
-  }
-}
-
-export { put, remove, read, stateOf, allValues, warnLegacyFile };
+export { put, remove, read, stateOf, allValues };

@@ -90,7 +90,6 @@ const RULE_CODES = [
   "ai-list-shape",
   "ai-provider",
   "ai-enabled",
-  "ai-temperature",
   "ai-skip-confident",
   "ai-total-timeout",
   "ai-retry-timeouts",
@@ -100,7 +99,6 @@ const RULE_CODES = [
   "ai-extra-no-value",
   "ai-extra-bad-name",
   "ai-extra-bad-json",
-  "ai-prompt-field",
   "ai-project",
   "ai-location-text",
   "ai-location",
@@ -129,7 +127,6 @@ const RULE_CODES = [
   "format-block-test",
   "format-stray-else",
   "format-double-else",
-  "format-renamed",
   "format-unknown-name",
   "format-no-arg",
   // 설정 불러오기(dashboard/settings-archive, login-background/archive, audio-cache-archive)
