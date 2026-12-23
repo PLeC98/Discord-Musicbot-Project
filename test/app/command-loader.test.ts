@@ -132,6 +132,13 @@ test("명령 목록의 명령 전부가 유효한 정의(name/description)다", 
   }
 });
 
+test("전역으로 등록할 때만 서버 설치 전용으로 정한다(서버 명령에는 디스코드가 이 값을 받지 않는다)", async () => {
+  const { withConfig } = await import("../helpers/config.ts");
+  const typesOf = (guildId: string) => withConfig({ discord: { guildId } }, () => definitions().map((c) => c.integration_types));
+  assert.ok(typesOf("").every((types) => types?.length === 1 && types[0] === 0));
+  assert.ok(typesOf("123456789012345678").every((types) => types === undefined));
+});
+
 test("배포용 정의는 켜진 명령이다(언어가 하나뿐이면 /language는 꺼진다)", () => {
   assert.deepEqual(
     commands.map((c) => c.name),

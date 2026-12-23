@@ -25,7 +25,7 @@ import { isTerminal } from "../terminal.ts";
 import type { Known, Settled } from "./draft.ts";
 import { foundOf, judge, knownBesidesToken, usedBefore } from "./judge.ts";
 import { SILENT } from "./report.ts";
-import { atTerminal, draftOf, finish, REAL, runSetup, settleHere, type Scene, type SetupIo } from "./run.ts";
+import { atTerminal, draftOf, finish, keepToServers, REAL, runSetup, settleHere, type Scene, type SetupIo } from "./run.ts";
 import { lockedLeft, makeKey, saveChoices, saveConnection } from "./save.ts";
 
 const log = logger.child({ category: "config" });
@@ -132,6 +132,7 @@ async function change(scene: Scene, found: FoundApp | null, io: CommandIo): Prom
   let settled: Settled | null = null;
   while (!settled) settled = await settleHere(scene, draft, config.dashboard.port);
   await finish(scene, { settled, report: SILENT }, { starts: false, save: (value) => save(value, io.files, false) });
+  if (item === "bot") await keepToServers(settled, io);
   return true;
 }
 

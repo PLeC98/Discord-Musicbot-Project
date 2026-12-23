@@ -3,6 +3,7 @@
 
 // 첫 설정(app/setup)의 테스트가 쓰는 가짜 디스코드와 터미널. 토큰은 "<앱>.<아무 글자>", 시크릿은 "<앱>-<아무 글자>"가 맞는 값이다
 
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -48,7 +49,7 @@ export function checksOf(): Checks {
   };
 }
 
-/** 묻는 줄마다 다음 답을 넣는 가짜 터미널과 바깥 경계. opened: 브라우저로 연 주소 */
+/** 묻는 줄마다 다음 답을 넣는 가짜 터미널과 바깥 경계. opened: 브라우저로 연 주소. 앱 설정을 바꾸는 요청은 테스트가 io.rest를 바꿔 받는다 */
 export function fakeSetupIo(keys: string[], onOpen: (url: string) => void = () => undefined) {
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => stdin });
   const stdout = Object.assign(new PassThrough(), { isTTY: true, columns: 80 });
@@ -60,6 +61,6 @@ export function fakeSetupIo(keys: string[], onOpen: (url: string) => void = () =
   });
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), "setup-run-"));
   const opened: string[] = [];
-  const io = { proc: { stdin, stdout }, env: { DISPLAY: ":0" }, checks: checksOf(), dist, tunnel: { available: () => false, dir: path.join(dist, "program") }, openBrowser: (url: string) => (opened.push(url), onOpen(url)) } as unknown as SetupIo;
+  const io = { proc: { stdin, stdout }, env: { DISPLAY: ":0" }, checks: checksOf(), rest: () => assert.fail("앱 설정을 바꾸지 않는다"), dist, tunnel: { available: () => false, dir: path.join(dist, "program") }, openBrowser: (url: string) => (opened.push(url), onOpen(url)) } as unknown as SetupIo;
   return { io, stdin, opened, printed: () => stripVTControlCharacters(printed), clean: () => fs.rmSync(dist, { recursive: true, force: true }) };
 }

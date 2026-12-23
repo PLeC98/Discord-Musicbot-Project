@@ -4,7 +4,7 @@
 import type { HelpEntry } from "../ui/help-lines.ts";
 import { rule, type RuleProblem } from "../rules/rule-problem.ts";
 import { ruleLogText } from "../rules/text/index.ts";
-import { REST, RESTJSONErrorCodes, Routes, type AutocompleteInteraction, type ChatInputCommandInteraction, type RESTPostAPIApplicationCommandsJSONBody, type RESTPutAPIApplicationCommandsResult } from "discord.js";
+import { ApplicationIntegrationType, REST, RESTJSONErrorCodes, Routes, type AutocompleteInteraction, type ChatInputCommandInteraction, type RESTPostAPIApplicationCommandsJSONBody, type RESTPutAPIApplicationCommandsResult } from "discord.js";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
@@ -54,9 +54,13 @@ function enabledCommands() {
   return COMMANDS.filter((command) => command.enabled?.() ?? true);
 }
 
-/** 배포용 JSON. 본 문구는 봇 기본 언어(C)이고 다른 언어는 지역화 키에 단다 */
+/**
+ * 배포용 JSON. 본 문구는 봇 기본 언어(C)이고 다른 언어는 지역화 키에 단다.
+ * 앱의 사용자 설치가 켜져 있어도 개인 계정에는 명령이 나오지 않게 서버 설치에만 등록한다(디스코드는 전역 명령에서만 이 값을 받는다)
+ */
 function definitions(C: CommandsText = textFor(botLanguage()).commands) {
-  return enabledCommands().map((command) => localizeCommand(command.data(C).toJSON()));
+  const contexts = config.discord.guildId ? {} : { integration_types: [ApplicationIntegrationType.GuildInstall] };
+  return enabledCommands().map((command) => ({ ...localizeCommand(command.data(C).toJSON()), ...contexts }));
 }
 
 /**

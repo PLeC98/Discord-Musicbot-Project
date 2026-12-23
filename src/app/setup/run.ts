@@ -8,12 +8,16 @@ import fs from "node:fs/promises";
 import config from "../../config/index.ts";
 import { DEFAULT_DASHBOARD_PORT, isPreset } from "../../config/connection.ts";
 import { inContainer } from "../../dashboard/bind-plan.ts";
-import { checkAddress, checkSecret, checkToken, enableIntents } from "../../dashboard/connection-checks.ts";
+import { checkAddress, checkSecret, checkToken, enableIntents, restOf } from "../../dashboard/connection-checks.ts";
 import type { LanguageChoice } from "../../dashboard/contract/setup.ts";
 import { findTlsFiles } from "../../dashboard/tls-files.ts";
+import { disableUserInstall } from "../../dashboard/user-install.ts";
 import { LOG_LANGUAGES } from "../../infra/log/language.ts";
+import logger from "../../infra/log/logger.ts";
 import logSink from "../../infra/log/sink.ts";
+import { L } from "../../infra/log/text.ts";
 import { PROJECT } from "../../infra/project-paths.ts";
+import { messageOf } from "../../rules/error-kind.ts";
 import { availableLanguages, infoOf, isAvailable, logLanguage, type Language } from "../../rules/languages.ts";
 import { errorText } from "../../rules/text/index.ts";
 import { textFor } from "../../ui/text/index.ts";
@@ -28,9 +32,11 @@ import type { SetupText } from "./terminal-draw.ts";
 import { Cancelled, terminalUi, type Ui } from "./terminal-ui.ts";
 import { openTunnel, REAL_TUNNEL, type OpenTunnel, type TunnelIo } from "./tunnel.ts";
 
+const log = logger.child({ category: "config" });
+
 /** 바깥 경계. 테스트는 가짜를 넘긴다 */
-type SetupIo = { proc: Parameters<typeof terminalUi>[0]; env: NodeJS.ProcessEnv; openBrowser(url: string): void; checks: Checks; dist: string; tunnel: TunnelIo };
-const REAL: SetupIo = { proc: process, env: process.env, openBrowser, checks: discordChecks(), dist: PROJECT.dashboardDist, tunnel: REAL_TUNNEL };
+type SetupIo = { proc: Parameters<typeof terminalUi>[0]; env: NodeJS.ProcessEnv; openBrowser(url: string): void; checks: Checks; rest: typeof restOf; dist: string; tunnel: TunnelIo };
+const REAL: SetupIo = { proc: process, env: process.env, openBrowser, checks: discordChecks(), rest: restOf, dist: PROJECT.dashboardDist, tunnel: REAL_TUNNEL };
 /** 터널을 열어 두는 상한(ms) */
 const TUNNEL_MS = 30 * 60_000;
 
@@ -231,6 +237,17 @@ async function finish({ ui, T }: Scene, { settled, report }: SetupDone, { starts
   ui.end(starts ? T.saved.starts : T.saved.only, ["green", "bold"]);
 }
 
+/** 새로 설정한 앱의 사용자 설치를 끈다. 끄지 못해도 봇은 켜진다 */
+async function keepToServers({ token, found }: Settled, io: Pick<SetupIo, "rest">): Promise<void> {
+  try {
+    const result = await disableUserInstall(io.rest(token), found.raw);
+    if (result === "off") log.info(L.config.userInstallOff());
+    else if (result === "kept") log.warn(L.config.userInstallKept({ error: null }));
+  } catch (error) {
+    log.warn(L.config.userInstallKept({ error: messageOf(error) }));
+  }
+}
+
 /** 물어서 정하고 저장한다. 취소했으면 저장하지 않고 null */
 const runSetup = ({ why, known, starts, screen, save }: SetupJob, io: SetupIo = REAL): Promise<SetupDone | null> =>
   atTerminal(io, async (scene) => {
@@ -244,8 +261,9 @@ const runSetup = ({ why, known, starts, screen, save }: SetupJob, io: SetupIo = 
     if (!ready) ui.note(T.screen.notBuilt);
     const done = await settle(scene, { draft: draftOf(scene, known, io), screen: ready, starts, io });
     await finish(scene, done, { starts, save });
+    await keepToServers(done.settled, io);
     return done;
   });
 
-export { runSetup, atTerminal, draftOf, settleHere, finish, REAL };
+export { runSetup, atTerminal, draftOf, settleHere, finish, keepToServers, REAL };
 export type { Scene, SetupIo, SetupDone };

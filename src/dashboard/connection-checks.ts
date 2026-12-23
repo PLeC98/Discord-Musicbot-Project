@@ -160,5 +160,5 @@ async function checkAddress(raw: string, port: number | null, place: Place, { li
   return address;
 }
 
-export { checkToken, enableIntents, checkSecret, checkAddress, readAddress, foundApp, redirectState, refused };
+export { restOf, checkToken, enableIntents, checkSecret, checkAddress, readAddress, foundApp, redirectState, refused };
 export type { FoundApp, Place };
