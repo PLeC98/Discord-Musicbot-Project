@@ -11,11 +11,10 @@
       <!-- 비공개 세션 중이면 프로필 이미지 오른쪽 아래에 가면 표시 -->
       <span v-if="incognitoUntil !== null" class="absolute top-5 left-5 size-5 rounded-full bg-tertiary-container text-on-tertiary-container ring-2 ring-surface flex items-center justify-center" aria-hidden="true"><Icon name="domino_mask" :size="14" /></span>
       <!-- 아직 안 본 내 새 리캡이 있거나 메뉴에 청취 기록을 켜라는 안내가 있으면 프로필 이미지 오른쪽 위에 점(다른 새 리캡 점과 같은 자리, 그림 위라 크게 하고 바탕색 테두리) -->
-      <span v-if="recapDot || offered" class="absolute top-0 right-0 size-2.5 rounded-full bg-error ring-2 ring-surface" aria-hidden="true"></span>
+      <span v-if="dotLabels.length" class="absolute top-0 right-0 size-2.5 rounded-full bg-error ring-2 ring-surface" aria-hidden="true"></span>
     </span>
     <span v-if="incognitoUntil !== null" class="sr-only">{{ T.incognito.label }}</span>
-    <span v-if="recapDot" class="sr-only">{{ text.listeningRecap.announce.dot }}</span>
-    <span v-if="offered" class="sr-only">{{ T.listeningOffer.dot }}</span>
+    <span v-for="label in dotLabels" :key="label" class="sr-only">{{ label }}</span>
     <span v-if="labeled" class="flex-1 min-w-0 text-left whitespace-nowrap">
       <span class="block text-sm leading-4.5 font-semibold fade-end">{{ user.displayName }}</span>
       <span v-if="handle" class="block text-xs leading-4 text-on-surface-variant fade-end">@{{ handle }}</span>
@@ -101,7 +100,7 @@
 import { rem } from "../utils/rem.ts";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useCloseLayer } from "../composables/close-layer.ts";
-import { useRecapAnnounce } from "../composables/recap-announce.ts";
+import { useAccountDot } from "../composables/account-dot.ts";
 import axios from "axios";
 import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
 import { notifyProblem } from "../composables/toasts.ts";
@@ -118,8 +117,8 @@ import { ringWhenShown } from "../utils/focus-ring.ts";
 import { useUserStore } from "../stores/user.ts";
 import { text } from "../text/index.ts";
 const T = text.shell;
-// 아직 안 본 새 내 리캡(프로필 이미지와 메뉴의 내 리캡에 점)
-const { dot: recapDot } = useRecapAnnounce("me", null);
+// recapDot은 메뉴의 내 리캡 항목에도 단다
+const { recapDot, offered, dotLabels } = useAccountDot();
 
 // labeled: 펼친 세로 막대(프로필 이미지 + 이름, 아이디). 아니면 프로필 이미지 동그라미만(휴대폰 위 막대, 접은 세로 막대)
 const props = withDefaults(defineProps<{ labeled?: boolean }>(), { labeled: false });
@@ -186,7 +185,6 @@ const repo = computed(() => (open.value ? repoLink() : null));
 const { mine, loadMine, untilText } = useMyListening();
 const incognitoUntil = computed(() => (mine.value?.state.kind === "incognito" ? mine.value.state.until : null));
 const incognitoReady = computed(() => mine.value?.state.kind === "on" || mine.value?.state.kind === "incognito");
-const offered = computed(() => mine.value?.offer === true);
 const offerClosing = ref(false);
 function goOffer() {
   open.value = false;
