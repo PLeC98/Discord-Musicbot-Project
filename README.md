@@ -38,7 +38,7 @@ yt-dlp 기반 재생, 장르가 뭔지 아는 자동재생, 전용 채널과 웹
 [![Node.js](https://img.shields.io/badge/Node.js-24%20%7C%2026-339933?logo=nodedotjs)](https://nodejs.org/)
 [![라이선스](https://img.shields.io/github/license/PLeC98/Discord-Musicbot-Project)](LICENSE)
 
-[특징](#특징) · [요구 사항](#요구-사항) · [빠른 시작](#빠른-시작) · [문서](#문서) · [기여](#기여) · [라이선스](#라이선스) · [기타 고지 및 안내](#기타-고지-및-안내)
+[특징](#특징) · [요구 사항](#요구-사항) · [빠른 시작](#빠른-시작) · [문서](#문서) · [라이선스](#라이선스) · [기타 고지 및 안내](#기타-고지-및-안내)
 </div>
 
 ## 특징
@@ -178,7 +178,17 @@ DJ 역할, 버튼으로 조작할 수 있는 Components V2 재생 UI, 슬래시 
 - [파비콘 설정](docs/favicon.md)
 - [실행 명령어 종류](docs/run-script.md)
 
+<!--
 ## 기여
+
+모든 종류의 기여를 환영합니다!<br>
+자세한 내용은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
+
+## 보안
+
+보안 취약점은 공개 이슈로 올리지 마세요.
+보고 방법은 [SECURITY.md](SECURITY.md)를 참고 바랍니다.
+-->
 
 ## 라이선스
 
