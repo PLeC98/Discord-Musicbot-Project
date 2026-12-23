@@ -74,10 +74,13 @@ const isIncognitoMinutes = (v: unknown): v is number => Number.isInteger(v) && (
 /** 지금 개인 기록을 쌓는가: 켜져 있고 비공개 세션이 아니다. setting은 개인 청취 기록 설정(없으면 null), at은 지금(밀리초) */
 const recordsNow = (setting: { on: boolean; incognitoUntil?: number | null } | null, at: number) => Boolean(setting?.on) && !(setting?.incognitoUntil && setting.incognitoUntil > at);
 
+/** 개인 청취 기록을 켜라는 안내를 보고 답하지 않은 사람에게 다시 안내하지 않는 기간. 지나면 안내한 기록도 지운다 */
+const OFFER_QUIET_MS = 90 * 24 * HOUR_MS;
+
 /** 재생 하나에 남기는 라디오 곡 구간의 상한. 한 곡 3분 기준 하루 종일 튼 방송(480곡) 분량 */
 const SEGMENTS_MAX = 500;
 
-export { endKindOf, hourOf, isRetention, shortens, isIncognitoMinutes, recordsNow, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, RETENTIONS, INCOGNITO_MINUTES, INCOGNITO_DEFAULT_MINUTES, INCOGNITO_MAX_MINUTES };
+export { endKindOf, hourOf, isRetention, shortens, isIncognitoMinutes, recordsNow, HOUR_MS, COUNTED_MS, SEGMENTS_MAX, OFFER_QUIET_MS, RETENTIONS, INCOGNITO_MINUTES, INCOGNITO_DEFAULT_MINUTES, INCOGNITO_MAX_MINUTES };
 /**
  * 요청 메타데이터: 곡을 추가할 때 요청 측(Spotify 곡, 자동재생 후보)이 준 것. 곡 이름이 요청마다 다를 수 있어 재생 항목이 아니라 재생 행에 남긴다.
  * art: 재생 중 패널에 표시된 앨범 아트(Spotify 앨범 아트 등). 요청 측과 재생 항목의 플랫폼이 다를 때만 남긴다

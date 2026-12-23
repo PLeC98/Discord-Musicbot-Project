@@ -212,3 +212,33 @@ test("스냅샷으로 교체할 때 개인 청취 기록 설정은 현재 값을
   assert.deepEqual(docOf("new-on"), { listening: { on: true, deletedAt: 3 } }, "백업에 없는 사람은 청취 기록 설정만 옮긴다");
   db.close();
 });
+
+test("스냅샷으로 교체해도 청취 기록 안내 기록은 현재 값을 지킨다. 현재 파일에 없는 사람은 백업의 것", async () => {
+  const fs = await import("node:fs");
+  const { applyStagedUsers, STAGED_USERS } = await import("../../src/store/users-db.ts");
+  const dir = path.join(store.dir, "offer");
+  fs.mkdirSync(dir);
+  userSettings.removeAll();
+  // 백업 때: 보고 답하지 않음, 거절함, 켜 둠, 백업에만 있는 거절
+  userSettings.update("declined-later", { language: "ko", listeningOffer: { at: 1, declined: false } });
+  userSettings.update("on-later", { listeningOffer: { at: 1, declined: true } });
+  userSettings.update("offer-only-now", { listening: { on: true, deletedAt: null } });
+  userSettings.update("only-backup", { listeningOffer: { at: 1, declined: true } });
+  await usersDb.get().backup(path.join(dir, STAGED_USERS));
+  const now = new Database(path.join(dir, "users.db"));
+  now.exec("CREATE TABLE user_settings (user_id TEXT PRIMARY KEY, data_json TEXT NOT NULL)");
+  const put = now.prepare("INSERT INTO user_settings (user_id, data_json) VALUES (?, ?)");
+  put.run("declined-later", JSON.stringify({ listeningOffer: { at: 7, declined: true } }));
+  put.run("on-later", JSON.stringify({ listening: { on: true, deletedAt: null }, listeningAgreedAt: 8 }));
+  put.run("offer-only-now", JSON.stringify({ listeningOffer: { at: 7, declined: true } }));
+  now.close();
+
+  assert.deepEqual(applyStagedUsers(dir), { kept: 1, unreadable: false, paused: 1, erased: 0 }, "안내 기록만 있는 사람은 설정을 옮긴 수에 넣지 않는다");
+  const db = new Database(path.join(dir, "users.db"), { readonly: true });
+  const docOf = (id: string) => JSON.parse(String(db.prepare("SELECT data_json FROM user_settings WHERE user_id = ?").pluck().get(id) ?? "null")) as Record<string, unknown> | null;
+  assert.deepEqual(docOf("declined-later"), { language: "ko", listeningOffer: { at: 7, declined: true } }, "백업 뒤의 거절을 지키고 나머지 선택은 백업 것");
+  assert.deepEqual(docOf("on-later"), { listening: { on: true, deletedAt: null }, listeningAgreedAt: 8 }, "켠 사람에게 백업의 거절이 되살아나지 않는다");
+  assert.deepEqual(docOf("offer-only-now"), { listening: { on: false, deletedAt: null }, listeningOffer: { at: 7, declined: true } }, "지금 기록 설정이 없으면 안내 기록이 있어도 사용 중지");
+  assert.deepEqual(docOf("only-backup"), { listeningOffer: { at: 1, declined: true } });
+  db.close();
+});

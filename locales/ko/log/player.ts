@@ -180,6 +180,7 @@ const player = {
   statsBusy: () => `대기 중인 청취 통계 조회가 많아 거절`,
   retentionExpired: ({ rows }: { rows: number }) => `보관 기간이 지난 청취 기록 삭제: 재생 ${rows}개`,
   retentionFailed: ({ scope, owner, error }: { scope: string; owner: string; error: string }) => `보관 기간이 지난 청취 기록 정리 실패(이번에는 지우지 않음): ${scope === "guild" ? "서버" : "사용자"} ${owner} | ${error}`,
+  listeningOfferExpireFailed: ({ error }: { error: string }) => `오래된 청취 기록 안내 기록 정리 실패(다음 정리 때 다시): ${error}`,
   retentionChanged: ({ guild, months, by }: { guild: string; months: number | null; by: string }) => `서버 기록 보관 기간 변경: ${guild} | ${months === null ? "무기한" : `${months}개월`} | 실행 ${by}`,
   statsTimeZoneChanged: ({ guild, timeZone, by }: { guild: string; timeZone: string | null; by: string }) => `서버 통계 시간대 변경: ${guild} | ${timeZone ?? "시스템 시간대"} | 실행 ${by}`,
   listeningPurged: ({ rows }: { rows: number }) => `청취 기록 삭제 완료: 행 ${rows}개`,

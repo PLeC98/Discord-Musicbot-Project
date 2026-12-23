@@ -49,6 +49,7 @@ async function exportAccount(userId: string, { via, readme, devices = null, now 
   try {
     const plays = await queryExportPlays(userId);
     const listening = userSettings.listeningOf(userId);
+    const offer = userSettings.offerOf(userId);
     const data = {
       format: 1,
       generatedAt: iso(now),
@@ -58,6 +59,7 @@ async function exportAccount(userId: string, { via, readme, devices = null, now 
         timeZone: userSettings.timeZoneSetOf(userId),
         retentionMonths: userSettings.retentionOf(userId),
         listening: listening && { on: listening.on, deletedAt: iso(listening.deletedAt), agreedAt: iso(userSettings.agreedAtOf(userId)) },
+        listeningOffer: offer && { at: iso(offer.at), declined: offer.declined },
         guildLayout: userSettings.guildLayoutOf(userId)?.items ?? null,
       },
       personalPlays: PLAYS_SLOT,
