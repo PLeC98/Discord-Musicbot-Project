@@ -17,9 +17,9 @@ import { RETENTIONS, type PersonalState, type Retention } from "../rules/listeni
 type PrivacyConfirm = "delete" | "on" | "erase";
 /**
  * 그릴 것. state: 지금 상태, confirm: 확인 중인 할 일(없으면 null), retention: 내 기록의 보관 기간(개월, 무기한이면 null), shrinkTo: 보관 기간 줄이기를 확인하는 중이면 고른 기간,
- * guildId: 패널을 보여 주는 서버(DM이면 null, 안내의 명령 멘션)
+ * guildId: 패널을 보여 주는 서버(안내의 명령 멘션에 쓴다. DM이면 null), cancelTo: 켜기 확인의 취소 버튼 custom_id(없으면 이 패널로 돌아간다)
  */
-type PrivacyPanel = { state: PersonalState; confirm?: PrivacyConfirm | null; retention: Retention | null; shrinkTo?: Retention | null; guildId?: string | null };
+type PrivacyPanel = { state: PersonalState; confirm?: PrivacyConfirm | null; retention: Retention | null; shrinkTo?: Retention | null; guildId?: string | null; cancelTo?: string | null };
 
 const button = (action: string, label: string, style: ButtonStyle) => new ButtonBuilder().setCustomId(customId(PRIVACY, action)).setLabel(label).setStyle(style);
 
@@ -43,9 +43,17 @@ const retentionMenu = (t: ReturnType<BotText["privacy"]["panel"]>, now: Retentio
     .addOptions([null, ...RETENTIONS].map((months) => ({ label: t.retention(months), value: months === null ? "forever" : String(months), default: months === now })));
 
 // 확인 화면: 글 한 줄과 확인, 취소 버튼
-function confirmRow(container: ReturnType<typeof frame>, text: string, ok: ButtonBuilder, cancel: string) {
+function confirmRow(container: ReturnType<typeof frame>, text: string, ok: ButtonBuilder, cancel: string, cancelTo: string | null = null) {
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(text));
-  container.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(ok, button("cancel", cancel, ButtonStyle.Secondary)));
+  container.addActionRowComponents(
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      ok,
+      new ButtonBuilder()
+        .setCustomId(cancelTo ?? customId(PRIVACY, "cancel"))
+        .setLabel(cancel)
+        .setStyle(ButtonStyle.Secondary),
+    ),
+  );
   return container;
 }
 
@@ -55,12 +63,12 @@ function eraseText(a: ReturnType<BotText["privacy"]["account"]>) {
   return [a.eraseBody, `${strong(a.eraseItems.label)}: ${a.eraseItems.list}`, `${icon("state", "warning")} ${strong(a.eraseWarningLabel)}: ${a.eraseWarning(strong)}`].join("\n\n");
 }
 
-function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null }: PrivacyPanel) {
+function privacyPanel(T: BotText, { state, confirm = null, retention, shrinkTo = null, guildId = null, cancelTo = null }: PrivacyPanel) {
   const t = T.privacy.panel();
   const a = T.privacy.account();
   // 확인(기록 삭제, 처음 켤 때의 만 14세 확인, 계정 삭제)은 지금 설정을 보여 줄 일이 아니라 패널 머리말 없이 따로 묻는다
   if (confirm === "delete") return confirmRow(frame({ icon: "stats", title: t.confirmTitle }), t.confirm, button("delete-ok", t.confirmDelete, ButtonStyle.Danger), t.cancel);
-  if (confirm === "on") return confirmRow(frame({ icon: "person", title: a.onTitle }), a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel);
+  if (confirm === "on") return confirmRow(frame({ icon: "person", title: a.onTitle }), a.onConfirm, button("on-ok", a.onAgree, ButtonStyle.Success), t.cancel, cancelTo);
   if (confirm === "erase") return confirmRow(frame({ icon: "person", title: a.eraseTitle }), eraseText(a), button("erase-ok", a.erase, ButtonStyle.Danger), t.cancel);
   const container = frame({ icon: "stats", title: t.title, body: `${t.about}\n${t.state(state)}` });
   if (state.kind === "on") container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${t.incognitoNote(commandMention("incognito", guildId))}`));

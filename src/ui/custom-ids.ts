@@ -13,7 +13,7 @@ const PING = "ping"; // /ping 의 다시 재기 버튼 ping:again
 const SEARCH = "search"; // 검색 결과 화면의 선택 메뉴 search:pick:검색한 사람
 const HELP = "help"; // /help의 분류 메뉴 help:section, 첫 화면으로 돌아가는 버튼 help:home
 const LANGUAGE = "language"; // /language의 내 언어 메뉴 language:me, 서버 언어 메뉴 language:guild
-const PRIVACY = "privacy"; // /privacy의 버튼 privacy:on, privacy:pause, privacy:delete(확인 화면), privacy:delete-ok, privacy:cancel
+const PRIVACY = "privacy"; // /privacy의 버튼 privacy:on(꺼진 내 리캡의 켜기는 privacy:on:recap:보기:기간), privacy:pause, privacy:delete(확인 화면), privacy:delete-ok, privacy:cancel
 const RECAP = "recap"; // /recap의 기간 종류 버튼 recap:kind:범위:보기:종류:기간, 기간 메뉴 recap:period:범위:보기, 장 메뉴 recap:chapter:범위:기간, 장 넘기기 recap:prev|next:범위:장:기간, 페이지 번호(비활성) recap:page:범위:기간, 보기 바꾸기 recap:mode:범위:보기:기간, 범위 바꾸기 recap:scope:범위:보기:기간, 채널에 공유 recap:share:범위:기간, 공지에서 열기 recap:open:범위:기간
 
 /** 끝난 패널의 세션 필드 마커. 세션이 없다는 뜻이라 어느 플레이어에도 통한다 */

@@ -241,8 +241,8 @@ function scopeButtons(t: PanelText, view: RecapView, opened: boolean): ButtonBui
   return present([view.canSwitch ? button(customId(RECAP, "scope", otherScope, view.mode, key), otherScope === "me" ? t.toMine : t.toGuild) : null, view.canShare && opened ? button(customId(RECAP, "share", view.scope, key), t.shareButton, ButtonStyle.Primary) : null]);
 }
 
-// 꺼진 내 기록 켜기. /privacy의 사용 설정과 같은 버튼이라 누르면 이 메시지가 그 화면(처음이면 만 14세 확인)으로 바뀐다
-const turnOnButton = (t: PanelText, view: RecapView) => (view.scope === "me" && !view.recording ? button(customId(PRIVACY, "on"), t.turnOn, ButtonStyle.Success) : null);
+// 꺼진 내 기록 켜기. 누르면 /privacy에서 사용 설정을 누른 것처럼 이 메시지가 바뀐다(처음이면 만 14세 확인 화면). 확인 화면에서 취소하면 보던 리캡으로 돌아오도록 보기와 기간을 싣는다
+const turnOnButton = (t: PanelText, view: RecapView) => (view.scope === "me" && !view.recording ? button(customId(PRIVACY, "on", "recap", view.mode, recapKey(view.period)), t.turnOn, ButtonStyle.Success) : null);
 
 // 이미지와 상세 바꾸기(리캡이 열렸을 때)
 const modeButton = (t: PanelText, view: RecapView) => {

@@ -135,7 +135,7 @@ test("내 기록이 꺼진 리캡: 무엇을 기록하는지 적고, 범위 바�
   const shown = textOf(off);
   assert.ok(shown.includes(`내 청취 기록이 꺼져 있어요.\\n${KO.privacy.panel().about}`), shown);
   assert.deepEqual(layoutOf(off).slice(-2), ["---", "scope on"]);
-  assert.ok(shown.includes('"custom_id":"privacy:on"'));
+  assert.ok(shown.includes('"custom_id":"privacy:on:recap:image:month:2026-10"'));
   assert.deepEqual(layoutOf(view({ scope: "me", canSwitch: false, recording: false, recap: none })).slice(-1), ["on"], "DM에서는 켜기 버튼만");
   assert.ok(!textOf(view({ scope: "me", recap: none })).includes("privacy:on"), "기록이 켜져 있고 아직 덜 들었을 때는 켜기 버튼을 달지 않는다");
 });

@@ -75,12 +75,13 @@ function slash({ inGuild = true } = {}) {
 }
 
 // 패널의 버튼. inGuild가 거짓이면 DM의 버튼(dmButton). values가 있으면 메뉴
-function press(customId: string, { inGuild = false, values }: { inGuild?: boolean; values?: string[] } = {}) {
+function press(customId: string, { inGuild = false, values, userId = "u1" }: { inGuild?: boolean; values?: string[]; userId?: string } = {}) {
   const ix = fakeWith<ButtonInteraction>()({
     ...interactionKind(values ? "select" : "button"),
     customId,
     values,
-    user: { id: "u1" },
+    user: { id: userId, displayName: "철수" },
+    client: { user: { displayName: "음악봇", displayAvatarURL: () => "https://cdn.discordapp.com/avatars/1/a.png" } },
     locale: "ko",
     guildId: inGuild ? "g1" : null,
     guild: inGuild ? { id: "g1", name: "서버" } : null,
@@ -114,7 +115,7 @@ function press(customId: string, { inGuild = false, values }: { inGuild?: boolea
   return ix;
 }
 
-const clicked = async (customId: string, opts?: { inGuild?: boolean; values?: string[] }) => {
+const clicked = async (customId: string, opts?: { inGuild?: boolean; values?: string[]; userId?: string }) => {
   const ix = press(customId, opts);
   await interactionCreate.execute(fakeBot(), ix);
   assert.ok(ix.updatedWith, customId);
@@ -162,6 +163,14 @@ test("처음 켜면 만 14세 확인을 거쳐 저장하고(확인 시각), 설�
   assert.deepEqual(userSettings.listeningOf("u1"), { on: false, deletedAt: null });
   assert.deepEqual(actionsOf(paused), ["on", "delete"]);
   assert.match(textOf(paused), /사용 중지됨/);
+});
+
+test("꺼진 내 리캡에서 켜기를 누르면 만 14세 확인 화면에서 취소했을 때 보던 리캡으로 돌아간다", async () => {
+  const ask = await clicked("privacy:on:recap:image:month:2026-10", { userId: "u-recap" });
+  assert.deepEqual(buttonsOf(ask), ["privacy:on-ok", "recap:scope:me:image:month:2026-10"]);
+  const back = await clicked("recap:scope:me:image:month:2026-10", { userId: "u-recap" });
+  assert.match(textOf(back), /2026년 10월 리캡[\s\S]*내 청취 기록이 꺼져 있어요/);
+  assert.equal(userSettings.listeningOf("u-recap"), null, "취소하면 저장하지 않는다");
 });
 
 test("삭제는 확인 화면을 거친다. 취소하면 그대로이고, 확인하면 삭제 시각을 남기고 꺼짐으로 보인다", async () => {
