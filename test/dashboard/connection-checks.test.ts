@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { checkAddress, checkSecret, checkToken, enableIntents, redirectState, refused, type Place } from "../../src/dashboard/connection-checks.ts";
+import { checkAddress, checkSecret, checkToken, changePermissions, redirectState, refused, type Place } from "../../src/dashboard/connection-checks.ts";
+import { RECOMMENDED } from "../../src/dashboard/contract/setup.ts";
 import type { AppRest } from "../../src/dashboard/intent-enable.ts";
 import type { DiscordHttp } from "../../src/dashboard/discord-api.ts";
 
@@ -75,9 +76,12 @@ test("appId를 정하면 그 앱의 토큰만 받는다", async () => {
   assert.ok(!refused(await checkToken(TOKEN, { ...discord(APP), appId: APP.id })));
 });
 
-test("인텐트 둘을 모두 켜고 켜진 상태를 반환한다. 승인이 필요한 앱은 그대로다", async () => {
-  assert.deepEqual(ok(await enableIntents(TOKEN, discord(APP))).intents, { messageContent: true, guildMembers: true, approval: false });
-  assert.deepEqual(ok(await enableIntents(TOKEN, discord({ ...APP, approximate_guild_count: 100 }))).intents, { messageContent: false, guildMembers: false, approval: true });
+test("앱 설정을 바꾸고 바뀐 상태를 반환한다. 승인이 필요한 앱의 인텐트는 그대로다", async () => {
+  const app = { ...APP, integration_types_config: { 0: {}, 1: {} } };
+  const small = ok(await changePermissions(TOKEN, RECOMMENDED, discord(app)));
+  assert.deepEqual([small.intents, small.userInstall], [{ messageContent: true, guildMembers: true, approval: false }, false]);
+  const big = ok(await changePermissions(TOKEN, RECOMMENDED, discord({ ...app, approximate_guild_count: 100 })));
+  assert.deepEqual([big.intents, big.userInstall], [{ messageContent: false, guildMembers: false, approval: true }, false]);
 });
 
 /** 폐기 요청에 정해 둔 답을 하는 HTTP 클라이언트 */

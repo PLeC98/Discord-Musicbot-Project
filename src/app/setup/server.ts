@@ -13,7 +13,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { faviconPng } from "../../dashboard/appearance.ts";
 import { createServer } from "../../dashboard/binding.ts";
 import { FAVICON_SIZES } from "../../dashboard/contract/appearance.ts";
-import type { Basics, LanguageChoice, Refusal, SetupView } from "../../dashboard/contract/setup.ts";
+import { RECOMMENDED, type Basics, type LanguageChoice, type Permissions, type Refusal, type SetupView } from "../../dashboard/contract/setup.ts";
 import { securityHeaders } from "../../dashboard/middleware/security-headers.ts";
 import { precompressed } from "../../dashboard/precompressed.ts";
 import { acceptedTags, availableLanguages, matchLanguage, type Language } from "../../rules/languages.ts";
@@ -35,6 +35,8 @@ type ServerDeps = { draft: Draft; dist: string; asked: Language | null; fallback
 type Tunnel = { host: string; onAbuse: () => void };
 
 const hash = (text: string) => crypto.createHash("sha256").update(text).digest();
+/** 봇 권한에서 바꿀 것. 불리언으로 적은 것만 남긴다 */
+const wantOf = (body: Record<string, unknown>) => Object.fromEntries((Object.keys(RECOMMENDED) as (keyof Permissions)[]).filter((name) => typeof body[name] === "boolean").map((name) => [name, body[name] as boolean]));
 const asText = (value: unknown) => (typeof value === "string" ? value : "");
 /** 프록시를 거친 요청에 붙는 헤더. 이 기기의 브라우저가 바로 연 요청에는 없다 */
 const forwarded = (req: Request) => Object.keys(req.headers).some((name) => name === "forwarded" || name === "cf-connecting-ip" || name.startsWith("x-forwarded-"));
@@ -119,8 +121,8 @@ async function openSetupServer({ draft, dist, asked, fallback, languages, logLan
     step((body) => draft.token(asText(body.token))),
   );
   api.post(
-    "/intents",
-    step(() => draft.intents()),
+    "/permissions",
+    step((body) => draft.permissions(wantOf(body))),
   );
   api.post(
     "/address",

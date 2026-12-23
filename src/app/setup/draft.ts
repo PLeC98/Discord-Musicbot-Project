@@ -5,14 +5,15 @@
 // 디스코드에 확인한 값만 들고 있다가 한 번만 넘긴다. 앞의 값이 바뀌면 그 값에 의존하는 확인 결과도 버린다. 토큰과 시크릿은 view에 담지 않는다
 
 import { refused, redirectState, type FoundApp } from "../../dashboard/connection-checks.ts";
-import type { AddressView, Basics, Phase, Progress, RedirectState, Refusal, SetupView } from "../../dashboard/contract/setup.ts";
+import type { AddressView, Basics, Permissions, Phase, Progress, RedirectState, Refusal, SetupView } from "../../dashboard/contract/setup.ts";
 import type { Language } from "../../rules/languages.ts";
 
 /** 값의 확인(dashboard/connection-checks). 테스트와 데모는 가짜를 넘긴다 */
 type Checks = {
   /** appId: 이 앱의 토큰만 받는다(null이면 아무 앱이나) */
   token(value: string, appId: string | null): Promise<FoundApp | Refusal>;
-  intents(token: string): Promise<FoundApp | Refusal>;
+  /** want에 적은 것만 바꾼다 */
+  permissions(token: string, want: Partial<Permissions>): Promise<FoundApp | Refusal>;
   address(raw: string, port: number | null): Promise<AddressView | Refusal>;
   /** 맞으면 null */
   secret(value: string, appId: string): Promise<Refusal | null>;
@@ -34,7 +35,7 @@ type Known = {
 /** 정한 값. basics: 묻지 않았으면 null, language: 직접 고른 진행 언어(고르지 않았으면 null) */
 type Settled = { token: string; secret: string; address: AddressView; found: FoundApp; basics: Basics | null; language: Language | null };
 
-type DraftView = Pick<SetupView, "app" | "intents" | "address" | "redirect" | "secret" | "basics" | "progress"> & { settled: Omit<SetupView["settled"], "logLanguage"> };
+type DraftView = Pick<SetupView, "app" | "intents" | "userInstall" | "address" | "redirect" | "secret" | "basics" | "progress"> & { settled: Omit<SetupView["settled"], "logLanguage"> };
 
 /** defaults: 기본 설정을 고르지 않고 끝냈을 때의 값 */
 function createDraft({ known, checks, defaults }: { known: Known; checks: Checks; defaults: Basics }) {
@@ -94,11 +95,11 @@ function createDraft({ known, checks, defaults }: { known: Known; checks: Checks
         redirect = redirectNow();
         return null;
       }),
-    /** 꺼져 있는 특권 인텐트를 켠다 */
-    intents: () =>
+    /** 특권 인텐트와 사용자 설치를 바꾼다. want에 적은 것만 */
+    permissions: (want: Partial<Permissions>) =>
       inTurn(async () => {
         if (token === null) return { reason: "incomplete" };
-        const out = await checks.intents(token);
+        const out = await checks.permissions(token, want);
         if (refused(out)) return out;
         found = out;
         return null;
@@ -148,6 +149,7 @@ function createDraft({ known, checks, defaults }: { known: Known; checks: Checks
         settled: { token: known.token !== null, address: known.address !== null, secret: secretSettled, basics: known.basics },
         app: found?.app ?? null,
         intents: found?.intents ?? null,
+        userInstall: found?.userInstall ?? null,
         address,
         redirect,
         secret: secret !== null,

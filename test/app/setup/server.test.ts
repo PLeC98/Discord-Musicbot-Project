@@ -76,9 +76,16 @@ test("코드 없이는 화면 파일만 보인다", async () => {
   assert.equal((await ask("/theme-boot.js", { headers: none })).status, 200);
   for (const url of ["/index.html", "/assets/../index.html", "/assets/%2e%2e/index.html", "/assets", "/.build-inputs.json", "/api/bot", "/auth/login"]) assert.equal((await ask(url, { headers: none })).status, 404, url);
   for (const url of ["/api/setup", "/api/setup/none"]) assert.deepEqual([(await ask(url, { headers: none })).status, (await ask(url, { headers: none })).text], [403, '{"reason":"code"}'], url);
-  for (const name of ["token", "intents", "address", "secret", "basics", "start"]) assert.equal((await post(name, {}, none)).status, 403, name);
+  for (const name of ["token", "permissions", "address", "secret", "basics", "start"]) assert.equal((await post(name, {}, none)).status, 403, name);
   assert.equal((await post("token", { token: "a.token" }, { "X-Setup-Code": `${server.code}x` })).status, 403);
   assert.equal(draft.view().app, null);
+});
+
+test("봇 권한은 불리언으로 적은 것만 바꾼다", async () => {
+  viewOf(await post("token", { token: "a.token" }));
+  const now = viewOf(await post("permissions", { messageContent: true, userInstall: "false", flags: 1 }));
+  assert.deepEqual([now.intents, now.userInstall], [{ messageContent: true, guildMembers: false, approval: false }, true]);
+  assert.equal(viewOf(await post("permissions", { userInstall: false })).userInstall, false);
 });
 
 test("다른 이름의 Host, 다른 사이트의 Origin, 프록시를 거친 요청을 거절한다", async () => {

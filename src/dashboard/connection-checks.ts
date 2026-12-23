@@ -15,9 +15,10 @@ import { needsApproval, switchesOf, type AppFlags } from "../infra/gateway-inten
 import { planBind } from "./bind-plan.ts";
 import { checkClientSecret } from "./client-secret-check.ts";
 import { discordHttp, type DiscordHttp } from "./discord-api.ts";
-import { enableIntent, type AppRest } from "./intent-enable.ts";
+import { changeSwitches, userInstallOf } from "./app-switches.ts";
+import type { AppRest } from "./intent-enable.ts";
 import { checkPublicUrl } from "./plaintext.ts";
-import type { AddressView, AppView, IntentsView, RedirectState, Refusal } from "./contract/setup.ts";
+import type { AddressView, AppView, IntentsView, Permissions, RedirectState, Refusal } from "./contract/setup.ts";
 
 /** 디스코드 요청 하나의 제한 시간(ms) */
 const TIMEOUT_MS = 10_000;
@@ -26,7 +27,7 @@ const TIMEOUT_MS = 10_000;
  * 확인한 토큰의 앱. redirects: 개발자 포털에 등록한 돌아올 주소(디스코드가 알려 주지 않으면 null), operatorIds: 봇 운영자가 될 사람,
  * raw: 디스코드의 응답(봇이 켜질 때 이어서 쓴다)
  */
-type FoundApp = { app: AppView; intents: IntentsView | null; redirects: string[] | null; operatorIds: string[]; raw: AppFlags };
+type FoundApp = { app: AppView; intents: IntentsView | null; userInstall: boolean | null; redirects: string[] | null; operatorIds: string[]; raw: AppFlags };
 
 const refused = <Good extends object>(out: Good | Refusal): out is Refusal => "reason" in out;
 
@@ -62,6 +63,7 @@ function foundApp(raw: unknown, ownerId: string | null): FoundApp | null {
       team: textOf((data.team as Record<string, unknown> | null | undefined)?.name),
     },
     intents: switches && { ...switches, approval: needsApproval(data) },
+    userInstall: userInstallOf(data),
     redirects: Array.isArray(data.redirect_uris) ? data.redirect_uris.filter((one) => typeof one === "string") : null,
     operatorIds: operators,
     raw: data,
@@ -92,12 +94,11 @@ async function checkToken(token: string, { appId = null, ownerId = null, connect
   return out;
 }
 
-/** 꺼져 있는 특권 인텐트를 모두 켜고 앱을 다시 읽어 반환한다. 승인이 필요한 앱은 켜지 못한 채 반환한다 */
-async function enableIntents(token: string, { ownerId = null, connect = restOf }: { ownerId?: string | null; connect?: (token: string) => AppRest } = {}): Promise<FoundApp | Refusal> {
+/** 앱 설정의 스위치를 바꾸고 앱을 다시 읽어 반환한다. 디스코드의 승인이 필요한 인텐트는 바꾸지 않는다 */
+async function changePermissions(token: string, want: Partial<Permissions>, { ownerId = null, connect = restOf }: { ownerId?: string | null; connect?: (token: string) => AppRest } = {}): Promise<FoundApp | Refusal> {
   const rest = connect(token);
   try {
-    await enableIntent(rest, "messageContent");
-    await enableIntent(rest, "guildMembers");
+    await changeSwitches(rest, want);
   } catch (error) {
     return discordRefusal(error);
   }
@@ -160,5 +161,5 @@ async function checkAddress(raw: string, port: number | null, place: Place, { li
   return address;
 }
 
-export { restOf, checkToken, enableIntents, checkSecret, checkAddress, readAddress, foundApp, redirectState, refused };
+export { checkToken, changePermissions, checkSecret, checkAddress, readAddress, foundApp, redirectState, refused };
 export type { FoundApp, Place };

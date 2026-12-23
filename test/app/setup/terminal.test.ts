@@ -62,7 +62,7 @@ test("모두 물으면 단계를 세며 묻고, 토큰과 시크릿은 점으로
   assert.equal(await draft.start(null), null);
   const settled = await draft.finished;
   assert.deepEqual(settled.basics, { bot: "ko", log: "ko", sponsorblock: true, invite: false });
-  assert.equal(draft.view().intents?.guildMembers, true);
+  assert.deepEqual([draft.view().intents?.guildMembers, draft.view().userInstall], [true, false]);
 });
 
 test("틀린 값은 까닭을 보이고 다시 묻는다", async () => {
@@ -75,6 +75,21 @@ test("틀린 값은 까닭을 보이고 다시 묻는다", async () => {
   assert.match(printed().replace(/\n. {2}/g, " "), /리디렉션에 이 주소가 없습니다/);
   assert.equal(draft.view().app?.id, "b");
   assert.equal(draft.view().redirect, "missing");
+});
+
+test("권장 설정을 적용하지 않으면 앱 설정을 바꾸지 않고, 이미 권장대로면 묻지 않는다", async () => {
+  const known: Partial<Known> = { secret: { value: "a-secret", fixed: false }, address: { url: "http://localhost:33333", port: 33333, kind: "local" }, basics: true };
+  const declined = terminal(["a.token\r", ENTER, "n\r"]);
+  const draft = draftOf(known);
+  await askInTerminal(declined.ui, T, draft, ONE, 33333);
+  assert.deepEqual([draft.view().intents?.messageContent, draft.view().userInstall], [false, true]);
+
+  const checks = checksOf();
+  await checks.permissions("a.token", { messageContent: true, guildMembers: true, userInstall: false });
+  const settled = terminal(["a.token\r", ENTER]);
+  await askInTerminal(settled.ui, T, draftOf(known, checks), ONE, 33333);
+  assert.deepEqual(settled.left, []);
+  assert.ok(!settled.printed().includes(T.intents.confirm));
 });
 
 test("기본 포트를 쓸 수 없을 때만 포트를 묻는다", async () => {

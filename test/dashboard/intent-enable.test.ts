@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FLAGS } from "../../src/infra/gateway-intents.ts";
-import { enableIntent, flagsToEnable, type AppRest } from "../../src/dashboard/intent-enable.ts";
+import { enableIntent, flagsToSet, type AppRest } from "../../src/dashboard/intent-enable.ts";
 
 const BADGE = 1 << 23; // API로 바꿀 수 없는 다른 비트(앱 명령 배지)
 
@@ -27,7 +27,7 @@ const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`),
 
 test("보낼 값: 지금 flags 전부 + 켤 비트, 거절되면 바꿀 수 있는 비트(_LIMITED)만 + 켤 비트", () => {
   const current = BADGE | FLAGS.guildMembers.limited;
-  assert.deepEqual(flagsToEnable(current, "messageContent"), [current | FLAGS.messageContent.limited, FLAGS.guildMembers.limited | FLAGS.messageContent.limited]);
+  assert.deepEqual(flagsToSet(current, { messageContent: true }), [current | FLAGS.messageContent.limited, FLAGS.guildMembers.limited | FLAGS.messageContent.limited]);
 });
 
 test("꺼져 있으면 켠다. 첫 값이 받아지면 한 번만 보낸다", async () => {
@@ -88,7 +88,7 @@ test("겹친 켜기는 차례로 한다(읽고 고쳐 쓰기가 겹쳐 앞에서
 
 test("flags가 2^31 이상이어도 비트를 잃지 않는다(비트 연산은 32비트로 잘린다)", () => {
   const big = 2 ** 33 + BADGE;
-  assert.deepEqual(flagsToEnable(big, "messageContent"), [big + FLAGS.messageContent.limited, FLAGS.messageContent.limited]);
+  assert.deepEqual(flagsToSet(big, { messageContent: true }), [big + FLAGS.messageContent.limited, FLAGS.messageContent.limited]);
 });
 
 test("이미 켜져 있거나, 100 서버 이상(승인 필요)이거나, flags를 모르면 아무것도 보내지 않는다", async () => {

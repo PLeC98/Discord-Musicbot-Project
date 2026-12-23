@@ -16,7 +16,7 @@ const steps = {
   start: "봇 시작",
 };
 /** 단계 목록에서 끝난 단계 아래에 보이는 값 */
-const done = { intentsOn: "모두 켜짐", intentsOff: "일부 꺼짐", login: "로그인 준비됨", settled: "미리 설정한 값" };
+const done = { applied: "모두 적용됨", notApplied: "적용하지 않은 항목 있음", login: "로그인 준비됨", settled: "미리 설정한 값" };
 const back = "이전";
 const cancel = "취소";
 const next = "다음";
@@ -48,14 +48,13 @@ const token = {
   change: "다른 토큰 입력",
 };
 const intents = {
-  lead: "꺼져 있으면 아래 기능을 쓸 수 없어요.",
+  lead: "꺼져 있으면 일부 기능을 쓸 수 없어요.",
   rows: {
     messageContent: { title: "전용 채널에서 채팅으로 곡 추가", name: "Message Content Intent" },
     guildMembers: { title: "대시보드에서 서버 화면 열기", name: "Server Members Intent" },
   },
-  on: "켜짐",
-  off: "꺼짐",
-  enable: "모두 켜기",
+  userInstall: { lead: "이 봇은 서버에서만 쓸 수 있으니 꺼 두는 걸 추천해요.", title: "서버 대신 개인 계정에 봇 추가", name: "사용자 설치" },
+  apply: "모두 적용",
   approval: "봇이 서버 100곳 이상에 있어서 디스코드의 승인을 받아야 켤 수 있어요. 승인은 개발자 포털에서 신청해요.",
   unknown: "디스코드가 상태를 알려 주지 않았어요. 개발자 포털의 봇 메뉴에서 두 인텐트가 켜져 있는지 확인해 주세요.",
 };

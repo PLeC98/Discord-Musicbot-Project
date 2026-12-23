@@ -187,25 +187,25 @@ const title = computed(() => {
 
 /** 넣지 않고도 넘어갈 수 있는 단계(봇 권한) 중 지난 것. 값만으로는 지났는지 알 수 없다 */
 const passed = reactive(new Set<Step>());
-const intentsOn = (now: SetupView) => Boolean(now.intents?.messageContent && now.intents.guildMembers);
+const applied = (now: SetupView) => Boolean(now.intents?.messageContent && now.intents.guildMembers && !now.userInstall);
 
 /** 다음으로 갈 수 있게 끝난 단계인지 */
 function finished(one: Step): boolean {
   const now = view.value;
   if (!now) return false;
   if (one === "token") return Boolean(now.app);
-  if (one === "intents") return Boolean(now.app) && (intentsOn(now) || passed.has(one));
+  if (one === "intents") return Boolean(now.app) && (applied(now) || passed.has(one));
   if (one === "address") return Boolean(now.address);
   if (one === "login") return now.secret && now.redirect !== null;
   if (one === "basics") return now.settled.basics || now.basics !== null;
   return Boolean(now.progress?.done);
 }
-/** 물을 것이 없는 단계: 이미 정해진 값, 켜져 있는 권한 */
+/** 물을 것이 없는 단계: 이미 정해진 값, 이미 권장대로인 권한 */
 function skipped(one: Step): boolean {
   const now = view.value;
   if (!now) return false;
   if (one === "token") return now.settled.token;
-  if (one === "intents") return intentsOn(now);
+  if (one === "intents") return applied(now);
   if (one === "address") return now.settled.address;
   if (one === "basics") return now.settled.basics;
   return one === "login" && now.settled.secret && now.redirect === "ok";
@@ -218,7 +218,7 @@ const summary = computed<Partial<Record<Step, string>>>(() => {
   if (!now) return {};
   return {
     token: now.settled.token ? T.done.settled : (now.app?.name ?? ""),
-    intents: intentsOn(now) ? T.done.intentsOn : T.done.intentsOff,
+    intents: applied(now) ? T.done.applied : T.done.notApplied,
     address: now.settled.address ? T.done.settled : (now.address?.url ?? ""),
     login: now.settled.secret ? T.done.settled : T.done.login,
     basics: now.language.choices.length > 1 && now.basics ? nameOf(now.basics.bot) : "",

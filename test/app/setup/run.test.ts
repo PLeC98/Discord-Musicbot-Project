@@ -10,7 +10,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { runSetup } from "../../../src/app/setup/run.ts";
 import type { Settled } from "../../../src/app/setup/draft.ts";
-import type { FoundApp } from "../../../src/dashboard/connection-checks.ts";
 import type { SetupView } from "../../../src/dashboard/contract/setup.ts";
 import logSink from "../../../src/infra/log/sink.ts";
 import type { TunnelIo } from "../../../src/app/setup/tunnel.ts";
@@ -58,31 +57,6 @@ test("브라우저를 고르면 화면에서 정한 값을 저장하고, 켜지�
   await closed;
   await assert.rejects(call(opened[0]!, "/"));
   clean();
-});
-
-test("저장한 뒤 앱의 사용자 설치를 끈다. 디스코드가 거절해도 설정은 끝난다", async () => {
-  for (const refuses of [false, true]) {
-    const { io, clean } = fakeSetupIo(["a.token\r", ENTER, ENTER]);
-    const order: string[] = [];
-    const token = io.checks.token;
-    io.checks.token = async (value, appId) => {
-      const out = await token(value, appId);
-      return "raw" in out ? { ...out, raw: { id: "a", integration_types_config: { 0: {}, 1: {} } } as FoundApp["raw"] } : out;
-    };
-    io.checks.intents = (value) => io.checks.token(value, null);
-    io.rest = (value) => ({
-      get: () => assert.fail("앞서 읽은 앱 설정을 쓴다"),
-      patch: async (_route, { body }) => {
-        order.push(value);
-        if (refuses) throw Object.assign(new Error("거절"), { status: 403 });
-        return body;
-      },
-    });
-    const done = await runSetup({ why: "token", known: { ...NONE, ...ALL_KNOWN }, starts: true, screen: async () => false, save: () => void order.push("저장") }, io);
-    assert.deepEqual(order, ["저장", "a.token"]);
-    assert.ok(done);
-    clean();
-  }
 });
 
 test("저장하지 못하면 화면에도 알리고 예외를 던진다", async () => {

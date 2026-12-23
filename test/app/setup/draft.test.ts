@@ -28,7 +28,7 @@ test("차례대로 정하고 시작하면 확인한 값을 한 번 넘긴다", a
 test("정하지 않은 것이 있으면 시작하지 않는다", async () => {
   const draft = draftOf();
   assert.deepEqual(await draft.start(null), { reason: "incomplete" });
-  assert.deepEqual(await draft.intents(), { reason: "incomplete" });
+  assert.deepEqual(await draft.permissions({ userInstall: false }), { reason: "incomplete" });
   assert.deepEqual(await draft.secret("a-secret"), { reason: "incomplete" });
   await draft.token("a.token");
   await draft.address("", 33333);

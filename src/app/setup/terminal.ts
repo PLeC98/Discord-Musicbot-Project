@@ -4,7 +4,7 @@
 // 터미널에서 묻는 첫 설정: 진행 언어(언어가 둘 이상일 때), 어디에서 설정할지, 터미널을 고르면 화면과 같은 단계.
 // 그리기와 입력은 terminal-ui, 값의 확인은 draft가 맡는다. 이미 정해진 값의 단계는 건너뛴다
 
-import type { AddressView, Basics, IntentsView, LanguageChoice, Refusal } from "../../dashboard/contract/setup.ts";
+import { RECOMMENDED, type AddressView, type Basics, type IntentsView, type LanguageChoice, type Refusal } from "../../dashboard/contract/setup.ts";
 import { callbackOf } from "../../rules/login-callback.ts";
 import type { Language } from "../../rules/languages.ts";
 import type { SetupText } from "./terminal-draw.ts";
@@ -79,7 +79,7 @@ async function askInTerminal(ui: Ui, T: SetupText, draft: Draft, languages: Lang
     heading(T.steps.token);
     await askToken(ui, T, draft);
     heading(T.steps.intents);
-    await askIntents(ui, T, draft);
+    await askPermissions(ui, T, draft);
   }
   if (!settled.address) {
     heading(T.steps.address);
@@ -109,16 +109,36 @@ async function askToken(ui: Ui, T: SetupText, draft: Draft) {
   } while (!(await ui.agree(T.token.confirm)));
 }
 
-async function askIntents(ui: Ui, T: SetupText, draft: Draft) {
-  const intents: IntentsView | null = draft.view().intents;
-  if (!intents) return ui.note(T.intents.unknown);
+/** 특권 인텐트의 상태를 찍는다. 여기서 켤 것이 있으면 true */
+function showIntents(ui: Ui, T: SetupText, intents: IntentsView | null): boolean {
+  if (!intents) {
+    ui.note(T.intents.unknown);
+    return false;
+  }
+  ui.text(T.intents.lead);
   for (const name of ["messageContent", "guildMembers"] as const) ui.state(intents[name], intents[name] ? T.intents.on : T.intents.off, `${T.intents.does[name]} (${T.intents.names[name]})`);
-  if (intents.messageContent && intents.guildMembers) return;
-  if (intents.approval) return ui.note(T.intents.approval);
+  if (intents.messageContent && intents.guildMembers) return false;
+  if (intents.approval) ui.note(T.intents.approval);
+  return !intents.approval;
+}
+
+/** 사용자 설치의 상태를 찍는다. 끌 것이 있으면 true */
+function showUserInstall(ui: Ui, T: SetupText, on: boolean | null): boolean {
+  if (on === null) return false;
+  ui.gap();
+  ui.text(T.intents.userInstall);
+  ui.state(!on, on ? T.intents.on : T.intents.off, `${T.intents.does.userInstall} (${T.intents.names.userInstall})`);
+  return on;
+}
+
+async function askPermissions(ui: Ui, T: SetupText, draft: Draft) {
+  const { intents, userInstall } = draft.view();
+  const left = [showIntents(ui, T, intents), showUserInstall(ui, T, userInstall)];
+  if (!left.some(Boolean)) return;
   ui.gap();
   while (await ui.agree(T.intents.confirm)) {
-    const refusal = await ui.during(T.checking, draft.intents());
-    if (!refusal) return ui.ok(T.intents.enabled);
+    const refusal = await ui.during(T.checking, draft.permissions(RECOMMENDED));
+    if (!refusal) return ui.ok(T.intents.applied);
     ui.refused(refusal);
   }
   ui.note(T.intents.skipped);

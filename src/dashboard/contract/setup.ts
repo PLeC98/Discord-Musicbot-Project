@@ -19,6 +19,10 @@ type Basics = { bot: Language; log: Language; sponsorblock: boolean; invite: boo
 
 /** 특권 인텐트의 상태. approval: 서버가 많아 디스코드 승인을 받아야 켤 수 있다 */
 type IntentsView = { messageContent: boolean; guildMembers: boolean; approval: boolean };
+/** 봇 권한 단계에서 바꾸는 앱 설정. userInstall: 봇을 개인 계정에 추가할 수 있다(사용자 설치) */
+type Permissions = { messageContent: boolean; guildMembers: boolean; userInstall: boolean };
+/** 권장하는 상태 */
+const RECOMMENDED: Permissions = { messageContent: true, guildMembers: true, userInstall: false };
 /** 토큰으로 확인한 앱. operator: 봇 운영자가 될 사람(디스코드가 알려 주지 않으면 null), team: 팀 앱이면 팀 이름 */
 type AppView = { id: string; name: string; iconUrl: string | null; operator: string | null; team: string | null };
 /** local: 이 기기에서만, lan: 같은 네트워크(http), https: https 주소 */
@@ -44,6 +48,8 @@ type SetupView = {
   app: AppView | null;
   /** 앱을 확인하기 전이거나 디스코드가 알려 주지 않으면 null */
   intents: IntentsView | null;
+  /** 사용자 설치가 켜져 있는지. 모르면 null */
+  userInstall: boolean | null;
   address: AddressView | null;
   defaultPort: number;
   redirect: RedirectState | null;
@@ -62,5 +68,5 @@ type SecretProblem = "empty" | "secret-wrong" | "looks-token";
 type Reason = TokenProblem | AddressProblem | SecretProblem | "discord" | "code" | "network" | "incomplete";
 type Refusal = { reason: Reason; status?: number; detail?: string };
 
-export { PHASES };
-export type { Basics, LanguageChoice, LanguageView, IntentsView, AppView, AddressKind, AddressView, RedirectState, Phase, Progress, SetupView, Reason, Refusal };
+export { PHASES, RECOMMENDED };
+export type { Basics, LanguageChoice, LanguageView, IntentsView, Permissions, AppView, AddressKind, AddressView, RedirectState, Phase, Progress, SetupView, Reason, Refusal };

@@ -77,13 +77,15 @@ const token = {
   confirm: "이 봇으로 설정하시겠습니까?",
 };
 const intents = {
+  lead: "꺼져 있으면 일부 기능을 쓸 수 없습니다.",
+  userInstall: "이 봇은 서버에서만 쓸 수 있으므로 꺼 두는 것을 권장합니다.",
   on: "켜짐",
   off: "꺼짐",
-  names: { messageContent: "Message Content Intent", guildMembers: "Server Members Intent" },
-  does: { messageContent: "전용 채널에서 채팅으로 곡 추가", guildMembers: "대시보드에서 서버 화면 열기" },
-  confirm: "모두 켜시겠습니까?",
-  enabled: "모두 켰습니다.",
-  skipped: "꺼진 채로 계속합니다. 나중에 대시보드의 운영자 패널에서 켤 수 있습니다.",
+  names: { messageContent: "Message Content Intent", guildMembers: "Server Members Intent", userInstall: "사용자 설치" },
+  does: { messageContent: "전용 채널에서 채팅으로 곡 추가", guildMembers: "대시보드에서 서버 화면 열기", userInstall: "서버 대신 개인 계정에 봇 추가" },
+  confirm: "권장 설정을 모두 적용하시겠습니까?",
+  applied: "모두 적용했습니다.",
+  skipped: "지금 설정대로 계속합니다. 인텐트는 나중에 대시보드의 운영자 패널에서 켤 수 있습니다.",
   approval: "봇이 서버 100곳 이상에 있어 디스코드의 승인이 필요합니다. 승인은 개발자 포털에서 신청하세요.",
   unknown: "디스코드가 상태를 알려 주지 않았습니다. 개발자 포털의 봇 메뉴에서 두 인텐트가 켜져 있는지 확인하세요.",
 };

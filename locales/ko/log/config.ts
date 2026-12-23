@@ -54,9 +54,6 @@ const config = {
   /** 토큰과 시크릿이 서로 다른 곳(환경 변수와 연결 파일)에서 왔고 앱이 다르다 */
   connectionAppMismatch: ({ app, stored }: { app: string; stored: string }) => `봇 토큰은 애플리케이션 ${app}의 것인데 저장된 클라이언트 시크릿은 애플리케이션 ${stored}의 것. .env 또는 환경 변수의 DISCORD_TOKEN을 확인하거나 CLIENT_SECRET도 같은 곳에 입력하세요`,
   setupSaved: ({ app, address }: { app: string; address: string }) => `설정 저장됨. 애플리케이션 ID: ${app}, 대시보드 주소: ${address}`,
-  userInstallOff: () => `디스코드 앱의 사용자 설치를 끔(봇은 서버에서만 동작함)`,
-  /** error: 디스코드가 거절한 까닭. null이면 요청을 받고도 끄지 않았다 */
-  userInstallKept: ({ error }: { error: string | null }) => `디스코드 앱의 사용자 설치를 끄지 못함${error === null ? "" : `: ${error}`}. 개발자 포털의 설치 메뉴에서 끌 수 있음`,
   setupCommandNoTerminal: () => `pnpm run setup:bot은 키보드로 입력할 수 있는 터미널에서 실행해야 함. 도커에서는 같은 볼륨으로 docker run -it --rm을 사용하세요`,
   setupFailed: ({ error }: { error: string }) => `설정을 끝내지 못함: ${error}`,
   setupChoicesFailed: ({ error }: { error: string }) => `첫 설정에서 고른 기본 설정을 저장하지 못함: ${error}. 운영자 패널에서 다시 설정하세요`,
