@@ -9,10 +9,11 @@ import { L } from "../../infra/log/text.ts";
 import { messageOf } from "../../rules/error-kind.ts";
 import { requireAuth } from "../middleware/require-auth.ts";
 import { sendProblem } from "../problem.ts";
-import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, RecapAnnounceBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
+import { parse, HistoryDeleteBody, IncognitoBody, MyListeningBody, OfferCloseBody, RecapAnnounceBody, RetentionBody, TimeZoneBody } from "../request-schemas.ts";
 import { setMyRetention } from "../../usecases/listening-retention.ts";
 import { countMyHistory, deleteMyHistory, myGuildsOf, myPlaysFor } from "../../usecases/listening-history.ts";
 import type { RecentPersonal } from "../../store/listening-personal.ts";
+import { closeOffer, offerDue } from "../../usecases/listening-offer.ts";
 import { personalState, setIncognito, setPersonalListening } from "../../usecases/listening-settings.ts";
 import { hostTimeZone, setMyTimeZone } from "../../usecases/listening-time-zone.ts";
 import { userStats } from "../../usecases/listening-stats.ts";
@@ -32,7 +33,7 @@ import type { HistoryCount, HistoryDeleted, RecapAnnounceBody as RecapAnnounceSe
 const log = logger.child({ category: "dashboard" });
 const myListeningRouter = express.Router();
 
-const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId), ageConfirmed: userSettings.agreedAtOf(userId) !== null });
+const mine = (userId: string): MyListening => ({ state: personalState(userId), timeZone: userSettings.timeZoneSetOf(userId), defaultTimeZone: hostTimeZone(), retention: userSettings.retentionOf(userId), ageConfirmed: userSettings.agreedAtOf(userId) !== null, offer: offerDue(userId) });
 
 myListeningRouter.get("/", requireAuth, (req, res) => {
   res.json(mine(req.session.user!.id));
@@ -53,6 +54,16 @@ myListeningRouter.put("/incognito", requireAuth, (req, res) => {
   if (!body.ok) return sendProblem(res, body.code);
   const userId = req.session.user!.id;
   const result = setIncognito(userId, body.value.minutes);
+  if (!result.ok) return sendProblem(res, result.code);
+  res.json(mine(userId));
+});
+
+// 켜라는 안내 닫기 { declined }
+myListeningRouter.put("/offer", requireAuth, (req, res) => {
+  const body = parse(OfferCloseBody, req.body);
+  if (!body.ok) return sendProblem(res, body.code);
+  const userId = req.session.user!.id;
+  const result = closeOffer(userId, body.value.declined);
   if (!result.ok) return sendProblem(res, result.code);
   res.json(mine(userId));
 });

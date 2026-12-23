@@ -10,11 +10,12 @@
       <span v-else class="size-9 rounded-full bg-tertiary-container text-on-tertiary-container font-round font-semibold text-body flex items-center justify-center">{{ initial }}</span>
       <!-- 비공개 세션 중이면 프로필 이미지 오른쪽 아래에 가면 표시 -->
       <span v-if="incognitoUntil !== null" class="absolute top-5 left-5 size-5 rounded-full bg-tertiary-container text-on-tertiary-container ring-2 ring-surface flex items-center justify-center" aria-hidden="true"><Icon name="domino_mask" :size="14" /></span>
-      <!-- 아직 안 본 내 새 리캡이 있으면 프로필 이미지 오른쪽 위에 점(다른 새 리캡 점과 같은 자리, 그림 위라 크게 하고 바탕색 테두리) -->
-      <span v-if="recapDot" class="absolute top-0 right-0 size-2.5 rounded-full bg-error ring-2 ring-surface" aria-hidden="true"></span>
+      <!-- 아직 안 본 내 새 리캡이 있거나 메뉴에 청취 기록을 켜라는 안내가 있으면 프로필 이미지 오른쪽 위에 점(다른 새 리캡 점과 같은 자리, 그림 위라 크게 하고 바탕색 테두리) -->
+      <span v-if="recapDot || offered" class="absolute top-0 right-0 size-2.5 rounded-full bg-error ring-2 ring-surface" aria-hidden="true"></span>
     </span>
     <span v-if="incognitoUntil !== null" class="sr-only">{{ T.incognito.label }}</span>
     <span v-if="recapDot" class="sr-only">{{ text.listeningRecap.announce.dot }}</span>
+    <span v-if="offered" class="sr-only">{{ T.listeningOffer.dot }}</span>
     <span v-if="labeled" class="flex-1 min-w-0 text-left whitespace-nowrap">
       <span class="block text-sm leading-4.5 font-semibold fade-end">{{ user.displayName }}</span>
       <span v-if="handle" class="block text-xs leading-4 text-on-surface-variant fade-end">@{{ handle }}</span>
@@ -58,6 +59,15 @@
                 </span>
               </button>
               <router-link to="/me/recap" role="menuitem" :class="item" @click="open = false"><Icon name="music_history" :size="20" />{{ T.myRecap }}<span v-if="recapDot" class="ml-auto size-2.5 rounded-full bg-error" :aria-label="text.listeningRecap.announce.dot" role="img"></span></router-link>
+              <!-- 청취 기록을 켜라는 안내. 누르면 설정의 청취 기록 카드로 간다. 닫기 확인 창이 떠도 메뉴는 열어 두어, 닫으면 배너가 접히는 모습이 보인다 -->
+              <CollapseTransition>
+                <div v-if="offered">
+                  <div class="relative">
+                    <router-link to="/setting?tab=privacy" role="menuitem" class="state-layer block rounded-(--r-inner) bg-primary-container text-on-primary-container pl-2.5 pr-8.5 py-2 no-underline text-sm font-medium text-balance break-keep" @click="goOffer">{{ T.listeningOffer.banner }}</router-link>
+                    <button type="button" role="menuitem" :class="[iconButton(32, 'plain'), 'absolute! top-1 right-1 text-on-primary-container']" :aria-label="text.common.close" aria-haspopup="dialog" @click="offerClosing = true"><Icon name="close" :size="18" /></button>
+                  </div>
+                </div>
+              </CollapseTransition>
               <router-link to="/setting" role="menuitem" :class="item" @click="open = false"><Icon name="settings" :size="20" />{{ T.settings }}</router-link>
               <!-- 권한 보기(오버라이드) 중에도 그대로 둔다(디스코드의 "역할 적용해서 서버 보기"도 서버 설정 메뉴는 그대로다. 오버라이드 중이라는 것은 위 띠가 알린다) -->
               <router-link v-if="user.isRealOwner" to="/admin" role="menuitem" :class="item" @click="open = false"><Icon name="admin_panel_settings" :size="20" />{{ T.adminPanel }}</router-link>
@@ -84,6 +94,7 @@
   </Teleport>
   <IncognitoDialog v-model="incognitoOpen" />
   <LicenseDialog v-model="licenseOpen" />
+  <ListeningOfferDialog v-model="offerClosing" />
 </template>
 
 <script setup lang="ts">
@@ -95,11 +106,15 @@ import axios from "axios";
 import { problemCodeOf, replyOf, statusOf } from "../utils/request.ts";
 import { notifyProblem } from "../composables/toasts.ts";
 import { loginFailed } from "../../../src/dashboard/contract/identity.ts";
+import CollapseTransition from "./CollapseTransition.vue";
 import Icon from "./BaseIcon.vue";
 import IncognitoDialog from "./IncognitoDialog.vue";
 import { useMyListening } from "../composables/my-listening.ts";
 import { repoLink } from "../composables/docs.ts";
 import LicenseDialog from "./LicenseDialog.vue";
+import ListeningOfferDialog from "./ListeningOfferDialog.vue";
+import { iconButton } from "../utils/icon-button.ts";
+import { ringWhenShown } from "../utils/focus-ring.ts";
 import { useUserStore } from "../stores/user.ts";
 import { text } from "../text/index.ts";
 const T = text.shell;
@@ -171,6 +186,12 @@ const repo = computed(() => (open.value ? repoLink() : null));
 const { mine, loadMine, untilText } = useMyListening();
 const incognitoUntil = computed(() => (mine.value?.state.kind === "incognito" ? mine.value.state.until : null));
 const incognitoReady = computed(() => mine.value?.state.kind === "on" || mine.value?.state.kind === "incognito");
+const offered = computed(() => mine.value?.offer === true);
+const offerClosing = ref(false);
+function goOffer() {
+  open.value = false;
+  ringWhenShown('[data-search="listening"]', { offset: "auto" });
+}
 const refreshMine = () => void loadMine().catch(() => undefined);
 watch(open, (now) => now && refreshMine());
 // 끝나는 때가 지나면 표시를 거두게 다시 읽는다

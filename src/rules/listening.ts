@@ -74,7 +74,7 @@ const isIncognitoMinutes = (v: unknown): v is number => Number.isInteger(v) && (
 /** 지금 개인 기록을 쌓는가: 켜져 있고 비공개 세션이 아니다. setting은 개인 청취 기록 설정(없으면 null), at은 지금(밀리초) */
 const recordsNow = (setting: { on: boolean; incognitoUntil?: number | null } | null, at: number) => Boolean(setting?.on) && !(setting?.incognitoUntil && setting.incognitoUntil > at);
 
-/** 개인 청취 기록을 켜라는 안내를 보고 답하지 않은 사람에게 다시 안내하지 않는 기간. 지나면 안내한 기록도 지운다 */
+/** 개인 청취 기록을 켜라는 안내를 거절하지 않고 닫은 사람에게 다시 안내하지 않는 기간. 지나면 닫은 기록도 지운다 */
 const OFFER_QUIET_MS = 90 * 24 * HOUR_MS;
 
 /** 재생 하나에 남기는 라디오 곡 구간의 상한. 한 곡 3분 기준 하루 종일 튼 방송(480곡) 분량 */

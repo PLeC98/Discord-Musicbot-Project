@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 PLeC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// 내 청취 기록(개인 기록)의 지금 상태. 계정 메뉴(비공개 세션)와 설정 페이지(사용, 사용 중지, 삭제, 시간대, 보관 기간)가 같은 값을 보고 바꾼다
+// 내 청취 기록(개인 기록)의 지금 상태. 계정 메뉴(비공개 세션, 켜라는 안내)와 설정 페이지(사용, 사용 중지, 삭제, 시간대, 보관 기간)가 같은 값을 보고 바꾼다
 
 import { ref } from "vue";
 import axios from "axios";
 import { notifyProblem } from "./toasts.ts";
 import { formatClock, formatDate } from "../utils/locale.ts";
-import type { IncognitoBody, MyListening, MyListeningBody } from "../../../src/dashboard/contract/identity.ts";
+import type { IncognitoBody, MyListening, MyListeningBody, OfferCloseBody } from "../../../src/dashboard/contract/identity.ts";
 import { text } from "../text/index.ts";
 
 const mine = ref<MyListening | null>(null);
@@ -44,6 +44,9 @@ const saveListening = (action: MyListeningBody["action"], agreed?: boolean) => c
 /** 비공개 세션을 minutes분 동안 켜거나(지금부터 다시 센다) 끈다(null) */
 const saveIncognito = (minutes: number | null) => change(() => axios.put<MyListening>("/api/me/listening/incognito", { minutes } satisfies IncognitoBody), text.shell.incognito.failed);
 
+/** 켜라는 안내를 닫는다. declined: 다시 안내하지 않는다 */
+const closeOffer = (declined: boolean) => change(() => axios.put<MyListening>("/api/me/listening/offer", { declined } satisfies OfferCloseBody), text.shell.listeningOffer.failed);
+
 /** 비공개 세션이 끝나는 때. 오늘이면 시각만, 아니면 날짜와 시각 */
 function untilText(at: number): string {
   const sameDay = new Date(at).toDateString() === new Date().toDateString();
@@ -52,5 +55,5 @@ function untilText(at: number): string {
 
 /** 내 청취 기록 상태와 바꾸기. 모든 화면이 같은 값을 쓴다 */
 export function useMyListening() {
-  return { mine, busy, loadMine, saveListening, saveIncognito, untilText };
+  return { mine, busy, loadMine, saveListening, saveIncognito, closeOffer, untilText };
 }

@@ -52,6 +52,24 @@ test("로그인 전에는 401", async () => {
   try {
     assert.equal((await call("GET", "/api/me/listening")).status, 401);
     assert.equal((await call("PUT", "/api/me/listening", { action: "on", agreed: true })).status, 401);
+    assert.equal((await call("PUT", "/api/me/listening/offer", { declined: true })).status, 401);
+  } finally {
+    user = { id: "u1", username: "사용자" };
+  }
+});
+
+test("켜라는 안내: 닫거나 거절하면 띄우지 않는다고 답하고, 켠 사람에게는 띄우지 않는다. 모르는 값은 400", async () => {
+  try {
+    for (const declined of [false, true]) {
+      user = { id: `offer-${declined}`, username: "사용자" };
+      assert.equal((await call("GET", "/api/me/listening")).json.offer, true);
+      assert.equal((await call("PUT", "/api/me/listening/offer", {})).status, 400);
+      assert.equal((await call("PUT", "/api/me/listening/offer", { declined })).json.offer, false);
+      assert.equal(userSettings.offerOf(`offer-${declined}`)?.declined, declined);
+      assert.equal((await call("GET", "/api/me/listening")).json.offer, false);
+    }
+    user = { id: "offer-on", username: "사용자" };
+    assert.equal((await call("PUT", "/api/me/listening", { action: "on", agreed: true })).json.offer, false);
   } finally {
     user = { id: "u1", username: "사용자" };
   }

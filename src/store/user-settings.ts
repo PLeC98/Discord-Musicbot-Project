@@ -28,12 +28,12 @@ type UserLanguage = Language | "auto";
  */
 type UserListening = { on: boolean; deletedAt: number | null; incognitoUntil?: number };
 
-/** 개인 청취 기록을 켜라는 안내 기록. declined: 다시 보지 않겠다고 했다(false면 보고 답하지 않았다), at: 본 시각이나 거절한 시각(밀리초) */
+/** 개인 청취 기록을 켜라는 안내 기록. declined: 다시 보지 않겠다고 했다(false면 거절하지 않고 닫았다), at: 닫거나 거절한 시각(밀리초) */
 type ListeningOffer = { at: number; declined: boolean };
 
 // timeZone: 내 통계의 시간대(IANA 이름), listeningRetention: 내 기록의 보관 기간(개월, 없으면 무기한),
 // listeningAgreedAt: 개인 기록을 켜며 만 14세 이상임을 확인한 시각(밀리초, 동의 입증),
-// listeningOffer: 켜라는 안내를 본 기록(켠 적이 있거나 안내한 적이 없으면 없다),
+// listeningOffer: 켜라는 안내를 닫거나 거절한 기록(켠 적이 있거나 안내에 답한 적이 없으면 없다),
 // listeningKeptSince: 보관 기간 정리가 그 앞의 기록을 지운 경계(이때부터의 기록은 온전하며, 작년 비교 판정에 쓴다),
 // recapAnnounce: 대시보드에서 새 리캡을 알리는 주기(배너와 점. 기본 주기면 필드를 뺀다), guildLayout: 대시보드의 서버 순서와 폴더.
 // 모두 청취 기록 설정 밖에 둔다(사용 중지, 삭제, 복원 때 청취 기록 설정을 새로 만들어 덮어쓴다)
@@ -261,8 +261,8 @@ function offerOf(userId: string): ListeningOffer | null {
   return docOf(userId).listeningOffer ?? null;
 }
 
-/** 안내를 본 때가 before(밀리초)보다 앞이고 답하지 않은 기록을 지운다. 거절한 기록은 둔다 */
-function dropUnansweredOffers(before: number) {
+/** 안내를 거절하지 않고 닫은 기록 중 before(밀리초)보다 앞의 것을 지운다. 거절한 기록은 둔다 */
+function dropClosedOffers(before: number) {
   const rows = conn().prepare("SELECT user_id, data_json FROM user_settings").all() as Array<{ user_id: string; data_json: string }>;
   for (const row of rows) {
     const offer = shapeOf(row.user_id, row.data_json).listeningOffer;
@@ -330,5 +330,5 @@ function forgetWarnings(userId: string) {
   for (const key of warned) if (key.startsWith(`${userId}|`)) warned.delete(key);
 }
 
-export { removeUser, forgetWarnings, hasSettings, agreedAtOf, offerOf, dropUnansweredOffers, guildLayoutOf, setGuildLayout, recapAnnounceOf, setRecapAnnounce, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
+export { removeUser, forgetWarnings, hasSettings, agreedAtOf, offerOf, dropClosedOffers, guildLayoutOf, setGuildLayout, recapAnnounceOf, setRecapAnnounce, languageOf, setLanguage, listeningOf, setListening, timeZoneSetOf, setTimeZone, retentionOf, retentionUsers, keptSinceOf, raiseKeptSince, listeningUsers, update, onChanged, forgetCache, userCount, removeAll };
 export type { UserLanguage, UserListening, ListeningOffer, UserDoc, UserField, UserPatch };
