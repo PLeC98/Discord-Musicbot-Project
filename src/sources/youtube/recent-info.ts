@@ -10,7 +10,8 @@ import os from "node:os";
 import { expireOf, reuseState } from "../../rules/stream-reuse.ts";
 
 type Info = Record<string, unknown>;
-type Entry = { text: string; expireMs: number };
+/** endedLive: 막 끝난 방송. 세그먼트 목록을 뺀 정보라 재생에만 쓰고 다운로드에는 넘기지 않는다 */
+type Entry = { text: string; expireMs: number; endedLive: boolean };
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
@@ -53,11 +54,11 @@ function withoutCookie(headers: unknown): unknown {
   return Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== "cookie"));
 }
 
-/** 캐시할 만한 것이면 줄인 사본, 아니면 null(재생목록, 라이브, 예약 방송, 주소 없음, 만료 모름, 세그먼트 목록) */
+/** 캐시할 만한 것이면 줄인 사본, 아니면 null(재생목록, 라이브, 예약 방송, 주소 없음, 만료 모름, 전체 세그먼트 목록) */
 function trimmed(info: Info): Info | null {
   if (info._type === "playlist" || info.is_live === true || info.live_status === "is_live" || info.live_status === "is_upcoming") return null;
   if (typeof info.url !== "string" || !expireOf(info.url)) return null;
-  if (info.fragments || /dash|m3u8/.test(String(info.protocol ?? ""))) return null;
+  if (!info.fragment_ends && (info.fragments || /dash|m3u8/.test(String(info.protocol ?? "")))) return null;
   const out: Info = { ...info };
   for (const key of DROP) delete out[key];
   out.http_headers = withoutCookie(info.http_headers);
@@ -105,13 +106,13 @@ function remember(raw: unknown) {
   const now = Date.now();
   drop(raw.id);
   evicted.delete(raw.id);
-  entries.set(raw.id, { text, expireMs: expireOf(String(info.url)) ?? now });
+  entries.set(raw.id, { text, expireMs: expireOf(String(info.url)) ?? now, endedLive: Boolean(info.fragment_ends) });
   bytes += text.length;
   makeRoom(now);
 }
 
-/** 다시 쓸 영상 정보(새로 파싱한 사본). 없거나 곡을 다 다운로드하기 전에 만료될 것이면 null */
-function recall(id: string): Info | null {
+/** 다시 쓸 영상 정보(새로 파싱한 사본). 없거나 곡을 다 다운로드하기 전에 만료될 것이면 null. forDownload: yt-dlp에 넘겨 다운로드할지(막 끝난 방송이면 null을 반환한다) */
+function recall(id: string, { forDownload = false } = {}): Info | null {
   const now = Date.now();
   prune(now);
   const entry = entries.get(id);
@@ -119,6 +120,7 @@ function recall(id: string): Info | null {
     if (evicted.delete(id)) missedAt.push(now);
     return null;
   }
+  if (forDownload && entry.endedLive) return null;
   const info = JSON.parse(entry.text) as Info;
   if (reuseState(String(info.url), (Number(info.duration) || 0) * 1000, now) !== "ok") {
     drop(id);

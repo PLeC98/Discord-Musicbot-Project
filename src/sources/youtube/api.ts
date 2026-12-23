@@ -19,9 +19,10 @@ import * as run from "./ytdlp-run.ts";
 import * as recentInfo from "./recent-info.ts";
 import * as audioMeta from "./audio-meta.ts";
 import { withWatchPage } from "./watch-page.ts";
+import { ENDED_LIVE_PRINT, STOP_AT_ENDED_LIVE, endedLiveInfo, stoppedAtEndedLive } from "./ended-live.ts";
 import * as errors from "./errors.ts";
 import type { YtInfo } from "../ytdlp-info.ts";
-import type { RunYtDlp } from "../ytdlp-spawn.ts";
+import type { RunYtDlp, YtDlpFlags } from "../ytdlp-spawn.ts";
 import { L } from "../../infra/log/text.ts";
 import { logTextError } from "../../infra/log/log-text.ts";
 
@@ -97,21 +98,16 @@ async function extractInfo(url: string, exec?: RunYtDlp, { infoOnly = false } = 
   return result;
 }
 
-const extractOnce = (url: string, exec?: RunYtDlp, { infoOnly = false } = {}) =>
-  run.runYtDlp(
-    url,
-    (forceCookies) =>
-      auth.getYtDlpOptions(
-        {
-          dumpSingleJson: true,
-          format: run.AUDIO_FORMAT,
-          noPlaylist: true,
-          ...(infoOnly ? { ignoreNoFormatsError: true } : {}),
-        },
-        { forceCookies },
-      ),
-    exec,
-  );
+// 막 끝난 방송이면 필요한 필드만 다시 받는다(ended-live)
+async function extractOnce(url: string, exec?: RunYtDlp, { infoOnly = false } = {}): Promise<unknown> {
+  const extract = (flags: YtDlpFlags) => run.runYtDlp(url, (forceCookies) => auth.getYtDlpOptions({ ...flags, format: run.AUDIO_FORMAT, noPlaylist: true, ...(infoOnly ? { ignoreNoFormatsError: true } : {}) }, { forceCookies }), exec);
+  try {
+    return await extract({ dumpSingleJson: true, ...STOP_AT_ENDED_LIVE });
+  } catch (error) {
+    if (!stoppedAtEndedLive(error)) throw error;
+    return endedLiveInfo(await extract({ print: ENDED_LIVE_PRINT }));
+  }
+}
 
 // 실패하면 모두 예외를 던진다. 받은 정보는 재생 주소, 다운로드가 다시 쓰게 둔다
 async function fetchInfo(url: string, exec: RunYtDlp | undefined, infoOnly = false) {
@@ -183,14 +179,18 @@ async function getStream(url: string, { exec, fresh = false }: { exec?: RunYtDlp
 
 /**
  * 세그먼트 목록(방송이 끝나고 다시보기를 다 만들기 전의 유튜브 오디오)을 base, count로. 세그먼트 주소는 포맷 주소 뒤에 `&sq=번호`다.
- * 세그먼트가 없으면 null. 모양이 다르면 예외를 던진다(첫 세그먼트만 틀고 끝난 것처럼 보이지 않게)
+ * 세그먼트가 없으면 null. 첫 주소와 끝 주소의 모양이 다르면 예외를 던진다(첫 세그먼트만 틀고 끝난 것처럼 보이지 않게)
  */
 function fragmentsOf(info: YtInfo) {
   const list = info.fragments;
-  if (!list?.length || !info.url) return null;
+  const ends = info.fragment_ends ?? (list?.length ? { first: list[0].url, last: list.at(-1)?.url } : null);
+  if (!ends || !info.url) return null;
   const base = info.url;
-  if (!list.every((f, i) => f.url === `${base}&sq=${i}`)) throw codedError("stream-failed", L.youtube.fragmentUrlsUnknown());
-  return { base, count: list.length };
+  const prefix = `${base}&sq=`;
+  const lastNumber = ends.last?.startsWith(prefix) ? ends.last.slice(prefix.length) : "";
+  const count = Number(lastNumber) + 1;
+  if (ends.first !== `${prefix}0` || !/^\d+$/.test(lastNumber) || (list && list.length !== count)) throw codedError("stream-failed", L.youtube.fragmentUrlsUnknown());
+  return { base, count };
 }
 
 // 재생목록 한 줄. url이 없으면 id가 있다(호출부가 필터링한다)

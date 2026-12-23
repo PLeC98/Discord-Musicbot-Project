@@ -44,7 +44,7 @@ test("줄이기: 소리만 있는 포맷과 고른 포맷만, 자막, 썸네일 
   assert.equal(out.title, "영상 a");
 });
 
-test("캐시하지 않는 것: 재생목록, 라이브, 예약 방송, 주소 없음, 만료 모름, 세그먼트 목록, 너무 큰 것", () => {
+test("캐시하지 않는 것: 재생목록, 라이브, 예약 방송, 주소 없음, 만료 모름, 전체 세그먼트 목록, 너무 큰 것", () => {
   const cases: Array<[string, Record<string, unknown>]> = [
     ["p", { _type: "playlist" }],
     ["l", { is_live: true }],
@@ -62,6 +62,15 @@ test("캐시하지 않는 것: 재생목록, 라이브, 예약 방송, 주소 �
   }
   remember(info("ok"));
   assert.ok(recall("ok"));
+});
+
+test("막 끝난 방송: 첫 주소와 끝 주소만 받은 정보는 캐시해 재생에 쓰고, 다운로드에는 넘기지 않는다", () => {
+  const ends = { first: `${urlFor("post")}&sq=0`, last: `${urlFor("post")}&sq=9` };
+  remember(info("post", { protocol: "http_dash_segments", live_status: "post_live", fragment_ends: ends }));
+  assert.equal(recall("post", { forDownload: true }), null);
+  assert.deepEqual(recall("post")?.fragment_ends, ends, "다운로드가 조회한 뒤에도 남아 있다");
+  remember(info("plain"));
+  assert.ok(recall("plain", { forDownload: true }));
 });
 
 test("꺼내기: 곡을 다 받기 전에 만료될 것은 꺼내지 않고 지운다. 꺼낸 것은 사본이다", () => {

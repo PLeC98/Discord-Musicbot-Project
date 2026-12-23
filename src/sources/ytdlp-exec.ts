@@ -25,6 +25,10 @@ type YtDlpFlags = {
   noPlaylist?: boolean;
   playlistItems?: string;
   matchFilter?: string;
+  breakMatchFilters?: string;
+  print?: string;
+  /** 출력 템플릿과 그것을 덧붙여 쓸 파일 */
+  printToFile?: [template: string, file: string];
   maxFilesize?: string | number;
   ignoreNoFormatsError?: boolean;
   writeInfoJson?: boolean;
@@ -53,12 +57,17 @@ const SELF_UPDATE = new Set(["update", "updateTo", "U"]);
 
 const optionOf = (key: string) => (key.length === 1 ? "-" : "--") + key.replace(/[A-Z]/g, "-$&").toLowerCase();
 
-/** 플래그를 인자로 바꾼다. 이름과 값은 따로 넘기고(이름=값이 아니다), false는 --no-이름, 배열은 원소마다 이름과 값을 되풀이한다(빈 문자열과 falsy 원소는 이름만 남는다). undefined, null, NaN, 객체는 버린다 */
+/** 플래그를 인자로 바꾼다. 이름과 값은 따로 넘기고(이름=값이 아니다), false는 --no-이름, 배열은 원소마다 이름과 값을 되풀이한다(빈 문자열과 falsy 원소는 이름만 남는다). undefined, null, NaN, 객체는 버린다. printToFile만 이름 하나에 값 둘이다 */
 function argsOf(flags: YtDlpFlags): string[] {
   const out: unknown[] = [];
   for (const [key, value] of Object.entries(flags) as [string, unknown][]) {
     if (key === "_" || key === "--") throw logTextError(L.ytdlp.flagKeyRejected({ key }));
     if (SELF_UPDATE.has(key)) throw logTextError(L.ytdlp.selfUpdateFlagRejected({ key }));
+    if (key === "printToFile" && Array.isArray(value)) {
+      // 파일 경로도 출력 템플릿으로 읽혀 %를 겹쳐 쓴다
+      out.push(optionOf(key), value[0], String(value[1]).replaceAll("%", "%%"));
+      continue;
+    }
     const push = (name: string, argument: unknown) => {
       out.push(optionOf(name));
       if (argument) out.push(argument);

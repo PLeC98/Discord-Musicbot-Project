@@ -33,16 +33,6 @@ test("info.json에서 제목과 길이를 꺼내고 파일을 삭제한다", () 
   });
 });
 
-test("확장자를 바꾼 형태로 쓰인 경우도 찾는다", () => {
-  withTemp((filepath) => {
-    const info = filepath.replace(/\.opus$/, "") + ".info.json";
-    fs.writeFileSync(info, JSON.stringify({ title: "다른 이름 규칙" }), "utf8");
-
-    assert.equal(take.call(null, filepath).title, "다른 이름 규칙");
-    assert.equal(fs.existsSync(info), false);
-  });
-});
-
 test("UTF-8로 읽는다 (일본어, 한국어 제목이 목적이다)", () => {
   withTemp((filepath) => {
     fs.writeFileSync(`${filepath}.info.json`, JSON.stringify({ title: "閃光 — 트와이스 テスト" }), "utf8");

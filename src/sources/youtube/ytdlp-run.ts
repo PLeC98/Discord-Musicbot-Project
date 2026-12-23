@@ -255,7 +255,7 @@ const FETCH_FAILED = new Set(["stale-media", "rate-limited", "network-error"]);
 async function downloadAudio(url: string, buildOptions: BuildOptions, exec: RunYtDlp = ytdlp): Promise<unknown> {
   const id = links.extractVideoId(url);
   try {
-    const known = id ? recentInfo.recall(id) : null;
+    const known = id ? recentInfo.recall(id, { forDownload: true }) : null;
     const output = buildOptions(false).output;
     if (known && output) {
       const done = await fromInfo(known, buildOptions(false), output, exec);

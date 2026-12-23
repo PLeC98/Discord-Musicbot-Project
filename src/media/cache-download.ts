@@ -121,6 +121,8 @@ function cleanTemp(tempPath: string, title?: string | null): number {
 // how: 어떻게 다운로드했나(로그 한 줄). 걸린 시간, 포맷, 리먹싱, 인코딩 여부
 type Fetched = { verifiedTitle: string | null; tags?: TagInfo | null; cover?: Cover | null; audioDurationSec: number | null; audioVersion: string | null; how: LogText };
 
+/** 다운로드가 남길 정보: 제목과 길이, 음원 버전(audio-version), 포맷(로그) */
+const INFO_FIELDS = ["title", "duration", "url", "extractor", "extractor_key", "modified_timestamp", "format_id", "protocol", "acodec"];
 // 다운로드한 포맷(로그용). info.json의 필드
 const formatOf = (info: { format_id?: string | null; protocol?: string | null; acodec?: string | null } | null | undefined) => ({ formatId: info?.format_id ?? null, protocol: info?.protocol ?? null, acodec: info?.acodec ?? null });
 // yt-dlp가 파일을 다 쓴 뒤 이보다 늦게 끝났으면 적는다(다운로드, 인코딩과 따로 걸린 시간)
@@ -358,11 +360,8 @@ class TrackDownloader {
   async _fetchWithYtDlp(downloadUrl: string, tempPath: string): Promise<Fetched> {
     const flags = {
       output: tempPath,
-      // 이 다운로드에 곁들여 메타데이터를 파일로 다운로드한다. 왕복이 늘지 않는다.
-      // stdout으로 받는 --print는 쓸 수 없다: yt-dlp가 시스템 코드페이지로 써서
-      // 일본어, 한국어 제목이 깨지고(Windows의 cp949), PYTHONIOENCODING으로도 안 바뀐다.
-      // 파일은 UTF-8로 쓰이므로 어느 환경에서나 안전하다.
-      writeInfoJson: true,
+      // 다운로드한 영상 정보에서 사용하는 필드만 파일로 남긴다. --write-info-json은 막 끝난 방송이면 세그먼트 주소를 모두 담아 100MB를 넘기도 한다
+      printToFile: [`%(.{${INFO_FIELDS.join(",")}})j`, `${tempPath}.info.json`] as [string, string],
       format: youtubeSource.AUDIO_FORMAT,
       preferFreeFormats: true,
       // 2차 방어선: track.isLive를 못 잡은 경우(링크 데이터 재사용 등)에도 yt-dlp가 알아서 라이브를 건너뛴다.
@@ -440,37 +439,30 @@ class TrackDownloader {
     }
   }
 
-  /**
-   * 다운로드가 곁들여 남긴 info.json에서 제목과 오디오 길이를 꺼내고 파일을 치운다.
-   *
-   * yt-dlp는 출력 템플릿의 확장자를 벗기지 않고 `.info.json`을 덧붙이므로 `<파일>.info.json`이
-   * 되지만, 버전에 따라 확장자를 바꾼 형태로 쓸 수도 있어 둘 다 본다.
-   * 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 반환한다.
-   */
+  /** 다운로드가 남긴 `<파일>.info.json`에서 제목과 오디오 길이를 꺼내고 파일을 치운다. 실패해도 다운로드 자체는 성공한 것이므로 모르는 값은 null로 반환한다 */
   _takeInfoJson(filepath: string): { title: string | null; durationSec: number | null; version: string | null; formatId?: string | null; protocol?: string | null; acodec?: string | null } {
-    const candidates = [`${filepath}.info.json`, filepath.replace(/\.opus$/, "") + ".info.json"];
-    for (const p of candidates) {
+    const none = { title: null, durationSec: null, version: null };
+    const file = `${filepath}.info.json`;
+    if (!fsSync.existsSync(file)) return none;
+    try {
+      const info = readInfo(JSON.parse(fsSync.readFileSync(file, "utf8")));
+      fsSync.unlinkSync(file);
+      return {
+        title: typeof info?.title === "string" && info.title.trim() ? info.title : null,
+        durationSec: Number(info?.duration) > 0 ? Number(info?.duration) : null,
+        version: versionOf.fromYtDlpInfo(info),
+        ...formatOf(info),
+      };
+    } catch (error) {
+      log.warn(L.track.infoJsonReadFailed({ file, error: messageOf(error) }));
       try {
-        if (!fsSync.existsSync(p)) continue;
-        const info = readInfo(JSON.parse(fsSync.readFileSync(p, "utf8")));
-        fsSync.unlinkSync(p);
-        return {
-          title: typeof info?.title === "string" && info.title.trim() ? info.title : null,
-          durationSec: Number(info?.duration) > 0 ? Number(info?.duration) : null,
-          version: versionOf.fromYtDlpInfo(info),
-          ...formatOf(info),
-        };
-      } catch (error) {
-        log.warn(L.track.infoJsonReadFailed({ file: p, error: messageOf(error) }));
-        try {
-          fsSync.unlinkSync(p);
-        } catch (unlinkError) {
-          // 남아도 기동 스윕이 치운다
-          if (codeOf(unlinkError) !== "ENOENT") log.warn(L.track.infoJsonRemoveFailed({ file: p, error: messageOf(unlinkError) }));
-        }
+        fsSync.unlinkSync(file);
+      } catch (unlinkError) {
+        // 남아도 기동 스윕이 치운다
+        if (codeOf(unlinkError) !== "ENOENT") log.warn(L.track.infoJsonRemoveFailed({ file, error: messageOf(unlinkError) }));
       }
+      return none;
     }
-    return { title: null, durationSec: null, version: null };
   }
 
   /** 캐시 파일이 이미 준비돼 있는가. "다운로드할 필요가 없다"의 유일한 근거다. */
